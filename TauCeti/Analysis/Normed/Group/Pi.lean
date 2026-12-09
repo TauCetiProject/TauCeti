@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Group.Constructions
 public import Mathlib.Analysis.Normed.Group.Real
+public import Mathlib.Analysis.Normed.MulAction
 public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.LinearAlgebra.Matrix.DotProduct
 
@@ -26,9 +27,11 @@ In a finite product of copies of one seminormed group, a difference of two coord
 most twice the norm (`Pi.norm_sub_le_two_mul_norm`). For real coordinates this is
 `|v i - v j| ≤ 2 * ‖v‖` (`Pi.abs_sub_le_two_mul_norm`), with equality at `v = eᵢ - eⱼ`
 (`Pi.abs_sub_eq_two_mul_norm_single_sub_single`). For a non-unital seminormed ring, a row of
-coefficients against a vector satisfies `‖∑ⱼ aⱼ wⱼ‖ ≤ (∑ⱼ ‖aⱼ‖) ‖w‖` (`Pi.norm_sum_mul_le`). In a
-finite product of seminormed groups, the decay weight `(1 + ‖s‖) ^ (-k |ι|)` is at most the
-product `∏ᵢ (1 + ‖sᵢ‖) ^ (-k)` of the coordinate weights (`Pi.inv_one_add_norm_pow_le_prod`).
+coefficients against a vector satisfies `‖∑ⱼ aⱼ wⱼ‖ ≤ (∑ⱼ ‖aⱼ‖) ‖w‖` (`Pi.norm_sum_mul_le`), and
+so does a row of scalars acting on a vector, `‖∑ⱼ aⱼ • wⱼ‖ ≤ (∑ⱼ ‖aⱼ‖) ‖w‖`
+(`Pi.norm_sum_smul_le`). In a finite product of seminormed groups, the decay weight
+`(1 + ‖s‖) ^ (-k |ι|)` is at most the product `∏ᵢ (1 + ‖sᵢ‖) ^ (-k)` of the coordinate weights
+(`Pi.inv_one_add_norm_pow_le_prod`).
 For a real vector, the dot product `x ⬝ᵥ x` is at most `|ι| ‖x‖²`
 (`TauCeti.dotProduct_self_le_card_mul_sq_norm`).
 -/
@@ -99,6 +102,14 @@ theorem Pi.norm_sum_mul_le {ι : Type*} [Fintype ι] {E : Type*} [NonUnitalSemin
     ‖∑ j, a j * w j‖ ≤ (∑ j, ‖a j‖) * ‖w‖ := by
   rw [Finset.sum_mul]
   exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ (norm_mul_le _ _).trans
+    (mul_le_mul_of_nonneg_left (norm_le_pi_norm w j) (norm_nonneg _)))
+
+/-- In the sup norm, a row of scalars acting on a vector: `‖∑ⱼ aⱼ • wⱼ‖ ≤ (∑ⱼ ‖aⱼ‖) ‖w‖`. -/
+theorem Pi.norm_sum_smul_le {ι : Type*} [Fintype ι] {𝕜 E : Type*} [SeminormedAddGroup 𝕜]
+    [SeminormedAddCommGroup E] [SMulZeroClass 𝕜 E] [IsBoundedSMul 𝕜 E] (a : ι → 𝕜) (w : ι → E) :
+    ‖∑ j, a j • w j‖ ≤ (∑ j, ‖a j‖) * ‖w‖ := by
+  rw [Finset.sum_mul]
+  exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ (norm_smul_le _ _).trans
     (mul_le_mul_of_nonneg_left (norm_le_pi_norm w j) (norm_nonneg _)))
 
 /-- In the sup norm on a finite product, `(1 + ‖s‖) ^ (-k |ι|) ≤ ∏ᵢ (1 + ‖sᵢ‖) ^ (-k)`. -/

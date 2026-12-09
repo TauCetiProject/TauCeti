@@ -8,6 +8,8 @@ module
 public import Mathlib.Topology.MetricSpace.Contracting
 public import TauCeti.Analysis.ODE.OneStep.Convergence
 public import TauCeti.Analysis.ODE.RungeKutta.Basic
+import TauCeti.Analysis.Normed.Group.Pi
+import TauCeti.Topology.MetricSpace.Contracting
 
 /-!
 # Solvability of the stage equations and the Lipschitz constant of Runge–Kutta methods
@@ -32,6 +34,8 @@ method with small enough steps.
 
 ## Main results
 
+* `TauCeti.ButcherTableau.norm_stageMap_apply_sub_stageMap_apply_le`: at every stage `i`,
+  `‖stageMap y k i - stageMap y' k' i‖ ≤ L (‖y - y'‖ + |h| ‖∑ j, A i j • (k j - k' j)‖)`.
 * `TauCeti.ButcherTableau.norm_stageMap_sub_stageMap_le`: the stage map at two points `y`, `y'`
   and two stage vectors `k`, `k'` satisfies
   `‖stageMap y k - stageMap y' k'‖ ≤ L ‖y - y'‖ + |h| L α ‖k - k'‖`.
@@ -73,6 +77,24 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E �
 
 /-! ### The stage map is a contraction -/
 
+/-- **The stage map is Lipschitz, stage by stage.** If `f` is `L`-Lipschitz in the state, then at
+every stage `i`
+`‖stageMap f t y h k i - stageMap f t y' h k' i‖ ≤ L (‖y - y'‖ + |h| ‖∑ j, A i j • (k j - k' j)‖)`.
+-/
+theorem norm_stageMap_apply_sub_stageMap_apply_le (hf : ∀ t, LipschitzWith L (f t)) (t : ℝ)
+    (y y' : E) (h : ℝ) (k k' : Fin s → E) (i : Fin s) :
+    ‖T.stageMap f t y h k i - T.stageMap f t y' h k' i‖ ≤
+      L * (‖y - y'‖ + |h| * ‖∑ j, T.A i j • (k j - k' j)‖) := by
+  have hdiff : (y + h • ∑ j, T.A i j • k j) - (y' + h • ∑ j, T.A i j • k' j) =
+      (y - y') + h • ∑ j, T.A i j • (k j - k' j) := by
+    simp only [smul_sub, sum_sub_distrib]
+    abel
+  rw [stageMap_apply, stageMap_apply]
+  refine ((hf _).norm_sub_le _ _).trans ?_
+  rw [hdiff, ← Real.norm_eq_abs, ← norm_smul]
+  gcongr
+  exact norm_add_le _ _
+
 /-- **The stage map is Lipschitz.** If `f` is `L`-Lipschitz in the state and every absolute row
 sum of `A` is at most `α`, then for the supremum norm on stage vectors
 `‖stageMap f t y h k - stageMap f t y' h k'‖ ≤ L ‖y - y'‖ + |h| L α ‖k - k'‖`. -/
@@ -85,28 +107,14 @@ theorem norm_stageMap_sub_stageMap_le (hα : ∀ i, ∑ j, |T.A i j| ≤ α)
       Subsingleton.elim (k - k') 0, norm_zero, mul_zero, add_zero]
     positivity
   refine (pi_norm_le_iff_of_nonempty _).2 fun i ↦ ?_
-  have hdiff : (y + h • ∑ j, T.A i j • k j) - (y' + h • ∑ j, T.A i j • k' j) =
-      (y - y') + h • ∑ j, T.A i j • (k j - k' j) := by
-    simp only [smul_sub, sum_sub_distrib]
-    abel
-  have hsum : ‖∑ j, T.A i j • (k j - k' j)‖ ≤ α * ‖k - k'‖ :=
-    calc ‖∑ j, T.A i j • (k j - k' j)‖ ≤ ∑ j, |T.A i j| * ‖k j - k' j‖ :=
-          (norm_sum_le _ _).trans_eq (by simp [norm_smul])
-      _ ≤ ∑ j, |T.A i j| * ‖k - k'‖ := by
-          gcongr with j
-          exact norm_le_pi_norm (k - k') j
-      _ ≤ α * ‖k - k'‖ := by
-          rw [← sum_mul]
-          exact mul_le_mul_of_nonneg_right (hα i) (norm_nonneg _)
   calc ‖T.stageMap f t y h k i - T.stageMap f t y' h k' i‖
-      ≤ L * ‖(y - y') + h • ∑ j, T.A i j • (k j - k' j)‖ := by
-        rw [stageMap_apply, stageMap_apply, ← hdiff]
-        exact (hf _).norm_sub_le _ _
+      ≤ L * (‖y - y'‖ + |h| * ‖∑ j, T.A i j • (k - k') j‖) :=
+        norm_stageMap_apply_sub_stageMap_apply_le hf t y y' h k k' i
     _ ≤ L * (‖y - y'‖ + |h| * (α * ‖k - k'‖)) := by
         gcongr
-        refine (norm_add_le _ _).trans (add_le_add le_rfl ?_)
-        rw [norm_smul, Real.norm_eq_abs]
-        gcongr
+        refine (Pi.norm_sum_smul_le _ _).trans ?_
+        simp only [Real.norm_eq_abs]
+        exact mul_le_mul_of_nonneg_right (hα i) (norm_nonneg _)
     _ = L * ‖y - y'‖ + |h| * L * α * ‖k - k'‖ := by ring
 
 /-- If `f` is `L`-Lipschitz in the state and every absolute row sum of `A` is at most `α`, the
@@ -173,18 +181,14 @@ theorem norm_increment_sub_le [CompleteSpace E] (hα : ∀ i, ∑ j, |T.A i j| �
     ‖T.increment f t y h - T.increment f t y' h‖ ≤
       L * (∑ i, |T.b i|) / (1 - |h| * L * α) * ‖y - y'‖ := by
   rw [increment_def, increment_def, ← sum_sub_distrib]
-  calc ‖∑ i, (T.b i • T.stages f t y h i - T.b i • T.stages f t y' h i)‖
-      ≤ ∑ i, |T.b i| * ‖T.stages f t y h - T.stages f t y' h‖ := by
-        refine (norm_sum_le _ _).trans (sum_le_sum fun i _ ↦ ?_)
-        rw [← smul_sub, norm_smul, Real.norm_eq_abs]
-        exact mul_le_mul_of_nonneg_left (norm_le_pi_norm (T.stages f t y h - T.stages f t y' h) i)
-          (abs_nonneg _)
-    _ ≤ ∑ i, |T.b i| * (L / (1 - |h| * L * α) * ‖y - y'‖) := by
+  simp_rw [← smul_sub]
+  calc ‖∑ i, T.b i • (T.stages f t y h - T.stages f t y' h) i‖
+      ≤ (∑ i, |T.b i|) * ‖T.stages f t y h - T.stages f t y' h‖ := by
+        simpa only [Real.norm_eq_abs] using Pi.norm_sum_smul_le T.b _
+    _ ≤ (∑ i, |T.b i|) * (L / (1 - |h| * L * α) * ‖y - y'‖) := by
         gcongr
         exact norm_stages_sub_le hα hf hsmall t y y'
-    _ = L * (∑ i, |T.b i|) / (1 - |h| * L * α) * ‖y - y'‖ := by
-        rw [← sum_mul]
-        ring
+    _ = L * (∑ i, |T.b i|) / (1 - |h| * L * α) * ‖y - y'‖ := by ring
 
 /-- On a complete space, if `f` is `L`-Lipschitz in the state, every absolute row sum of `A` is at
 most `α` and `|h| L α < 1`, the increment function is Lipschitz in the state with constant
@@ -250,30 +254,25 @@ theorem continuousOn_stages [CompleteSpace E] (hα : ∀ i, ∑ j, |T.A i j| ≤
     (hf : ∀ t, LipschitzWith L (f t)) (hfc : Continuous (uncurry f)) :
     ContinuousOn (fun q : ℝ × E × ℝ ↦ T.stages f q.1 q.2.1 q.2.2)
       {q | |q.2.2| * L * α < 1} := by
-  set K : ℝ × E × ℝ → Fin s → E := fun q ↦ T.stages f q.1 q.2.1 q.2.2
   intro q₀ hq₀
-  have hfix (q : ℝ × E × ℝ) (hq : |q.2.2| * L * α < 1) :
-      IsFixedPt (T.stageMap f q.1 q.2.1 q.2.2) (K q) :=
-    isStage_iff_isFixedPt.mp (isStage_stages (existsUnique_isStage hα hf hq q.1 q.2.1))
-  -- At a point `q` of the set, the stage map is a contraction whose fixed point is `K q`, so
-  -- `‖K q - K q₀‖ ≤ ‖stageMap_q (K q₀) - K q₀‖ / (1 - |h| L α)`.
-  have hbound : ∀ q ∈ {q : ℝ × E × ℝ | |q.2.2| * L * α < 1}, ‖K q - K q₀‖ ≤
-      ‖T.stageMap f q.1 q.2.1 q.2.2 (K q₀) - K q₀‖ / (1 - (|q.2.2| * L * α).toNNReal) := by
-    intro q hq
-    have := (contractingWith_stageMap hα hf hq q.1 q.2.1).dist_le_of_fixedPoint (K q₀) (hfix q hq)
-    rwa [dist_comm, dist_eq_norm, dist_comm, dist_eq_norm] at this
-  -- The right side is continuous at `q₀` and vanishes there.
-  have hg : Continuous fun q : ℝ × E × ℝ ↦ ‖T.stageMap f q.1 q.2.1 q.2.2 (K q₀) - K q₀‖ :=
-    ((T.continuous_stageMap hfc (K := fun _ ↦ K q₀) continuous_const).sub continuous_const).norm
-  have hr : Continuous fun q : ℝ × E × ℝ ↦ 1 - ((|q.2.2| * L * α).toNNReal : ℝ) :=
-    continuous_const.sub (NNReal.continuous_coe.comp (continuous_real_toNNReal.comp (by fun_prop)))
-  have hlim := ((hg.tendsto q₀).div (hr.tendsto q₀)
-    (contractingWith_stageMap hα hf hq₀ q₀.1 q₀.2.1).one_sub_K_pos.ne').mono_left
-    (nhdsWithin_le_nhds (s := {q : ℝ × E × ℝ | |q.2.2| * L * α < 1}))
-  rw [(hfix q₀ hq₀).eq, sub_self, norm_zero, zero_div] at hlim
-  rw [ContinuousWithinAt, tendsto_iff_norm_sub_tendsto_zero]
-  exact squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _)
-    (eventually_nhdsWithin_of_forall hbound) hlim
+  -- Near `q₀` the stage maps contract with one constant `κ` between `|h₀| L α` and `1`.
+  obtain ⟨κ, hq₀κ, hκ⟩ := exists_between (show |q₀.2.2| * L * α < 1 from hq₀)
+  have hS : IsOpen {q : ℝ × E × ℝ | |q.2.2| * L * α < κ} := isOpen_lt (by fun_prop) continuous_const
+  have hcon (q : ℝ × E × ℝ) (hq : |q.2.2| * L * α < κ) :
+      ContractingWith κ.toNNReal ((Set.mapsTo_univ (T.stageMap f q.1 q.2.1 q.2.2) Set.univ).restrict
+        _ Set.univ Set.univ) :=
+    ⟨Real.toNNReal_lt_one.2 hκ, LipschitzWith.of_dist_le_mul fun k k' ↦ by
+      simpa only [Subtype.dist_eq, Set.MapsTo.val_restrict_apply] using
+        ((lipschitzWith_stageMap hα hf q.1 q.2.1 q.2.2).weaken
+          (Real.toNNReal_le_toNNReal hq.le)).dist_le_mul k k'⟩
+  refine ContinuousAt.continuousWithinAt (ContinuousOn.continuousAt
+    (continuousOn_of_forall_contractingWith (S := {q : ℝ × E × ℝ | |q.2.2| * L * α < κ})
+      (F := fun q ↦ T.stageMap f q.1 q.2.1 q.2.2)
+      (fun _ _ ↦ Set.mapsTo_univ _ _) hcon (fun q hq ↦ ⟨Set.mem_univ _,
+        (isStage_iff_isFixedPt.mp (isStage_stages
+          (existsUnique_isStage hα hf (hq.trans hκ) q.1 q.2.1))).eq⟩)
+      fun k _ ↦ (T.continuous_stageMap hfc (K := fun _ ↦ k) continuous_const).continuousOn)
+    (hS.mem_nhds hq₀κ))
 
 /-- **Continuity of the increment function.** On a complete space, if `f` is jointly continuous
 and `L`-Lipschitz in the state, and every absolute row sum of `A` is at most `α`, the increment
