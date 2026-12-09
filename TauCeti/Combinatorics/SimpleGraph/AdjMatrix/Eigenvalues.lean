@@ -494,8 +494,8 @@ theorem IsRegularOfDegree.largestEigenvalue_eq [Nonempty V] {k : ℕ} (hG : G.Is
 @[simp]
 theorem largestEigenvalue_top [Nonempty V] [DecidableRel (⊤ : SimpleGraph V).Adj] :
     (⊤ : SimpleGraph V).largestEigenvalue = Fintype.card V - 1 := by
-  obtain rfl : ‹DecidableRel (⊤ : SimpleGraph V).Adj› = Top.adjDecidable V := Subsingleton.elim _ _
-  rw [IsRegularOfDegree.top.largestEigenvalue_eq, Nat.cast_sub Fintype.card_pos, Nat.cast_one]
+  rw [IsRegularOfDegree.largestEigenvalue_eq (k := Fintype.card V - 1) fun v ↦ by simp,
+    Nat.cast_pred Fintype.card_pos]
 
 /-- Every adjacency eigenvalue of the complete graph other than the first entry of the sorted list
 is `-1`. -/
@@ -503,19 +503,17 @@ theorem adjEigenvalues_top_of_ne_zero [DecidableRel (⊤ : SimpleGraph V).Adj]
     {i : Fin (Fintype.card V)} (hi : (i : ℕ) ≠ 0) :
     (⊤ : SimpleGraph V).adjEigenvalues i = -1 := by
   have : Nonempty V := Fintype.card_pos_iff.1 i.pos
-  -- the squares `(θᵢ + 1) ^ 2` sum to `n ^ 2`, which is already the term at index `0`
+  -- the squares `(θⱼ + 1) ^ 2` sum to `n ^ 2`, which is already the term at index `0`
   have hsum : ∑ j, ((⊤ : SimpleGraph V).adjEigenvalues j + 1) ^ 2 = (Fintype.card V : ℝ) ^ 2 := by
-    obtain rfl : ‹DecidableRel (⊤ : SimpleGraph V).Adj› = Top.adjDecidable V :=
-      Subsingleton.elim _ _
-    have h2 := sum_adjEigenvalues_sq (⊤ : SimpleGraph V)
-    rw [card_edgeFinset_top_eq_card_choose_two, Nat.cast_choose_two] at h2
-    simp [add_sq, sum_add_distrib, ← mul_sum, sum_adjEigenvalues, h2]
+    have h := (⊤ : SimpleGraph V).card_mul_largestEigenvalue_eq_two_mul_card_edgeFinset_iff.2
+      ⟨Fintype.card V - 1, fun v ↦ by simp⟩
+    simp [add_sq, sum_add_distrib, ← mul_sum, sum_adjEigenvalues, sum_adjEigenvalues_sq, ← h]
     ring
   rw [← add_sum_erase _ _ (mem_univ ⟨0, Fintype.card_pos⟩), ← largestEigenvalue_def,
-    largestEigenvalue_top, sub_add_cancel, add_eq_left] at hsum
-  have hi' := (sum_eq_zero_iff_of_nonneg fun _ _ ↦ sq_nonneg _).1 hsum i
+    largestEigenvalue_top] at hsum
+  have h0 := (sum_eq_zero_iff_of_nonneg fun _ _ ↦ sq_nonneg _).1 (by linear_combination hsum) i
     (mem_erase.2 ⟨Fin.ne_of_val_ne hi, mem_univ _⟩)
-  linarith [pow_eq_zero_iff (n := 2) two_ne_zero |>.1 hi']
+  simpa [add_eq_zero_iff_eq_neg] using h0
 
 /-- In a `d`-regular graph, the multiplicity of `d` in `SimpleGraph.adjEigenvalues` equals
     the number of connected components; see Brouwer and Haemers, Proposition 1.3.8. -/

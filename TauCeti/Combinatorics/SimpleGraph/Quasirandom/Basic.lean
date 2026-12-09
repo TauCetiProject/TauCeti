@@ -250,7 +250,8 @@ private theorem sum_sum_abs_card_inter_neighborFinset_top :
       exact_mod_cast card_compl_add_card _
     rw [← hpair, ← hcard]
     simp
-  simp_rw [h, sum_sub_distrib, sum_ite_eq', mem_univ, ite_true, sum_const, card_univ, nsmul_eq_mul]
+  simp_rw [h]
+  simp [sum_sub_distrib]
   ring
 
 /-- The complete graph on `n ≥ 1` vertices satisfies CODEG with density `1` exactly for the
