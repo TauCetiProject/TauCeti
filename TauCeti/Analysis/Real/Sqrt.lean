@@ -127,6 +127,7 @@ dividing by a natural number `k`: `⌊√(x / k)⌋₊ = Nat.sqrt (⌊x⌋₊ / 
 * `Real.strictMonoOn_mul_sqrt_sq_add_sub`: for `c > 0`, `y ↦ y (√(y² + c) − y)` is strictly
   increasing on `[0, ∞)`.
 * `Real.setOf_sq_le_eq_Icc`: for `0 ≤ a`, `{x | x² ≤ a} = [-√a, √a]`.
+* `Real.abs_le_two_mul_sqrt_iff`: for `0 ≤ q`, `|t| ≤ 2 √q ↔ t² ≤ 4 q`.
 * `Real.setOf_le_sq_eq_union`: `{x | a ≤ x²} = (-∞, -√a] ∪ [√a, ∞)`.
 * `Real.tendsto_mul_sqrt_nhds_zero`: `c √u → 0` as `u → 0`.
 * `Real.tendsto_mul_sqrt_nhdsGT_zero`, `Real.tendsto_sqrt_nhdsGT_zero`: for `c > 0`,
@@ -620,6 +621,11 @@ theorem strictMonoOn_mul_sqrt_sq_add_sub {c : ℝ} (hc : 0 < c) :
 theorem setOf_sq_le_eq_Icc {a : ℝ} (ha : 0 ≤ a) : {x : ℝ | x ^ 2 ≤ a} = Set.Icc (-√a) √a := by
   ext x
   simp [sq_le ha]
+
+/-- For `0 ≤ q`, a real number `t` lies in `[-2 √q, 2 √q]` if and only if `t² ≤ 4 q`. -/
+theorem abs_le_two_mul_sqrt_iff {t q : ℝ} (hq : 0 ≤ q) : |t| ≤ 2 * √q ↔ t ^ 2 ≤ 4 * q := by
+  rw [← sq_le_sq₀ (abs_nonneg t) (by positivity), sq_abs, mul_pow, sq_sqrt hq]
+  norm_num
 
 /-- The closed superlevel `{a ≤ x²}` of the square is the union of the two rays
 `(-∞, -√a]` and `[√a, ∞)`; for `a ≤ 0` they cover the line, since then `√a = 0`. -/
