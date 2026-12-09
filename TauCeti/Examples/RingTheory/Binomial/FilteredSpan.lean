@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.RingTheory.Binomial.FilteredSpan
-import Mathlib.Tactic.NoncommRing
 
 /-!
 # Checks of bounded integral binomial expansions
@@ -40,18 +39,22 @@ example {x y : R} (hxy : Commute x y) :
     ringChoose_sum_zsmul_add_intCast_mem_ringChooseFilteredSpan ![x, y] hcomm ![2, -1] 1 2
 
 -- The coefficients 4, -2, 1, and 3 multiply ordered binomial products of total degree at most two.
-example {x y : R} (hxy : Commute x y) :
+example {S : Type*} [NonAssocRing S] [Pow S ℕ] [NatPowAssoc S] [BinomialRing S]
+    {x y : S} (hxy : Commute x y) :
     Ring.choose (2 * x - y + 1) 2 =
       (4 : ℕ) • Ring.choose x 2 - (2 : ℕ) • (x * y) +
         Ring.choose y 2 + (3 : ℕ) • x := by
-  have hchoose (a : R) : (2 : ℕ) • Ring.choose a 2 = a * (a - 1) := by
-    simpa using Ring.add_one_nsmul_choose_add_one a 1
-  let := BinomialRing.toHasUniqueDiv (R := R)
+  have hchoose (a : S) : (2 : ℕ) • Ring.choose a 2 = a * (a - 1) := by
+    simpa using _root_.Ring.choose_smul_choose a (n := 2) (k := 1) (by omega)
+  let := BinomialRing.toHasUniqueDiv (R := S)
   apply nsmul_right_injective (by decide : (2 : ℕ) ≠ 0)
   simp only [smul_add, smul_sub]
   rw [smul_comm (2 : ℕ) (4 : ℕ)]
   simp only [hchoose, nsmul_eq_mul, Nat.cast_ofNat]
-  noncomm_ring [hxy.eq]
+  simp only [show (4 : S) = 1 + 1 + 1 + 1 by norm_num,
+    show (3 : S) = 1 + 1 + 1 by norm_num, two_mul, mul_add, add_mul, mul_sub, sub_mul,
+    one_mul, mul_one, hxy.eq]
+  abel
 
 -- The quadratic expression above has value one at x = 0, y = 2.
 example : Ring.choose (2 * (0 : R) - 2 + 1) 2 = 1 := by
