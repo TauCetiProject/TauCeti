@@ -300,6 +300,13 @@ variable {C : Type u₀} [Category.{v₀} C] [PseudoDoubleCategory.{u₀, v₀, 
   {E : Type u₂} [Category.{v₂} E] [PseudoDoubleCategory.{u₂, v₂, w₂, x₂} E]
   {K : Type u₃} [Category.{v₃} K] [PseudoDoubleCategory.{u₃, v₃, w₃, x₃} K]
 
+-- `(H.comp F).toLax` and `H.toLax.comp F.toLax` agree definitionally on their underlying
+-- `PrelaxDoubleFunctor` (`PseudoDoubleFunctor.toLax_toPrelaxDoubleFunctor`,
+-- `PseudoDoubleFunctor.comp_toPrelaxDoubleFunctor`, and
+-- `LaxDoubleFunctor.comp_toPrelaxDoubleFunctor`), whereas their `mapUnit`/`mapComp` fields agree
+-- only propositionally (`PseudoDoubleFunctor.comp_toLax`). These helpers transport the lax
+-- coherence fields across `comp_toLax`, and are invoked inside `by` blocks in
+-- `whiskerLeft`/`whiskerRight` because `@[expose]` term bodies cannot reference `private` lemmas.
 private theorem mapUnit_vcomp_of_eq {F F' G G' : LaxDoubleFunctor D E}
     (hF : F = F') (hG : G = G')
     (τ₀ : PrelaxTightTrans F.toPrelaxDoubleFunctor G.toPrelaxDoubleFunctor)
@@ -333,11 +340,19 @@ functor. -/
     (τ : PseudoTightTrans F G) : PseudoTightTrans (H.comp F) (H.comp G) where
   toPrelaxTightTrans := PrelaxTightTrans.whiskerLeft H.toPrelaxDoubleFunctor τ.toPrelaxTightTrans
   mapUnit_vcomp := by
-    exact mapUnit_vcomp_of_eq (H.comp_toLax F) (H.comp_toLax G) _
-      (LaxTightTrans.whiskerLeft H.toLax τ) HEq.rfl
+    refine mapUnit_vcomp_of_eq (H.comp_toLax F) (H.comp_toLax G) _
+      (LaxTightTrans.whiskerLeft H.toLax τ) ?_
+    rw [LaxTightTrans.whiskerLeft_toPrelaxTightTrans]
+    exact congr_arg_heq (fun L : PrelaxDoubleFunctor C D ↦
+      PrelaxTightTrans.whiskerLeft L τ.toPrelaxTightTrans)
+      H.toLax_toPrelaxDoubleFunctor.symm
   mapComp_vcomp := by
-    exact mapComp_vcomp_of_eq (H.comp_toLax F) (H.comp_toLax G) _
-      (LaxTightTrans.whiskerLeft H.toLax τ) HEq.rfl
+    refine mapComp_vcomp_of_eq (H.comp_toLax F) (H.comp_toLax G) _
+      (LaxTightTrans.whiskerLeft H.toLax τ) ?_
+    rw [LaxTightTrans.whiskerLeft_toPrelaxTightTrans]
+    exact congr_arg_heq (fun L : PrelaxDoubleFunctor C D ↦
+      PrelaxTightTrans.whiskerLeft L τ.toPrelaxTightTrans)
+      H.toLax_toPrelaxDoubleFunctor.symm
 
 @[simp]
 theorem whiskerLeft_toPrelaxTightTrans (H : PseudoDoubleFunctor C D)
@@ -363,11 +378,19 @@ functor. -/
     (H : PseudoDoubleFunctor E K) : PseudoTightTrans (F.comp H) (G.comp H) where
   toPrelaxTightTrans := PrelaxTightTrans.whiskerRight τ.toPrelaxTightTrans H.toPrelaxDoubleFunctor
   mapUnit_vcomp := by
-    exact mapUnit_vcomp_of_eq (F.comp_toLax H) (G.comp_toLax H) _
-      (LaxTightTrans.whiskerRight τ H.toLax) HEq.rfl
+    refine mapUnit_vcomp_of_eq (F.comp_toLax H) (G.comp_toLax H) _
+      (LaxTightTrans.whiskerRight τ H.toLax) ?_
+    rw [LaxTightTrans.whiskerRight_toPrelaxTightTrans]
+    exact congr_arg_heq (fun L : PrelaxDoubleFunctor E K ↦
+      PrelaxTightTrans.whiskerRight τ.toPrelaxTightTrans L)
+      H.toLax_toPrelaxDoubleFunctor.symm
   mapComp_vcomp := by
-    exact mapComp_vcomp_of_eq (F.comp_toLax H) (G.comp_toLax H) _
-      (LaxTightTrans.whiskerRight τ H.toLax) HEq.rfl
+    refine mapComp_vcomp_of_eq (F.comp_toLax H) (G.comp_toLax H) _
+      (LaxTightTrans.whiskerRight τ H.toLax) ?_
+    rw [LaxTightTrans.whiskerRight_toPrelaxTightTrans]
+    exact congr_arg_heq (fun L : PrelaxDoubleFunctor E K ↦
+      PrelaxTightTrans.whiskerRight τ.toPrelaxTightTrans L)
+      H.toLax_toPrelaxDoubleFunctor.symm
 
 @[simp]
 theorem whiskerRight_toPrelaxTightTrans {F G : PseudoDoubleFunctor D E}
