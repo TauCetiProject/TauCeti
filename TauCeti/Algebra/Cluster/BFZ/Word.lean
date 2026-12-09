@@ -192,6 +192,17 @@ theorem letter_ofPrefix (p : List (I ⊕ I)) (l : I ⊕ I) (h : p ++ [l] <+: w) 
     (ofPrefix p l h).letter = l := by
   simp [letter]
 
+/-- A vertex with nonempty prefix ends at the last letter of its word prefix. -/
+theorem letter_eq_getLast_wordPrefix (v : w.BfzVertex) (h : v.wordPrefix ≠ []) :
+    v.letter = v.wordPrefix.getLast h := by
+  simp [letter, getLast?_eq_some_getLast h]
+
+/-- A positive-level vertex prefix splits into its initial part and ending letter. -/
+theorem dropLast_wordPrefix_append_letter (v : w.BfzVertex) (h : 0 < v.level) :
+    v.wordPrefix.dropLast ++ [v.letter] = v.wordPrefix := by
+  have hne : v.wordPrefix ≠ [] := by simp [h.ne']
+  rw [v.letter_eq_getLast_wordPrefix hne, dropLast_append_getLast hne]
+
 /-- A nonempty vertex prefix ends in a letter of the vertex's colour. -/
 theorem color_eq_of_getLast?_wordPrefix (v : w.BfzVertex) {l : I ⊕ I}
     (hl : v.wordPrefix.getLast? = some l) : Sum.elim id id l = v.color := by
@@ -236,6 +247,14 @@ theorem eq_of_wordPrefix_length_eq {u v : w.BfzVertex} (hu : 0 < u.level)
     (v.color_eq_of_getLast?_wordPrefix (he ▸ hl))
   apply BfzVertex.ext hcolor
   rw [← u.bfzColorCount_wordPrefix, ← v.bfzColorCount_wordPrefix, he, hcolor]
+
+/-- A positive-level vertex is recovered by `ofPrefix` from its prefix and ending letter. -/
+@[simp]
+theorem ofPrefix_dropLast_wordPrefix (v : w.BfzVertex) (h : 0 < v.level) :
+    ofPrefix v.wordPrefix.dropLast v.letter
+      ((v.dropLast_wordPrefix_append_letter h).symm ▸ v.wordPrefix_isPrefix) = v := by
+  apply eq_of_wordPrefix_length_eq (by simp)
+  rw [wordPrefix_ofPrefix, v.dropLast_wordPrefix_append_letter h]
 
 end BfzVertex
 end List

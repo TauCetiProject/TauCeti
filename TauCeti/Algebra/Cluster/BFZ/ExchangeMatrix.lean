@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Matrix.Basic
-public import TauCeti.Algebra.Cluster.BFZ.Occurrences
+public import TauCeti.Algebra.Cluster.BFZ.Successor
 
 /-!
 # The extended exchange matrix of a BFZ double word
@@ -40,6 +40,23 @@ def sign (v : w.BfzVertex) : ℤ :=
 /-- The vertex sign is determined by the sign of its ending letter. -/
 theorem sign_def (v : w.BfzVertex) : v.sign = if v.letter.isLeft then 1 else -1 := by
   rfl
+
+/-- At the initial boundary the vertex sign is negative. -/
+@[simp]
+theorem sign_of_level_eq_zero (v : w.BfzVertex) (h : v.level = 0) : v.sign = -1 := by
+  simp [sign, h]
+
+/-- A vertex ending at a positive letter has sign `1`. -/
+@[simp]
+theorem sign_ofPrefix_inl (p : List (I ⊕ I)) (i : I) (h : p ++ [.inl i] <+: w) :
+    (ofPrefix p (.inl i) h).sign = 1 := by
+  simp [sign]
+
+/-- A vertex ending at a negative letter has sign `-1`. -/
+@[simp]
+theorem sign_ofPrefix_inr (p : List (I ⊕ I)) (i : I) (h : p ++ [.inr i] <+: w) :
+    (ofPrefix p (.inr i) h).sign = -1 := by
+  simp [sign]
 
 /-- Each letter sign is a unit. -/
 @[simp]
