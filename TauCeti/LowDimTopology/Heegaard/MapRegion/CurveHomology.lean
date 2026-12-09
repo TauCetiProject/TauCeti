@@ -31,7 +31,8 @@ homology groups, in which the classes `ε(x, y)` live.
   `ε(x, y)` (`TauCeti.HeegaardRegionSystem.mapRegionCurveHomologyHom_epsilon`), and generators in
   the same `ε`-class of the relabelled system lie in the same `ε`-class of the original one.
 * **When nothing is lost.** If the boundary of every domain of the original system is a relation
-  of the relabelled one, the map is an isomorphism
+  of the relabelled one, the map is an isomorphism, whose inverse identifies the curve homology of
+  the original system with that of the relabelled one
   (`TauCeti.HeegaardRegionSystem.mapRegionCurveHomologyEquiv`), and the two systems have the same
   `ε`-classes (`TauCeti.HeegaardRegionSystem.mapRegionEpsilonClassEquiv`), with the same
   differences. The condition is also necessary
@@ -48,9 +49,9 @@ curves, and the condition above holds
 
 * `TauCeti.HeegaardRegionSystem.mapRegionCurveHomologyHom`: the surjection from the curve homology
   of the relabelled system onto that of the original one.
-* `TauCeti.HeegaardRegionSystem.mapRegionCurveHomologyEquiv`: the identification of the two curve
-  homology groups when every boundary of a domain of the original system is a relation of the
-  relabelled one.
+* `TauCeti.HeegaardRegionSystem.mapRegionCurveHomologyEquiv`: the identification of the curve
+  homology of the original system with that of the relabelled one when every boundary of a domain
+  of the original system is a relation of the relabelled one.
 * `TauCeti.HeegaardRegionSystem.mapRegionEpsilonClassEquiv`: the corresponding identification of
   `ε`-classes.
 
@@ -233,43 +234,51 @@ original system is a relation of the relabelled one, the two systems have the sa
 same relations, so the identity of `1`-chains identifies their curve homology groups. -/
 def mapRegionCurveHomologyEquiv
     (h : ∀ D, H.domainBoundary D ∈ (H.mapRegion hf b).arcRelations) :
-    (H.mapRegion hf b).CurveHomology ≃+ H.CurveHomology :=
-  CurveHomology.mapEquiv (H.mapRegion hf b) H (AddEquiv.refl _) (fun c => by simp)
+    H.CurveHomology ≃+ (H.mapRegion hf b).CurveHomology :=
+  CurveHomology.mapEquiv H (H.mapRegion hf b) (AddEquiv.refl _) (fun c => by simp)
     fun c => by rw [(H.arcRelations_mapRegion_eq_iff hf b).mpr h]; rfl
 
-/-- The identification is the comparison map. -/
+/-- The inverse identification is the comparison map. -/
 @[simp]
-theorem coe_mapRegionCurveHomologyEquiv
+theorem coe_mapRegionCurveHomologyEquiv_symm
     (h : ∀ D, H.domainBoundary D ∈ (H.mapRegion hf b).arcRelations) :
-    ⇑(H.mapRegionCurveHomologyEquiv hf b h) = H.mapRegionCurveHomologyHom hf b := by
+    ⇑(H.mapRegionCurveHomologyEquiv hf b h).symm = H.mapRegionCurveHomologyHom hf b := by
   funext a
   obtain ⟨c, rfl⟩ := CurveHomology.mk_surjective _ a
-  rw [mapRegionCurveHomologyEquiv, CurveHomology.mapEquiv_mk, mapRegionCurveHomologyHom_mk]
+  rw [mapRegionCurveHomologyEquiv, CurveHomology.mapEquiv_symm_mk, mapRegionCurveHomologyHom_mk]
   rfl
 
-/-- The identification sends `ε(x, y)` of the relabelled system to `ε(x, y)` of the original
-one. -/
-theorem mapRegionCurveHomologyEquiv_epsilon
-    (h : ∀ D, H.domainBoundary D ∈ (H.mapRegion hf b).arcRelations) (x y : H.Generator) :
-    H.mapRegionCurveHomologyEquiv hf b h ((H.mapRegion hf b).epsilon x y) = H.epsilon x y := by
-  simp
+/-- The identification sends the class of a cycle to the class of the same cycle. -/
+@[simp]
+theorem mapRegionCurveHomologyEquiv_mk
+    (h : ∀ D, H.domainBoundary D ∈ (H.mapRegion hf b).arcRelations) (c : H.arcCycles) :
+    H.mapRegionCurveHomologyEquiv hf b h (CurveHomology.mk H c) =
+      CurveHomology.mk _ ⟨c, by simp⟩ :=
+  CurveHomology.mapEquiv_mk _ _ _ _ _ c
 
 /-- The inverse identification sends the class of a cycle to the class of the same cycle. -/
-@[simp]
 theorem mapRegionCurveHomologyEquiv_symm_mk
-    (h : ∀ D, H.domainBoundary D ∈ (H.mapRegion hf b).arcRelations) (c : H.arcCycles) :
-    (H.mapRegionCurveHomologyEquiv hf b h).symm (CurveHomology.mk H c) =
-      CurveHomology.mk _ ⟨c, by simp⟩ :=
+    (h : ∀ D, H.domainBoundary D ∈ (H.mapRegion hf b).arcRelations)
+    (c : (H.mapRegion hf b).arcCycles) :
+    (H.mapRegionCurveHomologyEquiv hf b h).symm (CurveHomology.mk _ c) =
+      CurveHomology.mk H ⟨c, by simpa using c.property⟩ :=
   CurveHomology.mapEquiv_symm_mk _ _ _ _ _ c
 
-/-- The inverse identification sends `ε(x, y)` of the original system to `ε(x, y)` of the
-relabelled one. -/
-@[simp]
+/-- The inverse identification sends `ε(x, y)` of the relabelled system to `ε(x, y)` of the
+original one. -/
 theorem mapRegionCurveHomologyEquiv_symm_epsilon
     (h : ∀ D, H.domainBoundary D ∈ (H.mapRegion hf b).arcRelations) (x y : H.Generator) :
-    (H.mapRegionCurveHomologyEquiv hf b h).symm (H.epsilon x y) =
-      (H.mapRegion hf b).epsilon x y := by
-  rw [AddEquiv.symm_apply_eq, mapRegionCurveHomologyEquiv_epsilon]
+    (H.mapRegionCurveHomologyEquiv hf b h).symm ((H.mapRegion hf b).epsilon x y) =
+      H.epsilon x y := by
+  simp
+
+/-- The identification sends `ε(x, y)` of the original system to `ε(x, y)` of the relabelled
+one. -/
+@[simp]
+theorem mapRegionCurveHomologyEquiv_epsilon
+    (h : ∀ D, H.domainBoundary D ∈ (H.mapRegion hf b).arcRelations) (x y : H.Generator) :
+    H.mapRegionCurveHomologyEquiv hf b h (H.epsilon x y) = (H.mapRegion hf b).epsilon x y := by
+  rw [← AddEquiv.eq_symm_apply, mapRegionCurveHomologyEquiv_symm_epsilon]
 
 /-- **The relabelled system has the same `ε`-classes** when the boundary of every domain of the
 original system is a relation of the relabelled one. -/
@@ -277,44 +286,44 @@ theorem epsilonClass_mapRegion_eq_iff
     (h : ∀ D, H.domainBoundary D ∈ (H.mapRegion hf b).arcRelations) {x y : H.Generator} :
     (H.mapRegion hf b).epsilonClass x = (H.mapRegion hf b).epsilonClass y ↔
       H.epsilonClass x = H.epsilonClass y :=
-  (epsilonClass_eq_epsilonClass_iff_of_epsilon_eq (H := H.mapRegion hf b) (H' := H) (f := id)
+  epsilonClass_eq_epsilonClass_iff_of_epsilon_eq (H := H) (H' := H.mapRegion hf b) (f := id)
     (H.mapRegionCurveHomologyEquiv hf b h).injective
-    fun x y => (mapRegionCurveHomologyEquiv_epsilon h x y).symm).symm
+    fun x y => (mapRegionCurveHomologyEquiv_epsilon h x y).symm
 
 variable (H hf b) in
-/-- The identification of the `ε`-classes of the relabelled system with those of the original one,
-when the boundary of every domain of the original system is a relation of the relabelled one. -/
+/-- The identification of the `ε`-classes of the original system with those of the relabelled
+one, when the boundary of every domain of the original system is a relation of the relabelled
+one. -/
 noncomputable def mapRegionEpsilonClassEquiv
     (h : ∀ D, H.domainBoundary D ∈ (H.mapRegion hf b).arcRelations) :
-    (H.mapRegion hf b).EpsilonClass ≃ H.EpsilonClass :=
-  EpsilonClass.equivOfSurjective (H := H.mapRegion hf b) (H' := H) id
-    (fun _ _ => (epsilonClass_mapRegion_eq_iff h).symm) (epsilonClass_surjective H)
+    H.EpsilonClass ≃ (H.mapRegion hf b).EpsilonClass :=
+  EpsilonClass.equivOfSurjective (H := H) (H' := H.mapRegion hf b) id
+    (fun _ _ => epsilonClass_mapRegion_eq_iff h) (epsilonClass_surjective _)
 
 /-- The identification sends the class of a generator to its class. -/
 @[simp]
 theorem mapRegionEpsilonClassEquiv_epsilonClass
     (h : ∀ D, H.domainBoundary D ∈ (H.mapRegion hf b).arcRelations) (x : H.Generator) :
-    H.mapRegionEpsilonClassEquiv hf b h ((H.mapRegion hf b).epsilonClass x) = H.epsilonClass x :=
-  EpsilonClass.equivOfSurjective_epsilonClass (H := H.mapRegion hf b) (H' := H) id _ _ x
+    H.mapRegionEpsilonClassEquiv hf b h (H.epsilonClass x) = (H.mapRegion hf b).epsilonClass x :=
+  EpsilonClass.equivOfSurjective_epsilonClass (H := H) (H' := H.mapRegion hf b) id _ _ x
 
 /-- The inverse identification sends the class of a generator to its class. -/
 @[simp]
 theorem mapRegionEpsilonClassEquiv_symm_epsilonClass
     (h : ∀ D, H.domainBoundary D ∈ (H.mapRegion hf b).arcRelations) (x : H.Generator) :
-    (H.mapRegionEpsilonClassEquiv hf b h).symm (H.epsilonClass x) =
-      (H.mapRegion hf b).epsilonClass x := by
+    (H.mapRegionEpsilonClassEquiv hf b h).symm ((H.mapRegion hf b).epsilonClass x) =
+      H.epsilonClass x := by
   rw [Equiv.symm_apply_eq, mapRegionEpsilonClassEquiv_epsilonClass]
 
 /-- The identification of `ε`-classes carries the differences of classes to their images under the
 identification of curve homology groups. -/
 @[simp]
 theorem EpsilonClass.epsilon_mapRegionEpsilonClassEquiv
-    (h : ∀ D, H.domainBoundary D ∈ (H.mapRegion hf b).arcRelations)
-    (c d : (H.mapRegion hf b).EpsilonClass) :
-    EpsilonClass.epsilon H (H.mapRegionEpsilonClassEquiv hf b h c)
+    (h : ∀ D, H.domainBoundary D ∈ (H.mapRegion hf b).arcRelations) (c d : H.EpsilonClass) :
+    EpsilonClass.epsilon _ (H.mapRegionEpsilonClassEquiv hf b h c)
         (H.mapRegionEpsilonClassEquiv hf b h d) =
-      H.mapRegionCurveHomologyEquiv hf b h (EpsilonClass.epsilon _ c d) :=
-  EpsilonClass.epsilon_equivOfSurjective (H := H.mapRegion hf b) (H' := H) _ _
+      H.mapRegionCurveHomologyEquiv hf b h (EpsilonClass.epsilon H c d) :=
+  EpsilonClass.epsilon_equivOfSurjective (H := H) (H' := H.mapRegion hf b) _ _
     (fun x y => (mapRegionCurveHomologyEquiv_epsilon h x y).symm) c d
 
 end Equiv

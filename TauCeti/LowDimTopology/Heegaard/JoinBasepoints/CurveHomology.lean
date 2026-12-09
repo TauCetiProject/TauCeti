@@ -32,8 +32,8 @@ each tube is homologous on the joined surface to a combination of `α`-curves, w
 compressing discs in `Y_b`; the group is the image of `H₁(α ∪ β)` in `H₁(Y_b; ℤ)`, which misses the
 classes of the `S¹`-factors of the `S¹ × S²` summands, each of which runs once through a tube.
 
-**The classes `ε`.** The identification carries `ε(x, y)` of the joined system to `ε(x, y)` of the
-multipointed one (`TauCeti.HeegaardRegionSystem.joinBasepointsCurveHomologyEquiv_epsilon`), so the
+**The classes `ε`.** The identification carries `ε(x, y)` of the multipointed system to `ε(x, y)`
+of the joined one (`TauCeti.HeegaardRegionSystem.joinBasepointsCurveHomologyEquiv_epsilon`), so the
 two systems have the same `ε`-classes
 (`TauCeti.HeegaardRegionSystem.joinBasepointsEpsilonClassEquiv`), with the same differences
 (`TauCeti.HeegaardRegionSystem.EpsilonClass.epsilon_joinBasepointsEpsilonClassEquiv`). On actual
@@ -46,7 +46,7 @@ multipointed and the twisted complexes.
 ## Main definitions
 
 * `TauCeti.HeegaardRegionSystem.joinBasepointsCurveHomologyEquiv`: the identification of the
-  curve homology groups of the joined and the multipointed systems.
+  curve homology groups of the multipointed and the joined systems.
 * `TauCeti.HeegaardRegionSystem.joinBasepointsEpsilonClassEquiv`: the identification of their
   `ε`-classes.
 
@@ -116,46 +116,46 @@ theorem arcRelations_joinBasepoints
 variable (H) in
 /-- **Joining the basepoint regions does not change curve homology.** When the basepoints lie in
 distinct components of `Σ - α`, the identity of `1`-chains identifies the group in which the
-classes `ε` of the joined system live with that of the multipointed system. -/
+classes `ε` of the multipointed system live with that of the joined system. -/
 noncomputable def joinBasepointsCurveHomologyEquiv
     (hz : ∀ z z', H.SameAlphaComponent (H.basepoint z) (H.basepoint z') → z = z') :
-    H.joinBasepoints.CurveHomology ≃+ H.CurveHomology :=
+    H.CurveHomology ≃+ H.joinBasepoints.CurveHomology :=
   H.mapRegionCurveHomologyEquiv _ _ (domainBoundary_mem_arcRelations_joinBasepoints hz)
 
 /-- The identification sends the class of a cycle to the class of the same cycle. -/
 @[simp]
 theorem joinBasepointsCurveHomologyEquiv_mk
     (hz : ∀ z z', H.SameAlphaComponent (H.basepoint z) (H.basepoint z') → z = z')
-    (c : H.joinBasepoints.arcCycles) :
-    H.joinBasepointsCurveHomologyEquiv hz (CurveHomology.mk _ c) =
-      CurveHomology.mk H ⟨c, by simpa using c.property⟩ :=
-  by simp [joinBasepointsCurveHomologyEquiv]
+    (c : H.arcCycles) :
+    H.joinBasepointsCurveHomologyEquiv hz (CurveHomology.mk H c) =
+      CurveHomology.mk _ ⟨c, by simp⟩ :=
+  mapRegionCurveHomologyEquiv_mk _ c
 
 /-- **Joining the basepoint regions transports the classes `ε`**: the identification sends
-`ε(x, y)` of the joined system to `ε(x, y)` of the multipointed system. -/
+`ε(x, y)` of the multipointed system to `ε(x, y)` of the joined system. -/
 @[simp]
 theorem joinBasepointsCurveHomologyEquiv_epsilon
     (hz : ∀ z z', H.SameAlphaComponent (H.basepoint z) (H.basepoint z') → z = z')
     (x y : H.Generator) :
-    H.joinBasepointsCurveHomologyEquiv hz (H.joinBasepoints.epsilon x y) = H.epsilon x y :=
+    H.joinBasepointsCurveHomologyEquiv hz (H.epsilon x y) = H.joinBasepoints.epsilon x y :=
   mapRegionCurveHomologyEquiv_epsilon _ x y
 
 /-- The inverse identification sends the class of a cycle to the class of the same cycle. -/
 @[simp]
 theorem joinBasepointsCurveHomologyEquiv_symm_mk
     (hz : ∀ z z', H.SameAlphaComponent (H.basepoint z) (H.basepoint z') → z = z')
-    (c : H.arcCycles) :
-    (H.joinBasepointsCurveHomologyEquiv hz).symm (CurveHomology.mk H c) =
-      CurveHomology.mk _ ⟨c, by simp⟩ :=
+    (c : H.joinBasepoints.arcCycles) :
+    (H.joinBasepointsCurveHomologyEquiv hz).symm (CurveHomology.mk _ c) =
+      CurveHomology.mk H ⟨c, by simpa using c.property⟩ :=
   mapRegionCurveHomologyEquiv_symm_mk _ c
 
-/-- The inverse identification sends `ε(x, y)` of the multipointed system to `ε(x, y)` of the
-joined system. -/
+/-- The inverse identification sends `ε(x, y)` of the joined system to `ε(x, y)` of the
+multipointed system. -/
 @[simp]
 theorem joinBasepointsCurveHomologyEquiv_symm_epsilon
     (hz : ∀ z z', H.SameAlphaComponent (H.basepoint z) (H.basepoint z') → z = z')
     (x y : H.Generator) :
-    (H.joinBasepointsCurveHomologyEquiv hz).symm (H.epsilon x y) = H.joinBasepoints.epsilon x y :=
+    (H.joinBasepointsCurveHomologyEquiv hz).symm (H.joinBasepoints.epsilon x y) = H.epsilon x y :=
   mapRegionCurveHomologyEquiv_symm_epsilon _ x y
 
 /-- When the basepoints lie in distinct components of `Σ - α`, two generators lie in the same
@@ -169,11 +169,11 @@ theorem epsilonClass_joinBasepoints_eq_iff
   epsilonClass_mapRegion_eq_iff (domainBoundary_mem_arcRelations_joinBasepoints hz)
 
 variable (H) in
-/-- The identification of the `ε`-classes of the joined system with those of the multipointed
+/-- The identification of the `ε`-classes of the multipointed system with those of the joined
 system, when the basepoints lie in distinct components of `Σ - α`. -/
 noncomputable def joinBasepointsEpsilonClassEquiv
     (hz : ∀ z z', H.SameAlphaComponent (H.basepoint z) (H.basepoint z') → z = z') :
-    H.joinBasepoints.EpsilonClass ≃ H.EpsilonClass :=
+    H.EpsilonClass ≃ H.joinBasepoints.EpsilonClass :=
   H.mapRegionEpsilonClassEquiv _ _ (domainBoundary_mem_arcRelations_joinBasepoints hz)
 
 /-- The identification sends the class of a generator to its class. -/
@@ -181,7 +181,7 @@ noncomputable def joinBasepointsEpsilonClassEquiv
 theorem joinBasepointsEpsilonClassEquiv_epsilonClass
     (hz : ∀ z z', H.SameAlphaComponent (H.basepoint z) (H.basepoint z') → z = z')
     (x : H.Generator) :
-    H.joinBasepointsEpsilonClassEquiv hz (H.joinBasepoints.epsilonClass x) = H.epsilonClass x :=
+    H.joinBasepointsEpsilonClassEquiv hz (H.epsilonClass x) = H.joinBasepoints.epsilonClass x :=
   mapRegionEpsilonClassEquiv_epsilonClass _ x
 
 /-- The inverse identification sends the class of a generator to its class. -/
@@ -189,8 +189,8 @@ theorem joinBasepointsEpsilonClassEquiv_epsilonClass
 theorem joinBasepointsEpsilonClassEquiv_symm_epsilonClass
     (hz : ∀ z z', H.SameAlphaComponent (H.basepoint z) (H.basepoint z') → z = z')
     (x : H.Generator) :
-    (H.joinBasepointsEpsilonClassEquiv hz).symm (H.epsilonClass x) =
-      H.joinBasepoints.epsilonClass x :=
+    (H.joinBasepointsEpsilonClassEquiv hz).symm (H.joinBasepoints.epsilonClass x) =
+      H.epsilonClass x :=
   mapRegionEpsilonClassEquiv_symm_epsilonClass _ x
 
 /-- **Joining the basepoint regions transports the differences of `ε`-classes**: the difference
@@ -198,10 +198,10 @@ of the images of two `ε`-classes is the image of their difference. -/
 @[simp]
 theorem EpsilonClass.epsilon_joinBasepointsEpsilonClassEquiv
     (hz : ∀ z z', H.SameAlphaComponent (H.basepoint z) (H.basepoint z') → z = z')
-    (c d : H.joinBasepoints.EpsilonClass) :
-    EpsilonClass.epsilon H (H.joinBasepointsEpsilonClassEquiv hz c)
+    (c d : H.EpsilonClass) :
+    EpsilonClass.epsilon _ (H.joinBasepointsEpsilonClassEquiv hz c)
         (H.joinBasepointsEpsilonClassEquiv hz d) =
-      H.joinBasepointsCurveHomologyEquiv hz (EpsilonClass.epsilon _ c d) :=
+      H.joinBasepointsCurveHomologyEquiv hz (EpsilonClass.epsilon H c d) :=
   EpsilonClass.epsilon_mapRegionEpsilonClassEquiv _ c d
 
 end HeegaardRegionSystem
