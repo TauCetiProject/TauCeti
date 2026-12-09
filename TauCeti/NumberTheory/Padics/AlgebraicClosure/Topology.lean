@@ -5,25 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.Galois.Infinite
 public import Mathlib.NumberTheory.Padics.Complex
-import Mathlib.FieldTheory.Galois.Profinite
 import TauCeti.Analysis.Normed.Field.Approximation
 import TauCeti.FieldTheory.IsAlgClosed.Factor
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
 
 /-!
-# Topology of `Gal(ℚ_pᵃˡᵍ/ℚ_p)` and dense subfields of `ℚ_pᵃˡᵍ`
+# Continuity of automorphisms of `ℚ_pᵃˡᵍ` and dense subfields of `ℚ_pᵃˡᵍ`
 
-The automorphisms of `ℚ_pᵃˡᵍ = PadicAlgCl p` over `ℚ_p` are continuous, being isometries, and the
-subgroup of `Gal(ℚ_pᵃˡᵍ/ℚ_p)` fixing a subextension is compact for the Krull topology, being
-closed. An embedding of an algebraically closed field in `ℚ_pᵃˡᵍ` has dense image.
+The automorphisms of `ℚ_pᵃˡᵍ = PadicAlgCl p` over `ℚ_p` are continuous, being isometries. An
+embedding of an algebraically closed field in `ℚ_pᵃˡᵍ` has dense image.
 
 ## Main results
 
 * `AlgEquiv.continuous_padicAlgCl`: an automorphism of `ℚ_pᵃˡᵍ` over `ℚ_p` is continuous.
-* `IntermediateField.compactSpace_fixingSubgroup_padicAlgCl`: the subgroup of `Gal(ℚ_pᵃˡᵍ/ℚ_p)`
-  fixing a subextension is compact.
 * `RingHom.denseRange_padicAlgCl`: an embedding of an algebraically closed field in `ℚ_pᵃˡᵍ` has
   dense image.
 
@@ -43,11 +38,6 @@ variable {p : ℕ} [Fact p.Prime]
 theorem AlgEquiv.continuous_padicAlgCl (g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) :
     Continuous g :=
   (AddMonoidHomClass.isometry_of_norm g (AlgEquiv.norm_apply g)).continuous
-
-/-- The subgroup of `Gal(ℚ_pᵃˡᵍ/ℚ_p)` fixing a subextension is compact, being closed. -/
-instance IntermediateField.compactSpace_fixingSubgroup_padicAlgCl
-    (M : IntermediateField ℚ_[p] (PadicAlgCl p)) : CompactSpace M.fixingSubgroup :=
-  isCompact_iff_compactSpace.mp (InfiniteGalois.fixingSubgroup_isClosed M).isCompact
 
 /-- **An embedding of an algebraically closed field in `ℚ_pᵃˡᵍ` has dense image.** The image
 contains every element of `ℚ_pᵃˡᵍ` algebraic over `ℚ`, and these are dense since `ℚ` is dense in

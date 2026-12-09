@@ -11,6 +11,7 @@ public import Mathlib.NumberTheory.NumberField.Basic
 public import TauCeti.FieldTheory.Galois.Restriction
 public import TauCeti.NumberTheory.Padics.Complex.Basic
 public import TauCeti.RingTheory.Valuation.Ramification.Group
+import TauCeti.FieldTheory.Galois.Profinite
 import TauCeti.FieldTheory.KrullTopology
 import TauCeti.NumberTheory.NumberField.Embeddings
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
@@ -281,20 +282,17 @@ theorem decompositionSubgroupEquiv_apply_apply (e : Ω →+* PadicAlgCl p)
   rw [← restrictFixingSubgroup_apply, ← coe_decompositionSubgroupEquiv_symm_apply,
     ContinuousMulEquiv.symm_apply_apply]
 
-/-- `ℚ_p(e(K))` is finite over `ℚ_p`, as the image of a number field generates it. -/
-instance finiteDimensional_adjoin_range [NumberField K] (e : K →+* PadicAlgCl p) :
-    FiniteDimensional ℚ_[p] (adjoin ℚ_[p] (Set.range e)) := by
-  have := RingHom.finiteDimensional_adjoin_range (L := ℚ_[p]) e
-  rwa [← adjoin_toSubalgebra_of_isAlgebraic fun x _ ↦ Algebra.IsAlgebraic.isAlgebraic x] at this
+/-- For a number field `K`, `ℚ_p(e(K))` is finite over `ℚ_p`, as the image of a number field
+generates it. -/
+instance finiteDimensional_adjoin_range [NumberField K] (e : Ω →+* PadicAlgCl p) :
+    FiniteDimensional ℚ_[p] (adjoin ℚ_[p] (Set.range (e ∘ algebraMap K Ω))) :=
+  (e.comp (algebraMap K Ω)).finiteDimensional_intermediateFieldAdjoin_range
 
 /-- For a number field `K`, the decomposition group of the place induced by `e` embeds in
 `Gal(ℚ_pᵃˡᵍ/ℚ_p)` as an open subgroup. -/
 theorem isOpenEmbedding_decompositionSubgroupEquiv [NumberField K] (e : Ω →+* PadicAlgCl p) :
     IsOpenEmbedding fun g ↦
       (decompositionSubgroupEquiv K e g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) :=
-  -- `Set.range (e ∘ algebraMap K Ω)` is `Set.range (e.comp (algebraMap K Ω))` up to unfolding
-  have : FiniteDimensional ℚ_[p] (adjoin ℚ_[p] (Set.range (e ∘ algebraMap K Ω))) :=
-    finiteDimensional_adjoin_range K (e.comp (algebraMap K Ω))
   (fixingSubgroup_isOpen _).isOpenEmbedding_subtypeVal.comp
     (decompositionSubgroupEquiv K e).toHomeomorph.isOpenEmbedding
 
