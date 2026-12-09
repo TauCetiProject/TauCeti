@@ -565,7 +565,26 @@ end Cast
 
 section PowInv
 
-variable {F : Type*} [Field F] [CharZero F]
+universe u
+
+variable {F : Type u} [Field F] [CharZero F]
+
+/-- An operation `op`, defined uniformly on fields, preserves the absolute height if it commutes
+with ring homomorphisms, preserves the height relative to every number field, and reflects
+integrality over `ℚ`. -/
+private theorem absMulHeight₁_eq_of_mulHeight₁_eq (op : ∀ {K : Type u} [Field K], K → K)
+    (map_op : ∀ {K : Type u} [Field K] (f : K →+* F) (z : K), f (op z) = op (f z))
+    (mulHeight₁_op : ∀ {K : Type u} [Field K] [NumberField K] (z : K),
+      mulHeight₁ (op z) = mulHeight₁ z)
+    (isIntegral_of_op : ∀ x : F, IsIntegral ℚ (op x) → IsIntegral ℚ x) (x : F) :
+    absMulHeight₁ (op x) = absMulHeight₁ x := by
+  by_cases hx : IsIntegral ℚ x
+  · have : FiniteDimensional ℚ ℚ⟮x⟯ := adjoin.finiteDimensional hx
+    have : NumberField ℚ⟮x⟯ := {}
+    rw [← AdjoinSimple.algebraMap_gen ℚ x, ← map_op, absMulHeight₁_map, absMulHeight₁_map,
+      absMulHeight₁_eq_rpow, absMulHeight₁_eq_rpow, mulHeight₁_op]
+  · rw [absMulHeight₁, dite_eq_right fun h ↦ hx (isIntegral_of_op x h), absMulHeight₁,
+      dite_eq_right hx]
 
 /-- The absolute height of a power is the power of the absolute height. This includes
 transcendental elements, whose positive powers are transcendental and all have the junk
@@ -589,14 +608,9 @@ theorem absLogHeight₁_pow (x : F) (n : ℕ) : absLogHeight₁ (x ^ n) = n * ab
 /-- The absolute height of `x⁻¹` is the absolute height of `x`. This includes `x = 0`, where
 `0⁻¹ = 0`, and transcendental elements, whose inverses are transcendental. -/
 @[simp]
-theorem absMulHeight₁_inv (x : F) : absMulHeight₁ x⁻¹ = absMulHeight₁ x := by
-  by_cases hx : IsIntegral ℚ x
-  · have : FiniteDimensional ℚ ℚ⟮x⟯ := adjoin.finiteDimensional hx
-    have : NumberField ℚ⟮x⟯ := {}
-    rw [← AdjoinSimple.algebraMap_gen ℚ x, ← map_inv₀, absMulHeight₁_map, absMulHeight₁_map,
-      absMulHeight₁_eq_rpow, absMulHeight₁_eq_rpow, mulHeight₁_inv]
-  · have hx' : ¬IsIntegral ℚ x⁻¹ := fun h ↦ hx (by simpa using h.inv)
-    rw [absMulHeight₁, dite_eq_right hx', absMulHeight₁, dite_eq_right hx]
+theorem absMulHeight₁_inv (x : F) : absMulHeight₁ x⁻¹ = absMulHeight₁ x :=
+  absMulHeight₁_eq_of_mulHeight₁_eq (fun z ↦ z⁻¹) (fun f z ↦ map_inv₀ f z) mulHeight₁_inv
+    (fun _ h ↦ by simpa using h.inv) x
 
 /-- The absolute logarithmic height of `x⁻¹` is the absolute logarithmic height of `x`. -/
 @[simp]
@@ -606,14 +620,9 @@ theorem absLogHeight₁_inv (x : F) : absLogHeight₁ x⁻¹ = absLogHeight₁ x
 /-- The absolute height of `-x` is the absolute height of `x`. This includes transcendental
 elements, whose negatives are transcendental. -/
 @[simp]
-theorem absMulHeight₁_neg (x : F) : absMulHeight₁ (-x) = absMulHeight₁ x := by
-  by_cases hx : IsIntegral ℚ x
-  · have : FiniteDimensional ℚ ℚ⟮x⟯ := adjoin.finiteDimensional hx
-    have : NumberField ℚ⟮x⟯ := {}
-    rw [← AdjoinSimple.algebraMap_gen ℚ x, ← map_neg, absMulHeight₁_map, absMulHeight₁_map,
-      absMulHeight₁_eq_rpow, absMulHeight₁_eq_rpow, mulHeight₁_neg]
-  · have hx' : ¬IsIntegral ℚ (-x) := fun h ↦ hx (by simpa using h.neg)
-    rw [absMulHeight₁, dite_eq_right hx', absMulHeight₁, dite_eq_right hx]
+theorem absMulHeight₁_neg (x : F) : absMulHeight₁ (-x) = absMulHeight₁ x :=
+  absMulHeight₁_eq_of_mulHeight₁_eq (fun z ↦ -z) (fun f z ↦ map_neg f z) mulHeight₁_neg
+    (fun _ h ↦ by simpa using h.neg) x
 
 /-- The absolute logarithmic height of `-x` is the absolute logarithmic height of `x`. -/
 @[simp]
@@ -639,9 +648,11 @@ theorem absLogHeight₁_sum_le (s : Finset α) {x : α → F} (hx : ∀ a ∈ s,
   have hxy (a : s) : x a = algebraMap E F (y a) := (congrFun hy a).symm
   simp only [hxy, ← map_sum, absLogHeight₁_map, absLogHeight₁_eq_div]
   have hD : (0 : ℝ) < finrank ℚ E := Nat.cast_pos.mpr finrank_pos
-  rw [← Finset.sum_div, div_le_iff₀ hD, add_mul, div_mul_cancel₀ _ hD.ne', mul_comm (Real.log _)]
   have h := logHeight₁_sum_le Finset.univ y
-  rwa [totalWeight_eq_finrank, Finset.card_univ] at h
+  rw [totalWeight_eq_finrank, Finset.card_univ] at h
+  rw [← Finset.sum_div]
+  field_simp
+  linarith
 
 /-- The absolute logarithmic height of a product of algebraic numbers is at most the sum of their
 absolute logarithmic heights. -/
