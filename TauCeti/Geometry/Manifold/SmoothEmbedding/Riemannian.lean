@@ -162,16 +162,12 @@ theorem inducedMetric_restrictOpens_inner_apply (u w : TangentSpace I q) :
 @[simp]
 theorem tangentialPart_restrictOpens (w : TangentSpace J (f.restrictOpens U q)) :
     (f.restrictOpens U).tangentialPart g q w = f.tangentialPart g q w := by
-  -- The metric `g` at the equal points `f.restrictOpens U q` and `f q`, on the common model
-  -- space `V` of the tangent spaces.
-  have hg (x y : M) (hxy : x = y) (a b : V) : g.inner x a b = g.inner y a b := by subst hxy; rfl
   have h : ((f.restrictOpens U).inducedMetric g).inner q = (f.inducedMetric g).inner q :=
     ContinuousLinearMap.ext fun u ↦ ContinuousLinearMap.ext fun w ↦
       f.inducedMetric_restrictOpens_inner_apply g U q u w
   have h' : (g.inner (f.restrictOpens U q) w).comp (mfderiv I J (f.restrictOpens U) q) =
       (g.inner (f q) w).comp (mfderiv I J f q) :=
-    ContinuousLinearMap.ext fun u ↦ (congrArg (g.inner (f.restrictOpens U q) w)
-      (f.mfderiv_restrictOpens_apply U q u)).trans (hg _ _ (f.restrictOpens_apply U q) w _)
+    f.apply_restrictOpens_mfderiv U q fun y L ↦ (g.inner y w).comp L
   refine ((f.restrictOpens U).tangentialPart_apply g q w).trans ?_
   rw [h, h']
   exact (f.tangentialPart_apply g q w).symm

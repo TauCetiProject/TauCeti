@@ -104,31 +104,18 @@ for its restriction to an open subset of `Q`. -/
 private theorem restrictOpens_leviOrthogonal_iff (v : TangentSpace I (i q)) :
     (α.val (i.restrictOpens U q) ![v] = 0 ∧
         ∀ t, mextDeriv α.val (i.restrictOpens U q) ![mfderiv J I (i.restrictOpens U) q t, v] = 0) ↔
-      α.val (i q) ![v] = 0 ∧ ∀ t, mextDeriv α.val (i q) ![mfderiv J I i q t, v] = 0 := by
-  -- The base points `i.restrictOpens U q = i q` agree only propositionally, so the point and the
-  -- differential are generalized before being identified.
-  have e (x : M) (hx : x = i q) (L : TangentSpace J q →L[ℝ] TangentSpace I x)
-      (hL : ∀ t, L t = mfderiv J I i q t) :
-      (α.val x ![v] = 0 ∧ ∀ t, mextDeriv α.val x ![L t, v] = 0) ↔
-        α.val (i q) ![v] = 0 ∧ ∀ t, mextDeriv α.val (i q) ![mfderiv J I i q t, v] = 0 := by
-    subst hx
-    simp only [hL]
-    -- The binders range over `TangentSpace J q` and `TangentSpace J ↑q`, both the model space.
-    exact Iff.rfl
-  exact e _ (restrictOpens_apply i U q) _ (mfderiv_restrictOpens_apply i U q)
+      α.val (i q) ![v] = 0 ∧ ∀ t, mextDeriv α.val (i q) ![mfderiv J I i q t, v] = 0 :=
+  -- The binders range over `TangentSpace J q` and `TangentSpace J ↑q`, both the model space.
+  Iff.of_eq <| i.apply_restrictOpens_mfderiv U q fun x L ↦
+    α.val x ![v] = 0 ∧ ∀ t, mextDeriv α.val x ![L t, v] = 0
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] in
 /-- The values of a one-form on the tangent image are the same for `i` and for its restriction to
 an open subset of `Q`. -/
 private theorem apply_mfderiv_restrictOpens (t : TangentSpace J q) :
     α.val (i.restrictOpens U q) ![mfderiv J I (i.restrictOpens U) q t] =
-      α.val (i q) ![mfderiv J I i q t] := by
-  -- As above, the point and the differential are generalized before being identified.
-  have e (x : M) (hx : x = i q) (L : TangentSpace J q →L[ℝ] TangentSpace I x)
-      (hL : L t = mfderiv J I i q t) : α.val x ![L t] = α.val (i q) ![mfderiv J I i q t] := by
-    subst hx
-    rw [hL]
-  exact e _ (restrictOpens_apply i U q) _ (mfderiv_restrictOpens_apply i U q t)
+      α.val (i q) ![mfderiv J I i q t] :=
+  i.apply_restrictOpens_mfderiv U q fun x L ↦ α.val x ![L t]
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] in
 /-- If `i` is horizontal for `D` and `α` has kernel `D` along `i(U)`, the restriction of `i` to `U`
@@ -204,20 +191,18 @@ private theorem exists_opens_contactForms (q₀ : Q) :
   refine ⟨U, α, β, fun q ↦ β.val (j q) ![C q (α.reebVectorField (i q))], ⟨hxW, hyW'⟩, hαU, hβU,
     hk.congr fun q ↦ ?_, fun q v ↦ ?_⟩
   · -- The base points `i.restrictOpens U q = i q` and `j.restrictOpens U q = j q` agree only
-    -- propositionally, so they are generalized before being identified.
-    have e (x : M) (hx : x = i q) (y : N) (hy : y = j q) :
-        β.val (j q) ![C q (α.reebVectorField (i q))] =
-          SmoothForm.degreeOneEquiv β y (C q (α.reebVectorField x)) := by
-      subst hx hy
-      exact (SmoothForm.degreeOneEquiv_apply_apply_vec β _ _).symm
-    exact e _ (restrictOpens_apply i U q) _ (restrictOpens_apply j U q)
+    -- propositionally, so they are identified by congruence.
+    exact (SmoothForm.degreeOneEquiv_apply_apply_vec β _ _).symm.trans
+      (congrArg₂ (fun x y ↦ SmoothForm.degreeOneEquiv β y (C q (α.reebVectorField x)))
+        (restrictOpens_apply i U q) (restrictOpens_apply j U q)).symm
   · -- `C q` maps `ker α = D` into `D' = ker β`, so `β ∘ C q` vanishes on `ker α`.
+    have hCD (w) (hw : w ∈ D (i q)) : C q w ∈ D' (j q) := by
+      simpa [(Submodule.Quotient.mk_eq_zero _).2 hw] using hCc q w
     have h := SmoothForm.apply_eq_apply_reebVectorField_mul_of_isContactFormAt (hαU q).1
       (φ := (RoughForm.evalL β.val (j q)).comp (C q)) (fun w hw ↦ by
-        have hwD : w ∈ D (i q) := (hαU q).2.self_of_nhds ▸ RoughForm.mem_ker.2 hw
         rw [ContinuousLinearMap.comp_apply, RoughForm.evalL_apply, ← RoughForm.mem_ker,
-          (hβU q).2.self_of_nhds, ← Submodule.Quotient.mk_eq_zero, ← Submodule.mkQ_apply, hCc,
-          Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero _).2 hwD, map_zero]) v
+          (hβU q).2.self_of_nhds]
+        exact hCD w ((hαU q).2.self_of_nhds ▸ RoughForm.mem_ker.2 hw)) v
     simpa only [ContinuousLinearMap.comp_apply, RoughForm.evalL_apply] using h
 
 omit [T2Space M] [T2Space N] in

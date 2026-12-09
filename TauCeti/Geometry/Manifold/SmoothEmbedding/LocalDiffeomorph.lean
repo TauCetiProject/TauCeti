@@ -169,6 +169,17 @@ theorem mfderiv_restrictOpens_apply [IsManifold I n M] (f : SmoothEmbedding I J 
   rw [coe_restrictOpens]
   exact Manifold.mfderiv_comp_subtype_val_apply v
 
+/-- A function `Φ` of a point `y` of `N` and a linear map into `T_y N` takes the same value at the
+point `f.restrictOpens U x` and differential of `f.restrictOpens U` as at `f x` and the
+differential of `f`. These points are equal only propositionally, so this transports between them
+in one step. -/
+theorem apply_restrictOpens_mfderiv [IsManifold I n M] (f : SmoothEmbedding I J n M N)
+    (U : Opens M) (x : U) {β : Sort*}
+    (Φ : ∀ y : N, (TangentSpace I x →L[𝕜] TangentSpace J y) → β) :
+    Φ (f.restrictOpens U x) (mfderiv I J (f.restrictOpens U) x) = Φ (f x) (mfderiv I J f x) := by
+  rw [coe_restrictOpens]
+  exact congrArg (Φ (f x)) (ContinuousLinearMap.ext Manifold.mfderiv_comp_subtype_val_apply)
+
 section InverseFunctionTheorem
 
 variable {𝕂 : Type*} [RCLike 𝕂] {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕂 F]
