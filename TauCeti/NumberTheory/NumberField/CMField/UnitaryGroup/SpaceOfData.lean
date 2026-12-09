@@ -192,6 +192,7 @@ theorem dataVacuum_eq (s : n → ℤˣ) : W.dataVacuum s = ReproducingModel.vacu
   ReproducingModel.ext fun x ↦ by rw [dataVacuum_apply, ReproducingModel.vacuum_apply]
 
 /-- **The reproducing property** of the space of data: `⟨ϱ(a) vac, u⟩ = u a`. -/
+@[simp]
 theorem innerSL_dataHeisenbergRep_dataVacuum (s : n → ℤˣ)
     (a : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) (u : W.spaceOfData s) :
     ReproducingModel.innerSL (W.dataHeisenbergRep s a (W.dataVacuum s)) u = u a := by
@@ -320,21 +321,12 @@ theorem innerSL_finHeisenbergOp_dataVacuum (s : n → ℤˣ) (y : n → 𝔸ᶠ[
 theorem finHeisenbergOp_dataVacuum (s : n → ℤˣ) {y : n → 𝔸ᶠ[E]}
     (hy : y ∈ piIntegralAdeles (𝓞 E) E n) :
     W.finHeisenbergOp s y (W.dataVacuum s) = W.dataVacuum s := by
-  classical
-  -- `u = ϱ_f(y) vac` and `vac` are unit vectors with `⟨u, vac⟩ = 1`, so `⟨u - vac, u - vac⟩ = 0`.
-  have hu : ReproducingModel.innerSL (W.finHeisenbergOp s y (W.dataVacuum s)) (W.dataVacuum s) =
-      1 := by
-    simpa [hy] using W.innerSL_finHeisenbergOp_dataVacuum s y
-  set u := W.finHeisenbergOp s y (W.dataVacuum s)
-  have hu' : ReproducingModel.innerSL (W.dataVacuum s) u = 1 := by
-    rw [← ReproducingModel.conj_innerSL, hu, map_one]
+  -- `ϱ_f(y) vac` and `vac` are unit vectors with `⟨ϱ_f(y) vac, vac⟩ = 1`.
   have hvac : ReproducingModel.innerSL (W.dataVacuum s) (W.dataVacuum s) = 1 := by
     rw [dataVacuum_eq, ReproducingModel.innerSL_vacuum, ReproducingModel.vacuum_apply_zero]
-  have huu : ReproducingModel.innerSL u u = 1 := by
-    rw [W.innerSL_finHeisenbergOp, hvac]
-  refine sub_eq_zero.1 (ReproducingModel.eq_zero_of_innerSL_self ?_)
-  simp only [map_sub, _root_.sub_apply, hu, hu', hvac, huu]
-  ring
+  refine ReproducingModel.eq_of_innerSL_eq_one ?_ hvac ?_
+  · rw [W.innerSL_finHeisenbergOp, hvac]
+  · simpa [hy] using W.innerSL_finHeisenbergOp_dataVacuum s y
 
 /-- The finite part is the span of the finite Heisenberg translates of the vacuum. -/
 theorem finitePart_def (s : n → ℤˣ) :
