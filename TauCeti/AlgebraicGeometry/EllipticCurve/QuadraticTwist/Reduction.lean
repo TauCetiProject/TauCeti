@@ -93,8 +93,8 @@ theorem not_hasGoodReduction_minimal_quadraticTwistOf (hj : ¬ IsLocalization.Is
   have := h.isElliptic
   -- the twist is elliptic, being a change of variables of its elliptic minimal equation
   obtain ⟨C, hC⟩ := (W.quadraticTwistOf t n).exists_smul_eq_minimal R
-  have hE : (W.quadraticTwistOf t n).IsElliptic := by
-    simpa [← hC] using (inferInstance : (C⁻¹ • (W.quadraticTwistOf t n).minimal R).IsElliptic)
+  have hE : (W.quadraticTwistOf t n).IsElliptic :=
+    (isElliptic_smul_iff C _).mp (hC ▸ inferInstance)
   exact hj (by simpa [j_quadraticTwistOf _ _ _ hE] using h.isInteger_j R)
 
 variable (R) in
