@@ -116,11 +116,11 @@ theorem card_filter_le_sum_mul_units_le (a : ι → ℝ) {t : ℝ} (ht : 0 ≤ t
   · ring
 
 /-- Hoeffding's inequality for both tails of a sign sum, with strict inequality: if
-`∑ j, a j ^ 2 ≤ s` with `s > 0` and `0 ≤ τ`, then fewer than
+`∑ j, a j ^ 2 ≤ s` and `0 ≤ τ`, then fewer than
 `2 ^ (|ι| + 1) * exp (-(τ ^ 2 / (2 * s)))` sign vectors `x : ι → ℤˣ` have
 `τ < |∑ j, a j * x j|`. -/
 theorem card_filter_lt_abs_sum_mul_units_lt (a : ι → ℝ) {s τ : ℝ} (hτ : 0 ≤ τ)
-    (hs : ∑ j, a j ^ 2 ≤ s) (hs0 : 0 < s) :
+    (hs : ∑ j, a j ^ 2 ≤ s) :
     (#{x : ι → ℤˣ | τ < |∑ j, a j * ((x j : ℤ) : ℝ)|} : ℝ) <
       2 ^ (Fintype.card ι + 1) * Real.exp (-(τ ^ 2 / (2 * s))) := by
   rcases (univ.filter fun x : ι → ℤˣ ↦ τ < |∑ j, a j * ((x j : ℤ) : ℝ)|).eq_empty_or_nonempty
@@ -138,6 +138,7 @@ theorem card_filter_lt_abs_sum_mul_units_lt (a : ι → ℝ) {s τ : ℝ} (hτ :
     have ha (j : ι) : a j = 0 := (Finset.sum_sq_eq_zero_iff _ _).1 h0 j (Finset.mem_univ _)
     simp only [ha, zero_mul, Finset.sum_const_zero, abs_zero] at hτ'
     linarith
+  have hs0 : 0 < s := hS.trans_le hs
   -- Every counted sign vector lies in one of the two one-sided tails at level `τ'`.
   have hsub : (univ.filter fun x : ι → ℤˣ ↦ τ < |∑ j, a j * ((x j : ℤ) : ℝ)|) ⊆
       (univ.filter fun x : ι → ℤˣ ↦ τ' ≤ ∑ j, a j * ((x j : ℤ) : ℝ)) ∪

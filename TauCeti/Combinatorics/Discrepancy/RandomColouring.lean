@@ -79,8 +79,8 @@ theorem discrepancy_le_sqrt (A : Matrix ι V ℝ) (s : ℝ) (hs : ∀ i, ∑ j, 
       log (2 * Fintype.card ι) by field_simp, exp_neg, exp_log (by positivity)]
   have hrow (i : ι) : (#{x : V → ℤˣ | τ < |∑ j, A i j * ((x j : ℤ) : ℝ)|} : ℝ) <
       2 ^ Fintype.card V / Fintype.card ι := by
-    refine (TauCeti.Probability.card_filter_lt_abs_sum_mul_units_lt (A i) (sqrt_nonneg _) (hs i)
-      hpos).trans_eq ?_
+    refine (TauCeti.Probability.card_filter_lt_abs_sum_mul_units_lt (A i) (sqrt_nonneg _)
+      (hs i)).trans_eq ?_
     rw [htail, pow_succ]
     field_simp
   -- Every colouring is bad for some row, so the bad sets cover all `2 ^ |V|` colourings.

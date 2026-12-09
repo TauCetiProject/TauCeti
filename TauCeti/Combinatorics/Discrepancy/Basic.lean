@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.GroupWithZero.Units.Fintype
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
+public import Mathlib.Data.Fintype.Order
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.LinearAlgebra.Matrix.Defs
 public import Mathlib.Order.ConditionallyCompleteLattice.Finset
@@ -68,11 +69,6 @@ private theorem iSup_abs_sum_nonneg (A : Matrix ι V ℝ) (x : V → ℤˣ) :
     0 ≤ ⨆ i, |∑ j, A i j * ((x j : ℤ) : ℝ)| :=
   Real.iSup_nonneg fun _ ↦ abs_nonneg _
 
-/-- The largest absolute row sum of a colouring bounds each absolute row sum. -/
-private theorem abs_sum_le_iSup [Finite ι] (A : Matrix ι V ℝ) (x : V → ℤˣ) (i : ι) :
-    |∑ j, A i j * ((x j : ℤ) : ℝ)| ≤ ⨆ i, |∑ j, A i j * ((x j : ℤ) : ℝ)| :=
-  le_ciSup (f := fun i ↦ |∑ j, A i j * ((x j : ℤ) : ℝ)|) (Set.finite_range _).bddAbove i
-
 /-- The discrepancy is nonnegative. -/
 theorem discrepancy_nonneg (A : Matrix ι V ℝ) : 0 ≤ A.discrepancy :=
   Real.iInf_nonneg fun x ↦ iSup_abs_sum_nonneg A x
@@ -80,7 +76,7 @@ theorem discrepancy_nonneg (A : Matrix ι V ℝ) : 0 ≤ A.discrepancy :=
 /-- The discrepancy is at most the largest absolute row sum of any colouring. -/
 theorem discrepancy_le (A : Matrix ι V ℝ) (x : V → ℤˣ) :
     A.discrepancy ≤ ⨆ i, |∑ j, A i j * ((x j : ℤ) : ℝ)| :=
-  ciInf_le ⟨0, Set.forall_mem_range.2 fun x ↦ iSup_abs_sum_nonneg A x⟩ x
+  Finite.ciInf_le (fun x : V → ℤˣ ↦ ⨆ i, |∑ j, A i j * ((x j : ℤ) : ℝ)|) x
 
 /-- The discrepancy is attained: some colouring has largest absolute row sum equal to it. -/
 theorem exists_eq_discrepancy (A : Matrix ι V ℝ) :
@@ -94,7 +90,8 @@ theorem discrepancy_le_iff [Finite ι] (A : Matrix ι V ℝ) {c : ℝ} (hc : 0 �
   constructor
   · intro h
     obtain ⟨x, hx⟩ := A.exists_eq_discrepancy
-    exact ⟨x, fun i ↦ (abs_sum_le_iSup A x i).trans (hx.trans_le h)⟩
+    exact ⟨x, fun i ↦
+      (Finite.le_ciSup (fun i ↦ |∑ j, A i j * ((x j : ℤ) : ℝ)|) i).trans (hx.trans_le h)⟩
   · rintro ⟨x, hx⟩
     exact (A.discrepancy_le x).trans (Real.iSup_le hx hc)
 
@@ -109,7 +106,7 @@ theorem le_discrepancy_iff [Finite ι] [Nonempty ι] (A : Matrix ι V ℝ) {c : 
   · intro h
     refine le_ciInf fun x ↦ ?_
     obtain ⟨i, hi⟩ := h x
-    exact hi.trans (abs_sum_le_iSup A x i)
+    exact hi.trans (Finite.le_ciSup (fun i ↦ |∑ j, A i j * ((x j : ℤ) : ℝ)|) i)
 
 /-- Keeping only some of the rows of a matrix, possibly reordered or repeated, does not increase
 its discrepancy. -/
@@ -118,7 +115,8 @@ theorem discrepancy_submatrix_le [Finite ι] (A : Matrix ι V ℝ) (f : κ → �
   obtain ⟨x, hx⟩ := A.exists_eq_discrepancy
   refine ((A.submatrix f id).discrepancy_le x).trans ?_
   rw [← hx]
-  exact Real.iSup_le (fun k ↦ abs_sum_le_iSup A x (f k)) (iSup_abs_sum_nonneg A x)
+  exact Real.iSup_le (fun k ↦ Finite.le_ciSup (fun i ↦ |∑ j, A i j * ((x j : ℤ) : ℝ)|) (f k))
+    (iSup_abs_sum_nonneg A x)
 
 /-- A matrix with no rows has discrepancy `0`. -/
 @[simp]
