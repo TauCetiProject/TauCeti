@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.Projectivization
 public import TauCeti.Topology.Homotopy.DeformationRetract
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.LinearAlgebra.Dimension.Pi
 import TauCeti.Topology.Algebra.Projectivization
 
 /-!
@@ -26,8 +27,9 @@ sublevel is homotopy equivalent to `ℙᵐ = ℙ 𝕜 (Fin (m + 1) → 𝕜)`, e
 (`TauCeti.exists_homotopyEquiv_sublevel_projectiveMomentFunction_natCast`).
 
 The sublevels of a Morse function change, up to homotopy, only when a critical value is crossed,
-and then by attaching one cell for each critical point on the level. Here the critical points are
-the coordinate points `[eₖ]`, of value `w k`, and for standard weights over `ℂ` the cell attached
+and then by attaching one cell for each critical point on the level. For pairwise distinct weights
+the critical points are the coordinate points `[eₖ]`, of value `w k`, and for standard weights over
+`ℂ` the cell attached
 at `[eₘ]` has dimension `2m`. Up to homotopy, the sublevels between consecutive critical values
 are the linear subspaces `ℂℙᵐ`, the skeleta of the standard cell structure of `ℂℙⁿ` with one cell in
 each even dimension; over `ℝ` they are the skeleta `ℝℙᵐ` of the standard cell structure of `ℝℙⁿ`.
@@ -55,8 +57,10 @@ lies in `V_c`. The lines of `V_c` are fixed throughout
 * `TauCeti.exists_homotopyEquiv_sublevel_projectiveMomentFunction_natCast`: for the standard
   weights and `m ≤ c < m + 1`, the inclusion of the first `m + 1` coordinates is a homotopy
   equivalence from `ℙᵐ` onto `{f ≤ c}`.
-* `TauCeti.bettiNumber_sublevel_projectiveMomentFunction_natCast_complex`: on `ℂℙⁿ` with the
-  standard weights and `m ≤ c < m + 1`, the sublevel `{f ≤ c}` has the Betti numbers of `ℂℙᵐ`.
+* `TauCeti.bettiNumber_sublevel_projectiveMomentFunction_complex`: on `ℂℙⁿ`, if exactly `m + 1`
+  weights are at most `c`, the sublevel `{f ≤ c}` has the Betti numbers of `ℂℙᵐ`;
+  `TauCeti.bettiNumber_sublevel_projectiveMomentFunction_natCast_complex` is the case of the
+  standard weights and `m ≤ c < m + 1`.
 
 ## References
 
@@ -266,29 +270,6 @@ theorem exists_sublevel_deformation_projectiveMomentFunction :
     (fun x ↦ Subtype.ext (sublevelDeformation_zero x)) (fun x ↦ sublevelDeformation_one_mem x)
     fun t x hx ↦ Subtype.ext (sublevelDeformation_of_mem t x hx)
 
-/-- If exactly `m + 1` weights are at most `c`, then an injective linear map from `𝕜ᵐ⁺¹` into
-`V_c` is onto `V_c`, so the induced map `ℙᵐ → ℙⁿ` is onto the lines of `V_c`. -/
-private theorem range_map_eq_projectivization {m : ℕ} (L : (Fin (m + 1) → 𝕜) →ₗ[𝕜] Fin (n + 1) → 𝕜)
-    (hL : Injective L) (hLw : ∀ u i, c < w i → L u i = 0) (hm : {i | w i ≤ c}.ncard = m + 1) :
-    range (map L hL) = (Pi.spanSubset 𝕜 {i | w i ≤ c}).projectivization := by
-  have hrange : LinearMap.range L = Pi.spanSubset 𝕜 {i | w i ≤ c} := by
-    refine Submodule.eq_of_le_of_finrank_le ?_ ?_
-    · rintro _ ⟨u, rfl⟩
-      exact Pi.mem_spanSubset_iff.2 fun i hi ↦ hLw u i (not_le.1 hi)
-    · rw [Pi.dim_spanSubset, hm, LinearMap.finrank_range_of_inj hL, Module.finrank_fin_fun]
-  ext x
-  induction x using ind with | h v hv =>
-  rw [SetLike.mem_coe, Submodule.mk_mem_projectivization_iff, ← hrange]
-  constructor
-  · rintro ⟨s, hs⟩
-    induction s using ind with | h u hu =>
-    rw [map_mk, mk_eq_mk_iff] at hs
-    obtain ⟨a, ha⟩ := hs
-    rw [← inv_smul_smul a v, ha]
-    exact Submodule.smul_mem _ _ ⟨u, rfl⟩
-  · rintro ⟨u, rfl⟩
-    exact ⟨mk 𝕜 u fun hu ↦ hv (by rw [hu, map_zero]), map_mk _ _ _ _⟩
-
 /-- **The sublevels of the moment function are projective spaces up to homotopy.** If exactly
 `m + 1` weights are at most `c`, and `L` is an injective linear map from `𝕜ᵐ⁺¹` into the span of
 the coordinate vectors `eᵢ` of weight `w i ≤ c`, then the induced map `[u] ↦ [L u]` is a homotopy
@@ -310,11 +291,33 @@ theorem exists_homotopyEquiv_sublevel_projectiveMomentFunction {m : ℕ}
       (fun x ↦ sublevelDeformation_one_mem x) fun t x hx ↦ by
         rw [sublevelDeformation_of_mem t x hx]
         exact hx
-  -- The map `ℙᵐ → ℙⁿ` induced by `L` is a closed embedding onto the lines of `V_c`.
+  -- `V_c` has dimension `m + 1`, so `L` is onto `V_c`, and the map `ℙᵐ → ℙⁿ` induced by `L` is a
+  -- closed embedding onto the lines of `V_c`.
+  have hrange : range (map L hL) = P := by
+    rw [range_map, L.range_eq_spanSubset_of_injective hL (fun u i hi ↦ hLw u i (not_le.1 hi))
+      (by rw [hm, Module.finrank_fin_fun])]
   let eL : ℙ 𝕜 (Fin (m + 1) → 𝕜) ≃ₜ P :=
-    (isClosedEmbedding_map L hL).isEmbedding.toHomeomorph.trans
-      (Homeomorph.setCongr (range_map_eq_projectivization L hL hLw hm))
+    (isClosedEmbedding_map L hL).isEmbedding.toHomeomorph.trans (Homeomorph.setCongr hrange)
   exact ⟨eL.toHomotopyEquiv.trans eP, fun x ↦ by simp [eL, eP, Homeomorph.setCongr]⟩
+
+/-- For the standard weights `w i = i` and `m ≤ c < m + 1`, the coordinates of weight at most `c`
+are exactly the first `m + 1`. -/
+private theorem setOf_natCast_le_eq_range {m : ℕ} (hmn : m ≤ n) (hmc : m ≤ c) (hcm : c < m + 1) :
+    {i : Fin (n + 1) | ((i : ℕ) : ℝ) ≤ c} = range (Fin.castLE (Nat.succ_le_succ hmn)) := by
+  ext i
+  rw [mem_ofPred_eq, Fin.range_castLE, mem_ofPred_eq]
+  constructor
+  · intro h
+    exact_mod_cast (h.trans_lt hcm : ((i : ℕ) : ℝ) < m + 1)
+  · intro h
+    exact (Nat.cast_le.2 (Nat.lt_succ_iff.1 h)).trans hmc
+
+/-- For the standard weights `w i = i` and `m ≤ c < m + 1`, exactly `m + 1` weights are at most
+`c`. -/
+private theorem ncard_setOf_natCast_le {m : ℕ} (hmn : m ≤ n) (hmc : m ≤ c) (hcm : c < m + 1) :
+    {i : Fin (n + 1) | ((i : ℕ) : ℝ) ≤ c}.ncard = m + 1 := by
+  rw [setOf_natCast_le_eq_range hmn hmc hcm, ncard_range_of_injective (Fin.castLE_injective _),
+    Nat.card_eq_fintype_card, Fintype.card_fin]
 
 /-- **The sublevels of the moment function with the standard weights.** With the weights
 `w i = i` and `m ≤ c < m + 1`, the inclusion `ℙᵐ ⊆ ℙⁿ` of the lines in the span of the first
@@ -328,40 +331,48 @@ theorem exists_homotopyEquiv_sublevel_projectiveMomentFunction_natCast {m : ℕ}
       ∀ (v : Fin (m + 1) → 𝕜) (hv : v ≠ 0), (e (mk 𝕜 v hv) : ℙ 𝕜 (Fin (n + 1) → 𝕜)) =
         mk 𝕜 (extend (Fin.castLE (Nat.succ_le_succ hmn)) v 0)
           (((extend_injective (Fin.castLE_injective _) 0).ne_iff' (extend_zero _)).2 hv) := by
+  have hset := setOf_natCast_le_eq_range hmn hmc hcm
   set ι := Fin.castLE (Nat.succ_le_succ hmn)
   let L := ExtendByZero.linearMap 𝕜 𝕜 ι
-  have hL : Injective L := extend_injective (Fin.castLE_injective _) 0
-  -- The coordinates of weight at most `c` are exactly the first `m + 1`.
-  have hle : ∀ i : Fin (n + 1), ((i : ℕ) : ℝ) ≤ c ↔ (i : ℕ) < m + 1 := fun i ↦ by
-    constructor
-    · intro h
-      exact_mod_cast (h.trans_lt hcm : ((i : ℕ) : ℝ) < m + 1)
-    · intro h
-      exact (Nat.cast_le.2 (Nat.lt_succ_iff.1 h)).trans hmc
-  have hset : {i : Fin (n + 1) | ((i : ℕ) : ℝ) ≤ c} = range ι := by
-    ext i
-    rw [mem_ofPred_eq, hle, Fin.range_castLE, mem_ofPred_eq]
-  have hm : {i : Fin (n + 1) | ((i : ℕ) : ℝ) ≤ c}.ncard = m + 1 := by
-    rw [hset, ncard_range_of_injective (Fin.castLE_injective _), Nat.card_eq_fintype_card,
-      Fintype.card_fin]
+  have hLapply : ⇑L = (extend ι · 0) :=
+    funext fun v ↦ funext (ExtendByZero.linearMap_apply 𝕜 𝕜 ι v)
+  have hL : Injective L := by
+    rw [hLapply]
+    exact extend_injective (Fin.castLE_injective _) 0
   have hLw : ∀ u (i : Fin (n + 1)), c < ((i : ℕ) : ℝ) → L u i = 0 := fun u i hi ↦ by
+    rw [hLapply]
     refine extend_apply' _ _ _ ?_
     rintro ⟨j, rfl⟩
     exact not_le.2 hi (by simpa only [← hset, mem_ofPred_eq] using mem_range_self (f := ι) j)
-  obtain ⟨e, he⟩ := exists_homotopyEquiv_sublevel_projectiveMomentFunction L hL hLw hm
-  exact ⟨e, fun v hv ↦ by rw [he, map_mk]; rfl⟩
+  obtain ⟨e, he⟩ := exists_homotopyEquiv_sublevel_projectiveMomentFunction L hL hLw
+    (ncard_setOf_natCast_le hmn hmc hcm)
+  exact ⟨e, fun v hv ↦ by rw [he, map_mk]; exact mk_eq_mk_of_eq (congrFun hLapply v)⟩
 
-/-- **The Betti numbers of the sublevels of the moment function on `ℂℙⁿ`.** With the weights
-`w i = i` and `m ≤ c < m + 1`, the sublevel `{f ≤ c}` has, with coefficients in any division ring,
-Betti number `1` in each even degree `j ≤ 2m` and `0` otherwise. Crossing the critical value `m`,
-of the critical point `[eₘ]` of index `2m`, thus adds one class in degree `2m`. -/
+/-- **The Betti numbers of the sublevels of the moment function on `ℂℙⁿ`.** If exactly `m + 1`
+weights are at most `c`, the sublevel `{f ≤ c}` has, with coefficients in any division ring, Betti
+number `1` in each even degree `j ≤ 2m` and `0` otherwise: it is homotopy equivalent to `ℂℙᵐ`. -/
+theorem bettiNumber_sublevel_projectiveMomentFunction_complex (k : Type) [DivisionRing k] {m : ℕ}
+    (hm : {i | w i ≤ c}.ncard = m + 1) (j : ℕ) :
+    bettiNumber k {x : ℙ ℂ (Fin (n + 1) → ℂ) | projectiveMomentFunction ℂ w x ≤ c} j =
+      if Even j ∧ j ≤ 2 * m then 1 else 0 := by
+  -- An injective linear map from `ℂᵐ⁺¹` onto `V_c`, which has dimension `m + 1`.
+  let L : (Fin (m + 1) → ℂ) ≃ₗ[ℂ] Pi.spanSubset ℂ {i | w i ≤ c} :=
+    .ofFinrankEq _ _ (by rw [Pi.dim_spanSubset, hm, Module.finrank_fin_fun])
+  obtain ⟨e, -⟩ := exists_homotopyEquiv_sublevel_projectiveMomentFunction
+    ((Submodule.subtype _).comp L.toLinearMap) (Subtype.val_injective.comp L.injective)
+    (fun u i hi ↦ Pi.mem_spanSubset_iff.1 (L u).property i (not_le.2 hi)) hm
+  rw [← e.bettiNumber_eq, bettiNumber_projectivization_complex]
+
+/-- **The Betti numbers of the sublevels of the moment function on `ℂℙⁿ`, standard weights.** With
+the weights `w i = i` and `m ≤ c < m + 1`, the sublevel `{f ≤ c}` has, with coefficients in any
+division ring, Betti number `1` in each even degree `j ≤ 2m` and `0` otherwise. Crossing the
+critical value `m`, of the critical point `[eₘ]` of index `2m`, thus adds one class in degree
+`2m`. -/
 theorem bettiNumber_sublevel_projectiveMomentFunction_natCast_complex (k : Type) [DivisionRing k]
     {m : ℕ} (hmn : m ≤ n) (hmc : m ≤ c) (hcm : c < m + 1) (j : ℕ) :
     bettiNumber k {x : ℙ ℂ (Fin (n + 1) → ℂ) |
         projectiveMomentFunction ℂ (fun i ↦ ((i : ℕ) : ℝ)) x ≤ c} j =
-      if Even j ∧ j ≤ 2 * m then 1 else 0 := by
-  obtain ⟨e, -⟩ :=
-    exists_homotopyEquiv_sublevel_projectiveMomentFunction_natCast (𝕜 := ℂ) hmn hmc hcm
-  rw [← e.bettiNumber_eq, bettiNumber_projectivization_complex]
+      if Even j ∧ j ≤ 2 * m then 1 else 0 :=
+  bettiNumber_sublevel_projectiveMomentFunction_complex k (ncard_setOf_natCast_le hmn hmc hcm) j
 
 end TauCeti
