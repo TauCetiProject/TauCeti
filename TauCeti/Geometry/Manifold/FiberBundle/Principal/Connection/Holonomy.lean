@@ -29,9 +29,9 @@ transport makes it change by conjugation under change of the point of the fibre,
 (`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_op_smul`). For a path passing three times
 through the same point of the base, the holonomies over consecutive time intervals multiply in
 the order `hol_[s,u] = hol_[t,u] hol_[s,t]`
-(`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_trans`): following one loop by another
-multiplies holonomies in the reverse order of traversal, so that with Mathlib's convention
-`p * q = q.trans p` for the fundamental group, holonomy is multiplicative. Running backwards gives
+(`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_trans`), the holonomy of the later interval
+written on the left. This order is chosen so that a law for the concatenation of loops, not proved
+here, will match Mathlib's convention `p * q = q.trans p` for paths. Running backwards gives
 the inverse (`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_symm`), and holonomy is invariant
 under reparametrization (`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_comp`). Along a
 periodic path, the lift after one period is the right translate of the lift by the holonomy
@@ -57,7 +57,8 @@ in the stabilizer of `A` takes at every point `p` a value commuting with every h
 ## Main results
 
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_op_holonomy_smul`,
-  `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_eq_iff`: the defining property
+  `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_eq_iff`,
+  `TauCeti.PrincipalBundle.holonomy_eq_of_horizontalLift_eq`: the defining property
   `τ(p) = p · hol_p(γ)`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_op_smul`: `hol_(p g) = g⁻¹ hol_p g`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_trans`,
@@ -104,14 +105,23 @@ open Classical in
 /-- The **based holonomy** of `A` along a path `γ : ℝ → B` from time `s` to time `t`, based at a
 point `p` of the total space: the element `g` of `G` with `τ(p) = p · g`, where `τ(p)` is the
 parallel transport `TauCeti.PrincipalBundle.horizontalLift A γ s p t` of `p` along `γ` from `s`
-to `t`. When `A` is a connection form, `γ` is `C²`, `p` lies over `γ s` and `γ t = γ s`, such an
-element exists and is unique
-(`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_op_holonomy_smul`,
-`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_eq_iff`); otherwise the value is the junk
-value `1`. -/
+to `t`. Whenever the transport of `p` is `p · g` for some `g`, the value is that `g`, which is
+unique because the action is free (`TauCeti.PrincipalBundle.holonomy_eq_of_horizontalLift_eq`).
+Such a `g` exists when `A` is a connection form, `γ` is `C²`, `p` lies over `γ s` and
+`γ t = γ s` (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_op_holonomy_smul`); when
+no such `g` exists, the value is the junk value `1`. -/
 def holonomy (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) (γ : ℝ → B) (s t : ℝ)
     (p : ManifoldTotalSpace G P) : G :=
   if h : ∃ g : G, horizontalLift A γ s p t = op g • p then h.choose else 1
+
+omit [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] in
+/-- If parallel transport of `p` along `γ` from `s` to `t` is `p · g`, then the holonomy is `g`.
+This holds with no hypothesis on `A` or `γ`, since the right action is free. -/
+theorem holonomy_eq_of_horizontalLift_eq {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+    {γ : ℝ → B} {s t : ℝ} {p : ManifoldTotalSpace G P} {g : G}
+    (h : horizontalLift A γ s p t = op g • p) : holonomy A γ s t p = g := by
+  have he : ∃ g : G, horizontalLift A γ s p t = op g • p := ⟨g, h⟩
+  rw [holonomy, dite_eq_left he, ← op_smul_eq_op_smul_iff (x := p), ← he.choose_spec, h]
 
 namespace IsConnectionForm
 
@@ -270,16 +280,9 @@ theorem holonomy_mpullback (hA' : IsConnectionForm A')
     (hfh : ∀ x, proj G Q (f x) = h (proj G P x)) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
     (hp : proj G P p = γ s) (hts : γ t = γ s) :
     holonomy (SmoothForm.mpullback f hf A') γ s t p = holonomy A' (h ∘ γ) s t (f p) := by
-  have hA := hA'.mpullback hf hfg
-  -- The base map is smooth, since its composite with the projection is `proj ∘ f`.
-  have hh : ContMDiff 𝓘(ℝ, ℝ) IB' 2 (h ∘ γ) :=
-    (((ManifoldTotalSpace.contMDiff_comp_proj_iff (F := G) (E := P) (IF := IG)).1
-      (((ManifoldTotalSpace.contMDiff_proj 2 G Q IB' IG).comp (hf.of_le (by simp))).congr fun x ↦
-        (hfh x).symm)).comp hγ)
-  refine ((hA'.holonomy_eq_iff hh (by rw [hfh, hp, comp_apply])
-    (by rw [comp_apply, comp_apply, hts])).2 ?_).symm
+  refine (holonomy_eq_of_horizontalLift_eq ?_).symm
   rw [← hA'.apply_horizontalLift_mpullback hf hfg hfh hγ hp,
-    hA.horizontalLift_eq_op_holonomy_smul hγ hp hts, hfg]
+    (hA'.mpullback hf hfg).horizontalLift_eq_op_holonomy_smul hγ hp hts, hfg]
 
 end Naturality
 
