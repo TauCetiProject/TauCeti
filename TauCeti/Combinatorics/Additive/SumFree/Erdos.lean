@@ -19,6 +19,8 @@ Every nonempty finite set `A` of nonzero integers has a sum-free subset `B` with
 
 ## Main results
 
+* `TauCeti.isSumFree_image_natCast_Icc_of_lt`: the residues of `a, …, b` form a sum-free subset
+  of `ZMod p` when `b < 2 * a` and `2 * b < p + a`.
 * `TauCeti.isSumFree_image_natCast_Icc`: for `p = 3j + 2`, the residues of `j + 1, …, 2j + 1`
   form a sum-free subset of `ZMod p`.
 * `TauCeti.exists_isSumFree_card_add_one_le`: Erdős's theorem, with the bound `(#A + 1) / 3` that
@@ -36,23 +38,29 @@ open Finset
 
 namespace TauCeti
 
-/-- For `p = 3j + 2`, the middle third of `ZMod p`, the residues of `j + 1, …, 2j + 1`, is a
-sum-free set. -/
-theorem isSumFree_image_natCast_Icc {p j : ℕ} (hpj : p = 3 * j + 2) :
-    (((Icc (j + 1) (2 * j + 1)).image ((↑) : ℕ → ZMod p) : Finset (ZMod p)) :
-      Set (ZMod p)).IsSumFree := by
+/-- The residues of `a, …, b` form a sum-free subset of `ZMod p` when `b < 2 * a` and
+`2 * b < p + a`: sums of two of them lie in `2a, …, 2b`, which reduces modulo `p` into
+`2a, …, p - 1` or `0, …, 2b - p`. -/
+theorem isSumFree_image_natCast_Icc_of_lt {p a b : ℕ} (hba : b < 2 * a) (hb : 2 * b < p + a) :
+    (((Icc a b).image ((↑) : ℕ → ZMod p) : Finset (ZMod p)) : Set (ZMod p)).IsSumFree := by
   refine Set.isSumFree_iff.mpr fun x hx y hy hxy ↦ ?_
   simp only [coe_image, coe_Icc, Set.mem_image, Set.mem_Icc] at hx hy hxy
   obtain ⟨u, hu, rfl⟩ := hx
   obtain ⟨v, hv, rfl⟩ := hy
   obtain ⟨w, hw, hwuv⟩ := hxy
   rw [← Nat.cast_add, ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt (by omega)] at hwuv
-  -- The sum `u + v` lies in `{2j + 2, …, 4j + 2}`, and so does not reduce into the middle third.
   rcases lt_or_ge (u + v) p with h | h
   · rw [Nat.mod_eq_of_lt h] at hwuv
     omega
   · rw [Nat.mod_eq_sub_mod h, Nat.mod_eq_of_lt (by omega)] at hwuv
     omega
+
+/-- For `p = 3j + 2`, the middle third of `ZMod p`, the residues of `j + 1, …, 2j + 1`, is a
+sum-free set. -/
+theorem isSumFree_image_natCast_Icc {p j : ℕ} (hpj : p = 3 * j + 2) :
+    (((Icc (j + 1) (2 * j + 1)).image ((↑) : ℕ → ZMod p) : Finset (ZMod p)) :
+      Set (ZMod p)).IsSumFree :=
+  isSumFree_image_natCast_Icc_of_lt (by omega) (by omega)
 
 /-- **Erdős's theorem on sum-free subsets**, with the bound of Alon and Kleitman: a nonempty
 finite set `A` of nonzero integers has a sum-free subset `B` with `#A + 1 ≤ 3 * #B`. -/
