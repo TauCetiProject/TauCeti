@@ -9,15 +9,16 @@ public import Mathlib.MeasureTheory.Measure.Restrict
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NoAtoms
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.MeasureTheory.Measure.Continuity
+import TauCeti.MeasureTheory.Measure.Atom
 
 /-!
 # Sierpiński's theorem for measures without atoms
 
-A measure without atoms (`MeasureTheory.NoAtoms`) takes every value between `0` and `μ s` on
-the measurable subsets of a measurable set `s`. This is Sierpiński's theorem; no finiteness or
-σ-finiteness of `μ` is needed. Consequently a measurable set of finite measure is the disjoint
-union of finitely many measurable pieces of prescribed measures adding up to `μ s`, in particular
-of `n` pieces of measure `μ s / n`. Measures without atoms stay without atoms when restricted to a
+A measure without atoms (`MeasureTheory.NoAtoms`) takes every value between `0` and `μ s` on the
+measurable subsets of a (null-)measurable set `s`. This is Sierpiński's theorem; no finiteness or
+σ-finiteness of `μ` is needed. Consequently a measurable set of finite measure is the disjoint union
+of finitely many measurable pieces of prescribed measures adding up to `μ s`, in particular of `n`
+pieces of measure `μ s / n`. Measures without atoms stay without atoms when restricted to a
 null-measurable set.
 
 These splittings are the measure-theoretic input of convexity theorems for vector measures, such
@@ -28,6 +29,7 @@ and of the reduction of atomless measure spaces to finite equal-mass partitions.
 
 * `MeasureTheory.NoAtoms.exists_measurable_subset_measure_eq`: **Sierpiński's theorem**. If `μ` has
   no atoms, `s` is measurable and `a ≤ μ s`, then some measurable `t ⊆ s` has `μ t = a`.
+  `MeasureTheory.NoAtoms.exists_measurable_subset_measure_eq₀` is the same for null-measurable `s`.
 * `MeasureTheory.NoAtoms.exists_partition_measure_eq`: a measurable set of finite measure is the
   disjoint union of `n ≠ 0` measurable sets of prescribed measures `a i` with `∑ i, a i = μ s`.
 * `MeasureTheory.NoAtoms.exists_partition_measure_eq_div`: the same with `n` pieces of measure
@@ -62,13 +64,7 @@ namespace NoAtoms
 protected theorem restrict [NoAtoms μ] (hs : NullMeasurableSet s μ) : NoAtoms (μ.restrict s) := by
   obtain ⟨t, -, ht, hts⟩ := hs.exists_measurable_subset_ae_eq
   rw [← Measure.restrict_congr_set hts]
-  refine noAtoms_iff_forall_exists.2 fun A hA hμA ↦ ?_
-  rw [Measure.restrict_apply hA] at hμA
-  obtain ⟨u, hu, hum, hu0, hult⟩ := exists_measurable_subset_lt (hA.inter ht) hμA
-  have hut : u ∩ t = u := inter_eq_left.2 (hu.trans inter_subset_right)
-  refine ⟨u, hu.trans inter_subset_left, hum, ?_, ?_⟩
-  · rwa [Measure.restrict_apply hum, hut]
-  · rwa [Measure.restrict_apply hum, hut, Measure.restrict_apply hA]
+  exact ⟨fun u hu ↦ NoAtoms.not_isAtom (μ := μ) _ (hu.inter_of_restrict ht)⟩
 
 /-- A measurable set of positive measure has measurable subsets of arbitrarily small positive
 measure. -/
@@ -90,7 +86,7 @@ private theorem exists_measurable_subset_pos_le [NoAtoms μ] (hs : MeasurableSet
       obtain ⟨t, hts, ht, ht0, hle⟩ := ih
       obtain ⟨u, hut, hu, hu0, hult⟩ := exists_measurable_subset_lt ht ht0
       have hsum : μ u + μ (t \ u) = μ t := by
-        rw [← measure_union disjoint_sdiff_right (ht.diff hu), union_sdiff_cancel hut]
+        rw [measure_add_sdiff hu.nullMeasurableSet, union_eq_self_of_subset_left hut]
       have hd0 : 0 < μ (t \ u) := pos_iff_ne_zero.2 fun h ↦ hult.ne (by simpa [h] using hsum)
       have half {v : Set α} (hv : μ v + μ v ≤ μ t) : 2 ^ (n + 1) * μ v ≤ μ s' :=
         calc 2 ^ (n + 1) * μ v = 2 ^ n * (μ v + μ v) := by rw [pow_succ, mul_assoc, two_mul]
@@ -137,11 +133,13 @@ theorem exists_measurable_subset_measure_eq [NoAtoms μ] (hs : MeasurableSet s) 
   -- The greedy sequence `B (n + 1) = B n ∪ F (B n)` and its union `U`.
   let B : ℕ → Set α := fun n ↦ Nat.rec ∅ (fun _ C ↦ C ∪ F C) n
   have hBsucc (n : ℕ) : B (n + 1) = B n ∪ F (B n) := rfl
+  have hBμ (n : ℕ) (h : μ (B n) ≤ a) : μ (B (n + 1)) = μ (B n) + μ (F (B n)) := by
+    rw [hBsucc, measure_union (disjoint_sdiff_right.mono_right (hFs _ h)) (hFm _ h)]
   have hB (n : ℕ) : B n ⊆ s ∧ MeasurableSet (B n) ∧ μ (B n) ≤ a := by
     induction n with
     | zero => exact ⟨empty_subset _, .empty, by simp [B]⟩
     | succ n ih =>
-      rw [hBsucc, measure_union (disjoint_sdiff_right.mono_right (hFs _ ih.2.2)) (hFm _ ih.2.2)]
+      rw [hBμ n ih.2.2, hBsucc]
       exact ⟨union_subset ih.1 ((hFs _ ih.2.2).trans sdiff_subset), ih.2.1.union (hFm _ ih.2.2),
         hFa _ ih.2.2⟩
   have hmono : Monotone B := monotone_nat_of_le_succ fun n ↦ by
@@ -156,7 +154,7 @@ theorem exists_measurable_subset_measure_eq [NoAtoms μ] (hs : MeasurableSet s) 
   -- If `μ U < a`, a set `G ⊆ s \ U` of measure in `(0, a - μ U]` stays admissible at every step,
   -- so every `F (B n)` has measure at least `μ G / 2`, and `μ (B n)` is unbounded.
   have hsU : μ s = μ (⋃ n, B n) + μ (s \ ⋃ n, B n) := by
-    rw [← measure_union disjoint_sdiff_right (hs.diff hU), union_sdiff_cancel hUs]
+    rw [measure_add_sdiff hU.nullMeasurableSet, union_eq_self_of_subset_left hUs]
   have hpos : 0 < μ (s \ ⋃ n, B n) :=
     pos_iff_ne_zero.2 fun h ↦ (hlt.trans_le ha).ne (by simp [hsU, h])
   obtain ⟨G, hGs, hG, hG0, hGa⟩ :=
@@ -171,12 +169,20 @@ theorem exists_measurable_subset_measure_eq [NoAtoms μ] (hs : MeasurableSet s) 
     induction n with
     | zero => simp
     | succ n ih =>
-      rw [hBsucc, measure_union (disjoint_sdiff_right.mono_right (hFs _ (hB n).2.2))
-        (hFm _ (hB n).2.2), mul_add, Nat.cast_succ, add_mul, one_mul]
+      rw [hBμ n (hB n).2.2, mul_add, Nat.cast_succ, add_mul, one_mul]
       exact add_le_add ih (hGF n)
   obtain ⟨n, hn⟩ :=
     ENNReal.exists_nat_mul_gt hG0.ne' (ENNReal.mul_ne_top ENNReal.ofNat_ne_top ha' : 2 * a ≠ ∞)
   exact (hn.trans_le (hgrow n)).not_ge (by gcongr; exact (hB n).2.2)
+
+/-- **Sierpiński's theorem** for a null-measurable set `s`: a measure without atoms takes every
+value between `0` and `μ s` on the measurable subsets of `s`. -/
+theorem exists_measurable_subset_measure_eq₀ [NoAtoms μ] (hs : NullMeasurableSet s μ)
+    {a : ℝ≥0∞} (ha : a ≤ μ s) : ∃ t ⊆ s, MeasurableSet t ∧ μ t = a := by
+  obtain ⟨r, hrs, hr, hrs'⟩ := hs.exists_measurable_subset_ae_eq
+  rw [← hrs'.measure_eq] at ha
+  obtain ⟨t, htr, ht⟩ := exists_measurable_subset_measure_eq hr ha
+  exact ⟨t, htr.trans hrs, ht⟩
 
 /-- A measurable set of finite measure for a measure without atoms is the disjoint union of
 `n ≠ 0` measurable sets of any prescribed measures `a i` adding up to `μ s`. -/
