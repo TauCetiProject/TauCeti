@@ -124,6 +124,23 @@ theorem algebraicCharacter_neg (k : (K →ₐ[F] E) → ℤ) :
   ext x
   simp [algebraicCharacter_apply, zpow_neg, Finset.prod_inv_distrib]
 
+/-- An automorphism `σ` of `E` carries the algebraic character with exponents `k` to the one with
+exponents `τ ↦ k (σ⁻¹ ∘ τ)`. -/
+theorem unitsMap_comp_algebraicCharacter (k : (K →ₐ[F] E) → ℤ) (σ : E ≃ₐ[F] E) :
+    (Units.map (σ : E →* E)).comp (algebraicCharacter F K E k) =
+      algebraicCharacter F K E fun τ ↦ k ((σ.symm : E →ₐ[F] E).comp τ) := by
+  -- Reindex by composing the algebra maps with `σ`.
+  let e : (K →ₐ[F] E) ≃ (K →ₐ[F] E) :=
+    { toFun := (σ : E →ₐ[F] E).comp
+      invFun := (σ.symm : E →ₐ[F] E).comp
+      left_inv τ := AlgHom.ext fun _ ↦ σ.symm_apply_apply _
+      right_inv τ := AlgHom.ext fun _ ↦ σ.apply_symm_apply _ }
+  refine MonoidHom.ext fun x ↦ ?_
+  simp only [MonoidHom.comp_apply, algebraicCharacter_apply, map_prod, map_zpow]
+  refine Fintype.prod_equiv e _ _ fun τ ↦ ?_
+  rw [show (σ.symm : E →ₐ[F] E).comp (e τ) = τ from e.left_inv τ]
+  exact congrArg (· ^ k τ) (Units.ext rfl)
+
 /-- Subtracting exponents divides algebraic characters. -/
 @[simp]
 theorem algebraicCharacter_sub (k l : (K →ₐ[F] E) → ℤ) :

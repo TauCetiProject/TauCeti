@@ -52,8 +52,7 @@ theorem coe_unitsMap_comp_apply_unitEmbedding (θ : F →* ℂˣ) {n : (K →+* 
       ∏ τ : K →+* ℂ, τ (a : K) ^ (-n ((σ.symm : ℂ →+* ℂ).comp τ)) := by
   have h := congrArg Units.val (DFunLike.congr_fun
     (AlgebraicInfinityType.unitsMap_comp_embeddingCharacter (-n) σ) a)
-  simp only [MonoidHom.comp_apply, Units.coe_map, MonoidHom.coe_ofClass,
-    AlgebraicInfinityType.coe_embeddingCharacter_apply, Pi.neg_apply] at h
-  rw [MonoidHom.comp_apply, Units.coe_map, MonoidHom.coe_ofClass, hθ, h]
+  simpa only [MonoidHom.comp_apply, Units.coe_map, MonoidHom.coe_ofClass,
+    AlgebraicInfinityType.coe_embeddingCharacter_apply, Pi.neg_apply, ← hθ] using h
 
 end MonoidHom

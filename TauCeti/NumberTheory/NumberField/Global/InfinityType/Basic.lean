@@ -7,7 +7,6 @@ module
 
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
 public import TauCeti.RingTheory.AlgebraicCharacter
-import TauCeti.Algebra.Ring.Aut
 
 /-!
 # Infinity types of a number field
@@ -386,18 +385,12 @@ theorem toContinuous_injective : Function.Injective (toContinuous (K := K)) := b
 
 /-- An automorphism `σ` of `ℂ` carries the embedding character of `n` to that of
 `τ ↦ n (σ⁻¹ ∘ τ)`. -/
+@[simp]
 theorem unitsMap_comp_embeddingCharacter [NumberField K] (n : AlgebraicInfinityType K)
     (σ : ℂ ≃+* ℂ) :
     (Units.map (σ : ℂ →* ℂ)).comp n.embeddingCharacter =
-      embeddingCharacter fun τ ↦ n ((σ.symm : ℂ →+* ℂ).comp τ) := by
-  refine MonoidHom.ext fun x ↦ Units.ext ?_
-  simp only [MonoidHom.comp_apply, Units.coe_map, MonoidHom.coe_ofClass,
-    coe_embeddingCharacter_apply, map_prod, map_zpow₀]
-  -- Reindex by composing the embeddings with `σ`.
-  refine Fintype.prod_equiv (RingAut.toPermRingHom K ℂ σ) _ _ fun τ ↦ ?_
-  have hτ : (σ.symm : ℂ →+* ℂ).comp (σ.toRingHom.comp τ) = τ := RingHom.ext fun _ ↦ by simp
-  rw [RingAut.toPermRingHom_apply, hτ, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-    RingEquiv.coe_toRingHom]
+      embeddingCharacter fun τ ↦ n ((σ.symm : ℂ →+* ℂ).comp τ) :=
+  unitsMap_comp_algebraicCharacter _ σ.toRatAlgEquiv
 
 end AlgebraicInfinityType
 
