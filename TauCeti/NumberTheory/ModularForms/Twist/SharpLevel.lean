@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Twist.Basic
 
-import TauCeti.NumberTheory.DirichletCharacter.ConductorMul
+import TauCeti.NumberTheory.DirichletCharacter.Conductor
 
 /-!
 # Twists at the level of Atkin–Li
@@ -74,13 +74,6 @@ private lemma coe_twist_mem_functionCharSpace_of_dvd [NeZero M] (ψ : DirichletC
         (χ.comp (unitsMap hNL) * (ψ.toUnitHom.comp (unitsMap (dvd_of_mul_left_dvd hML))) ^ 2) :=
   coe_twist_mem_functionCharSpace ψ _ _ hNL hML
     ((DirichletCharacter.mul_conductor_dvd_iff_mul_conductor_mul_dvd _ ψ hML).mpr hcL) hf
-
-/-- A function with nebentypus at level `L` is invariant under `Γ₁(L)`, read in `GL(2, ℝ)`. -/
-private lemma slash_eq_self_of_mem_functionCharSpace {χ : (ZMod L)ˣ →* ℂˣ} {f : ℍ → ℂ}
-    (hf : f ∈ functionCharSpace k χ) : ∀ γ ∈ (Gamma1 L).map (mapGL ℝ), f ∣[k] γ = f := by
-  intro _ hγ
-  obtain ⟨γ, hγL, rfl⟩ := Subgroup.mem_map.mp hγ
-  exact slash_mapGL_eq_self_of_mem_functionCharSpace_of_mem_Gamma1 hf hγL
 
 /-- **Twisting at the level of Atkin–Li.** For a Dirichlet character `ψ` modulo `M` and a level
 `L` divisible by `N`, `M · cond(χψ)` and `M²`, twisting by `ψ` is a `ℂ`-linear map
@@ -168,7 +161,7 @@ def twistCharSpace [NeZero M] [NeZero L] (ψ : DirichletCharacter ℂ M) {χ : (
       (χ.comp (unitsMap hNL) * (ψ.toUnitHom.comp (unitsMap (dvd_of_mul_left_dvd hML))) ^ 2) where
   toFun f := ⟨ofSlashInvariant Subgroup.IsArithmetic.isCusp_of_isCusp
       (twist ψ (mul_dvd_mul_right hNL M) (mul_dvd_mul_right (dvd_of_mul_left_dvd hML) M) f)
-      (ModularForm.slash_eq_self_of_mem_functionCharSpace
+      (slash_eq_self_of_mem_functionCharSpace
         (coe_twist_mem_functionCharSpace_of_dvd ψ hNL hML hcL f.property)), by
       rw [← coe_mem_functionCharSpace_iff_mem_cuspFormCharSpace, coe_ofSlashInvariant]
       exact coe_twist_mem_functionCharSpace_of_dvd ψ hNL hML hcL f.property⟩

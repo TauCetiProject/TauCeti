@@ -332,16 +332,6 @@ end QExpansion
 section Nebentypus
 
 open DirichletCharacter in
-/-- A character modulo `N` takes the same value at two units that agree modulo its conductor. -/
-private lemma apply_eq_apply_of_unitsMap_eq {χ : (ZMod N)ˣ →* ℂˣ} {u v : (ZMod N)ˣ}
-    (h : unitsMap (conductor_dvd_level (MulChar.ofUnitHom χ)) u =
-      unitsMap (conductor_dvd_level (MulChar.ofUnitHom χ)) v) :
-    χ u = χ v := by
-  obtain ⟨χ₀, hχ₀⟩ := exists_eq_comp_unitsMap_of_factorsThrough _
-    (factorsThrough_conductor (MulChar.ofUnitHom χ))
-  rw [hχ₀, MonoidHom.comp_apply, MonoidHom.comp_apply, h]
-
-open DirichletCharacter in
 /-- One translate of a function with nebentypus `χ` at level `N`, slashed by `g ∈ Γ₀(L)` with
 lower-right entry `d`: the result is `χ(d)` times the translate by `a d² / M`. Besides `N ∣ L` and
 `M² ∣ L`, this needs only `M · cond(χ) ∣ L`: the matrix of `Γ₀(N)` produced by moving the
@@ -371,10 +361,13 @@ private lemma slash_upperRightHom_slash_mapGL [NeZero M] {χ : (ZMod N)ˣ →* �
     (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr (by rw [mul_assoc]; exact hcc.mul_left _)
   have hχ : χ ((Gamma0Map N).toHomUnits ⟨γ', hγ'⟩) =
       χ (unitsMap hNL ((Gamma0Map L).toHomUnits g)) := by
-    refine apply_eq_apply_of_unitsMap_eq (Units.ext ?_)
-    rw [ZMod.unitsMap_val, ZMod.unitsMap_val, ZMod.unitsMap_val, MonoidHom.coe_toHomUnits,
-      Gamma0Map_apply, MonoidHom.coe_toHomUnits, Gamma0Map_apply, hD', ZMod.cast_intCast hcN,
-      ZMod.cast_intCast hNL, ZMod.cast_intCast hcN, Int.cast_sub, hc0, sub_zero]
+    -- `χ` factors through its conductor, modulo which the two lower-right entries agree
+    obtain ⟨χ₀, hχ₀⟩ := exists_eq_comp_unitsMap_of_factorsThrough hcN
+      (factorsThrough_conductor (MulChar.ofUnitHom χ))
+    rw [hχ₀, MonoidHom.comp_apply, MonoidHom.comp_apply]
+    refine congrArg χ₀ (Units.ext ?_)
+    simp only [ZMod.unitsMap_val, MonoidHom.coe_toHomUnits, Gamma0Map_apply, hD', Int.cast_sub,
+      ZMod.cast_sub hcN, ZMod.cast_intCast hcN, ZMod.cast_intCast hNL, hc0, sub_zero]
   ext τ
   simp [hχ]
 
