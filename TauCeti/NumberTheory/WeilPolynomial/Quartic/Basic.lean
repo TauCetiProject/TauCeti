@@ -30,10 +30,12 @@ that is, `|a| ≤ 4 √q` and `2 |a| √q - 2 q ≤ b ≤ a² / 4 + 2 q`. The pr
 when `z + q / z` is a real number in `[-2 √q, 2 √q]`.
 
 For a prime `p`, `TauCeti.IsOrdinaryWeilQuartic p a b` adds the ordinarity condition `p ∤ b` (the
-`p`-rank is two). We show that there are only finitely many Weil quartics for fixed `q`, that
-the product of the Weil polynomials `X² - t X + p` of two ordinary elliptic curves is an ordinary
-Weil quartic, and we list the sixteen ordinary Weil quartics for `p = 2`
-(`TauCeti.setOf_isOrdinaryWeilQuartic_two`) and count the forty for `p = 3`.
+`p`-rank is two). Replacing `a` by `-a` substitutes `-X` for `X` (`TauCeti.symmetricQuartic_neg`),
+which is the effect of an unramified quadratic twist on Frobenius polynomials, and preserves
+ordinarity (`TauCeti.isOrdinaryWeilQuartic_neg_iff`). We show that there are only finitely many
+Weil quartics for fixed `q`, that the product of the Weil polynomials `X² - t X + p` of two
+ordinary elliptic curves is an ordinary Weil quartic, and we list the sixteen ordinary Weil
+quartics for `p = 2` (`TauCeti.setOf_isOrdinaryWeilQuartic_two`) and count the forty for `p = 3`.
 
 ## References
 
@@ -66,6 +68,15 @@ theorem aeval_symmetricQuartic {R : Type*} [CommRing R] (q : ℕ) (a b : ℤ) (x
     aeval x (symmetricQuartic q a b) =
       x ^ 4 + a * x ^ 3 + b * x ^ 2 + q * a * x + (q : R) ^ 2 := by
   simp [symmetricQuartic]
+
+/-- The image of the symmetric quartic under a ring homomorphism, for instance its reduction
+modulo a prime. -/
+@[simp]
+theorem map_symmetricQuartic {R : Type*} [Semiring R] (f : ℤ →+* R) (q : ℕ) (a b : ℤ) :
+    (symmetricQuartic q a b).map f =
+      X ^ 4 + C (f a) * X ^ 3 + C (f b) * X ^ 2 + C (q * f a) * X + C ((q : R) ^ 2) := by
+  simp only [symmetricQuartic, Polynomial.map_add, Polynomial.map_mul, Polynomial.map_pow, map_X,
+    map_C, map_mul, map_pow, map_natCast, Polynomial.map_natCast]
 
 /-- The symmetric quartic is monic. -/
 theorem monic_symmetricQuartic (q : ℕ) (a b : ℤ) : (symmetricQuartic q a b).Monic := by
@@ -100,6 +111,14 @@ theorem mul_eq_symmetricQuartic (q : ℕ) (t₁ t₂ : ℤ) :
     (X ^ 2 - C t₁ * X + C (q : ℤ)) * (X ^ 2 - C t₂ * X + C (q : ℤ)) =
       symmetricQuartic q (-(t₁ + t₂)) (t₁ * t₂ + 2 * q) := by
   simp only [symmetricQuartic, map_add, map_neg, map_mul, map_pow, map_natCast, map_ofNat]
+  ring
+
+/-- Replacing `a` by `-a` substitutes `-X` for `X`: this is the effect on Frobenius polynomials of
+the twist by the unramified quadratic character. -/
+theorem symmetricQuartic_neg (q : ℕ) (a b : ℤ) :
+    symmetricQuartic q (-a) b = (symmetricQuartic q a b).comp (-X) := by
+  simp only [symmetricQuartic, add_comp, mul_comp, X_pow_comp, X_comp, C_comp, map_neg, map_mul,
+    map_natCast, natCast_comp]
   ring
 
 /-- A real root `u` of a monic real quadratic `T² + a T + c` lies in `[-2 s, 2 s]` when
@@ -314,6 +333,13 @@ theorem isOrdinaryWeilQuartic_iff {p : ℕ} {a b : ℤ} :
     exact ⟨hp, h₁, h₂, h₃, h₄, hb⟩
   · rintro ⟨hp, h₁, h₂, h₃, h₄, hb⟩
     exact ⟨hp, isWeilPolynomial_symmetricQuartic_iff.mpr ⟨h₁, h₂, h₃, h₄⟩, hb⟩
+
+/-- The ordinary Weil quartics are stable under `a ↦ -a`, the twist by the unramified quadratic
+character (see `symmetricQuartic_neg`). -/
+@[simp]
+theorem isOrdinaryWeilQuartic_neg_iff {p : ℕ} {a b : ℤ} :
+    IsOrdinaryWeilQuartic p (-a) b ↔ IsOrdinaryWeilQuartic p a b := by
+  simp only [isOrdinaryWeilQuartic_iff, neg_sq]
 
 /-- The product `(X² - t₁ X + p) (X² - t₂ X + p)` of the Weil polynomials of two elliptic curves
 over `𝔽_p`, of traces `t₁` and `t₂`, is an ordinary Weil quartic if and only if both curves are
