@@ -8,8 +8,8 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Relative
+import Mathlib.GroupTheory.IndexNormal
 import TauCeti.Algebra.Ring.Units
-import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Kummer.Index
 import TauCeti.NumberTheory.LocalField.QuadraticForm.Bimultiplicativity
 import TauCeti.NumberTheory.LocalField.Unramified.Character
@@ -17,9 +17,7 @@ import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
 import TauCeti.NumberTheory.NumberField.Global.Ideles.CM
 import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisDescent
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
-import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Basic
 import TauCeti.NumberTheory.QuadraticForm.Global.SignPrescription
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 
 /-!
 # Splitting characters on the maximal real subfield
@@ -96,23 +94,20 @@ namespace HeckeCharacter
 private def restrictMaximalRealSubfield (υ : HeckeCharacter E) :
     IdeleGroup (𝓞 (maximalRealSubfield E)) (maximalRealSubfield E) →* ℂˣ :=
   (υ : IdeleClassGroup (𝓞 E) E →* ℂˣ).comp
-    ((QuotientGroup.mk' _).comp (ideleExtension (maximalRealSubfield E) E))
+    ((ideleClassExtension (maximalRealSubfield E) E).comp (QuotientGroup.mk' _))
 
 omit [IsCMField E] in
 private theorem restrictMaximalRealSubfield_apply (υ : HeckeCharacter E)
     (x : IdeleGroup (𝓞 (maximalRealSubfield E)) (maximalRealSubfield E)) :
     υ.restrictMaximalRealSubfield x = υ (ideleExtension (maximalRealSubfield E) E x) :=
-  (rfl)
+  congrArg υ (ideleClassExtension_mk _ _ x)
 
-end HeckeCharacter
+variable {υ : HeckeCharacter E}
 
-namespace HeckeCharacter.IsSplitting
-
-variable {Φ : CMType E} {υ : HeckeCharacter E}
-
-/-- A splitting character of a CM field `E` is trivial on the principal ideles of `E⁺` and on the
-idele norms from `E`, extended to `E`. -/
-theorem apply_ideleExtension_eq_one_of_mem (hυ : υ.IsSplitting Φ)
+/-- A Hecke character of a CM field `E` inverted by complex conjugation is trivial on the
+principal ideles of `E⁺` and on the idele norms from `E`, extended to `E`. -/
+theorem apply_ideleExtension_eq_one_of_mem
+    (hconj : ∀ c : IdeleClassGroup (𝓞 E) E, υ (complexConj E • c) = (υ c)⁻¹)
     {x : IdeleGroup (𝓞 (maximalRealSubfield E)) (maximalRealSubfield E)}
     (hx : x ∈ IdeleGroup.principalSubgroup (𝓞 (maximalRealSubfield E)) (maximalRealSubfield E) ⊔
       (ideleNormMap (maximalRealSubfield E) E).range) :
@@ -121,25 +116,30 @@ theorem apply_ideleExtension_eq_one_of_mem (hυ : υ.IsSplitting Φ)
   refine (sup_le (fun z hz ↦ ?_) (fun z hz ↦ ?_) :
     IdeleGroup.principalSubgroup _ _ ⊔ (ideleNormMap (maximalRealSubfield E) E).range ≤
       υ.restrictMaximalRealSubfield.ker) hx
-  · obtain ⟨a, rfl⟩ := hz
-    rw [MonoidHom.mem_ker, restrictMaximalRealSubfield_apply, ideleExtension_unitEmbedding,
-      (QuotientGroup.eq_one_iff (N := IdeleGroup.principalSubgroup (𝓞 E) E) _).mpr ⟨_, rfl⟩,
-      map_one]
+  · rw [← QuotientGroup.ker_mk' (IdeleGroup.principalSubgroup _ _), MonoidHom.mem_ker] at hz
+    rw [MonoidHom.mem_ker, restrictMaximalRealSubfield, MonoidHom.comp_apply,
+      MonoidHom.comp_apply, hz, map_one, map_one]
   · obtain ⟨y, rfl⟩ := hz
     rw [MonoidHom.mem_ker, restrictMaximalRealSubfield_apply, ContinuousMonoidHom.coe_toMonoidHom,
       MonoidHom.coe_ofClass, ideleExtension_ideleNormMap_eq_mul_complexConj_smul,
-      QuotientGroup.mk_mul, ← ideleClass_smul_mk]
-    exact hυ.apply_mul_conj _
+      QuotientGroup.mk_mul, ← ideleClass_smul_mk, map_mul, hconj, mul_inv_cancel]
 
-/-- A splitting character of a CM field `E` takes the values `±1` on the ideles of `E⁺`: these are
-fixed by conjugation, which inverts the character. -/
-theorem apply_ideleExtension_eq_one_or_eq_neg_one (hυ : υ.IsSplitting Φ)
+/-- A Hecke character of a CM field `E` inverted by complex conjugation takes the values `±1` on
+the ideles of `E⁺`: these are fixed by conjugation. -/
+theorem apply_ideleExtension_eq_one_or_eq_neg_one
+    (hconj : ∀ c : IdeleClassGroup (𝓞 E) E, υ (complexConj E • c) = (υ c)⁻¹)
     (x : IdeleGroup (𝓞 (maximalRealSubfield E)) (maximalRealSubfield E)) :
     υ (ideleExtension (maximalRealSubfield E) E x) = 1 ∨
       υ (ideleExtension (maximalRealSubfield E) E x) = -1 := by
-  have h := hυ.apply_conj (ideleExtension (maximalRealSubfield E) E x)
+  have h := hconj (ideleExtension (maximalRealSubfield E) E x)
   rw [ideleClass_smul_mk, smul_ideleExtension] at h
   exact (Units.inv_eq_self_iff _).mp h.symm
+
+end HeckeCharacter
+
+namespace HeckeCharacter.IsSplitting
+
+variable {Φ : CMType E} {υ : HeckeCharacter E}
 
 /-- A splitting character of a CM field `E` is `-1` at the idele of `E⁺` that is `-1` at the real
 place below the infinite place `w` of `E`, and `1` elsewhere. -/
@@ -148,29 +148,20 @@ theorem apply_ideleExtension_ofCompletion_neg_one_eq_neg_one (hυ : υ.IsSplitti
     υ (ideleExtension (maximalRealSubfield E) E
       (IdeleGroup.ofCompletion _ _ (w.comap (algebraMap (maximalRealSubfield E) E)) (-1))) =
       -1 := by
-  classical
-  set x := IdeleGroup.ofCompletion (𝓞 (maximalRealSubfield E)) (maximalRealSubfield E)
-    (w.comap (algebraMap (maximalRealSubfield E) E)) (-1)
-  have hx : IdeleGroup.toFiniteIdele (𝓞 E) E (ideleExtension (maximalRealSubfield E) E x) ∈
-      FiniteAdeleRing.integralUnits (𝓞 E) E := by
-    rw [toFiniteIdele_ideleExtension, IdeleGroup.toFiniteIdele_ofCompletion, map_one]
-    exact one_mem _
-  refine Units.ext ?_
-  rw [hυ.apply_of_mem_integralUnits _ hx, Units.val_neg, Units.val_one]
-  have hterm (w' : InfinitePlace E) :
-      Φ.completionEmbedding w' (w'.ideleInfiniteCoord (ideleExtension _ E x)) /
-        ‖(w'.ideleInfiniteCoord (ideleExtension _ E x) : w'.Completion)‖ =
-        if w' = w then -1 else 1 := by
-    rw [ideleInfiniteCoord_ideleExtension]
-    split_ifs with h
-    · subst h
-      simp [x]
-    · have hne : w'.comap (algebraMap (maximalRealSubfield E) E) ≠
-          w.comap (algebraMap (maximalRealSubfield E) E) :=
-        fun h' ↦ h ((equivInfinitePlace E).injective h')
-      simp [x, ideleInfiniteCoord_ofCompletion_of_ne _ hne]
-  rw [Finset.prod_congr rfl fun w' _ ↦ hterm w', Finset.prod_ite_eq' Finset.univ w]
-  simp
+  -- `υ` is `-1` at the idele class concentrated at an infinite place with coordinate `-1`
+  have hneg (w' : InfinitePlace E) (u : w'.Completionˣ) (hu : (u : w'.Completion) = -1) :
+      υ (IdeleClassGroup.ofCompletion (𝓞 E) E w' u) = -1 := by
+    refine Units.ext ?_
+    rw [← HeckeCharacter.infiniteComponent_apply, hυ.infiniteComponent_apply, hu]
+    simp
+  -- `w` is the only place of `E` above the real place below it
+  let : Unique {w' : InfinitePlace E //
+      w'.LiesOver (w.comap (algebraMap (maximalRealSubfield E) E))} :=
+    { default := ⟨w, InfinitePlace.liesOver_comap w⟩
+      uniq := fun ⟨w', hw'⟩ ↦ Subtype.ext <| (equivInfinitePlace E).injective <|
+        InfinitePlace.liesOver_iff_comap_eq.mp hw' }
+  rw [ideleExtension_ofCompletion, finprod_unique, ← IdeleClassGroup.ofCompletion_apply]
+  exact hneg _ _ (by simp)
 
 /-- **A splitting character is quadratic at a place fixed by conjugation.** If `conj w = w`, the
 component `υ_w` of a splitting character at `w` satisfies `υ_w(t)² = 1` for every `t ∈ E_w^×`. -/
@@ -202,9 +193,16 @@ theorem finiteComponent_apply_sq_eq_one (hυ : υ.IsSplitting Φ) {w : HeightOne
           map_one, map_one])
     rw [map_div, hx, hcx, div_one]
   have hone : υ ((complexConj E • x / x : IdeleGroup (𝓞 E) E) : IdeleClassGroup (𝓞 E) E) = 1 := by
-    refine Units.ext ?_
-    rw [hυ.apply_of_mem_integralUnits _ hint]
-    simp [hinf]
+    -- `conj x / x` has infinite part `1`, so it is the idele of its finite part
+    have hfin : complexConj E • x / x = IdeleGroup.ofFiniteIdele (𝓞 E) E
+        (IdeleGroup.toFiniteIdele (𝓞 E) E (complexConj E • x / x)) :=
+      Units.ext <| Prod.ext (funext fun w'' ↦ by
+        rw [IdeleGroup.coe_ofFiniteIdele, ← InfinitePlace.coe_ideleInfiniteCoord, hinf,
+          Units.val_one]
+        rfl)
+        (by rw [IdeleGroup.coe_ofFiniteIdele, IdeleGroup.coe_toFiniteIdele])
+    rw [hfin]
+    exact hυ.apply_ofFiniteIdele hint
   rw [QuotientGroup.mk_div, map_div, div_eq_one, ← ideleClass_smul_mk, hυ.apply_conj] at hone
   rw [finiteComponent_apply, IdeleClassGroup.ofAdicCompletion_apply, sq]
   nth_rewrite 1 [← hone]
@@ -236,29 +234,21 @@ theorem apply_ideleExtension_eq_one_iff (hυ : υ.IsSplitting Φ)
   set ψ := υ.restrictMaximalRealSubfield
   have hHψ : H ≤ ψ.ker := fun x hx ↦ by
     rw [MonoidHom.mem_ker, restrictMaximalRealSubfield_apply]
-    exact hυ.apply_ideleExtension_eq_one_of_mem hx
+    exact apply_ideleExtension_eq_one_of_mem hυ.apply_conj hx
   have hindex : H.index = 2 := by
     rw [← index_range_ideleClassNormMap]
     exact TauCeti.ClassFieldTheory.index_range_ideleClassNormMap_eq_two _ _
-  have hker : ψ.ker.index ≠ 1 := by
+  have hker : ψ.ker ≠ ⊤ := by
     obtain ⟨w⟩ : Nonempty (InfinitePlace E) := inferInstance
-    rw [Ne, Subgroup.index_eq_one]
     intro htop
     have h := Subgroup.mem_top (IdeleGroup.ofCompletion (𝓞 (maximalRealSubfield E))
       (maximalRealSubfield E) (w.comap (algebraMap (maximalRealSubfield E) E)) (-1))
     rw [← htop, MonoidHom.mem_ker, restrictMaximalRealSubfield_apply,
       hυ.apply_ideleExtension_ofCompletion_neg_one_eq_neg_one w] at h
     exact Units.ne_neg_self_of_two_ne_zero (R := ℂ) two_ne_zero 1 h.symm
-  have hkerH : ψ.ker.index = 2 := by
-    have hdvd : ψ.ker.index ∣ 2 := by
-      rw [← hindex]
-      exact Subgroup.index_dvd_of_le hHψ
-    rcases (Nat.dvd_prime Nat.prime_two).mp hdvd with h | h
-    · exact absurd h hker
-    · exact h
-  have : ψ.ker.FiniteIndex := ⟨by rw [hkerH]; exact two_ne_zero⟩
-  rw [← restrictMaximalRealSubfield_apply, ← MonoidHom.mem_ker,
-    Subgroup.eq_of_index_dvd_index hHψ (by rw [hindex, hkerH])]
+  -- `H` has prime index, so it is maximal, and the proper subgroup `ker ψ` containing it is `H`
+  have hcoatom : IsCoatom H := Subgroup.isCoatom_of_index_prime (hindex ▸ Nat.prime_two)
+  rw [← restrictMaximalRealSubfield_apply, ← MonoidHom.mem_ker, (hcoatom.le_iff_eq hker).mp hHψ]
 
 /-- **A splitting character restricts to the quadratic character of `E / E⁺`.** On the ideles of
 the maximal real subfield `E⁺` of a CM field `E`, a splitting character of `E` is `-1` exactly off
@@ -270,7 +260,7 @@ theorem apply_ideleExtension_eq_neg_one_iff (hυ : υ.IsSplitting Φ)
         (ideleNormMap (maximalRealSubfield E) E).range := by
   rw [← hυ.apply_ideleExtension_eq_one_iff]
   have hne := Units.ne_neg_self_of_two_ne_zero (R := ℂ) two_ne_zero 1
-  rcases hυ.apply_ideleExtension_eq_one_or_eq_neg_one x with h | h <;> rw [h]
+  rcases apply_ideleExtension_eq_one_or_eq_neg_one hυ.apply_conj x with h | h <;> rw [h]
   · exact iff_of_false hne (by simp)
   · exact iff_of_true rfl fun h ↦ hne h.symm
 
