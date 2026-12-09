@@ -13,9 +13,8 @@ import Mathlib.Tactic.FinCases
 /-!
 # Hamiltonian vertex deletions of the Petersen graph
 
-Deleting any vertex of the Petersen graph leaves a Hamiltonian graph. Thus the failure of
-Hamiltonicity of the Petersen graph disappears after any single vertex deletion. The graph
-itself has a Hamiltonian path starting at any prescribed vertex.
+Deleting any vertex of the Petersen graph leaves a Hamiltonian graph. The graph itself has a
+Hamiltonian path starting at any prescribed vertex.
 
 ## References
 
@@ -61,17 +60,30 @@ theorem isHamiltonian_petersenGraph_induce_ne
 theorem exists_isHamiltonian_walk_petersenGraph
     (v : {s : Finset (Fin 5) | s.card = 2}) :
     ∃ w, ∃ p : petersenGraph.Walk v w, p.IsHamiltonian := by
-  let l : List {s : Finset (Fin 5) | s.card = 2} :=
-    [⟨{0, 1}, by decide⟩, ⟨{3, 4}, by decide⟩, ⟨{0, 2}, by decide⟩,
-      ⟨{1, 3}, by decide⟩, ⟨{2, 4}, by decide⟩, ⟨{0, 3}, by decide⟩,
-      ⟨{1, 4}, by decide⟩, ⟨{2, 3}, by decide⟩, ⟨{0, 4}, by decide⟩, ⟨{1, 2}, by decide⟩]
-  have hchain : l.IsChain petersenGraph.Adj := by decide
-  let p := Walk.ofSupport l (by decide) hchain
-  have hp : p.IsHamiltonian := by
-    simp only [Walk.IsHamiltonian, p, Walk.support_ofSupport]
-    decide
-  obtain ⟨φ, hφ⟩ := isVertexTransitive_iff.mp (isVertexTransitive_kneserGraph (Fin 5) 2)
-    (l.head (by decide)) v
-  exact ⟨_, (p.map φ.toHom).copy hφ rfl, (hp.map φ.bijective).copy hφ rfl⟩
+  have : Nontrivial {w : {s : Finset (Fin 5) | s.card = 2} // w ≠ v} :=
+    Fintype.one_lt_card_iff_nontrivial.mp (by
+      simp [Fintype.card_subtype_compl, petersenGraph_card.1])
+  obtain ⟨w, hw⟩ := (petersenGraph.degree_pos_iff_exists_adj v).mp (by
+    rw [petersenGraph_card.2.1 v]
+    decide)
+  obtain ⟨c, hc⟩ := (isHamiltonian_petersenGraph_induce_ne v).exists_isHamiltonianCycle
+    ⟨w, hw.ne.symm⟩
+  let e := Embedding.induce (G := petersenGraph) {w | w ≠ v}
+  let p := c.dropLast.map e.toHom
+  have hw' : petersenGraph.Adj v (e.toHom ⟨w, hw.ne.symm⟩) := by
+    simpa only [e, Embedding.coe_toHom, Embedding.comap_apply,
+      Function.Embedding.subtype_apply] using hw
+  have hp := hc.isHamiltonian_dropLast
+  refine ⟨_, p.cons hw', ?_⟩
+  refine ((hp.isPath.map (f := e.toHom) e.injective).cons ?_).isHamiltonian_of_mem ?_
+  · simp only [Walk.support_map, List.mem_map]
+    rintro ⟨x, _, hx⟩
+    exact x.property hx
+  · intro x
+    by_cases hx : x = v
+    · subst x
+      exact Walk.start_mem_support _
+    · simp only [Walk.support_cons, Walk.support_map, List.mem_cons, List.mem_map]
+      exact Or.inr ⟨⟨x, hx⟩, hp.mem_support _, rfl⟩
 
 end TauCeti
