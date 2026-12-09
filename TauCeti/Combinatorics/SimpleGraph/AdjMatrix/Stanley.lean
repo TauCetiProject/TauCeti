@@ -22,6 +22,9 @@ some set `s` of vertices (the other vertices are isolated; `s` can be empty).
 
 * `SimpleGraph.largestEigenvalue_sq_add_largestEigenvalue_le_two_mul_card_edgeFinset`:
   `θ₁² + θ₁ ≤ 2m`.
+* `SimpleGraph.largestEigenvalue_sq_add_largestEigenvalue_eq_two_mul_card_edgeFinset_iff`:
+  `θ₁² + θ₁ = 2m` if and only if `G` is a complete graph on some `s : Finset V` together with
+  isolated vertices.
 * `SimpleGraph.largestEigenvalue_le_stanley`: `θ₁ ≤ (√(8m + 1) - 1) / 2`, with equality if and
   only if `G` is a complete graph on some `s : Finset V` together with isolated vertices.
 
@@ -48,12 +51,6 @@ open Finset Matrix
 namespace SimpleGraph
 
 variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-
-/-- On a nonempty vertex type, the largest adjacency eigenvalue `θ₁` has a nonzero eigenvector. -/
-private theorem exists_mulVec_eq_largestEigenvalue_smul [Nonempty V] :
-    ∃ v : V → ℝ, v ≠ 0 ∧ G.adjMatrix ℝ *ᵥ v = G.largestEigenvalue • v := by
-  rw [largestEigenvalue_def]
-  exact mem_spectrum_iff_exists_mulVec_eq_smul.1 (G.adjEigenvalues_mem_spectrum _)
 
 /-- Cauchy-Schwarz over the neighbourhood of `i`: if `A x = μ x`, then
 `μ² x_i² + d(i) ∑_{j ∉ N[i]} x_j² ≤ d(i) (∑_j x_j² - x_i²)`, where `N[i]` is the closed
@@ -91,12 +88,21 @@ private theorem sq_add_mul_sum_sq_add_le {μ : ℝ} {x : V → ℝ}
   rw [hq]
   linarith
 
-/-- The two error terms of `sq_add_mul_sum_sq_add_le` are nonnegative: `0 ≤ xᵀ L x` and
-`0 ≤ ∑_i d(i) ∑_{j ∉ N[i]} x_j²`. -/
-private theorem zero_le_stanley_error_terms (x : V → ℝ) :
-    0 ≤ toLinearMap₂' ℝ (G.lapMatrix ℝ) x x ∧
-      0 ≤ ∑ i, (G.degree i : ℝ) * ∑ j ∈ (insert i (G.neighborFinset i))ᶜ, x j ^ 2 := by
-  refine ⟨?_, by positivity⟩
+/-- On a nonempty vertex type, some nonzero vector `v` satisfies Stanley's inequality for `θ₁`
+with two nonnegative error terms: `0 ≤ vᵀ L v`, `0 ≤ ∑_i d(i) ∑_{j ∉ N[i]} v_j²` and
+`(θ₁² + θ₁) ∑ v_j² + vᵀ L v + ∑_i d(i) ∑_{j ∉ N[i]} v_j² ≤ 2m ∑ v_j²`. -/
+private theorem exists_ne_zero_sq_add_mul_sum_sq_add_le [Nonempty V] :
+    ∃ v : V → ℝ, v ≠ 0 ∧ 0 ≤ toLinearMap₂' ℝ (G.lapMatrix ℝ) v v ∧
+      0 ≤ ∑ i, (G.degree i : ℝ) * ∑ j ∈ (insert i (G.neighborFinset i))ᶜ, v j ^ 2 ∧
+      (G.largestEigenvalue ^ 2 + G.largestEigenvalue) * ∑ j, v j ^ 2 +
+          (toLinearMap₂' ℝ (G.lapMatrix ℝ) v v +
+            ∑ i, G.degree i * ∑ j ∈ (insert i (G.neighborFinset i))ᶜ, v j ^ 2) ≤
+        2 * (#G.edgeFinset : ℝ) * ∑ j, v j ^ 2 := by
+  -- An eigenvector for `θ₁`, from the spectrum of the adjacency matrix.
+  obtain ⟨v, hv0, hv⟩ := mem_spectrum_iff_exists_mulVec_eq_smul.1
+    (G.adjEigenvalues_mem_spectrum ⟨0, Fintype.card_pos⟩)
+  rw [← largestEigenvalue_def] at hv
+  refine ⟨v, hv0, ?_, by positivity, G.sq_add_mul_sum_sq_add_le hv⟩
   rw [lapMatrix_toLinearMap₂']
   positivity
 
@@ -104,12 +110,10 @@ private theorem zero_le_stanley_error_terms (x : V → ℝ) :
 `θ₁² + θ₁ ≤ 2m`. -/
 theorem largestEigenvalue_sq_add_largestEigenvalue_le_two_mul_card_edgeFinset [Nonempty V] :
     G.largestEigenvalue ^ 2 + G.largestEigenvalue ≤ 2 * #G.edgeFinset := by
-  obtain ⟨v, hv0, hv⟩ := G.exists_mulVec_eq_largestEigenvalue_smul
+  obtain ⟨v, hv0, hq, hR, hkey⟩ := G.exists_ne_zero_sq_add_mul_sum_sq_add_le
   obtain ⟨j, hj⟩ := Function.ne_iff.1 hv0
   have hS : 0 < ∑ j, v j ^ 2 := sum_pos' (fun _ _ ↦ sq_nonneg _)
     ⟨j, mem_univ j, (sq_nonneg _).lt_of_ne (pow_ne_zero 2 hj).symm⟩
-  obtain ⟨hq, hR⟩ := G.zero_le_stanley_error_terms v
-  have hkey := G.sq_add_mul_sum_sq_add_le hv
   exact le_of_mul_le_mul_right (by linarith) hS
 
 /-- If `θ₁² + θ₁ = 2m`, the edges of `G` form a complete graph on the vertices of positive
@@ -117,10 +121,8 @@ degree. -/
 private theorem exists_adj_iff_of_sq_add_largestEigenvalue_eq [Nonempty V]
     (h : G.largestEigenvalue ^ 2 + G.largestEigenvalue = 2 * #G.edgeFinset) :
     ∃ s : Finset V, ∀ x y, G.Adj x y ↔ x ≠ y ∧ x ∈ s ∧ y ∈ s := by
-  obtain ⟨v, hv0, hv⟩ := G.exists_mulVec_eq_largestEigenvalue_smul
-  have hkey := G.sq_add_mul_sum_sq_add_le hv
+  obtain ⟨v, hv0, hq0, hR0, hkey⟩ := G.exists_ne_zero_sq_add_mul_sum_sq_add_le
   rw [h] at hkey
-  obtain ⟨hq0, hR0⟩ := G.zero_le_stanley_error_terms v
   -- Both error terms vanish: `v` is constant on edges, and outside the closed neighbourhood of
   -- a vertex of positive degree `v` is zero.
   have hadj := (lapMatrix_toLinearMap₂'_apply'_eq_zero_iff_forall_adj ℝ G v).1 (by linarith)
@@ -185,10 +187,18 @@ private theorem two_mul_card_edgeFinset_le_of_adj_iff [Nonempty V] {s : Finset V
     positivity
   · have hk : (#s : ℝ) - 1 ≤ G.largestEigenvalue :=
       le_of_mul_le_mul_right hθ (by exact_mod_cast hs0)
-    have hk1 : (1 : ℝ) ≤ #s := by exact_mod_cast hs0
     rw [h2m]
     -- `θ₁² + θ₁ - (k - 1) k = (θ₁ - (k - 1)) (θ₁ + k)`
     nlinarith [mul_nonneg (sub_nonneg.2 hk) (add_nonneg h0 (by positivity : (0 : ℝ) ≤ #s))]
+
+/-- On a nonempty vertex type with `m` edges, `θ₁² + θ₁ = 2m` if and only if, for some set `s`
+of vertices, `G` is the complete graph on `s` and each vertex outside `s` is isolated. -/
+theorem largestEigenvalue_sq_add_largestEigenvalue_eq_two_mul_card_edgeFinset_iff [Nonempty V] :
+    G.largestEigenvalue ^ 2 + G.largestEigenvalue = 2 * #G.edgeFinset ↔
+      ∃ s : Finset V, ∀ x y, G.Adj x y ↔ x ≠ y ∧ x ∈ s ∧ y ∈ s :=
+  ⟨G.exists_adj_iff_of_sq_add_largestEigenvalue_eq, fun ⟨_, hs⟩ ↦
+    (G.largestEigenvalue_sq_add_largestEigenvalue_le_two_mul_card_edgeFinset).antisymm
+      (G.two_mul_card_edgeFinset_le_of_adj_iff hs)⟩
 
 /-- **Stanley's bound.** Let `G` have `m` edges and largest adjacency eigenvalue `θ₁`. Then
 `θ₁ ≤ (√(8m+1) - 1)/2`. Equality holds if and only if, for some set `s` of vertices, `G` is the
@@ -203,10 +213,8 @@ theorem largestEigenvalue_le_stanley [Nonempty V] :
   · rw [le_div_iff₀ two_pos, le_sub_iff_add_le, Real.le_sqrt (by positivity) (by positivity)]
     linarith
   · rw [eq_div_iff two_ne_zero, eq_sub_iff_add_eq, eq_comm,
-      Real.sqrt_eq_iff_eq_sq (by positivity) (by positivity)]
-    refine ⟨fun h ↦ G.exists_adj_iff_of_sq_add_largestEigenvalue_eq (by linarith),
-      fun ⟨s, hs⟩ ↦ ?_⟩
-    have := G.two_mul_card_edgeFinset_le_of_adj_iff hs
-    linarith
+      Real.sqrt_eq_iff_eq_sq (by positivity) (by positivity),
+      ← G.largestEigenvalue_sq_add_largestEigenvalue_eq_two_mul_card_edgeFinset_iff]
+    exact ⟨fun h ↦ by linarith, fun h ↦ by linarith⟩
 
 end SimpleGraph
