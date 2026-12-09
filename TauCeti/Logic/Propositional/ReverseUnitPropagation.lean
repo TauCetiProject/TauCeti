@@ -13,6 +13,12 @@ public import TauCeti.Logic.Propositional.UnitResolution
 A clause has the reverse unit propagation property when adding the unit negation of each
 of its literals permits a unit-resolution refutation. Such a clause is entailed by the input
 clause set. Adding input clauses or adding literals to the tested clause preserves the property.
+
+## References
+
+* N. Wetzler, M. J. H. Heule and W. A. Hunt Jr., *DRAT-trim: efficient checking and trimming
+  using expressive clausal proofs*, SAT 2014, Section 2.
+* M. Järvisalo, M. J. H. Heule and A. Biere, *Inprocessing rules*, IJCAR 2012, Section 3.1.
 -/
 
 public section
