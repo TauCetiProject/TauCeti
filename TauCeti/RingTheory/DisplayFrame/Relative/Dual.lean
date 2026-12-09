@@ -154,12 +154,13 @@ theorem span_range_normalFrobenius : span S (Set.range (W.normalFrobenius D)) = 
   rintro _ ⟨x, rfl⟩
   simpa using LinearMap.congr_fun key x
 
-/-- Every `σ`-semilinear map `g` out of `P` factors uniquely as `h ∘ Ψ` with `h` linear: the
-linearization `S ⊗_σ P → P` of `Ψ` is a surjection of finite projective modules of the same rank
-at every maximal ideal, since `σ` fixes the maximal ideals. -/
+/-- Every `σ`-semilinear map `g` out of `P` factors uniquely as `h ∘ Ψ` with `h` linear; that is,
+the linearization `S ⊗_σ P → P` of `Ψ` is an isomorphism. -/
 theorem existsUnique_comp_normalFrobenius {M : Type w'} [AddCommMonoid M] [Module S M]
     (g : P →ₛₗ[(F.frobenius : S →+* S)] M) :
     ∃! h : P →ₗ[S] M, h ∘ₛₗ W.normalFrobenius D = g := by
+  -- the linearization is a surjection of finite projective modules, of the same rank at every
+  -- maximal ideal since `σ` fixes the maximal ideals
   have := W.finite
   have := W.projective
   refine LinearMap.existsUnique_comp_eq_of_rankAtStalk_eq _ (W.span_range_normalFrobenius D)
@@ -209,7 +210,7 @@ private theorem exists_dualFrobenius (φ : Dual S P) :
         normalFrobeniusLift_normalFrobenius, g, LinearMap.add_apply, LinearMap.smul_apply,
         projection_apply_of_mem_right D.isCompl ht, projection_apply_of_mem_left D.isCompl.symm ht,
         map_zero, hσ', coe_subtype, smul_eq_mul, zero_add, map_mul]
-      rw [show F.frobenius a = _ from F.frobenius_eq_constant_mul ⟨a, ha⟩]
+      rw [F.frobenius_eq_constant_mul ⟨a, ha⟩]
       ring
   exact ⟨g, fun x ↦ LinearMap.congr_fun key x⟩
 
@@ -230,7 +231,7 @@ private theorem exists_dualDivFrobenius (φ : W.submodule.dualFiltration I) :
     fun x ↦ mem_dualFiltration.1 φ.property x x.property
   have hφQ (y : W.submodule) :
       φQ y = ⟨(φ : Dual S P) y, mem_dualFiltration.1 φ.property y y.property⟩ :=
-    rfl
+    Subtype.ext (LinearMap.codRestrict_apply _ _ y)
   have key : g ∘ₛₗ W.divFrobenius = F.divFrobenius ∘ₛₗ φQ := by
     refine D.linearMap_ext (fun x hx ↦ ?_) fun a ha t ht h ↦ ?_
     · rw [LinearMap.comp_apply, ← W.normalFrobenius_of_mem_L D hx,
@@ -244,11 +245,10 @@ private theorem exists_dualDivFrobenius (φ : W.submodule.dualFiltration I) :
         simp [φI, projection_apply_of_mem_right D.isCompl ht])
       rw [LinearMap.comp_apply, W.divFrobenius_smul_of_mem_T D ha ht h, map_smul,
         normalFrobeniusLift_normalFrobenius]
+      have hat : φQ ⟨a • t, h⟩ = (φ : Dual S P) t • ⟨a, ha⟩ := Subtype.ext (by simp [hφQ, mul_comm])
       simp only [LinearMap.add_apply, LinearMap.comp_apply, h0, map_zero, zero_add, hσ',
-        projection_apply_of_mem_left D.isCompl.symm ht, smul_eq_mul]
-      rw [show φQ ⟨a • t, h⟩ = (φ : Dual S P) t • ⟨a, ha⟩ from
-          Subtype.ext (by simp [hφQ, mul_comm]),
-        F.divFrobenius_smul, mul_comm]
+        projection_apply_of_mem_left D.isCompl.symm ht, smul_eq_mul, hat, F.divFrobenius_smul]
+      ring
   exact ⟨g, fun x ↦ (LinearMap.congr_fun key x).trans (congrArg F.divFrobenius (hφQ x))⟩
 
 /-- The Frobenius `F^∨` of the dual window, on `P^* = Hom_S(P, S)`: the `σ`-semilinear map with
@@ -263,8 +263,7 @@ noncomputable def dualFrobenius : Dual S P →ₛₗ[(F.frobenius : S →+* S)] 
   map_smul' c φ := W.linearMap_ext_divFrobenius fun x ↦ by
     rw [LinearMap.smul_apply, (W.exists_dualFrobenius _).choose_spec,
       (W.exists_dualFrobenius φ).choose_spec, LinearMap.smul_apply, smul_eq_mul, map_mul,
-      smul_eq_mul]
-    rfl
+      smul_eq_mul, AlgHom.coe_toRingHom]
 
 /-- `(F^∨ φ) (F₁ x) = σ (φ x)` for `x ∈ Q`; this determines `F^∨ φ`. -/
 @[simp]
@@ -282,7 +281,7 @@ noncomputable def dualDivFrobenius :
     rw [LinearMap.add_apply, (W.exists_dualDivFrobenius _).choose_spec,
       (W.exists_dualDivFrobenius φ).choose_spec, (W.exists_dualDivFrobenius ψ).choose_spec,
       ← map_add]
-    rfl
+    exact congrArg F.divFrobenius (Subtype.ext (by simp))
   map_smul' c φ := W.linearMap_ext_divFrobenius fun x ↦ by
     rw [LinearMap.smul_apply, (W.exists_dualDivFrobenius _).choose_spec,
       (W.exists_dualDivFrobenius φ).choose_spec]
@@ -302,8 +301,8 @@ theorem dualFrobenius_apply_frobenius (φ : Dual S P) (x : P) :
     W.dualFrobenius φ (W.frobenius x) = F.constant * F.frobenius (φ x) := by
   refine F.eq_of_forall_divFrobenius_smul_eq fun a ↦ ?_
   rw [← map_smul, ← W.divFrobenius_smul a x (W.smul_mem a.property x),
-    dualFrobenius_apply_divFrobenius, map_smul, smul_eq_mul, map_mul,
-    show F.frobenius (a : S) = _ from F.frobenius_eq_constant_mul a, smul_eq_mul]
+    dualFrobenius_apply_divFrobenius]
+  simp [F.frobenius_eq_constant_mul a]
   ring
 
 /-- `(F₁^∨ φ) (F x) = σ (φ x)` for `φ ∈ Q^∨`. -/
@@ -346,20 +345,21 @@ theorem dualDivFrobenius_apply_normalFrobenius (φ : W.submodule.dualFiltration 
   rw [normalFrobenius_apply, map_add, dualDivFrobenius_apply_divFrobenius,
     dualDivFrobenius_apply_frobenius]
 
-/-- The image of the dual divided Frobenius generates `P^*`. With a dual basis
-`y = ∑ⱼ sⱼ(y) bⱼ` of `P`, every `ψ ∈ P^*` is `∑ⱼ ψ (Ψ bⱼ) • (F₁^∨ (sⱼ ∘ π_T) + F^∨ (sⱼ ∘ π_L))`,
-and `F^∨ χ` lies in the span because `σ₁ a • F^∨ χ = F₁^∨ (a χ)`. -/
+/-- The image of the dual divided Frobenius generates `P^*`. -/
 theorem span_range_dualDivFrobenius : span S (Set.range W.dualDivFrobenius) = ⊤ := by
   obtain ⟨D⟩ := W.nonempty_normalDecomposition
   set N := span S (Set.range W.dualDivFrobenius)
+  -- `F^∨ χ` lies in the span `N`, because `σ₁ a • F^∨ χ = F₁^∨ (a χ)` for `a ∈ I` and the values
+  -- `σ₁ a` generate the unit ideal
   have hF (χ : Dual S P) : W.dualFrobenius χ ∈ N := by
     refine mem_of_span_top_of_smul_mem N _ F.span_range_divFrobenius _ fun ⟨_, a, rfl⟩ ↦ ?_
-    change F.divFrobenius a • W.dualFrobenius χ ∈ N
     rw [← W.dualDivFrobenius_smul a χ
       (smul_top_le_dualFiltration _ _ (smul_mem_smul a.property mem_top))]
     exact subset_span ⟨_, rfl⟩
   have := W.finite
   have := W.projective
+  -- with a dual basis `y = ∑ⱼ sⱼ(y) bⱼ` of `P`, every `ψ ∈ P^*` is
+  -- `∑ⱼ ψ (Ψ bⱼ) • (F₁^∨ (sⱼ ∘ π_T) + F^∨ (sⱼ ∘ π_L))`, where `sⱼ ∘ π_T ∈ L^⊥ ⊆ Q^∨`
   obtain ⟨n, b, s, hb⟩ := TauCeti.exists_sum_dual_smul_eq (R := S) (M := P)
   have hL (j : Fin n) :
       s j ∘ₗ D.T.projection D.L D.isCompl.symm ∈ W.submodule.dualFiltration I :=
@@ -367,28 +367,17 @@ theorem span_range_dualDivFrobenius : span S (Set.range W.dualDivFrobenius) = �
       simp [projection_apply_of_mem_right D.isCompl.symm hx]
   have hψ (ψ : Dual S P) : ψ = ∑ j, ψ (W.normalFrobenius D (b j)) •
       (W.dualDivFrobenius ⟨_, hL j⟩ + W.dualFrobenius (s j ∘ₗ D.L.projection D.T D.isCompl)) := by
+    -- both sides are compared on the image of `Ψ`, in normal coordinates
     refine W.linearMap_ext_normalFrobenius D fun y ↦ ?_
-    have h₁ : D.T.projection D.L D.isCompl.symm (D.L.projection D.T D.isCompl y) = 0 :=
-      projection_apply_of_mem_right D.isCompl.symm (projection_apply_mem _ y)
-    have h₂ : D.L.projection D.T D.isCompl (D.T.projection D.L D.isCompl.symm y) = 0 :=
-      projection_apply_of_mem_right D.isCompl (projection_apply_mem _ y)
-    have h₃ : D.T.projection D.L D.isCompl.symm (D.T.projection D.L D.isCompl.symm y) =
-        D.T.projection D.L D.isCompl.symm y :=
-      projection_apply_of_mem_left _ (projection_apply_mem _ y)
-    have h₄ : D.L.projection D.T D.isCompl (D.L.projection D.T D.isCompl y) =
-        D.L.projection D.T D.isCompl y :=
-      projection_apply_of_mem_left _ (projection_apply_mem _ y)
-    have h₅ (j : Fin n) (h) : F.divFrobenius
-        ⟨s j (D.T.projection D.L D.isCompl.symm (D.L.projection D.T D.isCompl y)), h⟩ = 0 := by
-      rw [show (⟨_, h⟩ : I) = 0 from Subtype.ext (by simp [h₁]), map_zero]
     conv_lhs => rw [← hb y]
     simp only [map_sum, map_smulₛₗ, LinearMap.sum_apply, LinearMap.smul_apply,
-      LinearMap.add_apply, dualDivFrobenius_apply_normalFrobenius,
-      dualFrobenius_apply_normalFrobenius, LinearMap.comp_apply, h₂, h₃, h₄, map_zero,
-      mul_zero, add_zero, smul_eq_mul]
+      LinearMap.add_apply, LinearMap.comp_apply, dualDivFrobenius_apply_normalFrobenius,
+      dualFrobenius_apply_normalFrobenius, D.projection_T_projection_L, D.projection_T_projection_T,
+      D.projection_L_projection_T, D.projection_L_projection_L, map_zero, mul_zero, add_zero,
+      smul_eq_mul, RingHom.id_apply, AlgHom.coe_toRingHom, ← ZeroMemClass.zero_def, zero_add]
+    -- each summand is `σ (sⱼ y) ψ (Ψ bⱼ)`, by `y = π_L y + π_T y`
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [h₅, zero_add, ← map_add, ← map_add, add_comm, projection_add_projection_eq_self,
-      mul_comm, RingHom.id_apply, AlgHom.coe_toRingHom]
+    rw [← map_add, ← map_add, add_comm, projection_add_projection_eq_self, mul_comm]
   exact eq_top_iff.2 fun ψ _ ↦ (hψ ψ) ▸
     sum_mem fun j _ ↦ N.smul_mem _ (add_mem (subset_span ⟨_, rfl⟩) (hF _))
 
@@ -439,14 +428,6 @@ end Dual
 
 section Biduality
 
-include W in
-/-- The evaluation map `x ↦ (φ ↦ φ x)` from `P` to its double dual is bijective, `P` being finite
-projective. -/
-private theorem bijective_eval : Function.Bijective (Dual.eval S P) :=
-  have := W.finite
-  have := W.projective
-  bijective_dual_eval S P
-
 /-- **Biduality**, forward direction: the evaluation map `P → P^**` is a homomorphism from a
 window to its double dual. It is an isomorphism, with inverse the homomorphism
 `TauCeti.RelativeDisplayFrame.Window.ofDualDual`
@@ -469,31 +450,38 @@ theorem toDualDual_apply (x : P) (φ : Dual S P) : W.toDualDual x φ = φ x :=
 /-- **Biduality**, backward direction: the inverse of the evaluation map is a homomorphism from the
 double dual of a window to the window. An element `x` with `φ x ∈ I` for every `φ ∈ Q^∨` lies in
 `Q` (`Submodule.NormalDecomposition.mem_iff_forall_mem_dualFiltration`). -/
-noncomputable def ofDualDual : Hom W.dual.dual W where
-  toLinearMap := (LinearEquiv.ofBijective _ W.bijective_eval).symm.toLinearMap
-  map_mem' Φ hΦ := by
-    have := W.finite
-    have := W.projective
-    set x := (LinearEquiv.ofBijective _ W.bijective_eval).symm Φ
-    have hx : Dual.eval S P x = Φ := (LinearEquiv.ofBijective _ W.bijective_eval).apply_symm_apply Φ
-    simp only [dual_submodule, mem_dualFiltration, ← hx, Dual.eval_apply] at hΦ
-    exact (W.nonempty_normalDecomposition.some.mem_iff_forall_mem_dualFiltration).2
-      fun φ hφ ↦ hΦ φ (mem_dualFiltration.1 hφ)
-  map_divFrobenius' Φ := by
-    apply (LinearEquiv.ofBijective _ W.bijective_eval).injective
-    simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
-    exact (W.toDualDual.map_divFrobenius _).symm.trans (congrArg W.dual.dual.divFrobenius
-      (Subtype.ext ((LinearEquiv.ofBijective _ W.bijective_eval).apply_symm_apply Φ)))
+noncomputable def ofDualDual : Hom W.dual.dual W :=
+  have := W.finite
+  have := W.projective
+  { toLinearMap := (evalEquiv S P).symm.toLinearMap
+    map_mem' Φ hΦ := (W.nonempty_normalDecomposition.some.mem_iff_forall_mem_dualFiltration).2
+      fun φ hφ ↦ by simpa using mem_dualFiltration.1 hΦ φ hφ
+    map_divFrobenius' Φ := by
+      apply (evalEquiv S P).injective
+      simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
+      exact (W.toDualDual.map_divFrobenius _).symm.trans (congrArg W.dual.dual.divFrobenius
+        (Subtype.ext ((evalEquiv S P).apply_symm_apply Φ))) }
+
+/-- `φ (ofDualDual Φ) = Φ φ`: `ofDualDual` inverts evaluation. -/
+@[simp]
+theorem apply_ofDualDual (Φ : Dual S (Dual S P)) (φ : Dual S P) : φ (W.ofDualDual Φ) = Φ φ :=
+  have := W.finite
+  have := W.projective
+  apply_evalEquiv_symm_apply S P φ Φ
 
 /-- `ofDualDual` inverts `toDualDual`. -/
 @[simp]
 theorem ofDualDual_toDualDual (x : P) : W.ofDualDual (W.toDualDual x) = x :=
-  (LinearEquiv.ofBijective _ W.bijective_eval).symm_apply_apply x
+  have := W.finite
+  have := W.projective
+  (evalEquiv S P).symm_apply_apply x
 
 /-- `toDualDual` inverts `ofDualDual`. -/
 @[simp]
 theorem toDualDual_ofDualDual (Φ : Dual S (Dual S P)) : W.toDualDual (W.ofDualDual Φ) = Φ :=
-  (LinearEquiv.ofBijective _ W.bijective_eval).apply_symm_apply Φ
+  have := W.finite
+  have := W.projective
+  (evalEquiv S P).apply_symm_apply Φ
 
 /-- Biduality: `ofDualDual` is a left inverse of `toDualDual`. -/
 @[simp]

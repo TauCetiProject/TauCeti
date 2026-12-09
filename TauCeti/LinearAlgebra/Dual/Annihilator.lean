@@ -92,12 +92,12 @@ theorem coe_dualAnnihilatorEquivOfIsCompl_symm_apply (h : IsCompl p q) (ψ : Mod
       ((mem_dualAnnihilator _).1 ((dualAnnihilatorEquivOfIsCompl p q h).symm ψ).property x
           x.property).symm).symm
 
-/-- Over any commutative ring, dual annihilators carry a direct sum decomposition `V = p ⊕ q` to
-the direct sum decomposition `V^* = p^⊥ ⊕ q^⊥`: a functional `φ` is `φ ∘ π_q + φ ∘ π_p` for the
-projections `π_p` and `π_q` of the decomposition. Mathlib's `Subspace.isCompl_dualAnnihilator` is
-the case of vector spaces. -/
+/-- Over any commutative ring, the dual annihilators `p^⊥` and `q^⊥` of complementary submodules
+`p` and `q` are complementary in the dual. Mathlib's `Subspace.isCompl_dualAnnihilator` is the case
+of vector spaces. -/
 theorem isCompl_dualAnnihilator (h : IsCompl p q) :
     IsCompl p.dualAnnihilator q.dualAnnihilator := by
+  -- a functional `φ` is `φ ∘ π_q + φ ∘ π_p` for the projections `π_p` and `π_q`
   refine ⟨disjoint_iff.2 ?_, codisjoint_iff.2 (eq_top_iff.2 fun φ _ ↦ ?_)⟩
   · rw [← dualAnnihilator_sup_eq, h.sup_eq_top, dualAnnihilator_top]
   · rw [← φ.comp_id, ← projection_add_projection_eq_id h.symm, LinearMap.comp_add]

@@ -66,6 +66,9 @@ dual windows.
 
 * `Submodule.NormalDecomposition.smul_top_le`, `Submodule.NormalDecomposition.eq_sup_smul_top`:
   `I M ⊆ M₁` and `M₁ = L ⊔ I M`.
+* `Submodule.NormalDecomposition.projection_L_projection_T`,
+  `Submodule.NormalDecomposition.projection_L_projection_L`: the projections `π_L` and `π_T` of
+  `M = L ⊕ T` are complementary idempotents.
 * `Submodule.NormalDecomposition.mem_iff`: `x ∈ M₁` exactly when the `T`-component of `x` lies in
   `I T`; in a basis of `T`, its coordinates then lie in `I`
   (`Submodule.NormalDecomposition.repr_projectionOnto_T_mem`).
@@ -167,6 +170,32 @@ theorem inf_T_eq : M₁ ⊓ D.T = I • D.T := by
 theorem eq_comap_map_mkQ :
     M₁ = (D.L.map (I • (⊤ : Submodule S M)).mkQ).comap (I • (⊤ : Submodule S M)).mkQ := by
   rw [comap_map_mkQ, sup_comm, ← D.eq_sup_smul_top]
+
+/-- The projection `π_L` onto `L` along `T` vanishes on the image of the projection `π_T`. -/
+@[simp]
+theorem projection_L_projection_T (x : M) :
+    D.L.projection D.T D.isCompl (D.T.projection D.L D.isCompl.symm x) = 0 :=
+  projection_apply_of_mem_right D.isCompl (projection_apply_mem _ x)
+
+/-- The projection `π_T` onto `T` along `L` vanishes on the image of the projection `π_L`. -/
+@[simp]
+theorem projection_T_projection_L (x : M) :
+    D.T.projection D.L D.isCompl.symm (D.L.projection D.T D.isCompl x) = 0 :=
+  projection_apply_of_mem_right D.isCompl.symm (projection_apply_mem _ x)
+
+/-- The projection `π_L` onto `L` along `T` is idempotent. -/
+@[simp]
+theorem projection_L_projection_L (x : M) :
+    D.L.projection D.T D.isCompl (D.L.projection D.T D.isCompl x) =
+      D.L.projection D.T D.isCompl x :=
+  projection_apply_of_mem_left D.isCompl (projection_apply_mem _ x)
+
+/-- The projection `π_T` onto `T` along `L` is idempotent. -/
+@[simp]
+theorem projection_T_projection_T (x : M) :
+    D.T.projection D.L D.isCompl.symm (D.T.projection D.L D.isCompl.symm x) =
+      D.T.projection D.L D.isCompl.symm x :=
+  projection_apply_of_mem_left D.isCompl.symm (projection_apply_mem _ x)
 
 /-- An element lies in `M₁` exactly when its `T`-component along `L` lies in `I T`. -/
 theorem mem_iff {x : M} : x ∈ M₁ ↔ D.T.projection D.L D.isCompl.symm x ∈ I • D.T := by
@@ -428,17 +457,17 @@ theorem dual_T [Module.Finite S M] [Module.Projective S M] : D.dual.T = D.T.dual
 
 include D in
 /-- **Biduality of the dual filtration.** For `M` finite projective, an element `x` lies in `M₁`
-exactly when `φ x ∈ I` for every `φ` in the dual filtration `M₁^∨`: with a dual basis
-`y = ∑ⱼ sⱼ(y) bⱼ`, the `T`-component of such an `x` is `∑ⱼ sⱼ(π_T x) π_T(bⱼ) ∈ I T`, since
-`sⱼ ∘ π_T ∈ L^⊥ ⊆ M₁^∨`. -/
+exactly when `φ x ∈ I` for every `φ` in the dual filtration `M₁^∨`. -/
 theorem mem_iff_forall_mem_dualFiltration [Module.Finite S M] [Module.Projective S M] {x : M} :
     x ∈ M₁ ↔ ∀ φ ∈ M₁.dualFiltration I, φ x ∈ I := by
   refine ⟨fun hx φ hφ ↦ hφ x hx, fun h ↦ D.mem_iff.2 ?_⟩
+  -- with a dual basis `y = ∑ⱼ sⱼ(y) bⱼ`, the `T`-component of `x` is `∑ⱼ sⱼ(π_T x) π_T(bⱼ)`,
+  -- which lies in `I T` since `sⱼ ∘ π_T ∈ L^⊥ ⊆ M₁^∨`
   obtain ⟨n, b, s, hb⟩ := TauCeti.exists_sum_dual_smul_eq (R := S) (M := M)
   have hs (j : Fin n) : s j (D.T.projection D.L D.isCompl.symm x) ∈ I :=
     h _ <| D.dual.L_le <| D.dual_L ▸ (mem_dualAnnihilator (s j ∘ₗ _)).2 fun y hy ↦ by
       simp [projection_apply_of_mem_right D.isCompl.symm hy]
-  rw [← projection_apply_of_mem_left D.isCompl.symm (projection_apply_mem _ x),
+  rw [← D.projection_T_projection_T x,
     ← hb (D.T.projection D.L D.isCompl.symm x), map_sum]
   exact sum_mem fun j _ ↦ by
     simpa using smul_mem_smul (hs j) (projection_apply_mem D.isCompl.symm (b j))

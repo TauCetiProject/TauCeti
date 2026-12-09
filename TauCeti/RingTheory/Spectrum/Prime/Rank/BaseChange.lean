@@ -24,9 +24,10 @@ maximal ideal, hence bijective (`Module.bijective_of_surjective_of_rankAtStalk_e
 The same criterion applies to a semilinear map `Ψ : P →ₛₗ[f] P'` over a ring homomorphism
 `f : R →+* S`: every `f`-semilinear map out of `P` then factors uniquely through `Ψ` by an
 `S`-linear map out of `P'`. This is the form used for Frobenius-semilinear maps `f = σ : S →+* S`
-of a ring to itself, such as the Frobenius of a window over a frame, where no `S`-algebra
-structure on `S` other than the identity is available without a diamond. For such a `σ` the rank
-condition holds as soon as `σ` fixes every maximal ideal, `𝔪.comap σ = 𝔪`.
+of a ring to itself, such as the normal-coordinate Frobenius `Ψ` of a window over a frame (the
+divided Frobenius `F₁` on `L` and the Frobenius `F` on `T`), where no `S`-algebra structure on `S`
+other than the identity is available without a diamond. For such a `σ` the rank condition holds as
+soon as `σ` fixes every maximal ideal, `𝔪.comap σ = 𝔪`.
 
 ## Main results
 
