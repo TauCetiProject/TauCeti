@@ -18,7 +18,7 @@ nonzero, and `ω` a relaxation parameter such that the characteristic polynomial
 over-relaxation (SOR) matrix `Matrix.sorMatrix A ω` splits, for example over `ℂ`. Then the
 spectral radius of `sorMatrix A ω` is at least `‖1 - ω‖`. In particular, for a complex matrix and
 a real `ω`, it is at least `|ω - 1|`, so a spectral radius less than one forces `0 < ω < 2`. The
-bound is due to Kahan.
+bound is due to Kahan (1958).
 
 The proof uses `det (sorMatrix A ω) = (1 - ω) ^ n` (`Matrix.det_sorMatrix`). The determinant is
 the product of the `n` eigenvalues counted with multiplicity, so its norm is at most the `n`-th
@@ -37,8 +37,13 @@ radius is `0`, while `|ω - 1|` is positive for `ω ≠ 1`.
 
 ## References
 
+* W. Kahan, *Gauss-Seidel methods of solving large systems of linear equations*, doctoral
+  thesis, University of Toronto, 1958: the source of the bound.
+* R. S. Varga, *Matrix Iterative Analysis*, Theorem 3.5: the bound `ρ(L_ω) ≥ |ω - 1|` for the
+  SOR matrix `L_ω`.
 * Yousef Saad, *Iterative Methods for Sparse Linear Systems*, second edition, SIAM, 2003:
-  the iterations (4.5), (4.8) and (4.12), pp. 106–107, with `E = -L` and `F = -U`.
+  the definition of the SOR iteration, which is one of the iterations (4.5), (4.8) and (4.12),
+  pp. 106–107, with `E = -L` and `F = -U`.
 -/
 
 public section
