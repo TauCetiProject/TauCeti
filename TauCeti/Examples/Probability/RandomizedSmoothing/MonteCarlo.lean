@@ -8,8 +8,6 @@ module
 public import TauCeti.Probability.RandomizedSmoothing.MonteCarlo
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Analysis.SpecialFunctions.Gaussian.DecimalBounds
-import TauCeti.Probability.Distributions.Gaussian.Cdf
-import TauCeti.Probability.Distributions.Gaussian.Quantile
 
 /-!
 # Checks for Monte Carlo certification
