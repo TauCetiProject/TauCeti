@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 public import Mathlib.RingTheory.PowerSeries.Inverse
 
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 import TauCeti.RingTheory.PowerSeries.Geometric.Basic
 
 /-!
@@ -55,6 +57,8 @@ rather than a class.
 * `TauCeti.PreLambdaStructure.lambda_apply_zero` and `TauCeti.PreLambdaStructure.totalSeries_neg`:
   the zero formula `λ_t 0 = 1` and the virtual-negative formula `λ_t (-x) = (λ_t x)⁻¹`.
 * `TauCeti.PreLambdaStructure.IsLine.lambda_neg`: for a line element `l`, `λᵏ (-l) = (-l)ᵏ`.
+* `TauCeti.PreLambdaStructure.lambda_multiset_sum_of_isLine`: the operations on a sum of line
+  elements are the elementary symmetric functions of the summands.
 * `TauCeti.PreLambdaHom.map_aeval_lambda` and `TauCeti.PreLambdaHom.map_aeval_lambda_sumElim`:
   morphisms commute with integer polynomials in the λ-operations.
 * `TauCeti.PreLambdaHom.isLambdaIdeal_ker`: kernels of morphisms are λ-ideals.
@@ -291,6 +295,23 @@ variable {Λ} in
 /-- The operations on the negative of a line element `l` are the powers `λᵏ (-l) = (-l)ᵏ`. -/
 theorem IsLine.lambda_neg {l : R} (h : Λ.IsLine l) (k : ℕ) : Λ.lambda k (-l) = (-l) ^ k := by
   rw [← coeff_totalSeries, h.totalSeries_neg, coeff_mk]
+
+variable {Λ} in
+/-- The operations on a sum of line elements are the elementary symmetric functions of the
+summands: `λᵏ (l₁ + ⋯ + lᵣ) = eₖ(l₁, …, lᵣ)`. -/
+theorem lambda_multiset_sum_of_isLine {s : Multiset R} (hs : ∀ l ∈ s, Λ.IsLine l) (k : ℕ) :
+    Λ.lambda k s.sum = s.esymm k := by
+  induction s using Multiset.induction_on generalizing k with
+  | empty =>
+    rcases k with _ | k
+    · simp
+    · simp [Multiset.esymm, Multiset.powersetCard_zero_right]
+  | cons l s ih =>
+    rw [Multiset.forall_mem_cons] at hs
+    rw [Multiset.sum_cons, ← coeff_totalSeries, totalSeries_add, hs.1.totalSeries_eq]
+    rcases k with _ | k
+    · simp
+    · simp [add_mul, mul_assoc, PowerSeries.coeff_succ_X_mul, ih hs.2, Multiset.esymm_cons]
 
 /-! ### Uniqueness of induced structures -/
 

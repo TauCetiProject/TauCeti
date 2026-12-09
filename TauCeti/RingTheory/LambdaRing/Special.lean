@@ -10,9 +10,7 @@ public import TauCeti.RingTheory.LambdaRing.LocallyConstant
 public import TauCeti.RingTheory.LambdaRing.MonoidAlgebra
 public import TauCeti.RingTheory.LambdaRing.Pi
 public import TauCeti.RingTheory.LambdaRing.UniversalPolynomial
-import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.Algebra.Polynomial.Eval.IntCast
-import TauCeti.RingTheory.Binomial
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 
 /-!
@@ -39,25 +37,22 @@ are special. The componentwise structure on a product of rings (`TauCeti.PreLamb
 is special exactly when every factor is; hence the pointwise structure on locally constant
 functions with values in a special λ-ring is special.
 
-The binomial structure `λⁿ m = (m choose n)` on `ℤ` is special, and it is the only special
-structure on `ℤ`. For a natural number `m`, `m` is the sum of `m` line elements `1`, so the
-identities are the defining identities of the universal polynomials at multisets of ones; both
-sides of each identity are polynomial functions of the integer arguments, with rational
-coefficients, so they extend from the natural numbers to all integers. Consequently the pointwise
-binomial structure on locally constant integer-valued functions, the target of the rank
-augmentation of projective `K₀`, is special. The sum-law structure `λ_t m = (1 + t + t²)ᵐ` on `ℤ`
-is a pre-λ structure that is not special. (The binomial structure on an arbitrary binomial ring is
-special as well, by Elliott's theorem; that case is not treated here.)
+For a commutative monoid `M`, the line-monomial structure on `ℤ[M]` over the binomial structure
+on `ℤ` (`TauCeti.PreLambdaStructure.lineMonomial`), in which every basis monomial `[m]` is a line
+element, is special. The operations on a sum of line elements are the elementary symmetric
+functions of the summands (`TauCeti.PreLambdaStructure.lambda_multiset_sum_of_isLine`), so on sums
+of basis monomials, whose products are again basis monomials, the identities are the defining
+identities of the universal polynomials. Both sides of each identity are polynomial functions,
+with rational coefficients, of the coefficient at any one monomial: they are the values at that
+coefficient of the same expressions in `ℚ[X][M]`, with `X` placed at the monomial. So the
+identities pass from natural to integer coefficients, one monomial at a time.
 
-The operations on a sum of line elements are the elementary symmetric functions of the summands,
-`λᵏ (l₁ + ⋯ + lᵣ) = eₖ(l₁, …, lᵣ)`. For a commutative monoid `M`, the line-monomial structure on
-`ℤ[M]` (`TauCeti.PreLambdaStructure.lineMonomial`), in which every basis monomial `[m]` is a line
-element, is special. The argument is the one for `ℤ`: on sums of basis monomials, whose products
-are again basis monomials, the identities are the defining identities of the universal
-polynomials. Both sides of each identity are polynomial functions, with rational coefficients, of
-the coefficient at any one monomial: they are the values at that coefficient of the same
-expressions in `ℚ[X][M]`, with `X` placed at the monomial. So the identities pass from natural to
-integer coefficients, one monomial at a time.
+For the trivial monoid this is the binomial structure `λⁿ m = (m choose n)` on `ℤ`, which is
+therefore special; it is the only special structure on `ℤ`. Consequently the pointwise binomial
+structure on locally constant integer-valued functions, the target of the rank augmentation of
+projective `K₀`, is special. The sum-law structure `λ_t m = (1 + t + t²)ᵐ` on `ℤ` is a pre-λ
+structure that is not special. (The binomial structure on an arbitrary binomial ring is special as
+well, by Elliott's theorem; that case is not treated here.)
 
 ## Main definitions
 
@@ -72,12 +67,10 @@ integer coefficients, one monomial at a time.
 * `TauCeti.PreLambdaStructure.isSpecial_pi_iff`: a product is special exactly when every factor is.
 * `TauCeti.PreLambdaStructure.IsSpecial.locallyConstant`: pointwise structures on locally constant
   functions with values in a special λ-ring are special.
+* `TauCeti.PreLambdaStructure.isSpecial_lineMonomial_binomial_int`: the line-monomial structure
+  on the integral monoid algebra of a commutative monoid is special.
 * `TauCeti.PreLambdaStructure.isSpecial_binomial_int`: the binomial structure on `ℤ` is special.
 * `TauCeti.PreLambdaStructure.isSpecial_iff_eq_binomial`: it is the only special structure on `ℤ`.
-* `TauCeti.PreLambdaStructure.lambda_multiset_sum_of_isLine`: the operations on a sum of line
-  elements are the elementary symmetric functions of the summands.
-* `TauCeti.PreLambdaStructure.isSpecial_lineMonomial`: the line-monomial structure on the integral
-  monoid algebra of a commutative monoid is special.
 
 ## References
 
@@ -166,27 +159,6 @@ theorem IsSpecial.quotient (h : Λ.IsSpecial) {I : Ideal R} (hI : Λ.IsLambdaIde
     rw [coe_quotientMk]
     exact Ideal.Quotient.mk_surjective
 
-/-! ### Sums of line elements -/
-
-/-- The operations on a sum of line elements are the elementary symmetric functions of the
-summands: `λᵏ (l₁ + ⋯ + lᵣ) = eₖ(l₁, …, lᵣ)`. -/
-theorem lambda_multiset_sum_of_isLine {s : Multiset R} (hs : ∀ l ∈ s, Λ.IsLine l) (k : ℕ) :
-    Λ.lambda k s.sum = s.esymm k := by
-  induction s using Multiset.induction_on generalizing k with
-  | empty =>
-    rcases k with _ | k
-    · simp
-    · rw [Multiset.esymm_of_card_lt (by simp), Multiset.sum_zero, lambda_apply_zero_of_ne_zero _
-        k.succ_ne_zero]
-  | cons l s ih =>
-    rw [Multiset.forall_mem_cons] at hs
-    rw [Multiset.sum_cons, ← coeff_totalSeries, totalSeries_add, hs.1.totalSeries_eq]
-    rcases k with _ | k
-    · simp
-    · rw [add_mul, one_mul, map_add, mul_assoc, PowerSeries.coeff_C_mul,
-        PowerSeries.coeff_succ_X_mul, coeff_totalSeries, coeff_totalSeries, ih hs.2, ih hs.2,
-        Multiset.esymm_cons]
-
 /-! ### Products -/
 
 /-- A product of pre-λ structures is special exactly when every factor is. -/
@@ -210,95 +182,6 @@ theorem IsSpecial.locallyConstant (h : Λ.IsSpecial) (X : Type*) [TopologicalSpa
   ((isSpecial_pi_iff fun _ : X => Λ).2 fun _ => h).of_injective
     (piLift fun x => Λ.locallyConstantEval X x)
     fun f g hfg => LocallyConstant.ext fun x => by simpa using congrFun hfg x
-
-/-! ### The binomial structure on `ℤ` -/
-
-/-- The product identity of the binomial structure at natural numbers `a` and `b`: their product
-`a b` is the sum of the `a b` products of the line elements `1`. -/
-private theorem choose_natCast_mul_natCast (n a b : ℕ) :
-    Ring.choose ((a : ℤ) * b) n =
-      aeval (Sum.elim (fun r => Ring.choose (a : ℤ) (r + 1)) fun r => Ring.choose (b : ℤ) (r + 1))
-        (lambdaProductPoly n) := by
-  simp_rw [Ring.choose_natCast, ← Multiset.esymm_replicate_one, aeval_lambdaProductPoly]
-  have hab : ((Multiset.replicate a (1 : ℤ) ×ˢ Multiset.replicate b 1).map fun z => z.1 * z.2) =
-      Multiset.replicate (a * b) 1 := by
-    refine Multiset.eq_replicate.2 ⟨by simp, fun z hz => ?_⟩
-    obtain ⟨w, hw, rfl⟩ := Multiset.mem_map.1 hz
-    obtain ⟨h₁, h₂⟩ := Multiset.mem_product.1 hw
-    rw [Multiset.eq_of_mem_replicate h₁, Multiset.eq_of_mem_replicate h₂, mul_one]
-  rw [hab, Multiset.esymm_replicate_one, ← Nat.cast_mul, Ring.choose_natCast]
-
-/-- The iteration identity of the binomial structure at a natural number `a`: `λᵐ a` is the sum
-of the `(a choose m)` products of `m` of the line elements `1`. -/
-private theorem choose_choose_natCast (n m a : ℕ) :
-    Ring.choose (Ring.choose (a : ℤ) m) n =
-      aeval (fun r => Ring.choose (a : ℤ) (r + 1)) (lambdaIterationPoly n m) := by
-  simp_rw [Ring.choose_natCast, ← Multiset.esymm_replicate_one, aeval_lambdaIterationPoly]
-  have ha : ((Multiset.replicate a (1 : ℤ)).powersetCard m).map Multiset.prod =
-      Multiset.replicate (a.choose m) 1 := by
-    refine Multiset.eq_replicate.2 ⟨by simp, fun z hz => ?_⟩
-    obtain ⟨w, hw, rfl⟩ := Multiset.mem_map.1 hz
-    obtain ⟨hwa, -⟩ := Multiset.mem_powersetCard.1 hw
-    rw [Multiset.eq_replicate_card.2 fun c hc => Multiset.eq_of_mem_replicate
-      (Multiset.mem_of_le hwa hc), Multiset.prod_replicate, one_pow]
-  rw [ha]
-
-/-- The product identity of the binomial structure on `ℤ` extends from natural numbers to all
-integers in the first argument, the second being fixed. -/
-private theorem choose_mul_of_natCast (n : ℕ) (v : ℤ) (h : ∀ a : ℕ, Ring.choose ((a : ℤ) * v) n =
-    aeval (Sum.elim (fun r => Ring.choose (a : ℤ) (r + 1)) fun r => Ring.choose v (r + 1))
-      (lambdaProductPoly n)) (u : ℤ) :
-    Ring.choose (u * v) n =
-      aeval (Sum.elim (fun r => Ring.choose u (r + 1)) fun r => Ring.choose v (r + 1))
-        (lambdaProductPoly n) := by
-  -- both sides are polynomial functions of `u`
-  have hF (z : ℤ) : Polynomial.eval (z : ℚ)
-      (Ring.choose (Polynomial.X * Polynomial.C (v : ℚ) : Polynomial ℚ) n) =
-      (Ring.choose (z * v) n : ℤ) :=
-    Ring.eval_choose_of_eval_eq_intCast (by simp) n
-  have hG (z : ℤ) : (eval₂ (Int.castRingHom (Polynomial ℚ))
-      (Sum.elim (fun r => Ring.choose Polynomial.X (r + 1))
-        fun r => Polynomial.C ((Ring.choose v (r + 1) : ℤ) : ℚ)) (lambdaProductPoly n)).eval
-      (z : ℚ) = (aeval (Sum.elim (fun r => Ring.choose z (r + 1))
-        fun r => Ring.choose v (r + 1)) (lambdaProductPoly n) : ℤ) := by
-    refine eval_eval₂_intCastRingHom _ _ _ _ fun i => ?_
-    rcases i with r | r
-    · exact Ring.eval_choose_of_eval_eq_intCast (by simp) (r + 1)
-    · simp
-  exact Polynomial.eq_of_eval_intCast_of_forall_natCast (f := fun u => Ring.choose (u * v) n)
-    hF hG h u
-
-/-- The binomial structure on `ℤ` is special. -/
-theorem isSpecial_binomial_int : (binomial ℤ).IsSpecial where
-  isLine_one := isLine_binomial_one
-  lambda_mul n x y := by
-    simp only [binomial_lambda]
-    -- extend from natural numbers to integers one argument at a time, using the symmetry
-    refine choose_mul_of_natCast n y (fun a => ?_) x
-    simpa only [binomial_lambda] using lambda_mul_comm_of (Λ := binomial ℤ) <| by
-      simpa only [binomial_lambda] using
-        choose_mul_of_natCast n a (fun b => choose_natCast_mul_natCast n b a) y
-  lambda_lambda n m x := by
-    simp only [binomial_lambda]
-    -- both sides are polynomial functions of `x`
-    have hF (z : ℤ) : (Ring.choose (Ring.choose (Polynomial.X : Polynomial ℚ) m) n).eval (z : ℚ) =
-        (Ring.choose (Ring.choose z m) n : ℤ) :=
-      Ring.eval_choose_of_eval_eq_intCast (Ring.eval_choose_of_eval_eq_intCast (by simp) m) n
-    have hG (z : ℤ) : (eval₂ (Int.castRingHom (Polynomial ℚ))
-        (fun r => Ring.choose Polynomial.X (r + 1)) (lambdaIterationPoly n m)).eval (z : ℚ) =
-        (aeval (fun r => Ring.choose z (r + 1)) (lambdaIterationPoly n m) : ℤ) :=
-      eval_eval₂_intCastRingHom _ _ _ _ fun r =>
-        Ring.eval_choose_of_eval_eq_intCast (by simp) (r + 1)
-    exact Polynomial.eq_of_eval_intCast_of_forall_natCast
-      (f := fun u => Ring.choose (Ring.choose u m) n) hF hG (choose_choose_natCast n m) x
-
-/-- The binomial structure is the only special pre-λ structure on `ℤ`: in a special structure `1`
-is a line element, which forces `λⁿ m = (m choose n)`. In particular the sum-law structure
-`λ_t m = (1 + t + t²)ᵐ` is not special. -/
-theorem isSpecial_iff_eq_binomial {Λ : PreLambdaStructure ℤ} : Λ.IsSpecial ↔ Λ = binomial ℤ := by
-  refine ⟨fun h => ?_, fun h => h ▸ isSpecial_binomial_int⟩
-  ext n m
-  simpa using lambda_intCast_of_isLine_one h.isLine_one n m
 
 /-! ### The line-monomial structure on `ℤ[M]` -/
 
@@ -332,15 +215,8 @@ private theorem lineMonomial_lambda_mul_multiset_sum (n : ℕ) (s t : Multiset M
         (lambdaProductPoly n) := by
   simp_rw [lineMonomial_lambda_multiset_sum]
   rw [aeval_lambdaProductPoly]
-  have hu : (s.map (of ℤ M)).sum * (t.map (of ℤ M)).sum =
-      ((s.map (of ℤ M) ×ˢ t.map (of ℤ M)).map fun x => x.1 * x.2).sum := by
-    induction s using Multiset.induction_on with
-    | empty => simp
-    | cons a s ih =>
-      rw [Multiset.map_cons, Multiset.cons_product, Multiset.map_add, Multiset.sum_add,
-        Multiset.sum_cons, add_mul, ih, Multiset.map_map, ← Multiset.sum_map_mul_left]
-      simp only [Multiset.map_map, Function.comp_def]
-  rw [hu]
+  rw [← Multiset.esymm_one, ← Multiset.esymm_one, ← Multiset.esymm_one_map_mul_product,
+    Multiset.esymm_one]
   refine lambda_multiset_sum_of_isLine (fun l hl => ?_) n
   obtain ⟨⟨_, _⟩, hx, rfl⟩ := Multiset.mem_map.1 hl
   obtain ⟨⟨a, -, rfl⟩, ⟨b, -, rfl⟩⟩ :=
@@ -409,18 +285,14 @@ private theorem lineMonomialMap_eval_intCast (c : ℚ) (x : MonoidAlgebra ℤ M)
     lineMonomialMap M (binomialHom (Polynomial.evalRingHom c))
         (lineMonomialMap M (binomialHom (Int.castRingHom (Polynomial ℚ))) x) =
       lineMonomialMap M (binomialHom (Int.castRingHom ℚ)) x := by
-  simp only [coe_lineMonomialMap, ← RingHom.comp_apply, ← MonoidAlgebra.mapRingHom_comp]
-  congr 2
-  exact Subsingleton.elim _ _
+  rw [← PreLambdaHom.comp_apply, ← lineMonomialMap_comp]
+  exact congrArg (fun f => lineMonomialMap M f x) (PreLambdaHom.ext fun _ => by simp)
 
 /-- Evaluating the polynomial coefficient `X` at the monomial `[m]` at an integer `c` gives the
 coefficient `c` at `[m]`. -/
-private theorem lineMonomialMap_eval_add_single_X (c : ℤ) (w : MonoidAlgebra ℤ M) (m : M) :
-    lineMonomialMap M (binomialHom (Polynomial.evalRingHom (c : ℚ)))
-        (lineMonomialMap M (binomialHom (Int.castRingHom (Polynomial ℚ))) w +
-          single m Polynomial.X) =
-      lineMonomialMap M (binomialHom (Int.castRingHom ℚ)) (w + single m c) := by
-  rw [map_add, map_add, lineMonomialMap_eval_intCast]
+private theorem lineMonomialMap_eval_single_X (c : ℤ) (m : M) :
+    lineMonomialMap M (binomialHom (Polynomial.evalRingHom (c : ℚ))) (single m Polynomial.X) =
+      lineMonomialMap M (binomialHom (Int.castRingHom ℚ)) (single m c) := by
   simp
 
 /-- The product identity of the line-monomial structure on `ℤ[M]` passes from all natural values
@@ -448,10 +320,10 @@ private theorem lineMonomial_lambda_mul_add_single (n : ℕ) (w y : MonoidAlgebr
       fun r => (lineMonomial (binomial (Polynomial ℚ)) M).lambda (r + 1)
         (lineMonomialMap M (binomialHom (Int.castRingHom _)) y)) (lambdaProductPoly n))
     (fun c => ?_) (fun c => ?_) h c
-  · rw [PreLambdaHom.map_lambda, map_mul, lineMonomialMap_eval_add_single_X,
-      lineMonomialMap_eval_intCast, ← map_mul, ← PreLambdaHom.map_lambda]
-  · rw [PreLambdaHom.map_aeval_lambda_sumElim, lineMonomialMap_eval_add_single_X,
-      lineMonomialMap_eval_intCast, ← PreLambdaHom.map_aeval_lambda_sumElim]
+  · simp only [PreLambdaHom.map_lambda, map_mul, map_add, lineMonomialMap_eval_intCast,
+      lineMonomialMap_eval_single_X]
+  · simp only [PreLambdaHom.map_aeval_lambda_sumElim, map_add, lineMonomialMap_eval_intCast,
+      lineMonomialMap_eval_single_X]
 
 /-- The iteration identity of the line-monomial structure on `ℤ[M]` passes from all natural values
 to all integer values of the coefficient of `x` at a monomial. -/
@@ -479,17 +351,19 @@ private theorem lineMonomial_lambda_lambda_add_single (n k : ℕ) (w : MonoidAlg
           single m Polynomial.X))
       (lambdaIterationPoly n k))
     (fun c => ?_) (fun c => ?_) h c
-  · rw [PreLambdaHom.map_lambda, PreLambdaHom.map_lambda, lineMonomialMap_eval_add_single_X,
-      ← PreLambdaHom.map_lambda, ← PreLambdaHom.map_lambda]
-  · rw [PreLambdaHom.map_aeval_lambda, lineMonomialMap_eval_add_single_X,
-      ← PreLambdaHom.map_aeval_lambda]
+  · simp only [PreLambdaHom.map_lambda, map_add, lineMonomialMap_eval_intCast,
+      lineMonomialMap_eval_single_X]
+  · simp only [PreLambdaHom.map_aeval_lambda, map_add, lineMonomialMap_eval_intCast,
+      lineMonomialMap_eval_single_X]
 
+/- On sums of basis monomials, which are line elements, the identities of a special structure are
+the defining identities of the universal polynomials. Both sides of each identity are polynomial
+functions, with rational coefficients, of each integer coefficient of the arguments, so the
+identities extend to all of `ℤ[M]`. -/
 variable (M) in
-/-- **The line-monomial structure on `ℤ[M]` is special.** On sums of basis monomials, which are
-line elements, the identities of a special structure are the defining identities of the universal
-polynomials. Both sides of each identity are polynomial functions, with rational coefficients, of
-each integer coefficient of the arguments, so the identities extend to all of `ℤ[M]`. -/
-theorem isSpecial_lineMonomial : (lineMonomial (binomial ℤ) M).IsSpecial where
+/-- **The line-monomial structure on `ℤ[M]` is special**: for every commutative monoid `M`, the
+line-monomial structure on `ℤ[M]` over the binomial structure on `ℤ` is special. -/
+theorem isSpecial_lineMonomial_binomial_int : (lineMonomial (binomial ℤ) M).IsSpecial where
   isLine_one := map_one (of ℤ M) ▸ isLine_lineMonomial_of isLine_binomial_one 1
   lambda_mul n x y := by
     -- first for sums of monomials `y` and all `x`; then, by symmetry, for all `y`
@@ -514,6 +388,23 @@ theorem isSpecial_lineMonomial : (lineMonomial (binomial ℤ) M).IsSpecial where
     (fun w m ha c => lineMonomial_lambda_lambda_add_single n k w m ha c) x
 
 end LineMonomial
+
+/-! ### The binomial structure on `ℤ` -/
+
+/-- The binomial structure on `ℤ` is special. -/
+theorem isSpecial_binomial_int : (binomial ℤ).IsSpecial :=
+  (isSpecial_lineMonomial_binomial_int Unit).of_injective
+    (lineMonomialSingleOneHom (binomial ℤ) Unit) <| by
+    rw [coe_lineMonomialSingleOneHom]
+    exact _root_.MonoidAlgebra.single_right_injective
+
+/-- The binomial structure is the only special pre-λ structure on `ℤ`: in a special structure `1`
+is a line element, which forces `λⁿ m = (m choose n)`. In particular the sum-law structure
+`λ_t m = (1 + t + t²)ᵐ` is not special. -/
+theorem isSpecial_iff_eq_binomial {Λ : PreLambdaStructure ℤ} : Λ.IsSpecial ↔ Λ = binomial ℤ := by
+  refine ⟨fun h => ?_, fun h => h ▸ isSpecial_binomial_int⟩
+  ext n m
+  simpa using lambda_intCast_of_isLine_one h.isLine_one n m
 
 end PreLambdaStructure
 
