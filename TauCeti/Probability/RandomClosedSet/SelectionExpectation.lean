@@ -103,12 +103,12 @@ theorem ae_nonempty_of_mem_integrableSelections (hξ : ξ ∈ P.integrableSelect
     ∀ᵐ ω ∂P, (X ω).Nonempty :=
   hξ.2.mono fun _ hω ↦ ⟨_, hω⟩
 
-/-- **Decomposability**: two integrable selections glued along a measurable set form an
+/-- **Decomposability**: two integrable selections glued along a null measurable set form an
 integrable selection. -/
 theorem piecewise_mem_integrableSelections {A : Set Ω} [DecidablePred (· ∈ A)]
-    (hA : MeasurableSet A) (hξ : ξ ∈ P.integrableSelections X)
+    (hA : NullMeasurableSet A P) (hξ : ξ ∈ P.integrableSelections X)
     (hη : η ∈ P.integrableSelections X) : A.piecewise ξ η ∈ P.integrableSelections X := by
-  refine ⟨Integrable.piecewise hA.nullMeasurableSet hξ.1.integrableOn hη.1.integrableOn, ?_⟩
+  refine ⟨Integrable.piecewise hA hξ.1.integrableOn hη.1.integrableOn, ?_⟩
   filter_upwards [hξ.2, hη.2] with ω hξω hηω
   by_cases hω : ω ∈ A
   · rwa [A.piecewise_eq_of_mem _ _ hω]
