@@ -184,9 +184,7 @@ theorem transitionSchemeHomEquiv_standardChainSchemeHomEquiv_symm
     (transitionSchemeHomEquiv ((standardChainSchemeHomEquiv π a ha u hu q).symm P)).val i =
       (standardChainCoordinates a u i).grassmannianCongr.symm
         ((standardChainCoordinates a u 0).grassmannianCongr P) := by
-  simp only [standardChainSchemeHomEquiv, Equiv.symm_trans, Equiv.trans_apply,
-    Equiv.apply_symm_apply, Equiv.symm_symm, standardChainFamilyEquiv]
-  rfl
+  simp [standardChainSchemeHomEquiv, standardChainFamilyEquiv]
 
 /-- The generic-diagonal equivalence commutes with arbitrary changes of coefficient algebra.
 The choices of units merely witness invertibility and do not affect the classification. -/
@@ -204,15 +202,30 @@ theorem standardChainSchemeHomEquiv_apply_of_comp
   simp only [standardChainSchemeHomEquiv_apply]
   exact transitionSchemeHomEquiv_apply_of_comp φ f g hfg 0
 
-/-- Projection to the first lattice induces a bijection on affine points wherever the period
-parameter is invertible. -/
-theorem standardChainProjection_bijective (ha : StrictMono a)
+variable (R) in
+/-- The projection of the standard chain incidence scheme to the Grassmannian of its first
+lattice, as a morphism over the base. -/
+noncomputable def standardChainProjection (q : ℕ) :
+    standardChainScheme R π q a ⟶ Over.mk (Module.Grassmannian.toSpec R (Fin h → R) q) :=
+  Over.homMk (transitionSchemeπ R (Fin h → R) (fun _ ↦ q) (finRotate _) id
+    (standardChainTransition R π a) 0) (transitionSchemeπ_toSpec ..)
+
+/-- The underlying scheme morphism of the projection is the projection of the transition scheme
+to its first Grassmannian. -/
+@[simp]
+theorem standardChainProjection_left (q : ℕ) :
+    (standardChainProjection R π a q).left =
+      transitionSchemeπ R (Fin h → R) (fun _ ↦ q) (finRotate _) id
+        (standardChainTransition R π a) 0 :=
+  (rfl)
+
+/-- Postcomposition with the projection to the first lattice is a bijection on affine points
+wherever the period parameter is invertible. -/
+theorem comp_standardChainProjection_bijective (ha : StrictMono a)
     (hπ : IsUnit (algebraMap R A π)) (q : ℕ) :
     Function.Bijective (fun f : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶
       standardChainScheme R π q a ↦ f ≫
-        Over.homMk (V := Over.mk (Module.Grassmannian.toSpec R (Fin h → R) q))
-          (transitionSchemeπ R (Fin h → R) (fun _ ↦ q) (finRotate _) id
-          (standardChainTransition R π a) 0) (transitionSchemeπ_toSpec ..)) := by
+        standardChainProjection R π a q) := by
   obtain ⟨u, hu⟩ := hπ
   let e := standardChainSchemeHomEquiv π a ha u hu.symm q
   constructor
@@ -221,17 +234,17 @@ theorem standardChainProjection_bijective (ha : StrictMono a)
     apply Module.Grassmannian.toSchemeHom_injective
     simpa only [e, standardChainSchemeHomEquiv_apply,
       toSchemeHom_transitionSchemeHomEquiv_apply, Over.comp_left,
-      Over.homMk_left] using congrArg Over.Hom.left hfg
+      standardChainProjection_left] using congrArg Over.Hom.left hfg
   · intro g
     let P := (Module.Grassmannian.schemeHomEquiv R (Fin h → R) q A).symm ⟨g.left, Over.w g⟩
     refine ⟨e.symm P, Over.OverMorphism.ext ?_⟩
-    simp only [Over.comp_left, Over.homMk_left]
+    simp only [Over.comp_left, standardChainProjection_left]
     rw [← toSchemeHom_transitionSchemeHomEquiv_apply,
       ← standardChainSchemeHomEquiv_apply π a ha u hu.symm q]
     exact (congrArg Module.Grassmannian.toSchemeHom (e.apply_symm_apply P)).trans
       (Module.Grassmannian.toSchemeHom_schemeHomEquiv_symm_apply _)
 
-private theorem standardChainProjection_pullback_bijective (ha : StrictMono a)
+private theorem comp_pullback_map_standardChainProjection_bijective (ha : StrictMono a)
     {K : Type u} [CommRing K] [Algebra R K] (hπ : IsUnit (algebraMap R A π)) (q : ℕ)
     (S : Over (Spec (.of K)))
     (eS : (Over.map (Spec.map (CommRingCat.ofHom (algebraMap R K)))).obj S ≅
@@ -240,16 +253,12 @@ private theorem standardChainProjection_pullback_bijective (ha : StrictMono a)
       (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R K)))).obj
         (standardChainScheme R π q a) ↦ f ≫
       (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R K)))).map
-        (Over.homMk (V := Over.mk (Module.Grassmannian.toSpec R (Fin h → R) q))
-          (transitionSchemeπ R (Fin h → R) (fun _ ↦ q) (finRotate _) id
-            (standardChainTransition R π a) 0) (transitionSchemeπ_toSpec ..))) := by
+        (standardChainProjection R π a q)) := by
   let b := Spec.map (CommRingCat.ofHom (algebraMap R K))
-  let p := Over.homMk (V := Over.mk (Module.Grassmannian.toSpec R (Fin h → R) q))
-    (transitionSchemeπ R (Fin h → R) (fun _ ↦ q) (finRotate _) id
-      (standardChainTransition R π a) 0) (transitionSchemeπ_toSpec ..)
+  let p := standardChainProjection R π a q
   let e (Z : Over (Spec (.of R))) :=
     ((Over.mapPullbackAdj b).homEquiv S Z).symm.trans (Iso.homCongr eS (Iso.refl Z))
-  have hbij := standardChainProjection_bijective π a ha hπ q
+  have hbij := comp_standardChainProjection_bijective π a ha hπ q
   have he (f : S ⟶ (Over.pullback b).obj (standardChainScheme R π q a)) :
       e _ (f ≫ (Over.pullback b).map p) = e _ f ≫ p := by
     simp [e, Iso.homCongr, (Over.mapPullbackAdj b).homEquiv_naturality_right_symm,
@@ -267,18 +276,13 @@ private theorem standardChainProjection_pullback_bijective (ha : StrictMono a)
 /-- The standard chain projection becomes an isomorphism after any base change that makes
 the period parameter invertible. In particular its generic fibre over a DVR is the
 Grassmannian, with the prescribed projection as its identification. -/
-theorem isIso_standardChainProjection_pullback (ha : StrictMono a)
+theorem isIso_pullback_map_standardChainProjection (ha : StrictMono a)
     {K : Type u} [CommRing K] [Algebra R K] (hπ : IsUnit (algebraMap R K π)) (q : ℕ) :
     IsIso ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R K)))).map
-      (Over.homMk (V := Over.mk (Module.Grassmannian.toSpec R (Fin h → R) q))
-        (transitionSchemeπ R (Fin h → R) (fun _ ↦ q) (finRotate _) id
-          (standardChainTransition R π a) 0) (transitionSchemeπ_toSpec ..))) := by
+      (standardChainProjection R π a q)) := by
   let b := Spec.map (CommRingCat.ofHom (algebraMap R K))
-  let p := Over.homMk (V := Over.mk (Module.Grassmannian.toSpec R (Fin h → R) q))
-    (transitionSchemeπ R (Fin h → R) (fun _ ↦ q) (finRotate _) id
-      (standardChainTransition R π a) 0) (transitionSchemeπ_toSpec ..)
   suffices hmap : IsIso ((TauCeti.CommAlgCat.pointsFunctor K).map
-      ((Over.pullback b).map p)) by
+      ((Over.pullback b).map (standardChainProjection R π a q))) by
     let := hmap
     exact isIso_of_reflects_iso _ (TauCeti.CommAlgCat.pointsFunctor K)
   apply (NatTrans.isIso_iff_isIso_app _).mpr
@@ -297,6 +301,6 @@ theorem isIso_standardChainProjection_pullback (ha : StrictMono a)
   have hb : IsUnit (algebraMap R A π) := by
     rw [IsScalarTower.algebraMap_apply R K A]
     exact hπ.map (algebraMap K A)
-  exact standardChainProjection_pullback_bijective π a ha hb q _ eS
+  exact comp_pullback_map_standardChainProjection_bijective π a ha hb q _ eS
 
 end TauCeti.AlgebraicGeometry

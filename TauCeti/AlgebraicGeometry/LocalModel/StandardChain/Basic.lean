@@ -35,7 +35,9 @@ transition `i` going from the `(i+1)`st to the `i`th lattice, cyclically. Its po
 rank `q` that are compatible with the inclusions of the chain and with its periodicity. When `O`
 is a discrete valuation ring, this is the local model of Rapoport and Zink of `GL_h` for the
 lattice chain and the minuscule cocharacter with weight-one subspaces of rank `h - q`. Its
-flatness over `O`, and its generic fibre, are not treated here.
+flatness over `O` is not treated here. Its generic fibre is identified with the Grassmannian in
+`TauCeti.AlgebraicGeometry.LocalModel.StandardChain.GenericFiber`
+(`TauCeti.AlgebraicGeometry.isIso_pullback_map_standardChainProjection`).
 
 The two checks proved here are that the transitions around one period compose to multiplication
 by `π` (`TauCeti.AlgebraicGeometry.prod_ofFn_standardChainTransition`), which is the periodicity
