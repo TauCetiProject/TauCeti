@@ -34,7 +34,8 @@ number, and computes the argument of `-e^{2iφ}` when `φ` is not a multiple of 
 `1 - e^{iθ}` for `0 < θ < 2π`. For `z` in the open upper half-plane it computes the three angles
 of the triangle `0, 1, z` as arguments and shows that they are positive and add up to `π`.
 A sector `{|arg ((z - v) / b)| < α}` of half-opening `α`, cut off by a punctured ball about its
-vertex, is the image of an open rectangle in polar coordinates. On the slit plane `|arg z| < π`,
+vertex, is the image of an open rectangle in polar coordinates, and so is a slit annulus
+`slitPlane ∩ {r < ‖z‖ < R}`, which is therefore connected. On the slit plane `|arg z| < π`,
 rotating `z` by `-arg z / 2` lands in the open right half-plane, and the exponential maps the
 horizontal strip `|im x| < π` into the slit plane. Finally, the
 argument is smooth on the slit plane, where its derivative is the imaginary part of that of the
@@ -137,6 +138,8 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
   imaginary part of the logarithmic derivative of `f`.
 * `ContDiff.contDiffAt_comp_arg`: a smooth `2π`-periodic function of the argument is smooth away
   from the origin.
+* `TauCeti.isConnected_slitPlane_inter_setOf_lt_norm_lt`: the slit annulus
+  `slitPlane ∩ {r < ‖z‖ < R}` is connected for `r < R` and `0 < R`.
 -/
 
 public section
@@ -895,5 +898,42 @@ theorem image_polar_rectangle_eq {v b : ℂ} (hb : b ≠ 0) {δ α : ℝ} :
     · simp only [norm_mul_cos_add_sin_mul_I]
       field_simp
       ring
+
+/-- The slit annulus `slitPlane ∩ {r < ‖z‖ < R}` is connected for `r < R` and `0 < R`. For
+`0 ≤ r` it is the image of the rectangle `(r, R) × (-π, π)` in polar coordinates, and for `r < 0`
+it is the slit disk `slitPlane ∩ ball 0 R`. -/
+theorem isConnected_slitPlane_inter_setOf_lt_norm_lt {r R : ℝ} (hrR : r < R) (hR : 0 < R) :
+    IsConnected (slitPlane ∩ {z : ℂ | r < ‖z‖ ∧ ‖z‖ < R}) := by
+  rcases lt_or_ge r 0 with hr | hr
+  · have hset : slitPlane ∩ {z : ℂ | r < ‖z‖ ∧ ‖z‖ < R} = slitPlane ∩ ball 0 R := by
+      ext z
+      simp [hr.trans_le (norm_nonneg z)]
+    rw [hset]
+    refine ⟨⟨((R / 2 : ℝ) : ℂ), ofReal_mem_slitPlane.2 (by positivity), ?_⟩,
+      isPreconnected_slitPlane_inter_ball R⟩
+    rw [mem_ball_zero_iff, norm_real, Real.norm_of_nonneg (by positivity)]
+    linarith
+  have himage : (fun p : ℝ × ℝ ↦ (p.1 : ℂ) * (Complex.cos p.2 + Complex.sin p.2 * I)) ''
+        (Ioo r R ×ˢ Ioo (-π) π) =
+      slitPlane ∩ {z : ℂ | r < ‖z‖ ∧ ‖z‖ < R} := by
+    ext z
+    constructor
+    · rintro ⟨⟨ρ, t⟩, ⟨⟨hρ1, hρ2⟩, ht1, ht2⟩, rfl⟩
+      dsimp only at hρ1 hρ2 ht1 ht2 ⊢
+      have hρ : 0 < ρ := hr.trans_lt hρ1
+      have hnorm : ‖(ρ : ℂ) * (Complex.cos t + Complex.sin t * I)‖ = ρ := by
+        rw [norm_mul, norm_cos_add_sin_mul_I, mul_one, norm_real, Real.norm_of_nonneg hρ.le]
+      refine ⟨mem_slitPlane_iff_arg.2 ⟨?_, ?_⟩, by rw [hnorm]; exact hρ1, by rw [hnorm]; exact hρ2⟩
+      · rw [arg_mul_cos_add_sin_mul_I hρ ⟨ht1, ht2.le⟩]
+        exact ht2.ne
+      · rw [← norm_ne_zero_iff, hnorm]
+        exact hρ.ne'
+    · rintro ⟨hz, h1, h2⟩
+      refine ⟨(‖z‖, arg z), ⟨⟨h1, h2⟩, neg_pi_lt_arg z,
+        (arg_le_pi z).lt_of_ne (slitPlane_arg_ne_pi hz)⟩, ?_⟩
+      exact norm_mul_cos_add_sin_mul_I z
+  rw [← himage]
+  exact ((isConnected_Ioo hrR).prod (isConnected_Ioo (by linarith [Real.pi_pos]))).image _
+    (by fun_prop)
 
 end TauCeti
