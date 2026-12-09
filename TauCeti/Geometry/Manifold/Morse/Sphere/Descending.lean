@@ -52,7 +52,9 @@ cap `{h ≤ c}` (`TauCeti.closure_unstableSet_neg_eq_preimage_sphereHeight_Iic_o
 frontier the parallel `h = c`
 (`TauCeti.frontier_unstableSet_neg_eq_preimage_sphereHeight_singleton_of_deriv_neg`). The disc and
 the meridian trajectories of the south pole are those of the north pole of `t ↦ φ (-t)` composed
-with the height in the direction `-v`, which is `-h`.
+with the height in the direction `-v`, which is `-h`
+(`TauCeti.exists_homeomorph_closure_unstableSet_neg_closedBall_of_deriv_neg`,
+`TauCeti.exists_forall_latitude_eq_flow_neg_of_deriv_neg`).
 
 For the two-cap function `h²`, with the equator `h = 0` as critical `(n - 1)`-sphere of index `0`
 and the poles as maxima of index `n`, the descending sets of the poles are the open hemispheres
@@ -73,10 +75,12 @@ the sphere is the union of the two hemispherical descending discs, glued along t
   `TauCeti.frontier_unstableSet_eq_preimage_sphereHeight_singleton_of_deriv_pos`,
   `TauCeti.frontier_unstableSet_neg_eq_preimage_sphereHeight_singleton_of_deriv_neg`: their
   closures are the closed caps, bounded by the critical parallel.
-* `TauCeti.exists_homeomorph_closure_unstableSet_closedBall_of_deriv_pos`: the compactified
-  descending set of the north pole is a closed disc, by a radial homeomorphism.
-* `TauCeti.exists_forall_latitude_eq_flow_of_deriv_pos`: its trajectories run along meridians to
-  their endpoints.
+* `TauCeti.exists_homeomorph_closure_unstableSet_closedBall_of_deriv_pos`,
+  `TauCeti.exists_homeomorph_closure_unstableSet_neg_closedBall_of_deriv_neg`: the compactified
+  descending sets of the poles are closed discs, by radial homeomorphisms.
+* `TauCeti.exists_forall_latitude_eq_flow_of_deriv_pos`,
+  `TauCeti.exists_forall_latitude_eq_flow_neg_of_deriv_neg`: their trajectories run along meridians
+  to their endpoints.
 * `TauCeti.unstableSet_sq_comp_sphereHeight`, `TauCeti.unstableSet_neg_sq_comp_sphereHeight`,
   `TauCeti.unstableSet_sq_comp_sphereHeight_of_sphereHeight_eq_zero`,
   `TauCeti.closure_unstableSet_sq_comp_sphereHeight`,
@@ -315,6 +319,62 @@ theorem exists_forall_latitude_eq_flow_of_deriv_pos
   have hq : (Quotient.mk _ ⟨Φ t x, hmem⟩ : Quotient (Flow.orbitRelOn Φ _)) =
       Quotient.mk _ ⟨x, hband⟩ := Quotient.sound ((Flow.orbitRelOn_apply _ _).2 ⟨t, rfl⟩)
   simpa only [hq] using (hΨ ⟨Φ t x, hmem⟩).1
+
+/-- **The compactified descending set of the south pole is a disc.** Under the hypotheses of
+`TauCeti.closure_unstableSet_neg_eq_preimage_sphereHeight_Iic_of_deriv_neg`, the closure of the
+descending set of `-v` is homeomorphic to the closed unit ball of `(ℝ ∙ -v)ᗮ`, by a homeomorphism
+`e` carrying the descending set onto the open ball and radial along the meridians of `-v`: the point
+of the meridian in the direction `u` at height `t` in the direction `-v`, so at height `-t` in the
+direction `v`, goes to `√((1 - t) / (1 + c)) • u`. This is
+`TauCeti.exists_homeomorph_closure_unstableSet_closedBall_of_deriv_pos` for the north pole `-v` of
+`t ↦ φ (-t)` composed with the height in the direction `-v`. -/
+theorem exists_homeomorph_closure_unstableSet_neg_closedBall_of_deriv_neg
+    (hΦ : ∀ x, IsMIntegralCurve (fun t ↦ Φ t x) (-mgradient (𝓡 n) (φ ∘ sphereHeight v)))
+    (hsymm : ∀ u : E, ⟪u, (v : E)⟫ = 0 →
+      IsLocalRiemannianIsometry (𝓡 n) (𝓡 n) (ℝ ∙ u)ᗮ.reflection.unitSphereEquiv)
+    (hφ : ContDiff ℝ 2 φ) (hc : c ∈ Ioo (-1 : ℝ) 1) (hderiv : ∀ t ∈ Ioo (-1) c, deriv φ t < 0)
+    (hcrit : deriv φ c = 0) :
+    ∃ e : closure (Φ.unstableSet (-v)) ≃ₜ closedBall (0 : (ℝ ∙ ((-v : sphere (0 : E) 1) : E))ᗮ) 1,
+      (∀ x : closure (Φ.unstableSet (-v)),
+        (x : sphere (0 : E) 1) ∈ Φ.unstableSet (-v) ↔
+          ‖(e x : (ℝ ∙ ((-v : sphere (0 : E) 1) : E))ᗮ)‖ < 1) ∧
+      ∀ (x : closure (Φ.unstableSet (-v))) (u : sphere (0 : (ℝ ∙ ((-v : sphere (0 : E) 1) : E))ᗮ) 1)
+        (t : ℝ), (x : sphere (0 : E) 1) = latitude (-v) u t →
+        (e x : (ℝ ∙ ((-v : sphere (0 : E) 1) : E))ᗮ) =
+          √((1 - t) / (1 + c)) • (u : (ℝ ∙ ((-v : sphere (0 : E) 1) : E))ᗮ) := by
+  obtain ⟨e, he, hlat⟩ := exists_homeomorph_closure_unstableSet_closedBall_of_deriv_pos
+    (neg_sphereHeight_comp hΦ) (neg_hsymm hsymm) (hφ.comp contDiff_neg) (c := -c)
+    ⟨by linarith [hc.2], by linarith [hc.1]⟩
+    (fun t ht ↦ by
+      rw [deriv_comp_neg, neg_pos]
+      exact hderiv (-t) ⟨by linarith [ht.2], by linarith [ht.1]⟩)
+    (by rw [deriv_comp_neg, neg_neg, hcrit, neg_zero])
+  exact ⟨e, he, fun x u t hx ↦ by rw [hlat x u t hx, sub_neg_eq_add]⟩
+
+/-- **The trajectories from the south pole run along meridians.** Under the hypotheses of
+`TauCeti.unstableSet_neg_eq_preimage_sphereHeight_Iio_of_deriv_neg`, the orbit of a point `x ≠ -v`
+of the descending set of `-v` stays on the meridian of `-v` in the direction `u` of `x`, its point
+at time `t` being the point of that meridian at height `-h (Φ t x)` in the direction `-v`, and
+converges to the point of direction `u` of the level `h = c`. This is
+`TauCeti.exists_forall_latitude_eq_flow_of_deriv_pos` for the north pole `-v` of `t ↦ φ (-t)`
+composed with the height in the direction `-v`. -/
+theorem exists_forall_latitude_eq_flow_neg_of_deriv_neg
+    (hΦ : ∀ x, IsMIntegralCurve (fun t ↦ Φ t x) (-mgradient (𝓡 n) (φ ∘ sphereHeight v)))
+    (hsymm : ∀ u : E, ⟪u, (v : E)⟫ = 0 →
+      IsLocalRiemannianIsometry (𝓡 n) (𝓡 n) (ℝ ∙ u)ᗮ.reflection.unitSphereEquiv)
+    (hφ : ContDiff ℝ 2 φ) (hc : -1 < c) (hc₁ : c ≤ 1) (hderiv : ∀ t ∈ Ioo (-1) c, deriv φ t < 0)
+    (hcrit : c = 1 ∨ deriv φ c = 0) {x : sphere (0 : E) 1} (hx : x ∈ Φ.unstableSet (-v))
+    (hxv : x ≠ -v) :
+    ∃ u : sphere (0 : (ℝ ∙ ((-v : sphere (0 : E) 1) : E))ᗮ) 1,
+      (∀ t, latitude (-v) u (-sphereHeight v (Φ t x)) = Φ t x) ∧
+        Tendsto (fun t ↦ Φ t x) atTop (𝓝 (latitude (-v) u (-c))) := by
+  simpa only [sphereHeight_neg, Pi.neg_apply] using
+    exists_forall_latitude_eq_flow_of_deriv_pos (neg_sphereHeight_comp hΦ) (neg_hsymm hsymm)
+      (hφ.comp contDiff_neg) (c := -c) (neg_le_neg hc₁) (by linarith)
+      (fun t ht ↦ by
+        rw [deriv_comp_neg, neg_pos]
+        exact hderiv (-t) ⟨by linarith [ht.2], by linarith [ht.1]⟩)
+      (hcrit.imp (fun h ↦ by rw [h]) fun h ↦ by rw [deriv_comp_neg, neg_neg, h, neg_zero]) hx hxv
 
 /-! ### The two caps of `h²` -/
 
