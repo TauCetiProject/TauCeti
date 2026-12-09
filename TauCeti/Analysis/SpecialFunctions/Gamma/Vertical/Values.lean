@@ -108,12 +108,12 @@ theorem im_digamma_mul_I (y : ℝ) :
       ring
     rw [harg, cot_mul_I]
     simp
-  have hkey : conj (digamma (I * y)) - digamma (I * y) =
-      ((-(π * (Real.cosh (π * y) / Real.sinh (π * y))) - 1 / y : ℝ) : ℂ) * I := by
-    rw [← h3, ofReal_sub, ofReal_neg, ofReal_mul]
-    linear_combination h1 - h2 + (π : ℂ) * hcot - hinv
-  have him := congrArg im hkey
-  rw [sub_im, conj_im, im_ofReal_mul, I_im, mul_one] at him
+  have hkey : digamma (I * y) - conj (digamma (I * y)) =
+      ((π * (Real.cosh (π * y) / Real.sinh (π * y)) + 1 / y : ℝ) : ℂ) * I := by
+    rw [← h3, ofReal_add, ofReal_mul]
+    linear_combination -h1 + h2 - (π : ℂ) * hcot + hinv
+  rw [sub_conj] at hkey
+  have him := ofReal_injective (mul_left_injective₀ I_ne_zero hkey)
   rw [one_div, mul_inv, ← one_div y]
   linarith
 
@@ -143,12 +143,12 @@ theorem im_digamma_half_add_mul_I (y : ℝ) :
     simp only [sin_pi_div_two, cos_pi_div_two, ofReal_tanh, tanh_eq_sinh_div_cosh,
       zero_mul, one_mul, add_zero, zero_sub]
     ring
-  have hkey : conj (digamma (1 / 2 + I * y)) - digamma (1 / 2 + I * y) =
-      ((-(π * Real.tanh (π * y)) : ℝ) : ℂ) * I := by
-    rw [ofReal_neg, ofReal_mul]
-    linear_combination h1 + (π : ℂ) * hcot
-  have him := congrArg im hkey
-  rw [sub_im, conj_im, im_ofReal_mul, I_im, mul_one] at him
+  have hkey : digamma (1 / 2 + I * y) - conj (digamma (1 / 2 + I * y)) =
+      ((π * Real.tanh (π * y) : ℝ) : ℂ) * I := by
+    rw [ofReal_mul]
+    linear_combination -h1 - (π : ℂ) * hcot
+  rw [sub_conj] at hkey
+  have him := ofReal_injective (mul_left_injective₀ I_ne_zero hkey)
   linarith
 
 /-- **The digamma function on the line `Re z = 1`** (DLMF 5.4.18): for real `y`,
