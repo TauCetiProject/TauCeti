@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Basic
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.LinearAlgebra.Matrix.ToLin
+import TauCeti.Data.Fin.Sum
 
 /-!
 # The square-minor formula for Reidemeister torsion
@@ -299,22 +300,6 @@ section Existence
 variable {ι : Type*} [Add ι] [One ι] {cs : ComplexShape ι}
   {C : HomologicalComplex (ModuleCat F) cs} {n : ι → ℕ}
 
-/-- An injective family `a` of indices of `Fin m`, enumerated by `e : Fin p ≃ κ`, can be moved to
-the second block of `Fin q ⊕ Fin p` by a reordering of `Fin m`, when `m = q + p`. -/
-private theorem exists_equiv_sum_inr {m q p : ℕ} (hm : m = q + p) {κ : Type*}
-    (e : Fin p ≃ κ) {a : κ → Fin m} (ha : Function.Injective a) :
-    ∃ τ : Fin q ⊕ Fin p ≃ Fin m, ∀ k, τ (.inr k) = a (e k) := by
-  classical
-  let _ : Fintype κ := .ofEquiv _ e
-  have hS : Fintype.card (Set.range a) = p := by
-    rw [Set.card_range_of_injective ha, ← Fintype.card_congr e, Fintype.card_fin]
-  have hSc : Fintype.card ((Set.range a)ᶜ : Set (Fin m)) = q := by
-    rw [Fintype.card_compl_set, hS, Fintype.card_fin]
-    omega
-  refine ⟨(Equiv.sumCongr (Fintype.equivFinOfCardEq hSc).symm (e.trans (.ofInjective a ha))).trans
-    ((Equiv.sumComm _ _).trans (Equiv.Set.sumCompl _)), fun k ↦ ?_⟩
-  simp
-
 variable (hrel : ∀ i, cs.Rel (i + 1) i) (hC : C.Acyclic) (c : ∀ i, Basis (Fin (n i)) F (C.X i))
 include hrel hC
 
@@ -328,8 +313,8 @@ private theorem exists_linearIndependent_mkQ (i : ι) :
   obtain ⟨κ, a, ha, hspan, hli⟩ :=
     exists_linearIndependent' F ((LinearMap.range (C.d (i + 1) i).hom).mkQ ∘ c i)
   refine ⟨κ, Fintype.ofInjective a ha, a, ha, hli, ?_⟩
-  rw [← Function.comp_assoc, hspan, Set.range_comp, Submodule.span_image, (c i).span_eq,
-    Submodule.map_top, Submodule.range_mkQ]
+  rw [← Function.comp_assoc, hspan]
+  simp [Set.range_comp, Submodule.span_image]
 
 /-- If the classes of the basis vectors `a'` of `Cᵢ₊₁` form a basis of `Cᵢ₊₁ ⧸ Bᵢ₊₁` and those of
 the basis vectors `a` of `Cᵢ` form a basis of `Cᵢ ⧸ Bᵢ`, then the images under `d` of the first,
@@ -365,8 +350,8 @@ private theorem isBasis_sumElim (i : ι) {κ' κ : Type} {a' : κ' → Fin (n (i
     rw [← Submodule.map_mkQ_eq_top, ← Submodule.span_image, ← Set.range_comp]
     exact hsp'
   have hWle : W ≤ Submodule.span F (Set.range (d ∘ c (i + 1) ∘ a')) := by
-    rw [show W = Submodule.map d ⊤ from (Submodule.map_top d).symm, ← hsup', Submodule.map_sup,
-      LinearMap.le_ker_iff_map.1 hW', bot_sup_eq, Submodule.map_span, ← Set.range_comp]
+    simpa [W, Submodule.map_sup, LinearMap.le_ker_iff_map.1 hW', Submodule.map_span,
+      ← Set.range_comp] using (congrArg (Submodule.map d) hsup').ge
   refine ⟨LinearIndependent.sumElim_of_quotient (M' := W) (f := fun k ↦ ⟨_, ⟨_, rfl⟩⟩)
     (.of_comp W.subtype hdli) _ hli, eq_top_iff.2 ?_⟩
   have hsup : W ⊔ Submodule.span F (Set.range (c i ∘ a)) = ⊤ := by
@@ -392,7 +377,16 @@ theorem exists_det_squareMinor_reindex_ne_zero :
   have hn (i : ι) : n i = p (i + 1) + p i := by
     rw [← Fintype.card_sum, ← Module.finrank_eq_card_basis (.mk (hbasis i).1 (hbasis i).2.ge),
       Module.finrank_eq_card_basis (c i), Fintype.card_fin]
-  choose τ hτ using fun i ↦ exists_equiv_sum_inr (hn i) (Fintype.equivFin (κ i)).symm (ha i)
+  -- Move the chosen vectors `a i` to the second block of the basis of `Cᵢ`.
+  have hτ (i : ι) : ∃ τ : Fin (p (i + 1)) ⊕ Fin (p i) ≃ Fin (n i),
+      ∀ k, τ (.inr k) = a i ((Fintype.equivFin (κ i)).symm k) := by
+    obtain ⟨l, e, he⟩ :=
+      ((Fintype.equivFin (κ i)).symm.toEmbedding.trans ⟨a i, ha i⟩).exists_equiv_sum_fin
+    obtain rfl : l = p (i + 1) := by
+      have : p i + l = n i := by simpa [p] using Fintype.card_congr e
+      linarith [hn i]
+    exact ⟨(Equiv.sumComm _ _).trans e, he⟩
+  choose τ hτ using hτ
   refine ⟨fun i ↦ p (i + 1), p, hn, fun _ ↦ rfl,
     fun i ↦ ((splitEquiv hn i).symm.trans (τ i)).symm, fun i ↦ ?_⟩
   -- The family whose determinant is the square minor is the basis of `isBasis_sumElim`,

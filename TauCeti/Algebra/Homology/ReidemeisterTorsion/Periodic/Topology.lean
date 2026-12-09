@@ -134,23 +134,10 @@ theorem tendsto_parityTorsion_of_acyclic
     (hC₀ : C₀.Acyclic) :
     Tendsto (fun a ↦ (C a).parityTorsion (c a)) l (𝓝 (C₀.parityTorsion c₀)) := by
   obtain ⟨q, p, hn, hpq, σ, hA⟩ := (acyclic_iff_exists_det_parityTorsionMinor_ne_zero c₀).1 hC₀
-  -- Undoing the reordering multiplies the torsion by a sign that does not depend on the complex.
-  have hreindex (D : HomologicalComplex (ModuleCat.{u} F) (ComplexShape.up (ZMod 2)))
-      (b : ∀ i, Basis (Fin (n i)) F (D.X i)) :
-      D.parityTorsion b = D.parityTorsion (fun i ↦ (b i).reindex (σ i)) *
-        (((Equiv.Perm.sign (σ 0).symm : ℤ) : F) * ((Equiv.Perm.sign (σ 1).symm : ℤ) : F)) := by
-    have hb : (fun i ↦ ((b i).reindex (σ i)).reindex (σ i).symm) = b :=
-      funext fun i ↦ Basis.eq_of_apply_eq fun x ↦ by simp
-    simpa only [hb] using
-      parityTorsion_reindex (C := D) (fun i ↦ (b i).reindex (σ i)) fun i ↦ (σ i).symm
-  have hd' (i : ZMod 2) (r k) : Tendsto (fun a ↦ LinearMap.toMatrix
-      ((c a (i + 1)).reindex (σ (i + 1))) ((c a i).reindex (σ i)) ((C a).d (i + 1) i).hom r k) l
-      (𝓝 (LinearMap.toMatrix ((c₀ (i + 1)).reindex (σ (i + 1))) ((c₀ i).reindex (σ i))
-        (C₀.d (i + 1) i).hom r k)) := by
-    simpa [LinearMap.toMatrix_apply] using hd i ((σ i).symm r) ((σ (i + 1)).symm k)
-  rw [hreindex]
+  have hd' (i : ZMod 2) := tendsto_toMatrix_reindex σ (hd i)
+  rw [parityTorsion_eq_reindex_mul (C := C₀) (c := c₀) σ]
   exact ((tendsto_parityTorsion_of_det_parityTorsionMinor_ne_zero hd' hA).mul_const _).congr
-    fun a ↦ (hreindex _ _).symm
+    fun a ↦ (parityTorsion_eq_reindex_mul (C := C a) (c := c a) σ).symm
 
 /-- For a family with continuous differential coefficients, the torsion of a based two-periodic
 complex is continuous at any point where a fixed square-minor chart is nonvanishing. -/
