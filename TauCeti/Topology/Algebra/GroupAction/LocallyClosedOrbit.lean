@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Group.OpenMapping
 public import Mathlib.Topology.Baire.LocallyCompactRegular
 public import Mathlib.Topology.Algebra.Group.Quotient
+public import TauCeti.GroupTheory.GroupAction.Quotient
 public import TauCeti.Topology.LocallyClosed
 
 /-!
@@ -16,8 +17,9 @@ public import TauCeti.Topology.LocallyClosed
 Let a topological group `G` act continuously on a Hausdorff space `X`, and let `f : G ⧸ H → X` be
 an injective `G`-equivariant map out of a coset space, for instance the orbit map
 `[g] ↦ g • x` of `G ⧸ G_x` (`MulAction.ofQuotientStabilizer`). Its range is the orbit of
-`f [1]`. This file shows that, for a σ-compact locally compact group acting on a locally compact
-space, `f` is a topological embedding exactly when that orbit is locally closed.
+`f [1]` (`TauCeti.range_eq_orbit`). This file shows that, for a σ-compact locally compact group
+acting on a locally compact space, `f` is a topological embedding exactly when that orbit is
+locally closed.
 
 * **Embedded orbits are locally closed.** If `G` is locally compact, so is `G ⧸ H`, and the image
   of an embedding of a locally compact space into a Hausdorff space is locally closed
@@ -37,7 +39,6 @@ locally closed, so it is not an embedding.
 
 ## Main results
 
-* `TauCeti.range_eq_orbit`: the range of an equivariant map `G ⧸ H → X` is the orbit of `f [1]`.
 * `TauCeti.isEmbedding_of_isLocallyClosed_range`: an equivariant injection `G ⧸ H → X` with
   locally closed range is an embedding, for `G` σ-compact and `X` locally compact Hausdorff.
 * `TauCeti.isEmbedding_iff_isLocallyClosed_range`: for `G` also locally compact, it is an
@@ -60,22 +61,6 @@ open Set Function Topology MulAction
 namespace TauCeti
 
 variable {G X : Type*} [Group G] [MulAction G X] {H : Subgroup G} {f : G ⧸ H → X}
-
-/-- A `G`-equivariant map `f : G ⧸ H → X` sends the coset of `g` to `g • f [1]`. -/
-theorem apply_mk_eq_smul (hsmul : ∀ (g : G) (q : G ⧸ H), f (g • q) = g • f q) (g : G) :
-    f g = g • f (1 : G) := by
-  rw [← hsmul, MulAction.Quotient.smul_coe, smul_eq_mul, mul_one]
-
-/-- The range of a `G`-equivariant map `f : G ⧸ H → X` is the orbit of `f [1]`, since `f` sends
-the coset of `g` to `g • f [1]` (`TauCeti.apply_mk_eq_smul`). -/
-theorem range_eq_orbit (hsmul : ∀ (g : G) (q : G ⧸ H), f (g • q) = g • f q) :
-    range f = orbit G (f (1 : G)) := by
-  ext y
-  refine ⟨?_, fun ⟨g, hg⟩ ↦ ⟨g, (apply_mk_eq_smul hsmul g).trans hg⟩⟩
-  rintro ⟨q, rfl⟩
-  induction q using QuotientGroup.induction_on with
-  | H g => exact ⟨g, (apply_mk_eq_smul hsmul g).symm⟩
-
 variable [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace X] [ContinuousSMul G X]
 
 /-- **Locally closed orbits are embedded.** Let a σ-compact topological group `G` act continuously
