@@ -51,7 +51,9 @@ theorem norm_div_inner_self_le_of_test_pairings (ι : PrimePadicIso)
   have hconj : star ⟪y, v⟫_ℂ = ⟪v, y⟫_ℂ := inner_conj_symm v y
   rw [norm_conj_iso, norm_conj_iso, hconj] at hprod
   have hexp : exp (-e) * exp (-e) * exp (2 * e) = 1 := by
-    rw [← exp_add, ← exp_add, show -e + -e + 2 * e = 0 by ring, exp_zero]
+    rw [← exp_add, ← exp_add]
+    convert exp_zero using 2
+    ring
   rw [map_div₀, norm_div, div_le_iff₀ hnorm]
   calc
     _ = ‖ι.iso z‖ * exp (-e) * (‖ι.iso (star z)‖ * exp (-e)) * exp (2 * e) := by
