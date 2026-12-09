@@ -421,14 +421,14 @@ section BoundaryChange
 variable {a b c d : B} {p p' : a ⟶ b} {q q' : c ⟶ d}
   {l l' : a ⟶ c} {r r' : b ⟶ d}
 
-/-- Changing the top boundary precomposes a quintet square by the inverse globular
+/-- Prepending a horizontal globular 2-cell on the top precomposes a quintet square by that
 2-cell, whiskered by the right boundary. -/
 @[simp]
-theorem cellEquiv_changeTop (e : (quintet B).HorizontalIso p p')
+theorem cellEquiv_prependTop (σ : (⟨p'⟩ : (quintet B).HorizontalGlobular a b) ⟶ ⟨p⟩)
     (α : (quintet B).Cell p q l r) :
-    cellEquiv p' q l r ((quintet B).changeTop e α) =
-      horizontalCellEquiv _ _ e.inv ▷ r ≫ cellEquiv p q l r α := by
-  rw [changeTop_def, cellEquiv_cast, cellEquiv_vComp, horizontalCellEquiv_apply]
+    cellEquiv p' q l r ((quintet B).prependTop σ α) =
+      horizontalCellEquiv _ _ σ ▷ r ≫ cellEquiv p q l r α := by
+  rw [prependTop_def, cellEquiv_cast, cellEquiv_vComp, horizontalCellEquiv_apply]
   dsimp only [edgeId]
   simp only [eqToHom_refl, Bicategory.whiskerLeft_id, Bicategory.id_whiskerRight,
     Category.id_comp, Category.comp_id]
@@ -437,14 +437,14 @@ theorem cellEquiv_changeTop (e : (quintet B).HorizontalIso p p')
     ← Bicategory.Strict.leftUnitor_eqToIso, ← Bicategory.Strict.leftUnitor_eqToIso]
   bicategory
 
-/-- Changing the bottom boundary postcomposes by the evaluated globular 2-cell,
-whiskered by the left boundary. -/
+/-- Appending a horizontal globular 2-cell on the bottom postcomposes a quintet square by that
+2-cell, whiskered by the left boundary. -/
 @[simp]
-theorem cellEquiv_changeBottom (e : (quintet B).HorizontalIso q q')
+theorem cellEquiv_appendBottom (σ : (⟨q⟩ : (quintet B).HorizontalGlobular c d) ⟶ ⟨q'⟩)
     (α : (quintet B).Cell p q l r) :
-    cellEquiv p q' l r ((quintet B).changeBottom e α) =
-      cellEquiv p q l r α ≫ l ◁ horizontalCellEquiv _ _ e.hom := by
-  rw [changeBottom_def, cellEquiv_cast, cellEquiv_vComp, horizontalCellEquiv_apply]
+    cellEquiv p q' l r ((quintet B).appendBottom σ α) =
+      cellEquiv p q l r α ≫ l ◁ horizontalCellEquiv _ _ σ := by
+  rw [appendBottom_def, cellEquiv_cast, cellEquiv_vComp, horizontalCellEquiv_apply]
   dsimp only [edgeId]
   simp only [eqToHom_refl, Bicategory.whiskerLeft_id, Bicategory.id_whiskerRight,
     Category.id_comp, Category.comp_id]
@@ -453,14 +453,14 @@ theorem cellEquiv_changeBottom (e : (quintet B).HorizontalIso q q')
     ← Bicategory.Strict.rightUnitor_eqToIso, ← Bicategory.Strict.rightUnitor_eqToIso]
   bicategory
 
-/-- The inverse vertical globular cell changes the left boundary. Its reversed
-component postcomposes the square, whiskered by the bottom boundary. -/
+/-- Prepending a vertical globular 2-cell on the left postcomposes the square by its reversed
+component, whiskered by the bottom boundary. -/
 @[simp]
-theorem cellEquiv_changeLeft (e : (quintet B).VerticalIso l l')
+theorem cellEquiv_prependLeft (τ : (⟨l'⟩ : (quintet B).VerticalGlobular a c) ⟶ ⟨l⟩)
     (α : (quintet B).Cell p q l r) :
-    cellEquiv p q l' r ((quintet B).changeLeft e α) =
-      cellEquiv p q l r α ≫ verticalCellEquiv l' l e.inv.cell ▷ q := by
-  rw [changeLeft_def]
+    cellEquiv p q l' r ((quintet B).prependLeft τ α) =
+      cellEquiv p q l r α ≫ verticalCellEquiv l' l τ.cell ▷ q := by
+  rw [prependLeft_def]
   erw [cellEquiv_cast, cellEquiv_hComp]
   erw [verticalCellEquiv_apply]
   dsimp only [edgeId]
@@ -471,14 +471,14 @@ theorem cellEquiv_changeLeft (e : (quintet B).VerticalIso l l')
     ← Bicategory.Strict.leftUnitor_eqToIso, ← Bicategory.Strict.leftUnitor_eqToIso]
   bicategory
 
-/-- The forward vertical globular cell changes the right boundary. Its reversed
-component precomposes the square, whiskered by the top boundary. -/
+/-- Appending a vertical globular 2-cell on the right precomposes the square by its reversed
+component, whiskered by the top boundary. -/
 @[simp]
-theorem cellEquiv_changeRight (e : (quintet B).VerticalIso r r')
+theorem cellEquiv_appendRight (τ : (⟨r⟩ : (quintet B).VerticalGlobular b d) ⟶ ⟨r'⟩)
     (α : (quintet B).Cell p q l r) :
-    cellEquiv p q l r' ((quintet B).changeRight e α) =
-      p ◁ verticalCellEquiv r r' e.hom.cell ≫ cellEquiv p q l r α := by
-  rw [changeRight_def]
+    cellEquiv p q l r' ((quintet B).appendRight τ α) =
+      p ◁ verticalCellEquiv r r' τ.cell ≫ cellEquiv p q l r α := by
+  rw [appendRight_def]
   erw [cellEquiv_cast, cellEquiv_hComp]
   erw [verticalCellEquiv_apply]
   dsimp only [edgeId]
@@ -488,6 +488,42 @@ theorem cellEquiv_changeRight (e : (quintet B).VerticalIso r r')
     ← eqToIso.hom (Bicategory.Strict.comp_id q),
     ← Bicategory.Strict.rightUnitor_eqToIso, ← Bicategory.Strict.rightUnitor_eqToIso]
   bicategory
+
+/-- Changing the top boundary precomposes a quintet square by the inverse globular
+2-cell, whiskered by the right boundary. -/
+@[simp]
+theorem cellEquiv_changeTop (e : (quintet B).HorizontalIso p p')
+    (α : (quintet B).Cell p q l r) :
+    cellEquiv p' q l r ((quintet B).changeTop e α) =
+      horizontalCellEquiv _ _ e.inv ▷ r ≫ cellEquiv p q l r α := by
+  rw [changeTop_eq_prependTop, cellEquiv_prependTop]
+
+/-- Changing the bottom boundary postcomposes by the evaluated globular 2-cell,
+whiskered by the left boundary. -/
+@[simp]
+theorem cellEquiv_changeBottom (e : (quintet B).HorizontalIso q q')
+    (α : (quintet B).Cell p q l r) :
+    cellEquiv p q' l r ((quintet B).changeBottom e α) =
+      cellEquiv p q l r α ≫ l ◁ horizontalCellEquiv _ _ e.hom := by
+  rw [changeBottom_eq_appendBottom, cellEquiv_appendBottom]
+
+/-- The inverse vertical globular cell changes the left boundary. Its reversed
+component postcomposes the square, whiskered by the bottom boundary. -/
+@[simp]
+theorem cellEquiv_changeLeft (e : (quintet B).VerticalIso l l')
+    (α : (quintet B).Cell p q l r) :
+    cellEquiv p q l' r ((quintet B).changeLeft e α) =
+      cellEquiv p q l r α ≫ verticalCellEquiv l' l e.inv.cell ▷ q := by
+  rw [changeLeft_eq_prependLeft, cellEquiv_prependLeft]
+
+/-- The forward vertical globular cell changes the right boundary. Its reversed
+component precomposes the square, whiskered by the top boundary. -/
+@[simp]
+theorem cellEquiv_changeRight (e : (quintet B).VerticalIso r r')
+    (α : (quintet B).Cell p q l r) :
+    cellEquiv p q l r' ((quintet B).changeRight e α) =
+      p ◁ verticalCellEquiv r r' e.hom.cell ≫ cellEquiv p q l r α := by
+  rw [changeRight_eq_appendRight, cellEquiv_appendRight]
 
 end BoundaryChange
 
