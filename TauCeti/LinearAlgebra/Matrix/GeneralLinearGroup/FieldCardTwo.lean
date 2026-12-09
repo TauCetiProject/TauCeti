@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
--- `TauCeti.nonzeroVectors` is the set permuted below, and its count is what makes the permutation
+-- `Units.nonZeroSubMul` is the set permuted below, and its count is what makes the permutation
 -- representation surjective here.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
 -- `MulAction.toPermHom` occurs in the bijectivity statement below.
@@ -79,8 +79,8 @@ permutation group of the three nonzero vectors of the plane.** Every one of the 
 those vectors is the action of exactly one matrix: the homomorphism is injective because the action
 is faithful, and surjective because the two groups both have order `6`. -/
 theorem toPermHom_nonzeroVectors_bijective_of_card_eq_two (hF : Nat.card F = 2) :
-    Function.Bijective
-      (MulAction.toPermHom (GL (Fin 2) F) (nonzeroVectors (Fin 2) F)) := by
+    Function.Bijective (MulAction.toPermHom (GL (Fin 2) F)
+      (Units.nonZeroSubMul (Matrix (Fin 2) (Fin 2) F) (Fin 2 → F))) := by
   have : Finite F := Nat.finite_of_card_ne_zero (by omega)
   -- Injectivity is faithfulness; surjectivity is the coincidence `6 = 3!` of the two orders.
   refine (Nat.bijective_iff_injective_and_card _).2 ⟨MulAction.toPerm_injective, ?_⟩
@@ -90,16 +90,16 @@ theorem toPermHom_nonzeroVectors_bijective_of_card_eq_two (hF : Nat.card F = 2) 
 
 /-- **`GL₂(𝔽₂)` is the symmetric group on the three nonzero vectors of `𝔽₂²`.** -/
 noncomputable def gl2MulEquivPermNonzeroVectors (hF : Nat.card F = 2) :
-    GL (Fin 2) F ≃* Equiv.Perm (nonzeroVectors (Fin 2) F) :=
+    GL (Fin 2) F ≃* Equiv.Perm (Units.nonZeroSubMul (Matrix (Fin 2) (Fin 2) F) (Fin 2 → F)) :=
   MulEquiv.ofBijective _ (toPermHom_nonzeroVectors_bijective_of_card_eq_two hF)
 
 /-- **The action identified by `TauCeti.gl2MulEquivPermNonzeroVectors`**: the permutation attached
 to `g` carries a nonzero vector `v` to `g *ᵥ v`. -/
 @[simp]
 theorem val_gl2MulEquivPermNonzeroVectors_apply (hF : Nat.card F = 2) (g : GL (Fin 2) F)
-    (v : nonzeroVectors (Fin 2) F) :
-    ((gl2MulEquivPermNonzeroVectors hF g v : nonzeroVectors (Fin 2) F) : Fin 2 → F)
-      = (g : Matrix (Fin 2) (Fin 2) F) *ᵥ (v : Fin 2 → F) := by
+    (v : Units.nonZeroSubMul (Matrix (Fin 2) (Fin 2) F) (Fin 2 → F)) :
+    (gl2MulEquivPermNonzeroVectors hF g v : Fin 2 → F) =
+      (g : Matrix (Fin 2) (Fin 2) F) *ᵥ (v : Fin 2 → F) := by
   simp [gl2MulEquivPermNonzeroVectors, Units.smul_def, Matrix.smul_eq_mulVec]
 
 /-- **`GL₂(𝔽₂) ≅ S₃`.** Over a field with two elements the general linear group in size two is

@@ -183,19 +183,19 @@ private theorem norm_enlargedWeightedBlocks_le [Fact (1 ≤ q)] (w : BesovSpace 
   have hq : q ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
   -- The window sums of the weighted block norms of `w`, as an element of `ℓ^q`.
   obtain ⟨b, hb, hbn⟩ :=
-    lp.exists_eq_sum_Ico_sub_add_and_norm_le (lp.normSeq w.weightedBlocks)
+    lp.exists_eq_sum_Ico_sub_add_and_norm_le (lp.toNorm w.weightedBlocks)
       (φ.littlewoodPaleyOverlap φ)
   calc ‖enlargedWeightedBlocks w‖ ≤ ‖(2 ^ (|s| * φ.littlewoodPaleyOverlap φ) : ℝ) • b‖ :=
         lp.norm_mono hq fun k ↦ by
           rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, enlargedWeightedBlocks_apply, hb,
             Real.norm_of_nonneg (mul_nonneg (by positivity) (Finset.sum_nonneg fun j _ ↦ by
-              rw [lp.normSeq_apply]; positivity))]
-          simp only [lp.normSeq_apply, norm_weightedBlocks_apply]
+              rw [lp.toNorm_apply]; positivity))]
+          simp only [lp.toNorm_apply, norm_weightedBlocks_apply]
           exact norm_smul_enlargedBlockLp_le w k
     _ = 2 ^ (|s| * φ.littlewoodPaleyOverlap φ) * ‖b‖ := by
         rw [lp.norm_const_smul hq, Real.norm_of_nonneg (by positivity)]
     _ ≤ 2 ^ (|s| * φ.littlewoodPaleyOverlap φ) * (2 * φ.littlewoodPaleyOverlap φ * ‖w‖) := by
-        rw [← norm_weightedBlocks w, ← lp.norm_normSeq w.weightedBlocks]
+        rw [← norm_weightedBlocks w, ← lp.norm_toNorm (x := w.weightedBlocks)]
         gcongr
     _ = _ := by ring
 
@@ -487,17 +487,17 @@ of index at least `N`: there is `K`, depending only on `φ`, `s` and `p`, with
 `‖u - S_N u‖ ≤ K ‖b‖_{ℓ^q}`, where `bᵢ = 2^{is} ‖Δᵢ u‖_p` for `i ≥ N` and `bᵢ = 0` for `i < N`. -/
 private theorem exists_norm_sub_truncation_le :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ {q : ℝ≥0∞} [Fact (1 ≤ q)] (u : BesovSpace φ s p q) (N : ℕ),
-      ‖u - truncation φ N u‖ ≤ K * ‖lp.normSeq u.weightedBlocks -
-        ∑ i ∈ Finset.range N, lp.single q i (lp.normSeq u.weightedBlocks i)‖ := by
+      ‖u - truncation φ N u‖ ≤ K * ‖lp.toNorm u.weightedBlocks -
+        ∑ i ∈ Finset.range N, lp.single q i (lp.toNorm u.weightedBlocks i)‖ := by
   obtain ⟨C, hC0, hC⟩ := exists_norm_littlewoodPaleyBlockLp_mul_le φ
   set L := φ.littlewoodPaleyOverlap φ
   refine ⟨C * 2 ^ (|s| * L) * (2 * L), by positivity, fun {q} _ u N ↦ ?_⟩
-  set b := lp.normSeq u.weightedBlocks -
-    ∑ i ∈ Finset.range N, lp.single q i (lp.normSeq u.weightedBlocks i)
+  set b := lp.toNorm u.weightedBlocks -
+    ∑ i ∈ Finset.range N, lp.single q i (lp.toNorm u.weightedBlocks i)
   have hb (i : ℕ) : b i =
       if N ≤ i then 2 ^ (s * i) * ‖littlewoodPaleyBlockLp φ p i u.coeff‖ else 0 := by
     simp only [b, lp.coeFn_sub, lp.coeFn_sum, Pi.sub_apply, Finset.sum_apply, lp.single_apply,
-      Pi.single_apply, Finset.sum_ite_eq, Finset.mem_range, lp.normSeq_apply,
+      Pi.single_apply, Finset.sum_ite_eq, Finset.mem_range, lp.toNorm_apply,
       norm_weightedBlocks_apply]
     split_ifs <;> first | omega | ring
   refine norm_le_of_forall_rpow_mul_norm_le_sum_Ico (by positivity) _ b fun k ↦ ?_
@@ -524,8 +524,8 @@ theorem span_monomial_closure_eq_top [Fact (1 ≤ q)] (hq : q ≠ ∞) :
   refine mem_closure_of_tendsto (f := fun N ↦ truncation φ N u) (b := atTop) ?_
     (Eventually.of_forall fun N ↦ ?_)
   · -- `‖u - S_N u‖ ≤ K ‖f - ∑_{i < N} fᵢ eᵢ‖ → 0`, as `f = ∑ᵢ fᵢ eᵢ` in `ℓ^q` for `q < ∞`.
-    have h := ((lp.hasSum_single hq (lp.normSeq u.weightedBlocks)).tendsto_sum_nat.const_sub
-      (lp.normSeq u.weightedBlocks)).norm.const_mul K
+    have h := ((lp.hasSum_single hq (lp.toNorm u.weightedBlocks)).tendsto_sum_nat.const_sub
+      (lp.toNorm u.weightedBlocks)).norm.const_mul K
     rw [sub_self, norm_zero, mul_zero] at h
     rw [tendsto_iff_norm_sub_tendsto_zero]
     refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun N ↦ ?_) h
@@ -673,9 +673,9 @@ private theorem exists_memBesov_and_norm_le_of_forall {e : (d → ℤ) → ℂ} 
     (x := fun k : ℕ ↦ (2 : ℝ) ^ (-s * k) * ‖littlewoodPaleyBlockLp φ p' k e‖) z zero_le_two hB
     (fun k ↦ (Real.norm_of_nonneg (by positivity)).trans_le (hz k)) hzc
   refine ⟨memBesov_def.2 hx, (le_of_eq ?_).trans hxn⟩
-  rw [← norm_weightedBlocks, ← lp.norm_normSeq]
+  rw [← norm_weightedBlocks, ← lp.norm_toNorm]
   exact congrArg norm (lp.ext (funext fun k ↦
-    (lp.normSeq_apply _ k).trans (norm_weightedBlocks_apply _ k)))
+    (lp.toNorm_apply _ k).trans (norm_weightedBlocks_apply _ k)))
 
 /-- **Pairing the tested values with `ℓ^q`.** Under the bound of `exists_norm_sum_blockOf_le` with
 constant `K`, for functions `gₖ` with `‖gₖ‖_p ≤ 1` the values `zₖ = 2^{-ks} ∫ (Δₖ e) gₖ` satisfy
@@ -699,14 +699,14 @@ private theorem norm_sum_mul_toDual_apply_le {K : ℝ}
   rw [heq]
   calc _ ≤ ‖Λ‖ * ‖∑ k ∈ t, blockOf φ s q k ((c k * ((2 ^ (-s * k) : ℝ) : ℂ)) • g k)‖ :=
         Λ.le_opNorm _
-    _ ≤ ‖Λ‖ * (K * ‖lp.normSeq c‖) := by
+    _ ≤ ‖Λ‖ * (K * ‖lp.toNorm c‖) := by
         gcongr
         refine hKt t _ _ fun k _ ↦ ?_
-        rw [lp.normSeq_apply, norm_smul, norm_mul, Complex.norm_real,
+        rw [lp.toNorm_apply, norm_smul, norm_mul, Complex.norm_real,
           Real.norm_of_nonneg (by positivity), ← mul_assoc, mul_left_comm,
           Real.rpow_mul_mul_rpow_neg_mul two_pos, mul_one]
         exact mul_le_of_le_one_right (norm_nonneg _) (hg1 k)
-    _ = ‖Λ‖ * K * ‖c‖ := by rw [lp.norm_normSeq, mul_assoc]
+    _ = ‖Λ‖ * K * ‖c‖ := by rw [lp.norm_toNorm, mul_assoc]
 
 variable (φ s) in
 /-- **Functionals are given by coefficients in `B^{-s}_{p',q'}(𝕋ᵈ)`.** There is `C`, depending only

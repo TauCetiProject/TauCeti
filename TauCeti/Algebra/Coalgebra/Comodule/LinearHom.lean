@@ -81,11 +81,11 @@ variable {A : Type y} [CommSemiring A] [Algebra R A]
 /-- Under scalar extension of linear Hom, an algebra-valued point acts by conjugating
 with its actions on the target and source. -/
 @[simp↓]
-theorem baseChangeTensorHom_endOfPoint_linearHom
+theorem tensorProduct_endOfPoint_linearHom
     (g : WithConv (H →ₐ[R] A)) (f : A ⊗[R] (M →ₗ[R] N)) :
-    LinearMap.baseChangeTensorHom R A M N
+    LinearMap.tensorProduct R A M N
         (endOfPoint (M →ₗ[R] N) g.ofConv f) =
-      endOfPoint N g.ofConv ∘ₗ LinearMap.baseChangeTensorHom R A M N f ∘ₗ
+      endOfPoint N g.ofConv ∘ₗ LinearMap.tensorProduct R A M N f ∘ₗ
         endOfPoint M (g⁻¹).ofConv := by
   let e := dualTensorHomEquiv R M N
   let q := transportToHom (C := H) e
@@ -115,14 +115,14 @@ theorem baseChangeTensorHom_endOfPoint_linearHom
           simp only [one_mul]
           apply LinearMap.ext
           intro z
-          rw [LinearMap.baseChangeTensorHom_distribBaseChange_symm_tmul]
+          rw [LinearMap.tensorProduct_distribBaseChange_symm_tmul]
           simp only [LinearMap.comp_apply, baseChangeEvaluation_dual_endOfPoint]
-          rw [LinearMap.baseChange_tmul, LinearMap.baseChangeTensorHom_tmul,
+          rw [LinearMap.baseChange_tmul, LinearMap.tensorProduct_tmul,
             LinearMap.smul_apply]
-          have heval := LinearMap.baseChangeTensorHom_distribBaseChange_symm_tmul
+          have heval := LinearMap.tensorProduct_distribBaseChange_symm_tmul
             (1 ⊗ₜ[R] φ) (a ⊗ₜ[R] n) (endOfPoint M (g⁻¹).ofConv z)
           simp only [TensorProduct.AlgebraTensorModule.distribBaseChange_symm_tmul,
-            one_mul, LinearMap.baseChange_tmul, LinearMap.baseChangeTensorHom_tmul,
+            one_mul, LinearMap.baseChange_tmul, LinearMap.tensorProduct_tmul,
             LinearMap.smul_apply] at heval
           rw [heval, map_smul]
 
@@ -133,18 +133,18 @@ theorem endOfPoint_linearHom_one_tmul_eq_iff
     endOfPoint (M →ₗ[R] N) g.ofConv (1 ⊗ₜ[R] f) = 1 ⊗ₜ[R] f ↔
       f.baseChange A ∘ₗ endOfPoint M g.ofConv =
         endOfPoint N g.ofConv ∘ₗ f.baseChange A := by
-  have hpoint := baseChangeTensorHom_endOfPoint_linearHom g (1 ⊗ₜ[R] f)
-  simp only [LinearMap.baseChangeTensorHom_tmul, one_smul] at hpoint
+  have hpoint := tensorProduct_endOfPoint_linearHom g (1 ⊗ₜ[R] f)
+  simp only [LinearMap.tensorProduct_tmul, one_smul] at hpoint
   constructor
   · intro hf
-    rw [hf, LinearMap.baseChangeTensorHom_tmul, one_smul] at hpoint
+    rw [hf, LinearMap.tensorProduct_tmul, one_smul] at hpoint
     have h := congrArg (fun q ↦ q ∘ₗ endOfPoint M g.ofConv) hpoint
     simpa only [LinearMap.comp_assoc, endOfPoint_inv_comp, LinearMap.comp_id] using h
   · intro hf
-    apply (LinearMap.baseChangeTensorHomEquiv
+    apply (LinearMap.tensorProductEquiv
       (R := R) (A := A) (M := M) (N := N)).injective
-    simp only [LinearMap.baseChangeTensorHomEquiv_apply,
-      LinearMap.baseChangeTensorHom_tmul, one_smul]
+    simp only [LinearMap.tensorProductEquiv_apply,
+      LinearMap.tensorProduct_tmul, one_smul]
     rw [hpoint, ← LinearMap.comp_assoc, ← hf, LinearMap.comp_assoc,
       endOfPoint_comp_inv, LinearMap.comp_id]
 
