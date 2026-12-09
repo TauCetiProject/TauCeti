@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Euclidean.IntegralGeometry.Rotation
 public import TauCeti.Geometry.Euclidean.Volume.UnitBall
+public import TauCeti.Topology.Algebra.Group.Shear
 
 /-!
 # The invariant measure on rigid motions
@@ -85,10 +86,12 @@ theorem motion_motion (h g : Matrix.orthogonalGroup (Fin d) ℝ)
 
 /-- Inversion of rigid motions in the parameters: the motion `(ϑ⁻¹, -ϑ⁻¹ t)` undoes
 `(ϑ, t)`. -/
+@[simp]
 theorem motion_inv_neg_motion (g : Matrix.orthogonalGroup (Fin d) ℝ)
     (t x : EuclideanSpace ℝ (Fin d)) :
-    motion g⁻¹ (-toLinearIsometryEquiv g⁻¹ t) (motion g t x) = x := by
-  rw [motion_motion, inv_mul_cancel, motion_one, add_neg_cancel, add_zero]
+    motion g⁻¹ (-(toLinearIsometryEquiv g).symm t) (motion g t x) = x := by
+  rw [← Matrix.UnitaryGroup.toLinearIsometryEquiv_inv_apply, motion_motion, inv_mul_cancel,
+    motion_one, add_neg_cancel, add_zero]
 
 /-- A rigid motion is an isometry. -/
 theorem isometry_motion (g : Matrix.orthogonalGroup (Fin d) ℝ) (t : EuclideanSpace ℝ (Fin d)) :
@@ -185,23 +188,27 @@ equivalence: its second component is the image of `x` under the motion, and its 
 shear of `-x`. -/
 private def motionShear (x : EuclideanSpace ℝ (Fin d)) :
     Matrix.orthogonalGroup (Fin d) ℝ × EuclideanSpace ℝ (Fin d) ≃ᵐ
-      Matrix.orthogonalGroup (Fin d) ℝ × EuclideanSpace ℝ (Fin d) where
-  toFun p := (p.1, motion p.1 p.2 x)
-  invFun p := (p.1, motion p.1 p.2 (-x))
-  left_inv p := by simp only [motion_def, map_neg, neg_add_cancel_left]
-  right_inv p := by simp only [motion_def, map_neg, add_neg_cancel_left]
-  measurable_toFun := measurable_fst.prodMk (measurable_uncurry_motion x)
-  measurable_invFun := measurable_fst.prodMk (measurable_uncurry_motion (-x))
+      Matrix.orthogonalGroup (Fin d) ℝ × EuclideanSpace ℝ (Fin d) := by
+  have hc : Continuous fun g : Matrix.orthogonalGroup (Fin d) ℝ ↦
+      toLinearIsometryEquiv g x := by
+    simpa only [Function.comp_def, motion_zero] using
+      (continuous_motion (d := d)).comp (f := fun g ↦ (g, 0, x)) (continuous_id.prodMk
+        (continuous_const.prodMk continuous_const))
+  exact (prodVAddHomeomorph (fun g ↦ toLinearIsometryEquiv g x) hc).toMeasurableEquiv
 
 private theorem motionShear_apply (x : EuclideanSpace ℝ (Fin d))
     (p : Matrix.orthogonalGroup (Fin d) ℝ × EuclideanSpace ℝ (Fin d)) :
-    motionShear x p = (p.1, motion p.1 p.2 x) :=
-  (rfl)
+    motionShear x p = (p.1, motion p.1 p.2 x) := by
+  simp only [motionShear, Homeomorph.toMeasurableEquiv_coe, prodVAddHomeomorph_apply,
+    vadd_eq_add, motion_def]
 
 private theorem measurePreserving_motionShear (x : EuclideanSpace ℝ (Fin d)) :
-    MeasurePreserving (motionShear x) (motionMeasure d) (motionMeasure d) :=
-  (MeasurePreserving.id (rotationMeasure d)).skew_product (measurable_uncurry_motion x)
+    MeasurePreserving (motionShear x) (motionMeasure d) (motionMeasure d) := by
+  rw [motionMeasure_def]
+  convert (MeasurePreserving.id (rotationMeasure d)).skew_product (measurable_uncurry_motion x)
     (ae_of_all _ fun _ ↦ (measurePreserving_add_left volume _).map_eq)
+    using 1
+  exact funext (motionShear_apply x)
 
 /-- The motions that carry a point `x` into a set `A` have motion measure `volume A`. No
 measurability of `A` is needed. -/
