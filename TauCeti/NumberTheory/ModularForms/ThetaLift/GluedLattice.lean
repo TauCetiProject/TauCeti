@@ -535,14 +535,13 @@ private theorem exists_isGlued_of_normalForm {varpi : R}
     V.isGlued_of_normalForm hvarpi F C epsilon' h_epsilon'⟩
 
 omit [Fintype r] [Fintype n] [Fintype m] [DecidableEq r] [DecidableEq n]
-  [DecidableEq m] [DecidableEq a] in
-/-- The stacked matrix has a Hermite divisor over a pre-valuation ring. -/
-private theorem exists_stackNormalForm_of_preValuationRing [PreValuationRing R] (varpi : R)
-    (s : Matrix a N R) : Nonempty (StackNormalForm varpi s) := by
-  classical
-  obtain ⟨U, D, -, hUD, hD⟩ :=
-    Matrix.exists_eq_submatrix_mul_blockTriangular_of_preValuationRing
-      (stack varpi s) Function.Embedding.inr (fun _ ↦ ())
+  [DecidableEq m] in
+/-- A block-triangular decomposition of the stack gives the required divisor data. -/
+private theorem stackNormalForm_of_submatrix {varpi : R} {s : Matrix a N R}
+    (U : GL (a ⊕ N) R) (D : Matrix N N R)
+    (hUD : stack varpi s = U.val.submatrix id Sum.inr * D)
+    (hD : U⁻¹.val.submatrix Sum.inr id * stack varpi s = D) :
+    Nonempty (StackNormalForm varpi s) := by
   refine ⟨
     { B := (U : Matrix (a ⊕ N) (a ⊕ N) R).submatrix Sum.inr Sum.inr
       D := D
@@ -558,16 +557,6 @@ private theorem exists_stackNormalForm_of_preValuationRing [PreValuationRing R] 
   rw [stack_submatrix_inr] at h
   exact h.symm
 
-omit [Fintype r] [Fintype n] [Fintype m] [Fintype a] [DecidableEq r] [DecidableEq n]
-  [DecidableEq m] [DecidableEq a] in
-/-- Every matrix has a column-clearing operation over a pre-valuation ring. -/
-private theorem exists_columnClearing_of_preValuationRing [PreValuationRing R]
-    (s : Matrix a N R) : Nonempty (ColumnClearing V s) := by
-  classical
-  obtain ⟨K, hK⟩ := Matrix.exists_mul_gl_apply_eq_zero_off_range_of_preValuationRing
-    s V.divided
-  exact ⟨⟨K, hK⟩⟩
-
 omit [Fintype m] [Fintype a] [DecidableEq a] in
 /-- Over a pre-valuation ring, every `s` admits a glued divided lattice for a parameter
 satisfying `IsSquareZeroAnnihilatorParameter`. -/
@@ -576,95 +565,30 @@ theorem exists_isGlued {varpi : R} [PreValuationRing R]
     ∃ L : DividedLattice R n varpi, V.IsGlued varpi s L := by
   have : Finite a := Finite.of_injective V.divided V.divided.injective
   let _ := Fintype.ofFinite a
-  obtain ⟨F⟩ := exists_stackNormalForm_of_preValuationRing varpi s
-  obtain ⟨C⟩ := V.exists_columnClearing_of_preValuationRing s
-  exact V.exists_isGlued_of_normalForm hvarpi s F C
-
-section Product
-
-variable {ι : Type*} {S : ι → Type*} [∀ i, CommRing (S i)]
-  (e : R ≃+* Π i, S i)
-
-private def project (i : ι) : R →+* S i :=
-  (Pi.evalRingHom S i).comp e.toRingHom
-
-private def assemble {p q : Type*} (A : ∀ i, Matrix p q (S i)) : Matrix p q R :=
-  (Matrix.piEquiv.symm A).map e.symm
-
-@[simp]
-private theorem map_assemble {p q : Type*} (A : ∀ i, Matrix p q (S i)) (i : ι) :
-    (assemble e A).map (project e i) = A i := by
-  ext j k
-  simp [assemble, project]
-
-private theorem eq_of_project {p q : Type*} {A B : Matrix p q R}
-    (h : ∀ i, A.map (project e i) = B.map (project e i)) : A = B := by
-  ext j k
-  apply e.injective
-  funext i
-  exact congrFun₂ (h i) j k
-
-omit [Fintype N] [Fintype a] [DecidableEq a] in
-private theorem map_stack {varpi : R} (s : Matrix a N R) (i : ι) :
-    (stack varpi s).map (project e i) = stack (project e i varpi) (s.map (project e i)) := by
-  rw [stack_def, stack_def, Matrix.fromRows_map,
-    Matrix.map_smul' _ _ _ (map_mul (project e i)),
-    Matrix.map_one _ (map_zero _) (map_one _)]
-
-omit [Fintype r] [Fintype n] [Fintype m] [DecidableEq r] [DecidableEq n]
-  [DecidableEq m] [DecidableEq a] in
-private theorem exists_stackNormalForm_of_ringEquiv_pi [∀ i, PreValuationRing (S i)]
-    (e : R ≃+* Π i, S i) (varpi : R) (s : Matrix a N R) : Nonempty (StackNormalForm varpi s) := by
-  classical
-  let F (i : ι) := (exists_stackNormalForm_of_preValuationRing
-    (project e i varpi) (s.map (project e i))).some
-  refine ⟨⟨assemble e (fun i ↦ (F i).B), assemble e (fun i ↦ (F i).D),
-    assemble e (fun i ↦ (F i).P), assemble e (fun i ↦ (F i).Q), ?_, ?_, ?_⟩⟩
-  · apply eq_of_project e
-    intro i
-    rw [Matrix.map_mul, map_assemble, map_assemble,
-      Matrix.map_smul' _ _ _ (map_mul (project e i)), Matrix.map_one _ (map_zero _) (map_one _)]
-    exact (F i).mul_D
-  · apply eq_of_project e
-    intro i
-    simpa only [map_stack, Matrix.map_mul, map_assemble] using (F i).stack_eq
-  · apply eq_of_project e
-    intro i
-    simpa only [map_stack, Matrix.map_mul, map_assemble] using (F i).D_eq
-
-omit [Fintype r] [Fintype n] [Fintype m] [Fintype a] [DecidableEq r] [DecidableEq n]
-  [DecidableEq m] [DecidableEq a] in
-private theorem exists_columnClearing_of_ringEquiv_pi [∀ i, PreValuationRing (S i)]
-    (e : R ≃+* Π i, S i) (s : Matrix a N R) : Nonempty (ColumnClearing V s) := by
-  classical
-  let C (i : ι) :=
-    (V.exists_columnClearing_of_preValuationRing (s.map (project e i))).some
-  let K := (mapEquiv N e).symm ((GeneralLinearGroup.piEquiv S).symm fun i ↦ (C i).K)
-  have hK (i : ι) : (K : Matrix N N R).map (project e i) = ((C i).K : Matrix N N (S i)) := by
-    ext j k
-    simp [K, project]
-  refine ⟨⟨K, fun j k hk ↦ ?_⟩⟩
-  apply e.injective
-  rw [map_zero]
-  funext i
-  have h : (s * (K : Matrix N N R)).map (project e i) =
-      s.map (project e i) * ((C i).K : Matrix N N (S i)) := by
-    rw [Matrix.map_mul, hK]
-  exact (congrFun₂ h j k).trans ((C i).cleared j k hk)
+  let _ := Classical.decEq a
+  obtain ⟨U, D, -, hUD, hD⟩ :=
+    (stack varpi s).exists_eq_submatrix_mul_blockTriangular_of_preValuationRing
+      Function.Embedding.inr (fun _ ↦ ())
+  obtain ⟨F⟩ := stackNormalForm_of_submatrix U D hUD hD
+  obtain ⟨K, hK⟩ := s.exists_mul_gl_apply_eq_zero_off_range_of_preValuationRing V.divided
+  exact V.exists_isGlued_of_normalForm hvarpi s F ⟨K, hK⟩
 
 omit [Fintype m] [Fintype a] [DecidableEq a] in
 /-- A matrix over a product of pre-valuation rings admits a glued divided lattice for a
 square-zero parameter whose annihilator has square zero. -/
-theorem exists_isGlued_of_ringEquiv_pi [∀ i, PreValuationRing (S i)] {varpi : R}
+theorem exists_isGlued_of_ringEquiv_pi {I : Type*} {S : I → Type*}
+    [∀ i, CommRing (S i)] [∀ i, PreValuationRing (S i)] {varpi : R}
     (e : R ≃+* Π i, S i) (hvarpi : IsSquareZeroAnnihilatorParameter varpi) (s : Matrix a N R) :
     ∃ L : DividedLattice R n varpi, V.IsGlued varpi s L := by
   have : Finite a := Finite.of_injective V.divided V.divided.injective
   let _ := Fintype.ofFinite a
-  obtain ⟨F⟩ := exists_stackNormalForm_of_ringEquiv_pi e varpi s
-  obtain ⟨C⟩ := V.exists_columnClearing_of_ringEquiv_pi e s
-  exact V.exists_isGlued_of_normalForm hvarpi s F C
-
-end Product
+  let _ := Classical.decEq a
+  obtain ⟨U, D, -, hUD, hD⟩ :=
+    Matrix.exists_eq_submatrix_mul_blockTriangular_of_ringEquiv_pi e (stack varpi s)
+      Function.Embedding.inr (fun _ ↦ ())
+  obtain ⟨F⟩ := stackNormalForm_of_submatrix U D hUD hD
+  obtain ⟨K, hK⟩ := Matrix.exists_mul_gl_apply_eq_zero_off_range_of_ringEquiv_pi e s V.divided
+  exact V.exists_isGlued_of_normalForm hvarpi s F ⟨K, hK⟩
 
 omit [Fintype m] [Fintype a] [DecidableEq a] in
 /-- A glued indicator is the finite sum of its block-normalised indicators. -/

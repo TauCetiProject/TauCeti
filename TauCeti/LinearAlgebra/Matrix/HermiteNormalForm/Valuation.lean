@@ -24,6 +24,8 @@ Transposing the row reduction gives a matrix `V ∈ GL n A` that clears all colu
 outside `Set.range ι`. All of these specialize the reductions over the valuation pair
 `⊤ ⊆ A` (`Subring.isValuationPair_top`) of
 `TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Pair`.
+The decomposition and column clearing also hold over products of pre-valuation rings,
+by assembling the matrices and invertible operations from the factors.
 
 ## Main results
 
@@ -36,6 +38,9 @@ outside `Set.range ι`. All of these specialize the reductions over the valuatio
   `U⁻¹.val.submatrix ι id * y = D`.
 * `Matrix.exists_mul_gl_apply_eq_zero_off_range_of_preValuationRing`: clears all columns of
   `M * V` outside `Set.range ι`.
+* `Matrix.exists_eq_submatrix_mul_blockTriangular_of_ringEquiv_pi` and
+  `Matrix.exists_mul_gl_apply_eq_zero_off_range_of_ringEquiv_pi`: the decomposition and
+  column-clearing results for a ring presented as a product of pre-valuation rings.
 
 ## References
 
@@ -130,5 +135,90 @@ theorem exists_mul_gl_apply_eq_zero_off_range_of_preValuationRing (M : Matrix k 
   exact hrows j hj a
 
 end PreValuationRing
+
+section Product
+
+variable {R I : Type*} [CommRing R] {S : I → Type*} [∀ i, CommRing (S i)]
+  (e : R ≃+* Π i, S i)
+
+private def project (i : I) : R →+* S i :=
+  (Pi.evalRingHom S i).comp e.toRingHom
+
+private def assemble {p q : Type*} (M : ∀ i, Matrix p q (S i)) : Matrix p q R :=
+  (Matrix.piEquiv.symm M).map e.symm
+
+@[simp]
+private theorem map_assemble {p q : Type*} (M : ∀ i, Matrix p q (S i)) (i : I) :
+    (assemble e M).map (project e i) = M i := by
+  ext j k
+  simp [assemble, project]
+
+private theorem eq_of_project {p q : Type*} {M N : Matrix p q R}
+    (h : ∀ i, M.map (project e i) = N.map (project e i)) : M = N := by
+  ext j k
+  apply e.injective
+  funext i
+  exact congrFun₂ (h i) j k
+
+variable {n k : Type*} [Fintype n] [DecidableEq n]
+
+private def assembleGL (U : ∀ i, GL n (S i)) : GL n R :=
+  (GeneralLinearGroup.mapEquiv n e).symm ((GeneralLinearGroup.piEquiv S).symm U)
+
+@[simp]
+private theorem map_assembleGL (U : ∀ i, GL n (S i)) (i : I) :
+    (assembleGL e U).val.map (project e i) = (U i).val := by
+  ext j l
+  simp [assembleGL, project]
+
+private theorem assembleGL_inv (U : ∀ i, GL n (S i)) :
+    (assembleGL e U)⁻¹ = assembleGL e (fun i ↦ (U i)⁻¹) := by
+  simp only [assembleGL, ← map_inv]
+  rfl
+
+/-- The block-triangular decomposition over pre-valuation rings also holds over any ring
+presented as a product of such rings. -/
+theorem exists_eq_submatrix_mul_blockTriangular_of_ringEquiv_pi [∀ i, PreValuationRing (S i)]
+    [Fintype k] {α : Type*} [Preorder α] (e : R ≃+* Π i, S i)
+    (y : Matrix n k R) (ι : k ↪ n) (wt : k → α) :
+    ∃ (U : GL n R) (D : Matrix k k R),
+      D.BlockTriangular wt ∧
+      y = U.val.submatrix id ι * D ∧
+      U⁻¹.val.submatrix ι id * y = D := by
+  classical
+  choose U D htri hmul hinv using fun i : I ↦
+    (y.map (project e i)).exists_eq_submatrix_mul_blockTriangular_of_preValuationRing ι wt
+  refine ⟨assembleGL e U, assemble e D, ?_, ?_, ?_⟩
+  · intro j l hjl
+    apply e.injective
+    rw [map_zero]
+    funext i
+    exact (congrFun₂ (map_assemble e D i) j l).trans (htri i hjl)
+  · apply eq_of_project e
+    intro i
+    simpa only [Matrix.map_mul, ← submatrix_map, map_assembleGL, map_assemble] using hmul i
+  · apply eq_of_project e
+    intro i
+    simpa only [assembleGL_inv, Matrix.map_mul, ← submatrix_map, map_assembleGL, map_assemble]
+      using hinv i
+
+/-- Over a ring presented as a product of pre-valuation rings, an invertible column operation
+clears the columns of a matrix outside the range of the given embedding. -/
+theorem exists_mul_gl_apply_eq_zero_off_range_of_ringEquiv_pi [∀ i, PreValuationRing (S i)]
+    (e : R ≃+* Π i, S i) (M : Matrix k n R) (ι : k ↪ n) :
+    ∃ V : GL n R, ∀ (a : k) (j : n), j ∉ Set.range ι → (M * V.val) a j = 0 := by
+  classical
+  choose V hV using fun i : I ↦
+    (M.map (project e i)).exists_mul_gl_apply_eq_zero_off_range_of_preValuationRing ι
+  refine ⟨assembleGL e V, fun a j hj ↦ ?_⟩
+  apply e.injective
+  rw [map_zero]
+  funext i
+  have h : (M * (assembleGL e V).val).map (project e i) =
+      M.map (project e i) * (V i).val := by
+    rw [Matrix.map_mul, map_assembleGL]
+  exact (congrFun₂ h a j).trans (hV i a j hj)
+
+end Product
 
 end Matrix
