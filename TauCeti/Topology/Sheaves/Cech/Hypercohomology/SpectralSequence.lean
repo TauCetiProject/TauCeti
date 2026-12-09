@@ -114,6 +114,20 @@ def cechHypercohomologySpectralSequenceFirstPageXIso (t : ℕ) (ht : -(q + 1) + 
       (fun _ _ ↦ isZero_cokernel_presheafStupidFiltration_map_obj_X P q _) (p + q) t ht ≪≫
     (cechCohomology (TopCat.of X) A t).mapIso (cokernelPresheafStupidFiltrationEvalIso P q)
 
+/-- The identification `cechHypercohomologySpectralSequenceFirstPageXIso` of the first page is the
+identification of the first page with the Čech hypercohomology of the graded piece, followed by the
+Čech hypercohomology of a complex concentrated in the degree `-q-1` and the identification of the
+degree `-q-1` terms of the graded piece with those of `P`. -/
+lemma cechHypercohomologySpectralSequenceFirstPageXIso_hom (t : ℕ) (ht : -(q + 1) + t = p + q) :
+    (cechHypercohomologySpectralSequenceFirstPageXIso P p q t ht).hom =
+      (cechTotalSpectralSequenceFirstPageXIso (presheafStupidFiltration P)
+          PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) p q (p + q) rfl).hom ≫
+        (cechHypercohomologyIsoOfIsZero PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) _
+          (-(q + 1)) (fun _ _ ↦ isZero_cokernel_presheafStupidFiltration_map_obj_X P q _) (p + q) t
+          ht).hom ≫
+        (cechCohomology (TopCat.of X) A t).map (cokernelPresheafStupidFiltrationEvalIso P q).hom :=
+  (rfl)
+
 /-- The first page of the internal-degree spectral sequence of Čech hypercohomology vanishes at
 `(p, q)` when the total degree `p + q` is below the internal degree `-q-1`: there is no Čech
 cohomology in negative degrees. -/

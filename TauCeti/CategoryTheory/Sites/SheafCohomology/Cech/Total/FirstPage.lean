@@ -134,6 +134,19 @@ def cechTotalSpectralObjectFirstPageXIso :
       (q + 1) rfl rfl n hn.symm ≪≫
     (HomologicalComplex.homologyFunctor A _ n).mapIso (cokernelCechTotalComplexIso U _)
 
+/-- The identification `cechTotalSpectralObjectFirstPageXIso` of the first page with the total
+Čech cohomology of the graded piece is the identification of the first page with the cohomology of
+the cokernel of the transition map of the total Čech complexes, followed by the map on cohomology
+of `cokernelCechTotalComplexIso`. -/
+lemma cechTotalSpectralObjectFirstPageXIso_hom :
+    have : Mono ((Φ ⋙ cechTotalComplexFunctor U).map (TauCeti.eIntHomOfLE (lt_add_one q).le)) :=
+      mono_cechTotalComplexFunctor_map U _
+    (cechTotalSpectralObjectFirstPageXIso U Φ p q n hn).hom =
+      (CochainComplex.spectralSequenceFirstPageXIsoCokernel (Φ ⋙ cechTotalComplexFunctor U) (p, q)
+        q (q + 1) rfl rfl n hn.symm).hom ≫
+        HomologicalComplex.homologyMap (cokernelCechTotalComplexIso U _).hom n :=
+  (rfl)
+
 variable [∀ n : ℕ, HasExactLimitsOfShape (Discrete (Fin (n + 1) → κ)) A]
 
 open Abelian.SpectralObject in
