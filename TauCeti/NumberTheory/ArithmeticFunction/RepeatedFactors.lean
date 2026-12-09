@@ -27,7 +27,7 @@ bound for the exponents and avoids a logarithm.
 
 * `ArithmeticFunction.cardDistinctFactors_le_cardFactors`: `ω n ≤ Ω n`.
 * `ArithmeticFunction.natCast_cardFactors_sub_natCast_cardDistinctFactors_nonneg`:
-  `0 ≤ Ω n - ω n` in an ordered ring.
+  `0 ≤ Ω n - ω n` in an ordered additive group with one.
 * `ArithmeticFunction.natCast_cardFactors_sub_natCast_cardDistinctFactors`:
   `Ω n - ω n = ∑_{p ∈ n.primeFactors} (v_p(n) - 1)`.
 * `ArithmeticFunction.natCast_cardFactors_sub_natCast_cardDistinctFactors_eq_sum_primesLE`:
@@ -35,8 +35,8 @@ bound for the exponents and avoids a logarithm.
 
 ## References
 
-* T. Tao, *254A, Supplement 4: Probabilistic models and heuristics for the primes*, lecture
-  notes (2015), Section 4.
+* T. Tao, *254A, Notes 1: Elementary multiplicative number theory*, lecture notes (2014),
+  Section 4.
 -/
 
 public section
@@ -48,8 +48,9 @@ namespace ArithmeticFunction
 
 /-- The number of distinct prime factors is at most the number of prime factors counted with
 multiplicity: `ω n ≤ Ω n`. -/
-theorem cardDistinctFactors_le_cardFactors (n : ℕ) : ω n ≤ Ω n :=
-  (List.dedup_sublist _).length_le
+theorem cardDistinctFactors_le_cardFactors (n : ℕ) : ω n ≤ Ω n := by
+  rw [cardDistinctFactors_eq_card_primeFactors, cardFactors_apply, ← Nat.toFinset_factors]
+  exact List.toFinset_card_le _
 
 /-- The difference `Ω n - ω n` is nonnegative in an ordered additive group with one. -/
 theorem natCast_cardFactors_sub_natCast_cardDistinctFactors_nonneg {R : Type*}

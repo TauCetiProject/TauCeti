@@ -26,8 +26,8 @@ divides `n` but `n.factorization 4 = 0`.
 
 ## References
 
-* T. Tao, *254A, Supplement 4: Probabilistic models and heuristics for the primes*, lecture
-  notes (2015), Section 4.
+* T. Tao, *254A, Notes 1: Elementary multiplicative number theory*, lecture notes (2014),
+  Section 4.
 -/
 
 public section

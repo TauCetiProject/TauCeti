@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ArithmeticFunction.RepeatedFactors
+public import Mathlib.NumberTheory.ArithmeticFunction.Misc
+public import Mathlib.NumberTheory.PrimeCounting
 public import TauCeti.NumberTheory.ArithmeticProbability.Divisibility
 import Mathlib.Algebra.Order.Field.GeomSum
+import TauCeti.NumberTheory.ArithmeticFunction.RepeatedFactors
 
 /-!
 # Repeated prime factors of a uniform positive integer
@@ -47,8 +49,8 @@ All names are in the namespace `TauCeti.Probability`.
 
 ## References
 
-* T. Tao, *254A, Supplement 4: Probabilistic models and heuristics for the primes*, lecture
-  notes (2015), Section 4.
+* T. Tao, *254A, Notes 1: Elementary multiplicative number theory*, lecture notes (2014),
+  Section 4.
 -/
 
 public section
@@ -82,16 +84,17 @@ theorem integral_cardFactors_sub_cardDistinctFactors_nonneg (μ : Measure ℕ) :
     0 ≤ ∫ n, ((Ω n : ℝ) - ω n) ∂μ :=
   integral_nonneg natCast_cardFactors_sub_natCast_cardDistinctFactors_nonneg
 
-/-- For `p ≥ 2`, the sum over `2 ≤ j ≤ N` of the probabilities `⌊N / p ^ j⌋ / N` that `p ^ j`
-divides the sample is at most `1 / (p (p - 1)) = 1 / (p - 1) - 1 / p`. -/
-private lemma sum_Icc_two_div_pow_div_le (m : ℕ) {p : ℕ} (hp : 2 ≤ p) :
-    ∑ j ∈ Icc 2 (m + 1), ((m + 1) / p ^ j : ℕ) / (m + 1 : ℝ) ≤ ((p : ℝ) - 1)⁻¹ - (p : ℝ)⁻¹ := by
+/-- For `p ≥ 2`, the sum over `2 ≤ j ≤ N` of the probabilities that `p ^ j` divides the sample is
+at most `1 / (p (p - 1)) = 1 / (p - 1) - 1 / p`. -/
+private lemma sum_Icc_two_empiricalMeasure_add_one_real_pow_dvd_le (m : ℕ) {p : ℕ} (hp : 2 ≤ p) :
+    ∑ j ∈ Icc 2 (m + 1), (empiricalMeasure (· + 1) m : Measure ℕ).real {n | p ^ j ∣ n} ≤
+      ((p : ℝ) - 1)⁻¹ - (p : ℝ)⁻¹ := by
   have hp2 : (2 : ℝ) ≤ p := by exact_mod_cast hp
   -- the divisibility probability of `p ^ j` is at most `(1 / p) ^ j`
   calc _ ≤ ∑ j ∈ Ico 2 (m + 1 + 1), (p : ℝ)⁻¹ ^ j := by
         rw [Finset.Ico_add_one_right_eq_Icc]
         refine sum_le_sum fun j _ => ?_
-        rw [← empiricalMeasure_add_one_real_dvd, inv_pow, ← Nat.cast_pow]
+        rw [inv_pow, ← Nat.cast_pow]
         exact empiricalMeasure_add_one_real_dvd_le_inv m _
     _ ≤ (p : ℝ)⁻¹ ^ 2 / (1 - (p : ℝ)⁻¹) :=
         geom_sum_Ico_le_of_lt_one (by positivity) (inv_lt_one_of_one_lt₀ (by linarith))
@@ -105,8 +108,10 @@ private lemma sum_Icc_two_div_pow_div_le (m : ℕ) {p : ℕ} (hp : 2 ≤ p) :
 theorem integral_empiricalMeasure_add_one_cardFactors_sub_cardDistinctFactors_le (m : ℕ) :
     ∫ n, ((Ω n : ℝ) - ω n) ∂(empiricalMeasure (· + 1) m : Measure ℕ) ≤ 1 - (m + 1 : ℝ)⁻¹ := by
   rw [integral_empiricalMeasure_add_one_cardFactors_sub_cardDistinctFactors]
-  calc _ ≤ ∑ p ∈ (m + 1).primesLE, (((p : ℝ) - 1)⁻¹ - (p : ℝ)⁻¹) :=
-        sum_le_sum fun p hp => sum_Icc_two_div_pow_div_le m (Nat.two_le_of_mem_primesLE hp)
+  calc _ ≤ ∑ p ∈ (m + 1).primesLE, (((p : ℝ) - 1)⁻¹ - (p : ℝ)⁻¹) := by
+        refine sum_le_sum fun p hp => ?_
+        simp_rw [← empiricalMeasure_add_one_real_dvd]
+        exact sum_Icc_two_empiricalMeasure_add_one_real_pow_dvd_le m (Nat.two_le_of_mem_primesLE hp)
     _ ≤ ∑ r ∈ Ico 2 (m + 2), (((r : ℝ) - 1)⁻¹ - (r : ℝ)⁻¹) := by
         refine sum_le_sum_of_subset_of_nonneg (fun p hp => ?_) fun r hr _ => ?_
         · have := Nat.mem_primesLE.1 hp
