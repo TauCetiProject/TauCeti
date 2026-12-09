@@ -101,13 +101,6 @@ theorem weylGauge_one_apply (ξ : (∀ τ, BoundedSSYT (N τ) (μ τ)) → S) :
     weylGauge ι μ e π 1 ξ = ‖ι ∘ ξ‖ := by
   simp [weylGauge_apply]
 
-/-- The translations by `x` and `y` compose to the translation by `x * y`:
-`ρ(π(x y)) = ρ(π(x)) ρ(π(y))` as matrices. -/
-theorem coe_prodSchurRep_map_mul (x y : G) :
-    (prodSchurRep μ e (π (x * y))).val =
-      (prodSchurRep μ e (π x)).val * (prodSchurRep μ e (π y)).val := by
-  rw [map_mul, map_mul, Units.val_mul]
-
 /-- **Invariance under rational points.** If `ι(ξ') = ρ(π(h)) ι(ξ)`, then the gauge of `ξ'` at
 `h g` is the gauge of `ξ` at `g`. -/
 theorem weylGauge_mul_apply_of_comp_eq (h g : G) {ξ ξ' : (∀ τ, BoundedSSYT (N τ) (μ τ)) → S}

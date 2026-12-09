@@ -51,7 +51,8 @@ alternant identity for `prodSchurMatrix`, and identifying `Matrix.trace (prodSch
   factorization, and the untwisted Weyl character alternant identity for arbitrary (possibly
   singular) diagonal families.
 * `TauCeti.DualWeylModule.coe_prodSchurRep_eq_kroneckerPi`,
-  `TauCeti.DualWeylModule.coe_prodSchurRep_apply`, and
+  `TauCeti.DualWeylModule.coe_prodSchurRep_apply`,
+  `TauCeti.DualWeylModule.coe_prodSchurRep_map_mul`, and
   `TauCeti.DualWeylModule.coe_prodSchurRep_mulSingle`: matrix formulas for `prodSchurRep`.
 * `TauCeti.DualWeylModule.trace_prodSchurRep_eq_prodSchurChar`: the trace of `prodSchurRep μ e g`
   equals `prodSchurChar N μ e g`.
@@ -248,6 +249,15 @@ theorem coe_prodSchurRep_apply [DecidableEq Φ] (μ : Φ → YoungDiagram) (e : 
       (∏ τ : Φ, ((GeneralLinearGroup.det (g τ) ^ e τ : Rˣ) : R)) •
         prodSchurMatrix μ (fun τ ↦ (g τ : Matrix (Fin (N τ)) (Fin (N τ)) R)) := by
   simp only [coe_prodSchurRep_eq_kroneckerPi, coe_schurRep_apply, kroneckerPi_smul, prodSchurMatrix]
+
+/-- Composing `prodSchurRep μ e` with a group homomorphism `π : G →* ∏ τ, GL (Fin (N τ)) R` is
+multiplicative on underlying matrices: `ρ(π(x y)) = ρ(π(x)) ρ(π(y))`. -/
+theorem coe_prodSchurRep_map_mul [DecidableEq Φ] {μ : Φ → YoungDiagram} {e : Φ → ℤ}
+    [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))] {G : Type*} [Group G]
+    {π : G →* ∀ τ, GL (Fin (N τ)) R} (x y : G) :
+    (prodSchurRep μ e (π (x * y))).val =
+      (prodSchurRep μ e (π x)).val * (prodSchurRep μ e (π y)).val := by
+  rw [map_mul, map_mul, Units.val_mul]
 
 /-- Evaluating `prodSchurRep` on a single-coordinate group element `Pi.mulSingle τ₀ k` gives a
 Kronecker product equal to `1` at every place `τ ≠ τ₀` and `schurRep (μ τ₀) (e τ₀) k` at `τ₀`. -/
