@@ -36,15 +36,6 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
 
 omit [CompleteSpace E] in
-private theorem norm_integral_Ici_smul_laplace_le {g : ℝ → E} (hg : IntegrableOn g (Ici 0))
-    {z : ℂ} (hz : 0 ≤ z.re) :
-    ‖∫ s : ℝ in Ici 0, exp (-z * s) • g s‖ ≤ ∫ s : ℝ in Ici 0, ‖g s‖ := by
-  apply norm_integral_le_of_norm_le hg.norm
-  filter_upwards [ae_restrict_mem measurableSet_Ici] with s hs
-  rw [norm_smul]
-  exact mul_le_of_le_one_left (norm_nonneg _) (norm_exp_neg_mul_ofReal_le_one hz hs)
-
-omit [CompleteSpace E] in
 private theorem integral_Ici_smul_laplace_sub {f g : ℝ → E}
     (hf : IntegrableOn f (Ici 0)) (hg : IntegrableOn g (Ici 0)) {z : ℂ} (hz : 0 ≤ z.re) :
     (∫ s : ℝ in Ici 0, exp (-z * s) • f s) - (∫ s : ℝ in Ici 0, exp (-z * s) • g s) =
@@ -124,8 +115,9 @@ theorem tendsto_integral_Ici_smul_cexp_neg_mul_cocompact {f : ℝ → E}
     mem_inf_of_right (by simp)
   filter_upwards [(Metric.tendsto_nhds.mp hl) (ε / 2) (half_pos hε), hhalfPlane] with z hz hre
   rw [dist_zero_right] at hz ⊢
-  have hdiff := norm_integral_Ici_smul_laplace_le (hf.sub hg) hre
-  simp only [Pi.sub_apply] at hdiff
+  have hdiff := norm_setIntegral_Ici_laplace_le (f := f - g) (μ := volume) hre (by
+    simpa only [neg_zero, zero_mul, Real.exp_zero, one_mul] using (hf.sub hg).norm)
+  simp only [neg_zero, zero_mul, Real.exp_zero, one_mul, Pi.sub_apply] at hdiff
   rw [← integral_Ici_smul_laplace_sub hf hg hre] at hdiff
   have htri := norm_le_norm_sub_add (∫ s : ℝ in Ici 0, exp (-z * s) • f s)
     (∫ s : ℝ in Ici 0, exp (-z * s) • g s)

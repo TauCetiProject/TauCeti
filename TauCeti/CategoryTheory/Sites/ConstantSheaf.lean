@@ -42,9 +42,15 @@ Separately, since the constant sheaf functor is left adjoint to sections over a 
 * `CategoryTheory.toSheafify_app_const_comp_map`: restricting the image of `A` in the sections
   of the constant sheaf over `U` to `V` gives its image over `V`; its elementwise form is
   `CategoryTheory.toSheafify_app_const_map_apply`.
+* `CategoryTheory.toSheafify_comp_constantSheaf_map_hom`: the constant sheaf functor on a
+  morphism commutes with the canonical maps from the constant presheaves.
+* `CategoryTheory.constantSheaf_hom_ext`: morphisms out of a constant sheaf are determined by
+  their composites with the canonical map from the constant presheaf.
 * `CategoryTheory.Sheaf.isZero_of_isConstant_of_isZero_obj`: a constant sheaf with vanishing
   sections over a terminal object is zero.
 * `CategoryTheory.Functor.sheafPullbackConstantSheafHom`: the comparison `u^* (X_J) ⟶ X_K`.
+* `CategoryTheory.Functor.homEquiv_sheafPullbackConstantSheafHom`: the comparison is adjoint to
+  the canonical map into the sheafification.
 * `CategoryTheory.Functor.sheafPullbackConstantSheafHom_naturality`: the comparison is natural
   in `X`.
 * `CategoryTheory.Functor.sheafPullbackConstantSheafIso`: the comparison as an isomorphism, for
@@ -90,6 +96,23 @@ theorem toSheafify_app_const_map_apply {FD : D → D → Type*} {CD : D → Type
     ((constantSheaf J D).obj A).obj.map i ((toSheafify J ((Functor.const _).obj A)).app U a) =
       (toSheafify J ((Functor.const _).obj A)).app V a := by
   rw [← ConcreteCategory.comp_apply, toSheafify_app_const_comp_map]
+
+/-- On any site, the constant sheaf functor sends `f : A ⟶ B` to the sheafification of the
+constant presheaf map, so it commutes with the canonical maps from the constant presheaves. -/
+@[reassoc]
+theorem toSheafify_comp_constantSheaf_map_hom {A B : D} (f : A ⟶ B) :
+    toSheafify J ((Functor.const _).obj A) ≫ ((constantSheaf J D).map f).hom =
+      (Functor.const _).map f ≫ toSheafify J ((Functor.const _).obj B) :=
+  -- `constantSheaf J D` is by definition the constant presheaf functor followed by
+  -- sheafification.
+  (toSheafify_naturality J ((Functor.const _).map f)).symm
+
+/-- Two morphisms out of the constant sheaf with value `A` are equal if they agree after
+composing with the canonical map from the constant presheaf. -/
+theorem constantSheaf_hom_ext {A : D} {F : Sheaf J D} {f g : (constantSheaf J D).obj A ⟶ F}
+    (h : toSheafify J ((Functor.const _).obj A) ≫ f.hom =
+      toSheafify J ((Functor.const _).obj A) ≫ g.hom) : f = g :=
+  Sheaf.hom_ext (sheafify_hom_ext J _ _ F.property h)
 
 end ConstantPresheafRestriction
 
@@ -137,6 +160,16 @@ lemma homEquiv_sheafPullbackConstantSheafHom_comp (X : A) {F : Sheaf K A}
   -- The remaining identity is on the sections of the pushforward of the sheafification, whose
   -- type `simp` does not match against `Category.id_comp` syntactically.
   exact congrArg _ (Category.id_comp _)
+
+/-- The comparison `u^* (X_J) ⟶ X_K` corresponds, for the composite of sheafification and
+`u^* ⊣ u_*`, to the canonical map `X ⟶ (X_K)(u -)` into the sheafification. -/
+lemma homEquiv_sheafPullbackConstantSheafHom (X : A) :
+    ((sheafificationAdjunction J A).comp (u.sheafAdjunctionContinuous A J K)).homEquiv _ _
+      (u.sheafPullbackConstantSheafHom A J K X) =
+      Functor.whiskerLeft u.op (toSheafify K ((Functor.const Dᵒᵖ).obj X)) := by
+  have h := homEquiv_sheafPullbackConstantSheafHom_comp u A J K X (𝟙 _)
+  rw [Category.comp_id, Adjunction.homEquiv_id, sheafificationAdjunction_unit_app] at h
+  exact h
 
 /-- The comparison `u^* (X_J) ⟶ X_K` is natural in `X`. -/
 @[reassoc (attr := simp)]

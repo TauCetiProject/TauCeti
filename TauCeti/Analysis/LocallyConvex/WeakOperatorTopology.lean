@@ -9,6 +9,7 @@ public import Mathlib.Analysis.LocallyConvex.WeakOperatorTopology
 public import Mathlib.Analysis.LocallyConvex.WeakSpace
 public import TauCeti.Analysis.LocallyConvex.PointwiseConvergence
 public import TauCeti.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
+import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 
 /-!
 # Comparing the strong and weak operator topologies
@@ -24,8 +25,12 @@ pointwise-convergence closure implies weak-operator closure
 (`ContinuousLinearMapWOT.ofCLM_mem_closure_image_of_toPointwiseConvergenceCLM`,
 `ContinuousLinearMapWOT.closure_image_ofCLM_eq_of_subset_closure_toPointwiseConvergenceCLM`).
 Centralizers of sets of operators are weak-operator closed
-(`Set.isClosed_image_ofCLM_centralizer`). These facts allow strong approximation results to identify
+(`Set.isClosed_image_ofCLM_centralizer`). These facts let strong approximation results identify
 strong and weak operator closures without changing the norm topology on the original operator space.
+
+For operators from a real or complex Banach space, weak-operator Cauchy sequences are norm
+bounded (`ContinuousLinearMap.exists_norm_le_of_forall_cauchySeq_dual_apply`), as are
+weak-operator convergent sequences (`ContinuousLinearMap.exists_norm_le_of_tendsto_wot`).
 
 The two topologies have the same continuous linear functionals: every functional continuous for
 pointwise convergence is a finite sum `T ↦ ∑ x ∈ s, g x (T x)` of continuous functionals of
@@ -45,6 +50,37 @@ Corollary 5.1.3.
 public section
 
 open scoped Topology
+
+namespace ContinuousLinearMap
+
+open Filter Topology
+
+/-- A weak-operator Cauchy sequence of operators from a real or complex Banach space is
+uniformly bounded in operator norm. The codomain need not be complete. -/
+theorem exists_norm_le_of_forall_cauchySeq_dual_apply {𝕜 E F : Type*} [RCLike 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {T : ℕ → E →L[𝕜] F}
+    (hT : ∀ x (φ : StrongDual 𝕜 F), CauchySeq fun n ↦ φ (T n x)) :
+    ∃ C : ℝ, ∀ n, ‖T n‖ ≤ C := by
+  have hPointwise (x : E) : Bornology.IsBounded (Set.range fun n ↦ T n x) :=
+    TauCeti.isBounded_range_of_forall_cauchySeq (𝕜 := 𝕜) (hT x)
+  refine banach_steinhaus (g := T) fun x ↦ ?_
+  simpa only [Set.forall_mem_range] using (hPointwise x).exists_norm_le
+
+/-- A weak-operator convergent sequence of operators from a real or complex Banach space is
+uniformly bounded in operator norm. The codomain need not be complete. -/
+theorem exists_norm_le_of_tendsto_wot {𝕜 E F : Type*} [RCLike 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {T : ℕ → E →L[𝕜] F} {T₀ : E →L[𝕜] F}
+    (hT : Tendsto (fun n ↦ ContinuousLinearMapWOT.ofCLM (T n)) atTop
+      (𝓝 (ContinuousLinearMapWOT.ofCLM T₀))) :
+    ∃ C : ℝ, ∀ n, ‖T n‖ ≤ C := by
+  exact exists_norm_le_of_forall_cauchySeq_dual_apply fun x φ ↦
+    (ContinuousLinearMapWOT.tendsto_iff_forall_dual_apply_tendsto.mp hT x φ).cauchySeq
+
+end ContinuousLinearMap
 
 namespace ContinuousLinearMapWOT
 

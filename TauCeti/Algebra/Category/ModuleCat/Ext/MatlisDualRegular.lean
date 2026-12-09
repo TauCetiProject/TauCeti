@@ -33,29 +33,50 @@ left multiplication before dualizing. -/
 noncomputable def matlisDualRightRegularEnd :
     A →+* (End (ModuleCat.matlisDualOpObj R E (ModuleCat.of Aᵐᵒᵖ (ULift.{max u v} A))))ᵐᵒᵖ where
   toFun a := MulOpposite.op
-    (End.of (ModuleCat.matlisDualOpMap R E (rightRegularEnd.{a, max u v} a).asHom))
+    (End.of (ModuleCat.matlisDualOpMap R E (rightRegularEndRingEquiv.{a, max u v} a).asHom))
   map_one' := by
     apply MulOpposite.unop_injective
     apply End.ext
-    simp [-rightRegularEnd_asHom]
+    simp [-rightRegularEndRingEquiv_apply_asHom]
   map_mul' a b := by
     apply MulOpposite.unop_injective
     apply End.ext
-    simp [-rightRegularEnd_asHom]
+    simp [-rightRegularEndRingEquiv_apply_asHom]
   map_zero' := by
     apply MulOpposite.unop_injective
     apply End.ext
-    simp [-rightRegularEnd_asHom]
+    simp [-rightRegularEndRingEquiv_apply_asHom]
   map_add' a b := by
     apply MulOpposite.unop_injective
     apply End.ext
-    simp [ModuleCat.matlisDualOpMap_add, -rightRegularEnd_asHom]
+    simp [ModuleCat.matlisDualOpMap_add, -rightRegularEndRingEquiv_apply_asHom]
 
 /-- The source endomorphism is the dual of left multiplication. -/
 @[simp]
 theorem matlisDualRightRegularEnd_unop_asHom (b : A) :
     (matlisDualRightRegularEnd.{u, v, w, a} R E b).unop.asHom =
-      ModuleCat.matlisDualOpMap R E (rightRegularEnd b).asHom :=
+      ModuleCat.matlisDualOpMap R E (rightRegularEndRingEquiv b).asHom :=
   (rfl)
+
+section Algebra
+
+open scoped ModuleCat.Algebra
+
+attribute [local instance] ModuleCat.moduleOfAlgebra ModuleCat.isScalarTower_moduleOfAlgebra
+
+/-- The dual of left multiplication by `algebraMap R A r` on the right regular module is
+multiplication by `r` on its dual. -/
+theorem matlisDualRightRegularEnd_algebraMap (r : R) :
+    (matlisDualRightRegularEnd.{u, v, w, a} R E (algebraMap R A r)).unop.asHom = r • 𝟙 _ := by
+  rw [matlisDualRightRegularEnd_unop_asHom]
+  refine ModuleCat.matlisDualOpMap_eq_smul_id R E r _ fun x ↦ ULift.ext ?_
+  -- `R` acts on the bundled module through the algebra map (`ModuleCat.moduleOfAlgebra`). We
+  -- unfold this by `change` rather than by rewriting with `algebraMap_smul`: elaborating that
+  -- lemma at the unbundled type `ULift A` picks the `ULift` module instance, so its `r • x`
+  -- does not syntactically match the `moduleOfAlgebra` action in the goal.
+  change _ = (algebraMap R Aᵐᵒᵖ r • x).down
+  simp [Algebra.commutes, MulOpposite.algebraMap_apply]
+
+end Algebra
 
 end TauCeti

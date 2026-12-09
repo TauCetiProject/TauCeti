@@ -80,77 +80,13 @@ namespace YoungTableau
 
 variable {μ : YoungDiagram}
 
-/-! ### Counting the labels of a tableau by row -/
-
-/-- The number of labels below `m` that the `μ`-tableau `t` places in one of its first `i + 1`
-rows.  It depends on `t` only through its tabloid. -/
-def rowCount (t : YoungTableau μ) (m i : ℕ) : ℕ :=
-  (Finset.univ.filter fun k : Fin μ.card ↦ (k : ℕ) < m ∧ rowIndex t k ≤ i).card
-
-theorem rowCount_congr {t u : YoungTableau μ} (h : rowIndex t = rowIndex u) (m i : ℕ) :
-    rowCount t m i = rowCount u m i := by
-  rw [rowCount, rowCount, h]
-
-/-- Passing from the labels below `k` to the labels below `k + 1` adds the label `k` itself. -/
-theorem rowCount_succ (t : YoungTableau μ) (k : Fin μ.card) (i : ℕ) :
-    rowCount t ((k : ℕ) + 1) i = rowCount t (k : ℕ) i + if rowIndex t k ≤ i then 1 else 0 := by
-  classical
-  have hsingle : (if rowIndex t k ≤ i then 1 else 0) =
-      ∑ x : Fin μ.card, if x = k then (if rowIndex t x ≤ i then 1 else 0) else 0 := by
-    simp
-  rw [rowCount, rowCount, Finset.card_filter, Finset.card_filter, hsingle,
-    ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun x _ ↦ ?_
-  rcases lt_trichotomy (x : ℕ) (k : ℕ) with h | h | h
-  · have hx : x ≠ k := fun he ↦ absurd (congrArg Fin.val he) h.ne
-    simp [h, Nat.lt_succ_of_lt h, hx]
-  · have hx : x = k := Fin.ext h
-    subst hx
-    simp
-  · have hx : x ≠ k := fun he ↦ absurd (congrArg Fin.val he) h.ne'
-    simp [Nat.not_lt.mpr h.le, Nat.not_lt.mpr h, hx]
-
-/-- **The counts determine the rows.**  A tableau puts a label in the first row for which the
-count jumps. -/
-theorem rowIndex_eq_of_rowCount_eq {t u : YoungTableau μ}
-    (h : ∀ m ≤ μ.card, ∀ i < μ.colLen 0, rowCount t m i = rowCount u m i) :
-    rowIndex t = rowIndex u := by
-  funext k
-  have key : ∀ i < μ.colLen 0, (rowIndex t k ≤ i ↔ rowIndex u k ≤ i) := by
-    intro i hi
-    have h1 := h ((k : ℕ) + 1) k.isLt i hi
-    rw [rowCount_succ, rowCount_succ, h (k : ℕ) k.isLt.le i hi] at h1
-    have h2 : (if rowIndex t k ≤ i then 1 else 0) = if rowIndex u k ≤ i then (1 : ℕ) else 0 :=
-      Nat.add_left_cancel h1
-    constructor
-    · intro hp
-      by_contra hq
-      rw [ite_eq_left hp, ite_eq_right hq] at h2
-      exact absurd h2 one_ne_zero
-    · intro hq
-      by_contra hp
-      rw [ite_eq_right hp, ite_eq_left hq] at h2
-      exact absurd h2 zero_ne_one
-  exact le_antisymm ((key (rowIndex u k) (rowIndex_lt_colLen_zero u k)).mpr le_rfl)
-    ((key (rowIndex t k) (rowIndex_lt_colLen_zero t k)).mp le_rfl)
-
 /-! ### The dominance order on tabloids -/
-
-/-- **The dominance order on tabloids.** The tabloid of `t` dominates the tabloid of `u` when, for
-every `m` and `i`, the labels below `m` that `t` puts in its first `i + 1` rows are at least as
-many as those that `u` does. -/
-def TabloidDominates (t u : YoungTableau μ) : Prop :=
-  ∀ m i : ℕ, rowCount u m i ≤ rowCount t m i
-
-theorem tabloidDominates_refl (t : YoungTableau μ) : TabloidDominates t t := fun _ _ ↦ le_rfl
-
-theorem TabloidDominates.trans {t u v : YoungTableau μ} (h : TabloidDominates t u)
-    (h' : TabloidDominates u v) : TabloidDominates t v := fun m i ↦ (h' m i).trans (h m i)
 
 /-- **Dominance depends on the tableaux only through their tabloids.** -/
 theorem tabloidDominates_congr {t t' u u' : YoungTableau μ} (ht : tabloid t = tabloid t')
     (hu : tabloid u = tabloid u') : TabloidDominates t u ↔ TabloidDominates t' u' := by
   rw [tabloid_eq_iff_rowIndex_eq] at ht hu
+  rw [tabloidDominates_iff, tabloidDominates_iff]
   exact forall_congr' fun m ↦ forall_congr' fun i ↦ by
     rw [rowCount_congr ht m i, rowCount_congr hu m i]
 
@@ -158,7 +94,8 @@ theorem tabloidDominates_congr {t t' u u' : YoungTableau μ} (ht : tabloid t = t
 theorem TabloidDominates.antisymm {t u : YoungTableau μ} (h : TabloidDominates t u)
     (h' : TabloidDominates u t) : tabloid t = tabloid u :=
   tabloid_eq_iff_rowIndex_eq.mpr
-    (rowIndex_eq_of_rowCount_eq fun m _ i _ ↦ le_antisymm (h' m i) (h m i))
+    (rowIndex_eq_of_rowCount_eq fun m _ i _ ↦ le_antisymm (tabloidDominates_iff.mp h' m i)
+      (tabloidDominates_iff.mp h m i))
 
 /-- A numerical refinement of dominance: the total of all the counts that can differ.  Dominance
 increases it, and a dominating tableau of no greater weight has the same rows
@@ -172,16 +109,17 @@ private theorem rowWeight_congr {t u : YoungTableau μ} (h : rowIndex t = rowInd
 
 private theorem rowWeight_le_of_tabloidDominates {t u : YoungTableau μ} (h : TabloidDominates t u) :
     rowWeight u ≤ rowWeight t :=
-  Finset.sum_le_sum fun m _ ↦ Finset.sum_le_sum fun i _ ↦ h m i
+  Finset.sum_le_sum fun m _ ↦ Finset.sum_le_sum fun i _ ↦ tabloidDominates_iff.mp h m i
 
 /-- **Dominance with no gain of weight is equality of tabloids.** -/
 private theorem rowIndex_eq_of_tabloidDominates {t u : YoungTableau μ} (h : TabloidDominates t u)
     (hw : rowWeight t ≤ rowWeight u) : rowIndex u = rowIndex t := by
   have hinner := (Finset.sum_eq_sum_iff_of_le
-    fun m (_ : m ∈ Finset.range (μ.card + 1)) ↦ Finset.sum_le_sum fun i _ ↦ h m i).mp
+    fun m (_ : m ∈ Finset.range (μ.card + 1)) ↦
+      Finset.sum_le_sum fun i _ ↦ tabloidDominates_iff.mp h m i).mp
       (le_antisymm (rowWeight_le_of_tabloidDominates h) hw)
   refine rowIndex_eq_of_rowCount_eq fun m hm i hi ↦ ?_
-  exact (Finset.sum_eq_sum_iff_of_le fun i _ ↦ h m i).mp
+  exact (Finset.sum_eq_sum_iff_of_le fun i _ ↦ tabloidDominates_iff.mp h m i).mp
     (hinner m (Finset.mem_range.mpr (Nat.lt_succ_of_le hm))) i (Finset.mem_range.mpr hi)
 
 /-! ### A column permutation lowers the tabloid of a standard tableau -/
@@ -216,18 +154,19 @@ theorem tabloidDominates_relabel_of_mem_colSubgroup (T : StandardYoungTableau μ
     TabloidDominates T.toTableau (relabel q T.toTableau) := by
   classical
   have hcol : ∀ k, colIndex T.toTableau (q k) = colIndex T.toTableau k := mem_colSubgroup.mp hq
-  intro m i
+  refine tabloidDominates_iff.mpr fun m i ↦ ?_
   -- index the labels of the relabelled tableau by their preimages
   have hreindex : rowCount (relabel q T.toTableau) m i =
       (Finset.univ.filter fun x : Fin μ.card ↦
         ((q x : Fin μ.card) : ℕ) < m ∧ rowIndex T.toTableau x ≤ i).card := by
+    rw [rowCount_def]
     refine Finset.card_equiv (q⁻¹ : Equiv.Perm (Fin μ.card)) fun k ↦ ?_
     simp [rowIndex_relabel]
   -- both counts split over the columns of `T`
   have hmemJ : ∀ x : Fin μ.card,
       colIndex T.toTableau x ∈ Finset.image (colIndex T.toTableau) Finset.univ := fun x ↦
     Finset.mem_image_of_mem _ (Finset.mem_univ x)
-  rw [hreindex, rowCount,
+  rw [hreindex, rowCount_def,
     Finset.card_eq_sum_card_fiberwise (f := colIndex T.toTableau)
       (t := Finset.image (colIndex T.toTableau) Finset.univ) fun x _ ↦ hmemJ x,
     Finset.card_eq_sum_card_fiberwise (f := colIndex T.toTableau)

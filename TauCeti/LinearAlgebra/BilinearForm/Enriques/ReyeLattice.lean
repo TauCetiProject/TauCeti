@@ -395,7 +395,7 @@ private theorem reyeLatticeIsometry_apply (x : s.reyeLattice) :
   rw [reyeLatticeIsometry, Basis.isometryEquivOfToMatrixEq_apply]
   refine LinearMap.congr_fun (s.normalBasis.ext (f₁ := (s.normalBasis.equiv 𝔟 (.refl _) :
     s.reyeLattice →ₗ[ℤ] 𝕃)) fun a ↦ ?_) x
-  rw [LinearEquiv.coe_coe, Basis.equiv_apply, normalBasis_apply, ← ofModel_basis,
+  rw [LinearEquiv.coe_toLinearMap, Basis.equiv_apply, normalBasis_apply, ← ofModel_basis,
     ← LinearMap.comp_apply, toModel_comp_ofModel, Equiv.refl_apply, LinearMap.id_apply]
 
 /-- The inclusion in `U ⊕ E₇(-1) ⊕ ⟨-2⟩` of the isotropic basis vector `e` or `f` of `U`. -/

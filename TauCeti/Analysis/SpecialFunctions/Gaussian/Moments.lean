@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
+public import TauCeti.MeasureTheory.Integral.Gamma
 
 import Mathlib.MeasureTheory.Integral.Gamma
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
@@ -19,6 +20,7 @@ criterion and closed-form evaluations of the monomial moments
 `integral_rpow_mul_exp_neg_mul_rpow` to natural powers and simplifying even and odd orders to
 elementary factorial expressions. Folding the real line onto `(0, ∞)` doubles the even moments,
 which gives the even moments over the whole line.
+The whole-line absolute real-power moments are also characterized and evaluated.
 
 ## Main results
 
@@ -44,6 +46,20 @@ open MeasureTheory Set
 open scoped ENNReal Nat
 
 namespace TauCeti
+
+/-- The scaled Gaussian Gamma integrand is integrable exactly when `-1 < q` and `0 < b`. -/
+theorem integrable_abs_rpow_mul_exp_neg_mul_sq_iff {q b : ℝ} :
+    Integrable (fun x : ℝ => |x| ^ q * Real.exp (-b * x ^ 2)) ↔ -1 < q ∧ 0 < b := by
+  simpa only [Real.rpow_two, sq_abs] using
+    (integrable_abs_rpow_mul_exp_neg_mul_abs_rpow_iff (p := 2) (q := q) (b := b) two_pos)
+
+/-- The two-sided Gamma integral with a scaled Gaussian exponential, when `-1 < q` and `0 < b`. -/
+theorem integral_abs_rpow_mul_exp_neg_mul_sq {q b : ℝ} (hq : -1 < q) (hb : 0 < b) :
+    ∫ x : ℝ, |x| ^ q * Real.exp (-b * x ^ 2) =
+      b ^ (-(q + 1) / 2) * Real.Gamma ((q + 1) / 2) := by
+  have h := integral_abs_rpow_mul_exp_neg_mul_abs_rpow (p := 2) two_pos hq hb
+  simpa only [Real.rpow_two, sq_abs, div_self (by norm_num : (2 : ℝ) ≠ 0),
+    one_mul] using h
 
 /-- The monomial Gaussian weight `x ↦ x ^ k * exp (-b * x ^ 2)` is integrable on `(0, ∞)` if and
 only if `0 < b`. -/

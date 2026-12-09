@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import TauCeti.RepresentationTheory.LinearCharacter.Filtration.Basic
+public import TauCeti.RepresentationTheory.QuotSMulTop
 
 /-!
 # The character filtration of a lattice and of its finite levels
@@ -98,18 +99,18 @@ variable (I : Ideal R)
 intersection of the preimages of the corresponding terms for the finite levels `U ⧸ I ^ m U`. -/
 theorem charFiltration_eq_iInf_comap_pow_smul_top [IsHausdorff I U] (n i : ℕ) :
     ρ.charFiltration χ n i =
-      ⨅ m : ℕ, ((ρ.quotient (I ^ m • ⊤) fun g ↦
-        Submodule.smul_top_le_comap_smul_top _ (ρ g)).charFiltration χ n i).comap
-          (I ^ m • ⊤ : Submodule R U).mkQ :=
-  charFiltration_eq_iInf_comap_mkQ _ _ (IsHausdorff.iInf_pow_smul ‹_›) n i
+      ⨅ m : ℕ, ((ρ.quotientSMulTop (I ^ m)).charFiltration χ n i).comap
+          (I ^ m • ⊤ : Submodule R U).mkQ := by
+  simp only [quotientSMulTop_def]
+  exact charFiltration_eq_iInf_comap_mkQ _ _ (IsHausdorff.iInf_pow_smul ‹_›) n i
 
 /-- On an `I`-adically separated module, if the character filtration of every finite level
 `U ⧸ I ^ m U` has `i`-th term everything, then so does the character filtration of `U`. -/
 theorem charFiltration_eq_top_of_isHausdorff [IsHausdorff I U] {n i : ℕ}
-    (h : ∀ m : ℕ, (ρ.quotient (I ^ m • ⊤) fun g ↦
-      Submodule.smul_top_le_comap_smul_top _ (ρ g)).charFiltration χ n i = ⊤) :
-    ρ.charFiltration χ n i = ⊤ :=
-  charFiltration_eq_top_of_forall_quotient _ _ (IsHausdorff.iInf_pow_smul ‹_›) h
+    (h : ∀ m : ℕ, (ρ.quotientSMulTop (I ^ m)).charFiltration χ n i = ⊤) :
+    ρ.charFiltration χ n i = ⊤ := by
+  simp only [quotientSMulTop_def] at h
+  exact charFiltration_eq_top_of_forall_quotient _ _ (IsHausdorff.iInf_pow_smul ‹_›) h
 
 end Adic
 
@@ -151,8 +152,7 @@ for every `m`. -/
 theorem charFiltration_eq_top_of_isHausdorff_of_span_range_eq_top (I : Ideal R) [IsHausdorff I U]
     (f : IntertwiningMap ρ (σ.restrictScalars R)) (hspan : Submodule.span S (Set.range f) = ⊤)
     {n i : ℕ}
-    (h : ∀ m : ℕ, (ρ.quotient (I ^ m • ⊤) fun g ↦
-      Submodule.smul_top_le_comap_smul_top _ (ρ g)).charFiltration χ n i = ⊤) :
+    (h : ∀ m : ℕ, (ρ.quotientSMulTop (I ^ m)).charFiltration χ n i = ⊤) :
     σ.charFiltration ((Units.map (algebraMap R S : R →* S)).comp χ) n i = ⊤ :=
   charFiltration_eq_top_of_span_range_eq_top f hspan (charFiltration_eq_top_of_isHausdorff I h)
 

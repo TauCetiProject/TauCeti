@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.TotalComplex.MappingCone
 import TauCeti.Algebra.Homology.ComplexShape.Signs
 import TauCeti.Algebra.Homology.TotalComplex.AcyclicAssembly
+import TauCeti.Algebra.Homology.TotalComplex.Basic
 
 /-!
 # Coaugmentations of integer-indexed total complexes
@@ -105,8 +106,9 @@ lemma isIso_totalCoaugmentationUpInt_single [HasZeroObject C] (E : CochainComple
   let S : HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up ℤ) :=
     (HomologicalComplex.single _ (ComplexShape.up ℤ) 0).obj E
   have (n : ℤ) : IsIso (S.ιTotal (ComplexShape.up ℤ) 0 n n (by simp)) :=
-    isIso_ιTotal_of_isZero S 0 (fun p hp ↦
-      HomologicalComplex.isZero_single_obj_X _ _ _ _ hp) (by simp)
+    S.isIso_ιTotal_of_isZero (ComplexShape.up ℤ) 0 (fun p hp ↦
+      HomologicalComplex.isZero_single_obj_X _ _ _ _ hp)
+      (fun _ _ h ↦ by simpa only [ComplexShape.π_def, add_right_inj] using h) (by simp)
   have (n : ℤ) : IsIso ((totalCoaugmentationUpInt S
       (HomologicalComplex.singleObjXSelf _ 0 E).inv (by
         rw [HomologicalComplex.single_obj_d, comp_zero])).f n) := by
@@ -156,7 +158,8 @@ theorem quasiIso_totalCoaugmentationUpInt
     have := hrows q
     rw [he] at this
     exact (quasiIso_iff_comp_left e.inv _).1 this
-  have := quasiIso_total_map_of_rows_up_int φ hS hfin hφrows
+  have := quasiIso_total_map_of_finite_antidiagonals φ hS hfin
+    (.inr fun q ↦ (quasiIso_flipFunctor_map_f_iff φ q).2 (hφrows q))
   let α : E ⟶ S.total (ComplexShape.up ℤ) :=
     S.totalCoaugmentationUpInt (HomologicalComplex.singleObjXSelf _ 0 E).inv (by
       rw [HomologicalComplex.single_obj_d, comp_zero])

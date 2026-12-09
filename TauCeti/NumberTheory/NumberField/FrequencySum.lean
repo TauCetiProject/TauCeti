@@ -44,8 +44,9 @@ denominators leaves `∑ N(𝔟) ^ (-2) ≤ ζ_E(2) ≤ exp (2 [E : ℚ]) ≤ ex
   integers is at most `(64 · 38) ^ f`.
 * `NumberField.sum_prod_inv_max_one_pow_six_mul_inv_absNorm_denIdeal_pow_three_le`: the bound
   above.
-* `NumberField.sum_prod_inv_pow_mul_min_one_pow_six_mul_prod_inv_rpow_le`: the scaled bound for
-  elements integral outside a finite set of finite places, using the product formula.
+* `sum_prod_inv_pow_mul_min_one_pow_six_mul_prod_inv_rpow_mul_inv_prod_max_one_pow_three_le`:
+  the scaled bound for elements integral outside a finite set of finite places, using the product
+  formula.
 
 ## Implementation notes
 
@@ -484,10 +485,9 @@ private theorem frequencyWeight_le [IsTotallyComplex E] {T : Finset (FinitePlace
       (∏ v : InfinitePlace E, ‖c v‖⁻¹ ^ k * B ^ 6) *
         ∏ v : InfinitePlace E, (max 1 (v y))⁻¹ ^ 6 := by
   obtain rfl | hy₀ := eq_or_ne y 0
-  · have : Nonempty (InfinitePlace E) := inferInstance
-    simp only [map_zero, mul_zero, inv_zero, min_eq_right zero_le_one, zero_pow (by decide : 6 ≠ 0),
-      Finset.prod_const, Finset.card_univ, zero_pow Fintype.card_ne_zero, zero_mul,
-      max_eq_left zero_le_one, inv_one, one_pow, mul_one]
+  · -- Every archimedean decay factor vanishes, and there is at least one infinite place.
+    suffices 0 ≤ ∏ v : InfinitePlace E, ‖c v‖⁻¹ ^ k * B ^ 6 by
+      simpa [Fintype.card_ne_zero] using this
     positivity
   · -- The archimedean product cancels the inverse place norms in the power `k`.
     have hv (v : InfinitePlace E) : 0 < v y := by
@@ -526,8 +526,8 @@ and archimedean decay `r^k min(1,r)^6` at `r = (‖cᵥ‖ |y|ᵥ)⁻¹`, have t
 below at `1`; integrality outside `T` makes this the absolute norm of the denominator ideal.
 Including zero has no effect, since the totalized decay factor is zero there. The required
 bound on `b ^ 3` holds in particular when `b ≥ 1000`. -/
-theorem sum_prod_inv_pow_mul_min_one_pow_six_mul_prod_inv_rpow_le [IsTotallyComplex E]
-    (T : Finset (FinitePlace E)) (X : Finset E)
+theorem sum_prod_inv_pow_mul_min_one_pow_six_mul_prod_inv_rpow_mul_inv_prod_max_one_pow_three_le
+    [IsTotallyComplex E] (T : Finset (FinitePlace E)) (X : Finset E)
     (k : ℕ) {c : InfinitePlace E → ℂ} {x : InfinitePlace E → ℝ} {B b : ℝ}
     (hb : 64 * 38 * Real.exp 4 ≤ b ^ 3) (hB : 1 ≤ B)
     (hx : ∀ v, ‖c v‖⁻¹ ≤ min (x v) B) (hX : ∀ y ∈ X, ∀ v ∉ T, v y ≤ 1) :

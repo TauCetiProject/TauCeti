@@ -14,21 +14,36 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iw
 
 import Mathlib.Topology.Algebra.Valued.ValuedField
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.BaseChange
+import TauCeti.LinearAlgebra.Matrix.Triangular
+import TauCeti.RingTheory.Valuation.Integers
 import TauCeti.RingTheory.Valuation.ValuationSubring
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
 
 /-!
-# Topology of pro-`p` Iwahori subgroups of `GL_m` over a valued field
+# Topology of Iwahori and pro-`p` Iwahori subgroups of `GL_m` over a valued field
 
 Let `K` be a valued field with valuation `v : Valuation K Γ₀` and valuation subring `𝒪`, and let
 `m` be a finite linearly ordered index type. This file characterizes membership in the image
-`I₁ ⊆ GL_m(K)` of `TauCeti.iwahoriOne m 𝒪` directly in terms of `Valued.v`, and establishes its
-openness and compactness:
+`I₁ ⊆ GL_m(K)` of `TauCeti.iwahoriOne m 𝒪` directly in terms of `Valued.v`, and establishes the
+openness and compactness of both `I₁` and the full Iwahori subgroup `TauCeti.iwahori m 𝒪`:
 
 * `TauCeti.mem_map_iwahoriOne_iff_valued`: membership in `I₁` expressed via `Valued.v`.
+* `TauCeti.map_mem_map_iwahoriOne_of_forall_valuation_eq`: valuation-preserving endomorphisms
+  preserve membership in `I₁`.
 * `TauCeti.isOpen_map_iwahoriOne`: `I₁` is an open (hence closed) subgroup of `GL_m(K)`.
 * `TauCeti.isCompact_map_iwahoriOne`: when `𝒪` is compact, `I₁` is compact in `GL_m(K)`.
 * `TauCeti.finite_residueField_of_compactSpace_map_iwahoriOne`: compactness of `I₁`
   implies finiteness of the residue field of `𝒪` whenever `m` has `a < b`.
+* `TauCeti.isOpen_map_iwahori`: the full Iwahori subgroup `iwahori m 𝒪` is open in `GL_m(K)`.
+* `TauCeti.isCompact_map_iwahori`: when `𝒪` is compact, `iwahori m 𝒪` is compact in `GL_m(K)`.
+* `TauCeti.eventually_diagGL_pow_inv_mul_mul_mem_of_mem_nhds_one`: inverse conjugation by powers
+  of a strictly dominant diagonal matrix contracts lower unitriangular matrices into any
+  neighbourhood of `1` in `GL_m(K)`.
+
+`TauCeti.isOpen_map_iwahori` and `TauCeti.isCompact_map_iwahori` are adapted from `grh-lean`
+(https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic PBC), `src/Lib/LocalGL/Iwahori/ParahoricStructure.lean`.
 -/
 
 public section
@@ -50,51 +65,33 @@ theorem mem_map_iwahoriOne_iff_valued {g : GL m K} :
   have heq := Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))
   simp only [mem_map_iwahoriOne_iff, heq.le_one_iff_le_one.symm, heq.lt_one_iff_lt_one.symm]
 
+/-- A valuation-preserving ring endomorphism `σ : K →+* K` maps the pro-`p` Iwahori subgroup `I₁`
+into itself. -/
+theorem map_mem_map_iwahoriOne_of_forall_valuation_eq {σ : K →+* K}
+    (hv : ∀ x : K, Valued.v (σ x) = Valued.v x) {g : GL m K}
+    (hg : g ∈ (iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+      (GeneralLinearGroup.map (algebraMap _ K))) :
+    GeneralLinearGroup.map σ g ∈ (iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+      (GeneralLinearGroup.map (algebraMap _ K)) :=
+  (((Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))).symm.comap σ).trans
+    ((Valuation.IsEquiv.of_eq (Valuation.ext hv)).trans
+      (Valuation.isEquiv_valuation_valuationSubring
+        (Valued.v (R := K))))).map_mem_map_iwahoriOne_iff.mpr hg
+
 /-- The pro-`p` Iwahori subgroup `I₁` is an open subgroup of `GL m K`. -/
 theorem isOpen_map_iwahoriOne :
     IsOpen ((iwahoriOne m (Valued.v (R := K)).valuationSubring).map
       (GeneralLinearGroup.map (algebraMap _ K)) : Set (GL m K)) := by
-  have hopen_le : IsOpen {x : K | Valued.v x ≤ (1 : Γ₀)} := Valued.isOpen_integer K
-  have hopen_lt : IsOpen {x : K | Valued.v x < (1 : Γ₀)} := by
-    have hball : IsOpen {x : K | (Valued.v (R := K)).restrict x < 1} := Valued.isOpen_ball K 1
-    simpa [Valuation.restrict_lt_iff] using hball
-  have hset : ((iwahoriOne m (Valued.v (R := K)).valuationSubring).map
-        (GeneralLinearGroup.map (algebraMap _ K)) : Set (GL m K)) =
-      (⋂ i : m, ⋂ j : m, {g : GL m K | Valued.v (g i j) ≤ 1}) ∩
-      (⋂ i : m, ⋂ j : m, ⋂ (_ : j < i), {g : GL m K | Valued.v (g i j) < 1}) ∩
-      (⋂ i : m, {g : GL m K | Valued.v (g i i - 1) < 1}) := by
-    ext g
-    simp only [SetLike.mem_coe, mem_map_iwahoriOne_iff_valued, Set.mem_inter_iff, Set.mem_iInter,
-      Set.mem_ofPred_eq, and_assoc]
-  rw [hset]
-  have hcont (i j : m) : Continuous fun g : GL m K ↦ (g : Matrix m m K) i j := by fun_prop
-  refine (IsOpen.inter ?_ ?_).inter ?_
-  · exact isOpen_iInter_of_finite fun i ↦ isOpen_iInter_of_finite fun j ↦
-      hopen_le.preimage (hcont i j)
-  · exact isOpen_iInter_of_finite fun i ↦ isOpen_iInter_of_finite fun j ↦
-      isOpen_iInter_of_finite fun _ ↦ hopen_lt.preimage (hcont i j)
-  · exact isOpen_iInter_of_finite fun i ↦
-      hopen_lt.preimage ((hcont i i).sub continuous_const)
+  rw [← comap_generalLinearGroupMap_residue_upperUnitriangularGroup]
+  exact isOpen_map_comap_residue (upperUnitriangularGroup m _)
 
 /-- When the valuation subring of `K` is compact, the pro-`p` Iwahori subgroup `I₁` is compact in
 `GL m K`. -/
 theorem isCompact_map_iwahoriOne [CompactSpace (Valued.v (R := K)).valuationSubring] :
     IsCompact ((iwahoriOne m (Valued.v (R := K)).valuationSubring).map
       (GeneralLinearGroup.map (algebraMap _ K)) : Set (GL m K)) := by
-  let A := (Valued.v (R := K)).valuationSubring
-  have : IsTopologicalRing A := Subring.instIsTopologicalRing A.toSubring
-  have : CompactSpace (Matrix m m A) := Pi.compactSpace
-  have : CompactSpace (GL m A) := Units.isClosedEmbedding_embedProduct.compactSpace
-  let f := GeneralLinearGroup.map (n := m) (algebraMap A K)
-  have hf_cont : Continuous f := Continuous.generalLinearGroup_map continuous_subtypeVal
-  have hf_inj : Function.Injective f := GeneralLinearGroup.map_injective Subtype.val_injective
-  have hpre : (iwahoriOne m A : Set (GL m A)) =
-      f ⁻¹' (((iwahoriOne m A).map f : Subgroup _) : Set _) := by
-    rw [Subgroup.coe_map, Set.preimage_image_eq _ hf_inj]
-  have hclosed_I1 : IsClosed (iwahoriOne m A : Set (GL m A)) := by
-    rw [hpre]
-    exact (((iwahoriOne m A).map f).isClosed_of_isOpen isOpen_map_iwahoriOne).preimage hf_cont
-  simpa [Subgroup.coe_map] using hclosed_I1.isCompact.image hf_cont
+  rw [← comap_generalLinearGroupMap_residue_upperUnitriangularGroup]
+  exact isCompact_map_comap_residue (upperUnitriangularGroup m _)
 
 /-- When the pro-`p` Iwahori subgroup `I₁ ⊆ GL m K` is compact and `m` has a strict pair `a < b`,
 the residue field of the valuation subring is finite: reduction modulo the maximal ideal on the
@@ -131,5 +128,72 @@ theorem finite_residueField_of_compactSpace_map_iwahoriOne
         (.inr ⟨𝒪.valuation_le_one x, hab⟩)⟩, ?_⟩
     exact congrArg (IsLocalRing.residue 𝒪) <| Subtype.ext <| by simp
   exact Set.finite_univ_iff.mp (hsurj.range_eq ▸ (isCompact_range hcont).finite_of_discrete)
+
+/-- The full Iwahori subgroup `iwahori m 𝒪` is an open subgroup of `GL_m(K)`. -/
+theorem isOpen_map_iwahori :
+    IsOpen (((iwahori m (Valued.v (R := K)).valuationSubring).map
+      (GeneralLinearGroup.map (algebraMap _ K)) : Subgroup (GL m K)) : Set (GL m K)) := by
+  rw [← comap_generalLinearGroupMap_residue_upperTriangularGroup]
+  exact isOpen_map_comap_residue (upperTriangularGroup m _)
+
+/-- When `𝒪` is compact, the full Iwahori subgroup `iwahori m 𝒪` is compact in `GL_m(K)`. -/
+theorem isCompact_map_iwahori [CompactSpace (Valued.v (R := K)).valuationSubring] :
+    IsCompact (((iwahori m (Valued.v (R := K)).valuationSubring).map
+      (GeneralLinearGroup.map (algebraMap _ K)) : Subgroup (GL m K)) : Set (GL m K)) := by
+  rw [← comap_generalLinearGroupMap_residue_upperTriangularGroup]
+  exact isCompact_map_comap_residue (upperTriangularGroup m _)
+
+/-- Conjugating lower-unitriangular matrices in `I₁` by `(diagGL (t ^ k))⁻¹` for a strictly dominant
+`t` contracts them uniformly into any neighborhood of `1` in `GL m K`. -/
+theorem eventually_diagGL_pow_inv_mul_mul_mem_of_mem_nhds_one [MulArchimedean Γ₀ˣ]
+    {t : m → Kˣ} (ht : StrictMono fun i ↦ (Valued.v (R := K)).valuationSubring.valuation (t i : K))
+    {U : Set (GL m K)} (hU : U ∈ nhds (1 : GL m K)) :
+    ∀ᶠ k : ℕ in Filter.atTop, ∀ l : GL m K,
+      l ∈ (iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+        (GeneralLinearGroup.map (algebraMap _ K)) →
+      (l : Matrix m m K).IsLowerTriangular → (∀ i, l i i = 1) →
+      (diagGL (t ^ k))⁻¹ * l * diagGL (t ^ k) ∈ U := by
+  classical
+  let 𝒪 := (Valued.v (R := K)).valuationSubring
+  obtain ⟨γ, hγ⟩ := exists_forall_valuation_sub_one_lt_mem_of_mem_nhds_one hU
+  have ht_v : StrictMono fun i ↦ Valued.v (t i : K) := fun i j hij ↦
+    (Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))).lt_iff_lt.mpr (ht hij)
+  filter_upwards [(Valued.v (R := K)).eventually_inv_mul_pow_lt ht_v γ] with k hk l hl_mem hl_low
+    hl_diag
+  have hbound (g : GL m K)
+      (hg_mem : g ∈ (iwahoriOne m 𝒪).map (GeneralLinearGroup.map (algebraMap 𝒪 K)))
+      (hg_low : (g : Matrix m m K).IsLowerTriangular) (hg_diag : ∀ i, g i i = 1) (i j : m) :
+      Valued.v ((((diagGL (t ^ k))⁻¹ * g * diagGL (t ^ k) : GL m K) :
+        Matrix m m K) i j - (1 : Matrix m m K) i j) < γ := by
+    have hmul : (((diagGL (t ^ k))⁻¹ * g * diagGL (t ^ k) : GL m K) : Matrix m m K) i j =
+        ((((t i)⁻¹ * t j : Kˣ) : K) ^ k) * (g : Matrix m m K) i j := by
+      have hrew : (diagGL (t ^ k))⁻¹ * g * diagGL (t ^ k) =
+          diagGL (t ^ k)⁻¹ * g * (diagGL (t ^ k)⁻¹)⁻¹ := by simp [map_inv]
+      rw [hrew, diagGL_mul_mul_inv_apply]
+      simp only [Pi.inv_apply, Pi.pow_apply, inv_inv, Units.val_inv_eq_inv_val,
+        Units.val_pow_eq_pow_val, Units.val_mul, mul_pow]; ring
+    rcases lt_trichotomy i j with hij | rfl | hji
+    · rw [hmul, hg_low hij, mul_zero, Matrix.one_apply_ne hij.ne, sub_zero, map_zero]
+      exact Units.zero_lt γ
+    · rw [hmul, hg_diag i, mul_one, inv_mul_cancel, Units.val_one, one_pow, Matrix.one_apply_eq,
+        sub_self, map_zero]
+      exact Units.zero_lt γ
+    · rw [hmul, Matrix.one_apply_ne hji.ne', sub_zero, map_mul]
+      have hle := ((mem_map_iwahoriOne_iff_valued (g := g)).mp hg_mem).left i j
+      calc Valued.v ((((t i)⁻¹ * t j : Kˣ) : K) ^ k) * Valued.v ((g : Matrix m m K) i j)
+          ≤ Valued.v ((((t i)⁻¹ * t j : Kˣ) : K) ^ k) * 1 := mul_le_mul_of_nonneg_left hle zero_le
+        _ = Valued.v (((t i)⁻¹ * t j : Kˣ) : K) ^ k := by rw [mul_one, map_pow]
+        _ < γ := hk hji
+  let : Invertible (l : Matrix m m K) := l.invertible
+  have hinv_low : ((l⁻¹ : GL m K) : Matrix m m K).IsLowerTriangular := by
+    rw [Matrix.GeneralLinearGroup.coe_inv]
+    exact Matrix.blockTriangular_inv_of_blockTriangular hl_low
+  have hinv_diag : ∀ i, ((l⁻¹ : GL m K) : Matrix m m K) i i = 1 := fun i ↦ by
+    rw [Matrix.GeneralLinearGroup.coe_inv]
+    exact Matrix.inv_apply_diag_of_isLowerTriangular hl_low (hl_diag i)
+  have hinv_eq : (((diagGL (t ^ k))⁻¹ * l * diagGL (t ^ k))⁻¹ : GL m K) =
+      (diagGL (t ^ k))⁻¹ * l⁻¹ * diagGL (t ^ k) := by group
+  exact hγ _ (hbound l hl_mem hl_low hl_diag)
+    (hinv_eq ▸ hbound l⁻¹ (inv_mem hl_mem) hinv_low hinv_diag)
 
 end TauCeti

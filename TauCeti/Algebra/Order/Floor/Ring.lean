@@ -59,6 +59,8 @@ interval of size `2 * ⌈R / δ⌉₊ + 1` by `Int.card_Icc_neg_natCast_natCast`
 * `TauCeti.fst_add_neg_floor_mem`: translating `p` by `-⌊p.1⌋` in the first coordinate moves
   that coordinate into `[0, 1]`.
 * `Nat.cast_lt_iff_le_ceil_sub_one`: `(n : R) < a ↔ (n : R) ≤ ⌈a⌉₊ - 1` for natural `n`.
+* `Nat.filter_Ioc_floor_cast_lt`: the `n ∈ (0, ⌊x⌋₊]` with `n < x` are those of
+  `(0, ⌈x⌉₊ - 1]`.
 * `TauCeti.abs_card_Ico_ceil_sub_le`: `|#[a, ⌈y⌉) - max (y - a) 0| ≤ 1` for an integer `a`.
 * `TauCeti.card_Icc_ceil_floor_le`: `#[⌈a⌉, ⌊b⌋] ≤ b - a + 1` for `a ≤ b + 1`.
 * `TauCeti.finite_setOf_mem_Icc_natCast_mul_eq_intCast`: for `N ≠ 0`, the points `q` of
@@ -178,6 +180,19 @@ theorem _root_.Nat.cast_lt_iff_le_ceil_sub_one {R : Type*} [Ring R] [LinearOrder
     [IsStrictOrderedRing R] [FloorSemiring R] (n : ℕ) {a : R} :
     (n : R) < a ↔ (n : R) ≤ ⌈a⌉₊ - 1 := by
   rw [← Nat.lt_ceil, le_sub_iff_add_le, ← Nat.cast_add_one, Nat.cast_le, Nat.add_one_le_iff]
+
+/-- In a linearly ordered semiring with a natural floor and ceiling, the positive integers
+`n ≤ ⌊x⌋₊` with `n < x` are those of `(0, ⌈x⌉₊ - 1]`. -/
+theorem _root_.Nat.filter_Ioc_floor_cast_lt {R : Type*} [Semiring R] [LinearOrder R]
+    [FloorSemiring R] (x : R) :
+    {n ∈ Finset.Ioc 0 ⌊x⌋₊ | ((n : ℕ) : R) < x} = Finset.Ioc 0 (⌈x⌉₊ - 1) := by
+  ext n
+  simp only [Finset.mem_filter, Finset.mem_Ioc, ← Nat.lt_ceil]
+  constructor
+  · rintro ⟨⟨h0, -⟩, h⟩
+    omega
+  · rintro ⟨h0, h⟩
+    exact ⟨⟨h0, Nat.le_floor (Nat.lt_ceil.mp (by omega)).le⟩, by omega⟩
 
 /-- The number of integers in `[a, y)` is `max (y - a) 0` up to an error of at most one. -/
 theorem abs_card_Ico_ceil_sub_le {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R]

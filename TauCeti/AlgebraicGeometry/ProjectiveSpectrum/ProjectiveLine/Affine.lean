@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 
 import TauCeti.AlgebraicGeometry.AffineScheme.Factorization

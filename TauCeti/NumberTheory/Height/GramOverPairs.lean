@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import TauCeti.NumberTheory.Height.FamilyOverPairs.Basic
 import TauCeti.Analysis.InnerProductSpace.Gram.ChangeOfFamily
-import TauCeti.Analysis.Matrix.Ultra.Basic
+import TauCeti.Analysis.InnerProductSpace.Gram.Ultrametric
 import TauCeti.Data.Matrix.Block
 
 /-!
@@ -48,21 +48,17 @@ theorem norm_map_det_gram_le_of_norm_inner_sum_smul_le_one
     (hV : (ι.prime : ℝ) ^ (-b) ≤ ‖ι.iso V.det‖)
     (hpair : ∀ i j, ‖ι.iso ⟪∑ k, U i k • x k, ∑ k, V j k • x k⟫_ℂ‖ ≤ 1) :
     ‖ι.iso (Matrix.gram ℂ x).det‖ ≤ (ι.prime : ℝ) ^ (a + b) := by
-  let P : Matrix m m ℂ := of fun i j ↦ ⟪∑ k, U i k • x k, ∑ k, V j k • x k⟫_ℂ
-  have hdet : P.det = star U.det * (Matrix.gram ℂ x).det * V.det := by
-    have hconj : (U.map (starRingEnd ℂ)).det = star U.det := by
-      rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, starRingEnd_apply]
-    simp only [P, of_inner_sum_smul, det_mul, det_transpose, hconj, Matrix.gram]
-  have hnorm : ‖ι.iso P.det‖ ≤ 1 := by
-    rw [ι.iso.map_det, RingEquiv.mapMatrix_apply]
-    simpa only [prod_const_one] using
-      (norm_det_le_prod_of_norm_le (A := P.map ι.iso) (c := fun _ ↦ 1) hpair)
-  rw [hdet, map_mul, map_mul, norm_mul, norm_mul, mul_right_comm] at hnorm
+  have hnorm : ‖ι.iso (star U.det)‖ * ‖ι.iso (Matrix.gram ℂ x).det‖ * ‖ι.iso V.det‖ ≤ 1 := by
+    simpa only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, starRingEnd_apply] using
+      ι.iso.toRingHom.norm_map_star_det_mul_norm_map_det_gram_mul_norm_map_det_le_one
+        (fun i j ↦ by simpa only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe] using hpair i j)
   have hp : 0 < (ι.prime : ℝ) := by exact_mod_cast ι.fact_prime.out.pos
   have h : (ι.prime : ℝ) ^ (-(a + b)) * ‖ι.iso (Matrix.gram ℂ x).det‖ ≤ 1 := by
     rw [neg_add, Real.rpow_add hp]
-    exact (mul_le_mul_of_nonneg_right
-      (mul_le_mul hU hV (Real.rpow_nonneg hp.le _) (norm_nonneg _)) (norm_nonneg _)).trans hnorm
+    refine (mul_le_mul_of_nonneg_right
+      (mul_le_mul hU hV (Real.rpow_nonneg hp.le _) (norm_nonneg _)) (norm_nonneg _)).trans ?_
+    rw [mul_right_comm]
+    exact hnorm
   calc
     ‖ι.iso (Matrix.gram ℂ x).det‖ ≤ 1 / (ι.prime : ℝ) ^ (-(a + b)) :=
       (le_div_iff₀ (Real.rpow_pos_of_pos hp _)).2 (by simpa [mul_comm] using h)

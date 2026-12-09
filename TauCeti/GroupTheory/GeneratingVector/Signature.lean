@@ -32,7 +32,8 @@ so that an action of a group of order `n` with signature `σ` on a surface of ge
 the genus of an actual action). It decides hyperbolicity in each range of `(h, r)`; for three
 periods and quotient genus zero, `μ` is minus the orbifold Euler
 characteristic `TauCeti.orbifoldEulerChar` of the triangle group, so the spherical, Euclidean and
-hyperbolic trichotomy of triangle signatures is the sign trichotomy of `μ`.
+hyperbolic trichotomy of triangle signatures is the sign trichotomy of `μ`. The Euclidean
+signatures, with `μ(σ) = 0`, are `(1; ∅)` and four signatures of quotient genus `0`.
 
 ## Main definitions
 
@@ -62,6 +63,11 @@ hyperbolic trichotomy of triangle signatures is the sign trichotomy of `μ`.
   `TauCeti.Signature.isHyperbolic_iff_orbifoldEulerChar_neg`,
   `TauCeti.Signature.mu_eq_zero_iff_isEuclideanSignature`,
   `TauCeti.Signature.mu_neg_iff_isSphericalParameterSignature`: the triangle case.
+* `TauCeti.Signature.mu_eq_zero_iff`: the Euclidean signatures, those with `μ(σ) = 0`, are
+  `(1; ∅)`, `(0; 2, 2, 2, 2)`, `(0; 3, 3, 3)`, `(0; 2, 4, 4)` and `(0; 2, 3, 6)`.
+* `TauCeti.sum_inv_eq_card_sub_two_iff`: its genus-zero case as a statement about a multiset of
+  integers `nᵢ ≥ 2`, the angle-sum condition `∑ 1/nᵢ = k - 2` of a Euclidean `k`-gon with angles
+  `π/nᵢ`, which holds only for the rectangles and the three Euclidean triangles.
 * `TauCeti.Signature.two_le_genusOfOrder_iff`, `TauCeti.Signature.one_lt_genusOfOrder_iff`: the
   genus is at least `2` exactly when `2 ≤ n μ(σ)`, and for a positive order it exceeds `1`
   exactly when the signature is hyperbolic.
@@ -169,6 +175,13 @@ theorem periods_ofList : (ofList h l hl).periods = l.mergeSort (· ≤ ·) := by
 theorem periods_ofList_of_sortedLE (hs : l.SortedLE) : (ofList h l hl).periods = l := by
   rw [periods_ofList]
   exact List.Perm.eq_of_sortedLE List.sortedLE_mergeSort hs (List.mergeSort_perm l _)
+
+/-- The periods of `ofList h l` are a sorted list `s` exactly when `l` is a permutation of `s`. -/
+theorem periods_ofList_eq_iff {s : List ℕ} (hs : s.SortedLE) :
+    (ofList h l hl).periods = s ↔ l.Perm s := by
+  rw [periods_ofList]
+  exact ⟨fun h => h ▸ (List.mergeSort_perm l _).symm, fun h =>
+    List.Perm.eq_of_sortedLE List.sortedLE_mergeSort hs ((List.mergeSort_perm l _).trans h)⟩
 
 @[simp]
 theorem r_ofList : (ofList h l hl).r = l.length := by
@@ -390,6 +403,71 @@ theorem mu_neg_iff_isSphericalParameterSignature {a b c : ℕ} (hh : σ.h = 0)
   obtain ⟨h₁, h₂, h₃⟩ := one_le_le_le_of_periods_eq_three hp
   rw [isSphericalParameterSignature_iff h₁ h₂ h₃, mu_eq_neg_orbifoldEulerChar hh hp, neg_lt_zero]
 
+/-! ### Euclidean signatures -/
+
+/-- In quotient genus `0`, the Euclidean signatures are `(0; 2, 2, 2, 2)` and the three Euclidean
+triangle signatures. Fewer than three periods give `μ < 0`, more than four give `μ > 0`, three
+periods are the triangle case `TauCeti.Signature.mu_eq_zero_iff_isEuclideanSignature` and four are
+the case `TauCeti.Signature.isHyperbolic_iff_three_le`. -/
+private theorem mu_eq_zero_iff_of_h_eq_zero (hh : σ.h = 0) :
+    σ.mu = 0 ↔ σ.periods = [2, 2, 2, 2] ∨ σ.periods = [3, 3, 3] ∨ σ.periods = [2, 4, 4] ∨
+      σ.periods = [2, 3, 6] := by
+  have hs := σ.isChain_two_cons_periods
+  rcases hp : σ.periods with _ | ⟨a, _ | ⟨b, _ | ⟨c, _ | ⟨d, _ | ⟨e, l⟩⟩⟩⟩⟩
+  · refine iff_of_false ?_ (by simp)
+    rw [mu_eq_of_periods_eq hp, hh]
+    norm_num
+  · refine iff_of_false ?_ (by simp)
+    rw [mu_eq_of_periods_eq hp, hh]
+    have : (0 : ℚ) ≤ (a : ℚ)⁻¹ := by positivity
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, CharP.cast_eq_zero]
+    linarith
+  · refine iff_of_false ?_ (by simp)
+    rw [hp] at hs
+    simp only [List.isChain_cons_cons, List.isChain_singleton, and_true] at hs
+    rw [mu_eq_of_periods_eq hp, hh]
+    have : (0 : ℚ) < (a : ℚ)⁻¹ := inv_pos.2 (by exact_mod_cast (by omega : 0 < a))
+    have : (0 : ℚ) < (b : ℚ)⁻¹ := inv_pos.2 (by exact_mod_cast (by omega : 0 < b))
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, CharP.cast_eq_zero]
+    linarith
+  · rw [mu_eq_zero_iff_isEuclideanSignature hh hp, isEuclideanSignature_rows_iff]
+    simp
+  · rw [hp] at hs
+    simp only [List.isChain_cons_cons, List.isChain_singleton, and_true] at hs
+    have hhyp := isHyperbolic_iff_three_le hh hp
+    rw [isHyperbolic_iff] at hhyp
+    simp only [List.cons.injEq, reduceCtorEq, and_false, and_true, or_false]
+    constructor
+    · intro hμ
+      have : ¬3 ≤ d := fun hd => (hhyp.2 hd).ne' hμ
+      omega
+    · rintro ⟨rfl, rfl, rfl, rfl⟩
+      rw [mu_eq_of_periods_eq hp, hh]
+      norm_num
+  · have hr : 5 ≤ σ.r := by
+      rw [← length_periods, hp]
+      simp
+    exact iff_of_false (isHyperbolic_of_five_le_r hr).ne' (by simp)
+
+/-- **The Euclidean signatures.** The Riemann–Hurwitz quantity `μ(σ)` vanishes exactly for the
+signature `(1; ∅)` of an unramified quotient torus and the four signatures `(0; 2, 2, 2, 2)`,
+`(0; 3, 3, 3)`, `(0; 2, 4, 4)` and `(0; 2, 3, 6)`. These four are the signatures of the
+orientation-preserving halves of the groups generated by the reflections in the sides of a
+rectangle and of the three Euclidean triangles with angles `π/a`, `π/b`, `π/c`. -/
+theorem mu_eq_zero_iff :
+    σ.mu = 0 ↔ σ.h = 1 ∧ σ.periods = [] ∨
+      σ.h = 0 ∧ (σ.periods = [2, 2, 2, 2] ∨ σ.periods = [3, 3, 3] ∨ σ.periods = [2, 4, 4] ∨
+        σ.periods = [2, 3, 6]) := by
+  rcases (by omega : σ.h = 0 ∨ σ.h = 1 ∨ 2 ≤ σ.h) with hh | hh | hh
+  · simp only [hh, zero_ne_one, false_and, true_and, false_or]
+    exact mu_eq_zero_iff_of_h_eq_zero hh
+  · simp only [hh, true_and, one_ne_zero, false_and, or_false]
+    refine ⟨fun hμ => ?_, fun hp => by simp [mu_eq_of_periods_eq hp, hh]⟩
+    have hr : ¬0 < σ.r := fun hr => ((isHyperbolic_iff_r_pos hh).2 hr).ne' hμ
+    rw [← List.length_eq_zero_iff, length_periods]
+    omega
+  · exact iff_of_false (isHyperbolic_of_two_le_h hh).ne' (by rintro (⟨h1, -⟩ | ⟨h0, -⟩) <;> omega)
+
 /-! ### The genus of an action -/
 
 variable (σ)
@@ -450,5 +528,46 @@ example : ofList 0 [7, 2, 3] (by simp) = ofList 0 [2, 3, 7] (by simp) := by
   decide
 
 end Signature
+
+/-- **The Euclidean polygons with angles `π/nᵢ`.** For a multiset `e` of integers `nᵢ ≥ 2`, the
+reciprocals sum to `card e - 2` exactly when `e` is `{2, 2, 2, 2}`, `{3, 3, 3}`, `{2, 4, 4}` or
+`{2, 3, 6}`. Since the angles of a Euclidean `k`-gon sum to `(k - 2)π`, the polygons whose angles
+are all of the form `π/nᵢ` are the rectangles and the triangles with angles `(π/3, π/3, π/3)`,
+`(π/2, π/4, π/4)` and `(π/2, π/3, π/6)`. The condition says that the signature `(0; e)` has
+Riemann–Hurwitz quantity `0`, so this is `TauCeti.Signature.mu_eq_zero_iff` in quotient
+genus `0`. -/
+theorem sum_inv_eq_card_sub_two_iff {K : Type*} [DivisionRing K] [CharZero K] {e : Multiset ℕ}
+    (he : ∀ n ∈ e, 2 ≤ n) :
+    (e.map fun n : ℕ => (n : K)⁻¹).sum = e.card - 2 ↔
+      e = {2, 2, 2, 2} ∨ e = {3, 3, 3} ∨ e = {2, 4, 4} ∨ e = {2, 3, 6} := by
+  obtain ⟨l, rfl⟩ : ∃ l : List ℕ, (l : Multiset ℕ) = e := Quotient.exists_rep e
+  have hl : ∀ x ∈ l, 2 ≤ x := fun x hx => he x (Multiset.mem_coe.2 hx)
+  have hsub : (l.map fun x : ℕ => 1 - (x : ℚ)⁻¹).sum =
+      l.length - (l.map fun x : ℕ => (x : ℚ)⁻¹).sum := by
+    simpa [Multiset.map_const', Multiset.sum_replicate] using
+      Multiset.sum_map_sub (m := (l : Multiset ℕ)) (f := fun _ => (1 : ℚ))
+        (g := fun x : ℕ => (x : ℚ)⁻¹)
+  have hcast : (((l.map fun x : ℕ => (x : ℚ)⁻¹).sum : ℚ) : K) =
+      (l.map fun x : ℕ => (x : K)⁻¹).sum := by
+    rw [Rat.cast_list_sum, List.map_map]
+    simp [Function.comp_def]
+  have key := (Signature.ofList 0 l hl).mu_eq_zero_iff
+  rw [Signature.mu_ofList, Signature.h_ofList, hsub] at key
+  have hP (s : List ℕ) (hs : s.SortedLE) :=
+    Signature.periods_ofList_eq_iff (h := 0) (hl := hl) hs
+  simp only [zero_ne_one, false_and, true_and, false_or, hP [2, 2, 2, 2] (by decide),
+    hP [3, 3, 3] (by decide), hP [2, 4, 4] (by decide), hP [2, 3, 6] (by decide)] at key
+  rw [Multiset.map_coe, Multiset.sum_coe, Multiset.coe_card, ← hcast]
+  simp only [Multiset.insert_eq_cons, ← Multiset.coe_singleton, Multiset.cons_coe,
+    Multiset.coe_eq_coe]
+  rw [← key]
+  constructor
+  · intro h
+    have : (l.map fun x : ℕ => (x : ℚ)⁻¹).sum = l.length - 2 := by exact_mod_cast h
+    push_cast
+    linarith
+  · intro h
+    have : (l.map fun x : ℕ => (x : ℚ)⁻¹).sum = l.length - 2 := by push_cast at h; linarith
+    exact_mod_cast this
 
 end TauCeti

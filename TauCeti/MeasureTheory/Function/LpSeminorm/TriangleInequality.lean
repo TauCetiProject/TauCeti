@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+public import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
-import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
+import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Basic.ENNReal.Real
 
@@ -36,12 +37,40 @@ For every exponent `p`, including the quasi-normed range `0 < p < 1`, the `Lᵖ`
 (`TauCeti.eLpNorm_add_rpow_min_le`), and the same holds for finite sums when `p ≠ 0`
 (`TauCeti.eLpNorm_sum_rpow_min_le`). Unlike the quasi-triangle inequality with the constant
 `ENNReal.LpAddConst p`, this bound does not deteriorate when it is iterated over many summands.
+That constant is at least `1` (`ENNReal.one_le_LpAddConst`).
+
+For every exponent `p`, the `Lᵖ` distance to a fixed function is continuous along `Lᵖ`
+convergence: if `‖U - Xᵢ‖_{Lᵖ} → 0`, then `‖Xᵢ - Y‖_{Lᵖ} → ‖U - Y‖_{Lᵖ}` in `[0, ∞]`, for every
+`Y` (`TauCeti.tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub`); for `p < 1` the squeeze runs on the
+`ρ`-th powers. Neither side needs to be finite and no
+measurability is assumed, so this applies to functions that lie in no common `Lᵖ` space.
+
+Distances measured by the sum of an `Lᵖ` and an `L^q` seminorm, for `1 ≤ p` and `1 ≤ q`, satisfy
+the triangle inequality: `‖a - c‖_{Lᵖ} + ‖f - h‖_{L^q}` is at most the sum of the corresponding
+distances through `(b, g)` (`TauCeti.eLpNorm_sub_add_eLpNorm_sub_le`).
+
+Equal summands add up without loss: `‖n • f‖_{Lᵖ} ≤ n ‖f‖_{Lᵖ}` for every normed group of values
+(`TauCeti.eLpNorm_nsmul_le`).
 -/
 
 public section
 
-open MeasureTheory Filter
+open MeasureTheory Filter Topology
 open scoped ENNReal NNReal
+
+namespace ENNReal
+
+/-- The constant `LpAddConst p` of the quasi-triangle inequality in `Lᵖ` is at least `1`. -/
+theorem one_le_LpAddConst (p : ℝ≥0∞) : 1 ≤ LpAddConst p := by
+  rw [LpAddConst]
+  split_ifs with h
+  · have h₁ : 1 < 1 / p.toReal := by
+      rw [one_div, ← ENNReal.toReal_inv, ← ENNReal.toReal_one]
+      exact ENNReal.toReal_strict_mono (by simpa using h.1.ne') (ENNReal.one_lt_inv.2 h.2)
+    exact ENNReal.one_le_rpow one_le_two (sub_pos.2 h₁)
+  · exact le_rfl
+
+end ENNReal
 
 namespace TauCeti
 
@@ -162,5 +191,70 @@ theorem eLpNorm_sum_rpow_min_le (hp : p ≠ 0) {ι : Type*} (s : Finset ι) (f :
   | insert i s hi ih =>
     rw [Finset.sum_insert hi, Finset.sum_insert hi]
     exact (eLpNorm_add_rpow_min_le _ _).trans (add_le_add_right ih _)
+
+/-- **Continuity of the `Lᵖ` distance.** If `‖U - Xᵢ‖_{Lᵖ} → 0`, then
+`‖Xᵢ - Y‖_{Lᵖ} → ‖U - Y‖_{Lᵖ}` in `[0, ∞]`, for every exponent `p`. -/
+theorem tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub {ι : Type*} {l : Filter ι}
+    {X : ι → α → E} {U Y : α → E} (h : Tendsto (fun i ↦ eLpNorm (U - X i) p μ) l (𝓝 0)) :
+    Tendsto (fun i ↦ eLpNorm (X i - Y) p μ) l (𝓝 (eLpNorm (U - Y) p μ)) := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · -- For `p = 0` the seminorm is `0` or `∞` according to measurability, and `U - Xᵢ` is
+    -- eventually measurable, so `Xᵢ - Y` is measurable exactly when `U - Y` is.
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [h.eventually (gt_mem_nhds ENNReal.zero_lt_top)] with i hi
+    have hm : AEStronglyMeasurable (U - X i) μ := by
+      by_contra hm
+      simp [eLpNorm_of_not_aestronglyMeasurable hm] at hi
+    by_cases hY : AEStronglyMeasurable (U - Y) μ
+    · rw [eLpNorm_exponent_zero hY, eLpNorm_exponent_zero (by simpa using hm.neg.add hY)]
+    · have hXY : ¬AEStronglyMeasurable (X i - Y) μ := fun hXY ↦
+        hY (by simpa only [sub_add_sub_cancel] using hm.add hXY)
+      rw [eLpNorm_of_not_aestronglyMeasurable hY, eLpNorm_of_not_aestronglyMeasurable hXY]
+  -- Squeeze the `ρ`-th powers, `ρ = min 1 p`, which satisfy the triangle inequality.
+  set ρ := (min 1 p).toReal
+  have hρ : 0 < ρ := ENNReal.toReal_min_one_pos hp
+  have h' : Tendsto (fun i ↦ eLpNorm (U - X i) p μ ^ ρ) l (𝓝 0) := by
+    simpa [Function.comp_def, ENNReal.zero_rpow_of_pos hρ] using
+      ((ENNReal.continuous_rpow_const (y := ρ)).tendsto 0).comp h
+  have key : Tendsto (fun i ↦ eLpNorm (X i - Y) p μ ^ ρ) l (𝓝 (eLpNorm (U - Y) p μ ^ ρ)) := by
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le
+      (g := fun i ↦ eLpNorm (U - Y) p μ ^ ρ - eLpNorm (U - X i) p μ ^ ρ)
+      (h := fun i ↦ eLpNorm (U - X i) p μ ^ ρ + eLpNorm (U - Y) p μ ^ ρ) ?_ ?_ (fun i ↦ ?_)
+      (fun i ↦ ?_)
+    · simpa using ENNReal.Tendsto.sub tendsto_const_nhds h' (Or.inr ENNReal.zero_ne_top)
+    · simpa using h'.add (tendsto_const_nhds (x := eLpNorm (U - Y) p μ ^ ρ))
+    · rw [tsub_le_iff_left]
+      calc eLpNorm (U - Y) p μ ^ ρ = eLpNorm ((U - X i) + (X i - Y)) p μ ^ ρ := by
+            rw [sub_add_sub_cancel]
+        _ ≤ _ := eLpNorm_add_rpow_min_le _ _
+    · calc eLpNorm (X i - Y) p μ ^ ρ = eLpNorm (-(U - X i) + (U - Y)) p μ ^ ρ := by
+            congr 2; abel
+        _ ≤ eLpNorm (-(U - X i)) p μ ^ ρ + eLpNorm (U - Y) p μ ^ ρ := eLpNorm_add_rpow_min_le _ _
+        _ = _ := by rw [eLpNorm_neg]
+  simpa [Function.comp_def, ENNReal.rpow_rpow_inv hρ.ne'] using
+    ((ENNReal.continuous_rpow_const (y := ρ⁻¹)).tendsto _).comp key
+
+/-- **The triangle inequality for a sum of two seminorm distances.** For `1 ≤ p` and `1 ≤ q`,
+the distance `‖a - c‖_{Lᵖ} + ‖f - h‖_{L^q}` between the pairs `(a, f)` and `(c, h)` is at most the
+sum of the distances from `(a, f)` to `(b, g)` and from `(b, g)` to `(c, h)`. -/
+theorem eLpNorm_sub_add_eLpNorm_sub_le {q : ℝ≥0∞} (hp : 1 ≤ p) (hq : 1 ≤ q) (a b c : α → E)
+    (f g h : α → F) :
+    eLpNorm (a - c) p μ + eLpNorm (f - h) q μ ≤
+      (eLpNorm (a - b) p μ + eLpNorm (f - g) q μ) +
+        (eLpNorm (b - c) p μ + eLpNorm (g - h) q μ) := by
+  rw [add_add_add_comm, ← sub_add_sub_cancel a b c, ← sub_add_sub_cancel f g h]
+  exact add_le_add (eLpNorm_add_le hp) (eLpNorm_add_le hq)
+
+/-- A multiple `n • f` has `Lᵖ` seminorm at most `n ‖f‖_{Lᵖ}`, for every exponent `p` and every
+normed group of values. -/
+theorem eLpNorm_nsmul_le (n : ℕ) (f : α → E) : eLpNorm (n • f) p μ ≤ n * eLpNorm f p μ := by
+  by_cases hf : AEStronglyMeasurable f μ
+  · refine (eLpNorm_le_nnreal_smul_eLpNorm_of_ae_le_mul (c := n) (hf.const_smul n)
+      (Filter.Eventually.of_forall fun x ↦ nnNorm_nsmul_le) p).trans_eq ?_
+    rw [ENNReal.smul_def, smul_eq_mul, ENNReal.coe_natCast]
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  · rw [eLpNorm_of_not_aestronglyMeasurable hf, ENNReal.mul_top (by simpa)]
+    exact le_top
 
 end TauCeti

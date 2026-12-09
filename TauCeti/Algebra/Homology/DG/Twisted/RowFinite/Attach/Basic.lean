@@ -205,29 +205,21 @@ section Exact
 
 variable (hA : IsDGAlgebra 𝒜 d)
 
-/-- The inclusion of the old free module into the attached one, as a continuation cocycle. -/
-noncomputable def attachInclusion : RowFiniteContinuationCocycle m (m.attach a ha hca) where
-  ν x := single (Sum.inl x) 1
-  mem_graded x y := by
-    classical
-    by_cases hxy : Sum.inl x = y
-    · subst y
-      simpa using SetLike.one_mem_graded 𝒜
-    · simp [single_eq_of_ne (Ne.symm hxy)]
-  continuation x := by
-    rw [(m.attach a ha hca).differential_single_one hA, attach_m_inl]
-    simp [linearCombination_apply, mapDomain]
+/-- The inclusion of the old free module into the attached one, as a continuation cocycle: the
+relabelling along `Sum.inl` (`TauCeti.RowFiniteContinuationCocycle.ofMapDomain`). -/
+noncomputable def attachInclusion : RowFiniteContinuationCocycle m (m.attach a ha hca) :=
+  .ofMapDomain Sum.inl (fun _ ↦ rfl) (m.attach_m_inl ha hca) hA
 
 @[simp]
 theorem attachInclusion_ν (x : P) :
     (m.attachInclusion ha hca hA).ν x = single (Sum.inl x) 1 :=
-  (rfl)
+  RowFiniteContinuationCocycle.ofMapDomain_ν _ _ _ _ x
 
 /-- The inclusion of the old free module is `Finsupp.mapDomain Sum.inl`. -/
 @[simp]
 theorem linearCombination_attachInclusion (v : P →₀ A) :
-    linearCombination A (m.attachInclusion ha hca hA).ν v = mapDomain Sum.inl v := by
-  simp [linearCombination_apply, mapDomain]
+    linearCombination A (m.attachInclusion ha hca hA).ν v = mapDomain Sum.inl v :=
+  RowFiniteContinuationCocycle.linearCombination_ofMapDomain_ν _ _ _ _ v
 
 /-- The inclusion of the old free module is `Finsupp.mapDomain Sum.inl`, as a function. -/
 theorem coe_linearCombination_attachInclusion :

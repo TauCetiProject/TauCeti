@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Lie.Derivation.Basic
 public import TauCeti.Algebra.Octonion.Basic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Lie.GeneralLinear.Finrank
+import TauCeti.LinearAlgebra.CrossProduct
 import TauCeti.LinearAlgebra.Matrix.CrossProduct
 
 /-!
@@ -403,7 +404,7 @@ identities -- `Matrix.cross_dot_cross` for a dot product of two cross products,
 `Matrix.cross_cross_eq_smul_sub_smul` and its primed form for an iterated one. What is left is a
 polynomial in the dot products, which `ring` closes, or a linear combination of the entries and
 their cross products, which `module` closes; the triple products that neither identity reaches are
-rotated by `Matrix.triple_product_permutation` and `Matrix.cross_anticomm`. -/
+rotated by `Matrix.triple_product_permutation` and `TauCeti.dotProduct_cross_eq_neg`. -/
 attribute [local simp] LinearMap.map_add₂ LinearMap.map_sub₂ LinearMap.map_smul₂
   dotProduct_comm cross_dot_cross cross_cross_eq_smul_sub_smul cross_cross_eq_smul_sub_smul'
 
@@ -459,8 +460,7 @@ private theorem upperDerivationEnd_mem (u : Fin 3 → R) :
     upperDerivationEnd u ∈ derivationLieAlgebra R (Octonion R) := by
   rw [mem_derivationLieAlgebra]
   intro x y
-  have hdot : x.v ⬝ᵥ (u ⨯₃ y.v) = -(u ⬝ᵥ (x.v ⨯₃ y.v)) := by
-    rw [triple_product_permutation, ← cross_anticomm, dotProduct_neg]
+  have hdot := dotProduct_cross_eq_neg x.v u y.v
   refine Octonion.ext ?_ ?_ ?_ ?_
   · simp [hdot]
     ring
@@ -475,8 +475,7 @@ private theorem lowerDerivationEnd_mem (t : Fin 3 → R) :
     lowerDerivationEnd t ∈ derivationLieAlgebra R (Octonion R) := by
   rw [mem_derivationLieAlgebra]
   intro x y
-  have hdot : x.w ⬝ᵥ (t ⨯₃ y.w) = -(t ⬝ᵥ (x.w ⨯₃ y.w)) := by
-    rw [triple_product_permutation, ← cross_anticomm, dotProduct_neg]
+  have hdot := dotProduct_cross_eq_neg x.w t y.w
   refine Octonion.ext ?_ ?_ ?_ ?_
   · simp [triple_product_permutation y.w t x.w]
     ring
@@ -625,8 +624,7 @@ def slOfVectors (u t : Fin 3 → R) : LieAlgebra.SpecialLinear.sl (Fin 3) R :=
 this is `1 + 1 = 2`. -/
 @[simp] theorem lie_upperDerivation_upperDerivation (u u' : Fin 3 → R) :
     ⁅upperDerivation u, upperDerivation u'⁆ = lowerDerivation ((2 : R) • (u ⨯₃ u')) := by
-  have hdot : ∀ v : Fin 3 → R, u' ⬝ᵥ (u ⨯₃ v) = -(u ⬝ᵥ (u' ⨯₃ v)) := fun v => by
-    rw [triple_product_permutation, ← cross_anticomm, dotProduct_neg]
+  have hdot := dotProduct_cross_eq_neg u' u
   refine derivationLieAlgebra.ext fun x => Octonion.ext ?_ ?_ ?_ ?_
   · simp [hdot, triple_product_permutation x.v u u']
     ring
@@ -642,8 +640,7 @@ this is `1 + 1 = 2`. -/
 this is `2 + 2 = 1`. -/
 @[simp] theorem lie_lowerDerivation_lowerDerivation (t t' : Fin 3 → R) :
     ⁅lowerDerivation t, lowerDerivation t'⁆ = upperDerivation ((2 : R) • (t ⨯₃ t')) := by
-  have hdot : ∀ v : Fin 3 → R, t' ⬝ᵥ (t ⨯₃ v) = -(t ⬝ᵥ (t' ⨯₃ v)) := fun v => by
-    rw [triple_product_permutation, ← cross_anticomm, dotProduct_neg]
+  have hdot := dotProduct_cross_eq_neg t' t
   refine derivationLieAlgebra.ext fun x => Octonion.ext ?_ ?_ ?_ ?_
   · simp [hdot, triple_product_permutation x.w t t']
     ring
@@ -711,18 +708,6 @@ theorem derivationOfTriple_injective :
 
 section Surjective
 
-/-- The vector matrix `⟨0, 0, v, 0⟩` with upper entry `v` and nothing else, as a linear map. -/
-private def upperVec : (Fin 3 → R) →ₗ[R] Octonion R where
-  toFun v := ⟨0, 0, v, 0⟩
-  map_add' _ _ := by refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
-  map_smul' _ _ := by refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
-
-/-- The upper vector entry of a vector matrix, as a linear map. -/
-private def vEntry : Octonion R →ₗ[R] (Fin 3 → R) where
-  toFun x := x.v
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
 /-- A derivation sends the diagonal idempotent `e = ⟨1, 0, 0, 0⟩` to a vector matrix with vanishing
 bottom-right entry: that entry is the norm-form pairing `⟨e, D e⟩`, which vanishes by skewness. -/
 private theorem derivation_apply_diagIdempotent_b (D : derivationLieAlgebra R (Octonion R)) :
@@ -756,12 +741,8 @@ private theorem apply_upperVec (v : Fin 3 → R) :
       ⟨0, 0, ((E : Module.End R (Octonion R)) ⟨0, 0, v, 0⟩).v, 0⟩ := by
   have h₁ := derivationLieAlgebra.leibniz E ⟨1, 0, 0, 0⟩ ⟨0, 0, v, 0⟩
   have h₂ := derivationLieAlgebra.leibniz E ⟨0, 0, v, 0⟩ ⟨1, 0, 0, 0⟩
-  have hl : (⟨1, 0, 0, 0⟩ : Octonion R) * ⟨0, 0, v, 0⟩ = ⟨0, 0, v, 0⟩ := by
-    refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
-  have hr : (⟨0, 0, v, 0⟩ : Octonion R) * ⟨1, 0, 0, 0⟩ = 0 := by
-    refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
-  rw [hl, hE, zero_mul, zero_add] at h₁
-  rw [hr, map_zero, hE, mul_zero, add_zero] at h₂
+  rw [diag_mul_upper, one_smul, hE, zero_mul, zero_add] at h₁
+  rw [upper_mul_diag, zero_smul, map_zero, hE, mul_zero, add_zero] at h₂
   exact Octonion.ext (by simpa using (congrArg Octonion.a h₂).symm)
     (by simpa using congrArg Octonion.b h₁) rfl (by simpa using congrArg Octonion.w h₁)
 
@@ -772,12 +753,8 @@ private theorem apply_lowerVec (w : Fin 3 → R) :
       ⟨0, 0, 0, ((E : Module.End R (Octonion R)) ⟨0, 0, 0, w⟩).w⟩ := by
   have h₁ := derivationLieAlgebra.leibniz E ⟨0, 0, 0, w⟩ ⟨1, 0, 0, 0⟩
   have h₂ := derivationLieAlgebra.leibniz E ⟨1, 0, 0, 0⟩ ⟨0, 0, 0, w⟩
-  have hr : (⟨0, 0, 0, w⟩ : Octonion R) * ⟨1, 0, 0, 0⟩ = ⟨0, 0, 0, w⟩ := by
-    refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
-  have hl : (⟨1, 0, 0, 0⟩ : Octonion R) * ⟨0, 0, 0, w⟩ = 0 := by
-    refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
-  rw [hr, hE, mul_zero, add_zero] at h₁
-  rw [hl, map_zero, hE, zero_mul, zero_add] at h₂
+  rw [lower_mul_diag, one_smul, hE, mul_zero, add_zero] at h₁
+  rw [diag_mul_lower, zero_smul, map_zero, hE, zero_mul, zero_add] at h₂
   exact Octonion.ext (by simpa using (congrArg Octonion.a h₂).symm)
     (by simpa using congrArg Octonion.b h₁) (by simpa using congrArg Octonion.v h₁) rfl
 
@@ -800,9 +777,8 @@ private theorem dotProduct_upper_add_dotProduct_lower (v w : Fin 3 → R) :
     ((E : Module.End R (Octonion R)) ⟨0, 0, v, 0⟩).v ⬝ᵥ w +
       v ⬝ᵥ ((E : Module.End R (Octonion R)) ⟨0, 0, 0, w⟩).w = 0 := by
   have h := derivationLieAlgebra.leibniz E ⟨0, 0, v, 0⟩ ⟨0, 0, 0, w⟩
-  have hp : (⟨0, 0, v, 0⟩ : Octonion R) * ⟨0, 0, 0, w⟩ = ⟨v ⬝ᵥ w, 0, 0, 0⟩ := by
-    refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
-  rw [hp, apply_diag_eq_zero hE, apply_upperVec hE v, apply_lowerVec hE w] at h
+  rw [upper_mul_lower, _root_.map_smul, hE, smul_zero, apply_upperVec hE v,
+    apply_lowerVec hE w] at h
   have ha := congrArg Octonion.a h
   simpa using ha.symm
 
@@ -814,9 +790,7 @@ private theorem lower_cross (v v' : Fin 3 → R) :
       ((E : Module.End R (Octonion R)) ⟨0, 0, v, 0⟩).v ⨯₃ v' +
         v ⨯₃ ((E : Module.End R (Octonion R)) ⟨0, 0, v', 0⟩).v := by
   have h := derivationLieAlgebra.leibniz E ⟨0, 0, v, 0⟩ ⟨0, 0, v', 0⟩
-  have hp : (⟨0, 0, v, 0⟩ : Octonion R) * ⟨0, 0, v', 0⟩ = ⟨0, 0, 0, v ⨯₃ v'⟩ := by
-    refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
-  rw [hp, apply_upperVec hE v, apply_upperVec hE v'] at h
+  rw [upper_mul_upper, apply_upperVec hE v, apply_upperVec hE v'] at h
   have hw := congrArg Octonion.w h
   simpa using hw
 
@@ -827,11 +801,10 @@ trace zero. -/
 private theorem exists_slDerivation_eq :
     ∃ M : LieAlgebra.SpecialLinear.sl (Fin 3) R, slDerivation M = E := by
   set M : Matrix (Fin 3) (Fin 3) R :=
-    LinearMap.toMatrix' (vEntry ∘ₗ (E : Module.End R (Octonion R)) ∘ₗ upperVec) with hMdef
+    LinearMap.toMatrix' (vₗ R ∘ₗ (E : Module.End R (Octonion R)) ∘ₗ upperₗ R) with hMdef
   have hM : ∀ v, M *ᵥ v = ((E : Module.End R (Octonion R)) ⟨0, 0, v, 0⟩).v := fun v => by
-    rw [hMdef, LinearMap.toMatrix'_mulVec]
-    -- The composite is, by definition, `v ↦ (E ⟨0, 0, v, 0⟩).v`.
-    rfl
+    rw [hMdef, LinearMap.toMatrix'_mulVec, LinearMap.comp_apply, LinearMap.comp_apply, vₗ_apply,
+      upperₗ_apply]
   have hN : ∀ w, ((E : Module.End R (Octonion R)) ⟨0, 0, 0, w⟩).w = -(Mᵀ *ᵥ w) := fun w => by
     funext i
     have h := dotProduct_upper_add_dotProduct_lower hE (Pi.single i 1) w

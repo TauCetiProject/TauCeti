@@ -94,22 +94,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   (he : ∀ j, e j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
   (φ : ∀ j, 𝓓(⟨(e j).target, (e j).open_target⟩, ℝ))
 
-/-- The exponent conditions used below: `n (1 / 2 - 1 / p) ≤ n` and `n (1 / p - 1 / 2) ≤ n` for
-`1 < p < ∞`. -/
-private theorem mul_inv_sub_inv_le {p : ℝ≥0∞} (hp : 1 < p) :
-    (n : ℝ) * ((2 : ℝ≥0∞).toReal⁻¹ - p.toReal⁻¹) ≤ n ∧
-      (n : ℝ) * (p.toReal⁻¹ - (2 : ℝ≥0∞).toReal⁻¹) ≤ n := by
-  have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
-  have hp0 : 0 ≤ p.toReal⁻¹ := inv_nonneg.2 ENNReal.toReal_nonneg
-  have hp1 : p.toReal⁻¹ ≤ 1 := by
-    rcases eq_or_ne p ⊤ with rfl | hp_top
-    · simp
-    exact inv_le_one_of_one_le₀ (by simpa using ENNReal.toReal_mono hp_top hp.le)
-  rw [ENNReal.toReal_ofNat]
-  constructor
-  · nlinarith [mul_nonneg hn hp0]
-  · nlinarith [mul_le_mul_of_nonneg_left hp1 hn]
-
 /-- **The elliptic estimate on `H^{s,p}` on the orthogonal complement of the kernel.** On a compact
 manifold with a finite measure `μ` having a smooth positive density, let `P` be an elliptic
 classical pseudodifferential operator of order `m`, and `ψᵢ` finitely many cutoffs in charts `e'ᵢ`
@@ -129,7 +113,7 @@ theorem IsClassicalElliptic.exists_sum_norm_toBesselPotentialSpaceCLM_le_of_inte
         C * ∑ i, ‖SchwartzMap.toBesselPotentialSpaceCLM s p
           ((e' i).cutoffPushforwardSchwartz (he' i) (ψ i) (P u))‖ := by
   have := compactSpace_of_forall_sum_cutoffPullback_eq_one he' ψ hψ
-  obtain ⟨h₁, h₂⟩ := mul_inv_sub_inv_le (n := n) hp
+  obtain ⟨h₁, h₂⟩ := natCast_mul_inv_sub_inv_le_natCast (n := n) hp.le
   -- The elliptic estimate with lower-order term of order `r = s + m - 2n`.
   obtain ⟨A, hA⟩ := hPe.exists_sum_norm_toBesselPotentialSpaceCLM_le_add he φ he' ψ hψ hp hp_top
     s (s + m - n - n)
@@ -185,7 +169,7 @@ theorem IsClassicalElliptic.exists_projection_ker_sum_norm_toBesselPotentialSpac
         C * ∑ i, ‖SchwartzMap.toBesselPotentialSpaceCLM σ p
           ((e' i).cutoffPushforwardSchwartz (he' i) (ψ i) u)‖ := by
   have := compactSpace_of_forall_sum_cutoffPullback_eq_one he' ψ hψ
-  obtain ⟨h₁, h₂⟩ := mul_inv_sub_inv_le (n := n) hp
+  obtain ⟨h₁, h₂⟩ := natCast_mul_inv_sub_inv_le_natCast (n := n) hp.le
   -- On the kernel the elliptic estimate bounds the `H^{σ,p}` norm by the `H^{σ - 2n,p}` norm.
   obtain ⟨A, hA⟩ := hPe.exists_sum_norm_toBesselPotentialSpaceCLM_le_add he φ he' ψ hψ hp hp_top
     (σ - m) (σ - n - n)

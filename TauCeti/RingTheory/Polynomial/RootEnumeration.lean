@@ -61,6 +61,9 @@ including annihilating base change in degree zero.
   type whose size is the degree of its image in `L` if and only if it splits in `L`.
 * `Polynomial.Monic.exists_isRootEnumeration`: in particular a monic polynomial has a
   degree-sized enumeration in every algebraically closed field.
+* `Polynomial.Monic.isRootEnumeration_algebraMap_comp_iff`: along an injective `R → L`, the
+  images of `d : ι → R` enumerate the roots of a monic `f` of degree `Fintype.card ι` exactly when
+  `f = ∏ i, (X - C (d i))`.
 * `Polynomial.isRootEnumeration_rootEnumeration`,
   `Polynomial.Monic.isRootEnumeration_rootEnumeration`: the chosen family
   `Polynomial.rootEnumeration f L ι` is a root enumeration whenever one exists, in particular for
@@ -247,6 +250,25 @@ theorem exists_isRootEnumeration_iff_splits
   have h := Multiset.map_univ_coe (f.map (algebraMap R L)).roots
   rw [← Multiset.map_univ_val_equiv e, Multiset.map_map] at h
   exact h.symm
+
+/-- **Enumerations from the base ring.** If `R → L` is injective, the images in `L` of a family
+`d : ι → R` enumerate the roots of a monic `f` of degree `Fintype.card ι` exactly when
+`f = ∏ i, (X - C (d i))`. For instance, a real polynomial has a real enumeration of its complex
+roots exactly when it is the product of the corresponding real linear factors. -/
+theorem Monic.isRootEnumeration_algebraMap_comp_iff (hf : f.Monic)
+    (hdeg : f.natDegree = Fintype.card ι) (hinj : Function.Injective (algebraMap R L))
+    {d : ι → R} : f.IsRootEnumeration (algebraMap R L ∘ d) ↔ f = ∏ i, (X - C (d i)) := by
+  have hprod : (∏ i, (X - C (d i))).map (algebraMap R L) =
+      ((univ.val.map (algebraMap R L ∘ d)).map fun a ↦ X - C a).prod := by
+    rw [Polynomial.map_prod, prod_eq_multiset_prod, Multiset.map_map]
+    simp [Function.comp_def]
+  constructor
+  · intro h
+    refine map_injective _ hinj ?_
+    rw [hprod, ← isRootEnumeration_iff.mp h, prod_multiset_X_sub_C_of_monic_of_roots_card_eq
+      (hf.map _) (by rw [h.card_roots, hf.natDegree_map, hdeg])]
+  · rintro rfl
+    rw [isRootEnumeration_iff, hprod, roots_multiset_prod_X_sub_C]
 
 variable (L ι) in
 /-- **A chosen root enumeration.** When `f` has a root enumeration in `L` indexed by `ι`,

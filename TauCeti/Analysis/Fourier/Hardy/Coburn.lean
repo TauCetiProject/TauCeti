@@ -58,7 +58,7 @@ namespace TauCeti
 `n ≥ 0`: the factor `a f` has only negative modes and `conj g` only nonpositive ones. -/
 private theorem fourierCoeff_mul_star_eq_zero {a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))}
     {f : HardySpace} (hf : toeplitz a f = 0) (g : HardySpace) {n : ℤ} (hn : 0 ≤ n) :
-    fourierCoeff (⇑(a • (f : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1)))) *
+    AddCircle.fourierCoeff (⇑(a • (f : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1)))) *
       ⇑(star (g : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))))) n = 0 := by
   have hmem := (mem_hardySubmodule_orthogonal_iff _).mp ((toeplitz_apply_eq_zero_iff a f).mp hf)
   refine (Lp.memLp _).fourierCoeff_mul_eq_zero_of_add_lt (a := -1) (b := 0) (Lp.memLp _)
@@ -87,12 +87,12 @@ theorem eq_zero_of_toeplitz_apply_eq_zero_of_toeplitz_star_apply_eq_zero
     simp only [h₁, h₂, h₃, h₄, h₅, h₆, h₇, Pi.star_apply, Pi.mul_apply, Pi.smul_apply',
       smul_eq_mul, star_mul', star_star]
     ring
-  have hcoeff (n : ℤ) : fourierCoeff w n = 0 := by
+  have hcoeff (n : ℤ) : AddCircle.fourierCoeff w n = 0 := by
     rcases le_or_gt 0 n with hn | hn
-    · rw [fourierCoeff_congr_ae hw]
+    · rw [AddCircle.fourierCoeff_congr_ae hw]
       exact fourierCoeff_mul_star_eq_zero hf g hn
     · have h := fourierCoeff_mul_star_eq_zero hg f (n := -n) (by omega)
-      rwa [← fourierCoeff_congr_ae hw', Lp.fourierCoeff_star, neg_neg, star_eq_zero] at h
+      rwa [← AddCircle.fourierCoeff_congr_ae hw', Lp.fourierCoeff_star, neg_neg, star_eq_zero] at h
   have hw₀ := (L1.integrable_coeFn w).ae_eq_zero_of_forall_fourierCoeff_eq_zero hcoeff
   -- Since `f` and `g` are nonzero almost everywhere, `a f conj g = 0` forces `a = 0`.
   rw [Lp.eq_zero_iff_ae_eq_zero]

@@ -8,8 +8,9 @@ module
 public import TauCeti.NumberTheory.Height.MvPolynomial
 public import Mathlib.RingTheory.Polynomial.Content
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
+import Mathlib.Algebra.GCDMonoid.FinsetLemmas
 import TauCeti.NumberTheory.Padics.PadicVal.Nat
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # Heights of integer tuples and integer polynomials over `ℚ`
@@ -29,17 +30,35 @@ This is how an integer auxiliary polynomial with coefficients bounded by `B`, su
 `TauCeti.exists_roth_auxiliary_polynomial`, gets the height bound `h(P) ≤ log B` required by
 height estimates such as Roth's lemma.
 
+In the other direction, a finite family of rationals of height at most `H` can be put over a
+common denominator with explicit bounds: the denominator and the resulting integer numerators are
+at most `H ^ N`, where `N` is the size of the family. This turns height bounds on rational
+coordinates, structure constants or matrix entries into integrality statements with bounded
+integers.
+
 ## Main results
 
+* `Rat.exists_eq_mul_mulHeight_eq_iSup_abs`: a nonzero integer tuple `x` is `g y` for an integer
+  `g ≠ 0` and an integer tuple `y` with `H(x) = maxᵢ |yᵢ|`.
 * `Rat.mulHeight_le_max_abs`: `H(x) ≤ maxᵢ |xᵢ|` for a nonzero integer tuple `x`.
+* `Rat.exists_eq_mul_abs_le_mulHeight`: conversely, an integer tuple `x` is `g y` for an integer
+  `g ≠ 0` and an integer tuple `y` with `|yᵢ| ≤ H(x)`.
 * `Rat.den_le_mulHeight₁`, `Rat.log_den_le_logHeight₁`: the denominator of a rational number is
   at most its height.
+* `Rat.abs_num_le_mulHeight₁`: likewise for the absolute value of the numerator.
+* `Rat.mulHeight₁_intCast`: the height of an integer `n` is `max(|n|, 1)`.
 * `Rat.mulHeight₁_le_max_one_abs_mul_den`: conversely, `H(q) ≤ max(1, |q|) den(q)`.
 * `Rat.mulHeight₁_intCast_div_le`: `H(x / y) ≤ max(|x|, |y|)` for integers `x` and `y ≠ 0`, with
   equality for coprime `x` and `y` (`Rat.mulHeight₁_intCast_div_of_isCoprime`).
 * `MvPolynomial.IsHomogeneous.max_abs_le_abs_eval_rpow_mul_mulHeight₁`: conversely, if `F` is an
   integer binary form of degree `n ≠ 0` with `F(x, y) ≠ 0`, then
   `max(|x|, |y|) ≤ |F(x, y)| ^ (1 / n) H(x / y)`.
+* `Rat.prod_den_le_pow_card`, `Rat.exists_prod_den_mul_eq_intCast`: **from heights to integral
+  forms.** If `N` rationals `xᵢ` have height at most `H`, then `D = ∏ᵢ den(xᵢ) ≤ H ^ N`, and every
+  `D xᵢ` is an integer of absolute value at most `H ^ N`. The same holds for the least common
+  multiple of the denominators (`Rat.lcm_den_le_pow_card`, `Rat.exists_lcm_den_mul_eq_intCast`),
+  and for any common denominator at most `D`
+  (`Rat.exists_natCast_mul_eq_intCast_of_le_prod_den`).
 * `Rat.abs_padicValRat_mul_log_le_logHeight₁`, `Rat.abs_padicValRat_le_logHeight₁_div_log_two`:
   the `p`-adic valuation of a rational number is bounded by its logarithmic height,
   `|v_p(q)| log p ≤ h(q)`, and hence `|v_p(q)| ≤ h(q) / log 2`.
@@ -69,11 +88,11 @@ namespace Rat
 
 variable {ι : Type*} [Finite ι]
 
-/-- The height of a nonzero tuple of integers, viewed as rational numbers, is at most the largest
-absolute value of its entries. Equality holds for coprime entries, by
-`Rat.mulHeight_eq_max_abs_of_gcd_eq_one`. -/
-theorem mulHeight_le_max_abs {x : ι → ℤ} (hx : x ≠ 0) :
-    mulHeight (((↑) : ℤ → ℚ) ∘ x) ≤ ⨆ i, |x i| := by
+/-- A nonzero tuple of integers `x` is `g y` for a nonzero integer `g` and a tuple of integers `y`
+such that the height of `x`, viewed over `ℚ`, is the largest `|y i|`. One takes `g = gcd(x)`. -/
+theorem exists_eq_mul_mulHeight_eq_iSup_abs {x : ι → ℤ} (hx : x ≠ 0) :
+    ∃ (g : ℤ) (y : ι → ℤ), g ≠ 0 ∧ (∀ i, x i = g * y i) ∧
+      mulHeight (((↑) : ℤ → ℚ) ∘ x) = ↑(⨆ i, |y i|) := by
   classical
   have := Fintype.ofFinite ι
   obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp hx
@@ -85,12 +104,34 @@ theorem mulHeight_le_max_abs {x : ι → ℤ} (hx : x ≠ 0) :
   have hcast : ((↑) : ℤ → ℚ) ∘ x = ((Finset.univ.gcd x : ℤ) : ℚ) • (((↑) : ℤ → ℚ) ∘ y) := by
     ext i
     simp [hxy i (Finset.mem_univ i)]
+  refine ⟨_, y, hg, fun i ↦ hxy i (Finset.mem_univ i), ?_⟩
   rw [hcast, mulHeight_smul_eq_mulHeight _ (Int.cast_ne_zero.mpr hg),
     mulHeight_eq_max_abs_of_gcd_eq_one hy]
-  -- `|x i| = |gcd(x)| |y i| ≥ |y i|`, since `gcd(x) ≠ 0`.
+
+/-- The height of a nonzero tuple of integers, viewed as rational numbers, is at most the largest
+absolute value of its entries. Equality holds for coprime entries, by
+`Rat.mulHeight_eq_max_abs_of_gcd_eq_one`. -/
+theorem mulHeight_le_max_abs {x : ι → ℤ} (hx : x ≠ 0) :
+    mulHeight (((↑) : ℤ → ℚ) ∘ x) ≤ ⨆ i, |x i| := by
+  obtain ⟨g, y, hg, hxy, hH⟩ := exists_eq_mul_mulHeight_eq_iSup_abs hx
+  rw [hH]
+  -- `|x i| = |g| |y i| ≥ |y i|`, since `g ≠ 0`.
   refine Int.cast_le.mpr (ciSup_mono (Finite.bddAbove_range _) fun i ↦ ?_)
-  rw [hxy i (Finset.mem_univ i), abs_mul]
+  rw [hxy i, abs_mul]
   exact le_mul_of_one_le_left (abs_nonneg _) (Int.one_le_abs hg)
+
+/-- **Primitive part of an integer tuple.** A tuple of integers `x` is `g y` for a nonzero integer
+`g` and a tuple of integers `y` whose entries are at most the height of `x`, viewed over `ℚ`, in
+absolute value. For `x ≠ 0` one may take `g = gcd(x)`, for which `H(x)` is the largest `|y i|`. -/
+theorem exists_eq_mul_abs_le_mulHeight (x : ι → ℤ) :
+    ∃ (g : ℤ) (y : ι → ℤ), g ≠ 0 ∧ (∀ i, x i = g * y i) ∧
+      ∀ i, |(y i : ℝ)| ≤ mulHeight (((↑) : ℤ → ℚ) ∘ x) := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · exact ⟨1, 0, one_ne_zero, fun i ↦ by simp, fun i ↦ by simp⟩
+  obtain ⟨g, y, hg, hxy, hH⟩ := exists_eq_mul_mulHeight_eq_iSup_abs hx
+  refine ⟨g, y, hg, hxy, fun i ↦ ?_⟩
+  rw [hH, ← Int.cast_abs]
+  exact Int.cast_le.mpr (le_ciSup (f := fun i ↦ |y i|) (Finite.bddAbove_range _) i)
 
 /-- The logarithmic height of a tuple of integers, viewed as rational numbers, is at most the
 logarithm of the largest absolute value of its entries. -/
@@ -105,6 +146,16 @@ theorem logHeight_le_max_abs (x : ι → ℤ) :
 theorem den_le_mulHeight₁ (q : ℚ) : (q.den : ℝ) ≤ mulHeight₁ q := by
   rw [mulHeight₁_eq_max]
   exact_mod_cast le_max_right _ _
+
+/-- The absolute value of the numerator of a rational number is at most its multiplicative
+height. -/
+theorem abs_num_le_mulHeight₁ (q : ℚ) : |(q.num : ℝ)| ≤ mulHeight₁ q := by
+  simp [mulHeight₁_eq_max, Nat.cast_natAbs]
+
+/-- The multiplicative height of an integer `n` is `max(|n|, 1)`. -/
+@[simp]
+theorem mulHeight₁_intCast (n : ℤ) : mulHeight₁ (n : ℚ) = max |(n : ℝ)| 1 := by
+  simp [mulHeight₁_eq_max, Nat.cast_natAbs]
 
 /-- The multiplicative height of a rational number `q` is at most `max 1 |q|` times its
 denominator. -/
@@ -195,6 +246,101 @@ theorem abs_padicValRat_le_logHeight₁_div_log_two (p : ℕ) (q : ℚ) :
   refine le_trans ?_ (abs_padicValRat_mul_log_le_logHeight₁ p q)
   gcongr
   exact_mod_cast hp
+
+/-! ### From heights to integral forms
+
+A family `x` of rationals is in *integral form* with denominator `D` when every `D * x i` is an
+integer. The results below convert a height bound into an integral form: if `N` rationals have
+height at most `H`, then the product `D` of their denominators, and any common denominator
+at most `D` such as the least common multiple of the denominators, is at most `H ^ N`, and
+every `D * x i` is an integer of absolute value at most `H ^ N`. Conversely, if `D * q = z` for
+integers `D ≠ 0` and `z`, then `Rat.mulHeight₁_intCast_div_le` bounds the height of `q = z / D`
+by `max(|z|, |D|)`. -/
+
+section IntegralForm
+
+omit [Finite ι]
+
+variable {x : ι → ℚ} {H : ℝ}
+
+/-- If the rationals `x i`, `i ∈ s`, have height at most `H`, the product of their denominators
+is at most `H ^ #s`. -/
+theorem prod_den_le_pow_card {s : Finset ι} (hx : ∀ i ∈ s, mulHeight₁ (x i) ≤ H) :
+    ((∏ i ∈ s, (x i).den : ℕ) : ℝ) ≤ H ^ s.card := by
+  push_cast
+  calc ∏ i ∈ s, ((x i).den : ℝ) ≤ ∏ _i ∈ s, H := by
+        gcongr with i hi
+        exact (den_le_mulHeight₁ (x i)).trans (hx i hi)
+    _ = H ^ s.card := Finset.prod_const H
+
+/-- The least common multiple of the denominators of the rationals `x i`, `i ∈ s`, is at most the
+product of these denominators. -/
+theorem lcm_den_le_prod_den (s : Finset ι) :
+    (s.lcm fun i ↦ (x i).den) ≤ ∏ i ∈ s, (x i).den :=
+  Nat.le_of_dvd (Finset.prod_pos fun i _ ↦ (x i).den_pos) (Finset.lcm_dvd_prod _ _)
+
+/-- If the rationals `x i`, `i ∈ s`, have height at most `H`, the least common multiple of their
+denominators is at most `H ^ #s`. -/
+theorem lcm_den_le_pow_card {s : Finset ι} (hx : ∀ i ∈ s, mulHeight₁ (x i) ≤ H) :
+    ((s.lcm fun i ↦ (x i).den : ℕ) : ℝ) ≤ H ^ s.card :=
+  (Nat.cast_le.mpr (lcm_den_le_prod_den s)).trans (prod_den_le_pow_card hx)
+
+variable [Fintype ι]
+
+/-- If `N` rationals have height at most `H`, then each of them times the product of all their
+denominators has absolute value at most `H ^ N`. -/
+theorem abs_prod_den_mul_le_pow_card (hx : ∀ i, mulHeight₁ (x i) ≤ H) (i : ι) :
+    |((∏ j, (x j).den : ℕ) : ℝ) * x i| ≤ H ^ Fintype.card ι := by
+  classical
+  have hnum : ((x i).den : ℝ) * x i = (x i).num := by exact_mod_cast den_mul_eq_num (x i)
+  have hH : 0 ≤ H := zero_le_one.trans ((one_le_mulHeight₁ (x i)).trans (hx i))
+  calc |((∏ j, (x j).den : ℕ) : ℝ) * x i|
+      = |((x i).num : ℝ)| * ((∏ j ∈ Finset.univ.erase i, (x j).den : ℕ) : ℝ) := by
+        rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i), Nat.cast_mul, mul_right_comm, hnum,
+          abs_mul, Nat.abs_cast]
+    _ ≤ H * H ^ (Finset.univ.erase i).card :=
+        mul_le_mul ((abs_num_le_mulHeight₁ (x i)).trans (hx i))
+          (prod_den_le_pow_card fun j _ ↦ hx j) (by positivity) hH
+    _ = H ^ Fintype.card ι := by
+        rw [← pow_succ', Finset.card_erase_add_one (Finset.mem_univ i), Finset.card_univ]
+
+/-- **Height to integral form.** Let `x` be a family of `N` rationals of height at most `H`, and
+let `D` be a common denominator of the `x i` that is at most the product of their denominators,
+such as that product or the least common multiple of the denominators. Then every `D * x i` is
+an integer of absolute value at most `H ^ N`. -/
+theorem exists_natCast_mul_eq_intCast_of_le_prod_den (hx : ∀ i, mulHeight₁ (x i) ≤ H) {D : ℕ}
+    (hdvd : ∀ i, (x i).den ∣ D) (hD : D ≤ ∏ i, (x i).den) (i : ι) :
+    ∃ z : ℤ, (D : ℚ) * x i = z ∧ |(z : ℝ)| ≤ H ^ Fintype.card ι := by
+  obtain ⟨c, hc⟩ := hdvd i
+  have h : (D : ℚ) * x i = ((x i).num * c : ℤ) := by
+    rw [hc, Nat.cast_mul, mul_right_comm, den_mul_eq_num]
+    push_cast
+    ring
+  refine ⟨_, h, ?_⟩
+  have hz : (((x i).num * c : ℤ) : ℝ) = (D : ℝ) * x i := by exact_mod_cast h.symm
+  rw [hz]
+  refine le_trans ?_ (abs_prod_den_mul_le_pow_card hx i)
+  rw [abs_mul, abs_mul, Nat.abs_cast, Nat.abs_cast]
+  gcongr
+
+/-- **Height to integral form.** If `N` rationals have height at most `H` and `D` is the product
+of their denominators, every `D * x i` is an integer of absolute value at most `H ^ N`. -/
+theorem exists_prod_den_mul_eq_intCast (hx : ∀ i, mulHeight₁ (x i) ≤ H) (i : ι) :
+    ∃ z : ℤ, ((∏ j, (x j).den : ℕ) : ℚ) * x i = z ∧ |(z : ℝ)| ≤ H ^ Fintype.card ι :=
+  exists_natCast_mul_eq_intCast_of_le_prod_den hx
+    (fun j ↦ Finset.dvd_prod_of_mem (fun k ↦ (x k).den) (Finset.mem_univ j)) le_rfl i
+
+/-- **Height to integral form.** If `N` rationals have height at most `H` and `D` is the least
+common multiple of their denominators, every `D * x i` is an integer of absolute value at most
+`H ^ N`. -/
+theorem exists_lcm_den_mul_eq_intCast (hx : ∀ i, mulHeight₁ (x i) ≤ H) (i : ι) :
+    ∃ z : ℤ, ((Finset.univ.lcm fun j ↦ (x j).den : ℕ) : ℚ) * x i = z ∧
+      |(z : ℝ)| ≤ H ^ Fintype.card ι :=
+  exists_natCast_mul_eq_intCast_of_le_prod_den hx
+    (fun j ↦ Finset.dvd_lcm (f := fun k ↦ (x k).den) (Finset.mem_univ j))
+    (lcm_den_le_prod_den Finset.univ) i
+
+end IntegralForm
 
 end Rat
 

@@ -48,6 +48,8 @@ operations that need them.
   `bijective_of_surjective_of_index_eq_zero`: index zero detects bijectivity for a surjective map
   with finite-dimensional kernel; `bijective_of_injective_of_index_eq_zero` does the same for an
   injective map with finite-dimensional cokernel.
+* `ContinuousLinearMap.surjective_of_index_eq_finrank_ker`: a map with finite-dimensional cokernel
+  whose index is the dimension of its kernel is surjective.
 
 The sign convention follows McDuff--Salamon, *J-holomorphic Curves and Symplectic Topology*,
 Appendix A.1.
@@ -239,6 +241,14 @@ lemma bijective_of_injective_of_index_eq_zero (T : E →L[𝕜] F)
   have hrange : T.range = ⊤ :=
     Submodule.Quotient.subsingleton_iff.mp (finrank_zero_iff.mp hcoker)
   exact ⟨hT, LinearMap.range_eq_top.1 hrange⟩
+
+/-- An operator with finite-dimensional cokernel whose index is the dimension of its kernel is
+surjective: the dimension of the cokernel is then `0`. This is the converse of
+`ContinuousLinearMap.index_of_surjective`, and the case of
+`LinearMap.surjective_of_index_eq_finrank_ker` for the underlying linear map. -/
+lemma surjective_of_index_eq_finrank_ker (T : E →L[𝕜] F) [FiniteDimensional 𝕜 (F ⧸ T.range)]
+    (hindex : T.index = finrank 𝕜 T.ker) : Function.Surjective T :=
+  (T : E →ₗ[𝕜] F).surjective_of_index_eq_finrank_ker hindex
 
 end DivisionRing
 
