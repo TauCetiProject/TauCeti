@@ -87,12 +87,26 @@ namespace TauCeti
 namespace IsPseudocharacter
 
 variable {A S : Type*} [CommRing A] [Ring S] [Algebra A S] {τ : S →ₗ[A] A}
-  (hτ : IsPseudocharacter τ 2)
+
+section
+
+variable {d : ℕ} (hτ : IsPseudocharacter τ d)
 include hτ
 
 /-- Cyclic invariance of `τ`, with both sides given up to reassociation. -/
 private lemma cyc (p q : S) {s r : S} (hs : s = p * q) (hr : q * p = r) : τ s = τ r := by
   rw [hs, hτ.map_mul_comm, hr]
+
+/-- The off-diagonal pairing vanishes when its second argument is `1`: `x(y, 1) = 0`. -/
+theorem map_mul_mul_one_sub_eq_zero {e : S} (he : IsIdempotentElem e) (y : S) :
+    τ (e * y * (1 - e)) = 0 := by
+  rw [hτ.cyc (e * y) (1 - e) (r := 0) (by noncomm_ring) (by
+    rw [← mul_assoc, sub_mul, one_mul, he.eq, sub_self, zero_mul]), map_zero]
+
+end
+
+variable (hτ : IsPseudocharacter τ 2)
+include hτ
 
 variable {e : S} (he : IsIdempotentElem e) (he1 : τ e = 1)
 include he he1
@@ -183,12 +197,6 @@ theorem map_mul_mul_one_sub_mul_mul_map_mul_mul_one_sub_mul (y z y₀ z₀ : S) 
 omit hτ he1 in
 private lemma map_mul_one_sub_mul_left (z : S) : τ (e * (1 - e) * z) = 0 := by
   rw [mul_sub, mul_one, he.eq, sub_self, zero_mul, map_zero]
-
-omit he1 in
-/-- The off-diagonal pairing vanishes when its second argument is `1`: `x(y, 1) = 0`. -/
-theorem map_mul_mul_one_sub_eq_zero (y : S) : τ (e * y * (1 - e)) = 0 := by
-  rw [hτ.cyc (e * y) (1 - e) (r := 0) (by noncomm_ring) (by
-    rw [← mul_assoc, sub_mul, one_mul, he.eq, sub_self, zero_mul]), map_zero]
 
 /-- The entries `x(y, z₀) / x(y₀, z₀)` and `x(y₀, z)` of the model multiply to `x(y, z)`, when
 either `x(y₀, z₀)` is a unit or the pairing vanishes. -/
