@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 public import TauCeti.Data.Rat.EqOneOrNegOnePair
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 
 /-!
 # Units of `Ô_ℚ` in the finite adeles of a number field
@@ -16,12 +17,16 @@ the units of `𝔸ᶠ[K]` along `ℚ ⊆ K` (`NumberField.zhatUnitsMap`). Such a
 diagonal copy of `K` only if it is `±1`: the finite adelic trace character `ψ_f` is unchanged by
 multiplication with a unit of `Ô_ℚ`
 (`TauCeti.GlobalNumberFields.finiteAdeleAddChar_zhatUnitsMap_mul_eq_one_iff`), so if the unit is
-`b ∈ K` then `Tr (b t) ∈ ℤ ↔ Tr t ∈ ℤ` for all `t ∈ K`, which forces `b = ±1`.
+`b ∈ K` then `Tr (b t) ∈ ℤ ↔ Tr t ∈ ℤ` for all `t ∈ K`, which forces `b = ±1`. Conversely,
+every finite idele of `ℚ`, read in `𝔸ᶠ[K]`, is such an image after multiplication by a positive
+rational number, since `𝔸_{ℚ,f}^× = ℚ_{>0} · Ô_ℚ^×`.
 
 ## Main results
 
 * `NumberField.eq_one_or_eq_neg_one_of_zhatUnitsMap_eq_algebraMap`: a unit of `Ô_ℚ` that lies in
   `K` inside `𝔸ᶠ[K]` is `±1`.
+* `NumberField.exists_pos_algebraMap_mul_finiteAdeleExtension_eq`: a finite idele of `ℚ`, read in
+  `𝔸ᶠ[K]`, times a positive rational number is the image of a unit of `Ô_ℚ`.
 
 ## References
 
@@ -33,6 +38,7 @@ multiplication with a unit of `Ô_ℚ`
 public section
 
 open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing Module TauCeti TauCeti.GlobalNumberFields
+open scoped NumberField.AdeleRing
 
 namespace NumberField
 
@@ -88,5 +94,30 @@ theorem eq_one_or_eq_neg_one_of_zhatUnitsMap_eq_algebraMap {ε : (integralAdeles
     simpa only [hq, hT, ht₀, mul_one] using hb (algebraMap ℚ K s * t₀)
   rw [hbq]
   rcases Rat.eq_one_or_eq_neg_one_of_forall_mul_mem_range_iff hs with h1 | h1 <;> simp [h1]
+
+
+variable (K) in
+/-- **Finite ideles of `ℚ` in a number field.** The image in `𝔸_{K,f}` of a finite idele of `ℚ`
+becomes the image of an everywhere-integral unit `ε ∈ Ô_ℚ^×` after multiplication by a positive
+rational number. -/
+theorem exists_pos_algebraMap_mul_finiteAdeleExtension_eq (a : (𝔸ᶠ[ℚ])ˣ) :
+    ∃ c : ℚ, 0 < c ∧ ∃ ε : (integralAdeles ℤ ℚ)ˣ,
+      algebraMap K 𝔸ᶠ[K] c * finiteAdeleExtension (𝓞 ℚ) ℚ (𝓞 K) K a = zhatUnitsMap K ε := by
+  -- pass from the finite adeles of `ℚ` over `𝓞 ℚ` to those over `ℤ` along `𝓞 ℚ ≃ ℤ`
+  let : Algebra (𝓞 ℚ) ℤ := Rat.ringOfIntegersEquiv.toRingHom.toAlgebra
+  have : IsScalarTower (𝓞 ℚ) ℤ ℚ := .of_algebraMap_eq fun x ↦ by
+    simp [RingHom.algebraMap_toAlgebra, Rat.ringOfIntegersEquiv_apply_coe]
+  have : Algebra.IsIntegral (𝓞 ℚ) ℤ :=
+    .of_surjective (Algebra.ofId (𝓞 ℚ) ℤ) Rat.ringOfIntegersEquiv.surjective
+  obtain ⟨q, hq, ε, hb⟩ := exists_pos_eq_algebraMap_mul_integralAdeles
+    (Units.map (finiteAdeleExtension (𝓞 ℚ) ℚ ℤ ℚ).toMonoidHom a)
+  refine ⟨q⁻¹, inv_pos.2 hq, ε, ?_⟩
+  have h : finiteAdeleExtension (𝓞 ℚ) ℚ (𝓞 K) K a =
+      finiteAdeleExtension ℤ ℚ (𝓞 K) K (algebraMap ℚ _ q * (ε : integralAdeles ℤ ℚ)) := by
+    rw [← hb, ← finiteAdeleExtension_comp (𝓞 ℚ) ℚ ℤ ℚ (𝓞 K) K, Units.coe_map,
+      RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, RingHom.comp_apply]
+  rw [h, map_mul, finiteAdeleExtension_algebraMap, coe_zhatUnitsMap, ← mul_assoc,
+    ← map_mul]
+  simp [hq.ne']
 
 end NumberField
