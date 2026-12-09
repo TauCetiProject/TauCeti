@@ -27,6 +27,8 @@ rational point is geometrically integral. Smoothness is needed here: the connect
 
 * `TauCeti.AlgebraicGeometry.Smooth.geometricallyIntegral`: a smooth, geometrically connected
   morphism is geometrically integral.
+* `TauCeti.AlgebraicGeometry.Smooth.geometricallyIntegral_of_comp_surjective`: a smooth morphism
+  is geometrically integral if its composite with a surjection is geometrically connected.
 * `TauCeti.AlgebraicGeometry.Smooth.geometricallyIntegral_of_section`: a connected scheme smooth
   over a field with a rational point is geometrically integral.
 
@@ -56,6 +58,16 @@ instance (priority := low) Smooth.geometricallyIntegral {X Y : Scheme.{u}} (f : 
   have : IsLocallyNoetherian Z := LocallyOfFiniteType.isLocallyNoetherian snd
   have : ∀ z : Z, IsRegularLocalRing (Z.presheaf.stalk z) := isRegularLocalRing_stalk_of_smooth snd
   exact isIntegral_of_connected_of_isRegularLocalRing_stalk Z
+
+/-- **Geometric integrality from a surjective cover.** If `g : X ⟶ Y` is surjective, `f : Y ⟶ Z`
+is smooth and `g ≫ f` is geometrically connected, then `f` is geometrically integral: geometric
+connectedness descends along `g` (`AlgebraicGeometry.GeometricallyConnected.of_comp_surjective`),
+and a smooth, geometrically connected morphism is geometrically integral. -/
+theorem Smooth.geometricallyIntegral_of_comp_surjective {X Y Z : Scheme.{u}} (g : X ⟶ Y)
+    (f : Y ⟶ Z) [Surjective g] [Smooth f] [GeometricallyConnected (g ≫ f)] :
+    GeometricallyIntegral f :=
+  have := GeometricallyConnected.of_comp_surjective g f
+  inferInstance
 
 /-- **A connected smooth scheme with a rational point is geometrically integral.** If `X` is a
 connected scheme, `f : X ⟶ Spec k` is smooth over a field `k`, and `f` has a section `s`, then

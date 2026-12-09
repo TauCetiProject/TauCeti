@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.Translation
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.Translation.Basic
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 public import TauCeti.AlgebraicGeometry.Quotient.EquivalenceRelation
 
@@ -39,6 +39,22 @@ noncomputable def subschemeTranslationMap :
     (Scheme.IdealSheafData.subschemeMap (I.comap g) I g (I.le_map_comap g)) f
     hg.w.symm (I.isPullback_subschemeMap_comap _ hg).w.symm
 
+/-- On the curve factor, the map of translation relations is the cartesian map of curves. -/
+@[reassoc (attr := simp)]
+theorem subschemeTranslationMap_fst :
+    subschemeTranslationMap hg I ≫ pullback.fst E.structureMap (I.subschemeι ≫ E.structureMap) =
+      pullback.fst E'.structureMap ((I.comap g).subschemeι ≫ E'.structureMap) ≫ g := by
+  simp [subschemeTranslationMap]
+
+/-- On the subscheme factor, the map of translation relations is the cartesian map of closed
+subschemes. -/
+@[reassoc (attr := simp)]
+theorem subschemeTranslationMap_snd :
+    subschemeTranslationMap hg I ≫ pullback.snd E.structureMap (I.subschemeι ≫ E.structureMap) =
+      pullback.snd E'.structureMap ((I.comap g).subschemeι ≫ E'.structureMap) ≫
+        Scheme.IdealSheafData.subschemeMap (I.comap g) I g (I.le_map_comap g) := by
+  simp [subschemeTranslationMap]
+
 /-- On the projection leg, the map of translation relations is cartesian. -/
 theorem isPullback_subschemeTranslationMap_fst :
     IsPullback (subschemeTranslationMap hg I)
@@ -56,7 +72,7 @@ theorem subschemeTranslation_comp_of_isPullback :
   rw [subschemeTranslation_eq, Category.assoc, addition_comp_of_isPullback hg h₀,
     subschemeTranslation_eq, ← Category.assoc, ← Category.assoc]
   congr 1
-  apply pullback.hom_ext <;> simp [subschemeTranslationMap]
+  apply pullback.hom_ext <;> simp
 
 include h₀ in
 /-- The translation leg itself is cartesian under arbitrary base change. -/
@@ -94,6 +110,20 @@ theorem isPullback_quotientProjection :
   refine .of_bot ?_ (hQ.lift_fst _ _ _).symm hQ
   simpa only [quotientProjectionBaseChange, IsPullback.lift_snd, w] using hg
 
+/-- The base change of a flat quotient projection is flat. -/
+instance flat_quotientProjectionBaseChange [Flat π] : Flat π' :=
+  MorphismProperty.of_isPullback (isPullback_quotientProjection hg hQ w) inferInstance
+
+/-- The base change of a surjective quotient projection is surjective. -/
+instance surjective_quotientProjectionBaseChange [Surjective π] : Surjective π' :=
+  MorphismProperty.of_isPullback (isPullback_quotientProjection hg hQ w) inferInstance
+
+/-- The base change of a quotient projection locally of finite presentation is locally of finite
+presentation. -/
+instance locallyOfFinitePresentation_quotientProjectionBaseChange
+    [LocallyOfFinitePresentation π] : LocallyOfFinitePresentation π' :=
+  MorphismProperty.of_isPullback (isPullback_quotientProjection hg hQ w) inferInstance
+
 include h₀ in
 /-- If projection and translation are the kernel pair of `π`, then the analogous relation
 for the base-changed closed subscheme is the kernel pair of the base change of `π`. -/
@@ -114,8 +144,8 @@ theorem isKernelPair_subschemeTranslation_baseChange
     · simp [quotientProjectionBaseChange]
 
 include h₀ in
-/-- A flat, surjective, locally finitely presented quotient by a closed subgroup remains
-its fppf sheaf quotient over every new base. -/
+/-- A flat, surjective, locally finitely presented quotient by translation along a closed
+subscheme remains its fppf sheaf quotient over every new base. -/
 noncomputable def isColimitFppfYonedaSubschemeTranslationBaseChange
     [Flat π] [Surjective π] [LocallyOfFinitePresentation π]
     (hπ : IsKernelPair π (pullback.fst _ (I.subschemeι ≫ E.structureMap))
@@ -125,18 +155,15 @@ noncomputable def isColimitFppfYonedaSubschemeTranslationBaseChange
           Functor.map_comp]) :
       Cofork (Scheme.fppfTopology.yoneda.map
           (pullback.fst E'.structureMap ((I.comap g).subschemeι ≫ E'.structureMap)))
-        (Scheme.fppfTopology.yoneda.map (E'.subschemeTranslation (I.comap g)))) := by
-  have h := isPullback_quotientProjection hg hQ w
-  have : Flat π' := MorphismProperty.of_isPullback h inferInstance
-  have : Surjective π' := MorphismProperty.of_isPullback h inferInstance
-  have : LocallyOfFinitePresentation π' := MorphismProperty.of_isPullback h inferInstance
-  exact IsKernelPair.isColimitYonedaCofork Scheme.fppfTopology
+        (Scheme.fppfTopology.yoneda.map (E'.subschemeTranslation (I.comap g)))) :=
+  IsKernelPair.isColimitYonedaCofork Scheme.fppfTopology
     (isKernelPair_subschemeTranslation_baseChange hg h₀ I hQ w hπ)
     (Precoverage.generate_mem_toGrothendieck (Scheme.Hom.singleton_mem_fppfPrecoverage _))
 
 include h₀ in
-/-- The effective quotient of the pulled-back curve by the pulled-back subgroup is uniquely
-isomorphic to the base change of the original quotient, compatibly with the projection. -/
+/-- The effective quotient of the pulled-back curve by translation along the pulled-back closed
+subscheme is uniquely isomorphic to the base change of the original quotient, compatibly with
+the projection. -/
 theorem existsUnique_quotientIso_baseChange
     [Flat π] [Surjective π] [LocallyOfFinitePresentation π]
     (hπ : IsKernelPair π (pullback.fst _ (I.subschemeι ≫ E.structureMap))
@@ -144,10 +171,6 @@ theorem existsUnique_quotientIso_baseChange
     (hψ : IsKernelPair ψ (pullback.fst _ ((I.comap g).subschemeι ≫ E'.structureMap))
       (E'.subschemeTranslation (I.comap g))) :
     ∃! e : V ≅ Q', ψ ≫ e.hom = π' := by
-  have h := isPullback_quotientProjection hg hQ w
-  have : Flat π' := MorphismProperty.of_isPullback h inferInstance
-  have : Surjective π' := MorphismProperty.of_isPullback h inferInstance
-  have : LocallyOfFinitePresentation π' := MorphismProperty.of_isPullback h inferInstance
   let h₁ := (EffectiveEpi.getStruct ψ).isColimitCoforkOfIsPullback hψ
   let h₂ := (EffectiveEpi.getStruct π').isColimitCoforkOfIsPullback
     (isKernelPair_subschemeTranslation_baseChange hg h₀ I hQ w hπ)

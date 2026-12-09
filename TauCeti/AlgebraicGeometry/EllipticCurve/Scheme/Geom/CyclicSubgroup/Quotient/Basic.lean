@@ -5,15 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.TranslationBaseChange
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.Translation.BaseChange
 public import TauCeti.AlgebraicGeometry.Quotient.EquivalenceRelation.Relative
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.EtaleImage
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.QuotientGroup
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Integral
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.Quotient.Group
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.MulBy.Finite
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Etale.Locus
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.SourceDescent
+import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 import TauCeti.AlgebraicGeometry.Morphisms.Proper
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.PureRelativeDimension
 import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 
 /-!
@@ -69,8 +72,10 @@ attribute [instance] CyclicQuotient.isFinite CyclicQuotient.flat CyclicQuotient.
 
 variable {E I N}
 
-/-- The scheme of orbits of a cyclic subgroup of positive order. It is obtained from the
-equalizer of functions relative to the target of multiplication by `N`. -/
+/-- A chosen scheme of orbits of a cyclic subgroup of positive order: a quotient of the
+translation relation, which exists because the relation is finite locally free and lies over
+the target of the finite morphism `[N]`
+(`AlgebraicGeometry.Scheme.Hom.exists_quotient_of_affine_over`). -/
 noncomputable def IsCyclicSubgroup.quotient [NeZero N] (h : E.IsCyclicSubgroup I N) :
     E.CyclicQuotient I N := by
   have := h.isFinite
@@ -97,10 +102,10 @@ theorem π_structureMap : Q.π ≫ Q.structureMap = E.structureMap := by
   exact Over.w (E.mulBy N)
 
 /-- The image of the origin in the quotient. -/
-@[expose] def zero : S ⟶ Q.carrier := E.zero ≫ Q.π
+def zero : S ⟶ Q.carrier := E.zero ≫ Q.π
 
 @[reassoc (attr := simp)]
-theorem zero_π : E.zero ≫ Q.π = Q.zero := rfl
+theorem zero_π : E.zero ≫ Q.π = Q.zero := (rfl)
 
 @[reassoc (attr := simp)]
 theorem zero_structureMap : Q.zero ≫ Q.structureMap = 𝟙 _ := by
@@ -117,7 +122,7 @@ noncomputable def isColimitFppfQuotientCofork :
     (Precoverage.generate_mem_toGrothendieck (Scheme.Hom.singleton_mem_fppfPrecoverage _))
 
 /-- The quotient projection has degree equal to the order of the cyclic subgroup. -/
-theorem finrank (h : E.IsCyclicSubgroup I N) (y : Q.carrier) : Q.π.finrank y = N := by
+theorem finrank_π_eq (h : E.IsCyclicSubgroup I N) (y : Q.carrier) : Q.π.finrank y = N := by
   obtain ⟨x, rfl⟩ := Q.π.surjective y
   have := h.isFinite
   have := h.flat
@@ -186,7 +191,7 @@ theorem etale_of_charZero {k : Type u} [Field k] [CharZero k] (b : S ⟶ Spec (.
   apply Q.etale
   intro s
   have hN : N ≠ 0 := by
-    rw [← Q.finrank h (Q.π (E.zero s)), Ne, Q.π.finrank_eq_zero_iff_notMem_range, not_not]
+    rw [← Q.finrank_π_eq h (Q.π (E.zero s)), Ne, Q.π.finrank_eq_zero_iff_notMem_range, not_not]
     exact ⟨_, rfl⟩
   let φ := (Spec.preimage (S.fromSpecResidueField s ≫ b)).hom
   exact (map_natCast φ N) ▸ ((map_ne_zero (f := φ)).mpr (Nat.cast_ne_zero.mpr hN))
@@ -204,15 +209,37 @@ theorem isFinite_factorMulBy (hn : ∀ s : S, (N : S.residueField s) ≠ 0) :
   exact IsFinite.iff_isProper_and_isAffineHom.mpr
     ⟨IsProper.of_comp_surjective Q.π Q.factorMulBy, inferInstance⟩
 
-/-- The quotient of a family by a cyclic subgroup of invertible order is a smooth proper
-relative curve with geometrically integral fibres. -/
-theorem geometry (hn : ∀ s : S, (N : S.residueField s) ≠ 0) :
-    SmoothOfRelativeDimension 1 Q.structureMap ∧ IsProper Q.structureMap ∧
-      GeometricallyIntegral Q.structureMap := by
+/-- The quotient of a family by a cyclic subgroup of invertible order is a smooth relative
+curve: relative dimension descends along the étale cover `Q.π`. -/
+theorem smoothOfRelativeDimension_structureMap (hn : ∀ s : S, (N : S.residueField s) ≠ 0) :
+    SmoothOfRelativeDimension 1 Q.structureMap := by
   have := Q.etale hn
-  exact ⟨E.smoothOfRelativeDimension_of_etale_cover Q.π _ Q.π_structureMap,
-    E.isProper_of_finite_etale_cover Q.π _ Q.π_structureMap,
-    E.geometricallyIntegral_of_etale_cover Q.π _ Q.π_structureMap⟩
+  have : SmoothOfRelativeDimension 1 (Q.π ≫ Q.structureMap) := by
+    rw [π_structureMap]
+    infer_instance
+  exact .of_comp_etale_surjective Q.π Q.structureMap
+
+/-- The quotient of a family by a cyclic subgroup of invertible order is proper: properness
+descends along the finite cover `Q.π`. -/
+theorem isProper_structureMap (hn : ∀ s : S, (N : S.residueField s) ≠ 0) :
+    IsProper Q.structureMap := by
+  have := Q.smoothOfRelativeDimension_structureMap hn
+  have := SmoothOfRelativeDimension.smooth 1 Q.structureMap
+  have : IsProper (Q.π ≫ Q.structureMap) := by
+    rw [π_structureMap]
+    infer_instance
+  exact .of_comp_universallyClosed_surjective Q.π Q.structureMap
+
+/-- The quotient of a family by a cyclic subgroup of invertible order has geometrically integral
+fibres: it is smooth, and geometric connectedness descends along the cover `Q.π`. -/
+theorem geometricallyIntegral_structureMap (hn : ∀ s : S, (N : S.residueField s) ≠ 0) :
+    GeometricallyIntegral Q.structureMap := by
+  have := Q.smoothOfRelativeDimension_structureMap hn
+  have := SmoothOfRelativeDimension.smooth 1 Q.structureMap
+  have : GeometricallyConnected (Q.π ≫ Q.structureMap) := by
+    rw [π_structureMap]
+    infer_instance
+  exact TauCeti.AlgebraicGeometry.Smooth.geometricallyIntegral_of_comp_surjective Q.π _
 
 variable {S' : Scheme.{u}} {E' : EllipticCurveGeom S'} {g : E'.carrier ⟶ E.carrier} {f : S' ⟶ S}
   (hg : IsPullback g E'.structureMap E.structureMap f) (h₀ : E'.zero ≫ g = f ≫ E.zero)

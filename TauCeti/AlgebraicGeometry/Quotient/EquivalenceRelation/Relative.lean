@@ -19,7 +19,8 @@ The equalizer of the two pullbacks on functions defines a relative spectrum over
 Its projection is finite locally free and represents the fppf quotient when the two maps
 form an equivalence relation and the first map is finite locally free. On an affine chart the
 quotient is the affine coequalizer `AlgebraicGeometry.Scheme.Hom.affineCoequalizerπ` of the two
-maps of spectra, identified with the spectrum of the equalizer of the two ring maps.
+maps of spectra, identified with the spectrum of the equalizer of the two maps of sections
+(`AlgHom.isKernelPair_SpecMap_algebraMap_equalizer`).
 
 ## References
 
@@ -32,80 +33,6 @@ open CategoryTheory Limits AlgebraicGeometry
 
 universe u
 
-namespace CategoryTheory.IsEquivalenceRelation
-
-open TauCeti.CategoryTheory
-
-/-- Restrict an equivalence relation to a subobject when the first projection pulls back
-and the second projection preserves that subobject. -/
-theorem of_isPullback_of_mono {C : Type*} [Category* C] {R X R' X' : C}
-    {s t : R ⟶ X} [h : IsEquivalenceRelation s t] {s' t' : R' ⟶ X'} [HasPullback t' s']
-    {j : R' ⟶ R} {i : X' ⟶ X} (hi : Mono i) (hs : IsPullback j s' s i)
-    (ht : j ≫ t = t' ≫ i) : IsEquivalenceRelation s' t' := by
-  apply isEquivalenceRelation_iff.mpr
-  refine ⟨⟨fun _ a b h₁ h₂ ↦ ?_⟩, fun T ↦ ?_⟩
-  · apply hs.hom_ext _ h₁
-    apply JointlyMono₂.right_cancellation (p₁ := s) (p₂ := t)
-    · rw [Category.assoc, Category.assoc, hs.w, ← Category.assoc, ← Category.assoc, h₁]
-    · rw [Category.assoc, Category.assoc, ht, ← Category.assoc, ← Category.assoc, h₂]
-  · have equiv := h.nonempty_equivalenceRelation.some.equivalence_ofPairHom T
-    have iff_rel (a b : T ⟶ X') :
-        Rel.ofPairHom s' t' T a b ↔ Rel.ofPairHom s t T (a ≫ i) (b ≫ i) := by
-      rw [Rel.ofPairHom_iff, Rel.ofPairHom_iff]
-      constructor
-      · rintro ⟨r, rfl, rfl⟩
-        exact ⟨r ≫ j, by rw [Category.assoc, hs.w, Category.assoc],
-          by rw [Category.assoc, ht, Category.assoc]⟩
-      · rintro ⟨r, hr, hr'⟩
-        refine ⟨hs.lift r a hr, hs.lift_snd _ _ _, (cancel_mono i).mp ?_⟩
-        rw [Category.assoc, ← ht, hs.lift_fst_assoc, hr']
-    exact ⟨fun a ↦ (iff_rel a a).mpr (equiv.refl _),
-      fun {a b} hab ↦ (iff_rel b a).mpr (equiv.symm ((iff_rel a b).mp hab)),
-      fun {a b c} hab hbc ↦ (iff_rel a c).mpr (equiv.trans ((iff_rel a b).mp hab)
-        ((iff_rel b c).mp hbc))⟩
-
-end CategoryTheory.IsEquivalenceRelation
-
-namespace RingHom
-
-/-- For ring maps `s t : A →+* B` whose spectra form an equivalence relation with `Spec.map s`
-finite locally free, the spectrum of the inclusion of the equalizer `s.eqLocus t` is the quotient.
-This is the affine coequalizer of the two spectra, identified with `Spec (s.eqLocus t)` through
-`Scheme.ΓSpecIso`. -/
-private theorem quotientSpecProperties {A B : Type u} [CommRing A] [CommRing B] (s t : A →+* B)
-    [IsEquivalenceRelation (Spec.map (CommRingCat.ofHom s)) (Spec.map (CommRingCat.ofHom t))]
-    (hf : IsFinite (Spec.map (CommRingCat.ofHom s)))
-    (hfl : AlgebraicGeometry.Flat (Spec.map (CommRingCat.ofHom s)))
-    (hl : LocallyOfFinitePresentation (Spec.map (CommRingCat.ofHom s))) :
-    let q := Spec.map (CommRingCat.ofHom (s.eqLocus t).subtype)
-    IsKernelPair q (Spec.map (CommRingCat.ofHom s)) (Spec.map (CommRingCat.ofHom t)) ∧
-      IsFinite q ∧ AlgebraicGeometry.Flat q ∧ Surjective q ∧ LocallyOfFinitePresentation q := by
-  let iA := Scheme.ΓSpecIso (.of A)
-  let iB := Scheme.ΓSpecIso (.of B)
-  -- on global sections, `Spec.map f` is `f` up to `ΓSpecIso`
-  have key (f : A →+* B) (a : A) :
-      (Spec.map (CommRingCat.ofHom f)).appTop.hom (iA.inv.hom a) = iB.inv.hom (f a) :=
-    congr($(Scheme.ΓSpecIso_inv_naturality (CommRingCat.ofHom f)).hom a).symm
-  let ψ := iA.symm.commRingCatIsoToRingEquiv.restrict (s.eqLocus t)
-    ((Spec.map (CommRingCat.ofHom s)).appTop.hom.eqLocus
-      (Spec.map (CommRingCat.ofHom t)).appTop.hom) fun a ↦ by
-      change s a = t a ↔ (Spec.map (CommRingCat.ofHom s)).appTop.hom (iA.inv.hom a) =
-        (Spec.map (CommRingCat.ofHom t)).appTop.hom (iA.inv.hom a)
-      rw [key, key]
-      exact (iB.symm.commRingCatIsoToRingEquiv.injective.eq_iff (a := s a) (b := t a)).symm
-  have he : (Spec.map (CommRingCat.ofHom s)).affineCoequalizerπ (Spec.map (CommRingCat.ofHom t)) ≫
-      Spec.map ψ.toCommRingCatIso.hom = Spec.map (CommRingCat.ofHom (s.eqLocus t).subtype) := by
-    rw [Scheme.Hom.affineCoequalizerπ_def, ← SpecMap_ΓSpecIso_hom, ← Spec.map_comp,
-      ← Spec.map_comp]
-    congr 1
-    ext a
-    simp [ψ, iA, Iso.commRingCatIsoToRingEquiv]
-  rw [← he]
-  exact ⟨(Scheme.Hom.isKernelPair_affineCoequalizerπ _ _).comp_of_mono, inferInstance,
-    inferInstance, inferInstance, inferInstance⟩
-
-end RingHom
-
 namespace CategoryTheory.CommMon
 
 noncomputable section
@@ -115,39 +42,44 @@ variable {X : Scheme.{u}} {A B : CommMon X.Modules} [A.X.IsQuasicoherent] [B.X.I
     [IsFinite (relativeSpecMap f)] [Flat (relativeSpecMap f)]
     [LocallyOfFinitePresentation (relativeSpecMap f)]
 
+/-- On the chart over an affine open `U`, the inclusion of the sections on which `f` and `g` agree
+is the quotient of the restricted relation: its kernel pair is the restricted relation, and it is
+finite, flat, surjective and locally of finite presentation. -/
 private theorem equalizer_chart (U : X.AffineZariskiSite) :
-    let s := Spec.map (CommRingCat.ofHom (sectionsAlgHom f U.val).toRingHom)
-    let t := Spec.map (CommRingCat.ofHom (sectionsAlgHom g U.val).toRingHom)
     let q := Spec.map ((equalizerSubalgebraPresheaf f g).sectionsPresheafι.app (Opposite.op U.val))
-    IsKernelPair q s t ∧ IsFinite q ∧ AlgebraicGeometry.Flat q ∧ Surjective q ∧
-      LocallyOfFinitePresentation q := by
-  let s := (sectionsAlgHom f U.val).toRingHom
-  let t := (sectionsAlgHom g U.val).toRingHom
-  let sf := Spec.map (CommRingCat.ofHom s)
-  let tf := Spec.map (CommRingCat.ofHom t)
+    IsKernelPair q (Spec.map (CommRingCat.ofHom (sectionsAlgHom f U.val).toRingHom))
+        (Spec.map (CommRingCat.ofHom (sectionsAlgHom g U.val).toRingHom)) ∧
+      IsFinite q ∧ Flat q ∧ Surjective q ∧ LocallyOfFinitePresentation q := by
   have hs := isPullback_relativeSpecCover_f_relativeSpecMap f U
-  have hi : Mono (A.relativeSpecCover.f U : Spec (CommRingCat.of Γ(A.X, U.val)) ⟶ _) :=
+  -- the chart is an open immersion; `hs` gives its source as `Spec Γ(A.X, U)`, which instance
+  -- search does not unfold to the source of the cover
+  have : Mono (X := Spec (CommRingCat.of Γ(A.X, U.val))) (A.relativeSpecCover.f U) :=
     inferInstanceAs (Mono (A.relativeSpecCover.f U))
-  have : IsEquivalenceRelation sf tf :=
-    IsEquivalenceRelation.of_isPullback_of_mono (s := relativeSpecMap f) (t := relativeSpecMap g)
-      (i := (A.relativeSpecCover.f U : Spec (CommRingCat.of Γ(A.X, U.val)) ⟶ _)) hi hs
-      (relativeSpecCover_f_relativeSpecMap g U)
-  have hf : IsFinite sf := MorphismProperty.of_isPullback (P := @IsFinite) hs inferInstance
-  have hfl : Flat sf := MorphismProperty.of_isPullback (P := @Flat) hs inferInstance
-  have hl : LocallyOfFinitePresentation sf :=
+  have : IsEquivalenceRelation (Spec.map (CommRingCat.ofHom (sectionsAlgHom f U.val).toRingHom))
+      (Spec.map (CommRingCat.ofHom (sectionsAlgHom g U.val).toRingHom)) :=
+    IsEquivalenceRelation.of_isPullback_of_mono hs (relativeSpecCover_f_relativeSpecMap g U)
+  have : IsFinite (Spec.map (CommRingCat.ofHom (sectionsAlgHom f U.val).toRingHom)) :=
+    MorphismProperty.of_isPullback (P := @IsFinite) hs inferInstance
+  have : Flat (Spec.map (CommRingCat.ofHom (sectionsAlgHom f U.val).toRingHom)) :=
+    MorphismProperty.of_isPullback (P := @Flat) hs inferInstance
+  have : LocallyOfFinitePresentation
+      (Spec.map (CommRingCat.ofHom (sectionsAlgHom f U.val).toRingHom)) :=
     MorphismProperty.of_isPullback (P := @LocallyOfFinitePresentation) hs inferInstance
-  let D := ((equalizerSubalgebraPresheaf f g).sections U.val).toSubring
-  have hD : D = s.eqLocus t := by
-    ext a
-    change a ∈ (equalizerSubalgebraPresheaf f g).sections U.val ↔ _
-    rw [equalizerSubalgebraPresheaf_sections, mem_equalizerSections]
-    rfl
-  simp only [SubalgebraPresheaf.sectionsPresheafι_app_eq_algebraMap]
-  change let q := Spec.map (CommRingCat.ofHom D.subtype)
-         IsKernelPair q sf tf ∧ IsFinite q ∧ AlgebraicGeometry.Flat q ∧ Surjective q ∧
-           LocallyOfFinitePresentation q
-  rw [hD]
-  exact RingHom.quotientSpecProperties s t hf hfl hl
+  have h₁ := AlgHom.isKernelPair_SpecMap_algebraMap_equalizer (sectionsAlgHom f U.val)
+    (sectionsAlgHom g U.val)
+  have h₂ := AlgHom.isFinite_SpecMap_algebraMap_equalizer (sectionsAlgHom f U.val)
+    (sectionsAlgHom g U.val)
+  have h₃ := AlgHom.flat_SpecMap_algebraMap_equalizer (sectionsAlgHom f U.val)
+    (sectionsAlgHom g U.val)
+  have h₄ := AlgHom.surjective_SpecMap_algebraMap_equalizer (sectionsAlgHom f U.val)
+    (sectionsAlgHom g U.val)
+  have h₅ := AlgHom.locallyOfFinitePresentation_SpecMap_algebraMap_equalizer
+    (sectionsAlgHom f U.val) (sectionsAlgHom g U.val)
+  -- the sections on which `f` and `g` agree are the equalizer of the two maps of sections
+  rw [← equalizerSections_eq_equalizer, ← equalizerSubalgebraPresheaf_sections] at h₁ h₂ h₃ h₄ h₅
+  dsimp only
+  rw [SubalgebraPresheaf.sectionsPresheafι_app_eq_algebraMap]
+  exact ⟨h₁, h₂, h₃, h₄, h₅⟩
 
 /-- The relative quotient projection is finite. -/
 instance isFinite_equalizerSubalgebraPresheaf_relativeSpecπ :
@@ -156,8 +88,7 @@ instance isFinite_equalizerSubalgebraPresheaf_relativeSpecπ :
     SubalgebraPresheaf.sectionsPresheafι_app_eq_algebraMap _ U.val ▸
       (equalizer_chart f g U).2.1
 
-/-- The relative quotient projection is faithfully flat. Its flatness comes from the
-affine finite locally free quotient on each chart. -/
+/-- The relative quotient projection is flat. -/
 instance flat_equalizerSubalgebraPresheaf_relativeSpecπ :
     Flat (equalizerSubalgebraPresheaf f g).relativeSpecπ := by
   have := HasRingHomProperty.instIsZariskiLocalAtTarget @Flat.{u} (Q := RingHom.Flat)
@@ -185,20 +116,21 @@ instance locallyOfFinitePresentation_equalizerSubalgebraPresheaf_relativeSpecπ 
 theorem isKernelPair_equalizerSubalgebraPresheaf_relativeSpecπ :
     IsKernelPair (equalizerSubalgebraPresheaf f g).relativeSpecπ
       (relativeSpecMap f) (relativeSpecMap g) := by
-  let D := equalizerSubalgebraPresheaf f g
   refine Scheme.isPullback_of_openCover _ _ _ _ A.relativeSpecCover ?_
   intro (U : X.AffineZariskiSite)
   have hs := isPullback_relativeSpecCover_f_relativeSpecMap f U
   have hg := relativeSpecCover_f_relativeSpecMap g U
-  have hq := D.isPullback_relativeSpecπ U
+  have hq := (equalizerSubalgebraPresheaf f g).isPullback_relativeSpecπ U
   have hp := (equalizer_chart f g U).1.paste_vert hq
   rw [hq.w] at hp
+  -- the identities relate `Spec` of the sections to the charts of the covers, which agree by
+  -- definition
   refine hp.of_iso hs.isoPullback (Iso.refl _) (Iso.refl _) (Iso.refl _) ?_ ?_ ?_ ?_
   · exact (Category.comp_id _).trans hs.isoPullback_hom_snd.symm
-  · exact (Category.comp_id _).trans (hg.symm.trans
-      ((hs.isoPullback_hom_fst_assoc (relativeSpecMap g)).symm.trans
-        (congrArg (fun k ↦ hs.isoPullback.hom ≫ k ≫ relativeSpecMap g)
-          (PreZeroHypercover.pullback₁_f _ A.relativeSpecCover.toPreZeroHypercover U).symm)))
+  · rw [Iso.refl_hom, Category.comp_id]
+    -- the chart of the cover pulled back along `relativeSpecMap f` is the first projection
+    -- `pullback.fst`, which `hs.isoPullback` identifies with the chart of `B`
+    exact hg.symm.trans (hs.isoPullback_hom_fst_assoc _).symm
   · exact (Category.comp_id _).trans (Category.id_comp _).symm
   · exact (Category.comp_id _).trans (Category.id_comp _).symm
 
@@ -241,7 +173,7 @@ theorem exists_quotient_of_affine_over {R X B : Scheme.{u}} (s t : R ⟶ X) (b :
   have : IsIso i := inferInstanceAs (IsIso b.relativeSpecFunctionsToScheme)
   have : IsIso j := inferInstanceAs (IsIso r.relativeSpecFunctionsToScheme)
   have hs : IsPullback j (relativeSpecMap f) s i := .of_horiz_isIso ⟨h₁.symm⟩
-  have := IsEquivalenceRelation.of_isPullback_of_mono (inferInstance : Mono i) hs h₂.symm
+  have := IsEquivalenceRelation.of_isPullback_of_mono hs h₂.symm
   have := MorphismProperty.of_isPullback (P := @IsFinite) hs (inferInstance : IsFinite s)
   have := MorphismProperty.of_isPullback (P := @Flat) hs (inferInstance : Flat s)
   have := MorphismProperty.of_isPullback (P := @LocallyOfFinitePresentation) hs

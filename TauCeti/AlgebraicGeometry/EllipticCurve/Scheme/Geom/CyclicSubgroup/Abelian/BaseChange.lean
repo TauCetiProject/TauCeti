@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.AbelianQuotient
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.Abelian.Quotient
 public import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.GlobalSections
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.SchemeTheoreticallyDominant
@@ -35,6 +35,9 @@ every open of the base. -/
 instance isIso_structureMap_app (U : S.Opens) : IsIso (Q.structureMap.app U) := by
   have : IsIso ((Q.π ≫ Q.structureMap).app U) := by rw [π_structureMap]; infer_instance
   have e := ConcreteCategory.bijective_of_isIso ((Q.π ≫ Q.structureMap).app U)
+  -- `(Q.π ≫ Q.structureMap).app U` is `Q.structureMap.app U ≫ Q.π.app _` by definition, over the
+  -- preimage `Q.π ⁻¹ᵁ Q.structureMap ⁻¹ᵁ U`; rewriting with `Scheme.Hom.comp_app` instead leaves
+  -- the opens of the composite mismatched, so state the composite of functions directly
   change Function.Bijective ((Q.π.app _) ∘ Q.structureMap.app U) at e
   exact (ConcreteCategory.isIso_iff_bijective _).2
     ⟨e.1.of_comp, e.2.of_comp_left (Q.π.app_injective _)⟩
@@ -50,7 +53,7 @@ theorem zero_baseChangeIso_hom :
     Q'.zero ≫ (Q.baseChangeIso hg h₀ Q').hom =
       pullback.lift (f ≫ Q.zero) (𝟙 S') (by simp) := by
   apply pullback.hom_ext
-  · simp only [zero, Category.assoc, π_baseChangeIso_hom_assoc, pullback.lift_fst]
+  · simp only [← zero_π, Category.assoc, π_baseChangeIso_hom_assoc, pullback.lift_fst]
     rw [← reassoc_of% h₀]
   · simp
 
@@ -64,24 +67,23 @@ noncomputable def baseChangeAbelianSchemeIso :
       (Q.toAbelianScheme hn).baseChange f := by
   have hn' (s : S') : (N : S'.residueField s) ≠ 0 :=
     f.natCast_residueField_ne_zero_iff.2 (hn (f s))
-  let A := Q'.toAbelianScheme hn'
-  let B := (Q.toAbelianScheme hn).baseChange f
-  let e : A.toOver ≅ B.toOver :=
+  let e : (Q'.toAbelianScheme hn').toOver ≅ ((Q.toAbelianScheme hn).baseChange f).toOver :=
     Over.isoMk (Q.baseChangeIso hg h₀ Q') (Q.baseChangeIso_hom_snd hg h₀ Q')
-  have : GeometricallyIntegral A.toOver.hom := (Q'.geometry hn').2.2
+  have : GeometricallyIntegral (Q'.toAbelianScheme hn').toOver.hom := by
+    rw [toAbelianScheme_toOver]
+    exact Q'.geometricallyIntegral_structureMap hn'
   have : IsMonHom e.hom := by
     apply isMonHom_of_one_hom_of_flat (fun V ↦ Q'.isIso_structureMap_app V.val) e.hom
     apply Over.OverMorphism.ext
-    change A.zeroSection ≫ (Q.baseChangeIso hg h₀ Q').hom = B.zeroSection
-    exact (congrArg (· ≫ (Q.baseChangeIso hg h₀ Q').hom)
-      (Q'.toAbelianScheme_zeroSection hn')).trans ((Q.zero_baseChangeIso_hom hg h₀ Q').trans
-        (by
-          refine Eq.trans ?_ ((Q.toAbelianScheme hn).zeroSection_baseChange f).symm
-          apply pullback.hom_ext
-          · exact (pullback.lift_fst _ _ _).trans
-              ((congrArg (f ≫ ·) (Q.toAbelianScheme_zeroSection hn).symm).trans
-                (pullback.lift_fst _ _ _).symm)
-          · exact (pullback.lift_snd _ _ _).trans (pullback.lift_snd _ _ _).symm))
+    -- the units of the two group laws are the zero sections
+    have hA : η[(Q'.toAbelianScheme hn').toOver].left = Q'.zero :=
+      Q'.toAbelianScheme_zeroSection hn'
+    have hB : η[((Q.toAbelianScheme hn).baseChange f).toOver].left =
+        pullback.lift (f ≫ (Q.toAbelianScheme hn).zeroSection) (𝟙 S') _ :=
+      (Q.toAbelianScheme hn).zeroSection_baseChange f
+    rw [Over.comp_left, hA, hB]
+    simp only [toAbelianScheme_zeroSection]
+    exact Q.zero_baseChangeIso_hom hg h₀ Q'
   exact AbelianScheme.isoMk e
 
 /-- The abelian-scheme base-change isomorphism has the canonical underlying scheme map. -/

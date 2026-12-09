@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Mod
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
+public import Mathlib.CategoryTheory.MorphismProperty.Limits
 public import TauCeti.CategoryTheory.Monoidal.Mod.Basic
 import TauCeti.CategoryTheory.Comma.Over
 
@@ -35,6 +36,9 @@ pair of their transposes. Consequently
 on base-changed points with the action on their transposes. For monoid objects the transpose
 preserves the product, unit and natural powers of points; for group objects it also preserves
 inverses and integer powers.
+
+A property of morphisms stable under base change and composition passes from the underlying
+morphisms of `a` and `b` to that of `a ⊗ₘ b` (`CategoryTheory.MorphismProperty.tensorHom_left`).
 
 Finally, `CategoryTheory.Over.mapGrpPullbackComp` lifts Mathlib's `Over.pullbackComp` to group
 objects: base change of group objects along `f ≫ g` is base change along `g` followed by base change
@@ -356,3 +360,18 @@ theorem mapGrpPullbackCompOfEq_inv_app_hom_hom {X Y Z : C} (f : X ⟶ Y) {a : Y 
   rfl
 
 end CategoryTheory.Over
+
+namespace CategoryTheory.MorphismProperty
+
+variable {C : Type*} [Category* C] [HasPullbacks C] {S : C}
+
+/-- A property of morphisms that is stable under base change and composition holds for the
+underlying morphism of a tensor product `a ⊗ₘ b` in `Over S`, the induced morphism of fibre
+products over `S`, when it holds for the underlying morphisms of `a` and `b`. -/
+theorem tensorHom_left (P : MorphismProperty C) [P.IsStableUnderBaseChange]
+    [P.IsStableUnderComposition] {X Y U V : Over S} {a : X ⟶ Y} {b : U ⟶ V} (ha : P a.left)
+    (hb : P b.left) : P (a ⊗ₘ b).left := by
+  rw [Over.tensorHom_left]
+  exact P.pullbackMap ha hb (Over.w a).symm (Over.w b).symm
+
+end CategoryTheory.MorphismProperty

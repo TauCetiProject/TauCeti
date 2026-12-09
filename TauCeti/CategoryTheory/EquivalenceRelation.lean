@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.EquivalenceRelation
+public import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 
 /-!
 # Internal equivalence relations through their points
@@ -38,6 +39,11 @@ is an equivalence relation (Stacks, Definition 39.3.1 (022P), for schemes).
   relation is an internal equivalence relation (Stacks, Lemma 39.3.2 (02V8), for schemes), and
   `CategoryTheory.IsKernelPair.restrictRel`: restricting the kernel pair of `φ` along `f` gives
   the kernel pair of `f ≫ φ`.
+* `CategoryTheory.IsEquivalenceRelation.of_isPullback_of_mono`: an internal equivalence relation
+  restricts to a subobject `i : X' ⟶ X` along which the first projection pulls back and which the
+  second projection preserves.
+* `CategoryTheory.Over.isEquivalenceRelation_left`: an internal equivalence relation over a base is
+  an internal equivalence relation of the underlying objects.
 
 ## References
 
@@ -427,4 +433,62 @@ theorem IsKernelPair.restrictRel {Z : C} {φ : X ⟶ Z} {f : Y ⟶ X} {p₁ p₂
       (fun c ↦ by simp) (fun c ↦ by simp) (fun c m h₁ h₂ ↦ restrictRel.hom_ext (by simpa using h₁)
         (by simpa using h₂) (hk.hom_ext (by simp [← h₁]) (by simp [← h₂]))))
 
+/-- Restrict an internal equivalence relation `s, t : R ⟶ X` to a subobject `i : X' ⟶ X`, given a
+pair `s', t' : R' ⟶ X'` and `j : R' ⟶ R` such that `s'` is the pullback of `s` along `i` and `t`
+restricts to `t'`. Unlike `CategoryTheory.IsEquivalenceRelation.restrictRel`, the restricted
+relation is the given pair and not a chosen fibre product. -/
+theorem IsEquivalenceRelation.of_isPullback_of_mono {R' X' : C} {s t : R ⟶ X}
+    [h : IsEquivalenceRelation s t] {s' t' : R' ⟶ X'} [HasPullback t' s'] {j : R' ⟶ R}
+    {i : X' ⟶ X} [Mono i] (hs : IsPullback j s' s i) (ht : j ≫ t = t' ≫ i) :
+    IsEquivalenceRelation s' t' := by
+  apply isEquivalenceRelation_iff.mpr
+  refine ⟨⟨fun _ a b h₁ h₂ ↦ ?_⟩, fun T ↦ ?_⟩
+  · apply hs.hom_ext _ h₁
+    apply JointlyMono₂.right_cancellation (p₁ := s) (p₂ := t)
+    · rw [Category.assoc, Category.assoc, hs.w, ← Category.assoc, ← Category.assoc, h₁]
+    · rw [Category.assoc, Category.assoc, ht, ← Category.assoc, ← Category.assoc, h₂]
+  · have equiv := h.equivalence_ofPairHom T
+    have iff_rel (a b : T ⟶ X') :
+        Rel.ofPairHom s' t' T a b ↔ Rel.ofPairHom s t T (a ≫ i) (b ≫ i) := by
+      rw [Rel.ofPairHom_iff, Rel.ofPairHom_iff]
+      constructor
+      · rintro ⟨r, rfl, rfl⟩
+        exact ⟨r ≫ j, by rw [Category.assoc, hs.w, Category.assoc],
+          by rw [Category.assoc, ht, Category.assoc]⟩
+      · rintro ⟨r, hr, hr'⟩
+        refine ⟨hs.lift r a hr, hs.lift_snd _ _ _, (cancel_mono i).mp ?_⟩
+        rw [Category.assoc, ← ht, hs.lift_fst_assoc, hr']
+    exact ⟨fun a ↦ (iff_rel a a).mpr (equiv.refl _),
+      fun {a b} hab ↦ (iff_rel b a).mpr (equiv.symm ((iff_rel a b).mp hab)),
+      fun {a b c} hab hbc ↦ (iff_rel a c).mpr (equiv.trans ((iff_rel a b).mp hab)
+        ((iff_rel b c).mp hbc))⟩
+
 end CategoryTheory
+
+namespace CategoryTheory.Over
+
+open Limits
+
+variable {C : Type*} [Category* C] {S : C} {R X : Over S}
+
+/-- An internal equivalence relation `p₁, p₂ : R ⟶ X` over `S` is an internal equivalence relation
+of the underlying objects. The forgetful functor preserves pullbacks, and two morphisms into
+`R.left` that agree after `p₁.left` and after `p₂.left` lie over `S` in the same way, so they are
+the underlying morphisms of two morphisms over `S` which agree. -/
+theorem isEquivalenceRelation_left {p₁ p₂ : R ⟶ X} [h : IsEquivalenceRelation p₁ p₂] :
+    IsEquivalenceRelation p₁.left p₂.left := by
+  let e := h.nonempty_equivalenceRelation.some
+  have : JointlyMono₂ ((Over.forget S).map p₁) ((Over.forget S).map p₂) := by
+    refine ⟨fun {T} f g h₁ h₂ ↦ ?_⟩
+    have hg : g ≫ R.hom = f ≫ R.hom := by
+      rw [← Over.w p₁, ← Category.assoc, ← Category.assoc]
+      exact congrArg (· ≫ X.hom) h₁.symm
+    exact congrArg CommaMorphism.left (JointlyMono₂.right_cancellation (p₁ := p₁) (p₂ := p₂)
+      (Over.homMk f rfl : Over.mk (f ≫ R.hom) ⟶ R) (Over.homMk g hg)
+      (Over.OverMorphism.ext h₁) (Over.OverMorphism.ext h₂))
+  exact EquivalenceRelation.isEquivalenceRelation
+    { __ := e.toReflexiveRelation.map (Over.forget S)
+      __ := e.toSymmetricRelation.map (Over.forget S)
+      __ := e.toTransitiveRelation.map (Over.forget S) }
+
+end CategoryTheory.Over

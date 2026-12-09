@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.QuotientGroup
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.Quotient
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.Quotient.Group
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.Quotient.Basic
 public import TauCeti.AlgebraicGeometry.AbelianScheme.RelativeDimension
 public import TauCeti.AlgebraicGeometry.GroupScheme.Degree
 import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp
@@ -62,10 +62,10 @@ theorem projectionHom_left : Q.projectionHom.hom.hom.hom.left = Q.π := by
 /-- The origin of the descended group law is the image of the origin of the curve. -/
 @[simp]
 theorem toCommGrp_one_left : Q.toCommGrp.grp.one.left = Q.zero := by
-  change Q.exists_grpObj_isMonHom.choose.one.left = E.zero ≫ Q.π
-  have e := Q.exists_grpObj_isMonHom.choose_spec.2.one_hom
-  simpa only [Over.comp_left, Over.homMk_left, one_left, zero] using
-    (congrArg Over.Hom.left e).symm
+  rw [← zero_π]
+  -- the projection is a homomorphism for the chosen group law, so it preserves the origin
+  simpa only [Over.comp_left, Over.homMk_left, one_left] using
+    (congrArg Over.Hom.left Q.exists_grpObj_isMonHom.choose_spec.2.one_hom).symm
 
 /-- The original subgroup is the scheme-theoretic kernel of the isogeny. -/
 theorem isPullback_subschemeι_projectionHom :
@@ -88,21 +88,28 @@ theorem isogenyOfDegree_projectionHom : GroupScheme.IsogenyOfDegree Q.projection
       rw [projectionHom_left]
       exact Q.flat
     rw [GroupScheme.degree_eq_finrank, projectionHom_left]
-    exact Q.finrank h _
+    exact Q.finrank_π_eq h _
 
 variable (hn : ∀ s : S, (N : S.residueField s) ≠ 0)
 
+-- exposed, like `AbelianScheme.baseChange`: `toAbelianScheme_zeroSection` and the base-change
+-- comparison are only well typed if the underlying scheme is `Q.carrier` by definition
 /-- At invertible level, the quotient with its descended group law is an abelian scheme. -/
 @[expose] noncomputable def toAbelianScheme : AbelianScheme S where
   toOver := Q.toCommGrp.X
   grpObj := Q.toCommGrp.grp
-  isProper := (Q.geometry hn).2.1
+  isProper := Q.isProper_structureMap hn
   smooth := by
-    have := (Q.geometry hn).1
+    have := Q.smoothOfRelativeDimension_structureMap hn
     exact SmoothOfRelativeDimension.smooth 1 Q.structureMap
   geometricallyConnected := by
-    have := (Q.geometry hn).2.2
+    have := Q.geometricallyIntegral_structureMap hn
     exact inferInstanceAs (GeometricallyConnected Q.structureMap)
+
+/-- The quotient abelian scheme is the quotient, as a scheme over `S`. -/
+@[simp]
+theorem toAbelianScheme_toOver : (Q.toAbelianScheme hn).toOver = Over.mk Q.structureMap :=
+  (rfl)
 
 /-- The zero section of the quotient abelian scheme is the image of the zero section of `E`. -/
 @[simp]
@@ -112,7 +119,9 @@ theorem toAbelianScheme_zeroSection : (Q.toAbelianScheme hn).zeroSection = Q.zer
 /-- Every fibre of the quotient abelian scheme has dimension one. -/
 @[simp]
 theorem relativeDimension_toAbelianScheme (s : S) :
-    (Q.toAbelianScheme hn).relativeDimension s = 1 :=
-  ((Q.toAbelianScheme hn).smoothOfRelativeDimension_iff 1).mp (Q.geometry hn).1 s
+    (Q.toAbelianScheme hn).relativeDimension s = 1 := by
+  refine ((Q.toAbelianScheme hn).smoothOfRelativeDimension_iff 1).mp ?_ s
+  rw [toAbelianScheme_toOver]
+  exact Q.smoothOfRelativeDimension_structureMap hn
 
 end TauCeti.AlgebraicGeometry.EllipticCurveGeom.CyclicQuotient
