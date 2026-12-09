@@ -40,6 +40,8 @@ input with `k` ones there as well.
 * `TauCeti.ComparatorNetwork.IsPrimitive`: every comparator joins a wire to the next one.
 * `TauCeti.ComparatorNetwork.exchanges`: the number of comparators that exchange the values on
   their wires when the network runs on an input.
+* `TauCeti.ComparatorNetwork.onesBelow`: the number of ones of an input of zeros and ones on the
+  wires below a bound.
 
 ## Main results
 
@@ -47,6 +49,9 @@ input with `k` ones there as well.
   the exchanges on an input plus the inversions of the output are the inversions of the input.
 * `TauCeti.ComparatorNetwork.IsPrimitive.choose_two_le_length`: a primitive network on `n` wires
   that sorts `Bool` has at least `n.choose 2` comparators.
+* `TauCeti.ComparatorNetwork.onesBelow_comparator_of_ne`,
+  `TauCeti.ComparatorNetwork.onesBelow_comparator`: a comparator `(i, i + 1)` changes only the
+  number of ones below the wire `i + 1`, and adds to the number below `i` the smaller value.
 * `TauCeti.ComparatorNetwork.IsPrimitive.sorts_iff_monotone_apply_rev`: de Bruijn's criterion, a
   primitive network sorts `Bool` if and only if its output on the decreasing input is monotone.
 
@@ -173,20 +178,25 @@ theorem choose_two_le_length {c : ComparatorNetwork n} (hc : c.IsPrimitive) (h :
 
 end IsPrimitive
 
-/-! ### De Bruijn's criterion -/
+/-! ### Counting the ones below a wire -/
 
 /-- The number of ones of `x` on the wires below `j`. -/
-private def onesBelow (x : Fin n → Bool) (j : ℕ) : ℕ :=
+def onesBelow (x : Fin n → Bool) (j : ℕ) : ℕ :=
   #{s ∈ ({k | x k = true} : Finset (Fin n)) | s.val < j}
 
+/-- The definition of `onesBelow` as a statement. -/
+theorem onesBelow_def (x : Fin n → Bool) (j : ℕ) :
+    onesBelow x j = #{s ∈ ({k | x k = true} : Finset (Fin n)) | s.val < j} :=
+  (rfl)
+
 /-- Passing the wire `k` adds its value to the number of ones. -/
-private theorem onesBelow_succ (x : Fin n → Bool) (k : Fin n) :
+theorem onesBelow_succ (x : Fin n → Bool) (k : Fin n) :
     onesBelow x (k + 1) = onesBelow x k + (x k).toNat := by
   rw [onesBelow, onesBelow, card_filter_val_lt_add_one]
   cases hk : x k <;> simp [hk]
 
 /-- A comparator `(i, i')` with `i ⋖ i'` keeps the number of ones below every `j ≠ i'`. -/
-private theorem onesBelow_comparator_of_ne {i i' : Fin n} (hi : i ⋖ i') (x : Fin n → Bool)
+theorem onesBelow_comparator_of_ne {i i' : Fin n} (hi : i ⋖ i') (x : Fin n → Bool)
     {j : ℕ} (hj : j ≠ i') : onesBelow (comparator (i, i') x) j = onesBelow x j := by
   have hii' := Fin.val_add_one_eq_of_covBy hi
   rw [comparator_eq_ite]
@@ -205,10 +215,24 @@ private theorem onesBelow_comparator_of_ne {i i' : Fin n} (hi : i ⋖ i') (x : F
     · rw [Equiv.swap_apply_of_ne_of_ne h₁ h₂]
 
 /-- The number of ones below the wire `i'` after a comparator `(i, i')` with `i ⋖ i'`. -/
-private theorem onesBelow_comparator {i i' : Fin n} (hi : i ⋖ i') (x : Fin n → Bool) :
+theorem onesBelow_comparator {i i' : Fin n} (hi : i ⋖ i') (x : Fin n → Bool) :
     onesBelow (comparator (i, i') x) i' = onesBelow x i + (min (x i) (x i')).toNat := by
   have hii' := Fin.val_add_one_eq_of_covBy hi
   rw [← hii', onesBelow_succ, comparator_mk_apply_fst, onesBelow_comparator_of_ne hi x (by omega)]
+
+/-- Below the wire `n`, the number of ones is the number of all ones. -/
+theorem onesBelow_self (x : Fin n → Bool) :
+    onesBelow x n = #({k | x k = true} : Finset (Fin n)) :=
+  card_filter_val_lt_of_le _ le_rfl
+
+/-- A network keeps the number of ones, since it permutes its input. -/
+theorem onesBelow_apply (c : ComparatorNetwork n) (x : Fin n → Bool) :
+    onesBelow (c.apply x) n = onesBelow x n := by
+  obtain ⟨π, hπ⟩ := c.exists_perm_apply x
+  rw [hπ]
+  exact card_equiv π fun l => by simp
+
+/-! ### De Bruijn's criterion -/
 
 /-- A comparator `(i, i')` with `i ⋖ i'` preserves the comparison of the numbers of ones below
 every wire. -/
@@ -236,18 +260,6 @@ private theorem IsPrimitive.onesBelow_apply_le {c : ComparatorNetwork n} (hc : c
     obtain ⟨hp, hc⟩ := isPrimitive_cons.1 hc
     rw [apply_cons, apply_cons]
     exact ih hc (onesBelow_comparator_le hp h)
-
-/-- Below the wire `n`, the number of ones is the number of all ones. -/
-private theorem onesBelow_self (x : Fin n → Bool) :
-    onesBelow x n = #({k | x k = true} : Finset (Fin n)) :=
-  card_filter_val_lt_of_le _ le_rfl
-
-/-- A network keeps the number of ones, since it permutes its input. -/
-private theorem onesBelow_apply (c : ComparatorNetwork n) (x : Fin n → Bool) :
-    onesBelow (c.apply x) n = onesBelow x n := by
-  obtain ⟨π, hπ⟩ := c.exists_perm_apply x
-  rw [hπ]
-  exact card_equiv π fun l => by simp
 
 namespace IsPrimitive
 
