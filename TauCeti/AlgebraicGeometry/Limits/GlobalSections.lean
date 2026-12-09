@@ -110,35 +110,26 @@ theorem isIso_appTop_pullback_snd_of_forall_isAffine_isLocallyNoetherian
   let : Algebra R B := b.appTop.hom.toAlgebra
   have : IsNoetherianRing R := IsLocallyNoetherian.component_noetherian ⟨⊤, isAffineOpen_top S⟩
   have : IsConnected (Finset B)ᵒᵖ := IsCofiltered.isConnected _
-  -- Forget the finite-subalgebra presentation of `Spec B` over `Spec R` to schemes.
-  let D := R.specSubalgebraDiagram B ⋙ Over.forget (Spec R)
-  let k := (Over.forget (Spec R)).mapCone (R.specSubalgebraCone B)
-  let e : T ≅ k.pt := T.isoSpec ≪≫
-    (Over.forget (Spec R)).mapIso (eqToIso (R.specSubalgebraCone_pt B).symm)
+  -- Present `Spec B` as the limit of the spectra of its finitely generated subalgebras.
+  let D := R.specAdjoinFinsetDiagram B
+  let k := R.specAdjoinFinsetCone B
+  let e : T ≅ k.pt := T.isoSpec
   let c := k.extend e.hom
-  have hc : IsLimit c := (isLimitOfPreserves (Over.forget (Spec R))
-    (R.isLimitSpecSubalgebraCone B)).ofIsoLimit (k.extendIso e.symm)
-  have {i j : (Finset B)ᵒᵖ} (g : i ⟶ j) : IsAffineHom (D.map g) :=
-    inferInstanceAs (IsAffineHom ((R.specSubalgebraDiagram B).map g).left)
-  have (j : (Finset B)ᵒᵖ) : IsAffine (D.obj j) := by
-    rw [Functor.comp_obj, Over.forget_obj, CommRingCat.specSubalgebraDiagram_obj]
-    exact inferInstanceAs (IsAffine (Spec (.of (Algebra.adjoin R (j.unop : Set B)))))
+  have hc : IsLimit c := (R.isLimitSpecAdjoinFinsetCone B).ofIsoLimit (k.extendIso e.symm)
+  have (j : (Finset B)ᵒᵖ) : IsAffine (D.obj j) := inferInstanceAs (IsAffine (Spec _))
   have (j : (Finset B)ᵒᵖ) : IsLocallyNoetherian (D.obj j) := by
     have := Algebra.FiniteType.adjoin_of_finite (R := R) j.unop.finite_toSet
-    rw [Functor.comp_obj, Over.forget_obj, CommRingCat.specSubalgebraDiagram_obj]
     exact isLocallyNoetherian_Spec.mpr
       (Algebra.FiniteType.isNoetherianRing R (Algebra.adjoin R (j.unop : Set B)))
   let t : D ⟶ (Functor.const _).obj S :=
-    Functor.whiskerLeft (R.specSubalgebraDiagram B) (Over.forgetCocone (Spec R)).ι ≫
-      (Functor.const _).map S.isoSpec.inv
+    R.specAdjoinFinsetDiagramToSpec B ≫ (Functor.const _).map S.isoSpec.inv
   have hb (j : (Finset B)ᵒᵖ) : c.π.app j ≫ t.app j = b := by
+    have h : c.π.app j ≫ t.app j = e.hom ≫ k.π.app j ≫
+        (R.specAdjoinFinsetDiagramToSpec B).app j ≫ S.isoSpec.inv :=
+      Category.assoc _ _ _
     -- The stage structure maps factor the structure map of the cone point `Spec B`.
-    change ((T.isoSpec.hom ≫ (eqToHom (R.specSubalgebraCone_pt B).symm).left) ≫
-      ((R.specSubalgebraCone B).π.app j).left) ≫
-        ((R.specSubalgebraDiagram B).obj j).hom ≫ S.isoSpec.inv = b
-    simp only [Category.assoc, Over.w_assoc, Functor.const_obj_obj, Over.mk_hom]
-    rw [Spec.algebraMap, RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom,
-      Scheme.isoSpec_hom_naturality_assoc, Iso.hom_inv_id, Category.comp_id]
+    rw [h, reassoc_of% (R.specAdjoinFinsetCone_fac B j)]
+    exact (Scheme.isoSpec_hom_naturality_assoc b S.isoSpec.inv).trans (by simp)
   have hlim := f.isIso_appTop_pullback_fst_of_isLimit D t hc b hb fun j ↦ by
     rw [← pullbackSymmetry_hom_comp_snd (f := t.app j) (g := f), Scheme.Hom.comp_appTop]
     exact (h (D.obj j) (t.app j)).comp_isIso'
