@@ -1163,14 +1163,60 @@ theorem triangle_assoc_comp_right_inv {a b c : D} (m : Loose a b) (n : Loose b c
     vcomp (hcomp (rightUnitorInv m) (cellId n)) (associator m (looseId b) n)
         (Category.id_comp _) (Category.id_comp _) =
       hcomp (cellId m) (leftUnitorInv n) := by
-  have h := @Bicategory.triangle_assoc_comp_right_inv (LooseBicat D) _ ⟨a⟩ ⟨b⟩ ⟨c⟩ m n
-  -- Normalize the induced hom-category and 1-cell identity to their loose-cell operations.
-  dsimp only [Quiver.Hom, CategoryStruct.comp, CategoryStruct.id, Bicategory.homCategory,
-    LooseHom.category, Bicategory.toCategoryStruct, LooseBicat.categoryStruct] at h
-  simpa only [LooseBicat.associator_hom, LooseBicat.leftUnitor_inv,
+  have hb := Bicategory.triangle_assoc_comp_right_inv
+    (a := (⟨a⟩ : LooseBicat D)) (b := ⟨b⟩) (c := ⟨c⟩) m n
+  simp only [LooseBicat.hom_comp_def, LooseBicat.associator_hom, LooseBicat.leftUnitor_inv,
     LooseBicat.rightUnitor_inv, LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def,
-    Globular.comp_def, Globular.whiskerLeft_def,
-    Globular.whiskerRight_def] using h
+    Globular.whiskerLeft_def, Globular.whiskerRight_def] at hb
+  exact hb
+
+/-- Five-factor right-whiskered zigzag cancellation for globular cells: if `a₁ ≫ a₂ = u ▷ n`,
+`b₁ ≫ b₂ = v ▷ n`, and `(u ≫ α) ≫ v = cellId m`, then the composite
+`a₁ ≫ a₂ ≫ (α ▷ n) ≫ b₁ ≫ b₂` cancels to `cellId (m ⊙ n)`. -/
+theorem whiskerRight_zigzag_cancel {a b c : D} {m m₁ m₂ : Loose a b} {n : Loose b c}
+    {p q : Loose a c}
+    {a₁ : Globular (m ⊙ n) p} {a₂ : Globular p (m₁ ⊙ n)}
+    {α : Globular m₁ m₂}
+    {b₁ : Globular (m₂ ⊙ n) q} {b₂ : Globular q (m ⊙ n)}
+    {u : Globular m m₁} {v : Globular m₂ m}
+    (ha : vcomp a₁ a₂ (Category.id_comp _) (Category.id_comp _) = hcomp u (cellId n))
+    (hb : vcomp b₁ b₂ (Category.id_comp _) (Category.id_comp _) = hcomp v (cellId n))
+    (hα : vcomp (vcomp u α (Category.id_comp _) (Category.id_comp _)) v
+        (Category.id_comp _) (Category.id_comp _) = cellId m) :
+    vcomp a₁ (vcomp a₂
+      (vcomp (hcomp α (cellId n))
+        (vcomp b₁ b₂ (Category.id_comp _) (Category.id_comp _))
+        (Category.id_comp _) (Category.id_comp _))
+      (Category.id_comp _) (Category.id_comp _))
+      (Category.id_comp _) (Category.id_comp _) = cellId (m ⊙ n) := by
+  simp only [← Globular.comp_def, ← Globular.whiskerRight_def] at ha hb hα ⊢
+  rw [hb, ← Globular.comp_assoc a₁ a₂, ha, ← Globular.comp_assoc,
+    ← Globular.comp_whiskerRight, ← Globular.comp_whiskerRight, hα, ← Globular.id_def,
+    Globular.id_whiskerRight, Globular.id_def]
+
+/-- Five-factor left-whiskered zigzag cancellation for globular cells: if `a₁ ≫ a₂ = m ◁ u`,
+`b₁ ≫ b₂ = m ◁ v`, and `(u ≫ α) ≫ v = cellId n`, then the composite
+`a₁ ≫ a₂ ≫ (m ◁ α) ≫ b₁ ≫ b₂` cancels to `cellId (m ⊙ n)`. -/
+theorem whiskerLeft_zigzag_cancel {a b c : D} {m : Loose a b} {n n₁ n₂ : Loose b c}
+    {p q : Loose a c}
+    {a₁ : Globular (m ⊙ n) p} {a₂ : Globular p (m ⊙ n₁)}
+    {α : Globular n₁ n₂}
+    {b₁ : Globular (m ⊙ n₂) q} {b₂ : Globular q (m ⊙ n)}
+    {u : Globular n n₁} {v : Globular n₂ n}
+    (ha : vcomp a₁ a₂ (Category.id_comp _) (Category.id_comp _) = hcomp (cellId m) u)
+    (hb : vcomp b₁ b₂ (Category.id_comp _) (Category.id_comp _) = hcomp (cellId m) v)
+    (hα : vcomp (vcomp u α (Category.id_comp _) (Category.id_comp _)) v
+        (Category.id_comp _) (Category.id_comp _) = cellId n) :
+    vcomp a₁ (vcomp a₂
+      (vcomp (hcomp (cellId m) α)
+        (vcomp b₁ b₂ (Category.id_comp _) (Category.id_comp _))
+        (Category.id_comp _) (Category.id_comp _))
+      (Category.id_comp _) (Category.id_comp _))
+      (Category.id_comp _) (Category.id_comp _) = cellId (m ⊙ n) := by
+  simp only [← Globular.comp_def, ← Globular.whiskerLeft_def] at ha hb hα ⊢
+  rw [hb, ← Globular.comp_assoc a₁ a₂, ha, ← Globular.comp_assoc,
+    ← Globular.whiskerLeft_comp, ← Globular.whiskerLeft_comp, hα, ← Globular.id_def,
+    Globular.whiskerLeft_id, Globular.id_def]
 
 end PseudoDoubleCategory
 

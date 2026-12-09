@@ -68,24 +68,44 @@ theorem slideLeftEquiv_comp_vcomp {a b c d e e' : D} {m : Loose a b} {n : Loose 
       vcomp (vcomp (F.slideLeftEquiv α) (hcomp (cellId F.loose) (F'.slideLeftEquiv β))
           (Category.id_comp _) hg)
         (associatorInv F.loose F'.loose p) (Category.comp_id _) (Category.comp_id _) := by
-  rw [slideLeftEquiv_apply, slideLeftEquiv_apply, slideLeftEquiv_apply]
+  have hreassoc :
+      vcomp (hcomp (cellId F.loose) (F'.slideLeftEquiv β)) (associatorInv F.loose F'.loose p)
+          (Category.comp_id _) (Category.comp_id _) =
+        vcomp (hcomp (rightUnitorInv F.loose) (cellId n)) (hcomp (hcomp (cellId F.loose) F'.unit) β)
+          (Category.id_comp _) (Category.id_comp _) := by
+    simp only [slideLeftEquiv_apply]
+    rw [hcomp_vcomp_eq_cellId_hcomp_vcomp,
+      vcomp_vcomp_globular (hcomp (cellId F.loose) (leftUnitorInv n)),
+      PseudoDoubleCategory.associatorInv_naturality (cellId F.loose) F'.unit β,
+      ← globular_vcomp_vcomp (hcomp (cellId F.loose) (leftUnitorInv n)),
+      triangle_assoc_comp_left_inv]
+  rw [slideLeftEquiv_apply]
   simp only [comp_loose, comp_unit]
-  rw [globular_vcomp_vcomp (leftUnitorInv m), vcomp_vcomp_globular (leftUnitorInv m),
-    vcomp_vcomp_globular (hcomp F.unit α)
-      (hcomp (cellId F.loose) (vcomp (leftUnitorInv n) (hcomp F'.unit β) _ _))
-      (associatorInv F.loose F'.loose p) (Category.id_comp _) hg]
-  congr 1
-  rw [hcomp_vcomp_eq_cellId_hcomp_vcomp,
-    vcomp_vcomp_globular (hcomp (cellId F.loose) (leftUnitorInv n))
-      (hcomp (cellId F.loose) (hcomp F'.unit β)) (associatorInv F.loose F'.loose p),
-    PseudoDoubleCategory.associatorInv_naturality (cellId F.loose) F'.unit β,
-    ← globular_vcomp_vcomp (hcomp (cellId F.loose) (leftUnitorInv n))
-      (associatorInv F.loose (looseId c) n) (hcomp (hcomp (cellId F.loose) F'.unit) β),
-    triangle_assoc_comp_left_inv,
-    ← vcomp_globular_vcomp (hcomp F.unit α) (hcomp (rightUnitorInv F.loose) (cellId n))
-      (hcomp (hcomp (cellId F.loose) F'.unit) β) (Category.comp_id _) hg,
-    ← PseudoDoubleCategory.interchange (hg := Category.comp_id f), PseudoDoubleCategory.vcomp_id,
-    ← PseudoDoubleCategory.interchange (hg := rfl)]
+  symm
+  calc
+    vcomp (vcomp (F.slideLeftEquiv α) (hcomp (cellId F.loose) (F'.slideLeftEquiv β))
+          (Category.id_comp _) hg)
+        (associatorInv F.loose F'.loose p) (Category.comp_id _) (Category.comp_id _)
+      = vcomp (F.slideLeftEquiv α)
+          (vcomp (hcomp (cellId F.loose) (F'.slideLeftEquiv β)) (associatorInv F.loose F'.loose p)
+            (Category.comp_id _) (Category.comp_id _))
+          (Category.id_comp _) hg := by
+          rw [vcomp_vcomp_globular]
+    _ = vcomp (leftUnitorInv m)
+          (vcomp (vcomp (hcomp F.unit α) (hcomp (rightUnitorInv F.loose) (cellId n))
+              (Category.comp_id _) (Category.comp_id _))
+            (hcomp (hcomp (cellId F.loose) F'.unit) β) (Category.id_comp _) hg)
+          (Category.id_comp _) (Category.id_comp _) := by
+          rw [hreassoc, slideLeftEquiv_apply, globular_vcomp_vcomp (leftUnitorInv m),
+            ← vcomp_globular_vcomp (hcomp F.unit α)]
+    _ = vcomp (leftUnitorInv m)
+          (hcomp (vcomp (vcomp F.unit (rightUnitorInv F.loose)
+                (Category.comp_id _) (Category.comp_id _))
+              (hcomp (cellId F.loose) F'.unit) (Category.id_comp _) rfl)
+            (vcomp α β rfl hg))
+          (Category.id_comp _) (Category.id_comp _) := by
+          rw [← PseudoDoubleCategory.interchange (hg := Category.comp_id f),
+            PseudoDoubleCategory.vcomp_id, ← PseudoDoubleCategory.interchange (hg := rfl)]
 
 /-- Right companion sliding along a composite companion `G.comp G'` of a tight composite
 `vcomp α β` factors as `associatorInv m G.loose G'.loose` followed by right sliding of `α`
@@ -99,20 +119,43 @@ theorem slideRightEquiv_comp_vcomp {a b c d e e' : D} {m : Loose a b} {n : Loose
         (vcomp (hcomp (G.slideRightEquiv α) (cellId G'.loose)) (G'.slideRightEquiv β)
           hf (Category.id_comp _))
         (Category.id_comp _) (Category.id_comp _) := by
-  rw [slideRightEquiv_apply, slideRightEquiv_apply, slideRightEquiv_apply]
+  have hreassoc :
+      vcomp (associatorInv m G.loose G'.loose) (hcomp (G.slideRightEquiv α) (cellId G'.loose))
+          (Category.id_comp _) (Category.id_comp _) =
+        vcomp (hcomp α (hcomp G.counit (cellId G'.loose))) (hcomp (cellId n) (leftUnitor G'.loose))
+          (Category.comp_id _) (Category.comp_id _) := by
+    simp only [slideRightEquiv_apply]
+    rw [hcomp_vcomp_eq_vcomp_hcomp_cellId,
+      ← globular_vcomp_vcomp (associatorInv m G.loose G'.loose),
+      ← PseudoDoubleCategory.associatorInv_naturality α G.counit (cellId G'.loose),
+      vcomp_globular_vcomp (hcomp α (hcomp G.counit (cellId G'.loose))),
+      triangle_assoc_comp_right]
+  rw [slideRightEquiv_apply]
   simp only [comp_loose, comp_counit]
-  rw [PseudoDoubleCategory.interchange α β _ G'.counit hf rfl (Category.id_comp _),
-    hcomp_vcomp_eq_vcomp_hcomp_cellId (hcomp α G.counit) (rightUnitor n) (cellId G'.loose)
-      (Category.comp_id _),
-    ← globular_vcomp_vcomp (associatorInv m G.loose G'.loose),
-    ← globular_vcomp_vcomp (associatorInv m G.loose G'.loose)
-      (hcomp (hcomp α G.counit) (cellId G'.loose)) (hcomp (rightUnitor n) (cellId G'.loose)),
-    ← PseudoDoubleCategory.associatorInv_naturality α G.counit (cellId G'.loose),
-    vcomp_globular_vcomp (hcomp α (hcomp G.counit (cellId G'.loose)))
-      (associatorInv n (looseId d) G'.loose) (hcomp (rightUnitor n) (cellId G'.loose)),
-    triangle_assoc_comp_right,
-    ← PseudoDoubleCategory.interchange (hg := Category.comp_id g), PseudoDoubleCategory.vcomp_id,
-    ← vcomp_vcomp_globular (hcomp α _)]
+  symm
+  calc
+    vcomp (associatorInv m G.loose G'.loose)
+        (vcomp (hcomp (G.slideRightEquiv α) (cellId G'.loose)) (G'.slideRightEquiv β)
+          hf (Category.id_comp _))
+        (Category.id_comp _) (Category.id_comp _)
+      = vcomp (vcomp (associatorInv m G.loose G'.loose)
+            (hcomp (G.slideRightEquiv α) (cellId G'.loose))
+            (Category.id_comp _) (Category.id_comp _))
+          (G'.slideRightEquiv β) hf (Category.id_comp _) := by
+          rw [← globular_vcomp_vcomp]
+    _ = vcomp (vcomp (vcomp (hcomp α (hcomp G.counit (cellId G'.loose)))
+            (hcomp (cellId n) (leftUnitor G'.loose))
+            (Category.comp_id _) (Category.comp_id _))
+          (hcomp β G'.counit) hf (Category.id_comp _))
+          (rightUnitor p) (Category.comp_id _) (Category.comp_id _) := by
+          rw [hreassoc, slideRightEquiv_apply, ← vcomp_vcomp_globular]
+    _ = vcomp (hcomp (vcomp α β hf rfl)
+            (vcomp (vcomp (hcomp G.counit (cellId G'.loose)) (leftUnitor G'.loose)
+                (Category.comp_id _) (Category.comp_id _))
+              G'.counit rfl (Category.comp_id _)))
+          (rightUnitor p) (Category.comp_id _) (Category.comp_id _) := by
+          rw [← PseudoDoubleCategory.interchange (hg := Category.comp_id g),
+            PseudoDoubleCategory.vcomp_id, ← PseudoDoubleCategory.interchange (hg := rfl)]
 
 /-- Left companion sliding of a loose composite `hcomp α β` factors through left sliding of `α`
 followed by `associator F.loose n n'`. -/
@@ -216,20 +259,43 @@ theorem slideLeftEquiv_comp_vcomp {a b c d e e' : D} {m : Loose a b} {n : Loose 
         (vcomp (hcomp (cellId F'.loose) (F.slideLeftEquiv α)) (F'.slideLeftEquiv β)
           (Category.id_comp _) hg)
         (Category.id_comp _) (Category.id_comp _) := by
-  rw [slideLeftEquiv_apply, slideLeftEquiv_apply, slideLeftEquiv_apply]
+  have hreassoc :
+      vcomp (associator F'.loose F.loose m) (hcomp (cellId F'.loose) (F.slideLeftEquiv α))
+          (Category.id_comp _) (Category.id_comp _) =
+        vcomp (hcomp (hcomp (cellId F'.loose) F.counit) α) (hcomp (rightUnitor F'.loose) (cellId n))
+          (Category.comp_id _) (Category.comp_id _) := by
+    simp only [slideLeftEquiv_apply]
+    rw [hcomp_vcomp_eq_cellId_hcomp_vcomp,
+      ← globular_vcomp_vcomp (associator F'.loose F.loose m),
+      ← PseudoDoubleCategory.associator_naturality (cellId F'.loose) F.counit α,
+      vcomp_globular_vcomp (hcomp (hcomp (cellId F'.loose) F.counit) α),
+      PseudoDoubleCategory.triangle]
+  rw [slideLeftEquiv_apply]
   simp only [comp_loose, comp_counit]
-  rw [PseudoDoubleCategory.interchange _ F'.counit α β (Category.id_comp _) rfl hg,
-    hcomp_vcomp_eq_cellId_hcomp_vcomp (cellId F'.loose) (hcomp F.counit α) (leftUnitor n)
-      (Category.comp_id _),
-    ← globular_vcomp_vcomp (associator F'.loose F.loose m),
-    ← globular_vcomp_vcomp (associator F'.loose F.loose m)
-      (hcomp (cellId F'.loose) (hcomp F.counit α)) (hcomp (cellId F'.loose) (leftUnitor n)),
-    ← PseudoDoubleCategory.associator_naturality (cellId F'.loose) F.counit α,
-    vcomp_globular_vcomp (hcomp (hcomp (cellId F'.loose) F.counit) α)
-      (associator F'.loose (looseId c) n) (hcomp (cellId F'.loose) (leftUnitor n)),
-    PseudoDoubleCategory.triangle,
-    ← PseudoDoubleCategory.interchange (hg := Category.comp_id f), PseudoDoubleCategory.vcomp_id,
-    ← vcomp_vcomp_globular (hcomp _ α)]
+  symm
+  calc
+    vcomp (associator F'.loose F.loose m)
+        (vcomp (hcomp (cellId F'.loose) (F.slideLeftEquiv α)) (F'.slideLeftEquiv β)
+          (Category.id_comp _) hg)
+        (Category.id_comp _) (Category.id_comp _)
+      = vcomp (vcomp (associator F'.loose F.loose m)
+            (hcomp (cellId F'.loose) (F.slideLeftEquiv α))
+            (Category.id_comp _) (Category.id_comp _))
+          (F'.slideLeftEquiv β) (Category.id_comp _) hg := by
+          rw [← globular_vcomp_vcomp]
+    _ = vcomp (vcomp (vcomp (hcomp (hcomp (cellId F'.loose) F.counit) α)
+            (hcomp (rightUnitor F'.loose) (cellId n))
+            (Category.comp_id _) (Category.comp_id _))
+          (hcomp F'.counit β) (Category.id_comp _) hg)
+          (leftUnitor p) (Category.comp_id _) (Category.comp_id _) := by
+          rw [hreassoc, slideLeftEquiv_apply, ← vcomp_vcomp_globular]
+    _ = vcomp (hcomp (vcomp (vcomp (hcomp (cellId F'.loose) F.counit) (rightUnitor F'.loose)
+                (Category.comp_id _) (Category.comp_id _))
+              F'.counit (Category.comp_id _) rfl)
+            (vcomp α β rfl hg))
+          (leftUnitor p) (Category.comp_id _) (Category.comp_id _) := by
+          rw [← PseudoDoubleCategory.interchange (hg := Category.comp_id f),
+            PseudoDoubleCategory.vcomp_id, ← PseudoDoubleCategory.interchange (hg := rfl)]
 
 /-- Right conjoint sliding along a composite conjoint `G.comp G'` of a tight composite
 `vcomp α β` factors as right sliding of `α` and `β` followed by `associator p G'.loose G.loose`. -/
@@ -242,21 +308,40 @@ theorem slideRightEquiv_comp_vcomp {a b c d e e' : D} {m : Loose a b} {n : Loose
         (vcomp (hcomp (G'.slideRightEquiv β) (cellId G.loose)) (associator p G'.loose G.loose)
           (Category.comp_id _) (Category.comp_id _))
         hf (Category.id_comp _) := by
-  rw [slideRightEquiv_apply, slideRightEquiv_apply, slideRightEquiv_apply]
+  have hreassoc :
+      vcomp (hcomp (G'.slideRightEquiv β) (cellId G.loose)) (associator p G'.loose G.loose)
+          (Category.comp_id _) (Category.comp_id _) =
+        vcomp (hcomp (cellId n) (leftUnitorInv G.loose)) (hcomp β (hcomp G'.unit (cellId G.loose)))
+          (Category.id_comp _) (Category.id_comp _) := by
+    simp only [slideRightEquiv_apply]
+    rw [hcomp_vcomp_eq_hcomp_cellId_vcomp,
+      vcomp_vcomp_globular (hcomp (rightUnitorInv n) (cellId G.loose)),
+      PseudoDoubleCategory.associator_naturality β G'.unit (cellId G.loose),
+      ← globular_vcomp_vcomp (hcomp (rightUnitorInv n) (cellId G.loose)),
+      triangle_assoc_comp_right_inv]
+  rw [slideRightEquiv_apply]
   simp only [comp_loose, comp_unit]
-  rw [globular_vcomp_vcomp (rightUnitorInv m)]
-  congr 1
-  rw [hcomp_vcomp_eq_hcomp_cellId_vcomp,
-    vcomp_vcomp_globular (hcomp (rightUnitorInv n) (cellId G.loose))
-      (hcomp (hcomp β G'.unit) (cellId G.loose)) (associator p G'.loose G.loose),
-    PseudoDoubleCategory.associator_naturality β G'.unit (cellId G.loose),
-    ← globular_vcomp_vcomp (hcomp (rightUnitorInv n) (cellId G.loose))
-      (associator n (looseId d) G.loose) (hcomp β (hcomp G'.unit (cellId G.loose))),
-    triangle_assoc_comp_right_inv,
-    ← vcomp_globular_vcomp (hcomp α G.unit) (hcomp (cellId n) (leftUnitorInv G.loose))
-      (hcomp β (hcomp G'.unit (cellId G.loose))) hf (Category.id_comp _),
-    ← PseudoDoubleCategory.interchange (hg := Category.comp_id g), PseudoDoubleCategory.vcomp_id,
-    ← PseudoDoubleCategory.interchange (hg := rfl)]
+  symm
+  calc
+    vcomp (G.slideRightEquiv α)
+        (vcomp (hcomp (G'.slideRightEquiv β) (cellId G.loose)) (associator p G'.loose G.loose)
+          (Category.comp_id _) (Category.comp_id _))
+        hf (Category.id_comp _)
+      = vcomp (rightUnitorInv m)
+          (vcomp (vcomp (hcomp α G.unit) (hcomp (cellId n) (leftUnitorInv G.loose))
+              (Category.comp_id _) (Category.comp_id _))
+            (hcomp β (hcomp G'.unit (cellId G.loose))) hf (Category.id_comp _))
+          (Category.id_comp _) (Category.id_comp _) := by
+          rw [hreassoc, slideRightEquiv_apply, globular_vcomp_vcomp (rightUnitorInv m),
+            ← vcomp_globular_vcomp (hcomp α G.unit)]
+    _ = vcomp (rightUnitorInv m)
+          (hcomp (vcomp α β hf rfl)
+            (vcomp (vcomp G.unit (leftUnitorInv G.loose)
+                (Category.comp_id _) (Category.comp_id _))
+              (hcomp G'.unit (cellId G.loose)) rfl (Category.id_comp _)))
+          (Category.id_comp _) (Category.id_comp _) := by
+          rw [← PseudoDoubleCategory.interchange (hg := Category.comp_id g),
+            PseudoDoubleCategory.vcomp_id, ← PseudoDoubleCategory.interchange (hg := rfl)]
 
 /-- Left conjoint sliding of a loose composite `hcomp α β` factors through
 `associatorInv F.loose m m'` followed by left sliding of `α`. -/

@@ -24,8 +24,7 @@ to `CategoryTheory.Bicategory.conjugateEquiv`.
   `G : Conjoint g` and loose adjunctions `m ⊣ m'`, `n ⊣ n'` in `LooseBicat D`.
 * `TauCeti.Conjoint.framedMateEquiv_comp_vcomp`: compatibility with `vcomp`.
 * `TauCeti.Conjoint.framedMateEquiv_hcomp`: compatibility with `hcomp`.
-* `TauCeti.Conjoint.conjugateEquiv_eq_framedMateEquiv_id` and
-  `TauCeti.Conjoint.framedMateEquiv_id_apply`: relation to
+* `TauCeti.Conjoint.framedMateEquiv_id_apply`: relation to
   `CategoryTheory.Bicategory.conjugateEquiv` when `F = Conjoint.id a` and `G = Conjoint.id b`.
 
 ## References
@@ -156,29 +155,6 @@ theorem framedMateEquiv_hcomp {a b c a' b' c' : D}
     Globular.whiskerLeft_def, Globular.whiskerRight_def] at hmate
   exact hmate
 
-/-- Under identity conjoint frames `Conjoint.id a` and `Conjoint.id b`,
-`Bicategory.conjugateEquiv adj_n adj_m α` agrees with `framedMateEquiv` up to unitors. -/
-theorem conjugateEquiv_eq_framedMateEquiv_id {a b : D} {m n : Loose a b}
-    {m' n' : Loose b a}
-    (adj_m : Bicategory.Adjunction (B := LooseBicat D) (a := ⟨a⟩) (b := ⟨b⟩) m m')
-    (adj_n : Bicategory.Adjunction (B := LooseBicat D) (a := ⟨a⟩) (b := ⟨b⟩) n n')
-    (α : Globular m n) :
-    Bicategory.conjugateEquiv adj_n adj_m α =
-      vcomp (rightUnitorInv n')
-        (vcomp ((Conjoint.id a).framedMateEquiv (Conjoint.id b) adj_m adj_n α)
-          (leftUnitor m') (Category.comp_id _) (Category.comp_id _))
-        (Category.id_comp _) (Category.id_comp _) := by
-  have hslide : (Conjoint.id a).slideEquiv (Conjoint.id b) α =
-      vcomp (leftUnitor m) (vcomp α (rightUnitorInv n) (Category.comp_id _) (Category.comp_id _))
-        (Category.id_comp _) (Category.id_comp _) := by
-    rw [slideEquiv_id_apply, Globular.vcomp_assoc]
-  have hconj := Bicategory.conjugateEquiv_apply adj_n adj_m α
-  simp only [LooseBicat.hom_comp_def, LooseBicat.leftUnitor_hom,
-    LooseBicat.rightUnitor_inv] at hconj
-  rw [hconj, framedMateEquiv_apply]
-  congr 3
-  exact hslide.symm
-
 /-- Identity-frame specialization of `Conjoint.framedMateEquiv` in terms of
 `Bicategory.conjugateEquiv`. -/
 theorem framedMateEquiv_id_apply {a b : D} {m n : Loose a b} {m' n' : Loose b a}
@@ -190,12 +166,28 @@ theorem framedMateEquiv_id_apply {a b : D} {m n : Loose a b} {m' n' : Loose b a}
         (vcomp (Bicategory.conjugateEquiv adj_n adj_m α)
           (leftUnitorInv m') (Category.comp_id _) (Category.comp_id _))
         (Category.id_comp _) (Category.id_comp _) := by
+  have hconj_eq :
+      Bicategory.conjugateEquiv adj_n adj_m α =
+        vcomp (rightUnitorInv n')
+          (vcomp ((Conjoint.id a).framedMateEquiv (Conjoint.id b) adj_m adj_n α)
+            (leftUnitor m') (Category.comp_id _) (Category.comp_id _))
+          (Category.id_comp _) (Category.id_comp _) := by
+    have hslide : (Conjoint.id a).slideEquiv (Conjoint.id b) α =
+        vcomp (leftUnitor m) (vcomp α (rightUnitorInv n) (Category.comp_id _) (Category.comp_id _))
+          (Category.id_comp _) (Category.id_comp _) := by
+      rw [slideEquiv_id_apply, Globular.vcomp_assoc]
+    have hconj := Bicategory.conjugateEquiv_apply adj_n adj_m α
+    simp only [LooseBicat.hom_comp_def, LooseBicat.leftUnitor_hom,
+      LooseBicat.rightUnitor_inv] at hconj
+    rw [hconj, framedMateEquiv_apply]
+    congr 3
+    exact hslide.symm
   rw [← rightUnitorIso_hom, ← leftUnitorIso_inv]
   refine ((rightUnitorIso n').inv_vcomp_eq_iff _ _ (hf := Category.id_comp _)
     (hg := Category.id_comp _) (hf' := Category.id_comp _) (hg' := Category.id_comp _)).mp ?_
   refine ((leftUnitorIso m').eq_vcomp_inv_iff _ _ (hf := Category.comp_id _)
     (hg := Category.comp_id _) (hf' := Category.comp_id _) (hg' := Category.comp_id _)).mpr ?_
-  rw [conjugateEquiv_eq_framedMateEquiv_id]
+  rw [hconj_eq]
   convert Globular.vcomp_assoc (rightUnitorInv n')
     ((Conjoint.id a).framedMateEquiv (Conjoint.id b) adj_m adj_n α) (leftUnitor m')
   simp only [rightUnitorIso_inv, leftUnitorIso_hom]
