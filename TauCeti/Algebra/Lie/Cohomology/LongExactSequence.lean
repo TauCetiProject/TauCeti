@@ -78,34 +78,6 @@ variable {R : Type u} [CommRing R] {L : Type v} [LieRing L] [LieAlgebra R L]
 
 /-! ### The short complex of Chevalley–Eilenberg complexes -/
 
-/-- In degree `n`, the chain map induced by a morphism of `L`-modules composes cochains with it. -/
-private theorem coe_cochainComplexMap_f {N₁ N₂ : Type w}
-    [AddCommGroup N₁] [Module R N₁] [LieRingModule L N₁] [LieModule R L N₁]
-    [AddCommGroup N₂] [Module R N₂] [LieRingModule L N₂] [LieModule R L N₂]
-    (f : N₁ →ₗ⁅R,L⁆ N₂) (n : ℕ) :
-    ⇑(ConcreteCategory.hom
-        ((cochainComplexMap (f : N₁ →ₗ[R] N₂) LieHom.id f.map_lie_lieHomId).f n)) =
-      (f : N₁ →ₗ[R] N₂).compAlternatingMap := by
-  rw [cochainComplexMap_f]
-  -- `ConcreteCategory.hom (ModuleCat.ofHom φ)` is `φ` by definition. `ModuleCat.hom_ofHom` does
-  -- not apply: it is stated with `ModuleCat.Hom.hom` between objects `ModuleCat.of R _`, while
-  -- here the objects are the terms `(cochainComplex R L _).X n`.
-  exact coe_cochainMap_lieHomId _ n
-
-/-- Two composites `M₁ ⟶ M₂ ⟶ M₃` and `M₁ ⟶ M₂' ⟶ M₃` of morphisms of `L`-modules that agree
-induce the same composite of chain maps. -/
-private theorem cochainComplexMap_comp_cochainComplexMap {M₂' : Type w} [AddCommGroup M₂']
-    [Module R M₂'] [LieRingModule L M₂'] [LieModule R L M₂']
-    (f : M₁ →ₗ⁅R,L⁆ M₂) (g : M₂ →ₗ⁅R,L⁆ M₃) (f' : M₁ →ₗ⁅R,L⁆ M₂') (g' : M₂' →ₗ⁅R,L⁆ M₃)
-    (h : ∀ m, g (f m) = g' (f' m)) :
-    cochainComplexMap (f : M₁ →ₗ[R] M₂) LieHom.id f.map_lie_lieHomId ≫
-        cochainComplexMap (g : M₂ →ₗ[R] M₃) LieHom.id g.map_lie_lieHomId =
-      cochainComplexMap (f' : M₁ →ₗ[R] M₂') LieHom.id f'.map_lie_lieHomId ≫
-        cochainComplexMap (g' : M₂' →ₗ[R] M₃) LieHom.id g'.map_lie_lieHomId := by
-  rw [cochainComplexMap_comp, cochainComplexMap_comp]
-  congr 1
-  exact LinearMap.ext h
-
 variable (f : M₁ →ₗ⁅R,L⁆ M₂) (g : M₂ →ₗ⁅R,L⁆ M₃)
 
 /-- The short complex `C(L, M₁) ⟶ C(L, M₂) ⟶ C(L, M₃)` of Chevalley–Eilenberg complexes induced by
@@ -135,14 +107,14 @@ noncomputable def shortComplex (hfg : ∀ m, g (f m) = 0) :
 theorem coe_shortComplex_f_f (hfg : ∀ m, g (f m) = 0) (n : ℕ) :
     ⇑(ConcreteCategory.hom ((shortComplex f g hfg).f.f n)) =
       (f : M₁ →ₗ[R] M₂).compAlternatingMap :=
-  coe_cochainComplexMap_f f n
+  (congrArg DFunLike.coe (hom_cochainComplexMap_f _ _ _ n)).trans (coe_cochainMap_lieHomId _ n)
 
 /-- In degree `n`, the second map of `shortComplex f g hfg` composes cochains with `g`. -/
 @[simp]
 theorem coe_shortComplex_g_f (hfg : ∀ m, g (f m) = 0) (n : ℕ) :
     ⇑(ConcreteCategory.hom ((shortComplex f g hfg).g.f n)) =
       (g : M₂ →ₗ[R] M₃).compAlternatingMap :=
-  coe_cochainComplexMap_f g n
+  (congrArg DFunLike.coe (hom_cochainComplexMap_f _ _ _ n)).trans (coe_cochainMap_lieHomId _ n)
 
 /-- A short exact sequence `0 ⟶ M₁ ⟶ M₂ ⟶ M₃ ⟶ 0` of `L`-modules gives a short exact sequence of
 Chevalley–Eilenberg complexes when `L` is projective as an `R`-module, for instance when `R` is a
@@ -259,8 +231,8 @@ theorem δ_naturality {N₁ N₂ N₃ : Type w}
     { τ₁ := cochainComplexMap (a : M₁ →ₗ[R] N₁) LieHom.id a.map_lie_lieHomId
       τ₂ := cochainComplexMap (b : M₂ →ₗ[R] N₂) LieHom.id b.map_lie_lieHomId
       τ₃ := cochainComplexMap (c : M₃ →ₗ[R] N₃) LieHom.id c.map_lie_lieHomId
-      comm₁₂ := cochainComplexMap_comp_cochainComplexMap a f' f b hab
-      comm₂₃ := cochainComplexMap_comp_cochainComplexMap b g' g c hbc }
+      comm₁₂ := cochainComplexMap_comp_eq_comp _ _ _ _ _ _ _ _ _ _ (LinearMap.ext hab)
+      comm₂₃ := cochainComplexMap_comp_eq_comp _ _ _ _ _ _ _ _ _ _ (LinearMap.ext hbc) }
   rw [cohomologyMap_def, cohomologyMap_def]
   exact HomologicalComplex.HomologySequence.δ_naturality φ hX hX' i j hij
 
