@@ -42,7 +42,6 @@ semidefinite matrices form a closed set, and `A` is the limit of `A + t • 1` a
 public section
 
 open Filter Topology
-open scoped ComplexOrder
 
 namespace Matrix
 
@@ -71,6 +70,7 @@ theorem posDef_iff_forall_principalMinor_pos {𝕜 ι : Type*} [Field 𝕜] [Par
   simpa only [submatrix_submatrix, Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id,
     g, Function.Embedding.coe_subtype] using hB.submatrix e.symm.injective
 
+open scoped ComplexOrder in
 /-- A Hermitian matrix over `ℝ` or `ℂ` is positive semidefinite if and only if its principal
 minor on every finite set of indices is nonnegative. -/
 theorem posSemidef_iff_forall_principalMinor_nonneg {𝕜 ι : Type*} [RCLike 𝕜] [DecidableEq ι]
