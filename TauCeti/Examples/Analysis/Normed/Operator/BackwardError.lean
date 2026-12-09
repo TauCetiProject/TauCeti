@@ -21,8 +21,8 @@ example : IsLeast {ε : ℝ | 0 ≤ ε ∧ ∃ (ΔA : ℝ →L[ℝ] ℝ) (Δb : 
     (ContinuousLinearMap.id ℝ ℝ + ΔA) 1 = 3 + Δb} 1 := by
   have h := isLeast_normwise_backwardError (ContinuousLinearMap.id ℝ ℝ) (1 : ℝ) (3 : ℝ)
     zero_le_one zero_le_one (fun h ↦ by norm_num at h)
-  norm_num at h
-  simpa using h
+  have hv : ‖(3 : ℝ) - ContinuousLinearMap.id ℝ ℝ 1‖ / (1 * ‖(1 : ℝ)‖ + 1) = 1 := by norm_num
+  rwa [hv] at h
 
 /-- With `α = β = 0` and `A y ≠ b`, no `ε` is admissible, so the hypothesis on a zero
 denominator is needed. -/

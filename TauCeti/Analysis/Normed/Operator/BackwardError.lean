@@ -29,9 +29,10 @@ Gaches. With `α = ‖A‖` and `β = ‖b‖` it is the relative normwise backw
 
 Attributed to J. L. Rigal and J. Gaches. Two special cases are classical:
 
-* J. W. Demmel, notes for Math 221, Lecture 3: the case `β = 0` with the Euclidean norm.
-* Y. Saad, *Numerical Methods for Large Eigenvalue Problems*, Proposition 3.4, p. 66: the
-  eigenpair case.
+* J. W. Demmel, notes for Math 221, Lecture 3, dated 10 September 2024, the theorem on the
+  smallest `E` with `(A + E) x' = b`: the case `β = 0` with the Euclidean norm.
+* Y. Saad, *Numerical Methods for Large Eigenvalue Problems*, 2nd edition, SIAM (2011),
+  Proposition 3.4 (p. 66): the eigenpair case.
 -/
 
 public section
