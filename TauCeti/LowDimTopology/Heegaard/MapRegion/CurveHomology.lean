@@ -236,7 +236,7 @@ def mapRegionCurveHomologyEquiv
     (h : ∀ D, H.domainBoundary D ∈ (H.mapRegion hf b).arcRelations) :
     H.CurveHomology ≃+ (H.mapRegion hf b).CurveHomology :=
   CurveHomology.mapEquiv H (H.mapRegion hf b) (AddEquiv.refl _) (fun c => by simp)
-    fun c => by rw [(H.arcRelations_mapRegion_eq_iff hf b).mpr h]; rfl
+    fun c => by rw [(H.arcRelations_mapRegion_eq_iff hf b).mpr h, AddEquiv.refl_apply]
 
 /-- The inverse identification is the comparison map. -/
 @[simp]
@@ -246,7 +246,7 @@ theorem coe_mapRegionCurveHomologyEquiv_symm
   funext a
   obtain ⟨c, rfl⟩ := CurveHomology.mk_surjective _ a
   rw [mapRegionCurveHomologyEquiv, CurveHomology.mapEquiv_symm_mk, mapRegionCurveHomologyHom_mk]
-  rfl
+  simp only [AddEquiv.refl_symm, AddEquiv.refl_apply]
 
 /-- The identification sends the class of a cycle to the class of the same cycle. -/
 @[simp]
