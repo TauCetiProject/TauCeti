@@ -11,7 +11,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Analysis.Sobolev.GraphStep.Iterated
 
 /-!
-# The Hilbert space structure of `W^{k,2}(Ω; X)`
+# `W^{k,2}(Ω; X)` as a closed subspace of a Hilbert space
 
 Let `X` be a real Hilbert space, `Ω` an open set in a finite-dimensional real normed space `E`,
 and `b` a basis of `E` indexed by a finite linearly ordered type. The graph norm of the
@@ -179,7 +179,8 @@ end Finite
 
 variable [Fintype ι] [BorelSpace E]
 
-/-- The squared Hilbert norm of `u ∈ W^{k,2}(Ω; X)` is `∑ ‖∂ᵅu‖²` over `|α| ≤ k`. -/
+/-- The squared norm of the image of `u` under `TauCeti.sobolevGraphL2CoordinatesEquiv` in the
+range subspace is `∑ ‖∂ᵅu‖²` over `|α| ≤ k`. The carrier itself keeps its graph norm. -/
 theorem norm_sobolevGraphL2CoordinatesEquiv_apply_sq (b : Module.Basis ι ℝ E)
     (u : (sobolevGraph μ Ω 2 X k).Carrier) :
     ‖sobolevGraphL2CoordinatesEquiv (μ := μ) (Ω := Ω) (X := X) b k u‖ ^ 2 =
@@ -188,8 +189,8 @@ theorem norm_sobolevGraphL2CoordinatesEquiv_apply_sq (b : Module.Basis ι ℝ E)
   rw [← Submodule.norm_coe, coe_sobolevGraphL2CoordinatesEquiv_apply,
     norm_sobolevGraphL2CoordinatesL_apply_sq]
 
-/-- The Hilbert inner product of `u, v ∈ W^{k,2}(Ω; X)` is `∑ ⟪∂ᵅu, ∂ᵅv⟫` over `|α| ≤ k`, with the
-`L²(Ω; X)` inner product. -/
+/-- The inner product of the images of `u` and `v` under `TauCeti.sobolevGraphL2CoordinatesEquiv`
+in the range subspace is `∑ ⟪∂ᵅu, ∂ᵅv⟫` over `|α| ≤ k`, with the `L²(Ω; X)` inner product. -/
 theorem inner_sobolevGraphL2CoordinatesEquiv_apply (b : Module.Basis ι ℝ E)
     (u v : (sobolevGraph μ Ω 2 X k).Carrier) :
     ⟪sobolevGraphL2CoordinatesEquiv (μ := μ) (Ω := Ω) (X := X) b k u,
