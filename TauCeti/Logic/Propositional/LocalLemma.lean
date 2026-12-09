@@ -30,8 +30,8 @@ assignment that falsifies no clause.
 
 ## Main results
 
-* `TauCeti.Propositional.measureReal_setOfPred_not_satisfies_le`: a uniformly random assignment
-  falsifies a clause `C` with probability at most `2⁻¹ ^ #C.vars`.
+* `TauCeti.Propositional.infinitePi_uniformOn_univ_real_setOfPred_not_satisfies_le`: a uniformly
+  random assignment falsifies a clause `C` with probability at most `2⁻¹ ^ #C.vars`.
 * `TauCeti.Propositional.satisfiable_of_card_nbhd_le`: if every clause of `F` has at least `k`
   variables and shares a variable with at most `d` other clauses of `F`, and
   `e · (d + 1) ≤ 2 ^ k`, then `F` is satisfiable.
@@ -41,8 +41,8 @@ assignment that falsifies no clause.
 
 ## References
 
-* Yufei Zhao, *Probabilistic Methods in Combinatorics*, MIT 18.226 lecture notes (2022), the
-  remark after Theorem 6.6.6, p. 100.
+* Yufei Zhao, *Probabilistic Methods in Combinatorics*, lecture notes for MIT 18.226 (Fall 2022),
+  version of 18 June 2024: the remark after Theorem 6.6.6, p. 100.
 -/
 
 public section
@@ -68,8 +68,8 @@ theorem measurableSet_blockSigma_setOfPred_not_satisfies (C : Clause V) :
       (mem_coe.2 (Clause.mem_vars_of_mem hl)) (measurableSet_singleton l.2).compl
 
 /-- A uniformly random assignment falsifies a clause `C` with probability at most
-`2⁻¹ ^ #C.vars`. Equality holds unless `C` is tautological. -/
-theorem measureReal_setOfPred_not_satisfies_le (C : Clause V) :
+`2⁻¹ ^ #C.vars`. -/
+theorem infinitePi_uniformOn_univ_real_setOfPred_not_satisfies_le (C : Clause V) :
     (Measure.infinitePi fun _ : V ↦ uniformOn (Set.univ : Set Bool)).real
       {τ | ¬Satisfies τ C} ≤ 2⁻¹ ^ #C.vars := by
   rcases Set.eq_empty_or_nonempty {τ : V → Bool | ¬Satisfies τ C} with h | ⟨τ₀, hτ₀⟩
@@ -81,7 +81,8 @@ theorem measureReal_setOfPred_not_satisfies_le (C : Clause V) :
       eq_of_mem_vars_of_not_satisfies (mem_coe.1 hv) hτ hτ₀
   refine (measureReal_mono hsub).trans_eq ?_
   rw [measureReal_def, infinitePi_uniformOn_univ_pi_singleton]
-  simp
+  simp only [Fintype.card_bool, Nat.cast_ofNat, ENNReal.toReal_pow, ENNReal.toReal_inv,
+    ENNReal.toReal_ofNat]
 
 /-- **Satisfiability of formulas whose clauses share few variables.** If every clause of the
 formula `F` has at least `k` variables, every clause shares a variable with at most `d` other
@@ -96,7 +97,7 @@ theorem satisfiable_of_card_nbhd_le {F : CNF V} {k d : ℕ} (hk : ∀ C ∈ F, k
       MeasurableSet[blockSigma (fun v (τ : V → Bool) ↦ τ v) ((C : Clause V).vars : Set V)] (A C) :=
     measurableSet_blockSigma_setOfPred_not_satisfies (C : Clause V)
   have hp (C : F) : μ.real (A C) ≤ 2⁻¹ ^ k :=
-    (measureReal_setOfPred_not_satisfies_le (C : Clause V)).trans
+    (infinitePi_uniformOn_univ_real_setOfPred_not_satisfies_le (C : Clause V)).trans
       (pow_le_pow_of_le_one (by norm_num) (by norm_num) (hk C C.property))
   have hpos := measure_iInter_compl_pos_of_isDependencyDigraph
     (fun C ↦ blockSigma_le _ (fun v _ ↦ measurable_pi_apply v) _ (hA C))
@@ -105,7 +106,8 @@ theorem satisfiable_of_card_nbhd_le {F : CNF V} {k d : ℕ} (hk : ∀ C ∈ F, k
     (by rw [inv_pow, mul_right_comm, ← div_eq_mul_inv, div_le_one (by positivity)]; exact h)
   obtain ⟨τ, hτ⟩ := nonempty_of_measure_ne_zero hpos.ne'
   refine Models.satisfiable (τ := τ) (models_iff.2 fun C hC ↦ ?_)
-  simpa [A] using Set.mem_iInter.1 hτ ⟨C, mem_coe.1 hC⟩
+  simpa only [A, Set.mem_compl_iff, Set.mem_ofPred_eq, not_not] using
+    Set.mem_iInter.1 hτ ⟨C, mem_coe.1 hC⟩
 
 /-- **Satisfiability of formulas whose variables occur in few clauses.** If `1 ≤ k`, every clause
 of the formula `F` has exactly `k` variables, every variable lies in the variable sets of at most
