@@ -15,9 +15,9 @@ import TauCeti.Analysis.Convex.Sweep.Face
 The signed facets of a transverse negative-ray sweep are the original cell and the
 sweeps of its facets, all with reversed orientations. This gives
 `OrientedCell.cellCoboundary_sweep`, the identity on generators underlying the sweep
-homotopy. The formula uses the sweep map on transverse cochains for the boundary term.
-Consequently, a finite transverse presentation whose signed facets cancel in the cochain
-quotient sweeps to a presentation with boundary equal to the negative source cochain.
+homotopy. The formula extends to finite transverse presentations, using the sweep map on
+transverse cochains for the boundary term. When that term vanishes because the signed facets
+cancel in the cochain quotient, the swept boundary is the negative source cochain.
 
 ## Attribution
 
@@ -100,8 +100,7 @@ private theorem side_contract (σ : OrientedCell h (k + 1)) (τ : OrientedCell h
     _ = (o.contract τ.isConormal τ.finrank_quotient_direction v hvτ).contract
         hoV hdV (i n) hnV := by
       rw [Module.Ray.contract_neg _ hoN, hswap]
-      exact neg_neg ((o.contract τ.isConormal τ.finrank_quotient_direction v hvτ).contract
-        hoV hdV (i n) hnV)
+      exact neg_neg (_ : Ray ℝ (V [⋀^Fin k]→ₗ[ℝ] ℝ))
     _ = (-σ.orientation).contract (Module.Ray.isConormal_neg_iff.mpr σ.isConormal)
         σ.finrank_quotient_direction (i n) hn :=
       Module.Ray.contract_congr _ _ _ _ _ _ _ _ _ hv
@@ -131,17 +130,10 @@ private theorem boundaryFacet_sweep_side (σ : OrientedCell h (k + 1)) (n : N)
     have := υ.finrank_vectorSpan_add
     have := (σ.sweep n hn).finrank_vectorSpan_add
     omega
-  have hsub : ¬ σ.carrier ⊆ F := fun hs =>
-    (by omega : ¬ finrank ℝ (vectorSpan ℝ σ.carrier) ≤ finrank ℝ (vectorSpan ℝ F))
-      (Submodule.finrank_mono (vectorSpan_mono ℝ hs))
-  obtain ⟨x, hx, hxF⟩ := Set.not_subset.mp hsub
-  let v := hne.choose - x
-  have hy := hne.choose_spec
+  obtain ⟨x, hx, y, hy, hxF, hv⟩ := σ.exists_outward (F := F) hF.subset hne (by omega)
+  let v := y - x
   -- The same functional exposes the original facet and the swept side.
   have hpos : 0 < l v := l.apply_sub_pos_of_notMem_toExposed hx (hl ▸ hxF) (hl ▸ hy)
-  have hv : v ∈ (affineSpan ℝ σ.carrier).direction := by
-    rw [direction_affineSpan]
-    exact vsub_mem_vectorSpan ℝ (hF.subset hy) hx
   have hv' : v ∈ (affineSpan ℝ (σ.sweep n hn).carrier).direction := by
     rw [sweep_direction]
     exact Submodule.mem_sup_left hv
@@ -160,6 +152,15 @@ private theorem boundaryFacet_sweep_side (σ : OrientedCell h (k + 1)) (n : N)
   refine ((σ.sweep n hn).mem_boundaryFacets _).mpr ⟨_, hF', _, hd',
     (σ.sweep n hn).eq_boundaryFacet_of_contract υ hF' hd' hl' hv' hpos ?_⟩
   exact σ.side_contract τ n hn hnτ hvτ _ hdir (σ.contract_boundaryFacet hF hne hd hl hv hpos)
+
+/-- Reversing the sweep of a signed boundary facet gives a signed facet of the swept cell. -/
+theorem sweep_reverse_mem_boundaryFacets_sweep (σ : OrientedCell h (k + 1)) (n : N)
+    (hn : i n ∉ (affineSpan ℝ σ.carrier).direction) {τ : OrientedCell h (k + 2)}
+    (hτ : τ ∈ σ.boundaryFacets) :
+    (τ.sweep n (σ.notMem_direction_of_mem_boundaryFacets hτ hn)).reverse ∈
+      (σ.sweep n hn).boundaryFacets := by
+  obtain ⟨F, hF, hne, hd, rfl⟩ := (σ.mem_boundaryFacets τ).mp hτ
+  exact σ.boundaryFacet_sweep_side n hn hF hne hd _
 
 /-- Every facet of a transverse sweep is indexed once, by the base or by a
 boundary facet of the original cell. -/
@@ -185,9 +186,7 @@ theorem coe_boundaryFacetsSweepEquiv_inl (σ : OrientedCell h (k + 1)) (n : N)
   suffices he : σ.boundaryFacetsSweepEquiv n hn (.inl ()) = τ from congrArg Subtype.val he
   apply (σ.sweep n hn).boundaryFacetsEquiv.injective
   apply Subtype.ext
-  simp only [boundaryFacetsSweepEquiv, Equiv.trans_apply, Equiv.sumCongr_apply, Sum.map_inl,
-    Equiv.refl_apply, Equiv.apply_symm_apply, Equiv.subtypeEquivRight_apply, Subtype.coe_mk,
-    Set.coe_sweepFacetsEquiv_inl, coe_boundaryFacetsEquiv_apply, τ, reverse_carrier]
+  simp [boundaryFacetsSweepEquiv, τ]
 
 /-- The right indices give the reversed sweeps of the original signed facets. -/
 @[simp]
@@ -195,18 +194,30 @@ theorem coe_boundaryFacetsSweepEquiv_inr (σ : OrientedCell h (k + 1)) (n : N)
     (hn : i n ∉ (affineSpan ℝ σ.carrier).direction) (τ : σ.boundaryFacets) :
     (σ.boundaryFacetsSweepEquiv n hn (.inr τ)).val =
       (τ.val.sweep n (σ.notMem_direction_of_mem_boundaryFacets τ.property hn)).reverse := by
-  have hs : (τ.val.sweep n (σ.notMem_direction_of_mem_boundaryFacets τ.property hn)).reverse ∈
-      (σ.sweep n hn).boundaryFacets := by
-    rcases τ with ⟨τ, hτ⟩
-    obtain ⟨F, hF, hne, hd, rfl⟩ := (σ.mem_boundaryFacets τ).mp hτ
-    exact σ.boundaryFacet_sweep_side n hn hF hne hd _
-  let υ : (σ.sweep n hn).boundaryFacets := ⟨_, hs⟩
+  let υ : (σ.sweep n hn).boundaryFacets :=
+    ⟨_, σ.sweep_reverse_mem_boundaryFacets_sweep n hn τ.property⟩
   suffices he : σ.boundaryFacetsSweepEquiv n hn (.inr τ) = υ from congrArg Subtype.val he
   apply (σ.sweep n hn).boundaryFacetsEquiv.injective
   apply Subtype.ext
-  simp only [boundaryFacetsSweepEquiv, Equiv.trans_apply, Equiv.sumCongr_apply, Sum.map_inr,
-    Equiv.apply_symm_apply, Equiv.subtypeEquivRight_apply, Subtype.coe_mk,
-    Set.coe_sweepFacetsEquiv_inr, coe_boundaryFacetsEquiv_apply, υ, reverse_carrier, sweep_carrier]
+  simp [boundaryFacetsSweepEquiv, υ]
+
+/-- The signed boundary facets of a transverse sweep are the reversed base and the
+reversed sweeps of the original signed boundary facets. -/
+theorem mem_boundaryFacets_sweep_iff (σ : OrientedCell h (k + 1)) (n : N)
+    (hn : i n ∉ (affineSpan ℝ σ.carrier).direction) (υ : OrientedCell h (k + 1)) :
+    υ ∈ (σ.sweep n hn).boundaryFacets ↔ υ = σ.reverse ∨
+      ∃ (τ : OrientedCell h (k + 2)) (hτ : τ ∈ σ.boundaryFacets),
+        υ = (τ.sweep n (σ.notMem_direction_of_mem_boundaryFacets hτ hn)).reverse := by
+  constructor
+  · intro hυ
+    obtain ⟨u | τ, hu⟩ := (σ.boundaryFacetsSweepEquiv n hn).surjective ⟨υ, hυ⟩
+    · exact Or.inl ((congrArg Subtype.val hu).symm.trans
+        (σ.coe_boundaryFacetsSweepEquiv_inl n hn u))
+    · exact Or.inr ⟨τ.val, τ.property, (congrArg Subtype.val hu).symm.trans
+        (σ.coe_boundaryFacetsSweepEquiv_inr n hn τ)⟩
+  · rintro (rfl | ⟨τ, hτ, rfl⟩)
+    · exact σ.reverse_mem_boundaryFacets_sweep n hn
+    · exact σ.sweep_reverse_mem_boundaryFacets_sweep n hn hτ
 
 variable {R E : Type*} [Ring R] [AddCommGroup E] [Module R E]
 
@@ -261,6 +272,34 @@ variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ 
   {i : N →+ V} {h : Toric.IsIntegralLattice i} {k : ℕ}
   {R E ι : Type*} [Ring R] [AddCommGroup E] [Module R E] [Fintype ι]
 
+/-- The boundary of a swept finite transverse presentation represents the negative of
+the source cochain minus the sweep of its boundary cochain. -/
+theorem ofFinsupp_coboundaryPresentation_sum_sweep
+    (n : N) (σ : ι → OrientedCell h (k + 1))
+    (hn : ∀ j, i n ∉ (affineSpan ℝ (σ j).carrier).direction) (c : ι → E) :
+    ofFinsupp (R := R)
+        (coboundaryPresentation (R := R) (∑ j, Finsupp.single ((σ j).sweep n (hn j)) (c j))) =
+      -(∑ j, mk (σ j) (c j)) - sweep n
+        ⟨ofFinsupp (R := R) (coboundaryPresentation (R := R) (∑ j, Finsupp.single (σ j) (c j))),
+          by
+            simp only [ofFinsupp_coboundaryPresentation, map_sum, Finsupp.lsum_single]
+            exact Submodule.sum_mem _ fun j _ =>
+              (σ j).cellCoboundary_mem_transverseSubmodule (hn j) (c j)⟩ := by
+  classical
+  let d : ι → transverseSubmodule (R := R) (h := h) (E := E) (k := k + 2) (i n) :=
+    fun j => ⟨(σ j).cellCoboundary (c j), (σ j).cellCoboundary_mem_transverseSubmodule (hn j) (c j)⟩
+  calc
+    _ = ∑ j, ((σ j).sweep n (hn j)).cellCoboundary (c j) := by
+      simp only [ofFinsupp_coboundaryPresentation, map_sum, Finsupp.lsum_single]
+    _ = ∑ j, (-mk (σ j) (c j) - sweep n (d j)) :=
+      Finset.sum_congr rfl fun j _ => (σ j).cellCoboundary_sweep n (hn j) (c j)
+    _ = _ := by
+      rw [Finset.sum_sub_distrib, Finset.sum_neg_distrib, ← map_sum]
+      congr 2
+      apply Subtype.ext
+      simp only [Submodule.coe_sum, d, ofFinsupp_coboundaryPresentation, map_sum,
+        Finsupp.lsum_single]
+
 /-- Sweeping a finite indexed transverse presentation with vanishing boundary cochain
 gives a presentation whose boundary represents the negative of the source. -/
 theorem ofFinsupp_coboundaryPresentation_sum_sweep_of_eq_zero
@@ -271,19 +310,7 @@ theorem ofFinsupp_coboundaryPresentation_sum_sweep_of_eq_zero
     ofFinsupp (R := R)
         (coboundaryPresentation (R := R) (∑ j, Finsupp.single ((σ j).sweep n (hn j)) (c j))) =
       -∑ j, mk (σ j) (c j) := by
-  classical
-  let d : ι → transverseSubmodule (R := R) (h := h) (E := E) (k := k + 2) (i n) :=
-    fun j => ⟨(σ j).cellCoboundary (c j), (σ j).cellCoboundary_mem_transverseSubmodule (hn j) (c j)⟩
-  have hd : ∑ j, d j = 0 := by
-    apply Subtype.ext
-    simpa only [Submodule.coe_sum, d, Subtype.coe_mk, ZeroMemClass.coe_zero,
-      ofFinsupp_coboundaryPresentation, map_sum, Finsupp.lsum_single] using hclosed
-  calc
-    _ = ∑ j, ((σ j).sweep n (hn j)).cellCoboundary (c j) := by
-      simp only [ofFinsupp_coboundaryPresentation, map_sum, Finsupp.lsum_single]
-    _ = ∑ j, (-mk (σ j) (c j) - sweep n (d j)) :=
-      Finset.sum_congr rfl fun j _ => (σ j).cellCoboundary_sweep n (hn j) (c j)
-    _ = _ := by
-      rw [Finset.sum_sub_distrib, Finset.sum_neg_distrib, ← map_sum, hd, map_zero, sub_zero]
+  rw [ofFinsupp_coboundaryPresentation_sum_sweep n σ hn c, sub_eq_self]
+  exact (congrArg (sweep n) (Subtype.ext hclosed)).trans (map_zero _)
 
 end TauCeti.PolyhedralCochain

@@ -53,7 +53,9 @@ private theorem carrier_not_subset_of_finrank_vectorSpan_lt (σ : OrientedCell h
   have := h.finiteDimensional
   exact fun hsub => hd.not_ge (Submodule.finrank_mono (vectorSpan_mono ℝ hsub))
 
-private theorem exists_outward (σ : OrientedCell h k) {F G : Set V}
+/-- A set of smaller affine dimension misses a point of the cell. The displacement
+from such a point to a point of any nonempty subset of the cell lies in its direction. -/
+theorem exists_outward (σ : OrientedCell h k) {F G : Set V}
     (hG : G ⊆ σ.carrier) (hne : G.Nonempty)
     (hd : finrank ℝ (vectorSpan ℝ F) < finrank ℝ (vectorSpan ℝ σ.carrier)) :
     ∃ x ∈ σ.carrier, ∃ y ∈ G, x ∉ F ∧ y - x ∈ (affineSpan ℝ σ.carrier).direction := by
