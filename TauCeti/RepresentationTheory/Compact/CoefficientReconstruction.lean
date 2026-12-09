@@ -91,20 +91,15 @@ variable {𝕜 G V : Type*} [RCLike 𝕜] [Monoid G] [NormedAddCommGroup V] [Inn
 /-- Coefficients against the orbit of a nonzero vector determine the second vector: for an
 irreducible representation on an inner product space, `w ↦ (g ↦ ⟪ρ g v, w⟫)` is injective when
 `v ≠ 0`, since the orbit of `v` spans. -/
-theorem inner_orbit_right_injective (ρ : Representation 𝕜 G V) [ρ.IsIrreducible] {v : V}
+theorem inner_orbit_right_injective (ρ : Representation 𝕜 G V) [hi : ρ.IsIrreducible] {v : V}
     (hv : v ≠ 0) : Function.Injective fun w : V ↦ fun g : G ↦ ⟪ρ g v, w⟫_𝕜 := by
   intro x y h
-  have hperp (u : V) (hu : u ∈ Submodule.span 𝕜 (Set.range fun g ↦ ρ g v)) :
-      ⟪u, x - y⟫_𝕜 = 0 := by
-    induction hu using Submodule.span_induction with
-    | mem _ hu =>
-      obtain ⟨g, rfl⟩ := hu
-      rw [inner_sub_right, sub_eq_zero]
-      exact congrFun h g
-    | zero => exact inner_zero_left _
-    | add _ _ _ _ h₁ h₂ => rw [inner_add_left, h₁, h₂, add_zero]
-    | smul c _ _ h₁ => rw [inner_smul_left, h₁, mul_zero]
-  rw [IsIrreducible.span_range_apply_eq_top (ρ := ρ) hv] at hperp
-  exact sub_eq_zero.mp (inner_self_eq_zero.mp (hperp _ Submodule.mem_top))
+  have h' := (Submodule.isOrtho_span (𝕜 := 𝕜) (s := Set.range fun g ↦ ρ g v)
+    (t := {x - y})).2 (by
+    rintro _ ⟨g, rfl⟩ _ rfl
+    rw [inner_sub_right, sub_eq_zero]
+    exact congrFun h g)
+  rwa [IsIrreducible.span_range_apply_eq_top (ρ := ρ) hv, Submodule.isOrtho_top_left,
+    Submodule.span_singleton_eq_bot, sub_eq_zero] at h'
 
 end Representation
