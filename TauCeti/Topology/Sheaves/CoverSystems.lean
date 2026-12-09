@@ -40,7 +40,11 @@ Finite indexed covers by compact sets (`FiniteCompactCover X`) form the analogou
 preorder for K-presheaves. Pairwise intersections give common refinements on a Hausdorff space,
 where compact sets are closed under finite intersections, and the single set `X` is a cover of a
 compact space. On a compact Hausdorff space every finite open cover shrinks to a finite compact
-cover with the same indices (`FiniteOpenCover.exists_compacts_subset`).
+cover with the same indices (`FiniteOpenCover.exists_compacts_subset`), and a choice of one is
+`FiniteOpenCover.shrink`, whose members lie in those of the open cover
+(`FiniteOpenCover.shrink_compacts_subset`). If a finite open cover `W'` refines `W` along `φ`,
+there is a finite compact cover `L` indexed like `W` with `W.shrink i ≤ L i ⊆ W.opens i` and
+`W'.shrink j ≤ L (φ j)` (`FiniteOpenCover.exists_compacts_shrink_le`).
 
 The subtype `finiteRangePointCover X` consists of point-neighborhood covers with finitely many
 distinct opens. It is nonempty and directed on every space. On compact spaces,
@@ -526,6 +530,44 @@ theorem FiniteOpenCover.exists_compacts_subset {X : Type u} [TopologicalSpace X]
     (fun i ↦ (W.opens i).isOpen) (fun _ ↦ Set.toFinite _) W.isOpenCover.iSup_set_eq_univ
   exact ⟨fun i ↦ ⟨closure (v i), isClosed_closure.isCompact⟩, hvW,
     Set.univ_subset_iff.1 (hv ▸ Set.iUnion_mono fun i ↦ subset_closure)⟩
+
+/-- A shrinking of a finite open cover `W` of a compact Hausdorff space: a finite compact cover with
+the same indices whose members lie in the members of `W`
+(`TauCeti.Topology.FiniteOpenCover.exists_compacts_subset`). It is an abbreviation so that its
+indices are visibly those of `W`, as the Čech complexes compared along it require. -/
+noncomputable abbrev FiniteOpenCover.shrink {X : Type u} [TopologicalSpace X] [CompactSpace X]
+    [T2Space X] (W : FiniteOpenCover X) : FiniteCompactCover X :=
+  ⟨W.n, W.exists_compacts_subset.choose, W.exists_compacts_subset.choose_spec.2⟩
+
+/-- The members of the shrinking of a finite open cover `W` lie in the corresponding members of
+`W`. -/
+theorem FiniteOpenCover.shrink_compacts_subset {X : Type u} [TopologicalSpace X] [CompactSpace X]
+    [T2Space X] (W : FiniteOpenCover X) (i : ULift.{u} (Fin W.n)) :
+    (W.shrink.compacts i : Set X) ⊆ W.opens i :=
+  W.exists_compacts_subset.choose_spec.1 i
+
+/-- **Enlarging a shrinking along a refinement.** If the finite open cover `W'` refines `W` along
+`φ`, there is a family `L` of compact sets indexed like `W` that covers the space, with
+`W.shrink.compacts i ≤ L i ⊆ W.opens i` for every `i` and `W'.shrink.compacts j ≤ L (φ.f j)` for
+every `j`. -/
+theorem FiniteOpenCover.exists_compacts_shrink_le {X : Type u} [TopologicalSpace X]
+    [CompactSpace X] [T2Space X] {W W' : FiniteOpenCover X}
+    (φ : W'.toFormalCoproduct ⟶ W.toFormalCoproduct) :
+    ∃ L : ULift.{u} (Fin W.n) → Compacts X, (∀ i, W.shrink.compacts i ≤ L i) ∧
+      ⋃ i, (L i : Set X) = Set.univ ∧ (∀ i, (L i : Set X) ⊆ W.opens i) ∧
+        ∀ j, W'.shrink.compacts j ≤ L (φ.f j) := by
+  classical
+  refine ⟨fun i ↦ W.shrink.compacts i ⊔
+      (Finset.univ.filter fun j ↦ φ.f j = i).sup W'.shrink.compacts, fun _ ↦ le_sup_left,
+    Set.univ_subset_iff.1 (W.shrink.iUnion_eq_univ ▸ Set.iUnion_mono fun i ↦
+      Set.subset_union_left), fun i ↦ ?_, fun j ↦ le_sup_of_le_right
+        (Finset.le_sup (f := W'.shrink.compacts) (Finset.mem_filter.2 ⟨Finset.mem_univ _, rfl⟩))⟩
+  simp only [Compacts.coe_sup]
+  refine Set.union_subset (W.shrink_compacts_subset i) ?_
+  rw [Compacts.coe_finset_sup]
+  refine Finset.sup_le fun j hj ↦ ?_
+  obtain rfl := (Finset.mem_filter.1 hj).2
+  exact (W'.shrink_compacts_subset j).trans (leOfHom (φ.φ j))
 
 /-- Point-neighborhood covers with finitely many distinct opens, ordered towards refinement. -/
 abbrev finiteRangePointCover (X : Type u) [TopologicalSpace X] :=

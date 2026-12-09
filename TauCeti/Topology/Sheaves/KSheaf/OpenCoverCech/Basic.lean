@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
-public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HomologyFunctorAccessible
+public import TauCeti.Algebra.Homology.HomologicalComplex.Colimits
 public import TauCeti.Topology.Separation.Regular
 public import TauCeti.Topology.Sets.Compacts
 public import TauCeti.Topology.Sheaves.Cech.Cofinal
@@ -58,6 +58,10 @@ The proof compares Čech complexes cover by cover.
 
 * `TopCat.Presheaf.isColimitCechNhdsCocone`: `Č(K, P.toKPresheaf)` is the colimit of the Čech
   complexes `Č(U, P)` over the open neighbourhoods `U` of `K`.
+* `TauCeti.Topology.OpenNhdsFamily.exists_compacts_ge_iUnion_eq_univ_subset_opens`: an open
+  neighbourhood `U` of a finite compact cover `K` contains a finite compact cover whose members
+  contain both those of `K` and those of the shrinking `TauCeti.Topology.FiniteOpenCover.shrink`
+  of `U`.
 * `TopCat.Presheaf.homologyMap_cechKGerm_comp_compactCoverCechCohomologyIso_hom`: the isomorphism
   identifies taking germs along a compact cover with the map to the open-cover Čech cohomology.
 
@@ -151,6 +155,32 @@ theorem OpenNhdsFamily.isOpenCover {ι : Type*} {K : ι → Compacts X}
   IsOpenCover.mk <| top_unique fun x _ ↦ by
     obtain ⟨i, hi⟩ := Set.mem_iUnion.1 (hK ▸ Set.mem_univ x)
     exact Opens.mem_iSup.2 ⟨i, U.subset_opens i hi⟩
+
+section Shrink
+
+variable [CompactSpace X] [T2Space X]
+
+/-- A finite open cover, as an open neighbourhood of its shrinking. It is an abbreviation so that
+its members are visibly those of `W`. -/
+noncomputable abbrev FiniteOpenCover.shrinkNhds (W : FiniteOpenCover X) :
+    OpenNhdsFamily W.shrink.compacts :=
+  ⟨W.opens, W.shrink_compacts_subset⟩
+
+/-- **A compact cover inside an open neighbourhood, containing a shrinking.** For an open
+neighbourhood `U` of a finite compact cover `K`, there is a family `L` of compact sets indexed like
+`K`, covering `X`, with `K i ≤ L i`, `S i ≤ L i` and `L i ⊆ U i`, where `S` is the shrinking of the
+open cover `U`. -/
+theorem OpenNhdsFamily.exists_compacts_ge_iUnion_eq_univ_subset_opens
+    (K : FiniteCompactCover X) (U : OpenNhdsFamily K.compacts) :
+    ∃ L : ULift.{u} (Fin K.n) → Compacts X, (∀ i, K.compacts i ≤ L i) ∧
+      (∀ i, (FiniteOpenCover.shrink ⟨K.n, U.opens, U.isOpenCover K.iUnion_eq_univ⟩).compacts i ≤
+        L i) ∧ ⋃ i, (L i : Set X) = Set.univ ∧ ∀ i, (L i : Set X) ⊆ U.opens i := by
+  let W : FiniteOpenCover X := ⟨K.n, U.opens, U.isOpenCover K.iUnion_eq_univ⟩
+  refine ⟨fun i ↦ K.compacts i ⊔ W.shrink.compacts i, fun _ ↦ le_sup_left, fun _ ↦ le_sup_right,
+    Set.univ_subset_iff.1 (K.iUnion_eq_univ ▸ Set.iUnion_mono fun i ↦ Set.subset_union_left),
+    fun i ↦ Set.union_subset (U.subset_opens i) (W.shrinkNhds.subset_opens i)⟩
+
+end Shrink
 
 end TauCeti.Topology
 
@@ -409,10 +439,6 @@ def isColimitCechNhdsCocone : IsColimit (P.cechNhdsCocone K) :=
 open neighbourhoods of `K`, since filtered colimits are exact in `A`. -/
 def isColimitHomologyCechNhdsCocone (n : ℕ) :
     IsColimit ((HomologicalComplex.homologyFunctor A _ n).mapCocone (P.cechNhdsCocone K)) :=
-  haveI : PreservesColimitsOfShape (OpenNhdsFamily K)
-      (HomologicalComplex.homologyFunctor A (ComplexShape.up ℕ) n) :=
-    inferInstanceAs (PreservesColimitsOfShape (OpenNhdsFamily K)
-      (HomologicalComplex.shortComplexFunctor A _ n ⋙ ShortComplex.homologyFunctor A))
   isColimitOfPreserves _ (P.isColimitCechNhdsCocone K)
 
 end Colimit
@@ -528,72 +554,47 @@ private lemma germι_eq_of_le (K : FiniteCompactCover X) (L : ULift.{u} (Fin K.n
   rw [cechComplexMap_id, HomologicalComplex.homologyMap_id, Category.id_comp] at h
   exact h
 
-/-- A shrinking of a finite open cover to a finite compact cover with the same indices. -/
-private noncomputable abbrev shrink (W : FiniteOpenCover X) : FiniteCompactCover X :=
-  ⟨W.n, W.exists_compacts_subset.choose, W.exists_compacts_subset.choose_spec.2⟩
-
-/-- A finite open cover, as an open neighbourhood of its shrinking. -/
-private noncomputable abbrev shrinkNhds (W : FiniteOpenCover X) :
-    OpenNhdsFamily (shrink W).compacts :=
-  ⟨W.opens, W.exists_compacts_subset.choose_spec.1⟩
-
 omit [AB5OfSize.{u, u} A] in
 /-- `germι` does not depend on the compact cover inside a given open cover. -/
 private lemma germι_shrink (K : FiniteCompactCover X) (U : OpenNhdsFamily K.compacts) :
-    P.germι n (shrink ⟨K.n, U.opens, U.isOpenCover K.iUnion_eq_univ⟩)
-      (shrinkNhds ⟨K.n, U.opens, U.isOpenCover K.iUnion_eq_univ⟩) = P.germι n K U := by
+    P.germι n (FiniteOpenCover.shrink ⟨K.n, U.opens, U.isOpenCover K.iUnion_eq_univ⟩)
+      (FiniteOpenCover.shrinkNhds ⟨K.n, U.opens, U.isOpenCover K.iUnion_eq_univ⟩) =
+        P.germι n K U := by
   let W : FiniteOpenCover X := ⟨K.n, U.opens, U.isOpenCover K.iUnion_eq_univ⟩
-  have hL : ⋃ i, ((K.compacts i ⊔ (shrink W).compacts i : Compacts X) : Set X) = Set.univ :=
-    Set.univ_subset_iff.1 (K.iUnion_eq_univ ▸ Set.iUnion_mono fun i ↦ Set.subset_union_left)
-  have hLU (i : ULift.{u} (Fin K.n)) :
-      ((K.compacts i ⊔ (shrink W).compacts i : Compacts X) : Set X) ⊆ U.opens i :=
-    Set.union_subset (U.subset_opens i) ((shrinkNhds W).subset_opens i)
-  exact (P.germι_eq_of_le n (shrink W) _ (fun _ ↦ le_sup_right) hL (shrinkNhds W) hLU).trans
-    (P.germι_eq_of_le n K _ (fun _ ↦ le_sup_left) hL U hLU).symm
+  obtain ⟨L, hKL, hSL, hL, hLU⟩ :=
+    OpenNhdsFamily.exists_compacts_ge_iUnion_eq_univ_subset_opens K U
+  exact (P.germι_eq_of_le n W.shrink L hSL hL W.shrinkNhds hLU).trans
+    (P.germι_eq_of_le n K L hKL hL U hLU).symm
 
 omit [AB5OfSize.{u, u} A] in
 /-- The maps `germι` at the shrinkings are compatible with refinements of finite open covers. -/
 private lemma homologyMap_cechComplexMap_comp_germι_shrink ⦃W W' : FiniteOpenCover X⦄ (_ : W ≤ W')
     (φ : W'.toFormalCoproduct ⟶ W.toFormalCoproduct) :
-    HomologicalComplex.homologyMap (cechComplexMap P φ) n ≫ P.germι n (shrink W') (shrinkNhds W') =
-      P.germι n (shrink W) (shrinkNhds W) := by
-  -- enlarge the shrinking of `W` by the members of the shrinking of `W'` along `φ`
-  let L (i : ULift.{u} (Fin W.n)) : Compacts X :=
-    (shrink W).compacts i ⊔ (Finset.univ.filter fun j ↦ φ.f j = i).sup (shrink W').compacts
-  have hL : ⋃ i, (L i : Set X) = Set.univ :=
-    Set.univ_subset_iff.1 ((shrink W).iUnion_eq_univ ▸
-      Set.iUnion_mono fun i ↦ (le_sup_left : (shrink W).compacts i ≤ L i))
-  have hLW (i : ULift.{u} (Fin W.n)) : (L i : Set X) ⊆ W.opens i := by
-    simp only [L, Compacts.coe_sup]
-    refine Set.union_subset ((shrinkNhds W).subset_opens i) ?_
-    rw [Compacts.coe_finset_sup]
-    refine Finset.sup_le fun j hj ↦ ?_
-    obtain rfl := (Finset.mem_filter.1 hj).2
-    exact ((shrinkNhds W').subset_opens j).trans (leOfHom (φ.φ j))
-  rw [P.germι_eq_of_le n (shrink W) L (fun _ ↦ le_sup_left) hL (shrinkNhds W) hLW]
-  let ψ : (shrink W').toFormalCoproduct ⟶
-      FiniteCompactCover.toFormalCoproduct ⟨(shrink W).n, L, hL⟩ :=
-    ⟨φ.f, fun j ↦ homOfLE (le_sup_of_le_right (Finset.le_sup (f := (shrink W').compacts)
-      (Finset.mem_filter.2 ⟨Finset.mem_univ _, rfl⟩)))⟩
-  exact P.homologyMap_cechComplexMap_comp_germι n ψ ⟨W.opens, hLW⟩ (shrinkNhds W') φ
-    (P.cechKGerm_comp_cechComplexMap L hLW (shrinkNhds W').subset_opens ψ φ rfl)
+    HomologicalComplex.homologyMap (cechComplexMap P φ) n ≫ P.germι n W'.shrink W'.shrinkNhds =
+      P.germι n W.shrink W.shrinkNhds := by
+  obtain ⟨L, hSL, hL, hLW, hL'⟩ := W.exists_compacts_shrink_le φ
+  rw [P.germι_eq_of_le n W.shrink L hSL hL W.shrinkNhds hLW]
+  let ψ : W'.shrink.toFormalCoproduct ⟶ FiniteCompactCover.toFormalCoproduct ⟨W.shrink.n, L, hL⟩ :=
+    ⟨φ.f, fun j ↦ homOfLE (hL' j)⟩
+  exact P.homologyMap_cechComplexMap_comp_germι n ψ ⟨W.opens, hLW⟩ W'.shrinkNhds φ
+    (P.cechKGerm_comp_cechComplexMap L hLW W'.shrinkNhds.subset_opens ψ φ rfl)
 
 /-- The comparison map from the open-cover Čech cohomology, computed by finite open covers, to the
 compact-cover Čech cohomology: on a finite open cover it takes germs along a shrinking. -/
 private noncomputable def fromCechFinite :
     (TauCeti.CategoryTheory.cechCohomology A FiniteOpenCover.toFormalCoproduct
       (fun _ _ h ↦ h) n).obj P ⟶ (compactCoverCechCohomology X A n).obj P.toKPresheaf :=
-  cechCohomologyDesc _ _ n (fun W ↦ P.germι n (shrink W) (shrinkNhds W))
+  cechCohomologyDesc _ _ n (fun W ↦ P.germι n W.shrink W.shrinkNhds)
     (P.homologyMap_cechComplexMap_comp_germι_shrink n)
 
 omit [AB5OfSize.{u, u} A] in
 /-- `fromCechFinite` restricts to `germι` at the shrinking of each finite open cover. -/
 private lemma ιf_comp_fromCechFinite (W : FiniteOpenCover X) :
     (TauCeti.CategoryTheory.cechCohomologyι FiniteOpenCover.toFormalCoproduct (fun _ _ h ↦ h) n
-      W).app P ≫ P.fromCechFinite n = P.germι n (shrink W) (shrinkNhds W) := by
+      W).app P ≫ P.fromCechFinite n = P.germι n W.shrink W.shrinkNhds := by
   unfold fromCechFinite
   exact cechCohomologyι_app_cechCohomologyDesc FiniteOpenCover.toFormalCoproduct (fun _ _ h ↦ h) n
-    (fun W ↦ P.germι n (shrink W) (shrinkNhds W))
+    (fun W ↦ P.germι n W.shrink W.shrinkNhds)
     (P.homologyMap_cechComplexMap_comp_germι_shrink n) W
 
 /-- **The compact-cover Čech cohomology of the K-presheaf of germs is the Čech cohomology**
@@ -632,7 +633,7 @@ noncomputable def compactCoverCechCohomologyIso :
       rw [Category.assoc, h, Iso.inv_hom_id_app]
     refine cechCohomology_obj_hom_ext fun W ↦ ?_
     have h₁ := P.homologyMap_cechKGerm_comp_compactCoverCechCohomologyToCechCohomology n
-      (shrink W) (shrinkNhds W)
+      W.shrink W.shrinkNhds
     have h₂ := NatTrans.congr_app (cechCohomologyι_comp_finiteCechCohomologyIso_hom X A n W) P
     rw [NatTrans.comp_app] at h₂
     rw [h₂, ← Category.assoc, P.ιf_comp_fromCechFinite n W]
