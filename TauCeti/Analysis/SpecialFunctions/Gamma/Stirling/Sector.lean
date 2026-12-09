@@ -35,9 +35,12 @@ form `‖r₁(z)‖ < 1 / (12 * sin (δ / 2) ^ 2 * ‖z‖)`, the sharp `1 / 12`
   `TauCeti.norm_stirlingSeriesRemainder_lt_of_abs_arg_le`,
   `TauCeti.norm_iteratedDeriv_stirlingRemainder_lt_of_abs_arg_le`,
   `TauCeti.norm_stirlingRemainder_lt_of_abs_arg_le`,
+  `TauCeti.abs_log_norm_Gamma_sub_stirling_lt`: Stieltjes' sharp slit-plane and closed-sector
+  bounds and the `1 / 12` bound for `log ‖Γ s‖`.
+* `TauCeti.norm_stirlingSeriesRemainder_lt_two_pow_mul_norm_stirlingTerm_of_re_nonneg`,
   `TauCeti.norm_stirlingRemainder_lt_of_re_nonneg`,
-  `TauCeti.abs_log_norm_Gamma_sub_stirling_lt`: Stieltjes' sharp slit-plane, closed-sector,
-  and closed right half-plane bounds and the `1 / 12` bound for `log ‖Γ s‖`.
+  `TauCeti.norm_stirlingSeriesRemainder_two_lt_of_re_nonneg`: specializations of Stieltjes'
+  sector bound to the closed right half-plane.
 
 ## References
 
@@ -56,10 +59,8 @@ namespace TauCeti
 
 private theorem sin_half_pos_le_cos_half_arg {z : ℂ} {δ : ℝ} (hδ : 0 < δ)
     (hz : |z.arg| ≤ π - δ) :
-    0 < Real.sin (δ / 2) ∧ Real.sin (δ / 2) ≤ Real.cos (z.arg / 2) := by
-  have hδπ : δ ≤ π := by linarith [abs_nonneg z.arg]
-  exact ⟨Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith [Real.pi_pos]),
-    Complex.sin_half_le_cos_half_arg_of_abs_arg_le hδ.le hz⟩
+    0 < Real.sin (δ / 2) ∧ Real.sin (δ / 2) ≤ Real.cos (z.arg / 2) :=
+  ⟨sin_half_pos_of_abs_arg_le hδ hz, Complex.sin_half_le_cos_half_arg_of_abs_arg_le hδ.le hz⟩
 
 /-- Comparison of the slit-plane derivative `‖r_n^{(k)}(z)‖` to its positive real-axis value at
 `‖z‖`: for `n ≥ 1`, `k : ℕ`, and `z ∈ slitPlane`,
@@ -70,7 +71,6 @@ theorem norm_iteratedDeriv_stirlingSeriesRemainder_le_abs_iteratedDeriv_real_div
       |iteratedDeriv k (realStirlingSeriesRemainder n) ‖z‖| /
         Real.cos (z.arg / 2) ^ (2 * n + k) := by
   have hz_pos : 0 < ‖z‖ := norm_pos_iff.mpr (slitPlane_ne_zero hz)
-  have hcos_pos : 0 < Real.cos (z.arg / 2) := Complex.cos_half_arg_pos hz
   have hpos : 0 < (-1 : ℝ) ^ k * (-1 : ℝ) ^ (n + 1) *
       iteratedDeriv k (realStirlingSeriesRemainder n) ‖z‖ := by
     simpa only [iteratedDeriv_const_mul_field, mul_assoc] using
@@ -87,32 +87,8 @@ theorem norm_iteratedDeriv_stirlingSeriesRemainder_le_abs_iteratedDeriv_real_div
     Complex.norm_natCast]
   rw [mul_div_assoc]
   refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-  rw [div_eq_mul_inv, mul_comm _ (Real.cos (z.arg / 2) ^ (2 * n + k))⁻¹, ← integral_const_mul]
-  refine (norm_integral_le_integral_norm _).trans (setIntegral_mono_on
-    (integrableOn_bernoulli_sub_bernoulliFun_div_pow_Ioi n (by omega : 2 ≤ 2 * n + k) hz).norm
-    ((integrableOn_neg_one_pow_succ_mul_bernoulli_sub_bernoulliFun_div_pow_Ioi n
-      (by omega : 2 ≤ 2 * n + k) hz_pos).const_mul _)
-    measurableSet_Ioi fun u hu ↦ ?_)
-  have hu0 : 0 ≤ u := (mem_Ioi.mp hu).le
-  have hnn := neg_one_pow_mul_bernoulli_sub_bernoulliFun_fract_nonneg n u
-  have habs : |(bernoulli (2 * n) : ℝ) - bernoulliFun (2 * n) (Int.fract u)| =
-      (-1 : ℝ) ^ (n + 1) * ((bernoulli (2 * n) : ℝ) - bernoulliFun (2 * n) (Int.fract u)) := by
-    simpa [abs_mul] using abs_of_nonneg hnn
-  have hsec : Real.cos (z.arg / 2) * (u + ‖z‖) ≤ ‖(u : ℂ) + z‖ := by
-    simpa [add_comm] using Complex.cos_half_arg_mul_norm_add_le_norm_add_ofReal z u
-  have hpow : Real.cos (z.arg / 2) ^ (2 * n + k) * (u + ‖z‖) ^ (2 * n + k) ≤
-      ‖(u : ℂ) + z‖ ^ (2 * n + k) := by
-    rw [← mul_pow]; exact pow_le_pow_left₀ (by positivity) hsec (2 * n + k)
-  rw [norm_div, Complex.norm_real, Real.norm_eq_abs, norm_pow, habs]
-  calc (-1 : ℝ) ^ (n + 1) * ((bernoulli (2 * n) : ℝ) - bernoulliFun (2 * n) (Int.fract u)) /
-        ‖(u : ℂ) + z‖ ^ (2 * n + k)
-      ≤ (-1 : ℝ) ^ (n + 1) * ((bernoulli (2 * n) : ℝ) - bernoulliFun (2 * n) (Int.fract u)) /
-          (Real.cos (z.arg / 2) ^ (2 * n + k) * (u + ‖z‖) ^ (2 * n + k)) :=
-        div_le_div_of_nonneg_left hnn (by positivity) hpow
-    _ = (Real.cos (z.arg / 2) ^ (2 * n + k))⁻¹ *
-          ((-1 : ℝ) ^ (n + 1) * ((bernoulli (2 * n) : ℝ) - bernoulliFun (2 * n) (Int.fract u)) /
-            (u + ‖z‖) ^ (2 * n + k)) := by
-        simp only [div_eq_mul_inv, mul_inv]; ring
+  rw [div_eq_mul_inv, mul_comm _ (Real.cos (z.arg / 2) ^ (2 * n + k))⁻¹]
+  exact norm_integral_bernoulli_sub_bernoulliFun_div_pow_le n (by omega) hz
 
 /-- **Stieltjes' sharp sector bound** for all derivatives on the slit plane: for every `n ≥ 1`,
 `k : ℕ`, and `z ∈ slitPlane`,
@@ -203,17 +179,38 @@ theorem norm_stirlingRemainder_lt_of_abs_arg_le {z : ℂ} {δ : ℝ}
     ‖stirlingRemainder z‖ < 1 / (12 * Real.sin (δ / 2) ^ 2 * ‖z‖) := by
   simpa [iteratedDeriv_zero] using norm_iteratedDeriv_stirlingRemainder_lt_of_abs_arg_le 0 hδ hz hz0
 
-/-- Stieltjes' `1 / 6` bound on the closed right half-plane: `‖stirlingRemainder z‖ < 1 / (6 * ‖z‖)`
-for nonzero `z` with `0 ≤ re z`. This is the closed-sector bound at `δ = π / 2`. -/
-theorem norm_stirlingRemainder_lt_of_re_nonneg {z : ℂ} (hz : 0 ≤ z.re) (hz0 : z ≠ 0) :
-    ‖stirlingRemainder z‖ < 1 / (6 * ‖z‖) := by
+/-- Stieltjes' sector estimate with `δ = π / 2` bounds the order-`n` remainder by `2 ^ n` times
+the norm of the `n`-th term for `n ≥ 1` and nonzero `z` in the closed right half-plane. -/
+theorem norm_stirlingSeriesRemainder_lt_two_pow_mul_norm_stirlingTerm_of_re_nonneg
+    {n : ℕ} (hn : 1 ≤ n) {z : ℂ} (hz : 0 ≤ z.re) (hz0 : z ≠ 0) :
+    ‖stirlingSeriesRemainder n z‖ < 2 ^ n * ‖stirlingTerm n z‖ := by
   have hdiv : π / 2 / 2 = π / 4 := by ring
   have hsin : Real.sin (π / 2 / 2) ^ 2 = 1 / 2 := by
     rw [hdiv, Real.sin_pi_div_four, div_pow, Real.sq_sqrt zero_le_two]
     norm_num
-  have h := norm_stirlingRemainder_lt_of_abs_arg_le (δ := π / 2) (by positivity)
-    (by rw [sub_half]; exact abs_arg_le_pi_div_two_iff.mpr hz) hz0
-  rw [hsin] at h
+  have harg : |z.arg| ≤ π - π / 2 := by
+    rw [sub_half]
+    exact abs_arg_le_pi_div_two_iff.mpr hz
+  have h := norm_stirlingSeriesRemainder_lt_of_abs_arg_le hn (by positivity) harg hz0
+  rw [pow_mul, hsin] at h
+  simpa only [one_div, inv_pow, div_inv_eq_mul, mul_comm] using h
+
+/-- Stieltjes' `1 / 6` bound on the closed right half-plane: `‖stirlingRemainder z‖ < 1 / (6 * ‖z‖)`
+for nonzero `z` with `0 ≤ re z`. This is the closed-sector bound at `δ = π / 2`. -/
+theorem norm_stirlingRemainder_lt_of_re_nonneg {z : ℂ} (hz : 0 ≤ z.re) (hz0 : z ≠ 0) :
+    ‖stirlingRemainder z‖ < 1 / (6 * ‖z‖) := by
+  have h := norm_stirlingSeriesRemainder_lt_two_pow_mul_norm_stirlingTerm_of_re_nonneg le_rfl hz hz0
+  rw [stirlingSeriesRemainder_one, pow_one, norm_stirlingTerm_eq_abs_norm, stirlingTerm_one,
+    abs_of_nonneg (by positivity)] at h
+  exact h.trans_eq (by ring)
+
+/-- Stieltjes' order-two bound `‖stirlingSeriesRemainder 2 z‖ < 1 / (90 * ‖z‖ ^ 3)`
+for nonzero `z` in the closed right half-plane. -/
+theorem norm_stirlingSeriesRemainder_two_lt_of_re_nonneg {z : ℂ} (hz : 0 ≤ z.re) (hz0 : z ≠ 0) :
+    ‖stirlingSeriesRemainder 2 z‖ < 1 / (90 * ‖z‖ ^ 3) := by
+  have h := norm_stirlingSeriesRemainder_lt_two_pow_mul_norm_stirlingTerm_of_re_nonneg
+    (by lia : 1 ≤ 2) hz hz0
+  rw [norm_stirlingTerm_eq_abs_norm, stirlingTerm_two, abs_neg, abs_of_nonneg (by positivity)] at h
   exact h.trans_eq (by ring)
 
 /-- Sharp `1 / 12` closed-sector Stirling bound for `log ‖Γ s‖`: for `0 < δ` and nonzero `s`

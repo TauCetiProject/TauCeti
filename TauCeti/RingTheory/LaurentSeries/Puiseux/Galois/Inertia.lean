@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.LaurentSeries.Puiseux.Galois.Basic
 public import TauCeti.RingTheory.LaurentSeries.Puiseux.Valuation
-public import TauCeti.RingTheory.Valuation.RamificationGroup
+public import TauCeti.RingTheory.Valuation.Ramification.Group
 
 /-!
 # The Galois group of the Puiseux field is inertia

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Finprod
+public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Ring.NegOnePow
 public import Mathlib.Order.Filter.Cofinite
 
@@ -33,8 +34,9 @@ function, is a finite sum over the support of the weights, and it cancels agains
 A product over a finset is compared with the `finprod` of a finitely supported family whose
 factors off the finset are all at least `1`, or all at most `1`. A `finsum` whose terms are fixed by
 multiplication by an element is fixed by it. Over a ring with no zero divisors, a product of two
-`finsum`s is the `finsum` over pairs of the products of their terms. Finally, left multiplication
-by a left-regular element commutes with `finsum` even when the support is infinite.
+`finsum`s is the `finsum` over pairs of the products of their terms. A product over an open
+interval `(p, r)` with finitely many nontrivial factors splits at any `q ∈ (p, r)`. Finally, left
+multiplication by a left-regular element commutes with `finsum` even when the support is infinite.
 
 ## Main results
 
@@ -58,6 +60,8 @@ by a left-regular element commutes with `finsum` even when the support is infini
   `g` over `t`.
 * `TauCeti.finprod_mul_eq_right_of_finprod_eq_one`: multiplying by a finitely supported family
   with product `1` preserves a product, without any finiteness assumption on the other factor.
+* `TauCeti.finprod_mem_Ioo_eq_mul` and `TauCeti.finsum_mem_Ioo_eq_add`: a product over an open
+  interval splits at an interior point, when only finitely many factors differ from `1`.
 * `TauCeti.finprod_comm`: the two iterated products of a family of two variables agree when the
   family has finite multiplicative support jointly in both variables.
 * `TauCeti.finprod_mem_eq_prod_filter_of_mulSupport_subset`: a product over `s` of a family
@@ -83,6 +87,12 @@ by a left-regular element commutes with `finsum` even when the support is infini
   finite sum over the support of the weights.
 * `TauCeti.finsum_smul_inv_smul`: translating the point of a sum weighted by the translates of a
   function translates the summation variable.
+* `TauCeti.finsum_const`: the sum of a constant over any type is its `Nat.card` times the
+  constant.
+* `TauCeti.finsum_ite_mul_succ_eq`: the sum of `e (k + 1)` over the `k : ℕ` with
+  `p * (k + 1) = n`, for positive `n`, is `e (n / p)` if `p ∣ n` and `0` otherwise.
+* `TauCeti.inv_natCard_smul_finsum_const`: over a finite nonempty type, the sum of a constant
+  weighted by the inverse cardinality is the constant.
 * `TauCeti.finsum_smul_add_finsum_comp_add_right_smul_eq_zero`: a finitely supported weighted
   sum cancels against its shift by `r` when the weights change sign under that shift.
 * `Finset.prod_le_finprod_of_one_le₀` and `Finset.finprod_le_prod_of_le_one₀`: a product over a
@@ -93,6 +103,8 @@ by a left-regular element commutes with `finsum` even when the support is infini
 * `TauCeti.finsum_mul_finsum`: `(∑ᶠ i, f i) * ∑ᶠ j, g j = ∑ᶠ p : ι × κ, f p.1 * g p.2` over a
   ring with no zero divisors, whatever the supports.
 * `IsLeftRegular.mul_finsum`: left multiplication by a left-regular element commutes with
+  `finsum`, whatever the support.
+* `IsUnit.smul_finsum`: a unit acting through a distributive monoid action commutes with
   `finsum`, whatever the support.
 * `Multiset.finsum_count_nsmul_eq_sum_map`: summing against the multiplicities of a multiset is
   summing over the multiset.
@@ -410,6 +422,43 @@ theorem finsum_smul_add_finsum_comp_add_right_smul_eq_zero {ι R A : Type*} [Add
   rw [sub_add_cancel] at hq
   rw [← smul_add, hq, neg_add_cancel, smul_zero]
 
+/-- The sum of a constant `c` over any type `α` is `Nat.card α • c`. No finiteness is needed:
+for infinite `α` both sides are `0`. -/
+theorem finsum_const {α V : Type*} [AddCommMonoid V] (c : V) :
+    ∑ᶠ _ : α, c = Nat.card α • c := by
+  rcases finite_or_infinite α with hα | hα
+  · have := Fintype.ofFinite α
+    simp [finsum_eq_sum_of_fintype, Nat.card_eq_fintype_card]
+  · rw [Nat.card_eq_zero_of_infinite, zero_smul]
+    by_cases hc : c = 0
+    · simp [hc]
+    · exact finsum_of_infinite_support (by rwa [support_const hc, infinite_univ_iff])
+
+/-- Among the multiples `p * (k + 1)`, `k : ℕ`, of `p`, a given `n > 0` occurs once if
+`p ∣ n`, for `k + 1 = n / p`, and not at all otherwise: so the sum of `e (k + 1)` over the `k`
+with `p * (k + 1) = n` is `e (n / p)` if `p ∣ n`, and `0` otherwise. -/
+theorem finsum_ite_mul_succ_eq {V : Type*} [AddCommMonoid V] {p n : ℕ} (hn : 0 < n)
+    (e : ℕ → V) :
+    (∑ᶠ k : ℕ, if p * (k + 1) = n then e (k + 1) else 0) = if p ∣ n then e (n / p) else 0 := by
+  split_ifs with hdvd
+  · obtain ⟨j, rfl⟩ := hdvd
+    have hp : 0 < p := Nat.pos_of_mul_pos_right hn
+    have hj : 0 < j := Nat.pos_of_mul_pos_left hn
+    rw [Nat.mul_div_cancel_left j hp]
+    refine (finsum_eq_single _ (j - 1) fun k hk ↦ ite_eq_right ?_).trans ?_
+    · rw [Nat.mul_left_cancel_iff hp]
+      omega
+    · rw [Nat.sub_add_cancel hj, ite_eq_left rfl]
+  · exact finsum_eq_zero_of_forall_eq_zero fun k ↦ ite_eq_right fun h ↦ hdvd ⟨k + 1, h.symm⟩
+
+/-- Averaging a constant: over a finite nonempty type `α`, the sum of the constant `c`, weighted
+by `(Nat.card α)⁻¹` in a division semiring of characteristic zero, is `c`. -/
+theorem inv_natCard_smul_finsum_const {α R V : Type*} [Finite α] [Nonempty α] [DivisionSemiring R]
+    [CharZero R] [AddCommMonoid V] [Module R V] (c : V) :
+    (Nat.card α : R)⁻¹ • ∑ᶠ _ : α, c = c := by
+  rw [finsum_const, ← Nat.cast_smul_eq_nsmul R]
+  exact inv_smul_smul₀ (Nat.cast_ne_zero.2 Nat.card_pos.ne') c
+
 end WeightedSum
 
 section FixedByMul
@@ -450,6 +499,30 @@ theorem finsum_mul_finsum (f : ι → R) (g : κ → R) :
   · rw [finsum_of_infinite_support hg, mul_zero]
 
 end ProdMul
+
+section Interval
+
+/-- A product over an open interval `(p, r)` splits at a point `q` of it into the products over
+`(p, q)` and `(q, r)` and the factor at `q`, when only finitely many factors on `(p, r)` differ
+from `1`. -/
+@[to_additive /-- A sum over an open interval `(p, r)` splits at a point `q` of it into the sums
+over `(p, q)` and `(q, r)` and the term at `q`, when only finitely many terms on `(p, r)` are
+nonzero. -/]
+theorem finprod_mem_Ioo_eq_mul {ι : Type*} [LinearOrder ι] {f : ι → M} {p q r : ι} (hpq : p < q)
+    (hqr : q < r) (hf : (Set.Ioo p r ∩ Function.mulSupport f).Finite) :
+    ∏ᶠ t ∈ Set.Ioo p r, f t = (∏ᶠ t ∈ Set.Ioo p q, f t) * (f q * ∏ᶠ t ∈ Set.Ioo q r, f t) := by
+  have h₁ : (Set.Ioo p q ∩ Function.mulSupport f).Finite :=
+    hf.subset (Set.inter_subset_inter_left _ (Set.Ioo_subset_Ioo_right hqr.le))
+  have h₂ : (Set.Ioo q r ∩ Function.mulSupport f).Finite :=
+    hf.subset (Set.inter_subset_inter_left _ (Set.Ioo_subset_Ioo_left hpq.le))
+  rw [← Set.Ioo_union_Ico_eq_Ioo hpq hqr.le, ← Set.insert_left_Ioo hqr,
+    finprod_mem_union' (Set.disjoint_left.2 fun t ht ht' ↦ ?_) h₁
+      ((h₂.insert q).subset fun t ⟨ht, htf⟩ ↦ ht.imp id fun ht ↦ ⟨ht, htf⟩),
+    finprod_mem_insert' _ (by simp) h₂]
+  rcases ht' with rfl | ht'
+  exacts [lt_irrefl _ ht.2, lt_asymm ht.2 ht'.1]
+
+end Interval
 
 end TauCeti
 
@@ -499,6 +572,15 @@ has no zero divisors. -/
 theorem IsLeftRegular.mul_finsum {ι R : Type*} [NonUnitalNonAssocSemiring R] {r : R}
     (hr : IsLeftRegular r) (f : ι → R) : r * ∑ᶠ i, f i = ∑ᶠ i, r * f i :=
   (AddMonoidHom.mulLeft r).map_finsum_of_injective hr f
+
+/-- A unit acting through a distributive monoid action commutes with `finsum`, without any
+finiteness assumption on the support: the action of a unit is an additive automorphism. Compare
+`smul_finsum'`, which assumes a finite support. -/
+theorem IsUnit.smul_finsum {ι N A : Type*} [Monoid N] [AddCommMonoid A] [DistribMulAction N A]
+    {a : N} (ha : IsUnit a) (f : ι → A) : a • ∑ᶠ i, f i = ∑ᶠ i, a • f i := by
+  obtain ⟨u, rfl⟩ := ha
+  simpa only [DistribMulAction.toAddEquiv_apply, Units.smul_def] using
+    (DistribMulAction.toAddEquiv A u).map_finsum f
 
 /-- Summing `f` against the multiplicities of the elements of a multiset, with `finsum` over the
 whole type, gives the sum of `f` over the multiset. This is the `finsum` form of

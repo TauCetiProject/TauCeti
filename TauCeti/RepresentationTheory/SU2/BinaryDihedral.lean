@@ -225,12 +225,16 @@ theorem coe_binaryDihedralRotation_pow_self :
     ((binaryDihedralRotation n ^ n : SU2) : Matrix (Fin 2) (Fin 2) ℂ) = -1 := by
   rw [← weylElement_inv_sq_eq_binaryDihedralRotation_pow, coe_weylElement_inv_sq]
 
+/-- The rotation generator satisfies `r ^ n ≠ 1` (since `r ^ n = -1`). -/
+theorem binaryDihedralRotation_pow_self_ne_one :
+    binaryDihedralRotation n ^ n ≠ 1 :=
+  pow_ne_one_of_lt_orderOf (NeZero.ne n)
+    (by rw [orderOf_binaryDihedralRotation]; exact lt_two_mul_self (NeZero.pos n))
+
 /-- Conjugation by `s` inverts the rotation generator: `s r s⁻¹ = r⁻¹`. -/
 theorem weylElement_inv_conj_binaryDihedralRotation :
     weylElement⁻¹ * binaryDihedralRotation n * weylElement = (binaryDihedralRotation n)⁻¹ := by
-  have h := weylElement_mul_torusHom (ZMod.toCircle (1 : ZMod (2 * n)))⁻¹
-  rw [inv_inv] at h
-  rw [binaryDihedralRotation_def, ← map_inv, mul_assoc, ← h, inv_mul_cancel_left]
+  rw [binaryDihedralRotation_def, weylElement_inv_conj_torusHom, map_inv]
 
 /-! ### The binary dihedral subgroup -/
 

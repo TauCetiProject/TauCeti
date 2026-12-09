@@ -31,6 +31,11 @@ open MulOpposite
 
 variable (k A : Type*) [CommRing k] [Ring A] [Algebra k A]
 
+/-- A pure tensor with first factor in the regular right module is `1 ⊗ a • n`. -/
+theorem tmul_eq_one_tmul {N : Type*} [AddCommGroup N] [Module k N] [Module A N] (a : A) (n : N) :
+    tmul k A a n = tmul k A (1 : A) (a • n) := by
+  rw [← balance, op_smul_eq_mul, one_mul]
+
 section Left
 
 variable (N : Type*) [AddCommGroup N] [Module k N] [Module A N]

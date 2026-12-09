@@ -7,8 +7,11 @@ module
 
 public import TauCeti.Analysis.Fredholm.Basic
 import Mathlib.Analysis.Normed.Module.ContinuousInverse
+public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.Analysis.Normed.Operator.Splitting.Family
 import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
+import TauCeti.Analysis.Fredholm.ClosedRange
+import TauCeti.Analysis.Fredholm.Parametric
 import TauCeti.LinearAlgebra.Submodule.Quotient
 import TauCeti.Topology.Algebra.Module.Complement
 import TauCeti.Topology.Algebra.Module.FiniteDimension
@@ -42,6 +45,12 @@ family; see `ContinuousLinearMap.isTopCompl_of_isInvertible_prod_coprod` and
 
 An invertible operator has the kernel chart with zero stabilization and coordinate spaces
 (`ContinuousLinearMap.IsInvertible.prod_coprod_of_subsingleton`).
+
+Surjective stabilizations also compute indices. If `D₁` and `D₂` become onto after adjoining
+`S₁` and `S₂`, and an operator `D` becomes onto after adjoining `S₁ × S₂` with a stabilized kernel
+of the combined dimension, then `D` is Fredholm of index `ind D₁ + ind D₂`
+(`ContinuousLinearMap.isFredholm_and_index_eq_add_of_surjective_coprod`). This is how index
+additivity under gluing is proved.
 
 ## References
 
@@ -268,5 +277,39 @@ theorem IsFredholm.exists_isInvertible_prod_coprod {T : E →L[𝕜] F}
   have := (hT.coprod_of_finiteDimensional S.subtypeL).finite_ker
   exact ⟨Module.finrank 𝕜 S, Module.finrank 𝕜 ((T.coprod S.subtypeL).ker), _, _,
     h.prod_coprod_comp (.ofFinrankEq (by simp)) (.ofFinrankEq (by simp))⟩
+
+section Additivity
+
+variable {𝕜 E₁ E₂ E F₁ F₂ F S₁ S₂ : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
+  [NormedAddCommGroup E₁] [NormedSpace 𝕜 E₁] [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁]
+  [NormedAddCommGroup E₂] [NormedSpace 𝕜 E₂] [NormedAddCommGroup F₂] [NormedSpace 𝕜 F₂]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F]
+  [NormedAddCommGroup S₁] [NormedSpace 𝕜 S₁] [FiniteDimensional 𝕜 S₁]
+  [NormedAddCommGroup S₂] [NormedSpace 𝕜 S₂] [FiniteDimensional 𝕜 S₂]
+
+/-- **Index additivity from surjective stabilizations.** Let `D₁` and `D₂` have
+finite-dimensional kernels and become onto after adjoining the finite-dimensional directions
+`ι₁ : S₁ → F₁` and `ι₂ : S₂ → F₂`. If an operator `D` between Banach spaces becomes onto after
+adjoining `ι : S₁ × S₂ → F`, with a finite-dimensional stabilized kernel whose dimension is the sum
+of those of `D₁` and `D₂`, then `D` is Fredholm and `ind D = ind D₁ + ind D₂`. -/
+theorem isFredholm_and_index_eq_add_of_surjective_coprod {D₁ : E₁ →L[𝕜] F₁} {D₂ : E₂ →L[𝕜] F₂}
+    {D : E →L[𝕜] F} [FiniteDimensional 𝕜 D₁.ker] [FiniteDimensional 𝕜 D₂.ker]
+    {ι₁ : S₁ →L[𝕜] F₁} {ι₂ : S₂ →L[𝕜] F₂} {ι : S₁ × S₂ →L[𝕜] F}
+    (h₁ : Surjective (D₁.coprod ι₁)) (h₂ : Surjective (D₂.coprod ι₂))
+    (h : Surjective (D.coprod ι)) (hker : FiniteDimensional 𝕜 (D.coprod ι).ker)
+    (hrank : Module.finrank 𝕜 (D.coprod ι).ker =
+      Module.finrank 𝕜 (D₁.coprod ι₁).ker + Module.finrank 𝕜 (D₂.coprod ι₂).ker) :
+    D.IsFredholm ∧ D.index = D₁.index + D₂.index := by
+  have hF := IsFredholm.of_surjective_coprod D ι h hker
+  have := hF.finite_ker
+  refine ⟨hF, ?_⟩
+  rw [index_eq_finrank_ker_coprod_sub_of_surjective _ _ h,
+    index_eq_finrank_ker_coprod_sub_of_surjective _ _ h₁,
+    index_eq_finrank_ker_coprod_sub_of_surjective _ _ h₂, hrank, Module.finrank_prod]
+  push_cast
+  ring
+
+end Additivity
 
 end ContinuousLinearMap

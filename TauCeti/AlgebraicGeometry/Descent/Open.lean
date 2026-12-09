@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.Descent.AffineMorphism
 
+import TauCeti.AlgebraicGeometry.Pullback.Carrier
+
 /-!
 # Descent of stable open subschemes
 
@@ -53,6 +55,9 @@ quasi-projective scheme embedded as an open of the projective spectrum of its se
 * `TauCeti.DescentDatum.Hom.exists_baseChange_hom_isIso_of_isOpenImmersion`: for such `p`, a
   descent datum which is open in the canonical descent datum on a base change `X₀ ×_S S'` is the
   base change of an open of `X₀`.
+* `TauCeti.DescentDatum.exists_baseChange_hom_isIso_restrict_of_le`: for such `p`, if the
+  restriction of a descent datum to a stable open is effective, so is its restriction to every
+  smaller stable open.
 * `TauCeti.DescentDatum.Hom.exists_baseChange_hom_isIso_restrict_of_pullbackAlong`: effectivity
   of the base change of a descent datum to an open of the base gives effectivity of its restriction
   to the preimage of that open.
@@ -92,10 +97,9 @@ gives `s · x ∈ U`, then conversely `s · x ∈ U` gives `x = π x · (s · x)
 theorem isStable_of_forall_mem {U : X.left.Opens}
     (h : ∀ z, pullback.snd p (X.hom ≫ p) z ∈ U → D.act z ∈ U) : D.IsStable U := by
   refine isStable_iff.mpr fun z ↦ ⟨fun hz ↦ ?_, h z⟩
-  have := h (pullback.lift (pullback.snd p (X.hom ≫ p) ≫ X.hom) D.act
-    (by rw [Category.assoc, D.act_comp_hom_comp]) z) (by rwa [← Scheme.Hom.comp_apply,
-      pullback.lift_snd])
-  rwa [← Scheme.Hom.comp_apply, lift_act_comp_act] at this
+  have := h (D.isEquivalenceRelation.symm z) (by
+    rwa [← Scheme.Hom.comp_apply, IsEquivalenceRelation.symmetry₂])
+  rwa [← Scheme.Hom.comp_apply, IsEquivalenceRelation.symmetry₁] at this
 
 @[simp]
 theorem isStable_top : D.IsStable ⊤ := by
@@ -342,8 +346,8 @@ theorem exists_baseChange_hom_isIso_restrict {X₀ : Over S} (f : Hom (baseChang
     (isPullback_baseChangeHom p (Over.homMk U₀.ι : Over.mk (U₀.ι ≫ X₀.hom) ⟶ X₀)).flip
   -- The image of `U₀ ×_S S'` in `X₀ ×_S S'` is the preimage of `U₀`, which `f` maps onto `U`.
   have hrange : Set.range m.hom.left = SetLike.coe (pullback.fst X₀.hom p ⁻¹ᵁ U₀) := by
-    have := Scheme.image_preimage_eq_of_isPullback hm Set.univ
-    rwa [Set.preimage_univ, Set.image_univ, Set.image_univ, Scheme.Opens.range_ι] at this
+    rw [Scheme.Pullback.range_fst_of_isPullback (isPullback_baseChangeHom p _)]
+    exact congrArg (pullback.fst X₀.hom p ⁻¹' ·) (Scheme.Opens.range_ι U₀)
   -- `f` maps the image `pullback.fst X₀.hom p ⁻¹ᵁ U₀` of `U₀ ×_S S'` onto `U`.
   have hrange' : Set.range (f.comp m).hom.left = Set.range U.ι := by
     simp [Set.range_comp, hrange, hU₀, Set.image_preimage_eq _ f.hom.left.surjective]
@@ -376,6 +380,27 @@ theorem Hom.exists_baseChange_hom_isIso_of_isOpenImmersion {X₀ : Over S}
   calc f.comp (e.inv.comp g)
       = (((baseChange p X₀).restrictHom _ hV).comp e).comp (e.inv.comp g) := by rw [he]
     _ = _ := by simp [hgf]
+
+/-- **Effectivity passes to smaller stable opens.** Let `p` be surjective, flat and
+quasi-compact, and let `V ≤ U` be stable opens of `X`. If the restriction of `D` to `U` is
+effective, so is its restriction to `V`. -/
+theorem exists_baseChange_hom_isIso_restrict_of_le {U V : X.left.Opens} (hU : D.IsStable U)
+    (hV : D.IsStable V) (hVU : V ≤ U) {X₀ : Over S} (f : Hom (baseChange p X₀) (D.restrict U hU))
+    [IsIso f.hom] :
+    ∃ (V₀ : X₀.left.Opens) (g : Hom (baseChange p (Over.mk (V₀.ι ≫ X₀.hom))) (D.restrict V hV)),
+      IsIso g.hom := by
+  -- The inclusion of `V` factors through `U`, and so is an open immersion into `X₀ ×_S S'`.
+  let i := (D.restrictHom V hV).codRestrict hU (by simpa using hVU)
+  have : IsOpenImmersion i.hom.left := by
+    have : IsOpenImmersion (i.hom.left ≫ U.ι) := by
+      rw [Hom.codRestrict_hom_left_ι, restrictHom_hom_left]
+      infer_instance
+    exact IsOpenImmersion.of_comp _ U.ι
+  have : IsOpenImmersion (f.inv.comp i).hom.left := by
+    rw [Hom.comp_hom, Over.comp_left, Hom.inv_hom]
+    infer_instance
+  obtain ⟨V₀, g, hg, -⟩ := (f.inv.comp i).exists_baseChange_hom_isIso_of_isOpenImmersion
+  exact ⟨V₀, g, hg⟩
 
 end Effective
 

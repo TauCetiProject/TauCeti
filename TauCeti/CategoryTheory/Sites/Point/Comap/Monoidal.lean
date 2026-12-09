@@ -91,8 +91,6 @@ private lemma isIso_presheafFiber_map_sheafPullback_δ_hom_of_germs {F G : Sheaf
       Φ.toPresheafFiber_naturality_assoc (δ (u.sheafPullback A J K) F G).hom _ _
         (δ Φ.sheafFiber _ _ ≫ (NF.hom ⊗ₘ NG.hom)),
       reassoc_of% (hη X)]
-    -- Reassociate by hand: `reassoc_of%` leaves this composite left-associated.
-    refine (Category.assoc _ _ _).trans ?_
     -- `erw` crosses the pointwise tensor product of presheaves, `(P ⊗ Q).obj _` being
     -- `P.obj _ ⊗ Q.obj _` only after unfolding, and the definition of `Point.sheafFiber`.
     erw [Φ.toTensorObj_app_comp_toPresheafFiber_comp_δ_assoc, tensorHom_comp_tensorHom,

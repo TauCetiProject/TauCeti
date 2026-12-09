@@ -342,6 +342,14 @@ theorem opIso_hom_app {Δ : SimplexCategoryᵒᵖ} (x : (dgNerve R C).op.obj Δ)
 theorem opIso_inv_app {Δ : SimplexCategoryᵒᵖ} (x : (dgNerve R Cᵒᵖ).obj Δ) :
     (opIso R C).inv.app Δ x = SSet.opObjEquiv.symm x.unop := (rfl)
 
+variable {C} in
+/-- The comparison sends the vertex at an object `X` to the vertex at `op X`. -/
+theorem opIso_hom_app_dgNerveEquiv_symm (X : C) :
+    (opIso R C).hom.app _ ((dgNerve R C).opObjEquiv.symm ((dgNerveEquiv R C).symm X)) =
+      (dgNerveEquiv R Cᵒᵖ).symm (op X) := by
+  rw [opIso_hom_app, Equiv.apply_symm_apply, dgNerveEquiv_symm_apply, dgNerveEquiv_symm_apply]
+  exact DGNerve.Simplex.op_vertex X
+
 end dgNerve
 
 end TauCeti

@@ -13,10 +13,10 @@ public import Mathlib.NumberTheory.DirichletCharacter.Bounds
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Log.Monotone
 import Mathlib.Data.Nat.Periodic
-import TauCeti.Analysis.SpecificLimits.Normed
+import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.Data.Nat.Interval
-import TauCeti.Data.ZMod.FinEquiv
+import TauCeti.NumberTheory.DirichletCharacter.Basic
 
 /-!
 # Partial sums of nonprincipal Dirichlet characters
@@ -41,27 +41,20 @@ namespace DirichletCharacter
 
 variable {N : ℕ}
 
-section Level
-
-variable [NeZero N]
-
-/-- The sum of a nonprincipal character over a full period vanishes. -/
-theorem sum_range_level_eq_zero {R : Type*} [CommRing R] [IsDomain R]
-    (χ : DirichletCharacter R N) (hχ : χ ≠ 1) : ∑ k ∈ range N, χ k = 0 := by
-  rw [← Fin.sum_univ_eq_sum_range]
-  simpa only [RingEquiv.toEquiv_eq_coe, RingEquiv.coe_toEquiv, ZMod.finEquiv_apply] using
-    ((ZMod.finEquiv N).toEquiv.sum_comp χ).trans (MulChar.sum_eq_zero_of_ne_one hχ)
-
 /-- The partial sum of a nonprincipal character depends only on the endpoint modulo its level. -/
-theorem sum_range_eq_sum_range_mod {R : Type*} [CommRing R] [IsDomain R]
+theorem sum_range_eq_sum_range_mod {R : Type*} [CommSemiring R] [IsCancelMulZero R]
     (χ : DirichletCharacter R N) (hχ : χ ≠ 1) (n : ℕ) :
     ∑ k ∈ range n, χ k = ∑ k ∈ range (n % N), χ k := by
   have hperiod : Function.Periodic (fun n : ℕ ↦ ∑ k ∈ range n, χ k) N := by
     intro n
     dsimp only
-    rw [add_comm n N, sum_range_add, χ.sum_range_level_eq_zero hχ, zero_add]
+    rw [add_comm n N, sum_range_add, χ.sum_range_eq_zero_of_ne_one hχ, zero_add]
     simp
   exact (hperiod.map_mod_nat n).symm
+
+section Level
+
+variable [NeZero N]
 
 /-- Partial sums of a nonprincipal character valued in a normed field are bounded by its level,
 independently of the endpoint. -/
@@ -116,9 +109,11 @@ theorem exists_norm_sum_mul_log_div_le (χ : DirichletCharacter ℂ N) (hχ : χ
       have hn' : 3 ≤ n := Nat.succ_le_of_lt (Set.mem_Ioi.mp hn)
       exact Real.exp_one_lt_three.le.trans (by exact_mod_cast hn')
     exact Real.log_div_self_antitoneOn (hmem a ha) (hmem b hb) (by exact_mod_cast hab)
-  have htail (m : ℕ) := TauCeti.norm_sum_Ioc_smul_le (a := fun n ↦ χ n) hanti
-    (fun n hn ↦ div_nonneg (Real.log_nonneg (by exact_mod_cast (Nat.one_le_of_lt hn)))
-      (Nat.cast_nonneg n)) (χ.norm_sum_Icc_le_level hχ) m
+  have htail (m : ℕ) := TauCeti.norm_sum_Ioc_smul_le (M := m) (a := fun n ↦ χ n)
+    (hanti.mono Set.Ioc_subset_Ioi_self) (by
+      have hn : 1 ≤ max 3 m := by omega
+      exact div_nonneg (Real.log_nonneg (by exact_mod_cast hn)) (Nat.cast_nonneg _))
+    (fun n _ _ ↦ χ.norm_sum_Icc_le_level hχ n)
   have hw (n : ℕ) : w n • χ n = χ n * (Real.log n : ℂ) / (n : ℂ) := by
     simp only [w, Complex.real_smul, Complex.ofReal_div, Complex.ofReal_natCast]
     ring

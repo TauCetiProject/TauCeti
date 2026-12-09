@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Flow
-public import TauCeti.Geometry.Symplectic.Liouville.VectorField
+public import TauCeti.Geometry.Symplectic.Liouville.VectorField.Basic
 
 /-!
 # The Liouville flow rescales the form and its primitive
@@ -30,12 +30,16 @@ Without completeness the same identities hold wherever the maximal flow `φ` of 
 `(φₜ^* σ)ₓ = e^t σₓ` and `(φₜ^* α)ₓ = e^t αₓ` whenever `φₜ(x)` is defined
 (`TauCeti.IsLiouvilleVectorField.mpullback_flowOf_apply_eq_exp_smul`,
 `TauCeti.mpullback_flowOf_apply_eq_exp_smul_of_interior_eq`). These describe the Liouville flow
-near a hypersurface of contact type when the Liouville field is not complete.
+near a hypersurface of contact type when the Liouville field is not complete. Near such a
+hypersurface the field is often a Liouville field only on a neighbourhood of it; for a form `β`
+of any degree, `(φₜ^* β)ₓ = e^t βₓ` still holds at `x` as soon as `L_Z β = β` along the trajectory
+from `x` to `φₜ x` (`TauCeti.mpullback_flowOf_apply_eq_exp_smul_of_forall_mem_uIcc`).
 
-The local identities integrate infinitesimal ones along the flow
-(`TauCeti.mpullback_flowOf_apply_eq_exp_integral_smul`): `L_Z σ = σ` by definition, and
-`L_Z α = α` by Cartan's formula (`TauCeti.mlieDerivForm_eq_self_of_interior_eq`). The identities
-for a complete field are the case where the maximal flow is defined everywhere.
+This integrates the infinitesimal identity along the flow
+(`TauCeti.mpullback_flowOf_apply_eq_exp_integral_smul_of_forall_mem_uIcc`), and the two local
+identities are its cases `β = σ` and `β = α`: `L_Z σ = σ` by definition, and `L_Z α = α` by
+Cartan's formula (`TauCeti.mlieDerivForm_eq_self_of_interior_eq`). The identities for a complete
+field are the case where the maximal flow is defined everywhere.
 
 ## Main results
 
@@ -44,6 +48,8 @@ for a complete field are the case where the maximal flow is defined everywhere.
 * `TauCeti.IsLiouvilleVectorField.mpullback_flowOf_apply_eq_exp_smul`,
   `TauCeti.mpullback_flowOf_apply_eq_exp_smul_of_interior_eq`: the same along the maximal flow,
   wherever it is defined.
+* `TauCeti.mpullback_flowOf_apply_eq_exp_smul_of_forall_mem_uIcc`: `(φₜ^* β)ₓ = e^t βₓ` for a
+  form `β` with `L_Z β = β` only along the trajectory from `x` to `φₜ x`.
 
 ## References
 
@@ -73,6 +79,21 @@ section MaximalFlow
 variable (hZ : ContMDiff I I.tangent 1 (fun y ↦ (⟨y, Z y⟩ : TangentBundle I M)))
 include hZ
 
+/-- **A field that is Liouville along a trajectory rescales the form there.** Let the maximal flow
+`φ` of a `C¹` vector field `Z` through `x` be defined at time `t`, and let the `k`-form `β` be
+differentiable with `L_Z β = β` at each point `φₛ x` for times `s` between `0` and `t`. Then
+`(φₜ^* β)ₓ = e^t βₓ`. Away from this trajectory `Z` need not be a Liouville field, as near a
+hypersurface of contact type. -/
+theorem mpullback_flowOf_apply_eq_exp_smul_of_forall_mem_uIcc {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {k : ℕ} {β : RoughForm I M F k} {t : ℝ} {x : M}
+    (hx : (t, x) ∈ flowDomain Z)
+    (hβ : ∀ s ∈ Set.uIcc 0 t, MDifferentiableAt I (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F))
+      (fun y ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F) y (β y)) (flowOf Z s x))
+    (hZβ : ∀ s ∈ Set.uIcc 0 t, mlieDerivForm Z β (flowOf Z s x) = β (flowOf Z s x)) :
+    mpullback I I (flowOf Z t) β x = Real.exp t • β x := by
+  simpa using mpullback_flowOf_apply_eq_exp_integral_smul_of_forall_mem_uIcc hZ hx
+    (g := fun _ ↦ 1) continuousOn_const hβ fun s hs ↦ by rw [one_smul, hZβ s hs]
+
 /-- **The local Liouville flow rescales the two-form.** Wherever the maximal flow `φ` of a `C¹`
 Liouville vector field `Z` of a differentiable two-form `σ`, `L_Z σ = σ`, is defined at `(t, x)`,
 `(φₜ^* σ)ₓ = e^t σₓ`. No completeness of `Z` is needed. -/
@@ -80,11 +101,9 @@ theorem IsLiouvilleVectorField.mpullback_flowOf_apply_eq_exp_smul {σ : RoughFor
     (hσ : MDifferentiable I (I.prod 𝓘(ℝ, E [⋀^Fin 2]→L[ℝ] ℝ))
       (fun y ↦ TotalSpace.mk' (E [⋀^Fin 2]→L[ℝ] ℝ) y (σ y)))
     (hZσ : IsLiouvilleVectorField σ Z) {t : ℝ} {x : M} (hx : (t, x) ∈ flowDomain Z) :
-    mpullback I I (flowOf Z t) σ x = Real.exp t • σ x := by
-  have hL : mlieDerivForm Z σ = fun y ↦ (fun _ : M ↦ (1 : ℝ)) y • σ y := by
-    simp only [one_smul]
-    exact isLiouvilleVectorField_iff.mp hZσ
-  simpa using mpullback_flowOf_apply_eq_exp_integral_smul hZ continuous_const hσ hL hx
+    mpullback I I (flowOf Z t) σ x = Real.exp t • σ x :=
+  mpullback_flowOf_apply_eq_exp_smul_of_forall_mem_uIcc hZ hx (fun _ _ ↦ hσ _)
+    fun _ _ ↦ congrFun (isLiouvilleVectorField_iff.mp hZσ) _
 
 /-- **The local Liouville flow rescales the primitive.** If `α` is a differentiable primitive of
 the two-form `σ`, and the `C¹` vector field `Z` is its Liouville field, `ι_Z σ = α`, then wherever
@@ -96,12 +115,10 @@ theorem mpullback_flowOf_apply_eq_exp_smul_of_interior_eq {α : RoughForm I M �
       (fun y ↦ TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ) y (α y)))
     (hdα : mextDeriv α = σ) (hZα : σ.interior Z = α) {t : ℝ} {x : M}
     (hx : (t, x) ∈ flowDomain Z) :
-    mpullback I I (flowOf Z t) α x = Real.exp t • α x := by
-  have hL : mlieDerivForm Z α = fun y ↦ (fun _ : M ↦ (1 : ℝ)) y • α y := by
-    simp only [one_smul]
-    exact mlieDerivForm_eq_self_of_interior_eq hα (hZ.mdifferentiable (by norm_num))
-      (by rw [hdα, hZα])
-  simpa using mpullback_flowOf_apply_eq_exp_integral_smul hZ continuous_const hα hL hx
+    mpullback I I (flowOf Z t) α x = Real.exp t • α x :=
+  mpullback_flowOf_apply_eq_exp_smul_of_forall_mem_uIcc hZ hx (fun _ _ ↦ hα _) fun _ _ ↦
+    congrFun (mlieDerivForm_eq_self_of_interior_eq hα (hZ.mdifferentiable (by norm_num))
+      (by rw [hdα, hZα])) _
 
 end MaximalFlow
 

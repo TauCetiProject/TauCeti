@@ -46,6 +46,8 @@ group `𝔽₅ˣ` is zero, so the boundary into it vanishes on all of `P(𝔽₅
   homomorphism.
 * `TauCeti.preBloch.boundary_preBlochSymbol_add_preBlochSymbol_inv`: over a field,
   `∂([u] + [u⁻¹]) = u ∧ (-u)` for every unit `u`.
+* `TauCeti.blochGroup.exact_subtype_boundary`: `0 → B(A) → P(A) → antisymSquare ℤ (Additive Aˣ)`
+  is exact.
 * `TauCeti.preBlochSymbol_add_preBlochSymbol_one_sub_mem_blochGroup`: `[x] + [1 - x] ∈ B(A)` for
   every `x`.
 
@@ -81,11 +83,10 @@ private theorem boundaryAux_of_notMem {x : A} (hx : x ∉ exceptionalUnits A) :
   rw [mem_exceptionalUnits] at hx
   simp [boundaryAux, hx]
 
-/-- The value of `boundaryAux` at an element `z` that is a unit `u` with `1 - u` a unit `v`. -/
-private theorem boundaryAux_eq {z : A} {u v : Aˣ} (hz : z = u) (huv : (u : A) + v = 1) :
+/-- The value of `boundaryAux` at an element `z` that is a unit `u` with `1 - z` the unit `v`. -/
+private theorem boundaryAux_eq {z : A} {u v : Aˣ} (hz : z = u) (hv : 1 - z = v) :
     boundaryAux z = antisymSquare.mk ℤ _ (ofMul u) (ofMul v) := by
   subst hz
-  have hv : (v : A) = 1 - u := eq_sub_of_add_eq' huv
   have hx : IsUnit (u : A) ∧ IsUnit (1 - (u : A)) := ⟨u.isUnit, hv ▸ v.isUnit⟩
   rw [boundaryAux, dite_eq_left_of_eq_true (eq_true hx)]
   congr 3
@@ -96,34 +97,12 @@ private theorem boundaryAux_eq {z : A} {u v : Aˣ} (hz : z = u) (huv : (u : A) +
 private theorem boundaryAux_fiveTerm {x y : A} (h : IsFiveTermAdmissible x y) :
     boundaryAux x - boundaryAux y + boundaryAux (y * x⁻¹ʳ) -
         boundaryAux ((1 - x⁻¹ʳ) * (1 - y⁻¹ʳ)⁻¹ʳ) + boundaryAux ((1 - x) * (1 - y)⁻¹ʳ) = 0 := by
-  -- Name the five units `x = X`, `y = Y`, `1 - x = P`, `1 - y = Q` and `x - y = D`.
-  obtain ⟨⟨X, rfl⟩, P, hP⟩ := mem_exceptionalUnits.1 h.left_mem
-  obtain ⟨⟨Y, rfl⟩, Q, hQ⟩ := mem_exceptionalUnits.1 h.right_mem
-  obtain ⟨D, hD⟩ := h.isUnit_sub
-  have hX := X.mul_inv
-  have hY := Y.mul_inv
-  have hQ' := Q.mul_inv
-  have hQinv : (1 - (Y : A)⁻¹ʳ)⁻¹ʳ = ((-(Y * Q⁻¹) : Aˣ) : A) := by
-    have : 1 - (Y : A)⁻¹ʳ = ((-(Q * Y⁻¹) : Aˣ) : A) := by
-      rw [Ring.inverse_unit, Units.val_neg, Units.val_mul]
-      linear_combination ((Y⁻¹ : Aˣ) : A) * hQ - hY
-    rw [this, Ring.inverse_unit, inv_neg, mul_inv_rev, inv_inv]
-  -- Write each argument and its complement as a product of the five units.
-  rw [boundaryAux_eq rfl (v := P) (by rw [hP]; ring),
-    boundaryAux_eq rfl (v := Q) (by rw [hQ]; ring),
-    boundaryAux_eq (u := Y * X⁻¹) (v := D * X⁻¹) (by rw [Ring.inverse_unit, Units.val_mul])
-      (by simp only [Units.val_mul, hD]; linear_combination hX),
-    boundaryAux_eq (u := P * Y * Q⁻¹ * X⁻¹) (v := D * Q⁻¹ * X⁻¹)
-      (by
-        rw [hQinv, Ring.inverse_unit]
-        simp only [Units.val_mul, Units.val_neg, hP]
-        linear_combination ((Q⁻¹ : Aˣ) : A) * Y * hX)
-      (by
-        simp only [Units.val_mul, hP, hD]
-        linear_combination ((Q⁻¹ : Aˣ) : A) * (1 - (Y : A)) * hX - ((Q⁻¹ : Aˣ) : A) * hQ + hQ'),
-    boundaryAux_eq (u := P * Q⁻¹) (v := D * Q⁻¹)
-      (by rw [← hP, ← hQ, Ring.inverse_unit, Units.val_mul])
-      (by simp only [Units.val_mul, hP, hD]; linear_combination -((Q⁻¹ : Aˣ) : A) * hQ + hQ')]
+  -- Write each argument and its complement as a product of the units `x = X`, `y = Y`,
+  -- `1 - x = P`, `1 - y = Q` and `x - y`.
+  obtain ⟨X, Y, P, Q, D, rfl, rfl, hP, hQ, e₂, e₁, e₄, e₃, e₆, e₅, -⟩ :=
+    h.exists_units_factorization
+  rw [boundaryAux_eq rfl hP.symm, boundaryAux_eq rfl hQ.symm, boundaryAux_eq e₂ e₁,
+    boundaryAux_eq e₄ e₃, boundaryAux_eq e₆ e₅]
   -- Expanding bilinearly leaves `X ∧ P + P ∧ X - (X ∧ Q + Q ∧ X)`.
   refine Eq.trans ?_ (show antisymSquare.mk ℤ _ (ofMul X) (ofMul P) +
       antisymSquare.mk ℤ _ (ofMul P) (ofMul X) - (antisymSquare.mk ℤ _ (ofMul X) (ofMul Q) +
@@ -144,7 +123,7 @@ noncomputable def boundary : preBloch A →+ antisymSquare ℤ (Additive Aˣ) :=
 `u ∧ v`. -/
 theorem boundary_preBlochSymbol_coe {u v : Aˣ} (huv : (u : A) + v = 1) :
     boundary A (preBlochSymbol (u : A)) = antisymSquare.mk ℤ _ (ofMul u) (ofMul v) := by
-  rw [boundary, lift_preBlochSymbol, boundaryAux_eq rfl huv]
+  rw [boundary, lift_preBlochSymbol, boundaryAux_eq rfl (eq_sub_of_add_eq' huv).symm]
 
 /-- Followed by the projection onto the exterior square, the boundary of the symbol of a unit `u`
 whose complement `1 - u` is the unit `v` is the exterior product `u ∧ v`. -/
@@ -255,6 +234,13 @@ theorem map_mem_blochGroup (f : A →+* B) {z : preBloch A} (hz : z ∈ blochGro
   rw [preBloch.boundary_map, hz, map_zero]
 
 namespace blochGroup
+
+variable (A) in
+/-- The sequence `0 → B(A) → P(A) → antisymSquare ℤ (Additive Aˣ)` is exact at `P(A)`: the
+Bloch group is the kernel of the Bloch boundary. -/
+theorem exact_subtype_boundary :
+    Function.Exact (blochGroup A).subtype (preBloch.boundary A) := fun z =>
+  ⟨fun hz => ⟨⟨z, mem_blochGroup.2 hz⟩, rfl⟩, by rintro ⟨w, rfl⟩; exact mem_blochGroup.1 w.property⟩
 
 /-- The homomorphism of Bloch groups induced by a ring homomorphism `f : A →+* B`, the restriction
 of `TauCeti.preBloch.map f`. -/

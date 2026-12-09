@@ -121,6 +121,14 @@ theorem paleyWienerFunction_congr_ae (h : ∀ᵐ s ∂volume, s ∈ Ι (-t) t �
   filter_upwards [h] with s hs hmem
   rw [hs hmem]
 
+/-- The transform depends only on the almost-everywhere class of the density on its interval. -/
+theorem paleyWienerFunction_congr_ae_restrict {φ ψ : ℝ → ℂ} (ht : 0 ≤ t)
+    (h : φ =ᵐ[volume.restrict (Ioc (-t) t)] ψ) :
+    paleyWienerFunction t φ = paleyWienerFunction t ψ := by
+  apply paleyWienerFunction_congr_ae
+  rw [uIoc_of_le (neg_le_self ht)]
+  exact (ae_restrict_iff' measurableSet_Ioc).mp h
+
 /-! ### Growth -/
 
 /-- `|e^{isz}| ≤ e^{t |Im z|}` for `|s| ≤ t`. -/

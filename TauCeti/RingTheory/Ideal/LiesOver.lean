@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.CharP.Algebra
 public import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 public import Mathlib.RingTheory.Ideal.GoingUp
 public import Mathlib.RingTheory.Ideal.Int
 public import Mathlib.RingTheory.Ideal.Over
 public import Mathlib.RingTheory.Ideal.Span
+import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
 
 /-!
 # Ideals lying over a principal ideal, and towers of residue rings
@@ -23,11 +25,17 @@ it has exactly `n` elements, while for `n = 0` it is the infinite ring `ℤ`, wh
 
 Together they let arithmetic arguments move between divisibility in `ℤ` and membership in `Q`,
 and pin the residue cardinality that `AlgHom.IsArithFrobAt` exponentiates by, without repeating
-the translation at each use site. If moreover `Q` is maximal and the ring is integral over `ℤ`,
-then `Q ∩ ℤ = (n)` is a maximal ideal of `ℤ`, so `n` is a prime.
+the translation at each use site. If moreover `Q` is prime and `n ≠ 0`, then `Q ∩ ℤ = (n)` is a
+nonzero prime ideal of `ℤ`, so `n` is a prime; when `Q` is maximal and the ring is integral over
+`ℤ`, the condition `n ≠ 0` is automatic.
 
 For a tower of ideals `p ⊆ Q ⊆ P` along a tower of algebras `A → B → C`, the residue rings
 `A ⧸ p`, `B ⧸ Q` and `C ⧸ P` form a tower of algebras for the `Ideal.LiesOver` algebra structures.
+
+Dividing an `R`-algebra `S` by an ideal `K ≤ P`, or both `R` and `S` by an ideal `J` of `R`,
+preserves lying over, and turns a minimal prime `P` over `I S + K` into a minimal prime over the
+extension of `I`; these are the reduction steps of inductions on heights of primes of `S` over
+primes of `R`.
 
 For `Q` over `p` and `x` in an `A`-algebra `C`, the subalgebra `A[x]` meets every residue class
 modulo `Q` once the residue of `x` generates `C ⧸ Q` over `A ⧸ p`, and `Q` is extended from
@@ -36,14 +44,25 @@ modulo `Q` once the residue of `x` generates `C ⧸ Q` over `A ⧸ p`, and `Q` i
 ## Main results
 
 * `Ideal.algebraMap_mem_iff_dvd_of_liesOver`: `algebraMap R S m ∈ Q ↔ a ∣ m`.
+* `Ideal.natCast_mem_iff_dvd_of_liesOver`: natural-number membership in an ideal over `(p)` in `ℤ`
+  is divisibility by `p` in `ℕ`.
+* `Ideal.charP_quotient_of_liesOver`: the residue ring has the same characteristic as the
+  quotient by its contraction.
 * `Ideal.finite_quotient_of_liesOver`: if `B ⧸ P` is finite for `P` over `p`, so is `R ⧸ p`.
 * `Ideal.ne_bot_of_finite_quotient_of_liesOver`: if `B ⧸ P` is finite for `P` over `p` and `R` is
   infinite, then `p ≠ ⊥`.
 * `Ideal.natCard_quotient_under_of_liesOver`: `Nat.card (ℤ ⧸ Q ∩ ℤ) = n` for `Q` over `(n)`.
+* `Ideal.prime_of_isPrime_of_liesOver`: a prime ideal over `(p)` with `p ≠ 0` forces `p` to be
+  prime.
 * `Ideal.prime_of_isMaximal_of_liesOver`: a maximal ideal over `(p)` of a ring integral over `ℤ`
   forces `p` to be prime.
 * `Ideal.Quotient.isScalarTower_quotient_of_liesOver`: `A ⧸ p → B ⧸ Q → C ⧸ P` is a tower of
   algebras.
+* `Ideal.liesOver_map_quotientMk`, `Ideal.liesOver_map_quotientMk_map`: lying over passes to
+  quotients of `S`, and of both `R` and `S`.
+* `Ideal.map_quotientMk_mem_minimalPrimes_map`, `Ideal.map_quotientMk_map_mem_minimalPrimes_map`:
+  a minimal prime over `I S + K` maps to a minimal prime over `I (S ⧸ K)`, and likewise when both
+  rings are divided by `J`.
 * `Ideal.exists_mem_adjoin_sub_mem`: `A[x]` meets every residue class modulo `Q` when the residue
   of `x` generates the residue extension.
 * `Ideal.le_map_comap_adjoin`: `Q = (g(x)) + p C` is extended from `Q ∩ A[x]`.
@@ -71,6 +90,25 @@ theorem algebraMap_mem_iff_dvd_of_liesOver {R S : Type*} [CommSemiring R] [Semir
     [Algebra R S] {a : R} (Q : Ideal S) [Q.LiesOver (span {a})] (m : R) :
     algebraMap R S m ∈ Q ↔ a ∣ m :=
   (mem_of_liesOver Q (span {a}) m).symm.trans mem_span_singleton
+
+/-- A natural number belongs to an ideal lying over `(p)` in `ℤ` exactly when it is divisible
+by `p`. -/
+theorem natCast_mem_iff_dvd_of_liesOver {S : Type*} [Ring S] {p m : ℕ}
+    (Q : Ideal S) [Q.LiesOver (span {(p : ℤ)})] : (m : S) ∈ Q ↔ p ∣ m := by
+  rw [← Int.natCast_dvd_natCast, ← algebraMap_mem_iff_dvd_of_liesOver Q, map_natCast]
+
+/-- The characteristic of the quotient by an ideal transfers to any quotient lying over it. -/
+theorem charP_quotient_of_liesOver {A R : Type*} [CommRing A] [Ring R] [Algebra A R]
+    (P : Ideal R) (q : Ideal A) [P.IsTwoSided] [P.LiesOver q] (p : ℕ) [CharP (A ⧸ q) p] :
+    CharP (R ⧸ P) p :=
+  charP_of_injective_ringHom (quotientMap_injective' (H := (LiesOver.over (p := q) (P := P)).le)
+    (LiesOver.over (p := q) (P := P)).ge) p
+
+/-- A quotient by a two-sided ideal lying over `(p)` in `ℤ` has characteristic `p`. -/
+theorem charP_quotient_of_liesOver_span_int {R : Type*} [Ring R] (P : Ideal R) [P.IsTwoSided]
+    (p : ℕ) [P.LiesOver (span {(p : ℤ)})] : CharP (R ⧸ P) p := by
+  have : CharP (ℤ ⧸ span {(p : ℤ)}) p := ringChar.of_eq (Int.ringChar_idealQuot p)
+  exact P.charP_quotient_of_liesOver (span {(p : ℤ)}) p
 
 /-- If an ideal `P` of `B` lies over `p` and `B ⧸ P` is finite, then `R ⧸ p` is finite: the induced
 map `R ⧸ p → B ⧸ P` is injective. -/
@@ -103,6 +141,14 @@ theorem natCard_quotient_under_of_liesOver {S : Type*} [Ring S] {n : ℕ}
     Nat.card (ℤ ⧸ Q.under ℤ) = n := by
   rw [← over_def Q (span {(n : ℤ)}), Int.card_ideal_quot]
 
+/-- **A prime ideal over a nonzero `(p)` forces `p` to be prime.** A prime ideal lying over
+`span {p}` contracts to the prime ideal `span {p}` of `ℤ`, which for `p ≠ 0` means that `p` is a
+prime. -/
+theorem prime_of_isPrime_of_liesOver {R : Type*} [Ring R] {p : ℕ} (hp : p ≠ 0) (𝔭 : Ideal R)
+    [𝔭.IsPrime] [𝔭.LiesOver (span {(p : ℤ)})] : p.Prime :=
+  Nat.prime_iff_prime_int.2
+    ((span_singleton_prime (Int.natCast_ne_zero.2 hp)).1 (𝔭.isPrime_of_liesOver _))
+
 /-- **A maximal ideal over `(p)` forces `p` to be prime.** In a ring integral over `ℤ`, a maximal
 ideal lying over `span {p}` contracts to a maximal ideal of `ℤ`, so `span {p}` is a nonzero prime
 ideal and `p` is a prime. -/
@@ -111,10 +157,9 @@ theorem prime_of_isMaximal_of_liesOver {R : Type*} [CommRing R] [Algebra.IsInteg
   have hmax : (span {(p : ℤ)}).IsMaximal := by
     rw [𝔭.over_def (span {(p : ℤ)})]
     infer_instance
-  have hp0 : (p : ℤ) ≠ 0 := by
-    rw [Ne, ← span_singleton_eq_bot]
-    exact Ring.ne_bot_of_isMaximal_of_not_isField hmax Int.not_isField
-  exact Nat.prime_iff_prime_int.2 ((span_singleton_prime hp0).1 hmax.isPrime)
+  refine 𝔭.prime_of_isPrime_of_liesOver (Int.natCast_ne_zero.1 ?_)
+  rw [Ne, ← span_singleton_eq_bot]
+  exact Ring.ne_bot_of_isMaximal_of_not_isField hmax Int.not_isField
 
 /-- The residue rings of a tower of ideals `p ⊆ Q ⊆ P` along a tower of algebras `A → B → C` form
 a tower of algebras. -/
@@ -125,6 +170,47 @@ theorem Quotient.isScalarTower_quotient_of_liesOver {A B C : Type*} [CommRing A]
   .of_algebraMap_eq <| by
     rintro ⟨x⟩
     exact congrArg (Ideal.Quotient.mk P) (IsScalarTower.algebraMap_apply A B C x)
+
+section Quotient
+
+variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+
+/-- The image of an ideal `P` lying over `p` in the quotient by an ideal `K ≤ P` still lies over
+`p`. -/
+theorem liesOver_map_quotientMk {p : Ideal R} {P K : Ideal S} [P.LiesOver p] (hK : K ≤ P) :
+    (P.map (Quotient.mk K)).LiesOver p :=
+  ⟨by rw [under_def, IsScalarTower.algebraMap_eq R S (S ⧸ K), Quotient.algebraMap_eq,
+    ← comap_comap, comap_map_mk hK, ← under_def, ← over_def P p]⟩
+
+/-- Dividing both `R` and `S` by an ideal `J ≤ p`: the image of an ideal `P` lying over `p` in
+`S ⧸ J S` lies over the image of `p` in `R ⧸ J`. -/
+theorem liesOver_map_quotientMk_map {p J : Ideal R} {P : Ideal S} [P.LiesOver p] (hJ : J ≤ p) :
+    (P.map (Quotient.mk (J.map (algebraMap R S)))).LiesOver (p.map (Quotient.mk J)) := by
+  have := liesOver_map_quotientMk (p := p) (P := P)
+    (map_le_of_le_comap (hJ.trans_eq (over_def P p)))
+  refine ⟨comap_injective_of_surjective _ Quotient.mk_surjective ?_⟩
+  rw [comap_map_mk hJ, under_def, comap_comap, ← Quotient.algebraMap_eq,
+    ← IsScalarTower.algebraMap_eq, ← under_def, ← over_def _ p]
+
+/-- If `P` is a minimal prime over `I S + K` for an ideal `K` of `S`, its image in `S ⧸ K` is a
+minimal prime over `I (S ⧸ K)`. -/
+theorem map_quotientMk_mem_minimalPrimes_map {I : Ideal R} {P K : Ideal S}
+    (hP : P ∈ (I.map (algebraMap R S) ⊔ K).minimalPrimes) :
+    P.map (Quotient.mk K) ∈ (I.map (algebraMap R (S ⧸ K))).minimalPrimes := by
+  rw [IsScalarTower.algebraMap_eq R S (S ⧸ K), Quotient.algebraMap_eq, ← map_map,
+    minimalPrimes_map_of_surjective Quotient.mk_surjective, mk_ker]
+  exact ⟨P, hP, rfl⟩
+
+/-- Dividing both `R` and `S` by an ideal `J` of `R`: if `P` is a minimal prime over `I S + J S`,
+its image in `S ⧸ J S` is a minimal prime over the extension of the image of `I` in `R ⧸ J`. -/
+theorem map_quotientMk_map_mem_minimalPrimes_map {I J : Ideal R} {P : Ideal S}
+    (hP : P ∈ (I.map (algebraMap R S) ⊔ J.map (algebraMap R S)).minimalPrimes) :
+    P.map (Quotient.mk (J.map (algebraMap R S))) ∈ ((I.map (Quotient.mk J)).map
+      (algebraMap (R ⧸ J) (S ⧸ J.map (algebraMap R S)))).minimalPrimes := by
+  rw [map_map, ← Quotient.algebraMap_eq, ← IsScalarTower.algebraMap_eq]
+  exact map_quotientMk_mem_minimalPrimes_map hP
+
+end Quotient
 
 section Adjoin
 

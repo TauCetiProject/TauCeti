@@ -8,8 +8,10 @@ module
 public import Mathlib.Algebra.LinearRecurrence
 public import Mathlib.Data.Nat.Fib.Basic
 public import Mathlib.NumberTheory.LucasLehmer
+public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 public import TauCeti.NumberTheory.LucasSequence.Basic
 public import TauCeti.RingTheory.Polynomial.Dickson
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Basic
 
 /-!
 # Polynomial evaluations, generating functions, and specializations of Lucas sequences
@@ -30,6 +32,10 @@ specializations (`Nat.fib`, `mersenne`, and `LucasLehmer.s`).
 * `TauCeti.lucasU_add_mul_mul_sub`, `TauCeti.lucasU_add_mul_eq_div`, `TauCeti.lucasV_add_mul`:
   the cleared-denominator and field Binet identities for `lucasU (x + y) (x * y)` and the power-sum
   identity `lucasV (x + y) (x * y) n = x ^ n + y ^ n`.
+* `TauCeti.lucasU_add_mul_succ_eq_eval_hsymm`: `lucasU (x + y) (x * y) (n + 1)` is the complete
+  homogeneous symmetric polynomial `MvPolynomial.hsymm` of degree `n` evaluated at `(x, y)`.
+* `TauCeti.lucasU_two_mul_one_succ_eq_chebyshev_U_eval`: `lucasU (2 * x) 1 (n + 1)` is the
+  Chebyshev polynomial of the second kind `U_n` evaluated at `x`.
 * `TauCeti.lucasU_two_mul_sq_succ`, `TauCeti.lucasV_two_mul_sq`: repeated-root evaluations at
   `P = 2 * x`, `Q = x ^ 2`.
 * `TauCeti.mk_lucasU_mul_one_sub_add_eq_X`, `TauCeti.mk_lucasV_mul_one_sub_add_eq`: rational
@@ -83,6 +89,13 @@ theorem lucasU_one_right_succ_eq_chebyshev_S_eval (P : R) (n : ℕ) :
     lucasU P 1 (n + 1) = (Chebyshev.S R n).eval P := by
   rw [lucasU_succ_eq_dickson_eval, dickson_two_one_eq_chebyshev_S]
 
+/-- At `P = 2 * x` and `Q = 1`, `lucasU (2 * x) 1 (n + 1)` is the Chebyshev polynomial of the
+second kind `U_n` evaluated at `x`. -/
+theorem lucasU_two_mul_one_succ_eq_chebyshev_U_eval (x : R) (n : ℕ) :
+    lucasU (2 * x) 1 (n + 1) = (Chebyshev.U R n).eval x := by
+  rw [lucasU_one_right_succ_eq_chebyshev_S_eval, ← Chebyshev.S_comp_two_mul_X, eval_comp,
+    eval_mul, eval_X, eval_ofNat]
+
 /-- For `Q = 1`, `lucasV P 1 n` evaluates the rescaled Chebyshev polynomial `Chebyshev.C`. -/
 theorem lucasV_one_right_eq_chebyshev_C_eval (P : R) (n : ℕ) :
     lucasV P 1 n = (Chebyshev.C R n).eval P := by
@@ -94,6 +107,13 @@ theorem lucasV_one_right_eq_chebyshev_C_eval (P : R) (n : ℕ) :
 theorem lucasU_add_mul_succ (x y : R) (n : ℕ) :
     lucasU (x + y) (x * y) (n + 1) = ∑ i ∈ range (n + 1), x ^ i * y ^ (n - i) := by
   rw [lucasU_succ_eq_dickson_eval, dickson_two_eval_add rfl]
+
+/-- `lucasU (x + y) (x * y) (n + 1)` is the complete homogeneous symmetric polynomial of degree `n`
+in two variables, evaluated at `(x, y)`. -/
+theorem lucasU_add_mul_succ_eq_eval_hsymm (f : Fin 2 → R) (n : ℕ) :
+    lucasU (f 0 + f 1) (f 0 * f 1) (n + 1) =
+      MvPolynomial.eval f (MvPolynomial.hsymm (Fin 2) R n) := by
+  rw [lucasU_add_mul_succ, eval_hsymm_fin_two]
 
 /-- **Cleared-denominator Binet formula for `lucasU`**:
 `lucasU (x + y) (x * y) n * (x - y) = x ^ n - y ^ n` in every commutative ring, including at

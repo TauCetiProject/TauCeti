@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartGram
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 
 /-!
 # A manifold carrying a chosen Riemannian metric
@@ -137,6 +138,13 @@ theorem coe_homeomorph : ⇑(homeomorph g) = ofWithMetric :=
 @[simp]
 theorem coe_homeomorph_symm : ⇑(homeomorph g).symm = toWithMetric g :=
   (rfl)
+
+variable {g} in
+/-- A compactly supported function remains compactly supported on the copy carrying `g`. -/
+theorem _root_.HasCompactSupport.comp_ofWithMetric {A : Type*} [Zero A] {f : M → A}
+    (hf : HasCompactSupport f) :
+    HasCompactSupport (f ∘ (ofWithMetric : WithMetric g → M)) := by
+  simpa only [coe_homeomorph] using hf.comp_homeomorph (homeomorph g)
 
 /-- A set of `M` is compact if and only if its preimage in the copy carrying `g` is compact. -/
 @[simp]
@@ -456,7 +464,7 @@ theorem mfderiv_ofWithMetric_diffeomorphWithMetric
   have hcomp : (ofWithMetric : WithMetric g' → M) ∘ Φ = ofWithMetric := funext fun _ ↦ by simp [Φ]
   have h := DFunLike.congr_fun
     ((Filter.EventuallyEq.of_eq hcomp.symm).mfderiv_eq (I := I) (I' := I) (x := x)) v
-  rw [Φ.mfderiv_comp_diffeomorph hk ofWithMetric x, ContinuousLinearMap.comp_apply,
+  rw [(Φ.isLocalDiffeomorph x).mfderiv_comp hk ofWithMetric, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.comp_apply, ← Φ.mfderivToContinuousLinearEquiv_apply hk x v] at h
   exact h.symm
 

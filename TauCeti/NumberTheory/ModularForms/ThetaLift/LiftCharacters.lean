@@ -37,8 +37,7 @@ namespace TauCeti.ThetaLift
 variable {E : Type*} [Field E] [NumberField E]
 
 local notation "E⁺" => maximalRealSubfield E
-local notation "U" =>
-  MonoidHom.ker (ideleNormMap E⁺ E : IdeleGroup (𝓞 E) E →* IdeleGroup (𝓞 E⁺) E⁺)
+local notation "U" => normOneIdeles E⁺ E
 
 /-- At lift `j`, multiply the initial character by `j` copies of the level character and of the
 splitting character raised to minus twice the half-gap. -/
@@ -51,8 +50,7 @@ noncomputable def untwistedLiftCharacter (g j : ℕ) (μ υ : U →ₜ* Circle)
     {Q : Finset (HeightOneSpectrum (𝓞 E))} (χ : NormOneTameCharacter E⁺ E Q) (x : U) :
     untwistedLiftCharacter g j μ υ χ x =
       μ x * ((υ x) ^ (-(2 * (g : ℤ))) * χ.toContinuousMonoidHom x) ^ j := by
-  simp [untwistedLiftCharacter, ContinuousMonoidHom.mul_apply, ContinuousMonoidHom.pow_apply,
-    ContinuousMonoidHom.zpow_apply]
+  simp [untwistedLiftCharacter, ContinuousMonoidHom.pow_apply, ContinuousMonoidHom.zpow_apply]
 
 /-- At index zero the lift-character formula recovers the initial character. -/
 @[simp] theorem untwistedLiftCharacter_zero (g : ℕ) (μ υ : U →ₜ* Circle)
@@ -108,10 +106,13 @@ theorem untwistedLiftCharacter_apply_integral {μ υ : U →ₜ* Circle}
     {Q : Finset (HeightOneSpectrum (𝓞 E))} (χ : NormOneTameCharacter E⁺ E Q)
     (κ : InfinitePlace E → ℕ) (g j : ℕ) (x : U)
     (hx : IdeleGroup.toFiniteIdele (𝓞 E) E x.val ∈ integralUnits (𝓞 E) E)
-    (hμ : μ x = normOneWeightCharacter (fun v ↦ -((κ v : ℤ) + g)) x)
-    (hυ : υ x = normOneWeightCharacter (fun _ ↦ 1) x) :
+    (hμ : μ x = normOneWeightCharacter (fun v ↦ -((κ v : ℤ) + g))
+      ⟨x.val, mem_normOneIdeles_iff.mp x.property⟩)
+    (hυ : υ x = normOneWeightCharacter (fun _ : InfinitePlace E ↦ 1)
+      ⟨x.val, mem_normOneIdeles_iff.mp x.property⟩) :
     untwistedLiftCharacter g j μ υ χ x =
-      normOneWeightCharacter (fun v ↦ -((κ v : ℤ) + (2 * (j : ℤ) + 1) * g)) x *
+      normOneWeightCharacter (fun v ↦ -((κ v : ℤ) + (2 * (j : ℤ) + 1) * g))
+        ⟨x.val, mem_normOneIdeles_iff.mp x.property⟩ *
         ∏ w : Q, (χ.residueCharacter w
           (w.val.integralUnitsReduction ⟨IdeleGroup.toFiniteIdele (𝓞 E) E x.val, hx⟩)) ^ j := by
   rw [untwistedLiftCharacter_apply, hμ, hυ, χ.apply_integral x hx, mul_pow, ← mul_assoc,
@@ -120,7 +121,8 @@ theorem untwistedLiftCharacter_apply_integral {μ υ : U →ₜ* Circle}
   rw [← zpow_natCast _ j, ← zpow_mul, ← ContinuousMonoidHom.zpow_apply,
     ← normOneWeightCharacter_zsmul, ← ContinuousMonoidHom.mul_apply,
     ← normOneWeightCharacter_add]
-  apply congrArg (fun e : InfinitePlace E → ℤ ↦ normOneWeightCharacter e x)
+  apply congrArg (fun e : InfinitePlace E → ℤ ↦ normOneWeightCharacter e
+    ⟨x.val, mem_normOneIdeles_iff.mp x.property⟩)
   funext v
   simp
   ring
@@ -134,10 +136,13 @@ theorem untwistedLiftCharacter_mul_twist_apply_integral {μ υ : U →ₜ* Circl
     {Q R : Finset (HeightOneSpectrum (𝓞 E))} (χ : NormOneTameCharacter E⁺ E Q)
     (ξ : NormOneTameCharacter E⁺ E R) (κ : InfinitePlace E → ℕ) (g j n : ℕ) (x : U)
     (hx : IdeleGroup.toFiniteIdele (𝓞 E) E x.val ∈ integralUnits (𝓞 E) E)
-    (hμ : μ x = normOneWeightCharacter (fun v ↦ -((κ v : ℤ) + g)) x)
-    (hυ : υ x = normOneWeightCharacter (fun _ ↦ 1) x) :
+    (hμ : μ x = normOneWeightCharacter (fun v ↦ -((κ v : ℤ) + g))
+      ⟨x.val, mem_normOneIdeles_iff.mp x.property⟩)
+    (hυ : υ x = normOneWeightCharacter (fun _ : InfinitePlace E ↦ 1)
+      ⟨x.val, mem_normOneIdeles_iff.mp x.property⟩) :
     (untwistedLiftCharacter g j μ υ χ * (ξ ^ n).toContinuousMonoidHom) x =
-      normOneWeightCharacter (fun v ↦ -((κ v : ℤ) + (2 * (j : ℤ) + 1) * g)) x *
+      normOneWeightCharacter (fun v ↦ -((κ v : ℤ) + (2 * (j : ℤ) + 1) * g))
+        ⟨x.val, mem_normOneIdeles_iff.mp x.property⟩ *
         ∏ w ∈ Q ∪ R, liftTamePart j n χ ξ w
           (w.integralUnitsReduction ⟨IdeleGroup.toFiniteIdele (𝓞 E) E x.val, hx⟩) := by
   rw [ContinuousMonoidHom.mul_apply, untwistedLiftCharacter_apply_integral χ κ g j x hx hμ hυ,
@@ -146,10 +151,8 @@ theorem untwistedLiftCharacter_mul_twist_apply_integral {μ υ : U →ₜ* Circl
   have hχ := (χ ^ j).apply_integral x hx
   simp only [NormOneTameCharacter.residueCharacter_pow, MonoidHom.pow_apply] at hχ
   rw [← hχ, ← ContinuousMonoidHom.mul_apply, ← NormOneTameCharacter.toContinuousMonoidHom_mulUnion,
-    NormOneTameCharacter.apply_integral _ x hx,
-    ← Finset.prod_coe_sort (Q ∪ R) (fun w ↦ liftTamePart j n χ ξ w
-      (w.integralUnitsReduction ⟨IdeleGroup.toFiniteIdele (𝓞 E) E x.val, hx⟩))]
-  refine Finset.prod_congr rfl fun w _ ↦ ?_
-  rw [liftTamePart, NormOneTameCharacter.residueCharacterAt_of_mem _ w.property]
+    NormOneTameCharacter.apply_integral_of_subset _ (S := Q ∪ R) Finset.Subset.rfl x hx,
+    ← Finset.prod_coe_sort (Q ∪ R)]
+  rfl
 
 end TauCeti.ThetaLift

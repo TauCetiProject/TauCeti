@@ -32,11 +32,15 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
 ## Main definitions
 
 * `TauCeti.tensorSMul`: the action map `A ⊗[R] M →ₗ[A] M`, `a ⊗ m ↦ a • m`.
+* `TensorProduct.AlgebraTensorModule.distribBaseChangeTriple`: scalar extension distributed
+  over a tensor product of three modules.
 
 ## Main results
 
 * `AlgHom.rTensor_toLinearMap_apply_smul`: the scalar-extension comparison induced by an algebra
   map is semilinear over that map.
+* `AlgHom.tensorProduct_map_smul`: the tensor product `φ ⊗ f` of an algebra map `φ` and a linear
+  map `f` is semilinear over `φ`.
 * `TensorProduct.AlgebraTensorModule.rTensor_linearMap_apply`: the `A`-linear base change of the
   structure map `A → B` is the base change of the `R`-algebra map `A →ₐ[R] B`.
 * `TensorProduct.AlgebraTensorModule.lTensor_eq_baseChange`: over the coefficient algebra itself,
@@ -62,9 +66,9 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
   the base change carries `(N_K)_A` onto `N_A`.
 * `LinearMap.baseChange_leftInverse`: base change preserves left inverses.
 * `LinearMap.liftBaseChangeSemilinear`, `AddMonoidHom.liftBaseChangeSemilinear`,
-  `LinearMap.ext_one_tmul`, `LinearMap.eq_liftBaseChangeSemilinear_iff`,
-  `AddMonoidHom.eq_liftBaseChangeSemilinear_iff`, `LinearMap.apply_liftBaseChangeSemilinear`,
-  `AddMonoidHom.apply_liftBaseChangeSemilinear`, and
+  `LinearMap.ext_one_tmul`, `LinearMap.ext_one_tmul_tmul`, `LinearMap.ext_one_tmul₂`,
+  `LinearMap.eq_liftBaseChangeSemilinear_iff`, `AddMonoidHom.eq_liftBaseChangeSemilinear_iff`,
+  `LinearMap.apply_liftBaseChangeSemilinear`, `AddMonoidHom.apply_liftBaseChangeSemilinear`, and
   `AddMonoidHom.liftBaseChangeSemilinear_mk_one`: semilinear extensions out of `S ⊗[R] M`,
   generalizing Mathlib's linear construction `LinearMap.liftBaseChangeEquiv`, together with their
   universal property and compatibility with linear forms.
@@ -74,6 +78,48 @@ public section
 
 open TensorProduct
 
+section DistribBaseChangeTriple
+
+variable (R A M N P : Type*) [CommSemiring R] [CommSemiring A] [Algebra R A]
+variable [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+variable [AddCommMonoid P] [Module R P]
+
+/-- Scalar extension distributes over a left-associated tensor product of three modules. -/
+noncomputable def TensorProduct.AlgebraTensorModule.distribBaseChangeTriple :
+    A ⊗[R] ((M ⊗[R] N) ⊗[R] P) ≃ₗ[A]
+      ((A ⊗[R] M) ⊗[A] (A ⊗[R] N)) ⊗[A] (A ⊗[R] P) :=
+  distribBaseChange R A (M ⊗[R] N) P ≪≫ₗ
+    TensorProduct.congr (distribBaseChange R A M N) (LinearEquiv.refl A _)
+
+/-- Three-factor distribution applies two-factor distribution to the first two factors
+after distributing the final factor. -/
+theorem TensorProduct.AlgebraTensorModule.distribBaseChangeTriple_apply
+    (t : A ⊗[R] ((M ⊗[R] N) ⊗[R] P)) :
+    distribBaseChangeTriple R A M N P t =
+      (distribBaseChange R A M N).toLinearMap.rTensor (A ⊗[R] P)
+        (distribBaseChange R A (M ⊗[R] N) P t) := by
+  simp only [distribBaseChangeTriple, LinearEquiv.trans_apply, ← LinearEquiv.coe_toLinearMap,
+    TensorProduct.toLinearMap_congr, LinearEquiv.refl_toLinearMap, LinearMap.rTensor_def]
+
+/-- Three-factor scalar distribution on pure tensors. -/
+@[simp]
+theorem TensorProduct.AlgebraTensorModule.distribBaseChangeTriple_tmul
+    (a : A) (m : M) (n : N) (p : P) :
+    distribBaseChangeTriple R A M N P (a ⊗ₜ[R] ((m ⊗ₜ[R] n) ⊗ₜ[R] p)) =
+      ((a ⊗ₜ[R] m) ⊗ₜ[A] ((1 : A) ⊗ₜ[R] n)) ⊗ₜ[A] ((1 : A) ⊗ₜ[R] p) := by
+  simp [distribBaseChangeTriple_apply]
+
+/-- Inverse three-factor scalar distribution on pure tensors. -/
+@[simp]
+theorem TensorProduct.AlgebraTensorModule.distribBaseChangeTriple_symm_tmul
+    (a b c : A) (m : M) (n : N) (p : P) :
+    (distribBaseChangeTriple R A M N P).symm
+        (((a ⊗ₜ[R] m) ⊗ₜ[A] (b ⊗ₜ[R] n)) ⊗ₜ[A] (c ⊗ₜ[R] p)) =
+      ((a * b) * c) ⊗ₜ[R] ((m ⊗ₜ[R] n) ⊗ₜ[R] p) := by
+  simp [distribBaseChangeTriple]
+
+end DistribBaseChangeTriple
+
 /-- The comparison `A ⊗[R] M → B ⊗[R] M` of scalar extensions induced by an algebra map `f`
 is semilinear over `f`. -/
 @[simp]
@@ -82,6 +128,18 @@ theorem AlgHom.rTensor_toLinearMap_apply_smul {R A B M : Type*} [CommSemiring R]
     (f : A →ₐ[R] B) (a : A) (z : A ⊗[R] M) :
     LinearMap.rTensor M f.toLinearMap (a • z) =
       f a • LinearMap.rTensor M f.toLinearMap z := by
+  induction z using TensorProduct.inductionOn with
+  | tmul x m => simp [smul_tmul']
+  | add x y hx hy => simp [smul_add, hx, hy]
+
+/-- For an `R`-algebra map `φ : A →ₐ[R] B` and an `R`-linear map `f : M →ₗ[R] N`, the tensor
+product map `φ ⊗ f : A ⊗[R] M → B ⊗[R] N` is semilinear over `φ`. -/
+@[simp]
+theorem AlgHom.tensorProduct_map_smul {R A B M N : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] [Semiring B] [Algebra R B] [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module R N] (φ : A →ₐ[R] B) (f : M →ₗ[R] N) (a : A) (z : A ⊗[R] M) :
+    TensorProduct.map φ.toLinearMap f (a • z) =
+      φ a • TensorProduct.map φ.toLinearMap f z := by
   induction z using TensorProduct.inductionOn with
   | tmul x m => simp [smul_tmul']
   | add x y hx hy => simp [smul_add, hx, hy]
@@ -224,7 +282,8 @@ theorem Submodule.map_cancelBaseChange_baseChange_baseChange {R K M : Type*} [Co
   conv_rhs => rw [← N.span_eq]
   rw [baseChange_span, baseChange_span, baseChange_span, map_span, Set.image_image,
     Set.image_image]
-  simp only [mk_apply, LinearEquiv.coe_coe, AlgebraTensorModule.cancelBaseChange_tmul, one_smul]
+  simp only [mk_apply, LinearEquiv.coe_toLinearMap, AlgebraTensorModule.cancelBaseChange_tmul,
+      one_smul]
   -- both sides are spanned by the `1 ⊗ₜ x` for `x ∈ N`
   exact congrArg (span A) (Set.image_congr fun x _ ↦ (mk_apply 1 x).symm)
 
@@ -280,6 +339,16 @@ theorem LinearMap.ext_one_tmul {g₁ g₂ : (S ⊗[R] M) →ₛₗ[σ] V}
   | tmul s m => rw [TensorProduct.tmul_eq_smul_one_tmul, map_smulₛₗ, map_smulₛₗ, h]
   | add x y hx hy => simp [hx, hy]
 
+/-- Two `σ`-semilinear maps out of `S ⊗[R] (M ⊗[R] N)` are equal if they agree on every
+`1 ⊗ₜ[R] (m ⊗ₜ[R] n)`. -/
+theorem LinearMap.ext_one_tmul_tmul {N : Type*} [AddCommMonoid N] [Module R N]
+    {g₁ g₂ : (S ⊗[R] (M ⊗[R] N)) →ₛₗ[σ] V}
+    (h : ∀ (m : M) (n : N), g₁ (1 ⊗ₜ[R] (m ⊗ₜ[R] n)) = g₂ (1 ⊗ₜ[R] (m ⊗ₜ[R] n))) : g₁ = g₂ :=
+  LinearMap.ext_one_tmul fun z ↦ by
+    induction z using TensorProduct.inductionOn with
+    | tmul m n => exact h m n
+    | add x y hx hy => rw [TensorProduct.tmul_add, map_add, map_add, hx, hy]
+
 /-- Universal property of `LinearMap.liftBaseChangeSemilinear`. -/
 theorem LinearMap.eq_liftBaseChangeSemilinear_iff {f : M →ₛₗ[σ.comp (algebraMap R S)] V}
     {g : (S ⊗[R] M) →ₛₗ[σ] V} :
@@ -298,6 +367,15 @@ theorem LinearMap.apply_liftBaseChangeSemilinear (f : M →ₛₗ[σ.comp (algeb
     simpa [g₁, g₂] using hF m) z
 
 end Semilinear
+
+/-- Two maps `S ⊗[R] M → S ⊗[R] N → P`, semilinear in the first variable and linear in the
+second, are equal if they agree on all pairs `1 ⊗ m`, `1 ⊗ n`. -/
+theorem LinearMap.ext_one_tmul₂ {R S M N P : Type*} [CommSemiring R] [CommSemiring S]
+    [Algebra R S] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+    [AddCommMonoid P] [Module S P]
+    {σ : S →+* S} {g₁ g₂ : (S ⊗[R] M) →ₛₗ[σ] (S ⊗[R] N) →ₗ[S] P}
+    (h : ∀ m n, g₁ (1 ⊗ₜ m) (1 ⊗ₜ n) = g₂ (1 ⊗ₜ m) (1 ⊗ₜ n)) : g₁ = g₂ :=
+  LinearMap.ext_one_tmul fun m ↦ LinearMap.ext_one_tmul fun n ↦ h m n
 
 section AddMonoidHomSemilinear
 

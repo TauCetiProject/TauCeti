@@ -16,6 +16,7 @@ import TauCeti.Analysis.MellinTransform.StripBounds
 import TauCeti.Analysis.SpecialFunctions.Gamma.Archimedean
 import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
 import TauCeti.NumberTheory.DirichletCharacter.ArithmeticFunction
+import TauCeti.NumberTheory.DirichletCharacter.Even
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Completed.Bounds
 import TauCeti.NumberTheory.LSeries.GaussianTheta.Mellin
 import Mathlib.NumberTheory.LSeries.Nonvanishing
@@ -89,9 +90,8 @@ theorem norm_gaussianMollifier_le_moebius_theta_tail {N : ℕ} (χ : DirichletCh
   refine (norm_mellin_indicator_Ioi_le_integral_rpow_mul_norm _ hr s).trans_eq
     (setIntegral_congr_fun measurableSet_Ioi fun u hu ↦ ?_)
   have hu₀ : 0 < u := hr.trans_lt hu
-  rw [hs, gaussianThetaSeries_def, norm_mul, Complex.norm_real,
-    Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg _)]
-  rw [Real.rpow_sub_one hu₀.ne', ← Real.sqrt_eq_rpow, div_mul_eq_mul_div]
+  rw [hs, norm_gaussianThetaSeries, Real.rpow_sub_one hu₀.ne', ← Real.sqrt_eq_rpow,
+    div_mul_eq_mul_div]
 
 /-- Above a positive cutoff, the Gaussian mollifier of degree zero or one satisfies the
 regularity and boundedness hypotheses of three-lines interpolation on any vertical strip. -/
@@ -184,11 +184,9 @@ theorem norm_completedLFunction_div_two_mul_gaussianMollifier_sub (j : Fin 2) :
   obtain ⟨C, hC₀, hC⟩ := norm_LFunction_mul_gaussianMollifier_sub j.val
   refine ⟨C, hC₀, fun {N} _ {χ} hj {r} hr {s} hs ↦ ?_⟩
   have hΓ : χ.gammaFactor s = Gammaℝ (s + j.val) := by
-    fin_cases j
-    · have he : χ.Even := by simpa [Even] using hj
-      simp [he.gammaFactor_def]
-    · have ho : χ.Odd := by simpa [Odd] using hj
-      simp [ho.gammaFactor_def]
+    rcases val_eq_zero_and_even_or_val_eq_one_and_odd hj with ⟨h0, he⟩ | ⟨h1, ho⟩
+    · simp [h0, he.gammaFactor_def]
+    · simp [h1, ho.gammaFactor_def]
   rw [χ.completedLFunction_eq_gammaFactor_mul_LFunction (by linarith), hΓ]
   simpa only [div_eq_mul_inv, mul_right_comm] using hC χ hr hs
 

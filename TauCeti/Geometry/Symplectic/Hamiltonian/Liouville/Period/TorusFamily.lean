@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 public import TauCeti.Algebra.Module.ZLattice.Family.DiffeomorphProd
+public import TauCeti.Geometry.Manifold.Instances.AddCircle.LatticeQuotient
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Arnold
 public import TauCeti.Topology.Sets.Opens
@@ -42,8 +43,14 @@ the parameter `c`. So `W` is a union of whole orbits, the regular Liouville tori
 Composing with the global trivialization of the family of tori
 (`TauCeti.torusFamilyDiffeomorphProd`) along a `ℤ`-basis of `Λ` indexed by `κ` gives a
 diffeomorphism `D × ℝ^κ/ℤ^κ ≃ W` (`TauCeti.SmoothTwoForm.IsSymplectic.prodTorusDiffeomorph`), a
-torus trivialization of `W`. It depends on the section `s`; its torus coordinates are not the
-symplectic angles of action–angle coordinates, and its base coordinate is `F`, not an action.
+torus trivialization of `W`. Identifying the standard torus `ℝ^κ/ℤ^κ` with the product of circles
+`(ℝ / 2πℤ)^κ` by `[x] ↦ ([2π xᵢ])ᵢ` (`AddCircle.piOrbitRelQuotientDiffeomorph`) turns it into a
+diffeomorphism `D × (ℝ / 2πℤ)^κ ≃ W`
+(`TauCeti.SmoothTwoForm.IsSymplectic.prodAddCircleDiffeomorph`), for the product atlas of the
+circles `AddCircle (2 * π)`, which sends the angles `([θᵢ])ᵢ` over `c` to
+`(∑ i, (θᵢ / 2π) P c (b i)) • s c`. Both trivializations depend on the section `s`; their torus
+coordinates are not the symplectic angles of action–angle coordinates, and their base coordinate is
+`F`, not an action.
 
 Injectivity holds because `F` separates the parameters and the periods of `s c` are exactly the
 lattice of `c`; the local diffeomorphism property descends from that of the sweep
@@ -58,17 +65,22 @@ All in the namespace `TauCeti.SmoothTwoForm.IsSymplectic`:
 * `torusFamilyDiffeomorph`: the same map as a diffeomorphism onto its open image.
 * `prodTorusDiffeomorph`: its composite with the global trivialization of the family of tori,
   a diffeomorphism `D × ℝ^κ/ℤ^κ ≃ W`, for a `ℤ`-basis of `Λ` indexed by `κ`.
+* `prodAddCircleDiffeomorph`: the same trivialization in circles of period `2π`, a diffeomorphism
+  `D × (ℝ / 2πℤ)^κ ≃ W`.
 
 ## Main results
 
 * `torusFamilyMap_mk`: the map on representatives.
 * `apply_torusFamilyMap`: it lies over the parameter space.
 * `injective_torusFamilyMap`: it is injective.
+* `isOpenEmbedding_torusFamilyMap`: it is an open embedding, for any family of lattices.
 * `isLocalDiffeomorph_torusFamilyMap`: it is a smooth local diffeomorphism.
 * `connectedComponentIn_subset_range_torusFamilyMap`: its image contains the regular connected
   component of the level through a point of the section.
+* `prodAddCircleDiffeomorph_apply`: the trivialization in circles of period `2π` on angles.
 * `coe_torusFamilyProjection_torusFamilyDiffeomorph_symm_apply`,
-  `coe_fst_prodTorusDiffeomorph_symm_apply`: the inverse diffeomorphisms read off `F`.
+  `coe_fst_prodTorusDiffeomorph_symm_apply`, `coe_fst_prodAddCircleDiffeomorph_symm_apply`: the
+  inverse diffeomorphisms read off `F`.
 
 ## References
 
@@ -195,6 +207,46 @@ theorem injective_torusFamilyMap (hFs : ∀ c ∈ U, F (s c) = c)
   refine Quotient.sound ((mem_orbit_periodAddAction_iff P).2 ⟨rfl, ?_⟩)
   simpa [neg_add_eq_sub] using neg_mem (hstab c _ hzz')
 
+/-- The sweep `(c, v) ↦ v • s c` of `U × ℝ^ι` by the flows is a local diffeomorphism: it is the
+sweep of `ℝ^ι × ℝ^ι` after the open inclusion of `U` and the swap of the factors. -/
+private theorem isLocalDiffeomorph_hamiltonianFlowAction_section_opens
+    (hdim : 2 * Fintype.card ι = finrank ℝ E) (hs : ContMDiffOn 𝓘(ℝ, ι → ℝ) I ∞ s U)
+    (hFs : ∀ c ∈ U, F (s c) = c) :
+    IsLocalDiffeomorph (𝓘(ℝ, ι → ℝ).prod 𝓘(ℝ, ι → ℝ)) I ∞
+      fun p : U × (ι → ℝ) ↦ (hσ.hamiltonianFlowAction hF hcomm hc p.2).toMul (s p.1) := by
+  intro p
+  have hu : IsLocalDiffeomorphAt (𝓘(ℝ, ι → ℝ).prod 𝓘(ℝ, ι → ℝ))
+      (𝓘(ℝ, ι → ℝ).prod 𝓘(ℝ, ι → ℝ)) ∞
+      (fun p : U × (ι → ℝ) ↦ (p.2, (p.1 : ι → ℝ))) p :=
+    (isLocalDiffeomorph_subtype_val p.1 |>.prodMap
+      (by simpa using (Diffeomorph.refl 𝓘(ℝ, ι → ℝ) (ι → ℝ) ∞).isLocalDiffeomorph p.2)).comp
+      (hg := (Diffeomorph.prodComm 𝓘(ℝ, ι → ℝ) 𝓘(ℝ, ι → ℝ) (ι → ℝ) (ι → ℝ) ∞).isLocalDiffeomorph _)
+  exact hu.comp (hg := hσ.isLocalDiffeomorphOn_hamiltonianFlowAction_section hF hcomm hc hdim
+    U.isOpen hs hFs ⟨(p.2, p.1), mem_univ _, p.1.prop⟩)
+
+/-- **The descended sweep is an open embedding.** On a manifold of dimension `2 · |ι|`, let `s` be
+a smooth section of `F` over `U` and `P` a family of lattices over `U` whose lattice at `c` is
+exactly the group of periods of `s c`. Then `[c, v] ↦ v • s c` is a homeomorphism from the family
+of tori `(U × ℝ^ι)/Λ`, with the quotient topology, onto an open subset of `M`. No continuity of the
+family `P` is needed. -/
+theorem isOpenEmbedding_torusFamilyMap (hdim : 2 * Fintype.card ι = finrank ℝ E)
+    (hs : ContMDiffOn 𝓘(ℝ, ι → ℝ) I ∞ s U) (hFs : ∀ c ∈ U, F (s c) = c)
+    (hstab : ∀ (c : U) (v : ι → ℝ), v ∈ hσ.hamiltonianFlowStabilizer hF hcomm hc (s c) →
+      v ∈ LinearMap.range (P c)) :
+    letI := periodAddAction P
+    IsOpenEmbedding (hσ.torusFamilyMap hF hcomm hc s P hper) := by
+  let _ := periodAddAction P
+  have hg := hσ.isLocalDiffeomorph_hamiltonianFlowAction_section_opens hF hcomm hc s hdim hs hFs
+  have hmk : IsQuotientMap (Quotient.mk _ : U × (ι → ℝ) → AddAction.orbitRel.Quotient Λ _) :=
+    isQuotientMap_quotient_mk'
+  refine .of_continuous_injective_isOpenMap ?_
+    (hσ.injective_torusFamilyMap hF hcomm hc s P hper hFs hstab) fun V hV ↦ ?_
+  · rw [hmk.continuous_iff, torusFamilyMap_comp_mk]
+    exact hg.isLocalHomeomorph.continuous
+  · -- The image of `V` is the image under the sweep of its preimage in `U × ℝ^ι`.
+    rw [← image_preimage_eq V hmk.surjective, ← image_comp, torusFamilyMap_comp_mk]
+    exact hg.isOpenMap _ (hV.preimage hmk.continuous)
+
 /-! ### The descended sweep is a local diffeomorphism -/
 
 variable [∀ c, DiscreteTopology (LinearMap.range (P c))]
@@ -220,15 +272,7 @@ theorem isLocalDiffeomorph_torusFamilyMap (hdim : 2 * Fintype.card ι = finrank 
   -- Cancel the orbit map, a local diffeomorphism, on the right.
   refine IsLocalDiffeomorphAt.of_comp_right ?_ (isLocalDiffeomorph_torusFamily_mk P hinj hP p)
   rw [torusFamilyMap_comp_mk]
-  -- On `U × ℝ^ι` the sweep is the sweep on `ℝ^ι × ℝ^ι` after the open inclusion and the swap.
-  have hu : IsLocalDiffeomorphAt (𝓘(ℝ, ι → ℝ).prod 𝓘(ℝ, ι → ℝ))
-      (𝓘(ℝ, ι → ℝ).prod 𝓘(ℝ, ι → ℝ)) ∞
-      (fun p : U × (ι → ℝ) ↦ (p.2, (p.1 : ι → ℝ))) p :=
-    (isLocalDiffeomorph_subtype_val p.1 |>.prodMap
-      (by simpa using (Diffeomorph.refl 𝓘(ℝ, ι → ℝ) (ι → ℝ) ∞).isLocalDiffeomorph p.2)).comp
-      (hg := (Diffeomorph.prodComm 𝓘(ℝ, ι → ℝ) 𝓘(ℝ, ι → ℝ) (ι → ℝ) (ι → ℝ) ∞).isLocalDiffeomorph _)
-  exact hu.comp (hg := hσ.isLocalDiffeomorphOn_hamiltonianFlowAction_section hF hcomm hc hdim
-    U.isOpen hs hFs ⟨(p.2, p.1), mem_univ _, p.1.prop⟩)
+  exact hσ.isLocalDiffeomorph_hamiltonianFlowAction_section_opens hF hcomm hc s hdim hs hFs p
 
 /-! ### The diffeomorphism onto the saturated neighbourhood -/
 
@@ -336,6 +380,71 @@ theorem coe_fst_prodTorusDiffeomorph_symm_apply {κ : Type*} [Fintype κ] (b : B
   let _ := periodAddAction P
   let _ := torusFamilyChartedSpace (H := ι → ℝ) P (fun l ↦ (hP l).continuous) hinj
   simp [prodTorusDiffeomorph]
+
+/-! ### Circles of period `2π` -/
+
+section AngleTorus
+
+open Real
+
+local instance prodTorusTwoPiPos : Fact (0 < 2 * π) := ⟨two_pi_pos⟩
+
+/-- **Torus trivialization of the swept set in circles of period `2π`.** Composing the torus
+trivialization `TauCeti.SmoothTwoForm.IsSymplectic.prodTorusDiffeomorph` with the identification
+`ℝ^κ/ℤ^κ ≃ (ℝ / 2πℤ)^κ`, `[x] ↦ ([2π xᵢ])ᵢ` (`AddCircle.piOrbitRelQuotientDiffeomorph`), the
+swept set is diffeomorphic to `U × (ℝ / 2πℤ)^κ`, the torus carrying the product atlas of the circles
+`AddCircle (2 * π)`: the angles `([θᵢ])ᵢ` over `c` go to `(∑ i, (θᵢ / 2π) P c (b i)) • s c`
+(`prodAddCircleDiffeomorph_apply`). Going once around the `i`-th circle moves along the period
+`P c (b i)`. -/
+def prodAddCircleDiffeomorph {κ : Type*} [Fintype κ] (b : Basis κ ℤ Λ)
+    (hdim : 2 * Fintype.card ι = finrank ℝ E)
+    (hs : ContMDiffOn 𝓘(ℝ, ι → ℝ) I ∞ s U) (hFs : ∀ c ∈ U, F (s c) = c)
+    (hstab : ∀ (c : U) (v : ι → ℝ), v ∈ hσ.hamiltonianFlowStabilizer hF hcomm hc (s c) →
+      v ∈ LinearMap.range (P c)) :
+    letI := periodAddAction P
+    letI := torusFamilyChartedSpace (H := ι → ℝ) P (fun l ↦ (hP l).continuous) hinj
+    (U × (κ → AddCircle (2 * π)))
+      ≃ₘ⟮𝓘(ℝ, ι → ℝ).prod (ModelWithCorners.pi fun _ : κ ↦ 𝓘(ℝ)), I⟯
+      (hσ.isLocalDiffeomorph_torusFamilyMap hF hcomm hc s P hper hinj hP hdim hs hFs).image :=
+  letI := periodAddAction P
+  letI := torusFamilyChartedSpace (H := ι → ℝ) P (fun l ↦ (hP l).continuous) hinj
+  ((Diffeomorph.refl 𝓘(ℝ, ι → ℝ) U ∞).prodCongr
+    (AddCircle.piOrbitRelQuotientDiffeomorph (2 * π) κ ∞).symm).trans
+    (hσ.prodTorusDiffeomorph hF hcomm hc s P hper hinj hP b hdim hs hFs hstab)
+
+/-- The trivialization in circles of period `2π` sends the angles `([θᵢ])ᵢ` over `c` to
+`(∑ i, (θᵢ / 2π) P c (b i)) • s c`. -/
+@[simp]
+theorem prodAddCircleDiffeomorph_apply {κ : Type*} [Fintype κ] (b : Basis κ ℤ Λ)
+    (hdim : 2 * Fintype.card ι = finrank ℝ E)
+    (hs : ContMDiffOn 𝓘(ℝ, ι → ℝ) I ∞ s U) (hFs : ∀ c ∈ U, F (s c) = c)
+    (hstab : ∀ (c : U) (v : ι → ℝ), v ∈ hσ.hamiltonianFlowStabilizer hF hcomm hc (s c) →
+      v ∈ LinearMap.range (P c)) (c : U) (θ : κ → ℝ) :
+    (hσ.prodAddCircleDiffeomorph hF hcomm hc s P hper hinj hP b hdim hs hFs hstab
+        (c, fun i ↦ (θ i : AddCircle (2 * π))) : M) =
+      (hσ.hamiltonianFlowAction hF hcomm hc (∑ i, (θ i / (2 * π)) • P c (b i))).toMul (s c) := by
+  simp [prodAddCircleDiffeomorph, div_eq_inv_mul]
+
+/-- The trivialization in circles of period `2π` lies over the values: the parameter of the
+inverse image of `y` is `F y`. -/
+@[simp]
+theorem coe_fst_prodAddCircleDiffeomorph_symm_apply {κ : Type*} [Fintype κ] (b : Basis κ ℤ Λ)
+    (hdim : 2 * Fintype.card ι = finrank ℝ E)
+    (hs : ContMDiffOn 𝓘(ℝ, ι → ℝ) I ∞ s U) (hFs : ∀ c ∈ U, F (s c) = c)
+    (hstab : ∀ (c : U) (v : ι → ℝ), v ∈ hσ.hamiltonianFlowStabilizer hF hcomm hc (s c) →
+      v ∈ LinearMap.range (P c))
+    (y : letI := periodAddAction P
+      letI := torusFamilyChartedSpace (H := ι → ℝ) P (fun l ↦ (hP l).continuous) hinj
+      (hσ.isLocalDiffeomorph_torusFamilyMap hF hcomm hc s P hper hinj hP hdim hs hFs).image) :
+    letI := periodAddAction P
+    letI := torusFamilyChartedSpace (H := ι → ℝ) P (fun l ↦ (hP l).continuous) hinj
+    (((hσ.prodAddCircleDiffeomorph hF hcomm hc s P hper hinj hP b hdim hs hFs hstab).symm y).1 :
+      ι → ℝ) = F y := by
+  let _ := periodAddAction P
+  let _ := torusFamilyChartedSpace (H := ι → ℝ) P (fun l ↦ (hP l).continuous) hinj
+  simp [prodAddCircleDiffeomorph]
+
+end AngleTorus
 
 end IsSymplectic
 
