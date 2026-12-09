@@ -34,8 +34,10 @@ repeat each term `n` times, such as the singular values of a block sum of `n` co
 The range of a family has at most as many elements as its index type (`Set.encard_range_le`).
 
 Adding a fresh element to a set removes one element from its complement
-(`Set.encard_compl_insert_add_one`). A set of naturals containing `0` has one more element, in
-`ℕ∞`, than the set of indices whose successor lies in it (`Set.encard_preimage_succ_add_one`).
+(`Set.encard_compl_insert_add_one`), and removing two distinct elements of a finite set lowers its
+`Set.ncard` by two (`Set.ncard_sdiff_pair_add_two`). A set of naturals containing `0` has one more
+element, in `ℕ∞`, than the set of indices whose successor lies in it
+(`Set.encard_preimage_succ_add_one`).
 
 The points of the range of a map `φ` into a sigma type that lie in the fibre over `i` are counted
 by the arguments that `φ` maps into that fibre, provided `φ` is injective on those arguments
@@ -163,6 +165,12 @@ theorem encard_compl_insert_add_one {α : Type*} {s : Set α} {x : α} (hx : x �
     (insert x s)ᶜ.encard + 1 = sᶜ.encard := by
   rw [← encard_sdiff_singleton_add_one (mem_compl hx), insert_eq, compl_union, sdiff_eq,
     inter_comm]
+
+/-- Removing two distinct elements of a finite set lowers its cardinality by two. -/
+theorem ncard_sdiff_pair_add_two {α : Type*} {s : Set α} {x y : α} (hxy : x ≠ y) (hx : x ∈ s)
+    (hy : y ∈ s) (hs : s.Finite := by toFinite_tac) : (s \ {x, y}).ncard + 2 = s.ncard := by
+  have h := ncard_sdiff_add_ncard_of_subset (insert_subset hx (singleton_subset_iff.mpr hy)) hs
+  rwa [ncard_pair hxy] at h
 
 /-- A set of natural numbers containing `0` has one more element than the set of indices `n` with
 `n + 1 ∈ s`; both sides are `⊤` when `s` is infinite. -/
