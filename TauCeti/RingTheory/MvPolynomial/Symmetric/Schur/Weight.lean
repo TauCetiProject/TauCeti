@@ -46,22 +46,6 @@ theorem eq_highestWeight_of_weight_eq (hN : μ.colLen 0 ≤ N) {T : BoundedSSYT 
     (val_highestWeight μ hN).symm)
   rw [← mapDomain_weight, hw, mapDomain_rowLenWeight hN]
 
-/-- The weight monomial is the product of the values assigned to the letters in each cell. -/
-theorem prod_pow_weight_eq_prod_cells {M : Type*} [CommMonoid M]
-    (T : BoundedSSYT N μ) (x : Fin N → M) :
-    ∏ i, x i ^ T.weight i = ∏ c : μ.cells,
-      x ⟨T.val c.val.1 c.val.2, T.entry_lt ((YoungDiagram.mem_cells _).mp c.property)⟩ := by
-  let letter (c : μ.cells) : Fin N :=
-    ⟨T.val c.val.1 c.val.2, T.entry_lt ((YoungDiagram.mem_cells _).mp c.property)⟩
-  rw [← prod_fiberwise' univ letter x]
-  refine prod_congr rfl fun i _ ↦ ?_
-  rw [prod_const, weight_apply, SemistandardYoungTableau.content_apply]
-  congr 1
-  rw [← Finset.card_map (f := Function.Embedding.subtype (· ∈ μ.cells))]
-  congr 1
-  ext c
-  simp [letter, Fin.ext_iff, and_comm]
-
 /-- At nonnegative decreasing inputs every tableau weight monomial is at most the monomial
 whose exponents are the row lengths. -/
 theorem prod_pow_weight_le_prod_pow_rowLen {R : Type*} [CommMonoidWithZero R] [Preorder R]

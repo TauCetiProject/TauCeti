@@ -37,7 +37,9 @@ complex-linear extension `⟪v, w⟫_ℂ = ⟪v, w⟫ - i ⟪v, i w⟫` of `⟪v
 `⟪v, w⟫` (`TauCeti.re_extendRCLike_innerₗ`). If multiplication by `i` preserves the real inner
 product, as it does for the real part of a Hermitian metric, then it is conjugate-linear in `v`
 (`TauCeti.extendRCLike_innerₗ_smul_left`) and Hermitian (`TauCeti.conj_extendRCLike_innerₗ`): it
-is the Hermitian form whose real part is the given inner product. Whether or not `i` preserves it,
+is the Hermitian form whose real part is the given inner product. A complex-linear map symmetric for
+the real inner product is also symmetric for this form
+(`TauCeti.extendRCLike_innerₗ_apply_eq_of_isSymmetric`). Whether or not `i` preserves it,
 a finite Parseval frame `(vᵢ)` for the real inner product, such as a real orthonormal basis, gives
 `∑ᵢ ⟪vᵢ, y⟫_ℂ vᵢ = 2 y` (`TauCeti.sum_extendRCLike_innerₗ_smul_eq`).
 
@@ -57,12 +59,15 @@ a finite Parseval frame `(vᵢ)` for the real inner product, such as a real orth
   is symmetric for a real inner product.
 * `TauCeti.extendRCLike_innerₗ_smul_left`, `TauCeti.conj_extendRCLike_innerₗ`: for an `i`-invariant
   real inner product, `⟪v, w⟫ - i ⟪v, i w⟫` is a Hermitian form.
+* `TauCeti.extendRCLike_innerₗ_apply_eq_of_isSymmetric`: a complex-linear map symmetric for the
+  real inner product is symmetric for `⟪v, w⟫ - i ⟪v, i w⟫`.
 * `TauCeti.extendRCLike_innerₗ_eq_inner`: when the real inner product is the real part of a complex
   one, `⟪v, w⟫ - i ⟪v, i w⟫` is that complex inner product.
 * `TauCeti.inner_apply_eq_neg_inner_apply_of_isometry`: an endomorphism that a real isometry onto
   a complex inner product space carries to multiplication by `i` is skew-adjoint.
 * `TauCeti.inner_map_map_eq_zero_of_isometry`: for such an isometry `κ`, a vector real-orthogonal
   to `p` and to `J p` is carried to a vector Hermitian orthogonal to `κ p`.
+* `TauCeti.apply_apply_eq_neg_of_isometry`: such an endomorphism squares to `-1`.
 * `TauCeti.sum_extendRCLike_innerₗ_smul_eq`: a Parseval frame `y = ∑ᵢ ⟪vᵢ, y⟫ vᵢ` for the real
   inner product gives `∑ᵢ ⟪vᵢ, y⟫_ℂ vᵢ = 2 y` for the complex pairings.
 -/
@@ -225,6 +230,16 @@ theorem conj_extendRCLike_innerₗ (hE : ∀ v w : E, ⟪Complex.I • v, Comple
   push_cast
   ring
 
+/-- A complex-linear endomorphism `σ` that is symmetric for the real inner product is symmetric
+for the complex-linear extension `⟪u, w⟫ - i ⟪u, i w⟫` of `⟪u, ·⟫`:
+`⟪σ u, w⟫_ℂ = ⟪u, σ w⟫_ℂ`. -/
+theorem extendRCLike_innerₗ_apply_eq_of_isSymmetric {σ : E →ₗ[ℂ] E}
+    (hσ : (σ.restrictScalars ℝ).IsSymmetric) (u w : E) :
+    Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ E (σ u)) w =
+      Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ E u) (σ w) := by
+  have h (u w : E) : ⟪σ u, w⟫_ℝ = ⟪u, σ w⟫_ℝ := hσ u w
+  rw [extendRCLike_innerₗ_apply, extendRCLike_innerₗ_apply, h, h, map_smul]
+
 end TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Module ℂ E]
@@ -287,5 +302,12 @@ theorem inner_map_map_eq_zero_of_isometry {V W : Type*} [NormedAddCommGroup V]
   apply Complex.ext
   · simpa using hr
   · simpa using hi
+
+/-- An endomorphism `J` that a real isometry `κ` onto a complex normed space carries to
+multiplication by `i`, `κ (J s) = i • κ s`, squares to `-1`. -/
+theorem apply_apply_eq_neg_of_isometry {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [NormedAddCommGroup W] [NormedSpace ℂ W] (κ : V ≃ₗᵢ[ℝ] W) {J : V →L[ℝ] V}
+    (hκJ : ∀ s, κ (J s) = Complex.I • κ s) (s : V) : J (J s) = -s :=
+  κ.injective <| by rw [hκJ, hκJ, smul_smul, Complex.I_mul_I, neg_one_smul, map_neg]
 
 end TauCeti
