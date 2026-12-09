@@ -120,7 +120,7 @@ of squared radius `f.rOut`. -/
 theorem hasCompactSupport_coupledEquation_referenceField (f : ContDiffBump (0 : ℝ)) (m : ℕ)
     (c : ℝ) : HasCompactSupport (coupledEquation c (referenceField f m)) :=
   HasCompactSupport.intro (isCompact_closedBall (0 : ℂ) (√f.rOut)) fun _ hz ↦
-    coupledEquation_referenceField_eq_zero f m c (rOut_lt_norm_sq_of_sqrt_lt f (by simpa using hz))
+    coupledEquation_referenceField_eq_zero f m c (Real.lt_sq_of_sqrt_lt (by simpa using hz))
 
 variable (f m k) in
 /-- The coupled defect `coupledEquation c x_m` of the reference field, as an element of
