@@ -81,16 +81,21 @@ protected theorem IsManifold.minSmoothness_of_isRCLikeNormedField [IsRCLikeNorme
 
 /-! ### Shortcut instances for the orders `1`, `2` and `3`
 
-Mathlib's instance `[IsManifold I (minSmoothness 𝕜 1) M] : IsManifold I 1 M`
-(`Mathlib.Geometry.Manifold.VectorField.Pullback`) sends a search for `IsManifold I 1 M` up to the
-order `minSmoothness 𝕜 3`, where every class that extends `IsManifold` is tried before a hypothesis
-of order `∞` is found. The three instances below give a goal of order `1`, `2` or `3` a direct path
-to a hypothesis of order `2`, `3` or `∞`, and a hypothesis of the nearest order is found first.
+`IsManifold.one_of_two` and `IsManifold.two_of_three` restate Mathlib's
+`IsManifold.instOfNatWithTopENat_1` and `IsManifold.instOfNatWithTopENat_2`, and
+`IsManifold.three_of_infty` is the case `3` of `IsManifold.instOfSomeENatTopOfLEInfty`. They are
+declared again only for the order in which instances are tried: among instances with the same
+priority and the same pattern, the one declared last is tried first. Mathlib's instances
+`instIsManifoldOfNatWithTopENatOfMinSmoothness_1` and
+`instIsManifoldOfNatWithTopENatOfMinSmoothness` (`Mathlib.Geometry.Manifold.VectorField.Pullback`),
+which give the order `n` from the order `minSmoothness 𝕜 n`, are declared later than those above
+and so are tried first. A search for `IsManifold I 1 M` then climbs to the order
+`minSmoothness 𝕜 3`, trying every class that extends `IsManifold` on the way, before it finds a
+hypothesis of order `∞`. The three instances below are declared after both and go from `1` to `2`,
+`3` and `∞` directly.
 
-Among instances with the same priority and the same pattern, the one declared last is tried first.
-This file imports `Mathlib.Geometry.Manifold.VectorField.Pullback` for that reason only:
-`IsManifold.one_of_two` is then declared after Mathlib's instance for the order `1` in every file,
-whatever the order of that file's imports. -/
+This file imports `Mathlib.Geometry.Manifold.VectorField.Pullback` only so that these instances
+come after Mathlib's in every file, whatever the order of that file's imports. -/
 
 /-- A `C^2` manifold is a `C^1` manifold. -/
 instance IsManifold.one_of_two [IsManifold I 2 M] : IsManifold I 1 M :=
