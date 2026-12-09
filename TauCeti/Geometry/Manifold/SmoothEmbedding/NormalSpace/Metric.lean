@@ -49,6 +49,28 @@ public noncomputable section
 open Bundle Manifold Set
 open scoped Bundle ContDiff InnerProductSpace Manifold Topology
 
+private theorem contMDiffOn_bilinear_id_of_localFrame
+    {EB HB B F : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
+    [TopologicalSpace HB] {I : ModelWithCorners ℝ EB HB}
+    [TopologicalSpace B] [ChartedSpace HB B]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    {W : B → Type*} [TopologicalSpace (TotalSpace F W)]
+    [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)]
+    [FiberBundle F W] [VectorBundle ℝ F W]
+    [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
+    {m : ℕ∞ω} [ContMDiffVectorBundle m F W I]
+    {ι : Type*} (b : Module.Basis ι ℝ F)
+    {e : Trivialization F (TotalSpace.proj : TotalSpace F W → B)}
+    [MemTrivializationAtlas e] {u : Set B} (hu : u ⊆ e.baseSet)
+    {A : ∀ y : B, W y →L[ℝ] W y →L[ℝ] ℝ}
+    (hA : ∀ i j : ι, ContMDiffOn I 𝓘(ℝ) m
+      (fun y ↦ A y (e.localFrame b i y) (e.localFrame b j y)) u) :
+    ContMDiffOn I (I.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) m
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ)
+        (E := fun x ↦ W x →L[ℝ] W x →L[ℝ] ℝ) y (A y)) u := by
+  exact TauCeti.Manifold.contMDiffOn_bilinear_of_localFrame b (f := id)
+    contMDiffOn_id (fun _ hy ↦ hu hy) hA
+
 namespace TauCeti.SmoothEmbedding
 
 variable {E V P H G M N : Type*}
@@ -108,6 +130,38 @@ variable [FiniteDimensional ℝ E] [IsManifold J 1 N] {m : ℕ∞ω}
   [IsManifold I (m + 1) M] [IsManifold J (m + 1) N]
   [IsContMDiffRiemannianBundle J m V (fun y : N ↦ TangentSpace J y)]
 
+private theorem contMDiffOn_normalMetric_localFrame (f : SmoothEmbedding I J n M N)
+    (hn : n ≠ 0) (hm : m + 1 ≤ n)
+    (hdim : Module.finrank ℝ P = Module.finrank ℝ V - Module.finrank ℝ E)
+    (x : M) (i j : Module.Basis.ofVectorSpaceIndex ℝ P) :
+    haveI : IsManifold I 1 M := .of_le (n := m + 1) le_add_self
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    let e := trivializationAt P (fun y => f.isImmersion.NormalSpace y hn) x
+    let b := Module.Basis.ofVectorSpace ℝ P
+    ContMDiffOn I 𝓘(ℝ) m
+      (fun y ↦ (f.normalRiemannianMetric hn).inner y
+        (e.localFrame b i y) (e.localFrame b j y)) e.baseSet := by
+  have : IsManifold I 1 M := .of_le (n := m + 1) le_add_self
+  have : IsManifold J 1 N := .of_le (n := m + 1) le_add_self
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let := f.normalSpaceContMDiffVectorBundle hn hm hdim
+  let e := trivializationAt P (fun y => f.isImmersion.NormalSpace y hn) x
+  let b := Module.Basis.ofVectorSpace ℝ P
+  have hi := (f.contMDiff_normalRepresentative hn hm hdim).comp_contMDiffOn
+    (e.contMDiffOn_localFrame_baseSet m b i)
+  have hj := (f.contMDiff_normalRepresentative hn hm hdim).comp_contMDiffOn
+    (e.contMDiffOn_localFrame_baseSet m b j)
+  have hpair : ContMDiffOn I 𝓘(ℝ) m
+      (fun y => inner ℝ (f.normalRepresentative y hn (e.localFrame b i y))
+        (f.normalRepresentative y hn (e.localFrame b j y))) e.baseSet :=
+    ContMDiffOn.inner_bundle (IB := J) (E := fun y : N => TangentSpace J y)
+      (F := V) (b := fun y => f y)
+      (v := fun y => f.normalRepresentative y hn (e.localFrame b i y))
+      (w := fun y => f.normalRepresentative y hn (e.localFrame b j y)) hi hj
+  simpa only [normalRiemannianMetric_inner] using hpair
+
 /-- The induced normal metric is `C^m` for a `C^n` embedding with `m + 1 ≤ n` into a manifold
 with a `C^m` Riemannian metric. No compactness, boundarylessness or normal framing is required. -/
 def normalContMDiffRiemannianMetric (f : SmoothEmbedding I J n M N)
@@ -126,23 +180,12 @@ def normalContMDiffRiemannianMetric (f : SmoothEmbedding I J n M N)
   intro x
   let e := trivializationAt P (fun x => f.isImmersion.NormalSpace x hn) x
   let b := Module.Basis.ofVectorSpace ℝ P
+  let A : ∀ y : M, f.isImmersion.NormalSpace y hn →L[ℝ]
+      f.isImmersion.NormalSpace y hn →L[ℝ] ℝ := (f.normalRiemannianMetric hn).inner
   -- Test the bilinear field on two copies of a local normal frame.
-  have hform := TauCeti.Manifold.contMDiffOn_bilinear_of_localFrame (I := I) (n := m) b
-    (e := e) (f := id) contMDiffOn_id (fun _ hy ↦ hy)
-    (A := (f.normalRiemannianMetric hn).inner) fun i j ↦ by
-    -- Orthogonal representatives of the frame sections are smooth ambient tangent fields.
-    have hi := (f.contMDiff_normalRepresentative hn hm hdim).comp_contMDiffOn
-      (e.contMDiffOn_localFrame_baseSet m b i)
-    have hj := (f.contMDiff_normalRepresentative hn hm hdim).comp_contMDiffOn
-      (e.contMDiffOn_localFrame_baseSet m b j)
-    have hpair : ContMDiffOn I 𝓘(ℝ) m
-        (fun y => inner ℝ (f.normalRepresentative y hn (e.localFrame b i y))
-          (f.normalRepresentative y hn (e.localFrame b j y))) e.baseSet :=
-      ContMDiffOn.inner_bundle (IB := J) (E := fun y : N => TangentSpace J y)
-        (F := V) (b := fun y => f y)
-        (v := fun y => f.normalRepresentative y hn (e.localFrame b i y))
-        (w := fun y => f.normalRepresentative y hn (e.localFrame b j y)) hi hj
-    simpa using hpair
+  have hform := contMDiffOn_bilinear_id_of_localFrame (I := I) (m := m) b
+    (e := e) subset_rfl
+    (A := A) (fun i j ↦ contMDiffOn_normalMetric_localFrame f hn hm hdim x i j)
   exact hform.contMDiffAt (e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt _ _ x))
 
 /-- The smooth normal metric has the same inner products as the fibrewise normal metric. -/
