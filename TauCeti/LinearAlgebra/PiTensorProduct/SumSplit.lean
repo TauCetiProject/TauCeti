@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Map
 public import Mathlib.Order.Sum.Order
+public import TauCeti.LinearAlgebra.PiTensorProduct.Fin
 public import TauCeti.LinearAlgebra.PiTensorProduct.SlotSum
 
 /-!
@@ -21,6 +22,10 @@ over `ι₂` (`PiTensorProduct.tmulEquivDep`). This file records how the slot co
   the right (`TauCeti.PiTensorProduct.slotSum_tmulEquivDep`), the unsigned Leibniz rule of a
   tensor product of complexes in characteristic two;
 * total degrees add (`TauCeti.PiTensorProduct.tmulEquivDep_mem_totalDegreePiece`).
+
+Prepending a factor to a tensor product indexed by `Fin n` (`PiTensorProduct.finConsEquiv`) is
+the same kind of split, with the first block a single factor, and satisfies the same Leibniz rule
+and additivity of degrees.
 
 The slot homotopy depends on an order of the factors. Indexing the factors by the lexicographic
 sum `ι ⊕ₗ ι₂`, in which every index of `ι` precedes every index of `ι₂`, gives the
@@ -44,10 +49,11 @@ what identifies a class on a tensor product of contracted resolutions with a cup
   tensor products are determined on tensors of pure tensors.
 * `TauCeti.PiTensorProduct.map_tmulEquivDep`, `TauCeti.PiTensorProduct.map_tmulLex`: factorwise
   maps act block by block.
-* `TauCeti.PiTensorProduct.slotSum_tmulEquivDep`, `TauCeti.PiTensorProduct.slotSum_tmulLex`: the
-  slot sum satisfies the Leibniz rule.
+* `TauCeti.PiTensorProduct.slotSum_tmulEquivDep`, `TauCeti.PiTensorProduct.slotSum_tmulLex`,
+  `TauCeti.PiTensorProduct.slotSum_finConsEquiv`: the slot sum satisfies the Leibniz rule.
 * `TauCeti.PiTensorProduct.tmulEquivDep_mem_totalDegreePiece`,
-  `TauCeti.PiTensorProduct.tmulLex_mem_totalDegreePiece`: total degrees add.
+  `TauCeti.PiTensorProduct.tmulLex_mem_totalDegreePiece`,
+  `TauCeti.PiTensorProduct.finConsEquiv_mem_totalDegreePiece`: total degrees add.
 * `TauCeti.PiTensorProduct.slotHomotopy_tmulLex`: the lexicographic slot homotopy splits.
 -/
 
@@ -276,5 +282,42 @@ theorem slotHomotopy_tmulLex (e h : ∀ i, Module.End R (N i))
     (x ⊗ₜ y)
   simpa only [LinearMap.add_apply, LinearMap.comp_apply, TensorProduct.map_tmul,
     LinearMap.id_apply, TensorProduct.lift.tmul] using key
+
+section FinCons
+
+variable {n : ℕ} {M : Fin (n + 1) → Type*} [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
+
+/-- **The Leibniz rule for prepending a factor.** The slot sum over `Fin (n + 1)` of the tensor
+`PiTensorProduct.finConsEquiv` of `x` with `y` is the tensor of `f 0 x` with `y`, plus the tensor
+of `x` with the slot sum of `y` over the remaining factors. -/
+theorem slotSum_finConsEquiv (f : ∀ i, Module.End R (M i)) (x : M 0)
+    (y : ⨂[R] i : Fin n, M i.succ) :
+    slotSum (Fin (n + 1)) f (PiTensorProduct.finConsEquiv R M (x ⊗ₜ y)) =
+      PiTensorProduct.finConsEquiv R M (f 0 x ⊗ₜ y) +
+        PiTensorProduct.finConsEquiv R M (x ⊗ₜ slotSum (Fin n) (fun i ↦ f i.succ) y) := by
+  induction y using PiTensorProduct.induction_on with
+  | smul_tprod r m =>
+    simp only [TensorProduct.tmul_smul, map_smul, ← smul_add, PiTensorProduct.finConsEquiv_tmul,
+      slotSum_tprod, Fin.sum_univ_succ, TensorProduct.tmul_sum, map_sum, Fin.cons_zero,
+      Fin.cons_succ, Fin.update_cons_zero, Fin.cons_update]
+  | add y y' hy hy' => simp only [TensorProduct.tmul_add, map_add, hy, hy']; abel
+
+/-- **Total degrees add when a factor is prepended.** For gradings of the factors, the tensor
+`PiTensorProduct.finConsEquiv` of an element of degree `p` of `M 0` with an element of total
+degree `q` of the remaining factors has total degree `p + q`. -/
+theorem finConsEquiv_mem_totalDegreePiece [AddCommMonoid A] {ℳ : ∀ i, A → Submodule R (M i)}
+    {p q : A} {x : M 0} {y : ⨂[R] i : Fin n, M i.succ} (hx : x ∈ ℳ 0 p)
+    (hy : y ∈ totalDegreePiece (Fin n) (fun i ↦ ℳ i.succ) q) :
+    PiTensorProduct.finConsEquiv R M (x ⊗ₜ y) ∈ totalDegreePiece (Fin (n + 1)) ℳ (p + q) := by
+  refine (totalDegreePiece_le_iff (P := (totalDegreePiece (Fin (n + 1)) ℳ (p + q)).comap
+    ((PiTensorProduct.finConsEquiv R M).toLinearMap ∘ₗ TensorProduct.mk R _ _ x)).2 ?_) hy
+  rintro pm m hm rfl
+  rw [Submodule.mem_comap, LinearMap.comp_apply, TensorProduct.mk_apply,
+    LinearEquiv.coe_toLinearMap, PiTensorProduct.finConsEquiv_tmul]
+  have h := tprod_mem_totalDegreePiece (R := R) (ℳ := ℳ) (p := Fin.cons p pm)
+    (m := Fin.cons x m) fun i ↦ Fin.cases (by simpa using hx) (fun j ↦ by simpa using hm j) i
+  rwa [Fin.sum_univ_succ, Fin.cons_zero] at h
+
+end FinCons
 
 end TauCeti.PiTensorProduct

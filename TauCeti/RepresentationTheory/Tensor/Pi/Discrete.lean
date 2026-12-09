@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.SmoothDiscrete.Basic
+public import TauCeti.LinearAlgebra.PiTensorProduct.Basic
 public import TauCeti.RepresentationTheory.Tensor.Pi.Basic
 
 /-!
@@ -31,6 +32,8 @@ over double cosets.
 * `TauCeti.DiscreteRep.piTensorProductReindex`: reindexing the factors along an equivalence, as an
   intertwining map. The two index types may live in different universes, as when a family indexed
   by double cosets is enumerated by a finite type.
+* `TauCeti.DiscreteRep.piTensorProductSubsingletonEquiv`: a tensor product with a single factor is
+  equivalent to that factor.
 -/
 
 public section
@@ -142,6 +145,31 @@ noncomputable def piTensorProductReindex {κ : Type*} [Finite κ] (A : ι → Di
     (A : ι → DiscreteRep.{u, v, w} R G) (e : ι ≃ κ) :
     (piTensorProductReindex A e).toLinearMap =
       (PiTensorProduct.reindex R (fun i ↦ (A i).V) e).toLinearMap :=
+  (rfl)
+
+/-- On a tensor product of discrete representations with a single factor `i₀`,
+`PiTensorProduct.subsingletonEquiv` is an equivalence of representations with that factor. Like
+`TauCeti.DiscreteRep.piTensorProductReindex`, it is stated for the underlying representations,
+because the tensor product lives in a universe that also records the scalars and the index type. -/
+noncomputable def piTensorProductSubsingletonEquiv [Subsingleton ι]
+    (A : ι → DiscreteRep.{u, v, w} R G) (i₀ : ι) :
+    (piTensorProduct A).ρ.Equiv (A i₀).ρ :=
+  .mk (PiTensorProduct.subsingletonEquiv i₀) fun g ↦ LinearMap.ext fun z ↦
+    (congrArg (PiTensorProduct.subsingletonEquiv i₀) (piTensorProduct_ρ_apply A g z)).trans
+      (PiTensorProduct.subsingletonEquiv_map i₀ _ z)
+
+/-- The single-factor equivalence is `PiTensorProduct.subsingletonEquiv`. -/
+@[simp] theorem piTensorProductSubsingletonEquiv_apply [Subsingleton ι]
+    (A : ι → DiscreteRep.{u, v, w} R G) (i₀ : ι) (z : ⨂[R] i, (A i).V) :
+    piTensorProductSubsingletonEquiv A i₀ z = PiTensorProduct.subsingletonEquiv i₀ z :=
+  (rfl)
+
+/-- The inverse of the single-factor equivalence is the inverse of
+`PiTensorProduct.subsingletonEquiv`. -/
+@[simp] theorem piTensorProductSubsingletonEquiv_symm_apply [Subsingleton ι]
+    (A : ι → DiscreteRep.{u, v, w} R G) (i₀ : ι) (a : (A i₀).V) :
+    (piTensorProductSubsingletonEquiv A i₀).symm a =
+      (PiTensorProduct.subsingletonEquiv i₀).symm a :=
   (rfl)
 
 end TauCeti.DiscreteRep
