@@ -62,6 +62,12 @@ def hostEmbedding (u : (ZMod (P.q₁ s))ˣ) : P.hostField s →ₐ[P.baseField] 
   (P.hostField s).val.comp
     ((autEquivPow (P.hostField s) (P.irreducible_cyclotomic_baseField s)).symm u).toAlgHom
 
+/-- The embedding for a label is the fixed inclusion after the automorphism with that label. -/
+theorem hostEmbedding_apply (u : (ZMod (P.q₁ s))ˣ) (x : P.hostField s) :
+    P.hostEmbedding s u x =
+      ((autEquivPow (P.hostField s) (P.irreducible_cyclotomic_baseField s)).symm u x : ℂ) :=
+  (rfl)
+
 /-- The representative embedding of a Galois translate is the original representative
 precomposed with the inverse automorphism. -/
 theorem hostEmbedding_hostPlaceEquiv_smul (σ : Gal(P.hostField s/P.baseField))
