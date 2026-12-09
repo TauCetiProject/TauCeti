@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Symmetric.FrobeniusCharacteristic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Cauchy
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Generators
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Skew
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Skew.Basic
 
 /-!
 # The orthogonality of the power sums in the symmetric functions

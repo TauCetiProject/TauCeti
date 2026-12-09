@@ -326,6 +326,16 @@ theorem of_stableSchur_toPartition (μ : YoungDiagram) {n : ℕ} (h : μ.card = 
   subst h
   rw [toPartition_eq_shapePartition]
 
+/-- The Schur function of the diagram of a partition `ν` of `n`, taken at the diagram's shape
+partition in degree `|ν|`, is the Schur function of `ν` in degree `n`. -/
+@[simp]
+theorem of_stableSchur_shapePartition_ofPartition {n : ℕ} (ν : n.Partition) :
+    (DirectSum.of _ (YoungDiagram.ofPartition ν).card
+        (stableSchur R (shapePartition (YoungDiagram.ofPartition ν))) : SymmetricFunction R) =
+      DirectSum.of _ n (stableSchur R ν) := by
+  rw [← of_stableSchur_toPartition _ (YoungDiagram.card_ofPartition ν),
+    YoungDiagram.toPartition_ofPartition]
+
 /-- **The Schur function of the empty diagram is `1`.** -/
 @[simp]
 theorem of_stableSchur_shapePartition_bot :

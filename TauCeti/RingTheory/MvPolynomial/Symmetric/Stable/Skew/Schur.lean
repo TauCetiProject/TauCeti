@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.LittlewoodRichardson
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.MurnaghanNakayama
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Pieri
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Skew
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Skew.Basic
 
 /-!
 # Skew Schur functions
@@ -95,9 +95,8 @@ Schur function of the inner partition applied to that of the outer partition. -/
 theorem skewSchur_ofPartition {m n : ℕ} (ν : m.Partition) (μ : n.Partition) :
     skewSchur R (ofPartition ν) (ofPartition μ) =
       skew R (of _ m (stableSchur R ν)) (of _ n (stableSchur R μ)) := by
-  rw [skewSchur_def, ← of_stableSchur_toPartition _ (card_ofPartition ν),
-    ← of_stableSchur_toPartition _ (card_ofPartition μ), toPartition_ofPartition,
-    toPartition_ofPartition]
+  rw [skewSchur_def, of_stableSchur_shapePartition_ofPartition,
+    of_stableSchur_shapePartition_ofPartition]
 
 /-- **The skew Schur function is adjoint to multiplication**: `⟨s_(λ/μ), f⟩ = ⟨s_λ, s_μ f⟩`. -/
 @[simp]
@@ -134,11 +133,9 @@ theorem skewSchur_eq_sum_natCard_lrTableau {inner outer : YoungDiagram} {n : ℕ
         of _ n (stableSchur R ν) := by
   rw [skewSchur_eq_sum h]
   refine Finset.sum_congr rfl fun ν _ => ?_
-  have hν : (of _ n (stableSchur R ν) : SymmetricFunction R) =
-      of _ (ofPartition ν).card (stableSchur R (shapePartition (ofPartition ν))) := by
-    rw [← of_stableSchur_toPartition _ (card_ofPartition ν), toPartition_ofPartition]
   have hd : outer.card = inner.card + (ofPartition ν).card := by rw [card_ofPartition]; omega
-  rw [← Nat.cast_smul_eq_nsmul R, hν, of_stableSchur_mul_of_stableSchur_eq_sum_natCard_lrTableau,
+  rw [← Nat.cast_smul_eq_nsmul R, ← of_stableSchur_shapePartition_ofPartition ν,
+    of_stableSchur_mul_of_stableSchur_eq_sum_natCard_lrTableau,
     ← of_stableSchur_toPartition outer hd]
   simp_rw [← Nat.cast_smul_eq_nsmul R]
   rw [hallInner_of_stableSchur_sum_smul, ite_eq_left (Finset.mem_univ _), ofPartition_toPartition]
@@ -164,9 +161,8 @@ theorem skewSchur_bot (outer : YoungDiagram) :
 /-- **A diagram skewed by itself**: `s_(λ/λ) = 1`. -/
 @[simp]
 theorem skewSchur_self (outer : YoungDiagram) : skewSchur R outer outer = 1 := by
-  rw [skewSchur_eq_sum (zero_add _), Fintype.sum_unique, stableSchur_eq_stableSymmetricOne,
-    of_stableSymmetricOne, mul_one, hallInner_of_of, stableHallInner_stableSchur,
-    ite_eq_left rfl, one_smul]
+  rw [skewSchur_eq_sum (zero_add _), Fintype.sum_unique, stableSchur_eq_stableSymmetricOne]
+  simp
 
 /-- **`ω s_(λ/μ) = s_(λᵗ/μᵗ)`**: the involution `ω` sends a skew Schur function to the skew Schur
 function of the transposed diagrams. -/
