@@ -64,12 +64,11 @@ constant matrices on all balls of radius at most `r₀`, every `u ∈ H¹₀(Ω)
 (`TauCeti.PDE.exists_eLpNorm_gradient_le_of_setAverage_le_of_contDiff_graph`). The membership
 `∇u ∈ Lᵖ(Ω)` is again an a priori assumption. Since the constant depends on `a` only through `λ`,
 `Λ` and `r₀`, one constant serves every coefficient field of such a family, for instance the
-mollifications of one field of vanishing mean oscillation. This uniformity is how the a priori
-assumption is removed in the regularity theorem
-`TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_memVMO_of_contDiff_graph`, the counterpart
-for coefficients of vanishing mean oscillation of the theorem for coefficients continuous up to the
-boundary,
-`TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_continuousWithinAt_of_contDiff_graph`.
+mollifications of one field of vanishing mean oscillation. Without the a priori assumption, and
+with a threshold and a constant that do not depend on `Ω` beyond its measure and a radius, the
+estimate is the regularity theorem
+`TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_vmoModulus_le_of_contDiff_graph`, read from
+the theorem of Byun and Wang on Reifenberg-flat domains.
 
 ## The argument
 
@@ -610,8 +609,8 @@ satisfies `‖∇u‖_{Lᵖ(Ω)} ≤ C ‖G‖_{Lᵖ(Ω)}`.
 The constant depends on `a` only through `λ`, `Λ` and `r₀`, so one constant serves a family of
 coefficient fields with a common radius below which their mean oscillation is small, such as the
 mollifications of one field of vanishing mean oscillation. The membership `∇u ∈ Lᵖ(Ω)` is an a
-priori assumption; it is removed for coefficients of vanishing mean oscillation in the regularity
-theorem `TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_memVMO_of_contDiff_graph`. -/
+priori assumption; it is removed in the regularity theorem
+`TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_vmoModulus_le_of_contDiff_graph`. -/
 theorem exists_eLpNorm_gradient_le_of_setAverage_le_of_contDiff_graph {p : ℝ≥0∞}
     (hp : 2 < p) (hp_top : p ≠ ⊤) {Ω : Opens E} (hΩ : Bornology.IsBounded (Ω : Set E))
     (hbdry : (Ω : Set E).HasC1GraphBoundary) (lam Lam : ℝ) :
