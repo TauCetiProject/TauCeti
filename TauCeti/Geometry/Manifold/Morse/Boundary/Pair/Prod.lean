@@ -334,13 +334,11 @@ theorem signedPairCoeff_prod (p₁ : criticalPoints 𝓘(ℝ, E) f₀) (q₁ : c
     exact signedPairCoeff_prod_eq_zero hX₀ hX₁ hY₀ hY₁ hf₀ hg₀ 𝔬₀ 𝔬₁ 𝔬₀' 𝔬₁' p₁ q₁ p₂ q₂
       fun h ↦ h₂ h.2
   -- The Morse index of a separated sum is the sum of the indices, read off the Morse charts.
-  have hind {f : M → ℝ} {g : N → ℝ} {x : M} {y : N} (φ : MorseChart E f x)
-      (ψ : MorseChart E' g y) := manifoldMorseIndex_comp_fst_add_comp_snd_chartedSpaceProd
-    (p := (x, y)) ((φ.contMDiffAt φ.mem_source).of_le (by simp))
-    ((ψ.contMDiffAt ψ.mem_source).of_le (by simp))
   have hPQ : manifoldMorseIndex 𝓘(ℝ, E × E') (f₀ ∘ Prod.fst + g₀ ∘ Prod.snd) ((p₁ : M), (p₂ : N)) =
       manifoldMorseIndex 𝓘(ℝ, E × E') (f₁ ∘ Prod.fst + g₁ ∘ Prod.snd) ((q₁ : M), (q₂ : N)) := by
-    rw [hind (𝔬₀.chart p₁) (𝔬₀'.chart p₂), hind (𝔬₁.chart q₁) (𝔬₁'.chart q₂), h₁, h₂]
+    rw [(𝔬₀.chart p₁).manifoldMorseIndex_comp_fst_add_comp_snd_chartedSpaceProd (𝔬₀'.chart p₂),
+      (𝔬₁.chart q₁).manifoldMorseIndex_comp_fst_add_comp_snd_chartedSpaceProd (𝔬₁'.chart q₂),
+      h₁, h₂]
   rw [signedPairCoeff_of_morseIndex_eq h₁, signedPairCoeff_of_morseIndex_eq h₂]
   -- The charts and orientations of the product orientation data at `(p₁, p₂)` are the products of
   -- those of the factors (`TauCeti.MorseOrientation.prod_chart`,
