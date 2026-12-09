@@ -72,7 +72,7 @@ theorem isInducing_clopen_basis {ι : Type*} {b : ι → Set X} (hc : ∀ i, IsC
     ho.mem_nhds ((b i).mem_iff_boolIndicator x |>.mp hx)
   have hp : f ⁻¹' {z : ι → Bool | z i = true} ∈ comap f (𝓝 (f x)) :=
     preimage_mem_comap hn
-  simpa only [f, Set.preimage_setOf_eq, ← Set.mem_iff_boolIndicator, Set.setOf_mem_eq] using hp
+  simpa only [f, Set.preimage_ofPred_eq, ← Set.mem_iff_boolIndicator, Set.ofPred_mem_eq] using hp
 
 /-- Every second countable zero dimensional space has a map inducing its topology from Cantor. -/
 theorem exists_isInducing_nat_bool [SecondCountableTopology X] [ZeroDimensionalSpace X] :
