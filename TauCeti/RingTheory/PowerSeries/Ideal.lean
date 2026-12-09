@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
+public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.MvPowerSeries.Ideal
 public import TauCeti.RingTheory.PowerSeries.Basic
 -- Proof-only: coefficients of products of series with coefficients in ideals.
 import Mathlib.RingTheory.PowerSeries.CoeffMulMem
+import Mathlib.Algebra.CharP.Algebra
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.RingTheory.PowerSeries.Inverse
+import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.QuotSMulTop
 -- Proof-only: `prime_C_iff` is the one-variable case of the multivariate statement.
 import TauCeti.RingTheory.MvPowerSeries.Dvd
@@ -49,11 +52,17 @@ truncated rings `R⟦X⟧ ⧸ (X ^ n)`.
 * `PowerSeries.ker_constantCoeff`, `PowerSeries.ker_constantCoeffAlgHom`,
   `PowerSeries.quotientSpanXAlgEquiv`: the constant coefficient, as an `A`-algebra homomorphism
   `S⟦X⟧ →ₐ[A] S`, has kernel `(X)`, giving the `A`-algebra isomorphism `S⟦X⟧ ⧸ (X) ≃ₐ[A] S`.
+  Through it, `S⟦X⟧ ⧸ (X)` has characteristic `p` and is perfect when `S` is.
+* `PowerSeries.quotientSpanXAlgEquiv_comp_mk`, `Polynomial.map_mk_span_X_eq_X_pow_iff`: the
+  constant coefficient is reduction modulo `(X)` followed by this isomorphism, so a polynomial over
+  `S⟦X⟧` is congruent to `X ^ n` modulo `(X)` exactly when its constant coefficients form `X ^ n`.
 * `PowerSeries.isLocalHom_constantCoeff`: the constant coefficient is a local homomorphism.
 * `PowerSeries.ker_map_of_fg`: `ker (map f) = (ker f).map C` when `ker f` is finitely generated.
 * `PowerSeries.mem_map_C_iff_of_fg`, `PowerSeries.isPrime_map_C_of_fg`: for a finitely generated
   ideal `I`, the series in `I.map C` are those with all coefficients in `I`, and `I.map C` is prime
   when `I` is.
+* `PowerSeries.quotientMapCEquiv`: for a finitely generated ideal `I`, reducing coefficients
+  modulo `I` identifies `R⟦X⟧ ⧸ I.map C` with `(R ⧸ I)⟦X⟧`.
 * `PowerSeries.X_pow_mul_mem_map_C_iff`: for any ideal `I`, `X ^ k` is a nonzerodivisor modulo
   `I.map C`.
 * `PowerSeries.prime_C_iff`: `C r` is prime in `R⟦X⟧` if and only if `r` is prime in `R`.
@@ -116,7 +125,43 @@ theorem quotientSpanXAlgEquiv_symm_apply (s : S) :
     (quotientSpanXAlgEquiv A S).symm s = Ideal.Quotient.mk _ (C s) := by
   rw [AlgEquiv.symm_apply_eq, quotientSpanXAlgEquiv_mk, constantCoeff_C]
 
+variable (A S) in
+/-- The constant coefficient factors as reduction modulo `(X)` followed by
+`PowerSeries.quotientSpanXAlgEquiv`. -/
+theorem quotientSpanXAlgEquiv_comp_mk :
+    ((quotientSpanXAlgEquiv A S : (S⟦X⟧ ⧸ Ideal.span {(X : S⟦X⟧)}) →+* S).comp
+      (Ideal.Quotient.mk _)) = constantCoeff :=
+  RingHom.ext quotientSpanXAlgEquiv_mk
+
 end Ring
+
+/-- A polynomial over `S⟦X⟧` is congruent to `X ^ n` modulo `(X)` exactly when its constant
+coefficients form `X ^ n`. -/
+theorem _root_.Polynomial.map_mk_span_X_eq_X_pow_iff {S : Type*} [CommRing S]
+    {Q : Polynomial S⟦X⟧} {n : ℕ} :
+    Q.map (Ideal.Quotient.mk (Ideal.span {(X : S⟦X⟧)})) = Polynomial.X ^ n ↔
+      Q.map constantCoeff = Polynomial.X ^ n := by
+  rw [← quotientSpanXAlgEquiv_comp_mk S S, ← Polynomial.map_map,
+    ← (Polynomial.map_injective
+      (quotientSpanXAlgEquiv S S : (S⟦X⟧ ⧸ Ideal.span {(X : S⟦X⟧)}) →+* S)
+      (quotientSpanXAlgEquiv S S).injective).eq_iff,
+    Polynomial.map_pow, Polynomial.map_X]
+
+section CharP
+
+variable {S : Type*} [CommRing S] (p : ℕ)
+
+/-- The residue ring `S⟦X⟧ ⧸ (X) ≃ S` has the characteristic of `S`. -/
+instance charP_quotient_span_X [CharP S p] : CharP (S⟦X⟧ ⧸ Ideal.span {(X : S⟦X⟧)}) p :=
+  charP_of_injective_ringHom (f := (quotientSpanXAlgEquiv S S).symm.toRingEquiv.toRingHom)
+    (quotientSpanXAlgEquiv S S).symm.injective p
+
+/-- The residue ring `S⟦X⟧ ⧸ (X) ≃ S` is perfect when `S` is. -/
+instance perfectRing_quotient_span_X [PerfectRing S p] :
+    PerfectRing (S⟦X⟧ ⧸ Ideal.span {(X : S⟦X⟧)}) p :=
+  (quotientSpanXAlgEquiv S S).toRingEquiv.symm.toMulEquiv.perfectRing p
+
+end CharP
 
 /-- The constant coefficient is a local homomorphism: a power series is a unit exactly when its
 constant coefficient is. -/
@@ -168,6 +213,26 @@ theorem isPrime_map_C_of_fg {I : Ideal R} [I.IsPrime] (hI : I.FG) :
     (I.map (C : R →+* R⟦X⟧)).IsPrime := by
   rw [← Ideal.mk_ker (I := I), ← ker_map_of_fg _ (by rwa [Ideal.mk_ker])]
   exact RingHom.ker_isPrime _
+
+/-- For a finitely generated ideal `I`, reduction of coefficients modulo `I` identifies
+`R⟦X⟧ ⧸ I.map C` with `(R ⧸ I)⟦X⟧`, as the kernel of the coefficientwise reduction is
+`I.map C`. -/
+noncomputable def quotientMapCEquiv (I : Ideal R) (hI : I.FG) :
+    R⟦X⟧ ⧸ I.map C ≃+* (R ⧸ I)⟦X⟧ :=
+  (Ideal.quotEquivOfEq (by rw [ker_map_of_fg _ (by rwa [Ideal.mk_ker]), Ideal.mk_ker])).trans
+    (RingHom.quotientKerEquivOfSurjective (map_surjective _ Ideal.Quotient.mk_surjective))
+
+/-- `quotientMapCEquiv I hI` sends the class of a series to its reduction modulo `I`. -/
+@[simp]
+theorem quotientMapCEquiv_mk (I : Ideal R) (hI : I.FG) (f : R⟦X⟧) :
+    quotientMapCEquiv I hI (Ideal.Quotient.mk _ f) = map (Ideal.Quotient.mk _) f := by
+  simp [quotientMapCEquiv]
+
+/-- The inverse of `quotientMapCEquiv I hI` sends `X` to the class of `X`. -/
+@[simp]
+theorem quotientMapCEquiv_symm_X (I : Ideal R) (hI : I.FG) :
+    (quotientMapCEquiv I hI).symm X = Ideal.Quotient.mk _ X := by
+  rw [RingEquiv.symm_apply_eq, quotientMapCEquiv_mk, map_X]
 
 /-- A constant power series `C r` is a prime element of `R⟦X⟧` if and only if `r` is a prime
 element of `R`. -/

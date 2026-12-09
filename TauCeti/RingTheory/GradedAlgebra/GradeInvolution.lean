@@ -131,6 +131,20 @@ theorem gradeInvolution_apply_of_mem_one {a : A} (ha : a ∈ 𝒜 1) :
     gradeInvolution 𝒜 a = -a := by
   simpa using gradeInvolution_apply_of_mem ha
 
+variable {𝒜} in
+/-- The `n`-th power of the grade involution acts on an element of parity `i` by the sign
+`(-1) ^ (i * n)`. -/
+theorem gradeInvolution_pow_apply_of_mem {i : ZMod 2} {a : A} (ha : a ∈ 𝒜 i) (n : ℕ) :
+    ((gradeInvolution 𝒜 : A →ₐ[R] A) ^ n) a = ((-1 : ℤˣ) ^ (i * n)) • a := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ', AlgHom.mul_apply, ih, map_zsmul_unit, AlgEquiv.coe_toAlgHom,
+      gradeInvolution_apply_of_mem ha, smul_smul, ← uzpow_add]
+    congr 2
+    push_cast
+    ring
+
 /-- Applying the grade involution twice is the identity. -/
 @[simp]
 theorem gradeInvolution_gradeInvolution (a : A) :

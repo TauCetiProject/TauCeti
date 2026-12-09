@@ -7,7 +7,11 @@ module
 
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.Algebra.BigOperators.Fin
+public import Mathlib.Algebra.GradedMonoid
+public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.RingTheory.MvPolynomial.Rescale
+
+import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 
 /-!
 # Ordered evaluation of polynomials in a noncommutative algebra
@@ -16,9 +20,14 @@ A polynomial in finitely many numbered variables has a canonical linear evaluati
 algebra: evaluate each monomial with the variables in increasing order. This is useful for
 writing polynomial relations in a free associative algebra, before imposing commutation of
 its generators. It agrees with ordinary evaluation in commutative algebras, but is only a
-linear map in general. Rescaling the variables of the polynomial amounts to scaling the
+linear map in general. At a pairwise commuting family it is multiplicative, since it is then
+ordinary evaluation in the commutative subalgebra the family generates.
+Rescaling the variables of the polynomial amounts to scaling the
 evaluation points, without any commutation hypothesis. Next to an element `ε`, ordered evaluation
 only depends on the points next to `ε`, provided the points commute with `ε`.
+
+Ordered evaluation of a weighted homogeneous polynomial at homogeneous elements of a graded
+algebra is homogeneous of the weighted degree.
 -/
 
 public section
@@ -112,6 +121,25 @@ theorem orderedProdEval_eq_aeval {D : Type*} [CommSemiring D] [Algebra R D]
     simp [coe_basisMonomials, aeval_monomial, Fin.prod_ofFn, Finsupp.prod_fintype, Algebra.smul_def]
   exact DFunLike.congr_fun h p
 
+/-- Ordered evaluation of a weighted homogeneous polynomial at homogeneous elements is
+homogeneous of the weighted degree, transported along an additive map of degree monoids. -/
+theorem orderedProdEval_mem_of_isWeightedHomogeneous {M Γ S : Type*} [AddCommMonoid M]
+    [AddCommMonoid Γ] [SetLike S B] [AddSubmonoidClass S B] [SMulMemClass S R B]
+    {𝒜 : Γ → S} [SetLike.GradedMonoid 𝒜] (σ : M →+ Γ) {w : Fin m → M} {x : Fin m → B}
+    (hx : ∀ i, x i ∈ 𝒜 (σ (w i))) {p : MvPolynomial (Fin m) R} {D : M}
+    (hp : p.IsWeightedHomogeneous w D) : orderedProdEval x p ∈ 𝒜 (σ D) := by
+  classical
+  rw [p.as_sum, map_sum]
+  refine sum_mem fun d hd => ?_
+  rw [orderedProdEval_monomial]
+  refine SMulMemClass.smul_mem _ ?_
+  have hprod := SetLike.list_prod_ofFn_mem_graded (A := 𝒜) (fun i => d i • σ (w i))
+    (fun i => x i ^ d i) fun i => SetLike.pow_mem_graded _ (hx i)
+  convert hprod using 2
+  rw [List.sum_ofFn, ← hp (mem_support_iff.mp hd), Finsupp.weight_apply,
+    Finsupp.sum_fintype _ _ (by simp), map_sum]
+  exact Finset.sum_congr rfl fun i _ => map_nsmul σ _ _
+
 /-- An element commuting with every variable value commutes with each ordered evaluation. -/
 theorem commute_orderedProdEval {x : Fin m → B} {c : B} (hc : ∀ t, Commute c (x t))
     (p : MvPolynomial (Fin m) R) : Commute c (orderedProdEval x p) := by
@@ -122,6 +150,18 @@ theorem commute_orderedProdEval {x : Fin m → B} {c : B} (hc : ∀ t, Commute c
       obtain ⟨t, rfl⟩ := List.mem_ofFn.mp hb
       exact (hc t).pow_right _).smul_right r
   | add p q hp hq => simpa only [map_add] using hp.add_right hq
+
+open scoped IsMulCommutative in
+/-- At a pairwise commuting family, ordered evaluation is multiplicative. -/
+theorem orderedProdEval_mul_of_pairwise_commute {x : Fin m → B}
+    (hx : Pairwise fun i j => Commute (x i) (x j)) (p q : MvPolynomial (Fin m) R) :
+    orderedProdEval x (p * q) = orderedProdEval x p * orderedProdEval x q := by
+  have := Algebra.isMulCommutative_adjoin R hx.range_pairwise
+  let z : Fin m → Algebra.adjoin R (Set.range x) := fun i => ⟨x i, Algebra.subset_adjoin ⟨i, rfl⟩⟩
+  have hxz : x = (Algebra.adjoin R (Set.range x)).val ∘ z := rfl
+  rw [hxz, ← AlgHom.map_orderedProdEval, ← AlgHom.map_orderedProdEval,
+    ← AlgHom.map_orderedProdEval, orderedProdEval_eq_aeval, orderedProdEval_eq_aeval,
+    orderedProdEval_eq_aeval, map_mul, map_mul]
 
 /-- Ordered evaluations at two families of points agree next to `ε` if the points agree next
 to `ε` and the points of the second family commute with `ε`. -/

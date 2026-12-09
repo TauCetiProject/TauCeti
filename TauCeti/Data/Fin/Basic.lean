@@ -78,12 +78,15 @@ range, so the value is a `dite` rather than a plain application.
 * `Fin.forall_eq_prod_Iio_iff`, `Fin.forall_eq_sum_Iio_iff`: a family on `Fin k` is the family of
   partial products (sums) over `Finset.Iio` of `f` exactly when it starts at `1` (`0`) and each
   step multiplies by (adds) the corresponding value of `f`.
+* `Fin.partialProd_one`, `Fin.partialSum_one`: the first partial product (sum) of a tuple in a
+  monoid is its first entry.
 * `Fin.partialProd_last_eq_mul_tail`, `Fin.partialProd_last_eq_init_mul`: the final partial
   product of a tuple in a monoid, split at its first or its last entry.
 * `Fin.castSucc_add_one_of_ne_last`, `Fin.castSucc_sub_one_of_ne_zero`: how `Fin.castSucc`
   interacts with the cyclic successor and predecessor.
 * `Fin.castSucc_last_add_one`: adding one to the penultimate index gives the last index.
-* `Fin.zero_sub_one_eq_last`: subtracting one from `0` gives the last index.
+* `Fin.zero_sub_one_eq_last`, `Fin.neg_one_eq_last`: subtracting one from `0`, or negating one,
+  gives the last index.
 * `Fin.succ_sub_one_eq_castSucc`: subtracting one from `i.succ` gives `i.castSucc`.
 * `Fin.eq_castSucc_last_or_eq_last`: an index `≥ n` of `Fin (n + 2)` is the penultimate or the
   last one.
@@ -340,6 +343,13 @@ theorem prod_contractNth_castSucc {M : Type*} [CommMonoid M] {n : ℕ} (j : Fin 
     succAbove_of_le_castSucc _ _ (by simp [le_def]; omega)
   rw [← partialProd_last, ← partialProd_last, partialProd_contractNth, Function.comp_apply,
     hlast]
+
+/-- The first partial product of a tuple is its first entry. -/
+@[to_additive (attr := simp) partialSum_one
+  /-- The first partial sum of a tuple is its first entry. -/]
+theorem partialProd_one {M : Type*} [Monoid M] {n : ℕ} (g : Fin (n + 1) → M) :
+    partialProd g 1 = g 0 := by
+  simpa using partialProd_succ g 0
 
 /-- The final partial product of a tuple is its first entry times the final partial product of
 its tail. -/
@@ -703,6 +713,11 @@ theorem castSucc_sub_one_of_ne_zero {n : ℕ} {i : Fin (n + 1)} (hi : i ≠ 0) :
 /-- Subtracting one from `0` gives the last index. -/
 theorem zero_sub_one_eq_last {n : ℕ} : (0 : Fin (n + 1)) - 1 = last n :=
   (eq_sub_of_add_eq (last_add_one n)).symm
+
+/-- In `Fin (n + 1)`, `-1` is the last index. It is not a simp lemma: rewriting `-1` in every
+`Fin (n + 1)` would change the simp normal form of existing proofs. -/
+theorem neg_one_eq_last {n : ℕ} : (-1 : Fin (n + 1)) = last n :=
+  (neg_eq_iff_eq_neg.1 (neg_last n)).symm
 
 /-- Subtracting one from a successor gives the corresponding `Fin.castSucc`. -/
 @[simp]

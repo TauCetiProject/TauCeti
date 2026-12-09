@@ -25,6 +25,22 @@ attained on a cycle of length at most the number of indices. No irreducibility i
 The extraction argument subtracts the original mean from each arc, extracts a nonnegative
 simple cycle, and translates back. Finiteness is required only when taking the maximum,
 not when extracting the simple cycle.
+
+For `k ≠ 0`, the maximum cycle mean of the max-plus power `mpPow A k` is `k` times that of `A`,
+and the bounds on the cycle means correspond in the same way
+(`Matrix.isGreatest_cycleMeans_mpPow_iff`, `Matrix.nsmul_mem_upperBounds_cycleMeans_mpPow_iff`).
+The proofs compare diagonal entries through `mpPow (mpPow A k) m = mpPow A (k * m)`, without
+unfolding the closed walks of `mpPow A k` into walks of `A`. In particular the powers of a matrix
+with maximum cycle mean `0` again have maximum cycle mean `0`, so results about such normalized
+matrices apply to them.
+
+## References
+
+* F. Baccelli, G. Cohen, G. J. Olsder and J.-P. Quadrat, *Synchronization and Linearity: An
+  Algebra for Discrete Event Systems*, Wiley, 1992, §3.2.4.
+* J. van der Woude and G. J. Olsder, *On a proof of the general version of the spectral theorem
+  in max-plus algebra*, Proceedings of the 44th IEEE Conference on Decision and Control, 2005,
+  pp. 7804–7809.
 -/
 
 public section
@@ -68,6 +84,20 @@ theorem exists_injective_cycleWeight_nonneg (A : Matrix n n R) {k : ℕ}
       using hweight
 
 end Extraction
+
+section Attained
+
+variable [AddCommMonoid R] [LinearOrder R] [IsOrderedAddMonoid R]
+
+/-- If a diagonal entry of a positive max-plus power is its exponent times `μ`, then `μ` is a
+cycle mean. -/
+theorem mem_cycleMeans_of_mpPow_apply_self_eq [Fintype n] [DecidableEq n]
+    (A : Matrix n n (WithBot R)) {k : ℕ} {i : n} {μ : R}
+    (h : A.mpPow (k + 1) i i = ↑((k + 1) • μ)) : μ ∈ A.cycleMeans := by
+  obtain ⟨c, -, hc⟩ := A.exists_cycleWeight_eq_mpPow_apply_self k i
+  exact (A.mem_cycleMeans_iff μ).mpr ⟨k, c, hc.trans h⟩
+
+end Attained
 
 section Power
 
@@ -181,6 +211,12 @@ theorem mpPow_apply_self_le_nsmul [Fintype n] [DecidableEq n]
   rw [← A.cycleWeight_init w (hlast.trans hfirst.symm)]
   exact (A.mem_upperBounds_cycleMeans_iff μ).mp hμ k _
 
+/-- If `0` bounds the cycle means, every diagonal entry of a positive max-plus power is at most
+`0`: every closed walk has nonpositive weight. -/
+theorem mpPow_succ_apply_self_nonpos [Fintype n] [DecidableEq n] {A : Matrix n n (WithBot R)}
+    (h0 : 0 ∈ upperBounds A.cycleMeans) (k : ℕ) (i : n) : A.mpPow (k + 1) i i ≤ 0 := by
+  simpa using A.mpPow_apply_self_le_nsmul h0 k i
+
 /-- A max-plus matrix has a cycle mean exactly when some diagonal entry of a positive max-plus
 power is finite. -/
 theorem cycleMeans_nonempty_iff [Fintype n] [DecidableEq n] (A : Matrix n n (WithBot R)) :
@@ -229,5 +265,76 @@ theorem isGreatest_normalized_mpPow_diagonal [Fintype n] [DecidableEq n]
   have hle := A.mpPow_apply_self_le_nsmul hμ.2 k i
   rw [hi, WithBot.coe_le_coe] at hle
   exact (nsmul_le_nsmul_iff_right (Nat.succ_ne_zero k)).mp hle
+
+section MpPow
+
+variable [Fintype n] [DecidableEq n]
+
+/-- For `k ≠ 0`, every diagonal entry of a positive max-plus power of `mpPow A k` is bounded by
+its length times `k • μ`, for any upper bound `μ` on the cycle means of `A`. -/
+theorem mpPow_mpPow_apply_self_le_nsmul (A : Matrix n n (WithBot R)) {μ : R}
+    (hμ : μ ∈ upperBounds A.cycleMeans) {k : ℕ} (hk : k ≠ 0) (m : ℕ) (i : n) :
+    (A.mpPow k).mpPow (m + 1) i i ≤ ↑((m + 1) • k • μ) := by
+  rw [← mpPow_mul, smul_smul, mul_comm (m + 1),
+    ← Nat.sub_one_add_one (mul_ne_zero hk m.add_one_ne_zero)]
+  exact A.mpPow_apply_self_le_nsmul hμ _ i
+
+/-- For `k ≠ 0`, `k • μ` bounds the cycle means of the max-plus power `mpPow A k` if and only if
+`μ` bounds those of `A`. -/
+theorem nsmul_mem_upperBounds_cycleMeans_mpPow_iff (A : Matrix n n (WithBot R)) {k : ℕ}
+    (hk : k ≠ 0) (μ : R) :
+    k • μ ∈ upperBounds (A.mpPow k).cycleMeans ↔ μ ∈ upperBounds A.cycleMeans := by
+  constructor
+  · intro h
+    refine A.mem_upperBounds_cycleMeans_of_mpPow_apply_self_le fun m i ↦ ?_
+    have hle := (A.mpPow (m + 1)).nsmul_apply_self_le_mpPow_apply_self k i
+    rw [mpPow_right_comm A (m + 1) k] at hle
+    replace hle := hle.trans ((A.mpPow k).mpPow_apply_self_le_nsmul h m i)
+    generalize A.mpPow (m + 1) i i = a at hle ⊢
+    induction a using WithBot.recBotCoe with
+    | bot => exact bot_le
+    | coe v =>
+      rw [← WithBot.coe_nsmul, WithBot.coe_le_coe, smul_comm] at hle
+      exact WithBot.coe_le_coe.mpr ((nsmul_le_nsmul_iff_right hk).mp hle)
+  · exact fun h ↦ (A.mpPow k).mem_upperBounds_cycleMeans_of_mpPow_apply_self_le
+      (A.mpPow_mpPow_apply_self_le_nsmul h hk)
+
+/-- For `k ≠ 0`, the maximum cycle mean of the max-plus power `mpPow A k` is `k • μ` if and only
+if the maximum cycle mean of `A` is `μ`. -/
+theorem isGreatest_cycleMeans_mpPow_iff (A : Matrix n n (WithBot R)) {k : ℕ} (hk : k ≠ 0)
+    (μ : R) : IsGreatest (A.mpPow k).cycleMeans (k • μ) ↔ IsGreatest A.cycleMeans μ := by
+  have hbound := A.nsmul_mem_upperBounds_cycleMeans_mpPow_iff hk μ
+  refine ⟨fun h ↦ ⟨?_, hbound.mp h.2⟩, fun h ↦ ⟨?_, hbound.mpr h.2⟩⟩
+  · -- a closed walk of `mpPow A k` of mean `k • μ` bounds a diagonal entry of
+    -- `mpPow A (k * (m + 1))` from below by `(k * (m + 1)) • μ`, its upper bound by `μ`
+    obtain ⟨m, c, hc⟩ := ((A.mpPow k).mem_cycleMeans_iff _).mp h.1
+    have hle := (A.mpPow k).cycleWeight_le_mpPow_apply_self c
+    rw [hc] at hle
+    have heq := le_antisymm (A.mpPow_mpPow_apply_self_le_nsmul (hbound.mp h.2) hk m (c 0)) hle
+    rw [← mpPow_mul, smul_smul, mul_comm (m + 1),
+      ← Nat.sub_one_add_one (mul_ne_zero hk m.add_one_ne_zero)] at heq
+    exact A.mem_cycleMeans_of_mpPow_apply_self_eq heq
+  · -- a closed walk of `A` of mean `μ`, taken `k` times, bounds a diagonal entry of
+    -- `mpPow (mpPow A k) (m + 1)` from below by `(m + 1) • k • μ`, its upper bound by `k • μ`
+    obtain ⟨m, c, hc⟩ := (A.mem_cycleMeans_iff μ).mp h.1
+    have hle := A.cycleWeight_le_mpPow_apply_self c
+    have hpow := (A.mpPow (m + 1)).nsmul_apply_self_le_mpPow_apply_self k (c 0)
+    rw [mpPow_right_comm A (m + 1) k] at hpow
+    refine (A.mpPow k).mem_cycleMeans_of_mpPow_apply_self_eq (le_antisymm
+      ((A.mpPow k).mpPow_apply_self_le_nsmul (hbound.mpr h.2) m (c 0)) ?_)
+    rw [smul_comm, WithBot.coe_nsmul, ← hc]
+    exact (nsmul_le_nsmul_right hle k).trans hpow
+
+/-- For `k ≠ 0`, the max-plus power `mpPow A k` has a cycle mean if and only if `A` has one. -/
+theorem cycleMeans_mpPow_nonempty_iff (A : Matrix n n (WithBot R)) {k : ℕ} (hk : k ≠ 0) :
+    (A.mpPow k).cycleMeans.Nonempty ↔ A.cycleMeans.Nonempty := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · obtain ⟨ν, hν, -⟩ := (A.mpPow k).exists_isGreatest_cycleMeans h
+    rw [← mul_div_cancel₀ ν (Nat.cast_ne_zero.mpr hk : (k : R) ≠ 0), ← nsmul_eq_mul] at hν
+    exact ⟨_, ((A.isGreatest_cycleMeans_mpPow_iff hk _).mp hν).1⟩
+  · obtain ⟨μ, hμ, -⟩ := A.exists_isGreatest_cycleMeans h
+    exact ⟨_, ((A.isGreatest_cycleMeans_mpPow_iff hk μ).mpr hμ).1⟩
+
+end MpPow
 
 end Matrix
