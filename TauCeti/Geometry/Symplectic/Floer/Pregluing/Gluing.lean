@@ -12,7 +12,6 @@ import TauCeti.Analysis.Sobolev.Cylinder.Regularity
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Regularity
 import TauCeti.Topology.Instances.Real.Periodic
-import TauCeti.Topology.UniformSpace.UniformConvergence.Rate
 
 /-!
 # Gluing broken Floer cylinders
@@ -421,6 +420,12 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglue (ω : SymplecticF
       (∀ z, ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) w z = 0) ∧
       ∀ z, ‖w z - preglue x u v R z‖ ≤ C' * Real.exp (-(κ * R)) := by
   -- This is the case of the cylindrical data along every `w_R`.
+  have hℓ' : ((1 : ℕ∞) : WithTop ℕ∞) ≤ ℓ := by exact_mod_cast hℓ
+  have h2 : (2 : ℕ∞) ≤ ℓ + 1 := by
+    calc (2 : ℕ∞) = 1 + 1 := by norm_num
+      _ ≤ ℓ + 1 := by gcongr
+  obtain ⟨_, -, -, -, -, -, hG, -⟩ := exists_floer_hypotheses_preglue ω (hJ.of_le hℓ')
+    (hH.of_le (WithTop.coe_le_coe.2 h2)) hHp hx hxp (hu.of_le hℓ') (hv.of_le hℓ') huB hvB hJ' hG'
   have hpt₂ : ContDiff ℝ ⊤ fun q : (ℝ × ℝ) × V ↦ (q.1.2, q.2) :=
     contDiff_fst.snd.prodMk contDiff_snd
   exact ω.exists_eventually_exists_floerOperator_eq_zero_preglue_of_eventually_eq hp hpt hℓ
@@ -434,8 +439,7 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglue (ω : SymplecticF
       hH.comp (contDiff_snd.prodMap contDiff_id)⟩)
     (.of_forall fun _ _ t ↦ ⟨hJp t, rfl, hHp t⟩) (.of_forall fun _ z y ↦ hJ2 z.2 y)
     (.of_forall fun _ z y ↦ ⟨hJC z.2 y, hJ' z.2 y, hJ'K z.2 y⟩) (.of_forall fun _ z ↦ hJ'L z.2)
-    (.of_forall fun _ z y ↦ ⟨by rw [funext (floerZerothOrder_cylindrical ω J H z)]; exact hG' z.2 y,
-      hG'K z.2 y⟩) (.of_forall fun _ z ↦ hG'L z.2)
+    (.of_forall fun _ z y ↦ ⟨hG z y, hG'K z.2 y⟩) (.of_forall fun _ z ↦ hG'L z.2)
 
 /-- **The glued solutions are transversal.** Under the hypotheses of
 `TauCeti.SymplecticForm.exists_eventually_exists_norm_le_ae_floer_preglue_add`, there are constants

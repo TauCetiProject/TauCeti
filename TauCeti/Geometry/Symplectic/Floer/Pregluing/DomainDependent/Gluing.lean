@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Newton
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Regularity
-import TauCeti.Topology.UniformSpace.UniformConvergence.Rate
 
 /-!
 # Gluing cylinders with domain-dependent Floer data
@@ -59,10 +58,12 @@ inputs of the gluing theorem and assembles it.
   is the gluing of a Floer cylinder to the output end of a continuation cylinder, or of the capped
   pair of pants read on the cylinder.
 
-The theorems for the cylindrical datum `K = H_t dt` are `TauCeti.SymplecticForm.`
-`exists_eventually_memLp_and_eLpNorm_floerOperator_preglue_le_of_floerOperator_eq_zero`,
-`TauCeti.SymplecticForm.exists_eventually_exists_norm_le_ae_floer_preglue_add` and
-`TauCeti.SymplecticForm.exists_eventually_exists_floerOperator_eq_zero_preglue`. The uniqueness of
+The theorems for the cylindrical datum `K = H_t dt` are the case of constant data: the error
+estimate `TauCeti.SymplecticForm.`
+`exists_eventually_memLp_and_eLpNorm_floerOperator_preglue_le_of_floerOperator_eq_zero` in this
+file, and `TauCeti.SymplecticForm.exists_eventually_exists_norm_le_ae_floer_preglue_add` and
+`TauCeti.SymplecticForm.exists_eventually_exists_floerOperator_eq_zero_preglue` in
+`TauCeti.Geometry.Symplectic.Floer.Pregluing.Gluing`. The uniqueness of
 the glued solutions near `w_R`, and the identification of every solution near the broken
 configuration with one of them, are not treated here.
 
@@ -78,31 +79,6 @@ public section
 
 open Filter Set Function MeasureTheory ContinuousLinearMap
 open scoped ENNReal NNReal Topology
-
-namespace TauCeti.Floer
-
-/-- Maps `u` and `v` that converge in `C¹` to a loop `x` with `t`-derivatives `L t`, at the rates
-`C e^{-κ s}` as `s → +∞` and `C e^{κ s}` as `s → -∞` for `κ > 0`, converge uniformly in `t`,
-together with their derivatives. These are the end hypotheses of the linear gluing estimates, such
-as `TauCeti.SymplecticForm.eventually_exists_rightInverse_floerSobolevOperator_preglue`. -/
-theorem tendstoUniformly_ends_of_exp {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    {x : ℝ → V} {L : ℝ → ℝ × ℝ →L[ℝ] V} {u v : ℝ × ℝ → V} {C κ : ℝ} (hκ : 0 < κ)
-    (hux : ∀ᶠ s in atTop, ∀ t, ‖u (s, t) - x t‖ ≤ C * Real.exp (-(κ * s)))
-    (hdux : ∀ᶠ s in atTop, ∀ t, ‖fderiv ℝ u (s, t) - L t‖ ≤ C * Real.exp (-(κ * s)))
-    (hvx : ∀ᶠ s in atBot, ∀ t, ‖v (s, t) - x t‖ ≤ C * Real.exp (κ * s))
-    (hdvx : ∀ᶠ s in atBot, ∀ t, ‖fderiv ℝ v (s, t) - L t‖ ≤ C * Real.exp (κ * s)) :
-    TendstoUniformly (fun s t ↦ u (s, t)) x atTop ∧
-      TendstoUniformly (fun s t ↦ fderiv ℝ u (s, t)) L atTop ∧
-      TendstoUniformly (fun s t ↦ v (s, t)) x atBot ∧
-      TendstoUniformly (fun s t ↦ fderiv ℝ v (s, t)) L atBot :=
-  have hexp := Real.tendsto_const_mul_exp_neg_mul_atTop C hκ
-  have hexp' := Real.tendsto_const_mul_exp_mul_atBot C hκ
-  ⟨tendstoUniformly_of_eventually_norm_sub_le hexp hux,
-    tendstoUniformly_of_eventually_norm_sub_le hexp hdux,
-    tendstoUniformly_of_eventually_norm_sub_le hexp' hvx,
-    tendstoUniformly_of_eventually_norm_sub_le hexp' hdvx⟩
-
-end TauCeti.Floer
 
 namespace TauCeti.SymplecticForm
 
@@ -217,6 +193,44 @@ theorem exists_eventually_memLp_and_eLpNorm_floerOperator_preglue_le_of_eventual
       (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right (le_max_left C' 0)
         (Real.exp_pos _).le)))
   exact ⟨hle.trans_lt ENNReal.ofReal_lt_top, ENNReal.toReal_le_of_le_ofReal (by positivity) hle⟩
+
+/-- **The pre-gluing error lies in `Lᵖ`.** Under the hypotheses of `TauCeti.SymplecticForm.`
+`exists_eventually_eLpNorm_floerOperator_preglue_le_of_floerOperator_eq_zero`, for every large
+gluing parameter `R` and every `1 ≤ p ≤ ∞` the Floer operator of the pre-glued map `w_R` lies in
+`Lᵖ` of the strip `ℝ × [0, 1]`, with `‖F(w_R)‖_{Lᵖ} ≤ C' e^{-κ R}`. This is the case of constant
+data of `TauCeti.SymplecticForm.`
+`exists_eventually_memLp_and_eLpNorm_floerOperator_preglue_le_of_eventually_eq`. -/
+theorem exists_eventually_memLp_and_eLpNorm_floerOperator_preglue_le_of_floerOperator_eq_zero
+    (ω : SymplecticForm V) {C κ : ℝ} (hH : ContDiff ℝ 2 (uncurry H)) (hJ : Continuous (uncurry J))
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hκ : 0 < κ)
+    (huc : Continuous u) (hvc : Continuous v)
+    (hud : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, DifferentiableAt ℝ u (s, t))
+    (hu : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖u (s, t) - x t‖ ≤ C * Real.exp (-(κ * s)))
+    (hdu : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ u (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
+        C * Real.exp (-(κ * s)))
+    (hvd : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, DifferentiableAt ℝ v (s, t))
+    (hv : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * Real.exp (κ * s))
+    (hdv : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
+        C * Real.exp (κ * s))
+    (huF : ∀ z ∈ univ ×ˢ Icc (0 : ℝ) 1,
+      ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u z = 0)
+    (hvF : ∀ z ∈ univ ×ˢ Icc (0 : ℝ) 1,
+      ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v z = 0) :
+    ∃ C', ∀ᶠ R in atTop, ∀ p : ℝ≥0∞, 1 ≤ p →
+      MemLp (ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) (preglue x u v R)) p
+          (volume.restrict (univ ×ˢ Icc (0 : ℝ) 1)) ∧
+        (eLpNorm (ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
+          (preglue x u v R)) p (volume.restrict (univ ×ˢ Icc (0 : ℝ) 1))).toReal ≤
+        C' * Real.exp (-(κ * R)) :=
+  ω.exists_eventually_memLp_and_eLpNorm_floerOperator_preglue_le_of_eventually_eq
+    (Ju := fun p ↦ J p.2) (Ksu := fun _ _ ↦ 0) (Ktu := fun p ↦ H p.2) (Jv := fun p ↦ J p.2)
+    (Ksv := fun _ _ ↦ 0) (Ktv := fun p ↦ H p.2) (Jg := fun _ p ↦ J p.2) (Ksg := fun _ _ _ ↦ 0)
+    (Ktg := fun _ p ↦ H p.2) hH hJ hx hκ huc hvc hud hu hdu hvd hv hdv
+    (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩) (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩)
+    (eventually_cylindricalData_translate J H).1 (eventually_cylindricalData_translate J H).2
+    huF hvF
 
 /-! ### Gluing -/
 
@@ -349,9 +363,7 @@ private theorem newton_hypotheses_of_contDiff (ω : SymplecticForm V) {ℓ : ℕ
   have hJ1 : ContDiff ℝ 1 fun y : (ℝ × ℝ) × V ↦ J y.1 y.2 := hJ.of_le hℓ'
   have hXs := ω.contDiff_hamiltonianVectorField_uncurry (n := 1) (hKs.of_le h2)
   have hXt := ω.contDiff_hamiltonianVectorField_uncurry (n := 1) (hKt.of_le h2)
-  -- The zeroth-order term `-X_{K_s} - J X_{K_t}` is jointly `C¹`.
-  have hG1 : ContDiff ℝ 1 fun y : (ℝ × ℝ) × V ↦ ω.floerZerothOrder J Ks Kt y.1 y.2 := by
-    simpa only [floerZerothOrder_def] using hXs.neg.sub (hJ1.clm_apply hXt)
+  have hG1 := ω.contDiff_uncurry_floerZerothOrder (n := 1) hJ1 (hKs.of_le h2) (hKt.of_le h2)
   refine ⟨⟨hJ1.continuous, hG1.continuous, ?_, ?_⟩, fun z y ↦ ⟨?_, ?_⟩⟩
   · simpa only [uncurry_def, fun z y ↦ (hJ' z y).fderiv] using continuous_fderiv_slice_right hJ1
   · simpa only [uncurry_def, fun z y ↦ (hG' z y).fderiv] using continuous_fderiv_slice_right hG1
@@ -423,16 +435,13 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglue_of_eventually_eq
     calc (2 : WithTop ℕ∞) = ((1 : ℕ∞) : WithTop ℕ∞) + 1 := by norm_num
       _ ≤ _ := add_le_add_left hℓ' 1
   -- The continuity hypotheses of the Newton iteration follow from the smoothness of the data.
+  have hN := (hgs.and (hgJ.and hgG)).mono fun R ⟨⟨hJs, hKs, hKt⟩, hJR, hGR⟩ ↦
+    newton_hypotheses_of_contDiff ω hℓ hJs hKs hKt (fun z y ↦ (hJR z y).2.1)
+      (fun z y ↦ (hGR z y).1)
   obtain ⟨C', hC'⟩ := ω.exists_eventually_exists_norm_le_ae_floer_preglue_add_of_eventually_eq hp
     hpt (hJ.of_le hℓ') (hH.of_le h2) hJp hHp hx hxp (hu.of_le hℓ') (hv.of_le hℓ') hκ hux hdux hvx
-    hdvx huB hvB hdu hdv hgu hgv huF hvF hQu hQv
-    (by filter_upwards [hgs, hgJ, hgG] with R ⟨hJs, hKs, hKt⟩ hJR hGR
-        exact (newton_hypotheses_of_contDiff ω hℓ hJs hKs hKt (fun z y ↦ (hJR z y).2.1)
-          (fun z y ↦ (hGR z y).1)).1)
-    hgJ hgJ'L hgG hgG'L
-    (by filter_upwards [hgs, hgJ, hgG] with R ⟨hJs, hKs, hKt⟩ hJR hGR
-        exact (newton_hypotheses_of_contDiff ω hℓ hJs hKs hKt (fun z y ↦ (hJR z y).2.1)
-          (fun z y ↦ (hGR z y).1)).2)
+    hdvx huB hvB hdu hdv hgu hgv huF hvF hQu hQv (hN.mono fun _ h ↦ h.1) hgJ hgJ'L hgG hgG'L
+    (hN.mono fun _ h ↦ h.2)
   refine ⟨‖continuousValue (V := V) p‖ * C', (hC'.and (hgs.and (hgp.and hgJ2))).mono
     fun R ⟨⟨ξ, hξn, hξ⟩, ⟨hJs, hKs, hKt⟩, hper, hJ2⟩ ↦ ?_⟩
   -- The pre-glued map is `C^ℓ` and of period one in `t`, as `x`, `u` and `v` are.
@@ -457,8 +466,8 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglue_of_eventually_eq
     _ = _ := by ring
 
 /-- **Gluing a Floer cylinder to the negative end of domain-dependent data.** Let `2 < p < ∞` and
-`1 ≤ ℓ`. Let `J` be a `C^ℓ` family of almost complex structures and `H` a `C^(ℓ+1)` Hamiltonian,
-both of period one in `t`, and let `x` be an orbit of `X_{H_t}` of period one. Let `u` be a Floer
+`1 ≤ ℓ`. Let `J` be a `C^ℓ` family of endomorphisms and `H` a `C^(ℓ+1)` Hamiltonian, both of
+period one in `t`, and let `x` be an orbit of `X_{H_t}` of period one. Let `u` be a Floer
 cylinder of the datum `K = H_t dt` and `v` a solution of the Floer equation of data
 `D = (J_v, K_s^v, K_t^v)` that are the cylindrical data `(J_t, 0, H_t)` for large `-s`, such as a
 continuation cylinder or the capped pair of pants read on the cylinder. Suppose that `u` and `v`

@@ -14,6 +14,8 @@ import Mathlib.Topology.Instances.Real.Lemmas
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
 import TauCeti.Analysis.Sobolev.Strip.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
+import TauCeti.Topology.UniformSpace.UniformConvergence.Rate
 
 /-!
 # Pre-gluing Floer cylinders broken at an orbit
@@ -77,7 +79,8 @@ which needs the error `F(w_R)` to be small. This file proves that it is.
   (`TauCeti.SymplecticForm.`
   `exists_eventually_eLpNorm_floerOperator_preglue_le_of_floerOperator_eq_zero`); in particular
   the error lies in `Lᵖ` (`TauCeti.SymplecticForm.`
-  `exists_eventually_memLp_and_eLpNorm_floerOperator_preglue_le_of_floerOperator_eq_zero`).
+  `exists_eventually_memLp_and_eLpNorm_floerOperator_preglue_le_of_floerOperator_eq_zero`, in
+  `TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.Gluing`).
   This is the form of the error that the Newton iteration in `W^{1,p}` consumes. The error is
   measurable because the Floer operator of a continuous map is
   (`TauCeti.SymplecticForm.aestronglyMeasurable_floerOperator`).
@@ -499,6 +502,27 @@ theorem exists_eventually_forall_norm_fderiv_preglue_le {X : ℝ → V}
         ((hs₂ (ζ.1 - 2 * R) (by linarith) ζ.2 hζ₂).trans (hCe (by nlinarith)))
         (norm_nonneg _) (le_max_right _ _)
 
+/-- Maps `u` and `v` that converge in `C¹` to a loop `x` with `t`-derivatives `L t`, at the rates
+`C e^{-κ s}` as `s → +∞` and `C e^{κ s}` as `s → -∞` for `κ > 0`, converge uniformly in `t`,
+together with their derivatives. These are the end hypotheses of the linear gluing estimates, such
+as `TauCeti.SymplecticForm.eventually_exists_rightInverse_floerSobolevOperator_preglue`. -/
+theorem tendstoUniformly_ends_of_exp
+    {x : ℝ → V} {L : ℝ → ℝ × ℝ →L[ℝ] V} {u v : ℝ × ℝ → V} {C κ : ℝ} (hκ : 0 < κ)
+    (hux : ∀ᶠ s in atTop, ∀ t, ‖u (s, t) - x t‖ ≤ C * Real.exp (-(κ * s)))
+    (hdux : ∀ᶠ s in atTop, ∀ t, ‖fderiv ℝ u (s, t) - L t‖ ≤ C * Real.exp (-(κ * s)))
+    (hvx : ∀ᶠ s in atBot, ∀ t, ‖v (s, t) - x t‖ ≤ C * Real.exp (κ * s))
+    (hdvx : ∀ᶠ s in atBot, ∀ t, ‖fderiv ℝ v (s, t) - L t‖ ≤ C * Real.exp (κ * s)) :
+    TendstoUniformly (fun s t ↦ u (s, t)) x atTop ∧
+      TendstoUniformly (fun s t ↦ fderiv ℝ u (s, t)) L atTop ∧
+      TendstoUniformly (fun s t ↦ v (s, t)) x atBot ∧
+      TendstoUniformly (fun s t ↦ fderiv ℝ v (s, t)) L atBot :=
+  have hexp := Real.tendsto_const_mul_exp_neg_mul_atTop C hκ
+  have hexp' := Real.tendsto_const_mul_exp_mul_atBot C hκ
+  ⟨tendstoUniformly_of_eventually_norm_sub_le hexp hux,
+    tendstoUniformly_of_eventually_norm_sub_le hexp hdux,
+    tendstoUniformly_of_eventually_norm_sub_le hexp' hvx,
+    tendstoUniformly_of_eventually_norm_sub_le hexp' hdvx⟩
+
 end Floer
 
 /-! ### The error of the pre-glued map -/
@@ -897,43 +921,6 @@ theorem exists_eventually_eLpNorm_floerOperator_preglue_le_of_floerOperator_eq_z
   · rw [indicator_of_notMem hzN]
     exact ω.floerOperator_preglue_eq_zero J H x R (fun _ ↦ huF _ (by simpa using hz))
       (fun _ ↦ hvF _ (by simpa using hz)) fun h ↦ hzN ⟨h, hz.2⟩
-
-/-- **The pre-gluing error lies in `Lᵖ`.** Under the hypotheses of `TauCeti.SymplecticForm.`
-`exists_eventually_eLpNorm_floerOperator_preglue_le_of_floerOperator_eq_zero`, for every large
-gluing parameter `R` and every `1 ≤ p ≤ ∞` the Floer operator of the pre-glued map `w_R` lies in
-`Lᵖ` of the strip `ℝ × [0, 1]`, with `‖F(w_R)‖_{Lᵖ} ≤ C' e^{-κ R}`. -/
-theorem exists_eventually_memLp_and_eLpNorm_floerOperator_preglue_le_of_floerOperator_eq_zero
-    (ω : SymplecticForm V)
-    {J : ℝ → V → V →L[ℝ] V} {H : ℝ → V → ℝ} {x : ℝ → V} {u v : ℝ × ℝ → V} {C κ : ℝ}
-    (hH : ContDiff ℝ 2 (uncurry H)) (hJ : Continuous (uncurry J))
-    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hκ : 0 < κ)
-    (huc : Continuous u) (hvc : Continuous v)
-    (hud : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, DifferentiableAt ℝ u (s, t))
-    (hu : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖u (s, t) - x t‖ ≤ C * Real.exp (-(κ * s)))
-    (hdu : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖fderiv ℝ u (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
-        C * Real.exp (-(κ * s)))
-    (hvd : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, DifferentiableAt ℝ v (s, t))
-    (hv : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * Real.exp (κ * s))
-    (hdv : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
-        C * Real.exp (κ * s))
-    (huF : ∀ z ∈ univ ×ˢ Icc (0 : ℝ) 1,
-      ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u z = 0)
-    (hvF : ∀ z ∈ univ ×ˢ Icc (0 : ℝ) 1,
-      ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v z = 0) :
-    ∃ C', ∀ᶠ R in atTop, ∀ p : ℝ≥0∞, 1 ≤ p →
-      MemLp (ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) (preglue x u v R)) p
-          (volume.restrict (univ ×ˢ Icc (0 : ℝ) 1)) ∧
-        (eLpNorm (ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
-          (preglue x u v R)) p (volume.restrict (univ ×ˢ Icc (0 : ℝ) 1))).toReal ≤
-        C' * Real.exp (-(κ * R)) := by
-  obtain ⟨C', hC'⟩ := ω.exists_eventually_eLpNorm_floerOperator_preglue_le_of_floerOperator_eq_zero
-    hH hJ hx hκ huc hvc hud hu hdu hvd hv hdv huF hvF
-  refine ⟨max C' 0, hC'.mono fun R hR p hp ↦ ?_⟩
-  have hle := (hR p hp).trans (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right
-    (le_max_left C' 0) (Real.exp_pos _).le))
-  exact ⟨hle.trans_lt ENNReal.ofReal_lt_top, ENNReal.toReal_le_of_le_ofReal (by positivity) hle⟩
 
 end SymplecticForm
 
