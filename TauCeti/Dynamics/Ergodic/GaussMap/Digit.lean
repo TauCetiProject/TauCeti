@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.ContinuedFractions.Computation.Basic
 public import TauCeti.Dynamics.Ergodic.GaussMap
 import TauCeti.Algebra.ContinuedFractions.Euclidean
+import TauCeti.NumberTheory.Real.Irrational
 
 /-!
 # The digits of the Gauss map
@@ -27,9 +28,9 @@ equal to `0` is `0`.
 * `TauCeti.gaussDigit_zero`: digit `0` of `x` is `⌊x⁻¹⌋₊`.
 * `TauCeti.gaussDigit_gaussMap`: digit `n` of `T x` is digit `n + 1` of `x`.
 * `Irrational.gaussDigit_pos`: on an irrational `x ∈ [0, 1]`, each digit is positive.
-* `Irrational.of_partDens_get?_eq_gaussDigit_fract`: for each irrational `v`, the partial
+* `Irrational.partDens_get?_eq_some_gaussDigit_fract`: for each irrational `v`, the partial
   denominator `n` of `GenContFract.of v` is `some` of the digit `n` of `Int.fract v`.
-* `Irrational.of_partDens_get?_eq_gaussDigit`: for an irrational `x ∈ [0, 1]`, the partial
+* `Irrational.partDens_get?_eq_some_gaussDigit`: for an irrational `x ∈ [0, 1]`, the partial
   denominator `n` of `GenContFract.of x` is `some` of the digit `n` of `x`.
 
 ## References
@@ -74,28 +75,27 @@ theorem _root_.Irrational.gaussDigit_pos {x : ℝ} (hx : Irrational x) (h0 : 0 �
 
 /-- For an irrational `v`, the partial denominator `n` of `GenContFract.of v` is `some` of the
 digit `n` of `Int.fract v`. -/
-theorem _root_.Irrational.of_partDens_get?_eq_gaussDigit_fract {v : ℝ} (hv : Irrational v)
+theorem _root_.Irrational.partDens_get?_eq_some_gaussDigit_fract {v : ℝ} (hv : Irrational v)
     (n : ℕ) : (of v).partDens.get? n = some (gaussDigit (Int.fract v) n : ℝ) := by
-  have hfract : ∀ {w : ℝ}, Irrational w → Irrational (Int.fract w) := fun hw ↦ by
-    rw [← Int.self_sub_floor]
-    exact hw.sub_intCast _
   induction n generalizing v with
   | zero =>
-    -- `Stream'.Seq.head s` is `s.get? 0` by definition, so `of_s_head` gives the entry `0`.
-    rw [GenContFract.partDen_eq_s_b (GenContFract.of_s_head (hfract hv).ne_zero),
-      gaussDigit_zero, natCast_floor_eq_intCast_floor (inv_nonneg.2 (Int.fract_nonneg v))]
+    -- `Stream'.Seq.head s` is `s.get? 0` by definition; Mathlib has no lemma that states it.
+    have hs : (of v).s.get? 0 = some ⟨1, ⌊(Int.fract v)⁻¹⌋⟩ :=
+      GenContFract.of_s_head hv.fract.ne_zero
+    rw [GenContFract.partDen_eq_s_b hs, gaussDigit_zero,
+      natCast_floor_eq_intCast_floor (inv_nonneg.2 (Int.fract_nonneg v))]
   | succ n ih =>
-    rw [GenContFract.of_partDens_get?_succ, ih (hfract hv).inv, ← gaussMap_apply,
+    rw [GenContFract.of_partDens_get?_succ, ih hv.fract.inv, ← gaussMap_apply,
       gaussDigit_gaussMap]
 
 /-- For an irrational `x ∈ [0, 1]`, the partial denominator `n` of `GenContFract.of x` is `some`
 of the digit `n` of `x`. -/
-theorem _root_.Irrational.of_partDens_get?_eq_gaussDigit {x : ℝ} (hx : Irrational x)
+theorem _root_.Irrational.partDens_get?_eq_some_gaussDigit {x : ℝ} (hx : Irrational x)
     (h0 : 0 ≤ x) (h1 : x ≤ 1) (n : ℕ) : (of x).partDens.get? n = some (gaussDigit x n : ℝ) := by
-  rw [hx.of_partDens_get?_eq_gaussDigit_fract,
+  rw [hx.partDens_get?_eq_some_gaussDigit_fract,
     Int.fract_eq_self.2 ⟨h0, h1.lt_of_ne hx.ne_one⟩]
 
-/-! ### The checks of the roadmap -/
+/-! ### Examples -/
 
 /-- The Gauss map sends `1 / 2` to `0`. -/
 private theorem gaussMap_inv_two : gaussMap 2⁻¹ = 0 := by
