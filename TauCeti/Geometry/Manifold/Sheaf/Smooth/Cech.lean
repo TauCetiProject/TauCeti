@@ -7,11 +7,13 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.AB
 public import Mathlib.Geometry.Manifold.PartitionOfUnity
+public import Mathlib.Geometry.Manifold.Sheaf.Smooth
 public import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Comparison
 public import TauCeti.Geometry.Manifold.Sheaf.Smooth.Basic
 public import TauCeti.Logic.Function.Extend
 public import TauCeti.Topology.Sheaves.Cech.Colimit
+import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Coefficients
 
 /-!
 # The sheaf of smooth functions has no higher Čech cohomology
@@ -44,6 +46,10 @@ applies. In cochain terms this is the classical contracting homotopy
   for every open cover.
 * `TauCeti.smoothSheafModule.isZero_cechCohomology_obj_succ`: the Čech cohomology of the sheaf of
   smooth functions vanishes in every positive degree.
+* `TauCeti.smoothSheafModule.forget₂Iso`: with its scalars forgotten, the sheaf of smooth
+  `V`-valued functions is Mathlib's sheaf of abelian groups `smoothSheafAddCommGroup`.
+* `TauCeti.smoothSheafAddCommGroup.isZero_homology_cechComplex_succ`: hence the Čech complex of
+  `smoothSheafAddCommGroup` for any open cover has no cohomology in positive degrees.
 
 ## References
 
@@ -312,5 +318,76 @@ theorem isZero_cechCohomology_obj_succ (n : ℕ) :
     quasiIso_cechAugmentation I 𝕜 V U.opens U.isOpenCover
 
 end smoothSheafModule
+
+/-! ### The sheaf of abelian groups of smooth functions -/
+
+namespace smoothSheafModule
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {H : Type*} [TopologicalSpace H]
+  (I : ModelWithCorners ℝ E H) (M : Type u) [TopologicalSpace M] [ChartedSpace H M]
+  (V : Type u) [NormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-- The sheaf `smoothSheafModule I M ℝ V` of real vector spaces of smooth `V`-valued functions,
+with its scalar multiplication forgotten, is the presheaf underlying Mathlib's sheaf of abelian
+groups `smoothSheafAddCommGroup I 𝓘(ℝ, V) M V` of smooth `V`-valued functions: both have the smooth
+functions `U → V` as sections and restriction of functions as restriction maps. -/
+def forget₂Iso :
+    (smoothSheafModule I M ℝ V).obj ⋙ forget₂ (ModuleCat.{u} ℝ) AddCommGrpCat.{u} ≅
+      (smoothSheafAddCommGroup I 𝓘(ℝ, V) M V).obj :=
+  NatIso.ofComponents
+    (fun U ↦ AddEquiv.toAddCommGrpIso
+      { toFun f := (⟨(sectionsEquiv I ℝ V U.unop f).val,
+          mem_smoothSections_iff.1 (sectionsEquiv I ℝ V U.unop f).property⟩ :
+            C^∞⟮I, U.unop; 𝓘(ℝ, V), V⟯)
+        invFun g := (sectionsEquiv I ℝ V U.unop).symm
+          ⟨g.val, mem_smoothSections_iff.2 (smoothSheaf.contMDiff_section g)⟩
+        left_inv f := (congrArg _ (Subtype.coe_eta _ _)).trans
+          ((sectionsEquiv I ℝ V U.unop).symm_apply_apply f)
+        right_inv g := ContMDiffMap.ext fun x ↦
+          congrFun (congrArg Subtype.val ((sectionsEquiv I ℝ V U.unop).apply_symm_apply _)) x
+        map_add' a b := ContMDiffMap.ext fun x ↦
+          congrFun (congrArg Subtype.val (map_add (sectionsEquiv I ℝ V U.unop) a b)) x })
+    fun i ↦ by
+      ext f : 2
+      exact ContMDiffMap.ext fun x ↦ congrFun (sectionsEquiv_map i.unop f) x
+
+variable {I M V}
+
+/-- The isomorphism `forget₂Iso` sends a section of `smoothSheafModule I M ℝ V` to the same
+smooth function. -/
+@[simp]
+theorem forget₂Iso_hom_app_apply {U : Opens (TopCat.of M)}
+    (f : (smoothSheafModule I M ℝ V).obj.obj (op U)) (x : U) :
+    @DFunLike.coe (no_index C^∞⟮I, U; 𝓘(ℝ, V), V⟯) (no_index ↥U) (fun _ ↦ V) _
+        (no_index ((forget₂Iso I M V).hom.app (op U) f)) x =
+      (sectionsEquiv I ℝ V U f).val x :=
+  (rfl)
+
+end smoothSheafModule
+
+namespace smoothSheafAddCommGroup
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {H : Type*} [TopologicalSpace H]
+  (I : ModelWithCorners ℝ E H) {M : Type u} [TopologicalSpace M] [ChartedSpace H M]
+  (V : Type u) [NormedAddCommGroup V] [NormedSpace ℝ V]
+  [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [SigmaCompactSpace M]
+
+/-- **The sheaf of abelian groups of smooth functions has no higher Čech cohomology on any cover.**
+For an open cover `U` of a Hausdorff, `σ`-compact manifold modelled on a finite-dimensional space,
+the Čech complex `Č(U, C^∞(-, V))` of the presheaf of abelian groups of smooth `V`-valued functions
+has zero cohomology in every positive degree. -/
+theorem isZero_homology_cechComplex_succ {ι : Type u}
+    (U : ι → Opens (TopCat.of M)) (hU : IsOpenCover U) (n : ℕ) :
+    IsZero (((cechComplexFunctor U).obj
+      (smoothSheafAddCommGroup I 𝓘(ℝ, V) M V).obj).homology (n + 1)) := by
+  have h := ((CategoryTheory.quasiIso_cechAugmentation_iff U isTerminalTop _).1
+    (smoothSheafModule.quasiIso_cechAugmentation I ℝ V U hU)).2 n
+  rw [HomologicalComplex.exactAt_iff_isZero_homology,
+    ← CategoryTheory.isZero_homology_cechComplex_comp_iff U
+      (forget₂ (ModuleCat.{u} ℝ) AddCommGrpCat.{u})] at h
+  exact h.of_iso (HomologicalComplex.homologyMapIso
+    ((cechComplexFunctor U).mapIso (smoothSheafModule.forget₂Iso I M V)) (n + 1)).symm
+
+end smoothSheafAddCommGroup
 
 end TauCeti
