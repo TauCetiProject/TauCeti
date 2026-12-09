@@ -245,6 +245,17 @@ theorem twiceStandardMetric_inner (x : EuclideanSpace ℝ (Fin 2))
   rw [twiceStandardMetric, ContMDiffRiemannianMetric.rescale_inner,
     riemannianMetricVectorSpace_inner, Manifold.inner_tangentSpace_vectorSpace]
 
+/-- The inner product of two tangent vectors of the plane carrying `2 (dx² + dy²)` is twice their
+Euclidean inner product. -/
+theorem inner_withMetric_twiceStandardMetric (y : WithMetric twiceStandardMetric)
+    (v w : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) y) :
+    inner ℝ v w = 2 * @inner ℝ (EuclideanSpace ℝ (Fin 2)) _ v w := by
+  rw [inner_def, mfderiv_ofWithMetric_apply, mfderiv_ofWithMetric_apply]
+  -- `v` and `w` are tangent vectors at `y`, while `twiceStandardMetric_inner` takes tangent
+  -- vectors at `y.ofWithMetric`; both tangent spaces are the plane by definition, so `exact`
+  -- accepts the lemma where `rw` cannot match it.
+  exact twiceStandardMetric_inner y.ofWithMetric v w
+
 /-- **For the metric `2 (dx² + dy²)` the saddle has rates `±1`**: the gradient of `-x² + y²` at
 `(x, y)` is `(-x, y)`, half its Euclidean gradient, so its negative gradient is `(x, -y)`. -/
 theorem mgradient_neg_sq_add_sq_twiceStandardMetric (y : WithMetric twiceStandardMetric) :
@@ -254,19 +265,14 @@ theorem mgradient_neg_sq_add_sq_twiceStandardMetric (y : WithMetric twiceStandar
       (!₂[-y.ofWithMetric 0, y.ofWithMetric 1] : EuclideanSpace ℝ (Fin 2)) := by
   have hf : (fun y : WithMetric twiceStandardMetric ↦ -y.ofWithMetric 0 ^ 2 + y.ofWithMetric 1 ^ 2)
       = (fun v : EuclideanSpace ℝ (Fin 2) ↦ -v 0 ^ 2 + v 1 ^ 2) ∘ ofWithMetric := rfl
-  -- The tangent vectors of the copy of the plane are vectors of the plane by definition; the
-  -- rewrites below see through this identification.
-  have hd (u : EuclideanSpace ℝ (Fin 2)) :
-      mvfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin 2))
-        (fun y : WithMetric twiceStandardMetric ↦ -y.ofWithMetric 0 ^ 2 + y.ofWithMetric 1 ^ 2)
-        y u = inner ℝ !₂[-(2 * y.ofWithMetric 0), 2 * y.ofWithMetric 1] u := by
-    erw [hf, mvfderiv_comp_ofWithMetric_apply, mfderiv_ofWithMetric_apply,
-      mvfderiv_eq_fderiv_apply,
-      (hasGradientAt_iff_hasFDerivAt.1 (hasGradientAt_neg_sq_add_sq _)).fderiv,
-      InnerProductSpace.toDual_apply_apply]
+  -- Taking the test vector `u` in the plane, and passing it explicitly to the lemmas about
+  -- tangent vectors, lets plain `rw` use both the Euclidean and the tangent-space lemmas.
   refine (eq_mgradient_iff.2 fun (u : EuclideanSpace ℝ (Fin 2)) ↦ ?_).symm
-  erw [inner_def, mfderiv_ofWithMetric_apply, mfderiv_ofWithMetric_apply,
-    twiceStandardMetric_inner, hd, PiLp.inner_apply, PiLp.inner_apply]
+  refine (inner_withMetric_twiceStandardMetric y _ u).trans ?_
+  rw [hf, mvfderiv_comp_ofWithMetric_apply _ _ u, mfderiv_ofWithMetric_apply _ u,
+    mvfderiv_eq_fderiv_apply _ _ u,
+    (hasGradientAt_iff_hasFDerivAt.1 (hasGradientAt_neg_sq_add_sq _)).fderiv,
+    InnerProductSpace.toDual_apply_apply, PiLp.inner_apply, PiLp.inner_apply]
   simp [Fin.sum_univ_two]
   ring
 
@@ -277,8 +283,7 @@ theorem norm_mgradient_neg_sq_add_sq_twiceStandardMetric_sq (y : WithMetric twic
         (fun y : WithMetric twiceStandardMetric ↦ -y.ofWithMetric 0 ^ 2 + y.ofWithMetric 1 ^ 2)
         y‖ ^ 2 =
       2 * (y.ofWithMetric 0 ^ 2 + y.ofWithMetric 1 ^ 2) := by
-  rw [← real_inner_self_eq_norm_sq]
-  erw [inner_def, mfderiv_ofWithMetric_apply, twiceStandardMetric_inner,
+  rw [← real_inner_self_eq_norm_sq, inner_withMetric_twiceStandardMetric,
     mgradient_neg_sq_add_sq_twiceStandardMetric, PiLp.inner_apply]
   simp [Fin.sum_univ_two]
 
