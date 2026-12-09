@@ -23,7 +23,7 @@ Supplementary lemmas for Mathlib's multiplicative (`Quiver.Path.weight`) and add
   (`Quiver.Path.weight_mul`, `Quiver.Path.addWeight_add`),
 * monoid homomorphisms commuting with path weights (`Quiver.Path.map_weight`,
   `Quiver.Path.map_addWeight`),
-* vertex-factor conjugation and telescoping potentials (`Quiver.Path.weight_inv_mul_mul`,
+* telescoping two-sided vertex corrections (`Quiver.Path.weight_inv_mul_mul`,
   `Quiver.Path.addWeight_neg_add_add`),
 * converting between `Multiplicative`-valued multiplicative weights and additive weights
   (`Quiver.Path.weight_ofAdd`),
@@ -108,8 +108,8 @@ section Group
 /-- Multiplying each arrow weight by vertex factors on both ends gives the path weight
 with the corresponding factors at its endpoints. -/
 @[to_additive addWeight_neg_add_add
-/-- Adding vertex potential differences to each arrow weight changes the additive path weight
-by the potential difference of its endpoints. -/]
+/-- Adding `-t a` on the left and `t b` on the right of each arrow weight gives the additive
+path weight with `-t x` and `t y` added at its endpoints. -/]
 theorem weight_inv_mul_mul {G : Type*} [Group G]
     (t : V → G) (w : ∀ {x y : V}, (x ⟶ y) → G) {x y : V} (p : Quiver.Path x y) :
     p.weight (fun {a b} e => (t a)⁻¹ * w e * t b) = (t x)⁻¹ * p.weight w * t y := by
