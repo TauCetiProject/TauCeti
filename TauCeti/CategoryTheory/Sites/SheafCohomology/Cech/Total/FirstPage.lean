@@ -17,8 +17,10 @@ complexes whose transition map `Φ_q ⟶ Φ_{q+1}` is a monomorphism, for instan
 presheaf of complexes `P` by internal degree (`TauCeti.CategoryTheory.presheafStupidFiltration`).
 On a fixed family `U`, the total Čech complexes of the cokernel sequence
 `Φ_q ⟶ Φ_{q+1} ⟶ Φ_{q+1}/Φ_q` are short exact, when the coefficient category has exact products of
-the Čech shapes and exact countable coproducts, as categories of modules do. So the first page
-(numbered `2` in Mathlib's indexing) of the spectral sequence of the total Čech complexes of `Φ`
+the Čech shapes and exact countable coproducts, as categories of modules do, so the total Čech
+complex of `Φ_{q+1}/Φ_q` is a cokernel (`TauCeti.CategoryTheory.cokernelCechTotalComplexIso`,
+proved alongside the long exact coefficient sequence). So the first page (numbered `2` in
+Mathlib's indexing) of the spectral sequence of the total Čech complexes of `Φ`
 is, at `(p, q)`, the total Čech cohomology in degree `p + q` of the graded piece `Φ_{q+1}/Φ_q`
 (`TauCeti.CategoryTheory.cechTotalSpectralObjectFirstPageXIso`), compatibly with refinement maps.
 For a preorder of families with exact colimits, the first page of the pagewise colimit of these
@@ -36,8 +38,6 @@ internal-degree spectral sequence with the Čech cohomology of the terms of `P`.
 
 ## Main definitions
 
-* `TauCeti.CategoryTheory.cokernelCechTotalComplexIso`: the total Čech complex of the cokernel of
-  a monomorphism of presheaves of complexes is the cokernel of the total Čech complexes.
 * `TauCeti.CategoryTheory.cechTotalSpectralObjectFirstPageXIso`: on a fixed family, the first page
   at `(p, q)` is the total Čech cohomology in degree `p + q` of the graded piece `Φ_{q+1}/Φ_q`.
 * `TauCeti.CategoryTheory.cechTotalSpectralSequenceFirstPageXIso`: the first page of the colimit
@@ -77,34 +77,6 @@ section FixedFamily
 variable [HasFiniteProducts C] [HasProducts.{w} A] [HasCoproducts.{0} A] [AB4OfSize.{0} A]
   {ι κ : Type w} (U : ι → C) {V : κ → C}
   [∀ n : ℕ, HasExactLimitsOfShape (Discrete (Fin (n + 1) → ι)) A]
-
-/-- The total Čech complexes of the cokernel sequence `P ⟶ Q ⟶ Q/P` of a monomorphism of
-presheaves of complexes are short exact. -/
-lemma shortExact_cokernelSequence_map_cechTotalComplexFunctor
-    {P Q : Cᵒᵖ ⥤ CochainComplex A ℤ} (α : P ⟶ Q) [Mono α] :
-    ((ShortComplex.cokernelSequence α).map (cechTotalComplexFunctor U)).ShortExact :=
-  shortExact_map_cechTotalComplexFunctor U _ fun _ _ ↦
-    (TauCeti.cokernelSequence_shortExact α).map_of_exact _
-
-/-- Total Čech complexes preserve monomorphisms of presheaves of complexes. -/
-instance mono_cechTotalComplexFunctor_map {P Q : Cᵒᵖ ⥤ CochainComplex A ℤ} (α : P ⟶ Q) [Mono α] :
-    Mono ((cechTotalComplexFunctor U).map α) :=
-  (shortExact_cokernelSequence_map_cechTotalComplexFunctor U α).mono_f
-
-/-- The total Čech complex of the cokernel of a monomorphism of presheaves of complexes is the
-cokernel of its total Čech complexes: the cokernel sequence stays short exact. -/
-def cokernelCechTotalComplexIso {P Q : Cᵒᵖ ⥤ CochainComplex A ℤ} (α : P ⟶ Q) [Mono α] :
-    cokernel ((cechTotalComplexFunctor U).map α) ≅ (cechTotalComplexFunctor U).obj (cokernel α) :=
-  (cokernelIsCokernel _).coconePointUniqueUpToIso
-    (shortExact_cokernelSequence_map_cechTotalComplexFunctor U α).gIsCokernel
-
-/-- The comparison `cokernelCechTotalComplexIso` is induced by the total Čech complex of the
-projection onto the cokernel. -/
-@[reassoc (attr := simp)]
-lemma π_cokernelCechTotalComplexIso_hom {P Q : Cᵒᵖ ⥤ CochainComplex A ℤ} (α : P ⟶ Q) [Mono α] :
-    cokernel.π _ ≫ (cokernelCechTotalComplexIso U α).hom =
-      (cechTotalComplexFunctor U).map (cokernel.π α) :=
-  (cokernelIsCokernel _).comp_coconePointUniqueUpToIso_hom _ WalkingParallelPair.one
 
 /-- `mono_cechTotalComplexFunctor_map`, stated for the composite functor
 `Φ ⋙ cechTotalComplexFunctor U`, whose maps are those of `cechTotalComplexFunctor U` only up to
