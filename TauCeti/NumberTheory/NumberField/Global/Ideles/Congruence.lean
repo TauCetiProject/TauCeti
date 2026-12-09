@@ -11,6 +11,8 @@ public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Lattice
 
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Level
+
 /-!
 # The idele congruence subgroup of a modulus
 
@@ -94,7 +96,7 @@ public section
 noncomputable section
 
 open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum NumberField
-open scoped NumberField NumberField.AdeleRing WithZero
+open scoped NumberField NumberField.AdeleRing
 
 namespace TauCeti.GlobalNumberFields
 
@@ -296,21 +298,9 @@ theorem integralUnitsReduction_eq_one (hx : x ∈ ideleCongruenceSubgroup 𝔪)
     {v : HeightOneSpectrum (𝓞 K)} (hv : v.asIdeal ∣ 𝔪.finitePart) :
     v.integralUnitsReduction
       ⟨IdeleGroup.toFiniteIdele (𝓞 K) K x, toFiniteIdele_mem_integralUnits hx⟩ = 1 := by
-  let A := v.adicCompletionIntegers K
-  let u : A.unitGroup := ⟨v.ideleFiniteCoord x,
-    (Valuation.mem_unitGroup_iff _ Valued.v _).mpr (valued_ideleFiniteCoord_eq_one hx v)⟩
-  have hproj : unitsProj K v (IdeleGroup.toFiniteIdele (𝓞 K) K x) = u.val := by
-    apply Units.ext
-    rw [coe_unitsProj_apply, IdeleGroup.coe_toFiniteIdele, ← coe_ideleFiniteCoord]
-  -- The kernel of local reduction consists of principal units.
-  rw [v.integralUnitsReduction_eq_of_unitsProj_eq _ u hproj, ← MonoidHom.mem_ker,
-    ValuationSubring.ker_unitGroupToResidueFieldUnits]
-  simp only [Subgroup.mem_comap, Subgroup.coe_subtype, ValuationSubring.mem_principalUnitGroup_iff]
-  apply (Valuation.isEquiv_valuation_valuationSubring
-    (Valued.v : Valuation (v.adicCompletion K) ℤᵐ⁰)).lt_one_iff_lt_one.mp
-  rw [coe_ideleFiniteCoord]
-  exact (valued_snd_sub_one_le_of_pow_dvd hx (n := 1) (by rwa [pow_one])).trans_lt
-    (WithZero.exp_lt_one_iff.mpr (by decide))
+  refine (v.integralUnitsReduction_eq_one_iff _).mpr ?_
+  simpa only [coe_unitsProj_apply, IdeleGroup.coe_toFiniteIdele, Nat.cast_one] using
+    valued_snd_sub_one_le_of_pow_dvd hx (n := 1) (by rwa [pow_one])
 
 end ideleCongruenceSubgroup
 
