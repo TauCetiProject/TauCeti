@@ -205,20 +205,6 @@ variable {R I K D : Type*} [CommRing R] [Fintype I] [DecidableEq I] [DecidableEq
   {p q : Seed (CoefficientSystem.trivial R) row u D} {k j : K}
 
 omit [DecidableEq K] in
-private theorem pairHalfspace_le_closure (p : Seed (CoefficientSystem.trivial R) row u D)
-    (hj : j ≠ k) :
-    (p.chart.subalgebra (pairHalfspace (row k) (row j))).toSubring ≤
-      Subring.closure (insert (p.chart.monomial (Finsupp.single (row j) 1) : D)
-        (p.chart.subalgebra (pairLattice (row k) (row j)) : Set D)) := by
-  rw [p.chart.subalgebra_pairHalfspace_eq_adjoin p.isAlt (row.injective.ne hj.symm),
-    Algebra.adjoin_eq_ring_closure]
-  let C := p.chart.subalgebra (pairLattice (row k) (row j))
-  let z := (p.chart.monomial (Finsupp.single (row j) 1) : D)
-  have hunion : Set.range (algebraMap R D) ∪ insert z (C : Set D) = insert z (C : Set D) :=
-    Set.union_eq_right.mpr fun _ ⟨r, hr⟩ ↦ Set.mem_insert_of_mem _ (hr ▸ C.algebraMap_mem r)
-  rw [hunion]
-
-omit [DecidableEq K] in
 private theorem first_exchange_exponent_support (p : Seed (CoefficientSystem.trivial R) row u D)
     (hp : 0 < p.state.dividedColumn j (row k)) (l : ℕ) :
     p.state.exchangeExponent k l (row j) = ((p.state.polynomial k).degree - l : ℕ) *
@@ -543,9 +529,12 @@ theorem IsMutation.exchangeElement_mem_of_matrix_row_pos (h : p.IsMutation k q)
   · intro l _
     let v := p.exchangeElement k ^ n l * x ^ n l - g ^ n l * x ^ n l
     have hjk := p.state.ne_of_dividedColumn_row_ne_zero hp.ne'
-    exact ⟨z⁻¹ * v,
-      pairHalfspace_le_closure p hjk (inv_mul_power_defect_mem p hp h.isUnit_exchangeElement (n l)),
-      (mul_inv_cancel_left₀ hz v).symm⟩
+    refine ⟨z⁻¹ * v, ?_, (mul_inv_cancel_left₀ hz v).symm⟩
+    dsimp only [z, C]
+    rw [Subalgebra.coe_toSubring,
+      ← p.chart.subalgebra_pairHalfspace_toSubring_eq_closure p.isAlt (row.injective.ne hjk.symm),
+      Subalgebra.mem_toSubring]
+    exact inv_mul_power_defect_mem p hp h.isUnit_exchangeElement (n l)
 
 end DivisionRing
 

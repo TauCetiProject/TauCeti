@@ -164,27 +164,16 @@ private theorem one_exchange_inf_le [DecidableEq K] (h : s.IsMutation k t) (hkl 
         (h.coordinate_eq_of_ne (row l) (row.injective.ne hkl.symm)) ▸ hzinvL)
       (by omega) htm
 
-private theorem pairHalfspace_toSubring_le_closure (s : Seed c row u B) {k l : K} (hkl : k ≠ l) :
-    (s.chart.subalgebra (pairHalfspace (row k) (row l))).toSubring ≤
-      Subring.closure (insert (s.chart.monomial (single (row l) 1) : B)
-        ((s.pairCoefficientAlgebra k l).toSubring : Set B)) := by
-  rw [s.chart.subalgebra_pairHalfspace_eq_adjoin s.isAlt (row.injective.ne hkl),
-    ← s.pairCoefficientAlgebra_eq_subalgebra_pairLattice k l, Algebra.adjoin_eq_ring_closure]
-  refine Subring.closure_mono ?_
-  rintro _ (⟨r, rfl⟩ | rfl | ha)
-  · exact Set.mem_insert_of_mem _ ((s.pairCoefficientAlgebra k l).algebraMap_mem r)
-  · exact Set.mem_insert _ _
-  · exact Set.mem_insert_of_mem _ ha
-
 private theorem exchangeElement_mul_coordinate_mem_closure_of_matrix_row_pos
     (s : Seed c row u B) (hp : 0 < s.state.exchange.matrix (row i) j) :
     s.exchangeElement j * (s.chart.monomial (single (row j) 1) : B) ∈
       Subring.closure (insert (s.chart.monomial (single (row i) 1) : B)
         ((s.pairCoefficientAlgebra i j).toSubring : Set B)) := by
   have hji : j ≠ i := (s.state.exchange.ne_of_matrix_row_ne_zero hp.ne').symm
-  rw [s.pairCoefficientAlgebra_comm i j]
-  refine pairHalfspace_toSubring_le_closure s hji ?_
-  rw [s.exchangeElement_def, Finset.sum_mul]
+  rw [s.pairCoefficientAlgebra_comm i j, s.pairCoefficientAlgebra_eq_subalgebra_pairLattice,
+    Subalgebra.coe_toSubring,
+    ← s.chart.subalgebra_pairHalfspace_toSubring_eq_closure s.isAlt (row.injective.ne hji),
+    Subalgebra.mem_toSubring, s.exchangeElement_def, Finset.sum_mul]
   refine Subalgebra.sum_mem _ fun l _ ↦ ?_
   rw [smul_mul_assoc, s.chart.val_monomial_mul]
   refine Subalgebra.smul_mem _ (Subalgebra.smul_mem _ (s.chart.monomial_mem_subalgebra ?_) _) _
@@ -237,7 +226,11 @@ private theorem sum_inv_mul_coordinate_mul_exchangeTerm_mem_closure
   have hp' := (s.state.dividedColumn_pos_iff j (row i)).mpr hp
   have hij := s.state.exchange.ne_of_matrix_row_ne_zero hp.ne'
   have hneg : s.state.dividedColumn i (row j) < 0 := (s.state.dividedColumn_row_pos_iff j i).mp hp'
-  refine Subring.sum_mem _ fun l hl ↦ pairHalfspace_toSubring_le_closure s hij ?_
+  dsimp only
+  rw [s.pairCoefficientAlgebra_eq_subalgebra_pairLattice, Subalgebra.coe_toSubring,
+    ← s.chart.subalgebra_pairHalfspace_toSubring_eq_closure s.isAlt (row.injective.ne hij),
+    Subalgebra.mem_toSubring]
+  refine Subalgebra.sum_mem _ fun l hl ↦ ?_
   rw [Finset.mem_range] at hl
   rw [mul_smul_comm, mul_smul_comm, s.chart.val_monomial_mul, mul_smul_comm,
     s.chart.monomial_inv s.isAlt, s.chart.val_monomial_mul, smul_smul, smul_smul]

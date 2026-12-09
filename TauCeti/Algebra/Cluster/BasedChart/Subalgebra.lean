@@ -218,6 +218,19 @@ theorem subalgebra_pairHalfspace_eq_adjoin {I : Type*}
     obtain ⟨hi, hj⟩ := mem_pairLattice.mp ha
     exact M.monomial_mem_subalgebra (mem_pairHalfspace.mpr ⟨hi, hj.ge⟩)
 
+/-- The underlying subring of the pair halfspace algebra is generated as a ring by the
+pair lattice algebra and the coordinate monomial at `j`. -/
+theorem subalgebra_pairHalfspace_toSubring_eq_closure {R B I : Type*}
+    [CommRing R] [Ring B] [Algebra R B] {u : Rˣ}
+    {Λ : LinearMap.BilinForm ℤ (I →₀ ℤ)} (M : BasedChart u Λ B) (hΛ : Λ.IsAlt)
+    {i j : I} (hij : i ≠ j) :
+    (M.subalgebra (pairHalfspace i j)).toSubring =
+      Subring.closure (insert (M.monomial (Finsupp.single j 1) : B)
+        (M.subalgebra (pairLattice i j) : Set B)) := by
+  rw [M.subalgebra_pairHalfspace_eq_adjoin hΛ hij, Algebra.adjoin_eq_ring_closure,
+    Set.union_eq_right.mpr (Set.range_subset_iff.mpr fun r ↦
+      Set.mem_insert_of_mem _ ((M.subalgebra (pairLattice i j)).algebraMap_mem r))]
+
 /-- The monomials of `N`, viewed in the subalgebra of `N`, span it over `R`. -/
 theorem span_range_monomial_subalgebra (M : BasedChart u Λ B) (N : S) :
     Submodule.span R (Set.range fun a : N ↦
