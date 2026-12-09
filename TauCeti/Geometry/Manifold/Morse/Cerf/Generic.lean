@@ -177,7 +177,7 @@ section WeakWhitney
 
 open scoped TauCeti.ManifoldWeakWhitney
 
-variable [IsManifold I ∞ M] {n : ℕ∞} [IsManifold I n M]
+variable [IsManifold I ∞ M] {n : ℕ∞}
 
 /-- The cubic polynomial with coefficients `p`, read in the extended chart at `c` and cut off by
 the bump function `β`: the function `y ↦ cubicPerturbation p (β y • extChartAt I c y)`. -/
@@ -213,19 +213,19 @@ private noncomputable def subMul (F : C^n⟮𝓘(ℝ).prod I, ℝ × M; 𝓘(ℝ
   ⟨fun z ↦ F z - χ z.1 * P z.2, F.contMDiff.sub ((hχ.contMDiff.comp contMDiff_fst).mul
     ((hP.of_le (WithTop.coe_le_coe.2 le_top)).comp contMDiff_snd))⟩
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M] [IsManifold I n M] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M] in
 private theorem subMul_apply (F : C^n⟮𝓘(ℝ).prod I, ℝ × M; 𝓘(ℝ), ℝ⟯) {χ : ℝ → ℝ}
     (hχ : ContDiff ℝ n χ) {P : M → ℝ} (hP : ContMDiff I 𝓘(ℝ) ∞ P) (t : ℝ) (x : M) :
     subMul F hχ hP (t, x) = F (t, x) - χ t * P x :=
   (rfl)
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M] [IsManifold I n M] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M] in
 private theorem subMul_zero (F : C^n⟮𝓘(ℝ).prod I, ℝ × M; 𝓘(ℝ), ℝ⟯) {χ : ℝ → ℝ}
     (hχ : ContDiff ℝ n χ) : subMul F hχ (P := fun _ ↦ 0) contMDiff_const = F := by
   ext ⟨t, x⟩
   simp [subMul_apply]
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M] [IsManifold I n M] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M] in
 private theorem subMul_subMul (F : C^n⟮𝓘(ℝ).prod I, ℝ × M; 𝓘(ℝ), ℝ⟯) {χ : ℝ → ℝ}
     (hχ : ContDiff ℝ n χ) {P P' : M → ℝ} (hP : ContMDiff I 𝓘(ℝ) ∞ P)
     (hP' : ContMDiff I 𝓘(ℝ) ∞ P') : subMul (subMul F hχ hP) hχ hP' = subMul F hχ (hP.add hP') := by
@@ -233,7 +233,6 @@ private theorem subMul_subMul (F : C^n⟮𝓘(ℝ).prod I, ℝ × M; 𝓘(ℝ), 
   simp only [subMul_apply, Pi.add_apply]
   ring
 
-omit [IsManifold I n M] in
 /-- **Almost every local cubic perturbation is good where the bump function is `1`.** At the points
 over the open set where the bump function `β` at `c` is `1` inside the chart source, whose
 parameter lies in the interior of `{χ = 1}`, almost every perturbation
@@ -248,13 +247,12 @@ private theorem ae_hasManifoldBirthDeathCriticalPointsOn_subMul_bumpCubic (hn : 
       (fun t x ↦ subMul F hχ (contMDiff_bumpCubic_left β p) (t, x))
       {z | z.2 ∈ (chartAt H c).source ∩ interior {y | β y = 1} ∧
         z.1 ∈ interior {t | χ t = 1}} := by
-  set φ := extChartAt I c
+  set φ := extChartAt I c with hφ
   set e := chartAt H c
   set W := e.source ∩ interior {y | β y = 1}
   have hWo : IsOpen W := e.open_source.inter isOpen_interior
   have hWs : W ⊆ e.source := inter_subset_left
   have hβW {y : M} (hy : y ∈ W) : β y = 1 := interior_subset hy.2
-  have : IsManifold I 3 M := .of_le (n := ∞) (by simp)
   have he : e ∈ IsManifold.maximalAtlas I 3 M := IsManifold.chart_mem_maximalAtlas c
   have hn₃ : (3 : WithTop ℕ∞) ≤ n :=
     WithTop.coe_le_coe.2 (show (3 : ℕ∞) ≤ n from le_trans (by norm_num) hn)
@@ -280,11 +278,9 @@ private theorem ae_hasManifoldBirthDeathCriticalPointsOn_subMul_bumpCubic (hn : 
     with ⟨s, w⟩ hw
   obtain ⟨y, hy, rfl⟩ := hw
   have hyφ : φ.symm (φ y) = y := φ.left_inv (by rw [extChartAt_source]; exact hWs hy)
-  have hyφ' : (e.extend I).symm (φ y) = y := hyφ
   simp only [uncurry_apply_pair]
-  rw [hyφ, hyφ']
-  simp only [subMul_apply, bumpCubic, hβW hy, one_smul]
-  rfl
+  rw [OpenPartialHomeomorph.extend_coe_symm, ← extChartAt_coe_symm, hyφ, subMul_apply]
+  simp only [bumpCubic, hβW hy, one_smul, ← hφ]
 
 /-- **One local perturbation.** Near every point `c` of `M` there is an open set `W` such that
 every `C^n` family `F`, `n ≥ 4`, with only birth–death degeneracies on a compact set `A` has
@@ -306,7 +302,6 @@ private theorem exists_isOpen_forall_exists_hasManifoldBirthDeathCriticalPointsO
     fun F A hA hFA 𝒰 h𝒰 ↦ ?_⟩
   have hn₃ : (3 : WithTop ℕ∞) ≤ n :=
     WithTop.coe_le_coe.2 (show (3 : ℕ∞) ≤ n from le_trans (by norm_num) hn)
-  have : IsManifold I 3 M := .of_le (n := ∞) (by simp)
   -- The perturbed families, jointly `C^n` in the coefficients and the point.
   have hjoint : ContMDiff (𝓘(ℝ, CubicCoefficients E).prod (𝓘(ℝ).prod I)) 𝓘(ℝ) n
       (fun q : CubicCoefficients E × (ℝ × M) ↦ F q.2 - χ q.2.1 * bumpCubic β q.1 q.2.2) :=
