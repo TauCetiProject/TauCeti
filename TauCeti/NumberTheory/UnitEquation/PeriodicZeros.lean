@@ -9,15 +9,15 @@ public import Mathlib.Algebra.LinearRecurrence
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.FieldTheory.Separable
 
-import Mathlib.Algebra.GCDMonoid.Finset
 import TauCeti.Algebra.LinearRecurrence.ClosedForm
+import TauCeti.GroupTheory.OrderOfElement.PowInjective
 import TauCeti.NumberTheory.UnitEquation.SkolemMahlerLech
 
 /-!
 # Periodic zero sets of simple exponential sums
 
 The zeros of a simple exponential sum over a characteristic-zero field form a finite set
-together with finitely many residue classes of one positive modulus. One can take a common
+together with finitely many residue classes of one positive modulus. The proof takes a common
 multiple of the orders of the finite-order quotients of the bases. On each residue class,
 grouping terms with the same powered base gives a nondegenerate sum or the zero sequence.
 This also describes the natural-number zero sets of solutions of simple linear recurrences.
@@ -36,49 +36,21 @@ open Finset
 
 namespace TauCeti
 
-variable {K ι : Type*} [Field K]
-
-/-- After raising the bases to a common multiple of the orders of their torsion quotients,
-distinct powered bases stay distinct under every further positive power. -/
-private theorem exists_pow_separating [Finite ι] (α : ι → Kˣ) :
-    ∃ d : ℕ, 0 < d ∧ ∀ i j : ι, ∀ n : ℕ, 0 < n →
-      (α i ^ d) ^ n = (α j ^ d) ^ n → α i ^ d = α j ^ d := by
-  classical
-  let _ := Fintype.ofFinite ι
-  let orders (p : ι × ι) := max 1 (orderOf (α p.1 / α p.2))
-  let d := univ.lcm orders
-  have hd : 0 < d := Nat.pos_of_ne_zero <| Finset.lcm_ne_zero_iff.mpr fun p _ ↦ by
-    exact Nat.ne_of_gt (zero_lt_one.trans_le (le_max_left _ _))
-  refine ⟨d, hd, fun i j n hn heq ↦ ?_⟩
-  have hpow : (α i / α j) ^ (d * n) = 1 := by
-    rw [pow_mul, div_pow, div_pow, heq, div_self']
-  have horder : 0 < orderOf (α i / α j) :=
-    (isOfFinOrder_iff_pow_eq_one.mpr ⟨d * n, mul_pos hd hn, hpow⟩).orderOf_pos
-  have hdvd : orderOf (α i / α j) ∣ d := by
-    simpa only [orders, max_eq_right (Nat.one_le_iff_ne_zero.mpr horder.ne')] using
-      (Finset.dvd_lcm (f := orders) (mem_univ (i, j)))
-  have h := orderOf_dvd_iff_pow_eq_one.mp hdvd
-  rwa [div_pow, div_eq_one] at h
-
-variable [Fintype ι] [CharZero K]
+variable {K ι : Type*} [Field K] [Fintype ι] [CharZero K]
 
 /-- Along an arithmetic progression, grouping terms with the same powered base gives either
 an identically zero sum or a sum with finitely many zeros in the progression parameter. -/
 private theorem zero_or_finite_on_progression (a : ι → K) (α : ι → Kˣ) {d : ℕ}
-    (hd : ∀ i j : ι, ∀ n : ℕ, 0 < n →
-      (α i ^ d) ^ n = (α j ^ d) ^ n → α i ^ d = α j ^ d) (r : ℤ) :
+    (hd : ∀ n : ℕ, 0 < n → Set.InjOn (fun b : Kˣ ↦ b ^ n) (Set.range (α · ^ d))) (r : ℤ) :
     (∀ k : ℤ, ∑ i, a i * (α i : K) ^ (r + d * k) = 0) ∨
       {k : ℤ | ∑ i, a i * (α i : K) ^ (r + d * k) = 0}.Finite := by
   classical
   let β (i : ι) := α i ^ d
   let B := univ.image β
   let c (b : Kˣ) := ∑ i ∈ univ.filter (fun i ↦ β i = b), a i * (α i : K) ^ r
-  have hβ (n : ℕ) (hn : 0 < n) : Function.Injective fun b : B ↦ (b : Kˣ) ^ n := by
-    intro b b' heq
-    obtain ⟨i, -, hi⟩ := mem_image.mp b.property
-    obtain ⟨j, -, hj⟩ := mem_image.mp b'.property
-    have hij : (β i) ^ n = (β j) ^ n := by simpa only [hi, hj] using heq
-    exact Subtype.ext (hi.symm.trans ((hd i j n hn hij).trans hj))
+  have hB : (B : Set Kˣ) ⊆ Set.range β := coe_image_subset_range
+  have hβ (n : ℕ) (hn : 0 < n) : Function.Injective fun b : B ↦ (b : Kˣ) ^ n :=
+    fun b b' heq ↦ Subtype.ext (hd n hn (hB b.property) (hB b'.property) heq)
   have hsum (k : ℤ) :
       ∑ i, a i * (α i : K) ^ (r + d * k) = ∑ b : B, c b * ((b : Kˣ) : K) ^ k := by
     rw [sum_coe_sort B (fun b ↦ c b * (b : K) ^ k), ← sum_fiberwise_of_maps_to
@@ -99,15 +71,14 @@ private theorem zero_or_finite_on_progression (a : ι → K) (α : ι → Kˣ) {
 
 /-- The integer zero set of a simple exponential sum over a characteristic-zero field is the
 union of a finite exceptional set and full residue classes of one positive modulus. The
-exceptional zeros lie outside those classes. The modulus can be taken as the least common
-multiple of the orders of all finite-order quotients of the bases. -/
-theorem exists_finset_setOf_sum_mul_zpow_eq_zero_eq_union_modEq (a : ι → K) (α : ι → Kˣ) :
+exceptional zeros lie outside those classes. -/
+theorem exists_finset_setOf_sum_mul_zpow_eq_zero_eq_union_biUnion_modEq (a : ι → K) (α : ι → Kˣ) :
     ∃ (d : ℕ) (S : Finset ℤ) (R : Finset (Fin d)), 0 < d ∧
       (∀ m ∈ S, ∀ r ∈ R, ¬ m ≡ (r : ℕ) [ZMOD d]) ∧
       {m : ℤ | ∑ i, a i * (α i : K) ^ m = 0} =
         (S : Set ℤ) ∪ ⋃ r ∈ R, {m : ℤ | m ≡ (r : ℕ) [ZMOD d]} := by
   classical
-  obtain ⟨d, hd, hpow⟩ := exists_pow_separating α
+  obtain ⟨d, hd, hpow⟩ := exists_pos_injOn_pow_range_pow α
   let Z : Set ℤ := {m : ℤ | ∑ i, a i * (α i : K) ^ m = 0}
   let C (r : Fin d) : Set ℤ := {m | m ≡ (r : ℕ) [ZMOD d]}
   let R := univ.filter fun r ↦ C r ⊆ Z
@@ -149,9 +120,9 @@ open Polynomial
 /-- A solution of a recurrence with separable characteristic polynomial and nonzero constant
 term has a zero set consisting of finitely many exceptional indices and full residue classes
 of one positive modulus. -/
-theorem IsSolution.exists_finset_setOf_eq_zero_eq_union_modEq {K : Type*} [Field K] [CharZero K]
-    {E : LinearRecurrence K} {u : ℕ → K} (hu : E.IsSolution u) (hsep : E.charPoly.Separable)
-    (h0 : E.charPoly.coeff 0 ≠ 0) :
+theorem IsSolution.exists_finset_setOf_eq_zero_eq_union_biUnion_modEq {K : Type*} [Field K]
+    [CharZero K] {E : LinearRecurrence K} {u : ℕ → K} (hu : E.IsSolution u)
+    (hsep : E.charPoly.Separable) (h0 : E.charPoly.coeff 0 ≠ 0) :
     ∃ (d : ℕ) (S : Finset ℕ) (R : Finset (Fin d)), 0 < d ∧
       (∀ m ∈ S, ∀ r ∈ R, ¬ m ≡ (r : ℕ) [MOD d]) ∧
       {m : ℕ | u m = 0} = (S : Set ℕ) ∪ ⋃ r ∈ R, {m : ℕ | m ≡ (r : ℕ) [MOD d]} := by
@@ -167,7 +138,7 @@ theorem IsSolution.exists_finset_setOf_eq_zero_eq_union_modEq {K : Type*} [Field
   let α (b : B) : Lˣ := Units.mk0 b <| ne_zero_of_dvd_ne_zero h0'
     (isRoot_of_mem_roots (Multiset.mem_toFinset.mp b.property)).dvd_coeff_zero
   obtain ⟨d, S, R, hd, hdisj, hzero⟩ :=
-    TauCeti.exists_finset_setOf_sum_mul_zpow_eq_zero_eq_union_modEq
+    TauCeti.exists_finset_setOf_sum_mul_zpow_eq_zero_eq_union_biUnion_modEq
       (fun b : B ↦ a b) α
   let F := S.preimage Int.ofNat Int.ofNat_injective.injOn
   have hF (m : ℕ) : m ∈ F ↔ (m : ℤ) ∈ S := mem_preimage
