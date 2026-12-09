@@ -106,4 +106,25 @@ theorem psi_mul_e_mul_aeval_y {r : Fin (n - 1)} {i : Fin n → I}
       ite_eq_right h, add_zero]
   rw [aeval_eq_smeval, aeval_eq_smeval, (hs.smeval_right p).eq]
 
+/-- On a sequence with distinct colours at strands `r` and `r + 1`, the crossing squares to the
+parameter polynomial and carries `p(yᵣ)` to `p(yᵣ₊₁)`:
+`p(yᵣ₊₁) Q(yᵣ, yᵣ₊₁) e(i) = ψᵣ e(sᵣ i) p(yᵣ) ψᵣ`. -/
+theorem aeval_y_succ_mul_orderedProdEval_Q_mul_e {r : Fin (n - 1)} {i : Fin n → I}
+    (hi : i ⟨r, by omega⟩ ≠ i ⟨r + 1, by omega⟩) (p : k[X]) :
+    aeval (y (P := P) ⟨r + 1, by omega⟩) p *
+        orderedProdEval ![y ⟨r, by omega⟩, y ⟨r + 1, by omega⟩]
+          (P.Q (i ⟨r, by omega⟩) (i ⟨r + 1, by omega⟩)) * e i =
+      psi r * e (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) *
+        aeval (y ⟨r, by omega⟩) p * psi r := by
+  have hj : (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) ⟨r, by omega⟩ ≠
+      (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) ⟨r + 1, by omega⟩ := by
+    simpa using Ne.symm hi
+  calc _ = aeval (y (P := P) ⟨r + 1, by omega⟩) p * (psi r * psi r * e i) := by
+        rw [mul_assoc, psi_mul_self_mul_e]
+    _ = aeval (y ⟨r + 1, by omega⟩) p *
+          (psi r * e (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩)) * psi r := by
+        rw [mul_assoc (psi r), psi_mul_e]
+        simp only [mul_assoc]
+    _ = _ := by rw [← psi_mul_e_mul_aeval_y hj]
+
 end TauCeti.KLR.QuiverHeckeAlgebra

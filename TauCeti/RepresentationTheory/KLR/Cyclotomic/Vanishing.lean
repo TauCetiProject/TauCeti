@@ -35,7 +35,7 @@ such that `e(i)` vanishes whenever some initial segment of `i` has at most `K` l
 from `c` and at least `N` letters equal to `c`. Split that segment at its last letter different
 from `c`. Either many letters `c` precede it, and the induction hypothesis applies, or the
 segment ends in a long block of `c`, starting at a bounded position, and the block argument
-applies. With no letters different from `c`, the first input gives the sharp bound
+applies. With no letters different from `c`, the first input gives the sufficient bound
 `e(i) = 0` when `i` begins with more than `Λ(c)` letters `c`
 (`CyclotomicQuiverHeckeAlgebra.mkAlgHom_e_eq_zero_of_lt`).
 
@@ -76,7 +76,7 @@ open QuiverHeckeAlgebra
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} {P : Parameters A k} {n : ℕ} {Λ : I → ℕ}
 
-/-- **The highest weight is killed by a long initial block.** In the cyclotomic quotient `R^Λₙ`,
+/-- **A long initial block kills the sequence idempotent.** In the cyclotomic quotient `R^Λₙ`,
 `e(i) = 0` when the first `m` strands of `i` have colour `c` and `Λ(c) < m`. -/
 theorem mkAlgHom_e_eq_zero_of_lt {i : Fin n → I} {c : I} {m : ℕ} (hmn : m ≤ n)
     (hi : ∀ t : Fin n, (t : ℕ) < m → i t = c) (hm : Λ c < m) :
@@ -103,7 +103,8 @@ private theorem mkAlgHom_e_eq_zero_of_ofFn_eq {i : Fin n → I} {c : I} {g : k[X
     (c := c) (by dsimp only; omega) (fun t ht₁ ht₂ => ?_) hg hdeg (by rw [hgy hp, zero_mul])
   rw [Fin.le_def] at ht₁
   dsimp only at ht₁ ht₂
-  have h := List.getElem_of_eq hi (show (t : ℕ) < (List.ofFn i).length by simp)
+  have ht : (t : ℕ) < (List.ofFn i).length := by simp
+  have h := List.getElem_of_eq hi ht
   rwa [List.getElem_ofFn, List.getElem_append_left (by simp; omega),
     List.getElem_append_right (by omega), List.getElem_replicate] at h
 

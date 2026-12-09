@@ -9,7 +9,6 @@ public import TauCeti.RepresentationTheory.KLR.Presentation
 public import TauCeti.Algebra.NilHecke.Vanishing
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
 
-import TauCeti.RepresentationTheory.KLR.BraidPolynomial
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NoncommRing
 
@@ -188,8 +187,11 @@ private theorem relations_block {C : Type*} [Ring C] [Algebra k C] {i : Fin n �
     (hΘ : ∀ {a b : S}, a.val * e i = b.val * e i → Θ a = Θ b) :
     NilHeckeAlgebra.Relations (fun t : Fin m => Θ ⟨y ⟨p + t, by omega⟩, hyS _⟩)
       (fun r => Θ (-⟨psi ⟨p + r, hcr r⟩, hψS r⟩)) := by
-  have hcomm {a b : S} (h : Commute a.val b.val) : Commute (Θ a) (Θ b) :=
-    (show Commute a b from Subtype.ext h.eq).map Θ
+  have hcomm {a b : S} (h : Commute a.val b.val) : Commute (Θ a) (Θ b) := by
+    have hab : Commute a b := by
+      apply Subtype.ext
+      simpa only [Subalgebra.coe_mul] using h.eq
+    exact hab.map Θ
   refine
     { dots := fun a b => hcomm (commute_y _ _)
       square := fun r => ?_
