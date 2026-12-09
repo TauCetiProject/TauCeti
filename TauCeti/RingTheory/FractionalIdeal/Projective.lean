@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PicardGroup
-public import Mathlib.RingTheory.FractionalIdeal.Inverse
 import TauCeti.LinearAlgebra.Dual.FiniteProjective
 import TauCeti.RingTheory.FractionalIdeal.LinearEquiv
+import TauCeti.RingTheory.FractionalIdeal.Operations
 
 /-!
 # Projectivity and invertibility of fractional ideals
@@ -21,6 +21,8 @@ Conversely, a nonzero fractional ideal in a fraction field is invertible wheneve
 module is projective, without assuming finite generation. This identifies projectivity with
 invertibility for nonzero fractional ideals and gives invertibility of nonzero finitely generated
 ideals when finite torsion-free modules are projective.
+The corresponding integral-ideal statement is `Ideal.moduleInvertible_of_ne_bot`: a nonzero
+projective ideal of a domain is an invertible module.
 Over a Dedekind domain every nonzero fractional ideal is invertible, so every fractional ideal is
 projective, and hence so is every integral ideal (`Ideal.projective`).
 -/
@@ -76,11 +78,12 @@ theorem isUnit_of_projective {R K : Type*} [CommRing R] [Field K] [Algebra R K]
     rw [← ha' j ⟨y, hy⟩]
     exact coe_mem_one R⁰ _
   have hsum_mem : ∑ j, a j * (b j : K) ∈ I * I⁻¹ := by
-    rw [← mem_coeToSubmodule, coeToSubmodule_mul]
+    rw [← mem_coeToSubmodule]
     apply Submodule.sum_mem
     intro j _
+    apply mem_coeToSubmodule.mpr
     simpa only [mul_comm (a j)] using
-      Submodule.mul_mem_mul (b j).property (hinv j)
+      FractionalIdeal.mul_mem_mul (b j).property (hinv j)
   have hone_mem : (1 : K) ∈ I * I⁻¹ := hone ▸ hsum_mem
   exact (mul_inv_cancel_iff_isUnit K).mp
     (le_antisymm (by simpa only [inv_eq] using mul_one_div_le_one) (one_le.mpr hone_mem))
@@ -113,5 +116,14 @@ corresponding fractional ideal (`FractionalIdeal.coeIdealEquiv`). -/
 instance projective {R : Type*} [CommRing R] [IsDedekindDomain R] (I : Ideal R) :
     Module.Projective R I :=
   .of_equiv (FractionalIdeal.coeIdealEquiv (S := R⁰) (P := FractionRing R) I)
+
+open scoped nonZeroDivisors in
+/-- A nonzero projective ideal of a domain is an invertible module. -/
+theorem moduleInvertible_of_ne_bot {R : Type*} [CommRing R] [IsDomain R] (I : Ideal R)
+    [Module.Projective R I] (hI : I ≠ ⊥) : Module.Invertible R I := by
+  have : Module.Projective R (I : FractionalIdeal R⁰ (FractionRing R)) :=
+    .of_equiv (FractionalIdeal.coeIdealEquiv I).symm
+  exact Ideal.moduleInvertible_of_isUnit_fractionalIdeal (S := R⁰) (P := FractionRing R) I
+    (FractionalIdeal.isUnit_of_projective (FractionalIdeal.coeIdeal_ne_zero.mpr hI))
 
 end Ideal

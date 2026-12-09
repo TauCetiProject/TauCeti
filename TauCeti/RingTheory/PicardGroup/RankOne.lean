@@ -8,9 +8,6 @@ module
 public import Mathlib.RingTheory.PicardGroup
 public import TauCeti.LinearAlgebra.Determinant.ConstantRank
 public import TauCeti.RingTheory.Flat.Rank
-import TauCeti.RingTheory.FractionalIdeal.LinearEquiv
-import TauCeti.RingTheory.FractionalIdeal.Operations
-import TauCeti.RingTheory.FractionalIdeal.Projective
 
 /-!
 # Invertible modules are the finite projective modules of rank one
@@ -28,7 +25,6 @@ invertible.
 
 ## Main results
 
-* `Ideal.moduleInvertible_of_ne_bot`: a nonzero projective ideal of a domain is invertible.
 * `Module.Invertible.rankAtStalk_eq_one`: an invertible module has rank one at every prime.
 * `Module.Invertible.of_rankAtStalk_eq_one`: a finite projective module of rank one at every prime
   is invertible.
@@ -90,19 +86,3 @@ theorem invertible_iff_rankAtStalk_eq_one :
     fun ⟨_, _, h⟩ ↦ .of_rankAtStalk_eq_one h⟩
 
 end Module
-
-namespace Ideal
-
-open scoped nonZeroDivisors
-
-variable {R : Type*} [CommRing R] [IsDomain R]
-
-/-- A nonzero projective ideal of a domain is an invertible module. -/
-theorem moduleInvertible_of_ne_bot (I : Ideal R) [Module.Projective R I]
-    (hI : I ≠ ⊥) : Module.Invertible R I := by
-  have : Module.Projective R (I : FractionalIdeal R⁰ (FractionRing R)) :=
-    .of_equiv (FractionalIdeal.coeIdealEquiv I).symm
-  exact Ideal.moduleInvertible_of_isUnit_fractionalIdeal (S := R⁰) (P := FractionRing R) I
-    (FractionalIdeal.isUnit_of_projective (FractionalIdeal.coeIdeal_ne_zero.mpr hI))
-
-end Ideal
