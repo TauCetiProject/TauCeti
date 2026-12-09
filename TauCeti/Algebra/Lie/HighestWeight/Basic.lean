@@ -218,6 +218,14 @@ theorem isHighestWeightVector_coe_iff {lam : Dual K H} {P : LieSubmodule K L M} 
   · intro h
     exact h.map P.incl (by simpa using h.ne_zero)
 
+/-- The generator of the Lie submodule spanned by a highest weight vector is a highest weight
+vector of that submodule, of the same weight. -/
+theorem isHighestWeightVector_generator {lam : Dual K H} {v : M} (hv : IsHighestWeightVector b lam v) :
+    IsHighestWeightVector b lam
+      (⟨v, LieSubmodule.subset_lieSpan rfl⟩ :
+        (LieSubmodule.lieSpan K L ({v} : Set M) : LieSubmodule K L M)) :=
+  isHighestWeightVector_coe_iff.mp hv
+
 /-! ### Recognising a highest weight vector on the root spaces -/
 
 variable [LieModule K L M]
