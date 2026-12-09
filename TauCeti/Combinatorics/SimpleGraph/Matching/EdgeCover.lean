@@ -166,23 +166,28 @@ theorem exists_isMatching_subset_encard_le {F : Set (Sym2 V)} (hFG : F ⊆ G.edg
         _ ≤ M.edgeSet.encard + t.encard + 1 := by gcongr
         _ = M.edgeSet.encard + (t.encard + 1) := add_assoc _ _ _
 
+/-- Every edge cover `F` of `G` contains a matching `M` such that the number of vertices is at most
+`|M| + |F|`. -/
+theorem IsEdgeCover.exists_isMatching_subset_card_le {F : Set (Sym2 V)} (hF : G.IsEdgeCover F) :
+    ∃ M : G.Subgraph, M.IsMatching ∧ M.edgeSet ⊆ F ∧
+      ENat.card V ≤ M.edgeSet.encard + F.encard := by
+  obtain hfin | hinf := F.finite_or_infinite
+  · obtain ⟨M, hM, hMF, hcard⟩ := exists_isMatching_subset_encard_le hF.1 hfin
+    rw [eq_univ_of_forall (s := {v | ∃ e ∈ F, v ∈ e}) hF.2, encard_univ] at hcard
+    exact ⟨M, hM, hMF, hcard⟩
+  · exact ⟨⊥, Subgraph.isMatching_bot, by simp, by simp [hinf.encard_eq]⟩
+
 /-- For every edge cover `F` of `G`, the number of vertices is at most `ν(G) + |F|`. -/
 theorem IsEdgeCover.card_le_matchingNum_add_encard {F : Set (Sym2 V)} (hF : G.IsEdgeCover F) :
     ENat.card V ≤ G.matchingNum + F.encard := by
-  obtain hfin | hinf := F.finite_or_infinite
-  · obtain ⟨M, hM, -, hcard⟩ := exists_isMatching_subset_encard_le hF.1 hfin
-    rw [eq_univ_of_forall (s := {v | ∃ e ∈ F, v ∈ e}) hF.2, encard_univ] at hcard
-    exact hcard.trans (by gcongr; exact hM.encard_edgeSet_le_matchingNum)
-  · simp [hinf.encard_eq]
+  obtain ⟨M, hM, -, hcard⟩ := hF.exists_isMatching_subset_card_le
+  exact hcard.trans (by gcongr; exact hM.encard_edgeSet_le_matchingNum)
 
 /-- An edge cover of `G` has at least half as many elements as there are vertices. -/
 theorem IsEdgeCover.card_le_two_mul_encard {F : Set (Sym2 V)} (hF : G.IsEdgeCover F) :
     ENat.card V ≤ 2 * F.encard := by
-  obtain hfin | hinf := F.finite_or_infinite
-  · obtain ⟨M, -, hMF, hcard⟩ := exists_isMatching_subset_encard_le hF.1 hfin
-    rw [eq_univ_of_forall (s := {v | ∃ e ∈ F, v ∈ e}) hF.2, encard_univ] at hcard
-    exact hcard.trans (by rw [two_mul]; gcongr)
-  · simp [hinf.encard_eq]
+  obtain ⟨M, -, hMF, hcard⟩ := hF.exists_isMatching_subset_card_le
+  exact hcard.trans (by rw [two_mul]; gcongr)
 
 /-! ### The edge cover number -/
 
@@ -227,15 +232,17 @@ theorem card_le_two_mul_edgeCoverNum (G : SimpleGraph V) :
   · obtain ⟨F, hF, hFnum⟩ := edgeCoverNum_exists (exists_isEdgeCover_iff.1 h)
     exact hFnum ▸ hF.card_le_two_mul_encard
   · rw [edgeCoverNum_def, iInf₂_eq_top.2 fun F hF ↦ (h ⟨F, hF⟩).elim]
-    exact le_top.trans_eq (WithTop.mul_top two_ne_zero).symm
+    exact le_top.trans_eq (ENat.mul_top two_ne_zero).symm
 
 /-- A graph on an infinite vertex type has edge cover number `⊤`. -/
+@[simp]
 theorem edgeCoverNum_eq_top_of_infinite [Infinite V] (G : SimpleGraph V) :
     G.edgeCoverNum = ⊤ := by
   have h := G.card_le_two_mul_edgeCoverNum
   rw [ENat.card_eq_top_of_infinite, top_le_iff] at h
   by_contra hne
-  exact WithTop.mul_ne_top (ENat.ofNat_ne_top 2) hne h
+  lift G.edgeCoverNum to ℕ using hne with n
+  exact ENat.natCast_ne_top (2 * n) (by exact_mod_cast h)
 
 /-- The edge cover number of `G` is `⊤` exactly when some vertex of `G` has no neighbour or the
 vertex type is infinite. -/
@@ -256,6 +263,14 @@ theorem edgeCoverNum_eq_top_iff :
 theorem edgeCoverNum_of_isEmpty [IsEmpty V] : G.edgeCoverNum = 0 :=
   nonpos_iff_eq_zero.1 <| (IsEdgeCover.edgeCoverNum_le (F := ∅)
     ⟨empty_subset _, fun v ↦ isEmptyElim v⟩).trans_eq encard_empty
+
+/-- The edge cover number of `G` is `0` exactly when the vertex type is empty. -/
+@[simp]
+theorem edgeCoverNum_eq_zero : G.edgeCoverNum = 0 ↔ IsEmpty V := by
+  refine ⟨fun h ↦ ?_, fun _ ↦ edgeCoverNum_of_isEmpty⟩
+  have hcard := G.card_le_two_mul_edgeCoverNum
+  rw [h, mul_zero, nonpos_iff_eq_zero, ENat.card_eq_zero_iff_empty] at hcard
+  exact hcard
 
 /-- Adding edges does not increase the edge cover number. -/
 @[gcongr]
