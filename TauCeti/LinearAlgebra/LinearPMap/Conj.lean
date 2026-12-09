@@ -110,8 +110,8 @@ theorem ker_conj (A : E →ₗ.[R] E) (e : E ≃ₗ[R] F) :
 
 /-- A conjugate `e A e⁻¹` is injective exactly when `A` is. -/
 @[simp]
-theorem ker_conj_eq_bot_iff : (A.conj e).ker = ⊥ ↔ A.ker = ⊥ := by
-  rw [ker_conj, Submodule.map_eq_bot_iff]
+theorem ker_conj_eq_bot_iff : (A.conj e).ker = ⊥ ↔ A.ker = ⊥ :=
+  ker_arrowCongr_eq_bot_iff
 
 /-- Conjugating by the identity does nothing. -/
 @[simp]
@@ -130,21 +130,21 @@ theorem conj_conj_symm (A : E →ₗ.[R] E) (e : E ≃ₗ[R] F) : (A.conj e).con
 
 /-- Conjugating by `e⁻¹` and then by `e` recovers the original partial map. -/
 @[simp]
-theorem conj_symm_conj (B : F →ₗ.[R] F) (e : E ≃ₗ[R] F) : (B.conj e.symm).conj e = B := by
-  simpa using conj_conj_symm B e.symm
+theorem conj_symm_conj (B : F →ₗ.[R] F) (e : E ≃ₗ[R] F) : (B.conj e.symm).conj e = B :=
+  arrowCongr_symm_arrowCongr B e e
 
 /-- Conjugation by `e` is injective. -/
 theorem conj_injective (e : E ≃ₗ[R] F) : Function.Injective fun A : E →ₗ.[R] E ↦ A.conj e :=
-  Function.LeftInverse.injective (g := fun B ↦ B.conj e.symm) (conj_conj_symm · e)
+  arrowCongr_injective e e
 
 /-- Two partial maps have the same conjugate exactly when they are equal. -/
 @[simp]
 theorem conj_inj : A.conj e = B.conj e ↔ A = B :=
-  (conj_injective e).eq_iff
+  arrowCongr_inj
 
 /-- A conjugate of `A` equals `B` exactly when `A` is the conjugate of `B` by the inverse. -/
-theorem conj_eq_iff_eq_conj_symm {B : F →ₗ.[R] F} : A.conj e = B ↔ A = B.conj e.symm := by
-  rw [← conj_inj (e := e), conj_symm_conj]
+theorem conj_eq_iff_eq_conj_symm {B : F →ₗ.[R] F} : A.conj e = B ↔ A = B.conj e.symm :=
+  arrowCongr_eq_iff_eq_arrowCongr_symm
 
 /-- Conjugation preserves and reflects extensions of partial maps. -/
 @[simp]

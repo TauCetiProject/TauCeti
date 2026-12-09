@@ -34,8 +34,11 @@ Its graph is the image of the graph of `T` under `a × c`, so the transport is f
 * `LinearPMap.mem_graph_arrowCongr_iff`: a pair lies on the graph of the transport exactly when its
   image under `a⁻¹ × c⁻¹` lies on the graph of `T`.
 * `LinearPMap.arrowCongr_arrowCongr` and `LinearPMap.arrowCongr_arrowCongr_symm`: functoriality.
+* `LinearPMap.arrowCongr_injective` and `LinearPMap.arrowCongr_eq_iff_eq_arrowCongr_symm`:
+  transport is injective, with inverse the transport along `a⁻¹` and `c⁻¹`.
 * `LinearPMap.arrowCongr_le_arrowCongr_iff`: the transport preserves and reflects extensions.
 * `LinearPMap.ker_arrowCongr`: the kernel of the transport is the image of the kernel under `a`.
+* `LinearPMap.ker_arrowCongr_eq_bot_iff`: the transport is injective exactly when `T` is.
 -/
 
 public section
@@ -121,6 +124,28 @@ theorem arrowCongr_arrowCongr_symm (T : E →ₗ.[R] F) (a : E ≃ₗ[R] E') (c 
   rw [arrowCongr_arrowCongr, LinearEquiv.self_trans_symm, LinearEquiv.self_trans_symm,
     arrowCongr_refl]
 
+/-- Transporting along `a⁻¹`, `c⁻¹` and then along `a`, `c` recovers the original partial map. -/
+@[simp]
+theorem arrowCongr_symm_arrowCongr (S : E' →ₗ.[R] F') (a : E ≃ₗ[R] E') (c : F ≃ₗ[R] F') :
+    (S.arrowCongr a.symm c.symm).arrowCongr a c = S := by
+  simpa using arrowCongr_arrowCongr_symm S a.symm c.symm
+
+/-- Transport along `a` and `c` is injective. -/
+theorem arrowCongr_injective (a : E ≃ₗ[R] E') (c : F ≃ₗ[R] F') :
+    Function.Injective fun T : E →ₗ.[R] F ↦ T.arrowCongr a c :=
+  Function.LeftInverse.injective (g := fun S ↦ S.arrowCongr a.symm c.symm)
+    (arrowCongr_arrowCongr_symm · a c)
+
+/-- Two partial maps have the same transport exactly when they are equal. -/
+@[simp]
+theorem arrowCongr_inj : T.arrowCongr a c = T'.arrowCongr a c ↔ T = T' :=
+  (arrowCongr_injective a c).eq_iff
+
+/-- A transport of `T` equals `S` exactly when `T` is the transport of `S` along the inverses. -/
+theorem arrowCongr_eq_iff_eq_arrowCongr_symm {S : E' →ₗ.[R] F'} :
+    T.arrowCongr a c = S ↔ T = S.arrowCongr a.symm c.symm := by
+  rw [← arrowCongr_inj (a := a) (c := c), arrowCongr_symm_arrowCongr]
+
 /-- Transport preserves and reflects extensions of partial maps. -/
 @[simp]
 theorem arrowCongr_le_arrowCongr_iff : T.arrowCongr a c ≤ T'.arrowCongr a c ↔ T ≤ T' := by
@@ -135,5 +160,10 @@ theorem ker_arrowCongr (T : E →ₗ.[R] F) (a : E ≃ₗ[R] E') (c : F ≃ₗ[R
   rw [Submodule.mem_map_equiv, mem_ker_iff_mem_graph, mem_ker_iff_mem_graph,
     mem_graph_arrowCongr_iff]
   simp
+
+/-- A transport `c T a⁻¹` is injective exactly when `T` is. -/
+@[simp]
+theorem ker_arrowCongr_eq_bot_iff : (T.arrowCongr a c).ker = ⊥ ↔ T.ker = ⊥ := by
+  rw [ker_arrowCongr, Submodule.map_eq_bot_iff]
 
 end LinearPMap
