@@ -45,6 +45,8 @@ public section
 
 open Filter Set Topology
 
+section Normed
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : E → ℝ} {f' : E →L[ℝ] ℝ}
   {u : E}
 
@@ -84,6 +86,10 @@ theorem ConvexOn.isMinOn_iff_forall_apply_sub_nonneg {C : Set E} (hfc : ConvexOn
     IsMinOn f C u ↔ ∀ v ∈ C, 0 ≤ f' (v - u) :=
   ⟨fun h _ hv ↦ h.isLocalMinOn.hasFDerivWithinAt_apply_sub_nonneg (hfc.1.starConvex hu) hf hv,
     hfc.isMinOn_of_hasFDerivWithinAt_of_forall_apply_sub_nonneg hu hf⟩
+
+end Normed
+
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {f : E → ℝ} {u : E}
 
 /-- **The variational inequality for one-sided directional derivatives.** If `u` is a local
 minimizer of `f` on a set `C` that is star-convex at `u`, `v ∈ C`, and `t ↦ f (u + t • (v - u))`

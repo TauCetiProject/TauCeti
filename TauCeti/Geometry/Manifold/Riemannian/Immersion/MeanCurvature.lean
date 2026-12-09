@@ -7,9 +7,14 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.SecondFundamentalForm.Norm
 public import TauCeti.Analysis.InnerProductSpace.Trace.Basic
+public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric
 import TauCeti.Analysis.InnerProductSpace.CourantFischer
 import TauCeti.Analysis.InnerProductSpace.Nondegenerate
 import TauCeti.Analysis.InnerProductSpace.Spectrum
+import TauCeti.Geometry.Manifold.Riemannian.Immersion.SecondFundamentalForm.Regularity
+import TauCeti.Geometry.Manifold.Riemannian.Immersion.Weingarten
+import TauCeti.Geometry.Manifold.VectorBundle.GramSchmidt
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 import Mathlib.Analysis.InnerProductSpace.Trace
 
 /-!
@@ -35,6 +40,12 @@ form `B_x : T_xM × T_xM → T_{f x}N` (`TauCeti.immersionSecondFundamentalFormA
   `H = (1 / m) ∑ᵢ B_x(eᵢ, eᵢ)` for every orthonormal basis `(eᵢ)` of `T_xM`. It is normal, and
   `⟪H, ν⟫ = (tr S_ν) / m` is the average of the principal curvatures in the direction `ν`.
   `f` is minimal at `x` when `H = 0`; this holds where `B_x = 0`, at totally geodesic points.
+  Near a point where `df_x` is injective, `H = (1 / m) ∑ᵢ B(Xᵢ, Xᵢ)` for a local orthonormal frame
+  `(Xᵢ)` of `TM`, so `H` is `C^k` where `f` is `C^{k+2}`, the covariant derivative is `C^k`, and
+  the metrics are `C^{k+1}` on `M` and `C^k` on `N`; this is the frame argument of
+  `TauCeti.continuousAt_immersionSecondFundamentalFormNormSq`, through the shared
+  `TauCeti.contMDiffAt_immersionSecondFundamentalForm`. In particular `H` is a smooth normal field
+  along a smooth immersion.
 
 ## Main definitions
 
@@ -47,12 +58,26 @@ form `B_x : T_xM × T_xM → T_{f x}N` (`TauCeti.immersionSecondFundamentalFormA
 * `TauCeti.inner_immersionShapeOperatorAt`: `⟪S_ν v, w⟫ = ⟪B_x(v, w), ν⟫`.
 * `TauCeti.immersionShapeOperatorAt_add`, `TauCeti.immersionShapeOperatorAt_smul`: `S_ν` is linear
   in `ν`.
+* `TauCeti.immersionSecondFundamentalFormAt_eq_inner_div_norm_sq_smul`,
+  `TauCeti.immersionSecondFundamentalFormAt_eq_inner_smul`: in codimension one,
+  `B_x(u, w) = (⟪B_x(u, w), ν⟫ / |ν|²) ν` for a nonzero normal `ν`, and
+  `B_x(u, w) = ⟪S_ν u, w⟫ ν` for a unit normal `ν`.
+* `TauCeti.det_immersionShapeOperatorAt_smul`, `TauCeti.det_immersionShapeOperatorAt_neg`:
+  `det S_{c ν} = c ^ m det S_ν`, so `det S_{-ν} = det S_ν` in even dimension `m`.
 * `TauCeti.isSymmetric_immersionShapeOperatorAt`: `S_ν` is self-adjoint for a torsion-free `∇`.
+* `TauCeti.immersionShapeOperator_eq_mfderiv_immersionShapeOperatorAt`: for a metric-compatible
+  `∇`, a field `ν` normal near `x` and a metric on `M` for which `df_x` is isometric, the
+  field-level shape operator is `A_ν X = df_x (S_ν X)`.
+* `TauCeti.inner_immersionShapeOperator_sub_inner_immersionShapeOperator`: for a
+  metric-compatible torsion-free `∇`, a metric on `M` for which `df_x` is isometric and fields
+  `η`, `ξ` normal near `x`, `⟪A_η Y, A_ξ X⟫ - ⟪A_η X, A_ξ Y⟫ = ⟪⁅S_η, S_ξ⁆ X, Y⟫`, the
+  shape-operator terms of the Ricci equation.
 * `TauCeti.hasEigenvalue_immersionShapeOperatorAt_immersionPrincipalCurvatures`,
   `TauCeti.immersionPrincipalCurvatures_eq_of_eigenbasis`: the principal curvatures are the
   eigenvalues of `S_ν`, and a decreasing diagonalization of `S_ν` computes them.
 * `TauCeti.immersionPrincipalCurvatures_neg`: reversing `ν` negates the principal curvatures and
   reverses their order.
+* `TauCeti.det_immersionShapeOperatorAt`: `det S_ν` is the product of the principal curvatures.
 * `TauCeti.immersionMeanCurvatureVector_eq_sum`: `H = (1 / m) ∑ᵢ B_x(eᵢ, eᵢ)` in any orthonormal
   basis.
 * `TauCeti.immersionMeanCurvatureVector_mem`: `H` is normal.
@@ -61,19 +86,23 @@ form `B_x : T_xM × T_xM → T_{f x}N` (`TauCeti.immersionSecondFundamentalFormA
   the principal curvatures.
 * `TauCeti.immersionMeanCurvatureVector_eq_zero_of_immersionSecondFundamentalFormAt_eq_zero`:
   totally geodesic points are minimal.
+* `TauCeti.contMDiffAt_immersionMeanCurvatureVector`,
+  `TauCeti.contMDiff_immersionMeanCurvatureVector`: `H` is `C^k` along a `C^{k+2}` immersion,
+  including at boundary and corner points of the source.
 
 ## References
 
 * J. M. Lee, *Introduction to Riemannian Manifolds*, 2nd ed., Springer GTM 176 (2018), Chapter 8
-  (the Weingarten equation, principal curvatures and the mean curvature vector).
+  (the Weingarten equation, principal curvatures and the mean curvature vector, a smooth normal
+  vector field along an immersion).
 -/
 
 public section
 
 noncomputable section
 
-open Bundle Manifold Module
-open scoped InnerProductSpace Manifold
+open Bundle CovariantDerivative Manifold Module
+open scoped ContDiff InnerProductSpace Manifold
 
 namespace TauCeti
 
@@ -85,8 +114,12 @@ variable
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 2 M]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace G]
   {J : ModelWithCorners ℝ F G} [TopologicalSpace N] [ChartedSpace G N]
-  [RiemannianBundle (fun y : N ↦ TangentSpace J y)] [IsManifold J 2 N]
+  [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
   [RiemannianBundle (fun y : M ↦ TangentSpace I y)]
+
+section Pointwise
+
+variable [IsManifold J 2 N]
   {cov : CovariantDerivative J F (TangentSpace J : N → Type _)} {f : M → N} {x : M}
 
 /-! ### The shape operator and the principal curvatures -/
@@ -125,6 +158,33 @@ theorem eq_immersionShapeOperatorAt_iff (ν : TangentSpace J (f x))
   refine ext_inner_right ℝ fun w ↦ ?_
   rw [h, inner_immersionShapeOperatorAt]
 
+omit [RiemannianBundle (fun y : M ↦ TangentSpace I y)] in
+/-- **The second fundamental form along a normal line.** If the normal space of `f` at `x` is a
+line and `ν` is a nonzero normal vector, then `B_x(u, w) = (⟪B_x(u, w), ν⟫ / |ν|²) ν`. -/
+theorem immersionSecondFundamentalFormAt_eq_inner_div_norm_sq_smul
+    (hline : finrank ℝ (orthogonalNormalSpace I J f x) = 1) {ν : TangentSpace J (f x)}
+    (hν : ν ∈ orthogonalNormalSpace I J f x) (hν0 : ν ≠ 0) (u w : TangentSpace I x) :
+    immersionSecondFundamentalFormAt cov f x u w =
+      (⟪immersionSecondFundamentalFormAt cov f x u w, ν⟫_ℝ / ‖ν‖ ^ 2) • ν := by
+  have hne : (⟨ν, hν⟩ : orthogonalNormalSpace I J f x) ≠ 0 := fun h0 ↦
+    hν0 (congrArg Subtype.val h0)
+  obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' _ hne).1 hline
+    ⟨_, immersionSecondFundamentalFormAt_mem u w⟩
+  have hc' : c • ν = immersionSecondFundamentalFormAt cov f x u w := congrArg Subtype.val hc
+  rw [← hc', real_inner_smul_left, real_inner_self_eq_norm_sq, mul_div_assoc,
+    div_self (pow_ne_zero 2 (norm_ne_zero_iff.2 hν0)), mul_one]
+
+/-- **The second fundamental form in codimension one.** If the normal space of `f` at `x` is a
+line and `ν` is a unit normal vector, then `B_x(u, w) = ⟪S_ν u, w⟫ ν`. -/
+theorem immersionSecondFundamentalFormAt_eq_inner_smul
+    (hline : finrank ℝ (orthogonalNormalSpace I J f x) = 1) {ν : TangentSpace J (f x)}
+    (hν : ν ∈ orthogonalNormalSpace I J f x) (hν1 : ‖ν‖ = 1) (u w : TangentSpace I x) :
+    immersionSecondFundamentalFormAt cov f x u w =
+      ⟪immersionShapeOperatorAt cov f x ν u, w⟫_ℝ • ν := by
+  have h := immersionSecondFundamentalFormAt_eq_inner_div_norm_sq_smul (cov := cov) hline hν
+    (by rintro rfl; simp at hν1) u w
+  rwa [hν1, one_pow, div_one, ← inner_immersionShapeOperatorAt] at h
+
 /-- The shape operator is additive in the normal direction: `S_{ν + ν'} = S_ν + S_{ν'}`. -/
 @[simp]
 theorem immersionShapeOperatorAt_add (ν ν' : TangentSpace J (f x)) :
@@ -153,6 +213,22 @@ theorem immersionShapeOperatorAt_zero :
 theorem immersionShapeOperatorAt_neg (ν : TangentSpace J (f x)) :
     immersionShapeOperatorAt (I := I) cov f x (-ν) = -immersionShapeOperatorAt cov f x ν := by
   simpa using immersionShapeOperatorAt_smul (I := I) (cov := cov) (-1) ν
+
+/-- Scaling the normal direction by `c` scales the determinant of the shape operator by
+`c ^ dim M`: `det S_{c ν} = c ^ m det S_ν`. -/
+theorem det_immersionShapeOperatorAt_smul (c : ℝ) (ν : TangentSpace J (f x)) :
+    LinearMap.det (immersionShapeOperatorAt (I := I) cov f x (c • ν)) =
+      c ^ finrank ℝ E * LinearMap.det (immersionShapeOperatorAt (I := I) cov f x ν) := by
+  -- `TangentSpace I x` is `E` by definition, so the two dimensions agree.
+  have hdim : finrank ℝ (TangentSpace I x) = finrank ℝ E := rfl
+  rw [immersionShapeOperatorAt_smul, LinearMap.det_smul, hdim]
+
+/-- In even dimension, the determinant of the shape operator does not depend on the sign of the
+normal: `det S_{-ν} = det S_ν`. -/
+theorem det_immersionShapeOperatorAt_neg (hE : Even (finrank ℝ E)) (ν : TangentSpace J (f x)) :
+    LinearMap.det (immersionShapeOperatorAt (I := I) cov f x (-ν)) =
+      LinearMap.det (immersionShapeOperatorAt (I := I) cov f x ν) := by
+  rw [← neg_one_smul ℝ ν, det_immersionShapeOperatorAt_smul, hE.neg_one_pow, one_mul]
 
 /-- **The shape operator is self-adjoint** for a torsion-free covariant derivative, since the
 second fundamental form is then symmetric. -/
@@ -229,6 +305,15 @@ theorem trace_immersionShapeOperatorAt (ht : cov.IsTorsionFree) {m : ℕ} (hm : 
       ∑ i, immersionPrincipalCurvatures I f x ht hm ν i :=
   (isSymmetric_immersionShapeOperatorAt ht ν).trace_eq_sum_eigenvalues _
 
+/-- The determinant of the shape operator `S_ν` is the product of the principal curvatures in the
+direction `ν`. For a unit normal `ν` of a hypersurface this is the Gauss–Kronecker curvature; for
+a surface in a 3-dimensional flat ambient space and a unit normal `ν` it is the Gauss curvature. -/
+theorem det_immersionShapeOperatorAt (ht : cov.IsTorsionFree) {m : ℕ} (hm : finrank ℝ E = m)
+    (ν : TangentSpace J (f x)) :
+    LinearMap.det (immersionShapeOperatorAt (I := I) cov f x ν) =
+      ∏ i, immersionPrincipalCurvatures I f x ht hm ν i :=
+  (isSymmetric_immersionShapeOperatorAt ht ν).det_eq_prod_eigenvalues _
+
 /-! ### The mean curvature vector -/
 
 variable (cov f x) in
@@ -240,6 +325,11 @@ metric is the pullback one. -/
 def immersionMeanCurvatureVector : TangentSpace J (f x) :=
   (finrank ℝ E : ℝ)⁻¹ • LinearMap.BilinMap.metricTrace (W := TangentSpace I x)
     (immersionSecondFundamentalFormAt (I := I) cov f x).toLinearMap₁₂
+
+/-- The averaged mean curvature vector vanishes when the source has dimension zero. -/
+theorem immersionMeanCurvatureVector_eq_zero_of_finrank_eq_zero (h : finrank ℝ E = 0) :
+    immersionMeanCurvatureVector (I := I) cov f x = 0 := by
+  simp [immersionMeanCurvatureVector, h]
 
 /-- **The mean curvature vector in an orthonormal basis**: `H = (1 / m) ∑ᵢ B_x(eᵢ, eᵢ)` for every
 orthonormal basis `(eᵢ)` of `T_xM`, so `H` does not depend on the choice of frame. -/
@@ -286,5 +376,126 @@ theorem inner_immersionMeanCurvatureVector_eq_sum_div (ht : cov.IsTorsionFree) {
     ⟪immersionMeanCurvatureVector (I := I) cov f x, ν⟫_ℝ =
       (∑ i, immersionPrincipalCurvatures I f x ht hm ν i) / m := by
   rw [inner_immersionMeanCurvatureVector, trace_immersionShapeOperatorAt ht hm, hm]
+
+end Pointwise
+
+/-! ### The field-level shape operator -/
+
+section FieldLevel
+
+open Filter Topology
+
+variable [IsManifold J 2 N] [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
+  {cov : CovariantDerivative J F (fun y : N ↦ TangentSpace J y)} {f : M → N} {x : M}
+
+/-- **The field-level shape operator is the image of the pointwise one.** For a metric-compatible
+connection, a map `f` which is `C²` at `x`, a metric on `M` for which `df_x` is isometric, and a
+field `ν` along `f` normal near `x` with a differentiable reading at `x`, the shape operator
+`A_ν X = -(∇_X ν)^⊤` at `x` is `df_x (S_ν (X x))`, where `S_ν` is the pointwise shape operator of
+`ν x`. -/
+theorem immersionShapeOperator_eq_mfderiv_immersionShapeOperatorAt
+    (hcov : CovariantDerivative.IsMetricCompatible (I := J) (V := fun y : N ↦ TangentSpace J y) cov)
+    (hf : ContMDiffAt I J 2 f x)
+    (hg : ∀ v w : TangentSpace I x, ⟪mfderiv I J f x v, mfderiv I J f x w⟫_ℝ = ⟪v, w⟫_ℝ)
+    {ν : Π y : M, TangentSpace J (f y)}
+    (hν : MDifferentiableAt I 𝓘(ℝ, F) (sectionCoord ℝ (F := F) f ν (f x)) x)
+    (hνn : ∀ᶠ y in 𝓝 x, ν y ∈ orthogonalNormalSpace I J f y) (X : Π y : M, TangentSpace I y) :
+    immersionShapeOperator cov f ν X x =
+      mfderiv I J f x (immersionShapeOperatorAt (I := I) cov f x (ν x) (X x)) := by
+  obtain ⟨u, hu⟩ := immersionShapeOperator_mem (cov := cov) ν X x
+  have hu' : mfderiv I J f x u = immersionShapeOperator cov f ν X x := by
+    simpa only [ContinuousLinearMap.coe_coe] using hu
+  have hA : ∀ w, ⟪immersionShapeOperator cov f ν X x, mfderiv I J f x w⟫_ℝ =
+      ⟪immersionSecondFundamentalFormAt cov f x (X x) w, ν x⟫_ℝ := fun w ↦ by
+    have hN : ⟪immersionNormalConnection cov f ν X x, mfderiv I J f x w⟫_ℝ = 0 :=
+      inner_coe_orthogonalNormalSpace_mfderiv ⟨_, immersionNormalConnection_mem ν X x⟩ w
+    have h := inner_alongMap_mfderiv_of_eventually_mem hcov hf hν hνn (X x) w
+    rw [← neg_immersionShapeOperator_add_immersionNormalConnection ν X x, inner_add_left,
+      inner_neg_left, hN, add_zero] at h
+    linarith
+  refine hu'.symm.trans (congrArg _ (ext_inner_right ℝ fun w ↦ ?_))
+  rw [← hg, hu', hA, inner_immersionShapeOperatorAt]
+
+/-- **The shape-operator terms of the Ricci equation are a commutator.** For a metric-compatible
+torsion-free connection, a map `f` which is `C²` at `x`, a metric on `M` for which `df_x` is
+isometric, and fields `η`, `ξ` along `f` normal near `x` with differentiable readings at `x`,
+`⟪A_η Y, A_ξ X⟫ - ⟪A_η X, A_ξ Y⟫ = ⟪⁅S_η, S_ξ⁆ X, Y⟫` at `x`. -/
+theorem inner_immersionShapeOperator_sub_inner_immersionShapeOperator
+    (hcov : CovariantDerivative.IsMetricCompatible (I := J) (V := fun y : N ↦ TangentSpace J y) cov)
+    (ht : cov.IsTorsionFree) (hf : ContMDiffAt I J 2 f x)
+    (hg : ∀ v w : TangentSpace I x, ⟪mfderiv I J f x v, mfderiv I J f x w⟫_ℝ = ⟪v, w⟫_ℝ)
+    {η ξ : Π y : M, TangentSpace J (f y)}
+    (hη : MDifferentiableAt I 𝓘(ℝ, F) (sectionCoord ℝ (F := F) f η (f x)) x)
+    (hηn : ∀ᶠ y in 𝓝 x, η y ∈ orthogonalNormalSpace I J f y)
+    (hξ : MDifferentiableAt I 𝓘(ℝ, F) (sectionCoord ℝ (F := F) f ξ (f x)) x)
+    (hξn : ∀ᶠ y in 𝓝 x, ξ y ∈ orthogonalNormalSpace I J f y) (X Y : Π y : M, TangentSpace I y) :
+    ⟪immersionShapeOperator cov f η Y x, immersionShapeOperator cov f ξ X x⟫_ℝ -
+        ⟪immersionShapeOperator cov f η X x, immersionShapeOperator cov f ξ Y x⟫_ℝ =
+      ⟪⁅immersionShapeOperatorAt (I := I) cov f x (η x),
+          immersionShapeOperatorAt (I := I) cov f x (ξ x)⁆ (X x), Y x⟫_ℝ := by
+  simp only [immersionShapeOperator_eq_mfderiv_immersionShapeOperatorAt hcov hf hg hη hηn,
+    immersionShapeOperator_eq_mfderiv_immersionShapeOperatorAt hcov hf hg hξ hξn, hg,
+    Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp, inner_sub_left]
+  have hη' := isSymmetric_immersionShapeOperatorAt ht (η x)
+    (immersionShapeOperatorAt (I := I) cov f x (ξ x) (X x)) (Y x)
+  have hξ' := isSymmetric_immersionShapeOperatorAt ht (ξ x)
+    (immersionShapeOperatorAt (I := I) cov f x (η x) (X x)) (Y x)
+  rw [hη', hξ', real_inner_comm (immersionShapeOperatorAt (I := I) cov f x (ξ x) (X x))]
+
+end FieldLevel
+
+/-! ### Regularity of the mean curvature vector -/
+
+section Regularity
+
+variable [IsManifold J ∞ N] [T2Space N] {k : ℕ∞ω} [ENat.LEInfty k] [IsManifold I (k + 1 + 1) M]
+  [IsContMDiffRiemannianBundle I (k + 1) E (fun y : M ↦ TangentSpace I y)]
+  [IsContMDiffRiemannianBundle J k F (fun y : N ↦ TangentSpace J y)]
+  {cov : CovariantDerivative J F (TangentSpace J : N → Type _)} [ContMDiffCovariantDerivative cov k]
+  {f : M → N} {x : M}
+
+/-- **The mean curvature vector is `C^k`** at a point where `f` is `C^{k+2}` with injective
+differential, for a `C^k` covariant derivative, a `C^{k+1}` metric on `M` and a `C^k` metric on
+`N`. This includes boundary and corner points of the source. -/
+theorem contMDiffAt_immersionMeanCurvatureVector (hf : ContMDiffAt I J (k + 1 + 1) f x)
+    (hinj : Function.Injective (mfderiv I J f x)) :
+    ContMDiffAt I J.tangent k
+      (fun y ↦ TotalSpace.mk' F (f y) (immersionMeanCurvatureVector (I := I) cov f y)) x := by
+  have : ContMDiffVectorBundle (k + 1) E (TangentSpace I : M → Type _) I :=
+    TangentBundle.contMDiffVectorBundle
+  obtain ⟨s, hs, hx, X, hX, ho⟩ := exists_isLocalFrameOn_orthonormal
+    (I := I) (n := k + 1) (F := E) (V := TangentSpace I) x
+  set c : ℝ := (finrank ℝ E : ℝ)⁻¹
+  have hval (i : Fin (finrank ℝ E)) :
+      ContMDiffAt I J.tangent k
+        (fun y ↦ TotalSpace.mk' F (f y) (immersionSecondFundamentalForm cov f (c • X i) (X i) y))
+        x :=
+    contMDiffAt_immersionSecondFundamentalForm hf hinj
+      ((hX.contMDiffAt hs hx i).of_le le_self_add).const_smul_section (hX.contMDiffAt hs hx i)
+  have hsum := ContMDiffAt.sum_sectionAlong Finset.univ _
+    (hf.of_le (le_self_add.trans le_self_add)) fun i _ ↦ hval i
+  apply hsum.congr_of_eventuallyEq
+  have h2 : (2 : ℕ∞ω) ≤ k + 1 + 1 := by
+    rw [← one_add_one_eq_two]; gcongr; exact le_add_self
+  have hfn := (contMDiffAt_iff_contMDiffAt_nhds (n := 2) (by simp)).1 (hf.of_le h2)
+  filter_upwards [hs.mem_nhds hx, hfn] with y hy hyf2
+  let b := OrthonormalBasis.mk (ho y hy) (hX.generating hy).ge
+  refine congrArg (TotalSpace.mk' F (f y)) ?_
+  rw [immersionMeanCurvatureVector_eq_sum b, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  have hXi := ((hX.contMDiffAt hs hy i).mdifferentiableAt (by simp))
+  simp only [b, OrthonormalBasis.coe_mk]
+  rw [immersionSecondFundamentalFormAt_apply (cov := cov) hyf2 hXi hXi]
+  exact (immersionSecondFundamentalForm_smul_left (fun _ ↦ c) (X i) (X i) y).symm
+
+/-- **The mean curvature vector of a `C^{k+2}` immersion is a `C^k` field along it**, for a `C^k`
+covariant derivative, a `C^{k+1}` metric on `M` and a `C^k` metric on `N`. -/
+theorem contMDiff_immersionMeanCurvatureVector (hf : ContMDiff I J (k + 1 + 1) f)
+    (hinj : ∀ y, Function.Injective (mfderiv I J f y)) :
+    ContMDiff I J.tangent k
+      (fun y ↦ TotalSpace.mk' F (f y) (immersionMeanCurvatureVector (I := I) cov f y)) :=
+  fun y ↦ contMDiffAt_immersionMeanCurvatureVector (hf y) (hinj y)
+
+end Regularity
 
 end TauCeti

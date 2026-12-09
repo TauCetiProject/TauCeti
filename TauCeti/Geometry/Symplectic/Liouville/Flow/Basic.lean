@@ -31,6 +31,8 @@ By naturality of flows, `ψ` then conjugates the maximal flows of `Z` and `Z₂`
 
 ## Main results
 
+* `TauCeti.SmoothTwoForm.IsNondegenerate.mfderiv_apply_eq_of_interior_eq`: the same at a single
+  point, for a map preserving the forms at that point and with surjective differential there.
 * `IsLocalDiffeomorph.mfderiv_apply_eq_of_interior_eq`: a local diffeomorphism preserving the
   two-forms and the one-forms carries the vector field dual to one to the vector field dual to the
   other.
@@ -62,6 +64,30 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {α : RoughForm I M ℝ 1} {α₂ : RoughForm I₂ M₂ ℝ 1}
   {Z : (x : M) → TangentSpace I x} {Z₂ : (y : M₂) → TangentSpace I₂ y}
 
+/-- **Naturality of the vector field dual to a one-form, at a point.** Let `f : M → M₂` pull back
+the nondegenerate two-form `σ₂` and the one-form `α₂` to `σ` and `α` at `x`, with surjective
+differential there. If `ι_Z σ = α` at `x` and `ι_{Z₂} σ₂ = α₂` at `f x`, then
+`df_x (Z x) = Z₂ (f x)`. The hypotheses only concern the point `x`, so this applies to maps that
+preserve the forms near a subset only, such as exact embeddings of Liouville domains. -/
+theorem _root_.TauCeti.SmoothTwoForm.IsNondegenerate.mfderiv_apply_eq_of_interior_eq
+    (hσ₂ : σ₂.IsNondegenerate) {f : M → M₂} {x : M} (hf : Function.Surjective (mfderiv I I₂ f x))
+    (hσ : mpullback I I₂ f σ₂.val x = σ.val x) (hα : mpullback I I₂ f α₂ x = α x)
+    (hZ : RoughForm.interior Z σ.val x = α x)
+    (hZ₂ : RoughForm.interior Z₂ σ₂.val (f x) = α₂ (f x)) :
+    mfderiv I I₂ f x (Z x) = Z₂ (f x) := by
+  rw [← sub_eq_zero]
+  refine SmoothTwoForm.isNondegenerate_iff_separatingLeft.1 hσ₂ (f x) _ fun w ↦ ?_
+  obtain ⟨v, rfl⟩ := hf w
+  -- Both vectors pair with `df v` to `α v`: `σ₂(df Z, df v) = σ(Z, v) = α v`, and
+  -- `α v = α₂(df v) = σ₂(Z₂, df v)`.
+  have h₁ : SmoothBundleForm.eval₂ σ₂ (f x) (mfderiv I I₂ f x (Z x)) (mfderiv I I₂ f x v) =
+      α x ![v] := by
+    rw [SmoothBundleForm.eval₂_apply, ← mpullback_apply_pair, hσ, ← hZ, RoughForm.interior_apply]
+  have h₂ : α x ![v] = SmoothBundleForm.eval₂ σ₂ (f x) (Z₂ (f x)) (mfderiv I I₂ f x v) := by
+    rw [← hα, mpullback_apply_one, ← hZ₂, RoughForm.interior_apply, SmoothBundleForm.eval₂_apply]
+  rw [← SmoothForm.bilinFormAt_apply, map_sub, LinearMap.sub_apply, SmoothForm.bilinFormAt_apply,
+    SmoothForm.bilinFormAt_apply, h₁, h₂, sub_self]
+
 /-- **Naturality of the vector field dual to a one-form, along a local diffeomorphism.** Let
 `f : M → M₂` be a local diffeomorphism with `f^*σ₂ = σ` and `f^*α₂ = α`, where `σ₂` is
 nondegenerate. If `ι_Z σ = α` and `ι_{Z₂} σ₂ = α₂`, then `df_x (Z x) = Z₂ (f x)` for every `x`.
@@ -70,24 +96,9 @@ theorem _root_.IsLocalDiffeomorph.mfderiv_apply_eq_of_interior_eq {f : M → M�
     (hf : IsLocalDiffeomorph I I₂ ∞ f) (hσ₂ : σ₂.IsNondegenerate)
     (hσ : SmoothForm.mpullback f hf.contMDiff σ₂ = σ) (hα : mpullback I I₂ f α₂ = α)
     (hZ : RoughForm.interior Z σ.val = α) (hZ₂ : RoughForm.interior Z₂ σ₂.val = α₂) (x : M) :
-    mfderiv I I₂ f x (Z x) = Z₂ (f x) := by
-  rw [← sub_eq_zero]
-  refine SmoothTwoForm.isNondegenerate_iff_separatingLeft.1 hσ₂ (f x) _ fun w ↦ ?_
-  obtain ⟨v, rfl⟩ := (hf.isInvertible_mfderiv (by simp) x).surjective w
-  -- Both vectors pair with `df v` to `α v`: `σ₂(df Z, df v) = σ(Z, v) = α v`, and
-  -- `α v = α₂(df v) = σ₂(Z₂, df v)`.
-  have h₁ : SmoothBundleForm.eval₂ σ₂ (f x) (mfderiv I I₂ f x (Z x)) (mfderiv I I₂ f x v) =
-      α x ![v] := by
-    rw [← SmoothForm.eval₂_mpullback f hf.contMDiff, hσ, SmoothBundleForm.eval₂_apply, ← hZ,
-      RoughForm.interior_apply]
-  have hv : (fun i ↦ mfderiv I I₂ f x (![v] i)) = ![mfderiv I I₂ f x v] := by
-    ext i
-    fin_cases i
-    rfl
-  have h₂ : α x ![v] = SmoothBundleForm.eval₂ σ₂ (f x) (Z₂ (f x)) (mfderiv I I₂ f x v) := by
-    rw [← hα, mpullback_apply, hv, ← hZ₂, RoughForm.interior_apply, SmoothBundleForm.eval₂_apply]
-  rw [← SmoothForm.bilinFormAt_apply, map_sub, LinearMap.sub_apply, SmoothForm.bilinFormAt_apply,
-    SmoothForm.bilinFormAt_apply, h₁, h₂, sub_self]
+    mfderiv I I₂ f x (Z x) = Z₂ (f x) :=
+  hσ₂.mfderiv_apply_eq_of_interior_eq (hf.isInvertible_mfderiv (by simp) x).surjective
+    (by rw [← hσ, SmoothForm.coe_mpullback]) (congrFun hα x) (congrFun hZ x) (congrFun hZ₂ (f x))
 
 variable [T2Space M₂] [BoundarylessManifold I₂ M₂]
 

@@ -41,6 +41,8 @@ one-parameter subgroup `T_μ`, the closure of `{exp (t μ) | t ∈ ℝ}`
 
 * `TauCeti.Lie.mem_stabilizer_continuousAdjointRepresentation_iff`: `g ∈ Z_G(Y)` exactly when
   `Ad_g Y = Y`.
+* `TauCeti.Lie.stabilizer_continuousAdjointRepresentation_Ad`: the stabilizer of `Ad_g Y` is
+  `g Z_G(Y) g⁻¹`.
 * `TauCeti.Lie.stabilizer_continuousAdjointRepresentation_eq_centralizer`: `Z_G(Y)` is the
   centralizer of the one-parameter subgroup of `Y`.
 * `TauCeti.Lie.isClosed_stabilizer_continuousAdjointRepresentation`: `Z_G(Y)` is closed.
@@ -51,7 +53,9 @@ one-parameter subgroup `T_μ`, the closure of `{exp (t μ) | t ∈ ℝ}`
 * `TauCeti.Lie.le_stabilizer_continuousAdjointRepresentation`: a commutative subgroup lies in the
   adjoint stabilizer of each element of its Lie algebra.
 * `TauCeti.Lie.stabilizer_continuousAdjointRepresentation_eq_stabilizer_adjointRepresentation`:
-  `Z_G(Y)` is the stabilizer of the value of `Y` at the identity in the tangent Lie algebra.
+  `Z_G(Y)` is the stabilizer of the value of `Y` at the identity in the tangent Lie algebra;
+  `TauCeti.Lie.stabilizer_adjointRepresentation_eq_stabilizer_continuousAdjointRepresentation`
+  states it from the tangent Lie algebra side.
 * `TauCeti.Lie.stabilizer_adjointRepresentation_eq_centralizer`: on the tangent Lie algebra, the
   stabilizer of `μ` is the centralizer of `{exp (t μ) | t ∈ ℝ}`.
 * `TauCeti.Lie.stabilizer_adjointRepresentation_eq_centralizer_closedOneParameterSubgroup`: it is
@@ -89,6 +93,16 @@ theorem mem_stabilizer_continuousAdjointRepresentation_iff {Y : LeftInvariantDer
       Ad (I := I) g Y = Y := by
   rw [Representation.mem_stabilizer, ContRepresentation.toRepresentation_apply,
     continuousAdjointRepresentation_apply]
+
+/-- **The adjoint stabilizer of a translate is the conjugate stabilizer.** The stabilizer of
+`Ad_g Y` is `g Z_G(Y) g⁻¹`. -/
+theorem stabilizer_continuousAdjointRepresentation_Ad (g : G) (Y : LeftInvariantDerivation I G) :
+    (continuousAdjointRepresentation (I := I) (G := G)).toRepresentation.stabilizer
+        (Ad (I := I) g Y) =
+      ((continuousAdjointRepresentation (I := I) (G := G)).toRepresentation.stabilizer Y).map
+        (MulAut.conj g).toMonoidHom := by
+  rw [← continuousAdjointRepresentation_apply, ← ContRepresentation.toRepresentation_apply,
+    Representation.stabilizer_conj, MulEquiv.toMonoidHom_eq_coe]
 
 /-- **The adjoint stabilizer of `Y` is the centralizer of its one-parameter subgroup.** -/
 theorem stabilizer_continuousAdjointRepresentation_eq_centralizer
@@ -161,6 +175,18 @@ theorem stabilizer_continuousAdjointRepresentation_eq_stabilizer_adjointRepresen
   rw [mem_stabilizer_continuousAdjointRepresentation_iff, Representation.mem_stabilizer,
     adjointRepresentation_apply, ← tangentAd_apply,
     ← leftInvariantDerivationLieEquivGroupLieAlgebra_Ad, EmbeddingLike.apply_eq_iff_eq]
+
+/-- The stabilizer of `X` in the tangent Lie algebra is the adjoint stabilizer `Z_G(Y)` of the
+left-invariant derivation `Y` with value `Y(1) = X`. This is
+`stabilizer_continuousAdjointRepresentation_eq_stabilizer_adjointRepresentation`, read backwards. -/
+theorem stabilizer_adjointRepresentation_eq_stabilizer_continuousAdjointRepresentation
+    (X : GroupLieAlgebra I G) :
+    (adjointRepresentation ℝ I G).stabilizer X =
+      (continuousAdjointRepresentation (I := I) (G := G)).toRepresentation.stabilizer
+        ((leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+          BoundarylessManifold.isInteriorPoint).symm X) := by
+  rw [stabilizer_continuousAdjointRepresentation_eq_stabilizer_adjointRepresentation,
+    LieEquiv.apply_symm_apply]
 
 /-- **The adjoint stabilizer of `μ` is the centralizer of its one-parameter subgroup.** An element
 `g` satisfies `Ad_g μ = μ` exactly when it commutes with every `exp (t μ)`. -/

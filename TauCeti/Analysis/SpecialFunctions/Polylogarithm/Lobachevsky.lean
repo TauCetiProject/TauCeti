@@ -11,8 +11,10 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Log
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Basic
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.ClosedDisc
+import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Continuity
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Holomorphy
 
 /-!
@@ -37,6 +39,7 @@ equivalently `Λ(θ) = Im Li₂(e^{2iθ}) / 2`, which is how the series is prove
 * `TauCeti.Polylog.lobachevsky_neg`, `TauCeti.Polylog.lobachevsky_periodic`,
   `TauCeti.Polylog.lobachevsky_pi_sub` and `TauCeti.Polylog.lobachevsky_two_mul`: oddness,
   `π`-periodicity, reflection and duplication.
+* `TauCeti.Polylog.lobachevsky_arg_inv`: `Λ(arg w⁻¹) = -Λ(arg w)` for every complex `w`.
 * `TauCeti.Polylog.hasDerivAt_lobachevsky`: the derivative away from the multiples of `π`.
 * `TauCeti.Polylog.lobachevsky_eq_im_polylog_two`: `Λ(θ) = Im Li₂(e^{2iθ}) / 2`.
 * `TauCeti.Polylog.hasSum_lobachevsky` and `TauCeti.Polylog.tendstoUniformly_lobachevsky`:
@@ -134,6 +137,13 @@ theorem lobachevsky_periodic : Function.Periodic lobachevsky π := by
 theorem lobachevsky_pi_sub (θ : ℝ) : lobachevsky (π - θ) = -lobachevsky θ := by
   rw [sub_eq_neg_add, lobachevsky_periodic, lobachevsky_neg]
 
+/-- Lobachevsky's function at the argument of an inverse: `Λ(arg w⁻¹) = -Λ(arg w)`. On the
+negative real axis `arg w⁻¹ = arg w = π`, where `Λ` vanishes. -/
+@[simp] theorem lobachevsky_arg_inv (w : ℂ) :
+    lobachevsky (Complex.arg w⁻¹) = -lobachevsky (Complex.arg w) := by
+  rw [Complex.arg_inv]
+  split_ifs with h <;> simp [h]
+
 /-- Away from the zeros of `sin (2t)`, `log (2 sin 2t) = log (2 sin t) + log (2 sin (t + π/2))`;
 this holds off a discrete set, which is enough to integrate it. -/
 private lemma log_two_mul_sin_two_mul_eventuallyEq :
@@ -200,13 +210,6 @@ private lemma one_sub_exp_two_mul_I_mem_slitPlane {θ : ℝ} (hθ : sin θ ≠ 0
     cos_two_mul, cos_sq']
   linarith [sq_pos_of_ne_zero hθ]
 
-/-- The real part of `log (1 - e^{2iθ})` is `log |2 sin θ|`, the logarithm of the chord length. -/
-private lemma re_log_one_sub_exp_two_mul_I (θ : ℝ) :
-    (Complex.log (1 - Complex.exp (2 * θ * Complex.I))).re = log (2 * sin θ) := by
-  rw [Complex.log_re, norm_sub_rev, two_mul_ofReal_mul_I, mul_comm _ Complex.I,
-    Complex.norm_exp_I_mul_ofReal_sub_one, mul_div_cancel_left₀ _ two_ne_zero, Real.norm_eq_abs,
-    log_abs]
-
 /-- The function `θ ↦ Im Li₂(e^{2iθ}) / 2` has derivative `-log |2 sin θ|` away from the multiples
 of `π`, like Lobachevsky's function. -/
 private lemma hasDerivAt_im_polylog_two_exp {θ : ℝ} (hθ : sin θ ≠ 0) :
@@ -227,7 +230,8 @@ private lemma hasDerivAt_im_polylog_two_exp {θ : ℝ} (hθ : sin θ ≠ 0) :
         -Complex.log (1 - Complex.exp (2 * θ * Complex.I)) * (2 * Complex.I) := by
     rw [show ((2 : ℤ) - 1) = 1 by norm_num, polylog_one]
     field_simp
-  rw [halg, Complex.imCLM_apply, him, re_log_one_sub_exp_two_mul_I]
+  rw [halg, Complex.imCLM_apply, him, two_mul_ofReal_mul_I, Real.re_log_one_sub_exp_ofReal_mul_I,
+    mul_div_cancel_left₀ _ two_ne_zero]
   ring
 
 /-- **Lobachevsky's function as a dilogarithm value**: `Λ(θ) = Im Li₂(e^{2iθ}) / 2`. -/

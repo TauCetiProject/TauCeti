@@ -83,13 +83,14 @@ every point `x = fourier 1 x` of the unit circle, where `η(a / x)` is evaluated
 convergent Laurent series `G(a / x) = ∑ₙ (a / x)ⁿ Gₙ`. -/
 theorem mul_exp_mul_mul_exp_eq_of_mem_neckGraph (hs : 1 / 2 < s) (ha₀ : a ≠ 0)
     {p : CircleSobolev s ℂ × CircleSobolev s ℂ} (hp : p ∈ neckGraph s ℂ a) (x : AddCircle T) :
-    fourier 1 x * exp (toContinuousMap T hs p.1 x) *
-        (a / fourier 1 x * exp (∑' n : ℤ, (a / fourier 1 x) ^ n * p.2.coeff n)) =
+    AddCircle.fourier 1 x * exp (toContinuousMap T hs p.1 x) *
+        (a / AddCircle.fourier 1 x * exp (∑' n : ℤ,
+            (a / AddCircle.fourier 1 x) ^ n * p.2.coeff n)) =
       a * exp (p.1.coeff 0 + p.2.coeff 0) := by
   have h := (hasSum_zpow_smul_coeff_of_mem_neckGraph hs ha₀ hp x).tsum_eq
   simp only [smul_eq_mul] at h
-  have hz : (fourier 1 x : ℂ) ≠ 0 := by
-    rw [fourier_apply]
+  have hz : (AddCircle.fourier 1 x : ℂ) ≠ 0 := by
+    rw [AddCircle.fourier_apply]
     exact Circle.coe_ne_zero _
   rw [h, mul_mul_mul_comm, ← exp_add, mul_div_cancel₀ _ hz, add_sub_cancel]
 

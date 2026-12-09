@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Germ
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.LocalRing
 public import TauCeti.Order.Filter.Germ
+import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 
 /-!
 # Pullback of holomorphic stalks by local analytic maps
@@ -19,15 +20,18 @@ through the injective comparison with function germs. The two pullbacks agree wh
 Pullback along a map with a local analytic inverse, such as a chart, is an equivalence
 (`stalkPullbackEquiv`), with evaluation and function-germ laws in both directions.
 It is in particular bijective (`stalkPullback_bijective`), as is pullback along a continuous
-linear equivalence (`ContinuousLinearEquiv.holomorphicStalkPullback_bijective`). For a boundaryless
+linear equivalence (`ContinuousLinearEquiv.holomorphicStalkPullback_bijective`) and along the
+inclusion of an open subset (`stalkPrecomp_subtypeVal_bijective`, packaged as the ring
+isomorphism `stalkPrecompSubtypeValEquiv`). For a boundaryless
 model, `OpenPartialHomeomorph.holomorphicStalkEquivModelSpace` identifies a manifold stalk with a
-stalk on a continuously linearly equivalent model space using any analytic chart;
+stalk on a continuously linearly equivalent model space using any analytic chart, and
+`OpenPartialHomeomorph.holomorphicStalkEquivFin` specializes this to `Fin d → ℂ` for a `C¹` chart;
 `stalkEquivModelSpace` specializes this ring equivalence to the preferred chart, which identifies
 a stalk of a finite-dimensional manifold with a stalk of a model space in `Type`
 (`exists_ringEquiv_stalk_modelSpace`). Together with isolated-point evaluation in dimension zero,
-this gives an induction principle on the complex dimension (`stalk_induction`) for
-isomorphism-invariant ring properties of holomorphic stalks on finite-dimensional boundaryless
-complex manifolds.
+this gives an induction principle on the complex dimension (`stalk_induction_modelSpace` on
+`Fin n → ℂ`, and `stalk_induction` on finite-dimensional boundaryless complex manifolds) for
+isomorphism-invariant ring properties of holomorphic stalks.
 On the complex line, `eventually_contMDiffAt_of_analyticAt` supplies the local hypothesis
 from `AnalyticAt`.
 -/
@@ -237,6 +241,49 @@ theorem toFilterGerm_stalkPullbackEquiv_symm
 
 end LocalInverse
 
+omit [TopologicalSpace Y] [ChartedSpace H' Y] in
+/-- Pulling holomorphic germs back along the inclusion of an open subset `U` of `X` is bijective:
+near each point of `U` the inclusion has the analytic local inverse `y ↦ ⟨y, _⟩`. -/
+theorem stalkPrecomp_subtypeVal_bijective (U : TopologicalSpace.Opens X) (x : U) :
+    Function.Bijective (stalkPrecomp I U Subtype.val contMDiff_subtypeVal x) := by
+  classical
+  have hU : ∀ᶠ y in 𝓝 (x : X), y ∈ U := U.isOpen.mem_nhds x.property
+  let g : X → U := fun y ↦ if hy : y ∈ U then ⟨y, hy⟩ else x
+  have hg : ∀ᶠ y in 𝓝 (x : X), ContMDiffAt I I ω g y := by
+    filter_upwards [hU.eventually_nhds] with y hy
+    refine (ContMDiffAt.subtypeVal_comp_iff U g y).mp ?_
+    exact contMDiffAt_id.congr_of_eventuallyEq (hy.mono fun y' hy' ↦ by simp [g, hy'])
+  rw [← stalkPullback_eq_stalkPrecomp]
+  exact stalkPullback_bijective _ hg (Eventually.of_forall fun y ↦ by simp [g, y.property])
+    (hU.mono fun y hy ↦ by simp [g, hy])
+
+variable (I) in
+omit [TopologicalSpace Y] [ChartedSpace H' Y] in
+/-- Pulling holomorphic germs back along the inclusion of an open subset `U` of `X`, as a ring
+isomorphism from the stalk of `X` at a point of `U` to the stalk of `U` there. -/
+def stalkPrecompSubtypeValEquiv (U : TopologicalSpace.Opens X) (x : U) :
+    (holomorphicStructureSheaf I X).presheaf.stalk x.val ≃+*
+      (holomorphicStructureSheaf I U).presheaf.stalk x :=
+  RingEquiv.ofBijective _ (stalkPrecomp_subtypeVal_bijective U x)
+
+omit [TopologicalSpace Y] [ChartedSpace H' Y] in
+/-- The stalk isomorphism along the inclusion of an open subset is pullback of germs. -/
+@[simp]
+theorem stalkPrecompSubtypeValEquiv_apply (U : TopologicalSpace.Opens X) (x : U)
+    (s : (holomorphicStructureSheaf I X).presheaf.stalk x.val) :
+    stalkPrecompSubtypeValEquiv I U x s = stalkPrecomp I U Subtype.val contMDiff_subtypeVal x s :=
+  (rfl)
+
+omit [TopologicalSpace Y] [ChartedSpace H' Y] in
+/-- The function germ of the restriction of a holomorphic germ to an open subset `U` is the
+composition of the function germ with the inclusion of `U`. -/
+theorem toFilterGerm_stalkPrecompSubtypeValEquiv (U : TopologicalSpace.Opens X) (x : U)
+    (s : (holomorphicStructureSheaf I X).presheaf.stalk x.val) :
+    toFilterGerm I U x (𝓝 x) le_rfl (stalkPrecompSubtypeValEquiv I U x s) =
+      (toFilterGerm I X x.val (𝓝 x.val) le_rfl s).compTendsto Subtype.val
+        (continuous_subtypeVal.tendsto x) := by
+  rw [stalkPrecompSubtypeValEquiv_apply, toFilterGerm_stalkPrecomp]
+
 end TauCeti.holomorphicStructureSheaf
 
 namespace OpenPartialHomeomorph
@@ -353,6 +400,34 @@ theorem toFilterGerm_holomorphicStalkEquivModelSpace
     toFilterGerm_stalkPullbackEquiv_symm (f := e ∘ c.extend I)
       (g := (c.extend I).symm ∘ e.symm)]
 
+section FiniteDimensional
+
+variable [FiniteDimensional ℂ E]
+
+/-- For a boundaryless model of finite dimension, a `C¹` chart identifies a holomorphic stalk with
+a stalk on `Fin (Module.finrank ℂ E) → ℂ`. -/
+def holomorphicStalkEquivFin (c : OpenPartialHomeomorph X H)
+    (hc : c ∈ IsManifold.maximalAtlas I 1 X) {x : X} (hx : x ∈ c.source) :
+    (holomorphicStructureSheaf I X).presheaf.stalk x ≃+*
+      (holomorphicStructureSheaf 𝓘(ℂ, Fin (Module.finrank ℂ E) → ℂ)
+        (Fin (Module.finrank ℂ E) → ℂ)).presheaf.stalk
+        ((ContinuousLinearEquiv.ofFinrankEq (by simp) :
+          E ≃L[ℂ] Fin (Module.finrank ℂ E) → ℂ) (c.extend I x)) :=
+  c.holomorphicStalkEquivModelSpace (V := Fin (Module.finrank ℂ E) → ℂ)
+    (IsManifold.mem_maximalAtlas_of_ne_zero one_ne_zero hc) x hx
+    (ContinuousLinearEquiv.ofFinrankEq (by simp))
+
+/-- `holomorphicStalkEquivFin` is `holomorphicStalkEquivModelSpace` specialized to
+`ContinuousLinearEquiv.ofFinrankEq`. -/
+theorem holomorphicStalkEquivFin_eq (c : OpenPartialHomeomorph X H)
+    (hc : c ∈ IsManifold.maximalAtlas I 1 X) {x : X} (hx : x ∈ c.source) :
+    c.holomorphicStalkEquivFin hc hx =
+      c.holomorphicStalkEquivModelSpace (IsManifold.mem_maximalAtlas_of_ne_zero one_ne_zero hc)
+        x hx (ContinuousLinearEquiv.ofFinrankEq (by simp)) := by
+  rfl
+
+end FiniteDimensional
+
 end OpenPartialHomeomorph
 
 namespace TauCeti.holomorphicStructureSheaf
@@ -457,13 +532,12 @@ theorem exists_ringEquiv_stalk_modelSpace [FiniteDimensional ℂ E] [IsManifold 
     ∃ (V : Type) (_ : NormedAddCommGroup V) (_ : NormedSpace ℂ V) (_ : FiniteDimensional ℂ V)
       (v : V), Module.finrank ℂ V = Module.finrank ℂ E ∧
         Nonempty ((holomorphicStructureSheaf 𝓘(ℂ, V) V).presheaf.stalk v ≃+*
-          (holomorphicStructureSheaf I X).presheaf.stalk x) := by
-  let : IsManifold I ω X := IsManifold.of_ne_zero ω one_ne_zero inferInstance
+          (holomorphicStructureSheaf I X).presheaf.stalk x) :=
   -- The model `E` may live in any universe, while the stalks of model spaces are compared in
   -- `Type`: compose the chart at `x` with a linear isomorphism onto a space in `Type`.
-  let e : E ≃L[ℂ] (Fin (Module.finrank ℂ E) → ℂ) := ContinuousLinearEquiv.ofFinrankEq (by simp)
-  exact ⟨Fin (Module.finrank ℂ E) → ℂ, inferInstance, inferInstance, inferInstance,
-    e (extChartAt I x x), by simp, ⟨(stalkEquivModelSpace x e).symm⟩⟩
+  ⟨Fin (Module.finrank ℂ E) → ℂ, inferInstance, inferInstance, inferInstance,
+    _, by simp, ⟨((chartAt H x).holomorphicStalkEquivFin
+      (IsManifold.chart_mem_maximalAtlas x) (mem_chart_source H x)).symm⟩⟩
 
 end TauCeti.holomorphicStructureSheaf
 
@@ -485,56 +559,62 @@ end ContinuousLinearEquiv
 
 namespace TauCeti.holomorphicStructureSheaf
 
+/-- An isomorphism-invariant property of commutative rings holds for every holomorphic stalk of
+`Fin n → ℂ` as soon as it holds for `ℂ` and passes, for every `n : ℕ`, from the holomorphic stalk
+of `Fin n → ℂ` at `0` to the holomorphic stalk of `(Fin n → ℂ) × ℂ` at `(0, 0)`. -/
+theorem stalk_induction_modelSpace (P : ∀ (R : Type) [CommRing R], Prop)
+    (hequiv : ∀ {A B : Type} [CommRing A] [CommRing B], (A ≃+* B) → P A → P B)
+    (h₀ : P ℂ)
+    (hprod : ∀ n : ℕ,
+      P ((holomorphicStructureSheaf 𝓘(ℂ, Fin n → ℂ) (Fin n → ℂ)).presheaf.stalk 0) →
+      P ((holomorphicStructureSheaf 𝓘(ℂ, (Fin n → ℂ) × ℂ)
+        ((Fin n → ℂ) × ℂ)).presheaf.stalk (0, 0)))
+    (n : ℕ) (y : Fin n → ℂ) :
+    P ((holomorphicStructureSheaf 𝓘(ℂ, Fin n → ℂ) (Fin n → ℂ)).presheaf.stalk y) := by
+  induction n with
+  | zero =>
+    exact hequiv
+      (evalEquivOfNhdsEqPure 𝓘(ℂ, Fin 0 → ℂ) (congrFun (nhds_discrete _) y)).symm h₀
+  | succ n ih =>
+    let e : (Fin (n + 1) → ℂ) ≃L[ℂ] (Fin n → ℂ) × ℂ :=
+      ContinuousLinearEquiv.ofFinrankEq (by simp)
+    let f : (Fin (n + 1) → ℂ) → (Fin n → ℂ) × ℂ := fun z ↦ e (z - y)
+    let g : (Fin n → ℂ) × ℂ → Fin (n + 1) → ℂ := fun w ↦ e.symm w + y
+    have hf : ContMDiff 𝓘(ℂ, Fin (n + 1) → ℂ) 𝓘(ℂ, (Fin n → ℂ) × ℂ) ω f :=
+      (by fun_prop : ContDiff ℂ ω f).contMDiff
+    have hg : ContMDiff 𝓘(ℂ, (Fin n → ℂ) × ℂ) 𝓘(ℂ, Fin (n + 1) → ℂ) ω g :=
+      (by fun_prop : ContDiff ℂ ω g).contMDiff
+    have hfy : f y = (0, 0) := by simp [f, Prod.mk_zero_zero]
+    exact hequiv ((RingEquiv.cast (R := fun p ↦
+        (holomorphicStructureSheaf 𝓘(ℂ, (Fin n → ℂ) × ℂ) ((Fin n → ℂ) × ℂ)).presheaf.stalk p)
+        hfy.symm).trans
+      (stalkPullbackEquiv (I := 𝓘(ℂ, Fin (n + 1) → ℂ))
+        (J := 𝓘(ℂ, (Fin n → ℂ) × ℂ)) (a := y)
+        (Eventually.of_forall fun _ ↦ hf.contMDiffAt)
+        (Eventually.of_forall fun _ ↦ hg.contMDiffAt)
+        (Eventually.of_forall fun z ↦ by simp [f, g])
+        (Eventually.of_forall fun w ↦ by simp [f, g])))
+      (hprod n (ih 0))
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℂ E H} [I.Boundaryless]
   {X : Type} [TopologicalSpace X] [ChartedSpace H X] [IsManifold I 1 X]
 
 /-- An isomorphism-invariant property of commutative rings holds for every holomorphic stalk of a
 finite-dimensional complex manifold without boundary as soon as it holds for `ℂ` and passes, for
-every `n : ℕ`, from the holomorphic stalks of `Fin n → ℂ` to the holomorphic stalk of
+every `n : ℕ`, from the holomorphic stalk of `Fin n → ℂ` at `0` to the holomorphic stalk of
 `(Fin n → ℂ) × ℂ` at `(0, 0)`. -/
 theorem stalk_induction (P : ∀ (R : Type) [CommRing R], Prop)
     (hequiv : ∀ {A B : Type} [CommRing A] [CommRing B], (A ≃+* B) → P A → P B)
     (h₀ : P ℂ)
     (hprod : ∀ n : ℕ,
-      (∀ x : Fin n → ℂ,
-        P ((holomorphicStructureSheaf 𝓘(ℂ, Fin n → ℂ) (Fin n → ℂ)).presheaf.stalk x)) →
+      P ((holomorphicStructureSheaf 𝓘(ℂ, Fin n → ℂ) (Fin n → ℂ)).presheaf.stalk 0) →
       P ((holomorphicStructureSheaf 𝓘(ℂ, (Fin n → ℂ) × ℂ)
         ((Fin n → ℂ) × ℂ)).presheaf.stalk (0, 0)))
     (x : X) :
-    P ((holomorphicStructureSheaf I X).presheaf.stalk x) := by
-  have hmodel : ∀ (n : ℕ) (y : Fin n → ℂ),
-      P ((holomorphicStructureSheaf 𝓘(ℂ, Fin n → ℂ) (Fin n → ℂ)).presheaf.stalk y) := by
-    intro n
-    induction n with
-    | zero =>
-      intro y
-      exact hequiv
-        (evalEquivOfNhdsEqPure 𝓘(ℂ, Fin 0 → ℂ) (congrFun (nhds_discrete _) y)).symm h₀
-    | succ n ih =>
-      intro y
-      let e : (Fin (n + 1) → ℂ) ≃L[ℂ] (Fin n → ℂ) × ℂ :=
-        ContinuousLinearEquiv.ofFinrankEq (by simp)
-      let f : (Fin (n + 1) → ℂ) → (Fin n → ℂ) × ℂ := fun z ↦ e (z - y)
-      let g : (Fin n → ℂ) × ℂ → Fin (n + 1) → ℂ := fun w ↦ e.symm w + y
-      have hf : ContMDiff 𝓘(ℂ, Fin (n + 1) → ℂ) 𝓘(ℂ, (Fin n → ℂ) × ℂ) ω f :=
-        (by fun_prop : ContDiff ℂ ω f).contMDiff
-      have hg : ContMDiff 𝓘(ℂ, (Fin n → ℂ) × ℂ) 𝓘(ℂ, Fin (n + 1) → ℂ) ω g :=
-        (by fun_prop : ContDiff ℂ ω g).contMDiff
-      have hfy : f y = (0, 0) := by simp [f, Prod.mk_zero_zero]
-      have hbij := stalkPullback_bijective (I := 𝓘(ℂ, Fin (n + 1) → ℂ))
-        (J := 𝓘(ℂ, (Fin n → ℂ) × ℂ)) (a := y)
-        (Eventually.of_forall fun _ ↦ hf.contMDiffAt)
-        (Eventually.of_forall fun _ ↦ hg.contMDiffAt)
-        (Eventually.of_forall fun z ↦ by simp [f, g])
-        (Eventually.of_forall fun w ↦ by simp [f, g])
-      exact hequiv ((RingEquiv.cast (R := fun p ↦
-          (holomorphicStructureSheaf 𝓘(ℂ, (Fin n → ℂ) × ℂ) ((Fin n → ℂ) × ℂ)).presheaf.stalk p)
-          hfy.symm).trans (RingEquiv.ofBijective _ hbij))
-        (hprod n ih)
-  let : IsManifold I ω X := IsManifold.of_ne_zero ω one_ne_zero inferInstance
-  let e : E ≃L[ℂ] Fin (Module.finrank ℂ E) → ℂ := ContinuousLinearEquiv.ofFinrankEq (by simp)
-  exact hequiv (stalkEquivModelSpace x e).symm
-    (hmodel (Module.finrank ℂ E) (e (extChartAt I x x)))
+    P ((holomorphicStructureSheaf I X).presheaf.stalk x) :=
+  hequiv ((chartAt H x).holomorphicStalkEquivFin
+    (IsManifold.chart_mem_maximalAtlas x) (mem_chart_source H x)).symm
+    (stalk_induction_modelSpace P hequiv h₀ hprod (Module.finrank ℂ E) _)
 
 end TauCeti.holomorphicStructureSheaf

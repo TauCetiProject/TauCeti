@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.RepresentationTheory.Intertwining
 public import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.LinearAlgebra.Dual.DoubleDual
 
 /-!
 # The smooth dual of a representation
@@ -126,11 +127,21 @@ def IntertwiningMap.smoothDualMap (f : IntertwiningMap ρ σ) :
   (f.dualMap.comp σ.dual.smoothVectors.subtype).codRestrict ρ.dual.smoothVectors fun l ↦ by
     simpa using f.dualMap_mem_smoothVectors l.property
 
+/-- The underlying functional of a smooth transpose is the algebraic transpose. -/
 @[simp]
-theorem IntertwiningMap.smoothDualMap_apply_coe (f : IntertwiningMap ρ σ)
-    (l : σ.dual.smoothVectors.toSubmodule) (v : V) :
-    (f.smoothDualMap l : Dual A V) v = (l : Dual A W) (f v) := by
+theorem IntertwiningMap.coe_smoothDualMap_apply (f : IntertwiningMap ρ σ)
+    (l : σ.dual.smoothVectors.toSubmodule) :
+    (f.smoothDualMap l : Dual A V) = f.toLinearMap.dualMap l.val := by
+  ext v
   simp [smoothDualMap]
+
+/-- The smooth transpose of a surjective intertwining map is injective. -/
+theorem IntertwiningMap.smoothDualMap_injective_of_surjective (f : IntertwiningMap ρ σ)
+    (hf : Function.Surjective f) : Function.Injective f.smoothDualMap := by
+  intro a b h
+  apply Subtype.ext
+  exact LinearMap.dualMap_injective_of_surjective hf
+    (by simpa only [IntertwiningMap.coe_smoothDualMap_apply] using congrArg Subtype.val h)
 
 @[simp]
 theorem IntertwiningMap.smoothDualMap_id :
@@ -250,14 +261,10 @@ theorem smoothDualEval_surjective_iff [IsSmooth ρ] {U : Subgroup G} (hU : IsOpe
   have hΦ : ⇑Φ ∘ ⇑ρ.smoothDualEval = Dual.eval k V := by
     ext v f
     simp [Φ, e₁, LinearEquiv.ofTop_apply]
-  have key : Function.Surjective ρ.smoothDualEval ↔ Function.Surjective (Dual.eval k V) := by
-    rw [← hΦ]
-    exact (Φ.toEquiv.comp_surjective _).symm
-  rw [key]
-  refine ⟨fun hs ↦ ?_, fun _ ↦ (bijective_dual_eval k V).2⟩
-  have : IsReflexive k V := ⟨⟨eval_apply_injective k, hs⟩⟩
-  exact instFiniteDimensionalOfIsReflexive k V
+  rw [← EquivLike.comp_surjective _ Φ, hΦ,
+    TauCeti.Module.Dual.surjective_eval_iff_finiteDimensional]
 
 end Field
+
 
 end Representation

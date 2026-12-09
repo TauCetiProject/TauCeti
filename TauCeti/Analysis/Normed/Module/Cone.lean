@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Norm
 public import Mathlib.Analysis.Normed.Group.InfiniteSum
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.Normed.Operator.Basic
@@ -130,6 +131,9 @@ eventually lies in the cone. This is how lower bounds on wave front sets are pro
   multiplication by positive reals, the sum of two such sets, and such a set with `0` adjoined, are
   closed under multiplication by positive reals; so is `{0}`
   (`TauCeti.forall_smul_mem_singleton_zero`).
+* `TauCeti.exists_nhds_cone_le_norm_of_continuous_of_homogeneous`: a continuous function
+  `f (y, η)`, positively homogeneous of degree `N` in `η` and nonzero at `(x, ξ)`, is bounded
+  below by `c₀ ‖η‖ ^ N` for `y` near `x` and `η` in an open cone around `ξ`.
 
 ## References
 
@@ -902,6 +906,55 @@ theorem forall_smul_mem_singleton_zero [Module ℝ E] :
   rintro t - ξ rfl
   simp
 
+section NormedSpace
+
+variable [NormedSpace ℝ E]
+
+open Topology in
+/-- **An elliptic cone for a homogeneous function, uniformly near a point.** Let `f (y, η)` be
+continuous and positively homogeneous of degree `N` in `η`. If `f (x, ξ) ≠ 0`, then there are a
+neighbourhood `U` of `x`, an open cone `Γ` around `ξ` and `c₀ > 0` such that
+`c₀ ‖η‖ ^ N ≤ ‖f (y, η)‖` for every `y ∈ U` and `η ∈ Γ`. -/
+theorem exists_nhds_cone_le_norm_of_continuous_of_homogeneous {f : E × E → ℂ}
+    (hf : Continuous f) {N : ℕ}
+    (hhom : ∀ y η : E, ∀ t : ℝ, 0 < t → f (y, t • η) = (t : ℂ) ^ N * f (y, η)) {x ξ : E}
+    (hξ : f (x, ξ) ≠ 0) :
+    ∃ U ∈ 𝓝 x, ∃ Γ : Set E, IsOpen Γ ∧ ξ ∈ Γ ∧ (∀ t : ℝ, 0 < t → ∀ η ∈ Γ, t • η ∈ Γ) ∧
+      ∃ c₀ : ℝ, 0 < c₀ ∧ ∀ y ∈ U, ∀ η ∈ Γ, c₀ * ‖η‖ ^ N ≤ ‖f (y, η)‖ := by
+  -- `‖ξ‖ ^ N ≠ 0`: otherwise `ξ = 0` and `N ≠ 0`, and homogeneity forces `f (x, 0) = 0`.
+  have hξN : 0 < ‖ξ‖ ^ N := by
+    rcases eq_or_ne ξ 0 with rfl | hξ0
+    · rcases Nat.eq_zero_or_pos N with rfl | hN
+      · simp
+      · have h2 := congrArg norm (hhom x 0 2 two_pos)
+        rw [smul_zero, norm_mul, norm_pow, Complex.norm_real, Real.norm_two] at h2
+        have h2N : (2 : ℝ) ≤ 2 ^ N := le_self_pow₀ one_le_two hN.ne'
+        exact absurd (norm_eq_zero.1 (by nlinarith [norm_nonneg (f (x, 0))])) hξ
+    · exact pow_pos (norm_pos_iff.2 hξ0) N
+  set c₀ : ℝ := ‖f (x, ξ)‖ / (2 * ‖ξ‖ ^ N)
+  have hc₀ : 0 < c₀ := div_pos (norm_pos_iff.2 hξ) (by positivity)
+  -- A product neighbourhood `U × V` of `(x, ξ)` on which `c₀ ‖η‖ ^ N < ‖f (y, η)‖`.
+  have hO : IsOpen {p : E × E | c₀ * ‖p.2‖ ^ N < ‖f p‖} :=
+    isOpen_lt (by fun_prop) hf.norm
+  have hxξ : (x, ξ) ∈ {p : E × E | c₀ * ‖p.2‖ ^ N < ‖f p‖} := by
+    simp only [mem_ofPred_eq, c₀]
+    rw [div_mul_eq_mul_div, mul_div_mul_right _ _ hξN.ne']
+    linarith [norm_pos_iff.2 hξ]
+  obtain ⟨U, hU, V, hV, hUV⟩ := mem_nhds_prod_iff.1 (hO.mem_nhds hxξ)
+  -- The cone over `interior V`.
+  obtain ⟨Γ, hΓ, hξΓ, hcone, hmem⟩ :=
+    isOpen_interior.exists_cone_exists_smul_mem (mem_interior_iff_mem_nhds.2 hV)
+  refine ⟨U, hU, Γ, hΓ, hξΓ, hcone, c₀, hc₀, fun y hy η hη ↦ ?_⟩
+  obtain ⟨t, ht, hη⟩ := hmem η hη
+  have h : c₀ * ‖t • η‖ ^ N < ‖f (y, t • η)‖ := hUV (mk_mem_prod hy (interior_subset hη))
+  rw [hhom y η t ht] at h
+  simp only [norm_mul, norm_pow, Complex.norm_real, norm_smul, Real.norm_of_nonneg ht.le,
+    mul_pow] at h
+  refine (lt_of_mul_lt_mul_left ?_ (pow_pos ht N).le).le
+  linarith
+
+end NormedSpace
+
 end TauCeti
 
 namespace IsOpen
@@ -1017,6 +1070,30 @@ theorem exists_norm_le_mul_norm_apply_of_isClosed_cone_of_apply_eq_zero_imp (L :
   rw [inv_mul_eq_div, le_div_iff₀ (norm_pos_iff.2 hη0)] at h
   rw [inv_mul_eq_div, le_div_iff₀ hm, mul_comm]
   exact h
+
+/-- **Having no zeros on a closed cone is an open condition.** Let `V` be a closed subset of a
+proper real normed space closed under multiplication by positive reals. The continuous linear maps
+that vanish on no nonzero vector of `V` form an open set: such a map `L₀` satisfies
+`‖η‖ ≤ c ‖L₀ η‖` on `V`
+(`ContinuousLinearMap.exists_norm_le_mul_norm_apply_of_isClosed_cone_of_apply_eq_zero_imp`), and
+every `L` with `c ‖L - L₀‖ < 1` still has no zeros there. -/
+theorem isOpen_setOf_forall_mem_apply_eq_zero_imp (hV : IsClosed V)
+    (hVcone : ∀ t : ℝ, 0 < t → ∀ η ∈ V, t • η ∈ V) :
+    IsOpen {L : E →L[ℝ] F | ∀ η ∈ V, L η = 0 → η = 0} := by
+  refine Metric.isOpen_iff.2 fun L₀ hL₀ ↦ ?_
+  obtain ⟨c, hc, hle⟩ :=
+    L₀.exists_norm_le_mul_norm_apply_of_isClosed_cone_of_apply_eq_zero_imp hV hVcone hL₀
+  refine ⟨(c + 1)⁻¹, by positivity, fun L hL η hη hLη ↦ norm_eq_zero.1 (le_antisymm ?_ ?_)⟩
+  · -- `‖η‖ ≤ c ‖L₀ η‖ = c ‖(L₀ - L) η‖ ≤ c ‖L - L₀‖ ‖η‖`, with `c ‖L - L₀‖ < 1`.
+    rw [Metric.mem_ball, dist_eq_norm] at hL
+    have hnorm : ‖L₀ η‖ ≤ ‖L - L₀‖ * ‖η‖ := by
+      simpa [hLη, norm_sub_rev] using (L - L₀).le_opNorm η
+    have hlt : c * ‖L - L₀‖ < 1 := by
+      calc c * ‖L - L₀‖ ≤ c * (c + 1)⁻¹ := by gcongr
+        _ < 1 := by rw [mul_inv_lt_iff₀ (by positivity)]; linarith
+    nlinarith [hle η hη, norm_nonneg η, norm_nonneg (L - L₀),
+      mul_le_mul_of_nonneg_left hnorm hc]
+  · exact norm_nonneg η
 
 /-- **The image of a closed cone under a linear map without zeros on it is closed.** If a
 continuous linear map `L` on a proper real normed space vanishes on no nonzero vector of a closed

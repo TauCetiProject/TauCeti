@@ -104,7 +104,7 @@ trace.
   `TauCeti.character_GL2ScalarUnipotentInduction_jordanGL`: its four character values.
 
 That the four normal forms exhaust the conjugacy classes is
-`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ConjugacyClasses`; as in
+`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugacy.Classes`; as in
 `TauCeti/RepresentationTheory/CharacterTable/GL2/PrincipalSeries/CharacterValues.lean`, the values
 below are stated at the normal forms themselves rather than assembled into a single case
 distinction.  Each of the four class-function values is a `simp` lemma, as are the four character

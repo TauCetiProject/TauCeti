@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 public import TauCeti.Geometry.Symplectic.AlmostComplex
+import TauCeti.Topology.Algebra.Module.Equiv.Basic
 
 /-!
 # Smooth almost complex structures on manifolds
@@ -38,6 +39,10 @@ structures produced by `almostComplexStructureAt`. Manifold-valued `J`-holomorph
   linear automorphism of the tangent spaces, a `C^n` section of the endomorphism bundle by
   `TauCeti.SmoothAlmostComplexStructure.contMDiff_tangentEquiv`, with inverse the automorphism of
   `-J` (`TauCeti.SmoothAlmostComplexStructure.neg_tangentEquiv`).
+* `TauCeti.trans_symm_apply_map_of_intertwine`: the change between two real frames of tangent
+  spaces at equal points that intertwine a model map `j` with the same maps of the tangent spaces
+  commutes with `j`, and `TauCeti.map_trans_symm_eq_of_map_eq`: if both frames carry a subspace
+  of the model onto the same subspaces of the tangent spaces, the change preserves it.
 * `TauCeti.SmoothAlmostComplexStructure.trans_symm_I_smul`: the change between two real frames of
   a tangent space that carry multiplication by `i` to `J` is complex linear.
 * `TauCeti.SmoothAlmostComplexStructure.contMDiff_apply`: applying the structure to a `C^n` vector
@@ -78,6 +83,35 @@ variable [NormedAddCommGroup E] [NormedSpace ℝ E]
 variable [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
 variable [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
 
+omit [IsManifold I ∞ M] in
+/-- **The change between two intertwining frames commutes with the model map.** If real frames `φ`
+and `ψ` of the tangent spaces at equal points `a = b` intertwine a map `j` of the model with the
+same family `K` of maps of the tangent spaces, then so does their change of frame `ψ⁻¹ ∘ φ`. -/
+theorem trans_symm_apply_map_of_intertwine {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {a b : M} (hab : a = b) {φ : G ≃L[ℝ] TangentSpace I a} {ψ : G ≃L[ℝ] TangentSpace I b}
+    {j : G → G} {K : ∀ x : M, TangentSpace I x → TangentSpace I x}
+    (hφ : ∀ v, φ (j v) = K a (φ v)) (hψ : ∀ v, ψ (j v) = K b (ψ v)) (x : G) :
+    φ.trans ψ.symm (j x) = j (φ.trans ψ.symm x) := by
+  subst hab
+  apply ψ.injective
+  rw [ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.apply_symm_apply, hφ, hψ,
+    ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.apply_symm_apply]
+
+omit [IsManifold I ∞ M] in
+/-- **The change between two frames carrying a subspace onto the same subspaces preserves it.** If
+real frames `φ` and `ψ` of the tangent spaces at equal points `a = b` carry a subspace `L₀` of the
+model onto the same family `V` of subspaces of the tangent spaces, then their change of frame
+`ψ⁻¹ ∘ φ` carries `L₀` onto itself. -/
+theorem map_trans_symm_eq_of_map_eq {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {a b : M} (hab : a = b) {φ : G ≃L[ℝ] TangentSpace I a} {ψ : G ≃L[ℝ] TangentSpace I b}
+    {L₀ : Submodule ℝ G} {V : ∀ x : M, Submodule ℝ (TangentSpace I x)}
+    (hφ : L₀.map (φ : G →ₗ[ℝ] TangentSpace I a) = V a)
+    (hψ : L₀.map (ψ : G →ₗ[ℝ] TangentSpace I b) = V b) :
+    L₀.map ((φ.trans ψ.symm : G ≃L[ℝ] G) : G →ₗ[ℝ] G) = L₀ := by
+  subst hab
+  rw [ContinuousLinearEquiv.map_coe_trans, hφ]
+  exact (Submodule.map_symm_eq_iff ψ.toLinearEquiv).2 hψ
+
 /-- A smooth almost complex structure on a manifold is a smooth tangent-bundle endomorphism
 whose square is fiberwise minus the identity.
 
@@ -111,6 +145,14 @@ tangent space at `x` on the tangent vector `v`. -/
 instance : CoeFun (SmoothAlmostComplexStructure I M) fun _ =>
     (x : M) → TangentSpace I x → TangentSpace I x :=
   ⟨fun J x ↦ J.toEndomorphism x⟩
+
+/-- A smooth almost complex structure takes the same values at equal points `a = b`. The vector
+`v` is read in both tangent spaces `TangentSpace I a` and `TangentSpace I b`, which are
+definitionally the model space `E`. -/
+theorem apply_congr (J : SmoothAlmostComplexStructure I M) {a b : M} (h : a = b) (v : E) :
+    J a v = J b v := by
+  subst h
+  rfl
 
 /-- The value of a smooth almost complex structure at a point, as a pointwise
 `AlmostComplexStructure` on that tangent space. -/
@@ -239,10 +281,14 @@ multiplication by `i` to `J`. Then the change of frame `φ'⁻¹ ∘ φ` commute
 theorem trans_symm_I_smul {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] {x : M}
     {φ φ' : G ≃L[ℝ] TangentSpace I x} (hφ : ∀ v, φ (Complex.I • v) = J x (φ v))
     (hφ' : ∀ v, φ' (Complex.I • v) = J x (φ' v)) (v : G) :
-    φ.trans φ'.symm (Complex.I • v) = Complex.I • φ.trans φ'.symm v := by
-  rw [ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.trans_apply, hφ]
-  apply φ'.injective
-  rw [hφ', ContinuousLinearEquiv.apply_symm_apply, ContinuousLinearEquiv.apply_symm_apply]
+    φ.trans φ'.symm (Complex.I • v) = Complex.I • φ.trans φ'.symm v :=
+  trans_symm_apply_map_of_intertwine (K := fun y ↦ J y) rfl hφ hφ' v
+
+/-- The endomorphism field of a smooth almost complex structure is differentiable at each point. -/
+theorem mdifferentiableAt_toEndomorphism (J : SmoothAlmostComplexStructure I M) (x : M) :
+    MDiffAt (fun y : M ↦ TotalSpace.mk' (E →L[ℝ] E)
+      (E := fun z : M ↦ TangentSpace I z →L[ℝ] TangentSpace I z) y (J.toEndomorphism y)) x :=
+  J.toEndomorphism.contMDiff.mdifferentiableAt (by simp)
 
 section ContMDiffApply
 
@@ -405,6 +451,16 @@ lemma fromTangentSpace_constSmooth_apply (J : AlmostComplexStructure V) (x : V)
   exact congrArg
     (fun A : V →L[ℝ] V ↦ A (NormedSpace.fromTangentSpace x v))
     (SmoothAlmostComplexStructure.const_toEndomorphism_apply _ _ x)
+
+/-- A constant smooth almost complex structure acts on the tangent vector corresponding to a
+vector of the model space as its defining linear map. -/
+@[simp]
+lemma constSmooth_apply_fromTangentSpace_symm (J : AlmostComplexStructure V) (x v : V) :
+    J.constSmooth x ((NormedSpace.fromTangentSpace x).symm v) =
+      (NormedSpace.fromTangentSpace x).symm (J v) := by
+  apply (NormedSpace.fromTangentSpace (𝕜 := ℝ) x).injective
+  rw [fromTangentSpace_constSmooth_apply, ContinuousLinearEquiv.apply_symm_apply,
+    ContinuousLinearEquiv.apply_symm_apply]
 
 @[simp]
 lemma constSmooth_almostComplexStructureAt (J : AlmostComplexStructure V) (x : V) :

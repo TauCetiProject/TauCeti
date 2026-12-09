@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.SymbolQuantization
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.LocallyFiniteSum
+import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
+import TauCeti.Geometry.Manifold.BumpFunction
+import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
+import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
 # Quantization of principal symbols between vector bundles
@@ -16,8 +20,8 @@ Let `M` be a manifold modelled on `ℝⁿ` and `E`, `F` smooth complex vector bu
 finite-dimensional model fibres `V` and `W`. The principal symbol `σ_m(P)` of a classical
 pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m`
 (`TauCeti.sectionClassicalPrincipalSymbol`) assigns a linear map `E_x → F_x` to every covector
-`ξ ∈ T*ₓM`. This file identifies the space of such principal symbols and shows that, on a compact
-manifold, the principal symbol map completes the **principal symbol exact sequence**
+`ξ ∈ T*ₓM`. This file identifies the space of such principal symbols and shows that, on a
+σ-compact manifold, the principal symbol map completes the **principal symbol exact sequence**
 
 `0 → Ψ^{m-1}(E, F) → Ψ^m(E, F) → S^m_hom(T*M \ 0; Hom(E, F)) → 0`.
 
@@ -37,9 +41,21 @@ matrix entries of the operator
 principal symbol map `TauCeti.sectionClassicalPrincipalSymbolLinearMap`, whose kernel is the
 operators of order `m - 1` (`TauCeti.ker_sectionClassicalPrincipalSymbolLinearMap`).
 
+The fibrewise inverse of a smooth homogeneous symbol `s` of degree `m` that is bijective at every
+nonzero covector is a smooth homogeneous `Hom(F, E)`-valued symbol of degree `-m`
+(`TauCeti.exists_mem_sectionHomogeneousCotangentSymbols_comp_eq_id`), the bundle counterpart of
+`TauCeti.inv_mem_homogeneousCotangentSymbols`. Homogeneity of the inverse follows from that of `s`
+at points where the cutoffs of a reading do not vanish. For smoothness near a point `x` of the
+support of a reading, take a cutoff `φ` equal to `1` near `x` and supported in the common base set
+of the trivializations. The readings of `s` through `φ` in bases of `V` and `W` are smooth, and
+near `x` they are the entries of the matrix `A(x, ξ) = t'ₓ ∘ s(x, ξ) ∘ tₓ⁻¹ : V → W`. The reading
+of the inverse is read off from `A(x, ξ)⁻¹`
+(`Bundle.Trivialization.inverse_apply_of_bijective_conj`), and inversion is smooth on the
+invertible maps `V → W` (`ContDiffWithinAt.clm_inverse`).
+
 Conversely every such symbol vanishing over the complement of a compact set is a principal symbol
 (`exists_mem_sectionClassicalPseudodifferentialOperators_sectionClassicalPrincipalSymbol_eq`),
-so the principal symbol map is surjective on a compact manifold
+and on a σ-compact manifold every such symbol is one
 (`TauCeti.sectionClassicalPrincipalSymbolLinearMap_surjective`). The operator is assembled from
 scalar operators tensored with cut-off frames. For a scalar classical pseudodifferential operator
 `A` of order `m`, a cut-off frame coefficient `ρ ℓ(t s)` of the sections `s` of `E` and a smooth
@@ -57,7 +73,17 @@ trivializations `tᵢ` of `E` and `t'ᵢ` of `F`, cutoffs `θᵢ` equal to `1` n
 `P s = ∑ᵢ ∑ⱼ ∑ₖ Aᵢⱼₖ (θᵢ bₖ*(tᵢ s)) θᵢ t'ᵢ⁻¹ cⱼ`
 
 has principal symbol `∑ᵢ ρᵢ(x) s(x, ξ) = s(x, ξ)`: in the frames `tᵢ` and `t'ᵢ` the matrix
-entries of `s(x, ξ)` reassemble the linear map.
+entries of `s(x, ξ)` reassemble the linear map
+(`TauCeti.sectionClassicalPrincipalSymbol_sum_sum_toSpanSingleton_comp_comp_cutoffFrameCoeff`, for
+any scalar operators `Aᵢⱼₖ` with these principal symbols).
+
+On a σ-compact manifold the partition of unity `ρᵢ` is infinite but locally finite, subordinate to
+a locally finite cover by relatively compact open sets `Oᵢ` inside the common base sets
+(`precise_refinement`), and the cutoffs `θᵢ` are supported in `Oᵢ`. Each operator above then has
+its outputs in `Oᵢ` and kills the sections vanishing on `Oᵢ`, so their locally finite sum is a
+classical pseudodifferential operator with principal symbol `∑ᵢ ρᵢ(x) s(x, ξ) = s(x, ξ)`
+(`TauCeti.locallyFiniteSum_mem_sectionClassicalPseudodifferentialOperators`,
+`TauCeti.sectionClassicalPrincipalSymbol_locallyFiniteSum`).
 
 The quantization of principal symbols is how parametrices of elliptic operators between bundles
 start: the inverse of the principal symbol is quantized, and the error is then removed by a
@@ -76,13 +102,34 @@ Neumann series.
   symbols are smooth homogeneous symbols.
 * `TauCeti.ker_sectionClassicalPrincipalSymbolLinearMap`: the kernel of the principal symbol map
   is the operators of order `m - 1`.
+* `TauCeti.smul_mem_sectionHomogeneousCotangentSymbols`,
+  `TauCeti.smul_id_mem_sectionHomogeneousCotangentSymbols`: a smooth homogeneous scalar function
+  `a` of degree `m` times a smooth homogeneous symbol of degree `m'` is one of degree `m + m'`; in
+  particular `a • 1_E` is a smooth homogeneous `Hom(E, E)`-valued symbol of degree `m`.
+* `TauCeti.mem_sectionHomogeneousCotangentSymbols_of_contDiffWithinAt`: a homogeneous family of
+  linear maps vanishing at the zero covector is a smooth homogeneous symbol once its cut-off chart
+  readings are smooth over the support of the cutoff.
+* `OpenPartialHomeomorph.chartHomogeneousSymbol_add`,
+  `OpenPartialHomeomorph.chartHomogeneousSymbol_smul`: the readings of a smooth homogeneous symbol
+  in a chart and trivializations are linear in the symbol.
+* `TauCeti.apply_smul_covector_of_mem_sectionHomogeneousCotangentSymbols`: a smooth homogeneous
+  symbol of degree `m` satisfies `s(x, c ξ) = c ^ m s(x, ξ)` for `c > 0`.
+* `TauCeti.exists_contDiffOn_frameMatrix`: in a chart, a smooth homogeneous symbol is read in a
+  pair of frames by a smooth family of matrices.
+* `TauCeti.exists_mem_sectionHomogeneousCotangentSymbols_comp_eq_id`: the fibrewise inverse of a
+  smooth homogeneous symbol bijective at nonzero covectors is a smooth homogeneous symbol.
 * `TauCeti.sectionClassicalPrincipalSymbol_toSpanSingleton_comp_comp_cutoffFrameCoeff`: the
   principal symbol of a scalar operator tensored with cut-off frames.
+* `TauCeti.sectionClassicalPrincipalSymbol_sum_sum_toSpanSingleton_comp_comp_cutoffFrameCoeff`:
+  scalar operators quantizing the readings of a symbol `s` over a common base set, tensored with
+  cut-off frames, add up to an operator with principal symbol `ρ s`.
 * `exists_mem_sectionClassicalPseudodifferentialOperators_sectionClassicalPrincipalSymbol_eq`:
   every smooth homogeneous symbol vanishing over the complement of a compact set is the principal
   symbol of a classical pseudodifferential operator between the bundles.
-* `TauCeti.sectionClassicalPrincipalSymbolLinearMap_surjective`: on a compact manifold the
+* `TauCeti.sectionClassicalPrincipalSymbolLinearMap_surjective`: on a σ-compact manifold the
   principal symbol map is surjective.
+* `TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_isSectionClassicalElliptic`: on a
+  σ-compact manifold every bundle carries elliptic operators of every real order.
 
 ## References
 
@@ -152,6 +199,375 @@ theorem mem_sectionHomogeneousCotangentSymbols_iff
             homogeneousCotangentSymbols n M m :=
   Iff.rfl
 
+omit [NormedSpace ℂ V] [VectorBundle ℂ V E] in
+/-- **Scalar multiples of homogeneous symbols.** If `a` is a smooth positively homogeneous function
+of degree `m` on the cotangent bundle and `s` a smooth positively homogeneous `Hom(E, F)`-valued
+symbol of degree `m'`, then `(x, ξ) ↦ a(x, ξ) s(x, ξ)` is a smooth positively homogeneous
+`Hom(E, F)`-valued symbol of degree `m + m'`. -/
+theorem smul_mem_sectionHomogeneousCotangentSymbols {m' : ℝ}
+    {a : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℂ}
+    (ha : a ∈ homogeneousCotangentSymbols n M m)
+    {s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}
+    (hs : s ∈ sectionHomogeneousCotangentSymbols n V E W F m') :
+    (fun x ξ ↦ a x ξ • s x ξ) ∈ sectionHomogeneousCotangentSymbols n V E W F (m + m') :=
+  fun t _ ψ hψ v t' _ χ hχ ℓ ↦ by
+    convert mul_mem_homogeneousCotangentSymbols ha (hs t ψ hψ v t' χ hχ ℓ) using 1
+    ext x ξ
+    simp only [LinearMap.smul_apply, map_smul, smul_eq_mul]
+    ring
+
+omit [NormedSpace ℂ V] [VectorBundle ℂ V E] in
+/-- **Smooth homogeneous symbols from smoothness over the cutoff support.** A family `s` of linear
+maps `s(x, ξ) : E_x → F_x` is a smooth positively homogeneous `Hom(E, F)`-valued symbol of degree
+`m` once it vanishes at the zero covector, satisfies `s(x, c ξ) = c ^ m s(x, ξ)` for `c > 0`, and,
+for every smooth real `g` supported in the common base set of trivializations `t` of `E` and `t'`
+of `F`, its reading `(y, η) ↦ g(x) ℓ(t'ₓ (s(x, ξ) (tₓ⁻¹ v)))`, with `x = e⁻¹ y` and
+`ξ = ⟪η, ·⟫ ∘ de_x`, is smooth at every point of `e.target × {η ≠ 0}` lying over the support of
+`g`. Off that support the reading vanishes near the point, so it is smooth there as well. -/
+theorem mem_sectionHomogeneousCotangentSymbols_of_contDiffWithinAt
+    {s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}
+    (h0 : ∀ x, s x 0 = 0)
+    (hhom : ∀ x ξ (c : ℝ), 0 < c → s x (c • ξ) = ((c ^ m : ℝ) : ℂ) • s x ξ)
+    (hsmooth : ∀ (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+      (t' : Trivialization W (π W F)) [MemTrivializationAtlas t'] {g : M → ℝ},
+      ContMDiff 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ) ∞ g → tsupport g ⊆ t'.baseSet ∩ t.baseSet →
+      ∀ (v : V) (ℓ : W →L[ℂ] ℂ) {e : OpenPartialHomeomorph M (CoordinateSpace n)},
+      e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M →
+      ∀ p ∈ e.target ×ˢ {η | η ≠ 0}, e.symm p.1 ∈ tsupport g →
+      ContDiffWithinAt ℝ ∞ (fun q : CoordinateSpace n × CoordinateSpace n ↦
+        (g (e.symm q.1) : ℂ) * ℓ (t'.continuousLinearMapAt ℂ (e.symm q.1)
+          (s (e.symm q.1) ((innerSL ℝ q.2).comp
+            (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm q.1))) (t.symm (e.symm q.1) v))))
+        (e.target ×ˢ {η | η ≠ 0}) p) :
+    s ∈ sectionHomogeneousCotangentSymbols n V E W F m := by
+  refine mem_sectionHomogeneousCotangentSymbols_iff.2 fun t _ ψ hψ v t' _ χ hχ ℓ ↦ ?_
+  refine mem_homogeneousCotangentSymbols_iff.2 ⟨fun x ↦ ?_, fun x ξ c hc ↦ ?_, fun e he p hp ↦ ?_⟩
+  · simp [h0]
+  · rw [hhom x ξ c hc, LinearMap.smul_apply, map_smul, map_smul, smul_eq_mul]
+    ring
+  have hgt : tsupport (fun y ↦ χ y * ψ y) ⊆ t'.baseSet ∩ t.baseSet := fun y hy ↦
+    ⟨hχ (tsupport_mul_subset_left hy), hψ (tsupport_mul_subset_right hy)⟩
+  by_cases hpg : e.symm p.1 ∈ tsupport (fun y ↦ χ y * ψ y)
+  · exact (hsmooth t t' (χ.contMDiff.mul ψ.contMDiff) hgt v ℓ he p hp hpg).congr
+      (fun q _ ↦ chartCotangentSymbol_apply _ e q) (chartCotangentSymbol_apply _ e p)
+  · -- Off the support of `χ ψ`, the reading vanishes near `p`.
+    have hc : ∀ᶠ q in 𝓝 p, χ (e.symm (q : CoordinateSpace n × CoordinateSpace n).1) *
+        ψ (e.symm q.1) = 0 := by
+      filter_upwards [((e.continuousAt_symm hp.1).comp continuousAt_fst).preimage_mem_nhds
+        ((isClosed_tsupport _).isOpen_compl.mem_nhds hpg)] with q hq
+      exact image_eq_zero_of_notMem_tsupport (f := fun y ↦ χ y * ψ y) hq
+    exact (contDiffWithinAt_const (c := (0 : ℂ))).congr_of_eventuallyEq
+      (eventually_nhdsWithin_of_eventually_nhds
+        (hc.mono fun q hq ↦ by rw [chartCotangentSymbol_apply]; simp [hq]))
+      (by rw [chartCotangentSymbol_apply]; simp [image_eq_zero_of_notMem_tsupport hpg])
+
+/-! ### Chart readings of symbols -/
+
+section Reading
+
+open scoped Distributions
+
+variable (e : OpenPartialHomeomorph M (CoordinateSpace n))
+  (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+  (θ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
+  (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+  (ψ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hψ : tsupport ψ ⊆ t.baseSet) (v : V)
+  (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
+  (χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ : tsupport χ ⊆ t'.baseSet) (ℓ : W →L[ℂ] ℂ)
+
+omit [NormedSpace ℂ V] [VectorBundle ℂ V E] in
+/-- **Chart readings are additive in the symbol.** The reading
+`θ(y) χ(x) ψ(x) ℓ(t'ₓ (s(x, ξ) (t⁻¹ₓ v)))`, `x = e⁻¹ y`, of a sum of smooth homogeneous
+`Hom(E, F)`-valued symbols as a homogeneous symbol on `ℝⁿ` is the sum of their readings. -/
+theorem _root_.OpenPartialHomeomorph.chartHomogeneousSymbol_add
+    (s s' : sectionHomogeneousCotangentSymbols n V E W F m) :
+    e.chartHomogeneousSymbol he θ
+        (mem_sectionHomogeneousCotangentSymbols_iff.1 (s + s').property t ψ hψ v t' χ hχ ℓ) =
+      e.chartHomogeneousSymbol he θ
+          (mem_sectionHomogeneousCotangentSymbols_iff.1 s.property t ψ hψ v t' χ hχ ℓ) +
+        e.chartHomogeneousSymbol he θ
+          (mem_sectionHomogeneousCotangentSymbols_iff.1 s'.property t ψ hψ v t' χ hχ ℓ) := by
+  ext1
+  funext ⟨z, η⟩
+  refine ContinuousLinearMap.ext_ring ?_
+  simp only [Complex.ofReal_mul, Submodule.coe_add, Pi.add_apply, LinearMap.add_apply,
+    Trivialization.continuousLinearMapAt_apply, map_add,
+    OpenPartialHomeomorph.chartHomogeneousSymbol_coefficient, chartCotangentSymbol_apply,
+    smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul, mul_one,
+    HomogeneousSymbol.coefficient_add, add_apply]
+  ring
+
+omit [NormedSpace ℂ V] [VectorBundle ℂ V E] in
+/-- **Chart readings are homogeneous in the symbol.** The reading
+`θ(y) χ(x) ψ(x) ℓ(t'ₓ (s(x, ξ) (t⁻¹ₓ v)))`, `x = e⁻¹ y`, of `c • s` as a homogeneous symbol on
+`ℝⁿ` is `c` times the reading of `s`. -/
+theorem _root_.OpenPartialHomeomorph.chartHomogeneousSymbol_smul
+    (c : ℂ) (s : sectionHomogeneousCotangentSymbols n V E W F m) :
+    e.chartHomogeneousSymbol he θ
+        (mem_sectionHomogeneousCotangentSymbols_iff.1 (c • s).property t ψ hψ v t' χ hχ ℓ) =
+      c • e.chartHomogeneousSymbol he θ
+        (mem_sectionHomogeneousCotangentSymbols_iff.1 s.property t ψ hψ v t' χ hχ ℓ) := by
+  ext1
+  funext ⟨z, η⟩
+  refine ContinuousLinearMap.ext_ring ?_
+  simp only [Complex.ofReal_mul, SetLike.val_smul, Pi.smul_apply, LinearMap.smul_apply, map_smul,
+    Trivialization.continuousLinearMapAt_apply, smul_eq_mul,
+    OpenPartialHomeomorph.chartHomogeneousSymbol_coefficient, chartCotangentSymbol_apply,
+    smul_apply, ContinuousLinearMap.id_apply, mul_one, HomogeneousSymbol.coefficient_smul]
+  ring
+
+end Reading
+
+/-! ### The inverse of a bijective symbol -/
+
+section Inverse
+
+variable {s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}
+
+/-- The fibrewise inverse `s(x, ξ)⁻¹ : F_x → E_x` of a family of linear maps
+`s(x, ξ) : E_x → F_x`, at the nonzero covectors where it is bijective, and `0` elsewhere. -/
+private def inverseSymbol
+    (s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x) (x : M)
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) : F x →ₗ[ℂ] E x :=
+  open Classical in
+  if h : ξ ≠ 0 ∧ Function.Bijective (s x ξ) then
+    (LinearEquiv.ofBijective _ h.2).symm.toLinearMap
+  else 0
+
+omit [∀ x, TopologicalSpace (E x)] [∀ x, TopologicalSpace (F x)] in
+private theorem apply_inverseSymbol_apply {x : M}
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
+    (h : Function.Bijective (s x ξ)) (y : F x) : s x ξ (inverseSymbol s x ξ y) = y := by
+  simp only [inverseSymbol, hξ, h, ne_eq, not_false_eq_true, and_self, ↓reduceDIte,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.apply_ofBijective_symm_apply]
+
+omit [∀ x, TopologicalSpace (E x)] [∀ x, TopologicalSpace (F x)] in
+private theorem inverseSymbol_apply_apply {x : M}
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
+    (h : Function.Bijective (s x ξ)) (u : E x) : inverseSymbol s x ξ (s x ξ u) = u := by
+  simp only [inverseSymbol, hξ, h, ne_eq, not_false_eq_true, and_self, ↓reduceDIte,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.ofBijective_symm_apply_apply]
+
+omit [∀ x, TopologicalSpace (E x)] [∀ x, TopologicalSpace (F x)] in
+/-- Where `s` is positively homogeneous of degree `m` at `ξ`, its fibrewise inverse is positively
+homogeneous of degree `-m` at `ξ`. -/
+private theorem inverseSymbol_smul_covector {x : M}
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) {c : ℝ} (hc : 0 < c)
+    (hsc : s x (c • ξ) = ((c ^ m : ℝ) : ℂ) • s x ξ) :
+    inverseSymbol s x (c • ξ) = (((c ^ m : ℝ) : ℂ))⁻¹ • inverseSymbol s x ξ := by
+  have hcm : ((c ^ m : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (Real.rpow_pos_of_pos hc m).ne'
+  by_cases hξ : ξ = 0
+  · simp [inverseSymbol, hξ]
+  have hcξ : c • ξ ≠ 0 := smul_ne_zero hc.ne' hξ
+  by_cases h : Function.Bijective (s x ξ)
+  · have h' : Function.Bijective (s x (c • ξ)) := by
+      rw [hsc, LinearMap.coe_smul]
+      exact (MulAction.bijective (Units.mk0 _ hcm)).comp h
+    refine LinearMap.ext fun y ↦ h'.1 ?_
+    rw [apply_inverseSymbol_apply hcξ h', LinearMap.smul_apply, map_smul, hsc,
+      LinearMap.smul_apply, apply_inverseSymbol_apply hξ h, smul_smul, inv_mul_cancel₀ hcm,
+      one_smul]
+  · have h' : ¬ Function.Bijective (s x (c • ξ)) := by
+      rw [hsc, LinearMap.coe_smul]
+      exact fun h' ↦ h ((MulAction.bijective (Units.mk0 _ hcm)).of_comp_iff' _ |>.1 h')
+    simp only [inverseSymbol, h, h', and_false, ↓reduceDIte, smul_zero]
+
+variable [FiniteDimensional ℂ W]
+
+/-! ### Pointwise homogeneity and frame matrices -/
+
+/-- **Pointwise homogeneity.** At a point `x` where cutoffs `ψ` and `χ`, supported in the base sets
+of trivializations `t` of `E` and `t'` of `F`, do not vanish, a smooth homogeneous symbol `s` of
+degree `m` satisfies `s(x, c ξ) = c ^ m s(x, ξ)` for `c > 0`: its readings in `t` and `t'` are. -/
+private theorem apply_smul_covector_of_mul_ne_zero
+    (hs : s ∈ sectionHomogeneousCotangentSymbols n V E W F m)
+    {t : Trivialization V (π V E)} [MemTrivializationAtlas t]
+    {ψ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (hψ : tsupport ψ ⊆ t.baseSet)
+    {t' : Trivialization W (π W F)} [MemTrivializationAtlas t']
+    {χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (hχ : tsupport χ ⊆ t'.baseSet) {x : M}
+    (hx : χ x * ψ x ≠ 0) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) {c : ℝ}
+    (hc : 0 < c) :
+    s x (c • ξ) = ((c ^ m : ℝ) : ℂ) • s x ξ := by
+  have hxψ : x ∈ t.baseSet := hψ (subset_tsupport _ (right_ne_zero_of_mul hx))
+  have hxχ : x ∈ t'.baseSet := hχ (subset_tsupport _ (left_ne_zero_of_mul hx))
+  have hx' : ((χ x * ψ x : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hx
+  refine t.linearMap_ext ℂ t' hxψ hxχ fun v ↦ (finBasis ℂ W).ext_elem fun j ↦ ?_
+  have h := (mem_homogeneousCotangentSymbols_iff.1 (hs t ψ hψ v t' χ hχ
+    ((finBasis ℂ W).coord j).toContinuousLinearMap)).2.1 x ξ c hc
+  simp only [LinearMap.coe_toContinuousLinearMap', Module.Basis.coord_apply] at h
+  rw [LinearMap.smul_apply, map_smul, map_smul, Finsupp.smul_apply, smul_eq_mul]
+  exact mul_left_cancel₀ hx' (by rw [h]; ring)
+
+variable [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V]
+
+omit [FiniteDimensional ℂ V] in
+/-- **Homogeneity of a smooth homogeneous symbol.** A smooth homogeneous symbol `s` of degree `m`
+satisfies `s(x, c ξ) = c ^ m s(x, ξ)` at every point `x` and for every `c > 0`: its readings
+through a cutoff equal to `1` at `x` and supported in the base sets of the preferred
+trivializations at `x` are positively homogeneous. -/
+theorem apply_smul_covector_of_mem_sectionHomogeneousCotangentSymbols
+    (hs : s ∈ sectionHomogeneousCotangentSymbols n V E W F m) (x : M)
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) {c : ℝ} (hc : 0 < c) :
+    s x (c • ξ) = ((c ^ m : ℝ) : ℂ) • s x ξ := by
+  obtain ⟨φ, hφU, hφ1⟩ := ContMDiffMap.exists_tsupport_subset_eventually_eq_one
+    (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞)
+    (((trivializationAt V E x).open_baseSet.inter (trivializationAt W F x).open_baseSet).mem_nhds
+      ⟨FiberBundle.mem_baseSet_trivializationAt' x, FiberBundle.mem_baseSet_trivializationAt' x⟩)
+  exact apply_smul_covector_of_mul_ne_zero hs (hφU.trans inter_subset_left)
+    (hφU.trans inter_subset_right) (by simp [hφ1.self_of_nhds]) ξ hc
+
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+/-- **The matrix of a symbol in a pair of frames.** Let `s` be a smooth homogeneous symbol. In a
+chart `e` of the maximal atlas, let `φ` be a smooth function supported in the common base set of
+trivializations `t'` of `E` and `t` of `F`. There is a smooth family `A(y, η) : V → W` over
+`e.target × {η ≠ 0}` which, wherever `φ(x) = 1` with `x = e⁻¹ y` and `ξ = ⟪η, ·⟫ ∘ de_x`, reads
+`s(x, ξ)` in these frames: `A(y, η) v = tₓ (s(x, ξ) (t'ₓ⁻¹ v))`.
+
+Its entries are the readings of `s` through `φ`, which are smooth since `s` is a smooth homogeneous
+symbol. -/
+theorem exists_contDiffOn_frameMatrix
+    (hs : s ∈ sectionHomogeneousCotangentSymbols n V E W F m)
+    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {t' : Trivialization V (π V E)} [MemTrivializationAtlas t']
+    {t : Trivialization W (π W F)} [MemTrivializationAtlas t]
+    {φ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (hφU : tsupport φ ⊆ t'.baseSet ∩ t.baseSet) :
+    ∃ A : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W,
+      ContDiffOn ℝ ∞ A (e.target ×ˢ {η | η ≠ 0}) ∧
+      ∀ q : CoordinateSpace n × CoordinateSpace n, φ (e.symm q.1) = 1 → ∀ v,
+        A q v = t.continuousLinearMapAt ℂ (e.symm q.1) (s (e.symm q.1)
+          ((innerSL ℝ q.2).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm q.1)))
+          (t'.symm (e.symm q.1) v)) := by
+  set b := finBasis ℂ V
+  set c := finBasis ℂ W
+  set G := fun (j : Fin (finrank ℂ W)) (k : Fin (finrank ℂ V))
+      (q : CoordinateSpace n × CoordinateSpace n) ↦
+    ((φ (e.symm q.1) * φ (e.symm q.1) : ℝ) : ℂ) * (c.coord j).toContinuousLinearMap
+      (t.continuousLinearMapAt ℂ (e.symm q.1) (s (e.symm q.1)
+        ((innerSL ℝ q.2).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm q.1)))
+        (t'.symm (e.symm q.1) (b k))))
+  refine ⟨fun q ↦ ∑ j, ∑ k, G j k q • (b.coord k).toContinuousLinearMap.smulRight (c j),
+    ContDiffOn.sum fun j _ ↦ ContDiffOn.sum fun k _ ↦ ContDiffOn.smul (f := G j k)
+      (((mem_homogeneousCotangentSymbols_iff.1 (mem_sectionHomogeneousCotangentSymbols_iff.1 hs
+          t' φ (hφU.trans inter_subset_left) (b k) t φ (hφU.trans inter_subset_right)
+          (c.coord j).toContinuousLinearMap)).2.2 e he).congr
+        fun q _ ↦ by rw [chartCotangentSymbol_apply]) contDiffOn_const,
+    fun q hφq v ↦ ?_⟩
+  have hqU : e.symm q.1 ∈ t'.baseSet ∩ t.baseSet :=
+    hφU (subset_tsupport _ (by simp [hφq]))
+  -- Where `φ = 1`, the matrix entries are those of `s` read in the frames.
+  rw [← t'.symmL_apply (R := ℂ) hqU.1]
+  set L : V →ₗ[ℂ] W := (t.continuousLinearMapAt ℂ (e.symm q.1)).toLinearMap ∘ₗ
+    s (e.symm q.1) ((innerSL ℝ q.2).comp
+      (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm q.1))) ∘ₗ
+    (t'.symmL ℂ (e.symm q.1)).toLinearMap
+  have hL : ((∑ j, ∑ k, G j k q • (b.coord k).toContinuousLinearMap.smulRight (c j) :
+      V →L[ℂ] W) : V →ₗ[ℂ] W) = L := b.ext fun k ↦ by
+    simp [G, hφq, L, t'.symmL_apply hqU.1, Finsupp.single_apply, c.sum_repr]
+  exact congr($hL v)
+
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+/-- **The matrix of a bijective symbol is invertible.** In the situation of
+`TauCeti.exists_contDiffOn_frameMatrix`, if `s` is bijective at nonzero covectors, then wherever
+`φ(x) = 1` the matrix `A(y, η)` is invertible and its inverse reads `s(x, ξ)⁻¹`. -/
+private theorem exists_contDiffOn_inverse_frameMatrix
+    (hs : s ∈ sectionHomogeneousCotangentSymbols n V E W F m)
+    (hb : ∀ x ξ, ξ ≠ 0 → Function.Bijective (s x ξ))
+    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {t' : Trivialization V (π V E)} [MemTrivializationAtlas t']
+    {t : Trivialization W (π W F)} [MemTrivializationAtlas t]
+    {φ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (hφU : tsupport φ ⊆ t'.baseSet ∩ t.baseSet) :
+    ∃ A : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W,
+      ContDiffOn ℝ ∞ A (e.target ×ˢ {η | η ≠ 0}) ∧
+      ∀ q ∈ e.target ×ˢ {η | η ≠ 0}, φ (e.symm q.1) = 1 → (A q).IsInvertible ∧ ∀ w,
+        (A q).inverse w = t'.continuousLinearMapAt ℂ (e.symm q.1)
+          (inverseSymbol s (e.symm q.1) ((innerSL ℝ q.2).comp
+            (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm q.1))) (t.symm (e.symm q.1) w)) := by
+  obtain ⟨A, hA, hAs⟩ := exists_contDiffOn_frameMatrix hs he hφU
+  refine ⟨A, hA, fun q hq hφq ↦ ?_⟩
+  have hqU : e.symm q.1 ∈ t'.baseSet ∩ t.baseSet :=
+    hφU (subset_tsupport _ (by simp [hφq]))
+  have hξ := (innerSL_comp_mvfderiv_eq_zero_iff
+    (IsManifold.maximalAtlas_subset_of_le (by simp) he) (e.map_target hq.1)).not.2 hq.2
+  have hbq := hb _ _ hξ
+  exact ⟨t'.isInvertible_of_bijective_conj hqU.1 hqU.2 hbq (hAs q hφq),
+    t'.inverse_apply_of_bijective_conj hqU.1 hqU.2 hbq (apply_inverseSymbol_apply hξ hbq)
+      (hAs q hφq)⟩
+
+/-- **Smoothness of the inverse reading at a point of the support.** Let `s` be a smooth
+homogeneous symbol that is bijective at nonzero covectors. In a chart `e` of the maximal atlas, let
+`g` be a smooth function supported in the common base set of trivializations `t'` of `E` and `t`
+of `F`. The reading `(y, η) ↦ g(x) ℓ(t'ₓ (s(x, ξ)⁻¹ (tₓ⁻¹ w)))`, with `x = e⁻¹ y` and
+`ξ = ⟪η, ·⟫ ∘ de_x`, is smooth near every point of `e.target × {η ≠ 0}` over the support of `g`:
+near such a point it is read from the inverse of the matrix of `s`, and inversion is smooth on the
+invertible maps `V → W`. -/
+private theorem contDiffWithinAt_inverseSymbol_reading
+    (hs : s ∈ sectionHomogeneousCotangentSymbols n V E W F m)
+    (hb : ∀ x ξ, ξ ≠ 0 → Function.Bijective (s x ξ))
+    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {t' : Trivialization V (π V E)} [MemTrivializationAtlas t']
+    {t : Trivialization W (π W F)} [MemTrivializationAtlas t]
+    {g : M → ℝ} (hg : ContMDiff 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ) ∞ g)
+    (hgt : tsupport g ⊆ t'.baseSet ∩ t.baseSet) (w : W) (ℓ : V →L[ℂ] ℂ)
+    {p : CoordinateSpace n × CoordinateSpace n} (hp : p ∈ e.target ×ˢ {η | η ≠ 0})
+    (hpg : e.symm p.1 ∈ tsupport g) :
+    ContDiffWithinAt ℝ ∞ (fun q : CoordinateSpace n × CoordinateSpace n ↦
+      (g (e.symm q.1) : ℂ) * ℓ (t'.continuousLinearMapAt ℂ (e.symm q.1)
+        (inverseSymbol s (e.symm q.1) ((innerSL ℝ q.2).comp
+          (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm q.1))) (t.symm (e.symm q.1) w))))
+      (e.target ×ˢ {η | η ≠ 0}) p := by
+  -- A cutoff `φ` equal to `1` near `e⁻¹ p.1`, and the matrix `A` of `s` read through it.
+  obtain ⟨φ, hφU, hφ1⟩ := ContMDiffMap.exists_tsupport_subset_eventually_eq_one
+    (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞)
+    ((t'.open_baseSet.inter t.open_baseSet).mem_nhds (hgt hpg))
+  obtain ⟨A, hA, hAinv⟩ := exists_contDiffOn_inverse_frameMatrix hs hb he hφU
+  have hev : ∀ᶠ q in 𝓝 p, φ (e.symm q.1) = 1 :=
+    Filter.Tendsto.eventually ((e.continuousAt_symm hp.1).comp continuousAt_fst) hφ1
+  -- So the reading agrees near `p` with `g(x) ℓ(A⁻¹ w)`, which is smooth at `p`.
+  have hge : ContDiffOn ℝ ∞ (g ∘ e.symm) e.target :=
+    contMDiffOn_iff_contDiffOn.1 (hg.comp_contMDiffOn (contMDiffOn_symm_of_mem_maximalAtlas he))
+  have hinv := (hA p hp).clm_inverse (hAinv p hp hev.self_of_nhds).1
+  refine ((Complex.ofRealCLM.contDiff.contDiffAt.comp_contDiffWithinAt p
+      ((hge.comp contDiffOn_fst mapsTo_fst_prod) p hp)).mul
+    (((ℓ.comp (ContinuousLinearMap.apply ℂ V w)).restrictScalars ℝ).contDiff.contDiffAt
+      |>.comp_contDiffWithinAt p hinv)).congr_of_eventuallyEq ?_ ?_
+  · filter_upwards [self_mem_nhdsWithin, eventually_nhdsWithin_of_eventually_nhds hev]
+      with q hq hqφ
+    simp [(hAinv q hq hqφ).2 w]
+  · simp [(hAinv p hp hev.self_of_nhds).2 w]
+
+/-- **The inverse of a bijective symbol is a smooth homogeneous symbol.** -/
+private theorem inverseSymbol_mem_sectionHomogeneousCotangentSymbols
+    (hs : s ∈ sectionHomogeneousCotangentSymbols n V E W F m)
+    (hb : ∀ x ξ, ξ ≠ 0 → Function.Bijective (s x ξ)) :
+    inverseSymbol s ∈ sectionHomogeneousCotangentSymbols n W F V E (-m) :=
+  mem_sectionHomogeneousCotangentSymbols_of_contDiffWithinAt (fun x ↦ by simp [inverseSymbol])
+    (fun x ξ c hc ↦ by
+      rw [inverseSymbol_smul_covector ξ hc
+          (apply_smul_covector_of_mem_sectionHomogeneousCotangentSymbols hs x ξ hc),
+        Real.rpow_neg hc.le, Complex.ofReal_inv])
+    fun _ _ _ _ _ hg hgt w ℓ _ he _ hp hpg ↦
+      contDiffWithinAt_inverseSymbol_reading hs hb he hg hgt w ℓ hp hpg
+
+/-- **The inverse of a bijective symbol.** If a smooth positively homogeneous `Hom(E, F)`-valued
+symbol `s` of degree `m` is bijective at every nonzero covector, its fibrewise inverses
+`s(x, ξ)⁻¹ : F_x → E_x` form a smooth positively homogeneous `Hom(F, E)`-valued symbol of degree
+`-m`: there is `s'` in `TauCeti.sectionHomogeneousCotangentSymbols n W F V E (-m)` with
+`s'(x, ξ) ∘ s(x, ξ) = 1` and `s(x, ξ) ∘ s'(x, ξ) = 1` for every nonzero covector `ξ ∈ T*ₓM`. This
+is the bundle counterpart of `TauCeti.inv_mem_homogeneousCotangentSymbols`. -/
+theorem exists_mem_sectionHomogeneousCotangentSymbols_comp_eq_id
+    (hs : s ∈ sectionHomogeneousCotangentSymbols n V E W F m)
+    (hb : ∀ x ξ, ξ ≠ 0 → Function.Bijective (s x ξ)) :
+    ∃ s' ∈ sectionHomogeneousCotangentSymbols n W F V E (-m), ∀ x ξ, ξ ≠ 0 →
+      s' x ξ ∘ₗ s x ξ = LinearMap.id ∧ s x ξ ∘ₗ s' x ξ = LinearMap.id :=
+  ⟨inverseSymbol s, inverseSymbol_mem_sectionHomogeneousCotangentSymbols hs hb,
+    fun x ξ hξ ↦ ⟨LinearMap.ext (inverseSymbol_apply_apply hξ (hb x ξ hξ)),
+      LinearMap.ext (apply_inverseSymbol_apply hξ (hb x ξ hξ))⟩⟩
+
+end Inverse
+
 variable [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
   [FiniteDimensional ℂ V] [∀ x, Module ℝ (E x)] [VectorBundle ℝ V E]
   [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
@@ -174,6 +590,28 @@ theorem sectionClassicalPrincipalSymbol_mem_sectionHomogeneousCotangentSymbols :
       funext fun x ↦ funext fun ξ ↦ sectionClassicalPrincipalSymbol_of_notMem hP x ξ
     rw [h0]
     exact zero_mem _
+
+omit [FiniteDimensional ℂ W] [∀ x, Module ℝ (F x)] [VectorBundle ℝ W F]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
+/-- **Scalar symbols act on every bundle.** If `a` is a smooth positively homogeneous function of
+degree `m` on the cotangent bundle, then `(x, ξ) ↦ a(x, ξ) • 1_{E_x}` is a smooth positively
+homogeneous `Hom(E, E)`-valued symbol of degree `m`: it is `a` times the principal symbol of the
+identity, which is `1` at nonzero covectors, while `a` vanishes at the zero covector. -/
+theorem smul_id_mem_sectionHomogeneousCotangentSymbols
+    {a : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℂ}
+    (ha : a ∈ homogeneousCotangentSymbols n M m) :
+    (fun x ξ ↦ a x ξ • (LinearMap.id : E x →ₗ[ℂ] E x)) ∈
+      sectionHomogeneousCotangentSymbols n V E V E m := by
+  have h := smul_mem_sectionHomogeneousCotangentSymbols ha
+    (sectionClassicalPrincipalSymbol_mem_sectionHomogeneousCotangentSymbols (m := 0)
+      (P := (LinearMap.id : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
+        Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)))
+  rw [add_zero] at h
+  convert h using 1
+  ext x ξ : 2
+  by_cases hξ : ξ = 0
+  · simp [hξ, (mem_homogeneousCotangentSymbols_iff.1 ha).1 x]
+  · rw [sectionClassicalPrincipalSymbol_id x hξ]
 
 /-! ### The principal symbol map -/
 
@@ -273,32 +711,32 @@ theorem sectionClassicalPrincipalSymbol_toSpanSingleton_comp_comp_cutoffFrameCoe
 
 /-! ### Quantization of principal symbols -/
 
-/-- **Quantization over a common base set.** Let `t` and `t'` be trivializations of `E` and `F` in
-their atlases and `ρ` a real smooth function whose support is compact and contained in both base
-sets. For a smooth positively homogeneous `Hom(E, F)`-valued symbol `s` of degree `m`, the symbol
-`ρ s` is the principal symbol of the operator `s ↦ ∑ⱼ ∑ₖ Aⱼₖ (θ bₖ*(t s)) θ t'⁻¹ cⱼ` built from
-scalar operators `Aⱼₖ` quantizing the readings `ρ(x) cⱼ*(t'ₓ (s(x, ξ) (t⁻¹ₓ bₖ)))` of `s`, for bases
-`(bₖ)` of `V` and `(cⱼ)` of `W` and a cutoff `θ` equal to `1` near the support of `ρ`. -/
-private theorem exists_mem_sectionClassicalPseudodifferentialOperators_eq_smul
+/-- **The principal symbol of scalar quantizations tensored with frames over a common base set.**
+Let `t` and `t'` be trivializations of `E` and `F` in their atlases, `θ` a real smooth function
+supported in both base sets and `ρ` a real smooth function with `θ = 1` on the support of `ρ`. If
+scalar classical pseudodifferential operators `Aⱼₖ` of order `m` have principal symbols the
+readings `ρ(x) θ(x) cⱼ*(t'ₓ (s(x, ξ) (t⁻¹ₓ bₖ)))` of a family `s(x, ξ) : E_x → F_x` of linear maps,
+for the bases `(bₖ)` of `V` and `(cⱼ)` of `W`, then the operator
+`u ↦ ∑ⱼ ∑ₖ Aⱼₖ (θ bₖ*(t u)) θ t'⁻¹ cⱼ` has principal symbol `ρ s`. -/
+theorem sectionClassicalPrincipalSymbol_sum_sum_toSpanSingleton_comp_comp_cutoffFrameCoeff
     {s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}
-    (hs : s ∈ sectionHomogeneousCotangentSymbols n V E W F m) (t : Trivialization V (π V E))
-    [MemTrivializationAtlas t] (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
-    (ρ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hρc : IsCompact (tsupport ρ))
-    (hρ : tsupport ρ ⊆ t.baseSet ∩ t'.baseSet) :
-    ∃ P ∈ sectionClassicalPseudodifferentialOperators (V := V) (W := W) m,
-      ∀ x ξ, sectionClassicalPrincipalSymbol m P x ξ = (ρ x : ℂ) • s x ξ := by
-  obtain ⟨θ₀, hθ₀, hθ₁, -, hθt, -⟩ := hρc.exists_contMDiff_one_nhds_tsupport_subset
-    𝓘(ℝ, CoordinateSpace n) (t.open_baseSet.inter t'.open_baseSet) hρ
-  set θ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯ := ⟨θ₀, hθ₀⟩
-  have hθE : tsupport θ ⊆ t.baseSet := hθt.trans inter_subset_left
-  have hθF : tsupport θ ⊆ t'.baseSet := hθt.trans inter_subset_right
-  -- The scalar readings `ρ θ cⱼ*(t' (s (t⁻¹ bₖ)))` of `s` are principal symbols of scalar
-  -- operators `Aⱼₖ`.
-  choose A hA hAs using fun (j : Fin (finrank ℂ W)) (k : Fin (finrank ℂ V)) ↦
-    exists_mem_classicalPseudodifferentialOperators_classicalPrincipalSymbol_eq
-      (hs t θ hθE (finBasis ℂ V k) t' ρ (hρ.trans inter_subset_right)
-        ((finBasis ℂ W).coord j).toContinuousLinearMap) hρc
-      fun x hx ↦ funext fun ξ ↦ by simp [image_eq_zero_of_notMem_tsupport hx]
+    (t : Trivialization V (π V E)) [MemTrivializationAtlas t] (t' : Trivialization W (π W F))
+    [MemTrivializationAtlas t'] (ρ θ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
+    (hθE : tsupport θ ⊆ t.baseSet) (hθF : tsupport θ ⊆ t'.baseSet)
+    (hθρ : ∀ x ∈ tsupport ρ, θ x = 1)
+    {A : Fin (finrank ℂ W) → Fin (finrank ℂ V) →
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+        C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+    (hA : ∀ j k, A j k ∈ classicalPseudodifferentialOperators m)
+    (hAs : ∀ j k, classicalPrincipalSymbol m (A j k) = fun x ξ ↦ ((ρ x * θ x : ℝ) : ℂ) *
+      ((finBasis ℂ W).coord j).toContinuousLinearMap
+        (t'.continuousLinearMapAt ℂ x (s x ξ (t.symm x (finBasis ℂ V k)))))
+    (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
+    sectionClassicalPrincipalSymbol m (∑ j, ∑ k,
+        (LinearMap.toSpanSingleton _ _
+          (t'.cutoffFrameSection θ hθF (finBasis ℂ W j))).restrictScalars ℂ ∘ₗ
+          A j k ∘ₗ t.cutoffFrameCoeff θ hθE ((finBasis ℂ V).coord k).toContinuousLinearMap) x ξ =
+      (ρ x : ℂ) • s x ξ := by
   set Q := fun (j : Fin (finrank ℂ W)) (k : Fin (finrank ℂ V)) ↦
     (LinearMap.toSpanSingleton _ _ (t'.cutoffFrameSection θ hθF (finBasis ℂ W j))).restrictScalars
       ℂ ∘ₗ A j k ∘ₗ t.cutoffFrameCoeff θ hθE ((finBasis ℂ V).coord k).toContinuousLinearMap
@@ -308,7 +746,7 @@ private theorem exists_mem_sectionClassicalPseudodifferentialOperators_eq_smul
       (hA j k) _ _ _ _ _
   have hQs (j : Fin (finrank ℂ W)) : ∑ k, Q j k ∈ sectionClassicalPseudodifferentialOperators m :=
     Submodule.sum_mem _ fun k _ ↦ hQ j k
-  refine ⟨∑ j, ∑ k, Q j k, Submodule.sum_mem _ fun j _ ↦ hQs j, fun x ξ ↦ LinearMap.ext fun u ↦ ?_⟩
+  refine LinearMap.ext fun u ↦ ?_
   have hsum (j : Fin (finrank ℂ W)) :=
     sectionClassicalPrincipalSymbol_sum Finset.univ (fun k _ ↦ hQ j k) x ξ
   have hQ' (j : Fin (finrank ℂ W)) (k : Fin (finrank ℂ V)) :
@@ -324,10 +762,10 @@ private theorem exists_mem_sectionClassicalPseudodifferentialOperators_eq_smul
   by_cases hx : ρ x = 0
   · simp [hx]
   -- At a point of the support of `ρ`, `θ = 1` and the matrix entries reassemble `s(x, ξ)`.
-  obtain ⟨hxE, hxF⟩ := hρ (subset_tsupport _ hx)
-  have hθx : θ x = 1 := hθ₁.self_of_nhdsSet x (subset_tsupport _ hx)
-  rw [hθx, ← t.sum_sum_coord_smul_symm t' (finBasis ℂ V) (finBasis ℂ W) hxE hxF (s x ξ) u,
-    Finset.smul_sum]
+  have hθx : θ x = 1 := hθρ x (subset_tsupport _ hx)
+  have hxθ : x ∈ tsupport θ := subset_tsupport _ (by simp [hθx])
+  rw [hθx, ← t.sum_sum_coord_smul_symm t' (finBasis ℂ V) (finBasis ℂ W) (hθE hxθ) (hθF hxθ)
+    (s x ξ) u, Finset.smul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [Finset.smul_sum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
@@ -335,6 +773,54 @@ private theorem exists_mem_sectionClassicalPseudodifferentialOperators_eq_smul
   congr 1
   simp only [LinearMap.coe_toContinuousLinearMap', Complex.ofReal_one, mul_one]
   ring
+
+/-- **Quantization over a common base set.** Let `t` and `t'` be trivializations of `E` and `F` in
+their atlases, `O` an open set contained in both base sets and `ρ` a real smooth function whose
+support is compact and contained in `O`. For a smooth positively homogeneous `Hom(E, F)`-valued
+symbol `s` of degree `m`, the symbol `ρ s` is the principal symbol of the operator
+`s ↦ ∑ⱼ ∑ₖ Aⱼₖ (θ bₖ*(t s)) θ t'⁻¹ cⱼ` built from scalar operators `Aⱼₖ` quantizing the readings
+`ρ(x) cⱼ*(t'ₓ (s(x, ξ) (t⁻¹ₓ bₖ)))` of `s`, for bases `(bₖ)` of `V` and `(cⱼ)` of `W` and a cutoff
+`θ` equal to `1` near the support of `ρ` and supported in `O`. Its outputs are supported in `O`,
+and it kills the sections vanishing on `O`. -/
+private theorem exists_mem_sectionClassicalPseudodifferentialOperators_eq_smul
+    {s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}
+    (hs : s ∈ sectionHomogeneousCotangentSymbols n V E W F m) (t : Trivialization V (π V E))
+    [MemTrivializationAtlas t] (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
+    (ρ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hρc : IsCompact (tsupport ρ)) {O : Set M}
+    (hO : IsOpen O) (hρO : tsupport ρ ⊆ O) (hOt : O ⊆ t.baseSet ∩ t'.baseSet) :
+    ∃ P ∈ sectionClassicalPseudodifferentialOperators (V := V) (W := W) m,
+      (∀ x ξ, sectionClassicalPrincipalSymbol m P x ξ = (ρ x : ℂ) • s x ξ) ∧
+        (∀ u, (P u).tsupport ⊆ O) ∧ ∀ u, (∀ y ∈ O, u y = 0) → P u = 0 := by
+  obtain ⟨θ₀, hθ₀, hθ₁, -, hθO, -⟩ :=
+    hρc.exists_contMDiff_one_nhds_tsupport_subset 𝓘(ℝ, CoordinateSpace n) hO hρO
+  set θ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯ := ⟨θ₀, hθ₀⟩
+  have hθE : tsupport θ ⊆ t.baseSet := (hθO.trans hOt).trans inter_subset_left
+  have hθF : tsupport θ ⊆ t'.baseSet := (hθO.trans hOt).trans inter_subset_right
+  -- The scalar readings `ρ θ cⱼ*(t' (s (t⁻¹ bₖ)))` of `s` are principal symbols of scalar
+  -- operators `Aⱼₖ`.
+  choose A hA hAs using fun (j : Fin (finrank ℂ W)) (k : Fin (finrank ℂ V)) ↦
+    exists_mem_classicalPseudodifferentialOperators_classicalPrincipalSymbol_eq
+      (hs t θ hθE (finBasis ℂ V k) t' ρ ((hρO.trans hOt).trans inter_subset_right)
+        ((finBasis ℂ W).coord j).toContinuousLinearMap) hρc
+      fun x hx ↦ funext fun ξ ↦ by simp [image_eq_zero_of_notMem_tsupport hx]
+  refine ⟨_, Submodule.sum_mem _ fun j _ ↦ Submodule.sum_mem _ fun k _ ↦
+      toSpanSingleton_comp_comp_cutoffFrameCoeff_mem_sectionClassicalPseudodifferentialOperators
+        (hA j k) _ _ _ _ _,
+    sectionClassicalPrincipalSymbol_sum_sum_toSpanSingleton_comp_comp_cutoffFrameCoeff t t' ρ θ
+      hθE hθF (fun x hx ↦ hθ₁.self_of_nhdsSet x hx) hA hAs, fun u ↦ ?_, fun u hu ↦ ?_⟩
+  · -- The outputs are combinations of the cut-off frames `θ t'⁻¹ cⱼ`, which vanish off `supp θ`.
+    refine ((ContMDiffSection.tsupport_subset_iff (isClosed_tsupport θ)).2 fun x hx ↦ ?_).trans
+      hθO
+    simp [image_eq_zero_of_notMem_tsupport hx]
+  · -- The input is only read through the coefficients `θ bₖ*(t u)`, which vanish when `u = 0`
+    -- on `O ⊇ supp θ`.
+    have h0 (k : Fin (finrank ℂ V)) :
+        t.cutoffFrameCoeff θ hθE ((finBasis ℂ V).coord k).toContinuousLinearMap u = 0 := by
+      ext x
+      by_cases hx : θ x = 0
+      · simp [hx]
+      · simp [hu x (hθO (subset_tsupport _ hx))]
+    simp [h0]
 
 /-- **Quantization of principal symbols between bundles.** Every smooth positively homogeneous
 `Hom(E, F)`-valued symbol `s` of degree `m` on the cotangent bundle of `M` that vanishes over the
@@ -355,11 +841,14 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_sectionClassicalP
       ((trivializationAt W F x).open_baseSet.mem_nhds
         (FiberBundle.mem_baseSet_trivializationAt W F x))
   set ρ := f.toSmoothPartitionOfUnity
-  choose P hP hPs using fun i ↦ exists_mem_sectionClassicalPseudodifferentialOperators_eq_smul hs
-    (trivializationAt V E (f.c i)) (trivializationAt W F (f.c i)) (ρ i)
-    ((f i).hasCompactSupport.isCompact.of_isClosed_subset (isClosed_tsupport _)
-      (closure_mono (f.support_toSmoothPartitionOfUnity_subset i)))
-    (hf.toSmoothPartitionOfUnity i)
+  choose P hP hPs _ _ using fun i ↦
+    exists_mem_sectionClassicalPseudodifferentialOperators_eq_smul hs
+      (trivializationAt V E (f.c i)) (trivializationAt W F (f.c i)) (ρ i)
+      ((f i).hasCompactSupport.isCompact.of_isClosed_subset (isClosed_tsupport _)
+        (closure_mono (f.support_toSmoothPartitionOfUnity_subset i)))
+      ((trivializationAt V E (f.c i)).open_baseSet.inter
+        (trivializationAt W F (f.c i)).open_baseSet)
+      (hf.toSmoothPartitionOfUnity i) subset_rfl
   refine ⟨∑ i, P i, Submodule.sum_mem _ fun i _ ↦ hP i, ?_⟩
   ext x ξ u
   rw [sectionClassicalPrincipalSymbol_sum _ fun i _ ↦ hP i, LinearMap.sum_apply]
@@ -370,17 +859,83 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_sectionClassicalP
       Complex.ofReal_one, one_smul]
   · simp [hsK x hxK]
 
-/-- **The principal symbol map is surjective on a compact manifold**: every smooth positively
+/-- **The principal symbol map is surjective on a σ-compact manifold**: every smooth positively
 homogeneous `Hom(E, F)`-valued symbol of degree `m` on the cotangent bundle is the principal
 symbol of a classical pseudodifferential operator of order `m` from `Γ(E)` to `Γ(F)`. With
 `TauCeti.ker_sectionClassicalPrincipalSymbolLinearMap`, this is the exactness of
-`0 → Ψ^{m-1}(E, F) → Ψ^m(E, F) → S^m_hom(T*M \ 0; Hom(E, F)) → 0`. -/
-theorem sectionClassicalPrincipalSymbolLinearMap_surjective [CompactSpace M] :
+`0 → Ψ^{m-1}(E, F) → Ψ^m(E, F) → S^m_hom(T*M \ 0; Hom(E, F)) → 0`. The operator is the locally
+finite sum of quantizations of the symbols `ρᵢ s`, for a partition of unity `ρᵢ` subordinate to a
+locally finite cover by relatively compact open sets over which both bundles are trivial. -/
+theorem sectionClassicalPrincipalSymbolLinearMap_surjective [SigmaCompactSpace M] :
     Function.Surjective (sectionClassicalPrincipalSymbolLinearMap n V E W F m) := by
   rintro ⟨s, hs⟩
-  obtain ⟨P, hP, hPs⟩ :=
-    exists_mem_sectionClassicalPseudodifferentialOperators_sectionClassicalPrincipalSymbol_eq hs
-      isCompact_univ fun x hx ↦ absurd (mem_univ x) hx
-  exact ⟨⟨P, hP⟩, Subtype.ext hPs⟩
+  have := ChartedSpace.locallyCompactSpace (CoordinateSpace n) M
+  -- Relatively compact open neighbourhoods `u x` of the points, with closures in the base sets of
+  -- the trivializations of `E` and `F` at `x`, refined to a locally finite open cover `v`.
+  choose u hu hxu hut huc using fun x : M ↦ exists_open_between_and_isCompact_closure
+    isCompact_singleton
+    ((trivializationAt V E x).open_baseSet.inter (trivializationAt W F x).open_baseSet)
+    (singleton_subset_iff.2 ⟨FiberBundle.mem_baseSet_trivializationAt V E x,
+      FiberBundle.mem_baseSet_trivializationAt W F x⟩)
+  obtain ⟨v, hv, hvU, hvf, hvu⟩ :=
+    precise_refinement u hu (iUnion_eq_univ_iff.2 fun x ↦ ⟨x, hxu x rfl⟩)
+  have hvc (x : M) : IsCompact (closure (v x)) :=
+    (huc x).of_isClosed_subset isClosed_closure (closure_mono (hvu x))
+  -- A partition of unity `ρ` subordinate to `v`. Each `ρ x s` is the principal symbol of an
+  -- operator `P x` with outputs in `v x`, killing the sections vanishing on `v x`.
+  obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate 𝓘(ℝ, CoordinateSpace n)
+    isClosed_univ v hv (by rw [hvU])
+  choose P hP hPs hsupp hloc using fun x ↦
+    exists_mem_sectionClassicalPseudodifferentialOperators_eq_smul hs (trivializationAt V E x)
+      (trivializationAt W F x) (ρ x)
+      ((hvc x).of_isClosed_subset (isClosed_tsupport _) ((hρ x).trans subset_closure)) (hv x)
+      (hρ x) ((hvu x).trans (subset_closure.trans (hut x)))
+  -- Their locally finite sum, for the compact sets `closure (v x)`.
+  have hS : LocallyFinite fun x ↦ closure (v x) := hvf.closure
+  have hsupp' (x : M) (w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+      (P x w).tsupport ⊆ closure (v x) :=
+    (hsupp x w).trans subset_closure
+  have hloc' (x : M) (w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+      (hw : ∀ᶠ y in 𝓝ˢ (closure (v x)), w y = 0) : P x w = 0 :=
+    hloc x w fun y hy ↦ hw.self_of_nhdsSet y (subset_closure hy)
+  have hPf (w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+      LocallyFinite fun x ↦ {y | P x w y ≠ 0} :=
+    hS.subset fun x _ hy ↦ hsupp' x w ((P x w).mem_tsupport_of_ne_zero hy)
+  have hQ := locallyFiniteSum_mem_sectionClassicalPseudodifferentialOperators (hP := hPf) hS hvc
+    hP hsupp' hloc'
+  refine ⟨⟨_, hQ⟩, Subtype.ext (funext fun y ↦ funext fun ξ ↦ ?_)⟩
+  -- The principal symbol of the sum is `∑ₓ ρ x s = s`.
+  have hfin : (Function.support fun x ↦ ((ρ x y : ℝ) : ℂ)).Finite :=
+    (ρ.locallyFinite.point_finite y).subset fun x hx h ↦ hx (by simp [h])
+  have h1 : ∑ᶠ x, ((ρ x y : ℝ) : ℂ) = 1 := by
+    rw [← Complex.ofReal_one, ← ρ.sum_eq_one (mem_univ y)]
+    exact (map_finsum Complex.ofRealHom (ρ.locallyFinite.point_finite y)).symm
+  rw [coe_sectionClassicalPrincipalSymbolLinearMap_apply,
+    sectionClassicalPrincipalSymbol_locallyFiniteSum hS hsupp' hP hQ, finsum_congr (hPs · y ξ),
+    ← finsum_smul' hfin, h1, one_smul]
+
+omit [FiniteDimensional ℂ W] [∀ x, Module ℝ (F x)] [VectorBundle ℝ W F]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
+open scoped ComplexOrder in
+/-- **Elliptic operators of every order.** On a σ-compact manifold, every bundle `E` carries, for
+every real `m`, an elliptic classical pseudodifferential operator `Λ : Γ(E) → Γ(E)` of order `m`.
+Composing with such an operator changes the order of an operator without changing its
+characteristic set. -/
+theorem exists_mem_sectionClassicalPseudodifferentialOperators_isSectionClassicalElliptic
+    [SigmaCompactSpace M] (m : ℝ) :
+    ∃ Λ ∈ sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := V) (F := E)
+      m, IsSectionClassicalElliptic m Λ := by
+  obtain ⟨A, -, hA⟩ :=
+    exists_mem_classicalPseudodifferentialOperators_classicalPrincipalSymbol_pos (n := n) (M := M)
+      m
+  obtain ⟨⟨Λ, hΛ⟩, hΛs⟩ := sectionClassicalPrincipalSymbolLinearMap_surjective
+    (n := n) (V := V) (E := E) (W := V) (F := E) (m := m)
+    ⟨_, smul_id_mem_sectionHomogeneousCotangentSymbols
+      (classicalPrincipalSymbol_mem_homogeneousCotangentSymbols (P := A))⟩
+  refine ⟨Λ, hΛ, isSectionClassicalElliptic_of_sectionClassicalPrincipalSymbol_eq_smul_id
+    (fun x ξ ↦ ?_) fun x ξ hξ ↦ (hA x ξ hξ).ne'⟩
+  have hσ := congrArg Subtype.val hΛs
+  rw [coe_sectionClassicalPrincipalSymbolLinearMap_apply] at hσ
+  exact congrFun (congrFun hσ x) ξ
 
 end TauCeti

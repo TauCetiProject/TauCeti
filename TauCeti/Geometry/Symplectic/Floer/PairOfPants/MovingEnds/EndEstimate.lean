@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.EndLinearization.Chart
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds
+import TauCeti.Analysis.Calculus.ContDiff.Prod
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.Analysis.Complex.ThricePuncturedSphere.MovingEnds
 import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 import TauCeti.Topology.Instances.Real.TSupport
@@ -314,7 +316,7 @@ theorem
             Complex.I) u ξ z‖ ^ 2 := by
   obtain ⟨C, R, hR, hest⟩ :=
     ω.exists_forall_setIntegral_comp_le_mul_integral_floerLinearization_of_chart (R₁ := 2) hX
-      ((hHouts.comp (contDiff_fst.neg.prodMk contDiff_snd)).neg) hx hnd hJe hJex
+      hHouts.uncurry_neg_comp_neg hx hnd hJe hJex
       (fun ζ _ ↦ (contDiff_positiveEndChart inf 2).contDiffAt)
       (fun ζ _ ↦ isComplexLinearMap_fderiv_positiveEndChart inf ζ)
       (fun ζ _ ↦ fderiv_positiveEndChart_ne_zero inf ζ) (positiveEndChart_add_one inf)
@@ -533,7 +535,7 @@ exists_forall_setIntegral_covectorPullback_le_mul_integral_floerLinearizationAdj
   obtain ⟨C, R, hR, hest⟩ :=
     ω.exists_forall_setIntegral_covectorPullback_le_mul_integral_floerLinearizationAdjoint_of_chart
       (R₁ := 2) (w := fun z ↦ 4 * π ^ 2 * ‖Complex.equivRealProdCLM.symm z‖ ^ 2) hX
-      ((hHouts.comp (contDiff_fst.neg.prodMk contDiff_snd)).neg) hx hnd hJe hJex
+      hHouts.uncurry_neg_comp_neg hx hnd hJe hJex
       (fun ζ _ ↦ (contDiff_positiveEndChart inf 3).contDiffAt)
       (fun ζ _ ↦ isComplexLinearMap_fderiv_positiveEndChart inf ζ)
       (fun ζ _ ↦ fderiv_positiveEndChart_ne_zero inf ζ) (positiveEndChart_add_one inf)

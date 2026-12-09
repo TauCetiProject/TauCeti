@@ -282,9 +282,7 @@ of which `B` is `a` times is unique. -/
 theorem IsModular.isPerfPair_of_smul_eq (h : B.IsModular a) (ha : a ∈ nonZeroDivisors R)
     {C : BilinForm R M} (hC : a • C = B) : C.IsPerfPair := by
   obtain ⟨C', hC', hperf⟩ := h
-  have : C = C' := LinearMap.ext₂ fun x y ↦ (mul_cancel_left_mem_nonZeroDivisors ha).mp (by
-    simpa using LinearMap.congr_fun₂ (hC.trans hC'.symm) x y)
-  exact this ▸ hperf
+  exact eq_of_smul_eq (isRegular_iff_mem_nonZeroDivisors.mpr ha).left hC hC' ▸ hperf
 
 /-- The rescaling of a modular form by its regular scale has unit Gram determinant. -/
 theorem IsModular.isUnit_det_of_smul_eq (h : B.IsModular a) (ha : a ∈ nonZeroDivisors R)
@@ -531,7 +529,7 @@ theorem exists_basis_toMatrix_mul_eq_of_isInternal [Module.Free R M] [Module.Fin
     rcases (hle i).lt_or_eq with hij | hij
     · exact ((h2.trans (dvd_pow_self π (by omega)))).mul_right _
     · -- A summand of scale `π ^ j` is even, and so is the inverse of its rescaled Gram matrix.
-      refine dvd_mul_of_dvd_right ((hUs i).two_dvd_inv_apply_self (hUdet i) (fun a ↦ ?_) a) _
+      refine dvd_mul_of_dvd_right ((hUs i).two_dvd_inv_apply_self (fun a ↦ ?_) a) _
       obtain ⟨c, hc⟩ := heven i hij (d i a) (d i a).property
       refine ⟨c, (mul_cancel_left_mem_nonZeroDivisors (pow_mem hπ' (e i))).mp ?_⟩
       simp only [U, toMatrix_apply]

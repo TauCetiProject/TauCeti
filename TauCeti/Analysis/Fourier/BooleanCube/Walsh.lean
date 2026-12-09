@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Fourier.FiniteAbelian.Orthogonality
 import Mathlib.Algebra.BigOperators.Pi
+import TauCeti.Data.ZMod.IntUnitsPower
 
 /-!
 # Walsh characters and the Walsh expansion on the Boolean cube
@@ -70,6 +71,14 @@ lemma walsh_def (S : Finset ι) (x : ι → ZMod 2) :
 
 lemma walsh_singleton (i : ι) (x : ι → ZMod 2) : walsh {i} x = (-1) ^ (x i).val := by
   simp [walsh_def]
+
+/-- A coordinate function takes the same value at two points exactly when the points agree at
+that coordinate. -/
+@[simp] lemma walsh_singleton_eq_walsh_singleton_iff {i : ι} {x y : ι → ZMod 2} :
+    walsh {i} x = walsh {i} y ↔ x i = y i := by
+  rw [walsh_singleton, walsh_singleton]
+  refine ⟨fun h ↦ eq_of_neg_one_pow_val_mul_eq (c := (1 : ℝ)) (by norm_num) ?_, fun h ↦ by rw [h]⟩
+  rw [mul_one, mul_one, h]
 
 lemma walsh_insert [DecidableEq ι] {i : ι} {S : Finset ι} (hi : i ∉ S) (x : ι → ZMod 2) :
     walsh (insert i S) x = (-1) ^ (x i).val * walsh S x :=
@@ -240,6 +249,27 @@ lemma walshCoeff_def (f : (ι → ZMod 2) → ℝ) (S : Finset ι) :
     walshCoeff (f - g) S = walshCoeff f S - walshCoeff g S := by
   simp [sub_eq_add_neg]
 
+/-- Translating a function on the cube multiplies each Walsh coefficient by its character. -/
+lemma walshCoeff_add_right (f : (ι → ZMod 2) → ℝ) (a : ι → ZMod 2) (S : Finset ι) :
+    walshCoeff (fun x ↦ f (x + a)) S = walsh S a * walshCoeff f S := by
+  rw [walshCoeff_def, walshCoeff_def, mul_expect]
+  refine Fintype.expect_equiv (Equiv.addRight a) _ _ fun x ↦ ?_
+  simp only [Equiv.coe_addRight, walsh_add]
+  linear_combination -(f (x + a) * walsh S x) * walsh_mul_self S a
+
+/-- The Walsh coefficient at `S` of the directional Laplacian
+`x ↦ (f x - f (x + Pi.single i 1)) / 2` is `walshCoeff f S` if `i ∈ S` and `0` otherwise. -/
+@[simp] theorem walshCoeff_sub_add_single_div_two (i : ι)
+    (f : (ι → ZMod 2) → ℝ) (S : Finset ι) :
+    walshCoeff (fun x ↦ (f x - f (x + Pi.single i 1)) / 2) S =
+      if i ∈ S then walshCoeff f S else 0 := by
+  have hL : (fun x ↦ (f x - f (x + Pi.single i 1)) / 2) =
+      (1 / 2 : ℝ) • (f - fun x ↦ f (x + Pi.single i 1)) := by
+    ext x
+    simp [div_eq_inv_mul]
+  rw [hL, walshCoeff_smul, walshCoeff_sub, walshCoeff_add_right, walsh_single_one]
+  split_ifs <;> ring
+
 lemma walshCoeff_sum {κ : Type*} (s : Finset κ) (f : κ → (ι → ZMod 2) → ℝ) (S : Finset ι) :
     walshCoeff (∑ k ∈ s, f k) S = ∑ k ∈ s, walshCoeff (f k) S := by
   simp_rw [walshCoeff_def, Finset.sum_apply, sum_mul]
@@ -296,6 +326,15 @@ lemma walshCoeff_injective :
 
 @[simp] lemma walshCoeff_inj {f g : (ι → ZMod 2) → ℝ} : walshCoeff f = walshCoeff g ↔ f = g :=
   walshCoeff_injective.eq_iff
+
+/-- A function whose Walsh coefficients vanish away from `T` is a multiple of `walsh T`. -/
+lemma eq_walshCoeff_smul_walsh {f : (ι → ZMod 2) → ℝ} {T : Finset ι}
+    (h : ∀ S, S ≠ T → walshCoeff f S = 0) : f = walshCoeff f T • walsh T := by
+  refine walshCoeff_injective (funext fun S ↦ ?_)
+  rw [walshCoeff_smul, walshCoeff_walsh]
+  split_ifs with hS
+  · rw [hS, mul_one]
+  · rw [h S hS, mul_zero]
 
 end Fintype
 

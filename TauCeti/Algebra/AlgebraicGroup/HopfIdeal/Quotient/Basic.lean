@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.Nilpotent.Defs
 public import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
@@ -12,6 +13,7 @@ public import TauCeti.Algebra.AlgebraicGroup.FiniteType.CommHopfAlgCat
 public import TauCeti.Algebra.Bialgebra.Quotient
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Basic
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Map
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-!
 # Hopf-ideal quotients of commutative Hopf algebras
@@ -53,6 +55,8 @@ The same quotient of a finite-type commutative Hopf algebra is again an object o
   quotient-to-quotient surjectivity.
 * `CommHopfAlgCat.quotientMap`, `TauCeti.FiniteTypeCommHopfAlgCat.quotientMap`: the morphism
   `H ⧸ I ⟶ K ⧸ J` induced by a morphism `f : H ⟶ K` with `I.map f ≤ J`.
+* `CommHopfAlgCat.quotientMap_injective_of_comap_le`: that morphism is injective when `I`
+  contains the preimage of `J`.
 * `CommHopfAlgCat.kerOfSurjective_quotientMapOfLe`: over a commutative ring, the
   Hopf ideal `J/I` is the surjective kernel of the induced quotient map.
 * `CommHopfAlgCat.ker_quotientMapOfLe`: over a field, the Hopf ideal `J/I` is the
@@ -62,6 +66,8 @@ The same quotient of a finite-type commutative Hopf algebra is again an object o
   theorem `H ⧸ J ≅ (H ⧸ I) ⧸ (J / I)` for `I ≤ J`, compatible with the quotient morphisms.
 * `CommHopfAlgCat.quotientBotIso`: quotienting by the zero Hopf ideal does not
   change a commutative Hopf algebra.
+* `CommHopfAlgCat.isReduced_quotient_bot_iff`: hence the quotient by the zero Hopf ideal is
+  reduced exactly when the Hopf algebra is.
 * `CommHopfAlgCat.Hom.quotientIsoOfSurjective`: a surjective ambient morphism identifies
   the source quotient by an inverse-image Hopf ideal with the target quotient.
 * `CommHopfAlgCat.Hom.isReduced_quotient_comapOfSurjective_iff`: reducedness transfers across
@@ -92,6 +98,8 @@ The same quotient of a finite-type commutative Hopf algebra is again an object o
   an ambient isomorphism.
 * `TauCeti.FiniteTypeCommHopfAlgCat.quotientBotIso`: quotienting by the zero Hopf ideal does
   not change a finite-type commutative Hopf algebra.
+* `TauCeti.HopfIdeal.eq_of_le_of_finrank_quotient_le`: nested Hopf ideals over a field are equal
+  when the smaller ideal has finite-dimensional quotient of dimension at most the larger's.
 
 ## References
 
@@ -554,6 +562,14 @@ lemma quotientBotIso_inv (H : _root_.CommHopfAlgCat.{v} R) :
     (quotientBotIso H).inv = mkQuotient H (⊥ : HopfIdeal R H) :=
   (rfl)
 
+/-- The quotient of a commutative Hopf algebra by the zero Hopf ideal is reduced exactly when the
+Hopf algebra itself is, since the two are isomorphic. -/
+theorem isReduced_quotient_bot_iff (H : _root_.CommHopfAlgCat.{v} R) :
+    IsReduced (quotient H (⊥ : HopfIdeal R H)) ↔ IsReduced H := by
+  let e := _root_.CommHopfAlgCat.ofIso (quotientBotIso H)
+  exact ⟨fun _ ↦ isReduced_of_injective e.symm.toAlgEquiv.toRingHom e.symm.injective,
+    fun _ ↦ isReduced_of_injective e.toAlgEquiv.toRingHom e.injective⟩
+
 /-- A surjective morphism of commutative Hopf algebras identifies the quotient by its Hopf-ideal
 kernel with its target. -/
 noncomputable def Hom.quotientKerOfSurjectiveIso
@@ -810,7 +826,39 @@ lemma quotientMap_comp {L : _root_.CommHopfAlgCat.{v} R} (I : HopfIdeal R H)
   rw [mkQuotient_comp_quotientMap_assoc, mkQuotient_comp_quotientMap,
     mkQuotient_comp_quotientMap, Category.assoc]
 
+/-- The induced quotient morphism is injective when `I` contains the preimage of `J`. If `f` is
+the coordinate arrow of a homomorphism `φ`, then for `I` the preimage of `J` this says that `φ`
+restricted to the closed subgroup cut out by `J` is schematically dominant onto its
+scheme-theoretic image. -/
+theorem quotientMap_injective_of_comap_le (I : HopfIdeal R H) (J : HopfIdeal R K) (f : H ⟶ K)
+    (h : I.map f.hom ≤ J) (hJI : J.toIdeal.comap (f.hom : H →+* K) ≤ I.toIdeal) :
+    Function.Injective (quotientMap I J f h).hom := by
+  have hIJ : I.toIdeal ≤ J.toIdeal.comap (f.hom : H →+* K) := fun _ hx ↦
+    HopfIdeal.mem_toIdeal.mpr (HopfIdeal.map_le_iff.mp h (HopfIdeal.mem_toIdeal.mp hx))
+  convert Ideal.quotientMap_injective' (H := hIJ) hJI using 1
+  ext x
+  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+  rw [quotientMap_mk, Ideal.quotientMap_mk, RingHom.coe_coe]
+
 end CommHopfAlgCat
+
+namespace TauCeti.HopfIdeal
+
+/-- Two nested Hopf ideals over a field are equal once the smaller ideal has finite-dimensional
+quotient of dimension at most that of the larger ideal's quotient. -/
+theorem eq_of_le_of_finrank_quotient_le {k : Type u} [Field k] {A : _root_.CommHopfAlgCat.{v} k}
+    {I J : HopfIdeal k A} (hIJ : I ≤ J)
+    [Module.Finite k (_root_.CommHopfAlgCat.quotient A I)]
+    (hdim : Module.finrank k (_root_.CommHopfAlgCat.quotient A I) ≤
+      Module.finrank k (_root_.CommHopfAlgCat.quotient A J)) : I = J := by
+  have hsurj := _root_.CommHopfAlgCat.quotientMapOfLe_surjective A hIJ
+  have : Module.Finite k (_root_.CommHopfAlgCat.quotient A J) :=
+    Module.Finite.of_surjective (_root_.CommHopfAlgCat.quotientMapOfLe A hIJ).hom.toLinearMap hsurj
+  have heq := le_antisymm hdim (LinearMap.finrank_le_finrank_of_surjective hsurj)
+  exact (_root_.CommHopfAlgCat.quotientMapOfLe_injective_iff A hIJ).mp
+    ((LinearMap.injective_iff_surjective_of_finrank_eq_finrank heq).mpr hsurj)
+
+end TauCeti.HopfIdeal
 
 end CommHopfAlgebras
 

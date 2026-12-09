@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DerivedCategory.Ext.WithAction.Basic
+public import TauCeti.Algebra.Homology.DerivedCategory.Ext.WithAction
 public import TauCeti.Algebra.Homology.Ext.Product
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 
@@ -21,10 +21,12 @@ endomorphism with components `πⱼ - πⱼ₊₁ ≫ ρ(f)`. When `C` has enoug
 products in `C` are exact, `Extⁿ(P, -)` turns the product into the product of copies of
 `Extⁿ(P, F)` (`CategoryTheory.Abelian.Ext.addEquivProduct`), and this endomorphism into the
 telescope map of `Extⁿ(P, F)`. So if it is an isomorphism for every `f ∈ I`, every `Extⁿ(P, F)`
-is derived `I`-complete (`TauCeti.Abelian.ExtWithAction.isDerivedComplete_of_isIso`). For a functor
-to modules, as coefficients in a category of functors, the endomorphism is an isomorphism as soon
-as the values of the functor are derived complete, so derived completeness passes from the
-coefficients to their cohomology.
+is derived `I`-complete (`TauCeti.Abelian.ExtWithAction.isDerivedComplete_of_isIso`).
+
+This is the product argument for the derived completeness of cohomology. For functor cohomology,
+`CategoryTheory.Functor.isDerivedComplete_extWithAction` proves derived completeness by dimension
+shifting along projective presentations instead, under hypotheses on the size of the source
+category; the argument here needs enough injectives in place of these hypotheses.
 
 ## Main results
 

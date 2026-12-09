@@ -75,7 +75,7 @@ theorem preservesDistribution_kerDistribution_of_mfderiv_flowOf_mem (hα : ∀ x
   have hev : (fun _ : ℝ ↦ (0 : ℝ)) =ᶠ[𝓝 0]
       fun s ↦ TauCeti.mpullback I I (flowOf X s) α.val x ![v] := by
     filter_upwards [(isOpen_setOf_mem_flowDomain hX continuous_id continuous_const).mem_nhds
-      (mem_flowDomain_zero hX x)] with s hs
+      (mem_flowDomain_zero (hX x))] with s hs
     have hs' := mem_kerDistribution.1 (h s x hs v hv)
     rw [TauCeti.mpullback_apply_one]
     exact hs'.symm
@@ -92,7 +92,7 @@ theorem mfderiv_flowOf_mem_kerDistribution_of_mlieDerivForm_eq_smul
   have h := congrArg (fun β ↦ β ![v])
     (mpullback_flowOf_apply_eq_exp_integral_smul hX hg α.mdifferentiable hL hx)
   rw [mem_kerDistribution] at hv ⊢
-  simpa only [TauCeti.mpullback_apply_one, ContinuousAlternatingMap.smul_apply, hv,
+  simpa only [TauCeti.mpullback_apply_one, _root_.smul_apply, hv,
     smul_zero] using h
 
 namespace IsContactForm

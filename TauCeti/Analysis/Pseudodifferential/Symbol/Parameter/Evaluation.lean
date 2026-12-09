@@ -35,6 +35,13 @@ outside a fixed compact set of positions, is
 frequency estimates of order `m` hold with a constant that depends on `z`, since then the weight is
 at most a multiple of `⟨ξ⟩`.
 
+The symbols `a(z)` depend continuously on `z ∈ Λ` as soon as they are viewed in a class of strictly
+larger order `m' > m` (`TauCeti.ParameterSymbol.continuousOn_inclusion_toSymbol`): at high
+frequencies the difference `a(z) - a(z₀)` is small relative to `⟨ξ⟩ ^ m'` because it has order `m`,
+uniformly for `z` near `z₀`, and at bounded frequencies the coefficient is uniformly continuous.
+Combined with the continuity of quantization in the symbol, this makes `z ↦ Op(a(z))` continuous in
+operator norm, as needed to integrate the operators along a contour.
+
 ## Main declarations
 
 * `TauCeti.ParameterSymbol.exists_norm_mixedDeriv_coefficient_le`: the estimates of the mixed
@@ -44,6 +51,10 @@ at most a multiple of `⟨ξ⟩`.
   it is linear in the symbol and commutes with the order inclusions and the composition.
 * `TauCeti.ParameterSymbol.exists_seminorm_inclusion_toSymbol_le`: the decay of its seminorms of
   order `m' ∈ [m, 0]` in the spectral parameter.
+* `TauCeti.ParameterSymbol.bddAbove_seminorm_inclusion_toSymbol`: hence their uniform
+  boundedness on `Λ`.
+* `TauCeti.ParameterSymbol.continuousOn_inclusion_toSymbol`: its continuity in the spectral
+  parameter, in the topology of the symbols of any order `m' > m`.
 
 ## References
 
@@ -54,8 +65,8 @@ public section
 
 noncomputable section
 
-open Set
-open scoped ContDiff
+open Set Filter
+open scoped ContDiff Topology
 
 namespace TauCeti
 
@@ -251,6 +262,93 @@ theorem exists_seminorm_inclusion_toSymbol_le (a : ParameterSymbol n Λ V W m) (
             (parameterWeight_rpow_le_one_add_sqrt_rpow ξ z (by linarith)) (by positivity)
             (by positivity)) hC
     _ = _ := by ring
+
+/-- For orders `m ≤ m' ≤ 0`, the seminorms of order `m'` of the symbols of a parameter-dependent
+symbol of order `m` are bounded uniformly on `Λ`. -/
+theorem bddAbove_seminorm_inclusion_toSymbol (a : ParameterSymbol n Λ V W m) (h : m ≤ m')
+    (h' : m' ≤ 0) (K : TopologicalSpace.Compacts (CoordinateSpace n)) (α β : List (Fin n)) :
+    BddAbove (range fun z : Λ => Symbol.seminorm K α β (Symbol.inclusion h (a.toSymbol z))) := by
+  obtain ⟨C, hC, hb⟩ := a.exists_seminorm_inclusion_toSymbol_le h h' K α β
+  refine ⟨C, ?_⟩
+  rintro _ ⟨z, rfl⟩
+  refine (hb z z.property).trans (mul_le_of_le_one_right hC
+    (Real.rpow_le_one_of_one_le_of_nonpos ?_ (by linarith)))
+  linarith [Real.sqrt_nonneg ‖(z : ℂ)‖]
+
+/-- For an order `m ≤ 0`, the seminorms of the symbols of a parameter-dependent symbol of order
+`m` are bounded uniformly on `Λ`. -/
+theorem bddAbove_seminorm_toSymbol (a : ParameterSymbol n Λ V W m) (h : m ≤ 0)
+    (K : TopologicalSpace.Compacts (CoordinateSpace n)) (α β : List (Fin n)) :
+    BddAbove (range fun z : Λ => Symbol.seminorm K α β (a.toSymbol z)) := by
+  simpa only [Symbol.inclusion_self] using a.bddAbove_seminorm_inclusion_toSymbol le_rfl h K α β
+
+/-! ### Continuity in the spectral parameter -/
+
+/-- The mixed derivatives of the coefficient in the position and the frequency depend jointly
+continuously on the spectral parameter in `Λ`, the position and the frequency. -/
+private theorem continuousOn_mixedDeriv_coefficient (a : ParameterSymbol n Λ V W m)
+    (α β : List (Fin n)) :
+    ContinuousOn (fun p : ℂ × (CoordinateSpace n × CoordinateSpace n) =>
+      mixedDeriv α β (fun q => a.coefficient (q, p.1)) p.2.1 p.2.2) ((Λ : Set ℂ) ×ˢ univ) := by
+  have hN : ((mixedDirections α β).length : WithTop ℕ∞) ≤ ∞ := by exact_mod_cast le_top
+  refine fun p hp => ContinuousAt.continuousWithinAt ?_
+  -- Near `p`, the mixed derivative is a derivative of the coefficient of order
+  -- `|α| + |β|`, restricted to the position and frequency directions.
+  have heq : (fun p : ℂ × (CoordinateSpace n × CoordinateSpace n) =>
+      mixedDeriv α β (fun q => a.coefficient (q, p.1)) p.2.1 p.2.2) =ᶠ[𝓝 p]
+      fun p => (ContinuousMultilinearMap.compContinuousLinearMapL
+        (fun _ => ContinuousLinearMap.inl ℝ (CoordinateSpace n × CoordinateSpace n) ℂ)
+        (iteratedFDeriv ℝ (mixedDirections α β).length a.coefficient (p.2, p.1)))
+        fun i => (mixedDirections α β).get i := by
+    filter_upwards [(Λ.isOpen.preimage continuous_fst).mem_nhds hp.1] with p hp'
+    rw [mixedDeriv_eq_iteratedFDeriv α β ((a.contDiff_coefficient_slice p.1).of_le
+      (by exact_mod_cast le_top)),
+      (a.contDiffAt_coefficient (p := (p.2, p.1)) hp').iteratedFDeriv_prod_left _ hN]
+    simp only [ContinuousMultilinearMap.compContinuousLinearMapL_apply,
+      ContinuousMultilinearMap.compContinuousLinearMap_apply]
+  refine ContinuousAt.congr ?_ heq.symm
+  have hc : ContinuousAt (fun p : ℂ × (CoordinateSpace n × CoordinateSpace n) =>
+      iteratedFDeriv ℝ (mixedDirections α β).length a.coefficient (p.2, p.1)) p :=
+    ((a.contDiffAt_coefficient (p := (p.2, p.1)) hp.1).continuousAt_iteratedFDeriv hN).comp
+      (f := Prod.swap) continuous_swap.continuousAt
+  exact ((ContinuousMultilinearMap.apply ℝ _ _ _).continuous.comp
+    (ContinuousMultilinearMap.compContinuousLinearMapL _).continuous).continuousAt.comp hc
+
+/-- **Uniform bounds.** Near a spectral parameter `z₀ ∈ Λ`, the derivatives
+`∂ₓ^α ∂_ξ^β a((x, ξ), z)` at the positions of a compact set are bounded by a multiple of
+`⟨ξ⟩ ^ (m - |β|)`, uniformly in `z`. -/
+private theorem exists_eventually_norm_mixedDeriv_le (a : ParameterSymbol n Λ V W m)
+    {K : Set (CoordinateSpace n)} (hK : IsCompact K) (α β : List (Fin n)) {z₀ : ℂ}
+    (hz₀ : z₀ ∈ Λ) :
+    ∃ C : ℝ, ∀ᶠ z in 𝓝 z₀, ∀ x ∈ K, ∀ ξ : CoordinateSpace n,
+      ‖mixedDeriv α β (fun q => a.coefficient (q, z)) x ξ‖ ≤
+        C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2) := by
+  set μ := m - β.length
+  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 Λ.isOpen z₀ hz₀
+  obtain ⟨D, hD0, hD⟩ := a.exists_norm_mixedDeriv_coefficient_le hK α β
+  set E := (3 * (1 + (‖z₀‖ + r))) ^ (|μ| / 2)
+  refine ⟨D * E, ?_⟩
+  filter_upwards [Metric.ball_mem_nhds z₀ hr] with z hz x hx ξ
+  have hz' : ‖z‖ ≤ ‖z₀‖ + r := by
+    have := norm_le_norm_add_norm_sub' z z₀
+    rw [← dist_eq_norm] at this
+    linarith [Metric.mem_ball.1 hz]
+  refine (hD x hx ξ z (hball hz)).trans ?_
+  rw [mul_assoc]
+  exact mul_le_mul_of_nonneg_left ((parameterWeight_rpow_le_mul_one_add_norm_sq_rpow ξ z μ).trans
+    (mul_le_mul_of_nonneg_right (Real.rpow_le_rpow (by positivity) (by linarith)
+      (by positivity)) (by positivity))) hD0
+
+/-- **Continuity in the spectral parameter.** For `m < m'`, the symbols `a(z)` of a
+parameter-dependent symbol of order `m` at the spectral parameters `z ∈ Λ`, viewed as symbols of
+order `m'`, depend continuously on `z` in the topology of `S^{m'}`. -/
+theorem continuousOn_inclusion_toSymbol (a : ParameterSymbol n Λ V W m) (h : m < m') :
+    ContinuousOn (fun z => Symbol.inclusion h.le (a.toSymbol z)) Λ := by
+  refine fun z₀ hz₀ => ContinuousAt.continuousWithinAt ?_
+  refine Symbol.tendsto_inclusion_of_continuousAt_mixedDeriv h (fun α β q => ?_)
+    fun K α β => a.exists_eventually_norm_mixedDeriv_le K.isCompact α β hz₀
+  exact (a.continuousOn_mixedDeriv_coefficient α β).continuousAt
+    (prod_mem_nhds (Λ.isOpen.mem_nhds hz₀) univ_mem)
 
 end ParameterSymbol
 

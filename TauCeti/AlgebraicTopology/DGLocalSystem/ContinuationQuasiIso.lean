@@ -45,6 +45,9 @@ changing the collapse map does not change the twisted cohomology.
 * `TauCeti.TwistingChainSystem.MarkedHomotopy.mooreHomotopyCocycle_ν_eq_zero_of_ne`: the
   continuation cocycle of a homotopy of collapse maps vanishes off the diagonal where the space is
   empty.
+* `TwistingChainSystem.MarkedHomotopy.loopChainToGroupAlgebra_mooreHomotopyCocycle_ν_self`: its
+  diagonal entries are the classes of the tracks of the homotopy in the group ring, where the
+  space is empty.
 * `TwistingChainSystem.MarkedHomotopy.isUnit_loopChainToGroupAlgebra_mooreHomotopyCocycle_ν`:
   its diagonal entries are units in the group ring where the space is empty.
 * `TauCeti.TwistingChainSystem.MarkedHomotopy.quasiIso_continuationHom_mooreHomotopyCocycle`: the
@@ -127,15 +130,26 @@ theorem mooreHomotopyCocycle_ν_eq_zero_of_ne
     Subsingleton.elim (T.chain x y) 0, map_zero]
 
 /-- The diagonal entry at `x` of the continuation cocycle of a homotopy `H` between two collapse
+maps, read in the group ring `R[π₁(X, x₀)]`, is the class of the track of `H` at `x`, a loop at
+`x₀`, when the space `M x x` of the twisting chain system is empty: the entry is then the point
+chain of the track. -/
+theorem loopChainToGroupAlgebra_mooreHomotopyCocycle_ν_self
+    (T : S.MarkedHomotopy (length_eq_add_of_eq_trans he₀ he₁ he)) {x : P} (hM : IsEmpty (M x x)) :
+    loopChainToGroupAlgebra X x₀ R ((T.mooreHomotopyCocycle he₀ he₁ he hθ₀ hθ₁ H).ν x x) =
+      MonoidAlgebra.single
+        (MooreLoopSpace.fundamentalGroupHom x₀ (H.mooreTrackLoop (hθ₀ x) (hθ₁ x))) 1 := by
+  have : IsEmpty (markedSpace e x x) := ⟨fun p ↦ isEmptyElim p.val.1⟩
+  rw [mooreHomotopyCocycle_ν, Matrix.diagonal_apply_eq, Subsingleton.elim (T.chain x x) 0, map_zero,
+    add_zero, loopChainToGroupAlgebra_cubicalChainPoint]
+
+/-- The diagonal entry at `x` of the continuation cocycle of a homotopy `H` between two collapse
 maps is a unit of the group ring `R[π₁(X, x₀)]` when the space `M x x` of the twisting chain system
 is empty: it is then the point chain of the track of `H` at `x`, a loop at `x₀`. -/
 theorem isUnit_loopChainToGroupAlgebra_mooreHomotopyCocycle_ν
     (T : S.MarkedHomotopy (length_eq_add_of_eq_trans he₀ he₁ he)) {x : P} (hM : IsEmpty (M x x)) :
     IsUnit (loopChainToGroupAlgebra X x₀ R
       ((T.mooreHomotopyCocycle he₀ he₁ he hθ₀ hθ₁ H).ν x x)) := by
-  have : IsEmpty (markedSpace e x x) := ⟨fun p ↦ isEmptyElim p.val.1⟩
-  rw [mooreHomotopyCocycle_ν, Matrix.diagonal_apply_eq, Subsingleton.elim (T.chain x x) 0, map_zero,
-    add_zero, loopChainToGroupAlgebra_cubicalChainPoint, ← MonoidAlgebra.of_apply]
+  rw [loopChainToGroupAlgebra_mooreHomotopyCocycle_ν_self hθ₀ hθ₁ H T hM, ← MonoidAlgebra.of_apply]
   exact (Group.isUnit _).map _
 
 /-- **Changing the collapse map does not change the twisted cohomology.** Let `T` be a marked

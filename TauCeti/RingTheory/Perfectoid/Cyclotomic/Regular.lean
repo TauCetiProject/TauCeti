@@ -9,6 +9,8 @@ public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Level
 public import TauCeti.RingTheory.WittVector.RegularSequence
 
 import Mathlib.RingTheory.WittVector.Identities
+import TauCeti.RingTheory.Regular.PrimePair
+import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 
 /-!
 # Regularity of the cyclotomic periods
@@ -34,9 +36,19 @@ it is not a unit.
   nonzerodivisors.
 * `TauCeti.Perfectoid.mk_natCast_mem_nonZeroDivisors_quotient_span_xi`: `p` is a nonzerodivisor
   on `W(S) ⧸ (ξ)`.
+* `TauCeti.Perfectoid.isWeaklyRegular_natCast_xi`: over any perfect ring `S` of characteristic `p`,
+  if `ξ` is regular modulo `p` in `W(S)`, then `[p, ξ]` is a weakly regular sequence on `W(S)`.
 * `PreTilt.isRegular_natCast_mu`, `PreTilt.isRegular_natCast_xi`,
   `PreTilt.isRegular_natCast_xiTilde`, `PreTilt.isRegular_natCast_xiLevel`,
   `PreTilt.isRegular_natCast_xiTildeLevel`: the regular pairs.
+* `PreTilt.prime_xi`: for a complete perfectoid nonarchimedean field `C`, `ξ` is a prime element
+  of `A_inf = W(O_C♭)`, since it generates the kernel of Fontaine's map onto the domain `O_C`.
+
+## Provenance
+
+The statement of `PreTilt.prime_xi` follows `New.Period.Ainf.prime_xi` in
+`src/Lib/PadicHodge/PeriodRings/Ainf.lean` of grh-lean (https://github.com/lsernau/grh-lean,
+Apache 2.0, Copyright 2026 Anthropic, PBC), where it is proved for `C = ℂ_p`.
 
 ## References
 
@@ -88,6 +100,19 @@ theorem mk_natCast_mem_nonZeroDivisors_quotient_span_xi (hε : ε ≠ 1) :
 
 end Domain
 
+/-- If `ξ` is regular modulo `p` in `W(S)`, then `[p, ξ]` is a weakly regular sequence on `W(S)`. -/
+theorem isWeaklyRegular_natCast_xi (p : ℕ) [Fact p.Prime] {S : Type*} [CommRing S] [CharP S p]
+    [PerfectRing S p] (ε : S)
+    (hξ : IsSMulRegular (WittVector p S ⧸ Ideal.span {(p : WittVector p S)}) (xi p ε)) :
+    IsWeaklyRegular (WittVector p S) [(p : WittVector p S), xi p ε] :=
+  isWeaklyRegular_pair_of_dvd_mul_left
+    WittVector.isRegular_natCast.left.isSMulRegular fun x h ↦
+      Ideal.mem_span_singleton.mp (Ideal.Quotient.eq_zero_iff_mem.mp (hξ (by
+        dsimp only
+        rw [smul_zero, Algebra.smul_def, Ideal.Quotient.algebraMap_eq, ← map_mul,
+          Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton]
+        exact h)))
+
 end TauCeti.Perfectoid
 
 namespace PreTilt
@@ -133,7 +158,7 @@ theorem isRegular_natCast_xiTilde (ε : PreTilt A p)
       (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt A p) p).symm ε)) p) :
     IsRegular (WittVector p (PreTilt A p)) [(p : WittVector p (PreTilt A p)), xiTilde p ε] := by
   refine isRegular_natCast_cons_singleton_of_map_eq_zero _ (mem_nonZeroDivisors_of_ne_zero ?_)
-    (fontaineThetaShifted A p) (fontaineThetaShifted_xiTilde_eq_zero ε hε)
+    (TauCeti.WittVector.fontaineThetaShifted A p 1) (fontaineThetaShifted_one_xiTilde_eq_zero ε hε)
   rw [xiTilde_eq, WittVector.frobeniusEquiv_apply, coeff_frobenius_charP]
   exact pow_ne_zero p (coeff_zero_xi_ne_zero p (ε.ne_one_of_isPrimitiveRoot hε))
 
@@ -144,12 +169,33 @@ theorem isRegular_natCast_xiTildeLevel (ε : PreTilt A p)
     IsRegular (WittVector p (PreTilt A p))
       [(p : WittVector p (PreTilt A p)), xiTildeLevel p ε r] := by
   refine isRegular_natCast_cons_singleton_of_map_eq_zero _ (mem_nonZeroDivisors_of_ne_zero ?_)
-    (fontaineThetaShifted A p) ?_
+    (TauCeti.WittVector.fontaineThetaShifted A p 1) ?_
   · rw [← iterate_frobeniusEquiv_xiLevel, WittVector.frobeniusEquiv_apply, iterate_frobenius_coeff]
     exact pow_ne_zero _ (coeff_zero_xiLevel_ne_zero p (ε.ne_one_of_isPrimitiveRoot hε) r)
   · obtain ⟨c, hc⟩ := xiTilde_dvd_xiTildeLevel p ε hr
-    rw [hc, map_mul, fontaineThetaShifted_xiTilde_eq_zero ε hε, zero_mul]
+    rw [hc, map_mul, fontaineThetaShifted_one_xiTilde_eq_zero ε hε, zero_mul]
 
 end RegularPairs
+
+section PerfectoidField
+
+open scoped NormedField Valued
+
+variable {p : ℕ} [Fact p.Prime] {C : Type*} [NontriviallyNormedField C] [IsUltrametricDist C]
+  [CompleteSpace C] [IsPerfectoidTateRing p C]
+  [Fact ¬IsUnit (p : 𝒪[C])] [IsAdicComplete (Ideal.span {(p : 𝒪[C])}) (𝒪[C])]
+
+/-- **`ξ` is a prime element of `A_inf`.** For a complete perfectoid nonarchimedean field `C`
+and `ε ∈ O_C♭` such that the sharp of `ε ^ (1 / p)` is a primitive `p`-th root of unity, the
+cyclotomic period `ξ` generates the kernel of Fontaine's map onto the domain `O_C`. -/
+theorem prime_xi (ε : PreTilt (𝒪[C]) p)
+    (hε : IsPrimitiveRoot
+      (untilt ((_root_.frobeniusEquiv (PreTilt (𝒪[C]) p) p).symm ε)) p) :
+    Prime (xi p ε) := by
+  rw [← Ideal.span_singleton_prime (xi_ne_zero p (ε.ne_one_of_isPrimitiveRoot hε)),
+    ← ker_fontaineTheta_eq_span_xi ε hε]
+  exact RingHom.ker_isPrime _
+
+end PerfectoidField
 
 end PreTilt
