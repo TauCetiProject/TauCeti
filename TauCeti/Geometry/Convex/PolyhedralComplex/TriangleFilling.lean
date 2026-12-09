@@ -91,12 +91,12 @@ theorem dense_setOf_transverse_triangle_fillings {ι μ : Type*} [Countable ι] 
     have hJS := C.cellsOfCodimension_subset_cells_codimensionGE 2 hJ
     exact ((hz a ⟨J, hJS⟩).resolve_left (not_disjoint_iff_nonempty_inter.mpr hmeet)).2
 
-/-- A transverse triangle avoiding the higher skeleton meets a joint in at most one point.
-If the intersection is nonempty, its point is in the relative interior of the joint. -/
-theorem exists_mem_intrinsicInterior_convexHull_inter_eq_singleton_of_isCompl
+/-- If the triangle and joint have disjoint directions and the triangle avoids the higher
+skeleton, a nonempty intersection consists of a single point in the joint's relative interior. -/
+theorem exists_mem_intrinsicInterior_convexHull_inter_eq_singleton_of_disjoint
     {x y z : V} {J : Set V} (hJ : J ∈ C.joints)
     (havoid : Disjoint (convexHull ℝ {z, x, y}) (C.codimensionGE 3).support)
-    (hcomp : IsCompl (affineSpan ℝ J).direction (vectorSpan ℝ {z, x, y}))
+    (hdisj : Disjoint (affineSpan ℝ J).direction (vectorSpan ℝ {z, x, y}))
     (hmeet : (convexHull ℝ {z, x, y} ∩ J).Nonempty) :
     ∃ p ∈ intrinsicInterior ℝ J, convexHull ℝ {z, x, y} ∩ J = {p} := by
   obtain ⟨p, hpT, hpJ⟩ := hmeet
@@ -106,7 +106,7 @@ theorem exists_mem_intrinsicInterior_convexHull_inter_eq_singleton_of_isCompl
       (affineSpan ℝ J : Set V) ∩ (affineSpan ℝ {z, x, y} : Set V) :=
     fun _ hq => ⟨subset_affineSpan ℝ _ hq.2, hspan hq.1⟩
   have hsingle := (affineSpan ℝ J).subsingleton_inter_of_disjoint_direction
-    (affineSpan ℝ {z, x, y}) (by simpa only [direction_affineSpan] using hcomp.disjoint)
+    (affineSpan ℝ {z, x, y}) (by simpa only [direction_affineSpan] using hdisj)
   refine ⟨p, ?_, (hsingle.anti hsub).eq_singleton_of_mem ⟨hpT, hpJ⟩⟩
   rw [← intrinsicClosure_sdiff_intrinsicFrontier]
   exact ⟨subset_intrinsicClosure hpJ, fun hpF => havoid.notMem_of_mem_left hpT

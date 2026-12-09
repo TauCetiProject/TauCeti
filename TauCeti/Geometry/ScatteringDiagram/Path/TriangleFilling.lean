@@ -104,6 +104,15 @@ theorem mem_transverseTriangleWords {ν : C.walls → V →ₗ[ℝ] ℝ} {U : Se
           IsCompl (affineSpan ℝ J).direction (vectorSpan ℝ {z.val, x.val, y.val})) ∧
         g = ((s.toPath.cons e).cons r).crossingWord ν := Iff.rfl
 
+/-- Enlarging the filling region preserves every transverse triangle word. -/
+theorem transverseTriangleWords_mono {ν : C.walls → V →ₗ[ℝ] ℝ} {U U' : Set V}
+    (hU : U ⊆ U') : C.transverseTriangleWords ν U ⊆ C.transverseTriangleWords ν U' := by
+  intro g hg
+  obtain ⟨z, x, y, s, e, r, hinside, havoid, htrans, hword⟩ :=
+    C.mem_transverseTriangleWords.mp hg
+  exact C.mem_transverseTriangleWords.mpr
+    ⟨z, x, y, s, e, r, hinside.trans hU, havoid, htrans, hword⟩
+
 end TauCeti.FinitePolyhedralComplex
 
 namespace Quiver.Path
