@@ -151,7 +151,7 @@ theorem integral_hyperbolicLaplacian_mul_conj_self
       ((∫ w in upperHalfPlaneSet,
         (‖fderiv ℝ (f ∘ ofComplex) w 1‖ ^ 2 + ‖fderiv ℝ (f ∘ ofComplex) w I‖ ^ 2) : ℝ) : ℂ) := by
   have hf' (z : ℍ) (_ : z ∈ tsupport f) : ContDiffAt ℝ 2 (f ∘ ofComplex) z :=
-    hf.contDiffAt (isOpen_upperHalfPlaneSet.mem_nhds z.im_pos)
+    hf.contDiffAt_coe_upperHalfPlane z
   rw [integral_hyperbolicLaplacian_mul_conj hf' (hf.of_le one_le_two) hfc,
     ← integral_complex_ofReal]
   push_cast
@@ -192,9 +192,9 @@ theorem integral_hyperbolicLaplacian_mul_conj_eq_integral_mul_conj_hyperbolicLap
     ∫ z, hyperbolicLaplacian f z * conj (g z) = ∫ z, f z * conj (hyperbolicLaplacian g z) := by
   obtain ⟨f₀, hf₀, hf₀c, hff₀⟩ := exists_contDiffOn_hasCompactSupport_eventuallyEq hf hgc
   have hf₀' (z : ℍ) (_ : z ∈ tsupport g) : ContDiffAt ℝ 2 (f₀ ∘ ofComplex) z :=
-    hf₀.contDiffAt (isOpen_upperHalfPlaneSet.mem_nhds z.im_pos)
+    hf₀.contDiffAt_coe_upperHalfPlane z
   have hg' (z : ℍ) (_ : z ∈ tsupport f₀) : ContDiffAt ℝ 2 (g ∘ ofComplex) z :=
-    hg.contDiffAt (isOpen_upperHalfPlaneSet.mem_nhds z.im_pos)
+    hg.contDiffAt_coe_upperHalfPlane z
   calc ∫ z, hyperbolicLaplacian f z * conj (g z)
       = ∫ z, hyperbolicLaplacian f₀ z * conj (g z) := integral_congr_ae <| ae_of_all _ fun z ↦ by
         by_cases hz : z ∈ tsupport g
