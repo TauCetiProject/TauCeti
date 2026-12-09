@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Data.Finset.NoncommProd
 public import Mathlib.GroupTheory.Coxeter.Basic
-public import TauCeti.Combinatorics.SimpleGraph.Bipartite
+public import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 public import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism
 public import TauCeti.GroupTheory.Coxeter.Graph
 
