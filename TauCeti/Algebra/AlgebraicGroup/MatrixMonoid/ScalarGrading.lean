@@ -50,8 +50,12 @@ gives the direct sum. Everything holds over an arbitrary commutative ring.
 * `TauCeti.MatrixMonoid.homogeneousSubcomodule`: the vectors of degree `d` of a comodule.
 * `TauCeti.MatrixMonoid.mem_homogeneousSubcomodule_iff_lTensor_scalarBialgHom_coact`: a vector
   has degree `d` exactly when the scalar matrices act on it by `tᵈ`.
+* `TauCeti.MatrixMonoid.toSubmodule_homogeneousSubcomodule`: the vectors of degree `d` form the
+  weight space of `tᵈ` for the scalar matrices.
 * `TauCeti.MatrixMonoid.isInternal_homogeneousSubcomodule`: a comodule is the internal direct
   sum of its homogeneous components.
+* `TauCeti.MatrixMonoid.eq_of_mem_homogeneousSubcomodule`: a nonzero vector has at most one
+  degree.
 * `TauCeti.MatrixMonoid.homogeneousSubcomodule_zero_eq_top`: for matrices of size zero every
   vector has degree `0`.
 
@@ -366,7 +370,7 @@ theorem mem_homogeneousSubcomodule_iff_lTensor_scalarBialgHom_coact {d : ℕ} {m
 
 /-- The vectors of degree `d` are the weight vectors of the scalar matrices for the character
 `t ↦ tᵈ`. -/
-private theorem toSubmodule_homogeneousSubcomodule (d : ℕ) :
+theorem toSubmodule_homogeneousSubcomodule (d : ℕ) :
     (homogeneousSubcomodule R ι M d).toSubmodule =
       DiagonalizableGroup.weightSpace M (scalarBialgHom R ι).toCoalgHom (.ofAdd d) := by
   ext m
@@ -397,6 +401,18 @@ theorem isInternal_homogeneousSubcomodule :
   refine DirectSum.IsInternal.comp_equiv ?_ Multiplicative.ofAdd
   -- The weight decomposition is stated with classical decidable equality on the characters.
   convert DiagonalizableGroup.isInternal_weightSpace M (scalarBialgHom R ι).toCoalgHom
+
+variable {R ι M} in
+/-- **A nonzero vector of a comodule over the matrix-coordinate bialgebra has at most one
+degree.** The zero vector has every degree. -/
+theorem eq_of_mem_homogeneousSubcomodule {d e : ℕ} {m : M} (hm : m ≠ 0)
+    (hd : m ∈ homogeneousSubcomodule R ι M d) (he : m ∈ homogeneousSubcomodule R ι M e) :
+    d = e := by
+  rw [mem_homogeneousSubcomodule_iff_lTensor_scalarBialgHom_coact] at hd he
+  have h := hd.symm.trans he
+  rw [← Comodule.tensorCoeffEquiv_symm_single, ← Comodule.tensorCoeffEquiv_symm_single,
+    (LinearEquiv.injective _).eq_iff, Finsupp.single_eq_single_iff] at h
+  simpa [hm] using h
 
 end Comodule
 
