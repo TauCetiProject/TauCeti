@@ -87,6 +87,8 @@ theorem surjective_mfderiv_smul_crossSection {U : TopologicalSpace.Opens M}
     Surjective (mfderiv (I.prod 𝓘(ℝ, Fin n → ℝ)) I'
       (fun p : G × {x : M // x ∈ U ∧ μ x ∈ S.dualAnnihilator} ↦ p.1 • (p.2 : M)) (1, z)) := by
   let _ := h.crossSectionChartedSpace hreg hn
+  -- The codomain `T_{1 • z} M` and `T_z M` are both the model space `E'`, so this type
+  -- ascription holds by definitional unfolding.
   intro (w : TangentSpace I' (z : M))
   have hw : w ∈
       S.map ((InfinitesimalAction.fundamental I G I' M).eval z) ⊔
