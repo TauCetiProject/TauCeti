@@ -466,10 +466,11 @@ section Pasting
 
 variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
 
-/-- Factor a horizontal composite with identity right and left frames as a tight composite
-with the left factor first. -/
-theorem hcomp_eq_vcomp_left {a b c a' c' : D} {m : Loose a b} {m' : Loose a' b}
-    {n : Loose b c} {n' : Loose b c'} {f : a ⟶ a'} {h : c ⟶ c'}
+/-- Factor `hcomp α β` (with identity shared frame `𝟙 b`) as `hcomp α (cellId n)` followed by
+`hcomp (cellId m') β`. -/
+theorem hcomp_eq_vcomp_hcomp_cellId_hcomp_cellId {a b c a' c' : D}
+    {m : Loose a b} {m' : Loose a' b} {n : Loose b c} {n' : Loose b c'}
+    {f : a ⟶ a'} {h : c ⟶ c'}
     (α : Cell m m' f (𝟙 b)) (β : Cell n n' (𝟙 b) h) :
     hcomp α β = vcomp (hcomp α (cellId n)) (hcomp (cellId m') β)
       (Category.comp_id f) (Category.id_comp h) := by
@@ -477,10 +478,11 @@ theorem hcomp_eq_vcomp_left {a b c a' c' : D} {m : Loose a b} {m' : Loose a' b}
     (Category.comp_id f) (Category.id_comp _) (Category.id_comp h)]
   simp
 
-/-- Factor a horizontal composite with identity right and left frames as a tight composite
-with the right factor first. -/
-theorem hcomp_eq_vcomp_right {a b c a' c' : D} {m : Loose a b} {m' : Loose a' b}
-    {n : Loose b c} {n' : Loose b c'} {f : a ⟶ a'} {h : c ⟶ c'}
+/-- Factor `hcomp α β` (with identity shared frame `𝟙 b`) as `hcomp (cellId m) β` followed by
+`hcomp α (cellId n')`. -/
+theorem hcomp_eq_vcomp_hcomp_cellId_hcomp_cellId' {a b c a' c' : D}
+    {m : Loose a b} {m' : Loose a' b} {n : Loose b c} {n' : Loose b c'}
+    {f : a ⟶ a'} {h : c ⟶ c'}
     (α : Cell m m' f (𝟙 b)) (β : Cell n n' (𝟙 b) h) :
     hcomp α β = vcomp (hcomp (cellId m) β) (hcomp α (cellId n'))
       (Category.id_comp f) (Category.comp_id h) := by

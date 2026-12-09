@@ -1012,12 +1012,14 @@ theorem vcomp_hcomp_leftUnitor_vcomp {a b c : D} {m : Loose a b} {r : Loose b c}
   calc
     _ = vcomp (hcomp α γ) (leftUnitor (looseId b))
         (Category.comp_id f) (Category.comp_id g) := by
-      rw [hcomp_eq_vcomp_left α γ, vcomp_vcomp_globular, vcomp_hcomp_cellId_leftUnitor]
+      rw [hcomp_eq_vcomp_hcomp_cellId_hcomp_cellId α γ, vcomp_vcomp_globular,
+        vcomp_hcomp_cellId_leftUnitor]
     _ = vcomp (hcomp α γ) (rightUnitor (looseId b))
         (Category.comp_id f) (Category.comp_id g) := by
       rw [leftUnitor_looseId_eq_rightUnitor_looseId]
     _ = _ := by
-      rw [hcomp_eq_vcomp_right α γ, vcomp_vcomp_globular, vcomp_hcomp_cellId_rightUnitor]
+      rw [hcomp_eq_vcomp_hcomp_cellId_hcomp_cellId' α γ, vcomp_vcomp_globular,
+        vcomp_hcomp_cellId_rightUnitor]
 
 /-- Slide a cell `α` with identity left frame past `rightUnitorInv` and a cell `u` with
 identity right frame, yielding `leftUnitorInv` followed by `associator`. -/
@@ -1055,7 +1057,8 @@ theorem vcomp_hcomp_rightUnitorInv_vcomp {a a' b c : D} {m : Loose a' b} {r : Lo
               (Category.comp_id k) (Category.comp_id _))
             (Category.id_comp k) (Category.comp_id f))
           (Category.id_comp k) (Category.id_comp f) := by
-      rw [← vcomp_vcomp_globular, ← hcomp_eq_vcomp_left, hcomp_eq_vcomp_right]
+      rw [← vcomp_vcomp_globular, ← hcomp_eq_vcomp_hcomp_cellId_hcomp_cellId,
+        hcomp_eq_vcomp_hcomp_cellId_hcomp_cellId']
       simp only [vcomp_vcomp_globular]
     _ = _ := by
       rw [← leftUnitorInv_looseId_eq_rightUnitorInv_looseId, ← globular_vcomp_vcomp,
@@ -1097,7 +1100,8 @@ theorem vcomp_hcomp_leftUnitorInv_vcomp {a a' b c : D} {l : Loose a b} {m : Loos
               (Category.id_comp _) (Category.comp_id k))
             (Category.comp_id f) (Category.id_comp k))
           (Category.id_comp f) (Category.id_comp k) := by
-      rw [← vcomp_vcomp_globular, ← hcomp_eq_vcomp_right, hcomp_eq_vcomp_left]
+      rw [← vcomp_vcomp_globular, ← hcomp_eq_vcomp_hcomp_cellId_hcomp_cellId',
+        hcomp_eq_vcomp_hcomp_cellId_hcomp_cellId]
       simp only [vcomp_vcomp_globular]
     _ = _ := by
       rw [leftUnitorInv_looseId_eq_rightUnitorInv_looseId, ← globular_vcomp_vcomp,
