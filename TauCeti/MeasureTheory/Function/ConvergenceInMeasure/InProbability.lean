@@ -115,6 +115,22 @@ theorem IsBoundedInProbabilityAlong.mono_left {E : Type*} [SeminormedAddCommGrou
   let ⟨C, hC, hev⟩ := h ε hε
   ⟨C, hC, hev.filter_mono hl⟩
 
+/-- For finite measures, boundedness in probability passes to a family whose norms are
+eventually almost everywhere bounded by those of the original family. -/
+theorem IsBoundedInProbabilityAlong.mono {E F : Type*}
+    [SeminormedAddCommGroup E] [SeminormedAddCommGroup F] [∀ i, IsFiniteMeasure (μ i)]
+    {X : ∀ i, Ω i → E} {Y : ∀ i, Ω i → F} (h : IsBoundedInProbabilityAlong μ X l)
+    (hle : ∀ᶠ i in l, ∀ᵐ ω ∂μ i, ‖Y i ω‖ ≤ ‖X i ω‖) :
+    IsBoundedInProbabilityAlong μ Y l := by
+  intro ε hε
+  obtain ⟨C, hC, hev⟩ := h ε hε
+  refine ⟨C, hC, ?_⟩
+  filter_upwards [hev, hle] with i hi hle
+  apply le_trans ?_ hi
+  simp only [measureReal_def]
+  apply ENNReal.toReal_mono (measure_ne_top (μ i) _)
+  exact measure_mono_ae (hle.mono fun ω hω htail ↦ htail.trans_le hω)
+
 /-- A family whose norms are eventually almost everywhere bounded by one constant is bounded
 in probability. -/
 theorem isBoundedInProbabilityAlong_of_norm_le {E : Type*} [SeminormedAddCommGroup E]
