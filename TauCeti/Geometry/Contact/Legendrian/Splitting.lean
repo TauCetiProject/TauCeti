@@ -40,10 +40,10 @@ So the canonical line-valued forms correspond along `Λ`: `θ_∇` is the pullba
 The proof transports the theorem for the first-jet bundle `J¹V`
 (`TauCeti.SmoothEmbedding.exists_partialDiffeomorph_apply_mfderiv_eq_cartanForm`) along the
 connection splitting `Φ_∇ : J¹V ≃ V ⊕ Hom(TΛ, V)`, `j ↦ (z j, ∇ j)`
-(`TauCeti.FirstJetBundle.connectionDiffeomorph`). The splitting fixes the zero section, and it
-pulls `θ_∇` back to the Cartan form of `J¹V`
-(`TauCeti.FirstJetBundle.splitCartanForm_mfderiv_connectionDiffeomorph`), so its differential
-carries the Cartan distribution onto `ξ_∇`
+(`TauCeti.FirstJetBundle.connectionDiffeomorph`). The splitting fixes the zero section
+(`TauCeti.FirstJetBundle.connectionDiffeomorph_zeroSection`), and it pulls `θ_∇` back to the
+Cartan form of `J¹V` (`TauCeti.FirstJetBundle.splitCartanForm_mfderiv_connectionDiffeomorph`), so
+its differential carries the Cartan distribution onto `ξ_∇`
 (`TauCeti.FirstJetBundle.cartanDistribution_eq_comap_mfderiv_connectionDiffeomorph`). If `φ` is a
 neighbourhood map out of `J¹V`, then `ψ = φ ∘ Φ_∇⁻¹` has the stated properties.
 
@@ -125,14 +125,11 @@ private theorem apply_mfderiv_symm_trans_eq_splitCartanForm {q : Λ} {x : M}
     (by simp) (by simp) hq ζ
   have e2 := splitCartanForm_mfderiv_connectionDiffeomorph hcov hsm hn1
     (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) q) ζ
-  -- `Φ_∇` sends the zero jet over `q` to `(q, (z 0, ∇ 0))`, the zero vector over `q`; rewriting
-  -- only its fibre component keeps the base point `q`, on which the fibre of `V` depends.
-  have h0 : ((value I ℝ q 0, covariantDerivative hcov q 0) :
-      V q × (TangentSpace I q →L[ℝ] V q)) = 0 := by
-    rw [map_zero, map_zero, Prod.mk_zero_zero]
-  rw [Diffeomorph.coe_toPartialDiffeomorph, connectionDiffeomorph_apply] at e1
-  dsimp only [zeroSection] at e1 e2 hlam ⊢
-  rw [← h0]
+  -- `Φ_∇` sends the zero jet over `q` to the zero vector over `q`. In `e2`, which reads `Φ_∇ 0_q`
+  -- as `(q, (z 0, ∇ 0))`, only the fibre component is rewritten: `θ_∇` takes values in the fibre
+  -- of `V` over the base point, so rewriting the whole point would not be type correct.
+  rw [Diffeomorph.coe_toPartialDiffeomorph, connectionDiffeomorph_zeroSection] at e1
+  rw [zeroSection_snd, map_zero, map_zero, Prod.mk_zero_zero] at e2
   exact (congrArg lam e1).trans ((hlam ζ).trans e2.symm)
 
 end Transport
@@ -185,11 +182,6 @@ theorem exists_partialDiffeomorph_apply_mfderiv_eq_splitCartanForm [T2Space M]
   have hψsrc (j) : Φ j ∈ (Φ.toPartialDiffeomorph.symm.trans φ).source ↔ j ∈ φ.source := by
     rw [PartialDiffeomorph.trans_source, mem_inter_iff, mem_preimage, hsymm, Φ.symm_apply_apply]
     exact and_iff_right (by simp)
-  -- `Φ_∇` sends the zero jet over `q` to the zero vector over `q`.
-  have hΦ0 (q : Λ) : Φ (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) q) =
-      zeroSection (ℝ × (E →L[ℝ] ℝ)) (V ×ᵇ fun q ↦ TangentSpace I q →L[ℝ] V q) q := by
-    rw [connectionDiffeomorph_apply, zeroSection, zeroSection, map_zero, map_zero,
-      Prod.mk_zero_zero]
   refine ⟨Φ.toPartialDiffeomorph.symm.trans φ, ?_, ?_,
     fun x hx ↦ PartialDiffeomorph.map_mfderiv_symm_trans Φ.toPartialDiffeomorph φ hn
       (fun j _ ↦ by
@@ -200,10 +192,11 @@ theorem exists_partialDiffeomorph_apply_mfderiv_eq_splitCartanForm [T2Space M]
     fun q ↦ apply_mfderiv_symm_trans_eq_splitCartanForm hcov hsm φ (lam q)
       (hs (mem_range_self q)) (hlamφ q)⟩
   · rintro _ ⟨q, rfl⟩
-    rw [← hΦ0, hψsrc]
+    rw [← connectionDiffeomorph_zeroSection hcov hsm, hψsrc]
     exact hs (mem_range_self q)
   · funext q
-    rw [comp_apply, ← hΦ0, PartialDiffeomorph.coe_trans, hsymm, comp_apply, Φ.symm_apply_apply]
+    rw [comp_apply, ← connectionDiffeomorph_zeroSection hcov hsm, PartialDiffeomorph.coe_trans,
+      hsymm, comp_apply, Φ.symm_apply_apply]
     exact congrFun hv q
 
 end TauCeti.SmoothEmbedding
