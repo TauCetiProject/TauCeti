@@ -244,6 +244,16 @@ theorem exists_projectPlaces_eq_smul_of_mem_scaledIntegralBox {S : Set (HeightOn
   exact ⟨projectPlaces S (t⁻¹ • x), (mem_integralBox_iff _ _).1 hx, by
     rw [projectPlaces_smul, ← Units.smul_def, smul_inv_smul]⟩
 
+/-- An integral finite idele `t` scales the box into itself: `t B_S ≤ B_S`. -/
+theorem scaledIntegralBox_le_integralBox {S : Set (HeightOneSpectrum R)}
+    {t : (FiniteAdeleRing R K)ˣ} (ht : (t : FiniteAdeleRing R K) ∈ integralAdeles R K) :
+    scaledIntegralBox (K := K) (ι := ι) S t ≤ integralBox S := by
+  intro x hx
+  obtain ⟨v, hv, hpr⟩ := exists_projectPlaces_eq_smul_of_mem_scaledIntegralBox hx
+  refine (mem_integralBox_iff S x).mpr fun i ↦ ?_
+  rw [hpr, Pi.smul_apply, smul_eq_mul]
+  exact mul_mem ht (hv i)
+
 open Topology in
 /-- For every neighbourhood `V` of `0` there is an integral finite idele `t` such that the scaled
 box `t B_S` projects into `V`: it suffices that `t Ôⁱ ⊆ V`. -/
@@ -255,13 +265,8 @@ theorem exists_mapsTo_projectPlaces_scaledIntegralBox (S : Set (HeightOneSpectru
   rw [nhds_pi, Filter.mem_pi'] at hV
   obtain ⟨I, T, hT, hIT⟩ := hV
   obtain ⟨r, hr, hrT⟩ := exists_ne_zero_forall_algebraMap_mul_mem (Filter.iInter_mem.2 hT)
-  let t : (FiniteAdeleRing R K)ˣ :=
-    (Units.mk0 (algebraMap R K r) ((map_ne_zero_iff _ (IsFractionRing.injective R K)).2 hr)).map
-      (algebraMap K (FiniteAdeleRing R K)).toMonoidHom
-  have ht : (t : FiniteAdeleRing R K) = algebraMap R (FiniteAdeleRing R K) r := by
-    simp only [t, Units.coe_map, Units.val_mk0]
-    exact (IsScalarTower.algebraMap_apply R K _ r).symm
-  refine ⟨t, ht ▸ Subalgebra.algebraMap_mem _ r, fun u hu ↦ hIT fun i _ ↦ ?_⟩
+  have ht := coe_unitOfNeZero (K := K) r hr
+  refine ⟨unitOfNeZero r hr, ht ▸ Subalgebra.algebraMap_mem _ r, fun u hu ↦ hIT fun i _ ↦ ?_⟩
   obtain ⟨v, hv, hpr⟩ := exists_projectPlaces_eq_smul_of_mem_scaledIntegralBox hu
   rw [hpr, Pi.smul_apply, smul_eq_mul, ht]
   exact Set.mem_iInter.1 (hrT _ (hv i)) i
