@@ -78,41 +78,72 @@ private theorem base_comp_eq : i.base ≫ a.base = j.base ≫ b.base := by
 private abbrev descBase : Z.carrier ⟶ T.carrier :=
   hbase.desc a.base b.base (base_comp_eq hab)
 
-private theorem preimage_descBase_left (V : T.Opens) :
-    f ⁻¹ᵁ (Opens.map (descBase hbase hab)).obj V = a ⁻¹ᵁ V :=
-  congrArg (fun k ↦ (Opens.map k).obj V) (hbase.inl_desc _ _ _)
-
-private theorem preimage_descBase_right (V : T.Opens) :
-    g ⁻¹ᵁ (Opens.map (descBase hbase hab)).obj V = b ⁻¹ᵁ V :=
-  congrArg (fun k ↦ (Opens.map k).obj V) (hbase.inr_desc _ _ _)
+/-- If `φ.base ≫ e = c.base`, then the inverse image along `φ` of the inverse image along `e` of
+an open is its inverse image along `c`. -/
+private theorem preimage_eq_of_base_comp {X' : Scheme.{u}} {φ : X' ⟶ Z} {c : X' ⟶ T}
+    {e : Z.carrier ⟶ T.carrier} (hφ : φ.base ≫ e = c.base) (V : T.Opens) :
+    φ ⁻¹ᵁ (Opens.map e).obj V = c ⁻¹ᵁ V :=
+  congrArg (fun k ↦ (Opens.map k).obj V) hφ
 
 /-- The section map `Γ(T, V) ⟶ Γ(Z, U)`, for `U` the inverse image of `V`, as the pullback lift
 of the section maps of `a` and `b`. -/
 private def descApp (V : T.Opens) : Γ(T, V) ⟶ Γ(Z, (Opens.map (descBase hbase hab)).obj V) :=
-  (hsec _).lift (a.appLE V _ (preimage_descBase_left hbase hab V).le)
-    (b.appLE V _ (preimage_descBase_right hbase hab V).le) (by
+  (hsec _).lift (a.appLE V _ (preimage_eq_of_base_comp (hbase.inl_desc _ _ _) V).le)
+    (b.appLE V _ (preimage_eq_of_base_comp (hbase.inr_desc _ _ _) V).le) (by
       rw [Scheme.Hom.app_eq_appLE, Scheme.Hom.appLE_comp_appLE, Scheme.Hom.appLE_comp_appLE]
       exact Scheme.Hom.congr_appLE _ hab _ _ _ _)
 
 private theorem descApp_app_left (V : T.Opens) :
     descApp h hbase hsec hab V ≫ f.app _ =
-      a.appLE V _ (preimage_descBase_left hbase hab V).le :=
+      a.appLE V _ (preimage_eq_of_base_comp (hbase.inl_desc _ _ _) V).le :=
   (hsec _).lift_fst _ _ _
 
 private theorem descApp_app_right (V : T.Opens) :
     descApp h hbase hsec hab V ≫ g.app _ =
-      b.appLE V _ (preimage_descBase_right hbase hab V).le :=
+      b.appLE V _ (preimage_eq_of_base_comp (hbase.inr_desc _ _ _) V).le :=
   (hsec _).lift_snd _ _ _
+
+/-! The lemmas below concern one side `φ : X' ⟶ Z` of the square (`f` or `g`), together with the
+morphism `c : X' ⟶ T` (`a` or `b`) that it should compose with the glued morphism to. Each is
+stated once and applied to both sides. -/
+
+private theorem descApp_naturality_comp_app {X' : Scheme.{u}} {φ : X' ⟶ Z} {c : X' ⟶ T}
+    (hφ : φ.base ≫ descBase hbase hab = c.base)
+    (hs : ∀ V, descApp h hbase hsec hab V ≫ φ.app ((Opens.map (descBase hbase hab)).obj V) =
+      c.appLE V (φ ⁻¹ᵁ (Opens.map (descBase hbase hab)).obj V)
+        (preimage_eq_of_base_comp hφ V).le)
+    {V V' : T.Opens} (k : V' ⟶ V) :
+    (T.presheaf.map k.op ≫ descApp h hbase hsec hab V') ≫ φ.app _ =
+      (descApp h hbase hsec hab V ≫
+        Z.presheaf.map ((Opens.map (descBase hbase hab)).map k).op) ≫ φ.app _ := by
+  rw [Category.assoc, Category.assoc, hs, Scheme.Hom.naturality, reassoc_of% hs,
+    Scheme.Hom.map_appLE, Scheme.Hom.appLE_map]
+
+/-- A point of `X'` whose image in `Z` lies where the section `descApp t` is invertible is mapped
+into the locus on which `t` is invertible. -/
+private theorem descBase_mem_basicOpen_of_side {X' : Scheme.{u}} {φ : X' ⟶ Z} {c : X' ⟶ T}
+    (hφ : φ.base ≫ descBase hbase hab = c.base)
+    (hs : ∀ V, descApp h hbase hsec hab V ≫ φ.app ((Opens.map (descBase hbase hab)).obj V) =
+      c.appLE V (φ ⁻¹ᵁ (Opens.map (descBase hbase hab)).obj V)
+        (preimage_eq_of_base_comp hφ V).le)
+    {V : T.Opens} (t : Γ(T, V)) (x : X')
+    (hx : φ.base x ∈ Z.basicOpen (descApp h hbase hsec hab V t)) :
+    descBase hbase hab (φ.base x) ∈ T.basicOpen t := by
+  -- Membership in an inverse-image open is membership of the image point.
+  replace hx : x ∈ φ ⁻¹ᵁ Z.basicOpen (descApp h hbase hsec hab V t) := hx
+  rw [Scheme.preimage_basicOpen, ← CommRingCat.comp_apply, hs, Scheme.basicOpen_appLE] at hx
+  -- The image of `x` under `φ.base ≫ descBase` is `descBase (φ x)`.
+  exact (congrArg (· ∈ T.basicOpen t) (ConcreteCategory.congr_hom hφ x)).mpr hx.2
 
 private theorem descApp_naturality {V V' : T.Opens} (k : V' ⟶ V) :
     T.presheaf.map k.op ≫ descApp h hbase hsec hab V' =
       descApp h hbase hsec hab V ≫
-        Z.presheaf.map ((Opens.map (descBase hbase hab)).map k).op := by
-  refine (hsec _).hom_ext ?_ ?_
-  · rw [Category.assoc, Category.assoc, descApp_app_left, Scheme.Hom.naturality,
-      reassoc_of% descApp_app_left, Scheme.Hom.map_appLE, Scheme.Hom.appLE_map]
-  · rw [Category.assoc, Category.assoc, descApp_app_right, Scheme.Hom.naturality,
-      reassoc_of% descApp_app_right, Scheme.Hom.map_appLE, Scheme.Hom.appLE_map]
+        Z.presheaf.map ((Opens.map (descBase hbase hab)).map k).op :=
+  (hsec _).hom_ext
+    (descApp_naturality_comp_app h hbase hsec hab (hbase.inl_desc _ _ _)
+      (descApp_app_left h hbase hsec hab) k)
+    (descApp_naturality_comp_app h hbase hsec hab (hbase.inr_desc _ _ _)
+      (descApp_app_right h hbase hsec hab) k)
 
 /-- The section maps `descApp` as a morphism of presheaves on `T`. -/
 private def descC : T.presheaf ⟶ (descBase hbase hab) _* Z.presheaf where
@@ -126,20 +157,10 @@ private theorem descBase_mem_basicOpen {V : T.Opens} (t : Γ(T, V)) {z : Z}
     (hz : z ∈ Z.basicOpen (descApp h hbase hsec hab V t)) :
     descBase hbase hab z ∈ T.basicOpen t := by
   obtain ⟨x, rfl⟩ | ⟨y, rfl⟩ := Types.eq_or_eq_of_isPushout (hbase.map (forget TopCat)) z
-  · -- Membership in an inverse-image open is membership of the image point.
-    have hx : x ∈ f ⁻¹ᵁ Z.basicOpen (descApp h hbase hsec hab V t) := hz
-    rw [Scheme.preimage_basicOpen, ← CommRingCat.comp_apply, descApp_app_left,
-      Scheme.basicOpen_appLE] at hx
-    -- The image of `x` under `f.base ≫ descBase` is `descBase (f x)`.
-    exact (congrArg (· ∈ T.basicOpen t)
-      (ConcreteCategory.congr_hom (hbase.inl_desc _ _ _) x)).mpr hx.2
-  · -- Membership in an inverse-image open is membership of the image point.
-    have hy : y ∈ g ⁻¹ᵁ Z.basicOpen (descApp h hbase hsec hab V t) := hz
-    rw [Scheme.preimage_basicOpen, ← CommRingCat.comp_apply, descApp_app_right,
-      Scheme.basicOpen_appLE] at hy
-    -- The image of `y` under `g.base ≫ descBase` is `descBase (g y)`.
-    exact (congrArg (· ∈ T.basicOpen t)
-      (ConcreteCategory.congr_hom (hbase.inr_desc _ _ _) y)).mpr hy.2
+  exacts [descBase_mem_basicOpen_of_side h hbase hsec hab (hbase.inl_desc _ _ _)
+      (descApp_app_left h hbase hsec hab) t x hz,
+    descBase_mem_basicOpen_of_side h hbase hsec hab (hbase.inr_desc _ _ _)
+      (descApp_app_right h hbase hsec hab) t y hz]
 
 private theorem isLocalHom_stalkMap (z : Z) :
     IsLocalHom ((PresheafedSpace.Hom.mk (descBase hbase hab)
@@ -154,40 +175,41 @@ private theorem isLocalHom_stalkMap (z : Z) :
 private def desc : Z ⟶ T :=
   ⟨⟨⟨descBase hbase hab, descC h hbase hsec hab⟩, isLocalHom_stalkMap h hbase hsec hab⟩⟩
 
-private theorem desc_app (V : T.Opens) :
-    (desc h hbase hsec hab).app V = descApp h hbase hsec hab V :=
-  rfl
+private theorem comp_desc_of_side {X' : Scheme.{u}} {φ : X' ⟶ Z} {c : X' ⟶ T}
+    (hφ : φ.base ≫ descBase hbase hab = c.base)
+    (hs : ∀ V, descApp h hbase hsec hab V ≫ φ.app ((Opens.map (descBase hbase hab)).obj V) =
+      c.appLE V (φ ⁻¹ᵁ (Opens.map (descBase hbase hab)).obj V)
+        (preimage_eq_of_base_comp hφ V).le) :
+    φ ≫ desc h hbase hsec hab = c := by
+  refine Scheme.Hom.ext ((Scheme.Hom.comp_base _ _).trans hφ) fun V ↦ ?_
+  calc _ = c.appLE V _ (preimage_eq_of_base_comp hφ V).le ≫ X'.presheaf.map _ :=
+        congrArg (· ≫ _) (hs V)
+    _ = c.app V := (Scheme.Hom.appLE_map _ _ _).trans (Scheme.Hom.appLE_eq_app _)
 
-private theorem comp_desc_left : f ≫ desc h hbase hsec hab = a := by
-  refine Scheme.Hom.ext ((Scheme.Hom.comp_base _ _).trans (hbase.inl_desc _ _ _)) fun V ↦ ?_
-  calc _ = a.appLE V _ (preimage_descBase_left hbase hab V).le ≫ X.presheaf.map _ :=
-        congrArg (· ≫ _) (descApp_app_left h hbase hsec hab V)
-    _ = a.app V := (Scheme.Hom.appLE_map _ _ _).trans (Scheme.Hom.appLE_eq_app _)
-
-private theorem comp_desc_right : g ≫ desc h hbase hsec hab = b := by
-  refine Scheme.Hom.ext ((Scheme.Hom.comp_base _ _).trans (hbase.inr_desc _ _ _)) fun V ↦ ?_
-  calc _ = b.appLE V _ (preimage_descBase_right hbase hab V).le ≫ Y.presheaf.map _ :=
-        congrArg (· ≫ _) (descApp_app_right h hbase hsec hab V)
-    _ = b.app V := (Scheme.Hom.appLE_map _ _ _).trans (Scheme.Hom.appLE_eq_app _)
+/-- A morphism `m : Z ⟶ T` with `φ ≫ m = c` has, after restriction, the same section maps
+along `φ` as the glued morphism. -/
+private theorem app_map_app_of_side {X' : Scheme.{u}} {φ : X' ⟶ Z} {c : X' ⟶ T}
+    (hφ : φ.base ≫ descBase hbase hab = c.base)
+    (hs : ∀ V, descApp h hbase hsec hab V ≫ φ.app ((Opens.map (descBase hbase hab)).obj V) =
+      c.appLE V (φ ⁻¹ᵁ (Opens.map (descBase hbase hab)).obj V)
+        (preimage_eq_of_base_comp hφ V).le)
+    {m : Z ⟶ T} (hm : φ ≫ m = c) (V : T.Opens)
+    (k : Opposite.op (m ⁻¹ᵁ V) ⟶ Opposite.op ((Opens.map (descBase hbase hab)).obj V)) :
+    (m.app V ≫ Z.presheaf.map k) ≫ φ.app _ = descApp h hbase hsec hab V ≫ φ.app _ := by
+  rw [hs, Category.assoc, Scheme.Hom.naturality, ← Scheme.Hom.appLE_eq_app φ,
+    Scheme.Hom.appLE_map]
+  exact (Scheme.Hom.comp_appLE _ _ _ _ _).symm.trans (Scheme.Hom.congr_appLE _ hm _ _ _ _)
 
 private theorem eq_desc {m : Z ⟶ T} (hm₁ : f ≫ m = a) (hm₂ : g ≫ m = b) :
     m = desc h hbase hsec hab := by
   have hm : m.base = descBase hbase hab := hbase.hom_ext
     (by rw [← Scheme.Hom.comp_base, hm₁, hbase.inl_desc])
     (by rw [← Scheme.Hom.comp_base, hm₂, hbase.inr_desc])
-  refine Scheme.Hom.ext hm fun V ↦ (hsec _).hom_ext ?_ ?_
-  · refine Eq.trans ?_ (descApp_app_left h hbase hsec hab V).symm
-    rw [Category.assoc, Scheme.Hom.naturality,
-      ← Scheme.Hom.congr_appLE _ hm₁ V _ (by rw [Scheme.Hom.comp_preimage, hm]) _,
-      Scheme.Hom.comp_appLE]
-    -- `appLE` is `app` followed by a restriction; restrictions between two given opens agree.
-    rfl
-  · refine Eq.trans ?_ (descApp_app_right h hbase hsec hab V).symm
-    rw [Category.assoc, Scheme.Hom.naturality,
-      ← Scheme.Hom.congr_appLE _ hm₂ V _ (by rw [Scheme.Hom.comp_preimage, hm]) _,
-      Scheme.Hom.comp_appLE]
-    -- `appLE` is `app` followed by a restriction; restrictions between two given opens agree.
-    rfl
+  exact Scheme.Hom.ext hm fun V ↦ (hsec _).hom_ext
+    (app_map_app_of_side h hbase hsec hab (hbase.inl_desc _ _ _)
+      (descApp_app_left h hbase hsec hab) hm₁ V _)
+    (app_map_app_of_side h hbase hsec hab (hbase.inr_desc _ _ _)
+      (descApp_app_right h hbase hsec hab) hm₂ V _)
 
 omit hab in
 include hbase hsec in
@@ -196,8 +218,11 @@ underlying square of topological spaces is a pushout and its section rings over 
 the bottom-right corner form a pullback square. -/
 theorem isPushout_of_isPushout_base : IsPushout i j f g :=
   .of_isColimit' h <| PushoutCocone.IsColimit.mk _
-    (fun s ↦ desc h hbase hsec s.condition) (fun s ↦ comp_desc_left h hbase hsec s.condition)
-    (fun s ↦ comp_desc_right h hbase hsec s.condition)
+    (fun s ↦ desc h hbase hsec s.condition)
+    (fun s ↦ comp_desc_of_side h hbase hsec s.condition (hbase.inl_desc _ _ _)
+      (descApp_app_left h hbase hsec _))
+    (fun s ↦ comp_desc_of_side h hbase hsec s.condition (hbase.inr_desc _ _ _)
+      (descApp_app_right h hbase hsec _))
     (fun s _ hm₁ hm₂ ↦ eq_desc h hbase hsec s.condition hm₁ hm₂)
 
 end CategoryTheory.CommSq
