@@ -38,6 +38,8 @@ forms are two instances.
   `ZMod N → ℕ`.
 * `TauCeti.FrobeniusCycle.letterRep`: the matrix `ρ_n(g)` of the action on forms of degree `n`
   in each letter, as a monoid homomorphism.
+* `TauCeti.FrobeniusCycle.realDepthWeight`: weight one on deep variables and zero elsewhere,
+  for Gauss filtrations indexed by real levels.
 * `TauCeti.FrobeniusCycle.translatesIn`, `TauCeti.FrobeniusCycle.defectConditions`,
   `TauCeti.FrobeniusCycle.deepForms`: forms all of whose Levi translates have the coefficients
   at a set of exponents in an ideal.
@@ -531,22 +533,24 @@ theorem deepForms_anti (r : ℕ) {d d' : ℕ} (hd : d ≤ d') :
 /-! ### Testing depth on parahoric cosets -/
 
 /-- Real weights for the depth filtration: deep variables have weight one. -/
-private def depthWeight (r : ℕ) (x : Fin k × ZMod N) : ℝ := if T.IsDeep r x then 1 else 0
+def realDepthWeight (r : ℕ) (x : Fin k × ZMod N) : ℝ := if T.IsDeep r x then 1 else 0
 
-private theorem weight_depthWeight (r : ℕ) (α : Fin k × ZMod N →₀ ℕ) :
-    Finsupp.weight (T.depthWeight r) α = (T.depth r α : ℝ) := by
-  simp only [Finsupp.weight_apply, T.depth_apply, Finsupp.sum, Nat.cast_sum]
-  apply Finset.sum_congr rfl
-  intro x _
-  by_cases h : T.IsDeep r x <;>
-    simp only [depthWeight, h, ite_true, ite_false, nsmul_eq_mul, mul_one, mul_zero, Nat.cast_zero]
+/-- Evaluating the real depth weight tests whether the variable is deep. -/
+@[simp]
+theorem realDepthWeight_apply (r : ℕ) (x : Fin k × ZMod N) :
+    T.realDepthWeight r x = if T.IsDeep r x then 1 else 0 := (rfl)
+
+/-- A monomial's weight for the real depth weights is its depth, viewed as a real number. -/
+theorem weight_realDepthWeight (r : ℕ) (α : Fin k × ZMod N →₀ ℕ) :
+    Finsupp.weight (T.realDepthWeight r) α = (T.depth r α : ℝ) := by
+  simp [Finsupp.weight_apply, depth_apply, Finsupp.sum, apply_ite]
 
 /-- In residue characteristic the parahoric action preserves the depth weight of a variable. -/
 private theorem twistedAction_X_mem_depthFiltration {r : ℕ} {g : GL (Fin k) W}
     (hg : g ∈ parahoricSubgroup (twoBlockLabel r) (maximalIdeal W)) (hp : (T.p : R) = 0)
     (x : Fin k × ZMod N) :
-    T.twistedAction g (X x) ∈ gaussFiltration (adicFiltration (0 : R)) (T.depthWeight r)
-      (T.depthWeight r x) := by
+    T.twistedAction g (X x) ∈ gaussFiltration (adicFiltration (0 : R)) (T.realDepthWeight r)
+      (T.realDepthWeight r x) := by
   obtain ⟨i, s⟩ := x
   rw [T.twistedAction_X]
   apply sum_mem
@@ -562,7 +566,7 @@ private theorem twistedAction_X_mem_depthFiltration {r : ℕ} {g : GL (Fin k) W}
     all_goals
       first
       | exact ⟨hi, hj⟩
-      | simp only [depthWeight, hi, hj, ite_true, ite_false] at h; norm_num at h
+      | simp only [realDepthWeight_apply, hi, hj, ite_true, ite_false] at h; norm_num at h
   obtain ⟨hi, hj⟩ := hdeep
   apply hne
   have hdiv := T.p_dvd_letterMatrix_of_mem_parahoricSubgroup hg (s := s) (i := j) (j := i) (by
@@ -581,23 +585,23 @@ theorem letterRep_mulVec_apply_eq_zero_of_depth_lt {r : ℕ} {g : GL (Fin k) W}
     (hg : g ∈ parahoricSubgroup (twoBlockLabel r) (maximalIdeal W)) (hp : (T.p : R) = 0)
     {d : ℕ} {F : Exponent N k n → R} (hF : ∀ β, T.depth r β.val < d → F β = 0)
     {β : Exponent N k n} (hβ : T.depth r β.val < d) : (T.letterRep n g *ᵥ F) β = 0 := by
-  let G := gaussFiltration (adicFiltration (0 : R)) (T.depthWeight (k := k) r)
+  let G := gaussFiltration (adicFiltration (0 : R)) (T.realDepthWeight (k := k) r)
   have hpoly : formToMvPolynomial F ∈ G d := by
     refine mem_gaussFiltration_iff.mpr fun α ↦ ?_
     apply mem_adicFiltration_of_nonpos
     intro hα
     obtain ⟨γ, rfl, hγ⟩ := exists_of_mem_support_formToMvPolynomial (mem_support_iff.mpr hα)
-    rw [T.weight_depthWeight]
+    rw [T.weight_realDepthWeight]
     exact sub_nonpos.mpr (by exact_mod_cast le_of_not_gt fun h ↦ hγ (hF γ h))
   have hconst {s : ℝ} {x : R} (hx : x ∈ adicFiltration (0 : R) s) :
       algebraMap R (MvPolynomial (Fin k × ZMod N) R) x ∈ G s := by
-    simpa only [MvPolynomial.algebraMap_eq] using C_mem_gaussFiltration (c := T.depthWeight r) hx
-  have h := algHom_mem_of_mem_gaussFiltration (F := adicFiltration (0 : R))
-    (T.twistedAction g) G (antitone_gaussFiltration (antitone_adicFiltration _)) hpoly
+    simpa only [MvPolynomial.algebraMap_eq] using
+      C_mem_gaussFiltration (c := T.realDepthWeight r) hx
+  have h := (T.twistedAction g).mem_of_mem_gaussFiltration G hpoly
     (T.twistedAction_X_mem_depthFiltration hg hp) hconst
   rw [T.twistedAction_formToMvPolynomial] at h
   have hm := (mem_gaussFiltration_iff.mp h) β.val
-  rw [T.weight_depthWeight, coeff_formToMvPolynomial] at hm
+  rw [T.weight_realDepthWeight, coeff_formToMvPolynomial] at hm
   have ht : 0 < (d : ℝ) - T.depth r β.val := sub_pos.mpr (by exact_mod_cast hβ)
   simpa only [mem_adicFiltration_iff, zero_pow (Nat.ceil_pos.mpr ht).ne', zero_dvd_iff] using hm
 
