@@ -859,27 +859,11 @@ private noncomputable def truncCoconeIsColimit : IsColimit r.truncCocone :=
       obtain rfl : c = 0 := closedHom_kernelι_injective _ (hc.trans (map_zero _).symm)
       exact ⟨k, le_rfl, map_zero _⟩
 
-/-- The telescope sequence of the sequence of smart truncations is exact at its middle term. -/
-private theorem exact_telescopeDiff_truncSeq : Function.Exact (ModuleCat.telescopeDiff r.truncSeq)
-    (toModule Aᵐᵒᵖ ℕ r.truncCocone.pt fun k ↦ (r.truncCocone.ι.app k).hom) := by
-  have hS := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
-    (ModuleCat.shortExact_telescopeShortComplex r.truncSeq r.truncCoconeIsColimit).exact
-  -- The definition of `telescopeShortComplex` is not exposed: identify its terms and maps with
-  -- `⨁ₖ F_k`, `telescopeDiff` and the legs of the cocone through its characteristic lemmas.
-  rw [ModuleCat.telescopeShortComplex_f, ModuleCat.telescopeShortComplex_g] at hS
-  generalize ModuleCat.telescopeShortComplex_X₁ r.truncSeq r.truncCocone = h₁,
-    ModuleCat.telescopeShortComplex_X₂ r.truncSeq r.truncCocone = h₂,
-    ModuleCat.telescopeShortComplex_X₃ r.truncSeq r.truncCocone = h₃ at hS
-  generalize (ModuleCat.telescopeShortComplex r.truncSeq r.truncCocone).X₁ = X₁ at h₁ hS
-  generalize (ModuleCat.telescopeShortComplex r.truncSeq r.truncCocone).X₂ = X₂ at h₂ hS
-  generalize (ModuleCat.telescopeShortComplex r.truncSeq r.truncCocone).X₃ = X₃ at h₃ hS
-  subst h₁ h₂ h₃
-  simpa only [eqToHom_refl, Category.id_comp, Category.comp_id, ModuleCat.hom_ofHom,
-    ConcreteCategory.hom_ofHom] using hS
-
 /-- The telescope sequence `0 ⟶ ⨁ₖ F_k ⟶ ⨁ₖ F_k ⟶ cone(K_0 ⟶ Tot^⊕(r)) ⟶ 0` is short exact in
 the closed abelian category of curved right modules: up to reindexing, it is the telescope
-sequence `ModuleCat.shortExact_telescopeShortComplex` of the sequential colimit `truncCocone`. -/
+sequence of the sequential colimit `truncCocone`, short exact by
+`ModuleCat.shortExact_telescopeShortComplex` (through `ModuleCat.telescopeDiff_injective` and
+`ModuleCat.exact_telescopeDiff`). -/
 private theorem telescope_shortExact :
     (ShortComplex.mk r.telDiff r.telSum r.telDiff_comp_telSum).ShortExact := by
   refine shortExact_iff.2 ⟨?_, ?_, ?_⟩
@@ -892,7 +876,8 @@ private theorem telescope_shortExact :
     exact ⟨r.telLof k (r.truncMk k u hk), by
       rw [closedHom_telSum_telLof, closedHom_kernelι_truncMk]⟩
   · exact (Function.Exact.iff_of_ladder_linearEquiv r.telescopeDiff_comp_telEquiv
-      r.toModule_truncCocone_comp_telEquiv).1 r.exact_telescopeDiff_truncSeq
+      r.toModule_truncCocone_comp_telEquiv).1
+      (ModuleCat.exact_telescopeDiff r.truncSeq r.truncCoconeIsColimit)
 
 
 /-- The corestriction `K_k ⟶ ker π_k` of `ι_k`, an isomorphism by exactness. -/

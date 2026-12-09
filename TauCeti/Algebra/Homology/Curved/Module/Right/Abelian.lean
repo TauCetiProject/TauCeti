@@ -109,7 +109,6 @@ theorem shortExact_kernelι {Q M : CurvedDGRightModuleCat.{u, u, u} h}
     Fork.ext (eqToIso (kernelCone_pt g).symm) (by simp)
   have hlim : IsLimit (KernelFork.ofι (kernelι g) (kernelι_comp g)) :=
     (IsLimit.equivIsoLimit e).symm (kernelIsLimit g)
-  have : Mono (kernelι g) := mono_of_isLimit_fork hlim
   exact { exact := ShortComplex.exact_of_f_is_kernel _ hlim }
 
 /-- For a monomorphism `f` in the closed category of curved right modules, the short complex

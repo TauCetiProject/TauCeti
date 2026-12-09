@@ -17,8 +17,8 @@ laws restrict to this submodule. Its inclusion is a kernel in the existing close
 
 `kernelEquiv` identifies the carrier of `kernelObj` with the kernel submodule and provides its
 inherited right action. The grading and differential equations characterize this curved
-object, and `kernelIsLimit` gives the universal property of its inclusion `kernelι`, with induced
-maps `kernelLift`.
+object, and `kernelIsLimit` gives the universal property of its inclusion `kernelι`, a
+monomorphism (`mono_kernelι`), with induced maps `kernelLift` (unique by `kernelLift_unique`).
 `forgetDifferentialKernelIso` identifies its underlying graded object with the graded kernel.
 These kernels and their preservation are used by the graded-split exact structure.
 
@@ -231,6 +231,21 @@ theorem closedHom_kernelι_kernelLift_apply {P : CurvedDGRightModuleCat.{u, u, u
       ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) M) (hg : g ≫ f = 0) (x : P) :
     closedHom (kernelι f) (closedHom (kernelLift f g hg) x) = closedHom g x := by
   rw [← LinearMap.comp_apply, ← closedHom_comp, kernelLift_kernelι]
+
+/-- The curved kernel inclusion is a monomorphism in the closed category. -/
+instance mono_kernelι : Mono (kernelι f) :=
+  ⟨fun _ _ hg ↦ closedHom_ext fun x ↦ closedHom_kernelι_injective f <| by
+    rw [← LinearMap.comp_apply, ← closedHom_comp, hg, closedHom_comp, LinearMap.comp_apply]⟩
+
+/-- The induced map into the curved kernel is the unique map whose composite with the kernel
+inclusion is the original map. -/
+theorem kernelLift_unique {P : CurvedDGRightModuleCat.{u, u, u} h}
+    (g : ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) P ⟶
+      ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) M) (hg : g ≫ f = 0)
+    (l : ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) P ⟶
+      ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) (kernelObj f))
+    (hl : l ≫ kernelι f = g) : l = kernelLift f g hg :=
+  (cancel_mono (kernelι f)).1 (hl.trans (kernelLift_kernelι f g hg).symm)
 
 /-- The kernel-submodule element underlying the image of an induced map into the curved kernel is
 the image of the original map. This is the simp normal form of
