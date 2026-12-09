@@ -190,14 +190,10 @@ theorem roughLaplacian_externalTensor_eq_diagonalPMap_add_diagonalPMap
         ((b.tensorProduct b').mapₗᵢ (LpSection.completedTensorProdEquiv.trans
           (LpSection.castₗᵢ riemannianVolume_prod.symm))).diagonalPMap fun p ↦ ν p.2 := by
   -- The eigenvalues of the nonnegative operators `Δ_V` and `Δ_W` are nonnegative.
-  have hμ (i : ι) : 0 ≤ μ i := by
-    obtain ⟨hi, hbi⟩ := hb i
-    simpa [hbi, real_inner_smul_left, b.orthonormal.1 i] using
-      inner_roughLaplacian_self_nonneg ⟨b i, hi⟩
-  have hν (j : κ) : 0 ≤ ν j := by
-    obtain ⟨hj, hbj⟩ := hb' j
-    simpa [hbj, real_inner_smul_left, b'.orthonormal.1 j] using
-      inner_roughLaplacian_self_nonneg ⟨b' j, hj⟩
+  have hμ (i : ι) : 0 ≤ μ i :=
+    nonneg_of_roughLaplacian_apply_eq_smul _ (hb i).2 (b.orthonormal.ne_zero i)
+  have hν (j : κ) : 0 ≤ ν j :=
+    nonneg_of_roughLaplacian_apply_eq_smul _ (hb' j).2 (b'.orthonormal.ne_zero j)
   exact (roughLaplacian_externalTensor_eq_diagonalPMap hb hb').trans
     (HilbertBasis.diagonalPMap_add_diagonalPMap_of_nonneg _ _ _ (fun p : ι × κ ↦ hμ p.1)
       fun p : ι × κ ↦ hν p.2).symm
