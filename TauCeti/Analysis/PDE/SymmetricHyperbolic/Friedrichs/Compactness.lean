@@ -24,10 +24,10 @@ difference quotients `D₊ᵢ u^m`.
 
 By the pointwise bounds of order `n + 3` (`dotProduct_self_fwdQuotPow_friedrichsIter_le_of_le`)
 and the pointwise time differences of order `n + 1`
-(`dotProduct_self_fwdQuotPow_friedrichsIter_succ_sub_le`), up to the time `T + 1 + μ`, the
-functions `U_l` and `W_{l,i}` are bounded and Lipschitz in `(t, x)` on `[0, T + 1] × ℝⁿ`
-uniformly in `l`. By the numerical domain of dependence
-(`abs_le_of_mem_support_friedrichsIter`) they vanish outside the box
+(`dotProduct_self_fwdQuotPow_friedrichsIter_succ_sub_le`), up to the time `T + 1 + μ` and in the
+sup norm (`norm_fwdQuotPow_friedrichsIter_le`), the functions `U_l` and `W_{l,i}` are bounded
+and Lipschitz in `(t, x)` on `[0, T + 1] × ℝⁿ` uniformly in `l`. By the numerical domain of
+dependence (`abs_le_of_mem_support_friedrichsIter`) they vanish outside the box
 `|xᵢ| ≤ R₁ = R + 3 + (T + 1)/μ`. Arzelà–Ascoli
 (`exists_strictMono_tendstoUniformlyOn_timeInterp`), applied once to the pairs
 `(u^m, (D₊ᵢ u^m)ᵢ)`, gives a subsequence along which `U_l` and all `W_{l,i}` converge
@@ -88,79 +88,21 @@ private theorem norm_pair_sub_le {h M : ℝ} (hM : 0 ≤ M) {v w : State n N}
 
 section Bounds
 
-variable {μ L Λ U G T δ K M : ℝ} {a : ℕ → Fin n → (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ}
+variable {μ Λ U G T δ K M : ℝ} {a : ℕ → Fin n → (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ}
   {b : ℕ → (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ} {g : ℕ → State n N} {u₀ : State n N}
 
-/-- The bounds of `dotProduct_self_fwdQuotPow_friedrichsIter_le_of_le` and
-`dotProduct_self_fwdQuotPow_friedrichsIter_succ_sub_le` in the sup norm up to the time
-`T + 1 + μ`, for one mesh `δ ∈ (0, 1]`: the difference quotients of order at most `3` of the
-iterates are bounded by `K`, and one step moves the iterates and their first difference quotients
-by at most `M k`. The constants `K` and `M` depend on the mesh only through the hypotheses. -/
-private theorem norm_fwdQuotPow_friedrichsIter_le (hn : n ≠ 0) (hμ : 0 < μ) (hδ : δ ∈ Ioc 0 1)
-    (hsymm : ∀ m i j, (a m i j).IsSymm)
-    (hcfl : ∀ m i j (ξ : Fin N → ℝ), n * μ * |ξ ⬝ᵥ (a m i j *ᵥ ξ)| ≤ ξ ⬝ᵥ ξ)
-    (hL0 : 0 ≤ L) (hL : ∀ m (i : Fin n) (j : Fin n → ℤ) (ξ : Fin N → ℝ),
-      ξ ⬝ᵥ ((a m i (j + Pi.single i 1) - a m i (j - Pi.single i 1)) *ᵥ ξ) ≤
-        2 * δ * L * (ξ ⬝ᵥ ξ)) (hΛ : 0 ≤ Λ)
-    (hA : ∀ m (γ : Fin n → ℕ), ∑ i, γ i ≤ n + 3 → ∀ i j (ξ : Fin N → ℝ),
-      (fwdQuotFunPow δ γ (a m i) j *ᵥ ξ) ⬝ᵥ (fwdQuotFunPow δ γ (a m i) j *ᵥ ξ) ≤
-        Λ ^ 2 * (ξ ⬝ᵥ ξ))
-    (hB : ∀ m (γ : Fin n → ℕ), ∑ i, γ i ≤ n + 3 → ∀ j (ξ : Fin N → ℝ),
-      (fwdQuotFunPow δ γ (b m) j *ᵥ ξ) ⬝ᵥ (fwdQuotFunPow δ γ (b m) j *ᵥ ξ) ≤
-        Λ ^ 2 * (ξ ⬝ᵥ ξ))
-    (hu₀ : higherGridNorm δ (n + 3) u₀ ≤ U) (hG : 0 ≤ G)
-    (hg : ∀ m, higherGridNorm δ (n + 3) (g m) ≤ G) (hT : 0 ≤ T + 1)
-    (hK : Real.exp ((n * L / 2 + friedrichsOrderConst n (n + 3) Λ) * (T + 1 + μ)) *
-      (U + (T + 1 + μ) * G) ≤ K)
-    (hM : ((multiIndicesLE (Fin n) (n + 1)).card * (1 / (2 * μ) + n * Λ) +
-      friedrichsOrderConst n (n + 1) Λ) * K + G ≤ M)
-    {m : ℕ} (hm : m * (μ * δ) ≤ T + 1 + μ) :
-    (∀ β : Fin n → ℕ, ∑ i, β i ≤ 3 → ∀ j,
-      ‖fwdQuotPow δ β (friedrichsIter δ (μ * δ) a b g u₀ m) j‖ ≤ K) ∧
-    (∀ β : Fin n → ℕ, ∑ i, β i ≤ 1 → ∀ j,
-      ‖fwdQuotPow δ β (friedrichsIter δ (μ * δ) a b g u₀ (m + 1) -
-        friedrichsIter δ (μ * δ) a b g u₀ m) j‖ ≤ M * (μ * δ)) := by
-  have hk : 0 ≤ μ * δ := mul_nonneg hμ.le hδ.1.le
-  have hcfl' (m i j) (ξ : Fin N → ℝ) : n * (μ * δ / δ) * |ξ ⬝ᵥ (a m i j *ᵥ ξ)| ≤ ξ ⬝ᵥ ξ := by
-    rw [mul_div_cancel_right₀ _ hδ.1.ne']
-    exact hcfl m i j ξ
-  have hE : 0 ≤ Real.exp ((n * L / 2 + friedrichsOrderConst n (n + 3) Λ) * (T + 1 + μ)) *
-      (U + (T + 1 + μ) * G) :=
-    mul_nonneg (Real.exp_pos _).le (add_nonneg ((higherGridNorm_nonneg _ _ _).trans hu₀)
-      (mul_nonneg (by linarith) hG))
-  refine ⟨fun β hβ j ↦ ?_, fun β hβ j ↦ ?_⟩
-  · exact (norm_le_of_dotProduct_self_le_sq hE (dotProduct_self_fwdQuotPow_friedrichsIter_le_of_le
-      hδ.1 hk hn hsymm hcfl' hL0 hL hΛ hA hB hu₀ hG (fun l _ ↦ hg l) hm (by omega) j)).trans hK
-  have hC := friedrichsOrderConst_nonneg n (n + 1) hΛ
-  have hc : 0 ≤ (multiIndicesLE (Fin n) (n + 1)).card * (δ ^ 2 / 2 + μ * δ * (n * Λ)) +
-      μ * δ * friedrichsOrderConst n (n + 1) Λ := by
-    have := mul_nonneg hk (mul_nonneg (Nat.cast_nonneg n) hΛ)
-    have := mul_nonneg hk hC
-    positivity
-  refine (norm_le_of_dotProduct_self_le_sq (add_nonneg (mul_nonneg hc hE) (mul_nonneg hk hG))
-    (dotProduct_self_fwdQuotPow_friedrichsIter_succ_sub_le (s := n + 1) hδ.1 hk hn hsymm hcfl'
-      hL0 hL hΛ hA hB hu₀ (fun l _ ↦ hg l) hm (by omega) j)).trans ?_
-  have h2 : δ ^ 2 / 2 ≤ μ * δ * (1 / (2 * μ)) := by
-    have hhalf : μ * δ * (1 / (2 * μ)) = δ / 2 := by field_simp
-    rw [hhalf]
-    nlinarith [hδ.1, hδ.2]
-  have hstep : (multiIndicesLE (Fin n) (n + 1)).card * (δ ^ 2 / 2 + μ * δ * (n * Λ)) +
-      μ * δ * friedrichsOrderConst n (n + 1) Λ ≤
-      (multiIndicesLE (Fin n) (n + 1)).card * (μ * δ * (1 / (2 * μ)) + μ * δ * (n * Λ)) +
-      μ * δ * friedrichsOrderConst n (n + 1) Λ := by
-    gcongr
-  calc _ ≤ ((multiIndicesLE (Fin n) (n + 1)).card * (μ * δ * (1 / (2 * μ)) + μ * δ * (n * Λ)) +
-        μ * δ * friedrichsOrderConst n (n + 1) Λ) * K + μ * δ * G :=
-        add_le_add_left (mul_le_mul hstep hK hE (hc.trans hstep)) _
-    _ = (((multiIndicesLE (Fin n) (n + 1)).card * (1 / (2 * μ) + n * Λ) +
-        friedrichsOrderConst n (n + 1) Λ) * K + G) * (μ * δ) := by ring
-    _ ≤ M * (μ * δ) := mul_le_mul_of_nonneg_right hM hk
+/-- **Sup-norm bounds for one mesh.** For a mesh `δ ∈ (0, 1]`, the time step `k = μ δ` and
+coefficients and data with the bounds of order `n + 3` of the uniform estimates, up to the time
+`T + 1 + μ`:
+* the difference quotients `D₊^β u^m` with `|β| ≤ 3` are bounded by `K` in the sup norm;
+* one step moves the iterates and their first difference quotients by at most `M k`.
 
-/-- `norm_fwdQuotPow_friedrichsIter_le` without the Lipschitz hypothesis on the coefficients and
-without sign conditions: the Lipschitz bound holds with `L = |Λ|` by
-`dotProduct_sub_mulVec_le_of_fwdQuotFun`, `Λ` may be replaced by `|Λ|`, and `0 ≤ G` follows
-from the bound on the sources. -/
-private theorem norm_fwdQuotPow_friedrichsIter_le' (hn : n ≠ 0) (hμ : 0 < μ) (hδ : δ ∈ Ioc 0 1)
+This is the sup-norm form of `dotProduct_self_fwdQuotPow_friedrichsIter_le_of_le` and
+`dotProduct_self_fwdQuotPow_friedrichsIter_succ_sub_le`, with the Lipschitz bound on the
+coefficients derived from `hA` (`dotProduct_sub_mulVec_le_of_fwdQuotFun`), `|Λ|` in place of
+`Λ`, and `0 ≤ G` derived from `hg`. The constants `K` and `M` depend on the mesh only through
+the hypotheses, which is what the compactness argument needs. -/
+theorem norm_fwdQuotPow_friedrichsIter_le (hn : n ≠ 0) (hμ : 0 < μ) (hδ : δ ∈ Ioc 0 1)
     (hsymm : ∀ m i j, (a m i j).IsSymm)
     (hcfl : ∀ m i j (ξ : Fin N → ℝ), n * μ * |ξ ⬝ᵥ (a m i j *ᵥ ξ)| ≤ ξ ⬝ᵥ ξ)
     (hA : ∀ m (γ : Fin n → ℕ), ∑ i, γ i ≤ n + 3 → ∀ i j (ξ : Fin N → ℝ),
@@ -170,7 +112,6 @@ private theorem norm_fwdQuotPow_friedrichsIter_le' (hn : n ≠ 0) (hμ : 0 < μ)
       (fwdQuotFunPow δ γ (b m) j *ᵥ ξ) ⬝ᵥ (fwdQuotFunPow δ γ (b m) j *ᵥ ξ) ≤
         Λ ^ 2 * (ξ ⬝ᵥ ξ))
     (hu₀ : higherGridNorm δ (n + 3) u₀ ≤ U) (hg : ∀ m, higherGridNorm δ (n + 3) (g m) ≤ G)
-    (hT : 0 ≤ T + 1)
     (hK : Real.exp ((n * |Λ| / 2 + friedrichsOrderConst n (n + 3) |Λ|) * (T + 1 + μ)) *
       (U + (T + 1 + μ) * G) ≤ K)
     (hM : ((multiIndicesLE (Fin n) (n + 1)).card * (1 / (2 * μ) + n * |Λ|) +
@@ -180,13 +121,48 @@ private theorem norm_fwdQuotPow_friedrichsIter_le' (hn : n ≠ 0) (hμ : 0 < μ)
       ‖fwdQuotPow δ β (friedrichsIter δ (μ * δ) a b g u₀ m) j‖ ≤ K) ∧
     (∀ β : Fin n → ℕ, ∑ i, β i ≤ 1 → ∀ j,
       ‖fwdQuotPow δ β (friedrichsIter δ (μ * δ) a b g u₀ (m + 1) -
-        friedrichsIter δ (μ * δ) a b g u₀ m) j‖ ≤ M * (μ * δ)) :=
-  norm_fwdQuotPow_friedrichsIter_le hn hμ hδ hsymm hcfl (abs_nonneg Λ)
-    (fun m i ↦ dotProduct_sub_mulVec_le_of_fwdQuotFun hδ.1 (abs_nonneg Λ) fun j ξ ↦ by
-      simpa [sq_abs] using hA m (Pi.single i 1) (by simp) i j ξ)
-    (abs_nonneg Λ) (fun m γ hγ i j ξ ↦ by simpa only [sq_abs] using hA m γ hγ i j ξ)
-    (fun m γ hγ j ξ ↦ by simpa only [sq_abs] using hB m γ hγ j ξ) hu₀
-    ((higherGridNorm_nonneg _ _ _).trans (hg 0)) hg hT hK hM hm
+        friedrichsIter δ (μ * δ) a b g u₀ m) j‖ ≤ M * (μ * δ)) := by
+  have hk : 0 ≤ μ * δ := mul_nonneg hμ.le hδ.1.le
+  have hΛ := abs_nonneg Λ
+  have hG : 0 ≤ G := (higherGridNorm_nonneg _ _ _).trans (hg 0)
+  have hL (m : ℕ) (i : Fin n) := dotProduct_sub_mulVec_le_of_fwdQuotFun (a := a m i) (i := i)
+    hδ.1 hΛ fun j ξ ↦ by simpa [sq_abs] using hA m (Pi.single i 1) (by simp) i j ξ
+  have hΛ2 : Λ ^ 2 = |Λ| ^ 2 := (sq_abs Λ).symm
+  simp only [hΛ2] at hA hB
+  have hcfl' (m i j) (ξ : Fin N → ℝ) : n * (μ * δ / δ) * |ξ ⬝ᵥ (a m i j *ᵥ ξ)| ≤ ξ ⬝ᵥ ξ := by
+    rw [mul_div_cancel_right₀ _ hδ.1.ne']
+    exact hcfl m i j ξ
+  have hE : 0 ≤ Real.exp ((n * |Λ| / 2 + friedrichsOrderConst n (n + 3) |Λ|) * (T + 1 + μ)) *
+      (U + (T + 1 + μ) * G) :=
+    mul_nonneg (Real.exp_pos _).le (add_nonneg ((higherGridNorm_nonneg _ _ _).trans hu₀)
+      (mul_nonneg ((mul_nonneg m.cast_nonneg hk).trans hm) hG))
+  refine ⟨fun β hβ j ↦ ?_, fun β hβ j ↦ ?_⟩
+  · exact (norm_le_of_dotProduct_self_le_sq hE (dotProduct_self_fwdQuotPow_friedrichsIter_le_of_le
+      hδ.1 hk hn hsymm hcfl' hΛ hL hΛ hA hB hu₀ hG (fun l _ ↦ hg l) hm (by omega) j)).trans hK
+  have hC := friedrichsOrderConst_nonneg n (n + 1) hΛ
+  have hc : 0 ≤ (multiIndicesLE (Fin n) (n + 1)).card * (δ ^ 2 / 2 + μ * δ * (n * |Λ|)) +
+      μ * δ * friedrichsOrderConst n (n + 1) |Λ| := by
+    have := mul_nonneg hk (mul_nonneg (Nat.cast_nonneg n) hΛ)
+    have := mul_nonneg hk hC
+    positivity
+  refine (norm_le_of_dotProduct_self_le_sq (add_nonneg (mul_nonneg hc hE) (mul_nonneg hk hG))
+    (dotProduct_self_fwdQuotPow_friedrichsIter_succ_sub_le (s := n + 1) hδ.1 hk hn hsymm hcfl'
+      hΛ hL hΛ hA hB hu₀ (fun l _ ↦ hg l) hm (by omega) j)).trans ?_
+  have h2 : δ ^ 2 / 2 ≤ μ * δ * (1 / (2 * μ)) := by
+    have hhalf : μ * δ * (1 / (2 * μ)) = δ / 2 := by field_simp
+    rw [hhalf]
+    nlinarith [hδ.1, hδ.2]
+  have hstep : (multiIndicesLE (Fin n) (n + 1)).card * (δ ^ 2 / 2 + μ * δ * (n * |Λ|)) +
+      μ * δ * friedrichsOrderConst n (n + 1) |Λ| ≤
+      (multiIndicesLE (Fin n) (n + 1)).card * (μ * δ * (1 / (2 * μ)) + μ * δ * (n * |Λ|)) +
+      μ * δ * friedrichsOrderConst n (n + 1) |Λ| := by
+    gcongr
+  calc _ ≤ ((multiIndicesLE (Fin n) (n + 1)).card * (μ * δ * (1 / (2 * μ)) + μ * δ * (n * |Λ|)) +
+        μ * δ * friedrichsOrderConst n (n + 1) |Λ|) * K + μ * δ * G :=
+        add_le_add_left (mul_le_mul hstep hK hE (hc.trans hstep)) _
+    _ = (((multiIndicesLE (Fin n) (n + 1)).card * (1 / (2 * μ) + n * |Λ|) +
+        friedrichsOrderConst n (n + 1) |Λ|) * K + G) * (μ * δ) := by ring
+    _ ≤ M * (μ * δ) := mul_le_mul_of_nonneg_right hM hk
 
 end Bounds
 
@@ -285,8 +261,8 @@ theorem exists_strictMono_tendstoUniformlyOn_friedrichsIter (hn : n ≠ 0) (hμ 
     (mul_le_mul_of_nonneg_right (Nat.cast_le.2 hm) (hk l).le).trans
       (ceil_div_mul_lt_add hT (hk l)).le
   have hb (l : ℕ) {m : ℕ} (hm : m ≤ ⌈(T + 1) / (μ * h l)⌉₊) :=
-    norm_fwdQuotPow_friedrichsIter_le' hn hμ (hh l) (hsymm l) (hcfl l) (hA l) (hB l)
-      (hu₀ l) (hg l) hT le_rfl le_rfl
+    norm_fwdQuotPow_friedrichsIter_le hn hμ (hh l) (hsymm l) (hcfl l) (hA l) (hB l)
+      (hu₀ l) (hg l) le_rfl le_rfl
       ((hN l hm).trans (by nlinarith [(hh l).2]) : m * (μ * h l) ≤ T + 1 + μ)
   obtain ⟨φ, hφ, w, hwc, hw0, hconv⟩ := exists_strictMono_tendstoUniformlyOn_timeInterp
     (T := T + 1) (h := h) (k := fun l ↦ μ * h l) (N := fun l ↦ ⌈(T + 1) / (μ * h l)⌉₊)
