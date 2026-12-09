@@ -114,25 +114,6 @@ section Proper
 
 variable [IsProper y]
 
-/-- **Numerical triviality tested on morphisms from curves.** On a proper scheme over `k`, a class
-is numerically trivial exactly when its degree vanishes along every morphism over `k` from a
-proper integral curve over `k`, constant morphisms included. -/
-theorem numericallyTrivial_iff_intersectionNumber_eq_zero :
-    NumericallyTrivial k y a ↔
-      ∀ (C : Scheme.{u}) [C.Over (Spec (.of k))] [C.IsCurveOver k] (i : C ⟶ Y),
-        C ↘ Spec (.of k) = i ≫ y → intersectionNumber k i a = 0 := by
-  rw [numericallyTrivial_iff_isNef_and_isNef_inv, isNef_iff_intersectionNumber_nonneg,
-    isNef_iff_intersectionNumber_nonneg]
-  refine ⟨fun ⟨h, h'⟩ C _ _ i hi ↦ ?_, fun h ↦
-    ⟨fun C _ _ i hi ↦ (h C i hi).ge, fun C _ _ i hi ↦ ?_⟩⟩
-  -- in both directions, `(a⁻¹ · C) = -(a · C)` on the proper integral curve `C`
-  all_goals have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_field _).mpr (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le
-  · have h'' := h' C i hi
-    rw [intersectionNumber_inv_of_isIntegral] at h''
-    exact le_antisymm (neg_nonneg.mp h'') (h C i hi)
-  · rw [intersectionNumber_inv_of_isIntegral, h C i hi, neg_zero]
-
 /-- **Numerical triviality tested on regular curves.** On a proper scheme over `k`, a class is
 numerically trivial exactly when its degree vanishes along every morphism over `k` from a regular
 proper integral curve over `k`. -/
