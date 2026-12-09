@@ -28,9 +28,8 @@ Since `μ = ξ φ⁻¹(μ) = p (ξ / p) φ⁻¹(μ)`, the congruence gives the f
 residual factor `p φ⁻¹(μ) + (ξ / p) w` modulo `p` and then applying Fontaine's map shows that it is
 nonzero, hence that `t` is nonzero. Since `ξ / p` is a nonzerodivisor, the same factorization
 reduces the question whether `t` is a nonzerodivisor of `B⁺_max` to the residual factor `u`, whose
-image `p θ(φ⁻¹(μ))` under `θ` is a nonzerodivisor of `A[1/p]`. If `u y = 0`, then `θ y = 0`, so `ξ`
-divides `y` by the kernel of `θ` on `B⁺_max`; cancelling `ξ` and repeating shows that every power
-of `ξ` divides `y`, and `B⁺_max` is `ξ`-adically separated.
+image `p θ(φ⁻¹(μ))` under `θ` is a nonzerodivisor of `A[1/p]`; such an element is a nonzerodivisor
+of `B⁺_max` by `BMaxPlus.mem_nonZeroDivisors_of_theta_mem_nonZeroDivisors`.
 
 ## Main results
 
@@ -49,9 +48,10 @@ descending from `grh-lean`, https://github.com/lsernau/grh-lean),
 through the domain `B⁺` and the discrete valuation ring `B_dR⁺`). Here it is replaced by the
 factorization `t = (ξ / p) (p φ⁻¹(μ) + (ξ / p) w)` in Tau Ceti's `AMax p ε`, the regularity of
 `ξ / p` and the reduction of `A_max` modulo `p`. The nonzerodivisor statement is not in the
-community repository; it is proved here from the kernel of `θ` on `B⁺_max`
-(`BMaxPlus.ker_theta`, adapted from `New.Period.thetaBPlus_eq_zero_iff` in the same file) and the
-`ξ`-adic separatedness `BMaxPlus.eq_zero_of_forall_pow_dvd`.
+community repository; it is proved here from the criterion
+`BMaxPlus.mem_nonZeroDivisors_of_theta_mem_nonZeroDivisors`, which combines the kernel of `θ` on
+`B⁺_max` (`BMaxPlus.ker_theta`, adapted from `New.Period.thetaBPlus_eq_zero_iff` in the same file)
+with the `ξ`-adic separatedness `BMaxPlus.eq_zero_of_forall_pow_dvd`.
 -/
 
 public section
@@ -205,7 +205,6 @@ theorem toBMaxPlus_cyclotomicLogarithm_mem_nonZeroDivisors [IsDomain A] (ε : Pr
   set τ := algebraMap (WittVector p (PreTilt A p)) (AMax p ε)
     ((frobeniusEquiv p (PreTilt A p)).symm (mu p ε))
   set X := AMax.xiDivP p ε
-  set ξ := algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) (xi p ε)
   set u := algebraMap (AMax p ε) (BMaxPlus p ε) (p * τ + X * w)
   -- `t = (ξ / p) u`, and `ξ / p` is regular
   have ht : toBMaxPlus p ε (algebraMap _ _ (cyclotomicLogarithm p ε)) =
@@ -216,30 +215,18 @@ theorem toBMaxPlus_cyclotomicLogarithm_mem_nonZeroDivisors [IsDomain A] (ε : Pr
     ring
   rw [ht]
   refine mul_mem (IsLocalization.nonZeroDivisors_le_comap (Submonoid.powers (p : AMax p ε)) _
-    (AMax.xiDivP_mem_nonZeroDivisors p ε hξ)) (mem_nonZeroDivisors_iff_right.mpr fun y hy ↦ ?_)
+    (AMax.xiDivP_mem_nonZeroDivisors p ε hξ))
+    (BMaxPlus.mem_nonZeroDivisors_of_theta_mem_nonZeroDivisors p ε hξ hθ hker ?_)
   -- `θ u = p θ(φ⁻¹(μ))` is a nonzerodivisor of `A[1/p]`
-  have hu : BMaxPlus.theta p ε hξ hθ u ∈ nonZeroDivisors (Localization.Away (p : A)) := by
-    have hθu : BMaxPlus.theta p ε hξ hθ u = algebraMap A (Localization.Away (p : A)) p *
-        algebraMap A _ (WittVector.fontaineTheta A p ((frobeniusEquiv p (PreTilt A p)).symm
-          (mu p ε))) := by
-      simp [u, τ, X]
-    rw [hθu]
-    exact mul_mem (IsLocalization.Away.algebraMap_isUnit (p : A)).mem_nonZeroDivisors
-      (IsLocalization.nonZeroDivisors_le_comap (Submonoid.powers (p : A)) _
-        (mem_nonZeroDivisors_of_ne_zero
-          (PreTilt.fontaineTheta_frobeniusEquiv_symm_mu_ne_zero ε hε)))
-  -- every power of `ξ` divides `y`
-  refine BMaxPlus.eq_zero_of_forall_pow_dvd p ε hξ 0 fun m ↦ ?_
-  rw [mul_zero, sub_zero]
-  induction m generalizing y with
-  | zero => simp
-  | succ m ih =>
-    obtain ⟨y₁, rfl⟩ : ξ ∣ y := by
-      rw [← Ideal.mem_span_singleton, ← BMaxPlus.ker_theta p ε hξ hθ hker, RingHom.mem_ker]
-      exact mem_nonZeroDivisors_iff_right.mp hu _ (by rw [← map_mul, hy, map_zero])
-    rw [pow_succ']
-    exact mul_dvd_mul_left ξ (ih y₁ (mem_nonZeroDivisors_iff_left.mp
-      (BMaxPlus.algebraMap_xi_mem_nonZeroDivisors p ε hξ) _ (by rw [← mul_assoc, hy])))
+  have hθu : BMaxPlus.theta p ε hξ hθ u = algebraMap A (Localization.Away (p : A)) p *
+      algebraMap A _ (WittVector.fontaineTheta A p ((frobeniusEquiv p (PreTilt A p)).symm
+        (mu p ε))) := by
+    simp [u, τ, X]
+  rw [hθu]
+  exact mul_mem (IsLocalization.Away.algebraMap_isUnit (p : A)).mem_nonZeroDivisors
+    (IsLocalization.nonZeroDivisors_le_comap (Submonoid.powers (p : A)) _
+      (mem_nonZeroDivisors_of_ne_zero
+        (PreTilt.fontaineTheta_frobeniusEquiv_symm_mu_ne_zero ε hε)))
 
 end Tilt
 
