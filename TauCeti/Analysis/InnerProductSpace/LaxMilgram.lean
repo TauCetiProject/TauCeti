@@ -72,7 +72,8 @@ constructions.
   under compact `j`, Hermitian symmetry, nonnegativity of the real part of its quadratic form
   (positivity for Hermitian forms),
   kernel characterization `(range j)ᗮ`, nonvanishing and injectivity on normed `H`, and
-  self-adjointness, dense range, and invertibility of `1 + S` on a Hilbert space `H`.
+  self-adjointness, dense range, and invertibility of `1 + S` on a Hilbert space `H`, where
+  the solution map factors as `B♯⁻¹ ∘ j†` (`InnerProductSpace.formSolutionMap_eq_comp_adjoint`).
 
 ## References
 
@@ -625,22 +626,28 @@ theorem denseRange_formSolutionOperator [CompleteSpace H] (B : V →L⋆[𝕜] V
   exact formSolutionOperator_injective B hB hdef hdense <|
     ((inner_formSolutionOperator_self_eq_zero_iff B hB hdef j h).mp h0).trans (map_zero _).symm
 
+/-- On a Hilbert space `H`, the solution map is the inverse Lax--Milgram equivalence applied to
+the adjoint of `j`: `formSolutionMap B hB j = B♯⁻¹ ∘ j†`. -/
+theorem formSolutionMap_eq_comp_adjoint [CompleteSpace H] (B : V →L⋆[𝕜] V →L[𝕜] 𝕜)
+    (hB : IsUnit (continuousLinearMapOfBilin B)) (j : V →L[𝕜] H) :
+    formSolutionMap B hB j =
+      ((continuousLinearEquivOfBilin B hB).symm : V →L[𝕜] V).comp j.adjoint :=
+  ContinuousLinearMap.ext fun h =>
+    (eq_formSolutionMap B hB j fun v => by
+      rw [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+        apply_continuousLinearEquivOfBilin_symm, ContinuousLinearMap.adjoint_inner_left]).symm
+
 /-- On a Hilbert space `H`, the solution map `formSolutionMap B hB j : H →L[𝕜] V` has dense range
 whenever `j` is injective, without requiring dense range of `j` or Hermiticity of `B`. -/
 theorem denseRange_formSolutionMap [CompleteSpace H] (B : V →L⋆[𝕜] V →L[𝕜] 𝕜)
     (hB : IsUnit (continuousLinearMapOfBilin B)) {j : V →L[𝕜] H} (hj : Function.Injective j) :
     DenseRange (formSolutionMap B hB j) := by
-  -- The solution map is the inverse Lax--Milgram equivalence applied to the adjoint `j†`, and the
-  -- orthogonal complement of the range of `j†` is the kernel of `j`.
-  let e := continuousLinearEquivOfBilin B hB
-  have hMap : ⇑(formSolutionMap B hB j) = e.symm ∘ j.adjoint := funext fun g =>
-    (eq_formSolutionMap B hB j fun v => by
-      rw [Function.comp_apply, apply_continuousLinearEquivOfBilin_symm,
-        ContinuousLinearMap.adjoint_inner_left]).symm
+  -- The orthogonal complement of the range of `j†` is the kernel of `j`.
   have hadj : DenseRange j.adjoint :=
     ContinuousLinearMap.adjoint_injective_iff_denseRange.1 <| by
       rwa [ContinuousLinearMap.adjoint_adjoint]
-  rw [hMap]
+  let e := continuousLinearEquivOfBilin B hB
+  rw [formSolutionMap_eq_comp_adjoint, ContinuousLinearMap.coe_comp, ContinuousLinearEquiv.coe_coe]
   exact e.symm.surjective.denseRange.comp hadj e.symm.continuous
 
 /-- On a Hilbert space `H`, `formSolutionOperator` has dense range whenever `j` is injective with

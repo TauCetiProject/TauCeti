@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.LaxMilgram
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Adjoint
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Compact
 
@@ -30,6 +31,8 @@ approximation numbers.
 * `IsCompactOperator.star`: on a Hilbert space, `star T` is compact when `T` is.
 * `ContinuousLinearMap.isCompactOperator_star_iff`: `star T` is compact exactly when `T` is.
 * `IsCompactOperator.conjStarAlgEquiv`: conjugating by a unitary preserves compactness.
+* `InnerProductSpace.isCompactOperator_formSolutionMap`: the Lax--Milgram solution map
+  `B♯⁻¹ ∘ j†` along a compact operator `j` between Hilbert spaces is compact.
 -/
 
 public section
@@ -85,3 +88,19 @@ theorem isCompactOperator_star_iff {T : E →L[𝕜] E} :
   rw [star_eq_adjoint, isCompactOperator_adjoint_iff]
 
 end ContinuousLinearMap
+
+namespace InnerProductSpace
+
+variable {𝕜 V H : Type*} [RCLike 𝕜]
+  [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] [CompleteSpace V]
+  [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
+
+/-- The Lax--Milgram solution map `h ↦ u`, `B u v = ⟪h, j v⟫` for all `v`, along a compact
+operator `j` between Hilbert spaces is compact, since it factors as `B♯⁻¹ ∘ j†`. -/
+theorem isCompactOperator_formSolutionMap (B : V →L⋆[𝕜] V →L[𝕜] 𝕜)
+    (hB : IsUnit (continuousLinearMapOfBilin B)) {j : V →L[𝕜] H} (hj : IsCompactOperator j) :
+    IsCompactOperator (formSolutionMap B hB j) := by
+  rw [formSolutionMap_eq_comp_adjoint, ContinuousLinearMap.coe_comp]
+  exact hj.adjoint.clm_comp _
+
+end InnerProductSpace
