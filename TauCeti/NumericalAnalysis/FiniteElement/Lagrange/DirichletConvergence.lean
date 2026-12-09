@@ -53,8 +53,8 @@ theorem tendsto_galerkin {d : ℕ} [NeZero d] {Ω : Opens (EuclideanSpace ℝ (F
   intro ε hε
   have hL : 0 ≤ Lam / lam := div_nonneg hA.upper_nonneg hA.pos.le
   have hpos : 0 < ε / (1 + Lam / lam) := div_pos hε (by linarith)
-  filter_upwards [eventually_exists_lagrangeSubmoduleW1p0_norm_gradient_sub_lt hk T hT hσ hh
-    u hpos] with n hn
+  filter_upwards [eventually_exists_lagrangeSubmoduleW1p0_norm_gradient_sub_lt
+    (by norm_num) hk T hT hσ hh u hpos] with n hn
   obtain ⟨v, hv, hve⟩ := hn
   rw [Real.dist_eq, sub_zero, abs_of_nonneg (norm_nonneg _)]
   refine (norm_gradient_sub_le_div_mul_norm_gradient_sub hA hAm hu (huh n) hv).trans_lt ?_
