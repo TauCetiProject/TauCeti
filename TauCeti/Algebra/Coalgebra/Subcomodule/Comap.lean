@@ -34,8 +34,6 @@ are built from them.
   of a subcomodule onto it.
 * `TauCeti.Subcomodule.comap_bot_toSubmodule`: the bottom inverse image as a kernel.
 * `TauCeti.Comodule.Hom.ker_finite`: kernels in noetherian modules are finite.
-* `TauCeti.Comodule.Hom.range_eq_top_of_ne_zero`: a nonzero morphism into a simple comodule has
-  full range.
 * `TauCeti.Comodule.Hom.eigenspace`: an eigenspace of a comodule endomorphism, as a
   subcomodule.
 
@@ -234,14 +232,6 @@ theorem le_ker_iff {f : Hom R C M N} {A : Subcomodule R C M} :
 theorem mem_ker_of_apply_eq_zero {f : Hom R C M N} {m : M} (hm : f m = 0) :
     m ∈ ker (R := R) (C := C) f :=
   mem_ker.mpr hm
-
-omit [Module.Flat R C] in
-/-- A nonzero comodule morphism into a simple comodule has full range: its range is a nonzero
-subcomodule of the target. No flatness or projectivity of the coalgebra is needed. -/
-theorem range_eq_top_of_ne_zero [IsSimpleOrder (Subcomodule R C N)] {f : Hom R C M N}
-    (hf : f ≠ 0) : range (R := R) (C := C) f = ⊤ :=
-  (eq_bot_or_eq_top _).resolve_left fun h ↦
-    hf <| ext fun m ↦ Subcomodule.mem_bot.mp (h ▸ mem_range_self f m)
 
 end Hom
 
