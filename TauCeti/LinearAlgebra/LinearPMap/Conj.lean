@@ -154,13 +154,8 @@ theorem conj_le_conj_iff : A.conj e ≤ B.conj e ↔ A ≤ B :=
 /-- Restricting the domain of a conjugate to the image of a submodule is conjugating the
 restriction. -/
 theorem domRestrict_conj (A : E →ₗ.[R] E) (e : E ≃ₗ[R] F) (S : Submodule R E) :
-    (A.conj e).domRestrict (S.map (e : E →ₗ[R] F)) = (A.domRestrict S).conj e := by
-  refine ext ?_ fun x hx hx' ↦ ?_
-  · rw [domRestrict_domain, conj_domain, conj_domain, domRestrict_domain,
-      Submodule.map_inf _ e.injective]
-  · -- Both sides restrict `A.conj e`, so they agree with it at `x`.
-    let y : (A.conj e).domain := ⟨x, domRestrict_le.1 hx⟩
-    exact (domRestrict_le.2 (y := y) rfl).trans ((conj_le_conj_iff.2 domRestrict_le).2 rfl).symm
+    (A.conj e).domRestrict (S.map (e : E →ₗ[R] F)) = (A.domRestrict S).conj e :=
+  domRestrict_arrowCongr A e e S
 
 /-- On an everywhere-defined map conjugation is `LinearEquiv.conjRingEquiv`, with the domain
 transported along `e`. -/

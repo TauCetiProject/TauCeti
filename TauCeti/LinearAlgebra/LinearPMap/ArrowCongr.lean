@@ -39,6 +39,7 @@ Its graph is the image of the graph of `T` under `a × c`, so the transport is f
 * `LinearPMap.arrowCongr_le_arrowCongr_iff`: the transport preserves and reflects extensions.
 * `LinearPMap.ker_arrowCongr`: the kernel of the transport is the image of the kernel under `a`.
 * `LinearPMap.ker_arrowCongr_eq_bot_iff`: the transport is injective exactly when `T` is.
+* `LinearPMap.domRestrict_arrowCongr`: transport commutes with restricting the domain.
 -/
 
 public section
@@ -165,5 +166,19 @@ theorem ker_arrowCongr (T : E →ₗ.[R] F) (a : E ≃ₗ[R] E') (c : F ≃ₗ[R
 @[simp]
 theorem ker_arrowCongr_eq_bot_iff : (T.arrowCongr a c).ker = ⊥ ↔ T.ker = ⊥ := by
   rw [ker_arrowCongr, Submodule.map_eq_bot_iff]
+
+/-- Restricting the domain of a transport to the image of a submodule is transporting the
+restriction. -/
+theorem domRestrict_arrowCongr (T : E →ₗ.[R] F) (a : E ≃ₗ[R] E') (c : F ≃ₗ[R] F')
+    (S : Submodule R E) :
+    (T.arrowCongr a c).domRestrict (S.map (a : E →ₗ[R] E')) =
+      (T.domRestrict S).arrowCongr a c := by
+  refine ext ?_ fun x hx hx' ↦ ?_
+  · rw [domRestrict_domain, arrowCongr_domain, arrowCongr_domain, domRestrict_domain,
+      Submodule.map_inf _ a.injective]
+  · -- Both sides restrict `T.arrowCongr a c`, so they agree with it at `x`.
+    let y : (T.arrowCongr a c).domain := ⟨x, domRestrict_le.1 hx⟩
+    exact (domRestrict_le.2 (y := y) rfl).trans
+      ((arrowCongr_le_arrowCongr_iff.2 domRestrict_le).2 rfl).symm
 
 end LinearPMap
