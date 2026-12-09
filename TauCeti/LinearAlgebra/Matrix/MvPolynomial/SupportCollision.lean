@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Roots
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
+import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.LinearAlgebra.Matrix.Determinant.PermutationProducts
 
 /-!
@@ -26,8 +26,6 @@ Theorem 1.
 
 * `Matrix.not_injective_perm_prod_pow_of_det_support_collision`: a collision of two support
   monomials after a `q`-th power makes the powered permutation products non-injective.
-* `Set.exists_finset_coordinate_eq_mul_cover_of_div_pow_eq_cover`: a finite cover by loci
-  `(x i / x j) ^ q = u` refines to a cover by loci `x i = b * x j`.
 * `Set.exists_finset_coordinate_eq_mul_cover_of_det_support_collision`: the resulting cover by
   at most `(n!)² q` coordinate-ratio loci.
 -/
@@ -63,35 +61,6 @@ end Matrix
 namespace Set
 
 variable {ι K : Type*} [CommRing K] [IsDomain K]
-
-/-- For `q > 0`, a cover of `S` by finitely many loci `(x i / x j) ^ q = u` with `i ≠ j` refines
-to a cover by at most `q` times as many loci `x i = b * x j` with `i ≠ j`, since each `u` has at
-most `q` roots of order `q`. -/
-theorem exists_finset_coordinate_eq_mul_cover_of_div_pow_eq_cover (S : Set (ι → Kˣ)) {q : ℕ}
-    (hq : 0 < q) (B : Finset (ι × ι × Kˣ)) (hne : ∀ t ∈ B, t.1 ≠ t.2.1)
-    (hcov : ∀ x ∈ S, ∃ t ∈ B, (x t.1 / x t.2.1) ^ q = t.2.2) :
-    ∃ C : Finset (ι × ι × K), #C ≤ #B * q ∧ (∀ c ∈ C, c.1 ≠ c.2.1) ∧
-      ∀ x ∈ S, ∃ c ∈ C, (x c.1 : K) = c.2.2 * (x c.2.1 : K) := by
-  classical
-  let roots (t : ι × ι × Kˣ) : Finset (ι × ι × K) :=
-    (Polynomial.nthRootsFinset q (t.2.2 : K)).image fun z ↦ (t.1, t.2.1, z)
-  refine ⟨B.biUnion roots, ?_, ?_, ?_⟩
-  · calc
-      _ ≤ ∑ t ∈ B, #(roots t) := card_biUnion_le
-      _ ≤ ∑ _t ∈ B, q := sum_le_sum fun t _ ↦ card_image_le.trans <| by
-        rw [Polynomial.nthRootsFinset_def]
-        exact (Multiset.toFinset_card_le _).trans (Polynomial.card_nthRoots _ _)
-      _ = #B * q := by simp
-  · intro c hc
-    obtain ⟨t, ht, hct⟩ := Finset.mem_biUnion.mp hc
-    obtain ⟨z, _, rfl⟩ := Finset.mem_image.mp hct
-    exact hne t ht
-  · intro x hx
-    obtain ⟨t, ht, hxt⟩ := hcov x hx
-    refine ⟨(t.1, t.2.1, ((x t.1 / x t.2.1 : Kˣ) : K)),
-      Finset.mem_biUnion.mpr ⟨t, ht, Finset.mem_image_of_mem _ ?_⟩, ?_⟩
-    · exact (Polynomial.mem_nthRootsFinset hq _).2 (by rw [← Units.val_pow_eq_pow_val, hxt])
-    · rw [← Units.val_mul, div_mul_cancel]
 
 /-- Suppose that for any square matrix of rows from `S`, two distinct support monomials of
 the generic determinant have equal `q`-th powers at that matrix. Then `S` is covered by
