@@ -179,7 +179,7 @@ of the pairing `TauCeti.LocalCoefficientSystem.cochainsCapPairing`. -/
 def capProduct :
     TauCeti.CapProduct R (cochainComplex L) (twistedChainComplex K)
       (twistedChainComplex (L ⊗ K)) :=
-  (cochainsCapPairing L K).capProduct.comp (cochainComplexIsoAlternatingCofaceMapComplex L).hom
+  (cochainsCapPairing L K).capProduct.comp (eqToHom (cochainComplex_eq L))
     (twistedChainComplexIsoAlternatingFaceMapComplex K).hom
     (twistedChainComplexIsoAlternatingFaceMapComplex (L ⊗ K)).inv
 
@@ -206,12 +206,11 @@ lemma capChain_ιTwistedChainComplex_apply (p q n : ℕ) (h : p + q = n) (c : (c
   -- The extension of the cochain along the front face, evaluated at `σ`, is its value on the
   -- front face transported back to the initial vertex of `σ`.
   have e₂ : cochainsEval L σ (((cochains L).map (SimplexCategory.subinterval 0 p (by omega))).hom
-      ((cochainComplexIsoAlternatingCofaceMapComplex L).hom.f p c)) =
+      ((eqToHom (cochainComplex_eq L)).f p c)) =
         (L.map (inv (vertexTransport (SimplexCategory.subinterval 0 p (by omega)).op σ))).hom
           (cochainComplexEval L p
             ((TopCat.toSSet.obj X).map (SimplexCategory.subinterval 0 p (by omega)).op σ) c) :=
-    (cochains_map_eval L _ _ σ).trans (congrArg _
-      (cochainsEval_cochainComplexIsoAlternatingCofaceMapComplex_hom_f L p c _))
+    (cochains_map_eval L _ _ σ).trans (congrArg _ (cochainsEval_eqToHom_f L p c _))
   rw [cochainsCapPairing_μ_tmul, e₂]
   -- The restriction to the back face transports the coefficient to its initial vertex.
   have key : ιTwistedChains (L ⊗ K) σ ≫
