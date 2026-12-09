@@ -26,6 +26,8 @@ the Skorokhod space of càdlàg paths.
 * `TauCeti.cadlagModulus_le` and `TauCeti.cadlagModulus_lt_iff`: the modulus is at most the
   oscillation of every admissible partition, and it is less than `c` exactly when some admissible
   partition has oscillation less than `c`.
+* `TauCeti.le_cadlagModulus_iff`: the modulus is at least `c` exactly when every admissible
+  partition has oscillation at least `c`.
 * `TauCeti.monotone_cadlagModulus` and `TauCeti.monotoneOn_cadlagModulus`: the modulus is
   nondecreasing in `δ`, and in `T` on `T > 0`.
 * `IsCadlag.cadlagModulus_lt_top`: for a càdlàg function and `T > 0` the modulus is finite.
@@ -80,24 +82,37 @@ theorem cadlagModulus_lt_iff :
       ⨆ i < n, ediam (f '' Ico (p i) (p (i + 1))) < c := by
   simp only [cadlagModulus, iInf_lt_iff, exists_prop]
 
+/-- The modulus is at least `c` iff every admissible partition has largest oscillation
+`ediam (f '' [p i, p (i + 1)))` at least `c`. -/
+theorem le_cadlagModulus_iff :
+    c ≤ cadlagModulus f δ T ↔ ∀ (n : ℕ) (p : ℕ → ℝ≥0), p 0 = 0 →
+      (∀ i < n, p i + δ < p (i + 1)) → p (n - 1) < T → T ≤ p n →
+      c ≤ ⨆ i < n, ediam (f '' Ico (p i) (p (i + 1))) := by
+  simp only [cadlagModulus, le_iInf_iff]
+
+/-- The modulus is at least `c` if every admissible partition has largest oscillation at
+least `c`. -/
+theorem le_cadlagModulus
+    (h : ∀ (n : ℕ) (p : ℕ → ℝ≥0), p 0 = 0 → (∀ i < n, p i + δ < p (i + 1)) → p (n - 1) < T →
+      T ≤ p n → c ≤ ⨆ i < n, ediam (f '' Ico (p i) (p (i + 1)))) :
+    c ≤ cadlagModulus f δ T :=
+  le_cadlagModulus_iff.2 h
+
 /-- At the horizon `T = 0` no partition is admissible, so the modulus is `∞`. -/
-@[simp] theorem cadlagModulus_zero_right (f : ℝ≥0 → E) (δ : ℝ≥0) : cadlagModulus f δ 0 = ∞ := by
-  simp [cadlagModulus]
+@[simp] theorem cadlagModulus_zero_right (f : ℝ≥0 → E) (δ : ℝ≥0) : cadlagModulus f δ 0 = ∞ :=
+  top_le_iff.1 <| le_cadlagModulus fun _ _ _ _ hlt _ ↦ (not_lt_zero hlt).elim
 
 /-- The modulus is nondecreasing in `δ`: a larger `δ` admits fewer partitions. -/
 theorem monotone_cadlagModulus (f : ℝ≥0 → E) (T : ℝ≥0) :
-    Monotone fun δ ↦ cadlagModulus f δ T := by
-  intro δ δ' hδ
-  simp only [cadlagModulus, le_iInf_iff]
-  exact fun n p hp0 hgap hlt hle ↦ cadlagModulus_le hp0
+    Monotone fun δ ↦ cadlagModulus f δ T := fun _ _ hδ ↦
+  le_cadlagModulus fun _ _ hp0 hgap hlt hle ↦ cadlagModulus_le hp0
     (fun i hi ↦ (add_le_add_right hδ _).trans_lt (hgap i hi)) hlt hle
 
 /-- The modulus is nondecreasing in the horizon `T` on `T > 0`. -/
 theorem monotoneOn_cadlagModulus (f : ℝ≥0 → E) (δ : ℝ≥0) :
     MonotoneOn (cadlagModulus f δ) (Ioi 0) := by
   intro T hT T' _ hTT'
-  simp only [cadlagModulus, le_iInf_iff]
-  intro n p hp0 hgap _ hle
+  refine le_cadlagModulus fun n p hp0 hgap _ hle ↦ ?_
   -- An admissible partition for `T'` stops at the point `p (k + 1)` with `p k < T ≤ p (k + 1)`
   -- to give one for `T`.
   obtain ⟨k, hkn, hk, hk'⟩ := mem_iUnion₂.1 <|
