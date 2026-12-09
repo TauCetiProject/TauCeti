@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.Polynomial.Bernstein
 public import TauCeti.LinearAlgebra.Matrix.Hankel
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Data.Nat.Choose.WithoutReplacement
+import TauCeti.Data.Nat.Choose.Ratio
 import TauCeti.RingTheory.Polynomial.Bernstein
 
 /-!
