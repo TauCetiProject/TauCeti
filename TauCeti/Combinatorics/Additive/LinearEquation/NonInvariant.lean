@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Data.Int.Interval
 import Mathlib.Data.ZMod.Basic
-import Mathlib.Order.Interval.Finset.Nat
 
 /-!
 # Linear equations that are not invariant
@@ -16,8 +15,9 @@ import Mathlib.Order.Interval.Finset.Nat
 A linear equation `a₁x₁ + ⋯ + a_kx_k = c` with integer coefficients is *invariant* when
 `a₁ + ⋯ + a_k = 0` and `c = 0`; then every constant tuple `x₁ = ⋯ = x_k` solves it. For an
 equation that is not invariant, a single residue class already avoids every solution: with
-`s = a₁ + ⋯ + a_k` and `m = |s| + |c| + 1`, the numbers in `{1, …, N}` congruent to `0` or to `1`
-modulo `m` contain no solution at all, and there are at least `⌊N/m⌋` of them.
+`s = a₁ + ⋯ + a_k` and `m = |s| + |c| + 1`, the numbers in `{1, …, N}` congruent to `0` modulo `m`
+when `c ≠ 0`, or congruent to `1` modulo `m` when `c = 0`, contain no solution at all, and there
+are at least `⌊N/m⌋` of them.
 
 The set used here consists of the `⌊N/m⌋` numbers `m j + t` with `j < ⌊N/m⌋`, where `t = m` when
 `c ≠ 0` and `t = 1` when `c = 0`. Every variable is then `t` modulo `m`, so a solution would give
@@ -27,7 +27,7 @@ The set used here consists of the `⌊N/m⌋` numbers `m j + t` with `j < ⌊N/m
 ## Main declarations
 
 * `TauCeti.exists_forall_sum_mul_ne`: a set of at least `⌊N/m⌋` elements of `{1, …, N}` without
-  a solution of a non-invariant equation (SidonSetsAndLinearEquations, target 4.3).
+  a solution of a non-invariant equation.
 -/
 
 public section
@@ -51,7 +51,9 @@ private theorem classSet_subset {m t N : ℕ} (ht : 1 ≤ t) (htm : t ≤ m) :
     omega
   exact mem_Icc.2 ⟨by exact_mod_cast le_add_left ht, by exact_mod_cast hle⟩
 
-private theorem card_classSet {m : ℕ} (hm : 0 < m) (t N : ℕ) : (classSet m t N).card = N / m := by
+private theorem card_classSet (m t N : ℕ) : (classSet m t N).card = N / m := by
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · simp [classSet]
   rw [classSet, card_image_of_injective, card_range]
   intro j₁ j₂ h
   have h' : m * j₁ + t = m * j₂ + t := Nat.cast_injective (R := ℤ) h
@@ -88,14 +90,14 @@ theorem exists_forall_sum_mul_ne {k : ℕ} (a : Fin k → ℤ) (c : ℤ) (h : �
   by_cases hc : c = 0
   · -- Take the class of `1`: a solution would make `m` divide `s ≠ 0`.
     have hs0 : s ≠ 0 := h.resolve_right (not_not.2 hc)
-    refine ⟨classSet m 1 N, classSet_subset le_rfl (by omega), (card_classSet hm0 1 N).ge,
+    refine ⟨classSet m 1 N, classSet_subset le_rfl (by omega), (card_classSet m 1 N).ge,
       fun x hx hsol ↦ hs0 ?_⟩
     have h1 := cast_eq_mul_of_forall_mem hx hsol
     rw [hc, Int.cast_zero, Nat.cast_one, mul_one, eq_comm,
       ZMod.intCast_zmod_eq_zero_iff_dvd] at h1
     exact Int.eq_zero_of_dvd_of_natAbs_lt_natAbs h1 (by simp only [Int.natAbs_natCast]; omega)
   · -- Take the class of `0`, written as `m`: a solution would make `m` divide `c ≠ 0`.
-    refine ⟨classSet m m N, classSet_subset hm0 le_rfl, (card_classSet hm0 m N).ge,
+    refine ⟨classSet m m N, classSet_subset hm0 le_rfl, (card_classSet m m N).ge,
       fun x hx hsol ↦ hc ?_⟩
     have h1 := cast_eq_mul_of_forall_mem hx hsol
     rw [ZMod.natCast_self, mul_zero, ZMod.intCast_zmod_eq_zero_iff_dvd] at h1
