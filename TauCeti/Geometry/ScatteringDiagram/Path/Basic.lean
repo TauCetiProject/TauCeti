@@ -48,7 +48,7 @@ open scoped unitInterval
 
 namespace TauCeti
 
-variable {V ι : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+variable {V ι : Type*}
 
 /-- A vertex outside every member of a wall family. -/
 @[ext]
@@ -57,6 +57,40 @@ structure WallComplement (W : ι → Set V) where
   val : V
   /-- The point lies on no wall. -/
   notMem : ∀ i, val ∉ W i
+
+/-- View an off-wall point in a region as a representative of one of its chambers. -/
+def WallComplement.toRegion {W : ι → Set V} {U : Set V}
+    (x : WallComplement W) (hx : x.val ∈ U) : ↥(U \ ⋃ i, W i) :=
+  ⟨x.val, hx, fun h => (not_exists.mpr x.notMem) (mem_iUnion.mp h)⟩
+
+/-- Passing to the wall complement of a region preserves the ambient point. -/
+@[simp]
+theorem WallComplement.toRegion_val {W : ι → Set V} {U : Set V}
+    (x : WallComplement W) (hx : x.val ∈ U) : (x.toRegion hx).val = x.val := (rfl)
+
+/-- View a point of the region's wall complement as an ambient off-wall point. -/
+def WallComplement.ofRegion {W : ι → Set V} {U : Set V}
+    (z : ↥(U \ ⋃ i, W i)) : WallComplement W :=
+  ⟨z.val, fun i hi => z.property.2 (mem_iUnion_of_mem i hi)⟩
+
+/-- Passing to the ambient wall complement preserves the ambient point. -/
+@[simp]
+theorem WallComplement.ofRegion_val {W : ι → Set V} {U : Set V}
+    (z : ↥(U \ ⋃ i, W i)) : (ofRegion z).val = z.val := (rfl)
+
+/-- Passing to the ambient wall complement and back recovers the original point. -/
+@[simp]
+theorem WallComplement.toRegion_ofRegion {W : ι → Set V} {U : Set V}
+    (z : ↥(U \ ⋃ i, W i)) (hz : (ofRegion z).val ∈ U) :
+    (ofRegion z).toRegion hz = z :=
+  Subtype.ext (ofRegion_val z)
+
+/-- Passing to the region's wall complement and back recovers the original point. -/
+@[simp]
+theorem WallComplement.ofRegion_toRegion {W : ι → Set V} {U : Set V}
+    (x : WallComplement W) (hx : x.val ∈ U) : ofRegion (x.toRegion hx) = x := (rfl)
+
+variable [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 namespace WallComplement
 
