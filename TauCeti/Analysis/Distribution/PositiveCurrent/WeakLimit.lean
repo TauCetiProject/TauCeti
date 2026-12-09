@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Distribution.Mass.Compactness
 public import TauCeti.Analysis.Distribution.Mass.FormCurrent
-public import TauCeti.Analysis.Distribution.PositiveCurrent
+public import TauCeti.Analysis.Distribution.PositiveCurrent.Basic
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Taming
 import TauCeti.Analysis.InnerProductSpace.Comass
 
@@ -45,29 +45,30 @@ The bound depends on the family only through `P`, not through `εᵢ` or `δᵢ`
 **Positive closed weak limits.** With the mass bounded, the cone defect itself is eventually at
 most `εᵢ + |δᵢ| M`, so it tends to zero when `εᵢ → 0` and `δᵢ → 0`. On an open set `Ω` of an
 oriented four-dimensional inner product space this gives
-(`Distribution.exists_forall_mapClusterPt_formCurrent`) a constant `C`, independent of the family
-`Θᵢ` and of the bound `P`, such that every weak cluster point of the currents `[Θᵢ]` is
+(`Distribution.exists_isPositiveCurrent_of_mapClusterPt_formCurrent`) a constant `C`,
+independent of the family `Θᵢ` and of the bound `P`, such that every weak cluster point of the
+currents `[Θᵢ]` is
 
-* a current of mass at most `C · 2 (K P + (K B + c₀)) / c₀`, by the weak compactness of currents
-  of bounded mass (`Distribution.isCompact_image_coe_mass_le_comp_extDerivCLM_le_dsupport_subset`)
-  and the mass of the current of a form (`Orientation.exists_mass_formCurrent_le`);
-* closed, since each `[Θᵢ]` vanishes on exact test forms
-  (`Orientation.formCurrent_comp_extDerivCLM_of_extDeriv_eq_zero`);
+* a closed current of mass at most `C · 2 (K P + (K B + c₀)) / c₀`, by the weak compactness of
+  closed currents of bounded mass
+  (`Distribution.exists_mass_le_comp_extDerivCLM_eq_zero_of_mapClusterPt`), the mass of the
+  current of a form (`Orientation.exists_mass_formCurrent_le`), and since each `[Θᵢ]` vanishes on
+  exact test forms (`Orientation.formCurrent_comp_extDerivCLM_of_extDeriv_eq_zero`);
 * positive for `J`, since the cone defect tends to zero
   (`Distribution.isPositiveCurrent_of_mapClusterPt_formCurrent`).
 
 Along a nontrivial filter such a cluster point exists
-(`Distribution.exists_mapClusterPt_formCurrent`). The structures `J x` need not be orthogonal,
-which matters for the normal linearization, in general not orthogonal for the rescaled metric of
-the chart. The cone-defect estimate is an input here. Its comparison with the cone defect for the
-normal dilations of the almost complex structure is
+(`Distribution.exists_mapClusterPt_formCurrent_isPositiveCurrent`). The structures `J x` need not
+be orthogonal, which matters for the normal linearization, in general not orthogonal for the
+rescaled metric of the chart. The cone-defect estimate is an input here. Its comparison with the
+cone defect for the normal dilations of the almost complex structure is
 `TauCeti.exists_eventually_integral_infDist_complexLineCone_le`.
 
 ## Main results
 
-* `Distribution.exists_forall_mapClusterPt_formCurrent`: every weak cluster point of the currents
-  is a closed positive current of bounded mass.
-* `Distribution.exists_mapClusterPt_formCurrent`: such a cluster point exists.
+* `Distribution.exists_isPositiveCurrent_of_mapClusterPt_formCurrent`: every weak cluster point of
+  the currents is a closed positive current of bounded mass.
+* `Distribution.exists_mapClusterPt_formCurrent_isPositiveCurrent`: such a cluster point exists.
 
 ## References
 
@@ -127,40 +128,42 @@ private theorem eventually_setIntegral_norm_le_of_setIntegral_infDist_le
     (P := P) hkl hb hc₀ hK₀ hB₀ h₁ h₂ h₃ hΘ hP hPle hD hDle hε hδ
 
 omit [Fact (finrank ℝ E = 4)] in
-/-- Currents of closed `C¹` forms with eventually bounded `∫_Ω ‖ξ_(Θᵢ)‖` eventually lie in the
-weakly compact set of closed currents of bounded mass. -/
-private theorem eventually_formCurrent_mem_image {C : ℝ≥0}
+/-- The currents of forms with eventually bounded `∫_Ω ‖ξ_(Θᵢ)‖ ≤ M` eventually have mass at most
+`C M`, for a constant `C` bounding the mass of the current of a form by its integrated norm. -/
+private theorem eventually_mass_formCurrent_le {C : ℝ≥0}
     (hC : ∀ ω : E → E [⋀^Fin 2]→L[ℝ] ℝ,
       mass (o.formCurrent (j := 2) (l := 2) Ω ω : 𝓓(Ω, E [⋀^Fin 2]→L[ℝ] ℝ) →L[ℝ] ℝ) ≤
         C * ∫⁻ x in Ω, ‖ω x‖ₑ) {M : ℝ}
-    (hΘc : ∀ᶠ i in l, ContDiffOn ℝ 1 (Θ i) Ω) (hΘd : ∀ᶠ i in l, EqOn (extDeriv (Θ i)) 0 Ω)
     (hΘ : ∀ᶠ i in l, IntegrableOn (fun x ↦ ‖(alternatingFormEquiv E 2).symm (Θ i x)‖) Ω)
     (hM : ∀ᶠ i in l, ∫ x in Ω, ‖(alternatingFormEquiv E 2).symm (Θ i x)‖ ≤ M) :
-    ∀ᶠ i in l, ⇑(o.formCurrent (j := 2) (l := 2) Ω (Θ i) :
-      𝓓(Ω, E [⋀^Fin 2]→L[ℝ] ℝ) →L[ℝ] ℝ) ∈
-      (fun T : 𝓓(Ω, E [⋀^Fin (1 + 1)]→L[ℝ] ℝ) →L[ℝ] ℝ ↦ (T : _ → ℝ)) ''
-        {T | mass T ≤ C * M.toNNReal ∧ mass (T ∘L extDerivCLM) ≤ (0 : ℝ≥0) ∧
-          dsupport T ⊆ univ} := by
-  filter_upwards [hΘc, hΘd, hΘ, hM] with i hΘci hΘdi hΘi hMi
-  refine ⟨_, ⟨?_, ?_, subset_univ _⟩, rfl⟩
-  · -- `mass [Θᵢ] ≤ C ∫_Ω ‖Θᵢ‖ ≤ C ∫_Ω ‖ξ_(Θᵢ)‖ ≤ C M`.
-    refine (hC (Θ i)).trans ?_
-    have hle : ∫⁻ x in Ω, ‖Θ i x‖ₑ ≤ ENNReal.ofReal M := by
-      calc ∫⁻ x in Ω, ‖Θ i x‖ₑ
-          ≤ ∫⁻ x in Ω, ENNReal.ofReal ‖(alternatingFormEquiv E 2).symm (Θ i x)‖ := by
-            refine lintegral_mono fun x ↦ ?_
-            rw [← ofReal_norm]
-            -- The comass of `Θᵢ x` is at most the norm of the two-vector representing it.
-            exact ENNReal.ofReal_le_ofReal (by
-              simpa using norm_alternatingFormEquiv_le ((alternatingFormEquiv E 2).symm (Θ i x)))
-        _ = ENNReal.ofReal (∫ x in Ω, ‖(alternatingFormEquiv E 2).symm (Θ i x)‖) :=
-            (ofReal_integral_eq_lintegral_ofReal hΘi
-              (Eventually.of_forall fun _ ↦ norm_nonneg _)).symm
-        _ ≤ ENNReal.ofReal M := ENNReal.ofReal_le_ofReal hMi
-    calc (C : ℝ≥0∞) * ∫⁻ x in Ω, ‖Θ i x‖ₑ ≤ C * ENNReal.ofReal M := by gcongr
-      _ = ((C * M.toNNReal : ℝ≥0) : ℝ≥0∞) := by simp [ENNReal.ofReal]
-  · rw [o.formCurrent_comp_extDerivCLM_of_extDeriv_eq_zero (k := 1) Ω hΘci hΘdi]
-    simp [mass_zero]
+    ∀ᶠ i in l, mass (o.formCurrent (j := 2) (l := 2) Ω (Θ i) :
+      𝓓(Ω, E [⋀^Fin 2]→L[ℝ] ℝ) →L[ℝ] ℝ) ≤ (C * M.toNNReal : ℝ≥0) := by
+  filter_upwards [hΘ, hM] with i hΘi hMi
+  -- `mass [Θᵢ] ≤ C ∫_Ω ‖Θᵢ‖ ≤ C ∫_Ω ‖ξ_(Θᵢ)‖ ≤ C M`.
+  refine (hC (Θ i)).trans ?_
+  have hle : ∫⁻ x in Ω, ‖Θ i x‖ₑ ≤ ENNReal.ofReal M := by
+    calc ∫⁻ x in Ω, ‖Θ i x‖ₑ
+        ≤ ∫⁻ x in Ω, ENNReal.ofReal ‖(alternatingFormEquiv E 2).symm (Θ i x)‖ := by
+          refine lintegral_mono fun x ↦ ?_
+          rw [← ofReal_norm]
+          -- The comass of `Θᵢ x` is at most the norm of the two-vector representing it.
+          exact ENNReal.ofReal_le_ofReal (by
+            simpa using norm_alternatingFormEquiv_le ((alternatingFormEquiv E 2).symm (Θ i x)))
+      _ = ENNReal.ofReal (∫ x in Ω, ‖(alternatingFormEquiv E 2).symm (Θ i x)‖) :=
+          (ofReal_integral_eq_lintegral_ofReal hΘi
+            (Eventually.of_forall fun _ ↦ norm_nonneg _)).symm
+      _ ≤ ENNReal.ofReal M := ENNReal.ofReal_le_ofReal hMi
+  calc (C : ℝ≥0∞) * ∫⁻ x in Ω, ‖Θ i x‖ₑ ≤ C * ENNReal.ofReal M := by gcongr
+    _ = ((C * M.toNNReal : ℝ≥0) : ℝ≥0∞) := by rw [ENNReal.coe_mul, ENNReal.ofNNReal_toNNReal]
+
+omit [Fact (finrank ℝ E = 4)] in
+/-- The currents of forms that are eventually `C¹` and closed on `Ω` are eventually closed. -/
+private theorem eventually_formCurrent_comp_extDerivCLM_eq_zero
+    (hΘc : ∀ᶠ i in l, ContDiffOn ℝ 1 (Θ i) Ω) (hΘd : ∀ᶠ i in l, EqOn (extDeriv (Θ i)) 0 Ω) :
+    ∀ᶠ i in l, (o.formCurrent (j := 2) (l := 2) Ω (Θ i) : 𝓓(Ω, E [⋀^Fin 2]→L[ℝ] ℝ) →L[ℝ] ℝ) ∘L
+      (extDerivCLM : 𝓓(Ω, E [⋀^Fin 1]→L[ℝ] ℝ) →L[ℝ] _) = 0 := by
+  filter_upwards [hΘc, hΘd] with i hΘci hΘdi
+  exact o.formCurrent_comp_extDerivCLM_of_extDeriv_eq_zero (k := 1) Ω hΘci hΘdi
 
 include hkl in
 /-- Weak cluster points of the currents of forms with eventually bounded `∫_Ω ‖ξ_(Θᵢ)‖`, whose
@@ -228,8 +231,8 @@ for `J`, the integrated distance from the density two-vector `⋆ξ_(Θᵢ)` to 
 lines of `J`, is eventually at most `εᵢ + δᵢ ∫_Ω ‖ξ_(Θᵢ)‖`, with `εᵢ → 0` and `δᵢ → 0`. Then every
 weak cluster point of the currents `[Θᵢ] ζ = ∫_Ω Θᵢ ∧ ζ` is a closed current, positive for `J`, of
 mass at most `C · 2 (K P + (K B + c₀)) / c₀`. -/
-theorem exists_forall_mapClusterPt_formCurrent (hc₀ : 0 < c₀) (hK₀ : 0 ≤ K) (hB₀ : 0 ≤ B)
-    (hτ : ∀ x ∈ Ω, ∀ v, c₀ * ‖v‖ ^ 2 ≤ τ x ![v, J x v])
+theorem exists_isPositiveCurrent_of_mapClusterPt_formCurrent (hc₀ : 0 < c₀) (hK₀ : 0 ≤ K)
+    (hB₀ : 0 ≤ B) (hτ : ∀ x ∈ Ω, ∀ v, c₀ * ‖v‖ ^ 2 ≤ τ x ![v, J x v])
     (hK : ∀ x ∈ Ω, ∀ v, ‖J x v‖ ≤ K * ‖v‖)
     (hB : ∀ x ∈ Ω, ‖(alternatingFormEquiv E 2).symm (τ x)‖ ≤ B) :
     ∃ C : ℝ≥0, ∀ {ι : Type*} {l : Filter ι} {Θ : ι → E → E [⋀^Fin 2]→L[ℝ] ℝ} {ε δ : ι → ℝ}
@@ -256,24 +259,20 @@ theorem exists_forall_mapClusterPt_formCurrent (hc₀ : 0 < c₀) (hK₀ : 0 ≤
   -- The masses `∫_Ω ‖ξ_(Θᵢ)‖` are eventually at most `2 (K P + (K B + c₀)) / c₀`.
   have hM := eventually_setIntegral_norm_le_of_setIntegral_infDist_le hkl hb hc₀
     hK₀ hB₀ hτ hK hB hΘ hP hPle hD hDle hε hδ
-  -- The currents eventually lie in the weakly compact, hence closed, set of closed currents of
-  -- mass at most `C M`, which therefore contains the cluster point.
-  have hcpt := isCompact_image_coe_mass_le_comp_extDerivCLM_le_dsupport_subset (Ω := Ω)
-    (F := ℝ) 1 (C * (2 * (K * P + (K * B + c₀)) / c₀).toNNReal) 0 isClosed_univ
-  obtain ⟨T, ⟨hTM, hTd, -⟩, rfl⟩ := hcpt.isClosed.mem_of_mapClusterPt hS
-    (eventually_formCurrent_mem_image hC hΘc hΘd hΘ hM)
-  refine ⟨T, rfl, hTM.trans_eq (by simp [ENNReal.ofReal]), ?_,
+  -- The currents are eventually closed of mass at most `C M`, so the cluster point is too.
+  obtain ⟨T, rfl, hTM, hTd⟩ := exists_mass_le_comp_extDerivCLM_eq_zero_of_mapClusterPt
+    (eventually_mass_formCurrent_le hC hΘ hM)
+    (eventually_formCurrent_comp_extDerivCLM_eq_zero hΘc hΘd) hS
+  exact ⟨T, rfl, hTM.trans_eq (by rw [ENNReal.coe_mul, ENNReal.ofNNReal_toNNReal]), hTd,
     isPositiveCurrent_of_mapClusterPt hkl hΘc hD hDle hM hε hδ hS⟩
-  have h0 : mass (T ∘L extDerivCLM : 𝓓(Ω, E [⋀^Fin 1]→L[ℝ] ℝ) →L[ℝ] ℝ) = 0 :=
-    le_antisymm (by simpa using hTd) zero_le
-  exact DFunLike.coe_injective ((mass_eq_zero_iff _).1 h0)
 
 include hkl hb in
 /-- **Existence of a positive closed weak limit.** Under the hypotheses of
-`Distribution.exists_forall_mapClusterPt_formCurrent`, along a nontrivial filter the currents
-`[Θᵢ] ζ = ∫_Ω Θᵢ ∧ ζ` have a weak cluster point, and it is a closed current, positive for `J`, of
-mass at most `C · 2 (K P + (K B + c₀)) / c₀`, with `C` independent of the family and of `P`. -/
-theorem exists_mapClusterPt_formCurrent (hc₀ : 0 < c₀) (hK₀ : 0 ≤ K) (hB₀ : 0 ≤ B)
+`Distribution.exists_isPositiveCurrent_of_mapClusterPt_formCurrent`, along a nontrivial filter the
+currents `[Θᵢ] ζ = ∫_Ω Θᵢ ∧ ζ` have a weak cluster point, and it is a closed current, positive for
+`J`, of mass at most `C · 2 (K P + (K B + c₀)) / c₀`, with `C` independent of the family and of
+`P`. -/
+theorem exists_mapClusterPt_formCurrent_isPositiveCurrent (hc₀ : 0 < c₀) (hK₀ : 0 ≤ K) (hB₀ : 0 ≤ B)
     (hτ : ∀ x ∈ Ω, ∀ v, c₀ * ‖v‖ ^ 2 ≤ τ x ![v, J x v])
     (hK : ∀ x ∈ Ω, ∀ v, ‖J x v‖ ≤ K * ‖v‖)
     (hB : ∀ x ∈ Ω, ‖(alternatingFormEquiv E 2).symm (τ x)‖ ≤ B) :
@@ -295,17 +294,15 @@ theorem exists_mapClusterPt_formCurrent (hc₀ : 0 < c₀) (hK₀ : 0 ≤ K) (hB
         mass T ≤ C * ENNReal.ofReal (2 * (K * P + (K * B + c₀)) / c₀) ∧
         T ∘L (extDerivCLM : 𝓓(Ω, E [⋀^Fin 1]→L[ℝ] ℝ) →L[ℝ] _) = 0 ∧
         IsPositiveCurrent J ⇑T := by
-  obtain ⟨C, hC⟩ := exists_forall_mapClusterPt_formCurrent hkl hb hc₀ hK₀ hB₀ hτ hK hB
-  obtain ⟨C', hC'⟩ := o.exists_mass_formCurrent_le (j := 2) (l := 2) (n := ⊤) Ω volume
+  obtain ⟨C, hC⟩ := o.exists_mass_formCurrent_le (j := 2) (l := 2) (n := ⊤) Ω volume
   refine ⟨C, fun {ι l} _ {Θ ε δ P} hΘc hΘd hΘ hP hPle hD hDle hε hδ ↦ ?_⟩
   have hM := eventually_setIntegral_norm_le_of_setIntegral_infDist_le hkl hb hc₀
     hK₀ hB₀ hτ hK hB hΘ hP hPle hD hDle hε hδ
-  -- A mass bound places the currents in a weakly compact set, so they have a cluster point.
-  have hcpt := isCompact_image_coe_mass_le_comp_extDerivCLM_le_dsupport_subset (Ω := Ω)
-    (F := ℝ) 1 (C' * (2 * (K * P + (K * B + c₀)) / c₀).toNNReal) 0 isClosed_univ
-  obtain ⟨S, -, hS⟩ := hcpt.exists_mapClusterPt
-    (tendsto_principal.2 (eventually_formCurrent_mem_image hC' hΘc hΘd hΘ hM))
-  obtain ⟨T, rfl, hT⟩ := hC hΘc hΘd hΘ hP hPle hD hDle hε hδ S hS
-  exact ⟨T, hS, hT⟩
+  -- The currents are eventually closed of mass at most `C M`, so they have a closed weak limit.
+  obtain ⟨T, hTM, hTd, hS⟩ := exists_mapClusterPt_of_mass_le_of_comp_extDerivCLM_eq_zero
+    (eventually_mass_formCurrent_le hC hΘ hM)
+    (eventually_formCurrent_comp_extDerivCLM_eq_zero hΘc hΘd)
+  exact ⟨T, hS, hTM.trans_eq (by rw [ENNReal.coe_mul, ENNReal.ofNNReal_toNNReal]), hTd,
+    isPositiveCurrent_of_mapClusterPt hkl hΘc hD hDle hM hε hδ hS⟩
 
 end Distribution
