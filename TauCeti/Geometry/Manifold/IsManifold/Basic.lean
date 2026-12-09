@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 public import Mathlib.Geometry.Manifold.IsManifold.Basic
+public import Mathlib.Geometry.Manifold.VectorField.Pullback
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 
 /-!
@@ -26,6 +27,8 @@ by `tangentSpaceCast`.
 * `ENat.LEInfty.add`: a sum of exponents at most `∞` is at most `∞`.
 * `IsManifold.minSmoothness_of_isRCLikeNormedField`: a `Cⁿ` manifold over an `IsRCLikeNormedField`
   is a `C^(minSmoothness 𝕜 n)` manifold (opt-in local instance).
+* `IsManifold.one_of_two`, `IsManifold.two_of_three`, `IsManifold.three_of_infty`: shortcut
+  instances that lower the order of a manifold from `2`, `3` and `∞` to `1`, `2` and `3`.
 * `TauCeti.isManifold_natCast_zero`: every charted space is a `C⁰` manifold for the order `0`
   written as the cast of the natural number `0`.
 * `TauCeti.finrank_tangentSpace`, `TauCeti.fact_finrank_tangentSpace`: the tangent space at any
@@ -75,6 +78,31 @@ downgrade applies only in files that opt in with
 protected theorem IsManifold.minSmoothness_of_isRCLikeNormedField [IsRCLikeNormedField 𝕜] {n : ℕ∞ω}
     [IsManifold I n M] : IsManifold I (minSmoothness 𝕜 n) M := by
   rwa [_root_.minSmoothness_of_isRCLikeNormedField]
+
+/-! ### Shortcut instances for the orders `1`, `2` and `3`
+
+Mathlib's instance `[IsManifold I (minSmoothness 𝕜 1) M] : IsManifold I 1 M`
+(`Mathlib.Geometry.Manifold.VectorField.Pullback`) sends a search for `IsManifold I 1 M` up to the
+order `minSmoothness 𝕜 3`, where every class that extends `IsManifold` is tried before a hypothesis
+of order `∞` is found. The three instances below give a goal of order `1`, `2` or `3` a direct path
+to a hypothesis of order `2`, `3` or `∞`, and a hypothesis of the nearest order is found first.
+
+Among instances with the same priority and the same pattern, the one declared last is tried first.
+This file imports `Mathlib.Geometry.Manifold.VectorField.Pullback` for that reason only:
+`IsManifold.one_of_two` is then declared after Mathlib's instance for the order `1` in every file,
+whatever the order of that file's imports. -/
+
+/-- A `C^2` manifold is a `C^1` manifold. -/
+instance IsManifold.one_of_two [IsManifold I 2 M] : IsManifold I 1 M :=
+  .of_le (n := 2) one_le_two
+
+/-- A `C^3` manifold is a `C^2` manifold. -/
+instance IsManifold.two_of_three [IsManifold I 3 M] : IsManifold I 2 M :=
+  .of_le (n := 3) (by norm_cast)
+
+/-- A smooth manifold is a `C^3` manifold. -/
+instance IsManifold.three_of_infty [IsManifold I ∞ M] : IsManifold I 3 M :=
+  .of_le (n := ∞) ENat.LEInfty.out
 
 end Regularity
 
