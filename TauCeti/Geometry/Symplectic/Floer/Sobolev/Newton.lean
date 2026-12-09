@@ -30,7 +30,8 @@ constant `N` of the derivative `G'` of `G`, and the norm of the continuous repre
 `e = TauCeti.CylinderSobolev.continuousValue p` of the values. The continuity and
 differentiability hypotheses of this iteration hold for data `(J, K_s, K_t)` with `J` jointly
 `C^ℓ` and `K_s`, `K_t` jointly `C^(ℓ+1)`, `ℓ ≥ 1`
-(`TauCeti.SymplecticForm.newton_hypotheses_of_contDiff`).
+(`TauCeti.SymplecticForm.`
+`continuous_uncurry_floerData_and_differentiableAt_hamiltonianVectorField_of_contDiff`).
 
 This is `TauCeti.exists_mem_range_norm_le_add_quasilinearSection_eq_zero` for the Floer section
 `TauCeti.SymplecticForm.floerSection`, whose linearization at `0` is `D_w`
@@ -156,7 +157,8 @@ theorem exists_mem_range_norm_le_ae_floer_add (hp : 2 < p) (hpt : p ≠ ∞)
 `C^ℓ` and `K_s`, `K_t` jointly `C^(ℓ+1)`, `1 ≤ ℓ`, whose derivatives in the target point are `J'`
 and, for the zeroth-order term, `G'`; so does the differentiability of their Hamiltonian vector
 fields. -/
-theorem newton_hypotheses_of_contDiff (ω : SymplecticForm V) {ℓ : ℕ∞} (hℓ : 1 ≤ ℓ)
+theorem continuous_uncurry_floerData_and_differentiableAt_hamiltonianVectorField_of_contDiff
+    (ω : SymplecticForm V) {ℓ : ℕ∞} (hℓ : 1 ≤ ℓ)
     {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ}
     {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
     (hJ : ContDiff ℝ ℓ fun y : (ℝ × ℝ) × V ↦ J y.1 y.2)

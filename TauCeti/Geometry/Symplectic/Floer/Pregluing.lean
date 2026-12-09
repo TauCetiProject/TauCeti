@@ -14,8 +14,7 @@ import Mathlib.Topology.Instances.Real.Lemmas
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
 import TauCeti.Analysis.Sobolev.Strip.Basic
-import TauCeti.Analysis.SpecialFunctions.Exp.Limits
-import TauCeti.Topology.UniformSpace.UniformConvergence.Rate
+import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
 
 /-!
 # Pre-gluing Floer cylinders broken at an orbit
@@ -83,7 +82,7 @@ which needs the error `F(w_R)` to be small. This file proves that it is.
   (`TauCeti.SymplecticForm.exists_eventually_eLpNorm_indicator_floerOperator_preglue_le`). In
   particular the error lies in `Lᵖ` (`TauCeti.SymplecticForm.`
   `exists_eventually_memLp_and_eLpNorm_floerOperator_preglue_le_of_floerOperator_eq_zero`), by
-  `TauCeti.Floer.exists_eventually_memLp_and_toReal_eLpNorm_le`. This is the form of the error
+  `TauCeti.exists_eventually_memLp_and_toReal_eLpNorm_le`. This is the form of the error
   that the Newton iteration in `W^{1,p}` consumes. The error is
   measurable because the Floer operator of a continuous map is
   (`TauCeti.SymplecticForm.aestronglyMeasurable_floerOperator`).
@@ -504,43 +503,6 @@ theorem exists_eventually_forall_norm_fderiv_preglue_le {X : ℝ → V}
       exact mul_le_mul ((hBc _).trans (le_max_left _ _))
         ((hs₂ (ζ.1 - 2 * R) (by linarith) ζ.2 hζ₂).trans (hCe (by nlinarith)))
         (norm_nonneg _) (le_max_right _ _)
-
-/-- Maps `u` and `v` that converge in `C¹` to a loop `x` with `t`-derivatives `L t`, at the rates
-`C e^{-κ s}` as `s → +∞` and `C e^{κ s}` as `s → -∞` for `κ > 0`, converge uniformly in `t`,
-together with their derivatives. These are the end hypotheses of the linear gluing estimates, such
-as `TauCeti.SymplecticForm.eventually_exists_rightInverse_floerSobolevOperator_preglue`. -/
-theorem tendstoUniformly_ends_of_exp
-    {x : ℝ → V} {L : ℝ → ℝ × ℝ →L[ℝ] V} {u v : ℝ × ℝ → V} {C κ : ℝ} (hκ : 0 < κ)
-    (hux : ∀ᶠ s in atTop, ∀ t, ‖u (s, t) - x t‖ ≤ C * Real.exp (-(κ * s)))
-    (hdux : ∀ᶠ s in atTop, ∀ t, ‖fderiv ℝ u (s, t) - L t‖ ≤ C * Real.exp (-(κ * s)))
-    (hvx : ∀ᶠ s in atBot, ∀ t, ‖v (s, t) - x t‖ ≤ C * Real.exp (κ * s))
-    (hdvx : ∀ᶠ s in atBot, ∀ t, ‖fderiv ℝ v (s, t) - L t‖ ≤ C * Real.exp (κ * s)) :
-    TendstoUniformly (fun s t ↦ u (s, t)) x atTop ∧
-      TendstoUniformly (fun s t ↦ fderiv ℝ u (s, t)) L atTop ∧
-      TendstoUniformly (fun s t ↦ v (s, t)) x atBot ∧
-      TendstoUniformly (fun s t ↦ fderiv ℝ v (s, t)) L atBot :=
-  have hexp := Real.tendsto_const_mul_exp_neg_mul_atTop C hκ
-  have hexp' := Real.tendsto_const_mul_exp_mul_atBot C hκ
-  ⟨tendstoUniformly_of_eventually_norm_sub_le hexp hux,
-    tendstoUniformly_of_eventually_norm_sub_le hexp hdux,
-    tendstoUniformly_of_eventually_norm_sub_le hexp' hvx,
-    tendstoUniformly_of_eventually_norm_sub_le hexp' hdvx⟩
-
-omit [NormedSpace ℝ V] in
-/-- If, for every large gluing parameter `R`, the `Lᵖ` norms of `F_R` are at most `C' e^{-κ R}` for
-every `1 ≤ p ≤ ∞` with the same constant, then for every large `R` the map `F_R` lies in each such
-`Lᵖ`, with real `Lᵖ` norm at most `C'' e^{-κ R}`. This is the form of the pre-gluing error that the
-Newton iteration in `W^{1,p}` consumes. -/
-theorem exists_eventually_memLp_and_toReal_eLpNorm_le {μ : Measure (ℝ × ℝ)}
-    {F : ℝ → ℝ × ℝ → V} {C' κ : ℝ}
-    (hF : ∀ᶠ R in atTop, ∀ p : ℝ≥0∞, 1 ≤ p →
-      eLpNorm (F R) p μ ≤ ENNReal.ofReal (C' * Real.exp (-(κ * R)))) :
-    ∃ C'', ∀ᶠ R in atTop, ∀ p : ℝ≥0∞, 1 ≤ p →
-      MemLp (F R) p μ ∧ (eLpNorm (F R) p μ).toReal ≤ C'' * Real.exp (-(κ * R)) := by
-  refine ⟨max C' 0, hF.mono fun R hR p hp ↦ ?_⟩
-  have hle := (hR p hp).trans (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right
-    (le_max_left C' 0) (Real.exp_pos _).le))
-  exact ⟨hle.trans_lt ENNReal.ofReal_lt_top, ENNReal.toReal_le_of_le_ofReal (by positivity) hle⟩
 
 end Floer
 
@@ -973,7 +935,7 @@ theorem exists_eventually_memLp_and_eLpNorm_floerOperator_preglue_le_of_floerOpe
         C' * Real.exp (-(κ * R)) := by
   obtain ⟨_, hC'⟩ := ω.exists_eventually_eLpNorm_floerOperator_preglue_le_of_floerOperator_eq_zero
     hH hJ hx hκ huc hvc hud hu hdu hvd hv hdv huF hvF
-  exact exists_eventually_memLp_and_toReal_eLpNorm_le hC'
+  exact exists_eventually_memLp_and_toReal_eLpNorm_le hC' (.of_forall fun _ ↦ (Real.exp_pos _).le)
 
 end SymplecticForm
 

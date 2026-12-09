@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Newton
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Regularity
+import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
+import TauCeti.Topology.UniformSpace.UniformConvergence.Rate
 
 /-!
 # Gluing cylinders with domain-dependent Floer data
@@ -63,7 +65,8 @@ The gluing theorems for the cylindrical datum `K = H_t dt`,
 `TauCeti.SymplecticForm.exists_eventually_exists_floerOperator_eq_zero_preglue` in
 `TauCeti.Geometry.Symplectic.Floer.Pregluing.Gluing`, are the case of constant data. Both take
 the continuity hypotheses of the Newton iteration for data of class `C^ℓ` from
-`TauCeti.SymplecticForm.newton_hypotheses_of_contDiff` in
+`TauCeti.SymplecticForm.`
+`continuous_uncurry_floerData_and_differentiableAt_hamiltonianVectorField_of_contDiff` in
 `TauCeti.Geometry.Symplectic.Floer.Sobolev.Newton`. The uniqueness of the glued solutions near
 `w_R`, and the identification of every solution near the broken configuration with one of them,
 are not treated here.
@@ -186,7 +189,8 @@ theorem exists_eventually_memLp_and_eLpNorm_floerOperator_preglue_le_of_eventual
   -- The error of the cylindrical datum on the neck is `O(e^{-κ R})` in `Lᵖ`.
   obtain ⟨C', hC'⟩ := ω.exists_eventually_eLpNorm_indicator_floerOperator_preglue_le hH hJ hx hκ
     huc hvc hud hux hdux hvd hvx hdvx
-  refine exists_eventually_memLp_and_toReal_eLpNorm_le (C' := C') ?_
+  refine exists_eventually_memLp_and_toReal_eLpNorm_le (C := C') ?_
+    (.of_forall fun _ ↦ (Real.exp_pos _).le)
   -- The error is the cylindrical one on the neck, extended by zero.
   filter_upwards [hC', eventually_forall_floerOperator_preglue_eq_indicator_of_eventually_eq
     (x := x) hdu hdv hgu hgv huF hvF] with R hR hEq p hp
@@ -368,8 +372,8 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglue_of_eventually_eq
       _ ≤ _ := add_le_add_left hℓ' 1
   -- The continuity hypotheses of the Newton iteration follow from the smoothness of the data.
   have hN := (hgs.and (hgJ.and hgG)).mono fun R ⟨⟨hJs, hKs, hKt⟩, hJR, hGR⟩ ↦
-    newton_hypotheses_of_contDiff ω hℓ hJs hKs hKt (fun z y ↦ (hJR z y).2.1)
-      (fun z y ↦ (hGR z y).1)
+    continuous_uncurry_floerData_and_differentiableAt_hamiltonianVectorField_of_contDiff
+      ω hℓ hJs hKs hKt (fun z y ↦ (hJR z y).2.1) (fun z y ↦ (hGR z y).1)
   obtain ⟨C', hC'⟩ := ω.exists_eventually_exists_norm_le_ae_floer_preglue_add_of_eventually_eq hp
     hpt (hJ.of_le hℓ') (hH.of_le h2) hJp hHp hx hxp (hu.of_le hℓ') (hv.of_le hℓ') hκ hux hdux hvx
     hdvx huB hvB hdu hdv hgu hgv huF hvF hQu hQv (hN.mono fun _ h ↦ h.1) hgJ hgJ'L hgG hgG'L

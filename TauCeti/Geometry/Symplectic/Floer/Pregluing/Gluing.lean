@@ -12,6 +12,7 @@ import TauCeti.Analysis.Sobolev.Cylinder.Regularity
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Regularity
 import TauCeti.Topology.Instances.Real.Periodic
+import TauCeti.Topology.UniformSpace.UniformConvergence.Rate
 
 /-!
 # Gluing broken Floer cylinders
@@ -102,7 +103,7 @@ norm at most `r / 2`, the identification of the kernel directions with the gluin
 the translations, and the boundary of the one-dimensional moduli spaces are not treated here.
 
 The inputs on the ends are exponential rates of `C¹` convergence to `x`;
-`TauCeti.Floer.tendstoUniformly_ends_of_exp` turns them into the uniform convergence in `t` that
+`TauCeti.tendstoUniformly_ends_of_exp` turns them into the uniform convergence in `t` that
 the linear estimates of `TauCeti.SymplecticForm` take.
 
 ## References
@@ -177,9 +178,10 @@ private theorem exists_floer_hypotheses_preglue (ω : SymplecticForm V) {J : ℝ
     rw [funext (floerZerothOrder_cylindrical ω J H z)]
     exact hG' z.2 y
   -- The continuity and differentiability hypotheses are those of `C¹` data.
-  obtain ⟨⟨hJc, hGc, hJ'c, hG'c⟩, hX⟩ := ω.newton_hypotheses_of_contDiff (ℓ := 1) le_rfl
-    (J' := fun z ↦ J' z.2) (hJ.comp (hpt₂.of_le le_top)) contDiff_const
-    ((hH.of_le (by norm_num)).comp (contDiff_snd.prodMap contDiff_id)) (fun z y ↦ hJ' z.2 y) hG
+  obtain ⟨⟨hJc, hGc, hJ'c, hG'c⟩, hX⟩ :=
+    ω.continuous_uncurry_floerData_and_differentiableAt_hamiltonianVectorField_of_contDiff
+      (ℓ := 1) le_rfl (J' := fun z ↦ J' z.2) (hJ.comp (hpt₂.of_le le_top)) contDiff_const
+      ((hH.of_le (by norm_num)).comp (contDiff_snd.prodMap contDiff_id)) (fun z y ↦ hJ' z.2 y) hG
   have hB : 0 ≤ B := (norm_nonneg _).trans (huB 0)
   refine ⟨2 * B + 3 * Bx, by positivity, hJc, hGc, hJ'c, hG'c, hG, fun y ↦ (hX 0 y).1,
     fun t y ↦ (hX (0, t) y).2, fun R ↦ ⟨?_, fun z ↦
