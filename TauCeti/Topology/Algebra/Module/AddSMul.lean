@@ -49,4 +49,17 @@ theorem eventually_nhdsGT_forall_Icc_smul_mem {R E : Type*} [Semiring R] [Linear
   filter_upwards [Ioo_mem_nhdsGT hb] with σ hσ τ hτ
   exact hbs ⟨hτ.1, hτ.2.trans_lt hσ.2⟩
 
+/-- A curve `c` with `(c s - x) / s → d` as `s → 0⁺` tends to `x`, since
+`c s - x = s • ((c s - x) / s)`. -/
+theorem tendsto_of_tendsto_inv_smul_sub {𝕜 V : Type*} [DivisionRing 𝕜] [PartialOrder 𝕜]
+    [TopologicalSpace 𝕜] [AddCommGroup V] [TopologicalSpace V] [ContinuousAdd V] [Module 𝕜 V]
+    [ContinuousSMul 𝕜 V] {c : 𝕜 → V} {x d : V}
+    (hd : Tendsto (fun s ↦ s⁻¹ • (c s - x)) (𝓝[>] 0) (𝓝 d)) : Tendsto c (𝓝[>] 0) (𝓝 x) := by
+  have h0 : Tendsto (fun s : 𝕜 ↦ s • (s⁻¹ • (c s - x)) + x) (𝓝[>] 0) (𝓝 ((0 : 𝕜) • d + x)) :=
+    ((tendsto_nhdsWithin_of_tendsto_nhds tendsto_id).smul hd).add_const x
+  rw [zero_smul, zero_add] at h0
+  refine h0.congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with s (hs : 0 < s)
+  rw [smul_inv_smul₀ hs.ne', sub_add_cancel]
+
 end TauCeti
