@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
+public import Mathlib.RingTheory.RingHomProperties
 import Mathlib.RingTheory.Flat.Equalizer
+import TauCeti.RingTheory.TensorProduct.Descent
 
 /-!
 # Flat base change of coinvariant algebras
@@ -16,6 +18,14 @@ For a closed subgroup `N` of an affine group `G`, the algebra of functions invar
 right translation by `N` commutes with flat extension of scalars. No normality, finite-type,
 or smoothness assumption is needed. This compares the candidate coordinate algebra of `G/N`
 with the corresponding candidate after extending the ground field.
+
+Two consequences describe the inclusion `O(G)^N ↪ O(G)` after extension of scalars. A property
+of this inclusion that is stable under base change, such as faithful flatness or finite
+presentation, passes to the inclusion of the invariants of the scalar-extended subgroup
+(`TauCeti.CommHopfAlgCat.property_val_coinvariants_baseChangeHopfIdeal`). If `N` is the fibre
+of `G → Spec O(G)^N` over the identity coset, then so is its scalar extension
+(`TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_toIdeal_eq_span_coinvariants_counit_eq_zero`); this
+needs no flatness.
 
 ## References
 
@@ -155,6 +165,49 @@ theorem coinvariants_baseChangeHopfIdeal [Module.Flat R S] (I : HopfIdeal R H) :
   · rintro ⟨x, rfl⟩
     exact (coe_coinvariantsBaseChangeEquiv I x) ▸ (coinvariantsBaseChangeEquiv I x).property
 
+/-- A scalar multiple of an invariant function is invariant after extension of scalars. No
+flatness is needed for this inclusion. -/
+theorem tmul_mem_coinvariants_baseChangeHopfIdeal (I : HopfIdeal R H) (s : S) {h : H}
+    (hh : h ∈ I.coinvariants) :
+    s ⊗ₜ[R] h ∈ (baseChangeHopfIdeal (K := S) I).coinvariants := by
+  rw [coinvariants_baseChange_eq_equalizer, AlgHom.mem_equalizer]
+  simpa using congrArg (s ⊗ₜ[R] ·) (HopfIdeal.mem_coinvariants_iff.mp hh)
+
+/-- If a closed subgroup is cut out by its invariant functions vanishing at the identity, then so
+is its scalar extension: the fibre of `G → Spec O(G)^N` over the identity coset commutes with
+extension of scalars. -/
+theorem baseChangeHopfIdeal_toIdeal_eq_span_coinvariants_counit_eq_zero (I : HopfIdeal R H)
+    (hI : I.toIdeal = Ideal.span {h | h ∈ I.coinvariants ∧ Coalgebra.counit (R := R) h = 0}) :
+    (baseChangeHopfIdeal (K := S) I).toIdeal =
+      Ideal.span {z | z ∈ (baseChangeHopfIdeal (K := S) I).coinvariants ∧
+        Coalgebra.counit (R := S) z = 0} := by
+  refine le_antisymm ?_ (HopfIdeal.span_coinvariants_counit_eq_zero_le _)
+  rw [baseChangeHopfIdeal_toIdeal, hI, Ideal.map_span, Ideal.span_le]
+  rintro _ ⟨h, ⟨hh, h0⟩, rfl⟩
+  exact Ideal.subset_span ⟨tmul_mem_coinvariants_baseChangeHopfIdeal I 1 hh, by simp [h0]⟩
+
 end
+
+section Property
+
+variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S] [Module.Flat R S]
+  {H : _root_.CommHopfAlgCat.{u} R}
+
+/-- A property of ring maps that respects isomorphisms and is stable under base change passes
+from the inclusion of the invariant functions to the inclusion of the invariant functions after a
+flat extension of scalars. -/
+theorem property_val_coinvariants_baseChangeHopfIdeal
+    {P : ∀ {A B : Type u} [CommRing A] [CommRing B], (A →+* B) → Prop}
+    (hiso : RingHom.RespectsIso P) (hbase : RingHom.IsStableUnderBaseChange P)
+    (I : HopfIdeal R H) (h : P I.coinvariants.val.toRingHom) :
+    P (baseChangeHopfIdeal (K := S) I).coinvariants.val.toRingHom := by
+  have he : (baseChangeHopfIdeal (K := S) I).coinvariants.val.toRingHom =
+      (Algebra.TensorProduct.map (AlgHom.id R S) I.coinvariants.val).toRingHom.comp
+        (coinvariantsBaseChangeEquiv (S := S) I).symm.toRingEquiv.toRingHom :=
+    RingHom.ext fun z ↦ (map_coinvariantsBaseChangeEquiv_symm I z).symm
+  rw [he]
+  exact hiso.2 _ _ (hbase.tensorProduct_map I.coinvariants.val h)
+
+end Property
 
 end TauCeti.CommHopfAlgCat

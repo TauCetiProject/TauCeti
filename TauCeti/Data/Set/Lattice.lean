@@ -108,4 +108,15 @@ theorem sUnion_sep_subset_eq_inter {α : Type*} {s : Set α} {𝒞 : Set (Set α
   refine ⟨fun ⟨t, ⟨ht𝒞, hts⟩, hxt⟩ ↦ ⟨hts hxt, ⟨t, ht𝒞, hxt⟩⟩, fun ⟨hxs, t, ht𝒞, hxt⟩ ↦ ?_⟩
   exact ⟨t, ⟨ht𝒞, (h t ht𝒞).resolve_right fun hd ↦ disjoint_left.1 hd hxt hxs⟩, hxt⟩
 
+/-- Removing an indexed family of sets from `s` only requires the members that meet `s`. -/
+theorem sdiff_iUnion_subtype_inter_nonempty {α ι : Type*} (s : Set α) (t : ι → Set α) :
+    s \ (⋃ i : {i | (t i ∩ s).Nonempty}, t i) = s \ ⋃ i, t i := by
+  ext x
+  simp only [mem_sdiff, mem_iUnion]
+  constructor
+  · rintro ⟨hx, havoid⟩
+    exact ⟨hx, fun ⟨i, hi⟩ => havoid ⟨⟨i, x, hi, hx⟩, hi⟩⟩
+  · rintro ⟨hx, havoid⟩
+    exact ⟨hx, fun ⟨i, hi⟩ => havoid ⟨i.val, hi⟩⟩
+
 end TauCeti

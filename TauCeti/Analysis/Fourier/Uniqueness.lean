@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.AddCircle
-import TauCeti.MeasureTheory.Function.AEEqOfIntegralContinuous
+import TauCeti.MeasureTheory.Function.AEEqOfIntegral.Continuous
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 
 /-!

@@ -449,6 +449,13 @@ theorem alternatingFormInner_comm {k : ℕ} (α β : V [⋀^Fin k]→L[ℝ] ℝ)
     alternatingFormInner V k α β = alternatingFormInner V k β α := by
   rw [alternatingFormInner_apply, alternatingFormInner_apply, real_inner_comm]
 
+/-- The inner product of forms scales by the square of a common scalar:
+`⟨c • α, c • β⟩ = c² ⟨α, β⟩`. -/
+theorem alternatingFormInner_smul_smul {k : ℕ} (c : ℝ) (α β : V [⋀^Fin k]→L[ℝ] ℝ) :
+    alternatingFormInner V k (c • α) (c • β) = c ^ 2 * alternatingFormInner V k α β := by
+  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul]
+  ring
+
 /-- The inner product of forms is positive semidefinite. -/
 theorem alternatingFormInner_self_nonneg {k : ℕ} (α : V [⋀^Fin k]→L[ℝ] ℝ) :
     0 ≤ alternatingFormInner V k α α := by

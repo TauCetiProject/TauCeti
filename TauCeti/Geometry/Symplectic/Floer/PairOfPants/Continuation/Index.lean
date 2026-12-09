@@ -8,7 +8,9 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Continuation.End
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing.Index
+import TauCeti.Analysis.Sobolev.Conformal.BandChart.Restriction
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Linearization
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
 import TauCeti.MeasureTheory.Function.Holder
 
 /-!
@@ -285,8 +287,9 @@ private theorem memLp_and_ae_norm_floerConformalJetCoeff_preglueEnd_continuation
   · have hζ : 0 < ((positiveEndCoord q z).1, Int.fract (positiveEndCoord q z).2).1 := by
       dsimp only; linarith
     rw [← positiveEndChart_endBandCoord q (Puncture.ne_endCenter hz q), endBandCoord_apply]
-    refine (norm_le_two_mul_norm_comp_transferCoeff_one q
-      ((positiveEndCoord q z).1, Int.fract (positiveEndCoord q z).2) _).trans ?_
+    refine ((positiveEndBandChart q).norm_le_two_mul_norm_comp_transferCoeff_one
+      (one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q
+        ((positiveEndCoord q z).1, Int.fract (positiveEndCoord q z).2)) _).trans ?_
     rw [ω.floerConformalJetCoeff_pairOfPantsContinuationPerturbation_preglueEnd_comp_transferCoeff
       (hG q) (hH q) hGq hHq hT₀ hJeq hvp hux hvx hR (by dsimp only; linarith)
       ((hw.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds

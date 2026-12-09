@@ -149,12 +149,20 @@ It also records the quadratic absorption bound `S ≤ ((M + B) / q + 1) * P` fro
   `0 ≤ a + k * b ≤ c`.
 * `TauCeti.le_div_of_mul_sq_le_mul`: `x ≤ F / C` from `C x² ≤ F x` for `0 < C`, `0 ≤ F` and
   `0 ≤ x`, the last step of an energy estimate.
+* `TauCeti.le_div_of_mul_sq_le`: `N ≤ Q * D / c` from `c G² ≤ D N` and `N² ≤ Q G²` for `0 < c` and
+  `0 ≤ Q, D, N`, the arithmetic of a Lipschitz estimate.
 * `TauCeti.strictMonoOn_add_inv`: the sum of an element and its inverse increases on `Set.Ici 1`.
 -/
 
 public section
 
 namespace TauCeti
+
+/-- For `0 < p ≤ q` and `2 ≤ q²`, the ratio `q / (q² - 1)` is at most `2 / p`. -/
+theorem div_sq_sub_one_le_two_div {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    {p q : K} (hp : 0 < p) (hpq : p ≤ q) (hq : 2 ≤ q ^ 2) : q / (q ^ 2 - 1) ≤ 2 / p := by
+  apply (div_le_div_iff₀ (by linarith) hp).mpr
+  nlinarith only [mul_le_mul_of_nonneg_right hpq (hp.le.trans hpq), hq]
 
 /-- If `q S² ≤ B P² + M S P` with `q > 0` and `B, M, P ≥ 0`, then `S ≤ ((M + B) / q + 1) P`. -/
 theorem le_mul_of_mul_sq_le {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α]
@@ -678,6 +686,15 @@ theorem le_div_of_mul_sq_le_mul {K : Type*} [Field K] [LinearOrder K] [IsStrictO
   · positivity
   · rw [le_div_iff₀ hC]
     nlinarith
+
+/-- The arithmetic of a Lipschitz estimate: if `c > 0`, `Q, D, N ≥ 0`, `c G² ≤ D N` and
+`N² ≤ Q G²`, then `N ≤ Q D / c`. -/
+theorem le_div_of_mul_sq_le {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    {c G D N Q : K} (hc : 0 < c) (hQ : 0 ≤ Q) (hD : 0 ≤ D) (hN : 0 ≤ N)
+    (hmono : c * G ^ 2 ≤ D * N) (hnorm : N ^ 2 ≤ Q * G ^ 2) : N ≤ Q * D / c :=
+  -- `c N² ≤ c Q G² ≤ Q D N`.
+  le_div_of_mul_sq_le_mul hc (mul_nonneg hQ hD) hN <| by
+    nlinarith [mul_le_mul_of_nonneg_left hnorm hc.le, mul_le_mul_of_nonneg_left hmono hQ]
 
 /-- The truncation `w / (1 + ε w)` of `w ≥ 0`, `ε ≥ 0`, is nonnegative. -/
 theorem div_one_add_mul_nonneg {α : Type*} [Semifield α] [LinearOrder α] [IsStrictOrderedRing α]

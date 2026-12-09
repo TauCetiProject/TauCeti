@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Module.Dual.Basic
 
@@ -22,6 +23,8 @@ is `α ‖v‖ ≤ ‖(A v).comp Y.subtypeL‖` for every `v ∈ X`.
 
 ## Main results
 
+* `ContinuousLinearMap.sub_mul_norm_le_norm_starProjection_of_le_re_inner`: a test operator
+  gives a discrete inf-sup bound on a real or complex inner product space.
 * `ContinuousLinearMap.bijective_restrict_iff`: for finite-dimensional `X` and `Y`, the discrete
   problem is uniquely solvable for all data if and only if `X` and `Y` have the same dimension and
   the discrete inf-sup condition holds with some `α > 0`.
@@ -127,5 +130,41 @@ theorem infSup_restrict_of_coercive (B : V →L[ℝ] StrongDual ℝ V) (X : Subm
   mul_norm_le_norm_of_mul_sq_le (by simpa using hB v)
 
 end Real
+
+section InnerProductSpace
+
+open scoped InnerProductSpace
+
+variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+
+/-- **A discrete inf-sup bound from a test operator.** Let `α ‖v‖² ≤ re ⟪v - C v, B v⟫` for all
+`v`, and let `P` be the orthogonal projection onto a subspace `X`. Then for `v ∈ X`,
+`(α - ‖(P - 1) C‖ ‖B‖) ‖v‖ ≤ ‖1 - C‖ ‖P B v‖`. -/
+theorem sub_mul_norm_le_norm_starProjection_of_le_re_inner (B C : H →L[𝕜] H)
+    (X : Submodule 𝕜 H) [X.HasOrthogonalProjection] {α : ℝ}
+    (hC : ∀ v, α * ‖v‖ ^ 2 ≤ RCLike.re ⟪v - C v, B v⟫_𝕜) {v : H} (hv : v ∈ X) :
+    (α - ‖(X.starProjection - 1) ∘L C‖ * ‖B‖) * ‖v‖ ≤ ‖1 - C‖ * ‖X.starProjection (B v)‖ := by
+  -- The projected test vector differs from `v - C v` by `((P - 1) ∘L C) v`.
+  have hsplit : v - C v = X.starProjection (v - C v) + ((X.starProjection - 1) ∘L C) v := by
+    simp [Submodule.starProjection_eq_self_iff.2 hv]
+  have h1 : RCLike.re ⟪X.starProjection (v - C v), B v⟫_𝕜 ≤
+      ‖1 - C‖ * ‖v‖ * ‖X.starProjection (B v)‖ := by
+    rw [Submodule.inner_starProjection_left_eq_right]
+    refine (RCLike.re_le_norm _).trans ((norm_inner_le_norm _ _).trans ?_)
+    gcongr
+    exact (1 - C).le_opNorm v
+  have h2 : RCLike.re ⟪((X.starProjection - 1) ∘L C) v, B v⟫_𝕜 ≤
+      ‖(X.starProjection - 1) ∘L C‖ * ‖v‖ * (‖B‖ * ‖v‖) := by
+    refine (RCLike.re_le_norm _).trans ((norm_inner_le_norm _ _).trans ?_)
+    gcongr <;> exact le_opNorm _ _
+  have h := hC v
+  rw [hsplit, inner_add_left, map_add] at h
+  rcases (norm_nonneg v).eq_or_lt with hv0 | hv0
+  · rw [← hv0, mul_zero]
+    positivity
+  · refine le_of_mul_le_mul_right ?_ hv0
+    linarith
+
+end InnerProductSpace
 
 end ContinuousLinearMap

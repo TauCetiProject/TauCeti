@@ -866,16 +866,21 @@ variable {S T M M' : Type*} [Ring S] [Ring T]
   {σ : S →+* T} {σ' : T →+* S} [RingHomInvPair σ σ'] [RingHomInvPair σ' σ]
   {d : M →ₗ[S] M} {e : M' →ₗ[T] M'}
 
+/-- A semilinear equivalence `f` intertwines `d` with `e` exactly when its inverse intertwines `e`
+with `d`. -/
+@[simp]
+theorem symm_comp_eq_comp_symm_iff (f : M ≃ₛₗ[σ] M') :
+    f.symm.toLinearMap ∘ₛₗ e = d ∘ₛₗ f.symm.toLinearMap ↔
+      f.toLinearMap ∘ₛₗ d = e ∘ₛₗ f.toLinearMap := by
+  rw [LinearEquiv.toLinearMap_symm_comp_eq, ← LinearMap.comp_assoc,
+    LinearEquiv.eq_comp_toLinearMap_symm, eq_comm]
+
 /-- A semilinear equivalence `f` with `f ∘ d = e ∘ f` induces an equivalence of the homologies
 of the square-zero endomorphisms `d` and `e`. -/
 noncomputable def homologyEquiv (f : M ≃ₛₗ[σ] M') (hd : d ∘ₗ d = 0) (he : e ∘ₗ e = 0)
     (hf : f.toLinearMap ∘ₛₗ d = e ∘ₛₗ f.toLinearMap) : d.homology hd ≃ₛₗ[σ] e.homology he :=
-  have hf' : f.symm.toLinearMap ∘ₛₗ e = d ∘ₛₗ f.symm.toLinearMap := by
-    ext m'
-    apply f.injective
-    simpa using (congr($hf (f.symm m'))).symm
   LinearEquiv.ofLinearMap (LinearMap.homologyMap f.toLinearMap hd he hf)
-    (LinearMap.homologyMap f.symm.toLinearMap he hd hf')
+    (LinearMap.homologyMap f.symm.toLinearMap he hd (f.symm_comp_eq_comp_symm_iff.2 hf))
     (by ext z; simp) (by ext z; simp)
 
 /-- The equivalence of homologies sends the class of a cycle `z` to the class of `f z`. -/
@@ -886,6 +891,16 @@ theorem homologyEquiv_mk (f : M ≃ₛₗ[σ] M') (hd : d ∘ₗ d = 0) (he : e 
       Submodule.Quotient.mk
         ⟨f z, LinearMap.map_mem_ker_of_comp_eq (d := d) (e := e) f.toLinearMap hf z.property⟩ :=
   LinearMap.homologyMap_mk f.toLinearMap hd he hf z
+
+/-- The inverse of the equivalence of homologies sends the class of a cycle `z` to the class of
+`f⁻¹ z`. -/
+@[simp]
+theorem homologyEquiv_symm_mk (f : M ≃ₛₗ[σ] M') (hd : d ∘ₗ d = 0) (he : e ∘ₗ e = 0)
+    (hf : f.toLinearMap ∘ₛₗ d = e ∘ₛₗ f.toLinearMap) (z : LinearMap.ker e) :
+    (f.homologyEquiv hd he hf).symm (Submodule.Quotient.mk z) =
+      Submodule.Quotient.mk ⟨f.symm z, LinearMap.map_mem_ker_of_comp_eq (d := e) (e := d)
+        f.symm.toLinearMap (f.symm_comp_eq_comp_symm_iff.2 hf) z.property⟩ :=
+  LinearMap.homologyMap_mk f.symm.toLinearMap he hd (f.symm_comp_eq_comp_symm_iff.2 hf) z
 
 /-- As a function, the equivalence of homologies induced by `f` is the map induced by `f` on
 homology. -/

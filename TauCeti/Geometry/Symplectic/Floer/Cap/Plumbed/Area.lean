@@ -406,35 +406,6 @@ section Away
 
 variable {M : Type*} {q : Puncture} {L : ℝ} {u : ℝ × ℝ → M}
 
-/-- On the part `s ≥ 0` of another input end `r` the receiving half is `u`. -/
-private theorem plumbedReceivingMap_endChart_of_ne (hq : q ≠ inf) (hL : 2 < L) {r : Puncture}
-    (hr : r ≠ inf) (hrq : r ≠ q) {z : ℝ × ℝ} (hz : 0 ≤ z.1) :
-    plumbedReceivingMap q L u (endChart r z) = u (endChart r z) := by
-  rw [plumbedReceivingMap_eq_of_le (u := u)]
-  rw [equivRealProdCLM_symm_endChart]
-  have h₁ := endRadius_le_half hr (x := (Complex.equivRealProdCLM.symm z).re) (by simpa using hz)
-  have h₂ := endRadius_le_half hq (x := L / 2 - 1) (by linarith)
-  have := one_sub_norm_sub_endCenter_le hr hq hrq.symm
-    (r.cylindricalEndLift (Complex.equivRealProdCLM.symm z))
-  linarith [norm_cylindricalEndLift_sub_endCenter r (Complex.equivRealProdCLM.symm z)]
-
-/-- On the part `s ≥ 0` of the output end, read as `(s, t) ↦ φ_∞(-s, t)`, the receiving half is
-`u`. -/
-private theorem plumbedReceivingMap_endChart_inf (hq : q ≠ inf) (hL : 2 < L) {z : ℝ × ℝ}
-    (hz : 0 ≤ z.1) :
-    plumbedReceivingMap q L u (endChart inf (-z.1, z.2)) = u (endChart inf (-z.1, z.2)) := by
-  rw [plumbedReceivingMap_eq_of_le (u := u)]
-  rw [equivRealProdCLM_symm_endChart]
-  have hd := two_mul_exp_le_norm_cylindricalEndLift_inf (R := 0)
-    (z := Complex.equivRealProdCLM.symm (-z.1, z.2)) (by simpa using hz)
-  have h₂ := endRadius_le_half hq (x := L / 2 - 1) (by linarith)
-  have h₃ := norm_sub_norm_le (inf.cylindricalEndLift (Complex.equivRealProdCLM.symm (-z.1, z.2)))
-    q.endCenter
-  have h₄ : ‖q.endCenter‖ ≤ 1 := by cases q <;> norm_num
-  simp only [mul_zero, Real.exp_zero, mul_one] at hd
-  linarith
-
-
 /-- Near the core `S₀` of the receiving pair of pants the receiving half is `u`. -/
 private theorem eqOn_plumbedReceivingMap (hq : q ≠ inf) (hL : 4 < L) :
     ∃ O : Set (ℝ × ℝ), IsOpen O ∧ Complex.equivRealProdCLM.symm ⁻¹' truncation 0 ⊆ O ∧
@@ -908,8 +879,9 @@ theorem area_glue₃_plumbedSphereHomLeft (hL : 4 < L)
       {z | 0 < z.1} := fun z hz ↦ plumbedReceivingMap_endChart_of_ne (by decide) (by linarith)
     (by decide) (by decide) (le_of_lt hz)
   have hEq : EqOn (fun z : ℝ × ℝ ↦ plumbedReceivingMap zero L u (endChart inf (-z.1, z.2)))
-      (fun z : ℝ × ℝ ↦ u (endChart inf (-z.1, z.2))) {z | 0 < z.1} := fun z hz ↦
-    plumbedReceivingMap_endChart_inf (by decide) (by linarith) (le_of_lt hz)
+      (fun z : ℝ × ℝ ↦ u (endChart inf (-z.1, z.2))) {z | 0 < z.1} := fun z (hz : 0 < z.1) ↦
+    plumbedReceivingMap_endChart_inf
+      (le_min (by linarith) (by linarith) : -z.1 ≤ min 0 (L / 2 - 1))
   obtain ⟨hsrc₃', hconv₃'⟩ := source_and_conv_of_eqOn hEq₁ hsrc₃ hconv₃
   obtain ⟨hsrc', hconv'⟩ := source_and_conv_of_eqOn hEq hsrc hconv
   obtain ⟨hint₀, hneckArea⟩ := integrableOn_and_setIntegral_comp_endChart_plumbedReceivingMap hu₁
@@ -1088,8 +1060,9 @@ theorem area_glue₃_plumbedSphereHomRight (hL : 4 < L)
       {z | 0 < z.1} := fun z hz ↦ plumbedReceivingMap_endChart_of_ne (by decide) (by linarith)
     (by decide) (by decide) (le_of_lt hz)
   have hEq : EqOn (fun z : ℝ × ℝ ↦ plumbedReceivingMap one L u (endChart inf (-z.1, z.2)))
-      (fun z : ℝ × ℝ ↦ u (endChart inf (-z.1, z.2))) {z | 0 < z.1} := fun z hz ↦
-    plumbedReceivingMap_endChart_inf (by decide) (by linarith) (le_of_lt hz)
+      (fun z : ℝ × ℝ ↦ u (endChart inf (-z.1, z.2))) {z | 0 < z.1} := fun z (hz : 0 < z.1) ↦
+    plumbedReceivingMap_endChart_inf
+      (le_min (by linarith) (by linarith) : -z.1 ≤ min 0 (L / 2 - 1))
   obtain ⟨hsrc₁', hconv₁'⟩ := source_and_conv_of_eqOn hEq₀ hsrc₁ hconv₁
   obtain ⟨hsrc', hconv'⟩ := source_and_conv_of_eqOn hEq hsrc hconv
   obtain ⟨hintn, hneckArea⟩ := integrableOn_and_setIntegral_comp_endChart_plumbedReceivingMap hu₁

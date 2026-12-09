@@ -22,16 +22,18 @@ import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 /-!
 # Minkowski's inequality for mixed norms and the interchange of Bochner spaces
 
-For a function `F` of two variables and exponents `p ≤ q < ∞`, **Minkowski's inequality for mixed
+For a function `F` of two variables and exponents `p ≤ q`, **Minkowski's inequality for mixed
 norms** says that taking the `Lᵖ` norm in the first variable before the `L^q` norm in the second
 gives at most the norm taken in the opposite order:
 
 `‖t ↦ ‖F (·, t)‖_{Lᵖ(μ)}‖_{L^q(ν)} ≤ ‖s ↦ ‖F (s, ·)‖_{L^q(ν)}‖_{Lᵖ(μ)}`.
 
-For s-finite measures this is `TauCeti.eLpNorm_eLpNorm_swap_le`, a consequence of Minkowski's
-integral inequality `TauCeti.lintegral_Lp_lintegral_le` applied to `‖F‖ ^ p` with exponent `q / p`.
-For arbitrary measures it holds for strongly measurable functions supported in a product of two
-sets on which the measures are s-finite (`TauCeti.eLpNorm_eLpNorm_swap_le_of_support_subset`).
+For s-finite measures this is `TauCeti.eLpNorm_eLpNorm_swap_le`. For `q < ∞` it is a consequence of
+Minkowski's integral inequality `TauCeti.lintegral_Lp_lintegral_le` applied to `‖F‖ ^ p` with
+exponent `q / p`; for `q = ∞` every section `F (x, ·)` is bounded almost everywhere by its essential
+supremum. For arbitrary measures and `q < ∞` it holds for strongly measurable functions supported
+in a product of two sets on which the measures are s-finite
+(`TauCeti.eLpNorm_eLpNorm_swap_le_of_support_subset`).
 
 Applied to finite sums of rectangle tensors, this inequality gives, for `1 ≤ p ≤ q < ∞`, arbitrary
 measure spaces `(S, μ)`, `(T, ν)` and a Banach space `X`, the continuous linear contraction
@@ -140,12 +142,38 @@ private theorem eLpNorm_eLpNorm_swap_le_of_stronglyMeasurable [ContinuousENorm �
   rw [e₄]
   exact ENNReal.rpow_le_rpow key (by positivity)
 
-/-- **Minkowski's inequality for mixed norms.** For `p ≤ q < ∞` and an almost everywhere
+/-- Minkowski's inequality for mixed norms of a strongly measurable function, with outer exponent
+`∞`: each section `F (x, ·)` is bounded almost everywhere by its essential supremum `g x`, so for
+almost every `y` the section `F (·, y)` is dominated by `g`. -/
+private theorem eLpNorm_eLpNorm_top_swap_le_of_stronglyMeasurable [ContinuousENorm ε] [SFinite μ]
+    [SFinite ν] {F : α × β → ε} (hF : StronglyMeasurable F) :
+    eLpNorm (fun y ↦ eLpNorm (fun x ↦ F (x, y)) p μ) ∞ ν ≤
+      eLpNorm (fun x ↦ eLpNorm (fun y ↦ F (x, y)) ∞ ν) p μ := by
+  set g : α → ℝ≥0∞ := fun x ↦ eLpNorm (fun y ↦ ‖F (x, y)‖ₑ) ∞ ν
+  have hg : Measurable g := hF.eNorm.eLpNorm_prod_right
+  have hgF (x : α) : eLpNorm (fun y ↦ F (x, y)) ∞ ν = g x :=
+    (eLpNorm_eNorm _ (hF.comp_measurable measurable_prodMk_left).aestronglyMeasurable).symm
+  have hbound : ∀ᵐ y ∂ν, ∀ᵐ x ∂μ, ‖F (x, y)‖ₑ ≤ g x := by
+    refine (Measure.ae_ae_comm (measurableSet_le (f := fun z : α × β ↦ ‖F z‖ₑ)
+      (g := fun z ↦ g z.1) hF.eNorm (hg.comp measurable_fst))).1 (.of_forall fun x ↦ ?_)
+    rw [← hgF, eLpNorm_exponent_top (f := fun y ↦ F (x, y))
+      (hF.comp_measurable measurable_prodMk_left).aestronglyMeasurable]
+    exact ae_le_eLpNormEssSup
+  have hlm : AEStronglyMeasurable (fun y ↦ eLpNorm (fun x ↦ F (x, y)) p μ) ν :=
+    hF.prod_swap.aestronglyMeasurable.eLpNorm_prod_right (μ := ν) (ν := μ)
+  rw [eLpNorm_exponent_top hlm]
+  refine eLpNormEssSup_le_of_ae_eNorm_bound ?_
+  filter_upwards [hbound] with y hy
+  rw [eNorm_eq_self, funext hgF]
+  exact eLpNorm_mono_eNorm_ae (hF.comp_measurable measurable_prodMk_right).aestronglyMeasurable
+    (hy.mono fun x hx ↦ hx.trans_eq (eNorm_eq_self _).symm)
+
+/-- **Minkowski's inequality for mixed norms.** For `p ≤ q ≤ ∞` and an almost everywhere
 strongly measurable function `F` on a product of s-finite measure spaces, the `L^q(ν)` norm of the
 `Lᵖ(μ)` norms of the sections `F (·, y)` is at most the `Lᵖ(μ)` norm of the `L^q(ν)` norms of the
 sections `F (x, ·)`. -/
 theorem eLpNorm_eLpNorm_swap_le [ContinuousENorm ε] [SFinite μ] [SFinite ν] {F : α × β → ε}
-    (hF : AEStronglyMeasurable F (μ.prod ν)) (hpq : p ≤ q) (hq : q ≠ ∞) :
+    (hF : AEStronglyMeasurable F (μ.prod ν)) (hpq : p ≤ q) :
     eLpNorm (fun y ↦ eLpNorm (fun x ↦ F (x, y)) p μ) q ν ≤
       eLpNorm (fun x ↦ eLpNorm (fun y ↦ F (x, y)) q ν) p μ := by
   set G := hF.mk F
@@ -161,7 +189,8 @@ theorem eLpNorm_eLpNorm_swap_le [ContinuousENorm ε] [SFinite μ] [SFinite ν] {
       = eLpNorm (fun y ↦ eLpNorm (fun x ↦ G (x, y)) p μ) q ν :=
         eLpNorm_congr_ae (hy.mono fun y hy ↦ eLpNorm_congr_ae hy)
     _ ≤ eLpNorm (fun x ↦ eLpNorm (fun y ↦ G (x, y)) q ν) p μ :=
-        eLpNorm_eLpNorm_swap_le_of_stronglyMeasurable hG hpq hq
+        (eq_or_ne q ∞).elim (fun hq ↦ hq ▸ eLpNorm_eLpNorm_top_swap_le_of_stronglyMeasurable hG)
+          (eLpNorm_eLpNorm_swap_le_of_stronglyMeasurable hG hpq)
     _ = eLpNorm (fun x ↦ eLpNorm (fun y ↦ F (x, y)) q ν) p μ :=
         eLpNorm_congr_ae (hx.mono fun x hx ↦ (eLpNorm_congr_ae hx).symm)
 

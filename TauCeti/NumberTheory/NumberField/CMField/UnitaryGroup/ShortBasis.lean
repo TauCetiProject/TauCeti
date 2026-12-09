@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Module.ZLattice.SuccessiveMinima
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.TraceCoordinates
 import TauCeti.Algebra.Module.ZLattice.Covolume
 import TauCeti.NumberTheory.GeometryOfNumbers.MinkowskiSecond
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SuccessiveMinima
 
 /-!
@@ -21,6 +22,10 @@ field, the rank, and the dual index, not on the lattice itself. This lets an arg
 `L` by finitely many lattice vectors of bounded length: for instance, counting classes of
 Hermitian lattices of fixed rank and dual index reduces to counting bounded Gram matrices of
 such bases.
+
+The lattice `Λ_V` of a space of signs `(1, …, 1)` contains its Hermitian dual, so the dual index is
+`1` and the bound depends only on the field and the rank
+(`TauCeti.FramedHermitianSpace.exists_basis_mem_lattice_norm_traceCoords_sq_le`).
 
 ## Proof outline
 
@@ -149,6 +154,19 @@ theorem exists_basis_traceCoords_sq_le_discr_relIndex
   have hd' : finrank ℚ E = 2 := by rw [hk', mul_one] at h; omega
   simpa only [hd', hk', Nat.cast_ofNat, Nat.cast_one, one_pow, mul_one] using
     V.exists_basis_traceCoords_sq_le_of_degree_rank_one L hd' hk'
+
+/-- **Short bases of definite lattices.** For a space of signs `(1, …, 1)`, `Λ_V` contains a basis
+of `E^n` whose vectors have squared trace length at most `[E : ℚ] · k² · (|disc E|²)^(1/[E : ℚ])`,
+`k` the rank. -/
+theorem exists_basis_mem_lattice_norm_traceCoords_sq_le
+    (V : FramedHermitianSpace E (1 : ι → ℤˣ)) :
+    ∃ b : Basis ι E (ι → E), ∀ i, b i ∈ V.lattice ∧ ‖V.traceCoords (b i)‖ ^ 2 ≤
+      (finrank ℚ E : ℝ) * (Fintype.card ι : ℝ) ^ 2 *
+        (((discr E).natAbs : ℝ) ^ 2) ^ ((finrank ℚ E : ℝ)⁻¹) := by
+  -- `Λ_V` contains its hermitian dual, so the dual index is `1`.
+  have h := V.exists_basis_traceCoords_sq_le_discr_relIndex V.lattice
+  rwa [AddSubgroup.relIndex_eq_one.mpr (Submodule.toAddSubgroup_mono V.gramDual_lattice_le),
+    Nat.cast_one, mul_one] at h
 
 /-- The explicit short-basis bound of `exists_basis_traceCoords_sq_le_discr_relIndex`,
 named for reference: `[E : ℚ] * k² * (|disc E|² * [Lᵛ : L ∩ Lᵛ]) ^ (1 / [E : ℚ])`. -/

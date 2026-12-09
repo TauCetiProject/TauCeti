@@ -30,8 +30,10 @@ exact coordinatewise: each lower and each upper bound is attained at a vertex of
 A monotone activation `σ` applied coordinatewise maps `Set.Icc l u` into
 `Set.Icc (σ ∘ l) (σ ∘ u)`, by `Monotone.comp_le_comp_left`, and when `l ≤ u` it attains both
 bounds, at `l` and at `u`. Composing these two steps along the layers of a multilayer perceptron
-bounds every prefix of the network, and each step is exact coordinatewise: on a nonempty box of
-the prefix `i`, every coordinate of the bounds of the prefix `i + 1` is attained by the layer `i`.
+bounds every prefix of the network when every hidden activation is monotone, and each step is
+exact coordinatewise: if the box of the prefix `i` is nonempty and the activation of the layer `i`
+is monotone on the values of the affine part of that layer on this box, then every coordinate of
+the bounds of the prefix `i + 1` is attained by the layer `i`.
 Monotonicity cannot be dropped: the activation `t ↦ t ^ 2` maps the bounds `[-1, 1]` to
 `[1, 1]`, which miss its value `0`. The composed bounds are not exact in general, since the
 layerwise boxes forget the correlations between coordinates.
@@ -62,7 +64,8 @@ strictly larger.
   for monotone hidden activations.
 * `TauCeti.Neuromanifold.MLPSpec.isLeast_ibpBounds_succ_fst`,
   `TauCeti.Neuromanifold.MLPSpec.isGreatest_ibpBounds_succ_snd`: the coordinatewise exactness of
-  the propagated bounds of each layer, for a monotone activation on a nonempty box.
+  the propagated bounds of each layer on a nonempty box, for an activation that is monotone on
+  the values of the affine part of the layer.
 * `TauCeti.ibpAffine_fst_sub_ibpAffine_snd_le`: the bound of a gap from the specification layer
   is at least the difference of the bounds of the two coordinates.
 * `TauCeti.Neuromanifold.MLPSpec.ibpGapBounds`: the specification-layer lower bounds of the gaps
@@ -332,15 +335,17 @@ theorem ibpBounds_fst_le_snd (A : MLPSpec 𝕜 L) (θ : A.Parameters)
   h.1.trans h.2
 
 /-- **Exactness of the lower interval bound of a layer.** Let `σ` be the activation and `(W, b)`
-the parameters of the layer `i`. If `σ` is monotone and the box of the prefix `i` is nonempty, then
-each coordinate `p` of the lower bound of the prefix `i + 1` is the least value of
-`y ↦ σ ((W *ᵥ y + b) p)` on the box of the prefix `i`. Every propagated box is nonempty when the
-input box is nonempty and every hidden activation is monotone
+the parameters of the layer `i`. If the box of the prefix `i` is nonempty and `σ` is monotone on
+the values of `y ↦ (W *ᵥ y + b) p` on this box, then the coordinate `p` of the lower bound of the
+prefix `i + 1` is the least value of `y ↦ σ ((W *ᵥ y + b) p)` on this box. Every propagated box is
+nonempty when the input box is nonempty and every hidden activation is monotone
 (`TauCeti.Neuromanifold.MLPSpec.ibpBounds_fst_le_snd`). -/
 theorem isLeast_ibpBounds_succ_fst (A : MLPSpec 𝕜 L) (θ : A.Parameters)
-    {l u : Fin (A.width 0) → 𝕜} {i : Fin L} (hσ : Monotone (A.layerActivation i))
+    {l u : Fin (A.width 0) → 𝕜} {i : Fin L}
     (hlu : (A.ibpBounds θ l u i.castSucc).1 ≤ (A.ibpBounds θ l u i.castSucc).2)
-    (p : Fin (A.width i.succ)) :
+    (p : Fin (A.width i.succ))
+    (hσ : MonotoneOn (A.layerActivation i) ((fun y => ((θ i).1 *ᵥ y + (θ i).2) p) ''
+      Icc (A.ibpBounds θ l u i.castSucc).1 (A.ibpBounds θ l u i.castSucc).2)) :
     IsLeast ((fun y => A.layerActivation i (((θ i).1 *ᵥ y + (θ i).2) p)) ''
         Icc (A.ibpBounds θ l u i.castSucc).1 (A.ibpBounds θ l u i.castSucc).2)
       ((A.ibpBounds θ l u i.succ).1 p) := by
@@ -348,15 +353,17 @@ theorem isLeast_ibpBounds_succ_fst (A : MLPSpec 𝕜 L) (θ : A.Parameters)
   exact hσ.map_isLeast (isLeast_ibpAffine_fst hlu p)
 
 /-- **Exactness of the upper interval bound of a layer.** Let `σ` be the activation and `(W, b)`
-the parameters of the layer `i`. If `σ` is monotone and the box of the prefix `i` is nonempty, then
-each coordinate `p` of the upper bound of the prefix `i + 1` is the greatest value of
-`y ↦ σ ((W *ᵥ y + b) p)` on the box of the prefix `i`. Every propagated box is nonempty when the
-input box is nonempty and every hidden activation is monotone
+the parameters of the layer `i`. If the box of the prefix `i` is nonempty and `σ` is monotone on
+the values of `y ↦ (W *ᵥ y + b) p` on this box, then the coordinate `p` of the upper bound of the
+prefix `i + 1` is the greatest value of `y ↦ σ ((W *ᵥ y + b) p)` on this box. Every propagated
+box is nonempty when the input box is nonempty and every hidden activation is monotone
 (`TauCeti.Neuromanifold.MLPSpec.ibpBounds_fst_le_snd`). -/
 theorem isGreatest_ibpBounds_succ_snd (A : MLPSpec 𝕜 L) (θ : A.Parameters)
-    {l u : Fin (A.width 0) → 𝕜} {i : Fin L} (hσ : Monotone (A.layerActivation i))
+    {l u : Fin (A.width 0) → 𝕜} {i : Fin L}
     (hlu : (A.ibpBounds θ l u i.castSucc).1 ≤ (A.ibpBounds θ l u i.castSucc).2)
-    (p : Fin (A.width i.succ)) :
+    (p : Fin (A.width i.succ))
+    (hσ : MonotoneOn (A.layerActivation i) ((fun y => ((θ i).1 *ᵥ y + (θ i).2) p) ''
+      Icc (A.ibpBounds θ l u i.castSucc).1 (A.ibpBounds θ l u i.castSucc).2)) :
     IsGreatest ((fun y => A.layerActivation i (((θ i).1 *ᵥ y + (θ i).2) p)) ''
         Icc (A.ibpBounds θ l u i.castSucc).1 (A.ibpBounds θ l u i.castSucc).2)
       ((A.ibpBounds θ l u i.succ).2 p) := by
@@ -513,26 +520,22 @@ reversed box `l = 1`, `u = -1`, the layer `x ↦ (x, x)` has the bounds `lo = (1
 example : ibpAffine !![(1 : ℚ); 1] 0 1 (-1) = (1, -1) := by
   ext p <;> fin_cases p <;> norm_num [ibpAffine, mulVec, dotProduct, vecHead, vecTail]
 
-/-- ... while the specification-layer bound of the gap is `0`. -/
-example :
-    (ibpAffine (Matrix.of fun j => !![(1 : ℚ); 1] 0 - !![(1 : ℚ); 1] j)
-      (fun j => (0 : Fin 2 → ℚ) 0 - (0 : Fin 2 → ℚ) j) 1 (-1)).1 1 = 0 := by
-  norm_num [ibpAffine, mulVec, dotProduct, vecHead, vecTail]
-
-/-- On the box `l = -1`, `u = 1` the same layer `x ↦ (x, x)` has the bounds `lo = (-1, -1)` and
+/-- ... while on the box `l = -1`, `u = 1` the same layer has the bounds `lo = (-1, -1)` and
 `hi = (1, 1)`, so `lo 0 - hi 1 = -2`, ... -/
 example : ibpAffine !![(1 : ℚ); 1] 0 (-1) 1 = (-1, 1) := by
   ext p <;> fin_cases p <;> norm_num [ibpAffine, mulVec, dotProduct, vecHead, vecTail]
 
-/-- ... below the specification-layer bound `0` of the gap. -/
-example :
+/-- ... and on every box, reversed or not, the specification-layer bound of the gap is `0`. So
+the comparison fails on the reversed box `l = 1`, `u = -1`, where `0 < 2`, and on the box
+`l = -1`, `u = 1` it reads `0 ≥ -2`. -/
+example (l u : Fin 1 → ℚ) :
     (ibpAffine (Matrix.of fun j => !![(1 : ℚ); 1] 0 - !![(1 : ℚ); 1] j)
-      (fun j => (0 : Fin 2 → ℚ) 0 - (0 : Fin 2 → ℚ) j) (-1) 1).1 1 = 0 := by
+      (fun j => (0 : Fin 2 → ℚ) 0 - (0 : Fin 2 → ℚ) j) l u).1 1 = 0 := by
   norm_num [ibpAffine, mulVec, dotProduct, vecHead, vecTail]
 
 /-- For a network whose output layer has zero weights, and which is therefore constant, the
 output box and the specification layer give the same bound `lo i - hi j` of every gap. -/
-example [IsStrictOrderedRing 𝕜] {L : ℕ} (A : Neuromanifold.MLPSpec 𝕜 (L + 1))
+example {L : ℕ} (A : Neuromanifold.MLPSpec 𝕜 (L + 1))
     (θ : A.Parameters) (l u : Fin (A.width 0) → 𝕜) (h : (θ (Fin.last L)).1 = 0)
     (i j : Fin (A.width (Fin.last (L + 1)))) :
     A.ibpGapBounds θ l u i j =
@@ -543,7 +546,9 @@ example [IsStrictOrderedRing 𝕜] {L : ℕ} (A : Neuromanifold.MLPSpec 𝕜 (L 
   have h₀ : (Matrix.of fun j => (θ (Fin.last L)).1 i - (θ (Fin.last L)).1 j) = 0 := by
     ext; simp [h]
   rw [e, Neuromanifold.MLPSpec.ibpGapBounds_def, h₀]
-  simp [ibpAffine, h]
+  -- Without an ordered ring structure, `|0| = 0` comes from `|a| = a ⊔ -a`.
+  have h₁ : |(0 : 𝕜)| = 0 := by simp [abs]
+  simp [ibpAffine, h, Matrix.map_zero _ h₁]
 
 /-- Monotonicity cannot be dropped from the soundness of interval bound propagation: with the
 hidden activation `t ↦ t ^ 2` and identity weights, the bounds of the hidden layer on the box

@@ -52,7 +52,7 @@ theorem log_gluingMultiplicityCap_le :
     exact_mod_cast (Nat.div_le_self m 2).trans D.chainLength_le_cutoff
   have hb := D.log_b_le_cutoff
   have hN : log (D.N : ℝ) ≤ (x : ℝ) ^ 3 := calc
-    _ ≤ 30 * (2 : ℝ) ^ D.e * log (D.b : ℝ) := D.log_levelPrime_le
+    _ ≤ 30 * (2 : ℝ) ^ D.e * log (D.b : ℝ) := D.log_N_le
     _ ≤ 30 * (x : ℝ) * x := by gcongr; exact_mod_cast D.chainLength_le_cutoff
     _ ≤ _ := by rw [pow_succ', sq, ← mul_assoc]; gcongr
   have hf : (D.levelPrimePlaces.card : ℝ) ≤ (x : ℝ) ^ 12 := by

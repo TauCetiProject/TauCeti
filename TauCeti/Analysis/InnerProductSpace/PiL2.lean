@@ -20,6 +20,7 @@ import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 import TauCeti.LinearAlgebra.QuadraticForm.PosDef
 
 /-!
@@ -62,11 +63,16 @@ Borel measurable structure on the scalar field.
 * `EuclideanSpace.surjective_proj`: every coordinate projection is surjective.
 * `EuclideanSpace.toDual_symm_proj`: the Riesz representative of the coordinate projection
   `x ↦ xᵢ` is the basis vector `eᵢ`.
+* `EuclideanSpace.toDual_symm_apply`: the coordinates of the Riesz representative of a real linear
+  functional `φ` are its values `φ(eᵢ)` on the standard basis, so that `‖φ‖² = ∑ᵢ φ(eᵢ)²`
+  (`EuclideanSpace.norm_sq_eq_sum_apply_single_sq`) and the quadratic form of a matrix `A` at the
+  Riesz representative is `∑ᵢⱼ Aᵢⱼ φ(eᵢ) φ(eⱼ)` (`Matrix.toQuadraticForm'_toDual_symm`).
 * `EuclideanSpace.toLp_mem_sphere_zero_one_iff`: a real vector lies on the unit sphere exactly
   when its dot product with itself is `1`.
 * `EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere`: the coordinates of a point of the
   unit sphere have dot product `1` with themselves.
 * `EuclideanSpace.norm_fin_one`: the norm on `ℝ¹` is the absolute value of the coordinate.
+* `EuclideanSpace.dist_fin_one`: the distance on `ℝ¹` is the distance of the coordinates.
 * `EuclideanSpace.mem_sphere_fin_one`, `EuclideanSpace.mem_ball_fin_one`: spheres and open balls
   of `ℝ¹` in terms of the coordinate.
 * `EuclideanSpace.norm_sq_fin_two`: the squared norm on `ℝ²` is `x₀² + x₁²`.
@@ -261,6 +267,10 @@ theorem dotProduct_ofLp_self_eq_one_of_mem_sphere {x : EuclideanSpace ℝ ι}
 /-- The Euclidean norm on `ℝ¹` is the absolute value of the coordinate. -/
 theorem norm_fin_one (x : EuclideanSpace ℝ (Fin 1)) : ‖x‖ = |x 0| := by
   rw [EuclideanSpace.norm_eq, Fin.sum_univ_one, Real.norm_eq_abs, Real.sqrt_sq_eq_abs, abs_abs]
+
+/-- The Euclidean distance on `ℝ¹` is the distance of the coordinates. -/
+theorem dist_fin_one (x y : EuclideanSpace ℝ (Fin 1)) : dist x y = dist (x 0) (y 0) := by
+  rw [dist_eq_norm, norm_fin_one, PiLp.sub_apply, Real.dist_eq]
 
 /-- A point of `ℝ¹` lies on the sphere of radius `r ≥ 0` about `y` exactly when its coordinate is
 one of the two endpoints `y 0 - r` and `y 0 + r`. -/
@@ -466,6 +476,30 @@ theorem toDual_symm_proj [DecidableEq ι] (i : ι) :
   rw [LinearIsometryEquiv.symm_apply_eq]
   ext y
   simp [EuclideanSpace.inner_single_left]
+
+/-- The coordinates of the Riesz representative of a linear functional `φ` on `ℝⁿ` are its values
+`φ(eᵢ)` on the standard basis. -/
+@[simp]
+theorem toDual_symm_apply [DecidableEq ι] (φ : StrongDual ℝ (EuclideanSpace ℝ ι)) (i : ι) :
+    (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ ι)).symm φ i = φ (EuclideanSpace.single i 1) := by
+  rw [← InnerProductSpace.toDual_symm_apply, EuclideanSpace.inner_single_right]
+  simp
+
+/-- The squared norm of a linear functional on `ℝⁿ` is the sum of the squares of its values on the
+standard basis: `‖φ‖² = ∑ᵢ φ(eᵢ)²`. -/
+theorem norm_sq_eq_sum_apply_single_sq [DecidableEq ι] (φ : StrongDual ℝ (EuclideanSpace ℝ ι)) :
+    ‖φ‖ ^ 2 = ∑ i, φ (EuclideanSpace.single i 1) ^ 2 := by
+  rw [← (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ ι)).symm.norm_map,
+    EuclideanSpace.real_norm_sq_eq]
+  simp only [toDual_symm_apply]
+
+/-- The quadratic form of a real matrix `A` at the Riesz representative of a linear functional `φ`
+on `ℝⁿ` is `∑ᵢⱼ Aᵢⱼ φ(eᵢ) φ(eⱼ)`. -/
+theorem _root_.Matrix.toQuadraticForm'_toDual_symm [DecidableEq ι] (A : Matrix ι ι ℝ)
+    (φ : StrongDual ℝ (EuclideanSpace ℝ ι)) :
+    A.toQuadraticForm' ((InnerProductSpace.toDual ℝ (EuclideanSpace ℝ ι)).symm φ) =
+      ∑ i, ∑ j, A i j * (φ (EuclideanSpace.single i 1) * φ (EuclideanSpace.single j 1)) := by
+  simp only [Matrix.toQuadraticForm'_apply_eq_sum_sum, toDual_symm_apply]
 
 variable (𝕜) in
 /-- Splitting off the first coordinate identifies `𝕜ⁿ⁺¹` with `𝕜 × 𝕜ⁿ`: the continuous linear

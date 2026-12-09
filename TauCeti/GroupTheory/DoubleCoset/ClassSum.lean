@@ -34,6 +34,11 @@ classes of `K'` are the orbits of `Γ_g` on `K / a⁻¹ K' a`, and the orbit-sta
 index; this is the index formula `TauCeti.orbitSum_comp_map_of_le` transported along conjugation by
 `a`.
 
+**Integrality** (`AddSubmonoid.nsmul_doubleCosetClassSum_mem`): the stabiliser orders `#Γ_g` are
+the only denominators, so if `A` is a common multiple of all of them, then `A • S_{Γ,K}(f)` is a
+sum of natural multiples of values of `f` and lies in every additive submonoid containing those
+values. Classes with infinite stabiliser have weight `0`, so no finiteness assumption is needed.
+
 **Unfolding along an orbit** (`TauCeti.doubleCosetClassSum_ncard_orbit_inter`): if `G` acts on a
 type `X` and `ι : H →* G` embeds `H` onto `MulAction.stabilizer G e`, then the class sum for
 `(Γ, K)` of the intersection count `#(Γ • e ∩ g K • e)` equals the mass
@@ -77,6 +82,10 @@ Anthropic PBC), `src/Lib/Adelic/Hecke/Basic.lean` (`New.classSum`, `New.classAut
 the proofs here go through the weighted orbit sums of `TauCeti/GroupTheory/DoubleCoset/Mass.lean`,
 and `TauCeti.doubleCosetClassSum_ncard_orbit_inter` is generalized here to purely algebraic `ℚ`
 class sums without topology or finiteness of `Γ \ G / K`.
+`AddSubmonoid.nsmul_doubleCosetClassSum_mem` is `New.smul_classSum_mem` in
+`src/Lib/Adelic/Hecke/ClassSums.lean` of leanprover-community/riemann-hypothesis at bc0e48a9c6
+(Apache 2.0; it descends from https://github.com/lsernau/grh-lean), used there for
+`New.Rows.weylGauge_classSum_le_one` in `src/Lib/Adelic/AutomorphicForms/PAdicGauge.lean`.
 -/
 
 public section
@@ -212,6 +221,26 @@ theorem map_doubleCosetClassSum [Finite (DoubleCoset.Quotient (Γ : Set G) K)] (
     (f : G → W) : φ (doubleCosetClassSum Γ K f) = doubleCosetClassSum Γ K (φ ∘ f) := by
   simp only [doubleCosetClassSum_def, φ.map_finsum (Set.toFinite _), map_rat_smul,
     Function.comp_apply]
+
+/-- **Integrality of class sums.** If `A` is a common multiple of the orders of all stabilisers
+`Γ ∩ g K g⁻¹` and every value of `f` lies in an additive submonoid `S`, then `A` times the class
+sum of `f` lies in `S`. -/
+theorem _root_.AddSubmonoid.nsmul_doubleCosetClassSum_mem (S : AddSubmonoid W) {f : G → W} {A : ℕ}
+    (hA : ∀ g, Nat.card (mackeySubgroup g K Γ) ∣ A) (hf : ∀ g, f g ∈ S) :
+    A • doubleCosetClassSum Γ K f ∈ S := by
+  rw [doubleCosetClassSum_def]
+  -- `x ↦ A • x` is additive, so it suffices that `A` times each weighted term lies in `S`.
+  refine finsum_induction (fun x ↦ A • x ∈ S) (by simp)
+    (fun x y hx hy ↦ by simpa [smul_add] using S.add_mem hx hy) fun q ↦ ?_
+  obtain ⟨m, hm⟩ := hA q.out
+  rcases eq_or_ne (Nat.card (mackeySubgroup q.out K Γ)) 0 with h0 | h0
+  · rw [h0, Nat.cast_zero, inv_zero, zero_smul, smul_zero]
+    exact S.zero_mem
+  · -- `A / #Γ_g = m` is a natural number.
+    have hq : ((A : ℚ) * (Nat.card (mackeySubgroup q.out K Γ) : ℚ)⁻¹) = m := by
+      rw [hm, Nat.cast_mul, mul_comm, inv_mul_cancel_left₀ (Nat.cast_ne_zero.2 h0)]
+    rw [← Nat.cast_smul_eq_nsmul ℚ, smul_smul, hq, Nat.cast_smul_eq_nsmul]
+    exact S.nsmul_mem (hf _) m
 
 end ClassSum
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Interior
 import TauCeti.Geometry.Manifold.Boundary.Collar.Arc
+import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Collar
 import TauCeti.Topology.OpenPartialHomeomorph.TwoArcs
 
@@ -397,25 +398,12 @@ theorem nonempty_chartedSpace_morseBrokenTrajectorySpaceBoundary [Countable ι]
   obtain rfl : d = 1 := by omega
   obtain ⟨C⟩ := h.nonempty_chartedSpace_morseBrokenTrajectorySpaceFaceInterior hf hc hdense
     (x := x) (y := y) (d := 1) fun _ ↦ by omega
-  have hU :=
-    (h.isOpen_morseBrokenTrajectorySpaceFaceInterior hf hc hdense x y).isOpenEmbedding_subtypeVal
-  let e₁ : ℝ ≃ₜ EuclideanSpace ℝ (Fin 1) :=
-    (PiLp.equivOfUnique 2 ℝ fun _ : Fin 1 ↦ ℝ).symm.toHomeomorph
-  have hchart (p : hX.morseBrokenTrajectorySpaceBoundary c x y) :
-      ∃ e : OpenPartialHomeomorph (hX.morseBrokenTrajectorySpaceBoundary c x y)
-        (EuclideanSpace ℝ (Fin 1)), p ∈ e.source := by
-    by_cases hp : p ∈ hX.morseBrokenTrajectorySpaceFaceInterior hc x y
-    · exact ⟨(chartAt (EuclideanSpace ℝ (Fin 1)) (⟨p, hp⟩ :
-        hX.morseBrokenTrajectorySpaceFaceInterior hc x y)).lift_openEmbedding hU,
-        ⟨⟨p, hp⟩, mem_chart_source _ _, rfl⟩⟩
-    · obtain ⟨e, he⟩ := h.exists_openPartialHomeomorph_real_mem_source hf hc hdense h₃ hp
-      exact ⟨e.trans e₁.toOpenPartialHomeomorph, by simpa using he⟩
-  choose e he using hchart
-  exact ⟨{
-    atlas := range e
-    chartAt := e
-    mem_chart_source := he
-    chart_mem_atlas := mem_range_self }⟩
+  refine nonempty_chartedSpace_of_isOpen
+    (h.isOpen_morseBrokenTrajectorySpaceFaceInterior hf hc hdense x y) fun p hp ↦ ?_
+  obtain ⟨e, he⟩ := h.exists_openPartialHomeomorph_real_mem_source hf hc hdense h₃ hp
+  exact ⟨e.trans
+    (PiLp.equivOfUnique 2 ℝ fun _ : Fin 1 ↦ ℝ).symm.toHomeomorph.toOpenPartialHomeomorph,
+    by simpa using he⟩
 
 end IsMorseSmale
 

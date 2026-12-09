@@ -33,7 +33,8 @@ comparing the index set `{(i, j) | i < j}` with Mathlib's index set of two-eleme
   `i < j` to `b i ∧ b j`.
 * `exteriorPower.ιMulti_two_add_left`, `exteriorPower.ιMulti_two_add_right`,
   `exteriorPower.ιMulti_two_smul_left`, `exteriorPower.ιMulti_two_smul_right`,
-  `exteriorPower.ιMulti_two_neg_right`, `exteriorPower.ιMulti_two_sub_right`,
+  `exteriorPower.ιMulti_two_neg_left`, `exteriorPower.ιMulti_two_neg_right`,
+  `exteriorPower.ιMulti_two_sub_right`,
   `exteriorPower.ιMulti_two_swap`, and `exteriorPower.ιMulti_two_self`: the wedge `u ∧ w` of two
   vectors is bilinear and alternating.
 * `exteriorPower.ιMulti_two_swap_of_lt` and `exteriorPower.ιMulti_two_comp`: wedges of two
@@ -74,6 +75,12 @@ theorem ιMulti_two_smul_left (u w : M) (c : R) :
 /-- The wedge `u ∧ w` changes sign when `w` is negated. -/
 theorem ιMulti_two_neg_right (u w : M) :
     ιMulti R 2 ![u, -w] = -ιMulti R 2 ![u, w] := by
+  apply Subtype.ext
+  simp [ExteriorAlgebra.ιMulti_apply, Matrix.vecTail]
+
+/-- The wedge `u ∧ w` changes sign when `u` is negated. -/
+theorem ιMulti_two_neg_left (u w : M) :
+    ιMulti R 2 ![-u, w] = -ιMulti R 2 ![u, w] := by
   apply Subtype.ext
   simp [ExteriorAlgebra.ιMulti_apply, Matrix.vecTail]
 

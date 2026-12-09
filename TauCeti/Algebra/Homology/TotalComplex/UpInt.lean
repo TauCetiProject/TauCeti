@@ -150,11 +150,7 @@ theorem quasiIso_totalCoaugmentationUpInt
     have he : K.rowCoaugmentationUpInt η hη q =
         e.inv ≫ ((eval C _ q).mapHomologicalComplex _).map φ := by
       refine HomologicalComplex.from_single_hom_ext ?_
-      suffices η.f q = (HomologicalComplex.singleObjXSelf (ComplexShape.up ℤ) 0 E).inv.f q ≫
-          (HomologicalComplex.singleObjXSelf (ComplexShape.up ℤ) 0 E).hom.f q ≫ η.f q by
-        simpa [rowCoaugmentationUpInt, e, φ, HomologicalComplex.mkHomFromSingle_f] using this
-      rw [← Category.assoc, ← HomologicalComplex.comp_f, Iso.inv_hom_id,
-        HomologicalComplex.id_f, Category.id_comp]
+      simp [rowCoaugmentationUpInt, e, φ, HomologicalComplex.mkHomFromSingle_f]
     have := hrows q
     rw [he] at this
     exact (quasiIso_iff_comp_left e.inv _).1 this

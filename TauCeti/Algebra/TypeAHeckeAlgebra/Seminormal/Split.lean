@@ -38,6 +38,8 @@ size `standardCount`.
   joint spectral projectors. The proof uses `Subalgebra.eq_top_of_separatesPoints`.
 * `seminormalPathIdempotent` projects onto a single tableau coordinate. These idempotents are
   orthogonal and sum to one by `CompleteOrthogonalIdempotents.map`.
+* `seminormalPathIdempotent_mul_mul_seminormalPathIdempotent_eq_zero_of_fst_ne`: path idempotents
+  of different shapes annihilate the whole algebra between them.
 * `seminormalCentralIdempotent` projects onto a whole shape block; these central idempotents
   are orthogonal and sum to one.
 * `nonempty_algEquiv_pi_matrix_of_prod_ne_zero` gives existence with `Fin`-indexed blocks.
@@ -471,6 +473,28 @@ theorem seminormalPathIdempotent_mul
     seminormalPathIdempotent hn t * seminormalPathIdempotent hn u =
       if t = u then seminormalPathIdempotent hn t else 0 :=
   (completeOrthogonalIdempotents_seminormalPathIdempotent hn).toOrthogonalIdempotents.mul_eq t u
+
+/-- Path idempotents of different shapes kill the whole algebra between them: `e_s a e_t = 0`.
+In split coordinates the sandwich retains only entries of `a` in the block of the shape of `s`
+and in the block of the shape of `t`. -/
+theorem seminormalPathIdempotent_mul_mul_seminormalPathIdempotent_eq_zero_of_fst_ne
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+    {s t : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)}
+    (hst : s.1 ≠ t.1) (a : TypeAHeckeAlgebra K q n) :
+    seminormalPathIdempotent hn s * a * seminormalPathIdempotent hn t = 0 := by
+  apply (seminormalPiEquiv hn).injective
+  funext μ U V
+  simp only [map_mul, Pi.mul_apply, seminormalPiEquiv_seminormalPathIdempotent, diagonal_mul,
+    mul_diagonal, map_zero, Pi.zero_apply, Matrix.zero_apply]
+  -- In the block `μ`, the entry survives only if `μ` is the shape of both `s` and `t`.
+  by_cases hU : (⟨μ, U⟩ : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) = s
+  · have hV : (⟨μ, V⟩ : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) ≠
+        t := by
+      rintro rfl
+      subst hU
+      exact hst rfl
+    simp [hV]
+  · simp [hU]
 
 /-- The path idempotents of the split Hecke algebra sum to the identity. -/
 @[simp]

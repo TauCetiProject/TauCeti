@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.SetTheory.Forcing.PName
+public import TauCeti.SetTheory.Forcing.PName.Atomic
 public import TauCeti.SetTheory.Forcing.RegularCompletion
 
 /-!
@@ -38,6 +38,9 @@ For implication, the corresponding clause is
 * `TauCeti.Forcing.CompletionMap.le_eqVal_relabel_iff`: the equality clause.
 * `TauCeti.Forcing.CompletionMap.iff_le_eqVal_relabel_of_forall_iff`: a relation satisfying the
   equality clause is the relation `e p ≤ ⟦σ̂ = τ̂⟧`.
+* `TauCeti.Forcing.CompletionMap.forcesEq_iff_le_eqVal_relabel` and
+  `TauCeti.Forcing.CompletionMap.forcesMem_iff_le_memVal_relabel`: the recursively defined atomic
+  forcing relations agree with the Boolean values in the completion.
 
 ## References
 
@@ -97,5 +100,31 @@ theorem iff_le_eqVal_relabel_of_forall_iff {R : P → PName.{u, w} P → PName.{
       ih (σ.child i) (isChild_child σ i) q τ'
     rw [hR, le_eqVal_relabel_iff]
     simp only [ih']
+
+/-- A condition forces equality exactly when its image lies below Boolean equality of the
+relabelled names. -/
+theorem forcesEq_iff_le_eqVal_relabel :
+    σ.ForcesEq τ p ↔ e p ≤ BName.eqVal (σ.relabel e) (τ.relabel e) := by
+  refine e.iff_le_eqVal_relabel_of_forall_iff (R := fun p σ τ ↦ σ.ForcesEq τ p) ?_ p σ τ
+  intro p σ τ
+  have clause (a : P) (A : P → Prop) : (∀ r ≤ p, r ≤ a → ∃ q ≤ r, A q) ↔
+      ∀ r ≤ p, ∃ q ≤ r, q ≤ a → A q := by
+    constructor
+    · intro h r hr
+      by_cases ha : r ≤ a
+      · obtain ⟨q, hqr, hq⟩ := h r hr ha
+        exact ⟨q, hqr, fun _ ↦ hq⟩
+      · exact ⟨r, le_rfl, fun h ↦ (ha h).elim⟩
+    · intro h r hr ha
+      obtain ⟨q, hqr, hq⟩ := h r hr
+      exact ⟨q, hqr, hq (hqr.trans ha)⟩
+  simp only [← clause, forcesEq_iff (σ := σ) (τ := τ) (p := p)]
+
+/-- A condition forces membership exactly when its image lies below Boolean membership of the
+relabelled names. -/
+theorem forcesMem_iff_le_memVal_relabel :
+    σ.ForcesMem τ p ↔ e p ≤ BName.memVal (σ.relabel e) (τ.relabel e) := by
+  rw [forcesMem_iff, e.le_memVal_relabel_iff]
+  simp only [e.forcesEq_iff_le_eqVal_relabel, BName.eqVal_comm (σ.relabel e)]
 
 end TauCeti.Forcing.CompletionMap

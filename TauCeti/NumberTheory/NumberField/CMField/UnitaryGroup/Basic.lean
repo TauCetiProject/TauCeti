@@ -665,6 +665,14 @@ theorem adelicUnitaryGroup.continuous_ofFinite (s : ι → ℤˣ) :
     Continuous (adelicUnitaryGroup.ofFinite E s) :=
   continuous_induced_rng.2 (continuous_const.prodMk continuous_subtypeVal)
 
+/-- In `G(s) = G_∞(s) × G_f`, the archimedean and the finite factors commute:
+`(z, 1) (1, a) = (1, a) (z, 1)`. -/
+theorem adelicUnitaryGroup.ofInfinite_mul_ofFinite {s : ι → ℤˣ}
+    (z : infiniteAdelicUnitaryGroup E s) (a : finiteAdelicUnitaryGroup E ι) :
+    adelicUnitaryGroup.ofInfinite E s z * adelicUnitaryGroup.ofFinite E s a =
+      adelicUnitaryGroup.ofFinite E s a * adelicUnitaryGroup.ofInfinite E s z :=
+  Subtype.ext <| Prod.ext (by simp) (by simp)
+
 /-- The element of `G(s)` defined by a pair `(M, N)` of matrices over the infinite and the finite
 adeles preserving the forms, `M* diag(s) M = diag(s)` and `N* N = 1`: such matrices are
 invertible. -/

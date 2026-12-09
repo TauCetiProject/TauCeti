@@ -23,6 +23,11 @@ to quotients of degree less than `N`, and a polynomial that is a multiple of `Φ
 `t` has remainder divisible by `t`. If moreover that polynomial is monic, then `t` is a unit or `Φ`
 has degree at most its degree.
 
+Over a ring, the remainder of `p` modulo `X ^ n` is its truncation below degree `n`: it keeps the
+coefficients of `p` in degrees `< n` and has no others. Over a commutative ring this reads the
+coefficients of an element of the truncated polynomial ring `R[X] ⧸ (X ^ n)` off any
+representative, in degrees `< n`.
+
 ## Main results
 
 * `Polynomial.eq_of_dvd_of_natDegree_le_of_coeff_eq`: a polynomial `q` divisible by `p` with
@@ -33,6 +38,8 @@ has degree at most its degree.
   remainder of `q` modulo `Φ`.
 * `Polynomial.Monic.isUnit_or_natDegree_le_of_C_dvd_sub_mul`: if a monic `f` satisfies `f ≡ Φ a`
   modulo `t` with `Φ` monic, then `t` is a unit or `deg Φ ≤ deg f`.
+* `Polynomial.coeff_modByMonic_X_pow`, `Polynomial.coeff_modByMonic_X_pow_of_le`: the
+  coefficients of the remainder of `p` modulo `X ^ n`.
 -/
 
 public section
@@ -87,6 +94,20 @@ theorem degree_divByMonic_lt_of_degree_lt [Nontrivial R] {q Φ : R[X]} {N : ℕ}
   refine (natDegree_lt_iff_degree_lt h0).mp ?_
   rw [natDegree_divByMonic _ hΦ]
   omega
+
+/-- **In degrees below `n`, the remainder of `p` modulo `X ^ n` has the coefficients of `p`.** -/
+theorem coeff_modByMonic_X_pow (p : R[X]) {n k : ℕ} (hk : k < n) :
+    (p %ₘ X ^ n).coeff k = p.coeff k := by
+  conv_rhs => rw [← modByMonic_add_div p (X ^ n)]
+  simp [coeff_X_pow_mul', show ¬n ≤ k by omega]
+
+/-- **In degrees at least `n`, the remainder of `p` modulo `X ^ n` vanishes.** -/
+theorem coeff_modByMonic_X_pow_of_le (p : R[X]) {n k : ℕ} (hk : n ≤ k) :
+    (p %ₘ X ^ n).coeff k = 0 := by
+  nontriviality R
+  refine coeff_eq_zero_of_degree_lt ((degree_modByMonic_lt p (monic_X_pow n)).trans_le ?_)
+  rw [degree_X_pow]
+  exact_mod_cast hk
 
 end Ring
 

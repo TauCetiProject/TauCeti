@@ -59,6 +59,8 @@ The same correspondence is stated for Mathlib's bundled spectrum functor
   `Spec R` (where `Spec R` lies over itself via `AlgebraicGeometry.specOverSpec`).
 * `TauCeti.AlgebraicGeometry.specOverHomEquivAlgHom`: morphisms `Spec B ⟶ Spec A` over `Spec R`
   are the `R`-algebra homomorphisms `A →ₐ[R] B`.
+* `TauCeti.AlgebraicGeometry.specOverMap`: the morphism `Spec B ⟶ Spec A` of schemes over
+  `Spec R` of an `R`-algebra homomorphism `A →ₐ[R] B`.
 * `TauCeti.AlgebraicGeometry.existsUnique_spec_map_comp_eq_of_range_subset`: a morphism over
   `Spec R` with image in an affine open over `Spec R` factors through it by a unique algebra
   homomorphism.
@@ -247,6 +249,19 @@ noncomputable def specOverHomEquivAlgHom :
 @[simp]
 theorem coe_specOverHomEquivAlgHom_symm_apply (φ : A →ₐ[R] B) :
     (specOverHomEquivAlgHom.symm φ).val = Spec.map (CommRingCat.ofHom (φ : A →+* B)) :=
+  (rfl)
+
+/-- The morphism `Spec B ⟶ Spec A` over `Spec R`, in the category of schemes over `Spec R`, of a
+homomorphism of `R`-algebras `A → B`; its underlying morphism is that of
+`AlgebraicGeometry.Spec.homEquivAlgHom.symm ψ`. -/
+noncomputable def specOverMap (ψ : A →ₐ[R] B) :
+    Over.mk (Spec.algebraMap R B) ⟶ Over.mk (Spec.algebraMap R A) :=
+  Over.homMk (Spec.homEquivAlgHom.symm ψ).val (Spec.homEquivAlgHom.symm ψ).property
+
+/-- The underlying morphism of `specOverMap ψ` is the morphism of spectra of `ψ`. -/
+@[simp]
+theorem specOverMap_left (ψ : A →ₐ[R] B) :
+    (specOverMap ψ).left = Spec.map (CommRingCat.ofHom ψ.toRingHom) :=
   (rfl)
 
 /-- The points of an affine scheme whose coordinate algebra is integral over an algebraically

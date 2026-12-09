@@ -92,6 +92,8 @@ than `N` has no tableau in `N` letters, and then `b_T(z * y) = 0`.
 * `TauCeti.DualWeylModule.schurMatrix_mulVec_evalVector` and
   `TauCeti.DualWeylModule.kroneckerPi_schurMatrix_mulVec_prod_evalVector`:
   `S(z) *ᵥ ev_y = ev_{z * y}` and its multi-place Kronecker-product lift.
+* `TauCeti.DualWeylModule.schurMatrix_mulVec_single_highestWeight`: `S(z)` sends the
+  highest-weight basis vector to the evaluation vector `ev_z`.
 * `TauCeti.DualWeylModule.schurMatrix_mulVec_evalVector_one_of_blockTriangular`: upper-triangular
   matrices act on `evalVector μ hμ 1` by the weight `μ.rowLen`.
 * `TauCeti.DualWeylModule.schurMatrix_diagonal`: a diagonal matrix acts diagonally, by the monomial
@@ -285,7 +287,6 @@ noncomputable def schurMatrixHom [DecidableEq (BoundedSSYT N μ)] :
 theorem schurMatrixHom_apply [DecidableEq (BoundedSSYT N μ)] (g : Matrix (Fin N) (Fin N) R) :
     schurMatrixHom μ g = schurMatrix μ g :=
   (rfl)
-
 /-- The **representation of weight `(μ, e)`** of `GL_N(R)`, `e ∈ ℤ`: the Schur matrices twisted
 by a power of the determinant, `g ↦ det g ^ e • schurMatrix μ g`. -/
 noncomputable def schurRep [DecidableEq (BoundedSSYT N μ)] (e : ℤ) :
@@ -347,6 +348,13 @@ theorem schurMatrix_mulVec_evalVector (hμ : μ.colLen 0 ≤ n) (z : Matrix (Fin
   rw [evalVector_apply, ← eval_mvPolynomialMulLeft, mvPolynomialMulLeft_bideterminant μ hμ,
     map_sum]
   simp [mulVec, dotProduct, smul_eval]
+
+/-- The Schur matrix of `z` sends the highest-weight basis vector to the evaluation vector at `z`:
+the highest-weight basis vector is `ev_1`, and `S(z) *ᵥ ev_1 = ev_z`. -/
+theorem schurMatrix_mulVec_single_highestWeight [DecidableEq (BoundedSSYT N μ)]
+    (hμ : μ.colLen 0 ≤ N) (z : Matrix (Fin N') (Fin N) R) :
+    schurMatrix μ z *ᵥ Pi.single (BoundedSSYT.highestWeight μ hμ) 1 = evalVector μ hμ z := by
+  rw [← evalVector_one_eq_single_highestWeight, schurMatrix_mulVec_evalVector, Matrix.mul_one]
 
 /-- **Multi-place evaluation identity (without full columns):** `kroneckerPi` of rectangular Schur
 matrices acts on a pure tensor of evaluation vectors by left-multiplying each array `y τ` by `z τ`.

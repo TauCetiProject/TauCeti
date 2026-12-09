@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Manifold.Morse.Stable.Pair
 public import TauCeti.Geometry.Manifold.Orientation.AddCircle
 import Mathlib.Topology.Covering.AddCircle
 import Mathlib.Topology.Homotopy.Lifting
+import TauCeti.Algebra.Homology.ModuleCat.HomologyOfDEqZero
 import TauCeti.Algebra.AddCircle
 import TauCeti.Geometry.Manifold.Morse.Boundary.AddCircle
 import TauCeti.Topology.Order.IntermediateValue
@@ -1047,7 +1048,7 @@ theorem nonempty_linearEquiv_homology_one_signedMorseComplex_circleCosTwo (hδ :
       LinearMap.ker (hX.signedMorseBoundaryAt 𝔬 hf R 0) := by
     rintro j rfl
     exact congrArg LinearMap.ker (LinearMap.ext (hMS.signedMorseComplex_d_apply 0))
-  have e₁ := ((K.isoHomologyπ 2 1 (by simp) hd21).symm ≪≫ (K.sc 1).moduleCatCyclesIso).toLinearEquiv
+  have e₁ := K.homologyLinearEquivKerOfIncomingDEqZero (by simp) rfl hd21
   have e₂ := LinearEquiv.ofEq (LinearMap.ker (K.d 1 ((ComplexShape.down ℕ).next 1)).hom)
     (LinearMap.range φ) ((hg _ (ChainComplex.next_nat_succ 0)).trans hrange.symm)
   exact ⟨e₁.trans (e₂.trans (LinearEquiv.ofInjective φ hφ).symm)⟩
@@ -1131,8 +1132,8 @@ theorem nonempty_linearEquiv_homology_zero_signedMorseComplex_circleCosTwo (hδ 
   have hd : (K.d (0 + 1) 0).hom = hX.signedMorseBoundaryAt 𝔬 hf R 0 :=
     LinearMap.ext (hMS.signedMorseComplex_d_apply 0)
   rw [← hd, ← ChainComplex.prev ℕ 0] at hexact
-  exact ⟨((K.isoHomologyι 0 0 ChainComplex.next_nat_zero (K.shape 0 0 (by simp))) ≪≫
-    (K.sc 0).moduleCatOpcyclesIso).toLinearEquiv.trans (hexact.linearEquivOfSurjective hψ)⟩
+  exact ⟨(K.homologyLinearEquivQuotOfOutgoingDEqZero rfl ChainComplex.next_nat_zero
+    (K.shape 0 0 (by simp))).trans (hexact.linearEquivOfSurjective hψ)⟩
 
 /-- **Morphisms out of the integral Morse complex of the circle are determined on the critical
 points.** For `δ > 0`, two morphisms from the integral Morse complex of `θ ↦ δ cos (2 (θ - r))` to a

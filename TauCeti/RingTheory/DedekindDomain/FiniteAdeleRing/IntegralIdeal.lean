@@ -21,6 +21,9 @@ Restricting further to ideles that are local units on a finite set `S` gives
 `TauCeti.toIntegralIdealsAway`, a surjective homomorphism to
 `TauCeti.NumberFieldArithmetic.integralIdealsAway S`, with the same fibre criterion.
 
+A nonzero integral ideal `N` is defined by an integral finite idele that is `1` at the places
+not dividing `N` (`IsDedekindDomain.FiniteAdeleRing.exists_toIntegralIdeal_eq_and_apply_eq_one`).
+
 An element of `K` lies in the fractional ideal of a finite idele `x` exactly when it is
 divisible by `x_v` in `𝒪_v` at every finite place `v`.
 
@@ -30,6 +33,10 @@ The construction uses `FiniteAdeleRing.toFractionalIdeal` and Mathlib's
 ## References
 
 * J. Neukirch, *Algebraic Number Theory*, Chapter VI, §1.
+* `IsDedekindDomain.FiniteAdeleRing.exists_toIntegralIdeal_eq_and_apply_eq_one` is adapted from
+  `New.exists_idele_v_eq_exp_neg_multiplicity` in `src/Lib/Adelic/Adeles/LocalFactors.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0,
+  descended from https://github.com/lsernau/grh-lean), restated on `toIntegralIdeal`.
 -/
 
 public section
@@ -139,16 +146,27 @@ theorem coe_toIntegralIdeal (x : integralFiniteIdeles R K) :
     (toIntegralIdeal x : FractionalIdeal R⁰ K) = toFractionalIdeal (x : 𝔸ᶠ[R, K]ˣ) :=
   (exists_integralIdeal x).choose_spec
 
-/-- Every nonzero integral ideal is defined by an integral finite idele. -/
-theorem toIntegralIdeal_surjective : Function.Surjective (toIntegralIdeal (R := R) (K := K)) := by
-  intro I
-  obtain ⟨x, hx⟩ := toFractionalIdeal_surjective (FractionalIdeal.mk0 K I)
-  have hxint : x ∈ integralFiniteIdeles R K := by
-    rw [mem_integralFiniteIdeles, ← toFractionalIdeal_le_one_iff, hx, FractionalIdeal.coe_mk0]
+/-- Every nonzero integral ideal `N` is defined by an integral finite idele `t` with `t_v = 1` at
+the places `v` not dividing `N`. -/
+theorem exists_toIntegralIdeal_eq_and_apply_eq_one (N : (Ideal R)⁰) :
+    ∃ t : integralFiniteIdeles R K, toIntegralIdeal t = N ∧
+      ∀ v : HeightOneSpectrum R, ¬(N : Ideal R) ≤ v.asIdeal →
+        ((t : 𝔸ᶠ[R, K]ˣ) : 𝔸ᶠ[R, K]) v = 1 := by
+  obtain ⟨t, ht, ht1⟩ := exists_toFractionalIdeal_eq_and_apply_eq_one (FractionalIdeal.mk0 K N)
+  have hint : t ∈ integralFiniteIdeles R K := by
+    rw [mem_integralFiniteIdeles, ← toFractionalIdeal_le_one_iff, ht, FractionalIdeal.coe_mk0]
     exact FractionalIdeal.coeIdeal_le_one
-  refine ⟨⟨x, hxint⟩, Subtype.ext (FractionalIdeal.coeIdeal_injective (K := K) ?_)⟩
-  dsimp only
-  rw [coe_toIntegralIdeal, hx, FractionalIdeal.coe_mk0]
+  refine ⟨⟨t, hint⟩, Subtype.ext (FractionalIdeal.coeIdeal_injective (K := K) ?_), fun v hv ↦ ?_⟩
+  · dsimp only
+    rw [coe_toIntegralIdeal, ht, FractionalIdeal.coe_mk0]
+  · refine ht1 v ?_
+    rw [FractionalIdeal.coe_mk0]
+    exact (FractionalIdeal.count_coeIdeal_eq_zero_iff (nonZeroDivisors.coe_ne_zero N)).mpr
+      (by rwa [Ideal.dvd_iff_le])
+
+/-- Every nonzero integral ideal is defined by an integral finite idele. -/
+theorem toIntegralIdeal_surjective : Function.Surjective (toIntegralIdeal (R := R) (K := K)) :=
+  fun N ↦ (exists_toIntegralIdeal_eq_and_apply_eq_one N).imp fun _ ht ↦ ht.1
 
 /-- An integral finite idele defines the unit ideal exactly when it is an everywhere-integral
 unit. -/

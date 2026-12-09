@@ -45,6 +45,8 @@ of its residues `h % p` has fewer than `p` elements.
 * `Nat.exists_forall_not_modEq_iff_card_image_mod_lt`: for `p > 0`, a finite set of natural
   numbers misses a residue class modulo `p` exactly when its residues modulo `p` number fewer
   than `p`.
+* `Nat.pow_mod_four_eq_one_iff_even`: for `p ≡ 3 (mod 4)`, `p ^ f ≡ 1 (mod 4)` if and only if `f`
+  is even.
 * `TauCeti.sq_sub_one_eq_four_mul_of_mod_four_eq_three`: for `q ≡ 3 (mod 4)`, factor `q² - 1`
   with the factor `4` made explicit.
 -/
@@ -209,6 +211,12 @@ theorem eq_and_eq_of_modEq_of_add_modEq {r r' j j' k k' : ℕ} (hj : j < r.gcd r
     (h'.of_dvd (gcd_dvd_right r r'))).eq_of_lt_of_lt hj hj'
   subst hjj'
   exact ⟨rfl, (modEq_and_modEq_iff_modEq_lcm.1 ⟨h, h'.add_right_cancel' j⟩).eq_of_lt_of_lt hk hk'⟩
+
+/-- For `p ≡ 3 (mod 4)`, `p ^ f ≡ 1 (mod 4)` holds exactly when `f` is even. -/
+theorem pow_mod_four_eq_one_iff_even {p f : ℕ} (hp : p % 4 = 3) : p ^ f % 4 = 1 ↔ Even f := by
+  rw [Nat.pow_mod, hp]
+  obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' f <;>
+    simp [pow_succ, pow_mul, Nat.mul_mod, Nat.pow_mod]
 
 end Nat
 

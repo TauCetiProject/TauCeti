@@ -255,9 +255,8 @@ theorem mem_classicalPseudodifferentialOperators_of_comp_comp_eq
     (hG : G ∈ classicalPseudodifferentialOperators (-d)) (hd : 0 < d) (hT : E ∘ₗ T ∘ₗ G = T)
     {s₀ : ℝ}
     (h : ∀ s : ℝ, ∃ C, ∀ u, ‖chartReading he ψ s ((T - Q) u)‖ ≤ C * ‖chartReading he ψ s₀ u‖) :
-    T ∈ classicalPseudodifferentialOperators m := by
-  have := add_mem hQ (smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators m
-    (sub_mem_smoothingPseudodifferentialOperators_of_comp_comp_eq hψ hQ hE hG hd hT h))
-  rwa [add_sub_cancel] at this
+    T ∈ classicalPseudodifferentialOperators m :=
+  mem_classicalPseudodifferentialOperators_of_sub_mem_smoothingPseudodifferentialOperators hQ
+    (sub_mem_smoothingPseudodifferentialOperators_of_comp_comp_eq hψ hQ hE hG hd hT h)
 
 end TauCeti

@@ -10,8 +10,11 @@ public import TauCeti.Analysis.Normed.Affine.Simplex
 public import TauCeti.Geometry.Convex.FullSimplex
 public import TauCeti.Geometry.Euclidean.Incenter
 public import Mathlib.MeasureTheory.Measure.Hausdorff
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.MeasureTheory.Measure.Hausdorff
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
+import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 import TauCeti.Analysis.Convex.Topology
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
@@ -60,7 +63,11 @@ quantities attached to a single cell in finite element analysis:
 
 A closed `n`-simplex has finite `n`-dimensional Hausdorff measure
 (`Affine.Simplex.hausdorffMeasure_closedInterior_lt_top`); applied to a facet of a `d`-cell, this
-is finiteness of its `(d - 1)`-dimensional surface measure.
+is finiteness of its `(d - 1)`-dimensional surface measure. Continuous functions on a closed
+simplex are determined by their almost-everywhere values for intrinsic-dimensional Hausdorff
+measure (`Affine.Simplex.eqOn_closedInterior_of_ae_eq_hausdorffMeasure`) and lie in every
+Lᵖ for this restricted measure
+(`Affine.Simplex.memLp_hausdorffMeasure_of_continuousOn_closedInterior`).
 
 A cell spanning the space contains its inscribed ball and is star-shaped with respect to every
 point of it (`Affine.Simplex.ball_subset_and_starConvex`). This is the geometric hypothesis of
@@ -466,6 +473,48 @@ theorem hausdorffMeasure_closedInterior_lt_top [NormedAddCommGroup V] [NormedSpa
     (isCompact_fullSimplex n).isBounded
   rw [cellMap_image_fullSimplex, finrank_euclideanSpace_fin] at hlt
   exact (hausdorffMeasure_mono hs _).trans_lt hlt
+
+/-- Functions continuous on a closed simplex that agree almost everywhere for Hausdorff
+measure of the dimension of the simplex agree everywhere on the closed simplex. -/
+theorem eqOn_closedInterior_of_ae_eq_hausdorffMeasure {V P F : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [MetricSpace P] [NormedAddTorsor V P]
+    [MeasurableSpace P] [BorelSpace P] [TopologicalSpace F] [T2Space F]
+    {n : ℕ} (K : Simplex ℝ P n) {f g : P → F}
+    (hf : ContinuousOn f K.closedInterior) (hg : ContinuousOn g K.closedInterior)
+    (h : f =ᵐ[(μH[(n : ℝ)] : Measure P).restrict K.closedInterior] g) :
+    EqOn f g K.closedInterior := by
+  obtain ⟨L, hL⟩ := AffineMap.antilipschitzWith_of_finiteDimensional K.cellMap_injective
+  have h' := (ae_restrict_iff' K.isClosed_closedInterior.measurableSet).mp h
+  rw [← K.cellMap_image_fullSimplex] at h'
+  have hp := (hL.domRestrict (fullSimplex n)).ae_hausdorffMeasure_of_image
+    (Nat.cast_nonneg n) h'
+  have hpre := (ae_restrict_iff' (isClosed_fullSimplex n).measurableSet).mpr hp
+  have : (μH[(n : ℝ)] : Measure (EuclideanSpace ℝ (Fin n))).IsOpenPosMeasure := by
+    simpa only [finrank_euclideanSpace_fin] using
+      (isAddHaarMeasure_hausdorffMeasure (E := EuclideanSpace ℝ (Fin n))).toIsOpenPosMeasure
+  have hc := K.cellMap.continuous_of_finiteDimensional.continuousOn (s := fullSimplex n)
+  have hm : MapsTo K.cellMap (fullSimplex n) K.closedInterior := by
+    rw [← K.cellMap_image_fullSimplex]
+    exact mapsTo_image _ _
+  have heq := Measure.eqOn_of_ae_eq hpre (hf.comp hc hm) (hg.comp hc hm)
+    (closure_interior_fullSimplex n).symm.subset
+  intro x hx
+  rw [← K.cellMap_image_fullSimplex] at hx
+  obtain ⟨y, hy, rfl⟩ := hx
+  exact heq hy
+
+/-- A function continuous on a closed simplex lies in every Lᵖ with respect to Hausdorff
+measure in the dimension of the simplex, restricted to the simplex. -/
+theorem memLp_hausdorffMeasure_of_continuousOn_closedInterior {V P F : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [MetricSpace P] [NormedAddTorsor V P]
+    [MeasurableSpace P] [BorelSpace P] [SeminormedAddCommGroup F]
+    {n : ℕ} (K : Simplex ℝ P n) {f : P → F} (hf : ContinuousOn f K.closedInterior)
+    (p : ℝ≥0∞) :
+    MemLp f p (μH[(n : ℝ)].restrict K.closedInterior) := by
+  have : IsFiniteMeasure (μH[(n : ℝ)].restrict K.closedInterior) :=
+    isFiniteMeasure_restrict.2 (K.hausdorffMeasure_closedInterior_lt_top le_rfl).ne
+  exact (hf.memLp_top_restrict_of_subset_isCompact K.isCompact_closedInterior
+    K.isClosed_closedInterior.measurableSet Subset.rfl).mono_exponent le_top
 
 end Measure
 

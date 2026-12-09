@@ -42,9 +42,9 @@ germs of analytic and meromorphic functions are compared with the functions them
   products of those of `f` and `g`.
 * `TauCeti.taylorSeries`: the Taylor series at a point, as a formal power series.
 * `TauCeti.taylorSeries_add`, `TauCeti.taylorSeries_mul`, `TauCeti.taylorSeries_const`,
-  `TauCeti.taylorSeries_pow`, `TauCeti.taylorSeries_prod`, `AnalyticAt.taylorSeries_eval`: on
-  analytic functions, `TauCeti.taylorSeries` preserves constants, sums, products, powers, and
-  polynomial evaluation.
+  `TauCeti.taylorSeries_const_smul`, `TauCeti.taylorSeries_pow`, `TauCeti.taylorSeries_prod`,
+  `AnalyticAt.taylorSeries_eval`: on analytic functions, `TauCeti.taylorSeries` preserves
+  constants, sums, products, scalar multiples, powers, and polynomial evaluation.
 * `TauCeti.taylorSeries_eq_C_add_X_mul`: the constant term and divided-difference tail.
 * `TauCeti.taylorSeries_inj`, `AnalyticOnNhd.eq_of_taylorSeries_eq`: two functions analytic at `a`
   have the same Taylor series at `a` exactly when they agree near `a`, and globally analytic
@@ -200,6 +200,14 @@ theorem taylorSeries_mul (hf : AnalyticAt 𝕜 f a) (hg : AnalyticAt 𝕜 g a) :
   ext n
   rw [hr.coeff_taylorSeries, hp.coeff_mul hq hr, PowerSeries.coeff_mul]
   simp only [hp.coeff_taylorSeries, hq.coeff_taylorSeries]
+
+/-- The Taylor series of `c • f`, for `c : A` and `f` analytic at `a`, is the constant series `c`
+times the Taylor series of `f`. -/
+@[simp]
+theorem taylorSeries_const_smul (c : A) (hf : AnalyticAt 𝕜 f a) :
+    taylorSeries (c • f) a = PowerSeries.C c * taylorSeries f a := by
+  rw [show c • f = (fun _ ↦ c) * f from funext fun _ ↦ smul_eq_mul .., taylorSeries_mul
+    analyticAt_const hf, taylorSeries_const]
 
 /-- The Taylor series of a power of a function analytic at `a` is the power of its Taylor
 series. -/

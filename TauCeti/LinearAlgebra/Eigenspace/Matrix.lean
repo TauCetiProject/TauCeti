@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.LinearAlgebra.Eigenspace.Transport
+import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 
 /-!
 # Eigenvectors of matrices, the spectrum and conjugation
@@ -24,7 +25,9 @@ the composite in matrix language: a scalar lies in the spectrum of a matrix over
 when the matrix has a nonzero eigenvector for it, and over any nontrivial commutative ring a
 diagonal entry whose column vanishes off the diagonal lies in the spectrum. Over a domain, the
 roots of the characteristic polynomial are exactly the scalars with a nonzero eigenvector, and
-exactly those with a nonzero left eigenvector. Since the characteristic polynomial commutes with
+exactly those with a nonzero left eigenvector. A left and a right eigenvector of a simple
+eigenvalue, a root of multiplicity one of the characteristic polynomial, are never orthogonal for
+the dot product. Since the characteristic polynomial commutes with
 `algebraMap`, a scalar `r` lies in the spectrum of a matrix `A` over a field `K` exactly when
 `algebraMap K L r` lies in the spectrum of `A.map (algebraMap K L)` over any field extension `L`.
 The eigenspace at `μ` is trivial when
@@ -45,6 +48,8 @@ integral over `A`.
   `Matrix.isRoot_charpoly_iff_exists_vecMul_eq_smul`: over a domain, `μ` is a root of the
   characteristic polynomial of `A` if and only if `A *ᵥ v = μ • v`, respectively
   `v ᵥ* A = μ • v`, for some nonzero vector `v`.
+* `Matrix.dotProduct_ne_zero_of_rootMultiplicity_eq_one`: if `μ` is a simple eigenvalue of `A`,
+  `A *ᵥ x = μ • x` and `w ᵥ* A = μ • w` with `x` and `w` nonzero, then `w ⬝ᵥ x ≠ 0`.
 * `Matrix.algebraMap_mem_spectrum_map_iff`: `r` lies in the spectrum of `A` over `K` exactly when
   its image lies in the spectrum of `A.map (algebraMap K L)` over a field extension `L`.
 * `Matrix.finrank_eigenspace_toLin'_eq_zero`: if `A - μ • 1` is invertible, the eigenspace of `A`
@@ -123,6 +128,28 @@ theorem isRoot_charpoly_iff_exists_vecMul_eq_smul {A : Matrix n n R} {μ : R} :
   simp only [mulVec_transpose]
 
 end IsDomain
+
+/-- **Left and right eigenvectors of a simple eigenvalue are not orthogonal.** If `μ` is a simple
+eigenvalue of a square matrix `A` over a field, a root of multiplicity one of its characteristic
+polynomial, then `w ⬝ᵥ x ≠ 0` for every nonzero right eigenvector `x`, `A *ᵥ x = μ • x`, and
+every nonzero left eigenvector `w`, `w ᵥ* A = μ • w`.
+
+See Saad, *Numerical Methods for Large Eigenvalue Problems*, 2nd ed., §3.3.1, where this is
+recalled for complex matrices with `w = yᴴ`. -/
+theorem dotProduct_ne_zero_of_rootMultiplicity_eq_one {A : Matrix n n K} {μ : K}
+    (hμ : A.charpoly.rootMultiplicity μ = 1) {x w : n → K} (hx : A *ᵥ x = μ • x) (hx0 : x ≠ 0)
+    (hw : w ᵥ* A = μ • w) (hw0 : w ≠ 0) : w ⬝ᵥ x ≠ 0 := by
+  -- For the dot product, `Aᵀ` is the adjoint of `A`, and `w` is an eigenvector of `Aᵀ`.
+  have hadj : LinearMap.IsAdjointPair (dotProductBilin K K) (dotProductBilin K K) Aᵀ.mulVecLin
+      A.mulVecLin := fun u v ↦ by
+    simp [dotProduct_mulVec]
+  have hsep : (dotProductBilin K K : (n → K) →ₗ[K] (n → K) →ₗ[K] K).SeparatingLeft :=
+    fun u hu ↦ funext fun i ↦ by simpa using hu (Pi.single i 1)
+  refine hadj.apply_ne_zero_of_rootMultiplicity_eq_one hsep (by rwa [charpoly_mulVecLin])
+    (Module.End.eigenspace_le_maxGenEigenspace ?_) hw0
+    (Module.End.eigenspace_le_maxGenEigenspace ?_) hx0
+  · simpa [Module.End.mem_eigenspace_iff, mulVec_transpose] using hw
+  · simpa [Module.End.mem_eigenspace_iff] using hx
 
 /-- A scalar `r` lies in the spectrum of a square matrix `A` over a field `K` exactly when its
 image lies in the spectrum of `A.map (algebraMap K L)` over a field extension `L`: both say that `r`

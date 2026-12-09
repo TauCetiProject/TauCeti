@@ -13,6 +13,7 @@ public import TauCeti.Combinatorics.Quiver.Path.LoopErasure
 
 import Mathlib.Data.Set.Finite.Lemmas
 import Mathlib.Data.Set.Finite.List
+import TauCeti.Combinatorics.Quiver.Path.Weight
 
 /-!
 # Weights of walks and weighted distances
@@ -132,6 +133,14 @@ theorem ArrowWalk.finite_walkWeight_isPath_target [Finite (Σ x y, Q x y)] (w : 
 theorem ArrowWalk.finite_walkWeight_isPath [Finite (Σ x y, Q x y)] (w : Assignment Q R)
     (s t : V) : ((fun q : ArrowWalk Q s t ↦ walkWeight w q) '' {q | q.IsPath}).Finite :=
   (finite_walkWeight_isPath_target w t).subset fun _ ⟨q, hq, hr⟩ ↦ ⟨s, q, hq, hr⟩
+
+/-- A walk along the arrows of positive capacity for `c` has, in `Q`, the weight that it has for
+the restriction of the weight to those arrows. -/
+theorem PositiveHom.walkWeight_mapPath_incl {K : Type*} [Zero K] [LT K] {c : Assignment Q K}
+    (w : Assignment Q R) {s t : V} (p : ArrowWalk (PositiveHom c) s t) :
+    walkWeight w (@Prefunctor.mapPath V ⟨PositiveHom c⟩ V ⟨Q⟩ (incl c) s t p) =
+      walkWeight (Q := PositiveHom c) (fun _ _ a ↦ w a.val) p :=
+  @Prefunctor.addWeight_mapPath V ⟨PositiveHom c⟩ V ⟨Q⟩ R _ (incl c) (fun {_ _} e ↦ w e) s t p
 
 section LE
 

@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.FractionalIdeal.Norm
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FiniteIndexIdeal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Denominator
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.RingTheory.FractionalIdeal.Norm
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
@@ -163,20 +164,6 @@ theorem cardQuot_span_singleton_ne_zero {g : integralAdeles (𝓞 K) K} (hg : Is
   have h := genIndex_eq_zero_iff.not.2 (not_not.2 hg)
   rw [genIndex_eq_cardQuot hg] at h
   exact_mod_cast h
-
-/-- Some positive integer multiple of a finite adele is integral. -/
-theorem exists_natCast_mul_mem_integralAdeles (a : 𝔸ᶠ[K]) :
-    ∃ m : ℕ, m ≠ 0 ∧ (m : 𝔸ᶠ[K]) * a ∈ integralAdeles (𝓞 K) K := by
-  obtain ⟨b, hb, hab⟩ := mul_nonZeroDivisor_mem_integralAdeles (R := 𝓞 K) a
-  have hb0 : Ideal.span {b} ≠ ⊥ := by simpa using nonZeroDivisors.ne_zero hb
-  obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.1 (Submodule.natCast_cardQuot_mem (Ideal.span {b}))
-  refine ⟨(Ideal.span {b}).cardQuot, (Ring.HasFiniteQuotients.cardQuot_pos _ hb0).ne', ?_⟩
-  have h_eq : ((Ideal.span {b}).cardQuot : 𝔸ᶠ[K]) * a =
-      algebraMap (𝓞 K) 𝔸ᶠ[K] c * (a * algebraMap (𝓞 K) 𝔸ᶠ[K] b) := by
-    rw [← map_natCast (algebraMap (𝓞 K) 𝔸ᶠ[K]), ← hc, map_mul]
-    ring
-  rw [h_eq]
-  exact mul_mem ((integralAdeles (𝓞 K) K).algebraMap_mem c) hab
 
 /-- The generalised index is invariant under a ring automorphism `σ` of the finite adeles that
 preserves the integral finite adeles. -/

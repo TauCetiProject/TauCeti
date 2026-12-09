@@ -14,9 +14,11 @@ public import TauCeti.NumberTheory.ModularForms.ThetaLift.Level
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ConductorBound
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LargeScale
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Level.Host
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Level.PrimeBounds
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Ranks
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TowerDegreeBounds
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RootDiscriminant
 import TauCeti.NumberTheory.NumberField.CMField.QuadraticNorm
 import TauCeti.NumberTheory.NumberField.Cyclotomic.DifferentSize
 
@@ -189,6 +191,40 @@ theorem sixty_four_le_log_b (D : AdmissibleData P vacuumBound x) : 64 ≤ log (D
   ((le_max_left _ _).trans (P.max_le_constantBound vacuumBound)).trans
     (P.constantBound_le_log vacuumBound D.constant_le)
 
+/-- The logarithm of the large scale is at most the short cutoff. -/
+theorem log_b_le_cutoff (D : AdmissibleData P vacuumBound x) : log (D.b : ℝ) ≤ x :=
+  (le_self_pow₀ (by linarith [D.sixty_four_le_log_b]) (by decide : 100 ≠ 0)).trans D.log_b_pow_le
+
+/-- The upper end of the level window gives `log N ≤ 30 * m * log b`, where `m` is the
+length of the chain; see `New.Data.log_N_mem_Icc` in [grh-lean][level-window].
+
+[level-window]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Reduction/Data/LevelAndTwists.lean
+-/
+theorem log_N_le (D : AdmissibleData P vacuumBound x) :
+    log (D.N : ℝ) ≤ 30 * (2 : ℝ) ^ D.e * log (D.b : ℝ) := by
+  have hL := D.sixty_four_le_log_b
+  have hxx₁ := D.x_le_x₁_and_x₁_le_b.1
+  have hd : (P.d : ℝ) ≤ D.x₁ := calc
+    _ ≤ P.constantBound vacuumBound :=
+      (le_max_left _ _).trans ((le_max_right _ _).trans (P.max_le_constantBound vacuumBound))
+    _ ≤ log (D.b : ℝ) := P.constantBound_le_log vacuumBound D.constant_le
+    _ ≤ D.x₁ := D.log_b_le_cutoff.trans (Nat.cast_le.mpr hxx₁)
+  have hq : (P.q₁ (22 * D.e) : ℝ) * D.x₁ ≤ D.b := by
+    exact_mod_cast Nat.le_of_dvd D.b_pos D.order_mul_dvd_b
+  have hrd := P.rootDiscr_mem_Icc (22 * D.e) (P.hostField (22 * D.e)) P.discr_baseField
+  have hrd' : rootDiscr (P.hostField (22 * D.e)) ∈ Icc 1 (D.b : ℝ) :=
+    ⟨hrd.1, hrd.2.trans ((mul_le_mul_of_nonneg_left hd (by positivity)).trans hq)⟩
+  have hπ : 2 * π ≤ (D.b : ℝ) := by linarith [pi_lt_four, log_le_self (Nat.cast_nonneg D.b)]
+  have hm : (2 : ℕ) ≤ 2 ^ D.e := le_self_pow₀ (by decide) D.e_pos.ne'
+  have hmin := logLevelMin_twoCutoff_weights_mem_Icc Finset.univ D.bPlaces hm hxx₁ hπ hrd'
+    (p₀ := (D.p₀ : ℝ)) (p₁ := (D.p₁ : ℝ))
+    (by simpa only [mem_Icc, ← Nat.cast_pow, Nat.cast_le] using D.p₀_mem)
+    (by simpa only [mem_Icc, ← Nat.cast_pow, Nat.cast_le] using D.p₁_mem)
+  have h := (log_mem_Icc_mul_of_mem_Icc_add_sqrt (pow_pos (by decide) D.e)
+    (by linarith only [hL]) hmin D.log_N_mem).2
+  push_cast at h
+  exact h.trans (by gcongr; norm_num)
+
 /-- At admissible scales the short cutoff is at least `3 ^ 8`. -/
 theorem three_pow_eight_le_cutoff (D : AdmissibleData P vacuumBound x) : 3 ^ 8 ≤ x := by
   have hL := D.sixty_four_le_log_b
@@ -207,6 +243,13 @@ theorem chainLength_sq_mem (D : AdmissibleData P vacuumBound x) :
   · have h := pow_le_pow_left₀ (by positivity) D.length_mem.2 2
     rw [mul_pow, sq_sqrt (Nat.cast_nonneg x)] at h
     exact_mod_cast h
+
+/-- At admissible scales the dyadic chain length is bounded by the short cutoff. -/
+theorem chainLength_le_cutoff (D : AdmissibleData P vacuumBound x) : (2 : ℕ) ^ D.e ≤ x := by
+  have hx := D.three_pow_eight_le_cutoff
+  have hx₄ : 4 ≤ x := by omega
+  apply le_of_pow_le_pow_left₀ (n := 2) two_ne_zero (Nat.zero_le x)
+  exact D.chainLength_sq_mem.2.trans (by nlinarith only [Nat.mul_le_mul_right x hx₄])
 
 /-- The order `d * q₁` of the containing rational cyclotomic field is at most `x ^ 12`. -/
 theorem d_mul_q₁_le_pow_twelve (D : AdmissibleData P vacuumBound x) :

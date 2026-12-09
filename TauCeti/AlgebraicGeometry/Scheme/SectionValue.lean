@@ -41,6 +41,8 @@ the value is the image of the germ of `s` under Mathlib's
   function of `U`.
 * `AlgebraicGeometry.Scheme.Hom.sectionValue_specMap`: on `Spec A`, the value at the point of a
   ring homomorphism `φ : A ⟶ R` of the function of `a : A` is `φ a`.
+* `AlgebraicGeometry.Scheme.Hom.sectionValue_homEquivAlgHom_symm`: the same for the point of an
+  algebra homomorphism `ψ : A →ₐ[k] B`.
 * `AlgebraicGeometry.Scheme.Hom.sectionValue_specMap_comp`: for a ring homomorphism `φ : R ⟶ S`,
   the value at the image point `Spec.map φ ≫ x` is the image under `φ` of the value at `x`, when
   `x` factors through the open.
@@ -178,6 +180,14 @@ theorem sectionValue_specMap {A : CommRingCat.{u}} (φ : A ⟶ R) (s : Γ(Spec A
     (Spec.map φ).sectionValue s = φ ((ΓSpecIso A).hom s) := by
   rw [sectionValue_of_preimage_eq_top _ rfl]
   exact congrArg (fun ψ ↦ ψ.hom s) (ΓSpecIso_naturality φ)
+
+/-- On `Spec A` over a ring `k`, the value at the point of a `k`-algebra homomorphism
+`ψ : A →ₐ[k] B` of a global function is the image under `ψ` of the corresponding element of `A`. -/
+theorem sectionValue_homEquivAlgHom_symm {k A B : Type u} [CommRing k] [CommRing A] [CommRing B]
+    [Algebra k A] [Algebra k B] (ψ : A →ₐ[k] B) (s : Γ(Spec (.of A), ⊤)) :
+    (Spec.homEquivAlgHom.symm ψ).val.sectionValue s = ψ ((ΓSpecIso (.of A)).hom s) :=
+  -- The underlying morphism of `Spec.homEquivAlgHom.symm ψ` is `Spec.map ψ` by definition.
+  sectionValue_specMap (CommRingCat.ofHom ψ.toRingHom) s
 
 /-- **Change of ring.** For a ring homomorphism `φ : R ⟶ S` and a point `x` with values in `R`
 that factors through `U`, the value of a regular function on `U` at the point `Spec.map φ ≫ x`

@@ -329,6 +329,21 @@ theorem models_sups_iff [DecidableEq V] (τ : V → Bool) (F G : Set (Clause V))
     simp only [forall_or_left]
   simp only [forall_or_right]
 
+/-- Models after conjunction extension are exactly the original models satisfying the
+conjunction equation for the extension variable. No freshness hypothesis is needed. -/
+theorem models_conjunction_extension [DecidableEq V] {x : V} {a b : Literal V} :
+    Models τ (S ∪ {({(x, false), a} : Clause V), {(x, false), b},
+      {(x, true), a.negate, b.negate}}) ↔
+      Models τ S ∧ τ x = ((τ a.1 == a.2) && (τ b.1 == b.2)) := by
+  rw [models_union]
+  apply and_congr_right
+  intro _
+  simp only [models_insert, models_singleton, satisfies_insert, satisfies_singleton,
+    Literal.negate_fst, Literal.negate_snd]
+  conv_rhs => rw [Bool.eq_iff_iff]
+  simp only [Bool.and_eq_true_iff, beq_iff_eq, Bool.eq_not, Bool.eq_false_iff]
+  grind
+
 /-- Being a model is antitone in the clause set. -/
 theorem Models.mono (h : Models τ T) (hST : S ⊆ T) : Models τ S :=
   fun _ hC ↦ h _ (hST hC)

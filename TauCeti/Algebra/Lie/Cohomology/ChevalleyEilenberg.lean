@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.Algebra.Lie.Abelian
 public import Mathlib.Algebra.Lie.Cochain
-import TauCeti.Algebra.Homology.ModuleCat.Basic
+import TauCeti.Algebra.Homology.ModuleCat.HomologyOfDEqZero
 public import TauCeti.Algebra.Lie.Cohomology.LowDegree
 public import TauCeti.Algebra.Lie.AlternatingMap
 public import TauCeti.Data.Fin.Tuple.Basic

@@ -20,6 +20,11 @@ additive commutative monoid, `u.map ψ` is the sum of the constants `ψ c` restr
 fibres. This is the form in which an operator defined on simple functions is evaluated by
 linearity, as in the Riesz–Thorin theorem. Weighting the fibre pieces by coefficients `a c`
 gives `x ↦ a (u x) • u x` (`MeasureTheory.SimpleFunc.sum_smul_restrict_const_apply`).
+Summing instead over the nonzero values `y`, the scalar indicators of the fibres `u ⁻¹' {y}`
+select `w (u x)` from any family `w` with `w 0 = 0`
+(`MeasureTheory.SimpleFunc.sum_indicator_fiber_smul`). When the support of `u` has finite measure,
+these fibres have finite measure, so constants on them are integrable
+(`MeasureTheory.SimpleFunc.integrable_indicator_fiber`).
 
 If `u` lies in `Lᵖ` for some `0 < p < ∞`, then for each `c` the constant `c` restricted to
 `u ⁻¹' {c}` lies in every `L^q` (`MeasureTheory.SimpleFunc.memLp_restrict_const_fiber`), for `u`
@@ -143,6 +148,31 @@ theorem sum_smul_restrict_const_apply {R : Type*} [AddCommMonoid β] [SMulZeroCl
   refine Finset.sum_congr rfl fun c _ => ?_
   simp only [restrict_apply _ (u.measurableSet_fiber c), coe_const]
   by_cases hx : x ∈ u ⁻¹' {c} <;> simp [hx]
+
+/-- Summing over the nonzero values `y` of a simple function `u`, the scalar indicators of the
+fibres `u ⁻¹' {y}` select `w (u x)` from a family `w` with `w 0 = 0`. -/
+theorem sum_indicator_fiber_smul {F 𝕜 W : Type*} [Zero F] [DecidableEq F] [Semiring 𝕜]
+    [AddCommMonoid W] [Module 𝕜 W] (u : SimpleFunc α F) {w : F → W} (hw : w 0 = 0) (x : α) :
+    ∑ y ∈ u.range.erase 0, (u ⁻¹' {y}).indicator (fun _ ↦ (1 : 𝕜)) x • w y = w (u x) := by
+  by_cases hx : u x = 0
+  · rw [hx, hw]
+    refine Finset.sum_eq_zero fun y hy ↦ ?_
+    have hy' : x ∉ u ⁻¹' {y} := by
+      simpa [hx] using (Finset.ne_of_mem_erase hy).symm
+    simp [hy']
+  rw [Finset.sum_eq_single_of_mem (u x) (Finset.mem_erase.2 ⟨hx, u.mem_range_self x⟩)]
+  · simp
+  · intro y _ hy
+    have hy' : x ∉ u ⁻¹' {y} := by simpa using Ne.symm hy
+    simp [hy']
+
+/-- If the support of a simple function `u` has finite measure, then a constant on a fibre
+`u ⁻¹' {y}` over a nonzero value `y` is integrable. -/
+theorem integrable_indicator_fiber {F G : Type*} [Zero F] [NormedAddCommGroup G] {μ : Measure α}
+    (u : SimpleFunc α F) (hu : μ (Function.support u) < ∞) {y : F} (hy : y ≠ 0) (c : G) :
+    Integrable ((u ⁻¹' {y}).indicator fun _ ↦ c) μ :=
+  (integrable_indicator_iff (u.measurableSet_fiber y)).2 (integrableOn_const
+    ((SimpleFunc.finMeasSupp_iff_support.2 hu).meas_preimage_singleton_ne_zero hy).ne)
 
 /-- Restricting a simple function `f` to a measurable set `s` agrees with the piecewise function
 equal to `f` on `s` and `0` outside `s`. -/

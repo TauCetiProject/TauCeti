@@ -99,6 +99,20 @@ theorem mem_deltaDomain_iff_re_lt (hφ : 0 ≤ φ) (hφπ : φ ≤ π) :
   refine and_congr_right' ?_
   rw [← not_le, ← not_le, abs_le, ← mem_Icc, arg_mem_Icc_iff_norm_mul_cos_le_re ⟨hφ, hφπ⟩]
 
+/-- For `0 ≤ φ`, `Δ(φ, R)` avoids the ray `[1, ∞)`: `1 - z` lies in the slit plane, so that the
+principal powers and logarithm of `1 - z` are holomorphic on `Δ(φ, R)`. -/
+theorem one_sub_mem_slitPlane_of_mem_deltaDomain (hφ : 0 ≤ φ) (hz : z ∈ deltaDomain φ R) :
+    1 - z ∈ slitPlane := by
+  have harg : arg (z - 1) ≠ 0 := fun h ↦ by
+    have := hz.2.2
+    simp only [h, abs_zero] at this
+    linarith
+  rw [Ne, arg_eq_zero_iff, not_and_or, not_le] at harg
+  rw [mem_slitPlane_iff]
+  rcases harg with h | h
+  · exact Or.inl (by simpa using h)
+  · exact Or.inr (by simpa using h)
+
 /-- `Δ(φ, R)` is empty for `π ≤ φ`, since `|arg| ≤ π`. -/
 theorem deltaDomain_eq_empty (hφ : π ≤ φ) : deltaDomain φ R = ∅ :=
   eq_empty_of_forall_notMem fun _ hz ↦ (hz.2.2.trans_le (abs_arg_le_pi _)).not_ge hφ
