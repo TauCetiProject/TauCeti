@@ -25,8 +25,9 @@ has scalar second moment. This still holds for a quotient integral when the func
 by a phase along the orbits: its rank-one operator descends to the orbit space even though the
 function itself need not. The trace of the second moment fixes the scalar. In particular, if the
 integrated squared norm is the dimension, the coordinates in an orthonormal basis have identity
-Gram matrix. A cutoff equivariant for the same representation with no greater squared norm gives
-a contraction in each test direction.
+Gram matrix. If it is at most the dimension, the second moment is a scalar in `[0, 1]` times the
+identity, and testing against a fixed vector is a contraction. This covers a cutoff equivariant
+for the same representation with no greater squared norm.
 
 This is the Schur lemma argument used for cut and uncut Bessel functions in
 `New/Spanning/Bessel/Orthonormality.lean` of [lsernau/grh-lean][short-proof].
@@ -101,6 +102,20 @@ theorem integral_rankOne_cutoffMeasure_eq_smul_id :
   have hA := π.eq_finrank_inv_mul_trace_smul_id_of_isIrreducible
     (Nat.cast_ne_zero.mpr hirr.finrank_pos.ne') hirr A
   simpa only [A, ← traceCLM_apply, htrace, div_eq_mul_inv, mul_comm] using hA
+
+include hπ hirr hσ hT hcompat hphase hcov hW in
+/-- If the total squared norm is at most the dimension, the quotient second-moment operator is `c`
+times the identity for some `c ∈ [0, 1]`. No integrability is assumed: if `‖W‖²` is not
+integrable, both integrals are `0`, `hle` holds trivially and the conclusion holds with
+`c = 0`. -/
+theorem exists_integral_rankOne_cutoffMeasure_eq_smul_id
+    (hle : (∫ x, ‖W x‖ ^ 2 ∂ν.cutoffMeasure μ) ≤ Module.finrank ℂ V) :
+    ∃ c ∈ Set.Icc (0 : ℝ) 1,
+      (∫ x, rankOne ℂ (W x) (W x) ∂ν.cutoffMeasure μ) = (c : ℂ) • ContinuousLinearMap.id ℂ V := by
+  refine ⟨(∫ x, ‖W x‖ ^ 2 ∂ν.cutoffMeasure μ) / Module.finrank ℂ V,
+    ⟨by positivity, div_le_one_of_le₀ hle (Nat.cast_nonneg _)⟩, ?_⟩
+  rw [hπ.integral_rankOne_cutoffMeasure_eq_smul_id hirr hσ hT hcompat hphase hcov hW,
+    Complex.ofReal_div, Complex.ofReal_natCast]
 
 include hπ hirr hσ hT hcompat hphase hcov hW hL2 in
 /-- The quotient Gram pairing in two test directions is their inner product times the mean

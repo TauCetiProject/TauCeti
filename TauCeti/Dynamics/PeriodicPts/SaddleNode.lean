@@ -55,6 +55,8 @@ signs of the orbit tori of the new fixed points, which
 
 ## Main results
 
+* `ContinuousMap.Homotopy.IsSaddleNode.fixedPointIndex_right_eq_zero`: the fixed-point index of
+  `φ₁` on `U` is zero.
 * `ContinuousMap.Homotopy.IsSaddleNode.sign_det_one_sub_add_sign_det_one_sub`: the index identity
   `sign det (1 - P) + sign det (1 - Q) = 0`.
 * `ContinuousMap.Homotopy.IsSaddleNode.comp_self`: without points of period two, the second
@@ -110,6 +112,10 @@ theorem apply_and_apply (hH : H.IsSaddleNode U p q) : φ₁ p = p ∧ φ₁ q = 
   ⟨((Set.ext_iff.1 hH.setOf_right p).2 (by simp)).2,
     ((Set.ext_iff.1 hH.setOf_right q).2 (by simp)).2⟩
 
+/-- No point of `U` is fixed by `φ₀`. -/
+theorem apply_left_ne (hH : H.IsSaddleNode U p q) {z : E} (hz : z ∈ U) : φ₀ z ≠ z :=
+  fun h ↦ (Set.ext_iff.1 hH.setOf_left z).1 ⟨hz, h⟩
+
 /-- **A saddle-node bifurcation without points of period two is one for the second iterates.** If
 no point of `U` has least period two along the homotopy, that is, every point of `U` fixed by
 `φ_τ²` is fixed by `φ_τ`, then the second iterates `φ_τ²` undergo a saddle-node bifurcation on `U`
@@ -145,6 +151,14 @@ namespace IsSaddleNode
 variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {φ₀ φ₁ : C(E, E)} {H : φ₀.Homotopy φ₁} {U : Opens E} {p q : E}
 
+/-- The fixed-point index of `φ₁` on `U` is zero, the index of `φ₀`, which has no fixed point
+there. -/
+theorem fixedPointIndex_right_eq_zero (hH : H.IsSaddleNode U p q) :
+    (φ₁.comp U.subtypeVal).fixedPointIndex = 0 := by
+  rw [← ContinuousMap.fixedPointIndex_eq_of_homotopy (H.compContinuousMap U.subtypeVal)
+    hH.isCompact]
+  exact ContinuousMap.fixedPointIndex_eq_zero_of_forall_ne _ fun z ↦ hH.apply_left_ne z.property
+
 /-- **The index identity at a saddle-node bifurcation.** The derivatives `P` and `Q` of `φ₁` at
 the new fixed points `p` and `q`, with `1 - P` and `1 - Q` invertible, satisfy
 `sign det (1 - P) + sign det (1 - Q) = 0`. -/
@@ -155,12 +169,8 @@ theorem sign_det_one_sub_add_sign_det_one_sub (hH : H.IsSaddleNode U p q) {P Q :
   classical
   obtain ⟨hpU, hqU⟩ := hH.mem_and_mem
   obtain ⟨hp, hq⟩ := hH.apply_and_apply
-  have hG := ContinuousMap.fixedPointIndex_eq_of_homotopy (H.compContinuousMap U.subtypeVal)
-    hH.isCompact
-  -- At `τ = 0` there is no fixed point, so the index vanishes.
-  rw [ContinuousMap.fixedPointIndex_eq_zero_of_forall_ne _ fun z hz ↦
-    (Set.ext_iff.1 hH.setOf_left z).1 ⟨z.property, by simpa using hz⟩] at hG
-  -- At `τ = 1` the fixed points are `p` and `q`.
+  have hG := hH.fixedPointIndex_right_eq_zero.symm
+  -- The fixed points of `φ₁` in `U` are `p` and `q`.
   have h₁ : {z | φ₁.comp U.subtypeVal z = z} = ↑({⟨p, hpU⟩, ⟨q, hqU⟩} : Finset U) := by
     ext z
     simpa [Subtype.ext_iff] using Set.ext_iff.1 hH.setOf_right z

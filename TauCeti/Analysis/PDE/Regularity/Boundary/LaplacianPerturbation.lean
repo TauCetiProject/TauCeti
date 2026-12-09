@@ -29,11 +29,11 @@ import TauCeti.MeasureTheory.Function.Lp.Exponent
 Let `Ω ⊆ ℝⁿ` be open of finite measure and let `2 ≤ q`. Suppose that the Laplacian is
 `W^{1,q}`-regular on `Ω` with constant `K` (`TauCeti.PDE.LaplacianW1qRegular`): every `w ∈ H¹₀(Ω)`
 solving `-Δw = -div H` against test functions, with `H ∈ L^q(Ω; ℝⁿ)`, has `‖∇w‖_q ≤ K ‖H‖_q`. On a
-bounded `C¹` domain this holds for every finite `q > 2` (the case `a = 1` of
-`TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_continuousWithinAt_of_contDiff_graph`). Let `a`
-be measurable and uniformly elliptic on `Ω` with constants `λ ≤ Λ`, not necessarily symmetric or
-continuous. This file proves Meyers' Theorem 1 in this setting, for exponents near `2` with an
-explicit range and constant: above `2`, an `Lᵖ` estimate for the gradients of the `H¹₀(Ω)`
+bounded `C¹` domain this holds for every finite `q > 2`
+(`TauCeti.PDE.exists_laplacianW1qRegular_of_hasC1GraphBoundary`). Let `a` be measurable and
+uniformly elliptic on `Ω` with constants `λ ≤ Λ`, not necessarily symmetric or continuous. This
+file proves Meyers' Theorem 1 in this setting, for exponents near `2` with an explicit range and
+constant: above `2`, an `Lᵖ` estimate for the gradients of the `H¹₀(Ω)`
 solutions of `-div (a ∇v) = -div G`; below `2`, well-posedness of the Dirichlet problem for
 `-div (a ∇u) = div F` in `W^{1,p'}_0(Ω)`.
 
@@ -117,7 +117,7 @@ variable (mu Omega) in
 /-- **`W^{1,q}`-regularity of the Laplacian.** The Laplacian is `W^{1,q}`-regular on `Ω` with
 constant `K` if every `w ∈ H¹₀(Ω)` solving `-Δw = -div H` against test functions, with
 `H ∈ L^q(Ω; ℝⁿ)`, has `‖∇w‖_q ≤ K ‖H‖_q`. On a bounded `C¹` domain this holds for every finite
-`q > 2`, with some constant `K`. -/
+`q > 2`, with some constant `K` (`TauCeti.PDE.exists_laplacianW1qRegular_of_hasC1GraphBoundary`). -/
 def LaplacianW1qRegular (q : ℝ≥0∞) (K : ℝ≥0) : Prop :=
   ∀ w : W1p mu Omega 2, w ∈ w1p0Submodule mu Omega 2 →
     ∀ H : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι,
@@ -157,10 +157,8 @@ variable (mu Omega) in
 constant `K` if it is `W^{1,q}`-regular with constant `K` (`TauCeti.PDE.LaplacianW1qRegular`) and
 moreover every `w ∈ H¹₀(Ω)` solving `-Δw = -div H` against test functions, with
 `H ∈ L^q(Ω; ℝⁿ)`, has the gradient of an element of `W^{1,q}_0(Ω)`. On a bounded `C¹` domain this
-holds for every finite `q > 2`: the bound is the case `a = 1` of
-`TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_continuousWithinAt_of_contDiff_graph`, and
-the membership follows from
-`TauCeti.W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_measureReal_ball_diff`. -/
+holds for every finite `q > 2`, with some constant `K`
+(`TauCeti.PDE.exists_laplacianW1q0Regular_of_hasC1GraphBoundary`). -/
 def LaplacianW1q0Regular (q : ℝ≥0∞) [Fact (1 ≤ q)] (K : ℝ≥0) : Prop :=
   LaplacianW1qRegular mu Omega q K ∧
     ∀ w : W1p mu Omega 2, w ∈ w1p0Submodule mu Omega 2 →

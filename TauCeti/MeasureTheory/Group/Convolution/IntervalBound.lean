@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
-import TauCeti.Topology.ContinuousMap.CompactlySupported
 import Mathlib.MeasureTheory.Group.IntegralConvolution
 import Mathlib.MeasureTheory.Integral.Prod
 
@@ -174,8 +173,9 @@ theorem hasCompactSupport_setIntegral_Iic
     HasCompactSupport fun z : ℝ ↦ ∫ x in Iic n, f (x + z) ∂μ := by
   refine HasCompactSupport.intro (isCompact_Icc (a := a - n) (b := b)) fun z hz ↦
     setIntegral_eq_zero_of_forall_eq_zero fun x hx ↦ ?_
-  exact CompactlySupportedContinuousMap.eq_zero_of_enorm_le_indicator hf fun h ↦
+  have hnot : (x : ℝ) + z ∉ Icc a b := fun h ↦
     hz ⟨by linarith [h.1, NNReal.coe_le_coe.mpr hx], by linarith [h.2, x.coe_nonneg]⟩
+  simpa [hnot] using hf ((x : ℝ) + z)
 
 /-- If the integrals of compactly supported test functions converge along a family of measures
 whose translated intervals have uniformly bounded mass, then so do the integrals of
