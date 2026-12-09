@@ -42,7 +42,9 @@ transposition of the only two points of a type forming one cycle on each fibre o
 subsingleton, a permutation transported along an injection, the combination of two
 permutations transported along injections with disjoint ranges, a fiber-preserving permutation
 carrying one finite family to another with the same equality pattern
-(`TauCeti.exists_perm_apply_eq_of_eq_iff`), the fact that a permutation
+(`TauCeti.exists_perm_apply_eq_of_eq_iff`), a map whose image of the range of an embedding of a
+finite type contains that range permutes it
+(`Function.Embedding.exists_perm_of_range_subset_image`), the fact that a permutation
 is a single cycle on each of its own orbits, the transport of its cycles along an equivalence of
 types, the fact that a permutation agreeing on a set with a single cycle on it is itself a single
 cycle there (`Equiv.Perm.IsCycleOn.congr`), transport of cycle quotients along conjugating
@@ -897,6 +899,27 @@ theorem sum_sign_smul_comp_eq_sum_insertNth_removeNth {α M : Type*} [AddCommGro
   simp
 
 end TauCeti
+
+namespace Function.Embedding
+
+/-- If the image under `g` of the range of an embedding `p` of a finite type contains that range,
+then `g` permutes it: `g (p a) = p (π a)` for a permutation `π`. -/
+theorem exists_perm_of_range_subset_image {α ι : Type*} [Finite α] (p : α ↪ ι) (g : ι → ι)
+    (h : Set.range p ⊆ g '' Set.range p) :
+    ∃ π : Equiv.Perm α, ∀ a, g (p a) = p (π a) := by
+  have hτ (a : α) : ∃ b, g (p b) = p a := by
+    obtain ⟨_, ⟨b, rfl⟩, hb⟩ := h ⟨a, rfl⟩
+    exact ⟨b, hb⟩
+  choose τ hτ using hτ
+  have hinj : Function.Injective τ := fun a a' haa' ↦
+    p.injective (by rw [← hτ a, ← hτ a', haa'])
+  set e := Equiv.ofBijective τ (Finite.injective_iff_bijective.1 hinj)
+  refine ⟨e.symm, fun b ↦ ?_⟩
+  obtain ⟨a, rfl⟩ := e.surjective b
+  rw [Equiv.symm_apply_apply]
+  exact hτ a
+
+end Function.Embedding
 
 /-! ### Removing a transposition from an involution -/
 

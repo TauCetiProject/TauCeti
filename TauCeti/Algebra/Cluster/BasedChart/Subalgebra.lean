@@ -120,6 +120,18 @@ theorem mem_subalgebra_iff (M : BasedChart u Λ B) (N : S) {c : B} :
     c ∈ M.subalgebra N ↔ c ∈ Submodule.span R ((fun a ↦ (M.monomial a : B)) '' N) := by
   rw [← Subalgebra.mem_toSubmodule, toSubmodule_subalgebra]
 
+/-- The chart subalgebra on an additive submonoid consists precisely of the evaluations
+of Laurent polynomials supported on that submonoid. -/
+theorem eval_mem_subalgebra_iff (M : BasedChart u Λ B) (N : S)
+    (p : QuantumTorus R L u Λ) :
+    M.eval p ∈ M.subalgebra N ↔ ↑((QuantumTorus.basis u Λ).repr p).support ⊆ (N : Set L) := by
+  have himage : M.eval.toLinearMap '' (QuantumTorus.basis u Λ '' (N : Set L)) =
+      (fun a ↦ (M.monomial a : B)) '' (N : Set L) := by
+    simp only [Set.image_image, AlgHom.toLinearMap_apply,
+      QuantumTorus.basis_apply, M.eval_monomial]
+  rw [M.mem_subalgebra_iff, ← himage, ← AlgHom.toLinearMap_apply,
+    Submodule.apply_mem_span_image_iff_mem_span M.eval_injective, Module.Basis.mem_span_image]
+
 omit [AddSubmonoidClass S L] in
 /-- Every monomial with exponent in `N` lies in the subalgebra of `N`. -/
 theorem monomial_mem_subalgebra (M : BasedChart u Λ B) {N : S} {a : L}

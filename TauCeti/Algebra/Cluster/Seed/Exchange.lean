@@ -406,6 +406,36 @@ theorem formMatrix_mutation (hE : IsUnit (s.exchangeElement k)) :
   rw [formMatrix_def]
   exact toMatrix_comp_latticeMutation s k
 
+/-- The mutated form evaluates the original form after replacing the `row k` component of
+each exponent by the exchange exponent at index zero. -/
+theorem mutation_form_apply (hE : IsUnit (s.exchangeElement k)) (a b : I →₀ ℤ) :
+    (s.mutation k hE).form a b =
+      s.form (a.erase (row k) + a (row k) • s.state.exchangeExponent k 0)
+        (b.erase (row k) + b (row k) • s.state.exchangeExponent k 0) := by
+  have h (x : I →₀ ℤ) : latticeMutation row s.state.exchange.matrix k 1 x =
+      x.erase (row k) + x (row k) • s.state.exchangeExponent k 0 := by
+    have hx : x.erase (row k) + x (row k) • Finsupp.single (row k) (1 : ℤ) = x := by
+      simp [Finsupp.smul_single, ← Finsupp.update_eq_erase_add_single]
+    calc
+      latticeMutation row s.state.exchange.matrix k 1 x =
+          latticeMutation row s.state.exchange.matrix k 1
+            (x.erase (row k) + x (row k) • Finsupp.single (row k) 1) :=
+        congrArg (latticeMutation row s.state.exchange.matrix k 1) hx.symm
+      _ = _ := by
+        rw [map_add, map_smul, latticeMutation_single_row_self,
+          latticeMutation_one_apply s k (x.erase _)]
+        simp
+  rw [mutation, LinearMap.BilinForm.comp_apply, h, h]
+
+/-- An exponent in the left radical remains there after mutation if its coordinate in the
+mutated row is zero. -/
+theorem mutation_form_eq_zero_of_radical (hE : IsUnit (s.exchangeElement k)) {a : I →₀ ℤ}
+    (ha : a (row k) = 0) (h : ∀ b, s.form a b = 0) (b : I →₀ ℤ) :
+    (s.mutation k hE).form a b = 0 := by
+  rw [mutation_form_apply, ha, zero_smul, add_zero,
+    Finsupp.erase_of_notMem_support (Finsupp.notMem_support_iff.mpr ha)]
+  exact h _
+
 /-- The monomials of the mutated seed: with `a° = a.erase (row k)`, the monomial at `a` is
 `u ^ (-(a (row k) * Λ (α_{k,0}, a°))) • X'_k ^ (a (row k)) * M a°`, where `X'_k` is the
 exchange element and `α_{k,0}` its exponent of index zero. -/
