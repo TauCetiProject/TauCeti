@@ -60,7 +60,7 @@ theorem card_roots_charpoly_filter_mem_gershgorinDiscs (A : Matrix n n ℂ) (I :
       z ∈ closedBall (A i i) (∑ k ∈ Finset.univ.erase i, ‖A i k‖))).card = I.card := by
   set D : n → Set ℂ := fun i => closedBall (A i i) (∑ k ∈ Finset.univ.erase i, ‖A i k‖)
   set U := ⋃ i ∈ I, D i
-  set V := ⋃ j ∈ {j | j ∉ I}, D j
+  set V := ⋃ (j) (_ : j ∉ I), D j
   have hUV : Disjoint U V := Set.disjoint_left.2 fun z hzU hzV => by
     obtain ⟨i, hi, hzi⟩ := Set.mem_iUnion₂.1 hzU
     obtain ⟨j, hj, hzj⟩ := Set.mem_iUnion₂.1 hzV
@@ -69,8 +69,8 @@ theorem card_roots_charpoly_filter_mem_gershgorinDiscs (A : Matrix n n ℂ) (I :
   have hdiag (i : n) : A i i ∈ U ↔ i ∈ I := by
     have hc : A i i ∈ D i := mem_closedBall_self (Finset.sum_nonneg fun _ _ => norm_nonneg _)
     refine ⟨fun h => by_contra fun hi => Set.disjoint_left.1 hUV h ?_, fun hi => ?_⟩
-    · exact Set.mem_biUnion (x := i) hi hc
-    · exact Set.mem_biUnion hi hc
+    · exact Set.mem_iUnion₂_of_mem hi hc
+    · exact Set.mem_iUnion₂_of_mem hi hc
   -- the roots of the characteristic polynomial of `A(t)` lie in `U` or in `V`
   have hroots (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) (z : ℂ)
       (hz : z ∈ (diagonal A.diag + (t : ℂ) • (A - diagonal A.diag)).charpoly.roots) :
@@ -81,15 +81,16 @@ theorem card_roots_charpoly_filter_mem_gershgorinDiscs (A : Matrix n n ℂ) (I :
     obtain ⟨k, hk⟩ := exists_mem_closedBall_of_isRoot_charpoly_diagonal_add_smul htn
       (isRoot_of_mem_roots hz)
     by_cases hkI : k ∈ I
-    · exact Or.inl (Set.mem_biUnion hkI hk)
-    · exact Or.inr (Set.mem_biUnion (x := k) hkI hk)
+    · exact Or.inl (Set.mem_iUnion₂_of_mem hkI hk)
+    · exact Or.inr (Set.mem_iUnion₂_of_mem hkI hk)
   have hcount := countP_roots_eq_of_isPreconnected
     (F := fun t : ℝ => (diagonal A.diag + (t : ℂ) • (A - diagonal A.diag)).charpoly)
     (n := Fintype.card n) (U := U) (V := V) isPreconnected_Icc
     (fun _ _ i _ => ((continuous_charpoly_coeff i).comp (by fun_prop)).continuousAt)
     (fun _ _ => Filter.Eventually.of_forall fun _ => charpoly_degree_eq_dim _)
-    (I.finite_toSet.isClosed_biUnion fun _ _ => isClosed_closedBall)
-    ((Set.toFinite _).isClosed_biUnion fun _ _ => isClosed_closedBall) hUV hroots
+    (isClosed_iUnion_of_finite fun _ => isClosed_iUnion_of_finite fun _ => isClosed_closedBall)
+    (isClosed_iUnion_of_finite fun _ => isClosed_iUnion_of_finite fun _ => isClosed_closedBall)
+    hUV hroots
     (Set.left_mem_Icc.2 zero_le_one) (Set.right_mem_Icc.2 zero_le_one)
   simp only [Complex.ofReal_zero, zero_smul, add_zero, Complex.ofReal_one, one_smul,
     add_sub_cancel, roots_charpoly_diagonal, Multiset.countP_map, diag_apply] at hcount
