@@ -11,13 +11,17 @@ public import TauCeti.CategoryTheory.Preadditive.ModCat.UnderlyingPresheaf
 public import TauCeti.CategoryTheory.Preadditive.Opposite
 public import TauCeti.CategoryTheory.Preadditive.SmallModel
 
+import TauCeti.CategoryTheory.Linear.LinearFunctor
+import TauCeti.CategoryTheory.Preadditive.ModCat.Linear
+
 /-!
 # Restricting modules along an additive equivalence
 
 An additive equivalence `e : S ≌ C` of preadditive categories induces an equivalence
 `CategoryTheory.Equivalence.restrictModCat` from left `C`-modules to left `S`-modules
 by precomposition with `e.op.functor`. Apply the same construction to `e.op` to restrict
-right modules.
+right modules. When `e` is `R`-linear, so is restriction, for the `R`-linear structures on modules
+induced by the sources.
 
 `TauCeti.ModCat.restrictAsSmall` applies this equivalence to `AsSmall.down`.
 For an essentially small source, `TauCeti.ModCat.restrictSmallModel` restricts modules to its
@@ -83,6 +87,14 @@ lemma restrictModCat_inverse_map_hom {F F' : TauCeti.ModCat.{w} S} (f : F ⟶ F'
 `e.op.additiveCongrLeft`. -/
 instance : (e.restrictModCat.{w}).functor.Additive :=
   inferInstanceAs (e.op.additiveCongrLeft (E := AddCommGrpCat.{w})).inverse.Additive
+
+open scoped TauCeti.ModCat in
+/-- Restriction of modules along an `R`-linear additive equivalence is `R`-linear for the
+structures `TauCeti.ModCat.linear` induced by the sources. -/
+instance restrictModCat_functor_linear (R : Type*) [Ring R] [Linear R C] [Linear R S]
+    [e.functor.Linear R] : (e.restrictModCat.{w}).functor.Linear R :=
+  haveI : e.op.functor.Linear R := inferInstanceAs (e.functor.op.Linear R)
+  inferInstanceAs ((e.op.functor.additiveWhiskeringLeft AddCommGrpCat.{w}).Linear R)
 
 /-- Restricting modules along `e : S ≌ C` commutes with taking underlying presheaves. -/
 noncomputable def restrictModCatFunctorCompToPresheafIso :

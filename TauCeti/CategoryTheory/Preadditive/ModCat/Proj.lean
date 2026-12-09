@@ -7,6 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.Preadditive.Comma
 public import TauCeti.CategoryTheory.Idempotents.FunctorExtension
+public import TauCeti.CategoryTheory.Linear.Karoubi
+public import TauCeti.CategoryTheory.Linear.Mat
 public import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
 public import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 public import TauCeti.CategoryTheory.ObjectProperty.Presented
@@ -26,6 +28,9 @@ For an idempotent-complete `C` with finite biproducts, Yoneda already gives the 
 If `C` has hom universe `v`, the ambient category is `ModCat.{v} C`, with the value
 universe of Yoneda. A morphism between finitely generated projectives is a presentation, and
 `ModCat.presentationCokernel` takes it, functorially, to its finitely presented cokernel.
+When `C` is `R`-linear, Yoneda into the finitely generated projectives and the equivalence with
+`Karoubi (Mat_ C)` are `R`-linear, for the `R`-linear structure on modules induced by `C`
+(`TauCeti.ModCat.linear`).
 
 ## References
 
@@ -407,6 +412,27 @@ instance [HasFiniteBiproducts C] [IsIdempotentComplete C] : (projYoneda C).IsEqu
     obtain ⟨X, ⟨e⟩⟩ := (yoneda C).essImage.prop_of_retract
       (Retract.mk i q hi) ((yoneda C).obj_mem_essImage Y)
     exact ⟨X, ⟨(proj C).fullyFaithfulι.preimageIso e⟩⟩⟩
+
+section Linear
+
+open scoped TauCeti.ModCat
+
+variable (R : Type*) [Ring R] [Linear R C]
+
+/-- For an `R`-linear category `C`, Yoneda with codomain the finitely generated projectives is
+`R`-linear, for the structure on modules induced by `C` (`TauCeti.ModCat.linear`). -/
+instance projYoneda_linear : (projYoneda C).Linear R where
+  map_smul f r := ObjectProperty.hom_ext _ ((yoneda C).map_smul r f)
+
+/-- For an `R`-linear category `C`, the equivalence `Karoubi (Mat_ C) ≌ proj C` is
+`R`-linear. -/
+instance karoubiMatEquivProj_functor_linear : (karoubiMatEquivProj C).functor.Linear R :=
+  haveI : (matToProj C).Linear R :=
+    ⟨fun f r ↦ ObjectProperty.hom_ext _ ((yoneda C).liftToBiproducts.map_smul r f)⟩
+  inferInstanceAs
+    (((functorExtension (Mat_ C) (proj C).FullSubcategory).obj (matToProj C)).Linear R)
+
+end Linear
 
 end TauCeti.ModCat
 

@@ -16,13 +16,17 @@ this proves invariance under a naturally commuting square of scalar-linear compa
 In particular, scalar-linear equivalences of source and target preserve linearity. The opposite of
 a linear functor is linear (`CategoryTheory.Functor.op_linear`).
 
-## Identity and composite equivalences
+## Identity, composite and inverse equivalences
 
 The functor of the identity equivalence is the identity functor, and the functor of a composite
 equivalence is the composite of the two functors. The first is therefore additive and linear, and
-the second is additive or linear as soon as both factors are. These four facts are instances, so
-that statements about additive or linear equivalences can be specialized to
-`CategoryTheory.Equivalence.refl` and to `CategoryTheory.Equivalence.trans`.
+the second is additive or linear as soon as both factors are. The functor of the inverse
+equivalence is linear when the original functor is. These five facts are instances, so that
+statements about additive or linear equivalences can be specialized to
+`CategoryTheory.Equivalence.refl`, `CategoryTheory.Equivalence.trans` and
+`CategoryTheory.Equivalence.symm`. In particular, the
+existence of a linear equivalence is invariant under linear equivalences of source and target
+(`CategoryTheory.Equivalence.exists_linear_congr`).
 -/
 
 public section
@@ -96,5 +100,19 @@ instance refl_functor_linear : (Equivalence.refl : C ≌ C).functor.Linear R :=
 instance trans_functor_linear (e : C ≌ D) (e' : D ≌ E) [e.functor.Linear R]
     [e'.functor.Linear R] : (e.trans e').functor.Linear R :=
   inferInstanceAs ((e.functor ⋙ e'.functor).Linear R)
+
+/-- The functor of the inverse of an equivalence with linear functor is linear. -/
+instance symm_functor_linear (e : C ≌ D) [e.functor.Linear R] : e.symm.functor.Linear R :=
+  inferInstanceAs (e.inverse.Linear R)
+
+/-- **Transport of linear equivalences.** Along `R`-linear equivalences `E₁ : C ≌ C'` and
+`E₂ : D ≌ D'`, there is an `R`-linear equivalence `C ≌ D` exactly when there is an `R`-linear
+equivalence `C' ≌ D'`. -/
+theorem exists_linear_congr {C' D' : Type*} [Category* C'] [Category* D'] [Preadditive C']
+    [Preadditive D'] [Linear R C'] [Linear R D'] (E₁ : C ≌ C') (E₂ : D ≌ D')
+    [E₁.functor.Linear R] [E₂.functor.Linear R] :
+    (∃ e : C ≌ D, e.functor.Linear R) ↔ ∃ e : C' ≌ D', e.functor.Linear R :=
+  ⟨fun ⟨e, _⟩ ↦ ⟨E₁.symm.trans (e.trans E₂), inferInstance⟩,
+    fun ⟨e, _⟩ ↦ ⟨E₁.trans (e.trans E₂.symm), inferInstance⟩⟩
 
 end CategoryTheory.Equivalence

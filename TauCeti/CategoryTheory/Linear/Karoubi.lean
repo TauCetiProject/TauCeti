@@ -20,7 +20,8 @@ morphism `r • f.f`, which is again compatible with the idempotents of `P` and 
 The embedding `toKaroubi C` is then `R`-linear, and so is the extension
 `(functorExtension₁ C D).obj F : Karoubi C ⥤ Karoubi D` of an `R`-linear functor
 `F : C ⥤ Karoubi D`, and in particular the extension `(functorExtension₂ C D).obj F` of an
-`R`-linear functor `F : C ⥤ D`.
+`R`-linear functor `F : C ⥤ D`. When `D` is idempotent complete, so is the extension
+`(functorExtension C D).obj F : Karoubi C ⥤ D` of such a functor.
 
 Together with the linear structure on `Mat_ C` (`TauCeti/CategoryTheory/Linear/Mat.lean`), this
 makes the additive and idempotent envelope `Karoubi (Mat_ C)` of an `R`-linear category
@@ -34,8 +35,9 @@ makes the additive and idempotent envelope `Karoubi (Mat_ C)` of an `R`-linear c
 * The instance `Module.Finite R (P ⟶ Q)` in `Karoubi C` when the Hom modules of `C` are finite.
 * The instance `CategoryTheory.Linear R (Karoubi C)`.
 * The instance `(toKaroubi C).Linear R`.
-* The instances `((functorExtension₁ C D).obj F).Linear R` and
-  `((functorExtension₂ C D).obj F).Linear R` for an `R`-linear functor `F`.
+* The instances `((functorExtension₁ C D).obj F).Linear R`,
+  `((functorExtension₂ C D).obj F).Linear R` and, for idempotent complete `D`,
+  `((functorExtension C D).obj F).Linear R` for an `R`-linear functor `F`.
 -/
 
 public section
@@ -132,5 +134,12 @@ instance (F : C ⥤ Karoubi D) [F.Linear R] : ((functorExtension₁ C D).obj F).
 `R`-linear. -/
 instance (F : C ⥤ D) [F.Linear R] : ((functorExtension₂ C D).obj F).Linear R :=
   inferInstanceAs (((functorExtension₁ C D).obj (F ⋙ toKaroubi D)).Linear R)
+
+/-- When `D` is idempotent complete, the extension `(functorExtension C D).obj F : Karoubi C ⥤ D`
+of an `R`-linear functor `F : C ⥤ D` is `R`-linear. -/
+instance [IsIdempotentComplete D] (F : C ⥤ D) [F.Linear R] :
+    ((functorExtension C D).obj F).Linear R :=
+  haveI : (toKaroubiEquivalence D).functor.Linear R := inferInstanceAs ((toKaroubi D).Linear R)
+  inferInstanceAs (((functorExtension₂ C D).obj F ⋙ (toKaroubiEquivalence D).inverse).Linear R)
 
 end CategoryTheory.Idempotents

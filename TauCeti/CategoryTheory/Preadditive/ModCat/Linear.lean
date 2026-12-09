@@ -23,7 +23,9 @@ For an additive functor from an `R`-linear preadditive category to abelian group
 endomorphisms `F.map (r • 𝟙 X)` give each value `F.obj X` an `R`-module structure.
 This action lifts the functor and its natural transformations to `ModuleCat R`, compatibly with
 restriction along an `R`-linear functor
-(`CategoryTheory.AdditiveFunctor.liftToModuleCatWhiskeringLeftIso`).
+(`CategoryTheory.AdditiveFunctor.liftToModuleCatWhiskeringLeftIso`). Restriction along such a
+functor is itself `R`-linear for the action of `R` through the sources
+(`CategoryTheory.AdditiveFunctor.additiveWhiskeringLeft_linear`).
 For a commutative ring, forgetting this structure gives an equivalence from the
 category of additive, `R`-linear module-valued functors to the category of additive
 abelian-group-valued functors. Taking the source to be an opposite category applies
@@ -200,6 +202,23 @@ theorem liftToModuleCatWhiskeringLeftIso_hom_app_apply (X : D')
 theorem liftToModuleCatWhiskeringLeftIso_inv_app_apply (X : D')
     (x : (F.liftToModuleCat R).obj (J.obj X)) :
     ((liftToModuleCatWhiskeringLeftIso R F J).inv.app X) x = x := (rfl)
+
+section SourceLinear
+
+attribute [local instance] sourceLinear
+
+/-- Restriction of additive functors along an `R`-linear functor `J` is `R`-linear for the linear
+structures `sourceLinear R` induced by the sources. -/
+instance additiveWhiskeringLeft_linear :
+    (J.additiveWhiskeringLeft AddCommGrpCat.{w}).Linear R where
+  map_smul {F G} φ r := by
+    ext X : 3
+    simp only [Functor.additiveWhiskeringLeft_map_hom, sourceLinear_smul_hom_app,
+      Functor.whiskerLeft_app]
+    exact congrArg (φ.hom.app (J.obj X) ≫ ·)
+      (additiveWhiskeringLeft_obj_map_smul_id R G J X r).symm
+
+end SourceLinear
 
 end Restriction
 
