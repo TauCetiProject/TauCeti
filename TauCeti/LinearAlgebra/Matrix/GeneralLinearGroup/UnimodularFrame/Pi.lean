@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Matrix.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Semilocal
 
 /-!
@@ -21,8 +22,6 @@ places, each of them a local ring.
 
 ## Main results
 
-* `TauCeti.map_evalRingHom_piEquiv_symm`: the image in a factor of the matrix assembled by
-  `Matrix.piEquiv` is the member of the family.
 * `TauCeti.piEquiv_symm_mem_unimodularFrames`: a family of unimodular frames over the factors
   assembles into a unimodular frame over the product.
 * `TauCeti.mem_unimodularFrames_pi_iff`: a matrix over the product is a unimodular frame exactly
@@ -41,15 +40,6 @@ section Ring
 
 variable {ι : Type*} {R : ι → Type*} [∀ i, Ring (R i)] {n : Type*} [Fintype n] {k : Type*}
   [DecidableEq k]
-
-omit [Fintype n] [DecidableEq k] in
-/-- The image in the factor `R i` of the matrix over `∏ i, R i` assembled by `Matrix.piEquiv` from
-a family of matrices is the member of the family at `i`. -/
-theorem map_evalRingHom_piEquiv_symm (A : ∀ i, Matrix n k (R i)) (i : ι) :
-    (Matrix.piEquiv.symm A).map (Pi.evalRingHom R i) = A i := by
-  rw [← congrFun (Matrix.piEquiv.apply_symm_apply A) i, Matrix.piEquiv_apply]
-  -- `Pi.evalRingHom R i` is the evaluation `fun x ↦ x i`
-  rfl
 
 /-- A family of unimodular `k`-frames over the factors `R i` assembles into a unimodular
 `k`-frame over the product `∏ i, R i`. -/

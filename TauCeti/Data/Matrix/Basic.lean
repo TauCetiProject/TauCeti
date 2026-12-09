@@ -10,8 +10,8 @@ public import Mathlib.Data.Matrix.Basic
 /-!
 # Change of coefficients of scalar matrices, matrices over a product, and matrix subrings
 
-This file complements the `RingHom.mapMatrix`, `Matrix.prodEquiv` and `Subring.matrix` API of
-`Mathlib.Data.Matrix.Basic`.
+This file complements the `RingHom.mapMatrix`, `Matrix.prodEquiv`, `Matrix.piEquiv` and
+`Subring.matrix` API of `Mathlib.Data.Matrix.Basic`.
 
 ## Main results
 
@@ -25,6 +25,8 @@ This file complements the `RingHom.mapMatrix`, `Matrix.prodEquiv` and `Subring.m
   two components.
 * `Matrix.mul_eq_of_forall_map_apply`: a product of matrices over `Π j, A j` is determined by its
   components.
+* `Matrix.map_evalRingHom_piEquiv_symm`: the image in a factor of the matrix over `Π j, A j`
+  assembled by `Matrix.piEquiv` is the member of the family.
 -/
 
 public section
@@ -104,6 +106,14 @@ theorem mul_eq_of_forall_map_apply {J ν : Type*} {A : J → Type*}
     (h : ∀ j, P.map (· j) * Q.map (· j) = R.map (· j)) : P * Q = R := by
   ext a b j
   simpa [Matrix.mul_apply] using congr_fun₂ (h j) a b
+
+/-- The image in the factor `A j` of the matrix over `Π j, A j` assembled by `Matrix.piEquiv` from
+a family of matrices is the member of the family at `j`. -/
+@[simp]
+theorem map_evalRingHom_piEquiv_symm {J : Type*} {A : J → Type*} [∀ j, NonAssocSemiring (A j)]
+    (M : ∀ j, Matrix m n (A j)) (j : J) : (piEquiv.symm M).map (Pi.evalRingHom A j) = M j :=
+  -- `piEquiv.symm M` has entries `fun j ↦ M j _ _`, and `Pi.evalRingHom A j` evaluates at `j`
+  rfl
 
 end Pi
 
