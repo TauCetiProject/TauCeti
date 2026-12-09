@@ -9,9 +9,9 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Algebra.Order.Antidiag.Prod
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
-import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.SpecialFunctions.Beta.Complex
+import TauCeti.Analysis.SpecificLimits.Normed
 
 /-!
 # Minors and the Borel convolution
@@ -114,21 +114,6 @@ theorem borelConv_comm (ϕ ψ : ℂ → ℂ) (ξ : ℂ) : borelConv ϕ ψ ξ = b
   simp only [ofReal_sub, ofReal_one, sub_sub_cancel, sub_self, sub_zero] at h
   rw [borelConv_def, borelConv_def, ← h]
   exact intervalIntegral.integral_congr fun t _ ↦ by rw [mul_comm (ψ _)]
-
-/-- A power series that converges on the disc of radius `R` converges absolutely there. -/
-private theorem summable_norm_mul_pow_of_hasSum {α : ℕ → ℂ} {ϕ : ℂ → ℂ} {R : ℝ}
-    (hϕ : ∀ ξ ∈ Metric.ball (0 : ℂ) R, HasSum (fun n ↦ α n * ξ ^ n) (ϕ ξ)) {ξ : ℂ}
-    (hξ : ξ ∈ Metric.ball (0 : ℂ) R) : Summable fun n ↦ ‖α n‖ * ‖ξ‖ ^ n := by
-  rw [mem_ball_zero_iff] at hξ
-  -- Compare with the series at the real point `(‖ξ‖ + R) / 2` of the disc.
-  have hw₀ : 0 ≤ (‖ξ‖ + R) / 2 := by linarith [norm_nonneg ξ]
-  have hw : (((‖ξ‖ + R) / 2 : ℝ) : ℂ) ∈ Metric.ball (0 : ℂ) R := by
-    rw [mem_ball_zero_iff, norm_real, Real.norm_of_nonneg hw₀]
-    linarith
-  have h := summable_powerSeries_of_norm_lt (z := ξ)
-    (hϕ _ hw).summable.hasSum.tendsto_sum_nat.cauchySeq
-    (by rw [norm_real, Real.norm_of_nonneg hw₀]; linarith)
-  simpa only [norm_mul, norm_pow] using h.norm
 
 /-- The convolution integrand of two monomials, integrated over the segment. -/
 private theorem integral_mul_pow_mul_pow (c d ξ : ℂ) (p q : ℕ) :

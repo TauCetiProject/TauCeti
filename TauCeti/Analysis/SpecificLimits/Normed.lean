@@ -5,14 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.SpecificLimits.Normed
 public import Mathlib.Data.PNat.Basic
+import Mathlib.Analysis.Normed.Module.FiniteDimension
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Tactic.Ring
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Normed.Ring.InfiniteSum
 
 /-!
 # Geometric series in seminormed rings and normed fields
+
+A complex power series that converges on an open disc converges absolutely at every point
+of that disc (`TauCeti.summable_norm_mul_pow_of_hasSum`).
 
 The norms of the powers of an element in the open unit ball form a summable series, even when
 the seminorm is not normalized. The same holds after multiplication by bounded coefficients.
@@ -57,6 +63,21 @@ lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
 public section
 
 namespace TauCeti
+
+/-- A power series that converges on the disc of radius `R` converges absolutely there. -/
+theorem summable_norm_mul_pow_of_hasSum {α : ℕ → ℂ} {ϕ : ℂ → ℂ} {R : ℝ}
+    (hϕ : ∀ ξ ∈ Metric.ball (0 : ℂ) R, HasSum (fun n ↦ α n * ξ ^ n) (ϕ ξ)) {ξ : ℂ}
+    (hξ : ξ ∈ Metric.ball (0 : ℂ) R) : Summable fun n ↦ ‖α n‖ * ‖ξ‖ ^ n := by
+  rw [mem_ball_zero_iff] at hξ
+  -- Compare with the series at the real point `(‖ξ‖ + R) / 2` of the disc.
+  have hw₀ : 0 ≤ (‖ξ‖ + R) / 2 := by linarith [norm_nonneg ξ]
+  have hw : (((‖ξ‖ + R) / 2 : ℝ) : ℂ) ∈ Metric.ball (0 : ℂ) R := by
+    rw [mem_ball_zero_iff, Complex.norm_real, Real.norm_of_nonneg hw₀]
+    linarith
+  have h := summable_powerSeries_of_norm_lt (z := ξ)
+    (hϕ _ hw).summable.hasSum.tendsto_sum_nat.cauchySeq
+    (by rw [Complex.norm_real, Real.norm_of_nonneg hw₀]; linarith)
+  simpa only [norm_mul, norm_pow] using h.norm
 
 /-- In a normed division ring, the geometric series over the positive integers sums to
 `r / (1 - r)` whenever `‖r‖ < 1`. -/
