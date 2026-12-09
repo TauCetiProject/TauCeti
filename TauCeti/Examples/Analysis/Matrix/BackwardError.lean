@@ -8,6 +8,7 @@ module
 import TauCeti.Analysis.Matrix.BackwardError
 import Mathlib.LinearAlgebra.Matrix.Notation
 import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 
 /-!
@@ -17,6 +18,8 @@ import Mathlib.Tactic.NormNum
 * A row with zero denominator and nonzero residual makes the set of admissible `ε` empty, so the
   hypothesis `hzero` of `Matrix.isLeast_componentwise_backwardError` is needed.
 * For `A = 1`, `y = (1, 1)`, `b = (2, 1)`, `E = |A|` and `f = |b|` the least `ε` is `1/3`.
+* The zero-row check: for `A = [[1, 0], [0, 0]]`, `y = (1, 1)`, `b = (2, 0)` the least `ε` is `1/3`.
+* With `E` or `f` negative in one entry the formula is not the least admissible `ε`.
 -/
 
 open Matrix
@@ -58,3 +61,42 @@ example : IsLeast {ε : ℝ | 0 ≤ ε ∧ ∃ (ΔA : Matrix (Fin 2) (Fin 2) ℝ
   simp only [hval]
   refine le_antisymm (le_ciSup (f := ![(1 / 3 : ℝ), 0]) (Set.finite_range _).bddAbove 0) ?_
   exact Real.iSup_le (fun i => by fin_cases i <;> norm_num) (by norm_num)
+
+-- A zero row is allowed: `A = [[1, 0], [0, 0]]`, `y = (1, 1)`, `b = (2, 0)`, `E = |A|`, `f = |b|`.
+-- The denominators are `(3, 0)`, the residual is `(1, 0)`, and the least `ε` is `1/3`.
+example : IsLeast {ε : ℝ | 0 ≤ ε ∧ ∃ (ΔA : Matrix (Fin 2) (Fin 2) ℝ) (Δb : Fin 2 → ℝ),
+    (∀ i j, ‖ΔA i j‖ ≤ ε * !![1, 0; 0, 0] i j) ∧ (∀ i, ‖Δb i‖ ≤ ε * ![2, 0] i) ∧
+    (!![(1 : ℝ), 0; 0, 0] + ΔA) *ᵥ ![1, 1] = ![2, 0] + Δb} (1 / 3) := by
+  have hE : ∀ i j, (0 : ℝ) ≤ !![1, 0; 0, 0] i j := fun i j => by
+    fin_cases i <;> fin_cases j <;> norm_num
+  have hf : ∀ i, (0 : ℝ) ≤ ![2, 0] i := fun i => by fin_cases i <;> norm_num
+  have h := isLeast_componentwise_backwardError !![(1 : ℝ), 0; 0, 0] ![1, 1] ![2, 0]
+    !![1, 0; 0, 0] ![2, 0] hE hf
+    (fun i hi => by
+      fin_cases i
+      · norm_num [Fin.sum_univ_two] at hi
+      · norm_num [Fin.sum_univ_two, mulVec, dotProduct])
+  convert h using 1
+  have hval : ∀ i : Fin 2, ‖(![(2 : ℝ), 0] - !![(1 : ℝ), 0; 0, 0] *ᵥ ![1, 1]) i‖ /
+      (∑ j, !![(1 : ℝ), 0; 0, 0] i j * ‖![(1 : ℝ), 1] j‖ + ![(2 : ℝ), 0] i) =
+      ![1 / 3, 0] i := fun i => by
+    fin_cases i <;> norm_num [Fin.sum_univ_two, mulVec, dotProduct]
+  simp only [hval]
+  refine le_antisymm (le_ciSup (f := ![(1 / 3 : ℝ), 0]) (Set.finite_range _).bddAbove 0) ?_
+  exact Real.iSup_le (fun i => by fin_cases i <;> norm_num) (by norm_num)
+
+-- `hE` is needed: for `A = 0`, `y = 1`, `b = 1`, `E = -1`, `f = 2` the formula gives
+-- `1 / (-1 + 2) = 1`, but `‖ΔA 0 0‖ ≤ 1 * (-1)` is impossible, so `1` is not admissible.
+example : ¬ IsLeast {ε : ℝ | 0 ≤ ε ∧ ∃ (ΔA : Matrix (Fin 1) (Fin 1) ℝ) (Δb : Fin 1 → ℝ),
+    (∀ i j, ‖ΔA i j‖ ≤ ε * (-1 : ℝ)) ∧ (∀ i, ‖Δb i‖ ≤ ε * (2 : ℝ)) ∧
+    ((0 : Matrix (Fin 1) (Fin 1) ℝ) + ΔA) *ᵥ 1 = 1 + Δb} 1 := by
+  rintro ⟨⟨_, ΔA, _, hΔA, _⟩, _⟩
+  linarith [hΔA 0 0, norm_nonneg (ΔA 0 0)]
+
+-- `hf` is needed: for `A = 0`, `y = 1`, `b = 1`, `E = 2`, `f = -1` the formula gives
+-- `1 / (2 - 1) = 1`, but `‖Δb 0‖ ≤ 1 * (-1)` is impossible, so `1` is not admissible.
+example : ¬ IsLeast {ε : ℝ | 0 ≤ ε ∧ ∃ (ΔA : Matrix (Fin 1) (Fin 1) ℝ) (Δb : Fin 1 → ℝ),
+    (∀ i j, ‖ΔA i j‖ ≤ ε * (2 : ℝ)) ∧ (∀ i, ‖Δb i‖ ≤ ε * (-1 : ℝ)) ∧
+    ((0 : Matrix (Fin 1) (Fin 1) ℝ) + ΔA) *ᵥ 1 = 1 + Δb} 1 := by
+  rintro ⟨⟨_, _, Δb, _, hΔb, _⟩, _⟩
+  linarith [hΔb 0, norm_nonneg (Δb 0)]
