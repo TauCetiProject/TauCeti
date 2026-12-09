@@ -48,6 +48,15 @@ read from its normal operator.
 * **Invertible segments.** If every operator of the segment from a complex-linear reference `D₀` to
   `D` is bijective, the determinant sign of `D` is `1`, by
   `TauCeti.IsRealCauchyRiemannOperator.detLineSign_canonicalDetLineOrientation_of_forall_bijective`.
+* **Families.** Along a family of smooth real Cauchy–Riemann operators whose realizations depend
+  continuously on a parameter, orientation transport carries canonical orientations to canonical
+  orientations
+  (`TauCeti.IsRealCauchyRiemannOperator.detLineOrientationTransport_canonicalDetLineOrientation`),
+  since all of them are compact perturbations of one complex-linear reference. Transport along
+  invertible operators preserves determinant signs, so the determinant sign is constant along a
+  family of bijective realizations, and can only change where the family degenerates (in the
+  namespace `TauCeti.IsRealCauchyRiemannOperator`,
+  `detLineSign_canonicalDetLineOrientation_eq_of_forall_bijective`).
 * **Independence of the atlas.** The changes of atlas of sections and of `(0,1)`-forms conjugate the
   realizations on two finite bundle atlases and commute with multiplication by `i`, so they carry
   the canonical orientation on one atlas to that on the other
@@ -75,6 +84,12 @@ read from its normal operator.
   (`TauCeti.IsRealCauchyRiemannOperator.detLineSign_canonicalDetLineOrientation_sectionTransport`).
   In particular the sign of a normal operator does not depend on the trivialization or the
   identification of the normal bundle in which it is written.
+* **`C^1` sections.** Two smooth real Cauchy–Riemann operators agreeing on every `C^1` section
+  have the same realization, and so the same canonical
+  orientation up to the identification of their determinant lines
+  (`TauCeti.IsRealCauchyRiemannOperator.map_detLineCongrOfEq_canonicalDetLineOrientation_of_eq`),
+  and the same determinant sign
+  (`TauCeti.IsRealCauchyRiemannOperator.detLineSign_canonicalDetLineOrientation_congr`).
 
 So the determinant sign is an invariant of the smooth operator `D` alone.
 
@@ -91,9 +106,16 @@ So the determinant sign is an invariant of the smooth operator `D` alone.
   canonical orientation of a complex-linear operator is its complex orientation.
 * `TauCeti.IsRealCauchyRiemannOperator.detLineSign_canonicalDetLineOrientation_of_forall_bijective`:
   the determinant sign is `1` along an invertible segment from a complex-linear reference.
+* in the namespace `TauCeti.IsRealCauchyRiemannOperator`,
+  `detLineOrientationTransport_canonicalDetLineOrientation`: transport along a continuous family
+  carries canonical orientations to canonical orientations, and
+  `detLineSign_canonicalDetLineOrientation_eq_of_forall_bijective`: the determinant sign is constant
+  along a continuous family of bijective realizations.
 * `TauCeti.IsRealCauchyRiemannOperator.detLineSign_canonicalDetLineOrientation_eq_of_atlas`,
   `TauCeti.IsRealCauchyRiemannOperator.detLineSign_canonicalDetLineOrientation_eq_of_exponent`: the
   determinant sign depends neither on the atlas nor on the exponent.
+* `TauCeti.IsRealCauchyRiemannOperator.detLineSign_canonicalDetLineOrientation_congr`: the
+  determinant sign depends only on the values of the operator on `C^1` sections.
 * in the namespace `TauCeti.IsRealCauchyRiemannOperator`,
   `map_detLineCongr_canonicalDetLineOrientation_sectionTransport`: smooth complex bundle
   isomorphisms carry canonical orientations to canonical orientations, and
@@ -260,6 +282,59 @@ theorem detLineSign_canonicalDetLineOrientation_ne_neg_one (hDc : IsComplexLinea
   · rw [Module.Ray.detLineSign_of_not_bijective hb]
     decide
 
+/-! ### Families -/
+
+section Family
+
+variable {L : ℝ → (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
+  (hL : ∀ t, IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) (L t))
+  (hLs : ∀ t, ContMDiffCovariantDerivativeOn F ∞ (L t) univ) {a b : ℝ}
+
+/-- **Transport along a family preserves canonical orientations.** Let `L t` be smooth real
+Cauchy–Riemann operators on `V` whose realizations `W^{1,p} → Lᵖ` depend continuously on `t`
+between `a` and `b`, `1 < p < ∞`. Orientation transport along the realizations carries the
+canonical orientation of `L a` to that of `L b`. All the operators differ from one complex-linear
+reference, the complex-linear part of `L a`, by compact operators, and the canonical orientation
+can be read from that reference
+(`TauCeti.IsRealCauchyRiemannOperator.canonicalDetLineOrientation_eq`), so this is
+`TauCeti.IsComplexLinearMap.detLineOrientationTransport_canonicalDetLineOrientation`. -/
+theorem detLineOrientationTransport_canonicalDetLineOrientation
+    (hc : ContinuousOn (fun t ↦ (hL t).sobolevL A (hLs t) volume p) (uIcc a b)) (hp : 1 < p)
+    (hp_top : p ≠ ⊤) :
+    detLineOrientationTransport a b hc (fun t _ ↦ isFredholm_sobolevL A (hL t) (hLs t) hp hp_top)
+        ((hL a).canonicalDetLineOrientation A (hLs a) hp hp_top) =
+      (hL b).canonicalDetLineOrientation A (hLs b) hp hp_top := by
+  have hD₀ := (hL a).isRealCauchyRiemannOperator_sectionComplexLinearPart
+  have hD₀s := contMDiffCovariantDerivativeOn_sectionComplexLinearPart (by simp) (hLs a)
+  have hD₀c := (hL a).isComplexLinearOperator_sectionComplexLinearPart
+  rw [(hL a).canonicalDetLineOrientation_eq A (hLs a) hD₀ hD₀s hD₀c hp hp_top,
+    (hL b).canonicalDetLineOrientation_eq A (hLs b) hD₀ hD₀s hD₀c hp hp_top]
+  exact IsComplexLinearMap.detLineOrientationTransport_canonicalDetLineOrientation
+    (SobolevSection.continuous_almostComplexStructure (A := A) (μ := volume) (p := p) (k := 1))
+    (A := fun _ ↦ hD₀.sobolevL A hD₀s volume p) continuousOn_const hc
+    (fun _ _ ↦ isComplexLinearMap_sobolevL A volume p hD₀ hD₀s hD₀c)
+    (fun _ _ ↦ isFredholm_sobolevL A hD₀ hD₀s hp hp_top)
+    (fun t _ ↦ isCompactOperator_sobolevL_sub A hD₀ hD₀s (hL t) (hLs t) volume hp_top)
+
+/-- **The determinant sign is constant along nondegenerate families.** Let `L t` be smooth real
+Cauchy–Riemann operators on `V` whose realizations `W^{1,p} → Lᵖ`, `1 < p < ∞`, depend continuously
+on `t` and are bijective for every `t` between `a` and `b`. Then `L a` and `L b` have the same
+determinant sign: transport carries the canonical orientation of `L a` to that of `L b`
+(`TauCeti.IsRealCauchyRiemannOperator.detLineOrientationTransport_canonicalDetLineOrientation`),
+and transport along invertible operators preserves signs
+(`TauCeti.detLineSign_detLineOrientationTransport`). So the determinant sign can only change
+where an operator of the family degenerates. -/
+theorem detLineSign_canonicalDetLineOrientation_eq_of_forall_bijective
+    (hc : ContinuousOn (fun t ↦ (hL t).sobolevL A (hLs t) volume p) (uIcc a b))
+    (hb : ∀ t ∈ uIcc a b, Function.Bijective ⇑((hL t).sobolevL A (hLs t) volume p))
+    (hp : 1 < p) (hp_top : p ≠ ⊤) :
+    ((hL a).canonicalDetLineOrientation A (hLs a) hp hp_top).detLineSign =
+      ((hL b).canonicalDetLineOrientation A (hLs b) hp hp_top).detLineSign := by
+  rw [← detLineOrientationTransport_canonicalDetLineOrientation A hL hLs hc hp hp_top]
+  exact (detLineSign_detLineOrientationTransport hc _ hb _).symm
+
+end Family
+
 /-! ### Naturality -/
 
 variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedSpace ℂ G]
@@ -369,6 +444,55 @@ theorem detLineSign_canonicalDetLineOrientation_eq_of_atlas (hp : 1 < p) (hp_top
   exact Module.Ray.detLineSign_map_detLineCongr _ _ _ _
 
 end Atlas
+
+/-! ### Operators agreeing on `C^1` sections -/
+
+section Congr
+
+variable {D' : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
+  (hD' : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) D')
+  (hD's : ContMDiffCovariantDerivativeOn F ∞ D' univ)
+
+/-- **The canonical orientation only sees `C^1` sections.** Let `D'` be a smooth real
+Cauchy–Riemann operator on `V` agreeing with `D` on every `C^1` section. Then `D` and `D'`, and
+their complex-linear parts, have the same realization
+(`TauCeti.IsRealCauchyRiemannOperator.sobolevL_congr`), and the identification of their
+determinant lines (`LinearMap.detLineCongrOfEq`) carries the canonical orientation of `D` to that of
+`D'`. -/
+theorem map_detLineCongrOfEq_canonicalDetLineOrientation_of_eq
+    (hDD' : ∀ s : Cₛ^1⟮𝓘(ℝ, ℂ); F, V⟯, D' s = D s) (hp : 1 < p) (hp_top : p ≠ ⊤) :
+    Module.Ray.map (LinearMap.detLineCongrOfEq
+        (congrArg ((↑) : (SobolevSection A volume p 1 →L[ℝ] zeroOneSobolevSections A volume p 0) →
+          SobolevSection A volume p 1 →ₗ[ℝ] zeroOneSobolevSections A volume p 0)
+          (sobolevL_congr volume p A hD hDs hD' hD's hDD' hp_top).symm))
+      (hD.canonicalDetLineOrientation A hDs hp hp_top) =
+      hD'.canonicalDetLineOrientation A hD's hp hp_top := by
+  rw [LinearMap.detLineCongrOfEq_eq_detLineCongr]
+  have he := sobolevL_congr volume p A hD hDs hD' hD's hDD' hp_top
+  -- The complex-linear parts agree on `C^1` sections as well, since `i • s` is `C^1` with `s`.
+  have hc : hD'.complexLinearPartSobolevL A hD's p = hD.complexLinearPartSobolevL A hDs p :=
+    sobolevL_congr volume p A _ _ _ _ (fun s ↦ by
+      funext x
+      rw [sectionComplexLinearPart_apply, sectionComplexLinearPart_apply, hDD' s,
+        ← ContMDiffSection.coeFn_mk (n := 1) (I := 𝓘(ℝ, ℂ)) (F := F) (V := V) (Complex.I • ⇑s)
+          (ContMDiff.smul_totalSpace contMDiff_const s.contMDiff), hDD']) hp_top
+  exact hD.map_detLineCongr_canonicalDetLineOrientation_of_comp_eq A hDs hD' hD's A
+    (ContinuousLinearEquiv.refl ℝ _) (ContinuousLinearEquiv.refl ℝ _) (fun _ ↦ rfl) (fun _ ↦ rfl)
+    (by simp only [hc, ContinuousLinearEquiv.coe_refl, ContinuousLinearMap.comp_id,
+      ContinuousLinearMap.id_comp])
+    (by simp only [he, ContinuousLinearEquiv.coe_refl, ContinuousLinearMap.comp_id,
+      ContinuousLinearMap.id_comp]) hp hp_top
+
+/-- **The determinant sign only sees `C^1` sections.** Two smooth real Cauchy–Riemann
+operators on `V` which agree on every `C^1` section have the same determinant sign, `1 < p < ∞`. -/
+theorem detLineSign_canonicalDetLineOrientation_congr
+    (hDD' : ∀ s : Cₛ^1⟮𝓘(ℝ, ℂ); F, V⟯, D' s = D s) (hp : 1 < p) (hp_top : p ≠ ⊤) :
+    (hD'.canonicalDetLineOrientation A hD's hp hp_top).detLineSign =
+      (hD.canonicalDetLineOrientation A hDs hp hp_top).detLineSign := by
+  rw [← hD.map_detLineCongrOfEq_canonicalDetLineOrientation_of_eq A hDs hD' hD's hDD' hp hp_top,
+    Module.Ray.detLineSign_map_detLineCongrOfEq]
+
+end Congr
 
 /-! ### Independence of the exponent -/
 

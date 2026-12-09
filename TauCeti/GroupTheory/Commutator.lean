@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.GroupTheory.Commutator.Basic
+public import Mathlib.GroupTheory.Goursat
 public import Mathlib.GroupTheory.IsPerfect
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.Tactic.Group
@@ -52,6 +53,8 @@ which quantifies over both subgroups. Neither reduces a comparison to generators
   `TauCeti.le_centralizer_normalClosure_of_le_normalizer_of_inf_eq_bot` extends this to the normal
   closure of `U`, and `TauCeti.inf_normalizer_le_centralizer_of_inf_eq_bot` restricts it to the
   elements of `Z` normalizing `U`.
+* `Subgroup.commutator_le_goursatFst`: a subgroup of `G × A` with `A` commutative that projects
+  onto `G` contains every pair `(c, 1)` with `c` in the commutator subgroup of `G`.
 * `QuotientGroup.commute_mk_iff`: two classes in `G ⧸ N` commute exactly when the commutator of
   representatives lies in `N`.
 * `MonoidHom.commutatorElement_mem_ker_iff`: the images of two elements under a homomorphism
@@ -74,6 +77,7 @@ which quantifies over both subgroups. Neither reduces a comparison to generators
   commutes with `⁅b, c⁆`.
 * `TauCeti.commutatorElement_mul_left_eq_mul_of_mem_zpowers`: `⁅a * b, h⁆ = ⁅a, h⁆ * ⁅b, h⁆`
   when `a` commutes with `u` and both `⁅a, h⁆` and `⁅b, h⁆` are powers of `u`.
+* `TauCeti.isConj_commutatorElement_inv_inv`: `⁅a⁻¹, b⁻¹⁆` is conjugate to `⁅a, b⁆`, by `a * b`.
 * `TauCeti.commutatorElement_assoc_of_commute`: associativity `⁅x, ⁅y, z⁆⁆ = ⁅⁅x, y⁆, z⁆` of
   nested commutators deduced from the Hall–Witt identity.
 * `Commute.mul_pow_eq_pow_mul_pow_mul_commutatorElement_pow_choose_two`: the binomial formula
@@ -152,6 +156,11 @@ theorem commutatorElement_mul_mul_of_mem_center {a b c d : G} (hb : b ∈ center
   have hbd : ⁅b, d⁆ = 1 := commutatorElement_eq_one_iff_mul_comm.mpr (mem_center_iff.mp hd b)
   rw [commutatorElement_mul_mul_eq_mul_of_commute (mem_center_iff.mp hb c).symm
     (mem_center_iff.mp hd a) (hbd ▸ Commute.one_right _), hbd, mul_one]
+
+/-- The commutator `⁅a⁻¹, b⁻¹⁆` is conjugate to `⁅a, b⁆`: conjugating it by `a * b` gives
+`⁅a, b⁆`. -/
+theorem isConj_commutatorElement_inv_inv (a b : G) : IsConj ⁅a⁻¹, b⁻¹⁆ ⁅a, b⁆ :=
+  isConj_iff.mpr ⟨a * b, by simp only [commutatorElement_def]; group⟩
 
 /-- **Associativity of nested commutators from Hall–Witt**: if `x` commutes with `z`, `⁅x, y⁆`
 commutes with `⁅y, z⁆`, and `⁅y, z⁆` commutes with `⁅⁅x, y⁆, z⁆`, then
@@ -472,6 +481,22 @@ theorem _root_.MonoidHom.commutatorElement_mem_ker_iff {M : Type*} [Monoid M] (f
   rw [← MonoidHom.ker_toHomUnits, MonoidHom.mem_ker, map_commutatorElement,
     commutatorElement_eq_one_iff_commute, ← Commute.units_val_iff, MonoidHom.coe_toHomUnits,
     MonoidHom.coe_toHomUnits]
+
+/-- **A subdirect product with a commutative factor contains the commutators.** If a subgroup
+`I` of `G × A`, with `A` commutative, projects onto `G`, then `(c, 1) ∈ I` for every `c` in the
+commutator subgroup of `G`: lifting `g₁` and `g₂` to `I`, the commutator of the lifts is
+`(⁅g₁, g₂⁆, 1)`. -/
+theorem _root_.Subgroup.commutator_le_goursatFst {A : Type*} [CommGroup A]
+    {I : Subgroup (G × A)} (hI : Function.Surjective (Prod.fst ∘ I.subtype)) :
+    _root_.commutator G ≤ I.goursatFst := by
+  rw [_root_.commutator_def, commutator_le]
+  rintro g₁ - g₂ -
+  obtain ⟨⟨⟨_, a₁⟩, h₁⟩, rfl⟩ := hI g₁
+  obtain ⟨⟨⟨_, a₂⟩, h₂⟩, rfl⟩ := hI g₂
+  have h := I.mul_mem (I.mul_mem (I.mul_mem h₁ h₂) (I.inv_mem h₁)) (I.inv_mem h₂)
+  rw [mem_goursatFst]
+  convert h using 1
+  simp [commutatorElement_def, mul_inv_cancel_comm]
 
 /-- Two classes in `G ⧸ N` commute exactly when the commutator of representatives lies in `N`. -/
 theorem _root_.QuotientGroup.commute_mk_iff [N.Normal] {a b : G} :

@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.JetPairing
-import TauCeti.RingTheory.MvPolynomial.JetPairing.Polynomial
+import TauCeti.RingTheory.MvPolynomial.JetPairing.Fischer
 
 /-!
 # Positive definiteness of the Fischer Gram matrix
@@ -43,7 +43,7 @@ theorem posDef_jetPairingMatrix (𝕜 : Type*) [RCLike 𝕜] {N n : ℕ} {μ : Y
       (linearIndependent_bideterminant_ssytFilling 𝕜 N μ hμ) _ hp))
   have h : (jetPairingMatrix 𝕜 N μ hμ).IsHermitian := conjTranspose_jetPairingMatrix hμ
   refine RCLike.pos_iff.mpr ⟨?_, RCLike.conj_eq_iff_im.mp (h.star_dotProduct_mulVec_comm v v)⟩
-  rw [star_dotProduct_jetPairingMatrix_mulVec]
-  exact p.re_jetPairing_map_star_self_pos hp
+  rw [star_dotProduct_jetPairingMatrix_mulVec, ← fischerRe_apply]
+  exact lt_of_le_of_ne (fischerRe_self_nonneg p) (Ne.symm (mt fischerRe_self_eq_zero.mp hp))
 
 end TauCeti.DualWeylModule
