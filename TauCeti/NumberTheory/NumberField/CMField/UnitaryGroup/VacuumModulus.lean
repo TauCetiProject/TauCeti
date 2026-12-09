@@ -24,8 +24,9 @@ it is positive and at most `1`, it equals `1` on the integral subgroup `K₀`, a
 is unchanged when `g` is multiplied on either side by elements of `K₀`. The last
 two facts rest on the invariance of the lattice index itself under such
 multiplication
-(`TauCeti.finiteAdelicUnitaryGroup.relIndexLattice_mul_mul_of_mem_integralAdelicUnitaryGroup`
-in `UnitaryGroup/Neighbor/Index.lean`), the index form of the corresponding
+(`TauCeti.finiteAdelicUnitaryGroup.relIndexLattice_mul_left_of_mem` and
+`TauCeti.finiteAdelicUnitaryGroup.relIndexLattice_mul_right_of_mem` in
+`UnitaryGroup/Neighbor/Index.lean`), the index form of the corresponding
 invariance of the multiplier.
 
 ## Attribution
@@ -92,7 +93,7 @@ theorem vacuumCoeffNorm_one (M : ℕ) :
 theorem vacuumCoeffNorm_eq_one_of_mem_integralAdelicUnitaryGroup
     {g : finiteAdelicUnitaryGroup E ι} (hg : g ∈ integralAdelicUnitaryGroup E ι) (M : ℕ) :
     vacuumCoeffNorm M g = 1 := by
-  rw [vacuumCoeffNorm_def, relIndexLattice_eq_one_of_mem_integralAdelicUnitaryGroup hg]
+  rw [vacuumCoeffNorm_def, relIndexLattice_eq_one_iff.2 hg]
   simp
 
 /-- Multiplication by integral finite points on either side does not change the
@@ -102,8 +103,8 @@ theorem vacuumCoeffNorm_mul_mul_of_mem_integralAdelicUnitaryGroup
     {k k' : finiteAdelicUnitaryGroup E ι} (hk : k ∈ integralAdelicUnitaryGroup E ι)
     (hk' : k' ∈ integralAdelicUnitaryGroup E ι) (M : ℕ) (g : finiteAdelicUnitaryGroup E ι) :
     vacuumCoeffNorm M (k * g * k') = vacuumCoeffNorm M g := by
-  rw [vacuumCoeffNorm_def, vacuumCoeffNorm_def,
-    relIndexLattice_mul_mul_of_mem_integralAdelicUnitaryGroup hk hk' g]
+  rw [vacuumCoeffNorm_def, vacuumCoeffNorm_def, mul_assoc,
+    relIndexLattice_mul_left_of_mem hk, relIndexLattice_mul_right_of_mem hk']
 
 /-- The squared modulus of the vacuum coefficient is the lattice index to the
 power `-M`: `|mc_{M,b}(g)|² = [L : L ∩ g⁻¹L]^{-M}`. -/
