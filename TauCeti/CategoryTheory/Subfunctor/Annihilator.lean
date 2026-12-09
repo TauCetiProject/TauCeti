@@ -66,6 +66,8 @@ lemma inf_le_annihilatorSubfunctor_add (N : C ⥤ AddCommGrpCat.{w'}) {c : C} (s
     N.annihilatorSubfunctor.{w} s ⊓ N.annihilatorSubfunctor s' ≤
       N.annihilatorSubfunctor (s + s') :=
   fun _ f hf ↦ by
+    rw [Subfunctor.min_obj, Set.mem_inter_iff, mem_annihilatorSubfunctor_iff,
+      mem_annihilatorSubfunctor_iff] at hf
     rw [mem_annihilatorSubfunctor_iff, _root_.map_add, hf.1, hf.2, add_zero]
 
 /-- A section and its negative have the same annihilator. -/

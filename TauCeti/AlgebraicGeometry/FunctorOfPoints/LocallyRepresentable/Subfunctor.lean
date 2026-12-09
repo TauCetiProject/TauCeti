@@ -11,7 +11,6 @@ import TauCeti.AlgebraicGeometry.FunctorOfPoints.AffineSubfunctor.Zariski
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Sheaf
 import TauCeti.CategoryTheory.MorphismProperty.Representable.Basic
 import TauCeti.CategoryTheory.Sites.Subsheaf
-import TauCeti.CategoryTheory.Subfunctor.Representable
 
 /-!
 # Open and closed subfunctors of FOP schemes

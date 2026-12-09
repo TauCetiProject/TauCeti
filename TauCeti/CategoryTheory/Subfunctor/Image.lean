@@ -81,6 +81,7 @@ instance isIso_fromPreimage (G : Subfunctor F) (p : F' ⟶ F) [IsIso p] :
 @[simp]
 theorem range_homOfLe {A B : Subfunctor F} (h : A ≤ B) : range (homOfLe h) = A.preimage B.ι := by
   ext d x
+  simp only [range_obj, preimage_obj, Set.mem_range, Set.mem_preimage, homOfLe_app, ι_app]
   refine ⟨fun ⟨a, ha⟩ ↦ ?_, fun hx ↦ ⟨⟨x.val, hx⟩, rfl⟩⟩
   subst ha
   exact a.prop

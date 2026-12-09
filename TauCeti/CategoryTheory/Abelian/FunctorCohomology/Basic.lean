@@ -5,11 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.Grp.Adjunctions
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
 public import Mathlib.CategoryTheory.Adjunction.Whiskering
-public import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
-public import Mathlib.CategoryTheory.Subfunctor.Image
 public import TauCeti.Algebra.Homology.Ext.Coproduct
 public import TauCeti.Algebra.Category.Grp.Adjunctions
 public import TauCeti.Algebra.Homology.Ext.EquivFor
@@ -89,13 +86,12 @@ lemma Subfunctor.shortExact_free {Y : C ⥤ Type w} (U : Subfunctor Y) :
   ShortComplex.ShortExact.mk' (ShortComplex.exact_cokernel _) inferInstance inferInstance
 
 /-- If `A = B`, then `Extᵏ(ℤ[Y] / ℤ[A], F)` is a subsingleton exactly when `Extᵏ(ℤ[Y] / ℤ[B], F)`
-is: equality of subfunctors preserves the vanishing of relative Ext in each degree. Rewriting along
-`A = B` directly fails, since the cokernel depends on an instance argument stated in terms of
-`A`. -/
+is: equality of subfunctors preserves the vanishing of relative Ext in each degree. -/
 lemma subsingleton_ext_cokernel_congr [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
     {F : C ⥤ AddCommGrpCat.{w}} {Y : C ⥤ Type w} {A B : Subfunctor Y} (e : A = B) (k : ℕ) :
     Subsingleton (Ext.{t} (cokernel (Functor.whiskerRight A.ι AddCommGrpCat.free)) F k) ↔
       Subsingleton (Ext.{t} (cokernel (Functor.whiskerRight B.ι AddCommGrpCat.free)) F k) := by
+  -- `rw [e]` fails here, since the cokernel depends on an instance argument stated in terms of `A`
   subst e
   rfl
 

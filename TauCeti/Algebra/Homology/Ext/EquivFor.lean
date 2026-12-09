@@ -103,32 +103,6 @@ lemma IsExtEquivFor.comp_iff_left (α' : X'' ⟶ X') {α : X' ⟶ X} (h : IsExtE
     IsExtEquivFor F (α' ≫ α) ↔ IsExtEquivFor F α' :=
   forall_congr' fun n ↦ by rw [Ext.precomp_mk₀_comp]; exact Function.Bijective.of_comp_iff _ (h n)
 
-variable {S : ShortComplex 𝒜}
-
-/-- If `Ext*(S.X₃, F)` vanishes, the first map of the short exact sequence `S` is an equivalence
-for `F`, by the long exact sequence in the first variable. -/
-private lemma isExtEquivFor_of_shortExact (hS : S.ShortExact)
-    (h : ∀ n, Subsingleton (Ext.{t} S.X₃ F n)) : IsExtEquivFor F S.f := fun n ↦ by
-  refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ?_, fun x ↦ ?_⟩
-  · obtain ⟨z, rfl⟩ := Ext.contravariant_sequence_exact₂ hS F x hx
-    rw [Subsingleton.elim z 0, Ext.comp_zero]
-  · exact Ext.contravariant_sequence_exact₁ hS F x (add_comm 1 n) (Subsingleton.elim _ _)
-
-/-- If the first map of the short exact sequence `S` is an equivalence for `F`, then
-`Ext*(S.X₃, F)` vanishes: precomposition with `S.g` is then injective, and its composite with the
-bijective precomposition with `S.f` is zero. -/
-private lemma subsingleton_ext_of_isExtEquivFor (hS : S.ShortExact) (h : IsExtEquivFor F S.f)
-    (n : ℕ) : Subsingleton (Ext.{t} S.X₃ F n) := by
-  have hinj := hS.precomp_mk₀_g_injective F (n := n) fun m _ ↦ (h m).2
-  refine ⟨fun x x' ↦ hinj ((h n).1 ?_)⟩
-  simp [Ext.mk₀_comp_mk₀_assoc, S.zero]
-
-/-- The first map of a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` is an equivalence for `F`
-exactly when `Extⁿ(X₃, F)` vanishes for every `n`. -/
-lemma isExtEquivFor_iff_of_shortExact (hS : S.ShortExact) :
-    IsExtEquivFor F S.f ↔ ∀ n, Subsingleton (Ext.{t} S.X₃ F n) :=
-  ⟨subsingleton_ext_of_isExtEquivFor hS, isExtEquivFor_of_shortExact hS⟩
-
 /-- The objects `X` with `Extⁿ(X, F) = 0` for every `n` form a closed class. -/
 instance isClosedClass_forall_subsingleton_ext :
     ObjectProperty.IsClosedClass fun X : 𝒜 ↦ ∀ n, Subsingleton (Ext.{t} X F n) where
@@ -227,6 +201,13 @@ lemma isExtEquivForBelow_iff_of_shortExact {S : ShortComplex 𝒜} (hS : S.Short
     rw [@Subsingleton.elim _ (h k hk) z 0, Ext.comp_zero]
   · exact Ext.contravariant_sequence_exact₁ hS F x (add_comm 1 k)
       (@Subsingleton.elim _ (h (k + 1) hk) _ _)
+
+/-- The first map of a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` is an equivalence for `F`
+exactly when `Extⁿ(X₃, F)` vanishes for every `n`. -/
+lemma isExtEquivFor_iff_of_shortExact {S : ShortComplex 𝒜} (hS : S.ShortExact) :
+    IsExtEquivFor F S.f ↔ ∀ n, Subsingleton (Ext.{t} S.X₃ F n) := by
+  simp only [isExtEquivFor_iff_forall_isExtEquivForBelow, isExtEquivForBelow_iff_of_shortExact hS]
+  exact ⟨fun h k ↦ h (k + 1) k k.lt_succ_self, fun h _ k _ ↦ h k⟩
 
 end IsExtEquivForBelow
 
