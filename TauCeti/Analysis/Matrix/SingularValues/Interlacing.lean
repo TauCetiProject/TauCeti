@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.CStarAlgebra.Matrix
-public import Mathlib.Analysis.InnerProductSpace.SingularValues
-public import Mathlib.Analysis.Matrix.Spectrum
+public import TauCeti.Analysis.Matrix.SingularValues
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Gram
 import TauCeti.Analysis.Matrix.Eigenvalues.Interlacing
@@ -57,10 +55,10 @@ section Rows
 variable [DecidableEq n]
 
 omit [Fintype m] in
-/-- The decreasing eigenvalues of the principal submatrix of `A * Aᴴ` selected by an embedding `e`
-of the rows are the squared singular values of the row submatrix `A.submatrix e id`. -/
+/-- The decreasing eigenvalues of `A * Aᴴ` reindexed by a row selection map `e`
+are the squared singular values of the row submatrix `A.submatrix e id`. -/
 theorem eigenvalues₀_submatrix_mul_conjTranspose_self_eq_sq_singularValues [DecidableEq p]
-    (A : Matrix m n 𝕜) (e : p ↪ m) (i : Fin (Fintype.card p)) :
+    (A : Matrix m n 𝕜) (e : p → m) (i : Fin (Fintype.card p)) :
     ((isHermitian_mul_conjTranspose_self A).submatrix e).eigenvalues₀ i =
       (toEuclideanLin (A.submatrix e id)).singularValues i ^ 2 := by
   have hgram : (A * Aᴴ).submatrix e e = A.submatrix e id * (A.submatrix e id)ᴴ := by
@@ -114,27 +112,14 @@ end Rows
 
 section Columns
 
-variable [DecidableEq p]
-
-omit [Fintype n] in
-/-- The row submatrix of the conjugate transpose selected by `e` has the singular values of the
-column submatrix `A.submatrix id e`. -/
-theorem singularValues_toEuclideanLin_conjTranspose_submatrix [DecidableEq m] (A : Matrix m n 𝕜)
-    (e : p ↪ n) :
-    (toEuclideanLin (Aᴴ.submatrix e id)).singularValues =
-      (toEuclideanLin (A.submatrix id e)).singularValues := by
-  rw [← conjTranspose_submatrix, toEuclideanLin_conjTranspose_eq_adjoint,
-    LinearMap.singularValues_adjoint]
-
-variable [DecidableEq n]
+variable [DecidableEq p] [DecidableEq n]
 
 /-- Selecting columns by an embedding can only decrease each singular value. -/
 theorem singularValues_submatrix_cols_le (A : Matrix m n 𝕜) (e : p ↪ n) (i : ℕ) :
     (toEuclideanLin (A.submatrix id e)).singularValues i ≤ (toEuclideanLin A).singularValues i := by
   classical
-  have h := singularValues_submatrix_rows_le Aᴴ e i
-  rwa [singularValues_toEuclideanLin_conjTranspose_submatrix,
-    toEuclideanLin_conjTranspose_eq_adjoint, LinearMap.singularValues_adjoint] at h
+  simpa only [← conjTranspose_submatrix, singularValues_toEuclideanLin_conjTranspose] using
+    singularValues_submatrix_rows_le Aᴴ e i
 
 /-- Selecting `|p|` of the `|n|` columns of a matrix by an embedding lowers the singular value of
 index `i` at most to the singular value of index `i + (|n| - |p|)` of the full matrix. -/
@@ -142,9 +127,8 @@ theorem singularValues_le_singularValues_submatrix_cols (A : Matrix m n 𝕜) (e
     (toEuclideanLin A).singularValues (i + (Fintype.card n - Fintype.card p)) ≤
       (toEuclideanLin (A.submatrix id e)).singularValues i := by
   classical
-  have h := singularValues_le_singularValues_submatrix_rows Aᴴ e i
-  rwa [singularValues_toEuclideanLin_conjTranspose_submatrix,
-    toEuclideanLin_conjTranspose_eq_adjoint, LinearMap.singularValues_adjoint] at h
+  simpa only [← conjTranspose_submatrix, singularValues_toEuclideanLin_conjTranspose] using
+    singularValues_le_singularValues_submatrix_rows Aᴴ e i
 
 /-- **Interlacing of singular values under selection of columns**
 [Horn–Johnson, Theorem 7.3.9]. If `B` consists of `|p|` of the `|n|` columns of `A`, then

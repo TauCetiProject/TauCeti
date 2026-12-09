@@ -61,6 +61,11 @@ variable {𝕜 : Type*} [RCLike 𝕜] {n : ℕ}
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 variable {κ : Type*} [Fintype κ] [DecidableEq κ]
 
+/-- A matrix and its conjugate transpose have the same singular values. -/
+theorem singularValues_toEuclideanLin_conjTranspose (A : Matrix ι κ 𝕜) :
+    (toEuclideanLin Aᴴ).singularValues = (toEuclideanLin A).singularValues := by
+  rw [toEuclideanLin_conjTranspose_eq_adjoint, LinearMap.singularValues_adjoint]
+
 /-- The norm of the determinant of a square matrix is the product of its singular values.
 This is the matrix form of `LinearMap.normDet_eq_prod_singularValues`. -/
 theorem norm_det_eq_prod_singularValues (A : Matrix ι ι 𝕜) :
