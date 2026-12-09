@@ -166,45 +166,6 @@ section Stability
 
 variable {M N : G.Subgraph}
 
-/-- The isolated vertex `a` of `G.deleteIncidenceSet a` is missed by every matching. -/
-private lemma notMem_verts_of_isMatching_deleteIncidenceSet {N : (G.deleteIncidenceSet a).Subgraph}
-    (hN : N.IsMatching) : a ∉ N.verts := fun ha ↦ by
-  obtain ⟨w, hw, -⟩ := hN ha
-  exact (deleteIncidenceSet_adj.mp (N.adj_sub hw)).2.1 rfl
-
-/-- A matching of `G.deleteIncidenceSet a` is a matching of `G` with the same vertices and as many
-edges. -/
-private lemma exists_isMatching_of_isMatching_deleteIncidenceSet
-    {N : (G.deleteIncidenceSet a).Subgraph} (hN : N.IsMatching) :
-    ∃ N' : G.Subgraph, N'.IsMatching ∧ N'.verts = N.verts ∧
-      N'.edgeSet.encard = N.edgeSet.encard := by
-  refine ⟨_, (isMatching_subgraphEquivOfLE_iff (G.deleteIncidenceSet_le a)).mpr hN, ?_, ?_⟩ <;>
-    simp
-
-/-- A matching of `G` missing `a` is a matching of `G.deleteIncidenceSet a` with the same vertices
-and as many edges. -/
-private lemma exists_isMatching_deleteIncidenceSet (hN : N.IsMatching) (ha : a ∉ N.verts) :
-    ∃ N' : (G.deleteIncidenceSet a).Subgraph, N'.IsMatching ∧ N'.verts = N.verts ∧
-      N'.edgeSet.encard = N.edgeSet.encard := by
-  have hsub : N.edgeSet ⊆ (G.deleteIncidenceSet a).edgeSet := by
-    rintro ⟨x, y⟩ hxy
-    rw [Subgraph.mem_edgeSet] at hxy
-    exact deleteIncidenceSet_adj.mpr ⟨N.adj_sub hxy, fun h ↦ ha (h ▸ hxy.fst_mem),
-      fun h ↦ ha (h ▸ hxy.snd_mem)⟩
-  obtain ⟨N', rfl⟩ : ∃ N', (subgraphEquivOfLE (G.deleteIncidenceSet_le a) N').val = N :=
-    ⟨_, congrArg Subtype.val (Equiv.apply_symm_apply _ ⟨N, hsub⟩)⟩
-  exact ⟨N', (isMatching_subgraphEquivOfLE_iff _).mp hN, by simp, by simp⟩
-
-/-- On a finite vertex type, a matching `N` has one edge fewer than the matching number exactly when
-it has two vertices fewer than a maximum matching `M`. -/
-private lemma encard_edgeSet_add_one_eq_matchingNum_iff [Finite V] (hN : N.IsMatching)
-    (hM : M.IsMaximumMatching) :
-    N.edgeSet.encard + 1 = G.matchingNum ↔ N.verts.ncard + 2 = M.verts.ncard := by
-  rw [← hM.encard_edgeSet_eq, ← (toFinite N.edgeSet).cast_ncard_eq,
-    ← (toFinite M.edgeSet).cast_ncard_eq, hN.ncard_verts, hM.isMatching.ncard_verts]
-  norm_cast
-  omega
-
 variable [Finite V]
 
 /-- For `a ∈ A(G)`, deleting the edge at `a` from a maximum matching `M` gives a matching that
@@ -217,12 +178,9 @@ private lemma exists_isMatching_of_mem_gallaiEdmondsA (ha : a ∈ G.gallaiEdmond
   obtain ⟨b, hab, -⟩ := hM.isMatching haM
   have hN := hM.isMatching.deleteVerts_of_adj hab
   refine ⟨_, hN, fun h ↦ h.2 (by simp), fun _ h ↦ h.1,
-    (encard_edgeSet_add_one_eq_matchingNum_iff hN hM).mpr ?_⟩
-  rw [Subgraph.deleteVerts_verts, ncard_sdiff (insert_subset haM (singleton_subset_iff.mpr
-    hab.snd_mem)), ncard_pair hab.ne]
-  have := ncard_le_ncard (insert_subset haM (singleton_subset_iff.mpr hab.snd_mem))
-  rw [ncard_pair hab.ne] at this
-  omega
+    (hN.encard_edgeSet_add_one_eq_matchingNum_iff hM).mpr ?_⟩
+  rw [Subgraph.deleteVerts_verts, ← ncard_pair hab.ne, ncard_sdiff_add_ncard_of_subset
+    (insert_subset haM (singleton_subset_iff.mpr hab.snd_mem))]
 
 /-- Let `M` be a maximum matching that covers `a` and `u ≠ a` and misses a neighbour `d` of `a`. If
 some matching has the vertices of `M` other than `a` and `u`, then adding the edge `ad` to it gives
@@ -241,11 +199,8 @@ private lemma mem_gallaiEdmondsD_of_isMatching_verts_eq {M' : G.Subgraph} (hM : 
   refine ⟨M' ⊔ G.subgraphOfAdj had, ?_, by simp [hM'v, hau.symm, hdu.symm]⟩
   refine (hM'.sup_subgraphOfAdj had fun x hx hx' ↦ Set.disjoint_left.mp hdisj hx
     hx').isMaximumMatching_of_ncard_verts_le hM (toFinite _) ?_
-  rw [Subgraph.verts_sup, subgraphOfAdj_verts, ncard_union_eq hdisj, hM'v, ncard_sdiff hsub,
-    ncard_pair hau, ncard_pair had.ne]
-  have := ncard_le_ncard hsub
-  rw [ncard_pair hau] at this
-  omega
+  rw [Subgraph.verts_sup, subgraphOfAdj_verts, ncard_union_eq hdisj, hM'v, ncard_pair had.ne,
+    ← ncard_pair hau, ncard_sdiff_add_ncard_of_subset hsub]
 
 /-- For `a ∈ A(G)`, a matching with one edge fewer than the matching number that misses `a` misses
 no vertex other than `a` outside `D(G)`. -/
@@ -257,7 +212,7 @@ private lemma mem_gallaiEdmondsD_of_isMatching (ha : a ∈ G.gallaiEdmondsA) (hN
   · exact ⟨M, hM, huM⟩
   rw [not_not] at huM
   have hfin : M.edgeSet.Finite := toFinite _
-  have hNM := (encard_edgeSet_add_one_eq_matchingNum_iff hN hM).mp hcard
+  have hNM := (hN.encard_edgeSet_add_one_eq_matchingNum_iff hM).mp hcard
   rcases hN.exists_isAugmentingPath_or_exists_isMatching hM.isMatching huM huN with
     ⟨z, hzM, p, hp, M', hM', hM'v⟩ | ⟨z, hzN, hzM, M', hM', hM'v⟩
   · by_cases hza : z = a
@@ -285,12 +240,13 @@ theorem matchingNum_deleteIncidenceSet_add_one (ha : a ∈ G.gallaiEdmondsA) :
     (G.deleteIncidenceSet a).matchingNum + 1 = G.matchingNum := by
   obtain ⟨M, hM⟩ := G.exists_isMaximumMatching matchingNum_ne_top_of_finite
   obtain ⟨N, hN⟩ := (G.deleteIncidenceSet a).exists_isMaximumMatching matchingNum_ne_top_of_finite
-  obtain ⟨N', hN', hN'v, hN'e⟩ := exists_isMatching_of_isMatching_deleteIncidenceSet hN.isMatching
+  obtain ⟨N', hN', hN'v, hN'e⟩ :=
+    hN.isMatching.exists_isMatching_of_le (G.deleteIncidenceSet_le a)
   obtain ⟨K, hK, haK, -, hKe⟩ := exists_isMatching_of_mem_gallaiEdmondsA ha hM
-  obtain ⟨K', hK', -, hK'e⟩ := exists_isMatching_deleteIncidenceSet hK haK
+  obtain ⟨K', hK', -, hK'e⟩ := hK.exists_isMatching_deleteIncidenceSet haK
   refine le_antisymm ?_ ?_
   · -- A matching of `G` with `ν(G)` edges that misses `a` would put `a` in `D(G)`.
-    have haN' : a ∉ N'.verts := hN'v ▸ notMem_verts_of_isMatching_deleteIncidenceSet hN.isMatching
+    have haN' : a ∉ N'.verts := hN'v ▸ hN.isMatching.notMem_verts_deleteIncidenceSet
     rw [← hN.encard_edgeSet_eq, ← hN'e]
     refine Order.add_one_le_of_lt (hN'.encard_edgeSet_le_matchingNum.lt_of_ne fun h ↦ ha.1
       ⟨N', Subgraph.isMaximumMatching_iff_encard_edgeSet_eq.mpr ⟨hN', h⟩, haN'⟩)
@@ -307,16 +263,17 @@ theorem gallaiEdmondsD_deleteIncidenceSet (ha : a ∈ G.gallaiEdmondsA) :
   refine ⟨fun ⟨N, hN, hvN⟩ ↦ ?_, ?_⟩
   · by_cases hva : v = a
     · exact .inl hva
-    obtain ⟨N', hN', hN'v, hN'e⟩ := exists_isMatching_of_isMatching_deleteIncidenceSet hN.isMatching
+    obtain ⟨N', hN', hN'v, hN'e⟩ :=
+    hN.isMatching.exists_isMatching_of_le (G.deleteIncidenceSet_le a)
     refine .inr (mem_gallaiEdmondsD_of_isMatching ha hN'
-      (hN'v ▸ notMem_verts_of_isMatching_deleteIncidenceSet hN.isMatching) ?_ (hN'v ▸ hvN) hva)
+      (hN'v ▸ hN.isMatching.notMem_verts_deleteIncidenceSet) ?_ (hN'v ▸ hvN) hva)
     rw [hN'e, hN.encard_edgeSet_eq, hν]
   · rintro (rfl | ⟨M, hM, hvM⟩)
     · obtain ⟨N, hN⟩ := (G.deleteIncidenceSet v).exists_isMaximumMatching
         matchingNum_ne_top_of_finite
-      exact ⟨N, hN, notMem_verts_of_isMatching_deleteIncidenceSet hN.isMatching⟩
+      exact ⟨N, hN, hN.isMatching.notMem_verts_deleteIncidenceSet⟩
     · obtain ⟨K, hK, haK, hKM, hKe⟩ := exists_isMatching_of_mem_gallaiEdmondsA ha hM
-      obtain ⟨K', hK', hK'v, hK'e⟩ := exists_isMatching_deleteIncidenceSet hK haK
+      obtain ⟨K', hK', hK'v, hK'e⟩ := hK.exists_isMatching_deleteIncidenceSet haK
       refine ⟨K', Subgraph.isMaximumMatching_iff_encard_edgeSet_eq.mpr ⟨hK', ?_⟩,
         fun h ↦ hvM (hKM (hK'v ▸ h))⟩
       rw [hK'e]
