@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.Regularity.HalfSpace.HigherOrder.Basic
 public import TauCeti.Analysis.Sobolev.Wkp.Seminorm
 import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
+import TauCeti.Analysis.Normed.Module.Seminorm.Basic
 import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.Regularity.Interior.SobolevCoefficients
 import TauCeti.Analysis.Sobolev.Wkp.InfinityMultiplication
@@ -90,31 +91,6 @@ namespace PDE
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 local notation "E" => EuclideanSpace ℝ ι
-
-omit [DecidableEq ι] in
-/-- The projection onto the hyperplane orthogonal to `e` maps the closed unit ball into itself. -/
-private theorem norm_starProjection_orthogonal_le_one (e : E) {z : E} (hz : ‖z‖ ≤ 1) :
-    ‖(ℝ ∙ e)ᗮ.starProjection z‖ ≤ 1 :=
-  ((ℝ ∙ e)ᗮ.norm_starProjection_apply_le z).trans hz
-
-omit [DecidableEq ι] in
-/-- The component `⟪e, y⟫` of a vector `y` of norm at most one along a unit vector `e` has absolute
-value at most one. -/
-private theorem norm_inner_le_one_of_norm_le_one {e y : E} (he : ‖e‖ = 1) (hy : ‖y‖ ≤ 1) :
-    ‖⟪e, y⟫_ℝ‖ ≤ 1 :=
-  (norm_inner_le_norm e y).trans (by rw [he, one_mul]; exact hy)
-
-omit [DecidableEq ι] in
-/-- A seminorm of a double sum over `ι` whose terms are at most `B` is at most `n² B`. -/
-private theorem seminorm_sum_sum_le {V : Type*} [AddCommGroup V] [Module ℝ V] (p : Seminorm ℝ V)
-    (f : ι → ι → V) {B : ℝ} (h : ∀ i j, p (f i j) ≤ B) :
-    p (∑ i, ∑ j, f i j) ≤ (Fintype.card ι : ℝ) ^ 2 * B :=
-  calc p (∑ i, ∑ j, f i j) ≤ ∑ i, ∑ j, p (f i j) :=
-        (Finset.le_sum_of_subadditive _ (map_zero _).le (map_add_le_add _) _ _).trans
-          (Finset.sum_le_sum fun i _ =>
-            Finset.le_sum_of_subadditive _ (map_zero _).le (map_add_le_add _) _ _)
-    _ ≤ ∑ _i : ι, ∑ _j : ι, B := Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => h i j
-    _ = _ := by simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]; ring
 
 /-- The statement of the flat `H^{m+2}` estimate with constant `C`, which the induction on `m`
 carries; it is `TauCeti.PDE.exists_value_eq_value_and_seminorm_le_of_mapsTo`. -/
@@ -277,11 +253,11 @@ private theorem exists_wkp_top_rho {mu : Measure E} [mu.IsAddHaarMeasure] {Omega
       ∀ l (hl : l ≤ k), Wkp.seminorm k l hl R ≤ (Fintype.card ι : ℝ) ^ 2 * |M| * lam := by
   set b := EuclideanSpace.basisFun ι ℝ
   set c : ι → ι → ℝ := fun i j => ⟪e, b i⟫_ℝ * ⟪e, b j⟫_ℝ
+  have heb : ∀ i, ‖⟪e, b i⟫_ℝ‖ ≤ 1 := fun i =>
+    (norm_inner_le_norm e (b i)).trans_eq (by rw [he, one_mul, b.norm_eq_one])
   have hc : ∀ i j, ‖c i j‖ ≤ 1 := fun i j => by
     rw [norm_mul]
-    exact (mul_le_mul (norm_inner_le_one_of_norm_le_one he (b.norm_eq_one i).le)
-      (norm_inner_le_one_of_norm_le_one he (b.norm_eq_one j).le) (norm_nonneg _)
-      zero_le_one).trans_eq (one_mul 1)
+    exact (mul_le_mul (heb i) (heb j) (norm_nonneg _) zero_le_one).trans_eq (one_mul 1)
   have hval : (Wkp.value k (∑ i, ∑ j, c i j • A i j) : E → ℝ) =ᵐ[mu.restrict Omega]
       fun x => ∑ i, ∑ j, c i j • a x i j := by
     filter_upwards [Wkp.value_finsetSum_ae k Finset.univ fun i => ∑ j, c i j • A i j,
@@ -304,7 +280,7 @@ private theorem exists_wkp_top_rho {mu : Measure E} [mu.IsAddHaarMeasure] {Omega
     rw [map_smul_eq_mul]
     exact (mul_le_of_le_one_left (apply_nonneg _ _) (hc i j)).trans ((hAb i j l hl).trans
       (mul_le_mul_of_nonneg_right (le_abs_self M) ha.pos.le))
-  exact (seminorm_sum_sum_le _ _ hterm).trans_eq (mul_assoc _ _ _).symm
+  exact (Seminorm.apply_sum_sum_le _ _ hterm).trans_eq (mul_assoc _ _ _).symm
 
 omit [DecidableEq ι] in
 /-- The second derivatives `⟪e, y⟫ ∂_e T (P w) + ∂_w T (P y)` of the equation other than the
@@ -319,14 +295,16 @@ private theorem seminorm_smul_lineDerivL_add_lineDerivL_le {mu : Measure E} [mu.
       Wkp.lineDerivL w k (T ((ℝ ∙ e)ᗮ.starProjection y))) ≤ 2 * R := by
   set P := (ℝ ∙ e)ᗮ.starProjection
   have hP : ∀ z, ⟪P z, e⟫_ℝ = 0 := inner_starProjection_orthogonal_singleton_eq_zero ℝ e
+  have hPn : ∀ z : E, ‖z‖ ≤ 1 → ‖P z‖ ≤ 1 := fun z hz =>
+    ((ℝ ∙ e)ᗮ.norm_starProjection_apply_le z).trans hz
   have hT₁ : Wkp.seminorm k l hl (Wkp.lineDerivL e k (T (P w))) ≤ R :=
     (Wkp.seminorm_lineDerivL_le e hl (T (P w))).trans
-      (by rw [he, one_mul]; exact hR _ (hP _) (norm_starProjection_orthogonal_le_one e hw) _ _)
+      (by rw [he, one_mul]; exact hR _ (hP _) (hPn w hw) _ _)
   have hT₂ : Wkp.seminorm k l hl (Wkp.lineDerivL w k (T (P y))) ≤ R :=
     (Wkp.seminorm_lineDerivL_le w hl (T (P y))).trans
       ((mul_le_of_le_one_left (apply_nonneg _ _) hw).trans
-        (hR _ (hP _) (norm_starProjection_orthogonal_le_one e hy) _ _))
-  have hey : ‖⟪e, y⟫_ℝ‖ ≤ 1 := norm_inner_le_one_of_norm_le_one he hy
+        (hR _ (hP _) (hPn y hy) _ _))
+  have hey : ‖⟪e, y⟫_ℝ‖ ≤ 1 := (norm_inner_le_norm e y).trans (by rwa [he, one_mul])
   refine (map_add_le_add _ _ _).trans ?_
   rw [map_smul_eq_mul]
   linarith [mul_le_of_le_one_left (apply_nonneg (Wkp.seminorm k l hl)
@@ -435,7 +413,7 @@ private theorem exists_value_ae_eq_mul_and_seminorm_le {m : ℕ} {M : ℝ} {mu :
       have hb1 : ∀ k, ‖b k‖ ≤ 1 := fun k => (b.norm_eq_one k).le
       have hR0 : 0 ≤ R := (apply_nonneg _ _).trans (hR _
         (inner_starProjection_orthogonal_singleton_eq_zero ℝ e (b i))
-        (norm_starProjection_orthogonal_le_one e (hb1 i)) 0 (Nat.zero_le _))
+        (((ℝ ∙ e)ᗮ.norm_starProjection_apply_le (b i)).trans (hb1 i)) 0 (Nat.zero_le _))
       have h₁ := Wkp.seminorm_le_of_value_ae_eq_mul hl (hY₁ i j) (X := M * lam) (Y := Q)
         (fun s hs => (Wkp.seminorm_lineDerivL_le (b i) _ (A i j)).trans
           ((mul_le_of_le_one_left (apply_nonneg _ _) (hb1 i)).trans (hAb i j _ _)))
@@ -449,7 +427,7 @@ private theorem exists_value_ae_eq_mul_and_seminorm_le {m : ℕ} {M : ℝ} {mu :
       rw [map_neg_eq_map, map_neg_eq_map]
       linarith
   refine ((map_add_le_add _ _ _).trans (add_le_add (map_neg_eq_map _ _).le
-    (seminorm_sum_sum_le _ _ hY))).trans ?_
+    (Seminorm.apply_sum_sum_le _ _ hY))).trans ?_
   calc Wkp.seminorm (m + 1) l hl F + (Fintype.card ι : ℝ) ^ 2 *
         (((Fintype.card ι : ℝ) + 1) ^ (m + 1) * 2 ^ (m + 1) * (|M| * lam) * (Q + 2 * R))
       ≤ D * lam + (Fintype.card ι : ℝ) ^ 2 *
@@ -473,9 +451,9 @@ private theorem seminorm_le_of_normal_of_tangential {mu : Measure E} [mu.IsAddHa
   set P := (ℝ ∙ e)ᗮ.starProjection
   have hP : ∀ z, ⟪P z, e⟫_ℝ = 0 := inner_starProjection_orthogonal_singleton_eq_zero ℝ e
   have hPb : ∀ i, ‖P (b i)‖ ≤ 1 := fun i =>
-    norm_starProjection_orthogonal_le_one e (b.norm_eq_one i).le
+    ((ℝ ∙ e)ᗮ.norm_starProjection_apply_le (b i)).trans_eq (b.norm_eq_one i)
   have heb : ∀ i, ‖⟪e, b i⟫_ℝ‖ ≤ 1 := fun i =>
-    norm_inner_le_one_of_norm_le_one he (b.norm_eq_one i).le
+    (norm_inner_le_norm e (b i)).trans_eq (by rw [he, one_mul, b.norm_eq_one])
   -- Every direction splits into its normal and tangential parts.
   have hdir : ∀ (k : ℕ) (y : E) (V : Wkp mu Omega 2 (k + 1)),
       Wkp.lineDerivL y k V = ⟪e, y⟫_ℝ • Wkp.lineDerivL e k V + Wkp.lineDerivL (P y) k V :=
