@@ -166,11 +166,16 @@ private theorem code_eq_of_mem {x y : X} {n : ℕ} (h : y ∈ (pointState U x (n
   rw [code, pointState_eq_of_mem U h.1]
   exact h.2
 
-private theorem isClopen_pointState [TopologicalSpace X] (hU : ∀ j, IsClopen (U j)) (x : X)
-    (n : ℕ) : IsClopen (pointState U x n).1 := by
+private theorem isClopen_branch [TopologicalSpace X] (hU : ∀ j, IsClopen (U j)) (c : ℕ → Bool)
+    (n : ℕ) : IsClopen (branch U c n).1 := by
   induction n with
   | zero => exact isClopen_univ
   | succ n ih => exact isClopen_step U hU ih _
+
+private theorem isClopen_pointState [TopologicalSpace X] (hU : ∀ j, IsClopen (U j)) (x : X)
+    (n : ℕ) : IsClopen (pointState U x n).1 := by
+  rw [← branch_code]
+  exact isClopen_branch U hU _ n
 
 private theorem continuous_code [TopologicalSpace X] (hU : ∀ j, IsClopen (U j)) :
     Continuous (code U) := by
@@ -214,11 +219,7 @@ private theorem code_surjective [TopologicalSpace X] [CompactSpace X] [Nonempty 
       ∀ k, ∃ j, k ≤ j ∧ (P ∩ U j).Nonempty ∧ (P \ U j).Nonempty) :
     Surjective (code U) := by
   intro c
-  have hcl : ∀ n, IsClopen (branch U c n).1 := by
-    intro n
-    induction n with
-    | zero => exact isClopen_univ
-    | succ n ih => exact isClopen_step U hU ih _
+  have hcl := isClopen_branch U hU c
   have hne : ∀ n, (branch U c n).1.Nonempty := by
     intro n
     induction n with
@@ -272,9 +273,9 @@ theorem nonempty_homeomorph_cantor [Nonempty X] [CompactSpace X] [T2Space X]
   refine nonempty_homeomorph_cantor_of_separating (fun j => V (Nat.unpair j).1)
     (fun j => hs (mem_range_self _)) fun x y hne k => ?_
   obtain ⟨_, ⟨i, rfl⟩, hxi, hiy⟩ :=
-    hsb.exists_subset_of_mem_open (show x ∈ ({y}ᶜ : Set X) from hne) isOpen_compl_singleton
+    hsb.exists_subset_of_mem_open (mem_compl_singleton_iff.2 hne) isOpen_compl_singleton
   exact ⟨Nat.pair i k, Nat.right_le_pair i k, by simpa using hxi,
-    by simpa using fun hy => hiy hy rfl⟩
+    by simpa using fun hy => mem_compl_singleton_iff.1 (hiy hy) rfl⟩
 
 /-- **Brouwer's theorem**: a topological space is homeomorphic to Cantor space `ℕ → Bool` if and
 only if it is nonempty, compact, metrizable, totally disconnected and has no isolated points. -/
