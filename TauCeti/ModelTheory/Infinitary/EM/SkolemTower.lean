@@ -295,9 +295,6 @@ theorem countable_skolemSuccFragment [Countable (Σ l, L.Functions l)] (hΓ : Γ
     ((skolemSuccFragment Γ : Fragment (L.sum (skolemLanguage Γ))) :
       Set (Σ n, (L.sum (skolemLanguage Γ)).BoundedFormulaω Empty n)).Countable := by
   have := countable_functions_skolemLanguage hΓ
-  have : Countable (Σ l, (L.sum (skolemLanguage Γ)).Functions l) :=
-    (Equiv.sigmaSumDistrib (fun l => L.Functions l)
-      (fun l => (skolemLanguage Γ).Functions l)).injective.countable
   exact Fragment.negationSubstClosure_countable
     (Fragment.generated_countable ((hΓ.image _).union (Set.countable_range _)))
 
