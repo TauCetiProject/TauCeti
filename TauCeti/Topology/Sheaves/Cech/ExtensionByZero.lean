@@ -150,7 +150,7 @@ def compactSupportCechCohomologyExtendByZero (F : Sheaf (Opens.grothendieckTopol
       -- supports on `U` and on `X`
       rw [Iso.eq_inv_comp,
         show (Compacts.toClosedsFunctor _).map h = homOfLE (Compacts.toCloseds_mono (leOfHom h))
-          from rfl,
+          from Subsingleton.elim _ _,
         ← supportedCechCohomology_map_app_comp_supportedCechCohomologyExtendByZeroIso_hom_assoc U n
           (Compacts.toCloseds_mono (Compacts.map_mono _ _ (leOfHom h))) _
           (Opens.compacts_map_inclusion'_subset K) (Opens.compacts_map_inclusion'_subset L)
