@@ -108,13 +108,10 @@ theorem comp_timeDependentFlow_eq_zero {S : Set ℝ} {t : ℝ} (ht : t ∈ S) {x
   image_eq_zero_of_notMem_tsupport fun h ↦ hx ⟨(t, timeDependentFlow W hW t T x), ⟨ht, h⟩,
     by simp [timeDependentFlow_trans, timeDependentFlow_self]⟩
 
-/-- For `χ` and `ζ` compactly supported, `χ(t) ζ (Y t T x)` is compactly supported in
-`tsupport χ × E`. -/
+/-- For `χ` and `ζ` compactly supported, `χ(t) ζ (Y t T x)` is compactly supported. -/
 theorem hasCompactSupport_mul_comp_timeDependentFlow {χ : ℝ → ℝ} (hχc : HasCompactSupport χ)
     (hζc : HasCompactSupport ζ) :
-    HasCompactSupport (fun p : ℝ × E ↦ χ p.1 * ζ (timeDependentFlow W hW p.1 T p.2)) ∧
-      tsupport (fun p : ℝ × E ↦ χ p.1 * ζ (timeDependentFlow W hW p.1 T p.2)) ⊆
-        tsupport χ ×ˢ univ := by
+    HasCompactSupport (fun p : ℝ × E ↦ χ p.1 * ζ (timeDependentFlow W hW p.1 T p.2)) := by
   set Φ : ℝ × E → ℝ × E := fun q ↦ (q.1, timeDependentFlow W hW T q.1 q.2)
   have hΦ : Continuous Φ := continuous_fst.prodMk ((continuous_timeDependentFlow W hW).comp
     (by fun_prop : Continuous fun q : ℝ × E ↦ ((T, q.1), q.2)))
@@ -124,10 +121,7 @@ theorem hasCompactSupport_mul_comp_timeDependentFlow {χ : ℝ → ℝ} (hχc : 
     ⟨(p.1, timeDependentFlow W hW p.1 T p.2),
       ⟨subset_tsupport _ (left_ne_zero_of_mul hp), subset_tsupport _ (right_ne_zero_of_mul hp)⟩,
       by simp [Φ, timeDependentFlow_trans, timeDependentFlow_self]⟩
-  have hts := closure_minimal hsub hcpt.isClosed
-  refine ⟨hcpt.of_isClosed_subset (isClosed_tsupport _) hts, hts.trans ?_⟩
-  rintro _ ⟨q, hq, rfl⟩
-  exact ⟨hq.1, mem_univ _⟩
+  exact hcpt.of_isClosed_subset (isClosed_tsupport _) (closure_minimal hsub hcpt.isClosed)
 
 /-- A flow of a field bounded by `V` moves points by at most `V |s - T|`. -/
 theorem dist_timeDependentFlow_le {V : ℝ} (hWV : ∀ s x, ‖W s x‖ ≤ V) (s : ℝ) (x : E) :

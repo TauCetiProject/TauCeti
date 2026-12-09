@@ -20,8 +20,9 @@ derivative in a space-time direction `(1, w)`.
 
 ## Main declarations
 
-* `TauCeti.hasCompactSupport_fst_mul_snd`: `χ(t) ζ(x)` has compact support in
+* `TauCeti.tsupport_fst_mul_snd_subset`: the topological support of `χ(t) ζ(x)` lies in
   `tsupport χ ×ˢ tsupport ζ`.
+* `TauCeti.hasCompactSupport_fst_mul_snd`: `χ(t) ζ(x)` has compact support when `χ` and `ζ` do.
 * `TauCeti.fderiv_fst_mul_snd_apply`: the derivative of `χ(t) ζ(x)` in the direction `(1, w)`.
 * `TauCeti.fderiv_mul_fst_apply`: the derivative of `χ(t) G(t, x)` in the direction `(1, w)`.
 -/
@@ -35,15 +36,16 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 omit [NormedSpace ℝ E] in
-/-- The product `χ(t) ζ(x)` of compactly supported functions has compact support, inside
-`tsupport χ ×ˢ tsupport ζ`. -/
+/-- The topological support of the product `χ(t) ζ(x)` lies in `tsupport χ ×ˢ tsupport ζ`. -/
+theorem tsupport_fst_mul_snd_subset (χ : ℝ → ℝ) (ζ : E → ℝ) :
+    tsupport (fun p : ℝ × E ↦ χ p.1 * ζ p.2) ⊆ tsupport χ ×ˢ tsupport ζ := by
+  simpa only [smul_eq_mul, mul_comm] using tsupport_snd_smul_fst_subset ζ χ
+
+omit [NormedSpace ℝ E] in
+/-- The product `χ(t) ζ(x)` of compactly supported functions has compact support. -/
 theorem hasCompactSupport_fst_mul_snd {χ : ℝ → ℝ} {ζ : E → ℝ} (hχc : HasCompactSupport χ)
-    (hζc : HasCompactSupport ζ) :
-    HasCompactSupport (fun p : ℝ × E ↦ χ p.1 * ζ p.2) ∧
-      tsupport (fun p : ℝ × E ↦ χ p.1 * ζ p.2) ⊆ tsupport χ ×ˢ tsupport ζ := by
-  have hts : tsupport (fun p : ℝ × E ↦ χ p.1 * ζ p.2) ⊆ tsupport χ ×ˢ tsupport ζ := by
-    simpa only [smul_eq_mul, mul_comm] using tsupport_snd_smul_fst_subset ζ χ
-  exact ⟨(hχc.prod hζc).of_isClosed_subset (isClosed_tsupport _) hts, hts⟩
+    (hζc : HasCompactSupport ζ) : HasCompactSupport (fun p : ℝ × E ↦ χ p.1 * ζ p.2) :=
+  (hχc.prod hζc).of_isClosed_subset (isClosed_tsupport _) (tsupport_fst_mul_snd_subset χ ζ)
 
 /-- The space-time derivative of `χ(t) ζ(x)` in the direction `(1, w)`. -/
 theorem fderiv_fst_mul_snd_apply {χ : ℝ → ℝ} {ζ : E → ℝ} {t : ℝ} {x : E}

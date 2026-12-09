@@ -96,7 +96,7 @@ lemma contDiff_spaceTimeMollifier {n : ℕ∞} : ContDiff ℝ n (spaceTimeMollif
   (θ.contDiff_normed.comp contDiff_fst).mul (η.contDiff_normed.comp contDiff_snd)
 
 lemma hasCompactSupport_spaceTimeMollifier : HasCompactSupport (spaceTimeMollifier θ η) :=
-  (hasCompactSupport_fst_mul_snd θ.hasCompactSupport_normed η.hasCompactSupport_normed).1
+  hasCompactSupport_fst_mul_snd θ.hasCompactSupport_normed η.hasCompactSupport_normed
 
 lemma spaceTimeMollifier_nonneg (p : ℝ × E) : 0 ≤ spaceTimeMollifier θ η p :=
   mul_nonneg (θ.nonneg_normed _) (η.nonneg_normed _)
@@ -306,10 +306,14 @@ lemma integral_mul_eq_intervalIntegral_fderiv (hac : a < c) {A : ℝ}
       (∫ t in Ioo a c, (deriv χ t * (∫ x, ρ t x * G (t, x)) +
         χ t * ∫ x, ρ t x * fderiv ℝ G (t, x) (0, v t x - W t x))) + χ a * 0 = 0 := by
     intro χ hχ hχc hχs
-    obtain ⟨hψc, hψs⟩ := hasCompactSupport_mul_comp_timeDependentFlow hW T hχc hζc
+    have hψs : tsupport (fun p : ℝ × E ↦ χ p.1 * G p) ⊆ tsupport χ ×ˢ univ := by
+      rw [prod_univ]
+      exact (tsupport_mul_subset_left (f := fun p : ℝ × E ↦ χ p.1)).trans
+        (tsupport_comp_subset_preimage χ continuous_fst)
     rw [mul_zero, add_zero]
     refine (setIntegral_congr_fun measurableSet_Ioo fun t ht ↦ ?_).trans
-      (hweak (fun p ↦ χ p.1 * G p) ((hχ.comp contDiff_fst).mul hGs) hψc
+      (hweak (fun p ↦ χ p.1 * G p) ((hχ.comp contDiff_fst).mul hGs)
+        (hasCompactSupport_mul_comp_timeDependentFlow hW T hχc hζc)
         (hψs.trans (prod_mono hχs subset_rfl)))
     have ht' : t ∈ Icc a c := Ioo_subset_Icc_self ht
     exact (integral_mul_fderiv_mul_fst_apply (hρ t ht')

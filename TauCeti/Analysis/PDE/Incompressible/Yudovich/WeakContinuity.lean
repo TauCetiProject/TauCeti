@@ -147,10 +147,10 @@ theorem ae_integral_mul_eq (h : o.IsYudovichSolution ω₀ ω a b)
   refine ae_eq_const_add_primitive hab hgi (h.integrableOn_integral_mul_fderiv hζ1 hζc)
     fun χ hχ hχc hχb ↦ ?_
   have hχ1 : Differentiable ℝ χ := hχ.differentiable (by simp)
-  obtain ⟨hψc, hψs⟩ := hasCompactSupport_fst_mul_snd hχc hζc
   have hw := h.integral_integral_mul_fderiv_add_integral_mul_eq_zero
-    (ψ := fun p : ℝ × E ↦ χ p.1 * ζ p.2) ((hχ.comp contDiff_fst).mul (hζ.comp contDiff_snd)) hψc
-    (hψs.trans (prod_mono hχb (subset_univ _)))
+    (ψ := fun p : ℝ × E ↦ χ p.1 * ζ p.2) ((hχ.comp contDiff_fst).mul (hζ.comp contDiff_snd))
+    (hasCompactSupport_fst_mul_snd hχc hζc)
+    ((tsupport_fst_mul_snd_subset χ ζ).trans (prod_mono hχb (subset_univ _)))
   simp only [fderiv_fst_mul_snd_apply (hχ1 _) (hζ1.differentiable one_ne_zero _)] at hw
   have hinner : ∀ᵐ t ∂volume.restrict (Ioo a b), ∫ x, ω t x * (deriv χ t * ζ x + χ t *
       fderiv ℝ ζ x ((ω t ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x)) = deriv χ t * (∫ x, ω t x * ζ x) +
@@ -275,8 +275,8 @@ theorem exists_bounds_of_ae_eq (h : o.IsYudovichSolution ω₀ ω a b) (hab : a 
       · simp [g, hys]
     rw [heq] at key
     exact (le_abs_self _).trans key
-  obtain ⟨hi, hA⟩ := integrable_of_setIntegral_norm_le hA0 hsm hfs hL
-  exact ⟨hi, hA, ae_norm_le_of_abs_setIntegral_le hfs hset⟩
+  exact ⟨integrable_of_setIntegral_norm_le hsm hfs hL,
+    integral_norm_le_of_setIntegral_norm_le hsm hfs hL, ae_norm_le_of_abs_setIntegral_le hfs hset⟩
 
 /-- The weak form of a Yudovich solution passes to a family equal to it at almost every time that
 starts at `ω₀` in the sense of distributions. -/

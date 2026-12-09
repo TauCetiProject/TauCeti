@@ -14,7 +14,8 @@ import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 On a σ-finite measure space, bounds on integrals over all sets of finite measure give pointwise
 and `L¹` bounds. If `|∫_s f| ≤ M μ(s)` for every set `s` of finite measure, then `|f| ≤ M` almost
 everywhere (`TauCeti.ae_norm_le_of_abs_setIntegral_le`). If `∫_s |f| ≤ A` for every such `s`,
-then `f` is integrable with `∫ |f| ≤ A` (`TauCeti.integrable_of_setIntegral_norm_le`).
+then `f` is integrable (`TauCeti.integrable_of_setIntegral_norm_le`) with `∫ |f| ≤ A`
+(`TauCeti.integral_norm_le_of_setIntegral_norm_le`).
 -/
 
 public section
@@ -50,18 +51,31 @@ theorem ae_norm_le_of_abs_setIntegral_le {f : α → ℝ} {M : ℝ}
   rw [Real.norm_eq_abs, abs_le]
   constructor <;> linarith
 
+omit [SigmaFinite μ] in
+/-- The real bound `∫_s ‖f‖ ≤ A` on a set of finite measure, as a bound on the lower integral
+of `‖f‖ₑ`. -/
+private theorem setLIntegral_enorm_le_ofReal {f : α → ℝ} {A : ℝ}
+    (hfs : ∀ s : Set α, μ s < ∞ → IntegrableOn f s μ)
+    (hL : ∀ s, MeasurableSet s → μ s < ∞ → ∫ x in s, ‖f x‖ ∂μ ≤ A) (s : Set α)
+    (hs : MeasurableSet s) (hμs : μ s ≠ ∞) : ∫⁻ x in s, ‖f x‖ₑ ∂μ ≤ ENNReal.ofReal A := by
+  rw [← ofReal_integral_norm_eq_lintegral_eNorm (hfs s hμs.lt_top)]
+  exact ENNReal.ofReal_le_ofReal (hL s hs hμs.lt_top)
+
 /-- A function whose integral of `‖f‖` over every set of finite measure is at most `A` is
-integrable, with `∫ ‖f‖ ≤ A`. -/
-theorem integrable_of_setIntegral_norm_le {f : α → ℝ} {A : ℝ} (hA0 : 0 ≤ A)
+integrable. -/
+theorem integrable_of_setIntegral_norm_le {f : α → ℝ} {A : ℝ} (hsm : AEStronglyMeasurable f μ)
+    (hfs : ∀ s : Set α, μ s < ∞ → IntegrableOn f s μ)
+    (hL : ∀ s, MeasurableSet s → μ s < ∞ → ∫ x in s, ‖f x‖ ∂μ ≤ A) : Integrable f μ :=
+  integrable_of_forall_fin_meas_le _ ENNReal.ofReal_lt_top hsm (setLIntegral_enorm_le_ofReal hfs hL)
+
+/-- If the integral of `‖f‖` over every set of finite measure is at most `A`, then so is the
+integral of `‖f‖` over the whole space. -/
+theorem integral_norm_le_of_setIntegral_norm_le {f : α → ℝ} {A : ℝ}
     (hsm : AEStronglyMeasurable f μ) (hfs : ∀ s : Set α, μ s < ∞ → IntegrableOn f s μ)
-    (hL : ∀ s, MeasurableSet s → μ s < ∞ → ∫ x in s, ‖f x‖ ∂μ ≤ A) :
-    Integrable f μ ∧ ∫ x, ‖f x‖ ∂μ ≤ A := by
-  have hlin (s : Set α) (hs : MeasurableSet s) (hμs : μ s ≠ ∞) :
-      ∫⁻ x in s, ‖f x‖ₑ ∂μ ≤ ENNReal.ofReal A := by
-    rw [← ofReal_integral_norm_eq_lintegral_eNorm (hfs s hμs.lt_top)]
-    exact ENNReal.ofReal_le_ofReal (hL s hs hμs.lt_top)
-  refine ⟨integrable_of_forall_fin_meas_le _ ENNReal.ofReal_lt_top hsm hlin, ?_⟩
+    (hL : ∀ s, MeasurableSet s → μ s < ∞ → ∫ x in s, ‖f x‖ ∂μ ≤ A) : ∫ x, ‖f x‖ ∂μ ≤ A := by
+  have hA0 : 0 ≤ A := by simpa using hL ∅ MeasurableSet.empty (by simp)
   rw [integral_norm_eq_lintegral_eNorm hsm]
-  exact ENNReal.toReal_le_of_le_ofReal hA0 (lintegral_le_of_forall_fin_meas_le _ hlin)
+  exact ENNReal.toReal_le_of_le_ofReal hA0
+    (lintegral_le_of_forall_fin_meas_le _ (setLIntegral_enorm_le_ofReal hfs hL))
 
 end TauCeti
