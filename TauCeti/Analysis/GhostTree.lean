@@ -135,7 +135,7 @@ theorem exists_tendsto_diam_eq_one (h : IsGhostTree w 𝒞) {S : Finset κ} (hS 
     rintro _ ⟨k, hk, rfl⟩ _ ⟨l, hl, rfl⟩
     rw [dist_eq_norm]
     exact le_of_tendsto' (hlim k hk l hl).norm fun n ↦ norm_inv_diam_smul_sub_le_one
-      (S.finite_toSet.image _).isBounded (mem_image_of_mem _ hk) (mem_image_of_mem _ hl)
+      (mem_image_of_mem _ hk) (mem_image_of_mem _ hl)
   · rw [← hab, ← dist_eq_norm]
     exact dist_le_diam_of_mem (S.finite_toSet.image _).isBounded (mem_image_of_mem _ ha)
       (mem_image_of_mem _ hb)
@@ -198,7 +198,7 @@ theorem exists_strictMono_tendsto_inv_diam_smul_sub [ProperSpace E] {w : κ → 
   -- The marks rescaled at the mark `a` by the diameter lie in the closed unit ball.
   set y : ℕ → S → E := fun n k ↦ (d n)⁻¹ • (w k n - w a n)
   have hy (n : ℕ) : y n ∈ Set.pi univ fun _ ↦ closedBall (0 : E) 1 := fun k _ ↦
-    mem_closedBall_zero_iff.2 <| norm_inv_diam_smul_sub_le_one (hbdd n)
+    mem_closedBall_zero_iff.2 <| norm_inv_diam_smul_sub_le_one
       (mem_image_of_mem _ k.property) (mem_image_of_mem _ ha)
   obtain ⟨ζ', -, φ, hφ, hlim⟩ :=
     (isCompact_univ_pi fun _ ↦ isCompact_closedBall (0 : E) 1).tendsto_subseq hy
