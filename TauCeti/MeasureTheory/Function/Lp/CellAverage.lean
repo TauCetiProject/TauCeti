@@ -38,9 +38,9 @@ class for almost everywhere equal inputs at two exponents
 of the fibre (`ContinuousLinearMap.compLp_cellAverageLp`). The averages over a finite measurable
 partition therefore act as one contractive projection on both endpoints of a Bochner couple
 `(L^{p₀}(μ; X₀), L^{p₁}(μ; X₁))`, compatibly with the embeddings into the sum. This is the step of
-the identification of complex and real interpolation spaces of Bochner spaces that reduces simple
-functions to finite sequences of their cell values (Bergh–Löfström, proof of Theorem 5.1.2;
-Lions–Peetre, Chapter I).
+the identification of the complex interpolation space of a Bochner couple with the Bochner space
+of the interpolated fibre that reduces simple functions to finite sequences of their cell values
+(Bergh–Löfström, proof of Theorem 5.1.2; Lions–Peetre, Chapter I).
 
 ## Main declarations
 

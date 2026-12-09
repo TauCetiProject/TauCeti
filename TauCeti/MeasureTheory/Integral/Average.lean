@@ -58,6 +58,10 @@ inner product spaces (`InnerProduct`), change of variables and scalar multiples 
   `g`, `Φ ∘ g` are integrable; it rests on `ConvexOn.continuousOn_Ici_of_monotoneOn`.
 * `TauCeti.enorm_setAverage_rpow_le`, `TauCeti.enorm_setAverage_le`: Hölder's bounds on an
   average over an arbitrary set, in `∫⁻` and `Lᵖ` form.
+* `TauCeti.measure_mul_enorm_setAverage_rpow_le`: the measure form of Hölder's bound,
+  `μ s * ‖⨍_s f‖ₑ ^ q ≤ ∫⁻_s ‖f‖ₑ ^ q` for `q ≥ 1`.
+* `TauCeti.enorm_setAverage_le_eLpNorm_top`: the average over a set is at most the `L^∞` seminorm
+  of `f` on the set.
 * `TauCeti.enorm_setAverage_le_setLAverage`: the extended norm of an average over a set is at most
   the average of the extended norm over the set.
 * `TauCeti.measure_mul_enorm_setAverage_le`: the measure of a set times the extended norm of the
