@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Probability.Distributions.Gaussian.Interpolation
 import Mathlib.Analysis.Calculus.Deriv.Slope
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CoordinateProd
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.IteratedDeriv
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Orthant
 
 /-!
 # Slepian's lemma
@@ -30,8 +30,9 @@ second derivative (`TauCeti.exists_bound_iteratedFDeriv_two_prod_comp_eval`). It
 factor `hₙ(t) = h(n (τ - t))` is nonincreasing. Equal variances make the increment hypothesis
 equivalent to `T i j ≤ S i j`, while the diagonal coefficients `S i i - T i i` vanish, so the
 comparison principle gives `∫ Fₙ dN(0, T) ≤ ∫ Fₙ dN(0, S)`. As `n → ∞`, `Fₙ` tends pointwise to the
-indicator of `{x | ∀ i, xᵢ < τ}`, with values in `[0, 1]`, and dominated convergence turns this into
-the comparison of the probabilities of that event; its complement is `{x | ∃ i, τ ≤ xᵢ}`.
+indicator of `{x | ∀ i, xᵢ < τ}`, with values in `[0, 1]`, and dominated convergence
+(`TauCeti.tendsto_integral_prod_smoothTransition`) turns this into the comparison of the
+probabilities of that event; its complement is `{x | ∃ i, τ ≤ xᵢ}`.
 
 ## References
 
@@ -43,59 +44,7 @@ the comparison of the probabilities of that event; its complement is `{x | ∃ i
 
 public section
 
-open MeasureTheory ProbabilityTheory Filter Topology Finset
-
-namespace TauCeti.Probability
-
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-omit [Fintype ι] [DecidableEq ι] in
-private lemma measurableSet_setOf_forall_lt [Countable ι] (τ : ℝ) :
-    MeasurableSet {x : EuclideanSpace ℝ ι | ∀ i, x i < τ} := by
-  have : {x : EuclideanSpace ℝ ι | ∀ i, x i < τ} = ⋂ i, {x | x i < τ} := by ext x; simp
-  rw [this]
-  exact MeasurableSet.iInter fun i ↦ measurableSet_lt
-    ((measurable_pi_apply i).comp (WithLp.measurable_ofLp 2 (ι → ℝ))) measurable_const
-
-omit [DecidableEq ι] in
-/-- The smoothed indicators `∏ₖ h(n (τ - yₖ))` integrate, as `n → ∞`, to the measure of
-`{x | ∀ i, xᵢ < τ}`. -/
-private lemma tendsto_integral_prod_smoothTransition (μ : Measure (EuclideanSpace ℝ ι))
-    [IsFiniteMeasure μ] (τ : ℝ) :
-    Tendsto (fun n : ℕ ↦ ∫ y, ∏ k, Real.smoothTransition (n * (τ - y k)) ∂μ) atTop
-      (𝓝 (μ.real {x | ∀ i, x i < τ})) := by
-  set A : Set (EuclideanSpace ℝ ι) := {x | ∀ i, x i < τ}
-  have hc (n : ℕ) : Continuous fun y : EuclideanSpace ℝ ι ↦
-      ∏ k, Real.smoothTransition (n * (τ - y k)) :=
-    (contDiff_prod (n := 0) fun k _ ↦ (Real.smoothTransition.contDiff.comp
-      (contDiff_const.mul (contDiff_const.sub contDiff_id))).comp
-        (EuclideanSpace.proj (𝕜 := ℝ) (ι := ι) k).contDiff).continuous
-  have hb (n : ℕ) (y : EuclideanSpace ℝ ι) :
-      ‖∏ k, Real.smoothTransition (n * (τ - y k))‖ ≤ 1 := by
-    rw [Real.norm_of_nonneg (prod_nonneg fun k _ ↦ Real.smoothTransition.nonneg _)]
-    exact prod_le_one₀ (fun k _ ↦ Real.smoothTransition.nonneg _)
-      fun k _ ↦ Real.smoothTransition.le_one _
-  have hlim (y : EuclideanSpace ℝ ι) : Tendsto (fun n : ℕ ↦
-      ∏ k, Real.smoothTransition (n * (τ - y k))) atTop (𝓝 (A.indicator 1 y)) := by
-    by_cases hy : y ∈ A
-    · rw [Set.indicator_of_mem hy, Pi.one_apply]
-      refine tendsto_const_nhds.congr' ?_
-      filter_upwards [eventually_all.2 fun k ↦ (tendsto_natCast_atTop_atTop.atTop_mul_const
-        (sub_pos.2 (hy k))).eventually_ge_atTop 1] with n hn
-      exact (prod_eq_one fun k _ ↦ Real.smoothTransition.one_of_one_le (hn k)).symm
-    · rw [Set.indicator_of_notMem hy]
-      obtain ⟨k, hk⟩ : ∃ k, τ ≤ y k := by simpa [A] using hy
-      refine tendsto_const_nhds.congr fun n ↦ ?_
-      exact (prod_eq_zero (mem_univ k) (Real.smoothTransition.zero_of_nonpos
-        (mul_nonpos_of_nonneg_of_nonpos n.cast_nonneg (sub_nonpos.2 hk)))).symm
-  rw [← integral_indicator_one (measurableSet_setOf_forall_lt τ)]
-  exact tendsto_integral_of_dominated_convergence (fun _ ↦ 1)
-    (fun n ↦ (hc n).aestronglyMeasurable) (integrable_const 1)
-    (fun n ↦ ae_of_all _ (hb n)) (ae_of_all _ hlim)
-
-end TauCeti.Probability
-
-open TauCeti TauCeti.Probability
+open MeasureTheory ProbabilityTheory Filter Finset TauCeti TauCeti.Probability
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
@@ -110,16 +59,18 @@ theorem Matrix.PosSemidef.slepian {S T : Matrix ι ι ℝ} (hS : S.PosSemidef) (
     (h : ∀ i j, S i i + S j j - 2 * S i j ≤ T i i + T j j - 2 * T i j) (τ : ℝ) :
     (multivariateGaussian 0 S).real {x | ∃ i, τ ≤ x i} ≤
       (multivariateGaussian 0 T).real {x | ∃ i, τ ≤ x i} := by
-  have hcompl : {x : EuclideanSpace ℝ ι | ∃ i, τ ≤ x i} = {x | ∀ i, x i < τ}ᶜ := by
+  have hcompl : {x : EuclideanSpace ℝ ι | ∃ i, τ ≤ x i} = (⋂ i, {x | x i < τ})ᶜ := by
     ext x; simp
-  rw [hcompl, measureReal_compl (measurableSet_setOf_forall_lt τ),
-    measureReal_compl (measurableSet_setOf_forall_lt τ)]
+  have hA : MeasurableSet (⋂ i, {x : EuclideanSpace ℝ ι | x i < τ}) :=
+    (isOpen_iInter_of_finite fun i ↦
+      isOpen_lt (EuclideanSpace.proj (𝕜 := ℝ) i).continuous continuous_const).measurableSet
+  rw [hcompl, measureReal_compl hA, measureReal_compl hA, ← Set.ofPred_forall]
   suffices (multivariateGaussian 0 T).real {x | ∀ i, x i < τ} ≤
       (multivariateGaussian 0 S).real {x | ∀ i, x i < τ} by
     simp only [probReal_univ]
     linarith
-  refine le_of_tendsto_of_tendsto' (tendsto_integral_prod_smoothTransition _ τ)
-    (tendsto_integral_prod_smoothTransition _ τ) fun n ↦ ?_
+  refine le_of_tendsto_of_tendsto' (tendsto_integral_prod_smoothTransition (fun _ ↦ τ))
+    (tendsto_integral_prod_smoothTransition (fun _ ↦ τ)) fun n ↦ ?_
   have hg : ContDiff ℝ 2 fun t : ℝ ↦ Real.smoothTransition (n * (τ - t)) :=
     Real.smoothTransition.contDiff.comp (contDiff_const.mul (contDiff_const.sub contDiff_id))
   have hg' (t : ℝ) : deriv (fun t : ℝ ↦ Real.smoothTransition (n * (τ - t))) t ≤ 0 :=
@@ -141,6 +92,6 @@ theorem Matrix.PosSemidef.slepian {S T : Matrix ι ι ℝ} (hS : S.PosSemidef) (
   · simp [hdiag]
   refine mul_nonneg (by linarith [h i j, hdiag i, hdiag j]) ?_
   rw [iteratedFDeriv_two_prod_comp_eval_apply_single_of_ne
-    (φ := fun _ ↦ fun t ↦ Real.smoothTransition (n * (τ - t))) (fun _ ↦ hg) x hij]
+    (φ := fun _ ↦ fun t ↦ Real.smoothTransition (n * (τ - t))) (fun _ ↦ hg.contDiffAt) hij]
   exact mul_nonneg (mul_nonneg_of_nonpos_of_nonpos (hg' _) (hg' _))
     (prod_nonneg fun k _ ↦ Real.smoothTransition.nonneg _)
