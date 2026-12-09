@@ -495,15 +495,14 @@ private theorem ι_mul_map_detLineProdEquiv_left {p : Submodule K X} (ξ : X × 
   induction w using TensorProduct.inductionOn with
   | add w w' hw hw' => simp only [map_add, Submodule.coe_add, mul_add, hw, hw']
   | tmul x y =>
-    rw [coe_detLineProdEquiv_tmul_eq_mul, map_mul]
-    simp only [← AlgHom.comp_apply, ExteriorAlgebra.map_comp_map]
-    rw [prodMap_comp_inl, prodMap_comp_inr, LinearMap.comp_id,
+    rw [map_prodMap_coe_detLineProdEquiv_tmul, ExteriorAlgebra.map_id, AlgHom.id_apply,
       ExteriorAlgebra.ι_prod_eq_map_inl_add_map_inr, add_mul, add_eq_left]
     -- The component `ξ.2` moves past `x`, up to a sign,
     have hcomm := ExteriorAlgebra.mul_eq_neg_one_pow_smul_mul_of_mem
       ((inr K X Y).exteriorAlgebra_map_mem_exteriorPower
         (ExteriorAlgebra.ι_mem_exteriorPower_one ξ.2))
-      ((inl K X Y ∘ₗ p.subtype).exteriorAlgebra_map_mem_exteriorPower x.property)
+      ((inl K X Y).exteriorAlgebra_map_mem_exteriorPower
+        (p.subtype.exteriorAlgebra_map_mem_exteriorPower x.property))
     -- and is then killed by `y`, which has top degree in `Y`.
     have hvan : ExteriorAlgebra.map (inr K X Y) (ExteriorAlgebra.ι K ξ.2) *
         ExteriorAlgebra.map (inr K X Y) (y : ExteriorAlgebra K Y) = 0 := by
@@ -555,10 +554,9 @@ theorem rTensor_detLineTransverseEquiv_detLineFiberProductEquiv_left {p : Submod
   induction w using TensorProduct.inductionOn with
   | add w w' hw hw' => simp only [map_add, Submodule.coe_add, mul_add, hw, hw']
   | tmul x y =>
-    rw [LinearEquiv.rTensor_tmul, coe_detLineProdEquiv_tmul_eq_mul,
-      coe_detLineProdEquiv_tmul_eq_mul, coe_detLineTransverseEquiv, map_mul, map_mul, ← mul_assoc]
-    simp only [← AlgHom.comp_apply, ExteriorAlgebra.map_comp_map]
-    rw [prodMap_comp_inl, prodMap_comp_inr, LinearMap.comp_id]
+    rw [LinearEquiv.rTensor_tmul, map_prodMap_coe_detLineProdEquiv_tmul,
+      coe_detLineProdEquiv_tmul_eq_mul, coe_detLineTransverseEquiv, map_mul,
+      ExteriorAlgebra.map_id, AlgHom.id_apply, mul_assoc]
 
 /-- In the exterior algebra of `X × Y`, a vector `(ξ, η)` times the image of `x ⊗ y` in
 `det (X × Y)`, for `y` the image of an element of `det p` along a subspace `p` of `Y`, is
@@ -575,12 +573,10 @@ private theorem ι_mul_map_detLineProdEquiv_right {p : Submodule K Y} {ξ : X ×
   induction w using TensorProduct.inductionOn with
   | add w w' hw hw' => simp only [map_add, Submodule.coe_add, mul_add, hw, hw', smul_add]
   | tmul x y =>
-    rw [coe_detLineProdEquiv_tmul_eq_mul, LinearEquiv.lTensor_tmul,
-      coe_detLineProdEquiv_tmul_eq_mul, coe_detLineTransverseEquiv]
-    simp only [map_mul]
-    simp only [← AlgHom.comp_apply, ExteriorAlgebra.map_comp_map]
-    rw [prodMap_comp_inl, LinearMap.comp_id, prodMap_comp_inr,
-      ExteriorAlgebra.ι_prod_eq_map_inl_add_map_inr, add_mul, ← mul_assoc]
+    rw [map_prodMap_coe_detLineProdEquiv_tmul, LinearEquiv.lTensor_tmul,
+      coe_detLineProdEquiv_tmul_eq_mul, coe_detLineTransverseEquiv, map_mul,
+      ExteriorAlgebra.map_id, AlgHom.id_apply, ExteriorAlgebra.ι_prod_eq_map_inl_add_map_inr,
+      add_mul, ← mul_assoc]
     -- The component `ξ.1` is killed by `x`, which has top degree in `X`.
     have hvan : ExteriorAlgebra.map (inl K X Y) (ExteriorAlgebra.ι K ξ.1) *
         ExteriorAlgebra.map (inl K X Y) (x : ExteriorAlgebra K X) = 0 := by
@@ -640,7 +636,7 @@ theorem rTensor_detLineTransverseEquiv_detLineFiberProductEquiv_right {p : Submo
   congr 1
   rw [show finrank K Y * finrank K T + (finrank K X + finrank K T) =
       finrank K p * finrank K T + finrank K X + 2 * finrank K T by rw [← hp]; ring,
-    pow_add (-1 : K) _ (2 * finrank K T), pow_mul, neg_one_sq, one_pow, mul_one]
+    pow_add _ _ (2 * _), (even_two_mul _).neg_one_pow, mul_one]
 
 end Boundary
 
