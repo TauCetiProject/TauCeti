@@ -16,8 +16,8 @@ import TauCeti.RingTheory.LocalRing.RingHom.Basic
 
 For a nonzero modulus `I ^ a * Q` with finite quotient over a Dedekind domain, with `0 < a`,
 raising the exponent of `I` by `b` multiplies the order of the residue general linear group by
-`absNorm(I) ^ (b n²)`. The count uses `Matrix.natCard_GL_eq_natCard_ker_pow_mul` for the
-reduction of the residue rings, which is local because its kernel is nilpotent.
+`absNorm(I) ^ (b n²)`. The formula compares the two residue general linear group orders with
+`Q` held fixed, even when `I` and `Q` share prime factors.
 
 ## Provenance
 
@@ -52,10 +52,9 @@ theorem natCard_GL_quotient_pow_add_mul {R : Type*} [CommRing R] [IsDedekindDoma
     simpa only [Ideal.Quotient.factor_mk] using
       (Ideal.Quotient.isNilpotent_mk_pow_of_mem hx (b + 1)).map (Ideal.Quotient.factor hpow)
   have hbot : I ^ a * Q ≠ ⊥ := fun he ↦ h (by simp [he])
-  have hbot₀ : I ^ a * Q ≠ 0 := by rwa [Submodule.zero_eq_bot]
   have hbig : I ^ (a + b) * Q ≠ ⊥ := by
-    rw [← Submodule.zero_eq_bot, pow_add, mul_right_comm]
-    exact mul_ne_zero hbot₀ (pow_ne_zero _ (ne_zero_pow ha.ne' (left_ne_zero_of_mul hbot₀)))
+    rw [ne_eq, Ideal.mul_eq_bot, Ideal.pow_eq_bot (by omega)] at hbot ⊢
+    exact hbot
   have : Finite (R ⧸ (I ^ a * Q)) :=
     Submodule.finite_quotient_of_cardQuot_ne_zero (by rwa [← Ideal.absNorm_of_ne_bot hbot])
   have hker : Nat.card (RingHom.ker (Ideal.Quotient.factor hle)) = I.absNorm ^ b := by
@@ -72,7 +71,7 @@ theorem natCard_GL_quotient_pow_add_mul {R : Type*} [CommRing R] [IsDedekindDoma
       _ = (I ^ (a + b) * Q).absNorm := by
         rw [Ideal.absNorm_of_ne_bot hbig, Submodule.cardQuot_apply]
       _ = I.absNorm ^ b * (I ^ a * Q).absNorm := by
-        rw [pow_add, map_mul, map_mul, map_mul, map_pow, map_pow]
+        simp only [pow_add, map_mul, map_pow]
         ring
       _ = I.absNorm ^ b * Nat.card (R ⧸ (I ^ a * Q)) := by
         rw [Ideal.absNorm_of_ne_bot hbot, Submodule.cardQuot_apply]
