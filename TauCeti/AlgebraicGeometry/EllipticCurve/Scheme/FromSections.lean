@@ -27,8 +27,12 @@ overlap because their ratio vectors differ by a unit.
 * `WeierstrassCurve.SectionEquation`: the Weierstrass equation for the section ratios on every
   chart.
 * `WeierstrassCurve.projModelMapOfSections`: the glued morphism to the projective model.
+* `WeierstrassCurve.Projective.equation_sectionRatio_of_frame`: the Weierstrass equation for the
+  coefficients of the sections in a local frame gives it for their ratios.
 * `WeierstrassCurve.ι_projModelMapOfSections`: on each chart it is the point given by the
   ratios.
+* `WeierstrassCurve.projModelMapOfSections_preimage_basicOpen`: the inverse image of the chart
+  where a homogeneous coordinate is invertible is the locus where the matching section generates.
 * `WeierstrassCurve.projModelMapOfSections_projModelOver`: it lies over the base given by `c`.
 
 ## References
@@ -75,6 +79,42 @@ abbrev SectionEquation : Prop :=
   ∀ i, (W.toProjective.map
     ((X.presheaf.map (L.obj.nonvanishingLocus (s i)).leTop.op).hom.comp c)).Equation
       (L.sectionRatio s i)
+
+open Scheme.Modules in
+/-- **The Weierstrass equation in a local frame.** Let `V` lie in the chart where `s i`
+generates `L`, and let `e` be a section of `L` over `V` with `s k = P k • e` on `V` for every `k`.
+If `P` satisfies a projective Weierstrass equation over `Γ(X, V)`, so do the ratios `s k / s i`
+restricted to `V`. -/
+theorem Projective.equation_sectionRatio_of_frame (i : Fin 3) {V : X.Opens}
+    (hV : V ≤ L.obj.nonvanishingLocus (s i)) (e : Γ(L.obj, V)) (P : Fin 3 → Γ(X, V))
+    (hs : ∀ k, L.obj.presheaf.map V.leTop.op (s k) = P k • e)
+    (W' : WeierstrassCurve.Projective Γ(X, V)) (hP : W'.Equation P) :
+    W'.Equation ((X.presheaf.map (homOfLE hV).op).hom ∘ L.sectionRatio s i) := by
+  have he : V ≤ L.obj.nonvanishingLocus e := by
+    have h := congrArg L.obj.nonvanishingLocus (hs i)
+    rw [nonvanishingLocus_map, inf_eq_left.mpr hV, nonvanishingLocus_smul] at h
+    exact h.le.trans inf_le_right
+  let ψ := (X.presheaf.map (homOfLE hV).op).hom
+  have hgen : V ≤ L.obj.nonvanishingLocus (L.obj.presheaf.map V.leTop.op (s i)) := by
+    rw [nonvanishingLocus_map]
+    exact le_inf le_rfl hV
+  have hinj := injective_smul_of_le_nonvanishingLocus he
+  have hunit : IsUnit (P i) := by
+    obtain ⟨v, hv⟩ := surjective_smul_of_le_nonvanishingLocus hgen e
+    have h' : v * P i = 1 := by
+      apply hinj
+      dsimp only
+      rw [mul_smul, ← hs i, one_smul]
+      exact hv
+    exact isUnit_of_dvd_one ⟨v, h'.symm.trans (mul_comm _ _)⟩
+  have hcoeff (k : Fin 3) : ψ (L.sectionRatio s i k) * P i = P k := by
+    apply hinj
+    dsimp only
+    rw [mul_smul, ← hs i, ← hs k]
+    exact L.map_sectionRatio_smul s i k hV
+  have hv : P = P i • (ψ ∘ L.sectionRatio s i) := funext fun k ↦
+    (hcoeff k).symm.trans (mul_comm _ _)
+  exact (W'.equation_smul _ hunit).mp (hv ▸ hP)
 
 variable (h : W.SectionEquation L s c)
 
@@ -145,6 +185,41 @@ theorem ι_projModelMapOfSections (i : Fin 3) :
     (L.obj.nonvanishingLocus (s i)).ι ≫ W.projModelMapOfSections L s c h hcover =
       W.localProjModelMap L s c h i :=
   Scheme.Cover.ι_glueMorphisms (X.openCoverOfIsOpenCover _ (IsOpenCover.mk hcover)) _ _ i
+
+/-- A homogeneous coordinate is invertible at the image of a point precisely where its
+corresponding section generates the line bundle. -/
+@[simp] theorem projModelMapOfSections_preimage_basicOpen (j : Fin 3) :
+    W.projModelMapOfSections L s c h hcover ⁻¹ᵁ
+        Proj.basicOpen W.toProjective.grading (W.toProjective.coord j) =
+      L.obj.nonvanishingLocus (s j) := by
+  let Z := Proj.basicOpen W.toProjective.grading (W.toProjective.coord j)
+  have hlocal (i : Fin 3) : L.obj.nonvanishingLocus (s i) ⊓
+      (W.projModelMapOfSections L s c h hcover ⁻¹ᵁ Z) =
+      L.obj.nonvanishingLocus (s i) ⊓ L.obj.nonvanishingLocus (s j) := by
+    let U := L.obj.nonvanishingLocus (s i)
+    let a := (X.presheaf.map U.leTop.op).hom.comp c
+    have hi : IsUnit (L.sectionRatio s i i) := by simp
+    have hpt : (W.projModelPoint a (h i) hi) ⁻¹ᵁ Z =
+        PrimeSpectrum.basicOpen (L.sectionRatio s i j) := by
+      ext x
+      exact W.projModelPoint_mem_basicOpen_iff hi x j
+    have hrestr : U.toSpecΓ ⁻¹ᵁ PrimeSpectrum.basicOpen (L.sectionRatio s i j) =
+        U.toScheme.basicOpen (U.topIso.inv (L.sectionRatio s i j)) :=
+      (Scheme.Hom.comp_preimage U.toScheme.toSpecΓ (Spec.map U.topIso.inv) _).trans
+        ((congrArg (fun O ↦ U.toScheme.toSpecΓ ⁻¹ᵁ O)
+          (SpecMap_preimage_basicOpen U.topIso.inv (L.sectionRatio s i j))).trans
+          (U.toScheme.toSpecΓ_preimage_basicOpen _))
+    rw [← Scheme.Opens.opensRange_ι (L.obj.nonvanishingLocus (s i)),
+      ← Scheme.Hom.image_preimage_eq_opensRange_inf, ← Scheme.Hom.comp_preimage,
+      W.ι_projModelMapOfSections, localProjModelMap_def, Scheme.Hom.comp_preimage, hpt,
+      hrestr, Scheme.Opens.ι_image_basicOpen_topIso_inv,
+      L.basicOpen_sectionRatio, Scheme.Opens.opensRange_ι]
+  ext x
+  obtain ⟨i, hi⟩ := Opens.mem_iSup.mp (hcover.ge (Opens.mem_top x))
+  have hx := congrArg (fun U : X.Opens ↦ x ∈ U) (hlocal i)
+  -- Express the extensionality goal in open-set membership before cancelling the chart.
+  change x ∈ (W.projModelMapOfSections L s c h hcover ⁻¹ᵁ Z) ↔ x ∈ L.obj.nonvanishingLocus (s j)
+  simpa only [Opens.mem_inf, hi, true_and] using Iff.of_eq hx
 
 /-- The morphism defined by the three sections has the prescribed base morphism. -/
 @[reassoc (attr := simp)]

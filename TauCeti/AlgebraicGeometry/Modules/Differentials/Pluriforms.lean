@@ -27,9 +27,10 @@ These modules carry the operations needed to compare the plurigenera of differen
 * in degree zero they are the regular functions on `X` (`pluriformSectionsZeroEquiv`), and in
   degree one the global sections of `ω_{X/R}(E)` (`pluriformSectionsOneEquiv`);
 * pluriforms of degrees `m` and `n` multiply to a pluriform of degree `n + m`
-  (`pluriformMul`), the product vanishes nowhere exactly where both factors vanish nowhere
-  (`nonvanishingLocus_pluriformMul`), and on a reduced irreducible scheme a product of nonzero
-  pluriforms is nonzero (`pluriformMul_ne_zero`);
+  (`pluriformMul`). The product is the product of sections of tensor powers
+  (`pluriformMul_apply`), so it vanishes nowhere exactly where both factors vanish nowhere
+  (`Scheme.Modules.nonvanishingLocus_mulTensorPowSections`), and on a reduced irreducible scheme a
+  product of nonzero pluriforms is nonzero (`Scheme.Modules.mulTensorPowSections_ne_zero`);
 * pluriforms pull back along every morphism `f : X ⟶ Y` over `Spec R` whose cotangent map is an
   isomorphism, such as an open immersion or an isomorphism, once `f⁻¹ E` is effective Cartier
   (`pluriformPullback`). The nonvanishing locus of a pulled-back pluriform is the preimage
@@ -152,6 +153,7 @@ variable {R X hE}
 /-- The product of pluriforms is the product of sections of tensor powers
 (`AlgebraicGeometry.Scheme.Modules.mulTensorPowSections`), the image of `s ⊗ t` under the block
 decomposition. -/
+@[simp]
 lemma pluriformMul_apply {m n : ℕ} (s : pluriformSections R X hE m)
     (t : pluriformSections R X hE n) :
     pluriformMul R X hE m n s t = mulTensorPowSections s t := by
@@ -169,25 +171,6 @@ lemma pluriformMul_pluriformSectionsZeroEquiv_symm {n : ℕ} (r : Γ(X, ⊤))
   -- The zeroth tensor power `TauCeti.tensorPow ω 0` is the monoidal unit by definition, so `r`
   -- is a section of `𝟙_ X.Modules` and the left unitor applies.
   exact leftUnitor_hom_app_tmulRight r t
-
-/-- **The product vanishes nowhere exactly where both factors vanish nowhere.** -/
-@[simp]
-theorem nonvanishingLocus_pluriformMul {m n : ℕ} (s : pluriformSections R X hE m)
-    (t : pluriformSections R X hE n) :
-    (TauCeti.tensorPow (logCanonical R X hE).obj (n + m)).nonvanishingLocus
-        (pluriformMul R X hE m n s t) =
-      (TauCeti.tensorPow (logCanonical R X hE).obj m).nonvanishingLocus s ⊓
-        (TauCeti.tensorPow (logCanonical R X hE).obj n).nonvanishingLocus t := by
-  rw [pluriformMul_apply, nonvanishingLocus_mulTensorPowSections]
-
-/-- **Pluriforms on a reduced irreducible scheme have no zero divisors**: the product of two
-nonzero pluriforms is nonzero, as for sections of tensor powers of any invertible sheaf
-(`mulTensorPowSections_ne_zero`). -/
-theorem pluriformMul_ne_zero [IsReduced X] [IrreducibleSpace X] {m n : ℕ}
-    {s : pluriformSections R X hE m} {t : pluriformSections R X hE n} (hs : s ≠ 0) (ht : t ≠ 0) :
-    pluriformMul R X hE m n s t ≠ 0 := by
-  rw [pluriformMul_apply]
-  exact mulTensorPowSections_ne_zero hs ht
 
 end Sections
 

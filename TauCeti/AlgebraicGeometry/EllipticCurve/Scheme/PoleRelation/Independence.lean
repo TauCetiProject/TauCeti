@@ -21,10 +21,12 @@ monomials of `weierstrassWeightedMonomials` in a non-unit and two units of the l
 
 * After pullback along a morphism from an integral scheme over a field `k`, the six monomials
   stay `k`-linearly independent in degree-zero cohomology, provided the pullback of `z` is not
-  zero. This is the independence step that forces a relation `y² = ∑ cᵢ mᵢ` to have a nonzero
-  coefficient `c₅` of `x³`.
+  zero (`linearIndependent_pullback_weierstrassPoleMonomials`). When that cohomology has
+  dimension six, as for `𝒪(6[0])` on a curve of genus one, they form a basis, so `y²` is a
+  combination `∑ cᵢ mᵢ` with unique coefficients.
 * For any relation `y² = ∑ cᵢ mᵢ` the coefficient `c₅` is a unit at `p`: modulo the maximal
-  ideal every term but `c₅ x³` vanishes, while `y²` does not.
+  ideal every term but `c₅ x³` vanishes, while `y²` does not
+  (`mem_basicOpen_of_weierstrassPoleRelation`).
 
 ## Main results
 
@@ -60,7 +62,7 @@ private theorem linearIndependent_sections_of_pole_coefficients [IsIntegral X]
   let γ := (X.presheaf.germ U p hp).hom
   let θ := (X.presheaf.map j.op).hom.comp (baseRingToGlobalSections k X)
   let : Algebra k (X.presheaf.stalk p) := (γ.comp θ).toAlgebra
-  have hlin := linearIndependent_weierstrassWeightedMonomials_of_localRing (k := k)
+  have hlin := linearIndependent_weierstrassWeightedMonomials_of_isLocalRing (k := k)
     (mem_nonZeroDivisors_of_ne_zero ha0) haM hbU hdU
   rw [Fintype.linearIndependent_iff] at hlin ⊢
   intro r hr i
@@ -100,13 +102,6 @@ theorem linearIndependent_pullback_weierstrassPoleMonomials {Y : Scheme.{u}}
     exists_weierstrassPole_frame L (W := ⊤) (p := g p) trivial z x y
   let V := g ⁻¹ᵁ U
   let φ := (g.app U).hom
-  have hbse (M : InvertibleSheaf Z) (s : Γ(M.obj, ⊤)) (t : Γ(M.obj, U)) {r : Γ(Z, U)}
-      (h : r • t = M.obj.presheaf.map U.leTop.op s) :
-      φ r • g.pullbackSections M.obj U t = ((Scheme.Modules.pullback g).obj M.obj).presheaf.map
-        V.leTop.op (g.pullbackSections M.obj ⊤ s) := by
-    exact ((g.pullbackSections M.obj U).map_smulₛₗ r t).symm.trans
-      ((congrArg (g.pullbackSections M.obj U) h).trans
-        (g.pullbackSections_restrict M.obj ⊤ U.leTop s).symm)
   have hgen (M : InvertibleSheaf Z) (t : Γ(M.obj, U)) (ht : U ≤ M.obj.nonvanishingLocus t) :
       V ≤ ((Scheme.Modules.pullback g).obj M.obj).nonvanishingLocus
         (g.pullbackSections M.obj U t) := by
@@ -115,7 +110,8 @@ theorem linearIndependent_pullback_weierstrassPoleMonomials {Y : Scheme.{u}}
   have hunit (M : InvertibleSheaf Z) (s : Γ(M.obj, ⊤)) (t : Γ(M.obj, U)) (r : Γ(Z, U))
       (ht : U ≤ M.obj.nonvanishingLocus t) (hs : r • t = M.obj.presheaf.map U.leTop.op s) :
       IsUnit ((Y.presheaf.germ V p hp) (φ r)) ↔ g p ∈ M.obj.nonvanishingLocus s := by
-    exact (isUnit_germ_iff_mem_nonvanishingLocus V.leTop _ (hgen M t ht) (hbse M s t hs) hp).trans
+    exact (isUnit_germ_iff_mem_nonvanishingLocus V.leTop _ (hgen M t ht)
+      (g.pullbackSections_smul_eq_map M.obj ⊤ U.leTop hs) hp).trans
       (Iff.of_eq (congrArg (fun V : Y.Opens ↦ p ∈ V) (g.nonvanishingLocus_pullbackSections s)))
   let M := L.objTensorPow 6
   let w : Fin 6 → Γ(((InvertibleSheaf.pullback g).obj M).obj, ⊤) := fun i ↦
@@ -129,13 +125,13 @@ theorem linearIndependent_pullback_weierstrassPoleMonomials {Y : Scheme.{u}}
   apply linearIndependent_sections_of_pole_coefficients ((InvertibleSheaf.pullback g).obj M)
     _ (hgen M (tensorPowSection e 6) (hepow 6 (by decide))) w (φ a) (φ b) (φ d) _ (p := p) hp
   · exact InvertibleSheaf.germ_ne_zero_of_smul_eq_map ((InvertibleSheaf.pullback g).obj L)
-      V.leTop hz (hbse L z e ha) hp
+      V.leTop hz (g.pullbackSections_smul_eq_map L.obj ⊤ U.leTop ha) hp
   · exact fun hu ↦ hpz ((hunit L z e a he ha).mp hu)
   · exact (hunit (L.objTensorPow 2) x _ _ (hepow 2 (by decide)) hb).mpr hpx
   · exact (hunit (L.objTensorPow 3) y _ _ (hepow 3 (by decide)) hd).mpr hpy
   · intro i
-    have h := hbse M (weierstrassPoleMonomials z x y i) (tensorPowSection e 6)
-      (r := weierstrassWeightedMonomials a b d i) (by
+    have h := g.pullbackSections_smul_eq_map M.obj ⊤ U.leTop (t := tensorPowSection e 6)
+      (s := weierstrassPoleMonomials z x y i) (r := weierstrassWeightedMonomials a b d i) (by
         rw [map_weierstrassPoleMonomials, ← ha, ← hb, ← hd,
           weierstrassPoleMonomials_smul_tensorPowSection])
     apply h.symm.trans

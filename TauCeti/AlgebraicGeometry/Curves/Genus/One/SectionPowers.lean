@@ -19,7 +19,7 @@ import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 
 Let `π : X ⟶ S` be a separated smooth curve with a section `s`, and `𝒪(n s)` the line bundle of
 the multiple `n s` (`TauCeti.AlgebraicGeometry.sectionDivisorLineBundle`). It has degree `n` on
-every proper fibre over a field. If the fibre is moreover geometrically connected of genus one
+every proper fibre over a field. If the fibre is moreover connected of genus one
 and `n > 0`, then by Riemann–Roch the first cohomology of the pullback of `𝒪(n s)` vanishes and
 its global sections have dimension `n`
 (`TauCeti.AlgebraicGeometry.cohomology_pullback_sectionDivisorLineBundle_of_genus_eq_one`).
@@ -29,10 +29,10 @@ affine opens with affine intersection, and suppose that the global sections of `
 finitely presented and its first cohomology is finite. Then genus one on the closed fibres makes
 the global sections finite projective and the first cohomology zero, and the base change map of
 the global sections is bijective for every algebra over the base
-(`TauCeti.AlgebraicGeometry.cohomology_sectionDivisorLineBundle_of_genus_eq_one_fibers`). This is
-the statement that `R¹π_*𝒪(n[0]) = 0` and that `π_*𝒪(n[0])` is locally free of rank `n` and
-commutes with base change, proved by fibrewise Riemann–Roch and cohomology and base change
-(`TauCeti.AlgebraicGeometry.Cohomology.CohomologyAndBaseChange`).
+(`TauCeti.AlgebraicGeometry.cohomology_sectionDivisorLineBundle_of_genus_eq_one_fibers`). The
+proof combines Riemann–Roch on the closed fibres with cohomology and base change
+(`TauCeti.AlgebraicGeometry.Cohomology.CohomologyAndBaseChange`). The result concerns global
+sections over an affine base and holds under the cover and finiteness hypotheses above.
 
 ## References
 
@@ -55,12 +55,12 @@ section Fibers
 variable {S X : Scheme.{u}} {π : X ⟶ S} [IsSeparated π] [SmoothOfRelativeDimension 1 π]
   {s : S ⟶ X} (hs : s ≫ π = 𝟙 _) (n : ℕ)
 
-/-- **`𝒪(n s)` on a genus-one fibre.** On a geometrically connected smooth proper fibre of genus
-one over a field `k`, the pullback of `𝒪(n s)` for `n > 0` has vanishing first cohomology and
-global sections of dimension `n`. -/
+/-- **`𝒪(n s)` on a genus-one fibre.** On a connected smooth proper fibre of genus one over a
+field `k`, the pullback of `𝒪(n s)` for `n > 0` has vanishing first cohomology and global sections
+of dimension `n`. -/
 theorem cohomology_pullback_sectionDivisorLineBundle_of_genus_eq_one (hn : 0 < n) (k : Type u)
     [Field k] {Y : Scheme.{u}} [Y.Over (Spec (.of k))] [IsProper (Y ↘ Spec (.of k))]
-    [SmoothOfRelativeDimension 1 (Y ↘ Spec (.of k))] [GeometricallyConnected (Y ↘ Spec (.of k))]
+    [ConnectedSpace Y] [FiniteDimensional k (Cohomology (InvertibleSheaf.trivial Y).obj 1)]
     (hg : Y.genus k = 1) {g : Y ⟶ X} {t : Spec (.of k) ⟶ S}
     (H : IsPullback g (Y ↘ Spec (.of k)) π t) :
     Subsingleton
@@ -68,8 +68,13 @@ theorem cohomology_pullback_sectionDivisorLineBundle_of_genus_eq_one (hn : 0 < n
       finrank k
           (Cohomology ((InvertibleSheaf.pullback g).obj (sectionDivisorLineBundle hs n)).obj 0) =
         n := by
+  have : SmoothOfRelativeDimension 1 (Y ↘ Spec (.of k)) :=
+    MorphismProperty.of_isPullback (P := @SmoothOfRelativeDimension 1) H inferInstance
+  -- The base change of the section is a rational point, so the connected fibre is geometrically
+  -- connected.
+  have : GeometricallyConnected (Y ↘ Spec (.of k)) := geometricallyConnected_of_section
+    (H.lift_snd (t ≫ s) (𝟙 _) (by rw [Category.assoc, hs, Category.comp_id, Category.id_comp]))
   set M := (InvertibleSheaf.pullback g).obj (sectionDivisorLineBundle hs n)
-  have := GeometricallyConnected.connectedSpace_of_subsingleton (Y ↘ Spec (.of k))
   have hdeg : M.eulerDegree k = n :=
     eulerDegree_pullback_sectionDivisorLineBundle_of_isPullback hs n k H
   rw [Scheme.genus_def] at hg
@@ -125,6 +130,8 @@ theorem cohomology_sectionDivisorLineBundle_of_genus_eq_one_fibers (n : ℕ) (hn
       MorphismProperty.of_isPullback (P := @SmoothOfRelativeDimension 1) H inferInstance
     have : GeometricallyConnected (Y ↘ Spec (.of p.asIdeal.ResidueField)) :=
       MorphismProperty.of_isPullback (P := @GeometricallyConnected) H inferInstance
+    have := GeometricallyConnected.connectedSpace_of_subsingleton
+      (Y ↘ Spec (.of p.asIdeal.ResidueField))
     exact (cohomology_pullback_sectionDivisorLineBundle_of_genus_eq_one hs n hn
       p.asIdeal.ResidueField (by rw [Scheme.genus_def]; exact hg p hp) H).1
   have := SmoothOfRelativeDimension.smooth 1 (X ↘ Spec (.of R))

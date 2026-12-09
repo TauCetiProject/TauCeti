@@ -58,6 +58,49 @@ noncomputable def weierstrassPoleMonomials (z : Γ(L, U)) (x : Γ(tensorPow L 2,
     mulTensorPowSections (mulTensorPowSections x y) (tensorPowSection z 1),
     mulTensorPowSections (mulTensorPowSections x x) x]
 
+section Entries
+
+variable (z : Γ(L, U)) (x : Γ(tensorPow L 2, U)) (y : Γ(tensorPow L 3, U))
+
+/-- The first weight-six monomial is `z⁶`. -/
+@[simp]
+theorem weierstrassPoleMonomials_zero : weierstrassPoleMonomials z x y 0 = tensorPowSection z 6 :=
+  (rfl)
+
+/-- The second weight-six monomial is `x z⁴`. -/
+@[simp]
+theorem weierstrassPoleMonomials_one :
+    weierstrassPoleMonomials z x y 1 = mulTensorPowSections x (tensorPowSection z 4) :=
+  (rfl)
+
+/-- The third weight-six monomial is `y z³`. -/
+@[simp]
+theorem weierstrassPoleMonomials_two :
+    weierstrassPoleMonomials z x y 2 = mulTensorPowSections y (tensorPowSection z 3) :=
+  (rfl)
+
+/-- The fourth weight-six monomial is `x² z²`. -/
+@[simp]
+theorem weierstrassPoleMonomials_three :
+    weierstrassPoleMonomials z x y 3 =
+      mulTensorPowSections (mulTensorPowSections x x) (tensorPowSection z 2) :=
+  (rfl)
+
+/-- The fifth weight-six monomial is `x y z`. -/
+@[simp]
+theorem weierstrassPoleMonomials_four :
+    weierstrassPoleMonomials z x y 4 =
+      mulTensorPowSections (mulTensorPowSections x y) (tensorPowSection z 1) :=
+  (rfl)
+
+/-- The sixth weight-six monomial is `x³`. -/
+@[simp]
+theorem weierstrassPoleMonomials_five :
+    weierstrassPoleMonomials z x y 5 = mulTensorPowSections (mulTensorPowSections x x) x :=
+  (rfl)
+
+end Entries
+
 /-- The weight-six monomials are compatible with restriction to smaller opens. -/
 @[simp]
 theorem map_weierstrassPoleMonomials {V : X.Opens} (j : V ⟶ U) (z : Γ(L, U))
@@ -68,8 +111,10 @@ theorem map_weierstrassPoleMonomials {V : X.Opens} (j : V ⟶ U) (z : Γ(L, U))
   -- The products `mulTensorPowSections` land in `tensorPow L (n + m)`, which is `tensorPow L 6`
   -- only up to the arithmetic of the indices, so each restriction lemma is instantiated at its
   -- degrees.
-  fin_cases i <;> simp only [weierstrassPoleMonomials, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk,
-    Matrix.cons_val, map_tensorPowSection j z 1, map_tensorPowSection j z 2,
+  fin_cases i <;> simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk,
+    weierstrassPoleMonomials_zero, weierstrassPoleMonomials_one, weierstrassPoleMonomials_two,
+    weierstrassPoleMonomials_three, weierstrassPoleMonomials_four, weierstrassPoleMonomials_five,
+    map_tensorPowSection j z 1, map_tensorPowSection j z 2,
     map_tensorPowSection j z 3, map_tensorPowSection j z 4, map_tensorPowSection j z 6,
     map_mulTensorPowSections (m := 2) (n := 2), map_mulTensorPowSections (m := 2) (n := 3),
     map_mulTensorPowSections (m := 2) (n := 4), map_mulTensorPowSections (m := 3) (n := 3),
@@ -83,7 +128,7 @@ theorem weierstrassPoleMonomials_smul_tensorPowSection (e : Γ(L, U))
       weierstrassWeightedMonomials z x y i • tensorPowSection e 6 := by
   -- As in `map_weierstrassPoleMonomials`, the product formula is instantiated at each pair of
   -- degrees that occurs.
-  fin_cases i <;> simp [weierstrassPoleMonomials, tensorPowSection_smul,
+  fin_cases i <;> simp [tensorPowSection_smul,
     mulTensorPowSections_smul_tensorPowSection e _ _ 2 2,
     mulTensorPowSections_smul_tensorPowSection e _ _ 2 3,
     mulTensorPowSections_smul_tensorPowSection e _ _ 2 4,

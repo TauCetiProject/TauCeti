@@ -28,14 +28,14 @@ into the homogeneous Weierstrass equation
 
 of the curve `TauCeti.AlgebraicGeometry.weierstrassCurveOfPoleRelation c`, whose coefficients are
 `a₁ = -c₄`, `a₂ = c₃`, `a₃ = -c₅ c₂`, `a₄ = c₅ c₁` and `a₆ = c₅² c₀`
-(`TauCeti.AlgebraicGeometry.weierstrassCurveOfPoleRelation_equation`). For `z = 1` this is the
-affine equation at `(c₅ x, c₅ y)`
+(`TauCeti.AlgebraicGeometry.weierstrassCurveOfPoleRelation_toProjective_equation`). For `z = 1`
+this is the affine equation at `(c₅ x, c₅ y)`
 (`TauCeti.AlgebraicGeometry.weierstrassCurveOfPoleRelation_toAffine_equation`). No hypothesis on
 `c₅` is needed for the equation; when `c₅` is a unit the rescaling is invertible.
 
 The six monomials are linearly independent over a field `k` in a local `k`-algebra when `z` is a
 non-zero-divisor in the maximal ideal and `x` and `y` are units
-(`TauCeti.AlgebraicGeometry.linearIndependent_weierstrassWeightedMonomials_of_localRing`): at a
+(`TauCeti.AlgebraicGeometry.linearIndependent_weierstrassWeightedMonomials_of_isLocalRing`): at a
 zero of `z` where `x` and `y` do not vanish, reading the monomials in increasing powers of `z`
 kills the coefficients one at a time.
 
@@ -155,7 +155,7 @@ theorem weierstrassCurveOfPoleRelation_a₆ :
 /-- **A relation in pole order six gives a Weierstrass equation.** If
 `y² = Σ φ(cᵢ) mᵢ(z, x, y)` in a `R`-algebra `A`, then `(c₅ x z : c₅ y : z³)` satisfies the
 homogeneous equation of `weierstrassCurveOfPoleRelation c` over `A`. -/
-theorem weierstrassCurveOfPoleRelation_equation (φ : R →+* A) (z x y : A)
+theorem weierstrassCurveOfPoleRelation_toProjective_equation (φ : R →+* A) (z x y : A)
     (h : y ^ 2 = ∑ i, φ (c i) * weierstrassWeightedMonomials z x y i) :
     ((weierstrassCurveOfPoleRelation c).map φ).toProjective.Equation
       ![φ (c 5) * x * z, φ (c 5) * y, z ^ 3] := by
@@ -177,7 +177,7 @@ theorem weierstrassCurveOfPoleRelation_equation (φ : R →+* A) (z x y : A)
 theorem weierstrassCurveOfPoleRelation_toAffine_equation (φ : R →+* A) (x y : A)
     (h : y ^ 2 = ∑ i, φ (c i) * weierstrassWeightedMonomials 1 x y i) :
     ((weierstrassCurveOfPoleRelation c).map φ).toAffine.Equation (φ (c 5) * x) (φ (c 5) * y) := by
-  have hP := weierstrassCurveOfPoleRelation_equation c φ 1 x y h
+  have hP := weierstrassCurveOfPoleRelation_toProjective_equation c φ 1 x y h
   rwa [mul_one, one_pow, WeierstrassCurve.Projective.equation_some] at hP
 
 end Curve
@@ -188,7 +188,7 @@ variable {k A : Type*} [Field k] [CommRing A] [IsLocalRing A] [Algebra k A]
 
 /-- In a local ring over a field, a non-zero-divisor `z` in the maximal ideal and two units `x`
 and `y` give linearly independent weight-six monomials. -/
-theorem linearIndependent_weierstrassWeightedMonomials_of_localRing
+theorem linearIndependent_weierstrassWeightedMonomials_of_isLocalRing
     {z x y : A} (hz : z ∈ nonZeroDivisors A) (hm : z ∈ IsLocalRing.maximalIdeal A)
     (hx : IsUnit x) (hy : IsUnit y) : LinearIndependent k (weierstrassWeightedMonomials z x y) := by
   -- One step of the descent: in `a u + z v = 0` with `u` a unit, the scalar `a` vanishes modulo
