@@ -56,6 +56,8 @@ edge because `m(x)` is bounded below by `-(x - (1 + √y)²)⁻¹`.
   `z = (1 + i) / 2`, `m((1 + i) / 2) = i`.
 * `TauCeti.Probability.resolventTransform_marchenkoPastur_real_quadratic_eq_zero`: the quadratic
   equation of the real transform at real points off the support.
+* `TauCeti.Probability.add_sub_one_sq_sub_four_mul_mul_eq`: the discriminant
+  `(x + y - 1)² - 4 y x` of that real quadratic factors as `(x - (1 + √y)²) (x - (1 - √y)²)`.
 * `TauCeti.Probability.two_mul_mul_resolventTransform_marchenkoPastur_add_pos`,
   `TauCeti.Probability.two_mul_mul_resolventTransform_marchenkoPastur_add_eq_sqrt`: the choice of
   root above the upper edge, which gives the closed form of the real transform there.
@@ -289,14 +291,16 @@ private lemma two_mul_mul_resolventTransform_add_sq (hx : x ∉ (marchenkoPastur
       (x + y - 1) ^ 2 - 4 * y * x := by
   linear_combination (4 * y * x) * resolventTransform_marchenkoPastur_real_quadratic_eq_zero hx
 
+/-- The discriminant `(x + y - 1)² - 4 y x` of the real Marchenko–Pastur quadratic factors through
+the edges `(1 ± √y)²` of `MP_y`. -/
+theorem add_sub_one_sq_sub_four_mul_mul_eq (y : ℝ≥0) (x : ℝ) :
+    (x + y - 1) ^ 2 - 4 * y * x = (x - (1 + √(y : ℝ)) ^ 2) * (x - (1 - √(y : ℝ)) ^ 2) := by
+  linear_combination (2 * x + 2 - y - √(y : ℝ) ^ 2) * Real.sq_sqrt y.coe_nonneg
+
 /-- The discriminant `(x + y - 1)² - 4 y x` is positive above the upper edge of `MP_y`. -/
 private lemma discr_pos (hx : (1 + √(y : ℝ)) ^ 2 < x) : 0 < (x + y - 1) ^ 2 - 4 * y * x := by
-  have hr := Real.sq_sqrt y.coe_nonneg
   have hr0 := Real.sqrt_nonneg (y : ℝ)
-  have hfac : (x + y - 1) ^ 2 - 4 * y * x =
-      (x - (1 + √(y : ℝ)) ^ 2) * (x - (1 - √(y : ℝ)) ^ 2) := by
-    linear_combination (2 * x + 2 - y - √(y : ℝ) ^ 2) * hr
-  rw [hfac]
+  rw [add_sub_one_sq_sub_four_mul_mul_eq]
   exact mul_pos (by linarith) (by nlinarith)
 
 /-- Far above the upper edge of `MP_y`, at `x ≥ 2 (1 + √y)² + 3 y + 1`, the quantity
