@@ -842,7 +842,7 @@ theorem mem_ker_complexifyLinearMap_codifferentialSection_iff (hkl : k + 1 + 0 =
       SmoothBundleForm.ofContMDiffSection (realPartLinearMap I₀ _ ∞ _ u) ∈ harmonicForms o hkl ∧
         SmoothBundleForm.ofContMDiffSection (imaginaryPartLinearMap I₀ _ ∞ _ u) ∈
           harmonicForms o hkl := by
-  simp only [ofContMDiffSection_mem_harmonicForms_add_one_zero_iff, mem_ker_complexifyLinearMap_iff]
+  simp only [ofContMDiffSection_mem_harmonicForms_top_iff, mem_ker_complexifyLinearMap_iff]
 
 /-- **Coclosed complex top forms have the dimension of the harmonic top forms.** On a compact
 oriented Riemannian manifold of dimension `m = k + 1`, the complex dimension of the space of

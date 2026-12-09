@@ -81,7 +81,7 @@ surjective. On manifolds modelled on `ℝⁿ` this is proved by elliptic theory 
   `TauCeti.ofContMDiffSection_mem_harmonicForms_iff` states this for the exterior derivative and
   codifferential of smooth sections of `Λᵏ⁺¹ T*M`, and
   `TauCeti.ofContMDiffSection_mem_harmonicForms_zero_iff` and
-  `TauCeti.ofContMDiffSection_mem_harmonicForms_add_one_zero_iff` for sections in degree `0`, which
+  `TauCeti.ofContMDiffSection_mem_harmonicForms_top_iff` for sections in degree `0`, which
   are harmonic when closed, and in the top degree, which are harmonic when coclosed.
 * `TauCeti.disjoint_closedForms_coexactForms`, `TauCeti.disjoint_harmonicForms_exactForms`,
   `TauCeti.disjoint_harmonicForms_sup_exactForms_coexactForms`: the Hodge summands are
@@ -425,7 +425,7 @@ theorem ofContMDiffSection_mem_harmonicForms_zero_iff (o : Manifold.Orientation 
 
 /-- A smooth top form, read as a smooth section of `Λᵐ T*M`, is harmonic exactly when the section
 is killed by the codifferential of sections: every top form is closed. -/
-theorem ofContMDiffSection_mem_harmonicForms_add_one_zero_iff
+theorem ofContMDiffSection_mem_harmonicForms_top_iff
     (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 + 0 = m)
     (s : Cₛ^∞⟮I; E [⋀^Fin (k + 1)]→L[ℝ] ℝ,
       fun x : M ↦ TangentSpace I x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x⟯) :
