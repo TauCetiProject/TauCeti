@@ -8,7 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
-import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.PerronFrobenius
+import TauCeti.LinearAlgebra.Eigenspace.Matrix
 
 /-!
 # Stanley's bound on the largest adjacency eigenvalue
@@ -49,6 +49,12 @@ namespace SimpleGraph
 
 variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
 
+/-- On a nonempty vertex type, the largest adjacency eigenvalue `θ₁` has a nonzero eigenvector. -/
+private theorem exists_mulVec_eq_largestEigenvalue_smul [Nonempty V] :
+    ∃ v : V → ℝ, v ≠ 0 ∧ G.adjMatrix ℝ *ᵥ v = G.largestEigenvalue • v := by
+  rw [largestEigenvalue_def]
+  exact mem_spectrum_iff_exists_mulVec_eq_smul.1 (G.adjEigenvalues_mem_spectrum _)
+
 /-- Cauchy-Schwarz over the neighbourhood of `i`: if `A x = μ x`, then
 `μ² x_i² + d(i) ∑_{j ∉ N[i]} x_j² ≤ d(i) (∑_j x_j² - x_i²)`, where `N[i]` is the closed
 neighbourhood of `i`. -/
@@ -62,7 +68,8 @@ private theorem sq_mul_sq_add_degree_mul_le {μ : ℝ} {x : V → ℝ}
   rw [← hrow, card_neighborFinset_eq_degree] at hcs
   rw [← sum_add_sum_compl (insert i (G.neighborFinset i)),
     sum_insert (G.notMem_neighborFinset_self i)]
-  nlinarith
+  rw [mul_pow] at hcs
+  linarith
 
 /-- Stanley's inequality with its two error terms: if `A x = μ x`, then
 `(μ² + μ) ∑ x_j² + xᵀ L x + ∑_i d(i) ∑_{j ∉ N[i]} x_j² ≤ 2m ∑ x_j²`, where `L` is the Laplacian
@@ -97,7 +104,7 @@ private theorem zero_le_stanley_error_terms (x : V → ℝ) :
 `θ₁² + θ₁ ≤ 2m`. -/
 theorem largestEigenvalue_sq_add_largestEigenvalue_le_two_mul_card_edgeFinset [Nonempty V] :
     G.largestEigenvalue ^ 2 + G.largestEigenvalue ≤ 2 * #G.edgeFinset := by
-  obtain ⟨v, -, hv0, hv⟩ := G.exists_nonneg_mulVec_eq_largestEigenvalue_smul
+  obtain ⟨v, hv0, hv⟩ := G.exists_mulVec_eq_largestEigenvalue_smul
   obtain ⟨j, hj⟩ := Function.ne_iff.1 hv0
   have hS : 0 < ∑ j, v j ^ 2 := sum_pos' (fun _ _ ↦ sq_nonneg _)
     ⟨j, mem_univ j, (sq_nonneg _).lt_of_ne (pow_ne_zero 2 hj).symm⟩
@@ -110,7 +117,7 @@ degree. -/
 private theorem exists_adj_iff_of_sq_add_largestEigenvalue_eq [Nonempty V]
     (h : G.largestEigenvalue ^ 2 + G.largestEigenvalue = 2 * #G.edgeFinset) :
     ∃ s : Finset V, ∀ x y, G.Adj x y ↔ x ≠ y ∧ x ∈ s ∧ y ∈ s := by
-  obtain ⟨v, -, hv0, hv⟩ := G.exists_nonneg_mulVec_eq_largestEigenvalue_smul
+  obtain ⟨v, hv0, hv⟩ := G.exists_mulVec_eq_largestEigenvalue_smul
   have hkey := G.sq_add_mul_sum_sq_add_le hv
   rw [h] at hkey
   obtain ⟨hq0, hR0⟩ := G.zero_le_stanley_error_terms v
@@ -180,7 +187,8 @@ private theorem two_mul_card_edgeFinset_le_of_adj_iff [Nonempty V] {s : Finset V
       le_of_mul_le_mul_right hθ (by exact_mod_cast hs0)
     have hk1 : (1 : ℝ) ≤ #s := by exact_mod_cast hs0
     rw [h2m]
-    nlinarith [hk1]
+    -- `θ₁² + θ₁ - (k - 1) k = (θ₁ - (k - 1)) (θ₁ + k)`
+    nlinarith [mul_nonneg (sub_nonneg.2 hk) (add_nonneg h0 (by positivity : (0 : ℝ) ≤ #s))]
 
 /-- **Stanley's bound.** `θ₁ ≤ (√(8m+1) - 1)/2`, with equality exactly for a complete
 graph together with isolated vertices. -/
@@ -192,12 +200,12 @@ theorem largestEigenvalue_le_stanley [Nonempty V] :
   have h0 := G.largestEigenvalue_nonneg
   refine ⟨?_, ?_⟩
   · rw [le_div_iff₀ two_pos, le_sub_iff_add_le, Real.le_sqrt (by positivity) (by positivity)]
-    nlinarith
+    linarith
   · rw [eq_div_iff two_ne_zero, eq_sub_iff_add_eq, eq_comm,
       Real.sqrt_eq_iff_eq_sq (by positivity) (by positivity)]
-    refine ⟨fun h ↦ G.exists_adj_iff_of_sq_add_largestEigenvalue_eq (by nlinarith),
+    refine ⟨fun h ↦ G.exists_adj_iff_of_sq_add_largestEigenvalue_eq (by linarith),
       fun ⟨s, hs⟩ ↦ ?_⟩
     have := G.two_mul_card_edgeFinset_le_of_adj_iff hs
-    nlinarith
+    linarith
 
 end SimpleGraph
