@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Determinantal.PointProcess
-import TauCeti.MeasureTheory.Constructions.Pi.EvalPair
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.Probability.Determinantal.KernelMatrix
 
@@ -133,15 +133,17 @@ variable [SigmaFinite μ] {f : S → ℝ≥0}
 omit [TopologicalSpace S] in
 /-- The kernel determinants of `K` are nonnegative almost everywhere for the measure with density
 `f` exactly when those of the weighted kernel `√(f x) * K x y * √(f y)` are for `μ`. -/
-theorem ae_det_nonneg_withDensity_iff (hf : Measurable f) (K : S → S → 𝕜) (n : ℕ) :
+theorem ae_det_nonneg_withDensity_iff (hf : AEMeasurable f μ) (K : S → S → 𝕜) (n : ℕ) :
     (∀ᵐ x ∂(Measure.pi fun _ : Fin n ↦ μ.withDensity fun x ↦ (f x : ℝ≥0∞)),
         0 ≤ ((Matrix.of K).submatrix x x).det) ↔
       ∀ᵐ x ∂(Measure.pi fun _ : Fin n ↦ μ), 0 ≤ ((Matrix.of fun y z ↦
         ((NNReal.sqrt (f y) : ℝ) : 𝕜) * K y z * ((NNReal.sqrt (f z) : ℝ) : 𝕜)).submatrix
           x x).det := by
-  have hm : Measurable fun x : Fin n → S ↦ ∏ i, (f (x i) : ℝ≥0∞) :=
-    Finset.measurable_prod _ fun i _ ↦ (hf.comp (measurable_pi_apply i)).coe_nnreal_ennreal
-  rw [pi_withDensity (fun _ : Fin n ↦ μ) fun _ ↦ hf.coe_nnreal_ennreal, ae_withDensity_iff hm]
+  have hm : AEMeasurable (fun x : Fin n → S ↦ ∏ i, (f (x i) : ℝ≥0∞))
+      (Measure.pi fun _ ↦ μ) :=
+    Finset.aemeasurable_fun_prod _ fun i _ ↦ (hf.comp_quasiMeasurePreserving
+      (Measure.quasiMeasurePreserving_eval (fun _ : Fin n ↦ μ) i)).coe_nnreal_ennreal
+  rw [pi_withDensity₀ (fun _ : Fin n ↦ μ) fun _ ↦ hf.coe_nnreal_ennreal, ae_withDensity_iff' hm]
   refine Filter.eventually_congr (ae_of_all _ fun x ↦ ?_)
   have hprod : ∏ i, ((f (x i) : ℝ) : 𝕜) = (((∏ i, f (x i) : ℝ≥0) : ℝ) : 𝕜) := by push_cast; rfl
   have hne : ∏ i, (f (x i) : ℝ≥0∞) ≠ 0 ↔ ∏ i, f (x i) ≠ 0 := by exact_mod_cast Iff.rfl
@@ -156,17 +158,19 @@ theorem ae_det_nonneg_withDensity_iff (hf : Measurable f) (K : S → S → 𝕜)
 omit [TopologicalSpace S] in
 /-- The integral of the kernel determinants of `K` for the measure with density `f` is the
 integral of those of the weighted kernel `√(f x) * K x y * √(f y)` for `μ`. -/
-theorem setLIntegral_ofReal_re_det_withDensity (hf : Measurable f) (K : S → S → 𝕜) {n : ℕ}
+theorem setLIntegral_ofReal_re_det_withDensity (hf : AEMeasurable f μ) (K : S → S → 𝕜) {n : ℕ}
     (s : Set (Fin n → S)) :
     ∫⁻ x in s, ENNReal.ofReal (RCLike.re ((Matrix.of K).submatrix x x).det)
         ∂(Measure.pi fun _ : Fin n ↦ μ.withDensity fun x ↦ (f x : ℝ≥0∞)) =
       ∫⁻ x in s, ENNReal.ofReal (RCLike.re ((Matrix.of fun y z ↦
         ((NNReal.sqrt (f y) : ℝ) : 𝕜) * K y z * ((NNReal.sqrt (f z) : ℝ) : 𝕜)).submatrix x x).det)
         ∂(Measure.pi fun _ : Fin n ↦ μ) := by
-  have hm : Measurable fun x : Fin n → S ↦ ∏ i, (f (x i) : ℝ≥0∞) :=
-    Finset.measurable_prod _ fun i _ ↦ (hf.comp (measurable_pi_apply i)).coe_nnreal_ennreal
-  rw [pi_withDensity (fun _ : Fin n ↦ μ) fun _ ↦ hf.coe_nnreal_ennreal,
-    setLIntegral_withDensity_eq_setLIntegral_mul_non_measurable₀' _ s hm.aemeasurable _
+  have hm : AEMeasurable (fun x : Fin n → S ↦ ∏ i, (f (x i) : ℝ≥0∞))
+      (Measure.pi fun _ ↦ μ) :=
+    Finset.aemeasurable_fun_prod _ fun i _ ↦ (hf.comp_quasiMeasurePreserving
+      (Measure.quasiMeasurePreserving_eval (fun _ : Fin n ↦ μ) i)).coe_nnreal_ennreal
+  rw [pi_withDensity₀ (fun _ : Fin n ↦ μ) fun _ ↦ hf.coe_nnreal_ennreal,
+    setLIntegral_withDensity_eq_setLIntegral_mul_non_measurable₀' _ s hm.restrict _
       (ae_of_all _ fun x ↦ ENNReal.prod_lt_top fun i _ ↦ ENNReal.coe_lt_top)]
   refine lintegral_congr fun x ↦ ?_
   have hprod : ∏ i, ((f (x i) : ℝ) : 𝕜) = (((∏ i, f (x i) : ℝ≥0) : ℝ) : 𝕜) := by push_cast; rfl
@@ -187,13 +191,15 @@ theorem isDeterminantal_withDensity_iff (hf : Measurable f) (hK : Measurable (un
     RCLike.continuous_ofReal.measurable.comp
       (NNReal.continuous_sqrt.measurable.comp hf).coe_nnreal_real
   refine ⟨fun H ↦ ⟨H.measurable, ((hs.comp measurable_fst).mul hK).mul (hs.comp measurable_snd),
-      fun n ↦ (ae_det_nonneg_withDensity_iff hf K n).1 (H.ae_det_nonneg n),
+      fun n ↦ (ae_det_nonneg_withDensity_iff hf.aemeasurable K n).1 (H.ae_det_nonneg n),
       fun B c hB hBc hd ↦ ?_⟩,
     fun H ↦ ⟨H.measurable, hK,
-      fun n ↦ (ae_det_nonneg_withDensity_iff hf K n).2 (H.ae_det_nonneg n),
+      fun n ↦ (ae_det_nonneg_withDensity_iff hf.aemeasurable K n).2 (H.ae_det_nonneg n),
       fun B c hB hBc hd ↦ ?_⟩⟩
-  · rw [H.lintegral_factorialCountMoment B c hB hBc hd, setLIntegral_ofReal_re_det_withDensity hf]
-  · rw [H.lintegral_factorialCountMoment B c hB hBc hd, setLIntegral_ofReal_re_det_withDensity hf]
+  · rw [H.lintegral_factorialCountMoment B c hB hBc hd,
+      setLIntegral_ofReal_re_det_withDensity hf.aemeasurable]
+  · rw [H.lintegral_factorialCountMoment B c hB hBc hd,
+      setLIntegral_ofReal_re_det_withDensity hf.aemeasurable]
 
 end WithDensity
 
