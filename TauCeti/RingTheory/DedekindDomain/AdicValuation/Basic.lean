@@ -16,6 +16,7 @@ import Mathlib.RingTheory.DedekindDomain.AdicValuation.Ramification
 import TauCeti.RingTheory.Valuation.Discrete.Normalize
 -- Proof-only: membership in Mathlib's `Localization.subalgebra.ofField` as a quotient.
 import TauCeti.RingTheory.Localization.AsSubring
+import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 
 /-!
 # Adic valuations on the fraction field of a Dedekind domain
@@ -339,13 +340,11 @@ instance finite_residueField_valuationSubring
 `v` is irreducible, that is a uniformiser, exactly when it has `v`-adic valuation `exp (-1)`. -/
 theorem irreducible_iff_valuation_eq_exp_neg_one (π : (v.valuation K).valuationSubring) :
     Irreducible π ↔ v.valuation K π = WithZero.exp (-1) := by
-  have hg := Valuation.IsRankOneDiscrete.generator_eq_exp_neg_one_of_surjective
-    (v.valuation_surjective K)
-  rw [IsDiscreteValuationRing.irreducible_iff_uniformizer,
-    show WithZero.exp (-1 : ℤ) = ((Valuation.IsRankOneDiscrete.generator (v.valuation K) :
-      ℤᵐ⁰ˣ) : ℤᵐ⁰) by rw [hg]; rfl,
-    ← Valuation.IsUniformizer.iff]
-  exact ⟨Valuation.isUniformizer_of_maximalIdeal_eq_span _, Valuation.IsUniformizer.is_generator⟩
+  have hg : ((Valuation.IsRankOneDiscrete.generator (v.valuation K) : ℤᵐ⁰ˣ) : ℤᵐ⁰) =
+      WithZero.exp (-1) := by
+    rw [Valuation.IsRankOneDiscrete.generator_eq_exp_neg_one_of_surjective
+      (v.valuation_surjective K), Units.val_mk0]
+  rw [(v.valuation K).irreducible_iff_isUniformizer, Valuation.IsUniformizer.iff, hg]
 
 /-- **Uniformisers of a valuation subring equal to the valuation ring at `v`.** An element of
 such a valuation subring `O` of `K` is irreducible exactly when it has `v`-adic valuation

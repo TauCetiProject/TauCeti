@@ -30,8 +30,9 @@ The number-field statements proved here are: membership in `LiesOver` only needs
 nonunit condition on the integers of `K` (`ValuationSubring.liesOver_iff`); a place of
 `Ω` lies over at most one `v` (`ValuationSubring.LiesOver.unique`); on `K`, the valuation
 of a place over `v` is equivalent to the `v`-adic valuation (`ValuationSubring.LiesOver.isEquiv`),
-so `A ∩ K` is the valuation ring of `v`: an element of `K` lies in `A`, is a unit of `A`, or
-lies in the maximal ideal of `A` exactly when it does so at `v`
+so `A ∩ K` is the valuation ring of `v` (`ValuationSubring.LiesOver.comap_eq`): an element of
+`K` lies in `A`, is a unit of `A`, or lies in the maximal ideal of `A` exactly when it does so
+at `v`
 (`ValuationSubring.LiesOver.algebraMap_mem_iff`,
 `ValuationSubring.LiesOver.valuation_algebraMap_eq_one_iff`,
 `ValuationSubring.LiesOver.algebraMap_mem_nonunits_iff`), and its uniformisers are those of `v`
@@ -99,6 +100,13 @@ theorem liesOver_iff :
 theorem LiesOver.unique (h : A.LiesOver v) (h' : A.LiesOver w) : v = w :=
   HeightOneSpectrum.ext (IsCenteredAt.unique h h')
 
+/-- **`A ∩ K` is the valuation ring of `v`.** If `A` lies over `v`, the valuation subring
+`A ∩ K` of `K` is the valuation ring of the `v`-adic valuation: both are centred at `v`, and
+`𝓞 K` localized at `v` is a valuation ring. -/
+theorem LiesOver.comap_eq [NumberField K] (h : A.LiesOver v) :
+    A.comap (algebraMap K Ω) = (v.valuation K).valuationSubring :=
+  h.comap.eq v.isCenteredAt_valuationSubring
+
 /-- **On `K`, a place over `v` is the `v`-adic place.** The valuation of `A`, restricted to
 `K`, is equivalent to the `v`-adic valuation: `A ∩ K` is the localization of `𝓞 K` at `v`, so
 an element of `K` lies in `A`, is a unit of `A`, or lies in its maximal ideal exactly when it
@@ -107,8 +115,7 @@ theorem LiesOver.isEquiv [NumberField K] (h : A.LiesOver v) :
     (A.valuation.comap (algebraMap K Ω)).IsEquiv (v.valuation K) := by
   rw [Valuation.isEquiv_iff_valuationSubring, Valuation.valuationSubring_comap,
     valuationSubring_valuation]
-  -- Both are centred at `v`, and `𝓞 K` localized at `v` is a valuation ring.
-  exact h.comap.eq v.isCenteredAt_valuationSubring
+  exact h.comap_eq
 
 /-- **Integrality at a place over `v`.** If `A` lies over `v`, an element of `K` lies in `A`
 exactly when it is integral at `v`, that is `v x ≤ 1`. -/
@@ -136,7 +143,7 @@ uniformiser at `v`, that is `v π = exp (-1)`. -/
 theorem LiesOver.irreducible_iff [NumberField K] (h : A.LiesOver v) {π : K}
     (hπ : π ∈ A.comap (algebraMap K Ω)) :
     Irreducible (⟨π, hπ⟩ : A.comap (algebraMap K Ω)) ↔ v.valuation K π = WithZero.exp (-1) :=
-  v.irreducible_iff_valuation_eq_exp_neg_one_of_eq (h.comap.eq v.isCenteredAt_valuationSubring) _
+  v.irreducible_iff_valuation_eq_exp_neg_one_of_eq h.comap_eq _
 
 /-- **A valuation subring nontrivial on `K` lies over some prime of `K`**: the centre of its
 valuation on `𝓞 K` is a nonzero prime, bundled as a `HeightOneSpectrum`. -/
