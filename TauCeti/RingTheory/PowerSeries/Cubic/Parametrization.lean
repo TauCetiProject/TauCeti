@@ -21,9 +21,9 @@ The curve `y² + axy = x³ + x` has a unique formal parametrization over a commu
 `ℚ`-algebra at `(0, 0)` with invariant differential `dX`. First express `x` as a series
 in `y`, then solve the autonomous equation `y' = 1 + 3x² - ay`.
 Along a normalized parametrization, `y = X + O(X²)` and `x = X² + O(X³)`
-(`IsNormalizedCubicParametrization.coeff_one_y`, `coeff_one_x`, `coeff_two_x`). If `a` lies in a
-subring `𝒪`, then `x` lies in the ring `𝒪⟦y⟧` of series in `y` over `𝒪`, and `d/dX` maps `𝒪⟦y⟧`
-into itself (`TauCeti.mem_substSubring_of_cubic_series`,
+(`IsNormalizedCubicParametrization.coeff_one_y`, `coeff_two_x`, and
+`coeff_one_eq_zero_of_cubic_series`). If `a` lies in a subring `𝒪`, then `x` lies in the ring
+`𝒪⟦y⟧` of series in `y` over `𝒪`, and `d/dX` maps `𝒪⟦y⟧` into itself (`TauCeti.mem_substSubring_of_cubic_series`,
 `IsNormalizedCubicParametrization.mem_substSubring`,
 `IsNormalizedCubicParametrization.derivative_mem_substSubring`).
 
@@ -67,11 +67,6 @@ theorem IsNormalizedCubicParametrization.coeff_one_y {a : R} {x y : R⟦X⟧}
     (h : IsNormalizedCubicParametrization a x y) : coeff 1 y = 1 := by
   have hc := congrArg (coeff 0) h.derivative_y
   simpa [coeff_derivative, h.constantCoeff_x, h.constantCoeff_y] using hc
-
-/-- The linear coefficient of the first coordinate vanishes. -/
-theorem IsNormalizedCubicParametrization.coeff_one_x {a : R} {x y : R⟦X⟧}
-    (h : IsNormalizedCubicParametrization a x y) : coeff 1 x = 0 :=
-  coeff_one_eq_zero_of_cubic_series h.constantCoeff_x h.constantCoeff_y h.equation
 
 /-- The first coordinate is `X² + O(X³)`. -/
 theorem IsNormalizedCubicParametrization.coeff_two_x {a : R} {x y : R⟦X⟧}
