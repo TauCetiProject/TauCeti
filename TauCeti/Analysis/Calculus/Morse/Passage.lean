@@ -61,7 +61,9 @@ the `L²` product norm carried by `WithLp 2` plays no role.
 
 ## Main declarations
 
-* `TauCeti.norm_fst_mul_norm_snd_splitQuadraticFlow`: `‖x‖ ‖y‖` is a first integral.
+* `TauCeti.norm_fst_mul_norm_snd_splitQuadraticFlow`: `‖x‖ ‖y‖` is a first integral, and
+  `TauCeti.eq_zero_of_norm_snd_splitQuadraticFlow_eq`: off the stable plane, `‖y‖` determines the
+  point of an orbit.
 * `TauCeti.splitEntryTime`, `TauCeti.splitExitTime`: the entry and exit times, characterized by
   `TauCeti.norm_fst_splitQuadraticFlow_le_iff` and `TauCeti.norm_snd_splitQuadraticFlow_le_iff`.
 * `TauCeti.splitPassage`: the passage map from the entrance face to the exit face.
@@ -168,6 +170,13 @@ theorem norm_fst_splitQuadraticFlow (t : ℝ) (z : WithLp 2 (Eₛ × Eᵤ)) :
 theorem norm_snd_splitQuadraticFlow (t : ℝ) (z : WithLp 2 (Eₛ × Eᵤ)) :
     ‖(splitQuadraticFlow t z).snd‖ = Real.exp t * ‖z.snd‖ := by
   simp [norm_smul]
+
+/-- Off the stable plane, an orbit meets each level of `‖y‖` once: a time `t` at which the flow
+keeps the norm of the nonzero second coordinate is `0`. -/
+theorem eq_zero_of_norm_snd_splitQuadraticFlow_eq (h : ‖(splitQuadraticFlow t z).snd‖ = ‖z.snd‖)
+    (hz : z.snd ≠ 0) : t = 0 := by
+  rw [norm_snd_splitQuadraticFlow] at h
+  exact (Real.exp_eq_one_iff t).1 ((mul_eq_right₀ (norm_ne_zero_iff.2 hz)).1 h)
 
 /-- The product `‖x‖ ‖y‖` of the norms of the two coordinates is a first integral of the flow:
 every orbit lies on one of the hyperbolas `‖x‖ ‖y‖ = c`. -/

@@ -19,7 +19,9 @@ the map `(z, t) ↦ eᵗ σ z` then has a surjective strict derivative at `0`, s
 theorem it is open there, and its value has norm `eᵗ ε`
 (`TauCeti.eventually_exists_eq_of_norm_eq`). In finite dimension, onto follows from injective,
 which holds when a linear map that kills `σ 0` is invertible on the directions of `σ'`
-(`TauCeti.injective_comp_fst_add_snd_smulRight`).
+(`TauCeti.injective_comp_fst_add_snd_smulRight`); together these give the covering when `V` has
+one more dimension than the parameter space
+(`TauCeti.eventually_exists_eq_of_norm_eq_of_isInvertible`).
 
 Such families arise by pushing any strictly differentiable family `v` with `‖v 0‖ = ε` radially onto
 the sphere, `z ↦ (ε / ‖v z‖) • v z`, which changes the derivative only by a multiple of `v 0`
@@ -29,6 +31,8 @@ the sphere, `z ↦ (ε / ‖v z‖) • v z`, which changes the derivative only 
 
 * `TauCeti.eventually_exists_eq_of_norm_eq`: a radially transverse family covers the sphere.
 * `TauCeti.injective_comp_fst_add_snd_smulRight`: the linear criterion for transversality.
+* `TauCeti.eventually_exists_eq_of_norm_eq_of_isInvertible`: the covering in finite dimension,
+  from the linear criterion.
 * `TauCeti.exists_hasStrictFDerivAt_div_norm_smul`: pushing a family radially onto a sphere.
 -/
 
@@ -98,6 +102,28 @@ theorem injective_comp_fst_add_snd_smulRight {F V W : Type*} [NormedAddCommGroup
     simpa using h'
   have ht : q.2 • w₀ = 0 := by simpa [hz] using hq
   exact Prod.ext hz ((smul_eq_zero.1 ht).resolve_right hw₀)
+
+/-- **A transverse family covers the sphere, in finite dimension.** Let `σ` take values on the
+sphere of radius `ε ≠ 0` near `0`, through `σ 0 = w₀`, and be strictly differentiable at `0` with
+derivative `σ'`. If a linear map `A` kills `w₀`, `A ∘ σ'` is invertible, and `V` has one more
+dimension than `F`, then every point of the sphere near `w₀` is `σ z` for some `z` in any
+prescribed neighbourhood of `0`. -/
+theorem eventually_exists_eq_of_norm_eq_of_isInvertible {F V W : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [FiniteDimensional ℝ F] [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [FiniteDimensional ℝ V] [NormedAddCommGroup W] [NormedSpace ℝ W] {σ : F → V}
+    {σ' : F →L[ℝ] V} {A : V →L[ℝ] W} {w₀ : V} {ε : ℝ} (hε : ε ≠ 0)
+    (hσ : HasStrictFDerivAt σ σ' 0) (hσ0 : σ 0 = w₀) (hσε : ∀ᶠ z in 𝓝 0, ‖σ z‖ = ε)
+    (hA : A w₀ = 0) (hinv : (A ∘L σ').IsInvertible)
+    (hdim : Module.finrank ℝ F + 1 = Module.finrank ℝ V) {U' : Set F} (hU' : U' ∈ 𝓝 0) :
+    ∀ᶠ u in 𝓝 w₀, ‖u‖ = ε → ∃ z ∈ U', σ z = u := by
+  have hw₀ : w₀ ≠ 0 := by
+    rintro rfl
+    exact hε (by rw [← hσε.self_of_nhds, hσ0, norm_zero])
+  have hdim' : Module.finrank ℝ (F × ℝ) = Module.finrank ℝ V := by
+    rw [Module.finrank_prod, Module.finrank_self, hdim]
+  exact eventually_exists_eq_of_norm_eq hε hσ hσ0 hσε (LinearMap.range_eq_top.2
+    ((LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim').1
+      (injective_comp_fst_add_snd_smulRight hw₀ hA hinv))) hU'
 
 /-- **Pushing a family radially to a sphere.** If `v` is strictly differentiable at `0` with
 `‖v 0‖ = ε > 0`, then `z ↦ (ε / ‖v z‖) • v z` takes values on the sphere of radius `ε` near `0`,

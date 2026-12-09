@@ -42,6 +42,8 @@ applied to the flow of an adapted pseudo-gradient on a compact manifold.
 * `TauCeti.IsAdaptedPseudoGradient.flow_splitEntryTime_of_norm_lt` and
   `TauCeti.IsAdaptedPseudoGradient.flow_splitExitTime_of_norm_lt`: near the entrance and exit
   faces, the flow at the model entry and exit times is the split hyperbolic flow.
+* `TauCeti.IsAdaptedPseudoGradient.contDiffAt_splitCoord_flow`: a time map of the flow, read
+  between the split coordinates of two Morse charts, is smooth.
 
 ## References
 
@@ -249,6 +251,27 @@ theorem flow_splitExitTime_of_norm_lt (hX : IsAdaptedPseudoGradient f X) (φ : M
         rcases le_total 1 (ε / ‖z.snd‖) with h | h
         · rw [max_eq_right h, div_mul_cancel₀ _ h0.ne']; linarith
         · rw [max_eq_left h]; linarith
+
+/-- The time-`t` map of the flow, read from the split coordinates of one Morse chart to those of
+another, is smooth at the coordinates of every point of the first chart sent into the second. -/
+theorem contDiffAt_splitCoord_flow (hX : IsAdaptedPseudoGradient f X) {x x' : M}
+    (φ : MorseChart E f x) (φ' : MorseChart E f x') {t : ℝ} {m : M} (hm : m ∈ φ.toChart.source)
+    (htm : hX.flow t m ∈ φ'.toChart.source) :
+    ContDiffAt ℝ ∞ (fun a ↦ φ'.splitCoord (φ'.coord (φ'.toChart
+      (hX.flow t (φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm a)))))))
+      (φ.splitCoord (φ.coord (φ.toChart m))) := by
+  have h := ((contMDiffAt_iff_of_mem_maximalAtlas φ.mem_maximalAtlas φ'.mem_maximalAtlas hm
+    htm).1 ((hX.contMDiff_flow_apply t).contMDiffAt)).2.contDiffAt (by simp)
+  simp only [OpenPartialHomeomorph.extend_coe, OpenPartialHomeomorph.extend_coe_symm,
+    modelWithCornersSelf_coe, modelWithCornersSelf_coe_symm, Function.comp_id,
+    Function.id_comp] at h
+  have h' : ContDiffAt ℝ ∞ (φ'.toChart ∘ hX.flow t ∘ φ.toChart.symm)
+      (φ.splitCoordL.symm (φ.splitCoord (φ.coord (φ.toChart m)))) := by
+    simpa using h
+  refine ((φ'.splitCoordL.contDiff.contDiffAt).comp _
+    (h'.comp _ φ.splitCoordL.symm.contDiff.contDiffAt)).congr_of_eventuallyEq
+    (Filter.Eventually.of_forall fun a ↦ ?_)
+  simp
 
 end IsAdaptedPseudoGradient
 
