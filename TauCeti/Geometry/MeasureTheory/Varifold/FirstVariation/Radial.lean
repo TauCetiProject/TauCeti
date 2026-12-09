@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.MeasureTheory.Varifold.Stationary
 import TauCeti.Analysis.Calculus.FDeriv.Norm
+public import TauCeti.Analysis.Distribution.TestFunction.Divergence
 
 /-!
 # Radial first variation on Euclidean varifolds
@@ -21,6 +22,10 @@ monotonicity.
 ## References
 
 * L. Simon, *Lectures on Geometric Measure Theory*, §40.
+* Adapted from Riccardo Brasca, *ColdingMinicozziTheory*,
+  [radial divergence](https://github.com/riccardobrasca/ColdingMinicozziTheory/blob/8e1333be2e7d1c725f91c4bd446c186a2961a5a2/ForTauCeti/Geometry/MeasureTheory/Varifold/FirstVariationRadial.lean),
+  [radial stationarity](https://github.com/riccardobrasca/ColdingMinicozziTheory/blob/8e1333be2e7d1c725f91c4bd446c186a2961a5a2/ForTauCeti/Geometry/MeasureTheory/Varifold/FirstVariationRadialStationary.lean), and
+  [squared-radius profiles](https://github.com/riccardobrasca/ColdingMinicozziTheory/blob/8e1333be2e7d1c725f91c4bd446c186a2961a5a2/ForTauCeti/Geometry/MeasureTheory/Varifold/Monotonicity/SquaredProfile.lean).
 -/
 
 public section
@@ -40,33 +45,25 @@ theorem tangentialDivergence_smul_sub {φ : E → ℝ} {x : E} (hφ : Differenti
     (a : E) (P : grassmannian ℝ E k) :
     tangentialDivergence (fun y ↦ φ y • (y - a)) x P =
       (k : ℝ) * φ x + fderiv ℝ φ x (P.val (x - a)) := by
-  have hsub : DifferentiableAt ℝ (fun y : E ↦ y - a) x := differentiableAt_id.sub_const a
-  rw [tangentialDivergence_def, fderiv_fun_smul hφ hsub, fderiv_sub_const, fderiv_fun_id,
-    ContinuousLinearMap.comp_add, ContinuousLinearMap.comp_smul, ContinuousLinearMap.comp_id,
-    ContinuousLinearMap.toLinearMap_add, ContinuousLinearMap.toLinearMap_smul,
-    map_add, map_smul, grassmannian.trace_eq P.property, smul_eq_mul, mul_comm (φ x)]
-  congr 1
-  have hcomp : P.val ∘L (fderiv ℝ φ x).smulRight (x - a) =
-      (fderiv ℝ φ x).smulRight (P.val (x - a)) := by
-    ext v
-    simp
-  rw [hcomp, ContinuousLinearMap.coe_smulRight, LinearMap.trace_smulRight]
-  rfl
+  rw [tangentialDivergence_smul (X := fun y : E ↦ y - a) hφ
+    (differentiableAt_id.sub_const a)]
+  simp [tangentialDivergence_def, fderiv_sub_const, grassmannian.trace_eq P.property, mul_comm]
 
 /-- For a function of squared distance, the tangential divergence involves the squared length of
 `P (x - a)`. Squared distance is differentiable at the center as well. -/
-theorem tangentialDivergence_sqProfile (a x : E) (P : grassmannian ℝ E k) {c : ℝ → ℝ}
+theorem tangentialDivergence_comp_norm_sub_sq_smul_sub (a x : E) (P : grassmannian ℝ E k)
+    {c : ℝ → ℝ}
     (hc : DifferentiableAt ℝ c (‖x - a‖ ^ 2)) :
     tangentialDivergence (fun y ↦ c (‖y - a‖ ^ 2) • (y - a)) x P =
       (k : ℝ) * c (‖x - a‖ ^ 2) +
         2 * deriv c (‖x - a‖ ^ 2) * ‖P.val (x - a)‖ ^ 2 := by
-  have hd := hc.hasDerivAt.comp_hasFDerivAt x (TauCeti.hasFDerivAt_norm_sq_sub a x)
-  change tangentialDivergence (fun y ↦ (c ∘ fun z : E ↦ ‖z - a‖ ^ 2) y • (y - a)) x P = _
+  have hd : HasFDerivAt (fun y ↦ c (‖y - a‖ ^ 2))
+      (deriv c (‖x - a‖ ^ 2) • 2 • innerSL ℝ (x - a)) x :=
+    hc.hasDerivAt.comp_hasFDerivAt x (TauCeti.hasFDerivAt_norm_sq_sub a x)
   rw [tangentialDivergence_smul_sub hd.differentiableAt a P]
   rw [hd.fderiv]
   obtain ⟨_, hP⟩ := grassmannian.eq_starProjection_range P.property
-  simp only [Function.comp_apply, smul_apply, innerSL_apply_apply,
-    smul_eq_mul]
+  simp only [smul_apply, innerSL_apply_apply, smul_eq_mul]
   rw [hP]
   have hip : ⟪x - a, (LinearMap.range P.val.toLinearMap).starProjection (x - a)⟫_ℝ =
       ‖(LinearMap.range P.val.toLinearMap).starProjection (x - a)‖ ^ 2 := by
@@ -75,41 +72,39 @@ theorem tangentialDivergence_sqProfile (a x : E) (P : grassmannian ℝ E k) {c :
   rw [hip]
   ring
 
-/-- Multiply the position relative to `a` by a scalar test profile. The resulting vector field
-has compact support in the domain of the profile. -/
-def radialTestField (a : E) (φ : 𝓓^{1}(W, ℝ)) : 𝓓^{1}(W, E) where
-  toFun x := φ x • (x - a)
-  contDiff' := φ.contDiff.smul (contDiff_id.sub contDiff_const)
-  hasCompactSupport' := φ.hasCompactSupport.smul_right
-  tsupport_subset' := (tsupport_smul_subset_left (⇑φ) (fun x ↦ x - a)).trans φ.tsupport_subset
-
 variable [MeasurableSpace E] [BorelSpace E] {V : Measure (W × grassmannian ℝ E k)}
   [IsFiniteMeasureOnCompacts V]
 
 /-- The first variation of a radial test field is the sum of the weight term and the integral
-of the derivative of the profile in the projected radial direction. -/
-theorem firstVariation_radialTestField (a : E) (φ : 𝓓^{1}(W, ℝ)) :
-    firstVariation V (radialTestField a φ) =
+of the derivative of the profile in the projected radial direction, for a varifold finite on
+compact sets. -/
+theorem firstVariation_smulTestField_sub (a : E) (φ : 𝓓^{1}(W, ℝ)) :
+    firstVariation V (TauCeti.smulTestField (b := fun x : E ↦ x - a)
+      (contDiff_id.sub contDiff_const).contDiffOn φ) =
       (k : ℝ) * ∫ x, φ x ∂weight V +
         ∫ p : W × grassmannian ℝ E k,
           fderiv ℝ φ p.1 (p.2.val ((p.1 : E) - a)) ∂V := by
-  have hπ : Continuous (fun p : W × grassmannian ℝ E k ↦ (p.1 : E)) :=
-    continuous_subtypeVal.comp continuous_fst
-  have hs : HasCompactSupport (fun p : W × grassmannian ℝ E k ↦ φ p.1) := by
-    refine HasCompactSupport.intro (isProperMap_fst_of_compactSpace.isCompact_preimage
-      (Topology.IsInducing.subtypeVal.isCompact_preimage' φ.hasCompactSupport
-        (by simpa using φ.tsupport_subset))) ?_
-    intro p hp
-    exact image_eq_zero_of_notMem_tsupport hp
-  have hφint : Integrable (fun p : W × grassmannian ℝ E k ↦ φ p.1) V :=
-    (φ.continuous.comp hπ).integrable_of_hasCompactSupport hs
+  have hφweight : Integrable φ (weight V) := by
+    refine IntegrableOn.integrable_of_forall_notMem_eq_zero
+      (s := tsupport φ) ?_ (fun _ hx ↦ image_eq_zero_of_notMem_tsupport hx)
+    exact φ.continuous.continuousOn.integrableOn_of_subset_isCompact φ.hasCompactSupport
+      φ.hasCompactSupport.measurableSet Subset.rfl
+      (weight_lt_top_of_isCompact φ.hasCompactSupport φ.tsupport_subset).ne
+  have hφint : Integrable (fun p : W × grassmannian ℝ E k ↦ φ p.1) V := by
+    rw [weight_def] at hφweight
+    exact hφweight.comp_measurable (measurable_subtypeVal.comp measurable_fst)
   have hpoint (p : W × grassmannian ℝ E k) :
-      tangentialDivergence (radialTestField a φ) p.1 p.2 =
-        (k : ℝ) * φ p.1 + fderiv ℝ φ p.1 (p.2.val ((p.1 : E) - a)) :=
-    tangentialDivergence_smul_sub (φ.contDiff.differentiable one_ne_zero).differentiableAt a p.2
+      tangentialDivergence (TauCeti.smulTestField (b := fun x : E ↦ x - a)
+        (contDiff_id.sub contDiff_const).contDiffOn φ) p.1 p.2 =
+        (k : ℝ) * φ p.1 + fderiv ℝ φ p.1 (p.2.val ((p.1 : E) - a)) := by
+    rw [TauCeti.coe_smulTestField]
+    exact tangentialDivergence_smul_sub
+      (φ.contDiff.differentiable one_ne_zero).differentiableAt a p.2
   have hderiv : Integrable (fun p : W × grassmannian ℝ E k ↦
       fderiv ℝ φ p.1 (p.2.val ((p.1 : E) - a))) V := by
-    convert (integrable_tangentialDivergence (V := V) (radialTestField a φ)).sub
+    convert (integrable_tangentialDivergence (V := V)
+      (TauCeti.smulTestField (b := fun x : E ↦ x - a)
+        (contDiff_id.sub contDiff_const).contDiffOn φ)).sub
       (hφint.const_mul (k : ℝ)) using 1
     funext p
     simp [hpoint p]
@@ -117,12 +112,13 @@ theorem firstVariation_radialTestField (a : E) (φ : 𝓓^{1}(W, ℝ)) :
   rw [integral_add (hφint.const_mul (k : ℝ)) hderiv, integral_const_mul,
     integral_weight φ.continuous.aestronglyMeasurable]
 
-/-- For a stationary varifold, the weight term and the projected radial derivative cancel. -/
-theorem IsStationary.integral_radialTestField (hV : IsStationary V) (a : E)
-    (φ : 𝓓^{1}(W, ℝ)) :
+/-- For a stationary varifold finite on compact sets, the weight term and the projected radial
+derivative cancel. -/
+theorem IsStationary.mul_integral_weight_add_integral_radial_fderiv_eq_zero (hV : IsStationary V)
+    (a : E) (φ : 𝓓^{1}(W, ℝ)) :
     (k : ℝ) * ∫ x, φ x ∂weight V +
       ∫ p : W × grassmannian ℝ E k,
         fderiv ℝ φ p.1 (p.2.val ((p.1 : E) - a)) ∂V = 0 := by
-  rw [← firstVariation_radialTestField, isStationary_iff.mp hV (radialTestField a φ)]
+  rw [← firstVariation_smulTestField_sub, isStationary_iff.mp hV]
 
 end Euclidean

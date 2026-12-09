@@ -211,9 +211,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {Ω V : Opens E} {h : E}
 
 omit [FiniteDimensional ℝ E] in
-/-- The test vector field `φ b`, for a test function `φ` and a vector field `b` smooth on `Ω`. -/
-noncomputable def smulTestField {b : E → E} (hb : ContDiffOn ℝ ∞ b Ω) (φ : 𝓓(Ω, ℝ)) :
-    𝓓(Ω, E) :=
+/-- The test vector field `φ b`, for a `Cⁿ` test function `φ` and a vector field `b` of class
+`Cⁿ` on `Ω`. -/
+noncomputable def smulTestField {n : ℕ∞} {b : E → E} (hb : ContDiffOn ℝ n b Ω)
+    (φ : 𝓓^{n}(Ω, ℝ)) : 𝓓^{n}(Ω, E) :=
   ⟨fun x ↦ φ x • b x, hb.contDiff_smul_of_tsupport_subset Ω.isOpen φ.contDiff.contDiffOn
     φ.tsupport_subset, φ.hasCompactSupport.smul_right,
     (tsupport_smul_subset_left _ _).trans φ.tsupport_subset⟩
@@ -221,8 +222,15 @@ noncomputable def smulTestField {b : E → E} (hb : ContDiffOn ℝ ∞ b Ω) (φ
 omit [FiniteDimensional ℝ E] in
 /-- The test field `φ b` evaluated at a point. -/
 @[simp]
-theorem smulTestField_apply {b : E → E} (hb : ContDiffOn ℝ ∞ b Ω) (φ : 𝓓(Ω, ℝ))
+theorem smulTestField_apply {n : ℕ∞} {b : E → E} (hb : ContDiffOn ℝ n b Ω)
+    (φ : 𝓓^{n}(Ω, ℝ))
     (x : E) : smulTestField hb φ x = φ x • b x :=
+  (rfl)
+
+omit [FiniteDimensional ℝ E] in
+/-- The test field `φ b`, as a function. -/
+theorem coe_smulTestField {n : ℕ∞} {b : E → E} (hb : ContDiffOn ℝ n b Ω)
+    (φ : 𝓓^{n}(Ω, ℝ)) : ⇑(smulTestField hb φ) = fun x ↦ φ x • b x :=
   (rfl)
 
 /-- The divergence of a translated test vector field is the translate of its divergence. -/
