@@ -43,9 +43,9 @@ case. Then `s'' ψ ≠ 0`, and the power-of-two case writes `s'' ψ` as the prod
 over the `χ` restricting to `ψ`. These are exactly the `χ` restricting to `φ`, since restriction
 from `Λ''` to `Λ'` is injective.
 
-The nondegeneracy of the twisted operator of the cover is a hypothesis: at a degenerate twist the
-determinant sign of the cover is `0`, while a summand of the splitting that commutes with a
-complex structure and is not a pullback may also be degenerate there.
+The nondegeneracy of the twisted operator of the cover is a hypothesis, as in the power-of-two
+case: a summand of the splitting that commutes with a complex structure contributes `+` only when
+it is bijective, and `0` otherwise.
 
 ## Main results
 
@@ -123,9 +123,12 @@ theorem torusTwistSign_eq_coverTwistSign [IsZLattice ℝ Λ.toIntSubmodule]
   have htwo := torusTwistSign_eq_coverTwistSign_of_relIndex_eq_two_pow A A'' hν hμ (hν.comp hq)
     (hμ.comp hq) hΛ'' hk hν''_eq hμ''_eq hp hp_top (hodd ▸ hφ)
   rw [hodd, htwo, coverTwistSign_addSubgroupOf, coverTwistSign_addSubgroupOf]
-  -- The sign characters of `Λ` restricting to `ψ` are those restricting to its restriction.
+  -- The sign characters of `Λ` restricting to `ψ` are those restricting to its restriction, since
+  -- restriction from `Λ` to `Λ'` factors through `Λ''`.
   congr! 3 with χ
-  rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, ← hbij.1.eq_iff]
-  rfl
+  have hres : χ.comp (AddSubgroup.inclusion hΛ) =
+      (χ.comp (AddSubgroup.inclusion hΛ'')).comp (AddSubgroup.inclusion hΛ') :=
+    AddMonoidHom.ext fun x ↦ congrArg χ (Subtype.ext (by simp))
+  rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, hres, hbij.1.eq_iff]
 
 end TauCeti

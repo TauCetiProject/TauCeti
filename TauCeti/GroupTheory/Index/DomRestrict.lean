@@ -170,8 +170,9 @@ theorem comp_inclusion_zmod_bijective_of_coprime {n : ℕ} {H K : AddSubgroup G}
     Function.Bijective fun ψ : K →+ ZMod n ↦ ψ.comp (AddSubgroup.inclusion h) := by
   set e := AddSubgroup.addSubgroupOfEquivOfLe h
   have hcomp : (fun ψ : K →+ ZMod n ↦ ψ.comp (AddSubgroup.inclusion h)) =
-      (fun φ ↦ φ.comp e.symm.toAddMonoidHom) ∘ domRestrictHom (H.addSubgroupOf K) (ZMod n) :=
-    rfl
+      (fun φ ↦ φ.comp e.symm.toAddMonoidHom) ∘ domRestrictHom (H.addSubgroupOf K) (ZMod n) := by
+    ext ψ x
+    exact congrArg ψ (Subtype.ext (by simp [e]))
   rw [hcomp]
   exact (Function.bijective_iff_has_inverse.2 ⟨fun φ ↦ φ.comp e.toAddMonoidHom,
     fun φ ↦ by ext; simp, fun φ ↦ by ext; simp⟩).comp
