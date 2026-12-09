@@ -238,6 +238,12 @@ def capCycles (p q n : ℕ) (h : p + q = n) :
     (A.linearYonedaObj k M).cycles p →ₗ[k] (E.cycles n ⟶ B'.cycles q) :=
   (capProduct k D a).capCycles p q n h
 
+/-- The cap product of a cycle and a cocycle is that of `TauCeti.ChainComplex.capProduct`, so the
+laws of `TauCeti.CapProduct` apply to it. -/
+lemma capCycles_eq_capProduct_capCycles (p q n : ℕ) (h : p + q = n) :
+    capCycles k D a p q n h = (capProduct k D a).capCycles p q n h :=
+  (rfl)
+
 /-- On underlying chains, the cap product of a cycle and a cocycle is the cap product of the chain
 and the cochain. -/
 @[reassoc (attr := simp)]
@@ -253,6 +259,12 @@ a cycle `x`, the class of `x ⌢ φ` (`TauCeti.ChainComplex.cap_homologyπ`). -/
 def cap (p q n : ℕ) (h : p + q = n) :
     (A.linearYonedaObj k M).homology p →ₗ[k] (E.homology n ⟶ B'.homology q) :=
   (capProduct k D a).cap p q n h
+
+/-- The cap product on homology is that of `TauCeti.ChainComplex.capProduct`, so the laws of
+`TauCeti.CapProduct` apply to it. -/
+lemma cap_eq_capProduct_cap (p q n : ℕ) (h : p + q = n) :
+    cap k D a p q n h = (capProduct k D a).cap p q n h :=
+  (rfl)
 
 /-- **The cap product on classes**: capping the class of a cycle with the class of a cocycle `φ`
 is the class of the cap product of the cycle with `φ`. -/

@@ -73,32 +73,31 @@ namespace CapProduct
 
 variable {K K' : CochainComplex (ModuleCat.{v} k) ℕ} {E E' B B' : ChainComplex C ℕ}
 
-/-- A cap product transported along isomorphisms of complexes `K' ≅ K`, `E' ≅ E` and `B ≅ B'`:
+/-- A cap product transported along chain maps `fK : K' ⟶ K`, `fE : E' ⟶ E` and `fB : B ⟶ B'`:
 the cochain and the chain are carried to `K` and `E`, capped, and the result carried to `B'`. -/
-def ofIso (P : CapProduct k K E B) (eK : K' ≅ K) (eE : E' ≅ E) (eB : B ≅ B') :
+def comp (P : CapProduct k K E B) (fK : K' ⟶ K) (fE : E' ⟶ E) (fB : B ⟶ B') :
     CapProduct k K' E' B' where
   capChain p q n h :=
-    { toFun φ := eE.hom.f n ≫ P.capChain p q n h (eK.hom.f p φ) ≫ eB.hom.f q
+    { toFun φ := fE.f n ≫ P.capChain p q n h (fK.f p φ) ≫ fB.f q
       map_add' φ φ' := by
         rw [map_add, map_add, Preadditive.add_comp, Preadditive.comp_add]
       map_smul' r φ := by
         rw [map_smul, map_smul, Linear.smul_comp, Linear.comp_smul, RingHom.id_apply] }
   capChain_comp_d p q n h φ := by
     dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
-    have hK : eK.hom.f (p + 1) (K'.d p (p + 1) φ) = K.d p (p + 1) (eK.hom.f p φ) :=
-      (ConcreteCategory.congr_hom (eK.hom.comm p (p + 1)) φ).symm
-    rw [Category.assoc, Category.assoc, eB.hom.comm, ← Category.assoc
-        (P.capChain p (q + 1) (n + 1) _ _), P.capChain_comp_d p q n h, hK, ← eE.hom.comm_assoc]
+    have hK : fK.f (p + 1) (K'.d p (p + 1) φ) = K.d p (p + 1) (fK.f p φ) :=
+      (ConcreteCategory.congr_hom (fK.comm p (p + 1)) φ).symm
+    rw [Category.assoc, Category.assoc, fB.comm, ← Category.assoc
+        (P.capChain p (q + 1) (n + 1) _ _), P.capChain_comp_d p q n h, hK, ← fE.comm_assoc]
     simp only [Preadditive.zsmul_comp, Preadditive.comp_zsmul, Preadditive.sub_comp,
       Preadditive.comp_sub, Category.assoc]
 
-/-- The transported cap product carries the cochain and the chain along the isomorphisms, caps, and
-carries the result back. -/
+/-- The transported cap product carries the cochain and the chain along the chain maps, caps, and
+carries the result on. -/
 @[simp]
-lemma ofIso_capChain (P : CapProduct k K E B) (eK : K' ≅ K) (eE : E' ≅ E) (eB : B ≅ B')
+lemma comp_capChain (P : CapProduct k K E B) (fK : K' ⟶ K) (fE : E' ⟶ E) (fB : B ⟶ B')
     (p q n : ℕ) (h : p + q = n) (φ : K'.X p) :
-    (P.ofIso eK eE eB).capChain p q n h φ =
-      eE.hom.f n ≫ P.capChain p q n h (eK.hom.f p φ) ≫ eB.hom.f q :=
+    (P.comp fK fE fB).capChain p q n h φ = fE.f n ≫ P.capChain p q n h (fK.f p φ) ≫ fB.f q :=
   (rfl)
 
 end CapProduct
