@@ -282,16 +282,14 @@ theorem sum_two_mul_mul_mulVec_le {c : ℝ} (hc : 0 ≤ c) (β : ℝ) (W : Matri
     (y : m → ℝ) :
     ∑ a, 2 * c * (y a - 0 * (W *ᵥ x) a) * (β * (W *ᵥ x) a - y a) ≤
       β ^ 2 * ‖W‖ ^ 2 * c * (x ⬝ᵥ x) - c * (y ⬝ᵥ y) := by
-  have hu : ∑ a, (W *ᵥ x) a ^ 2 ≤ ‖W‖ ^ 2 * (x ⬝ᵥ x) := by
-    simpa only [Real.norm_eq_abs, sq_abs, dotProduct, ← sq] using W.sum_norm_sq_mulVec_le x
-  have h₁ := mul_le_mul_of_nonneg_left hu (mul_nonneg hc (sq_nonneg β))
+  have h₁ := mul_le_mul_of_nonneg_left (W.mulVec_dotProduct_mulVec_self_le x)
+    (mul_nonneg hc (sq_nonneg β))
   have h₂ := mul_nonneg hc
     (Finset.sum_nonneg (s := Finset.univ) fun a _ ↦ sq_nonneg (β * (W *ᵥ x) a - y a))
   have e : ∑ a, 2 * c * (y a - 0 * (W *ᵥ x) a) * (β * (W *ᵥ x) a - y a) =
-      c * β ^ 2 * ∑ a, (W *ᵥ x) a ^ 2 - c * ∑ a, (β * (W *ᵥ x) a - y a) ^ 2 -
+      c * β ^ 2 * ((W *ᵥ x) ⬝ᵥ (W *ᵥ x)) - c * ∑ a, (β * (W *ᵥ x) a - y a) ^ 2 -
         c * (y ⬝ᵥ y) := by
-    rw [dotProduct, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib,
-      ← Finset.sum_sub_distrib]
+    simp only [dotProduct, Finset.mul_sum, ← Finset.sum_sub_distrib]
     exact Finset.sum_congr rfl fun a _ ↦ by ring
   rw [e]
   linarith [show c * β ^ 2 * (‖W‖ ^ 2 * (x ⬝ᵥ x)) = β ^ 2 * ‖W‖ ^ 2 * c * (x ⬝ᵥ x) by ring]
@@ -303,10 +301,7 @@ theorem posSemidef_lipSDPMatrix_product_bound (W₁ : Matrix m n ℝ) (W₂ : Ma
     (lipSDPMatrix W₁ W₂ 0 β (β ^ 2 * ‖W₁‖ ^ 2 * ‖W₂‖ ^ 2) fun _ ↦ ‖W₂‖ ^ 2).PosSemidef := by
   refine .of_dotProduct_mulVec_nonneg (isHermitian_iff_isSymm.2 isSymm_lipSDPMatrix) fun v ↦ ?_
   rw [star_trivial, ← Sum.elim_comp_inl_inr v, dotProduct_mulVec_lipSDPMatrix]
-  have h₁ : (W₂ *ᵥ (v ∘ Sum.inr)) ⬝ᵥ (W₂ *ᵥ (v ∘ Sum.inr)) ≤
-      ‖W₂‖ ^ 2 * ((v ∘ Sum.inr) ⬝ᵥ (v ∘ Sum.inr)) := by
-    simpa only [Real.norm_eq_abs, sq_abs, dotProduct, ← sq] using
-      W₂.sum_norm_sq_mulVec_le (v ∘ Sum.inr)
+  have h₁ := W₂.mulVec_dotProduct_mulVec_self_le (v ∘ Sum.inr)
   have h₂ := sum_two_mul_mul_mulVec_le (sq_nonneg ‖W₂‖) β W₁ (v ∘ Sum.inl) (v ∘ Sum.inr)
   linarith
 

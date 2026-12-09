@@ -457,8 +457,7 @@ theorem posSemidef_lipSDPMatrix_product_bound (W : A.Weights) (β : ℝ) :
       (W (Fin.last L) *ᵥ fun k ↦ z ⟨Fin.last L, k⟩) ≤
       productWeight W β (Fin.last L) * X (Fin.last L) := by
     rw [productWeight_last]
-    simpa only [Real.norm_eq_abs, sq_abs, X, dotProduct, ← sq] using
-      (W (Fin.last L)).sum_norm_sq_mulVec_le fun k ↦ z ⟨Fin.last L, k⟩
+    simpa only [X] using (W (Fin.last L)).mulVec_dotProduct_mulVec_self_le _
   simp only [X] at hsum hlast
   linarith
 
