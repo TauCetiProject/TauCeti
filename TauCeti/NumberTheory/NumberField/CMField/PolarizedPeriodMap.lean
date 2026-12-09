@@ -16,6 +16,7 @@ import Mathlib.Topology.Instances.Matrix
 import TauCeti.Algebra.Module.ZLattice.BilinFormDual
 import TauCeti.Analysis.Complex.AppellHumbert.SelfDual
 import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
+import TauCeti.LinearAlgebra.BilinearForm.Dual.Integral
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
 
 /-!

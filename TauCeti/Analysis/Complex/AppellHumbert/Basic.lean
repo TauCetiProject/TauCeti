@@ -18,6 +18,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Topology.Algebra.Module.BilinearForm
 import TauCeti.GroupTheory.QuotientGroup.LiftPeriodic
+import TauCeti.LinearAlgebra.BilinearForm.Dual.Integral
 
 /-!
 # Appell–Humbert data and their factors of automorphy
@@ -86,9 +87,10 @@ lattice `ℤ + τℤ` with `Im τ ≠ 0` and an integer `k`, the level-`k` facto
 * `ContinuousLinearMap.circleExp_riemannForm_eq_of_sub_mem`: for `w` in the dual of a subgroup
   `L`, `exp (2πi E (a, w))` only depends on `a` modulo `L`; with
   `ContinuousLinearMap.circleExp_riemannForm_eq_one_of_mem_dualSubmodule` and
-  `ContinuousLinearMap.circleExp_riemannForm_pow_eq_one_of_nsmul_mem`, from the integrality
-  `LinearMap.BilinForm.exists_apply_eq_intCast_of_mem_dualSubmodule` of a bilinear form on a
-  subgroup and its dual.
+  `ContinuousLinearMap.circleExp_riemannForm_pow_eq_one_of_nsmul_mem`, from the integrality of a
+  bilinear form on a subgroup and its dual
+  (`LinearMap.BilinForm.exists_apply_eq_intCast_of_mem_dualSubmodule`, in
+  `TauCeti.LinearAlgebra.BilinearForm.Dual.Integral`).
 * `ContinuousLinearMap.pullbackForm`: the pull-back `(u, w) ↦ B (g u, g w)` of a form along a
   continuous complex linear endomorphism `g`, additive in the form
   (`ContinuousLinearMap.pullbackForm_add`) and contravariant in `g`
@@ -155,14 +157,6 @@ public section
 
 open Complex
 open scoped Real ComplexConjugate
-
-/-- `B (a, l)` is an integer for `a` in the dual of a subgroup `L` for a bilinear form `B` and
-`l ∈ L`. -/
-theorem LinearMap.BilinForm.exists_apply_eq_intCast_of_mem_dualSubmodule {K V : Type*} [Field K]
-    [AddCommGroup V] [Module K V] {B : LinearMap.BilinForm K V} {L : Submodule ℤ V} {a l : V}
-    (ha : a ∈ B.dualSubmodule L) (hl : l ∈ L) : ∃ k : ℤ, B a l = k := by
-  obtain ⟨k, hk⟩ := Submodule.mem_one.mp (ha l hl)
-  exact ⟨k, by rw [← hk, algebraMap_int_eq, eq_intCast]⟩
 
 namespace ContinuousLinearMap
 
