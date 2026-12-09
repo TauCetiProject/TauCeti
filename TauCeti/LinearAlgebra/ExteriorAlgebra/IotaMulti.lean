@@ -33,9 +33,12 @@ full wedge product of `v`. -/
 theorem ι_mul_ιMulti_comp_succAbove {n : ℕ} (v : Fin (n + 1) → M) (p : Fin (n + 1)) :
     ι R (v p) * ιMulti R n (v ∘ p.succAbove) = (-1 : R) ^ (p : ℕ) • ιMulti R (n + 1) v := by
   have hv : v ∘ p.succAbove = p.removeNth v := funext fun i ↦ (Fin.removeNth_apply p v i).symm
-  rw [hv, ι_mul_ιMulti, ← Matrix.vecCons.eq_1, ← AlternatingMap.neg_one_pow_smul_map_insertNth,
-    Fin.insertNth_self_removeNth, ← Int.cast_smul_eq_zsmul R]
-  simp
+  -- `Matrix.vecCons` is defined as `Fin.cons`.
+  have hcons : (Fin.cons (v p) (p.removeNth v) : Fin (n + 1) → M) =
+      Matrix.vecCons (v p) (p.removeNth v) := rfl
+  rw [hv, ι_mul_ιMulti, hcons, ← AlternatingMap.neg_one_pow_smul_map_insertNth,
+    Fin.insertNth_self_removeNth]
+  simp [← Int.cast_smul_eq_zsmul R]
 
 /-- Wedging any factor `v i` other than the omitted one in front of `v ∘ p.succAbove` gives `0`,
 since `v i` already occurs among the remaining factors. -/
