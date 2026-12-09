@@ -9,10 +9,13 @@ public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.LinearAlgebra.Vandermonde
 public import TauCeti.RingTheory.Polynomial.Jacobi.Basic
+import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Topology.Order.Compact
+import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.Data.Fintype.Fiber
 import TauCeti.Probability.DysonBrownianMotion.Lyapunov
 import TauCeti.RingTheory.Polynomial.Jacobi.Equilibrium
 import TauCeti.Topology.Constructions.Pi
@@ -33,10 +36,10 @@ up to the order of the charges, the maximum is attained at exactly one configura
 
 The file develops the energy itself first. It is continuous for `p, q ≥ 0`
 (`Polynomial.continuous_stieltjesEnergy`), invariant under permutations of the charges
-(`Polynomial.stieltjesEnergy_comp_perm`, through its expression by the Vandermonde determinant
-`Polynomial.stieltjesEnergy_eq_mul_abs_det_vandermonde`), and, for nonzero charges, positive on
-the cube exactly at the configurations of distinct points inside the open cube
-(`Polynomial.stieltjesEnergy_pos_iff`).
+(`Polynomial.stieltjesEnergy_comp_perm`), its pair interaction is the absolute value of the
+Vandermonde determinant (`Polynomial.stieltjesEnergy_eq_mul_abs_det_vandermonde`), and, for
+nonzero charges, it is positive on the cube exactly at the configurations of distinct points
+inside the open cube (`Polynomial.stieltjesEnergy_pos_iff`).
 There its logarithm is differentiable, and its partial derivative in `yᵢ` is the force
 `∑_{j ≠ i} 1 / (yᵢ - yⱼ) + p / (yᵢ - 1) + q / (yᵢ + 1)` on the charge at `yᵢ`
 (`Polynomial.hasFDerivAt_log_stieltjesEnergy`); the logarithmic pair interaction is
@@ -94,13 +97,9 @@ theorem stieltjesEnergy_eq_mul_abs_det_vandermonde (p q : ℝ) (y : Fin n → �
 @[simp]
 theorem stieltjesEnergy_comp_perm (p q : ℝ) (σ : Equiv.Perm (Fin n)) (y : Fin n → ℝ) :
     stieltjesEnergy p q (y ∘ σ) = stieltjesEnergy p q y := by
-  have hV : vandermonde (y ∘ σ) = (vandermonde y).submatrix σ id := by
-    ext i j
-    simp [vandermonde_apply]
-  rw [stieltjesEnergy_eq_mul_abs_det_vandermonde, stieltjesEnergy_eq_mul_abs_det_vandermonde, hV,
-    det_permute, abs_mul]
-  simp only [Function.comp_apply, Equiv.prod_comp σ fun i ↦ (1 - y i) ^ p * (1 + y i) ^ q]
-  rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> simp [h]
+  simp only [stieltjesEnergy_def, Function.comp_apply,
+    Equiv.prod_comp σ fun i ↦ (1 - y i) ^ p * (1 + y i) ^ q,
+    TauCeti.prod_prod_Ioi_comp_perm (fun i j ↦ |y i - y j|) σ fun _ _ ↦ abs_sub_comm _ _]
 
 /-- For nonnegative charges at `±1` the Stieltjes energy is continuous. -/
 @[fun_prop]
@@ -108,7 +107,7 @@ theorem continuous_stieltjesEnergy {p q : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q) :
     Continuous (stieltjesEnergy p q (n := n)) := by
   have h : stieltjesEnergy p q (n := n) = fun y ↦
       (∏ i, (1 - y i) ^ p * (1 + y i) ^ q) * ∏ i, ∏ j ∈ Ioi i, |y i - y j| :=
-    funext (stieltjesEnergy_def p q)
+    _root_.funext (stieltjesEnergy_def p q)
   rw [h]
   fun_prop
 
@@ -256,31 +255,24 @@ theorem isMaxOn_stieltjesEnergy_iff {α β : ℝ} (hα : -1 < α) (hβ : -1 < β
   have key {y : Fin n → ℝ} (hy : ∀ i, y i ∈ Set.Icc (-1) 1)
       (hmax : IsMaxOn (stieltjesEnergy ((α + 1) / 2) ((β + 1) / 2))
         (Set.pi Set.univ fun _ : Fin n ↦ Set.Icc (-1 : ℝ) 1) y) :
-      Function.Injective y ∧
-        ∏ i, (X - C (y i)) = C (jacobi α β n).leadingCoeff⁻¹ * jacobi α β n := by
+      ∏ i, (X - C (y i)) = C (jacobi α β n).leadingCoeff⁻¹ * jacobi α β n := by
     obtain ⟨hinj, hint, heq⟩ := equilibrium_of_isMaxOn_stieltjesEnergy hp hq hy hmax
-    refine ⟨hinj, (jacobi_equilibrium_iff_real hαβ hinj (fun i ↦ (hint i).2.ne)
-      (fun i ↦ (hint i).1.ne')).mp heq⟩
+    exact (jacobi_equilibrium_iff_real hαβ hinj (fun i ↦ (hint i).2.ne)
+      (fun i ↦ (hint i).1.ne')).mp heq
   rw [Set.mem_univ_pi] at hx
-  refine ⟨fun hmax ↦ (key hx hmax).2, fun h ↦ ?_⟩
+  refine ⟨key hx, fun h ↦ ?_⟩
   -- Conversely, a maximum `y` exists by compactness, and its points are the zeros, so `x` is a
   -- permutation of `y` and has the same energy.
   obtain ⟨y, hy, hymax⟩ :=
     (isCompact_univ_pi fun _ : Fin n ↦ isCompact_Icc (a := (-1 : ℝ)) (b := 1)).exists_isMaxOn
     ⟨(fun _ ↦ 0 : Fin n → ℝ), Set.mem_univ_pi.mpr fun _ ↦ by norm_num⟩
     (continuous_stieltjesEnergy hp.le hq.le).continuousOn
-  obtain ⟨hyinj, hyeq⟩ := key (Set.mem_univ_pi.mp hy) hymax
-  have hroot (j : Fin n) : ∃ i, x i = y j := by
-    have h0 : (∏ i, (X - C (x i))).eval (y j) = 0 := by
-      rw [h, ← hyeq, eval_prod]
-      exact prod_eq_zero (mem_univ j) (by simp)
-    rw [eval_prod, prod_eq_zero_iff] at h0
-    obtain ⟨i, -, hi⟩ := h0
-    exact ⟨i, by simpa [sub_eq_zero, eq_comm] using hi⟩
-  choose g hg using hroot
-  have hginj : Function.Injective g := fun j j' h ↦ hyinj (by rw [← hg, ← hg, h])
-  let σ := Equiv.ofBijective g hginj.bijective_of_finite
-  have hxy : x ∘ σ = y := funext hg
+  have hyeq := key (Set.mem_univ_pi.mp hy) hymax
+  have hm : univ.val.map y = univ.val.map x := by
+    rw [← roots_multiset_prod_X_sub_C (univ.val.map y),
+      ← roots_multiset_prod_X_sub_C (univ.val.map x), Multiset.map_map, Multiset.map_map]
+    exact congrArg roots (hyeq.trans h.symm)
+  obtain ⟨σ, hxy⟩ := Function.exists_perm_of_map_univ_eq hm
   intro z hz
   rw [Set.mem_ofPred_eq, ← stieltjesEnergy_comp_perm _ _ σ x, hxy]
   exact hymax hz
