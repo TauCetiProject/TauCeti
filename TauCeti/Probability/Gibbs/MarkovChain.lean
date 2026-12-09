@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import Mathlib.Dynamics.SymbolicDynamics.Basic
+public import Mathlib.LinearAlgebra.Matrix.Irreducible.Defs
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 import TauCeti.Combinatorics.WeightedDigraph.MarkovChainTree
 import TauCeti.Dynamics.Ergodic.NaturalExtension.Markov
@@ -24,11 +25,10 @@ probability vector `α` of `P`, that is `α ≥ 0`, `∑ x, α x = 1` and `α P 
 `μ (ω i = x 0, …, ω (i + n) = x n) = α (x 0) P (x 0, x 1) ⋯ P (x (n - 1), x n)`
 
 for every time `i`, every length `n` and all states `x 0, …, x n`. Such a measure is a
-probability measure, invariant under the shift. A stochastic matrix with strictly positive
-entries has exactly one stationary Markov chain: its stationary vector is unique because the
-matrix is irreducible, the chain exists as the two-sided stationary law
-`TauCeti.markovChainLawTwoSided` of the Markov kernel of `P`, and a finite measure on `ℤ → E`
-is determined by the masses of the events above.
+probability measure, invariant under the shift. An irreducible stochastic matrix has exactly
+one stationary Markov chain: its stationary vector is unique, the chain exists as the two-sided
+stationary law `TauCeti.markovChainLawTwoSided` of the Markov kernel of `P`, and a finite measure
+on `ℤ → E` is determined by the masses of the events above.
 
 ## Main definitions
 
@@ -37,14 +37,13 @@ is determined by the masses of the events above.
 
 ## Main results
 
-* `TauCeti.measure_ext_of_forall_setOf_add_eq`: over a countable alphabet, a finite measure on
-  `ℤ → A` is determined by the masses of the events prescribing finitely many consecutive
-  coordinates.
 * `TauCeti.IsStationaryMarkovChain.isProbabilityMeasure`,
   `TauCeti.IsStationaryMarkovChain.measurePreserving_shift`: a stationary Markov chain is a
   shift-invariant probability measure.
 * `TauCeti.exists_isProbabilityMeasure_forall_setOf_add_eq`: every stationary probability vector
   of a stochastic matrix is the vector of a stationary Markov chain.
+* `TauCeti.existsUnique_isStationaryMarkovChain_of_isIrreducible`: an irreducible stochastic
+  matrix has exactly one stationary Markov chain.
 * `TauCeti.existsUnique_isStationaryMarkovChain`: a stochastic matrix with strictly positive
   entries has exactly one stationary Markov chain.
 
@@ -60,46 +59,6 @@ open MeasureTheory ProbabilityTheory SymbolicDynamics.FullShift TauCeti.Probabil
 open scoped ENNReal NNReal Matrix
 
 namespace TauCeti
-
-/-- **A finite measure on two-sided paths is determined by its window cylinders.** Over a
-countable alphabet with measurable singletons, two measures on `ℤ → A`, the first finite, that
-give the same mass to every event `ω (i + k) = x k` for `k = 0, …, n` are equal. -/
-theorem measure_ext_of_forall_setOf_add_eq {A : Type*} [MeasurableSpace A]
-    [MeasurableSingletonClass A] [Countable A] {μ ν : Measure (ℤ → A)} [IsFiniteMeasure μ]
-    (h : ∀ (i : ℤ) (n : ℕ) (x : Fin (n + 1) → A),
-      μ {ω | ∀ k : Fin (n + 1), ω (i + k) = x k} = ν {ω | ∀ k : Fin (n + 1), ω (i + k) = x k}) :
-    μ = ν := by
-  have hm (i : ℤ) (n : ℕ) : Measurable fun (ω : ℤ → A) (k : Fin (n + 1)) ↦ ω (i + k) := by
-    fun_prop
-  -- The laws of every window of consecutive coordinates agree, since they agree on singletons.
-  have hw (i : ℤ) (n : ℕ) : μ.map (fun ω (k : Fin (n + 1)) ↦ ω (i + k)) =
-      ν.map (fun ω (k : Fin (n + 1)) ↦ ω (i + k)) := by
-    refine Measure.ext_of_singleton fun x ↦ ?_
-    have hx : (fun (ω : ℤ → A) (k : Fin (n + 1)) ↦ ω (i + k)) ⁻¹' {x} =
-        {ω | ∀ k : Fin (n + 1), ω (i + k) = x k} := by
-      ext ω
-      simp only [Set.mem_preimage, Set.mem_singleton_iff, funext_iff, Set.mem_ofPred_eq]
-    rw [Measure.map_apply (hm i n) (measurableSet_singleton x),
-      Measure.map_apply (hm i n) (measurableSet_singleton x), hx, h]
-  -- A cylinder set on a finite set `U` of coordinates is an event of a window containing `U`.
-  refine measure_ext_of_cylinder fun U x ↦ ?_
-  have hU : ∀ u ∈ U, u.natAbs ≤ U.sup Int.natAbs := fun u hu ↦ Finset.le_sup hu
-  set N := U.sup Int.natAbs
-  have hc : SymbolicDynamics.FullShift.cylinder U x =
-      (fun (ω : ℤ → A) (k : Fin (2 * N + 1)) ↦ ω (-N + k)) ⁻¹'
-        {y | ∀ k : Fin (2 * N + 1), -(N : ℤ) + k ∈ U → y k = x (-N + k)} := by
-    ext ω
-    simp only [SymbolicDynamics.FullShift.mem_cylinder, Set.mem_preimage, Set.mem_ofPred_eq]
-    refine ⟨fun hω k hk ↦ hω _ hk, fun hω u hu ↦ ?_⟩
-    have hu' := hU u hu
-    have hk : -(N : ℤ) + ((⟨(u + N).toNat, by omega⟩ : Fin (2 * N + 1)) : ℕ) = u := by
-      rw [Fin.val_mk]
-      omega
-    have := hω ⟨(u + N).toNat, by omega⟩
-    rw [hk] at this
-    exact this hu
-  rw [hc, ← Measure.map_apply (hm _ _) (Set.to_countable _).measurableSet, hw,
-    Measure.map_apply (hm _ _) (Set.to_countable _).measurableSet]
 
 variable {E : Type*} [Fintype E] [MeasurableSpace E]
 
@@ -212,6 +171,24 @@ theorem exists_isProbabilityMeasure_forall_setOf_add_eq (hP : ∀ x y, 0 ≤ P x
   simp only [Matrix.rowStochastic.toKernel_apply_singleton, M, Matrix.of_apply,
     ENNReal.ofReal]
 
+/-- An irreducible stochastic matrix with nonnegative entries on a finite nonempty set has
+exactly one stationary Markov chain on `ℤ`. -/
+theorem existsUnique_isStationaryMarkovChain_of_isIrreducible [Nonempty E] (P : Matrix E E ℝ)
+    (hs : ∀ x, ∑ y, P x y = 1) (hirr : P.IsIrreducible) :
+    ∃! μ : Measure (ℤ → E), IsProbabilityMeasure μ ∧ IsStationaryMarkovChain P μ := by
+  classical
+  -- Irreducibility gives exactly one stationary vector.
+  have hmem : P ∈ Matrix.rowStochastic ℝ E :=
+    Matrix.mem_rowStochastic_iff_sum.2 ⟨hirr.nonneg, hs⟩
+  have hα := stationary_iff_eq_arborescenceSum_div hmem hirr
+  obtain ⟨hα₀, hα₁, hαP⟩ := (hα _).2 fun _ ↦ rfl
+  obtain ⟨μ, hμ, hμw⟩ := exists_isProbabilityMeasure_forall_setOf_add_eq
+    hirr.nonneg hs hα₀ hα₁ hαP
+  refine ⟨μ, ⟨hμ, _, hα₀, hα₁, hαP, hμw⟩, ?_⟩
+  rintro ν ⟨hν, β, hβ₀, hβ₁, hβP, hνw⟩
+  refine measure_ext_of_forall_setOf_add_eq fun i n x ↦ ?_
+  rw [hνw, hμw, (hα β).1 ⟨hβ₀, hβ₁, hβP⟩]
+
 /-- **The stationary Markov chain of a positive stochastic matrix.** A stochastic matrix with
 strictly positive entries on a finite nonempty set has exactly one stationary Markov chain on
 `ℤ` (Georgii, p. 45). -/
@@ -219,19 +196,8 @@ theorem existsUnique_isStationaryMarkovChain [Nonempty E] (P : Matrix E E ℝ)
     (hP : ∀ x y, 0 < P x y) (hs : ∀ x, ∑ y, P x y = 1) :
     ∃! μ : Measure (ℤ → E), IsProbabilityMeasure μ ∧ IsStationaryMarkovChain P μ := by
   classical
-  -- A positive stochastic matrix is irreducible, so it has exactly one stationary vector.
-  have hmem : P ∈ Matrix.rowStochastic ℝ E :=
-    Matrix.mem_rowStochastic_iff_sum.2 ⟨fun x y ↦ (hP x y).le, hs⟩
-  have hirr : P.IsIrreducible :=
-    (Matrix.isIrreducible_iff_exists_pow_pos fun x y ↦ (hP x y).le).2 fun x y ↦
-      ⟨1, one_pos, by rw [pow_one]; exact hP x y⟩
-  have hα := stationary_iff_eq_arborescenceSum_div hmem hirr
-  obtain ⟨hα₀, hα₁, hαP⟩ := (hα _).2 fun _ ↦ rfl
-  obtain ⟨μ, hμ, hμw⟩ := exists_isProbabilityMeasure_forall_setOf_add_eq
-    (fun x y ↦ (hP x y).le) hs hα₀ hα₁ hαP
-  refine ⟨μ, ⟨hμ, _, hα₀, hα₁, hαP, hμw⟩, ?_⟩
-  rintro ν ⟨hν, β, hβ₀, hβ₁, hβP, hνw⟩
-  refine measure_ext_of_forall_setOf_add_eq fun i n x ↦ ?_
-  rw [hνw, hμw, (hα β).1 ⟨hβ₀, hβ₁, hβP⟩]
+  refine existsUnique_isStationaryMarkovChain_of_isIrreducible P hs ?_
+  exact (Matrix.isIrreducible_iff_exists_pow_pos fun x y ↦ (hP x y).le).2 fun x y ↦
+    ⟨1, one_pos, by rw [pow_one]; exact hP x y⟩
 
 end TauCeti

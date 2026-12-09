@@ -30,6 +30,8 @@ probability measures `μ i` on the coordinates, the cylinder set of `x` on `U` h
 * `SymbolicDynamics.FullShift.infinitePi_cylinder`
 * `SymbolicDynamics.FullShift.measure_ext_of_cylinder`: over a countable alphabet with measurable
   singletons, a finite measure is determined by its values on the cylinder sets.
+* `TauCeti.measure_ext_of_forall_setOf_add_eq`: on integer-indexed paths over a countable
+  alphabet, a finite measure is determined by the masses of consecutive-coordinate windows.
 -/
 
 public section
@@ -119,3 +121,49 @@ theorem measure_ext_of_cylinder [MeasurableSpace A] [MeasurableSingletonClass A]
     rw [hxy, h]
 
 end SymbolicDynamics.FullShift
+
+namespace TauCeti
+
+open SymbolicDynamics.FullShift
+
+/-- **A finite measure on two-sided paths is determined by its window cylinders.** Over a
+countable alphabet with measurable singletons, two measures on `ℤ → A`, the first finite, that
+give the same mass to every event `ω (i + k) = x k` for `k = 0, …, n` are equal. -/
+theorem measure_ext_of_forall_setOf_add_eq {A : Type*} [MeasurableSpace A]
+    [MeasurableSingletonClass A] [Countable A] {μ ν : Measure (ℤ → A)} [IsFiniteMeasure μ]
+    (h : ∀ (i : ℤ) (n : ℕ) (x : Fin (n + 1) → A),
+      μ {ω | ∀ k : Fin (n + 1), ω (i + k) = x k} = ν {ω | ∀ k : Fin (n + 1), ω (i + k) = x k}) :
+    μ = ν := by
+  have hm (i : ℤ) (n : ℕ) : Measurable fun (ω : ℤ → A) (k : Fin (n + 1)) ↦ ω (i + k) := by
+    fun_prop
+  -- The laws of every window of consecutive coordinates agree, since they agree on singletons.
+  have hw (i : ℤ) (n : ℕ) : μ.map (fun ω (k : Fin (n + 1)) ↦ ω (i + k)) =
+      ν.map (fun ω (k : Fin (n + 1)) ↦ ω (i + k)) := by
+    refine Measure.ext_of_singleton fun x ↦ ?_
+    have hx : (fun (ω : ℤ → A) (k : Fin (n + 1)) ↦ ω (i + k)) ⁻¹' {x} =
+        {ω | ∀ k : Fin (n + 1), ω (i + k) = x k} := by
+      ext ω
+      simp only [Set.mem_preimage, Set.mem_singleton_iff, funext_iff, Set.mem_ofPred_eq]
+    rw [Measure.map_apply (hm i n) (measurableSet_singleton x),
+      Measure.map_apply (hm i n) (measurableSet_singleton x), hx, h]
+  -- A cylinder set on a finite set `U` of coordinates is an event of a window containing `U`.
+  refine measure_ext_of_cylinder fun U x ↦ ?_
+  have hU : ∀ u ∈ U, u.natAbs ≤ U.sup Int.natAbs := fun u hu ↦ Finset.le_sup hu
+  set N := U.sup Int.natAbs
+  have hc : SymbolicDynamics.FullShift.cylinder U x =
+      (fun (ω : ℤ → A) (k : Fin (2 * N + 1)) ↦ ω (-N + k)) ⁻¹'
+        {y | ∀ k : Fin (2 * N + 1), -(N : ℤ) + k ∈ U → y k = x (-N + k)} := by
+    ext ω
+    simp only [SymbolicDynamics.FullShift.mem_cylinder, Set.mem_preimage, Set.mem_ofPred_eq]
+    refine ⟨fun hω k hk ↦ hω _ hk, fun hω u hu ↦ ?_⟩
+    have hu' := hU u hu
+    have hk : -(N : ℤ) + ((⟨(u + N).toNat, by omega⟩ : Fin (2 * N + 1)) : ℕ) = u := by
+      rw [Fin.val_mk]
+      omega
+    have := hω ⟨(u + N).toNat, by omega⟩
+    rw [hk] at this
+    exact this hu
+  rw [hc, ← Measure.map_apply (hm _ _) (Set.to_countable _).measurableSet, hw,
+    Measure.map_apply (hm _ _) (Set.to_countable _).measurableSet]
+
+end TauCeti
