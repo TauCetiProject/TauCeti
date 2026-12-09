@@ -48,6 +48,8 @@ divides every coefficient of `a` exactly when `N ≤ coefficientValuation p a`.
 * `TauCeti.Computational.phiExpansion_X`: for `φ = X` the coefficients are `C (f.coeff i)`.
 * `TauCeti.Computational.le_coefficientValuation_iff`: `N ≤ coefficientValuation p a` exactly
   when `p ^ N` divides every coefficient of `a`.
+* `TauCeti.Computational.coefficientValuation_eq_iff`: `coefficientValuation p a = N` exactly
+  when `p ^ N` divides every coefficient of `a` and `p ^ (N + 1)` does not divide some coefficient.
 * `TauCeti.Computational.coefficientValuation_le`: a nonzero coefficient bounds the coefficient
   valuation from above.
 * `TauCeti.Computational.coefficientValuation_C`,
@@ -211,6 +213,30 @@ theorem le_coefficientValuation_iff {p : ℕ} (hp : p ≠ 1) {N : ℕ} {a : ℤ[
   refine forall_congr' fun i ↦ ?_
   rw [padicValInt_dvd_iff_of_ne_one hp]
   tauto
+
+/-- For `p ≠ 1`, the coefficient valuation of `a` is `N` exactly when `p ^ N` divides every
+coefficient of `a` and `p ^ (N + 1)` does not divide some coefficient of `a`. -/
+theorem coefficientValuation_eq_iff {p : ℕ} (hp : p ≠ 1) {N : ℕ} {a : ℤ[X]} :
+    coefficientValuation p a = N ↔
+      (∀ i, (p : ℤ) ^ N ∣ a.coeff i) ∧ ∃ i, ¬(p : ℤ) ^ (N + 1) ∣ a.coeff i := by
+  have hsucc := le_coefficientValuation_iff hp (N := N + 1) (a := a)
+  rw [← le_coefficientValuation_iff hp]
+  constructor
+  · intro h
+    refine ⟨h.ge, ?_⟩
+    by_contra! h'
+    have h1 := hsucc.2 h'
+    rw [h, Nat.cast_le] at h1
+    omega
+  · rintro ⟨h1, i, hi⟩
+    have hlt : coefficientValuation p a < ((N + 1 : ℕ) : WithTop ℕ) :=
+      not_le.1 fun h ↦ hi (hsucc.1 h i)
+    obtain ⟨v, hv⟩ := WithTop.ne_top_iff_exists.1 hlt.ne_top
+    have hv' : coefficientValuation p a = (v : WithTop ℕ) := hv.symm
+    rw [hv', Nat.cast_le] at h1
+    rw [hv', Nat.cast_lt] at hlt
+    rw [hv', Nat.cast_inj]
+    omega
 
 example : phiExpansion (X - 1) (X ^ 2 : ℤ[X]) 0 = 1 ∧ phiExpansion (X - 1) (X ^ 2 : ℤ[X]) 1 = 2 ∧
     phiExpansion (X - 1) (X ^ 2 : ℤ[X]) 2 = 1 := by

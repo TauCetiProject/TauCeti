@@ -237,12 +237,8 @@ theorem phiResidualCoeff_ne_zero {p : ℕ} (hp : p ≠ 1) {φ : ℤ[X]} (hφ : �
   have hg (n : ℕ) : g.coeff n = ((a.coeff n / (p : ℤ) ^ N : ℤ) : ZMod p) := by
     rw [coeff_map, coeff_sum_monomial_coeff_div, eq_intCast]
   have ha0 : a ≠ 0 := fun h0 ↦ by simp [h0] at ha
-  obtain ⟨i, hi⟩ : ∃ i, ¬(p : ℤ) ^ (N + 1) ∣ a.coeff i := by
-    by_contra! h
-    have h1 := (le_coefficientValuation_iff hp).2 h
-    rw [ha, Nat.cast_le] at h1
-    omega
-  have hN : (p : ℤ) ^ N ∣ a.coeff i := (le_coefficientValuation_iff hp).1 ha.ge i
+  obtain ⟨hdvd, i, hi⟩ := (coefficientValuation_eq_iff hp).1 ha
+  have hN : (p : ℤ) ^ N ∣ a.coeff i := hdvd i
   have hg0 : g ≠ 0 := fun h0 ↦ hi <| by
     have hc := hg i
     rw [h0, coeff_zero, eq_comm, ZMod.intCast_zmod_eq_zero_iff_dvd] at hc
