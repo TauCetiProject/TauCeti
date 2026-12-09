@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Field.GeomSum
+import TauCeti.Algebra.Order.Field.GeometricRecurrence
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# The full multigrid error recursion
+# The full multigrid error and work recursions
 
 Full multigrid computes approximations `ûₖ` on a sequence of nested grids with mesh sizes
 `hₖ = 2 hₖ₊₁`: the coarsest problem is solved exactly, and on each finer level `ûₖ₊₁` is
@@ -21,6 +22,10 @@ solutions on consecutive levels, the errors `eₖ` satisfy `e₀ = 0` and
 `eₖ₊₁ ≤ ρ (c hₖ₊₁ + eₖ)`. This file solves this scalar recursion: when `2 ρ < 1`, the error at
 every level is of the order of the mesh size, `eₖ ≤ c ρ / (1 - 2 ρ) hₖ`, which is the scalar step
 of the convergence theorem of full multigrid.
+
+If the level sizes grow geometrically by a factor of four up to a uniform constant, the work
+of one cycle and the accumulated work of full multigrid are bounded by multiples of the
+current level size, provided the number of recursive coarse cycles is less than four.
 
 The geometric-sum forms hold over ordered commutative semirings, and with equality over every
 commutative semiring; the final bound is stated over a linearly ordered field.
@@ -34,10 +39,16 @@ commutative semiring; the final bound is stated over a linearly ordered field.
 * `TauCeti.fullMultigrid_dyadic_error_le`: if moreover `c ≥ 0`, `h₀ ≥ 0` and `2 ρ < 1`, then
   `eₖ ≤ c ρ / (1 - 2 ρ) hₖ` for every `k`.
 
+* `TauCeti.fullMultigrid_work_le`: for geometric level growth, bounds both the work of one
+  cycle and the accumulated work of full multigrid by constants times the level size.
+
 ## References
 
 * S. C. Brenner and L. R. Scott, *The Mathematical Theory of Finite Element Methods*, 3rd ed.,
-  Texts in Applied Mathematics 15, Springer, 2008, Theorem 6.7.1 and its proof, p. 170.
+  Texts in Applied Mathematics 15, Springer, 2008, Theorem 6.7.1 and its proof, p. 170,
+  and the proof of Proposition 6.7.4 with (6.7.3), (6.7.5)–(6.7.6), p. 171.
+* B. Braams, [lean-NASC](https://github.com/bjbraams/lean-NASC), `NASC/Multilevel.lean`
+  (commit 609a366), for a related full multigrid error recursion.
 -/
 
 public section
@@ -104,5 +115,37 @@ theorem fullMultigrid_dyadic_error_le [Field α] [LinearOrder α] [IsStrictOrder
         fullMultigrid_dyadic_error_le_geom_sum hρ hh he0 he k
     _ ≤ c * ρ * (1 / (1 - 2 * ρ)) * h k := by gcongr
     _ = c * ρ / (1 - 2 * ρ) * h k := by rw [mul_one_div]
+
+/-- **The full multigrid work bound** (Brenner–Scott, proof of Proposition 6.7.4).
+Let the level sizes `nₖ` be nonnegative with `4^k nⱼ ≤ d 4^j nₖ` for `j ≤ k`.
+Let `C, d, r ≥ 0` and `0 ≤ p < 4`. If the cycle work satisfies `W₀ ≤ C n₀` and
+`Wₖ₊₁ ≤ C nₖ₊₁ + p Wₖ`, and the full multigrid work satisfies `Wh₀ ≤ r W₀` and
+`Whₖ₊₁ ≤ Whₖ + r Wₖ₊₁`, then both work sequences are bounded linearly in the level size, with
+`Wₖ ≤ 4 C d / (4 - p) nₖ` and `Whₖ ≤ 16 r C d² / (3 (4 - p)) nₖ`. -/
+theorem fullMultigrid_work_le [Field α] [LinearOrder α] [IsStrictOrderedRing α]
+    {n W Wh : ℕ → α} {C d p r : α} (hC : 0 ≤ C) (hd : 0 ≤ d) (hr : 0 ≤ r)
+    (hp0 : 0 ≤ p) (hp : p < 4) (hn0 : ∀ k, 0 ≤ n k)
+    (hn : ∀ j k, j ≤ k → (4 : α) ^ k * n j ≤ d * 4 ^ j * n k)
+    (hW0 : W 0 ≤ C * n 0) (hW : ∀ k, W (k + 1) ≤ C * n (k + 1) + p * W k)
+    (hWh0 : Wh 0 ≤ r * W 0) (hWh : ∀ k, Wh (k + 1) ≤ Wh k + r * W (k + 1))
+    (k : ℕ) : W k ≤ 4 * C * d / (4 - p) * n k ∧
+      Wh k ≤ 16 * r * C * d ^ 2 / (3 * (4 - p)) * n k := by
+  have hgap : 0 < 4 - p := sub_pos.mpr hp
+  have hcycle := le_mul_of_affine_recursion_of_geometric_growth hC hd hp0 hp hn0 hn hW0 hW
+  refine ⟨hcycle k, ?_⟩
+  let D := r * (4 * C * d / (4 - p))
+  have hD : 0 ≤ D := mul_nonneg hr (div_nonneg (by positivity) hgap.le)
+  have hlevel (j : ℕ) : r * W j ≤ D * n j := calc
+    r * W j ≤ r * (4 * C * d / (4 - p) * n j) := mul_le_mul_of_nonneg_left (hcycle j) hr
+    _ = D * n j := by simp only [D, mul_assoc]
+  calc Wh k ≤ 4 * D * d / (4 - 1) * n k :=
+        le_mul_of_affine_recursion_of_geometric_growth hD hd zero_le_one (by norm_num)
+          hn0 hn (hWh0.trans (hlevel 0))
+          (fun j ↦ by
+            simpa only [one_mul, add_comm] using
+              (hWh j).trans (add_le_add_right (hlevel (j + 1)) (Wh j))) k
+    _ = 16 * r * C * d ^ 2 / (3 * (4 - p)) * n k := by
+      simp only [D, div_eq_mul_inv, mul_inv_rev]
+      ring
 
 end TauCeti
