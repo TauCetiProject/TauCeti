@@ -14,6 +14,7 @@ public import TauCeti.Topology.Sheaves.KSheaf.Cech.Basic
 public import TauCeti.Topology.Sheaves.KSheaf.Cech.Cone
 public import Mathlib.Algebra.Homology.HomotopyCategory.ShiftSequence
 import Mathlib.Algebra.Category.ModuleCat.AB
+import TauCeti.CategoryTheory.Thin
 
 /-!
 # Global sections compute compact-cover Čech hypercohomology
@@ -93,14 +94,6 @@ variable {X : TopCat.{u}} [T2Space X] {R : Type u} [Ring R]
 
 /-! ### The Mayer–Vietoris sequence of restrictions -/
 
-omit [T2Space X] in
-/-- Two composites of restriction maps of a K-presheaf with the same source and target agree. -/
-private theorem map_comp_map_eq {A : Type*} [Category* A] (F : KPresheaf A X)
-    {K₁ K₂ K₂' K₃ : (Compacts X)ᵒᵖ} (f : K₁ ⟶ K₂) (g : K₂ ⟶ K₃) (f' : K₁ ⟶ K₂')
-    (g' : K₂' ⟶ K₃) : F.map f ≫ F.map g = F.map f' ≫ F.map g' := by
-  rw [← F.map_comp, ← F.map_comp]
-  exact congrArg F.map (Quiver.Hom.unop_inj (Subsingleton.elim _ _))
-
 variable (F : KPresheaf (CochainComplex (ModuleCat.{u} R) ℤ) X)
 
 section MayerVietoris
@@ -113,7 +106,7 @@ private def restrictInfMap {M M' : Compacts X} (h : M' ≤ M) :
   app K := F.map (opHomOfLE (inf_le_inf_right K.unop h))
   naturality K K' f := by
     simp only [restrictInf_map]
-    exact map_comp_map_eq F _ _ _ _
+    exact Functor.map_comp_map_eq_map_comp_map F _ _ _ _
 
 /-- The K-presheaf `K ↦ F(Y ∩ V₀ ∩ K) ⊞ F(Y ∩ V₁ ∩ K)`. -/
 private def restrictInfBiprod : KPresheaf (CochainComplex (ModuleCat.{u} R) ℤ) X where
@@ -164,7 +157,7 @@ private theorem mappingConeMap_comp_mayerVietorisDesc_of_le {K₁ K₂ K₃ K₄
       (biprod.lift (F.map (opHomOfLE h.le₂₄)) (F.map (opHomOfLE h.le₃₄)))
       (biprod.lift (F.map (opHomOfLE h'.le₂₄)) (F.map (opHomOfLE h'.le₃₄)))
       (F.map (opHomOfLE h₄)) (biprod.map (F.map (opHomOfLE h₂)) (F.map (opHomOfLE h₃)))
-      (by apply biprod.hom_ext <;> simpa using map_comp_map_eq F _ _ _ _) ≫
+      (by apply biprod.hom_ext <;> simpa using Functor.map_comp_map_eq_map_comp_map F _ _ _ _) ≫
         F.mayerVietorisDesc h' =
       F.mayerVietorisDesc h ≫ F.map (opHomOfLE h₁) := by
   have hdesc : biprod.map (F.map (opHomOfLE h₂)) (F.map (opHomOfLE h₃)) ≫
@@ -172,8 +165,8 @@ private theorem mappingConeMap_comp_mayerVietorisDesc_of_le {K₁ K₂ K₃ K₄
       biprod.desc (F.map (opHomOfLE h.le₁₂)) (-F.map (opHomOfLE h.le₁₃)) ≫
         F.map (opHomOfLE h₁) := by
     apply biprod.hom_ext'
-    · simpa using map_comp_map_eq F _ _ _ _
-    · simpa using congrArg Neg.neg (map_comp_map_eq F _ _ _ _)
+    · simpa using Functor.map_comp_map_eq_map_comp_map F _ _ _ _
+    · simpa using congrArg Neg.neg (Functor.map_comp_map_eq_map_comp_map F _ _ _ _)
   refine HomologicalComplex.hom_ext _ _ fun n ↦ ?_
   apply CochainComplex.mappingCone.ext_from _ (n + 1) n rfl
   · simp
@@ -233,7 +226,7 @@ private def prodFunctorCompIsoRestrictInf {A : Type*} [Category* A] (F : KPreshe
   NatIso.ofComponents (fun K ↦ F.mapIso (eqToIso (CompleteLattice.prod_eq_inf Y K.unop)).symm.op)
     fun _ ↦ by
     simp only [Functor.comp_map, Functor.mapIso_hom, restrictInf_map]
-    exact map_comp_map_eq F _ _ _ _
+    exact Functor.map_comp_map_eq_map_comp_map F _ _ _ _
 
 /-- A quasi-isomorphic augmentation stays so along an isomorphism of K-presheaves. -/
 private theorem quasiIso_cechTotalComplexAugmentation_of_iso {ι : Type u} {W : ι → Compacts X}
@@ -384,7 +377,7 @@ private def restrictInfTopIso : F.restrictInf ⊤ ≅ F :=
   NatIso.ofComponents (fun K ↦ F.mapIso (iso_of_both_ways
     (homOfLE (le_inf le_top le_rfl) : K.unop ⟶ ⊤ ⊓ K.unop) (homOfLE inf_le_right)).op) fun _ ↦ by
     simp only [Functor.mapIso_hom, restrictInf_map]
-    exact map_comp_map_eq F _ _ _ _
+    exact Functor.map_comp_map_eq_map_comp_map F _ _ _ _
 
 /-- **Global sections compute the total Čech complex of a finite compact cover.** Let `F` be a
 K-presheaf of complexes of modules on a compact Hausdorff space, whose terms vanish below a common
