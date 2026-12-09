@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Determinant.Exact
 import TauCeti.LinearAlgebra.Determinant.Exact.Naturality
-import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
 # The determinant line of a hyperplane transverse to a vector
@@ -27,16 +26,17 @@ convention for boundaries: when `f` includes the tangent space of the boundary o
 (`TauCeti.detLineTransverseEquiv_smul`).
 
 The isomorphism is compatible with the subspace-first isomorphism `TauCeti.detLineShortExactEquiv`
-of short exact sequences: if `0 → U' → V' → W → 0` maps into `0 → U → V → W → 0` along an
-inclusion `i : U' → U` of a hyperplane and a compatible `j : V' → V` over the identity of `W`, then
-the image of `(v ∧ i a) ⊗ w` in `det V` is `v ∧ j` of the image of `a ⊗ w` in `det V'`
+of short exact sequences: if `0 → U' → V' → W → 0`, with maps `g'` and `h'`, maps into
+`0 → U → V → W → 0`, with maps `g` and `h`, along an inclusion `i : U' → U` of a hyperplane and a
+compatible `j : V' → V` over the identity of `W`, then, for `u ∉ range i`, the image of
+`(u ∧ i a) ⊗ w` in `det V` is `g u ∧ j` of the image of `a ⊗ w` in `det V'`
 (`TauCeti.coe_detLineShortExactEquiv_rTensor_detLineTransverseEquiv`). This is how the boundary of
 a fibre product, cut out of a product by a short exact sequence, is compared with the boundary of
 its factors (`TauCeti.LinearAlgebra.Determinant.FiberProduct`).
 
 The vanishing that makes the isomorphism independent of the representative of `v` is that a vector
-times an element of the top exterior power `det W` is zero (`TauCeti.ι_mul_coe_detLine_eq_zero`,
-for any finite free module).
+times an element of the top exterior power `det W` is zero (`TauCeti.ι_mul_coe_detLine_eq_zero`
+in `TauCeti.LinearAlgebra.Determinant.Line`, for any finite free module).
 
 ## Main definitions
 
@@ -63,16 +63,6 @@ noncomputable section
 open Module TensorProduct
 
 namespace TauCeti
-
-/-- A vector times an element of the top exterior power `det M` of a finite free module vanishes in
-the exterior algebra of `M`, since it lies in the exterior power of degree `dim M + 1`. -/
-theorem ι_mul_coe_detLine_eq_zero {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-    [Module.Free R M] [Module.Finite R M] (m : M) (a : detLine R M) :
-    ExteriorAlgebra.ι R m * (a : ExteriorAlgebra R M) = 0 := by
-  have hmem : ExteriorAlgebra.ι R m * (a : ExteriorAlgebra R M) ∈ ⋀[R]^(1 + finrank R M) M :=
-    SetLike.GradedMul.mul_mem (ExteriorAlgebra.ι_mem_exteriorPower_one m) a.property
-  exact congrArg Subtype.val
-    (exteriorPower.eq_zero_of_finrank_lt _ (by omega) ⟨_, hmem⟩ : (⟨_, hmem⟩ : ⋀[R]^_ M) = 0)
 
 variable {K V W : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
 

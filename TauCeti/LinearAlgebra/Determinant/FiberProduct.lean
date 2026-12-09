@@ -481,6 +481,23 @@ section Boundary
 
 open _root_.LinearMap
 
+omit [FiniteDimensional K X] [FiniteDimensional K Y] in
+/-- In the exterior algebra of `X × Y`, a vector `ξ` is the sum of its components
+`inl ξ.1 + inr ξ.2`. -/
+private theorem ι_prod_eq_map_inl_add_map_inr (ξ : X × Y) :
+    ExteriorAlgebra.ι K ξ = ExteriorAlgebra.map (inl K X Y) (ExteriorAlgebra.ι K ξ.1) +
+      ExteriorAlgebra.map (inr K X Y) (ExteriorAlgebra.ι K ξ.2) := by
+  simp only [ExteriorAlgebra.map_apply_ι, inl_apply, inr_apply, ← map_add, Prod.mk_add_mk,
+    add_zero, zero_add]
+
+/-- The counterpart of `LinearMap.prodMap_comp_inl` for the second factor:
+`f.prodMap g ∘ inr = inr ∘ g`. -/
+private theorem prodMap_comp_inr {M₁ M₂ M₃ M₄ : Type*} [AddCommGroup M₁] [Module K M₁]
+    [AddCommGroup M₂] [Module K M₂] [AddCommGroup M₃] [Module K M₃] [AddCommGroup M₄]
+    [Module K M₄] (f : M₁ →ₗ[K] M₃) (g : M₂ →ₗ[K] M₄) :
+    f.prodMap g ∘ₗ inr K M₁ M₂ = inr K M₃ M₄ ∘ₗ g := by
+  ext <;> simp
+
 /-- In the exterior algebra of `X × Y`, a vector `(ξ, η)` times the image of `x ⊗ y` in
 `det (X × Y)`, for `x` the image of an element of `det p` along a subspace `p` of `X`, is `ξ ∧ x`
 times `y`: the component `η` is killed by `y`, which has top degree. -/
@@ -494,22 +511,20 @@ private theorem ι_mul_map_detLineProdEquiv_left {p : Submodule K X} (ξ : X × 
   induction w using TensorProduct.inductionOn with
   | add w w' hw hw' => simp only [map_add, Submodule.coe_add, mul_add, hw, hw']
   | tmul x y =>
-    have hξ : ExteriorAlgebra.ι K ξ = ExteriorAlgebra.map (inl K X Y) (ExteriorAlgebra.ι K ξ.1) +
-        ExteriorAlgebra.map (inr K X Y) (ExteriorAlgebra.ι K ξ.2) := by
-      simp only [ExteriorAlgebra.map_apply_ι, inl_apply, inr_apply, ← map_add, Prod.mk_add_mk,
-        add_zero, zero_add]
-    have hr : p.subtype.prodMap (LinearMap.id : Y →ₗ[K] Y) ∘ₗ inr K p Y = inr K X Y := by
-      ext <;> simp
     rw [coe_detLineProdEquiv_tmul_eq_mul, map_mul]
     simp only [← AlgHom.comp_apply, ExteriorAlgebra.map_comp_map]
-    rw [hr, hξ, add_mul, add_eq_left, ← mul_assoc,
-      ExteriorAlgebra.mul_eq_neg_one_pow_smul_mul_of_mem
-        ((inr K X Y).exteriorAlgebra_map_mem_exteriorPower
-          (ExteriorAlgebra.ι_mem_exteriorPower_one ξ.2))
-        ((p.subtype.prodMap (LinearMap.id : Y →ₗ[K] Y) ∘ₗ
-          inl K p Y).exteriorAlgebra_map_mem_exteriorPower x.property),
-      smul_mul_assoc, mul_assoc, ← map_mul, ι_mul_coe_detLine_eq_zero, map_zero, mul_zero,
-      smul_zero]
+    rw [prodMap_comp_inl, prodMap_comp_inr, LinearMap.comp_id, ι_prod_eq_map_inl_add_map_inr,
+      add_mul, add_eq_left]
+    -- The component `ξ.2` moves past `x`, up to a sign,
+    have hcomm := ExteriorAlgebra.mul_eq_neg_one_pow_smul_mul_of_mem
+      ((inr K X Y).exteriorAlgebra_map_mem_exteriorPower
+        (ExteriorAlgebra.ι_mem_exteriorPower_one ξ.2))
+      ((inl K X Y ∘ₗ p.subtype).exteriorAlgebra_map_mem_exteriorPower x.property)
+    -- and is then killed by `y`, which has top degree in `Y`.
+    have hvan : ExteriorAlgebra.map (inr K X Y) (ExteriorAlgebra.ι K ξ.2) *
+        ExteriorAlgebra.map (inr K X Y) (y : ExteriorAlgebra K Y) = 0 := by
+      rw [← map_mul, ι_mul_coe_detLine_eq_zero, map_zero]
+    rw [← mul_assoc, hcomm, smul_mul_assoc, mul_assoc, hvan, mul_zero, smul_zero]
 
 /-- **The boundary of a fibre product along the first factor.** Let `p` be a hyperplane in `X`,
 with `α ∘ p.subtype` transverse to `β`, and let `v` be a vector of the fibre product
@@ -548,7 +563,9 @@ theorem rTensor_detLineTransverseEquiv_detLineFiberProductEquiv_left {p : Submod
     (mt mem_range_fiberProductInclusionLeft.1 hv₁)
     (finrank_ker_comp_subtype_coprod_neg_add_one h hp) hgi hhj (detLineFiberProductEquiv h w)
   rw [key, detLineShortExactEquiv_detLineFiberProductEquiv, Submodule.coe_smul, map_smul,
-    mul_smul_comm, Submodule.coe_smul, Submodule.subtype_apply, ι_mul_map_detLineProdEquiv_left]
+    mul_smul_comm, Submodule.coe_smul, Submodule.subtype_apply]
+  -- The component of `v` in `Y` drops out; both sides carry the same sign.
+  rw [ι_mul_map_detLineProdEquiv_left]
   congr 1
   clear key
   induction w using TensorProduct.inductionOn with
@@ -556,13 +573,8 @@ theorem rTensor_detLineTransverseEquiv_detLineFiberProductEquiv_left {p : Submod
   | tmul x y =>
     rw [LinearEquiv.rTensor_tmul, coe_detLineProdEquiv_tmul_eq_mul,
       coe_detLineProdEquiv_tmul_eq_mul, coe_detLineTransverseEquiv, map_mul, map_mul, ← mul_assoc]
-    have hl : p.subtype.prodMap (LinearMap.id : Y →ₗ[K] Y) ∘ₗ inl K p Y =
-        inl K X Y ∘ₗ p.subtype := by
-      ext <;> simp
-    have hr : p.subtype.prodMap (LinearMap.id : Y →ₗ[K] Y) ∘ₗ inr K p Y = inr K X Y := by
-      ext <;> simp
     simp only [← AlgHom.comp_apply, ExteriorAlgebra.map_comp_map]
-    rw [hl, hr]
+    rw [prodMap_comp_inl, prodMap_comp_inr, LinearMap.comp_id]
 
 /-- In the exterior algebra of `X × Y`, a vector `(ξ, η)` times the image of `x ⊗ y` in
 `det (X × Y)`, for `y` the image of an element of `det p` along a subspace `p` of `Y`, is
@@ -579,27 +591,22 @@ private theorem ι_mul_map_detLineProdEquiv_right {p : Submodule K Y} {ξ : X ×
   induction w using TensorProduct.inductionOn with
   | add w w' hw hw' => simp only [map_add, Submodule.coe_add, mul_add, hw, hw', smul_add]
   | tmul x y =>
-    have hξ' : ExteriorAlgebra.ι K ξ = ExteriorAlgebra.map (inl K X Y) (ExteriorAlgebra.ι K ξ.1) +
-        ExteriorAlgebra.map (inr K X Y) (ExteriorAlgebra.ι K ξ.2) := by
-      simp only [ExteriorAlgebra.map_apply_ι, inl_apply, inr_apply, ← map_add, Prod.mk_add_mk,
-        add_zero, zero_add]
-    have hl : (LinearMap.id : X →ₗ[K] X).prodMap p.subtype ∘ₗ inl K X p = inl K X Y := by
-      ext <;> simp
-    have hr : (LinearMap.id : X →ₗ[K] X).prodMap p.subtype ∘ₗ inr K X p =
-        inr K X Y ∘ₗ p.subtype := by
-      ext <;> simp
     rw [coe_detLineProdEquiv_tmul_eq_mul, LinearEquiv.lTensor_tmul,
-      coe_detLineProdEquiv_tmul_eq_mul,
-      coe_detLineTransverseEquiv]
+      coe_detLineProdEquiv_tmul_eq_mul, coe_detLineTransverseEquiv]
     simp only [map_mul]
     simp only [← AlgHom.comp_apply, ExteriorAlgebra.map_comp_map]
-    rw [hl, hr, hξ', add_mul, ← mul_assoc, ← map_mul, ι_mul_coe_detLine_eq_zero, map_zero, zero_mul,
-      zero_add, ← mul_assoc,
-      ExteriorAlgebra.mul_eq_neg_one_pow_smul_mul_of_mem
-        ((inr K X Y).exteriorAlgebra_map_mem_exteriorPower
-          (ExteriorAlgebra.ι_mem_exteriorPower_one ξ.2))
-        ((inl K X Y).exteriorAlgebra_map_mem_exteriorPower x.property),
-      smul_mul_assoc, mul_one, mul_assoc]
+    rw [prodMap_comp_inl, LinearMap.comp_id, prodMap_comp_inr, ι_prod_eq_map_inl_add_map_inr,
+      add_mul, ← mul_assoc]
+    -- The component `ξ.1` is killed by `x`, which has top degree in `X`.
+    have hvan : ExteriorAlgebra.map (inl K X Y) (ExteriorAlgebra.ι K ξ.1) *
+        ExteriorAlgebra.map (inl K X Y) (x : ExteriorAlgebra K X) = 0 := by
+      rw [← map_mul, ι_mul_coe_detLine_eq_zero, map_zero]
+    -- The component `ξ.2` moves past `x` at the sign `(-1) ^ dim X`.
+    have hcomm := ExteriorAlgebra.mul_eq_neg_one_pow_smul_mul_of_mem
+      ((inr K X Y).exteriorAlgebra_map_mem_exteriorPower
+        (ExteriorAlgebra.ι_mem_exteriorPower_one ξ.2))
+      ((inl K X Y).exteriorAlgebra_map_mem_exteriorPower x.property)
+    rw [hvan, zero_mul, zero_add, ← mul_assoc, hcomm, smul_mul_assoc, mul_one, mul_assoc]
 
 /-- **The boundary of a fibre product along the second factor.** Let `p` be a hyperplane in `Y`,
 with `α` transverse to `β ∘ p.subtype`, and let `v` be a vector of the fibre product
@@ -641,10 +648,10 @@ theorem rTensor_detLineTransverseEquiv_detLineFiberProductEquiv_right {p : Submo
       (mt mem_range_fiberProductInclusionRight.1 hv₂)
       (finrank_ker_coprod_neg_comp_subtype_add_one h hp) hgi hhj,
     detLineShortExactEquiv_detLineFiberProductEquiv, Submodule.coe_smul, map_smul, mul_smul_comm,
-    Submodule.coe_smul, Submodule.subtype_apply,
-    ι_mul_map_detLineProdEquiv_right (ξ := (v : X × Y)) (by rwa [Submodule.range_subtype]) hp,
-    map_smul,
-    Submodule.coe_smul, smul_smul, smul_smul, ← pow_add, ← pow_add]
+    Submodule.coe_smul, Submodule.subtype_apply]
+  -- Move the outward vector past `det X`, at the sign `(-1) ^ dim X`, and collect the signs.
+  rw [ι_mul_map_detLineProdEquiv_right (ξ := (v : X × Y)) (by rwa [Submodule.range_subtype]) hp,
+    map_smul, Submodule.coe_smul, smul_smul, smul_smul, ← pow_add, ← pow_add]
   -- The signs agree since `dim Y = dim p + 1`.
   congr 1
   rw [show finrank K Y * finrank K T + (finrank K X + finrank K T) =
