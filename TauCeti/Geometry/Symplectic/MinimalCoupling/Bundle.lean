@@ -78,7 +78,9 @@ nondegeneracy.
 * `CovariantDerivative.mpullback_minimalCouplingForm`,
   `CovariantDerivative.mpullback_zeroSection_minimalCouplingForm`: its pullback along a section,
   and along the zero section.
-* `CovariantDerivative.minimalCouplingForm_zeroSection_apply`: its value along the zero section.
+* `CovariantDerivative.minimalCouplingForm_zeroSection_apply`,
+  `CovariantDerivative.bilinFormAt_minimalCouplingForm_zeroSection`: its value along the zero
+  section.
 * `CovariantDerivative.exists_isOpen_nondegenerate_bilinFormAt_minimalCouplingForm`: it is
   nondegenerate on a neighbourhood of the zero section.
 
@@ -357,6 +359,30 @@ theorem minimalCouplingForm_zeroSection_apply (σ : SmoothTwoForm I M) (x : M)
   ext i
   fin_cases i <;> simp
 
+/-- **The minimal coupling form along the zero section, in the canonical splitting.** For a
+skew-symmetric `Ω_x`, the minimal coupling form pairs two tangent vectors at the zero vector over
+`x` as `σ` pairs their base components plus `Ω_x` pairs their fibre components, in the splitting
+`T_(0_x) V ≅ T_x M × V_x` of `TauCeti.Bundle.zeroSectionTangentEquiv`. -/
+theorem bilinFormAt_minimalCouplingForm_zeroSection (σ : SmoothTwoForm I M) {x : M}
+    (hskew : ∀ a b, Ω x a b = -Ω x b a)
+    (ξ η : TangentSpace (I.prod 𝓘(ℝ, F)) (zeroSection F V x)) :
+    (cov.minimalCouplingForm Ω hΩ σ).bilinFormAt (zeroSection F V x) ξ η =
+      σ.bilinFormAt x (TauCeti.Bundle.zeroSectionTangentEquiv (I := I) x ξ).1
+          (TauCeti.Bundle.zeroSectionTangentEquiv (I := I) x η).1 +
+        Ω x (TauCeti.Bundle.zeroSectionTangentEquiv (I := I) x ξ).2
+          (TauCeti.Bundle.zeroSectionTangentEquiv (I := I) x η).2 := by
+  set e := TauCeti.Bundle.zeroSectionTangentEquiv (I := I) (F := F) (V := V) x
+  have hK (ξ) : (cov.isCovariantDerivativeOn (s := univ)).connector (zeroSection F V x) ξ =
+      (e ξ).2 := IsCovariantDerivativeOn.connector_zeroSection _ x ξ
+  have hπ (ξ : TangentSpace (I.prod 𝓘(ℝ, F)) (zeroSection F V x)) :
+      mfderiv (I.prod 𝓘(ℝ, F)) I TotalSpace.proj (zeroSection F V x) ξ = (e ξ).1 :=
+    (Bundle.mfderiv_proj_apply _ ξ).trans
+      (congrArg Prod.fst (TauCeti.Bundle.zeroSectionTangentEquiv_apply x ξ)).symm
+  rw [SmoothForm.bilinFormAt_apply, SmoothBundleForm.eval₂_apply,
+    minimalCouplingForm_zeroSection_apply cov hΩ, SmoothForm.bilinFormAt_apply,
+    SmoothBundleForm.eval₂_apply, hπ, hπ, hK, hK, hskew (e η).2]
+  ring
+
 /-- **The minimal coupling form is nondegenerate along the zero section.** If `σ` is nondegenerate
 at `x` and `Ω_x` is skew-symmetric and nondegenerate, then the minimal coupling form is
 nondegenerate at the zero vector over `x`. -/
@@ -365,19 +391,8 @@ theorem nondegenerate_bilinFormAt_minimalCouplingForm_zeroSection {σ : SmoothTw
     (hsep : ∀ a, (∀ b, Ω x a b = 0) → a = 0) :
     ((cov.minimalCouplingForm Ω hΩ σ).bilinFormAt (zeroSection F V x)).Nondegenerate := by
   set e := TauCeti.Bundle.zeroSectionTangentEquiv (I := I) (F := F) (V := V) x
-  have hK (ξ) : (cov.isCovariantDerivativeOn (s := univ)).connector (zeroSection F V x) ξ =
-      (e ξ).2 := IsCovariantDerivativeOn.connector_zeroSection _ x ξ
-  have hπ (ξ : TangentSpace (I.prod 𝓘(ℝ, F)) (zeroSection F V x)) :
-      mfderiv (I.prod 𝓘(ℝ, F)) I TotalSpace.proj (zeroSection F V x) ξ = (e ξ).1 :=
-    (Bundle.mfderiv_proj_apply _ ξ).trans
-      (congrArg Prod.fst (TauCeti.Bundle.zeroSectionTangentEquiv_apply x ξ)).symm
   -- Along the zero section the form is `σ` on the base components plus `Ω` on the fibre ones.
-  have hval (ξ η) : (cov.minimalCouplingForm Ω hΩ σ).bilinFormAt (zeroSection F V x) ξ η =
-      σ.bilinFormAt x (e ξ).1 (e η).1 + Ω x (e ξ).2 (e η).2 := by
-    rw [SmoothForm.bilinFormAt_apply, SmoothBundleForm.eval₂_apply,
-      minimalCouplingForm_zeroSection_apply cov hΩ, SmoothForm.bilinFormAt_apply,
-      SmoothBundleForm.eval₂_apply, hπ, hπ, hK, hK, hskew (e η).2]
-    ring
+  have hval := cov.bilinFormAt_minimalCouplingForm_zeroSection hΩ σ hskew
   rw [SmoothForm.nondegenerate_bilinFormAt_iff_ker_eq_bot, LinearMap.ker_eq_bot']
   intro ξ hξ
   have h (η) : σ.bilinFormAt x (e ξ).1 (e η).1 + Ω x (e ξ).2 (e η).2 = 0 := by
