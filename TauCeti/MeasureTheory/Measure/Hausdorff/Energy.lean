@@ -41,12 +41,13 @@ finiteness of energies to the growth of `μ` on balls, and hence to Hausdorff me
 
 ## Main results
 
-* `TauCeti.lowerSemicontinuous_lintegral_edist_rpow`: the potential is lower semicontinuous.
+* `TauCeti.lowerSemicontinuous_lintegral_edist_rpow_neg`: the potential is lower semicontinuous.
 * `TauCeti.hausdorffMeasure_eq_top_of_energy_ne_top`: the energy criterion.
 * `TauCeti.le_dimH_of_energy_ne_top`: its consequence `ENNReal.ofReal s ≤ dimH A`.
-* `TauCeti.lintegral_edist_rpow_le`: the potential bound from a power bound on small balls.
-* `TauCeti.lintegral_lintegral_edist_rpow_le` and `TauCeti.lintegral_lintegral_edist_rpow_ne_top`:
-  the corresponding bound on the energy, and its finiteness for a finite measure and `t < s`.
+* `TauCeti.lintegral_edist_rpow_neg_le`: the potential bound from a power bound on small balls.
+* `TauCeti.lintegral_lintegral_edist_rpow_neg_le` and
+  `TauCeti.lintegral_lintegral_edist_rpow_neg_ne_top`: the corresponding bound on the energy, and
+  its finiteness for a finite measure and `t < s`.
 
 ## References
 
@@ -66,17 +67,18 @@ section PseudoEMetricSpace
 variable {X : Type*} [PseudoEMetricSpace X]
 
 /-- The kernel `y ↦ edist x y ^ (-s)` is continuous. -/
-private lemma continuous_edist_rpow (x : X) (s : ℝ) : Continuous fun y => edist x y ^ (-s) :=
+private lemma continuous_edist_rpow_neg (x : X) (s : ℝ) : Continuous fun y => edist x y ^ (-s) :=
   ENNReal.continuous_rpow_const.comp (continuous_const.edist continuous_id)
 
 variable [MeasurableSpace X] [OpensMeasurableSpace X]
 
 /-- The `s`-potential `x ↦ ∫⁻ y, edist x y ^ (-s) ∂μ` of any measure is lower semicontinuous. -/
-theorem lowerSemicontinuous_lintegral_edist_rpow {μ : Measure X} {s : ℝ} :
+theorem lowerSemicontinuous_lintegral_edist_rpow_neg {μ : Measure X} {s : ℝ} :
     LowerSemicontinuous fun x => ∫⁻ y, edist x y ^ (-s) ∂μ := fun _ =>
-  lowerSemicontinuousAt_lintegral (fun x => (continuous_edist_rpow x s).measurable.aemeasurable)
+  lowerSemicontinuousAt_lintegral (fun x => (continuous_edist_rpow_neg x s).measurable.aemeasurable)
     (Eventually.of_forall fun y => by
-      simpa only [edist_comm] using (continuous_edist_rpow y s).continuousAt.lowerSemicontinuousAt)
+      simpa only [edist_comm] using
+        (continuous_edist_rpow_neg y s).continuousAt.lowerSemicontinuousAt)
 
 end PseudoEMetricSpace
 
@@ -122,7 +124,7 @@ private lemma exists_setLIntegral_closedBall_lt [OpensMeasurableSpace X] {s : �
     {x : X} (hx : ∫⁻ y, edist x y ^ (-s) ∂μ ≠ ∞) {η : ℝ≥0∞} (hη : 0 < η) :
     ∃ n : ℕ, ∫⁻ y in closedEBall x ((n : ℝ≥0∞) + 1)⁻¹, edist x y ^ (-s) ∂μ < η := by
   set k : X → ℝ≥0∞ := fun y => edist x y ^ (-s)
-  have hk : Measurable k := (continuous_edist_rpow x s).measurable
+  have hk : Measurable k := (continuous_edist_rpow_neg x s).measurable
   set f : ℕ → X → ℝ≥0∞ := fun n => (closedEBall x ((n : ℝ≥0∞) + 1)⁻¹).indicator k
   have hf_anti : Antitone f := fun m n hmn =>
     indicator_le_indicator_of_subset (closedEBall_subset_closedEBall
@@ -167,7 +169,7 @@ theorem hausdorffMeasure_eq_top_of_energy_ne_top {A : Set X} (hA : μ A ≠ 0) {
     -- almost every point has finite potential, hence lies in some `E n`
     have hnull : μ (⋃ n, E n)ᶜ = 0 := by
       refine measure_mono_null (fun x hx => ?_) (ae_iff.1 (ae_lt_top
-        lowerSemicontinuous_lintegral_edist_rpow.measurable h))
+        lowerSemicontinuous_lintegral_edist_rpow_neg.measurable h))
       simp only [mem_compl_iff, mem_iUnion, not_exists, E, mem_ofPred_eq, not_le] at hx
       rw [mem_ofPred_eq, lt_top_iff_ne_top, not_not]
       by_contra hxtop
@@ -207,7 +209,7 @@ variable [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X}
 /-- If `μ (closedBall x r) ≤ C * r ^ s` for `0 < r ≤ 1`, where `C ≠ ∞` and `0 ≤ t < s`, then the
 part of the `t`-potential of `μ` at `x` coming from `ball x 1` is at most
 `C * 2 ^ t * (1 - 2 ^ (t - s))⁻¹`. -/
-private lemma setLIntegral_ball_edist_rpow_le {x : X} {C : ℝ≥0∞} (hC : C ≠ ∞) {s t : ℝ}
+private lemma setLIntegral_ball_edist_rpow_neg_le {x : X} {C : ℝ≥0∞} (hC : C ≠ ∞) {s t : ℝ}
     (ht : 0 ≤ t) (hts : t < s)
     (h : ∀ r : ℝ, 0 < r → r ≤ 1 → μ (closedBall x r) ≤ C * ENNReal.ofReal r ^ s) :
     ∫⁻ y in ball x 1, edist x y ^ (-t) ∂μ ≤ C * 2 ^ t * (1 - 2 ^ (t - s))⁻¹ := by
@@ -246,7 +248,7 @@ private lemma setLIntegral_ball_edist_rpow_le {x : X} {C : ℝ≥0∞} (hC : C �
 `μ (closedBall x r) ≤ C * r ^ s` for `0 < r ≤ 1`, then the `t`-potential of `μ` at `x` is at most
 `μ univ + C * 2 ^ t * (1 - 2 ^ (t - s))⁻¹`, a finite bound when `μ` is finite, `C ≠ ∞` and
 `t < s`. -/
-theorem lintegral_edist_rpow_le {x : X} {C : ℝ≥0∞} {s t : ℝ} (ht : 0 ≤ t)
+theorem lintegral_edist_rpow_neg_le {x : X} {C : ℝ≥0∞} {s t : ℝ} (ht : 0 ≤ t)
     (h : ∀ r : ℝ, 0 < r → r ≤ 1 → μ (closedBall x r) ≤ C * ENNReal.ofReal r ^ s) :
     ∫⁻ y, edist x y ^ (-t) ∂μ ≤ μ univ + C * 2 ^ t * (1 - 2 ^ (t - s))⁻¹ := by
   rw [← lintegral_add_compl _ (measurableSet_ball (x := x) (ε := 1)), add_comm]
@@ -269,7 +271,7 @@ theorem lintegral_edist_rpow_le {x : X} {C : ℝ≥0∞} {s t : ℝ} (ht : 0 ≤
   rcases lt_or_ge t s with hts | hst
   · rcases eq_or_ne C ∞ with rfl | hC
     · simp [ENNReal.top_mul, (ENNReal.rpow_pos two_pos ENNReal.ofNat_ne_top).ne']
-    · exact setLIntegral_ball_edist_rpow_le hC ht hts h
+    · exact setLIntegral_ball_edist_rpow_neg_le hC ht hts h
   · -- for `s ≤ t` the right-hand side is `∞`
     have h1 : (1 : ℝ≥0∞) - 2 ^ (t - s) = 0 := tsub_eq_zero_of_le ((ENNReal.one_rpow _).symm.trans_le
       (ENNReal.rpow_le_rpow one_le_two (sub_nonneg.2 hst)))
@@ -278,20 +280,20 @@ theorem lintegral_edist_rpow_le {x : X} {C : ℝ≥0∞} {s t : ℝ} (ht : 0 ≤
 /-- **Energy bound from a power bound on small balls.** If `t ≥ 0` and, at almost every `x`,
 `μ (closedBall x r) ≤ C * r ^ s` for `0 < r ≤ 1`, then the `t`-energy of `μ` is at most
 `μ univ * (μ univ + C * 2 ^ t * (1 - 2 ^ (t - s))⁻¹)`. -/
-theorem lintegral_lintegral_edist_rpow_le {C : ℝ≥0∞} {s t : ℝ} (ht : 0 ≤ t)
+theorem lintegral_lintegral_edist_rpow_neg_le {C : ℝ≥0∞} {s t : ℝ} (ht : 0 ≤ t)
     (h : ∀ᵐ x ∂μ, ∀ r : ℝ, 0 < r → r ≤ 1 → μ (closedBall x r) ≤ C * ENNReal.ofReal r ^ s) :
     ∫⁻ x, ∫⁻ y, edist x y ^ (-t) ∂μ ∂μ ≤
       μ univ * (μ univ + C * 2 ^ t * (1 - 2 ^ (t - s))⁻¹) := by
   rw [mul_comm, ← lintegral_const]
-  exact lintegral_mono_ae (h.mono fun x hx => lintegral_edist_rpow_le ht hx)
+  exact lintegral_mono_ae (h.mono fun x hx => lintegral_edist_rpow_neg_le ht hx)
 
 /-- A finite measure with `μ (closedBall x r) ≤ C * r ^ s` for `0 < r ≤ 1` at almost every `x`,
 where `C ≠ ∞`, has finite `t`-energy for every `0 ≤ t < s`. -/
-theorem lintegral_lintegral_edist_rpow_ne_top [IsFiniteMeasure μ] {C : ℝ≥0∞} (hC : C ≠ ∞)
+theorem lintegral_lintegral_edist_rpow_neg_ne_top [IsFiniteMeasure μ] {C : ℝ≥0∞} (hC : C ≠ ∞)
     {s t : ℝ} (ht : 0 ≤ t) (hts : t < s)
     (h : ∀ᵐ x ∂μ, ∀ r : ℝ, 0 < r → r ≤ 1 → μ (closedBall x r) ≤ C * ENNReal.ofReal r ^ s) :
     ∫⁻ x, ∫⁻ y, edist x y ^ (-t) ∂μ ∂μ ≠ ∞ := by
-  refine ne_top_of_le_ne_top ?_ (lintegral_lintegral_edist_rpow_le ht h)
+  refine ne_top_of_le_ne_top ?_ (lintegral_lintegral_edist_rpow_neg_le ht h)
   have hlt : (2 : ℝ≥0∞) ^ (t - s) < 1 :=
     ENNReal.rpow_lt_one_of_one_lt_of_neg ENNReal.one_lt_two (by linarith)
   have h2 : (2 : ℝ≥0∞) ^ t ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg ht ENNReal.ofNat_ne_top
