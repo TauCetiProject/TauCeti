@@ -39,6 +39,8 @@ characteristic two the idempotent criterion identifies the zeros of the Artin–
   of the other weights is not.
 * `TauCeti.IsLocalRing.sq_add_self_eq_zero_iff`: in characteristic two, `t² + t = 0` exactly
   when `t = 0` or `t = 1`.
+* `TauCeti.IsLocalRing.pow_eq_self_iff`: `x ^ n = x` with `n ≠ 0` exactly when `x = 0` or
+  `x ^ (n - 1) = 1`.
 * `Nat.Coprime.isUnit_natCast`: if a natural number is not a unit, every coprime natural
   number is a unit.
 * `Nat.Prime.exists_natCast_mul_eq_prime_pow`: a nonzero natural number divides a power of a
@@ -181,6 +183,24 @@ theorem IsLocalRing.sq_add_self_eq_zero_iff {R : Type*} [Ring R] [IsLocalRing R]
   constructor
   · exact IsIdempotentElem.eq_zero_or_eq_one_of_isLocalRing
   · rintro (rfl | rfl) <;> simp
+
+/-- Over a local ring, `x ^ n = x` with `n ≠ 0` holds exactly when `x = 0` or `x ^ (n - 1) = 1`,
+that is, when `x` is `0` or a root of unity of order dividing `n - 1`. -/
+theorem IsLocalRing.pow_eq_self_iff {R : Type*} [Ring R] [IsLocalRing R] {n : ℕ} (hn : n ≠ 0)
+    {x : R} : x ^ n = x ↔ x = 0 ∨ x ^ (n - 1) = 1 := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  rw [Nat.succ_sub_one]
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · rcases m with _ | m
+    · exact Or.inr (pow_zero x)
+    have he : IsIdempotentElem (x ^ (m + 1)) := by
+      rw [IsIdempotentElem, ← pow_add, show m + 1 + (m + 1) = m + 1 + 1 + m by lia, pow_add, h,
+        ← pow_succ']
+    refine he.eq_zero_or_eq_one_of_isLocalRing.imp_left fun h0 ↦ ?_
+    rw [← h, pow_succ, h0, zero_mul]
+  · rintro (rfl | h)
+    · exact zero_pow hn
+    · rw [pow_succ, h, one_mul]
 
 end TauCeti
 
