@@ -31,8 +31,11 @@ the intermediate derivatives. The fibre `F` is an arbitrary real Banach space.
 The definition follows `TauCeti.HasWeakLineDerivOn`, the case `n = 1`: completeness of `F` and
 local integrability are part of the definition, and `μ` is an arbitrary measure. Iterated weak
 derivatives are unique almost everywhere on `Ω` (`TauCeti.HasWeakIteratedLineDerivOn.ae_eq`),
-linear, and compose with first-order weak derivatives on either side
-(`TauCeti.HasWeakIteratedLineDerivOn.cons`, `TauCeti.HasWeakIteratedLineDerivOn.snoc`). They are
+linear, commute with continuous linear maps and finite sums
+(`TauCeti.HasWeakIteratedLineDerivOn.clm_comp`, `TauCeti.HasWeakIteratedLineDerivOn.sum`), and
+compose with first-order weak derivatives on either side
+(`TauCeti.HasWeakIteratedLineDerivOn.cons`, `TauCeti.HasWeakIteratedLineDerivOn.snoc`). Conversely,
+the first direction can be peeled off using `TauCeti.HasWeakIteratedLineDerivOn.of_cons`. They are
 multilinear in the directions: those along the words in a finite basis of `E` determine all of them
 (`Module.Basis.hasWeakIteratedLineDerivOn_of_forall`). For an
 additive Haar measure, a `Cⁿ` function on `Ω` has its classical iterated derivative as iterated weak
@@ -55,8 +58,10 @@ distributions and Fourier multipliers.
   `TauCeti.hasWeakIteratedLineDerivOn_one_iff`: orders zero and one.
 * `TauCeti.HasWeakIteratedLineDerivOn.ae_eq`: uniqueness almost everywhere on `Ω`.
 * `TauCeti.HasWeakIteratedLineDerivOn.cons`, `TauCeti.HasWeakIteratedLineDerivOn.snoc`:
-  composition with a first-order weak derivative, and
-  `TauCeti.HasWeakIteratedLineDerivOn.hasWeakLineDerivOn_of_snoc`, its converse.
+  composition with a first-order weak derivative.
+* `TauCeti.HasWeakIteratedLineDerivOn.of_cons` and
+  `TauCeti.HasWeakIteratedLineDerivOn.hasWeakLineDerivOn_of_snoc`: the respective converses,
+  peeling off the first or last direction.
 * `Module.Basis.hasWeakIteratedLineDerivOn_of_forall`: the iterated weak derivatives along the words
   in a finite basis give those along all directions.
 * `ContDiffOn.hasWeakIteratedLineDerivOn_iteratedFDeriv`: a `Cⁿ` function has its classical
@@ -178,6 +183,40 @@ theorem HasWeakIteratedLineDerivOn.cons {u₁ u₂ : E → F} {w : E}
   rw [h₁.integral_lineDeriv_smul_eq_neg_integral_smul,
     h₂.integral_iteratedLineDerivOp_smul_eq_neg_one_pow_smul, pow_succ, mul_neg_one, neg_smul]
 
+/-- **Peeling off the first direction.** If `u₁` is the weak derivative of `u` in direction
+`w`, an iterated weak derivative of `u` along `Fin.cons w v` is an iterated weak derivative of
+`u₁` along `v`. No intermediate derivatives along `v` are required. -/
+theorem HasWeakIteratedLineDerivOn.of_cons {u₁ u₂ : E → F} {w : E}
+    (h₂ : HasWeakIteratedLineDerivOn μ Ω u u₂ (Fin.cons w v))
+    (h₁ : HasWeakLineDerivOn μ Ω u u₁ w) :
+    HasWeakIteratedLineDerivOn μ Ω u₁ u₂ v := by
+  refine ⟨h₂.completeSpace, h₁.locallyIntegrableOn_deriv, h₂.locallyIntegrableOn_deriv,
+    fun φ => ?_⟩
+  have h := h₂.integral_iteratedLineDerivOp_smul_eq_neg_one_pow_smul φ
+  rw [iteratedLineDerivOp_succ_left, Fin.cons_zero, Fin.tail_cons] at h
+  simp_rw [TestFunction.lineDerivOp_apply] at h
+  rw [h₁.integral_lineDeriv_smul_eq_neg_integral_smul, pow_succ, mul_neg_one, neg_smul] at h
+  exact neg_injective h
+
+/-- A continuous real-linear map commutes with iterated weak differentiation. -/
+theorem HasWeakIteratedLineDerivOn.clm_comp {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] [CompleteSpace G] [OpensMeasurableSpace E]
+    (h : HasWeakIteratedLineDerivOn μ Ω u u' v)
+    (L : F →L[ℝ] G) :
+    HasWeakIteratedLineDerivOn μ Ω (fun x => L (u x)) (fun x => L (u' x)) v := by
+  have := h.completeSpace
+  refine ⟨‹CompleteSpace G›, L.locallyIntegrableOn_comp h.locallyIntegrableOn,
+    L.locallyIntegrableOn_comp h.locallyIntegrableOn_deriv, fun φ => ?_⟩
+  calc ∫ x, (∂^{v} φ : 𝓓(Ω, ℝ)) x • L (u x) ∂μ
+      = L (∫ x, (∂^{v} φ : 𝓓(Ω, ℝ)) x • u x ∂μ) := by
+        rw [← L.integral_comp_comm ((∂^{v} φ).integrable_smul h.locallyIntegrableOn)]
+        simp
+    _ = L ((-1 : ℝ) ^ n • ∫ x, (φ : E → ℝ) x • u' x ∂μ) := by
+        rw [h.integral_iteratedLineDerivOp_smul_eq_neg_one_pow_smul φ]
+    _ = (-1 : ℝ) ^ n • ∫ x, (φ : E → ℝ) x • L (u' x) ∂μ := by
+        rw [map_smul, ← L.integral_comp_comm (φ.integrable_smul h.locallyIntegrableOn_deriv)]
+        simp
+
 /-- **An iterated weak derivative followed by a weak directional one.** If `u₁` is the weak
 derivative of `u` along `v` and `u₂` is the weak derivative of `u₁` in the direction `w`, then
 `u₂` is the weak derivative of `u` along `Fin.snoc v w`. -/
@@ -268,6 +307,19 @@ theorem HasWeakIteratedLineDerivOn.sub {u₁ u₁' u₂ u₂' : E → F}
     (h₁ : HasWeakIteratedLineDerivOn μ Ω u₁ u₁' v) (h₂ : HasWeakIteratedLineDerivOn μ Ω u₂ u₂' v) :
     HasWeakIteratedLineDerivOn μ Ω (u₁ - u₂) (u₁' - u₂') v := by
   simpa only [sub_eq_add_neg] using h₁.add h₂.neg
+
+/-- Finite sums commute with iterated weak differentiation. -/
+theorem HasWeakIteratedLineDerivOn.sum {ι : Type*} [CompleteSpace F] {w w' : ι → E → F}
+    (s : Finset ι) (h : ∀ i ∈ s, HasWeakIteratedLineDerivOn μ Ω (w i) (w' i) v) :
+    HasWeakIteratedLineDerivOn μ Ω (fun x => ∑ i ∈ s, w i x)
+      (fun x => ∑ i ∈ s, w' i x) v := by
+  classical
+  simp only [← Finset.sum_apply]
+  induction s using Finset.induction_on with
+  | empty => simpa only [Finset.sum_empty] using hasWeakIteratedLineDerivOn_zero
+  | insert a s ha ih =>
+    simpa only [Finset.sum_insert ha] using
+      (h a (Finset.mem_insert_self a s)).add (ih fun i hi => h i (Finset.mem_insert_of_mem hi))
 
 /-- **Iterated weak derivatives along words in a basis give all of them.** Let `b` be a finite
 basis of `E` and, for every word `i : Fin n → ι`, let `g i` be the weak derivative of `u` along the

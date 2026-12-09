@@ -63,7 +63,9 @@ chart. In the positive end chart this distance is `|φ'_q(s, t) - c_q| = |b_q| e
 (`TauCeti.Floer.norm_equivRealProdCLM_symm_positiveEndChart_sub_endCenter`). Far from the
 punctures, at `|w| ≥ 4`, translating by `c ∈ [0, 1]` changes the weight by at most a factor `8`
 (`TauCeti.Floer.cylindricalWeight_add_le`), so energies measured in the end chart of the output
-end and in its translate by `c` are comparable.
+end and in its translate by `c` are comparable; as `w → ∞`, translating by any `v` changes it by a
+factor tending to `1`
+(`TauCeti.Floer.tendsto_sqrt_cylindricalWeight_div_sqrt_cylindricalWeight_add`).
 
 ## References
 
@@ -289,6 +291,53 @@ theorem cylindricalWeight_add_le {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {
     rw [← div_eq_mul_inv, inv_le_comm₀ (by positivity) (by positivity), inv_div]
     nlinarith
   linarith
+
+open Filter Topology in
+/-- **Far out, a translation barely changes the cylindrical weight.** For every `v`, the ratio
+`√ρ(z) / √ρ(z + v)` of the cylindrical weight tends to `1` as `z → ∞`: in complex notation both
+`|z|² ρ(z)` and `|z|² ρ(z + v)` tend to `2`. -/
+theorem tendsto_sqrt_cylindricalWeight_div_sqrt_cylindricalWeight_add (v : ℝ × ℝ) :
+    Tendsto (fun z ↦ √(cylindricalWeight z) / √(cylindricalWeight (z + v)))
+      (cocompact (ℝ × ℝ)) (𝓝 1) := by
+  set e : (ℝ × ℝ) ≃L[ℝ] ℂ := Complex.equivRealProdCLM.symm
+  have he : Tendsto e (cocompact (ℝ × ℝ)) (Bornology.cobounded ℂ) := by
+    rw [Metric.cobounded_eq_cocompact, ← e.toHomeomorph.map_cocompact]
+    exact tendsto_map
+  have hinv : Tendsto (fun z ↦ (e z)⁻¹) (cocompact (ℝ × ℝ)) (𝓝 0) :=
+    tendsto_inv₀_cobounded.comp he
+  have hne : ∀ᶠ z in cocompact (ℝ × ℝ), e z ≠ 0 :=
+    he.eventually (Bornology.eventually_ne_cobounded 0)
+  -- `|Z|² / |Z + a|² → 1`, since `Z + a = Z (1 + a / Z)`.
+  have key (a : ℂ) : Tendsto (fun z ↦ Complex.normSq (e z) * (Complex.normSq (e z + a))⁻¹)
+      (cocompact (ℝ × ℝ)) (𝓝 1) := by
+    have hc : Continuous fun w : ℂ ↦ Complex.normSq (1 + a * w) :=
+      Complex.continuous_normSq.comp (continuous_const.add (continuous_const.mul continuous_id))
+    have h := ((hc.tendsto 0).comp hinv).inv₀ (by simp)
+    simp only [mul_zero, add_zero, map_one, inv_one] at h
+    refine h.congr' (hne.mono fun z hz ↦ ?_)
+    have hz' : Complex.normSq (e z) ≠ 0 := by simpa using hz
+    simp only [Function.comp_apply]
+    rw [show e z + a = e z * (1 + a * (e z)⁻¹) by field_simp, map_mul, mul_inv,
+      ← mul_assoc, mul_inv_cancel₀ hz', one_mul]
+  -- `|Z|² ρ(z + w) → 2`.
+  have hρ (w : ℝ × ℝ) : Tendsto (fun z ↦ Complex.normSq (e z) * cylindricalWeight (z + w))
+      (cocompact (ℝ × ℝ)) (𝓝 2) := by
+    have h := (key (e w)).add (key (e w - 1))
+    rw [one_add_one_eq_two] at h
+    refine h.congr fun z ↦ ?_
+    have hzw : Complex.equivRealProdCLM.symm (z + w) = e z + e w := map_add e z w
+    rw [cylindricalWeight_apply, hzw, mul_add, add_sub_assoc]
+  have h0 := hρ 0
+  simp only [add_zero] at h0
+  have h2 : (0 : ℝ) < √2 := by positivity
+  have hdiv := ((Real.continuous_sqrt.tendsto 2).comp h0).div
+    ((Real.continuous_sqrt.tendsto 2).comp (hρ v)) h2.ne'
+  rw [div_self h2.ne'] at hdiv
+  refine hdiv.congr' (hne.mono fun z hz ↦ ?_)
+  have hz' : √(Complex.normSq (e z)) ≠ 0 := Real.sqrt_ne_zero'.2 (Complex.normSq_pos.2 hz)
+  simp only [Pi.div_apply, Function.comp_apply]
+  rw [Real.sqrt_mul (Complex.normSq_nonneg _), Real.sqrt_mul (Complex.normSq_nonneg _),
+    mul_div_mul_left _ _ hz']
 
 /-- **The weight on the ends, from above.** On the part `±s ≥ 0` of the end `q`, the squared
 distance `|w - c_q|²` to the center of the end is at most `5` times the inverse of the cylindrical

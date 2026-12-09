@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.IntegralLattice.Isometry.Group
 public import TauCeti.LinearAlgebra.IntegralLattice.Norm
 public import TauCeti.LinearAlgebra.IntegralLattice.Scaling
+public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Reflection
 import Mathlib.LinearAlgebra.RootSystem.OfBilinear
 public import TauCeti.LinearAlgebra.Reflection
 
@@ -29,7 +30,11 @@ norm `-2`, these are the reflections that occur.
 The construction works for indefinite and degenerate lattices as well as positive definite
 ones. We give its ambient and integral action, involutivity, fixed-vector criterion, and
 transport under lattice isometries. In particular, conjugation carries a root reflection
-to the reflection in the image root.
+to the reflection in the image root. As elements of the orthogonal group of the rational norm form,
+the reflections in vectors of norm `2` and `-2` are the orthogonal reflections
+`QuadraticMap.reflectionOrthogonal` in those vectors
+(`TauCeti.IntegralLattice.Isometry.toOrthogonalGroup_rootReflection` and
+`TauCeti.IntegralLattice.Isometry.toOrthogonalGroup_negRootReflection`).
 
 The underlying linear equivalence is Mathlib's `Module.reflection`; preservation of the
 bilinear form uses `LinearMap.IsReflective.isOrthogonal_reflection`.
@@ -215,6 +220,37 @@ theorem negRootReflection_apply_eq_self_iff (x : L) (hx : L.integralNorm x = -2)
     negRootReflection x hx y = y ↔ L.form x y = 0 := by
   rw [negRootReflection, Isometry.ofSmul_apply, rootReflection_apply_eq_self_iff, smul_form]
   simp
+
+/-! ### Root reflections as orthogonal reflections -/
+
+/-- The orthogonal reflection of the rational norm form in a vector `x` of nonzero norm is
+`y ↦ y - (2 B(x, y) / B(x, x)) • x`. -/
+theorem reflection_norm_apply (x : V) [Invertible (L.norm x)] (y : V) :
+    QuadraticMap.reflection L.norm x y = y - (2 * L.form x y / L.form x x) • x := by
+  rw [QuadraticMap.reflection_apply_eq_sub_div, norm_def,
+    LinearMap.BilinMap.polar_toQuadraticMap, LinearMap.BilinMap.toQuadraticMap_apply,
+    L.isSymm.eq y x, two_mul]
+
+/-- A root reflection is the orthogonal reflection of the rational norm form in the root. -/
+theorem Isometry.toOrthogonalGroup_rootReflection (x : L) (hx : L.integralNorm x = 2)
+    [Invertible (L.norm x)] :
+    Isometry.toOrthogonalGroup L (rootReflection x hx) =
+      QuadraticMap.reflectionOrthogonal L.norm (x : V) := by
+  have hxx : L.form x x = 2 := by
+    rw [← L.norm_apply, ← L.integralNorm_cast, hx, Int.cast_ofNat]
+  ext y
+  simp [reflection_norm_apply, rootReflection_apply, hxx]
+
+/-- The reflection in a vector of norm `-2` is the orthogonal reflection of the rational norm form
+in that vector. -/
+theorem Isometry.toOrthogonalGroup_negRootReflection (x : L) (hx : L.integralNorm x = -2)
+    [Invertible (L.norm x)] :
+    Isometry.toOrthogonalGroup L (negRootReflection x hx) =
+      QuadraticMap.reflectionOrthogonal L.norm (x : V) := by
+  have hxx : L.form x x = -2 := by
+    rw [← L.norm_apply, ← L.integralNorm_cast, hx, Int.cast_neg, Int.cast_ofNat]
+  ext y
+  simp [reflection_norm_apply, negRootReflection_apply, hxx, div_neg]
 
 /-- Lattice isometries intertwine the reflections in a root and in its image. -/
 theorem Isometry.map_rootReflection (e : Isometry L M) (x : L)

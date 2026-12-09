@@ -65,6 +65,9 @@ antisymmetric kernel, expressing it as the negative pairing of its row sums with
 `Finset.prod_eq_one_or_neg_one`: a finite product of elements each equal to `1` or `-1` is
 `1` or `-1`.
 
+`Finset.prod_ne_one_iff_eq_neg_one`: when `-1 ≠ 1`, such a product differs from `1` exactly when
+it equals `-1`.
+
 ## Extracting exponents from products of powers
 
 `Finset.eq_of_prod_pow_mul_eq`: over an additively torsion-free commutative ring, if
@@ -210,6 +213,14 @@ theorem prod_eq_one_or_neg_one {ι M : Type*} [CommMonoid M] [HasDistribNeg M]
   prod_induction f (fun x ↦ x = 1 ∨ x = -1)
     (fun _ _ ha hb ↦ by rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> simp)
     (Or.inl rfl) hf
+
+/-- A finite product of elements each equal to `1` or `-1` differs from `1` exactly when it equals
+`-1`, provided `-1 ≠ 1`. -/
+theorem prod_ne_one_iff_eq_neg_one {ι M : Type*} [CommMonoid M] [HasDistribNeg M]
+    {s : Finset ι} {f : ι → M} (hf : ∀ i ∈ s, f i = 1 ∨ f i = -1) (h : (-1 : M) ≠ 1) :
+    ∏ i ∈ s, f i ≠ 1 ↔ ∏ i ∈ s, f i = -1 := by
+  have := prod_eq_one_or_neg_one s hf
+  grind
 
 /-- Over an additively torsion-free commutative ring, if
 `(∏ b, x b ^ u b) * r = (∏ b, x b ^ w b) * r` for every `x : ι → R` and `r ≠ 0`, then

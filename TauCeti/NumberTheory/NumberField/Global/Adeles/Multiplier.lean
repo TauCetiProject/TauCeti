@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.Lattice
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 import TauCeti.Algebra.Algebra.Subalgebra.Span
 import TauCeti.LinearAlgebra.Matrix.Range
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Denominator
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
@@ -92,7 +93,8 @@ variable {E : Type*} [Field E] [NumberField E] {n : Type*} [Fintype n] [Decidabl
 theorem exists_isSaturating (g : GL n 𝔸ᶠ[E]) :
     ∃ u : GL n 𝔸ᶠ[E], IsSaturating (integralAdeles (𝓞 E) E) g u := by
   -- An integer `N₀ ≠ 0` with `N₀ g` integral.
-  obtain ⟨N₀, hN₀, hN₀g⟩ := exists_natCast_mul_mem_matrix (g : Matrix n n 𝔸ᶠ[E])
+  obtain ⟨N₀, hN₀, hN₀g⟩ :=
+    exists_natCast_mul_forall_mem_integralAdeles (Function.uncurry (g : Matrix n n 𝔸ᶠ[E]))
   replace hN₀ : (N₀ : E) ≠ 0 := Nat.cast_ne_zero.2 hN₀
   -- The lattice `Ôⁿ + gᵀ Ôⁿ` lies in `N₀⁻¹ Ôⁿ`, the column span of `b = N₀⁻¹ · 1`.
   let t : 𝔸ᶠ[E]ˣ := (hN₀.isUnit.map (algebraMap E 𝔸ᶠ[E])).unit
@@ -111,7 +113,7 @@ theorem exists_isSaturating (g : GL n 𝔸ᶠ[E]) :
     · rcases eq_or_ne i j with rfl | hij
       · simp
       · simp [hij]
-    · exact hN₀g j i
+    · exact hN₀g (j, i)
   have hM_open : IsOpen (M : Set (n → 𝔸ᶠ[E])) :=
     Submodule.isOpen_mono le_sup_left (by simpa using isOpen_span_col (1 : GL n 𝔸ᶠ[E]))
   obtain ⟨a, ha, -⟩ := exists_mul_span_col_eq b hM

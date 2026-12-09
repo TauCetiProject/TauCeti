@@ -274,6 +274,11 @@ lemma tangentSpaceMap_comp {A B C : AbelianVariety K} (f : A ⟶ B) (g : B ⟶ C
         (stalkMapZeroPoint f).hom (stalkMapZeroPoint g).hom m)
   rw [h]
 
+/-- The differential of a composite, applied to a tangent vector. -/
+lemma tangentSpaceMap_comp_apply {A B C : AbelianVariety K} (f : A ⟶ B) (g : B ⟶ C)
+    (v : A.TangentSpace) : tangentSpaceMap (f ≫ g) v = tangentSpaceMap g (tangentSpaceMap f v) := by
+  rw [tangentSpaceMap_comp, LinearMap.comp_apply]
+
 end AbelianVariety
 
 end AlgebraicGeometry

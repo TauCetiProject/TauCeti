@@ -42,6 +42,7 @@ commutes with it; this is the reduction map used to define congruence level subg
 ## Main definitions
 
 * `TauCeti.GSp l R`: the symplectic similitude group, as a subgroup of `GL (l ⊕ l) R`.
+* `TauCeti.GSp.ofMatrix`: the similitude given by a matrix `A` with `A J Aᵀ = c • J`.
 * `TauCeti.GSp.multiplier`: the similitude multiplier `GSp l R →* Rˣ`, for nonempty `l`.
 * `TauCeti.GSp.siegelCocharacter`: the cocharacter `c ↦ diag(1, c)`, a section of the multiplier.
 * `TauCeti.GSp.map`: the morphism induced by a ring morphism of value rings.
@@ -152,6 +153,23 @@ theorem mem_iff_mul_J_mul_transpose_eq_neg_apply_smul (i : l) {M : GL (l ⊕ l) 
   rw [hc]
   simp [Matrix.J]
 
+/-- **A similitude from a matrix**: a matrix `A` with `A J Aᵀ = c • J` for a unit `c` is
+invertible, with inverse `-c⁻¹ • J Aᵀ J`, so it is an element of the similitude group. -/
+noncomputable def ofMatrix (A : Matrix (l ⊕ l) (l ⊕ l) R) (c : Rˣ)
+    (h : A * J l R * Aᵀ = (c : R) • J l R) : GSp l R :=
+  ⟨GeneralLinearGroup.mk'' A <| isUnit_det_of_right_inverse
+    (B := -((c⁻¹ : Rˣ) : R) • (J l R * Aᵀ * J l R)) (by
+      rw [Matrix.mul_smul, ← Matrix.mul_assoc, ← Matrix.mul_assoc, h, Matrix.smul_mul, J_squared,
+        smul_smul]
+      simp), c, h⟩
+
+/-- The underlying matrix of `TauCeti.GSp.ofMatrix A c h` is `A`. -/
+@[simp]
+theorem coe_ofMatrix (A : Matrix (l ⊕ l) (l ⊕ l) R) (c : Rˣ)
+    (h : A * J l R * Aᵀ = (c : R) • J l R) :
+    ((ofMatrix A c h : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) = A :=
+  (rfl)
+
 variable (l R) in
 /-- Every symplectic matrix is a similitude, with multiplier `1`. -/
 theorem GLSymplectic_le_GSp : GLSymplectic l R ≤ GSp l R :=
@@ -210,6 +228,13 @@ theorem multiplier_eq_iff {M : GSp l R} {c : Rˣ} :
           ((M : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R)ᵀ = (c : R) • J l R := by
   refine ⟨fun h ↦ h ▸ mul_J_mul_transpose M, fun h ↦ Units.ext ?_⟩
   exact eq_of_mul_J_mul_transpose_eq (mul_J_mul_transpose M) h
+
+/-- The multiplier of `TauCeti.GSp.ofMatrix A c h` is `c`. -/
+@[simp]
+theorem multiplier_ofMatrix (A : Matrix (l ⊕ l) (l ⊕ l) R) (c : Rˣ)
+    (h : A * J l R * Aᵀ = (c : R) • J l R) :
+    multiplier l R (ofMatrix A c h) = c :=
+  multiplier_eq_iff.2 h
 
 /-- **The inverse of a similitude**: `γ⁻¹ = -c(γ)⁻¹ • J γᵀ J`. -/
 theorem coe_inv_eq_neg_smul_J_mul_transpose_mul_J (M : GSp l R) :
