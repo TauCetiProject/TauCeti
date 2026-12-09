@@ -120,14 +120,14 @@ theorem mkAlgHom_e_mem_gradedPiece (i : Fin n → I) :
   mkAlgHom_mem_gradedPiece (e_mem_gradedPiece P i)
 
 /-- A coloured cyclotomic dot has degree `2d_(iᵣ)`. -/
-theorem mkAlgHom_y_mul_e_mem_gradedPiece (r : Fin n) (i : Fin n → I) :
+theorem mkAlgHom_y_mul_mkAlgHom_e_mem_gradedPiece (r : Fin n) (i : Fin n → I) :
     mkAlgHom (Λ := Λ) (y (P := P) r) * mkAlgHom (e i) ∈
       gradedPiece P n Λ (2 * A.symmetrizer (i r)) := by
   rw [← map_mul]
   exact mkAlgHom_mem_gradedPiece (y_mul_e_mem_gradedPiece P r i)
 
 /-- A coloured cyclotomic crossing has the same degree as its ambient crossing. -/
-theorem mkAlgHom_psi_mul_e_mem_gradedPiece (r : Fin (n - 1)) (i : Fin n → I) :
+theorem mkAlgHom_psi_mul_mkAlgHom_e_mem_gradedPiece (r : Fin (n - 1)) (i : Fin n → I) :
     mkAlgHom (Λ := Λ) (psi (P := P) r) * mkAlgHom (e i) ∈
       gradedPiece P n Λ (A.crossingDegree (i ⟨r, by omega⟩) (i ⟨r + 1, by omega⟩)) := by
   rw [← map_mul]
@@ -156,8 +156,11 @@ variable {B : Type*} [Semiring B] [Algebra k B] {ℬ : ℤ → Submodule k B} [G
 quotient map. -/
 @[ext high]
 theorem gradedAlgHom_ext {f g : gradedPiece P n Λ →ₐᵍ[k] ℬ}
-    (h : f.comp mkGradedAlgHom = g.comp mkGradedAlgHom) : f = g :=
-  GradedAlgHom.coe_toAlgHom_injective (hom_ext (congrArg GradedAlgHom.toAlgHom h))
+    (h : f.comp mkGradedAlgHom = g.comp mkGradedAlgHom) : f = g := by
+  apply GradedAlgHom.coe_toAlgHom_injective
+  apply hom_ext
+  simpa only [GradedAlgHom.comp_toAlgHom, mkGradedAlgHom_toAlgHom] using
+    congrArg GradedAlgHom.toAlgHom h
 
 variable (f : QuiverHeckeAlgebra.gradedPiece P n →ₐᵍ[k] ℬ)
   (h : ∀ (r : Fin n) (_ : (r : ℕ) = 0) (i : Fin n → I),
@@ -186,6 +189,7 @@ theorem liftGraded_mkAlgHom (a : QuiverHeckeAlgebra P n) :
 @[simp]
 theorem liftGraded_comp_mkGradedAlgHom : (liftGraded f h).comp mkGradedAlgHom = f := by
   apply GradedAlgHom.coe_toAlgHom_injective
+  rw [GradedAlgHom.comp_toAlgHom, liftGraded_toAlgHom, mkGradedAlgHom_toAlgHom]
   exact lift_comp_mkAlgHom f.toAlgHom h
 
 /-- The graded factorization through the cyclotomic quotient is unique. -/
