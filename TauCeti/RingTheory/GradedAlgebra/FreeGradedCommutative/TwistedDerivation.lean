@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Matrix.Mul
+public import Mathlib.Data.Matrix.Basic
+import Mathlib.LinearAlgebra.Matrix.Block
+public import TauCeti.RingTheory.Derivation.TwistedLeibniz
 public import TauCeti.RingTheory.GradedAlgebra.FreeGradedCommutative
 import Mathlib.Tactic.FinCases
 
@@ -19,10 +21,9 @@ relations. The existence argument applies the native free-algebra lift to the
 upper triangular matrices with diagonal entries `φ (x i), ψ (x i)` and upper
 right entry `b i`, then reads off that entry.
 
-No new derivation carrier is defined. The two algebra maps may be different;
-the construction does not assume graded, commutative or finite-dimensional `B`.
-This supplies an algebraic extension step for the differential constructions in
-RationalHomotopyModels §1.3; degree and square-zero conditions are separate.
+The two algebra maps may be different and the target algebra may be noncommutative.
+The construction builds derivations and differentials from their values on free generators;
+degree and square-zero conditions are handled separately.
 -/
 
 public section
@@ -34,40 +35,8 @@ section Uniqueness
 variable {K A B : Type*} [CommRing K] [Ring A] [Algebra K A]
   [Ring B] [Algebra K B]
 
-private theorem twisted_map_one (φ ψ : A →ₐ[K] B) (D : A →ₗ[K] B)
-    (hl : ∀ a c, D (a * c) = φ a * D c + D a * ψ c) : D 1 = 0 := by
-  have h : D 1 + 0 = D 1 + D 1 := by simpa using hl 1 1
-  exact (add_left_cancel h).symm
-
-private theorem twisted_ext (φ ψ : A →ₐ[K] B) {D E : A →ₗ[K] B}
-    (hD : ∀ a c, D (a * c) = φ a * D c + D a * ψ c)
-    (hE : ∀ a c, E (a * c) = φ a * E c + E a * ψ c)
-    {S : Set A} (hS : Algebra.adjoin K S = ⊤) (hgen : ∀ a ∈ S, D a = E a) : D = E := by
-  apply LinearMap.ext
-  intro a
-  suffices ∀ a ∈ Algebra.adjoin K S, D a = E a from this a (hS ▸ Algebra.mem_top)
-  intro a ha
-  induction ha using Algebra.adjoin_induction with
-  | mem a ha => exact hgen a ha
-  | algebraMap r =>
-    rw [Algebra.algebraMap_eq_smul_one, map_smul, map_smul,
-      twisted_map_one φ ψ D hD, twisted_map_one φ ψ E hE]
-  | add a c _ _ ha hc => rw [map_add, map_add, ha, hc]
-  | mul a c _ _ ha hc => rw [hD, hE, ha, hc]
-
 private def upper (a b c : B) : Matrix (Fin 2) (Fin 2) B :=
   Matrix.of fun i j => if i = 0 then if j = 0 then a else b else if j = 0 then 0 else c
-
-private theorem lower_left_zero (F : A →ₐ[K] Matrix (Fin 2) (Fin 2) B)
-    {S : Set A} (hS : Algebra.adjoin K S = ⊤) (hgen : ∀ a ∈ S, F a 1 0 = 0) :
-    ∀ a, F a 1 0 = 0 := by
-  suffices ∀ a ∈ Algebra.adjoin K S, F a 1 0 = 0 from fun a => this a (hS ▸ Algebra.mem_top)
-  intro a ha
-  induction ha using Algebra.adjoin_induction with
-  | mem a ha => exact hgen a ha
-  | algebraMap r => simp [Algebra.algebraMap_eq_smul_one]
-  | add a c _ _ ha hc => simp [map_add, ha, hc]
-  | mul a c _ _ ha hc => simp [map_mul, Matrix.mul_apply, Fin.sum_univ_two, ha, hc]
 
 private def diagonalHom (F : A →ₐ[K] Matrix (Fin 2) (Fin 2) B)
     (hF : ∀ a, F a 1 0 = 0) (i : Fin 2) : A →ₐ[K] B where
@@ -93,6 +62,12 @@ variable {K A B ι : Type*} [CommRing K] [Invertible (2 : K)]
   {𝒜 : ℤ → Submodule K A} {x : ι → A} {deg : ι → ℕ}
 
 omit [Invertible (2 : K)] in
+private theorem map_x_mul_x (hx : IsFreeGradedCommutative 𝒜 x deg)
+    (f : A →ₐ[K] B) (i j : ι) :
+    f (x i) * f (x j) = ((deg i : ℤ) * deg j).negOnePow • (f (x j) * f (x i)) := by
+  simpa only [map_mul, Units.smul_def, map_zsmul] using congrArg f (hx.mul_comm i j)
+
+omit [Invertible (2 : K)] in
 private theorem upper_comm (hx : IsFreeGradedCommutative 𝒜 x deg)
     (φ ψ : A →ₐ[K] B) (b : ι → B)
     (hb : ∀ i j, φ (x i) * b j + b i * ψ (x j) =
@@ -100,12 +75,8 @@ private theorem upper_comm (hx : IsFreeGradedCommutative 𝒜 x deg)
     upper (φ (x i)) (b i) (ψ (x i)) * upper (φ (x j)) (b j) (ψ (x j)) =
       ((deg i : ℤ) * deg j).negOnePow •
         (upper (φ (x j)) (b j) (ψ (x j)) * upper (φ (x i)) (b i) (ψ (x i))) := by
-  have hφ : φ (x i) * φ (x j) =
-      ((deg i : ℤ) * deg j).negOnePow • (φ (x j) * φ (x i)) := by
-    simpa only [map_mul, Units.smul_def, map_zsmul] using congrArg φ (hx.mul_comm i j)
-  have hψ : ψ (x i) * ψ (x j) =
-      ((deg i : ℤ) * deg j).negOnePow • (ψ (x j) * ψ (x i)) := by
-    simpa only [map_mul, Units.smul_def, map_zsmul] using congrArg ψ (hx.mul_comm i j)
+  have hφ := map_x_mul_x hx φ i j
+  have hψ := map_x_mul_x hx ψ i j
   ext r c
   fin_cases r <;> fin_cases c <;>
     simp [upper, Matrix.mul_apply, Fin.sum_univ_two, hφ, hψ, hb i j]
@@ -121,26 +92,30 @@ theorem existsUnique_twistedLeibniz (hx : IsFreeGradedCommutative 𝒜 x deg)
   let u i := upper (φ (x i)) (b i) (ψ (x i))
   let F := hx.lift u (upper_comm hx φ ψ b hb)
   have hFx (i : ι) : F (x i) = u i := hx.lift_x u _ i
-  have hF : ∀ a, F a 1 0 = 0 := lower_left_zero F hx.adjoin_range_eq_top (by
-    rintro a ⟨i, rfl⟩
-    simp [hFx, u, upper])
+  have htri : (⊤ : Subalgebra K A).map F ≤
+      Matrix.blockTriangularSubalgebra K B (id : Fin 2 → Fin 2) := by
+    rw [← hx.adjoin_range_eq_top, AlgHom.map_adjoin]
+    refine Algebra.adjoin_le ?_
+    rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
+    change ∀ r c : Fin 2, c < r → F (x i) r c = 0
+    intro r c hrc
+    fin_cases r <;> fin_cases c <;> simp_all [u, upper]
+  have hF (a : A) : F a 1 0 = 0 :=
+    htri ⟨a, Algebra.mem_top, rfl⟩ (show (0 : Fin 2) < 1 by decide)
   have hφ : diagonalHom F hF 0 = φ := hx.algHom_ext fun i => by
     simp [diagonalHom, hFx, u, upper]
   have hψ : diagonalHom F hF 1 = ψ := hx.algHom_ext fun i => by
     simp [diagonalHom, hFx, u, upper]
   have hφa (a : A) : F a 0 0 = φ a := AlgHom.congr_fun hφ a
   have hψa (a : A) : F a 1 1 = ψ a := AlgHom.congr_fun hψ a
-  let D : A →ₗ[K] B :=
-    { toFun a := F a 0 1
-      map_add' a c := by simp
-      map_smul' r a := by simp }
-  have hDx (i : ι) : D (x i) = b i := by simp [D, hFx, u, upper]
+  let D : A →ₗ[K] B := (Matrix.entryLinearMap K B 0 1) ∘ₗ F.toLinearMap
+  have hDx (i : ι) : D (x i) = b i := by
+    simp [D, hFx, u, upper]
   have hD (a c : A) : D (a * c) = φ a * D c + D a * ψ c := by
-    -- Evaluate the matrix product at its upper-right entry.
-    change F (a * c) 0 1 = φ a * F c 0 1 + F a 0 1 * ψ c
-    simp only [map_mul, Matrix.mul_apply, Fin.sum_univ_two, hφa, hψa]
+    simp only [D, LinearMap.comp_apply, Matrix.entryLinearMap_apply,
+      AlgHom.toLinearMap_apply, map_mul, Matrix.mul_apply, Fin.sum_univ_two, hφa, hψa]
   refine ⟨D, ⟨hDx, hD⟩, fun E hE => ?_⟩
-  exact twisted_ext φ ψ hE.2 hD hx.adjoin_range_eq_top (by
+  exact eq_of_twistedLeibniz_of_adjoin_eq_top φ ψ hE.2 hD hx.adjoin_range_eq_top (by
     rintro a ⟨i, rfl⟩
     exact (hE.1 i).trans (hDx i).symm)
 
