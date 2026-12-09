@@ -10,7 +10,9 @@ public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Finran
 import TauCeti.LinearAlgebra.Exact
 import TauCeti.RepresentationTheory.Dual
 import TauCeti.RepresentationTheory.FDRep.Basic
+import TauCeti.RepresentationTheory.FDRep.Dual
 import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Universal
+import TauCeti.RepresentationTheory.Rep.Dual
 
 /-!
 # Contragredient duality on the Grothendieck ring of a group algebra
@@ -23,11 +25,12 @@ for finite-dimensional `V`, the descended map is an involutive ring automorphism
 `TauCeti.groupAlgebraDualK0` sending `[V]` to `[V^*]`.
 
 The duality preserves the virtual dimension `TauCeti.finrankK0` and commutes with restriction
-`TauCeti.resK0` to a subgroup.
+`TauCeti.resK0` along a homomorphism of finite groups.
 
-This file is support for §3.1 of the `ModularCharactersAndBlocks` roadmap: it supplies the
-dual-`K₀` input to the pairing machinery around `projectiveModuleCharacter`. It is not itself a
-roadmap headline.
+The duality is the `G₀`-level input to the tensor-dual pairing
+`Hom_{k[G]}(P, U) ≅ Hom_{k[G]}(P ⊗ U^*, k)` used for projective characters: dualising a
+representation and commuting duality with restriction are what let the pairing be computed
+on classes in `G₀(k[G])`.
 
 This file is ported from PaperLib, file
 `PaperLib/RepresentationTheory/GrothendieckGroup/FrobeniusReciprocity.lean` of
@@ -43,7 +46,7 @@ released under the Apache 2.0 license.
 * `TauCeti.groupAlgebraDualK0_involutive`, `TauCeti.groupAlgebraDualK0_apply_apply` and
   `TauCeti.groupAlgebraDualK0_symm`: the duality is self-inverse.
 * `TauCeti.finrankK0_groupAlgebraDualK0`: the duality preserves virtual dimension.
-* `TauCeti.resK0_groupAlgebraDualK0`: restriction to a subgroup commutes with the duality.
+* `TauCeti.resK0_groupAlgebraDualK0`: restriction commutes with the duality.
 -/
 
 public section
@@ -65,45 +68,6 @@ private theorem hom_ext_fdRep_of {H : Type u} [Group H] [Finite H] {A : Type*} [
       f (fdRepK0RingEquiv k H (ExactK0.of.{u} V)) = g (fdRepK0RingEquiv k H (ExactK0.of.{u} V))) :
     f = g :=
   hom_ext_fdRep fun V ↦ by simpa only [← fdRepK0RingEquiv_of] using h V
-
-private noncomputable def fdRepDualObj (V : FDRep k G) : FDRep k G :=
-  FDRep.of (_root_.Representation.dual V.ρ)
-
-private noncomputable def reprEvalEquiv {V : Type u} [AddCommGroup V] [Module k V]
-    [FiniteDimensional k V] (ρ : _root_.Representation k G V) : ρ.Equiv ρ.dual.dual :=
-  .mk (Module.evalEquiv k V) fun g ↦ LinearMap.ext fun v ↦ LinearMap.ext fun f ↦ by
-    simp [_root_.Representation.dual_apply, Module.Dual.transpose_apply]
-
-omit [Finite G] in
-private theorem shortExact_fdRepDual {S : ShortComplex (FDRep k G)} (hS : S.ShortExact) :
-    ∃ T : ShortComplex (FDRep k G),
-      T.X₁ = fdRepDualObj S.X₃ ∧ T.X₂ = fdRepDualObj S.X₂ ∧ T.X₃ = fdRepDualObj S.X₁ ∧
-        T.ShortExact := by
-  let F : FDRep k G ⥤ ModuleCat k :=
-    Action.forget (FGModuleCat k) G ⋙ forget₂ (FGModuleCat k) (ModuleCat k)
-  have hSF : (S.map F).ShortExact := hS.map_of_exact F
-  have hfg_ex : Function.Exact S.f.hom.hom.hom S.g.hom.hom.hom :=
-    (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp hSF.exact
-  let mkDual {A B : FDRep k G} (h : A ⟶ B) : fdRepDualObj B ⟶ fdRepDualObj A :=
-    FDRep.forget₂HomLinearEquiv _ _ <| Rep.ofHom
-      ({ toLinearMap := h.hom.hom.hom.dualMap
-         isIntertwining' := fun x ↦ LinearMap.ext fun φ ↦ LinearMap.ext fun v ↦ by
-           simpa [_root_.Representation.dual_apply, Module.Dual.transpose_apply] using
-             (congrArg φ (LinearMap.congr_fun (FDRep.hom_hom_hom_comm h x⁻¹) v)).symm } :
-        (_root_.Representation.dual B.ρ).IntertwiningMap (_root_.Representation.dual A.ρ))
-  let fDual := mkDual S.g
-  let gDual := mkDual S.f
-  have hzero : fDual ≫ gDual = 0 := by
-    apply (FDRep.forget₂HomLinearEquiv _ _).symm.injective
-    refine Rep.hom_ext (_root_.Representation.IntertwiningMap.ext
-      (LinearMap.ext fun (φ : Module.Dual k S.X₃) ↦ LinearMap.ext fun (v : S.X₁) ↦ ?_))
-    change φ (S.g.hom.hom.hom (S.f.hom.hom.hom v)) = 0
-    rw [hfg_ex.apply_apply_eq_zero v, map_zero]
-  exact ⟨ShortComplex.mk fDual gDual hzero, rfl, rfl, rfl,
-    ShortExact.reflects_shortExact_of_faithful F
-      (ModuleCat.shortComplex_shortExact _ hfg_ex.dualMap
-        (LinearMap.dualMap_injective_of_surjective hSF.moduleCat_surjective_g)
-        (LinearMap.dualMap_surjective_of_injective hSF.moduleCat_injective_f))⟩
 
 variable (k G) in
 private noncomputable def groupAlgebraDualAddHom :
@@ -128,20 +92,11 @@ private theorem groupAlgebraDualAddHom_involutive :
     (g := AddMonoidHom.id _) fun V ↦ by
       simp only [AddMonoidHom.comp_apply, AddMonoidHom.id_apply,
         groupAlgebraDualAddHom_fdRepK0RingEquiv_of]
-      let e := (reprEvalEquiv V.ρ).symm
+      let e := (_root_.Representation.equivOfIso
+        (Rep.doubleDualIso (Rep.of V.ρ))).symm
       exact congrArg (fdRepK0RingEquiv k G) (ExactK0.of_congr.{u}
         (e.toLinearEquiv.toFDRepIso fun g x ↦
           _root_.Representation.IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap g x))) x
-
-omit [Finite G] in
-private noncomputable def dualDistribReprEquiv (V W : FDRep k G) :
-    _root_.Representation.Equiv (fdRepDualObj V ⊗ fdRepDualObj W : FDRep k G).ρ
-      (_root_.Representation.dual (V ⊗ W : FDRep k G).ρ) :=
-  let ρV : _root_.Representation k G V := V.ρ
-  let ρW : _root_.Representation k G W := W.ρ
-  (_root_.Representation.TensorProduct.comm ρV.dual ρW.dual).trans
-    ((_root_.Representation.dualTprodEquivDualDualTprod ρV.dual ρW).trans
-      (_root_.Representation.Equiv.tprod (reprEvalEquiv ρV).symm (.refl ρW)).dual)
 
 private theorem groupAlgebraDualAddHom_mul
     (x y : ExactK0.{u} (finiteModulesExactStructure k[G])) :
@@ -174,10 +129,13 @@ theorem groupAlgebraDualK0_fdRepK0RingEquiv_of (V : FDRep k G) :
   groupAlgebraDualAddHom_fdRepK0RingEquiv_of V
 
 /-- Evaluation of `groupAlgebraDualK0` on the group-algebra module class of a representation. -/
-@[simp, grind =]
-theorem groupAlgebraDualK0_of_asModule (V : FDRep k G)
-    [Module.Finite k[G] (_root_.Representation.asModule V.ρ)]
-    [Module.Finite k[G] (_root_.Representation.asModule (_root_.Representation.dual V.ρ))] :
+@[simp]
+theorem groupAlgebraDualK0_of_asModule (V : FDRep k G) :
+    letI : Module.Finite k[G] (_root_.Representation.asModule V.ρ) :=
+      Module.Finite.of_restrictScalars_finite k k[G] _
+    letI : Module.Finite k[G]
+        (_root_.Representation.asModule (_root_.Representation.dual V.ρ)) :=
+      Module.Finite.of_restrictScalars_finite k k[G] _
     groupAlgebraDualK0 k G (ExactK0.of.{u} (FGModuleCat.of k[G]
         (_root_.Representation.asModule V.ρ))) =
       ExactK0.of.{u} (FGModuleCat.of k[G]
@@ -207,31 +165,35 @@ theorem finrankK0_groupAlgebraDualK0 (x : ExactK0.{u} (finiteModulesExactStructu
   refine DFunLike.congr_fun (hom_ext_fdRep_of
     (f := (finrankK0 k k[G]).comp (groupAlgebraDualK0 k G).toAddMonoidHom)
     (g := finrankK0 k k[G]) fun V ↦ ?_) x
-  change finrankK0 k k[G] (groupAlgebraDualK0 k G _) = finrankK0 k k[G] _
+  simp only [AddMonoidHom.comp_apply, RingHom.toAddMonoidHom_eq_coe]
+  erw [RingEquiv.coe_toRingHom]
   rw [groupAlgebraDualK0_fdRepK0RingEquiv_of, finrankK0_fdRepK0RingEquiv_of,
     finrankK0_fdRepK0RingEquiv_of]
   exact congrArg Nat.cast (Subspace.dual_finrank_eq (K := k) (V := V))
 
 /-- **Restriction commutes with contragredient duality on `G₀`.** -/
 @[simp, grind =]
-theorem resK0_groupAlgebraDualK0 (H : Subgroup G)
+theorem resK0_groupAlgebraDualK0 {H : Type u} [Group H] [Finite H] (φ : H →* G)
     (x : ExactK0.{u} (finiteModulesExactStructure k[G])) :
-    resK0 k H.subtype (groupAlgebraDualK0 k G x) =
-      groupAlgebraDualK0 k H (resK0 k H.subtype x) := by
+    resK0 k φ (groupAlgebraDualK0 k G x) =
+      groupAlgebraDualK0 k H (resK0 k φ x) := by
   refine DFunLike.congr_fun (hom_ext_fdRep_of
-    (f := (resK0 k H.subtype).comp (groupAlgebraDualK0 k G).toAddMonoidHom)
-    (g := (groupAlgebraDualK0 k H).toAddMonoidHom.comp (resK0 k H.subtype)) fun V ↦ ?_) x
-  change resK0 k H.subtype (groupAlgebraDualK0 k G _) =
-    groupAlgebraDualK0 k H (resK0 k H.subtype _)
+    (f := (resK0 k φ).comp (groupAlgebraDualK0 k G).toAddMonoidHom)
+    (g := (groupAlgebraDualK0 k H).toAddMonoidHom.comp (resK0 k φ)) fun V ↦ ?_) x
+  -- The goal is the two composites of `resK0` with the additive map of
+  -- `groupAlgebraDualK0` in the two orders; unfolding these bundled compositions is
+  -- definitional, and the `RingEquiv` coercion lemmas rewrite only one of the orders.
+  change resK0 k φ (groupAlgebraDualK0 k G (fdRepK0RingEquiv k G (ExactK0.of.{u} V))) =
+    groupAlgebraDualK0 k H (resK0 k φ (fdRepK0RingEquiv k G (ExactK0.of.{u} V)))
   rw [groupAlgebraDualK0_fdRepK0RingEquiv_of, resK0_fdRepK0RingEquiv_of,
     resK0_fdRepK0RingEquiv_of, groupAlgebraDualK0_fdRepK0RingEquiv_of]
-  let Vres : FDRep k H := (Action.res (FGModuleCat k) H.subtype).obj V
+  let Vres : FDRep k H := (Action.res (FGModuleCat k) φ).obj V
   let W1 : FDRep k H :=
-    (Action.res (FGModuleCat k) H.subtype).obj (FDRep.of (_root_.Representation.dual V.ρ))
+    (Action.res (FGModuleCat k) φ).obj (FDRep.of (_root_.Representation.dual V.ρ))
   let W2 : FDRep k H := FDRep.of (_root_.Representation.dual Vres.ρ)
+  have hρ : W2.ρ = W1.ρ := _root_.Representation.dual_comp V.ρ φ
   let eDual : _root_.Representation.Equiv W1.ρ W2.ρ :=
-    .mk (LinearEquiv.refl k (Module.Dual k V)) fun _ ↦
-      LinearMap.ext fun _ ↦ LinearMap.ext fun _ ↦ rfl
+    hρ ▸ _root_.Representation.Equiv.refl W1.ρ
   exact congrArg (fdRepK0RingEquiv k H) (ExactK0.of_congr.{u}
     (eDual.toLinearEquiv.toFDRepIso fun g x ↦
       _root_.Representation.IntertwiningMap.isIntertwining _ _ eDual.toIntertwiningMap g x))
