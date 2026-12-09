@@ -9,9 +9,11 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.InformationTheory.Hamming
 import Mathlib.Algebra.QuadraticDiscriminant
-import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
+import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
+import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.EuclideanLin.Transpose
 import TauCeti.InformationTheory.Hamming
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # The restricted isometry property
@@ -79,8 +81,9 @@ Gram matrix of at most `s` columns from the identity, in the Euclidean operator 
   2013, Thm 2.13 (p. 49), Def 6.1 and (6.2) (p. 133), Prop 6.3 (p. 135) and
   proof of Thm 6.13 (p. 144).
 
-The definition is adapted from the lean-CKSD project (<https://github.com/bjbraams/lean-CKSD>),
-file `CKSD/Nonparametric/Basic.lean`. The proof of `Matrix.HasRIP.abs_inner_le` is adapted from
+The definition of `Matrix.HasRIP` is adapted from the lean-CKSD project
+(<https://github.com/bjbraams/lean-CKSD>), file `CKSD/Nonparametric/Basic.lean`. The proof of
+`Matrix.HasRIP.abs_inner_le` is adapted from
 `abs_inner_apply_le_of_hasRestrictedIsometry` in `CKSD/Nonparametric/SparseRecovery/Basic.lean`,
 and `Matrix.HasRIP.one_sub_mul_norm_le` isolates a step of the proof of
 `hasNullspaceProperty_of_hasRestrictedIsometry` in
@@ -89,7 +92,7 @@ is adapted from `norm_le_ripNullspaceRho_mul_add_of_hasRestrictedIsometry` in
 `CKSD/Nonparametric/SparseRecovery/Robust.lean`; `Matrix.HasRIP.abs_inner_le_sqrt` follows
 `abs_inner_apply_le_sqrt_of_hasRestrictedIsometry` in
 `CKSD/Nonparametric/SparseRecovery/Nullspace.lean`, with the final step through the discriminant
-of a quadratic. The other proofs are new.
+of a quadratic. The restricted isometry constant definitions and the other proofs are new.
 -/
 
 public section
@@ -400,28 +403,25 @@ theorem abs_norm_toEuclideanLin_sq_sub_norm_sq_le (A : Matrix m ι ℝ) (T : Fin
         ‖x‖ ^ 2 := by
   classical
   set B := A.submatrix id (Subtype.val : T → ι)
-  -- `x` is the extension by zero of its restriction `z` to `T`, and `A x = A_T z`.
+  let f : T ↪ ι := Function.Embedding.subtype _
   set z : EuclideanSpace ℝ T := WithLp.toLp 2 fun j ↦ x j
-  have hsum (f : ι → ℝ) : ∑ j : T, f j * x j = ∑ j, f j * x j := by
-    rw [Finset.sum_coe_sort T (fun j ↦ f j * x j)]
-    exact Finset.sum_subset (Finset.subset_univ T) fun j _ hj ↦ by simp [hx j hj]
-  have hBz : toEuclideanLin B z = toEuclideanLin A x := by
-    ext i
-    simpa [B, z, Matrix.mulVec, dotProduct] using hsum (A i)
-  have hz : ‖z‖ ^ 2 = ‖x‖ ^ 2 := by
-    rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq]
-    simpa [z, sq] using hsum fun j ↦ x j
-  -- `‖A_T z‖² - ‖z‖²` is the quadratic form of `A_Tᵀ A_T - 1` at `z`.
-  have hquad : ‖toEuclideanLin B z‖ ^ 2 - ‖z‖ ^ 2 = ⟪z, toEuclideanLin (Bᵀ * B - 1) z⟫ := by
-    rw [norm_toEuclideanLin_sq_sub_norm_sq, conjTranspose_eq_transpose_of_trivial,
-      RCLike.re_to_real, real_inner_comm]
-  have hM : ‖toEuclideanLin (Bᵀ * B - 1) z‖ ≤ ‖Bᵀ * B - 1‖ * ‖z‖ :=
-    (Bᵀ * B - 1).l2_opNorm_mulVec z
-  rw [← hBz, ← hz, hquad]
-  calc |⟪z, toEuclideanLin (Bᵀ * B - 1) z⟫|
-      ≤ ‖z‖ * ‖toEuclideanLin (Bᵀ * B - 1) z‖ := abs_real_inner_le_norm _ _
-    _ ≤ ‖z‖ * (‖Bᵀ * B - 1‖ * ‖z‖) := mul_le_mul_of_nonneg_left hM (norm_nonneg _)
-    _ = ‖Bᵀ * B - 1‖ * ‖z‖ ^ 2 := by ring
+  have hxz : LinearIsometry.piLpExtendByZero 2 ℝ ℝ f z = x := by
+    ext j
+    by_cases hj : j ∈ T
+    · obtain ⟨i, rfl⟩ : ∃ i : T, f i = j := ⟨⟨j, hj⟩, rfl⟩
+      rw [LinearIsometry.piLpExtendByZero_apply_apply]
+      simp only [z, f, Function.Embedding.coe_subtype]
+    · rw [LinearIsometry.piLpExtendByZero_apply_eq_zero (by simpa [f] using hj), hx j hj]
+  have hgram : (Aᴴ * A - 1).submatrix f f = Bᴴ * B - 1 := by
+    simp only [submatrix_sub, Pi.sub_apply]
+    rw [submatrix_one_embedding f]
+    simpa only [Matrix.mul_one, B, f, Function.Embedding.coe_subtype] using
+      congrArg (fun M : Matrix T T ℝ ↦ M - 1)
+        (conjTranspose_submatrix_id_mul_mul_submatrix_id A 1 f).symm
+  rw [norm_toEuclideanLin_sq_sub_norm_sq, ← hxz,
+    inner_toEuclideanLin_piLpExtendByZero, hgram, LinearIsometry.norm_map]
+  simpa only [conjTranspose_eq_transpose_of_trivial, l2_opNorm_def, LinearEquiv.trans_apply] using
+    (Bᴴ * B - 1).toEuclideanLin.toContinuousLinearMap.abs_re_inner_map_self_le_opNorm z
 
 /-- If the Gram matrix `A_Tᵀ A_T` of every column submatrix on at most `s` columns is within `δ`
 of the identity in the Euclidean operator norm, then `A` has the restricted isometry property of
@@ -531,6 +531,7 @@ of every set of at most `s` columns is within `δ` of the identity in the Euclid
 theorem HasRIP.restrictedGramDeviation_le {A : Matrix m ι ℝ} {s : ℕ} {δ : ℝ}
     (hA : A.HasRIP s δ) (hδ : 0 ≤ δ) {S : Finset ι} (hS : S.card ≤ s) :
     (A.restrictedGramDeviation S : ℝ) ≤ δ := by
+  classical
   -- The quadratic form of `A_Sᵀ A_S - 1` at `z` is `‖A x‖² - ‖x‖²` for the
   -- `s`-sparse extension `x` of `z` by zero.
   rw [coe_restrictedGramDeviation, ← conjTranspose_eq_transpose_of_trivial]
@@ -547,15 +548,16 @@ theorem HasRIP.restrictedGramDeviation_le {A : Matrix m ι ℝ} {s : ℕ} {δ : 
     refine Set.ncard_le_ncard (fun j hj ↦ ?_) S.finite_toSet
     by_contra hjS
     exact hj (LinearIsometry.piLpExtendByZero_apply_eq_zero (by simpa [f] using hjS) z)
-  -- `A x = A_S z`, and the extension by zero is an isometry.
-  have hBz : toEuclideanLin B z = toEuclideanLin A x := by
-    rw [toLpLin_apply, toLpLin_apply, hx,
-      funext (LinearIsometry.piLpExtendByZero_apply_ofLp 2 ℝ ℝ f z), mulVec_extend_zero f.injective]
-    -- `B` is `A.submatrix id f`: the embedding `f` is the inclusion `Subtype.val`.
-    rfl
+  have hgram : (Aᴴ * A - 1).submatrix f f = Bᴴ * B - 1 := by
+    simp only [submatrix_sub, Pi.sub_apply]
+    rw [submatrix_one_embedding f]
+    simpa only [Matrix.mul_one, B, f, Function.Embedding.coe_subtype] using
+      congrArg (fun M : Matrix S S ℝ ↦ M - 1)
+        (conjTranspose_submatrix_id_mul_mul_submatrix_id A 1 f).symm
   have hnorm : ‖x‖ = ‖z‖ := LinearIsometry.norm_map _ z
   have h := hA x hsparse
-  rw [← norm_toEuclideanLin_sq_sub_norm_sq, hBz, ← hnorm, abs_le]
+  rw [← hgram, ← inner_toEuclideanLin_piLpExtendByZero, ← hx,
+    ← norm_toEuclideanLin_sq_sub_norm_sq, ← hnorm, abs_le]
   constructor <;> linarith [h.1, h.2]
 
 /-- Every matrix has the restricted isometry property of order `s` with its restricted isometry

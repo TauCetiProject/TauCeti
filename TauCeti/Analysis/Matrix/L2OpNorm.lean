@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
+import Mathlib.Analysis.Matrix.Hermitian
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.OpNorm
 public import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
 import TauCeti.Analysis.InnerProductSpace.Trace.OpNorm
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
@@ -68,6 +70,8 @@ rather than restricting scalars, so that no algebra diamond arises.
   square sums. `∑ᵢ |(A a)ᵢ|² ≤ ‖A‖² ∑ⱼ |aⱼ|²` for every vector `a`, and for `C ≥ 0`, `‖A‖² ≤ C`
   exactly when `∑ᵢ |(A a)ᵢ|² ≤ C ∑ⱼ |aⱼ|²` for every `a`. So `‖A‖` is the least nonnegative
   constant `c` with `∑ᵢ |(A a)ᵢ|² ≤ c² ∑ⱼ |aⱼ|²` for all `a`.
+* `Matrix.IsHermitian.l2_opNorm_le_of_forall_abs_re_inner_le`: a uniform absolute bound on the
+  Hermitian quadratic form bounds the operator norm.
 * `Matrix.forall_sum_norm_sq_mulVec_le_iff_conjTranspose` and
   `Matrix.forall_sum_norm_sq_mulVec_le_iff_vecMul`: the duality principle of the large sieve.
   For `C ≥ 0`, the inequality `∑ᵢ |∑ⱼ Aᵢⱼ aⱼ|² ≤ C ∑ⱼ |aⱼ|²` for all `a` holds exactly when
@@ -83,7 +87,7 @@ namespace Matrix
 
 variable {n 𝕜 : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 
-open scoped Matrix.Norms.L2Operator
+open scoped Matrix.Norms.L2Operator InnerProductSpace
 
 /-- The operator-norm unitarily invariant seminorm of `A.toEuclideanLin` equals the scoped `ℓ²`
 operator norm of `A`. -/
@@ -391,6 +395,20 @@ theorem l2_opNorm_sq_le_iff {m : Type*} [Fintype m] {A : Matrix m n 𝕜} {C : �
     rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq]
     simpa using h (WithLp.ofLp x)
   exact (Real.le_sqrt (norm_nonneg _) hC).1 hA
+
+/-- A Hermitian matrix whose quadratic form satisfies `|re ⟪A x, x⟫| ≤ C ‖x‖²` for every `x`,
+with `C ≥ 0`, has Euclidean operator norm at most `C`. -/
+theorem IsHermitian.l2_opNorm_le_of_forall_abs_re_inner_le {A : Matrix n n 𝕜}
+    (hA : A.IsHermitian) {C : ℝ} (hC : 0 ≤ C)
+    (h : ∀ x : EuclideanSpace 𝕜 n, |RCLike.re ⟪A.toEuclideanLin x, x⟫_𝕜| ≤ C * ‖x‖ ^ 2) :
+    ‖A‖ ≤ C := by
+  have hT : (LinearMap.toContinuousLinearMap A.toEuclideanLin :
+      EuclideanSpace 𝕜 n →ₗ[𝕜] EuclideanSpace 𝕜 n).IsSymmetric := by
+    rw [LinearMap.coe_toContinuousLinearMap]
+    exact isSymmetric_toEuclideanLin_iff.mpr hA
+  rw [l2_opNorm_def, LinearEquiv.trans_apply]
+  exact ContinuousLinearMap.norm_le_of_forall_norm_eq_one_abs_re_inner_map_self_le _ hT hC
+    fun x hx ↦ by simpa [hx] using h x
 
 /-- Entrywise conjugation preserves the Euclidean operator norm. -/
 @[simp]
