@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Opens.Basic
 public import TauCeti.Analysis.Complex.Wirtinger.Forms
-import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 
 /-!
 # Dolbeault differentiation on a complex vector space
@@ -341,9 +341,9 @@ theorem sum_wedgeWith_dz_apply {M : Type*} [TopologicalSpace M]
   have h := hη.apply z
   rw [toEndomorphism_ofComplexManifold] at h
   ext v
-  simp only [Submodule.coe_sum, Finset.sum_apply, ContinuousAlternatingMap.sum_apply,
+  simp only [Submodule.coe_sum, Finset.sum_apply, _root_.sum_apply,
     cast_apply, coe_wedgeWith, RoughForm.wedgeWith_apply', hw, hβ,
-    ContinuousAlternatingMap.smul_apply]
+    _root_.smul_apply]
   exact h.sum_pairedWedge_holCurry_apply v
 
 end Coordinates

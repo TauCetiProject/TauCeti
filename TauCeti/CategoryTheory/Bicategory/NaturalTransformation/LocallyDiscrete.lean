@@ -285,3 +285,50 @@ def pullbackCompInv (f : Γ ⥤ Λ) (g : Λ ⥤ Λ') (F : LocallyDiscrete Λ' �
       (f.toPseudofunctor.comp (g.toPseudofunctor.comp F))).naturality_comp φ ψ
 
 end CategoryTheory.Pseudofunctor
+
+namespace CategoryTheory.Functor
+
+open Bicategory
+open scoped Pseudofunctor.StrongTrans
+
+/-- Promote a natural transformation into a strict bicategory using `Pseudofunctor.mapNatTrans`
+for the promoted identity functor. -/
+def toPseudofunctorNatTrans {D B : Type*} [Category* D] [Bicategory B] [Strict B] {F K : D ⥤ B}
+    (e : F ⟶ K) : F.toPseudofunctor' ⟶ K.toPseudofunctor' :=
+  cast (congrArg₂ Pseudofunctor.StrongTrans
+    (F.toPseudofunctor_comp_id_eq_toPseudofunctor')
+    (K.toPseudofunctor_comp_id_eq_toPseudofunctor')) ((𝟭 B).toPseudofunctor'.mapNatTrans e)
+
+/-- A promoted natural transformation has the original components. -/
+@[simp]
+theorem toPseudofunctorNatTrans_app {D B : Type*} [Category* D] [Bicategory B] [Strict B]
+    {F K : D ⥤ B} (e : F ⟶ K) (x : LocallyDiscrete D) :
+    (toPseudofunctorNatTrans e).app x = e.app x.as := by
+  have aux {P P' Q Q' : LocallyDiscrete D ⥤ᵖ B} (hP : P = P') (hQ : Q = Q')
+      (η : P ⟶ Q) : HEq ((cast (congrArg₂ Pseudofunctor.StrongTrans hP hQ) η).app x) (η.app x) := by
+    subst P' Q'
+    rfl
+  exact eq_of_heq (aux (F.toPseudofunctor_comp_id_eq_toPseudofunctor')
+    (K.toPseudofunctor_comp_id_eq_toPseudofunctor') _)
+
+/-- The naturality isomorphism of a promoted transformation comes from the original naturality
+equality. The heterogeneous equality accounts for the component types of the two isomorphisms. -/
+theorem toPseudofunctorNatTrans_naturality {D B : Type*} [Category* D] [Bicategory B] [Strict B]
+    {F K : D ⥤ B} (e : F ⟶ K) {x y : LocallyDiscrete D} (f : x ⟶ y) :
+    HEq ((toPseudofunctorNatTrans e).naturality f) (eqToIso (e.naturality f.as)) := by
+  have aux {P P' Q Q' : LocallyDiscrete D ⥤ᵖ B} (hP : P = P') (hQ : Q = Q')
+      (η : P ⟶ Q) :
+      HEq ((cast (congrArg₂ Pseudofunctor.StrongTrans hP hQ) η).naturality f) (η.naturality f) := by
+    subst P' Q'
+    rfl
+  refine (aux (F.toPseudofunctor_comp_id_eq_toPseudofunctor')
+    (K.toPseudofunctor_comp_id_eq_toPseudofunctor') _).trans (heq_of_eq ?_)
+  rw [Pseudofunctor.mapNatTrans_naturality]
+  rw [Pseudofunctor.isoMapOfCommSq_eq _ _ _ rfl]
+  -- The comparisons for the promoted identity are all induced by equalities.
+  simp only [Pseudofunctor.mapComp', PrelaxFunctor.map₂Iso_eqToIso,
+    Functor.toPseudofunctor'_mapComp]
+  repeat erw [eqToIso_trans]
+  all_goals rfl
+
+end CategoryTheory.Functor

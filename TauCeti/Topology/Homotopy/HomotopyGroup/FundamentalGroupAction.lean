@@ -206,7 +206,7 @@ private theorem genLoopEquivOfUnique_trans_homotopic_transport {x : X} (p : Path
   let r : Path x x :=
     _root_.genLoopEquivOfUnique (Fin 1) (GenLoop.transport p f)
   let H := GenLoop.collarHomotopyAlong p f
-  let K : (q : C(I, X)).Homotopy (r : C(I, X)) :=
+  let K : q.toContinuousMap.Homotopy r.toContinuousMap :=
     { toFun := fun ts => H.toHomotopy (ts.1, fun _ => ts.2)
       continuous_toFun := H.toHomotopy.continuous.comp (by fun_prop)
       map_zero_left := fun s => by

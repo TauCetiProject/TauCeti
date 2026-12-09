@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 public import TauCeti.RingTheory.TensorProduct.Maps
 
-import TauCeti.RingTheory.Flat.Amitsur
+import TauCeti.RingTheory.Flat.Amitsur.Basic
 
 /-!
 # Effective faithfully flat descent for algebras
@@ -603,7 +603,7 @@ private theorem lTensor_descended_val_eq [Module.Flat R S] :
 injective: it stays injective after tensoring with any `R`-module `M`. -/
 theorem lTensor_descended_val_injective [Module.FaithfullyFlat R S] :
     Function.Injective (D.descended.val.toLinearMap.lTensor M) := by
-  rw [lTensor_descended_val_eq, LinearMap.coe_comp, LinearEquiv.coe_coe,
+  rw [lTensor_descended_val_eq, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
     EquivLike.comp_injective]
   exact Module.FaithfullyFlat.tensorProduct_mk_injective _
 

@@ -411,6 +411,12 @@ theorem of_injective : Function.Injective (of A f i) :=
 
 end Injective
 
+/-- The ranges of the canonical maps into the C⋆-inductive limit increase along `ι`. -/
+theorem range_of_mono : Monotone fun i ↦ (of A f i).range := by
+  intro i j h x hx
+  obtain ⟨a, rfl⟩ := (NonUnitalStarAlgHom.mem_range _).1 hx
+  exact (NonUnitalStarAlgHom.mem_range _).2 ⟨f i j h a, of_f h a⟩
+
 variable (A f) in
 /-- The union of the images of the stages is dense in the C⋆-inductive limit. -/
 theorem dense_iUnion_range_of : Dense (⋃ i, Set.range (of A f i)) := by

@@ -6,13 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Matrix.PosDef
+public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Integral.Marginal
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import Mathlib.Analysis.Matrix.Order
-import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
-import Mathlib.MeasureTheory.Group.LIntegral
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.TypeStar
+import TauCeti.Analysis.Real.Pi.Bounds
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Complex
 import TauCeti.LinearAlgebra.Matrix.Determinant.StarRankOne
 import TauCeti.MeasureTheory.Measure.Haar.Matrix.Complex
@@ -31,6 +30,14 @@ complex matrices, where `M` is positive definite.
 * `TauCeti.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le`: two-sided affine Hua bound over
   `ι → κ → ℂ` matrices for any exponent `r + card ι` (`r ≥ card κ`), invertible `S` and `T`, and
   positive definite `G`.
+* `Matrix.PosDef.integrable_norm_det_add_conjTranspose_mul_inv_pow`: Bochner integrability of the
+  negative determinant power in the two-sided affine bound.
+* `Matrix.PosDef.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le_of_card_eq_zero_or_seven_le`:
+  the two-sided affine bound without the factor `(π ^ card κ / (card κ)!) ^ card ι`
+  when `card κ = 0` or `7 ≤ card κ`.
+* `Matrix.PosDef.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le_of_seven_le_card`:
+  the one-sided affine bound without that factor for `7 ≤ card κ`, with exponent
+  `card κ + card ι`.
 
 ## References
 
@@ -214,3 +221,60 @@ theorem lintegral_norm_det_add_conjTranspose_mul_inv_pow_le {ι κ : Type*} [Fin
         field_simp
 
 end TauCeti
+
+namespace Matrix.PosDef
+
+/-- The negative power in Hua's two-sided affine estimate is integrable whenever the exponent
+is at least the sum of the row and column dimensions. -/
+theorem integrable_norm_det_add_conjTranspose_mul_inv_pow {ι κ : Type*} [Fintype ι]
+    [DecidableEq ι] [Fintype κ] [DecidableEq κ] {G : Matrix κ κ ℂ} (hG : G.PosDef)
+    {S : Matrix ι ι ℂ} (hS : S.det ≠ 0) {T : Matrix κ κ ℂ} (hT : T.det ≠ 0)
+    (c : Matrix ι κ ℂ) {r : ℕ} (hr : card κ ≤ r) :
+    Integrable (fun X : ι → κ → ℂ ↦ ‖(G + (S * of X * T + c)ᴴ *
+      (S * of X * T + c)).det‖⁻¹ ^ (r + card ι)) := by
+  have hcont : Continuous (fun X : ι → κ → ℂ ↦
+      (G + (S * of X * T + c)ᴴ * (S * of X * T + c)).det) := by
+    fun_prop
+  have hm := hcont.measurable.norm.inv.pow_const (r + card ι)
+  refine (lintegral_ofReal_ne_top_iff_integrable hm.aestronglyMeasurable
+    (.of_forall fun X ↦ pow_nonneg (inv_nonneg.mpr (norm_nonneg _)) _)).mp ?_
+  exact ((TauCeti.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le hS hT c hG hr).trans_lt
+    ENNReal.ofReal_lt_top).ne
+
+/-- For positive definite `G`, invertible `S` and `T`, and `r ≥ card κ`, the two-sided affine
+bound `TauCeti.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le` holds without the factor
+`(π ^ card κ / (card κ)!) ^ card ι` when there are zero or at least seven columns. -/
+theorem lintegral_norm_det_add_conjTranspose_mul_inv_pow_le_of_card_eq_zero_or_seven_le
+    {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+    {G : Matrix κ κ ℂ} (hG : G.PosDef) {S : Matrix ι ι ℂ} (hS : S.det ≠ 0)
+    {T : Matrix κ κ ℂ} (hT : T.det ≠ 0) (c : Matrix ι κ ℂ)
+    {r : ℕ} (hr : card κ ≤ r) (hκ : card κ = 0 ∨ 7 ≤ card κ) :
+    (∫⁻ A : ι → κ → ℂ,
+      ENNReal.ofReal (‖(G + (S * of A * T + c)ᴴ * (S * of A * T + c)).det‖⁻¹ ^ (r + card ι))) ≤
+      ENNReal.ofReal (‖S.det‖⁻¹ ^ (2 * card κ) * (‖T.det‖⁻¹ ^ (2 * card ι) * ‖G.det‖⁻¹ ^ r)) := by
+  have h_ratio : π ^ card κ / ((card κ).factorial : ℝ) ≤ 1 :=
+    (div_le_one (by positivity)).2 (Real.pi_pow_le_factorial_of_eq_zero_or_seven_le hκ)
+  have h_factor : (π ^ card κ / ((card κ).factorial : ℝ)) ^ card ι ≤ 1 :=
+    pow_le_one₀ (by positivity) h_ratio
+  calc
+    _ ≤ ENNReal.ofReal ((π ^ card κ / (card κ).factorial) ^ card ι *
+          (‖S.det‖⁻¹ ^ (2 * card κ) * (‖T.det‖⁻¹ ^ (2 * card ι) * ‖G.det‖⁻¹ ^ r))) :=
+      TauCeti.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le hS hT c hG hr
+    _ ≤ _ := ENNReal.ofReal_le_ofReal (mul_le_of_le_one_left (by positivity) h_factor)
+
+/-- The one-sided affine Hua bound for positive definite `G` and invertible `S`,
+at exponent `card κ + card ι`, without the π-factor when there are at least seven columns.
+This is the `T = 1` case of
+`Matrix.PosDef.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le_of_card_eq_zero_or_seven_le`. -/
+theorem lintegral_norm_det_add_conjTranspose_mul_inv_pow_le_of_seven_le_card
+    {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+    {G : Matrix κ κ ℂ} (hG : G.PosDef) {S : Matrix ι ι ℂ} (hS : S.det ≠ 0)
+    (c : Matrix ι κ ℂ) (hκ : 7 ≤ card κ) :
+    (∫⁻ A : ι → κ → ℂ,
+      ENNReal.ofReal (‖(G + (S * of A + c)ᴴ * (S * of A + c)).det‖⁻¹ ^ (card κ + card ι))) ≤
+      ENNReal.ofReal (‖S.det‖⁻¹ ^ (2 * card κ) * ‖G.det‖⁻¹ ^ card κ) := by
+  simpa only [Matrix.mul_one, Matrix.det_one, norm_one, inv_one, one_pow, one_mul] using
+    hG.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le_of_card_eq_zero_or_seven_le
+      hS (T := 1) (by simp) c le_rfl (Or.inr hκ)
+
+end Matrix.PosDef

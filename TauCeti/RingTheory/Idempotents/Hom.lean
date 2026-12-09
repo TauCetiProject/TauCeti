@@ -226,10 +226,10 @@ theorem exists_mul_eq_of_linearEquiv (he : IsIdempotentElem e) (hf : IsIdempoten
     ∃ a b : A, e * a = a ∧ a * f = a ∧ f * b = b ∧ b * e = b ∧ a * b = e ∧ b * a = f := by
   -- `a` and `b` are the values of `φ` and `φ⁻¹` at the generators `e` and `f`.
   have hea : e * (φ (spanSingletonGenerator e) : A) = φ (spanSingletonGenerator e) := by
-    simpa only [coe_spanSingletonGenerator, LinearEquiv.coe_coe] using
+    simpa only [coe_spanSingletonGenerator, LinearEquiv.coe_toLinearMap] using
       (coe_apply_eq_mul_apply_generator he φ.toLinearMap (spanSingletonGenerator e)).symm
   have hfb : f * (φ.symm (spanSingletonGenerator f) : A) = φ.symm (spanSingletonGenerator f) := by
-    simpa only [coe_spanSingletonGenerator, LinearEquiv.coe_coe] using
+    simpa only [coe_spanSingletonGenerator, LinearEquiv.coe_toLinearMap] using
       (coe_apply_eq_mul_apply_generator hf φ.symm.toLinearMap (spanSingletonGenerator f)).symm
   have haf : (φ (spanSingletonGenerator e) : A) * f = φ (spanSingletonGenerator e) := by
     obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.mp (φ (spanSingletonGenerator e)).property

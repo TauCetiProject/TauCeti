@@ -166,6 +166,6 @@ lemma isComplexLinearMap_transport_symm_iff {J : AlmostComplexStructure V₁}
     IsComplexLinearMap J (J'.transport e.symm) F ↔
       IsComplexLinearMap J J' (e.toLinearMap ∘ₗ F) := by
   simp only [isComplexLinearMap_iff_apply, AlmostComplexStructure.transport_apply,
-    symm_symm, LinearMap.comp_apply, coe_coe, eq_symm_apply]
+    symm_symm, LinearMap.comp_apply, coe_toLinearMap, eq_symm_apply]
 
 end LinearEquiv

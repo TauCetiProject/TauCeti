@@ -70,7 +70,7 @@ noncomputable def map (𝒜 : AInfinityAlgebra R A) (e : A ≃ₗ[R] B) : AInfin
         fun i ↦ (InternalGrading.mem_map_piece_iff _ _ _ _).1 (hx i))
     _ (AInfinity.isSuspension_suspensionTaylor _ _)
     (fun n _ d x hx ↦ e.symm.injective <| by
-      rw [← LinearEquiv.coe_coe, AInfinity.map_stasheffSum _ d x e.symm.toLinearMap 𝒜.m
+      rw [← LinearEquiv.coe_toLinearMap, AInfinity.map_stasheffSum _ d x e.symm.toLinearMap 𝒜.m
         (fun k y ↦ by simp), map_zero]
       exact 𝒜.stasheff n d _ fun i hi ↦ (InternalGrading.mem_map_piece_iff _ _ _ _).1 (hx i hi))
 

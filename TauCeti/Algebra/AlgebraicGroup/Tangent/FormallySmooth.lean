@@ -55,13 +55,13 @@ theorem derivationComp_surjective_of_formallySmooth (φ : A' →ₐc[R] A)
   let : Algebra A' B :=
     inferInstanceAs (Algebra A' (Bialgebra.CounitAlgebra R A' B))
   let f : A →ₐ[A'] B :=
-    { IsScalarTower.toAlgHom R A (Bialgebra.CounitAlgebra R A B) with
+    { (IsScalarTower.toAlgHom R A (Bialgebra.CounitAlgebra R A B)).toRingHom with
       commutes' a := by
         simp only [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe,
           RingHom.coe_coe]
         exact congrArg (algebraMap R B) (CoalgHomClass.counit_comp_apply φ a) }
   let g : DualNumber B →ₐ[A'] B :=
-    { fstHom R B B with
+    { (fstHom R B B).toRingHom with
       commutes' a := by
         exact
           derivationToTrivSqZeroExtEquivLift_apply_fst (B := Bialgebra.CounitAlgebra R A' B) d a }

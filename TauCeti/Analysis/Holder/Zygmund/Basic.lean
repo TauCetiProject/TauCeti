@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Basic
+public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Embedding
 public import TauCeti.Analysis.Holder.Iterated
 public import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
 import TauCeti.Analysis.Calculus.ContDiff.Convolution
@@ -90,9 +90,9 @@ derivatives `∂_{bᵢ} f` along an orthonormal basis are bounded `C^{k-1,α}` f
   `u ∈ 𝒞^α` is a bounded continuous `α`-Hölder function.
 * `TauCeti.BesovSpace.toHolderSpace`: the inclusion `𝒞^α → C^{0,α}` as a continuous linear map
   into the Hölder space with norm `‖f‖_∞ + [f]_α`, characterised by
-  `TauCeti.BesovSpace.toHolderSpace_eq_iff` and `TauCeti.BesovSpace.toLpTop_toHolderSpace`,
-  matching the order-zero `CkHolderSpace` representative via
-  `TauCeti.BesovSpace.coe_toCkHolderSpace_zero_inclusion`.
+  `TauCeti.BesovSpace.toHolderSpace_eq_iff`, `TauCeti.BesovSpace.toLpTop_toHolderSpace` and
+  `TauCeti.BesovSpace.coe_toHolderSpace_eq_of_toDistr_eq`, matching the order-zero
+  `CkHolderSpace` representative via `TauCeti.BesovSpace.coe_toCkHolderSpace_zero_inclusion`.
 * `TauCeti.exists_rpow_mul_norm_littlewoodPaleyBlock_succ_le_of_norm_add_add_sub_two_nsmul_le`:
   the blocks of a bounded function whose second differences are at most `H ‖h‖^s` satisfy
   `2^{(j+1)s} ‖Δ_{j+1} f‖_∞ ≤ C H`.
@@ -611,6 +611,13 @@ theorem toHolderSpace_eq_iff (hα0 : 0 < α) (hα1 : α < 1) {u : BesovSpace F �
   rw [toBoundedContinuousFunction_toHolderSpace]
   exact repr_eq φ (fun u ↦ (holderRepr_spec φ hα0 hα1 u).1) h
 
+/-- Any bounded continuous function whose tempered distribution equals `u` has the same underlying
+function as `toHolderSpace F φ hα0 hα1 u`. -/
+theorem coe_toHolderSpace_eq_of_toDistr_eq (hα0 : 0 < α) (hα1 : α < 1)
+    {u : BesovSpace F φ α ∞ ∞} {f : E →ᵇ F} (hf : (toLpTop volume ℂ f : 𝓢'(E, F)) = u.toDistr) :
+    ⇑(toHolderSpace F φ hα0 hα1 u) = ⇑f := by
+  rw [← HolderSpace.coe_toBoundedContinuousFunction, toBoundedContinuousFunction_toHolderSpace,
+    repr_eq φ (fun v ↦ (holderRepr_spec φ hα0 hα1 v).1) hf]
 
 /-- The constant of `exists_toLpTop_eq_and_contDiff_and_norm_iteratedFDeriv_le_and_holderWith`. -/
 private def ckConst (k : ℕ) (hα0 : 0 < α) (hα1 : α < 1) : ℝ≥0 :=

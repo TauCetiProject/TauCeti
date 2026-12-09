@@ -180,7 +180,7 @@ theorem dsupport_comp_evalCLM_comp_toBoundedContinuousFunctionCLM_subset
       (TestFunction.toBoundedContinuousFunctionCLM ℝ : 𝓓^{n}(Ω, F) →L[ℝ] _)) =
       fun φ ↦ ℓ.toAddMonoidHom (φ x) := by
     ext φ
-    simp
+    simp [TestFunction.coe_toBoundedContinuousFunction]
   rw [h]
   exact dsupport_apply_apply_subset ℓ.toAddMonoidHom
 
@@ -391,6 +391,42 @@ theorem exists_cutoff_abs_le_one {β : Type*} [Zero β] [FunLike 𝓕 E β] {T :
 
 end Cutoff
 
+section CurrentExtension
+
+open TestFunction
+
+/-- A current with compact support inside its domain extends to the whole space without enlarging
+its support. The extension restricts to the original current and preserves closedness. -/
+theorem exists_comp_monoCLM_eq_of_isCompact_dsupport [FiniteDimensional ℝ E]
+    [AddCommGroup V] [Module ℝ V] [TopologicalSpace V] {k : ℕ}
+    (T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] V)
+    (hT : IsCompact (dsupport T)) (hTΩ : dsupport T ⊆ Ω) :
+    ∃ S : 𝓓((⊤ : Opens E), E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] V,
+      dsupport S ⊆ dsupport T ∧ S ∘L monoCLM ℝ = T ∧
+        (T ∘L extDerivCLM = 0 → S ∘L extDerivCLM = 0) := by
+  obtain ⟨χ, hχ, -⟩ := exists_eventually_eq_one (n := ⊤) hT hTΩ
+  have hχΩ : tsupport χ ∩ (⊤ : Opens E) ⊆ Ω :=
+    inter_subset_left.trans χ.tsupport_subset
+  let S : 𝓓((⊤ : Opens E), E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] V :=
+    T ∘L cutoffCLM χ.contDiff hχΩ
+  refine ⟨S, (dsupport_comp_cutoffCLM_subset T χ.contDiff hχΩ).trans inter_subset_right, ?_, ?_⟩
+  · ext ω
+    apply map_eq_map_of_eventuallyEq T
+    filter_upwards [hχ] with x hx
+    simp [monoCLM_apply, hx]
+  · intro hd
+    ext ω
+    calc S (extDerivCLM ω) = T (extDerivCLM (cutoffCLM χ.contDiff hχΩ ω)) := by
+          apply map_eq_map_of_eventuallyEq T
+          filter_upwards [hχ.eventually_nhdsSet] with x hx
+          have heq : (cutoffCLM χ.contDiff hχΩ ω : E → _) =ᶠ[𝓝 x] ω :=
+            hx.mono fun y hy ↦ by simp [hy]
+          simp only [ContinuousLinearMap.coe_coe, cutoffCLM_apply, hx.self_of_nhds, one_smul,
+            extDerivCLM_apply, heq.extDeriv_eq]
+      _ = 0 := DFunLike.congr_fun hd _
+
+end CurrentExtension
+
 section Augmentation
 
 variable [Zero V]
@@ -597,7 +633,7 @@ theorem augmentation_comp_evalCLM_comp_toBoundedContinuousFunctionCLM
       (TestFunction.toBoundedContinuousFunctionCLM ℝ : 𝓓^{n}(Ω, F) →L[ℝ] _)) =
       fun φ ↦ ℓ.toAddMonoidHom (φ x) := by
     ext φ
-    simp
+    simp [TestFunction.coe_toBoundedContinuousFunction]
   rw [h]
   simpa using augmentation_apply_apply hx ℓ.toAddMonoidHom c
 

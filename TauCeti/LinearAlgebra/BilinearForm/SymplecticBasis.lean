@@ -8,11 +8,13 @@ module
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
+public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import Mathlib.LinearAlgebra.SymplecticGroup
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.Dimension.Basis
+import TauCeti.LinearAlgebra.Matrix.BilinearForm
+import TauCeti.LinearAlgebra.PerfectPairing.Basis
 
 /-!
 # Symplectic bases of nondegenerate alternating forms
@@ -52,8 +54,13 @@ hyperbolic pair `e, f` hold over any commutative ring and are stated at that lev
   alternating form on a compatibly graded space has a homogeneous symplectic basis.**
 * `LinearMap.BilinForm.IsAlt.exists_basis_toMatrix_eq_J`: **a nondegenerate alternating form has
   a symplectic basis.**
+* `LinearMap.BilinForm.IsAlt.finrank_ker_mod_two`: for an alternating form on a finite-dimensional
+  vector space, the kernel and ambient space have the same dimension parity, by applying the
+  symplectic-basis theorem on a complement of the kernel.
 * `LinearMap.BilinForm.nondegenerate_of_toMatrix_eq_J`: a finite basis in which `B` has matrix
   `Matrix.J` witnesses `B.Nondegenerate`.
+* `LinearMap.BilinForm.isPerfPair_of_toMatrix_eq_J`: a form with matrix `Matrix.J` in some basis
+  is a perfect pairing, over any commutative ring.
 * `LinearMap.BilinForm.basis_toMatrix_mem_symplecticGroup_of_toMatrix_eq_J`: two symplectic bases
   of the same form differ by a symplectic matrix.
 * `LinearMap.BilinForm.basis_det_eq_one_of_toMatrix_eq_J`: two symplectic bases of the same form
@@ -196,6 +203,15 @@ theorem nondegenerate_of_toMatrix_eq_J {l : Type*} [Fintype l] [DecidableEq l]
   rw [hb]
   exact Matrix.Nondegenerate.of_det_mem_nonZeroDivisors
     (Matrix.isUnit_det_J l R).mem_nonZeroDivisors
+
+/-- **A form with a symplectic basis is a perfect pairing**: if `B` has the standard symplectic
+matrix `Matrix.J` in a finite basis, its adjoint `M → Hom(M, R)` is an isomorphism. -/
+theorem isPerfPair_of_toMatrix_eq_J {l : Type*} [Fintype l] [DecidableEq l]
+    {B : BilinForm R M} {b : Basis (l ⊕ l) R M} (hb : BilinForm.toMatrix b B = Matrix.J l R) :
+    B.IsPerfPair := by
+  refine b.isPerfPair_of_isUnit_det b B ?_
+  rw [← toMatrix_eq_toMatrix₂, hb]
+  exact Matrix.isUnit_det_J l R
 
 /-- **Symplectic bases differ by a symplectic matrix.** If `B` has the standard symplectic matrix
 `Matrix.J` in two bases `b` and `c`, the change of basis matrix `b.toMatrix c` is symplectic. -/
@@ -364,6 +380,17 @@ theorem IsAlt.even_finrank : Even (finrank K V) := by
   obtain ⟨m, b, -⟩ := hB.exists_basis_toMatrix_eq_J hnd
   rw [Module.finrank_eq_two_mul_card_of_basis_sum b]
   exact even_two_mul _
+
+omit hnd in
+/-- Over a field, the kernel of an alternating form has the same dimension modulo two as
+the finite-dimensional ambient space. -/
+theorem IsAlt.finrank_ker_mod_two : finrank K (LinearMap.ker B) % 2 = finrank K V % 2 := by
+  obtain ⟨W, hW⟩ := (LinearMap.ker B).exists_isCompl
+  have hAlt : (B.restrict W).IsAlt := fun x ↦ by
+    simpa only [BilinForm.restrict_apply, LinearMap.domRestrict_apply] using hB.self_eq_zero (x : V)
+  obtain ⟨n, hn⟩ := hAlt.even_finrank (hB.isRefl.nondegenerate_restrict_of_isCompl_ker hW.symm)
+  have hsum := Submodule.finrank_add_eq_of_isCompl hW
+  lia
 
 /-- **Every nonzero vector heads a symplectic basis.** For a nondegenerate alternating form on a
 finite-dimensional space and a nonzero vector `e`, there is a basis indexed by

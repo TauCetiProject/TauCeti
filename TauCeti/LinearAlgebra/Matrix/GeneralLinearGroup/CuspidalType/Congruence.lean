@@ -5,20 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
-public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.RingTheory.DedekindDomain.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Trace
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CuspidalType.Basic
+import Mathlib.Algebra.Polynomial.Eval.Irreducible
 import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
 import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 import Mathlib.RingTheory.Ideal.Quotient.Index
-import TauCeti.FieldTheory.Finite.Irreducible
 import TauCeti.LinearAlgebra.Charpoly.Quotient
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Companion
+import TauCeti.LinearAlgebra.Matrix.Charpoly.ResidueField
 import TauCeti.LinearAlgebra.Matrix.Defs
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.IdealEntries
@@ -29,36 +28,38 @@ import TauCeti.RingTheory.Idempotents.Radical
 # Cuspidal types of principal congruence subgroups
 
 Let `R` be a commutative ring, `I` an ideal and `K(I) = ker(GL n R → GL n (R ⧸ I))` the principal
-congruence subgroup of level `I`. For a matrix `b` over `R` and an additive character `ψ` of
-`R ⧸ I ^ 2`, the formula `k ↦ ψ (tr (b * (k - 1)))` is a character `Matrix.congruenceChar b ψ` of
-`K(I)`, trivial on `K(I ^ 2)`: the products `(k - 1) * (l - 1)` have entries in `I ^ 2`.
+congruence subgroup of level `I`. For a matrix `b` over `R` and an additive homomorphism
+`u : R ⧸ I ^ 2 →+ M`, the character `k ↦ u (tr (b * (k - 1)))` of `K(I)` with values in
+`Multiplicative M` is `Matrix.GeneralLinearGroup.congruenceTraceHom I b u`; it is trivial on
+`K(I ^ 2)`.
 
 When `R` is a Dedekind domain with fraction field `K` and `𝔭` is a prime ideal, this character is a
 cuspidal type relative to `K` (`TauCeti.IsCuspidalType`) as soon as the reduction of `b` modulo
-`𝔭` has irreducible characteristic polynomial and `ψ` is nontrivial on the image of `𝔭`. Given an
-idempotent `ε ≠ 0, 1` over `K`, take an idempotent `e` over `R` with the same column space
+`𝔭` has irreducible characteristic polynomial and `u` does not vanish on the image of `𝔭`. Given
+an idempotent `ε ≠ 0, 1` over `K`, take an idempotent `e` over `R` with the same column space
 (`IsIdempotentElem.exists_isIdempotentElem_matrix_map`). For `x ∈ 𝔭` the elements
 `1 + x * e * Y * (1 - e)` lie in `K(𝔭)` and in the unipotent radical attached to `ε`, and the
-character takes the value `ψ (x * tr ((1 - e) * b * e * Y))` there. If all the traces
+character takes the value `u (x * tr ((1 - e) * b * e * Y))` there. If all the traces
 `tr ((1 - e) * b * e * Y)` lay in `𝔭`, then `(1 - e) * b * e` would vanish modulo `𝔭`: the
 reduction of `b` would preserve the column space of the reduction of `e`, a nonzero proper
 subspace, against the irreducibility of its characteristic polynomial.
 
-Over a finite residue field such a `b` exists, as a lift of the companion matrix of an irreducible
-polynomial of degree `n`, and so does `ψ`, since `R ⧸ 𝔭 ^ 2` is finite. This gives a cuspidal type
-of `K(𝔭)` with values in `ℂˣ`, trivial on `K(𝔭 ^ 2)`. For the ring of integers `𝒪` of a
-nonarchimedean local field, with uniformizer `ϖ`, it is a cuspidal type of `1 + ϖ M_n(𝒪)` trivial
-on `1 + ϖ ^ 2 M_n(𝒪)`.
+Over a finite residue field such a `b` exists (`Matrix.exists_irreducible_charpoly_residue`), and
+so does a character of the finite group `R ⧸ 𝔭 ^ 2` with values in `ℂˣ` that is nontrivial on the
+image of `𝔭`. This gives a cuspidal type of `K(𝔭)` with values in `ℂˣ`, trivial on `K(𝔭 ^ 2)`.
+For the ring of integers `𝒪` of a nonarchimedean local field, with uniformizer `ϖ`, it is a
+cuspidal type of `1 + ϖ M_n(𝒪)` trivial on `1 + ϖ ^ 2 M_n(𝒪)`.
 
-## Main definitions
-
-* `Matrix.congruenceChar b ψ`: the character `k ↦ ψ (tr (b * (k - 1)))` of `K(I)`.
+Over a valuation subring, `ValuationSubring.exists_cuspidal_congruence_hom` shows the same
+nontriviality through Smith normal form. A Dedekind domain need not be local, the elements of
+`K(𝔭)` must then have their entries in `R` itself, and the integral idempotents take the place of
+Smith normal form.
 
 ## Main results
 
-* `Matrix.congruenceChar_eq_one_of_mem_ker`: it is trivial on `K(I ^ 2)`.
-* `TauCeti.isCuspidalType_congruenceChar`: over a Dedekind domain, it is a cuspidal type when `b`
-  has irreducible characteristic polynomial modulo the prime `𝔭` and `ψ` is nontrivial on `𝔭`.
+* `TauCeti.isCuspidalType_congruenceTraceHom`: over a Dedekind domain, the character
+  `congruenceTraceHom 𝔭 b u` is a cuspidal type when `b` has irreducible characteristic polynomial
+  modulo the prime `𝔭` and `u` does not vanish on the image of `𝔭`.
 * `TauCeti.exists_isCuspidalType`: over a Dedekind domain with a nonzero prime `𝔭` of finite
   residue field, `K(𝔭)` has a cuspidal type with values in `ℂˣ` that is trivial on `K(𝔭 ^ 2)`.
 
@@ -70,77 +71,33 @@ on `1 + ϖ ^ 2 M_n(𝒪)`.
 * L. Alpöge and L. Sernau, Lean formalization of the generalized Riemann hypothesis for Dirichlet
   `L`-functions (`Lib/GaloisRep/Main/CuspidalTypes.lean`, `New.Variety.exists_isCuspidalType`),
   <https://github.com/lsernau/grh-lean> (Apache 2.0), for the choice of `b` with irreducible
-  characteristic polynomial modulo `𝔭` and of `ψ` nontrivial on `𝔭`.
+  characteristic polynomial modulo `𝔭` and of a character nontrivial on `𝔭`.
 -/
 
 public section
 
-open Matrix Polynomial
+open Matrix
 
-variable {n R M : Type*} [Fintype n] [DecidableEq n] [CommRing R] [Monoid M]
-
-namespace Matrix
-
-variable {I : Ideal R}
-
-/-- For a matrix `b` and an additive character `ψ` of `R ⧸ I ^ 2`, the character
-`k ↦ ψ (tr (b * (k - 1)))` of the principal congruence subgroup `ker(GL n R → GL n (R ⧸ I))`. It is
-multiplicative because `(k * l - 1) - (k - 1) - (l - 1) = (k - 1) * (l - 1)` has entries in
-`I ^ 2`. -/
-def congruenceChar (b : Matrix n n R) (ψ : AddChar (R ⧸ I ^ 2) M) :
-    (GeneralLinearGroup.map (n := n) (Ideal.Quotient.mk I)).ker →* M where
-  toFun k := ψ (Ideal.Quotient.mk (I ^ 2) (b * ((k : GL n R) - 1 : Matrix n n R)).trace)
-  map_one' := by simp
-  map_mul' k l := by
-    rw [← AddChar.map_add_eq_mul, ← map_add]
-    refine congrArg ψ (Ideal.Quotient.eq.mpr ?_)
-    have h : ((k : GL n R) : Matrix n n R) * ((l : GL n R) : Matrix n n R) - 1 =
-        ((k : GL n R) - 1 : Matrix n n R) + ((l : GL n R) - 1 : Matrix n n R) +
-        ((k : GL n R) - 1 : Matrix n n R) * ((l : GL n R) - 1 : Matrix n n R) := by
-      noncomm_ring
-    rw [Subgroup.coe_mul, Units.val_mul, h, mul_add, mul_add, trace_add, trace_add,
-      add_sub_cancel_left, pow_two]
-    exact trace_mul_mem_of_forall_apply_mem (mul_apply_mem_mul
-      (GeneralLinearGroup.sub_one_apply_mem_of_mem_ker_map_quotientMk k.property)
-      (GeneralLinearGroup.sub_one_apply_mem_of_mem_ker_map_quotientMk l.property)) b
-
-/-- The value of `Matrix.congruenceChar b ψ` at `k` is `ψ (tr (b * (k - 1)))`. -/
-@[simp]
-theorem congruenceChar_apply (b : Matrix n n R) (ψ : AddChar (R ⧸ I ^ 2) M)
-    (k : (GeneralLinearGroup.map (n := n) (Ideal.Quotient.mk I)).ker) :
-    b.congruenceChar ψ k =
-      ψ (Ideal.Quotient.mk (I ^ 2) (b * ((k : GL n R) - 1 : Matrix n n R)).trace) :=
-  (rfl)
-
-/-- The character `Matrix.congruenceChar b ψ` is trivial on the principal congruence subgroup of
-level `I ^ 2`. -/
-theorem congruenceChar_eq_one_of_mem_ker (b : Matrix n n R) (ψ : AddChar (R ⧸ I ^ 2) M)
-    {k : (GeneralLinearGroup.map (n := n) (Ideal.Quotient.mk I)).ker}
-    (hk : (k : GL n R) ∈ (GeneralLinearGroup.map (n := n) (Ideal.Quotient.mk (I ^ 2))).ker) :
-    b.congruenceChar ψ k = 1 := by
-  rw [congruenceChar_apply, Ideal.Quotient.eq_zero_iff_mem.mpr (trace_mul_mem_of_forall_apply_mem
-    (GeneralLinearGroup.sub_one_apply_mem_of_mem_ker_map_quotientMk hk) b),
-    AddChar.map_zero_eq_one]
-
-end Matrix
+variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
 
 namespace TauCeti
 
 variable (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K]
 
-/-- **The characters `ψ_b` are cuspidal types.** Let `R` be a Dedekind domain with fraction field
+/-- **The trace characters are cuspidal types.** Let `R` be a Dedekind domain with fraction field
 `K` and `𝔭` a prime ideal. If the reduction of `b` modulo `𝔭` has irreducible characteristic
-polynomial and the additive character `ψ` of `R ⧸ 𝔭 ^ 2` is nontrivial on the image of `𝔭`, then
-`k ↦ ψ (tr (b * (k - 1)))` is a cuspidal type of the principal congruence subgroup of level `𝔭`,
-relative to `K`. -/
-theorem isCuspidalType_congruenceChar [IsDedekindDomain R] {𝔭 : Ideal R} [𝔭.IsPrime]
-    {b : Matrix n n R} (hb : Irreducible (b.map (Ideal.Quotient.mk 𝔭)).charpoly)
-    {ψ : AddChar (R ⧸ 𝔭 ^ 2) M} (hψ : ∃ x ∈ 𝔭, ψ (Ideal.Quotient.mk (𝔭 ^ 2) x) ≠ 1) :
-    IsCuspidalType K (b.congruenceChar ψ) := by
-  obtain ⟨x, hx, hψx⟩ := hψ
-  have h𝔭 : 𝔭.IsMaximal := ‹𝔭.IsPrime›.isMaximal fun h ↦ hψx (by
+polynomial and the additive homomorphism `u` on `R ⧸ 𝔭 ^ 2` does not vanish on the image of `𝔭`,
+then the character `k ↦ u (tr (b * (k - 1)))` of the principal congruence subgroup of level `𝔭`
+(`Matrix.GeneralLinearGroup.congruenceTraceHom`) is a cuspidal type relative to `K`. -/
+theorem isCuspidalType_congruenceTraceHom [IsDedekindDomain R] {M : Type*} [AddCommGroup M]
+    {𝔭 : Ideal R} [𝔭.IsPrime] {b : Matrix n n R}
+    (hb : Irreducible (b.map (Ideal.Quotient.mk 𝔭)).charpoly) {u : R ⧸ 𝔭 ^ 2 →+ M}
+    (hu : ∃ x ∈ 𝔭, u (Ideal.Quotient.mk (𝔭 ^ 2) x) ≠ 0) :
+    IsCuspidalType K (GeneralLinearGroup.congruenceTraceHom 𝔭 b u) := by
+  obtain ⟨x, hx, hux⟩ := hu
+  have h𝔭 : 𝔭.IsMaximal := ‹𝔭.IsPrime›.isMaximal fun h ↦ hux (by
     rw [h, Ideal.mem_bot] at hx
-    rw [hx, map_zero, AddChar.map_zero_eq_one])
+    rw [hx, map_zero, map_zero])
   refine isCuspidalType_iff_mul_eq.mpr fun ε hε hε₀ hε₁ ↦ ?_
   -- An integral idempotent `e` with the column space of `ε`, and a trace `c ∉ 𝔭` with `r c ≡ 1`.
   obtain ⟨e, he, hεe, heε⟩ := hε.exists_isIdempotentElem_matrix_map (R := R)
@@ -152,24 +109,24 @@ theorem isCuspidalType_congruenceChar [IsDedekindDomain R] {𝔭 : Ideal R} [�
       rw [sub_eq_zero] at h'
       simpa [← h'] using hεe))
   obtain ⟨r, i, hi, hri⟩ := h𝔭.exists_inv hY
-  -- The element `u = 1 + Z` of the unipotent radical attached to `e`, for
+  -- The element `g = 1 + Z` of the unipotent radical attached to `e`, for
   -- `Z = e * ((x * r) • Y) * (1 - e)`: it has `e * Z = Z` and `Z * e = 0`.
   obtain ⟨heZ, hZe⟩ := mem_upperBlocks_iff.mp
     (he.mul_mul_one_sub_mem_upperBlocks (k := R) ((x * r) • Y))
   set Z := e * ((x * r) • Y) * (1 - e) with hZ
-  obtain ⟨u, hu⟩ : ∃ u : GL n R, (u : Matrix n n R) = 1 + Z :=
+  obtain ⟨g, hg⟩ : ∃ g : GL n R, (g : Matrix n n R) = 1 + Z :=
     ⟨he.radicalHom (Multiplicative.ofAdd ((x * r) • Y)), he.coe_radicalHom _⟩
-  have hk : u ∈ (GeneralLinearGroup.map (Ideal.Quotient.mk 𝔭)).ker := by
+  have hk : g ∈ (GeneralLinearGroup.map (Ideal.Quotient.mk 𝔭)).ker := by
     refine (GeneralLinearGroup.mem_ker_map_quotientMk_iff 𝔭).mpr fun a c ↦ ?_
-    rw [hu, ← Matrix.sub_apply, add_sub_cancel_left]
+    rw [hg, ← Matrix.sub_apply, add_sub_cancel_left]
     exact mul_mul_apply_mem (fun _ _ ↦ by simpa [mul_assoc] using 𝔭.mul_mem_right _ hx) _ _ a c
-  -- Over `K`, `u - 1` is the image of `Z`, which has values in the column space of `e`, that of
+  -- Over `K`, `g - 1` is the image of `Z`, which has values in the column space of `e`, that of
   -- `ε`, and vanishes on it.
-  have huZ : (u : Matrix n n R).map (algebraMap R K) - 1 = Z.map (algebraMap R K) := by
-    simp [hu, Matrix.map_add]
-  refine ⟨⟨u, hk⟩, ?_, ?_, ?_⟩
-  · rw [huZ, ← heZ, Matrix.map_mul, ← mul_assoc, hεe]
-  · rw [huZ, ← heε, ← mul_assoc, ← Matrix.map_mul, hZe]
+  have hgZ : (g : Matrix n n R).map (algebraMap R K) - 1 = Z.map (algebraMap R K) := by
+    simp [hg, Matrix.map_add]
+  refine ⟨⟨g, hk⟩, ?_, ?_, ?_⟩
+  · rw [hgZ, ← heZ, Matrix.map_mul, ← mul_assoc, hεe]
+  · rw [hgZ, ← heε, ← mul_assoc, ← Matrix.map_mul, hZe]
     simp
   · have hbZ : b * Z = (x * r) • (b * (e * Y) * (1 - e)) := by
       simp only [hZ, mul_smul_comm, smul_mul_assoc, mul_assoc]
@@ -178,8 +135,9 @@ theorem isCuspidalType_congruenceChar [IsDedekindDomain R] {𝔭 : Ideal R} [�
       simp only [mul_assoc]
     have hxr : x * r * ((1 - e) * b * e * Y).trace - x = x * -i := by
       linear_combination x * hri
-    rw [Matrix.congruenceChar_apply, hu, add_sub_cancel_left, htr]
-    convert hψx using 2
+    rw [GeneralLinearGroup.congruenceTraceHom_apply, ne_eq, ofAdd_eq_one, ← ne_eq, hg,
+      add_sub_cancel_left, htr]
+    convert hux using 2
     refine Ideal.Quotient.eq.mpr ?_
     rw [hxr, pow_two]
     exact Ideal.mul_mem_mul hx (neg_mem hi)
@@ -199,23 +157,32 @@ theorem exists_isCuspidalType [IsDedekindDomain R] {𝔭 : Ideal R} [𝔭.IsPrim
     exact absurd (Matrix.ext fun i ↦ isEmptyElim i) h₀
   have : 𝔭.IsMaximal := ‹𝔭.IsPrime›.isMaximal h𝔭
   let := Ideal.Quotient.field 𝔭
-  -- A lift `b` of the companion matrix of an irreducible polynomial of degree `n` modulo `𝔭`.
-  obtain ⟨f, hfm, hfi, hfd⟩ :=
-    exists_monic_irreducible_natDegree_eq (R ⧸ 𝔭) (Fintype.card n) Fintype.card_pos
+  -- A matrix `b` whose reduction modulo `𝔭` has irreducible characteristic polynomial: a lift of
+  -- a matrix over the field `R ⧸ 𝔭` whose image in the residue field of `R ⧸ 𝔭` has one.
+  have : NeZero (Fintype.card n) := ⟨Fintype.card_ne_zero⟩
+  have : Finite (IsLocalRing.ResidueField (R ⧸ 𝔭)) :=
+    Finite.of_surjective _ IsLocalRing.residue_surjective
+  obtain ⟨b₀, hb₀⟩ := exists_irreducible_charpoly_residue (R := R ⧸ 𝔭) (Fintype.card n)
   obtain ⟨b, hb⟩ : ∃ b : Matrix n n R, b.map (Ideal.Quotient.mk 𝔭) =
-      reindex ((finCongr hfd).trans (Fintype.equivFin n).symm)
-        ((finCongr hfd).trans (Fintype.equivFin n).symm) f.companion :=
-    Matrix.map_surjective Ideal.Quotient.mk_surjective _
-  -- A character `ψ` of the finite group `R ⧸ 𝔭 ^ 2` that is nontrivial at some `x ∈ 𝔭 \ 𝔭 ^ 2`.
-  obtain ⟨x, hx, hx₂⟩ := IsConcreteLE.exists_of_lt (by simpa using Ideal.pow_succ_lt_pow h𝔭 1)
+      reindex (Fintype.equivFin n).symm (Fintype.equivFin n).symm b₀ :=
+    map_surjective Ideal.Quotient.mk_surjective _
+  -- A character `ψ` of the finite group `R ⧸ 𝔭 ^ 2` that is nontrivial at some `x ∈ 𝔭 \ 𝔭 ^ 2`,
+  -- read as an additive homomorphism `u` to `Additive ℂˣ`.
+  obtain ⟨x, hx, hx₂⟩ := exists_mem_notMem_of_lt (by simpa using Ideal.pow_succ_lt_pow h𝔭 1)
   have := Ideal.finite_quotient_pow (IsNoetherian.noetherian 𝔭) 2
   obtain ⟨ψ, hψ⟩ := (AddChar.exists_apply_ne_zero (a := Ideal.Quotient.mk (𝔭 ^ 2) x)).mpr
     (by rwa [Ne, Ideal.Quotient.eq_zero_iff_mem])
-  refine ⟨(b.congruenceChar ψ).toHomUnits, IsCuspidalType.of_comp (f := Units.coeHom ℂ) ?_,
-    fun k hk ↦ Units.ext (by simpa using b.congruenceChar_eq_one_of_mem_ker ψ hk)⟩
-  convert isCuspidalType_congruenceChar K (b := b)
-    (by rwa [hb, charpoly_reindex, charpoly_companion hfm]) ⟨x, hx, hψ⟩
-  ext
-  simp
+  let u : R ⧸ 𝔭 ^ 2 →+ Additive ℂˣ := MonoidHom.toAdditiveRight ψ.toMonoidHom.toHomUnits
+  let θ := (MulEquiv.multiplicativeAdditive ℂˣ : Multiplicative (Additive ℂˣ) →* ℂˣ).comp
+    (GeneralLinearGroup.congruenceTraceHom 𝔭 b u)
+  refine ⟨θ, (isCuspidalType_comp_iff (MulEquiv.injective _)).mpr ?_, fun k hk ↦ ?_⟩
+  · refine isCuspidalType_congruenceTraceHom K ?_ ⟨x, hx, ?_⟩
+    · rw [hb, charpoly_reindex]
+      refine Polynomial.Monic.irreducible_of_irreducible_map (IsLocalRing.residue (R ⧸ 𝔭)) _
+        (charpoly_monic b₀) ?_
+      rwa [← charpoly_map]
+    · simpa [u, Units.ext_iff] using hψ
+  · rw [MonoidHom.comp_apply, GeneralLinearGroup.congruenceTraceHom_eq_one_of_mem_ker_sq 𝔭 b u k hk,
+      map_one]
 
 end TauCeti

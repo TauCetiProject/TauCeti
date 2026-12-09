@@ -44,8 +44,8 @@ neighbourhood of one point `γ s₀` of the trajectory that is not a critical po
   (`TauCeti.range_trajectoryOperator_sup_potentialVariations_eq_top_of_isClosed_of_coFG`);
 * along a trajectory between nondegenerate critical points
   (`TauCeti.range_trajectoryOperator_sup_potentialVariations_eq_top`), and finitely many variations
-  already suffice
-  (`TauCeti.exists_finset_subset_potentialVariations_range_trajectoryOperator_sup_span_eq_top`).
+  already suffice, given as functions `hᵢ`
+  (`IsIntegralCurve.exists_range_trajectoryOperator_sup_span_gradient_eq_top`).
 
 The proof goes through the cokernel. A nonzero path `v` orthogonal to the range of `D_γ` agrees
 almost everywhere with a solution `u` of the formal adjoint equation `u' = Hess f(γ) u` which
@@ -90,8 +90,8 @@ then excluded by the adjoint identity instead.
   point of `γ` vanishes.
 * `TauCeti.range_trajectoryOperator_sup_potentialVariations_eq_top`: the range of `D_γ` and the
   potential variations span `L²(ℝ, E)`.
-* `TauCeti.exists_finset_subset_potentialVariations_range_trajectoryOperator_sup_span_eq_top`:
-  finitely many potential variations suffice.
+* `IsIntegralCurve.exists_range_trajectoryOperator_sup_span_gradient_eq_top`: finitely many
+  potential variations, given as functions `hᵢ`, suffice.
 
 ## References
 
@@ -373,28 +373,41 @@ theorem range_trajectoryOperator_sup_potentialVariations_eq_top
   exact range_trajectoryOperator_sup_potentialVariations_eq_top_of_isClosed_of_coFG hf hn hγ hC
     hAL hU hcrit hD.isClosed_range hD.finite_coker
 
-/-- **Finitely many localized potential variations make the linearized operator onto.** Under the
-hypotheses of `TauCeti.range_trajectoryOperator_sup_potentialVariations_eq_top`, finitely many
-potential variations localized in `U` already span `L²(ℝ, E)` together with the range of the
-linearized operator `ξ ↦ ξ' + Hess f(γ) ξ`: its cokernel is finite-dimensional. -/
-theorem exists_finset_subset_potentialVariations_range_trajectoryOperator_sup_span_eq_top
-    {n : ℕ∞} (hf : ContDiff ℝ n f) (hn : 2 ≤ n) (hγ : IsIntegralCurve γ (fun _ x ↦ -∇ f x))
+open TopologicalSpace in
+/-- **Finitely many potential variations, given as functions, make the linearized operator onto.**
+Let `f` be a `Cⁿ` function, `2 ≤ n`, on a finite-dimensional real inner product space and `γ` a
+negative gradient trajectory from a nondegenerate critical point `p` at `-∞` to a nondegenerate
+critical point `q` at `+∞`. If `U` is a neighbourhood of a point `γ s₀` that is not a critical point
+of `f`, there are finitely many compactly supported `Cⁿ` functions `hᵢ` supported in `U` and
+vanishing on `γ` such that the range of the linearized operator `ξ ↦ ξ' + Hess f(γ) ξ` and the
+classes `gᵢ` of the paths `∇hᵢ(γ)` together span `L²(ℝ, E)`: the cokernel of the linearized
+operator is finite-dimensional, so finitely many generators of the potential variations
+(`TauCeti.potentialVariations`) suffice. -/
+theorem _root_.IsIntegralCurve.exists_range_trajectoryOperator_sup_span_gradient_eq_top
+    (hγ : IsIntegralCurve γ (fun _ x ↦ -∇ f x)) {n : ℕ∞} (hf : ContDiff ℝ n f) (hn : 2 ≤ n)
     {p q : E} (hp : IsNondegenerateCriticalPoint f p) (hq : IsNondegenerateCriticalPoint f q)
     (hbot : Tendsto γ atBot (𝓝 p)) (htop : Tendsto γ atTop (𝓝 q))
-    {AL : Lp (E →L[ℝ] E) ∞ (volume.restrict ((⊤ : TopologicalSpace.Opens ℝ) : Set ℝ))}
-    (hAL : AL =ᵐ[volume.restrict ((⊤ : TopologicalSpace.Opens ℝ) : Set ℝ)]
-      fun s ↦ hessianOperator f (γ s))
+    {AL : Lp (E →L[ℝ] E) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
+    (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] fun s ↦ hessianOperator f (γ s))
     {U : Set E} {s₀ : ℝ} (hU : U ∈ 𝓝 (γ s₀)) (hcrit : ∇ f (γ s₀) ≠ 0) :
-    ∃ t : Finset (Lp E 2 (volume.restrict ((⊤ : TopologicalSpace.Opens ℝ) : Set ℝ))),
-      (t : Set (Lp E 2 (volume.restrict ((⊤ : TopologicalSpace.Opens ℝ) : Set ℝ)))) ⊆
-        potentialVariations γ n U ∧
-        (WeakDerivStep.trajectoryOperator (p := 2) AL).range ⊔ Submodule.span ℝ t = ⊤ := by
-  have := (hγ.isFredholm_trajectoryOperator_hessianOperator (hf.of_le (WithTop.coe_le_coe.2 hn))
-    hp hq hbot htop hAL).finite_coker
-  refine Submodule.exists_finset_subset_sup_span_eq_top ?_
-  rw [Submodule.span_eq]
-  exact range_trajectoryOperator_sup_potentialVariations_eq_top hf hn hγ hp hq hbot htop hAL hU
-    hcrit
+    ∃ (N : ℕ) (h : Fin N → E → ℝ) (g : Fin N → Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))),
+      (∀ i, ContDiff ℝ n (h i) ∧ HasCompactSupport (h i) ∧ tsupport (h i) ⊆ U ∧
+        (∀ s, h i (γ s) = 0) ∧
+        g i =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] fun s ↦ ∇ (h i) (γ s)) ∧
+      (WeakDerivStep.trajectoryOperator (p := 2) AL).range ⊔ Submodule.span ℝ (range g) = ⊤ := by
+  classical
+  -- The generating paths of the potential variations, with their functions.
+  set G : Set (Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))) :=
+    {g | ∃ h : E → ℝ, ContDiff ℝ n h ∧ HasCompactSupport h ∧ tsupport h ⊆ U ∧
+      (∀ s, h (γ s) = 0) ∧ g =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] fun s ↦ ∇ h (γ s)}
+  have hG : (WeakDerivStep.trajectoryOperator (p := 2) AL).range ⊔ Submodule.span ℝ G = ⊤ :=
+    range_trajectoryOperator_sup_potentialVariations_eq_top hf hn hγ hp hq hbot htop hAL hU hcrit
+  -- The cokernel of the Fredholm operator `D_γ` is finite-dimensional.
+  have := (hγ.isFredholm_trajectoryOperator_hessianOperator (hf.of_le (WithTop.coe_le_coe.2 hn)) hp
+    hq hbot htop hAL).finite_coker
+  obtain ⟨N, g, hgG, hspan⟩ := Submodule.exists_fin_sup_span_range_eq_top hG
+  choose H hH using hgG
+  exact ⟨N, H, g, hH, hspan⟩
 
 end FiniteDimensional
 

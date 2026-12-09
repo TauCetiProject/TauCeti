@@ -399,10 +399,10 @@ extension `S ⊗[R] (A_R ⧸ (t))` of the boundary over `R` is the boundary `A_S
 noncomputable def boundaryQuotientTensorEquiv (S : Type*) [CommRing S] [Algebra R S] :
     S ⊗[R] (AddMonoidAlgebra R ((ι →₀ ℕ) × Q) ⧸ Ideal.span {boundaryMonomial R ι Q}) ≃ₐ[S]
       AddMonoidAlgebra S ((ι →₀ ℕ) × Q) ⧸ Ideal.span {boundaryMonomial S ι Q} :=
-  (Algebra.TensorProduct.congr AlgEquiv.refl
-      (Ideal.quotientEquivAlgOfEq R span_boundaryMonomial_eq_span_of'_image)).trans <|
-    (quotientSpanOf'ImageTensorEquiv S _).trans
-      (Ideal.quotientEquivAlgOfEq S span_boundaryMonomial_eq_span_of'_image.symm)
+  (Algebra.TensorProduct.congr (AlgEquiv.refl (R := S) (A₁ := S))
+      (Ideal.quotientEquivAlgOfEq R (span_boundaryMonomial_eq_span_of'_image (R := R)))).trans <|
+    (quotientSpanOf'ImageTensorEquiv (R := R) S {p : (ι →₀ ℕ) × Q | ∀ i, p.1 i ≠ 0}).trans
+      (Ideal.quotientEquivAlgOfEq S (span_boundaryMonomial_eq_span_of'_image (R := S)).symm)
 
 open TensorProduct in
 /-- The base-change equivalence of boundaries sends `s ⊗ [f]` to the class of `s` times the image

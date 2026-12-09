@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Measure.SmoothDensity
 public import TauCeti.Geometry.Manifold.Sobolev.Completion
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import TauCeti.Geometry.Manifold.Sobolev.Smooth
 import TauCeti.Geometry.Manifold.ContMDiffMap.L2
 import TauCeti.MeasureTheory.Function.Lp.ContinuousFunctions
 
@@ -34,8 +35,11 @@ The `L²(μ)` inner product `∫ ⟪u, v⟫ dμ` is the one in which formal adjo
 isomorphism lets the formal adjoint of an operator on smooth functions act on the Hilbert space
 `H⁰(M)` of the chart partition, as needed to describe the cokernel of an elliptic operator.
 For `s ≥ 0` the space `H^s(M)` is a subspace of `L²(M, μ)` (`TauCeti.chartSobolevToLp`, injective
-by `TauCeti.chartSobolevToLp_injective`), and if `Q` is a formal adjoint of `P` for `μ`, then any
-extensions of `P` and `Q` to the Sobolev scale are adjoint for the `L²` inner product
+by `TauCeti.chartSobolevToLp_injective`). These subspaces decrease as `s` grows
+(`TauCeti.range_chartSobolevToLp_subset`), and the classes of smooth functions are exactly the
+elements of all of them (`TauCeti.exists_toLp_eq_iff_forall_mem_range_chartSobolevToLp`). If `Q` is
+a formal adjoint of `P` for `μ`, then any extensions of `P` and `Q` to the Sobolev scale are
+adjoint for the `L²` inner product
 (`TauCeti.inner_chartSobolevToLp_eq_of_forall_integral_inner_eq`).
 
 The bounds are local, and hold in every `Lᵖ` (`TauCeti.exists_eLpNorm_cutoffPushforwardSchwartz_le`,
@@ -43,12 +47,17 @@ The bounds are local, and hold in every `Lᵖ` (`TauCeti.exists_eLpNorm_cutoffPu
 the density `ρ` is bounded above and below by positive constants on the compact support `K` of the
 cutoff `ψ`, so `dy` and `ρ dy` dominate each other on `K`. For the upper bound, the reading
 `ψ · (u ∘ e⁻¹)` is supported in `K`, where its `Lᵖ(dy)` norm is controlled by its `Lᵖ(ρ dy)` norm,
-which is the `Lᵖ(μ)` norm of `(ψ ∘ e) u`, at most `sup |ψ|` times that of `u`.
+which is the `Lᵖ(μ)` norm of `(ψ ∘ e) u`, at most `sup |ψ|` times that of `u`. The same argument
+bounds every continuous function on `ℝⁿ` supported in `K` and dominated on the chart source by a
+function on `M` (`TauCeti.exists_eLpNorm_le_mul_eLpNorm_of_norm_apply_le`).
 For the lower bound, `u = ∑ᵢ Ψᵢ u`, and the `Lᵖ(μ)` norm of `Ψᵢ u` is the `Lᵖ(ρ dy)` norm of the
 reading `ψᵢ · (u ∘ eᵢ⁻¹)`, supported in `K`, where it is controlled by its `Lᵖ(dy)` norm.
 
 ## Main results
 
+* `TauCeti.exists_eLpNorm_le_mul_eLpNorm_of_norm_apply_le`: a continuous function on a compact
+  subset of a chart target, dominated on the chart source by a function `g` on `M`, is bounded in
+  `Lᵖ` by `g`.
 * `TauCeti.exists_eLpNorm_cutoffPushforwardSchwartz_le`,
   `TauCeti.exists_eLpNorm_mulLeft_ofReal_cutoffPullback_le`: reading a function in a chart through
   a cutoff is bounded in `Lᵖ`, in both directions.
@@ -58,7 +67,11 @@ reading `ψᵢ · (u ∘ eᵢ⁻¹)`, supported in `K`, where it is controlled b
   bounded by the chart norm of order `0`.
 * `TauCeti.chartSobolevSpaceZeroEquivLp`: the isomorphism `H⁰(M) ≃ L²(M, μ)` extending the
   identity of smooth functions (`TauCeti.chartSobolevSpaceZeroEquivLp_toChartSobolevSpace`).
-* `TauCeti.chartSobolevToLp`: the injection `H^s(M) → L²(M, μ)` for `s ≥ 0`.
+* `TauCeti.chartSobolevToLp`: the injection `H^s(M) → L²(M, μ)` for `s ≥ 0`, a compact operator
+  for `s > 0` (`TauCeti.isCompactOperator_chartSobolevToLp`).
+* `TauCeti.range_chartSobolevToLp_subset`: the images of the `H^s(M)` in `L²(M, μ)` decrease.
+* `TauCeti.exists_toLp_eq_iff_forall_mem_range_chartSobolevToLp`: an element of `L²(M, μ)` is
+  smooth exactly when it lies in the image of every `H^s(M)`, `s ≥ 0`.
 * `TauCeti.inner_chartSobolevToLp_eq_of_forall_integral_inner_eq`: extensions of formally adjoint
   operators are adjoint in `L²(μ)`.
 
@@ -88,6 +101,41 @@ variable [IsFiniteMeasureOnCompacts μ] (hμ : HasSmoothPositiveDensity (Coordin
   {e : OpenPartialHomeomorph M (CoordinateSpace n)}
   (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
 
+include hμ he in
+/-- **Functions on a chart dominated by a function on `M` are bounded in `Lᵖ`.** For a measure `μ`
+with smooth positive density, a compact subset `K` of the target of a chart `e` and a constant `D`,
+there is a constant `C` such that every continuous function `f` on `ℝⁿ` supported in `K` with
+`‖f (e x)‖ ≤ D ‖g x‖` on the chart source, for a function `g` on `M`, satisfies
+`‖f‖_{Lᵖ} ≤ C ‖g‖_{Lᵖ(μ)}`. -/
+theorem exists_eLpNorm_le_mul_eLpNorm_of_norm_apply_le {F G : Type*} [NormedAddCommGroup F]
+    [NormedAddCommGroup G] {K : Set (CoordinateSpace n)} (hK : IsCompact K) (hKe : K ⊆ e.target)
+    (D : ℝ) (p : ℝ≥0∞) :
+    ∃ C : ℝ≥0, ∀ (f : CoordinateSpace n → F) (g : M → G), Continuous f →
+      Function.support f ⊆ K → (∀ x ∈ e.source, ‖f (e x)‖ ≤ D * ‖g x‖) →
+        eLpNorm f p volume ≤ C * eLpNorm g p μ := by
+  obtain ⟨a, -, ha, -, hle, -⟩ := hμ.exists_measure_le_smul he hK hKe
+  have he' : AEMeasurable e (μ.restrict e.source) :=
+    e.continuousOn.aemeasurable e.open_source.measurableSet
+  refine ⟨(a ^ (1 / p).toReal).toNNReal * D.toNNReal, fun f g hf hfK hfg ↦ ?_⟩
+  have hf' : AEStronglyMeasurable f ((μ.restrict e.source).map e) := hf.aestronglyMeasurable
+  have hfe : ∀ᵐ x ∂μ.restrict e.source, ‖(f ∘ e) x‖ ≤ D * ‖g x‖ :=
+    (ae_restrict_iff' e.open_source.measurableSet).2 (.of_forall hfg)
+  calc eLpNorm f p volume = eLpNorm f p (volume.restrict K) :=
+        (eLpNorm_restrict_eq_of_support_subset hf.aestronglyMeasurable hfK).symm
+    _ ≤ a ^ (1 / p).toReal • eLpNorm f p ((μ.restrict e.source).map e) :=
+        eLpNorm_le_of_measure_le_smul hle
+    _ = a ^ (1 / p).toReal • eLpNorm (f ∘ e) p (μ.restrict e.source) := by
+        rw [eLpNorm_map_measure hf' he']
+    _ ≤ a ^ (1 / p).toReal • (ENNReal.ofReal D * eLpNorm g p (μ.restrict e.source)) := by
+        gcongr
+        exact eLpNorm_le_mul_eLpNorm_of_ae_le_mul (hf'.comp_aemeasurable he') hfe p
+    _ ≤ a ^ (1 / p).toReal • (ENNReal.ofReal D * eLpNorm g p μ) := by
+        grw [eLpNorm_restrict_le g p μ e.source]
+    _ = _ := by
+        rw [ENNReal.coe_mul, ENNReal.coe_toNNReal
+          (ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg ha), ENNReal.ofNNReal_toNNReal,
+          smul_eq_mul, mul_assoc]
+
 include hμ in
 /-- **Reading a function in a chart is bounded in `Lᵖ`.** For a measure `μ` with smooth positive
 density and a cutoff `ψ` in a chart `e`, the `Lᵖ` norm of the reading `ψ · (u ∘ e⁻¹)` of a smooth
@@ -96,36 +144,14 @@ theorem exists_eLpNorm_cutoffPushforwardSchwartz_le (ψ : 𝓓(⟨e.target, e.op
     (p : ℝ≥0∞) :
     ∃ C : ℝ≥0, ∀ u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
       eLpNorm (e.cutoffPushforwardSchwartz he ψ u) p volume ≤ C * eLpNorm u p μ := by
-  obtain ⟨a, -, ha, -, hle, -⟩ :=
-    hμ.exists_measure_le_smul he ψ.hasCompactSupport.isCompact ψ.tsupport_subset
   obtain ⟨A, hA⟩ := ψ.continuous.bounded_above_of_compact_support ψ.hasCompactSupport
-  have he' : AEMeasurable e (μ.restrict e.source) :=
-    e.continuousOn.aemeasurable e.open_source.measurableSet
-  refine ⟨(a ^ (1 / p).toReal).toNNReal * A.toNNReal, fun u ↦ ?_⟩
-  set F := e.cutoffPushforwardSchwartz he ψ u
-  have hF : AEStronglyMeasurable F ((μ.restrict e.source).map e) :=
-    F.continuous.aestronglyMeasurable
+  obtain ⟨C, hC⟩ := exists_eLpNorm_le_mul_eLpNorm_of_norm_apply_le hμ he
+    ψ.hasCompactSupport.isCompact ψ.tsupport_subset A p (F := ℂ) (G := ℂ)
+  refine ⟨C, fun u ↦ hC _ _ (e.cutoffPushforwardSchwartz he ψ u).continuous
+    (support_cutoffPushforwardSchwartz_subset he ψ u) fun x hx ↦ ?_⟩
   -- On the chart source, `|F ∘ e| ≤ A |u|`.
-  have hFe : ∀ᵐ x ∂μ.restrict e.source, ‖(F ∘ e) x‖ ≤ A * ‖u x‖ := by
-    refine (ae_restrict_iff' e.open_source.measurableSet).2 (.of_forall fun x hx ↦ ?_)
-    rw [Function.comp_apply, cutoffPushforwardSchwartz_apply, e.left_inv hx, norm_smul]
-    exact mul_le_mul_of_nonneg_right (hA _) (norm_nonneg _)
-  calc eLpNorm F p volume = eLpNorm F p (volume.restrict (tsupport ψ)) :=
-        (eLpNorm_restrict_eq_of_support_subset F.continuous.aestronglyMeasurable
-          (support_cutoffPushforwardSchwartz_subset he ψ u)).symm
-    _ ≤ a ^ (1 / p).toReal • eLpNorm F p ((μ.restrict e.source).map e) :=
-        eLpNorm_le_of_measure_le_smul hle
-    _ = a ^ (1 / p).toReal • eLpNorm (F ∘ e) p (μ.restrict e.source) := by
-        rw [eLpNorm_map_measure hF he']
-    _ ≤ a ^ (1 / p).toReal • (ENNReal.ofReal A * eLpNorm u p (μ.restrict e.source)) := by
-        gcongr
-        exact eLpNorm_le_mul_eLpNorm_of_ae_le_mul (hF.comp_aemeasurable he') hFe p
-    _ ≤ a ^ (1 / p).toReal • (ENNReal.ofReal A * eLpNorm u p μ) := by
-        grw [eLpNorm_restrict_le (u : M → ℂ) p μ e.source]
-    _ = _ := by
-        rw [ENNReal.coe_mul, ENNReal.coe_toNNReal
-          (ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg ha), ENNReal.ofNNReal_toNNReal,
-          smul_eq_mul, mul_assoc]
+  rw [cutoffPushforwardSchwartz_apply, e.left_inv hx, norm_smul]
+  exact mul_le_mul_of_nonneg_right (hA _) (norm_nonneg _)
 
 include hμ in
 /-- **A function is bounded in `Lᵖ` by its reading in a chart.** For a measure `μ` with smooth
@@ -182,10 +208,10 @@ every smooth `u` on `M` satisfies
 theorem exists_norm_chartReading_zero_le_norm_toLp
     (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ) :
     ∃ C, ∀ u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
-      ‖chartReading he ψ 0 u‖ ≤ C * ‖ContinuousMap.toLp 2 μ ℂ (u : C(M, ℂ))‖ := by
+      ‖chartReading he ψ 0 u‖ ≤ C * ‖ContinuousMap.toLp 2 μ ℂ (ContinuousMap.ofClass u)‖ := by
   choose C hC using fun i ↦ exists_eLpNorm_cutoffPushforwardSchwartz_le hμ (he i) (ψ i) 2
   refine ⟨∑ i, (C i : ℝ), fun u ↦ ?_⟩
-  have hu := (ContinuousMap.memLp (p := 2) (μ := μ) ℂ (u : C(M, ℂ))).eLpNorm_ne_top
+  have hu := (ContinuousMap.memLp (p := 2) (μ := μ) ℂ (ContinuousMap.ofClass u)).eLpNorm_ne_top
   rw [ContinuousMap.norm_toLp, Finset.sum_mul]
   refine (PiLp.norm_le_sum_norm _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
   rw [chartReading_apply, SchwartzMap.norm_toBesselPotentialSpaceCLM_zero, ← ENNReal.coe_toReal,
@@ -201,7 +227,7 @@ theorem exists_norm_toLp_le_norm_chartReading_zero
     (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
     (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1) :
     ∃ C, ∀ u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
-      ‖ContinuousMap.toLp 2 μ ℂ (u : C(M, ℂ))‖ ≤ C * ‖chartReading he ψ 0 u‖ := by
+      ‖ContinuousMap.toLp 2 μ ℂ (ContinuousMap.ofClass u)‖ ≤ C * ‖chartReading he ψ 0 u‖ := by
   choose C hC using fun i ↦ exists_eLpNorm_mulLeft_ofReal_cutoffPullback_le hμ (he i) (ψ i) 2
   refine ⟨∑ i, (C i : ℝ), fun u ↦ ?_⟩
   -- `u = ∑ᵢ Ψᵢ u` with `Ψᵢ = ψᵢ ∘ eᵢ`.
@@ -259,7 +285,7 @@ theorem chartSobolevSpaceZeroEquivLp_toChartSobolevSpace
     (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
     (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
     chartSobolevSpaceZeroEquivLp μ he ψ hμ hψ (toChartSobolevSpace he ψ 0 u) =
-      ContinuousMap.toLp 2 μ ℂ (u : C(M, ℂ)) := by
+      ContinuousMap.toLp 2 μ ℂ (ContinuousMap.ofClass u) := by
   rw [chartSobolevSpaceZeroEquivLp, LinearEquiv.extend_eq, LinearEquiv.refl_apply,
     ContMDiffMap.toL2_apply]
 
@@ -268,7 +294,8 @@ theorem chartSobolevSpaceZeroEquivLp_symm_toLp
     (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
     (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
     (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-    (chartSobolevSpaceZeroEquivLp μ he ψ hμ hψ).symm (ContinuousMap.toLp 2 μ ℂ (u : C(M, ℂ))) =
+    (chartSobolevSpaceZeroEquivLp μ he ψ hμ hψ).symm (ContinuousMap.toLp 2 μ ℂ
+        (ContinuousMap.ofClass u)) =
       toChartSobolevSpace he ψ 0 u := by
   rw [← chartSobolevSpaceZeroEquivLp_toChartSobolevSpace he ψ hμ hψ u,
     ContinuousLinearEquiv.symm_apply_apply]
@@ -301,7 +328,7 @@ theorem chartSobolevToLp_apply {s : ℝ} (hs : 0 ≤ s) (x : chartSobolevSpace h
 theorem chartSobolevToLp_toChartSobolevSpace {s : ℝ} (hs : 0 ≤ s)
     (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
     chartSobolevToLp μ he ψ hμ hψ hs (toChartSobolevSpace he ψ s u) =
-      ContinuousMap.toLp 2 μ ℂ (u : C(M, ℂ)) := by
+      ContinuousMap.toLp 2 μ ℂ (ContinuousMap.ofClass u) := by
   simp [chartSobolevToLp]
 
 /-- On `H⁰(M)`, `TauCeti.chartSobolevToLp` is the isomorphism `H⁰(M) ≃ L²(M, μ)`. -/
@@ -312,11 +339,60 @@ theorem chartSobolevToLp_zero :
   rw [chartSobolevToLp, chartSobolevInclusion_self, ContinuousLinearMap.one_def,
     ContinuousLinearMap.comp_id]
 
+/-- `TauCeti.chartSobolevToLp` is compatible with the inclusions: for `0 ≤ r ≤ s`, the image in
+`L²(M, μ)` of the inclusion in `H^r(M)` of `x ∈ H^s(M)` is the image of `x`. -/
+@[simp]
+theorem chartSobolevToLp_chartSobolevInclusion {r s : ℝ} (hr : 0 ≤ r) (h : r ≤ s)
+    (x : chartSobolevSpace he ψ s) :
+    chartSobolevToLp μ he ψ hμ hψ hr (chartSobolevInclusion he ψ h x) =
+      chartSobolevToLp μ he ψ hμ hψ (hr.trans h) x := by
+  rw [chartSobolevToLp_apply, chartSobolevToLp_apply,
+    chartSobolevInclusion_chartSobolevInclusion_apply]
+
 /-- For `s ≥ 0`, an element of `H^s(M)` is determined by its image in `L²(M, μ)`. -/
 theorem chartSobolevToLp_injective {s : ℝ} (hs : 0 ≤ s) :
     Function.Injective (chartSobolevToLp μ he ψ hμ hψ hs) :=
   (chartSobolevSpaceZeroEquivLp μ he ψ hμ hψ).injective.comp
     (chartSobolevInclusion_injective he ψ hs)
+
+/-- **The Sobolev spaces are nested in `L²`.** For `0 ≤ s ≤ t`, the image of `H^t(M)` in
+`L²(M, μ)` is contained in that of `H^s(M)`. -/
+theorem range_chartSobolevToLp_subset {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) :
+    range (chartSobolevToLp μ he ψ hμ hψ (hs.trans hst)) ⊆
+      range (chartSobolevToLp μ he ψ hμ hψ hs) := by
+  rintro _ ⟨x, rfl⟩
+  exact ⟨chartSobolevInclusion he ψ hst x, chartSobolevToLp_chartSobolevInclusion ..⟩
+
+/-- Equal Sobolev orders have equal images in `L²(M, μ)`, for orders that are equal but not
+definitionally so, such as `t + 0 * m` and `t`. -/
+theorem range_chartSobolevToLp_congr {s s' : ℝ} (h : s = s') (hs : 0 ≤ s) (hs' : 0 ≤ s') :
+    range (chartSobolevToLp μ he ψ hμ hψ hs) = range (chartSobolevToLp μ he ψ hμ hψ hs') := by
+  subst h
+  rfl
+
+/-- **Smooth functions are the elements of every Sobolev space.** An element of `L²(M, μ)` is the
+class of a smooth function exactly when it lies in the image of `H^s(M)` for every `s ≥ 0`. -/
+theorem exists_toLp_eq_iff_forall_mem_range_chartSobolevToLp (f : Lp ℂ 2 μ) :
+    (∃ u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
+        ContinuousMap.toLp 2 μ ℂ (ContinuousMap.ofClass u) = f) ↔
+      ∀ s (hs : 0 ≤ s), f ∈ range (chartSobolevToLp μ he ψ hμ hψ hs) := by
+  refine ⟨fun ⟨u, hu⟩ s hs ↦ ⟨toChartSobolevSpace he ψ s u, by
+    rw [chartSobolevToLp_toChartSobolevSpace, hu]⟩, fun h ↦ ?_⟩
+  -- The element `x` of `H⁰(M)` of `f` lies in the image of every `H^s(M)`, so it is smooth.
+  set x := (chartSobolevSpaceZeroEquivLp μ he ψ hμ hψ).symm f with hx
+  obtain ⟨u, hu⟩ := (mem_range_toChartSobolevSpace_iff he ψ hψ x).2 fun s hs ↦ by
+    obtain ⟨y, hy⟩ := h s hs
+    refine ⟨y, (chartSobolevSpaceZeroEquivLp μ he ψ hμ hψ).injective ?_⟩
+    rw [← chartSobolevToLp_apply, hy, hx, ContinuousLinearEquiv.apply_symm_apply]
+  refine ⟨u, ?_⟩
+  rw [← chartSobolevSpaceZeroEquivLp_toChartSobolevSpace he ψ hμ hψ, hu, hx,
+    ContinuousLinearEquiv.apply_symm_apply]
+
+/-- **The Rellich theorem in `L²`.** For `s > 0`, the inclusion `H^s(M) ⊆ L²(M, μ)` is a compact
+operator. -/
+theorem isCompactOperator_chartSobolevToLp {s : ℝ} (hs : 0 < s) :
+    IsCompactOperator (chartSobolevToLp μ he ψ hμ hψ hs.le) :=
+  (isCompactOperator_chartSobolevInclusion he ψ hs).clm_comp _
 
 /-- **Formal adjoints are adjoint in `L²`.** Let `Q` be a formal adjoint of `P` for `μ`:
 `∫ ⟪P u, v⟫ dμ = ∫ ⟪u, Q v⟫ dμ` for all smooth `u`, `v`. If `A : H^s(M) → H^t(M)` and

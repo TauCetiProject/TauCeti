@@ -41,6 +41,9 @@ multiplicative counterpart of the additivity of the trace `LinearMap.trace_eq_ad
 
 * `LinearMap.charpoly_dvd_of_injective_of_comp_eq_comp`: the characteristic polynomial of an
   endomorphism divides that of any endomorphism containing it through an injective intertwiner.
+* `LinearMap.charpoly_dvd_of_surjective_of_comp_eq_comp`: the characteristic polynomial of an
+  endomorphism of a finite free module divides that of any endomorphism mapping onto it through a
+  surjective intertwiner.
 
 * `LinearMap.charpoly_eq_charpoly_restrict_mul_charpoly_mapQ`: the characteristic polynomial of
   `f` is the product of those of its restriction to `W` and of the endomorphism it induces on
@@ -83,6 +86,27 @@ public section
 open Module Module.Basis
 
 namespace LinearMap
+
+/-- The characteristic polynomial factors over two invariant complementary submodules. -/
+theorem charpoly_eq_mul_restrict_of_isCompl
+    {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] [Module.Free R V] [Module.Finite R V]
+    (f : End R V) {U W : Submodule R V}
+    [Module.Free R U] [Module.Finite R U] [Module.Free R W] [Module.Finite R W]
+    (hUW : IsCompl U W)
+    (hU : ∀ x ∈ U, f x ∈ U) (hW : ∀ x ∈ W, f x ∈ W) :
+    f.charpoly = (f.restrict hU).charpoly * (f.restrict hW).charpoly := by
+  let e := Submodule.prodEquivOfIsCompl U W hUW
+  have he : e.conj ((f.restrict hU).prodMap (f.restrict hW)) = f := by
+    ext x
+    obtain ⟨y, rfl⟩ := e.surjective x
+    simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.symm_apply_apply]
+    simp only [e, Submodule.coe_prodEquivOfIsCompl', LinearMap.prodMap_apply,
+      LinearMap.coe_restrict_apply, map_add]
+  calc
+    f.charpoly = (e.conj ((f.restrict hU).prodMap (f.restrict hW))).charpoly :=
+      congrArg LinearMap.charpoly he.symm
+    _ = _ := by rw [LinearEquiv.charpoly_conj, charpoly_prodMap]
 
 variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] [Module.Free R V]
   [Module.Finite R V] (W : Submodule R V) [Module.Free R W] [Module.Finite R W]
@@ -162,6 +186,49 @@ theorem charpoly_eq_mul_of_exact {i : N →ₗ[R] M} {π : M →ₗ[R] Q}
     exact (Submodule.liftQ_apply _ _ _).trans congr($hQ m)
   rw [charpoly_eq_charpoly_restrict_mul_charpoly_mapQ (range i) f hW, ← hN', ← hQ',
     LinearEquiv.charpoly_conj, LinearEquiv.charpoly_conj]
+
+open Polynomial in
+/-- If a surjective linear map `p` between finite free modules satisfies `p.comp g = f.comp p`,
+the characteristic polynomial of `f` divides that of `g`. -/
+theorem charpoly_dvd_of_surjective_of_comp_eq_comp (f : Q →ₗ[R] Q) (g : M →ₗ[R] M)
+    (p : M →ₗ[R] Q) (hp : Function.Surjective p) (h : p.comp g = f.comp p) :
+    f.charpoly ∣ g.charpoly := by
+  -- `ker p` need not be free, but `ker p × Q ≃ M` is. For every `k`, the factorization along
+  -- `0 → ker p × Q → M × Q → Q → 0` gives `f.charpoly ∣ g.charpoly * k.charpoly`; taking
+  -- `k = 0` and `k = 1`, whose characteristic polynomials `X ^ n` and `(X - 1) ^ n` are coprime,
+  -- gives the result.
+  classical
+  have hW : ker p ≤ (ker p).comap g := fun x hx ↦ by
+    simp_all [mem_ker, ← comp_apply]
+  obtain ⟨s, hs⟩ := Module.projective_lifting_property p LinearMap.id hp
+  let e := ((exact_subtype_ker_map p).splitSurjectiveEquiv (ker p).injective_subtype ⟨s, hs⟩).val
+  have : Module.Free R (ker p × Q) := .of_equiv e
+  have : Module.Finite R (ker p × Q) := .equiv e
+  have hex : Function.Exact ((ker p).subtype.prodMap (LinearMap.id : Q →ₗ[R] Q))
+      (p ∘ₗ fst R M Q) := by
+    rintro ⟨x, y⟩
+    refine ⟨fun hx ↦ ⟨(⟨x, mem_ker.mpr (by simpa using hx)⟩, y), by simp⟩, ?_⟩
+    rintro ⟨⟨⟨x', hx'⟩, y'⟩, hxy⟩
+    simpa [← hxy] using mem_ker.mp hx'
+  have key (k : Q →ₗ[R] Q) : f.charpoly ∣ g.charpoly * k.charpoly := by
+    refine ⟨((g.restrict hW).prodMap k).charpoly, ?_⟩
+    rw [← charpoly_prodMap, charpoly_eq_mul_of_exact (π := p ∘ₗ fst R M Q) (f := g.prodMap k)
+      (fN := (g.restrict hW).prodMap k) (fQ := f)
+      ((ker p).injective_subtype.prodMap Function.injective_id)
+      (fun y ↦ let ⟨x, hx⟩ := hp y; ⟨(x, (0 : Q)), hx⟩) hex
+      (LinearMap.ext fun _ ↦ by simp [restrict_apply]) (LinearMap.ext fun x ↦ congr($h x.fst)),
+      mul_comm]
+  let n := Fintype.card (Free.ChooseBasisIndex R Q)
+  have h0 : (0 : Q →ₗ[R] Q).charpoly = X ^ n := by simp [n, charpoly]
+  have h1 : (1 : Q →ₗ[R] Q).charpoly = (X - 1) ^ n := by simp [n, charpoly, Matrix.charpoly_one]
+  have hk0 : f.charpoly ∣ g.charpoly * X ^ n := by rw [← h0]; exact key 0
+  have hk1 : f.charpoly ∣ g.charpoly * (X - 1) ^ n := by rw [← h1]; exact key 1
+  have hcop : IsCoprime (X : R[X]) (X - 1) := ⟨1, -1, by ring⟩
+  obtain ⟨u, v, huv⟩ := hcop.pow (m := n) (n := n)
+  calc f.charpoly ∣ u * (g.charpoly * X ^ n) + v * (g.charpoly * (X - 1) ^ n) :=
+        dvd_add (dvd_mul_of_dvd_right hk0 u) (dvd_mul_of_dvd_right hk1 v)
+    _ = g.charpoly * (u * X ^ n + v * (X - 1) ^ n) := by ring
+    _ = g.charpoly := by rw [huv, mul_one]
 
 end LinearMap
 
@@ -260,16 +327,16 @@ theorem eq_zero_or_eq_one_of_irreducible_charpoly {k : Type*} [Field k] {b e : M
     (hb : Irreducible b.charpoly) (he : IsIdempotentElem e) (h : (1 - e) * b * e = 0) :
     e = 0 ∨ e = 1 := by
   rw [sub_mul, sub_mul, one_mul, sub_eq_zero] at h
-  have hW : LinearMap.range e.toLin' ≤ (LinearMap.range e.toLin').comap b.toLin' := by
+  have hW : LinearMap.range e.mulVecLin ≤ (LinearMap.range e.mulVecLin).comap b.mulVecLin := by
     rintro _ ⟨v, rfl⟩
-    exact ⟨(b * e) *ᵥ v, by simp only [toLin'_apply, mulVec_mulVec, ← mul_assoc, ← h]⟩
+    exact ⟨(b * e) *ᵥ v, by simp only [mulVecLin_apply, mulVec_mulVec, ← mul_assoc, ← h]⟩
   by_contra! hne
-  refine b.toLin'.not_irreducible_charpoly_of_le_comap hW (fun h0 ↦ hne.1 ?_) (fun h1 ↦ hne.2 ?_)
-    (by rwa [charpoly_toLin'])
-  · exact toLin'.injective (by rw [LinearMap.range_eq_bot.mp h0, map_zero])
-  · refine toLin'.injective (LinearMap.ext fun v ↦ ?_)
+  refine b.mulVecLin.not_irreducible_charpoly_of_le_comap hW (fun h0 ↦ hne.1 ?_)
+    (fun h1 ↦ hne.2 ?_) (by rwa [charpoly_mulVecLin])
+  · exact mulVecLin_injective (by rw [LinearMap.range_eq_bot.mp h0, mulVecLin_zero])
+  · refine mulVecLin_injective (LinearMap.ext fun v ↦ ?_)
     obtain ⟨w, rfl⟩ := LinearMap.range_eq_top.mp h1 v
-    rw [toLin'_one, LinearMap.id_apply, ← LinearMap.comp_apply, ← toLin'_mul, he.eq]
+    rw [mulVecLin_one, LinearMap.id_apply, ← LinearMap.comp_apply, ← mulVecLin_mul, he.eq]
 
 /-- **Idempotents modulo a maximal ideal.** If `b` has irreducible characteristic polynomial
 modulo a maximal ideal `𝔭` and the reduction of an idempotent `e` is neither `0` nor `1`, then

@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Euler
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Liouville
 public import TauCeti.Geometry.Symplectic.Liouville.Flow.Basic
-public import TauCeti.Geometry.Symplectic.Liouville.VectorField
+public import TauCeti.Geometry.Symplectic.Liouville.VectorField.Basic
 import TauCeti.Topology.FiberBundle.Separation
 
 /-!
@@ -104,16 +104,23 @@ theorem symplecticForm_interior_vectorBundleEulerField :
   -- The two sides now agree up to definitional unfolding: `Bundle.Trivial _ ℝ z` is `ℝ`.
   exact h
 
+/-- `ι_Z ω = -λ` for the radial field `Z = p ∂_p`, with the right side read as the underlying form
+of the smooth form `-λ`: the form in which Liouville domains and their completions take their
+primitive. -/
+theorem symplecticForm_interior_vectorBundleEulerField_eq_coe_neg :
+    RoughForm.interior (vectorBundleEulerField I) (symplecticForm I M).val =
+      (-liouvilleForm I M).val := by
+  rw [NegMemClass.coe_neg, symplecticForm_interior_vectorBundleEulerField]
+
 /-- **The radial field `p ∂_p` is a Liouville vector field** of the canonical symplectic form of
 the cotangent bundle: `L_Z ω = ω`, for the Euler vector field `Z` of `T*M`. -/
 theorem isLiouvilleVectorField_vectorBundleEulerField :
     IsLiouvilleVectorField (symplecticForm I M).val (vectorBundleEulerField I) := by
   have h := isLiouvilleVectorField_mextDeriv_of_interior_eq
-    ((liouvilleForm I M).isSmoothForm.neg.of_le (by simp))
+    ((-liouvilleForm I M).isSmoothForm.of_le (by simp))
     ((contMDiff_vectorBundleEulerField (m := 1)).mdifferentiable one_ne_zero)
-    (by rw [mextDeriv_neg, ← symplecticForm_eq_neg_mextDeriv,
-      symplecticForm_interior_vectorBundleEulerField])
-  rwa [mextDeriv_neg, ← symplecticForm_eq_neg_mextDeriv] at h
+    (by rw [mextDeriv_neg_liouvilleForm, symplecticForm_interior_vectorBundleEulerField_eq_coe_neg])
+  rwa [mextDeriv_neg_liouvilleForm] at h
 
 /-! ### Diffeomorphisms preserving the Liouville form -/
 

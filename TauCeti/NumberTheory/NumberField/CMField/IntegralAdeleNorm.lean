@@ -5,12 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar
-public import TauCeti.NumberTheory.NumberField.CMField.ConjCompletion
+public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
+public import TauCeti.NumberTheory.NumberField.CMField.Completion.Norm
 import TauCeti.NumberTheory.NumberField.CMField.ResidueField
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
-import TauCeti.RingTheory.Henselian.InvolutionNorm
 
 /-!
 # Conjugation-fixed units of the integral finite adeles of a CM field are norms
@@ -49,6 +46,10 @@ The proof is place by place.
   primitive fourth and a primitive seventh root of unity, and
   `NumberField.IsCMField.exists_star_mul_self_eq_neg_one`: then `conj ν * ν = -1` for a unit `ν`
   of `Ô`.
+* `NumberField.IsCMField.exists_isUnit_sub_star_integralAdeles`: when `E` contains a primitive
+  fourth and a primitive seventh root of unity, some `c ∈ Ô` has `c - conj c` invertible, namely
+  `c = i * α` for a fourth root of unity `i` and the Gauss period `α = -(η + η ^ 2 + η ^ 4)` of a
+  seventh root of unity `η`, with `α + conj α = 1`.
 
 ## References
 
@@ -58,6 +59,10 @@ The proof is place by place.
   (declaration `New.exists_unit_star_mul_self_eq`); Apache 2.0, Copyright 2026 Anthropic, PBC. The
   statement, under the `5040` condition, follows that declaration; the proof here, place by place
   through Hensel's lemma and the norm of a finite field, is independent of that code.
+* `exists_isUnit_sub_star_integralAdeles` is ported from `leanprover-community/riemann-hypothesis`
+  at commit `bc0e48a9c6` (Apache 2.0; it descends from `lsernau/grh-lean`), file
+  `src/Lib/GaloisRep/Hilbert90/UnitaryGroups.lean` (`New.exists_isUnit_sub_star_Ô`), recast on
+  Tau Ceti's `integralAdeles` and the `ζ₄`, `ζ₇` hypotheses.
 -/
 
 public section
@@ -65,51 +70,7 @@ public section
 open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField NumberField.IsCMField
 open scoped NumberField.AdeleRing
 
-namespace IsDedekindDomain.HeightOneSpectrum
 
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
-
-/-- **Units of a completion fixed by conjugation are norms.** Let `w` be a finite place of a CM
-field with `conj w = w`, not over `2` and unramified over the maximal real subfield, that is with
-`conj x - x ∉ w` for some integer `x`. Then every `u ∈ E_w` with `|u|_w = 1` and `conj u = u` is
-`conj y * y` for some `y ∈ O_w`, where `t ↦ conj t` is the automorphism of `E_w` extending the
-conjugation of `E`. -/
-theorem exists_adicCompletionCongr_mul_self_eq
-    {w : HeightOneSpectrum (𝓞 E)} (h : w.conjPlace = w) (h2 : (2 : 𝓞 E) ∉ w.asIdeal)
-    (hne : ∃ x, ringOfIntegersComplexConj E x - x ∉ w.asIdeal) {u : w.adicCompletion E}
-    (hu₁ : Valued.v u = 1)
-    (hσu : adicCompletionCongr w w _ (valuation_complexConj_of_conjPlace_eq h) u = u) :
-    ∃ y ∈ w.adicCompletionIntegers E,
-      adicCompletionCongr w w _ (valuation_complexConj_of_conjPlace_eq h) y * y = u := by
-  set σ := adicCompletionCongr w w _ (valuation_complexConj_of_conjPlace_eq h)
-  -- conjugation preserves `O_w`, where it is an involution
-  have hσmem (x : w.adicCompletion E) (hx : x ∈ w.adicCompletionIntegers E) :
-      σ x ∈ w.adicCompletionIntegers E := by
-    rw [mem_adicCompletionIntegers] at hx ⊢
-    rwa [valued_adicCompletionCongr]
-  let σO : w.adicCompletionIntegers E →+* w.adicCompletionIntegers E :=
-    (σ : w.adicCompletion E →+* w.adicCompletion E).restrict _ _ hσmem
-  have hσO (x : w.adicCompletionIntegers E) : (σO x : w.adicCompletion E) = σ x := rfl
-  have hσσ (x : w.adicCompletionIntegers E) : σO (σO x) = x :=
-    Subtype.ext (by rw [hσO, hσO, adicCompletionCongr_complexConj_apply_apply h])
-  -- `2` is a unit of `O_w`, and conjugation moves the image of `x` modulo `𝔪_w`
-  have h2O : IsUnit (2 : w.adicCompletionIntegers E) := by
-    rw [← map_ofNat (algebraMap (𝓞 E) (w.adicCompletionIntegers E)) 2]
-    exact (w.isUnit_algebraMap_adicCompletionIntegers_iff (K := E) 2).2 h2
-  obtain ⟨x, hx⟩ := hne
-  have hxO : IsUnit (σO (algebraMap (𝓞 E) _ x) - algebraMap (𝓞 E) _ x) := by
-    rw [adicCompletionIntegers.isUnit_iff_valued_eq_one, AddSubgroupClass.coe_sub, hσO,
-      ← Valuation.map_neg, neg_sub]
-    refine valued_algebraMap_sub_adicCompletionCongr_eq_one h fun hmem ↦ hx ?_
-    simpa using neg_mem hmem
-  -- the norm of a Henselian local ring with an involution
-  obtain ⟨y, hy⟩ := TauCeti.HenselianLocalRing.exists_apply_mul_self_eq h2O hσσ hxO
-    (u := ⟨u, (mem_adicCompletionIntegers _ _ _).2 hu₁.le⟩)
-    (adicCompletionIntegers.isUnit_iff_valued_eq_one.2 hu₁)
-    (Subtype.ext (by rw [hσO, hσu]))
-  exact ⟨y, y.property, by simpa [← hσO] using congrArg Subtype.val hy⟩
-
-end IsDedekindDomain.HeightOneSpectrum
 
 namespace NumberField.IsCMField
 
@@ -151,12 +112,10 @@ theorem exists_star_mul_self_eq_of_forall_conjPlace_eq
   have hstar : star a = a := by
     rw [ha, ← coe_star_integralAdeles, ← Units.coe_star, hu]
   -- the components of `a` are units of the `O_w`
-  have hunits : Units.map ((integralAdeles (𝓞 E) E).val.toRingHom :
-      integralAdeles (𝓞 E) E →* 𝔸ᶠ[E]) u ∈ integralUnits (𝓞 E) E := by
-    rw [← range_units_map_val_eq_integralUnits]
-    exact ⟨u, rfl⟩
-  have ha_one (w : HeightOneSpectrum (𝓞 E)) : Valued.v (a w) = 1 :=
-    mem_integralUnits_iff.1 hunits w
+  have ha_one (w : HeightOneSpectrum (𝓞 E)) : Valued.v (a w) = 1 := by
+    simpa only [coe_integralProj_apply] using
+      HeightOneSpectrum.adicCompletionIntegers.isUnit_iff_valued_eq_one.1
+        (u.isUnit.map (integralProj E w))
   -- at the places fixed by conjugation, the local norms
   have hloc (w : HeightOneSpectrum (𝓞 E)) (h : w.conjPlace = w) :=
     HeightOneSpectrum.exists_adicCompletionCongr_mul_self_eq h (h2 w h) (hne w h)
@@ -171,8 +130,9 @@ theorem exists_star_mul_self_eq_of_forall_conjPlace_eq
     simp only [Y, h, ↓reduceDIte]
   set y : 𝔸ᶠ[E] := integralEmbedding Y
   have hy_apply (w : HeightOneSpectrum (𝓞 E)) : y w = Y w := integralEmbedding_apply Y w
-  have hy_mem : y ∈ integralAdeles (𝓞 E) E :=
-    mem_integralAdeles.2 fun w ↦ by rw [hy_apply]; exact (Y w).property
+  have hy_mem : y ∈ integralAdeles (𝓞 E) E := by
+    rw [← SetLike.mem_coe, ← range_integralEmbedding]
+    exact ⟨Y, rfl⟩
   -- `conj y * y = a`, place by place
   have hya : star y * y = a := by
     ext w : 1
@@ -209,5 +169,34 @@ theorem exists_star_mul_self_eq_neg_one {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoo
     (h₇ : IsPrimitiveRoot ζ₇ 7) : ∃ ν : (integralAdeles (𝓞 E) E)ˣ, star ν * ν = -1 :=
   exists_star_mul_self_eq_of_isPrimitiveRoot h₄ h₇ (-1)
     (Units.ext (by rw [Units.coe_star, Units.val_neg, Units.val_one, star_neg, star_one]))
+
+/-- An integral finite idele of conjugate norm `-1` has the same norm in the finite adeles. -/
+theorem coe_star_mul_self_eq_neg_one {ν : (integralAdeles (𝓞 E) E)ˣ}
+    (hν : star ν * ν = -1) : star ((ν : _) : 𝔸ᶠ[E]) * ((ν : _) : 𝔸ᶠ[E]) = -1 := by
+  simpa [coe_star_integralAdeles] using
+    congrArg (fun u : (integralAdeles (𝓞 E) E)ˣ ↦ ((u : _) : 𝔸ᶠ[E])) hν
+
+/-- If the CM field `E` contains a primitive fourth and a primitive seventh root of unity, some
+integral finite adele `c` has `c - conj c` invertible in the integral finite adeles `Ô`. -/
+theorem exists_isUnit_sub_star_integralAdeles {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
+    (h₇ : IsPrimitiveRoot ζ₇ 7) : ∃ c : integralAdeles (𝓞 E) E, IsUnit (c - star c) := by
+  -- the roots of unity lie in `𝓞 E`
+  obtain ⟨i, rfl⟩ : ∃ i : 𝓞 E, (i : E) = ζ₄ := ⟨⟨ζ₄, h₄.isIntegral (by norm_num)⟩, rfl⟩
+  obtain ⟨η, rfl⟩ : ∃ η : 𝓞 E, (η : E) = ζ₇ := ⟨⟨ζ₇, h₇.isIntegral (by norm_num)⟩, rfl⟩
+  replace h₄ := h₄.of_map_of_injective (FaithfulSMul.algebraMap_injective (𝓞 E) E)
+  replace h₇ := h₇.of_map_of_injective (FaithfulSMul.algebraMap_injective (𝓞 E) E)
+  have hi : i ^ 2 = -1 := (h₄.pow (by norm_num) (by norm_num : 4 = 2 * 2)).eq_neg_one_of_two_right
+  -- `y = i * α` for the Gauss period `α`, with `α + conj α = 1`, has `y - conj y = i`
+  set α := -(η + η ^ 2 + η ^ 4)
+  have hadd := (add_eq_one_and_mul_eq_two_of_isPrimitiveRoot_seven h₇).1
+  have hsub : i * α - ringOfIntegersComplexConj E (i * α) = i := by
+    rw [map_mul, ringOfIntegersComplexConj_eq_neg_of_sq_eq_neg_one hi]
+    linear_combination i * hadd
+  have hunit : IsUnit (i * α - ringOfIntegersComplexConj E (i * α)) := by
+    rw [hsub]
+    exact .of_mul_eq_one (-i) (by linear_combination -hi)
+  refine ⟨algebraMap (𝓞 E) (integralAdeles (𝓞 E) E) (i * α), ?_⟩
+  simpa only [star_algebraMap_integralAdeles, map_sub] using
+    hunit.map (algebraMap (𝓞 E) (integralAdeles (𝓞 E) E))
 
 end NumberField.IsCMField

@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.HopfRinow
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Completeness
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Pullback
-import TauCeti.Topology.ContinuousOn.Extension
 import TauCeti.Topology.Covering.Convex
 
 /-!
@@ -85,19 +84,10 @@ theorem exists_isGeodesicCurveOnFrom_of_isCoveringMap
     {v : TangentSpace I x} {γ : ℝ → N} {s : Set ℝ} (hs : s.OrdConnected)
     (hγ : IsGeodesicCurveOnFrom J γ s (f x) (mfderiv I J f x v)) :
     ∃ Γ : ℝ → M, IsGeodesicCurveOnFrom I Γ s x v ∧ EqOn (f ∘ Γ) γ s := by
-  obtain ⟨L, ⟨hL0, hL⟩, -⟩ := hcov.existsUnique_continuousMap_lifts_of_convex hs.convex
-    ⟨s.domRestrict γ, hγ.isGeodesicCurveOn.continuousOn.domRestrict⟩
-    ⟨0, hγ.zero_mem⟩ x hγ.base_eq.symm
-  have : Nonempty M := ⟨x⟩
-  obtain ⟨Γ, hΓc, hΓL⟩ := L.continuous.exists_continuousOn_eq (A := s)
-  have hΓ0 : Γ 0 = x := (hΓL ⟨0, hγ.zero_mem⟩).trans hL0
-  have hΓγ : EqOn (f ∘ Γ) γ s := by
-    intro t ht
-    simpa only [Function.comp_apply, hΓL ⟨t, ht⟩, ContinuousMap.coe_mk, Set.domRestrict] using
-      congrFun hL ⟨t, ht⟩
+  obtain ⟨Γ, hΓc, hΓ0, hΓγ⟩ := hcov.exists_continuousOn_lift_of_convex hs.convex
+    hγ.isGeodesicCurveOn.continuousOn hγ.zero_mem hγ.base_eq.symm
   have hΓ2 : ContMDiffOn 𝓘(ℝ) I 2 Γ s :=
-    ContMDiffOn.of_comp_isLocalDiffeomorph
-      (hf.isLocalDiffeomorph (n := 2) (by norm_num) (by simp)) hΓc
+    ((hf.isLocalDiffeomorph (n := 2) (by norm_num) (by simp)).comp_contMDiffOn_iff hΓc).1
       (hγ.isGeodesicCurveOn.contMDiffOn.congr hΓγ)
   exact ⟨Γ, (hf.isGeodesicCurveOnFrom_comp_iff hΓ2 hΓ0).mp (hγ.congr hΓγ), hΓγ⟩
 

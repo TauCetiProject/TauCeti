@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Basic.Finite.Defs
 public import Mathlib.Logic.Embedding.Basic
@@ -13,7 +14,9 @@ public import Mathlib.Logic.Equiv.Fin.Rotate
 import TauCeti.Data.Fin.Basic
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Fintype.EquivFin
+import Mathlib.Tactic.Abel
 import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.NormNum
 
 /-!
 # Finite sums and finite types
@@ -44,8 +47,6 @@ two- or three-variable object can rewrite rather than unfold them.
   sending the outer left summand to `0` and the two inner ones to `1` and `2`.
 * `TauCeti.sumEquivProdFinTwo`: the equivalence `ι ⊕ ι ≃ ι × Fin 2`, sending `Sum.inl i` to
   `(i, 0)` and `Sum.inr i` to `(i, 1)`.
-* `TauCeti.finSumFinEquivInterleave`: the equivalence `Fin n ⊕ Fin n ≃ Fin (n + n)` sending
-  `Sum.inl i` to `2 i` and `Sum.inr i` to `2 i + 1`.
 * `TauCeti.finSumFinEquivTwoMul`: the equivalence `Fin n ⊕ Fin n ≃ Fin (2 * n)` sending the left
   summand to the first `n` indices and the right summand to the last `n`, with its evaluation
   lemmas in both directions.
@@ -172,24 +173,6 @@ theorem sumEquivProdFinTwo_symm_zero (i : ι) : (sumEquivProdFinTwo ι).symm (i,
 @[simp]
 theorem sumEquivProdFinTwo_symm_one (i : ι) : (sumEquivProdFinTwo ι).symm (i, 1) = .inr i := by
   simp [sumEquivProdFinTwo]
-
-/-- The interleaving of two copies of `Fin n` into `Fin (n + n)`: the first copy goes to the even
-positions and the second copy to the odd positions, `Sum.inl i ↦ 2 i` and `Sum.inr i ↦ 2 i + 1`
-(`TauCeti.val_finSumFinEquivInterleave_inl`, `TauCeti.val_finSumFinEquivInterleave_inr`). It is
-`TauCeti.sumEquivProdFinTwo` followed by `finProdFinEquiv`, which lists the pairs `(i, 0)` and
-`(i, 1)` consecutively. -/
-def finSumFinEquivInterleave (n : ℕ) : Fin n ⊕ Fin n ≃ Fin (n + n) :=
-  (sumEquivProdFinTwo (Fin n)).trans (finProdFinEquiv.trans (finCongr (Nat.mul_two n)))
-
-@[simp]
-theorem val_finSumFinEquivInterleave_inl {n : ℕ} (i : Fin n) :
-    (finSumFinEquivInterleave n (.inl i) : ℕ) = 2 * i := by
-  simp [finSumFinEquivInterleave]
-
-@[simp]
-theorem val_finSumFinEquivInterleave_inr {n : ℕ} (i : Fin n) :
-    (finSumFinEquivInterleave n (.inr i) : ℕ) = 2 * i + 1 := by
-  simp [finSumFinEquivInterleave, Nat.add_comm]
 
 /-- A sigma type of finite sets whose cardinalities add up to `n` is equivalent to `Fin n`. -/
 theorem nonempty_sigmaFinEquiv {ι : Type*} [Fintype ι] {m : ι → ℕ} {n : ℕ}
@@ -345,3 +328,40 @@ theorem _root_.Fin.finSumFinEquiv_inr_ne_inl {m n : ℕ} (i : Fin n) (j : Fin m)
   finSumFinEquiv.injective.ne Sum.inr_ne_inl
 
 end TauCeti
+
+namespace Fin
+
+/-- Split a signed finite sum into the two terms at adjacent indices and the sum over their
+complement, with a zero inserted at the deleted position. The first adjacent term has positive
+sign and the second has negative sign. -/
+theorem sum_zsmul_neg_one_pow_add_split_adjacent {M : Type*} [AddCommGroup M] {n : ℕ}
+    (p : Fin (n + 2)) (f : Fin (n + 3) → M) :
+    (∑ i : Fin (n + 3), (-1 : ℤ) ^ (p.val + i.val) • f i) =
+      f p.castSucc - f p.succ +
+        ∑ j : Fin (n + 2), if p = j then 0 else
+          (-1 : ℤ) ^ (p.val + (p.succ.succAbove j).val) • f (p.succ.succAbove j) := by
+  let d (i : Fin (n + 3)) : M := (-1 : ℤ) ^ (p.val + i.val) • f i
+  have h₀ : (-1 : ℤ) ^ (p.val + p.val) = 1 := by
+    rw [← two_mul, pow_mul]
+    norm_num
+  have h₁ : (-1 : ℤ) ^ (p.val + (p.val + 1)) = -1 := by
+    rw [← Nat.add_assoc, pow_succ, h₀, one_mul]
+  have hsum :
+      (∑ j : Fin (n + 2), if p = j then 0 else d (p.succ.succAbove j)) =
+        ∑ q : Fin (n + 1), d (p.succ.succAbove (p.succAbove q)) := by
+    rw [Fin.sum_univ_succAbove _ p]
+    refine Eq.trans ?_ (zero_add _)
+    congr 1
+    · simp
+    · exact Finset.sum_congr rfl fun q _ ↦ ite_eq_right (Fin.succAbove_ne p q).symm
+  -- Isolate the two adjacent multiplication faces, then reinsert a zero in their complement.
+  change (∑ i, d i) = f p.castSucc - f p.succ +
+    ∑ j : Fin (n + 2), if p = j then 0 else d (p.succ.succAbove j)
+  rw [hsum, Fin.sum_univ_succAbove d p.succ,
+    Fin.sum_univ_succAbove (fun j ↦ d (p.succ.succAbove j)) p,
+    Fin.succAbove_of_castSucc_lt _ _ (Fin.castSucc_lt_succ (i := p))]
+  dsimp only [d]
+  simp only [Fin.val_succ, Fin.val_castSucc, h₀, h₁, one_zsmul, neg_one_zsmul]
+  abel
+
+end Fin

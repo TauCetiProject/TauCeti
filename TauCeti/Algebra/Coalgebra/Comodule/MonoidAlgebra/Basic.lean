@@ -16,6 +16,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
 import TauCeti.Algebra.Module.Submodule.Finite
+import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 
 /-!
@@ -73,6 +74,8 @@ weight vectors is a weight vector whose weight is the product of their weights.
 * `TauCeti.Comodule.Hom.weightSpace_eq_comap_of_injective`: an injective comodule morphism pulls
   the weight submodules of its target back to those of its source; for a subcomodule this is
   `TauCeti.Comodule.weightSpace_subcomodule`.
+* `TauCeti.Comodule.Hom.weightSpace_eq_map_of_surjective`: a surjective comodule morphism maps the
+  weight submodules of its source onto those of its target.
 * `TauCeti.Comodule.weightProj_mem_subcomodule`: every subcomodule is stable under the weight
   projections.
 * `Submodule.coact_mem_range_iff_eq_iSup_inf_weightSpace`: a submodule is a subcomodule
@@ -277,7 +280,7 @@ private theorem totalSum_comp_tensorCoeffEquiv :
         (Coalgebra.counit (R := R) (A := MonoidAlgebra R G)).lTensor V := by
   classical
   refine TensorProduct.ext' fun v x => ?_
-  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearMap.lTensor_tmul, TensorProduct.rid_tmul, counit_eq_sum, totalSum_apply,
     tensorCoeffEquiv_tmul]
   rw [Finsupp.sum_mapRange_index (fun _ => rfl), Finsupp.sum, Finsupp.sum, Finset.sum_smul]
@@ -563,6 +566,17 @@ theorem weightSpace_eq_comap_of_injective (f : Hom R (MonoidAlgebra R G) W V)
   rw [← hf h]
   exact weightProj_mem_weightSpace g w
 
+/-- **A surjective comodule morphism over `R[G]` maps the `g`-weight submodule of its source onto
+that of its target.** The morphism commutes with the weight projections, so a weight vector of the
+target is the image of the weight component of any of its preimages. -/
+theorem weightSpace_eq_map_of_surjective (f : Hom R (MonoidAlgebra R G) V W)
+    (hf : Function.Surjective f) (g : G) :
+    weightSpace R G W g = (weightSpace R G V g).map f.toLinearMap := by
+  refine le_antisymm (fun w hw ↦ ?_) (f.map_weightSpace_le g)
+  obtain ⟨v, rfl⟩ := hf w
+  refine ⟨weightProj R G V g v, weightProj_mem_weightSpace g v, ?_⟩
+  rw [Hom.coe_toLinearMap, f.map_weightProj, weightProj_of_mem hw]
+
 end Hom
 
 /-- Every subcomodule over a monoid algebra is stable under the weight projections. -/
@@ -757,10 +771,8 @@ dimension of the `g`-weight space is the number of basis vectors of weight `g`. 
 theorem _root_.Module.Basis.finrank_comoduleWeightSpace_eq_card {ι : Type*}
     (b : Basis ι k V) (wt : ι → G) (hb : ∀ i, b i ∈ weightSpace k G V (wt i)) (g : G) :
     finrank k (weightSpace k G V g) = Nat.card {i // wt i = g} := by
-  have hli : LinearIndepOn k id (b '' {i | wt i = g}) :=
-    b.linearIndependent.linearIndepOn_id.mono (Set.image_subset_range _ _)
-  rw [b.comoduleWeightSpace_eq_span wt hb g, finrank_span_set_eq_ncard hli,
-    Set.ncard_image_of_injective _ b.injective, ← Nat.card_coe_set_eq]
+  rw [b.comoduleWeightSpace_eq_span wt hb g, b.linearIndependent.finrank_span_image,
+    ← Nat.card_coe_set_eq]
   rfl
 
 end WeightBasis

@@ -24,8 +24,9 @@ disc takes boundary values in the diagonal totally real subspaces `⊕ᵢ e^{i k
 `∂/∂(conj z) : X_k → C^{0,α}(D, ι → ℂ)` (`TauCeti.rotatingLinePiConjWirtingerDerivL`).
 
 This is the Hölder realization of the Cauchy–Riemann operator on the trivial bundle `D × ℂ^ι`
-with the boundary loop `⊕ᵢ e^{i kᵢ θ/2} ℝ`, the direct sum of the rotating real lines of Maslov
-indices `kᵢ`, of Maslov index `μ = ∑ i, k i`.
+with the boundary loop `⊕ᵢ e^{i kᵢ θ/2} ℝ` (`TauCeti.diagonalBoundaryLoop`), the direct sum of the
+rotating real lines of Maslov indices `kᵢ`, of Maslov index `μ = ∑ i, k i`
+(`TauCeti.maslovIndex_diagonalBoundaryLoop`).
 
 The operator acts coordinatewise. The coordinates identify `X_k` with the product of the rank-one
 subspaces `X_{k i}` (`TauCeti.rotatingLinePiSubspaceEquiv`) and `C^{0,α}(D, ι → ℂ)` with the
@@ -44,11 +45,13 @@ isomorphisms the operator is the product of the rank-one operators
   (`TauCeti.rotatingLinePiConjWirtingerDerivKerEquiv`), of real dimension `∑ i, (k i + 1).toNat`
   (`TauCeti.finrank_ker_rotatingLinePiConjWirtingerDerivL`).
 * **The Riemann–Roch formula on the disc.** When every `k i ≥ -1` the operator is onto
-  (`TauCeti.rotatingLinePiConjWirtingerDerivL_surjective`), so it is Fredholm
+  (`TauCeti.rotatingLinePiConjWirtingerDerivL_surjective`). For every `k` it is Fredholm
   (`TauCeti.isFredholm_rotatingLinePiConjWirtingerDerivL`) of index
   `n + ∑ i, k i = n χ(D) + μ`, for `n` the cardinality of `ι`
-  (`TauCeti.index_rotatingLinePiConjWirtingerDerivL`). For `k = 0` this is the index `n` of the
-  disc with boundary condition `(ℂⁿ, ℝⁿ)`, and for the normalization `k = 3` the index `4 n`.
+  (`TauCeti.index_rotatingLinePiConjWirtingerDerivL`; with the Maslov index of the boundary loop,
+  `TauCeti.index_rotatingLinePiConjWirtingerDerivL_eq_card_add_maslovIndex`). For `k = 0` this is
+  the index `n` of the disc with boundary condition `(ℂⁿ, ℝⁿ)`, and for the normalization `k = 3`
+  the index `4 n`.
 
 ## Main declarations
 
@@ -62,8 +65,10 @@ isomorphisms the operator is the product of the rank-one operators
   `TauCeti.finrank_ker_rotatingLinePiConjWirtingerDerivL`: the kernel and its dimension.
 * `TauCeti.rotatingLinePiConjWirtingerDerivL_surjective`,
   `TauCeti.isFredholm_rotatingLinePiConjWirtingerDerivL`,
-  `TauCeti.index_rotatingLinePiConjWirtingerDerivL`: surjectivity, the Fredholm property and the
-  index `n + ∑ i, k i` when every `k i ≥ -1`.
+  `TauCeti.index_rotatingLinePiConjWirtingerDerivL`: surjectivity when every `k i ≥ -1`, and the
+  Fredholm property and the index `n + ∑ i, k i` for every `k`.
+* `TauCeti.index_rotatingLinePiConjWirtingerDerivL_eq_card_add_maslovIndex`: the index is
+  `n + μ` for `μ` the Maslov index of the boundary loop.
 
 ## References
 
@@ -216,24 +221,33 @@ theorem rotatingLinePiConjWirtingerDerivL_surjective (hk : ∀ i, -1 ≤ k i) (h
   obtain ⟨u, hu⟩ := h (Ψ f)
   exact ⟨u, Ψ.injective hu⟩
 
-/-- **The Cauchy–Riemann operator with a diagonal boundary condition is Fredholm.** If `k i ≥ -1`
-for every `i` and `0 < α < 1`, the operator `∂/∂(conj z) : X_k → C^{0,α}(D, ι → ℂ)` is a Fredholm
+/-- **The Cauchy–Riemann operator with a diagonal boundary condition is Fredholm.** For every
+`k : ι → ℤ` and `0 < α < 1`, the operator `∂/∂(conj z) : X_k → C^{0,α}(D, ι → ℂ)` is a Fredholm
 operator. -/
-theorem isFredholm_rotatingLinePiConjWirtingerDerivL (hk : ∀ i, -1 ≤ k i) (hα0 : 0 < α)
-    (hα1 : α < 1) : (rotatingLinePiConjWirtingerDerivL k α).IsFredholm :=
-  isFredholm_rotatingLinePiConjWirtingerDerivL_iff.2 fun i ↦
-    isFredholm_rotatingLineConjWirtingerDerivL (hk i) hα0 hα1
+theorem isFredholm_rotatingLinePiConjWirtingerDerivL (hα0 : 0 < α) (hα1 : α < 1) :
+    (rotatingLinePiConjWirtingerDerivL k α).IsFredholm :=
+  isFredholm_rotatingLinePiConjWirtingerDerivL_iff.2 fun _ ↦
+    isFredholm_rotatingLineConjWirtingerDerivL hα0 hα1
 
-/-- **The Riemann–Roch formula on the disc for a diagonal boundary condition.** If `k i ≥ -1` for
-every `i` and `0 < α < 1`, the Fredholm index of `∂/∂(conj z) : X_k → C^{0,α}(D, ι → ℂ)` is
+/-- **The Riemann–Roch formula on the disc for a diagonal boundary condition.** For every
+`k : ι → ℤ` and `0 < α < 1`, the Fredholm index of `∂/∂(conj z) : X_k → C^{0,α}(D, ι → ℂ)` is
 `n + ∑ i, k i = n χ(D) + μ`, for the rank `n` of `ℂ^ι`, the Euler characteristic `χ(D) = 1` and
 the Maslov index `μ = ∑ i, k i` of the boundary loop `⊕ᵢ e^{i kᵢ θ/2} ℝ`. -/
-theorem index_rotatingLinePiConjWirtingerDerivL (hk : ∀ i, -1 ≤ k i) (hα0 : 0 < α)
-    (hα1 : α < 1) :
+theorem index_rotatingLinePiConjWirtingerDerivL (hα0 : 0 < α) (hα1 : α < 1) :
     (rotatingLinePiConjWirtingerDerivL k α).index = Fintype.card ι + ∑ i, k i := by
-  rw [index_rotatingLinePiConjWirtingerDerivL_eq_sum fun i ↦
-      isFredholm_rotatingLineConjWirtingerDerivL (hk i) hα0 hα1,
-    Finset.sum_congr rfl fun i _ ↦ index_rotatingLineConjWirtingerDerivL (hk i) hα0 hα1]
+  rw [index_rotatingLinePiConjWirtingerDerivL_eq_sum fun _ ↦
+      isFredholm_rotatingLineConjWirtingerDerivL hα0 hα1,
+    Finset.sum_congr rfl fun i _ ↦ index_rotatingLineConjWirtingerDerivL (k := k i) hα0 hα1]
   simp [Finset.sum_add_distrib, add_comm]
+
+/-- **The Riemann–Roch formula on the disc for diagonal boundary conditions.** For `0 < α < 1` the
+Fredholm index of `∂/∂(conj z)` on `X_k` is `n χ(D) + μ`, for `n` the cardinality of `ι` and `μ`
+the Maslov index of the boundary loop `θ ↦ ⊕ᵢ e^{i kᵢ θ/2} ℝ` (`TauCeti.diagonalBoundaryLoop`). -/
+theorem index_rotatingLinePiConjWirtingerDerivL_eq_card_add_maslovIndex (hα0 : 0 < α)
+    (hα1 : α < 1) :
+    (rotatingLinePiConjWirtingerDerivL k α).index =
+      Fintype.card ι + (diagonalBoundaryLoop k).maslovIndex := by
+  rw [maslovIndex_diagonalBoundaryLoop]
+  exact index_rotatingLinePiConjWirtingerDerivL hα0 hα1
 
 end TauCeti

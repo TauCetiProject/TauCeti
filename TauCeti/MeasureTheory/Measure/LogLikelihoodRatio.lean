@@ -20,6 +20,7 @@ densities against a common reference measure `R` have log-likelihood ratio `log 
 * `TauCeti.ae_pos_withDensity_ofReal`: a real density is positive almost everywhere for the
   measure it defines.
 * `TauCeti.llr_withDensity_ofReal_ae_eq`: `llr P Q =ᵐ[P] log p - log q`.
+* `TauCeti.llr_ae_eq_neg_log_rnDeriv`: `llr μ ν =ᵐ[μ] -log (dν/dμ)` when `μ ≪ ν`.
 
 ## References
 
@@ -78,5 +79,14 @@ theorem llr_withDensity_ofReal_ae_eq {R : Measure α} {p q : α → ℝ}
   rw [← hP] at hd
   filter_upwards [hPQ.ae_le hd, hpP, hqP] with x hx hpx hqx
   rw [llr, hx, ENNReal.toReal_ofReal (div_pos hpx hqx).le, Real.log_div hpx.ne' hqx.ne']
+
+/-- When `μ ≪ ν`, the log-likelihood ratio `llr μ ν` is `μ`-almost everywhere the negative
+logarithm of the reverse density `dν/dμ`. This is Mathlib's `neg_llr` with `llr ν μ` written
+out as a logarithm. -/
+theorem llr_ae_eq_neg_log_rnDeriv {μ ν : Measure α} [SigmaFinite μ] [SigmaFinite ν]
+    (hμν : μ ≪ ν) : llr μ ν =ᵐ[μ] fun x ↦ -Real.log (ν.rnDeriv μ x).toReal := by
+  filter_upwards [neg_llr hμν] with x hx
+  simp only [llr_def ν μ, Pi.neg_apply] at hx
+  rw [← hx, neg_neg]
 
 end TauCeti
