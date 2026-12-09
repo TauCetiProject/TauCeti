@@ -57,6 +57,8 @@ algebraic closure, only a domain, because the characters here are one-dimensiona
 
 * `TauCeti.single_mul_charIdempotent`, `TauCeti.charIdempotent_mul_single`: a group element `h`
   acts on `e_χ` by the scalar `χ(h)` from either side.
+* `TauCeti.mul_charIdempotent`: every `x` acts on `e_χ` by the scalar `χ(x)`, the value of the
+  algebra homomorphism `O[H] → O` extending `χ`.
 * `TauCeti.isIdempotentElem_charIdempotent` and
   `TauCeti.isIdempotentElem_mapDomainAlgHom_charIdempotent`: `e_χ` is idempotent, and so is its
   pushforward into `O[G]` along a subgroup inclusion `H ≤ G`.
@@ -153,6 +155,17 @@ theorem charIdempotent_mul_single (χ : H →* Oˣ) (h : H) :
   rw [charIdempotent, smul_mul_assoc,
     subgroupCharSum_mul_single _ ⊤ ⟨h, Subgroup.mem_top h⟩, smul_comm]
   simp
+
+/-- **Every element acts on a character idempotent by its value under the character**:
+`x e_χ = χ(x) e_χ`, where `χ(x)` is the image of `x` under the algebra homomorphism
+`O[H] → O` extending `χ`. For a commutative group, after base change, this is
+`MonoidHom.mul_mapAlgHom_charIdempotent`. -/
+theorem mul_charIdempotent (χ : H →* Oˣ) (x : MonoidAlgebra O H) :
+    x * charIdempotent χ = lift O O H ((Units.coeHom O).comp χ) x • charIdempotent χ := by
+  induction x using MonoidAlgebra.induction_on with
+  | of h => simp [of_apply]
+  | add x y hx hy => rw [add_mul, hx, hy, map_add, add_smul]
+  | smul c x hx => rw [smul_mul_assoc, hx, map_smul, smul_smul, smul_eq_mul]
 
 /-- **A character idempotent is idempotent.** When the order of the group is not a unit, the
 character idempotent is `0`. -/
