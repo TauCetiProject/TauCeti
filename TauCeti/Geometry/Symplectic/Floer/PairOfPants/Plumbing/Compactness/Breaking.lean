@@ -66,9 +66,16 @@ All in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 * `exists_pos_forall_exists_mem_periodicSolutions_realChart_plumbingMap_plumbedPerturbation`:
   when moreover the one-periodic orbits of `Ha p` are nondegenerate, that cylinder runs between two
   of them.
+* `plumbedPerturbation_zero_add_one_mul_comp_eq_and_eq_and_realChart_positiveEndChart_mem` and
+  `plumbedPerturbation_endCenter_add_mul_comp_eq_and_eq_and_realChart_positiveEndChart_mem`: the
+  data of the free ends of the receiving and of the inserted pair of pants, read through the
+  identity and through the plumbing maps, as the results along ends read through affine maps take
+  them.
 
 These are the first levels of the broken limits along the free ends. That consecutive levels meet
-is `TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking`; the selection of the
+is `TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking`, and that the extreme
+levels meet the end orbits of the limits and of the solutions is
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Compactness.Matching`; the selection of the
 heights of all levels with no loss of energy and the bubbles at the points of `Z` are not treated
 here.
 
@@ -104,9 +111,12 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ⊤ M] [CompactSpa
 receiving pair of pants and `L ≥ 0`. Read through the identity `w ↦ 0 + 1 w`, the plumbed
 perturbation is `Hb r (t) dt` beyond the height `max T₀ 2` of the end `r`; structures that are
 `J_r(t)` beyond `T₀` in the positive end chart `φ'_r` are still so read through the identity; and
-the part `s > max T₀ 2` of the end lies in the plumbed sphere `Σ_L`. -/
-private theorem receivingEnd_plumbedPerturbation (hq : q ≠ inf) {r : Puncture} (hrq : r ≠ q)
-    {L : ℝ} (hL : 0 ≤ L) {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+the part `s > max T₀ 2` of the end lies in the plumbed sphere `Σ_L`. These are the hypotheses on
+the data of the results along ends read through affine maps, such as
+`exists_pos_forall_exists_mem_periodicSolutions_realChart_add_mul_positiveEndChart`. -/
+theorem plumbedPerturbation_zero_add_one_mul_comp_eq_and_eq_and_realChart_positiveEndChart_mem
+    (hq : q ≠ inf) {r : Puncture} (hrq : r ≠ q) {L : ℝ} (hL : 0 ≤ L)
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     {T₀ : ℝ} {Jr : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     (hJe : ∀ s t x, T₀ ≤ s → J (positiveEndChart r (s, t)) x = Jr t x) :
     (∀ w x, max T₀ 2 ≤ r.endSign * (r.endCoord w).re →
@@ -218,7 +228,9 @@ theorem
   refine ⟨δ, hδ, fun T₀ L u J R E₀ hL hJe hR hu hfl hE0 hE ↦ ?_⟩
   -- Beyond `max T₀ 2` the data are `Hb r (t) dt`, the structures are those of the end, and the
   -- end lies in the plumbed spheres.
-  have hk (k : ℕ) := receivingEnd_plumbedPerturbation (Ha := Ha) (Hb := Hb) hq hrq (hL k) (hJe k)
+  have hk (k : ℕ) :=
+    plumbedPerturbation_zero_add_one_mul_comp_eq_and_eq_and_realChart_positiveEndChart_mem
+      (Ha := Ha) (Hb := Hb) hq hrq (hL k) (hJe k)
   have h' := h (T := max T₀ 2) (c := fun _ ↦ 0) (a := fun _ ↦ 1)
     (U := fun k ↦ {z : ℝ × ℝ | (equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1) ∧
       equivRealProdCLM.symm z ≠ q.plumbingMap (L k) 1}) (fun _ ↦ one_ne_zero)
@@ -303,7 +315,9 @@ theorem
   refine ⟨δ, hδ, fun T₀ L u J R E₀ hL hJe hR hu hfl hE0 hE ↦ ?_⟩
   -- Beyond `max T₀ 2` the data are `Hb r (t) dt`, the structures are those of the end, and the
   -- end lies in the plumbed spheres.
-  have hk (k : ℕ) := receivingEnd_plumbedPerturbation (Ha := Ha) (Hb := Hb) hq hrq (hL k) (hJe k)
+  have hk (k : ℕ) :=
+    plumbedPerturbation_zero_add_one_mul_comp_eq_and_eq_and_realChart_positiveEndChart_mem
+      (Ha := Ha) (Hb := Hb) hq hrq (hL k) (hJe k)
   have h' := h (T := max T₀ 2) (c := fun _ ↦ 0) (a := fun _ ↦ 1)
     (U := fun k ↦ {z : ℝ × ℝ | (equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1) ∧
       equivRealProdCLM.symm z ≠ q.plumbingMap (L k) 1}) (fun _ ↦ one_ne_zero)
@@ -316,20 +330,22 @@ theorem
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ⊤ M] [CompactSpace M] in
 /-- **An input of the inserted pair of pants beyond `max T₀ 2`.** Let `p ≠ ∞` be an input of the
 inserted pair of pants and `L > 0`. Read through the plumbing map `ψ_L(w) = c_q + f_L w`, whose
-factor `f_L` is nonzero, the plumbed perturbation is `Ha p (t) dt` beyond the height `max T₀ 2` of
+factor `f_L` is nonzero (`TauCeti.ThricePuncturedSphere.Puncture.plumbingFactor_ne_zero`), the
+plumbed perturbation is `Ha p (t) dt` beyond the height `max T₀ 2` of
 the end `p`; structures that are `J_p(t)` beyond `T₀` in the chart `ψ_L ∘ φ'_p` are still so; and
-the plumbing map carries the part `s > max T₀ 2` of the end into the plumbed sphere `Σ_L`. -/
-private theorem insertedEnd_plumbedPerturbation (hq : q ≠ inf) {p : Puncture} (hp : p ≠ inf)
+the plumbing map carries the part `s > max T₀ 2` of the end into the plumbed sphere `Σ_L`. These
+are the hypotheses on the data of the results along ends read through the affine maps `ψ_L`. -/
+theorem plumbedPerturbation_endCenter_add_mul_comp_eq_and_eq_and_realChart_positiveEndChart_mem
+    (hq : q ≠ inf) {p : Puncture} (hp : p ≠ inf)
     {L : ℝ} (hL : 0 < L)
     {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {T₀ : ℝ}
     {Jp : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     (hJe : ∀ s t x, T₀ ≤ s → J (realChart (q.plumbingMap L) (positiveEndChart p (s, t))) x =
       Jp t x) :
-    q.plumbingFactor L ≠ 0 ∧
-      (∀ w x, max T₀ 2 ≤ p.endSign * (p.endCoord w).re →
-        (plumbedPerturbation Ha Hb q L (q.endCenter + q.plumbingFactor L * w) x).comp
-            (ContinuousLinearMap.mul ℝ ℂ (q.plumbingFactor L)) =
-          Ha p (p.endCoord w).im x • p.endAngularForm w) ∧
+    (∀ w x, max T₀ 2 ≤ p.endSign * (p.endCoord w).re →
+      (plumbedPerturbation Ha Hb q L (q.endCenter + q.plumbingFactor L * w) x).comp
+          (ContinuousLinearMap.mul ℝ ℂ (q.plumbingFactor L)) =
+        Ha p (p.endCoord w).im x • p.endAngularForm w) ∧
       (∀ s t x, max T₀ 2 ≤ s →
         J (realChart (fun w ↦ q.endCenter + q.plumbingFactor L * w)
           (positiveEndChart p (s, t))) x = Jp t x) ∧
@@ -343,7 +359,7 @@ private theorem insertedEnd_plumbedPerturbation (hq : q ≠ inf) {p : Puncture} 
   have hfar {w : ℂ} (hw : 0 < p.endSign * (p.endCoord w).re) :
       (w ≠ 0 ∧ w ≠ 1) ∧ inf.endSign * (inf.endCoord w).re ≤ 0 :=
     ⟨p.ne_zero_and_ne_one_of_endSign_mul_re_endCoord_pos hw, endSign_mul_re_endCoord_nonpos hp hw⟩
-  refine ⟨q.plumbingFactor_ne_zero L, fun w x hw ↦ ?_, fun s t x hs ↦ ?_, fun ζ hζ ↦ ?_⟩
+  refine ⟨fun w x hw ↦ ?_, fun s t x hs ↦ ?_, fun ζ hζ ↦ ?_⟩
   · have hw2 : 2 ≤ p.endSign * (p.endCoord w).re := (le_max_right T₀ 2).trans hw
     obtain ⟨hw01, hinf⟩ := hfar (w := w) (by linarith)
     rw [endSign_inf, neg_one_mul] at hinf
@@ -451,12 +467,15 @@ theorem
   refine ⟨δ, hδ, fun T₀ L u J R E₀ hL hJe hR hu hfl hE0 hE ↦ ?_⟩
   -- Beyond `max T₀ 2` the data are `Ha p (t) dt` read through the plumbing maps, the structures
   -- are those of the end, and the plumbing maps carry the end into the plumbed spheres.
-  have hk (k : ℕ) := insertedEnd_plumbedPerturbation (Ha := Ha) (Hb := Hb) hq hp (hL k) (hJe k)
+  have hk (k : ℕ) :=
+    plumbedPerturbation_endCenter_add_mul_comp_eq_and_eq_and_realChart_positiveEndChart_mem
+      (Ha := Ha) (Hb := Hb) hq hp (hL k) (hJe k)
   have h' := h (T := max T₀ 2) (c := fun _ ↦ q.endCenter) (a := fun k ↦ q.plumbingFactor (L k))
     (U := fun k ↦ {z : ℝ × ℝ | (equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1) ∧
-      equivRealProdCLM.symm z ≠ q.plumbingMap (L k) 1}) (fun k ↦ (hk k).1)
-    (fun k ↦ (hk k).2.1) (fun k ↦ (hk k).2.2.1) (fun k ↦ isOpen_plumbedSphere q (L k))
-    (fun k ↦ (hk k).2.2.2) hR hu hfl hE0 fun k ↦ (setLIntegral_le_lintegral _ _).trans (hE k)
+      equivRealProdCLM.symm z ≠ q.plumbingMap (L k) 1})
+    (fun k ↦ q.plumbingFactor_ne_zero (L k)) (fun k ↦ (hk k).1) (fun k ↦ (hk k).2.1)
+    (fun k ↦ isOpen_plumbedSphere q (L k)) (fun k ↦ (hk k).2.2) hR hu hfl hE0
+    fun k ↦ (setLIntegral_le_lintegral _ _).trans (hE k)
   have hψ (L : ℝ) : (fun w ↦ q.endCenter + q.plumbingFactor L * w) = q.plumbingMap L :=
     funext fun w ↦ (plumbingMap_apply q L w).symm
   simpa only [hψ, positiveEndHamiltonian_of_endSign_eq_one Ha (endSign_eq_one hp)] using h'
@@ -535,12 +554,15 @@ theorem
   refine ⟨δ, hδ, fun T₀ L u J R E₀ hL hJe hR hu hfl hE0 hE ↦ ?_⟩
   -- Beyond `max T₀ 2` the data are `Ha p (t) dt` read through the plumbing maps, the structures
   -- are those of the end, and the plumbing maps carry the end into the plumbed spheres.
-  have hk (k : ℕ) := insertedEnd_plumbedPerturbation (Ha := Ha) (Hb := Hb) hq hp (hL k) (hJe k)
+  have hk (k : ℕ) :=
+    plumbedPerturbation_endCenter_add_mul_comp_eq_and_eq_and_realChart_positiveEndChart_mem
+      (Ha := Ha) (Hb := Hb) hq hp (hL k) (hJe k)
   have h' := h (T := max T₀ 2) (c := fun _ ↦ q.endCenter) (a := fun k ↦ q.plumbingFactor (L k))
     (U := fun k ↦ {z : ℝ × ℝ | (equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1) ∧
-      equivRealProdCLM.symm z ≠ q.plumbingMap (L k) 1}) (fun k ↦ (hk k).1)
-    (fun k ↦ (hk k).2.1) (fun k ↦ (hk k).2.2.1) (fun k ↦ isOpen_plumbedSphere q (L k))
-    (fun k ↦ (hk k).2.2.2) hR hu hfl hE0 fun k ↦ (setLIntegral_le_lintegral _ _).trans (hE k)
+      equivRealProdCLM.symm z ≠ q.plumbingMap (L k) 1})
+    (fun k ↦ q.plumbingFactor_ne_zero (L k)) (fun k ↦ (hk k).1) (fun k ↦ (hk k).2.1)
+    (fun k ↦ isOpen_plumbedSphere q (L k)) (fun k ↦ (hk k).2.2) hR hu hfl hE0
+    fun k ↦ (setLIntegral_le_lintegral _ _).trans (hE k)
   have hψ (L : ℝ) : (fun w ↦ q.endCenter + q.plumbingFactor L * w) = q.plumbingMap L :=
     funext fun w ↦ (plumbingMap_apply q L w).symm
   simpa only [hψ, positiveEndHamiltonian_of_endSign_eq_one Ha (endSign_eq_one hp)] using h'
