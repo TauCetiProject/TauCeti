@@ -8,6 +8,8 @@ module
 public import TauCeti.Probability.Martingale.Difference.Hilbert
 public import Mathlib.Analysis.MeanInequalitiesPow
 import TauCeti.Data.ENNReal.Mul
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
 /-!
 # Martingale type and cotype
@@ -16,12 +18,19 @@ For a sequence `f : ℕ → Ω → E` the *jump norm* `jumpNorm f N s` is the po
 the initial value `f 0` and the differences `f (j + 1) - f j`, `j < N`. A Banach space `X` has
 *martingale type* `t` with outer exponent `r` and constant `C` if the terminal value of every
 `X`-valued martingale is controlled in `Lʳ` by `C` times its jump norm with exponent `t`, and
-*martingale cotype* `q` if the reverse inequality holds for the jump norm with exponent `q`. As in
-Hytönen–van Neerven–Veraar–Weis, the predicates `TauCeti.MartingaleTypeBound` and
-`TauCeti.MartingaleCotypeBound` test martingales on finite probability spaces; these finite tests
-are the common testing ground on which the type and cotype constants are compared. The exponents
-are meant to be positive (the type and cotype theory uses exponents at least `1`); as usual, the
-definitions accept every real exponent and the theorems carry the positivity hypotheses they need.
+*martingale cotype* `q` if the reverse inequality holds for the jump norm with exponent `q`.
+
+By design, the predicates `TauCeti.MartingaleTypeBound` and `TauCeti.MartingaleCotypeBound` test
+only martingales on finite probability spaces. Hytönen–van Neerven–Veraar–Weis define martingale
+type and cotype through general `Lᵖ` martingale difference sequences; the two notions agree by an
+approximation argument that this file does not prove.
+
+The exponents are meant to be positive (the type and cotype theory uses exponents at least `1`),
+and the space is meant to be complete. As usual, the definitions accept every real exponent and
+every normed space, and the theorems carry the hypotheses they need. On an incomplete space,
+Mathlib's conditional expectation of a function that is not measurable for the smaller σ-algebra
+is `0`, so `MeasureTheory.Martingale` admits fewer sequences and the predicates are only junk
+values there.
 
 We prove the elementary facts about these notions:
 
@@ -148,8 +157,10 @@ theorem eLpNorm_jumpNorm_le_of_exponent_le [MeasurableSpace Ω] {μ : Measure Ω
 /-- `X` has *martingale type* `t` with outer exponent `r` and constant `C`: for every martingale
 `f` on a finite probability space and every `n`, `‖f n‖_{Lʳ} ≤ C ‖jumpNorm f n t‖_{Lʳ}`.
 
-The exponents are meant to be positive. For `r ≤ 0` both sides are `eLpNorm _ 0 _ = 0`, so the
-predicate holds trivially; theorems about it assume the positivity they need. -/
+The exponents are meant to be positive and `X` complete. For `r ≤ 0` both sides are
+`eLpNorm _ 0 _ = 0`, so the predicate holds trivially. For an incomplete `X`, `Martingale` uses
+Mathlib's conditional expectation, which is `0` there off the measurable case, so the predicate
+tests fewer martingales and is only a junk value. Theorems about it assume what they need. -/
 def MartingaleTypeBound (X : Type*) [NormedAddCommGroup X] [NormedSpace ℝ X] (t r : ℝ)
     (C : ℝ≥0) : Prop :=
   ∀ (S : Type) [Fintype S] [a : MeasurableSpace S] (ν : Measure S) [IsProbabilityMeasure ν]
@@ -159,8 +170,10 @@ def MartingaleTypeBound (X : Type*) [NormedAddCommGroup X] [NormedSpace ℝ X] (
 /-- `X` has *martingale cotype* `q` with outer exponent `r` and constant `C`: for every martingale
 `f` on a finite probability space and every `n`, `‖jumpNorm f n q‖_{Lʳ} ≤ C ‖f n‖_{Lʳ}`.
 
-The exponents are meant to be positive. For `r ≤ 0` both sides are `eLpNorm _ 0 _ = 0`, so the
-predicate holds trivially; theorems about it assume the positivity they need. -/
+The exponents are meant to be positive and `X` complete. For `r ≤ 0` both sides are
+`eLpNorm _ 0 _ = 0`, so the predicate holds trivially. For an incomplete `X`, `Martingale` uses
+Mathlib's conditional expectation, which is `0` there off the measurable case, so the predicate
+tests fewer martingales and is only a junk value. Theorems about it assume what they need. -/
 def MartingaleCotypeBound (X : Type*) [NormedAddCommGroup X] [NormedSpace ℝ X] (q r : ℝ)
     (C : ℝ≥0) : Prop :=
   ∀ (S : Type) [Fintype S] [a : MeasurableSpace S] (ν : Measure S) [IsProbabilityMeasure ν]
@@ -231,39 +244,37 @@ theorem MartingaleCotypeBound.mono {q r : ℝ} {C : ℝ≥0} (h : MartingaleCoty
     ((h S ν F f hf n).trans (mul_le_mul' (by exact_mod_cast hCD) le_rfl))
 
 omit [NormedSpace ℝ X] in
-/-- On the one-point probability space, the constant martingale with value `x` has terminal
-`Lʳ` norm `‖x‖` and jump norm `‖x‖`. -/
-private theorem eLpNorm_const_unit (x : X) {s r : ℝ} (hs : 0 < s) (hr : 0 < r) (n : ℕ) :
-    eLpNorm (fun _ : Unit ↦ x) (.ofReal r) (Measure.dirac ()) = ‖x‖ₑ ∧
-      eLpNorm (jumpNorm (fun _ _ ↦ x) n s) (.ofReal r) (Measure.dirac ()) = ‖x‖ₑ := by
+/-- A type or cotype bound with positive inner exponent `s` and positive outer exponent `r`,
+tested on the constant martingale with value `x` on the one-point probability space, compares
+`‖x‖` with `C ‖x‖`; for a nonzero `x` this forces `1 ≤ C`. Both `one_le` proofs end here. -/
+private theorem one_le_of_bound_const_unit [Nontrivial X] {s r : ℝ} (hs : 0 < s) (hr : 0 < r)
+    {C : ℝ≥0} (h : ∀ x : X,
+      eLpNorm (fun _ : Unit ↦ x) (.ofReal r) (Measure.dirac ()) ≤
+          C * eLpNorm (jumpNorm (fun _ _ ↦ x) 0 s) (.ofReal r) (Measure.dirac ()) ∨
+        eLpNorm (jumpNorm (fun _ _ ↦ x) 0 s) (.ofReal r) (Measure.dirac ()) ≤
+          C * eLpNorm (fun _ : Unit ↦ x) (.ofReal r) (Measure.dirac ())) :
+    1 ≤ C := by
+  obtain ⟨x, hx⟩ := exists_ne (0 : X)
   have hr' : ENNReal.ofReal r ≠ 0 := by simpa using hr
-  refine ⟨?_, ?_⟩
-  · simp [eLpNorm_const _ hr' (NeZero.ne _)]
-  · have hJ : jumpNorm (fun _ _ ↦ x) n s = fun _ : Unit ↦ ‖x‖ₑ :=
-      funext fun ω ↦ jumpNorm_const (fun _ ↦ x) n hs ω
-    simp [hJ, eLpNorm_const _ hr' (NeZero.ne _)]
+  have hJ : jumpNorm (fun _ _ ↦ x) 0 s = fun _ : Unit ↦ ‖x‖ₑ :=
+    funext fun ω ↦ jumpNorm_const (fun _ ↦ x) 0 hs ω
+  have hb : ‖x‖ₑ ≤ C * ‖x‖ₑ := by
+    simpa [hJ, eLpNorm_const _ hr' (NeZero.ne _), or_self] using h x
+  exact_mod_cast ENNReal.one_le_of_le_mul_left (by simpa using hx) eNorm_ne_top hb
 
 /-- A martingale type bound of a nontrivial space with positive inner exponent `t` and positive
 outer exponent `r` has constant at least `1`, as the constant martingales show. -/
 theorem MartingaleTypeBound.one_le [Nontrivial X] {t r : ℝ} {C : ℝ≥0}
-    (h : MartingaleTypeBound X t r C) (ht : 0 < t) (hr : 0 < r) : 1 ≤ C := by
-  obtain ⟨x, hx⟩ := exists_ne (0 : X)
-  have hb := h Unit (Measure.dirac ()) (Filtration.const ℕ _ le_rfl) (fun _ _ ↦ x)
-    (martingale_const _ _ x) 0
-  obtain ⟨h₁, h₂⟩ := eLpNorm_const_unit x ht hr 0
-  rw [h₁, h₂] at hb
-  exact_mod_cast ENNReal.one_le_of_le_mul_left (by simpa using hx) eNorm_ne_top hb
+    (h : MartingaleTypeBound X t r C) (ht : 0 < t) (hr : 0 < r) : 1 ≤ C :=
+  one_le_of_bound_const_unit ht hr fun x ↦
+    .inl (h.eLpNorm_le (martingale_const (Filtration.const ℕ _ le_rfl) _ x) 0)
 
 /-- A martingale cotype bound of a nontrivial space with positive inner exponent `q` and positive
 outer exponent `r` has constant at least `1`, as the constant martingales show. -/
 theorem MartingaleCotypeBound.one_le [Nontrivial X] {q r : ℝ} {C : ℝ≥0}
-    (h : MartingaleCotypeBound X q r C) (hq : 0 < q) (hr : 0 < r) : 1 ≤ C := by
-  obtain ⟨x, hx⟩ := exists_ne (0 : X)
-  have hb := h Unit (Measure.dirac ()) (Filtration.const ℕ _ le_rfl) (fun _ _ ↦ x)
-    (martingale_const _ _ x) 0
-  obtain ⟨h₁, h₂⟩ := eLpNorm_const_unit x hq hr 0
-  rw [h₁, h₂] at hb
-  exact_mod_cast ENNReal.one_le_of_le_mul_left (by simpa using hx) eNorm_ne_top hb
+    (h : MartingaleCotypeBound X q r C) (hq : 0 < q) (hr : 0 < r) : 1 ≤ C :=
+  one_le_of_bound_const_unit hq hr fun x ↦
+    .inr (h.eLpNorm_jumpNorm_le (martingale_const (Filtration.const ℕ _ le_rfl) _ x) 0)
 
 section Hilbert
 
@@ -278,29 +289,24 @@ theorem _root_.MeasureTheory.Martingale.eLpNorm_jumpNorm_two [MeasurableSpace Ω
     {μ : Measure Ω} {ℱ : Filtration ℕ ‹MeasurableSpace Ω›} [SigmaFiniteFiltration μ ℱ]
     {f : ℕ → Ω → H} (hf : Martingale f ℱ μ) {n : ℕ} (hf₂ : ∀ k ≤ n, MemLp (f k) 2 μ) :
     eLpNorm (jumpNorm f n 2) 2 μ = eLpNorm (f n) 2 μ := by
-  have hsq {g : Ω → H} (hg : MemLp g 2 μ) :
-      eLpNorm g 2 μ ^ 2 = ∫⁻ ω, ‖g ω‖ₑ ^ (2 : ℝ) ∂μ := by
-    simpa [ENNReal.rpow_two] using
-      eLpNorm_nnreal_pow_eq_lintegral (p := 2) two_ne_zero hg.aestronglyMeasurable
-  have hmeas {g : Ω → H} (hg : MemLp g 2 μ) : AEMeasurable (fun ω ↦ ‖g ω‖ₑ ^ (2 : ℝ)) μ :=
+  have hmeas {g : Ω → H} (hg : MemLp g 2 μ) : AEMeasurable (fun ω ↦ ‖g ω‖ₑ ^ 2) μ :=
     hg.aestronglyMeasurable.eNorm.pow_const _
-  have hJ : eLpNorm (jumpNorm f n 2) 2 μ ^ 2 = ∫⁻ ω, jumpNorm f n 2 ω ^ (2 : ℝ) ∂μ := by
-    simpa [ENNReal.rpow_two] using eLpNorm_nnreal_pow_eq_lintegral (p := 2) two_ne_zero
-      (aemeasurable_jumpNorm (fun k hk ↦ (hf₂ k hk).aestronglyMeasurable) 2).aestronglyMeasurable
   have hdiff (j : ℕ) (hj : j ∈ range n) : MemLp (f (j + 1) - f j) 2 μ :=
     (hf₂ (j + 1) (mem_range.1 hj)).sub (hf₂ j (mem_range.1 hj).le)
   refine (ENNReal.pow_right_strictMono two_ne_zero).injective ?_
   calc eLpNorm (jumpNorm f n 2) 2 μ ^ 2
-      = ∫⁻ ω, (‖f 0 ω‖ₑ ^ (2 : ℝ) + ∑ j ∈ range n, ‖f (j + 1) ω - f j ω‖ₑ ^ (2 : ℝ)) ∂μ := by
-        simp_rw [hJ, jumpNorm_rpow f n two_ne_zero]
-    _ = ∫⁻ ω, ‖f 0 ω‖ₑ ^ (2 : ℝ) ∂μ +
-          ∑ j ∈ range n, ∫⁻ ω, ‖f (j + 1) ω - f j ω‖ₑ ^ (2 : ℝ) ∂μ := by
+      = ∫⁻ ω, (‖f 0 ω‖ₑ ^ 2 + ∑ j ∈ range n, ‖f (j + 1) ω - f j ω‖ₑ ^ 2) ∂μ := by
+        rw [eLpNorm_two_sq_eq_lintegral_sq
+          (aemeasurable_jumpNorm (fun k hk ↦ (hf₂ k hk).aestronglyMeasurable) 2)]
+        simp_rw [← ENNReal.rpow_two, jumpNorm_rpow f n two_ne_zero]
+    _ = ∫⁻ ω, ‖f 0 ω‖ₑ ^ 2 ∂μ + ∑ j ∈ range n, ∫⁻ ω, ‖f (j + 1) ω - f j ω‖ₑ ^ 2 ∂μ := by
         rw [lintegral_add_left' (hmeas (hf₂ 0 n.zero_le)),
-          lintegral_finsetSum' (f := fun j ω ↦ ‖f (j + 1) ω - f j ω‖ₑ ^ (2 : ℝ)) _
+          lintegral_finsetSum' (f := fun j ω ↦ ‖f (j + 1) ω - f j ω‖ₑ ^ 2) _
             fun j hj ↦ hmeas (hdiff j hj)]
     _ = eLpNorm (f 0) 2 μ ^ 2 + ∑ j ∈ range n, eLpNorm (f (j + 1) - f j) 2 μ ^ 2 := by
-        rw [hsq (hf₂ 0 n.zero_le)]
-        exact congrArg _ (sum_congr rfl fun j hj ↦ (hsq (hdiff j hj)).symm)
+        rw [eLpNorm_two_sq_eq_lintegral (hf₂ 0 n.zero_le).aestronglyMeasurable]
+        exact congrArg _ (sum_congr rfl fun j hj ↦
+          (eLpNorm_two_sq_eq_lintegral (hdiff j hj).aestronglyMeasurable).symm)
     _ = eLpNorm (f n) 2 μ ^ 2 := (hf.eLpNorm_sq_eq_add_sum 𝕜 hf₂).symm
 
 variable (H) in
