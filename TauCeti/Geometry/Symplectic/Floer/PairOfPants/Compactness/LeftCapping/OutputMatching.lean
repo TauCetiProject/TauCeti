@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LeftCapping.Breaking
-public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking
 import TauCeti.Algebra.Ring.Periodic
-import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Matching
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 
 /-!
 # Matching the levels along the recentred output end of the left capping family
@@ -20,19 +20,17 @@ continuation maps. The comparison runs along the input-exchange family capped at
 `S₁ = ℂ ∖ {1}`, whose output end is recentred at `c`. Let `uₖ` be solutions of this family in a
 closed manifold `M`, for neck lengths `Lₖ ≥ 2` and parameters `0 ≤ cₖ ≤ 1`, with structures that
 are the end structures `J_∞(t)` beyond a common height `T₀` of the output end. Read the output end
-in the positive end chart `ζ ↦ φ_∞(-ζ)` of `∞` moved by `cₖ`: the readings
-`wₖ(z) = uₖ(φ_∞(-z) + (cₖ, 0))` solve the Floer equation of the reversed Hamiltonian `-H_∞(-t)`
-and the structures `J_∞(-t)` beyond the height `max T₀ 2`
-(`contMDiffOn_and_periodic_and_isComplexLinearMap_endChart_inf_cappedExchange`, in the namespace
-`TauCeti.SmoothTwoForm.IsNondegenerate`). For energies bounded by a common `E₀`, along a
-subsequence, Gromov–Floer compactness gives a limit of the `wₖ` far out on the end and, at heights
-`Rₖ → ∞`, a level `g`, the limit of the translated readings `wₖ(z + (Rₖ, 0))`
-(`exists_pos_forall_exists_mem_periodicSolutions_off_translates_endChart_inf_cappedExchange`). For
-the limit configuration to be a broken solution, these levels must be joined at orbits. This file
-proves the matching conditions along the recentred output end, in the same namespace, assuming that
-every one-periodic orbit of `-H_∞(-t)` is nondegenerate. The limit along the end is any map `v` of
-the half-strip to which the readings converge, such as `z ↦ u(φ_∞(-z) + (c, 0))` for a limit `u` of
-the solutions on `S₁` and the limit `c` of the parameters.
+in the positive end chart `ζ ↦ φ_∞(-ζ)` of `∞` moved by `cₖ`, through the readings
+`wₖ(z) = uₖ(φ_∞(-z) + (cₖ, 0))`. For energies bounded by a common `E₀`, along a subsequence,
+Gromov–Floer compactness gives a limit of the `wₖ` far out on the end and, at heights `Rₖ → ∞`, a
+level `g`, the limit of the translated readings `wₖ(z + (Rₖ, 0))`
+(`exists_pos_forall_exists_mem_periodicSolutions_off_translates_endChart_inf_cappedExchange`, in
+the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`). For the limit configuration to be a broken
+solution, these levels must be joined at orbits. This file proves the matching conditions along the
+recentred output end, in the same namespace, assuming that every one-periodic orbit of `-H_∞(-t)`
+is nondegenerate. The limit along the end is any map `v` of the half-strip to which the readings
+converge, such as `z ↦ u(φ_∞(-z) + (c, 0))` for a limit `u` of the solutions on `S₁` and the limit
+`c` of the parameters.
 
 * **The first level starts at the end orbit of the limit.** If no energy is lost along the neck
   between the limit and the level, that is, over `(ρ, Rₖ - ρ) × [0, 1]` for large `ρ`, and the loops
@@ -52,12 +50,14 @@ the solutions on `S₁` and the limit `c` of the parameters.
 Convergence is uniform in `t ∈ [0, 1]` after applying an injective immersion `e : M → F` into a
 finite-dimensional normed space, such as a Whitney embedding, and the convergence of the readings
 to `v` and to `g` is only assumed pointwise at heights far enough out, as for the limits of
-Gromov–Floer compactness off their finitely many bubbling points. These are the matching conditions
-for Floer cylinders of `TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking`, applied
-to the readings `wₖ` beyond the height `max T₀ 2`, with the reversed end data `-H_∞(-t) dt` and
-`J_∞(-t)` (`contDiffOn_and_exists_pos_and_eventually_eq_of_isNondegenerateFixedPt`). No bound
-on the energy of the solutions is assumed. They are stated in the reversed frame of the
-positive end chart; run backwards, the orbits of `-H_∞(-t)` are those of `H_∞`
+Gromov–Floer compactness off their finitely many bubbling points. No bound on the energy of the
+solutions is assumed. These are the matching conditions along an end read through affine maps
+(`tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_realChart_add_mul_positiveEndChart` and its
+companions in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Matching`), applied
+to the translations `w ↦ cₖ + 1 w` of the positive end chart of `∞`: beyond the height `max T₀ 2`
+these carry the end data `H_∞(t) dt` and `J_∞(-t)`, the time reversed by the positive end chart.
+They are stated in the reversed frame of the positive end chart; run backwards, the orbits of
+`-H_∞(-t)` are those of `H_∞`
 (`TauCeti.SmoothTwoForm.comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff`).
 
 ## References
@@ -85,42 +85,35 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ}
   {e : M → F} {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
 
-/-! ### The reversed end data -/
+/-! ### The recentred output end as an end read through an affine map -/
 
-omit [FiniteDimensional ℝ F] in
-/-- The reversed data `-H_∞(-t) dt` and `J_∞(-t)` of the output end satisfy the hypotheses of the
-matching conditions for Floer cylinders: the reversed Hamiltonian is `C²` and of period one, the
-data read on the cylinder are `C²` in the charts of `M`, the structures are uniformly tame through
-`e`, and the one-periodic orbits of the reversed Hamiltonian are isolated. These are the data of a
-nondegenerate Floer cylinder
-(`contDiffOn_and_exists_pos_and_eventually_eq_of_isNondegenerateFixedPt`) for the end Hamiltonian
-`H'_∞(t) = -H_∞(-t)` of `∞` and the structures `J_∞(-t)`. -/
-private theorem reversedEndData (hω : ω.IsNondegenerate) (hH : Periodic (H inf) 1)
-    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H inf)))
-    (hJq : ∀ α, ContDiffOn ℝ 2 (almostComplexInChartAt I α Jq) (univ ×ˢ (extChartAt I α).target))
-    (hJqt : ∀ t x, (hω.symplecticFormAt x).Tames (Jq t x)) (hJqp : Periodic Jq 1)
-    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
-    (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -H inf (-t) y)) 1,
-      IsNondegenerateFixedPt I (timeDependentFlowOf
-        (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -H inf (-t) y)) 0 1) (x 0)) :
-    ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry fun t x ↦ -H inf (-t) x) ∧
-      Periodic (fun t x ↦ -H inf (-t) x) 1 ∧
-      (∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α fun z : ℝ × ℝ ↦ Jq (-z.2))
-        (univ ×ˢ (extChartAt I α).target)) ∧
-      (∀ α, ContDiffOn ℝ 2
-        (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ fun x ↦ -H inf (-z.2) x)
-        (univ ×ˢ (extChartAt I α).target)) ∧
-      (∃ c > 0, ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (Jq (-t) x v)) ∧
-      ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -H inf (-t) y)) 1,
-        ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions
-          (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -H inf (-t) y)) 1, x' 0 = y → x' = x := by
-  have hH₃ := contMDiff_uncurry_positiveEndHamiltonian (q := inf) hHs
-  have hHper := periodic_positiveEndHamiltonian (q := inf) hH
-  rw [positiveEndHamiltonian_of_endSign_eq_neg_one H endSign_inf] at hH₃ hHper
-  exact ⟨hH₃.of_le (by norm_num), hHper,
-    hω.contDiffOn_and_exists_pos_and_eventually_eq_of_isNondegenerateFixedPt hH₃
-      (fun α ↦ contDiffOn_almostComplexInChartAt_comp (f := fun t : ℝ ↦ -t) (hJq α) contDiff_neg
-        fun _ hp ↦ ⟨mem_univ _, hp.2⟩) (fun t x ↦ hJqt (-t) x) hJqp.comp_neg he he_inj hnd⟩
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ⊤ M] [CompactSpace M] in
+/-- For the member `K_{L,c}`, `L ≥ 2`, `0 ≤ c ≤ 1`, of the left capping family, read through the
+translation `w ↦ c + 1 w` in the positive end chart of the output end: beyond the height `max T₀ 2`
+the datum is `H_∞(t) dt`, structures equal to `J_∞(t)` beyond `T₀` in the chart
+`(s, t) ↦ φ_∞(-s, t) + (c, 0)` are the end structures `J_∞(-t)`, and the end lies in `S₁ = ℂ ∖ {1}`.
+These are the hypotheses on the data of the matching conditions along ends read through affine
+maps. -/
+private theorem cappedExchange_add_one_mul_positiveEndChart_inf {T₀ L c : ℝ} (hL : 2 ≤ L)
+    (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJe : ∀ s t x, T₀ ≤ s → J (endChart inf (-s, t) + (c, 0)) x = Jq t x) :
+    (∀ w x, max T₀ 2 ≤ inf.endSign * (inf.endCoord w).re →
+      (cappedExchangePerturbation H L c (c + 1 * w) x).comp (ContinuousLinearMap.mul ℝ ℂ 1) =
+        H inf (inf.endCoord w).im x • inf.endAngularForm w) ∧
+      (∀ s t x, max T₀ 2 ≤ s →
+        J (TauCeti.Complex.realChart (fun w ↦ (c : ℂ) + 1 * w) (positiveEndChart inf (s, t))) x =
+          Jq (-t) x) ∧
+      ∀ ζ : ℝ × ℝ, max T₀ 2 < ζ.1 →
+        TauCeti.Complex.realChart (fun w ↦ (c : ℂ) + 1 * w) (positiveEndChart inf ζ) ∈
+          {z : ℝ × ℝ | equivRealProdCLM.symm z ≠ 1} := by
+  refine ⟨fun w x hw ↦ cappedExchangePerturbation_add_one_mul_comp_eq_smul_endAngularForm hL hc₀
+    hc₁ w x ((le_max_right T₀ 2).trans hw), fun s t x hs ↦ ?_, fun ζ hζ ↦ ?_⟩
+  · simpa only [realChart_ofReal_add_one_mul_positiveEndChart_inf, Prod.neg_mk] using
+      hJe s (-t) x ((le_max_left T₀ 2).trans hs)
+  · rw [TauCeti.Complex.realChart_ofReal_add_one_mul]
+    exact equivRealProdCLM_symm_positiveEndChart_inf_add_ne_one hc₀ hc₁
+      (two_pos.trans_le ((le_max_right T₀ 2).trans hζ.le))
 
 /-! ### The first level of the output end -/
 
@@ -173,28 +166,25 @@ theorem tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_endChart_inf_cappedExchan
     {x : ℝ → M}
     (hvx : TendstoUniformlyOn (fun s t ↦ e (v (s, t))) (fun t ↦ e (x t)) atTop (Icc 0 1)) :
     TendstoUniformlyOn (fun s t ↦ e (g (s, t))) (fun t ↦ e (x t)) atBot (Icc 0 1) := by
-  obtain ⟨hH₂, hHper, hJ, hX, ⟨κ, hκ, hJκ⟩, hiso⟩ :=
-    reversedEndData hω hH hHs hJq hJqt hJqp he he_inj hnd
-  -- Beyond the height `T₁ = max T₀ 2` the readings are Floer cylinders of the reversed end data,
-  -- and the limit along the end is the level at the constant shift `T₁`.
-  have hr (k : ℕ) := contMDiffOn_and_periodic_and_isComplexLinearMap_endChart_inf_cappedExchange
-    hH (hHs.of_le (by norm_num)) (hL k) (hc₀ k) (hc₁ k) (hJe k) (n := 3) (by norm_num) (hu k)
-    (fun z hz ↦ hfl k z hz)
-  set T₁ := max T₀ 2
-  have hT₁0 : 0 ≤ T₁ := le_max_of_le_right zero_le_two
-  refine tendstoUniformlyOn_atBot_of_floer_of_tendsto_sub_atTop hω hH₂ hHper hJ hX he he_inj hde
-    hκ hJκ hiso (H := fun t x ↦ -H inf (-t) x) (J := fun t ↦ Jq (-t))
-    (u := fun k z ↦ u k (endChart inf (-z) + (c k, 0))) (σ := fun _ ↦ T₁) (σ' := R)
-    (fun k ↦ (hr k).1.mono (prod_mono Ioo_subset_Ioi_self subset_rfl))
-    (fun k s _ t ↦ (hr k).2.1 s t) (fun k z hz ↦ (hr k).2.2 z hz.1.1)
-    (tendsto_atTop_add_const_right atTop (-T₁) hR) (fun δ hδ ↦ ?_)
-    (g := fun z ↦ v (z.1 + T₁, z.2))
-    ((tendsto_atTop_add_const_right atTop T₁ tendsto_id).eventually hv) hg
-    (hvx.comp_tendsto (tendsto_atTop_add_const_right atTop T₁ tendsto_id))
-  -- No energy is lost on the neck past the height `T₁`.
-  obtain ⟨ρ, hρ⟩ := hE δ hδ
-  exact ⟨ρ, hρ.mono fun k hk ↦ (lintegral_mono_set (prod_mono
-    (Ioo_subset_Ioo (by linarith) le_rfl) subset_rfl)).trans_lt hk⟩
+  have hk (k : ℕ) := cappedExchange_add_one_mul_positiveEndChart_inf (H := H) (hL k) (hc₀ k)
+    (hc₁ k) (hJe k)
+  refine tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_realChart_add_mul_positiveEndChart
+    (q := inf) (Jq := fun t ↦ Jq (-t)) hω hH hHs
+    (fun α ↦ contDiffOn_almostComplexInChartAt_comp (f := fun t : ℝ ↦ -t) (hJq α) contDiff_neg
+      fun _ hp ↦ ⟨mem_univ _, hp.2⟩)
+    (fun t x ↦ hJqt (-t) x) hJqp.comp_neg he he_inj hde
+    (by simpa only [positiveEndHamiltonian_of_endSign_eq_neg_one H endSign_inf] using hnd)
+    (c := fun k ↦ (c k : ℂ)) (a := fun _ ↦ 1)
+    (K := fun k ↦ cappedExchangePerturbation H (L k) (c k))
+    (U := fun _ ↦ {z | equivRealProdCLM.symm z ≠ 1}) (fun _ ↦ one_ne_zero) (fun k ↦ (hk k).1)
+    (fun k ↦ (hk k).2.1) (fun _ ↦ isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const)
+    (fun k ↦ (hk k).2.2) hu hfl hR
+    ?_ ?_ ?_ hvx
+  -- Read in the original coordinates, the readings are `z ↦ uₖ(φ_∞(-z) + (cₖ, 0))`.
+  · simpa only [comp_realChart_ofReal_add_one_mul_comp_positiveEndChart_inf,
+      positiveEndHamiltonian_of_endSign_eq_neg_one H endSign_inf] using hE
+  · simpa only [realChart_ofReal_add_one_mul_positiveEndChart_inf] using hv
+  · simpa only [realChart_ofReal_add_one_mul_positiveEndChart_inf] using hg
 
 /-- **The limit along the recentred output end of the left capping family ends at the start of
 the first level.** Under the hypotheses of
@@ -233,29 +223,25 @@ theorem tendstoUniformlyOn_endChart_inf_cappedExchange_of_tendstoUniformlyOn_atB
     {x : ℝ → M}
     (hgx : TendstoUniformlyOn (fun s t ↦ e (g (s, t))) (fun t ↦ e (x t)) atBot (Icc 0 1)) :
     TendstoUniformlyOn (fun s t ↦ e (v (s, t))) (fun t ↦ e (x t)) atTop (Icc 0 1) := by
-  obtain ⟨hH₂, hHper, hJ, hX, ⟨κ, hκ, hJκ⟩, hiso⟩ :=
-    reversedEndData hω hH hHs hJq hJqt hJqp he he_inj hnd
-  have hr (k : ℕ) := contMDiffOn_and_periodic_and_isComplexLinearMap_endChart_inf_cappedExchange
-    hH (hHs.of_le (by norm_num)) (hL k) (hc₀ k) (hc₁ k) (hJe k) (n := 3) (by norm_num) (hu k)
-    (fun z hz ↦ hfl k z hz)
-  set T₁ := max T₀ 2
-  have hT₁0 : 0 ≤ T₁ := le_max_of_le_right zero_le_two
-  -- The limit along the end is the lower level at the constant shift `T₁`, shifted back.
-  have hlev : TendstoUniformlyOn (fun s t ↦ e (v (s + T₁, t))) (fun t ↦ e (x t)) atTop
-      (Icc 0 1) := by
-    refine tendstoUniformlyOn_atTop_of_floer_of_tendsto_sub_atTop hω hH₂ hHper hJ hX he he_inj hde
-      hκ hJκ hiso (H := fun t x ↦ -H inf (-t) x) (J := fun t ↦ Jq (-t))
-      (u := fun k z ↦ u k (endChart inf (-z) + (c k, 0))) (σ := fun _ ↦ T₁) (σ' := R)
-      (fun k ↦ (hr k).1.mono (prod_mono Ioo_subset_Ioi_self subset_rfl))
-      (fun k s _ t ↦ (hr k).2.1 s t) (fun k z hz ↦ (hr k).2.2 z hz.1.1)
-      (tendsto_atTop_add_const_right atTop (-T₁) hR) (fun δ hδ ↦ ?_)
-      (g := fun z ↦ v (z.1 + T₁, z.2))
-      ((tendsto_atTop_add_const_right atTop T₁ tendsto_id).eventually hv) hg hgx
-    obtain ⟨ρ, hρ⟩ := hE δ hδ
-    exact ⟨ρ, hρ.mono fun k hk ↦ (lintegral_mono_set (prod_mono
-      (Ioo_subset_Ioo (by linarith) le_rfl) subset_rfl)).trans_lt hk⟩
-  simpa only [comp_def, id_eq, neg_add_cancel_right] using
-    hlev.comp_tendsto (tendsto_atTop_add_const_right atTop (-T₁) tendsto_id)
+  have hk (k : ℕ) := cappedExchange_add_one_mul_positiveEndChart_inf (H := H) (hL k) (hc₀ k)
+    (hc₁ k) (hJe k)
+  refine tendstoUniformlyOn_realChart_add_mul_positiveEndChart_of_tendstoUniformlyOn_atBot
+    (q := inf) (Jq := fun t ↦ Jq (-t)) hω hH hHs
+    (fun α ↦ contDiffOn_almostComplexInChartAt_comp (f := fun t : ℝ ↦ -t) (hJq α) contDiff_neg
+      fun _ hp ↦ ⟨mem_univ _, hp.2⟩)
+    (fun t x ↦ hJqt (-t) x) hJqp.comp_neg he he_inj hde
+    (by simpa only [positiveEndHamiltonian_of_endSign_eq_neg_one H endSign_inf] using hnd)
+    (c := fun k ↦ (c k : ℂ)) (a := fun _ ↦ 1)
+    (K := fun k ↦ cappedExchangePerturbation H (L k) (c k))
+    (U := fun _ ↦ {z | equivRealProdCLM.symm z ≠ 1}) (fun _ ↦ one_ne_zero) (fun k ↦ (hk k).1)
+    (fun k ↦ (hk k).2.1) (fun _ ↦ isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const)
+    (fun k ↦ (hk k).2.2) hu hfl hR
+    ?_ ?_ ?_ hgx
+  -- Read in the original coordinates, the readings are `z ↦ uₖ(φ_∞(-z) + (cₖ, 0))`.
+  · simpa only [comp_realChart_ofReal_add_one_mul_comp_positiveEndChart_inf,
+      positiveEndHamiltonian_of_endSign_eq_neg_one H endSign_inf] using hE
+  · simpa only [realChart_ofReal_add_one_mul_positiveEndChart_inf] using hv
+  · simpa only [realChart_ofReal_add_one_mul_positiveEndChart_inf] using hg
 
 /-! ### The end orbit of the solutions -/
 
@@ -298,25 +284,25 @@ theorem tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_endChart_inf_cappe
       Tendsto (fun k ↦ e (u k (endChart inf (-(s + R k, t)) + (c k, 0)))) atTop
         (𝓝 (e (g (s, t))))) :
     TendstoUniformlyOn (fun s t ↦ e (g (s, t))) (fun t ↦ e (x t)) atTop (Icc 0 1) := by
-  obtain ⟨hH₂, hHper, hJ, hX, ⟨κ, hκ, hJκ⟩, hiso⟩ :=
-    reversedEndData hω hH hHs hJq hJqt hJqp he he_inj hnd
-  have hr (k : ℕ) := contMDiffOn_and_periodic_and_isComplexLinearMap_endChart_inf_cappedExchange
-    hH (hHs.of_le (by norm_num)) (hL k) (hc₀ k) (hc₁ k) (hJe k) (n := 3) (by norm_num) (hu k)
-    (fun z hz ↦ hfl k z hz)
-  set T₁ := max T₀ 2
-  -- The shifts `max Rₖ T₁` lie beyond the height `T₁`, and are eventually the heights `Rₖ`.
-  have hRT : ∀ᶠ k in atTop, max (R k) T₁ = R k := (hR.eventually_ge_atTop T₁).mono fun _ hk ↦
-    max_eq_left hk
-  refine tendstoUniformlyOn_atTop_of_floer_of_forall_tendstoUniformlyOn_atTop hω hH₂ hHper hJ hX
-    he he_inj hde hκ hJκ hiso (H := fun t x ↦ -H inf (-t) x) (J := fun t ↦ Jq (-t))
-    (u := fun k z ↦ u k (endChart inf (-z) + (c k, 0))) (σ' := fun k ↦ max (R k) T₁)
-    (fun k ↦ (hr k).1.mono (prod_mono (fun s hs ↦ (le_max_right _ _).trans_lt hs) subset_rfl))
-    (fun k s _ t ↦ (hr k).2.1 s t)
-    (fun k z hz ↦ (hr k).2.2 z ((le_max_right _ _).trans_lt hz.1)) (fun δ hδ ↦ ?_) hux
-    (hg.mono fun s hs t ht ↦ (hs t ht).congr' (hRT.mono fun k hk ↦ by simp only [hk]))
-  -- No energy is lost beyond the shifts, which are eventually the heights `Rₖ`.
-  obtain ⟨ρ, hρ⟩ := hE δ hδ
-  exact ⟨ρ, (hρ.and hRT).mono fun k hk ↦ by simpa only [hk.2] using hk.1⟩
+  have hk (k : ℕ) := cappedExchange_add_one_mul_positiveEndChart_inf (H := H) (hL k) (hc₀ k)
+    (hc₁ k) (hJe k)
+  refine tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_realChart_add_mul_positiveEndChart
+    (q := inf) (Jq := fun t ↦ Jq (-t)) hω hH hHs
+    (fun α ↦ contDiffOn_almostComplexInChartAt_comp (f := fun t : ℝ ↦ -t) (hJq α) contDiff_neg
+      fun _ hp ↦ ⟨mem_univ _, hp.2⟩)
+    (fun t x ↦ hJqt (-t) x) hJqp.comp_neg he he_inj hde
+    (by simpa only [positiveEndHamiltonian_of_endSign_eq_neg_one H endSign_inf] using hnd)
+    (c := fun k ↦ (c k : ℂ)) (a := fun _ ↦ 1)
+    (K := fun k ↦ cappedExchangePerturbation H (L k) (c k))
+    (U := fun _ ↦ {z | equivRealProdCLM.symm z ≠ 1}) (fun _ ↦ one_ne_zero) (fun k ↦ (hk k).1)
+    (fun k ↦ (hk k).2.1) (fun _ ↦ isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const)
+    (fun k ↦ (hk k).2.2) hu hfl
+    ?_ hR ?_ ?_
+  -- Read in the original coordinates, the readings are `z ↦ uₖ(φ_∞(-z) + (cₖ, 0))`.
+  · simpa only [realChart_ofReal_add_one_mul_positiveEndChart_inf] using hux
+  · simpa only [comp_realChart_ofReal_add_one_mul_comp_positiveEndChart_inf,
+      positiveEndHamiltonian_of_endSign_eq_neg_one H endSign_inf] using hE
+  · simpa only [realChart_ofReal_add_one_mul_positiveEndChart_inf] using hg
 
 /-- **Without breaking along the recentred output end of the left capping family, the limit keeps
 the end orbit.** Under the hypotheses on the data of
@@ -355,25 +341,24 @@ theorem tendstoUniformlyOn_endChart_inf_cappedExchange_of_forall_tendstoUniforml
       Tendsto (fun k ↦ e (u k (endChart inf (-(s, t)) + (c k, 0)))) atTop
         (𝓝 (e (v (s, t))))) :
     TendstoUniformlyOn (fun s t ↦ e (v (s, t))) (fun t ↦ e (x t)) atTop (Icc 0 1) := by
-  obtain ⟨hH₂, hHper, hJ, hX, ⟨κ, hκ, hJκ⟩, hiso⟩ :=
-    reversedEndData hω hH hHs hJq hJqt hJqp he he_inj hnd
-  have hr (k : ℕ) := contMDiffOn_and_periodic_and_isComplexLinearMap_endChart_inf_cappedExchange
-    hH (hHs.of_le (by norm_num)) (hL k) (hc₀ k) (hc₁ k) (hJe k) (n := 3) (by norm_num) (hu k)
-    (fun z hz ↦ hfl k z hz)
-  set T₁ := max T₀ 2
-  -- The limit along the end is the level at the constant shift `T₁`, shifted back.
-  have hlev : TendstoUniformlyOn (fun s t ↦ e (v (s + T₁, t))) (fun t ↦ e (x t)) atTop
-      (Icc 0 1) := by
-    refine tendstoUniformlyOn_atTop_of_floer_of_forall_tendstoUniformlyOn_atTop hω hH₂ hHper hJ hX
-      he he_inj hde hκ hJκ hiso (H := fun t x ↦ -H inf (-t) x) (J := fun t ↦ Jq (-t))
-      (u := fun k z ↦ u k (endChart inf (-z) + (c k, 0))) (σ' := fun _ ↦ T₁)
-      (fun k ↦ (hr k).1)
-      (fun k s _ t ↦ (hr k).2.1 s t) (fun k z hz ↦ (hr k).2.2 z hz.1)
-      (fun δ hδ ↦ ?_) hux (g' := fun z ↦ v (z.1 + T₁, z.2))
-      ((tendsto_atTop_add_const_right atTop T₁ tendsto_id).eventually hv)
-    obtain ⟨ρ, hρ⟩ := hE δ hδ
-    exact ⟨ρ - T₁, by simpa only [add_sub_cancel] using hρ⟩
-  simpa only [comp_def, id_eq, neg_add_cancel_right] using
-    hlev.comp_tendsto (tendsto_atTop_add_const_right atTop (-T₁) tendsto_id)
+  have hk (k : ℕ) := cappedExchange_add_one_mul_positiveEndChart_inf (H := H) (hL k) (hc₀ k)
+    (hc₁ k) (hJe k)
+  refine tendstoUniformlyOn_realChart_add_mul_positiveEndChart_of_forall_tendstoUniformlyOn
+    (q := inf) (Jq := fun t ↦ Jq (-t)) hω hH hHs
+    (fun α ↦ contDiffOn_almostComplexInChartAt_comp (f := fun t : ℝ ↦ -t) (hJq α) contDiff_neg
+      fun _ hp ↦ ⟨mem_univ _, hp.2⟩)
+    (fun t x ↦ hJqt (-t) x) hJqp.comp_neg he he_inj hde
+    (by simpa only [positiveEndHamiltonian_of_endSign_eq_neg_one H endSign_inf] using hnd)
+    (c := fun k ↦ (c k : ℂ)) (a := fun _ ↦ 1)
+    (K := fun k ↦ cappedExchangePerturbation H (L k) (c k))
+    (U := fun _ ↦ {z | equivRealProdCLM.symm z ≠ 1}) (fun _ ↦ one_ne_zero) (fun k ↦ (hk k).1)
+    (fun k ↦ (hk k).2.1) (fun _ ↦ isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const)
+    (fun k ↦ (hk k).2.2) hu hfl
+    ?_ ?_ ?_
+  -- Read in the original coordinates, the readings are `z ↦ uₖ(φ_∞(-z) + (cₖ, 0))`.
+  · simpa only [realChart_ofReal_add_one_mul_positiveEndChart_inf] using hux
+  · simpa only [comp_realChart_ofReal_add_one_mul_comp_positiveEndChart_inf,
+      positiveEndHamiltonian_of_endSign_eq_neg_one H endSign_inf] using hE
+  · simpa only [realChart_ofReal_add_one_mul_positiveEndChart_inf] using hv
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

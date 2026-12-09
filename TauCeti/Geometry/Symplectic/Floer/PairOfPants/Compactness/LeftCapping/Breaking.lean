@@ -79,10 +79,6 @@ All in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 * `exists_pos_forall_exists_mem_periodicSolutions_off_translates_endChart_inf_cappedExchange`:
   when moreover the one-periodic orbits of `-H_∞(-t)` are nondegenerate, the limit cylinder runs
   from an orbit `x₋` at `s → -∞` to an orbit `x₊` at `s → ∞`.
-* `contMDiffOn_and_periodic_and_isComplexLinearMap_endChart_inf_cappedExchange`: the reading
-  `z ↦ u(φ_∞(-z) + (c, 0))` of the recentred output end of a solution, of any energy, is of period
-  one in `t` and solves the Floer equation of `-H_∞(-t) dt` and `J_∞(-t)` beyond the height
-  `max T₀ 2`.
 
 Reflected back, `w ↦ v(-w)` is a Floer cylinder of `H_∞` and `J_∞(t)`
 (`TauCeti.SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_neg_iff`), and the orbits of
@@ -311,57 +307,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {e : M → F}
   {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
-/-- **The recentred output end of a solution of the left capping family solves the Floer
-equation of the reversed end data.** Let `L ≥ 2` and `0 ≤ c ≤ 1`, and let `u` be a `Cⁿ` solution,
-`n ≥ 1`, of the Floer equation for `K_{L,c}` and `J(z, x)` on `S₁ = ℂ ∖ {1}`, where `J` is the
-structure `J_∞(t, x)` beyond `T₀` on the output end read through `(s, t) ↦ φ_∞(-s, t) + (c, 0)`.
-Then `v(z) = u(φ_∞(-z) + (c, 0))` is `Cⁿ` on `s > max T₀ 2` and of period one in `t`, and it solves
-the Floer equation for the reversed Hamiltonian `-H_∞(-t)` and the structures `J_∞(-t)` there. No
-bound on the energy of `u` is assumed. -/
-theorem contMDiffOn_and_periodic_and_isComplexLinearMap_endChart_inf_cappedExchange
-    (hH : Periodic (H inf) 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H inf)))
-    {L c T₀ : ℝ} (hL : 2 ≤ L) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
-    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJe : ∀ s t x, T₀ ≤ s → J (endChart inf (-s, t) + (c, 0)) x = Jq t x) {n : WithTop ℕ∞}
-    (hn : 1 ≤ n) {u : ℝ × ℝ → M}
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u {z | equivRealProdCLM.symm z ≠ 1})
-    (hfl : ∀ z ∈ {z : ℝ × ℝ | equivRealProdCLM.symm z ≠ 1},
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
-        (ω.perturbedMFDeriv
-          (fun z x ↦ cappedExchangePerturbation H L c (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ cappedExchangePerturbation H L c (equivRealProdCLM.symm z) x Complex.I) u
-          z).toLinearMap) :
-    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n (fun z ↦ u (endChart inf (-z) + (c, 0)))
-        (Ioi (max T₀ 2) ×ˢ univ) ∧
-      (∀ s t, u (endChart inf (-(s, t + 1)) + (c, 0)) = u (endChart inf (-(s, t)) + (c, 0))) ∧
-      ∀ z, max T₀ 2 < z.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-        (Jq (-z.2) (u (endChart inf (-z) + (c, 0))))
-        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w x ↦ -H inf (-w.2) x)
-          (fun z ↦ u (endChart inf (-z) + (c, 0))) z).toLinearMap := by
-  have hcomp := comp_realChart_ofReal_add_one_mul_comp_positiveEndChart_inf u c
-  have hHd (t : ℝ) : MDifferentiable I 𝓘(ℝ) (H inf t) :=
-    (hHs.comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiable one_ne_zero
-  obtain ⟨hucomp, hufl, -⟩ :=
-    contMDiffOn_and_floer_and_setLIntegral_le_realChart_add_mul_positiveEndChart
-      (K := cappedExchangePerturbation H L c) (q := inf) (c := c) (a := 1) one_ne_zero
-      (T := max T₀ 2)
-      (fun w x hw ↦ cappedExchangePerturbation_add_one_mul_comp_eq_smul_endAngularForm hL hc₀ hc₁
-        w x ((le_max_right T₀ 2).trans hw))
-      hH hHd (isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const)
-      (fun ζ hζ ↦ by
-        rw [TauCeti.Complex.realChart_ofReal_add_one_mul]
-        exact equivRealProdCLM_symm_positiveEndChart_inf_add_ne_one hc₀ hc₁
-          (lt_of_lt_of_le two_pos ((le_max_right T₀ 2).trans hζ.le)))
-      hn hu (Jq := fun t ↦ Jq (-t))
-      (fun s t x hs ↦ by
-        rw [realChart_ofReal_add_one_mul_positiveEndChart_inf, Prod.neg_mk]
-        exact hJe s (-t) x ((le_max_left T₀ 2).trans hs)) hfl
-  rw [hcomp, positiveEndHamiltonian_of_endSign_eq_neg_one _ endSign_inf] at hufl
-  exact ⟨hcomp ▸ hucomp, fun s t ↦ by
-    simp only [← realChart_ofReal_add_one_mul_positiveEndChart_inf, positiveEndChart_add_one],
-    hufl⟩
 
 omit [I.Boundaryless] [CompactSpace M] in
 /-- **The recentred output end of a solution of the left capping family is a Floer
