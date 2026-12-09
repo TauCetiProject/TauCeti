@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Basic
 
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Data.Int.Sign
+import TauCeti.Algebra.Ring.Int.Units
 
 /-!
 # Quadratic Casimir lower bound for `K`-highest vectors in discrete series

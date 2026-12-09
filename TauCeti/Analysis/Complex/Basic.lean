@@ -35,7 +35,8 @@ pseudo-hyperbolic expression. For `w` on the unit circle it has the norm of `z -
 (`Complex.norm_one_sub_conj_mul`), and for `z` in the closed unit disc it lies in the closed right
 half-plane (`Complex.re_one_sub_conj_mul_nonneg`; strictly inside it for `z` in the open disc,
 `Complex.re_one_sub_conj_mul_pos`), by the bound `re (conj u * e) ≤ ‖u‖ ‖e‖`
-(`Complex.re_conj_mul_le`).
+(`Complex.re_conj_mul_le`). Likewise a complex number within `η` of `1` has real part at least
+`1 - η` (`Complex.one_sub_le_re_of_norm_sub_one_le`).
 
 For `a`, `b`, `c` in the closed unit disc, the quantities `1 - re (a * conj b)` are nonnegative
 (`Complex.one_sub_re_mul_conj_nonneg`, which only needs `‖a‖ ‖b‖ ≤ 1`), they vanish exactly when
@@ -162,6 +163,8 @@ ordered ring (`Complex.instIsEmptyRingHom`).
 
 An `n`-th root (`n ≠ 0`) of a complex number `w` with `w * conj w = 1` has its inverse as
 conjugate (`Complex.conj_eq_inv_of_pow_eq`).
+The squared Hermitian norm of a vector `(b, d)` of `ℂ²` is, as a complex number,
+`b conj b + d conj d` (`Complex.ofReal_sq_norm_add_sq_norm`).
 
 Around any `w₀ : ℂ` whose real part avoids a closed real set `s` (in particular `-σ - ℕ`), an
 open disc `Metric.ball w₀ δ` keeps `w.re ∉ s` and preserves which side of `w.re` each `y ∈ s`
@@ -516,6 +519,12 @@ theorem eq_zero_of_forall_mul_eq_conj_mul {a b : ℂ} (h : ∀ c : ℂ, c * a = 
 /-- The imaginary part of a conjugate product is bounded by the product of the norms. -/
 theorem abs_im_conj_mul_le (u e : ℂ) : |(conj u * e).im| ≤ ‖u‖ * ‖e‖ := by
   simpa [norm_mul] using abs_im_le_norm (conj u * e)
+
+/-- A complex number within `η` of `1` has real part at least `1 - η`. -/
+theorem one_sub_le_re_of_norm_sub_one_le {z : ℂ} {η : ℝ} (h : ‖z - 1‖ ≤ η) : 1 - η ≤ z.re := by
+  have := (abs_re_le_norm _).trans h
+  rw [sub_re, one_re, abs_le] at this
+  linarith
 
 /-- The real part of a conjugate product is bounded by the product of the norms. -/
 theorem re_conj_mul_le (u e : ℂ) : (conj u * e).re ≤ ‖u‖ * ‖e‖ := by
@@ -967,6 +976,12 @@ theorem conj_eq_inv_of_pow_eq {z w : ℂ} {n : ℕ} (hn : n ≠ 0) (hz : z ^ n =
   have hz' : ‖z‖ = 1 :=
     (pow_eq_one_iff_of_nonneg (norm_nonneg z) hn).mp (by rw [← norm_pow, hz, hw'])
   exact (inv_eq_conj hz').symm
+
+/-- The squared Hermitian norm `|b| ^ 2 + |d| ^ 2` of a vector `(b, d)` of `ℂ²`, as a complex
+number, is `b conj b + d conj d`. -/
+theorem ofReal_sq_norm_add_sq_norm (b d : ℂ) :
+    ((‖b‖ ^ 2 + ‖d‖ ^ 2 : ℝ) : ℂ) = b * conj b + d * conj d := by
+  rw [ofReal_add, ofReal_pow, ofReal_pow, mul_conj', mul_conj']
 
 /-- Around any `w₀ : ℂ` whose real part avoids a closed set `s : Set ℝ`, there is an open disc
 `Metric.ball w₀ δ` (`0 < δ`) on which `w.re ∉ s` and every `y ∈ s` lies on the same side of

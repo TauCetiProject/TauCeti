@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.SimplicialSet.Nerve
 public import Mathlib.CategoryTheory.Limits.Preorder
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.StdSimplex
-public import TauCeti.AlgebraicTopology.SimplicialSet.Slice
+public import TauCeti.AlgebraicTopology.SimplicialSet.Slice.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.StrictSegal
 
 /-!

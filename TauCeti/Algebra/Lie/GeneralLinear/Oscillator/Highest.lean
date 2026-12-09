@@ -59,6 +59,8 @@ members of the pair (`TauCeti.isKHighest_fockColHom_iff`) gives the same for the
   by the Laplacians.
 * `TauCeti.isRowTermwiseHarmonic_of_mem_supported`,
   `TauCeti.isColTermwiseHarmonic_of_mem_supported`: a criterion by the variables.
+* `TauCeti.fockRowHom_single_apply_of_eq`: the compact matrix units of the rows as differences
+  of polarisations.
 * `TauCeti.fockRowHom_single_mul`, `TauCeti.fockColHom_single_mul`: the Leibniz rule for the
   compact matrix units.
 * `TauCeti.isKHighest_fockRowHom_one`, `TauCeti.isKHighest_fockColHom_one`: the vacuum is
@@ -78,6 +80,9 @@ members of the pair (`TauCeti.isKHighest_fockColHom_iff`) gives the same for the
 * The termwise harmonic polynomials correspond to `New.FockDualPair.IsTermwiseHarmonic` in
   `src/Lib/DiscreteSeries/Theta/FockDualPair.lean` of grh-lean
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
+* `TauCeti.fockRowHom_single_apply_of_eq` is ported from leanprover-community/riemann-hypothesis
+  at bc0e48a9c6 (Apache 2.0, descended from grh-lean), `New.Fischer.oscRows_E_eq_polarization_sub`
+  of `src/Lib/DiscreteSeries/Theta/FockDualPair.lean`.
 -/
 
 public section
@@ -94,47 +99,47 @@ variable {I I' : Type*}
 
 section Harmonic
 
-variable {K : Type*} [CommSemiring K]
+variable {K S : Type*} [CommSemiring K]
 
 /-- A polynomial `P` on `I × I'` is **termwise harmonic for the rows**, with the signs `ε` on the
-rows, if `∂² P / ∂ z a c ∂ z b c = 0` for every column `c` and all rows `a`, `b` of opposite signs.
-In characteristic zero this says that no monomial of `P` contains two variables of one column from
-rows of opposite signs. -/
-def IsRowTermwiseHarmonic (ε : I → Bool) (P : MvPolynomial (I × I') K) : Prop :=
+rows (valued in any type `S`), if `∂² P / ∂ z a c ∂ z b c = 0` for every column `c` and all rows
+`a`, `b` of opposite signs. In characteristic zero this says that no monomial of `P` contains two
+variables of one column from rows of opposite signs. -/
+def IsRowTermwiseHarmonic (ε : I → S) (P : MvPolynomial (I × I') K) : Prop :=
   ∀ a b, ε a ≠ ε b → ∀ c, pderiv (a, c) (pderiv (b, c) P) = 0
 
 /-- A polynomial `P` on `I × I'` is **termwise harmonic for the columns**, with the signs `ε'` on
-the columns, if `∂² P / ∂ z a c ∂ z a d = 0` for every row `a` and all columns `c`, `d` of opposite
-signs. -/
-def IsColTermwiseHarmonic (ε' : I' → Bool) (P : MvPolynomial (I × I') K) : Prop :=
+the columns (valued in any type `S`), if `∂² P / ∂ z a c ∂ z a d = 0` for every row `a` and all
+columns `c`, `d` of opposite signs. -/
+def IsColTermwiseHarmonic (ε' : I' → S) (P : MvPolynomial (I × I') K) : Prop :=
   ∀ c d, ε' c ≠ ε' d → ∀ a, pderiv (a, c) (pderiv (a, d) P) = 0
 
 /-- `TauCeti.IsRowTermwiseHarmonic` unfolded. -/
-theorem isRowTermwiseHarmonic_iff {ε : I → Bool} {P : MvPolynomial (I × I') K} :
+theorem isRowTermwiseHarmonic_iff {ε : I → S} {P : MvPolynomial (I × I') K} :
     IsRowTermwiseHarmonic ε P ↔ ∀ a b, ε a ≠ ε b → ∀ c, pderiv (a, c) (pderiv (b, c) P) = 0 :=
   Iff.rfl
 
 /-- `TauCeti.IsColTermwiseHarmonic` unfolded. -/
-theorem isColTermwiseHarmonic_iff {ε' : I' → Bool} {P : MvPolynomial (I × I') K} :
+theorem isColTermwiseHarmonic_iff {ε' : I' → S} {P : MvPolynomial (I × I') K} :
     IsColTermwiseHarmonic ε' P ↔ ∀ c d, ε' c ≠ ε' d → ∀ a, pderiv (a, c) (pderiv (a, d) P) = 0 :=
   Iff.rfl
 
 /-- For rows of a single sign, every polynomial is termwise harmonic for the rows. -/
 @[simp]
-theorem isRowTermwiseHarmonic_const (e : Bool) (P : MvPolynomial (I × I') K) :
+theorem isRowTermwiseHarmonic_const (e : S) (P : MvPolynomial (I × I') K) :
     IsRowTermwiseHarmonic (fun _ : I ↦ e) P :=
   fun _ _ h ↦ absurd rfl h
 
 /-- For columns of a single sign, every polynomial is termwise harmonic for the columns. -/
 @[simp]
-theorem isColTermwiseHarmonic_const (e : Bool) (P : MvPolynomial (I × I') K) :
+theorem isColTermwiseHarmonic_const (e : S) (P : MvPolynomial (I × I') K) :
     IsColTermwiseHarmonic (fun _ : I' ↦ e) P :=
   fun _ _ h ↦ absurd rfl h
 
 /-- **A criterion for termwise harmonicity for the rows.** A polynomial in the variables `V` is
 termwise harmonic for the rows if no two variables of `V` lie in one column and in rows of
 opposite signs. -/
-theorem isRowTermwiseHarmonic_of_mem_supported {ε : I → Bool} {V : Set (I × I')}
+theorem isRowTermwiseHarmonic_of_mem_supported {ε : I → S} {V : Set (I × I')}
     (hV : ∀ a b c, (a, c) ∈ V → (b, c) ∈ V → ε a = ε b) {P : MvPolynomial (I × I') K}
     (hP : P ∈ supported K V) : IsRowTermwiseHarmonic ε P := fun a b hab c ↦ by
   by_cases hb : (b, c) ∈ V
@@ -144,7 +149,7 @@ theorem isRowTermwiseHarmonic_of_mem_supported {ε : I → Bool} {V : Set (I × 
 /-- **A criterion for termwise harmonicity for the columns.** A polynomial in the variables `V`
 is termwise harmonic for the columns if no two variables of `V` lie in one row and in columns of
 opposite signs. -/
-theorem isColTermwiseHarmonic_of_mem_supported {ε' : I' → Bool} {V : Set (I × I')}
+theorem isColTermwiseHarmonic_of_mem_supported {ε' : I' → S} {V : Set (I × I')}
     (hV : ∀ a c d, (a, c) ∈ V → (a, d) ∈ V → ε' c = ε' d) {P : MvPolynomial (I × I') K}
     (hP : P ∈ supported K V) : IsColTermwiseHarmonic ε' P := fun c d hcd a ↦ by
   by_cases hd : (a, d) ∈ V
@@ -303,6 +308,23 @@ private theorem fockRowHom_single_apply_eq {a b : I} (hab : ε a = ε b)
         ring
       · simp [hc, hc', Ne.symm hab', polynomialOperator_apply]
   · split_ifs <;> simp
+
+/-- **Compact matrix units as polarisations.** For rows `a`, `b` of one sign, the matrix unit
+`E a b` sends `P` to `∑ z a c ∂ P / ∂ z b c` over the columns `c` of the sign of `a`, minus
+`∑ z b c ∂ P / ∂ z a c` over the other columns, plus, if `a = b`, the weight
+`(#{c | ε a = ε' c} - #{c | ε a ≠ ε' c}) / 2` of the vacuum times `P`. -/
+theorem fockRowHom_single_apply_of_eq [NeZero (2 : K)] {a b : I} (hab : ε a = ε b)
+    (P : MvPolynomial (I × I') K) :
+    fockRowHom K ε ε' (single a b 1) P =
+      ∑ c with ε a = ε' c, X (a, c) * pderiv (b, c) P -
+        ∑ c with ε a ≠ ε' c, X (b, c) * pderiv (a, c) P +
+          (if a = b then ((#{c | ε a = ε' c} : K) - #{c | ε a ≠ ε' c}) / 2 else 0) • P := by
+  rw [fockRowHom_single_apply_eq hab, fockRowDerivation_apply]
+  simp only [polynomialOperator_apply, isEvenPair_iff, sum_ite, sum_neg_distrib, ← sub_eq_add_neg]
+  congr 1
+  obtain rfl | hne := eq_or_ne a b
+  · simp only [fockRowHom_single_self_one, mul_smul_comm, mul_one, ↓reduceIte]
+  · simp only [fockRowHom_single_one_of_ne hne hab, mul_zero, hne, ↓reduceIte, zero_smul]
 
 /-- **The compact matrix units of the rows act by derivations, up to the vacuum.** For
 `ε a = ε b`, the matrix unit `E a b` acts on products by

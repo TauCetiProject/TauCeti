@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Filtration.Highest
 public import TauCeti.RepresentationTheory.DiscreteSeries.CompactCasimir.Growth
 
-import TauCeti.Data.Int.Sign
+import TauCeti.Algebra.Ring.Int.Units
 
 /-!
 # The first orthogonal layer has a compact Casimir gap

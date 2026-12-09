@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.DiscreteSeries.CasimirBound
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
-import TauCeti.Data.Int.Sign
+import TauCeti.Algebra.Ring.Int.Units
 
 /-!
 # Compact Casimir growth under a noncompact root shift
