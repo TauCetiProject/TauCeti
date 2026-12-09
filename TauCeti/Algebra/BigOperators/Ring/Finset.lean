@@ -140,6 +140,25 @@ theorem sum_range_mul_pow_mul_mul_pow_sub {R : Type*} [CommSemiring R] (ζ : R)
   rw [← pow_mul_pow_sub ζ (mem_range_succ_iff.mp hk)]
   ring
 
+open Finset in
+/-- A double sum against a matrix with the value `α` on the diagonal and `β` off the diagonal:
+if `v` has coordinate sum `0`, only the multiple `α - β` of the identity contributes. -/
+theorem sum_sum_mul_mul_eq_sub_mul_sum {ι R : Type*} [Fintype ι] [CommRing R]
+    {u v : ι → R} (hv : ∑ i, v i = 0) {g : ι → ι → R} {α β : R} (hdiag : ∀ i, g i i = α)
+    (hoff : ∀ i j, i ≠ j → g i j = β) :
+    ∑ i, ∑ j, u i * v j * g i j = (α - β) * ∑ i, u i * v i := by
+  classical
+  have hterm (i j : ι) :
+      u i * v j * g i j = u i * v j * β + if i = j then u i * v i * (α - β) else 0 := by
+    split_ifs with h
+    · subst h
+      rw [hdiag]
+      ring
+    · rw [hoff i j h, add_zero]
+  simp only [hterm, sum_add_distrib, sum_ite_eq, mem_univ, ite_true, ← sum_mul, ← mul_sum, hv,
+    mul_zero, zero_mul, zero_add]
+  ring
+
 end TauCeti
 
 namespace Finset

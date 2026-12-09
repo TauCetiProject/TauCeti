@@ -54,6 +54,26 @@ theorem mem_singleParityCheckCode [Semiring R] [Fintype ι] {x : ι → R} :
     x ∈ singleParityCheckCode R ι ↔ ∑ i, x i = 0 := by
   simp [singleParityCheckCode, LinearMap.mem_ker, LinearMap.sum_apply, LinearMap.proj_apply]
 
+variable {R ι} in
+/-- The difference of two coordinate vectors has coordinate sum zero. -/
+theorem single_sub_single_mem_singleParityCheckCode [Ring R] [Fintype ι] [DecidableEq ι]
+    (i j : ι) : (Pi.single i 1 - Pi.single j 1 : ι → R) ∈ singleParityCheckCode R ι := by
+  simp [mem_singleParityCheckCode, sum_sub_distrib]
+
+/-- With at most one coordinate, the single-parity-check code is zero. Lower priority lets
+`singleParityCheckCode_eq_top_of_isEmpty` retain the normal form for an empty index type. -/
+@[simp low]
+theorem singleParityCheckCode_eq_bot_of_subsingleton [Semiring R] [Fintype ι] [Subsingleton ι] :
+    singleParityCheckCode R ι = ⊥ := by
+  ext u
+  simp only [mem_singleParityCheckCode, Submodule.mem_bot]
+  constructor
+  · intro hu
+    ext i
+    rwa [Fintype.sum_subsingleton _ i] at hu
+  · rintro rfl
+    simp
+
 /-- The dual of the repetition code is the single-parity-check code. -/
 @[simp]
 theorem euclideanDual_repetitionCode [CommSemiring R] [Fintype ι] :
@@ -80,9 +100,8 @@ theorem repetitionCode_eq_bot_of_isEmpty [Semiring R] [IsEmpty ι] : repetitionC
 /-- With no coordinates, the parity-check code is the whole word space. -/
 @[simp]
 theorem singleParityCheckCode_eq_top_of_isEmpty [Semiring R] [Fintype ι] [IsEmpty ι] :
-    singleParityCheckCode R ι = ⊤ := by
-  ext x
-  simp
+    singleParityCheckCode R ι = ⊤ :=
+  Subsingleton.elim _ _
 
 /-- A positive-length repetition code has as many words as its alphabet. -/
 @[simp↓]

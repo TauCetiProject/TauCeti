@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Convex.StdSimplex.Boundary
 public import TauCeti.InformationTheory.Coding.Elementary.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
 
 /-!
@@ -449,6 +450,37 @@ theorem toLinearMap_ofPerm_apply (σ : Equiv.Perm (Fin m)) (p : Fin m → ℝ) :
     (ofPerm σ).toLinearMap p = p ∘ σ := by
   ext j
   simp [ofPerm_q]
+
+/-- The congruent embedding of `S_m` into `S_N`, `N = ∑ i, k i`, that splits block `i` into
+`k i` parts of equal weight `1 / k i`, for positive integers `k i`. -/
+def split (k : Fin m → ℕ) (hk : ∀ i, 0 < k i) : CongruentEmbedding m (∑ i, k i) :=
+  mk' (fun j ↦ (finSigmaFinEquiv.symm j).1) (fun j ↦ ((k (finSigmaFinEquiv.symm j).1 : ℕ) : ℝ)⁻¹)
+    (fun j ↦ inv_pos.2 (Nat.cast_pos.2 (hk _))) fun i ↦ by
+      rw [sum_filter, ← Equiv.sum_comp finSigmaFinEquiv, Fintype.sum_sigma]
+      have hki : (k i : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (hk i).ne'
+      simp [hki]
+
+/-- The blocks of the splitting embedding. -/
+@[simp]
+theorem split_block (k : Fin m → ℕ) (hk : ∀ i, 0 < k i) (j : Fin (∑ i, k i)) :
+    (split k hk).block j = (finSigmaFinEquiv.symm j).1 :=
+  congrFun (mk'_block ..) j
+
+/-- The weights of the splitting embedding. -/
+@[simp]
+theorem split_q (k : Fin m → ℕ) (hk : ∀ i, 0 < k i) (j : Fin (∑ i, k i)) :
+    (split k hk).q j = ((k (finSigmaFinEquiv.symm j).1 : ℕ) : ℝ)⁻¹ :=
+  congrFun (mk'_q ..) j
+
+/-- The splitting embedding maps the point `(k i / N)ᵢ` of `S_m`, `N = ∑ j, k j`, to the centre
+`(1 / N, …, 1 / N)` of `S_N`. -/
+theorem toLinearMap_split_div_sum (k : Fin m → ℕ) (hk : ∀ i, 0 < k i) :
+    (split k hk).toLinearMap (fun i ↦ (k i : ℝ) / (∑ j, k j : ℕ)) =
+      fun _ ↦ ((∑ j, k j : ℕ) : ℝ)⁻¹ := by
+  ext j
+  have hkj : (k (finSigmaFinEquiv.symm j).1 : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (hk _).ne'
+  rw [toLinearMap_apply, split_block, split_q]
+  field_simp
 
 /-- The block map of a congruent self-embedding is a surjection of `Fin m` onto itself, hence
 injective. -/
