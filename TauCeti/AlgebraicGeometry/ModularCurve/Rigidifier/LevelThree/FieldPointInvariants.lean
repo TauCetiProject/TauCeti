@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.LevelThree.Geometry
-public import TauCeti.AlgebraicGeometry.Scheme.ClosedFieldPoints
+public import TauCeti.AlgebraicGeometry.RationalPoint.AlgClosed
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
 
 /-!

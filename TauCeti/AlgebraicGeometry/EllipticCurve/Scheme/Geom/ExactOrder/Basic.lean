@@ -70,10 +70,11 @@ Following `EllipticCurveGeom.mulBy`, the group law on points of `E` is written m
   for `IsOfExactOrder`, in terms of the ideal sheaf of `[P] + ⋯ + [NP]`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.multiplesDivisor_eq_pointsDivisor`:
   `[P] + ⋯ + [NP]` is the divisor of the family of points `P, 2P, …, NP`.
-* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.multiplesDivisor_ofAdd_one` and
-  `TauCeti.AlgebraicGeometry.EllipticCurveGeom.multiplesDivisor_indexAut`: for a homomorphism `φ`
-  from `ℤ/Nℤ` to the points of `E`, `[φ 1] + ⋯ + [N φ 1]` is the divisor of all the points `φ a`,
-  so it does not change when `φ 1` is replaced by `φ (σ 1)` for an automorphism `σ` of `ℤ/Nℤ`.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.multiplesDivisor_ofAdd_one_eq_pointsDivisor` and
+  `TauCeti.AlgebraicGeometry.EllipticCurveGeom.multiplesDivisor_map_mulAut_ofAdd_one`: for a
+  homomorphism `φ` from `ℤ/Nℤ` to the points of `E`, `[φ 1] + ⋯ + [N φ 1]` is the divisor of all
+  the points `φ a`, so it does not change when `φ 1` is replaced by `φ (σ 1)` for an automorphism
+  `σ` of `ℤ/Nℤ`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isRelativeEffectiveCartier_multiplesDivisor`:
   `[P] + ⋯ + [NP]` is a relative effective Cartier divisor on `E` over `S`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.coe_support_multiplesDivisor`: the support of
@@ -208,8 +209,11 @@ theorem isEmpty_of_isOfExactOrder_zero {P : 𝟙_ (Over S) ⟶ Over.mk E.structu
   have : IsEmpty (E.multiplesDivisor P 0).subscheme := by
     rw [multiplesDivisor_zero]
     infer_instance
-  exact Function.isEmpty (β := (E.multiplesDivisor P 0).subscheme)
+  -- the unit of the group structure on the divisor is a section of it over the base of the unit
+  -- object of `Over S`, which is `S`
+  have h := Function.isEmpty (β := (E.multiplesDivisor P 0).subscheme)
     (η[Over.mk ((E.multiplesDivisor P 0).subschemeι ≫ E.structureMap)]).left
+  rwa [Over.tensorUnit_left] at h
 
 /-- `[P] + ⋯ + [(N + 1)P]` is `[P] + ⋯ + [NP]` plus `[(N + 1)P]`. -/
 theorem multiplesDivisor_succ (P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap) (N : ℕ) :
@@ -230,7 +234,7 @@ variable (E)
 
 /-- For a homomorphism from the constant cyclic group, the divisor of the multiples
 of its generator is the divisor of the whole family of sections. -/
-theorem multiplesDivisor_ofAdd_one {N : ℕ} [NeZero N]
+theorem multiplesDivisor_ofAdd_one_eq_pointsDivisor {N : ℕ} [NeZero N]
     (φ : Multiplicative (ZMod N) →* (𝟙_ (Over S) ⟶ Over.mk E.structureMap)) :
     E.multiplesDivisor (φ (.ofAdd 1)) N = E.pointsDivisor φ := by
   rw [multiplesDivisor_eq_pointsDivisor]
@@ -246,15 +250,17 @@ theorem multiplesDivisor_ofAdd_one {N : ℕ} [NeZero N]
   simp_rw [he]
   exact E.pointsDivisor_comp_equiv φ e
 
-/-- An automorphism of the indexing cyclic group leaves the subgroup divisor unchanged. -/
-theorem multiplesDivisor_indexAut {N : ℕ}
+/-- For a homomorphism `φ` from `ℤ/Nℤ` and an automorphism `σ` of `ℤ/Nℤ`, the points `φ (σ 1)` and
+`φ 1` have the same divisor of multiples. -/
+theorem multiplesDivisor_map_mulAut_ofAdd_one {N : ℕ}
     (φ : Multiplicative (ZMod N) →* (𝟙_ (Over S) ⟶ Over.mk E.structureMap))
     (σ : MulAut (Multiplicative (ZMod N))) :
     E.multiplesDivisor (φ (σ (.ofAdd 1))) N = E.multiplesDivisor (φ (.ofAdd 1)) N := by
   obtain rfl | _ := eq_zero_or_neZero N
   · simp only [multiplesDivisor_zero]
-  exact (E.multiplesDivisor_ofAdd_one (φ.comp σ.toMonoidHom)).trans
-    ((E.pointsDivisor_comp_equiv φ σ.toEquiv).trans (E.multiplesDivisor_ofAdd_one φ).symm)
+  exact (E.multiplesDivisor_ofAdd_one_eq_pointsDivisor (φ.comp σ.toMonoidHom)).trans
+    ((E.pointsDivisor_comp_equiv φ σ.toEquiv).trans
+      (E.multiplesDivisor_ofAdd_one_eq_pointsDivisor φ).symm)
 
 end Generator
 

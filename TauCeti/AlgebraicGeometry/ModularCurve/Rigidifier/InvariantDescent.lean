@@ -14,10 +14,11 @@ import Mathlib.CategoryTheory.Sites.Hypercover.Subcanonical
 
 Let `(V, s)` be an object of `Ell/B` with a structure `s` of a moduli problem `P` which covers `P`
 fppf-locally: every structure on every object of `Ell/B` is, on an fppf covering of its base, the
-pull-back of `s`. A morphism `u` from the base of `V` to a scheme which agrees on any two lifts of
-the same structure descends uniquely to a natural invariant `t` of `P` with `t V s = u`
-(`ModuliProblem.existsUnique_invariant_of_fppfCover`). In particular two natural invariants of `P`
-are equal as soon as they agree on `(V, s)` (`ModuliProblem.invariant_ext_of_fppfCover`).
+pull-back of `s` (`ModuliProblem.IsFppfLocallyPullback`). A morphism `u` from the base of `V` to a
+scheme which agrees on any two lifts of the same structure descends uniquely to a natural
+invariant `t` of `P` with `t V s = u` (`ModuliProblem.existsUnique_invariant_of_fppfCover`). In
+particular two natural invariants of `P` are equal as soon as they agree on `(V, s)`
+(`ModuliProblem.invariant_ext_of_fppfCover`).
 -/
 
 public section
@@ -29,6 +30,24 @@ universe u
 namespace TauCeti.AlgebraicGeometry.ModuliProblem
 
 variable {B T : Scheme.{u}} {P : ModuliProblem B} {V : EllObj B} {s : P.obj (op V)}
+
+variable (s) in
+/-- A structure `a` on `X` is **fppf-locally a pull-back of `s`** if there is an fppf cover of the
+base of `X` on each member of which the pull-back of `a` is the pull-back of `s` along a morphism
+to `V`. -/
+def IsFppfLocallyPullback {X : EllObj B} (a : P.obj (op X)) : Prop :=
+  ∃ 𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage X.base, ∀ i,
+    ∃ k : X.baseChangeFunctor.obj (Over.mk (𝒰.f i)) ⟶ V,
+      P.map k.op s = P.map (X.baseChangeFunctorHom (Over.mk (𝒰.f i))).op a
+
+variable (s) in
+/-- The defining property of a structure which is fppf-locally a pull-back of `s`. -/
+theorem isFppfLocallyPullback_iff {X : EllObj B} (a : P.obj (op X)) :
+    IsFppfLocallyPullback s a ↔
+      ∃ 𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage X.base, ∀ i,
+        ∃ k : X.baseChangeFunctor.obj (Over.mk (𝒰.f i)) ⟶ V,
+          P.map k.op s = P.map (X.baseChangeFunctorHom (Over.mk (𝒰.f i))).op a :=
+  Iff.rfl
 
 section Descent
 
@@ -62,13 +81,11 @@ private theorem comp_eq_of_lifts {X Y Z : EllObj B} {a : P.obj (op X)}
   exact (Category.assoc f k.base u).symm.trans (he.trans (Category.assoc g l.base u))
 
 private theorem existsUnique_lift_compatible {X : EllObj B} (a : P.obj (op X))
-    (cover : ∃ 𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage X.base, ∀ i,
-      ∃ k : X.baseChangeFunctor.obj (Over.mk (𝒰.f i)) ⟶ V,
-        P.map k.op s = P.map (X.baseChangeFunctorHom (Over.mk (𝒰.f i))).op a) :
+    (cover : IsFppfLocallyPullback s a) :
     ∃! t : X.base ⟶ T, ∀ {Y : EllObj B} (p : Y ⟶ X) (k : Y ⟶ V),
       P.map k.op s = P.map p.op a → p.base ≫ t = k.base ≫ u := by
   classical
-  obtain ⟨𝒰, lifts⟩ := cover
+  obtain ⟨𝒰, lifts⟩ := (isFppfLocallyPullback_iff s a).mp cover
   choose k hk using lifts
   let p (i : 𝒰.I₀) := X.baseChangeFunctorHom (Over.mk (𝒰.f i))
   have hp (i : 𝒰.I₀) : (p i).base = 𝒰.f i := EllObj.baseChangeFunctorHom_base _
@@ -104,10 +121,7 @@ private theorem existsUnique_lift_compatible {X : EllObj B} (a : P.obj (op X))
 /-- A map on a rigidified family that covers the moduli problem fppf-locally descends
 uniquely to a scheme-valued natural invariant, provided it agrees on lifts of the same structure. -/
 theorem existsUnique_invariant_of_fppfCover
-    (cover : ∀ (X : EllObj B) (a : P.obj (op X)),
-      ∃ 𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage X.base, ∀ i,
-        ∃ k : X.baseChangeFunctor.obj (Over.mk (𝒰.f i)) ⟶ V,
-          P.map k.op s = P.map (X.baseChangeFunctorHom (Over.mk (𝒰.f i))).op a) :
+    (cover : ∀ (X : EllObj B) (a : P.obj (op X)), IsFppfLocallyPullback s a) :
     ∃! t : ∀ X : EllObj B, P.obj (op X) → (X.base ⟶ T),
       (∀ {W X : EllObj B} (p : W ⟶ X) (a : P.obj (op X)),
         p.base ≫ t X a = t W (P.map p.op a)) ∧ t V s = u := by
@@ -135,10 +149,7 @@ end Descent
 /-- Two scheme-valued natural invariants of a moduli problem are equal if they agree on a structure
 `s` on `V` which covers the moduli problem fppf-locally. -/
 theorem invariant_ext_of_fppfCover
-    (cover : ∀ (X : EllObj B) (a : P.obj (op X)),
-      ∃ 𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage X.base, ∀ i,
-        ∃ k : X.baseChangeFunctor.obj (Over.mk (𝒰.f i)) ⟶ V,
-          P.map k.op s = P.map (X.baseChangeFunctorHom (Over.mk (𝒰.f i))).op a)
+    (cover : ∀ (X : EllObj B) (a : P.obj (op X)), IsFppfLocallyPullback s a)
     {t u : ∀ X : EllObj B, P.obj (op X) → (X.base ⟶ T)}
     (ht : ∀ {W X : EllObj B} (p : W ⟶ X) (a : P.obj (op X)),
       p.base ≫ t X a = t W (P.map p.op a))

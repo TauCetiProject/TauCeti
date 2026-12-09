@@ -130,17 +130,17 @@ theorem gammaZeroEquiv_gammaOneToGammaZero_app (X : EllObj B) (P : (gammaOne B N
 
 /-- **Changing the generator preserves the cyclic subgroup**: for an automorphism `σ` of `ℤ/Nℤ`,
 the point `σ(1)P` generates the same subgroup `[P] + ⋯ + [NP]` as `P`
-(`EllipticCurveGeom.multiplesDivisor_indexAut`). -/
+(`EllipticCurveGeom.multiplesDivisor_map_mulAut_ofAdd_one`). -/
 theorem gammaOneIndexAction_hom_comp_gammaOneToGammaZero [NeZero N]
     (σ : (MulAut (Multiplicative (ZMod N)))ᵐᵒᵖ) :
     (gammaOneIndexAction B N σ).asIso.hom ≫ gammaOneToGammaZero B N = gammaOneToGammaZero B N := by
   ext ⟨X⟩ c
   apply (gammaZeroEquiv X).injective
   apply Subtype.ext
-  rw [TypeCat.Fun.toFun_apply, TypeCat.Fun.toFun_apply, NatTrans.comp_app_apply,
-    gammaZeroEquiv_gammaOneToGammaZero_app, gammaZeroEquiv_gammaOneToGammaZero_app,
-    gammaOneEquiv_gammaOneIndexAction, ← gammaOneGenerator_one]
-  exact X.curve.multiplesDivisor_indexAut _ _
+  simp only [TypeCat.Fun.toFun_apply, NatTrans.comp_app_apply,
+    gammaZeroEquiv_gammaOneToGammaZero_app, gammaOneEquiv_gammaOneIndexAction]
+  rw [← gammaOneZModHom_one]
+  exact X.curve.multiplesDivisor_map_mulAut_ofAdd_one _ _
 
 end ModuliProblem
 

@@ -56,7 +56,7 @@ theorem IsOfNaiveExactOrder.isOfExactOrder
   have hgrp := hφ.exists_grpObj_isMonHom_pointsDivisor hN hkill
   have hI : E.multiplesDivisor P N = E.pointsDivisor φ := by
     rw [← hφ1]
-    exact E.multiplesDivisor_ofAdd_one φ
+    exact E.multiplesDivisor_ofAdd_one_eq_pointsDivisor φ
   exact isOfExactOrder_of_multiplesDivisor_eq_of_isSubgroup hI hgrp
 
 /-- Drinfeld and naive exact order agree where the level is invertible. -/

@@ -20,8 +20,8 @@ by `m.totient`. `Nat.Prime.natCard_addEquiv_zmod_prime_pow_succ` evaluates this 
 as `p ^ (n + 1) - p ^ n`, giving the cyclic case of automorphism counts for finite
 abelian `p`-groups used in Cohen–Lenstra mass calculations.
 
-`TauCeti.zmodUnitsIndexAut` identifies the units modulo `N` with the automorphisms of the cyclic
-group `Multiplicative (ZMod N)`, a unit `u` acting by `i ↦ u * i`. It is Mathlib's
+`TauCeti.zmodUnitsMulEquivMulAut` identifies the units modulo `N` with the automorphisms of the
+cyclic group `Multiplicative (ZMod N)`, a unit `u` acting by `i ↦ u * i`. It is Mathlib's
 `ZMod.AddAutEquivUnits` read through `MulAutMultiplicative`.
 -/
 
@@ -56,17 +56,17 @@ namespace TauCeti
 /-- The units modulo `N` are the automorphisms of the cyclic group `Multiplicative (ZMod N)`: a unit
 `u` acts by `i ↦ u * i`. This is Mathlib's `ZMod.AddAutEquivUnits` read through
 `MulAutMultiplicative`. -/
-noncomputable def zmodUnitsIndexAut (N : ℕ) :
+noncomputable def zmodUnitsMulEquivMulAut (N : ℕ) :
     (ZMod N)ˣ ≃* MulAut (Multiplicative (ZMod N)) :=
   ((MulAutMultiplicative (ZMod N)).trans
     (AddEquiv.toMultiplicativeLeft (ZMod.AddAutEquivUnits N))).symm
 
 /-- A unit operates on indices by multiplication modulo `N`. -/
 @[simp]
-theorem zmodUnitsIndexAut_apply {N : ℕ} (u : (ZMod N)ˣ) (i : ZMod N) :
-    zmodUnitsIndexAut N u (.ofAdd i) = .ofAdd ((u : ZMod N) * i) := by
-  rw [zmodUnitsIndexAut, MulEquiv.symm_trans_apply, AddEquiv.toMultiplicativeLeft_apply_symm_apply,
-    ZMod.AddAutEquivUnits_symm_apply, toMul_ofMul]
+theorem zmodUnitsMulEquivMulAut_apply {N : ℕ} (u : (ZMod N)ˣ) (i : ZMod N) :
+    zmodUnitsMulEquivMulAut N u (.ofAdd i) = .ofAdd ((u : ZMod N) * i) := by
+  rw [zmodUnitsMulEquivMulAut, MulEquiv.symm_trans_apply,
+    AddEquiv.toMultiplicativeLeft_apply_symm_apply, ZMod.AddAutEquivUnits_symm_apply, toMul_ofMul]
   -- `MulAutMultiplicative_symm_apply_apply` takes an additive automorphism `a`, where the inverse
   -- of `MulAutMultiplicative` is applied to `Multiplicative.ofAdd a`; `Multiplicative.ofAdd` is
   -- the identity of the underlying type, so the lemma applies as stated

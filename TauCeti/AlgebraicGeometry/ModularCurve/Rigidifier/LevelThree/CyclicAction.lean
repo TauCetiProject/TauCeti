@@ -46,19 +46,19 @@ variable (B : Scheme.{u}) (N : ℕ) [NeZero N]
 
 /-- Changing the generator by a unit `u` replaces the point `P` of a structure by `uP`, the diamond
 action. -/
-theorem gammaOneEquiv_gammaOneIndexAction_zmodUnitsIndexAut (u : (ZMod N)ˣ) {X : EllObj B}
+theorem gammaOneEquiv_gammaOneIndexAction_zmodUnitsMulEquivMulAut (u : (ZMod N)ˣ) {X : EllObj B}
     (c : (gammaOne B N).obj (op X)) :
-    (gammaOneEquiv X ((gammaOneIndexAction B N (.op (zmodUnitsIndexAut N u))).asIso.hom.app
+    (gammaOneEquiv X ((gammaOneIndexAction B N (.op (zmodUnitsMulEquivMulAut N u))).asIso.hom.app
       (op X) c)).val = (gammaOneEquiv X c).val ^ (u : ZMod N).val := by
-  rw [gammaOneEquiv_gammaOneIndexAction, MulOpposite.unop_op, zmodUnitsIndexAut_apply,
-    _root_.mul_one, gammaOneGenerator_apply]
+  rw [gammaOneEquiv_gammaOneIndexAction, MulOpposite.unop_op, zmodUnitsMulEquivMulAut_apply,
+    _root_.mul_one, gammaOneZModHom_apply]
 
 private noncomputable def generatorAction :
     (ZMod N)ˣᵐᵒᵖ →* Aut (gammaOne B N) :=
-  (gammaOneIndexAction B N).comp (MonoidHom.op (zmodUnitsIndexAut N).toMonoidHom)
+  (gammaOneIndexAction B N).comp (MonoidHom.op (zmodUnitsMulEquivMulAut N).toMonoidHom)
 
 private theorem generatorAction_apply (u : (ZMod N)ˣᵐᵒᵖ) :
-    generatorAction B N u = gammaOneIndexAction B N (.op (zmodUnitsIndexAut N u.unop)) :=
+    generatorAction B N u = gammaOneIndexAction B N (.op (zmodUnitsMulEquivMulAut N u.unop)) :=
   (rfl)
 
 private noncomputable def generatorBasisAction :
@@ -83,7 +83,7 @@ automorphism of the representing object along which the universal pair of a poin
 `N` and a level-three basis pulls back to the pair changed by `g`
 (`homEquiv_comp_gammaOneLevelThreeAction`). It follows `ModuliProblem.simultaneousAction`, which
 acts through the second factor of a simultaneous problem alone; here both factors carry actions,
-`gammaOneIndexAction` through `zmodUnitsIndexAut` on the point and `gammaNaiveAction` on the
+`gammaOneIndexAction` through `zmodUnitsMulEquivMulAut` on the point and `gammaNaiveAction` on the
 basis. -/
 noncomputable def gammaOneLevelThreeAction :
     CyclicLevelThreeGroup N →* Aut (gammaOneLevelThreeFamily B N) :=
@@ -95,11 +95,11 @@ theorem homEquiv_comp_gammaOneLevelThreeAction (g : CyclicLevelThreeGroup N)
     {X : EllObj B} (f : X ⟶ gammaOneLevelThreeFamily B N) :
     (gammaOneLevelThreeRepresentableBy B N).homEquiv
         (f ≫ (gammaOneLevelThreeAction B N g).asIso.hom) =
-      ((gammaOneIndexAction B N (.op (zmodUnitsIndexAut N g.1.unop))).asIso.hom.app _
+      ((gammaOneIndexAction B N (.op (zmodUnitsMulEquivMulAut N g.1.unop))).asIso.hom.app _
           ((gammaOneLevelThreeRepresentableBy B N).homEquiv f).1,
         (gammaNaiveAction B 3 g.2).asIso.hom.app _
           ((gammaOneLevelThreeRepresentableBy B N).homEquiv f).2) := by
-  rw [gammaOneLevelThreeAction, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+  simp only [gammaOneLevelThreeAction, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
     Functor.RepresentableBy.homEquiv_comp_autMulEquiv_hom, generatorBasisAction_asIso,
     tensorIso_hom, Functor.Monoidal.tensorHom_app_apply, generatorAction_apply]
 

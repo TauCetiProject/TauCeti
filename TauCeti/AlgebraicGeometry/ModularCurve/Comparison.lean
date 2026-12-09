@@ -111,9 +111,9 @@ variable (B N) in
 noncomputable def gammaOneToGammaOneNaive (hN : ∀ b : B, (N : B.residueField b) ≠ 0) :
     gammaOne B N ⟶ gammaOneNaive B N where
   app X := TypeCat.ofHom fun α ↦ (naiveLevelEquiv X.unop).symm
-    ⟨gammaOneGenerator α,
+    ⟨gammaOneZModHom α,
       EllipticCurveGeom.IsOfExactOrder.isFiberwiseInjective
-        (by rw [gammaOneGenerator_one]
+        (by rw [gammaOneZModHom_one]
             exact (gammaOneEquiv X.unop α).property)
         fun s ↦ X.unop.structureMap.natCast_residueField_ne_zero_iff.mpr (hN _)⟩
   naturality X Y φ := by
@@ -122,7 +122,7 @@ noncomputable def gammaOneToGammaOneNaive (hN : ∀ b : B, (N : B.residueField b
     apply Subtype.ext
     simp only [op_unop, TypeCat.Fun.toFun_apply, comp_apply, TypeCat.hom_ofHom,
       TypeCat.Fun.coe_mk, Equiv.apply_symm_apply]
-    rw [← Quiver.Hom.op_unop φ, gammaOneGenerator_map, naiveLevelEquiv_map, Equiv.apply_symm_apply]
+    rw [← Quiver.Hom.op_unop φ, gammaOneZModHom_map, naiveLevelEquiv_map, Equiv.apply_symm_apply]
 
 variable {hN : ∀ b : B, (N : B.residueField b) ≠ 0}
 
@@ -134,7 +134,7 @@ theorem naiveLevelEquiv_gammaOneToGammaOneNaive_app_apply (X : EllObj B)
       (gammaOneEquiv X α).val ^ a.val := by
   simp only [gammaOneToGammaOneNaive, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk,
     Equiv.apply_symm_apply]
-  exact gammaOneGenerator_apply α a
+  exact gammaOneZModHom_apply α a
 
 /-- The naive level structure associated to a Drinfeld point sends `1` to that point,
 including when `N = 1`. -/
@@ -143,7 +143,7 @@ theorem naiveLevelEquiv_gammaOneToGammaOneNaive_app_one (X : EllObj B)
     (naiveLevelEquiv X ((gammaOneToGammaOneNaive B N hN).app (op X) α)).val (.ofAdd 1) =
       (gammaOneEquiv X α).val := by
   simp only [gammaOneToGammaOneNaive, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk,
-    Equiv.apply_symm_apply, gammaOneGenerator_one]
+    Equiv.apply_symm_apply, gammaOneZModHom_one]
 
 /-- Where `N` is invertible, the comparison from Drinfeld to naive `[Γ₁(N)]` is an
 isomorphism of moduli problems. -/
