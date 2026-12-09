@@ -27,12 +27,9 @@ example (n : ℕ) : Subsingleton (pathGraph (n + 1)).criticalGroup :=
 
 -- The edgeless graph on two vertices has an infinite critical group.
 example : Nat.card (⊥ : SimpleGraph (Fin 2)).criticalGroup = 0 := by
-  have h : ¬0 < (⊥ : SimpleGraph (Fin 2)).numSpanningTrees :=
-    fun h ↦ not_connected_bot (numSpanningTrees_pos_iff.1 h)
-  rw [natCard_criticalGroup]
-  -- `natCard_criticalGroup` counts spanning trees with the `Fintype` instance of the edge set
-  -- that `DecidableRel` gives; `convert` identifies it with the instance of `⊥`
-  convert Nat.eq_zero_of_not_pos h
+  rw [natCard_criticalGroup, ← Nat.le_zero, ← not_lt]
+  exact fun h ↦ not_connected_bot
+    ((@numSpanningTrees_pos_iff _ ⊥ (⊥ : SimpleGraph (Fin 2)).fintypeEdgeSet).1 h)
 
 -- On the empty vertex type the critical group has one element and the graph has no spanning tree.
 example : Nat.card (⊥ : SimpleGraph Empty).criticalGroup = 1 ∧
