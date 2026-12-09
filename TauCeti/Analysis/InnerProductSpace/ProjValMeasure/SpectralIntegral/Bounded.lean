@@ -56,8 +56,7 @@ private theorem ae_eq_truncate_of_proj_norm_gt_eq_zero
     f =ᶠ[P.ae] BoundedBorelFunction.truncate f hf M := by
   have hconull : ∀ᶠ t in P.ae, t ∉ {u | M < ‖f u‖} :=
     (P.proj_eq_zero_iff_compl_mem_ae _ _).1 hnull
-  have hae : ∀ᶠ t in P.ae, ‖f t‖ ≤ M := hconull.mono fun t ht => by
-    simpa only [Set.mem_compl_iff, Set.mem_setOf_eq, not_lt] using ht
+  have hae : ∀ᶠ t in P.ae, ‖f t‖ ≤ M := hconull.mono fun _ ht => le_of_not_gt ht
   filter_upwards [hae] with t ht
   have ht' : t ∈ {y | ‖f y‖ ≤ M} := ht
   rw [BoundedBorelFunction.truncate_apply, Set.indicator_of_mem ht']
