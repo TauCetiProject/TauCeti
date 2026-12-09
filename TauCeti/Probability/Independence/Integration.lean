@@ -27,6 +27,8 @@ expectation zero as soon as one member is read exactly once, through a factor of
 singleton edges in the moment method for random matrices.
 The product of independent square-integrable variables in a normed ring whose open sets
 are measurable is square integrable (`ProbabilityTheory.IndepFun.memLp_two_mul`).
+A variable of mean zero is uncorrelated with every function of an independent variable
+(`ProbabilityTheory.IndepFun.integral_mul_comp_eq_zero`).
 For a finite family `W : ι → Ω → 𝕜` with `RCLike 𝕜`, integrable squared norms,
 and integrable, vanishing mixed second moments
 (or pairwise independent mean-zero square-integrable coordinates), and `A : Matrix ι ι 𝕜`,
@@ -207,6 +209,16 @@ theorem integral_norm_mul_sq_eq_mul_integral {Ω R : Type*} [MeasurableSpace Ω]
   exact h.norm_sq.integral_fun_mul_eq_mul_integral
     ((continuous_norm.pow 2).measurable.comp_aemeasurable hX).aestronglyMeasurable
     ((continuous_norm.pow 2).measurable.comp_aemeasurable hY).aestronglyMeasurable
+
+/-- A variable of mean zero is uncorrelated with every function of an independent variable:
+if `X ⟂ Y` and `E[X] = 0`, then `E[X g(Y)] = 0`. No integrability is required. -/
+theorem integral_mul_comp_eq_zero {Ω β 𝕜 : Type*} [MeasurableSpace Ω] [MeasurableSpace β]
+    [RCLike 𝕜] {P : Measure Ω} {X : Ω → 𝕜} {Y : Ω → β} (h : IndepFun X Y P)
+    (hX : AEMeasurable X P) (hY : AEMeasurable Y P) (h0 : P[X] = 0) {g : β → 𝕜}
+    (hg : AEStronglyMeasurable g (P.map Y)) :
+    ∫ ω, X ω * g (Y ω) ∂P = 0 := by
+  refine (h.integral_fun_comp_mul_comp (f := id) hX hY aestronglyMeasurable_id hg).trans ?_
+  simp only [id, h0, zero_mul]
 
 /-- Suppose the sections are integrable for almost every first coordinate under its law.
 An integrable bound on their mean norms then bounds the mean norm of the integrable joint

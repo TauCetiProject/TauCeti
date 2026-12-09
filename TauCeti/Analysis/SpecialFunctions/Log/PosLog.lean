@@ -38,15 +38,12 @@ by upper bounds.
 * `Real.mul_one_add_posLog_div_le_one_add`: `x * (1 + log⁺ (y / x)) ≤ 1 + x * (1 + log⁺ y)` for
   `0 ≤ x`.
 * `Real.mul_one_add_posLog_inv_nonneg`, `Real.mul_one_add_posLog_inv_of_le_one`,
-  `Real.continuousOn_mul_one_add_posLog_inv` and `Real.mul_one_add_posLog_inv_le`: the
-  log-Lipschitz modulus `r * (1 + log⁺ r⁻¹)` is nonnegative on `[0, ∞)`, it is `r * (1 - log r)`
-  on `[0, 1]`, it is continuous on `[0, ∞)`, and it lies below the affine function
-  `(1 - log ε) * (r + ε)` for every `ε ∈ (0, 1]`.
-* `Real.mul_one_add_posLog_inv_mono`, `Real.tendsto_mul_one_add_posLog_inv`,
-  `Real.tendsto_const_mul_mul_one_add_posLog_inv_zero`: the modulus is monotone on `[0, ∞)`, it
-  preserves limits of nonnegative values, and `c * (r * (1 + log⁺ r⁻¹))` tends to `0` as `r`
-  tends to `0` through nonnegative values.
-* `Real.log_max_one_div_le_posLog_inv`: `log (max 1 (2 r) / (2 r)) ≤ log⁺ r⁻¹` for `0 < r`.
+  `Real.continuousOn_mul_one_add_posLog_inv`, `Real.monotoneOn_mul_one_add_posLog_inv` and
+  `Real.mul_one_add_posLog_inv_le`: the log-Lipschitz modulus `r * (1 + log⁺ r⁻¹)` is nonnegative
+  on `[0, ∞)`, it is `r * (1 - log r)` on `[0, 1]`, it is continuous and nondecreasing on
+  `[0, ∞)`, and it lies below the affine function `(1 - log ε) * (r + ε)` for every
+  `ε ∈ (0, 1]`. In particular it tends to `0` at `0⁺`
+  (`Real.tendsto_mul_one_add_posLog_inv_nhdsGE_zero`).
 * `Complex.neg_log_norm_one_sub_le_posLog_one_div_abs_one_sub_norm`:
   `-log ‖1 - w‖ ≤ log⁺ (1 / |1 - ‖w‖|)` for `‖w‖ ≠ 1`.
 -/
@@ -133,6 +130,17 @@ theorem continuousOn_mul_one_add_posLog_inv :
   simp only [posLog_apply, log_inv, mul_add, mul_one, mul_max_of_nonneg _ _ hr, mul_zero,
     negMulLog_eq_neg, mul_neg]
 
+/-- The log-Lipschitz modulus `r * (1 + log⁺ r⁻¹)` tends to `0` as `r → 0⁺`. -/
+theorem tendsto_mul_one_add_posLog_inv_nhdsGE_zero :
+    Filter.Tendsto (fun r : ℝ ↦ r * (1 + log⁺ r⁻¹)) (nhdsWithin 0 (Set.Ici 0)) (nhds 0) := by
+  simpa using (continuousOn_mul_one_add_posLog_inv 0 Set.self_mem_Ici).tendsto
+
+/-- The log-Lipschitz modulus `r * (1 + log⁺ r⁻¹)` is nondecreasing on `[0, ∞)`: it is the case
+`y = 1` of `Real.mul_one_add_posLog_div_mono`. -/
+theorem monotoneOn_mul_one_add_posLog_inv :
+    MonotoneOn (fun r : ℝ ↦ r * (1 + log⁺ r⁻¹)) (Set.Ici 0) := fun x hx _ _ hxy ↦ by
+  simpa only [one_div] using mul_one_add_posLog_div_mono hx hxy zero_le_one le_rfl
+
 /-- The log-Lipschitz modulus `r * (1 + log⁺ r⁻¹)` lies below the affine function
 `(1 - log ε) * (r + ε)` for every `ε ∈ (0, 1]`. Choosing `ε = min D 1` for the weighted
 integral `D` of `r` gives a substitute for Jensen's inequality, although the modulus is not
@@ -149,40 +157,6 @@ theorem mul_one_add_posLog_inv_le {r ε : ℝ} (hr : 0 ≤ r) (hε : 0 < ε) (h�
     have hmono := monotoneOn_mul_one_sub_log ⟨hr, h.le.trans hε₁⟩ ⟨hε.le, hε₁⟩ h.le
     simp only at hmono
     nlinarith
-
-/-- The log-Lipschitz modulus `r * (1 + log⁺ r⁻¹)` is monotone on `[0, ∞)`. -/
-theorem mul_one_add_posLog_inv_mono {r r' : ℝ} (hr : 0 ≤ r) (h : r ≤ r') :
-    r * (1 + log⁺ r⁻¹) ≤ r' * (1 + log⁺ r'⁻¹) := by
-  simpa only [one_div] using mul_one_add_posLog_div_mono hr h zero_le_one le_rfl
-
-open Filter Topology in
-/-- The log-Lipschitz modulus `r * (1 + log⁺ r⁻¹)` preserves limits of nonnegative values. -/
-theorem tendsto_mul_one_add_posLog_inv {ι : Type*} {l : Filter ι} {f : ι → ℝ} {r : ℝ}
-    (hf : Tendsto f l (𝓝 r)) (h0 : ∀ᶠ i in l, 0 ≤ f i) (hr : 0 ≤ r) :
-    Tendsto (fun i ↦ f i * (1 + log⁺ (f i)⁻¹)) l (𝓝 (r * (1 + log⁺ r⁻¹))) :=
-  (continuousOn_mul_one_add_posLog_inv r hr).tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨hf, h0⟩)
-
-open Filter Topology in
-/-- A multiple `c * (r * (1 + log⁺ r⁻¹))` of the log-Lipschitz modulus tends to `0` as `r` tends
-to `0` through nonnegative values. -/
-theorem tendsto_const_mul_mul_one_add_posLog_inv_zero {ι : Type*} {l : Filter ι} {f : ι → ℝ}
-    (hf : Tendsto f l (𝓝 0)) (h0 : ∀ᶠ i in l, 0 ≤ f i) (c : ℝ) :
-    Tendsto (fun i ↦ c * (f i * (1 + log⁺ (f i)⁻¹))) l (𝓝 0) := by
-  simpa using (tendsto_mul_one_add_posLog_inv hf h0 le_rfl).const_mul c
-
-/-- The logarithm of the ratio of the radii of the annulus `2r < ‖y - z‖ < max 1 (2r)` is at most
-`log⁺ r⁻¹`. -/
-theorem log_max_one_div_le_posLog_inv {r : ℝ} (hr : 0 < r) :
-    log (max 1 (2 * r) / (2 * r)) ≤ log⁺ r⁻¹ := by
-  rw [posLog_eq_log_max_one (inv_nonneg.2 hr.le)]
-  refine log_le_log (by positivity) ?_
-  rcases le_total 1 (2 * r) with h | h
-  · rw [max_eq_right h, div_self (by positivity)]
-    exact le_max_left _ _
-  · rw [max_eq_left h]
-    refine le_max_of_le_right ?_
-    rw [one_div, inv_le_inv₀ (by positivity) hr]
-    linarith
 
 end Real
 

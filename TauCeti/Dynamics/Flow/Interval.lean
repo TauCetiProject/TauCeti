@@ -24,9 +24,10 @@ the ODE for `v` on `[a, b]`. A flow restricts to shorter intervals
 (`TauCeti.IsFlowOn.mono`), and it stays a flow when the map or the field is replaced by one
 agreeing with it on `[a, b]` (`TauCeti.IsFlowOn.congr`, `TauCeti.IsFlowOn.congr_field`). A uniform
 Lipschitz bound on `v` in space gives uniqueness and exponential distance bounds in both time
-directions. These bounds give joint continuity on the interval and control the distortion of
-each time map and its inverse. When the field is also continuous in time, the speed of each
-trajectory grows at most affinely in its starting point.
+directions. These bounds give joint continuity on
+the interval and control the distortion of each time map and its inverse. When the field is
+also continuous in time, the speed of each trajectory grows at most affinely in its starting
+point.
 
 The flows of two fields drift apart at a rate controlled by their difference: if `w` is
 continuous in time and `K`-Lipschitz in space, and `s ↦ u s (φ s x)` is continuous on `[a, b]`
@@ -40,9 +41,8 @@ trajectory (`TauCeti.IsFlowOn.dist_le_integral_norm_sub`). Averaging this pathwi
 a weight `|f|` bounds the mean distance `∫ |f x| ‖φ t x - ψ t x‖ dμ` of the two flows by the time
 integral of the weighted mean difference of the velocities
 (`TauCeti.IsFlowOn.ofReal_integral_norm_mul_dist_le`). For fields bounded by `V`, each trajectory
-moves by at most `V (t - a)` (`TauCeti.IsFlowOn.norm_sub_le_mul`), and its position is
-`V`-Lipschitz in time (`TauCeti.IsFlowOn.dist_le_mul`, and
-`TauCeti.dist_le_mul_of_forall_isFlowOn` on a half-line), so this mean distance is finite
+moves by at most `V (t - a)` (`TauCeti.IsFlowOn.norm_sub_le_mul`), and by at most `V |t - s|`
+between times `s` and `t` (`TauCeti.IsFlowOn.dist_le_mul_abs_sub`), so this mean distance is finite
 (`TauCeti.IsFlowOn.integrable_norm_mul_dist`) and continuous in time
 (`TauCeti.IsFlowOn.continuousOn_integral_norm_mul_dist`).
 
@@ -213,25 +213,23 @@ theorem dist_le_integral_norm_sub {u w : ℝ → E → E} (hφ : IsFlowOn u φ a
   simpa only [hφ.initial, hψ.initial, dist_self, zero_mul, NNReal.coe_zero, Real.exp_zero,
     one_mul, zero_add] using h
 
-/-- The trajectories of a flow of a field bounded by `V` on `[a, b]` are `V`-Lipschitz in time on
-`[a, b]`. -/
-theorem dist_le_mul {V : ℝ} (hφ : IsFlowOn v φ a b) (hV : ∀ s ∈ Icc a b, ∀ y, ‖v s y‖ ≤ V)
-    {s t : ℝ} (hs : s ∈ Icc a b) (ht : t ∈ Icc a b) (x : E) :
-    dist (φ s x) (φ t x) ≤ V * |s - t| := by
-  wlog hst : s ≤ t generalizing s t
-  · rw [dist_comm, abs_sub_comm]
-    exact this ht hs (le_of_not_ge hst)
-  have hsub : Icc s t ⊆ Icc a b := Icc_subset_Icc hs.1 ht.2
-  have h := norm_image_sub_le_of_norm_deriv_le_segment'
-    (fun r hr ↦ (hφ.isIntegralCurveOn x).mono hsub r hr)
-    (fun r hr ↦ hV r (hsub (Ico_subset_Icc_self hr)) _) t ⟨hst, le_rfl⟩
-  rwa [dist_comm, dist_eq_norm, abs_of_nonpos (sub_nonpos.2 hst), neg_sub]
+/-- A trajectory of a flow of a field bounded by `V` on `[a, b]` moves by at most `V |t - s|`
+between any two times `s, t ∈ [a, b]`. -/
+theorem dist_le_mul_abs_sub {V : ℝ} (hφ : IsFlowOn v φ a b)
+    (hV : ∀ s ∈ Icc a b, ∀ y, ‖v s y‖ ≤ V) {s t : ℝ} (hs : s ∈ Icc a b) (ht : t ∈ Icc a b)
+    (x : E) : dist (φ t x) (φ s x) ≤ V * |t - s| := by
+  have hV0 : 0 ≤ V := (norm_nonneg _).trans (hV s hs x)
+  have h := (convex_Icc a b).lipschitzOnWith_of_nnNorm_hasDerivWithin_le (C := V.toNNReal)
+    (fun r hr ↦ hφ.isIntegralCurveOn x r hr) fun r hr ↦ by
+      rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal _ hV0]
+      exact hV r hr _
+  simpa [Real.coe_toNNReal _ hV0, Real.dist_eq] using h.dist_le_mul t ht s hs
 
 /-- A trajectory of a flow of a field bounded by `V` on `[a, b]` moves by at most `V (t - a)` by
 time `t ∈ [a, b]`. -/
 theorem norm_sub_le_mul {V : ℝ} (hφ : IsFlowOn v φ a b) (hV : ∀ s ∈ Icc a b, ∀ y, ‖v s y‖ ≤ V)
     {t : ℝ} (ht : t ∈ Icc a b) (x : E) : ‖φ t x - x‖ ≤ V * (t - a) := by
-  have h := hφ.dist_le_mul hV ht ⟨le_rfl, ht.1.trans ht.2⟩ x
+  have h := hφ.dist_le_mul_abs_sub hV (left_mem_Icc.2 (ht.1.trans ht.2)) ht x
   rwa [hφ.initial, dist_eq_norm, abs_of_nonneg (sub_nonneg.2 ht.1)] at h
 
 section Measure
@@ -321,14 +319,6 @@ theorem ofReal_integral_norm_mul_dist_le [SFinite μ] (hφ : IsFlowOn u φ a b)
 end Measure
 
 end IsFlowOn
-
-/-- If `φ` is a flow on `[a, b]` for every `b` of a field bounded by `V` on `[a, ∞)`, its
-trajectories are `V`-Lipschitz in time on `[a, ∞)`. -/
-theorem dist_le_mul_of_forall_isFlowOn {V : ℝ} (hφ : ∀ b, IsFlowOn v φ a b)
-    (hV : ∀ s ∈ Ici a, ∀ y, ‖v s y‖ ≤ V) {s t : ℝ} (hs : s ∈ Ici a) (ht : t ∈ Ici a) (x : E) :
-    dist (φ s x) (φ t x) ≤ V * |s - t| :=
-  (hφ (max s t)).dist_le_mul (fun r hr ↦ hV r hr.1) ⟨hs, le_max_left _ _⟩
-    ⟨ht, le_max_right _ _⟩ x
 
 section Complete
 

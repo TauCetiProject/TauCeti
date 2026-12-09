@@ -34,8 +34,6 @@ infinity. This carries properties of flows of smooth fields over to flows of log
 ## Main results
 
 * `TauCeti.exists_isFlowOn_of_logLipschitzWith`: existence.
-* `TauCeti.exists_forall_isFlowOn_of_logLipschitzWith`: existence on a half-line `[a, ∞)`, for a
-  field log-Lipschitz on every `[a, b]`.
 * `TauCeti.IsFlowOn.eqOn_of_logLipschitzWith`: uniqueness.
 * `TauCeti.IsFlowOn.dist_le_exp_mul_dist_rpow`, `TauCeti.IsFlowOn.holderOnWith_ball`: the time maps
   are Hölder continuous at small scales.
@@ -203,20 +201,6 @@ theorem exists_isFlowOn_of_logLipschitzWith (hcont : ∀ x, ContinuousOn (v · x
       exists_isIntegralCurveOn_of_logLipschitzWith (left_mem_Icc.2 hab) hcont hLL
     exact ⟨fun t x ↦ γ x t, hγa, hγ⟩
   · exact ⟨fun _ x ↦ x, fun _ ↦ rfl, fun _ t ht ↦ (hab (ht.1.trans ht.2)).elim⟩
-
-/-- **Flows on a half-line.** On a Banach space, a field which is continuous in time on `[a, ∞)`
-and log-Lipschitz in space on every `[a, b]`, with a constant that may depend on `b`, has a map
-that is a flow on `[a, b]` for every `b`: the flows on the intervals `[a, b]` agree where they
-overlap, by uniqueness, and glue. -/
-theorem exists_forall_isFlowOn_of_logLipschitzWith (hcont : ∀ x, ContinuousOn (v · x) (Ici a))
-    (hLL : ∀ b, ∃ C : ℝ≥0, ∀ s ∈ Icc a b, LogLipschitzWith C (v s)) :
-    ∃ φ : ℝ → E → E, ∀ b, IsFlowOn v φ a b := by
-  choose C hC using hLL
-  -- For each `b` choose a flow `ψ b` on `[a, b]`, and follow `ψ t` at time `t`.
-  choose ψ hψ using fun b ↦ exists_isFlowOn_of_logLipschitzWith
-    (fun x ↦ (hcont x).mono Icc_subset_Ici_self) (hC b)
-  refine ⟨fun t ↦ ψ t t, fun b ↦ (hψ b).congr (hψ a).initial fun t ht ↦ ?_⟩
-  exact (((hψ b).mono ht.2).eqOn_of_logLipschitzWith (hC t) (hψ t) ⟨ht.1, le_rfl⟩).symm
 
 /-- On a Banach space, each time map of a flow of a log-Lipschitz field is a homeomorphism. Its
 inverse is Hölder continuous with exponent `exp (-C (t - a))` on every ball of radius

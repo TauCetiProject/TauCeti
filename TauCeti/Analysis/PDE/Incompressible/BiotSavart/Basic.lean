@@ -12,7 +12,6 @@ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Topology.MetricSpace.LogLipschitz
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
-import TauCeti.Analysis.SpecialFunctions.Log.PosLog
 import TauCeti.MeasureTheory.Function.EssSup.Basic
 import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
@@ -63,9 +62,7 @@ The bound follows by splitting the integral at the radius `R = √(A / (2π M))`
 contributes at most `M R` and the tail at most `A / (2π R)`. The log-Lipschitz modulus follows by
 splitting at the radii `2r` and `max 1 (2r)` around `x`, where `r = ‖x - y‖`: near `x` both
 kernels are integrated separately, and further out the difference of the kernels is at most
-`r / (π ‖x - z‖²)`, whose integral over the annulus `2r < ‖x - z‖ < 1` is `2 r log (1 / (2r))`
-(`TauCeti.integrableOn_compl_closedBall_norm_mul_inv_sq`). The constants add up by
-`TauCeti.seven_mul_add_le_mul_one_add_posLog_inv`.
+`r / (π ‖x - z‖²)`, whose integral over the annulus `2r < ‖x - z‖ < 1` is `2 r log (1 / (2r))`.
 
 For every integrable `ω`, the field `K ⋆ ω` is solenoidal with vorticity `ω`; this and the
 Biot–Savart law itself are in `TauCeti.Analysis.PDE.Incompressible.BiotSavart.Planar`.
@@ -91,100 +88,6 @@ open MeasureTheory Metric Set Real ContinuousLinearMap
 open scoped Convolution Topology
 
 attribute [local instance] FiniteDimensional.of_fact_finrank_eq_two
-
-namespace TauCeti
-
-/-- The constants of the log-Lipschitz bound for Biot–Savart velocities add up:
-`7 M δ + (2 M δ log⁺ δ⁻¹ + (δ / π) A) ≤ 7 (A + M) δ (1 + log⁺ δ⁻¹)` for `A, M, δ ≥ 0`. The three
-terms on the left are the near-field, annulus and exterior contributions. -/
-theorem seven_mul_add_le_mul_one_add_posLog_inv {A M δ : ℝ} (hA : 0 ≤ A) (hM : 0 ≤ M)
-    (hδ : 0 ≤ δ) :
-    7 * M * δ + (2 * M * δ * log⁺ δ⁻¹ + δ / π * A) ≤ 7 * (A + M) * (δ * (1 + log⁺ δ⁻¹)) := by
-  have hL : 0 ≤ log⁺ δ⁻¹ := Real.posLog_nonneg
-  have hπ : δ / π ≤ δ := div_le_self hδ (by linarith [Real.two_le_pi])
-  nlinarith [mul_nonneg hA hδ, mul_nonneg (mul_nonneg hA hδ) hL,
-    mul_nonneg (mul_nonneg hM hδ) hL, mul_le_mul_of_nonneg_right hπ hA]
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-  [Fact (Module.finrank ℝ E = 2)] [MeasurableSpace E] [BorelSpace E] {ω : E → ℝ} {M δ : ℝ}
-
-/-- On the annulus `2δ < ‖y - z‖ < ρ`: `∫ |ω z| δ / (π ‖y - z‖²) dz ≤ 2 M δ log (ρ / (2δ))`. -/
-private theorem integral_annulus_norm_mul_inv_sq_le (hM : ∀ᵐ z, ‖ω z‖ ≤ M) (y : E) (hδ : 0 < δ)
-    {ρ : ℝ} (hρ : 2 * δ ≤ ρ) (hf : IntegrableOn (fun z ↦ ‖ω z‖ * (δ / π * (‖y - z‖ ^ 2)⁻¹))
-      (ball y ρ \ closedBall y (2 * δ))) :
-    ∫ z in ball y ρ \ closedBall y (2 * δ), ‖ω z‖ * (δ / π * (‖y - z‖ ^ 2)⁻¹) ≤
-      2 * M * δ * Real.log (ρ / (2 * δ)) := by
-  have hfin : Module.finrank ℝ E = 2 := Fact.out
-  have hδπ : 0 ≤ δ / π := div_nonneg hδ.le pi_pos.le
-  have hg := integrableOn_annulus_norm_sub_rpow (mu := volume) (-2) y
-    (by positivity : 0 < 2 * δ) ρ
-  simp only [Real.rpow_neg (norm_nonneg _), Real.rpow_two] at hg
-  have hint := integral_annulus_norm_sub_rpow_neg_finrank (mu := volume) y
-    (by positivity : 0 < 2 * δ) hρ
-  simp only [hfin, Real.rpow_neg (norm_nonneg _), Nat.cast_ofNat, Real.rpow_two,
-    volume_real_ball_of_finrank_eq_two hfin 0 zero_le_one] at hint
-  calc ∫ z in ball y ρ \ closedBall y (2 * δ), ‖ω z‖ * (δ / π * (‖y - z‖ ^ 2)⁻¹)
-      ≤ ∫ z in ball y ρ \ closedBall y (2 * δ), M * (δ / π) * (‖y - z‖ ^ 2)⁻¹ := by
-        refine integral_mono_ae hf (hg.const_mul _) (ae_restrict_of_ae (hM.mono fun z hz ↦ ?_))
-        exact (mul_le_mul_of_nonneg_right hz (mul_nonneg hδπ (by positivity))).trans_eq
-          (mul_assoc _ _ _).symm
-    _ = 2 * M * δ * Real.log (ρ / (2 * δ)) := by
-        rw [integral_const_mul, hint]
-        field_simp
-
-/-- **The far field of a difference of Biot–Savart kernels.** Outside the closed disc of radius
-`2δ` about `y`, two Biot–Savart kernels whose arguments differ by at most `δ` differ by at most
-`δ / (π ‖y - z‖²)` (`Orientation.norm_biotSavartKernel_sub_le`). Against a vorticity
-`ω ∈ L¹ ∩ L^∞` with `|ω| ≤ M` almost everywhere, this weight is integrable there, with
-`∫ |ω z| δ / (π ‖y - z‖²) dz ≤ 2 M δ log⁺ δ⁻¹ + (δ / π) ∫ |ω|`: on the annulus
-`2δ < ‖y - z‖ < max 1 (2δ)` the integral is at most `2 M δ log⁺ δ⁻¹`, and beyond it at most
-`(δ / π) ∫ |ω|`. -/
-theorem integrableOn_compl_closedBall_norm_mul_inv_sq (hω : Integrable ω)
-    (hM : ∀ᵐ z, ‖ω z‖ ≤ M) (y : E) (hδ : 0 < δ) :
-    IntegrableOn (fun z ↦ ‖ω z‖ * (δ / π * (‖y - z‖ ^ 2)⁻¹)) (closedBall y (2 * δ))ᶜ ∧
-      ∫ z in (closedBall y (2 * δ))ᶜ, ‖ω z‖ * (δ / π * (‖y - z‖ ^ 2)⁻¹) ≤
-        2 * M * δ * log⁺ δ⁻¹ + δ / π * ∫ z, ‖ω z‖ := by
-  have hM0 : 0 ≤ M := nonneg_of_ae_abs_le hM
-  have hδπ : 0 ≤ δ / π := div_nonneg hδ.le pi_pos.le
-  set ρ := max 1 (2 * δ)
-  -- On the complement of the disc the weight is at most `δ / (π (2δ)²)`.
-  have hf : IntegrableOn (fun z ↦ ‖ω z‖ * (δ / π * (‖y - z‖ ^ 2)⁻¹)) (closedBall y (2 * δ))ᶜ := by
-    refine Integrable.mono' (hω.norm.const_mul (δ / π * ((2 * δ) ^ 2)⁻¹)).integrableOn
-      (hω.aestronglyMeasurable.norm.mul (by fun_prop : Measurable fun z : E ↦
-        δ / π * (‖y - z‖ ^ 2)⁻¹).aestronglyMeasurable).restrict
-      ((ae_restrict_iff' measurableSet_closedBall.compl).2 (ae_of_all _ fun z hz ↦ ?_))
-    have hz : 2 * δ ≤ ‖y - z‖ := by
-      rw [← dist_eq_norm, dist_comm]
-      exact (not_le.1 hz).le
-    rw [Real.norm_of_nonneg (by positivity), mul_comm (δ / π * _)]
-    refine mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left ?_ hδπ) (norm_nonneg _)
-    exact inv_anti₀ (by positivity) (pow_le_pow_left₀ (by positivity) hz 2)
-  refine ⟨hf, ?_⟩
-  have hset : (closedBall y (2 * δ))ᶜ ∩ ball y ρ = ball y ρ \ closedBall y (2 * δ) := by
-    rw [inter_comm, sdiff_eq]
-  rw [← integral_inter_add_sdiff measurableSet_ball hf, hset]
-  refine add_le_add ?_ ?_
-  · -- The annulus.
-    exact (integral_annulus_norm_mul_inv_sq_le hM y hδ (le_max_right _ _)
-      (hf.mono_set fun z hz ↦ hz.2)).trans (mul_le_mul_of_nonneg_left
-        (Real.log_max_one_div_le_posLog_inv hδ) (mul_nonneg (mul_nonneg zero_le_two hM0) hδ.le))
-  · -- Beyond the annulus, where `‖y - z‖ ≥ 1`.
-    have hg := hω.norm.const_mul (δ / π)
-    calc ∫ z in (closedBall y (2 * δ))ᶜ \ ball y ρ, ‖ω z‖ * (δ / π * (‖y - z‖ ^ 2)⁻¹)
-        ≤ ∫ z in (closedBall y (2 * δ))ᶜ \ ball y ρ, δ / π * ‖ω z‖ := by
-          refine setIntegral_mono_on (hf.mono_set sdiff_subset) hg.integrableOn
-            (measurableSet_closedBall.compl.diff measurableSet_ball) fun z hz ↦ ?_
-          have h1 : 1 ≤ ‖y - z‖ := by
-            rw [← dist_eq_norm, dist_comm]
-            exact (le_max_left _ _).trans (not_lt.1 hz.2)
-          refine (mul_le_mul_of_nonneg_left ((mul_le_mul_of_nonneg_left
-            (inv_le_one_of_one_le₀ (one_le_pow₀ h1)) hδπ).trans_eq (mul_one _))
-              (norm_nonneg _)).trans_eq (mul_comm _ _)
-      _ ≤ ∫ z, δ / π * ‖ω z‖ :=
-          setIntegral_le_integral hg (ae_of_all _ fun z ↦ mul_nonneg hδπ (norm_nonneg _))
-      _ = δ / π * ∫ z, ‖ω z‖ := integral_const_mul _ _
-
-end TauCeti
 
 namespace Orientation
 
@@ -300,9 +203,8 @@ theorem integral_norm_biotSavartKernel_sub_ball (x : E) {R : ℝ} (hR : 0 ≤ R)
   norm_num
   field_simp
 
-/-- Near the pole the integrand of the velocity of a vorticity with `|ω| ≤ M` is integrable, with
-`∫ in ball x R, ‖ω t • K (x - t)‖ dt ≤ M R`. -/
-theorem integrableOn_ball_smul_biotSavartKernel (hω : Integrable ω)
+/-- Near the pole the integrand is integrable, with `∫ in ball x R ≤ M R`. -/
+private lemma integrableOn_ball_smul_biotSavartKernel (hω : Integrable ω)
     (hM : ∀ᵐ y, ‖ω y‖ ≤ M) (x : E) {R : ℝ} (hR : 0 ≤ R) :
     IntegrableOn (fun t ↦ ω t • o.biotSavartKernel (x - t)) (ball x R) ∧
       ∫ t in ball x R, ‖ω t • o.biotSavartKernel (x - t)‖ ≤ M * R := by
@@ -503,24 +405,115 @@ private lemma norm_smul_sub_smul_le {x y z : E} (hz : 2 * dist x y ≤ dist z x)
   gcongr
   exact h.trans_eq (by ring)
 
+/-- On the annulus `2r < ‖x - z‖ < ρ`, with `r = dist x y`, the integral is at most
+`2 M r log (ρ / (2r))`. -/
+private lemma integral_annulus_norm_sub_le (hω : Integrable ω) (hM : ∀ᵐ y, ‖ω y‖ ≤ M)
+    {x y : E} (hxy : x ≠ y) {ρ : ℝ} (hρ : 2 * dist x y ≤ ρ) :
+    ∫ z in ball x ρ \ closedBall x (2 * dist x y),
+        ‖ω z • o.biotSavartKernel (x - z) - ω z • o.biotSavartKernel (y - z)‖ ≤
+      2 * M * dist x y * Real.log (ρ / (2 * dist x y)) := by
+  have hr : 0 < dist x y := dist_pos.2 hxy
+  have hF := (o.convolutionExistsAt_biotSavartKernel hω hM x).integrable.sub
+    (o.convolutionExistsAt_biotSavartKernel hω hM y).integrable
+  have hfin : Module.finrank ℝ E = 2 := Fact.out
+  have hg := TauCeti.integrableOn_annulus_norm_sub_rpow (mu := volume) (-2) x
+    (by positivity : 0 < 2 * dist x y) ρ
+  simp only [Real.rpow_neg (norm_nonneg _), Real.rpow_two] at hg
+  replace hg := hg.const_mul (M * (dist x y / π))
+  have hint := TauCeti.integral_annulus_norm_sub_rpow_neg_finrank (mu := volume) x
+    (by positivity : 0 < 2 * dist x y) hρ
+  simp only [hfin, Real.rpow_neg (norm_nonneg _), Nat.cast_ofNat, Real.rpow_two,
+    TauCeti.volume_real_ball_of_finrank_eq_two hfin 0 zero_le_one] at hint
+  have hle : ∀ᵐ z ∂volume.restrict (ball x ρ \ closedBall x (2 * dist x y)),
+      ‖ω z • o.biotSavartKernel (x - z) - ω z • o.biotSavartKernel (y - z)‖ ≤
+        M * (dist x y / π) * (‖x - z‖ ^ 2)⁻¹ := by
+    refine (ae_restrict_iff' (measurableSet_ball.diff measurableSet_closedBall)).2 ?_
+    filter_upwards [hM] with z hz hzS
+    refine (o.norm_smul_sub_smul_le (not_le.1 hzS.2).le).trans ?_
+    rw [mul_assoc]
+    gcongr
+  calc ∫ z in ball x ρ \ closedBall x (2 * dist x y),
+        ‖ω z • o.biotSavartKernel (x - z) - ω z • o.biotSavartKernel (y - z)‖
+      ≤ ∫ z in ball x ρ \ closedBall x (2 * dist x y), M * (dist x y / π) * (‖x - z‖ ^ 2)⁻¹ :=
+        integral_mono_ae hF.norm.integrableOn hg hle
+    _ = 2 * M * dist x y * Real.log (ρ / (2 * dist x y)) := by
+      rw [integral_const_mul, hint]
+      field_simp
+
+/-- Far from `x`, where `‖x - z‖ ≥ max 1 (2r)` with `r = dist x y`, the integral is at most
+`(r / π) ∫ |ω|`. -/
+private lemma integral_far_norm_sub_le (hω : Integrable ω) (hM : ∀ᵐ y, ‖ω y‖ ≤ M) {x y : E}
+    {ρ : ℝ} (hρ1 : 1 ≤ ρ) (hρ : 2 * dist x y ≤ ρ) :
+    ∫ z in (closedBall x (2 * dist x y))ᶜ \ ball x ρ,
+        ‖ω z • o.biotSavartKernel (x - z) - ω z • o.biotSavartKernel (y - z)‖ ≤
+      dist x y / π * ∫ z, ‖ω z‖ := by
+  have hF := (o.convolutionExistsAt_biotSavartKernel hω hM x).integrable.sub
+    (o.convolutionExistsAt_biotSavartKernel hω hM y).integrable
+  have hg := hω.norm.const_mul (dist x y / π)
+  have hle : ∀ᵐ z ∂volume.restrict ((closedBall x (2 * dist x y))ᶜ \ ball x ρ),
+      ‖ω z • o.biotSavartKernel (x - z) - ω z • o.biotSavartKernel (y - z)‖ ≤
+        dist x y / π * ‖ω z‖ := by
+    refine (ae_restrict_iff' (measurableSet_closedBall.compl.diff measurableSet_ball)).2
+      (ae_of_all _ fun z hz ↦ ?_)
+    have hz : ρ ≤ dist z x := not_lt.1 hz.2
+    have h1 : 1 ≤ ‖x - z‖ := by
+      rw [← dist_eq_norm, dist_comm]
+      linarith
+    refine (o.norm_smul_sub_smul_le (by linarith)).trans ?_
+    rw [mul_comm]
+    gcongr
+    calc dist x y / π * (‖x - z‖ ^ 2)⁻¹ ≤ dist x y / π * 1 := by
+          gcongr
+          exact inv_le_one_of_one_le₀ (one_le_pow₀ h1)
+      _ = dist x y / π := mul_one _
+  calc ∫ z in (closedBall x (2 * dist x y))ᶜ \ ball x ρ,
+        ‖ω z • o.biotSavartKernel (x - z) - ω z • o.biotSavartKernel (y - z)‖
+      ≤ ∫ z in (closedBall x (2 * dist x y))ᶜ \ ball x ρ, dist x y / π * ‖ω z‖ :=
+        integral_mono_ae hF.norm.integrableOn hg.integrableOn hle
+    _ ≤ ∫ z, dist x y / π * ‖ω z‖ :=
+        setIntegral_le_integral hg (ae_of_all _ fun z ↦ by positivity)
+    _ = dist x y / π * ∫ z, ‖ω z‖ := integral_const_mul _ _
+
+omit [MeasurableSpace E] [BorelSpace E] [Fact (Module.finrank ℝ E = 2)] in
+/-- The logarithm of the ratio of the radii of the annulus `2r < ‖x - z‖ < max 1 (2r)` is at
+most `log⁺ (1 / r)`. -/
+private lemma log_max_one_div_le_posLog_inv {r : ℝ} (hr : 0 < r) :
+    Real.log (max 1 (2 * r) / (2 * r)) ≤ log⁺ r⁻¹ := by
+  rw [Real.posLog_eq_log_max_one (inv_nonneg.2 hr.le)]
+  refine Real.log_le_log (by positivity) ?_
+  rcases le_total 1 (2 * r) with h | h
+  · rw [max_eq_right h, div_self (by positivity)]
+    exact le_max_left _ _
+  · rw [max_eq_left h]
+    refine le_max_of_le_right ?_
+    rw [one_div, inv_le_inv₀ (by positivity) hr]
+    linarith
+
 /-- The integral of the difference of the integrands of the velocity at `x` and at `y` is at
-most `7 M r + 2 M r log⁺ (1 / r) + (r / π) ∫ |ω|`, with `r = dist x y`: split it at the radius
-`2r` around `x`. -/
+most `7 M r + 2 M r log⁺ (1 / r) + (r / π) ∫ |ω|`, with `r = dist x y`: split it at the radii `2r`
+and `ρ = max 1 (2r)` around `x`. -/
 private lemma integral_norm_smul_sub_smul_le (hω : Integrable ω) (hM : ∀ᵐ y, ‖ω y‖ ≤ M)
     {x y : E} (hxy : x ≠ y) :
     ∫ z, ‖ω z • o.biotSavartKernel (x - z) - ω z • o.biotSavartKernel (y - z)‖ ≤
       7 * M * dist x y + (2 * M * dist x y * log⁺ (dist x y)⁻¹ +
         dist x y / π * ∫ z, ‖ω z‖) := by
+  set r := dist x y
+  have hr : 0 < r := dist_pos.2 hxy
+  have hM0 : 0 ≤ M := TauCeti.nonneg_of_ae_abs_le hM
+  set ρ := max 1 (2 * r)
   have hF : Integrable fun z ↦
       ‖ω z • o.biotSavartKernel (x - z) - ω z • o.biotSavartKernel (y - z)‖ :=
     ((o.convolutionExistsAt_biotSavartKernel hω hM x).integrable.sub
       (o.convolutionExistsAt_biotSavartKernel hω hM y).integrable).norm
-  obtain ⟨hW, hW'⟩ :=
-    TauCeti.integrableOn_compl_closedBall_norm_mul_inv_sq hω hM x (dist_pos.2 hxy)
-  rw [← integral_add_compl measurableSet_closedBall hF]
-  refine add_le_add (o.integral_closedBall_norm_sub_le hω hM hxy) (le_trans ?_ hW')
-  refine setIntegral_mono_on hF.integrableOn hW measurableSet_closedBall.compl fun z hz ↦ ?_
-  exact o.norm_smul_sub_smul_le (not_le.1 hz).le
+  have hset : (closedBall x (2 * r))ᶜ ∩ ball x ρ = ball x ρ \ closedBall x (2 * r) := by
+    rw [inter_comm, sdiff_eq]
+  rw [← integral_add_compl measurableSet_closedBall hF,
+    ← integral_inter_add_sdiff (s := (closedBall x (2 * r))ᶜ) (t := ball x ρ) measurableSet_ball
+      hF.integrableOn, hset]
+  exact add_le_add (o.integral_closedBall_norm_sub_le hω hM hxy)
+    (add_le_add ((o.integral_annulus_norm_sub_le hω hM hxy (le_max_right _ _)).trans
+      (mul_le_mul_of_nonneg_left (log_max_one_div_le_posLog_inv hr) (by positivity)))
+      (o.integral_far_norm_sub_le hω hM (le_max_left _ _) (le_max_right _ _)))
 
 /-- **The weighted variation of the kernel.** For a vorticity `ω ∈ L¹ ∩ L^∞` with `|ω| ≤ M`
 almost everywhere, the kernels centred at `x` and at `y` differ, in the mean weighted by `|ω|`, by
@@ -536,15 +529,19 @@ theorem integral_norm_mul_norm_biotSavartKernel_sub_le (hω : Integrable ω)
   · simp
   set A := ∫ z, ‖ω z‖
   set r := dist x y
+  have hr : 0 < r := dist_pos.2 hxy
   have hA : 0 ≤ A := integral_nonneg fun _ ↦ norm_nonneg _
   have hM0 : 0 ≤ M := TauCeti.nonneg_of_ae_abs_le hM
+  have hL : 0 ≤ log⁺ r⁻¹ := Real.posLog_nonneg
+  have hπ : r / π ≤ r := div_le_self hr.le (by linarith [Real.two_le_pi])
   calc ∫ z, ‖ω z‖ * ‖o.biotSavartKernel (x - z) - o.biotSavartKernel (y - z)‖
       = ∫ z, ‖ω z • o.biotSavartKernel (x - z) - ω z • o.biotSavartKernel (y - z)‖ := by
         simp only [← smul_sub, norm_smul]
     _ ≤ 7 * M * r + (2 * M * r * log⁺ r⁻¹ + r / π * A) :=
         o.integral_norm_smul_sub_smul_le hω hM hxy
-    _ ≤ 7 * (A + M) * (r * (1 + log⁺ r⁻¹)) :=
-        TauCeti.seven_mul_add_le_mul_one_add_posLog_inv hA hM0 dist_nonneg
+    _ ≤ 7 * (A + M) * (r * (1 + log⁺ r⁻¹)) := by
+        nlinarith [mul_nonneg hA hr.le, mul_nonneg (mul_nonneg hA hr.le) hL,
+          mul_nonneg (mul_nonneg hM0 hr.le) hL, mul_le_mul_of_nonneg_right hπ hA]
 
 /-- **The velocity of a bounded integrable vorticity is log-Lipschitz.** For a vorticity
 `ω ∈ L¹ ∩ L^∞` with `|ω| ≤ M` almost everywhere, the velocity `u = K ⋆ ω` satisfies

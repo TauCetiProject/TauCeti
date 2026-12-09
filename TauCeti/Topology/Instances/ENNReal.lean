@@ -36,10 +36,13 @@ finitely many `ℝ≥0∞`-valued families.
 * `ENNReal.le_add_of_forall_one_lt_le_add_mul`: if `a ≤ b + t c` for every `t > 1`, then
   `a ≤ b + c`.
 * `ENNReal.tendsto_inv_natCast_add_nhds_zero`: `((k : ℝ≥0∞) + c)⁻¹` converges to `0` as `k → ∞`.
+* `ENNReal.tendsto_const_div_atTop_nhds_zero_nat`: `c / n → 0` for finite `c`.
 * `ENNReal.le_of_forall_pos_le_add_ofReal_mul`: if `a ≤ b + ε C` for every `ε > 0`, with `C`
   finite, then `a ≤ b`.
 * `ENNReal.le_of_forall_one_lt_le_ofReal_pow_mul`: if `a ≤ c ^ k b` for every real `c > 1`, then
   `a ≤ b`.
+* `ENNReal.le_ofReal_mul_of_isGLB`: if `a ≤ ofReal x * C` for every `x` in a set of reals with
+  greatest lower bound `M`, with `C` finite, then `a ≤ ofReal M * C`.
 * `TauCeti.truncated_cost_le_add_of_label_eq`: an `ℝ≥0∞`-valued cost truncated at `M` on a
   rectangle varies by at most `η` between points with the same labels.
 * `ENNReal.ofReal_truncateToReal_le`: the truncation `truncateToReal t x` of `x` at `t`, read back
@@ -130,6 +133,12 @@ protected theorem _root_.ENNReal.tendsto_inv_natCast_add_nhds_zero (c : ℝ≥0�
   tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ENNReal.tendsto_inv_nat_nhds_zero
     (fun _ ↦ zero_le) fun _ ↦ ENNReal.inv_le_inv.mpr le_self_add
 
+/-- For finite `c`, the sequence `c / n` tends to `0` in `ℝ≥0∞`. -/
+theorem _root_.ENNReal.tendsto_const_div_atTop_nhds_zero_nat {c : ℝ≥0∞} (hc : c ≠ ∞) :
+    Filter.Tendsto (fun n : ℕ ↦ c / n) Filter.atTop (𝓝 0) := by
+  simpa [div_eq_mul_inv] using
+    ENNReal.Tendsto.const_mul ENNReal.tendsto_inv_nat_nhds_zero (Or.inr hc)
+
 /-- If `a ≤ b + ε C` for every `ε > 0`, with `C` finite, then `a ≤ b`. This is the form in which
 an approximation with error `ε` against a finite mass `C` passes to the limit. -/
 theorem _root_.ENNReal.le_of_forall_pos_le_add_ofReal_mul {a b C : ℝ≥0∞} (hC : C ≠ ∞)
@@ -151,6 +160,19 @@ theorem _root_.ENNReal.le_of_forall_one_lt_le_ofReal_pow_mul (k : ℕ) {a b : �
       (ENNReal.Tendsto.pow (n := k) (ENNReal.continuous_ofReal.tendsto 1)) (Or.inl (by simp))
     simpa using this.mono_left nhdsWithin_le_nhds
   exact ge_of_tendsto hlim (eventually_nhdsWithin_of_forall h)
+
+/-- If `a ≤ ofReal x * C` for every `x` in a set `S` of reals with greatest lower bound `M`, with
+`C` finite, then `a ≤ ofReal M * C`: the map `x ↦ ofReal x * C` is monotone and continuous, so it
+sends the infimum of `S` to the infimum of the image. This passes a family of estimates indexed
+by a parameter, such as a scale, to the infimum of their constants. -/
+theorem _root_.ENNReal.le_ofReal_mul_of_isGLB {S : Set ℝ} {M : ℝ} {a C : ℝ≥0∞} (hC : C ≠ ∞)
+    (hM : IsGLB S M) (h : ∀ x ∈ S, a ≤ ENNReal.ofReal x * C) : a ≤ ENNReal.ofReal M * C := by
+  refine (hM.isGLB_of_tendsto (f := fun x => ENNReal.ofReal x * C)
+    (fun _ _ _ _ hxy => mul_le_mul_left (ENNReal.ofReal_mono hxy) C) hM.nonempty
+    ((((ENNReal.continuous_mul_const hC).comp ENNReal.continuous_ofReal).tendsto M).mono_left
+      nhdsWithin_le_nhds)).2 ?_
+  rintro _ ⟨x, hx, rfl⟩
+  exact h x hx
 
 /-- The cost truncated at `M` on a rectangle `K ×ˢ L` and equal to `M` off it varies by at most `η`
 between points with the same labels. Here the labels `p` and `q` determine membership in `K` and

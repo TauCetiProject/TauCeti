@@ -57,7 +57,9 @@ one multiplies them by `(-1) ^ n`, `n` the complex rank
 * `TauCeti.VectorBundleOrientation.complex_trivial`: the canonical orientation of the trivial
   bundle `B × F` is the constant orientation `complexOrientation F`.
 * `TauCeti.VectorBundleOrientation.prod_complex`: the direct-sum orientation of the canonical
-  orientations is the canonical orientation of the direct sum.
+  orientations is the canonical orientation of the direct sum;
+  `TauCeti.VectorBundleOrientation.reindex_prod_reindex_complex` is the same statement with the
+  index types recast to arbitrary `Fin m`, `Fin n` and `Fin k`.
 * `TauCeti.VectorBundleOrientation.map_complex`: a complex-linear isomorphism of fibres carries the
   canonical orientation to the canonical orientation; `map_complex_same` is the simp form for
   bundles with the same model fibre.
@@ -291,6 +293,22 @@ theorem prod_complex (b : B) :
   rw [prod_apply, complex_apply, complex_apply, complex_apply, Orientation.prod_reindex_finCongr,
     prod_complexOrientation, ← Orientation.reindex_trans, ← Orientation.reindex_trans]
   exact congrArg (Orientation.reindex ℝ _ · _) (Equiv.ext fun _ ↦ by simp)
+
+/-- **The canonical orientation of a direct sum, with recast index types.** The direct-sum
+orientation of the canonical orientations of `E₁` and `E₂`, each indexed by `Fin m` and `Fin n`
+along `2 * finrank ℂ F₁ = m` and `2 * finrank ℂ F₂ = n`, and recast to `Fin k` along
+`m + n = k`, is the canonical orientation of `E₁ ×ᵇ E₂` indexed by `Fin k`. -/
+theorem reindex_prod_reindex_complex {m n k : ℕ} (h₁ : 2 * finrank ℂ F₁ = m)
+    (h₂ : 2 * finrank ℂ F₂ = n) (h : m + n = k) (h' : 2 * finrank ℂ (F₁ × F₂) = k)
+    (hm : finrank ℝ F₁ = m) (hn : finrank ℝ F₂ = n) :
+    reindex (finCongr h) (prod (reindex (finCongr h₁) (complex F₁ E₁))
+        (reindex (finCongr h₂) (complex F₂ E₂)) hm hn) =
+      reindex (finCongr h') (complex (F₁ × F₂) (E₁ ×ᵇ E₂)) := by
+  subst h₁ h₂ h
+  simp only [finCongr_refl, reindex_refl, Equiv.refl_apply]
+  refine ext fun b ↦ ?_
+  rw [reindex_apply]
+  exact prod_complex b
 
 end Prod
 
