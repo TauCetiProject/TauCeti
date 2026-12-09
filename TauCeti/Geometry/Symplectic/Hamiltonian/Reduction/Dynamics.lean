@@ -12,7 +12,7 @@ import TauCeti.Geometry.Manifold.GroupAction.InvariantExtension
 import TauCeti.Geometry.Manifold.Immersion.Basic
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.RegularLevel
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.OrbitFiberProduct.Projection
-import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.OrbitFiberProduct.Quotient
+import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.OrbitFiberProduct.ReducedForm
 
 /-!
 # Hamiltonian dynamics on the Marsden–Weinstein–Meyer reduced space
@@ -156,49 +156,6 @@ theorem existsUnique_contMDiff_comp_coe_eq_comp_quotientMk (hm : m ≤ ∞) {f :
         exact (hfc k z).symm)
   exact ⟨f', ⟨hf', hcomp.symm⟩, fun f'' hf'' ↦ huniq f'' ⟨hf''.1, hf''.2.symm⟩⟩
 
-/-- A `C^k` map `f'` on the reduced space `μ⁻¹(c) / G_c` lifts to the `C^k` map
-`(x, g G_c) ↦ f' [g⁻¹ • x]` on the orbit fibre product `W_O ≅ G ×_{G_c} μ⁻¹(c)`. -/
-private theorem exists_contMDiff_orbitFiberProduct_eq [I.Boundaryless] [T2Space G] {κ : Type*}
-    [Fintype κ] (b : Basis κ ℝ (GroupLieAlgebra I G)) {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] {k : ℕ∞}
-    {f' : MulAction.orbitRel.Quotient ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
-      (h.levelSubMulAction c) → V} :
-    letI := h.orbitRelQuotientChartedSpace c hreg hn d
-    letI := h.orbitFiberProductChartedSpace c hreg b
-    ContMDiff 𝓘(ℝ, ProperSMul.QuotientModelSpace E₀ (Fin n → ℝ)) 𝓘(ℝ, V) k f' →
-      ∃ fW : OrbitFiberProduct μ c b → V,
-        ContMDiff 𝓘(ℝ, Fin (finrank ℝ E' + finrank ℝ
-          (Subgroup.QuotientModelSpace I ((Lie.coadjointRepresentation ℝ I G).stabilizer c)) -
-            finrank ℝ (κ → ℝ)) → ℝ) 𝓘(ℝ, V) k fW ∧
-        ∀ (p : OrbitFiberProduct μ c b) (g : G)
-          (hg : (g : G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c) = p.val.2),
-          fW p = f' (Quotient.mk _ ⟨g⁻¹ • p.val.1, h.mem_levelSubMulAction.2
-            ((h.components_eq_orbitMap_iff b).1 (hg ▸ p.property))⟩) := by
-  let := h.levelSubMulActionChartedSpace c hreg hn
-  let := h.orbitRelQuotientChartedSpace c hreg hn d
-  intro hf'
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
-  have hk : (k : WithTop ℕ∞) ≤ ∞ := mod_cast le_top
-  let _ := d.chartedSpace
-  have := d.lieGroup
-  have := d.contMDiffSMul (M := G) (I'' := I)
-  have := h.isManifold_levelSubMulAction hreg hn
-  have := h.contMDiffSMul_levelSubMulAction d.contMDiff_subtypeVal
-    (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn)
-  let _ := BalancedProduct.rightTranslationChartedSpace
-    ((Lie.coadjointRepresentation ℝ I G).stabilizer c) (h.levelSubMulAction c) I
-    𝓘(ℝ, Fin n → ℝ) E₀
-  let _ := h.orbitFiberProductChartedSpace c hreg b
-  -- Read `f'` through `W_O ≃ G ×_{G_c} μ⁻¹(c)` and the projection `[g, z] ↦ [z]`.
-  let Φ := h.orbitFiberProductDiffeomorph hreg hn d b
-  refine ⟨f' ∘ BalancedProduct.orbitProj ∘ Φ.symm,
-    hf'.comp (((BalancedProduct.contMDiff_orbitProj_rightTranslation_of_contMDiff
-      (h.isSubmersion_quotientMk_levelSubMulAction hreg hn d).contMDiff).comp
-        Φ.symm.contMDiff).of_le hk), fun p g hg ↦ ?_⟩
-  change f' (BalancedProduct.orbitProj (Φ.symm p)) = _
-  rw [h.orbitFiberProductDiffeomorph_symm_apply hreg hn d b p hg, BalancedProduct.orbitProj_mk]
-
 /-- **Every smooth function on the reduced space is a reduced function.** Let `G` be compact and
 `M` σ-compact. Then every `C^k` map `f'` on the reduced space `μ⁻¹(c) / G_c`, with values in a
 Banach space, is the reduced function of a `G`-invariant `C^k` map `f` on `M`:
@@ -220,35 +177,33 @@ theorem exists_contMDiff_smul_invariant_comp_coe_eq_comp_quotientMk [I.Boundaryl
   have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
   have hk : (k : WithTop ℕ∞) ≤ ∞ := mod_cast le_top
   -- The preimage `μ⁻¹(O)` of the coadjoint orbit `O` of `c`, parametrized by the orbit fibre
-  -- product `W_O`, is a closed invariant submanifold of `M`, on which `f'` lifts to `fW`.
+  -- product `W_O`, is a closed invariant submanifold of `M`, on which `f'` lifts to `f' ∘ q_W` for
+  -- the orbit projection `q_W (x, g G_c) = [g⁻¹ • x]`.
   let b := Module.finBasis ℝ (GroupLieAlgebra I G)
   let _ := h.orbitFiberProductChartedSpace c hreg b
-  obtain ⟨fW, hfW, hfWeq⟩ := h.exists_contMDiff_orbitFiberProduct_eq hreg hn d b hf'
-  -- `fW` is invariant: the point of `O` over `a • x` is `a g G_c`, as `W_O → M` is injective.
-  have hfWG : ∀ (a : G) (p p' : OrbitFiberProduct μ c b), p'.val.1 = a • p.val.1 → fW p' = fW p :=
+  -- `f' ∘ q_W` is invariant: if `x' = a • x`, then `p' = a • p`, as `W_O → M` is injective.
+  have hfWG : ∀ (a : G) (p p' : OrbitFiberProduct μ c b), p'.val.1 = a • p.val.1 →
+      (f' ∘ h.orbitFiberProductProj c b) p' = (f' ∘ h.orbitFiberProductProj c b) p :=
       fun a p p' hpp' ↦ by
-    obtain ⟨g, hg⟩ := QuotientGroup.mk_surjective p.val.2
     have hp' : p' = ⟨a • p.val, h.smul_mem_orbitFiberProduct b a p⟩ :=
       injective_fst_orbitFiberProduct b hpp'
     subst hp'
-    have hag : ((a * g : G) : G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c) =
-        a • p.val.2 := by
-      rw [← hg, MulAction.Quotient.smul_coe, smul_eq_mul]
-    rw [hfWeq p g hg, hfWeq _ (a * g) hag]
-    simp only [mul_inv_rev, mul_smul, Prod.smul_fst, inv_smul_smul]
+    exact congrArg f' ((h.orbitFiberProductProj_eq_orbitFiberProductProj_iff b).2 ⟨a, rfl⟩).symm
   obtain ⟨f, hf, hfG, hfi⟩ :=
     ((h.isSmoothEmbedding_fst_orbitFiberProduct_of_compactSpace hreg b).of_le hk
       |>.exists_contMDiff_smul_invariant_comp_eq I (G := G)
         (h.isClosed_range_fst_orbitFiberProduct b)
         (fun a p ↦ Set.mem_range.2
-          ⟨⟨a • p.val, h.smul_mem_orbitFiberProduct b a p⟩, rfl⟩) hfW hfWG)
+          ⟨⟨a • p.val, h.smul_mem_orbitFiberProduct b a p⟩, rfl⟩)
+        (hf'.comp ((h.isSubmersion_orbitFiberProductProj hreg hn d b).contMDiff.of_le hk)) hfWG)
   refine ⟨f, hf, hfG, funext fun z ↦ ?_⟩
-  -- A point `z` of the level is the point `(z, G_c)` of `W_O`.
+  -- A point `z` of the level is the point `(z, G_c)` of `W_O`, where `q_W (z, G_c) = [z]`.
   have hz : (fun i ↦ μ (z : M) (b i)) = fun i ↦ (Lie.coadjointRepresentation ℝ I G).orbitMap c
       ((1 : G) : G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c) (b i) :=
     (h.components_eq_orbitMap_iff b).2 (by
       rw [inv_one, one_smul]; exact h.mem_levelSubMulAction.1 z.property)
-  refine (congrFun hfi ⟨((z : M), _), hz⟩).trans ((hfWeq _ 1 rfl).trans ?_)
+  refine (congrFun hfi ⟨((z : M), _), hz⟩).trans ?_
+  rw [Function.comp_apply, h.orbitFiberProductProj_eq b _ rfl]
   simp
 
 end Descent

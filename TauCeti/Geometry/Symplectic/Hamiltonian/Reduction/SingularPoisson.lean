@@ -54,10 +54,11 @@ algebra homomorphism from the invariant Poisson Lie subalgebra to the Poisson Li
 reduced form, whose kernel is exactly the vanishing ideal of the level
 (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.exists_lieHom_ker_eq_levelVanishingLieIdeal`). So
 `C^∞(M)^G / I_Z` is identified with the Lie algebra of reduced functions of invariant functions.
-When moreover `G` is compact and `M` is σ-compact, every smooth function on the reduced space
-`Z / G_c` is such a reduced function, whether or not `c` is fixed by the coadjoint action: its
-pullback to `Z`, spread over the preimage of the coadjoint orbit of `c` by the action and averaged
-over `G`, extends to an invariant smooth function on `M` with the same restriction to `Z`
+When moreover `G` is compact and `M` is σ-compact, every smooth function `f'` on the reduced
+space `Z / G_c` is such a reduced function, whether or not `c` is fixed by the coadjoint action:
+the function `(x, g G_c) ↦ f' [g⁻¹ • x]` on the preimage `μ⁻¹(O)` of the coadjoint orbit `O` of
+`c` has a smooth extension to `M`, and averaging that extension over `G` gives an invariant smooth
+function on `M` with the same restriction to `Z`
 (`exists_contMDiff_smul_invariant_comp_coe_eq_comp_quotientMk`, in the namespace
 `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`). So reduction is onto
 (`exists_lieHom_ker_eq_levelVanishingLieIdeal_and_surjective`, in the same namespace), and
@@ -78,11 +79,12 @@ over `G`, extends to an invariant smooth function on `M` with the same restricti
   regular value with a free proper stabilizer action, the vanishing ideal of the level is the
   kernel of the reduction homomorphism to the Poisson Lie algebra of the reduced space.
 * `exists_lieHom_ker_eq_levelVanishingLieIdeal_and_surjective`, in the namespace
-  `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`: for a compact group and a coadjoint-fixed value,
-  this homomorphism is moreover surjective.
+  `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`: for a compact group `G` and a σ-compact `M`, at
+  any regular value with a free `G_c`-action on the level, this homomorphism is moreover
+  surjective.
 * `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.nonempty_lieEquiv_quotient_levelVanishingLieIdeal`:
-  for a compact group and a coadjoint-fixed regular value, `C^∞(M)^G / I_Z` is isomorphic to the
-  Poisson Lie algebra of the reduced space.
+  for a compact group `G` and a σ-compact `M`, at any regular value with a free `G_c`-action on the
+  level, `C^∞(M)^G / I_Z` is isomorphic to the Poisson Lie algebra of the reduced space `Z / G_c`.
 
 ## References
 

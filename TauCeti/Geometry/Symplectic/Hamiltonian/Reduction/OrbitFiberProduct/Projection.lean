@@ -130,6 +130,7 @@ theorem isClosed_range_fst_orbitFiberProduct [Finite κ] [CompactSpace G] :
         (fun i ↦ μ p.1 (b i)) =
           fun i ↦ (Lie.coadjointRepresentation ℝ I G).orbitMap c p.2 (b i)} := by
     rw [← Subtype.range_coe_subtype, ← Set.range_comp]
+    -- `OrbitFiberProduct μ c b` is the abbreviation for the subtype of this set.
     rfl
   rw [hrange]
   exact isClosedMap_fst_of_compactSpace _ (isClosed_eq
