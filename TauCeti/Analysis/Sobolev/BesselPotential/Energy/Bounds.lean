@@ -61,11 +61,16 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E]
   {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [CompleteSpace X]
 
-/-- A field of vanishing energy of order `s ≥ 0` is zero. -/
-theorem eq_zero_of_besselEnergy_eq_zero {s : ℝ} (hs : 0 ≤ s) {f : Lp X 2 (volume : Measure E)}
+/-- A field of vanishing energy of any real order `s` is zero: the weight `(1 + ‖ξ‖²)ˢ` is positive,
+so the Fourier transform of the complexification vanishes almost everywhere. -/
+theorem eq_zero_of_besselEnergy_eq_zero {s : ℝ} {f : Lp X 2 (volume : Measure E)}
     (h : besselEnergy s f = 0) : f = 0 := by
-  have h₀ := besselEnergy_mono hs f
-  rw [h, nonpos_iff_eq_zero, Lp.besselEnergy_zero_left, pow_eq_zero_iff two_ne_zero] at h₀
+  have h₀ : besselEnergy 0 f = 0 := by
+    rw [besselEnergy_def, lintegral_eq_zero_iff' (by fun_prop)] at h ⊢
+    filter_upwards [h] with ξ hξ
+    rw [Pi.zero_apply, mul_eq_zero] at hξ ⊢
+    exact .inr (hξ.resolve_left (by rw [ENNReal.ofReal_eq_zero, not_le]; positivity))
+  rw [Lp.besselEnergy_zero_left, pow_eq_zero_iff two_ne_zero] at h₀
   exact eNorm_eq_zero.1 h₀
 
 /-! ### The `H²` energy and the Laplacian -/
@@ -244,7 +249,7 @@ theorem exists_besselEnergy_le_mul {s σ : ℝ} (hs : 0 < s) (hσ : finrank ℝ 
   refine ⟨C, hC, fun e he f P hP hfσ ↦ ?_⟩
   by_cases hfs : besselEnergy s f = ∞
   · by_cases h0 : besselEnergy σ f = 0
-    · obtain rfl := eq_zero_of_besselEnergy_eq_zero hσ0 h0
+    · obtain rfl := eq_zero_of_besselEnergy_eq_zero h0
       have hP0 : P = 0 := Lp.ext <| by
         filter_upwards [hP, Lp.coeFn_zero X 2 (volume : Measure E)] with x h₁ h₂
         rw [h₁, h₂]

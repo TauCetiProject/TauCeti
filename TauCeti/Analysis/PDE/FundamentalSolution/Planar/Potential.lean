@@ -11,11 +11,11 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
-import TauCeti.Analysis.Convolution.Derivative
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Convolution
 import TauCeti.Analysis.InnerProductSpace.Laplacian.WeakMaximumPrinciple
+import TauCeti.Analysis.Normed.Operator.Bilinear
 import TauCeti.Analysis.PDE.FundamentalSolution.Planar.DistributionalLaplacian
 
 /-!

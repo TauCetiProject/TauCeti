@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.Incompressible.LinearStokes.Convolution
 public import TauCeti.Analysis.Sobolev.BesselPotential.Energy.Basic
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Basic
-import TauCeti.MeasureTheory.Function.Lp.HilbertSchmidt
 
 /-!
 # The `Hˢ` energy estimate for the linear Stokes system
@@ -59,31 +58,6 @@ open scoped ENNReal NNReal InnerProductSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {ι : Type*} [Fintype ι]
-
-namespace SolenoidalW1p
-
-/-- The gradient form on the diagonal is the sum of the squared `L²` norms of the partial
-derivatives `∂ᵢ v = (∇v) bᵢ`, for an orthonormal basis `(bᵢ)` of `E`. -/
-theorem gradientForm_self_eq_sum_norm_sq (b : OrthonormalBasis ι ℝ E)
-    (v : SolenoidalW1p E 2 (volume : Measure E)) :
-    gradientForm volume v v =
-      ∑ i, ‖(apply ℝ E (b i)).compLp (weakFDerivL E 2 volume v)‖ ^ 2 := by
-  rw [gradientForm_apply_apply, Lp.integral_hilbertSchmidtInner_eq_sum_inner _ _ b]
-  simp only [compLpL_apply, real_inner_self_eq_norm_sq]
-
-/-- **Young's inequality for the force term**, by columns:
-`2 ⟨div F, v⟩ ≤ ν ‖∇v‖² + ν⁻¹ ∑ᵢ ‖F bᵢ‖²` for `ν > 0`. This is
-`TauCeti.SolenoidalW1p.two_mul_divergenceL_le` with the Hilbert–Schmidt energy of `F` written as
-the sum of the energies of its columns. -/
-theorem two_mul_divergenceL_le_sum {ν : ℝ} (hν : 0 < ν) (b : OrthonormalBasis ι ℝ E)
-    (F : Lp (E →L[ℝ] E) 2 (volume : Measure E)) (v : SolenoidalW1p E 2 (volume : Measure E)) :
-    2 * divergenceL volume F v ≤
-      ν * gradientForm volume v v + ν⁻¹ * ∑ i, ‖(apply ℝ E (b i)).compLp F‖ ^ 2 := by
-  have h := two_mul_divergenceL_le hν F v
-  rw [Lp.integral_sq_hilbertSchmidtNorm_eq_sum_norm_sq F b] at h
-  simpa only [compLpL_apply] using h
-
-end SolenoidalW1p
 
 open SolenoidalW1p
 

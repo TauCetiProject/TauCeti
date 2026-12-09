@@ -21,10 +21,6 @@ the derivative falls on the kernel, `‖D(f ⋆[L] g)‖_p ≤ ‖L‖ ‖Df‖�
 turns convergence in `Lᵖ` into convergence in `W^{1,p}`. The constant is finite, so
 `g ↦ D(f ⋆[L] g)` is bounded on `Lᵖ`
 (`HasCompactSupport.exists_eLpNorm_fderiv_convolution_left_le`).
-
-The derivative of a convolution with a scalar kernel `k` is computed along `precompR` of the scalar
-multiplication; this bilinear map is the scalar multiplication of the space of continuous linear
-maps (`TauCeti.precompR_lsmul`), so that the derivative is again a plain convolution with `k`.
 -/
 
 public section
@@ -65,16 +61,3 @@ theorem HasCompactSupport.exists_eLpNorm_fderiv_convolution_left_le
     ((hf.continuous_fderiv one_ne_zero).memLp_of_hasCompactSupport
       (hfc.fderiv ℝ)).eLpNorm_ne_top with K hK
   exact ⟨K, fun g hg ↦ hK ▸ hfc.eLpNorm_fderiv_convolution_left_le L hf hp hg⟩
-
-namespace TauCeti
-
-/-- `precompR` of the scalar multiplication of `F`, the bilinear map along which derivatives of
-convolutions with a scalar kernel are computed, is the scalar multiplication of `E →L[𝕜] F`. -/
-@[simp]
-theorem precompR_lsmul (𝕜 E F : Type*) [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
-    [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] :
-    (lsmul 𝕜 𝕜 : 𝕜 →L[𝕜] F →L[𝕜] F).precompR E = lsmul 𝕜 𝕜 := by
-  ext g v
-  simp only [precompR_apply, compL_apply, comp_apply, lsmul_apply, smul_apply]
-
-end TauCeti
