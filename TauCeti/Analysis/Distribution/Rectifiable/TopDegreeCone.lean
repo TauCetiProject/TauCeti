@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Distribution.TestFunction.Cone
 import Mathlib.Analysis.Calculus.Rademacher
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
-import TauCeti.Analysis.InnerProductSpace.NormDet
+import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
 import TauCeti.MeasureTheory.Function.AreaFormula.Multiplicity
 
