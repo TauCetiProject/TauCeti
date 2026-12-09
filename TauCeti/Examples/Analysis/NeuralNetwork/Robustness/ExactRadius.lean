@@ -115,9 +115,7 @@ theorem certifiedOn_zero_iff {S : Set (Fin 2 → ℝ)} :
     CertifiedOn (spec.realize params) S 0 ↔ ∀ x ∈ S, 0 < x 0 ∧ x 1 < 0 := by
   rw [certifiedOn_iff]
   refine forall₂_congr fun x _ ↦ ?_
-  simp only [realize_params, Fin.forall_fin_two, ne_eq, not_true_eq_false, IsEmpty.forall_iff,
-    one_ne_zero, not_false_eq_true, cons_val_one, cons_val_zero, forall_const, true_and]
-  grind
+  simp [realize_params, Fin.forall_fin_two]
 
 /-- The sup-norm ball of radius `min (x 0) (-x 1)` about `x` lies in the open quadrant. -/
 private theorem certifiedOn_ball_min (x : Fin 2 → ℝ) :

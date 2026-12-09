@@ -73,9 +73,7 @@ theorem ibpGapBounds_params (x : Fin 2 → ℝ) (ε : ℝ) :
   rw [MLPSpec.ibpGapBounds_def]
   simp only [Fin.reduceLast, Fin.reduceCastSucc, params_one]
   rw [ibpBounds_params_one]
-  simp only [ibpAffine_fst, mulVec, dotProduct, Fin.sum_univ_two, Pi.add_apply, Pi.sub_apply,
-    Pi.smul_apply, Pi.zero_apply, smul_eq_mul, map_apply, of_apply, cons_val', cons_val_zero,
-    cons_val_one, sub_zero, abs_one, abs_neg]
+  simp [ibpAffine_fst, mulVec, dotProduct, Fin.sum_univ_two, vecHead, vecTail]
   ring
 
 /-- At the reference input `(1, -1)` and for `0 ≤ ε ≤ 1`, the specification-layer bound on the
