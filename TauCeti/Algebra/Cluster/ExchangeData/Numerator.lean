@@ -192,20 +192,20 @@ theorem latticeMutation_exchangeExponent_mutation_sub_eq {R : Type*} [CommSemiri
   simp only [Finsupp.sub_apply]
   by_cases hi : i = row k
   · subst i
-    simp only [latticeMutation_apply, ite_true, hexponent d hl, hexponent _ hl',
+    simp only [latticeMutation_apply_row, hexponent d hl, hexponent _ hl',
       dividedColumn_mutation_row]
     ring
-  · have hrow := (d.dividedColumn_pos_iff j (row k)).mp h
+  · have hscale : ((d.polynomial k).degree : ℤ) * (d.dividedColumn k i)⁺ =
+        (d.exchange.matrix i k)⁺ := by
+      rw [← d.mul_dividedColumn k i, posPart_def, posPart_def,
+        mul_max_of_nonneg _ _ (d.degree_pos_int k).le, mul_zero]
     have hcol : (d.mutation c k).dividedColumn j i = d.dividedColumn j i +
         (d.exchange.matrix i k)⁺ * d.dividedColumn j (row k) := by
-      rw [← mul_right_inj' (d.degree_ne_zero_int j)]
-      have hmut := (d.mutation c k).mul_dividedColumn j i
-      simp only [mutation_polynomial, degree_mutatedPolynomial, mutation_exchange,
-        ExchangeMatrix.mutation_matrix, matrixMutation_apply_of_ne hi hj, posPart_eq_self.mpr
-        hrow.le, negPart_eq_zero.mpr hrow.le, mul_zero, sub_zero] at hmut
-      rw [hmut, mul_add, d.mul_dividedColumn, mul_left_comm, d.mul_dividedColumn]
-    simp only [latticeMutation_apply, ite_eq_right hi, neg_neg, one_mul, hexponent d hl,
-      hexponent _ hl', dividedColumn_mutation_row, hcol]
+      simp [dividedColumn_mutation, hi, hj, posPart_eq_self.mpr h.le,
+        negPart_eq_zero.mpr h.le, hscale]
+    rw [latticeMutation_apply, latticeMutation_apply]
+    simp only [ite_eq_right hi, neg_neg, one_mul, hexponent d hl, hexponent _ hl',
+      dividedColumn_mutation_row, hcol]
     ring
 
 /-- The common shift of the transported exchange exponents vanishes at the row of the second

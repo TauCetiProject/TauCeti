@@ -195,6 +195,25 @@ theorem latticeMutation_apply (a : I →₀ ℤ) (i : I) :
   rw [latticeMutation, h, hcol, matrixMutationLeft_mul_apply]
   simp +contextual [mul_comm]
 
+/-- Signed lattice mutation negates the selected coordinate. -/
+@[simp]
+theorem latticeMutation_apply_row (a : I →₀ ℤ) :
+    latticeMutation row B k ε a (row k) = -a (row k) := by
+  simp [latticeMutation_apply]
+
+/-- Applying the same signed lattice mutation twice recovers the original exponent. -/
+@[simp]
+theorem latticeMutation_apply_apply (a : I →₀ ℤ) :
+    latticeMutation row B k ε (latticeMutation row B k ε a) = a := by
+  ext i
+  obtain rfl | hi := eq_or_ne i (row k)
+  · simp
+  · simp [latticeMutation_apply, hi, add_assoc]
+
+/-- The signed lattice map is an involution for every integer parameter. -/
+theorem latticeMutation_involutive : Function.Involutive (latticeMutation row B k ε) :=
+  latticeMutation_apply_apply row B k ε
+
 end Lattice
 
 omit [DecidableEq I] [Fintype I] in
