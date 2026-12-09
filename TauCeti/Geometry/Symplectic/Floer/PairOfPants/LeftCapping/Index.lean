@@ -46,13 +46,15 @@ These follow by reading the operator on the cylinder through `φ'_1`
 the index theorems of the capped cylinder datum apply
 (`index_floerSobolevOperator_cappedCylinderComponent_eq_continuationHomotopy` and
 `index_floerSobolevOperator_cappedCylinderComponent_eq_orbitConleyZehnderIndex_sub`, in the
-namespace `TauCeti.SymplecticForm`). Together with the comparison of the index between members of
-the family
+namespace `TauCeti.SymplecticForm`). The hypotheses on the output end are stated in the reading
+through `φ'_1`: since `φ_1(z) = 1 + φ_∞(z + log 4 / 2π + i/2)`, near `-∞` this reading is the end
+lift of the output end recentred at `1`, translated by `log 4 / 2π` along the cylinder and by half a
+period around it. The comparison of the index between members of the family
 (`index_floerConformalSobolevOperator_cappedExchangePerturbation_eq_of_translate`, in the same
-namespace), this value at `c = 1` determines the index at the other members. The hypotheses on
-the output end are stated in the reading through `φ'_1`: since
-`φ_1(z) = 1 + φ_∞(z + log 4 / 2π + i/2)`, near `-∞` this reading is the end lift of the output end
-recentred at `1`, translated by `log 4 / 2π` along the cylinder and by half a period around it.
+namespace) states its output end hypotheses through the recentred chart `1 + φ'_∞` instead. Once
+those are translated into the reading through `φ'_1`, the value at `c = 1` computed here, combined
+with that comparison, gives the index at every member of the family; that translation is not yet
+in the library.
 
 ## References
 
@@ -72,43 +74,9 @@ open TauCeti.ThricePuncturedSphere TauCeti.ThricePuncturedSphere.Puncture
 
 namespace TauCeti
 
-namespace Floer
-
-variable {M : Type*} {H : Puncture → ℝ → M → ℝ} {L : ℝ}
-
-/-- **The end member of the capped exchange family read on the cylinder.** For `L ≥ 2`, the
-pullback along the positive end chart `φ'_1` of the input end at `1` of the member `c = 1` of the
-input-exchange family capped at `0`, in real coordinates, is the datum
-`TauCeti.Floer.cappedCylinderComponent` of the pair of pants with exchanged inputs capped at `1`. -/
-theorem perturbationPullback_positiveEndChart_one_cappedExchangePerturbation_one
-    (hH : Periodic (H inf) 1) (hL : 2 ≤ L) (v : ℝ × ℝ) :
-    perturbationPullback (positiveEndChart one)
-        (fun z x ↦ cappedExchangePerturbation H L 1 (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedExchangePerturbation H L 1 (Complex.equivRealProdCLM.symm z) x Complex.I)
-        v =
-      cappedCylinderComponent (exchangeEndData H) L (Complex.equivRealProdCLM.symm v) := by
-  rw [positiveEndChart_of_endSign_eq_one endSign_one,
-    perturbationPullback_endChart_eq_cylindricalEndLift]
-  funext z x
-  rw [cappedCylinderComponent_exchangeEndData hH hL]
-
-end Floer
-
 namespace SymplecticForm
 
 open Floer
-
-/-- Nondegeneracy of a fixed point of a time-one map transports along an equality of the
-Hamiltonians, whatever the Lipschitz proofs that define the two flows. -/
-private theorem isNondegenerateFixedPt_timeDependentHamiltonianFlow_congr {F : Type*}
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-    {ω : SymplecticForm F} {G G' : ℝ → F → ℝ} (hG : G = G') {K : ℝ≥0}
-    {hX : LipschitzWith K (ω.timeDependentHamiltonianSuspension G)}
-    {hX' : LipschitzWith K (ω.timeDependentHamiltonianSuspension G')} {x : F}
-    (hnd : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow G' hX' 0 1) x) :
-    IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow G hX 0 1) x := by
-  subst hG
-  exact hnd
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
   (ω : SymplecticForm F) (hω : ∀ v w, ω v w = (inner ℂ v w).im)
@@ -152,6 +120,30 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
     (fun z x ↦ cappedExchangePerturbation H L 1 (Complex.equivRealProdCLM.symm z) x 1)
     (fun z x ↦ cappedExchangePerturbation H L 1 (Complex.equivRealProdCLM.symm z) x Complex.I) u
     z = 0)
+
+include hHinf hHone hXm hXp hxm hndm hxp hndp hδm hδp in
+/-- The hypotheses on the two ends, restated for the end data `exchangeEndData H` of the pair of
+pants with exchanged inputs, whose datum at `∞` is `H_∞(t + 1/2)` and whose datum at `0` is
+`H_1`. -/
+private theorem exchangeEndData_end_hypotheses :
+    ContDiff ℝ 3 (uncurry (exchangeEndData H inf)) ∧
+      ContDiff ℝ 3 (uncurry (exchangeEndData H zero)) ∧
+      ∃ (hXm' : LipschitzWith Km (ω.timeDependentHamiltonianSuspension (exchangeEndData H inf)))
+        (hXp' : LipschitzWith Kp (ω.timeDependentHamiltonianSuspension (exchangeEndData H zero))),
+        (∀ t, HasDerivAt xm (ω.hamiltonianVectorField (exchangeEndData H inf t) (xm t)) t) ∧
+        IsNondegenerateFixedPt 𝓘(ℝ, F)
+          (ω.timeDependentHamiltonianFlow (exchangeEndData H inf) hXm' 0 1) (xm 0) ∧
+        (∀ t, HasDerivAt xp (ω.hamiltonianVectorField (exchangeEndData H zero t) (xp t)) t) ∧
+        IsNondegenerateFixedPt 𝓘(ℝ, F)
+          (ω.timeDependentHamiltonianFlow (exchangeEndData H zero) hXp' 0 1) (xp 0) ∧
+        TendstoUniformlyOn (fun s t ↦ sliceDefect
+          (fun t ↦ ω.hamiltonianVectorField (exchangeEndData H inf t)) (u ∘ positiveEndChart one)
+            (s, t)) 0 atBot (Icc 0 1) ∧
+        TendstoUniformlyOn (fun s t ↦ sliceDefect
+          (fun t ↦ ω.hamiltonianVectorField (exchangeEndData H zero t)) (u ∘ positiveEndChart one)
+            (s, t)) 0 atTop (Icc 0 1) := by
+  rw [exchangeEndData_inf, exchangeEndData_zero]
+  exact ⟨hHinf, hHone, hXm, hXp, hxm, hndm, hxp, hndp, hδm, hδp⟩
 
 include hH hHs hL hM hJu hJB hud hF in
 /-- The Fredholm property and the index of the linearized operator of the member `1` on the capped
@@ -219,19 +211,15 @@ theorem isFredholm_floerConformalSobolevOperator_cappedExchange_one :
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
       (fun z x ↦ cappedExchangePerturbation H L 1 (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ cappedExchangePerturbation H L 1 (Complex.equivRealProdCLM.symm z) x Complex.I)
-      u).IsFredholm :=
-  (isFredholm_iff_and_index_eq_cappedCylinderComponent_exchangeEndData ω hH hHs hL hM hJu hJB hud
-    hF).1.2 <|
+      u).IsFredholm := by
+  obtain ⟨hHinf', hHzero', hXm', hXp', hxm', hndm', hxp', hndp', hδm', hδp'⟩ :=
+    exchangeEndData_end_hypotheses ω hHinf hHone hXm hXp hxm hndm hxp hndp hδm hδp
+  exact (isFredholm_iff_and_index_eq_cappedCylinderComponent_exchangeEndData ω hH hHs hL hM hJu
+    hJB hud hF).1.2 <|
     ω.isFredholm_floerSobolevOperator_cappedCylinderComponent hω (periodic_exchangeEndData hH)
-      (contDiff_uncurry_exchangeEndData hHs) (by rwa [exchangeEndData_inf])
-      (by rwa [exchangeEndData_zero]) hL (by rwa [exchangeEndData_inf])
-      (by rwa [exchangeEndData_zero]) (by simpa only [exchangeEndData_inf] using hxm) hxmper
-      (isNondegenerateFixedPt_timeDependentHamiltonianFlow_congr (exchangeEndData_inf H) hndm)
-      (by simpa only [exchangeEndData_zero] using hxp) hxpper
-      (isNondegenerateFixedPt_timeDependentHamiltonianFlow_congr (exchangeEndData_zero H) hndp)
-      (J := fun ζ ↦ J (positiveEndChart one ζ)) hJ hJc hJRp hJRm hu huxm
-      (by simpa only [exchangeEndData_inf] using hδm) huxp
-      (by simpa only [exchangeEndData_zero] using hδp)
+      (contDiff_uncurry_exchangeEndData hHs) hHinf' hHzero' hL hXm' hXp' hxm' hxmper hndm' hxp'
+      hxpper hndp' (J := fun ζ ↦ J (positiveEndChart one ζ)) hJ hJc hJRp hJRm hu huxm hδm' huxp
+      hδp'
 
 include hω hH hHs hHinf hHone hL hXm hXp hxm hxmper hndm hxp hxpper hndp hJ hJc hJRp hJRm hu huxm
   hδm huxp hδp hM hJu hJB hud hF in
@@ -261,18 +249,12 @@ theorem index_floerConformalSobolevOperator_cappedExchange_one_eq_continuationHo
           |>.toContinuousLinearMap)
         (fun _ _ ↦ 0) (continuationHomotopy (fun t ↦ H inf (t + 1 / 2)) (H one))
         (u ∘ positiveEndChart one)).index := by
+  obtain ⟨hHinf', hHzero', hXm', hXp', hxm', hndm', hxp', hndp', hδm', hδp'⟩ :=
+    exchangeEndData_end_hypotheses ω hHinf hHone hXm hXp hxm hndm hxp hndp hδm hδp
   have h := ω.index_floerSobolevOperator_cappedCylinderComponent_eq_continuationHomotopy hω
-    (periodic_exchangeEndData hH) (contDiff_uncurry_exchangeEndData hHs)
-    (by rwa [exchangeEndData_inf]) (by rwa [exchangeEndData_zero]) hL
-    (by rwa [exchangeEndData_inf]) (by rwa [exchangeEndData_zero])
-    (by simpa only [exchangeEndData_inf] using hxm) hxmper
-    (isNondegenerateFixedPt_timeDependentHamiltonianFlow_congr (exchangeEndData_inf H) hndm)
-    (by simpa only [exchangeEndData_zero] using hxp) hxpper
-    (isNondegenerateFixedPt_timeDependentHamiltonianFlow_congr (exchangeEndData_zero H) hndp)
-    (J := fun ζ ↦ J (positiveEndChart one ζ)) hJ hJc hJRp hJRm h₀ (hJmt := hJmt) (hJpt := hJpt)
-    hJm' hJp' hJmc hJpc hu huxm
-    (by simpa only [exchangeEndData_inf] using hδm) huxp
-    (by simpa only [exchangeEndData_zero] using hδp)
+    (periodic_exchangeEndData hH) (contDiff_uncurry_exchangeEndData hHs) hHinf' hHzero' hL hXm'
+    hXp' hxm' hxmper hndm' hxp' hxpper hndp' (J := fun ζ ↦ J (positiveEndChart one ζ)) hJ hJc hJRp
+    hJRm h₀ (hJmt := hJmt) (hJpt := hJpt) hJm' hJp' hJmc hJpc hu huxm hδm' huxp hδp'
   rw [exchangeEndData_inf, exchangeEndData_zero] at h
   rw [(isFredholm_iff_and_index_eq_cappedCylinderComponent_exchangeEndData ω hH hHs hL hM hJu hJB
     hud hF).2, h]
@@ -295,17 +277,12 @@ theorem index_floerConformalSobolevOperator_cappedExchange_one_eq_orbitConleyZeh
           (continuous_iff_continuousAt.2 fun t ↦ (hxp t).continuousAt) -
         ω.orbitConleyZehnderIndex (hHinf.of_le (by norm_num))
           (continuous_iff_continuousAt.2 fun t ↦ (hxm t).continuousAt) := by
+  obtain ⟨hHinf', hHzero', hXm', hXp', hxm', hndm', hxp', hndp', hδm', hδp'⟩ :=
+    exchangeEndData_end_hypotheses ω hHinf hHone hXm hXp hxm hndm hxp hndp hδm hδp
   have h := ω.index_floerSobolevOperator_cappedCylinderComponent_eq_orbitConleyZehnderIndex_sub hω
-    (periodic_exchangeEndData hH) (contDiff_uncurry_exchangeEndData hHs)
-    (by rwa [exchangeEndData_inf]) (by rwa [exchangeEndData_zero]) hL
-    (by rwa [exchangeEndData_inf]) (by rwa [exchangeEndData_zero])
-    (by simpa only [exchangeEndData_inf] using hxm) hxmper
-    (isNondegenerateFixedPt_timeDependentHamiltonianFlow_congr (exchangeEndData_inf H) hndm)
-    (by simpa only [exchangeEndData_zero] using hxp) hxpper
-    (isNondegenerateFixedPt_timeDependentHamiltonianFlow_congr (exchangeEndData_zero H) hndp)
-    (J := fun ζ ↦ J (positiveEndChart one ζ)) hJ hJc hJRp hJRm hu huxm
-    (by simpa only [exchangeEndData_inf] using hδm) huxp
-    (by simpa only [exchangeEndData_zero] using hδp)
+    (periodic_exchangeEndData hH) (contDiff_uncurry_exchangeEndData hHs) hHinf' hHzero' hL hXm'
+    hXp' hxm' hxmper hndm' hxp' hxpper hndp' (J := fun ζ ↦ J (positiveEndChart one ζ)) hJ hJc hJRp
+    hJRm hu huxm hδm' huxp hδp'
   rw [(isFredholm_iff_and_index_eq_cappedCylinderComponent_exchangeEndData ω hH hHs hL hM hJu hJB
     hud hF).2, h, ω.orbitConleyZehnderIndex_congr _ _ _ _ (exchangeEndData_zero H) rfl,
     ω.orbitConleyZehnderIndex_congr _ _ _ _ (exchangeEndData_inf H) rfl]
