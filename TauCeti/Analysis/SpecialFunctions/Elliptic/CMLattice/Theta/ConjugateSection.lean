@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.GaloisConjugate
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.CubicSection
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.IsogenyPullback
+import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
 # Sections of a Galois conjugate normalised pointed lattice
@@ -318,15 +319,15 @@ theorem exists_conjugate_isogeny_sections (hC : L.IsCMLattice d t a₁) (hD : M.
     simp only [hD.isNormalizedPointed.taylorSeries_monomialSection_eq_pow_mul_map σ hD', map_mul,
       map_pow, PowerSeries.rescale_map]
     ring
-  have hc (F : PowerSeries ℂ) : PowerSeries.constantCoeff (PowerSeries.map (σ : ℂ →+* ℂ) F) =
-      (σ : ℂ →+* ℂ) (PowerSeries.constantCoeff F) := by
-    simpa only [PowerSeries.coeff_zero_eq_constantCoeff_apply] using PowerSeries.coeff_map _ 0 F
   refine ⟨A, hA, B, hB, ?_, ?_, fun h_zero ↦ ?_, ?_, fun z ↦ ?_⟩
-  · -- The values at `0` are the constant coefficients of the Taylor series.
-    simpa [hc, constantCoeff_taylorSeries, hC'.notMem, hC.isNormalizedPointed.notMem,
-      M.reducedSigma_zero] using congrArg PowerSeries.constantCoeff hA_ser
-  · simpa [hc, constantCoeff_taylorSeries, hC'.notMem, hC.isNormalizedPointed.notMem,
-      hD.isNormalizedPointed.notMem] using congrArg PowerSeries.constantCoeff hB_ser
+  · -- The values at `0` are the constant coefficients of the Taylor series, and
+    -- `PowerSeries.constantCoeff_map` moves `σ` out of the constant coefficient.
+    simpa [PowerSeries.constantCoeff_map, constantCoeff_taylorSeries, hC'.notMem,
+      hC.isNormalizedPointed.notMem, M.reducedSigma_zero]
+      using congrArg PowerSeries.constantCoeff hA_ser
+  · simpa [PowerSeries.constantCoeff_map, constantCoeff_taylorSeries, hC'.notMem,
+      hC.isNormalizedPointed.notMem, hD.isNormalizedPointed.notMem]
+      using congrArg PowerSeries.constantCoeff hB_ser
   · -- Here `0 = μ^(2N) σ(s_M(a t)²)`, and `s_M` vanishes only on `M.lattice`.
     simpa [h_zero, hμ] using hA_t
   · simpa using hB_ser
