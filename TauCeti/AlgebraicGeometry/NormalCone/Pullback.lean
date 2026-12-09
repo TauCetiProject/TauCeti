@@ -212,6 +212,21 @@ def conormalPullbackHom (h : IsPullback i' g f i) :
     eqToHom (congrArg (fun M : QuasicoherentSheaf X' ↦ M.obj) i'.conormal_eq_degreeOne.symm)
 
 variable (i) in
+/-- The comparison of conormal sheaves is the degree-one component of the comparison of normal
+cone algebras `normalConeAlgebraPullbackHom h`, between the identifications of the conormal
+sheaves with the degree-one parts of the normal cone algebras (`conormal_eq_degreeOne`) and the
+identification `g^* (A₁) ≅ (g^* A)₁` (`GradedQuasicoherentAlgebra.pullbackDegreeIso`). -/
+theorem conormalPullbackHom_def (h : IsPullback i' g f i) :
+    i.conormalPullbackHom h =
+      eqToHom (QuasicoherentSheaf.pullback_obj_obj g i.conormal).symm ≫
+        ((QuasicoherentSheaf.pullback g).map (eqToHom i.conormal_eq_degreeOne)).hom ≫
+          ((GradedQuasicoherentAlgebra.pullbackDegreeIso g 1).inv.app i.normalConeAlgebra).hom ≫
+            ((GradedQuasicoherentAlgebra.degree 1).map (normalConeAlgebraPullbackHom h)).hom ≫
+              eqToHom (congrArg (fun M : QuasicoherentSheaf X' ↦ M.obj)
+                i'.conormal_eq_degreeOne.symm) :=
+  (rfl)
+
+variable (i) in
 /-- The comparison of conormal sheaves is an epimorphism for every base change. -/
 instance epi_conormalPullbackHom (h : IsPullback i' g f i) : Epi (i.conormalPullbackHom h) := by
   have hdegree : Epi (((GradedQuasicoherentAlgebra.degree 1).map
