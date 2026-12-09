@@ -186,10 +186,6 @@ theorem klDiv_conv_le_lintegral {M : Type*} [MeasurableSpace M] [AddMonoid M] [M
     [MeasurableSpace.CountablyGenerated M] (μ ν ρ : Measure M) [IsProbabilityMeasure μ]
     [IsFiniteMeasure ν] [IsFiniteMeasure ρ] :
     klDiv (μ ∗ ν) ρ ≤ ∫⁻ x, klDiv (ν.map (x + ·)) ρ ∂μ := by
-  -- Each translate `ν.map (x + ·)` has total mass `ν univ`.
-  have : IsFiniteKernel (Measure.additiveWalk ν) :=
-    ⟨⟨ν .univ, measure_lt_top ν _, fun x ↦ by
-      rw [Measure.additiveWalk_apply, Measure.map_apply (by fun_prop) .univ, Set.preimage_univ]⟩⟩
   have hκμ : Measure.additiveWalk ν ∘ₘ μ = μ ∗ ν := by
     rw [funext (Measure.additiveWalk_apply ν)]
     simpa only [id_eq, Measure.map_id] using Measure.bind_map_add_eq_conv μ ν measurable_id
