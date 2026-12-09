@@ -299,6 +299,20 @@ theorem baseChange_coalgebraCoaction_coalgebraCoaction (n : res C.A) :
 
 end OfCoalgebra
 
+/-- A morphism `f` of coalgebras intertwines their coactions: `(1 ⊗ f) ∘ d = d' ∘ f`. -/
+theorem coalgebraCoaction_naturality
+    {C C' : (ModuleCat.extendRestrictScalarsAdj.{u} (algebraMap R S)).toComonad.Coalgebra}
+    (f : C ⟶ C') (n : res C.A) :
+    ((ModuleCat.restrictScalars (algebraMap R S)).map f.f).hom.baseChange S
+        (coalgebraCoaction C n) =
+      coalgebraCoaction C' (((ModuleCat.restrictScalars (algebraMap R S)).map f.f).hom n) := by
+  apply (ConcreteCategory.bijective_of_isIso
+    (ModuleCat.extendScalarsAlgebraMapIso (S := S) (res C'.A)).inv).1
+  rw [← extendRestrictScalarsAdj_toComonad_map_extendScalarsAlgebraMapIso_inv_apply,
+    extendScalarsAlgebraMapIso_inv_coalgebraCoaction,
+    extendScalarsAlgebraMapIso_inv_coalgebraCoaction]
+  exact congr($f.h n)
+
 variable (R S) in
 /-- A coalgebra for the comonad of extension and restriction of scalars along `algebraMap R S`
 is a tensor-overlap descent datum, with overlap isomorphism the transition map
@@ -323,20 +337,14 @@ def ofCoalgebra : (𝒢 : Comonad (ModuleCat.{u} S)).Coalgebra ⥤ ModuleOverlap
         simp only [transitionEquiv_toLinearMap]
         refine (lTensor_comp_eq_comp_rTensor_iff (transition_tmul_mul _)
           (transition_tmul_mul _) (resHom f.f)).2 ?_
-        rw [coaction_transition, coaction_transition]
-        refine LinearMap.ext fun n ↦ (ModuleCat.mono_iff_injective
-          (ModuleCat.extendScalarsAlgebraMapIso (S := S) (res C'.A)).inv).1 inferInstance ?_
-        rw [LinearMap.comp_apply, LinearMap.comp_apply, restrictScalars_resHom,
-          ← extendRestrictScalarsAdj_toComonad_map_extendScalarsAlgebraMapIso_inv_apply,
-          extendScalarsAlgebraMapIso_inv_coalgebraCoaction,
-          extendScalarsAlgebraMapIso_inv_coalgebraCoaction]
-        exact congr($f.h n) }
+        rw [coaction_transition, coaction_transition, restrictScalars_resHom]
+        exact LinearMap.ext (coalgebraCoaction_naturality f) }
 
 /-- The coalgebra of a tensor-overlap datum has coaction `n ↦ θ (n ⊗ 1)`. -/
 theorem coalgebraCoaction_toCoalgebra_obj (D : ModuleOverlapDatum R S) :
     coalgebraCoaction ((toCoalgebra R S).obj D) = TensorOverlap.coaction D.θ.toLinearMap :=
-  LinearMap.ext fun n ↦ (ModuleCat.mono_iff_injective
-    (ModuleCat.extendScalarsAlgebraMapIso (S := S) (res D.N)).inv).1 inferInstance <|
+  LinearMap.ext fun n ↦ (ConcreteCategory.bijective_of_isIso
+    (ModuleCat.extendScalarsAlgebraMapIso (S := S) (res D.N)).inv).1 <|
       (extendScalarsAlgebraMapIso_inv_coalgebraCoaction _ n).trans (D.coaction_apply n)
 
 /-- Passing from a tensor-overlap datum to its coalgebra and back recovers the overlap
