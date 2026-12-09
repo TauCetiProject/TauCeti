@@ -472,11 +472,10 @@ theorem map_detLineCongrOfEq_canonicalDetLineOrientation_of_eq
   -- The complex-linear parts agree on `C^1` sections as well, since `i • s` is `C^1` with `s`.
   have hc : hD'.complexLinearPartSobolevL A hD's p = hD.complexLinearPartSobolevL A hDs p :=
     sobolevL_congr volume p A _ _ _ _ (fun s ↦ by
-      let Is : Cₛ^1⟮𝓘(ℝ, ℂ); F, V⟯ :=
-        ⟨Complex.I • ⇑s, ContMDiff.smul_totalSpace contMDiff_const s.contMDiff⟩
       funext x
       rw [sectionComplexLinearPart_apply, sectionComplexLinearPart_apply, hDD' s,
-        show Complex.I • ⇑s = Is from rfl, hDD' Is]) hp_top
+        ← ContMDiffSection.coeFn_mk (n := 1) (I := 𝓘(ℝ, ℂ)) (F := F) (V := V) (Complex.I • ⇑s)
+          (ContMDiff.smul_totalSpace contMDiff_const s.contMDiff), hDD']) hp_top
   exact hD.map_detLineCongr_canonicalDetLineOrientation_of_comp_eq A hDs hD' hD's A
     (ContinuousLinearEquiv.refl ℝ _) (ContinuousLinearEquiv.refl ℝ _) (fun _ ↦ rfl) (fun _ ↦ rfl)
     (by simp only [hc, ContinuousLinearEquiv.coe_refl, ContinuousLinearMap.comp_id,

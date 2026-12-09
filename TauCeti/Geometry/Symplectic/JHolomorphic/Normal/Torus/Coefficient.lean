@@ -36,7 +36,9 @@ antilinear part (`TauCeti.IsRealCauchyRiemannOperator.antilinearPart`), at the t
   (`TauCeti.IsRealCauchyRiemannOperator.apply_eq_torusCauchyRiemannOperator`): `D - ∂bar` is a
   zeroth-order term (`TauCeti.IsRealCauchyRiemannOperator.difference`), real linear in the value
   of the section, whose values are `(0,1)`-forms, so it is determined by its values on the
-  constants `1` and `i` and on the tangent vector `1`;
+  constants `1` and `i` and on the tangent vector `1`. In particular `D = ∂bar + ν + μ conj` on
+  every `C^1` section
+  (`TauCeti.IsRealCauchyRiemannOperator.apply_contMDiffSection_eq_torusCauchyRiemannOperator`);
 * the coefficients are unique: the model operator `∂bar + ν + μ conj` has coefficients `ν` and `μ`
   (`TauCeti.torusLinearCoeff_torusCauchyRiemannOperator`,
   `TauCeti.torusConjCoeff_torusCauchyRiemannOperator`), and so does every operator agreeing with
@@ -147,8 +149,10 @@ theorem torusLinearCoeff_eq_sectionComplexLinearPart
         rw [torusLinearCoeff_apply, Complex.real_smul, smul_eq_mul]
         push_cast
         ring
-    _ = _ := ((smul_apply _ _ _).trans
-        (congrArg _ ((sub_apply _ _ _).trans (congrArg (_ - ·) (smul_apply _ _ _))))).symm
+    -- Scalar multiples and differences of continuous linear maps are applied pointwise by
+    -- definition. Rewriting with `smul_apply` and `sub_apply` fails here, because the vector
+    -- `(1 : ℂ)` has type `TangentSpace 𝓘(ℝ, ℂ) x` only after unfolding.
+    _ = _ := rfl
 
 variable {ν μ : ℂ ⧸ Λ → ℂ}
 
@@ -281,8 +285,9 @@ theorem torusConjCoeff_eq_antilinearPart (x : ℂ ⧸ Λ) :
         rw [torusConjCoeff_apply, Complex.real_smul, smul_eq_mul]
         push_cast
         ring
-    _ = _ := ((smul_apply _ _ _).trans
-        (congrArg _ ((add_apply _ _ _).trans (congrArg (_ + ·) (smul_apply _ _ _))))).symm
+    -- As in `torusLinearCoeff_eq_sectionComplexLinearPart`, evaluating at `1` is pointwise by
+    -- definition (`smul_apply`, `add_apply`).
+    _ = _ := rfl
 
 include hD in
 /-- **Complex-linear operators are those with no antilinear coefficient.** A real Cauchy–Riemann
@@ -308,6 +313,15 @@ theorem isComplexLinearOperator_iff_torusConjCoeff_eq_zero :
     rw [hD.apply_eq_torusCauchyRiemannOperator hσ', hD.apply_eq_torusCauchyRiemannOperator hIσ, hμ]
     exact hT.complex_I_smul hσ
 
+include hD in
+/-- On every `C^1` section, `D` agrees with the normal operator `∂bar + ν + μ conj` with its
+coefficients `ν = torusLinearCoeff D` and `μ = torusConjCoeff D`. -/
+theorem apply_contMDiffSection_eq_torusCauchyRiemannOperator
+    (s : Cₛ^1⟮𝓘(ℝ, ℂ); ℂ, Trivial (ℂ ⧸ Λ) ℂ⟯) :
+    D s = torusCauchyRiemannOperator Λ (torusLinearCoeff D) (torusConjCoeff D) s :=
+  funext fun _ ↦ hD.apply_eq_torusCauchyRiemannOperator
+    ((s.contMDiff_coe_trivial _).mdifferentiableAt (by simp))
+
 section Sobolev
 
 variable (A : FiniteBundleAtlas ℂ (ℂ ⧸ Λ) ℂ (Trivial (ℂ ⧸ Λ) ℂ))
@@ -322,9 +336,8 @@ coefficients `ν = torusLinearCoeff D` and `μ = torusConjCoeff D`. -/
 theorem sobolevL_eq_torusCauchyRiemannSobolevL (hp_top : p ≠ ⊤) :
     hD.sobolevL A hDs volume p = torusCauchyRiemannSobolevL A hDs.contMDiff_torusLinearCoeff
       hDs.contMDiff_torusConjCoeff p :=
-  (sobolevL_congr volume p A _ _ hD hDs (fun s ↦ funext fun _ ↦
-    hD.apply_eq_torusCauchyRiemannOperator
-      ((s.contMDiff_coe_trivial _).mdifferentiableAt (by simp))) hp_top).trans
+  (sobolevL_congr volume p A _ _ hD hDs
+    hD.apply_contMDiffSection_eq_torusCauchyRiemannOperator hp_top).trans
     (torusCauchyRiemannSobolevL_def A _ _ p).symm
 
 include hD in
@@ -338,9 +351,8 @@ theorem detLineSign_canonicalDetLineOrientation_eq_torusTwistSign_zero
         0 := by
   rw [torusTwistSign_zero,
     detLineSign_torusCanonicalDetLineOrientation_eq_detLineSign_canonicalDetLineOrientation]
-  exact detLineSign_canonicalDetLineOrientation_congr A _ _ hD hDs (fun s ↦ funext fun _ ↦
-    hD.apply_eq_torusCauchyRiemannOperator
-      ((s.contMDiff_coe_trivial _).mdifferentiableAt (by simp))) hp hp_top
+  exact detLineSign_canonicalDetLineOrientation_congr A _ _ hD hDs
+    hD.apply_contMDiffSection_eq_torusCauchyRiemannOperator hp hp_top
 
 end Sobolev
 
