@@ -13,7 +13,7 @@ import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 import TauCeti.RingTheory.DedekindDomain.SelmerGroup
 
 /-!
-# Landherr's theorem: the Hasse principle for representing `1` by a hermitian form
+# A Hasse principle for representing `1` by a hermitian form
 
 Let `E` be a CM field containing a primitive fourth and a primitive seventh root of unity, and
 `K` a hermitian matrix over `E`, not necessarily invertible. If `K` represents `1` over the adeles

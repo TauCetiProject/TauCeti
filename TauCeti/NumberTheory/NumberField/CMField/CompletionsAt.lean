@@ -536,7 +536,8 @@ theorem exists_re_pos_and_valuation_eq_one_of_adele {n : Type*} [Fintype n] (K :
     (RingHom.id _).prodMap (restrict S)
   have hr_star (a : InfiniteAdeleRing E × 𝔸ᶠ[E]) : r (star a) = star (r a) :=
     Prod.ext rfl (restrict_star a.2)
-  have hr_alg (x : E) : r (algebraMap E _ x) = algebraMap E _ x := Prod.ext rfl rfl
+  have hr_alg (x : E) : r (algebraMap E _ x) = algebraMap E _ x :=
+    Prod.ext rfl (algebraMap_def x).symm
   refine exists_re_pos_and_valuation_eq_one S K (z := fun i ↦ r (z i)) ?_
   simpa only [dotProduct, mulVec, map_sum, map_mul, Matrix.map_apply, Pi.star_apply, hr_star,
     hr_alg, map_one] using congrArg r hz
