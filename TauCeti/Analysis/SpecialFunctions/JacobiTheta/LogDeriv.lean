@@ -12,7 +12,7 @@ import Mathlib.Analysis.Normed.Group.FunctionSeries
 import Mathlib.Analysis.Normed.Module.MultipliableUniformlyOn
 import Mathlib.Analysis.SpecialFunctions.Log.Summable
 import TauCeti.Analysis.Calculus.LogDerivUniformlyOn
-import TauCeti.Analysis.Complex.Periodic
+import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Product
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
