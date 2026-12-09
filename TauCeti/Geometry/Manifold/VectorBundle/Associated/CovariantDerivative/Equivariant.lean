@@ -37,10 +37,10 @@ on `Q` lifts to the connection form `e⁻¹ ∘ φ^* A'` on `P`
 (`TauCeti.PrincipalBundle.IsConnectionForm.mapCoeff_symm_mpullback`), and the two are related by
 `φ`. So the covariant derivative induced by the lift agrees with the one induced by `A'`
 (`TauCeti.AssociatedBundle.covariantDerivative_mapCoeff_symm_mpullback_equivOfEquivariant`). For
-a `Spinᶜ` structure `P`, mapped to the fibre product `Q` of the orthonormal frame bundle and the
-determinant circle bundle along the covering `Spinᶜ(n) → O(n) × U(1)`, this compares the
+a `Spinᶜ` structure `P`, mapped to the fibre product `Q` of the oriented orthonormal frame bundle
+and the determinant circle bundle along the covering `Spinᶜ(n) → SO(n) × U(1)`, this compares the
 connection that a lifted `Spinᶜ` connection induces on `P ×_{Spinᶜ(n)} ℝⁿ` with the one that the
-underlying pair of connections induces on `Q ×_{O(n) × U(1)} ℝⁿ`.
+underlying pair of connections induces on `Q ×_{SO(n) × U(1)} ℝⁿ`.
 
 ## Main results
 
@@ -136,25 +136,25 @@ theorem covariantDerivative_equivOfEquivariant (ρ : G →* H) (hρ : MDifferent
   have hφσ : ∀ᶠ y in 𝓝 x, equivOfEquivariant ρ φ hφ hF y (σ y) = mk H (s' y) (w y) := by
     filter_upwards [hσs] with y hy
     rw [hy, equivOfEquivariant_mk]
-  -- The local potential of `A'` along `s' = φ ∘ s` is `dρ` of that of `A` along `s`.
+  -- The local potential of `A'` along `s' = φ ∘ s` is `dρ` of that of `A` along `s`. The
+  -- coefficients `ξ` live in `GroupLieAlgebra IG G`, which is `EG` only up to unfolding, so the
+  -- rewrites below name the coefficient map `dρ` explicitly.
+  set ξ : GroupLieAlgebra IG G := mpullback (F := EG) IB (IB.prod IG)
+    (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s y⟩) A.val x ![v]
   have hpot : mpullback (F := EH) IB (IB.prod IH)
       (fun y ↦ ManifoldTotalSpace.homeomorph H Q ⟨y, s' y⟩) A'.val x ![v] =
-      ρ.groupLieAlgebraMap IG IH (mpullback (F := EG) IB (IB.prod IG)
-        (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s y⟩) A.val x ![v]) := by
-    rw [hs's, mpullback_comp_at hs hφx, ← SmoothForm.coe_mpullback _ hφs, hAA']
+      ρ.groupLieAlgebraMap IG IH ξ := by
     -- The coefficient map `dρ` commutes with the pullback along `s`.
-    exact ((congrArg (fun α ↦ mpullback (F := EH) IB (IB.prod IG)
-        (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s y⟩) α x ![v])
-        (SmoothForm.coe_mapCoeff (F := EG) (G := EH) (ρ.groupLieAlgebraMap IG IH) A)).trans
-      (DFunLike.congr_fun (congrFun (TauCeti.mpullback_mapCoeff (F := EG) (G := EH)
-        (ρ.groupLieAlgebraMap IG IH) _ A.val) x) ![v])).trans
-      (RoughForm.mapCoeff_apply (F := EG) (G := EH) _ _ _ _)
-  -- Both sides are the class of the same coefficient, in the frame `s'`.
+    rw [hs's, mpullback_comp_at hs hφx, ← SmoothForm.coe_mpullback _ hφs, hAA',
+      SmoothForm.coe_mapCoeff (F := EG) (G := EH) (ρ.groupLieAlgebraMap IG IH) A,
+      TauCeti.mpullback_mapCoeff (F := EG) (G := EH) (ρ.groupLieAlgebraMap IG IH) _ A.val,
+      RoughForm.mapCoeff_apply (F := EG) (G := EH) (ρ.groupLieAlgebraMap IG IH)]
+    rfl
+  -- Both sides are the class of the same coefficient, in the frame `s'`; `dρ ξ` acts on `F` as
+  -- `ξ` does.
   rw [covariantDerivative_apply_of_eventuallyEq_mk hA' hs' hw hφσ,
-    covariantDerivative_apply_of_eventuallyEq_mk hA hs hw hσs, hpot, equivOfEquivariant_mk]
-  -- `dρ ξ` acts on `F` as `ξ` does.
-  exact congrArg (fun f ↦ mk H (s' x) (mvfderiv IB w x v + f))
-    (LinearMap.congr_fun (ρ.fundamentalLinearMap_groupLieAlgebraMap hρ hF _) (w x))
+    covariantDerivative_apply_of_eventuallyEq_mk hA hs hw hσs, hpot, equivOfEquivariant_mk,
+    ρ.fundamentalLinearMap_groupLieAlgebraMap hρ hF ξ]
 
 /-- **Lifted connection forms induce the same covariant derivative.** Let `φ : P → Q` be a smooth
 fibrewise map equivariant along `ρ : G →* H`, whose differential at the identity is a continuous
@@ -177,12 +177,10 @@ theorem covariantDerivative_mapCoeff_symm_mpullback_equivOfEquivariant (ρ : G �
     covariantDerivative A' (fun y ↦ equivOfEquivariant ρ φ hφ hF y (σ y)) x v =
       equivOfEquivariant ρ φ hφ hF x (covariantDerivative
         (SmoothForm.mapCoeff (e.symm : EH →L[ℝ] EG) (SmoothForm.mpullback _ hφs A')) σ x v) := by
-  have hφz (g : G) (z : ManifoldTotalSpace G P) :
-      fiberwiseMap (F := G) (F' := H) φ (op g • z) = op (ρ g) • fiberwiseMap φ z := by
-    obtain ⟨z, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective z
-    simp only [ManifoldTotalSpace.smul_homeomorph, fiberwiseMap_homeomorph, hφ]
   refine covariantDerivative_equivOfEquivariant ρ hρ φ hφ hφs hF
-    (hA'.mapCoeff_symm_mpullback ρ hφs hφz e he) hA' ?_ hσ v
+    (hA'.mapCoeff_symm_mpullback ρ hφs
+      (fun g ↦ fiberwiseMap_smul (f := fun a ↦ op (ρ a.unop)) (fun b p a ↦ hφ b p a.unop) (op g))
+      e he) hA' ?_ hσ v
   -- `dρ ∘ e⁻¹` is the identity, since `dρ = e`.
   rw [← he, SmoothForm.mapCoeff_mapCoeff, ContinuousLinearEquiv.coe_comp_coe_symm,
     SmoothForm.mapCoeff_id, LinearMap.id_apply]
