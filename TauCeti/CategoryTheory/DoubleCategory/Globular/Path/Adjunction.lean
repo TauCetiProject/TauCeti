@@ -327,8 +327,8 @@ theorem pathEvaluation_map₂_singletonAdjunctionIdIso_hom_τr
     ((pathEvaluation_map₂ _).trans (horizontalRepresentation_unitIso_hom a.obj))
 
 /-- Evaluating the left 2-cell component of
-`(horizontalRepresentation B).singletonAdjunctionCompIso` gives
-`((Paths.singleton B).mapAdjunctionCompIso adj₁' adj₂').hom.τl`. -/
+`(horizontalRepresentation B).singletonAdjunctionCompIso` gives the left 2-cell component of
+`(Paths.singleton B).mapAdjunctionCompIso` on the evaluated adjunctions. -/
 -- `singletonAdjunctionCompIso_hom_τl` + `pathEvaluation_map₂` is the `simp` normal form.
 theorem pathEvaluation_map₂_singletonAdjunctionCompIso_hom_τl
     {a b c : (horizontalRepresentation B).GeneratorBicategory}
@@ -336,12 +336,14 @@ theorem pathEvaluation_map₂_singletonAdjunctionCompIso_hom_τl
     (adj₁ : (horizontalRepresentation B).singletonPseudofunctor.map f ⊣
       (horizontalRepresentation B).singletonPseudofunctor.map g)
     (adj₂ : (horizontalRepresentation B).singletonPseudofunctor.map f₂ ⊣
-      (horizontalRepresentation B).singletonPseudofunctor.map g₂)
-    (adj₁' : @Adjunction B _ a.obj b.obj f g)
-    (adj₂' : @Adjunction B _ b.obj c.obj f₂ g₂) :
+      (horizontalRepresentation B).singletonPseudofunctor.map g₂) :
     (pathEvaluation B).map₂
         ((horizontalRepresentation B).singletonAdjunctionCompIso adj₁ adj₂).hom.τl =
-      ((Paths.singleton B).mapAdjunctionCompIso adj₁' adj₂').hom.τl := by
+      ((Paths.singleton B).mapAdjunctionCompIso
+        (generatorAdjunctionEquiv (a := a.obj) (b := b.obj) f g
+          ((horizontalRepresentation B).singletonAdjunctionEquiv adj₁))
+        (generatorAdjunctionEquiv (a := b.obj) (b := c.obj) f₂ g₂
+          ((horizontalRepresentation B).singletonAdjunctionEquiv adj₂))).hom.τl := by
   rw [Pseudofunctor.mapAdjunctionCompIso_hom_τl, singleton_mapComp_hom]
   exact (congrArg (pathEvaluation B).map₂
       (HorizontalRepresentation.singletonAdjunctionCompIso_hom_τl
@@ -349,8 +351,8 @@ theorem pathEvaluation_map₂_singletonAdjunctionCompIso_hom_τl
     ((pathEvaluation_map₂ _).trans (horizontalRepresentation_mulIso_inv (B := B) f f₂))
 
 /-- Evaluating the right 2-cell component of
-`(horizontalRepresentation B).singletonAdjunctionCompIso` gives
-`((Paths.singleton B).mapAdjunctionCompIso adj₁' adj₂').hom.τr`. -/
+`(horizontalRepresentation B).singletonAdjunctionCompIso` gives the right 2-cell component of
+`(Paths.singleton B).mapAdjunctionCompIso` on the evaluated adjunctions. -/
 -- `singletonAdjunctionCompIso_hom_τr` + `pathEvaluation_map₂` is the `simp` normal form.
 theorem pathEvaluation_map₂_singletonAdjunctionCompIso_hom_τr
     {a b c : (horizontalRepresentation B).GeneratorBicategory}
@@ -358,12 +360,14 @@ theorem pathEvaluation_map₂_singletonAdjunctionCompIso_hom_τr
     (adj₁ : (horizontalRepresentation B).singletonPseudofunctor.map f ⊣
       (horizontalRepresentation B).singletonPseudofunctor.map g)
     (adj₂ : (horizontalRepresentation B).singletonPseudofunctor.map f₂ ⊣
-      (horizontalRepresentation B).singletonPseudofunctor.map g₂)
-    (adj₁' : @Adjunction B _ a.obj b.obj f g)
-    (adj₂' : @Adjunction B _ b.obj c.obj f₂ g₂) :
+      (horizontalRepresentation B).singletonPseudofunctor.map g₂) :
     (pathEvaluation B).map₂
         ((horizontalRepresentation B).singletonAdjunctionCompIso adj₁ adj₂).hom.τr =
-      ((Paths.singleton B).mapAdjunctionCompIso adj₁' adj₂').hom.τr := by
+      ((Paths.singleton B).mapAdjunctionCompIso
+        (generatorAdjunctionEquiv (a := a.obj) (b := b.obj) f g
+          ((horizontalRepresentation B).singletonAdjunctionEquiv adj₁))
+        (generatorAdjunctionEquiv (a := b.obj) (b := c.obj) f₂ g₂
+          ((horizontalRepresentation B).singletonAdjunctionEquiv adj₂))).hom.τr := by
   rw [Pseudofunctor.mapAdjunctionCompIso_hom_τr, singleton_mapComp_inv]
   exact (congrArg (pathEvaluation B).map₂
       (HorizontalRepresentation.singletonAdjunctionCompIso_hom_τr

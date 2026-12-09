@@ -45,35 +45,8 @@ maps appear in dependent types. -/
 @[expose]
 def pathInclusion :
     StrictPseudofunctor (Paths B) (implicitDoubleCategory B).HorizontalBicategory :=
-  StrictPseudofunctor.ofComp
-    ({ obj := fun a ↦ ⟨a.as⟩
-       map := fun p ↦ ⟨p⟩
-       map₂ := fun {a b p q} α ↦ ⟨(pathCellEquiv p q).symm α⟩
-       map₂_id := fun p ↦ by
-         apply HorizontalGlobular.hom_ext
-         apply (pathCellEquiv p p).injective
-         exact ((pathCellEquiv p p).apply_symm_apply _).trans (pathCellEquiv_vId p).symm
-       map₂_comp := fun {a b p q r} α β ↦ by
-         apply HorizontalGlobular.hom_ext
-         apply (pathCellEquiv p r).injective
-         have hc : (horizontalEvaluation B a.as b.as).map
-             (({ cell := (pathCellEquiv p q).symm α } :
-                 (⟨p⟩ : (implicitDoubleCategory B).HorizontalGlobular a.as b.as) ⟶ ⟨q⟩) ≫
-               { cell := (pathCellEquiv q r).symm β }) = α ≫ β := by
-           rw [Functor.map_comp, horizontalEvaluation_map, horizontalEvaluation_map,
-             Equiv.apply_symm_apply, Equiv.apply_symm_apply]
-           -- Hom-category composition in `Paths B` agrees definitionally with `B`.
-           rfl
-         exact ((pathCellEquiv p r).apply_symm_apply (α ≫ β)).trans hc.symm } :
-      PrelaxFunctor (Paths B) (implicitDoubleCategory B).HorizontalBicategory)
-    (pathEvaluation B) (StrictPseudofunctor.id (Paths B))
-    (by
-      apply PrelaxFunctor.hext
-      · intro a; rfl
-      · intro a b p; rfl
-      · intro a b p q α
-        exact heq_of_eq ((pathCellEquiv p q).apply_symm_apply α))
-    (fun _ ↦ rfl) (fun _ _ ↦ rfl)
+  (pathEvaluation B).inv (fullyFaithfulPathEvaluation B) (fun a ↦ ⟨a.as⟩) (fun p ↦ ⟨p⟩)
+    (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
 
 variable {B}
 
@@ -87,7 +60,9 @@ theorem pathInclusion_map {x y : Paths B} (p : x ⟶ y) : ((pathInclusion B).map
 @[simp]
 theorem pathCellEquiv_pathInclusion_map₂ {x y : Paths B} {p q : x ⟶ y} (α : p ⟶ q) :
     pathCellEquiv p q ((pathInclusion B).map₂ α).cell = α :=
-  (pathCellEquiv p q).apply_symm_apply α
+  eq_of_heq (StrictPseudofunctor.map₂_inv_map₂_heq (pathEvaluation B)
+    (fullyFaithfulPathEvaluation B) (fun a ↦ ⟨a.as⟩) (fun p ↦ ⟨p⟩)
+    (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl) α)
 
 /-- Removing the inserted globular wrapper recovers the original path 2-cell. -/
 -- The evaluation formula is the simp normal form; use cancellation explicitly.
@@ -99,32 +74,27 @@ theorem pathEvaluation_pathInclusion_map₂ {x y : Paths B} {p q : x ⟶ y} (α 
 -- The evaluation formula is the simp normal form; use cancellation explicitly.
 theorem pathInclusion_pathEvaluation_map₂
     {x y : (implicitDoubleCategory B).HorizontalBicategory} {p q : x ⟶ y} (α : p ⟶ q) :
-    (pathInclusion B).map₂ ((pathEvaluation B).map₂ α) = α := by
-  apply HorizontalGlobular.hom_ext
-  apply (pathCellEquiv p.edge q.edge).injective
-  exact pathCellEquiv_pathInclusion_map₂ ((pathEvaluation B).map₂ α)
+    (pathInclusion B).map₂ ((pathEvaluation B).map₂ α) = α :=
+  eq_of_heq (StrictPseudofunctor.inv_map₂_map₂_heq (pathEvaluation B)
+    (fullyFaithfulPathEvaluation B) (fun a ↦ ⟨a.as⟩) (fun p ↦ ⟨p⟩)
+    (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl) α)
 
 /-- Evaluation after inclusion is the identity strict 2-functor on `Paths B`. -/
 @[simp]
 theorem pathInclusion_comp_pathEvaluation :
-    (pathInclusion B).comp (pathEvaluation B) = StrictPseudofunctor.id (Paths B) := by
-  apply StrictPseudofunctor.hext
-  · intro x; rfl
-  · intro x y p; rfl
-  · intro x y p q α
-    exact heq_of_eq (pathEvaluation_pathInclusion_map₂ α)
+    (pathInclusion B).comp (pathEvaluation B) = StrictPseudofunctor.id (Paths B) :=
+  StrictPseudofunctor.inv_comp (pathEvaluation B) (fullyFaithfulPathEvaluation B)
+    (fun a ↦ ⟨a.as⟩) (fun p ↦ ⟨p⟩) (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
 
 /-- Inclusion after evaluation is the identity strict 2-functor on the horizontal globular
 bicategory. -/
 @[simp]
 theorem pathEvaluation_comp_pathInclusion :
     (pathEvaluation B).comp (pathInclusion B) =
-      StrictPseudofunctor.id (implicitDoubleCategory B).HorizontalBicategory := by
-  apply StrictPseudofunctor.hext
-  · intro x; rfl
-  · intro x y p; rfl
-  · intro x y p q α
-    exact heq_of_eq (pathInclusion_pathEvaluation_map₂ α)
+      StrictPseudofunctor.id (implicitDoubleCategory B).HorizontalBicategory :=
+  StrictPseudofunctor.comp_inv (pathEvaluation B) (fullyFaithfulPathEvaluation B)
+    (fun a ↦ ⟨a.as⟩) (fun p ↦ ⟨p⟩) (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ HEq.rfl)
+    (fun _ ↦ HEq.rfl)
 
 variable (B)
 
@@ -133,24 +103,8 @@ The body is exposed because its object, arrow, and 2-cell maps appear in depende
 @[expose]
 def generatorInclusion :
     StrictPseudofunctor B (horizontalRepresentation B).GeneratorBicategory :=
-  StrictPseudofunctor.ofComp
-    ({ obj := fun a ↦ ⟨a⟩
-       map := fun f ↦ f
-       map₂ := fun {a b} {f g} α ↦
-         (fullyFaithfulGeneratorEvaluation B ⟨a⟩ ⟨b⟩).preimage (X := f) (Y := g) α
-       map₂_id := fun f ↦ (fullyFaithfulGeneratorEvaluation B _ _).preimage_id (X := f)
-       map₂_comp := fun {a b} {f g h} α β ↦
-         (fullyFaithfulGeneratorEvaluation B _ _).preimage_comp (X := f) (Y := g) (Z := h) α β } :
-      PrelaxFunctor B (horizontalRepresentation B).GeneratorBicategory)
-    (generatorEvaluation B) (StrictPseudofunctor.id B)
-    (by
-      apply PrelaxFunctor.hext
-      · intro a; rfl
-      · intro a b f; rfl
-      · intro a b f g α
-        exact heq_of_eq
-          ((fullyFaithfulGeneratorEvaluation B ⟨a⟩ ⟨b⟩).map_preimage (X := f) (Y := g) α))
-    (fun _ ↦ rfl) (fun _ _ ↦ rfl)
+  (generatorEvaluation B).inv (fullyFaithfulGeneratorEvaluation B)
+    (fun a ↦ ⟨a⟩) (fun f ↦ f) (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
 
 variable {B}
 
@@ -165,35 +119,33 @@ theorem generatorInclusion_map {a b : B} (f : a ⟶ b) :
 -- The evaluation formula is the simp normal form; use cancellation explicitly.
 theorem generatorEvaluation_generatorInclusion_map₂ {a b : B} {f g : a ⟶ b} (α : f ⟶ g) :
     (generatorEvaluation B).map₂ ((generatorInclusion B).map₂ α) = α :=
-  (fullyFaithfulGeneratorEvaluation B ⟨a⟩ ⟨b⟩).map_preimage (X := f) (Y := g) α
+  eq_of_heq (StrictPseudofunctor.map₂_inv_map₂_heq (generatorEvaluation B)
+    (fullyFaithfulGeneratorEvaluation B) (fun a ↦ ⟨a⟩) (fun f ↦ f)
+    (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl) α)
 
 /-- Reinserting the singleton boundaries recovers an evaluated globular square. -/
 -- The evaluation formula is the simp normal form; use cancellation explicitly.
 theorem generatorInclusion_generatorEvaluation_map₂
     {a b : (horizontalRepresentation B).GeneratorBicategory} {f g : a ⟶ b} (α : f ⟶ g) :
     (generatorInclusion B).map₂ ((generatorEvaluation B).map₂ α) = α :=
-  (fullyFaithfulGeneratorEvaluation B a b).preimage_map α
+  eq_of_heq (StrictPseudofunctor.inv_map₂_map₂_heq (generatorEvaluation B)
+    (fullyFaithfulGeneratorEvaluation B) (fun a ↦ ⟨a⟩) (fun f ↦ f)
+    (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl) α)
 
 /-- Evaluation after insertion is the identity strict 2-functor on `B`. -/
 @[simp]
 theorem generatorInclusion_comp_generatorEvaluation :
-    (generatorInclusion B).comp (generatorEvaluation B) = StrictPseudofunctor.id B := by
-  apply StrictPseudofunctor.hext
-  · intro a; rfl
-  · intro a b f; rfl
-  · intro a b f g α
-    exact heq_of_eq (generatorEvaluation_generatorInclusion_map₂ α)
+    (generatorInclusion B).comp (generatorEvaluation B) = StrictPseudofunctor.id B :=
+  StrictPseudofunctor.inv_comp (generatorEvaluation B) (fullyFaithfulGeneratorEvaluation B)
+    (fun a ↦ ⟨a⟩) (fun f ↦ f) (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
 
 /-- Insertion after evaluation recovers the full horizontal generator bicategory. -/
 @[simp]
 theorem generatorEvaluation_comp_generatorInclusion :
     (generatorEvaluation B).comp (generatorInclusion B) =
-      StrictPseudofunctor.id (horizontalRepresentation B).GeneratorBicategory := by
-  apply StrictPseudofunctor.hext
-  · intro a; rfl
-  · intro a b f; rfl
-  · intro a b f g α
-    exact heq_of_eq (generatorInclusion_generatorEvaluation_map₂ α)
+      StrictPseudofunctor.id (horizontalRepresentation B).GeneratorBicategory :=
+  StrictPseudofunctor.comp_inv (generatorEvaluation B) (fullyFaithfulGeneratorEvaluation B)
+    (fun a ↦ ⟨a⟩) (fun f ↦ f) (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
 
 variable (B) in
 /-- The represented generator bicategory is strict if and only if `B` is strict. -/
@@ -297,13 +249,10 @@ theorem horizontalEvaluation_map_leftUnitor_hom {a b : B} (f : a ⟶ b) :
         (@CategoryTheory.Bicategory.leftUnitor
           (horizontalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ f).hom.hom =
       (λ_ f).hom := by
-  have hl := (generatorEvaluation B).map₂_left_unitor (a := ⟨a⟩) (b := ⟨b⟩) f
-  simp only [generatorEvaluation_map₂, generatorEvaluation_mapId,
-    generatorEvaluation_mapComp, Iso.refl_hom] at hl
-  refine hl.trans ?_
-  -- Unfold `(generatorEvaluation B).toPseudofunctor.map` to `f`.
-  change 𝟙 (𝟙 a ≫ f) ≫ 𝟙 (𝟙 a) ▷ f ≫ (λ_ f).hom = (λ_ f).hom
-  simp only [CategoryTheory.Bicategory.id_whiskerRight, Category.id_comp]
+  have hl := (generatorEvaluation B).map₂_leftUnitor_hom (a := ⟨a⟩) (b := ⟨b⟩) f
+  simp only [generatorEvaluation_map₂] at hl
+  erw [eqToHom_refl, Category.id_comp] at hl
+  exact hl
 
 /-- Horizontal globular evaluation sends the generator right unitor to the ambient right
 unitor. -/
@@ -312,13 +261,10 @@ theorem horizontalEvaluation_map_rightUnitor_hom {a b : B} (f : a ⟶ b) :
         (@CategoryTheory.Bicategory.rightUnitor
           (horizontalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ f).hom.hom =
       (ρ_ f).hom := by
-  have hr := (generatorEvaluation B).map₂_right_unitor (a := ⟨a⟩) (b := ⟨b⟩) f
-  simp only [generatorEvaluation_map₂, generatorEvaluation_mapId,
-    generatorEvaluation_mapComp, Iso.refl_hom] at hr
-  refine hr.trans ?_
-  -- Unfold `(generatorEvaluation B).toPseudofunctor.map` to `f`.
-  change 𝟙 (f ≫ 𝟙 b) ≫ f ◁ 𝟙 (𝟙 b) ≫ (ρ_ f).hom = (ρ_ f).hom
-  simp only [CategoryTheory.Bicategory.whiskerLeft_id, Category.id_comp]
+  have hr := (generatorEvaluation B).map₂_rightUnitor_hom (a := ⟨a⟩) (b := ⟨b⟩) f
+  simp only [generatorEvaluation_map₂] at hr
+  erw [eqToHom_refl, Category.id_comp] at hr
+  exact hr
 
 /-- Horizontal globular evaluation sends the generator associator to the ambient associator. -/
 theorem horizontalEvaluation_map_associator_hom {a b c d : B}
@@ -327,15 +273,11 @@ theorem horizontalEvaluation_map_associator_hom {a b c d : B}
         (@CategoryTheory.Bicategory.associator
           (horizontalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h).hom.hom =
       (α_ f g h).hom := by
-  have ha := (generatorEvaluation B).map₂_associator
-    (a := ⟨a⟩) (b := ⟨b⟩) (c := ⟨c⟩) (d := ⟨d⟩) f g h
-  simp only [generatorEvaluation_map₂, generatorEvaluation_mapComp, Iso.refl_hom,
-    Iso.refl_inv] at ha
-  refine ha.trans ?_
-  -- Unfold `(generatorEvaluation B).toPseudofunctor.map` to the underlying morphisms in `B`.
-  change 𝟙 ((f ≫ g) ≫ h) ≫ 𝟙 (f ≫ g) ▷ h ≫ (α_ f g h).hom ≫ f ◁ 𝟙 (g ≫ h) ≫ 𝟙 _ = (α_ f g h).hom
-  simp only [CategoryTheory.Bicategory.id_whiskerRight,
-    CategoryTheory.Bicategory.whiskerLeft_id, Category.id_comp, Category.comp_id]
+  have ha :=
+    (generatorEvaluation B).map₂_associator_hom (a := ⟨a⟩) (b := ⟨b⟩) (c := ⟨c⟩) (d := ⟨d⟩) f g h
+  simp only [generatorEvaluation_map₂] at ha
+  erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id] at ha
+  exact ha
 
 /-- The empty path `[]` and the singleton chosen identity `[𝟙 a]` remain distinct paths in
 `Paths.implicitDoubleCategory B`. -/

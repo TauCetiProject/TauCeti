@@ -222,10 +222,12 @@ exactly 2-cells between evaluated paths in `B`. -/
 def fullyFaithfulPathEvaluation
     (x y : (implicitDoubleCategory B).HorizontalBicategory) :
     ((pathEvaluation B).mapFunctor x y).FullyFaithful where
-  preimage {p q} α := ⟨(pathCellEquiv p.edge q.edge).symm α⟩
-  map_preimage {p q} α := (pathCellEquiv p.edge q.edge).apply_symm_apply α
-  preimage_map {p q} α := HorizontalGlobular.hom_ext
-    ((pathCellEquiv p.edge q.edge).symm_apply_apply α.cell)
+  preimage {p q} α :=
+    (fullyFaithfulHorizontalEvaluation B x.obj y.obj).preimage (X := p) (Y := q) α
+  map_preimage {p q} α :=
+    (fullyFaithfulHorizontalEvaluation B x.obj y.obj).map_preimage (X := p) (Y := q) α
+  preimage_map {p q} α :=
+    (fullyFaithfulHorizontalEvaluation B x.obj y.obj).preimage_map (X := p) (Y := q) α
 
 instance (x y : (implicitDoubleCategory B).HorizontalBicategory) :
     ((pathEvaluation B).mapFunctor x y).Full :=
