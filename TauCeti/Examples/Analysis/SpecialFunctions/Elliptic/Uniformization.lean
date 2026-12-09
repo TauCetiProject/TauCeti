@@ -42,10 +42,12 @@ Tate curve against the calibration of the Weil pairing at `N = 3`.
   change of variables `u = ρ⁻¹` is an automorphism of order `3` of `(E_{z₀}, 1 / 3)`, and the
   threshold `N ≥ 4` for pairs `(E, P)` with `P` of exact order `N` to have no automorphism
   besides the identity is sharp.
-* **The theta calibration at `N = 3`** (`thetaRatio_three`). For the theta function `θ` of the
-  Tate curve with parameter `q₃³` (`TauCeti.tateTheta`) and a cube root of unity `ζ`, the function
-  `g(t) = θ(t³ / ζ) / θ(t³)` satisfies `g(q₃ t) = ζ g(t)` and `g(ζ t) = g(t)`; for `ζ ≠ 1` the
-  exchanged ratio `ζ⁻¹` is a different value.
+* **The theta calibration at `N = 3`** (`thetaRatio_three`, `thetaRatioCubeRoot_three`). Let `θ`
+  be the theta function of the Tate curve `Kˣ / q^ℤ` with `q = q₃³` (`TauCeti.tateTheta`) and `ζ` a
+  cube root of unity. The functions `g_T(t) = θ(t³ / ζ) / θ(t³)` of the point `T = ζ` and
+  `g_S(t) = t⁻¹ θ(t³ / q₃) / θ(t³)` of the point `S = q₃` are invariant under `t ↦ q t`, with
+  `g_T(q₃ t) = ζ g_T(t)` and, exchanging the two points, `g_S(ζ t) = ζ⁻¹ g_S(t)`, a different
+  value for `ζ ≠ 1`. For `S = T` the ratio is `1`: `g_T(ζ t) = g_T(t)` and `g_S(q₃ t) = g_S(t)`.
 
 ## References
 
@@ -217,22 +219,49 @@ section Theta
 
 variable {K : Type*} [NormedField K]
 
-/-- The function `g(t) = θ(t³ / ζ) / θ(t³)` of the theta calibration at `N = 3`, for the theta
-function `θ` of the Tate curve with parameter `q₃³`. -/
+/-- The function `g_T(t) = θ(t³ / ζ) / θ(t³)` of the theta calibration at `N = 3`, for the point
+`T = ζ` of the Tate curve `Kˣ / q^ℤ` with `q = q₃³`, whose theta function is `θ`
+(`TauCeti.tateTheta`). -/
 noncomputable def thetaRatio (q₃ ζ t : Kˣ) : K :=
   tateTheta (q₃ ^ 3) (t ^ 3 * ζ⁻¹) / tateTheta (q₃ ^ 3) (t ^ 3)
 
-/-- **The theta calibration at `N = 3`.** Since `θ(q t) = -t⁻¹ θ(t)` for `q = q₃³`, translation
-by `q₃` multiplies `g(t) = θ(t³ / ζ) / θ(t³)` by `ζ`, for every unit `ζ`. For a cube root of unity
-`ζ`, translation by `ζ` leaves `g` unchanged, and for `ζ ≠ 1` the exchanged ratio `ζ⁻¹` is a
-different value. -/
+/-- The function `g_S(t) = t⁻¹ θ(t³ / q₃) / θ(t³)` of the theta calibration at `N = 3`, for the
+point `S = q₃ = q^(1/3)` of the Tate curve `Kˣ / q^ℤ` with `q = q₃³`. -/
+noncomputable def thetaRatioCubeRoot (q₃ t : Kˣ) : K :=
+  (t : K)⁻¹ * (tateTheta (q₃ ^ 3) (t ^ 3 * q₃⁻¹) / tateTheta (q₃ ^ 3) (t ^ 3))
+
+/-- **The theta calibration at `N = 3`: `τ_S^* g_T / g_T = ζ`.** Since `θ(q t) = -t⁻¹ θ(t)`,
+translation by the point `S = q₃` multiplies `g_T(t) = θ(t³ / ζ) / θ(t³)` by `ζ`, for every unit
+`ζ`. For a cube root of unity `ζ` this makes `g_T` invariant under `t ↦ q t`, a function on the
+Tate curve, and translation by `T = ζ` itself leaves `g_T` unchanged. -/
 theorem thetaRatio_three (q₃ ζ t : Kˣ) (hζ : ζ ^ 3 = 1) :
     thetaRatio q₃ ζ (q₃ * t) = ζ * thetaRatio q₃ ζ t ∧
-      thetaRatio q₃ ζ (ζ * t) = thetaRatio q₃ ζ t ∧ (ζ ≠ 1 → (ζ : K)⁻¹ ≠ ζ) := by
-  refine ⟨?_, by rw [thetaRatio, thetaRatio, mul_pow, hζ, one_mul], fun h1 h ↦ h1 ?_⟩
-  · rw [thetaRatio, thetaRatio, mul_pow, mul_assoc, tateTheta_self_mul, tateTheta_self_mul]
+      thetaRatio q₃ ζ (q₃ ^ 3 * t) = thetaRatio q₃ ζ t ∧
+      thetaRatio q₃ ζ (ζ * t) = thetaRatio q₃ ζ t := by
+  have hS (t : Kˣ) : thetaRatio q₃ ζ (q₃ * t) = ζ * thetaRatio q₃ ζ t := by
+    rw [thetaRatio, thetaRatio, mul_pow, mul_assoc, tateTheta_self_mul, tateTheta_self_mul]
     simp only [Units.val_mul, Units.val_pow_eq_pow_val, Units.val_inv_eq_inv_val]
     field_simp
+  have h3 : (ζ : K) ^ 3 = 1 := by rw [← Units.val_pow_eq_pow_val, hζ, Units.val_one]
+  refine ⟨hS t, ?_, by rw [thetaRatio, thetaRatio, mul_pow, hζ, one_mul]⟩
+  rw [pow_three, mul_assoc, mul_assoc, hS, hS, hS, ← mul_assoc, ← mul_assoc, ← pow_three', h3,
+    one_mul]
+
+/-- **The exchanged theta calibration at `N = 3`: `τ_T^* g_S / g_S = ζ⁻¹`.** The function
+`g_S(t) = t⁻¹ θ(t³ / q₃) / θ(t³)` of the point `S = q₃` is invariant under translation by `S`, so
+in particular under `t ↦ q t`, and translation by the point `T = ζ` multiplies it by `ζ⁻¹`. For
+`ζ ≠ 1` this differs from the value `ζ` of `thetaRatio_three`. -/
+theorem thetaRatioCubeRoot_three (q₃ ζ t : Kˣ) (hζ : ζ ^ 3 = 1) :
+    thetaRatioCubeRoot q₃ (q₃ * t) = thetaRatioCubeRoot q₃ t ∧
+      thetaRatioCubeRoot q₃ (ζ * t) = (ζ : K)⁻¹ * thetaRatioCubeRoot q₃ t ∧
+      (ζ ≠ 1 → (ζ : K)⁻¹ ≠ ζ) := by
+  refine ⟨?_, ?_, fun h1 h ↦ h1 ?_⟩
+  · rw [thetaRatioCubeRoot, thetaRatioCubeRoot, mul_pow, mul_assoc, tateTheta_self_mul,
+      tateTheta_self_mul]
+    simp only [Units.val_mul, Units.val_pow_eq_pow_val, Units.val_inv_eq_inv_val]
+    field_simp
+  · rw [thetaRatioCubeRoot, thetaRatioCubeRoot, mul_pow, hζ, one_mul, Units.val_mul, mul_inv,
+      mul_assoc]
   · ext
     have h3 : (ζ : K) ^ 3 = 1 := by rw [← Units.val_pow_eq_pow_val, hζ, Units.val_one]
     have h2 : (ζ : K) * ζ = 1 := by
