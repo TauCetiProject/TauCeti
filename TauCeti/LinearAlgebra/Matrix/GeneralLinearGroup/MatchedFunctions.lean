@@ -12,7 +12,6 @@ import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
 import TauCeti.LinearAlgebra.Matrix.Determinant.ComplementaryMinor
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Completion
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 import TauCeti.NumberTheory.MulChar.Basic
 
 /-!
