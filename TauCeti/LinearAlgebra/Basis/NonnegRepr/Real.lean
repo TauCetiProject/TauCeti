@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Basic.Real.Basic
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import TauCeti.LinearAlgebra.Basis.NonnegRepr
+import TauCeti.LinearAlgebra.Basis.NonnegRepr.Basic
 
 /-!
 # Real bases and covector families with nonnegative integral coordinates
@@ -34,8 +34,9 @@ is needed: the families `(1, 1)` and `(1, 0)` of covectors on `ℝ` generate the
 same integral points.
 
 For the weights of a compact torus acting linearly and symplectically on a vector space, the cone
-is the local cone of the moment map and the integral points are the period lattice of the torus,
-so this determines the weights from these two data.
+is the local cone of the moment map and the integral points are the period lattice of the torus.
+So in the toric case, where at most `dim 𝔤` weights are nonzero, these two data determine the
+weights.
 -/
 
 public section
@@ -88,28 +89,30 @@ section Covector
 
 variable [FiniteDimensional ℝ V] [Fintype ι] {a : ι → Dual ℝ V}
 
+omit [FiniteDimensional ℝ V] [Fintype ι] in
+/-- A family of covectors which separates points is already separated by its nonzero members. -/
+private theorem injective_pi_nonzero (ha : ∀ v, (∀ i, a i v = 0) → v = 0) :
+    Function.Injective (LinearMap.pi fun i : {i // a i ≠ 0} ↦ a i) := by
+  refine (injective_iff_map_eq_zero _).2 fun v hv ↦ ha v fun i ↦ ?_
+  by_cases hi : a i = 0
+  · rw [hi, LinearMap.zero_apply]
+  · exact congrFun hv ⟨i, hi⟩
+
 open Classical in
 /-- The values `v ↦ (a i v)_i` of the nonzero members of a family of covectors which separates
 points and has at most `dim V` nonzero members form a linear isomorphism
 `V ≃ ℝ^{i | a i ≠ 0}`. -/
 private noncomputable def nonzeroEval (ha : ∀ v, (∀ i, a i v = 0) → v = 0)
     (ha' : Nat.card {i // a i ≠ 0} ≤ finrank ℝ V) :
-    V ≃ₗ[ℝ] ({i // a i ≠ 0} → ℝ) := by
-  classical
-  have hinj : Function.Injective (LinearMap.pi fun i : {i // a i ≠ 0} ↦ a i) := by
-    refine (injective_iff_map_eq_zero _).2 fun v hv ↦ ha v fun i ↦ ?_
-    by_cases hi : a i = 0
-    · rw [hi, LinearMap.zero_apply]
-    · exact congrFun hv ⟨i, hi⟩
-  refine LinearMap.linearEquivOfInjective _ hinj (le_antisymm ?_ ?_)
-  · exact LinearMap.finrank_le_finrank_of_injective hinj
-  · rw [Module.finrank_fintype_fun_eq_card, ← Nat.card_eq_fintype_card]
-    exact ha'
+    V ≃ₗ[ℝ] ({i // a i ≠ 0} → ℝ) :=
+  LinearMap.linearEquivOfInjective _ (injective_pi_nonzero ha) <|
+    le_antisymm (LinearMap.finrank_le_finrank_of_injective (injective_pi_nonzero ha))
+      (by rwa [Module.finrank_fintype_fun_eq_card, ← Nat.card_eq_fintype_card])
 
 private theorem nonzeroEval_apply (ha : ∀ v, (∀ i, a i v = 0) → v = 0)
     (ha' : Nat.card {i // a i ≠ 0} ≤ finrank ℝ V) (v : V) (s : {i // a i ≠ 0}) :
-    nonzeroEval ha ha' v s = a s v :=
-  rfl
+    nonzeroEval ha ha' v s = a s v := by
+  rw [nonzeroEval, LinearMap.linearEquivOfInjective_apply, LinearMap.pi_apply]
 
 open Classical in
 /-- The vector `v_s` on which the nonzero member `a s` takes the value `1` and every other member
@@ -195,11 +198,8 @@ the members of the other, and that a vector of `V` takes integral values on ever
 when it takes integral values on every `b j`. Then `b (e i) = a i` for an equivalence `e` of the
 index types.
 
-The nonzero members of each family form a basis of the dual space, on which the conditions say that
-the coordinates of either basis in the other are nonnegative integers
-(`Module.Basis.exists_equiv_apply_eq_of_repr_nonneg_of_repr_mem_range_intCast`); the zero members
-are matched by cardinality. The bound on the number of nonzero members is needed: the families
-`(1, 1)` and `(1, 0)` of covectors on `ℝ` generate the same cone and the same integral points. -/
+The bound on the number of nonzero members is needed: the families `(1, 1)` and `(1, 0)` of
+covectors on `ℝ` generate the same cone and the same integral points. -/
 theorem exists_equiv_apply_eq_of_eq_sum_nonneg_of_mem_range_intCast_iff [FiniteDimensional ℝ V]
     [Fintype ι] [Fintype κ] {a : ι → Dual ℝ V} {b : κ → Dual ℝ V}
     (hcard : Fintype.card ι = Fintype.card κ) (ha : ∀ v, (∀ i, a i v = 0) → v = 0)
@@ -210,7 +210,9 @@ theorem exists_equiv_apply_eq_of_eq_sum_nonneg_of_mem_range_intCast_iff [FiniteD
     (hint : ∀ v, (∀ i, a i v ∈ Set.range Int.cast) ↔ ∀ j, b j v ∈ Set.range Int.cast) :
     ∃ e : ι ≃ κ, ∀ i, b (e i) = a i := by
   classical
-  -- The nonzero members of the two families are the same vectors.
+  -- The nonzero members of each family form a basis of the dual space, in which the conditions
+  -- say that the coordinates of either basis in the other are nonnegative integers. So the nonzero
+  -- members of the two families are the same vectors.
   obtain ⟨e₀, he₀⟩ := Basis.exists_equiv_apply_eq_of_repr_nonneg_of_repr_mem_range_intCast
     (nonzeroBasis ha ha') (nonzeroBasis hb hb')
     (fun l k ↦ by
@@ -236,13 +238,8 @@ theorem exists_equiv_apply_eq_of_eq_sum_nonneg_of_mem_range_intCast_iff [FiniteD
   refine ⟨((Equiv.sumCompl fun i ↦ a i ≠ 0).symm.trans (e₀.sumCongr e₁)).trans
     (Equiv.sumCompl fun j ↦ b j ≠ 0), fun i ↦ ?_⟩
   by_cases hi : a i ≠ 0
-  · rw [Equiv.trans_apply, Equiv.trans_apply,
-      Equiv.sumCompl_symm_apply_of_pos (p := fun i ↦ a i ≠ 0) hi, Equiv.sumCongr_apply,
-      Sum.map_inl, Equiv.sumCompl_apply_inl]
-    exact he₀ _
-  · rw [Equiv.trans_apply, Equiv.trans_apply,
-      Equiv.sumCompl_symm_apply_of_neg (p := fun i ↦ a i ≠ 0) hi, Equiv.sumCongr_apply,
-      Sum.map_inr, Equiv.sumCompl_apply_inr, not_not.1 (e₁ ⟨i, hi⟩).property,
-      not_not.1 hi]
+  · simp [Equiv.sumCompl_symm_apply_of_pos (p := fun i ↦ a i ≠ 0) hi, he₀]
+  · simpa [Equiv.sumCompl_symm_apply_of_neg (p := fun i ↦ a i ≠ 0) hi, not_not.1 hi] using
+      (e₁ ⟨i, hi⟩).property
 
 end TauCeti

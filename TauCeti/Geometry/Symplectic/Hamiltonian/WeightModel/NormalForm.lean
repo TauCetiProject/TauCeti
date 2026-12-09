@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Character
 public import TauCeti.Geometry.Lie.FundamentalVectorField
+public import TauCeti.Geometry.Symplectic.Darboux.EuclideanBasis
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Basic
 import TauCeti.Analysis.Normed.Group.Prod
@@ -17,7 +18,6 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
-import TauCeti.Geometry.Symplectic.Darboux.EuclideanBasis
 import TauCeti.Geometry.Symplectic.Manifold.EquivariantDarboux
 import TauCeti.Geometry.Symplectic.Manifold.Invariants
 import TauCeti.Geometry.Symplectic.WeightDecomposition
@@ -71,6 +71,9 @@ on the connected ball and is the constant `μ^ξ(p)`.
 
 ## Main results
 
+* `TauCeti.weightRotation_stdDarbouxBasis_zero`, `TauCeti.weightRotation_stdDarbouxBasis_one`: the
+  rotation by the angles `θ` rotates the `k`-th plane of the standard Darboux basis of `ℂⁿ` by
+  `θ k`.
 * `TauCeti.SymplecticForm.exists_continuousLinearEquiv_weightRotation`: a symplectic
   representation of a compact commutative group is, in linear symplectic coordinates `V ≃ ℂⁿ`,
   the rotation of the coordinates by characters.
@@ -99,6 +102,22 @@ open Set Real
 open scoped Manifold
 
 namespace TauCeti
+
+/-- The rotation by the angles `θ` rotates the `k`-th plane of the standard Darboux basis of `ℂⁿ`
+by the angle `θ k`; this is the image of its first vector. -/
+theorem weightRotation_stdDarbouxBasis_zero {n : ℕ} (θ : Fin n → ℝ) (k : Fin n) :
+    weightRotation θ (stdDarbouxBasis n (k, 0)) =
+      cos (θ k) • stdDarbouxBasis n (k, 0) + sin (θ k) • stdDarbouxBasis n (k, 1) := by
+  simp only [stdDarbouxBasis_zero, stdDarbouxBasis_one]
+  ext j <;> by_cases hj : j = k <;> simp [weightRotation_apply_fst, weightRotation_apply_snd, hj]
+
+/-- The rotation by the angles `θ` rotates the `k`-th plane of the standard Darboux basis of `ℂⁿ`
+by the angle `θ k`; this is the image of its second vector. -/
+theorem weightRotation_stdDarbouxBasis_one {n : ℕ} (θ : Fin n → ℝ) (k : Fin n) :
+    weightRotation θ (stdDarbouxBasis n (k, 1)) =
+      -sin (θ k) • stdDarbouxBasis n (k, 0) + cos (θ k) • stdDarbouxBasis n (k, 1) := by
+  simp only [stdDarbouxBasis_zero, stdDarbouxBasis_one]
+  ext j <;> by_cases hj : j = k <;> simp [weightRotation_apply_fst, weightRotation_apply_snd, hj]
 
 namespace SymplecticForm
 

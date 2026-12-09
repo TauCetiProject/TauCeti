@@ -8,10 +8,8 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocalUniqueness.Face
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Symplectic.Darboux.EuclideanBasis
-import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Orbit
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Stabilizer
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Reindex
-import TauCeti.Geometry.Symplectic.WeightDecomposition
 import TauCeti.LinearAlgebra.Basis.NonnegRepr.Real
 
 /-!
@@ -92,17 +90,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 section Chart
 
-
-/-- The rotation by the angles `θ` rotates each plane of the standard Darboux basis of `ℂⁿ` by the
-angle `θ k`. -/
-private theorem weightRotation_stdDarbouxBasis {n : ℕ} (θ : Fin n → ℝ) (k : Fin n) :
-    weightRotation θ (stdDarbouxBasis n (k, 0)) =
-        Real.cos (θ k) • stdDarbouxBasis n (k, 0) + Real.sin (θ k) • stdDarbouxBasis n (k, 1) ∧
-      weightRotation θ (stdDarbouxBasis n (k, 1)) =
-        -Real.sin (θ k) • stdDarbouxBasis n (k, 0) + Real.cos (θ k) • stdDarbouxBasis n (k, 1) := by
-  simp only [stdDarbouxBasis_zero, stdDarbouxBasis_one]
-  constructor <;> ext j <;> by_cases hj : j = k <;>
-    simp [weightRotation_apply_fst, weightRotation_apply_snd, hj]
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [LieGroup I ∞ G] [CompactSpace G] in
+/-- A covector on the model space `E` is linear on the Lie algebra `GroupLieAlgebra I G`, the
+tangent space of `G` at `1`, whose underlying vector space is `E`. -/
+private theorem apply_smul_groupLieAlgebra (β : StrongDual ℝ E) (c : ℝ) (ξ : GroupLieAlgebra I G) :
+    β (c • ξ) = c * β ξ :=
+  β.map_smul c ξ
 
 variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   {M : Type*} [TopologicalSpace M] [ChartedSpace E' M] [IsManifold 𝓘(ℝ, E') ∞ M] [T2Space M]
@@ -137,25 +130,13 @@ private theorem tangentRepresentation_map_stdDarbouxBasis {x : M} {n : ℕ}
         weightRotation (fun k ↦ Complex.arg (χ k g)) (stdDarbouxBasis n (k, i)) := by
     rw [tangentRepresentation_apply, Basis.map_apply]
     exact (hequiv g _).trans (by simp)
-  refine ⟨L.injective ?_, L.injective ?_⟩
-  · have key : L ((χ k g : ℂ).re • L.symm (stdDarbouxBasis n (k, 0)) +
-        (χ k g : ℂ).im • L.symm (stdDarbouxBasis n (k, 1))) =
-          (χ k g : ℂ).re • stdDarbouxBasis n (k, 0) +
-            (χ k g : ℂ).im • stdDarbouxBasis n (k, 1) := by
-      simp
-    refine (hrot 0).trans ?_
-    rw [(weightRotation_stdDarbouxBasis _ k).1, Complex.cos_arg (Circle.coe_ne_zero _),
-      Complex.sin_arg, Circle.norm_coe, div_one, div_one]
-    exact key.symm
-  · have key : L (-(χ k g : ℂ).im • L.symm (stdDarbouxBasis n (k, 0)) +
-        (χ k g : ℂ).re • L.symm (stdDarbouxBasis n (k, 1))) =
-          -(χ k g : ℂ).im • stdDarbouxBasis n (k, 0) +
-            (χ k g : ℂ).re • stdDarbouxBasis n (k, 1) := by
-      simp
-    refine (hrot 1).trans ?_
-    rw [(weightRotation_stdDarbouxBasis _ k).2, Complex.cos_arg (Circle.coe_ne_zero _),
-      Complex.sin_arg, Circle.norm_coe, div_one, div_one]
-    exact key.symm
+  have hcos : Real.cos (Complex.arg (χ k g)) = (χ k g : ℂ).re := by
+    rw [Complex.cos_arg (Circle.coe_ne_zero _), Circle.norm_coe, div_one]
+  have hsin : Real.sin (Complex.arg (χ k g)) = (χ k g : ℂ).im := by
+    rw [Complex.sin_arg, Circle.norm_coe, div_one]
+  refine ⟨L.injective ((hrot 0).trans ?_), L.injective ((hrot 1).trans ?_)⟩ <;>
+    simp only [weightRotation_stdDarbouxBasis_zero, weightRotation_stdDarbouxBasis_one] <;>
+    simp [b, hcos, hsin]
 
 omit [I.Boundaryless] [CompactSpace G] [T2Space M] [FaithfulSMul G M] in
 /-- **At most `dim 𝔤_x` characters are nontrivial.** Let `L` identify `(T_x M, σ_x)`
@@ -219,23 +200,20 @@ private theorem exists_weightChart_linearData (h : σ.HamiltonianTorusData μ) (
       chart x :=
     (chart.contMDiffOn_toFun.contMDiffAt (chart.open_source.mem_nhds hx)).mdifferentiableAt
       (by simp)
-  -- The differential `Lc` of the chart at `x` is injective, since it is symplectic.
-  set Lc := mvfderiv 𝓘(ℝ, E') chart x with hLc
-  have hinj : Injective Lc := by
-    refine (injective_iff_map_eq_zero _).2 fun v hv ↦
-      isNondegenerate_iff_separatingLeft.1 hσ.isNondegenerate x v fun w ↦ ?_
-    rw [hform x hx]
-    simp only [← hLc, hv, map_zero, LinearMap.zero_apply]
-  -- The chart is a local diffeomorphism, so `dim M = 2n`, and `n = dim G`.
-  have hfin : finrank ℝ (TangentSpace 𝓘(ℝ, E') x) =
-      finrank ℝ (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) :=
-    ((PartialDiffeomorph.isLocalDiffeomorphAt _ _ _ chart hx).mfderivToContinuousLinearEquiv
-      (by simp)).toLinearEquiv.finrank_eq
+  -- The chart is a local diffeomorphism, so its differential `L` at `x` is a linear equivalence.
+  let L := (PartialDiffeomorph.isLocalDiffeomorphAt _ _ _ chart hx).mfderivToContinuousLinearEquiv
+    (by simp)
+  have hLv (v : TangentSpace 𝓘(ℝ, E') x) : L v = mvfderiv 𝓘(ℝ, E') chart x v := by
+    rw [mvfderiv_apply_eq_mfderiv_apply, ← ContinuousLinearEquiv.coe_coe,
+      IsLocalDiffeomorphAt.mfderivToContinuousLinearEquiv_coe]
+  have hL (v w : TangentSpace 𝓘(ℝ, E') x) : σ.eval₂ x v w = stdSymplecticForm (L v) (L w) := by
+    rw [hLv, hLv]
+    exact hform x hx v w
+  -- So `dim M = 2n`, and `n = dim G`.
   have hn : n = finrank ℝ E := by
     have h' : finrank ℝ E' = n + n := by
-      simpa [Module.finrank_prod, finrank_euclideanSpace_fin] using hfin
+      simpa [Module.finrank_prod, finrank_euclideanSpace_fin] using L.toLinearEquiv.finrank_eq
     omega
-  let L := (LinearMap.linearEquivOfInjective Lc.toLinearMap hinj hfin).toContinuousLinearEquiv
   have hd (g : G) : MDifferentiableAt 𝓘(ℝ, E') 𝓘(ℝ, E') (fun y : M ↦ g • y) x :=
     ContMDiffSMul.mdifferentiable_const_smul (I := I) (n := ∞) (by simp) g x
   -- The differential intertwines `dg_x` with the rotation by the characters of `g`.
@@ -249,13 +227,12 @@ private theorem exists_weightChart_linearData (h : σ.HamiltonianTorusData μ) (
     have h1 := DFunLike.congr_fun hev.mvfderiv_eq v
     rw [mvfderiv_comp_apply_of_eq x (hgx ▸ hchart) (hd g) hgx,
       ContinuousLinearMap.mvfderiv_comp_apply _ hchart] at h1
-    exact h1
-  exact ⟨n, χ, β, L, hn, hχ, fun v w ↦ hform x hx v w, hequivL,
+    exact (hLv _).trans (h1.trans (congrArg _ (hLv v).symm))
+  exact ⟨n, χ, β, L, hn, hχ, hL, hequivL,
     fun g hg ↦ IsMomentMap.eq_of_forall_apply_eq (I := I) (fun g _ ↦ hd g)
       (tangentRepresentation_map_stdDarbouxBasis (fun g _ ↦ hd g) L hequivL) (g' := 1)
       (by simpa using hg),
-    card_le_finrank_isotropy_of_continuousLinearEquiv h hσ hdim L (fun v w ↦ hform x hx v w)
-      hequivL, hcone⟩
+    card_le_finrank_isotropy_of_continuousLinearEquiv h hσ hdim L hL hequivL, hcone⟩
 
 omit [CompactSpace G] [CompactSpace M] [PreconnectedSpace M] [FaithfulSMul G M] in
 /-- The real weights `βₖ` of a weight chart of `G_x` at `x` read off the elements of `𝔤_x` that
@@ -291,9 +268,7 @@ private theorem eq_zero_of_forall_weight_eq_zero {n : ℕ} {x : M}
     (h0 : ∀ k, β k ξ = 0) : ξ = 0 := by
   refine forall_mulInvariantExp_smul_eq_one_iff.1 fun t ↦
     (mulInvariantExp_eq_one_iff hχ heff (Submodule.smul_mem _ t hξ)).2 fun k ↦ ⟨0, ?_⟩
-  -- `t • ξ` is taken in `GroupLieAlgebra I G`, the model space `E` of `β k`.
-  rw [show β k (t • ξ) = t * β k ξ from (β k).map_smul t ξ, h0 k, mul_zero, mul_zero,
-    Int.cast_zero]
+  rw [apply_smul_groupLieAlgebra, h0 k, mul_zero, mul_zero, Int.cast_zero]
 
 omit [CompactSpace G] [CompactSpace M] [PreconnectedSpace M] [FaithfulSMul G M] in
 /-- A weight `βₖ` of a weight chart of `G_x` at `x` which does not vanish on `𝔤_x` belongs to a
@@ -309,7 +284,7 @@ private theorem exists_apply_ne_one_of_weight_ne_zero {n : ℕ} {x : M}
   have hξ' : ξ' ∈ (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).isotropy x :=
     Submodule.smul_mem _ _ hξ
   have hβ : β k ξ' = π := by
-    rw [show β k ξ' = π / β k ξ * β k ξ from (β k).map_smul _ ξ]
+    rw [apply_smul_groupLieAlgebra]
     field_simp
   have hmem : mulInvariantExp ξ' ∈ MulAction.stabilizer G x := by
     simpa using mulInvariantExp_smul_mem_stabilizer (I' := 𝓘(ℝ, E')) ⟨ξ', hξ'⟩ 1
@@ -324,29 +299,6 @@ private theorem exists_apply_ne_one_of_weight_ne_zero {n : ℕ} {x : M}
   omega
 
 end Chart
-
-omit [FiniteDimensional ℝ E] in
-/-- If the annihilator of a set `S` plus the image of the weight model of `β` equals the
-annihilator of `S` plus the image of the weight model of `β'`, then on `S` every `β' j` is a
-nonnegative combination of the `β i`. -/
-private theorem exists_nonneg_forall_apply_eq_sum {ι κ : Type*} [Fintype ι] [Fintype κ]
-    {S : Set E} {β : ι → StrongDual ℝ E} {β' : κ → StrongDual ℝ E}
-    (h : {ν : StrongDual ℝ E | ∀ ξ ∈ S, ν ξ = 0} + range (weightMomentMap β') =
-      {ν : StrongDual ℝ E | ∀ ξ ∈ S, ν ξ = 0} + range (weightMomentMap β)) (j : κ) :
-    ∃ t : ι → ℝ, (∀ i, 0 ≤ t i) ∧ ∀ ξ ∈ S, β' j ξ = ∑ i, t i * β i ξ := by
-  have hj : -β' j ∈ range (weightMomentMap β') := by
-    rw [range_weightMomentMap]
-    exact Submodule.subset_span ⟨j, rfl⟩
-  have hj' : -β' j ∈ {ν : StrongDual ℝ E | ∀ ξ ∈ S, ν ξ = 0} + range (weightMomentMap β') :=
-    ⟨0, fun _ _ ↦ rfl, _, hj, zero_add _⟩
-  rw [h] at hj'
-  obtain ⟨ν, hν, _, ⟨w, rfl⟩, hsum⟩ := hj'
-  refine ⟨fun i ↦ 1 / 2 * (w.1 i ^ 2 + w.2 i ^ 2), fun i ↦ by positivity, fun ξ hξ ↦ ?_⟩
-  have h1 := congrArg (fun φ : StrongDual ℝ E ↦ φ ξ) hsum
-  simp only [add_apply, neg_apply, hν ξ hξ, zero_add,
-    weightMomentMap_apply] at h1
-  rw [← neg_neg (β' j ξ), ← h1, Finset.mul_sum, ← Finset.sum_neg_distrib]
-  exact Finset.sum_congr rfl fun i _ ↦ by ring
 
 omit [I.Boundaryless] [CompactSpace G] in
 /-- **Two families of weights on `𝔤_x` with the same cone, lattice and count agree.** Let `β₁`
@@ -387,7 +339,7 @@ private theorem exists_equiv_forall_apply_eq_of_add_range_weightMomentMap_eq
       ∃ t : ι → ℝ, (∀ i, 0 ≤ t i) ∧
         (2 * π)⁻¹ • ((β' j : E →ₗ[ℝ] ℝ).comp F.subtype) =
           ∑ i, t i • (2 * π)⁻¹ • ((β i : E →ₗ[ℝ] ℝ).comp F.subtype) := by
-    obtain ⟨t, ht, hβ⟩ := exists_nonneg_forall_apply_eq_sum h j
+    obtain ⟨t, ht, hβ⟩ := exists_nonneg_forall_apply_eq_sum_of_add_range_weightMomentMap_eq h j
     refine ⟨t, ht, LinearMap.ext fun ξ ↦ ?_⟩
     simp only [LinearMap.smul_apply, LinearMap.comp_apply, Submodule.subtype_apply,
       ContinuousLinearMap.coe_coe, LinearMap.sum_apply, smul_eq_mul, hβ ξ ξ.property,

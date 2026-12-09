@@ -119,6 +119,9 @@ torus.
   particular `μ` takes values in the span of the weights (`TauCeti.weightMomentMap_mem_span`).
 * `Module.Basis.range_weightMomentMap_neg`: when the negated weights form a basis `b` of `𝔱*`,
   the image of `μ` is the cone of covectors with nonnegative coordinates in `b`.
+* `TauCeti.exists_nonneg_forall_apply_eq_sum_of_add_range_weightMomentMap_eq`: if two families of
+  weights give the same image modulo the annihilator of a set `S`, then on `S` every weight of
+  either family is a nonnegative combination of the weights of the other.
 * `TauCeti.weightRotation_apply_eq_self_iff`, `TauCeti.weightGenerator_apply_eq_zero_iff`: the
   stabilizer and the infinitesimal stabilizer of a point; coordinatewise,
   `TauCeti.weightRotation_apply_eq_self_iff_apply`.
@@ -532,6 +535,30 @@ theorem _root_.Module.Basis.range_weightMomentMap_neg (b : Module.Basis ι ℝ (
   rw [range_weightMomentMap, neg_neg]
   ext ν
   exact b.mem_pointedCone_hull_range_iff ν
+
+open scoped Pointwise in
+/-- **Weights with the same cone modulo an annihilator.** If the annihilator of a set `S` plus the
+image of the weight model of `α'` equals the annihilator of `S` plus the image of the weight model
+of `α`, then on `S` every weight `α' j` is a nonnegative combination of the weights `α i`. -/
+theorem exists_nonneg_forall_apply_eq_sum_of_add_range_weightMomentMap_eq {κ : Type*} [Fintype κ]
+    {S : Set 𝔱} {α : ι → StrongDual ℝ 𝔱} {α' : κ → StrongDual ℝ 𝔱}
+    (h : {ν : StrongDual ℝ 𝔱 | ∀ ξ ∈ S, ν ξ = 0} + Set.range (weightMomentMap α') =
+      {ν : StrongDual ℝ 𝔱 | ∀ ξ ∈ S, ν ξ = 0} + Set.range (weightMomentMap α)) (j : κ) :
+    ∃ t : ι → ℝ, (∀ i, 0 ≤ t i) ∧ ∀ ξ ∈ S, α' j ξ = ∑ i, t i * α i ξ := by
+  rw [range_weightMomentMap, range_weightMomentMap] at h
+  have hj : -α' j ∈ {ν : StrongDual ℝ 𝔱 | ∀ ξ ∈ S, ν ξ = 0} +
+      (PointedCone.hull ℝ (Set.range (-α')) : Set (StrongDual ℝ 𝔱)) :=
+    ⟨0, fun _ _ ↦ rfl, _, Submodule.subset_span ⟨j, rfl⟩, zero_add _⟩
+  rw [h] at hj
+  obtain ⟨ν, hν, _, hc, hsum⟩ := hj
+  rw [SetLike.mem_coe, PointedCone.hull, Submodule.mem_span_range_iff_exists_fun] at hc
+  obtain ⟨c, rfl⟩ := hc
+  refine ⟨fun i ↦ c i, fun i ↦ (c i).property, fun ξ hξ ↦ ?_⟩
+  have h1 := congrArg (fun φ : StrongDual ℝ 𝔱 ↦ φ ξ) hsum
+  simp only [add_apply, neg_apply, hν ξ hξ, zero_add, sum_apply] at h1
+  rw [← neg_neg (α' j ξ), ← h1, ← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp [← Nonneg.coe_smul]
 
 /-- **Stabilizers in the weight model, coordinatewise.** The rotation by `θ` fixes the
 coordinate `z_i = q_i + i p_i` exactly when `z_i = 0` or `θ_i ∈ 2πℤ`. -/
