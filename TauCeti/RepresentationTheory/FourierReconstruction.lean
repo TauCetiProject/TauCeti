@@ -14,8 +14,9 @@ public import TauCeti.RepresentationTheory.Invariants
 Let two finite additive groups be paired by characters. Suppose a representation of the first
 has a family of invertible translations indexed by the second, with commutators given by the
 pairing. Summing the conjugates of the group norm recovers scalar multiplication by the order
-of the translation group. For a pairing nondegenerate on both sides, averaging after
-undoing the translations gives the coordinates in a direct sum of copies of the invariant space.
+of the translation group. If the pairing is nondegenerate on both sides and the order of the
+acting group is invertible in the coefficient ring, averaging after undoing the translations
+gives the coordinates in a direct sum of copies of the invariant space.
 
 This is the finite Fourier step in `New.IsThetaFunction.sum_ratShift_sum_signedShift` and
 `New.Space.fourier_inversion` in [lsernau/grh-lean, `Lib/Weil/Construction/FourierInversion`][ref].
@@ -110,9 +111,10 @@ theorem averageMap_translate_symm_translate
       (fun a ↦ χ (-b + c) a • (T b).symm (T c v)) heq, ← sum_smul,
       AddChar.sum_eq_ite, ite_eq_right hψ, zero_smul, smul_zero]
 
-/-- For a nondegenerate finite character pairing, translation identifies a tuple of invariant
-vectors with their sum in the representation. The inverse takes the averages after undoing each
-translate. It does not require the translations themselves to satisfy a multiplication law. -/
+/-- If the finite character pairing is nondegenerate on both sides and the order of the acting
+group is invertible in the coefficient ring, translation identifies a tuple of invariant vectors
+with the sum of their translates. The inverse takes the averages after undoing each translate.
+The translations themselves need not satisfy a multiplication law. -/
 noncomputable def invariantTranslateEquiv (hχ : Function.Injective χ)
     (hsep : ∀ a ≠ 0, ∃ b, χ b a ≠ 1) : (B → ρ.invariants) ≃ₗ[K] V :=
   LinearEquiv.ofLinearMap
