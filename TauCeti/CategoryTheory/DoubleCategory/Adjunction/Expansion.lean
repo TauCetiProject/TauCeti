@@ -8,7 +8,6 @@ module
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Comparison
 public import TauCeti.CategoryTheory.DoubleCategory.Expansion.Naturality
 import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Boundary
-import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Concatenation
 import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Left.Bicategory
 import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Vertical.Pasting
 

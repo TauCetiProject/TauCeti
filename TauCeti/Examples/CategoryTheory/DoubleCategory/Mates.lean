@@ -13,8 +13,9 @@ public import TauCeti.Examples.CategoryTheory.Bicategory.Free
 # Non-strict mates double isomorphism checks
 
 This file collects worked checks of `TauCeti.Bicategory.representedMatesDoubleIso`, the coherence
-results in `TauCeti.CategoryTheory.DoubleCategory.Adjunction.Coherence`, and the path concatenation
-and boundary-reduction results in `TauCeti.CategoryTheory.DoubleCategory.Adjunction.Concatenation`
+results in `TauCeti.CategoryTheory.DoubleCategory.Adjunction.Coherence`, the boundary-reduction
+results in `TauCeti.CategoryTheory.DoubleCategory.Adjunction.Representation`, and the path
+concatenation results in `TauCeti.CategoryTheory.DoubleCategory.Adjunction.Concatenation`
 without assuming `CategoryTheory.Bicategory.Strict`.
 
 * Singleton horizontal globular squares and their evaluation under `representedMatesDoubleIso`
@@ -301,7 +302,7 @@ theorem freeLoop_grid_mates
 /-- Evaluating the right-adjoint horizontal concatenation comparison of `loop.toPath` and
 `loop.toPath.cons loop` in `FreeLoop` recovers `Path.evalComp` on the non-strict length-three
 loop path. -/
-theorem freeLoop_rightHorizontalRepCompIso_hom :
+theorem freeLoop_rightHorizontalRepresentation_repCompIso_hom :
     (rightAdjointDoubleCategory.horizontalEvaluation FreeLoop point point).map
         ((rightAdjointDoubleCategory.horizontalRepresentation FreeLoop).repCompIso
           ⟨loop.toPath⟩ ⟨loop.toPath.cons loop⟩).hom.hom =
@@ -315,9 +316,9 @@ theorem freeLoop_rightHorizontalRepCompIso_hom :
   rightAdjointDoubleCategory.horizontalEvaluation_repCompIso_hom
     loop.toPath (loop.toPath.cons loop)
 
-/-- Evaluating the right-adjoint horizontal concatenation comparison with an empty left or right
-path in `FreeLoop` recovers the empty-path `Path.evalComp` comparison. -/
-theorem freeLoop_rightHorizontalRepCompIso_nil_left :
+/-- Evaluating the right-adjoint horizontal concatenation comparison with an empty left path
+in `FreeLoop` recovers the empty-path `Path.evalComp` comparison. -/
+theorem freeLoop_rightHorizontalRepresentation_repCompIso_nil_left :
     (rightAdjointDoubleCategory.horizontalEvaluation FreeLoop point point).map
         ((rightAdjointDoubleCategory.horizontalRepresentation FreeLoop).repCompIso
           ⟨@Quiver.Path.nil FreeLoop _ point⟩ ⟨loop.toPath⟩).hom.hom =
@@ -330,6 +331,22 @@ theorem freeLoop_rightHorizontalRepCompIso_nil_left :
           (rightAdjointDoubleCategory.horizontalRepresentation_rep FreeLoop loop.toPath).symm) :=
   rightAdjointDoubleCategory.horizontalEvaluation_repCompIso_hom
     (@Quiver.Path.nil FreeLoop _ point) loop.toPath
+
+/-- Evaluating the right-adjoint horizontal concatenation comparison with an empty right path
+in `FreeLoop` recovers the empty-path `Path.evalComp` comparison. -/
+theorem freeLoop_rightHorizontalRepresentation_repCompIso_nil_right :
+    (rightAdjointDoubleCategory.horizontalEvaluation FreeLoop point point).map
+        ((rightAdjointDoubleCategory.horizontalRepresentation FreeLoop).repCompIso
+          ⟨loop.toPath⟩ ⟨@Quiver.Path.nil FreeLoop _ point⟩).hom.hom =
+      eqToHom (rightAdjointDoubleCategory.horizontalRepresentation_rep FreeLoop
+          (loop.toPath.comp (@Quiver.Path.nil FreeLoop _ point))) ≫
+        (Quiver.Path.evalComp loop.toPath (@Quiver.Path.nil FreeLoop _ point)).hom ≫
+        eqToHom (congrArg₂ (· ≫ ·)
+          (rightAdjointDoubleCategory.horizontalRepresentation_rep FreeLoop loop.toPath).symm
+          (rightAdjointDoubleCategory.horizontalRepresentation_rep FreeLoop
+            (@Quiver.Path.nil FreeLoop _ point)).symm) :=
+  rightAdjointDoubleCategory.horizontalEvaluation_repCompIso_hom
+    loop.toPath (@Quiver.Path.nil FreeLoop _ point)
 
 /-- Singleton vertical path on `idAdj` in `FreeLoop`. -/
 noncomputable abbrev idAdjPath :
@@ -344,7 +361,7 @@ noncomputable abbrev idAdjPath₂ :
 /-- Evaluating the right-adjoint vertical concatenation comparison of `[idAdj]` and
 `[idAdj, idAdj]` in `FreeLoop` recovers the reversed opposite of `Path.evalAdjunctionComp` on
 length-three non-strict adjunction composition. -/
-theorem freeLoop_rightVerticalRepCompIso_hom :
+theorem freeLoop_rightVerticalRepresentation_repCompIso_hom :
     (rightAdjointDoubleCategory.verticalEvaluation FreeLoop point point).map
         ((rightAdjointDoubleCategory.verticalRepresentation FreeLoop).repCompIso
           ⟨idAdjPath⟩ ⟨idAdjPath₂⟩).hom.hom =
@@ -359,26 +376,48 @@ theorem freeLoop_rightVerticalRepCompIso_hom :
             (rightAdjointDoubleCategory.verticalRepresentation_rep FreeLoop idAdjPath₂).symm)) :=
   rightAdjointDoubleCategory.verticalEvaluation_repCompIso_hom idAdjPath idAdjPath₂
 
+/-- Evaluating the right-adjoint vertical concatenation comparison with an empty left vertical
+path in `FreeLoop` recovers the reversed opposite of `Path.evalAdjunctionComp`. -/
+theorem freeLoop_rightVerticalRepresentation_repCompIso_nil_left :
+    (rightAdjointDoubleCategory.verticalEvaluation FreeLoop point point).map
+        ((rightAdjointDoubleCategory.verticalRepresentation FreeLoop).repCompIso
+          ⟨@Quiver.Path.nil FreeLoop (adjunctionQuiver FreeLoop) point⟩ ⟨idAdjPath⟩).hom.hom =
+      eqToHom (congrArg (Opposite.op : ((⟨point⟩ : Adj FreeLoop) ⟶ ⟨point⟩) → _)
+          (rightAdjointDoubleCategory.verticalRepresentation_rep FreeLoop
+            (@Quiver.Path.comp FreeLoop (adjunctionQuiver FreeLoop) _ _ _
+              (@Quiver.Path.nil FreeLoop (adjunctionQuiver FreeLoop) point) idAdjPath))) ≫
+        (Quiver.Path.evalAdjunctionComp
+          (@Quiver.Path.nil FreeLoop (adjunctionQuiver FreeLoop) point)
+          idAdjPath).symm.op.hom ≫
+        eqToHom (congrArg (Opposite.op : ((⟨point⟩ : Adj FreeLoop) ⟶ ⟨point⟩) → _)
+          (congrArg₂ (CategoryStruct.comp (obj := Adj FreeLoop))
+            (rightAdjointDoubleCategory.verticalRepresentation_rep FreeLoop
+              (@Quiver.Path.nil FreeLoop (adjunctionQuiver FreeLoop) point)).symm
+            (rightAdjointDoubleCategory.verticalRepresentation_rep FreeLoop idAdjPath).symm)) :=
+  rightAdjointDoubleCategory.verticalEvaluation_repCompIso_hom
+    (@Quiver.Path.nil FreeLoop (adjunctionQuiver FreeLoop) point) idAdjPath
+
 /-- Taking mates preserves the horizontal concatenation comparison on `[loop]` and `[loop, loop]`
 in `FreeLoop`. -/
-theorem freeLoop_mates_horizontalRepCompIso_heq :
+theorem freeLoop_mates_horizontalRepresentation_repCompIso_heq :
     (representedMatesDoubleIso FreeLoop).hom.map
         ((leftAdjointDoubleCategory.horizontalRepresentation FreeLoop).repCompIso
           ⟨loop.toPath⟩ ⟨loop.toPath.cons loop⟩).hom.hom.cell ≍
       ((rightAdjointDoubleCategory.horizontalRepresentation FreeLoop).repCompIso
         ⟨loop.toPath⟩ ⟨loop.toPath.cons loop⟩).hom.hom.cell :=
-  rightAdjointDoubleCategory.mates_map_horizontalRepCompIso_hom_heq
+  rightAdjointDoubleCategory.mates_map_horizontalRepresentation_repCompIso_hom_heq
     loop.toPath (loop.toPath.cons loop)
 
 /-- Taking mates preserves the vertical concatenation comparison on `[idAdj]` and
 `[idAdj, idAdj]` in `FreeLoop`. -/
-theorem freeLoop_mates_verticalRepCompIso_heq :
+theorem freeLoop_mates_verticalRepresentation_repCompIso_heq :
     (representedMatesDoubleIso FreeLoop).hom.map
         ((leftAdjointDoubleCategory.verticalRepresentation FreeLoop).repCompIso
           ⟨idAdjPath⟩ ⟨idAdjPath₂⟩).hom.hom.cell ≍
       ((rightAdjointDoubleCategory.verticalRepresentation FreeLoop).repCompIso
         ⟨idAdjPath⟩ ⟨idAdjPath₂⟩).hom.hom.cell :=
-  rightAdjointDoubleCategory.mates_map_verticalRepCompIso_hom_heq idAdjPath idAdjPath₂
+  rightAdjointDoubleCategory.mates_map_verticalRepresentation_repCompIso_hom_heq
+    idAdjPath idAdjPath₂
 
 /-- Taking mates commutes with four-sided boundary reduction `reduceCellEquiv` on length-three
 non-strict horizontal and vertical paths in `FreeLoop`. -/

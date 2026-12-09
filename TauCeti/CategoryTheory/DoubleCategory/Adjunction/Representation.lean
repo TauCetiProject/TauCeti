@@ -10,6 +10,8 @@ public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Left.Representati
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Vertical.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Globular
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.CellEquiv
+public import TauCeti.CategoryTheory.DoubleCategory.Representation.Reduction
+import TauCeti.CategoryTheory.DoubleCategory.Representation.Functor
 
 /-!
 # Represented double isomorphism of mates
@@ -26,6 +28,8 @@ identity generators.
 `representedMatesDoubleIso` packages mates as a represented implicit double isomorphism.
 It therefore preserves the recursively derived comparison of every path, in addition to
 the chosen binary and nullary comparisons, and its inverse satisfies the same conditions.
+Taking mates also commutes with four-sided boundary reduction `reduceCellEquiv` up to the
+canonical equalities identifying the left- and right-adjoint representatives.
 The ambient bicategory need not be strict.
 
 ## References
@@ -415,5 +419,72 @@ theorem representedMatesDoubleIso_hom_toImplicitDoubleFunctor :
 @[simp]
 theorem representedMatesDoubleIso_inv_toImplicitDoubleFunctor :
     (representedMatesDoubleIso B).inv.toImplicitDoubleFunctor = inverseMatesFunctor B := (rfl)
+
+namespace rightAdjointDoubleCategory
+
+variable {B}
+
+/-- Taking mates commutes with the four-sided boundary reduction `reduceCellEquiv`, up to the
+canonical equalities identifying the left- and right-adjoint representatives. -/
+theorem mates_map_reduceCellEquiv_heq {a b c d : B}
+    {p : Quiver.Path a b} {q : Quiver.Path c d}
+    {l : @Quiver.Path B (adjunctionQuiver B) a c} {r : @Quiver.Path B (adjunctionQuiver B) b d}
+    (α : (leftAdjointDoubleCategory B).Cell p q l r) :
+    (matesDoubleIso B).hom.map
+        ((leftAdjointDoubleCategory.representation B).reduceCellEquiv p q l r α) ≍
+      (representation B).reduceCellEquiv p q l r ((matesDoubleIso B).hom.map α) := by
+  have hmap := (representedMatesDoubleIso B).hom.mapSquare_reduceCellEquiv α
+  rw [ImplicitDoubleFunctor.mapSquare_def, representedMatesDoubleIso_hom_map] at hmap
+  -- `representedMatesDoubleIso.hom` shares boundary maps with `matesDoubleIso.hom` (`rfl`).
+  exact (heq_of_eq hmap).trans (DoubleCategoryStruct.Cell.cast_heq
+    (D := (rightAdjointDoubleCategory B).toDoubleCategoryStruct) ..)
+
+/-- Taking the inverse mate commutes with the four-sided boundary reduction `reduceCellEquiv`,
+up to the canonical equalities identifying the left- and right-adjoint representatives. -/
+theorem mates_inv_map_reduceCellEquiv_heq {a b c d : B}
+    {p : Quiver.Path a b} {q : Quiver.Path c d}
+    {l : @Quiver.Path B (adjunctionQuiver B) a c} {r : @Quiver.Path B (adjunctionQuiver B) b d}
+    (β : (rightAdjointDoubleCategory B).Cell p q l r) :
+    (matesDoubleIso B).inv.map ((representation B).reduceCellEquiv p q l r β) ≍
+      (leftAdjointDoubleCategory.representation B).reduceCellEquiv p q l r
+        ((matesDoubleIso B).inv.map β) := by
+  have hmap := (representedMatesDoubleIso B).inv.mapSquare_reduceCellEquiv β
+  rw [ImplicitDoubleFunctor.mapSquare_def] at hmap
+  -- `representedMatesDoubleIso.inv` has the same boundary maps as `matesDoubleIso.inv`.
+  exact (heq_of_eq hmap).trans (DoubleCategoryStruct.Cell.cast_heq
+    (D := (leftAdjointDoubleCategory B).toDoubleCategoryStruct) ..)
+
+/-- Taking mates commutes with the inverse four-sided boundary reduction `reduceCellEquiv.symm`
+after transporting the reduced boundaries along the equalities of left and right representatives. -/
+theorem mates_map_reduceCellEquiv_symm {a b c d : B}
+    {p : Quiver.Path a b} {q : Quiver.Path c d}
+    {l : @Quiver.Path B (adjunctionQuiver B) a c} {r : @Quiver.Path B (adjunctionQuiver B) b d}
+    (α : (leftAdjointDoubleCategory B).Square
+      ((leftAdjointDoubleCategory.horizontalRepresentation B).rep p)
+      ((leftAdjointDoubleCategory.horizontalRepresentation B).rep q)
+      ((leftAdjointDoubleCategory.verticalRepresentation B).rep l)
+      ((leftAdjointDoubleCategory.verticalRepresentation B).rep r)) :
+    (matesDoubleIso B).hom.map
+        (((leftAdjointDoubleCategory.representation B).reduceCellEquiv p q l r).symm α) =
+      ((representation B).reduceCellEquiv p q l r).symm
+        (((matesDoubleIso B).hom.map α).cast
+          (congrArg Quiver.Hom.toPath ((mates_preservesHorizontalRepresentation B).map_rep p))
+          (congrArg Quiver.Hom.toPath ((mates_preservesHorizontalRepresentation B).map_rep q))
+          (congrArg (@Quiver.Hom.toPath B (adjunctionQuiver B) a c)
+            ((mates_preservesVerticalRepresentation B).map_rep l))
+          (congrArg (@Quiver.Hom.toPath B (adjunctionQuiver B) b d)
+            ((mates_preservesVerticalRepresentation B).map_rep r))) := by
+  apply ((representation B).reduceCellEquiv p q l r).injective
+  rw [Equiv.apply_symm_apply]
+  apply eq_of_heq
+  refine (mates_map_reduceCellEquiv_heq
+    (((leftAdjointDoubleCategory.representation B).reduceCellEquiv p q l r).symm α)).symm.trans ?_
+  have hα := Equiv.apply_symm_apply
+    ((leftAdjointDoubleCategory.representation B).reduceCellEquiv p q l r) α
+  -- Unfold `leftAdjointDoubleCategory.representation` fields in `hα` to match the goal.
+  erw [hα]
+  exact (DoubleCategoryStruct.Cell.cast_heq ..).symm
+
+end rightAdjointDoubleCategory
 
 end TauCeti.Bicategory

@@ -248,6 +248,27 @@ theorem mates_horizontalEvaluation (a b : B) :
 
 variable {B}
 
+/-- If `β` has cell heterogeneously equal to the mate of a left-adjoint horizontal globular
+morphism `α` along equal boundary paths, then their horizontal evaluations are heterogeneously
+equal. -/
+theorem horizontalEvaluation_map_heq_of_mates_map_cell_heq
+    {p q : (leftAdjointDoubleCategory B).HorizontalGlobular a b}
+    {p' q' : (rightAdjointDoubleCategory B).HorizontalGlobular a b}
+    (hp : p.edge = p'.edge) (hq : q.edge = q'.edge)
+    {α : p ⟶ q} {β : p' ⟶ q'}
+    (h : (matesDoubleIso B).hom.map α.cell ≍ β.cell) :
+    (horizontalEvaluation B a b).map β ≍
+      (leftAdjointDoubleCategory.horizontalEvaluation B a b).map α := by
+  cases p; cases q; cases p'; cases q'
+  dsimp only at hp hq
+  subst hp hq
+  have hm : ((matesDoubleIso B).hom.horizontalGlobularFunctor a b).map α = β :=
+    HorizontalGlobular.hom_ext (eq_of_heq h)
+  refine heq_of_eq ?_
+  rw [← hm]
+  -- `(matesDoubleIso B).hom` fixes objects definitionally (`transportIso` is not reducible).
+  erw [horizontalEvaluation_mates_map]
+
 /-- Right-adjoint horizontal globular evaluation preserves pasting along `hCompFunctor`,
 conjugated by `Path.evalComp`. -/
 theorem horizontalEvaluation_hComp {a b c : B}
