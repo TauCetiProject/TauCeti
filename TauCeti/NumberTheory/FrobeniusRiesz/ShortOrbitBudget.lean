@@ -29,8 +29,9 @@ so the `1 / x` budget needs no further input
 
 The same holds for the signed Frobenius `f (-1) * g p` of a homomorphism `f` from the units
 modulo `N` whose kernel reduces into the signs modulo `2 ^ (n + 2)`, with `g p` in the Frobenius
-coset of an unramified prime `p`: such a `p` is odd, and `f (-1) * g p` is the image of a lift of
-`-p`, so it is the signed Artin class of `p`
+coset of an unramified prime `p`: once `x ≥ 2`, the condition `x ^ 2 ≤ 2 ^ n` forces `n ≠ 0`, so
+`2` is ramified and such a `p` is odd. Then `f (-1) * g p` is the image under `f` of a lift of
+`-p`, which plays the role of the signed Artin class of `p`
 (`eventually_sum_log_div_le_one_div_of_short_orbit_frobeniusCoset`). The identification of the
 signed Frobenius with the class of `-p` is in
 `TauCeti.NumberTheory.DirichletCharacter.FrobeniusCoset`, following

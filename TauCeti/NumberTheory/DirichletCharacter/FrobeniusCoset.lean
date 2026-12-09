@@ -28,9 +28,11 @@ to level `N`.
 In particular, at a ramified prime the primitive value is not in general the value of the
 character at level `N` (which vanishes at primes dividing `N`).
 
-When the kernel of `f` reduces into the signs modulo a power of `2`, the prime `2` is ramified,
-and the signed Frobenius `f (-1) * g` of an odd prime `p` is the image of a lift of `-p`. So a
-signed Frobenius whose order has small `2`-adic valuation forces `p ≡ ±1` at a lower dyadic level
+When the kernel of `f` reduces into the signs modulo `2 ^ (n + 2)` with `n ≠ 0` (so modulo at
+least `8`), the prime `2` is ramified (`MonoidHom.cyclotomicInertia_two_ne_bot_of_ker_le`).
+Whenever the kernel of `f` reduces into the signs modulo `2 ^ (n + 2)`, the signed Frobenius
+`f (-1) * g` of an odd prime `p` is the image of a lift of `-p`. So a signed Frobenius whose order
+has small `2`-adic valuation forces `p ≡ ±1` at a lower dyadic level
 (`MonoidHom.natCast_eq_one_or_neg_one_of_not_two_pow_dvd_orderOf_neg_one_mul`). This
 identification of the signed Frobenius with the class of `-p` is that of
 `New.Parameters.q_eq_pow_lcm_of_inert` in
