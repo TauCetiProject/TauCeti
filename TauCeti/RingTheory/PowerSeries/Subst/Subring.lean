@@ -285,10 +285,8 @@ theorem substSubring_eq_of_mem {hy₀ : constantCoeff y = 0} (hy₁ : coeff 1 y 
   have hgy : ((coeff 1 g : 𝒪) : K) * coeff 1 y = u := by
     rw [hf₁, coeff_one_subst hy₀]
     simp
-  refine substSubring_map_subtype_subst_eq
-    (Units.mkOfMulEqOne _ ((⟨coeff 1 y, hy₁⟩ : 𝒪) * ↑u⁻¹) (Subtype.ext ?_)).isUnit hf₀
-  simp only [Subring.coe_mul, Subring.coe_one, ← mul_assoc, hgy]
-  exact_mod_cast congrArg Subtype.val u.mul_inv
+  have hgyO : coeff 1 g * (⟨coeff 1 y, hy₁⟩ : 𝒪) = u := Subtype.ext hgy
+  exact substSubring_map_subtype_subst_eq (isUnit_of_mul_isUnit_left (hgyO ▸ u.isUnit)) hf₀
 
 end CommRing
 
