@@ -39,8 +39,10 @@ inequalities (`TauCeti.levyProkhorovEDist_map_inl_inr_le_of_isMetricCoupling`), 
 set inequalities follow from a strict glued-distance bound
 (`TauCeti.measure_le_of_levyProkhorovEDist_map_inl_inr_lt`). Isometric embeddings give a
 glued-distance bound by the Lévy–Prokhorov edistance in their common space
-(`TauCeti.levyProkhorovEDist_map_inl_inr_le_of_isometry`), and the distance coupling of a space
-with itself makes the glued Lévy–Prokhorov edistance equal to the original one
+(`TauCeti.levyProkhorovEDist_map_inl_inr_le_of_isometry`). When the open sets of the middle space
+are measurable, the glued distance for a composite coupling is at most the sum of those for the
+two couplings (`TauCeti.IsMetricCoupling.levyProkhorovEDist_map_inl_inr_comp_le`). The distance
+coupling of a space with itself makes the glued Lévy–Prokhorov edistance equal to the original one
 (`TauCeti.levyProkhorovEDist_map_inl_inr_isMetricCoupling_edist`).
 
 * The distance is symmetric (`TauCeti.gromovProkhorovEDist_comm`), at most the Lévy–Prokhorov
@@ -309,7 +311,10 @@ variable [OpensMeasurableSpace Y] {g : Y → Z → ℝ≥0∞}
 
 /-- **Gluing moves sets additively.** If `f` moves `μ` to `ν` within `a`, and `g` moves `ν` to
 `ρ` within `b`, as in `gromovProkhorovEDist_le_of_isMetricCoupling`, then the glued coupling
-`x, z ↦ ⨅ y, f x y + g y z` moves `μ` to `ρ` within `a + b`. -/
+`x, z ↦ ⨅ y, f x y + g y z` moves `μ` to `ρ` within `a + b`.
+
+The set-chaining argument is the Prokhorov part of the proof of Abraham–Delmas–Hoscheit, Lemma
+4.2, pp. 7–8. -/
 theorem IsMetricCoupling.measure_le_comp {ρ : Measure Z} {a b : ℝ≥0∞}
     (hf : IsMetricCoupling f) (hg : IsMetricCoupling g)
     (hf₁ : ∀ A, MeasurableSet A → μ A ≤ ν {y | ∃ x ∈ A, f x y < a} + a)
@@ -336,6 +341,35 @@ theorem IsMetricCoupling.measure_le_comp {ρ : Measure Z} {a b : ℝ≥0∞}
         rintro x ⟨y, ⟨z, hz, hyz⟩, hxy⟩
         exact ⟨z, hz, (iInf_le _ y).trans_lt (ENNReal.add_lt_add hxy hyz)⟩
 
+/-- The Lévy–Prokhorov edistance for a composite coupling is at most the sum of those for the
+two couplings, when the open sets of the middle space `Y` are measurable. -/
+theorem IsMetricCoupling.levyProkhorovEDist_map_inl_inr_comp_le
+    (hf : IsMetricCoupling f) (hg : IsMetricCoupling g) (μ : Measure X) (ν : Measure Y)
+    (ρ : Measure Z) :
+    letI := (hf.comp hg).pseudoEMetricSpace
+    levyProkhorovEDist (μ.map Sum.inl) (ρ.map Sum.inr) ≤
+      (letI := hf.pseudoEMetricSpace;
+        levyProkhorovEDist (μ.map Sum.inl) (ν.map Sum.inr)) +
+      (letI := hg.pseudoEMetricSpace;
+        levyProkhorovEDist (ν.map Sum.inl) (ρ.map Sum.inr)) := by
+  let := (hf.comp hg).pseudoEMetricSpace
+  calc
+    levyProkhorovEDist (μ.map Sum.inl) (ρ.map Sum.inr) ≤
+        (⨅ a > (letI := hf.pseudoEMetricSpace;
+          levyProkhorovEDist (μ.map Sum.inl) (ν.map Sum.inr)), a) +
+        (⨅ b > (letI := hg.pseudoEMetricSpace;
+          levyProkhorovEDist (ν.map Sum.inl) (ρ.map Sum.inr)), b) := by
+      refine ENNReal.le_iInf₂_add_iInf₂ fun a ha b hb ↦ ?_
+      obtain ⟨hf₁, hf₂⟩ := measure_le_of_levyProkhorovEDist_map_inl_inr_lt hf ha
+      obtain ⟨hg₁, hg₂⟩ := measure_le_of_levyProkhorovEDist_map_inl_inr_lt hg hb
+      obtain ⟨h₁, h₂⟩ := hf.measure_le_comp hg hf₁ hf₂ hg₁ hg₂
+      exact levyProkhorovEDist_map_inl_inr_le_of_isMetricCoupling (hf.comp hg) h₁ h₂
+    _ = (letI := hf.pseudoEMetricSpace;
+          levyProkhorovEDist (μ.map Sum.inl) (ν.map Sum.inr)) +
+        (letI := hg.pseudoEMetricSpace;
+          levyProkhorovEDist (ν.map Sum.inl) (ρ.map Sum.inr)) := by
+      simp only [ENNReal.iInf_gt_eq_self]
+
 /-- The quantitative triangle inequality: Gromov–Prokhorov distances less than `a` and `b` give a
 distance at most `a + b`. -/
 private theorem gromovProkhorovEDist_le_add_of_lt {ρ : Measure Z} {a b : ℝ≥0∞}
@@ -350,15 +384,13 @@ private theorem gromovProkhorovEDist_le_add_of_lt {ρ : Measure Z} {a b : ℝ≥
 measurable: the two metric couplings glue along the middle space. -/
 theorem gromovProkhorovEDist_triangle (μ : Measure X) (ν : Measure Y) (ρ : Measure Z) :
     gromovProkhorovEDist μ ρ ≤ gromovProkhorovEDist μ ν + gromovProkhorovEDist ν ρ := by
-  refine ENNReal.le_of_forall_pos_le_add fun ε hε hlt ↦ ?_
-  have hε2 : (0 : ℝ≥0∞) < ε / 2 := ENNReal.div_pos (by exact_mod_cast hε.ne') ENNReal.ofNat_ne_top
-  have h₁ := ENNReal.lt_add_right (ENNReal.add_lt_top.1 hlt).1.ne hε2.ne'
-  have h₂ := ENNReal.lt_add_right (ENNReal.add_lt_top.1 hlt).2.ne hε2.ne'
-  calc gromovProkhorovEDist μ ρ
-      ≤ gromovProkhorovEDist μ ν + ε / 2 + (gromovProkhorovEDist ν ρ + ε / 2) :=
-        gromovProkhorovEDist_le_add_of_lt h₁ h₂
-    _ = gromovProkhorovEDist μ ν + gromovProkhorovEDist ν ρ + ε := by
-        rw [add_add_add_comm, ENNReal.add_halves]
+  calc
+    gromovProkhorovEDist μ ρ ≤
+        (⨅ a > gromovProkhorovEDist μ ν, a) +
+          (⨅ b > gromovProkhorovEDist ν ρ, b) :=
+      ENNReal.le_iInf₂_add_iInf₂ fun _ ha _ hb ↦ gromovProkhorovEDist_le_add_of_lt ha hb
+    _ = gromovProkhorovEDist μ ν + gromovProkhorovEDist ν ρ := by
+      simp only [ENNReal.iInf_gt_eq_self]
 
 end Triangle
 
