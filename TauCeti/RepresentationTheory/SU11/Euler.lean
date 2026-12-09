@@ -275,8 +275,9 @@ theorem cosh_of_euler_mul_euler {α₁ t₁ γ₁ α₂ t₂ γ₂ α t γ : ℝ
   linear_combination 2 * hA - cosh_sq (t / 2) +
     (cosh (t₂ / 2) ^ 2 - sinh (t₂ / 2) ^ 2) * cosh_sq (t₁ / 2) + cosh_sq (t₂ / 2)
 
-/-- **The Euler angles of a product** (Vilenkin and Klimyk, §6.6.1 (1)–(2)): if
-`b(t₁) g(φ, t₂, 0) = g(α, t, γ)`, then `cosh t = cosh t₁ cosh t₂ + sinh t₁ sinh t₂ cos φ`. -/
+/-- **The boost parameter of a product with a boost.** If `b(t₁) g(φ, t₂, 0) = g(α, t, γ)`, then
+`cosh t = cosh t₁ cosh t₂ + sinh t₁ sinh t₂ cos φ` (the formula for `cosh t` in Vilenkin and
+Klimyk, §6.6.1, p. 326). -/
 theorem cosh_of_boost_mul_euler (t₁ t₂ φ α t γ : ℝ)
     (h : boost t₁ * euler φ t₂ 0 = euler α t γ) :
     cosh t = cosh t₁ * cosh t₂ + sinh t₁ * sinh t₂ * cos φ := by
