@@ -89,6 +89,18 @@ theorem deepVariableWeight_def (T : FrobeniusCycle W R N) (r : ℕ) (x : Fin k �
       if 2 * r ≤ (x.1 : ℕ) then ((T.P : ℝ) ^ (2 * r))⁻¹ else (T.P : ℝ)⁻¹
     else 0 := (rfl)
 
+/-- Changing the target ring of a Frobenius cycle preserves variable costs. -/
+@[simp] theorem map_deepVariableWeight {S : Type*} [CommRing S] (T : FrobeniusCycle W R N)
+    (f : R →+* S) (r : ℕ) : (T.map f).deepVariableWeight (k := k) r = T.deepVariableWeight r := by
+  funext x
+  simp only [deepVariableWeight_def, map_isDeep, map_P]
+
+/-- The cost of every variable is nonnegative. -/
+theorem deepVariableWeight_nonneg (T : FrobeniusCycle W R N) (r : ℕ) (x : Fin k × ZMod N) :
+    0 ≤ T.deepVariableWeight r x := by
+  rw [deepVariableWeight_def]
+  split_ifs <;> positivity
+
 private theorem nsmul_inv_deepOrder (T : FrobeniusCycle W R N) (r : ℕ) (x : Fin k × ZMod N)
     (e : ℕ) : (if T.IsDeep r x then e else 0) • ((T.deepOrder r x : ℕ) : ℝ)⁻¹ =
       e • T.deepVariableWeight r x := by
@@ -602,9 +614,6 @@ theorem exists_le_weight_of_mem_deepForms [IsReduced K] [CharP K T.p] {n r τ : 
     rw [T.map_letterRep, ← RingHom.map_mulVec, T.mem_deepForms_iff.mp hF g γ hγ, map_zero]
   have hFq_ne : q ∘ F ≠ 0 := fun h ↦ hbI (Ideal.Quotient.eq_zero_iff_mem.mp (congrFun h β))
   obtain ⟨γ, hγ, hcost⟩ := (T.map q).exists_le_weight_of_mem_deepForms_of_isDomain hk hFq hFq_ne
-  have hw : (T.map q).deepVariableWeight (k := k) r = T.deepVariableWeight r := by
-    funext x
-    simp only [deepVariableWeight, map_isDeep, map_P]
-  exact ⟨γ, fun h ↦ hγ (by simp [h]), by simpa only [hw] using hcost⟩
+  exact ⟨γ, fun h ↦ hγ (by simp [h]), by simpa only [map_deepVariableWeight] using hcost⟩
 
 end TauCeti.FrobeniusCycle

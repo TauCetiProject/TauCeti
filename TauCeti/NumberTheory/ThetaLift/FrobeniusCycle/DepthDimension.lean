@@ -50,13 +50,16 @@ private theorem card_deep_rows_lt_twice (T : FrobeniusCycle W K N) (r : ℕ) (s 
   calc
     _ = S.card := rfl
     _ ≤ (range r).card := card_le_card_of_injOn (fun b ↦ (b : ℕ) - m)
-      (fun b hb ↦ mem_range.mpr (Nat.sub_lt_left_of_lt_add (hm b hb).1 (hm b hb).2))
+      (fun b hb ↦ mem_range.mpr (by
+        dsimp only
+        have := hm b hb
+        omega))
       (fun b hb c hc he ↦ by
         apply Fin.ext
-        have hb' := (hm b hb).1
-        have hc' := (hm c hc).1
-        exact (Nat.sub_add_cancel hb').symm.trans
-          ((congrArg (· + m) he).trans (Nat.sub_add_cancel hc')))
+        dsimp only at he
+        have := hm b hb
+        have := hm c hc
+        omega)
     _ = r := card_range _
 
 private theorem sum_deepVariableWeight_le (T : FrobeniusCycle W K N) (r : ℕ) (s : ZMod N) :
@@ -70,8 +73,7 @@ private theorem sum_deepVariableWeight_le (T : FrobeniusCycle W K N) (r : ℕ) (
   have hq : 0 ≤ q := by dsimp [q]; positivity
   have h (b : Fin k) : T.deepVariableWeight r (b, s) ≤
       p + if T.IsDeep r (b, s) ∧ (b : ℕ) < 2 * r then q else 0 := by
-    rw [deepVariableWeight_def]
-    change (if T.IsDeep r (b, s) then if 2 * r ≤ (b : ℕ) then p else q else 0) ≤ _
+    simp only [deepVariableWeight_def, p, q]
     split_ifs <;> grind
   calc
     _ ≤ ∑ b : Fin k, (p + if T.IsDeep r (b, s) ∧ (b : ℕ) < 2 * r then q else 0) :=
@@ -127,12 +129,8 @@ theorem sum_finrank_deepForms_le [Field K] (T : FrobeniusCycle W K N) [CharP K T
   calc
     _ ≤ ∑ β, (⌊w β⌋₊ : ℝ) := by exact_mod_cast hrank
     _ ≤ ∑ β, w β := sum_le_sum fun β _ ↦ Nat.floor_le (by
-      have := T.neZero
-      dsimp only [w]
-      rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (by simp)]
-      refine sum_nonneg fun x _ ↦ nsmul_nonneg ?_ _
-      rw [deepVariableWeight_def]
-      split_ifs <;> positivity)
+      simp only [w, Finsupp.weight_apply]
+      exact Finsupp.sum_nonneg' fun x ↦ nsmul_nonneg (T.deepVariableWeight_nonneg r x) _)
     _ ≤ _ := T.sum_deep_weight_le r
 
 end TauCeti.FrobeniusCycle
