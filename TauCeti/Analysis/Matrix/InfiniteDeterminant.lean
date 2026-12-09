@@ -10,9 +10,11 @@ public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Order.Filter.AtTopBot.Interval
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Analysis.SpecialFunctions.Log.Summable
+import TauCeti.Analysis.Matrix.FiniteCompression
 import TauCeti.Analysis.Matrix.DeterminantBound
-import TauCeti.LinearAlgebra.Matrix.Determinant.AddSmulOne
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
 
 /-!
 # Infinite determinants with absolutely summable entries
@@ -29,8 +31,8 @@ The proof bounds each nonempty principal minor by the product of the row sums
 `r i = ∑_j ‖B i j‖` (Hadamard's bound `Matrix.norm_det_le_prod_sum_norm_of_nonempty`); these
 products are summable over the finite sets of indices
 (`summable_finsetProd_of_summable_nonneg`). The finite expansion of `det (1 + B_S)` into the
-principal minors supported in `S` is the case `t = 1` of the expansion of `det (M + t • 1)`
-(`Matrix.det_add_smul_one_eq_sum_principalMinor`).
+principal minors supported in `S` is read off from the coefficients of `det (1 - X B_S)`
+(`TauCeti.coeff_charpolyRev_finiteCompression`).
 
 ## Main results
 
@@ -93,19 +95,18 @@ theorem det_one_add_submatrix_eq_sum_principalMinor [CommRing R] (A : Matrix ι 
     (S : Finset ι) :
     (1 + A.submatrix (Subtype.val : S → ι) Subtype.val).det =
       ∑ s ∈ S.powerset, A.principalMinor s := by
-  let e : S ↪ ι := Function.Embedding.subtype (· ∈ S)
-  -- The case `t = 1` of the expansion of `det (M + t • 1)`, for `M` the restriction to `S`.
-  have h := det_add_smul_one_eq_sum_principalMinor (A.submatrix e e) 1
-  simp only [one_smul, one_pow, one_mul, principalMinor_submatrix] at h
-  rw [Function.Embedding.coe_subtype] at h
-  rw [add_comm, h]
-  -- Reindex the finite sets of `S` by the subsets of `S`.
-  exact sum_bij (fun u _ ↦ u.map e)
-    (fun u _ ↦ mem_powerset.mpr fun _ ↦ property_of_mem_map_subtype u)
-    (fun _ _ _ _ h ↦ Finset.map_injective e h)
-    (fun s hs ↦ ⟨s.subtype (· ∈ S), mem_univ _,
-      subtype_map_of_mem fun _ hx ↦ mem_powerset.mp hs hx⟩)
-    fun _ _ ↦ rfl
+  set M := A.submatrix (Subtype.val : S → ι) Subtype.val
+  have hdeg : M.charpolyRev.natDegree < S.card + 1 :=
+    (natDegree_charpolyRev_le M).trans_lt (by simp)
+  calc (1 + M).det = M.charpolyRev.eval (-1) := by
+        rw [eval_charpolyRev_eq_det_one_sub_smul, neg_smul, one_smul, sub_neg_eq_add]
+    _ = ∑ k ∈ range (S.card + 1), M.charpolyRev.coeff k * (-1) ^ k :=
+        Polynomial.eval_eq_sum_range' hdeg (-1)
+    _ = ∑ k ∈ range (S.card + 1), ∑ s ∈ S.powersetCard k, A.principalMinor s :=
+        sum_congr rfl fun k _ ↦ by
+          rw [TauCeti.coeff_charpolyRev_finiteCompression, mul_right_comm, ← mul_pow]
+          simp
+    _ = ∑ s ∈ S.powerset, A.principalMinor s := (sum_powerset S _).symm
 
 /-- **Infinite determinants.** Over a complete seminormed commutative ring, if the entries of `A`
 are absolutely summable, then the determinants of `1 + A_S` on the finite sets `S` of indices
