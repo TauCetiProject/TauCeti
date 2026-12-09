@@ -232,6 +232,37 @@ theorem rademacherMoment_ite_zero_le [NormedSpace ℝ E] {p : ℝ} (hp : 1 ≤ p
     (fun i ↦ by split_ifs <;> norm_num) x
   simpa [ite_smul] using h
 
+/-- **Contraction principle for `RCLike` coefficients** (`1 ≤ p`): for real signs and
+coefficients `c i` in an `RCLike` field with `‖c i‖ ≤ M`, `K_p(cᵢ • xᵢ) ≤ 2 * M * K_p(x)`. -/
+theorem rademacherMoment_smul_le_two_mul {𝕜 : Type*} [RCLike 𝕜] [NormedSpace ℝ E]
+    [NormedSpace 𝕜 E] [IsScalarTower ℝ 𝕜 E] {p : ℝ} (hp : 1 ≤ p) {c : ι → 𝕜} {M : ℝ}
+    (hc : ∀ i, ‖c i‖ ≤ M) (x : ι → E) :
+    rademacherMoment p (fun i ↦ c i • x i) ≤ 2 * M * rademacherMoment p x := by
+  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  rcases isEmpty_or_nonempty ι with hι | ⟨⟨i₀⟩⟩
+  · simp [rademacherMoment_of_isEmpty hp₀]
+  have hM : 0 ≤ M := (norm_nonneg _).trans (hc i₀)
+  have hsplit : (fun i ↦ c i • x i) =
+      (fun i ↦ RCLike.re (c i) • x i) + fun i ↦ RCLike.im (c i) • ((RCLike.I : 𝕜) • x i) := by
+    ext i
+    conv_lhs => rw [← RCLike.re_add_im (c i)]
+    rw [Pi.add_apply, add_smul, mul_smul, RCLike.real_smul_eq_coe_smul (K := 𝕜) (RCLike.re _),
+      RCLike.real_smul_eq_coe_smul (K := 𝕜) (RCLike.im _)]
+  have hI : rademacherMoment p (fun i ↦ (RCLike.I : 𝕜) • x i) ≤ rademacherMoment p x := by
+    rw [rademacherMoment_smul hp₀]
+    refine mul_le_of_le_one_left (rademacherMoment_nonneg p x) ?_
+    rw [RCLike.norm_I]
+    split_ifs <;> norm_num
+  rw [hsplit]
+  calc _ ≤ rademacherMoment p (fun i ↦ RCLike.re (c i) • x i) +
+        rademacherMoment p (fun i ↦ RCLike.im (c i) • ((RCLike.I : 𝕜) • x i)) :=
+        rademacherMoment_add_le hp _ _
+    _ ≤ M * rademacherMoment p x + M * rademacherMoment p fun i ↦ (RCLike.I : 𝕜) • x i :=
+        add_le_add (rademacherMoment_smul_le hp (fun i ↦ (RCLike.abs_re_le_norm _).trans (hc i)) x)
+          (rademacherMoment_smul_le hp (fun i ↦ (RCLike.abs_im_le_norm _).trans (hc i)) _)
+    _ ≤ M * rademacherMoment p x + M * rademacherMoment p x := by gcongr
+    _ = 2 * M * rademacherMoment p x := by ring
+
 end Contraction
 
 /-! ### Finite truncations of an arbitrary indexed family -/
