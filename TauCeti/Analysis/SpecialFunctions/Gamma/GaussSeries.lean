@@ -48,8 +48,10 @@ show that the increments `ψ(x + c) - ψ(x)` with `c ≥ 0` decrease in `x > 0`
 (`Real.antitoneOn_digamma_add_sub_digamma`). Hence `ψ(x + 1) - ψ(x + a)`, for `a ≤ 1`, decreases
 in both `x` and `a` (`Real.digamma_add_one_sub_digamma_add_le`). At `x = k`, the quantity
 `2 (ψ(k + 1) - ψ(k + a))` is the digamma part of the `k`-th coefficient in the logarithmic
-connection formula for `₂F₁(a, a; 2a; z)` near `z = 1` (DLMF 15.8.10). The last lemma bounds
+connection formula for `₂F₁(a, a; 2a; z)` near `z = 1` (DLMF 15.8.10). That lemma bounds
 `ψ(k + 1) - ψ(k + a)` from above uniformly in `k ≥ 1` and `a ≥ a₀`, for any fixed `a₀ ∈ (0, 1]`.
+Since `ψ′` is positive and decreasing, digamma is Lipschitz on `[c, ∞)` with constant `ψ′(c)`
+(`Real.abs_digamma_sub_digamma_le`), which controls the same coefficient as `a` varies.
 
 Integrating the geometric series `(x - 1)⁻¹ = ∑ₙ x ^ (-(n + 1))` against `x⁻¹ - x ^ (-s)` over
 `1 < x` termwise turns Gauss' series into Gauss' integral
@@ -575,5 +577,19 @@ theorem antitoneOn_deriv_digamma : AntitoneOn (deriv digamma) (Ioi 0) := by
     linarith [m.cast_nonneg (α := ℝ)]
   refine hasSum_le (fun n ↦ ?_) (hasSum_deriv_digamma (hreg hy)) (hasSum_deriv_digamma (hreg hx))
   gcongr
+
+/-- Real digamma is Lipschitz on `[c, ∞)`, for `c > 0`, with constant `ψ′(c)`:
+`|ψ(x) - ψ(y)| ≤ ψ′(c) |x - y|` whenever `c ≤ x` and `c ≤ y`. -/
+theorem abs_digamma_sub_digamma_le {c x y : ℝ} (hc : 0 < c) (hx : c ≤ x) (hy : c ≤ y) :
+    |digamma x - digamma y| ≤ deriv digamma c * |x - y| := by
+  have hreg {z : ℝ} (hz : c ≤ z) : ∀ m : ℕ, z ≠ -(m : ℝ) := fun m h ↦ by
+    linarith [m.cast_nonneg (α := ℝ)]
+  have h := Convex.norm_image_sub_le_of_norm_deriv_le (f := digamma) (s := Ici c)
+    (fun z hz ↦ differentiableAt_digamma (hreg hz))
+    (fun z hz ↦ by
+      rw [norm_of_nonneg (deriv_digamma_pos (hreg hz)).le]
+      exact antitoneOn_deriv_digamma hc (hc.trans_le hz) hz)
+    (convex_Ici c) hy hx
+  simpa only [norm_eq_abs] using h
 
 end Real
