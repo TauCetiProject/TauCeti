@@ -27,6 +27,7 @@ The residual polynomial of the side is `∑_{j ≤ d} c_j Y ^ j`, where the resi
 `(coefficients of a_{s + e * j}) / p ^ (u - h * j)` modulo `p` and then modulo `φ mod p`, in
 `AdjoinRoot (φ mod p)`. On a side, `p ^ (u - h * j)` divides every coefficient of
 `a_{s + e * j}` for every `j`, so the divisions are exact. A side forces `p ≠ 1` and `φ` monic.
+A point strictly above the side gives a zero residual coefficient.
 On a side, the residual coefficients at the two endpoints `j = 0` and `j = d` are not zero, so
 the residual polynomial has degree exactly `d` and is not divisible by `Y`. This does not need
 that `p` is prime or that `φ mod p` is irreducible.
@@ -52,6 +53,9 @@ that `p` is prime or that `φ mod p` is irreducible.
 * `TauCeti.Computational.coeff_phiResidualPolynomial`,
   `TauCeti.Computational.natDegree_phiResidualPolynomial_le`: the coefficients of the residual
   polynomial, and its degree is at most `d`.
+* `TauCeti.Computational.phiResidualCoeff_eq_zero_of_lt`,
+  `TauCeti.Computational.coeff_phiResidualPolynomial_eq_zero_of_lt`: a point strictly above the
+  side gives a zero residual coefficient.
 * `TauCeti.Computational.IsPhiNewtonSide.coeff_zero_phiResidualPolynomial_ne_zero`,
   `TauCeti.Computational.IsPhiNewtonSide.natDegree_phiResidualPolynomial`: on a side, the
   constant coefficient is not zero and the degree is exactly `d`.
@@ -249,6 +253,27 @@ theorem phiResidualCoeff_C (p : ℕ) (φ : ℤ[X]) (c : ℤ) (N : ℕ) :
     split_ifs <;> simp
   rw [phiResidualCoeff_def, hC, map_C, AdjoinRoot.mk_C, eq_intCast]
 
+/-- **A point strictly above the side gives zero.** For `p ≠ 1`, if `N` is strictly below the
+coefficient valuation of `a`, then the residual coefficient of `a` at `N` is zero. -/
+theorem phiResidualCoeff_eq_zero_of_lt {p : ℕ} (hp : p ≠ 1) (φ : ℤ[X]) {a : ℤ[X]} {N : ℕ}
+    (ha : (N : WithTop ℕ) < coefficientValuation p a) : phiResidualCoeff p φ a N = 0 := by
+  have hdvd : ∀ n, (p : ℤ) ^ (N + 1) ∣ a.coeff n := by
+    refine (le_coefficientValuation_iff hp).1 ?_
+    generalize coefficientValuation p a = w at ha ⊢
+    induction w using WithTop.recTopCoe with
+    | top => exact le_top
+    | coe v =>
+      rw [← Nat.cast_withTop, Nat.cast_lt] at ha
+      rw [← Nat.cast_withTop, Nat.cast_le]
+      omega
+  have hg : (∑ i ∈ a.support, monomial i (a.coeff i / (p : ℤ) ^ N)).map
+      (Int.castRingHom (ZMod p)) = 0 := by
+    ext n
+    rw [coeff_map, coeff_sum_monomial_coeff_div, coeff_zero, eq_intCast,
+      ZMod.intCast_zmod_eq_zero_iff_dvd]
+    exact EuclideanDomain.dvd_div_of_mul_dvd (by rw [← pow_succ]; exact hdvd n)
+  rw [phiResidualCoeff_def, hg, map_zero]
+
 /-- **Nonvanishing of a residual coefficient.** Let `φ` be monic and `a` of degree below `φ`. If
 the coefficient valuation of `a` is exactly `N`, then the residual coefficient of `a` at `N` is
 not zero. -/
@@ -312,6 +337,16 @@ theorem coeff_phiResidualPolynomial_of_le (p : ℕ) (φ f : ℤ[X]) (s u e h : �
 theorem coeff_phiResidualPolynomial_of_lt (p : ℕ) (φ f : ℤ[X]) (s u e h : ℕ) {d j : ℕ}
     (hj : d < j) : (phiResidualPolynomial p φ f s u e h d).coeff j = 0 := by
   simp [coeff_phiResidualPolynomial, not_le.2 hj]
+
+/-- A point strictly above the side gives a zero coefficient: for `p ≠ 1` and `j ≤ d`, if
+`u - h * j` is strictly below the coefficient valuation of `phiExpansion φ f (s + e * j)`, then
+the coefficient of the residual polynomial at `Y ^ j` is zero. -/
+theorem coeff_phiResidualPolynomial_eq_zero_of_lt {p : ℕ} (hp : p ≠ 1) (φ f : ℤ[X])
+    (s u e h : ℕ) {d j : ℕ} (hj : j ≤ d)
+    (hlt : ((u - h * j : ℕ) : WithTop ℕ) < coefficientValuation p (phiExpansion φ f (s + e * j))) :
+    (phiResidualPolynomial p φ f s u e h d).coeff j = 0 := by
+  rw [coeff_phiResidualPolynomial_of_le p φ f s u e h hj]
+  exact phiResidualCoeff_eq_zero_of_lt hp φ hlt
 
 /-- The residual polynomial has degree at most `d`. -/
 theorem natDegree_phiResidualPolynomial_le (p : ℕ) (φ f : ℤ[X]) (s u e h d : ℕ) :
