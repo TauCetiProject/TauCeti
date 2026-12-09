@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Chart
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.SemiFredholm
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Complex.RealChart
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Chart
 import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 import TauCeti.Topology.Separation.Basic
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Integral
@@ -41,7 +41,12 @@ property: finite-dimensional kernel and closed range.
   most `4 |ι| + 1` times the cylindrical weight of the pair of pants
   (`TauCeti.Floer.movingEndsWeight_le_mul_cylindricalWeight`). So the metric `ρ |dw|²` is bounded by
   the cylindrical metric `ds² + dt²` of every end, up to constants, and
-  `ρ ≥ |w - c i|⁻²`, `ρ ≥ (1 + |w|²)⁻¹` bound it from below.
+  `ρ ≥ |w - c i|⁻²`, `ρ ≥ (1 + |w|²)⁻¹` bound it from below. Beyond the height `0` of an end, `ρ⁻¹`
+  is at most the Jacobian of the end chart
+  (`TauCeti.Floer.inv_movingEndsWeight_le_det_fderiv_movingEndChart`), and far out on the ends the
+  Jacobian weights `|w|²` and `|w - c i|²` are at most constant multiples of `ρ⁻¹`
+  (`TauCeti.Floer.norm_sq_le_mul_inv_movingEndsWeight_of_two_lt_movingEndCoord_none`,
+  `TauCeti.Floer.norm_sub_sq_le_mul_inv_movingEndsWeight_of_pos_movingEndCoord_some`).
 * **Energies.** The sphere is covered by the truncation `Σ_T` and the images of the bands
   `(T, ∞) × [0, 1)` of the ends (`TauCeti.Floer.subset_preimage_puncturedSphereTruncation_union`).
   Changing variables on each band
@@ -133,6 +138,13 @@ theorem isWeight_movingEndsWeight (c : ι → ℂ) :
     · exact (continuous_const.add (he.norm.pow 2)).continuousOn.inv₀ fun z _ ↦
         (add_pos_of_pos_of_nonneg one_pos (sq_nonneg _)).ne'
   pos z _ := movingEndsWeight_pos c z
+
+/-- The inverse of the cylindrical weight is continuous on the sphere with moving input ends, the
+plane minus the centers `c i`. -/
+theorem continuousOn_inv_movingEndsWeight (c : ι → ℂ) :
+    ContinuousOn (fun z ↦ (movingEndsWeight c z)⁻¹)
+      {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} :=
+  (isWeight_movingEndsWeight c).continuousOn.inv₀ fun z _ ↦ (movingEndsWeight_pos c z).ne'
 
 /-- The cylindrical weight is at least `|w - c i|⁻²` for every center `c i`. -/
 theorem inv_norm_sub_sq_le_movingEndsWeight (i : ι) (z : ℝ × ℝ) :
@@ -245,6 +257,80 @@ theorem movingEndsWeight_le_mul_cylindricalWeight {z : ℝ × ℝ}
         gcongr
         exact movingEndsWeight_mul_norm_sq_le hz
     _ ≤ _ := by gcongr
+
+/-- **The weight on the ends.** Beyond the height `0` of an end of a sphere with moving input ends,
+of nonzero scale for an input end, the inverse of its cylindrical weight is at most the Jacobian of
+the end chart: on the input end `i`, `ρ⁻¹ ≤ |z - c i|²` and the Jacobian is `4π² |z - c i|²`; on
+the output end, `|z| ≥ 2`, so `ρ⁻¹ ≤ 1 + |z|² ≤ 2 |z|²` and the Jacobian is `4π² |z|²`. -/
+theorem inv_movingEndsWeight_le_det_fderiv_movingEndChart {e : Option ι}
+    (ha : ∀ i, e = some i → a i ≠ 0) {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) :
+    (movingEndsWeight c (movingEndChart c a e ζ))⁻¹ ≤ (fderiv ℝ (movingEndChart c a e) ζ).det := by
+  have hπ : 2 ≤ 4 * π ^ 2 := by nlinarith [Real.two_le_pi]
+  cases e with
+  | none =>
+    rw [movingEndChart_none, det_fderiv_positiveEndChart, endCenter_inf, sub_zero]
+    set z := Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)
+    have hz : ‖z‖ = 2 * Real.exp (2 * π * ζ.1) := by
+      rw [← norm_equivRealProdCLM_symm_positiveEndChart_inf ζ.1 ζ.2]
+    have hz2 : 2 ≤ ‖z‖ := by
+      rw [hz]
+      nlinarith [Real.one_le_exp (by positivity : 0 ≤ 2 * π * ζ.1)]
+    -- The weight is at least `(1 + |z|²)⁻¹`.
+    have hρ : (1 + ‖z‖ ^ 2)⁻¹ ≤ movingEndsWeight c (positiveEndChart inf ζ) := by
+      rw [movingEndsWeight_apply]
+      have := Finset.sum_nonneg fun j (_ : j ∈ Finset.univ) ↦
+        inv_nonneg.2 (sq_nonneg ‖z - c j‖)
+      linarith
+    refine (inv_le_of_inv_le₀ (by positivity) hρ).trans ?_
+    nlinarith [mul_le_mul_of_nonneg_right hπ (sq_nonneg ‖z‖)]
+  | some i =>
+    rw [movingEndChart_some, det_fderiv_realChart_add_mul_cylindricalEndLift]
+    set z := Complex.equivRealProdCLM.symm
+      (realChart (fun w ↦ c i + a i * zero.cylindricalEndLift w) ζ)
+    have hd : 0 < ‖z - c i‖ := by
+      rw [norm_equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_sub]
+      have := norm_pos_iff.2 (ha i rfl)
+      positivity
+    refine (inv_le_of_inv_le₀ (by positivity) (inv_norm_sub_sq_le_movingEndsWeight i _)).trans ?_
+    nlinarith [sq_nonneg ‖z - c i‖]
+
+/-- **The weight far out on the output end.** If every center satisfies `|c i| ≤ 2 exp (2π)`, then
+beyond the height `2` of the output end `|z| ≥ 2 |c i|` for every center, so
+`|z|² ≤ (4 |ι| + 1) ρ⁻¹` for the cylindrical weight `ρ`. -/
+theorem norm_sq_le_mul_inv_movingEndsWeight_of_two_lt_movingEndCoord_none
+    (hc : ∀ i, ‖c i‖ ≤ 2 * Real.exp (2 * π)) {z : ℝ × ℝ} (hz : 2 < movingEndCoord c a none z) :
+    ‖Complex.equivRealProdCLM.symm z‖ ^ 2 ≤
+      (4 * Fintype.card ι + 1) * (movingEndsWeight c z)⁻¹ := by
+  have hz0 := equivRealProdCLM_symm_ne_zero_of_pos_movingEndCoord_none (by linarith)
+  rw [movingEndCoord_none] at hz
+  have hz' := (lt_fst_positiveEndCoord_inf_iff hz0).1 hz
+  -- `|z| > 2 exp (4π) ≥ 4 exp (2π) ≥ 2 |c i|`.
+  have he : 2 * Real.exp (2 * π) ≤ Real.exp (2 * π * 2) := by
+    have h2 : 2 ≤ Real.exp (2 * π) := by
+      linarith [Real.add_one_le_exp (2 * π), Real.two_le_pi]
+    calc 2 * Real.exp (2 * π) ≤ Real.exp (2 * π) * Real.exp (2 * π) := by nlinarith
+      _ = Real.exp (2 * π * 2) := by rw [← Real.exp_add]; ring_nf
+  have hci (i : ι) : 2 * ‖c i‖ ≤ ‖Complex.equivRealProdCLM.symm z‖ := by linarith [hc i]
+  rw [← div_eq_mul_inv, le_div_iff₀ (movingEndsWeight_pos c z), mul_comm]
+  exact movingEndsWeight_mul_norm_sq_le hci
+
+/-- **The weight on an input end.** If the discs `|w - c j| < |a j| / 2` are pairwise disjoint,
+then beyond the height `0` of the input end `i`, `|z - c i|² ≤ K ρ⁻¹` for the cylindrical weight
+`ρ` and `K = ∑ j (|a i| / |a j|)² + |a i|² / 4`. -/
+theorem norm_sub_sq_le_mul_inv_movingEndsWeight_of_pos_movingEndCoord_some (ha : ∀ i, a i ≠ 0)
+    (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖) {i : ι} {z : ℝ × ℝ}
+    (hz : 0 < movingEndCoord c a (some i) z) :
+    ‖Complex.equivRealProdCLM.symm z - c i‖ ^ 2 ≤
+      ((∑ j, (‖a i‖ / ‖a j‖) ^ 2) + ‖a i‖ ^ 2 / 4) * (movingEndsWeight c z)⁻¹ := by
+  have hzc : Complex.equivRealProdCLM.symm z ≠ c i := fun h ↦ by
+    rw [movingEndCoord_some_eq_zero (.inr h)] at hz
+    exact hz.false
+  -- Beyond the height `0`, `|z - c i| < |a i| / 2`.
+  have hpos : ¬ movingEndCoord c a (some i) z ≤ 0 := hz.not_ge
+  rw [movingEndCoord_some_le_iff (ha i) hzc, mul_zero, neg_zero, Real.exp_zero, mul_one,
+    not_le] at hpos
+  rw [← div_eq_mul_inv, le_div_iff₀ (movingEndsWeight_pos c z), mul_comm]
+  exact movingEndsWeight_mul_norm_sub_sq_le ha hsep hzc hpos.le
 
 section Energy
 

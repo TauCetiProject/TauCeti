@@ -742,6 +742,12 @@ theorem sectionValue_gaugeTransform (u : ℂ → Circle)
     sectionValue (gaugeTransform u x) z = (u z : ℂ) * sectionValue x z := by
   apply Complex.ext <;> simp [sectionValue_apply, gaugeTransform] <;> ring
 
+/-- The linear gauge action multiplies the section of a variation by the gauge. -/
+@[simp]
+theorem sectionValue_gaugeLinearAction (u : ℂ → Circle) (y : ℂ → EuclideanSpace ℝ (Fin 4))
+    (z : ℂ) : sectionValue (gaugeLinearAction u y) z = (u z : ℂ) * sectionValue y z := by
+  apply Complex.ext <;> simp [sectionValue_apply, gaugeLinearAction_apply] <;> ring
+
 /-- A gauge transformation preserves `|α|² / 4 = x₂² + x₃²` pointwise. -/
 @[simp]
 theorem gaugeTransform_apply_two_sq_add_apply_three_sq (u : ℂ → Circle)

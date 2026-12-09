@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.Polynomial.Braid
+public import TauCeti.RepresentationTheory.KLR.Polynomial.Components
 public import TauCeti.RepresentationTheory.KLR.Polynomial.Factors
 public import TauCeti.GroupTheory.Perm.Coxeter
 public import Mathlib.Algebra.Algebra.Pi
@@ -135,6 +135,27 @@ theorem Parameters.polynomialCrossing_mul_family_iff
     · intro hf p
       rw [hf]
       ring
+
+open Classical in
+/-- A diagonal multiplication commutes with a crossing component exactly when its source
+and target coefficients are related by the corresponding variable transposition. -/
+theorem Parameters.commute_mulLeft_polynomialCrossingComponent_iff
+    (f : (σ → I) → MvPolynomial σ k) {a b : σ} (hab : a ≠ b) (i : σ → I) :
+    Commute (LinearMap.mulLeft k f) (polynomialCrossingComponent P.crossingFactor hab i) ↔
+      f (i ∘ Equiv.swap a b) = rename (Equiv.swap a b) (f i) := by
+  rw [← P.polynomialCrossing_mul_family_iff f i hab]
+  constructor
+  · intro h p
+    have he := congrArg (fun T : Module.End k ((σ → I) → MvPolynomial σ k) =>
+      T (Pi.single i p) (i ∘ Equiv.swap a b)) h.eq
+    simpa [mul_apply_eq_comp, ← Pi.single_mul_right, ← Pi.single_mul_left] using he.symm
+  · intro h
+    rw [commute_iff_eq]
+    apply LinearMap.ext
+    intro q
+    simpa only [mul_apply_eq_comp, polynomialCrossingComponent_apply,
+      LinearMap.mulLeft_apply, ← Pi.single_mul_right, Pi.mul_apply] using
+      congrArg (Pi.single (i ∘ Equiv.swap a b)) (h (q i)).symm
 
 /-- Invariant polynomial families are exactly the scalar multiplications intertwining all
 adjacent coloured crossings. This is a componentwise commutant criterion: both the source and

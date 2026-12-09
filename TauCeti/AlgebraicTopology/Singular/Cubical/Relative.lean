@@ -42,6 +42,8 @@ pairs fit into a short exact sequence.
   supported in `A` exactly when its push-forward is supported in `ι '' A`.
 * `TauCeti.NormalizedCubicalChain.supportedIn_inter`: chains supported in `A` and in `B` are
   supported in `A ∩ B`.
+* `TauCeti.NormalizedCubicalChain.mem_supportedIn_zero_iff`: a `0`-chain is supported in `A`
+  exactly when it vanishes off `A`.
 * `TauCeti.RelativeCubicalChain.boundary_boundary`: `∂ ∘ ∂ = 0` on relative chains.
 * `TauCeti.RelativeCubicalChain.map_boundary`: the relative boundary is natural.
 
@@ -213,6 +215,19 @@ theorem supportedIn_inter (A B : Set X) (n : ℕ) :
     (supportedIn_mono R Set.inter_subset_right n)) (fun g ⟨hA, hB⟩ ↦ ?_)
   rw [← restrictTo_eq_self R hA, ← restrictTo_eq_self R hB]
   exact restrictTo_restrictTo_mem R A B g
+
+/-- **A `0`-chain is supported in `A` exactly when it vanishes off `A`**, read as a formal
+combination of points (`TauCeti.NormalizedCubicalChain.zeroEquiv`). -/
+theorem mem_supportedIn_zero_iff {A : Set X} {g : NormalizedCubicalChain X R 0} :
+    g ∈ supportedIn R A 0 ↔ ∀ x ∉ A, zeroEquiv X R g x = 0 := by
+  have hrange : g ∈ supportedIn R A 0 ↔
+      zeroEquiv X R g ∈ Set.range (Finsupp.mapDomain ((↑) : A → X)) := by
+    refine ⟨fun ⟨h, hh⟩ ↦
+      ⟨zeroEquiv A R h, hh ▸ (zeroEquiv_map (f := .subtypeVal A) (c := h)).symm⟩,
+      fun ⟨h, hh⟩ ↦ ⟨(zeroEquiv A R).symm h, (zeroEquiv X R).injective ?_⟩⟩
+    rw [zeroEquiv_map, LinearEquiv.apply_symm_apply]
+    exact hh
+  rw [hrange, Finsupp.mem_range_mapDomain_iff _ Subtype.val_injective, Subtype.range_coe]
 
 end NormalizedCubicalChain
 
