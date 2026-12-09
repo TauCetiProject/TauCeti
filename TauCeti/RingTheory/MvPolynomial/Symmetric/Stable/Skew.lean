@@ -339,12 +339,8 @@ theorem skew_of_stableEsymm_comp_mulLeft_of_stableHsymm {m : ℕ} (hm : m ≠ 0)
   rw [skew_of_stableEsymm_comp_mulLeft, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
     Finset.sum_range_succ', Finset.sum_range_succ']
   -- only the terms `k = 0` and `k = 1` survive
-  rw [Finset.sum_eq_zero fun i _ => ?_, zero_add, add_comm]
-  · simp only [skew_of_stableEsymm_apply_of_stableHsymm, zero_le, le_refl, ite_true, Nat.cast_zero,
-      sub_zero]
-    rw [hsymmInt_natCast, Nat.cast_one, zero_add, Nat.sub_zero]
-  · simp only [skew_of_stableEsymm_apply_of_stableHsymm, Nat.reduceLeDiff, ite_false,
-      LinearMap.mulLeft_zero_eq_zero, LinearMap.zero_comp]
+  rw [Finset.sum_eq_zero fun i _ => ?_, zero_add, add_comm] <;>
+    simp [skew_of_stableEsymm_apply_of_stableHsymm]
 
 /-- **The commutation rule of `h_m^⊥` with multiplication by `e_n`**, the image of
 `TauCeti.SymmetricFunction.skew_of_stableEsymm_comp_mulLeft_of_stableHsymm` under `ω`: for
@@ -358,12 +354,8 @@ theorem skew_of_stableHsymm_comp_mulLeft_of_stableEsymm {m : ℕ} (hm : m ≠ 0)
   rw [skew_of_stableHsymm_comp_mulLeft, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
     Finset.sum_range_succ', Finset.sum_range_succ']
   -- only the terms `k = 0` and `k = 1` survive
-  rw [Finset.sum_eq_zero fun i _ => ?_, zero_add, add_comm]
-  · simp only [skew_of_stableHsymm_apply_of_stableEsymm, zero_le, le_refl, ite_true, Nat.cast_zero,
-      sub_zero]
-    rw [esymmInt_natCast, Nat.cast_one, zero_add, Nat.sub_zero]
-  · simp only [skew_of_stableHsymm_apply_of_stableEsymm, Nat.reduceLeDiff, ite_false,
-      LinearMap.mulLeft_zero_eq_zero, LinearMap.zero_comp]
+  rw [Finset.sum_eq_zero fun i _ => ?_, zero_add, add_comm] <;>
+    simp [skew_of_stableHsymm_apply_of_stableEsymm]
 
 /-! ### Skewing the monomial symmetric functions -/
 

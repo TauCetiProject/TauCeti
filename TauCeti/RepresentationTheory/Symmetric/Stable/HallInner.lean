@@ -148,11 +148,9 @@ theorem skew_of_stablePsum_apply_psumAlgHom (hn : n ≠ 0) (q : MvPolynomial ℕ
       Pi.single_apply]
     by_cases h : n = r + 1
     · subst h
-      simp only [Nat.add_sub_cancel, ite_true, smul_eq_mul, mul_one, map_add, map_mul, psumAlgHom_X,
-        nsmul_eq_mul]
+      simp [psumAlgHom_X, nsmul_eq_mul]
       ring
-    · simp only [h, show r ≠ n - 1 by omega, ite_false, smul_eq_mul, mul_zero, zero_add, add_zero,
-        map_mul, psumAlgHom_X, nsmul_eq_mul]
+    · simp [h, show r ≠ n - 1 by omega, psumAlgHom_X, nsmul_eq_mul]
       ring
 
 /-- **Over a `ℚ`-algebra, `p_n^⊥` is `n ∂/∂X_(n - 1)` in the power-sum presentation**: under
