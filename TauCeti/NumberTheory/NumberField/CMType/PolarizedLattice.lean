@@ -34,7 +34,9 @@ complex torus `ℂ^Φ / Φ(I)` attached to a lattice `I ⊆ E`.
 
 **Polarized CM lattice data** of type `Φ` for a subring `O ⊆ E` consist of a full `ℤ`-lattice
 `I ⊆ E` stable under `O`, and an element `ξ` with `conj ξ = -ξ`, `Im φ(ξ) > 0` for `φ ∈ Φ`, and
-`E_ξ(I, I) ⊆ ℤ` (`TauCeti.CMType.PolarizedLattice`). Integrality says that `I` lies in its dual
+`E_ξ(I, I) ⊆ ℤ` (`TauCeti.CMType.PolarizedLattice`). The datum also records that the star
+operation of `E` is complex conjugation at every complex embedding, `φ(conj x) = conj φ(x)`, which
+is what makes `E_ξ` positive. Integrality says that `I` lies in its dual
 lattice `I^# = {x | E_ξ(x, I) ⊆ ℤ}`, Mathlib's `LinearMap.BilinForm.dualSubmodule`. The datum is
 *principal* when `I = I^#`. Multiplication by a unit `u` carries `(I, ξ)` to `(u I, ξ / (u conj u))`
 without changing the form, `E_{ξ / (u conj u)}(u x, u y) = E_ξ(x, y)`
@@ -247,14 +249,17 @@ section PolarizedLattice
 
 variable {E : Type*} [CommRing E] [StarRing E] [Algebra ℚ E]
 
-/-- **Polarized CM lattice data** of type `Φ` for a subring `O` of a CM algebra `E`: a full
-`ℤ`-lattice `I ⊆ E` stable under `O`, and an element `ξ` with `conj ξ = -ξ` and `Im φ(ξ) > 0` for
-every `φ ∈ Φ`, such that the trace Riemann form `E_ξ(x, y) = Tr_{E/ℚ}(ξ x conj y)` is integral
-on `I`. Integrality says that `I` lies in its dual lattice `I^#` for `E_ξ`. For a CM algebra the
-sign conditions make `E_ξ` a Riemann form on the complex torus `ℂ^Φ / Φ(I)`
+/-- **Polarized CM lattice data** of type `Φ` for a subring `O` of a CM algebra `E`, whose star
+operation is complex conjugation at every complex embedding: a full `ℤ`-lattice `I ⊆ E` stable
+under `O`, and an element `ξ` with `conj ξ = -ξ` and `Im φ(ξ) > 0` for every `φ ∈ Φ`, such that the
+trace Riemann form `E_ξ(x, y) = Tr_{E/ℚ}(ξ x conj y)` is integral on `I`. Integrality says that
+`I` lies in its dual lattice `I^#` for `E_ξ`. For a CM algebra the sign conditions make `E_ξ` a
+Riemann form on the complex torus `ℂ^Φ / Φ(I)`
 (`TauCeti.CMType.PolarizedLattice.baseChange_traceRiemannForm_pos`). -/
 @[ext]
 structure PolarizedLattice (Φ : CMType E) (O : Subring E) where
+  /-- The star operation of `E` is complex conjugation at every complex embedding. -/
+  map_star : ∀ (φ : E →+* ℂ) (x : E), φ (star x) = conj (φ x)
   /-- The lattice `I ⊆ E`. -/
   lattice : Submodule ℤ E
   /-- The lattice is full: finitely generated, with `ℚ`-span `E`. -/
@@ -285,10 +290,10 @@ theorem traceRiemannForm_self (x : E) : traceRiemannForm D.ξ x x = 0 :=
 
 /-- **The polarization is positive**: the real scalar extension of `E_ξ` satisfies
 `E_ξ(u, J u) > 0` for `u ≠ 0`, where `J` is the complex structure of `Φ`. -/
-theorem baseChange_traceRiemannForm_pos [Module.Finite ℚ E] [IsReduced E]
-    (hstar : ∀ (φ : E →+* ℂ) (x : E), φ (star x) = conj (φ x)) {u : ℝ ⊗[ℚ] E} (hu : u ≠ 0) :
+theorem baseChange_traceRiemannForm_pos [Module.Finite ℚ E] [IsReduced E] {u : ℝ ⊗[ℚ] E}
+    (hu : u ≠ 0) :
     0 < (traceRiemannForm D.ξ).baseChange ℝ u (Φ.complexScalarHom Complex.I * u) :=
-  (forall_pos_baseChange_traceRiemannForm_iff Φ hstar D.ξ).mpr D.im_pos u hu
+  (forall_pos_baseChange_traceRiemannForm_iff Φ D.map_star D.ξ).mpr D.im_pos u hu
 
 /-- Polarized CM lattice data are **principal** when the lattice is its own dual for the Riemann
 form, `I = I^#`; equivalently, the polarization of `ℂ^Φ / Φ(I)` is principal. -/
@@ -350,8 +355,8 @@ theorem dualSubmodule_homothety (ξ : E) (u : Eˣ) (I : Submodule ℤ E) :
 `(u I, ξ / (u conj u))`. It preserves the Riemann form,
 `E_{ξ / (u conj u)}(u x, u y) = E_ξ(x, y)` (`traceRiemannForm_homothety_mul_mul`), and polarized
 CM lattice data are considered up to these homotheties. -/
-noncomputable def homothety (hstar : ∀ (φ : E →+* ℂ) (x : E), φ (star x) = conj (φ x))
-    (u : Eˣ) (D : PolarizedLattice Φ O) : PolarizedLattice Φ O where
+noncomputable def homothety (u : Eˣ) (D : PolarizedLattice Φ O) : PolarizedLattice Φ O where
+  map_star := D.map_star
   lattice := u • D.lattice
   isFullLattice := have := D.isFullLattice; Submodule.IsFullLattice.pointwise_smul D.lattice u
   mul_mem a ha x hx := by
@@ -364,41 +369,39 @@ noncomputable def homothety (hstar : ∀ (φ : E →+* ℂ) (x : E), φ (star x)
     ring
   im_pos φ hφ := by
     have hne : φ (↑u⁻¹ : E) ≠ 0 := ((u⁻¹).isUnit.map φ).ne_zero
-    rw [map_mul, map_mul, hstar, mul_assoc, Complex.mul_conj, Complex.im_mul_ofReal]
+    rw [map_mul, map_mul, D.map_star, mul_assoc, Complex.mul_conj, Complex.im_mul_ofReal]
     exact mul_pos (D.im_pos φ hφ) (Complex.normSq_pos.mpr hne)
   le_dualSubmodule x hx := by
     rw [dualSubmodule_homothety, mem_units_smul_iff]
     exact D.le_dualSubmodule (mem_units_smul_iff.mp hx)
 
-variable (hstar : ∀ (φ : E →+* ℂ) (x : E), φ (star x) = conj (φ x))
-
 @[simp]
-theorem lattice_homothety (u : Eˣ) : (D.homothety hstar u).lattice = u • D.lattice :=
+theorem lattice_homothety (u : Eˣ) : (D.homothety u).lattice = u • D.lattice :=
   (rfl)
 
 @[simp]
-theorem ξ_homothety (u : Eˣ) : (D.homothety hstar u).ξ = D.ξ * ↑u⁻¹ * star (↑u⁻¹ : E) :=
+theorem ξ_homothety (u : Eˣ) : (D.homothety u).ξ = D.ξ * ↑u⁻¹ * star (↑u⁻¹ : E) :=
   (rfl)
 
 @[simp]
-theorem homothety_one : D.homothety hstar 1 = D := by
+theorem homothety_one : D.homothety 1 = D := by
   ext <;> simp
 
 theorem homothety_mul (u v : Eˣ) :
-    D.homothety hstar (u * v) = (D.homothety hstar v).homothety hstar u := by
+    D.homothety (u * v) = (D.homothety v).homothety u := by
   ext x
   · simp [mul_smul]
   · simp only [ξ_homothety, mul_inv_rev, Units.val_mul, star_mul']
     ring
 
 @[simp]
-theorem homothety_inv_homothety (u : Eˣ) : (D.homothety hstar u).homothety hstar u⁻¹ = D := by
+theorem homothety_inv_homothety (u : Eˣ) : (D.homothety u).homothety u⁻¹ = D := by
   rw [← homothety_mul, inv_mul_cancel, homothety_one]
 
 /-- **Homothety preserves principality**: `(u I, ξ / (u conj u))` is principal exactly when `(I, ξ)`
 is, since the dual lattice of `u I` is `u I^#`. -/
 @[simp]
-theorem isPrincipal_homothety_iff (u : Eˣ) : (D.homothety hstar u).IsPrincipal ↔ D.IsPrincipal := by
+theorem isPrincipal_homothety_iff (u : Eˣ) : (D.homothety u).IsPrincipal ↔ D.IsPrincipal := by
   simp only [IsPrincipal, lattice_homothety, ξ_homothety, dualSubmodule_homothety]
   exact smul_left_cancel_iff u
 

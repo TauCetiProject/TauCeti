@@ -173,6 +173,7 @@ theorem traceRiemannForm_mem_one_of_mem_gaussianIntegers {x y : K}
 /-- **The Gaussian polarized CM lattice** `(ℤ[i], i / 2)` of type `{i ↦ I}` for the order
 `ℤ[i]`. -/
 noncomputable def gaussianLattice : CMType.PolarizedLattice Φ gaussianOrder where
+  map_star := map_star
   lattice := gaussianIntegers
   isFullLattice := isFullLattice_gaussianIntegers
   mul_mem _ ha _ hx := mul_mem_gaussianIntegers ha hx
@@ -231,14 +232,14 @@ noncomputable abbrev two : Kˣ := Units.mk0 2 two_ne_zero
 
 /-- **The Check that `(ℤ[i], i / 2)` is equivalent to `(2 ℤ[i], i / 8)`**: the homothety by `2`
 divides the parameter by `2 · conj 2 = 4`. -/
-theorem ξ_homothety_two : (gaussianLattice.homothety map_star two).ξ = 8⁻¹ * ζ := by
+theorem ξ_homothety_two : (gaussianLattice.homothety two).ξ = 8⁻¹ * ζ := by
   simp only [CMType.PolarizedLattice.ξ_homothety, ξ_gaussianLattice, Units.val_inv_eq_inv_val,
     Units.val_mk0, star_inv₀, star_ofNat]
   ring
 
 /-- The scaled datum `(2 ℤ[i], i / 8)` is again principal. -/
-theorem isPrincipal_homothety_two : (gaussianLattice.homothety map_star two).IsPrincipal :=
-  (CMType.PolarizedLattice.isPrincipal_homothety_iff _ _ _).mpr isPrincipal_gaussianLattice
+theorem isPrincipal_homothety_two : (gaussianLattice.homothety two).IsPrincipal :=
+  (CMType.PolarizedLattice.isPrincipal_homothety_iff _ _).mpr isPrincipal_gaussianLattice
 
 /-- **The Check that the homothety must rescale `ξ`**: on the scaled lattice `2 ℤ[i]`,
 `E_{i/8}(2, 2i) = 1`, while keeping the parameter `i / 2` gives `E_{i/2}(2, 2i) = 4`. -/
