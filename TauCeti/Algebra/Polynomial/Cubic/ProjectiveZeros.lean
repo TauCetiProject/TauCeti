@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.CubicDiscriminant
 public import Mathlib.Algebra.Polynomial.Homogenize
 public import Mathlib.LinearAlgebra.Projectivization.Basic
+import Mathlib.LinearAlgebra.Projectivization.Cardinality
 
 /-!
 # Projective zeros of a binary cubic form
@@ -21,9 +22,9 @@ depends only on the line through that vector, so `f` has a well-defined set of z
 
 The leading coefficient is allowed to vanish, in which case the point `(1 : 0)` is a zero. The zero
 form vanishes on the whole projective line (`Cubic.projectiveZeros_zero`); for a finite field
-`𝔽_q` it therefore has `q + 1` zeros. For `K = 𝔽_p` and an integral form reduced modulo `p`, the
-number of these zeros is the quantity `ω_p(f)` of Bhargava, Shankar and Tsimerman, which counts
-the subrings of index `p` of the cubic ring of `f`.
+`𝔽_q` it therefore has `q + 1` zeros (`Cubic.card_projectiveZeros_zero`). For `K = 𝔽_p` and an
+integral form reduced modulo `p`, the number of these zeros is the quantity `ω_p(f)` of Bhargava,
+Shankar and Tsimerman, which counts the subrings of index `p` of the cubic ring of `f`.
 
 ## Main definitions
 
@@ -35,6 +36,8 @@ the subrings of index `p` of the cubic ring of `f`.
   form vanishes at `v`.
 * `Cubic.mem_projectiveZeros_iff_eval_rep`: membership can be tested on the chosen representative.
 * `Cubic.projectiveZeros_zero`: every point is a zero of the zero form.
+* `Cubic.card_projectiveZeros_zero`: over a finite field with `q` elements, the zero form has
+  `q + 1` projective zeros.
 
 ## References
 
@@ -84,5 +87,12 @@ theorem mem_projectiveZeros_iff_eval_rep (x : ℙ K (Fin 2 → K)) :
 @[simp]
 theorem projectiveZeros_zero : (0 : Cubic K).projectiveZeros = Set.univ :=
   Set.eq_univ_of_forall fun _ _ _ ↦ by simp [Cubic.zero]
+
+/-- Over a finite field with `q` elements, the zero form has `q + 1` projective zeros, the points
+of `ℙ¹(𝔽_q)`. -/
+theorem card_projectiveZeros_zero [Finite K] :
+    Nat.card (0 : Cubic K).projectiveZeros = Nat.card K + 1 := by
+  rw [projectiveZeros_zero, Nat.card_univ]
+  exact Projectivization.card_of_finrank_two K _ (Module.finrank_fin_fun K)
 
 end Cubic

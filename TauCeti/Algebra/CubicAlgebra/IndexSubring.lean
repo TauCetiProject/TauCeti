@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.Index
 public import TauCeti.Algebra.CubicAlgebra.Basic
 public import TauCeti.Algebra.Polynomial.Cubic.ProjectiveZeros
 import Mathlib.FieldTheory.Finiteness
+import TauCeti.Algebra.Algebra.Subalgebra.ZMod
 import TauCeti.Algebra.CubicAlgebra.IndexForm
 import TauCeti.Algebra.Polynomial.Cubic.Basic
 import TauCeti.RingTheory.CubicRing.Subalgebra
@@ -25,7 +26,8 @@ zeros of the index form of the normal basis `⟨1, -ω, -θ⟩`, which is `f` it
 (`Module.Basis.finrankTwoSubalgebraEquiv`, `Cubic.CubicAlgebra.indexForm_negBasis`). Hence the
 subrings of index `p` of `R(f)` correspond to the zeros of `f` modulo `p` on `ℙ¹(𝔽_p)`, and the
 number of subrings of index `p` is the number `ω_p(f)` of these zeros. When `f ≡ 0 (mod p)` every
-point is a zero, and `R(f)` has `p + 1` subrings of index `p`.
+point is a zero, and `R(f)` has `p + 1` subrings of index `p`
+(`Cubic.CubicAlgebra.card_subring_index_of_map_eq_zero`).
 
 The subring attached to a zero `(x : y)`, for any integers `x, y` reducing to it, is the preimage
 of `𝔽_p + 𝔽_p (x ω + y θ)` under reduction modulo `p`
@@ -45,6 +47,8 @@ kernel `p R(f)`, this preimage is `ℤ + ℤ (x ω + y θ) + p R(f)`.
   is the preimage of `𝔽_p + 𝔽_p (x ω + y θ)` under reduction modulo `p`.
 * `Cubic.CubicAlgebra.card_subring_index_eq_card_projectiveZeros`: the number of subrings of index
   `p` of `R(f)` is the number of projective zeros of `f` modulo `p`.
+* `Cubic.CubicAlgebra.card_subring_index_of_map_eq_zero`: when `f ≡ 0 (mod p)`, `R(f)` has
+  `p + 1` subrings of index `p`.
 
 ## References
 
@@ -116,44 +120,31 @@ private theorem index_comap_mapRingHom
     (f := (mapRingHom (Int.castRingHom (ZMod p)) P).toAddMonoidHom)
     (mapRingHom_surjective _ ZMod.intCast_surjective)
 
-/-- The image of a subring of `R(f)` in the cubic algebra of `f` modulo `p`, as a subalgebra over
-`ZMod p`: it contains the image of every natural number, hence every element of `ZMod p`. -/
-private def mapSubalgebra (S : Subring P.CubicAlgebra) :
-    Subalgebra (ZMod p) (P.map (Int.castRingHom (ZMod p))).CubicAlgebra :=
-  { S.map (mapRingHom (Int.castRingHom (ZMod p)) P) with
-    algebraMap_mem' r := by
-      rw [← ZMod.natCast_zmod_val r, map_natCast]
-      exact natCast_mem (S.map (mapRingHom (Int.castRingHom (ZMod p)) P)) _ }
-
-/-- As a subring, `mapSubalgebra S` is the image of `S`. -/
-private theorem toSubring_mapSubalgebra (S : Subring P.CubicAlgebra) :
-    (mapSubalgebra (p := p) S).toSubring = S.map (mapRingHom (Int.castRingHom (ZMod p)) P) :=
-  rfl
-
 /-- Reduction modulo `p` matches the subrings of index `p` of `R(f)` with the two-dimensional
 subalgebras of the cubic algebra of `f` modulo `p`. -/
 private noncomputable def subringIndexEquivSubalgebra (P : Cubic ℤ) (p : ℕ) [Fact p.Prime] :
     {S : Subring P.CubicAlgebra // S.toAddSubgroup.index = p} ≃
       {T : Subalgebra (ZMod p) (P.map (Int.castRingHom (ZMod p))).CubicAlgebra //
         finrank (ZMod p) T = 2} where
-  toFun S := ⟨mapSubalgebra S.val, by
-    rw [← index_eq_iff_finrank_eq_two, toSubring_mapSubalgebra, ← index_comap_mapRingHom,
+  toFun S := ⟨(S.val.map (mapRingHom (Int.castRingHom (ZMod p)) P)).toZModSubalgebra p, by
+    rw [← index_eq_iff_finrank_eq_two, Subring.toSubring_toZModSubalgebra, ← index_comap_mapRingHom,
       comap_map_mapRingHom S.property, S.property]⟩
   invFun T := ⟨T.val.toSubring.comap (mapRingHom (Int.castRingHom (ZMod p)) P), by
     rw [index_comap_mapRingHom]
     exact (index_eq_iff_finrank_eq_two _).2 T.property⟩
   left_inv S := Subtype.ext <| by
     dsimp only
-    rw [toSubring_mapSubalgebra, comap_map_mapRingHom S.property]
+    rw [Subring.toSubring_toZModSubalgebra, comap_map_mapRingHom S.property]
   right_inv T := Subtype.ext <| Subalgebra.toSubring_injective <| by
     dsimp only
-    rw [toSubring_mapSubalgebra]
+    rw [Subring.toSubring_toZModSubalgebra]
     exact Subring.map_comap_eq_self_of_surjective
       (mapRingHom_surjective _ ZMod.intCast_surjective) _
 
 private theorem coe_subringIndexEquivSubalgebra
     (S : {S : Subring P.CubicAlgebra // S.toAddSubgroup.index = p}) :
-    (subringIndexEquivSubalgebra P p S).val = mapSubalgebra S.val :=
+    (subringIndexEquivSubalgebra P p S).val =
+      (S.val.map (mapRingHom (Int.castRingHom (ZMod p)) P)).toZModSubalgebra p :=
   rfl
 
 private theorem coe_subringIndexEquivSubalgebra_symm
@@ -167,7 +158,7 @@ private theorem mapRingHom_mem_subringIndexEquivSubalgebra_iff
     (S : {S : Subring P.CubicAlgebra // S.toAddSubgroup.index = p}) (z : P.CubicAlgebra) :
     mapRingHom (Int.castRingHom (ZMod p)) P z ∈ (subringIndexEquivSubalgebra P p S).val ↔
       z ∈ S.val := by
-  rw [coe_subringIndexEquivSubalgebra, ← Subalgebra.mem_toSubring, toSubring_mapSubalgebra,
+  rw [coe_subringIndexEquivSubalgebra, Subring.mem_toZModSubalgebra,
     ← Subring.mem_comap, comap_map_mapRingHom S.property]
 
 /-- The vector of the normal basis attached to the reduction of `(x, y)` is the reduction of
@@ -228,6 +219,12 @@ theorem card_subring_index_eq_card_projectiveZeros (P : Cubic ℤ) (p : ℕ) [Fa
     Nat.card {S : Subring P.CubicAlgebra // S.toAddSubgroup.index = p} =
       Nat.card (P.map (Int.castRingHom (ZMod p))).projectiveZeros :=
   Nat.card_congr (subringIndexEquiv P p)
+
+/-- When `f ≡ 0 (mod p)`, every point of `ℙ¹(𝔽_p)` is a zero of `f` modulo `p`, so the cubic ring
+`R(f)` has `p + 1` subrings of index `p`. -/
+theorem card_subring_index_of_map_eq_zero (hP : P.map (Int.castRingHom (ZMod p)) = 0) :
+    Nat.card {S : Subring P.CubicAlgebra // S.toAddSubgroup.index = p} = p + 1 := by
+  rw [card_subring_index_eq_card_projectiveZeros, hP, card_projectiveZeros_zero, Nat.card_zmod]
 
 section Examples
 
