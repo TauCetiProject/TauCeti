@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Polarization.Linear.Basic
 public import TauCeti.Geometry.Symplectic.Polarization.Section
 public import TauCeti.Geometry.Symplectic.Prequantization.StrongDualCotangent
 import TauCeti.Analysis.Calculus.FDeriv.Prod
@@ -42,7 +41,6 @@ commutation relation, are in `TauCeti.Geometry.Symplectic.Prequantization.Strong
 
 ## Main declarations
 
-* `TauCeti.isRealPolarization_strongDualCotangentFiber`: the vertical polarization.
 * `TauCeti.isPolarizedSection_strongDualCotangentFiber_iff`,
   `TauCeti.mem_complexPolarizedSections_strongDualCotangentFiber_iff` and
   `TauCeti.contDiff_and_isPolarizedSection_strongDualCotangentFiber_iff`: polarized sections are
