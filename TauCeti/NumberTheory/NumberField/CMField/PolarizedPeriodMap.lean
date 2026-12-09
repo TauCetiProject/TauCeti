@@ -392,26 +392,6 @@ theorem dualSubmodule_periodLattice :
   rw [← inf_of_le_left x.dualSubmodule_periodLattice_le_latticeOver_top,
     x.dualSubmodule_periodLattice_inf_latticeOver_top]
 
-/-- `E_B (a, l)` is an integer for `a` in the dual of a subgroup `L ⊆ V` for `E_B` and `l ∈ L`; for
-instance for `a ∈ Λ_T` and `l ∈ Λ_0`, or `a, l ∈ Λ_Λ`. -/
-theorem exists_riemannForm_eq_intCast_of_mem_dualSubmodule {L : Submodule ℤ V} {a l : V}
-    (ha : a ∈ x.form.riemannForm.dualSubmodule L) (hl : l ∈ L) :
-    ∃ k : ℤ, x.form.riemannForm a l = k := by
-  obtain ⟨k, hk⟩ := Submodule.mem_one.mp (ha l hl)
-  exact ⟨k, by simpa using hk.symm⟩
-
-/-- For `w` in the dual of a subgroup `L ⊆ V` for `E_B`, `exp (2πi E_B (a, w))` only depends on `a`
-modulo `L`; for instance for `w ∈ Λ_T` and `L = Λ_0`. -/
-theorem circleExp_riemannForm_eq_of_sub_mem {L : Submodule ℤ V} {a a' w : V}
-    (hw : w ∈ x.form.riemannForm.dualSubmodule L) (h : a - a' ∈ L) :
-    Circle.exp (2 * π * x.form.riemannForm a w) = Circle.exp (2 * π * x.form.riemannForm a' w) := by
-  obtain ⟨k, hk⟩ := exists_riemannForm_eq_intCast_of_mem_dualSubmodule hw h
-  have h' : x.form.riemannForm a w = x.form.riemannForm a' w + ↑(-k) := by
-    rw [Int.cast_neg, ← hk, ContinuousLinearMap.riemannForm_swap x.form (a - a') w, neg_neg,
-      map_sub, LinearMap.sub_apply]
-    ring
-  rw [h', mul_add, Circle.exp_add, Circle.exp_two_pi_mul_int, mul_one]
-
 variable (x) in
 /-- **Duality of the lattices over torsion classes**, for `S'` the annihilator of `S` for the
 pairing `(y, w) ↦ ψ_f (ξ wᴴ y)`: the dual of `Λ_S` for the Riemann form of `B` is `Λ_{S'}`. Its
@@ -542,8 +522,9 @@ variable (x) in
 theorem exists_riemannForm_scalarAction_rescaledBeta_eq_intCast {l m : V}
     (hl : l ∈ x.latticeOver D.lagrangian) (hm : m ∈ x.latticeOver D.lagrangian) :
     ∃ k : ℤ, x.form.riemannForm (x.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta) l) m = k :=
-  exists_riemannForm_eq_intCast_of_mem_dualSubmodule (x.dualSubmodule_latticeOver_lagrangian.ge
-    (x.scalarAction_rescaledBeta_mem_latticeOver D.lagrangian_le_dualTorsion hl)) hm
+  LinearMap.BilinForm.exists_apply_eq_intCast_of_mem_dualSubmodule
+    (x.dualSubmodule_latticeOver_lagrangian.ge
+      (x.scalarAction_rescaledBeta_mem_latticeOver D.lagrangian_le_dualTorsion hl)) hm
 
 /-- **The congruence of `E_B (a, β₁ u)`**: for `a, u ∈ Λ_T`, `E_B (a, β₁ u)` is congruent to
 `-⌊#T / 2⌋ E_B (a, u)` modulo `ℤ`, as `β₁ u = β (#T u) - ⌊#T / 2⌋ u` with `β (#T u) ∈ Λ_0`. -/
@@ -551,7 +532,7 @@ theorem exists_riemannForm_scalarAction_rescaledBeta_eq {a u : V}
     (ha : a ∈ x.latticeOver D.dualTorsion) (hu : u ∈ x.latticeOver D.dualTorsion) :
     ∃ k : ℤ, x.form.riemannForm a (x.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta) u) =
       k - (Nat.card D.dualTorsion / 2 : ℕ) * x.form.riemannForm a u := by
-  obtain ⟨k, hk⟩ := exists_riemannForm_eq_intCast_of_mem_dualSubmodule
+  obtain ⟨k, hk⟩ := LinearMap.BilinForm.exists_apply_eq_intCast_of_mem_dualSubmodule
     (x.latticeOver_le_dualSubmodule_periodLattice le_rfl ha)
     (x.scalarAction_mem_periodLattice D.beta (x.natCard_nsmul_mem_periodLattice hu))
   refine ⟨k, ?_⟩
@@ -589,6 +570,18 @@ theorem form_appellHumbertData : (x.appellHumbertData L hL).form = x.form :=
 theorem riemannForm_appellHumbertData :
     (x.appellHumbertData L hL).riemannForm = x.form.riemannForm := by
   rw [AppellHumbertData.riemannForm_eq_form_riemannForm, form_appellHumbertData]
+
+/-- `β₁` is an adjoint half for the Riemann form of `(B, χ_D)`:
+`E_B (β₁ u, w) + E_B (u, β₁ w) = E_B (u, w)`, the hypothesis of the Heisenberg law for the
+normalised translations of `(B, χ_D)` and `β₁`. -/
+theorem riemannForm_appellHumbertData_scalarAction_rescaledBeta_add_eq_self (u w : V) :
+    (x.appellHumbertData L hL).riemannForm
+          (x.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta) u) w +
+        (x.appellHumbertData L hL).riemannForm u
+          (x.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta) w) =
+      (x.appellHumbertData L hL).riemannForm u w := by
+  rw [riemannForm_appellHumbertData]
+  exact x.riemannForm_scalarAction_rescaledBeta_add_eq_self u w
 
 /-- The semicharacter of `(B, χ_D)` is `χ_D (l) = exp (πi E_B (β₁ l, l))`. By definition it is the
 canonical multiplier `exp (πi E_B (l, β₁ l))`; the two agree, as `E_B (β₁ l, l)` is an integer. -/
@@ -631,13 +624,6 @@ theorem isPositive_appellHumbertData : (x.appellHumbertData L hL).IsPositive := 
 theorem restrict_appellHumbertData (h : K ≤ L) :
     (x.appellHumbertData L hL).restrict h = x.appellHumbertData K (h.trans hL) :=
   AppellHumbertData.restrict_ofCanonicalSemichar ..
-
-/-- A theta function of `(B, χ_D)` for a subgroup `L ⊆ Λ_Λ` is a theta function of `(B, χ_D)`
-for every subgroup `K ⊆ L`; for instance a theta function for `Λ_Λ` is one for `Λ_0`. -/
-theorem thetaSpace_appellHumbertData_le (h : K ≤ L) :
-    (x.appellHumbertData L hL).thetaSpace ≤ (x.appellHumbertData K (h.trans hL)).thetaSpace := by
-  rw [← restrict_appellHumbertData hL h]
-  exact AppellHumbertData.thetaSpace_le_thetaSpace_restrict _ h
 
 variable (x) in
 /-- **The theta functions of `(B, χ_D)` for `Λ_Λ` form a line**, as `Λ_Λ` is a full lattice that is

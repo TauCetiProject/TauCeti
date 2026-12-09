@@ -383,7 +383,7 @@ theorem normalizedTranslate_eq_of_sub_mem_of_mem_thetaSpace {a y : V}
     ((LinearMap.BilinForm.mem_dualSubmodule _).mpr fun l hl ↦ by
       rw [h.riemannForm_apply_map]
       exact ha _ (h.map_mem (star β) hl))
-    hy (h.mem_thetaSpace_appellHumbertData_iff.mp hs).2
+    hy ((h.mem_thetaSpace_appellHumbertData_iff.mp hs).2 ⟨y - a, hy⟩)
 
 section TranslateSums
 

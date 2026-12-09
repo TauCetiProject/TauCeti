@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.PolarizedPeriodMap
+import TauCeti.Algebra.Group.AddChar.Order
 
 /-!
 # Theta coordinates of a polarized period map and the theta law
@@ -22,24 +23,26 @@ with class `[y_t]_g = t`. Two period points `Q y`, `Q z` differ by a vector of `
 `[y]_g = [z]_g`, so `Q y - a_t ∈ Λ_0` whenever `[y]_g = t`, and `t ↦ a_t` is additive modulo `Λ_0`.
 The dual of `Λ_0` for `E_B` is `Λ_T`, so `E_B (a, l)` is an integer for `a ∈ Λ_T` and `l ∈ Λ_0`,
 and `exp (2πi E_B (a, w))` for `w ∈ Λ_T` only depends on `a` modulo `Λ_0`
-(`TauCeti.PolarizedPeriodMap.circleExp_riemannForm_eq_of_sub_mem`).
+(`ContinuousLinearMap.circleExp_riemannForm_eq_of_sub_mem`).
 
 **The character `c_u`.** For `u ∈ Λ_T`, `t ↦ c_u (t) = exp (2πi E_B (a_t, b u))` is a character of
 `T` (`TauCeti.PolarizedPeriodMap.bicharacter`), since `b u ∈ Λ_T`. Writing
 `b u = β (#T u) - ⌊#T / 2⌋ u` with `β (#T u) ∈ Λ_0` shows `E_B (a, b u) ≡ -⌊#T / 2⌋ E_B (a, u)`
 modulo `ℤ` for `a ∈ Λ_T`
 (`TauCeti.PolarizedPeriodMap.exists_riemannForm_scalarAction_rescaledBeta_eq`), which gives the
-symmetry `c_{a_s} (-t) = c_{a_t} (s)`. As `#T Λ_T ⊆ Λ_0`,
-the values of `c_u` and `exp (πi E_B (u, b u))` are roots of unity.
+symmetry `c_{a_s} (-t) = c_{a_t} (s)`. In `u`, `c_u` only depends on `u` modulo `Λ_0` and is
+multiplicative. The values of `c_u` are `#T`-th roots of unity, as for every character of `T`, and
+`exp (πi E_B (u, b u))` is a `2 #T`-th root of unity, as `#T Λ_T ⊆ Λ_0`.
 
 **Theta coordinates.** Let `ϑ` be a theta function of `(B, χ_D)` for `Λ_0`, for instance a
 generator of the line of theta functions for `Λ_Λ`
-(`TauCeti.PolarizedPeriodMap.finrank_thetaSpace_appellHumbertData_lagrangian`). The *theta
+(`TauCeti.PolarizedPeriodMap.finrank_thetaSpace_appellHumbertData_lagrangian`), which is a theta
+function for `Λ_0` (`TauCeti.AppellHumbertData.thetaSpace_le_thetaSpace_restrict`). The *theta
 coordinate* at `t ∈ T` is `θ_t = N_{a_t} ϑ` (`TauCeti.PolarizedPeriodMap.thetaCoord`). By the
 Heisenberg law `N_u N_v = exp (2πi E_B (v, b u)) N_{u + v}` and the integrality above:
 
 * `θ_t = N_{Q y} ϑ` for every `y ∈ Eⁿ` representing `t`, so `θ_t` does not depend on the choice
-  of `y_t`;
+  of `y_t`, and `θ_0 = ϑ`;
 * `θ_t` is again a theta function of `(B, χ_D)` for `Λ_0`, nonzero if `ϑ` is;
 * if `ϑ` is a theta function for `Λ_Λ`, then `θ_s = ϑ = θ_0` for `s ∈ Λ`;
 * (*theta law*) for `y ∈ Eⁿ` with `[y]_g = s ∈ T` and `u = Q y`,
@@ -55,11 +58,14 @@ Heisenberg law `N_u N_v = exp (2πi E_B (v, b u)) N_{u + v}` and the integrality
 ## Main results
 
 * `TauCeti.PolarizedPeriodMap.bicharacter_apply_neg`: `c_{a_s} (-t) = c_{a_t} (s)`.
+* `TauCeti.PolarizedPeriodMap.bicharacter_congr`, `TauCeti.PolarizedPeriodMap.bicharacter_zero`,
+  `TauCeti.PolarizedPeriodMap.bicharacter_add`: `c_u` depends on `u` modulo `Λ_0`, `c_0 = 1` and
+  `c_{u + v} = c_u c_v`.
 * `TauCeti.PolarizedPeriodMap.bicharacter_apply_pow_natCard_eq_one`,
   `TauCeti.PolarizedPeriodMap.circleExp_pi_mul_riemannForm_pow_eq_one`: the factors of the theta
   law are roots of unity.
 * `TauCeti.PolarizedPeriodMap.thetaCoord_eq_normalizedTranslate`: `θ_t = N_{Q y} ϑ` for every
-  representative `y` of `t`.
+  representative `y` of `t`; `TauCeti.PolarizedPeriodMap.thetaCoord_zero`: `θ_0 = ϑ`.
 * `TauCeti.PolarizedPeriodMap.thetaCoord_mem_thetaSpace`,
   `TauCeti.PolarizedPeriodMap.thetaCoord_ne_zero`: `θ_t` is a theta function for `Λ_0`, nonzero
   if `ϑ` is.
@@ -153,12 +159,13 @@ def bicharacter (u : x.latticeOver D.dualTorsion) : AddChar D.dualTorsion Circle
   toFun t := Circle.exp (2 * π *
     x.form.riemannForm (x.liftPoint t) (x.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta) u))
   map_zero_eq_one' := by
-    rw [circleExp_riemannForm_eq_of_sub_mem (a' := 0) (x.latticeOver_le_dualSubmodule_periodLattice
-      le_rfl (x.scalarAction_rescaledBeta_mem_latticeOver le_rfl u.property)) (by simp)]
+    rw [x.form.circleExp_riemannForm_eq_of_sub_mem (a' := 0)
+      (x.latticeOver_le_dualSubmodule_periodLattice le_rfl
+        (x.scalarAction_rescaledBeta_mem_latticeOver le_rfl u.property)) (by simp)]
     simp
   map_add_eq_mul' s t := by
-    rw [circleExp_riemannForm_eq_of_sub_mem (x.latticeOver_le_dualSubmodule_periodLattice le_rfl
-      (x.scalarAction_rescaledBeta_mem_latticeOver le_rfl u.property))
+    rw [x.form.circleExp_riemannForm_eq_of_sub_mem (x.latticeOver_le_dualSubmodule_periodLattice
+      le_rfl (x.scalarAction_rescaledBeta_mem_latticeOver le_rfl u.property))
       (by simpa using x.liftPoint_add_sub_mem_periodLattice s t), map_add,
       LinearMap.add_apply, mul_add, Circle.exp_add]
 
@@ -180,47 +187,63 @@ theorem bicharacter_apply_neg (s t : D.dualTorsion) :
     simpa using x.liftPoint_neg_add_mem_periodLattice t
   obtain ⟨k₁, hk₁⟩ := exists_riemannForm_scalarAction_rescaledBeta_eq (neg_mem ht) hs
   obtain ⟨k₂, hk₂⟩ := exists_riemannForm_scalarAction_rescaledBeta_eq hs ht
-  rw [bicharacter_apply, bicharacter_apply, circleExp_riemannForm_eq_of_sub_mem
+  rw [bicharacter_apply, bicharacter_apply, x.form.circleExp_riemannForm_eq_of_sub_mem
     (x.latticeOver_le_dualSubmodule_periodLattice le_rfl
-      (x.scalarAction_rescaledBeta_mem_latticeOver le_rfl hs)) hneg, hk₁, hk₂, map_neg,
-    LinearMap.neg_apply, ContinuousLinearMap.riemannForm_swap _ (x.liftPoint t)]
-  -- both sides are `exp (2πi ⌊#T / 2⌋ E_B (a_t, a_s))` up to integers
-  rw [sub_eq_add_neg (k₁ : ℝ), sub_eq_add_neg (k₂ : ℝ), mul_add, mul_add, Circle.exp_add,
-    Circle.exp_add, Circle.exp_two_pi_mul_int, Circle.exp_two_pi_mul_int]
+      (x.scalarAction_rescaledBeta_mem_latticeOver le_rfl hs)) hneg]
+  -- both phases are `-⌊#T / 2⌋ E_B (a_s, a_t)` modulo `ℤ`, as `E_B (-a_t, a_s) = E_B (a_s, a_t)`
+  have hswap : x.form.riemannForm (-x.liftPoint t) (x.liftPoint s) =
+      x.form.riemannForm (x.liftPoint s) (x.liftPoint t) := by
+    rw [map_neg, LinearMap.neg_apply, ContinuousLinearMap.riemannForm_swap, neg_neg]
+  refine Circle.exp_eq_exp.mpr ⟨k₁ - k₂, ?_⟩
+  rw [hk₁, hk₂, hswap]
+  push_cast
+  ring
 
-/-- The values of `c_u` are `#T`-th roots of unity, as `#T a_t ∈ Λ_0`. -/
+/-- The values of `c_u` are `#T`-th roots of unity, as for every character of `T`. -/
 theorem bicharacter_apply_pow_natCard_eq_one (u : x.latticeOver D.dualTorsion)
-    (t : D.dualTorsion) : x.bicharacter u t ^ Nat.card D.dualTorsion = 1 := by
-  obtain ⟨k, hk⟩ := exists_riemannForm_eq_intCast_of_mem_dualSubmodule
-    (x.latticeOver_le_dualSubmodule_periodLattice le_rfl
-      (x.scalarAction_rescaledBeta_mem_latticeOver le_rfl u.property))
-    (x.natCard_nsmul_mem_periodLattice (x.liftPoint_mem_dualTorsion t))
-  have h : x.bicharacter u t ^ Nat.card D.dualTorsion =
-      Circle.exp (2 * π * x.form.riemannForm (Nat.card D.dualTorsion • x.liftPoint t)
-        (x.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta) u)) := by
-    rw [bicharacter_apply, ← Circle.exp_nsmul]
-    congr 1
-    simp only [map_nsmul, LinearMap.smul_apply, nsmul_eq_mul]
-    ring
-  rw [h, ContinuousLinearMap.riemannForm_swap, hk, ← Int.cast_neg, Circle.exp_two_pi_mul_int]
+    (t : D.dualTorsion) : x.bicharacter u t ^ Nat.card D.dualTorsion = 1 :=
+  (x.bicharacter u).pow_natCard_eq_one t
 
-/-- For `u ∈ Λ_T`, `exp (πi E_B (u, β₁ u))` is a `2 #T`-th root of unity, as `#T u ∈ Λ_0`. -/
+/-- For `u ∈ Λ_T`, `exp (πi E_B (u, β₁ u))` is a `2 #T`-th root of unity, as `#T u ∈ Λ_0` and
+`β₁ u ∈ Λ_T` is dual to `Λ_0`. -/
 theorem circleExp_pi_mul_riemannForm_pow_eq_one {u : V} (hu : u ∈ x.latticeOver D.dualTorsion) :
     Circle.exp (π * x.form.riemannForm u (x.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta) u)) ^
       (2 * Nat.card D.dualTorsion) = 1 := by
-  obtain ⟨k, hk⟩ := exists_riemannForm_eq_intCast_of_mem_dualSubmodule
+  rw [pow_mul, ← Circle.exp_nsmul, two_nsmul, ← two_mul, ← mul_assoc]
+  exact x.form.circleExp_riemannForm_pow_eq_one_of_nsmul_mem
     (x.latticeOver_le_dualSubmodule_periodLattice le_rfl
       (x.scalarAction_rescaledBeta_mem_latticeOver le_rfl hu))
     (x.natCard_nsmul_mem_periodLattice hu)
-  have h : Circle.exp (π * x.form.riemannForm u
-      (x.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta) u)) ^ (2 * Nat.card D.dualTorsion) =
-      Circle.exp (2 * π * x.form.riemannForm (Nat.card D.dualTorsion • u)
-        (x.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta) u)) := by
-    rw [← Circle.exp_nsmul]
-    congr 1
-    rw [map_nsmul, LinearMap.smul_apply, nsmul_eq_mul, nsmul_eq_mul, Nat.cast_mul, Nat.cast_two]
+
+/-- `c_u` only depends on `u` modulo `Λ_0`, as `β₁ Λ_0 ⊆ Λ_0` and `a_t ∈ Λ_T` is dual to `Λ_0`. -/
+theorem bicharacter_congr {u u' : x.latticeOver D.dualTorsion}
+    (h : (u : V) - u' ∈ x.periodLattice) : x.bicharacter u = x.bicharacter u' := by
+  ext t
+  -- `E_B (a_t, β₁ u) = E_B (a_t, β₁ u') + E_B (a_t, β₁ (u - u'))`, an integer
+  have hsplit : x.form.riemannForm (x.liftPoint t)
+      (x.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta) u) =
+      x.form.riemannForm (x.liftPoint t) (x.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta) u') +
+        x.form.riemannForm (x.liftPoint t)
+          (x.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta) ((u : V) - u')) := by
+    rw [map_sub, map_sub]
     ring
-  rw [h, ContinuousLinearMap.riemannForm_swap, hk, ← Int.cast_neg, Circle.exp_two_pi_mul_int]
+  rw [bicharacter_apply, bicharacter_apply, hsplit, mul_add, Circle.exp_add,
+    x.form.circleExp_riemannForm_eq_one_of_mem_dualSubmodule
+      (x.latticeOver_le_dualSubmodule_periodLattice le_rfl (x.liftPoint_mem_dualTorsion t))
+      (x.scalarAction_mem_periodLattice D.rescaledBeta h), mul_one]
+
+/-- `c_0` is the trivial character. -/
+@[simp]
+theorem bicharacter_zero : x.bicharacter 0 = 1 := by
+  ext t
+  simp [bicharacter_apply]
+
+/-- `c_{u + v} = c_u c_v`. -/
+theorem bicharacter_add (u v : x.latticeOver D.dualTorsion) :
+    x.bicharacter (u + v) = x.bicharacter u * x.bicharacter v := by
+  ext t
+  simp only [bicharacter_apply, _root_.mul_apply, Submodule.coe_add, map_add, mul_add,
+    Circle.exp_add]
 
 /-! ### Theta coordinates -/
 
@@ -251,11 +274,21 @@ theorem thetaCoord_eq_normalizedTranslate
   -- `Q y - a_t ∈ Λ_0` and `β₁ a_t ∈ Λ_T` is dual to `Λ_0`
   rw [thetaCoord_def]
   refine (AppellHumbertData.normalizedTranslate_eq_of_sub_mem
-    (fun u w ↦ by simpa using x.riemannForm_scalarAction_rescaledBeta_add_eq_self u w) ?_
+    (riemannForm_appellHumbertData_scalarAction_rescaledBeta_add_eq_self _) ?_
     (x.periodPoint_sub_liftPoint_mem_periodLattice hy)
-    ((mem_thetaSpace_appellHumbertData_iff _).mp hϑ).2).symm
+    (((mem_thetaSpace_appellHumbertData_iff _).mp hϑ).2
+      ⟨_, x.periodPoint_sub_liftPoint_mem_periodLattice hy⟩)).symm
   rw [riemannForm_appellHumbertData, x.dualSubmodule_periodLattice]
   exact x.scalarAction_rescaledBeta_mem_latticeOver le_rfl (x.liftPoint_mem_dualTorsion t)
+
+/-- If `ϑ` is a theta function of `(B, χ_D)` for `Λ_0`, then `θ_0 = ϑ`, as `a_0 ∈ Λ_0`. -/
+@[simp]
+theorem thetaCoord_zero
+    (hϑ : ϑ ∈ (x.appellHumbertData x.periodLattice (x.latticeOver_mono bot_le)).thetaSpace) :
+    x.thetaCoord ϑ 0 = ϑ := by
+  rw [thetaCoord_def]
+  exact ((mem_thetaSpace_appellHumbertData_iff _).mp hϑ).2
+    ⟨_, x.liftPoint_mem_latticeOver.mpr (zero_mem _)⟩
 
 /-- **Theta coordinates are theta functions**: if `ϑ` is a theta function of `(B, χ_D)` for
 `Λ_0`, so is `θ_t`, as `a_t ∈ Λ_T` lies in the dual of `Λ_0`. -/
@@ -299,7 +332,7 @@ theorem normalizedTranslate_thetaCoord
   -- `Q y + a_t = Q (y + z)` for `a_t = Q z`, and `y + z` represents `s + t`
   obtain ⟨z, hz, hza⟩ := x.exists_periodPoint_eq_liftPoint t
   rw [thetaCoord_def, bicharacter_apply, AppellHumbertData.normalizedTranslate_normalizedTranslate
-    (fun u w ↦ by simpa using x.riemannForm_scalarAction_rescaledBeta_add_eq_self u w),
+    (riemannForm_appellHumbertData_scalarAction_rescaledBeta_add_eq_self _),
     riemannForm_appellHumbertData, ← hza, ← map_add,
     ← thetaCoord_eq_normalizedTranslate hϑ (t := s + t)
       (by rw [map_add, hy, hz, AddSubgroup.coe_add])]
