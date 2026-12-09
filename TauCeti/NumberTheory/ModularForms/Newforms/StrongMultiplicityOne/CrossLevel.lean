@@ -32,7 +32,7 @@ show that `χ` and `χ'` induce the same character modulo `lcm N M`.
 The value of a nebentypus at a good prime `ℓ` is not determined by `a_ℓ`. It is recovered from the
 nebentypus identity
 `Newform.frickePseudoEigenvalue_mul_cpow_mul_prod_mul_prod_mul_rootNumber_mul_LFunction_eq`. For a
-common multiple `Q` of `N` and `M` such that `a_p(f) = a_p(g)` at every prime `p ∤ Q`, write
+nonzero common multiple `Q` of `N` and `M` such that `a_p(f) = a_p(g)` at every prime `p ∤ Q`, write
 `χ` and `χ'` also for the nebentypes raised to level `Q`. On `Re s > k / 2 + 1` the identity has the
 shape `A_f(s) B_f(s) = A_g(s) B_g(s)`, where
 
@@ -41,7 +41,8 @@ shape `A_f(s) B_f(s) = A_g(s) B_g(s)`, where
 is a product of Dirichlet L-functions of characters modulo `Q`, `B_g` is the same with `χ` and
 `χ'` exchanged, and `A_f`, `A_g` are finite products of constants, powers `n^s` and Euler factors
 at the primes dividing `Q`. So `A_f(s) = D^s ∑ α(n) n^(-s)` for some `D` and some finitely
-supported `α` on the `Q`-smooth numbers, those all of whose prime factors divide `Q`; and `α ≠ 0`,
+supported `α` on the `Q`-smooth numbers `Nat.factoredNumbers Q.primeFactors`, the positive
+integers all of whose prime factors divide `Q`; and `α ≠ 0`,
 because arithmetic functions have no zero divisors (`ArithmeticFunction.instNoZeroDivisors`). The
 coefficients `b_f` of `B_f` are supported on the integers prime to `Q`, with `b_f(1) = 1`.
 Clearing the powers `D^s` and comparing coefficients, the `Q`-smooth and the coprime parts
@@ -154,9 +155,11 @@ private theorem LSeriesSummable_polyCoeff (q : ℕ) (P : ℂ[X]) (s : ℂ) :
   (LSeriesSummable_congr s fun hn ↦ TauCeti.toArithmeticFunction_apply _ hn).mpr
     (LSeriesSummable.sum fun _ _ ↦ LSeriesSummable_pi_single _ _ s)
 
-/-- A function `A` of the shape `D ^ s ∑ α(n) n^(-s)`, where `D` is `Q`-smooth, all of its prime
-factors dividing `Q`, and `α ≠ 0` is supported on the `Q`-smooth numbers, with a Dirichlet series
-converging absolutely everywhere. -/
+/-- A function `A` of the shape `D ^ s ∑ α(n) n^(-s)`, where
+`D ∈ Nat.factoredNumbers Q.primeFactors` and `α ≠ 0` is supported on
+`Nat.factoredNumbers Q.primeFactors`, with a Dirichlet series converging absolutely everywhere.
+Here `n ∈ Nat.factoredNumbers Q.primeFactors` means that `n ≠ 0` and every prime factor of `n` is a
+prime factor of `Q`; at `Q = 0` this allows only `n = 1`. -/
 private def IsSmoothFactor (Q : ℕ) (A : ℂ → ℂ) : Prop :=
   ∃ D ∈ Nat.factoredNumbers Q.primeFactors, ∃ α : ArithmeticFunction ℂ, α ≠ 0 ∧
     Function.support α ⊆ Nat.factoredNumbers Q.primeFactors ∧ (∀ s, LSeriesSummable ↗α s) ∧

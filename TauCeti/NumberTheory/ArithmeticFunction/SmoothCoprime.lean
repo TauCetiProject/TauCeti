@@ -11,12 +11,14 @@ public import Mathlib.NumberTheory.SmoothNumbers
 /-!
 # Smooth and coprime factors of Dirichlet convolutions
 
-Fix `Q : ℕ`. Every positive integer factors uniquely as `m r` with `m` a `Q`-smooth number, all of
-whose prime factors divide `Q` (`m ∈ Nat.factoredNumbers Q.primeFactors`), and `r` coprime to
-`Q`. Consequently, if `γ` is an arithmetic function supported on the `Q`-smooth numbers and `b`
-one supported on the numbers coprime to `Q`, the Dirichlet convolution `γ * b` takes the value
-`γ(m) b(r)` at `m r`: its values record both factors separately. When `b(1) = 1` and `γ ≠ 0`, the
-product `γ * b` therefore determines `b`.
+Fix `Q : ℕ`. Call `m` `Q`-smooth when `m ∈ Nat.factoredNumbers Q.primeFactors`, that is, when
+`m ≠ 0` and every prime factor of `m` is a prime factor of `Q`. For `Q ≠ 0` these are the positive
+integers all of whose prime factors divide `Q`, and every positive integer factors uniquely as
+`m r` with `m` `Q`-smooth and `r` coprime to `Q`. (For `Q = 0` the only `Q`-smooth number and the
+only number coprime to `Q` are both `1`.) Consequently, if `γ` is an arithmetic function supported
+on the `Q`-smooth numbers and `b` one supported on the numbers coprime to `Q`, the Dirichlet
+convolution `γ * b` takes the value `γ(m) b(r)` at `m r`: its values record both factors
+separately. When `b(1) = 1` and `γ ≠ 0`, the product `γ * b` therefore determines `b`.
 
 Over a semiring without zero divisors, arithmetic functions have no zero divisors either: if `m`
 and `n` are the least indices at which `f` and `g` do not vanish, then `(f * g)(m n) = f(m) g(n)`.
