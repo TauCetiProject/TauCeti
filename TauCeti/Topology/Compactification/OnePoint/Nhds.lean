@@ -20,8 +20,8 @@ images of its punctured neighbourhoods in the space, so the inclusion preserves 
 
 Approaching infinity within the image of a set is described by the coclosed-compact filter
 restricted to that set. In a pseudometric space, escaping bounded sets gives convergence to
-the compactifying point. These facts translate limits in the original space into limits in
-its one-point compactification.
+the compactifying point, and in a proper one the converse holds. These facts translate limits in
+the original space into limits in its one-point compactification.
 
 The one-point compactification of a first-countable space whose coclosed-compact filter is
 countably generated, such as a proper pseudometric space, is first countable: at a point of the
@@ -77,6 +77,16 @@ theorem tendsto_coe_infty_of_tendsto_cobounded {α X : Type*} [PseudoMetricSpace
     Tendsto (fun x => (f x : OnePoint X)) l (𝓝 ∞) := by
   apply OnePoint.tendsto_coe_infty.comp
   simpa only [coclosedCompact_eq_cocompact] using h.mono_right Metric.cobounded_le_cocompact
+
+/-- In a proper pseudometric space, a map converges to the compactifying point of the one-point
+compactification exactly when it escapes bounded sets. -/
+theorem tendsto_coe_infty_iff_tendsto_cobounded {α X : Type*} [PseudoMetricSpace X]
+    [ProperSpace X] {f : α → X} {l : Filter α} :
+    Tendsto (fun x => (f x : OnePoint X)) l (𝓝 ∞) ↔ Tendsto f l (cobounded X) := by
+  refine ⟨fun h ↦ ?_, tendsto_coe_infty_of_tendsto_cobounded⟩
+  rw [Metric.cobounded_eq_cocompact, ← coclosedCompact_eq_cocompact,
+    ← OnePoint.comap_coe_nhds_infty]
+  exact tendsto_comap_iff.2 h
 
 /-- The one-point compactification of a first-countable space whose coclosed-compact filter is
 countably generated is first countable: at a point of `X` it inherits the neighbourhood filter of
