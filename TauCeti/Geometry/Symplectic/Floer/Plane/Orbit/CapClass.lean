@@ -39,8 +39,8 @@ computes the area of `u` and writes the energy identity of a PSS plane in these 
 
   (`integral_floerEnergyDensity_pssPlanePerturbation_eq_endSign_mul_action_add_area` in
   `TauCeti.SmoothTwoForm.IsNondegenerate`), where `A_H(γ, κ)` is the capped action
-  `TauCeti.Floer.SphericalCapClass.action`. For `κ = u` this is `ε` times the capped action of `γ`
-  capped by the plane.
+  `TauCeti.Floer.SphericalCapClass.action`. For `κ = u` the area term vanishes, leaving
+  `ε A_H(γ, u) - ∫ R_K(v)`.
 * **Energy cutoff and action bound.** With `|H| ≤ B` the integrated curvature is at most `B` in
   absolute value, so the energy is at most `ε (A_H(γ, κ) + ω(κ -ᵥ u)) + B`
   (`integral_floerEnergyDensity_pssPlanePerturbation_le_endSign_mul_action_add_area_add`), and for
@@ -391,7 +391,7 @@ where `ε` is the sign of the end of `p`, `A_H(γ, κ)` is the capped action
 (`TauCeti.Floer.PSSPlane.capClass`) and `a(κ -ᵥ u)` is the area of the class of the period group by
 which `κ` differs from it, the class in which the plane is counted relative to the reference cap
 class `κ`. For `κ = u` the area term vanishes and the energy is `ε` times the capped action of `γ`
-capped by the plane. -/
+capped by the plane, minus `∫ R_K(v)`. -/
 theorem integral_floerEnergyDensity_pssPlanePerturbation_eq_endSign_mul_action_add_area
     (hω : ω.IsNondegenerate) (hH : Periodic H 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H))
