@@ -113,8 +113,9 @@ theorem adjoin_baseRoot_eq_top : Algebra.adjoin ℚ {P.baseRoot} = ⊤ :=
     (Multiquadratic.isPrimeDiscriminant_oddPrimeDiscriminant P.prime_d P.odd_d) hs).trans hD
 
 
-/-- The absolute value of the discriminant of the quadratic base is `d`. -/
-@[simp] theorem natAbs_discr_baseField : (discr P.baseField).natAbs = P.d := by
+/-- The absolute value of the discriminant of the quadratic base is `d`. It is not a simp lemma,
+since `simp` already proves it from `discr_baseField`. -/
+theorem natAbs_discr_baseField : (discr P.baseField).natAbs = P.d := by
   rw [P.discr_baseField, Int.natAbs_neg, Int.natAbs_natCast]
 
 /-- The host field `ℚ(√-d)(ζ)` inside `ℂ`, with `ζ` of order `q₁(s)`. -/
