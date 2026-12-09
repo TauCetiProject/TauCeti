@@ -59,8 +59,17 @@ namespace BalancedTensorProduct
 instance : AddCommGroup (BalancedTensorProduct k A M N) :=
   inferInstanceAs (AddCommGroup ((M ⊗[k] N) ⧸ balancedTensorRelations k A M N))
 
-instance : Module k (BalancedTensorProduct k A M N) :=
+/-- The ground module of the balanced tensor product. Its priority keeps the quotient module
+when a generic module over `ℤ` is also available. -/
+instance (priority := 1100) : Module k (BalancedTensorProduct k A M N) :=
   inferInstanceAs (Module k ((M ⊗[k] N) ⧸ balancedTensorRelations k A M N))
+
+/-- The quotient module supplies the scalar action laws ahead of the generic integer action. -/
+instance (priority := 1100) : MulAction k (BalancedTensorProduct k A M N) :=
+  (instModule k A M N).toDistribMulAction.toMulAction
+
+/-- Scalar notation uses the quotient module action ahead of the generic integer scalar action. -/
+instance (priority := 1100) : SMul k (BalancedTensorProduct k A M N) := (instModule k A M N).toSMul
 
 /-- The balanced tensor product with a zero left factor is zero. -/
 instance [Subsingleton M] : Subsingleton (BalancedTensorProduct k A M N) :=

@@ -76,6 +76,31 @@ def dualPathAlgebraEquiv : F ≃ₐ[k] Pᵐᵒᵖ :=
       op (pathAlgebraEquiv k Q (RelativeTensorAlgebra.ι k S V (e f))) := by
   simp [dualPathAlgebraEquiv, reversedFree]
 
+-- Inverse rules run before native arrows and forward images are normalized.
+/-- The inverse free comparison reverses a native path through the inverse arrow coordinates. -/
+@[simp↓] theorem dualPathAlgebraEquiv_symm_op (x : P) :
+    (dualPathAlgebraEquiv k Q).symm (op x) =
+      (RelativeTensorAlgebra.flipLift (e).symm.toLinearMap
+        (dualCoordEquiv_symm_smul k Q) (dualCoordEquiv_symm_op_smul k Q)
+        ((pathAlgebraEquiv k Q).symm x)).unop := by
+  simp [dualPathAlgebraEquiv, reversedFree]
+
+/-- The inverse free comparison preserves vertex coefficients. -/
+@[simp↓ 1100] theorem dualPathAlgebraEquiv_symm_op_base (s : S) :
+    (dualPathAlgebraEquiv k Q).symm
+        (op (pathAlgebraEquiv k Q (RelativeTensorAlgebra.base k S V s))) =
+      RelativeTensorAlgebra.base k S D s := by
+  apply (dualPathAlgebraEquiv k Q).injective
+  simp only [AlgEquiv.apply_symm_apply, dualPathAlgebraEquiv_base]
+
+/-- The inverse free comparison sends an arrow vector to its dual-coordinate generator. -/
+@[simp↓ 1100] theorem dualPathAlgebraEquiv_symm_op_ι (x : V) :
+    (dualPathAlgebraEquiv k Q).symm
+        (op (pathAlgebraEquiv k Q (RelativeTensorAlgebra.ι k S V x))) =
+      RelativeTensorAlgebra.ι k S D ((e).symm x) := by
+  apply (dualPathAlgebraEquiv k Q).injective
+  simp only [AlgEquiv.apply_symm_apply, dualPathAlgebraEquiv_ι, LinearEquiv.apply_symm_apply]
+
 /-- The free comparison reverses the order of every quadratic tensor. -/
 @[simp] theorem dualPathAlgebraEquiv_degreeTwo (z : U) :
     dualPathAlgebraEquiv k Q (RelativeTensorAlgebra.ι₂ k S D z) =
@@ -158,5 +183,12 @@ def quadraticDualEquiv (R : RelativeQuadraticAlgebra.Relations k S V) :
     quadraticDualEquiv k Q R (RelativeQuadraticAlgebra.mk _ x) =
       quadraticDualMk k Q (pathRelations k Q R) (dualPathAlgebraEquiv k Q x) :=
   toNativeDual_mk k Q R x
+
+/-- The inverse quotient comparison is induced by the inverse reversed free path map. -/
+@[simp↓] theorem quadraticDualEquiv_symm_mk (R : RelativeQuadraticAlgebra.Relations k S V)
+    (x : Pᵐᵒᵖ) :
+    (quadraticDualEquiv k Q R).symm (quadraticDualMk k Q (pathRelations k Q R) x) =
+      RelativeQuadraticAlgebra.mk _ ((dualPathAlgebraEquiv k Q).symm x) :=
+  fromNativeDual_mk k Q R x
 
 end TauCeti.PathAlgebra.ArrowBimodule

@@ -89,10 +89,21 @@ theorem ext {f g : GradedLieHom T ℒ ℳ} (h : ∀ x, f x = g x) : f = g :=
 theorem map_lie (f : GradedLieHom T ℒ ℳ) (x y : L) :
     f ⁅x, y⁆ = ⁅f x, f y⁆ := f.toLieHom.map_lie x y
 
-/-- The identity graded Lie homomorphism has identity degree map and modulus. -/
-def id (ℒ : N → Submodule R L) : GradedLieHom (PositiveDegreeMap.id d) ℒ ℒ where
+/-- Inclusion of the homogeneous pieces gives a graded Lie map with the identity
+underlying Lie map and degree map. -/
+def ofLE {ℳ : N → Submodule R L} (h : ℒ ≤ ℳ) :
+    GradedLieHom (PositiveDegreeMap.id d) ℒ ℳ where
   toLieHom := LieHom.id
-  map_mem hx := by simpa only [LieHom.id_apply, PositiveDegreeMap.id_apply] using hx
+  map_mem {n x} hx := by simpa only [LieHom.id_apply, PositiveDegreeMap.id_apply] using h n hx
+
+/-- Inclusion of the homogeneous pieces acts as the identity on the underlying Lie algebra. -/
+@[simp]
+theorem ofLE_apply {ℳ : N → Submodule R L} (h : ℒ ≤ ℳ) (x : L) :
+    ofLE (d := d) h x = x := (rfl)
+
+/-- The identity graded Lie homomorphism has identity degree map and modulus. -/
+def id (ℒ : N → Submodule R L) : GradedLieHom (PositiveDegreeMap.id d) ℒ ℒ :=
+  ofLE le_rfl
 
 @[simp]
 theorem id_apply (x : L) : id (d := d) ℒ x = x := (rfl)

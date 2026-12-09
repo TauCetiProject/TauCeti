@@ -46,6 +46,18 @@ local notation "gen" => RelativeTensorAlgebra.ι k S V
 /-- A finite enumeration of all arrows, used for coordinate expansion in the proofs. -/
 local instance degreeTwoFintypeArrows [Finite (Σ a b : Q, a ⟶ b)] : Fintype J := Fintype.ofFinite J
 
+variable [Finite (Σ a b : Q, a ⟶ b)] in
+/-- Linear maps out of the balanced arrow square agree if they agree on pairs of arrows. -/
+@[ext high]
+theorem tensor_hom_ext {M : Type*} [AddCommMonoid M] [Module k M] {f g : T →ₗ[k] M}
+    (h : ∀ a b : J, f (tm (vOf a) (vOf b)) = g (tm (vOf a) (vOf b))) : f = g := by
+  let : AddCommGroup M := Module.addCommMonoidToAddCommGroup k
+  apply BalancedTensorProduct.hom_ext
+  intro x y
+  rw [← sum_coord_smul_arrow k Q x, ← sum_coord_smul_arrow k Q y]
+  simp only [BalancedTensorProduct.sum_tmul, BalancedTensorProduct.tmul_sum,
+    BalancedTensorProduct.smul_tmul, BalancedTensorProduct.tmul_smul, map_sum, map_smul, h]
+
 variable [Finite Q] [Finite (Σ a b : Q, a ⟶ b)]
 
 private theorem gen_mem_grade_one (x : V) :
@@ -104,6 +116,11 @@ private def splitPath {i j : Q} (p : _root_.Quiver.Path i j) (hp : p.length = 2)
       | nil => exact tm (vOf ⟨_, _, b⟩) (vOf ⟨_, _, a⟩)
       | cons p c => simp at hp
 
+omit [Finite Q] [Finite (Σ a b : Q, a ⟶ b)] in
+private theorem splitPath_cons_cons {i j l : Q} (a : i ⟶ j) (b : j ⟶ l)
+    (hp : (a.toPath.cons b).length = 2) :
+    splitPath k Q (a.toPath.cons b) hp = tm (vOf ⟨j, l, b⟩) (vOf ⟨i, j, a⟩) := (rfl)
+
 private def splitLinear : grade k Q 2 →ₗ[k] T :=
   (gradeBasis k Q 2).constr k fun p ↦ splitPath k Q p.val.2.2 p.property
 
@@ -123,7 +140,9 @@ private theorem degreeTwo_split (p : {p : Quiver.TotalPath Q // p.2.2.length = 2
     | nil => simp at hp
     | cons path a =>
       cases path with
-      | nil => exact degreeTwoPath_composable k Q a b
+      | nil =>
+        exact (congrArg (degreeTwoPath k Q) (splitPath_cons_cons k Q a b hp)).trans
+          (degreeTwoPath_composable k Q a b)
       | cons path c => simp at hp
 
 private theorem split_degreeTwo_arrow (a b : J) :
@@ -132,8 +151,7 @@ private theorem split_degreeTwo_arrow (a b : J) :
   obtain ⟨l, m, b⟩ := b
   by_cases h : m = i
   · subst m
-    rw [degreeTwoPath_composable, splitLinear, Module.Basis.constr_basis]
-    rfl
+    rw [degreeTwoPath_composable, splitLinear, Module.Basis.constr_basis, splitPath_cons_cons]
   · rw [tmul_arrow_eq_zero _ _ _ _ h, map_zero, map_zero]
 
 /-- Degree two of the native path algebra is the balanced square of the arrow bimodule. -/
@@ -143,16 +161,19 @@ def degreeTwoPathEquiv : T ≃ₗ[k] grade k Q 2 := by
     intro p
     rw [LinearMap.comp_apply, splitLinear, Module.Basis.constr_basis, degreeTwo_split,
       LinearMap.id_apply]
-  · apply BalancedTensorProduct.hom_ext
-    intro x y
-    rw [LinearMap.comp_apply, LinearMap.id_apply, ← sum_coord_smul_arrow k Q x,
-      ← sum_coord_smul_arrow k Q y]
-    simp only [← BalancedTensorProduct.mk_apply, map_sum, LinearMap.sum_apply, map_smul,
-      LinearMap.smul_apply]
-    simp only [BalancedTensorProduct.mk_apply, split_degreeTwo_arrow]
+  · apply tensor_hom_ext k Q
+    intro a b
+    rw [LinearMap.comp_apply, LinearMap.id_apply, split_degreeTwo_arrow]
 
 /-- The forward map of the equivalence is path multiplication. -/
 @[simp] theorem degreeTwoPathEquiv_apply (z : T) : degreeTwoPathEquiv k Q z = degreeTwoPath k Q z :=
   (rfl)
+
+/-- The inverse sends a length-two basis path to its outer arrow tensored with its inner arrow. -/
+@[simp] theorem degreeTwoPathEquiv_symm_gradeBasis {i j l : Q} (a : i ⟶ j) (b : j ⟶ l) :
+    (degreeTwoPathEquiv k Q).symm (gradeBasis k Q 2 ⟨⟨i, l, a.toPath.cons b⟩, rfl⟩) =
+      tm (vOf ⟨j, l, b⟩) (vOf ⟨i, j, a⟩) := by
+  apply (degreeTwoPathEquiv k Q).injective
+  rw [LinearEquiv.apply_symm_apply, degreeTwoPathEquiv_apply, degreeTwoPath_composable]
 
 end TauCeti.PathAlgebra.ArrowBimodule

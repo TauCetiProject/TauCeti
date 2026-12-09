@@ -36,7 +36,7 @@ universe w u v
 variable (k : Type w) (Q : Type u) [Quiver.{v} Q]
 
 /-- The coordinate vectors on the arrows, with vertex actions through the two endpoints. -/
-@[expose] def ArrowBimodule := (Σ a b : Q, a ⟶ b) → k
+def ArrowBimodule := (Σ a b : Q, a ⟶ b) → k
 
 namespace ArrowBimodule
 
@@ -64,39 +64,96 @@ local notation "vertices" =>
   (CompleteOrthogonalIdempotents.linearCombinationAlgHom (R := k)
     (completeOrthogonalIdempotents_vertexIdempotent k Q))
 
+/-- Coordinates of any arrow vector. -/
+def coord (x : V) (a : J) : k := x a
+
+variable {k Q} in
+/-- Arrow vectors are equal when their coordinates agree on every arrow. -/
+@[ext] theorem ext {x y : V} (h : ∀ a, coord k Q x a = coord k Q y a) : x = y :=
+  funext h
+
+/-- The zero arrow vector has every coordinate equal to zero. -/
+@[simp] theorem coord_zero [AddCommMonoid k] (a : J) : coord k Q 0 a = 0 := (rfl)
+
+/-- Addition of arrow vectors adds corresponding coordinates. -/
+@[simp] theorem coord_add [AddCommMonoid k] (x y : V) (a : J) :
+    coord k Q (x + y) a = coord k Q x a + coord k Q y a := (rfl)
+
+/-- Negation of an arrow vector negates each coordinate. -/
+@[simp] theorem coord_neg [AddCommGroup k] (x : V) (a : J) :
+    coord k Q (-x) a = -coord k Q x a := (rfl)
+
+/-- Subtraction of arrow vectors subtracts corresponding coordinates. -/
+@[simp] theorem coord_sub [AddCommGroup k] (x y : V) (a : J) :
+    coord k Q (x - y) a = coord k Q x a - coord k Q y a := (rfl)
+
+/-- The unit vector at a single arrow. -/
+def arrow [Zero k] [One k] (a : J) : V :=
+  letI := Classical.decEq J
+  Pi.single a 1
+
+/-- Each arrow vector has exactly its indicated coordinate equal to one. -/
+@[simp] theorem coord_arrow [Zero k] [One k] [DecidableEq (Σ a b : Q, a ⟶ b)] (a b : J) :
+    coord k Q (arrow k Q a) b = if b = a then 1 else 0 := by
+  by_cases h : b = a <;> simp [coord, arrow, h]
+
 section Semiring
 
-variable [CommSemiring k]
+variable [Semiring k]
 
 -- Tensor constructions use the coordinate module even over ℕ and ℤ.
 instance (priority := 1100) : Module k V := inferInstanceAs (Module k (J → k))
 
+/-- The coordinate module supplies the scalar action laws ahead of the generic natural and
+integer actions. -/
+instance (priority := 1100) : MulAction k V := (instModule k Q).toDistribMulAction.toMulAction
+
 -- Scalar notation uses the same action ahead of generic natural and integer scalar actions.
 instance (priority := 1100) : SMul k V := (instModule k Q).toSMul
 
+/-- The linear equivalence between the arrow bimodule and its coordinate functions. -/
+def coordEquiv : V ≃ₗ[k] (J → k) := LinearEquiv.refl k (J → k)
+
+/-- The forward coordinate equivalence evaluates to the corresponding coordinate. -/
+@[simp] theorem coordEquiv_apply (x : V) (a : J) :
+    coordEquiv k Q x a = coord k Q x a := (rfl)
+
+/-- The inverse coordinate equivalence gives a vector with the specified coordinates. -/
+@[simp] theorem coord_coordEquiv_symm (f : J → k) (a : J) :
+    coord k Q ((coordEquiv k Q).symm f) a = f a := (rfl)
+
+/-- The ground-semiring action scales each arrow coordinate. -/
+@[simp] theorem coord_ground_smul (c : k) (x : V) (a : J) :
+    coord k Q (c • x) a = c * coord k Q x a := (rfl)
+
+end Semiring
+
 /-- Evaluate a vertex scalar at the target of every arrow. -/
-def targetMap : S →+* (J → k) :=
+def targetMap [NonAssocSemiring k] : S →+* (J → k) :=
   RingHom.pi fun a ↦ Pi.evalRingHom (fun _ : Q ↦ k) a.2.1
+
+section CommSemiring
+
+variable [CommSemiring k]
 
 /-- Evaluate an opposite vertex scalar at the source of every arrow. -/
 def sourceMap : Sᵐᵒᵖ →+* (J → k) :=
   RingHom.pi fun a ↦ (Pi.evalRingHom (fun _ : Q ↦ k) a.1).comp
     (RingEquiv.toOpposite S).symm.toRingHom
 
-instance : Module S V := Module.compHom (J → k) (targetMap k Q)
-instance : Module Sᵐᵒᵖ V := Module.compHom (J → k) (sourceMap k Q)
+instance : Module S V :=
+  letI : Module S (J → k) := Module.compHom (J → k) (targetMap k Q)
+  inferInstanceAs (Module S (J → k))
+
+instance : Module Sᵐᵒᵖ V :=
+  letI : Module Sᵐᵒᵖ (J → k) := Module.compHom (J → k) (sourceMap k Q)
+  inferInstanceAs (Module Sᵐᵒᵖ (J → k))
+
 instance : IsScalarTower k S V := ⟨fun c s x ↦ funext fun a ↦ mul_assoc c (s a.2.1) (x a)⟩
 instance : IsScalarTower k Sᵐᵒᵖ V :=
   ⟨fun c s x ↦ funext fun a ↦ mul_assoc c (s.unop a.1) (x a)⟩
 instance : SMulCommClass S Sᵐᵒᵖ V :=
   ⟨fun s r x ↦ funext fun a ↦ mul_left_comm (s a.2.1) (r.unop a.1) (x a)⟩
-
-/-- Coordinates of any arrow vector. -/
-abbrev coord (x : V) (a : J) : k := x a
-
-/-- The ground-semiring action scales each arrow coordinate. -/
-@[simp] theorem coord_ground_smul (c : k) (x : V) (a : J) :
-    coord k Q (c • x) a = c * coord k Q x a := (rfl)
 
 /-- Left vertex scalars act on coordinates through the target vertex. -/
 @[simp] theorem coord_smul (s : S) (x : V) (a : J) :
@@ -105,16 +162,6 @@ abbrev coord (x : V) (a : J) : k := x a
 /-- Right vertex scalars act on coordinates through the source vertex. -/
 @[simp] theorem coord_op_smul (s : Sᵐᵒᵖ) (x : V) (a : J) :
     coord k Q (s • x) a = s.unop a.1 * coord k Q x a := (rfl)
-
-/-- The unit vector at a single arrow. -/
-def arrow (a : J) : V :=
-  letI := Classical.decEq J
-  Pi.single a 1
-
-/-- Each arrow vector has exactly its indicated coordinate equal to one. -/
-@[simp] theorem coord_arrow [DecidableEq (Σ a b : Q, a ⟶ b)] (a b : J) :
-    coord k Q (arrow k Q a) b = if b = a then 1 else 0 := by
-  by_cases h : b = a <;> simp [coord, arrow, h]
 
 /-- The left vertex action uses the arrow's target. -/
 theorem smul_arrow (s : S) (a : J) : s • arrow k Q a = s a.2.1 • arrow k Q a := by
@@ -143,6 +190,30 @@ theorem sum_coord_smul_arrow [Fintype (Σ a b : Q, a ⟶ b)] (x : V) :
     ∑ a : J, coord k Q x a • arrow k Q a = x :=
   (pi_eq_sum_univ' (x : J → k)).symm
 
+variable [Finite (Σ a b : Q, a ⟶ b)] in
+/-- Map a coordinate vector to the corresponding linear combination of native arrows. -/
+def arrowToPathAlgebra : V →ₗ[k] P :=
+  (Fintype.linearCombination k (fun a : J ↦ (ofArrow a.2.2 : P))).comp
+    (coordEquiv k Q).toLinearMap
+
+/-- The arrow-to-path linear map sums the arrow terms using any finite enumeration. -/
+theorem arrowToPathAlgebra_apply [Fintype (Σ a b : Q, a ⟶ b)] (x : V) :
+    arrowToPathAlgebra k Q x = ∑ a : J, coord k Q x a • (ofArrow a.2.2 : P) := by
+  let _ : Fintype J := tensorFintypeArrows Q
+  simp only [arrowToPathAlgebra, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    Fintype.linearCombination_apply, coordEquiv_apply]
+  exact Finset.sum_congr (by ext a; simp) fun _ _ ↦ rfl
+
+variable [Finite (Σ a b : Q, a ⟶ b)] in
+/-- The arrow-to-path linear map sends a unit vector to its native arrow. -/
+@[simp] theorem arrowToPathAlgebra_arrow (a : J) :
+    arrowToPathAlgebra k Q (arrow k Q a) = ofArrow a.2.2 := by
+  have h : coordEquiv k Q (arrow k Q a) = Pi.single a 1 := by
+    funext b
+    by_cases hb : b = a <;> simp [hb]
+  rw [arrowToPathAlgebra, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, h,
+    Fintype.linearCombination_apply_single, one_smul]
+
 variable [Finite Q]
 
 private theorem vertices_mul_arrow (s : S) (a : J) :
@@ -165,7 +236,7 @@ private theorem arrow_mul_vertices (s : S) (a : J) :
       ofPath_mul_vertexIdempotent_of_ne ⟨a.1, a.2.1, a.2.2.toPath⟩ hj, smul_zero]
   · simp
 
-end Semiring
+end CommSemiring
 
 section Ring
 
@@ -177,33 +248,27 @@ section FiniteArrows
 
 variable [Finite Q] [Finite (Σ a b : Q, a ⟶ b)]
 
-local notation "arrowMap" =>
-  (Fintype.linearCombination k (fun a : J ↦ (ofArrow (Sigma.snd (Sigma.snd a)) : P)) : V →ₗ[k] P)
-
 /-- Map a relative word to the product of its arrows in path multiplication order. -/
 def toPathAlgebra : A →ₐ[k] P := by
-  let f : V →ₗ[k] P := arrowMap
-  have hf (x : V) : f x = ∑ a : J, coord k Q x a • (ofArrow a.2.2 : P) :=
-    Fintype.linearCombination_apply k _ (x : J → k)
-  refine RelativeTensorAlgebra.lift vertices f ?_ ?_
+  refine RelativeTensorAlgebra.lift vertices (arrowToPathAlgebra k Q) ?_ ?_
   · intro s x
-    rw [hf, hf, Finset.mul_sum]
+    rw [arrowToPathAlgebra_apply, arrowToPathAlgebra_apply, Finset.mul_sum]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
     rw [coord_smul, mul_smul_comm, vertices_mul_arrow, ← mul_smul, mul_comm]
   · intro s x
-    rw [hf, hf, Finset.sum_mul]
+    rw [arrowToPathAlgebra_apply, arrowToPathAlgebra_apply, Finset.sum_mul]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
     rw [coord_op_smul, unop_op, smul_mul_assoc, arrow_mul_vertices, ← mul_smul, mul_comm]
 
-/-- The map to the native path algebra sends generators to their arrows. -/
-@[simp] theorem toPathAlgebra_ι (a : J) :
+/-- The map to the native path algebra sends any degree-one element to its arrow combination. -/
+@[simp] theorem toPathAlgebra_ι_apply (x : V) :
+    toPathAlgebra k Q (RelativeTensorAlgebra.ι k S V x) = arrowToPathAlgebra k Q x := by
+  rw [toPathAlgebra, RelativeTensorAlgebra.lift_ι_apply]
+
+/-- The map to the native path algebra sends each generator to its arrow. -/
+theorem toPathAlgebra_ι (a : J) :
     toPathAlgebra k Q (RelativeTensorAlgebra.ι k S V (arrow k Q a)) = ofArrow a.2.2 := by
-  unfold toPathAlgebra
-  -- The lift's linear map is the finite coordinate combination, typed on the arrow bimodule.
-  erw [RelativeTensorAlgebra.lift_ι_apply]
-  rw [arrow]
-  exact (Fintype.linearCombination_apply_single k (fun b : J ↦ (ofArrow b.2.2 : P)) a 1).trans
-    (one_smul k _)
+  rw [toPathAlgebra_ι_apply, arrowToPathAlgebra_arrow]
 
 end FiniteArrows
 
@@ -212,9 +277,7 @@ variable [Finite (Σ a b : Q, a ⟶ b)] in
 @[simp] theorem toPathAlgebra_base [Fintype Q] (s : S) :
     toPathAlgebra k Q (RelativeTensorAlgebra.base k S V s) =
       ∑ i : Q, s i • vertexIdempotent k i := by
-  unfold toPathAlgebra
-  -- The lift's linear map is the finite coordinate combination, typed on the arrow bimodule.
-  erw [RelativeTensorAlgebra.lift_base]
+  rw [toPathAlgebra, RelativeTensorAlgebra.lift_base]
   let _ : Fintype Q := tensorFintypeVertices Q
   rw [CompleteOrthogonalIdempotents.linearCombinationAlgHom_apply]
   exact Finset.sum_congr (by ext i; simp) fun _ _ ↦ rfl
@@ -284,9 +347,24 @@ def pathAlgebraEquiv : A ≃ₐ[k] P := by
       simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, map_sum, map_smul,
         AlgHom.comp_apply, AlgHom.id_apply, toPathAlgebra_ι, fromPathAlgebra_arrow]
 
+/-- The equivalence sends any degree-one element to its native arrow combination. -/
+@[simp] theorem pathAlgebraEquiv_ι_apply (x : V) :
+    pathAlgebraEquiv k Q (gen x) = arrowToPathAlgebra k Q x := toPathAlgebra_ι_apply k Q x
+
 /-- The equivalence sends each relative generator to its native arrow. -/
-@[simp] theorem pathAlgebraEquiv_ι (a : J) :
+theorem pathAlgebraEquiv_ι (a : J) :
     pathAlgebraEquiv k Q (gen (arrow k Q a)) = ofArrow a.2.2 := toPathAlgebra_ι k Q a
+
+-- Simplify before ofArrow_eq_ofPath expands a native arrow.
+/-- The inverse equivalence sends each native arrow to its relative generator. -/
+@[simp↓] theorem pathAlgebraEquiv_symm_ofArrow {i j : Q} (a : i ⟶ j) :
+    (pathAlgebraEquiv k Q).symm (ofArrow a) = gen (arrow k Q ⟨i, j, a⟩) :=
+  fromPathAlgebra_arrow k Q a
+
+/-- The inverse equivalence sends a native vertex idempotent to its base idempotent. -/
+@[simp] theorem pathAlgebraEquiv_symm_vertexIdempotent [DecidableEq Q] (i : Q) :
+    (pathAlgebraEquiv k Q).symm (vertexIdempotent k i) = b₀ (ε i) :=
+  fromPathAlgebra_vertex k Q i
 
 end FiniteVertices
 

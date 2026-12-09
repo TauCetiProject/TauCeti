@@ -17,8 +17,9 @@ formalisation by The Tau Ceti contributors.
 # The finite arrow basis and its reversed right dual
 
 The dual generator at an arrow returns that arrow's coefficient at its source
-vertex. Its left and right scalar actions are given by source and target respectively.
-The ordered degree-two pairing consequently reads pairs of arrows in reverse order.
+vertex. For finitely many arrows, these generators give a linear coordinate
+equivalence with the arrow bimodule. The equivalence swaps the left and right vertex
+actions, so the dual's left action uses the source and its right action uses the target.
 -/
 
 public section
@@ -49,7 +50,7 @@ local instance arrowDualDecidableEqArrows : DecidableEq J := Classical.decEq J
 /-- The right dual generator at an arrow, with value supported at its source. -/
 def dualArrow (a : J) : D where
   toFun x := coord k Q x a • ε a.1
-  map_add' x y := add_smul (coord k Q x a) (coord k Q y a) (ε a.1)
+  map_add' x y := by rw [coord_add, add_smul]
   map_smul' s x := by
     ext i
     simp only [coord_op_smul, RingHom.id_apply, MulOpposite.smul_eq_mul_unop, Pi.mul_apply,
@@ -131,42 +132,59 @@ local instance arrowDualFintypeArrows : Fintype J := Fintype.ofFinite J
 /-- Opposing coefficients interchanges the two vertex actions while preserving the
 underlying `k`-semimodule on the arrow basis. -/
 def dualCoordEquiv : D ≃ₗ[k] V where
-  toFun f := fun a ↦ dualCoord k Q f a
+  toFun f := (coordEquiv k Q).symm (dualCoord k Q f)
   invFun x := ∑ a : J, coord k Q x a • dualArrow k Q a
-  left_inv := sum_dualCoord_dualArrow k Q
+  left_inv f := by simpa only [coord_coordEquiv_symm] using sum_dualCoord_dualArrow k Q f
   right_inv x := by
-    funext a
-    simp only [dualCoord_apply, LinearMap.sum_apply]
+    apply ArrowBimodule.ext
+    intro a
+    simp only [coord_coordEquiv_symm, dualCoord_apply, LinearMap.sum_apply]
     rw [Finset.sum_eq_single a]
-    · simp [LinearMap.smul_apply, coord]
+    · simp [LinearMap.smul_apply]
     · intro b _ h
       simp [LinearMap.smul_apply, h]
     · simp
-  map_add' _ _ := by funext a; rfl
-  map_smul' _ _ := by funext a; rfl
+  map_add' f g := by
+    apply ArrowBimodule.ext
+    intro a
+    simp only [coord_coordEquiv_symm, coord_add, dualCoord_apply, LinearMap.add_apply, Pi.add_apply]
+  map_smul' c f := by
+    apply ArrowBimodule.ext
+    intro a
+    simp only [coord_coordEquiv_symm, coord_ground_smul, dualCoord_apply, LinearMap.smul_apply,
+      Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
 
 /-- The coordinate equivalence records each coefficient of the right form. -/
 @[simp] theorem dualCoordEquiv_apply (f : D) (a : J) :
-    (dualCoordEquiv k Q f) a = dualCoord k Q f a := (rfl)
+    coord k Q (dualCoordEquiv k Q f) a = dualCoord k Q f a :=
+  coord_coordEquiv_symm k Q (dualCoord k Q f) a
 
 /-- The dual coordinate equivalence sends each dual arrow to the corresponding unit vector. -/
 @[simp] theorem dualCoordEquiv_dualArrow (a : J) :
     dualCoordEquiv k Q (dualArrow k Q a) = vOf a := by
-  funext b
+  apply ArrowBimodule.ext
+  intro b
   rw [dualCoordEquiv_apply, dualCoord_apply]
   by_cases h : a = b <;> simp [h, coord_arrow, Ne.symm]
+
+/-- The inverse coordinate equivalence sends a unit vector to its reversed dual arrow. -/
+@[simp] theorem dualCoordEquiv_symm_arrow (a : J) :
+    (dualCoordEquiv k Q).symm (vOf a) = dualArrow k Q a :=
+  (dualCoordEquiv k Q).symm_apply_eq.mpr (dualCoordEquiv_dualArrow k Q a).symm
 
 /-- Dual coordinates turn the left vertex action into the right action. -/
 theorem dualCoordEquiv_smul (s : S) (f : D) :
     dualCoordEquiv k Q (s • f) = op s • dualCoordEquiv k Q f := by
-  funext a
+  apply ArrowBimodule.ext
+  intro a
   simp only [coord_op_smul, unop_op, dualCoordEquiv_apply, dualCoord_apply, LinearMap.smul_apply,
     smul_eq_mul, Pi.mul_apply]
 
 /-- Dual coordinates turn the right vertex action into the left action. -/
 theorem dualCoordEquiv_op_smul (s : S) (f : D) :
     dualCoordEquiv k Q (op s • f) = s • dualCoordEquiv k Q f := by
-  funext a
+  apply ArrowBimodule.ext
+  intro a
   simp only [coord_smul, dualCoordEquiv_apply, dualCoord_apply, BimoduleRightDual.op_smul_apply,
     smul_arrow]
   have h := (f.restrictScalars k).map_smul (s a.2.1) (vOf a)

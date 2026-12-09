@@ -17,11 +17,13 @@ public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Dual.Pi
 import Mathlib.Algebra.BigOperators.Pi
 
 /-!
-# The reversed arrow square and its vertex trace
+# Relative relations and native quadratic orthogonality
 
-Opposing the finite vertex algebra identifies the reversed arrow tensor square with
-the original square in reverse order. Summing the coordinates of a vertex-valued
-form detects vanishing on relation subbimodules, by testing all vertex projections.
+Degree-two path multiplication sends the relative relation subbimodule to the native
+relation space `pathRelations`. Reversing the dual arrow tensors exchanges the order
+of their factors. Under these maps, the native scalar path pairing is the vertex trace
+of the ordered relative pairing. The relative right orthogonal maps onto the entire
+native `quadraticOrthogonal` of `pathRelations`.
 -/
 
 public section
@@ -110,11 +112,6 @@ local instance pairingRightTensorModule : Module Sᵐᵒᵖ T := BalancedTensorP
 attribute [local instance 100] BalancedTensorProduct.leftIsScalarTower
   BalancedTensorProduct.rightIsScalarTower BalancedTensorProduct.outerSMulCommClass
 
-/-- Classical equality for the total arrow type. -/
-local instance pairingDecidableEqArrows : DecidableEq J := Classical.decEq J
-/-- A finite enumeration of all arrows. -/
-local instance pairingFintypeArrows [Finite (Σ a b : Q, a ⟶ b)] : Fintype J := Fintype.ofFinite J
-
 section Reverse
 
 variable [Finite (Σ a b : Q, a ⟶ b)]
@@ -145,6 +142,23 @@ def dualReverse : U ≃ₗ[k] T :=
 @[simp] theorem dualReverse_tmul (f g : D) :
     dualReverse k Q (tm f g) = tm (dualCoordEquiv k Q g) (dualCoordEquiv k Q f) := by
   simp [dualReverse, reverseDualWords]
+
+/-- The inverse reverses a pure arrow tensor and applies the inverse coordinate equivalence. -/
+@[simp] theorem dualReverse_symm_tmul (x y : V) :
+    (dualReverse k Q).symm (tm x y) =
+      tm ((dualCoordEquiv k Q).symm y) ((dualCoordEquiv k Q).symm x) := by
+  apply (dualReverse k Q).injective
+  simp only [LinearEquiv.apply_symm_apply, dualReverse_tmul]
+
+/-- Maps out of the balanced dual arrow square agree if they agree on pairs of dual arrows. -/
+@[ext high]
+theorem dualTensor_hom_ext {M : Type*} [AddCommMonoid M] [Module k M] {f g : U →ₗ[k] M}
+    (h : ∀ a b : J, f (tm (dual a) (dual b)) = g (tm (dual a) (dual b))) : f = g := by
+  apply (dualReverse k Q).symm.surjective.injective_linearMapComp_right
+  apply tensor_hom_ext k Q
+  intro a b
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, dualReverse_symm_tmul,
+    dualCoordEquiv_symm_arrow] using h b a
 
 end Reverse
 
@@ -229,8 +243,8 @@ private theorem trace_words (a b c d : J) :
 private def scalarPair : U →ₗ[k] Module.Dual k T where
   toFun z := (∑ i : Q, (LinearMap.proj i : S →ₗ[k] k)).comp
     ((BimoduleRightDual.tensorMap k S V V z).restrictScalars k)
-  map_add' z w := by ext r; simp [Finset.sum_add_distrib]
-  map_smul' a z := by ext r; simp [Finset.mul_sum]
+  map_add' z w := LinearMap.ext fun r ↦ by simp [Finset.sum_add_distrib]
+  map_smul' a z := LinearMap.ext fun r ↦ by simp [Finset.mul_sum]
 
 omit [∀ i j : Q, Finite (i ⟶ j)] in
 private theorem scalarPair_apply (z : U) (r : T) : scalarPair k Q z r = ∑ i, pair z r i := by
@@ -239,24 +253,12 @@ private theorem scalarPair_apply (z : U) (r : T) : scalarPair k Q z r = ∑ i, p
     BimoduleRightDual.tensorBimoduleMap_apply]
 
 private theorem pair_eq_pathPair : scalarPair k Q = scalarPathPair k Q := by
-  have h₀ (a b c d : J) : scalarPair k Q (tm (dual a) (dual b)) (tm (vOf c) (vOf d)) =
-      scalarPathPair k Q (tm (dual a) (dual b)) (tm (vOf c) (vOf d)) := by
-    simpa only [scalarPair_apply, scalarPathPair_apply, dualReverse_tmul, dualCoordEquiv_dualArrow,
-      degreeTwoPath_tmul] using trace_words k Q a b c d
-  have h₁ (a b : J) : scalarPair k Q (tm (dual a) (dual b)) =
-      scalarPathPair k Q (tm (dual a) (dual b)) := by
-    apply BalancedTensorProduct.hom_ext
-    intro x y
-    rw [← sum_coord_smul_arrow k Q x, ← sum_coord_smul_arrow k Q y]
-    simp only [← BalancedTensorProduct.mk_apply, map_sum, LinearMap.sum_apply, map_smul,
-      LinearMap.smul_apply]
-    simp only [BalancedTensorProduct.mk_apply, h₀]
-  apply BalancedTensorProduct.hom_ext
-  intro f g
-  rw [← sum_dualCoord_dualArrow k Q f, ← sum_dualCoord_dualArrow k Q g]
-  simp only [← BalancedTensorProduct.mk_apply, map_sum, LinearMap.sum_apply, map_smul,
-    LinearMap.smul_apply]
-  simp only [BalancedTensorProduct.mk_apply, h₁]
+  apply dualTensor_hom_ext k Q
+  intro a b
+  apply tensor_hom_ext k Q
+  intro c d
+  simpa only [scalarPair_apply, scalarPathPair_apply, dualReverse_tmul, dualCoordEquiv_dualArrow,
+    degreeTwoPath_tmul] using trace_words k Q a b c d
 
 /-- The native scalar path pairing is the vertex trace of the ordered relative pairing. -/
 theorem pathPairing_dualReverse (z : U) (r : T) :

@@ -82,6 +82,18 @@ local notation "T" => tensorAlgebraObj X
 instance : Ring (RelativeTensorAlgebra k S V) := monObjRing T
 instance : Algebra k (RelativeTensorAlgebra k S V) := monObjAlgebra T
 
+/-- The ground module of the relative tensor algebra. Its priority keeps the algebra action
+when generic modules over `ℤ` are also available. -/
+instance (priority := 1100) : Module k (RelativeTensorAlgebra k S V) :=
+  (instAlgebra k S V).toModule
+
+/-- The ground module supplies the scalar action laws ahead of the generic integer action. -/
+instance (priority := 1100) : MulAction k (RelativeTensorAlgebra k S V) :=
+  (instModule k S V).toDistribMulAction.toMulAction
+
+/-- Scalar notation uses the ground module action ahead of the generic integer scalar action. -/
+instance (priority := 1100) : SMul k (RelativeTensorAlgebra k S V) := (instModule k S V).toSMul
+
 /-- The structural algebra map from the base into tensor length zero. -/
 def base : S →ₐ[k] RelativeTensorAlgebra k S V :=
   (monObjBaseHom T).toGradedAlgHom.toAlgHom.comp ULift.algEquiv.symm.toAlgHom

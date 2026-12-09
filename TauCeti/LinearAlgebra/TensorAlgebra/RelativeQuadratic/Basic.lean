@@ -128,6 +128,18 @@ abbrev RelativeQuadraticAlgebra := RelativeTensorAlgebra k S V ⧸ (relationIdea
 
 namespace RelativeQuadraticAlgebra
 
+/-- The ground module of the relative quadratic algebra. Its priority keeps the quotient algebra
+action when generic modules over `ℤ` are also available. -/
+instance (priority := 1100) : Module k (RelativeQuadraticAlgebra R) :=
+  (Ideal.Quotient.algebra k (I := (relationIdeal R).asIdeal)).toModule
+
+/-- The quotient module supplies the scalar action laws ahead of the generic integer action. -/
+instance (priority := 1100) : MulAction k (RelativeQuadraticAlgebra R) :=
+  (instModule R).toDistribMulAction.toMulAction
+
+/-- Scalar notation uses the quotient module action ahead of the generic integer scalar action. -/
+instance (priority := 1100) : SMul k (RelativeQuadraticAlgebra R) := (instModule R).toSMul
+
 /-- Projection from the relative tensor algebra to the quadratic quotient. -/
 def mk : RelativeTensorAlgebra k S V →ₐ[k] RelativeQuadraticAlgebra R :=
   Ideal.Quotient.mkₐ k (relationIdeal R).asIdeal

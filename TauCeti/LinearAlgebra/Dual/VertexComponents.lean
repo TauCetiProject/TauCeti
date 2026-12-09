@@ -15,7 +15,7 @@ The Tau Ceti contributors.
 -/
 
 /-!
-# Vertex components of a bimodule dual over a product of commutative semirings
+# Vertex components of a bimodule dual over a power of a commutative semiring
 
 For the coordinate idempotents of the vertex algebra, the component of the right
 dual from one vertex to another is the scalar dual of the reversed component of the
@@ -163,5 +163,14 @@ def vertexDualEquiv (i j : I) :
 @[simp]
 theorem vertexDualEquiv_apply (i j : I) (f : vertexComponent k I D j i)
     (x : vertexComponent k I M i j) : vertexDualEquiv k I M i j f x = f.val x j := (rfl)
+
+/-- The inverse component equivalence extends a scalar form by endpoint compression,
+with its value supported at the original source vertex. -/
+@[simp] theorem vertexDualEquiv_symm_apply [decEq : DecidableEq I] (i j : I)
+    (h : Module.Dual k (vertexComponent k I M i j)) (x : M) :
+    ((vertexDualEquiv k I M i j).symm h).val x =
+      @Pi.single I (fun _ ↦ k) _ decEq j (h (projectVertex k I M i j x)) := by
+  obtain rfl : decEq = vertexComponentsDecidableEq I := Subsingleton.elim _ _
+  rfl
 
 end TauCeti.BimoduleRightDual
