@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.Normed.Operator.Prod
 import Mathlib.Topology.Instances.Real.Lemmas
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
@@ -847,11 +848,10 @@ theorem eLpNorm_indicator_floerOperator_preglue_le (ω : SymplecticForm V)
         (volume.restrict (univ ×ˢ Icc (0 : ℝ) 1)) ≤ ENNReal.ofReal (2 * c) := by
   have hxc : ContDiff ℝ 0 x :=
     contDiff_zero.2 (continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt)
-  have hpt : ContDiff ℝ ⊤ fun q : (ℝ × ℝ) × V ↦ (q.1.2, q.2) :=
-    contDiff_fst.snd.prodMk contDiff_snd
   have hFm := (ω.aestronglyMeasurable_floerOperator (J := fun z ↦ J z.2) (Ks := fun _ _ ↦ 0)
     (Kt := fun z ↦ H z.2) (μ := volume.restrict (univ ×ˢ Icc (0 : ℝ) 1))
-    (hJ.comp hpt.continuous) contDiff_const ((hH.of_le (by norm_num)).comp (hpt.of_le le_top))
+    (hJ.comp (continuous_fst.snd.prodMk continuous_snd)) contDiff_const
+    (hH.of_le (by norm_num)).uncurry_comp_snd
     (contDiff_zero.1 (contDiff_preglue (R := R) hxc (contDiff_zero.2 huc)
       (contDiff_zero.2 hvc))).aestronglyMeasurable).indicator
     (measurableSet_Icc.prod measurableSet_Icc : MeasurableSet (Icc (-1 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1))

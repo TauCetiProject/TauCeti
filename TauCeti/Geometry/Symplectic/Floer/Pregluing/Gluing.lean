@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Newton
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Sobolev.Cylinder.Regularity
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
@@ -367,9 +368,9 @@ theorem exists_eventually_exists_norm_le_ae_floer_preglue_add (ω : SymplecticFo
           0 := by
   -- The cylindrical datum is the domain-dependent datum that is cylindrical everywhere.
   have hJz : ContDiff ℝ 1 (uncurry fun z : ℝ × ℝ ↦ J z.2) :=
-    hJ.comp (contDiff_snd.prodMap contDiff_id)
+    hJ.uncurry_comp_snd
   have hHz : ContDiff ℝ 2 (uncurry fun z : ℝ × ℝ ↦ H z.2) :=
-    hH.comp (contDiff_snd.prodMap contDiff_id)
+    hH.uncurry_comp_snd
   obtain ⟨hJ'K', hJ'L', hG'K', hG'L'⟩ := fderiv_cylindrical_le ω hJ' hJ'K hJ'L hG' hG'K hG'L
   obtain ⟨C', hC'⟩ := ω.exists_eventually_exists_norm_le_ae_floer_preglue_add_of_eventually_eq
     (J := J) (H := H) (Ksu := fun _ _ ↦ 0) (Ksv := fun _ _ ↦ 0) (Jg := fun _ z ↦ J z.2)
@@ -431,9 +432,9 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglue (ω : SymplecticF
       ∀ z, ‖w z - preglue x u v R z‖ ≤ C' * Real.exp (-(κ * R)) := by
   -- The cylindrical datum is the domain-dependent datum that is cylindrical everywhere.
   have hJz : ContDiff ℝ ℓ (uncurry fun z : ℝ × ℝ ↦ J z.2) :=
-    hJ.comp (contDiff_snd.prodMap contDiff_id)
+    hJ.uncurry_comp_snd
   have hHz : ContDiff ℝ (ℓ + 1) (uncurry fun z : ℝ × ℝ ↦ H z.2) :=
-    hH.comp (contDiff_snd.prodMap contDiff_id)
+    hH.uncurry_comp_snd
   obtain ⟨hJ'K', hJ'L', hG'K', hG'L'⟩ := fderiv_cylindrical_le ω hJ' hJ'K hJ'L hG' hG'K hG'L
   exact ω.exists_eventually_exists_floerOperator_eq_zero_preglue_of_eventually_eq (J := J) (H := H)
     (Ksu := fun _ _ ↦ 0) (Ksv := fun _ _ ↦ 0) (Jg := fun _ z ↦ J z.2) (Ksg := fun _ _ _ ↦ 0)
