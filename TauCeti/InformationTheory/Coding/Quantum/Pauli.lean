@@ -10,9 +10,12 @@ public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.LinearAlgebra.UnitaryGroup
+public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
+public import TauCeti.LinearAlgebra.BilinearForm.Polarization
+public import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.ToLin
-import TauCeti.InformationTheory.Coding.CharacterSum
+import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.Finite
 
 /-!
 # Pauli operators on qubits
@@ -40,6 +43,12 @@ on `(ι → ZMod 2) × (ι → ZMod 2)`:
   otherwise, so the `4 ^ |ι|` Pauli operators form a basis of the operators, and the coordinates
   of an operator in this basis are normalized traces.
 
+The symplectic form is the skew part of the polarized form `((a, b), (a', b')) ↦ a ⬝ᵥ b'` of the
+dot product (`LinearMap.polarizedForm`), and the Pauli operators are, up to the sign
+`(-1) ^ (a ⬝ᵥ b)`, the operators of the polarized Schrödinger representation
+(`LinearMap.polarizedSchroedinger`) of the Heisenberg group of this pairing for the sign
+character `p ↦ (-1) ^ p` of `ZMod 2`; their trace is the character of that representation.
+
 ## Main definitions
 
 * `TauCeti.pauliOp a b`: the Pauli operator `X(a) Z(b)`.
@@ -49,6 +58,8 @@ on `(ι → ZMod 2) × (ι → ZMod 2)`:
 ## Main results
 
 * `TauCeti.pauliOp_mulVec_single`: the action of `X(a) Z(b)` on basis vectors.
+* `TauCeti.pauliOp_eq_smul_toMatrix'_polarizedSchroedinger`: `X(a) Z(b)` is `(-1) ^ (a ⬝ᵥ b)`
+  times the polarized Schrödinger operator of `(0, (a, b))`.
 * `TauCeti.pauliOp_mul_pauliOp`: the product rule.
 * `TauCeti.conjTranspose_pauliOp`: `(X(a) Z(b))ᴴ = (-1) ^ (a ⬝ᵥ b) X(a) Z(b)`; so Pauli operators
   are unitary (`TauCeti.pauliOp_mem_unitaryGroup`), Hermitian exactly when `a ⬝ᵥ b = 0`
@@ -74,9 +85,11 @@ on `(ι → ZMod 2) × (ι → ZMod 2)`:
 
 public section
 
-open Matrix Module
+open Matrix Module Multiplicative
 
 namespace TauCeti
+
+attribute [local instance] trivialMulDistribMulAction
 
 variable {ι : Type*} [Fintype ι]
 
@@ -89,6 +102,10 @@ private theorem neg_one_pow_val_add (p q : ZMod 2) :
 /-- The sign `(-1) ^ p.val` on `ZMod 2` squares to `1`. -/
 private theorem neg_one_pow_val_mul_self (p : ZMod 2) : (-1 : ℂ) ^ p.val * (-1) ^ p.val = 1 := by
   rw [← neg_one_pow_val_add, ZModModule.add_self, ZMod.val_zero, pow_zero]
+
+/-- The sign `(-1) ^ p.val` on `ZMod 2` is `1` exactly when `p = 0`. -/
+private theorem neg_one_pow_val_eq_one_iff (p : ZMod 2) : (-1 : ℂ) ^ p.val = 1 ↔ p = 0 := by
+  rcases (by decide : ∀ x : ZMod 2, x = 0 ∨ x = 1) p with rfl | rfl <;> norm_num [ZMod.val_one]
 
 /-- For `p : ZMod 2`, conjugating the phase `i ^ p.val` and multiplying by the sign `(-1) ^ p.val`
 gives the phase back. -/
@@ -135,6 +152,26 @@ theorem pauliOp_mulVec_apply [DecidableEq ι] (a b : ι → ZMod 2) (ψ : (ι �
     have h : s ≠ t + a := fun h ↦ ht (by rw [h, add_assoc, ZModModule.add_self, add_zero])
     simp [pauliOp_apply, h]]
   simp [pauliOp_apply, add_assoc, ZModModule.add_self]
+
+/-- **Pauli operators are Schrödinger operators.** `X(a) Z(b)` is `(-1) ^ (a ⬝ᵥ b)` times the
+matrix of the operator of `(0, (a, b))` in the polarized Schrödinger representation of the
+Heisenberg group of the dot product on `ι → ZMod 2`, for the sign character `p ↦ (-1) ^ p` of
+`ZMod 2`. -/
+theorem pauliOp_eq_smul_toMatrix'_polarizedSchroedinger [DecidableEq ι] (a b : ι → ZMod 2) :
+    pauliOp a b = (-1 : ℂ) ^ (a ⬝ᵥ b).val • LinearMap.toMatrix'
+      ((dotProductBilin (ZMod 2) (ZMod 2)).polarizedSchroedinger
+        (AddChar.zmodChar 2 (neg_one_sq (R := ℂ))) ℂ ⟨ofAdd 0, ofAdd (a, b)⟩) := by
+  ext s t
+  simp only [pauliOp_apply, LinearMap.toMatrix'_apply, LinearMap.polarizedSchroedinger_apply,
+    toAdd_ofAdd, zero_add, dotProductBilin_apply_apply, Pi.single_apply, smul_eq_mul, mul_ite,
+    mul_one, mul_zero, Matrix.smul_apply]
+  by_cases h : s = t + a
+  · subst h
+    simp only [add_assoc, ZModModule.add_self, add_zero, ite_true, AddChar.zmodChar_apply,
+      add_dotProduct, neg_one_pow_val_add, dotProduct_comm a b]
+    rw [dotProduct_comm t b, mul_left_comm, neg_one_pow_val_mul_self, mul_one]
+  · have h' : s + a ≠ t := fun h' ↦ h (by rw [← h', add_assoc, ZModModule.add_self, add_zero])
+    simp [h, h']
 
 /-- **The product rule** for Pauli operators:
 `X(a) Z(b) · X(a') Z(b') = (-1) ^ (b ⬝ᵥ a') X(a + a') Z(b + b')`. -/
@@ -194,8 +231,7 @@ theorem isHermitian_pauliOp_iff (a b : ι → ZMod 2) :
     (pauliOp a b).IsHermitian ↔ a ⬝ᵥ b = 0 := by
   rw [IsHermitian, conjTranspose_pauliOp,
     (smul_left_injective ℂ (pauliOp_ne_zero a b)).eq_iff' (one_smul ℂ _),
-    neg_one_pow_eq_one_iff_even (by norm_num), ← ZMod.natCast_eq_zero_iff_even,
-    ZMod.natCast_zmod_val]
+    neg_one_pow_val_eq_one_iff]
 
 /-- The rescaled Pauli operator `i ^ (a ⬝ᵥ b) X(a) Z(b)` is Hermitian. -/
 theorem isHermitian_I_pow_smul_pauliOp (a b : ι → ZMod 2) :
@@ -212,22 +248,24 @@ theorem I_pow_smul_pauliOp_mul_self [DecidableEq ι] (a b : ι → ZMod 2) :
 /-! ### The symplectic form and commutation -/
 
 /-- The **binary symplectic form** on `(ι → ZMod 2) × (ι → ZMod 2)`:
-`ω((a, b), (a', b')) = a ⬝ᵥ b' + b ⬝ᵥ a'`. It decides whether the Pauli operators `X(a) Z(b)` and
-`X(a') Z(b')` commute (`TauCeti.commute_pauliOp_iff`). -/
+`ω((a, b), (a', b')) = a ⬝ᵥ b' + b ⬝ᵥ a'`, the skew part of the polarized form
+`((a, b), (a', b')) ↦ a ⬝ᵥ b'` of the dot product (signs do not matter in characteristic `2`).
+It decides whether the Pauli operators `X(a) Z(b)` and `X(a') Z(b')` commute
+(`TauCeti.commute_pauliOp_iff`). -/
 noncomputable def symplecticForm : LinearMap.BilinForm (ZMod 2) ((ι → ZMod 2) × (ι → ZMod 2)) :=
-  (dotProductBilin (ZMod 2) (ZMod 2)).compl₁₂ (.fst _ _ _) (.snd _ _ _) +
-    (dotProductBilin (ZMod 2) (ZMod 2)).compl₁₂ (.snd _ _ _) (.fst _ _ _)
+  (dotProductBilin (ZMod 2) (ZMod 2)).polarizedForm -
+    (dotProductBilin (ZMod 2) (ZMod 2)).polarizedForm.flip
 
 /-- The value of the binary symplectic form. -/
 @[simp]
 theorem symplecticForm_apply (u v : (ι → ZMod 2) × (ι → ZMod 2)) :
     symplecticForm u v = u.1 ⬝ᵥ v.2 + u.2 ⬝ᵥ v.1 := by
-  simp [symplecticForm]
+  simp [symplecticForm, sub_eq_add_neg, ZModModule.neg_eq_self, dotProduct_comm v.1]
 
 /-- The binary symplectic form is alternating. -/
 theorem isAlt_symplecticForm :
     (symplecticForm : LinearMap.BilinForm (ZMod 2) ((ι → ZMod 2) × (ι → ZMod 2))).IsAlt :=
-  fun u ↦ by rw [symplecticForm_apply, dotProduct_comm u.2, CharTwo.add_self_eq_zero]
+  LinearMap.isAlt_polarizedForm_sub_flip _
 
 /-- The binary symplectic form vanishes on the diagonal. -/
 theorem symplecticForm_self (u : (ι → ZMod 2) × (ι → ZMod 2)) : symplecticForm u u = 0 :=
@@ -261,8 +299,7 @@ theorem commute_pauliOp_iff [DecidableEq ι] (a b a' b' : ι → ZMod 2) :
     Commute (pauliOp a b) (pauliOp a' b') ↔ symplecticForm (a, b) (a', b') = 0 := by
   rw [Commute, SemiconjBy, pauliOp_mul_pauliOp_comm,
     (smul_left_injective ℂ (pauliOp_mul_pauliOp_ne_zero a' b' a b)).eq_iff' (one_smul ℂ _),
-    neg_one_pow_eq_one_iff_even (by norm_num), ← ZMod.natCast_eq_zero_iff_even,
-    ZMod.natCast_zmod_val]
+    neg_one_pow_val_eq_one_iff]
 
 /-- Two Pauli operators `X(a) Z(b)` and `X(a') Z(b')` anticommute if and only if the symplectic
 form is `1` on their labels. Together with `TauCeti.commute_pauliOp_iff`, any two Pauli operators
@@ -277,18 +314,28 @@ theorem pauliOp_mul_pauliOp_eq_neg_iff [DecidableEq ι] (a b a' b' : ι → ZMod
 
 /-! ### Trace orthogonality and the Pauli basis -/
 
-/-- The trace of `X(a) Z(b)` is `2 ^ |ι|` when `a = 0` and `b = 0`, and `0` otherwise. -/
+/-- The trace of `X(a) Z(b)` is `2 ^ |ι|` when `a = 0` and `b = 0`, and `0` otherwise. This is
+the character of the finite Schrödinger representation
+(`LinearMap.character_polarizedSchroedinger_eq_ite`), transported along
+`TauCeti.pauliOp_eq_smul_toMatrix'_polarizedSchroedinger`. -/
 @[simp]
 theorem trace_pauliOp [DecidableEq ι] (a b : ι → ZMod 2) :
     trace (pauliOp a b) = if a = 0 ∧ b = 0 then 2 ^ Fintype.card ι else 0 := by
-  by_cases ha : a = 0
-  · subst ha
-    have hψ := AddChar.zmodChar_primitive_of_primitive_root 2 (IsPrimitiveRoot.neg_one (R := ℂ) 0
-      (by norm_num))
-    have h := AddChar.sum_apply_dotProduct hψ b
-    simp only [AddChar.zmodChar_apply, ZMod.card, Nat.cast_ofNat] at h
-    simpa [trace, pauliOp_apply, dotProduct_comm b] using h
-  · simp [trace, pauliOp_apply, ha]
+  have hB : (dotProductBilin (ZMod 2) (ZMod 2) :
+      (ι → ZMod 2) →ₗ[ZMod 2] _ →ₗ[ZMod 2] _).SeparatingRight := fun y h ↦
+    dotProduct_eq_zero_iff.mp fun x ↦ by rw [dotProduct_comm]; exact h x
+  have hψ : AddChar.zmodChar 2 (neg_one_sq (R := ℂ)) ≠ 1 := fun h ↦ by
+    have := congrArg (· (1 : ZMod 2)) h
+    norm_num [AddChar.zmodChar_apply, ZMod.val_one] at this
+  have h := LinearMap.character_polarizedSchroedinger_eq_ite _ _ hB hψ ⟨ofAdd 0, ofAdd (a, b)⟩
+  rw [Representation.character, LinearMap.trace_eq_matrix_trace ℂ (Pi.basisFun ℂ _),
+    LinearMap.toMatrix_eq_toMatrix'] at h
+  rw [pauliOp_eq_smul_toMatrix'_polarizedSchroedinger, trace_smul, h]
+  simp only [ofAdd_eq_one, Prod.mk_eq_zero, toAdd_ofAdd, AddChar.map_zero_eq_one, mul_one,
+    Fintype.card_fun, ZMod.card, Nat.cast_pow, Nat.cast_ofNat]
+  split_ifs with hab
+  · rw [hab.1, zero_dotProduct, ZMod.val_zero, pow_zero, one_smul]
+  · rw [smul_zero]
 
 /-- **Trace orthogonality** of the Pauli operators: `tr ((X(a) Z(b))ᴴ X(a') Z(b'))` is `2 ^ |ι|`
 when `(a, b) = (a', b')` and `0` otherwise. -/
