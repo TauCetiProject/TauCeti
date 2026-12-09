@@ -62,6 +62,8 @@ and the identity subgroup.
 * `TauCeti.HopfIdeal.IsBorelOverAlgClosed.le_solvableRadicalDefiningIdeal` and
   `TauCeti.HopfIdeal.IsBorelOverAlgClosed.le_unipotentRadicalDefiningIdeal`: the same two
   containments for the Borel-subgroup predicate over an algebraically closed field.
+* `TauCeti.HopfIdeal.isBorelOverAlgClosed_iff_eq_bot`: over an algebraically closed field, if the
+  solvable radical is the whole group, the whole group is its only Borel subgroup.
 * `TauCeti.HopfIdeal.IsBorel.baseChangeHopfIdeal_le_solvableRadicalDefiningIdeal` and
   `TauCeti.HopfIdeal.IsBorel.baseChangeHopfIdeal_le_unipotentRadicalDefiningIdeal`: over an
   arbitrary field, the base change of a Borel subgroup contains the two geometric radicals.
@@ -223,6 +225,26 @@ theorem eq_bot_of_solvableRadicalDefiningIdeal_eq_bot
     H hH ((isBorelOverAlgClosed_iff k H I).mp hI).2
 
 end HopfIdeal.IsBorelOverAlgClosed
+
+namespace HopfIdeal
+
+variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k} {I : HopfIdeal k H}
+
+/-- Over an algebraically closed field, if the solvable radical is the whole group, the whole group
+is its unique Borel subgroup. The whole group is cut out by the zero Hopf ideal. -/
+theorem isBorelOverAlgClosed_iff_eq_bot
+    (hH : FiniteTypeCommHopfAlgCat.solvableRadicalDefiningIdeal H = ⊥) :
+    IsBorelOverAlgClosed k H I ↔ IsAlgClosed k ∧ I = ⊥ := by
+  refine ⟨fun hI ↦ ⟨((isBorelOverAlgClosed_iff k H I).mp hI).1,
+    hI.eq_bot_of_solvableRadicalDefiningIdeal_eq_bot hH⟩, ?_⟩
+  rintro ⟨hk, rfl⟩
+  have hbot := FiniteTypeCommHopfAlgCat.isSolvableRadicalCandidate_solvableRadicalDefiningIdeal H
+  rw [hH] at hbot
+  exact (isBorelOverAlgClosed_iff k H ⊥).mpr ⟨hk, IsBorelCandidate.mk
+    ((smoothCommHopfAlgProperty_iff _).mpr hbot.smooth) hbot.geometricallyConnected
+    hbot.geometricallySolvable, fun _ _ _ ↦ bot_le⟩
+
+end HopfIdeal
 
 namespace HopfIdeal.IsBorel
 
