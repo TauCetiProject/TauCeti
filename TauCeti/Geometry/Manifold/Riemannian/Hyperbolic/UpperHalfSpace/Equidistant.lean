@@ -17,8 +17,8 @@ Let `p` and `q` be points of the upper half-space model `UpperHalfSpace E` of hy
 for a real inner product space `E`, with heights `s` and `t`. By the closed formula
 `cosh (dist p x) = 1 + ‖p - x‖² / (2 s height x)` (`TauCeti.UpperHalfSpace.cosh_dist`), a point
 `x` is at equal hyperbolic distance from `p` and `q` exactly when
-`t * ‖x - p‖² = s * ‖x - q‖²` in `E × ℝ`. This is a vertical hyperplane if `s = t`, and a sphere
-centred at height zero if `s ≠ t`.
+`t * ‖x - p‖² = s * ‖x - q‖²` in `E × ℝ`. For `p ≠ q` this set is a vertical hyperplane if
+`s = t`, and it is contained in a sphere centred at height zero if `s ≠ t`.
 
 If `E` is finite-dimensional and `p ≠ q`, this set is null for Lebesgue measure on `E × ℝ`
 (`MeasureTheory.Measure.addHaar_setOfPred_mul_dist_sq_eq_mul_dist_sq`). The hyperbolic volume is
@@ -68,13 +68,15 @@ variable [FiniteDimensional ℝ E]
 
 /-- **Equidistant sets are null.** For distinct points `p` and `q` of the upper half-space model
 of hyperbolic space, the points equidistant from `p` and `q` form a set of hyperbolic volume
-zero. It is a vertical hyperplane or a sphere centred at height zero. -/
+zero. It lies in a vertical hyperplane or in a sphere centred at height zero. -/
 theorem volume_setOfPred_dist_eq_dist {p q : UpperHalfSpace E} (hpq : p ≠ q) :
     volume {x : UpperHalfSpace E | dist x p = dist x q} = 0 := by
   borelize E
   have h : {x : UpperHalfSpace E | dist x p = dist x q} =
-      coe ⁻¹' {y : P | height q * dist y p ^ 2 = height p * dist y q ^ 2} :=
-    Set.ext dist_eq_dist_iff_height_mul_dist_sq_eq
+      coe ⁻¹' {y : P | height q * dist y p ^ 2 = height p * dist y q ^ 2} := by
+    ext x
+    simp only [Set.mem_ofPred_eq, Set.mem_preimage]
+    exact dist_eq_dist_iff_height_mul_dist_sq_eq x
   rw [h]
   exact volume_preimage_coe_null (Measure.addHaar_setOfPred_mul_dist_sq_eq_mul_dist_sq volume
     (coe_injective.ne hpq) (Or.inl (height_pos p).ne'))
