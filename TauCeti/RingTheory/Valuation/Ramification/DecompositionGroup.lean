@@ -126,6 +126,13 @@ theorem IsFrob.sub_pow_mem_nonunits {q : ℕ} {σ : Γ} (h : A.IsFrob Γ q σ) {
     (hx : x ∈ A) : σ • x - x ^ q ∈ A.nonunits :=
   h.2 x hx
 
+/-- **The valuation congruence of a Frobenius element.** A Frobenius element `σ` for `q` at `A`
+satisfies `v (σ • x - x ^ q) < 1` for every `x` with `v x ≤ 1`, where `v` is the valuation of
+`A`. -/
+theorem IsFrob.valuation_smul_sub_pow_lt_one {q : ℕ} {σ : Γ} (h : A.IsFrob Γ q σ) (x : Ω)
+    (hx : A.valuation x ≤ 1) : A.valuation (σ • x - x ^ q) < 1 :=
+  A.mem_nonunits_iff.1 (IsFrob.sub_pow_mem_nonunits Γ A h ((A.valuation_le_one_iff x).1 hx))
+
 /-- The difference `(σ • x) ^ q' - (x ^ q) ^ q'` of a Frobenius element lies in the
 maximal ideal: it is `(σ • x - x ^ q)` times an element of `A`, by the geometric sum
 identity. -/
