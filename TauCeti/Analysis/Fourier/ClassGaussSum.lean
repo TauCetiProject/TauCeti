@@ -11,6 +11,10 @@ public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Integral.Prod
 public import TauCeti.Analysis.Fourier.HermitianPhase
 public import TauCeti.Analysis.Fourier.ResidueClass
+public import TauCeti.MeasureTheory.Integral.Lebesgue.SubmoduleZeta
+public import TauCeti.RingTheory.Valuation.Pair
+import TauCeti.MeasureTheory.Group.Measure
+import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 import Mathlib.Tactic.NoncommRing
 
 /-!
@@ -46,12 +50,28 @@ product of normalized Haar measures this is `|G_J(g, x₀; α, b)|² ≤ |g|^#ι
 Such bounds control the integrals over the frequencies that compute local densities of hermitian
 forms.
 
+Integrated over the skew frequencies, the differencing bound gives a bound by the ideal zeta sum
+`ζ_R(m) = ∑_I [R : I]^(-m)` of `R` (`Module.submoduleZeta`), uniformly in `x₀` and `α`.
+Let `R` be moreover a valuation pair in `A` (`Subring.IsValuationPair`), let `μ R = 1`, and let
+`ν` be a measure on the skew elements such that `(a, b) ↦ c a + b`, for some `c ∈ R`, carries
+`ν ⊗ ν` to `μ`. The frequencies `b` are sorted by the conductor `{c ∈ R | g (star g) b c ∈ R}`,
+which is a principal ideal `w R` because `R` is a valuation pair in `A`
+(`Subring.IsValuationPair.exists_unit_mul_mem_iff`), of index `Δ(w)⁻¹`
+(`Subring.cardQuot_span_singleton_eq_inv_distribHaarChar`). At such a frequency the Gauss sum
+has squared absolute value at most `Δ(g)^#ι (Δ(g) Δ(w))^#ι`, and the frequencies whose conductor
+contains `w R` have squared `ν`-measure at most `Δ(g)⁻² Δ(w)⁻¹`. When `2 m + 1 ≤ #ι` this gives
+`∫ |G_J(g, x₀; α, b)| dν(b) ≤ ζ_R(m) Δ(g)⁻¹ Δ(g)^#ι`
+(`Subring.lintegral_enorm_classGaussSum_le_submoduleZeta`). This is the input for bounds on the
+masses of classes on the quadrics of a hermitian form of rank at least `2 m + 1`.
+
 ## Main results
 
 * `Subring.classGaussSum`: the quadratic Gauss integral over a class.
 * `Subring.norm_setIntegral_addChar_quadratic_residueClass_sq_le`: the Weyl differencing bound
   for class phase integrals, by class volumes.
 * `Subring.norm_classGaussSum_sq_le`: the Weyl differencing bound for normalized Haar measure.
+* `Subring.lintegral_enorm_classGaussSum_le_submoduleZeta`: the bound of the frequency integral
+  of class Gauss sums by the ideal zeta sum of `R`.
 
 ## References
 
@@ -61,13 +81,18 @@ differencing bound is `New.Floors.IntegralPlace.enorm_classGaussSum_sq_le`, in
 [grh-lean](https://github.com/lsernau/grh-lean), commit
 `72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic PBC). The proof
 of the bound here follows the same plan (expand `|G|²`, substitute `x' = x + d`, use the
-vanishing of nontrivial character integrals), the classical Weyl differencing argument.
+vanishing of nontrivial character integrals), the classical Weyl differencing argument. The ideal
+zeta bound and its proof (sorting the frequencies by their conductor ideal, and the measure bound
+for the frequencies of one conductor) follow
+`New.Floors.IntegralPlace.lintegral_enorm_classGaussSum_le_idealZeta` and
+`New.Floors.IntegralPlace.skewMeasure_setOf_mul_mem_sq_le` in
+`grh/src/Lib/SiegelWeil/OneVector/SemilocalDensityBounds.lean` of the same commit.
 -/
 
 public section
 
 open MeasureTheory Matrix
-open scoped ENNReal ComplexConjugate Pointwise
+open scoped ENNReal NNReal ComplexConjugate Pointwise
 
 namespace Subring
 
@@ -372,5 +397,148 @@ theorem norm_classGaussSum_sq_le [LocallyCompactSpace A] [μ.IsAddHaarMeasure] [
   simp [mul_comm]
 
 end Differencing
+
+section ZetaBound
+
+variable {A ι : Type*} [CommRing A] [StarRing A] [Fintype ι] [DecidableEq ι] (R : Subring A)
+  (ψ : AddChar A Circle) (τ : A) (J : Matrix ι ι A) (g : Aˣ) (x₀ : ι → A) (α : A)
+  [TopologicalSpace A] [IsTopologicalRing A] [ContinuousStar A] [T2Space A]
+  [SecondCountableTopology A] [LocallyCompactSpace A] [MeasurableSpace A] [BorelSpace A]
+  (μ : Measure A) [μ.IsAddHaarMeasure]
+
+omit [ContinuousStar A] in
+/-- If `(a, b) ↦ c a + b` with `c ∈ R` carries `ν ⊗ ν`, for an s-finite measure `ν` on the skew
+elements, to a Haar measure giving `R` volume one, then the skew `b` with `u b ∈ R` have squared
+measure at most `Δ(u)⁻¹`: the map sends pairs of them into `u⁻¹ R`. -/
+private theorem measure_setOf_mul_mem_sq_le (hμ : μ R = 1) {ν : Measure (skewAdjoint A)}
+    [SFinite ν] {c : A} (hc : c ∈ R)
+    (hν : MeasurePreserving (fun p : skewAdjoint A × skewAdjoint A ↦ c * p.1 + p.2) (ν.prod ν) μ)
+    (u : Aˣ) :
+    ν {b : skewAdjoint A | (u : A) * b ∈ R} ^ 2 ≤ (distribHaarChar A u : ℝ≥0∞)⁻¹ := by
+  set S := {b : skewAdjoint A | (u : A) * b ∈ R}
+  have h_sub : S ×ˢ S ⊆ (fun p : skewAdjoint A × skewAdjoint A ↦ c * p.1 + p.2) ⁻¹'
+      (u⁻¹ • (R : Set A)) := by
+    rintro ⟨a, b⟩ ⟨ha, hb⟩
+    rw [Set.mem_preimage, Set.mem_smul_set_iff_inv_smul_mem, inv_inv]
+    -- `u (c a + b) = c (u a) + u b`
+    simpa [Units.smul_def, mul_add, mul_left_comm] using
+      R.add_mem (R.mul_mem hc ha) hb
+  calc ν S ^ 2 = ν.prod ν (S ×ˢ S) := by rw [Measure.prod_prod, sq]
+    _ ≤ μ (u⁻¹ • (R : Set A)) := (measure_mono h_sub).trans (hν.measure_preimage_le _)
+    _ = (distribHaarChar A u : ℝ≥0∞)⁻¹ := by
+      rw [← distribHaarChar_mul, hμ, mul_one, map_inv, ENNReal.coe_inv distribHaarChar_pos.ne']
+
+/-- Under the hypotheses of `measure_setOf_mul_mem_sq_le`, the skew `b` whose conductor
+`{c ∈ R | g (star g) b c ∈ R}` contains `w R`, for a unit `w ∈ R`, have squared measure at most
+`Δ(g)⁻² Δ(w)⁻¹`: they satisfy `(g (star g) w) b ∈ R`, and `Δ(star g) = Δ(g)`. -/
+private theorem measure_setOf_conductor_sq_le (hμ : μ R = 1) {ν : Measure (skewAdjoint A)}
+    [SFinite ν] {c : A} (hc : c ∈ R)
+    (hν : MeasurePreserving (fun p : skewAdjoint A × skewAdjoint A ↦ c * p.1 + p.2) (ν.prod ν) μ)
+    {w : Aˣ} (hw : (w : A) ∈ R) :
+    ν {b : skewAdjoint A | ∀ c ∈ (Ideal.span {⟨w, hw⟩} : Ideal R),
+        (g : A) * star (g : A) * b * c ∈ R} ^ 2 ≤
+      (distribHaarChar A g : ℝ≥0∞)⁻¹ ^ 2 * (distribHaarChar A w : ℝ≥0∞)⁻¹ := by
+  have h_sub : {b : skewAdjoint A | ∀ c ∈ (Ideal.span {⟨w, hw⟩} : Ideal R),
+      (g : A) * star (g : A) * b * c ∈ R} ⊆
+      {b : skewAdjoint A | ((g * star g * w : Aˣ) : A) * b ∈ R} := fun b hb ↦ by
+    simpa [mul_right_comm] using hb _ (Ideal.mem_span_singleton_self _)
+  have h_char : (distribHaarChar A (g * star g * w) : ℝ≥0∞) =
+      distribHaarChar A g * distribHaarChar A g * distribHaarChar A w := by
+    simp
+  have hΔ (u : Aˣ) : (distribHaarChar A u : ℝ≥0∞) ≠ 0 :=
+    ENNReal.coe_ne_zero.2 distribHaarChar_pos.ne'
+  grw [measure_mono h_sub, measure_setOf_mul_mem_sq_le R μ hμ hc hν]
+  rw [h_char, ENNReal.mul_inv (.inr ENNReal.coe_ne_top) (.inr (hΔ w)),
+    ENNReal.mul_inv (.inr ENNReal.coe_ne_top) (.inr (hΔ g)), sq]
+
+/-- The arithmetic of the ideal zeta bound: a Gauss sum `G` with `G² ≤ Δg^n (Δg Δw)^n` over a
+set of frequencies of squared measure `V² ≤ Δg⁻² Δw⁻¹`, with `Δw ≤ 1`, gives
+`Δw⁻ᵐ G V ≤ Δg⁻¹ Δg^n` as soon as `2 m + 1 ≤ n`. -/
+private theorem inv_pow_mul_mul_le {Δg Δw G V : ℝ≥0∞} {m n : ℕ} (hm : 2 * m + 1 ≤ n)
+    (hΔw : Δw ≠ 0) (hΔw_top : Δw ≠ ⊤) (hΔw_le : Δw ≤ 1) (hG : G ^ 2 ≤ Δg ^ n * (Δg * Δw) ^ n)
+    (hV : V ^ 2 ≤ Δg⁻¹ ^ 2 * Δw⁻¹) :
+    Δw⁻¹ ^ m * G * V ≤ Δg⁻¹ * Δg ^ n := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hm
+  rw [← ENNReal.pow_le_pow_left_iff two_ne_zero]
+  calc (Δw⁻¹ ^ m * G * V) ^ 2
+    _ ≤ (Δw⁻¹ ^ m) ^ 2 * (Δg ^ (2 * m + 1 + k) * (Δg * Δw) ^ (2 * m + 1 + k)) *
+        (Δg⁻¹ ^ 2 * Δw⁻¹) := by
+      rw [mul_pow, mul_pow]
+      gcongr
+    _ = (Δg⁻¹ * Δg ^ (2 * m + 1 + k)) ^ 2 * (Δw * Δw⁻¹) ^ (2 * m + 1) * Δw ^ k := by ring
+    _ ≤ (Δg⁻¹ * Δg ^ (2 * m + 1 + k)) ^ 2 := by
+      rw [ENNReal.mul_inv_cancel hΔw hΔw_top, one_pow, mul_one]
+      exact mul_le_of_le_one_right' (pow_le_one₀ zero_le hΔw_le)
+
+/-- **Ideal zeta bound for the frequency integral of class Gauss sums.** Let `R` be a compact
+subring of a locally compact commutative ring `A` with a continuous involution, stable under the
+involution and a valuation pair in `A`, and let `μ` be a Haar measure with `μ R = 1`. Let `ψ` be
+a continuous character with `ψ(z + star z) = 1` for which `R` is self-dual, let `τ + star τ = 1`,
+and let `J` be hermitian with an inverse whose entries lie in `R`. Let `ν` be an s-finite measure
+on the skew elements such that `(a, b) ↦ c a + b`, for some `c ∈ R`, carries `ν ⊗ ν` to `μ`. If
+`2 m + 1 ≤ #ι`, then over the skew frequencies `b`, the class Gauss sums `G_J(g, x₀; α, b)` satisfy
+`∫ |G_J(g, x₀; α, b)| dν(b) ≤ ζ_R(m) Δ(g)⁻¹ Δ(g)^#ι`, where `ζ_R(m) = Module.submoduleZeta R R m`
+is the ideal zeta sum of `R` and `Δ = distribHaarChar A`. -/
+theorem lintegral_enorm_classGaussSum_le_submoduleZeta (hRv : R.IsValuationPair)
+    (hR : IsCompact (R : Set A)) (hμ : μ R = 1) (hRstar : ∀ r ∈ R, star r ∈ R)
+    (hψ : Continuous ψ) (hψstar : ∀ z, ψ (z + star z) = 1)
+    (hdual : ∀ a, (∀ r ∈ R, ψ (a * r) = 1) → a ∈ R) (hτ : τ + star τ = 1) (hJ : J.IsHermitian)
+    {K : Matrix ι ι A} (hKR : ∀ i j, K i j ∈ R) (hJK : J * K = 1) {ν : Measure (skewAdjoint A)}
+    [SFinite ν] {c : A} (hc : c ∈ R)
+    (hν : MeasurePreserving (fun p : skewAdjoint A × skewAdjoint A ↦ c * p.1 + p.2) (ν.prod ν) μ)
+    {m : ℕ} (hm : 2 * m + 1 ≤ Fintype.card ι) :
+    ∫⁻ b : skewAdjoint A, ‖classGaussSum R μ ψ τ J g x₀ α b‖ₑ ∂ν ≤
+      Module.submoduleZeta R R m *
+        ((distribHaarChar A g : ℝ≥0∞)⁻¹ * (distribHaarChar A g : ℝ≥0∞) ^ Fintype.card ι) := by
+  set Δg : ℝ≥0∞ := (distribHaarChar A g : ℝ≥0∞)
+  have hΔg : Δg ≠ 0 := ENNReal.coe_ne_zero.2 distribHaarChar_pos.ne'
+  by_cases hζ : Module.submoduleZeta R R m = ⊤
+  · rw [hζ, ENNReal.top_mul (mul_ne_zero (ENNReal.inv_ne_zero.2 ENNReal.coe_ne_top)
+      (pow_ne_zero _ hΔg))]
+    exact le_top
+  have := Module.countable_of_submoduleZeta_ne_top hζ
+  -- `R` is open, as a compact subgroup of positive Haar measure (Steinhaus)
+  have hRo : IsOpen (R : Set A) := R.toAddSubgroup.isOpen_of_addHaar_pos_ne_top μ
+    hR.isClosed.measurableSet (by simp [hμ]) (by simp [hμ])
+  -- Sort the frequencies `b` by the conductor ideal `w R` of `g (star g) b`: the Gauss sum saves
+  -- `[R : w R]^#ι` in squares, and the frequencies of that conductor cost `[R : w R] Δ(g)⁻²`.
+  rw [← setLIntegral_univ]
+  refine Module.setLIntegral_le_submoduleZeta_mul
+    (S := fun I : Ideal R ↦ {b : skewAdjoint A | ∀ c ∈ I, (g : A) * star (g : A) * b * c ∈ R})
+    (Filter.Eventually.of_forall fun b _ ↦ ?_)
+  obtain ⟨η, hη⟩ := hRv.exists_unit_mul_mem_iff ((g : A) * star (g : A) * b)
+  obtain ⟨w, rfl⟩ : ∃ w : Aˣ, w⁻¹ = η := ⟨η⁻¹, inv_inv η⟩
+  have hw : (w : A) ∈ R := ((hη _).1 (by simp)).1
+  set Δw : ℝ≥0∞ := (distribHaarChar A w : ℝ≥0∞)
+  have hΔw : Δw ≠ 0 := ENNReal.coe_ne_zero.2 distribHaarChar_pos.ne'
+  have h_card := R.cardQuot_span_singleton_eq_inv_distribHaarChar hR hRo hw
+  have hΔw_le : Δw ≤ 1 := by
+    have h := (distribHaarChar_mul μ w (R : Set A)).trans_le
+      (measure_mono (by rintro _ ⟨r, hr, rfl⟩; exact R.mul_mem hw hr))
+    rwa [hμ, mul_one] at h
+  set I : Ideal R := Ideal.span {⟨_, hw⟩}
+  have hI : I.cardQuot ≠ 0 := by
+    rw [← Nat.cast_ne_zero (R := ℝ≥0∞), h_card]
+    exact ENNReal.inv_ne_zero.2 ENNReal.coe_ne_top
+  -- the Gauss sum saves `Δ(w)^#ι` in squares
+  have h_gauss : ‖classGaussSum R μ ψ τ J g x₀ α b‖ₑ ^ 2 ≤
+      Δg ^ Fintype.card ι * (Δg * Δw) ^ Fintype.card ι := by
+    have h := norm_classGaussSum_sq_le R ψ τ J g α b μ x₀ hR hμ hRstar hψ hψstar hdual hτ
+      skewAdjoint.star_val_eq hJ hKR hJK w fun c hc hgc ↦ (hη c).2 ⟨hc, hgc⟩
+    rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
+    refine (ENNReal.ofReal_le_ofReal h).trans_eq ?_
+    simp (disch := positivity) [Δg, Δw, ENNReal.ofReal_mul, ENNReal.ofReal_pow]
+  -- the frequencies whose conductor contains `I` have squared measure at most `Δ(g)⁻² Δ(w)⁻¹`
+  have h_meas : ν {b' : skewAdjoint A | ∀ c ∈ I, (g : A) * star (g : A) * b' * c ∈ R} ^ 2 ≤
+      Δg⁻¹ ^ 2 * Δw⁻¹ := measure_setOf_conductor_sq_le R g μ hμ hc hν hw
+  refine ⟨I, hI, fun c hc ↦ ?_, ?_⟩
+  · obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton'.1 hc
+    refine ((hη _).1 ?_).2
+    rw [Subring.coe_mul, mul_left_comm, Units.inv_mul, mul_one]
+    exact a.property
+  · rw [h_card]
+    exact inv_pow_mul_mul_le hm hΔw ENNReal.coe_ne_top hΔw_le h_gauss h_meas
+
+end ZetaBound
 
 end Subring

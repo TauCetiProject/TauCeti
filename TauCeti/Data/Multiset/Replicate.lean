@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+import Mathlib.Algebra.Group.Action.Defs
+import Mathlib.Data.Fintype.BigOperators
 
 /-!
 # Finite sums of replicated multisets
@@ -20,8 +22,13 @@ weighted collection of points is specified on a finite set with prescribed multi
 
 * `Multiset.mem_sum_replicate`: an element `b` belongs to `∑ a ∈ s, replicate (f a) a` if and only
   if `b ∈ s` and `f b ≠ 0`.
+* `Multiset.mem_sum_replicate_of_pos`: `a i ∈ ∑ j, replicate (N j) (a j)` when `0 < N i`.
+* `Multiset.map_univ_val_fst_equiv_eq_sum_replicate`: listing `a i` along an enumeration of the
+  sigma type `Σ i, Fin (N i)` gives `∑ i, replicate (N i) (a i)`.
 * `Multiset.count_sum_replicate`: the multiplicity of `b` in `∑ a ∈ s, replicate (f a) a` is
   `f b` when `b ∈ s` and `0` otherwise.
+* `Multiset.eq_replicate_sum_div_of_forall_eq`: a multiset of positive naturals all equal to `k`
+  is `replicate (s.sum / k) k`, its number of parts being read off from its sum.
 -/
 
 public section
@@ -37,11 +44,39 @@ theorem mem_sum_replicate {s : Finset α} {f : α → ℕ} {b : α} :
     b ∈ ∑ a ∈ s, replicate (f a) a ↔ b ∈ s ∧ f b ≠ 0 := by
   simp [mem_replicate]
 
+/-- A value `a i` of positive multiplicity `N i` lies in `∑ j, replicate (N j) (a j)`. -/
+theorem mem_sum_replicate_of_pos {ι : Type*} [Fintype ι] {N : ι → ℕ} {a : ι → α} {i : ι}
+    (hN : 0 < N i) : a i ∈ ∑ j, replicate (N j) (a j) :=
+  mem_sum.2 ⟨i, Finset.mem_univ i, mem_replicate.2 ⟨hN.ne', rfl⟩⟩
+
+/-- Listing `a i` once for each point of `Fin (N i)`, through any enumeration `e` of the sigma type
+`Σ i, Fin (N i)`, gives the multiset `∑ i, replicate (N i) (a i)`. -/
+theorem map_univ_val_fst_equiv_eq_sum_replicate {ι κ : Type*} [Fintype ι] [Fintype κ]
+    {N : ι → ℕ} (e : κ ≃ Σ i, Fin (N i)) (a : ι → α) :
+    (Finset.univ.val.map fun j ↦ a (e j).1) = ∑ i, replicate (N i) (a i) :=
+  calc Finset.univ.val.map (fun j ↦ a (e j).1) = ∑ j, {a (e j).1} := by
+        simpa [Finset.sum_eq_multiset_sum, -Finset.sum_map_val] using
+          (sum_map_singleton (Finset.univ.val.map fun j ↦ a (e j).1)).symm
+    _ = ∑ p : Σ i, Fin (N i), {a p.1} := e.sum_comp fun p ↦ {a p.1}
+    _ = ∑ i, replicate (N i) (a i) := by
+        simp [Fintype.sum_sigma, nsmul_singleton]
+
 /-- The multiplicity of `b` in `∑ a ∈ s, replicate (f a) a` is `f b` when `b ∈ s` and `0`
 otherwise. -/
 @[simp]
 theorem count_sum_replicate [DecidableEq α] (s : Finset α) (f : α → ℕ) (b : α) :
     (∑ a ∈ s, replicate (f a) a).count b = if b ∈ s then f b else 0 := by
   simp [count_sum', count_replicate]
+
+/-- A multiset of positive naturals all of whose elements equal `k` consists of `s.sum / k`
+copies of `k`: the number of parts is read off from their sum. -/
+theorem eq_replicate_sum_div_of_forall_eq {s : Multiset ℕ} {k : ℕ} (h : ∀ n ∈ s, n = k)
+    (h0 : 0 ∉ s) : s = replicate (s.sum / k) k := by
+  refine eq_replicate.mpr ⟨?_, h⟩
+  conv_rhs => rw [eq_replicate_card.mpr h, sum_replicate, smul_eq_mul]
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · rw [Nat.div_zero, card_eq_zero, eq_zero_iff_forall_notMem]
+    exact fun n hn ↦ h0 (h n hn ▸ hn)
+  · rw [Nat.mul_div_cancel _ hk]
 
 end Multiset

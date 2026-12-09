@@ -11,6 +11,7 @@ import Mathlib.GroupTheory.SpecificGroups.Cyclic
 public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.GroupTheory.PGroup
 public import Mathlib.Algebra.Group.Finsupp
+public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 
 import Mathlib.Data.Finsupp.SMulWithZero
 
@@ -35,6 +36,8 @@ that a homomorphism into a pro-`p` group kills their intersection.
 
 * `IsPGroup.exists_pow_pow_eq_one_map`: every element in the image of a `p`-group under a monoid
   homomorphism has `p`-power order.
+* `IsPGroup.natCard_eq_pow_padicValNat`, `IsAddPGroup.natCard_eq_pow_padicValNat`: for prime `p`,
+  the cardinality of a finite (additive) `p`-group is `p ^ padicValNat p (Nat.card G)`.
 * `TauCeti.isAddPGroup_additive_iff`: `Additive G` is an additive `p`-group if and only if `G` is a
   `p`-group.
 * `IsPGroup.prod`, `IsAddPGroup.prod`: a product of two (additive) `p`-groups is a `p`-group.
@@ -81,6 +84,16 @@ This supplies the power-order hypothesis for a representation of a `p`-group. -/
 theorem _root_.IsPGroup.exists_pow_pow_eq_one_map {M : Type*} [Monoid M] (hG : IsPGroup p G)
     (f : G →* M) (g : G) : ∃ n : ℕ, f g ^ p ^ n = 1 :=
   (hG g).elim fun n hn => ⟨n, by rw [← map_pow, hn, map_one]⟩
+
+/-- For prime `p`, a finite `p`-group has order the power of `p` given by the `p`-adic valuation
+of its order. -/
+@[to_additive _root_.IsAddPGroup.natCard_eq_pow_padicValNat
+  /-- For prime `p`, a finite additive `p`-group has order the power of `p` given by the `p`-adic
+  valuation of its order. -/]
+theorem _root_.IsPGroup.natCard_eq_pow_padicValNat [Fact p.Prime] [Finite G] (hG : IsPGroup p G) :
+    Nat.card G = p ^ padicValNat p (Nat.card G) := by
+  obtain ⟨n, hcard⟩ := hG.exists_card_eq
+  rw [hcard, Nat.padicValNat_def, Nat.multiplicity_prime_pow]
 
 /-- `Additive G` is an additive `p`-group if and only if `G` is a `p`-group. -/
 @[simp]

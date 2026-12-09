@@ -29,6 +29,8 @@ import TauCeti.RingTheory.LocalRing.RingHom.Basic
 import TauCeti.Algebra.BigOperators.Finset.Range
 -- Non-public: `Nat.pow_sub_pow_eq_pow_mul_pow_sub_one` factors each difference `q ^ n - q ^ i`.
 import TauCeti.Data.Nat.Pow
+-- Non-public: cast the finite-field order product to the coefficient field.
+import TauCeti.Data.Nat.Cast.Basic
 -- Non-public: the divisibility result uses extension by the identity.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 
@@ -38,7 +40,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 ## Over a field
 
 Mathlib's `Matrix.card_GL_field` gives `|GL n 𝔽_q| = ∏ i, (qⁿ - qⁱ)`, a product of differences.
-Writing each difference as `qⁱ (qⁿ⁻ⁱ - 1)` gives the closed form of `TauCeti.natCard_GL_fin`,
+Writing each difference as `qⁱ (qⁿ⁻ⁱ - 1)` gives the closed form of `TauCeti.natCard_GL`,
 `|GLₙ(𝔽)| = q ^ (n.choose 2) · ∏_{i = 1}^{n} (q ^ i - 1)`: the order of the upper-unitriangular
 group times its index. In size two the product reads `(q² - 1)(q² - q)`, and every index
 computation in `GL₂` divides it by the order of a subgroup, so what is wanted there is the
@@ -65,7 +67,8 @@ homomorphism whose kernel is the matrices with entries in `ker f`.
 
 * `Matrix.natCard_GL_eq_natCard_ker_pow_mul`: `|GL n R| = |ker f| ^ (n²) · |GL n S|` for a
   surjective local homomorphism `f : R →+* S`.
-* `TauCeti.natCard_GL_fin`: `|GLₙ(𝔽_q)| = q ^ (n.choose 2) · ∏_{i = 1}^{n} (q ^ i - 1)`.
+* `TauCeti.natCard_GL`: `|GL n 𝔽_q| = q ^ (|n|.choose 2) · ∏_{i = 1}^{|n|} (q ^ i - 1)`.
+* `TauCeti.natCast_natCard_GL`: the cast form of `natCard_GL` in any commutative ring.
 * `TauCeti.natCard_GL_fin_succ`: `|GLₙ₊₁(𝔽_q)| = |GLₙ(𝔽_q)| · q ^ n · (q ^ (n + 1) - 1)`.
 * `TauCeti.natCard_linearEquiv_eq_natCard_GL`: two `n`-dimensional spaces have `|GLₙ|` linear
   isomorphisms between them.
@@ -86,40 +89,56 @@ namespace TauCeti
 
 variable (F : Type*) [Field F]
 
-/-- **The order of `GLₙ` over a field**: for a field `𝔽` with `q` elements,
-`|GLₙ(𝔽)| = q ^ (n.choose 2) · ∏_{i = 1}^{n} (q ^ i - 1)`, the order of the upper-unitriangular
-group times its index. For an infinite field both sides are `1` when `n = 0` and `0` otherwise. -/
-theorem natCard_GL_fin (n : ℕ) :
-    Nat.card (GL (Fin n) F) = Nat.card F ^ n.choose 2 *
-      ∏ i ∈ Finset.range n, (Nat.card F ^ (i + 1) - 1) := by
+/-- **The order of `GL n` over a field**: for a finite index type `n` and a field `𝔽` with `q`
+elements, `|GL n 𝔽| = q ^ (|n|.choose 2) · ∏_{i = 1}^{|n|} (q ^ i - 1)`, the order of the
+upper-unitriangular group times its index. For an infinite field both sides are `1` when `n` is
+empty and `0` otherwise. -/
+theorem natCard_GL {n : Type*} [Fintype n] [DecidableEq n] :
+    Nat.card (GL n F) = Nat.card F ^ (Fintype.card n).choose 2 *
+      ∏ i ∈ Finset.range (Fintype.card n), (Nat.card F ^ (i + 1) - 1) := by
+  rw [Nat.card_congr (Matrix.GeneralLinearGroup.reindex F (Fintype.equivFin n)).toEquiv]
+  set m := Fintype.card n
   rcases finite_or_infinite F with _ | hF
   · let := Fintype.ofFinite F
     rw [Matrix.card_GL_field, Fin.prod_univ_eq_prod_range
-      (fun i => (Fintype.card F ^ n - Fintype.card F ^ i : ℕ)) n, ← Nat.card_eq_fintype_card]
-    have hfactor : ∀ i ∈ Finset.range n, Nat.card F ^ n - Nat.card F ^ i =
-        Nat.card F ^ i * (Nat.card F ^ (n - i) - 1) := fun i hi =>
+      (fun i => (Fintype.card F ^ m - Fintype.card F ^ i : ℕ)) m, ← Nat.card_eq_fintype_card]
+    have hfactor : ∀ i ∈ Finset.range m, Nat.card F ^ m - Nat.card F ^ i =
+        Nat.card F ^ i * (Nat.card F ^ (m - i) - 1) := fun i hi =>
       Nat.pow_sub_pow_eq_pow_mul_pow_sub_one (Finset.mem_range_le hi)
-    have hsum : ∏ i ∈ Finset.range n, Nat.card F ^ i = Nat.card F ^ n.choose 2 := by
-      rw [Finset.prod_pow_eq_pow_sum, Finset.sum_range_id n, Nat.choose_two_right]
-    have hreflect : ∏ i ∈ Finset.range n, (Nat.card F ^ (n - i) - 1) =
-        ∏ i ∈ Finset.range n, (Nat.card F ^ (i + 1) - 1) := by
-      simpa using Finset.prod_range_add_sub_eq (fun j => Nat.card F ^ j - 1) 0 n
+    have hsum : ∏ i ∈ Finset.range m, Nat.card F ^ i = Nat.card F ^ m.choose 2 := by
+      rw [Finset.prod_pow_eq_pow_sum, Finset.sum_range_id m, Nat.choose_two_right]
+    have hreflect : ∏ i ∈ Finset.range m, (Nat.card F ^ (m - i) - 1) =
+        ∏ i ∈ Finset.range m, (Nat.card F ^ (i + 1) - 1) := by
+      simpa using Finset.prod_range_add_sub_eq (fun j => Nat.card F ^ j - 1) 0 m
     rw [Finset.prod_congr rfl hfactor, Finset.prod_mul_distrib, hsum, hreflect]
-  · cases n with
+  · cases m with
     | zero => simp
-    | succ n =>
-      have hcard : Nat.card (GL (Fin (n + 1)) F) = 0 :=
+    | succ m =>
+      have hcard : Nat.card (GL (Fin (m + 1)) F) = 0 :=
         Finite.card_eq_zero_of_surjective Matrix.GeneralLinearGroup.det_surjective
           (by simp [Nat.card_units])
       rw [hcard, Nat.card_eq_zero_of_infinite (α := F)]
       simp
+
+/-- **The order of `GL n` over a finite field, cast into a commutative ring**:
+`(Nat.card (GL n F) : R) = q ^ (|n|.choose 2) · ∏_{i = 1}^{|n|} (q ^ i - 1)` where
+`q = (Nat.card F : R)`. -/
+theorem natCast_natCard_GL [Finite F] {n : Type*} [Fintype n] [DecidableEq n]
+    {R : Type*} [CommRing R] :
+    (Nat.card (GL n F) : R) = (Nat.card F : R) ^ (Fintype.card n).choose 2 *
+      ∏ i ∈ Finset.range (Fintype.card n), ((Nat.card F : R) ^ (i + 1) - 1) := by
+  rw [natCard_GL F]
+  push_cast
+  exact congrArg _ (Finset.prod_congr rfl fun i _ ↦ by
+    rw [Nat.cast_sub (Nat.one_le_pow _ _ Nat.card_pos), Nat.cast_pow, Nat.cast_one])
 
 /-- **The recursion for the order of `GLₙ` over a field**: for a field `𝔽` with `q` elements,
 `|GLₙ₊₁(𝔽)| = |GLₙ(𝔽)| · q ^ n · (q ^ (n + 1) - 1)`. -/
 theorem natCard_GL_fin_succ (n : ℕ) :
     Nat.card (GL (Fin (n + 1)) F) =
       Nat.card (GL (Fin n) F) * Nat.card F ^ n * (Nat.card F ^ (n + 1) - 1) := by
-  rw [natCard_GL_fin, natCard_GL_fin, Finset.prod_range_succ, Nat.choose_succ_succ',
+  rw [natCard_GL, natCard_GL, Fintype.card_fin, Fintype.card_fin, Finset.prod_range_succ,
+    Nat.choose_succ_succ',
     Nat.choose_one_right, pow_add]
   ring
 
@@ -145,7 +164,7 @@ first factor is the order of the split torus and the second its index. -/
 theorem natCard_GL_fin_two :
     Nat.card (GL (Fin 2) F) =
       (Nat.card F - 1) ^ 2 * (Nat.card F * (Nat.card F + 1)) := by
-  rw [natCard_GL_fin F 2]
+  rw [natCard_GL F, Fintype.card_fin]
   simp only [Nat.choose_two_right, Finset.prod_range_succ, Finset.prod_range_zero, pow_one,
     Nat.zero_add, Nat.reduceAdd]
   simp_rw [pow_two, mul_self_tsub_one]
@@ -212,6 +231,25 @@ theorem natCard_pi_GL_dvd {ι n m : Type*} [Fintype n] [DecidableEq n] [Fintype 
 end Function.Embedding
 
 namespace Matrix
+
+/-- The order of a general linear group over a finite field, as a power of the field order
+times the proportion of invertible matrices. The latter is a finite q-Pochhammer product. -/
+theorem natCast_natCard_GL_eq_pow_mul_qPochhammer {ι F K : Type*} [Fintype ι] [DecidableEq ι]
+    [Field F] [Field K] (hq : (Nat.card F : K) ≠ 0) :
+    let q : K := Nat.card F
+    let n := Fintype.card ι
+    (Nat.card (GL ι F) : K) = q ^ (n * n) * TauCeti.qPochhammer q⁻¹ q⁻¹ n := by
+  intro q n
+  have : Finite F := Nat.finite_of_card_ne_zero fun h ↦ hq (by rw [h, Nat.cast_zero])
+  let e : ι ≃ Fin n := Fintype.equivFin ι
+  have hcard := Nat.card_congr (Matrix.GeneralLinearGroup.reindex F e).toEquiv
+  let := Fintype.ofFinite F
+  have hq' : 1 ≤ Fintype.card F := Fintype.card_pos
+  rw [hcard, Matrix.card_GL_field, Nat.cast_prod_pow_sub_pow hq',
+    Fin.prod_univ_eq_prod_range (fun i ↦ (Fintype.card F : K) ^ n - (Fintype.card F : K) ^ i),
+    ← Nat.card_eq_fintype_card]
+  exact ((div_eq_iff (pow_ne_zero _ hq)).mp
+    (TauCeti.prod_range_pow_sub_pow_div_pow hq n)).trans (mul_comm _ _)
 
 /-- **The order of `GL n` along a surjective local homomorphism.** If `f : R →+* S` is surjective
 and reflects units, then `|GL n R| = |ker f| ^ (n²) · |GL n S|`: this is the unit count of

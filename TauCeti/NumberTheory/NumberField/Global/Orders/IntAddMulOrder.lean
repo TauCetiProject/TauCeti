@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.Orders.Discriminant
 public import TauCeti.NumberTheory.NumberField.Global.Orders.Maximal
 public import Mathlib.Data.ZMod.QuotientRing
+public import Mathlib.NumberTheory.NumberField.Units.Basic
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.IntCast
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
 
@@ -23,7 +24,10 @@ what holds in every degree `n = [K : ℚ]`.
 Modulo `f 𝓞 K`, the order `ℤ + f 𝓞 K` is the image of `ℤ`. Since a rational integer divisible
 by `f` in `𝓞 K` is divisible by `f` in `ℤ`, this image is `ℤ / f`, of size `f` inside a ring of
 size `f ^ n`. Hence `[𝓞 K : ℤ + f 𝓞 K] = f ^ (n - 1)`, the discriminant is
-`f ^ (2 (n - 1)) disc K`, and the residue ring of the order modulo `f 𝓞 K` is `ℤ / f`.
+`f ^ (2 (n - 1)) disc K`, and the residue ring of the order modulo `f 𝓞 K` is `ℤ / f`. Moreover,
+for `f > 1`, the only roots of unity in `ℤ + f 𝓞 K` are `±1`: replacing `a` in `ζ = a + f y` by
+its balanced residue modulo `f` places `y` strictly inside the unit disk at every infinite place,
+forcing `y = 0`.
 
 ## Main definitions
 
@@ -39,7 +43,8 @@ size `f ^ n`. Hence `[𝓞 K : ℤ + f 𝓞 K] = f ^ (n - 1)`, the discriminant 
 * `TauCeti.GlobalNumberFields.NumberFieldOrder.discr_intAddMulOrder`: the discriminant of
   `ℤ + f 𝓞 K` is `f ^ (2 (n - 1)) disc K`.
 * `TauCeti.GlobalNumberFields.NumberFieldOrder.intAddMulOrder_le_intAddMulOrder_iff`: for
-  `n ≥ 2`, `ℤ + f 𝓞 K ⊆ ℤ + g 𝓞 K` exactly when `g ∣ f`.
+  `n ≥ 2`, `ℤ + f 𝓞 K ⊆ ℤ + g 𝓞 K` exactly when `g ∣ f`; the inclusion for `g ∣ f` holds in every
+  degree (`TauCeti.GlobalNumberFields.NumberFieldOrder.intAddMulOrder_le_intAddMulOrder_of_dvd`).
 * `TauCeti.GlobalNumberFields.NumberFieldOrder.intAddMulOrder_inj`: for `n ≥ 2`, the orders
   `ℤ + f 𝓞 K` are pairwise distinct.
 * `TauCeti.GlobalNumberFields.NumberFieldOrder.map_mem_intAddMulOrder_iff`: an isomorphism of
@@ -50,6 +55,8 @@ size `f ^ n`. Hence `[𝓞 K : ℤ + f 𝓞 K] = f ^ (n - 1)`, the discriminant 
   `ℤ + 1 𝓞 K` has `h_K` elements.
 * `TauCeti.GlobalNumberFields.NumberFieldOrder.index_range_unitsMap_intAddMulOrder_one`: the
   units of `ℤ + 1 𝓞 K` have index `1` in the units of `𝓞 K`.
+* `TauCeti.GlobalNumberFields.NumberFieldOrder.eq_one_or_eq_neg_one_of_mem_intAddMulOrder`: for
+  `f > 1`, the only roots of unity in `ℤ + f 𝓞 K` are `±1`.
 * `TauCeti.GlobalNumberFields.NumberFieldOrder.card_units_quotientIntAddMulOrder`: the residue
   ring of `ℤ + f 𝓞 K` modulo `f 𝓞 K` has `φ(f)` units.
 
@@ -203,19 +210,94 @@ theorem index_range_unitsMap_intAddMulOrder_one :
   exact ⟨⟨⟨ε, hmem _⟩, ⟨_, hmem _⟩, Subtype.ext ε.mul_inv, Subtype.ext ε.inv_mul⟩,
     Units.ext rfl⟩
 
+/-- If `g ∣ f`, then `ℤ + f 𝓞 K ⊆ ℤ + g 𝓞 K`. -/
+theorem intAddMulOrder_le_intAddMulOrder_of_dvd {f g : ℕ} [NeZero f] [NeZero g] (h : g ∣ f) :
+    (intAddMulOrder K f).toSubalgebra ≤ (intAddMulOrder K g).toSubalgebra := by
+  obtain ⟨k, rfl⟩ := h
+  rintro _ ⟨a, y, rfl⟩
+  exact ⟨a, k * y, by push_cast; ring⟩
+
 variable {K}
+
+/-- For `z` on the unit circle with `z ≠ -1` and a balanced residue `-n < 2 r ≤ n` modulo `n > 1`,
+the distance `‖z - r‖` is strictly less than `n`. -/
+private theorem norm_sub_intCast_lt_of_norm_eq_one {z : ℂ} (hz : ‖z‖ = 1) (hne : z ≠ -1)
+    {n : ℕ} (hn : 1 < n) {r : ℤ} (hlo : -(n : ℤ) < 2 * r) (hhi : 2 * r ≤ n) :
+    ‖z - (r : ℂ)‖ < (n : ℝ) := by
+  by_cases h21 : n = 2 ∧ r = 1
+  · rcases h21 with ⟨rfl, rfl⟩
+    have hpos : 0 < ‖z + 1‖ := norm_pos_iff.mpr fun h ↦ hne (eq_neg_of_add_eq_zero_left h)
+    have h1 := Complex.norm_sub_one_sq_eq_of_norm_eq_one hz
+    have h2 := Complex.norm_sub_one_sq_eq_of_norm_eq_one (z := -z) (by simpa using hz)
+    rw [show -z - 1 = -(z + 1) by ring, norm_neg, Complex.neg_re] at h2
+    push_cast
+    nlinarith [norm_nonneg (z - 1)]
+  · have h1r : (1 : ℝ) + |(r : ℝ)| < (n : ℝ) := by
+      exact_mod_cast (show (1 : ℤ) + |r| < n by
+        rcases le_or_gt 0 r with hr0 | hr0
+        · rw [abs_of_nonneg hr0]; omega
+        · rw [abs_of_neg hr0]; omega)
+    calc ‖z - (r : ℂ)‖ ≤ ‖z‖ + ‖(r : ℂ)‖ := norm_sub_le _ _
+      _ = 1 + |(r : ℝ)| := by rw [hz, Complex.norm_intCast]
+      _ < n := h1r
+
+variable {f} in
+/-- **Roots of unity in `ℤ + f 𝓞 K`.** In any number field, a root of unity lying in the order
+`ℤ + f 𝓞 K` with `f > 1` is `1` or `-1`. -/
+theorem eq_one_or_eq_neg_one_of_mem_intAddMulOrder (hf : 1 < f)
+    {u : (𝓞 K)ˣ} (hu : u ∈ NumberField.Units.torsion K)
+    (huf : (u : 𝓞 K) ∈ (intAddMulOrder K f).toRingOfIntegers) : u = 1 ∨ u = -1 := by
+  by_cases hm1 : u = -1
+  · exact Or.inr hm1
+  obtain ⟨a, y, hy⟩ := mem_toRingOfIntegers_intAddMulOrder.mp huf
+  -- Replace `a` by its balanced representative `r` modulo `f`, with `-f < 2 * r ≤ f`.
+  obtain ⟨r, y', hy', hr_lo, hr_hi⟩ :
+      ∃ (r : ℤ) (y' : 𝓞 K), (u : 𝓞 K) = r + f * y' ∧ -(f : ℤ) < 2 * r ∧ 2 * r ≤ f := by
+    let q : ℤ := if 2 * (a % f) ≤ f then a / f else a / f + 1
+    refine ⟨a - f * q, q + y, by rw [hy]; push_cast; ring, ?_⟩
+    have := Int.emod_add_mul_ediv a f
+    have := Int.emod_nonneg a (show (f : ℤ) ≠ 0 by omega)
+    have := Int.emod_lt_of_pos a (show (0 : ℤ) < f by omega)
+    dsimp only [q]; split_ifs
+    · omega
+    · rw [mul_add, mul_one]; omega
+  -- Every infinite place maps `y'` strictly inside the unit disk, forcing `y' = 0`.
+  have hlt : ∀ w : InfinitePlace K, w (y' : K) < 1 := by
+    intro w
+    set φ : K →+* ℂ := w.embedding
+    have hφu : ‖φ ((u : 𝓞 K) : K)‖ = 1 := by
+      simpa [φ, InfinitePlace.norm_embedding_eq] using (NumberField.Units.mem_torsion K).mp hu w
+    have hφne : φ ((u : 𝓞 K) : K) ≠ -1 := fun h ↦
+      hm1 (Units.ext (RingOfIntegers.coe_injective (φ.injective (by simpa using h))))
+    have hφeq : φ ((u : 𝓞 K) : K) - (r : ℂ) = (f : ℂ) * φ (y' : K) := by
+      have hK : ((u : 𝓞 K) : K) = (r : K) + (f : K) * (y' : K) := by
+        simpa using congrArg (algebraMap (𝓞 K) K) hy'
+      simpa [sub_eq_iff_eq_add', add_comm] using congrArg φ hK
+    have hnorm_lt := norm_sub_intCast_lt_of_norm_eq_one hφu hφne hf hr_lo hr_hi
+    have hfy : (f : ℝ) * w (y' : K) = ‖φ ((u : 𝓞 K) : K) - (r : ℂ)‖ := by
+      rw [hφeq, norm_mul, Complex.norm_natCast, ← InfinitePlace.norm_embedding_eq w]
+    nlinarith [show (0 : ℝ) < f by exact_mod_cast (show 0 < f by omega)]
+  have hy'0 : y' = 0 := by
+    by_contra hy'0
+    exact (hlt (Classical.arbitrary _)).not_ge
+      (InfinitePlace.one_le_of_lt_one hy'0 fun z _ ↦ hlt z)
+  have hur : (u : 𝓞 K) = r := by simpa [hy'0] using hy'
+  have hr1 : |r| = 1 := by
+    have h1 := (NumberField.Units.mem_torsion K).mp hu (Classical.arbitrary _)
+    rw [← InfinitePlace.norm_embedding_eq] at h1
+    exact_mod_cast (show |(r : ℝ)| = 1 by simpa [hur] using h1)
+  rcases (abs_eq (by norm_num : (0 : ℤ) ≤ 1)).mp hr1 with rfl | rfl
+  · exact Or.inl (Units.ext (by simpa using hur))
+  · exact Or.inr (Units.ext (by simpa using hur))
 
 /-- **Inclusions between the orders `ℤ + f 𝓞 K`.** In degree at least two,
 `ℤ + f 𝓞 K ⊆ ℤ + g 𝓞 K` exactly when `g ∣ f`. -/
 theorem intAddMulOrder_le_intAddMulOrder_iff (hK : 1 < Module.finrank ℚ K) {f g : ℕ}
     [NeZero f] [NeZero g] :
     (intAddMulOrder K f).toSubalgebra ≤ (intAddMulOrder K g).toSubalgebra ↔ g ∣ f := by
-  constructor
-  · intro h
-    have hdvd := index_dvd_index_of_le h
-    rwa [index_intAddMulOrder, index_intAddMulOrder, Nat.pow_dvd_pow_iff (by omega)] at hdvd
-  · rintro ⟨k, rfl⟩ _ ⟨a, y, rfl⟩
-    exact ⟨a, k * y, by push_cast; ring⟩
+  refine ⟨fun h ↦ ?_, intAddMulOrder_le_intAddMulOrder_of_dvd K⟩
+  have hdvd := index_dvd_index_of_le h
+  rwa [index_intAddMulOrder, index_intAddMulOrder, Nat.pow_dvd_pow_iff (by omega)] at hdvd
 
 /-- **The orders `ℤ + f 𝓞 K` are pairwise distinct** in degree at least two. -/
 theorem intAddMulOrder_inj (hK : 1 < Module.finrank ℚ K) {f g : ℕ} [NeZero f] [NeZero g] :

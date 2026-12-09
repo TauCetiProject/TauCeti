@@ -248,7 +248,7 @@ private theorem isAdoStage_radical : IsAdoStage K L (LieAlgebra.radical K L).toL
     isAdoStage_nilradical
   have hTR' : ∀ t ∈ T, t ∈ LieAlgebra.radical K L := fun t ht ↦
     (LieIdeal.mem_toLieSubalgebra K L _ _).mp (hTR ht)
-  obtain ⟨x, hxR, hxT⟩ := IsConcreteLE.exists_of_lt (lt_of_le_of_ne hTR hne)
+  obtain ⟨x, hxR, hxT⟩ := exists_mem_notMem_of_lt (lt_of_le_of_ne hTR hne)
   have hxR' : x ∈ LieAlgebra.radical K L := (LieIdeal.mem_toLieSubalgebra K L _ _).mp hxR
   have hxnorm : x ∈ T.normalizer := (T.mem_normalizer_iff x).mpr fun t ht ↦
     hNT _ (lie_mem_nilradical_of_mem_radical x (hTR' t ht))

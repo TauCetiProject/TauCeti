@@ -580,7 +580,6 @@ def splitAlgEquiv : (splitForm R).CubicAlgebra ≃ₐ[R] R × R × R :=
       map_smul' r x := by ext <;> simp <;> ring
       left_inv x := by ext <;> simp
       right_inv v := by ext <;> simp }
-    (by ext <;> simp)
     (fun x y ↦ by ext <;> simp <;> ring)
 
 @[simp]

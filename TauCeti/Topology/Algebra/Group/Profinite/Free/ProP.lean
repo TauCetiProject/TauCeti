@@ -226,8 +226,8 @@ equal. -/
 @[ext]
 theorem hom_ext {f g : freeProP p X →ₜ* Q} (h : ∀ x : X, f (of x) = g (of x)) : f = g := by
   let e := freeProC.equivFreeProP p X
-  have hcomp : f.comp (e : freeProC (finiteGroupClassP p) X →ₜ* freeProP p X) =
-      g.comp (e : freeProC (finiteGroupClassP p) X →ₜ* freeProP p X) :=
+  have hcomp : f.comp e.toContinuousMonoidHom =
+      g.comp e.toContinuousMonoidHom :=
     freeProC.hom_ext fun x ↦ by simpa [e] using h x
   apply ContinuousMonoidHom.ext
   intro y
@@ -253,8 +253,7 @@ variable {P : Type u} [Group P] [TopologicalSpace P] [IsTopologicalGroup P] [Com
 /-- The continuous homomorphism from a free pro-`p` group extending a map on its generators. -/
 noncomputable def lift (hP : IsProP p P) (f : X → P) : freeProP p X →ₜ* P :=
   (freeProC.lift (isProC_finiteGroupClassP_iff.mpr hP) f).comp
-    ((freeProC.equivFreeProP p X).symm :
-      freeProP p X →ₜ* freeProC (finiteGroupClassP p) X)
+    (freeProC.equivFreeProP p X).symm.toContinuousMonoidHom
 
 /-- The free pro-`p` lift recovers the free profinite lift along the quotient map. -/
 @[simp]
@@ -320,8 +319,7 @@ theorem freeProP_lift_comp_equivFreeProP {P : Type u} [Group P] [TopologicalSpac
     [IsTopologicalGroup P] [CompactSpace P] [TotallyDisconnectedSpace P] (hP : IsProP p P)
     (f : X → P) :
     (freeProP.lift hP f).comp
-        ((equivFreeProP p X : freeProC (finiteGroupClassP.{u} p) X ≃ₜ* freeProP p X) :
-          freeProC (finiteGroupClassP.{u} p) X →ₜ* freeProP p X) =
+        (equivFreeProP p X).toContinuousMonoidHom =
       lift (isProC_finiteGroupClassP_iff.mpr hP) f :=
   hom_ext fun x ↦ by simp
 
@@ -335,12 +333,9 @@ section Map
 
 /-- The continuous homomorphism of free pro-`p` groups induced by a map of generating types. -/
 noncomputable def map (f : X → Y) : freeProP p X →ₜ* freeProP p Y :=
-  ((freeProC.equivFreeProP p Y :
-      freeProC (finiteGroupClassP.{u} p) Y ≃ₜ* freeProP p Y) :
-      freeProC (finiteGroupClassP.{u} p) Y →ₜ* freeProP p Y).comp
+  (freeProC.equivFreeProP p Y).toContinuousMonoidHom.comp
     ((freeProC.map (C := finiteGroupClassP.{u} p) f).comp
-      ((freeProC.equivFreeProP p X).symm :
-        freeProP p X →ₜ* freeProC (finiteGroupClassP.{u} p) X))
+      (freeProC.equivFreeProP p X).symm.toContinuousMonoidHom)
 
 /-- `map f` carries the generator at `x` to the generator at `f x`. -/
 @[simp]
@@ -449,12 +444,10 @@ variable {p : ℕ} {X Y Z : Type u}
 /-- The comparison between the two free pro-`p` constructions is natural in the generators. -/
 @[simp]
 theorem equivFreeProP_comp_map (p : ℕ) (f : X → Y) :
-    ((equivFreeProP p Y : freeProC (finiteGroupClassP.{u} p) Y ≃ₜ* freeProP p Y) :
-        freeProC (finiteGroupClassP.{u} p) Y →ₜ* freeProP p Y).comp
+    (equivFreeProP p Y).toContinuousMonoidHom.comp
           (map (C := finiteGroupClassP.{u} p) f) =
       (freeProP.map f).comp
-        ((equivFreeProP p X : freeProC (finiteGroupClassP.{u} p) X ≃ₜ* freeProP p X) :
-          freeProC (finiteGroupClassP.{u} p) X →ₜ* freeProP p X) :=
+        (equivFreeProP p X).toContinuousMonoidHom :=
   hom_ext fun x ↦ by simp
 
 /-- The comparison between the two free pro-`p` constructions evaluates naturally on maps of

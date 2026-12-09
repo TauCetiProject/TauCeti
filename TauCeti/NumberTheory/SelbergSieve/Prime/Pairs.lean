@@ -17,6 +17,7 @@ import TauCeti.NumberTheory.ArithmeticFunction.Zeta
 import TauCeti.NumberTheory.Mertens.Basic
 import TauCeti.NumberTheory.SelbergSieve.ResidueClasses
 import TauCeti.NumberTheory.SelbergSieve.UpperBound
+import Mathlib.Data.Int.NatAbs
 
 /-!
 # Selberg's upper bound for prime pairs and Brun's theorem

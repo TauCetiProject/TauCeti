@@ -372,7 +372,7 @@ theorem complexify_comp {Z : Type*} [AddCommGroup Z] [Module ℝ Z] (T : Y →�
 theorem injective_complexify_iff (T : X →ₗ[ℝ] Y) :
     Function.Injective T.complexify ↔ Function.Injective T := by
   -- `T_ℂ` is `T.baseChange ℂ` up to equivalences, and `ℂ` is faithfully flat over `ℝ`.
-  rw [complexify, coe_comp, coe_comp, LinearEquiv.coe_coe, LinearEquiv.coe_coe,
+  rw [complexify, coe_comp, coe_comp, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
     EquivLike.comp_injective, EquivLike.injective_comp, baseChange_eq_lTensor,
     Module.FaithfullyFlat.lTensor_injective_iff_injective]
 
@@ -439,12 +439,12 @@ def linearMapEquiv :
     imLm Y ∘ₗ T.restrictScalars ℝ ∘ₗ ofRealLm X⟩
   left_inv u := by
     simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearMap.coe_comp,
-      Function.comp_apply, LinearEquiv.coe_coe,
+      Function.comp_apply, LinearEquiv.coe_toLinearMap,
       arrowCongr_tensorProduct_tensorEquivComplexification_symm]
     ext <;> simp
   right_inv T := ext_ofReal fun _ ↦ by
     simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearMap.coe_comp,
-      Function.comp_apply, LinearEquiv.coe_coe,
+      Function.comp_apply, LinearEquiv.coe_toLinearMap,
       arrowCongr_tensorProduct_tensorEquivComplexification_symm]
     ext <;> simp
 
