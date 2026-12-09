@@ -186,6 +186,13 @@ theorem range_galoisFieldEmbedding :
     RingHom.range_eq_top.mpr d.galoisFieldEquivFixedField.surjective, ← RingHom.range_eq_map]
   exact Subring.range_subtype _
 
+/-- The image of the chosen finite-field embedding is the subring of the closure fixed by the
+`q`-power Frobenius. -/
+theorem range_galoisFieldEmbedding_eq_frobeniusFixedSubring :
+    RingHom.range d.galoisFieldEmbedding =
+      frobeniusFixedSubring d.Closure d.characteristic d.fieldExponent := by
+  rw [range_galoisFieldEmbedding, fixedField_def, toSubring_frobeniusFixedSubfield]
+
 variable {d}
 
 /-- An element of the closure belongs to the image of the chosen finite-field embedding exactly
