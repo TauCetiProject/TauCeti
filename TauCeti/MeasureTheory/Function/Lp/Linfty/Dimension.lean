@@ -79,11 +79,9 @@ theorem not_finiteDimensional_linftySigma_iff_exists_sigmaFinite_restrict :
       fun _ ↦ Module.Finite.not_linearIndependent_of_infinite _ hrestricted⟩
   · rintro ⟨s, hs, hσ, h⟩ hfin
     let J := extendByZeroRestrict (F := E) (p := ∞) 𝕜 μ hs.nullMeasurableSet
-    have hJ (f : Lp E ∞ (μ.restrict s)) : J f ∈ linftySigma 𝕜 E μ := by
-      rw [extendByZeroRestrict_apply]
-      apply (castLpₗᵢ_mem_linftySigma_iff Measure.restrict_univ).2
-      apply (extendByZeroLpₗᵢ_mem_linftySigma_iff hs.nullMeasurableSet (subset_univ s)).2
-      simp [linftySigma_eq_top]
+    have hJ (f : Lp E ∞ (μ.restrict s)) : J f ∈ linftySigma 𝕜 E μ :=
+      mem_linftySigma_iff_exists_eq_extendByZeroLpₗᵢ.2
+        ⟨s, hs, hσ, f, (extendByZeroRestrict_apply _ _ f).symm⟩
     exact h (FiniteDimensional.of_injective
       (J.toLinearMap.codRestrict (linftySigma 𝕜 E μ) hJ)
       (fun f g hfg ↦ J.injective (congrArg Subtype.val hfg)))
