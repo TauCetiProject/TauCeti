@@ -184,14 +184,15 @@ theorem tendsto_intervalIntegral_endChart {M : Type*} [TopologicalSpace M]
       (by simpa only [endChart_apply, Complex.equivRealProdCLM_symm_apply] using hx)
 
 /-- If `u` maps `S` into a compact set `B`, `H_q` is continuous, and the end loops
-`t ↦ u(φ_q(±s, t))` converge pointwise to `x` as `s → ∞`, then the integrals
+`t ↦ u(φ_q(±s, t))` converge pointwise on `[0, 1]` to `x` as `s → ∞`, then the integrals
 `∫₀¹ H_q(t, u(φ_q(±s, t))) dt` converge to `∫₀¹ H_q(t, x(t)) dt`. Unlike
 `TauCeti.Floer.tendsto_intervalIntegral_endLoop`, no global bound on `H_q` is needed. -/
 theorem tendsto_intervalIntegral_endChart_of_isCompact {M : Type*} [TopologicalSpace M]
     {H : Puncture → ℝ → M → ℝ} {q : Puncture} (hHc : Continuous (uncurry (H q))) {B : Set M}
     (hB : IsCompact B) {u : ℝ × ℝ → M} (hu : ContinuousOn u thricePuncturedSphereReal)
     (huB : ∀ z ∈ thricePuncturedSphereReal, u z ∈ B) {x : ℝ → M}
-    (hx : ∀ t, Tendsto (fun s : ℝ ↦ u (endChart q (q.endSign * s, t))) atTop (𝓝 (x t))) :
+    (hx : ∀ t ∈ Icc (0 : ℝ) 1,
+      Tendsto (fun s : ℝ ↦ u (endChart q (q.endSign * s, t))) atTop (𝓝 (x t))) :
     Tendsto (fun s : ℝ ↦ ∫ t in (0 : ℝ)..1, H q t (u (endChart q (q.endSign * s, t))))
       atTop (𝓝 (∫ t in (0 : ℝ)..1, H q t (x t))) := by
   have hmem {s : ℝ} (hs : 0 < s) (t : ℝ) :
@@ -207,8 +208,8 @@ theorem tendsto_intervalIntegral_endChart_of_isCompact {M : Type*} [TopologicalS
         (continuous_const.prodMk continuous_id))
         (hmem (lt_max_of_lt_right zero_lt_one))).continuousOn)
       (fun s t _ ↦ huB _ (hmem (lt_max_of_lt_right zero_lt_one) t))
-      fun t _ ↦ (hx t).congr' ((eventually_ge_atTop (1 : ℝ)).mono fun s hs ↦ by
-        simp only [max_eq_left hs])
+      fun t ht ↦ (hx t (by simpa using ht)).congr'
+        ((eventually_ge_atTop (1 : ℝ)).mono fun s hs ↦ by simp only [max_eq_left hs])
   exact hlim.congr' ((eventually_ge_atTop (1 : ℝ)).mono fun s hs ↦ by simp only [max_eq_left hs])
 
 end Floer
