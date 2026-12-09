@@ -202,14 +202,12 @@ theorem weakGlobalDimension_le_zero_of_isSemisimpleRing [IsSemisimpleRing A] :
 zero. -/
 theorem weakGlobalDimension_eq_zero_of_isSemisimpleRing [IsSemisimpleRing A] [Nontrivial A] :
     weakGlobalDimension.{v} A = 0 := by
-  refine le_antisymm (weakGlobalDimension_le_zero_of_isSemisimpleRing A) ?_
-  have hA : ¬ IsZero (ModuleCat.of A (Shrink.{v} A)) := by
-    rw [ModuleCat.isZero_iff_subsingleton, ← (equivShrink.{v} A).subsingleton_congr]
-    exact not_subsingleton A
-  have h₀ := (flatDimension_ge_iff (ModuleCat.of A (Shrink.{v} A)) 0).2
-    (by rwa [hasFlatDimensionLT_zero_iff_isZero])
-  rw [Nat.cast_zero] at h₀
-  exact h₀.trans (flatDimension_le_weakGlobalDimension _)
+  obtain ⟨d, hd⟩ := WithBot.ne_bot_iff_exists.1
+    ((weakGlobalDimension_eq_bot_iff A).not.2 (not_subsingleton A))
+  have h := weakGlobalDimension_le_zero_of_isSemisimpleRing.{v} A
+  rw [← hd] at h ⊢
+  rw [← WithBot.coe_zero, WithBot.coe_le_coe, nonpos_iff_eq_zero] at h
+  rw [h, WithBot.coe_zero]
 
 end
 
