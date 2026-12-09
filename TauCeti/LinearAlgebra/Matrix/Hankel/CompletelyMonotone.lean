@@ -126,7 +126,7 @@ theorem IsCompletelyMonotoneSeq.sum_rieszFunctional_bernsteinPolynomial_mul_div_
 
 /-! ### Checks -/
 
-/-- `(1, 1/2, 0, 0, …)` is not completely monotone: `n = 3`, `k = 0` gives `-1/2`. -/
+/-- `(1, 1/2, 0, 0, ...)` is not completely monotone: `n = 3`, `k = 0` gives `-1/2`. -/
 example : ¬ IsCompletelyMonotoneSeq fun k => if k = 0 then 1 else if k = 1 then 1 / 2 else 0 :=
   fun h => by
     have := isCompletelyMonotoneSeq_iff.mp h 3 0

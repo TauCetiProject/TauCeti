@@ -155,7 +155,7 @@ theorem isCompletelyMonotoneSeq_iff_exists_represents (m : ℕ → ℝ) :
 
 /-! ### Checks -/
 
-/-- The moments `1, 1/2, 1/2, …` of `(δ₀ + δ₁) / 2` form a completely monotone sequence. -/
+/-- The moments `1, 1/2, 1/2, ...` of `(δ₀ + δ₁) / 2` form a completely monotone sequence. -/
 example : IsCompletelyMonotoneSeq
     ((ENNReal.ofReal (1 / 2)).toReal • ((fun k : ℕ => (0 : ℝ) ^ k) + fun k => (1 : ℝ) ^ k)) := by
   refine (((represents_dirac 0).add (represents_dirac 1)).smul
