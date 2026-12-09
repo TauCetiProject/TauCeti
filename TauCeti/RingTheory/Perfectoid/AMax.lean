@@ -57,12 +57,15 @@ homomorphisms `AMax.theta : A_max →+* A` and `BMaxPlus.theta : B⁺_max →+* 
   `TauCeti.Perfectoid.AMax.lift_xiDivP`, `TauCeti.Perfectoid.AMax.theta`,
   `TauCeti.Perfectoid.AMax.theta_algebraMap`, `TauCeti.Perfectoid.AMax.theta_xiDivP`: universal
   property of `A_max` and Fontaine's map `θ : A_max →+* A` when `ξ` is regular modulo `p`.
-* `TauCeti.Perfectoid.BMaxPlus`, `TauCeti.Perfectoid.BMaxPlus.frobenius`,
-  `TauCeti.Perfectoid.BMaxPlus.frobenius_algebraMap`,
+* `TauCeti.Perfectoid.BMaxPlus`, `TauCeti.Perfectoid.BMaxPlus.isUnit_natCast`,
+  `TauCeti.Perfectoid.BMaxPlus.frobenius`, `TauCeti.Perfectoid.BMaxPlus.frobenius_algebraMap`,
   `TauCeti.Perfectoid.BMaxPlus.frobenius_invSelf`, `TauCeti.Perfectoid.BMaxPlus.theta`,
-  `TauCeti.Perfectoid.BMaxPlus.theta_algebraMap`, `TauCeti.Perfectoid.BMaxPlus.theta_invSelf`,
+  `TauCeti.Perfectoid.BMaxPlus.theta_algebraMap`,
+  `TauCeti.Perfectoid.BMaxPlus.theta_algebraMap_wittVector`,
+  `TauCeti.Perfectoid.BMaxPlus.theta_invSelf`,
   `TauCeti.Perfectoid.BMaxPlus.theta_algebraMap_xiDivP`: the localization `B⁺_max = A_max[1/p]`,
-  its Frobenius, and its rationalized Fontaine homomorphism `θ : B⁺_max →+* A[1/p]`.
+  in which `p` is a unit, its Frobenius, and its rationalized Fontaine homomorphism
+  `θ : B⁺_max →+* A[1/p]`, which on `W(A♭)` is Fontaine's map followed by `A → A[1/p]`.
 
 ## Provenance
 
@@ -425,6 +428,11 @@ noncomputable abbrev BMaxPlus (ε : S) :=
 
 namespace BMaxPlus
 
+/-- `p` is a unit of `B⁺_max = A_max[1/p]`. -/
+theorem isUnit_natCast (ε : S) : IsUnit (p : BMaxPlus p ε) := by
+  simpa only [map_natCast] using IsLocalization.Away.algebraMap_isUnit (S := BMaxPlus p ε)
+    (p : AMax p ε)
+
 /-- The Frobenius endomorphism on `B⁺_max`, induced by `AMax.frobenius`. -/
 noncomputable def frobenius (ε : S) : BMaxPlus p ε →+* BMaxPlus p ε :=
   Localization.awayNatCastMap p (AMax.frobenius p ε)
@@ -475,6 +483,17 @@ theorem theta_algebraMap {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)]
     theta p ε hξ hθ (algebraMap (AMax p ε) (BMaxPlus p ε) x) =
       algebraMap A (Localization.Away (p : A)) (AMax.theta p ε hξ hθ x) :=
   Localization.awayNatCastMap_algebraMap p (AMax.theta p ε hξ hθ) x
+
+/-- On `W(A♭)`, `BMaxPlus.theta` is Fontaine's map followed by `A → A[1/p]`. -/
+@[simp]
+theorem theta_algebraMap_wittVector {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)]
+    [IsAdicComplete (Ideal.span {(p : A)}) A] (ε : PreTilt A p)
+    (hξ : IsSMulRegular (WittVector p (PreTilt A p) ⧸ Ideal.span {(p : WittVector p (PreTilt A p))})
+      (xi p ε))
+    (hθ : WittVector.fontaineTheta A p (xi p ε) = 0) (a : WittVector p (PreTilt A p)) :
+    theta p ε hξ hθ (algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) a) =
+      algebraMap A (Localization.Away (p : A)) (WittVector.fontaineTheta A p a) := by
+  rw [IsScalarTower.algebraMap_apply _ (AMax p ε), theta_algebraMap, AMax.theta_algebraMap]
 
 @[simp]
 theorem theta_invSelf {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)]

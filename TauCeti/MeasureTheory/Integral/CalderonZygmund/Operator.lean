@@ -64,9 +64,14 @@ basic theorems about this class.
   constant `a ∈ L^∞`
   (`TauCeti.exists_hasStandardKernel_multiplicationOperator_comp_rieszTransform_iff`).
 * **Examples.** The identity has the kernel `0` (`TauCeti.hasStandardKernel_id`), and the Riesz
-  transforms are Calderón–Zygmund operators (`TauCeti.hasStandardKernel_rieszTransform`). A
-  difference kernel `(x, y) ↦ k (x - y)` satisfies the smoothness estimate in both variables once
-  `k` satisfies it in one (`TauCeti.norm_sub_add_norm_sub_le_of_norm_sub_le`).
+  transforms are Calderón–Zygmund operators (`TauCeti.hasStandardKernel_rieszTransform`). The
+  multiples `M • id` of the identity have the kernel `0` and norm at most `M`, and multiply every
+  norm by `M`, so the uniform constants of the Calderón–Zygmund theorem are at least the bound `M`
+  for `‖T‖`, and at least `1` once the identity is admitted
+  (`TauCeti.le_of_forall_eLpNorm_le_of_hasStandardKernel`,
+  `TauCeti.le_of_forall_mul_volume_lt_enorm_le_of_hasStandardKernel`). A difference kernel
+  `(x, y) ↦ k (x - y)` satisfies the smoothness estimate in both variables once `k` satisfies it
+  in one (`TauCeti.norm_sub_add_norm_sub_le_of_norm_sub_le`).
 
 The definition asks nothing of `K` on the diagonal, and no measurability: the smoothness estimate
 makes `K` continuous off the diagonal (`TauCeti.HasStandardKernel.continuousOn_uncurry`), which is
@@ -767,5 +772,108 @@ theorem hasStandardKernel_zero (C : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) :
     simp only [Pi.zero_apply, sub_zero, norm_zero, add_zero]
     positivity
   ae_apply_eq_integral f s _ _ := .of_forall fun x _ ↦ by simp
+
+/-! ### Lower bounds for the constants -/
+
+/-- For `0 < M`, the multiple `M • id` of the identity on `L²(V, F)` is a Calderón–Zygmund operator
+with the kernel `0`, any constant and norm at most `M`. -/
+private theorem norm_le_and_hasStandardKernel_smul_id (C : ℝ≥0) {δ M : ℝ} (hδ : 0 < δ)
+    (hM : 0 < M) :
+    ‖(M : ℂ) • ContinuousLinearMap.id ℂ (Lp F 2 (volume : Measure V))‖ ≤ M ∧
+      HasStandardKernel ((M : ℂ) • ContinuousLinearMap.id ℂ (Lp F 2 (volume : Measure V))) 0
+        C δ := by
+  refine ⟨(ContinuousLinearMap.opNorm_smul_le _ _).trans ?_, ?_⟩
+  · rw [Complex.norm_real, Real.norm_of_nonneg hM.le]
+    exact mul_le_of_le_one_right hM.le ContinuousLinearMap.norm_id_le
+  · -- The kernel `0` satisfies the estimates with every constant, so rescale it before `smul`.
+    have hK := (hasStandardKernel_id (V := V) (F := F) (C / ‖(M : ℂ)‖₊) hδ).smul (M : ℂ)
+    rwa [mul_div_cancel₀ _ (nnNorm_ne_zero_iff.2 (by exact_mod_cast hM.ne')), smul_zero] at hK
+
+omit [InnerProductSpace ℂ F] in
+/-- The `Lᵖ` norm of `c 1_B` for the unit ball `B`, the test function for the lower bounds. -/
+private theorem eLpNorm_indicatorConstLp_ball (c : F) (hs : volume (ball (0 : V) 1) ≠ ∞)
+    {p : ℝ≥0∞} (hp : p ≠ 0) :
+    eLpNorm (indicatorConstLp 2 measurableSet_ball hs c) p volume =
+      ‖c‖ₑ * volume (ball (0 : V) 1) ^ (1 / p.toReal) := by
+  rw [eLpNorm_congr_ae indicatorConstLp_coeFn, eLpNorm_indicator_const'
+    measurableSet_ball.nullMeasurableSet (measure_ball_pos volume 0 one_pos).ne' hp]
+
+/-- Cancelling a nonzero finite factor `a` from `‖M‖ₑ a ≤ A a` gives `M ≤ A`. -/
+private theorem le_of_enorm_mul_le_mul {M : ℝ} (hM : 0 ≤ M) {A : ℝ≥0} {a : ℝ≥0∞} (ha0 : a ≠ 0)
+    (ha : a ≠ ∞) (h : ‖(M : ℂ)‖ₑ * a ≤ A * a) : M ≤ A := by
+  have h := (ENNReal.mul_le_mul_iff_left ha0 ha).1 h
+  rw [← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg hM, ← ENNReal.ofReal_coe_nnreal,
+    ENNReal.ofReal_le_ofReal_iff A.coe_nonneg] at h
+  exact h
+
+/-- **The constants of the Calderón–Zygmund theorem in `Lᵖ` are at least the `L²` bound.** If `A`
+satisfies `‖T f‖_p ≤ A ‖f‖_p` for every `f ∈ L²` and every Calderón–Zygmund operator `T` with
+constant `C`, exponent `δ` and `‖T‖ ≤ M`, as the constant of
+`TauCeti.exists_eLpNorm_le_of_hasStandardKernel` does, then `M ≤ A`. The multiple `M • id` of the
+identity, with the kernel `0`, is one of these operators, and it multiplies every `Lᵖ` norm by `M`.
+In particular `1 ≤ A` once `1 ≤ M`, the case that admits the identity itself. -/
+theorem le_of_forall_eLpNorm_le_of_hasStandardKernel [Nontrivial F] {C : ℝ≥0} {δ M : ℝ}
+    (hδ : 0 < δ) {p : ℝ≥0∞} (hp : p ≠ 0) {A : ℝ≥0}
+    (hA : ∀ (T : Lp F 2 (volume : Measure V) →L[ℂ] Lp F 2 (volume : Measure V))
+      (K : V → V → ℂ), ‖T‖ ≤ M → HasStandardKernel T K C δ →
+      ∀ f : Lp F 2 (volume : Measure V), eLpNorm (T f) p volume ≤ A * eLpNorm f p volume) :
+    M ≤ A := by
+  rcases le_or_gt M 0 with hM | hM
+  · exact hM.trans A.coe_nonneg
+  obtain ⟨c, hc⟩ := exists_ne (0 : F)
+  have hs0 : volume (ball (0 : V) 1) ≠ 0 := (measure_ball_pos volume 0 one_pos).ne'
+  have hs : volume (ball (0 : V) 1) ≠ ∞ := measure_ball_lt_top.ne
+  set f := indicatorConstLp 2 measurableSet_ball hs c
+  have hf := eLpNorm_indicatorConstLp_ball c hs hp
+  have hf0 : eLpNorm f p volume ≠ 0 := by
+    rw [hf]
+    exact mul_ne_zero (eNorm_ne_zero.2 hc) (ENNReal.rpow_pos (pos_iff_ne_zero.2 hs0) hs).ne'
+  have hftop : eLpNorm f p volume ≠ ∞ := by
+    rw [hf]
+    exact ENNReal.mul_ne_top eNorm_ne_top (ENNReal.rpow_ne_top_of_nonneg (by positivity) hs)
+  obtain ⟨hT, hK⟩ := norm_le_and_hasStandardKernel_smul_id (V := V) (F := F) C hδ hM
+  have key := hA _ _ hT hK f
+  rw [smul_apply, ContinuousLinearMap.id_apply, eLpNorm_congr_ae (Lp.coeFn_smul _ _),
+    eLpNorm_const_smul] at key
+  exact le_of_enorm_mul_le_mul hM.le hf0 hftop key
+
+/-- **The weak type `(1, 1)` constants of the Calderón–Zygmund theorem are at least the `L²`
+bound.** If `A` satisfies `t · |{x | ‖T f x‖ > t}| ≤ A ‖f‖₁` for every `f ∈ L²`, every `t` and every
+Calderón–Zygmund operator `T` with constant `C`, exponent `δ` and `‖T‖ ≤ M`, as the constant of
+`TauCeti.exists_mul_volume_lt_enorm_le_of_hasStandardKernel` does, then `M ≤ A`. The multiple
+`M • id` of the identity, with the kernel `0`, is one of these operators, and for `f = c 1_B` on a
+ball `B` the level sets `{‖M f‖ > t}` with `t < M ‖c‖` are `B`. In particular `1 ≤ A` once
+`1 ≤ M`, the case that admits the identity itself. -/
+theorem le_of_forall_mul_volume_lt_enorm_le_of_hasStandardKernel [Nontrivial F] {C : ℝ≥0}
+    {δ M : ℝ} (hδ : 0 < δ) {A : ℝ≥0}
+    (hA : ∀ (T : Lp F 2 (volume : Measure V) →L[ℂ] Lp F 2 (volume : Measure V))
+      (K : V → V → ℂ), ‖T‖ ≤ M → HasStandardKernel T K C δ →
+      ∀ (f : Lp F 2 (volume : Measure V)) (t : ℝ≥0∞),
+        t * volume {x | t < ‖T f x‖ₑ} ≤ A * eLpNorm f 1 volume) :
+    M ≤ A := by
+  rcases le_or_gt M 0 with hM | hM
+  · exact hM.trans A.coe_nonneg
+  obtain ⟨c, hc⟩ := exists_ne (0 : F)
+  have hs0 : volume (ball (0 : V) 1) ≠ 0 := (measure_ball_pos volume 0 one_pos).ne'
+  have hs : volume (ball (0 : V) 1) ≠ ∞ := measure_ball_lt_top.ne
+  set f := indicatorConstLp 2 measurableSet_ball hs c
+  obtain ⟨hT, hK⟩ := norm_le_and_hasStandardKernel_smul_id (V := V) (F := F) C hδ hM
+  set T := (M : ℂ) • ContinuousLinearMap.id ℂ (Lp F 2 (volume : Measure V))
+  -- For `t < M ‖c‖`, the level set `{‖T f‖ > t}` is the ball, up to a null set.
+  have key : ‖(M : ℂ)‖ₑ * ‖c‖ₑ ≤ A * ‖c‖ₑ := by
+    refine le_of_forall_lt_imp_le_of_dense fun t ht ↦ ?_
+    have hset : volume {x | t < ‖T f x‖ₑ} = volume (ball (0 : V) 1) := by
+      refine measure_congr ?_
+      filter_upwards [Lp.coeFn_smul (M : ℂ) f, indicatorConstLp_coeFn (p := 2)
+        (hs := measurableSet_ball) (hμs := hs) (c := c)] with x h₁ h₂
+      rw [smul_apply, ContinuousLinearMap.id_apply, h₁, Pi.smul_apply, h₂]
+      by_cases hx : x ∈ ball (0 : V) 1
+      · simpa [hx, eNorm_smul, -Complex.coe_smul] using ht
+      · simp [hx]
+    have h := hA T 0 hT hK f t
+    rw [hset, eLpNorm_indicatorConstLp_ball c hs one_ne_zero] at h
+    simp only [ENNReal.toReal_one, div_one, ENNReal.rpow_one, ← mul_assoc] at h
+    exact (ENNReal.mul_le_mul_iff_left hs0 hs).1 h
+  exact le_of_enorm_mul_le_mul hM.le (eNorm_ne_zero.2 hc) eNorm_ne_top key
 
 end TauCeti

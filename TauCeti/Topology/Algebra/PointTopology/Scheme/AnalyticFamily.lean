@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Analytic.Constructions
-public import TauCeti.AlgebraicGeometry.Scheme.SectionValue
-public import TauCeti.Topology.Algebra.PointTopology.Scheme.Basic
+public import TauCeti.Topology.Algebra.PointTopology.Scheme.SectionValue
 
 /-!
 # Analytic families of points of a scheme
@@ -39,6 +38,8 @@ only if each of its coordinates `z ↦ φ z a` is
 
 * `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.eventually_mem`: an analytic family stays in
   every open neighbourhood of its value at `w`, near `w`.
+* `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.continuousAt`: an analytic family is continuous
+  at `w` for the point topology.
 * `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.comp_analyticAt`: an analytic family composed
   with an analytic map of parameter spaces is analytic.
 * `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.map`: the image of an analytic family under a
@@ -101,6 +102,14 @@ theorem eventually_mem (hφ : IsAnalyticFamilyAt φ w) {U : X.Opens}
     exact one_ne_zero
   filter_upwards [(hφ U hU 1).continuousAt.eventually_ne h1] with z hz
   exact Scheme.Hom.apply_closedPoint_mem_of_sectionValue_ne_zero _ hz
+
+/-- A family of points of a scheme analytic at `w` is continuous at `w` for the point topology:
+on an affine open neighbourhood of its value at `w`, the values of the regular functions along the
+family are analytic, hence continuous, at `w`. -/
+theorem continuousAt (hφ : IsAnalyticFamilyAt φ w) : ContinuousAt φ w := by
+  obtain ⟨U, hU, hw, -⟩ := exists_isAffineOpen_mem_and_subset
+    (x := (φ w).val (closedPoint 𝕜)) (U := ⊤) trivial
+  exact (continuousAt_iff_of_isAffineOpen hU hw).2 fun s ↦ (hφ U hw s).continuousAt
 
 /-- Analyticity at `w` only depends on the family near `w`. -/
 theorem congr (hφ : IsAnalyticFamilyAt φ w) (h : φ =ᶠ[𝓝 w] ψ) : IsAnalyticFamilyAt ψ w :=
