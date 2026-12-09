@@ -977,6 +977,30 @@ end OrthonormalFrameLift.Equiv
 
 /-! ### Pullback and transport of the half-spinor bundles -/
 
+namespace OrthonormalFrameLift
+
+variable {X : Type*} [TopologicalSpace X] {F : Type*} {E : X → Type w}
+  [TopologicalSpace (TotalSpace F E)]
+  [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)] {n : ℕ}
+  {G : Type*} [Group G] [TopologicalSpace G] {ρ : G →* (Fin n → ℝ) ≃ₗ[ℝ] (Fin n → ℝ)}
+  {Y : Type*} [TopologicalSpace Y] {K : Type*} [FunLike K Y X] [ContinuousMapClass K Y X]
+  {𝕜 : Type*} [NontriviallyNormedField 𝕜] {M : Type*} [NormedAddCommGroup M] [NormedSpace 𝕜 M]
+  [DistribMulAction G M] [SMulCommClass G 𝕜 M] [ContinuousSMul G M] [IsIsometricSMul G M]
+
+/-- The isometric pullback comparison sends `[p, v]` to `[p, v]` on the classes of the principal
+bundle of the pullback `f^* s` of a lift. That bundle is `f *ᵖ s.P` only after unfolding
+`TauCeti.OrthonormalFrameLift.pullback`, so
+`TauCeti.AssociatedBundle.pullbackLinearIsometryEquiv_mk` does not rewrite these classes. -/
+@[simp]
+theorem pullbackLinearIsometryEquiv_mk_pullback (s : OrthonormalFrameLift F E n G ρ) (f : K)
+    {y : Y} (p : s.P (f y)) (v : M) :
+    AssociatedBundle.pullbackLinearIsometryEquiv 𝕜 f y
+        (AssociatedBundle.mk G (P := (s.pullback f).P) p v) =
+      AssociatedBundle.mk G (P := s.P) p v :=
+  AssociatedBundle.pullbackLinearIsometryEquiv_mk f y p v
+
+end OrthonormalFrameLift
+
 namespace SpinCStructure
 
 variable {X : Type*} [TopologicalSpace X] {F : Type*} {E : X → Type w}
@@ -1023,14 +1047,9 @@ theorem cliffordMul_pullbackLinearIsometryEquiv (s : SpinCStructure F E 4) (f : 
   obtain ⟨p⟩ := s.nonempty_P (f y)
   obtain ⟨ψ, rfl⟩ := (AssociatedBundle.mk_bijective (G := SpinC) (P := (s.pullback f).P)
     (F := o.HalfSpinModel hQ b ρ hρ ε) p).2 ψ
-  -- The principal bundle `(s.pullback f).P` is `f *ᵖ s.P` only after unfolding `pullback`, which
-  -- `rw` does not do, so the frame formula of the comparison is restated for its classes.
-  have h {ε'' : ℂ} (φ : o.HalfSpinModel hQ b ρ hρ ε'') :
-      AssociatedBundle.pullbackLinearIsometryEquiv ℂ f y
-          (AssociatedBundle.mk SpinC (P := (s.pullback f).P) p φ) =
-        AssociatedBundle.mk SpinC (P := s.P) p φ :=
-    AssociatedBundle.pullbackLinearIsometryEquiv_mk f y p φ
-  rw [h, cliffordMul_mk, cliffordMul_mk (s.pullback f) hε (x := y) p v ψ, h, vectorFrame_pullback]
+  rw [OrthonormalFrameLift.pullbackLinearIsometryEquiv_mk_pullback, cliffordMul_mk,
+    cliffordMul_mk (s.pullback f) hε (x := y) p v ψ,
+    OrthonormalFrameLift.pullbackLinearIsometryEquiv_mk_pullback, vectorFrame_pullback]
   -- The two sides differ only in the instances of the pullback fibre `(f *ᵖ E) y`.
   rfl
 
@@ -1053,24 +1072,15 @@ theorem halfSpinorDetAlternatingMap_comp_pullbackLinearIsometryEquiv (s : SpinCS
     (P := (s.pullback f).P) (F := o.HalfSpinModel hQ b ρ hρ ε) p).2 (ψ i)
   obtain rfl : (fun i ↦ AssociatedBundle.mk SpinC (P := (s.pullback f).P) p (ψ' i)) = ψ :=
     funext hψ'
-  -- As in `cliffordMul_pullbackLinearIsometryEquiv`, the frame formulas of the comparisons are
-  -- restated for the classes of `(s.pullback f).P`, which is `f *ᵖ s.P` only after unfolding.
-  have hψ (φ : o.HalfSpinModel hQ b ρ hρ ε) :
-      AssociatedBundle.pullbackLinearIsometryEquiv ℂ f y
-          (AssociatedBundle.mk SpinC (P := (s.pullback f).P) p φ) =
-        AssociatedBundle.mk SpinC (P := s.P) p φ :=
-    AssociatedBundle.pullbackLinearIsometryEquiv_mk f y p φ
-  have hL (w : DeterminantModel 4) :
-      AssociatedBundle.pullbackLinearIsometryEquiv ℂ f y
-          (AssociatedBundle.mk SpinC (P := (s.pullback f).P) p w) =
-        AssociatedBundle.mk SpinC (P := s.P) p w :=
-    AssociatedBundle.pullbackLinearIsometryEquiv_mk f y p w
+  -- `simp` cannot rewrite under the composite, whose classes are of `(s.pullback f).P` and only
+  -- typecheck as arguments of the comparison after unfolding it to `f *ᵖ s.P`.
   have hcomp : AssociatedBundle.pullbackLinearIsometryEquiv ℂ f y ∘
       (fun i ↦ AssociatedBundle.mk SpinC (P := (s.pullback f).P) p (ψ' i)) =
         fun i ↦ AssociatedBundle.mk SpinC (P := s.P) p (ψ' i) :=
-    funext fun i ↦ hψ (ψ' i)
+    funext fun i ↦ OrthonormalFrameLift.pullbackLinearIsometryEquiv_mk_pullback s f p (ψ' i)
   rw [hcomp, halfSpinorDetAlternatingMap_mk,
-    halfSpinorDetAlternatingMap_mk h₂ (s.pullback f) ω (x := y) p ψ', hL]
+    halfSpinorDetAlternatingMap_mk h₂ (s.pullback f) ω (x := y) p ψ',
+    OrthonormalFrameLift.pullbackLinearIsometryEquiv_mk_pullback]
 
 /-- **The determinant of the half-spinors is natural under pullback**: the isomorphisms
 `⋀² W^ε ≃ L` of `f^* s` at `y` and of `s` at `f y`
@@ -1120,7 +1130,7 @@ each vector frame `κ_p` with `(Φ x)⁻¹`. -/
 theorem vectorFrame_map (s : SpinCStructure F E 4) {x : X} (p : s.P x) :
     vectorFrame (s.map Φ hΦ) b p = (Φ x).symm.trans (s.vectorFrame b p) := by
   simp only [vectorFrame, OrthonormalFrameLift.frameAt_map, LinearIsometryEquiv.symm_trans]
-  exact LinearIsometryEquiv.ext fun _ ↦ rfl
+  exact (LinearIsometryEquiv.trans_assoc _ _ _).symm
 
 /-- **Clifford multiplication is natural under isometries.** The transport `s.map Φ hΦ` of `s`
 along fibrewise isometries `Φ x : E x ≃ E' x` has the half-spinor bundles of `s`, and on them

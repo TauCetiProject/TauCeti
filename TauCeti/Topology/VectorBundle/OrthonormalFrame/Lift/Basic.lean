@@ -658,9 +658,11 @@ with `Φ x`. -/
 @[simp]
 theorem frameAt_map (s : OrthonormalFrameLift F E n G ρ) {x : X} (p : s.P x) :
     (s.map Φ hΦ).frameAt p = (s.frameAt p).trans (Φ x) :=
-  OrthonormalFrameBundle.mk_eq_mk_iff.1 (((s.map Φ hΦ).toFrame_mk (x := x) p).symm.trans
-    ((s.toFrame_map ⟨x, p⟩).trans ((congrArg (OrthonormalFrameBundle.map Φ) (s.toFrame_mk p)).trans
-      (OrthonormalFrameBundle.map_mk Φ x (s.frameAt p)))))
+  OrthonormalFrameBundle.mk_eq_mk_iff.1 (by
+    -- Both sides are the frame of `⟨x, p⟩`: in `s.map Φ hΦ`, and in `s` composed with `Φ`.
+    rw [← OrthonormalFrameBundle.map_mk (F := F) (F' := F'), ← s.toFrame_mk,
+      ← toFrame_map (hΦ := hΦ)]
+    exact ((s.map Φ hΦ).toFrame_mk (x := x) p).symm)
 
 /-- Transport along the identity isometries is the identity. -/
 @[simp]
