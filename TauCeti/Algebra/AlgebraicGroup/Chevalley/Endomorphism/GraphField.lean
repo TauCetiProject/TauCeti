@@ -19,9 +19,11 @@ of a commutative ring `A`. The composite `F = γ_σ ∘ G(φ)` of `γ_σ` with t
 `F (x_γ(u)) = x_{ρ γ}(ε_γ φ(u))`,
 
 where `ρ` is the permutation of the roots induced by `σ` and `ε_γ = ±1` is the sign
-`TauCeti.DynkinType.chevalleyDiagramSign` (`chevalleyGraphAut_map_rootSubgroupPoints`). For `φ`
-a power of the Frobenius endomorphism these are the Steinberg endomorphisms whose fixed points
-are the untwisted (`σ = 1`) and twisted finite groups of Lie type.
+`TauCeti.DynkinType.chevalleyDiagramSign` (`chevalleyGraphAut_map_rootSubgroupPoints`). For `A`
+an algebraic closure of a finite field and `φ` a positive power of the Frobenius endomorphism,
+these are the Steinberg endomorphisms whose fixed points are the untwisted (`σ = 1`) and twisted
+finite groups of Lie type. The results of this file hold for every commutative ring `A` and
+every endomorphism `φ`, where the fixed points need not be finite.
 
 This file specializes the description of twisted root groups in
 `TauCeti.Algebra.AlgebraicGroup.Chevalley.Endomorphism.TwistedRoot` to `F`. Let `α` be a root
@@ -41,9 +43,9 @@ pairwise, and write `N(a) = x_α(a) * F (x_α(a)) * ⋯ * F^(k - 1) (x_α(a))`.
 * `mem_fixedSubgroup_chevalleyGraphAut_comp_frobenius_inf_subsystemPoints_iff`: for `φ` the
   `p ^ m`-th power Frobenius map and `σ ^ k = 1`, the condition is `a ^ p ^ (m * k) = a`.
 
-For a field `A` of characteristic `p` containing the field with `q ^ k` elements, `q = p ^ m`,
-the last statement identifies the twisted root group with the additive group of that field
-through `N`, which is additive and injective by
+For a field `A` of prime characteristic `p` containing a field with `q ^ k` elements, where
+`q = p ^ m` with `m > 0`, the last statement identifies the twisted root group with the additive
+group of that finite field through `N`, which is additive and injective by
 `TauCeti.DynkinType.ChevalleyDatum.twistedNorm_rootSubgroupPoints_mul` and
 `TauCeti.DynkinType.ChevalleyDatum.twistedNorm_rootSubgroupPoints_injective`. With `σ = 1` and
 `k = 1` this is the root group `x_α(𝔽_q)` of an untwisted group; with `σ` of order `2` or `3` and
