@@ -177,7 +177,7 @@ private theorem eLpNorm_eLpNorm_fourier_prod_right_le (hB : FourierBound X W p q
       B * eLpNorm (fun y ↦ F (x, y)) p volume := by
     filter_upwards [hF.prod_right_ae, hFp.ae_memLp_prod_right] with x hx₁ hxp
     exact hB.eLpNorm_fourier_le hx₁ hxp
-  rcases eq_or_ne q ∞ with rfl | hq
+  rcases eq_or_ne q ∞ with rfl | -
   · -- Each transformed section is continuous, so the bound holds at every frequency `η`.
     have hpt : ∀ᵐ x ∂(volume : Measure V), ∀ η,
         ‖𝓕 (fun y ↦ F (x, y)) η‖ₑ ≤ B * eLpNorm (fun y ↦ F (x, y)) p volume := by
@@ -188,7 +188,7 @@ private theorem eLpNorm_eLpNorm_fourier_prod_right_le (hB : FourierBound X W p q
     filter_upwards [hG.prodMk_right] with η hη
     rw [eNorm_eq_self, eLpNorm_prod_eq_eLpNorm_eLpNorm hF.aestronglyMeasurable]
     exact eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p hη (by simpa using hpt.mono fun x hx ↦ hx η)
-  refine (eLpNorm_eLpNorm_swap_le hG hpq hq).trans ?_
+  refine (eLpNorm_eLpNorm_swap_le hG hpq).trans ?_
   calc eLpNorm (fun x ↦ eLpNorm (fun η ↦ 𝓕 (fun y ↦ F (x, y)) η) q volume) p volume
       ≤ B * eLpNorm (fun x ↦ eLpNorm (fun y ↦ F (x, y)) p volume) p volume :=
         eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p hG.eLpNorm_prod_right (by simpa using hsec)
