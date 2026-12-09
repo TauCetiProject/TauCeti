@@ -123,7 +123,7 @@ theorem lintegral_mul_sq_le_weighted {α : Type*} [MeasurableSpace α] {μ : Mea
       exact ENNReal.pow_rpow_inv_natCast two_ne_zero _
   simp only [Pi.mul_apply, Pi.div_apply] at h
   rw [lintegral_congr_ae heq] at h
-  simpa only [mul_pow, ENNReal.rpow_inv_natCast_pow two_ne_zero] using pow_le_pow_left' h 2
+  simpa only [mul_pow, ENNReal.rpow_inv_natCast_pow two_ne_zero] using pow_le_pow_left h 2
 
 variable {β : Type*} [MeasurableSpace β] {ν : Measure β}
 

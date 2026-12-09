@@ -54,7 +54,7 @@ theorem primaryComponent_eq_top_of_isArtinian (I : Ideal R) [IsArtinian R M]
     Ideal.map_le_iff_le_comap.mpr (hJ.trans (Ring.le_comap_jacobson (Ideal.Quotient.mk K)))
   have hpow : I ^ n ≤ K := by
     simpa only [← Ideal.map_pow, hn, Ideal.zero_eq_bot, le_bot_iff,
-      Ideal.map_eq_bot_iff_le_ker, Ideal.mk_ker] using pow_le_pow_left' hle n
+      Ideal.map_eq_bot_iff_le_ker, Ideal.mk_ker] using pow_le_pow_left hle n
   refine (I.primaryComponent_mem M x).mpr ⟨n, (Submodule.mem_torsionBySet_iff _ _).mpr ?_⟩
   exact fun ⟨r, hr⟩ ↦ by simpa [K, f] using hpow hr
 

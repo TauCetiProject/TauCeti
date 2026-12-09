@@ -395,7 +395,7 @@ theorem gaussValuation_mono (hv : v.Integers O) {ρ₁ ρ₂ : ℝ≥0}
     (hρ₁ : ρ₁ < 1) (hρ₂ : ρ₂ < 1) (hρ : ρ₁ ≤ ρ₂) (x : 𝕎 O) :
     gaussValuation p hv ρ₁ hρ₁ x ≤ gaussValuation p hv ρ₂ hρ₂ x := by
   rw [gaussValuation_apply]
-  exact ciSup_le fun n ↦ (mul_le_mul' le_rfl (pow_le_pow_left' hρ n)).trans
+  exact ciSup_le fun n ↦ (mul_le_mul' le_rfl (pow_le_pow_left hρ n)).trans
     (le_gaussValuation hv hρ₂ x n)
 
 /-- **The Hadamard three circles inequality for Gauss valuations.** For radii

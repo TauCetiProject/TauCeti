@@ -83,9 +83,10 @@ namespace Ideal
 theorem comap_colon_of_surjective {R S F : Type*} [Semiring R] [Semiring S]
     [FunLike F R S] [RingHomClass F R S] {f : F} (hf : Function.Surjective f)
     (I J : Ideal S) :
-    (I.colon (J : Set S)).comap f = (I.comap f).colon (J.comap f : Set R) := by
+    (I.colon (J : Set S)).comap (f : R →+* S) =
+      (I.comap (f : R →+* S)).colon (J.comap (f : R →+* S) : Set R) := by
   ext x
-  simp only [mem_comap, Submodule.mem_colon, smul_eq_mul, SetLike.mem_coe]
+  simp only [mem_comap, Submodule.mem_colon, smul_eq_mul, SetLike.mem_coe, RingHom.coe_coe]
   refine ⟨fun h y hy ↦ ?_, fun h y hy ↦ ?_⟩
   · simpa only [map_mul] using h (f y) hy
   · obtain ⟨z, rfl⟩ := hf y

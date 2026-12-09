@@ -358,7 +358,7 @@ theorem WittRing.map_fundamentalIdeal_pow_le (n : ℕ) :
     (fundamentalIdeal K ^ n).map (WittRing.baseChange (L := L)) ≤
       fundamentalIdeal L ^ n := by
   rw [Ideal.map_pow]
-  exact pow_le_pow_left' (WittRing.map_fundamentalIdeal_le (K := K) (L := L)) n
+  exact pow_le_pow_left (WittRing.map_fundamentalIdeal_le (K := K) (L := L)) n
 
 /-- Scalar extension sends every power of the fundamental ideal into the corresponding power.
 This is the filtration compatibility used by the Witt ring's cohomological invariants. -/

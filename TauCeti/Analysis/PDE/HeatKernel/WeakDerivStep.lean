@@ -158,7 +158,7 @@ theorem eLpNorm_weakFDeriv_le_of_topBaseL_eq_realOperator_heatSemigroup (hν : 0
   simp only [NNReal.coe_ofNat, ENNReal.coe_ofNat, ENNReal.rpow_ofNat] at hpow
   rw [hpow]
   refine (lintegral_mono_ae ((ae_restrict_mem measurableSet_Ioo).mono fun t ht ↦
-    pow_le_pow_left' (enorm_weakFDeriv_le_of_topBaseL_eq hν hU ht.1) 4)).trans ?_
+    pow_le_pow_left (enorm_weakFDeriv_le_of_topBaseL_eq hν hU ht.1) 4)).trans ?_
   refine (lintegral_mono_set Ioo_subset_Ioi_self).trans ?_
   have h := lintegral_eHomogeneousSobolevNorm_heatSemigroup_pow_four_le hν
     (by norm_num : (0 : ℝ) ≤ 1 / 2) ((WithLp.complexificationOfRealₗᵢ E).compLpₗᵢ 2 volume u₀)

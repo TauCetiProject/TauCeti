@@ -116,7 +116,7 @@ theorem eq_zero_of_pow_eq_pow_of_isLeast (hϖ : IsLeast {γ : Γ | 1 < γ} ϖ) {
     (hkn : k < n) {δ : Γ} (h : ϖ ^ k = δ ^ n) : k = 0 := by
   by_contra hk
   have hδ : 1 < δ := (one_lt_pow_iff (n := n) (by omega)).1 (h ▸ one_lt_pow' hϖ.1 hk)
-  exact (h ▸ pow_lt_pow_right' hϖ.1 hkn).not_ge (pow_le_pow_left' (hϖ.2 hδ) n)
+  exact (h ▸ pow_lt_pow_right' hϖ.1 hkn).not_ge (pow_le_pow_left (hϖ.2 hδ) n)
 
 /-- In an ordered abelian group with least element `ϖ > 1`, the powers `1, ϖ, …, ϖ ^ (n - 1)`
 lie in distinct cosets of the subgroup `Γⁿ` of `n`-th powers. -/

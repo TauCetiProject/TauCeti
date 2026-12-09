@@ -95,7 +95,7 @@ theorem CofinalValueFor.of_le {v : Valuation A Γ₀}
     {H : Subgroup v.valueGroup} {a b : A}
     (h : CofinalValueFor v H a) (hba : v b ≤ v a) : CofinalValueFor v H b := fun γ hγ ↦
   let ⟨n, hn⟩ := h γ hγ
-  ⟨n, lt_of_le_of_lt (pow_le_pow_left' (v.restrict_le_iff.mpr hba) n) hn⟩
+  ⟨n, lt_of_le_of_lt (pow_le_pow_left (v.restrict_le_iff.mpr hba) n) hn⟩
 
 /-- Cofinality for a larger convex subgroup implies cofinality for a smaller one: the
 monotonicity that makes the family in Wedhorn Lemma 7.2 downward closed. -/

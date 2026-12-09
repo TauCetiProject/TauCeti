@@ -218,7 +218,7 @@ theorem localQuotientHilbertSamuel_bot_le_mul_of_mem_maximalIdeal
   rw [← Algebra.coe_lmul_eq_mul, ← map_pow, Algebra.coe_lmul_eq_mul, range_mul', range_mul',
     ← span_singleton_pow] at h
   rw [localQuotientHilbertSamuel_bot]
-  exact (TauCeti.length_quotient_anti (pow_le_pow_left' hJ (n + 1))).trans h
+  exact (TauCeti.length_quotient_anti (pow_le_pow_left hJ (n + 1))).trans h
 
 end Ideal
 

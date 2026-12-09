@@ -199,7 +199,7 @@ theorem integral_norm_pow_four_le_of_finrank_eq_two (hE : finrank ℝ E = 2) {u 
   -- Square the inequality for `eLpNorm`, using `‖u‖₄⁴ = (‖u‖₄²)²`.
   have key : eLpNorm u 4 volume ^ 4 ≤
       (eLpNorm u 2 volume * eLpNorm (fderiv ℝ u) 2 volume) ^ 2 :=
-    (pow_mul _ 2 2).trans_le (pow_le_pow_left' (eLpNorm_four_sq_le_of_finrank_eq_two hE hc hu) 2)
+    (pow_mul _ 2 2).trans_le (pow_le_pow_left (eLpNorm_four_sq_le_of_finrank_eq_two hE hc hu) 2)
   have hfin : (eLpNorm u 2 volume * eLpNorm (fderiv ℝ u) 2 volume) ^ 2 ≠ ⊤ :=
     ENNReal.pow_ne_top (ENNReal.mul_ne_top
       (hu.continuous.memLp_of_hasCompactSupport hc).eLpNorm_ne_top

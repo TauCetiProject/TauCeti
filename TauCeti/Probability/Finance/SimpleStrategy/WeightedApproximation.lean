@@ -154,7 +154,7 @@ theorem exists_seq_simpleHolding_ae_tendsto_lintegral_mul_enorm_sub_sq
     apply tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
       (by simpa using ENNReal.Tendsto.pow ENNReal.tendsto_inv_nat_nhds_zero (n := 2))
       (Eventually.of_forall fun _ ↦ bot_le)
-    exact Eventually.of_forall fun k ↦ by rw [hFnorm]; exact pow_le_pow_left' (herr k).le 2
+    exact Eventually.of_forall fun k ↦ by rw [hFnorm]; exact pow_le_pow_left (herr k).le 2
   obtain ⟨φ, hφ, hlim⟩ := TauCeti.exists_strictMono_ae_tendsto_zero_of_tendsto_lintegral
     (fun k ↦ (hFm k).aemeasurable) hFlim
   refine ⟨n ∘ φ, τ ∘ φ, a ∘ φ, C ∘ φ, fun k ↦ hτ₀ _, fun k ↦ hτ _,

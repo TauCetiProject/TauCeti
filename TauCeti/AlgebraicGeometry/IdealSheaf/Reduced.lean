@@ -165,6 +165,6 @@ theorem IdealSheafData.isNilpotent_of_support_eq_top (I : X.IdealSheafData) (hI 
     rw [← vanishingIdeal_top, ← hI]
     exact I.le_radical.trans_eq vanishingIdeal_support.symm
   obtain ⟨n, hn⟩ := isNilpotent_nilradical (X := X)
-  exact ⟨n, le_bot_iff.mp ((pow_le_pow_left' hle n).trans_eq hn)⟩
+  exact ⟨n, le_bot_iff.mp ((pow_le_pow_left hle n).trans_eq hn)⟩
 
 end AlgebraicGeometry.Scheme

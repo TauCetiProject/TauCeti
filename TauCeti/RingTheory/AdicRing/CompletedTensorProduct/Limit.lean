@@ -51,7 +51,7 @@ theorem truncationIdeal_antitone : Antitone (truncationIdeal A B C) := by
 theorem truncationIdeal_le_pow (n : ℕ) :
     truncationIdeal A B C n ≤ tensorIdeal A B C ^ (n + 1) := by
   simp only [truncationIdeal, Ideal.map_pow, tensorIdeal_def]
-  exact sup_le (pow_le_pow_left' le_sup_left _) (pow_le_pow_left' le_sup_right _)
+  exact sup_le (pow_le_pow_left le_sup_left _) (pow_le_pow_left le_sup_right _)
 
 /-- A sufficiently deep power of the tensor ideal lies in the separate-power ideal. -/
 theorem pow_le_truncationIdeal (n : ℕ) :

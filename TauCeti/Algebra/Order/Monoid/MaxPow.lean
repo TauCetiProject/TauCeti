@@ -30,14 +30,14 @@ theorem mul_pow_six_le_max_pow_five (x y : α) :
     (x * y) ^ 6 ≤ (max (x ^ 3) (y ^ 2)) ^ 5 :=
   calc (x * y) ^ 6 = (x ^ 3) ^ 2 * (y ^ 2) ^ 3 := by rw [mul_pow, ← pow_mul, ← pow_mul]
     _ ≤ (max (x ^ 3) (y ^ 2)) ^ 2 * (max (x ^ 3) (y ^ 2)) ^ 3 :=
-      mul_le_mul' (pow_le_pow_left' (le_max_left _ _) 2) (pow_le_pow_left' (le_max_right _ _) 3)
+      mul_le_mul' (pow_le_pow_left (le_max_left _ _) 2) (pow_le_pow_left (le_max_right _ _) 3)
     _ = (max (x ^ 3) (y ^ 2)) ^ 5 := by rw [← pow_add]
 
 /-- A bound `g * R ≤ K * (x * y * N)` bounds `(g * R) ^ 6` by `K ^ 6 * M ^ 5 * N ^ 6`, where
 `M = max (x ^ 3) (y ^ 2)`. -/
 theorem pow_six_le_of_le_mul {x y N g R K : α} (h : g * R ≤ K * (x * y * N)) :
     (g * R) ^ 6 ≤ K ^ 6 * (max (x ^ 3) (y ^ 2)) ^ 5 * N ^ 6 :=
-  calc (g * R) ^ 6 ≤ (K * (x * y * N)) ^ 6 := pow_le_pow_left' h 6
+  calc (g * R) ^ 6 ≤ (K * (x * y * N)) ^ 6 := pow_le_pow_left h 6
     _ = K ^ 6 * (x * y) ^ 6 * N ^ 6 := by rw [mul_pow, mul_pow, mul_assoc (K ^ 6)]
     _ ≤ K ^ 6 * (max (x ^ 3) (y ^ 2)) ^ 5 * N ^ 6 :=
       mul_le_mul' (mul_le_mul' le_rfl (mul_pow_six_le_max_pow_five x y)) le_rfl

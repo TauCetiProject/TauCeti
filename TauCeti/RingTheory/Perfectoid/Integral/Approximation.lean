@@ -184,7 +184,7 @@ theorem exists_approximation [TopologicalSpace A] {ϖ : A} (hϖ : ϖ ^ p ∣ (p 
   obtain ⟨c, hc⟩ := hϖ
   refine mul_le_mul_right (max_le_max le_rfl ?_) _
   rw [pow_mul]
-  refine pow_le_pow_left' ?_ m
+  refine pow_le_pow_left ?_ m
   rw [hc, map_mul, map_pow]
   exact mul_le_of_le_one_right' (hle c)
 

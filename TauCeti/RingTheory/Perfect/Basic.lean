@@ -270,25 +270,26 @@ variable [FunLike F R S] [RingHomClass F R S]
 /-- The extension of a radical ideal along a homomorphism of perfect rings of prime
 characteristic is radical. -/
 theorem map (p : ℕ) [Fact p.Prime] [ExpChar R p] [PerfectRing R p] [ExpChar S p]
-    [PerfectRing S p] (hI : I.IsRadical) (φ : F) : (I.map φ).IsRadical := by
+    [PerfectRing S p] (hI : I.IsRadical) (φ : F) : (I.map (φ : R →+* S)).IsRadical := by
   refine (isRadical_iff_frobeniusEquiv_symm_mem p).mpr fun y hy ↦ ?_
   -- Taking `p`-th roots commutes with `φ` and preserves `I`, hence preserves `I.map φ`.
-  refine (map_le_iff_le_comap.mpr fun x hx ↦ ?_ : I.map φ ≤ (I.map φ).comap
-    (frobeniusEquiv S p).symm) hy
-  rw [mem_comap, mem_comap, ← RingHom.coe_coe φ, ← RingHom.map_frobeniusEquiv_symm]
+  refine (map_le_iff_le_comap.mpr fun x hx ↦ ?_ : I.map (φ : R →+* S) ≤ (I.map (φ : R →+* S)).comap
+    ((frobeniusEquiv S p).symm : S →+* S)) hy
+  rw [mem_comap, mem_comap, RingHom.coe_coe (frobeniusEquiv S p).symm,
+    ← RingHom.map_frobeniusEquiv_symm]
   exact mem_map_of_mem _ ((isRadical_iff_frobeniusEquiv_symm_mem p).mp hI x hx)
 
 /-- Extension along a homomorphism of perfect rings of prime characteristic commutes with
 intersections of radical ideals. -/
 theorem map_inf (p : ℕ) [Fact p.Prime] [ExpChar R p] [PerfectRing R p] [ExpChar S p]
     [PerfectRing S p] (hI : I.IsRadical) (hJ : J.IsRadical) (φ : F) :
-    (I ⊓ J).map φ = I.map φ ⊓ J.map φ := by
-  refine le_antisymm (map_inf_le φ) ?_
-  calc I.map φ ⊓ J.map φ ≤ ((I * J).map φ).radical := by
+    (I ⊓ J).map (φ : R →+* S) = I.map (φ : R →+* S) ⊓ J.map (φ : R →+* S) := by
+  refine le_antisymm (map_inf_le _) ?_
+  calc I.map (φ : R →+* S) ⊓ J.map (φ : R →+* S) ≤ ((I * J).map (φ : R →+* S)).radical := by
         rw [Ideal.map_mul, radical_mul]
         exact inf_le_inf le_radical le_radical
-    _ ≤ ((I ⊓ J).map φ).radical := radical_mono (map_mono mul_le_inf)
-    _ = (I ⊓ J).map φ := ((hI.inf hJ).map p φ).radical
+    _ ≤ ((I ⊓ J).map (φ : R →+* S)).radical := radical_mono (map_mono mul_le_inf)
+    _ = (I ⊓ J).map (φ : R →+* S) := ((hI.inf hJ).map p φ).radical
 
 /-- The quotient of a perfect ring of exponential characteristic `p` by a radical ideal is perfect,
 including the degenerate case `I = ⊤`. -/

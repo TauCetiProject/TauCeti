@@ -432,7 +432,7 @@ theorem addSubgroupClosure_pow_mul_mem_nhds (P : PairOfDefinition A) {T U : Set 
   have hn : P.extendedIdealOfDefinition ^ (k * m) ≤ Ideal.span (T ^ m) := by
     rw [pow_mul, ← Ideal.submodule_span_eq, ← Submodule.span_pow,
       Ideal.submodule_span_eq]
-    exact pow_le_pow_left' (by rwa [P.extendedIdealOfDefinition_pow, Ideal.span_le]) m
+    exact pow_le_pow_left (by rwa [P.extendedIdealOfDefinition_pow, Ideal.span_le]) m
   set n := k * m
   obtain ⟨G, hG⟩ := P.fg_extendedIdealOfDefinition.pow (n := n)
   obtain ⟨F, hFT, hGF⟩ := Submodule.subset_span_finite_of_subset_span

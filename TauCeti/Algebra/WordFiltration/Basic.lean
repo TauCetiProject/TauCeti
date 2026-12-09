@@ -141,7 +141,7 @@ theorem prod_map_mem_wordFiltration {k : ℕ} {l : List M} (hl : l.length ≤ k)
     (l.map f).prod ∈ wordFiltration f k := by
   rw [wordFiltration]
   have hpow : LinearMap.range f ^ l.length ≤ (1 ⊔ LinearMap.range f) ^ k :=
-    (pow_le_pow_left' le_sup_right l.length).trans (pow_le_pow_right' le_sup_left hl)
+    (pow_le_pow_left le_sup_right l.length).trans (pow_le_pow_right le_sup_left hl)
   exact hpow (prod_map_mem_range_pow f l)
 
 /-- A submodule contains the `k`-th filtration step exactly when it contains every word of length
@@ -178,7 +178,7 @@ theorem map_wordFiltration_le (g : A →ₐ[R] B) (f' : N →ₗ[R] B)
     (wordFiltration f k).map g.toLinearMap ≤ wordFiltration f' k := by
   rw [wordFiltration_eq_pow, wordFiltration_eq_pow, Submodule.map_pow, Submodule.map_sup,
     Submodule.map_one]
-  apply pow_le_pow_left'
+  apply pow_le_pow_left
   refine sup_le le_sup_left ?_
   rintro _ ⟨_, ⟨m, rfl⟩, rfl⟩
   simpa only [wordFiltration, pow_one, AlgHom.toLinearMap_apply] using h m
@@ -240,7 +240,7 @@ end Map
 
 /-- The word filtration is increasing. -/
 theorem wordFiltration_mono : Monotone (wordFiltration f) := fun _ _ hij =>
-  pow_le_pow_right' le_sup_left hij
+  pow_le_pow_right le_sup_left hij
 
 /-- The preceding step lies in the current one. -/
 theorem wordFiltrationPrevious_le (k : ℕ) : wordFiltrationPrevious f k ≤ wordFiltration f k := by
@@ -318,7 +318,7 @@ theorem mul_mem_wordFiltrationPrevious_right {i j : ℕ} {x y : A}
 
 /-- The `n`-th power of the generator range lies in filtration degree `n`. -/
 theorem range_pow_le_wordFiltration (n : ℕ) : LinearMap.range f ^ n ≤ wordFiltration f n :=
-  pow_le_pow_left' le_sup_right n
+  pow_le_pow_left le_sup_right n
 
 /-- The `k`-th word-filtration step is the supremum of the powers of the generator range of degree
 at most `k`. -/

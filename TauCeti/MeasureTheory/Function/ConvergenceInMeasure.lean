@@ -966,8 +966,8 @@ theorem tendsto_measure_lintegral_enorm_sq_bdd_mul {α β ι E F G : Type*}
     (he (ε / (M : ℝ≥0∞) ^ 2) (ENNReal.div_pos hε.ne' hM2_top))
     (fun _ ↦ zero_le) fun i ↦ measure_mono fun y hy ↦ ?_
   rw [Set.mem_ofPred_eq, ENNReal.div_le_iff_le_mul (Or.inl hM2_pos.ne') (Or.inl hM2_top), mul_comm]
-  exact hy.trans <| (lintegral_mono fun x ↦ ((pow_le_pow_left' (hle i x y) 2).trans_eq
-    (mul_pow _ _ 2)).trans (mul_le_mul_of_nonneg_right (pow_le_pow_left' (hξM y) 2)
+  exact hy.trans <| (lintegral_mono fun x ↦ ((pow_le_pow_left (hle i x y) 2).trans_eq
+    (mul_pow _ _ 2)).trans (mul_le_mul_of_nonneg_right (pow_le_pow_left (hξM y) 2)
       zero_le)).trans_eq (lintegral_const_mul' _ _ hM2_top)
 
 /-- If eventually in `l`, for every `y`, the squared norm `x ↦ ‖f i x y‖ₑ ^ 2` of the first

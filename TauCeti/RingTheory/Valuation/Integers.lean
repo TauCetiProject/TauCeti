@@ -195,7 +195,7 @@ theorem eventually_pow_mul_mem_integer {K Γ₀ : Type*} [Ring K] [LinearOrdered
     rw [Valuation.mem_integer_iff, map_mul, map_pow]
     calc v π ^ n * v x
         ≤ v π ^ N * v x :=
-          mul_le_mul_of_nonneg_right (pow_le_pow_right_of_le_one' hπ.le hn) zero_le
+          mul_le_mul_of_nonneg_right (pow_le_pow_right_of_le_one hπ.le hn) zero_le
       _ ≤ (v x)⁻¹ * v x := mul_le_mul_of_nonneg_right hN.le zero_le
       _ = 1 := inv_mul_cancel₀ h0
 
@@ -293,6 +293,6 @@ theorem eventually_inv_mul_pow_lt {m R Γ₀ : Type*} [Finite m] [Preorder m] [R
     exact ht hji
   obtain ⟨k₀, hk₀⟩ := exists_pow_lt₀ hlt_v γ
   exact Filter.eventually_atTop.mpr ⟨k₀, fun k hk ↦
-    lt_of_le_of_lt (pow_le_pow_right_of_le_one' hlt_v.le hk) hk₀⟩
+    lt_of_le_of_lt (pow_le_pow_right_of_le_one hlt_v.le hk) hk₀⟩
 
 end Valuation

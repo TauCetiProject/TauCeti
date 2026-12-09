@@ -27,6 +27,6 @@ instance : ContinuousConstSMul G (PrimeSpectrum R) where
   continuous_const_smul g :=
     (continuous_comap ((MulSemiringAction.toRingAut G R g).symm : R →+* R)).congr fun p ↦ by
       ext1
-      rw [asIdeal_smul, Ideal.pointwise_smul_eq_comap, comap_asIdeal, Ideal.comap_coe]
+      rw [asIdeal_smul, Ideal.pointwise_smul_eq_comap, comap_asIdeal]
 
 end PrimeSpectrum

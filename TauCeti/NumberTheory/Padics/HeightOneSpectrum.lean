@@ -112,7 +112,7 @@ omit [IsFractionRing R ℚ] in
 theorem asIdeal_primesEquiv_symm (p : Nat.Primes) :
     ((primesEquiv (R := R)).symm p).asIdeal = Ideal.span {((p : ℕ) : R)} := by
   -- Mathlib defines the inverse of `primesEquiv` as the image of `(p)` under `intEquiv.symm`.
-  change (Ideal.span {((p : ℕ) : ℤ)}).map (IsIntegralClosure.intEquiv R).symm = _
+  change (Ideal.span {((p : ℕ) : ℤ)}).map ((IsIntegralClosure.intEquiv R).symm : ℤ →+* R) = _
   rw [Ideal.map_span, Set.image_singleton, map_natCast]
 
 omit [IsFractionRing R ℚ] in

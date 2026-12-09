@@ -466,7 +466,7 @@ theorem exists_circleLIntegral_lt_of_lintegral_sq_ne_top (hg : Measurable g)
   obtain ⟨ρ, hρmem, hρlt⟩ := exists_circleLIntegral_sq_lt hg ζ hrpos hrR hlt
   refine ⟨ρ, ⟨hrpos.trans hρmem.1, hρmem.2⟩, ?_⟩
   by_contra hcon
-  exact absurd (pow_le_pow_left' (not_lt.mp hcon) 2) (not_le.mpr hρlt)
+  exact absurd (pow_le_pow_left (not_lt.mp hcon) 2) (not_le.mpr hρlt)
 
 /-- **The circle integrals of a weight of finite square integral have lower limit `0` at the
 centre.** This is the sharp form of `TauCeti.exists_circleLIntegral_lt_of_lintegral_sq_ne_top`,

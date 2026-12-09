@@ -43,7 +43,7 @@ theorem sum_tmul_toCotangent_eq_zero_iff_of_flat [Module.Flat R S] (I : Ideal R)
   rw [← (tensorCotangentHom_injective_of_flat R S I).eq_iff, map_zero, map_sum]
   simp only [tensorCotangentHom_tmul, ← LinearMap.map_smul_of_tower, ← map_sum,
     toCotangent_eq_zero, Submodule.coe_sum, Submodule.coe_smul_of_tower]
-  rw [← apply_mem_of_equiv_iff (f := e), Ideal.map_pow, ← Ideal.map_coe, Ideal.map_map, he]
+  rw [← apply_mem_of_equiv_iff (f := e), Ideal.map_pow, Ideal.map_map, he]
   simp [e, Algebra.smul_def, mul_comm]
 
 end Ideal
