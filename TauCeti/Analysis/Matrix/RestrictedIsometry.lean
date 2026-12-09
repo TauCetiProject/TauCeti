@@ -10,7 +10,6 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.InformationTheory.Hamming
 import Mathlib.Algebra.QuadraticDiscriminant
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
-import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.EuclideanLin.Transpose
 import TauCeti.InformationTheory.Hamming
 
@@ -70,9 +69,8 @@ Gram matrix of at most `s` columns from the identity, in the Euclidean operator 
   `s` with constant `δₛ`.
 * `Matrix.hasRIP_iff_restrictedIsometryConstant_le`: for `δ ≥ 0`, the restricted isometry
   property of order `s` with constant `δ` is `δₛ ≤ δ` (Foucart–Rauhut, (6.2)).
-* `Matrix.abs_inner_le_restrictedIsometryConstant_of_inner_eq_zero` and
-  `Matrix.abs_inner_le_restrictedIsometryConstant`: `|⟪A u, A v⟫| ≤ δₛ₊ₜ ‖u‖ ‖v‖` for an
-  `s`-sparse `u` and a `t`-sparse `v` that are orthogonal, in particular with disjoint supports
+* `Matrix.abs_inner_le_restrictedIsometryConstant`: `|⟪A u, A v⟫| ≤ δₛ₊ₜ ‖u‖ ‖v‖` for an
+  `s`-sparse `u` and a `t`-sparse `v` with disjoint supports
   (Foucart–Rauhut, Prop 6.3).
 
 ## References
@@ -529,12 +527,12 @@ theorem restrictedIsometryConstant_mono (A : Matrix m ι ℝ) {s t : ℕ} (h : s
     A.restrictedGramDeviation_le_restrictedIsometryConstant (hS.trans h)
 
 /-- Under the restricted isometry property of order `s` with a constant `δ ≥ 0`, the Gram matrix
-of every set of at most `s` columns is within `δ` of the identity in the Euclidean operator norm:
-the quadratic form of the symmetric matrix `A_Sᵀ A_S - 1` at `z` is `‖A x‖² - ‖x‖²` for the
-extension `x` of `z` by zero, which is `s`-sparse. -/
+of every set of at most `s` columns is within `δ` of the identity in the Euclidean operator norm. -/
 theorem HasRIP.restrictedGramDeviation_le {A : Matrix m ι ℝ} {s : ℕ} {δ : ℝ}
     (hA : A.HasRIP s δ) (hδ : 0 ≤ δ) {S : Finset ι} (hS : S.card ≤ s) :
     (A.restrictedGramDeviation S : ℝ) ≤ δ := by
+  -- The quadratic form of `A_Sᵀ A_S - 1` at `z` is `‖A x‖² - ‖x‖²` for the
+  -- `s`-sparse extension `x` of `z` by zero.
   rw [coe_restrictedGramDeviation, ← conjTranspose_eq_transpose_of_trivial]
   set B := A.submatrix id (Subtype.val : S → ι)
   have hherm : (Bᴴ * B - 1).IsHermitian :=
@@ -583,15 +581,6 @@ theorem restrictedIsometryConstant_zero (A : Matrix m ι ℝ) :
     have hx0 : x = 0 := by simpa using hx
     simp [hx0]) (A.restrictedIsometryConstant_nonneg 0)
 
-/-- **Restricted orthogonality** with the restricted isometry constant:
-`|⟪A u, A v⟫| ≤ δₛ₊ₜ ‖u‖ ‖v‖` for orthogonal `u` and `v`, `u` `s`-sparse and `v` `t`-sparse. -/
-theorem abs_inner_le_restrictedIsometryConstant_of_inner_eq_zero (A : Matrix m ι ℝ) {s t : ℕ}
-    {u v : EuclideanSpace ℝ ι} (hu : hammingNorm (WithLp.ofLp u) ≤ s)
-    (hv : hammingNorm (WithLp.ofLp v) ≤ t) (huv : ⟪u, v⟫ = 0) :
-    |⟪toEuclideanLin A u, toEuclideanLin A v⟫| ≤
-      A.restrictedIsometryConstant (s + t) * ‖u‖ * ‖v‖ :=
-  (A.hasRIP_restrictedIsometryConstant (s + t)).abs_inner_le hu hv huv
-
 /-- **Near-orthogonality of disjointly supported sparse vectors** (Foucart–Rauhut, Prop 6.3): if
 `u` is `s`-sparse, `v` is `t`-sparse and their supports are disjoint, then
 `|⟪A u, A v⟫| ≤ δₛ₊ₜ ‖u‖ ‖v‖`. -/
@@ -600,7 +589,7 @@ theorem abs_inner_le_restrictedIsometryConstant {A : Matrix m ι ℝ} {s t : ℕ
     (hv : hammingNorm (WithLp.ofLp v) ≤ t) (huv : ∀ j, u j = 0 ∨ v j = 0) :
     |⟪toEuclideanLin A u, toEuclideanLin A v⟫| ≤
       A.restrictedIsometryConstant (s + t) * ‖u‖ * ‖v‖ := by
-  refine A.abs_inner_le_restrictedIsometryConstant_of_inner_eq_zero hu hv ?_
+  refine (A.hasRIP_restrictedIsometryConstant (s + t)).abs_inner_le hu hv ?_
   rw [PiLp.inner_apply]
   exact Finset.sum_eq_zero fun j _ ↦ by
     rcases huv j with h | h <;> simp [h]
