@@ -9,6 +9,7 @@ public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.OpenSubgroup
 public import TauCeti.NumberTheory.ArtinRepresentation.Basic
 
 import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.Normal.Embeddings
 
 /-!
 # The Artin field of an Artin representation
@@ -121,8 +122,8 @@ instance instIsGaloisArtinField (ρ : ArtinRep F V) : IsGalois F ρ.artinField w
 `Gal(artinField ρ / F) ≅ G_F ⧸ ρ.ker ≅ ρ.range`. -/
 theorem finrank_artinField (ρ : ArtinRep F V) :
     Module.finrank F ρ.artinField = Nat.card ρ.range := by
-  rw [IntermediateField.finrank_eq_fixingSubgroup_index_of_le_separableClosure _
-    ρ.artinField_le_separableClosure, fixingSubgroup_artinField, natCard_range]
+  rw [IntermediateField.finrank_eq_fixingSubgroup_index_of_normal, fixingSubgroup_artinField,
+    natCard_range]
   -- The two sides are the index of `ρ.ker` computed in `Gal(AlgebraicClosure F/F)` and in
   -- `Field.absoluteGaloisGroup F`, whose group structure is the one of the former.
   rfl

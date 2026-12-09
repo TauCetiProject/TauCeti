@@ -43,9 +43,6 @@ covering an algebraic closure; that identification is also one of abstract group
   `Gal(E/F) ⧸ M.fixingSubgroup ≃ₜ* Gal(M/F)`, for `E/F` and `M/F` normal.
 * `TauCeti.isOpenMap_restrictNormalHom`, `TauCeti.isQuotientMap_restrictNormalHom`: restriction
   `Gal(E/F) → Gal(M/F)` is an open quotient map.
-* `InfiniteGalois.normalAutEquivQuotient_eq_isGalois`: in a finite Galois extension,
-  `InfiniteGalois.normalAutEquivQuotient` on a closed normal subgroup agrees with
-  `IsGalois.normalAutEquivQuotient` on its underlying subgroup.
 -/
 
 public section
@@ -120,12 +117,3 @@ theorem isQuotientMap_restrictNormalHom :
     (AlgEquiv.restrictNormalHom_surjective E)
 
 end TauCeti
-
-/-- In a finite Galois extension `E/F`, `InfiniteGalois.normalAutEquivQuotient` on a closed normal
-subgroup agrees with `IsGalois.normalAutEquivQuotient` on its underlying subgroup. -/
-theorem InfiniteGalois.normalAutEquivQuotient_eq_isGalois {F E : Type*} [Field F] [Field E]
-    [Algebra F E] [IsGalois F E] [FiniteDimensional F E]
-    (H : ClosedSubgroup Gal(E/F)) [H.Normal] :
-    InfiniteGalois.normalAutEquivQuotient H = IsGalois.normalAutEquivQuotient H.toSubgroup :=
-  MulEquiv.toMonoidHom_injective <| QuotientGroup.monoidHom_ext _ <| MonoidHom.ext fun σ ↦ by
-    simp [InfiniteGalois.normalAutEquivQuotient_apply, IsGalois.normalAutEquivQuotient_apply]

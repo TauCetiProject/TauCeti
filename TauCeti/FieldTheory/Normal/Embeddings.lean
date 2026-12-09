@@ -64,8 +64,8 @@ The construction combines `fixingSubgroupQuotientEquivAlgHom` with Mathlib's
 * `TauCeti.FieldTheory.card_fiber_embeddingToOrbit`: each fibre has cardinality the relative
   index of the fixing subgroup in the stabilizer.
 * `IntermediateField.finrank_eq_fixingSubgroup_index_of_normal`: for a separable intermediate field
-  `K` of a normal extension `M / F`, `Module.finrank F K` equals `Subgroup.index K.fixingSubgroup`,
-  adapting the normal-closure reduction of Mathlib's
+  `K` of a normal extension `M / F`, `Module.finrank F K` equals `Subgroup.index K.fixingSubgroup`
+  (both return `0` when `K / F` is infinite), weakening the Galois ambient hypothesis of Mathlib's
   `IntermediateField.finrank_eq_fixingSubgroup_index`.
 * `TauCeti.FieldTheory.finrank_eq_card_orbit_mul_relIndex`: for separable `K / F` in a normal
   ambient extension the field degree is the orbit cardinality times that relative index.
@@ -200,10 +200,8 @@ namespace IntermediateField
 variable {F M : Type*} [Field F] [Field M] [Algebra F M]
 
 /-- For a separable intermediate field `K` of a normal extension `M / F`, `Module.finrank F K`
-equals `Subgroup.index K.fixingSubgroup`; both return `0` when `K / F` is infinite. This adapts the
-normal-closure reduction of Mathlib's `IntermediateField.finrank_eq_fixingSubgroup_index` from a
-Galois ambient extension `M / F` to a normal ambient extension and a separable intermediate
-field. -/
+equals `Subgroup.index K.fixingSubgroup`; both return `0` when `K / F` is infinite. Compare
+Mathlib's `IntermediateField.finrank_eq_fixingSubgroup_index`, which assumes `M / F` is Galois. -/
 theorem finrank_eq_fixingSubgroup_index_of_normal [Normal F M] (K : IntermediateField F M)
     [Algebra.IsSeparable F K] : Module.finrank F K = K.fixingSubgroup.index := by
   let E := normalClosure F K M

@@ -66,6 +66,7 @@ restriction, and conjugation transport properties.
   `TauCeti.algEquivEquivEmbeddingSubgroup`,
   `TauCeti.equivFixedFieldEmbeddingSubgroup`, `TauCeti.coe_equivFixedFieldEmbeddingSubgroup_apply`,
   `TauCeti.autCongr_equivFixedFieldEmbeddingSubgroup_comp_restrictNormalHom`,
+  `InfiniteGalois.normalAutEquivQuotient_eq_isGalois`,
   `TauCeti.embeddingSubgroup_intermediateField`, `TauCeti.fixedField_embeddingSubgroup`,
   `TauCeti.natCard_embeddingSubgroup`, `TauCeti.index_embeddingSubgroup`,
   `TauCeti.comap_restrictNormalHom_embeddingSubgroup`, and
@@ -236,10 +237,14 @@ theorem IntermediateField.normalClosure_eq_fieldRange (f : M →ₐ[F] K)
 /-- **Two embeddings of a normal extension differ by an automorphism**: for `F`-embeddings
 `f g : M →ₐ[F] K` of a normal extension `M/F`, there is `τ ∈ Gal(M/F)` with `g = f ∘ τ`. -/
 theorem AlgHom.exists_comp_eq_of_normal (f g : M →ₐ[F] K) [Normal F M] :
-    ∃ τ : Gal(M/F), f.comp (τ : M →ₐ[F] M) = g :=
-  letI := f.toRingHom.toAlgebra
-  haveI : IsScalarTower F M K := IsScalarTower.of_algebraMap_eq fun x ↦ (f.commutes x).symm
-  ⟨g.restrictNormal' M, AlgHom.ext fun x ↦ g.restrictNormal_commutes M x⟩
+    ∃ τ : Gal(M/F), f.comp (τ : M →ₐ[F] M) = g := by
+  let := f.toRingHom.toAlgebra
+  have : IsScalarTower F M K := IsScalarTower.of_algebraMap_eq fun x ↦ (f.commutes x).symm
+  refine ⟨g.restrictNormal' M, AlgHom.ext fun x ↦ ?_⟩
+  have hcomm := g.restrictNormal_commutes M x
+  simp only [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    RingHom.id_apply] at hcomm
+  simpa [AlgHom.restrictNormal'] using hcomm
 
 /-- Restriction of automorphisms of `M/F` to a normal intermediate field `N` of `K` lying in the
 image of an embedding `f : M →ₐ[F] K`. Through `f`, the field `N` is a
@@ -470,6 +475,15 @@ end EmbeddingSubgroup
 
 end TauCeti
 
+/-- In a finite Galois extension `E/F`, `InfiniteGalois.normalAutEquivQuotient` on a closed normal
+subgroup agrees with `IsGalois.normalAutEquivQuotient` on its underlying subgroup. -/
+theorem InfiniteGalois.normalAutEquivQuotient_eq_isGalois {F E : Type*} [Field F] [Field E]
+    [Algebra F E] [IsGalois F E] [FiniteDimensional F E]
+    (H : ClosedSubgroup Gal(E/F)) [H.Normal] :
+    InfiniteGalois.normalAutEquivQuotient H = IsGalois.normalAutEquivQuotient H.toSubgroup :=
+  MulEquiv.toMonoidHom_injective <| QuotientGroup.monoidHom_ext _ <| MonoidHom.ext fun σ ↦ by
+    simp [InfiniteGalois.normalAutEquivQuotient_apply, IsGalois.normalAutEquivQuotient_apply]
+
 /-! ### Restriction along compatible normal subextensions -/
 
 /-- Along a pair of maps `(pi, iota)` between normal subextensions `E` and `M` of `Ω/K`, where
@@ -616,9 +630,9 @@ variable {F E : Type*} [Field F] [Field E] [Algebra F E]
 normal subextension `adjoin F S` of `E/F`. -/
 theorem AlgEquiv.restrictNormalHom_adjoin_eq_one_iff {S : Set E} [Normal F (adjoin F S)]
     (σ : Gal(E/F)) : AlgEquiv.restrictNormalHom (adjoin F S) σ = 1 ↔ ∀ x ∈ S, σ x = x := by
-  rw [← MonoidHom.mem_ker, IntermediateField.restrictNormalHom_ker, ← Subgroup.zpowers_le,
-    ← IntermediateField.le_fixedField_iff_le_fixingSubgroup, IntermediateField.adjoin_le_iff]
-  simp only [Set.subset_def, SetLike.mem_coe, IntermediateField.mem_fixedField_zpowers_iff]
+  rw [AlgEquiv.restrictNormalHom_apply_eq_restrictNormal, AlgEquiv.restrictNormal_eq_one_iff]
+  simpa only [AlgEquiv.smul_def] using
+    IntermediateField.forall_mem_adjoin_smul_eq_self_iff F (S := S) σ
 
 end Adjoin
 
