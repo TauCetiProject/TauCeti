@@ -286,16 +286,16 @@ theorem tendsto_oddStep_iterate {n : ℕ} (c : Fin n → ℝ) (X : E →ₗ[𝕜
   have hsum : Tendsto (fun k ↦ ∑ i ∈ Finset.range (Module.finrank 𝕜 (range X)),
       |(oddScalar c)^[k] (X.singularValues i) - 1|) atTop (𝓝 0) := by
     have := tendsto_finsetSum (Finset.range (Module.finrank 𝕜 (range X))) fun i hi ↦
-      ((h i ((X.singularValues_pos_iff_lt_finrank_range).2
-        (Finset.mem_range.1 hi)).ne').sub_const 1).abs
+      ((h i (X.singularValues_ne_zero_iff_lt_finrank_range.2
+        (Finset.mem_range.1 hi))).sub_const 1).abs
     simpa using this
   refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun k ↦ ?_) hsum
   rw [← map_sub, ← UnitarilyInvariantSeminorm.opNorm_apply, oddStep_iterate_sub_polarFactor,
     opNorm_polarFactor_comp_cfc_le_iff _ _
       (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _)]
   exact fun i hi ↦ Finset.single_le_sum (f := fun j ↦ |(oddScalar c)^[k] (X.singularValues j) - 1|)
-    (fun _ _ ↦ abs_nonneg _) (Finset.mem_range.2
-      ((X.singularValues_pos_iff_lt_finrank_range).1 ((X.singularValues_pos_iff_ne_zero i).2 hi)))
+    (fun _ _ ↦ abs_nonneg _)
+      (Finset.mem_range.2 (X.singularValues_ne_zero_iff_lt_finrank_range.1 hi))
 
 open Filter Topology in
 /-- **Convergence of the cubic Newton–Schulz iteration.** If every singular value of `X` is below

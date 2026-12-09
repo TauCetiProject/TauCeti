@@ -117,8 +117,7 @@ theorem opNorm_polarFactor_comp_cfc_le_iff {C : ℝ} (hC : 0 ≤ C) :
       ∀ i, X.singularValues i ≠ 0 → |f (X.singularValues i)| ≤ C := by
   refine ⟨fun hle i hi ↦ ?_, fun h ↦ ?_⟩
   · have hiE : i < finrank 𝕜 E :=
-      (not_le.1 (mt X.singularValues_eq_zero_iff_le_finrank_range.2 hi)).trans_le
-        X.finrank_range_le
+      (X.singularValues_ne_zero_iff_lt_finrank_range.1 hi).trans_le X.finrank_range_le
     have hv := X.norm_polarFactor_comp_cfc_rightSingularBasis f (i := ⟨i, hiE⟩) hi
     rw [← hv]
     refine (norm_apply_le_opNorm_mul _ _).trans ?_
@@ -132,13 +131,13 @@ theorem opNorm_polarFactor_comp_cfc :
     opNorm 𝕜 E F (X.polarFactor ∘ₗ X.isSymmetric_operatorAbs.cfc f) =
       ⨆ i : Fin (finrank 𝕜 (range X)), |f (X.singularValues i)| := by
   have hσ (i : Fin (finrank 𝕜 (range X))) : X.singularValues i ≠ 0 :=
-    ((X.singularValues_pos_iff_lt_finrank_range).2 i.isLt).ne'
+    X.singularValues_ne_zero_iff_lt_finrank_range.2 i.isLt
   refine le_antisymm ((X.opNorm_polarFactor_comp_cfc_le_iff f
     (Real.iSup_nonneg fun _ ↦ abs_nonneg _)).2 fun i hi ↦ ?_)
     (Real.iSup_le (fun i ↦ ?_) (apply_nonneg _ _))
   · exact le_ciSup (f := fun j : Fin (finrank 𝕜 (range X)) ↦ |f (X.singularValues j)|)
       (Finite.bddAbove_range _)
-      (⟨i, not_le.1 (mt X.singularValues_eq_zero_iff_le_finrank_range.2 hi)⟩ : Fin _)
+      (⟨i, X.singularValues_ne_zero_iff_lt_finrank_range.1 hi⟩ : Fin _)
   · exact (X.opNorm_polarFactor_comp_cfc_le_iff f (apply_nonneg _ _)).1 le_rfl i (hσ i)
 
 /-- **The Frobenius seminorm of `U f(|X|)`**: `‖U f(|X|)‖_F² = ∑ᵢ<r f(σᵢ)²`, the sum over the
@@ -160,7 +159,7 @@ theorem sq_frobenius_polarFactor_comp_cfc :
     support_singularValues]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
   have hσ : X.singularValues i ≠ 0 :=
-    ((X.singularValues_pos_iff_lt_finrank_range).2 (Finset.mem_range.1 hi)).ne'
+    X.singularValues_ne_zero_iff_lt_finrank_range.2 (Finset.mem_range.1 hi)
   simp [hg, hσ]
 
 open scoped InnerProductSpace in

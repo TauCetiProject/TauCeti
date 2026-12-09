@@ -225,6 +225,11 @@ theorem singularValues_of_finrank_le_right (A : E →ₗ[𝕜] F) {i : ℕ} (hi 
   rw [← singularValues_adjoint]
   exact (adjoint A).singularValues_of_finrank_le hi
 
+/-- A singular value of `A` is nonzero exactly at the indices below the rank of `A`. -/
+theorem singularValues_ne_zero_iff_lt_finrank_range (A : E →ₗ[𝕜] F) {n : ℕ} :
+    A.singularValues n ≠ 0 ↔ n < finrank 𝕜 (range A) := by
+  rw [← singularValues_pos_iff_ne_zero, singularValues_pos_iff_lt_finrank_range]
+
 /-- A sum `∑ᵢ f(σᵢ(A))` over the first `dim E` singular values is the `Finsupp` sum of `f` over
 all singular values, provided `f 0 = 0`. -/
 theorem sum_fin_singularValues {M : Type*} [AddCommMonoid M] (A : E →ₗ[𝕜] F) (f : ℝ → M)
