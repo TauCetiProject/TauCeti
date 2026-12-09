@@ -19,12 +19,14 @@ import TauCeti.Probability.LargeDeviations.Varadhan
 Varadhan's lemma computes the limits `Λ f = lim ε i * log ∫⁻ exp (f / ε i) dμ i` of the
 normalized logarithms of the exponential moments of the bounded continuous functions `f` from a
 large deviation principle. Bryc's lemma is the converse: if the family `μ i` is exponentially
-tight on a completely regular space and the limit `Λ f` exists in `ℝ` for every bounded continuous
-`f`, then the family satisfies the large deviation principle with the good rate function
+tight on a completely regular space with measurable open sets, the inverse speed `ε` tends to
+`0` along a filter `l`, and the limit `Λ f` exists in `ℝ` for every bounded continuous `f`, with
+`Λ 0 ≤ 0`, then the family satisfies the large deviation principle with rate function
 
   `I x = sup_f (f x - Λ f)`,
 
-the supremum over the bounded continuous `f`, and `Λ f = sup_x (f x - I x)` for every `f`.
+the supremum over the bounded continuous `f`. Along a nontrivial filter `l`, this rate function
+is good and `Λ f = sup_x (f x - I x)` for every `f`.
 
 The rate function is `TauCeti.Probability.brycRate Λ`, defined as the supremum in `ℝ≥0∞` of the
 truncated differences `ENNReal.ofReal (f x - Λ f)`. The total masses enter through the

@@ -13,6 +13,7 @@ public import TauCeti.Probability.LargeDeviations.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 import Mathlib.Topology.MetricSpace.ThickenedIndicator
 import Mathlib.Topology.UniformSpace.Uniformizable
+import TauCeti.MeasureTheory.Integral.Lebesgue.ExponentialBound
 import TauCeti.MeasureTheory.Integral.Lebesgue.Slabs
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.LargestTerm
@@ -296,26 +297,6 @@ open Metric
 
 variable {ι X : Type*} {l : Filter ι} {ε : ι → ℝ≥0} {I : X → ℝ≥0∞}
 
-/-- The exponential moment of a nonpositive function `f` that equals `z` off a set `G` is at most
-`μ G + exp (z / ε) * μ univ`. -/
-private theorem lintegral_ofReal_exp_div_le_measure_add [MeasurableSpace X] (μ : Measure X)
-    (ε : ℝ≥0) {G : Set X} {f : X → ℝ} {z : ℝ} (hf : ∀ y, f y ≤ 0) (hfG : ∀ y ∉ G, f y = z) :
-    ∫⁻ y, ENNReal.ofReal (Real.exp (f y / ε)) ∂μ ≤
-      μ G + ENNReal.ofReal (Real.exp (z / ε)) * μ Set.univ := by
-  calc ∫⁻ y, ENNReal.ofReal (Real.exp (f y / ε)) ∂μ
-      ≤ ∫⁻ y, (G.indicator 1 y + ENNReal.ofReal (Real.exp (z / ε))) ∂μ :=
-        lintegral_mono fun y => ?_
-    _ = ∫⁻ y, G.indicator 1 y ∂μ + ENNReal.ofReal (Real.exp (z / ε)) * μ Set.univ := by
-        rw [lintegral_add_right _ measurable_const, lintegral_const]
-    _ ≤ _ := by gcongr; exact lintegral_indicator_one_le G
-  by_cases hy : y ∈ G
-  · refine le_add_right ?_
-    rw [Set.indicator_of_mem hy, Pi.one_apply, ← ENNReal.ofReal_one]
-    exact ENNReal.ofReal_le_ofReal (Real.exp_le_one_iff.2
-      (div_nonpos_of_nonpos_of_nonneg (hf y) ε.coe_nonneg))
-  · rw [hfG y hy]
-    exact le_add_self
-
 /-- **Lower bound from exponential moments.** On a completely regular space, at an inverse speed
 tending to `0`, suppose that the total masses have limsup rate below `⊤` and that
 `f x - I x ≤ liminf ε i * log ∫⁻ exp (f / ε i) dμ i` for every bounded continuous `f` and every
@@ -358,7 +339,7 @@ theorem le_liminf_coe_mul_log_measure_of_le_liminf_lintegral_exp [TopologicalSpa
       continuous_subtypeVal⟩).compContinuous ⟨g, hg⟩, fun _ => rfl⟩
   have hint (i : ι) : ∫⁻ y, ENNReal.ofReal (Real.exp (f y / ε i)) ∂μ i ≤
       μ i G + ENNReal.ofReal (Real.exp ((z - M) / ε i)) * μ i Set.univ :=
-    lintegral_ofReal_exp_div_le_measure_add (μ i) (ε i)
+    (μ i).lintegral_ofReal_exp_div_le_measure_add (ε i)
       (fun y => hf y ▸ mul_nonpos_of_nonpos_of_nonneg (by linarith) (unitInterval.nonneg (g y)))
       (fun y hy => by rw [hf y, hgG hy, Pi.one_apply, Set.Icc.coe_one, mul_one])
   -- The error term has limsup rate at most `z`, since the total masses have rate at most `M`.
