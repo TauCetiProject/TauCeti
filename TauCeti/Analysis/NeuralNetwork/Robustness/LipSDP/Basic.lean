@@ -292,7 +292,8 @@ theorem sum_two_mul_mul_mulVec_le {c : ℝ} (hc : 0 ≤ c) (β : ℝ) (W : Matri
     simp only [dotProduct, Finset.mul_sum, ← Finset.sum_sub_distrib]
     exact Finset.sum_congr rfl fun a _ ↦ by ring
   rw [e]
-  linarith [show c * β ^ 2 * (‖W‖ ^ 2 * (x ⬝ᵥ x)) = β ^ 2 * ‖W‖ ^ 2 * c * (x ⬝ᵥ x) by ring]
+  ring_nf at h₁ h₂ ⊢
+  linarith
 
 /-- **LipSDP is never worse than the product bound.** For the matrix parameters `α = 0` and
 `β`, the point `ρ = β ^ 2 * ‖W₁‖ ^ 2 * ‖W₂‖ ^ 2`, `t = fun _ ↦ ‖W₂‖ ^ 2` is feasible, where `‖·‖`

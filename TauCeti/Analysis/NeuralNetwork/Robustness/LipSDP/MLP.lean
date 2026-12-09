@@ -53,7 +53,8 @@ by `2 ‖y‖² - 2 β y ⬝ᵥ W x ≥ ‖y‖² - β ^ 2 ‖W‖² ‖x‖²` 
 * `TauCeti.Neuromanifold.MLPSpec.lipSDPMatrix`: the LipSDP matrix of a multilayer perceptron, which
   is symmetric (`TauCeti.Neuromanifold.MLPSpec.isSymm_lipSDPMatrix`,
   `TauCeti.Neuromanifold.MLPSpec.transpose_lipSDPMatrix`) and vanishes at `ρ = 0`, `t = 0` when
-  the output weight matrix does (`TauCeti.Neuromanifold.MLPSpec.lipSDPMatrix_of_last_eq_zero`).
+  the output weight matrix does
+  (`TauCeti.Neuromanifold.MLPSpec.lipSDPMatrix_eq_zero_of_last_eq_zero`).
 * `TauCeti.Neuromanifold.MLPSpec.dotProduct_mulVec_lipSDPMatrix`: its quadratic form.
 * `TauCeti.Neuromanifold.MLPSpec.weights_nonneg_of_posSemidef_lipSDPMatrix`: the weights of a
   feasible point are nonnegative.
@@ -169,7 +170,7 @@ theorem transpose_lipSDPMatrix : (A.lipSDPMatrix W α β ρ t)ᵀ = A.lipSDPMatr
 
 /-- When the output weight matrix vanishes, the LipSDP matrix at `ρ = 0` and `t = 0` is `0`. -/
 @[simp]
-theorem lipSDPMatrix_of_last_eq_zero (hW : W (Fin.last L) = 0) :
+theorem lipSDPMatrix_eq_zero_of_last_eq_zero (hW : W (Fin.last L) = 0) :
     A.lipSDPMatrix W α β 0 0 = 0 := by
   simp [lipSDPMatrix, hW]
 
@@ -357,6 +358,13 @@ theorem dotProduct_mulVec_lipSDPMatrix_depth_two (A : MLPSpec ℝ 2) (W : A.Weig
   -- `(0 : Fin 1).succ = 1` and `(0 : Fin 1).castSucc = 0` of the layer indices.
   rfl
 
+/-- The stacked vector of `A : MLPSpec ℝ 2` whose input and hidden blocks are the two blocks of
+`v`. -/
+private def depthTwoStack (A : MLPSpec ℝ 2)
+    (v : Fin (A.width 0) ⊕ Fin (A.width 1) → ℝ) : A.StackedIndex → ℝ
+  | ⟨0, k⟩ => v (Sum.inl k)
+  | ⟨1, k⟩ => v (Sum.inr k)
+
 /-- **LipSDP for one hidden layer as a special case.** For `A : MLPSpec ℝ 2`, which has one
 hidden layer, the LipSDP matrix of `A` is positive semidefinite if and only if the
 one-hidden-layer LipSDP matrix `TauCeti.lipSDPMatrix (W 0) (W 1) α β ρ t'` is, where
@@ -369,12 +377,10 @@ theorem posSemidef_lipSDPMatrix_depth_two_iff (A : MLPSpec ℝ 2) (W : A.Weights
     (isHermitian_iff_isSymm.2 TauCeti.isSymm_lipSDPMatrix) fun v ↦ ?_,
     fun hM ↦ .of_dotProduct_mulVec_nonneg (isHermitian_iff_isSymm.2 isSymm_lipSDPMatrix)
       fun z ↦ ?_⟩
-  · let z : A.StackedIndex → ℝ := fun
-      | ⟨0, k⟩ => v (Sum.inl k)
-      | ⟨1, k⟩ => v (Sum.inr k)
+  · let z := depthTwoStack A v
     have hv : v = Sum.elim (fun k ↦ z ⟨0, k⟩) (fun k ↦ z ⟨1, k⟩) := by
       funext p
-      cases p <;> rfl
+      cases p <;> simp only [z, Sum.elim_inl, Sum.elim_inr, depthTwoStack]
     have h := hM.dotProduct_mulVec_nonneg z
     rw [star_trivial, dotProduct_mulVec_lipSDPMatrix_depth_two] at h
     rw [star_trivial, hv]
@@ -465,8 +471,9 @@ theorem posSemidef_lipSDPMatrix_product_bound (W : A.Weights) (β : ℝ) :
 
 /-- For the depth-three network with all widths `1`, all weights `1` and ReLU activations, the
 point `ρ = 1`, `t = (1, 1)` is feasible: it is the product point for `β = 1`. -/
-example : (lipSDPMatrix (A := (⟨fun _ ↦ 1, fun _ s ↦ max 0 s⟩ : MLPSpec ℝ 3)) (fun _ ↦ 1) 0 1
-    1 1).PosSemidef := by
+private theorem posSemidef_lipSDPMatrix_relu_ones :
+    (lipSDPMatrix (A := (⟨fun _ ↦ 1, fun _ s ↦ max 0 s⟩ : MLPSpec ℝ 3)) (fun _ ↦ 1) 0 1
+      1 1).PosSemidef := by
   convert posSemidef_lipSDPMatrix_product_bound (⟨fun _ ↦ 1, fun _ s ↦ max 0 s⟩ : MLPSpec ℝ 3)
     (fun _ ↦ 1) 1 using 2 <;> simp [Pi.one_def]
 
@@ -479,8 +486,7 @@ example (θ : (⟨fun _ ↦ 1, fun _ s ↦ max 0 s⟩ : MLPSpec ℝ 3).Parameter
   have hM : (lipSDPMatrix (A := (⟨fun _ ↦ 1, fun _ s ↦ max 0 s⟩ : MLPSpec ℝ 3))
       (fun i ↦ (θ i).1) 0 1 1 1).PosSemidef := by
     rw [funext hθ]
-    convert posSemidef_lipSDPMatrix_product_bound (⟨fun _ ↦ 1, fun _ s ↦ max 0 s⟩ : MLPSpec ℝ 3)
-      (fun _ ↦ 1) 1 using 2 <;> simp [Pi.one_def]
+    exact posSemidef_lipSDPMatrix_relu_ones
   simpa using lipschitzWith_realize_of_posSemidef_lipSDPMatrix (fun _ ↦ slopeRestricted_relu) hM
 
 end L2Operator
@@ -489,7 +495,7 @@ end L2Operator
 matrix is then `0`. -/
 example (W : A.Weights) (hW : W (Fin.last L) = 0) (α β : ℝ) :
     (A.lipSDPMatrix W α β 0 0).PosSemidef := by
-  rw [lipSDPMatrix_of_last_eq_zero hW]
+  rw [lipSDPMatrix_eq_zero_of_last_eq_zero hW]
   exact .zero
 
 end TauCeti.Neuromanifold.MLPSpec
