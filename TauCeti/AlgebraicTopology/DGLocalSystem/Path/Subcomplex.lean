@@ -30,13 +30,11 @@ the model of a CW complex is assembled from those of its finite subcomplexes.
 
 The link between the two steps is that the bottom stage of the skeletal filtration of `C` relative
 to `E` consists of the chains on the paths ending in `E`
-(`TauCeti.mem_pathFromChainSkeleton_relCWComplex_neg_one_iff`), which the skeletal filtration of `E`
-exhausts (`TauCeti.mem_iSup_pathFromChainSkeleton_iff`).
+(`TauCeti.mem_pathFromChainSkeleton_of_neg`), which the skeletal filtration of `E` exhausts
+(`TauCeti.mem_iSup_pathFromChainSkeleton_iff`).
 
 ## Main results
 
-* `TauCeti.mem_pathFromChainSkeleton_relCWComplex_neg_one_iff`: the stage `-1` of the skeletal
-  filtration of `C` relative to `E` is the chains on the paths ending in `E`.
 * `TauCeti.exists_semifreeModel_subcomplex_and_brownModel`: a semi-free model of the chains over
   `E` on the cells of `E`, extended by the cells of `C` not in `E` to a Brown model of
   `C_*(P_b B; R)`.
@@ -58,18 +56,6 @@ namespace TauCeti
 
 variable {B : Type} [TopologicalSpace B] [T2Space B] {b : B} {H : Type*} {R : Type} [CommRing R]
   {C : Set B} [CWComplex C] (E : Subcomplex C)
-
-/-- For the CW structure of `C` relative to a subcomplex `E`, the stage `-1` of the skeletal
-filtration of the chains on the based path space consists of the chains on the paths from `b`
-ending in `E`. -/
-theorem mem_pathFromChainSkeleton_relCWComplex_neg_one_iff
-    {x : cubicalChainModule (MoorePathFrom B b) H R} :
-    x ∈ @pathFromChainSkeleton B _ _ b C E E.relCWComplex H R _ (-1) ↔
-      x ∈ cubicalChainModuleSupportedIn H R (MoorePathFrom.endpoint B b ⁻¹' E) := by
-  -- The base of a relative CW complex is an `outParam`, so the structure relative to `E` is
-  -- installed locally for the lemmas stated for an instance.
-  let _ := E.relCWComplex
-  rw [mem_pathFromChainSkeleton, preimageSkeleton_of_neg _ (by norm_num : (-1 : ℤ) < 0)]
 
 /-- **Brown's model of a CW complex extends the model of a subcomplex.** Let `C` be a CW complex in
 `B` containing the path component of `b`, and `E` a subcomplex. Choose Moore paths `τE n j` from
@@ -136,11 +122,11 @@ theorem exists_semifreeModel_subcomplex_and_brownModel (hC : pathComponent b ⊆
   -- Attach the cells of `C` not in `E`, with the structure relative to `E` as the instance.
   let _ := E.relCWComplex
   obtain ⟨M, hMm, hMg, -, hMc, hMlt, -⟩ := exists_relSemifreeModel_pathFromChain τ hC m₀ hwf
-    (fun x ↦ (mem_pathFromChainSkeleton_relCWComplex_neg_one_iff E).2 (hEC _ _ (hgF x)))
+    (fun x ↦ (mem_pathFromChainSkeleton_of_neg (by norm_num)).2 (hEC _ _ (hgF x)))
     hgdeg hgm fun u w hu huw hw ↦ by
       obtain ⟨u', w', hw', hu', huw'⟩ :=
-        hK u w hu huw ((mem_pathFromChainSkeleton_relCWComplex_neg_one_iff E).1 hw)
-      exact ⟨u', w', (mem_pathFromChainSkeleton_relCWComplex_neg_one_iff E).2 hw', hu', huw'⟩
+        hK u w hu huw ((mem_pathFromChainSkeleton_of_neg (by norm_num)).1 hw)
+      exact ⟨u', w', (mem_pathFromChainSkeleton_of_neg (by norm_num)).2 hw', hu', huw'⟩
   exact ⟨m₀, g₀, hgF, hgc, hms, hK, M, hMm, hMg, hMc, hMlt⟩
 
 end TauCeti

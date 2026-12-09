@@ -326,24 +326,13 @@ theorem range_cubicalChainModuleLinearMap {G : Type*} {f : C(Y, Y')}
     obtain ⟨y, hy⟩ := NormalizedCubicalChain.ofCube_mem_range_map R hf hσ
     exact ⟨cubicalChainModuleLof _ _ R n y, by rw [cubicalChainModuleLinearMap_lof, hy]⟩
 
-/-- **Subsets absorbing compact sets support every chain**: if every compact subset of `Y` lies in
-some `S i`, then every chain of `Y` is a sum of chains supported in the `S i`. This holds since
-the image of a cube is compact. -/
-theorem iSup_cubicalChainModuleSupportedIn_eq_top {ι : Sort*} {S : ι → Set Y}
-    (hS : ∀ K : Set Y, IsCompact K → ∃ i, K ⊆ S i) :
-    ⨆ i, cubicalChainModuleSupportedIn H R (S i) = ⊤ := by
-  refine Submodule.eq_top_iff'.2 fun x ↦ ?_
-  induction x using cubicalChainModule.induction_on with
-  | add x x' hx hx' => exact add_mem hx hx'
-  | lof n c =>
-    induction c using NormalizedCubicalChain.induction_on with
-    | zero => simp
-    | add a b ha hb => rw [map_add]; exact add_mem ha hb
-    | smul r a ha => rw [map_smul]; exact Submodule.smul_mem _ r ha
-    | ofCube c =>
-      obtain ⟨i, hi⟩ := hS _ (isCompact_range c.continuous)
-      exact Submodule.mem_iSup_of_mem i
-        (cubicalChainModuleLof_ofCube_mem_cubicalChainModuleSupportedIn hi)
+/-- Every chain is supported in the whole space. -/
+@[simp]
+theorem cubicalChainModuleSupportedIn_univ :
+    cubicalChainModuleSupportedIn H R (Set.univ : Set Y) = ⊤ := by
+  rw [← Set.range_id, ← ContinuousMap.coe_id,
+    ← range_cubicalChainModuleLinearMap (G := H) Topology.IsInducing.id,
+    cubicalChainModuleLinearMap_id, LinearMap.range_id]
 
 /-- **Subsets absorbing compact subsets of `S` support every chain supported in `S`**: if every
 compact subset of `S` lies in some `T i`, then every chain supported in `S` is a sum of chains
@@ -357,12 +346,13 @@ theorem cubicalChainModuleSupportedIn_le_iSup {ι : Sort*} {S : Set Y} {T : ι �
   exact Submodule.mem_iSup_of_mem i
     (cubicalChainModuleLof_ofCube_mem_cubicalChainModuleSupportedIn hi)
 
-/-- Every chain is supported in the whole space. -/
-@[simp]
-theorem cubicalChainModuleSupportedIn_univ :
-    cubicalChainModuleSupportedIn H R (Set.univ : Set Y) = ⊤ := by
-  simpa using iSup_cubicalChainModuleSupportedIn_eq_top (H := H) (R := R)
-    (S := fun _ : Unit ↦ (Set.univ : Set Y)) fun _ _ ↦ ⟨(), Set.subset_univ _⟩
+/-- **Subsets absorbing compact sets support every chain**: if every compact subset of `Y` lies in
+some `S i`, then every chain of `Y` is a sum of chains supported in the `S i`. -/
+theorem iSup_cubicalChainModuleSupportedIn_eq_top {ι : Sort*} {S : ι → Set Y}
+    (hS : ∀ K : Set Y, IsCompact K → ∃ i, K ⊆ S i) :
+    ⨆ i, cubicalChainModuleSupportedIn H R (S i) = ⊤ :=
+  eq_top_iff.2 <| (cubicalChainModuleSupportedIn_univ (Y := Y) (H := H) (R := R)).ge.trans
+    (cubicalChainModuleSupportedIn_le_iSup fun K _ hK ↦ hS K hK)
 
 end Support
 
