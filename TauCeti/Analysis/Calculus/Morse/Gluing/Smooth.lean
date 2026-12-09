@@ -144,10 +144,12 @@ theorem exists_contDiffOn_splitGluingPairs
     rw [← image_pairs_eq_splitGluingPairs hδr
       (fun r hr ↦ hwnorm r (Ioc_subset_Icc_self hr)) himage]
     exact image_congr fun r hr ↦ by simp only [F, heqδ (Ioc_subset_Icc_self hr)]
-  have hderiv : HasDerivAt (fun r ↦ r • v r) (k 0) 0 := by
-    convert (hasDerivAt_id (0 : ℝ)).smul
-      ((hUv.contDiffAt (hU.mem_nhds hU₀)).differentiableAt hn).hasDerivAt using 1 <;>
-      first | rfl | simp [hv₀]
+  -- The derivative is the isolated case of the Morse–Bott collar derivative.
+  have hderiv : HasDerivAt (fun r ↦ r • v r) (k 0) 0 :=
+    IsBottGluing.hasDerivAt_smul (g := fun q : (Unit × Unit) × Eᵤ ↦ g q.2) (c := fun _ ↦ ())
+      (k := fun q : (Unit × Unit) × Eₛ ↦ k q.2) (κ := fun _ ↦ ()) (a := ()) (u := ())
+      (isBottGluing_zero_iff.2 ⟨hv₀.symm, rfl⟩)
+      ((hUv.contDiffAt (hU.mem_nhds hU₀)).differentiableAt hn)
   have hk₀norm : ‖k 0‖ = ε := hkε 0 (mem_closedBall_zero_iff.mpr
     (by simpa using mul_nonneg hr₀.le hε.le))
   exact ⟨U, δ, v, hU, hU₀, hδ, hδr, fun _ hr ↦ (hsmall hr).1,
