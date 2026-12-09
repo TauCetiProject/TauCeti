@@ -11,6 +11,7 @@ public import Mathlib.Data.Set.Pairwise.Lattice
 import Mathlib.Algebra.Group.Action.Defs
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Combinatorics.SetFamily.Compression.Down
+import Mathlib.Data.Finset.Lattice.Union
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import TauCeti.Data.Finset.PairwiseDisjoint
@@ -116,9 +117,7 @@ private theorem exists_lt_card_filter_mem {k p : ℕ} (F : Finset (Finset β))
   -- The empty set contributes nothing to the union `U`.
   have hUle : #U ≤ #(D.erase ∅) * (k + 1) := by
     have hUeq : U = (D.erase ∅).biUnion id := by
-      ext x
-      simp only [hU, mem_biUnion, mem_erase, id]
-      exact ⟨fun ⟨A, hA, hx⟩ ↦ ⟨A, ⟨ne_empty_of_mem hx, hA⟩, hx⟩, fun ⟨A, hA, hx⟩ ↦ ⟨A, hA.2, hx⟩⟩
+      rw [hU, ← sup_eq_biUnion, ← sup_eq_biUnion, ← bot_eq_empty, sup_erase_bot]
     rw [hUeq]
     exact card_biUnion_le_card_mul _ _ _ fun A hA ↦ hsize A (hDF (mem_of_mem_erase hA))
   -- By maximality of `D`, every nonempty member of `F` contains an element of `U`.
