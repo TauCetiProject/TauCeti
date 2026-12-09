@@ -18,13 +18,13 @@ Let a group `G` act on `M` and let `σ : X → M` be a map. The pullback of the 
 elements `h ∈ G` with `h • σ x = σ y` as arrows from `x` to `y`. When the slice map
 `(h, y) ↦ h • σ y` is a local diffeomorphism `G × X → M` and the action is proper, it is a proper
 étale Lie groupoid
-(`CategoryTheory.InducedCategory.isProperEtaleGroupoid_of_isLocalDiffeomorph_smul`), and when
-moreover the slices meet every orbit, it is the étale slice presentation of the orbit space `M ⧸ G`.
+(`CategoryTheory.InducedCategory.isProperEtaleGroupoid_of_isLocalDiffeomorph_smul`). When moreover
+the slices meet every orbit, it is intended to serve as an étale slice presentation of the orbit
+space `M ⧸ G`; this file does not state that presentation.
 
-This file constructs the principal `G`-bundle over this groupoid that, when the slices meet every
-orbit (`TauCeti.surjective_sliceBundleMap_iff`), presents the projection `M → M ⧸ G`. On objects it
-is the trivial bundle `P = X × G → X` (`TauCeti.sliceBundleProj`), with the right action
-`(x, t) · k = (x, t k)` of `G`. An arrow `h : x ⟶ y` acts by
+This file constructs a principal `G`-bundle over this groupoid, intended to present the projection
+`M → M ⧸ G`. On objects it is the trivial bundle `P = X × G → X` (`TauCeti.sliceBundleProj`), with
+the right action `(x, t) · k = (x, t k)` of `G`. An arrow `h : x ⟶ y` acts by
 
 `(x, t) ↦ (y, h t)`
 
@@ -46,7 +46,8 @@ of `P` have the same image exactly when an arrow carries one to the other
 meets the image of `σ` (`TauCeti.surjective_sliceBundleMap_iff`), as it does for a covering family
 of slices. Then the orbits of the arrows on `P` are in bijection with the points of `M`, and the
 right action of `G` descends to `z · k = k⁻¹ • z`. For a locally free action of a torus on a
-regular level of a moment map it is the level principal torus bundle of locally free reduction.
+regular level of a moment map, the bundle is intended to serve as the level principal torus bundle
+of locally free reduction; this file does not prove that identification.
 
 When the slice map is a `C^n` local diffeomorphism and `G` is a Lie group, `π` is a `C^n` local
 diffeomorphism too, as the slice map composed with the diffeomorphism `(x, t) ↦ (t⁻¹, x)`
@@ -158,6 +159,9 @@ def sliceBundleMap (q : X × G) : M :=
   q.2⁻¹ • σ q.1
 
 variable {σ : X → M}
+
+theorem sliceBundleMap_apply (q : X × G) : sliceBundleMap σ q = q.2⁻¹ • σ q.1 :=
+  (rfl)
 
 @[simp]
 theorem sliceBundleMap_mk (x : X) (t : G) : sliceBundleMap σ (x, t) = t⁻¹ • σ x :=
