@@ -168,7 +168,8 @@ theorem comap_upperUnitriangularGroup_sup_diagonalTorus {n : ℕ} :
       ← (SpecialLinearGroup.mem_diagonalTorus_iff.mp hg).diagonal_diag]
     exact Matrix.blockTriangular_diagonal _
   · obtain ⟨⟨u, d⟩, hu, hd, hprod⟩ := (existsUnique_unipotent_mul_diagonal ⟨g, hg⟩).exists
-    rw [← show (u * d).val = g from congrArg Subtype.val hprod]
+    have hmul : u.val * d.val = g := congrArg Subtype.val hprod
+    rw [← hmul]
     exact Subgroup.mul_mem_sup (Subgroup.mem_comap.mpr hu)
       (SpecialLinearGroup.mem_diagonalTorus_iff.mpr hd)
 
