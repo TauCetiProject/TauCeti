@@ -69,8 +69,9 @@ one, a continuation cocycle preserves it, and a parametrized cocycle lowers it b
 same quadratic sign `(-1) ^ (k choose 2)` the three equations transpose to the equations of the
 same kind. Transposition fixes the Kronecker cocycles and reverses composition,
 `(ν₁ ν₂)ᵀ = ν₂ᵀ ν₁ᵀ` (`TauCeti.ContinuationCocycle.transpose_refl`,
-`TauCeti.ContinuationCocycle.transpose_comp`), and commutes with reversing and composing
-parametrized cocycles.
+`TauCeti.ContinuationCocycle.transpose_comp`), commutes with reversing and composing
+parametrized cocycles, and exchanges composing them on the right and on the left with continuation
+cocycles.
 
 With coefficients in a left module, the continuation map of `νᵀ` sends `α ⊗ y`, with `α` of
 degree `q`, to `Σ_x (-1) ^ ((k choose 2) + q * k) • (ν x y • α) ⊗ x`
@@ -113,6 +114,9 @@ homotopic transposed continuation maps
   graded algebras.
 * `TauCeti.ParametrizedCocycle.transpose_symm`, `TauCeti.ParametrizedCocycle.transpose_trans`:
   transposition commutes with reversing and composing parametrized cocycles.
+* `TauCeti.ParametrizedCocycle.transpose_compRight_h`,
+  `TauCeti.ParametrizedCocycle.transpose_compLeft_h`: transposition exchanges composing a
+  parametrized cocycle on the right and on the left with a continuation cocycle.
 * `TauCeti.ContinuationCocycle.continuationMap_transpose_single_apply`,
   `TauCeti.ParametrizedCocycle.homotopyMap_transpose_single_apply`: the continuation and homotopy
   maps of transposes with coefficients in a left module, on homogeneous elementary tensors.
@@ -129,7 +133,7 @@ public section
 
 namespace TauCeti
 
-universe uR uA uB uP uQ uS uM
+universe uR uA uB uP uQ uS uT uM
 
 namespace TwistingCocycle
 
@@ -230,13 +234,11 @@ theorem twistedDifferential_transpose_single_apply [DecidableEq P]
         (quadraticExponent (ind x - ind y) + q * (ind x - ind y)).negOnePow • (m.m x y • α) := by
   let _ := leftToRightModule G H
   have _ := leftToRight_isScalarTower G H
-  rw [twistedDifferential_single_apply (R := R) _ dM y x hα, sub_eq_add_neg, transpose_m]
-  congr 1
-  simp only [MulOpposite.op_neg, neg_smul, MulOpposite.op_smul, smul_assoc,
-    leftToRight_smul_of_mem G H (m.mem_graded x y) hα, Int.cast_smul_eq_zsmul,
-    ← Units.smul_def, smul_neg, smul_smul]
-  congr 2
-  rw [← Int.negOnePow_add, ← Int.negOnePow_add, Int.negOnePow_eq_iff]
+  rw [twistedDifferential_single_apply (R := R) _ dM y x hα, sub_eq_add_neg, transpose_m,
+    MulOpposite.op_neg, neg_smul, leftToRight_units_smul_smul_of_mem G H _ (m.mem_graded x y) hα,
+    smul_neg, smul_smul, ← Int.negOnePow_add, ← Int.negOnePow_add]
+  congr 3
+  rw [Int.negOnePow_eq_iff]
   exact ⟨q - q * (ind x - ind y), by ring⟩
 
 end LeftModule
@@ -251,14 +253,6 @@ open GradedOpposite InternalGrading
 
 variable {R : Type uR} {A : Type uA} [CommRing R] [Ring A] [Algebra R A]
   {G : InternalGrading R A ℤ}
-
-/-- A signed opposite `u • op a` of an entry `a` of degree `p` lies in degree `p` of the graded
-opposite. -/
-private theorem units_smul_op_mem_piece (u : ℤˣ) {p n : ℤ} {a : A} (ha : a ∈ G.piece p)
-    (hn : p = n) : u • op G a ∈ (grading G).piece n := by
-  subst hn
-  rw [Units.smul_def]
-  exact zsmul_mem ((op_mem_piece_iff G p a).2 ha) _
 
 /-- **The transpose of a product.** For an entry `a` from `i` to `j` and an entry `b` from `j` to
 `k`, of degrees `j - i + c` and `k - j + e`, the transpose sign of `i - k` times `op (a * b)` is the
@@ -277,25 +271,6 @@ private theorem transposeSign_smul_op_mul [GradedAlgebra G.piece] {i j k c e : �
   simp only [← Int.negOnePow_add, Int.negOnePow_eq_iff]
   exact ⟨-(c * e), by ring⟩
 
-section LeftModule
-
-variable {M : Type uM} [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower R A M]
-  {H : InternalGrading R M ℤ} [SetLike.GradedSMul G.piece H.piece]
-
-/-- Through the graded opposite, a signed opposite `u • op a` of an entry `a` of degree `p` acts
-on a homogeneous `α` of degree `q` by the left action of `a`, with the extra Koszul sign
-`(-1) ^ (p * q)`. -/
-private theorem op_units_smul_op_smul (u : ℤˣ) {p q : ℤ} {a : A} (ha : a ∈ G.piece p) {α : M}
-    (hα : α ∈ H.piece q) :
-    letI := leftToRightModule G H
-    MulOpposite.op (u • op G a) • α = (u * (p * q).negOnePow) • (a • α) := by
-  let _ := leftToRightModule G H
-  have _ := leftToRight_isScalarTower G H
-  simp only [MulOpposite.op_smul, smul_assoc, leftToRight_smul_of_mem G H ha hα,
-    Int.cast_smul_eq_zsmul, ← Units.smul_def, smul_smul]
-
-end LeftModule
-
 end TransposeEntry
 
 namespace ContinuationCocycle
@@ -313,7 +288,9 @@ Koszul-signed graded opposite of `A`, is a continuation cocycle from `mQᵀ` to 
 noncomputable def transpose (ν : ContinuationCocycle mP mQ) :
     ContinuationCocycle mQ.transpose mP.transpose where
   ν y x := (quadraticExponent (ind x - indQ y)).negOnePow • op G (ν.ν x y)
-  mem_graded y x := units_smul_op_mem_piece _ (ν.mem_graded x y) (by ring)
+  mem_graded y x := by
+    convert units_smul_op_mem_piece G _ (ν.mem_graded x y) using 2
+    ring
   continuation y x := by
     rw [LinearMapClass.map_smul_of_tower, differential_op, ν.continuation x y, op_add, op_sum,
       op_sum, smul_add, Finset.smul_sum, Finset.smul_sum, add_comm]
@@ -409,8 +386,8 @@ theorem continuationMap_transpose_single_apply [DecidableEq Q] (ν : Continuatio
       (quadraticExponent (ind x - indQ y) + q * (ind x - indQ y)).negOnePow • (ν.ν x y • α) := by
   let _ := leftToRightModule G H
   have _ := leftToRight_isScalarTower G H
-  rw [continuationMap_single_apply, transpose_ν, op_units_smul_op_smul _ (ν.mem_graded x y) hα,
-    ← Int.negOnePow_sub]
+  rw [continuationMap_single_apply, transpose_ν,
+    leftToRight_units_smul_smul_of_mem G H _ (ν.mem_graded x y) hα, ← Int.negOnePow_sub]
   congr 2
   ring
 
@@ -434,7 +411,9 @@ from `ν₀ᵀ` to `ν₁ᵀ`. -/
 noncomputable def transpose (η : ParametrizedCocycle ν₀ ν₁) :
     ParametrizedCocycle ν₀.transpose ν₁.transpose where
   h y x := (quadraticExponent (ind x - indQ y)).negOnePow • op G (η.h x y)
-  mem_graded y x := units_smul_op_mem_piece _ (η.mem_graded x y) (by ring)
+  mem_graded y x := by
+    convert units_smul_op_mem_piece G _ (η.mem_graded x y) using 2
+    ring
   parametrized y x := by
     rw [LinearMapClass.map_smul_of_tower, differential_op, η.parametrized x y, op_add, op_add,
       op_sub, op_sum, op_sum, smul_add, smul_add, smul_sub, Finset.smul_sum, Finset.smul_sum,
@@ -492,6 +471,50 @@ theorem transpose_trans (η₁ : ParametrizedCocycle ν₀ ν₁) (η₂ : Param
   refine ext fun y x ↦ ?_
   simp [op_add]
 
+section Whisker
+
+variable {S : Type uS} [Fintype S] {indS : S → ℤ} {mS : TwistingCocycle G.piece d S indS}
+  {T : Type uT} [Fintype T] {indT : T → ℤ} {mT : TwistingCocycle G.piece d T indT}
+  (hA : IsDGAlgebra G.piece d)
+
+/-- **Transposition turns composing on the right into composing on the left**: for
+`μ : mQ → mS`, the transpose of `η μ` has the entries of `τ(μᵀ) ηᵀ`. The two are parametrized
+cocycles between `(ν₀ μ)ᵀ` and `(ν₁ μ)ᵀ` and between `μᵀ ν₀ᵀ` and `μᵀ ν₁ᵀ`, which agree by
+`TauCeti.ContinuationCocycle.transpose_comp`. -/
+theorem transpose_compRight_h (η : ParametrizedCocycle ν₀ ν₁) (μ : ContinuationCocycle mQ mS)
+    (y : S) (x : P) :
+    (η.compRight hA μ).transpose.h y x =
+      (η.transpose.compLeft hA.gradedOpposite μ.transpose).h y x := by
+  rw [transpose_h, compRight_h, compLeft_h, Matrix.mul_apply, Matrix.mul_apply, op_sum,
+    Finset.smul_sum]
+  refine Finset.sum_congr rfl fun w _ ↦ ?_
+  simp only [Matrix.of_apply, Matrix.signTwist_apply, transpose_h, ContinuationCocycle.transpose_ν]
+  rw [transposeSign_smul_op_mul (c := -1) (e := 0)
+      (by rw [← sub_eq_add_neg]; exact η.mem_graded x w) (by rw [add_zero]; exact μ.mem_graded w y)]
+  simp only [smul_mul_assoc]
+  congr 2
+  ring
+
+/-- **Transposition turns composing on the left into composing on the right**: for
+`μ : mT → mP`, the transpose of `τ(μ) η` has the entries of `ηᵀ μᵀ`. The two are parametrized
+cocycles between `(μ ν₀)ᵀ` and `(μ ν₁)ᵀ` and between `ν₀ᵀ μᵀ` and `ν₁ᵀ μᵀ`, which agree by
+`TauCeti.ContinuationCocycle.transpose_comp`. -/
+theorem transpose_compLeft_h (η : ParametrizedCocycle ν₀ ν₁) (μ : ContinuationCocycle mT mP)
+    (y : Q) (x : T) :
+    (η.compLeft hA μ).transpose.h y x =
+      (η.transpose.compRight hA.gradedOpposite μ.transpose).h y x := by
+  rw [transpose_h, compLeft_h, compRight_h, Matrix.mul_apply, Matrix.mul_apply, op_sum,
+    Finset.smul_sum]
+  refine Finset.sum_congr rfl fun w _ ↦ ?_
+  simp only [Matrix.of_apply, Matrix.signTwist_apply, transpose_h, ContinuationCocycle.transpose_ν]
+  -- The sign twist of `μ` cancels the Koszul sign of the transposed product.
+  rw [smul_mul_assoc, op_units_smul, smul_comm _ (ind w - indT x).negOnePow,
+    transposeSign_smul_op_mul (c := 0) (e := -1) (by rw [add_zero]; exact μ.mem_graded x w)
+      (by rw [← sub_eq_add_neg]; exact η.mem_graded w y),
+    smul_smul, ← Int.negOnePow_add, Int.negOnePow_even _ ⟨ind w - indT x, by ring⟩, one_smul]
+
+end Whisker
+
 section Map
 
 variable {B : Type uB} [Ring B] [Algebra R B] {G' : InternalGrading R B ℤ} [GradedAlgebra G'.piece]
@@ -526,8 +549,9 @@ theorem homotopyMap_transpose_single_apply [DecidableEq Q] (η : ParametrizedCoc
       (quadraticExponent (ind x - indQ y) + q * (ind x - indQ y)).negOnePow • (η.h x y • α) := by
   let _ := leftToRightModule G H
   have _ := leftToRight_isScalarTower G H
-  rw [homotopyMap_single_apply _ y hα, transpose_h, op_units_smul_op_smul _ (η.mem_graded x y) hα,
-    smul_smul, ← Int.negOnePow_sub, ← Int.negOnePow_sub, ← Int.negOnePow_neg]
+  rw [homotopyMap_single_apply _ y hα, transpose_h,
+    leftToRight_units_smul_smul_of_mem G H _ (η.mem_graded x y) hα, smul_smul, ← Int.negOnePow_sub,
+    ← Int.negOnePow_sub, ← Int.negOnePow_neg]
   congr 2
   ring
 
