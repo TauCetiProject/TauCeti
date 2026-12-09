@@ -22,7 +22,9 @@ elements exactly when their difference is in the range of the first map
 (`CategoryTheory.ShortComplex.moduleCatLeftHomologyData_π_hom_eq_iff`).  A cycle `c` gives the
 linear map `r ↦ [r • c]` into the homology (`CategoryTheory.ShortComplex.moduleCatCycleMap`), whose
 kernel consists of the `r` with `r • c` a boundary, and which is onto when every cycle differs
-from a multiple of `c` by a boundary.  When the third term is
+from a multiple of `c` by a boundary.  For the short complex `moduleCatMk f g hfg` of two linear
+maps, the class of a cycle of `g` is `CategoryTheory.ShortComplex.moduleCatMkHomologyπ`, which is
+onto and vanishes exactly on the range of `f`.  When the third term is
 torsion-free, a vector with a regular multiple in that range is a cycle
 (`CategoryTheory.ShortComplex.mem_ker_g_of_smul_mem_range_f`).  This file also records two
 finiteness consequences of that description:
@@ -196,6 +198,35 @@ theorem moduleCatCycleMap_surjective (c : LinearMap.ker S.g.hom)
   refine ⟨r, ?_⟩
   rw [moduleCatCycleMap_apply, ← (S.moduleCatLeftHomologyData_π_hom_eq_iff w (r • c)).2 ⟨b, hb⟩,
     hw, Iso.hom_inv_id_apply]
+
+section ModuleCatMk
+
+variable {X₁ X₂ X₃ : Type v} [AddCommGroup X₁] [AddCommGroup X₂] [AddCommGroup X₃] [Module R X₁]
+  [Module R X₂] [Module R X₃] (f : X₁ →ₗ[R] X₂) (g : X₂ →ₗ[R] X₃) (hfg : g ∘ₗ f = 0)
+
+/-- The homology class of a cycle of `g` in the homology of the short complex
+`CategoryTheory.ShortComplex.moduleCatMk f g hfg`. -/
+noncomputable def moduleCatMkHomologyπ : LinearMap.ker g →ₗ[R] (moduleCatMk f g hfg).homology :=
+  (moduleCatMk f g hfg).moduleCatHomologyIso.inv.hom ∘ₗ
+    (moduleCatMk f g hfg).moduleCatLeftHomologyData.π.hom
+
+/-- Every homology class of `CategoryTheory.ShortComplex.moduleCatMk f g hfg` is the class of a
+cycle of `g`. -/
+theorem moduleCatMkHomologyπ_surjective : Function.Surjective (moduleCatMkHomologyπ f g hfg) :=
+  (moduleCatMk f g hfg).moduleCatHomologyIso.symm.toLinearEquiv.surjective.comp
+    (moduleCatMk f g hfg).moduleCatLeftHomologyData_π_hom_surjective
+
+/-- The class of a cycle of `g` vanishes exactly when the cycle is in the range of `f`. -/
+theorem moduleCatMkHomologyπ_eq_zero_iff (z : LinearMap.ker g) :
+    moduleCatMkHomologyπ f g hfg z = 0 ↔ (z : X₂) ∈ LinearMap.range f := by
+  -- The class of `z` in the explicit left homology vanishes exactly when `z - 0` is a boundary.
+  have h := (moduleCatMk f g hfg).moduleCatLeftHomologyData_π_hom_eq_iff z 0
+  simp only [map_zero, ZeroMemClass.coe_zero, sub_zero, moduleCatMk_f] at h
+  exact ((moduleCatMk f g hfg).moduleCatHomologyIso.toLinearEquiv.symm.map_eq_zero_iff
+    (x := (moduleCatMk f g hfg).moduleCatLeftHomologyData.π.hom z)).trans
+    (h.trans LinearMap.mem_range.symm)
+
+end ModuleCatMk
 
 end LeftHomologyData
 

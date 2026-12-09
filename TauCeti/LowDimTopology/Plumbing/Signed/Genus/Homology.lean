@@ -141,38 +141,26 @@ theorem genusLatticeHomology_def :
     P.genusLatticeHomology k g R = (P.genusLatticeShortComplex k g R).homology :=
   (rfl)
 
-/-- The homology class of a cycle of the genus-corrected differential.
+/-- The homology class of a cycle of the genus-corrected differential, the class map
+`CategoryTheory.ShortComplex.moduleCatMkHomologyπ` of the genus-corrected short complex.
 
-This and its two characterizing lemmas are stated here, on the cycles of
-`TauCeti.PlumbingGraph.genusLatticeDifferential`: the body of
+It is stated here, on the cycles of `TauCeti.PlumbingGraph.genusLatticeDifferential`: the body of
 `TauCeti.PlumbingGraph.genusLatticeShortComplex` is not exposed, so a downstream file cannot see
-that its cycles are those of the differential, and cannot apply the generic
-`CategoryTheory.ShortComplex.moduleCatLeftHomologyData_π_hom_surjective` and
-`CategoryTheory.ShortComplex.moduleCatLeftHomologyData_π_hom_eq_iff` to them. -/
+that this short complex is the `CategoryTheory.ShortComplex.moduleCatMk` of the differential. -/
 noncomputable def genusLatticeHomologyπ :
     LinearMap.ker (P.genusLatticeDifferential k g R) →ₗ[R[X]] P.genusLatticeHomology k g R :=
-  (P.genusLatticeShortComplex k g R).moduleCatHomologyIso.inv.hom ∘ₗ
-    (P.genusLatticeShortComplex k g R).moduleCatLeftHomologyData.π.hom
+  ShortComplex.moduleCatMkHomologyπ _ _ (P.genusLatticeDifferential_comp_self k g R)
 
 /-- Every homology class is the class of a cycle. -/
 theorem genusLatticeHomologyπ_surjective :
-    Function.Surjective (P.genusLatticeHomologyπ k g R) := fun x => by
-  obtain ⟨y, rfl⟩ :=
-    (P.genusLatticeShortComplex k g R).moduleCatHomologyIso.symm.toLinearEquiv.surjective x
-  obtain ⟨z, rfl⟩ :=
-    (P.genusLatticeShortComplex k g R).moduleCatLeftHomologyData_π_hom_surjective y
-  exact ⟨z, rfl⟩
+    Function.Surjective (P.genusLatticeHomologyπ k g R) :=
+  ShortComplex.moduleCatMkHomologyπ_surjective _ _ _
 
 /-- The class of a cycle vanishes exactly when the cycle is a boundary. -/
 theorem genusLatticeHomologyπ_eq_zero_iff (z : LinearMap.ker (P.genusLatticeDifferential k g R)) :
     P.genusLatticeHomologyπ k g R z = 0 ↔
-      (z : PlumbingCube V →₀ R[X]) ∈ LinearMap.range (P.genusLatticeDifferential k g R) := by
-  let S := P.genusLatticeShortComplex k g R
-  refine (S.moduleCatHomologyIso.symm.toLinearEquiv.map_eq_zero_iff
-    (x := S.moduleCatLeftHomologyData.π.hom z)).trans ?_
-  refine (Iff.of_eq (congrArg (_ = ·) (map_zero S.moduleCatLeftHomologyData.π.hom).symm)).trans ?_
-  refine (S.moduleCatLeftHomologyData_π_hom_eq_iff z 0).trans ?_
-  exact ⟨fun ⟨y, hy⟩ => ⟨y, hy.trans (sub_zero _)⟩, fun ⟨y, hy⟩ => ⟨y, hy.trans (sub_zero _).symm⟩⟩
+      (z : PlumbingCube V →₀ R[X]) ∈ LinearMap.range (P.genusLatticeDifferential k g R) :=
+  ShortComplex.moduleCatMkHomologyπ_eq_zero_iff _ _ _ z
 
 end PlumbingGraph
 
@@ -192,13 +180,6 @@ private abbrev κ : (oneVertexPlumbing (-1)).characteristicVectors :=
 private noncomputable def 𝒟 :
     (PlumbingCube (Fin 1) →₀ R[X]) →ₗ[R[X]] PlumbingCube (Fin 1) →₀ R[X] :=
   (oneVertexPlumbing (-1)).genusLatticeDifferential κ (fun _ => 1) R
-
-private theorem 𝒟_eq : 𝒟 R = (oneVertexPlumbing (-1)).genusLatticeDifferential κ (fun _ => 1) R :=
-  rfl
-
-/-- The genus-corrected short complex of the genus-one `(-1)`-vertex. -/
-private noncomputable def 𝒮 : ShortComplex (ModuleCat R[X]) :=
-  (oneVertexPlumbing (-1)).genusLatticeShortComplex κ (fun _ => 1) R
 
 /-- The characteristic weight `χ(n E)`. -/
 private noncomputable def χ (n : ℤ) : ℤ :=
@@ -246,8 +227,7 @@ private theorem w_eq (n : ℤ) :
     w n = max (χ n) (χ (n + 1)) + if n = 0 then 1 else 0 := by
   have hj : χ (n + 1) - χ n = n := by rw [χ_add_one]; ring
   have key : w n = max (χ n) (χ (n + 1)) + genusCorrection 1 (χ (n + 1) - χ n).natAbs := by
-    rw [w, genusEdgeWeight_def, const_add_single]
-    rfl
+    rw [w, genusEdgeWeight_def, const_add_single, χ, χ]
   rw [key, hj]
   split_ifs with h
   · simp [h]
@@ -551,6 +531,12 @@ private noncomputable def read :
   (Finsupp.linearCombination R[X] fun C => (X : R[X]) ^ (χ (C.base 0)).toNat).prod
     ((Submodule.mkQ _).comp (Finsupp.lapply (vtx 1)))
 
+private theorem read_apply (c : PlumbingCube (Fin 1) →₀ R[X]) :
+    read R c = (Finsupp.linearCombination R[X] (fun C => (X : R[X]) ^ (χ (C.base 0)).toNat) c,
+      Submodule.Quotient.mk (c (vtx 1))) := by
+  rw [read, LinearMap.prod_apply, Function.prod_apply, LinearMap.comp_apply, Submodule.mkQ_apply,
+    Finsupp.lapply_apply]
+
 private theorem read_single (C : PlumbingCube (Fin 1)) (a : R[X]) :
     read R (Finsupp.single C a) =
       (a * X ^ (χ (C.base 0)).toNat, Submodule.Quotient.mk (Finsupp.single C a (vtx 1))) := by
@@ -613,20 +599,6 @@ private theorem mem_range_of_read_eq_zero {z : PlumbingCube (Fin 1) →₀ R[X]}
     eq_neg_of_add_eq_zero_left hp, ← hr, Finsupp.single_neg]
   abel
 
-/-- The reading of cycles is onto: `(p, q mod U)` is the reading of `(p - q) [0] + q [1]`. -/
-private theorem read_surjective (y : R[X] × (R[X] ⧸ Ideal.span {(X : R[X])})) :
-    ∃ z ∈ LinearMap.ker (𝒟 R), read R z = y := by
-  classical
-  obtain ⟨p, t⟩ := y
-  obtain ⟨q, rfl⟩ := Submodule.Quotient.mk_surjective _ t
-  refine ⟨Finsupp.single (vtx 0) (p - q) + Finsupp.single (vtx 1) q, ?_, ?_⟩
-  · rw [mem_ker_𝒟_iff]
-    intro m
-    simp [vtx_ne_edge]
-  · have h01 : vtx 0 ≠ vtx 1 := vtx_injective.ne zero_ne_one
-    rw [map_add, read_single, read_single]
-    simp [vtx_base, χ_zero, χ_one, h01]
-
 /-! #### The homology -/
 
 /-- The class of a cycle of the genus-one `(-1)`-vertex. -/
@@ -635,37 +607,37 @@ private noncomputable abbrev π :
       (oneVertexPlumbing (-1)).genusLatticeHomology κ (fun _ => 1) R :=
   (oneVertexPlumbing (-1)).genusLatticeHomologyπ κ (fun _ => 1) R
 
-private theorem mem_ker_iff (c : PlumbingCube (Fin 1) →₀ R[X]) :
-    c ∈ LinearMap.ker ((oneVertexPlumbing (-1)).genusLatticeDifferential κ (fun _ => 1) R) ↔
-      ∀ m, c (edge m) = 0 := by
-  rw [← 𝒟_eq, mem_ker_𝒟_iff]
-
 /-- The chain `p [0] + q ([1] - [0])`, a cycle. -/
 private noncomputable def σ (p q : R[X]) :
     LinearMap.ker ((oneVertexPlumbing (-1)).genusLatticeDifferential κ (fun _ => 1) R) :=
   ⟨Finsupp.single (vtx 0) p + (Finsupp.single (vtx 1) q - Finsupp.single (vtx 0) q),
-    (mem_ker_iff R _).2 fun m => by simp [vtx_ne_edge]⟩
+    by
+      rw [← 𝒟.eq_1, mem_ker_𝒟_iff]
+      exact fun m => by simp [vtx_ne_edge]⟩
+
+private theorem coe_σ (p q : R[X]) :
+    (σ R p q : PlumbingCube (Fin 1) →₀ R[X]) =
+      Finsupp.single (vtx 0) p + (Finsupp.single (vtx 1) q - Finsupp.single (vtx 0) q) :=
+  rfl
 
 private theorem read_σ (p q : R[X]) :
     read R (σ R p q) = (p, Submodule.Quotient.mk q) := by
   have h01 : vtx 0 ≠ vtx 1 := vtx_injective.ne zero_ne_one
-  simp only [σ, map_add, map_sub, read_single, vtx_base, χ_zero, χ_one, Int.toNat_zero, pow_zero,
-    mul_one, Finsupp.single_eq_same]
+  simp only [coe_σ, map_add, map_sub, read_single, vtx_base, χ_zero, χ_one, Int.toNat_zero,
+    pow_zero, mul_one, Finsupp.single_eq_same]
   ext <;> simp [h01]
 
 private theorem σ_add (p q p' q' : R[X]) : σ R (p + p') (q + q') = σ R p q + σ R p' q' := by
   ext1
-  simp only [σ, Submodule.coe_add, Finsupp.single_add]
+  simp only [coe_σ, Submodule.coe_add, Finsupp.single_add]
   abel
 
 /-- The class of `U ([1] - [0])` vanishes: it is the boundary of the edge `[0, 1]`. -/
 private theorem π_σ_zero_X_mul (r : R[X]) : π R (σ R 0 (r * X)) = 0 := by
-  rw [genusLatticeHomologyπ_eq_zero_iff]
+  rw [genusLatticeHomologyπ_eq_zero_iff, coe_σ, ← 𝒟.eq_1]
   refine ⟨Finsupp.single (edge 0) r, ?_⟩
-  have h : 𝒟 R (Finsupp.single (edge 0) r) = σ R 0 (r * X) := by
-    rw [𝒟_single_edge, e₀_zero, e₁_zero, pow_one, zero_add]
-    simp [σ]
-  exact h
+  rw [𝒟_single_edge, e₀_zero, e₁_zero, pow_one, zero_add]
+  simp
 
 /-- The map `R[U] ⊕ R[U] / (U) → ℍ`, `(p, q mod U) ↦ [p [0] + q ([1] - [0])]`. -/
 private noncomputable def Ψ :
@@ -692,7 +664,8 @@ boundary, since the difference is a cycle with vanishing reading. -/
 private theorem π_eq_Ψ_read
     (z : LinearMap.ker ((oneVertexPlumbing (-1)).genusLatticeDifferential κ (fun _ => 1) R)) :
     π R z = Ψ R (read R z) := by
-  have hread : read R z = ((read R z).fst, Submodule.Quotient.mk ((z : _ →₀ R[X]) (vtx 1))) := rfl
+  have hread : read R z = ((read R z).fst, Submodule.Quotient.mk ((z : _ →₀ R[X]) (vtx 1))) :=
+    Prod.ext rfl (by rw [read_apply])
   rw [hread, Ψ_mk, ← sub_eq_zero, ← map_sub, genusLatticeHomologyπ_eq_zero_iff]
   have hz : ((z - σ R (read R z).fst ((z : _ →₀ R[X]) (vtx 1)) : _) : _ →₀ R[X]) ∈
       LinearMap.ker (𝒟 R) := (z - σ R _ _).property
@@ -706,13 +679,18 @@ private theorem Ψ_injective : Function.Injective (Ψ R) := by
   obtain ⟨q, rfl⟩ := Submodule.Quotient.mk_surjective _ t
   rw [Ψ_mk, genusLatticeHomologyπ_eq_zero_iff] at h
   obtain ⟨c, hc⟩ := h
-  have hc' : 𝒟 R c = σ R p q := hc
+  have hc' : 𝒟 R c = σ R p q := by
+    rw [𝒟]
+    exact hc
   have := LinearMap.congr_fun (read_comp_𝒟 R) c
   rwa [LinearMap.comp_apply, hc', read_σ, LinearMap.zero_apply] at this
 
 private theorem Ψ_surjective : Function.Surjective (Ψ R) := fun x => by
   obtain ⟨z, rfl⟩ := genusLatticeHomologyπ_surjective _ _ _ R x
   exact ⟨read R z, (π_eq_Ψ_read R z).symm⟩
+
+private theorem Ψ_bijective : Function.Bijective (Ψ R) :=
+  ⟨Ψ_injective R, Ψ_surjective R⟩
 
 /-- **The lattice homology of the genus-one `(-1)`-vertex** with `k(E) = 1` is
 `R[U] ⊕ R[U] / (U)`: a `U`-tower generated by the class of `[0]`, and a copy of `R` killed by `U`,
@@ -722,11 +700,12 @@ noncomputable def genusLatticeHomologyOneVertexPlumbingNegOneGenusOneEquiv :
     (oneVertexPlumbing (-1)).genusLatticeHomology
         ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ (fun _ => 1) R ≃ₗ[R[X]]
       R[X] × (R[X] ⧸ Ideal.span {(X : R[X])}) :=
-  (LinearEquiv.ofBijective (Ψ R) ⟨Ψ_injective R, Ψ_surjective R⟩).symm
+  (LinearEquiv.ofBijective (Ψ R) (Ψ_bijective R)).symm
 
 /-- The isomorphism `ℍ ≅ R[U] ⊕ R[U] / (U)` of the genus-one `(-1)`-vertex sends the class of a
 cycle `z` to `(∑ₙ U ^ χ(n E) zₙ, z₁ mod U)`, where `zₙ` is the coefficient of the lattice point
 `n E` and `χ(n E) = n (n - 1) / 2` is its characteristic weight. -/
+@[simp]
 theorem genusLatticeHomologyOneVertexPlumbingNegOneGenusOneEquiv_genusLatticeHomologyπ
     (z : LinearMap.ker ((oneVertexPlumbing (-1)).genusLatticeDifferential
       ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ (fun _ => 1) R)) :
@@ -738,9 +717,10 @@ theorem genusLatticeHomologyOneVertexPlumbingNegOneGenusOneEquiv_genusLatticeHom
             ((oneVertexPlumbing (-1)).characteristicWeight
               ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩
               (fun _ => C.base 0)).toNat) (z : PlumbingCube (Fin 1) →₀ R[X]),
-        Submodule.Quotient.mk ((z : PlumbingCube (Fin 1) →₀ R[X]) ⟨fun _ => 1, ∅⟩)) :=
-  (congrArg _ (π_eq_Ψ_read R z)).trans
-    ((LinearEquiv.ofBijective (Ψ R) ⟨Ψ_injective R, Ψ_surjective R⟩).symm_apply_apply _)
+        Submodule.Quotient.mk ((z : PlumbingCube (Fin 1) →₀ R[X]) ⟨fun _ => 1, ∅⟩)) := by
+  rw [genusLatticeHomologyOneVertexPlumbingNegOneGenusOneEquiv, π_eq_Ψ_read,
+    LinearEquiv.ofBijective_symm_apply_apply, read_apply]
+  simp only [χ, vtx]
 
 end GenusOneVertex
 
