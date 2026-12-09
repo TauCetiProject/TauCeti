@@ -17,6 +17,7 @@ import TauCeti.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Basic
 import TauCeti.Geometry.Symplectic.Manifold.LiouvilleMeasure
 import TauCeti.Geometry.Manifold.Measure.Differentiable
+import TauCeti.Geometry.Manifold.DifferentialForm.Opens
 import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity
@@ -227,7 +228,7 @@ private theorem volumeForm_angleMap (h : σ.HamiltonianTorusData μ) {U : Set (S
       exact eval₂_fundamentalVectorField_fundamentalVectorField h _ _ _)
     (fun i j ↦ by
       rw [← SmoothBundleForm.eval₂_apply, hb0, hb1, ← hRD, angleMap_apply]
-      exact h.eval₂_fundamentalVectorField_mfderiv_smul_section hU hs hμs hw _ _ _)
+      exact h.eval₂_fundamentalVectorField_mfderiv_smul_section hU hs (.id ℝ _) hμs hw _ _ _)
   rw [SmoothTwoForm.volumeForm_apply, smul_apply, hval, smul_eq_mul,
     inv_mul_cancel₀ (by positivity)]
 
@@ -367,28 +368,23 @@ private theorem mpullback_volumeForm_angleMap (h : σ.HamiltonianTorusData μ)
       TauCeti.mpullback 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ)) 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ))
         (Subtype.val : W → (Fin n → ℝ) × (Fin n → ℝ)) (stdVolumeForm n) := by
   funext w
-  have key (φ ψ : ((Fin n → ℝ) × (Fin n → ℝ)) [⋀^Fin (2 * n)]→L[ℝ] ℝ)
-      (hφ : φ (stdBasisFin n) = 1) (hψ : ψ (stdBasisFin n) = 1) : φ = ψ :=
-    (stdBasisFin n).topFormEquiv.injective (by
-      rw [Module.Basis.topFormEquiv_apply, Module.Basis.topFormEquiv_apply, hφ, hψ])
-  have hΦ : MDifferentiableAt 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ)) 𝓘(ℝ, E') (angleMap I G R D s) w :=
-    mdifferentiableAt_angleMap hU hs (hW w w.property)
-  have hcomp (v : (Fin n → ℝ) × (Fin n → ℝ)) :
-      mfderiv 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ)) 𝓘(ℝ, E') (fun w : W ↦ angleMap I G R D s w) w v =
-        mfderiv 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ)) 𝓘(ℝ, E') (angleMap I G R D s) w v :=
-    (mfderiv_comp_apply (g := angleMap I G R D s) w hΦ
-      ((contMDiff_subtypeVal (n := 1)).mdifferentiableAt one_ne_zero) v).trans
-        (congrArg _ (TauCeti.Manifold.mfderiv_subtype_val_apply w v))
   have hP : ⇑(stdBasisFin n) = fun r ↦ stdFrame (finProdFinEquiv.symm (Fin.cast
       (Nat.mul_comm 2 n) r)) := by
     rw [stdBasisFin, Module.Basis.coe_reindex_finProdFinEquiv, coe_stdBasis]
-  refine key _ _ ((TauCeti.mpullback_apply _ _ w _).trans ?_)
-    ((TauCeti.mpullback_apply _ _ w _).trans ?_)
-  · exact (congrArg _ (funext fun r ↦ (hcomp _).trans (congrArg _ (congrFun hP r)))).trans
-      (volumeForm_angleMap h hU hs hμs hRD (hW w w.property))
-  · exact (congrArg (stdBasisFin n).continuousDet
-      (funext fun r ↦ TauCeti.Manifold.mfderiv_subtype_val_apply w _)).trans
-        (((stdBasisFin n).continuousDet_apply _).trans (stdBasisFin n).det_self)
+  -- Both top forms take the value `1` on `stdBasisFin n`, so they are equal.
+  have h₁ : TauCeti.mpullback 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ)) 𝓘(ℝ, E')
+      (fun w : W ↦ angleMap I G R D s w) (σ.volumeForm n).val w (stdBasisFin n) = 1 := by
+    -- Restricting to `W` does not change the pullback.
+    rw [TauCeti.mpullback_comp_subtype_val_apply]
+    exact (TauCeti.mpullback_apply _ _ _ _).trans <|
+      (congrArg _ (funext fun r ↦ congrArg _ (congrFun hP r))).trans
+        (volumeForm_angleMap h hU hs hμs hRD (hW w w.property))
+  have h₂ : TauCeti.mpullback 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ)) 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ))
+      (Subtype.val : W → (Fin n → ℝ) × (Fin n → ℝ)) (stdVolumeForm n) w (stdBasisFin n) = 1 :=
+    -- Restricting a form to `W` does not change its values.
+    (DFunLike.congr_fun (TauCeti.mpullback_subtype_val_apply (stdVolumeForm n) w)
+      ⇑(stdBasisFin n)).trans (stdBasisFin n).continuousDet_self
+  exact (stdBasisFin n).ext_topForm (h₁.trans h₂.symm)
 
 /-- **The Liouville measure in angle coordinates.** On an open set `W` of angle coordinates over
 `U` on which it is injective, the angle map carries Lebesgue measure to the Liouville measure of its
@@ -419,7 +415,7 @@ private theorem map_volume_restrict_angleMap [T2Space M] [MeasurableSpace M] [Bo
   have hψ : (stdVolumeForm n).measure = volume := by
     unfold stdVolumeForm
     rw [RoughForm.measure_eq_smul_addHaar (stdBasisFin n) (c := 1) fun _ ↦
-        ((stdBasisFin n).continuousDet_apply _).trans (stdBasisFin n).det_self,
+        (stdBasisFin n).continuousDet_self,
       abs_one, ENNReal.ofReal_one, one_smul, stdBasisFin, Basis.addHaar_reindex, addHaar_stdBasis]
   have hrange : range f = angleMap I G R D s '' W := by
     ext x
