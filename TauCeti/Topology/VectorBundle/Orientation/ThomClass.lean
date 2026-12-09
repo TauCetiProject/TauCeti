@@ -890,6 +890,29 @@ theorem singularCohomologyMap_thomPairOver_thomClass (e : Trivialization F (π F
   -- fibre orientation, which `e` reads as `ω`.
   rw [o.singularCohomologyMap_fiberThomPairMap_thomClass hF e (hW hb), ho b hb]
 
+/-- **The Thom class pulled back along a map over an oriented trivializing set.** Let `e` be a
+linear trivialization reading the orientation of every fibre over a set `W` inside its base set as
+the same orientation `ω` of `F`, and let `f : X → E` be a continuous map into the part of `E` over
+`W`, nonzero off a set `S ⊆ X`. The pull-back of the Thom class along `f`, as a map of pairs
+`(X, X ∖ S) ⟶ (E, E₀)`, is the pull-back of the generator of `Hⁿ⁺¹(F, F ∖ {0}; ℤ)` selected by `ω`
+along the fibre coordinate `σ x = (e (f x)).2` of `f`. -/
+theorem singularCohomologyMap_thomPairMapOfNeZero_thomClass_of_mapsTo {X : Type w}
+    [TopologicalSpace X] (f : C(X, TotalSpace F E)) (e : Trivialization F (π F E))
+    [e.IsLinear ℝ] {W : Set B} (hW : W ⊆ e.baseSet) (hfW : ∀ x, (f x).proj ∈ W)
+    {ω : Orientation ℝ F (Fin (n + 1))}
+    (ho : ∀ b (hb : b ∈ W), e.mapOrientation (Fin (n + 1)) (hW hb) (o b) = ω) {S : Set X}
+    (hS : ∀ x ∉ S, (f x).snd ≠ 0) (σ : C(X, F)) (hσ : ∀ x, σ x = (e (f x)).2) :
+    TopPair.singularCohomologyMap (thomPairMapOfNeZero f hS) (n + 1) (o.thomClass hF) =
+      TopPair.singularCohomologyMap
+        (TopPair.ofSubsetMap (TopCat.ofHom σ) fun x hx ↦ by
+          rw [mem_compl_iff, mem_singleton_iff, ← ne_eq]
+          exact (hσ x).symm ▸ (e.snd_apply_ne_zero_iff ℝ (hW (hfW x))).2 (hS x hx))
+        (n + 1) (ω.localCohomologyClass hF) := by
+  rw [← thomPairOverMapOfNeZero_comp f hfW hS, TopPair.singularCohomologyMap_comp_apply,
+    o.singularCohomologyMap_thomPairOver_thomClass hF e hW ho,
+    ← TopPair.singularCohomologyMap_comp_apply,
+    thomPairOverMapOfNeZero_comp_thomPairOverIso f hfW hS e hW σ hσ]
+
 /-- **The Thom class pulled back along a section over an oriented trivializing set.** Let `e` be a
 linear trivialization reading the orientation of every fibre over a set `W` inside its base set as
 the same orientation `ω` of `F`, and let `s` be a continuous section nonzero on `W` off a set
@@ -907,11 +930,9 @@ theorem singularCohomologyMap_thomPairMapOfNeZero_thomClass {s : ∀ b, E b}
       TopPair.singularCohomologyMap
         (TopPair.ofSubsetMap (TopCat.ofHom (fiberCoord hs e hW))
           fun x hx ↦ (fiberCoord_eq_zero_iff hs e hW x).not.2 (hS x hx))
-        (n + 1) (ω.localCohomologyClass hF) := by
-  rw [← sectionThomPairOverMap_comp hs hS, TopPair.singularCohomologyMap_comp_apply,
-    o.singularCohomologyMap_thomPairOver_thomClass hF e hW ho,
-    ← TopPair.singularCohomologyMap_comp_apply,
-    sectionThomPairOverMap_comp_thomPairOverIso hs e hS hW]
+        (n + 1) (ω.localCohomologyClass hF) :=
+  o.singularCohomologyMap_thomPairMapOfNeZero_thomClass_of_mapsTo hF _ e hW (fun x ↦ x.property)
+    ho hS (fiberCoord hs e hW) (fiberCoord_apply hs e hW)
 
 /-- Reversing the orientation negates the Thom class. -/
 @[simp]
