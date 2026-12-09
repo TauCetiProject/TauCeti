@@ -8,12 +8,12 @@ module
 public import Mathlib.InformationTheory.Hamming
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
+public import Mathlib.Probability.Decision.Risk.Defs
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 
 import TauCeti.InformationTheory.Hamming
 import TauCeti.InformationTheory.KullbackLeibler.BretagnolleHuber
-import TauCeti.InformationTheory.KullbackLeibler.Pinsker
 import TauCeti.Logic.Function.Update
 import TauCeti.MeasureTheory.MeasurableSpace.Metric
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
@@ -47,6 +47,8 @@ their neighbours across that coordinate. For each pair, the two error probabilit
 * `TauCeti.assouad_metric`: the metric form for parameters `θ ω` in a pseudometric space with
   `c · hammingDist ω ω' ≤ d (θ ω) (θ ω') ^ 2`: every estimator `κ : Kernel X Y` has worst squared
   distance risk at least `(c / 8) m min_{neighbours} (1 - tvDist / 2)`.
+* `TauCeti.minimaxRisk_ge_of_assouad`: the metric form as a lower bound for Mathlib's minimax risk
+  under the squared distance loss, for laws `P (θ ω)` of a data generating kernel `P`.
 * `TauCeti.card_div_two_mul_le_iSup_integral_hammingDist`: the common form with an arbitrary lower
   bound `b` for `1 - tvDist / 2` over neighbours.
 * `TauCeti.integral_hammingDist_eq_sum`: the expected Hamming distance is the sum of the
@@ -159,23 +161,9 @@ theorem assouad_klDiv (P : (ι → Bool) → Measure X) [∀ ω, IsProbabilityMe
     (hα0 : 0 ≤ α) (hα : ∀ ω ω', hammingDist ω ω' = 1 → klDiv (P ω) (P ω') ≤ ENNReal.ofReal α)
     (κ : Kernel X (ι → Bool)) [IsMarkovKernel κ] :
     (Fintype.card ι : ℝ) / 2 * max (Real.exp (-α) / 2) (1 - √(α / 2)) ≤
-      ⨆ ω, ∫ ω', (hammingDist ω' ω : ℝ) ∂(κ ∘ₘ P ω) := by
-  refine card_div_two_mul_le_iSup_integral_hammingDist P κ fun ω ω' h ↦ max_le ?_ ?_
-  · -- the Bretagnolle–Huber inequality
-    have hne : klDiv (P ω) (P ω') ≠ ∞ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top (hα ω ω' h)
-    have hle : (klDiv (P ω) (P ω')).toReal ≤ α := ENNReal.toReal_le_of_le_ofReal hα0 (hα ω ω' h)
-    refine le_trans ?_ (half_exp_neg_klDiv_le hne)
-    gcongr
-  · -- Pinsker's inequality
-    have hP : etvDist (P ω) (P ω') ^ 2 ≤ 2 * ENNReal.ofReal α :=
-      (etvDist_sq_le_two_mul_klDiv (μ := P ω) (ν := P ω')).trans (by gcongr; exact hα ω ω' h)
-    have hsq : tvDist (P ω) (P ω') ^ 2 ≤ 2 * α := by
-      rw [tvDist, ← ENNReal.toReal_pow, ← ENNReal.toReal_ofReal (by positivity : 0 ≤ 2 * α),
-        ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]
-      exact ENNReal.toReal_mono (by finiteness) hP
-    have : tvDist (P ω) (P ω') / 2 ≤ √(α / 2) :=
-      (le_abs_self _).trans (Real.abs_le_sqrt (by nlinarith))
-    linarith
+      ⨆ ω, ∫ ω', (hammingDist ω' ω : ℝ) ∂(κ ∘ₘ P ω) :=
+  card_div_two_mul_le_iSup_integral_hammingDist P κ fun ω ω' h ↦
+    max_exp_neg_div_two_one_sub_sqrt_le_one_sub_tvDist_div_two hα0 (hα ω ω' h)
 
 /-- **Assouad's lemma for parameters in a pseudometric space.** If the parameters
 `θ : (ι → Bool) → Y` satisfy `c * hammingDist ω ω' ≤ dist (θ ω) (θ ω') ^ 2`, then every estimator
@@ -223,5 +211,22 @@ theorem assouad_metric {Y : Type*} [PseudoMetricSpace Y] [MeasurableSpace Y]
     _ = ∫⁻ y, ENNReal.ofReal (c / 4 * hammingDist (w y) ω₀) ∂(κ ∘ₘ P ω₀) :=
         lintegral_map (measurable_of_countable _) hw
     _ ≤ _ := lintegral_mono fun y ↦ ENNReal.ofReal_le_ofReal (by nlinarith [hwd y ω₀])
+
+/-- **Assouad's lemma for the minimax risk.** For a data generating kernel `P : Kernel Θ X`, a map
+`g : Θ → Y` into a pseudometric space and parameters `θ : (ι → Bool) → Θ` with
+`c * hammingDist ω ω' ≤ dist (g (θ ω)) (g (θ ω')) ^ 2`, Mathlib's minimax risk under the squared
+distance loss is at least `(c / 8) * Fintype.card ι * min (1 - tvDist (P (θ ω)) (P (θ ω')) / 2)`,
+the minimum over neighbouring vertices. -/
+theorem minimaxRisk_ge_of_assouad {Y : Type*} [PseudoMetricSpace Y] [MeasurableSpace Y]
+    [OpensMeasurableSpace Y] {Θ : Type*} [MeasurableSpace Θ] (P : Kernel Θ X) [IsMarkovKernel P]
+    (g : Θ → Y) (θ : (ι → Bool) → Θ) {c : ℝ}
+    (hθ : ∀ ω ω', c * hammingDist ω ω' ≤ dist (g (θ ω)) (g (θ ω')) ^ 2) :
+    ENNReal.ofReal (c / 8 * Fintype.card ι * ⨅ p : {p : (ι → Bool) × (ι → Bool) //
+        hammingDist p.1 p.2 = 1}, (1 - tvDist (P (θ p.val.1)) (P (θ p.val.2)) / 2)) ≤
+      minimaxRisk (fun θ y ↦ ENNReal.ofReal (dist y (g θ) ^ 2)) P := by
+  rw [minimaxRisk]
+  -- the risk at every vertex `θ ω` is at most the worst risk over `Θ`
+  exact le_iInf₂ fun κ _ ↦ (assouad_metric (fun ω ↦ P (θ ω)) (fun ω ↦ g (θ ω)) hθ κ).trans <|
+    iSup_le fun ω ↦ le_iSup_of_le (θ ω) (by rw [Kernel.comp_apply])
 
 end TauCeti

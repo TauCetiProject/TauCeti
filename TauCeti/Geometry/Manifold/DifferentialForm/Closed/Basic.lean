@@ -28,6 +28,10 @@ vanishes there (`TauCeti.SmoothForm.mextDerivₗ_sub_apply_eq_zero`).
 The degree-two specialization in `TwoForm.Closed` supplies a constant-form convenience theorem.
 Since pullback commutes with the exterior derivative, smooth pullback sends closed forms to closed
 forms (`TauCeti.SmoothForm.IsClosed.mpullback`).
+The forms whose exterior derivative vanishes at a given point form an additive subgroup
+(`TauCeti.closedAtForms`, with membership through the bundled derivative in
+`TauCeti.mem_closedAtForms_iff_mextDerivₗ`); a form lies in it at every point near `b` exactly
+when it is closed near `b`.
 The predicate and its generic API live here so they can be reused at every degree.
 -/
 
@@ -260,6 +264,46 @@ end Pullback
 end TwiceDifferentiable
 
 end SmoothForm
+
+section ClosedAt
+
+variable (I) {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [IsManifold I 1 M]
+
+/-- **The forms closed at `b`**: the smooth `k`-forms on `M` whose exterior derivative vanishes
+at `b`. A form lies in `closedAtForms I k y` for every `y` near `b` exactly when it is closed
+near `b`. -/
+def closedAtForms (k : ℕ) (b : M) : AddSubgroup (SmoothForm I M F k) where
+  carrier := {α | mextDeriv α.val b = 0}
+  zero_mem' := by simp [mextDeriv_zero]
+  add_mem' {α α'} hα hα' := by
+    simp only [Set.mem_ofPred_eq, SmoothForm.add_toRoughForm] at hα hα' ⊢
+    rw [mextDeriv_add
+      ((α.isSmoothForm.contDiffWithinAt_inChartAt_self b).differentiableWithinAt (by simp))
+      ((α'.isSmoothForm.contDiffWithinAt_inChartAt_self b).differentiableWithinAt (by simp)),
+      hα, hα', add_zero]
+  neg_mem' {α} hα := by
+    simp only [Set.mem_ofPred_eq, SmoothForm.neg_toRoughForm] at hα ⊢
+    rw [mextDeriv_neg, Pi.neg_apply, hα, neg_zero]
+
+variable {I} in
+@[simp]
+theorem mem_closedAtForms {k : ℕ} {b : M} {α : SmoothForm I M F k} :
+    α ∈ closedAtForms I k b ↔ mextDeriv α.val b = 0 :=
+  Iff.rfl
+
+end ClosedAt
+
+section ClosedAtLinear
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [IsManifold I 2 M]
+
+/-- On a `C²` manifold, a form is closed at `b` exactly when its bundled exterior derivative
+`mextDerivₗ` vanishes at `b`. -/
+theorem mem_closedAtForms_iff_mextDerivₗ {k : ℕ} {b : M} {α : SmoothForm I M F k} :
+    α ∈ closedAtForms I k b ↔ (mextDerivₗ I k α).val b = 0 := by
+  rw [mextDerivₗ_apply, mem_closedAtForms]
+
+end ClosedAtLinear
 
 end TauCeti
 

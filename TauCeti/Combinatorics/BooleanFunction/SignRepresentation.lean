@@ -8,8 +8,8 @@ module
 public import Mathlib.Algebra.MvPolynomial.Degrees
 public import TauCeti.Combinatorics.BooleanFunction.Threshold
 import Mathlib.Algebra.MvPolynomial.CommRing
-import Mathlib.Data.Fintype.Lattice
 import TauCeti.Algebra.MvPolynomial.AffineMap
+import TauCeti.Data.Fintype.Lattice
 
 /-!
 # Sign-representation and threshold degree
@@ -198,13 +198,10 @@ theorem isLinearThreshold_iff_thresholdDegree_le_one {n : ℕ} (f : (Fin n → B
   · rintro ⟨w, b, hf⟩
     set ℓ : (Fin n → Bool) → ℝ := fun x ↦ (∑ j, w j * bit x j) + b with hℓ
     -- Choose `ε > 0` below every positive value of the output `ℓ` on the cube.
-    obtain ⟨x₀, hx₀⟩ := Finite.exists_min fun x ↦ if 0 < ℓ x then ℓ x else 1
-    set ε := (if 0 < ℓ x₀ then ℓ x₀ else 1) / 2 with hε
-    have hε0 : 0 < ε := half_pos (by split_ifs with h <;> simp [h])
-    have hεlt (x) (hx : 0 < ℓ x) : ε < ℓ x := by
-      have := hx₀ x
-      simp only [hx, ↓reduceIte] at this
-      linarith
+    obtain ⟨c, hc, hcℓ⟩ := Finite.exists_pos_forall_le_of_pos ℓ
+    set ε := c / 2 with hε
+    have hε0 : 0 < ε := half_pos hc
+    have hεlt (x) (hx : 0 < ℓ x) : ε < ℓ x := by linarith [hcℓ x hx]
     -- The affine polynomial `ℓ - ε` has no zero on the cube and the sign of `f`.
     let a : (Fin n → ℝ) →ᵃ[ℝ] ℝ := ∑ j, w j • AffineMap.proj j + AffineMap.const ℝ _ (b - ε)
     refine ⟨a.toMvPolynomial, a.totalDegree_toMvPolynomial_le,

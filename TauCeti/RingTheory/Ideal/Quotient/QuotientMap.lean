@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 
+import TauCeti.RingTheory.AdicCompletion.Surjective
+
 /-!
 # Quotient maps which become bijective modulo an ideal
 
@@ -19,6 +21,17 @@ For example, if `p` is a unit of `R`, then `R → R[t] ⧸ (tp - 1)` is bijectiv
 `R ⧸ I ≅ R[t] ⧸ (I, tp - 1)`. The analytic counterpart of this example, on stalks of holomorphic
 functions at a point where `p` does not vanish, identifies the stalks of the affine analytic models
 of a basic open subset.
+
+We also record `Ideal.quotientMap_pow_bijective`: for a principal ideal `I = (ξ)` of `R`, if
+`f : R →+* S` is surjective modulo `f ξ` and divisibility by `ξ ^ n` descends along `f`, then
+`R ⧸ I ^ n →+* S ⧸ (f ξ) ^ n` is bijective.
+
+## Provenance
+
+`Ideal.quotientMap_pow_bijective` is adapted and generalized from `New.Period.BdRPlus` in
+`src/Lib/PadicHodge/PeriodRings/CrystallineRings.lean` of `grh-lean`
+(https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -42,5 +55,31 @@ theorem quotientMap_sup_bijective (hf : Function.Bijective ((Ideal.Quotient.mk K
     refine ⟨Ideal.Quotient.mk I a, ?_⟩
     rw [quotientMap_mk, Ideal.Quotient.eq]
     exact mem_sup_right (Ideal.Quotient.eq.mp ha)
+
+/-- If `f : R →+* S` is surjective modulo `f ξ`, `I = (ξ)`, and divisibility by `ξ ^ n` descends
+along `f`, then the induced quotient map `R ⧸ I ^ n →+* S ⧸ (f ξ) ^ n` is bijective. -/
+theorem quotientMap_pow_bijective (f : R →+* S) {I : Ideal R} {ξ : R} (hI : I = span {ξ})
+    (hsurj : ∀ y : S, ∃ x : R, f ξ ∣ y - f x) (n : ℕ)
+    (hdvd : ∀ x : R, f ξ ^ n ∣ f x → ξ ^ n ∣ x) :
+    Function.Bijective (Ideal.quotientMap (I := I ^ n) (span {f ξ} ^ n) f (by
+      rw [hI, span_singleton_pow, span_singleton_pow, span_singleton_le_iff_mem, mem_comap,
+        mem_span_singleton, map_pow])) := by
+  subst hI
+  refine ⟨Ideal.quotientMap_injective' fun x hx ↦ ?_, ?_⟩
+  · rw [mem_comap, span_singleton_pow, mem_span_singleton] at hx
+    rw [span_singleton_pow, mem_span_singleton]
+    exact hdvd x hx
+  · have hmap : (span {ξ}).map f = span {f ξ} := by rw [map_span, Set.image_singleton]
+    have h1 : Function.Surjective ((Ideal.Quotient.mk ((span {ξ}).map f)).comp f) := fun q ↦ by
+      obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective q
+      obtain ⟨x, hx⟩ := hsurj y
+      refine ⟨x, ?_⟩
+      rw [RingHom.comp_apply, eq_comm, Ideal.Quotient.eq, hmap, mem_span_singleton]
+      exact hx
+    have hn := Ideal.mk_map_pow_comp_surjective h1 n
+    rw [hmap] at hn
+    intro q
+    obtain ⟨x, hx⟩ := hn q
+    exact ⟨Ideal.Quotient.mk _ x, by rwa [Ideal.quotientMap_mk]⟩
 
 end Ideal

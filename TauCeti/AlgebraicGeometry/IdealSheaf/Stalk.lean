@@ -14,6 +14,7 @@ import Mathlib.AlgebraicGeometry.Morphisms.Affine
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
+import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.LocalProperties.Semilocal
 
@@ -28,7 +29,14 @@ at the corresponding prime, without a rationality or regularity assumption on th
 of `J` (`AlgebraicGeometry.Scheme.IdealSheafData.stalkIdeal_ofIdealTop_map_ΓSpecIso_inv`).
 Conversely, on the local spectrum `Spec 𝒪_{X,x}` the global ideal of the inverse image of an ideal
 sheaf is its stalk ideal at `x`
-(`AlgebraicGeometry.Scheme.IdealSheafData.ideal_comap_fromSpecStalk_top`).
+(`AlgebraicGeometry.Scheme.IdealSheafData.ideal_comap_fromSpecStalk_top`). Specializing to a
+generization carries the stalk ideal onto the stalk ideal there
+(`AlgebraicGeometry.Scheme.IdealSheafData.map_stalkSpecializes_stalkIdeal`). On an integral
+scheme every stalk ideal embeds in the one at the generic point, so a nonzero ideal sheaf has
+nonzero stalks (`AlgebraicGeometry.Scheme.IdealSheafData.stalkIdeal_eq_bot_iff`).
+
+The stalk at `x` of the vanishing ideal of `closure {η}` is the prime below the maximal ideal of
+`𝒪_{X,η}` when `η` generizes `x`, and the unit ideal outside that closure.
 
 The stalk construction preserves sums, products and powers, and it detects inclusion of ideal
 sheaves (`AlgebraicGeometry.Scheme.IdealSheafData.le_iff_forall_stalkIdeal_le`), because an
@@ -93,6 +101,37 @@ theorem stalkIdeal_eq_map (I : X.IdealSheafData) (U : X.affineOpens)
     I.stalkIdeal x = (I.ideal U).map (X.presheaf.germ U.val x hxU).hom :=
   map_ideal_germ_eq I _ U x _ hxU
 
+/-- At a specialization `x` of `η`, the stalk of the vanishing ideal of the irreducible closed
+subset `closure {η}` is the prime under the maximal ideal of `𝒪_{X,η}`. -/
+theorem stalkIdeal_vanishingIdeal_closure_singleton_of_specializes {x η : X} (h : η ⤳ x) :
+    (vanishingIdeal ⟨closure {η}, isClosed_closure⟩).stalkIdeal x =
+      (IsLocalRing.maximalIdeal (X.presheaf.stalk η)).comap
+        (X.presheaf.stalkSpecializes h).hom := by
+  obtain ⟨_, ⟨U, hU, rfl⟩, hxU, -⟩ :=
+    X.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ x) isOpen_univ
+  rw [stalkIdeal_eq_map _ ⟨U, hU⟩ x hxU,
+    map_ideal_vanishingIdeal_closure_singleton_of_specializes hxU h]
+
+/-- At `x`, the stalk of the vanishing ideal of its closure is the maximal ideal of the local
+ring. -/
+@[simp]
+theorem stalkIdeal_vanishingIdeal_closure_singleton_self (x : X) :
+    (vanishingIdeal ⟨closure {x}, isClosed_closure⟩).stalkIdeal x =
+      IsLocalRing.maximalIdeal (X.presheaf.stalk x) := by
+  obtain ⟨_, ⟨U, hU, rfl⟩, hxU, -⟩ :=
+    X.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ x) isOpen_univ
+  rw [stalkIdeal_eq_map _ ⟨U, hU⟩ x hxU,
+    map_ideal_vanishingIdeal_closure_singleton_eq_maximalIdeal hxU]
+
+/-- At a point `x` outside the closure of `η`, the stalk of the ideal of `closure {η}` is the unit
+ideal. -/
+theorem stalkIdeal_vanishingIdeal_closure_singleton_of_not_specializes {x η : X} (h : ¬ η ⤳ x) :
+    (vanishingIdeal ⟨closure {η}, isClosed_closure⟩).stalkIdeal x = ⊤ := by
+  obtain ⟨_, ⟨U, hU, rfl⟩, hxU, -⟩ :=
+    X.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ x) isOpen_univ
+  rw [stalkIdeal_eq_map _ ⟨U, hU⟩ x hxU,
+    map_ideal_vanishingIdeal_closure_singleton_of_not_specializes hxU h]
+
 /-- A germ lies in the stalk ideal exactly when a denominator outside the point's prime
 clears it to a section in the affine ideal. -/
 theorem mem_stalkIdeal_iff (I : X.IdealSheafData) (U : X.affineOpens)
@@ -115,6 +154,16 @@ theorem mem_stalkIdeal_iff (I : X.IdealSheafData) (U : X.affineOpens)
 theorem stalkIdeal_mono {I J : X.IdealSheafData} (h : I ≤ J) (x : X) :
     I.stalkIdeal x ≤ J.stalkIdeal x :=
   Ideal.map_mono (h _)
+
+/-- Specializing from a point `x` to a generization `η` carries the stalk ideal at `x` onto the
+stalk ideal at `η`. -/
+@[simp]
+theorem map_stalkSpecializes_stalkIdeal (I : X.IdealSheafData) {x η : X} (h : η ⤳ x) :
+    (I.stalkIdeal x).map (X.presheaf.stalkSpecializes h).hom = I.stalkIdeal η := by
+  obtain ⟨_, ⟨U, hU, rfl⟩, hxU, -⟩ :=
+    X.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ x) isOpen_univ
+  rw [I.stalkIdeal_eq_map ⟨U, hU⟩ x hxU, I.stalkIdeal_eq_map ⟨U, hU⟩ η (h.mem_open U.isOpen hxU),
+    Ideal.map_map, ← CommRingCat.hom_comp, TopCat.Presheaf.germ_stalkSpecializes]
 
 /-- The zero ideal sheaf has zero stalk ideal. -/
 @[simp]
@@ -221,6 +270,38 @@ theorem le_iff_forall_stalkIdeal_le {I J : X.IdealSheafData} :
   rw [CommRingCat.hom_comp, ← Ideal.map_map, ← Ideal.map_map, ← stalkIdeal_eq_map,
     ← stalkIdeal_eq_map]
   exact Ideal.map_mono (h x)
+
+section Integral
+
+variable [IsIntegral X]
+
+/-- **On an integral scheme an ideal sheaf vanishes once one of its stalks does**, since every
+stalk ideal embeds in the stalk ideal at the generic point. -/
+@[simp]
+theorem stalkIdeal_eq_bot_iff {I : X.IdealSheafData} {x : X} : I.stalkIdeal x = ⊥ ↔ I = ⊥ := by
+  refine ⟨fun hx ↦ le_bot_iff.mp (le_iff_forall_stalkIdeal_le.mpr fun y a ha ↦ ?_),
+    fun h ↦ h ▸ stalkIdeal_bot x⟩
+  have hmem : (X.presheaf.stalkSpecializes (genericPoint_specializes y)).hom a ∈
+      I.stalkIdeal (genericPoint X) := by
+    rw [← I.map_stalkSpecializes_stalkIdeal (genericPoint_specializes y)]
+    exact Ideal.mem_map_of_mem _ ha
+  rw [← I.map_stalkSpecializes_stalkIdeal (genericPoint_specializes x), hx, Ideal.map_bot,
+    Ideal.mem_bot] at hmem
+  rw [stalkIdeal_bot, Ideal.mem_bot]
+  exact TauCeti.AlgebraicGeometry.Scheme.stalkSpecializes_injective _
+    (hmem.trans (map_zero _).symm)
+
+/-- On an integral scheme the stalk of a nonzero ideal sheaf at a point of coheight zero, where
+the local ring is a field, is the unit ideal. -/
+theorem stalkIdeal_eq_top_of_coheight_eq_zero {I : X.IdealSheafData} (hI : I ≠ ⊥) {x : X}
+    (hx : Order.coheight x = 0) : I.stalkIdeal x = ⊤ := by
+  have : Ring.KrullDimLE 0 (X.presheaf.stalk x) := krullDimLE_of_coheight_le (by simp [hx])
+  by_contra hne
+  have hbot : IsLocalRing.maximalIdeal (X.presheaf.stalk x) = ⊥ :=
+    (IsLocalRing.eq_maximalIdeal (Ideal.isMaximal_of_isPrime ⊥)).symm
+  exact hI (stalkIdeal_eq_bot_iff.mp (le_bot_iff.mp (hbot ▸ IsLocalRing.le_maximalIdeal hne)))
+
+end Integral
 
 end AlgebraicGeometry.Scheme.IdealSheafData
 
@@ -379,9 +460,7 @@ theorem one_le_stalkOrder_iff (I : X.IdealSheafData) (x : X) :
     1 ≤ I.stalkOrder x ↔ x ∈ I.support := by
   obtain ⟨U, hU, hxU, _⟩ := exists_isAffineOpen_mem_and_subset (X := X) (Opens.mem_top x)
   rw [I.stalkOrder_eq_orderAt ⟨U, hU⟩ x hxU, Ideal.one_le_orderAt_iff,
-    I.mem_support_iff_of_mem (U := ⟨U, hU⟩) hxU, Scheme.mem_zeroLocus_iff]
-  simp only [hU.mem_basicOpen_iff_notMem_primeIdealOf ⟨x, hxU⟩, not_not,
-    IsMemLE.le_iff_mem_imp_mem, SetLike.mem_coe]
+    I.mem_support_iff_ideal_le_primeIdealOf ⟨U, hU⟩ hxU]
 
 /-- A point lies in the support exactly when its stalk ideal is proper. -/
 theorem mem_support_iff_stalkIdeal_ne_top (I : X.IdealSheafData) (x : X) :

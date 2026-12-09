@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
+public import TauCeti.LinearAlgebra.Projection.Centralizer
 public import TauCeti.RingTheory.Idempotents.SquareRootOne
 
+import Mathlib.LinearAlgebra.Dimension.Free
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.LinearAlgebra.End.Basic
 
 /-!
@@ -37,9 +40,30 @@ identity.
   has no nonzero fixed vector exactly when it is `-1`.
 * `Module.End.hasEigenvalue_or_neg_of_involutive`: hence one of these eigenspaces is nonzero if
   `Y` is nontrivial, with no hypothesis on `2`.
+* `Module.End.finrank_eigenspace_eq_one_of_involutive_of_finrank_eq_two`: on a plane over a
+  field, every `μ`-eigenspace of an involution that is not a scalar is a line, in every
+  characteristic.
 * `Module.End.exists_apply_eq_one_and_apply_eq_neg_of_involutive`: over a field in which `2` is
   invertible, a nonzero functional `φ` with `φ ∘ g = -φ` takes the value `1` on the
   `-1`-eigenspace of `g`.
+* `Module.End.isIdempotentElem_halfOneAdd_of_involutive`: `½ (1 + g)` is idempotent for an
+  involution `g`.
+* `Module.End.range_halfOneAdd_of_involutive`, `Module.End.ker_halfOneAdd`: `½ (1 + g)` has range
+  the `1`-eigenspace and kernel the `-1`-eigenspace of `g`.
+* `Module.End.finrank_centralizer_of_involutive`,
+  `Module.End.finrank_centralizer_inf_ker_trace_of_involutive`: **the centralizer of an
+  involution.** If the `±1`-eigenspaces of an involution `g` of a finite-dimensional vector space
+  have dimensions `a` and `b`, the endomorphisms commuting with `g` form a space of dimension
+  `a ^ 2 + b ^ 2`, and those of trace zero a space of dimension `a ^ 2 + b ^ 2 - 1`.
+
+The last two are the archimedean local counts of Galois deformation theory: for a Galois
+representation `V` of a number field and a real place with complex conjugation `c`, they compute
+`h⁰(⟨c⟩, ad V)` and `h⁰(⟨c⟩, ad⁰ V)`.
+
+## References
+
+* F. Calegari and D. Geraghty, *Modularity lifting beyond the Taylor–Wiles method*, Invent. Math.
+  211 (2018), §8.4.
 -/
 
 public section
@@ -147,6 +171,22 @@ theorem hasEigenvalue_or_neg_of_involutive [Nontrivial Y] (hg : Function.Involut
   obtain ⟨y, hy⟩ := exists_ne (0 : Y)
   exact hasEigenvalue_of_hasEigenvector ⟨mem_eigenspace_iff.2 (by simp [hg']), hy⟩
 
+/-- **The eigenspaces of a two-dimensional involution that is not a scalar are lines.** For
+`μ * μ = 1`, the `μ`-eigenspace of an involution `g` of a plane is not `⊥`, since then `g = -μ • 1`
+(`Module.End.eq_neg_smul_one_of_eigenspace_eq_bot`), and not everything, since then `g = μ • 1`.
+This holds in every characteristic; in characteristic `2` the eigenvalues `1` and `-1` agree. -/
+theorem finrank_eigenspace_eq_one_of_involutive_of_finrank_eq_two {K : Type*} [Field K]
+    [Module K Y] {g : Module.End K Y} (hg : Function.Involutive g) (hY : finrank K Y = 2)
+    (hc : ∀ c : K, g ≠ c • 1) {μ : K} (hμ : μ * μ = 1) : finrank K (g.eigenspace μ) = 1 := by
+  have := Module.finite_of_finrank_eq_succ hY
+  have h0 : g.eigenspace μ ≠ ⊥ := fun hb ↦ hc _ (eq_neg_smul_one_of_eigenspace_eq_bot hg hμ hb)
+  have htop : g.eigenspace μ ≠ ⊤ := fun ht ↦ hc μ <| by
+    simpa only [eigenspace_def, LinearMap.ker_eq_top, sub_eq_zero,
+      Algebra.algebraMap_eq_smul_one] using ht
+  have hpos := mt Submodule.finrank_eq_zero.1 h0
+  have hlt := Submodule.finrank_lt htop
+  omega
+
 /-- Over a field in which `2` is invertible, a nonzero functional `φ` that an involution `g`
 negates (`φ ∘ g = -φ`) takes the value `1` at a vector `c` with `g c = -c`: project a vector on
 which `φ` is `1` onto the `-1`-eigenspace of `g`. -/
@@ -163,5 +203,59 @@ theorem exists_apply_eq_one_and_apply_eq_neg_of_involutive {K : Type*} [Field K]
     smul_eq_mul, invOf_eq_inv]
   field_simp
   ring
+
+section Centralizer
+
+variable {k Y : Type*} [CommRing k] [Invertible (2 : k)] [AddCommGroup Y] [Module k Y]
+  {g : Module.End k Y}
+
+/-- For an involution `g`, the endomorphism `½ (1 + g)` is idempotent: it is the projection onto
+the `1`-eigenspace of `g` along its `-1`-eigenspace. -/
+theorem isIdempotentElem_halfOneAdd_of_involutive (hg : Function.Involutive g) :
+    IsIdempotentElem (halfOneAdd k g) :=
+  isIdempotentElem_halfOneAdd k (LinearMap.ext fun y ↦ hg y)
+
+/-- The range of `½ (1 + g)` is the `1`-eigenspace of the involution `g`. -/
+theorem range_halfOneAdd_of_involutive (hg : Function.Involutive g) :
+    LinearMap.range (halfOneAdd k g) = g.eigenspace 1 := by
+  ext y
+  rw [LinearMap.IsIdempotentElem.mem_range_iff (isIdempotentElem_halfOneAdd_of_involutive hg),
+    mem_eigenspace_iff, one_smul, ← Module.End.smul_def, halfOneAdd_smul_eq_self_iff,
+    Module.End.smul_def]
+
+/-- The kernel of `½ (1 + g)` is the `-1`-eigenspace of `g`. -/
+@[simp]
+theorem ker_halfOneAdd : LinearMap.ker (halfOneAdd k g) = g.eigenspace (-1) := by
+  ext y
+  rw [LinearMap.mem_ker, mem_eigenspace_iff, neg_one_smul, ← Module.End.smul_def,
+    halfOneAdd_smul_eq_zero_iff, Module.End.smul_def]
+
+variable {K V : Type*} [Field K] [Invertible (2 : K)] [AddCommGroup V] [Module K V]
+  [FiniteDimensional K V] {g : Module.End K V}
+
+/-- **The centralizer of an involution.** If the `1`- and `-1`-eigenspaces of an involution `g`
+of a finite-dimensional vector space over a field of characteristic not `2` have dimensions `a`
+and `b`, the endomorphisms commuting with `g` form a space of dimension `a ^ 2 + b ^ 2`. -/
+theorem finrank_centralizer_of_involutive (hg : Function.Involutive g) :
+    finrank K (Subalgebra.centralizer K {g}) =
+      finrank K (g.eigenspace 1) ^ 2 + finrank K (g.eigenspace (-1)) ^ 2 := by
+  rw [← centralizer_halfOneAdd K, ← range_halfOneAdd_of_involutive hg, ← ker_halfOneAdd]
+  exact LinearMap.IsIdempotentElem.finrank_centralizer
+    (isIdempotentElem_halfOneAdd_of_involutive hg)
+
+/-- **The trace-zero centralizer of an involution.** If the `1`- and `-1`-eigenspaces of an
+involution `g` of a finite-dimensional vector space over a field of characteristic not `2` have
+dimensions `a` and `b`, the endomorphisms of trace zero commuting with `g` form a space of
+dimension `a ^ 2 + b ^ 2 - 1`. For a Galois representation and a complex conjugation `g` this is
+`h⁰(⟨g⟩, ad⁰)`. On the zero space both sides vanish. -/
+theorem finrank_centralizer_inf_ker_trace_of_involutive (hg : Function.Involutive g) :
+    finrank K ↥(Subalgebra.toSubmodule (Subalgebra.centralizer K {g}) ⊓
+        LinearMap.ker (LinearMap.trace K V)) =
+      finrank K (g.eigenspace 1) ^ 2 + finrank K (g.eigenspace (-1)) ^ 2 - 1 := by
+  rw [← centralizer_halfOneAdd K, ← range_halfOneAdd_of_involutive hg, ← ker_halfOneAdd]
+  exact LinearMap.IsIdempotentElem.finrank_centralizer_inf_ker_trace
+    (isIdempotentElem_halfOneAdd_of_involutive hg)
+
+end Centralizer
 
 end Module.End

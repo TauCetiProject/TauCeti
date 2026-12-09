@@ -202,6 +202,16 @@ theorem frobeniusEquiv_symm_teichmuller [PerfectRing R p] (r : R) :
       teichmuller p ((_root_.frobeniusEquiv R p).symm r) := by
   simp [frobeniusEquiv_symm_apply, map_teichmuller]
 
+/-- In characteristic `p`, the `k`-th iterate of `WittVector.frobenius` sends a Teichmüller
+representative `[r]` to `[r] ^ p ^ k`. -/
+@[simp]
+theorem iterate_frobenius_teichmuller (r : R) (k : ℕ) :
+    (frobenius (p := p) (R := R)^[k]) (teichmuller p r) = teichmuller p r ^ p ^ k := by
+  induction k with
+  | zero => simp
+  | succ n ih =>
+    rw [Function.iterate_succ_apply', ih, map_pow, frobenius_teichmuller, ← pow_mul, ← pow_succ']
+
 -- The next two lemmas are not `@[simp]`: simp first rewrites `(frobeniusEquiv p R).symm` to
 -- `map (_root_.frobeniusEquiv R p).symm` by `WittVector.frobeniusEquiv_symm_apply`.
 
@@ -286,6 +296,20 @@ theorem coeff_zero_eq_zero_iff_p_dvd (p : ℕ) [Fact p.Prime] {A : Type*} [CommR
   · subst hy
     rw [mul_comm (p : WittVector p A)]
     exact mul_charP_coeff_zero y
+
+/-- In characteristic `p` with surjective Frobenius, if the zeroth Witt coordinate of `w : 𝕎 A`
+divides `s : A`, then `[s] ∈ (p, w)` in `𝕎 A`. -/
+theorem teichmuller_mem_span_natCast_of_coeff_zero_dvd {p : ℕ} [Fact p.Prime] {A : Type*}
+    [CommRing A] [CharP A p] (hfrob : Function.Surjective (_root_.frobenius A p))
+    {w : WittVector p A} {s : A} (h : w.coeff 0 ∣ s) :
+    teichmuller p s ∈ Ideal.span {(p : WittVector p A), w} := by
+  obtain ⟨c, rfl⟩ := h
+  have hzero : (teichmuller p (w.coeff 0 * c) - w * teichmuller p c).coeff 0 = 0 := by
+    rw [← constantCoeff_apply]
+    simp [map_sub, map_mul, constantCoeff_apply]
+  obtain ⟨q, hq⟩ := (coeff_zero_eq_zero_iff_p_dvd p hfrob _).mp hzero
+  refine Ideal.mem_span_pair.mpr ⟨q, teichmuller p c, ?_⟩
+  linear_combination -hq
 
 end WittVector
 

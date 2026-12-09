@@ -42,6 +42,9 @@ all of which a construction transporting a group of matrices along a change of s
 * `Matrix.GeneralLinearGroup.map_iterate`: iterating `map σ` equals `map (σ ^ l)`.
 * `Matrix.GeneralLinearGroup.coe_map_inv_mulVec_map_mulVec`: after change of scalars, `g⁻¹`
   undoes `g` on vectors.
+* `Matrix.inv_mulVec_mulVec_comp`: for any invertible matrix `U : (Matrix ι ι K)ˣ` satisfying
+  `M * U.val.map φ = U.val`, left multiplication by `U⁻¹` intertwines `y ↦ M *ᵥ (φ ∘ y)` with
+  `y ↦ φ ∘ y`.
 * `Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff`: the kernel of reduction modulo an ideal
   `I` consists of the matrices congruent to the identity matrix entrywise modulo `I`.
 * `Matrix.GeneralLinearGroup.scalar_mem_ker_map_quotientMk_iff`: a scalar matrix lies in this kernel
@@ -192,6 +195,21 @@ theorem coe_map_inv_mulVec_map_mulVec (f : R →+* S) (g : GL n R) (v : n → S)
     g.val⁻¹.map f *ᵥ (g.val.map f *ᵥ v) = v := by
   rw [Matrix.mulVec_mulVec, coe_map_inv_mul_map, Matrix.one_mulVec]
 
+/-- If `U : (Matrix ι ι K)ˣ` satisfies `M * U.val.map φ = U.val`, then left multiplication by `U⁻¹`
+intertwines `y ↦ M *ᵥ (φ ∘ y)` with `y ↦ φ ∘ y`. -/
+theorem _root_.Matrix.inv_mulVec_mulVec_comp {ι K : Type*} [Fintype ι] [DecidableEq ι] [Semiring K]
+    (U : (Matrix ι ι K)ˣ) {M : Matrix ι ι K} {φ : K →+* K}
+    (hinv : M * U.val.map φ = U.val) (y : ι → K) :
+    (↑U⁻¹ : Matrix ι ι K) *ᵥ (M *ᵥ (φ ∘ y)) = φ ∘ ((↑U⁻¹ : Matrix ι ι K) *ᵥ y) := by
+  have hy : y = U.val *ᵥ ((↑U⁻¹ : Matrix ι ι K) *ᵥ y) := by
+    rw [Matrix.mulVec_mulVec, Units.mul_inv, Matrix.one_mulVec]
+  conv_lhs => rw [hy]
+  have hmap : φ ∘ (U.val *ᵥ ((↑U⁻¹ : Matrix ι ι K) *ᵥ y)) =
+      U.val.map φ *ᵥ (φ ∘ ((↑U⁻¹ : Matrix ι ι K) *ᵥ y)) :=
+    funext (φ.map_mulVec U.val _)
+  rw [hmap, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, Matrix.mul_assoc, hinv, Units.inv_mul,
+    Matrix.one_mulVec]
+
 /-- The kernel of reduction `GL n R → GL n (R ⧸ I)`, the principal congruence level of `I`,
 consists of the matrices congruent to the identity matrix entrywise modulo `I`. -/
 theorem mem_ker_map_quotientMk_iff (I : Ideal R) {g : GL n R} :
@@ -277,6 +295,11 @@ theorem map_iterate (σ : R →+* R) (l : ℕ) (g : GL n R) :
     rw [Function.iterate_succ_apply', ih, ← MonoidHom.comp_apply, ← map_comp, ← RingHom.mul_def,
       ← pow_succ']
 
+/-- Coercion to `S` of the determinant of `Matrix.GeneralLinearGroup.map f x` is `f (x.det : R)`. -/
+theorem val_det_map {S : Type*} [CommRing S] (f : R →+* S) (x : GL n R) :
+    ((map f x).det : S) = f (x.det : R) := by
+  simpa [Units.coe_map] using congrArg Units.val (Matrix.GeneralLinearGroup.map_det f x)
+
 end Matrix.GeneralLinearGroup
 
 namespace TauCeti
@@ -325,6 +348,14 @@ theorem toMonoidHom_glMapMulAut (g : G) :
     (glMapMulAut n R G g : GL n R →* GL n R) =
       GeneralLinearGroup.map (MulSemiringAction.toRingHom G R g) :=
   (rfl)
+
+/-- Coercion to `R` of the determinant of `glMapMulAut n R G g x` is `g • (x.det : R)`. -/
+theorem val_det_glMapMulAut (g : G) (x : GL n R) :
+    ((glMapMulAut n R G g x).det : R) = g • (x.det : R) := by
+  have h : glMapMulAut n R G g x =
+      GeneralLinearGroup.map (MulSemiringAction.toRingHom G R g) x :=
+    DFunLike.congr_fun (toMonoidHom_glMapMulAut (n := n) (R := R) (G := G) g) x
+  rw [h, Matrix.GeneralLinearGroup.val_det_map, MulSemiringAction.toRingHom_apply]
 
 end MulSemiringAction
 
