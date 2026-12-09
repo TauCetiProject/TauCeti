@@ -9,7 +9,9 @@ public import Mathlib.Topology.MetricSpace.Cover
 public import TauCeti.Probability.LittlewoodOfford.GeneratorSelection
 public import TauCeti.Probability.LittlewoodOfford.Rounding
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Combinatorics.Additive.WeakElement
+import TauCeti.NumberTheory.Zsqrtd.GaussianInt
 import TauCeti.Topology.MetricSpace.CoveringNumbers
 
 /-!
@@ -48,14 +50,20 @@ so rescaling a `24`-net of these lattice vectors by `β / 25` gives a `β`-net, 
 points, of the weight vectors `v` with `‖vᵢ‖ ≤ 1` and `p_{β,x}(v) ≥ p`. These statements hold for
 fixed `n` and arbitrary parameters.
 
-Choosing the parameters as powers of `n` gives Theorem 3.2 itself: for `0 < ε ≤ 1`, `δ > 0`,
-`β ≥ exp (-n ^ (ε / 2))` and `p ≥ n ^ (-A)`, the weight vectors `v` with `‖vᵢ‖ ≤ 1` and
-`p_{β,x}(v) ≥ p` have a `β`-net of at most `n ^ ((ε - 1 / 2) n) / p ^ n + exp (δ n)` points for
-all large `n`. Here the truncation level is `T = 2 · 101² κ n ^ (A' + 1)` with `A' = max A 0`, the
-rank cap is `d = ⌈48 (A' + 1) / ε⌉`, the progressions have dimensions `k = ⌊n ^ (1 / 2 - ε / 3)⌋₊`
-and the threshold for weak elements is `l = n ^ (ε / 24)`. The generators and the at most `d k²`
-exceptional coordinates then contribute a factor `exp (O(n ^ (1 - ε / 6)))`, and the Lemma 9.1
-bound is `1 + O(n ^ (13 ε / 24 - 1 / 2) / p)` per weak coordinate.
+All nets of weight vectors here are for the sup distance on `ι → ℂ`, the product metric of
+Mathlib: every vector is within `β` of a net point in each coordinate. Tao and Vu's nets are
+Euclidean, and a sup-distance `β`-net is only a Euclidean `β √n`-net. Their Euclidean `β`-net
+cannot be recovered by shrinking `β`, since `β` is also the radius in `p_{β,x}(v) ≥ p`.
+
+Choosing the parameters as powers of `n` gives Theorem 3.2 itself, with the net for the sup
+distance: for `0 < ε ≤ 1`, `δ > 0`, `β ≥ exp (-n ^ (ε / 2))` and `p ≥ n ^ (-A)`, the weight
+vectors `v` with `‖vᵢ‖ ≤ 1` and `p_{β,x}(v) ≥ p` have a `β`-net for the sup distance of at most
+`n ^ ((ε - 1 / 2) n) / p ^ n + exp (δ n)` points for all large `n`. Here the truncation level is
+`T = 2 · 101² κ n ^ (A' + 1)` with `A' = max A 0`, the rank cap is `d = ⌈48 (A' + 1) / ε⌉`, the
+progressions have dimensions `k = ⌊n ^ (1 / 2 - ε / 3)⌋₊` and the threshold for weak elements is
+`l = n ^ (ε / 24)`. The generators and the at most `d k²` exceptional coordinates then contribute
+a factor `exp (O(n ^ (1 - ε / 6)))`, and the Lemma 9.1 bound is
+`1 + O(n ^ (13 ε / 24 - 1 / 2) / p)` per weak coordinate.
 
 ## Main results
 
@@ -77,7 +85,8 @@ bound is `1 + O(n ^ (13 ε / 24 - 1 / 2) / p)` per weak coordinate.
   Littlewood–Offord theorem. For a law constant `κ`, `0 < ε ≤ 1`, `δ > 0` and `A ∈ ℝ`, for all
   large `n`, every probability law with `κ`-controlled second moment, every
   `β ≥ exp (-n ^ (ε / 2))` and every `p ≥ n ^ (-A)`, the weight vectors `v` with `‖vᵢ‖ ≤ 1` and
-  `p_{β,x}(v) ≥ p` have a `β`-net of at most `n ^ ((ε - 1 / 2) n) / p ^ n + exp (δ n)` points.
+  `p_{β,x}(v) ≥ p` have a `β`-net for the sup distance on `ι → ℂ` of at most
+  `n ^ ((ε - 1 / 2) n) / p ^ n + exp (δ n)` points.
 
 ## Implementation notes
 
@@ -279,49 +288,6 @@ theorem HasControlledSecondMoment.exists_finset_isCover_setOf_le_smallBallProb {
 section Asymptotic
 
 open Filter
-
-/-- For exponents `a < b` and any constant `c`, eventually `c n ^ a ≤ n ^ b`. -/
-private theorem eventually_mul_rpow_le_rpow (c : ℝ) {a b : ℝ} (hab : a < b) :
-    ∀ᶠ n : ℕ in atTop, c * (n : ℝ) ^ a ≤ (n : ℝ) ^ b := by
-  have h := (tendsto_rpow_atTop (sub_pos.2 hab)).comp tendsto_natCast_atTop_atTop
-  filter_upwards [h.eventually_ge_atTop c, eventually_gt_atTop 0] with n hn hn0
-  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn0
-  calc c * (n : ℝ) ^ a ≤ (n : ℝ) ^ (b - a) * n ^ a := by
-        gcongr
-        exact hn
-    _ = (n : ℝ) ^ b := by rw [← rpow_add hn', sub_add_cancel]
-
-/-- The points `h g` of the Gaussian lattice of mesh `h > 0` in the closed disc of radius `R ≥ 0`
-lie in a set of at most `(2 R / h + 3)²` points. -/
-private theorem exists_finset_gaussianInt_card_le {h : ℝ} (hh : 0 < h) {R : ℝ} (hR : 0 ≤ R) :
-    ∃ G : Finset ℂ, (∀ g : GaussianInt, ‖h * (g : ℂ)‖ ≤ R → h * (g : ℂ) ∈ G) ∧
-      (#G : ℝ) ≤ (2 * (R / h) + 3) ^ 2 := by
-  classical
-  set M : ℕ := ⌈R / h⌉₊
-  refine ⟨((Icc (-(M : ℤ)) M) ×ˢ (Icc (-(M : ℤ)) M)).image
-    fun z ↦ h * ((z.1 : ℂ) + z.2 * Complex.I), fun g hg ↦ ?_, ?_⟩
-  · have hgR : ‖(g : ℂ)‖ ≤ R / h := by
-      rw [le_div_iff₀ hh, mul_comm]
-      simpa [norm_mul, abs_of_pos hh] using hg
-    have hb (x : ℤ) (hx : |(x : ℝ)| ≤ ‖(g : ℂ)‖) : x ∈ Icc (-(M : ℤ)) M := by
-      have : |(x : ℝ)| ≤ M := hx.trans (hgR.trans (Nat.le_ceil _))
-      rw [mem_Icc, ← abs_le]
-      exact_mod_cast this
-    refine mem_image.2 ⟨(g.re, g.im), mem_product.2 ⟨hb _ ?_, hb _ ?_⟩, by
-      rw [GaussianInt.toComplex_def]⟩
-    · simpa using Complex.abs_re_le_norm (g : ℂ)
-    · simpa using Complex.abs_im_le_norm (g : ℂ)
-  · have hM : (M : ℝ) ≤ R / h + 1 := (Nat.ceil_lt_add_one (div_nonneg hR hh.le)).le
-    calc (#_ : ℝ) ≤ #((Icc (-(M : ℤ)) M) ×ˢ (Icc (-(M : ℤ)) M)) := by
-          exact_mod_cast card_image_le
-      _ = (2 * M + 1) ^ 2 := by
-          rw [card_product, Int.card_Icc, sub_neg_eq_add]
-          push_cast
-          rw [show (M : ℤ) + 1 + M = ((2 * M + 1 : ℕ) : ℤ) by push_cast; ring, Int.toNat_natCast]
-          push_cast
-          ring
-      _ ≤ (2 * (R / h) + 3) ^ 2 := pow_le_pow_left₀ (by positivity) (by linarith) 2
-
 
 /-- The count of `exists_finset_isCover_setOf_le_concentrationProb` for `n ≥ 1` weights, a weight
 set of `g ≥ 1` points and a Lemma 9.1 bound `a ≥ 1`: lists of fewer than `d` generators number at
@@ -528,17 +494,14 @@ private theorem mul_rpow_lt_div {ε A' ε' C N₀ p x : ℝ} {d : ℕ} (hε : 0 
 
 /-- The final count in Tao and Vu's Theorem 3.2 for a fixed number `n ≥ 1` of weights: if `s` is
 at most `J ⌊1 + X⌋₊ ^ n`, where `J = d (d k² + 1) (n g) ^ (d k²) g ^ d` counts the generators and
-exceptional coordinates and `X` is the Lemma 9.1 bound, then `s ≤ n ^ ((ε - 1 / 2) n) / p ^ n +
-exp (δ n)`, given the inequalities between powers of `n` that hold for large `n`. -/
-private theorem le_rpow_div_pow_add_exp_of_le_mul_floor_pow {ε δ κ A' c' c₁ p s g : ℝ}
-    {d n k : ℕ} (hδ : 0 < δ) (hp : 0 < p) (hn1 : 1 ≤ n) (hc₁ : 0 ≤ c₁)
-    (hc' : ∀ {n k : ℕ} {g : ℝ}, 1 ≤ n → (k : ℝ) ≤ (n : ℝ) ^ (1 / 2 - ε / 3) → 0 ≤ g →
-      g ≤ ((200 * 101 ^ 2 * κ + 5) * (n : ℝ) ^ (A' + 2) * rexp ((n : ℝ) ^ (ε / 2))) ^ 2 →
-      d * (d * k ^ 2 + 1) * (n * g) ^ (d * k ^ 2) * g ^ d ≤
-        rexp (c' * (n : ℝ) ^ (1 - ε / 6)))
-    (hk : (k : ℝ) ≤ (n : ℝ) ^ (1 / 2 - ε / 3)) (hk1 : (n : ℝ) ^ (1 / 2 - ε / 3) < k + 1)
-    (hg0 : 0 ≤ g)
-    (hg : g ≤ ((200 * 101 ^ 2 * κ + 5) * (n : ℝ) ^ (A' + 2) * rexp ((n : ℝ) ^ (ε / 2))) ^ 2)
+exceptional coordinates and `X` is the Lemma 9.1 bound, and `J ≤ exp (c' n ^ (1 - ε / 6))`, then
+`s ≤ n ^ ((ε - 1 / 2) n) / p ^ n + exp (δ n)`, given the inequalities between powers of `n` that
+hold for large `n`. -/
+private theorem le_rpow_div_pow_add_exp_of_le_mul_floor_pow {ε δ c' c₁ p s g : ℝ}
+    {d n k : ℕ} (hδ : 0 < δ) (hp : 0 < p) (hn1 : 1 ≤ n) (hc₁ : 0 ≤ c₁) (hg0 : 0 ≤ g)
+    (hJ : (d : ℝ) * (d * k ^ 2 + 1) * (n * g) ^ (d * k ^ 2) * g ^ d ≤
+      rexp (c' * (n : ℝ) ^ (1 - ε / 6)))
+    (hk1 : (n : ℝ) ^ (1 / 2 - ε / 3) < k + 1)
     (hjunk : 2 * c' / δ * (n : ℝ) ^ (1 - ε / 6) ≤ n)
     (hmain : rexp (δ / 2) * (2 / δ + 1) *
       ((2 * 4 ^ 3 * 21 ^ 2 * 11 ^ d * (2 * 24 ^ d * 17 ^ 2) ^ 4) * c₁) *
@@ -557,7 +520,7 @@ private theorem le_rpow_div_pow_add_exp_of_le_mul_floor_pow {ε δ κ A' c' c₁
   -- The generators and exceptional coordinates number at most `exp (δ n / 2)`.
   have hJδ : (d : ℝ) * (d * k ^ 2 + 1) * (n * g) ^ (d * k ^ 2) * g ^ d ≤
       rexp (δ / 2 * n) := by
-    refine (hc' hn1 hk hg0 hg).trans (exp_le_exp.2 ?_)
+    refine hJ.trans (exp_le_exp.2 ?_)
     have key (a b : ℝ) : a * b = δ / 2 * (2 * a / δ * b) := by field_simp
     rw [key c']
     exact mul_le_mul_of_nonneg_left hjunk (half_pos hδ).le
@@ -565,8 +528,9 @@ private theorem le_rpow_div_pow_add_exp_of_le_mul_floor_pow {ε δ κ A' c' c₁
   have hXle : X ≤ K * c₁ * (n : ℝ) ^ (13 * ε / 24 - 1 / 2) / p := by
     have hl4 : l ^ 4 = (n : ℝ) ^ (ε / 6) := by
       rw [← rpow_natCast, ← rpow_mul hx0.le]
-      norm_num
-      ring_nf
+      congr 1
+      push_cast
+      ring
     calc X = K * c₁ * ((n : ℝ) ^ (ε / 6) * (n : ℝ) ^ (ε / 24)) / p / (2 * k + 1) := by
           rw [hXdef, ← hl4, hKdef]
           ring
@@ -623,7 +587,7 @@ private theorem exists_truncation_lattice {κ ε A' p : ℝ} {n : ℕ} {β : ℝ
   have hβ0 : 0 < β := by
     have := (exp_pos (-(n : ℝ) ^ (ε / 2))).trans_le hβ
     exact_mod_cast this
-  obtain ⟨G, hG, hGcard⟩ := exists_finset_gaussianInt_card_le hh (R := 25 / β + h) (by positivity)
+  obtain ⟨G, hG, hGcard⟩ := GaussianInt.exists_finset_card_le_of_norm_le hh.le (25 / β + h)
   refine ⟨T, h, hκT, hh, hTh.le, hpT, G, hG, ?_⟩
   refine hGcard.trans (pow_le_pow_left₀ (by positivity) ?_ 2)
   have hβinv : (β : ℝ)⁻¹ ≤ rexp ((n : ℝ) ^ (ε / 2)) := by
@@ -723,8 +687,8 @@ private theorem exists_finset_isCover_card_le_of_le {ι : Type u} [Fintype ι]
   have hSR : (#S : ℝ) ≤ (d : ℝ) * (d * k ^ 2 + 1) * (n * (#G : ℝ)) ^ (d * k ^ 2) *
       (#G : ℝ) ^ d * ((⌊1 + X⌋₊ : ℕ) : ℝ) ^ n := by
     exact_mod_cast (hScard.trans hT'card).trans (sum_pow_mul_sum_choose_le hn1 hG1 ha1)
-  exact le_rpow_div_pow_add_exp_of_le_mul_floor_pow hδ hp0 hn1 (by positivity) hc' hk hk1
-    (by positivity) hGle hjunk hmain hSR
+  exact le_rpow_div_pow_add_exp_of_le_mul_floor_pow hδ hp0 hn1 (by positivity) (by positivity)
+    (hc' hn1 hk (by positivity) hGle) hk1 hjunk hmain hSR
 
 /-- **The inverse Littlewood–Offord theorem** (Tao–Vu, Theorem 3.2). Fix a law constant `κ`,
 exponents `0 < ε ≤ 1` and `δ > 0`, and `A ∈ ℝ`. For all large `n` the following holds for `n`
@@ -732,7 +696,11 @@ weights, every probability law `ν` on `ℂ` with `κ`-controlled second moment,
 `β ≥ exp (-n ^ (ε / 2))` and every `p ≥ n ^ (-A)`: the weight vectors `v` with `‖vᵢ‖ ≤ 1` for
 every `i` (in particular the unit vectors) and small ball probability `p_{β,x}(v) ≥ p` have a
 `β`-net of at most `n ^ ((ε - 1 / 2) n) / p ^ n + exp (δ n)` points. Since `δ > 0` is arbitrary,
-the second term is Tao and Vu's `exp (o(n))`. -/
+the second term is Tao and Vu's `exp (o(n))`.
+
+The net is for the sup distance on `ι → ℂ` (`IsCover` in the product metric), so every such `v`
+has a net point `s` with `‖vᵢ - sᵢ‖ ≤ β` for every `i`. This is only a Euclidean `β √n`-net,
+weaker than Tao and Vu's Euclidean `β`-net. -/
 theorem eventually_exists_finset_isCover_setOf_le_smallBallProb (κ : ℝ) {ε : ℝ} (hε : 0 < ε)
     (hε₁ : ε ≤ 1) {δ : ℝ} (hδ : 0 < δ) (A : ℝ) :
     ∀ᶠ n : ℕ in atTop, ∀ {ι : Type u} [Fintype ι], Fintype.card ι = n →
@@ -758,14 +726,16 @@ theorem eventually_exists_finset_isCover_setOf_le_smallBallProb (κ : ℝ) {ε :
   obtain ⟨c', hc'⟩ := exists_mul_pow_le_exp hε hε₁ (c := 200 * 101 ^ 2 * κ + 5) (by positivity)
     (b := A' + 2) (by positivity) d
   filter_upwards [eventually_ge_atTop 1,
-    eventually_mul_rpow_le_rpow (8 * 24 ^ d * 17 ^ 2 + 1) (a := ε / 24) (b := 1 / 2 - ε / 3)
-      (by linarith),
-    eventually_mul_rpow_le_rpow (C * (2 * 101 ^ 2 * rexp π) + 1) (a := 0) (b := 1) one_pos,
-    eventually_mul_rpow_le_rpow (2 * c' / δ) (a := 1 - ε / 6) (b := 1) (by linarith),
-    eventually_mul_rpow_le_rpow (rexp (δ / 2) * (2 / δ + 1) *
-      ((2 * 4 ^ 3 * 21 ^ 2 * 11 ^ d * (2 * 24 ^ d * 17 ^ 2) ^ 4) *
-        (C * (2 * 101 ^ 2 * rexp π) + 1) ^ 2))
-      (a := 13 * ε / 24 - 1 / 2) (b := ε - 1 / 2) (by linarith)]
+    tendsto_natCast_atTop_atTop.eventually (eventually_const_mul_rpow_le_rpow (a := ε / 24)
+      (b := 1 / 2 - ε / 3) (by linarith) (8 * 24 ^ d * 17 ^ 2 + 1)),
+    tendsto_natCast_atTop_atTop.eventually (eventually_const_mul_rpow_le_rpow (a := 0) (b := 1)
+      one_pos (C * (2 * 101 ^ 2 * rexp π) + 1)),
+    tendsto_natCast_atTop_atTop.eventually (eventually_const_mul_rpow_le_rpow (a := 1 - ε / 6)
+      (b := 1) (by linarith) (2 * c' / δ)),
+    tendsto_natCast_atTop_atTop.eventually (eventually_const_mul_rpow_le_rpow
+      (a := 13 * ε / 24 - 1 / 2) (b := ε - 1 / 2) (by linarith) (rexp (δ / 2) * (2 / δ + 1) *
+        ((2 * 4 ^ 3 * 21 ^ 2 * 11 ^ d * (2 * 24 ^ d * 17 ^ 2) ^ 4) *
+          (C * (2 * 101 ^ 2 * rexp π) + 1) ^ 2)))]
     with n hn1 hlk hCn hjunk hmain ι _ hι ν _ hν β hβ p hp
   rw [rpow_zero, mul_one, rpow_one] at hCn
   rw [rpow_one] at hjunk
