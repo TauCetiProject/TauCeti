@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.CubicSection
 import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.WeierstrassModel
-import TauCeti.Analysis.SpecialFunctions.Elliptic.Uniformization
 
 /-!
 # Theta functions as polynomials in the translated coordinates
@@ -19,17 +18,19 @@ function `f` of degree `m` of `θ` has the normal form
 `f = θ ^ m (P₀(x) + y P₁(x))` off `-t + Λ`, with `2 deg P₀ ≤ m` and `2 deg P₁ + 3 ≤ m`
 
 (`PeriodPair.IsNormalizedPointed.exists_eq_translatedTheta_pow_mul_eval`), obtained by rewriting
-the spanning monomial sections `θ^a (σ²)^b G^c`, `c ≤ 1`, as `θ^m x^b y^c`. If `f` is even, then
+the spanning monomial sections `θ^a (σ²)^b G^c`, `c ≤ 1` (`PeriodPair.monomialSection`, with
+`σ = L.reducedSigma` and `G = L.cubicSection t a₁`), as `θ^m x^b y^c`. The set `-t + Λ` is the
+roadmap's `t + Λ`, as `2 t ∈ Λ`. If `f` is even, then
 `P₁ = 0` (`PeriodPair.IsNormalizedPointed.exists_eq_translatedTheta_pow_mul_eval_of_even`): `θ`
 and `x` are even and `y(z) - y(-z) = x'(z)`, so `x' P₁(x) = 0`; as `x'² = x (4x² + a₁² x + 4)`
 and `x` takes every value off `-t + Λ` (`PeriodPair.exists_translatedX_eq`), `P₁ = 0`.
 
 ## References
 
-* The statements follow `New.CMLattice.exists_eq_theta_pow_mul_eval`,
+* The statements and proofs follow `New.CMLattice.exists_eq_theta_pow_mul_eval`,
   `New.CMLattice.eq_zero_of_even_of_eq_theta_pow_mul_eval`,
   `New.CMLattice.exists_eq_theta_pow_mul_eval_of_even` and `New.CMLattice.exists_translatedX_eq`
-  in `Lib/CM/Integrality/IntegralSections.lean` of the folder `grh` of
+  in `grh/src/Lib/CM/Integrality/IntegralSections.lean` of
   https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207
   (Apache 2.0, Copyright 2026 Anthropic, PBC), generalized from `CMLattice d` to normalised
   pointed lattices.
@@ -40,13 +41,6 @@ public section
 open Polynomial
 
 namespace PeriodPair
-
-/-- The translated coordinate `x = L.translatedX t` takes every value at a point `z` with
-`z + t ∉ Λ`. -/
-theorem exists_translatedX_eq (L : PeriodPair) (t c : ℂ) :
-    ∃ z, z + t ∉ L.lattice ∧ L.translatedX t z = c := by
-  obtain ⟨w, hw, hw_eq⟩ := L.exists_weierstrassP_eq (c + ℘[L] t)
-  exact ⟨w - t, by simpa using hw, by simp [hw_eq]⟩
 
 namespace IsNormalizedPointed
 
@@ -86,7 +80,7 @@ theorem exists_eq_translatedTheta_pow_mul_eval (h : L.IsNormalizedPointed t a₁
     obtain ⟨P₀, P₁, hP₀, hP₁, hF⟩ := hf
     refine ⟨r • P₀, r • P₁, fun i hi ↦ hP₀ i fun h0 ↦ hi (by simp [h0]),
       fun i hi ↦ hP₁ i fun h0 ↦ hi (by simp [h0]), fun z hz ↦ ?_⟩
-    rw [Pi.smul_apply, hF z hz, eval_smul, eval_smul, smul_eq_mul, smul_eq_mul, smul_eq_mul]
+    simp only [Pi.smul_apply, hF z hz, eval_smul, smul_eq_mul]
     ring
 
 /-- If an even function `f` is `θ ^ m (P₀(x) + y P₁(x))` off `-t + Λ`, where
