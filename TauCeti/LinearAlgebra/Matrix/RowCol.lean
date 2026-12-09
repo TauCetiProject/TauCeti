@@ -78,10 +78,12 @@ theorem submatrix_succ_succAbove_of_vecCons {m R : Type*} (v : m → R) {p : ℕ
   cases c using Fin.cases <;> simp
 
 /-- Row selection preserves a matrix intertwining identity if the left multiplier has no
-entries between distinct row labels. The right multiplier need not preserve the labels. -/
-theorem mul_of_label_eq_of_label_mul {R m n ι : Type*} [NonUnitalNonAssocSemiring R]
-    [Fintype m] [Fintype n] (L : Matrix m m R) (Q : Matrix n n R)
-    (label : m → ι) (A B : ι → Matrix m n R)
+entries between distinct row labels and zero absorbs multiplication on the left. The right
+multiplier can be rectangular and need not preserve labels. -/
+theorem mul_of_label_eq_of_label_mul {R m n p ι : Type*} [AddCommMonoid R] [Mul R]
+    [Fintype m] [Fintype p] (L : Matrix m m R) (Q : Matrix p n R)
+    (label : m → ι) (A : ι → Matrix m n R) (B : ι → Matrix m p R)
+    (hzero : ∀ a : R, 0 * a = 0)
     (hL : ∀ i j, label i ≠ label j → L i j = 0) (h : ∀ t, L * A t = B t * Q) :
     L * of (fun i j ↦ A (label i) i j) = of (fun i j ↦ B (label i) i j) * Q := by
   refine Matrix.ext fun i j ↦ ?_
@@ -91,7 +93,7 @@ theorem mul_of_label_eq_of_label_mul {R m n ι : Type*} [NonUnitalNonAssocSemiri
       refine Finset.sum_congr rfl fun k _ ↦ ?_
       by_cases hk : label i = label k
       · rw [hk]
-      · simp [hL i k hk]
+      · simp only [hL i k hk, hzero]
     _ = (B (label i) * Q) i j := by rw [h]
     _ = (of (fun i j ↦ B (label i) i j) * Q) i j := by
       simp only [Matrix.mul_apply, of_apply]
