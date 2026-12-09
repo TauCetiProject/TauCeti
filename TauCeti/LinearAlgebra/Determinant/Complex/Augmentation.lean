@@ -38,6 +38,10 @@ points, this is the sign with which a curve through the points is counted.
   `Module.Ray.complexAugmentationSign_rayOfNeZero_eq_neg_one_iff`: the sign is read off any vector
   of the orientation.
 * `Module.Ray.complexAugmentationSign_neg`: the opposite orientation has the opposite sign.
+* `Module.Ray.complexAugmentationSign_map_detLineCongrKerCoker`,
+  `Module.Ray.complexAugmentationSign_map_detLineCongr`: the sign does not change when the
+  orientation is carried along isomorphisms of kernels and cokernels, or along a commuting square
+  of isomorphisms, compatible with the conditions.
 
 ## References
 
@@ -165,5 +169,57 @@ theorem complexAugmentationSign_neg [IsScalarTower ℝ ℂ V] {g : M →ₗ[ℝ]
       rfl
   · rw [complexAugmentationSign_of_not_bijective h, complexAugmentationSign_of_not_bijective h,
       neg_zero]
+
+section KerCoker
+
+variable {M' N' : Type*} [AddCommGroup M'] [Module ℝ M'] [AddCommGroup N'] [Module ℝ N']
+  {f' : M' →ₗ[ℝ] N'} {g : M →ₗ[ℝ] V} {g' : M' →ₗ[ℝ] V}
+
+/-- **The complex sign is invariant under isomorphisms of kernels and cokernels.** Let `e₁` and
+`e₂` be isomorphisms of the kernels and of the cokernels of `f` and `f'`, with `e₁` compatible with
+the conditions: `g' (e₁ k) = g k` on the kernel of `f`. Carrying an orientation of the
+determinant line of `f` to that of `f'` along them (`LinearMap.detLineCongrKerCoker`) does not
+change its complex sign. For instance, the complex sign of an orientation of the determinant line
+of an elliptic operator does not depend on the Sobolev scale on which the operator is realized. -/
+theorem complexAugmentationSign_map_detLineCongrKerCoker
+    (e₁ : LinearMap.ker f ≃ₗ[ℝ] LinearMap.ker f')
+    (e₂ : (N ⧸ LinearMap.range f) ≃ₗ[ℝ] N' ⧸ LinearMap.range f') (hg : ∀ k, g' (e₁ k) = g k)
+    (o : Module.Ray ℝ f.detLine) :
+    (Module.Ray.map (LinearMap.detLineCongrKerCoker e₁ e₂) o).complexAugmentationSign g' =
+      o.complexAugmentationSign g := by
+  have hfg := LinearMap.bijective_prod_iff_of_kerCokerEquiv e₁ e₂ hg
+  by_cases h : Function.Bijective (f.prod g)
+  · have h' := hfg.1 h
+    induction o using Module.Ray.ind with | h x hx => ?_
+    rw [Module.Ray.map_apply]
+    have hx' : LinearMap.detLineCongrKerCoker e₁ e₂ x ≠ 0 := (LinearEquiv.map_ne_zero_iff _).2 hx
+    -- Both signs are `±1`, and they are `1` together.
+    have key : (rayOfNeZero ℝ _ hx').complexAugmentationSign g' = 1 ↔
+        (rayOfNeZero ℝ x hx).complexAugmentationSign g = 1 := by
+      rw [complexAugmentationSign_rayOfNeZero_eq_one_iff h',
+        complexAugmentationSign_rayOfNeZero_eq_one_iff h,
+        LinearMap.detLineEquivOfBijectiveProd_detLineCongrKerCoker e₁ e₂ hg h h']
+    rcases complexAugmentationSign_eq_one_or_eq_neg_one h (rayOfNeZero ℝ x hx) with hs | hs <;>
+      rcases complexAugmentationSign_eq_one_or_eq_neg_one h' (rayOfNeZero ℝ _ hx') with ht | ht
+    · rw [hs, ht]
+    · exact absurd (key.2 hs) (by rw [ht]; decide)
+    · exact absurd (key.1 ht) (by rw [hs]; decide)
+    · rw [hs, ht]
+  · rw [complexAugmentationSign_of_not_bijective h,
+      complexAugmentationSign_of_not_bijective (mt hfg.2 h)]
+
+/-- **The complex sign is invariant under conjugation.** Transporting an orientation of the
+determinant line of `f` along a commuting square `f' ∘ e₁ = e₂ ∘ f` of isomorphisms
+(`LinearMap.detLineCongr`) does not change its complex sign, when the conditions correspond:
+`g' (e₁ m) = g m`. -/
+theorem complexAugmentationSign_map_detLineCongr (e₁ : M ≃ₗ[ℝ] M') (e₂ : N ≃ₗ[ℝ] N')
+    (h : f' ∘ₗ e₁.toLinearMap = e₂.toLinearMap ∘ₗ f) (hg : ∀ m, g' (e₁ m) = g m)
+    (o : Module.Ray ℝ f.detLine) :
+    (Module.Ray.map (f.detLineCongr e₁ e₂ h) o).complexAugmentationSign g' =
+      o.complexAugmentationSign g := by
+  rw [LinearMap.detLineCongr_eq_detLineCongrKerCoker]
+  exact complexAugmentationSign_map_detLineCongrKerCoker _ _ (fun k ↦ hg k) o
+
+end KerCoker
 
 end Module.Ray

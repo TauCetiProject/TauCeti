@@ -219,7 +219,8 @@ private theorem oneFormClass_mul_self (ω : Ω[S⁄R]) :
 private theorem oneFormClass_mem_cohomologyGrading (ω : Ω[S⁄R]) :
     oneFormClass p R S ω ∈ (isDGAlgebra R S).cohomologyGrading 1 := by
   obtain ⟨z, ⟨η, hη⟩, h⟩ := exists_oneFormClass_eq p R S ω
-  exact (isDGAlgebra R S).mem_cohomologyGrading.mpr ⟨z, hη ▸ ι_mem_grading_one η, h.symm⟩
+  exact (isDGAlgebra R S).mem_cohomologyGrading.mpr
+    ⟨z, hη ▸ ExteriorAlgebra.ι_mem_restrictScalarsIntegerGrading_one η, h.symm⟩
 
 /-- The Frobenius action `s • [ω] = [s ^ p ω]` of `S` on de Rham cohomology, as an algebra
 structure. -/
@@ -294,7 +295,8 @@ theorem inverseCartier_mem_cohomologyGrading {n : ℕ} {x : ExteriorAlgebra S Ω
   induction hx using Submodule.pow_induction_on_left' with
   | algebraMap a =>
     rw [inverseCartier_algebraMap, Nat.cast_zero]
-    exact (isDGAlgebra R S).mem_cohomologyGrading.mpr ⟨_, algebraMap_mem_grading_zero _, rfl⟩
+    exact (isDGAlgebra R S).mem_cohomologyGrading.mpr ⟨_,
+      ExteriorAlgebra.algebraMap_mem_restrictScalarsIntegerGrading_zero _, rfl⟩
   | add x y i _ _ hx hy => rw [map_add]; exact add_mem hx hy
   | mem_mul m hm i x _ hx =>
     obtain ⟨ω, rfl⟩ := hm
