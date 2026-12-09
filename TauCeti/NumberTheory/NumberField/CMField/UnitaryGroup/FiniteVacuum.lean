@@ -46,6 +46,8 @@ and `e_f` is defined. It is an instance of the abstract lattice vacuum
 * `TauCeti.WeilData.finiteDatum_apply`: `β_f(x, y) = ψ₀(½ y* x)`.
 * `TauCeti.WeilData.forall_finiteDatum_sq_eq_one_iff`: self-duality of `Ôⁿ` for `β_f²`.
 * `TauCeti.WeilData.isVacuum_finiteVacuum`: `e_f` is a vacuum for `β_f`.
+* `TauCeti.WeilData.finiteVacuum_sumElim_comp_symm`: `e_f` splits along a splitting
+  `n₁ ⊕ n₂ ≃ n` of the coordinates.
 
 ## Attribution
 
@@ -147,6 +149,26 @@ theorem finiteVacuum_of_mem {z : n → 𝔸ᶠ[E]} (hz : z ∈ piIntegralAdeles 
 theorem finiteVacuum_of_notMem {z : n → 𝔸ᶠ[E]} (hz : z ∉ piIntegralAdeles (𝓞 E) E n) :
     W.finiteVacuum n z = 0 :=
   Set.indicator_of_notMem hz _
+
+/-- The finite vacuum splits along a splitting of the coordinates. -/
+theorem finiteVacuum_sumElim_comp_symm {n₁ n₂ : Type*} [Fintype n₁] [Fintype n₂]
+    {e : n₁ ⊕ n₂ ≃ n} (z₁ : n₁ → 𝔸ᶠ[E]) (z₂ : n₂ → 𝔸ᶠ[E]) :
+    W.finiteVacuum n (Sum.elim z₁ z₂ ∘ e.symm) = W.finiteVacuum n₁ z₁ * W.finiteVacuum n₂ z₂ := by
+  have hiff : Sum.elim z₁ z₂ ∘ e.symm ∈ piIntegralAdeles (𝓞 E) E n ↔
+      z₁ ∈ piIntegralAdeles (𝓞 E) E n₁ ∧ z₂ ∈ piIntegralAdeles (𝓞 E) E n₂ := by
+    simp only [mem_piIntegralAdeles, ← e.forall_congr_right, Sum.forall, Function.comp_apply,
+      Equiv.symm_apply_apply, Sum.elim_inl, Sum.elim_inr]
+  by_cases h₁ : z₁ ∈ piIntegralAdeles (𝓞 E) E n₁
+  · by_cases h₂ : z₂ ∈ piIntegralAdeles (𝓞 E) E n₂
+    · rw [W.finiteVacuum_of_mem (hiff.2 ⟨h₁, h₂⟩), W.finiteVacuum_of_mem h₁,
+        W.finiteVacuum_of_mem h₂, semichar_apply, semichar_apply, semichar_apply,
+        ← e.sum_comp, Fintype.sum_sum_type]
+      simp only [Function.comp_apply, Equiv.symm_apply_apply, Sum.elim_inl, Sum.elim_inr,
+        mul_add, AddChar.map_add_eq_mul, Circle.coe_mul]
+    · rw [W.finiteVacuum_of_notMem (fun h ↦ h₂ (hiff.1 h).2), W.finiteVacuum_of_notMem h₂,
+        mul_zero]
+  · rw [W.finiteVacuum_of_notMem (fun h ↦ h₁ (hiff.1 h).1), W.finiteVacuum_of_notMem h₁,
+      zero_mul]
 
 variable [DecidableEq n] [MeasurableSpace (n → 𝔸ᶠ[E])] [OpensMeasurableSpace (n → 𝔸ᶠ[E])]
   [MeasurableAdd (n → 𝔸ᶠ[E])] {μ : Measure (n → 𝔸ᶠ[E])} [μ.IsAddLeftInvariant]

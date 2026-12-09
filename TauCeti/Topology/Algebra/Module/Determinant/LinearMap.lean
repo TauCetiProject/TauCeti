@@ -15,13 +15,15 @@ import TauCeti.LinearAlgebra.Determinant.IdSub
 The determinant of a continuous linear endomorphism is that of its underlying linear map, so the
 determinant identities for linear maps hold for continuous linear maps as well. This file records
 the factorization `det (1 - f ∘L f) = det (1 - f) * det (1 + f)`, from
-`1 - f ∘L f = (1 - f) ∘L (1 + f)` (`LinearMap.det_one_sub_comp_self`), and reads the
+`1 - f ∘L f = (1 - f) ∘L (1 + f)` (`LinearMap.det_one_sub_comp_self`), the divisibility of
+`det (1 - f ^ n)` by `det (1 - f)` (`LinearMap.det_one_sub_dvd_det_one_sub_pow`), and reads the
 determinants of `1 ∓ f` for an endomorphism `f` of `n → R` as those of the matrices
 `1 ∓ LinearMap.toMatrix' f`.
 
 ## Main results
 
 * `ContinuousLinearMap.det_one_sub_comp_self`: `det (1 - f ∘L f) = det (1 - f) * det (1 + f)`.
+* `ContinuousLinearMap.det_one_sub_dvd_det_one_sub_pow`: `det (1 - f)` divides `det (1 - f ^ n)`.
 * `ContinuousLinearMap.det_one_sub_eq_det_one_sub_toMatrix'`,
   `ContinuousLinearMap.det_one_add_eq_det_one_add_toMatrix'`: `det (1 ∓ f)` is the determinant
   of the matrix `1 ∓ LinearMap.toMatrix' f`.
@@ -42,6 +44,15 @@ theorem det_one_sub_comp_self {M : Type*} [TopologicalSpace M] [AddCommGroup M]
   rw [det, det, det, toLinearMap_sub, toLinearMap_sub, toLinearMap_add, toLinearMap_comp,
     toLinearMap_one]
   exact LinearMap.det_one_sub_comp_self (f : M →ₗ[R] M)
+
+/-- The determinant of `1 - f` divides that of `1 - f ^ n`. This is
+`LinearMap.det_one_sub_dvd_det_one_sub_pow` for the underlying linear map; in particular `1 - f`
+is nondegenerate when `1 - f ^ n` is. -/
+theorem det_one_sub_dvd_det_one_sub_pow {M : Type*} [TopologicalSpace M] [AddCommGroup M]
+    [IsTopologicalAddGroup M] [Module R M] (f : M →L[R] M) (n : ℕ) :
+    (1 - f).det ∣ (1 - f ^ n).det := by
+  rw [det, det, toLinearMap_sub, toLinearMap_sub, toLinearMap_pow, toLinearMap_one]
+  exact LinearMap.det_one_sub_dvd_det_one_sub_pow (f : M →ₗ[R] M) n
 
 section toMatrix'
 

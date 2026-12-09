@@ -38,6 +38,9 @@ The pointwise form for integrable functions uses Mathlib's
 * `TauCeti.Probability.tendsto_integral_cauchyPDFReal_smul`: convergence at each point of continuity
   of an integrable function.
 
+* `TauCeti.Probability.tendsto_integral_div_sub_sq_add_sq_smul`: the same convergence for the
+  unnormalized Poisson kernel `ε / ((t - x) ^ 2 + ε ^ 2)`, with limit `π g(x)`.
+
 * `TauCeti.Probability.tendstoUniformly_integral_mul_cauchyPDFReal_smul`: uniform convergence of
   the weighted Poisson integrals of a bounded uniformly continuous function.
 
@@ -88,6 +91,21 @@ theorem tendsto_integral_cauchyPDFReal_smul [CompleteSpace E] {g : ℝ → E}
     inv_one, sub_zero, div_one, mul_one, smul_eq_mul, Real.coe_toNNReal _ hpos.le]
   rw [← neg_sub t x, mul_neg, neg_sq, ← div_eq_inv_mul]
   ring
+
+/-- **The unnormalized Poisson kernel `ε / ((t - x)² + ε²)` is `π` times an approximate
+identity.** Integrating an integrable function against it tends to `π` times its value at a
+point of continuity as `ε → 0⁺`. -/
+theorem tendsto_integral_div_sub_sq_add_sq_smul [CompleteSpace E] {g : ℝ → E}
+    (hg : Integrable g) {x : ℝ} (hx : ContinuousAt g x) :
+    Tendsto (fun ε : ℝ ↦ ∫ t, (ε / ((t - x) ^ 2 + ε ^ 2)) • g t)
+      (𝓝[>] 0) (𝓝 (π • g x)) := by
+  refine ((tendsto_integral_cauchyPDFReal_smul hg hx).const_smul π).congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
+  rw [← integral_smul]
+  refine integral_congr_ae (.of_forall fun t ↦ ?_)
+  simp only [cauchyPDFReal_def, Real.coe_toNNReal _ hε.le, smul_smul]
+  congr 1
+  field_simp
 
 /-- Integrating a bounded continuous function against the Cauchy density of scale `γ` tends to
 its value at the origin as `γ → 0⁺`: the weak convergence of Cauchy laws to `δ₀`, read through
