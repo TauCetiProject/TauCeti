@@ -99,6 +99,7 @@ private theorem conj_minorProd [LinearOrder n] (col : J → Φ)
   ext i k
   simp [vars]
 
+open scoped ComplexOrder in
 /-- If a linear functional kills the unitary Cauchy–Binet kernels, it kills each product of
 minor polynomials in their expansion. -/
 private theorem minorProd_annihilated [Fintype n] [LinearOrder n] [DecidableEq n]
@@ -133,12 +134,8 @@ private theorem minorProd_annihilated [Fintype n] [LinearOrder n] [DecidableEq n
   have h := congrArg (fun Q ↦ l (MvPolynomial.map (starRingEnd ℂ) Q)) hP
   simp only [smul_eq_C_mul, map_zero, map_sum, map_mul, MvPolynomial.map_C, conj_minorProd] at h
   simp only [← smul_eq_C_mul, map_smul, smul_eq_mul] at h
-  have hnorm : ∑ s : J → Set.powersetCard n (Fintype.card p), ‖l (minorProd col s)‖ ^ 2 = 0 := by
-    have hre (z : ℂ) : (starRingEnd ℂ z * z).re = ‖z‖ ^ 2 := by
-      rw [Complex.conj_mul', ← Complex.ofReal_pow, Complex.ofReal_re]
-    simpa only [Complex.re_sum, hre, Complex.zero_re] using congrArg Complex.re h
-  exact fun s ↦ norm_eq_zero.mp <| eq_zero_of_pow_eq_zero <|
-    (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ sq_nonneg _).mp hnorm s (Finset.mem_univ _)
+  -- `h` is `star v ⬝ᵥ v = 0` for the coefficient vector `v`, which therefore vanishes.
+  exact congrFun ((dotProduct_star_self_eq_zero (v := fun s ↦ l (minorProd col s))).mp h)
 
 public section
 
