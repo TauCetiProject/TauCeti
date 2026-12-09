@@ -7,10 +7,12 @@ module
 
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.LinearAlgebra.Dimension.Constructions
+public import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.Prod
 public import TauCeti.LinearAlgebra.QuadraticForm.Radical
 public import TauCeti.LinearAlgebra.QuadraticForm.Representation
 import TauCeti.LinearAlgebra.QuadraticForm.Binary
+import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
 # Isometry classes of regular quadratic forms
@@ -72,6 +74,11 @@ rank is additive.
   rank is the rank-one class of its first weight plus the class of the remaining weights.
 * `TauCeti.RegularFormClass.mk_rankOne_inv`: `⟨a⁻¹⟩ ≅ ⟨a⟩`.
 * `TauCeti.RegularFormClass.mk_const`: the form `⟨a, …, a⟩` of rank `n` is `n • ⟨a⟩`.
+* `TauCeti.RegularFormClass.mk_snoc_const`: the form `⟨a, …, a, b⟩` with `n` copies of `a` is
+  `n • ⟨a⟩ + ⟨b⟩`.
+* `TauCeti.RegularFormClass.mk_binary`: the binary form `⟨a, b⟩` is `⟨a⟩ + ⟨b⟩`.
+* `TauCeti.RegularFormClass.mem_unitValueSet_of_mk_add_mk_eq`: if `⟨a⟩ + ⟨b⟩ = ⟨c⟩ + ⟨d⟩`, then
+  `⟨c, d⟩` represents `a`.
 * `TauCeti.RegularFormClass.induction_on_rankOne`: every class is a sum of rank-one classes.
 * `TauCeti.RegularFormClass.exists_eq_add_mk_rankOne` and
   `TauCeti.RegularFormClass.exists_eq_mk_binary_add`: a class of positive rank splits off a line,
@@ -310,24 +317,23 @@ theorem RegularFormPresentation.prod_append (p q : RegularFormPresentation K) :
     RegularFormPresentation.append_apply_natAdd] at h
   exact h
 
-/-- The value of an orthogonal product on the two halves of a concatenated coordinate vector. -/
-private theorem prod_apply_split {m n : ℕ} (w : Fin m → Kˣ) (v : Fin n → Kˣ)
-    (x : Fin (m + n) → K) :
-    ((presentedForm ⟨m, w⟩).prod (presentedForm ⟨n, v⟩))
-        (fun i => x (Fin.castAdd n i), fun j => x (Fin.natAdd m j)) =
-      presentedForm ⟨m + n, Fin.append w v⟩ x := by
-  rw [QuadraticMap.prod_apply, presentedForm_apply, presentedForm_apply, presentedForm_apply,
-    Fin.sum_univ_add]
-  simp
-
 /-- Concatenating the weight tuples presents the orthogonal sum of the two presented forms. -/
 def presentedFormAppendIsometryEquiv (p q : RegularFormPresentation K) :
     (presentedForm (RegularFormPresentation.append p q)).IsometryEquiv
       ((presentedForm p).prod (presentedForm q)) where
   toLinearEquiv :=
-    (LinearEquiv.funCongrLeft K K (finSumFinEquiv (m := p.1) (n := q.1))).trans
-      (LinearEquiv.sumArrowLequivProdArrow (Fin p.1) (Fin q.1) K K)
-  map_app' x := prod_apply_split p.2 q.2 x
+    (isometryEquivWeightedSumSquaresAppend (fun i ↦ (p.2 i : K))
+      (fun i ↦ (q.2 i : K))).toLinearEquiv
+  map_app' x := by
+    -- Coercing unit weights commutes with concatenation; the coordinate equivalence is unchanged.
+    have hw : (fun i ↦ Units.val (Fin.append p.2 q.2 i)) =
+        Fin.append (fun i ↦ (p.2 i : K)) (fun i ↦ (q.2 i : K)) :=
+      Fin.comp_append Units.val p.2 q.2
+    -- Only the source and target forms need transport along this equality of weights.
+    convert! (isometryEquivWeightedSumSquaresAppend (fun i ↦ (p.2 i : K))
+      (fun i ↦ (q.2 i : K))).map_app x using 1
+    simp only [presentedForm, RegularFormPresentation.append, hw]
+    rfl
 
 /-- The forward map of `TauCeti.presentedFormAppendIsometryEquiv` splits the coordinates into
 the two concatenated halves. -/
@@ -339,13 +345,8 @@ theorem presentedFormAppendIsometryEquiv_apply (p q : RegularFormPresentation K)
         (Fin.castAdd q.1 i)),
        fun j => x (Fin.cast (RegularFormPresentation.fst_append p q).symm
         (Fin.natAdd p.1 j))) := by
-  rcases p with ⟨m, w⟩
-  rcases q with ⟨n, v⟩
-  simp only [RegularFormPresentation.append] at x ⊢
-  -- Expose the composite linear equivalence so its coordinate projections can be computed.
-  change ((LinearEquiv.funCongrLeft K K finSumFinEquiv).trans
-    (LinearEquiv.sumArrowLequivProdArrow (Fin m) (Fin n) K K)) x = _
-  ext <;> rfl
+  convert! isometryEquivWeightedSumSquaresAppend_apply (fun i ↦ (p.2 i : K))
+    (fun i ↦ (q.2 i : K)) x using 1
 
 /-- The inverse map of `TauCeti.presentedFormAppendIsometryEquiv` concatenates the two coordinate
 tuples. -/
@@ -354,17 +355,9 @@ theorem presentedFormAppendIsometryEquiv_symm_apply (p q : RegularFormPresentati
     (x : (Fin p.1 → K) × (Fin q.1 → K)) :
     (presentedFormAppendIsometryEquiv p q).invFun x =
       Fin.append x.1 x.2 ∘ Fin.cast (RegularFormPresentation.fst_append p q) := by
-  rcases p with ⟨m, w⟩
-  rcases q with ⟨n, v⟩
-  simp only [RegularFormPresentation.append] at x ⊢
-  rcases x with ⟨x, y⟩
-  -- Expose the inverse composite linear equivalence so its coordinate projections can be computed.
-  change (((LinearEquiv.funCongrLeft K K finSumFinEquiv).trans
-    (LinearEquiv.sumArrowLequivProdArrow (Fin m) (Fin n) K K)).symm (x, y)) = _
-  funext i
-  refine Fin.addCases (fun j => ?_) (fun j => ?_) i <;>
-    simp [LinearEquiv.trans_symm, LinearEquiv.funCongrLeft_symm,
-      LinearEquiv.funCongrLeft_apply]
+  simpa [presentedFormAppendIsometryEquiv, RegularFormPresentation.append, Function.comp_def] using
+    isometryEquivWeightedSumSquaresAppend_symm_apply (fun i ↦ (p.2 i : K))
+      (fun i ↦ (q.2 i : K)) x.1 x.2
 
 /-- The form presented by a concatenation is isometric to the orthogonal sum of the two
 presented forms. -/
@@ -622,6 +615,34 @@ theorem RegularFormClass.mk_const (n : ℕ) (a : Kˣ) :
       (RegularFormPresentation.ext rfl fun i => i.elim0)
   | succ n ih => rw [RegularFormClass.mk_succ_eq_mk_rankOne_add, ih, succ_nsmul']
 
+/-- The diagonal form `⟨a, …, a, b⟩` with `n` copies of `a` is `n • ⟨a⟩ + ⟨b⟩`. -/
+theorem RegularFormClass.mk_snoc_const (n : ℕ) (a b : Kˣ) :
+    Quotient.mk (regularFormSetoid K) ⟨n + 1, Fin.snoc (fun _ : Fin n => a) b⟩ =
+      n • Quotient.mk (regularFormSetoid K) ⟨1, fun _ => a⟩ +
+        Quotient.mk (regularFormSetoid K) ⟨1, fun _ => b⟩ := by
+  rw [RegularFormClass.mk_succ, ← RegularFormClass.mk_const]
+  simp only [Fin.init_snoc, Fin.snoc_last]
+
+/-- The binary diagonal form `⟨a, b⟩` is the orthogonal sum of the lines `⟨a⟩` and `⟨b⟩`. -/
+theorem RegularFormClass.mk_binary (a b : Kˣ) :
+    Quotient.mk (regularFormSetoid K) ⟨2, ![a, b]⟩ =
+      Quotient.mk (regularFormSetoid K) ⟨1, fun _ => a⟩ +
+        Quotient.mk (regularFormSetoid K) ⟨1, fun _ => b⟩ := by
+  rw [RegularFormClass.mk_succ_eq_mk_rankOne_add]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.cons_val_fin_one]
+
+/-- If `⟨a⟩ + ⟨b⟩ = ⟨c⟩ + ⟨d⟩`, then the binary form `⟨c, d⟩` represents `a`. -/
+theorem RegularFormClass.mem_unitValueSet_of_mk_add_mk_eq {a b c d : Kˣ}
+    (h : Quotient.mk (regularFormSetoid K) ⟨1, fun _ => a⟩ +
+        Quotient.mk (regularFormSetoid K) ⟨1, fun _ => b⟩ =
+      Quotient.mk (regularFormSetoid K) ⟨1, fun _ => c⟩ +
+        Quotient.mk (regularFormSetoid K) ⟨1, fun _ => d⟩) :
+    a ∈ unitValueSet (weightedSumSquares K ![(c : K), d]) := by
+  rw [← mk_binary, ← mk_binary, mk_eq_mk_iff, presentedForm_two, presentedForm_two] at h
+  have hval := h.unitValueSet_eq
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at hval
+  exact hval ▸ mem_unitValueSet_binary_left a (b : K)
+
 /-- Every isometry class of regular forms is built from the zero class by adjoining rank-one
 classes one at a time. This is the induction principle behind every statement proved by
 diagonalizing and working one weight at a time. -/
@@ -665,14 +686,7 @@ theorem RegularFormClass.exists_eq_mk_binary_add {x : RegularFormClass K} (hx : 
     obtain ⟨n, w⟩ := p
     obtain ⟨n, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by simp at hx; omega⟩
     refine ⟨w 0, w 1, Quotient.mk _ ⟨n, fun i => w i.succ.succ⟩, by simp, ?_⟩
-    have h2 : (Quotient.mk (regularFormSetoid K) ⟨2, ![w 0, w 1]⟩ : RegularFormClass K) =
-        Quotient.mk _ ⟨1, fun _ => w 0⟩ + Quotient.mk _ ⟨1, fun _ => w 1⟩ := by
-      rw [mk_succ_eq_mk_rankOne_add]
-      congr 3
-      funext i
-      fin_cases i
-      rfl
-    rw [h2, add_assoc, mk_succ_eq_mk_rankOne_add w,
+    rw [mk_binary, add_assoc, mk_succ_eq_mk_rankOne_add w,
       mk_succ_eq_mk_rankOne_add (fun i : Fin (n + 1) => w i.succ)]
     rfl
 

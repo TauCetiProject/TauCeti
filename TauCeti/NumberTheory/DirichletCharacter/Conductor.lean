@@ -83,14 +83,7 @@ theorem IsPrimitive.eq_one_iff {R : Type*} [CommMonoidWithZero R] {n : ℕ} [NeZ
 theorem primitiveCharacter_eq_one_iff {R : Type*} [CommMonoidWithZero R] {n : ℕ}
     (χ : DirichletCharacter R n) :
     χ.primitiveCharacter = 1 ↔ χ = 1 := by
-  obtain rfl | _ := eq_zero_or_neZero n
-  · have hinj {d : ℕ} (hd : d ∣ 0) (hc : d = 0) : Function.Injective (changeLevel hd (R := R)) := by
-      subst hc
-      intro _ _ h
-      simpa only [changeLevel_self] using h
-    rw [← (hinj χ.conductor_dvd_level (conductor_eq_zero_iff_level_eq_zero.mpr rfl)).eq_iff,
-      χ.changeLevel_primitiveCharacter, map_one]
-  · exact χ.primitiveCharacter_isPrimitive.eq_one_iff.trans χ.eq_one_iff_conductor_eq_one.symm
+  simpa only [pow_one] using primitiveCharacter_pow_eq_one_iff χ 1
 
 /-- Any nonprincipal Dirichlet character at a nonzero level has conductor at least `3`. -/
 theorem three_le_conductor_of_ne_one {R : Type*} [CommMonoidWithZero R] {N : ℕ} [NeZero N]

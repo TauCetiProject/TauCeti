@@ -967,3 +967,19 @@ theorem range_fin_two {α : Type*} (u : Fin 2 → α) : Set.range u = {u 0, u 1}
   simp [Fin.exists_fin_two, eq_comm]
 
 end Fin
+
+namespace Fin
+
+/-- The weights that are `a` on the first `p + s` coordinates and `c` on the last one, as the
+concatenation of a constant block of length `p` and the weights of the same kind of length
+`s + 1`. -/
+theorem ite_lt_eq_append {K : Type*} (p s : ℕ) (a c : K) :
+    (fun i : Fin (p + s + 1) ↦ if (i : ℕ) < p + s then a else c) =
+      Fin.append (fun _ : Fin p ↦ a) (fun j : Fin (s + 1) ↦ if (j : ℕ) < s then a else c) := by
+  funext i
+  refine Fin.addCases (m := p) (n := s + 1) (fun j ↦ ?_) (fun j ↦ ?_) i
+  · rw [Fin.append_left, ite_eq_left (by simp; omega)]
+  · rw [Fin.append_right]
+    simp
+
+end Fin

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
+public import Mathlib.LinearAlgebra.QuadraticForm.Prod
 public import Mathlib.LinearAlgebra.QuadraticForm.Radical
 import Mathlib.Algebra.Regular.Pi
 import Mathlib.LinearAlgebra.Determinant
@@ -20,6 +21,9 @@ This file provides general infrastructure for diagonal quadratic forms expressed
 of squares.
 
 ## Main results
+
+* `TauCeti.isometryEquivWeightedSumSquaresAppend`: concatenated weights split into an orthogonal
+  product, with forward and inverse coordinate formulas.
 
 * `QuadraticMap.weightedSumSquares_eq_of_smul_one_eq`: a diagonal form depends on its weights only
   through their action on `1`.
@@ -40,6 +44,12 @@ of squares.
   (`QuadraticMap.nondegenerate_weightedSumSquares_one_neg`,
   `QuadraticMap.nondegenerate_weightedSumSquares_neg_self_mul`,
   `QuadraticMap.nondegenerate_weightedSumSquares_one_self_neg`).
+* `QuadraticMap.weightedSumSquares_sumElim_apply`: a diagonal form indexed by a sum type is the
+  sum of the diagonal forms of the two blocks.
+* `QuadraticMap.weightedSumSquares_mul_left_apply`: multiplying the weights by `c` multiplies the
+  values by `c`.
+* `QuadraticMap.map_weightedSumSquares`: a ring homomorphism carries a diagonal form to the
+  diagonal form with the image weights.
 * `QuadraticMap.weightedSumSquares_units`: unit weights may be replaced by the scalars they name.
 * `QuadraticMap.smul_weightedSumSquares` and `QuadraticMap.neg_weightedSumSquares`: scaling or
   negating a diagonal form scales or negates its weights.
@@ -232,6 +242,26 @@ theorem _root_.QuadraticForm.equivalent_weightedSumSquares_of_comp_eq
   exact ⟨(QuadraticForm.isometryEquivWeightedSumSquaresReindex w e).symm⟩
 
 end Reindex
+
+/-- A diagonal form indexed by a sum type is the sum of the diagonal forms of the two blocks. -/
+theorem _root_.QuadraticMap.weightedSumSquares_sumElim_apply {S : Type*} [Monoid S]
+    [DistribMulAction S R] [SMulCommClass S R R] (w : ι → S) (w' : κ → S) (x : ι ⊕ κ → R) :
+    weightedSumSquares R (Sum.elim w w') x =
+      weightedSumSquares R w (fun i ↦ x (.inl i)) + weightedSumSquares R w' fun j ↦ x (.inr j) := by
+  simp [weightedSumSquares_apply, Fintype.sum_sum_type]
+
+/-- Multiplying every weight of a diagonal form by `c` multiplies its values by `c`. This is the
+pointwise form of `QuadraticMap.smul_weightedSumSquares` for weights in the ring itself. -/
+theorem _root_.QuadraticMap.weightedSumSquares_mul_left_apply (c : R) (w x : ι → R) :
+    weightedSumSquares R (fun i ↦ c * w i) x = c * weightedSumSquares R w x := by
+  simp [weightedSumSquares_apply, Finset.mul_sum, mul_assoc]
+
+/-- A ring homomorphism carries the value of a diagonal form to the value of the diagonal form with
+the image weights at the image vector. -/
+theorem _root_.QuadraticMap.map_weightedSumSquares {S F : Type*} [CommSemiring S] [FunLike F R S]
+    [RingHomClass F R S] (f : F) (w x : ι → R) :
+    f (weightedSumSquares R w x) = weightedSumSquares S (fun i ↦ f (w i)) fun i ↦ f (x i) := by
+  simp [weightedSumSquares_apply, map_sum, map_mul]
 
 /-- A diagonal form with unit weights is the diagonal form with the underlying scalar weights. -/
 theorem _root_.QuadraticMap.weightedSumSquares_units (w : ι → Rˣ) :
@@ -462,5 +492,45 @@ theorem isSquare_prod_mul_prod_of_equivalent {w : ι → Rˣ} {v : κ → Rˣ}
   ring
 
 end Discriminant
+
+end TauCeti
+
+namespace TauCeti
+
+open QuadraticMap
+
+section Append
+
+variable {R : Type*} [CommSemiring R] {p q : ℕ}
+
+/-- The diagonal form with the concatenated weights `Fin.append a b` is the orthogonal sum of
+the diagonal forms with weights `a` and `b`. -/
+def isometryEquivWeightedSumSquaresAppend (a : Fin p → R) (b : Fin q → R) :
+    (weightedSumSquares R (Fin.append a b)).IsometryEquiv
+      ((weightedSumSquares R a).prod (weightedSumSquares R b)) where
+  __ := (LinearEquiv.funCongrLeft R R finSumFinEquiv).trans
+    (LinearEquiv.sumArrowLequivProdArrow (Fin p) (Fin q) R R)
+  map_app' x := by
+    simp [weightedSumSquares_apply, Fin.sum_univ_add, LinearEquiv.funCongrLeft_apply,
+      LinearMap.funLeft_apply, LinearEquiv.sumArrowLequivProdArrow]
+
+/-- The splitting isometry restricts a vector to the first and to the last coordinates. -/
+@[simp]
+theorem isometryEquivWeightedSumSquaresAppend_apply (a : Fin p → R) (b : Fin q → R)
+    (x : Fin (p + q) → R) :
+    isometryEquivWeightedSumSquaresAppend a b x =
+      (fun i ↦ x (Fin.castAdd q i), fun j ↦ x (Fin.natAdd p j)) :=
+  -- The parentheses keep the proof opaque, so the definition need not be exposed.
+  (rfl)
+
+/-- The inverse splitting isometry concatenates the two coordinate vectors. -/
+@[simp]
+theorem isometryEquivWeightedSumSquaresAppend_symm_apply (a : Fin p → R) (b : Fin q → R)
+    (x : Fin p → R) (y : Fin q → R) :
+    (isometryEquivWeightedSumSquaresAppend a b).symm (x, y) = Fin.append x y := by
+  apply (isometryEquivWeightedSumSquaresAppend a b).injective
+  simp [isometryEquivWeightedSumSquaresAppend_apply]
+
+end Append
 
 end TauCeti

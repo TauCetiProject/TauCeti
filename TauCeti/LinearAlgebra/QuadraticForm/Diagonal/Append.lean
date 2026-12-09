@@ -7,36 +7,24 @@ module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.Witt.Cancellation
-import Mathlib.NumberTheory.SumFourSquares
-import TauCeti.LinearAlgebra.QuadraticForm.Witt.Round
 
 /-!
 # Concatenation and blocks of diagonal quadratic forms
 
-The diagonal form with the concatenated weights `Fin.append a b` is the orthogonal sum of the
-diagonal forms with weights `a` and `b`. This file records that isometry, the resulting
-congruence and Witt cancellation rules for concatenated weights, and the classical block
-congruence `⟨c, c, c, c⟩ ≅ ⟨1, 1, 1, 1⟩` for a unit `c` that is a sum of four squares, in
-particular for every positive integer `c` over a field.
-
-## Main definitions
-
-* `TauCeti.isometryEquivWeightedSumSquaresAppend`: `⟨a, b⟩ ≅ ⟨a⟩ ⊥ ⟨b⟩`.
+This file records congruence and Witt cancellation rules for concatenated weights, and transports
+congruences of constant diagonal forms to products of index types and multiples of their rank.
+The splitting isometry and its coordinate formulas are in
+`TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic`.
 
 ## Main results
 
-* `TauCeti.equivalent_weightedSumSquares_append`: congruences of diagonal forms concatenate.
-* `TauCeti.equivalent_weightedSumSquares_of_append_left`: Witt cancellation of a common initial
-  block of nonzero weights over a field in which `2` is invertible.
+* `TauCeti.equivalent_weightedSumSquares_append`: congruences concatenate.
 * `TauCeti.equivalent_weightedSumSquares_const_prod`,
-  `TauCeti.equivalent_weightedSumSquares_const_mul`: a congruence `⟨c, …, c⟩ ≅ ⟨d, …, d⟩` of
-  constant forms of rank `n` gives the same congruence in every rank that is a multiple of `n`.
-* `TauCeti.equivalent_weightedSumSquares_fin_four_of_sum_four_squares`,
-  `TauCeti.equivalent_weightedSumSquares_fin_four_natCast`: `⟨c, c, c, c⟩ ≅ ⟨1, 1, 1, 1⟩` for a
-  unit `c` that is a sum of four squares, hence for the image of every natural number that is
-  nonzero in a field.
-* `TauCeti.equivalent_weightedSumSquares_of_append_const_mul`: if `⟨c, …, c⟩ ≅ ⟨1, …, 1⟩` in
-  rank `n`, then `⟨1, …, 1, b⟩ ≅ ⟨c, …, c, b'⟩` with `t n` leading entries implies `⟨b⟩ ≅ ⟨b'⟩`.
+  `TauCeti.equivalent_weightedSumSquares_const_mul`: repeat a constant-form congruence in blocks.
+* `TauCeti.equivalent_weightedSumSquares_of_append_left`: cancel a common nonzero block.
+* `TauCeti.equivalent_weightedSumSquares_of_append_const_mul`: replace and cancel constant blocks.
+* `TauCeti.equivalent_binary_of_equivalent_quaternary`: reduce a quaternary congruence to a binary
+  one by adjoining a line and cancelling a common block.
 -/
 
 public section
@@ -48,26 +36,6 @@ namespace TauCeti
 section Append
 
 variable {R : Type*} [CommSemiring R] {p q : ℕ}
-
-/-- The diagonal form with the concatenated weights `Fin.append a b` is the orthogonal sum of
-the diagonal forms with weights `a` and `b`. -/
-def isometryEquivWeightedSumSquaresAppend (a : Fin p → R) (b : Fin q → R) :
-    (weightedSumSquares R (Fin.append a b)).IsometryEquiv
-      ((weightedSumSquares R a).prod (weightedSumSquares R b)) where
-  __ := (LinearEquiv.funCongrLeft R R finSumFinEquiv).trans
-    (LinearEquiv.sumArrowLequivProdArrow (Fin p) (Fin q) R R)
-  map_app' x := by
-    simp [weightedSumSquares_apply, Fin.sum_univ_add, LinearEquiv.funCongrLeft_apply,
-      LinearMap.funLeft_apply, LinearEquiv.sumArrowLequivProdArrow]
-
-/-- The splitting isometry restricts a vector to the first and to the last coordinates. -/
-@[simp]
-theorem isometryEquivWeightedSumSquaresAppend_apply (a : Fin p → R) (b : Fin q → R)
-    (x : Fin (p + q) → R) :
-    isometryEquivWeightedSumSquaresAppend a b x =
-      (fun i ↦ x (Fin.castAdd q i), fun j ↦ x (Fin.natAdd p j)) :=
-  -- The parentheses keep the proof opaque, so the definition need not be exposed.
-  (rfl)
 
 /-- Congruences of diagonal forms concatenate. -/
 theorem equivalent_weightedSumSquares_append {a a' : Fin p → R} {b b' : Fin q → R}
@@ -113,39 +81,6 @@ theorem equivalent_weightedSumSquares_const_mul {c d : R} (t : ℕ) {n : ℕ}
 
 end Blocks
 
-section FourSquares
-
-/-- If a unit `c` of a commutative ring is a sum of four squares, then
-`⟨c, c, c, c⟩ ≅ ⟨1, 1, 1, 1⟩`: the sum of four squares is a multiplicative form. -/
-theorem equivalent_weightedSumSquares_fin_four_of_sum_four_squares {R : Type*} [CommRing R]
-    (c : Rˣ) {x y z w : R} (h : x ^ 2 + y ^ 2 + z ^ 2 + w ^ 2 = c) :
-    (weightedSumSquares R fun _ : Fin 4 ↦ (c : R)).Equivalent
-      (weightedSumSquares R fun _ : Fin 4 ↦ (1 : R)) := by
-  have hone : (![1, -(-1), -(-1), (-1) * (-1)] : Fin 4 → R) = fun _ ↦ 1 := by
-    funext i
-    fin_cases i <;> simp
-  have hmem : c ∈ unitValueSet (weightedSumSquares R ![1, -(-1 : R), -(-1), (-1) * (-1)]) := by
-    rw [mem_unitValueSet, represents_iff]
-    exact ⟨![x, y, z, w], by
-      simp [weightedSumSquares_apply, Fin.sum_univ_four, ← h]; ring⟩
-  have hsmul : ((c : R) • fun _ : Fin 4 ↦ (1 : R)) = fun _ ↦ (c : R) := by
-    funext i
-    rw [Pi.smul_apply, smul_eq_mul, mul_one]
-  have := (twoFoldPfister_smul_equivalent_iff (-1 : R) (-1) c).2 hmem
-  rwa [hone, smul_weightedSumSquares, hsmul] at this
-
-/-- Over a field, `⟨n, n, n, n⟩ ≅ ⟨1, 1, 1, 1⟩` for every natural number `n` that is nonzero in
-the field, by Lagrange's four-square theorem. -/
-theorem equivalent_weightedSumSquares_fin_four_natCast {K : Type*} [Field K] {n : ℕ}
-    (hn : (n : K) ≠ 0) :
-    (weightedSumSquares K fun _ : Fin 4 ↦ (n : K)).Equivalent
-      (weightedSumSquares K fun _ : Fin 4 ↦ (1 : K)) := by
-  obtain ⟨a, b, c, d, habcd⟩ := Nat.sum_four_squares n
-  exact equivalent_weightedSumSquares_fin_four_of_sum_four_squares (Units.mk0 (n : K) hn)
-    (x := a) (y := b) (z := c) (w := d) (by rw [Units.val_mk0, ← habcd]; push_cast; rfl)
-
-end FourSquares
-
 section Cancel
 
 variable {K : Type*} [Field K] [Invertible (2 : K)] {p q : ℕ}
@@ -173,6 +108,35 @@ theorem equivalent_weightedSumSquares_of_append_const_mul {c : K} (t : ℕ) {n :
   equivalent_weightedSumSquares_of_append_left (fun _ ↦ one_ne_zero)
     (h.trans (equivalent_weightedSumSquares_append
       (equivalent_weightedSumSquares_const_mul t hc) (Equivalent.refl _)))
+
+/-- If `⟨m, m, m, m⟩ ≅ ⟨1, 1, 1, 1⟩`, then `⟨1, 1, 1, c⟩ ≅ ⟨m, m, m, c'⟩` implies
+`⟨c, m⟩ ≅ ⟨1, c'⟩`: adjoin `⟨m⟩`, replace the block `⟨m, m, m, m⟩` and cancel `⟨1, 1, 1⟩`. -/
+theorem equivalent_binary_of_equivalent_quaternary {K : Type*} [Field K]
+    [Invertible (2 : K)] {m c c' : K}
+    (h4 : (weightedSumSquares K fun _ : Fin 4 ↦ m).Equivalent
+      (weightedSumSquares K fun _ : Fin 4 ↦ (1 : K)))
+    (h : (weightedSumSquares K fun j : Fin (3 + 1) ↦ if (j : ℕ) < 3 then 1 else c).Equivalent
+      (weightedSumSquares K fun j : Fin (3 + 1) ↦ if (j : ℕ) < 3 then m else c')) :
+    (weightedSumSquares K ![c, m]).Equivalent (weightedSumSquares K ![1, c']) := by
+  have h1 : Fin.append (fun j : Fin (3 + 1) ↦ if (j : ℕ) < 3 then 1 else c) ![m] =
+      Fin.append (fun _ : Fin 3 ↦ (1 : K)) ![c, m] := by
+    funext i
+    fin_cases i <;> rfl
+  have h2 : ∀ i : Fin 5, (Fin.append (fun j : Fin (3 + 1) ↦ if (j : ℕ) < 3 then m else c') ![m])
+      (Equiv.swap (3 : Fin 5) 4 i) • (1 : K) =
+        (Fin.append (fun _ : Fin 4 ↦ m) ![c']) i • (1 : K) := by
+    intro i
+    fin_cases i <;> rfl
+  have h3 : Fin.append (fun _ : Fin 4 ↦ (1 : K)) ![c'] =
+      Fin.append (fun _ : Fin 3 ↦ (1 : K)) ![1, c'] := by
+    funext i
+    fin_cases i <;> rfl
+  have key := ((equivalent_weightedSumSquares_append h (Equivalent.refl
+    (weightedSumSquares K ![m]))).trans
+      (QuadraticForm.equivalent_weightedSumSquares_of_comp_eq _ h2).symm).trans
+        (equivalent_weightedSumSquares_append h4 (Equivalent.refl (weightedSumSquares K ![c'])))
+  rw [h1, h3] at key
+  exact equivalent_weightedSumSquares_of_append_left (fun _ ↦ one_ne_zero) key
 
 end Cancel
 

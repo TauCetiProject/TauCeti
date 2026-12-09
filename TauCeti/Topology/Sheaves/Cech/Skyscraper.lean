@@ -86,7 +86,7 @@ theorem quasiIso_cechAugmentation_skyscraperPresheaf :
   let φ (i : ι) : U i ⟶ W i := homOfLE (by by_cases h : p₀ ∈ U i <;> simp [W, h])
   have hmem {n : ℕ} (V : ι → Opens X) (a : Fin (n + 1) → ι) :
       p₀ ∈ (∏ᶜ fun j ↦ V (a j) : Opens X) ↔ ∀ j, p₀ ∈ V (a j) := by
-    rw [CompleteLattice.finite_product_eq_finset_image_inf, ← SetLike.mem_coe,
+    rw [CompleteLattice.finite_product_eq_finset_univ_inf, ← SetLike.mem_coe,
       Opens.coe_finset_inf]
     simp
   -- an intersection of members of `U` contains `p₀` iff the intersection in `W` does
