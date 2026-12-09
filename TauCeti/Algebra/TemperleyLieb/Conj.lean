@@ -90,16 +90,8 @@ the conjugate loop parameter. -/
 def conjEquivOfStarEq (h : star δ = δ') (n : ℕ) :
     TemperleyLieb R δ n ≃+* TemperleyLieb R δ' n :=
   have h' : star δ' = δ := star_eq_iff_star_eq.mp h
-  have hinv {a b : R} (hab : star a = b) (x : TemperleyLieb R a n) :
-      mapRingHom n (starRingEnd R) (star_eq_iff_star_eq.mp hab)
-        (mapRingHom n (starRingEnd R) hab x) = x := by
-    induction x using TemperleyLieb.induction with
-    | e i => simp
-    | algebraMap r => simp
-    | add x y hx hy => simp only [map_add, hx, hy]
-    | mul x y hx hy => simp only [map_mul, hx, hy]
   RingEquiv.ofRingHom (mapRingHom n (starRingEnd R) h) (mapRingHom n (starRingEnd R) h')
-    (RingHom.ext fun x ↦ hinv h' x) (RingHom.ext fun x ↦ hinv h x)
+    (RingHom.ext fun _ ↦ by simp) (RingHom.ext fun _ ↦ by simp)
 
 /-- Coefficient conjugation is the coefficient change along `starRingEnd R`. -/
 theorem conjEquivOfStarEq_apply (h : star δ = δ') (x : TemperleyLieb R δ n) :
@@ -143,14 +135,8 @@ theorem conjEquivOfStarEq_apply_self (h : star δ = δ') (h' : star δ' = δ)
 theorem eq_conjEquivOfStarEq_of_map_e (h : star δ = δ')
     {f : TemperleyLieb R δ n →+* TemperleyLieb R δ' n}
     (hsmul : ∀ (r : R) x, f (r • x) = star r • f x) (he : ∀ i, f (e δ i) = e δ' i) :
-    f = (conjEquivOfStarEq h n : TemperleyLieb R δ n →+* TemperleyLieb R δ' n) := by
-  ext x
-  induction x using TemperleyLieb.induction with
-  | e i => simp [he]
-  | algebraMap r =>
-    simp [Algebra.algebraMap_eq_smul_one, hsmul]
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | mul x y hx hy => simp only [map_mul, hx, hy]
+    f = (conjEquivOfStarEq h n : TemperleyLieb R δ n →+* TemperleyLieb R δ' n) :=
+  eq_mapRingHom_of_map_e _ h hsmul he
 
 /-- Coefficient conjugation commutes with adding a straight strand. -/
 @[simp]
@@ -209,11 +195,11 @@ adjoint. -/
 @[simp]
 theorem conjEquivOfStarEq_star (h : star δ = δ') {n : ℕ} (x : TemperleyLieb R δ n) :
     conjEquivOfStarEq h n (star x) = star (conjEquivOfStarEq h n x) := by
-  induction x using TemperleyLieb.induction with
-  | e i => simp
-  | algebraMap r => simp [← algebraMap_star_comm]
-  | add x y hx hy => simp only [star_add, map_add, hx, hy]
-  | mul x y hx hy => simp only [star_mul, map_mul, hx, hy]
+  have hext : (RingHom.op (conjEquivOfStarEq h n : TemperleyLieb R δ n →+* _)).comp
+      (starRingEquiv : TemperleyLieb R δ n ≃+* _).toRingHom =
+      (starRingEquiv : TemperleyLieb R δ' n ≃+* _).toRingHom.comp (conjEquivOfStarEq h n) :=
+    ringHom_ext (fun r ↦ by simp [← algebraMap_star_comm]) fun i ↦ by simp
+  exact congrArg MulOpposite.unop (RingHom.congr_fun hext x)
 
 end Star
 
