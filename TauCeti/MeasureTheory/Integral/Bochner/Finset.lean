@@ -5,12 +5,15 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
+public import Mathlib.Data.Matrix.Mul
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
-# Signed identities for finite sums of Bochner integrals
+# Bochner integrals of finite sums
 
-Opposite integrals of integrable functions remain opposite after taking finite sums.
+Opposite integrals of integrable functions remain opposite after taking finite sums, and the
+integral of a real linear combination `∑ wᵢ Yᵢ` is the dot product of `w` with the vector of
+integrals, as is the mean of the affine error `ψ − c − ∑ wᵢ Yᵢ` under a probability measure.
 -/
 
 public section
@@ -31,5 +34,23 @@ theorem integral_finsetSum_eq_neg_of_integral_eq_neg
   rw [integral_finsetSum _ fun i hi ↦ (h i hi).1,
     integral_finsetSum _ fun i hi ↦ (h i hi).2.1, ← Finset.sum_neg_distrib]
   exact Finset.sum_congr rfl fun i hi ↦ (h i hi).2.2
+
+/-- The integral of the linear combination `∑ wᵢ Yᵢ` of integrable `Yᵢ` is `w ⬝ᵥ (∫ Yᵢ)ᵢ`. -/
+theorem integral_sum_mul {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι] {P : Measure Ω}
+    {Y : ι → Ω → ℝ} (hY : ∀ i, Integrable (Y i) P) (w : ι → ℝ) :
+    ∫ ω, ∑ i, w i * Y i ω ∂P = w ⬝ᵥ fun i ↦ ∫ ω, Y i ω ∂P := by
+  rw [integral_finsetSum _ fun i _ ↦ (hY i).const_mul (w i)]
+  simp [dotProduct, integral_const_mul]
+
+/-- Under a probability measure, the mean of the error `ψ − c − ∑ wᵢ Yᵢ` of an affine
+predictor is `∫ ψ − c − w ⬝ᵥ (∫ Yᵢ)ᵢ`. -/
+theorem integral_sub_sub_sum_mul {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι] {P : Measure Ω}
+    [IsProbabilityMeasure P] {Y : ι → Ω → ℝ} (hY : ∀ i, Integrable (Y i) P) {ψ : Ω → ℝ}
+    (hψ : Integrable ψ P) (c : ℝ) (w : ι → ℝ) :
+    ∫ ω, (ψ ω - c - ∑ i, w i * Y i ω) ∂P = (∫ ω, ψ ω ∂P) - c - w ⬝ᵥ fun i ↦ ∫ ω, Y i ω ∂P := by
+  rw [integral_sub (f := fun ω ↦ ψ ω - c) (hψ.sub (integrable_const c))
+      (integrable_finsetSum _ fun i _ ↦ (hY i).const_mul (w i)),
+    integral_sub hψ (integrable_const c), integral_sum_mul hY]
+  simp
 
 end MeasureTheory

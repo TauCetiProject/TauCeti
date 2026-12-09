@@ -54,9 +54,13 @@ number of `1 ≤ j < K` with `n ≤ K N / j` and swapping the sums gives
 `∑_{1 ≤ j < K} ∑_{N < n ≤ K N / j} f(n)`.
 For `0 < n ≤ H`, each distance `k = |n - n'|` with `0 < n' ≤ H` lies in `[0, H)` and is taken
 by at most two `n'`, so `∑_{0 < n' ≤ H} w(|n - n'|) ≤ 2 w(0) + 2 ∑_{1 ≤ k ≤ H} w(k)` for `w ≥ 0`.
+A sum over `U < m ≤ 2 ^ J U` is the sum of its dyadic blocks `2 ^ j U < m ≤ 2 · 2 ^ j U`,
+`j < J`.
 
 ## Main results
 
+* `Finset.sum_Ioc_two_pow_mul_eq_sum_range`: the dyadic decomposition of a sum over
+  `U < m ≤ 2 ^ J U`.
 * `Finset.sum_Ioc_eq_sum_range`: the sum over a natural interval `(m, n]` is a sum over
   `range (n - m)` shifted by `m + 1`, via `Finset.sum_Ico_eq_sum_range`.
 
@@ -96,6 +100,8 @@ by at most two `n'`, so `∑_{0 < n' ≤ H} w(|n - n'|) ≤ 2 w(0) + 2 ∑_{1 �
   `i + 1`.
 * `Finset.two_mul_sum_Ico_zero_sub_sum_Ico_zero`: twice `∑_{0 ≤ j < k} j - ∑_{k ≤ j < 0} j` is
   `k (k - 1)` for every `k : ℤ`.
+* `Finset.two_mul_sum_Ico_zero_of_nonneg`: its unsigned case `2 ∑_{0 ≤ j < k} j = k (k - 1)` for
+  `0 ≤ k`.
 * `Finset.card_Ico_sub_card_Ico`,
   `Finset.two_mul_sum_Ico_zero_sub_sub_sum_Ico_zero_sub`,
   `Finset.six_mul_sum_Ico_zero_sq_sub_sum_Ico_zero_sq`,
@@ -123,6 +129,17 @@ namespace Finset
 theorem sum_Ioc_eq_sum_range {A : Type*} [AddCommMonoid A] (m n : ℕ) (f : ℕ → A) :
     ∑ i ∈ Ioc m n, f i = ∑ i ∈ range (n - m), f (m + 1 + i) := by
   rw [← Ico_add_one_add_one_eq_Ioc, sum_Ico_eq_sum_range, Nat.add_sub_add_right]
+
+/-- **Dyadic decomposition.** A sum over `U < m ≤ 2 ^ J U` is the sum of its dyadic blocks
+`2 ^ j U < m ≤ 2 · 2 ^ j U` for `j < J`. -/
+theorem sum_Ioc_two_pow_mul_eq_sum_range {A : Type*} [AddCommMonoid A] (f : ℕ → A) (U J : ℕ) :
+    ∑ m ∈ Ioc U (2 ^ J * U), f m =
+      ∑ j ∈ range J, ∑ m ∈ Ioc (2 ^ j * U) (2 * (2 ^ j * U)), f m := by
+  induction J with
+  | zero => simp
+  | succ J ih =>
+    rw [sum_range_succ, ← ih, sum_Ioc_consecutive _ (Nat.le_mul_of_pos_left U (by positivity))
+      (by omega), pow_succ, mul_comm _ 2, mul_assoc]
 
 /-- Counting pairs of natural numbers below `N` with prescribed integer difference, with
 one copy of `c` for each pair. There are `N - |k|` such pairs, truncated to zero. -/
@@ -455,6 +472,13 @@ theorem two_mul_sum_Ico_zero_sub_sum_Ico_zero (k : ℤ) :
     have := sum_Ico_zero_add_one_sub_sum_Ico_add_one_zero (fun j => j) (-(i : ℤ) - 1)
     rw [sub_add_cancel] at this
     linear_combination ih - 2 * this
+
+/-- Gauss's sum over the integer interval `[0, k)` for `0 ≤ k`: `2 ∑_{0 ≤ j < k} j = k (k - 1)`,
+the case of `Finset.two_mul_sum_Ico_zero_sub_sum_Ico_zero` whose reverse interval is empty. -/
+theorem two_mul_sum_Ico_zero_of_nonneg {k : ℤ} (hk : 0 ≤ k) :
+    2 * ∑ j ∈ Ico 0 k, j = k * (k - 1) := by
+  have := two_mul_sum_Ico_zero_sub_sum_Ico_zero k
+  rwa [Ico_eq_empty_of_le hk, sum_empty, sub_zero] at this
 
 /-- The signed cardinality of the integer interval between `a` and `b` is `b - a`:
 `#(Ico a b) - #(Ico b a) = b - a` for all `a b : ℤ`. -/

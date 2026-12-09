@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Finset.Sups
 public import Mathlib.Data.Finset.Union
 public import Std.Sat.CNF.Literal
 
@@ -86,6 +87,8 @@ theorem negate_negate (l : Literal V) : l.negate.negate = l := by
 end Std.Sat.Literal
 
 namespace TauCeti.Propositional
+
+open scoped SetFamily
 
 /-- A **clause** over the variables `V` is a finite set of literals. -/
 abbrev Clause (V : Type*) : Type _ := Finset (Literal V)
@@ -291,6 +294,17 @@ theorem models_insert : Models τ (insert C S) ↔ Satisfies τ C ∧ Models τ 
 @[simp]
 theorem models_union : Models τ (S ∪ T) ↔ Models τ S ∧ Models τ T := by
   simp only [models_iff, Set.mem_union, or_imp, forall_and]
+
+/-- Models of distributed disjunction are exactly models of either input. -/
+@[simp]
+theorem models_sups_iff [DecidableEq V] (τ : V → Bool) (F G : Set (Clause V)) :
+    Models τ (F ⊻ G) ↔ Models τ F ∨ Models τ G := by
+  classical
+  simp only [models_iff, Set.forall_sups_iff, satisfies_union]
+  conv_lhs =>
+    enter [C, hC]
+    simp only [forall_or_left]
+  simp only [forall_or_right]
 
 /-- Being a model is antitone in the clause set. -/
 theorem Models.mono (h : Models τ T) (hST : S ⊆ T) : Models τ S :=

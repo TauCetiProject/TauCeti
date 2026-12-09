@@ -63,7 +63,9 @@ chart. In the positive end chart this distance is `|φ'_q(s, t) - c_q| = |b_q| e
 (`TauCeti.Floer.norm_equivRealProdCLM_symm_positiveEndChart_sub_endCenter`). Far from the
 punctures, at `|w| ≥ 4`, translating by `c ∈ [0, 1]` changes the weight by at most a factor `8`
 (`TauCeti.Floer.cylindricalWeight_add_le`), so energies measured in the end chart of the output
-end and in its translate by `c` are comparable.
+end and in its translate by `c` are comparable; as `w → ∞`, translating by any `v` changes it by a
+factor tending to `1`
+(`TauCeti.Floer.tendsto_sqrt_cylindricalWeight_div_sqrt_cylindricalWeight_add`).
 
 ## References
 
@@ -241,6 +243,18 @@ theorem sqrt_cylindricalWeight_positiveEndChart_pos (q : Puncture) (ζ : ℝ × 
   exact Real.sqrt_pos.2 ((inv_pos.2 (pow_pos hd 2)).trans_le
     (inv_norm_sub_endCenter_sq_le_cylindricalWeight q _))
 
+/-- **The cylindrical weight on an end chart, from above.** On the part `s ≥ 0` of the positive
+end chart `φ'_q`, the cylindrical weight at `φ'_q(ζ)` times the square of the conformal scale of
+`φ'_q` at `ζ` is at most `20π²`: there the conformal metric `ρ |dw|²` is at most `20π²` times the
+cylindrical metric `ds² + dt²` of the end. -/
+theorem cylindricalWeight_positiveEndChart_mul_sq_positiveEndChartScale_le (q : Puncture)
+    {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) :
+    cylindricalWeight (positiveEndChart q ζ) * positiveEndChartScale q ζ ^ 2 ≤ 20 * π ^ 2 := by
+  have h := (cylindricalWeight_endChart_mul_det_fderiv_mem_Icc q (z := q.endSign • ζ)
+    (by simpa [← mul_assoc] using hζ)).2
+  rwa [det_fderiv_endChart, ← positiveEndChart_apply, ← det_fderiv_positiveEndChart,
+    ← sq_positiveEndChartScale] at h
+
 /-- **The cylindrical weight under a horizontal translation.** Far from the punctures, at
 `|w| ≥ 4`, translating by `c ∈ [0, 1]` changes the cylindrical weight `ρ` of the pair of pants by
 at most a factor `8`: `ρ(w + c) ≤ 8 ρ(w)`. -/
@@ -278,6 +292,53 @@ theorem cylindricalWeight_add_le {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {
     nlinarith
   linarith
 
+open Filter Topology in
+/-- **Far out, a translation barely changes the cylindrical weight.** For every `v`, the ratio
+`√ρ(z) / √ρ(z + v)` of the cylindrical weight tends to `1` as `z → ∞`: in complex notation both
+`|z|² ρ(z)` and `|z|² ρ(z + v)` tend to `2`. -/
+theorem tendsto_sqrt_cylindricalWeight_div_sqrt_cylindricalWeight_add (v : ℝ × ℝ) :
+    Tendsto (fun z ↦ √(cylindricalWeight z) / √(cylindricalWeight (z + v)))
+      (cocompact (ℝ × ℝ)) (𝓝 1) := by
+  set e : (ℝ × ℝ) ≃L[ℝ] ℂ := Complex.equivRealProdCLM.symm
+  have he : Tendsto e (cocompact (ℝ × ℝ)) (Bornology.cobounded ℂ) := by
+    rw [Metric.cobounded_eq_cocompact, ← e.toHomeomorph.map_cocompact]
+    exact tendsto_map
+  have hinv : Tendsto (fun z ↦ (e z)⁻¹) (cocompact (ℝ × ℝ)) (𝓝 0) :=
+    tendsto_inv₀_cobounded.comp he
+  have hne : ∀ᶠ z in cocompact (ℝ × ℝ), e z ≠ 0 :=
+    he.eventually (Bornology.eventually_ne_cobounded 0)
+  -- `|Z|² / |Z + a|² → 1`, since `Z + a = Z (1 + a / Z)`.
+  have key (a : ℂ) : Tendsto (fun z ↦ Complex.normSq (e z) * (Complex.normSq (e z + a))⁻¹)
+      (cocompact (ℝ × ℝ)) (𝓝 1) := by
+    have hc : Continuous fun w : ℂ ↦ Complex.normSq (1 + a * w) :=
+      Complex.continuous_normSq.comp (continuous_const.add (continuous_const.mul continuous_id))
+    have h := ((hc.tendsto 0).comp hinv).inv₀ (by simp)
+    simp only [mul_zero, add_zero, map_one, inv_one] at h
+    refine h.congr' (hne.mono fun z hz ↦ ?_)
+    have hz' : Complex.normSq (e z) ≠ 0 := by simpa using hz
+    simp only [Function.comp_apply]
+    rw [show e z + a = e z * (1 + a * (e z)⁻¹) by field_simp, map_mul, mul_inv,
+      ← mul_assoc, mul_inv_cancel₀ hz', one_mul]
+  -- `|Z|² ρ(z + w) → 2`.
+  have hρ (w : ℝ × ℝ) : Tendsto (fun z ↦ Complex.normSq (e z) * cylindricalWeight (z + w))
+      (cocompact (ℝ × ℝ)) (𝓝 2) := by
+    have h := (key (e w)).add (key (e w - 1))
+    rw [one_add_one_eq_two] at h
+    refine h.congr fun z ↦ ?_
+    have hzw : Complex.equivRealProdCLM.symm (z + w) = e z + e w := map_add e z w
+    rw [cylindricalWeight_apply, hzw, mul_add, add_sub_assoc]
+  have h0 := hρ 0
+  simp only [add_zero] at h0
+  have h2 : (0 : ℝ) < √2 := by positivity
+  have hdiv := ((Real.continuous_sqrt.tendsto 2).comp h0).div
+    ((Real.continuous_sqrt.tendsto 2).comp (hρ v)) h2.ne'
+  rw [div_self h2.ne'] at hdiv
+  refine hdiv.congr' (hne.mono fun z hz ↦ ?_)
+  have hz' : √(Complex.normSq (e z)) ≠ 0 := Real.sqrt_ne_zero'.2 (Complex.normSq_pos.2 hz)
+  simp only [Pi.div_apply, Function.comp_apply]
+  rw [Real.sqrt_mul (Complex.normSq_nonneg _), Real.sqrt_mul (Complex.normSq_nonneg _),
+    mul_div_mul_left _ _ hz']
+
 /-- **The weight on the ends, from above.** On the part `±s ≥ 0` of the end `q`, the squared
 distance `|w - c_q|²` to the center of the end is at most `5` times the inverse of the cylindrical
 weight. Together with `inv_norm_sub_endCenter_sq_le_cylindricalWeight`, this makes `|w - c_q|²`
@@ -308,14 +369,6 @@ theorem norm_sub_endCenter_sq_le_mul_inv_cylindricalWeight (q : Puncture) {z : �
     ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ ^ 2 ≤ 5 * (cylindricalWeight z)⁻¹ := by
   rw [← div_eq_mul_inv, le_div_iff₀ (isWeight_cylindricalWeight.pos z hz)]
   exact norm_sub_endCenter_sq_mul_cylindricalWeight_le q hz h
-
-/-- The distance from a point of the positive end chart of `q` to the center of the end:
-`|φ'_q(s, t) - c_q| = |b_q| exp (∓2πs)`, with the sign of the end. -/
-theorem norm_equivRealProdCLM_symm_positiveEndChart_sub_endCenter (q : Puncture) (ζ : ℝ × ℝ) :
-    ‖Complex.equivRealProdCLM.symm (positiveEndChart q ζ) - q.endCenter‖ =
-      ‖q.endScale‖ * exp (-(2 * π * (q.endSign * ζ.1))) := by
-  rw [positiveEndChart_apply, equivRealProdCLM_symm_endChart, norm_cylindricalEndLift_sub_endCenter]
-  simp [endRadius_def]
 
 /-- **The `W^{1,2}` density on the ends, from the weighted density.** On the part `±s ≥ 0` of the
 end `q`, the `W^{1,2}` density `‖∂s ζ‖² + ‖∂t ζ‖² + ‖ζ‖²` of `ζ = ξ ∘ φ_q` in the end coordinates

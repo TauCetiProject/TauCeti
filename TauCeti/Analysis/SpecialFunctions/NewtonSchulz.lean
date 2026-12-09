@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.Data.Fin.VecNotation
 public import TauCeti.Dynamics.FixedPoints.Topology
 
@@ -21,7 +22,9 @@ value decomposition), the new map is `U D' V†`, where `D'` applies the odd rea
 `oddScalar c t = ∑ⱼ cⱼ t^(2j+1)` to each signed diagonal coefficient of `D`; the singular values
 of the new map are the absolute values of these coefficients. So whether the iteration converges
 to the polar factor `U V†` is a question about the orbits of `oddScalar c` starting at the
-singular values of `X`. This file answers it for the two classical iterations.
+singular values of `X`. This file answers it for the two classical iterations, and describes the
+orbits of the quintic used by the Muon optimizer, which does not converge to `1` but enters and
+stays in an explicit band around it.
 
 * The **cubic** Newton–Schulz map `g(t) = (3t - t³)/2`, with coefficients `cubicCoeffs`. Its
   defect from `1` factors as `1 - g(t) = (1 - t)² (2 + t) / 2`. Every orbit starting in
@@ -35,15 +38,26 @@ singular values of `X`. This file answers it for the two classical iterations.
   `q'(t) = 15 (1 - t²)² / 8`, so `q` is tangent to `1` to second order at `1`. Every orbit
   starting in `(0, 1]` converges to `1` nondecreasingly, and `0 ≤ 1 - q(t) ≤ (5/2) (1 - t)³`
   on `[0, 1]`.
+* **Muon's quintic** `m(t) = 3.4445t - 4.775t³ + 2.0315t⁵`, with coefficients `muonCoeffs` read
+  as exact rationals. Here `m(1) = 0.701`, and the fixed points of `m` are `0` and the real roots
+  of `2.0315t⁴ - 4.775t² + 2.4445`, so no orbit converges to `1`. Instead `m` maps the band
+  `J = [17/25, 5/4]` into itself, and maps `[3/10, 5/4]` into `J`. On `[0, 3/10]` it multiplies by
+  at least `3` without leaving `[0, 5/4]`, so the orbit of `s ∈ (0, 5/4]` lies in `J` from step
+  `1 + ⌈log₃ (3 / (10 s))⌉₊` on, and five steps suffice for every `s ∈ [1/270, 5/4]`.
 
 The cubic convergence statement on invertible matrices is in Bernstein–Newhouse; the error
-recursion, the boundary behaviour and the quintic statements are elementary.
+recursion, the boundary behaviour and the quintic statements are elementary. The coefficients of
+Muon's quintic are those of Jordan et al., who aim empirically for the band `[0.7, 1.3]`; the
+band `J`, its entry time and the five-step threshold `1/270` are proved here. A prior
+formalization for invertible square matrices, in lean4-mlir, covers the cubic and quintic
+convergence, the failure of Muon's quintic to converge to `1` and a five-step bound at `1/2`.
 
 ## Main definitions
 
 * `TauCeti.oddScalar c`: the odd polynomial `t ↦ ∑ⱼ cⱼ t^(2j+1)`.
 * `TauCeti.cubicCoeffs`, `TauCeti.quinticCoeffs`: the coefficients `(3/2, -1/2)` and
   `(15/8, -5/4, 3/8)` of the cubic and quintic Newton–Schulz maps.
+* `TauCeti.muonCoeffs`: the coefficients `(3.4445, -4.775, 2.0315)` of Muon's quintic.
 
 ## Main statements
 
@@ -52,11 +66,22 @@ recursion, the boundary behaviour and the quintic statements are elementary.
   the cubic for `s ∈ [0, 1]`.
 * `TauCeti.tendsto_quintic_iterate`: the quintic orbit of every `s ∈ (0, 1]` converges to `1`.
 * `TauCeti.one_sub_oddScalar_quinticCoeffs_le`: the bound `1 - q(t) ≤ (5/2) (1 - t)³`.
+* `TauCeti.not_tendsto_muon_iterate`: no orbit of Muon's quintic converges to `1`.
+* `TauCeti.mapsTo_oddScalar_muonCoeffs_Icc`: Muon's quintic maps `[17/25, 5/4]` into itself.
+* `TauCeti.muon_iterate_mem_Icc`: the orbit of `s ∈ (0, 5/4]` lies in `[17/25, 5/4]` from step
+  `1 + ⌈log₃ (3 / (10 s))⌉₊` on.
+* `TauCeti.muon_iterate_five_mem_Icc`: five steps of Muon's quintic take `[1/270, 5/4]` into
+  `[17/25, 5/4]`.
 
 ## References
 
 * J. Bernstein and L. Newhouse, *Old optimizer, new norm: an anthology*, 2024,
   arXiv:2409.20325, Appendix A, Equation (36).
+* K. Jordan et al., *Muon: an optimizer for hidden layers in neural networks*, 2024,
+  <https://kellerjordan.github.io/posts/muon/>, section *Tuning the coefficients*.
+* A prior formalization of the cubic and quintic convergence, the failure of Muon's quintic to
+  converge to `1` and a five-step bound is in lean4-mlir (https://github.com/brettkoonce/lean4-mlir,
+  `LeanMlir/Proofs/Foundation/Muon/NewtonSchulz.lean`, BSD-3 licensed).
 -/
 
 public section
@@ -291,5 +316,137 @@ theorem tendsto_quintic_iterate {s : ℝ} (hs : s ∈ Ioc 0 1) :
     (fun t ht hfix ↦ ?_) hs
   by_contra h1
   exact (lt_oddScalar_quinticCoeffs ⟨ht.1, lt_of_le_of_ne ht.2 h1⟩).ne' hfix
+
+/-! ### Muon's quintic -/
+
+/-- The coefficients `(3.4445, -4.775, 2.0315)` of the quintic
+`m(t) = 3.4445t - 4.775t³ + 2.0315t⁵` used by the Muon optimizer, read as exact rationals. -/
+noncomputable def muonCoeffs : Fin 3 → ℝ := ![34445 / 10000, -4775 / 1000, 20315 / 10000]
+
+/-- The defining value of `muonCoeffs`. -/
+theorem muonCoeffs_def : muonCoeffs = ![34445 / 10000, -4775 / 1000, 20315 / 10000] :=
+  (rfl)
+
+/-- Muon's quintic is `m(t) = 3.4445t - 4.775t³ + 2.0315t⁵`. -/
+@[simp]
+theorem oddScalar_muonCoeffs (t : ℝ) :
+    oddScalar muonCoeffs t =
+      34445 / 10000 * t - 4775 / 1000 * t ^ 3 + 20315 / 10000 * t ^ 5 := by
+  simp [oddScalar_def, muonCoeffs_def, Fin.sum_univ_three]
+  ring
+
+/-- Muon's quintic sends `1` to `0.701`, so `1` is not a fixed point. -/
+theorem oddScalar_muonCoeffs_one : oddScalar muonCoeffs 1 = 701 / 1000 := by
+  norm_num
+
+/-- The displacement `m(t) - t` of Muon's quintic factors as
+`t (2.0315t⁴ - 4.775t² + 2.4445)`. -/
+theorem oddScalar_muonCoeffs_sub_self (t : ℝ) :
+    oddScalar muonCoeffs t - t =
+      t * (20315 / 10000 * t ^ 4 - 4775 / 1000 * t ^ 2 + 24445 / 10000) := by
+  rw [oddScalar_muonCoeffs]
+  ring
+
+/-- The fixed points of Muon's quintic are `0` and the real roots of
+`2.0315t⁴ - 4.775t² + 2.4445`; the positive ones are about `0.868` and `1.264`. -/
+theorem isFixedPt_oddScalar_muonCoeffs_iff {t : ℝ} :
+    Function.IsFixedPt (oddScalar muonCoeffs) t ↔
+      t = 0 ∨ 20315 / 10000 * t ^ 4 - 4775 / 1000 * t ^ 2 + 24445 / 10000 = 0 := by
+  rw [Function.IsFixedPt, ← sub_eq_zero, oddScalar_muonCoeffs_sub_self, mul_eq_zero]
+
+/-- **Muon's quintic does not converge to `1`.** Since `m(1) ≠ 1`, no orbit of `m` tends to
+`1`. -/
+theorem not_tendsto_muon_iterate (s : ℝ) :
+    ¬Tendsto (fun k ↦ (oddScalar muonCoeffs)^[k] s) atTop (𝓝 1) := fun h ↦ by
+  have := isFixedPt_of_tendsto_iterate h (continuous_oddScalar _).continuousAt
+  norm_num [Function.IsFixedPt] at this
+
+/-- On `[0, 3/10]`, Muon's quintic multiplies by at least `3`. -/
+theorem three_mul_le_oddScalar_muonCoeffs {t : ℝ} (ht : t ∈ Icc 0 (3 / 10)) :
+    3 * t ≤ oddScalar muonCoeffs t := by
+  rw [oddScalar_muonCoeffs]
+  nlinarith [mul_nonneg ht.1 (mul_nonneg (sub_nonneg.2 ht.2) (by linarith [ht.1] :
+    (0 : ℝ) ≤ t + 3 / 10)), pow_nonneg ht.1 5]
+
+/-- Muon's quintic is at most `5/4` on `(-∞, 5/4]`. Its greatest value on `[0, 5/4]` is about
+`1.2024`, at its local maximum near `0.5545`, and it is nonpositive on `(-∞, 0]`. -/
+theorem oddScalar_muonCoeffs_le {t : ℝ} (ht : t ≤ 5 / 4) : oddScalar muonCoeffs t ≤ 5 / 4 := by
+  rw [oddScalar_muonCoeffs]
+  rcases le_total 0 t with h1 | h1
+  · have h2 := sub_nonneg.2 ht
+    nlinarith [mul_nonneg h1 h2, sq_nonneg (t - 11 / 20), mul_nonneg h1 (sq_nonneg (t - 11 / 20)),
+      mul_nonneg h2 (sq_nonneg (t - 11 / 20))]
+  · -- For `t ≤ 0`, `m(t) = t (3.4445 - 4.775t² + 2.0315t⁴)` and the second factor is positive.
+    have : 0 ≤ 34445 / 10000 - 4775 / 1000 * t ^ 2 + 20315 / 10000 * t ^ 4 := by
+      nlinarith [sq_nonneg (t ^ 2 - 6 / 5)]
+    nlinarith [mul_nonpos_of_nonpos_of_nonneg h1 this]
+
+/-- Muon's quintic maps `[3/10, 5/4]` into the band `[17/25, 5/4]`. The lower bound is tight to
+within `0.002`: the least value of `m` on `[3/10, 5/4]` is about `0.6818`, at its local minimum
+near `1.0501`. -/
+theorem mapsTo_oddScalar_muonCoeffs_Icc_three_tenths :
+    MapsTo (oddScalar muonCoeffs) (Icc (3 / 10) (5 / 4)) (Icc (17 / 25) (5 / 4)) := fun t ht ↦ by
+  refine ⟨?_, oddScalar_muonCoeffs_le ht.2⟩
+  have h1 := sub_nonneg.2 ht.1
+  rw [oddScalar_muonCoeffs]
+  nlinarith [mul_nonneg h1 (sub_nonneg.2 ht.2), sq_nonneg (t - 21 / 20),
+    mul_nonneg h1 (sq_nonneg (t - 21 / 20)),
+    mul_nonneg (mul_nonneg h1 h1) (sq_nonneg (t - 21 / 20))]
+
+/-- **The Muon band is invariant.** Muon's quintic maps `[17/25, 5/4]` into itself. -/
+theorem mapsTo_oddScalar_muonCoeffs_Icc :
+    MapsTo (oddScalar muonCoeffs) (Icc (17 / 25) (5 / 4)) (Icc (17 / 25) (5 / 4)) :=
+  mapsTo_oddScalar_muonCoeffs_Icc_three_tenths.mono_left (Icc_subset_Icc (by norm_num) le_rfl)
+
+/-- **Entry into the Muon band.** If `s ≤ 5/4` and `3ⁿ s ≥ 3/10`, then the orbit of `s` under
+Muon's quintic lies in `[17/25, 5/4]` at every step after the `n`-th. -/
+theorem muon_iterate_mem_Icc_of_le_three_pow_mul {s : ℝ} (hs : s ≤ 5 / 4) {n k : ℕ}
+    (hn : 3 / 10 ≤ 3 ^ n * s) (hk : n < k) :
+    (oddScalar muonCoeffs)^[k] s ∈ Icc (17 / 25) (5 / 4) := by
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_lt hk
+  clear hk
+  -- From `[3/10, 5/4]` one step enters the band, which is invariant.
+  have entry {t : ℝ} (ht : t ∈ Icc (3 / 10) (5 / 4)) (i : ℕ) :
+      (oddScalar muonCoeffs)^[i + 1] t ∈ Icc (17 / 25) (5 / 4) := by
+    rw [Function.iterate_succ_apply]
+    exact mapsTo_oddScalar_muonCoeffs_Icc.iterate i
+      (mapsTo_oddScalar_muonCoeffs_Icc_three_tenths ht)
+  -- Below `3/10` each step multiplies by at least `3` without exceeding `5/4`.
+  induction n generalizing s with
+  | zero => exact entry ⟨by simpa using hn, hs⟩ _
+  | succ n ih =>
+    rcases le_total (3 / 10) s with h | h
+    · exact entry ⟨h, hs⟩ _
+    · have hs₀ : 0 ≤ s := nonneg_of_mul_nonneg_right (by linarith) (by positivity)
+      rw [show n + 1 + j + 1 = n + j + 1 + 1 by omega, Function.iterate_succ_apply]
+      refine ih (oddScalar_muonCoeffs_le hs) ?_
+      calc (3 / 10 : ℝ) ≤ 3 ^ (n + 1) * s := hn
+        _ = 3 ^ n * (3 * s) := by ring
+        _ ≤ 3 ^ n * oddScalar muonCoeffs s := by
+          gcongr
+          exact three_mul_le_oddScalar_muonCoeffs ⟨hs₀, h⟩
+
+/-- **The entry time of the Muon band.** The orbit of every `s ∈ (0, 5/4]` under Muon's quintic
+lies in `[17/25, 5/4]` from step `K(s) = 1 + ⌈log₃ (3 / (10 s))⌉₊` on; so `K(s) = 1` for
+`s ≥ 3/10`. -/
+theorem muon_iterate_mem_Icc {s : ℝ} (hs : s ∈ Ioc 0 (5 / 4)) {k : ℕ}
+    (hk : ⌈Real.logb 3 (3 / (10 * s))⌉₊ < k) :
+    (oddScalar muonCoeffs)^[k] s ∈ Icc (17 / 25) (5 / 4) := by
+  have hs₀ := hs.1
+  refine muon_iterate_mem_Icc_of_le_three_pow_mul hs.2 ?_ hk
+  have h3 : 3 / (10 * s) ≤ (3 : ℝ) ^ ⌈Real.logb 3 (3 / (10 * s))⌉₊ := by
+    rw [← Real.rpow_natCast]
+    calc 3 / (10 * s) = (3 : ℝ) ^ Real.logb 3 (3 / (10 * s)) :=
+          (Real.rpow_logb (by norm_num) (by norm_num) (by positivity)).symm
+      _ ≤ _ := Real.rpow_le_rpow_of_exponent_le (by norm_num) (Nat.le_ceil _)
+  rw [div_le_iff₀ (by positivity)] at h3
+  linarith
+
+/-- **Five steps of Muon's quintic.** For every `s ∈ [1/270, 5/4]`, the fifth iterate of Muon's
+quintic lies in `[17/25, 5/4]`. -/
+theorem muon_iterate_five_mem_Icc {s : ℝ} (hs : s ∈ Icc (1 / 270) (5 / 4)) :
+    (oddScalar muonCoeffs)^[5] s ∈ Icc (17 / 25) (5 / 4) :=
+  muon_iterate_mem_Icc_of_le_three_pow_mul (n := 4) hs.2
+    (by linarith [hs.1]) (by norm_num)
 
 end TauCeti

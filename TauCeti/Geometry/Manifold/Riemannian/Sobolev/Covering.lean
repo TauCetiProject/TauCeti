@@ -38,7 +38,10 @@ with `q ∘ Φ = q`. Conversely, the average `|G|⁻¹ ∑_g (g ·)^*` over the 
 every invariant element. It sends a smooth function to the pullback of a smooth function on `N`,
 since smooth invariant functions descend along the local diffeomorphism `q`. So the average maps
 `H¹(M)` into the closure of the range, which is closed because `J` is an isometry out of a complete
-space.
+space. Consequently the normalized pullback `J f ∈ L²(M)` of `f ∈ L²(N)` is the value of an element
+of `H¹(M)` exactly when `f` is the value of an element of `H¹(N)`: if `J f` is the value of
+`w ∈ H¹(M)`, then so is each deck pullback of `w`, hence so is their average, which is the
+normalized pullback of an element of `H¹(N)` with value `f`.
 
 These are the `H¹` and energy-form parts of Bérard's transplantation of eigenfunctions of the
 Laplacian between the quotients of one manifold by almost-conjugate subgroups.
@@ -62,6 +65,10 @@ Laplacian between the quotients of one manifold by almost-conjugate subgroups.
   at `v` under the deck transformations takes the same value at its deck average.
 * `TauCeti.Manifold.SobolevH1.mem_range_normalizedPullback_iff`: the range is exactly the
   deck-invariant subspace.
+* `TauCeti.Manifold.SobolevH1.normalizedPullbackLp_mem_range_toLp_iff`,
+  `TauCeti.Manifold.SobolevH1.map_normalizedPullbackLp_range_toLp`: the normalized pullback on
+  `L²` maps the values of `H¹(N)` onto the deck-invariant values of `H¹(M)`, and `J f` is a value
+  of `H¹(M)` exactly when `f` is a value of `H¹(N)`.
 
 ## References
 
@@ -304,6 +311,44 @@ theorem mem_range_normalizedPullback_iff (hq : IsQuotientCoveringMap q G)
   -- the average over the deck transformations fixes `w` and is a normalized pullback
   obtain ⟨v, hv⟩ := smul_sum_compRiemannianIsometry_mem_range_normalizedPullback hq hf w
   exact ⟨v, map_normalizedPullback_eq_of_eq_smul_sum hq hf LinearMap.id hw hv⟩
+
+/-- **The normalized pullback of `L²` functions preserves `H¹`.** For a finite quotient covering
+map `q : M → N` which is a local Riemannian isometry, the normalized pullback `J f ∈ L²(M)` of
+`f ∈ L²(N)` is the value of an element of `H¹(M)` exactly when `f` is the value of an element of
+`H¹(N)`. -/
+theorem normalizedPullbackLp_mem_range_toLp_iff (hq : IsQuotientCoveringMap q G)
+    (hf : IsLocalRiemannianIsometry I I' q) {f : Lp ℝ 2 (riemannianVolume I' N)} :
+    hq.normalizedPullbackLp ℝ 2 hf.inner_mfderiv f ∈
+        LinearMap.range (toLp : SobolevH1 I M →L[ℝ] _).toLinearMap ↔
+      f ∈ LinearMap.range (toLp : SobolevH1 I' N →L[ℝ] _).toLinearMap := by
+  simp only [LinearMap.mem_range, ContinuousLinearMap.coe_coe]
+  refine ⟨fun ⟨w, hw⟩ ↦ ?_, fun ⟨w, hw⟩ ↦ ⟨normalizedPullback hq hf w, by
+    rw [toLp_normalizedPullback, hw]⟩⟩
+  -- the deck pullbacks of `w` all have the value `J f`, hence so does their average `J y`
+  have := Fintype.ofFinite G
+  obtain ⟨y, hy⟩ := smul_sum_compRiemannianIsometry_mem_range_normalizedPullback hq hf w
+  have hinv (g : G) : toLp (compRiemannianIsometry (hq.deckIsometry hf g) w) = toLp w := by
+    rw [toLp_compRiemannianIsometry, hw]
+    simpa only [IsQuotientCoveringMap.coe_deckIsometry] using
+      hq.compMeasurePreserving_normalizedPullbackLp (𝕜 := ℝ) hf.inner_mfderiv f g
+  refine ⟨y, (hq.normalizedPullbackLp ℝ 2 hf.inner_mfderiv).injective ?_⟩
+  rw [← toLp_normalizedPullback, ← hw]
+  exact map_normalizedPullback_eq_of_eq_smul_sum hq hf
+    (toLp : SobolevH1 I M →L[ℝ] _).toLinearMap hinv hy
+
+/-- **The transplanted values of `H¹`.** For a finite quotient covering map `q : M → N` which is a
+local Riemannian isometry, the normalized pullback `J : L²(N) → L²(M)` maps the values of `H¹(N)`
+onto the values of `H¹(M)` in its range, which are the deck-invariant elements
+(`IsQuotientCoveringMap.mem_range_normalizedPullbackLp_iff`). -/
+theorem map_normalizedPullbackLp_range_toLp (hq : IsQuotientCoveringMap q G)
+    (hf : IsLocalRiemannianIsometry I I' q) :
+    (LinearMap.range (toLp : SobolevH1 I' N →L[ℝ] _).toLinearMap).map
+        (hq.normalizedPullbackLp ℝ 2 hf.inner_mfderiv).toLinearMap =
+      LinearMap.range (toLp : SobolevH1 I M →L[ℝ] _).toLinearMap ⊓
+        LinearMap.range (hq.normalizedPullbackLp ℝ 2 hf.inner_mfderiv).toLinearMap := by
+  rw [inf_comm, ← Submodule.map_comap_eq]
+  congr 1
+  exact Submodule.ext fun _ ↦ (normalizedPullbackLp_mem_range_toLp_iff hq hf).symm
 
 end Range
 

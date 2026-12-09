@@ -11,11 +11,16 @@ public import Mathlib.Topology.Order.Basic
 /-!
 # Moving a short time along a direction
 
-In a topological module `E` over a topological semiring `R`, the point `b + t • w` tends to `b`
-as `t` tends to `0`, also within any set of times such as `Set.Ioi 0`. This is the limit used to
-approach a point along a ray. Over a linearly ordered semiring with the order topology, every short
-enough initial segment `[0, σ] • w` of the ray along `w` lies in a given neighbourhood of `0`
-(`TauCeti.eventually_nhdsGT_forall_Icc_smul_mem`).
+In a topological module `E` over a topological semiring `R` (more generally, whenever
+`0 • w = 0`, scalar multiplication is continuous and addition is continuous in each argument), the
+point `b + t • w` tends to `b` as `t` tends to `0`, also within any set of times such as
+`Set.Ioi 0`. This is the limit used to approach a point along a ray. Over a linearly ordered
+semiring with the order topology, every short enough initial segment `[0, σ] • w` of the ray along
+`w` lies in a given neighbourhood of `0` (`TauCeti.eventually_nhdsGT_forall_Icc_smul_mem`).
+
+Rescaling a plane by `v ↦ c + ε • v` and then again at a point `w₀` of it, by centres `w → w₀`,
+gives composed centres `c + ε • w` with the same limit as `c + ε • w₀`, along convergent scales `ε`
+(`TauCeti.tendsto_add_smul_of_tendsto_add_smul`).
 -/
 
 public section
@@ -26,11 +31,15 @@ namespace TauCeti
 
 /-- Moving from `b` in the direction `w` for a short time, taken in any set `s` of times, stays
 close to `b`. -/
-theorem tendsto_add_smul_nhdsWithin_zero {R E : Type*} [Semiring R] [TopologicalSpace R]
-    [AddCommMonoid E] [TopologicalSpace E] [ContinuousAdd E] [Module R E] [ContinuousSMul R E]
+theorem tendsto_add_smul_nhdsWithin_zero {R E : Type*} [Zero R] [TopologicalSpace R]
+    [AddZeroClass E] [TopologicalSpace E] [SeparatelyContinuousAdd E] [SMulWithZero R E]
+    [ContinuousSMul R E]
     (s : Set R) (b w : E) : Tendsto (fun t : R => b + t • w) (𝓝[s] 0) (𝓝 b) :=
   tendsto_nhdsWithin_of_tendsto_nhds <| by
-    simpa using tendsto_const_nhds.add ((tendsto_id (x := 𝓝 (0 : R))).smul_const w)
+    have h : Tendsto (fun t : R => t • w) (𝓝 0) (𝓝 0) := by
+      simpa using (tendsto_id (x := 𝓝 (0 : R))).smul_const w
+    simpa [Function.comp_def] using
+      ((SeparatelyContinuousAdd.continuous_const_add (a := b)).tendsto 0).comp h
 
 /-- For a neighbourhood `s` of `0`, every short enough initial segment `[0, σ] • w` of the ray
 along `w` lies in `s`. -/
@@ -43,5 +52,18 @@ theorem eventually_nhdsGT_forall_Icc_smul_mem {R E : Type*} [Semiring R] [Linear
   obtain ⟨b, hb, hbs⟩ := exists_Ico_subset_of_mem_nhds (h hs) (exists_gt 0)
   filter_upwards [Ioo_mem_nhdsGT hb] with σ hσ τ hτ
   exact hbs ⟨hτ.1, hτ.2.trans_lt hσ.2⟩
+
+/-- **Composed centres.** Along scales `ε → ε₀`, centres `c` with `c + ε • w₀ → z₀` and points
+`w → w₀`, the composed centres `c + ε • w` tend to `z₀`. These are the centres of a rescaling at the
+point `w₀` of a plane already rescaled by `v ↦ c + ε • v`. -/
+theorem tendsto_add_smul_of_tendsto_add_smul {R E ι : Type*} [Ring R] [TopologicalSpace R]
+    [AddCommGroup E] [TopologicalSpace E] [IsTopologicalAddGroup E] [Module R E]
+    [ContinuousSMul R E] {l : Filter ι} {ε : ι → R} {c w : ι → E} {z₀ w₀ : E} {ε₀ : R}
+    (hε : Tendsto ε l (𝓝 ε₀)) (hc : Tendsto (fun n ↦ c n + ε n • w₀) l (𝓝 z₀))
+    (hw : Tendsto w l (𝓝 w₀)) :
+    Tendsto (fun n ↦ c n + ε n • w n) l (𝓝 z₀) := by
+  have h := hc.add (hε.smul (hw.sub_const w₀))
+  rw [sub_self, smul_zero, add_zero] at h
+  exact h.congr fun n ↦ by rw [smul_sub, add_add_sub_cancel]
 
 end TauCeti
