@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Data.Matrix.Mul
+import Mathlib.Data.Matrix.ColumnRowPartitioned
+import TauCeti.Analysis.RCLike.Basic
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
@@ -14,6 +16,8 @@ import TauCeti.LinearAlgebra.Matrix.Rank
 
 A rank-deficient matrix with at least as many rows as columns admits a nonzero left null
 vector, which can be normalized for the standard Hermitian form over a real or complex field.
+The same argument produces a common unit left null vector for two matrices if the total
+column count fits and the first matrix has a nonzero right null vector.
 -/
 
 public section
@@ -36,18 +40,32 @@ theorem exists_vecMul_eq_zero_of_not_injective {𝕜 m n : Type*} [RCLike 𝕜]
   rw [injective_iff_map_eq_zero] at hleft'
   push Not at hleft'
   obtain ⟨r, hzero, hr⟩ := hleft'
-  have hpos := dotProduct_self_star_pos_iff.mpr hr
-  let d : 𝕜 := (Real.sqrt (RCLike.re (r ⬝ᵥ star r)) : ℝ)
-  have hd : d ≠ 0 := RCLike.ofReal_ne_zero.mpr (Real.sqrt_pos.2 (RCLike.pos_iff.mp hpos).1).ne'
-  have hreal : (RCLike.re (r ⬝ᵥ star r) : 𝕜) = r ⬝ᵥ star r :=
-    (RCLike.conj_eq_iff_re).mp (RCLike.conj_eq_iff_im.mpr (RCLike.pos_iff.mp hpos).2)
-  have hd₂ : d * d = r ⬝ᵥ star r := by
-    rw [← hreal, ← RCLike.ofReal_mul, Real.mul_self_sqrt (RCLike.pos_iff.mp hpos).1.le]
+  obtain ⟨d, hd, hd₂⟩ :=
+    RCLike.exists_ofReal_mul_self_eq_of_pos (dotProduct_self_star_pos_iff.mpr hr)
+  have hd₀ : (d : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.mpr hd.ne'
   rw [vecMulLinear_apply] at hzero
-  refine ⟨d⁻¹ • r, by rw [smul_vecMul, hzero, smul_zero], ?_⟩
-  have hstar : star d = d := RCLike.conj_ofReal _
-  have hinv : star d⁻¹ = d⁻¹ := by rw [star_inv₀, hstar]
-  simp only [star_smul, hinv, smul_dotProduct, dotProduct_smul, smul_eq_mul, ← hd₂]
+  refine ⟨(d : 𝕜)⁻¹ • r, by rw [smul_vecMul, hzero, smul_zero], ?_⟩
+  simp only [star_smul, star_inv₀, RCLike.star_def, RCLike.conj_ofReal, smul_dotProduct,
+    dotProduct_smul, smul_eq_mul, ← hd₂]
   field_simp
+
+/-- Two matrices admit a common unit left null vector if the first has a nonzero right null
+vector and their total column count is at most the row count. -/
+theorem exists_vecMul_eq_zero_and_eq_zero_of_mulVec_eq_zero {𝕜 m b a : Type*} [RCLike 𝕜]
+    [Fintype m] [Fintype b] [Fintype a] (X : Matrix m b 𝕜) (Y : Matrix m a 𝕜)
+    (hcard : Fintype.card b + Fintype.card a ≤ Fintype.card m)
+    {v : b → 𝕜} (hv : v ≠ 0) (hX : X *ᵥ v = 0) :
+    ∃ r : m → 𝕜, r ᵥ* X = 0 ∧ r ᵥ* Y = 0 ∧ r ⬝ᵥ star r = 1 := by
+  let A := fromCols X Y
+  have hker : A *ᵥ Sum.elim v 0 = 0 := by simp [A, fromCols_mulVec, hX]
+  have hA : ¬ Function.Injective A.mulVec := by
+    intro hi
+    apply hv
+    have he := hi (hker.trans (mulVec_zero A).symm)
+    exact funext fun j ↦ congrFun he (Sum.inl j)
+  obtain ⟨r, hr, hunit⟩ := A.exists_vecMul_eq_zero_of_not_injective
+    (by simpa only [Fintype.card_sum] using hcard) hA
+  simp only [A, vecMul_fromCols] at hr
+  exact ⟨r, funext fun j ↦ congrFun hr (Sum.inl j), funext fun j ↦ congrFun hr (Sum.inr j), hunit⟩
 
 end Matrix

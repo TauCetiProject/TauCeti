@@ -13,6 +13,7 @@ public import Mathlib.Analysis.RCLike.Basic
 ## Main results
 
 * `RCLike.re_eq_self_of_im_eq_zero`: a scalar with zero imaginary part equals its real part.
+* `RCLike.exists_ofReal_mul_self_eq_of_pos`: a positive scalar is the square of a positive real.
 * `TauCeti.RCLike.mul_conj_eq_one_iff`: a scalar times its conjugate is `1` exactly when it has
   norm `1`.
 * `TauCeti.RCLike.mem_unitary_iff_norm_eq_one`: a scalar is unitary exactly when it has norm `1`.
@@ -69,6 +70,14 @@ theorem norm_I_le_one : ‖(I : K)‖ ≤ 1 := by
 /-- A scalar with zero imaginary part is the image of its real part. -/
 theorem re_eq_self_of_im_eq_zero {z : K} (h : im z = 0) : (re z : K) = z :=
   conj_eq_iff_re.mp (conj_eq_iff_im.mpr h)
+
+open scoped ComplexOrder in
+/-- A positive scalar in an `RCLike` field is the square of a positive real number. -/
+theorem exists_ofReal_mul_self_eq_of_pos {z : K} (hz : 0 < z) :
+    ∃ c : ℝ, 0 < c ∧ (c : K) * (c : K) = z := by
+  obtain ⟨hre, him⟩ := pos_iff.mp hz
+  refine ⟨√(re z), Real.sqrt_pos.2 hre, ?_⟩
+  rw [← ofReal_mul, Real.mul_self_sqrt hre.le, re_eq_self_of_im_eq_zero him]
 
 /-- The phase `ω = z / |z|` of a nonzero scalar `z` has `conj ω * ω = 1`. -/
 theorem star_inv_norm_smul_mul_self {z : K} (hz : z ≠ 0) :

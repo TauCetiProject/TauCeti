@@ -63,6 +63,8 @@ isotropic orbit over `ℝ` and `ℂ`.
   involution, and is the identity at isotropic vectors.
 * `Matrix.unitaryGroupOf.orbitSection_mulVec`: the orbit section sends `y` to every `x` of the
   same Hermitian norm with nonzero denominator.
+* `Matrix.unitaryGroupOf.exists_mulVec_eq_of_eq_of_ne_zero`: vectors of the same nonzero
+  Hermitian square are in the same isometry orbit.
 
 ## Attribution
 
@@ -345,6 +347,27 @@ theorem orbitSection_mulVec (hA : A.IsHermitian) {y x : n → K}
       star y ⬝ᵥ A *ᵥ y := by rw [hx, ← two_mul, mul_div_cancel_left₀ _ (NeZero.ne 2)]
   simpa only [TauCeti.starRingEnd_comp_eq_star, star_sub, sub_dotProduct, hhalf] using
     inv_mul_cancel₀ hxy
+
+/-- A Hermitian isometry carries `y` to `x` when their Hermitian squares are equal and nonzero.
+No nonsingularity of the entire Hermitian form is needed. -/
+theorem exists_mulVec_eq_of_eq_of_ne_zero (hA : A.IsHermitian) {x y : n → K}
+    (hxy : star x ⬝ᵥ A *ᵥ x = star y ⬝ᵥ A *ᵥ y) (hy : star y ⬝ᵥ A *ᵥ y ≠ 0) :
+    ∃ u : unitaryGroupOf A, ((u : GL n K) : Matrix n n K) *ᵥ y = x := by
+  by_cases h : star x ⬝ᵥ A *ᵥ y - (star x ⬝ᵥ A *ᵥ x + star y ⬝ᵥ A *ᵥ y) / 2 = 0
+  · have hneg : star (-x) ⬝ᵥ A *ᵥ (-x) = star y ⬝ᵥ A *ᵥ y := by
+      simpa only [star_neg, neg_dotProduct, mulVec_neg, dotProduct_neg, neg_neg] using hxy
+    have hs : (star y ⬝ᵥ A *ᵥ y + star y ⬝ᵥ A *ᵥ y) / 2 = star y ⬝ᵥ A *ᵥ y := by
+      rw [← two_mul, mul_div_cancel_left₀ _ (NeZero.ne 2)]
+    have hv : star x ⬝ᵥ A *ᵥ y = star y ⬝ᵥ A *ᵥ y := by
+      rwa [hxy, hs, sub_eq_zero] at h
+    have hn : star (-x) ⬝ᵥ A *ᵥ y -
+        (star (-x) ⬝ᵥ A *ᵥ (-x) + star y ⬝ᵥ A *ᵥ y) / 2 ≠ 0 := by
+      rw [hneg, hs, star_neg, neg_dotProduct, hv, sub_eq_add_neg, ← neg_add, ← two_mul]
+      exact neg_ne_zero.mpr (mul_ne_zero (NeZero.ne _) hy)
+    refine ⟨reflection hA x * orbitSection hA y (-x), ?_⟩
+    rw [Subgroup.coe_mul, Units.val_mul, ← mulVec_mulVec, orbitSection_mulVec hA hneg hn,
+      mulVec_neg, reflection_mulVec_self hA x (hxy.trans_ne hy), neg_neg]
+  · exact ⟨orbitSection hA y x, orbitSection_mulVec hA hxy h⟩
 
 end unitaryGroupOf
 
