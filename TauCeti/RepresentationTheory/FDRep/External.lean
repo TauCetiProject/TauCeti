@@ -59,16 +59,16 @@ noncomputable def externalTensorIso (V : FDRep k G) (W : FDRep k H) :
 @[simp]
 theorem externalTensorIso_hom_apply (V : FDRep k G) (W : FDRep k H)
     (x : TensorProduct k V W) :
-    ((externalTensorIso V W).hom.hom.hom :
-      TensorProduct k V W →ₗ[k] TensorProduct k V W) x = x :=
+    (externalTensorIso V W).hom.hom.hom.hom
+      (A := V.V.obj ⊗ W.V.obj) (B := ModuleCat.of k (TensorProduct k V W)) x = x :=
   (rfl)
 
 /-- The inverse of `FDRep.externalTensorIso` is the identity of `V ⊗ W`. -/
 @[simp]
 theorem externalTensorIso_inv_apply (V : FDRep k G) (W : FDRep k H)
     (x : TensorProduct k V W) :
-    ((externalTensorIso V W).inv.hom.hom :
-      TensorProduct k V W →ₗ[k] TensorProduct k V W) x = x :=
+    (externalTensorIso V W).inv.hom.hom.hom
+      (A := ModuleCat.of k (TensorProduct k V W)) (B := V.V.obj ⊗ W.V.obj) x = x :=
   (rfl)
 
 end FDRep
