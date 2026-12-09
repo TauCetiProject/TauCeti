@@ -92,30 +92,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
 
 /-! ### Preliminaries -/
 
-/-- An orbit converging, forwards or backwards, to a point above a critical level `h = c₁` starts
-above that level: an orbit starting at or below it stays there. -/
-private theorem lt_sphereHeight_of_tendsto
-    (hΦ : ∀ x, IsMIntegralCurve (fun t ↦ Φ t x) (-mgradient (𝓡 n) (φ ∘ sphereHeight v)))
-    (hφ : ContDiff ℝ 2 φ) (hcrit₁ : c₁ = -1 ∨ deriv φ c₁ = 0) {x p : sphere (0 : E) 1}
-    {l : Filter ℝ} [l.NeBot] (hx : Tendsto (fun t ↦ Φ t x) l (𝓝 p))
-    (hp : c₁ < sphereHeight v p) : c₁ < sphereHeight v x := by
-  have hcont := (contMDiff_sphereHeight (n := n) (m := 0) v).continuous
-  refine lt_of_not_ge fun hle ↦ (le_of_tendsto' ((hcont.tendsto p).comp hx)
-    (Flow.apply_flow_le_of_le hcont (flow_apply_eq_of_sphereHeight_eq_left hΦ hφ hcrit₁)
-      hle)).not_gt hp
-
-/-- An orbit converging, forwards or backwards, to a point below a critical level `h = c₂` starts
-below that level: an orbit starting at or above it stays there. -/
-private theorem sphereHeight_lt_of_tendsto
-    (hΦ : ∀ x, IsMIntegralCurve (fun t ↦ Φ t x) (-mgradient (𝓡 n) (φ ∘ sphereHeight v)))
-    (hφ : ContDiff ℝ 2 φ) (hcrit₂ : c₂ = 1 ∨ deriv φ c₂ = 0) {x p : sphere (0 : E) 1}
-    {l : Filter ℝ} [l.NeBot] (hx : Tendsto (fun t ↦ Φ t x) l (𝓝 p))
-    (hp : sphereHeight v p < c₂) : sphereHeight v x < c₂ := by
-  have hcont := (contMDiff_sphereHeight (n := n) (m := 0) v).continuous
-  refine lt_of_not_ge fun hle ↦ (ge_of_tendsto' ((hcont.tendsto p).comp hx)
-    (Flow.le_apply_flow_of_le hcont (flow_apply_eq_of_sphereHeight_eq_right hΦ hφ hcrit₂)
-      hle)).not_gt hp
-
 /-- A point of a band on which `φ' < 0` lies over a direction `u` of the equator, and its orbit
 runs from the point of direction `u` on the lower level to the point of direction `u` on the upper
 level. -/

@@ -763,6 +763,30 @@ theorem flow_apply_eq_of_sphereHeight_eq_right
     ∀ y, sphereHeight v y = c₂ → ∀ t, Φ t y = y :=
   flow_apply_eq_of_sphereHeight_eq hΦ hφ (hcrit₂.elim .inl fun h ↦ .inr (.inr h))
 
+/-- An orbit converging, forwards or backwards, to a point above a critical level `h = c₁` starts
+above that level: an orbit starting at or below it stays there. -/
+theorem lt_sphereHeight_of_tendsto
+    (hΦ : ∀ x, IsMIntegralCurve (fun t ↦ Φ t x) (-mgradient (𝓡 n) (φ ∘ sphereHeight v)))
+    (hφ : ContDiff ℝ 2 φ) (hcrit₁ : c₁ = -1 ∨ deriv φ c₁ = 0) {x p : sphere (0 : E) 1}
+    {l : Filter ℝ} [l.NeBot] (hx : Tendsto (fun t ↦ Φ t x) l (𝓝 p))
+    (hp : c₁ < sphereHeight v p) : c₁ < sphereHeight v x := by
+  have hcont := (contMDiff_sphereHeight (n := n) (m := 0) v).continuous
+  refine lt_of_not_ge fun hle ↦ (le_of_tendsto' ((hcont.tendsto p).comp hx)
+    (Flow.apply_flow_le_of_le hcont (flow_apply_eq_of_sphereHeight_eq_left hΦ hφ hcrit₁)
+      hle)).not_gt hp
+
+/-- An orbit converging, forwards or backwards, to a point below a critical level `h = c₂` starts
+below that level: an orbit starting at or above it stays there. -/
+theorem sphereHeight_lt_of_tendsto
+    (hΦ : ∀ x, IsMIntegralCurve (fun t ↦ Φ t x) (-mgradient (𝓡 n) (φ ∘ sphereHeight v)))
+    (hφ : ContDiff ℝ 2 φ) (hcrit₂ : c₂ = 1 ∨ deriv φ c₂ = 0) {x p : sphere (0 : E) 1}
+    {l : Filter ℝ} [l.NeBot] (hx : Tendsto (fun t ↦ Φ t x) l (𝓝 p))
+    (hp : sphereHeight v p < c₂) : sphereHeight v x < c₂ := by
+  have hcont := (contMDiff_sphereHeight (n := n) (m := 0) v).continuous
+  refine lt_of_not_ge fun hle ↦ (ge_of_tendsto' ((hcont.tendsto p).comp hx)
+    (Flow.le_apply_flow_of_le hcont (flow_apply_eq_of_sphereHeight_eq_right hΦ hφ hcrit₂)
+      hle)).not_gt hp
+
 /-- **A band between two critical levels of a function of the height is invariant** under a flow
 whose orbits are the negative gradient trajectories of the function: no trajectory crosses a
 critical level, which consists of rest points. -/
@@ -1009,25 +1033,13 @@ theorem biUnion_unstableSet_inter_biUnion_stableSet_eq_preimage_sphereHeight_Ioo
         (⋃ q ∈ sphereHeight v ⁻¹' {c₂}, Φ.stableSet q) = sphereHeight v ⁻¹' Ioo c₁ c₂ := by
   obtain ⟨Ψ, hΨ⟩ := exists_homeomorph_quotient_orbitRelOn_preimage_sphereHeight_Ioo_of_deriv_neg hΦ
     hsymm hφ hc₁ hc₁₂ hc₂ hderiv hcrit₁ hcrit₂
-  have hfix₁ := flow_apply_eq_of_sphereHeight_eq_left hΦ hφ hcrit₁
-  have hfix₂ := flow_apply_eq_of_sphereHeight_eq_right hΦ hφ hcrit₂
-  have hcont : Continuous (sphereHeight v) :=
-    (contMDiff_sphereHeight (n := n) (m := 0) v).continuous
   ext x
   simp only [mem_inter_iff, mem_iUnion, mem_preimage, mem_singleton_iff, exists_prop,
     Flow.mem_unstableSet, Flow.mem_stableSet]
   refine ⟨fun ⟨⟨p, hp, hxp⟩, ⟨q, hq, hxq⟩⟩ ↦ ?_, fun hx ↦ ?_⟩
-  · -- Along the orbit the height tends to `c₁` backwards and to `c₂` forwards.
-    have hbot : Tendsto (fun t ↦ sphereHeight v (Φ t x)) atBot (𝓝 c₁) :=
-      hp ▸ (hcont.tendsto p).comp hxp
-    have htop : Tendsto (fun t ↦ sphereHeight v (Φ t x)) atTop (𝓝 c₂) :=
-      hq ▸ (hcont.tendsto q).comp hxq
-    refine ⟨lt_of_not_ge fun hle ↦ ?_, lt_of_not_ge fun hle ↦ ?_⟩
-    · -- An orbit starting at or below the level `c₁` of fixed points stays there.
-      have := le_of_tendsto' htop (Flow.apply_flow_le_of_le hcont hfix₁ hle)
-      linarith
-    · have := ge_of_tendsto' hbot (Flow.le_apply_flow_of_le hcont hfix₂ hle)
-      linarith
+  · -- The orbit converges to points strictly inside the band ends, so it starts in the band.
+    exact ⟨lt_sphereHeight_of_tendsto hΦ hφ hcrit₁ hxq (hq ▸ hc₁₂),
+      sphereHeight_lt_of_tendsto hΦ hφ hcrit₂ hxp (hp ▸ hc₁₂)⟩
   · -- A point of the band flows from its meridian point on `h = c₁` to that on `h = c₂`.
     obtain ⟨-, hb, ht⟩ := hΨ ⟨x, hx⟩
     exact ⟨⟨_, sphereHeight_latitude_of_mem v _ ⟨hc₁, hc₁₂.le.trans hc₂⟩, hb⟩,
