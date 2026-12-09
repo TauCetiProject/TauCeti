@@ -10,11 +10,8 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.NumberTheory.DirichletCharacter.FrobeniusCoset
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.ShortOrbit
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
-import TauCeti.Data.ZMod.DyadicOrder
-import TauCeti.Data.ZMod.ExactDivisor
-import TauCeti.Data.ZMod.Units
+import TauCeti.NumberTheory.Harmonic.Progressions
 import Mathlib.Data.Nat.Log
-import Mathlib.RingTheory.ZMod.UnitsCyclic
 
 /-!
 # Uniform transfer for the short Frobenius orbit budget
@@ -35,9 +32,10 @@ modulo `N` whose kernel reduces into the signs modulo `2 ^ (n + 2)`, with `g p` 
 coset of an unramified prime `p`: such a `p` is odd, and `f (-1) * g p` is the image of a lift of
 `-p`, so it is the signed Artin class of `p`
 (`eventually_sum_log_div_le_one_div_of_short_orbit_frobeniusCoset`). The identification of the
-signed Frobenius with the class of `-p` is that of `New.Parameters.q_eq_pow_lcm_of_inert` in
-[`src/New/Derivatives/Field/PrimeDecomposition.lean`][community], ported to the Frobenius
-cosets of `TauCeti.NumberTheory.DirichletCharacter.FrobeniusCoset`.
+signed Frobenius with the class of `-p` is in
+`TauCeti.NumberTheory.DirichletCharacter.FrobeniusCoset`, following
+`New.Parameters.q_eq_pow_lcm_of_inert` in
+[`src/New/Derivatives/Field/PrimeDecomposition.lean`][community].
 
 [alpoege]: https://github.com/leanprover-community/riemann-hypothesis/blob/40e56bab026552e089d7afcfeff08d2defb9c005/src/Formalism/RankGapBounds/MeanBoundSecondForm.lean
 [community]: https://github.com/leanprover-community/riemann-hypothesis/blob/bc0e48a9c6/src/New/Derivatives/Field/PrimeDecomposition.lean
@@ -166,61 +164,6 @@ theorem eventually_sum_log_div_le_one_div_of_short_orbit_cyclotomicArtin (A α �
     have hd := hdvd p hp hp₂
     rw [hr p hcop] at hd
     exact ⟨hpX, hcop, hd⟩
-
-end TauCeti
-
-namespace MonoidHom
-
-variable {N n : ℕ} [NeZero N] {G : Type*} [Group G] {f : (ZMod N)ˣ →* G}
-
-/-- If the kernel of `f` reduces into the signs modulo `2 ^ (n + 2)` with `n ≠ 0`, then the
-prime `2` is ramified for `f`: its inertia image is nontrivial. -/
-theorem cyclotomicInertia_two_ne_bot_of_ker_le (h : 2 ^ (n + 2) ∣ N) (hn : n ≠ 0)
-    (hf : f.ker ≤ (Subgroup.zpowers (-1 : (ZMod (2 ^ (n + 2)))ˣ)).comap (ZMod.unitsMap h)) :
-    f.cyclotomicInertia 2 ≠ ⊥ := by
-  -- A unit that is `5` modulo `2 ^ (n + 2)` and `1` modulo the odd part of `N` lies in the inertia.
-  have : Subsingleton (ZMod (ordCompl[2] (2 ^ (n + 2)))) := by
-    rw [Nat.ordCompl_self_pow Nat.prime_two]
-    infer_instance
-  obtain ⟨w, hw, hw'⟩ := (ZMod.exists_unitsMap_eq_and_eq_ordCompl_iff h 2 ZMod.unitFive 1).mpr
-    (Subsingleton.elim _ _)
-  intro hbot
-  have hin : f w ∈ f.cyclotomicInertia 2 := (mem_cyclotomicInertia_iff f).mpr ⟨w, hw', rfl⟩
-  rw [hbot, Subgroup.mem_bot] at hin
-  have hsign : ZMod.unitFive ∈ Subgroup.zpowers (-1 : (ZMod (2 ^ (n + 2)))ˣ) := by
-    rw [← hw, ← Subgroup.mem_comap]
-    exact hf hin
-  have hfive := Subgroup.disjoint_def.mp (ZMod.disjoint_zpowers_unitFive_neg_one _)
-    (Subgroup.mem_zpowers _) hsign
-  have hord := ZMod.orderOf_unitFive (n + 2)
-  rw [hfive, orderOf_one, Nat.add_sub_cancel] at hord
-  exact hn (Nat.pow_eq_one.mp hord.symm |>.resolve_left (by decide))
-
-/-- Let the kernel of `f` reduce into the signs modulo `2 ^ (n + k + 2)`, and let `g` lie in the
-Frobenius coset of an odd prime `p`. If the signed Frobenius `f (-1) * g` has order not divisible by
-`2 ^ (k + 1)`, then `p ≡ ±1` modulo `2 ^ (n + 2)`. -/
-theorem natCast_eq_one_or_neg_one_of_not_two_pow_dvd_orderOf_neg_one_mul {k p : ℕ}
-    (h : 2 ^ (n + k + 2) ∣ N)
-    (hf : f.ker ≤ (Subgroup.zpowers (-1 : (ZMod (2 ^ (n + k + 2)))ˣ)).comap (ZMod.unitsMap h))
-    (hp : p.Prime) (hp₂ : p ≠ 2) {g : G} (hg : g ∈ f.frobeniusCoset hp 1)
-    (hord : ¬ 2 ^ (k + 1) ∣ orderOf (f (-1) * g)) :
-    (p : ZMod (2 ^ (n + 2))) = 1 ∨ (p : ZMod (2 ^ (n + 2))) = -1 := by
-  obtain ⟨u, hu, rfl⟩ := (mem_frobeniusCoset_iff f hp).mp hg
-  rw [pow_one] at hu
-  rw [← map_mul, neg_one_mul] at hord
-  -- The prime-to-`p` part of `N` keeps the whole dyadic level, where `u` is the class of `p`.
-  have hd : 2 ^ (n + 2) ∣ ordCompl[p] N := Nat.dvd_ordCompl_of_dvd_not_dvd
-    ((pow_dvd_pow 2 (by omega)).trans h)
-    fun hdvd ↦ hp₂ ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp (hp.dvd_of_dvd_pow hdvd))
-  have hs := ZMod.unitsMap_eq_one_or_neg_one_of_not_two_pow_dvd_orderOf h hf hord
-  rw [ZMod.unitsMap_neg, ← ZMod.unitsMap_comp hd (Nat.ordCompl_dvd N p), MonoidHom.comp_apply, hu,
-    ZMod.unitsMap_unitOfCoprime, Units.ext_iff, Units.ext_iff] at hs
-  simpa only [Units.val_neg, ZMod.coe_unitOfCoprime, Units.val_one, neg_eq_iff_eq_neg, neg_neg,
-    or_comm] using hs
-
-end MonoidHom
-
-namespace TauCeti
 
 /-- The discarded short or odd signed Frobenius orbits have total `log p / p` weight at most
 `1 / x`. Let `max α 0 + 2 * max δ 0 < 1`. For all large `x`, take a layer `n` with

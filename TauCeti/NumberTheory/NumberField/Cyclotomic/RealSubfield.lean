@@ -201,8 +201,6 @@ theorem natCast_eq_one_or_neg_one_of_not_two_pow_dvd_orderOf_cyclotomicArtin {n 
     (p : ZMod (2 ^ (n + 2))) = 1 ∨ (p : ZMod (2 ^ (n + 2))) = -1 := by
   have hs := ZMod.unitsMap_eq_one_or_neg_one_of_not_two_pow_dvd_orderOf h
     (ker_cyclotomicArtin_le_comap_unitsMap h E hE) hord
-  rw [ZMod.unitsMap_neg, ZMod.unitsMap_unitOfCoprime, Units.ext_iff, Units.ext_iff] at hs
-  simpa only [Units.val_neg, ZMod.coe_unitOfCoprime, Units.val_one, neg_eq_iff_eq_neg, neg_neg,
-    or_comm] using hs
+  exact (ZMod.unitsMap_neg_unitOfCoprime_eq_one_or_neg_one_iff _ hp).mp hs
 
 end TauCeti.IsCyclotomicExtension.Rat
