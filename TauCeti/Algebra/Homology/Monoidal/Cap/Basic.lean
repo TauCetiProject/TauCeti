@@ -43,7 +43,7 @@ evaluates `φ` on the front `p`-face of a singular simplex and keeps its back `q
 * `TauCeti.ChainComplex.capChain_d_comp`: the cap product with a coboundary.
 * `TauCeti.ChainComplex.capChain_comp_d_of_cycles`: the boundary formula for a cocycle.
 * `TauCeti.ChainComplex.capChain_naturality`: naturality along maps of diagonals and actions.
-* `TauCeti.ChainComplex.capProduct`: the cap product as a `TauCeti.ChainComplex.CapProduct`,
+* `TauCeti.ChainComplex.capProduct`: the cap product as a `TauCeti.CapProduct`,
   through which it descends to homology.
 * `TauCeti.ChainComplex.capCycles`: the cap product of a cycle and a cocycle.
 * `TauCeti.ChainComplex.cap`: the cap product on homology, with
@@ -275,16 +275,10 @@ lemma cap_naturality {A' B₁ B₁' E' : ChainComplex C ℕ} [A'.HasTensor B₁]
     cap k D' a' p q n h
         (homologyMap (K := A.linearYonedaObj k M) (L := A'.linearYonedaObj k M)
           ((linearYonedaFunctor k M).map f.op) p α) ≫ homologyMap g' q =
-      homologyMap e n ≫ cap k D a p q n h α := by
-  obtain ⟨φ, rfl⟩ := HomologicalComplex.moduleCat_homologyπ_surjective _ p α
-  rw [homologyMap_linearYonedaFunctor_map_homologyπ_apply, ← cancel_epi (E'.homologyπ n),
-    cap_homologyπ_assoc, homologyπ_naturality_assoc, cap_homologyπ, homologyπ_naturality,
-    ← Category.assoc, ← Category.assoc]
-  -- both sides are classes of cycles, compared on underlying chains by `capChain_naturality`
-  congr 1
-  rw [← cancel_mono (B'.iCycles q), Category.assoc, cyclesMap_i, capCycles_i_assoc,
-    Category.assoc, capCycles_i, cyclesMap_i_assoc, iCycles_cyclesMap_linearYonedaFunctor_map_apply]
-  exact congrArg (E'.iCycles n ≫ ·) (capChain_naturality D a D' a' e f g g' hD ha p q n h _)
+      homologyMap e n ≫ cap k D a p q n h α :=
+  (capProduct k D a).cap_homologyMap_comp_homologyMap (capProduct k D' a')
+    ((linearYonedaFunctor k M).map f.op) e g'
+    (fun p q n h φ ↦ capChain_naturality D a D' a' e f g g' hD ha p q n h φ) p q n h α
 
 section Coefficients
 

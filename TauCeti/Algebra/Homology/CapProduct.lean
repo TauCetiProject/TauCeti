@@ -14,15 +14,15 @@ import TauCeti.Algebra.Homology.ModuleCat.Basic
 # Cap products on homology from the boundary formula
 
 Let `K` be a cochain complex of `k`-modules and `E`, `B` chain complexes in a `k`-linear abelian
-category, all indexed by `ℕ`. A *cap product* (`TauCeti.ChainComplex.CapProduct`) is a family of
+category, all indexed by `ℕ`. A *cap product* (`TauCeti.CapProduct`) is a family of
 `k`-linear maps `K^p ⟶ Hom(E_n, B_q)`, `φ ↦ (x ↦ x ⌢ φ)`, for `p + q = n`, satisfying the
 boundary formula `∂(x ⌢ φ) = (-1)^p (∂x ⌢ φ - x ⌢ δφ)`.
 
 From the boundary formula alone, capping with a cocycle sends cycles to cycles and boundaries to
 boundaries, and capping with a coboundary is zero on homology. So a cap product descends to a
-`k`-linear map `Hᵖ(K) ⟶ (Hₙ(E) ⟶ H_q(B))` (`TauCeti.ChainComplex.CapProduct.cap`), which on the
+`k`-linear map `Hᵖ(K) ⟶ (Hₙ(E) ⟶ H_q(B))` (`TauCeti.CapProduct.cap`), which on the
 classes of a cocycle and a cycle is the class of their cap product
-(`TauCeti.ChainComplex.CapProduct.cap_homologyπ`).
+(`TauCeti.CapProduct.cap_homologyπ`).
 
 The cochains need not be homomorphisms into a fixed coefficient object: singular cochains with
 values in a local coefficient system are a cochain complex of modules whose cap product with chains
@@ -30,10 +30,10 @@ twisted by a second local system is of this form.
 
 ## Main definitions and results
 
-* `TauCeti.ChainComplex.CapProduct`: a family of cap products satisfying the boundary formula.
-* `TauCeti.ChainComplex.CapProduct.capCycles`: the cap product of a cycle and a cocycle.
-* `TauCeti.ChainComplex.CapProduct.cap`: the cap product on (co)homology, with
-  `TauCeti.ChainComplex.CapProduct.cap_homologyπ` computing it on classes.
+* `TauCeti.CapProduct`: a family of cap products satisfying the boundary formula.
+* `TauCeti.CapProduct.capCycles`: the cap product of a cycle and a cocycle.
+* `TauCeti.CapProduct.cap`: the cap product on (co)homology, with
+  `TauCeti.CapProduct.cap_homologyπ` computing it on classes.
 
 ## References
 
@@ -48,7 +48,7 @@ open CategoryTheory Limits HomologicalComplex
 
 universe v u w
 
-namespace TauCeti.ChainComplex
+namespace TauCeti
 
 variable {C : Type u} [Category.{v} C] {k : Type w} [Ring k]
 
@@ -226,7 +226,7 @@ private lemma toCycles_comp_capCyclesHomology (p q n : ℕ) (h : p + q = n) :
 
 /-- **The cap product on (co)homology**, `Hᵖ(K) ⟶ (Hₙ(E) ⟶ H_q(B))` for `p + q = n`: on the
 classes of a cocycle `φ` and a cycle `x`, the class of `x ⌢ φ`
-(`TauCeti.ChainComplex.CapProduct.cap_homologyπ`). -/
+(`TauCeti.CapProduct.cap_homologyπ`). -/
 def cap (p q n : ℕ) (h : p + q = n) : K.homology p →ₗ[k] (E.homology n ⟶ B.homology q) :=
   (CokernelCofork.IsColimit.desc' (K.homologyIsCokernel _ p rfl)
     (capCyclesHomology P p q n h) (toCycles_comp_capCyclesHomology P p q n h)).val.hom
@@ -276,6 +276,35 @@ lemma cap_naturality (p q n : ℕ) (h : p + q = n) (α : K.homology p) :
 
 end Naturality
 
+section Projection
+
+variable {K' : CochainComplex (ModuleCat.{v} k) ℕ} {E' B' : ChainComplex C ℕ}
+  (P' : CapProduct k K' E' B') (fK : K ⟶ K') (fE : E' ⟶ E) (fB : B' ⟶ B)
+  (hf : ∀ (p q n : ℕ) (h : p + q = n) (φ : K.X p),
+    P'.capChain p q n h (fK.f p φ) ≫ fB.f q = fE.f n ≫ P.capChain p q n h φ)
+
+include hf in
+/-- **The projection formula for the cap product on (co)homology**: if a cochain map `fK`, a chain
+map `fE` of the capped chains in the opposite direction, and a chain map `fB` of the results are
+compatible with the cap products on chains, then `fB_* (x ⌢ fK_* α) = fE_* x ⌢ α`. For a map of
+spaces, `fK` pulls cochains back and `fE`, `fB` push chains forward. -/
+lemma cap_homologyMap_comp_homologyMap (p q n : ℕ) (h : p + q = n) (α : K.homology p) :
+    P'.cap p q n h (homologyMap fK p α) ≫ homologyMap fB q =
+      homologyMap fE n ≫ P.cap p q n h α := by
+  obtain ⟨φ, rfl⟩ := HomologicalComplex.moduleCat_homologyπ_surjective _ p α
+  have hα : homologyMap fK p (K.homologyπ p φ) = K'.homologyπ p (cyclesMap fK p φ) :=
+    ConcreteCategory.congr_hom (homologyπ_naturality fK p) φ
+  have hφ : K'.iCycles p (cyclesMap fK p φ) = fK.f p (K.iCycles p φ) :=
+    ConcreteCategory.congr_hom (cyclesMap_i fK p) φ
+  rw [hα, ← cancel_epi (E'.homologyπ n), P'.cap_homologyπ_assoc, homologyπ_naturality_assoc,
+    P.cap_homologyπ, homologyπ_naturality, ← Category.assoc, ← Category.assoc]
+  -- Both sides are classes of cycles, compared on underlying chains by `hf`.
+  congr 1
+  rw [← cancel_mono (B.iCycles q), Category.assoc, cyclesMap_i, P'.capCycles_i_assoc,
+    Category.assoc, P.capCycles_i, cyclesMap_i_assoc, hφ, hf]
+
+end Projection
+
 end CapProduct
 
-end TauCeti.ChainComplex
+end TauCeti

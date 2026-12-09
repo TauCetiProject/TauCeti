@@ -154,20 +154,19 @@ private lemma pairing_naturality {m n : SimplexCategory} (α : m ⟶ n) :
 by which a cochain is reindexed cancels the transport by which a chain is reindexed. -/
 def cochainsCapPairing :
     CategoryTheory.CosimplicialObject.CapPairing (cochains L) (twistedChains K)
-      (twistedChains (L ⊗ K)) where
-  app n := pairing L K n
-  dinaturality α := by
-    simpa [CategoryTheory.CosimplicialObject.tensorDifunctor] using pairing_naturality L K α
+      (twistedChains (L ⊗ K)) :=
+  .mk' (pairing L K) fun _ _ α ↦ pairing_naturality L K α
 
 /-- The pairing sends the tensor of a cochain and a chain supported on a simplex `σ` to the chain
 supported on `σ` with coefficient the value of the cochain at `σ` tensored with that of the
 chain. -/
+@[simp]
 lemma cochainsCapPairing_μ_tmul {n : SimplexCategory} (c : (cochains L).obj n)
     (σ : (TopCat.toSSet.obj X).obj (op n)) (b : K.obj (initialVertex σ)) :
     ((cochainsCapPairing L K).μ n).hom (c ⊗ₜ[R] (ιTwistedChains K σ).hom b) =
       (ιTwistedChains (L ⊗ K) σ).hom (cochainsEval L σ c ⊗ₜ[R] b) := by
-  rw [CategoryTheory.CosimplicialObject.CapPairing.μ_def]
-  exact congrArg (fun f ↦ f.hom b) (ιTwistedChains_pairingOf L K c σ)
+  rw [cochainsCapPairing, CategoryTheory.CosimplicialObject.CapPairing.mk'_μ]
+  exact ConcreteCategory.congr_hom (ιTwistedChains_pairingOf L K c σ) b
 
 end Pairing
 
@@ -177,7 +176,7 @@ section Cap
 by `L ⊗ K`, satisfying the boundary formula `∂(x ⌢ c) = (-1)^p (∂x ⌢ c - x ⌢ δc)`: the cap product
 of the pairing `TauCeti.LocalCoefficientSystem.cochainsCapPairing`. -/
 def capProduct :
-    TauCeti.ChainComplex.CapProduct R (cochainComplex L) (twistedChainComplex K)
+    TauCeti.CapProduct R (cochainComplex L) (twistedChainComplex K)
       (twistedChainComplex (L ⊗ K)) :=
   (cochainsCapPairing L K).capProduct.ofIso (cochainComplexIsoAlternatingCofaceMapComplex L)
     (twistedChainComplexIsoAlternatingFaceMapComplex K)
@@ -200,7 +199,7 @@ lemma ιTwistedChainComplex_capChain_apply (p q n : ℕ) (h : p + q = n) (c : (c
   have e₁ := congrArg (fun f ↦ f.hom b)
     (ιTwistedChainComplex_isoAlternatingFaceMapComplex_hom_f K n σ)
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at e₁
-  simp only [capProduct, TauCeti.ChainComplex.CapProduct.ofIso_capChain, ModuleCat.hom_comp,
+  simp only [capProduct, TauCeti.CapProduct.ofIso_capChain, ModuleCat.hom_comp,
     LinearMap.comp_apply, Iso.symm_hom, e₁,
     CategoryTheory.CosimplicialObject.CapPairing.capProduct_capChain_apply]
   -- The extension of the cochain along the front face, evaluated at `σ`, is its value on the
@@ -221,10 +220,7 @@ lemma ιTwistedChainComplex_capChain_apply (p q n : ℕ) (h : p + q = n) (c : (c
         ιTwistedChainComplex (L ⊗ K) q
           ((TopCat.toSSet.obj X).map (SimplexCategory.subinterval p q (by omega)).op σ) := by
     rw [ιTwistedChains_map_assoc, ιTwistedChains_isoAlternatingFaceMapComplex_inv_f]
-  exact congrArg (fun f ↦ f.hom ((L.map (inv (vertexTransport
-    (SimplexCategory.subinterval 0 p (by omega)).op σ))).hom (cochainComplexEval L p
-      ((TopCat.toSSet.obj X).map (SimplexCategory.subinterval 0 p (by omega)).op σ) c) ⊗ₜ[R] b))
-    key
+  exact ConcreteCategory.congr_hom key _
 
 /-- **The cap product of cohomology with values in `L` and homology twisted by `K`**,
 `Hᵖ(X; L) ⟶ (Hₙ(X; K) ⟶ H_q(X; L ⊗ K))` for `p + q = n`, `R`-linear in the cohomology class. -/

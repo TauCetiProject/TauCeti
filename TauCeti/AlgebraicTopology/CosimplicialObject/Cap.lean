@@ -38,8 +38,9 @@ alternating (co)face map differentials it satisfies the boundary formula
 
 ## Main definitions and results
 
-* `CategoryTheory.CosimplicialObject.CapPairing`: dinatural pairings `Aⁿ ⊗ Bₙ ⟶ Dₙ`, with
-  components `CategoryTheory.CosimplicialObject.CapPairing.μ`.
+* `CategoryTheory.CosimplicialObject.CapPairing`: dinatural pairings `Aⁿ ⊗ Bₙ ⟶ Dₙ`, built from
+  their components `CategoryTheory.CosimplicialObject.CapPairing.μ` by
+  `CategoryTheory.CosimplicialObject.CapPairing.mk'`.
 * `CategoryTheory.CosimplicialObject.CapPairing.cap`: the front-face/back-face cap product.
 * `CategoryTheory.CosimplicialObject.CapPairing.cap_comp_objD`: its boundary formula.
 * `CategoryTheory.CosimplicialObject.CapPairing.capProduct`: for modules, the induced cap product
@@ -67,17 +68,39 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
 
 /-- The difunctor `(m, n) ↦ Aⁿ ⊗ Bₘ` of a cosimplicial object `A` and a simplicial object `B`,
 contravariant in `m` and covariant in `n`. -/
--- The body is exposed: the components of a cap pairing are morphisms `Aⁿ ⊗ Bₙ ⟶ Dₙ`, and their
--- consumers compose them with morphisms of `Aⁿ` and of `Bₙ`.
+-- The body is exposed: the statements of its component lemmas below, and of the component
+-- `CapPairing.μ`, type-check only up to unfolding it.
 @[expose] def tensorDifunctor (A : CosimplicialObject C) (B : SimplicialObject C) :
     SimplexCategoryᵒᵖ ⥤ SimplexCategory ⥤ C :=
   B ⋙ (curriedTensor C).flip ⋙ (Functor.whiskeringLeft _ _ _).obj A
+
+/-- The difunctor `(m, n) ↦ Aⁿ ⊗ Bₘ` on objects. -/
+@[simp]
+lemma tensorDifunctor_obj_obj (A : CosimplicialObject C) (B : SimplicialObject C)
+    (m : SimplexCategoryᵒᵖ) (n : SimplexCategory) :
+    ((tensorDifunctor A B).obj m).obj n = A.obj n ⊗ B.obj m :=
+  rfl
+
+/-- The difunctor `(m, n) ↦ Aⁿ ⊗ Bₘ` acts on the covariant variable `n` through `A`. -/
+@[simp]
+lemma tensorDifunctor_obj_map (A : CosimplicialObject C) (B : SimplicialObject C)
+    (m : SimplexCategoryᵒᵖ) {n n' : SimplexCategory} (f : n ⟶ n') :
+    ((tensorDifunctor A B).obj m).map f = A.map f ▷ B.obj m :=
+  rfl
+
+/-- The difunctor `(m, n) ↦ Aⁿ ⊗ Bₘ` acts on the contravariant variable `m` through `B`. -/
+@[simp]
+lemma tensorDifunctor_map_app (A : CosimplicialObject C) (B : SimplicialObject C)
+    {m m' : SimplexCategoryᵒᵖ} (g : m ⟶ m') (n : SimplexCategory) :
+    ((tensorDifunctor A B).map g).app n = A.obj n ◁ B.map g :=
+  rfl
 
 /-- A **cap pairing** of a cosimplicial object `A` with a simplicial object `B`, with values in a
 simplicial object `D`: a dinatural transformation with components `Aⁿ ⊗ Bₙ ⟶ Dₙ`, from the
 difunctor `(m, n) ↦ Aⁿ ⊗ Bₘ` to `(m, n) ↦ Dₘ`. For `α : m ⟶ n`, pairing `a ∈ Aᵐ` with the
 restriction `α^* x` of `x ∈ Bₙ` is the restriction along `α` of the pairing of the extension
-`α_* a ∈ Aⁿ` with `x` (`CategoryTheory.CosimplicialObject.CapPairing.naturality`). -/
+`α_* a ∈ Aⁿ` with `x` (`CategoryTheory.CosimplicialObject.CapPairing.dinaturality_μ`). A cap
+pairing is built from such components by `CategoryTheory.CosimplicialObject.CapPairing.mk'`. -/
 abbrev CapPairing (A : CosimplicialObject C) (B D : SimplicialObject C) :=
   DinatTrans (tensorDifunctor A B) (D ⋙ Functor.const SimplexCategory)
 
@@ -85,20 +108,48 @@ namespace CapPairing
 
 variable {A : CosimplicialObject C} {B D : SimplicialObject C} (P : CapPairing A B D)
 
-/-- The component of a cap pairing in degree `n`, a morphism `Aⁿ ⊗ Bₙ ⟶ Dₙ`. -/
+/-- The component of a cap pairing in degree `n`, a morphism `Aⁿ ⊗ Bₙ ⟶ Dₙ`. This is
+`DinatTrans.app` with its source and target written as `Aⁿ ⊗ Bₙ` and `Dₙ`; the cap product and
+its boundary formula compose it with morphisms of `Aⁿ`, `Bₙ` and `Dₙ`. -/
 def μ (n : SimplexCategory) : A.obj n ⊗ B.obj (op n) ⟶ D.obj (op n) :=
   P.app n
 
-/-- The component of a cap pairing is its component as a dinatural transformation. -/
-lemma μ_def (n : SimplexCategory) : P.μ n = P.app n :=
+/-- The component of a cap pairing as a dinatural transformation is its component
+`CategoryTheory.CosimplicialObject.CapPairing.μ`. -/
+@[simp]
+lemma app_eq_μ (n : SimplexCategory) : P.app n = P.μ n :=
   (rfl)
 
 /-- **Dinaturality of a cap pairing**: for `α : m ⟶ n`, pairing with the restriction along `α` is
 restricting along `α` the pairing with the extension along `α`. -/
 @[reassoc]
-lemma naturality {m n : SimplexCategory} (α : m ⟶ n) :
+lemma dinaturality_μ {m n : SimplexCategory} (α : m ⟶ n) :
     (A.obj m ◁ B.map α.op) ≫ P.μ m = (A.map α ▷ B.obj (op n)) ≫ P.μ n ≫ D.map α.op := by
-  simpa [μ, tensorDifunctor] using P.dinaturality α
+  simpa only [tensorDifunctor_obj_obj, tensorDifunctor_obj_map, tensorDifunctor_map_app,
+    app_eq_μ, Functor.comp_obj, Functor.comp_map, Functor.const_obj_obj, Functor.const_obj_map,
+    Functor.const_map_app, Category.comp_id] using P.dinaturality α
+
+/-- A **cap pairing from its components** `μ n : Aⁿ ⊗ Bₙ ⟶ Dₙ`, given their dinaturality: for
+`α : m ⟶ n`, `(Aᵐ ◁ α^*) ≫ μ m = (α_* ▷ Bₙ) ≫ μ n ≫ α^*`. -/
+def mk' (μ : ∀ n : SimplexCategory, A.obj n ⊗ B.obj (op n) ⟶ D.obj (op n))
+    (hμ : ∀ ⦃m n : SimplexCategory⦄ (α : m ⟶ n),
+      (A.obj m ◁ B.map α.op) ≫ μ m = (A.map α ▷ B.obj (op n)) ≫ μ n ≫ D.map α.op) :
+    CapPairing A B D where
+  app := μ
+  dinaturality α := by
+    simpa only [tensorDifunctor_obj_obj, tensorDifunctor_obj_map, tensorDifunctor_map_app,
+      Functor.comp_obj, Functor.comp_map, Functor.const_obj_obj, Functor.const_obj_map,
+      Functor.const_map_app, Category.comp_id] using hμ α
+
+/-- The components of the cap pairing built by
+`CategoryTheory.CosimplicialObject.CapPairing.mk'` are the given ones. -/
+@[simp]
+lemma mk'_μ (μ : ∀ n : SimplexCategory, A.obj n ⊗ B.obj (op n) ⟶ D.obj (op n))
+    (hμ : ∀ ⦃m n : SimplexCategory⦄ (α : m ⟶ n),
+      (A.obj m ◁ B.map α.op) ≫ μ m = (A.map α ▷ B.obj (op n)) ≫ μ n ≫ D.map α.op)
+    (n : SimplexCategory) :
+    (mk' μ hμ).μ n = μ n :=
+  (rfl)
 
 /-- **The cap product** of a cap pairing, for `k + q = n`: `a ∈ Aᵏ` is extended along the front
 `k`-face of `⦋n⦌`, paired with `x ∈ Bₙ`, and the result is restricted to the back `q`-face. -/
@@ -124,7 +175,7 @@ private lemma whiskerLeft_δ_comp_term {k q m : ℕ} (i : Fin (m + 2)) (f : ⦋k
       term P (f ≫ SimplexCategory.δ i) (g ≫ SimplexCategory.δ i) := by
   simp only [term, SimplicialObject.δ, op_comp, Functor.map_comp, comp_whiskerRight,
     Category.assoc]
-  rw [whisker_exchange_assoc, P.naturality_assoc]
+  rw [whisker_exchange_assoc, P.dinaturality_μ_assoc]
 
 /-- A coface of the cochain of the cap product moves into its front face. -/
 private lemma δ_whiskerRight_comp_term {k q m : ℕ} (j : Fin (k + 2)) (f : ⦋k + 1⦌ ⟶ ⦋m⦌)
@@ -230,9 +281,9 @@ open TensorProduct in
 /-- **The cap product of a cap pairing of modules**, on the alternating (co)face map complexes: the
 cap product with `a ∈ Aᵖ` is `x ↦ P.cap (a ⊗ x)`. It satisfies the boundary formula
 (`CategoryTheory.CosimplicialObject.CapPairing.cap_comp_objD`), so it descends to the cap product
-on (co)homology (`TauCeti.ChainComplex.CapProduct.cap`). -/
+on (co)homology (`TauCeti.CapProduct.cap`). -/
 def capProduct (P : CapPairing A B D) :
-    TauCeti.ChainComplex.CapProduct R ((alternatingCofaceMapComplex _).obj A)
+    TauCeti.CapProduct R ((alternatingCofaceMapComplex _).obj A)
       ((alternatingFaceMapComplex _).obj B) ((alternatingFaceMapComplex _).obj D) where
   capChain p q n h :=
     { toFun a := ModuleCat.ofHom (TensorProduct.mk R (A.obj ⦋p⦌) (B _⦋n⦌) a) ≫ P.cap p q n h
