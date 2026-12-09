@@ -56,8 +56,7 @@ theorem exists_mkQ_eq_log_projection_of_mem_completedRaySubgroup {w : SupportedR
     ∃ x ∈ rayLieSubalgebra ℒ w, (d.degreeIdeal ℒ k).mkQ x =
       BCHGroup.log (L := d.truncatedLie ℒ k) (CompletedGroup.projection k g) := by
   have hk := (d.mem_completedRaySubgroup_iff ℒ).mp hg k
-  rw [rayLieSubalgebra_def, ← d.map_mkQ_supportedLieSubalgebra ℒ] at hk
-  simpa only [LieSubalgebra.mem_map, ← rayLieSubalgebra_def] using hk
+  rwa [← d.map_mkQ_rayLieSubalgebra ℒ w k, LieSubalgebra.mem_map] at hk
 
 /-- The exponential of an element of the ray Lie algebra gives a completed label on that ray. -/
 noncomputable def expToCompletedRaySubgroup {w : SupportedRay d} (x : rayLieSubalgebra ℒ w) :
@@ -69,9 +68,9 @@ noncomputable def expToCompletedRaySubgroup {w : SupportedRay d} (x : rayLieSuba
     exact (BCHGroup.truncationMap_exp d ℒ h _).trans
       (congrArg BCHGroup.exp (d.truncationMap_mk ℒ h x))
   · refine (d.mem_completedRaySubgroup_iff ℒ).mpr fun k => ?_
-    rw [CompletedGroup.projection_apply, BCHGroup.log_exp, rayLieSubalgebra_def,
-      ← d.map_mkQ_supportedLieSubalgebra ℒ]
-    exact (LieSubalgebra.mem_map _ _ _).mpr ⟨x, (rayLieSubalgebra_def ℒ w) ▸ x.property, rfl⟩
+    rw [CompletedGroup.projection_apply, BCHGroup.log_exp,
+      ← d.map_mkQ_rayLieSubalgebra ℒ w k, LieSubalgebra.mem_map]
+    exact ⟨x, x.property, rfl⟩
 
 /-- At order `k` a ray exponential projects to the exponential of its quotient class. -/
 @[simp]
@@ -95,9 +94,9 @@ theorem map_projection_completedRaySubgroup (w : SupportedRay d) (k : ℕ) :
   · intro ha
     have ha' : BCHGroup.log (L := d.truncatedLie ℒ k) a ∈
         rayLieSubalgebra (d.truncatedGrading ℒ k) w := LieSubalgebra.mem_bchSubgroup.mp ha
-    rw [rayLieSubalgebra_def, ← d.map_mkQ_supportedLieSubalgebra ℒ] at ha'
+    rw [← d.map_mkQ_rayLieSubalgebra ℒ w k] at ha'
     obtain ⟨x, hx, hxa⟩ := (LieSubalgebra.mem_map _ _ _).mp ha'
-    let g := d.expToCompletedRaySubgroup ℒ ⟨x, (rayLieSubalgebra_def ℒ w).symm ▸ hx⟩
+    let g := d.expToCompletedRaySubgroup ℒ ⟨x, hx⟩
     refine ⟨g, g.property, ?_⟩
     rw [projection_expToCompletedRaySubgroup, hxa]
     exact BCHGroup.exp_log (L := d.truncatedLie ℒ k) a
@@ -127,11 +126,9 @@ theorem commute_of_mem_completedRaySubgroup {w : SupportedRay d}
   let a : BCHGroup (d.truncatedLie ℒ k) := CompletedGroup.projection k g
   let b : BCHGroup (d.truncatedLie ℒ k) := CompletedGroup.projection k h
   suffices Commute a b from this.eq
-  let K := rayLieSubalgebra (d.truncatedGrading ℒ k) w
-  let x : K := ⟨BCHGroup.log a, (d.mem_completedRaySubgroup_iff ℒ).mp hg k⟩
-  let y : K := ⟨BCHGroup.log b, (d.mem_completedRaySubgroup_iff ℒ).mp hh k⟩
   have hlie : ⁅BCHGroup.log a, BCHGroup.log b⁆ = 0 :=
-    congrArg Subtype.val (trivial_lie_zero K K x y)
+    LieSubalgebra.lie_eq_zero_of_mem
+      ((d.mem_completedRaySubgroup_iff ℒ).mp hg k) ((d.mem_completedRaySubgroup_iff ℒ).mp hh k)
   simpa only [BCHGroup.exp_log] using BCHGroup.commute_exp_of_lie_eq_zero hlie
 
 /-- The completed subgroup of an abelian ray is commutative. -/
@@ -156,7 +153,7 @@ noncomputable def expToCompletedRaySubgroupHom (w : SupportedRay d)
     simp only [Subgroup.coe_mul, map_mul, projection_expToCompletedRaySubgroup,
       toAdd_mul, AddMemClass.coe_add]
     have h : ⁅(x.toAdd : L), (y.toAdd : L)⁆ = 0 :=
-      congrArg Subtype.val (trivial_lie_zero _ _ x.toAdd y.toAdd)
+      LieSubalgebra.lie_eq_zero_of_mem x.toAdd.property y.toAdd.property
     have hq : ⁅(d.degreeIdeal ℒ k).mkQ x.toAdd, (d.degreeIdeal ℒ k).mkQ y.toAdd⁆ = 0 := by
       rw [← LieHom.map_lie, h, map_zero]
     exact (congrArg BCHGroup.exp (map_add (d.degreeIdeal ℒ k).mkQ (x.toAdd : L)

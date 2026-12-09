@@ -72,11 +72,36 @@ theorem rayLogComponent_eq_decompose (g : d.completedRaySubgroup ℒ w) (n : w.r
   exact (congrArg (d.quotientComponent ℒ J hJ _ l n _) eq).trans
     (d.quotientComponent_mk ℒ J hJ _ l n _ x)
 
+/-- The logarithmic coefficients of a ray exponential are the homogeneous components of
+its input. -/
+@[simp]
+theorem rayLogComponent_expToCompletedRaySubgroup (x : rayLieSubalgebra ℒ w)
+    (n : w.rayDegrees) :
+    d.rayLogComponent ℒ (d.expToCompletedRaySubgroup ℒ x) n = decompose ℒ (x : L) n := by
+  apply d.rayLogComponent_eq_decompose ℒ _ n (Int.self_le_toNat (d.degree n))
+  rw [projection_expToCompletedRaySubgroup, BCHGroup.log_exp]
+
 /-- The factor of a ray label in an actual homogeneous degree of the ray. -/
 noncomputable def completedRayFactor (g : d.completedRaySubgroup ℒ w) (n : w.rayDegrees) :
     d.completedRaySubgroup ℒ w :=
   d.expToCompletedRaySubgroup ℒ ⟨d.rayLogComponent ℒ g n,
     le_rayLieSubalgebra ℒ n.property (d.rayLogComponent ℒ g n).property⟩
+
+/-- A homogeneous factor retains the logarithmic coefficient at its own degree and
+has zero coefficients at all other degrees. -/
+@[simp]
+theorem rayLogComponent_completedRayFactor (g : d.completedRaySubgroup ℒ w)
+    (n m : w.rayDegrees) :
+    (d.rayLogComponent ℒ (d.completedRayFactor ℒ g n) m : L) =
+      if m = n then (d.rayLogComponent ℒ g n : L) else 0 := by
+  rw [completedRayFactor, d.rayLogComponent_expToCompletedRaySubgroup ℒ]
+  by_cases h : m = n
+  · subst m
+    rw [ite_eq_left rfl]
+    exact decompose_of_mem_same ℒ (d.rayLogComponent ℒ g n).property
+  · rw [ite_eq_right h]
+    exact decompose_of_mem_ne ℒ (d.rayLogComponent ℒ g n).property
+      (fun he => h (Subtype.ext he.symm))
 
 /-- A homogeneous factor projects to the exponential of the corresponding logarithmic
 coefficient modulo the cutoff. -/
@@ -104,7 +129,9 @@ theorem hasFiniteSupport_completedRayFactor (g : d.completedRaySubgroup ℒ w) :
   refine (w.cutoff k).finite_toSet.subset fun n hn => SupportedRay.mem_cutoff.mpr ?_
   exact le_of_not_gt fun h => hn (d.projection_completedRayFactor_eq_one ℒ g n h)
 
-private theorem mkQ_sum_rayLogComponent (g : d.completedRaySubgroup ℒ w) (k : ℕ) :
+/-- The logarithm of a ray label at a cutoff is the quotient class of the sum of its
+logarithmic coefficients at the retained ray degrees. -/
+theorem mkQ_sum_rayLogComponent (g : d.completedRaySubgroup ℒ w) (k : ℕ) :
     (d.degreeIdeal ℒ k).mkQ (∑ n ∈ w.cutoff k, (d.rayLogComponent ℒ g n : L)) =
       BCHGroup.log (L := d.truncatedLie ℒ k) (CompletedGroup.projection k g.val) := by
   obtain ⟨x, hx, hq⟩ := d.exists_mkQ_eq_log_projection_of_mem_completedRaySubgroup ℒ g.property k
@@ -122,6 +149,15 @@ private theorem mkQ_sum_rayLogComponent (g : d.completedRaySubgroup ℒ w) (k : 
   · rw [(mem_rayLieSubalgebra_iff ℒ w x).mp hx n hw]
     exact Finset.sum_eq_zero fun i _ =>
       decompose_of_mem_ne ℒ (d.rayLogComponent ℒ g i).property (fun he => hw (he ▸ i.property))
+
+/-- A completed ray label is determined by its logarithmic coefficients. -/
+theorem completedRaySubgroup_ext {g h : d.completedRaySubgroup ℒ w}
+    (he : ∀ n, d.rayLogComponent ℒ g n = d.rayLogComponent ℒ h n) : g = h := by
+  apply Subtype.ext
+  refine CompletedGroup.ext fun k => ?_
+  apply (BCHGroup.log (L := d.truncatedLie ℒ k)).injective
+  rw [← d.mkQ_sum_rayLogComponent ℒ g k, ← d.mkQ_sum_rayLogComponent ℒ h k]
+  simp only [he]
 
 section Abelian
 

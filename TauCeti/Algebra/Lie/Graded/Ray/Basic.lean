@@ -116,7 +116,7 @@ end TauCeti
 
 namespace TauCeti.PositiveDegrees
 
-variable {N : Type} {R L : Type*} [AddCommGroup N] [CommRing R]
+variable {N R L : Type*} [AddCommGroup N] [CommRing R]
   [LieRing L] [LieAlgebra R L] [DecidableEq N]
   (d : PositiveDegrees N) (ℒ : N → Submodule R L)
   [GradedLieAlgebra ℒ] [IsPositiveGrading d ℒ]

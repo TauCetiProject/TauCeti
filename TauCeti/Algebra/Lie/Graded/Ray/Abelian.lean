@@ -76,7 +76,7 @@ instance isLieAbelian_rayLieSubalgebra_truncatedGrading (k : ℕ) (w : Supported
   obtain ⟨b, hb, rfl⟩ := (d.mem_truncatedGrading_iff ℒ).mp hy
   rw [← LieSubmodule.Quotient.mk_bracket,
     (isLieAbelian_rayLieSubalgebra_iff ℒ w).mp inferInstance n hn m hm a ha b hb]
-  rfl
+  exact map_zero (d.degreeIdeal ℒ k).mkQ
 
 /-- Order truncations preserve the abelian-ray condition. -/
 instance isAbelianRays_truncatedGrading [IsAbelianRays d ℒ] (k : ℕ) :

@@ -75,8 +75,7 @@ theorem completedMap_mem_completedRaySubgroup (f : GradedLieHom T ℒ ℳ)
     (CompletedGroup.projection (T.modulus k) g), ← hq]
   have he := DFunLike.congr_fun (f.truncatedMap_mkQ k le_rfl) x
   rw [LieHom.comp_apply, LieHom.comp_apply, f.coe_toLieHom] at he
-  rw [he, rayLieSubalgebra_def, ← e.map_mkQ_supportedLieSubalgebra ℳ, LieSubalgebra.mem_map,
-    ← rayLieSubalgebra_def]
+  rw [he, ← e.map_mkQ_rayLieSubalgebra ℳ v k, LieSubalgebra.mem_map]
   exact ⟨f x, f.map_rayLieSubalgebra_le hT ((LieSubalgebra.mem_map _ _ _).mpr ⟨x, hx, rfl⟩), rfl⟩
 
 /-- The restriction of a completed graded homomorphism to a pair of supported rays. -/
@@ -125,21 +124,22 @@ section SameDegree
 
 variable {ℳ' : N → Submodule ℚ L'} [GradedLieAlgebra ℳ'] [IsPositiveGrading d ℳ']
   (f : GradedLieHom (PositiveDegreeMap.id d) ℒ ℳ')
-  (hT : ∀ n ∈ w.rayDegrees, PositiveDegreeMap.id d n ∈ w.rayDegrees)
 
 /-- A fixed-degree coefficient map acts on each logarithmic coefficient by its original
 Lie homomorphism. -/
 @[simp]
 theorem rayLogComponent_completedRayMap (g : d.completedRaySubgroup ℒ w)
     (n : w.rayDegrees) :
-    (d.rayLogComponent ℳ' (f.completedRayMap hT g) n : L') = f (d.rayLogComponent ℒ g n) := by
+    (d.rayLogComponent ℳ'
+      (f.completedRayMap (fun _ hn => by simpa only [PositiveDegreeMap.id_apply] using hn) g)
+      n : L') = f (d.rayLogComponent ℒ g n) := by
   let k := (d.degree n).toNat
   have hn : d.degree n ≤ (k : ℤ) := Int.self_le_toNat _
   obtain ⟨x, _, hx⟩ :=
     d.exists_mkQ_eq_log_projection_of_mem_completedRaySubgroup ℒ g.property k
   have hx' : (d.degreeIdeal ℳ' k).mkQ (f x) =
       BCHGroup.log (L := d.truncatedLie ℳ' k)
-        (CompletedGroup.projection k (f.completedRayMap hT g).val) := by
+        (CompletedGroup.projection k (f.completedMap g.val)) := by
     have hk : (PositiveDegreeMap.id d).modulus k ≤ k := by simp
     have he := DFunLike.congr_fun (f.truncatedMap_mkQ k hk) x
     simp only [LieHom.comp_apply, f.coe_toLieHom] at he
@@ -151,7 +151,7 @@ theorem rayLogComponent_completedRayMap (g : d.completedRaySubgroup ℒ w)
         (BCHGroup.log_map _ a).symm
       _ = _ := congrArg (BCHGroup.log (L := d.truncatedLie ℳ' k))
         (f.projection_completedMap_of_le hk g.val).symm
-  rw [d.rayLogComponent_eq_decompose ℳ' _ _ hn hx',
+  rw [d.rayLogComponent_eq_decompose ℳ' _ _ hn (by rwa [coe_completedRayMap_apply]),
     d.rayLogComponent_eq_decompose ℒ _ _ hn hx]
   exact (DirectSum.map_decompose_shift ℒ ℳ' f.toLieHom.toLinearMap.toAddMonoidHom
     _root_.id Function.injective_id (fun _ _ h => by simpa using f.map_mem h) n x).symm
@@ -160,12 +160,14 @@ theorem rayLogComponent_completedRayMap (g : d.completedRaySubgroup ℒ w)
 @[simp]
 theorem completedRayMap_completedRayFactor (g : d.completedRaySubgroup ℒ w)
     (n : w.rayDegrees) :
-    f.completedRayMap hT (d.completedRayFactor ℒ g n) =
-      d.completedRayFactor ℳ' (f.completedRayMap hT g) n := by
+    f.completedRayMap (fun _ hn => by simpa only [PositiveDegreeMap.id_apply] using hn)
+        (d.completedRayFactor ℒ g n) =
+      d.completedRayFactor ℳ' (f.completedRayMap
+        (fun _ hn => by simpa only [PositiveDegreeMap.id_apply] using hn) g) n := by
   refine Subtype.ext (CompletedGroup.ext fun k => ?_)
   rw [coe_completedRayMap_apply, projection_completedMap,
     d.projection_completedRayFactor ℒ, BCHGroup.map_exp,
-    d.projection_completedRayFactor ℳ', f.rayLogComponent_completedRayMap hT]
+    d.projection_completedRayFactor ℳ', f.rayLogComponent_completedRayMap]
   exact congrArg BCHGroup.exp
     (DFunLike.congr_fun (f.truncatedMap_mkQ k le_rfl) (d.rayLogComponent ℒ g n : L))
 
