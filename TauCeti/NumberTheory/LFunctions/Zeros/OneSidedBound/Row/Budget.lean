@@ -35,6 +35,13 @@ variable {P : Parameters} {vacuumBound : NNReal} {x : ℕ}
 theorem chainLength_le_rank (D : AdmissibleData P vacuumBound x) : (2 : ℕ) ^ D.e ≤ 3 ^ D.e' :=
   D.chainLength_le_cutoff.trans ((Nat.le_self_pow (by decide) x).trans D.rank_mem.1)
 
+/-- The half-gap `(3 ^ e') ^ 8` is at most `x ^ 41`. -/
+theorem halfGap_le_pow_forty_one (D : AdmissibleData P vacuumBound x) :
+    ((3 : ℕ) ^ D.e') ^ 8 ≤ x ^ 41 := calc
+  _ ≤ (3 * x ^ 5) ^ 8 := Nat.pow_le_pow_left D.rank_mem.2 8
+  _ = 3 ^ 8 * x ^ 40 := by rw [mul_pow, ← pow_mul]
+  _ ≤ x ^ 41 := by rw [pow_succ' x 40]; exact Nat.mul_le_mul_right _ D.three_pow_eight_le_cutoff
+
 /-- The uniform row allowance, the square of the half-gap, costs at most `b` in total
 at any stage up to and including the last stage of the definite chain. -/
 theorem definiteRank_mul_halfGap_sq_le (D : AdmissibleData P vacuumBound x) {j : ℕ}
@@ -44,13 +51,9 @@ theorem definiteRank_mul_halfGap_sq_le (D : AdmissibleData P vacuumBound x) {j :
     (k + j * (5 * r + 1)) * (r ^ 8) ^ 2 ≤ D.b := by
   intro r k
   have hx := D.three_pow_eight_le_cutoff
-  have hr : r ≤ 3 * x ^ 5 := D.rank_mem.2
   have hn : k + j * (5 * r + 1) ≤ x ^ 7 :=
-    definiteRank_le_pow_seven (by omega) (hj.trans D.chainLength_le_cutoff) hr
-  have hg : r ^ 8 ≤ x ^ 41 := calc
-    _ ≤ (3 * x ^ 5) ^ 8 := Nat.pow_le_pow_left hr 8
-    _ = 3 ^ 8 * x ^ 40 := by rw [mul_pow, ← pow_mul]
-    _ ≤ x ^ 41 := by rw [pow_succ' x 40]; exact Nat.mul_le_mul_right _ hx
+    definiteRank_le_pow_seven (by omega) (hj.trans D.chainLength_le_cutoff) D.rank_mem.2
+  have hg : r ^ 8 ≤ x ^ 41 := D.halfGap_le_pow_forty_one
   calc
     _ ≤ x ^ 7 * (x ^ 41) ^ 2 := Nat.mul_le_mul hn (Nat.pow_le_pow_left hg 2)
     _ = x ^ 89 := by rw [← pow_mul, ← pow_add]
