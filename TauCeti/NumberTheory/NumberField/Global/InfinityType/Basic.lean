@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
 public import TauCeti.RingTheory.AlgebraicCharacter
+import TauCeti.Algebra.Ring.Aut
 
 /-!
 # Infinity types of a number field
@@ -382,6 +383,19 @@ theorem toContinuous_injective : Function.Injective (toContinuous (K := K)) := b
   rcases InfinitePlace.embedding_mk_eq φ with hφ | hφ
   · simpa [hφ] using (key (.mk φ)).1
   · simpa [hφ] using (key (.mk φ)).2
+
+/-- An automorphism `σ` of `ℂ` carries the embedding monomial with exponents `n` to the monomial
+with exponents `τ ↦ n (σ⁻¹ ∘ τ)`. -/
+theorem map_coe_embeddingCharacter_apply [NumberField K] (n : AlgebraicInfinityType K)
+    (σ : ℂ ≃+* ℂ) (x : Kˣ) :
+    σ (n.embeddingCharacter x : ℂ) =
+      (embeddingCharacter (fun τ ↦ n ((σ.symm : ℂ →+* ℂ).comp τ)) x : ℂ) := by
+  simp only [coe_embeddingCharacter_apply, map_prod, map_zpow₀]
+  -- Reindex by composing the embeddings with `σ`.
+  refine Fintype.prod_equiv (RingAut.toPermRingHom K ℂ σ) _ _ fun τ ↦ ?_
+  have hτ : (σ.symm : ℂ →+* ℂ).comp (σ.toRingHom.comp τ) = τ := RingHom.ext fun _ ↦ by simp
+  rw [RingAut.toPermRingHom_apply, hτ, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
+    RingEquiv.coe_toRingHom]
 
 end AlgebraicInfinityType
 
