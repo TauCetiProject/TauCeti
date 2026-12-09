@@ -220,10 +220,7 @@ private theorem coord_equation [_root_.CovariantDerivative.ContMDiffCovariantDer
         coeff A hD cov i z (A.tangentHom.coord i η z 1) = 0 := by
   have : IsManifold 𝓘(ℝ, ℂ) ∞ M := IsManifold.restrictScalars ℝ ‹_›
   have hηs := ((hD.mem_kerFormalAdjoint cov).1 hη).1
-  have hsub : (A.image i : Set ℂ) ⊆
-      (A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.tangentHom.triv i).baseSet := by
-    simpa only [image_tangentHom, chart_tangentHom] using
-      A.tangentHom.image_subset_target_inter_preimage_baseSet i
+  have hsub := A.image_subset_target_inter_preimage_baseSet_tangentHom i
   have hr : ContDiffOn ℝ 1 (fun z ↦ A.tangentHom.coord i η z 1) (A.image i) :=
     (((A.tangentHom.contDiffOn_coord hηs i).clm_apply contDiffOn_const).mono hsub).of_le
       (by simp)

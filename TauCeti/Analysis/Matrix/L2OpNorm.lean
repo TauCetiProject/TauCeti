@@ -60,7 +60,8 @@ rather than restricting scalars, so that no algebra diamond arises.
 * `Matrix.eventually_l2_opNorm_le_of_forall_pow`: along a filter, growth bounds on the norms of
   the powers of Hermitian matrices bound their norms.
 * `Matrix.sum_sum_norm_sq_le_card_mul_l2_opNorm_sq`: a Frobenius bound by the operator norm, and
-  `Matrix.sum_norm_sq_le_l2_opNorm_sq`: a bound on the squared norm of each row.
+  `Matrix.sum_norm_sq_le_l2_opNorm_sq`: a bound on the squared norm of each row; conversely
+  `Matrix.l2_opNorm_sq_le_sum_sum_norm_sq`: the operator norm is at most the Frobenius norm.
 * `Matrix.l2_opNorm_sub_diagonal_diag_le`: zeroing the diagonal of a square matrix at most doubles
   its `ℓ²` operator norm.
 * `Matrix.l2_opNorm_map_ofReal`: a real, possibly rectangular, matrix has the same `ℓ²` operator
@@ -405,6 +406,19 @@ theorem l2_opNorm_sq_le_iff {m : Type*} [Fintype m] {A : Matrix m n 𝕜} {C : �
     rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq]
     simpa using h (WithLp.ofLp x)
   exact (Real.le_sqrt (norm_nonneg _) hC).1 hA
+
+/-- The squared Euclidean operator norm of a rectangular matrix is at most its squared Frobenius
+norm, the sum of its squared entry norms. -/
+theorem l2_opNorm_sq_le_sum_sum_norm_sq {m : Type*} [Fintype m] (A : Matrix m n 𝕜) :
+    ‖A‖ ^ 2 ≤ ∑ i, ∑ j, ‖A i j‖ ^ 2 := by
+  refine (l2_opNorm_sq_le_iff (by positivity)).2 fun a ↦ ?_
+  rw [Finset.sum_mul]
+  refine Finset.sum_le_sum fun i _ ↦ ?_
+  calc
+    ‖(A *ᵥ a) i‖ ^ 2 ≤ (∑ j, ‖A i j‖ * ‖a j‖) ^ 2 := by
+      gcongr
+      simpa only [mulVec, dotProduct, norm_mul] using norm_sum_le Finset.univ fun j ↦ A i j * a j
+    _ ≤ (∑ j, ‖A i j‖ ^ 2) * ∑ j, ‖a j‖ ^ 2 := Finset.sum_mul_sq_le_sq_mul_sq _ _ _
 
 /-- Entrywise conjugation preserves the Euclidean operator norm. -/
 @[simp]
