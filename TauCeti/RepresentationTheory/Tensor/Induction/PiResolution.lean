@@ -105,7 +105,7 @@ noncomputable abbrev smoothTensorInducedPiResolutionContraction :=
         ← smoothTensorInducedGradedResolutionDifferential_apply (U i) (hU i) (s i) (A i) v,
         ← smoothTensorInducedGradedResolutionAugmentationApp_hom_apply (U i) (hU i) (s i) (A i)]
         at h
-      -- `ofSmoothDiscrete` keeps the underlying linear maps of the smooth morphisms.
+      rw [ofSmoothDiscrete_map_toLinearMap, ofSmoothDiscrete_map_toLinearMap]
       exact h)
 
 /-- The augmentation of the contraction of the tensor product of tensor-induced resolutions

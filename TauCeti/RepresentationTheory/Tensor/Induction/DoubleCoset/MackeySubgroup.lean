@@ -244,12 +244,8 @@ theorem smoothTensorInducedMackeyResolutionDifferential_comp_resMap [Fintype (G 
     rw [ofSmoothDiscrete_map_smoothTensorInducedGradedResolutionDifferential_toLinearMap]
     exact PiTensorProduct.slotSum_comp_map _ fun _ ↦ LinearMap.ext fun x ↦
       (smoothGradedResolutionResMap_differential _ _ A x).symm
-  ext z
-  -- Composition in `TopRep` evaluates to composition of the underlying maps.
-  change (smoothTensorInducedMackeyResolutionResMap U V hU r t A).hom.hom
-      ((smoothTensorInducedMackeyResolutionDifferential U V hU r hr t s A).hom.hom z) =
-    (smoothPiTensorProductDifferential _ _).hom.hom
-      ((smoothTensorInducedMackeyResolutionResMap U V hU r t A).hom.hom z)
+  refine ConcreteCategory.hom_ext _ _ fun z ↦ ?_
+  rw [comp_apply, comp_apply]
   refine (congrArg (smoothTensorInducedMackeyResolutionResMap U V hU r t A).hom.hom
     (smoothTensorInducedMackeyResolutionDifferential_apply U V hU r hr t s A z)).trans <|
       (smoothTensorInducedMackeyResolutionResMap_hom_apply U V hU r t A _).trans ?_
@@ -391,7 +387,7 @@ theorem piTensorProduct_ρ_tprod_smoothGradedResolutionResMap [Finite I]
 
 /-- The tensor, over the enumeration of the double cosets, of the diagonals of the pullbacks of a
 cocycle is a cocycle: pulling back commutes with the differential. -/
-theorem smoothPiTensorProductDifferential_tprod_smoothGradedResolutionResMap [Fintype I]
+theorem smoothPiTensorProductDifferential_tprod_smoothGradedResolutionResMap_eq_zero [Fintype I]
     [∀ D, Fintype (V ⧸ (mackeySubgroup (r D) U V).subgroupOf V)]
     (hdz : A.obj.gradedResolutionDifferential z = 0) :
     (smoothPiTensorProductDifferential.{u, v, max u w, 0} (fun i ↦ (ofSmoothDiscrete R V).obj
@@ -458,12 +454,8 @@ theorem smoothTensorInducedMackeyResolutionDifferential_comp_subgroupResolutionM
   have : Fintype (DoubleCoset.Quotient (V : Set G) (U : Set G)) := Fintype.ofEquiv I e.symm
   have : DecidableEq I := Classical.decEq _
   have : DecidableEq (DoubleCoset.Quotient (V : Set G) (U : Set G)) := Classical.decEq _
-  ext y
-  -- Composition in `TopRep` evaluates to composition of the underlying maps.
-  change (smoothTensorInducedMackeySubgroupResolutionMap U V hU r t A e).hom.hom
-      ((smoothTensorInducedMackeyResolutionDifferential U V hU r hr t s A).hom.hom y) =
-    (smoothPiTensorProductDifferential _ _).hom.hom
-      ((smoothTensorInducedMackeySubgroupResolutionMap U V hU r t A e).hom.hom y)
+  refine ConcreteCategory.hom_ext _ _ fun y ↦ ?_
+  rw [comp_apply, comp_apply]
   have h := congrArg (fun f ↦ f.hom y)
     (smoothTensorInducedMackeyResolutionDifferential_comp_resMap U V hU r hr t s A)
   refine (smoothTensorInducedMackeySubgroupResolutionMap_hom_apply U V hU r t A e _).trans ?_
@@ -474,9 +466,11 @@ theorem smoothTensorInducedMackeyResolutionDifferential_comp_subgroupResolutionM
     (smoothTensorInducedMackeySubgroupResolutionMap_hom_apply U V hU r t A e y)).symm
   refine Eq.trans ?_ (smoothPiTensorProductDifferential_apply _ _ _).symm
   exact (LinearMap.congr_fun (PiTensorProduct.slotSum_comp_reindex _ e) _).symm
-/-- The enumerated comparison with the resolutions of the Mackey subgroups lies over the enumerated
-Mackey comparison of the coefficients: it carries the augmentation of the orbitwise contraction
-to that of the contraction of the Mackey subgroups' resolutions. -/
+
+/-- The enumerated comparison with the resolutions of the Mackey subgroups lies over the
+coefficient map that inverts the Mackey comparison `TauCeti.smoothTensorInducedMackeyIso` and then
+reindexes the double-coset factors along `e`: it carries the augmentation of the orbitwise
+contraction to that of the contraction of the Mackey subgroups' resolutions. -/
 theorem smoothTensorInducedMackeySubgroupResolutionMap_hom_ι [Fintype I] [LinearOrder I]
     [Fintype (DoubleCoset.Quotient (V : Set G) (U : Set G))]
     [∀ D, Fintype (V ⧸ (mackeySubgroup (r D) U V).subgroupOf V)] [Fintype (G ⧸ U)]
@@ -553,8 +547,8 @@ theorem coeffMap_res_smoothTensorInducedDiagonalClass [Fintype I] [LinearOrder I
               (U.continuous_mackeyToH V (r (e.symm i))) A).hom.hom z)
         (tprod_smoothGradedResolutionResMap_mem_totalDegreePiece U V hU r hr t A e hz)
         (piTensorProduct_ρ_tprod_smoothGradedResolutionResMap U V hU r t A e hinv)
-        (smoothPiTensorProductDifferential_tprod_smoothGradedResolutionResMap U V hU r t A e
-            hdz) := by
+        (smoothPiTensorProductDifferential_tprod_smoothGradedResolutionResMap_eq_zero U V hU r t A
+          e hdz) := by
   -- The norm is computed for any order on the cosets of `U`, and the class of the Mackey
   -- contraction needs `V` to be locally compact, which an open compact subgroup provides.
   have : Fintype (DoubleCoset.Quotient (V : Set G) (U : Set G)) := Fintype.ofEquiv I e.symm

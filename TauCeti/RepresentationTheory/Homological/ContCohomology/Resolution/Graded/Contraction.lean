@@ -202,37 +202,6 @@ theorem gradedCohomologyClass_eq_of_sub_eq_d {n : ℕ} {z z' : M.V} (hz : z ∈ 
       rw [map_sub]
       simpa using hzy))
 
-/-- **A chain map over the identity preserves classes.** Let `F : M ⟶ M'` be a morphism of degree
-zero commuting with the differentials, between graded representations whose complexes are
-contracted onto the same `X` by `c` and `c'`, and suppose `F` carries the augmentation of `c` to
-that of `c'`. Then a homogeneous cocycle `z` of `M` fixed by `G` and its image `F z` have the same
-class in `Hⁿ(G, X)`. -/
-theorem gradedCohomologyClass_map [LocallyCompactSpace G] {M' : TopRep.{max v w} k G}
-    {ℳ' : ℤ → Submodule k M'.V} {hρ' : ∀ n g x, x ∈ ℳ' n → M'.ρ g x ∈ ℳ' n} {d' : M' ⟶ M'}
-    {hd' : LinearMap.IsHomogeneous d'.hom.toLinearMap ℳ' ℳ' 1} {hdd' : d' ≫ d' = 0}
-    (c' : ResolutionContraction X (M'.gradedCochainComplex ℳ' hρ' d' hd' hdd')) (F : M ⟶ M')
-    (hF : LinearMap.IsHomogeneous F.hom.toLinearMap ℳ ℳ' 0) (hFd : d ≫ F = F ≫ d')
-    (hι : ∀ x, F.hom (c.ι.hom x).val = (c'.ι.hom x).val)
-    {n : ℕ} {z : M.V} (hz : z ∈ ℳ n) (hinv : ∀ g, M.ρ g z = z) (hdz : d.hom z = 0) :
-    c'.gradedCohomologyClass (F.hom z)
-        (by have h := hF.map_mem hz; rw [add_zero] at h; exact h)
-        (fun g ↦ by rw [← hom_comm_apply, hinv])
-        (by rw [← comp_apply, ← hFd, comp_apply, hdz, map_zero]) =
-      c.gradedCohomologyClass z hz hinv hdz := by
-  have hf : c.ι ≫ (gradedCochainComplexMap (hρ' := hρ') (hd' := hd') (hdd' := hdd') F hF hFd).f 0 =
-      c'.ι := by
-    refine ConcreteCategory.hom_ext _ _ fun x ↦
-      gradedCochainComplexι_injective M' ℳ' hρ' d' hd' hdd' 0 ?_
-    rw [comp_apply, gradedCochainComplexι_apply, gradedCochainComplexMap_f_apply,
-      gradedCochainComplexι_apply]
-    exact hι x
-  rw [gradedCohomologyClass_def, gradedCohomologyClass_def,
-    ← c.cohomologyClass_map c' _ hf]
-  congr 1
-  refine Subtype.ext (Subtype.ext ?_)
-  rw [ContIntertwiningMap.mapInvariants_apply, gradedCochainComplexMap_f_apply,
-    gradedCochainComplexInvariant_val, gradedCochainComplexInvariant_val]
-
 /-- **Naturality of classes of homogeneous cocycles in the coefficients.** Let `F : M ⟶ M'` be a
 morphism of degree zero commuting with the differentials, between graded representations whose
 complexes are contracted by `c` onto `X` and by `c'` onto `Y`, and suppose `F` carries the
@@ -264,6 +233,26 @@ theorem coeffMap_gradedCohomologyClass [LocallyCompactSpace G] {Y : TopRep.{max 
   refine Subtype.ext (Subtype.ext ?_)
   rw [ContIntertwiningMap.mapInvariants_apply, gradedCochainComplexMap_f_apply,
     gradedCochainComplexInvariant_val, gradedCochainComplexInvariant_val]
+
+/-- **A chain map over the identity preserves classes.** Let `F : M ⟶ M'` be a morphism of degree
+zero commuting with the differentials, between graded representations whose complexes are
+contracted onto the same `X` by `c` and `c'`, and suppose `F` carries the augmentation of `c` to
+that of `c'`. Then a homogeneous cocycle `z` of `M` fixed by `G` and its image `F z` have the same
+class in `Hⁿ(G, X)`. -/
+theorem gradedCohomologyClass_map [LocallyCompactSpace G] {M' : TopRep.{max v w} k G}
+    {ℳ' : ℤ → Submodule k M'.V} {hρ' : ∀ n g x, x ∈ ℳ' n → M'.ρ g x ∈ ℳ' n} {d' : M' ⟶ M'}
+    {hd' : LinearMap.IsHomogeneous d'.hom.toLinearMap ℳ' ℳ' 1} {hdd' : d' ≫ d' = 0}
+    (c' : ResolutionContraction X (M'.gradedCochainComplex ℳ' hρ' d' hd' hdd')) (F : M ⟶ M')
+    (hF : LinearMap.IsHomogeneous F.hom.toLinearMap ℳ ℳ' 0) (hFd : d ≫ F = F ≫ d')
+    (hι : ∀ x, F.hom (c.ι.hom x).val = (c'.ι.hom x).val)
+    {n : ℕ} {z : M.V} (hz : z ∈ ℳ n) (hinv : ∀ g, M.ρ g z = z) (hdz : d.hom z = 0) :
+    c'.gradedCohomologyClass (F.hom z)
+        (by have h := hF.map_mem hz; rw [add_zero] at h; exact h)
+        (fun g ↦ by rw [← hom_comm_apply, hinv])
+        (by rw [← comp_apply, ← hFd, comp_apply, hdz, map_zero]) =
+      c.gradedCohomologyClass z hz hinv hdz := by
+  simpa [TauCeti.ContinuousCohomology.coeffMap_id] using
+    (c.coeffMap_gradedCohomologyClass c' (𝟙 X) F hF hFd hι hz hinv hdz).symm
 
 /-- The class of a sum of homogeneous cocycles is the sum of their classes. -/
 @[simp]
