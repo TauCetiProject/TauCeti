@@ -99,16 +99,6 @@ section Faithful
 variable (hC : Function.Surjective (algebraMap ℂ (End (𝟙_ C))))
 include hC
 
-omit [MonoidalPreadditive C] [MonoidalLinear ℂ C] in
-/-- Over a scalar unit, `dagger e ≫ e` is a nonzero multiple of the identity of the unit for a
-nonzero `e : Z ⟶ 𝟙_ C`. -/
-private theorem exists_ne_zero_smul_id_eq_dagger_comp {Z : C} {e : Z ⟶ 𝟙_ C} (he : e ≠ 0) :
-    ∃ c : ℂ, c ≠ 0 ∧ c • 𝟙 (𝟙_ C) = dagger e ≫ e := by
-  obtain ⟨c, hc⟩ := End.exists_smul_id_eq_of_surjective hC (dagger e ≫ e)
-  refine ⟨c, ?_, hc⟩
-  rintro rfl
-  exact he (dagger_comp_self_eq_zero.1 (by simpa using hc.symm))
-
 /-- Over a scalar unit, whiskering on the left by `X` is faithful as soon as some morphism
 `W ⊗ X ⟶ 𝟙_ C` is nonzero. -/
 theorem faithful_tensorLeft_of_ne_zero {W X : C} {e : W ⊗ X ⟶ 𝟙_ C} (he : e ≠ 0) :
@@ -117,8 +107,8 @@ theorem faithful_tensorLeft_of_ne_zero {W X : C} {e : W ⊗ X ⟶ 𝟙_ C} (he :
     obtain ⟨c, hc0, hc⟩ := exists_ne_zero_smul_id_eq_dagger_comp hC he
     -- Closing up `(W ⊗ X) ◁ k` with `dagger e` and `e` multiplies `𝟙_ C ◁ k` by `c`.
     have key (k : A ⟶ B) : dagger e ▷ A ≫ (W ⊗ X) ◁ k ≫ e ▷ B = c • (𝟙_ C ◁ k) := by
-      rw [← whisker_exchange_assoc, ← comp_whiskerRight, ← hc, MonoidalLinear.smul_whiskerRight,
-        id_whiskerRight, Linear.comp_smul, Category.comp_id]
+      rw [← whisker_exchange_assoc, ← comp_whiskerRight, ← hc]
+      simp
     have hWX : (W ⊗ X) ◁ g = (W ⊗ X) ◁ h := by
       have hgh' : X ◁ g = X ◁ h := by simpa using hgh
       rw [tensor_whiskerLeft, tensor_whiskerLeft, hgh']
@@ -133,8 +123,8 @@ theorem faithful_tensorRight_of_ne_zero {W X : C} {e : X ⊗ W ⟶ 𝟙_ C} (he 
     obtain ⟨c, hc0, hc⟩ := exists_ne_zero_smul_id_eq_dagger_comp hC he
     -- Closing up `k ▷ (X ⊗ W)` with `dagger e` and `e` multiplies `k ▷ 𝟙_ C` by `c`.
     have key (k : A ⟶ B) : A ◁ dagger e ≫ k ▷ (X ⊗ W) ≫ B ◁ e = c • (k ▷ 𝟙_ C) := by
-      rw [whisker_exchange_assoc, ← whiskerLeft_comp, ← hc, MonoidalLinear.whiskerLeft_smul,
-        whiskerLeft_id, Linear.comp_smul, Category.comp_id]
+      rw [whisker_exchange_assoc, ← whiskerLeft_comp, ← hc]
+      simp
     have hXW : g ▷ (X ⊗ W) = h ▷ (X ⊗ W) := by
       have hgh' : g ▷ X = h ▷ X := by simpa using hgh
       rw [whiskerRight_tensor, whiskerRight_tensor, hgh']
