@@ -21,6 +21,17 @@ data, the element `1` is the counit and multiplication is successive contraction
 comultiplication. Only when the counit laws hold (for a `Coalgebra`) is this `1` a
 multiplicative identity.
 
+A linear map `f : C →ₗ[R] D` out of such a module is *cocentral* (`LinearMap.IsCocentral`) when
+
+```text
+  (f ⊗ id) (Δ x) = (f ⊗ id) (τ (Δ x))    for all x : C,
+```
+
+where `τ` exchanges the two factors of `C ⊗ C`. A cocentral map with values in a commutative
+algebra commutes with every element of the convolution algebra. For the coordinate Hopf algebras
+of affine groups, a morphism of coalgebras is cocentral when it is the comorphism of a
+homomorphism with central image; the inclusion of a central closed subgroup is the main example.
+
 The file also provides the exterior convolution product `WithConv.mulTensor`: linear maps
 out of modules `M` and `N`, valued in a (not necessarily unital or associative) algebra,
 applied legwise on `M ⊗[R] N` and multiplied in the codomain. Its normalization rules (zero,
@@ -50,6 +61,9 @@ this controls the binomial expansion of the powers of `x`.
 * `LinearMap.ofConv_one_eq_counit`: the convolution dual's `1` is the counit.
 * `LinearMap.convMul_eq_comp_tensorComponent`: convolution-dual multiplication as contraction.
 * `LinearMap.tensorComponent_lTensor_comul`: successive contractions on the right tensor factor.
+* `LinearMap.IsCocentral`: cocentral linear maps out of a module with a comultiplication, with
+  `LinearMap.IsCocentral.commute_toConv`: a cocentral map into a commutative algebra is central
+  in the convolution algebra.
 * `IsGroupLikeElem.ofConv_convMul_apply`: at a group-like element, a convolution product is the
   product of the values.
 * `IsGroupLikeElem.evalConv`: evaluation at a group-like element, as a homomorphism of
@@ -118,6 +132,51 @@ theorem tensorComponent_lTensor_comul {M : Type*} [AddCommMonoid M] [Module R M]
         ((tensorComponent g.ofConv).lTensor M (Coalgebra.comul.lTensor M x)) =
       tensorComponent (f * g).ofConv x := by
   simp [lTensor_def, convMul_eq_comp_tensorComponent, comp_assoc]
+
+section Cocentral
+
+variable {D E : Type*} [AddCommMonoid D] [Module R D] [AddCommMonoid E] [Module R E]
+
+/-- A linear map `f : C →ₗ[R] D` out of a module carrying a comultiplication is *cocentral* when
+`(f ⊗ id) (Δ x) = (f ⊗ id) (τ (Δ x))` for every `x : C`, where `τ` exchanges the two factors of
+`C ⊗ C`.
+
+For the coordinate Hopf algebras of affine groups, cocentrality of the comorphism of a group
+homomorphism says that the homomorphism has central image. -/
+def IsCocentral (f : C →ₗ[R] D) : Prop :=
+  ∀ x : C, TensorProduct.map f LinearMap.id (Coalgebra.comul (R := R) x) =
+    TensorProduct.map f LinearMap.id (TensorProduct.comm R C C (Coalgebra.comul (R := R) x))
+
+/-- A linear map `f` is cocentral exactly when `f ⊗ id` takes the same value on the
+comultiplication of every element and on its flip. -/
+theorem isCocentral_iff {f : C →ₗ[R] D} :
+    f.IsCocentral ↔
+      ∀ x : C, TensorProduct.map f LinearMap.id (Coalgebra.comul (R := R) x) =
+        TensorProduct.map f LinearMap.id
+          (TensorProduct.comm R C C (Coalgebra.comul (R := R) x)) :=
+  Iff.rfl
+
+/-- Composing a cocentral linear map with any linear map out of its target gives a cocentral
+linear map. -/
+theorem IsCocentral.comp {f : C →ₗ[R] D} (hf : f.IsCocentral) (g : D →ₗ[R] E) :
+    (g ∘ₗ f).IsCocentral := fun x ↦ by
+  have h := congrArg (TensorProduct.map g LinearMap.id) (hf x)
+  simpa only [TensorProduct.map_map, LinearMap.id_comp] using h
+
+/-- **A cocentral linear map with values in a commutative algebra is central in the convolution
+algebra.** -/
+theorem IsCocentral.commute_toConv {A : Type*} [CommSemiring A] [Algebra R A] {f : C →ₗ[R] A}
+    (hf : f.IsCocentral) (θ : WithConv (C →ₗ[R] A)) : Commute (toConv f) θ := by
+  rw [commute_iff_eq]
+  ext x
+  -- Contract `(f ⊗ id) (Δ x)` and its flip against `id ⊗ θ`, then multiply.
+  have h := congrArg
+    (fun z ↦ LinearMap.mul' R A (TensorProduct.map LinearMap.id θ.ofConv z)) (hf x)
+  simp only [TensorProduct.map_map, LinearMap.id_comp, LinearMap.comp_id] at h
+  rw [convMul_apply, convMul_apply, ofConv_toConv, h, TensorProduct.map_comm,
+    LinearMap.mul'_comm]
+
+end Cocentral
 
 end LinearMap
 

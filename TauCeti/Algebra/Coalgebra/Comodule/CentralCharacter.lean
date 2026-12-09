@@ -8,7 +8,7 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
-public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Space
+public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Vector
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
 import TauCeti.Algebra.Coalgebra.Subcomodule.Convolution
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
@@ -17,7 +17,8 @@ import TauCeti.LinearAlgebra.TensorProduct.Basis
 /-!
 # The central character of a simple comodule
 
-A morphism of coalgebras `f : C →ₗc[k] D` is *cocentral* when
+A morphism of coalgebras `f : C →ₗc[k] D` is *cocentral* (`LinearMap.IsCocentral`, applied to the
+underlying linear map) when
 
 ```text
   (f ⊗ id) (Δ x) = (f ⊗ id) (τ (Δ x))    for all x : C,
@@ -29,23 +30,20 @@ image; the inclusion of a central closed subgroup is the main example.
 
 Corestricting a `C`-comodule `M` along a cocentral morphism gives a `D`-coaction whose
 contractions against the functionals of `D` commute with the whole convolution action of the
-dual of `C`. When `M` is simple and the base field is algebraically closed, Schur's lemma makes
-each of these contractions a scalar, so the corestricted coaction is `m ↦ m ⊗ χ` for a unique
-group-like element `χ` of `D`. For groups this is the statement that a central subgroup acts on
-an irreducible representation through a character, its central character.
+dual of `C` (`LinearMap.IsCocentral.commute_toConv`). When `M` is simple and the base field is
+algebraically closed, Schur's lemma makes each of these contractions a scalar, so the
+corestricted coaction is `m ↦ m ⊗ χ` for a unique group-like element `χ` of `D`. For groups this
+is the statement that a central subgroup acts on an irreducible representation through a
+character, its central character.
 
 ## Main declarations
 
-* `TauCeti.Comodule.commute_toConv_comp_of_cocentral`: functionals pulled back along a cocentral
-  morphism are central in the convolution dual.
-* `TauCeti.Comodule.existsUnique_groupLike_corestrictCoact_eq_tmul`: over an algebraically
-  closed field, the corestriction of a simple comodule along a cocentral morphism has a single
-  weight.
+* `CoalgHom.existsUnique_groupLike_corestrictCoact_eq_tmul`: over an algebraically closed field,
+  the corestriction of a simple comodule along a cocentral morphism has a single weight.
 
 ## References
 
-* J. S. Milne, *Algebraic Groups* (2017), Proposition 12.54, whose proof is this argument for a
-  commutative group.
+* J. S. Milne, *Algebraic Groups* (2017), Proposition 12.54, for the case of a commutative group.
 * M. Sweedler, *Hopf Algebras* (1969), Chapter 2.
 -/
 
@@ -53,49 +51,13 @@ public section
 
 open scoped TensorProduct
 
-namespace TauCeti.Comodule
+open TauCeti TauCeti.Comodule
 
-section Commute
-
-variable {R C D : Type*} [CommSemiring R] [AddCommMonoid C] [Module R C] [Coalgebra R C]
-  [AddCommMonoid D] [Module R D] [Coalgebra R D]
-
-/-- **Functionals pulled back along a cocentral coalgebra morphism are central in the
-convolution dual.** -/
-theorem commute_toConv_comp_of_cocentral (f : C →ₗc[R] D)
-    (hf : ∀ x : C, TensorProduct.map f.toLinearMap LinearMap.id (Coalgebra.comul (R := R) x) =
-      TensorProduct.map f.toLinearMap LinearMap.id
-        (TensorProduct.comm R C C (Coalgebra.comul (R := R) x)))
-    (φ : Module.Dual R D) (θ : WithConv (C →ₗ[R] R)) :
-    Commute (WithConv.toConv (φ ∘ₗ f.toLinearMap)) θ := by
-  -- Both products contract `(f ⊗ id) (Δ x)`, respectively its flip, against `φ ⊗ θ`.
-  have hleft (z : C ⊗[R] C) :
-      LinearMap.mul' R R (TensorProduct.map (φ ∘ₗ f.toLinearMap) θ.ofConv z) =
-        LinearMap.mul' R R (TensorProduct.map φ θ.ofConv
-          (TensorProduct.map f.toLinearMap LinearMap.id z)) := by
-    induction z with
-    | tmul x y => simp
-    | add x y hx hy => simp only [map_add, hx, hy]
-  have hright (z : C ⊗[R] C) :
-      LinearMap.mul' R R (TensorProduct.map θ.ofConv (φ ∘ₗ f.toLinearMap) z) =
-        LinearMap.mul' R R (TensorProduct.map φ θ.ofConv
-          (TensorProduct.map f.toLinearMap LinearMap.id (TensorProduct.comm R C C z))) := by
-    induction z with
-    | tmul x y => simp [mul_comm]
-    | add x y hx hy => simp only [map_add, hx, hy]
-  rw [commute_iff_eq]
-  apply WithConv.ofConv_injective
-  ext x
-  rw [LinearMap.convMul_apply, LinearMap.convMul_apply, WithConv.ofConv_toConv, hleft, hright,
-    hf x]
-
-end Commute
-
-section Simple
+namespace CoalgHom
 
 variable {k C D M : Type*} [Field k] [IsAlgClosed k]
-  [AddCommGroup C] [Module k C] [Coalgebra k C] [AddCommGroup D] [Module k D] [Coalgebra k D]
-  [AddCommGroup M] [Module k M] [Comodule k C M] [IsSimpleOrder (Subcomodule k C M)]
+  [AddCommMonoid C] [Module k C] [Coalgebra k C] [AddCommMonoid D] [Module k D] [Coalgebra k D]
+  [AddCommMonoid M] [Module k M] [Comodule k C M] [IsSimpleOrder (Subcomodule k C M)]
 
 /-- **The central character of a simple comodule.** Over an algebraically closed field, the
 corestriction of a simple comodule along a cocentral coalgebra morphism `f : C →ₗc[k] D` is
@@ -104,10 +66,11 @@ corestriction of a simple comodule along a cocentral coalgebra morphism `f : C �
 For the coordinate Hopf algebras of affine groups: a central subgroup acts on an irreducible
 representation through a character. -/
 theorem existsUnique_groupLike_corestrictCoact_eq_tmul (f : C →ₗc[k] D)
-    (hf : ∀ x : C, TensorProduct.map f.toLinearMap LinearMap.id (Coalgebra.comul (R := k) x) =
-      TensorProduct.map f.toLinearMap LinearMap.id
-        (TensorProduct.comm k C C (Coalgebra.comul (R := k) x))) :
+    (hf : f.toLinearMap.IsCocentral) :
     ∃! χ : GroupLike k D, ∀ m : M, corestrictCoact f m = m ⊗ₜ[k] (χ : D) := by
+  let : AddCommGroup C := Module.addCommMonoidToAddCommGroup k
+  let : AddCommGroup D := Module.addCommMonoidToAddCommGroup k
+  let : AddCommGroup M := Module.addCommMonoidToAddCommGroup k
   have : Module.Finite k M := finite_of_isSimpleOrder (C := C)
   have : Nontrivial M := nontrivial_of_isSimpleOrder k C M
   let : Comodule k D M := Corestrict f
@@ -121,7 +84,7 @@ theorem existsUnique_groupLike_corestrictCoact_eq_tmul (f : C →ₗc[k] D)
       coactComponent (C := C) (φ ∘ₗ f.toLinearMap) (convolutionAction (R := k) (C := C) θ m) =
         convolutionAction (R := k) (C := C) θ
           (coactComponent (C := C) (φ ∘ₗ f.toLinearMap) m) := by
-    have h := LinearMap.congr_fun ((commute_toConv_comp_of_cocentral f hf φ θ).map
+    have h := LinearMap.congr_fun (((hf.comp φ).commute_toConv θ).map
       (convolutionAction (R := k) (C := C) (M := M))).eq m
     simpa only [mul_apply_eq_comp, convolutionAction_apply, WithConv.ofConv_toConv,
       ← coactComponent_apply] using h
@@ -143,6 +106,4 @@ theorem existsUnique_groupLike_corestrictCoact_eq_tmul (f : C →ₗc[k] D)
   refine ⟨⟨_, isGroupLikeElem_of_coact_eq_tmul hm₀ (hcoact m₀)⟩, hcoact, fun χ hχ' ↦ ?_⟩
   exact GroupLike.val_injective (eq_of_coact_eq_tmul hm₀ (hχ' m₀) (hcoact m₀))
 
-end Simple
-
-end TauCeti.Comodule
+end CoalgHom

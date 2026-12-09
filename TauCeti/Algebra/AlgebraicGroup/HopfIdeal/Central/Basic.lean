@@ -63,7 +63,7 @@ producing a Hopf ideal from the cocommutativity defect of `H`.
   algebra spanned by its group-like elements is normal.
 * `TauCeti.HopfIdeal.IsCentral.isCocomm_quotient`: the coordinate Hopf algebra of a central
   closed subgroup is cocommutative.
-* `TauCeti.HopfIdeal.IsCentral.map_mkQuotient_comul_eq`: the quotient morphism by a central
+* `TauCeti.HopfIdeal.IsCentral.isCocentral_mkQuotient`: the quotient morphism by a central
   Hopf ideal is cocentral.
 * `TauCeti.HopfIdeal.isCentral_bot_iff_isCocomm`: the whole group is central exactly when the
   coordinate Hopf algebra is cocommutative.
@@ -359,25 +359,24 @@ factor of the flipped comultiplication.
 
 Geometrically, `z * g = g * z` for the tautological point `z` of the central closed subgroup and
 the tautological point `g` of the ambient group. -/
-theorem IsCentral.map_mkQuotient_comul_eq {H : _root_.CommHopfAlgCat.{v} R}
-    {I : HopfIdeal R H} (hI : I.IsCentral) (x : H) :
-    TensorProduct.map (CommHopfAlgCat.mkQuotient H I).hom.toLinearMap LinearMap.id
-        (Coalgebra.comul (R := R) x) =
-      TensorProduct.map (CommHopfAlgCat.mkQuotient H I).hom.toLinearMap LinearMap.id
-        (TensorProduct.comm R H H (Coalgebra.comul (R := R) x)) := by
+theorem IsCentral.isCocentral_mkQuotient {H : _root_.CommHopfAlgCat.{v} R}
+    {I : HopfIdeal R H} (hI : I.IsCentral) :
+    (CommHopfAlgCat.mkQuotient H I).hom.toLinearMap.IsCocentral := by
+  refine LinearMap.isCocentral_iff.mpr fun x ↦ ?_
   let A : CommAlgCat.{v} R := CommAlgCat.of R (CommHopfAlgCat.quotient H I)
   -- The quotient morphism is the tautological point of the closed subgroup cut out by `I`.
   let g : HopfAlgebra.points (R := R) (H := H) A :=
     toConv (CommHopfAlgCat.mkQuotient H I).hom.toAlgHom
-  have hg : g ∈ CommHopfAlgCat.quotientPointsSubgroup H I A :=
-    (CommHopfAlgCat.mem_quotientPointsSubgroup_iff H I A g).mpr fun h hh ↦
-      (CommHopfAlgCat.mkQuotient_eq_zero_iff H I h).mpr hh
+  have hg : g ∈ CommHopfAlgCat.quotientPointsSubgroup H I A := by
+    have h := CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup H I A
+      (toConv (AlgHom.id R (CommHopfAlgCat.quotient H I)))
+    rwa [CommHopfAlgCat.quotientPointsHom_apply, ofConv_toConv, AlgHom.id_comp] at h
   have hmap : (Algebra.TensorProduct.map g.ofConv (AlgHom.id R H)).toLinearMap =
-      TensorProduct.map (CommHopfAlgCat.mkQuotient H I).hom.toLinearMap LinearMap.id :=
-    TensorProduct.ext' fun a b ↦ by
-      simp only [g, AlgHom.toLinearMap_apply, Algebra.TensorProduct.map_tmul,
-        TensorProduct.map_tmul, AlgHom.id_apply, LinearMap.id_apply, BialgHom.coe_toAlgHom,
-        CoalgHom.coe_toLinearMap, BialgHom.coe_toCoalgHom]
+      TensorProduct.map (CommHopfAlgCat.mkQuotient H I).hom.toLinearMap LinearMap.id := by
+    rw [Algebra.TensorProduct.toLinearMap_map, TensorProduct.AlgebraTensorModule.map_eq,
+      AlgHom.toLinearMap_id]
+    -- The linear map underlying `g` is the one underlying the quotient morphism.
+    rfl
   rw [← hmap, AlgHom.toLinearMap_apply, AlgHom.toLinearMap_apply]
   exact (HopfAlgebra.isCentralPoint_iff_forall_map_comul_eq g).mp
     (CommHopfAlgCat.isCentralPoint_of_mem_quotientPointsSubgroup H I hI A hg) x

@@ -7,10 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Center.Basic
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive
 import TauCeti.Algebra.AlgebraicGroup.Center.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.Reductive.CompleteReducibility
 import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Cocentral
 
 /-!
@@ -24,15 +22,20 @@ hypothesis is needed, and the characteristic is arbitrary.
 
 Over an algebraically closed field the proof is the central character argument. The quotient
 morphism `H ⟶ H ⧸ I` is cocentral
-(`TauCeti.HopfIdeal.IsCentral.map_mkQuotient_comul_eq`), so `Z` acts on every simple
+(`TauCeti.HopfIdeal.IsCentral.isCocentral_mkQuotient`), so `Z` acts on every simple
 representation of `G` through a character. Since the regular representation of `G` is a sum of
 simple subrepresentations, the coordinate ring of `Z` is spanned by characters, that is, by
 group-like elements: `Z` is diagonalizable. Over a general field, linear reductivity and
 centrality both pass to an algebraic closure, which is where multiplicative type is tested.
 
-A reductive group over a field of characteristic zero is linearly reductive, so its center is of
-multiplicative type. In positive characteristic a reductive group is linearly reductive only
-when it is a torus, and this file says nothing about the center there.
+The center theorem of this file holds in every characteristic, for every linearly reductive
+group; tori, for instance, are linearly reductive in every characteristic. A reductive group over
+a field of characteristic zero is linearly reductive, so its center is of multiplicative type:
+that corollary assumes characteristic zero and is
+`TauCeti.reductiveCommHopfAlgProperty.multiplicativeType_center` in
+`TauCeti.Algebra.AlgebraicGroup.Center.Reductive`. In positive characteristic a connected
+reductive group is linearly reductive only when it is a torus, so the theorems here do not give
+the center of a general reductive group there.
 
 ## Main declarations
 
@@ -44,8 +47,6 @@ when it is a torus, and this file says nothing about the center there.
   linearly reductive affine group is of multiplicative type.
 * `TauCeti.linearlyReductiveCommHopfAlgProperty.multiplicativeType_of_isCocomm`: a commutative
   linearly reductive affine group is of multiplicative type.
-* `TauCeti.reductiveCommHopfAlgProperty.multiplicativeType_center`: the center of a reductive
-  group over a field of characteristic zero is of multiplicative type.
 
 ## References
 
@@ -72,9 +73,9 @@ elements. -/
 theorem IsCentral.groupLikeSetSpan_quotient_eq_top (hI : I.IsCentral)
     (hH : linearlyReductiveCommHopfAlgProperty k H) :
     Subcoalgebra.groupLikeSetSpan (R := k) (C := CommHopfAlgCat.quotient H I) Set.univ = ⊤ :=
-  Coalgebra.IsLinearlyReductive.groupLikeSetSpan_eq_top_of_cocentral
+  Coalgebra.IsLinearlyReductive.groupLikeSetSpan_eq_top_of_isCocentral
     ((linearlyReductiveCommHopfAlgProperty_iff k H).mp hH)
-    (CommHopfAlgCat.mkQuotient H I).hom.toCoalgHom hI.map_mkQuotient_comul_eq
+    (CommHopfAlgCat.mkQuotient H I).hom.toCoalgHom hI.isCocentral_mkQuotient
     (CommHopfAlgCat.mkQuotient_surjective H I)
 
 end HopfIdeal
@@ -118,14 +119,5 @@ theorem multiplicativeType_of_isCocomm [_root_.Coalgebra.IsCocomm k H]
     (hH.multiplicativeType_quotient (HopfIdeal.isCentral_bot_iff_isCocomm.mpr inferInstance))
 
 end linearlyReductiveCommHopfAlgProperty
-
-/-- **The center of a reductive group over a field of characteristic zero is of multiplicative
-type.** -/
-theorem reductiveCommHopfAlgProperty.multiplicativeType_center {k : Type u} [Field k]
-    [CharZero k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
-    (hH : reductiveCommHopfAlgProperty k H) :
-    multiplicativeTypeCommHopfAlgProperty k
-      (FiniteTypeCommHopfAlgCat.quotient H (CommHopfAlgCat.centerDefiningIdeal H.obj)) :=
-  hH.linearlyReductive.multiplicativeType_center
 
 end TauCeti

@@ -369,7 +369,9 @@ theorem isCentralPoint_iff_forall_map_comul_eq (g : WithConv (H →ₐ[R] A)) :
   rw [isCentralPoint_iff_commute_includeRight, commute_iff_eq, hleft, hright,
     toConv_injective.eq_iff, DFunLike.ext_iff]
   exact forall_congr' fun x ↦ by
-    simp [← AlgEquiv.coe_toLinearEquiv, Algebra.TensorProduct.comm_toLinearEquiv]
+    simp only [AlgHom.coe_comp, Function.comp_apply, _root_.Bialgebra.comulAlgHom_apply,
+      AlgEquiv.coe_toAlgHom, ← AlgEquiv.coe_toLinearEquiv,
+      Algebra.TensorProduct.comm_toLinearEquiv]
 
 end Coordinates
 
