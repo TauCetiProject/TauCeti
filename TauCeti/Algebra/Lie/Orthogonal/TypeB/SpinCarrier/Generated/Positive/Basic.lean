@@ -191,6 +191,15 @@ theorem restriction_comp_commonKernelLift (j : Fin (n + 1) ⊕ Unit) :
     CommHopfAlgCat.mkQuotient_comp_commonKernelLift]
   cases j <;> rfl
 
+/-- The positive subgroup contains every positive numbered root subgroup and the weight torus. -/
+theorem carrierDefiningIdeal_toIdeal_le_ker_generatedCoordinateLift
+    (j : Fin (n + 1) ⊕ Unit) :
+    (carrierDefiningIdeal n A).toIdeal ≤ RingHom.ker
+      (TypeBSpinCarrier.generatedCoordinateLift n A (match j with
+        | .inl i => .inl (.inl i)
+        | .inr u => .inr u)).hom.toAlgHom.toRingHom :=
+  CommHopfAlgCat.commonKernelHopfIdeal_toIdeal_le_ker _ j
+
 /-- A Hopf ideal of the full carrier lies below the positive subgroup's defining ideal exactly
 when every positive numbered-root and weight-torus lift kills it. -/
 theorem le_carrierDefiningIdeal_iff

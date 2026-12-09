@@ -142,10 +142,12 @@ theorem f4ShortRootRepresentedRangeMatrixBaseChange_eq_span :
       Submodule.span A (Set.range fun X : f4ModularChevalleyLieAlgebra =>
         f4ShortRootAdjointMatrixBaseChange (A := A) X) := by
   -- The adjoint matrices are the scalar extensions of the adjoint endomorphisms.
-  simpa only [f4ShortRootRepresentedRangeMatrixBaseChange, Function.comp_def,
-    show ⇑((f4ShortRootEndMatrixBaseChangeLinearMap (A := A)).comp ρ) =
-      f4ShortRootAdjointMatrixBaseChange from
-        funext f4ShortRootEndMatrixBaseChangeLinearMap_adjoint] using
+  have hfun : ⇑((f4ShortRootEndMatrixBaseChangeLinearMap (A := A)).comp ρ) =
+      f4ShortRootAdjointMatrixBaseChange (A := A) :=
+    funext fun X ↦ by
+      rw [LinearMap.comp_apply]
+      exact f4ShortRootEndMatrixBaseChangeLinearMap_adjoint X
+  simpa only [f4ShortRootRepresentedRangeMatrixBaseChange, Function.comp_def, hfun] using
     (Submodule.span_range_eq_span_range_comp_of_span_eq_top (S := A)
       f4ModularChevalleyBasis.span_eq
       ((f4ShortRootEndMatrixBaseChangeLinearMap (A := A)).comp ρ)).symm
@@ -158,12 +160,14 @@ theorem f4ShortRootRepresentedIdealMatrixBaseChange_eq_span :
         f4ShortRootAdjointMatrixBaseChange (A := A)
           (y : f4ModularChevalleyLieAlgebra)) := by
   -- The adjoint matrices are the scalar extensions of the adjoint endomorphisms.
-  simpa only [f4ShortRootRepresentedIdealMatrixBaseChange, Function.comp_def,
-    show ⇑(((f4ShortRootEndMatrixBaseChangeLinearMap (A := A)).comp ρ).comp
+  have hfun : ⇑(((f4ShortRootEndMatrixBaseChangeLinearMap (A := A)).comp ρ).comp
         f4ShortRootLieIdeal.toSubmodule.subtype) =
       (fun y : f4ShortRootLieIdeal =>
-        f4ShortRootAdjointMatrixBaseChange (A := A) (y : f4ModularChevalleyLieAlgebra)) from
-        funext fun y ↦ f4ShortRootEndMatrixBaseChangeLinearMap_adjoint (y : _)] using
+        f4ShortRootAdjointMatrixBaseChange (A := A) (y : f4ModularChevalleyLieAlgebra)) :=
+    funext fun y ↦ by
+      rw [LinearMap.comp_apply, LinearMap.comp_apply]
+      exact f4ShortRootEndMatrixBaseChangeLinearMap_adjoint _
+  simpa only [f4ShortRootRepresentedIdealMatrixBaseChange, Function.comp_def, hfun] using
     (Submodule.span_range_eq_span_range_comp_of_span_eq_top (S := A)
       f4ShortRootLieIdealBasis.span_eq
       (((f4ShortRootEndMatrixBaseChangeLinearMap (A := A)).comp ρ).comp
