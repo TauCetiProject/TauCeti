@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.ResolventTransform
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import Mathlib.MeasureTheory.Group.MeasurableEquiv
+import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 
 /-!
 # The resolvent transform at real points
@@ -55,12 +55,11 @@ theorem Measure.resolventTransform_ofReal (μ : Measure ℝ) (x : ℝ) :
 negative of the real resolvent transform of `μ` at `x`. -/
 theorem Measure.resolventTransform_map_neg (μ : Measure ℝ) (x : ℝ) :
     resolventTransform (μ.map Neg.neg) (-x) = -resolventTransform μ x := by
-  have h := integral_map_equiv (μ := μ) (MeasurableEquiv.neg ℝ) (resolvent (-x))
-  rw [MeasurableEquiv.neg_apply] at h
-  rw [resolventTransform_apply, resolventTransform_apply, h, ← integral_neg]
-  refine integral_congr_ae (ae_of_all _ fun t ↦ ?_)
-  simp only [resolvent, Algebra.algebraMap_self, RingHom.id_apply, Ring.inverse_eq_inv']
-  rw [← inv_neg, neg_sub, sub_neg_eq_add, neg_add_eq_sub]
+  have h := resolventTransform_map_affine (μ := μ) 0 (-1) (by norm_num) ((-x : ℝ) : ℂ)
+  rw [show (fun t : ℝ ↦ 0 + -1 * t) = Neg.neg by ext; simp] at h
+  apply Complex.ofReal_injective
+  rw [← Measure.resolventTransform_ofReal, h]
+  simp
 
 variable {μ : Measure ℝ} {b x : ℝ}
 
