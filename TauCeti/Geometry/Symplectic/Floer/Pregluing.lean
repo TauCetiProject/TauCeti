@@ -219,6 +219,13 @@ theorem preglue_sub (x : ℝ → V) (u v : ℝ × ℝ → V) (R : ℝ) (z : ℝ 
   rw [preglue]
   abel
 
+/-- The pre-glued map of the constant maps `0` through the constant loop `0` is `0`. -/
+@[simp]
+theorem preglue_zero (R : ℝ) :
+    preglue (fun _ ↦ (0 : V)) (fun _ ↦ 0) (fun _ ↦ 0) R = fun _ ↦ 0 := by
+  funext z
+  simp [preglue]
+
 /-- Two pre-glued cylinders through the same loop agree at `z` when their first maps agree at the
 point `z + (R, 0)` that the pre-gluing reads. -/
 theorem preglue_congr_left {u' : ℝ × ℝ → V} (h : u (z + (R, 0)) = u' (z + (R, 0))) :
