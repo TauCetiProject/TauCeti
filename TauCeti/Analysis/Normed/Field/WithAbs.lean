@@ -32,6 +32,8 @@ universes.
 
 ## Main results
 
+* `AbsoluteValue.Completion.norm_algebraMap`: the image of `x : K` in `v.Completion` has norm
+  `v x`.
 * `AbsoluteValue.Completion.norm_map`: `AbsoluteValue.Completion.map` preserves the norm.
 * `AbsoluteValue.Completion.congr_coe`, `AbsoluteValue.Completion.congr_algebraMap`:
   `AbsoluteValue.Completion.congr` extends `σ` on `WithAbs v` and on `K`.
@@ -51,6 +53,13 @@ universes.
 public section
 
 namespace AbsoluteValue.Completion
+
+/-- The norm of the image of `x : K` in the completion `v.Completion` is `v x`. -/
+@[simp]
+theorem norm_algebraMap {K : Type*} [Field K] {v : AbsoluteValue K ℝ} (x : K) :
+    ‖algebraMap K v.Completion x‖ = v x := by
+  rw [algebraMap_def, norm_coe, WithAbs.algebraMap_right_apply, Algebra.algebraMap_self,
+    RingHom.id_apply, WithAbs.ofAbs_toAbs]
 
 section LiesOver
 
