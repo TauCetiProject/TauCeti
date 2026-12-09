@@ -652,7 +652,7 @@ theorem exists_twistedMorseCochainToNegChain_eq {k j : ℤ}
 /-- **The sign `(-1) ^ ((ind + 1).choose 2)` against the coboundary.** Multiplying the value of a
 cochain at each critical point `q` by `(-1) ^ ((ind q + 1).choose 2)` before taking the coboundary
 gives, at `p`, the coboundary multiplied by `(-1) ^ ((ind p + 1).choose 2) * (-1) ^ ind p`. -/
-private theorem twistedMorseCoboundary_neg_one_pow_choose_smul
+theorem twistedMorseCoboundary_neg_one_pow_choose_smul
     {L : LocalCoefficientSystem.{u, uM, w} S (TopCat.of M)}
     (a : (q : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (q : M)))
     (p : criticalPoints 𝓘(ℝ, E) f) :
