@@ -15,9 +15,12 @@ globular cell. Applying these comparisons on all four sides gives an equivalence
 between arbitrary path cells and squares on their represented generators. The
 inverse restores the original paths, including empty paths.
 
-When a generator bicategory is strict, reduction respects pasting in its
-direction. These formulas identify path cells with singleton-boundary squares
-compatibly with both pastings, for use in expansion and extraction.
+For any representation, reduction respects both horizontal and vertical pasting
+up to boundary changes along the concatenation comparisons `repCompIso`. When a
+generator bicategory is strict, these boundary changes simplify to casts
+witnessing `rep_comp`. These formulas identify path cells with
+singleton-boundary squares compatibly with both pastings, for use in expansion
+and extraction.
 
 ## References
 
@@ -393,6 +396,53 @@ theorem reduceCellEquiv_symm_right_cons_cons {a b c d e g : O}
   -- Singleton notation in the comparison computes to the same path boundaries.
   rfl
 
+/-- Horizontal reduction of a pasting factors through pasting the reduced cells and
+transporting the top and bottom boundaries along the concatenation comparisons,
+without assuming strictness of generator composition. -/
+theorem reduceCellEquiv_hComp_repCompIso {a b c d e f : O}
+    {p : @Quiver.Path O H a b} {q : @Quiver.Path O H b c}
+    {r : @Quiver.Path O H d e} {t : @Quiver.Path O H e f}
+    {l : @Quiver.Path O V a d} {m : @Quiver.Path O V b e} {n : @Quiver.Path O V c f}
+    (α : D.Cell p r l m) (β : D.Cell q t m n) :
+    R.reduceCellEquiv (@Quiver.Path.comp O H a b c p q)
+      (@Quiver.Path.comp O H d e f r t) l n (D.hComp α β) =
+      D.changeTop ((D.singletonFunctor a c).mapIso (R.horizontal.repCompIso ⟨p⟩ ⟨q⟩)).symm
+        (D.changeBottom ((D.singletonFunctor d f).mapIso (R.horizontal.repCompIso ⟨r⟩ ⟨t⟩)).symm
+          (R.hComp (R.reduceCellEquiv p r l m α) (R.reduceCellEquiv q t m n β))) := by
+  rw [reduceCellEquiv_apply, reduceCellEquiv_apply, reduceCellEquiv_apply, hComp_def]
+  rw [D.changeLeft_hComp, D.changeRight_hComp]
+  rw [R.horizontal.changeTop_repIso_hComp, D.changeBottom_changeTop, D.changeBottom_changeTop,
+    R.horizontal.changeBottom_repIso_hComp]
+  simp only [D.changeBottom_changeTop, D.hComp_changeBottom_changeBottom,
+    D.hComp_changeTop_changeTop, ← D.changeBottom_trans, ← D.changeTop_trans]
+  congr 2
+  -- Move the exterior vertical comparisons out and cancel the shared middle comparison.
+  conv_rhs =>
+    rw [D.changeRight_changeLeft, ← D.changeLeft_hComp, ← D.changeRight_hComp,
+      D.hComp_changeRight_changeLeft]
+  rw [D.changeRight_hComp, D.changeLeft_hComp]
+
+/-- Vertical reduction of a pasting factors through pasting the reduced cells and
+transporting the left and right boundaries along the concatenation comparisons,
+without assuming strictness of generator composition. -/
+theorem reduceCellEquiv_vComp_repCompIso {a b c d e f : O}
+    {p : @Quiver.Path O H a b} {q : @Quiver.Path O H c d} {r : @Quiver.Path O H e f}
+    {l : @Quiver.Path O V a c} {m : @Quiver.Path O V b d}
+    {n : @Quiver.Path O V c e} {t : @Quiver.Path O V d f}
+    (α : D.Cell p q l m) (β : D.Cell q r n t) :
+    R.reduceCellEquiv p r (@Quiver.Path.comp O V a c e l n)
+      (@Quiver.Path.comp O V b d f m t) (D.vComp α β) =
+      D.changeLeft ((D.transpose.singletonFunctor a e).mapIso (R.vertical.repCompIso ⟨l⟩ ⟨n⟩)).symm
+        (D.changeRight
+          ((D.transpose.singletonFunctor b f).mapIso (R.vertical.repCompIso ⟨m⟩ ⟨t⟩)).symm
+          (R.vComp (R.reduceCellEquiv p q l m α) (R.reduceCellEquiv q r n t β))) := by
+  have h := R.transpose.reduceCellEquiv_hComp_repCompIso α β
+  -- Unfold the transposed cell families and boundary-change operations.
+  erw [R.reduceCellEquiv_transpose, R.reduceCellEquiv_transpose,
+    R.reduceCellEquiv_transpose, R.transpose_hComp,
+    ← D.changeLeft_eq_transpose_changeTop, ← D.changeRight_eq_transpose_changeBottom] at h
+  exact h
+
 variable [Bicategory.Strict R.horizontal.GeneratorBicategory]
   [Bicategory.Strict R.vertical.GeneratorBicategory]
 
@@ -409,21 +459,16 @@ theorem reduceCellEquiv_hComp {a b c d e f : O}
       (R.hComp (R.reduceCellEquiv p r l m α) (R.reduceCellEquiv q t m n β)).cast
         (congrArg (@Quiver.Hom.toPath O H a c) (R.horizontal.rep_comp p q).symm)
         (congrArg (@Quiver.Hom.toPath O H d f) (R.horizontal.rep_comp r t).symm) rfl rfl := by
-  -- Reduce the exterior boundaries using coherence of recursive concatenation.
-  rw [reduceCellEquiv_apply, reduceCellEquiv_apply, reduceCellEquiv_apply, hComp_def]
-  rw [D.changeLeft_hComp, D.changeRight_hComp]
-  rw [R.horizontal.changeTop_repIso_comp, D.changeBottom_cast,
-    D.changeBottom_changeTop, R.horizontal.changeBottom_repIso_comp, D.changeTop_cast]
-  simp only [Cell.cast_cast]
-  congr 1
-  simp only [D.changeBottom_changeTop, D.hComp_changeBottom_changeBottom,
-    D.hComp_changeTop_changeTop, ← D.changeBottom_trans, ← D.changeTop_trans]
-  congr 2
-  -- Move the exterior vertical comparisons out and cancel the shared middle comparison.
-  conv_rhs =>
-    rw [D.changeRight_changeLeft, ← D.changeLeft_hComp, ← D.changeRight_hComp,
-      D.hComp_changeRight_changeLeft]
-  rw [D.changeRight_hComp, D.changeLeft_hComp]
+  rw [R.reduceCellEquiv_hComp_repCompIso α β,
+    R.horizontal.repCompIso_eq_eqToIso ⟨p⟩ ⟨q⟩,
+    R.horizontal.repCompIso_eq_eqToIso ⟨r⟩ ⟨t⟩]
+  -- Unfold `Bicategory.homCategory` wrappers on `eqToIso_map` along `singletonFunctor`.
+  erw [eqToIso_map (D.singletonFunctor a c), eqToIso_map (D.singletonFunctor d f),
+    D.changeBottom_eqToIso, D.changeTop_cast, D.changeTop_eqToIso, Cell.cast_cast]
+  · exact HorizontalGlobular.ext (congrArg (@Quiver.Hom.toPath O H a c)
+      (R.horizontal.rep_comp p q).symm)
+  · exact HorizontalGlobular.ext (congrArg (@Quiver.Hom.toPath O H d f)
+      (R.horizontal.rep_comp r t).symm)
 
 omit [Bicategory.Strict R.horizontal.GeneratorBicategory] in
 /-- Vertical reduction is compatible with pasting, by the horizontal law in the
@@ -438,10 +483,16 @@ theorem reduceCellEquiv_vComp {a b c d e f : O}
       (R.vComp (R.reduceCellEquiv p q l m α) (R.reduceCellEquiv q r n t β)).cast
         rfl rfl (congrArg (@Quiver.Hom.toPath O V a e) (R.vertical.rep_comp l n).symm)
         (congrArg (@Quiver.Hom.toPath O V b f) (R.vertical.rep_comp m t).symm) := by
-  have h := R.transpose.reduceCellEquiv_hComp α β
-  -- The transposed path-cell families compute to the original vertical cell families.
-  erw [R.reduceCellEquiv_transpose, R.reduceCellEquiv_transpose,
-    R.reduceCellEquiv_transpose, R.transpose_hComp] at h
-  exact h.trans (DoubleCategoryStruct.transpose_cast _ _ _ _ _ _)
+  rw [R.reduceCellEquiv_vComp_repCompIso α β,
+    R.vertical.repCompIso_eq_eqToIso ⟨l⟩ ⟨n⟩,
+    R.vertical.repCompIso_eq_eqToIso ⟨m⟩ ⟨t⟩]
+  -- Unfold `Bicategory.homCategory` wrappers on `eqToIso_map` along `transpose.singletonFunctor`.
+  erw [eqToIso_map (D.transpose.singletonFunctor a e),
+    eqToIso_map (D.transpose.singletonFunctor b f),
+    D.changeRight_eqToIso, D.changeLeft_cast, D.changeLeft_eqToIso, Cell.cast_cast]
+  · exact HorizontalGlobular.ext (congrArg (@Quiver.Hom.toPath O V a e)
+      (R.vertical.rep_comp l n).symm)
+  · exact HorizontalGlobular.ext (congrArg (@Quiver.Hom.toPath O V b f)
+      (R.vertical.rep_comp m t).symm)
 
 end TauCeti.ImplicitDoubleCategory.Representation

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Representation.Strict
+public import TauCeti.CategoryTheory.DoubleCategory.Representation.Concatenation
 
 /-!
 # Coherent reduction of paths in a strict representation
@@ -184,6 +185,22 @@ theorem repIso_comp {a b c : O} (p : @Quiver.Path O H a b) (q : @Quiver.Path O H
   exact (Cell.cast_heq _ _ _ _ _).trans
     (h.symm.trans (Cell.cast_heq _ _ _ _ _).symm)
 
+/-- In a strict horizontal representation, the concatenation comparison reduces to the
+equality isomorphism witnessing `R.rep_comp`. -/
+theorem repCompIso_eq_eqToIso {a b c : O} (p : D.HorizontalGlobular a b)
+    (q : D.HorizontalGlobular b c) :
+    R.repCompIso p q =
+      @eqToIso (D.HorizontalGenerator a c) inferInstance _ _ (R.rep_comp p.edge q.edge) := by
+  apply (D.singletonFunctor a c).mapIso_injective
+  apply Iso.ext
+  rw [← cancel_epi (R.repIso (p.edge.comp q.edge)).hom]
+  have h1 := congrArg Iso.hom (R.repIso_comp_trans_mapIso_repCompIso p q)
+  have h2 := congrArg Iso.hom (R.repIso_comp p.edge q.edge)
+  simp only [Iso.trans_hom] at h1 h2
+  rw [h1, h2]
+  -- Unfold `Bicategory.homCategory` wrappers on `eqToIso_map` along `singletonFunctor`.
+  erw [eqToIso_map (D.singletonFunctor a c)]
+
 /-- Reducing the top of a horizontal pasting agrees with reducing both tops
 before pasting and applying the binary comparison. -/
 theorem changeTop_repIso_comp {a b c d e f : O}
@@ -195,9 +212,11 @@ theorem changeTop_repIso_comp {a b c d e f : O}
       (D.changeTop (R.mulIso (R.rep p) (R.rep q))
         (D.hComp (D.changeTop (R.repIso p) α) (D.changeTop (R.repIso q) β))).cast
           (congrArg (@Quiver.Hom.toPath O H a c) (R.rep_comp p q).symm) rfl rfl rfl := by
-  rw [D.hComp_changeTop_changeTop, ← D.changeTop_trans, R.repIso_comp,
-    D.changeTop_trans, D.changeTop_eqToIso]
-  simp only [Cell.cast_cast, Cell.cast_rfl]
+  rw [R.changeTop_repIso_hComp α β, R.repCompIso_eq_eqToIso]
+  -- Unfold `Bicategory.homCategory` wrappers on `eqToIso_map` along `singletonFunctor`.
+  erw [eqToIso_map (D.singletonFunctor a c)]
+  exact D.changeTop_eqToIso
+    (HorizontalGlobular.ext (congrArg (@Quiver.Hom.toPath O H a c) (R.rep_comp p q).symm)) _
 
 /-- Reducing the bottom of a horizontal pasting agrees with reducing both
 bottoms before pasting and applying the binary comparison. -/
@@ -210,8 +229,10 @@ theorem changeBottom_repIso_comp {a b c d e f : O}
       (D.changeBottom (R.mulIso (R.rep r) (R.rep t))
         (D.hComp (D.changeBottom (R.repIso r) α) (D.changeBottom (R.repIso t) β))).cast
           rfl (congrArg (@Quiver.Hom.toPath O H d f) (R.rep_comp r t).symm) rfl rfl := by
-  rw [D.hComp_changeBottom_changeBottom, ← D.changeBottom_trans, R.repIso_comp,
-    D.changeBottom_trans, D.changeBottom_eqToIso]
-  simp only [Cell.cast_cast, Cell.cast_rfl]
+  rw [R.changeBottom_repIso_hComp α β, R.repCompIso_eq_eqToIso]
+  -- Unfold `Bicategory.homCategory` wrappers on `eqToIso_map` along `singletonFunctor`.
+  erw [eqToIso_map (D.singletonFunctor d f)]
+  exact D.changeBottom_eqToIso
+    (HorizontalGlobular.ext (congrArg (@Quiver.Hom.toPath O H d f) (R.rep_comp r t).symm)) _
 
 end TauCeti.StrictDoubleCategory.HorizontalRepresentation

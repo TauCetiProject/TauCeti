@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DoubleCategory.Globular.Basic
+public import TauCeti.CategoryTheory.DoubleCategory.Globular.Pasting
 
 /-!
 # Strict double functors on globular cells
@@ -105,6 +105,25 @@ theorem horizontalCompComparison_inv_app (F : StrictDoubleFunctor D₁ D₂) {a 
     (p : D₁.HorizontalGlobular a b) (q : D₁.HorizontalGlobular b c) :
     (F.horizontalCompComparison a b c).inv.app (p, q) =
       eqToHom (HorizontalGlobular.ext (F.hMap_comp p.edge q.edge)).symm := (rfl)
+
+/-- Mapping a horizontal pasting of globular isomorphisms commutes with pasting up to the
+edge-composition transports. -/
+theorem map_hCompIso (F : StrictDoubleFunctor D₁ D₂) {a b c : O₁}
+    {p p' : Edge H₁ a b} {q q' : Edge H₁ b c}
+    (ep : D₁.HorizontalIso p p') (eq : D₁.HorizontalIso q q') :
+    (F.horizontalGlobularFunctor a c).mapIso (D₁.hCompIso ep eq) =
+      eqToIso (HorizontalGlobular.ext (F.hMap_comp p q)) ≪≫
+        D₂.hCompIso ((F.horizontalGlobularFunctor a b).mapIso ep)
+          ((F.horizontalGlobularFunctor b c).mapIso eq) ≪≫
+        eqToIso (HorizontalGlobular.ext (F.hMap_comp p' q')).symm := by
+  apply Iso.ext
+  apply HorizontalGlobular.hom_ext
+  dsimp only [Iso.trans, eqToIso]
+  -- Unfold `horizontalGlobularFunctor` and `hCompFunctor` object maps to cancel transports.
+  erw [HorizontalGlobular.eqToHom_comp_eqToHom_cell, hCompIso_hom_cell]
+  simp only [Functor.mapIso_hom, horizontalGlobularFunctor_map_cell, hCompIso_hom_cell,
+    StrictDoubleFunctor.map_hComp, hComp_cast_cast, Cell.cast_cast]
+  exact eq_of_heq ((Cell.cast_heq ..).trans (Cell.cast_heq ..).symm)
 
 /-- The natural comparison for vertical pasting of vertical globular cells. The pasting
 bifunctors are the horizontal pasting bifunctors of the transposed double categories. -/

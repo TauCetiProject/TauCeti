@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Bicategory.LocallyInduced.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Representation.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Bicategory
+public import TauCeti.CategoryTheory.DoubleCategory.Globular.Pasting
 
 /-!
 # The bicategory of represented generators
@@ -120,6 +121,66 @@ theorem singletonFunctor_mapIso_associator {a b c d : O} (f : @Quiver.Hom O H a 
   -- hWhiskerLeft/Right are the fixed-argument hCompFunctor maps, the same maps
   -- used by HorizontalBicategory whiskering. After associativity, both sides are
   -- literally this composite; no coherence or equality of distinct paths is used.
+  rfl
+
+/-- The singleton image of left whiskering an isomorphism in `GeneratorBicategory` conjugates
+globular pasting by the chosen binary comparisons. -/
+theorem singletonFunctor_mapIso_whiskerLeftIso {a b c : O} (f : @Quiver.Hom O H a b)
+    {g g' : D.HorizontalGenerator b c} (e : g ≅ g') :
+    (D.singletonFunctor a c).mapIso
+        (@Bicategory.whiskerLeftIso R.GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ f g g' e) =
+      (R.mulIso f g).symm ≪≫
+        D.hCompIso (Iso.refl (⟨@Quiver.Hom.toPath O H a b f⟩ : D.HorizontalGlobular a b))
+          ((D.singletonFunctor b c).mapIso e) ≪≫
+        R.mulIso f g' := by
+  apply Iso.ext
+  -- Both sides reduce to conjugation of `hWhiskerLeft` by `R.mulIso`.
+  simp only [Iso.trans_hom, Iso.symm_hom, hCompIso_refl_left]
+  rfl
+
+/-- The singleton image of right whiskering an isomorphism in `GeneratorBicategory` conjugates
+globular pasting by the chosen binary comparisons. -/
+theorem singletonFunctor_mapIso_whiskerRightIso {a b c : O} {f f' : D.HorizontalGenerator a b}
+    (e : f ≅ f') (g : @Quiver.Hom O H b c) :
+    (D.singletonFunctor a c).mapIso
+        (@Bicategory.whiskerRightIso R.GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ f f' e g) =
+      (R.mulIso f g).symm ≪≫
+        D.hCompIso ((D.singletonFunctor a b).mapIso e)
+          (Iso.refl (⟨@Quiver.Hom.toPath O H b c g⟩ : D.HorizontalGlobular b c)) ≪≫
+        R.mulIso f' g := by
+  apply Iso.ext
+  -- Both sides reduce to conjugation of `hWhiskerRight` by `R.mulIso`.
+  simp only [Iso.trans_hom, Iso.symm_hom, hCompIso_refl_right]
+  rfl
+
+/-- The singleton image of the induced left unitor compares the binary and nullary
+comparisons with the path left unitor. -/
+theorem singletonFunctor_mapIso_leftUnitor {a b : O} (f : @Quiver.Hom O H a b) :
+    (D.singletonFunctor a b).mapIso
+        (@CategoryTheory.Bicategory.leftUnitor R.GeneratorBicategory _ ⟨a⟩ ⟨b⟩ f) =
+      (R.mulIso (R.unit a) f).symm ≪≫
+        D.hCompIso (R.unitIso a).symm
+          (Iso.refl (⟨@Quiver.Hom.toPath O H a b f⟩ : D.HorizontalGlobular a b)) ≪≫
+        eqToIso (HorizontalGlobular.ext
+          (Category.id_comp (self := pathCategory O H) f.toPath)) := by
+  apply Iso.ext
+  -- Both sides reduce to `R.mulIso`, `hWhiskerRight (R.unitIso a).inv`, and `eqToHom`.
+  simp only [Iso.trans_hom, Iso.symm_hom, hCompIso_refl_right]
+  rfl
+
+/-- The singleton image of the induced right unitor compares the binary and nullary
+comparisons with the path right unitor. -/
+theorem singletonFunctor_mapIso_rightUnitor {a b : O} (f : @Quiver.Hom O H a b) :
+    (D.singletonFunctor a b).mapIso
+        (@CategoryTheory.Bicategory.rightUnitor R.GeneratorBicategory _ ⟨a⟩ ⟨b⟩ f) =
+      (R.mulIso f (R.unit b)).symm ≪≫
+        D.hCompIso (Iso.refl (⟨@Quiver.Hom.toPath O H a b f⟩ : D.HorizontalGlobular a b))
+          (R.unitIso b).symm ≪≫
+        eqToIso (HorizontalGlobular.ext
+          (Category.comp_id (self := pathCategory O H) f.toPath)) := by
+  apply Iso.ext
+  -- Both sides reduce to `R.mulIso`, `hWhiskerLeft (R.unitIso b).inv`, and `eqToHom`.
+  simp only [Iso.trans_hom, Iso.symm_hom, hCompIso_refl_left]
   rfl
 
 end HorizontalRepresentation

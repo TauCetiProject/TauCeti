@@ -157,6 +157,44 @@ theorem map_repIso {a b : O₁} (p : @Quiver.Path O₁ H₁ a b) :
   dsimp only [StrictDoubleFunctor.horizontalGlobularFunctor]
   simpa only [eqToHom_refl, Category.id_comp, Iso.trans_hom, eqToIso.hom] using hc.symm
 
+include hF in
+/-- A functor preserving the horizontal representation preserves the chosen nullary
+comparison isomorphism up to boundary-identity and unit-generator transports. -/
+theorem map_unitIso (a : O₁) :
+    (F.toStrictDoubleFunctor.horizontalGlobularFunctor a a).mapIso (R₁.unitIso a) =
+      eqToIso (HorizontalGlobular.ext (F.hMap_id a)) ≪≫
+        R₂.unitIso (F.obj a) ≪≫
+        eqToIso (HorizontalGlobular.ext ((F.hMap_toPath (R₁.unit a)).trans
+          (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) (hF.map_unit a)))).symm := by
+  apply Iso.ext
+  apply HorizontalGlobular.hom_ext
+  rw [Functor.mapIso_hom, StrictDoubleFunctor.horizontalGlobularFunctor_map_cell,
+    hF.map_unitIso_hom, Cell.cast_cast]
+  -- Unfold `Iso.trans`, `eqToIso`, and `horizontalGlobularFunctor` to match `eqToHom` cells.
+  erw [Iso.trans_hom, Iso.trans_hom, eqToIso.hom, eqToIso.hom,
+    HorizontalGlobular.eqToHom_comp_eqToHom_cell]
+  exact eq_of_heq ((Cell.cast_heq _ _ _ _ _).trans (Cell.cast_heq _ _ _ _ _).symm)
+
+include hF in
+/-- A functor preserving the horizontal representation preserves the chosen binary
+comparison isomorphism up to path-concatenation and composite-generator transports. -/
+theorem map_mulIso {a b c : O₁} (f : @Quiver.Hom O₁ H₁ a b) (g : @Quiver.Hom O₁ H₁ b c) :
+    (F.toStrictDoubleFunctor.horizontalGlobularFunctor a c).mapIso (R₁.mulIso f g) =
+      eqToIso (HorizontalGlobular.ext
+          ((F.hMap_comp (@Quiver.Hom.toPath O₁ H₁ _ _ f) (@Quiver.Hom.toPath O₁ H₁ _ _ g)).trans
+            (congrArg₂ (@Quiver.Path.comp O₂ H₂ _ _ _) (F.hMap_toPath f) (F.hMap_toPath g)))) ≪≫
+        R₂.mulIso (F.hGenerator f) (F.hGenerator g) ≪≫
+        eqToIso (HorizontalGlobular.ext ((F.hMap_toPath (R₁.mul f g)).trans
+          (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) (hF.map_mul f g)))).symm := by
+  apply Iso.ext
+  apply HorizontalGlobular.hom_ext
+  rw [Functor.mapIso_hom, StrictDoubleFunctor.horizontalGlobularFunctor_map_cell,
+    hF.map_mulIso_hom, Cell.cast_cast]
+  -- Unfold `Iso.trans`, `eqToIso`, and `horizontalGlobularFunctor` to match `eqToHom` cells.
+  erw [Iso.trans_hom, Iso.trans_hom, eqToIso.hom, eqToIso.hom,
+    HorizontalGlobular.eqToHom_comp_eqToHom_cell]
+  exact eq_of_heq ((Cell.cast_heq _ _ _ _ _).trans (Cell.cast_heq _ _ _ _ _).symm)
+
 /-- Mapping commutes with replacing a top path by its representative. The target path can
 be specified through its equality with the mapped path. -/
 theorem map_changeTop_repIso {a b c d : O₁} {p : @Quiver.Path O₁ H₁ a b}
