@@ -37,13 +37,13 @@ function field of `X(N)` rather than by applying the discontinuous `τ` to a hol
   coefficients (`TauCeti.CuspForm.exists_basis_mem_definedOver_bot`).
 * **Descent.** In such a basis a form defined over `K` has coordinates in `K`: conjugating the
   coordinates by `τ` fixing `K` conjugates the `q`-expansion, which is fixed. So the rational basis
-  is a `K`-basis of the forms defined over `K` (`TauCeti.CuspForm.basisDefinedOver`), and the
-  canonical maps `L ⊗_K S_k(Γ₁(N); K) → S_k(Γ₁(N); L)` for `K ⊆ L` are isomorphisms: the forms
-  defined over `K` span those defined over `L` (`TauCeti.CuspForm.span_definedOver_of_le`), and
-  they form a full `K`-lattice in `S_k(Γ₁(N))`, so `K`-linearly independent forms defined over
-  `K` stay linearly independent over `ℂ`. For `L = ℂ` this is the base change
-  `ℂ ⊗_K S_k(Γ₁(N); K) ≅ S_k(Γ₁(N))` (`TauCeti.CuspForm.isBaseChange_definedOver`), and for
-  `K = ℚ` it says that the cusp forms with rational coefficients span `S_k(Γ₁(N))`
+  is a `K`-basis of the forms defined over `K` (`TauCeti.CuspForm.basisDefinedOver`). For `K ⊆ L`
+  the forms defined over `K` span those defined over `L`
+  (`TauCeti.CuspForm.span_definedOver_of_le`). They form a full `K`-lattice in `S_k(Γ₁(N))`, so
+  `K`-linearly independent forms defined over `K` stay linearly independent over `ℂ`, and the
+  inclusion is the base change `ℂ ⊗_K S_k(Γ₁(N); K) ≅ S_k(Γ₁(N))`
+  (`TauCeti.CuspForm.isBaseChange_definedOver`). For `K = ℚ` this says that the cusp forms with
+  rational coefficients span `S_k(Γ₁(N))`
   (`TauCeti.CuspForm.span_setOf_forall_exists_ratCast_eq_eq_top`).
 
 ## Main definitions
@@ -51,7 +51,8 @@ function field of `X(N)` rather than by applying the discontinuous `τ` to a hol
 * `TauCeti.CuspForm.definedOver K N k`: the cusp forms on `Γ₁(N)` of weight `k` with
   `q`-expansion coefficients at `∞` in `K`, as a `K`-subspace of `S_k(Γ₁(N))`.
 * `TauCeti.CuspForm.basisDefinedOver K b hb`: a basis `b` of `S_k(Γ₁(N))` made of forms with
-  rational coefficients, as a `K`-basis of `definedOver K N k`.
+  rational coefficients, as a `K`-basis of `definedOver K N k`, with the coordinates of `b`
+  (`TauCeti.CuspForm.basisDefinedOver_repr_apply`).
 
 ## Main results
 
@@ -103,9 +104,9 @@ noncomputable def definedOver : Submodule K (CuspForm ((Gamma1 N).map (mapGL ℝ
     rw [← CuspForm.qExpansionCoeffₗ_apply one_pos (one_mem_strictPeriods_Gamma1_map N), map_zero]
     exact zero_mem K
   smul_mem' c f hf n := by
-    rw [show c • f = (c : ℂ) • f from rfl,
+    rw [algebra_compatible_smul ℂ c f,
       ← CuspForm.qExpansionCoeffₗ_apply one_pos (one_mem_strictPeriods_Gamma1_map N), map_smul,
-      CuspForm.qExpansionCoeffₗ_apply, smul_eq_mul]
+      CuspForm.qExpansionCoeffₗ_apply, smul_eq_mul, IntermediateField.algebraMap_apply]
     exact mul_mem c.property (hf n)
 
 variable {K N k}
@@ -122,17 +123,8 @@ theorem mem_definedOver_of_le {L : IntermediateField ℚ ℂ} (h : K ≤ L)
     f ∈ definedOver L N k :=
   fun n ↦ h (hf n)
 
-/-- A rational number is fixed by every ring automorphism of `ℂ`. -/
-private theorem apply_eq_self_of_mem_bot (τ : ℂ ≃+* ℂ) {x : ℂ}
-    (hx : x ∈ (⊥ : IntermediateField ℚ ℂ)) : τ x = x := by
-  obtain ⟨q, rfl⟩ := IntermediateField.mem_bot.mp hx
-  simp
-
 /-- **Diamond stability.** The diamond translates of a cusp form defined over `K` are defined over
-`K`. For an automorphism `τ` of `ℂ` fixing `K`, the conjugate of `f` by `τ`
-(`CuspForm.exists_qExpansion_diamondOpCusp_eq_map`) has the `q`-expansion of `f`, so it is `f`.
-Hence `τ` fixes the coefficients of every diamond translate of `f`, which therefore lie in `K`. At
-level `0` the diamond operators are `⟨1⟩ = 1` and `⟨-1⟩ = (-1) ^ k`. -/
+`K`. At level `0` the diamond operators are `⟨1⟩ = 1` and `⟨-1⟩ = (-1) ^ k`. -/
 theorem diamondOpCusp_mem_definedOver (d : (ZMod N)ˣ) {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k}
     (hf : f ∈ definedOver K N k) : diamondOpCusp k d f ∈ definedOver K N k := by
   rcases eq_zero_or_neZero N with rfl | _
@@ -140,6 +132,8 @@ theorem diamondOpCusp_mem_definedOver (d : (ZMod N)ˣ) {f : CuspForm ((Gamma1 N)
     · simpa using hf
     · rw [diamondOpCusp_neg_one]
       exact (definedOver K 0 k).smul_mem (⟨(-1) ^ k, zpow_mem (neg_mem (one_mem K)) k⟩ : K) hf
+  -- an automorphism `τ` of `ℂ` fixing `K` sends `f` to a conjugate with the `q`-expansion of `f`,
+  -- hence to `f`, so it fixes the coefficients of every diamond translate of `f`
   intro n
   suffices h : (qExpansion 1 (diamondOpCusp k d f)).coeff n ∈ Set.range (algebraMap K ℂ) by
     simpa using h
@@ -160,32 +154,31 @@ theorem mem_definedOver_iff_mem_diamondIntegral {f : CuspForm ((Gamma1 N).map (m
     fun hf n ↦ qExpansion_coeff_mem_of_mem_diamondIntegral hf n⟩
 
 /-- **Descent of coordinates.** In a basis `b` of `S_k(Γ₁(N))` made of forms with rational
-coefficients, a cusp form defined over `K` has all its coordinates in `K`. If `τ` is an
-automorphism of `ℂ` fixing `K`, the form whose coordinates are those of `f` conjugated by `τ` has
-the `q`-expansion of `f` conjugated by `τ`, which is that of `f`; so it is `f`, and `τ` fixes the
-coordinates of `f`. -/
+coefficients, a cusp form defined over `K` has all its coordinates in `K`. -/
 theorem repr_mem_of_mem_definedOver {ι : Type*}
     (b : Basis ι ℂ (CuspForm ((Gamma1 N).map (mapGL ℝ)) k)) (hb : ∀ i, b i ∈ definedOver ⊥ N k)
     {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} (hf : f ∈ definedOver K N k) (i : ι) :
     b.repr f i ∈ K := by
+  -- an automorphism `τ` of `ℂ` fixing `K` fixes the coordinates of `f`: conjugating them by `τ`
+  -- gives a form with the `q`-expansion of `f` conjugated by `τ`, which is that of `f`
   suffices h : b.repr f i ∈ Set.range (algebraMap K ℂ) by simpa using h
   refine (IsAlgClosed.mem_range_algebraMap_iff_fixed _).mpr fun τ ↦ ?_
-  let c (n : ℕ) := CuspForm.qExpansionCoeffₗ one_pos (one_mem_strictPeriods_Gamma1_map N) k n
-  have hc (n : ℕ) (v : ι →₀ ℂ) : c n (b.repr.symm v) = v.sum fun j a ↦ a * c n (b j) := by
-    simp only [Basis.repr_symm_apply, Finsupp.linearCombination_apply, map_finsuppSum, map_smul,
+  have hc (n : ℕ) (v : ι →₀ ℂ) : (qExpansion 1 (b.repr.symm v)).coeff n =
+      v.sum fun j a ↦ a * (qExpansion 1 (b j)).coeff n := by
+    simp only [← CuspForm.qExpansionCoeffₗ_apply one_pos (one_mem_strictPeriods_Gamma1_map N),
+      Basis.repr_symm_apply, Finsupp.linearCombination_apply, map_finsuppSum, map_smul,
       smul_eq_mul]
   have hg : b.repr.symm ((b.repr f).mapRange τ τ.map_zero) = f :=
     CuspForm.qExpansion_injective one_pos (one_mem_strictPeriods_Gamma1_map N) <|
       PowerSeries.ext fun n ↦ by
-        simp only [← CuspForm.qExpansionCoeffₗ_apply one_pos (one_mem_strictPeriods_Gamma1_map N)]
-        change c n _ = c n f
-        have hτf : τ (c n f) = c n f := by simpa [c] using τ.commutes ⟨_, hf n⟩
+        have hτf : τ ((qExpansion 1 f).coeff n) = (qExpansion 1 f).coeff n := by
+          simpa using τ.commutes ⟨_, hf n⟩
         have hf' := hc n (b.repr f)
         rw [LinearEquiv.symm_apply_apply] at hf'
         rw [hc, Finsupp.sum_mapRange_index (by simp), ← hτf, hf', map_finsuppSum]
         refine Finsupp.sum_congr fun j _ ↦ ?_
-        rw [map_mul, show τ (c n (b j)) = c n (b j) by
-          simpa [c] using apply_eq_self_of_mem_bot τ.toRingEquiv (hb j n)]
+        rw [map_mul, show τ ((qExpansion 1 (b j)).coeff n) = (qExpansion 1 (b j)).coeff n by
+          simpa using τ.commutes ⟨_, mem_definedOver_of_le bot_le (hb j) n⟩]
   simpa using DFunLike.congr_fun (congrArg b.repr hg) i
 
 /-- **Rational descent.** For a basis `b` of `S_k(Γ₁(N))` made of forms with rational
@@ -217,6 +210,18 @@ theorem coe_basisDefinedOver_apply {ι : Type*}
     (i : ι) : (basisDefinedOver K b hb i : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) = b i := by
   simp [basisDefinedOver]
 
+/-- The coordinates of a form defined over `K` in `basisDefinedOver K b hb` are its coordinates
+in `b`. -/
+@[simp]
+theorem basisDefinedOver_repr_apply {ι : Type*}
+    (b : Basis ι ℂ (CuspForm ((Gamma1 N).map (mapGL ℝ)) k)) (hb : ∀ i, b i ∈ definedOver ⊥ N k)
+    (f : definedOver K N k) (i : ι) : ((basisDefinedOver K b hb).repr f i : ℂ) = b.repr f i := by
+  have : (Finsupp.mapRange.linearMap (Algebra.linearMap K ℂ)).comp
+      (basisDefinedOver K b hb).repr.toLinearMap =
+      (b.repr.toLinearMap.restrictScalars K).comp (definedOver K N k).subtype :=
+    (basisDefinedOver K b hb).ext fun j ↦ by simp
+  simpa using DFunLike.congr_fun (LinearMap.congr_fun this f) i
+
 variable [NeZero N]
 
 /-- **Hecke stability.** For a prime `p`, the Hecke operator `Tₚ` maps the cusp forms defined over
@@ -238,14 +243,13 @@ theorem heckeTCuspNat_mem_definedOver {p : ℕ} (hp : p.Prime)
   · exact zero_mem K
 
 variable (N k) in
-/-- **A rational basis.** `S_k(Γ₁(N))` has a basis of cusp forms with rational coefficients at
-`∞`. The `q`-expansion coefficients are coordinates on `S_k(Γ₁(N))` whose image is stable under
-every automorphism of `ℂ` acting coefficientwise
-(`CuspForm.exists_qExpansion_diamondOpCusp_eq_map`), and such a space has a basis with rational
-coordinates (`LinearMap.exists_basis_apply_mem_range_algebraMap`). -/
+/-- **A rational basis.** `S_k(Γ₁(N))` has a basis, indexed by `Fin (finrank ℂ S_k(Γ₁(N)))`, of
+cusp forms with rational `q`-expansion coefficients at `∞`. -/
 theorem exists_basis_mem_definedOver_bot :
     ∃ b : Basis (Fin (finrank ℂ (CuspForm ((Gamma1 N).map (mapGL ℝ)) k))) ℂ
       (CuspForm ((Gamma1 N).map (mapGL ℝ)) k), ∀ i, b i ∈ definedOver ⊥ N k := by
+  -- the `q`-expansion coefficients are coordinates whose image is stable under every
+  -- automorphism of `ℂ` acting coefficientwise
   let φ : CuspForm ((Gamma1 N).map (mapGL ℝ)) k →ₗ[ℂ] ℕ → ℂ :=
     LinearMap.pi fun n ↦ CuspForm.qExpansionCoeffₗ one_pos (one_mem_strictPeriods_Gamma1_map N) k n
   obtain ⟨b, hb⟩ := φ.exists_basis_apply_mem_range_algebraMap (K := ℚ) fun τ f ↦ by
