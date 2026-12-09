@@ -356,8 +356,10 @@ theorem linkSurgeryInclusion_eq_linkSurgeryVerticalMap (h : ∀ q x, A q x ≤ s
       linkSurgeryInclusionShift_eq_one_iff.mpr fun q => .inl (h q x), mul_one, mul_one] at hx
     rw [linkSurgeryInclusion_single, linkSurgeryVerticalMap_single, hx]
 
-/-- **Localization.** If `s` and `s'` agree except on components where `s` is at least every
-Alexander grading, the inclusion of `A⁻(H, s)` into `A⁻(H, s')` is the identity. -/
+/-- **Independence of `s` on saturated components.** If `s` and `s'` agree except on components
+where `s` is at least every Alexander grading, the inclusion of `A⁻(H, s)` into `A⁻(H, s')` is the
+identity. This is not the sublink localization of Manolescu and Ozsváth, which is not formalized
+here. -/
 theorem linkSurgeryInclusion_eq_id (h : ∀ q, s q = s' q ∨ ∀ x, A q x ≤ s q) :
     H.linkSurgeryInclusion A s s' = LinearMap.id :=
   Finsupp.lhom_ext fun x a => by
@@ -575,9 +577,11 @@ end ChainMap
 
 section Truncation
 
-/-- **Localization.** The generalized Floer complex depends on `s` only through the components
-where `s` is not at least every Alexander grading: if `s` and `s'` differ only on components where
-both are at least every Alexander grading, then `A⁻(H, s) = A⁻(H, s')`. -/
+/-- **Independence of `s` on saturated components.** The generalized Floer complex depends on `s`
+only through the components where `s` is not at least every Alexander grading: if `s` and `s'`
+differ only on components where both are at least every Alexander grading, then
+`A⁻(H, s) = A⁻(H, s')`. This is not the sublink localization of Manolescu and Ozsváth, which is not
+formalized here. -/
 theorem linkSurgeryDifferential_eq_of_forall
     (h : ∀ q, s q = s' q ∨ ∀ x, A q x ≤ s q ∧ A q x ≤ s' q) :
     H.linkSurgeryDifferential χ ws A s = H.linkSurgeryDifferential χ ws A s' := by
