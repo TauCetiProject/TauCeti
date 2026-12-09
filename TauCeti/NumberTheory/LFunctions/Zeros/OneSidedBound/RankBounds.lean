@@ -26,7 +26,8 @@ and the ceiling logarithm of `m` in every base is at most `l₀ (22 * e)`.
 The normalization and constants are those of `New.Data` in `New/Reduction/Data/Magnitudes.lean`
 and `New/Reduction/Data/Sizes.lean` in the `grh` folder of
 <https://github.com/lsernau/grh-lean> at commit `72fead1`. The ceiling-logarithm bound adapts
-`New.Data.ceilLogLifts_le_l₀` in `New/UpperBound/Divisibility/MarkedPrimes.lean`.
+`New.Data.ceilLogLifts_le_l₀` in `New/UpperBound/Divisibility/MarkedPrimes.lean`; its statement
+started from TauCetiProject/TauCeti#49989 by sqrt-of-2.
 -/
 
 public section

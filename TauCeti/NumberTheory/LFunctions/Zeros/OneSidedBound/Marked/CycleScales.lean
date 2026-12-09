@@ -25,7 +25,8 @@ step-size factor `(p ^ j) ^ (3 * Nat.clog p (2 ^ e))` with `p ≤ x₁` and `j �
 The numerical conditions are those of `New.Data.isLargeDegree_of_le_card` in
 `New/UpperBound/Divisibility/MarkOperator.lean` and `New.Data.x₁_pow_le_sqrt_b` in
 `New/Reduction/Data/Sizes.lean` of [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at
-`72fead1`. The step-size bound started from TauCetiProject/TauCeti#49989 by sqrt-of-2.
+`72fead1`. The cutoff-power and step-size bounds started from TauCetiProject/TauCeti#49989 by
+sqrt-of-2.
 -/
 
 public section
@@ -41,7 +42,8 @@ private theorem thirty_five_le_log_x₁ (D : AdmissibleData P vacuumBound x) :
     35 ≤ log (D.x₁ : ℝ) := by
   have hx : (3 : ℝ) ≤ x := by linarith [D.sixty_four_le_log_b, D.log_b_le_cutoff]
   have hcut : (x : ℝ) ^ (10 ^ 6 : ℕ) ≤ D.x₁ := by exact_mod_cast D.pow_x_le_x₁
-  obtain ⟨hlog, hsep⟩ := cutoff_log_separation hx hcut
+  have hlog : 1 ≤ log (x : ℝ) := (le_log_iff_exp_le (by linarith)).2 (exp_one_lt_three.le.trans hx)
+  have hsep := le_log_of_pow_le (by linarith) hcut
   push_cast at hsep
   linarith
 
@@ -58,8 +60,8 @@ step-size factor in the Hecke degree condition is at most the square root of `b`
 theorem step_size_pow_le_sqrt_b (D : AdmissibleData P vacuumBound x) {p j : ℕ}
     (hp : p ≤ D.x₁) (hj : j ≤ l₀ (22 * D.e)) :
     ((p : ℝ) ^ j) ^ (3 * Nat.clog p (2 ^ D.e)) ≤ √(D.b : ℝ) :=
-  step_size_pow_le_of_cutoff_pow_le (Nat.one_le_cast.mpr D.x₁_pos) (Nat.cast_le.mpr hp) hj
-    (clog_chainLength_le_l₀ p D.e) D.x₁_pow_l₀_le_sqrt_b
+  (step_size_pow_le_cutoff_pow (Nat.one_le_cast.mpr D.x₁_pos) (Nat.cast_le.mpr hp) hj
+    (clog_chainLength_le_l₀ p D.e)).trans D.x₁_pow_l₀_le_sqrt_b
 
 /-- At the marked-prime scale, the residue size and the edge interpolation cost satisfy the
 large-degree inequalities. Here `n` is the number of letters, `j` the step exponent, and `f`
