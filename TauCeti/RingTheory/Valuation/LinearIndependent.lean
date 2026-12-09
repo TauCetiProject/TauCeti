@@ -36,6 +36,8 @@ the number of extensions of a valuation to a finite extension is bounded by the 
 
 * `Valuation.linearIndependent_of_map_smul_ne`: a family whose nonzero scalar multiples have
   nonzero valuations, distinct for different members, is linearly independent.
+* `Valuation.map_smul_ne_of_quotient_valueGroup`: nonzero scalar multiples of elements with
+  valuations in distinct cosets of the base value group have distinct valuations.
 * `Valuation.linearIndependent_of_quotient_valueGroup` and
   `Valuation.exists_linearIndependent_quotient_valueGroup`: elements with valuations in distinct
   cosets of the base value group are linearly independent, and on a division ring a family
@@ -126,6 +128,32 @@ section QuotientValueGroup
 variable {K L Γ : Type*} [Field K] [Ring L] [Algebra K L]
   [LinearOrderedCommGroupWithZero Γ] (w : Valuation L Γ)
 
+/-- **Scalar multiples of elements with valuations in distinct cosets have distinct valuations.**
+If `e i ∈ L` has nonzero valuation `g i` and the classes of `g i` modulo
+`(w.comap (algebraMap K L)).valueGroup` are pairwise distinct, then `w (a • e i) ≠ w (b • e j)`
+for `i ≠ j` and nonzero `a b : K`. -/
+theorem map_smul_ne_of_quotient_valueGroup {ι : Type*} {e : ι → L} {g : ι → w.valueGroup}
+    (hg : ∀ i, w (e i) = ((g i : Γˣ) : Γ))
+    (hinj : Function.Injective fun i ↦
+      QuotientGroup.mk
+        (s := ((w.comap (algebraMap K L)).valueGroup).subgroupOf w.valueGroup) (g i))
+    {i j : ι} (hij : i ≠ j) {a b : K} (ha : a ≠ 0) (hb : b ≠ 0) : w (a • e i) ≠ w (b • e j) := by
+  intro heq
+  have hne (c : K) (hc : c ≠ 0) : w (algebraMap K L c) ≠ 0 :=
+    ((hc.isUnit.map (algebraMap K L)).map w).ne_zero
+  have hmem (c : K) (hc : c ≠ 0) :
+      Units.mk0 (w (algebraMap K L c)) (hne c hc) ∈ (w.comap (algebraMap K L)).valueGroup :=
+    mem_valueGroup _ ⟨c, by rw [coe_toMonoidWithZeroHom, comap_apply, Units.val_mk0]⟩
+  set ua := Units.mk0 (w (algebraMap K L a)) (hne a ha)
+  set ub := Units.mk0 (w (algebraMap K L b)) (hne b hb)
+  have hu : ua * (g i : Γˣ) = ub * (g j : Γˣ) :=
+    Units.ext <| by simpa [ua, ub, Algebra.smul_def, map_mul, hg] using heq
+  have hrel : ((g i : Γˣ))⁻¹ * (g j : Γˣ) = ua * ub⁻¹ := by
+    rw [inv_mul_eq_iff_eq_mul, ← mul_assoc, mul_comm (g i : Γˣ) ua, hu, mul_right_comm,
+      mul_inv_cancel, one_mul]
+  exact hij (hinj (QuotientGroup.eq.mpr
+    (by simpa [Subgroup.mem_subgroupOf, hrel] using mul_mem (hmem a ha) (inv_mem (hmem b hb)))))
+
 /-- **Elements with valuations in distinct cosets of the base value group are linearly
 independent.** If `e i ∈ L` has nonzero valuation `g i` and the classes of `g i` modulo
 `(w.comap (algebraMap K L)).valueGroup` are pairwise distinct, then `e` is `K`-linearly
@@ -136,23 +164,10 @@ theorem linearIndependent_of_quotient_valueGroup {ι : Type*} {e : ι → L} {g 
       QuotientGroup.mk
         (s := ((w.comap (algebraMap K L)).valueGroup).subgroupOf w.valueGroup) (g i)) :
     LinearIndependent K e := by
-  have hne (c : K) (hc : c ≠ 0) : w (algebraMap K L c) ≠ 0 :=
-    ((hc.isUnit.map (algebraMap K L)).map w).ne_zero
-  refine w.linearIndependent_of_map_smul_ne (fun i a ha ↦ ?_) fun i j hij a b ha hb heq ↦ ?_
-  · rw [Algebra.smul_def, map_mul, hg]
-    exact mul_ne_zero (hne a ha) (Units.ne_zero _)
-  · have hmem (c : K) (hc : c ≠ 0) :
-        Units.mk0 (w (algebraMap K L c)) (hne c hc) ∈ (w.comap (algebraMap K L)).valueGroup :=
-      mem_valueGroup _ ⟨c, by rw [coe_toMonoidWithZeroHom, comap_apply, Units.val_mk0]⟩
-    set ua := Units.mk0 (w (algebraMap K L a)) (hne a ha)
-    set ub := Units.mk0 (w (algebraMap K L b)) (hne b hb)
-    have hu : ua * (g i : Γˣ) = ub * (g j : Γˣ) :=
-      Units.ext <| by simpa [ua, ub, Algebra.smul_def, map_mul, hg] using heq
-    have hrel : ((g i : Γˣ))⁻¹ * (g j : Γˣ) = ua * ub⁻¹ := by
-      rw [inv_mul_eq_iff_eq_mul, ← mul_assoc, mul_comm (g i : Γˣ) ua, hu, mul_right_comm,
-        mul_inv_cancel, one_mul]
-    exact hij (hinj (QuotientGroup.eq.mpr
-      (by simpa [Subgroup.mem_subgroupOf, hrel] using mul_mem (hmem a ha) (inv_mem (hmem b hb)))))
+  refine w.linearIndependent_of_map_smul_ne (fun i a ha ↦ ?_) fun i j hij a b ha hb ↦
+    w.map_smul_ne_of_quotient_valueGroup hg hinj hij ha hb
+  rw [Algebra.smul_def, map_mul, hg]
+  exact mul_ne_zero (((ha.isUnit.map (algebraMap K L)).map w).ne_zero) (Units.ne_zero _)
 
 end QuotientValueGroup
 
