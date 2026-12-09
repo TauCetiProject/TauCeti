@@ -29,7 +29,8 @@ base, which are the primes used for the minuscule Hecke double cosets at marked 
 
 The statement follows `New.Data.IsMarked.valuation_natCast_eq_exp_neg_one` in
 `New/UpperBound/Divisibility/MarkedPrimes.lean` of
-[lsernau/grh-lean](https://github.com/lsernau/grh-lean), revision `72fead1`.
+[lsernau/grh-lean](https://github.com/lsernau/grh-lean), revision `72fead1`. The proof is
+adapted from [TauCeti#50597](https://github.com/TauCetiProject/TauCeti/pull/50597) by sqrt-of-2.
 -/
 
 public section
