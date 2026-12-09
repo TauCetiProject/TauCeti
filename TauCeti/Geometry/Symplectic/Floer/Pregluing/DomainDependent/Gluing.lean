@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Newton
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
-import TauCeti.Geometry.Symplectic.Floer.Pregluing.Gluing
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Regularity
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 
@@ -56,9 +55,10 @@ nonlinear gluing theorem. The main results are:
   is a `C^ℓ` cylinder of period one in `t` solving the Floer equation of the data
   `(J_R, K_s^R, K_t^R)` everywhere, within `O(e^{-κ R})` of `w_R` at every point.
 
-As for the cylindrical datum in `TauCeti.Geometry.Symplectic.Floer.Pregluing.Gluing`, the Newton
-iteration evaluates the coefficients at every value of `w_R + ξ`, so the bounds on `J` and on the
-derivatives in the target point of `J` and of the zeroth-order term
+The data `(J_t, 0, H_t)` at every point satisfy these hypotheses, so the gluing theorems for the
+cylindrical datum in `TauCeti.Geometry.Symplectic.Floer.Pregluing.Gluing` are derived from these.
+The Newton iteration evaluates the coefficients at every value of `w_R + ξ`, so the bounds on `J`
+and on the derivatives in the target point of `J` and of the zeroth-order term
 `-X_{K_s} - J X_{K_t}` (`TauCeti.SymplecticForm.floerZerothOrder`) are global in the target point.
 They are assumed for the data of `u` and of `v`, and pass to the data along `w_R`, which at every
 point are data of `u` or of `v`. The local surjectivity of the gluing map and the transfer to a
@@ -282,36 +282,15 @@ theorem exists_eventually_memLp_and_eLpNorm_floerOperator_preglue_le_of_eventual
   set F := ω.floerOperator (Jg R) (Ksg R) (Ktg R) (preglue x u v R)
   set Fc := ω.floerOperator (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2) (preglue x u v R)
   set N : Set (ℝ × ℝ) := Icc (-1 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1
-  set c := max C' 0 * Real.exp (-(κ * R))
-  have hc : 0 ≤ c := by positivity
   -- On the strip the error is the cylindrical error on the neck, and it vanishes off the neck.
-  have hFN : ∀ z ∈ univ ×ˢ Icc (0 : ℝ) 1, F z = N.indicator Fc z :=
-    floerOperator_preglue_eq_indicator ω h₁ h₂ h₃ huF hvF
   have hFae : F =ᵐ[stripMeasure] N.indicator Fc :=
-    ae_restrict_of_forall_mem (MeasurableSet.univ.prod measurableSet_Icc) hFN
-  have hFcm : AEStronglyMeasurable Fc stripMeasure := by
-    have hxc : ContDiff ℝ 0 x :=
-      contDiff_zero.2 (continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt)
-    have hpt : ContDiff ℝ ⊤ fun q : (ℝ × ℝ) × V ↦ (q.1.2, q.2) :=
-      contDiff_fst.snd.prodMk contDiff_snd
-    exact ω.aestronglyMeasurable_floerOperator (J := fun p ↦ J p.2) (Ks := fun _ _ ↦ 0)
-      (Kt := fun p ↦ H p.2) (hJ.comp hpt.continuous) contDiff_const
-      ((hH.of_le (by norm_num)).comp (hpt.of_le le_top))
-      (contDiff_zero.1 (contDiff_preglue hxc (contDiff_zero.2 huc)
-        (contDiff_zero.2 hvc))).aestronglyMeasurable
-  have hFm : AEStronglyMeasurable F stripMeasure :=
-    (hFcm.indicator (measurableSet_Icc.prod measurableSet_Icc)).congr hFae.symm
-  have hle : eLpNorm F p stripMeasure ≤ 2 * ENNReal.ofReal c := by
-    refine StripSobolev.eLpNorm_le_of_ae_bound_of_ae_eq_zero_off_window (a := 0) hp hFm ?_ ?_
-    · filter_upwards [hFae] with z hz hzN
-      rw [zero_sub, zero_add] at hzN
-      rw [hz, indicator_of_notMem hzN]
-    · filter_upwards [hFae] with z hz
-      rw [hz, norm_indicator_eq_indicator_norm]
-      exact indicator_le' (fun z hz ↦ (hR z hz).trans
-        (mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.exp_pos _).le)) (fun _ _ ↦ hc) z
+    ae_restrict_of_forall_mem (MeasurableSet.univ.prod measurableSet_Icc)
+      (floerOperator_preglue_eq_indicator ω h₁ h₂ h₃ huF hvF)
   have hle' : eLpNorm F p stripMeasure ≤ ENNReal.ofReal (2 * max C' 0 * Real.exp (-(κ * R))) := by
-    rwa [mul_assoc, ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
+    rw [eLpNorm_congr_ae hFae, mul_assoc]
+    exact ω.eLpNorm_indicator_floerOperator_preglue_le hH hJ hx huc hvc
+      (fun z hz ↦ (hR z hz).trans (mul_le_mul_of_nonneg_right (le_max_left _ _)
+        (Real.exp_pos _).le)) hp
   exact ⟨hle'.trans_lt ENNReal.ofReal_lt_top, ENNReal.toReal_le_of_le_ofReal (by positivity) hle'⟩
 
 /-- For data that agree with the translates of the data of `u` for `s < 1` and with those of `v`
@@ -581,12 +560,9 @@ theorem exists_eventually_exists_norm_le_ae_floer_preglue_add_of_eventually_eq
       (hux.mono fun _ h t _ ↦ h t) (hdux.mono fun _ h t _ ↦ h t)
       (Eventually.of_forall fun _ _ _ ↦ hv.differentiable one_ne_zero _)
       (hvx.mono fun _ h t _ ↦ h t) (hdvx.mono fun _ h t _ ↦ h t) hdu hdv hgu hgv huF hvF
-  obtain ⟨Bx, hBx0, hBx⟩ := ω.exists_forall_norm_hamiltonianVectorField_le hH hHp hx hxp
-  obtain ⟨B', hB', hwB⟩ : ∃ B', 0 ≤ B' ∧ ∀ (R : ℝ) (z : ℝ × ℝ),
-      ‖fderiv ℝ (preglue x u v R) z (0, 1)‖ ≤ B' :=
-    ⟨2 * B + 3 * Bx, by linarith [(norm_nonneg _).trans (huB 0)], fun _ z ↦
-      norm_fderiv_preglue_apply_le (hx z.2) (hu.differentiable one_ne_zero _)
-        (hv.differentiable one_ne_zero _) (hBx z.2) (huB _) (hvB _)⟩
+  obtain ⟨B', hwB⟩ := ω.exists_forall_norm_fderiv_preglue_apply_le (hH.of_le one_le_two) hx hxp
+    (hu.differentiable one_ne_zero) (hv.differentiable one_ne_zero) huB hvB
+  have hB' : 0 ≤ B' := (norm_nonneg _).trans (hwB 0 0)
   have hw (R : ℝ) : AEStronglyMeasurable (preglue x u v R) stripMeasure :=
     (differentiable_preglue (fun t ↦ (hx t).differentiableAt) (hu.differentiable one_ne_zero)
       (hv.differentiable one_ne_zero)).continuous.aestronglyMeasurable
