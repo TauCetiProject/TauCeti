@@ -881,7 +881,7 @@ theorem hasSum_logDeriv_jacobiThetaFour {z τ : ℂ} (hz : jacobiThetaFour z τ 
     HasSum (fun n : ℕ ↦ 4 * sin (2 * z) * (cexp (π * I * τ) ^ (2 * n + 1) /
         (1 - 2 * cexp (π * I * τ) ^ (2 * n + 1) * cos (2 * z) + cexp (π * I * τ) ^ (4 * n + 2))))
       (logDeriv (jacobiThetaFour · τ) z) := by
-  have hτ : 0 < τ.im := lt_of_not_ge fun h ↦ hz (jacobiThetaFour_undef z h)
+  have hτ := im_pos_of_jacobiThetaFour_ne_zero hz
   have hq2 := Periodic.norm_exp_pi_mul_I_mul_sq_lt_one hτ
   rw [logDeriv_jacobiThetaFour_eq hτ]
   refine (hasSum_logDeriv_tprod_cos hq2 fun k hk ↦ hz ?_).congr_fun (jacobiThetaFour_term_eq τ z)
