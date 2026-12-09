@@ -148,13 +148,6 @@ theorem compatibleComplexStructures_subset_tameComplexStructures :
     compatibleComplexStructures IB F n σ ⊆ tameComplexStructures IB F n σ :=
   fun _ ⟨J, hS, hJ⟩ ↦ ⟨J, hS, fun b ↦ (hJ b).tames⟩
 
-/-- If a section `S` is equal to the continuous complex structures `J` and `K`, then `J` and `K`
-coincide. -/
-private theorem ContinuousComplexStructure.eq_of_forall_eq
-    {S : Cₛ^n⟮IB; F →L[ℝ] F, fun b ↦ V b →L[ℝ] V b⟯} {J K : ContinuousComplexStructure F V}
-    (hJ : ∀ b, S b = J b) (hK : ∀ b, S b = K b) : J = K :=
-  ContinuousComplexStructure.ext fun b v ↦ by rw [← hJ b, hK b]
-
 /-- The continuous complex structure on `V` given by a tame `C^n` complex structure. -/
 def tameComplexStructures.complexStructure (S : tameComplexStructures IB F n σ) :
     ContinuousComplexStructure F V :=
@@ -170,6 +163,25 @@ theorem tameComplexStructures.apply_eq (S : tameComplexStructures IB F n σ) (b 
 theorem tameComplexStructures.tames (S : tameComplexStructures IB F n σ) (b : B) :
     (σ b).Tames ((tameComplexStructures.complexStructure S).almostComplexStructureAt b) :=
   (mem_tameComplexStructures_iff.1 S.property).choose_spec.2 b
+
+/-- The continuous complex structure of a tame `C^n` complex structure `S` is the continuous
+complex structure equal to `S`. -/
+theorem tameComplexStructures.complexStructure_eq (S : tameComplexStructures IB F n σ)
+    {J : ContinuousComplexStructure F V}
+    (hSJ : ∀ b, (S : Cₛ^n⟮IB; F →L[ℝ] F, fun b ↦ V b →L[ℝ] V b⟯) b = J b) :
+    tameComplexStructures.complexStructure S = J :=
+  ContinuousComplexStructure.coe_injective <| funext fun b ↦
+    (tameComplexStructures.apply_eq S b).symm.trans (hSJ b)
+
+/-- The continuous complex structure of a tame `C^n` complex structure which is compatible with
+`σ` is compatible with `σ`. -/
+theorem tameComplexStructures.compatible_of_mem (S : tameComplexStructures IB F n σ)
+    (hS : (S : Cₛ^n⟮IB; F →L[ℝ] F, fun b ↦ V b →L[ℝ] V b⟯) ∈
+      compatibleComplexStructures IB F n σ) (b : B) :
+    (σ b).Compatible ((tameComplexStructures.complexStructure S).almostComplexStructureAt b) := by
+  obtain ⟨J, hSJ, hJ⟩ := hS
+  rw [tameComplexStructures.complexStructure_eq S hSJ]
+  exact hJ b
 
 section Contraction
 
@@ -205,7 +217,7 @@ theorem cayleyPathSection_apply_eq (hS₀ : ∀ b, S₀ b = J₀ b)
     (hJ : ∀ b, (σ b).Tames (J.almostComplexStructureAt b))
     (hSJ : ∀ b, (S : Cₛ^n⟮IB; F →L[ℝ] F, fun b ↦ V b →L[ℝ] V b⟯) b = J b) (t : ℝ) (b : B) :
     cayleyPathSection hS₀ h₀ S t b = ContinuousComplexStructure.cayleyPath h₀ hJ t b := by
-  obtain rfl := ContinuousComplexStructure.eq_of_forall_eq (tameComplexStructures.apply_eq S) hSJ
+  obtain rfl := tameComplexStructures.complexStructure_eq S hSJ
   rfl
 
 /-- The Cayley path sections are tame complex structures. -/
