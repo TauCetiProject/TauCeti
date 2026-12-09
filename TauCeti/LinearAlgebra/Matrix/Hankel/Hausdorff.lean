@@ -11,6 +11,7 @@ import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Integral.BoundedContinuousFunction
 import Mathlib.MeasureTheory.Measure.LevyProkhorovMetric
 import Mathlib.MeasureTheory.Measure.Prokhorov
+import TauCeti.LinearAlgebra.Matrix.Hankel.Bernstein
 
 /-!
 # Hausdorff's moment theorem
