@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.Data.Fintype.Pi
 public import TauCeti.LinearAlgebra.Pi.Blocks
+public import TauCeti.LinearAlgebra.LinearMap.Comp
 import TauCeti.Data.Fintype.BigOperators
 
 /-!
@@ -71,46 +72,30 @@ theorem kernelPath_intertwine {W : ℕ → Type*} [∀ j, AddCommMonoid (W j)] [
 
 variable [∀ j, Fintype (C j)]
 
-/-- `kernelChain K n` applies the kernel sums for `K 0, …, K (n - 1)` in turn, where the stage
-for `K j` sends `x` to `b ↦ ∑ a, K j b a (x a)`; the chain of length `0` is the identity. -/
-noncomputable def kernelChain (K : ∀ j, C (j + 1) → C j → V j →ₗ[R] V (j + 1)) :
-    (n : ℕ) → (C 0 → V 0) →ₗ[R] (C n → V n)
-  | 0 => LinearMap.id
-  | n + 1 => (LinearMap.ofBlocks fun a b ↦ K n b a).comp (kernelChain K n)
-
-/-- The empty kernel chain is the identity operator. -/
-@[simp]
-theorem kernelChain_zero (K : ∀ j, C (j + 1) → C j → V j →ₗ[R] V (j + 1)) :
-    kernelChain K 0 = LinearMap.id := (rfl)
-
-/-- A final kernel sum acts on the result of the preceding chain. -/
-@[simp]
-theorem kernelChain_succ_apply (K : ∀ j, C (j + 1) → C j → V j →ₗ[R] V (j + 1)) (n : ℕ)
-    (v : C 0 → V 0) (b : C (n + 1)) :
-    kernelChain K (n + 1) v b = ∑ a, K n b a (kernelChain K n v a) := by
-  simp [kernelChain]
-
-/-- Evaluating a chain of finite kernel sums is a single sum over tuples of earlier labels.
-There is no choice of basis in the coefficient modules. -/
-theorem kernelChain_apply_eq_sum (K : ∀ j, C (j + 1) → C j → V j →ₗ[R] V (j + 1))
+/-- Evaluating a chain of finite kernel sums is a single sum over tuples of earlier labels. The
+chain is `LinearMap.compUpTo` of the stage operators `LinearMap.ofBlocks`, where the stage for
+`K j` sends `x` to `b ↦ ∑ a, K j b a (x a)`. There is no choice of basis in the coefficient
+modules. -/
+theorem compUpTo_ofBlocks_apply_eq_sum (K : ∀ j, C (j + 1) → C j → V j →ₗ[R] V (j + 1))
     (n : ℕ) (v : C 0 → V 0) (b : C n) :
-    kernelChain K n v b = ∑ c : (i : Fin n) → C i, kernelPath K n c b v := by
+    LinearMap.compUpTo (fun j ↦ LinearMap.ofBlocks fun a b ↦ K j b a) n v b =
+      ∑ c : (i : Fin n) → C i, kernelPath K n c b v := by
   induction n with
   | zero => simp
   | succ n ih =>
-    simp only [kernelChain_succ_apply, ih, map_sum]
+    simp only [LinearMap.compUpTo_succ_apply, LinearMap.ofBlocks_apply, ih, map_sum]
     rw [Fintype.sum_fin_snoc, Finset.sum_comm]
     simp [Fin.init_snoc, Fin.snoc_last]
 
 /-- A weighted combination of kernel chains is the sum over paths of the weighted
 composites on each path. Thus the sum over chain data can be taken separately on each
 path, for instance when only the combined data have a covariance property. -/
-theorem sum_smul_kernelChain_apply_eq_sum {I : Type*} (s : Finset I) (w : I → R)
+theorem sum_smul_compUpTo_ofBlocks_apply_eq_sum {I : Type*} (s : Finset I) (w : I → R)
     (K : I → ∀ j, C (j + 1) → C j → V j →ₗ[R] V (j + 1)) (n : ℕ)
     (v : C 0 → V 0) (b : C n) :
-    (∑ i ∈ s, w i • kernelChain (K i) n v b) =
+    (∑ i ∈ s, w i • LinearMap.compUpTo (fun j ↦ LinearMap.ofBlocks fun a b ↦ K i j b a) n v b) =
       ∑ c : (j : Fin n) → C j, ∑ i ∈ s, w i • kernelPath (K i) n c b v := by
-  simp only [kernelChain_apply_eq_sum, Finset.smul_sum]
+  simp only [compUpTo_ofBlocks_apply_eq_sum, Finset.smul_sum]
   exact Finset.sum_comm
 
 end TauCeti
