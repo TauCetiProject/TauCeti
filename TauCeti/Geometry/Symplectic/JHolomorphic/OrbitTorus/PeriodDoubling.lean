@@ -45,15 +45,16 @@ appears, with return map `Q = D₂ D₁` the derivative of `φ₁²` at `q`. The
   because the sign characters of the double cover that are restrictions are nontrivial on `S¹`.
   The condition on `det (1 + Q)` is not implied by the index of the second iterates. It is
   implied by the index of the fourth iterates, which counts the four-fold covers of the torus of
-  `p₀`, when no orbit of period four passes through `U`
-  (`ContinuousMap.Homotopy.IsPeriodDoubling.det_one_add_comp_pos`). For area-preserving maps it
-  also holds close to the bifurcation for another reason, since `Q` is then close to `P²` for a
-  return map `P` with eigenvalue `-1`, and `det (1 + P²) = 4`
-  (`TauCeti.eventually_det_one_add_pos_of_det_one_add_eq_zero`).
+  `p₀`, when the fixed points of `φ_τ⁴` in `U` form a compact set and, at `τ = 0` and `τ = 1`, no
+  orbit of period four passes through `U`; for instance when no orbit of period four passes
+  through `U` along the homotopy (`ContinuousMap.Homotopy.IsPeriodDoubling.det_one_add_comp_pos`).
+  For area-preserving maps it is also expected close to the bifurcation for another reason, since
+  `Q` should be close to `P²` for a return map `P` with eigenvalue `-1` (not formalized here), and
+  `det (1 + P²) = 4` (`TauCeti.eventually_det_one_add_pos_of_det_one_add_eq_zero`).
 
 Together, the weighted count is unchanged when the torus of `p₀` is replaced by the tori of `p₁` and
-of `{q, φ₁ q}`, all with the labels that their return maps prescribe, as soon as no orbit of period
-four passes through `U` (`TauCeti.configurationCount_insert_eq_insert_insert_of_isPeriodDoubling`).
+of `{q, φ₁ q}`, all with the labels that their return maps prescribe, under these conditions on
+the fourth iterates (`TauCeti.configurationCount_insert_eq_insert_insert_of_isPeriodDoubling`).
 For instance an elliptic fixed point, of local series `1 / (1 - t)`, becomes negative hyperbolic,
 of series `1 + t`, and sheds an elliptic orbit of period two, of series `1 / (1 - t²)`. Read
 backwards, the same statement covers an orbit of period two dying into a fixed point.
@@ -159,14 +160,15 @@ variable {ι G : Type*} [AddCommGroup G] {r : ι → ι → Prop} {cls : ι → 
 maps of the plane undergoing a period doubling on `U` (`ContinuousMap.Homotopy.IsPeriodDoubling`),
 from the fixed point `p₀` of `φ₀`, with derivative `P₀`, to the fixed point `p₁` of `φ₁`, with
 derivative `P₁`, and the orbit `{q, φ₁ q}` of period two of `φ₁`, with derivatives `D₁` at `q`
-and `D₂` at `φ₁ q`, all nondegenerate as fixed points of the fourth iterates, and suppose that no
-orbit of period four passes through `U`: the points `(τ, z)` of `[0, 1] × U` with `φ_τ⁴ z = z` form
-a compact set, every point of `U` fixed by `φ₀⁴` is fixed by `φ₀²`, and every point of `U` fixed by
-`φ₁⁴` is fixed by `φ₁²`. Let `c`, `c'` and `d` be tori outside `s` weighted by the labels that the
-return maps `P₀`, `P₁` and `D₂ D₁` prescribe: `c'` of the class of `c` and `d` of twice that class,
-compatible with each other and with the same compatibility with the candidates of `s` as `c`. If
-the candidates have positive area `ω`, with finitely many of area at most `ω A`, then replacing `c`
-by `c'` and `d` does not change the count in class `A`. -/
+and `D₂` at `φ₁ q`, all nondegenerate as fixed points of the fourth iterates, and suppose that the
+points `(τ, z)` of `[0, 1] × U` with `φ_τ⁴ z = z` form a compact set, every point of `U` fixed by
+`φ₀⁴` is fixed by `φ₀²`, and every point of `U` fixed by `φ₁⁴` is fixed by `φ₁²`, as holds for
+instance when no orbit of period four passes through `U` along the homotopy. Let `c`, `c'` and
+`d` be tori outside `s` weighted by the labels that the return maps `P₀`, `P₁` and `D₂ D₁`
+prescribe: `c'` of the class of `c` and `d` of twice that class, compatible with each other and with
+the same compatibility with the candidates of `s` as `c`. If the candidates have positive area `ω`,
+with finitely many of area at most `ω A`, then replacing `c` by `c'` and `d` does not change the
+count in class `A`. -/
 theorem configurationCount_insert_eq_insert_insert_of_isPeriodDoubling
     {φ₀ φ₁ : C(Fin 2 → ℝ, Fin 2 → ℝ)} {Φ : φ₀.Homotopy φ₁} {U : Opens (Fin 2 → ℝ)}
     {p₀ p₁ q : Fin 2 → ℝ} (hΦ : Φ.IsPeriodDoubling U p₀ p₁ q)

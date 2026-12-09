@@ -33,14 +33,16 @@ points born together have opposite signs
 (`ContinuousMap.Homotopy.IsSaddleNode.sign_det_one_sub_eq_neg`).
 
 The same argument for the second iterates `φ_τ²` reads the signs of `det (1 + P)` and
-`det (1 + Q)`. If no point of `U` has least period two along the homotopy, so that the second
-iterates undergo a saddle-node bifurcation creating the same two points (`(H.comp H).IsSaddleNode`),
-then their derivatives `P²` and `Q²` satisfy `sign det (1 - P²) + sign det (1 - Q²) = 0`. Since
+`det (1 + Q)`. If the second iterates also undergo a saddle-node bifurcation creating the same
+two points (`(H.comp H).IsSaddleNode`), then their derivatives `P²` and `Q²` satisfy
+`sign det (1 - P²) + sign det (1 - Q²) = 0`. Since
 `det (1 - P²) = det (1 - P) det (1 + P)` (`ContinuousLinearMap.det_one_sub_comp_self`) and the
 signs of `det (1 - P)` and `det (1 - Q)` are opposite, the two points have the same sign of
 `det (1 + ·)` (`ContinuousMap.Homotopy.IsSaddleNode.sign_det_one_add_eq`). The second iterates
-undergo such a bifurcation as soon as every point of `U` fixed by some `φ_τ²` is fixed by `φ_τ`
-(`ContinuousMap.Homotopy.IsSaddleNode.comp_self`).
+undergo such a bifurcation as soon as every point of `U` fixed by some `φ_τ²` is fixed by `φ_τ`,
+that is, when no point of `U` has least period two along the homotopy
+(`ContinuousMap.Homotopy.IsSaddleNode.comp_self`); this is a sufficient condition, not a
+consequence.
 
 For a periodic orbit of an area-preserving surface map these signs are the untwisted determinant
 signs of the orbit tori of the new fixed points, which
@@ -63,8 +65,9 @@ signs of the orbit tori of the new fixed points, which
   iterates undergo a saddle-node bifurcation creating the same points.
 * `ContinuousMap.Homotopy.IsSaddleNode.sign_det_one_sub_eq_neg`: the fixed points born at a
   saddle-node bifurcation have opposite signs.
-* `ContinuousMap.Homotopy.IsSaddleNode.sign_det_one_add_eq`: without points of period two, they
-  have the same sign of `det (1 + ·)`.
+* `ContinuousMap.Homotopy.IsSaddleNode.sign_det_one_add_eq`: when the second iterates also
+  undergo a saddle-node bifurcation creating the same points, they have the same sign of
+  `det (1 + ·)`.
 
 ## References
 
@@ -195,10 +198,11 @@ theorem sign_det_one_sub_eq_neg (hH : H.IsSaddleNode U p q) {P Q : E →L[ℝ] E
   -- Signs are determined by their values in `ℤ`.
   exact (by decide : ∀ a b : SignType, (a : ℤ) + b = 0 → b = -a) _ _ h
 
-/-- **Without points of period two, the fixed points born at a saddle-node bifurcation have the
-same sign of `det (1 + ·)`.** If the second iterates `φ_τ²` also undergo a saddle-node bifurcation
-on `U` creating `p` and `q`, so that no point of `U` has least period two along the homotopy, then
-the derivatives `P` and `Q` of `φ₁` at `p` and `q`, nondegenerate as fixed points of `φ₁²`
+/-- **The fixed points born at a saddle-node bifurcation of the maps and of their second iterates
+have the same sign of `det (1 + ·)`.** If the second iterates `φ_τ²` also undergo a saddle-node
+bifurcation on `U` creating `p` and `q`, as happens for instance when no point of `U` has least
+period two along the homotopy (`ContinuousMap.Homotopy.IsSaddleNode.comp_self`), then the
+derivatives `P` and `Q` of `φ₁` at `p` and `q`, nondegenerate as fixed points of `φ₁²`
 (`1 - P²` and `1 - Q²` invertible), have `sign det (1 + Q) = sign det (1 + P)`. -/
 theorem sign_det_one_add_eq (hH : H.IsSaddleNode U p q) (hH₂ : (H.comp H).IsSaddleNode U p q)
     {P Q : E →L[ℝ] E} (hP : HasFDerivAt φ₁ P p) (hQ : HasFDerivAt φ₁ Q q)

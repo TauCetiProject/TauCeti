@@ -37,10 +37,10 @@ has two, `p` and `q`, with return maps `P` and `Q`. The fixed-point index gives
   (`TauCeti.orbitTorusTwistSign_eq_update_zero_neg`).
 
 The index of `φ_τ` does not give this condition, but the index of the second iterates `φ_τ²`
-does, which counts the double covers of the tori. If no point of `U` has least period two along
-the homotopy, so that the second iterates undergo a saddle-node bifurcation creating the same two
-points, and `p` and `q` are nondegenerate fixed points of `φ₁²`, then `det (1 + P)` and
-`det (1 + Q)` have the same sign
+does, which counts the double covers of the tori. If the second iterates undergo a saddle-node
+bifurcation creating the same two points, as happens for instance when no point of `U` has least
+period two along the homotopy (`ContinuousMap.Homotopy.IsSaddleNode.comp_self`), and `p` and `q`
+are nondegenerate fixed points of `φ₁²`, then `det (1 + P)` and `det (1 + Q)` have the same sign
 (`ContinuousMap.Homotopy.IsSaddleNode.sign_det_one_add_eq`). For area-preserving maps the
 condition is also expected close to the bifurcation for another reason, since `P` and `Q` should
 be close to a return map `P*` of determinant one with eigenvalue `1` (not formalized here):
@@ -49,7 +49,9 @@ be close to a return map `P*` of determinant one with eigenvalue `1` (not formal
 both tori have twist index `0`.
 
 Together, the weighted count is unchanged when the tori of `p` and `q` are added, both with the
-labels that their return maps prescribe, as soon as no orbit of period two passes through `U`
+labels that their return maps prescribe, as soon as the second iterates undergo a saddle-node
+bifurcation creating the same points, of which `p` and `q` are nondegenerate fixed points (for
+instance when no orbit of period two passes through `U`)
 (`TauCeti.configurationCount_insert_insert_of_isSaddleNode`, and through points
 `TauCeti.pointConfigurationCount_insert_insert_of_isSaddleNode`). For instance an elliptic fixed
 point, of local series `1 / (1 - t)`, is born together with a positive hyperbolic one, of series
@@ -110,7 +112,7 @@ one and eigenvalue `1`, so that `det (1 - P) = 0`, then `trace P = 2` and `det (
 two new fixed points of a saddle-node bifurcation of area-preserving maps, where the return maps
 are expected to be close to such a `P` (not formalized here);
 `ContinuousMap.Homotopy.IsSaddleNode.sign_det_one_add_eq` derives that sign condition instead from
-the absence of points of period two. -/
+the index of the second iterates, when they also undergo a saddle-node bifurcation. -/
 theorem eventually_det_one_add_pos_of_det_one_sub_eq_zero
     {P : Matrix (Fin 2) (Fin 2) ℝ} (hdet : P.det = 1) (hP : (1 - P).det = 0) :
     ∀ᶠ Q in 𝓝 P, 0 < (1 + Q).det := by
@@ -129,12 +131,13 @@ variable {ι G Pt : Type*} [AddCommGroup G] {r : ι → ι → Prop} {cls : ι �
 maps of the plane undergoing a saddle-node bifurcation on `U`
 (`ContinuousMap.Homotopy.IsSaddleNode`), creating the fixed points `p` and `q` of `φ₁`, with
 derivatives `P` and `Q`, and suppose that the second iterates `φ_τ²` undergo a saddle-node
-bifurcation on `U` creating the same points, so that no orbit of period two passes through `U`,
-and that `p` and `q` are nondegenerate fixed points of `φ₁²`. Let `c` and `d` be tori outside `s`,
-weighted by the labels that the return maps `P` and `Q` prescribe, of the same class, compatible
-with each other and with the same compatibility with the candidates of `s`. If the candidates
-have positive area `ω`, with finitely many of area at most `ω A`, then adding `c` and `d` to `s`
-does not change the count in class `A`. -/
+bifurcation on `U` creating the same points (as happens for instance when no orbit of period two
+passes through `U`, by `ContinuousMap.Homotopy.IsSaddleNode.comp_self`), and that `p` and `q` are
+nondegenerate fixed points of `φ₁²`. Let `c` and `d` be tori outside `s`, weighted by the labels
+that the return maps `P` and `Q` prescribe, of the same class, compatible with each other and with
+the same compatibility with the candidates of `s`. If the candidates have positive area `ω`, with
+finitely many of area at most `ω A`, then adding `c` and `d` to `s` does not change the count in
+class `A`. -/
 theorem configurationCount_insert_insert_of_isSaddleNode
     {φ₀ φ₁ : C(Fin 2 → ℝ, Fin 2 → ℝ)} {Φ : φ₀.Homotopy φ₁} {U : Opens (Fin 2 → ℝ)}
     {p q : Fin 2 → ℝ} (hΦ : Φ.IsSaddleNode U p q) (hΦ₂ : (Φ.comp Φ).IsSaddleNode U p q)
