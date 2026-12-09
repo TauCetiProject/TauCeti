@@ -6,16 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.KrullDimension
+public import Mathlib.SetTheory.Cardinal.Finite
+import Mathlib.Data.Finset.Sort
 
 /-!
-# Krull dimension of products, intervals, unions of upper sets and strictly monotone maps
+# Krull dimension of products, intervals, unions of upper sets, strictly monotone maps and chains
 
-Five facts about Krull dimension that hold in every preorder. The height of a pair is at
-most the sum of the heights of its components, so the Krull dimension of a product is at most the
-sum of the Krull dimensions of the factors. In the other direction, for `a ≤ b ≤ c` a strict chain
-in `[a, b]` and one in `[b, c]` concatenate to a strict chain in `[a, c]`, so the Krull dimension of
-`[a, c]` is at least the sum of those of `[a, b]` and `[b, c]`. In a modular lattice the two
-combine into additivity of Krull dimension on intervals
+Five facts about Krull dimension that hold in every preorder, and one about linear orders. The
+height of a pair is at most the sum of the heights of its components, so the Krull dimension of a
+product is at most the sum of the Krull dimensions of the factors. In the other direction, for
+`a ≤ b ≤ c` a strict chain in `[a, b]` and one in `[b, c]` concatenate to a strict chain in
+`[a, c]`, so the Krull dimension of `[a, c]` is at least the sum of those of `[a, b]` and
+`[b, c]`. In a modular lattice the two combine into additivity of Krull dimension on intervals
 (`Order.krullDim_Icc_eq_krullDim_Icc_add_krullDim_Icc`).
 
 Similarly, a strict chain ending at the first element of a strict chain `p` followed by `p` is a
@@ -27,10 +29,15 @@ prime spectrum the closed sets are upper sets for the inclusion order, so this c
 dimension of a union of two closed subsets, for instance the support of `M ⧸ r s M` as the union
 of the supports of `M ⧸ r M` and `M ⧸ s M`.
 
-Finally, if a strictly monotone map `f : α → β` takes no maximal value, then
+Then, if a strictly monotone map `f : α → β` takes no maximal value, then
 `krullDim α + 1 ≤ krullDim β`: every strict chain of `α` maps to a strict chain of `β` that can be
 extended above its last element. In topology this gives `dim Z + 1 ≤ dim Y` for a closed subset
 `Z` of a space `Y` that contains no irreducible component of `Y`.
+
+Finally, a linear order has Krull dimension `n` exactly when it has `n + 1` elements: an infinite
+linear order contains strict chains of every length, and a finite one is a single strict chain.
+This computes the height of a valuation ring, whose prime ideals form a chain, as the number of
+its nonzero prime ideals.
 
 ## Main results
 
@@ -45,6 +52,8 @@ extended above its last element. In topology this gives `dim Z + 1 ≤ dim Y` fo
   larger of their Krull dimensions.
 * `Order.krullDim_add_one_le_of_strictMono`: `dim α + 1 ≤ dim β` for a strictly monotone
   `f : α → β` taking no maximal value.
+* `Order.krullDim_eq_natCast_iff_natCard_eq`: a linear order has Krull dimension `n` exactly when
+  it has `n + 1` elements.
 
 ## Implementation notes
 
@@ -171,5 +180,37 @@ theorem krullDim_add_one_le_of_strictMono (f : α → β) (hf : StrictMono f)
         exact height_le_height_apply_of_strictMono f hf a
     _ ≤ height b := height_add_one_le hb
     _ ≤ ⨆ b, height b := le_iSup height b
+
+/-- **The Krull dimension of a linear order is its number of elements minus one.** A linear order
+has Krull dimension `n` exactly when it has `n + 1` elements. An infinite linear order has strict
+chains of every length, so its Krull dimension is `⊤`, and its `Nat.card` is `0`. -/
+theorem krullDim_eq_natCast_iff_natCard_eq {α : Type*} [LinearOrder α] {n : ℕ} :
+    krullDim α = n ↔ Nat.card α = n + 1 := by
+  -- a finite linear order of cardinality `m + 1` is a strict chain of length `m`
+  have key (m : ℕ) (hm : Nat.card α = m + 1) : krullDim α = m := by
+    have : Finite α := Nat.finite_of_card_ne_zero (by omega)
+    let _ : Fintype α := Fintype.ofFinite α
+    let e := Fintype.orderIsoFinOfCardEq α (by rw [← Nat.card_eq_fintype_card, hm])
+    refine le_antisymm (iSup_le fun p ↦ ?_) ?_
+    · have := p.length_lt_card
+      exact_mod_cast (by rw [← Nat.card_eq_fintype_card] at this; omega : p.length ≤ m)
+    · exact LTSeries.length_le_krullDim (LTSeries.mk m e e.strictMono)
+  refine ⟨fun h ↦ ?_, key n⟩
+  have : Finite α := by
+    by_contra hinf
+    rw [not_finite_iff_infinite] at hinf
+    have : krullDim α = ⊤ := krullDim_eq_top_iff.mpr ⟨fun k ↦ by
+      obtain ⟨s, hs⟩ := Infinite.exists_subset_card_eq α (k + 1)
+      exact ⟨LTSeries.mk k (s.orderEmbOfFin hs) (s.orderEmbOfFin hs).strictMono, rfl⟩⟩
+    rw [this] at h
+    exact ENat.top_ne_natCast n (WithBot.coe_injective h)
+  have : Nonempty α := by
+    by_contra hα
+    rw [not_nonempty_iff, ← krullDim_eq_bot_iff] at hα
+    exact WithBot.bot_ne_coe (hα ▸ h)
+  have hpos : Nat.card α ≠ 0 := Nat.card_ne_zero.mpr ⟨‹_›, ‹_›⟩
+  have hk : ((Nat.card α - 1 : ℕ) : WithBot ℕ∞) = n := (key _ (by omega)).symm.trans h
+  have : Nat.card α - 1 = n := by exact_mod_cast hk
+  omega
 
 end Order
