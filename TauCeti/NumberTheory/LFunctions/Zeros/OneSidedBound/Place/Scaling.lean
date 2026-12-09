@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.LevelPrime
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Scalar
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Support
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.NumberTheory.NumberField.CMField.SplitIdele
 
 /-!
@@ -103,9 +104,7 @@ theorem orderOf_residueProj_scalingGenerator [Nonempty ι] (w : D.levelPrimePlac
     orderOf (residueProj E ι w.val (D.scalingGenerator w)) = D.N - 1 := by
   rw [D.residueProj_scalingGenerator, orderOf_injective _ ?_,
     D.orderOf_integralUnitsReduction_scalingIdele]
-  intro a b h
-  have he := congrArg Units.val h
-  exact Units.ext (Matrix.scalar_inj.mp (by simpa only [GeneralLinearGroup.coe_scalar] using he))
+  exact GeneralLinearGroup.scalar_injective
 
 /-- At a residue level that excludes nonidentity scalars at `w`, a power of the scaling lies
 in the level exactly when its exponent is a multiple of `N - 1`.

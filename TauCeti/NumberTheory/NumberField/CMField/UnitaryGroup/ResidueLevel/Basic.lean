@@ -124,7 +124,7 @@ theorem residueProj_eq_one_iff {w : HeightOneSpectrum (𝓞 E)}
 
 /-- An integral unitary matrix reduces to the identity at a place exactly when it reduces to the
 identity at the conjugate place. -/
-theorem residueProj_conjPlace_eq_one_iff (w : HeightOneSpectrum (𝓞 E))
+@[simp] theorem residueProj_conjPlace_eq_one_iff (w : HeightOneSpectrum (𝓞 E))
     (g : integralAdelicUnitaryGroup E ι) :
     residueProj E ι w.conjPlace g = 1 ↔ residueProj E ι w g = 1 := by
   have transfer (v : HeightOneSpectrum (𝓞 E)) (h : residueProj E ι v g = 1) :

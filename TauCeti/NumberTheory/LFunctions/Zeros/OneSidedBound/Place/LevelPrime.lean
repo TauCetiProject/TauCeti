@@ -81,13 +81,8 @@ theorem conjPlace_notMem_levelPrimePlaces (w : D.levelPrimePlaces) :
     w.val.conjPlace ∉ D.levelPrimePlaces := by
   intro hw
   let σ := (ringOfIntegersComplexConj E).toRingEquiv
-  have hmem : σ D.πN ∈ w.val.asIdeal := by
-    have h := D.mem_levelPrimePlaces_iff.mp hw
-    have hσ : σ (σ D.πN) = D.πN := ringOfIntegersComplexConj_apply_apply E _
-    rw [w.val.asIdeal_conjPlace, ← map_ringOfIntegersComplexConj_eq_smul] at h
-    apply (Ideal.apply_mem_of_equiv_iff (f := σ)).mp
-    rw [hσ]
-    exact h
+  have hmem : σ D.πN ∈ w.val.asIdeal :=
+    (w.val.mem_asIdeal_conjPlace_iff D.πN).mp (D.mem_levelPrimePlaces_iff.mp hw)
   let := D.liesOver_of_mem_levelPrimePlaces w.property
   have he : w.val.asIdeal.ramificationIdx ℤ = 1 :=
     w.val.asIdeal.ramificationIdx_eq_one_of_ncard_primesOver_int_eq_finrank
