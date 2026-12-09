@@ -41,7 +41,7 @@ example {k : ℕ} {A B : Fin k} (hAB : A ≠ B) (σ : ℝ) {x : EuclideanSpace �
       halfSpaceClassifier (EuclideanSpace.single 0 1) 0 A B := by
     ext y
     simp [halfSpaceClassifier_apply]
-  rw [hC, smoothCertified_halfSpaceClassifier_iff (by simp) hAB,
+  rw [hC, smoothCertified_halfSpaceClassifier_left_iff (by simp) hAB,
     EuclideanSpace.inner_single_right, max_eq_left (by simp; linarith)]
   simp
 
@@ -54,7 +54,7 @@ example {u : E} (hu : ‖u‖ = 1) {b σ : ℝ} (hσ : σ ≠ 0) {A B : ι} (hAB
   refine ⟨?_, ?_⟩
   · rw [classProb_halfSpaceClassifier_left hu hσ hAB, hx, sub_self, zero_div]
     exact cdf_gaussianReal_self 0 one_ne_zero
-  · rw [smoothCertified_halfSpaceClassifier_iff hu hAB, hx, sub_self, max_self]
+  · rw [smoothCertified_halfSpaceClassifier_left_iff hu hAB, hx, sub_self, max_self]
     exact hR.not_ge
 
 /- Reflecting the normal and the threshold and swapping the two classes leaves the certified
