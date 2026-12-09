@@ -7,8 +7,12 @@ module
 
 public import TauCeti.MeasureTheory.Integral.DyadicMaximalFunction
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
--- `TauCeti.Analysis.Normed.Lp.PiLp.Basic` is imported privately: its comparisons of the Euclidean
--- and the sup distance are used only inside the proofs.
+-- `TauCeti.MeasureTheory.Integral.MaximalFunction.Euclidean` is imported privately: its bound of
+-- the Euclidean maximal function by the sup-distance one is used only inside the proof of the
+-- comparison in measure.
+import TauCeti.MeasureTheory.Integral.MaximalFunction.Euclidean
+-- `TauCeti.Analysis.Normed.Lp.PiLp.Basic` is imported privately: its comparison of the Euclidean
+-- and the sup distance is used only inside the proof of the pointwise comparison.
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 -- `TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables` is imported privately: its change of
 -- variables for averages is used only inside the proof of the pointwise comparison.
@@ -113,27 +117,6 @@ theorem dyadicMaximalFunction_comp_toLp_le_mul_maximalFunction (f : EuclideanSpa
   · refine setLAverage_dyadicCube_comp_toLp_le (by positivity) fun y hy => ?_
     exact PiLp.preimage_ofLp_ball_subset_ball x (2 ^ k)
       (mem_ball.2 (dist_lt_of_mem_dyadicCube hy hx))
-
-/-- **The centred maximal function for Euclidean balls is controlled by the one for balls of the
-sup distance**: on `EuclideanSpace ℝ ι` of positive dimension `n = #ι`,
-`M f x ≤ √nⁿ M (f ∘ toLp) (ofLp x)`, where the right-hand maximal function is taken on `ι → ℝ`
-with balls of the sup distance. The coordinate map `WithLp.ofLp` is `1`-Lipschitz and preserves
-volume, and its inverse is `√n`-Lipschitz, so this is
-`TauCeti.maximalFunction_le_ofReal_mul_maximalFunction_map`. -/
-theorem maximalFunction_le_ofReal_mul_maximalFunction_comp_toLp [Nonempty ι]
-    (f : EuclideanSpace ℝ ι → F) (x : EuclideanSpace ℝ ι) :
-    maximalFunction volume f x ≤ ENNReal.ofReal (√(Fintype.card ι) ^ Fintype.card ι) *
-      maximalFunction volume (fun y => f (WithLp.toLp 2 y)) (WithLp.ofLp x) := by
-  have h := maximalFunction_le_ofReal_mul_maximalFunction_map volume
-    (PiLp.continuousLinearEquiv 2 ℝ (fun _ : ι => ℝ)) one_pos
-    (by positivity : 0 < √(Fintype.card ι : ℝ))
-    (fun y => by
-      simpa only [PiLp.coe_continuousLinearEquiv, one_mul] using PiLp.norm_ofLp_le y)
-    (fun z => by
-      simpa only [PiLp.coe_symm_continuousLinearEquiv, WithLp.ofLp_toLp] using
-        PiLp.norm_le_sqrt_card_mul_norm_ofLp (WithLp.toLp 2 z)) f x
-  rwa [PiLp.coe_continuousLinearEquiv, PiLp.coe_symm_continuousLinearEquiv,
-    (PiLp.volume_preserving_ofLp ι).map_eq, one_mul, finrank_euclideanSpace] at h
 
 /-- **The centred maximal function is controlled by the dyadic one in measure, for Euclidean
 balls**: on `EuclideanSpace ℝ ι` of positive dimension `n = #ι`, for `f` with finite `L¹` norm and
