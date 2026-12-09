@@ -119,16 +119,10 @@ theorem IsBipartite.chromaticIndex_eq_maxDegree {H : SimpleGraph α} [Fintype α
     [DecidableRel H.Adj] (hH : H.IsBipartite) :
     H.chromaticIndex = H.maxDegree := by
   obtain ⟨L, R, hLR⟩ := hH.exists_isBipartition_ofSimpleGraph
+  refine le_antisymm ?_ H.maxDegree_le_chromaticIndex
   rw [← Graph.chromaticNumber_lineGraph_ofSimpleGraph]
-  apply le_antisymm
-  · exact (hLR.chromaticNumber_lineGraph_le_iff_forall_incidenceCount_le).2
-      fun x _ ↦ by simpa using H.degree_le_maxDegree x
-  · cases isEmpty_or_nonempty α with
-    | inl => simp
-    | inr =>
-      obtain ⟨x, hx⟩ := H.exists_maximal_degree_vertex
-      rw [hx, ← Graph.incidenceCount_ofSimpleGraph]
-      exact Graph.incidenceCount_le_chromaticNumber_lineGraph _ x
+  exact (hLR.chromaticNumber_lineGraph_le_iff_forall_incidenceCount_le).2
+    fun x _ ↦ by simpa using H.degree_le_maxDegree x
 
 /-- **Kőnig's edge-colouring theorem.** A finite bipartite simple graph is edge-colourable by
 `k` colours exactly when its maximum degree is at most `k`. -/
