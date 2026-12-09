@@ -382,15 +382,15 @@ theorem monomial_mem_otherChartAlgebra (s : Seed c row u B)
 theorem otherChartAlgebra_le_chartAlgebra (s : Seed c row u B)
     (S : Set {i : I // i ∉ Set.range row}) (k : K) :
     s.otherChartAlgebra S k ≤ s.chartAlgebra S := by
-  rw [otherChartAlgebra_eq_adjoin, chartAlgebra_eq_subalgebra, s.chart.subalgebra_eq_adjoin]
-  exact Algebra.adjoin_mono (Set.image_mono (SetLike.coe_subset_coe.mpr inf_le_left))
+  rw [otherChartAlgebra_def, chartAlgebra_eq_subalgebra]
+  exact s.chart.subalgebra_mono (SetLike.coe_subset_coe.mpr inf_le_left)
 
 /-- Selecting more frozen inverses enlarges the other-coordinate chart algebra. -/
 theorem otherChartAlgebra_mono (s : Seed c row u B)
     {S T : Set {i : I // i ∉ Set.range row}} (hST : S ⊆ T) (k : K) :
     s.otherChartAlgebra S k ≤ s.otherChartAlgebra T k := by
-  rw [otherChartAlgebra_eq_adjoin, otherChartAlgebra_eq_adjoin]
-  refine Algebra.adjoin_mono (Set.image_mono fun a ha ↦ ?_)
+  rw [otherChartAlgebra_def, otherChartAlgebra_def]
+  refine s.chart.subalgebra_mono fun a ha ↦ ?_
   obtain ⟨ha₁, ha₂⟩ := (mem_otherChartExponents S k).mp ha
   exact (mem_otherChartExponents T k).mpr
     ⟨(mem_chartExponents T).mpr fun i hi hT ↦

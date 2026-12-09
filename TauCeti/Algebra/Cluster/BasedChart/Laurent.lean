@@ -36,9 +36,8 @@ theorem laurentAdjoin_toSubsemiring_subalgebra (M : BasedChart u Λ B)
   -- `A` has the same carrier as `C.laurentAdjoin (M.monomial e)`.
   have mem_A {b : B} : b ∈ A ↔ b ∈ C.laurentAdjoin (M.monomial e) := Iff.rfl
   refine le_antisymm (C.laurentAdjoin_le_iff.mpr ⟨?_, ?_, ?_⟩) ?_
-  · have hN : M.subalgebra N ≤ M.subalgebra (N ⊔ (AddSubgroup.zmultiples e).toAddSubmonoid) := by
-      rw [subalgebra_eq_adjoin, subalgebra_eq_adjoin]
-      exact Algebra.adjoin_mono (Set.image_mono (SetLike.coe_subset_coe.mpr le_sup_left))
+  · have hN : M.subalgebra N ≤ M.subalgebra (N ⊔ (AddSubgroup.zmultiples e).toAddSubmonoid) :=
+      M.subalgebra_mono (SetLike.coe_subset_coe.mpr le_sup_left)
     exact fun b hb ↦ Subalgebra.mem_toSubsemiring.mpr (hN (Subalgebra.mem_toSubsemiring.mp hb))
   · exact Subalgebra.mem_toSubsemiring.mpr (M.monomial_mem_subalgebra
       (AddSubmonoid.mem_sup.mpr ⟨0, zero_mem _, e, AddSubgroup.mem_zmultiples _, zero_add _⟩))

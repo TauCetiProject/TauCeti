@@ -12,6 +12,7 @@ public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.Order.Directed
 import Mathlib.Algebra.Group.Nat.Defs
 import Mathlib.Algebra.Ring.Nat
+import Mathlib.Tactic.Group
 import TauCeti.Data.Nat.Carry
 import TauCeti.Data.Nat.Periodic.Basic
 
@@ -182,9 +183,8 @@ when `i ≤ N` pulls `a ^ (-i)` to the left of `a ^ N * b ^ N`. -/
 theorem pow_mul_pow_mul_zpow {G : Type*} [Group G] (a b : G) {N : ℕ} {i : ℤ} (hi : i ≤ N) :
     (a ^ (N - i).toNat * b ^ (N - i).toNat) * b ^ i = a ^ (-i) * (a ^ N * b ^ N) := by
   have hd : 0 ≤ (N : ℤ) - i := by omega
-  rw [← zpow_natCast a, ← zpow_natCast b, ← zpow_natCast a, ← zpow_natCast b,
-    Int.toNat_of_nonneg hd, mul_assoc, ← zpow_add, ← mul_assoc, ← zpow_add,
-    sub_add_cancel, sub_eq_neg_add]
+  simp only [← zpow_natCast, Int.toNat_of_nonneg hd]
+  group
 
 end TauCeti
 

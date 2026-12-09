@@ -84,6 +84,13 @@ theorem subalgebra_eq_adjoin (M : BasedChart u Λ B) (N : S) :
     M.subalgebra N = Algebra.adjoin R ((fun a ↦ (M.monomial a : B)) '' N) :=
   (rfl)
 
+omit [AddSubmonoidClass S L] in
+/-- Enlarging the set of exponents enlarges the corresponding chart subalgebra. -/
+theorem subalgebra_mono (M : BasedChart u Λ B) {N N' : S} (h : (N : Set L) ⊆ N') :
+    M.subalgebra N ≤ M.subalgebra N' := by
+  rw [M.subalgebra_eq_adjoin, M.subalgebra_eq_adjoin]
+  exact Algebra.adjoin_mono (Set.image_mono h)
+
 /-- The underlying submodule of the subalgebra of `N` is the span of its monomials. -/
 @[simp]
 theorem toSubmodule_subalgebra (M : BasedChart u Λ B) (N : S) :
