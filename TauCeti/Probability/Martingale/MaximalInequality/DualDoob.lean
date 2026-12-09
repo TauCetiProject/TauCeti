@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.ConditionalLExpectation
-public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.Probability.Process.Filtration
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.ConditionalLExpectation
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
 
 /-!
 # The dual Doob inequality
@@ -38,6 +37,8 @@ conditional projections of sequences in `Lᵖ(ℓ¹)`.
 * `TauCeti.eLpNorm_tsum_condLExp_le`: the dual Doob inequality for a countable family.
 * `TauCeti.eLpNorm_sum_le_of_isRelativeCondExp`: the finite real form for relative conditional
   expectations.
+* `TauCeti.eLpNorm_tsum_ofReal_le_of_isRelativeCondExp`: the countable form for relative
+  conditional expectations, with both series summed in `ℝ≥0∞`.
 
 ## Implementation notes
 
@@ -243,18 +244,6 @@ theorem eLpNorm_tsum_condLExp_le [Countable ι] (hg : ∀ i, AEMeasurable (g i) 
     filter_upwards [ae_all_iff.2 hgi] with ω hω
     simp [hω]
 
-/-- The `Lᵖ` seminorm of a finite sum of almost everywhere nonnegative real functions is that of the
-sum of their `ℝ≥0∞`-valued versions. -/
-private theorem eLpNorm_sum_eq_eLpNorm_sum_ofReal {κ : Type*} {s : Finset κ} {f : κ → Ω → ℝ}
-    (hf : ∀ i ∈ s, AEStronglyMeasurable (f i) μ) (hf0 : ∀ i ∈ s, 0 ≤ᵐ[μ] f i) (p : ℝ≥0∞) :
-    eLpNorm (fun ω ↦ ∑ i ∈ s, f i ω) p μ =
-      eLpNorm (fun ω ↦ ∑ i ∈ s, ENNReal.ofReal (f i ω)) p μ := by
-  refine eLpNorm_congr_eNorm_ae (Finset.aestronglyMeasurable_fun_sum _ hf)
-    (Finset.aemeasurable_fun_sum _ fun i hi ↦
-      (hf i hi).aemeasurable.ennreal_ofReal).aestronglyMeasurable ?_
-  filter_upwards [(eventually_all_finset s).2 hf0] with ω hω
-  rw [Real.eNorm_of_nonneg (Finset.sum_nonneg hω), ENNReal.ofReal_sum_of_nonneg hω, eNorm_eq_self]
-
 /-- **The dual Doob inequality for relative conditional expectations.** If `hᵢ` is a relative
 conditional expectation of an almost everywhere nonnegative real function `fᵢ` with respect to
 `ℱ i` for each `i` in a finite set, and `1 ≤ p ≤ ∞`, then `‖∑ᵢ hᵢ‖ₚ ≤ p ‖∑ᵢ fᵢ‖ₚ`. No
@@ -280,14 +269,42 @@ theorem eLpNorm_sum_le_of_isRelativeCondExp {s : Finset ι} {f h : ι → Ω →
     (hh i hi).ofReal_ae_eq_condLExp (hσ i hi) (hf0 i hi)
   calc eLpNorm (fun ω ↦ ∑ i ∈ s, h i ω) p μ
       = eLpNorm (fun ω ↦ ∑ i ∈ s, μ⁻[fun ω ↦ ENNReal.ofReal (f i ω) | ℱ i] ω) p μ := by
-        rw [eLpNorm_sum_eq_eLpNorm_sum_ofReal
-          (fun i hi ↦ (hh i hi).aestronglyMeasurable.mono (ℱ.le i)) hh0]
+        rw [← eLpNorm_sum_ofReal hh0]
         refine eLpNorm_congr_ae ?_
         filter_upwards [(eventually_all_finset s).2 hcond] with ω hω
         exact Finset.sum_congr rfl hω
     _ ≤ p * eLpNorm (fun ω ↦ ∑ i ∈ s, ENNReal.ofReal (f i ω)) p μ :=
         eLpNorm_sum_condLExp_le (fun i hi ↦ (hf i hi).aemeasurable.ennreal_ofReal) hp
     _ = p * eLpNorm (fun ω ↦ ∑ i ∈ s, f i ω) p μ := by
-        rw [eLpNorm_sum_eq_eLpNorm_sum_ofReal hf hf0]
+        rw [eLpNorm_sum_ofReal hf0]
+
+/-- **The dual Doob inequality for countable families of relative conditional expectations.** If
+`hᵢ` is a relative conditional expectation of an almost everywhere nonnegative real function `fᵢ`
+with respect to `ℱ i` for each `i` in a countable index set, and `1 ≤ p ≤ ∞`, then
+`‖∑ᵢ hᵢ‖ₚ ≤ p ‖∑ᵢ fᵢ‖ₚ`, where both series are summed in `ℝ≥0∞`, so no summability is
+assumed. No integrability of the `fᵢ` is assumed either. At `p = ∞` the factor `p` is infinite, so
+the bound only asserts that `∑ᵢ hᵢ` vanishes almost everywhere when `∑ᵢ fᵢ` does. -/
+theorem eLpNorm_tsum_ofReal_le_of_isRelativeCondExp [Countable ι] {f h : ι → Ω → ℝ}
+    (hf : ∀ i, AEStronglyMeasurable (f i) μ) (hf0 : ∀ i, 0 ≤ᵐ[μ] f i)
+    (hh : ∀ i, IsRelativeCondExp (ℱ.le i) μ (f i) (h i)) {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    eLpNorm (fun ω ↦ ∑' i, ENNReal.ofReal (h i ω)) p μ ≤
+      p * eLpNorm (fun ω ↦ ∑' i, ENNReal.ofReal (f i ω)) p μ := by
+  rcases eq_top_or_lt_top (eLpNorm (fun ω ↦ ∑' i, ENNReal.ofReal (f i ω)) p μ) with hF | hF
+  · rw [hF, ENNReal.mul_top (zero_lt_one.trans_le hp).ne']
+    exact le_top
+  -- Each `fᵢ` lies below the series, hence in `Lᵖ`, hence is σ-integrable for `ℱ i`.
+  have hσ : ∀ i, SigmaIntegrable (ℱ i) (f i) μ := fun i ↦ by
+    refine MemLp.sigmaIntegrable (ℱ.le i) hp (memLp_iff.2 ((eLpNorm_mono_eNorm_ae (hf i)
+      ((hf0 i).mono fun ω hω ↦ ?_)).trans_lt hF))
+    rw [Real.eNorm_of_nonneg hω, eNorm_eq_self]
+    exact le_tsum (fun j ↦ ENNReal.ofReal (f j ω)) i
+  calc eLpNorm (fun ω ↦ ∑' i, ENNReal.ofReal (h i ω)) p μ
+      = eLpNorm (fun ω ↦ ∑' i, μ⁻[fun ω ↦ ENNReal.ofReal (f i ω) | ℱ i] ω) p μ := by
+        refine eLpNorm_congr_ae ?_
+        filter_upwards [ae_all_iff.2 fun i ↦ (hh i).ofReal_ae_eq_condLExp (hσ i) (hf0 i)]
+          with ω hω
+        exact tsum_congr hω
+    _ ≤ p * eLpNorm (fun ω ↦ ∑' i, ENNReal.ofReal (f i ω)) p μ :=
+        eLpNorm_tsum_condLExp_le (fun i ↦ (hf i).aemeasurable.ennreal_ofReal) hp
 
 end TauCeti
