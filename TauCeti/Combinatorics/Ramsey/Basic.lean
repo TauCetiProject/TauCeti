@@ -46,6 +46,8 @@ definition: for finitely many colours the number is `0` exactly when some demand
   `TauCeti.lt_ramseyNumber_of_indepSetFree_of_cliqueFree` states this for a graph.
 * `TauCeti.ramseyNumber_comp_equiv`: relabelling the colours by a bijection does not change the
   Ramsey number; in particular `R(s, t) = R(t, s)` (`TauCeti.ramseyNumber_comm`).
+* `TauCeti.ramseyNumber_subtype_ne_of_eq_two`: a colour with demand `2` can be dropped without
+  changing the Ramsey number.
 * `TauCeti.ramseyProp_iff_forall_isNIndepSet_or_isNClique`: for two colours, the property says that
   every graph on `n` vertices has an independent set of `s` vertices or a clique of `t` vertices.
 
@@ -317,6 +319,43 @@ theorem ramseyNumber_comm (s t : ℕ) : ramseyNumber ![s, t] = ramseyNumber ![t,
   ext i
   fin_cases i <;> simp
 
+/-- A colour with demand `2` can be dropped from the Ramsey property: the property for the remaining
+colours, with their demands, holds on the same numbers of vertices. -/
+theorem ramseyProp_subtype_ne_iff_of_eq_two {k : K} (hk : f k = 2) :
+    RamseyProp (fun j : {j // j ≠ k} ↦ f j) n ↔ RamseyProp f n := by
+  constructor
+  · intro h C
+    by_cases hC : ∃ x y H, C.get x y H = k
+    · obtain ⟨x, y, H, hxy⟩ := hC
+      refine ⟨k, {x, y}, ⟨?_, by rw [hk, card_pair H]⟩⟩
+      rw [coe_pair, isClique_pair]
+      exact fun _ ↦ (TopEdgeLabeling.labelGraph_adj x y).2 ⟨H, hxy⟩
+    push Not at hC
+    let C' : TopEdgeLabeling (Fin n) {j // j ≠ k} :=
+      EdgeLabeling.mk (fun x y H ↦ ⟨C.get x y H, hC x y H⟩)
+        fun x y H ↦ Subtype.ext (EdgeLabeling.get_comm x y _)
+    obtain ⟨j, s, hs⟩ := h C'
+    have hC' : C'.labelGraph j = C.labelGraph j := by
+      ext x y
+      simp [C', EdgeLabeling.get_mk, Subtype.ext_iff]
+    exact ⟨j, s, hC' ▸ hs⟩
+  · intro h C
+    obtain ⟨j, s, hs⟩ := h (C.compRight Subtype.val)
+    by_cases hj : j = k
+    · subst hj
+      obtain ⟨x, y, hxy, rfl⟩ := card_eq_two.1 (hk ▸ hs.card_eq)
+      obtain ⟨H, hH⟩ := (TopEdgeLabeling.labelGraph_adj x y).1
+        (hs.isClique (by simp) (by simp) hxy)
+      exact absurd hH (C.get x y H).property
+    · refine ⟨⟨j, hj⟩, s, ?_⟩
+      rwa [← C.labelGraph_compRight_of_injective Subtype.val_injective]
+
+/-- A colour with demand `2` can be dropped without changing the Ramsey number; for instance
+`R(2, s, t) = R(s, t)`. -/
+theorem ramseyNumber_subtype_ne_of_eq_two {k : K} (hk : f k = 2) :
+    ramseyNumber (fun j : {j // j ≠ k} ↦ f j) = ramseyNumber f := by
+  simp only [ramseyNumber, ramseyProp_subtype_ne_iff_of_eq_two hk]
+
 /-- For two colours, the Ramsey property says that every simple graph on `n` vertices has an
 independent set of `s` vertices or a clique of `t` vertices: colour `0` is a non-edge and colour
 `1` an edge. -/
@@ -331,10 +370,8 @@ theorem ramseyProp_iff_forall_isNIndepSet_or_isNClique {s t : ℕ} :
     · exact .inl ⟨u, by simpa using hu⟩
     · exact .inr ⟨u, by simpa using hu⟩
   · intro h C
-    have hC := toTopEdgeLabeling_labelGraph_compl (C.labelGraph 1)
-    rw [C.labelGraph_toTopEdgeLabeling] at hC
     obtain ⟨u, hu⟩ | ⟨u, hu⟩ := h (C.labelGraph 1)
-    · exact ⟨0, u, by simpa [hC] using hu⟩
+    · exact ⟨0, u, by simpa [C.labelGraph_zero_eq_compl] using hu⟩
     · exact ⟨1, u, by simpa using hu⟩
 
 /-- A graph on a finite vertex type with no independent set of `s` vertices and no clique of `t`

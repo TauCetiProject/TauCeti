@@ -66,8 +66,8 @@ differentiated equation, whose data are one order lower.
   `TauCeti.ParabolicCkHolderSpace.spatialLineDerivL_smul`: linearity in the direction.
 * `TauCeti.ParabolicCkHolderSpace.norm_spatialLineDerivL_le`: the operator norm of `∂_h` is at
   most `‖h‖`.
-* `TauCeti.ParabolicCkHolderSpace.spatialTrace_spatialLineDerivL` and
-  `TauCeti.ParabolicCkHolderSpace.norm_spatialTrace_spatialLineDerivL_le`: the spatial traces of
+* `TauCeti.ParabolicCkHolderSpace.spatialTraceL_spatialLineDerivL` and
+  `TauCeti.ParabolicCkHolderSpace.norm_spatialTraceL_spatialLineDerivL_le`: the spatial traces of
   `∂_h u` are the derivatives in the direction `h` of the spatial traces of `u`.
 * `TauCeti.ParabolicCkHolderSpace.norm_spatialFDerivL_apply_le_sum`: on `ℝⁿ`, the spatial
   gradient is bounded by the directional derivatives in the coordinate directions.
@@ -365,20 +365,20 @@ theorem norm_spatialLineDerivL_le (h : E) :
 /-- The spatial trace of `∂_h u` at a time `t` is the derivative of the spatial trace of `u` at
 `t` in the direction `h`. -/
 @[simp]
-theorem spatialTrace_spatialLineDerivL (h : E) (u : ParabolicCkHolderSpace (k + 1) α E F hab)
+theorem spatialTraceL_spatialLineDerivL (h : E) (u : ParabolicCkHolderSpace (k + 1) α E F hab)
     (t : Icc a b) :
-    (spatialLineDerivL h u).spatialTrace t = CkHolderSpace.compLeftL
-      (ContinuousLinearMap.apply ℝ F h) (CkHolderSpace.fderivL k α E F (u.spatialTrace t)) :=
+    spatialTraceL t (spatialLineDerivL h u) = CkHolderSpace.compLeftL
+      (ContinuousLinearMap.apply ℝ F h) (CkHolderSpace.fderivL k α E F (spatialTraceL t u)) :=
   CkHolderSpace.ext fun x ↦ by
-    rw [spatialTrace_apply, spatialLineDerivL_apply_eq_spatialFDerivL, spatialFDerivL_slabMk,
+    rw [spatialTraceL_apply, spatialLineDerivL_apply_eq_spatialFDerivL, spatialFDerivL_slabMk,
       CkHolderSpace.compLeftL_apply, ContinuousLinearMap.apply_apply, CkHolderSpace.fderivL_apply,
-      coe_spatialTrace]
+      coe_spatialTraceL]
 
 /-- The spatial traces of `∂_h u` are bounded by `‖h‖` times those of `u`. -/
-theorem norm_spatialTrace_spatialLineDerivL_le (h : E)
+theorem norm_spatialTraceL_spatialLineDerivL_le (h : E)
     (u : ParabolicCkHolderSpace (k + 1) α E F hab) (t : Icc a b) :
-    ‖(spatialLineDerivL h u).spatialTrace t‖ ≤ ‖h‖ * ‖u.spatialTrace t‖ := by
-  rw [spatialTrace_spatialLineDerivL]
+    ‖spatialTraceL t (spatialLineDerivL h u)‖ ≤ ‖h‖ * ‖spatialTraceL t u‖ := by
+  rw [spatialTraceL_spatialLineDerivL]
   have hh : ‖ContinuousLinearMap.apply ℝ F h‖ ≤ ‖h‖ :=
     ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg h) fun v ↦ by
       simpa [mul_comm] using v.le_opNorm h

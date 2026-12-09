@@ -30,4 +30,10 @@ namespace CommRingCat
 abbrev additiveUnits : CommRingCat.{u} ⥤ AddCommGrpCat.{u} :=
   forget₂ CommRingCat CommMonCat ⋙ CommMonCat.units ⋙ commGroupAddCommGroupEquivalence.functor
 
+/-- On elements, `CommRingCat.additiveUnits.map f` acts via `Units.map f.hom.toMonoidHom`. -/
+theorem additiveUnits_map_apply {R S : CommRingCat.{u}} (f : R ⟶ S) (x : additiveUnits.obj R) :
+    Additive.toMul ((additiveUnits.map f).hom x) =
+      Units.map f.hom.toMonoidHom (Additive.toMul x) :=
+  rfl
+
 end CommRingCat

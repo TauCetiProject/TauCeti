@@ -12,7 +12,7 @@ public import TauCeti.Topology.ComplexProjectiveSpace.HermitianProjector
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
 import TauCeti.Analysis.Matrix.EuclideanLin
-import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Hopf
+import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Hopf.Basic
 import TauCeti.Geometry.Manifold.Instances.Sphere.SkewHermitian
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Submersion.Basic

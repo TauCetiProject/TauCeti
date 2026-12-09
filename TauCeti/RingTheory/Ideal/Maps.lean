@@ -21,7 +21,9 @@ commutes with finite products of ideals. Pulling back along a ring homomorphism 
 pushing forward along the inverse, products and powers of ideals commute with pullback along a ring
 equivalence, a homomorphism of possibly noncommutative rings carrying `I` into `J` carries each
 power of `I` into the same power of `J`, the powers of the image of an ideal along a surjective
-homomorphism of possibly noncommutative rings lie in the image of its powers, and extension along a
+homomorphism of possibly noncommutative rings lie in the image of its powers, along a surjective
+homomorphism of commutative rings the preimage of a power of an ideal is the power of its preimage
+plus the kernel, and extension along a
 bijective ring homomorphism preserves and reflects primality. An endomorphism congruent to a power
 map modulo a radical ideal, such as a Frobenius lift, pulls that ideal back to itself, and a ring
 automorphism that does not fix an ideal moves some element modulo it. Extension
@@ -43,9 +45,17 @@ If `t ∈ I` and `r • I ≤ (t)`, then `I` extends to the principal ideal `(f 
 homomorphism `f` for which `f r` is a unit. An ideal extended along a ring homomorphism into a
 finite product is the product of its component extensions.
 
+The kernel of a ring homomorphism into a reduced nontrivial commutative semiring whose image has
+totally ordered divisibility is prime (`RingHom.ker_isPrime_of_dvd_total`, adapted from `grh-lean`
+at https://github.com/lsernau/grh-lean, commit `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`,
+Apache 2.0, Copyright 2026 Anthropic, PBC, file
+`src/Lib/PadicComparison/Descent/AlmostDescent.lean`, `isPrime_ker_of_dvd_total`).
+
 If the images of any two elements of `I` are comparable for divisibility, as when the source or
 target is a valuation ring, the extension of `I` consists of the multiples of images of elements
 of `I`. The greatest ideal whose contraction is contained in a prime `p` is prime.
+Membership in an ideal product is witnessed in the image of any map containing suitable
+finitely many elements.
 -/
 
 public section
@@ -199,6 +209,26 @@ theorem map_mem_pow_of_le_comap {R S : Type*} [Semiring R] [Semiring S] (f : R �
     f x ∈ J ^ n :=
   pow_le_comap_pow_of_le_comap f h n hx
 
+/-- Membership in an ideal product has a finite witness: any semiring map whose range
+contains the witness lifts the element to the product of the two contracted ideals. -/
+theorem exists_finite_witness_of_mem_mul {A : Type*} [Semiring A] (I J : Ideal A)
+    {a : A} (ha : a ∈ I * J) :
+    ∃ s : Set A, s.Finite ∧ ∀ {B : Type*} [Semiring B] (f : B →+* A), s ⊆ Set.range f →
+      ∃ b : B, f b = a ∧ b ∈ I.comap f * J.comap f := by
+  refine Submodule.mul_induction_on ha (fun x hx y hy ↦ ?_) fun _ _ hx hy ↦ ?_
+  · refine ⟨{x, y}, Set.toFinite _, fun {B} _ f hs ↦ ?_⟩
+    obtain ⟨b, hb⟩ := hs (by simp : x ∈ ({x, y} : Set A))
+    obtain ⟨c, hc⟩ := hs (by simp : y ∈ ({x, y} : Set A))
+    refine ⟨b * c, by simp [hb, hc], Ideal.mul_mem_mul ?_ ?_⟩
+    · exact (Ideal.mem_comap.mpr (hb ▸ hx))
+    · exact (Ideal.mem_comap.mpr (hc ▸ hy))
+  · obtain ⟨s, hs, h⟩ := hx
+    obtain ⟨t, ht, g⟩ := hy
+    refine ⟨s ∪ t, hs.union ht, fun {B} _ f hst ↦ ?_⟩
+    obtain ⟨b, hb, hbk⟩ := h f (Set.Subset.trans Set.subset_union_left hst)
+    obtain ⟨c, hc, hck⟩ := g f (Set.Subset.trans Set.subset_union_right hst)
+    exact ⟨b + c, by simp [hb, hc], add_mem hbk hck⟩
+
 /-- Along a surjective ring homomorphism, the powers of the image of an ideal lie in the image of
 its powers. Unlike `Ideal.map_pow`, neither ring need be commutative. -/
 theorem pow_map_le_map_pow_of_surjective {R S F : Type*} [Semiring R] [Semiring S]
@@ -213,6 +243,13 @@ theorem pow_map_le_map_pow_of_surjective {R S F : Type*} [Semiring R] [Semiring 
     obtain ⟨b, hb, rfl⟩ := (mem_map_iff_of_surjective f hf).mp hs
     rw [← map_mul, Submodule.pow_succ]
     exact mem_map_of_mem f (mul_mem_mul ha hb)
+
+/-- Along a surjective homomorphism of commutative rings, the preimage of a power of an ideal is
+the same power of its preimage, enlarged by the kernel. -/
+theorem comap_pow_of_surjective {R S F : Type*} [CommRing R] [CommRing S] [FunLike F R S]
+    [RingHomClass F R S] {f : F} (hf : Function.Surjective f) (J : Ideal S) (n : ℕ) :
+    (J ^ n).comap f = J.comap f ^ n ⊔ RingHom.ker f := by
+  rw [← comap_map_of_surjective' f hf, Ideal.map_pow, map_comap_of_surjective f hf]
 
 /-- A ring endomorphism `φ` that is congruent modulo a radical ideal `P` to a power map
 `a ↦ a ^ q` with `q ≠ 0`, as a Frobenius lift is, has `φ⁻¹ P = P`. -/
@@ -332,3 +369,21 @@ theorem map_eq_span_singleton_and_annihilator {A L L' : Type*} [CommSemiring A]
       congrArg e (hx (e.symm y) (by simpa only [e.apply_symm_apply] using hy))
 
 end AlgEquiv
+
+/-- The kernel of a ring homomorphism into a reduced nontrivial commutative semiring whose image
+has totally ordered divisibility is a prime ideal. -/
+theorem RingHom.ker_isPrime_of_dvd_total {R B : Type*} [CommSemiring R] [CommSemiring B]
+    [IsReduced B] [Nontrivial B] (f : R →+* B)
+    (hf : ∀ x y : R, f x ∣ f y ∨ f y ∣ f x) : (RingHom.ker f).IsPrime := by
+  refine ⟨fun htop ↦ one_ne_zero (α := B) ?_, fun {x y} hxy ↦ ?_⟩
+  · simpa [RingHom.mem_ker] using (Ideal.eq_top_iff_one _).mp htop
+  · have hmul : f x * f y = 0 := (map_mul f x y).symm.trans hxy
+    have hsq {a b : R} (h0 : f a * f b = 0) (hd : f b ∣ f a) : f a = 0 := by
+      obtain ⟨w, hw⟩ := hd
+      refine IsReduced.eq_zero (f a) ⟨2, ?_⟩
+      calc f a ^ 2 = f a * (f b * w) := by rw [sq, ← hw]
+        _ = f a * f b * w := (mul_assoc _ _ _).symm
+        _ = 0 := by rw [h0, zero_mul]
+    rcases hf y x with h | h
+    · exact .inl (hsq hmul h)
+    · exact .inr (hsq (mul_comm (f x) (f y) ▸ hmul) h)

@@ -61,6 +61,11 @@ rescaling by the curvature scale the smallest eigenvalue becomes nonnegative in 
 * `TauCeti.le_mul_of_mul_log_add_sub_three_le` and
   `TauCeti.IsReactionEigenvalueSolution.neg_le_mul_add_add`: at large scalar curvature the
   negative part of the curvature is at most an `ε`-fraction of the scalar curvature.
+* `TauCeti.eventually_forall_neg_le_mul_of_log_pinching`: along scales tending to infinity,
+  the negative curvature is eventually at most an `ε`-fraction of the scale, uniformly over
+  families with common scalar and logarithmic bounds.
+* `TauCeti.le_max_exp_four_of_hamiltonIvey`: at nonnegative time the negative part is bounded
+  by the maximum of the scalar curvature and `exp 4`.
 
 ## References
 
@@ -76,7 +81,7 @@ public section
 
 namespace TauCeti
 
-open Set
+open Filter Set
 
 /-- Three real functions `κ₁, κ₂, κ₃` solve the eigenvalue form of the three-dimensional curvature
 reaction ODE on the set of times `J`:
@@ -111,6 +116,23 @@ theorem isReactionEigenvalueSolution_round (κ₀ : ℝ) :
     field_simp
     ring
   exact ⟨h, h, h⟩
+
+/-- The logarithmic Hamilton–Ivey inequality at nonnegative time bounds the negative part
+`X` of the least curvature eigenvalue by `max R (exp 4)`. -/
+theorem le_max_exp_four_of_hamiltonIvey {X R t : ℝ} (ht : 0 ≤ t)
+    (hpinch : 0 < X → 2 * X * (Real.log X + Real.log (1 + t) - 3) ≤ R) :
+    X ≤ max R (Real.exp 4) := by
+  by_cases hX : X ≤ Real.exp 4
+  · exact hX.trans (le_max_right _ _)
+  have hpos : 0 < X := (Real.exp_pos 4).trans (lt_of_not_ge hX)
+  have hlog : 4 ≤ Real.log X := by
+    simpa only [Real.log_exp] using
+      (Real.log_le_log_iff (Real.exp_pos 4) hpos).2 (le_of_not_ge hX)
+  have htlog := Real.log_nonneg (show 1 ≤ 1 + t by linarith)
+  have hXle : X ≤ R := by
+    nlinarith [hpinch hpos,
+      mul_nonneg hpos.le (show 0 ≤ Real.log X + Real.log (1 + t) - 4 by linarith)]
+  exact hXle.trans (le_max_left _ _)
 
 namespace IsReactionEigenvalueSolution
 
@@ -412,6 +434,36 @@ theorem le_mul_of_mul_log_add_sub_three_le {x s c ε : ℝ} (hε : 0 < ε)
     calc x ≤ Real.exp (3 - c + ε⁻¹) := hxlt.le
       _ = ε * (ε⁻¹ * Real.exp (3 - c + ε⁻¹)) := by field_simp
       _ ≤ ε * s := mul_le_mul_of_nonneg_left hs hε.le
+
+/-- Logarithmic pinching bounds the negative part of the lowest curvature eigenvalue
+by any positive fraction of the blowup scale, uniformly on sets with a common
+upper bound for the rescaled half scalar curvature. Here `ν` is the lower curvature
+bound, and `c` is a common lower bound on the additive logarithmic term. -/
+theorem eventually_forall_neg_le_mul_of_log_pinching {ι : Type*} {l : Filter ι}
+    {X : ι → Type*} {Q : ι → ℝ} {s ν : ∀ i, X i → ℝ} {B c ε : ℝ}
+    (hQ : Tendsto Q l atTop) (hε : 0 < ε)
+    (hs : ∀ᶠ i in l, ∀ x, s i x ≤ B * Q i)
+    (hpinch : ∀ᶠ i in l, ∀ x, ν i x < 0 →
+      -ν i x * (Real.log (-ν i x) + c - 3) ≤ s i x) :
+    ∀ᶠ i in l, ∀ x, -ν i x ≤ ε * Q i := by
+  let D := max B 1
+  have hD : 0 < D := zero_lt_one.trans_le (le_max_right _ _)
+  let δ := ε / D
+  have hδ : 0 < δ := div_pos hε hD
+  have hthreshold := hQ.eventually
+    (eventually_ge_atTop (δ⁻¹ * Real.exp (3 - c + δ⁻¹) / D))
+  filter_upwards [hthreshold, hQ.eventually (eventually_gt_atTop 0), hs, hpinch]
+    with i hi hQi hsi hpi x
+  rcases le_or_gt 0 (ν i x) with hν | hν
+  · exact (neg_nonpos.mpr hν).trans (mul_nonneg hε.le hQi.le)
+  have hBD : B ≤ D := le_max_left B 1
+  have hx := (hpi x hν).trans ((hsi x).trans
+    (mul_le_mul_of_nonneg_right hBD hQi.le))
+  have hi' := (div_le_iff₀ hD).mp hi
+  rw [mul_comm (Q i) D] at hi'
+  calc
+    -ν i x ≤ δ * (D * Q i) := le_mul_of_mul_log_add_sub_three_le hδ hx hi'
+    _ = ε * Q i := by rw [← mul_assoc, div_mul_cancel₀ _ hD.ne']
 
 namespace IsReactionEigenvalueSolution
 

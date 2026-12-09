@@ -15,8 +15,8 @@ import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Normed.Field.Inversion
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Germ
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
-import TauCeti.Geometry.Symplectic.Floer.Pullback
 import TauCeti.Geometry.Symplectic.JHolomorphic.RemovableSingularity.Smooth
 import TauCeti.MeasureTheory.Function.Jacobian.Plane
 

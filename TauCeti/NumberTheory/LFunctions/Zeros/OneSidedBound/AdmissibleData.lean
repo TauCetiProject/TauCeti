@@ -8,12 +8,17 @@ module
 public import Mathlib.Algebra.BigOperators.Expect
 public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ConstantBound
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.HostField
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Host.Field
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Sparsity
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.Level
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ConductorBound
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LargeScale
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Level.Host
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Ranks
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TowerDegreeBounds
 import TauCeti.NumberTheory.NumberField.CMField.QuadraticNorm
+import TauCeti.NumberTheory.NumberField.Cyclotomic.DifferentSize
 
 /-!
 # Admissible data for the signed prime sum
@@ -28,7 +33,10 @@ in that tower's CM field, while the auxiliary norm witness lives in the quadrati
 The data and the choice by logarithmic prime windows follow `New.Data` and
 `New.eventually_exists_data` in `grh/src/New/Reduction/Data/{AdmissibleData,Existence}.lean`
 of [grh-lean](https://github.com/lsernau/grh-lean/tree/72fead1)
-(Apache 2.0, Copyright 2026 Anthropic, PBC).
+(Apache 2.0, Copyright 2026 Anthropic, PBC). The placewise size of the different,
+`AdmissibleData.apply_different_generator_mem_Icc`, follows `New.Data.hasLogBound_deltaE` in
+`grh/src/New/Derivatives/Field/ChosenPlaces.lean` of the same formalization, as in work of
+sqrt-of-2; it feeds the root-discriminant bound `x^10 ≤ rd_E ≤ x^12`.
 -/
 
 public noncomputable section
@@ -126,6 +134,17 @@ structure AdmissibleData (P : Parameters) (vacuumBound : ℝ≥0) (x : ℕ) wher
       ((p₀ : ℝ) * p₁) (rootDiscr (P.hostField (22 * e))) (log b)
     log (N : ℝ) ∈ Icc U (U + √(log b))
 
+/-- The separation of the admissible cutoffs implies their weak ordering. -/
+theorem AdmissibleData.x_le_x₁_and_x₁_le_b {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) : x ≤ D.x₁ ∧ D.x₁ ≤ D.b :=
+  ⟨(Nat.le_self_pow (by decide) x).trans D.pow_x_le_x₁,
+    (Nat.le_self_pow (by decide) D.x₁).trans D.pow_x₁_le_b⟩
+
+/-- The second cutoff divides the full order of the long rows. -/
+theorem AdmissibleData.x₁_dvd_mul_b {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) : D.x₁ ∣ x * D.b :=
+  ((dvd_mul_left D.x₁ (P.q₁ (22 * D.e))).trans D.order_mul_dvd_b).mul_left x
+
 /-- The integral norm of the auxiliary generator is the product of the two auxiliary primes. -/
 theorem AdmissibleData.norm_πM {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
     (D : AdmissibleData P vacuumBound x) : Algebra.norm ℤ D.πM = (D.p₀ : ℤ) * D.p₁ := by
@@ -135,12 +154,22 @@ theorem AdmissibleData.norm_πM {P : Parameters} {vacuumBound : ℝ≥0} {x : �
 
 namespace AdmissibleData
 
+/-- Powers of the initial cutoff up to the separation exponent are bounded by the second cutoff. -/
+theorem pow_x_le_x₁_of_le {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) {n : ℕ} (hn : n ≤ 10 ^ 6) : x ^ n ≤ D.x₁ :=
+  (pow_le_pow_right₀ D.x_pos hn).trans D.pow_x_le_x₁
+
+/-- Powers of the second cutoff up to the separation exponent are bounded by the large cutoff. -/
+theorem pow_x₁_le_b_of_le {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) {n : ℕ} (hn : n ≤ 10 ^ 6) : D.x₁ ^ n ≤ D.b :=
+  (pow_le_pow_right₀ D.x₁_pos hn).trans D.pow_x₁_le_b
+
 /-- The separation of the two larger cutoffs gives `4 * Real.log x₁ ≤ Real.log b`. -/
 theorem four_mul_log_x₁_le_log_b {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
     (D : AdmissibleData P vacuumBound x) : 4 * Real.log D.x₁ ≤ Real.log D.b := by
   have hx₁ : (0 : ℝ) < D.x₁ := Nat.cast_pos.mpr D.x₁_pos
   have hpow : (D.x₁ : ℝ) ^ 4 ≤ D.b := by
-    exact_mod_cast (pow_le_pow_right₀ D.x₁_pos (by decide : 4 ≤ 10 ^ 6)).trans D.pow_x₁_le_b
+    exact_mod_cast D.pow_x₁_le_b_of_le (by decide : 4 ≤ 10 ^ 6)
   exact Real.le_log_of_pow_le hx₁ hpow
 
 end AdmissibleData
@@ -148,8 +177,111 @@ end AdmissibleData
 /-- Powers of the initial cutoff up to the separation exponent are bounded by the large cutoff. -/
 theorem AdmissibleData.pow_x_le_b {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
     (D : AdmissibleData P vacuumBound x) {n : ℕ} (hn : n ≤ 10 ^ 6) : x ^ n ≤ D.b := calc
-  _ ≤ D.x₁ := (pow_le_pow_right₀ D.x_pos hn).trans D.pow_x_le_x₁
-  _ ≤ D.b := (Nat.le_self_pow (by decide) D.x₁).trans D.pow_x₁_le_b
+  _ ≤ D.x₁ := D.pow_x_le_x₁_of_le hn
+  _ ≤ D.b := by simpa using D.pow_x₁_le_b_of_le (by decide : 1 ≤ 10 ^ 6)
+
+namespace AdmissibleData
+
+variable {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+
+/-- The large cutoff of admissible data has logarithm at least `64`. -/
+theorem sixty_four_le_log_b (D : AdmissibleData P vacuumBound x) : 64 ≤ log (D.b : ℝ) :=
+  ((le_max_left _ _).trans (P.max_le_constantBound vacuumBound)).trans
+    (P.constantBound_le_log vacuumBound D.constant_le)
+
+/-- At admissible scales the short cutoff is at least `3 ^ 8`. -/
+theorem three_pow_eight_le_cutoff (D : AdmissibleData P vacuumBound x) : 3 ^ 8 ≤ x := by
+  have hL := D.sixty_four_le_log_b
+  have h : (3 : ℝ) ^ 8 ≤ x := calc
+    _ ≤ (64 : ℝ) ^ 3 := by norm_num
+    _ ≤ log (D.b : ℝ) ^ 3 := by gcongr
+    _ ≤ log (D.b : ℝ) ^ 100 := pow_le_pow_right₀ (by linarith) (by decide)
+    _ ≤ x := D.log_b_pow_le
+  exact_mod_cast h
+
+/-- The square of the dyadic chain length lies between the short cutoff and four times it. -/
+theorem chainLength_sq_mem (D : AdmissibleData P vacuumBound x) :
+    ((2 : ℕ) ^ D.e) ^ 2 ∈ Icc x (4 * x) := by
+  refine ⟨?_, ?_⟩
+  · exact_mod_cast (sqrt_le_iff.mp D.length_mem.1).2
+  · have h := pow_le_pow_left₀ (by positivity) D.length_mem.2 2
+    rw [mul_pow, sq_sqrt (Nat.cast_nonneg x)] at h
+    exact_mod_cast h
+
+/-- The order `d * q₁` of the containing rational cyclotomic field is at most `x ^ 12`. -/
+theorem d_mul_q₁_le_pow_twelve (D : AdmissibleData P vacuumBound x) :
+    (P.d : ℝ) * P.q₁ (22 * D.e) ≤ (x : ℝ) ^ 12 := by
+  apply P.d_mul_q₁_le_pow_twelve (P.max_pow_four_le_of_cutoffs D.constant_le D.log_b_pow_le)
+  exact_mod_cast (dyadicTower_bounds D.length_mem.1 D.length_mem.2).2
+
+/-- The cyclotomic host has at most `x ^ 12` infinite places. -/
+theorem host_place_count_le (D : AdmissibleData P vacuumBound x) :
+    (Fintype.card (InfinitePlace (P.hostField (22 * D.e))) : ℝ) ≤ (x : ℝ) ^ 12 := by
+  rw [Fintype.card_congr (P.hostPlaceEquiv (22 * D.e)), ZMod.card_units_eq_totient]
+  calc
+    _ ≤ (P.q₁ (22 * D.e) : ℝ) := by exact_mod_cast Nat.totient_le _
+    _ ≤ (P.d : ℝ) * P.q₁ (22 * D.e) :=
+      le_mul_of_one_le_left (Nat.cast_nonneg _) (by exact_mod_cast P.prime_d.one_lt.le)
+    _ ≤ _ := D.d_mul_q₁_le_pow_twelve
+
+/-- The tower degree of admissible data is at most `x ^ 11 * (log b) ^ (1 / 5)`. -/
+theorem towerDeg_le_pow_mul_log_rpow (D : AdmissibleData P vacuumBound x) :
+    (towerDeg (22 * D.e) : ℝ) ≤ (x : ℝ) ^ 11 * log (D.b : ℝ) ^ (1 / 5 : ℝ) := by
+  have hC : 64 ≤ P.constantBound vacuumBound :=
+    (le_max_left _ _).trans (P.max_le_constantBound vacuumBound)
+  have hlog : 10 ^ (7 : ℕ) ≤ log (log (D.b : ℝ)) := by linarith only [hC, D.constant_le]
+  have hhi : (2 : ℝ) ^ (22 * D.e) ≤ (4 * (x : ℝ)) ^ 11 := by
+    rw [mul_pow, show (4 : ℝ) ^ 11 = 2 ^ 22 by norm_num]
+    exact_mod_cast (dyadicTower_bounds D.length_mem.1 D.length_mem.2).2
+  have hscale : log (x : ℝ) ^ 6 ≤ log (D.b : ℝ) :=
+    (pow_le_pow_left₀ (log_natCast_nonneg x) (log_le_log (Nat.cast_pos.mpr D.x_pos)
+      (Nat.cast_le.mpr D.x_le_x₁_and_x₁_le_b.1)) 6).trans D.log_x₁_pow_le
+  exact OneSidedBound.towerDeg_le_pow_mul_log_rpow hhi hscale hlog
+
+/-- At every infinite place `v` of the host, the cyclotomic different expression
+`u * Φ'_{q₁}(ζ) * √(-d)` has size between `x ^ 10` and `x ^ 12`, for every root of unity `u`.
+The bound holds for all admissible data, with no further largeness assumption on `x`. -/
+theorem apply_different_generator_mem_Icc (D : AdmissibleData P vacuumBound x)
+    (v : InfinitePlace (P.hostField (22 * D.e))) {u : P.hostField (22 * D.e)}
+    (hu : IsOfFinOrder u) :
+    v (u * (Polynomial.cyclotomic (P.q₁ (22 * D.e)) (P.hostField (22 * D.e))).derivative.eval
+        (P.hostRoot (22 * D.e)) * algebraMap P.baseField _ P.baseRoot) ∈
+      Icc ((x : ℝ) ^ 10) ((x : ℝ) ^ 12) := by
+  have hroot := (P.isPrimitiveRoot_hostRoot (22 * D.e)).map_of_injective v.embedding.injective
+  rw [P.q₁_def] at hroot
+  have hbase : (algebraMap P.baseField (P.hostField (22 * D.e)) P.baseRoot) ^ 2 =
+      ((-(P.d : ℤ) : ℤ) : P.hostField (22 * D.e)) := by
+    rw [← map_pow, P.baseRoot_sq]
+    simp
+  obtain ⟨A, hA, hsize, hAlog⟩ := v.embedding.exists_pos_norm_apply_cyclotomic_different_eq
+    P.q₀_ne_zero (P.primeFactors_towerDeg_subset _) hu hroot hbase
+  have hlo : (x : ℝ) ^ 11 ≤ 2 ^ (22 * D.e) := by
+    exact_mod_cast (dyadicTower_bounds D.length_mem.1 D.length_mem.2).1
+  have h := P.mul_sqrt_mem_Icc vacuumBound D.constant_le D.log_b_pow_le
+    (hlo.trans (show (2 : ℝ) ^ (22 * D.e) ≤ towerDeg (22 * D.e) by
+      exact_mod_cast two_pow_le_towerDeg _))
+    D.towerDeg_le_pow_mul_log_rpow hA
+    (hAlog.trans (P.sum_abs_log_norm_eval_cyclotomic_derivative_le_constantBound vacuumBound))
+  rw [← InfinitePlace.norm_embedding_eq, P.q₁_def, hsize]
+  simpa only [Int.cast_neg, Int.cast_natCast, abs_neg,
+    abs_of_nonneg (Nat.cast_nonneg (α := ℝ) P.d)] using h
+
+/-- The first auxiliary prime is congruent to one modulo the host splitting modulus. -/
+theorem p₀_modEq_one_q₂ (D : AdmissibleData P vacuumBound x) :
+    D.p₀ ≡ 1 [MOD P.q₂ (22 * D.e)] :=
+  D.p₀_modEq.of_dvd (dvd_pow_self _ two_ne_zero)
+
+/-- The second auxiliary prime is congruent to one modulo the host splitting modulus. -/
+theorem p₁_modEq_one_q₂ (D : AdmissibleData P vacuumBound x) :
+    D.p₁ ≡ 1 [MOD P.q₂ (22 * D.e)] :=
+  D.p₁_modEq.of_dvd (dvd_pow_self _ two_ne_zero)
+
+/-- The level prime is congruent to one modulo the host splitting modulus. -/
+theorem N_modEq_one_q₂ (D : AdmissibleData P vacuumBound x) :
+    D.N ≡ 1 [MOD P.q₂ (22 * D.e)] :=
+  D.N_modEq.of_dvd (dvd_pow_self _ two_ne_zero)
+
+end AdmissibleData
 
 namespace Parameters
 

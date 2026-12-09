@@ -55,6 +55,8 @@ bundle as `A₀ + a` for a fixed connection `A₀` and imaginary one-forms `a` o
   tensorial one-form is a connection form.
 * `TauCeti.PrincipalBundle.IsConnectionForm.isConnectionForm_iff_isAdTensorialForm_sub`: the
   connection forms are the translates of a fixed one by the tensorial one-forms.
+* `TauCeti.PrincipalBundle.IsConnectionForm.add_mpullback_proj_of_forall_adjoint`: a connection
+  form plus the pullback of a one-form on the base with `Ad`-invariant values is a connection form.
 * `TauCeti.PrincipalBundle.IsConnectionForm.isAdTensorialForm_gaugeCurvature`: the curvature of a
   connection form is tensorial of type `Ad`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.existsUnique_eq_add_mpullback_proj`: for a commutative
@@ -128,6 +130,18 @@ theorem isConnectionForm_iff_isAdTensorialForm_sub (hA : IsConnectionForm A) :
     IsConnectionForm A' ↔ IsAdTensorialForm (A' - A) :=
   ⟨fun hA' ↦ hA'.isAdTensorialForm_sub hA,
     fun h ↦ add_sub_cancel A A' ▸ hA.add_isAdTensorialForm h⟩
+
+/-- **Translating a connection form by a central form on the base.** If `A` is a connection form
+and `a` is a `𝔤`-valued one-form on the base whose values are fixed by the adjoint action, such as
+a form with values in the Lie algebra of a central subgroup, then `A + π^* a` is a connection
+form. -/
+theorem add_mpullback_proj_of_forall_adjoint [PrincipalBundle G P] (hA : IsConnectionForm A)
+    (a : SmoothForm IB B EG 1)
+    (ha : ∀ (g : G) (x : B) (v : Fin 1 → TangentSpace IB x),
+      Lie.adjointContinuousLinearMap (I := IG) g (a.val x v) = a.val x v) :
+    IsConnectionForm
+      (A + SmoothForm.mpullback (proj G P) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) a) :=
+  hA.add_isAdTensorialForm (isAdTensorialForm_mpullback_proj_of_forall_adjoint a ha)
 
 /-- **The curvature of a connection form is tensorial of type `Ad`**: it is horizontal and
 equivariant. -/

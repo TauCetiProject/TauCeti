@@ -12,10 +12,8 @@ import TauCeti.Analysis.Real.Sqrt
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
-import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Measure.Dirac
-import TauCeti.MeasureTheory.Constructions.Pi
-import TauCeti.Order.Interval.Set.Pi
+import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.Analysis.Normed.Module.Basic
 
 /-!
@@ -102,6 +100,8 @@ for set and probability integrals.
   with `h` integrable and `∫ h ≥ 0`, without assuming `g` integrable.
 * `ofReal_setIntegral_norm_sq_eq` reads the set integral of `‖f‖²` in `ℝ≥0∞` as the lower
   integral of `‖f‖ₑ ^ 2`.
+* `ofReal_integral_norm_mul_eq_lintegral_eNorm_mul` reads the integral of `‖f‖ g` in `ℝ≥0∞`, for
+  an almost everywhere nonnegative weight `g`, as the lower integral of `‖f‖ₑ * ofReal g`.
 * `toReal_lintegral_coe_eq_integral` identifies `(∫⁻ ω, (f ω : ℝ≥0∞) ∂μ).toReal` with
   `∫ ω, (f ω : ℝ) ∂μ` for any almost-everywhere measurable `f : Ω → ℝ≥0`.
 
@@ -117,7 +117,8 @@ for set and probability integrals.
 * `TauCeti.integral_norm_sq_le_of_ae_bound`: on a finite measure space, an a.e. norm bound
   `C` bounds the second moment by `C²` times the total mass, without a measurability assumption.
 * `TauCeti.setIntegral_Icc_update_add_setIntegral_Icc_update` splits a Bochner set integral over
-  `Set.Icc a b` in `ι → ℝ` along a coordinate cut `t ∈ Set.Icc (a k) (b k)`.
+  `Set.Icc a b` in `∀ i, α i` along a coordinate cut `t ∈ Set.Icc (a k) (b k)` when the two
+  sub-boxes are almost-everywhere disjoint.
 * `nonpos_nonneg_of_mem_Icc_of_integral_eq_zero`: a mean zero random variable with values in
   `[a, b]` has `a ≤ 0 ≤ b`.
 * `setIntegral_norm_add_sq_le` integrates the pointwise bound
@@ -133,6 +134,8 @@ for set and probability integrals.
   `∫ g² ≤ 2 ∫ u² + 2 W² ν(univ)` and `√∫ g² ≤ √2 √∫ u² + √2 W √(ν univ)`.
 * `measure_eq_zero_of_integral_eq_zero_of_ae_pos`: a measure against which an integrable, almost
   everywhere positive function has integral zero is zero.
+* `integral_mul_eq_zero_of_integral_eq_zero`: if an integrable, almost everywhere nonnegative
+  function `ψ` has integral zero, then so has `h ψ` for every `h`.
 * `setIntegral_rpow_le_rpow_mul_setIntegral_rpow` interpolates `L^q` between `L^∞` and `Lᵖ`:
   `∫_s w^q ≤ F^{q-p} ∫_t wᵖ` for `0 ≤ F`, `p ≤ q`, `q ≠ 0`, `wᵖ` integrable on `t`, `0 ≤ w`
   almost everywhere on `t` and `w ≤ F` almost everywhere on `s ⊆ t`.
@@ -154,47 +157,6 @@ for set and probability integrals.
 * `TauCeti.exists_forall_norm_le_of_integral_norm_sub_le`: a family with a common almost
   everywhere envelope and uniformly bounded `L¹` deviations has bounded centers, for any nonzero
   measure. The envelope need not be measurable or integrable.
-
-## `L¹` convergence
-
-`L¹` convergence is often produced in the Bochner form `∫ ω, ‖f i ω - g ω‖ ∂μ → 0` but consumed
-in the seminorm form `eLpNorm (f i - g) 1 μ → 0` (for instance by
-`MeasureTheory.tendstoInMeasure_of_tendsto_eLpNorm`).
-
-* `tendsto_eLpNorm_one_of_tendsto_integral_norm_sub` converts the former into the latter.
-* `tendsto_lintegral_enorm_of_tendsto_integral_norm` converts the vanishing of the
-  integrals of `‖f j‖` over sets `B j`, for `f j` eventually integrable on `B j`, into that
-  of the lower Lebesgue integrals of `‖f j‖ₑ`.
-
-The conversion is `MeasureTheory.ofReal_integral_norm_eq_lintegral_eNorm`, whose home is
-`Mathlib.MeasureTheory.Integral.Bochner.Basic`, plus continuity of `ENNReal.ofReal` at `0`.
-
-* `tendsto_integral_smul_of_tendsto_lintegral_enorm_sub` turns `L¹(s)` convergence into
-  convergence of integrals against an almost everywhere bounded scalar multiplier vanishing
-  almost everywhere outside `s`.
-* `TendstoUniformlyOn.tendsto_setLIntegral_enorm_sub`: uniform convergence on a set of finite
-  measure sends the lower integrals `∫⁻_s ‖f i - g‖ₑ` to `0`, which is `L¹` convergence on that set
-  when the differences are almost everywhere strongly measurable.
-* `TendstoUniformly.tendsto_integral_smul_of_integrable`: integrals against a fixed integrable
-  weight `w` converge along any filter when scalar multipliers, in a space acting boundedly on the
-  codomain of `w`, converge uniformly to `f`, with `f • w` integrable and the products `fs i • w`
-  eventually almost everywhere strongly measurable.
-* `tendsto_integral_smul_of_tendstoUniformlyOn`: integrals against a compactly supported weight,
-  continuous on its support, pass to limits of maps, eventually continuous on the support of the
-  weight, that converge uniformly on that support.
-* `TendstoUniformlyOn.tendsto_setIntegral_of_continuousOn`: integrals over a compact measurable
-  set pass to uniform limits of maps eventually continuous on that set.
-* `norm_integral_smul_sub_integral_smul_le` and `norm_integral_smul_sub_le` bound the change of
-  such an integral when the weight is perturbed uniformly on a finite-measure or compact set.
-
-## Integrals against measures of small mass
-
-* `tendsto_integral_of_tendsto_measureReal_univ`: integrals of functions eventually bounded by a
-  common constant on a set `s` against finite measures carried by `s`, with total mass tending
-  to zero, tend to zero.
-* `tendsto_integral_of_tendsto_measureReal_univ_of_tendstoUniformlyOn`: the same for functions
-  converging uniformly on a compact set `K` to a function continuous on `K`, against measures
-  carried by `K`.
 
 ## Tail lower bounds
 
@@ -404,21 +366,24 @@ theorem exists_forall_norm_le_of_integral_norm_sub_le {ι Ω E : Type*}
   have : ‖m n‖ - N ≤ D / p.toReal := (le_div_iff₀ hp).2 hreal
   linarith
 
-/-- Splitting a closed box `Set.Icc a b` in `ι → ℝ` along coordinate `k` at
-`t ∈ Set.Icc (a k) (b k)` splits the Bochner set integral of any integrable function. -/
-theorem setIntegral_Icc_update_add_setIntegral_Icc_update {ι E : Type*} [Fintype ι] [DecidableEq ι]
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {a b : ι → ℝ} (k : ι) {t : ℝ}
-    (ht : t ∈ Set.Icc (a k) (b k)) {f : (ι → ℝ) → E} (hf : IntegrableOn f (Set.Icc a b)) :
-    (∫ x in Set.Icc a (Function.update b k t), f x) +
-        ∫ x in Set.Icc (Function.update a k t) b, f x =
-      ∫ x in Set.Icc a b, f x := by
-  have hunion := Set.Icc_update_union_Icc_update a b k ht
-  have hf₁ : IntegrableOn f (Set.Icc a (Function.update b k t)) :=
-    hf.mono_set (hunion ▸ Set.subset_union_left)
-  have hf₂ : IntegrableOn f (Set.Icc (Function.update a k t) b) :=
-    hf.mono_set (hunion ▸ Set.subset_union_right)
-  rw [← setIntegral_union₀ (μ := volume) (aeDisjoint_Icc_update a b k t)
-    measurableSet_Icc.nullMeasurableSet hf₁ hf₂, hunion]
+/-- Splitting a closed box `Set.Icc a b` in a product `∀ i, α i` along a total coordinate `k` at
+`t ∈ Set.Icc (a k) (b k)` splits the Bochner set integral of any integrable function whenever the
+two sub-boxes are almost-everywhere disjoint. -/
+theorem setIntegral_Icc_update_add_setIntegral_Icc_update {ι : Type*} {α : ι → Type*} {E : Type*}
+    [DecidableEq ι] [∀ i, MeasurableSpace (α i)] [∀ i, Preorder (α i)]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure (∀ i, α i)}
+    {a b : ∀ i, α i} (k : ι) [@Std.Total (α k) (· ≤ ·)]
+    [TopologicalSpace (α k)] [ClosedIciTopology (α k)] [OpensMeasurableSpace (α k)]
+    {t : α k} (ht : t ∈ Set.Icc (a k) (b k))
+    (hd : AEDisjoint μ (Set.Icc a (Function.update b k t)) (Set.Icc (Function.update a k t) b))
+    {f : (∀ i, α i) → E} (hf : IntegrableOn f (Set.Icc a b) μ) :
+    (∫ x in Set.Icc a (Function.update b k t), f x ∂μ) +
+        ∫ x in Set.Icc (Function.update a k t) b, f x ∂μ =
+      ∫ x in Set.Icc a b, f x ∂μ := by
+  have hν := μ.restrict_Icc_update_add_restrict_Icc_update k ht hd
+  rw [← hν, integral_add_measure
+    (Integrable.mono_measure hf <| (Measure.le_add_right le_rfl).trans_eq hν)
+    (Integrable.mono_measure hf <| (Measure.le_add_left le_rfl).trans_eq hν)]
 
 /-- On a probability space, a variable bounded by `K` almost everywhere, with second absolute
 moment at most `v`, has absolute moment of order `m + 2` at most `K ^ m * min v (K ^ 2)`. -/
@@ -939,6 +904,15 @@ theorem ofReal_setIntegral_norm_sq_eq {X V : Type*} [MeasurableSpace X] {μ : Me
   refine lintegral_congr fun x => ?_
   rw [ENNReal.rpow_two, ← ofReal_norm, ENNReal.ofReal_pow (norm_nonneg _)]
 
+/-- The integral of `‖f‖ g` for an almost everywhere nonnegative weight `g`, read in `ℝ≥0∞`, is the
+lower integral of `‖f‖ₑ * ofReal g`. -/
+theorem ofReal_integral_norm_mul_eq_lintegral_eNorm_mul {X V : Type*} [MeasurableSpace X]
+    {μ : Measure X} [SeminormedAddGroup V] {f : X → V} {g : X → ℝ}
+    (hint : Integrable (fun x ↦ ‖f x‖ * g x) μ) (hg : 0 ≤ᵐ[μ] g) :
+    ENNReal.ofReal (∫ x, ‖f x‖ * g x ∂μ) = ∫⁻ x, ‖f x‖ₑ * ENNReal.ofReal (g x) ∂μ := by
+  rw [ofReal_integral_eq_lintegral_ofReal hint (hg.mono fun _ ↦ mul_nonneg (norm_nonneg _))]
+  exact lintegral_congr fun x ↦ by rw [ENNReal.ofReal_mul (norm_nonneg _), ofReal_norm]
+
 /-- The real value of the extended Lebesgue integral of an almost-everywhere measurable
 `ℝ≥0`-valued function equals its Bochner integral. Neither finiteness of the measure nor
 integrability is required: when the function is not integrable, both sides vanish. -/
@@ -946,248 +920,6 @@ theorem toReal_lintegral_coe_eq_integral {Ω : Type*} [MeasurableSpace Ω] {μ :
     {f : Ω → ℝ≥0} (hf : AEMeasurable f μ) :
     (∫⁻ ω, (f ω : ℝ≥0∞) ∂μ).toReal = ∫ ω, (f ω : ℝ) ∂μ := by
   simpa using (integral_toReal hf.coe_nnreal_ennreal (.of_forall fun _ ↦ ENNReal.coe_lt_top)).symm
-
-/-- **`L¹` convergence in Bochner form is `eLpNorm _ 1` convergence.** If `∫ ‖f i - g‖ → 0` along
-`l` and the differences `f i - g` are eventually integrable, then `eLpNorm (f i - g) 1 μ → 0`. -/
-theorem tendsto_eLpNorm_one_of_tendsto_integral_norm_sub {Ω E ι : Type*} [MeasurableSpace Ω]
-    [NormedAddCommGroup E] {μ : Measure Ω} {l : Filter ι} {f : ι → Ω → E} {g : Ω → E}
-    (hf : ∀ᶠ i in l, Integrable (f i - g) μ)
-    (h : Tendsto (fun i => ∫ ω, ‖f i ω - g ω‖ ∂μ) l (𝓝 0)) :
-    Tendsto (fun i => eLpNorm (f i - g) 1 μ) l (𝓝 0) := by
-  refine Tendsto.congr' ?_ (by
-    simpa only [ENNReal.ofReal_zero] using (ENNReal.continuous_ofReal.tendsto 0).comp h)
-  filter_upwards [hf] with i hi
-  rw [eLpNorm_one_eq_lintegral_eNorm hi.aestronglyMeasurable,
-    ← ofReal_integral_norm_eq_lintegral_eNorm hi]
-  simp only [Function.comp_apply, Pi.sub_apply]
-
-/-- If the integrals of `‖f j‖` over the sets `B j` tend to zero, and `f j` is eventually
-integrable on `B j`, then the lower Lebesgue integrals of `‖f j‖ₑ` over `B j` tend to zero. -/
-theorem tendsto_lintegral_enorm_of_tendsto_integral_norm {α E ι : Type*} {m : MeasurableSpace α}
-    [NormedAddCommGroup E] {μ : Measure α} {l : Filter ι} {f : ι → α → E} {B : ι → Set α}
-    (hf : ∀ᶠ j in l, IntegrableOn (f j) (B j) μ)
-    (h : Tendsto (fun j ↦ ∫ x in B j, ‖f j x‖ ∂μ) l (𝓝 0)) :
-    Tendsto (fun j ↦ ∫⁻ x in B j, ‖f j x‖ₑ ∂μ) l (𝓝 0) := by
-  refine (ENNReal.tendsto_ofReal h).congr' ?_ |>.trans ?_
-  · filter_upwards [hf] with j hj
-    exact ofReal_integral_norm_eq_lintegral_eNorm hj
-  · rw [ENNReal.ofReal_zero]
-
-/-- Integrals against measures `ν i` carried by a set `s`, whose masses tend to zero, of functions
-eventually bounded on `s` by a common constant tend to zero. -/
-theorem tendsto_integral_of_tendsto_measureReal_univ {α G ι : Type*} [MeasurableSpace α]
-    [NormedAddCommGroup G] [NormedSpace ℝ G] {L : Filter ι} {s : Set α} {ν : ι → Measure α}
-    [∀ i, IsFiniteMeasure (ν i)] (hνs : ∀ i, ν i sᶜ = 0)
-    (hν : Tendsto (fun i => (ν i).real Set.univ) L (𝓝 0)) {f : ι → α → G} {C : ℝ}
-    (hf : ∀ᶠ i in L, ∀ w ∈ s, ‖f i w‖ ≤ C) :
-    Tendsto (fun i => ∫ w, f i w ∂ν i) L (𝓝 0) := by
-  refine squeeze_zero_norm' ?_ (by simpa using hν.const_mul C)
-  filter_upwards [hf] with i hi
-  have hνae : ∀ᵐ w ∂ν i, w ∈ s := mem_ae_iff.2 (hνs i)
-  exact norm_integral_le_of_norm_le_const (hνae.mono hi)
-
-/-- Integrals of functions converging uniformly on a compact set `K` to a function continuous on
-`K`, against measures carried by `K` with total mass tending to zero, tend to zero. -/
-theorem tendsto_integral_of_tendsto_measureReal_univ_of_tendstoUniformlyOn {E G ι : Type*}
-    [TopologicalSpace E] [MeasurableSpace E] [NormedAddCommGroup G] [NormedSpace ℝ G]
-    {L : Filter ι} {K : Set E} (hK : IsCompact K)
-    {ν : ι → Measure E} [∀ i, IsFiniteMeasure (ν i)]
-    (hνK : ∀ i, ν i Kᶜ = 0) (hν : Tendsto (fun i => (ν i).real Set.univ) L (𝓝 0))
-    {f : ι → E → G} {g : E → G} (hg : ContinuousOn g K) (hfg : TendstoUniformlyOn f g L K) :
-    Tendsto (fun i => ∫ w, f i w ∂ν i) L (𝓝 0) := by
-  obtain ⟨Cg, hCg⟩ := hK.exists_bound_of_continuousOn hg
-  refine tendsto_integral_of_tendsto_measureReal_univ (s := K) hνK hν (C := Cg + 1) ?_
-  filter_upwards [Metric.tendstoUniformlyOn_iff.1 hfg 1 one_pos] with i hi w hw
-  have h1 := hi w hw
-  rw [dist_comm, dist_eq_norm] at h1
-  linarith [norm_le_norm_add_norm_sub' (f i w) (g w), hCg w hw]
-
-/-- If `a i → b` in `L¹(s)`, then the integrals `∫ x, c x • a i x ∂μ` converge to
-`∫ x, c x • b x ∂μ` for an almost everywhere bounded scalar multiplier `c` vanishing
-almost everywhere outside `s`.
-The approximating pairings need only be eventually integrable, and the limiting pairing
-needs only to be almost everywhere strongly measurable. -/
-theorem tendsto_integral_smul_of_tendsto_lintegral_enorm_sub {α 𝕜 F ι : Type*}
-    [MeasurableSpace α] [SeminormedRing 𝕜] [NormedAddCommGroup F]
-    [NormedSpace ℝ F] [Module 𝕜 F] [IsBoundedSMul 𝕜 F] {μ : Measure α} {s : Set α} {l : Filter ι}
-    {c : α → 𝕜} {K : ℝ}
-    (hK : ∀ᵐ x ∂μ, ‖c x‖ ≤ K) (hcsupp : ∀ᵐ x ∂μ, x ∉ s → c x = 0)
-    {a : ι → α → F} {b : α → F} (ha : ∀ᶠ i in l, Integrable (fun x => c x • a i x) μ)
-    (hb : AEStronglyMeasurable (fun x => c x • b x) μ)
-    (hab : Tendsto (fun i => ∫⁻ x in s, ‖a i x - b x‖ₑ ∂μ) l (𝓝 0)) :
-    Tendsto (fun i => ∫ x, c x • a i x ∂μ) l (𝓝 (∫ x, c x • b x ∂μ)) := by
-  refine tendsto_integral_of_L1 (fun x => c x • b x) hb ha ?_
-  have hlim : Tendsto (fun i => ENNReal.ofReal K * ∫⁻ x in s, ‖a i x - b x‖ₑ ∂μ) l
-      (𝓝 0) := by
-    simpa using ENNReal.Tendsto.const_mul (a := ENNReal.ofReal K) hab
-      (Or.inr ENNReal.ofReal_ne_top)
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim
-    (fun _ => zero_le) fun i => ?_
-  calc ∫⁻ x, ‖c x • a i x - c x • b x‖ₑ ∂μ
-      ≤ ∫⁻ x, s.indicator (fun x => ENNReal.ofReal K * ‖a i x - b x‖ₑ) x ∂μ := by
-        refine lintegral_mono_ae ?_
-        filter_upwards [hK, hcsupp] with x hxK hxsupp
-        rw [← smul_sub]
-        by_cases hxs : x ∈ s
-        · rw [Set.indicator_of_mem hxs]
-          refine eNorm_smul_le.trans ?_
-          gcongr
-          simpa only [← ofReal_norm] using ENNReal.ofReal_le_ofReal hxK
-        · simp [Set.indicator_of_notMem hxs, hxsupp hxs]
-    _ ≤ ∫⁻ x in s, ENNReal.ofReal K * ‖a i x - b x‖ₑ ∂μ :=
-        lintegral_indicator_le _ _
-    _ = ENNReal.ofReal K * ∫⁻ x in s, ‖a i x - b x‖ₑ ∂μ :=
-        lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
-
-/-- **Uniform convergence on a set of finite measure sends the lower integrals of the differences
-to `0`.** If `f i → g` uniformly on a set `s` with `μ s ≠ ∞`, then
-`∫⁻ x in s, ‖f i x - g x‖ₑ ∂μ → 0`. This is `L¹` convergence on `s` when the differences
-`f i - g` are almost everywhere strongly measurable; neither the set nor the functions need be
-measurable. -/
-theorem _root_.TendstoUniformlyOn.tendsto_setLIntegral_enorm_sub {α E ι : Type*}
-    [MeasurableSpace α] [SeminormedAddCommGroup E] {μ : Measure α} {s : Set α} {l : Filter ι}
-    {f : ι → α → E} {g : α → E} (h : TendstoUniformlyOn f g l s) (hμs : μ s ≠ ∞) :
-    Tendsto (fun i => ∫⁻ x in s, ‖f i x - g x‖ₑ ∂μ) l (𝓝 0) := by
-  refine ENNReal.tendsto_nhds_zero.2 fun ε hε => ?_
-  obtain ⟨η, hη, hηε⟩ := ENNReal.exists_nnreal_pos_mul_lt hμs hε.ne'
-  filter_upwards [Metric.tendstoUniformlyOn_iff.1 h η (by exact_mod_cast hη)] with i hi
-  calc ∫⁻ x in s, ‖f i x - g x‖ₑ ∂μ ≤ ∫⁻ _ in s, (η : ℝ≥0∞) ∂μ := by
-        refine setLIntegral_mono measurable_const fun x hx => ?_
-        rw [← ofReal_norm, ← ENNReal.ofReal_coe_nnreal]
-        exact ENNReal.ofReal_le_ofReal (by simpa [dist_eq_norm'] using (hi x hx).le)
-    _ = η * μ s := setLIntegral_const _ _
-    _ ≤ ε := hηε.le
-
-/-- **Integrals against a compactly supported weight pass to uniform limits.** Let `a` be a
-weight, with values in a normed ring acting boundedly on `F`, with compact support that is
-continuous on its support (it may jump at the boundary of the support). If maps `f i`, eventually
-continuous on the support of `a`, converge to a map `g` uniformly on the support of `a`, then
-`∫ x, a x • f i x ∂μ → ∫ x, a x • g x ∂μ`. -/
-theorem tendsto_integral_smul_of_tendstoUniformlyOn {X 𝕜 F ι : Type*} [TopologicalSpace X]
-    [MeasurableSpace X] [OpensMeasurableSpace X] [NormedRing 𝕜] [NormedAddCommGroup F]
-    [NormedSpace ℝ F] [Module 𝕜 F] [IsBoundedSMul 𝕜 F]
-    {μ : Measure X} [IsFiniteMeasureOnCompacts μ] {l : Filter ι}
-    {f : ι → X → F} {g : X → F} {a : X → 𝕜} (ha : ContinuousOn a (tsupport a))
-    (hac : HasCompactSupport a)
-    (hf : ∀ᶠ i in l, ContinuousOn (f i) (tsupport a))
-    (hlim : TendstoUniformlyOn f g l (tsupport a)) :
-    Tendsto (fun i ↦ ∫ x, a x • f i x ∂μ) l (𝓝 (∫ x, a x • g x ∂μ)) := by
-  rcases l.eq_or_neBot with rfl | hl
-  · exact tendsto_bot
-  have hint : ∀ {h : X → F}, ContinuousOn h (tsupport a) → Integrable (fun x ↦ a x • h x) μ := by
-    intro h hh
-    exact (hh.integrableOn_compact' hac (isClosed_tsupport a).measurableSet
-      ).locallyIntegrableOn.integrable_smul_left_of_hasCompactSupport ha hac subset_rfl
-  -- `a` is bounded on its compact support and vanishes off it.
-  obtain ⟨B, hB⟩ := hac.isCompact.exists_bound_of_continuousOn ha
-  have hB' (x : X) : ‖a x‖ ≤ max B 0 := by
-    by_cases hx : x ∈ tsupport a
-    · exact (hB x hx).trans (le_max_left _ _)
-    · simp [image_eq_zero_of_notMem_tsupport hx]
-  exact tendsto_integral_smul_of_tendsto_lintegral_enorm_sub
-    (Eventually.of_forall hB') (Eventually.of_forall fun x hx ↦ image_eq_zero_of_notMem_tsupport hx)
-    (hf.mono fun i hi ↦ hint hi) (hint (hlim.continuousOn hf.frequently)).aestronglyMeasurable
-    (hlim.tendsto_setLIntegral_enorm_sub hac.measure_lt_top.ne)
-
-/-- **Set integrals of uniformly convergent continuous functions converge.** If maps `f i`,
-eventually continuous on a compact measurable set `s`, converge uniformly on `s` to `g`, then their
-integrals over `s` converge to the integral of `g` over `s`, for any measure finite on compact
-sets. This is the set-integral analogue of Mathlib's
-`TendstoUniformlyOn.tendsto_intervalIntegral_of_continuousOn`. -/
-theorem _root_.TendstoUniformlyOn.tendsto_setIntegral_of_continuousOn {X F ι : Type*}
-    [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {μ : Measure X} [IsFiniteMeasureOnCompacts μ] {l : Filter ι}
-    {f : ι → X → F} {g : X → F} {s : Set X} (hs : IsCompact s) (hs' : MeasurableSet s)
-    (hf : ∀ᶠ i in l, ContinuousOn (f i) s) (hlim : TendstoUniformlyOn f g l s) :
-    Tendsto (fun i ↦ ∫ x in s, f i x ∂μ) l (𝓝 (∫ x in s, g x ∂μ)) := by
-  rcases l.eq_or_neBot with rfl | hl
-  · exact tendsto_bot
-  exact tendsto_integral_of_L1 (μ := μ.restrict s) g
-    ((hlim.continuousOn hf.frequently).integrableOn_compact' hs hs').aestronglyMeasurable
-    (hf.mono fun i hi ↦ hi.integrableOn_compact' hs hs')
-    (hlim.tendsto_setLIntegral_enorm_sub hs.measure_lt_top.ne)
-
-/-- If functions `fᵢ` with values in a space `𝕜` acting boundedly on the codomain `G` of `w`
-converge uniformly to `f` along any filter, then `∫ fᵢ w → ∫ f w` for every integrable `w` such
-that `f w` is integrable and `fun x => fᵢ x • w x` is eventually almost everywhere strongly
-measurable along the filter. -/
-theorem _root_.TendstoUniformly.tendsto_integral_smul_of_integrable {α ι 𝕜 G : Type*}
-    [MeasurableSpace α] {μ : Measure α} [NormedAddCommGroup G] [NormedSpace ℝ G]
-    [PseudoMetricSpace 𝕜] [Zero 𝕜] [SMul 𝕜 G] [IsBoundedSMul 𝕜 G] {l : Filter ι}
-    {fs : ι → α → 𝕜} {f : α → 𝕜} {w : α → G} (hu : TendstoUniformly fs f l)
-    (hmeas : ∀ᶠ i in l, AEStronglyMeasurable (fun x => fs i x • w x) μ) (hw : Integrable w μ)
-    (hfw : Integrable (fun x => f x • w x) μ) :
-    Tendsto (fun i => ∫ x, fs i x • w x ∂μ) l (𝓝 (∫ x, f x • w x ∂μ)) := by
-  rw [Metric.tendsto_nhds]
-  intro ε hε
-  set I : ℝ := ∫ x, ‖w x‖ ∂μ
-  have hδ0 : 0 < ε / (I + 1) := by positivity
-  filter_upwards [Metric.tendstoUniformly_iff.1 hu (ε / (I + 1)) hδ0, hmeas] with i hi hmi
-  have hbound : ∀ x, ‖f x • w x - fs i x • w x‖ ≤ ε / (I + 1) * ‖w x‖ := fun x => by
-    rw [← dist_eq_norm]
-    have h := dist_pair_smul (f x) (fs i x) (w x)
-    rw [dist_zero_right] at h
-    exact h.trans (mul_le_mul_of_nonneg_right (hi x).le (norm_nonneg _))
-  have hint : Integrable (fun x => fs i x • w x) μ :=
-    integrable_of_norm_sub_le hmi hfw (hw.norm.const_mul _) (Eventually.of_forall hbound)
-  rw [dist_eq_norm, ← integral_sub hint hfw]
-  calc ‖∫ x, (fs i x • w x - f x • w x) ∂μ‖
-      ≤ ∫ x, ε / (I + 1) * ‖w x‖ ∂μ :=
-        norm_integral_le_of_norm_le (hw.norm.const_mul _) (Eventually.of_forall fun x => by
-          rw [norm_sub_rev]
-          exact hbound x)
-    _ = ε / (I + 1) * I := integral_const_mul _ _
-    _ < ε := by
-        rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
-        nlinarith
-
-/-- **Perturbing the weight of an integral.** Replacing the weight `a` by `b`, with values in a
-normed ring acting boundedly on `F`, where the two agree off a set `K` of finite measure,
-`‖b - a‖ ≤ η` on `K`, and `h` is bounded by `B` on `K`, changes the integral against `h` by at
-most `η B μ(K)`. All pointwise hypotheses hold almost everywhere. -/
-theorem norm_integral_smul_sub_integral_smul_le {X 𝕜 F : Type*} [MeasurableSpace X]
-    [SeminormedRing 𝕜] [NormedAddCommGroup F] [NormedSpace ℝ F] [Module 𝕜 F] [IsBoundedSMul 𝕜 F]
-    {μ : Measure X} {K : Set X} (hK : μ K < ∞)
-    {a b : X → 𝕜} {h : X → F} {η B : ℝ} (ha : Integrable (fun x ↦ a x • h x) μ)
-    (hb : Integrable (fun x ↦ b x • h x) μ) (habK : ∀ᵐ x ∂μ, x ∉ K → a x = b x)
-    (hab : ∀ᵐ x ∂μ, x ∈ K → ‖b x - a x‖ ≤ η) (hB : ∀ᵐ x ∂μ, x ∈ K → ‖h x‖ ≤ B) :
-    ‖∫ x, a x • h x ∂μ - ∫ x, b x • h x ∂μ‖ ≤ η * B * μ.real K := by
-  rw [← integral_sub ha hb, ← setIntegral_eq_integral_of_ae_compl_eq_zero
-    (habK.mono fun x hx hxK ↦ by simp [hx hxK])]
-  refine norm_setIntegral_le_of_norm_le_const_ae' hK ?_
-  filter_upwards [hab, hB] with x hx hxB hxK
-  rw [← sub_smul]
-  exact (norm_smul_le _ _).trans (mul_le_mul ((norm_sub_rev _ _).trans_le (hx hxK)) (hxB hxK)
-    (norm_nonneg _) ((norm_nonneg _).trans (hx hxK)))
-
-/-- Uniformly close multipliers continuous on their topological supports inside a compact set `K`
-have close Bochner integrals against a map integrable on `K`. -/
-theorem norm_integral_smul_sub_le {X 𝕜 F : Type*} [TopologicalSpace X] [MeasurableSpace X]
-    [OpensMeasurableSpace X] [NormedRing 𝕜] [NormedAddCommGroup F] [Module 𝕜 F]
-    [IsBoundedSMul 𝕜 F] [NormedSpace ℝ F] {μ : Measure X} {w : X → F} {K : Set X}
-    (hK : IsCompact K) (hw : IntegrableOn w K μ) {f g : X → 𝕜}
-    (hf : ContinuousOn f (tsupport f)) (hg : ContinuousOn g (tsupport g))
-    (hfK : tsupport f ⊆ K) (hgK : tsupport g ⊆ K) {ε : ℝ} (hfg : ∀ x ∈ K, dist (f x) (g x) ≤ ε) :
-    ‖(∫ x, f x • w x ∂μ) - ∫ x, g x • w x ∂μ‖ ≤ ε * ∫ x in K, ‖w x‖ ∂μ := by
-  rcases K.eq_empty_or_nonempty with rfl | ⟨x₀, hx₀⟩
-  · have hf0 : ∀ x, f x = 0 := fun x => image_eq_zero_of_notMem_tsupport (hfK ·)
-    have hg0 : ∀ x, g x = 0 := fun x => image_eq_zero_of_notMem_tsupport (hgK ·)
-    simp [hf0, hg0]
-  have hε : 0 ≤ ε := dist_nonneg.trans (hfg x₀ hx₀)
-  have hint : ∀ {a : X → 𝕜}, ContinuousOn a (tsupport a) → tsupport a ⊆ K →
-      Integrable (fun x => a x • w x) μ := fun ha haK =>
-    hw.locallyIntegrableOn.integrable_smul_left_of_hasCompactSupport ha
-      (hK.of_isClosed_subset (isClosed_tsupport _) haK) haK
-  have hvan : ∀ x ∉ K, (f x - g x) • w x = 0 := fun x hx => by
-    simp [image_eq_zero_of_notMem_tsupport (hx <| hfK ·),
-      image_eq_zero_of_notMem_tsupport (hx <| hgK ·)]
-  rw [← integral_sub (hint hf hfK) (hint hg hgK), funext fun x => (sub_smul (f x) (g x) (w x)).symm,
-    ← setIntegral_eq_integral_of_forall_compl_eq_zero hvan, ← integral_const_mul]
-  refine norm_integral_le_of_norm_le (hw.norm.const_mul ε) (ae_of_all _ fun x => ?_)
-  by_cases hxK : x ∈ K
-  · exact (norm_smul_le (f x - g x) (w x)).trans
-      (mul_le_mul_of_nonneg_right (by simpa only [dist_eq_norm] using hfg x hxK) (norm_nonneg _))
-  · rw [hvan x hxK, norm_zero]; positivity
 
 /-- `integral_kernel_mem_Icc_of_antitoneOn` for a kernel that is nonnegative and supported in
 `[-ε, 0]` everywhere. -/
@@ -1373,6 +1105,14 @@ theorem measure_eq_zero_of_integral_eq_zero_of_ae_pos {α : Type*} [MeasurableSp
   have h1 := (integral_eq_zero_iff_of_nonneg_ae (hg.mono fun x hx => hx.le) hgi).1 h0
   rw [← ae_eq_bot]
   exact Filter.eventually_false_iff_eq_bot.1 ((h1.and hg).mono fun x hx => hx.2.ne' hx.1)
+
+/-- If an integrable, almost everywhere nonnegative function `ψ` has integral zero, then so has
+`h ψ` for every `h`. -/
+theorem integral_mul_eq_zero_of_integral_eq_zero {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {ψ : α → ℝ} (hψ₀ : 0 ≤ᵐ[μ] ψ) (hψ : Integrable ψ μ) (h0 : ∫ x, ψ x ∂μ = 0)
+    (h : α → ℝ) : ∫ x, h x * ψ x ∂μ = 0 :=
+  integral_eq_zero_of_ae (((integral_eq_zero_iff_of_nonneg_ae hψ₀ hψ).1 h0).mono fun x hx ↦ by
+    simp [hx])
 
 /-- A mean zero random variable with values in `[a, b]` on a nonzero measure space has
 `a ≤ 0 ≤ b`. -/

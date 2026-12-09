@@ -8,13 +8,21 @@ module
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Divisibility
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FiniteIndexIdeal
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Squarefree congruences on integral finite adeles
 
 Reduction of an integral adele at a place has kernel the completion of the corresponding prime
 ideal. Thus congruence modulo a squarefree product of primes can be tested in the individual
-residue fields.
+residue fields, and congruence modulo any ideal `N` depends only on the components at the places
+dividing `N`.
+
+On everywhere-integral finite ideles, reduction at `v` is `1` exactly on the components congruent
+to `1` modulo the maximal ideal, so its kernel is open and every character of the residue units,
+read through it, is continuous.
 -/
 
 public section
@@ -51,6 +59,54 @@ theorem residue_integralProj_eq_zero_iff (v : HeightOneSpectrum R) (x : integral
         (by simpa only [map_zero] using he)
   simpa using add_mem hr (algebraMap_mem_completedIdeal (K := K) hr')
 
+/-- For a unit of the integral adeles, congruence to `1` modulo the completed prime `v`
+is equivalent to reduction of its finite idele to `1` at `v`. -/
+theorem sub_one_mem_completedIdeal_iff_integralUnitsReduction_eq_one
+    (v : HeightOneSpectrum R) (a : (integralAdeles R K)ˣ) (z : integralUnits R K)
+    (hz : Units.map (integralAdeles R K).val.toRingHom a = z.val) :
+    (a : integralAdeles R K) - 1 ∈ completedIdeal K v.asIdeal ↔
+      v.integralUnitsReduction z = 1 := by
+  rw [← v.residue_integralProj_eq_zero_iff, map_sub, map_sub, map_one, map_one,
+    sub_eq_zero, v.residue_integralProj_units a z hz, Units.ext_iff, Units.val_one]
+
+/-- An everywhere-integral finite idele reduces to `1` at `v` exactly when its component at `v`
+is congruent to `1` modulo the maximal ideal of `𝒪_v`. -/
+theorem integralUnitsReduction_eq_one_iff (v : HeightOneSpectrum R) (x : integralUnits R K) :
+    v.integralUnitsReduction x = 1 ↔
+      Valued.v ((unitsProj K v x : v.adicCompletion K) - 1) ≤ WithZero.exp (-1) := by
+  have hu : unitsProj K v x ∈ (v.adicCompletionIntegers K).unitGroup :=
+    (Valuation.mem_unitGroup_iff _ Valued.v _).2 (by
+      simpa only [coe_unitsProj_apply] using mem_integralUnits_iff.1 x.property v)
+  rw [v.integralUnitsReduction_eq_of_unitsProj_eq x ⟨_, hu⟩ rfl, Units.ext_iff,
+    ValuationSubring.coe_unitGroupToResidueFieldUnits_apply, Units.val_one]
+  refine (Ideal.Quotient.mk_eq_one_iff_sub_mem _).trans ?_
+  rw [← pow_one (IsLocalRing.maximalIdeal _), v.mem_maximalIdeal_pow_iff]
+  simp
+
+/-- The everywhere-integral finite ideles reducing to `1` at `v` form an open subgroup. -/
+theorem isOpen_ker_integralUnitsReduction (v : HeightOneSpectrum R) :
+    IsOpen ((v.integralUnitsReduction (K := K)).ker : Set (integralUnits R K)) := by
+  have h : ((v.integralUnitsReduction (K := K)).ker : Set (integralUnits R K)) =
+      (fun x : integralUnits R K ↦ (unitsProj K v x : v.adicCompletion K) - 1) ⁻¹'
+        {z | Valued.v z ≤ WithZero.exp (-1)} := by
+    ext x
+    simp only [SetLike.mem_coe, MonoidHom.mem_ker, Set.mem_preimage, Set.mem_ofPred_eq,
+      integralUnitsReduction_eq_one_iff]
+  rw [h]
+  exact (v.isOpen_setOf_valued_le (K := K) WithZero.exp_ne_zero).preimage
+    ((Units.continuous_val.comp ((continuous_unitsProj v).comp continuous_subtypeVal)).sub
+      continuous_const)
+
+/-- A homomorphism out of the residue units at `v`, read on the everywhere-integral finite
+ideles through reduction at `v`, is continuous for every topology on its target. -/
+theorem continuous_comp_integralUnitsReduction {M : Type*} [MulOneClass M] [TopologicalSpace M]
+    (v : HeightOneSpectrum R)
+    (φ : (IsLocalRing.ResidueField (v.adicCompletionIntegers K))ˣ →* M) :
+    Continuous (φ.comp (v.integralUnitsReduction (K := K))) :=
+  (φ.comp v.integralUnitsReduction).continuous_of_isOpen_ker <|
+    Subgroup.isOpen_mono (fun _ hx ↦ by simp [MonoidHom.mem_ker.mp hx])
+      (isOpen_ker_integralUnitsReduction v)
+
 end IsDedekindDomain.HeightOneSpectrum
 
 namespace IsDedekindDomain.FiniteAdeleRing
@@ -64,5 +120,34 @@ theorem mem_completedIdeal_prod_asIdeal_iff {R K : Type*} [CommRing R] [IsDedeki
       ∀ v ∈ S, IsLocalRing.residue _ (integralProj K v x) = 0 := by
   rw [completedIdeal_prod_eq_iInf K (fun v _ w _ hvw ↦ v.isCoprime_of_ne w hvw)]
   simp only [Submodule.mem_iInf, HeightOneSpectrum.residue_integralProj_eq_zero_iff]
+
+/-- An integral adele whose components vanish at every place dividing the ideal `N` lies in the
+completion `NÔ` of `N`. -/
+theorem mem_completedIdeal_of_forall_integralProj_eq_zero {R K : Type*} [CommRing R]
+    [IsDedekindDomain R] [Field K] [Algebra R K] [IsFractionRing R K] {N : Ideal R}
+    {x : integralAdeles R K}
+    (hx : ∀ v : HeightOneSpectrum R, N ≤ v.asIdeal → integralProj K v x = 0) :
+    x ∈ completedIdeal K N := by
+  rcases eq_or_ne N ⊥ with rfl | hN
+  · -- For `N = 0` every component of `x` vanishes.
+    have hx0 : x = 0 := (integralAdelesEquivPi K).injective <| funext fun v ↦ by
+      rw [integralAdelesEquivPi_apply, hx v bot_le, map_zero, Pi.zero_apply]
+    rw [hx0]
+    exact zero_mem _
+  -- `NÔ` is generated by a finite idele `t` that is a unit at every place not dividing `N`.
+  obtain ⟨t, ht⟩ := toFractionalIdeal_surjective (R := R) (K := K)
+    (FractionalIdeal.mk0 K ⟨N, mem_nonZeroDivisors_of_ne_zero hN⟩)
+  rw [completedIdeal_eq_span_singleton hN ht, Ideal.mem_span_singleton,
+    dvd_iff_forall_integralProj_dvd]
+  intro v
+  by_cases hv : N ≤ v.asIdeal
+  · rw [hx v hv]
+    exact dvd_zero _
+  refine IsUnit.dvd (not_not.mp fun hu ↦ hv ?_)
+  rw [← comap_completedIdeal (K := K) hN, ← comap_completedIdeal (K := K) v.ne_bot,
+    completedIdeal_eq_span_singleton hN ht]
+  refine Ideal.comap_mono ((Ideal.span_singleton_le_iff_mem _).2 ?_)
+  exact (v.residue_integralProj_eq_zero_iff _).1 ((IsLocalRing.residue_eq_zero_iff _).2
+    ((IsLocalRing.mem_maximalIdeal _).2 (mem_nonunits_iff.2 hu)))
 
 end IsDedekindDomain.FiniteAdeleRing

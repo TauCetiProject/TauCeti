@@ -16,7 +16,8 @@ A coefficient series in a complete space defined by seminorms converges when the
 admit a summable majorant for each seminorm. If each term converges and the same majorants
 work eventually, the sums converge in the space's given topology (Tannery's theorem,
 `WithSeminorms.tendsto_tsum_of_dominated_convergence`); in particular this applies to
-coefficient series whose coefficients converge.
+coefficient series whose coefficients converge. Series sharing one majorant for each seminorm
+have sums forming a bounded set (`WithSeminorms.isVonNBounded_range_tsum_smul_of_le`).
 -/
 
 public section
@@ -88,5 +89,29 @@ theorem tendsto_tsum_smul_of_dominated {X ι : Type*} {l : Filter X} {v : ι →
   haveI := hp.continuousSMul
   hp.tendsto_tsum_of_dominated_convergence hb (fun m ↦ (hlim m).smul_const (v m))
     (hc.mono fun _ h k m ↦ by rw [map_smul_eq_mul]; exact h k m)
+
+end WithSeminorms
+
+namespace WithSeminorms
+
+variable {𝕜 E κ : Type*} [NontriviallyNormedField 𝕜] [AddCommGroup E] [Module 𝕜 E]
+  [TopologicalSpace E] {p : SeminormFamily 𝕜 E κ}
+
+/-- The sums `∑' m, c x m • v m` of a family of series with one summable majorant for each
+seminorm, `‖c x m‖ p_k (v m) ≤ b k m` for all `x`, form a von Neumann bounded set: each seminorm
+`p_k` is bounded on it by `∑' m, b k m`. -/
+theorem isVonNBounded_range_tsum_smul_of_le {X ι : Type*} {v : ι → E} {c : X → ι → 𝕜}
+    {b : κ → ι → ℝ} (hp : WithSeminorms p) (hb : ∀ k, Summable (b k))
+    (hc : ∀ x k m, ‖c x m‖ * p k (v m) ≤ b k m) :
+    Bornology.IsVonNBounded 𝕜 (Set.range fun x ↦ ∑' m, c x m • v m) := by
+  rw [hp.isVonNBounded_iff_seminorm_bddAbove]
+  refine fun k ↦ ⟨∑' m, b k m, ?_⟩
+  rintro _ ⟨_, ⟨x, rfl⟩, rfl⟩
+  have hterm (m : ι) : p k (c x m • v m) ≤ b k m := by
+    rw [map_smul_eq_mul]
+    exact hc x k m
+  exact (TauCeti.map_tsum_le ((hp.continuous_seminorm k).lowerSemicontinuous _)
+    ((hb k).of_nonneg_of_le (fun _ ↦ apply_nonneg _ _) hterm)).trans
+      ((hb k).of_nonneg_of_le (fun _ ↦ apply_nonneg _ _) hterm |>.tsum_le_tsum hterm (hb k))
 
 end WithSeminorms

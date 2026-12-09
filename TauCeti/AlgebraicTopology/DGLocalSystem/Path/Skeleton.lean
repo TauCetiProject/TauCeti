@@ -55,7 +55,8 @@ homogeneous submodules over the loop algebra.
   submodule closed under the boundary.
 * `TauCeti.pathFromChainSkeleton_eq_bot_of_neg`: below degree `0`, the stage is zero for an
   absolute CW complex.
-* `TauCeti.iSup_pathFromChainSkeleton_eq_top`: the filtration is exhaustive.
+* `TauCeti.iSup_pathFromChainSkeleton_eq_top`, `TauCeti.exists_mem_pathFromChainSkeleton`: the
+  filtration is exhaustive.
 * `TauCeti.cubicalChainModuleLinearMap_toMoorePathFrom_mem_pathFromChainSkeleton`: chains of a
   pulled-back path fibration over a subset mapped into a skeleton lie in the corresponding stage.
 
@@ -177,6 +178,19 @@ theorem iSup_pathFromChainSkeleton_eq_top (hC : pathComponent b ⊆ C) :
         (range_subset_iff.2 fun γ ↦ hC (MoorePathFrom.endpoint_mem_pathComponent γ)) hK
   rw [← Submodule.restrictScalars_eq_top_iff R, Submodule.restrictScalars_iSup]
   simpa only [restrictScalars_pathFromChainSkeleton] using h
+
+variable (b H R) in
+/-- **Every chain lies over a finite skeleton**: if the complex contains the path component of `b`,
+every chain on the based path space lies in the stage of some natural number. -/
+theorem exists_mem_pathFromChainSkeleton (hC : pathComponent b ⊆ C)
+    (w : cubicalChainModule (MoorePathFrom B b) H R) :
+    ∃ n : ℕ, w ∈ pathFromChainSkeleton b C H R n := by
+  have hw : w ∈ ⨆ q, pathFromChainSkeleton b C H R q := by
+    rw [iSup_pathFromChainSkeleton_eq_top b H R hC]
+    exact Submodule.mem_top
+  obtain ⟨q, hq⟩ := (Submodule.mem_iSup_of_directed _
+    (monotone_pathFromChainSkeleton b C H R).directed_le).1 hw
+  exact ⟨q.toNat, monotone_pathFromChainSkeleton b C H R (by lia) hq⟩
 
 /-- **Chains of a pulled-back path fibration lie in the skeletal filtration.** If `f : E → B` sends
 `S` into the `q`-skeleton, the projection `f^*P_b B → P_b B` sends the chains supported over `S`

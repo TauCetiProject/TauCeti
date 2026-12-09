@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Group.Prod
 
 /-!
 # Convolution existence and continuous linear maps
@@ -53,6 +54,10 @@ everywhere by `‖K‖₁ ‖g‖_∞`, whose increments `(K ⋆ g) (x + h) - (K
 kernel this makes `K ⋆ g` Lipschitz, with a constant controlled by the `L¹` norm of the
 derivative of `K`.
 
+If a measure-preserving map `φ` carries `f` to `f₀`, the convolution `(f ⋆ g) p` may be integrated
+over the initial positions `x` instead of the current positions `φ x`:
+`(f ⋆ g) p = ∫ L (f₀ x) (g (p - φ x)) dμ(x)`.
+
 Against a kernel `f` of integral zero supported in `ball 0 R`, the constant `g x₀` convolves to
 zero, so `(f ⋆ g) x₀` is bounded by `‖L‖ (∫ ‖f‖)` times the oscillation of `g` on `ball x₀ R`.
 
@@ -78,10 +83,16 @@ integrals of increments of `f`; when `ψ` has integral `1`, is bounded by `M` an
   `MeasureTheory.norm_convolution_lsmul_add_sub_le`: the sup bound (along a bilinear map and
   along scalar multiplication) and the increment bound of the
   convolution of an `L^∞` function with an integrable kernel.
+* `MeasureTheory.MeasurePreserving.convolution_eq_integral_comp`: if a measure-preserving map
+  `φ` carries `f` to `f₀`, then `(f ⋆ g) p = ∫ L (f₀ x) (g (p - φ x)) dμ(x)`.
+* `MeasureTheory.AEStronglyMeasurable.convolution_fst`: the convolution `(x, ω) ↦ (f ⋆ u(·, ω)) x`
+  in the first variable of a function on a product is almost everywhere strongly measurable.
 * `MeasureTheory.convolution_eq_zero_of_not_completeSpace`: without completeness of the target
   every convolution is the zero function.
 * `MeasureTheory.ConvolutionExistsAt.distrib_sub`,
   `MeasureTheory.ConvolutionExists.distrib_sub`: `f ⋆ (g - g') = f ⋆ g - f ⋆ g'`.
+* `MeasureTheory.convolution_comp_addEquiv`: `(f ∘ e) ⋆ (g ∘ e) = (f ⋆ g) ∘ e` for a
+  measure-preserving additive equivalence `e`.
 * `MeasureTheory.convolution_assoc_of_integrable_of_ae_norm_le`: pointwise associativity along
   compatible bilinear maps for two integrable fields and an essentially bounded function.
 * `ContinuousLinearMap.convolution_lsmul_comp_comm`: `ρ ⋆ (L ∘ f) = L (ρ ⋆ f)`.
@@ -160,6 +171,26 @@ theorem ConvolutionExists.distrib_sub (hfg : ConvolutionExists f g L μ)
   funext fun x ↦ (hfg x).distrib_sub (hfg' x)
 
 end Sub
+
+section AddEquiv
+
+variable {𝕜 G' : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [NormedSpace 𝕜 F] [AddGroup G] [AddGroup G'] [MeasurableSpace G] [MeasurableSpace G']
+  {μ : Measure G} {ν : Measure G'}
+
+/-- **Convolution commutes with measure-preserving additive equivalences.** If `e : G ≃+ G'`
+carries `μ` to `ν` and is a measurable embedding, then convolving the pullbacks of `f` and `g`
+along `e` is pulling back their convolution: `(f ∘ e) ⋆ (g ∘ e) = (f ⋆ g) ∘ e`. Linear isometries
+of finite-dimensional real inner product spaces are such maps for the volume measures. -/
+theorem convolution_comp_addEquiv (L : E →L[𝕜] E' →L[𝕜] F) (e : G ≃+ G')
+    (he : MeasurePreserving e μ ν) (he' : MeasurableEmbedding e) (f : G' → E) (g : G' → E') :
+    (f ∘ e) ⋆[L, μ] (g ∘ e) = (f ⋆[L, ν] g) ∘ e := by
+  ext x
+  simp only [convolution_def, Function.comp_apply, map_sub]
+  exact he.integral_comp he' fun s ↦ L (f s) (g (e x - s))
+
+end AddEquiv
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
@@ -296,6 +327,33 @@ theorem norm_convolution_lsmul_add_sub_le [μ.IsAddRightInvariant] (hK : Integra
 
 end Bounded
 
+section MeasurePreserving
+
+variable {𝕜 G E E' F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [NormedAddCommGroup F]
+  [NormedSpace ℝ F] [NormedSpace 𝕜 F] [AddGroup G] [MeasurableSpace G] [MeasurableAdd₂ G]
+  [MeasurableNeg G] {μ : Measure G} [SFinite μ] [μ.IsAddRightInvariant]
+  (L : E →L[𝕜] E' →L[𝕜] F)
+
+/-- **A convolution along a measure-preserving map.** Let `φ` preserve `μ` and carry `f` to `f₀`,
+in the sense that `f (φ x) = f₀ x` for almost every `x`. Then
+`(f ⋆ g) p = ∫ L (f₀ x) (g (p - φ x)) dμ(x)`: the integration variable `z` of the convolution is
+replaced by `φ x`. In fluid mechanics this writes the velocity of a transported vorticity in
+Lagrangian coordinates. -/
+theorem MeasurePreserving.convolution_eq_integral_comp {f f₀ : G → E} {g : G → E'} {φ : G → G}
+    (hφ : MeasurePreserving φ μ μ) (hf : AEStronglyMeasurable f μ)
+    (hg : AEStronglyMeasurable g μ) (h : f ∘ φ =ᵐ[μ] f₀) (p : G) :
+    (f ⋆[L, μ] g) p = ∫ x, L (f₀ x) (g (p - φ x)) ∂μ := by
+  have hmap := integral_map (μ := μ) hφ.aemeasurable
+    (by rw [hφ.map_eq]; exact hf.convolution_integrand_snd L hg p)
+  rw [hφ.map_eq] at hmap
+  rw [convolution_def, hmap]
+  refine integral_congr_ae (h.mono fun x hx ↦ ?_)
+  simp only [Function.comp_apply] at hx
+  simp only [hx]
+
+end MeasurePreserving
+
 end MeasureTheory
 
 /-- A continuous linear map commutes with convolution against a scalar kernel, at every point
@@ -312,6 +370,24 @@ theorem ContinuousLinearMap.convolution_lsmul_comp_comm {𝕜 G F F' : Type*}
   simpa only [convolution_lsmul, ContinuousLinearMap.lsmul_apply, map_smul,
     AddMonoidHom.coe_toRealLinearMap, AddMonoidHom.coe_ofClass] using
     ((L : F →+ F').toRealLinearMap L.continuous).integral_comp_comm h.integrable
+
+/-- Convolution against a scalar kernel splits `f + L ∘ g` as `ρ ⋆ f + L (ρ ⋆ g)`, at every point
+where `ρ ⋆ f` and `ρ ⋆ g` exist. -/
+theorem ContinuousLinearMap.convolution_lsmul_add_comp_comm {𝕜 G F F' : Type*}
+    [NontriviallyNormedField 𝕜] [AddGroup G] [MeasurableSpace G] {μ : Measure G}
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedSpace ℝ F] [CompleteSpace F]
+    [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] [NormedSpace ℝ F'] [CompleteSpace F']
+    (L : F →L[𝕜] F') {ρ : G → 𝕜} {f : G → F'} {g : G → F} {x : G}
+    (hf : ConvolutionExistsAt ρ f x (ContinuousLinearMap.lsmul 𝕜 𝕜) μ)
+    (hg : ConvolutionExistsAt ρ g x (ContinuousLinearMap.lsmul 𝕜 𝕜) μ) :
+    (ρ ⋆[ContinuousLinearMap.lsmul 𝕜 𝕜, μ] fun y ↦ f y + L (g y)) x =
+      (ρ ⋆[ContinuousLinearMap.lsmul 𝕜 𝕜, μ] f) x +
+        L ((ρ ⋆[ContinuousLinearMap.lsmul 𝕜 𝕜, μ] g) x) := by
+  have hLg : ConvolutionExistsAt ρ (fun y ↦ L (g y)) x (ContinuousLinearMap.lsmul 𝕜 𝕜) μ := by
+    simpa only [ConvolutionExistsAt, ContinuousLinearMap.lsmul_apply, map_smul] using
+      L.integrable_comp hg
+  rw [← L.convolution_lsmul_comp_comm hg]
+  exact hf.distrib_add hLg
 
 namespace MeasureTheory
 
@@ -659,5 +735,23 @@ theorem convolution_lsmul_comp_neg_apply_zero (f : G → 𝕜) (g : G → F) :
   convolution_comp_neg_apply_zero _ f g
 
 end Reflection
+
+section Prod
+
+variable {𝕜 G Ω E E' F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [NormedAddCommGroup F]
+  [NormedSpace 𝕜 F] [NormedSpace ℝ F] [AddGroup G] [MeasurableSpace G] [MeasurableAdd₂ G]
+  [MeasurableNeg G] [MeasurableSpace Ω] {μ : Measure G} [SFinite μ] [μ.IsAddRightInvariant]
+  {P : Measure Ω} [SFinite P]
+
+/-- The convolution in the first variable, `(x, ω) ↦ (f ⋆ u(·, ω)) x`, of an almost everywhere
+strongly measurable function `u` on a product `μ.prod P` with an almost everywhere strongly
+measurable kernel `f` is almost everywhere strongly measurable. -/
+theorem AEStronglyMeasurable.convolution_fst (L : E →L[𝕜] E' →L[𝕜] F) {f : G → E}
+    (hf : AEStronglyMeasurable f μ) {u : G × Ω → E'} (hu : AEStronglyMeasurable u (μ.prod P)) :
+    AEStronglyMeasurable (fun z => (f ⋆[L, μ] fun x => u (x, z.2)) z.1) (μ.prod P) :=
+  (L.aestronglyMeasurable_comp₂ hf.comp_snd hu.comp_sub_fst_prod).integral_prod_right'
+
+end Prod
 
 end MeasureTheory

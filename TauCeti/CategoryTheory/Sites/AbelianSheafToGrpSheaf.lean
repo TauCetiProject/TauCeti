@@ -145,6 +145,18 @@ end Pushforward
 
 namespace Sheaf
 
+/-- Inverting the group equivalence and passing to the additive group commutes with restriction. -/
+lemma map_abelianSheafToGrpSheafObjEquiv_symm_toAdd (F : Sheaf J AddCommGrpCat.{w})
+    {U V : Cᵒᵖ} (f : U ⟶ V)
+    (g : ((abelianSheafToGrpSheaf J).obj F).obj.obj U) :
+    F.obj.map f ((abelianSheafToGrpSheafObjEquiv F U).symm g).toAdd =
+      ((abelianSheafToGrpSheafObjEquiv F V).symm
+        (((abelianSheafToGrpSheaf J).obj F).obj.map f g)).toAdd := by
+  have h := abelianSheafToGrpSheaf_map_abelianSheafToGrpSheafObjEquiv F f
+    ((abelianSheafToGrpSheafObjEquiv F U).symm g)
+  rw [MulEquiv.apply_symm_apply] at h
+  rw [h, MulEquiv.symm_apply_apply, toAdd_ofAdd]
+
 /-- A global section of the sheaf of groups underlying an abelian sheaf `F` is compatible with the
 restriction maps of `F`. -/
 private lemma map_toAdd_symm_sections (F : Sheaf J AddCommGrpCat.{w})
@@ -152,10 +164,8 @@ private lemma map_toAdd_symm_sections (F : Sheaf J AddCommGrpCat.{w})
     (f : U ⟶ V) :
     F.obj.map f ((abelianSheafToGrpSheafObjEquiv F U).symm (s.val U)).toAdd =
       ((abelianSheafToGrpSheafObjEquiv F V).symm (s.val V)).toAdd := by
-  have h := abelianSheafToGrpSheaf_map_abelianSheafToGrpSheafObjEquiv F f
-    ((abelianSheafToGrpSheafObjEquiv F U).symm (s.val U))
-  rw [MulEquiv.apply_symm_apply] at h
-  rw [(s.property f).symm.trans h, MulEquiv.symm_apply_apply, toAdd_ofAdd]
+  rw [map_abelianSheafToGrpSheafObjEquiv_symm_toAdd]
+  exact congrArg (fun g ↦ ((abelianSheafToGrpSheafObjEquiv F V).symm g).toAdd) (s.property f)
 
 /-- Morphisms from the constant presheaf `ℤ` to an abelian sheaf `F` are the global sections of
 `F`, through the image of `1`. -/

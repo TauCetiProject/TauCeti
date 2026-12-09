@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Injective.Torsion
-public import TauCeti.Algebra.Module.Torsion.FreeQuotient
+public import TauCeti.Algebra.Module.Torsion.Free.Quotient
 public import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient
 import TauCeti.Algebra.Homology.Linear
 
@@ -27,8 +27,8 @@ For `V` injective and torsion-free as above, this file shows that it is bijectiv
 and, for `n = j + 1`, `Hⱼ(X; R)` are finitely generated
 (`TopCat.singularCohomologyTensorMap_bijective`). For `k = R = ℤ` and `V = ℝ` this is the classical
 identification `Hⁿ(X; ℤ) ⊗ ℝ = Hⁿ(X; ℝ)` of real cohomology computed from integral chains, through
-which integral classes are read in real cohomology. Its compatibility with cup products is not
-treated here.
+which integral classes are read in real cohomology. Its compatibility with cup products and cup
+pairings is in `TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.Cup`.
 
 **The proof.** Since `V` is injective, the Kronecker map identifies `Hⁿ(X; R, V)` with
 `Hom(Hₙ(X; R), V)` (`TopCat.singularKronecker_bijective`). On the other side:

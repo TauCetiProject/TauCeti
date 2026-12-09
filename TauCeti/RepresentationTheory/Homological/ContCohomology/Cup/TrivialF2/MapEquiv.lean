@@ -49,12 +49,6 @@ universe u v
 
 attribute [local instance] TopRep.distribMulAction
 
-/-- The trivial `𝔽₂` coefficients are a discrete module. -/
-local instance continuousSMul_trivialF2_cupMapEquiv (G : Type*) [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] :
-    ContinuousSMul G (trivialF2 G).V :=
-  (isSmoothDiscrete_trivialF2 G).continuousSMul
-
 variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
   {H : Type v} [Group H] [TopologicalSpace H] [IsTopologicalGroup H] [LocallyCompactSpace H]
 

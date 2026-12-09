@@ -17,6 +17,7 @@ import TauCeti.AlgebraicGeometry.Cohomology.ClosedImmersion.Tensor
 import TauCeti.AlgebraicGeometry.Cohomology.LongExactSequence
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.HigherCohomology
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.Vanishing
+import TauCeti.AlgebraicGeometry.Cohomology.PushforwardAcyclic.Tensor
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.Finite
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Presentation
@@ -33,10 +34,11 @@ Let `R` be a Noetherian commutative ring and `M` a finitely generated `R`-module
 1. **Serre's vanishing theorem**
    (`TauCeti.SymmetricAlgebra.exists_subsingleton_cohomology_tensor_twistingSheaf`): there exists
    `m₀ : ℤ` such that `H^q(P, F ⊗ 𝒪_P(m)) = 0` for all `m ≥ m₀` and all `q > 0`.
-2. **Closed subschemes**
+2. **Schemes finite over projective space**
    (`AlgebraicGeometry.Scheme.Hom.exists_subsingleton_cohomology_tensor_pullback_twistingSheaf`):
-   for any closed immersion `i : X ⟶ P` and any quasi-coherent `𝒪_X`-module `F` of finite type,
-   `H^q(X, F ⊗ i^* 𝒪_P(m)) = 0` for all sufficiently large `m` and all `q > 0`.
+   for any finite morphism `i : X ⟶ P`, for instance a closed immersion, and any quasi-coherent
+   `𝒪_X`-module `F` of finite type, `H^q(X, F ⊗ i^* 𝒪_P(m)) = 0` for all sufficiently large `m`
+   and all `q > 0`.
 
 ## Proof overview
 
@@ -59,7 +61,9 @@ forward along the closed immersion preserves coherence
 (`Scheme.Modules.isFinitePresentation_pushforward_of_isFinite`) and cohomology
 (`TauCeti.AlgebraicGeometry.cohomologyPushforwardIso`), and commutes with twisting by `𝒪(m)` via the
 projection formula (`Scheme.Hom.subsingleton_cohomology_tensor_pullback_iff_pushforward_tensor`) and
-pullback of twisting sheaves (`Proj.isIso_pullbackTwistingSheafMap`).
+pullback of twisting sheaves (`Proj.isIso_pullbackTwistingSheafMap`). The same argument applies
+to a finite morphism `i : X ⟶ P`, using the affine projection-formula comparison
+`Scheme.Hom.subsingleton_cohomology_tensor_pullback_iff_pushforward_tensor_of_isAffineHom`.
 
 ## References
 
@@ -226,13 +230,14 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 variable {R M : Type u} [CommRing R] [AddCommMonoid M] [Module R M]
 
-/-- **Serre's vanishing theorem for closed subschemes of projective space.** Let `R` be a
-Noetherian ring, `M` a finitely generated `R`-module, and `i : X ⟶ Proj (Sym_R M)` a closed
-immersion. For every quasi-coherent `𝒪_X`-module `F` of finite type, there exists `m₀ : ℤ` such
-that `H^q(X, F ⊗ i^* 𝒪(m)) = 0` for all `m ≥ m₀` and all `q > 0`. -/
+/-- **Serre's vanishing theorem for schemes finite over projective space.** Let `R` be a
+Noetherian ring, `M` a finitely generated `R`-module, and `i : X ⟶ Proj (Sym_R M)` a finite
+morphism, for instance a closed immersion. For every quasi-coherent `𝒪_X`-module `F` of finite
+type, there exists `m₀ : ℤ` such that `H^q(X, F ⊗ i^* 𝒪(m)) = 0` for all `m ≥ m₀` and all
+`q > 0`. -/
 theorem exists_subsingleton_cohomology_tensor_pullback_twistingSheaf [IsNoetherianRing R]
     [Module.Finite R M] {X : Scheme.{u}}
-    (i : X ⟶ Proj (TauCeti.SymmetricAlgebra.homogeneousSubmodule R M)) [IsClosedImmersion i]
+    (i : X ⟶ Proj (TauCeti.SymmetricAlgebra.homogeneousSubmodule R M)) [IsFinite i]
     (F : X.Modules) [F.IsQuasicoherent] [F.IsFiniteType] :
     ∃ m₀ : ℤ, ∀ m ≥ m₀, ∀ q > 0,
       Subsingleton (Cohomology
@@ -245,7 +250,7 @@ theorem exists_subsingleton_cohomology_tensor_pullback_twistingSheaf [IsNoetheri
     TauCeti.SymmetricAlgebra.exists_subsingleton_cohomology_tensor_twistingSheaf
       ((pushforward i).obj F)
   refine ⟨m₀, fun m hm q hq ↦ ?_⟩
-  exact (i.subsingleton_cohomology_tensor_pullback_iff_pushforward_tensor F
+  exact (i.subsingleton_cohomology_tensor_pullback_iff_pushforward_tensor_of_isAffineHom F
     (Proj.twistingSheaf 𝒜 m) (Iso.refl _) q).mpr (hm₀ m hm q hq)
 
 end AlgebraicGeometry.Scheme.Hom

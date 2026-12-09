@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisAction
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Congruence
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Relative
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compatibility
+import TauCeti.Analysis.RCLike.Basic
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Ideles.Hilbert90
 import TauCeti.NumberTheory.NumberField.CMField.IntegralNormOne
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
@@ -36,7 +37,8 @@ Since the relative norm preserves the idele norm, the ideles of this kernel have
 For a CM field `L`, the finite part of the norm `N_{L/L⁺}(y)` of an idele `y`, read in `L`, is
 `y_f · conj y_f`
 (`NumberField.IdeleGroup.coe_toFiniteIdele_ideleExtension_ideleNormMap`), where `conj` is the star
-structure on the finite adeles.
+structure on the finite adeles. Conjugating an idele conjugates its finite part
+(`TauCeti.GlobalNumberFields.toFiniteIdele_complexConj_smul`).
 
 The applications are those of `New.divStar_surjective`,
 `New.exists_snd_div_divStar_finIdeleIncl_eq_one` and `New.AutChar.baseChange_injective` in
@@ -48,6 +50,7 @@ statement that norm-one ideles have module `1` is `New.ideleAbs_eq_one_of_mem_un
 public section
 
 open IsDedekindDomain NumberField NumberField.IsCMField
+  NumberField.InfinitePlace NumberField.InfinitePlace.Completion
 open scoped AdeleGaloisAction
 
 namespace TauCeti.GlobalNumberFields
@@ -127,6 +130,16 @@ theorem _root_.NumberField.IdeleGroup.coe_toFiniteIdele_ideleExtension_ideleNorm
     toFiniteIdele_smul, Units.val_mul, Units.coe_map]
   simp [finiteAdeleGaloisAction_apply, ← finiteAdeleConj_def]
 
+/-- The finite part of the conjugate of an idele of a CM field is the conjugate of its finite
+part. -/
+@[simp]
+theorem toFiniteIdele_complexConj_smul {L : Type*} [Field L] [NumberField L] [IsCMField L]
+    (x : IdeleGroup (𝓞 L) L) :
+    IdeleGroup.toFiniteIdele (𝓞 L) L (complexConj L • x) =
+      star (IdeleGroup.toFiniteIdele (𝓞 L) L x) := by
+  ext1
+  simp [toFiniteIdele_smul, finiteAdeleGaloisAction_apply, ← finiteAdeleConj_def]
+
 /-- Division by the complex conjugate, as a continuous homomorphism from the ideles of a CM
 field to the adelic points of its norm-one torus. -/
 noncomputable def ideleDivConj :
@@ -141,6 +154,27 @@ noncomputable def ideleDivConj :
 theorem coe_ideleDivConj_apply (y : IdeleGroup (𝓞 E) E) :
     (ideleDivConj y : IdeleGroup (𝓞 E) E) = y / (complexConj E • y) :=
   (complexConj E).coe_normOneIdeleDivSmul_apply y
+
+/-- The conjugate of an idele has the conjugate complex coordinate at each infinite place. -/
+theorem _root_.NumberField.InfinitePlace.extensionEmbedding_ideleInfiniteCoord_complexConj_smul
+    {L : Type*} [Field L] [NumberField L] [IsCMField L] (w : InfinitePlace L)
+    (y : IdeleGroup (𝓞 L) L) :
+    extensionEmbedding w (w.ideleInfiniteCoord (complexConj L • y) : w.Completion) =
+      (starRingEnd ℂ) (extensionEmbedding w (w.ideleInfiniteCoord y : w.Completion)) := by
+  simp only [coe_ideleInfiniteCoord, coe_idele_smul, adeleGaloisAction_fst]
+  rw [infiniteAdeleGaloisAction_apply, ← infiniteAdeleConj_def, infiniteAdeleConj_apply]
+  exact InfiniteAdeleRing.extensionEmbedding_star_apply _ w
+
+/-- At a complex place, division by conjugation squares the unit-modulus part of the idele
+coordinate. The complex coordinate is oriented by the place's chosen embedding. -/
+theorem _root_.NumberField.InfinitePlace.extensionEmbedding_ideleInfiniteCoord_ideleDivConj
+    (w : InfinitePlace E) (y : IdeleGroup (𝓞 E) E) :
+    extensionEmbedding w (w.ideleInfiniteCoord (ideleDivConj y).val : w.Completion) =
+      (extensionEmbedding w (w.ideleInfiniteCoord y : w.Completion) /
+        ‖extensionEmbedding w (w.ideleInfiniteCoord y : w.Completion)‖) ^ 2 := by
+  rw [coe_ideleDivConj_apply, map_div, Units.val_div_eq_div_val, map_div₀,
+    w.extensionEmbedding_ideleInfiniteCoord_complexConj_smul]
+  exact RCLike.div_conj_eq_div_norm_sq _
 
 /-- Every adelic point of the CM norm-one torus is a quotient by complex conjugation. -/
 theorem ideleDivConj_surjective : Function.Surjective (ideleDivConj (E := E)) := by

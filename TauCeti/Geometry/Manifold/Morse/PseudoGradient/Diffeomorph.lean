@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Diffeomorph
 public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Local.Basic
 import TauCeti.Geometry.Manifold.Flow.Diffeomorph
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 
 /-!
 # Pseudo-gradient flows under diffeomorphisms
@@ -75,14 +76,14 @@ theorem mpullback [CompleteSpace E] (hX' : IsAdaptedPseudoGradient f' X')
   contMDiff := hX'.contMDiff.mpullback_vectorField σ.contMDiff
     (fun _ ↦ σ.isInvertible_mfderiv (by simp)) le_rfl
   mvfderiv_apply_lt_zero x hx := by
-    rw [σ.mvfderiv_comp_diffeomorph (by simp), ContinuousLinearMap.comp_apply,
+    rw [(σ.isLocalDiffeomorph x).mvfderiv_comp (by simp), ContinuousLinearMap.comp_apply,
       σ.mfderiv_apply_mpullback (by simp)]
     refine hX'.mvfderiv_apply_lt_zero (σ x) fun h ↦ hx ?_
-    rw [σ.mfderiv_comp_diffeomorph (by simp), h, ContinuousLinearMap.zero_comp]
+    rw [(σ.isLocalDiffeomorph x).mfderiv_comp (by simp), h, ContinuousLinearMap.zero_comp]
   exists_morseChart x hx := by
     -- `σ x` is a critical point of `f'`, since `dσ` is surjective.
     have hx' : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f' (σ x) = 0 := by
-      rw [σ.mfderiv_comp_diffeomorph (by simp)] at hx
+      rw [(σ.isLocalDiffeomorph x).mfderiv_comp (by simp)] at hx
       exact ContinuousLinearMap.ext fun v ↦ by
         obtain ⟨w, rfl⟩ := (σ.isInvertible_mfderiv (x := x) (by simp)).surjective v
         exact congr($hx w)

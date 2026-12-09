@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Distribution.WaveFrontSet.Pullback.SmoothMap
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Product
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Product.Cone
 public import TauCeti.Analysis.Distribution.WaveFrontSet.TensorProduct
+import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 import TauCeti.Analysis.Distribution.TestFunction.Prod
 import TauCeti.Analysis.Distribution.TestFunction.Schwartz
 import TauCeti.Analysis.Distribution.WaveFrontSet.Sobolev.Tempered
@@ -392,7 +393,7 @@ theorem pullback_diagonal_transportCLM_tensorProduct_eq_product
   obtain ⟨χ, -, hχψ, hχU⟩ := exists_cutoff_tsupport_subset ψ.hasCompactSupport.isCompact
     (hU'.inter Ω.isOpen) (subset_inter hψ ψ.tsupport_subset) inter_subset_right
   have hχc : tsupport (postcompCLM (𝕜 := ℝ) ofRealCLM χ) ⊆ tsupport χ :=
-    tsupport_comp_subset (g := ofRealCLM) (by simp) χ
+    tsupport_postcompCLM_subset _ χ
   have hχB (x : E) (hx : x ∈ tsupport (postcompCLM (𝕜 := ℝ) ofRealCLM χ)) : x ∈ B₁ ∩ B₂ :=
     interior_subset (hχU (hχc hx)).1.2
   obtain ⟨κ, hκ, -⟩ := hprod _ _ (fun x hx ↦ (hχB x hx).1) fun x hx ↦ (hχB x hx).2

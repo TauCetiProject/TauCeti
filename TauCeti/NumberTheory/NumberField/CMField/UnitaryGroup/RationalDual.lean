@@ -63,7 +63,8 @@ theorem one_le_mul_norm_traceCoords_sq_of_mem_dual
     1 ≤ (N : ℝ) * ‖W.traceCoords x‖ ^ 2 := by
   have htrace : ∀ y ∈ W.lattice, Algebra.trace ℚ E (W.gramForm x y) ∈ (algebraMap ℤ ℚ).range := by
     intro y hy
-    have hd := (W.traceCoords_mem_dual_iff _ x).mp hx
+    have hd := (W.signedTraceCoords_mem_dual_iff (W.lattice.restrictScalars ℤ) x).mp
+      (by simpa only [signedTraceCoords_one] using hx)
     rw [LinearMap.BilinForm.mem_dualSubmodule] at hd
     exact Submodule.mem_one.mp (by simpa only [W.gramForm_apply, W.traceForm_apply] using hd y hy)
   have hNat : ((complexConj E).restrictScalars ℚ).toRingHom (N : E) ∈
@@ -72,25 +73,7 @@ theorem one_le_mul_norm_traceCoords_sq_of_mem_dual
   have hd : (N : E) • x ∈ W.gramDual W.lattice := by
     rw [gramDual_def]
     exact W.gramForm.smul_mem_dualSubmodule_of_forall_trace_mem htrace hNat
-  let e (y : ι → E) : ι → 𝔸ᶠ[E] := algebraMap E 𝔸ᶠ[E] ∘ y
-  let O := FiniteAdeleRing.integralAdeles (𝓞 E) E
-  have hNx : (N : E) • x ∈ W.lattice := by
-    refine (W.mem_finiteLattice_one_iff _).mp <|
-      (W.mem_finiteLattice_iff_finiteForm 1 (e ((N : E) • x))).mpr fun z hz ↦ ?_
-    rw [← W.star_finiteForm, star_mem_integralAdeles_iff]
-    -- A nonintegral pairing on the finite lattice would yield one at a rational point.
-    by_contra hn
-    have hopen : IsOpen {z | W.finiteForm (e ((N : E) • x)) z ∉ O} :=
-      ((FiniteAdeleRing.isClosed_integralAdeles (𝓞 E) E).preimage
-        (W.continuous_finiteForm _)).isOpen_compl
-    have he : DenseRange e :=
-      DenseRange.piMap fun _ : ι ↦ FiniteAdeleRing.denseRange_algebraMap (𝓞 E) E
-    obtain ⟨y, hy, hbad⟩ := he.exists_mem_open ((W.isOpen_finiteLattice 1).inter hopen)
-      ⟨z, hz, hn⟩
-    have hy' := (W.mem_finiteLattice_one_iff y).mp hy
-    simp only [Set.mem_ofPred_eq, e, O, W.finiteForm_algebraMap, ← W.gramForm_apply,
-      FiniteAdeleRing.algebraMap_mem_integralAdeles_iff] at hbad
-    exact hbad ((W.mem_gramDual_iff _ _).mp hd y hy')
+  have hNx : (N : E) • x ∈ W.lattice := W.gramDual_lattice_le hd
   obtain ⟨k, hk⟩ := ZLattice.mem_dual.mp hx (W.traceCoords ((N : E) • x))
     (Submodule.mem_map_of_mem hNx)
   have heq : ⟪W.traceCoords x, W.traceCoords ((N : E) • x)⟫ =
@@ -118,7 +101,7 @@ theorem finrank_mul_discr_sq_mul_relIndex_rpow_neg_inv_le_norm_sq_of_mem_dual
     (Module.finrank ℚ E : ℝ) * ((NumberField.discr E).natAbs ^ 2 *
         (L.toAddSubgroup.relIndex (V.gramDual L).toAddSubgroup) : ℝ) ^
       (-(Module.finrank ℚ E : ℝ)⁻¹) ≤ ‖u‖ ^ 2 := by
-  rw [V.dual_map_traceCoords (L.restrictScalars ℤ) hL] at hu
+  rw [V.dual_map_traceCoords (L.restrictScalars ℤ) hL, signedTraceCoords_one] at hu
   obtain ⟨x, hx, rfl⟩ := Submodule.mem_map.mp hu
   have hx₀ : x ≠ 0 := by
     rintro rfl
@@ -174,5 +157,14 @@ theorem relIndex_gramDual_ne_zero (V : FramedHermitianSpace E (1 : ι → ℤˣ)
   have hle : ((V.gramDual L).restrictScalars ℤ).toAddSubgroup ≤ D.toAddSubgroup :=
     Submodule.toAddSubgroup_mono (V.gramDual_le_traceForm_dualSubmodule L)
   exact mt (AddSubgroup.relIndex_eq_zero_of_le_right hle) hidx
+
+/-- For a full lattice `L`, the discriminant-index quantity `|disc E|² * [Lᵛ : L ∩ Lᵛ]`
+is positive: the discriminant is nonzero and the dual index is finite and nonzero. -/
+theorem discr_sq_mul_relIndex_gramDual_pos (V : FramedHermitianSpace E (1 : ι → ℤˣ))
+    (L : Submodule (𝓞 E) (ι → E)) [(L.restrictScalars ℤ).IsFullLattice ℚ] :
+    (0 : ℝ) < (discr E).natAbs ^ 2 *
+      L.toAddSubgroup.relIndex (V.gramDual L).toAddSubgroup :=
+  mul_pos (pow_pos (Nat.cast_pos.mpr (Int.natAbs_pos.mpr (discr_ne_zero E))) _)
+    (Nat.cast_pos.mpr (V.relIndex_gramDual_ne_zero L).bot_lt)
 
 end TauCeti.FramedHermitianSpace

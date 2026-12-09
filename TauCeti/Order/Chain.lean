@@ -21,10 +21,13 @@ For these extremum results (`IsChain.exists_isGreatest`, `IsChain.exists_isLeast
 `Finset.exists_max_image_of_forall_comparable`) the order is an arbitrary reflexive transitive `≤`
 rather than a `Preorder`, matching the level of `Set.Finite.exists_maximal` and
 `Set.Finite.exists_minimal`, so they also apply to a relation carrying no `Preorder` instance.
-Every preorder supplies both instances.
+Every preorder supplies both instances. `Finset.exists_forall_of_isChain` states the greatest
+element for a reflexive transitive relation `r` written as such, for relations that are not the
+`≤` of their type.
 
-The file also records that a function strictly monotone on a chain is injective on it; this
-lemma assumes a partial order on the domain.
+The file also records that a function strictly monotone on a chain is injective on it and reflects
+the order on it; these lemmas assume a partial order on the domain. Finally, monotone Boolean
+functions on a finite chain are compared by the number of elements where they are false.
 
 ## Main results
 
@@ -32,6 +35,11 @@ lemma assumes a partial order on the domain.
 * `IsChain.exists_isLeast`: a nonempty finite chain has a least element.
 * `IsChain.decidableFinset`: being a chain for a decidable relation is decidable on finite sets.
 * `IsChain.injOn_of_strictMonoOn`: a strictly monotone function is injective on a chain.
+* `IsChain.le_iff_le_of_strictMonoOn`: a strictly monotone function reflects the order on a chain.
+* `IsChain.card_filter_eq_false_lt`: if the monotone Boolean function `f` is false and `g` is true
+  at some element of a finite chain, then `g` is false at fewer elements of the chain than `f`.
+* `Finset.exists_forall_of_isChain`: a nonempty finite set that is a chain for a reflexive
+  transitive relation `r` has an element above all its elements for `r`.
 * `Finset.exists_max_image_of_forall_comparable`: a nonempty finite set on which a function to a
   reflexive transitive order takes pairwise comparable values has a point where the value is
   greatest.
@@ -70,7 +78,41 @@ theorem IsChain.injOn_of_strictMonoOn {α β : Type*} [PartialOrder α] [Preorde
   · exact h.eq_of_not_lt fun h' ↦ (hf hx hy h').ne hxy
   · exact (h.eq_of_not_lt fun h' ↦ (hf hy hx h').ne hxy.symm).symm
 
+/-- On a chain, a strictly monotone function reflects the order: two elements of the chain compare
+as their values do. -/
+theorem IsChain.le_iff_le_of_strictMonoOn {α β : Type*} [PartialOrder α] [Preorder β]
+    {s : Set α} {f : α → β} (hs : IsChain (· ≤ ·) s) (hf : StrictMonoOn f s) {x y : α}
+    (hx : x ∈ s) (hy : y ∈ s) : x ≤ y ↔ f x ≤ f y := by
+  refine ⟨hf.monotoneOn hx hy, fun h ↦ ?_⟩
+  rcases hs.total hx hy with hxy | hyx
+  · exact hxy
+  · rcases hyx.lt_or_eq with hyx | rfl
+    · exact absurd h (hf hy hx hyx).not_ge
+    · exact le_rfl
+
+open Finset in
+/-- On a finite chain `c`, if `f` is false and `g` is true at some element, then the monotone
+function `g` is false at fewer elements of `c` than the monotone function `f`. -/
+theorem IsChain.card_filter_eq_false_lt {α : Type*} [Preorder α] {c : Finset α}
+    (hc : IsChain (· ≤ ·) (c : Set α)) {f g : α → Bool} (hf : Monotone f) (hg : Monotone g)
+    {x : α} (hx : x ∈ c) (hfx : f x = false) (hgx : g x = true) :
+    #{y ∈ c | g y = false} < #{y ∈ c | f y = false} := by
+  refine card_lt_card ⟨fun y hy ↦ ?_, fun h ↦ ?_⟩
+  · rw [mem_filter] at hy ⊢
+    refine ⟨hy.1, ?_⟩
+    rcases hc.total hy.1 hx with hyx | hxy
+    · simpa [hfx] using Bool.le_iff_imp.1 (hf hyx)
+    · simpa [hy.2] using Bool.le_iff_imp.1 (hg hxy) hgx
+  · simpa [hgx] using (mem_filter.1 (h (mem_filter.2 ⟨hx, hfx⟩))).2
+
 namespace Finset
+
+/-- A nonempty finite set that is a chain for a reflexive transitive relation `r` has an element
+`a` with `r b a` for all of its elements `b`. -/
+theorem exists_forall_of_isChain {α : Type*} {r : α → α → Prop} [Std.Refl r] [IsTrans α r]
+    {s : Finset α} (hs : IsChain r (s : Set α)) (hne : s.Nonempty) : ∃ a ∈ s, ∀ b ∈ s, r b a :=
+  letI : LE α := ⟨r⟩
+  (hs.exists_isGreatest s.finite_toSet hne).imp fun _ ha => ⟨ha.1, fun _ hb => ha.2 hb⟩
 
 /-- On a nonempty finite set on which the values of `C` are pairwise comparable, some point has the
 greatest value. -/

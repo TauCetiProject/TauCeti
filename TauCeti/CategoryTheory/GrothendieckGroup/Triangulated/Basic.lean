@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.GrothendieckGroup.Split
-public import Mathlib.Algebra.Ring.NegOnePow
 public import Mathlib.CategoryTheory.Triangulated.Adjunction
 public import TauCeti.CategoryTheory.Triangulated.FullSubcategory
 
@@ -37,7 +36,8 @@ The biproduct triangles are distinguished, so the class map is additive on bipro
   distinguished triangles.
 * `TauCeti.TriangulatedK0 C`: triangulated `K₀`, with class map `TauCeti.TriangulatedK0.of`.
 * `TauCeti.TriangulatedK0.AdditiveInvariant C G`: an isomorphism-invariant, triangle-additive
-  function on objects, and `TauCeti.TriangulatedK0.lift` the homomorphism it induces.
+  function on objects, and `TauCeti.TriangulatedK0.lift` the bijection between such invariants and
+  homomorphisms out of `K₀`.
 * `TauCeti.TriangulatedK0.map` and `TauCeti.TriangulatedK0.mapEquiv`: functoriality for
   triangulated functors and invariance under triangulated equivalences.
 * `TauCeti.TriangulatedK0.BiadditiveInvariant C D G`: a function on pairs of objects which is
@@ -64,7 +64,7 @@ The biproduct triangles are distinguished, so the class map is additive on bipro
 * `TauCeti.TriangulatedK0.of_surjective`: every element of triangulated `K₀` is the class of a
   single object, with `TauCeti.TriangulatedK0.mem_range_map_iff` and
   `TauCeti.TriangulatedK0.mem_range_map_ι_iff` characterizing the ranges of `map F` and `map P.ι`.
-* `TauCeti.TriangulatedK0.liftEquiv`: the universal property. Triangle-additive invariants with
+* `TauCeti.TriangulatedK0.lift`: the universal property. Triangle-additive invariants with
   values in `G` correspond bijectively to homomorphisms `TriangulatedK0 C →+ G`.
 * `TauCeti.TriangulatedK0.BiadditiveInvariant.bilift_of_of` and
   `TauCeti.TriangulatedK0.BiadditiveInvariant.bilift_unique`: the two-variable universal property,
@@ -276,7 +276,7 @@ variable (C) in
 /-- An additive invariant for triangulated `K₀`: a function on objects of `C` additive on the
 distinguished triangles. It is then constant on isomorphism classes
 (`TauCeti.TriangulatedK0.AdditiveInvariant.map_iso`). These are exactly the data that factor
-through `TauCeti.TriangulatedK0 C`; see `TauCeti.TriangulatedK0.liftEquiv`. -/
+through `TauCeti.TriangulatedK0 C`; see `TauCeti.TriangulatedK0.lift`. -/
 @[ext]
 structure AdditiveInvariant (G : Type*) [AddCommGroup G] where
   /-- The value of the invariant on an object. -/
@@ -306,9 +306,15 @@ private def AdditiveInvariant.toPresented (a : AdditiveInvariant C G) :
       freeLift_freeOf a.map_iso, freeLift_freeOf a.map_iso]
     exact a.map_distTriang hT
 
-/-- The homomorphism out of triangulated `K₀` induced by a triangle-additive invariant. -/
-noncomputable def lift (a : AdditiveInvariant C G) : TriangulatedK0 C →+ G :=
-  PresentedK0.lift a.toPresented
+/-- **The universal property of triangulated `K₀`**: triangle-additive invariants with values in
+`G` correspond bijectively to additive homomorphisms `TriangulatedK0 C →+ G`. -/
+noncomputable def lift : AdditiveInvariant C G ≃ (TriangulatedK0 C →+ G) where
+  toFun a := PresentedK0.lift a.toPresented
+  invFun f :=
+    { obj := fun X => f (of X)
+      map_distTriang := fun _ hT => by rw [of_distTriang hT, map_add] }
+  left_inv a := by ext X; exact PresentedK0.lift_of a.toPresented X
+  right_inv f := hom_ext fun X => PresentedK0.lift_of _ X
 
 @[simp]
 lemma lift_of (a : AdditiveInvariant C G) (X : C) : lift a (of X) = a.obj X :=
@@ -320,22 +326,9 @@ theorem lift_unique (a : AdditiveInvariant C G) (f : TriangulatedK0 C →+ G)
     (hf : ∀ X : C, f (of X) = a.obj X) : f = lift a :=
   hom_ext fun X => by rw [hf, lift_of]
 
-/-- **The universal property of triangulated `K₀`**: triangle-additive invariants with values in
-`G` correspond bijectively to additive homomorphisms `TriangulatedK0 C →+ G`. -/
-noncomputable def liftEquiv : AdditiveInvariant C G ≃ (TriangulatedK0 C →+ G) where
-  toFun := lift
-  invFun f :=
-    { obj := fun X => f (of X)
-      map_distTriang := fun _ hT => by rw [of_distTriang hT, map_add] }
-  left_inv a := by ext X; exact lift_of a X
-  right_inv f := (lift_unique _ f fun _ => rfl).symm
-
 @[simp]
-lemma liftEquiv_apply (a : AdditiveInvariant C G) : liftEquiv a = lift a := (rfl)
-
-@[simp]
-lemma liftEquiv_symm_apply_obj (f : TriangulatedK0 C →+ G) (X : C) :
-    ((liftEquiv (C := C) (G := G)).symm f).obj X = f (of X) := (rfl)
+lemma lift_symm_apply_obj (f : TriangulatedK0 C →+ G) (X : C) :
+    ((lift (C := C) (G := G)).symm f).obj X = f (of X) := (rfl)
 
 section Functoriality
 
@@ -450,39 +443,38 @@ namespace BiadditiveInvariant
 
 variable (a : BiadditiveInvariant C D G)
 
-/-- The invariant with its first argument fixed. -/
-private def rightInvariant (X : C) : AdditiveInvariant D G where
-  obj := a.obj X
-  map_distTriang _ hT := a.map_distTriang₂ X hT
-
-omit [EssentiallySmall.{w} C] [EssentiallySmall.{w'} D] in
-private lemma rightInvariant_obj (X : C) : (a.rightInvariant X).obj = a.obj X := (rfl)
-
-/-- The one-sided descents in the second variable, as a triangle-additive invariant of the first
-variable with values in the homomorphisms out of `TriangulatedK0 D`. -/
-private noncomputable def leftInvariant : AdditiveInvariant C (TriangulatedK0 D →+ G) where
-  obj X := lift (a.rightInvariant X)
-  map_distTriang _ hT := hom_ext fun Y => by
-    simpa only [AddMonoidHom.add_apply, lift_of, rightInvariant_obj] using a.map_distTriang₁ hT Y
-
-omit [EssentiallySmall.{w} C] in
-private lemma leftInvariant_obj (X : C) : a.leftInvariant.obj X = lift (a.rightInvariant X) :=
-  (rfl)
+/-- Regard a triangle-additive invariant in two variables as an invariant for the two
+`triangulatedRelations` presentations. -/
+private def toPresented :
+    PresentedK0.BiadditiveInvariant (triangulatedRelations C) (triangulatedRelations D) G :=
+  let left (Y : D) : AdditiveInvariant C G :=
+    { obj := fun X => a.obj X Y
+      map_distTriang _ hT := a.map_distTriang₁ hT Y }
+  let right (X : C) : AdditiveInvariant D G :=
+    { obj := a.obj X
+      map_distTriang _ hT := a.map_distTriang₂ X hT }
+  { obj := a.obj
+    map_iso₁ := fun {_ _} e Y => (left Y).map_iso e
+    map_iso₂ := fun X {_ _} e => (right X).map_iso e
+    map_rel₁ := fun r hr Y => (left Y).toPresented.map_rel r hr
+    map_rel₂ := fun X => (right X).toPresented.map_rel }
 
 /-- Descend a biadditive invariant through both triangulated Grothendieck groups. -/
 noncomputable def bilift : TriangulatedK0 C →+ TriangulatedK0 D →+ G :=
-  lift a.leftInvariant
+  a.toPresented.bilift
 
 /-- The two-variable descent evaluates on object classes as the original invariant. -/
 @[simp]
 lemma bilift_of_of (X : C) (Y : D) : a.bilift (of X) (of Y) = a.obj X Y := by
-  rw [bilift, lift_of, leftInvariant_obj, lift_of, rightInvariant_obj]
+  rw [bilift]
+  exact a.toPresented.bilift_of_of X Y
 
 /-- The two-variable descent is the unique biadditive map with the prescribed values on pairs of
 object classes. -/
 theorem bilift_unique (b : TriangulatedK0 C →+ TriangulatedK0 D →+ G)
-    (hb : ∀ (X : C) (Y : D), b (of X) (of Y) = a.obj X Y) : b = a.bilift :=
-  hom_ext fun X => hom_ext fun Y => by rw [hb, bilift_of_of]
+    (hb : ∀ (X : C) (Y : D), b (of X) (of Y) = a.obj X Y) : b = a.bilift := by
+  rw [bilift]
+  exact a.toPresented.bilift_unique b hb
 
 end BiadditiveInvariant
 
