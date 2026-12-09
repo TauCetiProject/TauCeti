@@ -292,10 +292,11 @@ theorem algebraMap_projectiveTrace_eq_finsum [Etale R S] (Ω : Type*) [Field Ω]
     [Algebra R Ω] (s : S) :
     algebraMap R Ω (projectiveTrace R S s) = ∑ᶠ σ : S →ₐ[R] Ω, σ s := by
   -- Base change to `Ω`, where `Ω ⊗[R] S` is finite étale over the field `Ω`.
-  rw [← one_mul (algebraMap R Ω _), ← projectiveTrace_tmul, projectiveTrace_eq_trace,
-    ← Algebra.algebraMap_self_apply (R := Ω) (trace _ _ _),
-    TauCeti.Algebra.Etale.algebraMap_trace_eq_finsum Ω,
-    ← finsum_comp_equiv (AlgHom.liftEquiv R Ω S Ω)]
+  have h : algebraMap R Ω (projectiveTrace R S s) = trace Ω (Ω ⊗[R] S) (1 ⊗ₜ s) := by
+    simpa [projectiveTrace_eq_trace] using (projectiveTrace_tmul (R := R) Ω 1 s).symm
+  have hsum := TauCeti.Algebra.Etale.algebraMap_trace_eq_finsum (K := Ω) Ω (1 ⊗ₜ[R] s : Ω ⊗[R] S)
+  rw [Algebra.algebraMap_self_apply] at hsum
+  rw [h, hsum, ← finsum_comp_equiv (AlgHom.liftEquiv R Ω S Ω)]
   simp
 
 end CommRing
