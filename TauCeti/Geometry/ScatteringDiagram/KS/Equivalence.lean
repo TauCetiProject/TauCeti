@@ -6,16 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.ScatteringDiagram.KS.Path
-import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Perturbation
 import TauCeti.Geometry.ScatteringDiagram.Path.Perturbation
 
 /-!
 # Equivalence of finite Kontsevich–Soibelman complexes
 
 Equivalence compares products on the same vertex list, admissible separately for each
-complex. Inserting a third complex as an intermediate test is justified by perturbing
-the vertices while preserving the original two crossing words. Single admissible
-segments suffice to test equivalence, and truncation preserves it.
+complex. At a common cutoff the relation is transitive even when the wall families
+differ: perturb the vertices to be admissible for all three complexes while preserving
+the original two crossing words. Single admissible segments suffice to test equivalence.
+Equivalent complexes remain equivalent after projecting their labels to a common lower
+cutoff.
 
 Adapted from `Mei/Geometry/ScatteringDiagram/Equivalence.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
@@ -39,20 +40,6 @@ variable {N V R L : Type*} [AddCommGroup N] [DecidableEq N]
   {C E F : FinitePolyhedralComplex h} {k l : ℕ}
   {D : KSComplex s d ℒ C k} {D' : KSComplex s d ℒ E k} {D'' : KSComplex s d ℒ F k}
 
-/-- Sufficiently small changes to the vertices preserve the finite KS product if the new
-vertex list is also admissible. -/
-theorem exists_pos_pathProduct_eq_of_forall₂_dist_lt (D : KSComplex s d ℒ C k)
-    {x y : WallComplement (fun P : C.walls => (P : Set V))} (p : AdmissiblePLPath x y) :
-    ∃ ε > 0, ∀ {x' y' : WallComplement (fun P : C.walls => (P : Set V))}
-      (q : AdmissiblePLPath x' y'),
-      List.Forall₂ (fun a b => dist a b < ε) (p.vertices.map WallComplement.val)
-        (q.vertices.map WallComplement.val) → D.pathProduct q = D.pathProduct p := by
-  let := h.finiteDimensional
-  obtain ⟨ε, hε, hq⟩ := p.exists_pos_signedCrossingEvents_eq_of_forall₂_dist_lt
-    C.isClosed_wall (fun P => s.normal (D.degree P)) (fun P => (D.ker_normal P).le)
-  refine ⟨ε, hε, fun q hdist => ?_⟩
-  simp only [pathProduct_def, Quiver.Path.crossingWord_eq_prod_signedCrossingEvents, hq q hdist]
-
 /-- Two complexes are equivalent if their products agree on all common admissible
 vertex lists. Each complex tests admissibility in its own wall family. -/
 def Equivalent (D : KSComplex s d ℒ C k) (D' : KSComplex s d ℒ E k) : Prop :=
@@ -61,15 +48,6 @@ def Equivalent (D : KSComplex s d ℒ C k) (D' : KSComplex s d ℒ E k) : Prop :
     (p : AdmissiblePLPath x y) (q : AdmissiblePLPath x' y'),
     p.vertices.map WallComplement.val = q.vertices.map WallComplement.val →
       D.pathProduct p = D'.pathProduct q
-
-/-- Equivalence can be proved by comparing products on all matching vertex lists. -/
-theorem equivalent_iff : D.Equivalent D' ↔
-    ∀ ⦃x y : WallComplement (fun P : C.walls => (P : Set V))⦄
-      ⦃x' y' : WallComplement (fun P : E.walls => (P : Set V))⦄
-      (p : AdmissiblePLPath x y) (q : AdmissiblePLPath x' y'),
-      p.vertices.map WallComplement.val = q.vertices.map WallComplement.val →
-        D.pathProduct p = D'.pathProduct q :=
-  (Iff.rfl)
 
 /-- Equivalent complexes give the same product on paths with matching vertices. -/
 theorem Equivalent.pathProduct_eq (he : D.Equivalent D')
@@ -103,16 +81,22 @@ theorem Equivalent.trans (h₁ : D.Equivalent D') (h₂ : D'.Equivalent D'') :
   let A : Fin 3 → FinitePolyhedralComplex h := ![C, E, F]
   obtain ⟨ε, hε, hp⟩ := D.exists_pos_pathProduct_eq_of_forall₂_dist_lt p
   obtain ⟨η, hη, hq⟩ := D''.exists_pos_pathProduct_eq_of_forall₂_dist_lt q
-  obtain ⟨_, _, hv, hr⟩ := WallComplement.exists_admissibleChains_forall₂_dist_lt
+  obtain ⟨n, v, hv, hr⟩ := WallComplement.exists_admissibleChains_forall₂_dist_lt
     (fun j (P : (A j).walls) => (P : Set V))
     (fun j P => (A j).isConvexPolyhedron
       (FinitePolyhedralComplex.mem_cellsOfCodimension.mp P.property).1)
     (fun _ P => (FinitePolyhedralComplex.mem_cellsOfCodimension.mp P.property).2)
     (l := p.vertices.map WallComplement.val) (by simpa using p.vertices_ne_nil)
     (lt_min hε hη)
-  obtain ⟨_, _, r₀, hv₀⟩ := WallComplement.exists_path_of_mem_admissibleChains (hv 0)
-  obtain ⟨_, _, r₁, hv₁⟩ := WallComplement.exists_path_of_mem_admissibleChains (hv 1)
-  obtain ⟨_, _, r₂, hv₂⟩ := WallComplement.exists_path_of_mem_admissibleChains (hv 2)
+  have hvC : v ∈ admissibleChains (fun P : C.walls => (P : Set V)) n := by
+    simpa [A] using hv 0
+  have hvE : v ∈ admissibleChains (fun P : E.walls => (P : Set V)) n := by
+    simpa [A] using hv 1
+  have hvF : v ∈ admissibleChains (fun P : F.walls => (P : Set V)) n := by
+    simpa [A] using hv 2
+  obtain ⟨_, _, r₀, hv₀⟩ := WallComplement.exists_path_of_mem_admissibleChains hvC
+  obtain ⟨_, _, r₁, hv₁⟩ := WallComplement.exists_path_of_mem_admissibleChains hvE
+  obtain ⟨_, _, r₂, hv₂⟩ := WallComplement.exists_path_of_mem_admissibleChains hvF
   have hp₀ := hr.imp fun _ _ ht => ht.trans_le (min_le_left ε η)
   have hq₂ := hr.imp fun _ _ ht => ht.trans_le (min_le_right ε η)
   rw [← hv₀] at hp₀

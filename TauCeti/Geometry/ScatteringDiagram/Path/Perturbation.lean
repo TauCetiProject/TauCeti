@@ -298,8 +298,9 @@ theorem dense_iInter_admissibleChains
     (fun j => isOpen_admissibleChains (fun i => (hpoly j i).isClosed) n)
     (fun j => dense_admissibleChains (hpoly j) (hdim j) n)
 
-/-- Every nonempty vertex list can be approximated, with the same number of vertices, by
-a single list admissible for all families. Both endpoints are free to move. -/
+/-- Within any positive entrywise tolerance, a nonempty vertex list can be approximated
+by one list admissible simultaneously for countably many finite families of codimension-one
+convex polyhedral walls. Both endpoints are free to move. -/
 theorem exists_admissibleChains_forall₂_dist_lt
     (hpoly : ∀ j i, IsConvexPolyhedron (W j i))
     (hdim : ∀ j i, Module.finrank ℝ (affineSpan ℝ (W j i)).direction + 1 = Module.finrank ℝ V)
