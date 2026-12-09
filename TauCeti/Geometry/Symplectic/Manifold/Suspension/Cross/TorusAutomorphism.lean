@@ -224,8 +224,7 @@ theorem configurationCount_range_orbitTorus_eq_zero_of_coe_eq_catMapUnit_smul
   -- Since `det (1 - P) = -1`, the torsion group `ℤ² / (1 - P) ℤ²` is trivial.
   have : Subsingleton ((Fin 2 → ℤ) ⧸
       (LinearMap.range (1 - (catMapUnit : Matrix (Fin 2) (Fin 2) ℤ)).mulVecLin).toAddSubgroup) :=
-    Matrix.subsingleton_quotient_range_mulVecLin_of_isUnit_det
-      (by rw [coe_catMapUnit, det_one_sub_catMap]; exact isUnit_one.neg)
+    Matrix.subsingleton_quotient_range_mulVecLin_of_isUnit_det isUnit_det_one_sub_coe_catMapUnit
   rwa [Subsingleton.elim c 0, map_zero, sub_zero] at hck
 
 end TauCeti.SmoothMappingTorus

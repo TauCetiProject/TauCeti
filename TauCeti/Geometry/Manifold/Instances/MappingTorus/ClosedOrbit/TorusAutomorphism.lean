@@ -474,7 +474,7 @@ theorem orbitZeta_closedOrbitHomologyClass_eq_ofPowerSeries_of_coe_eq_catMapUnit
         (PowerSeries.mk fun n ↦ if n = 0 then 1 else -(n : ℚ)) := by
   rw [orbitZeta_closedOrbitHomologyClass_eq_ofPowerSeries_of_natAbs_det_eq_one hφ
     (fun _ hn ↦ det_one_sub_coe_catMapUnit_pow_ne_zero hn.ne') hxd hd hmin hrep ℚ
-    (by rw [coe_catMapUnit, det_one_sub_catMap]; rfl), coe_catMapUnit,
+    (Int.isUnit_iff_natAbs_eq.1 isUnit_det_one_sub_coe_catMapUnit), coe_catMapUnit,
     ← subst_exp_two_sub_trace_catMap_pow]
   congr 3
   ext n
