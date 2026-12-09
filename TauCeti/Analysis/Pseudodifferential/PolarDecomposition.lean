@@ -304,8 +304,7 @@ theorem isElliptic_lineMap_normalize {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) :
   ext v
   simp only [AffineMap.lineMap_apply_module, coefficient_add, coefficient_smul, Pi.add_apply,
     Pi.smul_apply, coefficient_normalize, add_apply, smul_apply, smul_smul, ← Complex.coe_smul]
-  push_cast
-  rfl
+  simp
 
 /-- The normalization of an elliptic symbol is elliptic. -/
 theorem isElliptic_normalize : (a.normalize ha).IsElliptic := by

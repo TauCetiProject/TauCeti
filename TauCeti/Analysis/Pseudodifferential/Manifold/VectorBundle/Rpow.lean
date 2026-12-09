@@ -245,11 +245,9 @@ private theorem exists_frame {t : Trivialization V (π V E)} [MemTrivializationA
         (T : E x →L[ℂ] _) ∘L LinearMap.toContinuousLinearMap a ∘L (T.symm : _ →L[ℂ] E x) := by
   set T := (t.continuousLinearEquivAt ℂ x hx).trans L
   have hTs : ∀ w, T.symm w = t.symm x (L.symm w) := fun w ↦ by simp [T]
-  refine ⟨T, hTs, fun v ↦ by simp [T, Trivialization.coe_linearMapAt_of_mem t hx],
-    (t.gram_symm_continuousLinearEquivAt_trans hx L hK).symm, ?_⟩
-  ext1 w
-  simp [ContinuousLinearEquiv.arrowCongr_apply, hA, hTs, T,
-    Trivialization.coe_linearMapAt_of_mem t hx]
+  exact ⟨T, hTs, fun v ↦ by simp [T, Trivialization.coe_linearMapAt_of_mem t hx],
+    (t.gram_symm_continuousLinearEquivAt_trans hx L hK).symm,
+    t.arrowCongr_eq_comp_continuousLinearEquivAt_trans t hx hx L L fun v ↦ by simpa using hA v⟩
 
 omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- **The matrix of the real powers in a frame.** Let `s` be a smooth homogeneous symbol that is
@@ -349,8 +347,7 @@ theorem sectionSymbolRpow_mem_sectionHomogeneousCotangentSymbols
     (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞)
     ((trivializationAt V E x₀).open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt' x₀))
   set L : V ≃L[ℂ] EuclideanSpace ℂ (Fin (finrank ℂ V)) :=
-    (finBasis ℂ V).equivFun.toContinuousLinearEquiv.trans
-      (EuclideanSpace.equiv (Fin (finrank ℂ V)) ℂ).symm
+    .ofFinrankEq finrank_euclideanSpace_fin.symm
   obtain ⟨C, hC, hCs⟩ := exists_contDiffOn_rpow_frameMatrix hs hpos hE z he _ hφt
     (U := {x | φ x = 1}) (fun _ hx ↦ hx) L
   refine ⟨{x | φ x = 1}, hφ1, fun q ↦ (L.arrowCongr L).symm (C q),

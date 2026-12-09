@@ -7,13 +7,13 @@ module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 public import TauCeti.Analysis.InnerProductSpace.Polar.Bounded
+public import TauCeti.Analysis.InnerProductSpace.Polar.Finite
 public import TauCeti.Analysis.InnerProductSpace.Positive.SquareRoot
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Index
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.SymbolQuantization
 import TauCeti.Analysis.InnerProductSpace.FunctionalCalculusComparison
 import TauCeti.Analysis.InnerProductSpace.Polar.Smooth
 import TauCeti.Analysis.Normed.Operator.Banach
-import TauCeti.Analysis.InnerProductSpace.Positive.FunctionalCalculus
 import TauCeti.Analysis.InnerProductSpace.Positive.Similarity
 import TauCeti.Geometry.Manifold.BumpFunction
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
@@ -47,7 +47,7 @@ and the second factor strictly positive
 (`TauCeti.bijective_smul_add_smul_smul_sectionSymbolPolarFactor`). For `m = 1` and `w = |ξ|` these
 are the normalizations `σ† σ = σ σ† = |ξ| ^ 2` of the two principal symbols entering the external
 product of elliptic symbols. On a compact manifold the straight line is an elliptic homotopy, so
-an elliptic operator has the index of any operator whose principal symbol is its normalization
+an elliptic operator has the index of an operator whose principal symbol is its normalization
 (`TauCeti.IsSectionClassicalElliptic.exists_principalSymbol_eq_smul_polarFactor_and_index_eq`).
 This is the bundle counterpart of `TauCeti.HomogeneousSymbol.normalize`.
 
@@ -120,14 +120,14 @@ variable (V W s) in
 /-- The **polar factor of a `Hom(E, F)`-valued symbol** `s`: at a nonzero covector `ξ ∈ T*ₓM`, the
 polar factor `U` of the linear map `s(x, ξ) : E_x → F_x` between the finite-dimensional Hilbert
 spaces `E_x` and `F_x`, the partial isometry with `s(x, ξ) = U |s(x, ξ)|` that vanishes on the
-kernel of `s(x, ξ)` (`ContinuousLinearMap.polarFactor`), and `0` at the zero covector, the value of
-every homogeneous symbol there. Where `s(x, ξ)` is injective, `U = s(x, ξ) |s(x, ξ)|⁻¹`. -/
+kernel of `s(x, ξ)` (`LinearMap.polarFactor`), and `0` at the zero covector, the value of every
+homogeneous symbol there. Where `s(x, ξ)` is injective, `U = s(x, ξ) |s(x, ξ)|⁻¹`. -/
 def sectionSymbolPolarFactor (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
     E x →ₗ[ℂ] F x :=
   haveI := VectorBundle.finiteDimensional ℂ V E x
   haveI := VectorBundle.finiteDimensional ℂ W F x
   open Classical in
-  if ξ = 0 then 0 else ((LinearMap.toContinuousLinearMap (s x ξ)).polarFactor : E x →L[ℂ] F x)
+  if ξ = 0 then 0 else (s x ξ).polarFactor
 
 /-- The polar factor vanishes at the zero covector. -/
 @[simp]
@@ -140,19 +140,20 @@ fibres. -/
 theorem sectionSymbolPolarFactor_of_ne_zero {x : M}
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
     [FiniteDimensional ℂ (E x)] [FiniteDimensional ℂ (F x)] :
-    sectionSymbolPolarFactor V W s x ξ =
-      ((LinearMap.toContinuousLinearMap (s x ξ)).polarFactor : E x →L[ℂ] F x) := by
+    sectionSymbolPolarFactor V W s x ξ = (s x ξ).polarFactor := by
   simp [sectionSymbolPolarFactor, hξ]
 
-/-- At a nonzero covector, the polar factor as a continuous linear map is the polar factor of
-`s(x, ξ)`. -/
+/-- At a nonzero covector, the polar factor as a continuous linear map is the polar factor of the
+bounded operator `s(x, ξ)`: both are the factor of `s(x, ξ)` through its modulus
+(`LinearMap.toContinuousLinearMap_operatorAbs_eq_modulus`). -/
 private theorem toContinuousLinearMap_sectionSymbolPolarFactor {x : M}
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
     [FiniteDimensional ℂ (E x)] [FiniteDimensional ℂ (F x)] :
     LinearMap.toContinuousLinearMap (sectionSymbolPolarFactor V W s x ξ) =
       (LinearMap.toContinuousLinearMap (s x ξ)).polarFactor := by
-  ext v
-  simp [sectionSymbolPolarFactor_of_ne_zero hξ]
+  rw [sectionSymbolPolarFactor_of_ne_zero hξ, LinearMap.toContinuousLinearMap_polarFactor,
+    LinearMap.toContinuousLinearMap_operatorAbs_eq_modulus,
+    ContinuousLinearMap.polarFactor_eq_factorThru]
 
 /-- **Polar decomposition of a symbol.** At a nonzero covector, `s(x, ξ) = U(x, ξ) |s(x, ξ)|`,
 where `|s(x, ξ)| = (s(x, ξ)† s(x, ξ)) ^ (1/2)` is the modulus. -/
@@ -160,10 +161,7 @@ theorem sectionSymbolPolarFactor_comp_operatorAbs {x : M}
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
     [FiniteDimensional ℂ (E x)] [FiniteDimensional ℂ (F x)] :
     sectionSymbolPolarFactor V W s x ξ ∘ₗ (s x ξ).operatorAbs = s x ξ := by
-  ext v
-  have h := congr($((LinearMap.toContinuousLinearMap (s x ξ)).polarFactor_comp_modulus) v)
-  rw [← LinearMap.toContinuousLinearMap_operatorAbs_eq_modulus] at h
-  simpa [sectionSymbolPolarFactor_of_ne_zero hξ] using h
+  simp [sectionSymbolPolarFactor_of_ne_zero hξ]
 
 /-- Where `s(x, ξ)` is injective, the polar factor is an isometry: `U† U = 1`. -/
 theorem adjoint_sectionSymbolPolarFactor_comp {x : M}
@@ -205,13 +203,10 @@ theorem sectionSymbolPolarFactor_smul_covector [T2Space M]
   have := VectorBundle.finiteDimensional ℂ W F x
   by_cases hξ : ξ = 0
   · simp [hξ]
-  have hcm : 0 < c ^ m := Real.rpow_pos_of_pos hc m
   rw [sectionSymbolPolarFactor_of_ne_zero (smul_ne_zero hc.ne' hξ),
     sectionSymbolPolarFactor_of_ne_zero hξ,
-    apply_smul_covector_of_mem_sectionHomogeneousCotangentSymbols hs x ξ hc, map_smul,
-    ContinuousLinearMap.polarFactor_smul]
-  ext v
-  simp [Complex.norm_real, Real.norm_of_nonneg hcm.le, hcm.ne']
+    apply_smul_covector_of_mem_sectionHomogeneousCotangentSymbols hs x ξ hc]
+  exact LinearMap.polarFactor_ofReal_smul (Real.rpow_pos_of_pos hc m) _
 
 /-! ### Smoothness of the polar factor -/
 
@@ -257,10 +252,8 @@ private theorem frameMatrix_polarFactor {t : Trivialization V (π V E)} [MemTriv
   have hKT' : T'.symm.gram = K' := t'.gram_symm_continuousLinearEquivAt_trans hx' L' hK'
   -- The matrix of `a` read through `L` and `L'` is `T' a T⁻¹`.
   have hB : L.arrowCongr L' A =
-      (T' : F x →L[ℂ] _) ∘L LinearMap.toContinuousLinearMap a ∘L (T.symm : _ →L[ℂ] E x) := by
-    ext1 w
-    simp [ContinuousLinearEquiv.arrowCongr_apply, hA, T, T',
-      Trivialization.coe_linearMapAt_of_mem t' hx']
+      (T' : F x →L[ℂ] _) ∘L LinearMap.toContinuousLinearMap a ∘L (T.symm : _ →L[ℂ] E x) :=
+    t.arrowCongr_eq_comp_continuousLinearEquivAt_trans t' hx hx' L L' fun v ↦ by simpa using hA v
   subst hKT hKT'
   refine ⟨T.symm.isStrictlyPositive_gram, T'.symm.isStrictlyPositive_gram, fun ha ↦ ?_,
     fun v ↦ ?_⟩
@@ -276,48 +269,13 @@ private theorem frameMatrix_polarFactor {t : Trivialization V (π V E)} [MemTriv
     simp [ContinuousLinearEquiv.arrowCongr_apply, T, T',
       Trivialization.coe_linearMapAt_of_mem t' hx']
 
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [VectorBundle ℝ V E]
-  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] [VectorBundle ℝ W F]
-  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
-/-- **Smoothness of the frame formula for the polar factor.** For smooth families `K`, `K'` of
-strictly positive operators on `ℂʳ` and `ℂʳ'` and a smooth family `B` of operators `ℂʳ → ℂʳ'`
-with `H = K' ^ (1/2) B K ^ (-1/2)` injective, the family `K' ^ (-1/2) U(H) K ^ (1/2)` is smooth:
-the real powers are smooth on the strictly positive operators
-(`ContinuousLinearMap.contDiffOn_rpow`) and the polar factor on the injective ones
-(`ContinuousLinearMap.contDiffOn_polarFactor`). -/
-private theorem contDiffOn_rpow_comp_polarFactor_comp_rpow {X : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℝ X] {S : Set X} {r r' : ℕ}
-    {K : X → EuclideanSpace ℂ (Fin r) →L[ℂ] EuclideanSpace ℂ (Fin r)}
-    {K' : X → EuclideanSpace ℂ (Fin r') →L[ℂ] EuclideanSpace ℂ (Fin r')}
-    {B : X → EuclideanSpace ℂ (Fin r) →L[ℂ] EuclideanSpace ℂ (Fin r')}
-    (hK : ContDiffOn ℝ ∞ K S) (hK' : ContDiffOn ℝ ∞ K' S) (hB : ContDiffOn ℝ ∞ B S)
-    (hKpos : ∀ q ∈ S, IsStrictlyPositive (K q)) (hK'pos : ∀ q ∈ S, IsStrictlyPositive (K' q))
-    (hinj : ∀ q ∈ S,
-      Function.Injective ((K' q ^ (1 / 2 : ℝ)) ∘L B q ∘L (K q ^ (-(1 / 2) : ℝ)))) :
-    ContDiffOn ℝ ∞ (fun q ↦ (K' q ^ (-(1 / 2) : ℝ)) ∘L
-      ((K' q ^ (1 / 2 : ℝ)) ∘L B q ∘L (K q ^ (-(1 / 2) : ℝ))).polarFactor ∘L
-        (K q ^ (1 / 2 : ℝ))) S := by
-  have hpow : ∀ y : ℝ, ContDiffOn ℝ ∞ (fun q ↦ K q ^ y) S := fun y ↦
-    ((ContinuousLinearMap.contDiffOn_rpow y).restrict_scalars ℝ).comp hK hKpos
-  have hpow' : ∀ y : ℝ, ContDiffOn ℝ ∞ (fun q ↦ K' q ^ y) S := fun y ↦
-    ((ContinuousLinearMap.contDiffOn_rpow y).restrict_scalars ℝ).comp hK' hK'pos
-  -- Composition of complex-linear operators is real-bilinear, hence smooth.
-  have hH : ContDiffOn ℝ ∞ (fun q ↦ (K' q ^ (1 / 2 : ℝ)) ∘L B q ∘L (K q ^ (-(1 / 2) : ℝ))) S :=
-    (((ContinuousLinearMap.compL ℂ _ _ _).bilinearRestrictScalars ℝ).contDiff.comp_contDiffOn
-      (hpow' _)).clm_apply
-      ((((ContinuousLinearMap.compL ℂ _ _ _).bilinearRestrictScalars ℝ).contDiff.comp_contDiffOn
-        hB).clm_apply (hpow _))
-  exact (((ContinuousLinearMap.compL ℂ _ _ _).bilinearRestrictScalars ℝ).contDiff.comp_contDiffOn
-    (hpow' _)).clm_apply
-    ((((ContinuousLinearMap.compL ℂ _ _ _).bilinearRestrictScalars ℝ).contDiff.comp_contDiffOn
-      (ContinuousLinearMap.contDiffOn_polarFactor.comp hH hinj)).clm_apply (hpow _))
-
 /-- **The matrix of the polar factor near a point.** Let `s` be a smooth homogeneous symbol that
 is injective at nonzero covectors. Near every point `x₀` and in every chart `e` of the maximal
 atlas, the polar factor of `s` has a smooth matrix in the preferred trivializations of `E` and `F`
 at `x₀`. It is `L'⁻¹ G' ^ (-1/2) U(G' ^ (1/2) B G ^ (-1/2)) G ^ (1/2) L` for the matrix `B` of `s`
 read through identifications `L`, `L'` of the model fibres with `ℂʳ` and `ℂʳ'`, and the Gram
-operators `G`, `G'` of the frames (`frameMatrix_polarFactor`), all smooth. -/
+operators `G`, `G'` of the frames (`frameMatrix_polarFactor`), all smooth
+(`ContinuousLinearMap.contDiffOn_rpow_comp_polarFactor_comp_rpow`). -/
 private theorem exists_contDiffOn_polarFactor_frameMatrix
     (hs : s ∈ sectionHomogeneousCotangentSymbols n V E W F m)
     (hinj : ∀ x ξ, ξ ≠ 0 → Function.Injective (s x ξ))
@@ -349,11 +307,9 @@ private theorem exists_contDiffOn_polarFactor_frameMatrix
   -- Identifications `L`, `L'` of the model fibres with `ℂʳ`, `ℂʳ'`, and the Gram operators `K`,
   -- `K'` of the frames `L ∘ t`, `L' ∘ t'`.
   set L : V ≃L[ℂ] EuclideanSpace ℂ (Fin (finrank ℂ V)) :=
-    (finBasis ℂ V).equivFun.toContinuousLinearEquiv.trans
-      (EuclideanSpace.equiv (Fin (finrank ℂ V)) ℂ).symm
+    .ofFinrankEq finrank_euclideanSpace_fin.symm
   set L' : W ≃L[ℂ] EuclideanSpace ℂ (Fin (finrank ℂ W)) :=
-    (finBasis ℂ W).equivFun.toContinuousLinearEquiv.trans
-      (EuclideanSpace.equiv (Fin (finrank ℂ W)) ℂ).symm
+    .ofFinrankEq finrank_euclideanSpace_fin.symm
   obtain ⟨K, hK, hKs⟩ := (trivializationAt V E x₀).exists_contMDiffOn_gram hE L
   obtain ⟨K', hK', hK's⟩ := (trivializationAt W F x₀).exists_contMDiffOn_gram hF L'
   have hsymm := (contMDiffOn_symm_of_mem_maximalAtlas he).mono
@@ -369,7 +325,7 @@ private theorem exists_contDiffOn_polarFactor_frameMatrix
     ((K' (e.symm q.1) ^ (1 / 2 : ℝ)) ∘L L.arrowCongr L' (A q) ∘L
       (K (e.symm q.1) ^ (-(1 / 2) : ℝ))).polarFactor ∘L (K (e.symm q.1) ^ (1 / 2 : ℝ))),
     ((L.arrowCongr L').symm.toContinuousLinearMap.restrictScalars ℝ).contDiff.comp_contDiffOn
-      (contDiffOn_rpow_comp_polarFactor_comp_rpow
+      (ContinuousLinearMap.contDiffOn_rpow_comp_polarFactor_comp_rpow
         ((contMDiffOn_iff_contDiffOn.1 (hK.comp hsymm fun y hy ↦ (hUt _ hy.2).1)).comp
           contDiffOn_fst fun q hq ↦ hq.1)
         ((contMDiffOn_iff_contDiffOn.1 (hK'.comp hsymm fun y hy ↦ (hUt _ hy.2).2)).comp
@@ -378,8 +334,9 @@ private theorem exists_contDiffOn_polarFactor_frameMatrix
           (hA.mono (prod_mono inter_subset_left subset_rfl)))
         (fun q hq ↦ (hframe q hq).1) (fun q hq ↦ (hframe q hq).2.1)
         fun q hq ↦ (hframe q hq).2.2.1 (hinj _ _ (hξ q hq))), fun q hq v ↦ ?_⟩
-  rw [(hframe q hq).2.2.2 v, sectionSymbolPolarFactor_of_ne_zero (hξ q hq),
-    ContinuousLinearMap.coe_coe]
+  rw [(hframe q hq).2.2.2 v,
+    ← toContinuousLinearMap_sectionSymbolPolarFactor (V := V) (W := W) (hξ q hq),
+    LinearMap.coe_toContinuousLinearMap']
 
 /-- **The polar factor of a symbol is a smooth homogeneous symbol.** Let `E` and `F` be smooth
 complex vector bundles whose fibres carry Hermitian inner products depending smoothly on the base
@@ -444,7 +401,8 @@ theorem bijective_smul_add_smul_smul_sectionSymbolPolarFactor {x : M}
   have h := (hT.isInvertible_smul_add_smul_polarFactor hc hτ).bijective
   convert h using 1
   ext v
-  simp [T, sectionSymbolPolarFactor_of_ne_zero hξ, smul_smul, mul_comm, -Complex.coe_smul]
+  simp [T, ← toContinuousLinearMap_sectionSymbolPolarFactor (V := V) (W := W) hξ, smul_smul,
+    mul_comm, -Complex.coe_smul]
 
 
 /-! ### Normalizing an elliptic operator keeps its index -/
