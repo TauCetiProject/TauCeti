@@ -160,8 +160,8 @@ theorem exists_forall_norm_timeDependentFlowBoxPushforward_displacementIsotopyGe
   have hDZ : ‖fderiv ℝ (Z τ) z‖ ≤ |Mρ| * (c / (1 - c)) := by
     refine (norm_fderiv_le_of_lipschitz ℝ (lipschitzWith_displacementIsotopyGenerator hu hc hρ τ)
       (x₀ := z)).trans ?_
-    rw [NNReal.coe_mul, NNReal.coe_mul, NNReal.coe_inv, NNReal.coe_sub hc.le, NNReal.coe_one,
-      coe_nnNorm, Real.norm_eq_abs, mul_assoc, ← div_eq_mul_inv]
+    push_cast [NNReal.coe_sub hc.le, Real.norm_eq_abs]
+    rw [mul_assoc, ← div_eq_mul_inv]
     exact mul_le_mul_of_nonneg_right hρτ hac
   have hDAZ : ‖fderiv ℝ (fderiv ℝ (timeDependentFlow v hv τ₀ τ)) z‖ * ‖Z τ z‖ ≤
       |M₂| * (|Mρ| * ε) := by
