@@ -7,7 +7,8 @@ module
 
 public import TauCeti.CategoryTheory.Bicategory.Path.Functor
 public import TauCeti.CategoryTheory.DoubleCategory.Globular.OfBicategory.Basic
-public import TauCeti.CategoryTheory.DoubleCategory.Representation.Bicategory
+public import TauCeti.CategoryTheory.DoubleCategory.Representation.Path.Evaluation
+import TauCeti.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
 
 /-!
 # Represented globular paths in a bicategory
@@ -215,6 +216,39 @@ theorem pathEvaluation_map₂ {x y : (implicitDoubleCategory B).HorizontalBicate
     {p q : x ⟶ y} (α : p ⟶ q) :
     (pathEvaluation B).map₂ α = pathCellEquiv p.edge q.edge α.cell := (rfl)
 
+@[simp]
+theorem pathEvaluation_mapId_hom (x : (implicitDoubleCategory B).HorizontalBicategory) :
+    ((pathEvaluation B).mapId x).hom = 𝟙 (𝟙 x.obj) := by
+  rw [StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso, eqToIso.hom]
+  exact eqToHom_refl _ _
+
+@[simp]
+theorem pathEvaluation_mapComp_hom {x y z : (implicitDoubleCategory B).HorizontalBicategory}
+    (p : x ⟶ y) (q : y ⟶ z) :
+    ((pathEvaluation B).mapComp p q).hom = 𝟙 (p.edge.comp q.edge).eval := by
+  rw [StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.hom]
+  exact eqToHom_refl _ _
+
+variable (B) in
+/-- `pathEvaluation` is locally fully faithful, since horizontal globular path cells are
+exactly 2-cells between evaluated paths in `B`. -/
+def fullyFaithfulPathEvaluation
+    (x y : (implicitDoubleCategory B).HorizontalBicategory) :
+    ((pathEvaluation B).mapFunctor x y).FullyFaithful :=
+  @Functor.FullyFaithful.ofCompFaithful _ _ _ _ _ _
+    ((pathEvaluation B).mapFunctor x y)
+    ((Paths.evaluation B).mapFunctor ⟨x.obj⟩ ⟨y.obj⟩)
+    ((Paths.homEquivalence (B := B) ⟨x.obj⟩ ⟨y.obj⟩).fullyFaithfulFunctor.faithful)
+    (fullyFaithfulHorizontalEvaluation B x.obj y.obj)
+
+instance (x y : (implicitDoubleCategory B).HorizontalBicategory) :
+    ((pathEvaluation B).mapFunctor x y).Full :=
+  (fullyFaithfulPathEvaluation B x y).full
+
+instance (x y : (implicitDoubleCategory B).HorizontalBicategory) :
+    ((pathEvaluation B).mapFunctor x y).Faithful :=
+  (fullyFaithfulPathEvaluation B x y).faithful
+
 /-- Conjugating a horizontal globular path cell by equality morphisms conjugates its evaluated
 2-cell by the induced equality morphisms. -/
 theorem pathCellEquiv_eqToHom_comp_eqToHom
@@ -331,15 +365,46 @@ theorem horizontalRepresentation_mulIso_inv (f : a ⟶ b) (g : b ⟶ c) :
 /-- The recursively chosen representative of a path is its left-associated evaluation. -/
 @[simp]
 theorem horizontalRepresentation_rep (p : Quiver.Path a b) :
-    (horizontalRepresentation B).rep p = p.eval := by
-  induction p with
-  | nil => rfl
-  | cons p f ih =>
-    cases p with
-    | nil => rfl
-    | cons p g =>
-      simpa only [HorizontalRepresentation.rep_cons_cons, horizontalRepresentation_mul,
-        Quiver.Path.eval_cons_cons] using congrArg (fun k ↦ k ≫ f) ih
+    (horizontalRepresentation B).rep p = p.eval :=
+  (horizontalRepresentation B).rep_eq_eval (fun _ ↦ rfl) (fun _ _ ↦ rfl) p
+
+variable (B) in
+/-- The horizontal globular path representation satisfies the shared bicategorical
+path-evaluation contract. -/
+theorem isPathEvaluation_horizontalRepresentation :
+    (horizontalRepresentation B).IsPathEvaluation (horizontalEvaluation B) where
+  obj_eq _ := rfl
+  unit_eq _ := rfl
+  mul_eq _ _ := rfl
+  map_unitIso_hom a := heq_of_eq (horizontalRepresentation_unitIso_hom a)
+  map_mulIso_hom f g := heq_of_eq (horizontalRepresentation_mulIso_hom f g)
+  map_hWhiskerRight {a b c p q} α r := by
+    refine heq_of_eq ?_
+    -- Unfold `HorizontalBicategory` whiskering, `eqToHom rfl`, and `HorizontalGlobular.edge`.
+    erw [horizontalEvaluation_map, eqToHom_refl, Category.id_comp, Category.comp_id]
+    exact (pathCellEquiv_whiskerRight (B := B) (a := ⟨a⟩) (b := ⟨b⟩) (c := ⟨c⟩) α ⟨r⟩).trans rfl
+  map_hWhiskerLeft {a b c} p {q r} α := by
+    refine heq_of_eq ?_
+    -- Unfold `HorizontalBicategory` whiskering, `eqToHom rfl`, and `HorizontalGlobular.edge`.
+    erw [horizontalEvaluation_map, eqToHom_refl, Category.id_comp, Category.comp_id]
+    exact (pathCellEquiv_whiskerLeft (B := B) (a := ⟨a⟩) (b := ⟨b⟩) (c := ⟨c⟩) ⟨p⟩ α).trans rfl
+
+/-- Evaluating the recursive horizontal representation isomorphism gives the equality
+isomorphism identifying the evaluated path with its representative. -/
+-- Not `@[simp]`: `horizontalEvaluation_map` unfolds the LHS and `Path.eval_toPath` simplifies
+-- inside `pathCellEquiv`'s `DFunLike` target type.
+theorem horizontalRepresentation_repIso_hom (p : Quiver.Path a b) :
+    (horizontalEvaluation B a b).map ((horizontalRepresentation B).repIso p).hom =
+      eqToHom (horizontalRepresentation_rep p).symm := by
+  exact (isPathEvaluation_horizontalRepresentation B).map_repIso_hom p
+
+/-- Evaluating the inverse recursive horizontal comparison gives the opposite equality map. -/
+-- Not `@[simp]`: `horizontalEvaluation_map` unfolds the LHS and `Path.eval_toPath` simplifies
+-- inside `pathCellEquiv`'s `DFunLike` target type.
+theorem horizontalRepresentation_repIso_inv (p : Quiver.Path a b) :
+    (horizontalEvaluation B a b).map ((horizontalRepresentation B).repIso p).inv =
+      eqToHom (horizontalRepresentation_rep p) := by
+  exact (isPathEvaluation_horizontalRepresentation B).map_repIso_inv p
 
 variable (B)
 
@@ -421,6 +486,44 @@ theorem generatorEvaluation_mapId (x : (horizontalRepresentation B).GeneratorBic
 theorem generatorEvaluation_mapComp (f : x ⟶ y) (g : y ⟶ z) :
     (generatorEvaluation B).mapComp f g = Iso.refl (f ≫ g : x.obj ⟶ z.obj) :=
   generatorEvaluationAux_mapComp B f g
+
+/-- Horizontal globular evaluation sends the generator left unitor to the ambient left unitor. -/
+theorem horizontalEvaluation_map_leftUnitor_hom {a b : B} (f : a ⟶ b) :
+    (horizontalEvaluation B a b).map
+        (@CategoryTheory.Bicategory.leftUnitor
+          (horizontalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ f).hom.hom =
+      (λ_ f).hom := by
+  have hl := ((generatorEvaluation B).map₂_leftUnitor_hom_heq (a := ⟨a⟩) (b := ⟨b⟩) f).trans
+    (Bicategory.leftUnitor_hom_heq rfl rfl
+      (heq_of_eq (generatorEvaluation_map (B := B) (x := ⟨a⟩) (y := ⟨b⟩) f)))
+  exact (horizontalEvaluation_map _).trans ((generatorEvaluation_map₂ _).symm.trans (eq_of_heq hl))
+
+/-- Horizontal globular evaluation sends the generator right unitor to the ambient right
+unitor. -/
+theorem horizontalEvaluation_map_rightUnitor_hom {a b : B} (f : a ⟶ b) :
+    (horizontalEvaluation B a b).map
+        (@CategoryTheory.Bicategory.rightUnitor
+          (horizontalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ f).hom.hom =
+      (ρ_ f).hom := by
+  have hr := ((generatorEvaluation B).map₂_rightUnitor_hom_heq (a := ⟨a⟩) (b := ⟨b⟩) f).trans
+    (Bicategory.rightUnitor_hom_heq rfl rfl
+      (heq_of_eq (generatorEvaluation_map (B := B) (x := ⟨a⟩) (y := ⟨b⟩) f)))
+  exact (horizontalEvaluation_map _).trans ((generatorEvaluation_map₂ _).symm.trans (eq_of_heq hr))
+
+/-- Horizontal globular evaluation sends the generator associator to the ambient associator. -/
+theorem horizontalEvaluation_map_associator_hom {a b c d : B}
+    (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
+    (horizontalEvaluation B a d).map
+        (@CategoryTheory.Bicategory.associator
+          (horizontalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h).hom.hom =
+      (α_ f g h).hom := by
+  have ha := ((generatorEvaluation B).map₂_associator_hom_heq
+      (a := ⟨a⟩) (b := ⟨b⟩) (c := ⟨c⟩) (d := ⟨d⟩) f g h).trans
+    (Bicategory.associator_hom_heq rfl rfl rfl rfl
+      (heq_of_eq (generatorEvaluation_map (B := B) (x := ⟨a⟩) (y := ⟨b⟩) f))
+      (heq_of_eq (generatorEvaluation_map (B := B) (x := ⟨b⟩) (y := ⟨c⟩) g))
+      (heq_of_eq (generatorEvaluation_map (B := B) (x := ⟨c⟩) (y := ⟨d⟩) h)))
+  exact (horizontalEvaluation_map _).trans ((generatorEvaluation_map₂ _).symm.trans (eq_of_heq ha))
 
 variable (B) in
 /-- Evaluation on represented generators gives a bijection on all 2-cells. -/

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Bicategory.Adjunction.Basic
+public import TauCeti.CategoryTheory.Bicategory.Adjunction.Pseudofunctor
 
 /-!
 # Specified adjunctions along locally fully faithful pseudofunctors
@@ -15,6 +15,11 @@ Take preimages of the unit and counit after inserting the identity and compositi
 faithfulness reflects the triangle identities. This generalizes the transfer for locally
 induced bicategories in `TauCeti.BicategoryInductionData.liftAdjunction`. It is inverse to Mathlib's
 `CategoryTheory.Pseudofunctor.mapAdjunction` on the full specified data.
+
+We also provide a heterogeneous identification
+(`CategoryTheory.Pseudofunctor.liftAdjunction_heq_mapAdjunction`) between lifting a specified
+adjunction along a locally fully faithful pseudofunctor and mapping it along a strict
+retraction.
 -/
 
 public section
@@ -111,5 +116,18 @@ theorem adjunctionEquiv_apply (adj : f ⊣ g) :
 @[simp]
 theorem adjunctionEquiv_symm_apply (adj : F.map f ⊣ F.map g) :
     (F.adjunctionEquiv h).symm adj = F.liftAdjunction h adj := (rfl)
+
+/-- If a locally fully faithful pseudofunctor `F` has a strict retraction `G`
+(`F.comp G = Pseudofunctor.id B`), lifting a specified adjunction along `F` is heterogeneously
+equal to mapping it along `G`. -/
+theorem liftAdjunction_heq_mapAdjunction (G : C ⥤ᵖ B) (hFG : F.comp G = Pseudofunctor.id B)
+    (adj : F.map f ⊣ F.map g) :
+    HEq (F.liftAdjunction h adj) (G.mapAdjunction adj) := by
+  have h1 : G.mapAdjunction adj = (F.comp G).mapAdjunction (F.liftAdjunction h adj) := by
+    rw [Pseudofunctor.comp_mapAdjunction, F.mapAdjunction_liftAdjunction h adj]
+  have h2 : HEq ((F.comp G).mapAdjunction (F.liftAdjunction h adj))
+      ((Pseudofunctor.id B).mapAdjunction (F.liftAdjunction h adj)) :=
+    congr_arg_heq (fun K : B ⥤ᵖ B ↦ K.mapAdjunction (F.liftAdjunction h adj)) hFG
+  exact ((heq_of_eq h1).trans (h2.trans (heq_of_eq (Pseudofunctor.id_mapAdjunction _)))).symm
 
 end CategoryTheory.Pseudofunctor

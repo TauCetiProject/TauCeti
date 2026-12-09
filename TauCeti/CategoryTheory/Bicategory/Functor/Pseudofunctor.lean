@@ -17,8 +17,9 @@ applying a hom-functor and applying the two hom-functors then composing.
 
 Extensionality of pseudofunctors (`Pseudofunctor.hext`, `Pseudofunctor.ext_toLax`) and
 compatibility of `toLax` with identity and composition (`Pseudofunctor.id_toLax`,
-`Pseudofunctor.comp_toLax`), together with pulling back bicategorical operations through a
-locally fully faithful pseudofunctor.
+`Pseudofunctor.comp_toLax`), identity and associativity laws for pseudofunctor composition
+(`Pseudofunctor.id_comp`, `Pseudofunctor.comp_id`, `Pseudofunctor.comp_assoc`), together with
+pulling back bicategorical operations through a locally fully faithful pseudofunctor.
 
 For a locally fully faithful pseudofunctor, local preimages preserve whiskering and coherence
 after inserting the pseudofunctor's comparison maps. These formulas supply the coherence laws
@@ -28,7 +29,7 @@ for inverse constructions, including when the comparisons reduce to identities f
 
 public section
 
-universe w₁ w₂ w₃ v₁ v₂ v₃ u₁ u₂ u₃
+universe w₁ w₂ w₃ w₄ v₁ v₂ v₃ v₄ u₁ u₂ u₃ u₄
 
 namespace CategoryTheory.Pseudofunctor
 
@@ -78,6 +79,50 @@ theorem id_toLax : (id B).toLax = LaxFunctor.id B := (rfl)
 @[simp]
 theorem comp_toLax {D : Type u₃} [Bicategory.{w₃, v₃} D] (F : B ⥤ᵖ C) (G : C ⥤ᵖ D) :
     (F.comp G).toLax = F.toLax.comp G.toLax := (rfl)
+
+/-- Composing a pseudofunctor on the left with the identity pseudofunctor leaves it unchanged. -/
+@[simp]
+theorem id_comp (F : B ⥤ᵖ C) : (id B).comp F = F := by
+  refine hext rfl (fun a ↦ heq_of_eq (Iso.ext ?_)) (fun f g ↦ heq_of_eq (Iso.ext ?_))
+  · rw [comp_mapId]
+    -- `((id B).comp F).obj a` agrees definitionally with `F.obj a` in the `homCategory` instance.
+    erw [Iso.trans_hom, PrelaxFunctor.map₂Iso_hom, id_mapId, Iso.refl_hom,
+      PrelaxFunctor.map₂_id, Category.id_comp]
+    rfl
+  · rw [comp_mapComp]
+    -- `((id B).comp F).obj _` agrees definitionally with `F.obj _` in the `homCategory` instance.
+    erw [Iso.trans_hom, PrelaxFunctor.map₂Iso_hom, id_mapComp, Iso.refl_hom,
+      PrelaxFunctor.map₂_id, Category.id_comp]
+    rfl
+
+/-- Composing a pseudofunctor on the right with the identity pseudofunctor leaves it unchanged. -/
+@[simp]
+theorem comp_id (F : B ⥤ᵖ C) : F.comp (id C) = F := by
+  refine hext rfl (fun a ↦ heq_of_eq (Iso.ext ?_)) (fun f g ↦ heq_of_eq (Iso.ext ?_))
+  · rw [comp_mapId]
+    -- `(F.comp (id C)).obj a` agrees definitionally with `F.obj a` in the `homCategory` instance.
+    erw [Iso.trans_hom, PrelaxFunctor.map₂Iso_hom, id_mapId, Iso.refl_hom, Category.comp_id]
+  · rw [comp_mapComp]
+    -- `(F.comp (id C)).obj _` agrees definitionally with `F.obj _` in the `homCategory` instance.
+    erw [Iso.trans_hom, PrelaxFunctor.map₂Iso_hom, id_mapComp, Iso.refl_hom, Category.comp_id]
+
+/-- Composition of pseudofunctors is strictly associative. -/
+theorem comp_assoc {D : Type u₃} [Bicategory.{w₃, v₃} D] {E : Type u₄} [Bicategory.{w₄, v₄} E]
+    (F : B ⥤ᵖ C) (G : C ⥤ᵖ D) (H : D ⥤ᵖ E) :
+    (F.comp G).comp H = F.comp (G.comp H) := by
+  refine hext rfl (fun a ↦ heq_of_eq (Iso.ext ?_)) (fun f g ↦ heq_of_eq (Iso.ext ?_))
+  · rw [comp_mapId, comp_mapId, comp_mapId]
+    -- `((F.comp G).comp H).obj a` agrees definitionally with `H.obj (G.obj (F.obj a))`.
+    erw [Iso.trans_hom, Iso.trans_hom, Iso.trans_hom, PrelaxFunctor.map₂Iso_hom,
+      PrelaxFunctor.map₂Iso_hom, PrelaxFunctor.map₂Iso_hom, Iso.trans_hom,
+      PrelaxFunctor.map₂Iso_hom, PrelaxFunctorStruct.comp_map₂, H.map₂_comp, Category.assoc]
+    rfl
+  · rw [comp_mapComp, comp_mapComp, comp_mapComp]
+    -- `((F.comp G).comp H).obj _` agrees definitionally with `H.obj (G.obj (F.obj _))`.
+    erw [Iso.trans_hom, Iso.trans_hom, Iso.trans_hom, PrelaxFunctor.map₂Iso_hom,
+      PrelaxFunctor.map₂Iso_hom, PrelaxFunctor.map₂Iso_hom, Iso.trans_hom,
+      PrelaxFunctor.map₂Iso_hom, PrelaxFunctorStruct.comp_map₂, H.map₂_comp, Category.assoc]
+    rfl
 
 variable (F : B ⥤ᵖ C)
 

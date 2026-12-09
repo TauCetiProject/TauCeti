@@ -118,6 +118,22 @@ theorem ofEq_heq {l₁ l₂ : a ⟶ b} {r₁ r₂ : b ⟶ a} (adj : l₁ ⊣ r�
   subst hl hr
   exact heq_of_eq (by ext <;> simp)
 
+/-- In a strict bicategory, the left zigzag composite of an adjunction is the equality
+2-cell from `𝟙 a ≫ f` to `f ≫ 𝟙 b`. -/
+theorem leftZigzag_eq_eqToHom [Bicategory.Strict B] {f : a ⟶ b} {g : b ⟶ a} (adj : f ⊣ g) :
+    leftZigzag adj.unit adj.counit =
+      eqToHom ((Bicategory.Strict.id_comp f).trans (Bicategory.Strict.comp_id f).symm) := by
+  rw [adj.left_triangle, Bicategory.Strict.leftUnitor_eqToIso,
+    Bicategory.Strict.rightUnitor_eqToIso, eqToIso.hom, eqToIso.inv, eqToHom_trans]
+
+/-- In a strict bicategory, the right zigzag composite of an adjunction is the equality
+2-cell from `g ≫ 𝟙 a` to `𝟙 b ≫ g`. -/
+theorem rightZigzag_eq_eqToHom [Bicategory.Strict B] {f : a ⟶ b} {g : b ⟶ a} (adj : f ⊣ g) :
+    rightZigzag adj.unit adj.counit =
+      eqToHom ((Bicategory.Strict.comp_id g).trans (Bicategory.Strict.id_comp g).symm) := by
+  rw [adj.right_triangle, Bicategory.Strict.rightUnitor_eqToIso,
+    Bicategory.Strict.leftUnitor_eqToIso, eqToIso.hom, eqToIso.inv, eqToHom_trans]
+
 end Adjunction
 
 /-- Explicit associator expansion of `Bicategory.leftZigzag`. -/

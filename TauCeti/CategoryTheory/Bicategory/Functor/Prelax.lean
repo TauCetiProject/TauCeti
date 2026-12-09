@@ -20,7 +20,11 @@ from hom preservation along equalities of endpoints.
 
 The congruence `PrelaxFunctorStruct.map₂_congr_heq` maps heterogeneously equal 2-morphisms, whose
 endpoints agree only up to equalities of objects and 1-morphisms, to heterogeneously equal
-2-morphisms.
+2-morphisms, `PrelaxFunctor.map₂_eqToHom_comp_heq` and `PrelaxFunctor.map₂_eqToHom_comp_eqToHom_heq`
+cancel equality transports inside `map₂` up to heterogeneous equality, `PrelaxFunctor.comp_obj_eq`,
+`PrelaxFunctor.comp_map_heq`, and `PrelaxFunctor.comp_map₂_heq` extract pointwise consequences of a
+prelax composition equation, and `PrelaxFunctor.hext` provides pointwise extensionality for prelax
+functors.
 
 For strict source and target bicategories, `PrelaxFunctor.associator_pasting_eq_iff_heq`
 removes the boundary associators from a pasting equation. The equation is equivalent to
@@ -96,6 +100,63 @@ theorem associator_pasting_eq_iff_heq (F : PrelaxFunctor B C) {a b c d : B}
       (equality.trans (comp_eqToHom_heq leftPath target).symm)
 
 end Strict
+
+/-- Canceling a left `eqToHom` transport inside `PrelaxFunctor.map₂` yields a heterogeneously
+equal `2`-morphism. -/
+theorem map₂_eqToHom_comp_heq (F : PrelaxFunctor B C) {a b : B} {f g h : a ⟶ b}
+    (hf : f = g) (α : g ⟶ h) :
+    HEq (F.map₂ (eqToHom hf ≫ α)) (F.map₂ α) := by
+  rw [F.map₂_comp, F.map₂_eqToHom]
+  exact eqToHom_comp_heq _ _
+
+/-- Canceling left and right `eqToHom` transports inside `PrelaxFunctor.map₂` yields a
+heterogeneously equal `2`-morphism. -/
+theorem map₂_eqToHom_comp_eqToHom_heq (F : PrelaxFunctor B C) {a b : B} {f₁ f₂ g₁ g₂ : a ⟶ b}
+    (hf : f₁ = f₂) (hg : g₁ = g₂) (α : f₂ ⟶ g₁) :
+    HEq (F.map₂ (eqToHom hf ≫ α ≫ eqToHom hg)) (F.map₂ α) := by
+  rw [F.map₂_comp, F.map₂_comp, F.map₂_eqToHom, F.map₂_eqToHom]
+  exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
+
+/-- Pointwise extensionality for prelax functors. Heterogeneous equalities allow the object
+and arrow maps to be compared without manually transporting 2-cells. -/
+theorem hext {F G : PrelaxFunctor B C}
+    (h_obj : ∀ a, F.obj a = G.obj a)
+    (h_map : ∀ {a b : B} (f : a ⟶ b), HEq (F.map f) (G.map f))
+    (h_map₂ : ∀ {a b : B} {f g : a ⟶ b} (α : f ⟶ g), HEq (F.map₂ α) (G.map₂ α)) :
+    F = G := by
+  rcases F with ⟨⟨⟨Fo, Fm⟩, F₂⟩, _, _⟩
+  rcases G with ⟨⟨⟨Go, Gm⟩, G₂⟩, _, _⟩
+  obtain rfl : Fo = Go := funext h_obj
+  have hm : @Fm = @Gm := by
+    funext a b f
+    exact eq_of_heq (h_map f)
+  cases hm
+  have h₂ : @F₂ = @G₂ := by
+    funext a b f g α
+    exact eq_of_heq (h_map₂ α)
+  cases h₂
+  rfl
+
+/-- An equation between a composite prelax functor and another prelax functor yields the
+pointwise object equation. -/
+theorem comp_obj_eq {G : PrelaxFunctor B C} {F : PrelaxFunctor C D} {H : PrelaxFunctor B D}
+    (hcomp : G.comp F = H) (x : B) :
+    F.obj (G.obj x) = H.obj x :=
+  congrArg (fun K : PrelaxFunctor B D ↦ K.obj x) hcomp
+
+/-- An equation between a composite prelax functor and another prelax functor yields
+heterogeneous equality of the `1`-cell maps. -/
+theorem comp_map_heq {G : PrelaxFunctor B C} {F : PrelaxFunctor C D} {H : PrelaxFunctor B D}
+    (hcomp : G.comp F = H) {x y : B} (f : x ⟶ y) :
+    HEq (F.map (G.map f)) (H.map f) :=
+  congr_arg_heq (fun K : PrelaxFunctor B D ↦ K.map f) hcomp
+
+/-- An equation between a composite prelax functor and another prelax functor yields
+heterogeneous equality of the `2`-cell maps. -/
+theorem comp_map₂_heq {G : PrelaxFunctor B C} {F : PrelaxFunctor C D} {H : PrelaxFunctor B D}
+    (hcomp : G.comp F = H) {x y : B} {f g : x ⟶ y} (η : f ⟶ g) :
+    HEq (F.map₂ (G.map₂ η)) (H.map₂ η) :=
+  congr_arg_heq (fun K : PrelaxFunctor B D ↦ K.map₂ η) hcomp
 
 end CategoryTheory.PrelaxFunctor
 
