@@ -133,11 +133,9 @@ theorem fderiv_weightRotation_halfSqRadii_apply (hθ : DifferentiableAt ℝ θ (
     (hθ.hasFDerivAt.comp x hs.hasFDerivAt).prodMk (hasFDerivAt_id x)
   have hR := (contDiff_weightRotation (ι := ι) (n := 1).differentiable one_ne_zero
     (θ (halfSqRadii x), x)).hasFDerivAt
-  rw [show (fun y ↦ weightRotation (θ (halfSqRadii y)) y) =
-      (fun p : (ι → ℝ) × (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) ↦ weightRotation p.1 p.2) ∘
-        fun y ↦ (θ (halfSqRadii y), y) from rfl,
-    (HasFDerivAt.comp (f := fun y ↦ (θ (halfSqRadii y), y)) x hR hg).fderiv]
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply,
+  have h := (HasFDerivAt.comp (f := fun y ↦ (θ (halfSqRadii y), y)) x hR hg).fderiv
+  simp only [Function.comp_def] at h
+  simp only [h, ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply,
     ContinuousLinearMap.id_apply, fderiv_weightRotation_apply]
 
 /-- **The pullback of the standard form by a rotation depending on the radii.** For the half
@@ -299,17 +297,6 @@ open ComplexConjugate
 variable {W : Set (ι → ℝ)}
   {Φ : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι}
 
-/-- A function `g` continuous at `c` which equals `a` at the points near `c` satisfying `P` equals
-`a` at `c`, provided the points `c + t • d` satisfy `P` for every `t > 0`. -/
-private theorem eq_of_continuousAt_of_add_smul {E Y : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [TopologicalSpace Y] [T2Space Y] {g : E → Y} {c d : E} {a : Y}
-    {P : E → Prop} (hg : ContinuousAt g c) (hP : ∀ᶠ c' in 𝓝 c, P c' → g c' = a)
-    (hd : ∀ t : ℝ, 0 < t → P (c + t • d)) : g c = a := by
-  have hγ := tendsto_add_smul_nhdsWithin_zero (Ioi (0 : ℝ)) c d
-  refine tendsto_nhds_unique (hg.tendsto.comp hγ) (tendsto_const_nhds.congr' ?_)
-  filter_upwards [hγ.eventually hP, self_mem_nhdsWithin] with t ht ht0
-  exact (ht (hd t ht0)).symm
-
 /-- For an equivariant smooth map preserving the radii, the products `z_i(Φ x) conj z_i(x)` are
 `c_i` times smooth functions `H_i` of the half squared radii `c = s x` near `c₀`. -/
 private theorem exists_eventually_coordC_mul_conj_eq (hW : IsOpen W)
@@ -371,7 +358,7 @@ private theorem norm_eq_two_of_coordC_mul_conj_eq (hW : IsOpen W)
     nlinarith
   refine ⟨hnorm, ?_⟩
   -- At `c₀`, approach along `c₀ + t eᵢ` with `t > 0`.
-  refine eq_of_continuousAt_of_add_smul (P := fun c : ι → ℝ ↦ 0 ≤ c ∧ 0 < c i)
+  refine eq_of_continuousAt_of_add_smul (R := ℝ) (P := fun c : ι → ℝ ↦ 0 ≤ c ∧ 0 < c i)
     (d := Pi.single i 1) (hH i).self_of_nhds.continuousAt.norm
     (hnorm.mono fun c hc h ↦ hc h.1 h.2) fun t ht0 ↦
       ⟨fun j ↦ ?_, by simpa using add_pos_of_nonneg_of_pos (hc₀0 i) ht0⟩
@@ -462,15 +449,11 @@ private theorem fderiv_dotProduct_comm_of_eq_weightRotation {V : Set (ι → ℝ
   -- In general, approach `c` along `c + t (1, …, 1)` with `t > 0`, by continuity of `dθ`.
   have hcont : ContinuousAt (fun c' ↦ fderiv ℝ θ c' β ⬝ᵥ β' - fderiv ℝ θ c' β' ⬝ᵥ β) c := by
     have h := (hθ.continuousOn_fderiv_of_isOpen hV (by simp)).continuousAt (hV.mem_nhds hc)
-    have hd : Continuous fun p : (ι → ℝ) × (ι → ℝ) ↦ p.1 ⬝ᵥ p.2 :=
-      continuous_fst.dotProduct continuous_snd
-    have h1 (γ γ' : ι → ℝ) : ContinuousAt (fun c' ↦ fderiv ℝ θ c' γ ⬝ᵥ γ') c := by
-      have h' := hd.continuousAt.comp (x := c) (g := fun p : (ι → ℝ) × (ι → ℝ) ↦ p.1 ⬝ᵥ p.2)
-        ((((ContinuousLinearMap.apply ℝ (ι → ℝ) γ).continuous.continuousAt).comp h).prodMk
-          (continuousAt_const (y := γ')))
-      exact h'
+    have h1 (γ γ' : ι → ℝ) : ContinuousAt (fun c' ↦ fderiv ℝ θ c' γ ⬝ᵥ γ') c :=
+      (continuous_id.dotProduct continuous_const).continuousAt.comp
+        (h.clm_apply continuousAt_const)
     exact (h1 β β').sub (h1 β' β)
-  have h := eq_of_continuousAt_of_add_smul (P := fun c' : ι → ℝ ↦ ∀ i, 0 < c' i) (d := 1)
+  have h := eq_of_continuousAt_of_add_smul (R := ℝ) (P := fun c' : ι → ℝ ↦ ∀ i, 0 < c' i) (d := 1)
     (a := 0) hcont ?_ fun t ht0 i ↦ by simpa using add_pos_of_nonneg_of_pos (hc0 i) ht0
   · exact sub_eq_zero.1 h
   filter_upwards [hV.mem_nhds hc] with c' hc' hcp
@@ -522,15 +505,7 @@ theorem exists_hasFDerivAt_eq_weightRotation_halfSqRadii (hW : IsOpen W)
     contDiffOn_pi.2 fun j ↦ (hS.fderiv_of_isOpen Metric.isOpen_ball (by simp)).clm_apply
       contDiffOn_const, fun c hc ↦ ?_, fun x hx ↦ ?_⟩
   · convert (hSd c hc).hasFDerivAt using 1
-    refine ContinuousLinearMap.ext fun v ↦ ?_
-    conv_rhs => rw [← Finset.univ_sum_single v]
-    simp only [_root_.sum_apply, _root_.smul_apply,
-      ContinuousLinearMap.proj_apply, smul_eq_mul, map_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [mul_comm, ← smul_eq_mul, ← map_smul]
-    congr 1
-    ext j
-    by_cases hj : j = i <;> simp [hj]
+    exact sum_apply_single_smul_proj _
   · rw [heq x hx]
     congr 2
     funext j

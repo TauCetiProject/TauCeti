@@ -401,50 +401,28 @@ theorem fderiv_weightRotation_apply (θ a : ι → ℝ)
     fderiv ℝ (fun p : (ι → ℝ) × (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) ↦
       weightRotation p.1 p.2) (θ, y) (a, v) =
       weightRotation θ v + weightGenerator a (weightRotation θ y) := by
-  -- The derivative of a point of `ℂ^ι` assembled from its coordinate functions.
-  have hL (f : (ι → ℝ) × (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) → ι → ℝ)
-      (f' : (ι → ℝ) × (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) →L[ℝ] ι → ℝ)
-      (p : (ι → ℝ) × (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι))
-      (hf : ∀ i, HasFDerivAt (fun q ↦ f q i) ((ContinuousLinearMap.proj i).comp f') p) :
-      HasFDerivAt (fun q ↦ (WithLp.toLp 2 (f q) : EuclideanSpace ℝ ι))
-        ((PiLp.continuousLinearEquiv 2 ℝ (fun _ : ι ↦ ℝ)).symm.toContinuousLinearMap.comp f') p :=
-    (PiLp.hasFDerivAt_toLp 2 (f p)).comp p (hasFDerivAt_pi'.2 hf)
-  have hθ (i : ι) : HasFDerivAt
-      (fun q : (ι → ℝ) × (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) ↦ q.1 i)
-      ((ContinuousLinearMap.proj i).comp (ContinuousLinearMap.fst ℝ _ _)) (θ, y) :=
-    HasFDerivAt.comp (g := fun φ : ι → ℝ ↦ φ i) (θ, y) (hasFDerivAt_apply i θ) hasFDerivAt_fst
-  have h1 (i : ι) : HasFDerivAt
-      (fun q : (ι → ℝ) × (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) ↦ q.2.1 i)
-      ((PiLp.proj 2 (fun _ ↦ ℝ) i).comp ((ContinuousLinearMap.fst ℝ _ _).comp
-        (ContinuousLinearMap.snd ℝ _ _))) (θ, y) :=
-    HasFDerivAt.comp (g := fun u : EuclideanSpace ℝ ι ↦ u i) (θ, y)
-      (PiLp.hasFDerivAt_apply 2 y.1 i) hasFDerivAt_snd.fst
-  have h2 (i : ι) : HasFDerivAt
-      (fun q : (ι → ℝ) × (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) ↦ q.2.2 i)
-      ((PiLp.proj 2 (fun _ ↦ ℝ) i).comp ((ContinuousLinearMap.snd ℝ _ _).comp
-        (ContinuousLinearMap.snd ℝ _ _))) (θ, y) :=
-    HasFDerivAt.comp (g := fun u : EuclideanSpace ℝ ι ↦ u i) (θ, y)
-      (PiLp.hasFDerivAt_apply 2 y.2 i) hasFDerivAt_snd.snd
-  have hd := (hL _ (ContinuousLinearMap.pi fun i ↦
-      (-(sin (θ i) * y.1 i) - cos (θ i) * y.2 i) • (ContinuousLinearMap.proj i).comp
-        (ContinuousLinearMap.fst ℝ _ _) + cos (θ i) • (PiLp.proj 2 (fun _ ↦ ℝ) i).comp
-          ((ContinuousLinearMap.fst ℝ _ _).comp (ContinuousLinearMap.snd ℝ _ _)) -
-        sin (θ i) • (PiLp.proj 2 (fun _ ↦ ℝ) i).comp
-          ((ContinuousLinearMap.snd ℝ _ _).comp (ContinuousLinearMap.snd ℝ _ _))) (θ, y)
-      fun i ↦ (((hθ i).cos.mul (h1 i)).sub ((hθ i).sin.mul (h2 i))).congr_fderiv ?_).prodMk
-    (hL _ (ContinuousLinearMap.pi fun i ↦
-      (cos (θ i) * y.1 i - sin (θ i) * y.2 i) • (ContinuousLinearMap.proj i).comp
-        (ContinuousLinearMap.fst ℝ _ _) + sin (θ i) • (PiLp.proj 2 (fun _ ↦ ℝ) i).comp
-          ((ContinuousLinearMap.fst ℝ _ _).comp (ContinuousLinearMap.snd ℝ _ _)) +
-        cos (θ i) • (PiLp.proj 2 (fun _ ↦ ℝ) i).comp
-          ((ContinuousLinearMap.snd ℝ _ _).comp (ContinuousLinearMap.snd ℝ _ _))) (θ, y)
-      fun i ↦ (((hθ i).sin.mul (h1 i)).add ((hθ i).cos.mul (h2 i))).congr_fderiv ?_)
-  · rw [(hd.congr_of_eventuallyEq (.of_forall fun p ↦ weightRotation_apply p.1 p.2)).fderiv]
-    ext i <;> simp <;> ring
-  all_goals
-    refine ContinuousLinearMap.ext fun w ↦ ?_
-    simp
-    ring
+  have hf := (contDiff_weightRotation (ι := ι) (n := 1).differentiable one_ne_zero
+    (θ, y)).hasFDerivAt
+  -- In the point, the rotation is the linear map `weightRotation θ`.
+  have hv : fderiv ℝ (fun p : (ι → ℝ) × (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) ↦
+      weightRotation p.1 p.2) (θ, y) (0, v) = weightRotation θ v := by
+    simpa using congrArg (· v)
+      ((weightRotation θ).hasFDerivAt.unique (hf.comp y (hasFDerivAt_prodMk_right θ y))).symm
+  -- In the angles, it is `t ↦ weightRotation (t • a) (weightRotation θ y)`, whose velocity at
+  -- `t = 0` is the generator of `a` (`hasDerivAt_weightRotation_smul`).
+  have hR : HasDerivAt (fun t : ℝ ↦ weightRotation (θ + t • a) y)
+      (weightGenerator a (weightRotation θ y)) 0 := by
+    have h := hasDerivAt_weightRotation_smul a (weightRotation θ y) 0
+    rw [zero_smul, weightRotation_zero, ContinuousLinearMap.id_apply] at h
+    refine h.congr_of_eventuallyEq (.of_forall fun t ↦ ?_)
+    dsimp only
+    rw [add_comm, weightRotation_add, ContinuousLinearMap.comp_apply]
+  have hγ : HasDerivAt (fun t : ℝ ↦ (θ + t • a, y)) (a, 0) 0 := by
+    simpa using (((hasDerivAt_id (0 : ℝ)).smul_const a).const_add θ).prodMk
+      (hasDerivAt_const (0 : ℝ) y)
+  have ha := (hf.comp_hasDerivAt_of_eq (0 : ℝ) hγ (by simp)).unique hR
+  rw [show ((a, v) : (ι → ℝ) × (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)) = (a, 0) + (0, v) by
+    simp, map_add, ha, hv, add_comm]
 
 variable {𝔱 : Type*} [NormedAddCommGroup 𝔱] [NormedSpace ℝ 𝔱]
 
