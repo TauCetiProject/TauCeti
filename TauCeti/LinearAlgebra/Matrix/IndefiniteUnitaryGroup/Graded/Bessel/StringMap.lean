@@ -12,19 +12,17 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Bessel.
 
 Let `T = TauCeti.stringMap X X' s N c` be the string map from the graded space `X ⊕ Fin (s + 1)`
 to the graded space `X' ⊕ Fin s`, which lowers the grade by exactly one
-(`TauCeti.stringMap_apply_eq_zero_of_ne`). For `g` in the Bessel group of the source and `δ`
-in the Bessel group of the target (for any constant), the matrix `δ T g - T` has degree at
-least `0`: its entry `(k, l)` vanishes whenever the grade of `k` is less than that of `l`. So
-twisting the string map by elements of the two Bessel groups changes it only by terms that do
-not lower the grade.
+(`TauCeti.stringMap_apply_eq_zero_of_ne`). For `g` in the Bessel group
+`TauCeti.gradedBesselGroup X (s + 1) N` of the source, for the same constant `N` as `T`, and `δ`
+in the Bessel group `TauCeti.gradedBesselGroup X' s N'` of the target, for any constant `N'`, the
+matrix `δ T g - T` has degree at least `0`: its entry `(k, l)` vanishes whenever the grade of `k`
+is less than that of `l`. So twisting the string map by elements of the two Bessel groups changes
+it only by terms that do not lower the grade.
 
-The proofs use the facts about the columns of an element of the Bessel group from
-`TauCeti/LinearAlgebra/Matrix/IndefiniteUnitaryGroup/Graded/Bessel/Group.lean`. In particular,
-in a column indexed by `X` of an element `g` of the Bessel group, `J g` vanishes along the
-string vectors of grade `≥ 0`, where `J` is the graded Gram matrix
-(`TauCeti.gradedGram_mul_apply_inr_inl_eq_zero_of_mem_gradedBesselGroup`); this shows that the
-component along the middle vector of an odd string, of norm `-N`, is killed by `N`, with no
-assumption on `N`.
+No assumption on `N` or `c` is needed. When `s + 1` is odd, the string map sends the middle
+vector of the source string, of norm `-N`, to `-N c` times a target string vector, and the
+component of a column indexed by `X` of `g` along that middle vector is killed by `N`
+(`TauCeti.gradedGram_mul_apply_inr_inl_eq_zero_of_mem_gradedBesselGroup`).
 
 ## Main results
 
@@ -64,16 +62,13 @@ theorem stringMap_mul_sub_one_apply_eq_zero_of_mem_gradedBesselGroup (c : R)
   -- The string map sends `e_{b.castSucc}`, one grade above `e'_b`, to a multiple of `e'_b`;
   -- the column `l` of `g - 1` has no component of grade at most that of `l` on the string,
   -- except along the middle vector of grade `0` in a column of `X`, which is killed by `N`.
+  rw [← col_apply (stringMap X X' s N c * _), col_mul_eq_mulVec_col, stringMap_mulVec]
   obtain x | b := k
-  · simp [Matrix.mul_apply]
+  · rw [Sum.elim_inl, Pi.zero_apply]
+  rw [Sum.elim_inr, col_apply]
   have hle : gradedGrade X (s + 1) (.inr b.castSucc) ≤ gradedGrade X (s + 1) l := by
     simp only [gradedGrade_inr, Fin.val_castSucc] at hkl ⊢
     omega
-  rw [Matrix.mul_apply, Fintype.sum_eq_single (.inr b.castSucc) fun z hz ↦ by
-    obtain y | a := z
-    · rw [stringMap_inr_inl, zero_mul]
-    · rw [stringMap_inr_inr,
-        ite_eq_right_of_eq_false _ _ (eq_false fun h ↦ hz (congrArg Sum.inr h)), zero_mul]]
   obtain y | a := l
   · rw [Matrix.sub_apply, one_apply_ne (by simp), sub_zero]
     rw [gradedGrade_inl] at hle
@@ -87,8 +82,8 @@ theorem stringMap_mul_sub_one_apply_eq_zero_of_mem_gradedBesselGroup (c : R)
     have hs : 2 * (b : ℕ) = s := by
       simp only [gradedGrade_inr, Fin.val_castSucc] at heq
       omega
-    simp only [stringMap_inr_inr, stringMapCoeff_def, Fin.val_castSucc, hs,
-      show Even s from ⟨b, by omega⟩]
+    have hEven : Even s := ⟨b, by omega⟩
+    simp only [stringMapCoeff_def, hs, hEven]
     simp [mul_right_comm N c, h']
   · rw [Matrix.sub_apply, apply_inr_eq_one_apply_of_mem_gradedBesselGroup hg hle, sub_self,
       mul_zero]
@@ -110,8 +105,8 @@ theorem mul_stringMap_mul_sub_stringMap_apply_eq_zero (c : R)
   have hDT :
       ((((δ : GL (X' ⊕ Fin s) R) : Matrix (X' ⊕ Fin s) (X' ⊕ Fin s) R) - 1) *
         stringMap X X' s N c : Matrix (X' ⊕ Fin s) (X ⊕ Fin (s + 1)) R) k l = 0 := by
+    rw [Matrix.mul_apply]
     refine Finset.sum_eq_zero fun y _ ↦ ?_
-    dsimp only
     by_cases hT : stringMap X X' s N c y l = 0
     · rw [hT, mul_zero]
     have hy := not_not.mp (mt (stringMap_apply_eq_zero_of_ne N c) hT)
@@ -119,20 +114,22 @@ theorem mul_stringMap_mul_sub_stringMap_apply_eq_zero (c : R)
     · simp at hT
     rw [Matrix.sub_apply, apply_inr_eq_one_apply_of_mem_gradedBesselGroup hδ (by omega), sub_self,
       zero_mul]
-  -- `δ T g - T = δ (T (g - 1)) + (δ - 1) T`, and `δ` raises the grade by at least `0`.
-  have hδ0 := raisesDegree_of_mem_gradedBesselGroup hδ
-  have hTG := fun y : X' ⊕ Fin s ↦
-    stringMap_mul_sub_one_apply_eq_zero_of_mem_gradedBesselGroup c hg (k := y) (l := l)
-  generalize ((g : GL (X ⊕ Fin (s + 1)) R) : Matrix (X ⊕ Fin (s + 1)) (X ⊕ Fin (s + 1)) R) = G
-    at hTG ⊢
-  generalize ((δ : GL (X' ⊕ Fin s) R) : Matrix (X' ⊕ Fin s) (X' ⊕ Fin s) R) = D at hDT hδ0 ⊢
-  rw [show D * stringMap X X' s N c * G - stringMap X X' s N c =
-      D * (stringMap X X' s N c * (G - 1)) + (D - 1) * stringMap X X' s N c by
+  -- Split `δ T g - T` as `δ (T (g - 1)) + (δ - 1) T`.
+  have hsplit :
+      ((δ : GL (X' ⊕ Fin s) R) : Matrix (X' ⊕ Fin s) (X' ⊕ Fin s) R) * stringMap X X' s N c *
+        ((g : GL (X ⊕ Fin (s + 1)) R) : Matrix (X ⊕ Fin (s + 1)) (X ⊕ Fin (s + 1)) R) -
+          stringMap X X' s N c =
+      ((δ : GL (X' ⊕ Fin s) R) : Matrix (X' ⊕ Fin s) (X' ⊕ Fin s) R) * (stringMap X X' s N c *
+        (((g : GL (X ⊕ Fin (s + 1)) R) : Matrix (X ⊕ Fin (s + 1)) (X ⊕ Fin (s + 1)) R) - 1)) +
+          (((δ : GL (X' ⊕ Fin s) R) : Matrix (X' ⊕ Fin s) (X' ⊕ Fin s) R) - 1) *
+            stringMap X X' s N c := by
     simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one, Matrix.one_mul, Matrix.mul_assoc]
-    abel, Matrix.add_apply, hDT, add_zero, Matrix.mul_apply]
+    abel
+  rw [hsplit, Matrix.add_apply, hDT, add_zero, Matrix.mul_apply]
+  -- `δ` raises the grade by at least `0`, and `T (g - 1)` has degree at least `0`.
   refine Finset.sum_eq_zero fun y _ ↦ ?_
   rcases le_or_gt (gradedGrade X' s y) (gradedGrade X' s k) with hy | hy
-  · rw [hTG y (by omega), mul_zero]
-  · rw [hδ0.apply_eq_zero (by omega), zero_mul]
+  · rw [stringMap_mul_sub_one_apply_eq_zero_of_mem_gradedBesselGroup c hg (by omega), mul_zero]
+  · rw [(raisesDegree_of_mem_gradedBesselGroup hδ).apply_eq_zero (by omega), zero_mul]
 
 end TauCeti
