@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Moments.Basic
 public import TauCeti.Analysis.Convex.FiniteMean
 import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
-import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.MeasureTheory.Measure.Tilted
 import TauCeti.MeasureTheory.Measure.WithDensity
 
@@ -26,8 +25,9 @@ of the sample mean under the product of `n` copies of `P` and its law under the 
 copies of the tilted measure differ by the factor `exp (n * (K s - s * y))`.
 
 This identity is the first step of the saddlepoint approximation to the density of a sample
-mean: it moves the point `y` of interest to the mean of the tilted law, where the local central
-limit theorem applies.
+mean. In saddlepoint applications one chooses `s` so that the tilted mean equals the point `y`
+of interest, typically by solving `K′(s) = y`. Applying a local central limit theorem to the
+tilted law requires additional hypotheses beyond the integrability assumed here.
 
 ## Main results
 
@@ -75,26 +75,23 @@ theorem map_sampleMean_eq_tilted (P : Measure ℝ) {s : ℝ}
   have hD : Measurable D := by fun_prop
   have hpi : (Measure.pi fun _ : ι ↦ P.tilted fun x ↦ s * x) =
       (Measure.pi fun _ : ι ↦ P).withDensity (D ∘ finiteMean ℝ) := by
-    simp only [Measure.tilted]
-    rw [TauCeti.pi_withDensity _ fun _ ↦ by fun_prop]
+    rw [pi_tilted_eq_withDensity _ fun _ ↦ by fun_prop]
     congr 1
     funext x
     rw [Function.comp_apply, ← ENNReal.ofReal_prod_of_nonneg fun i _ ↦ by positivity,
       Finset.prod_div_distrib, Finset.prod_const, ← exp_sum, ← Finset.mul_sum,
       sum_eq_card_smul_finiteMean (R := ℝ)]
     simp [D, mul_left_comm]
-  rw [hpi, map_withDensity_comp hm.aemeasurable hD.aemeasurable,
-    ← withDensity_mul _ hD (by fun_prop)]
-  -- The two densities multiply to `1`.
-  conv_lhs => rw [← withDensity_one (μ := (Measure.pi fun _ : ι ↦ P).map (finiteMean ℝ))]
-  congr 1
-  funext y
-  have hy : exp (Fintype.card ι * (s * y)) / (∫ x, exp (s * x) ∂P) ^ Fintype.card ι *
-      exp (Fintype.card ι * (log (∫ x, exp (s * x) ∂P) - s * y)) = 1 := by
-    rw [mul_sub, exp_sub, exp_natCast_mul _ (log _), exp_log hM]
-    field_simp
-  rw [Pi.one_apply, Pi.mul_apply, ← ENNReal.ofReal_mul (by positivity), hK, hy,
-    ENNReal.ofReal_one]
+  -- The tilting factor is the reciprocal of the product density.
+  have hinv : (fun y ↦ ENNReal.ofReal (exp (Fintype.card ι * (cgf id P s - s * y)))) =
+      fun y ↦ (D y)⁻¹ := by
+    funext y
+    dsimp only [D]
+    rw [← ENNReal.ofReal_inv_of_pos (by positivity), hK, mul_sub, exp_sub,
+      exp_natCast_mul _ (log _), exp_log hM, inv_div]
+  rw [hpi, map_withDensity_comp hm.aemeasurable hD.aemeasurable, hinv,
+    withDensity_inv_same hD (by filter_upwards with y using by dsimp [D]; positivity)
+      (by filter_upwards with y using ENNReal.ofReal_ne_top)]
 
 /-- **The tilting identity for the density of a sample mean.** Let `exp (s * x)` be integrable
 for the measure `P` on `ℝ`. If the law of the sample mean under the product of copies of `P` has
@@ -109,26 +106,23 @@ theorem ae_eq_mul_of_map_sampleMean_eq_withDensity (P : Measure ℝ) {s : ℝ}
     (h' : (Measure.pi fun _ : ι ↦ P.tilted fun x ↦ s * x).map (finiteMean ℝ) =
       ν.withDensity fs) :
     f =ᵐ[ν] fun y ↦ ENNReal.ofReal (exp (Fintype.card ι * (cgf id P s - s * y))) * fs y := by
-  have hw : Measurable fun y : ℝ ↦
-      ENNReal.ofReal (exp (Fintype.card ι * (cgf id P s - s * y))) := by fun_prop
-  have hw' : Measurable fun y : ℝ ↦
-      ENNReal.ofReal (exp (-(Fintype.card ι * (cgf id P s - s * y)))) := by fun_prop
-  have hc (y : ℝ) : ENNReal.ofReal (exp (Fintype.card ι * (cgf id P s - s * y))) *
-      ENNReal.ofReal (exp (-(Fintype.card ι * (cgf id P s - s * y)))) = 1 := by
-    rw [← ENNReal.ofReal_mul (by positivity), ← exp_add, add_neg_cancel, exp_zero,
-      ENNReal.ofReal_one]
+  let w : ℝ → ℝ≥0∞ := fun y ↦
+    ENNReal.ofReal (exp (Fintype.card ι * (cgf id P s - s * y)))
+  have hw : Measurable w := by fun_prop
+  have hw0 (y : ℝ) : w y ≠ 0 := by dsimp [w]; positivity
+  have hwtop (y : ℝ) : w y ≠ ∞ := ENNReal.ofReal_ne_top
   have hfin : ∫⁻ y, fs y ∂ν ≠ ∞ := by
     rw [← setLIntegral_univ, ← withDensity_apply _ MeasurableSet.univ, ← h']
     exact measure_ne_top _ _
   -- Divide the identity of the laws by the tilting factor; the right side becomes `fs`.
-  have key := congrArg (fun μ : Measure ℝ ↦ μ.withDensity fun y ↦
-    ENNReal.ofReal (exp (-(Fintype.card ι * (cgf id P s - s * y)))))
+  have key := congrArg (fun μ : Measure ℝ ↦ μ.withDensity fun y ↦ (w y)⁻¹)
     (map_sampleMean_eq_tilted P hs ι)
   simp only [h, h'] at key
-  rw [← withDensity_mul₀ hf hw'.aemeasurable, ← withDensity_mul₀ hfs hw.aemeasurable,
-    ← withDensity_mul₀ (hfs.mul hw.aemeasurable) hw'.aemeasurable] at key
-  simp only [mul_assoc, Pi.mul_def, hc, mul_one] at key
-  filter_upwards [(withDensity_eq_iff hfs (hf.mul hw'.aemeasurable) hfin).1 key.symm] with y hy
-  rw [hy, Pi.mul_apply, mul_comm, mul_assoc, mul_comm (ENNReal.ofReal _), hc, mul_one]
+  rw [withDensity_inv_same hw (Filter.Eventually.of_forall hw0)
+    (Filter.Eventually.of_forall hwtop), ← withDensity_mul₀ hf hw.aemeasurable.fun_inv] at key
+  filter_upwards [(withDensity_eq_iff hfs (hf.mul hw.aemeasurable.fun_inv) hfin).1 key.symm]
+    with y hy
+  simpa only [Pi.mul_apply, mul_comm (f y), ← mul_assoc,
+    ENNReal.mul_inv_cancel (hw0 y) (hwtop y), one_mul] using congrArg (w y * ·) hy.symm
 
 end MeasureTheory.Measure

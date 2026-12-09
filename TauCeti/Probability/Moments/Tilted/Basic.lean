@@ -28,7 +28,7 @@ function; the results here describe the whole transform.
 * `TauCeti.integrableExpSet_tilted_mul`: the translated exponential-integrability domain;
 * `TauCeti.cgf_tilted_mul`: the shifted and recentred cumulant-generating function;
 * `TauCeti.complexMGF_tilted_mul`: the shifted and renormalized complex moment-generating
-  function, and `TauCeti.charFun_tilted_mul`: the characteristic function
+  function, and `MeasureTheory.Measure.charFun_tilted_mul`: the characteristic function
   `t ↦ complexMGF id P (s + t * I) / mgf id P s` of a tilted law on `ℝ`.
 -/
 
@@ -73,11 +73,16 @@ theorem complexMGF_tilted_mul (X : Ω → ℝ) (μ : Measure Ω) (t : ℝ) (z : 
     Complex.ofReal_exp, Complex.ofReal_mul, div_mul_eq_mul_div, ← Complex.exp_add, ← add_mul,
     integral_div]
 
+end TauCeti
+
+namespace MeasureTheory.Measure
+
 /-- **The characteristic function of an exponential tilt** of a measure on `ℝ`:
 `charFun (P.tilted (s * ·)) t = complexMGF id P (s + t * I) / mgf id P s`. No integrability
 hypothesis is needed: when `exp (s * x)` is not integrable both sides vanish. -/
 theorem charFun_tilted_mul (P : Measure ℝ) (s t : ℝ) :
     charFun (P.tilted (s * ·)) t = complexMGF id P (s + t * Complex.I) / mgf id P s := by
-  simpa only [complexMGF_id_mul_I, id_eq] using complexMGF_tilted_mul id P s (t * Complex.I)
+  simpa only [complexMGF_id_mul_I, id_eq] using
+    TauCeti.complexMGF_tilted_mul id P s (t * Complex.I)
 
-end TauCeti
+end MeasureTheory.Measure

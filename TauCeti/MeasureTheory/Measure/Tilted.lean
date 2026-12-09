@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Kernel.WithDensity
 
 import Mathlib.Probability.Kernel.MeasurableIntegral
+import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -31,6 +32,8 @@ members of concrete families of distributions.
   `exp (-f x) * ∫ y, exp (f y) ∂μ`, so `μ` is recovered from `μ.tilted f`; in particular a measure
   with an integrable exponential weight is σ-finite
   (`MeasureTheory.Measure.sigmaFinite_of_integrable_exp`).
+* `TauCeti.pi_tilted_eq_withDensity`: the product of tilted measures has the
+  product of their normalized exponential weights as its density.
 -/
 
 public section
@@ -91,6 +94,16 @@ theorem integral_tilted_eq_zero_iff {E : Type*} [NormedAddCommGroup E] [NormedSp
   simp_rw [integral_tilted, div_eq_inv_mul, mul_smul, integral_smul, smul_eq_zero, inv_eq_zero,
     or_iff_right (integral_exp_pos hf).ne']
 
+/-- A finite product of exponentially tilted σ-finite measures has density equal to the
+product of the normalized exponential weights with respect to the original product measure. -/
+theorem pi_tilted_eq_withDensity {ι : Type*} [Fintype ι] {α : ι → Type*}
+    [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)]
+    {f : ∀ i, α i → ℝ} (hf : ∀ i, AEMeasurable (f i) (μ i)) :
+    Measure.pi (fun i ↦ (μ i).tilted (f i)) = (Measure.pi μ).withDensity
+      (fun x ↦ ∏ i, ENNReal.ofReal (exp (f i (x i)) / ∫ y, exp (f i y) ∂μ i)) := by
+  simp only [Measure.tilted]
+  exact TauCeti.pi_withDensity₀ μ fun i ↦ by fun_prop
+
 end TauCeti
 
 namespace MeasureTheory.Measure
@@ -124,14 +137,14 @@ theorem withDensity_tilted_exp_neg {α : Type*} [MeasurableSpace α] {μ : Measu
   · simp
   have hZ := integral_exp_pos hf
   have hfm : AEMeasurable f μ := aemeasurable_of_aemeasurable_exp hf.1.aemeasurable
-  rw [Measure.tilted, ← withDensity_mul₀ (by fun_prop) (by fun_prop)]
-  conv_rhs => rw [← withDensity_one (μ := μ)]
-  congr 1
+  rw [Measure.tilted]
+  convert withDensity_inv_same₀ (μ := μ)
+    (f := fun x ↦ ENNReal.ofReal (exp (f x) / ∫ y, exp (f y) ∂μ))
+    (by fun_prop) (by filter_upwards with x using by positivity)
+    (by filter_upwards with x using ENNReal.ofReal_ne_top) using 2
   funext x
-  rw [Pi.mul_apply, ← ENNReal.ofReal_mul (by positivity), Pi.one_apply, ← ENNReal.ofReal_one]
-  congr 1
-  rw [exp_neg]
-  field_simp
+  rw [← ENNReal.ofReal_inv_of_pos (by positivity), inv_div', ← exp_neg,
+    div_eq_mul_inv, inv_inv]
 
 /-- A measure for which some exponential weight `exp ∘ f` is integrable is σ-finite. -/
 theorem sigmaFinite_of_integrable_exp {α : Type*} [MeasurableSpace α] {μ : Measure α}
