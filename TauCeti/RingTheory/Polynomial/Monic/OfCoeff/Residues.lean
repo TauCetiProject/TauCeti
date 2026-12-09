@@ -13,9 +13,10 @@ import TauCeti.RingTheory.Polynomial.Resultant.AdjoinRoot
 /-!
 # Residues of monic polynomials of fixed degree
 
-Division by a monic modulus of degree `m` identifies monic polynomials of degree `m + n`
-with a choice of a residue and a monic quotient of degree `n`. Thus every residue occurs
-`#R ^ n` times. For pairwise coprime moduli the Chinese remainder theorem separates the sums.
+For a monic modulus of degree `m`, the polynomials `monicOfCoeff c` indexed by tuples
+`c : Fin (m + n) → R` represent every residue `#R ^ n` times. Over a nontrivial ring these
+are exactly the monic polynomials of degree `m + n`. For pairwise coprime moduli the Chinese
+remainder theorem separates the sums.
 -/
 
 public section
@@ -25,8 +26,8 @@ open scoped Polynomial
 
 namespace TauCeti.Polynomial
 
-/-- Each residue modulo a monic polynomial occurs equally often among monic polynomials of
-any prescribed degree at least that of the modulus. -/
+/-- As `c` ranges over coefficient tuples of length `g.natDegree + n`, the residues of
+`monicOfCoeff c` modulo the monic polynomial `g` occur with common multiplicity `#R ^ n`. -/
 theorem sum_monicOfCoeff_adjoinRoot {R M : Type*} [CommRing R] [Fintype R] [AddCommMonoid M]
     {g : R[X]} (hg : g.Monic) [Fintype (AdjoinRoot g)] (n : ℕ) (w : AdjoinRoot g → M) :
     (∑ c : Fin (g.natDegree + n) → R, w (AdjoinRoot.mk g (monicOfCoeff c))) =
@@ -48,8 +49,8 @@ theorem sum_monicOfCoeff_adjoinRoot {R M : Type*} [CommRing R] [Fintype R] [AddC
   congr 1
   exact ((AdjoinRoot.degreeLTEquiv hg).toEquiv.trans (Equiv.addLeft a)).sum_comp w
 
-/-- For pairwise coprime monic moduli, a product of weights on the residues has a sum that
-factors into the individual residue sums. -/
+/-- For pairwise coprime monic moduli, summing the product of residue weights over the
+coefficient tuples gives `#R ^ n` times the product of the individual residue sums. -/
 theorem sum_monicOfCoeff_prod_adjoinRoot {R T ι : Type*} [CommRing R] [Fintype R] [CommSemiring T]
     [Fintype ι] {p : ι → R[X]} (hm : ∀ i, (p i).Monic)
     (hc : Pairwise (fun i j ↦ IsCoprime (p i) (p j))) [∀ i, Fintype (AdjoinRoot (p i))]

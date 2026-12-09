@@ -295,8 +295,9 @@ theorem liftNorm_quadraticChar : (quadraticChar F).liftNorm E = quadraticChar E 
 
 end Quadratic
 
-/-- A nontrivial character power sums to zero after composition with the norm of any finite
-field extension. -/
+/-- If `χ ^ m` is nontrivial, its values on the norms of all elements of a finite field `E`
+extending `F` sum to zero, provided the target commutative semiring admits right cancellation
+by nonzero factors. -/
 theorem sum_apply_norm_pow_eq_zero {F E T : Type*} [Field F] [Field E] [Fintype E] [Algebra F E]
     [CommSemiring T] [IsRightCancelMulZero T] {χ : MulChar F T} {m : ℕ} (hm : χ ^ m ≠ 1) :
     ∑ x : E, χ (Algebra.norm F x) ^ m = 0 := by

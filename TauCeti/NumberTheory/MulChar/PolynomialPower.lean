@@ -53,8 +53,8 @@ theorem exists_pow_count_ne_one_of_not_exists_eq_C_mul_pow
     orderOf_dvd_iff_pow_eq_one.mpr (hall P hP)
   exact h ⟨f.leadingCoeff, q, hq⟩
 
-/-- If the positive `d`th power of a character is trivial, its sum on a constant times the
-`d`th power of a polynomial counts the nonzero evaluations with weight `χ c`. -/
+/-- If `d` is positive and `χ ^ d` is trivial, the character sum for `C c * h ^ d` over `s`
+equals `χ c` times the number of points `x ∈ s` with `h.eval x ≠ 0`. -/
 theorem sum_apply_eval_C_mul_pow {F T : Type*} [Semifield F] [DecidableEq F] [CommSemiring T]
     (χ : MulChar F T) (s : Finset F) (c : F) (h : F[X]) {d : ℕ} (hd : d ≠ 0) (hχ : χ ^ d = 1) :
     ∑ x ∈ s, χ ((C c * h ^ d).eval x) = χ c * (s.filter fun x => h.eval x ≠ 0).card := by

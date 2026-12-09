@@ -34,8 +34,6 @@ transport of that quotient along an equivalence is in
 
 ## Main definitions
 
-* `AdjoinRoot.equivPiOfPairwiseCoprime` gives the decomposition for arbitrary pairwise coprime
-  polynomial moduli over a commutative ring.
 * `AdjoinRoot.equivPiFactors`: `K[X] ⧸ (f) ≃ₐ[K] Π p, K[X] ⧸ (p)`.
 * `AdjoinRoot.projFactor`: the projection onto the factor `K[X] ⧸ (p)`, as a `K`-algebra map.
 * `AdjoinRoot.modPowEquivPiFactors`: the `n`-th power classes of units of `K[X] ⧸ (f)` are the
@@ -49,12 +47,6 @@ transport of that quotient along an equivalence is in
   the norms of the field factors.
 * `AdjoinRoot.modPow_mk_eq_one_iff_forall_factors`: a class of units is trivial exactly when all
   its components at the field factors are.
-
-## Implementation notes
-
-`equivPiFactors_mk` and `projFactor_mk` hold by `rfl`, written `(rfl)`: the parenthesised form is
-elaborated in this module, where the definitions it unfolds are visible, whereas a bare `rfl`
-proof of an exported statement would ask for those definitions to be exposed downstream.
 
 ## Motivation
 
@@ -110,15 +102,15 @@ lemma isSeparable_of_separable (hf : f.Separable) (p : f.Factors) :
 of `f`. -/
 noncomputable def equivPiFactors (hf : f ≠ 0) (hsq : Squarefree f) :
     AdjoinRoot f ≃ₐ[K] ((p : f.Factors) → AdjoinRoot (p : K[X])) :=
-  have : Finite f.Factors := Factors.finite hf
-  equivPiOfSpanEq (Factors.span_eq_iInf_span hsq) (fun _ _ hpq ↦ Factors.isCoprime_span hpq)
+  letI : Fintype f.Factors := @Fintype.ofFinite _ (Factors.finite hf)
+  equivPiOfPairwiseCoprime (fun _ _ h ↦ Factors.isCoprime h) (Factors.associated_prod hsq).symm
 
 @[simp]
 lemma equivPiFactors_mk (hf : f ≠ 0) (hsq : Squarefree f) (q : K[X]) (p : f.Factors) :
     equivPiFactors hf hsq (mk f q) p = mk (p : K[X]) q := by
-  have : Finite f.Factors := Factors.finite hf
-  exact equivPiOfSpanEq_mk (Factors.span_eq_iInf_span hsq)
-    (fun _ _ hpq ↦ Factors.isCoprime_span hpq) q p
+  letI : Fintype f.Factors := @Fintype.ofFinite _ (Factors.finite hf)
+  exact equivPiOfPairwiseCoprime_mk (fun _ _ h ↦ Factors.isCoprime h)
+    (Factors.associated_prod hsq).symm q p
 
 /-- The projection of `K[X] ⧸ (f)` onto the field factor `K[X] ⧸ (p)`, as a `K`-algebra map. -/
 noncomputable def projFactor (hf : f ≠ 0) (hsq : Squarefree f) (p : f.Factors) :
