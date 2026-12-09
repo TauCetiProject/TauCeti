@@ -14,6 +14,7 @@ import TauCeti.Analysis.Calculus.ContDiff.Indicator
 import TauCeti.Analysis.Calculus.ContDiff.IsOpen
 import TauCeti.Analysis.Complex.UpperHalfPlane.Measure
 import TauCeti.Analysis.Complex.Coordinates
+import TauCeti.Analysis.Complex.UpperHalfPlane.Smoothness
 import TauCeti.Analysis.Complex.UpperHalfPlane.SmulDeriv
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Integral
 
@@ -222,9 +223,23 @@ open scoped MatrixGroups
 `u, v : ℍ → ℂ`, with derivatives read through `ofComplex`. Its integral against the invariant
 measure is the Euclidean Dirichlet pairing (`TauCeti.UpperHalfPlane.integral_dirichletIntegrand`).
 -/
-@[expose] def dirichletIntegrand (u v : ℍ → ℂ) (z : ℍ) : ℂ :=
+def dirichletIntegrand (u v : ℍ → ℂ) (z : ℍ) : ℂ :=
   (z.im : ℂ) ^ 2 * (fderiv ℝ (u ∘ ofComplex) z 1 * conj (fderiv ℝ (v ∘ ofComplex) z 1) +
     fderiv ℝ (u ∘ ofComplex) z I * conj (fderiv ℝ (v ∘ ofComplex) z I))
+
+/-- The value of the Dirichlet integrand, `y² (∂ₓ u · conj (∂ₓ v) + ∂ᵧ u · conj (∂ᵧ v))`. -/
+theorem dirichletIntegrand_apply (u v : ℍ → ℂ) (z : ℍ) :
+    dirichletIntegrand u v z =
+      (z.im : ℂ) ^ 2 * (fderiv ℝ (u ∘ ofComplex) z 1 * conj (fderiv ℝ (v ∘ ofComplex) z 1) +
+        fderiv ℝ (u ∘ ofComplex) z I * conj (fderiv ℝ (v ∘ ofComplex) z I)) :=
+  (rfl)
+
+/-- The Dirichlet integrand of `u` against `v` vanishes off the topological support of `v`. -/
+theorem dirichletIntegrand_eq_zero_of_notMem_tsupport {u v : ℍ → ℂ} {z : ℍ}
+    (hz : z ∉ tsupport v) : dirichletIntegrand u v z = 0 := by
+  rw [dirichletIntegrand_apply,
+    ((notMem_tsupport_iff_eventuallyEq.1 hz).comp_ofComplex).fderiv_eq]
+  simp [Function.comp_def]
 
 /-- The Dirichlet integrand of a function of class `C¹` on `ℍ` against a compactly supported one
 of class `C¹` is integrable for the invariant measure. -/
@@ -236,17 +251,13 @@ theorem integrable_dirichletIntegrand {u v : ℍ → ℂ}
       Continuous fun z : ℍ ↦ fderiv ℝ (f ∘ ofComplex) z e :=
     ((hf.continuousOn_fderiv_of_isOpen isOpen_upperHalfPlaneSet le_rfl).comp_continuous
       continuous_coe fun z ↦ z.im_pos).clm_apply continuous_const
-  refine Continuous.integrable_of_hasCompactSupport ?_ (hvc.mono' fun z hz ↦ ?_)
-  · exact ((continuous_ofReal.comp UpperHalfPlane.continuous_im).pow 2).mul
-      (((hcont hu 1).mul (continuous_conj.comp (hcont hv 1))).add
-        ((hcont hu I).mul (continuous_conj.comp (hcont hv I))))
-  · -- off the support of `v`, the derivatives of `v` vanish
-    by_contra hz'
-    have h0 : v ∘ ofComplex =ᶠ[𝓝 (z : ℂ)] (fun _ : ℍ ↦ (0 : ℂ)) ∘ ofComplex := by
-      rw [← isOpenEmbedding_coe.map_nhds_eq, eventuallyEq_map]
-      filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hz'] with w hw
-      simp [ofComplex_apply, hw]
-    exact hz (by simp only [dirichletIntegrand]; rw [h0.fderiv_eq]; simp [Function.comp_def])
+  refine Continuous.integrable_of_hasCompactSupport ?_
+    (hvc.mono' (Function.support_subset_iff'.2 fun _ ↦
+      dirichletIntegrand_eq_zero_of_notMem_tsupport))
+  rw [show dirichletIntegrand u v = _ from funext (dirichletIntegrand_apply u v)]
+  exact ((continuous_ofReal.comp UpperHalfPlane.continuous_im).pow 2).mul
+    (((hcont hu 1).mul (continuous_conj.comp (hcont hv 1))).add
+      ((hcont hu I).mul (continuous_conj.comp (hcont hv I))))
 
 /-- Integrated against the invariant measure `dx dy / y²`, the Dirichlet integrand gives the
 Euclidean Dirichlet pairing `∫ (∂ₓ u · conj (∂ₓ v) + ∂ᵧ u · conj (∂ᵧ v)) dx dy`. -/
@@ -257,8 +268,7 @@ theorem integral_dirichletIntegrand (u v : ℍ → ℂ) :
   rw [integral_eq_setIntegral_inv_im_sq_smul]
   refine setIntegral_congr_fun isOpen_upperHalfPlaneSet.measurableSet fun w hw ↦ ?_
   have hw' : (w.im : ℂ) ≠ 0 := ofReal_ne_zero.2 (ne_of_gt hw)
-  simp only [dirichletIntegrand, ofComplex_apply_of_im_pos hw, UpperHalfPlane.coe_mk,
-    UpperHalfPlane.mk_im]
+  simp only [dirichletIntegrand_apply, ofComplex_apply_of_im_pos hw, UpperHalfPlane.mk_im]
   rw [real_smul]
   push_cast
   field_simp
@@ -275,11 +285,8 @@ theorem dirichletIntegrand_comp_psl_smul (g : PSL(2, ℝ)) {u v : ℍ → ℂ} {
     dirichletIntegrand (fun τ ↦ u (g • τ)) (fun τ ↦ v (g • τ)) z =
       dirichletIntegrand u v (g • z) := by
   induction g using QuotientGroup.induction_on with | _ a =>
+  simp only [pslMk_smul, ← Matrix.SpecialLinearGroup.mapGL_smul] at hu hv ⊢
   set γ := Matrix.SpecialLinearGroup.mapGL ℝ a
-  change dirichletIntegrand (fun τ ↦ u (γ • τ)) (fun τ ↦ v (γ • τ)) z =
-    dirichletIntegrand u v (γ • z)
-  change DifferentiableAt ℝ (u ∘ ofComplex) (γ • z : ℍ) at hu
-  change DifferentiableAt ℝ (v ∘ ofComplex) (γ • z : ℍ) at hv
   -- the real derivative of the Möbius map is multiplication by `c = smulFDeriv γ z 1`
   set c := smulFDeriv γ z 1
   have hL (e : ℂ) : smulFDeriv γ z e = e * c := by
@@ -298,8 +305,8 @@ theorem dirichletIntegrand_comp_psl_smul (g : PSL(2, ℝ)) {u v : ℍ → ℂ} {
     push_cast
     ring
   have hz0 : (z.im : ℂ) ≠ 0 := ofReal_ne_zero.2 z.im_ne_zero
-  simp only [dirichletIntegrand]
-  rw [hfd hu, hfd hu, hfd hv, hfd hv, one_mul,
+  rw [dirichletIntegrand_apply, dirichletIntegrand_apply, hfd hu, hfd hu, hfd hv, hfd hv,
+    one_mul,
     ContinuousLinearMap.apply_mul_conj_add_apply_mul_conj_comp_mul, hc]
   field_simp
 

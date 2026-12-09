@@ -17,13 +17,15 @@ constant functions and functions with pointwise smooth coordinate expressions sa
 
 A function on `ℂ` that is `Cⁿ` on the open half-plane is `Cⁿ` at every point of `ℍ`
 (`ContDiffOn.contDiffAt_coe`), and a function on `ℍ` whose coordinate expression is `Cⁿ` there is
-continuous (`TauCeti.UpperHalfPlane.continuous_of_contDiffOn_comp_ofComplex`).
+continuous (`TauCeti.UpperHalfPlane.continuous_of_contDiffOn_comp_ofComplex`). Functions on `ℍ`
+that agree near a point agree near it when read through `ofComplex`
+(`Filter.EventuallyEq.comp_ofComplex`).
 -/
 
 public section
 
 open UpperHalfPlane
-open scoped ContDiff
+open scoped ContDiff Topology
 
 namespace TauCeti.UpperHalfPlane
 
@@ -69,3 +71,10 @@ theorem ContDiffOn.contDiffAt_coe {E : Type*} [NormedAddCommGroup E] [NormedSpac
     {n : WithTop ℕ∞} {g : ℂ → E} (hg : ContDiffOn ℝ n g upperHalfPlaneSet) (w : ℍ) :
     ContDiffAt ℝ n g w :=
   hg.contDiffAt (isOpen_upperHalfPlaneSet.mem_nhds w.im_pos)
+
+/-- Functions on `ℍ` that agree near `z` agree near `z` when read through `ofComplex`. -/
+theorem Filter.EventuallyEq.comp_ofComplex {α : Type*} {f g : ℍ → α} {z : ℍ}
+    (h : f =ᶠ[𝓝 z] g) : f ∘ ofComplex =ᶠ[𝓝 (z : ℂ)] g ∘ ofComplex := by
+  rw [← isOpenEmbedding_coe.map_nhds_eq, Filter.eventuallyEq_map]
+  filter_upwards [h] with w hw
+  simp [ofComplex_apply, hw]

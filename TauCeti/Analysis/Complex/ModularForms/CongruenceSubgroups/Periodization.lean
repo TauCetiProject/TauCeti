@@ -81,12 +81,6 @@ namespace Subgroup
 
 variable (Γ : Subgroup SL(2, ℤ)) {E : Type*} [AddCommMonoid E] [TopologicalSpace E]
 
-/-- The point `g • z` lies in the `Γ`-orbit of `z` for every `g` in the effective image of `Γ`. -/
-private theorem quotientMk_smul (g : Γ.map sl2zToPSL2R) (z : ℍ) :
-    Quotient.mk (orbitRel Γ ℍ) (g • z) = Quotient.mk (orbitRel Γ ℍ) z := by
-  obtain ⟨_, γ, hγ, rfl⟩ := g
-  exact Quotient.sound ⟨⟨γ, hγ⟩, (sl2zToPSL2R_smul γ z).symm⟩
-
 /-- **The periodization of `h : ℍ → E` to `Γ \ ℍ`**: the orbit sum `Γ z ↦ ∑_g h (g • z)` over the
 effective image `Γ.map sl2zToPSL2R` of `Γ` in `PSL(2, ℝ)`. It is well defined on orbits since
 reindexing the sum by a group element does not change it; when the sum does not converge, the
@@ -167,19 +161,17 @@ theorem continuous_periodize [ContinuousAdd E] {h : ℍ → E} (hh : HasCompactS
 variable {h : ℍ → ℂ}
 
 /-- Read through `ofComplex`, the periodization of a compactly supported function is a finite sum
-of translates near each point of `ℍ`, over a finite set of group elements outside of which every
-translate vanishes near that point. -/
+of translates near each point of `ℍ`, over a finite set of group elements outside of which no
+translate has that point in its support. -/
 private theorem exists_finset_eventuallyEq_comp_ofComplex (hh : HasCompactSupport h) (z₀ : ℍ) :
-    ∃ s : Finset (Γ.map sl2zToPSL2R),
-      (∀ g ∉ s, (fun z ↦ h (g • z)) ∘ ofComplex =ᶠ[𝓝 (z₀ : ℂ)] (fun _ : ℍ ↦ (0 : ℂ)) ∘ ofComplex) ∧
+    ∃ s : Finset (Γ.map sl2zToPSL2R), (∀ g ∉ s, z₀ ∉ tsupport fun z ↦ h (g • z)) ∧
       (fun z ↦ Γ.periodize h (Quotient.mk (orbitRel Γ ℍ) z)) ∘ ofComplex =ᶠ[𝓝 (z₀ : ℂ)]
         (fun z ↦ ∑ g ∈ s, h (g • z)) ∘ ofComplex := by
   obtain ⟨s, hs⟩ := exists_finset_eventually_periodize_eq_sum (Γ := Γ) hh z₀
-  refine ⟨s, fun g hg ↦ ?_, ?_⟩ <;>
-    rw [← isOpenEmbedding_coe.map_nhds_eq, eventuallyEq_map] <;>
+  refine ⟨s, fun g hg ↦ notMem_tsupport_iff_eventuallyEq.2 ?_, EventuallyEq.comp_ofComplex ?_⟩ <;>
     filter_upwards [hs] with z hz
-  · simp [ofComplex_apply, hz.1 g hg]
-  · simp only [Function.comp_apply, ofComplex_apply, hz.2]
+  · exact hz.1 g hg
+  · exact hz.2
 
 /-- The periodization of a compactly supported function of class `Cⁿ` on `ℍ`, read through
 `ofComplex`, is of class `Cⁿ` on `ℍ`. -/
@@ -212,9 +204,8 @@ theorem hyperbolicLaplacian_periodize (hh : HasCompactSupport h)
   · exact Finset.sum_congr rfl fun g _ ↦ hyperbolicLaplacian_comp_psl_smul (g : PSL(2, ℝ)) (hC' g)
   · -- a translate vanishing near `z₀` has vanishing Laplacian at `z₀`
     rw [Subgroup.smul_def]
-    refine (hyperbolicLaplacian_comp_psl_smul (g : PSL(2, ℝ)) (hC' g)).symm.trans ?_
-    exact (hyperbolicLaplacian_congr_nhds (hzero g hg)).trans (by
-      rw [hyperbolicLaplacian_const, Pi.zero_apply])
+    exact (hyperbolicLaplacian_comp_psl_smul (g : PSL(2, ℝ)) (hC' g)).symm.trans
+      (hyperbolicLaplacian_eq_zero_of_notMem_tsupport (hzero g hg))
 
 variable (Γ)
 
@@ -309,9 +300,8 @@ private theorem tsum_dirichletIntegrand_smul (hh : HasCompactSupport h)
     simp [hsum]
   simp_rw [hterm]
   rw [tsum_eq_sum (s := s) fun g hg ↦ ?_]
-  · simp only [dirichletIntegrand, hfd, map_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-  · rw [dirichletIntegrand, (hzero g hg).fderiv_eq]
-    simp [Function.comp_def]
+  · simp only [dirichletIntegrand_apply, hfd, map_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+  · exact dirichletIntegrand_eq_zero_of_notMem_tsupport (hzero g hg)
 
 /-- **The energy identity on `Γ \ ℍ`.** For a function `h` of class `C²` on `ℍ` with compact
 support, with periodization `u = periodize h`, and for any fundamental domain `s` of the effective
@@ -336,7 +326,7 @@ theorem integral_periodize_hyperbolicLaplacian_mul_conj_self (hh : HasCompactSup
       (hC.of_le one_le_two) hh),
     ← integral_complex_ofReal]
   refine setIntegral_congr_fun₀ hs.nullMeasurableSet fun z _ ↦ ?_
-  rw [tsum_dirichletIntegrand_smul hh hC z, dirichletIntegrand, Complex.mul_conj',
+  rw [tsum_dirichletIntegrand_smul hh hC z, dirichletIntegrand_apply, Complex.mul_conj',
     Complex.mul_conj']
   push_cast
   ring

@@ -344,7 +344,7 @@ theorem contDiffAt_comp_psl_smul {n : WithTop ℕ∞} (g : PSL(2, ℝ)) {f : ℍ
     (hf : ContDiffAt ℝ n (f ∘ ofComplex) (g • z : ℍ)) :
     ContDiffAt ℝ n ((fun τ ↦ f (g • τ)) ∘ ofComplex) z := by
   induction g using QuotientGroup.induction_on with | _ a =>
-  change ContDiffAt ℝ n ((fun τ ↦ f (mapGL ℝ a • τ)) ∘ ofComplex) z
+  simp only [pslMk_smul, ← mapGL_smul] at hf ⊢
   rw [← comp_ofComplex_comp_coe_smul_ofComplex]
   refine ContDiffAt.comp (z : ℂ) ?_
     ((analyticAt_smul (g := mapGL ℝ a) (by simp) z).contDiffAt.restrict_scalars ℝ)

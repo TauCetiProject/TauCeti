@@ -14,6 +14,7 @@ import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Calculus.FDeriv.OfReal
 import TauCeti.Analysis.Complex.Conformal.Laplacian
+import TauCeti.Analysis.Complex.UpperHalfPlane.Smoothness
 import TauCeti.Analysis.Complex.UpperHalfPlane.SmulDeriv
 import TauCeti.Analysis.Complex.Wirtinger.Laplacian
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
@@ -158,10 +159,8 @@ theorem hyperbolicLaplacian_congr_nhds (h : f ∘ ofComplex =ᶠ[𝓝 (z : ℂ)]
 /-- The hyperbolic Laplacian of `f` vanishes off the topological support of `f`. -/
 theorem hyperbolicLaplacian_eq_zero_of_notMem_tsupport (hz : z ∉ tsupport f) :
     hyperbolicLaplacian f z = 0 := by
-  have h : f ∘ ofComplex =ᶠ[𝓝 (z : ℂ)] (fun _ : ℍ ↦ (0 : ℂ)) ∘ ofComplex := by
-    rw [← isOpenEmbedding_coe.map_nhds_eq, eventuallyEq_map]
-    simpa [Function.comp_def, ofComplex_apply, Pi.zero_def] using
-      notMem_tsupport_iff_eventuallyEq.1 hz
+  have h : f ∘ ofComplex =ᶠ[𝓝 (z : ℂ)] (fun _ : ℍ ↦ (0 : ℂ)) ∘ ofComplex :=
+    (notMem_tsupport_iff_eventuallyEq.1 hz).comp_ofComplex
   rw [hyperbolicLaplacian_congr_nhds h, hyperbolicLaplacian_const, Pi.zero_apply]
 
 /-- The hyperbolic Laplacian does not enlarge topological supports. -/
@@ -458,8 +457,8 @@ theorem hyperbolicLaplacian_comp_psl_smul (g : PSL(2, ℝ)) {f : ℍ → ℂ} {z
     (hf : ContDiffAt ℝ 2 (f ∘ ofComplex) (g • z : ℍ)) :
     hyperbolicLaplacian (fun τ ↦ f (g • τ)) z = hyperbolicLaplacian f (g • z) := by
   induction g using QuotientGroup.induction_on with | _ a =>
-  simp only [pslMk_smul] at hf ⊢
-  exact hyperbolicLaplacian_comp_smul (g := Matrix.SpecialLinearGroup.mapGL ℝ a) hf
+  simp only [pslMk_smul, ← Matrix.SpecialLinearGroup.mapGL_smul] at hf ⊢
+  exact hyperbolicLaplacian_comp_smul hf
 
 end PSL
 
