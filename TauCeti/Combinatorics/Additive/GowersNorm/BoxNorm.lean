@@ -35,7 +35,8 @@ This file sets up the definitions and the computations that later inequalities r
 * `TauCeti.MeasureTheory.boxInner_eq_integral_boxInner`: **splitting off the first
   coordinate**, the box inner product in dimension `k + 1` is the average over pairs `(a, a')`
   of first coordinates of a box inner product in dimension `k`, of the family
-  `y ↦ F (Fin.cons false ω) (Fin.cons a y) * conj (F (Fin.cons true ω) (Fin.cons a' y))`;
+  `y ↦ F (Fin.cons false ω) (Fin.cons a y) * conj (F (Fin.cons true ω) (Fin.cons a' y))`,
+  which is integrable in `(a, a')` (`TauCeti.MeasureTheory.integrable_boxInner_cons`);
 * `TauCeti.MeasureTheory.boxInner_eq_integral_mul_conj`: integrating out the first coordinate
   instead writes it as an average, over the boxes of the other coordinates, of `A * conj B`,
   where `A` and `B` are first-coordinate averages built from the halves
@@ -177,21 +178,7 @@ private theorem prod_conjPow_select_cons' (F : (Fin (k + 1) → Bool) → (∀ i
   rw [prod_conjPow_select_cons, map_prod, ← prod_mul_distrib]
   simp [map_mul]
 
-variable [∀ i, MeasurableSpace (X i)] (μ : ∀ i, Measure (X i))
-
-/-- The factors of `Fin.tail μ` are σ-finite when those of `μ` are: `Fin.tail μ i` unfolds to
-`μ i.succ`. -/
-private instance sigmaFinite_tail [∀ i, SigmaFinite (μ i)] (i : Fin k) :
-    SigmaFinite (Fin.tail μ i) :=
-  inferInstanceAs (SigmaFinite (μ i.succ))
-
-/-- The factors of `Fin.tail μ` are probability measures when those of `μ` are: `Fin.tail μ i`
-unfolds to `μ i.succ`. -/
-private instance isProbabilityMeasure_tail [∀ i, IsProbabilityMeasure (μ i)] (i : Fin k) :
-    IsProbabilityMeasure (Fin.tail μ i) :=
-  inferInstanceAs (IsProbabilityMeasure (μ i.succ))
-
-variable [∀ i, SigmaFinite (μ i)]
+variable [∀ i, MeasurableSpace (X i)] (μ : ∀ i, Measure (X i)) [∀ i, SigmaFinite (μ i)]
 
 /-- `Measure.measurePreserving_finCons_prod` for the family `μ`, written as
 `Fin.cons (μ 0) (Fin.tail μ)`. -/
@@ -236,6 +223,18 @@ private theorem boxInner_eq_integral_boxInner_of_integrable
       ∂((μ 0).prod (μ 0)) := by
   rw [boxInner, integral_eq_integral_cons_cons μ hF,
     integral_prod _ (integrable_comp_cons_cons μ hF)]
+  simp only [boxInner, prod_conjPow_select_cons']
+
+/-- For an integrable integrand, the box inner products in the remaining coordinates of the
+families obtained by fixing the pair `(a, a')` of first coordinates are integrable in `(a, a')`. -/
+private theorem integrable_boxInner_cons_of_integrable
+    (F : (Fin (k + 1) → Bool) → (∀ i, X i) → ℂ)
+    (hF : Integrable (fun x : (∀ i, X i) × (∀ i, X i) ↦ ∏ ω, conjPow ω (F ω (select ω x.1 x.2)))
+      ((Measure.pi μ).prod (Measure.pi μ))) :
+    Integrable (fun a : X 0 × X 0 ↦ boxInner (Fin.tail μ) (fun ω y ↦
+        F (Fin.cons false ω) (Fin.cons a.1 y) * conj (F (Fin.cons true ω) (Fin.cons a.2 y))))
+      ((μ 0).prod (μ 0)) := by
+  refine ((integrable_comp_cons_cons μ hF).integral_prod_left).congr (ae_of_all _ fun a ↦ ?_)
   simp only [boxInner, prod_conjPow_select_cons']
 
 /-- Splitting off the first coordinate, with the pair `(a, a')` of first coordinates inside, for
@@ -292,6 +291,18 @@ theorem boxInner_eq_integral_boxInner (F : (Fin (k + 1) → Bool) → (∀ i, X 
         F (Fin.cons false ω) (Fin.cons a.1 y) * conj (F (Fin.cons true ω) (Fin.cons a.2 y)))
       ∂((μ 0).prod (μ 0)) :=
   boxInner_eq_integral_boxInner_of_integrable μ F
+    (integrable_prod_conjPow_select (Fintype.card_fin _) hF)
+
+/-- For functions in `L^(2 ^ (k + 1))`, the box inner product in the remaining `k` coordinates of
+the family whose function at `ω` is
+`y ↦ F (Fin.cons false ω) (Fin.cons a y) * conj (F (Fin.cons true ω) (Fin.cons a' y))` is
+integrable in the pair `(a, a')` of first coordinates. -/
+theorem integrable_boxInner_cons (F : (Fin (k + 1) → Bool) → (∀ i, X i) → ℂ)
+    (hF : ∀ ω, MemLp (F ω) (2 ^ (k + 1)) (Measure.pi μ)) :
+    Integrable (fun a : X 0 × X 0 ↦ boxInner (Fin.tail μ) (fun ω y ↦
+        F (Fin.cons false ω) (Fin.cons a.1 y) * conj (F (Fin.cons true ω) (Fin.cons a.2 y))))
+      ((μ 0).prod (μ 0)) :=
+  integrable_boxInner_cons_of_integrable μ F
     (integrable_prod_conjPow_select (Fintype.card_fin _) hF)
 
 /-- **Integrating out the first coordinate.** For functions in `L^(2 ^ (k + 1))`, the box inner
@@ -389,14 +400,9 @@ theorem boxNorm_pow_eq_integral_boxNorm_pow (F : (∀ i, X i) → ℂ)
     boxNorm μ F ^ 2 ^ (k + 1) = ∫ a : X 0 × X 0,
       boxNorm (Fin.tail μ) (fun y ↦ F (Fin.cons a.1 y) * conj (F (Fin.cons a.2 y))) ^ 2 ^ k
       ∂((μ 0).prod (μ 0)) := by
-  have hint := integrable_prod_conjPow_select (Fintype.card_fin _) fun _ : Fin (k + 1) → Bool ↦ hF
-  have hint' : Integrable (fun a : X 0 × X 0 ↦ boxInner (Fin.tail μ) fun _ y ↦
-      F (Fin.cons a.1 y) * conj (F (Fin.cons a.2 y))) ((μ 0).prod (μ 0)) := by
-    refine ((integrable_comp_cons_cons μ hint).integral_prod_left).congr (ae_of_all _ fun a ↦ ?_)
-    simp only [boxInner, prod_conjPow_select_cons']
   simp_rw [boxNorm_pow_eq_re_boxInner]
   rw [boxInner_eq_integral_boxInner μ _ fun _ ↦ hF]
-  exact (integral_re hint').symm
+  exact (integral_re (integrable_boxInner_cons μ _ fun _ ↦ hF)).symm
 
 end Inductive
 
@@ -412,15 +418,13 @@ omit [∀ i, MeasurableSpace (X i)] in
 `F x⁰ * conj (F x¹)`. -/
 private theorem prod_conjPow_select_fin_one (F : (∀ i, X i) → ℂ) (x₀ x₁ : ∀ i, X i) :
     ∏ ω : Fin 1 → Bool, conjPow ω (F (select ω x₀ x₁)) = F x₀ * conj (F x₁) := by
+  have h (b : Bool) (ω : Fin 0 → Bool) :
+      select (Fin.cons b ω : Fin 1 → Bool) x₀ x₁ = bif b then x₁ else x₀ := by
+    ext i
+    cases b <;> simp [select_apply, Fin.fin_one_eq_zero i]
   rw [DiscreteCube.prod_cons, Fintype.prod_subsingleton _ 0, Fintype.prod_subsingleton _ 0]
-  have h₀ : select (Fin.cons false 0 : Fin 1 → Bool) x₀ x₁ = x₀ := by
-    ext i
-    simp [select_apply, Fin.fin_one_eq_zero i]
-  have h₁ : select (Fin.cons true 0 : Fin 1 → Bool) x₀ x₁ = x₁ := by
-    ext i
-    simp [select_apply, Fin.fin_one_eq_zero i]
-  rw [h₀, h₁, conjPow_cons, conjPow_cons, conjPow_zero, conjPow_zero]
-  simp
+  simp only [h, conjPow_cons, conjPow_zero, Bool.cond_false, Bool.cond_true, Bool.false_eq_true,
+    ↓reduceIte]
 
 /-- In dimension one, the box inner product of a constant family is `‖∫ F‖ ^ 2`. No integrability
 is assumed. -/

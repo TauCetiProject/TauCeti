@@ -100,7 +100,9 @@ the product measure to `(μ 0 ⊗ μ 2) ⊗ (μ 1 ⊗ μ 3)`.
 **Nonzero products.** A finite product of nonzero σ-finite measures is nonzero, since its total
 mass is the product of the nonzero total masses of the factors. Mathlib has no such `NeZero`
 instance for `Measure.pi`. Likewise a finite product of measures that are each zero or a
-probability measure is zero or a probability measure.
+probability measure is zero or a probability measure. The factors `Fin.tail μ i = μ i.succ` of
+the tail of a family of σ-finite or probability measures are again σ-finite or probability
+measures.
 
 **Boxes without σ-finiteness.** A finite product measure gives a box `Set.univ.pi s` at most the
 product of the measures of its sides, for arbitrary factors and sides. Mathlib's
@@ -776,6 +778,20 @@ instance instIsZeroOrProbabilityMeasurePi {ι : Type*} [Fintype ι] {α : ι →
     exact Or.inl (Finset.prod_eq_zero (Finset.mem_univ i) hi)
   · exact Or.inr (Finset.prod_eq_one fun i _ ↦
       (IsZeroOrProbabilityMeasure.measure_univ (μ := μ i)).resolve_left fun hi ↦ h ⟨i, hi⟩)
+
+/-- The factors of `Fin.tail μ` are σ-finite when those of `μ` are: `Fin.tail μ i` unfolds to
+`μ i.succ`. -/
+instance instSigmaFiniteFinTail {n : ℕ} {α : Fin (n + 1) → Type*} [∀ i, MeasurableSpace (α i)]
+    (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)] (i : Fin n) :
+    SigmaFinite (Fin.tail μ i) :=
+  inferInstanceAs (SigmaFinite (μ i.succ))
+
+/-- The factors of `Fin.tail μ` are probability measures when those of `μ` are: `Fin.tail μ i`
+unfolds to `μ i.succ`. -/
+instance instIsProbabilityMeasureFinTail {n : ℕ} {α : Fin (n + 1) → Type*}
+    [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i)) [∀ i, IsProbabilityMeasure (μ i)]
+    (i : Fin n) : IsProbabilityMeasure (Fin.tail μ i) :=
+  inferInstanceAs (IsProbabilityMeasure (μ i.succ))
 
 variable {ι : Type*} [Finite ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
 
