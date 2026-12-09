@@ -785,16 +785,17 @@ and suppose that the superlevel sets of `u` above `m` decay like a power,
 `∫⁻ u ^ p ∂ν ≤ m ^ p ν univ + p / (ε - p) m ^ (p - ε) W`.
 
 On a finite measure space this is the quantitative inclusion of weak `L^ε` into `Lᵖ`: below the
-level `m` the superlevel sets are bounded by the whole space, above it by the tail bound. -/
+level `m` the superlevel sets are bounded by the whole space, above it by the tail bound. No
+measurability of `u` is needed. -/
 theorem lintegral_rpow_le_of_measure_lt_le_rpow_mul (ν : Measure β) {u : β → ℝ≥0∞}
-    (hu : AEMeasurable u ν) {p ε m : ℝ} (hp : 0 ≤ p) (hpε : p < ε) (hm : 0 < m) {W : ℝ≥0∞}
+    {p ε m : ℝ} (hp : 0 ≤ p) (hpε : p < ε) (hm : 0 < m) {W : ℝ≥0∞}
     (h : ∀ t, m < t → ν {y | ENNReal.ofReal t < u y} ≤ ENNReal.ofReal (t ^ (-ε)) * W) :
     ∫⁻ y, u y ^ p ∂ν ≤
       ENNReal.ofReal (m ^ p) * ν univ + ENNReal.ofReal (p / (ε - p) * m ^ (p - ε)) * W := by
   rcases hp.eq_or_lt with rfl | hp
   · simp
-  rw [lintegral_rpow_eq_lintegral_meas_ofReal_lt_mul ν hu hp, ← Ioc_union_Ioi_eq_Ioi hm.le,
-    lintegral_union measurableSet_Ioi Ioc_disjoint_Ioi_same]
+  refine (ν.lintegral_rpow_le_lintegral_meas_ofReal_lt_mul hp).trans ?_
+  rw [← Ioc_union_Ioi_eq_Ioi hm.le, lintegral_union measurableSet_Ioi Ioc_disjoint_Ioi_same]
   -- Below `m`, the superlevel sets are bounded by the whole space.
   have h₁ : ∫⁻ t in Ioc 0 m, ν {y | ENNReal.ofReal t < u y} * ENNReal.ofReal (t ^ (p - 1)) ≤
       ν univ * ENNReal.ofReal (m ^ p / p) := by
@@ -831,16 +832,31 @@ theorem lintegral_rpow_le_of_measure_lt_le_rpow_mul (ν : Measure β) {u : β �
 `ε / (ε - p) w ^ (p / ε) M ^ (1 - p / ε)`. -/
 private theorem balance_level_rpow {p ε w M : ℝ} (hp : 0 < p) (hpε : p < ε) (hw : 0 < w)
     (hM : 0 < M) :
-    ((w / M) ^ (1 / ε)) ^ p * M + p / (ε - p) * ((w / M) ^ (1 / ε)) ^ (p - ε) * w =
-      ε / (ε - p) * w ^ (p / ε) * M ^ (1 - p / ε) := by
+    ENNReal.ofReal (((w / M) ^ (1 / ε)) ^ p) * ENNReal.ofReal M +
+        ENNReal.ofReal (p / (ε - p) * ((w / M) ^ (1 / ε)) ^ (p - ε)) * ENNReal.ofReal w =
+      ENNReal.ofReal (ε / (ε - p)) * ENNReal.ofReal w ^ (p / ε) *
+        ENNReal.ofReal M ^ (1 - p / ε) := by
   have hε : 0 < ε := hp.trans hpε
-  have hεp : ε - p ≠ 0 := (sub_pos.2 hpε).ne'
-  rw [← Real.rpow_mul (by positivity), ← Real.rpow_mul (by positivity),
-    show 1 / ε * (p - ε) = p / ε - 1 by field_simp, show 1 / ε * p = p / ε by ring,
-    Real.rpow_sub (by positivity), Real.rpow_sub hM, Real.rpow_one, Real.rpow_one,
-    Real.div_rpow hw.le hM.le]
-  field_simp
-  ring
+  have hεp : 0 < ε - p := sub_pos.2 hpε
+  -- The exponents of `w / M` after collapsing the iterated powers.
+  have hexp₁ : 1 / ε * p = p / ε := by ring
+  have hexp₂ : 1 / ε * (p - ε) = p / ε - 1 := by field_simp
+  have hreal : ((w / M) ^ (1 / ε)) ^ p * M + p / (ε - p) * ((w / M) ^ (1 / ε)) ^ (p - ε) * w =
+      ε / (ε - p) * w ^ (p / ε) * M ^ (1 - p / ε) := by
+    rw [← Real.rpow_mul (by positivity), ← Real.rpow_mul (by positivity), hexp₁, hexp₂,
+      Real.rpow_sub (by positivity), Real.rpow_sub hM, Real.rpow_one, Real.rpow_one,
+      Real.div_rpow hw.le hM.le]
+    field_simp
+    ring
+  -- Move `ENNReal.ofReal` out of the identity, one nonnegative factor at a time.
+  have h₁ : 0 ≤ ((w / M) ^ (1 / ε)) ^ p := by positivity
+  have h₂ : 0 ≤ p / (ε - p) * ((w / M) ^ (1 / ε)) ^ (p - ε) :=
+    mul_nonneg (div_pos hp hεp).le (by positivity)
+  have h₃ : 0 ≤ ε / (ε - p) := (div_pos hε hεp).le
+  rw [← ENNReal.ofReal_mul h₁, ← ENNReal.ofReal_mul h₂,
+    ← ENNReal.ofReal_add (mul_nonneg h₁ hM.le) (mul_nonneg h₂ hw.le), hreal,
+    ENNReal.ofReal_mul (mul_nonneg h₃ (by positivity)), ENNReal.ofReal_mul h₃,
+    ENNReal.ofReal_rpow_of_pos hw, ENNReal.ofReal_rpow_of_pos hM]
 
 /-- **Kolmogorov's inequality.** Let `0 ≤ p < ε`, and suppose that the superlevel sets of `u`
 decay like `ν {u > t} ≤ t ^ (-ε) W` at every height `t > 0`. Then
@@ -881,26 +897,16 @@ theorem lintegral_rpow_le_mul_rpow_mul_measure_univ_rpow (ν : Measure β) {u : 
   · rw [hMt, ENNReal.top_rpow_of_pos h1, ENNReal.mul_top (mul_ne_zero hc (by
       simp [ENNReal.rpow_eq_zero_iff, hW, hpε'.not_gt]))]
     exact le_top
-  -- Replace `u` by a measurable minorant with the same integral of `u ^ p`.
-  obtain ⟨g, hg, hgu, hint⟩ := exists_measurable_le_lintegral_eq ν (fun y ↦ u y ^ p)
-  have hpow (y) : (g y ^ p⁻¹) ^ p = g y := by simp [← ENNReal.rpow_mul, hp.ne']
-  have hle (y) : g y ^ p⁻¹ ≤ u y := (ENNReal.rpow_le_rpow_iff hp).1 ((hpow y).trans_le (hgu y))
-  rw [hint, ← funext hpow]
   -- Balance the two terms at the level `m = (W / ν(univ)) ^ (1 / ε)`.
   obtain ⟨w, hw, rfl⟩ : ∃ w : ℝ, 0 < w ∧ W = ENNReal.ofReal w :=
     ⟨W.toReal, ENNReal.toReal_pos hW hWt, (ENNReal.ofReal_toReal hWt).symm⟩
   obtain ⟨M, hM0, hMM⟩ : ∃ M : ℝ, 0 < M ∧ ν univ = ENNReal.ofReal M :=
     ⟨(ν univ).toReal, ENNReal.toReal_pos hM hMt, (ENNReal.ofReal_toReal hMt).symm⟩
   have hm : 0 < (w / M) ^ (1 / ε) := by positivity
-  refine (lintegral_rpow_le_of_measure_lt_le_rpow_mul ν (hg.pow_const _).aemeasurable hp.le hpε hm
-    fun t ht => (measure_mono fun y hy => (mem_ofPred.1 hy).trans_le (hle y)).trans
-      (h t (hm.trans ht))).trans_eq ?_
-  rw [hMM, ← ENNReal.ofReal_mul (p := ((w / M) ^ (1 / ε)) ^ p) (by positivity),
-    ← ENNReal.ofReal_mul (p := p / (ε - p) * ((w / M) ^ (1 / ε)) ^ (p - ε)) (by positivity),
-    ← ENNReal.ofReal_add (by positivity) (by positivity), balance_level_rpow hp hpε hw hM0,
-    ENNReal.ofReal_mul (by positivity),
-    ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_rpow_of_pos hw,
-    ENNReal.ofReal_rpow_of_pos hM0]
+  refine (lintegral_rpow_le_of_measure_lt_le_rpow_mul ν hp.le hpε hm
+    fun t ht => h t (hm.trans ht)).trans_eq ?_
+  rw [hMM]
+  exact balance_level_rpow hp hpε hw hM0
 
 /-! ### A `C¹` primitive of a truncated power -/
 

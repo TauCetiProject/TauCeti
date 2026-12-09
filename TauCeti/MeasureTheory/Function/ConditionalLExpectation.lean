@@ -196,10 +196,10 @@ theorem condLExp_withDensity (hm : m ≤ m₀) [SigmaFinite (P.trim hm)]
     (withDensity_absolutelyContinuous P Z).ae_le (ae_of_ae_trim hm htop)] with ω hmul hzero hfinite
   exact (ENNReal.eq_div_iff hzero hfinite).2 hmul
 
-/-- On a conditioning set `S`, a bound `∫_A X ≤ b P(A)` on the sets `A ⊆ S` of the
-conditioning sigma-algebra of finite measure bounds the conditional expectation of `X` by `b`
-almost everywhere on `S`. -/
-private theorem ae_condLExp_le_of_setLIntegral_le (hm : m ≤ m₀) [SigmaFinite (P.trim hm)]
+/-- **A localized conditional bound from set integrals.** On a conditioning set `S`, a bound
+`∫_A X ≤ b P(A)` on the sets `A ⊆ S` of the conditioning sigma-algebra of finite measure bounds
+the conditional expectation of `X` by `b` almost everywhere on `S`. -/
+theorem ae_condLExp_le_of_setLIntegral_le (hm : m ≤ m₀) [SigmaFinite (P.trim hm)]
     {S : Set Ω} (hS : MeasurableSet[m] S) (b : ℝ≥0∞)
     (h : ∀ A, MeasurableSet[m] A → A ⊆ S → P A < ∞ → ∫⁻ ω in A, X ω ∂P ≤ b * P A) :
     ∀ᵐ ω ∂P, ω ∈ S → P⁻[X | m] ω ≤ b := by
@@ -221,8 +221,9 @@ of the conditioning sigma-algebra of finite measure
 
 `∫_A X dP ≤ C (∫_A Z dP) ^ r P(A) ^ (1 - r)`,
 
-then `E[X | m] ≤ C E[Z | m] ^ r` almost everywhere. For `0 ≤ r ≤ 1` the converse holds by
-Hölder's inequality, so the set inequalities characterize the conditional one. This is how a
+then `E[X | m] ≤ C E[Z | m] ^ r` almost everywhere. When `m ≤ m₀` and `P.trim hm` is
+sigma-finite, for `0 ≤ r ≤ 1` the converse holds by Hölder's inequality, so the set inequalities
+characterize the conditional one. This is how a
 bound for the averages of `X` over conditioning sets, such as a localized weak-type estimate
 combined with Kolmogorov's inequality, becomes a pointwise bound for its conditional
 expectation. Off the sigma-finite setting the conditional expectation vanishes and the bound
