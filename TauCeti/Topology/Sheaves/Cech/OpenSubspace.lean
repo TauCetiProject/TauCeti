@@ -68,6 +68,8 @@ degree `0`.
 * `compactSupportCechCohomologyι_app_comp_compactSupportCechCohomologyExtend` (in the namespace
   `TopologicalSpace.Opens`): on the classes supported in a compact `K ⊆ W`, extension by zero is
   the inverse of restriction followed by the structure map of `j K`.
+* `TopologicalSpace.Opens.compactSupportCechCohomologyExtend_naturality`: extension by zero is
+  natural in the presheaf.
 
 ## References
 
@@ -98,23 +100,6 @@ section Sections
 variable (S : Closeds X) (T : Closeds ((Opens.toTopCat X).obj W))
   (hT : (T : Set ((Opens.toTopCat X).obj W)) = W.inclusion' ⁻¹' S) (P : (Opens X)ᵒᵖ ⥤ A)
 
-include hT in
-/-- The image in `X` of an open `V ∖ T` of `W` misses `S`, for `T = j⁻¹ S`. -/
-private theorem disjoint_functor_obj_inf_compl (V : Opens ((Opens.toTopCat X).obj W)) :
-    Disjoint (W.isOpenEmbedding.isOpenMap.functor.obj (V ⊓ T.compl) : Set X) S := by
-  rw [Set.disjoint_left]
-  rintro _ ⟨x, hx, rfl⟩ hxS
-  exact hx.2 (hT ▸ hxS)
-
-include hT in
-/-- The image in `X` of an open `V` of `W`, cut down to `X ∖ S`, lies in the image of `V ∖ T`, for
-`T = j⁻¹ S`. -/
-private theorem functor_obj_inf_compl_le (V : Opens ((Opens.toTopCat X).obj W)) :
-    W.isOpenEmbedding.isOpenMap.functor.obj V ⊓ S.compl ≤
-      W.isOpenEmbedding.isOpenMap.functor.obj (V ⊓ T.compl) := by
-  rintro _ ⟨⟨x, hx, rfl⟩, hxS⟩
-  exact ⟨x, ⟨hx, fun hxT ↦ hxS (by rwa [hT] at hxT)⟩, rfl⟩
-
 /-- The restriction to `W` of a section of `P` supported in `S`, as a section of `P|_W` supported
 in `T = j⁻¹ S`. -/
 private def supportedSectionsRestrictHom :
@@ -125,7 +110,8 @@ private def supportedSectionsRestrictHom :
       ((supportedSectionsι A S).app P)) (by
       ext V
       exact supportedSectionsι_app_app_comp_map_eq_zero S P _
-        (disjoint_functor_obj_inf_compl W S T hT V.unop))).val
+        (Set.disjoint_of_subset_left (W.isOpenMap_functor_obj_inf_compl hT V.unop).le
+          (Set.disjoint_left.2 fun _ hx ↦ hx.2)))).val
 
 @[reassoc]
 private theorem supportedSectionsRestrictHom_comp_supportedSectionsι :
@@ -147,12 +133,11 @@ private theorem isIso_supportedSectionsRestrictHom_app (V : Opens ((Opens.toTopC
   obtain ⟨l, hl⟩ := KernelFork.IsLimit.lift' (isLimitSupportedSectionsObjObj S P (Φ.obj V))
     (((supportedSectionsι A T).app (Φ.op ⋙ P)).app (op V)) (by
       have hg : S.complInclusion (Φ.obj V) =
-          homOfLE (functor_obj_inf_compl_le W S T hT V) ≫ Φ.map (T.complInclusion V) :=
+          homOfLE (W.isOpenMap_functor_obj_inf_compl hT V).ge ≫ Φ.map (T.complInclusion V) :=
         Subsingleton.elim _ _
       rw [hg, op_comp, P.map_comp]
       exact (supportedSectionsι_app_app_comp_map_assoc T (Φ.op ⋙ P) V _).trans zero_comp)
-  have hl : l ≫ ((supportedSectionsι A S).app P).app (op (Φ.obj V)) =
-      ((supportedSectionsι A T).app (Φ.op ⋙ P)).app (op V) := hl
+  rw [KernelFork.ι_ofι] at hl
   refine ⟨l, ?_, ?_⟩
   · rw [← cancel_mono (((supportedSectionsι A S).app P).app (op (Φ.obj V))), Category.assoc, hl,
       hι, Category.id_comp]
@@ -287,21 +272,12 @@ theorem supportedCechCohomology_map_app_comp_supportedCechCohomologyRestrict {S'
         ((supportedCechCohomology ((Opens.toTopCat X).obj W) A n).map g).app
           (W.isOpenEmbedding.isOpenMap.functor.op ⋙ P) := by
   -- `Hⁿ_S(X; P)` is by definition the Čech cohomology of `Γ_S P`, and its maps those of the
-  -- maps of supported sections, so `key` is the statement itself
-  have key : (cechCohomology X A n).map ((supportedSectionsMap A (leOfHom f)).app P) ≫
-      (W.cechCohomologyRestrict n ((supportedSections A S').obj P) ≫
-        (cechCohomology ((Opens.toTopCat X).obj W) A n).map
-          (W.supportedSectionsRestrictIso S' T' hT' P).hom) =
-      (W.cechCohomologyRestrict n ((supportedSections A S).obj P) ≫
-        (cechCohomology ((Opens.toTopCat X).obj W) A n).map
-          (W.supportedSectionsRestrictIso S T hT P).hom) ≫
-        (cechCohomology ((Opens.toTopCat X).obj W) A n).map
-          ((supportedSectionsMap A (leOfHom g)).app
-            (W.isOpenEmbedding.isOpenMap.functor.op ⋙ P)) := by
-    rw [W.cechCohomologyRestrict_naturality_assoc, Category.assoc, ← Functor.map_comp,
-      ← Functor.map_comp, supportedSectionsRestrictIso_hom_comp_supportedSectionsMap W S T hT P hT'
-        (leOfHom f) (leOfHom g)]
-  exact key
+  -- maps of supported sections, so the left side unifies with the naturality of restriction
+  refine (W.cechCohomologyRestrict_naturality_assoc n _ ((supportedSectionsMap A (leOfHom f)).app P)
+    ((cechCohomology _ A n).map (W.supportedSectionsRestrictIso S' T' hT' P).hom)).trans ?_
+  rw [← Functor.map_comp, ← supportedSectionsRestrictIso_hom_comp_supportedSectionsMap W S T hT P
+    hT' (leOfHom f) (leOfHom g), Functor.map_comp]
+  exact (Category.assoc _ _ _).symm
 
 /-- **Restriction is natural in the presheaf.** -/
 @[reassoc]
@@ -310,21 +286,12 @@ theorem supportedCechCohomologyRestrict_naturality {Q : (Opens X)ᵒᵖ ⥤ A} (
       W.supportedCechCohomologyRestrict n S T hT P ≫
         ((supportedCechCohomology ((Opens.toTopCat X).obj W) A n).obj T).map
           (Functor.whiskerLeft W.isOpenEmbedding.isOpenMap.functor.op α) := by
-  -- `Hⁿ_S(X; P)` is by definition the Čech cohomology of `Γ_S P`, and its maps those of the
-  -- maps of supported sections, so `key` is the statement itself
-  have key : (cechCohomology X A n).map ((supportedSections A S).map α) ≫
-      (W.cechCohomologyRestrict n ((supportedSections A S).obj Q) ≫
-        (cechCohomology ((Opens.toTopCat X).obj W) A n).map
-          (W.supportedSectionsRestrictIso S T hT Q).hom) =
-      (W.cechCohomologyRestrict n ((supportedSections A S).obj P) ≫
-        (cechCohomology ((Opens.toTopCat X).obj W) A n).map
-          (W.supportedSectionsRestrictIso S T hT P).hom) ≫
-        (cechCohomology ((Opens.toTopCat X).obj W) A n).map
-          ((supportedSections A T).map
-            (Functor.whiskerLeft W.isOpenEmbedding.isOpenMap.functor.op α)) := by
-    rw [W.cechCohomologyRestrict_naturality_assoc, Category.assoc, ← Functor.map_comp,
-      ← Functor.map_comp, supportedSectionsRestrictIso_hom_naturality]
-  exact key
+  -- `Hⁿ_S(X; P)` is by definition the Čech cohomology of `Γ_S P`, functorially in `P`, so the
+  -- left side unifies with the naturality of restriction
+  refine (W.cechCohomologyRestrict_naturality_assoc n _ ((supportedSections A S).map α)
+    ((cechCohomology _ A n).map (W.supportedSectionsRestrictIso S T hT Q).hom)).trans ?_
+  rw [← Functor.map_comp, supportedSectionsRestrictIso_hom_naturality, Functor.map_comp]
+  exact (Category.assoc _ _ _).symm
 
 section CompactSupports
 
@@ -385,6 +352,23 @@ theorem compactSupportCechCohomologyι_app_comp_compactSupportCechCohomologyExte
         (compactSupportCechCohomologyι X A n
           (K.map W.inclusion' (map_continuous _))).app P :=
   compactSupportCechCohomologyι_app_comp_compactSupportCechCohomologyDesc _ _ _ _
+
+/-- **Extension by zero is natural in the presheaf.** -/
+@[reassoc]
+theorem compactSupportCechCohomologyExtend_naturality {Q : (Opens X)ᵒᵖ ⥤ A} (α : P ⟶ Q) :
+    (compactSupportCechCohomology ((Opens.toTopCat X).obj W) A n).map
+        (Functor.whiskerLeft W.isOpenEmbedding.isOpenMap.functor.op α) ≫
+      W.compactSupportCechCohomologyExtend n Q =
+    W.compactSupportCechCohomologyExtend n P ≫ (compactSupportCechCohomology X A n).map α := by
+  refine compactSupportCechCohomology_hom_ext n fun K ↦ ?_
+  rw [← (compactSupportCechCohomologyι _ A n K).naturality_assoc,
+    compactSupportCechCohomologyι_app_comp_compactSupportCechCohomologyExtend,
+    compactSupportCechCohomologyι_app_comp_compactSupportCechCohomologyExtend_assoc,
+    ← (compactSupportCechCohomologyι X A n _).naturality, ← Category.assoc, ← Category.assoc]
+  congr 1
+  -- the inverses of the restriction isomorphisms are natural in the presheaf
+  rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp]
+  exact (W.supportedCechCohomologyRestrict_naturality n _ _ _ P α).symm
 
 end CompactSupports
 
