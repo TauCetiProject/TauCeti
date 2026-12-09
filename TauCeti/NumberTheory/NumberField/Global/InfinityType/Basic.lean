@@ -384,13 +384,15 @@ theorem toContinuous_injective : Function.Injective (toContinuous (K := K)) := b
   · simpa [hφ] using (key (.mk φ)).1
   · simpa [hφ] using (key (.mk φ)).2
 
-/-- An automorphism `σ` of `ℂ` carries the embedding monomial with exponents `n` to the monomial
-with exponents `τ ↦ n (σ⁻¹ ∘ τ)`. -/
-theorem map_coe_embeddingCharacter_apply [NumberField K] (n : AlgebraicInfinityType K)
-    (σ : ℂ ≃+* ℂ) (x : Kˣ) :
-    σ (n.embeddingCharacter x : ℂ) =
-      (embeddingCharacter (fun τ ↦ n ((σ.symm : ℂ →+* ℂ).comp τ)) x : ℂ) := by
-  simp only [coe_embeddingCharacter_apply, map_prod, map_zpow₀]
+/-- An automorphism `σ` of `ℂ` carries the embedding character of `n` to that of
+`τ ↦ n (σ⁻¹ ∘ τ)`. -/
+theorem unitsMap_comp_embeddingCharacter [NumberField K] (n : AlgebraicInfinityType K)
+    (σ : ℂ ≃+* ℂ) :
+    (Units.map (σ : ℂ →* ℂ)).comp n.embeddingCharacter =
+      embeddingCharacter fun τ ↦ n ((σ.symm : ℂ →+* ℂ).comp τ) := by
+  refine MonoidHom.ext fun x ↦ Units.ext ?_
+  simp only [MonoidHom.comp_apply, Units.coe_map, MonoidHom.coe_ofClass,
+    coe_embeddingCharacter_apply, map_prod, map_zpow₀]
   -- Reindex by composing the embeddings with `σ`.
   refine Fintype.prod_equiv (RingAut.toPermRingHom K ℂ σ) _ _ fun τ ↦ ?_
   have hτ : (σ.symm : ℂ →+* ℂ).comp (σ.toRingHom.comp τ) = τ := RingHom.ext fun _ ↦ by simp
