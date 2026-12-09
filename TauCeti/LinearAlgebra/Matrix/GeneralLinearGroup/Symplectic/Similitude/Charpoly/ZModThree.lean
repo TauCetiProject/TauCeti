@@ -60,6 +60,18 @@ open Matrix Polynomial
 
 namespace TauCeti
 
+/-- The polynomials `X⁴ + a X³ + b X² - a X + 1` over a ring `R` are distinct for distinct
+`(a, b)`: the polynomial determines `a` and `b` as its coefficients of `X³` and `X²`. -/
+theorem injective_X_pow_four_add_C_mul_X_pow_three_add_C_mul_X_sq_sub_C_mul_X_add_one
+    {R : Type*} [Ring R] :
+    Function.Injective fun ab : R × R ↦
+      (X ^ 4 + C ab.1 * X ^ 3 + C ab.2 * X ^ 2 - C ab.1 * X + 1 : R[X]) := by
+  rintro ⟨a, b⟩ ⟨a', b'⟩ h
+  have h₃ := congrArg (fun p : R[X] ↦ p.coeff 3) h
+  have h₂ := congrArg (fun p : R[X] ↦ p.coeff 2) h
+  simp only [coeff_add, coeff_sub, coeff_X_pow, coeff_C_mul, coeff_X, coeff_one] at h₃ h₂
+  simp_all
+
 namespace GSp
 
 /-- **The characteristic polynomial of a similitude of multiplier `-1` in `GSp₄(𝔽₃)`**: a
@@ -153,17 +165,6 @@ theorem setOf_charpoly_multiplier_eq_neg_one :
     ring
   · rintro ⟨⟨a, b⟩, rfl⟩
     exact exists_multiplier_eq_neg_one_charpoly_eq a b
-
-/-- The nine polynomials `X⁴ + a X³ + b X² - a X + 1` over `𝔽₃` are distinct: the polynomial
-determines `a` and `b` as its coefficients of `X³` and `X²`. -/
-theorem injective_X_pow_four_add_C_mul_X_pow_three_add_C_mul_X_sq_sub_C_mul_X_add_one :
-    Function.Injective fun ab : ZMod 3 × ZMod 3 ↦
-      X ^ 4 + C ab.1 * X ^ 3 + C ab.2 * X ^ 2 - C ab.1 * X + 1 := by
-  rintro ⟨a, b⟩ ⟨a', b'⟩ h
-  have h₃ := congrArg (fun p : (ZMod 3)[X] ↦ p.coeff 3) h
-  have h₂ := congrArg (fun p : (ZMod 3)[X] ↦ p.coeff 2) h
-  simp only [coeff_add, coeff_sub, coeff_X_pow, coeff_C_mul, coeff_X, coeff_one] at h₃ h₂
-  simp_all
 
 /-- **There are nine characteristic polynomials of similitudes of multiplier `-1` in
 `GSp₄(𝔽₃)`.** -/
