@@ -9,9 +9,7 @@ public import TauCeti.Analysis.Complex.RiemannSurface.Cohomology.FiniteDimension
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.LineBundle.FiniteDimensional
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.LineBundle.PointTwist
 public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.PointTwist.Iterate
-public import TauCeti.Topology.Sheaves.Cech.LongExactSequence
-public import TauCeti.Topology.Sheaves.Cech.Skyscraper
-import TauCeti.LinearAlgebra.Exact
+public import TauCeti.Topology.Sheaves.Cech.SkyscraperQuotient
 
 /-!
 # The point-twist cohomology sequence of a holomorphic bundle
@@ -27,7 +25,9 @@ fibre of `V(p)` at `p`, gives the six-term exact sequence
 
 Here `H⁰` is the space of global holomorphic sections, `Hⁿ` is cover-colimit Čech cohomology
 (`TauCeti.holomorphicSectionCechCohomology`), the map to the fibre is evaluation at `p`, and the
-sequence ends because a skyscraper has no positive Čech cohomology. Consequently `H¹(V(p))` is
+sequence ends because a skyscraper has no positive Čech cohomology. The sequence and its
+dimension consequences are those of any short exact sequence of sheaves ending in a skyscraper
+(`CategoryTheory.ShortComplex.ShortExact.skyscraperConnecting`). Consequently `H¹(V(p))` is
 finite-dimensional exactly when `H¹(V)` is (for `F` finite-dimensional), in which case
 `h¹(V(p)) ≤ h¹(V)` and twisting at a point raises `h⁰ - h¹` by the rank `dim F`.
 
@@ -108,29 +108,17 @@ private theorem shortExact [CompleteSpace F] :
   rw [← pointTwistSequence_def]
   exact pointTwistSequence_shortExact F V p
 
-open Classical in
-/-- The fibre of `V(p)` at `p` is the degree-zero Čech cohomology of its skyscraper at `p`. -/
-private def fibreCechIso : ModuleCat.of ℂ ((pointTwistCore F V p).Fiber p) ≅
-    (Topology.cechCohomology (TopCat.of X) (ModuleCat.{0} ℂ) 0).obj
-      (skyscraperSheaf (X := TopCat.of X) p
-        (ModuleCat.of ℂ ((pointTwistCore F V p).Fiber p))).obj :=
-  (skyscraperSheafGlobalSectionsIso (X := TopCat.of X) p _).symm ≪≫
-    Topology.cechCohomologyZeroIso _
-
 omit [IsManifold 𝓘(ℂ) 1 X] [ContMDiffVectorBundle ω F V 𝓘(ℂ)] in
 open Classical in
-private theorem sectionEval_fibreCechIso :
-    ModuleCat.ofHom (sectionEval 𝓘(ℂ) F (pointTwistCore F V p).Fiber ⊤ p (Opens.mem_top p)) ≫
-        (fibreCechIso F V p).hom =
-      (Topology.cechCohomologyZeroIso
-          (holomorphicSectionSheaf 𝓘(ℂ) F (pointTwistCore F V p).Fiber)).hom ≫
-        (Topology.cechCohomology (TopCat.of X) (ModuleCat.{0} ℂ) 0).map
-          (evaluationToSkyscraper 𝓘(ℂ) F (pointTwistCore F V p).Fiber p).hom := by
-  rw [fibreCechIso, Iso.trans_hom, Iso.symm_hom, ← cechCohomologyZeroIso_hom_naturality,
-    evaluationToSkyscraper_app_of_mem _ _ _ _ _ (Opens.mem_top p), ← Category.assoc]
-  congr 2
-  rw [← cancel_epi (skyscraperSheafGlobalSectionsIso (X := TopCat.of X) p _).hom, Iso.hom_inv_id,
-    skyscraperSheafGlobalSectionsIso_hom, eqToHom_trans, eqToHom_refl]
+/-- On global sections, skyscraper evaluation followed by the identification of the global
+sections of the skyscraper with the fibre is evaluation at `p`. -/
+private theorem evaluationToSkyscraper_app_top :
+    (evaluationToSkyscraper 𝓘(ℂ) F (pointTwistCore F V p).Fiber p).hom.app (op ⊤) ≫
+        (skyscraperSheafGlobalSectionsIso (X := TopCat.of X) p _).hom =
+      ModuleCat.ofHom (sectionEval 𝓘(ℂ) F (pointTwistCore F V p).Fiber ⊤ p (Opens.mem_top p)) := by
+  rw [evaluationToSkyscraper_app_of_mem _ _ _ _ _ (Opens.mem_top p),
+    skyscraperSheafGlobalSectionsIso_hom, Category.assoc, eqToHom_trans, eqToHom_refl,
+    Category.comp_id]
 
 /-- A global section of `V(p)` is the product of a global section of `V` with the canonical
 section of `𝒪(p)` exactly when it vanishes at `p`. -/
@@ -151,7 +139,17 @@ section of `V(p)` to its obstruction in `H¹(X, 𝒪(V))` to being the value of 
 section of `V(p)`. -/
 def pointTwistConnecting [CompleteSpace F] :
     (pointTwistCore F V p).Fiber p →ₗ[ℂ] holomorphicSectionCechCohomology 𝓘(ℂ) F V 1 :=
-  ((fibreCechIso F V p).hom ≫ (shortExact F V p).cechCohomologyδ 0).hom
+  (shortExact F V p).skyscraperConnecting
+
+open Classical in
+/-- The point-twist connecting map is the connecting map of the point-twist short exact sequence
+`TauCeti.holomorphicSectionSheaf.pointTwistSequence_shortExact`, whose last term is the fibre
+skyscraper. -/
+theorem pointTwistConnecting_def [CompleteSpace F] :
+    pointTwistConnecting F V p =
+      (ShortComplex.shortExact_of_iso (eqToIso (pointTwistSequence_def F V p))
+        (pointTwistSequence_shortExact F V p)).skyscraperConnecting :=
+  (rfl)
 
 /-- A value at `p` is the value of a global holomorphic section of `V(p)` exactly when its
 point-twist obstruction in `H¹(X, 𝒪(V))` vanishes. -/
@@ -159,33 +157,22 @@ theorem exact_sectionEval_pointTwistConnecting [CompleteSpace F] :
     Function.Exact (sectionEval 𝓘(ℂ) F (pointTwistCore F V p).Fiber ⊤ p (Opens.mem_top p))
       (pointTwistConnecting F V p) := by
   classical
-  have he := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp
-    ((shortExact F V p).cechCohomology_exact₃ 0)
-  exact (Function.Exact.iff_of_ladder_linearEquiv
-    (e₁ := (Topology.cechCohomologyZeroIso
-      (holomorphicSectionSheaf 𝓘(ℂ) F (pointTwistCore F V p).Fiber)).toLinearEquiv)
-    (e₂ := (fibreCechIso F V p).toLinearEquiv) (e₃ := LinearEquiv.refl ℂ _)
-    (congrArg ModuleCat.Hom.hom (sectionEval_fibreCechIso F V p)).symm (by rfl)).mp he
+  have he := (shortExact F V p).exact_skyscraperConnecting
+  rwa [evaluationToSkyscraper_app_top, ModuleCat.hom_ofHom] at he
 
 /-- The kernel of `H¹(X, 𝒪(V)) → H¹(X, 𝒪(V(p)))` consists exactly of the point-twist
 obstructions. -/
 theorem exact_pointTwistConnecting_pointTwistMap [CompleteSpace F] :
     Function.Exact (pointTwistConnecting F V p) (pointTwistMap F V p 1) := by
   classical
-  have he := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp
-    ((shortExact F V p).cechCohomology_exact₁ 0)
-  exact (LinearEquiv.precomp_exact_iff_exact (e := (fibreCechIso F V p).toLinearEquiv)).mpr he
+  exact (shortExact F V p).exact_skyscraperConnecting_cechCohomology_map
 
 /-- The point-twist sequence ends at `H¹(X, 𝒪(V(p)))`: the fibre skyscraper has no positive
 Čech cohomology. -/
 theorem pointTwistMap_one_surjective [CompleteSpace F] :
     Function.Surjective (pointTwistMap F V p 1) := by
   classical
-  have hz := isZero_cechCohomology_skyscraperPresheaf (X := TopCat.of X) p
-    (ModuleCat.of ℂ ((pointTwistCore F V p).Fiber p)) 0
-  have hep := (ShortComplex.exact_iff_epi _ (hz.eq_zero_of_tgt _)).mp
-    ((shortExact F V p).cechCohomology_exact₂ 1)
-  exact (ModuleCat.epi_iff_surjective _).mp hep
+  exact (shortExact F V p).cechCohomology_map_one_surjective
 
 /-- Twisting at a point does not increase `h¹`: `h¹(V(p)) ≤ h¹(V)` when `H¹(X, 𝒪(V))` is
 finite-dimensional. -/
@@ -204,11 +191,17 @@ variable [FiniteDimensional ℂ F]
 theorem finiteDimensional_one_pointTwist_iff :
     FiniteDimensional ℂ (holomorphicSectionCechCohomology 𝓘(ℂ) F (pointTwistCore F V p).Fiber 1) ↔
       FiniteDimensional ℂ (holomorphicSectionCechCohomology 𝓘(ℂ) F V 1) := by
+  classical
   have := FiniteDimensional.completeSpace ℂ F
-  refine ⟨fun _ ↦ ?_, fun _ ↦ .of_surjective _ (pointTwistMap_one_surjective F V p)⟩
-  have : FiniteDimensional ℂ ((pointTwistCore F V p).Fiber p) := ‹FiniteDimensional ℂ F›
-  exact (exact_pointTwistConnecting_pointTwistMap F V p).moduleFinite
+  have := VectorBundle.finiteDimensional ℂ F (pointTwistCore F V p).Fiber p
+  exact (shortExact F V p).finiteDimensional_cechCohomology_one_iff
 
+/-- For a finite-rank bundle with finite-dimensional `H¹(X, 𝒪(V))`, `H¹(X, 𝒪(V(p)))` is
+finite-dimensional. -/
+instance finiteDimensional_one_pointTwist
+    [FiniteDimensional ℂ (holomorphicSectionCechCohomology 𝓘(ℂ) F V 1)] :
+    FiniteDimensional ℂ (holomorphicSectionCechCohomology 𝓘(ℂ) F (pointTwistCore F V p).Fiber 1) :=
+  (finiteDimensional_one_pointTwist_iff F V p).mpr inferInstance
 
 /-- **The point-twist step of the Euler characteristic.** On a compact Hausdorff Riemann surface,
 twisting a finite-rank holomorphic bundle with finite-dimensional `H¹` at a point raises `h⁰ - h¹`
@@ -219,36 +212,27 @@ theorem finrank_pointTwist_euler_characteristic
         ℤ) - finrank ℂ (holomorphicSectionCechCohomology 𝓘(ℂ) F (pointTwistCore F V p).Fiber 1) =
       (finrank ℂ ((holomorphicSectionSheaf 𝓘(ℂ) F V).obj.obj (op ⊤)) : ℤ) -
         finrank ℂ (holomorphicSectionCechCohomology 𝓘(ℂ) F V 1) + finrank ℂ F := by
+  classical
   have := FiniteDimensional.completeSpace ℂ F
-  have : FiniteDimensional ℂ ((pointTwistCore F V p).Fiber p) := ‹FiniteDimensional ℂ F›
-  have hf : Function.Injective ((pointTwistInclusion F V p).hom.app (op ⊤)).hom :=
-    pointTwistInclusion_app_injective F V p ⊤
-  have h₀ := LinearMap.finrank_eq_finrank_range_add_finrank_range_of_exact _ _
-    (exact_pointTwistInclusion_sectionEval F V p)
-  rw [LinearMap.finrank_range_of_inj hf] at h₀
-  have h₁ := LinearMap.finrank_eq_finrank_range_add_finrank_range_of_exact _ _
-    (exact_sectionEval_pointTwistConnecting F V p)
-  have h₂ := LinearMap.finrank_eq_finrank_range_add_finrank_range_of_exact _ _
-    (exact_pointTwistConnecting_pointTwistMap F V p)
-  rw [LinearMap.range_eq_top.mpr (pointTwistMap_one_surjective F V p), finrank_top] at h₂
-  have hF : finrank ℂ ((pointTwistCore F V p).Fiber p) = finrank ℂ F := rfl
-  omega
+  have := VectorBundle.finiteDimensional ℂ F (pointTwistCore F V p).Fiber p
+  rw [(shortExact F V p).finrank_euler_characteristic,
+    VectorBundle.finrank_eq ℂ F (pointTwistCore F V p).Fiber p]
 
 /-! ### The staircase -/
 
 /-- Along the staircase, the first cohomology `H¹(X, 𝒪(V((n + 1) p)))` stays finite-dimensional
 when `H¹(X, 𝒪(V))` is. -/
-theorem finiteDimensional_iteratedPointTwist
+instance finiteDimensional_iteratedPointTwist
     [FiniteDimensional ℂ (holomorphicSectionCechCohomology 𝓘(ℂ) F V 1)] (n : ℕ) :
     FiniteDimensional ℂ
       (holomorphicSectionCechCohomology 𝓘(ℂ) F (iteratedPointTwistCore F V p n).Fiber 1) := by
   induction n with
   | zero =>
     rw [iteratedPointTwistCore_zero]
-    exact (finiteDimensional_one_pointTwist_iff F V p).mpr inferInstance
+    infer_instance
   | succ n ih =>
     rw [iteratedPointTwistCore_succ]
-    exact (finiteDimensional_one_pointTwist_iff F _ p).mpr ih
+    infer_instance
 
 /-- **The Euler characteristic along the staircase.** For a finite-rank holomorphic bundle with
 finite-dimensional `H¹` on a compact Hausdorff Riemann surface,
@@ -266,7 +250,6 @@ theorem finrank_iteratedPointTwist_euler_characteristic
     rw [iteratedPointTwistCore_zero, finrank_pointTwist_euler_characteristic]
     ring
   | succ n ih =>
-    have := finiteDimensional_iteratedPointTwist F V p n
     rw [iteratedPointTwistCore_succ, finrank_pointTwist_euler_characteristic, ih]
     push_cast
     ring
