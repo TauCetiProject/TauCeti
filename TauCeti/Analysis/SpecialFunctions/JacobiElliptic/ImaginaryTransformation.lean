@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Neville
-public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Modulus
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Inversion
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Product
@@ -33,8 +32,9 @@ value `0`, since the poles of the two sides coincide; for `τ.im ≤ 0` every fu
 ## Main results
 
 * `TauCeti.thetaModulus_neg_inv`, `TauCeti.thetaComplModulus_neg_inv`: `k(-1/τ) = k′(τ)` and
-  `k′(-1/τ) = k(τ)`.
-* `TauCeti.jacobiK_neg_inv`: `K(-1/τ) = -iτ K(τ)`.
+  `k′(-1/τ) = k(τ)` (in `TauCeti.Analysis.SpecialFunctions.JacobiTheta.Modulus`).
+* `TauCeti.jacobiK_neg_inv`: `K(-1/τ) = -iτ K(τ)`
+  (in `TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Neville`).
 * `TauCeti.nevilleTheta_s_I_mul`, `TauCeti.nevilleTheta_c_I_mul`, `TauCeti.nevilleTheta_d_I_mul`,
   `TauCeti.nevilleTheta_n_I_mul`: the four laws for the Neville thetas.
 * `TauCeti.jacobiSnTau_I_mul`: the laws for `sn`, `cn`, `dn`.
@@ -61,14 +61,6 @@ open Complex
 open scoped Real
 
 namespace TauCeti
-
-/-! ### The quarter period -/
-
-/-- **The quarter period at `-1/τ`**: `K(-1/τ) = -iτ K(τ)`, which is `K′(τ)`, the quarter period `K`
-of the complementary modulus `k′`; for every `τ`. -/
-theorem jacobiK_neg_inv (τ : ℂ) : jacobiK (-1 / τ) = -I * τ * jacobiK τ := by
-  rw [jacobiK_def, jacobiK_def, jacobiThetaThree_zero_neg_inv, mul_pow, one_div, cpow_ofNat_inv_pow]
-  ring
 
 /-! ### The Neville thetas -/
 
