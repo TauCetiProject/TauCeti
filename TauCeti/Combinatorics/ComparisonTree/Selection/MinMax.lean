@@ -42,11 +42,16 @@ is at least `3n - 4`. The resulting branch has cost at least `⌈3n/2⌉ - 2`.
 
 ## The upper bound
 
-Compare `⌊n/2⌋` disjoint pairs. Find the smallest of the smaller items and the largest of the
-larger items; an unpaired item takes part in both searches. The paired scan `scanMinMax` does
-this with three comparisons for each pair after the first: for odd `n` the unpaired item starts
-as both candidates, and for even `n` one comparison of the first pair gives the two candidates.
-The count is `3 (n - 1) / 2` for odd `n` and `3 n / 2 - 2` for even `n`.
+The tree keeps a candidate for the smallest item and a candidate for the largest item. For each
+pair of items it compares the two items, then the smaller one with the first candidate and the
+larger one with the second candidate (`minMaxStep`), so it makes three comparisons for each pair
+(`scanMinMax`). For odd `n = 2k + 1` the last item is both first candidates, and `k` pairs follow,
+which is `3k` comparisons. For even `n = 2k + 2` one comparison of the first two items gives the
+first candidates, and `k` pairs follow, which is `3k + 1` comparisons. These are the comparisons
+of the route of the roadmap (compare `⌊n/2⌋` disjoint pairs, then scan the smaller items and the
+larger items) in another order.
+
+## References
 
 See Jeff Erickson, *Algorithms*, lecture notes, Lecture 13, §13.7.
 -/
@@ -535,15 +540,14 @@ theorem scanMinMax_cons (a b : Fin n) (p : Fin n × Fin n) (ps : List (Fin n × 
       (minMaxStep a b p.1 p.2).bind fun q => scanMinMax q.1 q.2 ps := by
   rw [scanMinMax]
 
-/-- The paired scan makes at most three comparisons for each pair. -/
-theorem depth_scanMinMax_le (a b : Fin n) (ps : List (Fin n × Fin n)) :
-    (scanMinMax a b ps).depth ≤ 3 * ps.length := by
+/-- The paired scan makes three comparisons for each pair on every branch. -/
+theorem depth_scanMinMax (a b : Fin n) (ps : List (Fin n × Fin n)) :
+    (scanMinMax a b ps).depth = 3 * ps.length := by
   induction ps generalizing a b with
   | nil => simp
   | cons p ps ih =>
-    rw [scanMinMax_cons, List.length_cons]
-    have h := depth_bind_le (minMaxStep a b p.1 p.2) _ fun q => ih q.1 q.2
-    rw [depth_minMaxStep] at h
+    simp only [scanMinMax_cons, minMaxStep, bind_node, bind_leaf, depth_node, ih, max_self,
+      List.length_cons]
     omega
 
 /-- The first output of the paired scan has a value at most those of `a` and of both items of
@@ -639,8 +643,9 @@ private theorem exists_solves_min_max_odd (k : ℕ) :
   refine ⟨scanMinMax u u (pairs _ 0 k h), solves_min_max_of_forall_le
     (fun σ => (forall_le_eval_scanMinMax (⇑σ) le_rfl hcover).1)
     (fun σ => (forall_le_eval_scanMinMax (⇑σ) le_rfl hcover).2), ?_⟩
-  have hd := depth_scanMinMax_le u u (pairs _ 0 k h)
-  rwa [length_pairs] at hd
+  have hd := depth_scanMinMax u u (pairs _ 0 k h)
+  rw [length_pairs] at hd
+  exact hd.le
 
 /-- For an even number `2 k + 2` of items, one comparison of the first two items gives the two
 candidates, and the paired scan of the other `2 k` items in `k` pairs finds both extremal items
@@ -670,12 +675,10 @@ private theorem exists_solves_min_max_even (k : ℕ) :
     · exact forall_le_eval_scanMinMax (⇑σ) h01.le hcover
     · exact forall_le_eval_scanMinMax (⇑σ) (not_lt.mp h01) hswap
   refine ⟨t, solves_min_max_of_forall_le (fun σ => (hspec σ).1) (fun σ => (hspec σ).2), ?_⟩
-  have h₀ := depth_scanMinMax_le i₀ i₁ ps
-  have h₁ := depth_scanMinMax_le i₁ i₀ ps
+  have h₀ := depth_scanMinMax i₀ i₁ ps
+  have h₁ := depth_scanMinMax i₁ i₀ ps
   rw [length_pairs] at h₀ h₁
-  simp only [t, depth_node]
-  have := max_le h₀ h₁
-  omega
+  simp only [t, depth_node, h₀, h₁, max_self, le_refl]
 
 /-- The upper bound for finding both extremal items: for `n ≥ 1` some comparison tree of depth at
 most `⌈3n/2⌉ - 2` finds an item of rank `0` and an item of rank `n - 1` on every ranking. -/
