@@ -827,9 +827,8 @@ private theorem isotropicExtension_apply_of_mem {q : Q} {v : TangentSpace I (i q
     isotropicExtension gM gN i j α β c C q v = leviExtension gM gN i j C q v := by
   have ht : transverseCoeff gM i α q v = 0 := (transverseCoeff_eq_zero_iff hi q v).2 fun t ↦ by
     rw [twoFormL_swap, twoFormL_apply, hv', neg_zero]
-  rw [isotropicExtension_apply, hv, mul_zero, zero_smul, zero_add, ht, map_zero, add_zero,
-    leviPart_apply', ht, map_zero, sub_zero, SmoothForm.degreeOneEquiv_apply_apply_vec, hv,
-    zero_smul, sub_zero]
+  rw [isotropicExtension_apply, leviPart_apply']
+  simp [hv, ht]
 
 variable (gM gN) in
 include hi hj hα hβ hCL hCω in

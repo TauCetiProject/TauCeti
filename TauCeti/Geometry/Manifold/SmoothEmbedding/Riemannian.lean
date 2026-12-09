@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.VectorBundle.Representative
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
-import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
@@ -151,13 +150,6 @@ theorem contMDiff_normalPart :
 section RestrictOpens
 
 variable (U : TopologicalSpace.Opens Q) (q : U)
-
-omit [FiniteDimensional ℝ E] [IsManifold J ∞ M] in
-/-- Restricting `f` to an open subset of its source does not change its differential. -/
-theorem mfderiv_restrictOpens_apply (u : TangentSpace I q) :
-    mfderiv I J (f.restrictOpens U) q u = mfderiv I J f q u := by
-  rw [coe_restrictOpens]
-  exact Manifold.mfderiv_comp_subtype_val_apply u
 
 /-- Restricting `f` to an open subset of its source does not change the induced metric. -/
 theorem inducedMetric_restrictOpens_inner_apply (u w : TangentSpace I q) :

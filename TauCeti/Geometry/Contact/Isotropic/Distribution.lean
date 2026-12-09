@@ -29,9 +29,7 @@ into that of `j`, conformally for the line-valued Levi forms
 
 `L_D'(C v, C w) = c q (L_D(v, w))`  for `v, w ∈ (T_q Q)^⊥`.
 
-A lift to the Levi orthogonals of a conformally symplectic isomorphism of conformal symplectic
-normal bundles over the identity of `Q`, with respect to an isomorphism of contact lines, is such a
-`C`. This file proves the **isotropic neighbourhood theorem** in this setting
+This file proves the **isotropic neighbourhood theorem** in this setting
 (`TauCeti.SmoothEmbedding.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_isHorizontalMap`):
 there is a partial diffeomorphism `φ` from a neighbourhood of `i(Q)` in `M` to `N` with
 `φ ∘ i = j` whose differential carries `D` onto `D'` at every point of its source. Neither
@@ -94,70 +92,6 @@ variable {E E' F H H' G M N Q : Type*}
   [TopologicalSpace Q] [ChartedSpace H' Q] [IsManifold J ∞ Q]
   {D : Π x : M, Submodule ℝ (TangentSpace I x)} {D' : Π y : N, Submodule ℝ (TangentSpace K y)}
 
-/-! ### Contact lines read through local contact forms -/
-
-section Pointwise
-
-variable {x : M} {y : N} {α : SmoothForm I M ℝ 1} {β : SmoothForm K N ℝ 1}
-
-omit [FiniteDimensional ℝ F] in
-/-- If `β` defines `D'` at `y`, two vectors have the same class in the contact line at `y` exactly
-when `β` takes the same value on them. -/
-private theorem mkQ_eq_mkQ_iff (hβD : RoughForm.ker β.val y = D' y) {a b : TangentSpace K y} :
-    (D' y).mkQ a = (D' y).mkQ b ↔ β.val y ![a] = β.val y ![b] := by
-  rw [Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.eq, ← hβD, RoughForm.mem_ker,
-    ← SmoothForm.degreeOneEquiv_apply_apply_vec, map_sub, sub_eq_zero,
-    SmoothForm.degreeOneEquiv_apply_apply_vec, SmoothForm.degreeOneEquiv_apply_apply_vec]
-
-omit [FiniteDimensional ℝ F] in
-/-- If contact forms `α` and `β` define `D` at `x` and `D'` at `y`, and `C` induces a map of
-contact lines, then `β ∘ C` is the multiple `β(C R_α) α` of `α`, where `R_α` is the Reeb vector of
-`α`. -/
-private theorem apply_eq_mul_apply_reebVectorField (hα : IsContactFormAt α.val x)
-    (hαD : RoughForm.ker α.val x = D x) (hβD : RoughForm.ker β.val y = D' y)
-    {C : TangentSpace I x →L[ℝ] TangentSpace K y}
-    {c : (TangentSpace I x ⧸ D x) →ₗ[ℝ] TangentSpace K y ⧸ D' y}
-    (hCc : ∀ v, (D' y).mkQ (C v) = c ((D x).mkQ v)) (v : TangentSpace I x) :
-    β.val y ![C v] = β.val y ![C (α.reebVectorField x)] * α.val x ![v] := by
-  -- The projection of `v` along the Reeb vector lies in `D x`, which `C` maps into `D' y`.
-  have hmem : α.reebProj x v ∈ D x :=
-    hαD ▸ RoughForm.mem_ker.2 (SmoothForm.apply_reebProj_of_isContactFormAt hα v)
-  have hd : β.val y ![C (α.reebProj x v)] = 0 := by
-    have h := (mkQ_eq_mkQ_iff hβD (a := C (α.reebProj x v)) (b := 0)).1 (by
-      rw [hCc, Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero _).2 hmem, map_zero, map_zero])
-    rwa [← SmoothForm.degreeOneEquiv_apply_apply_vec β y 0, map_zero] at h
-  conv_lhs => rw [← SmoothForm.reebProj_add_smul_reebVectorField (α := α) x v]
-  rw [map_add, map_smul, ← SmoothForm.degreeOneEquiv_apply_apply_vec, map_add, map_smul,
-    SmoothForm.degreeOneEquiv_apply_apply_vec, hd, SmoothForm.degreeOneEquiv_apply_apply_vec,
-    smul_eq_mul, zero_add, mul_comm]
-
-/-- **Levi forms read through local contact forms.** Let `α` and `β` define the hyperplane fields
-`D` and `D'` near `x` and `y`, and let `C` induce the map `c` of contact lines, so that
-`β ∘ C = k α`. For `u, v ∈ D x` and `a, b ∈ D' y`, the line-valued identity
-`L_D'(a, b) = c (L_D(u, v))` holds exactly when `dβ(a, b) = k dα(u, v)`. -/
-private theorem distributionLeviForm_eq_iff {k₁ k₂ : ℕ} (hD : IsContMDiffDistribution I 1 k₁ D)
-    (hD' : IsContMDiffDistribution K 1 k₂ D') (hαD : ∀ᶠ z in 𝓝 x, RoughForm.ker α.val z = D z)
-    (hβD : ∀ᶠ z in 𝓝 y, RoughForm.ker β.val z = D' z)
-    {C : TangentSpace I x →L[ℝ] TangentSpace K y}
-    {c : (TangentSpace I x ⧸ D x) →ₗ[ℝ] TangentSpace K y ⧸ D' y}
-    (hCc : ∀ v, (D' y).mkQ (C v) = c ((D x).mkQ v)) {k : ℝ}
-    (hβC : ∀ v, β.val y ![C v] = k * α.val x ![v]) (u v : D x) (a b : D' y) :
-    distributionLeviForm D' y a b = c (distributionLeviForm D x u v) ↔
-      mextDeriv β.val y ![(a : TangentSpace K y), b] =
-        k * mextDeriv α.val x ![(u : TangentSpace I x), v] := by
-  -- Representatives of the two Levi forms, on which `α` and `β` are `dα` and `dβ`.
-  obtain ⟨w, hw⟩ := (D x).mkQ_surjective (distributionLeviForm D x u v)
-  obtain ⟨w', hw'⟩ := (D' y).mkQ_surjective (distributionLeviForm D' y a b)
-  obtain ⟨U, hU, hxU, X, hX⟩ := isContMDiffDistribution_iff.1 hD x
-  obtain ⟨U', hU', hyU', X', hX'⟩ := isContMDiffDistribution_iff.1 hD' y
-  have hα := RoughForm.apply_eq_mextDeriv_of_mkQ_eq_distributionLeviForm hX (hU.mem_nhds hxU)
-    (α.contMDiff.mdifferentiableAt (by simp)) (hαD.mono fun _ h ↦ h.ge) hw
-  have hβ := RoughForm.apply_eq_mextDeriv_of_mkQ_eq_distributionLeviForm hX' (hU'.mem_nhds hyU')
-    (β.contMDiff.mdifferentiableAt (by simp)) (hβD.mono fun _ h ↦ h.ge) hw'
-  rw [← hw, ← hw', ← hCc, mkQ_eq_mkQ_iff hβD.self_of_nhds, hβC, ← hα, ← hβ]
-
-end Pointwise
-
 /-! ### Restricting an embedding to an open subset of its source -/
 
 section RestrictOpens
@@ -216,25 +150,6 @@ private theorem mem_leviOrthogonal_iff_restrictOpens {k : ℕ} (hD : IsContMDiff
     v ∈ leviOrthogonal J D i q ↔ α.val (i.restrictOpens U q) ![v] = 0 ∧
       ∀ t, mextDeriv α.val (i.restrictOpens U q) ![mfderiv J I (i.restrictOpens U) q t, v] = 0 :=
   (mem_leviOrthogonal_iff_of_ker_eq hD hi hα).trans (restrictOpens_leviOrthogonal_iff i U q v).symm
-
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] [FiniteDimensional ℝ F] in
-/-- Tangent coordinates along the restrictions of `i` and `j` to an open subset of `Q` are the
-coordinates along `i` and `j`. -/
-private theorem inTangentCoordinates_restrictOpens (j : SmoothEmbedding J K ∞ Q N)
-    (A : ∀ q : U, TangentSpace I (i.restrictOpens U q) →L[ℝ] TangentSpace K (j.restrictOpens U q))
-    (x : U) :
-    inTangentCoordinates I K (i.restrictOpens U) (j.restrictOpens U) A q x =
-      ContinuousLinearMap.inCoordinates E (TangentSpace I) F (TangentSpace K) (i q) (i x) (j q)
-        (j x) (A x) := by
-  -- The four base points agree only propositionally, so they are generalized first.
-  have e (a b : M) (ha : a = i q) (hb : b = i x) (y z : N) (hy : y = j q) (hz : z = j x) :
-      ContinuousLinearMap.inCoordinates E (TangentSpace I) F (TangentSpace K) a b y z (A x) =
-        ContinuousLinearMap.inCoordinates E (TangentSpace I) F (TangentSpace K) (i q) (i x) (j q)
-          (j x) (A x) := by
-    subst ha hb hy hz
-    rfl
-  exact e _ _ (restrictOpens_apply i U q) (restrictOpens_apply i U x) _ _
-    (restrictOpens_apply j U q) (restrictOpens_apply j U x)
 
 end RestrictOpens
 
@@ -296,8 +211,14 @@ private theorem exists_opens_contactForms (q₀ : Q) :
       subst hx hy
       exact (SmoothForm.degreeOneEquiv_apply_apply_vec β _ _).symm
     exact e _ (restrictOpens_apply i U q) _ (restrictOpens_apply j U q)
-  · exact apply_eq_mul_apply_reebVectorField (hαU q).1 (hαU q).2.self_of_nhds
-      (hβU q).2.self_of_nhds (hCc q) v
+  · -- `C q` maps `ker α = D` into `D' = ker β`, so `β ∘ C q` vanishes on `ker α`.
+    have h := SmoothForm.apply_eq_apply_reebVectorField_mul_of_isContactFormAt (hαU q).1
+      (φ := (RoughForm.evalL β.val (j q)).comp (C q)) (fun w hw ↦ by
+        have hwD : w ∈ D (i q) := (hαU q).2.self_of_nhds ▸ RoughForm.mem_ker.2 hw
+        rw [ContinuousLinearMap.comp_apply, RoughForm.evalL_apply, ← RoughForm.mem_ker,
+          (hβU q).2.self_of_nhds, ← Submodule.Quotient.mk_eq_zero, ← Submodule.mkQ_apply, hCc,
+          Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero _).2 hwD, map_zero]) v
+    simpa only [ContinuousLinearMap.comp_apply, RoughForm.evalL_apply] using h
 
 omit [T2Space M] [T2Space N] in
 include hCc in
@@ -340,11 +261,12 @@ private theorem admissible_of_restrictOpens {k₁ k₂ : ℕ} (hD : IsContMDiffD
       DFunLike.congr_fun hAi t
     rw [mfderiv_restrictOpens_apply i U q t, mfderiv_restrictOpens_apply j U q t] at h
     exact h
-  · rw [← hCc, mkQ_eq_mkQ_iff hβ.self_of_nhds, hβC]
+  · rw [← hCc, RoughForm.mkQ_eq_mkQ_iff_of_ker_eq hβ.self_of_nhds, hβC]
     have h := hAβ v
     rw [restrictOpens_apply, restrictOpens_apply] at h
     exact h
-  · refine (distributionLeviForm_eq_iff hD hD' hα hβ (hCc q) hβC u v ⟨_, hu⟩ ⟨_, hv⟩).2 ?_
+  · refine (distributionLeviForm_eq_iff_mextDeriv_eq hD hD' hα hβ (hCc q) hβC u v ⟨_, hu⟩
+      ⟨_, hv⟩).2 ?_
     have hα₀ (w : D (i q)) : α.val (i.restrictOpens U q) ![w.val] = 0 := by
       rw [restrictOpens_apply, ← RoughForm.mem_ker, hα.self_of_nhds]
       exact w.property
@@ -411,7 +333,7 @@ private theorem exists_local_data (hi : IsHorizontalMap J D i) (hj : IsHorizonta
       have hvL := (hLα q v).2 ⟨hv, hv'⟩
       have hwL := (hLα q w).2 ⟨hw, hw'⟩
       rw [restrictOpens_apply, restrictOpens_apply]
-      exact (distributionLeviForm_eq_iff hD₁ hD'₁ (hα q).2 (hβ q).2 (hCc q) (hβC q)
+      exact (distributionLeviForm_eq_iff_mextDeriv_eq hD₁ hD'₁ (hα q).2 (hβ q).2 (hCc q) (hβC q)
         ⟨v, leviOrthogonal_le hvL⟩ ⟨w, leviOrthogonal_le hwL⟩
         ⟨C q v, leviOrthogonal_le (hCL q v hvL)⟩ ⟨C q w, leviOrthogonal_le (hCL q w hwL)⟩).1
           (hCω q ⟨v, leviOrthogonal_le hvL⟩ ⟨w, leviOrthogonal_le hwL⟩ _ _ hvL hwL))
@@ -425,8 +347,10 @@ private theorem exists_local_data (hi : IsHorizontalMap J D i) (hj : IsHorizonta
   · lift q to U using hq
     refine contMDiffAt_subtype_iff.1 ((hA₀s q).congr_of_eventuallyEq
       (Filter.Eventually.of_forall fun x ↦ ?_))
-    rw [inTangentCoordinates_restrictOpens, ← hA x]
-    rfl
+    rw [Manifold.inTangentCoordinates_eq_inCoordinates_of_comp_subtypeVal (coe_restrictOpens i U)
+      (coe_restrictOpens j U), ← hA x]
+    -- `inTangentCoordinates` is by definition this `inCoordinates` expression.
+    simp only [inTangentCoordinates]
   · lift q to U using hq
     rw [hA q]
     exact admissible_of_restrictOpens i j c hCc hD₁ hD'₁ gM gN q (hα q).2 (hβ q).2 (hβC q)

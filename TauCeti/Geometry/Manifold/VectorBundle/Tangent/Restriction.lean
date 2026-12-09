@@ -26,9 +26,11 @@ sections restricted to open products and for restricted vector fields
 tangent spaces along two maps, regular on the tangent bundle pulled back along the first, stays
 regular when both maps are read as maps into open submanifolds
 (`TauCeti.Manifold.contMDiff_pullback_codRestrict`) or restricted to an open subset of their source
-(`TauCeti.Manifold.contMDiff_pullback_comp_subtypeVal`). The coordinate comparison uses the
-inherited tangent charts and applies to arbitrary normed models, without completeness or
-finite-dimensionality assumptions.
+(`TauCeti.Manifold.contMDiff_pullback_comp_subtypeVal`), and its tangent coordinates along the
+restricted maps are those along the original maps
+(`TauCeti.Manifold.inTangentCoordinates_eq_inCoordinates_of_comp_subtypeVal`). The coordinate
+comparison uses the inherited tangent charts and applies to arbitrary normed models, without
+completeness or finite-dimensionality assumptions.
 
 The differential of the restriction of a map to open subsets, as a point of the ambient tangent
 bundle, is the differential of the map
@@ -177,6 +179,18 @@ theorem contMDiff_pullback_comp_subtypeVal {EQ HQ Q K K' : Type*} [NormedAddComm
     funext fun p ↦ by rw [Function.comp_apply, hjj', Function.comp_apply]
   rw [he]
   exact hC.comp hid
+
+/-- Tangent coordinates of a field of linear maps along the restrictions `f'` and `g'` of two maps
+`f` and `g` to an open subset `U` of their source are its coordinates along `f` and `g`. -/
+theorem inTangentCoordinates_eq_inCoordinates_of_comp_subtypeVal {Q : Type*}
+    [TopologicalSpace Q] {U : Opens Q} {f : Q → M} {g : Q → N} {f' : U → M} {g' : U → N}
+    (hf : f' = f ∘ Subtype.val) (hg : g' = g ∘ Subtype.val)
+    (A : ∀ q : U, TangentSpace I (f' q) →L[𝕜] TangentSpace I' (g' q)) (q x : U) :
+    inTangentCoordinates I I' f' g' A q x =
+      ContinuousLinearMap.inCoordinates E (TangentSpace I) F (TangentSpace I') (f q) (f x) (g q)
+        (g x) (A x) := by
+  subst hf hg
+  rfl
 
 end RestrictOpenSection
 
