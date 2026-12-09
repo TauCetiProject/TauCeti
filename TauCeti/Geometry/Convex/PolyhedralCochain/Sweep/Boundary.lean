@@ -272,6 +272,16 @@ variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ 
   {i : N →+ V} {h : Toric.IsIntegralLattice i} {k : ℕ}
   {R E ι : Type*} [Ring R] [AddCommGroup E] [Module R E] [Fintype ι]
 
+/-- The boundary of a finite transverse presentation is a transverse cochain in the same
+direction. -/
+theorem ofFinsupp_coboundaryPresentation_sum_mem_transverseSubmodule
+    (σ : ι → OrientedCell h k) {v : V}
+    (hv : ∀ j, v ∉ (affineSpan ℝ (σ j).carrier).direction) (c : ι → E) :
+    ofFinsupp (R := R) (coboundaryPresentation (R := R) (∑ j, Finsupp.single (σ j) (c j))) ∈
+      transverseSubmodule v := by
+  simp only [ofFinsupp_coboundaryPresentation, map_sum, Finsupp.lsum_single]
+  exact Submodule.sum_mem _ fun j _ => (σ j).cellCoboundary_mem_transverseSubmodule (hv j) (c j)
+
 /-- The boundary of a swept finite transverse presentation represents the negative of
 the source cochain minus the sweep of its boundary cochain. -/
 theorem ofFinsupp_coboundaryPresentation_sum_sweep
@@ -281,24 +291,21 @@ theorem ofFinsupp_coboundaryPresentation_sum_sweep
         (coboundaryPresentation (R := R) (∑ j, Finsupp.single ((σ j).sweep n (hn j)) (c j))) =
       -(∑ j, mk (σ j) (c j)) - sweep n
         ⟨ofFinsupp (R := R) (coboundaryPresentation (R := R) (∑ j, Finsupp.single (σ j) (c j))),
-          by
-            simp only [ofFinsupp_coboundaryPresentation, map_sum, Finsupp.lsum_single]
-            exact Submodule.sum_mem _ fun j _ =>
-              (σ j).cellCoboundary_mem_transverseSubmodule (hn j) (c j)⟩ := by
+          ofFinsupp_coboundaryPresentation_sum_mem_transverseSubmodule σ hn c⟩ := by
   classical
   let d : ι → transverseSubmodule (R := R) (h := h) (E := E) (k := k + 2) (i n) :=
     fun j => ⟨(σ j).cellCoboundary (c j), (σ j).cellCoboundary_mem_transverseSubmodule (hn j) (c j)⟩
+  have hd : (∑ j, d j) =
+      ⟨_, ofFinsupp_coboundaryPresentation_sum_mem_transverseSubmodule σ hn c⟩ := by
+    apply Subtype.ext
+    simp only [Submodule.coe_sum, d, ofFinsupp_coboundaryPresentation, map_sum,
+      Finsupp.lsum_single]
   calc
     _ = ∑ j, ((σ j).sweep n (hn j)).cellCoboundary (c j) := by
       simp only [ofFinsupp_coboundaryPresentation, map_sum, Finsupp.lsum_single]
     _ = ∑ j, (-mk (σ j) (c j) - sweep n (d j)) :=
       Finset.sum_congr rfl fun j _ => (σ j).cellCoboundary_sweep n (hn j) (c j)
-    _ = _ := by
-      rw [Finset.sum_sub_distrib, Finset.sum_neg_distrib, ← map_sum]
-      congr 2
-      apply Subtype.ext
-      simp only [Submodule.coe_sum, d, ofFinsupp_coboundaryPresentation, map_sum,
-        Finsupp.lsum_single]
+    _ = _ := by rw [Finset.sum_sub_distrib, Finset.sum_neg_distrib, ← map_sum, hd]
 
 /-- Sweeping a finite indexed transverse presentation with vanishing boundary cochain
 gives a presentation whose boundary represents the negative of the source. -/
