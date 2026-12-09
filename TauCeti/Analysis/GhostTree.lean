@@ -60,7 +60,7 @@ limit value
 ## Main results
 
 * `TauCeti.exists_strictMono_tendsto_inv_diam_smul_sub`: marks rescaled by their diameter
-  converge, along a subsequence, to a configuration of diameter one.
+  converge, along a subsequence, to a configuration with two points at distance one.
 * `TauCeti.IsGhostTree.exists_tendsto_diam_eq_one`: the limit configuration of every cluster has
   diameter one.
 * `TauCeti.IsGhostTree.tendsto_diam_div_diam_of_ssubset`: smaller clusters live at infinitely

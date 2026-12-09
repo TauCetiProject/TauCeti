@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.Bounded
+public import TauCeti.Topology.EMetricSpace.Bounded
 
 /-!
 # Bounded sets in metric spaces: diameters and balls far away
@@ -23,7 +24,7 @@ property holding near infinity holds on a neighbourhood of each point near infin
 (`Metric.eventually_cobounded_eventually_nhds`).
 
 A nonempty compact set attains its diameter at some pair of its points
-(`IsCompact.exists_mem_diam_eq_dist`).
+(`IsCompact.exists_mem_diam_eq_dist`), the real form of `IsCompact.exists_mem_ediam_eq_edist`.
 
 In a proper space the frontier of a bounded set is compact
 (`Bornology.IsBounded.isCompact_frontier`), as a closed subset of its compact closure.
@@ -105,10 +106,8 @@ end Metric
 points. -/
 theorem IsCompact.exists_mem_diam_eq_dist {X : Type*} [PseudoMetricSpace X] {s : Set X}
     (hs : IsCompact s) (hne : s.Nonempty) : ∃ x ∈ s, ∃ y ∈ s, Metric.diam s = dist x y := by
-  obtain ⟨⟨x, y⟩, ⟨hx, hy⟩, hmax⟩ :=
-    (hs.prod hs).exists_isMaxOn (hne.prod hne) continuous_dist.continuousOn
-  refine ⟨x, hx, y, hy, le_antisymm ?_ (Metric.dist_le_diam_of_mem hs.isBounded hx hy)⟩
-  exact Metric.diam_le_of_forall_dist_le_of_nonempty hne fun u hu v hv ↦ @hmax (u, v) ⟨hu, hv⟩
+  obtain ⟨x, hx, y, hy, h⟩ := hs.exists_mem_ediam_eq_edist hne
+  exact ⟨x, hx, y, hy, by rw [Metric.diam, h, dist_edist]⟩
 
 /-- In a proper space the frontier of a bounded set is compact. -/
 theorem Bornology.IsBounded.isCompact_frontier {X : Type*} [PseudoMetricSpace X] [ProperSpace X]
