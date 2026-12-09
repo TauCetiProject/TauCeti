@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Heights
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Neck
+import TauCeti.Data.Fin.Chain
 import TauCeti.Geometry.Symplectic.Floer.Rotation
 import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
@@ -160,26 +161,6 @@ private theorem lintegral_floerEnergyDensity_le_ofReal (hω : ω.IsNondegenerate
     (ae_of_all _ fun z ↦ floerEnergyDensity_nonneg hω
       (hω.tames_of_mul_norm_sq_le (hde _) hc (hJc z.2 _)) (hfl z))]
   exact ENNReal.ofReal_le_ofReal hE
-
-/-- Levels `i < m`, each running from `γs i` to `γe i`, such that each level ends where the next one
-starts, the first one starts at `x₀` and the last one ends at `x₁`, and `x₀ = x₁` if there are no
-levels, form a chain `x₀ = γ 0, γ 1, …, γ m = x₁` in which the level `i` runs from `γ i` to
-`γ (i + 1)`. -/
-private theorem exists_chain {α : Type*} {m : ℕ} {x₀ x₁ : α} {γs γe : Fin m → α}
-    (h0 : m = 0 → x₀ = x₁) (hfirst : ∀ h : 0 < m, γs ⟨0, h⟩ = x₀)
-    (hlast : ∀ i : Fin m, (i : ℕ) + 1 = m → γe i = x₁)
-    (hjoin : ∀ (i : Fin m) (h : (i : ℕ) + 1 < m), γe i = γs ⟨i + 1, h⟩) :
-    ∃ γ : Fin (m + 1) → α, γ 0 = x₀ ∧ γ (Fin.last m) = x₁ ∧
-      ∀ i, γ i.castSucc = γs i ∧ γ i.succ = γe i := by
-  refine ⟨Fin.lastCases (motive := fun _ ↦ α) x₁ γs, ?_, Fin.lastCases_last,
-    fun i ↦ ⟨Fin.lastCases_castSucc _, ?_⟩⟩
-  · rcases Nat.eq_zero_or_pos m with rfl | hm
-    · exact Fin.lastCases_last.trans (h0 rfl).symm
-    · rw [show (0 : Fin (m + 1)) = (⟨0, hm⟩ : Fin m).castSucc from rfl, Fin.lastCases_castSucc,
-        hfirst hm]
-  · rcases lt_or_eq_of_le (Nat.succ_le_of_lt i.isLt) with h | h
-    · rw [show i.succ = (⟨i + 1, h⟩ : Fin m).castSucc from rfl, Fin.lastCases_castSucc, hjoin i h]
-    · rw [show i.succ = Fin.last m from Fin.ext h, Fin.lastCases_last, hlast i h]
 
 /-- **Floer cylinders read at finitely many heights converge to levels between orbits.** Let `ω` be
 a nondegenerate two-form on a compact boundaryless manifold `M`, let `H` be a `C⁴` Hamiltonian of
@@ -395,7 +376,7 @@ theorem exists_pos_forall_exists_strictMono_levels_of_floer (hω : ω.IsNondegen
   have hatBot (i : Fin m) := eventually_tendsto_of_tendstoLocallyUniformlyOn (hconv i)
     (l := atBot) fun a ↦ eventually_ne_atBot a
   obtain ⟨hnext, hfirst, hlast⟩ := hmatch hψ
-  obtain ⟨γ, hγ0, hγm, hγ⟩ := exists_chain hm0
+  obtain ⟨γ, hγ0, hγm, hγ⟩ := Fin.exists_chain_of_endpoints hm0
     (fun hm ↦ hfirst hm (hatBot _) (hγs _) ((hUs _).tendsto_at 0))
     (fun ⟨i, hi⟩ h ↦ by
       obtain rfl : i = m - 1 := by simp only at h; omega
