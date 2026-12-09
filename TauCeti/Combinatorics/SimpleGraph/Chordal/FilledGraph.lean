@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Walk.Maps
-public import TauCeti.Combinatorics.SimpleGraph.Chordal.EliminationOrder
+public import TauCeti.Combinatorics.SimpleGraph.Chordal.Elimination.Order
 
 /-!
 # Elimination graphs and the filled graph

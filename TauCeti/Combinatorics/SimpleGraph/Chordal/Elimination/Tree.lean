@@ -179,7 +179,7 @@ private theorem exists_adj_reflTransGen_isEtreeParent_of_lt (hjk : j < k)
 /-- A neighbour `j` of `k` in the filled graph lies on the tree path that starts at some
 neighbour `i` of `k` in `G`. The vertex `i` is at most `j`, by
 `SimpleGraph.le_of_reflTransGen_isEtreeParent`; for `j < k` it is therefore a smaller neighbour
-of `k` in `G`, and for `k < j` the tree path from `i` to `j` passes through `k` unless `i = j`. -/
+of `k` in `G`. -/
 theorem exists_adj_reflTransGen_isEtreeParent_of_filledGraph_adj (h : G.filledGraph.Adj j k) :
     ∃ i, G.Adj i k ∧ Relation.ReflTransGen G.IsEtreeParent i j := by
   rcases h.ne.lt_or_gt with hjk | hkj
