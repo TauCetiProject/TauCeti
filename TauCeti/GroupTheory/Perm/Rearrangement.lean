@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.GroupTheory.Perm.Fin
 public import TauCeti.Data.Finset.Inversions
+public import TauCeti.GroupTheory.Perm.Basic
 public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Multinomial
 
 /-!
@@ -62,18 +63,6 @@ namespace TauCeti
 
 variable {R β : Type*} [CommSemiring R] [LinearOrder β] {n : ℕ}
 
-/-- Summing the multiplicities of the letters of a word that satisfy `P` counts the positions of
-those letters. -/
-private theorem sum_card_filter_eq_card (s : Fin n → β) (P : β → Prop) [DecidablePred P] :
-    ∑ b ∈ univ.image s with P b, #{i | s i = b} = #{i | P (s i)} := by
-  rw [sum_card_fiberwise_eq_card_filter]
-  exact congrArg card (filter_congr fun i _ ↦ by simp)
-
-/-- Precomposing with a permutation does not change the number of positions satisfying `P`. -/
-private theorem card_filter_comp_perm {ι : Type*} [Fintype ι] (e : Perm ι) (P : ι → Prop)
-    [DecidablePred P] : #{i | P (e i)} = #{i | P i} := by
-  simpa only [card_filter] using Equiv.sum_comp e fun i ↦ if P i then 1 else 0
-
 /-- The word left on the positions `1, …, n` after moving the letter at `p` to the front. It is the
 word `s` with one occurrence of the letter `s p` removed. -/
 private abbrev removeAt (s : Fin (n + 1) → β) (p : Fin (n + 1)) : Fin n → β :=
@@ -84,8 +73,9 @@ omit [LinearOrder β] in
 private theorem card_filter_removeAt_add (s : Fin (n + 1) → β) (p : Fin (n + 1)) (Q : β → Prop)
     [DecidablePred Q] :
     #{i | Q (removeAt s p i)} + (if Q (s p) then 1 else 0) = #{i | Q (s i)} := by
-  rw [← card_filter_comp_perm (swap 0 p) fun i ↦ Q (s i), Fin.card_filter_univ_succ',
-    swap_apply_left, add_comm]
+  have h := card_filter_comp_perm (fun i ↦ decide (Q (s i))) (swap 0 p) true
+  simp only [decide_eq_true_eq] at h
+  rw [← h, Fin.card_filter_univ_succ', swap_apply_left, add_comm]
   simp [removeAt]
 
 /-- Moving the letter at `p` to the front and permuting the other letters by `e` adds the
@@ -110,8 +100,8 @@ private theorem card_inversions_comp_decomposeFin_symm (s : Fin (n + 1) → β) 
       = #{x | removeAt s p (e x) < s p} := by
         rw [Fin.card_filter_univ_succ']
         simp [removeAt, Perm.decomposeFin_symm_apply_succ]
-    _ = #{x | removeAt s p x < s p} :=
-        card_filter_comp_perm e fun x ↦ removeAt s p x < s p
+    _ = #{x | removeAt s p x < s p} := by
+        simpa using card_filter_comp_perm (fun x ↦ decide (removeAt s p x < s p)) e true
     _ = #{i | s i < s p} := h
 
 /-- Removing the letter at `p` divides the product of the q-factorials of the multiplicities by
@@ -185,8 +175,8 @@ private theorem sum_pow_card_inversions_comp_mul_prod_qFactorial_of_subset (t : 
           rw [smul_smul, card_mul_prod_factorial_sub s hT hv]
       _ = (∏ a ∈ T, (#{i | s i = a}).factorial) • qFactorial t (n + 1) := by
           have hA := sum_pow_sum_lt_mul_sum_range_pow t (univ.image s) fun a ↦ #{i | s i = a}
-          simp only [sum_card_filter_eq_card s, ← card_eq_sum_card_image, card_univ,
-            Fintype.card_fin] at hA
+          simp only [sum_card_fiberwise_eq_card_filter, mem_filter, mem_image_of_mem s (mem_univ _),
+            true_and, filter_true, card_univ, Fintype.card_fin] at hA
           rw [hA, qFactorial_succ]
 
 /-- **The inversions of the rearrangements of a word, division-free.** For a word `s : Fin n → β`
@@ -220,8 +210,8 @@ theorem sum_pow_card_inversions_comp (t : R) (s : Fin n → β) :
     simpa only [Polynomial.coe_eval₂RingHom, Polynomial.eval₂_X] using h'
   have hB := prod_gaussianBinomial_mul_qFactorial (Polynomial.X : Polynomial ℕ) (univ.image s)
     fun a ↦ #{i | s i = a}
-  simp only [sum_card_filter_eq_card s, ← card_eq_sum_card_image, card_univ, Fintype.card_fin,
-    prod_mul_distrib] at hB
+  simp only [sum_card_fiberwise_eq_card_filter, mem_filter, mem_image_of_mem s (mem_univ _),
+    true_and, filter_true, card_univ, Fintype.card_fin, prod_mul_distrib] at hB
   have hA := sum_pow_card_inversions_comp_mul_prod_qFactorial (Polynomial.X : Polynomial ℕ) s
   rw [← hB, ← smul_mul_assoc] at hA
   exact mul_right_cancel₀ (prod_ne_zero_iff.2 fun a _ ↦ qFactorial_X_ne_zero _) hA
