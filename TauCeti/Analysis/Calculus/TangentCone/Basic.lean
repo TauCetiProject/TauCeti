@@ -54,8 +54,8 @@ cones, which lets chart transitions of a manifold with corners compare the corne
   positive tangent cones onto positive tangent cones.
 * `HasDerivWithinAt.mem_posTangentConeAt`: the right derivative of a curve which frequently lies
   in a set, just after the base time, is a positive tangent vector of that set.
-* `TauCeti.mem_posTangentConeAt_of_tendsto_inv_smul`: limits of positively rescaled points of a
-  set lie in its positive tangent cone.
+* `Filter.Tendsto.mem_posTangentConeAt_of_tendsto_inv_smul`: limits of positively rescaled points
+  of a set lie in its positive tangent cone.
 * `Convex.add_sub_mem_posTangentConeAt`: the positive tangent cone of a convex set `s` at `x` is
   stable under adding the directions `y - x` towards points `y ∈ s`.
 * `TauCeti.fderiv_apply_eq_self_of_mem_tangentConeAt`: a map fixing a set has derivative the
@@ -261,11 +261,9 @@ theorem HasDerivWithinAt.mem_posTangentConeAt {E : Type*} [NormedAddCommGroup E]
   refine posTangentConeAt_mono ((image_mono inter_subset_right).trans (image_preimage_subset x s))
     (by simpa using (hx.mono inter_subset_left).hasFDerivWithinAt.mapsTo_posTangentConeAt h1)
 
-namespace TauCeti
-
 /-- **Blow-up limits lie in the positive tangent cone.** If `z n ∈ S` eventually, `λ n → 0⁺` and
 `(λ n)⁻¹ • (z n - x) → w`, then `w` belongs to the positive tangent cone of `S` at `x`. -/
-theorem mem_posTangentConeAt_of_tendsto_inv_smul {P α : Type*} [NormedAddCommGroup P]
+theorem Filter.Tendsto.mem_posTangentConeAt_of_tendsto_inv_smul {P α : Type*} [NormedAddCommGroup P]
     [NormedSpace ℝ P] {S : Set P} {x w : P} {l : Filter α} [l.NeBot] {lam : α → ℝ}
     {z : α → P} (hlam : Tendsto lam l (𝓝[>] 0)) (hz : ∀ᶠ n in l, z n ∈ S)
     (hw : Tendsto (fun n ↦ (lam n)⁻¹ • (z n - x)) l (𝓝 w)) : w ∈ posTangentConeAt S x := by
@@ -280,8 +278,6 @@ theorem mem_posTangentConeAt_of_tendsto_inv_smul {P α : Type*} [NormedAddCommGr
     rw [smul_smul, mul_inv_cancel₀ hn.ne', one_smul]
   · refine hw.congr' (hpos.mono fun n hn ↦ ?_)
     simp only [NNReal.smul_def, Real.coe_toNNReal _ (inv_nonneg.2 hn.le)]
-
-end TauCeti
 
 /-- The positive tangent cone of a convex set `s` at `x ∈ s` is stable under adding the direction
 `y - x` towards any `y ∈ s`: if `v` is a positive tangent vector of `s` at `x`, so is

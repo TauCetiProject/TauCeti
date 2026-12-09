@@ -77,4 +77,4 @@ theorem HasFDerivAt.eq_graph_of_forall_tendsto_inv_smul [FiniteDimensional ℝ E
     (hdim : Module.finrank ℝ P = Module.finrank ℝ E) : P = (L : E →ₗ[ℝ] ℝ).graph := by
   refine hv.eq_graph_of_subset_posTangentConeAt hS (fun w hw ↦ ?_) hdim
   obtain ⟨lam, z, hlam, hz, hzw⟩ := hP w hw
-  exact TauCeti.mem_posTangentConeAt_of_tendsto_inv_smul hlam hz hzw
+  exact hlam.mem_posTangentConeAt_of_tendsto_inv_smul hz hzw
