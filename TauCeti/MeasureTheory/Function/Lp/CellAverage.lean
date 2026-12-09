@@ -135,21 +135,13 @@ theorem eNorm_cellAverageLp_le (hd : Pairwise (Function.onFun Disjoint s)) (f : 
       (subset_iUnion s) (norm_nonneg f) hci
   -- For finite `p`, the `p`-th powers of the bounds on the disjoint cells add up.
   have hp₀ : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
-  have hr : 0 < p.toReal := ENNReal.toReal_pos hp₀ hp
-  rw [← ofReal_norm, norm_sum_indicatorConstLp hp₀ hp hs hμs hd,
-    ← ENNReal.ofReal_rpow_of_nonneg (Finset.sum_nonneg fun i _ ↦ by positivity)
-      (one_div_nonneg.2 hr.le),
-    ENNReal.ofReal_sum_of_nonneg fun i _ ↦ by positivity, Lp.eNorm_def,
+  rw [eNorm_sum_indicatorConstLp hp₀ hp hs hμs hd, Lp.eNorm_def,
     eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp (Lp.aestronglyMeasurable f)]
   refine ENNReal.rpow_le_rpow ?_ (by positivity)
   have hq : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hp (Fact.out : 1 ≤ p)
   -- On each cell, Hölder's inequality for the average: `μ(s) ‖⨍_s f‖ ^ p ≤ ∫_s ‖f‖ ^ p`.
-  calc ∑ i, ENNReal.ofReal (μ.real (s i) * ‖c i‖ ^ p.toReal)
-      = ∑ i, μ (s i) * ‖c i‖ₑ ^ p.toReal := by
-        refine Finset.sum_congr rfl fun i _ ↦ ?_
-        rw [ENNReal.ofReal_mul measureReal_nonneg, ofReal_measureReal (hμs i),
-          ← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hr.le, ofReal_norm]
-    _ ≤ ∑ i, ∫⁻ x in s i, ‖f x‖ₑ ^ p.toReal ∂μ :=
+  calc ∑ i, μ (s i) * ‖c i‖ₑ ^ p.toReal
+      ≤ ∑ i, ∫⁻ x in s i, ‖f x‖ₑ ^ p.toReal ∂μ :=
         Finset.sum_le_sum fun i _ ↦ measure_mul_enorm_setAverage_rpow_le hq
     _ = ∫⁻ x in ⋃ i, s i, ‖f x‖ₑ ^ p.toReal ∂μ := by
         rw [lintegral_iUnion hs hd, tsum_fintype]
