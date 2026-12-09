@@ -5,79 +5,81 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Lie
-import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
-import Mathlib.Algebra.CharP.Algebra
+public import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Semisimple
+import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Smooth.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Descent
 
 /-!
-# Semisimplicity under extension of characteristic-zero fields
+# Semisimplicity under extension of the base field
 
-Semisimplicity of a finite-type affine group over a field of characteristic zero is preserved
-and reflected by every field extension. Neither field needs to be algebraically closed, the
-extension need not be algebraic, and the group need not split. In particular, one can establish
-semisimplicity on a split model over an extension and descend to the original group.
+Semisimplicity of a finite-type affine group over a field is preserved and reflected by every
+field extension, in every characteristic. Neither field needs to be perfect or algebraically
+closed, the extension may be transcendental or inseparable, and the group need not split. In
+particular, one can establish semisimplicity on a split model over an extension and descend to
+the original group.
 
-The Lie-algebra criterion in `Semisimple.Lie` reduces the assertion to invariance of the
-nondegeneracy of the Killing form under scalar extension. Geometric connectedness is also
-preserved and reflected by field extension. Smoothness is automatic by Cartier's theorem.
+A group `G` over `k` is semisimple when it is smooth and geometrically connected and the solvable
+radical of `G` over `AlgebraicClosure k` is trivial. Smoothness and geometric connectedness are
+insensitive to field extension. For an extension `K / k`, the field `AlgebraicClosure K` is an
+extension of `AlgebraicClosure k`, which is perfect, and the solvable radical commutes with
+every extension of a perfect field
+(`TauCeti.FiniteTypeCommHopfAlgCat.IsRadicalFamily.baseChangeHopfIdeal_eq_of_perfectField`). So
+the solvable radical over `AlgebraicClosure K` is trivial exactly when the solvable radical over
+`AlgebraicClosure k` is. The solvable radical over the ground field itself need not commute with
+an inseparable extension; semisimplicity is a condition on the geometric fibre, which is why it
+does.
 
 ## Main declarations
 
+* `TauCeti.semisimpleCommHopfAlgProperty.baseChange_iff`: a finite-type affine group is semisimple
+  exactly when it becomes semisimple after a field extension.
 * `TauCeti.semisimpleCommHopfAlgProperty.baseChange`: preservation of semisimplicity.
 * `TauCeti.semisimpleCommHopfAlgProperty.of_baseChange`: descent of semisimplicity.
-* `TauCeti.semisimpleCommHopfAlgProperty.baseChange_iff`: the scalar-extension criterion,
-  without a separate connectedness hypothesis.
 
 ## References
 
-* J. S. Milne, *Algebraic Groups* (2017), Chapters 10 and 22.
-* J. E. Humphreys, *Linear Algebraic Groups*, §13.
-
-The tangent comparison is `TauCeti.isKilling_lie_baseChange_iff`; the group-theoretic
-comparison is `TauCeti.semisimpleCommHopfAlgProperty_iff_isKilling_lieAlgebra`.
+* J. S. Milne, *Algebraic Groups* (2017), Definitions 6.44–6.46 and Chapter 19 (Proposition 19.1
+  for the solvable radical under separable extensions).
+* A. Borel, *Linear Algebraic Groups*, §11.21.
 -/
 
 public section
-
-open scoped TensorProduct
 
 namespace TauCeti.semisimpleCommHopfAlgProperty
 
 universe u
 
-variable {k K : Type u} [Field k] [Field K] [Algebra k K] [CharZero k]
+variable {k K : Type u} [Field k] [Field K] [Algebra k K]
 variable {H : FiniteTypeCommHopfAlgCat.{u, u} k}
-
-/-- A semisimple affine group in characteristic zero remains semisimple after any extension
-of the ground field, including transcendental extensions. -/
-theorem baseChange (hH : semisimpleCommHopfAlgProperty k H) :
-    semisimpleCommHopfAlgProperty K (FiniteTypeCommHopfAlgCat.baseChange (K := K) H) := by
-  let _ : LieAlgebra.IsKilling K
-      (Derivation K (K ⊗[k] H) (Bialgebra.CounitAlgebra K (K ⊗[k] H) K)) :=
-    (isKilling_lie_baseChange_iff (k := k) (K := K) (H := H)).mpr hH.isKilling_lieAlgebra
-  let _ : Algebra.Smooth k H := hH.smooth
-  exact semisimpleCommHopfAlgProperty.of_isKilling (Algebra.Smooth.baseChange k H K)
-    (geometricallyConnectedCommHopfAlgProperty.baseChange k K H.obj hH.geometricallyConnected)
-
-/-- Semisimplicity descends along any extension of characteristic-zero fields. No smoothness,
-connectedness, or splitting hypothesis on the original group needs to be supplied. -/
-theorem of_baseChange
-    (hH : semisimpleCommHopfAlgProperty K (FiniteTypeCommHopfAlgCat.baseChange (K := K) H)) :
-    semisimpleCommHopfAlgProperty k H := by
-  let _ : CharZero K := charZero_of_injective_algebraMap (algebraMap k K).injective
-  let _ : LieAlgebra.IsKilling k (Derivation k H (Bialgebra.CounitAlgebra k H k)) :=
-    (isKilling_lie_baseChange_iff (k := k) (K := K) (H := H)).mp hH.isKilling_lieAlgebra
-  exact semisimpleCommHopfAlgProperty.of_isKilling
-    ((smoothCommHopfAlgProperty_iff _).mp (smoothCommHopfAlgProperty_of_charZero k H.obj))
-    (geometricallyConnectedCommHopfAlgProperty.of_baseChange k K H.obj hH.geometricallyConnected)
 
 -- The defining simp lemma `semisimpleCommHopfAlgProperty_iff` already expands the left-hand side,
 -- so adding this equivalence to the simp set would violate simpNF.
-/-- In characteristic zero, a finite-type affine group is semisimple exactly when it becomes
-semisimple after a field extension. The extension may be arbitrary. -/
+/-- **Semisimplicity is invariant under every field extension.** A finite-type affine group over
+a field is semisimple exactly when it becomes semisimple after a field extension, which may be
+transcendental or inseparable. -/
 theorem baseChange_iff (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
     semisimpleCommHopfAlgProperty K (FiniteTypeCommHopfAlgCat.baseChange (K := K) H) ↔
-      semisimpleCommHopfAlgProperty k H :=
-  ⟨of_baseChange, baseChange⟩
+      semisimpleCommHopfAlgProperty k H := by
+  rw [semisimpleCommHopfAlgProperty_iff_solvableRadicalDefiningIdeal_baseChange_eq_augmentation,
+    semisimpleCommHopfAlgProperty_iff_solvableRadicalDefiningIdeal_baseChange_eq_augmentation,
+    FiniteTypeCommHopfAlgCat.isRadicalFamily_solvableRadicalDefiningIdeal
+      |>.algebraicClosure_baseChange_eq_augmentation_iff,
+    FiniteTypeCommHopfAlgCat.smooth_baseChange_iff]
+  exact and_congr_right fun _ ↦ and_congr_left fun _ ↦
+    geometricallyConnectedCommHopfAlgProperty.baseChange_iff k K H.obj
+
+/-- A semisimple affine group remains semisimple after every extension of the ground field. -/
+theorem baseChange (hH : semisimpleCommHopfAlgProperty k H) :
+    semisimpleCommHopfAlgProperty K (FiniteTypeCommHopfAlgCat.baseChange (K := K) H) :=
+  (baseChange_iff H).mpr hH
+
+/-- Semisimplicity descends along every field extension: a finite-type affine group that becomes
+semisimple over an extension field is semisimple. No smoothness, connectedness, or splitting
+hypothesis on the original group needs to be supplied. -/
+theorem of_baseChange
+    (hH : semisimpleCommHopfAlgProperty K (FiniteTypeCommHopfAlgCat.baseChange (K := K) H)) :
+    semisimpleCommHopfAlgProperty k H :=
+  (baseChange_iff H).mp hH
 
 end TauCeti.semisimpleCommHopfAlgProperty

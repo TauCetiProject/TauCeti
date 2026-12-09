@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Lie
 public import TauCeti.Algebra.AlgebraicGroup.Center.Lie
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.CenterQuotient
 import TauCeti.Algebra.AlgebraicGroup.Reductive.AlgebraicallyClosed
