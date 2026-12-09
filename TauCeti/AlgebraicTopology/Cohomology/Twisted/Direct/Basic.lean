@@ -153,6 +153,14 @@ cochains. -/
 lemma cochainComplex_eq : cochainComplex L =
     (AlgebraicTopology.alternatingCofaceMapComplex _).obj (cochains L) := (rfl)
 
+/-- The local-coefficient cochain complex is the alternating coface map complex of its
+cosimplicial cochains; the comparison is the identity in every degree
+(`TauCeti.LocalCoefficientSystem.cochainsEval_cochainComplexIsoAlternatingCofaceMapComplex_hom_f`).
+-/
+def cochainComplexIsoAlternatingCofaceMapComplex :
+    cochainComplex L ≅ (AlgebraicTopology.alternatingCofaceMapComplex _).obj (cochains L) :=
+  Iso.refl _
+
 /-- Evaluation of a local cochain on one simplex. -/
 def cochainComplexEval (n : ℕ) (σ : (TopCat.toSSet.obj X) _⦋n⦌) :
     (cochainComplex L).X n →ₗ[R] L.obj (initialVertex σ) :=
@@ -173,6 +181,14 @@ lemma cochainComplexXIso_inv_eval (n : ℕ) (c : cochainsAt L ⦋n⦌)
 lemma cochainComplexXIso_hom_apply (n : ℕ) (c : (cochainComplex L).X n)
     (σ : (TopCat.toSSet.obj X) _⦋n⦌) :
     (cochainComplexXIso L n).hom c σ = cochainComplexEval L n σ c := (rfl)
+
+/-- The comparison with the alternating coface map complex preserves the value of a cochain on
+every simplex. -/
+@[simp]
+lemma cochainsEval_cochainComplexIsoAlternatingCofaceMapComplex_hom_f (n : ℕ)
+    (c : (cochainComplex L).X n) (σ : (TopCat.toSSet.obj X) _⦋n⦌) :
+    cochainsEval L σ ((cochainComplexIsoAlternatingCofaceMapComplex L).hom.f n c) =
+      cochainComplexEval L n σ c := (rfl)
 
 /-- Cochains are determined by their values on every singular simplex. -/
 @[ext]
