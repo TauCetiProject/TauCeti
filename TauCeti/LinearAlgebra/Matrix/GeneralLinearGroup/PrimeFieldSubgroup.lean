@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InvariantLine
 import Mathlib.GroupTheory.Perm.Cycle.Type
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unipotent
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ZMod.Transvection
 import TauCeti.RepresentationTheory.Irreducible.Absolute.OfGL
@@ -58,13 +59,6 @@ variable {p : ℕ} [Fact p.Prime]
 
 namespace Subgroup
 
-/-- If `x` fixes `v`, then the conjugate `A * x * A⁻¹` fixes `A v`. -/
-private theorem mulVec_conj_mulVec_eq {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
-    {x : GL n R} {v : n → R} (h : (x : Matrix n n R) *ᵥ v = v) (A : GL n R) :
-    ((A * x * A⁻¹ : GL n R) : Matrix n n R) *ᵥ ((A : Matrix n n R) *ᵥ v) =
-      (A : Matrix n n R) *ᵥ v := by
-  rw [mulVec_mulVec, ← Units.val_mul, inv_mul_cancel_right, Units.val_mul, ← mulVec_mulVec, h]
-
 /-- An element `x` of order `p` of `GL₂(𝔽_p)` fixing the `i`-th column of `Q` is conjugate by `Q`
 to a nontrivial transvection at `(i, j)`. -/
 private theorem exists_inv_mul_mul_eq_toGL_transvection {x Q : GL (Fin 2) (ZMod p)}
@@ -84,7 +78,7 @@ private theorem exists_inv_mul_mul_eq_toGL_transvection {x Q : GL (Fin 2) (ZMod 
     rw [hM1, Units.conj_pow', hx2, mul_zero, zero_mul]
   have hMi : M *ᵥ Pi.single i 1 = Pi.single i 1 := by
     simpa [hMdef, mulVec_mulVec, mul_assoc, -coe_units_inv, -mulVec_single] using
-      mulVec_conj_mulVec_eq hfix Q⁻¹
+      GeneralLinearGroup.mulVec_conj_mulVec_eq hfix Q⁻¹
   have hMt := eq_transvection_of_sub_one_sq_eq_zero hM2 hij hMi
   have hMeq : Q⁻¹ * x * Q =
       SpecialLinearGroup.toGL (SpecialLinearGroup.transvection hij (M i j)) := by
@@ -173,7 +167,7 @@ theorem range_toGL_le_range_or_hasInvariantLine (ρ : G →* GL (Fin 2) (ZMod p)
     have ha' : a • u = (ρ x : Matrix (Fin 2) (Fin 2) (ZMod p)) *ᵥ u := by simpa using ha
     rw [← ha']
     exact Submodule.smul_mem _ a (Submodule.mem_span_singleton_self u)
-  · exact Subgroup.mulVec_conj_mulVec_eq hu (ρ x)
+  · exact GeneralLinearGroup.mulVec_conj_mulVec_eq hu (ρ x)
 
 /-- If `p` divides the order of the image of `ρ : G →* GL₂(𝔽_p)` and that image is not solvable,
 then it contains `SL₂(𝔽_p)`. -/

@@ -38,6 +38,8 @@ matrices can be decided on the linear maps, for instance through Jordan-chain ba
 * `Matrix.GeneralLinearGroup.inv_mulVec_mulVec`, `Matrix.GeneralLinearGroup.mulVec_inv_mulVec`:
   `g⁻¹ (g v) = v` and `g (g⁻¹ v) = v`; `Matrix.GeneralLinearGroup.inv_mulVec_eq_of_mulVec_eq`:
   a vector fixed by `g` is fixed by `g⁻¹`.
+* `Matrix.GeneralLinearGroup.mulVec_conj_mulVec_eq`: if `x` fixes `v`, then `A * x * A⁻¹` fixes
+  `A v`.
 * `Matrix.GeneralLinearGroup.vecMul_eq_iff_eq_vecMul_inv`: `a ᵥ* g = y` exactly when
   `a = y ᵥ* g⁻¹`.
 * `Matrix.GeneralLinearGroup.dotProduct_conj_sub_one_mulVec`: conjugation by `g` carries
@@ -91,6 +93,13 @@ theorem inv_mulVec_eq_of_mulVec_eq [Semiring R] {g : GL n R} {v : n → R}
     (hv : (g : Matrix n n R) *ᵥ v = v) : (g⁻¹ : GL n R) *ᵥ v = v := by
   conv_lhs => rw [← hv]
   exact inv_mulVec_mulVec g v
+
+/-- If `x ∈ GL n R` fixes a vector `v`, then the conjugate `A * x * A⁻¹` fixes `A v`. -/
+theorem mulVec_conj_mulVec_eq [Semiring R] {x : GL n R} {v : n → R}
+    (h : (x : Matrix n n R) *ᵥ v = v) (A : GL n R) :
+    ((A * x * A⁻¹ : GL n R) : Matrix n n R) *ᵥ ((A : Matrix n n R) *ᵥ v) =
+      (A : Matrix n n R) *ᵥ v := by
+  rw [mulVec_mulVec, ← Units.val_mul, inv_mul_cancel_right, Units.val_mul, ← mulVec_mulVec, h]
 
 /-- Right multiplication of row vectors by `g ∈ GL n R` is inverted by `g⁻¹`: solving
 `a ᵥ* g = y` for the row vector `a` gives `y ᵥ* g⁻¹`. -/

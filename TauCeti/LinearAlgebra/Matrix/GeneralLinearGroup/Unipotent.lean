@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.Transvection
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.RingTheory.Nilpotent.Lemmas
 import TauCeti.Algebra.CharP.Unipotent
+import TauCeti.LinearAlgebra.Charpoly.Nilpotent
 
 /-!
 # Unipotent matrix automorphisms
@@ -69,11 +70,9 @@ theorem sub_one_pow_card_eq_zero_of_pow_eq_one (p : ℕ) [ExpChar K p] {k : ℕ}
     {M : Matrix n n K} (hM : M ^ p ^ k = 1) : (M - 1) ^ Fintype.card n = 0 := by
   cases isEmpty_or_nonempty n
   · exact Subsingleton.elim _ _
-  have hchar : (M - 1).charpoly = Polynomial.X ^ Fintype.card n :=
+  exact pow_eq_zero_of_charpoly_eq_X_pow <|
     sub_eq_zero.1 (isNilpotent_charpoly_sub_pow_of_isNilpotent
       (TauCeti.isNilpotent_sub_one_of_pow_expChar_pow_eq_one hM)).eq_zero
-  have h := aeval_self_charpoly (M - 1)
-  rwa [hchar, map_pow, Polynomial.aeval_X] at h
 
 /-- Over a field of exponential characteristic `p`, an invertible matrix `g` of order `p` is
 unipotent: `(g - 1) ^ n = 0`, where `n` is the size of `g`. -/
