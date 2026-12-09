@@ -30,6 +30,8 @@ assignment that falsifies no clause.
 
 ## Main results
 
+* `TauCeti.Propositional.measurableSet_blockSigma_setOfPred_not_satisfies`: the event that an
+  assignment falsifies a clause `C` is measurable for the σ-algebra of the coordinates in `C.vars`.
 * `TauCeti.Propositional.infinitePi_uniformOn_univ_real_setOfPred_not_satisfies_le`: a uniformly
   random assignment falsifies a clause `C` with probability at most `2⁻¹ ^ #C.vars`.
 * `TauCeti.Propositional.satisfiable_of_card_nbhd_le`: if every clause of `F` has at least `k`
