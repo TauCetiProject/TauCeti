@@ -233,17 +233,11 @@ the continuous injective image of a compact space, and has no isolated points. -
 theorem HasCantorAntichainOn.hasPerfectAntichainOn [T2Space X] (h : E.HasCantorAntichainOn A) :
     E.HasPerfectAntichainOn A := by
   obtain ⟨f, hf, hA, hinj, hE⟩ := h.exists_injective
-  refine ⟨range f, ⟨(hf.isClosedEmbedding hinj).isClosed_range, ?_⟩,
+  refine ⟨range f, (hf.isClosedEmbedding hinj).perfect_range.2 inferInstance,
     ⟨_, mem_range_self fun _ => false⟩, hA, ?_⟩
-  · rintro _ ⟨a, rfl⟩
-    -- `AccPt.map` spelled out: dot notation would resolve to `Filter.NeBot.map`.
-    -- Cantor space is perfect (`TauCeti.perfectSpace_pi`), so `a` is an accumulation point of
-    -- the whole space, and the continuous injection `f` carries this to `f a`
-    simpa [Filter.map_principal] using
-      AccPt.map (PerfectSpace.univ_preperfect a (mem_univ a)) hf.continuousAt hinj
-  · rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩ hab
-    by_contra hne
-    exact hE a b (fun h => hne (congrArg f h)) hab
+  rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩ hab
+  by_contra hne
+  exact hE a b (fun h => hne (congrArg f h)) hab
 
 /-- **A perfect antichain gives a Cantor antichain** in a completely metrizable space, through
 the Cantor injection of a nonempty perfect set. -/

@@ -28,17 +28,26 @@ with slope at most `1/4` (`TauCeti.Floer.exchangeMap`).
 * `Φ_c` is the identity near the inputs `0`, `1` and the translation by `c` near the output end
   (`TauCeti.Floer.exchangeMap_of_norm_le`, `TauCeti.Floer.exchangeMap_of_le_norm`), in
   particular near every point beyond the height `1` of the output end
-  (`TauCeti.Floer.exchangeMap_eventuallyEq_add_of_one_lt`). It keeps
+  (`TauCeti.Floer.exchangeMap_eventuallyEq_add_of_one_lt`). So `Φ_c` fixes the points of the
+  input ends beyond the height `0` (`TauCeti.Floer.exchangeMap_eventuallyEq_id_of_pos`,
+  `TauCeti.Floer.exchangeMap_eq_self_of_pos`), and for `|c| ≤ 1` the map `Φ_{-c}` undoes the
+  recentring at `c` of the output end beyond the height `1`
+  (`TauCeti.Floer.exchangeMap_neg_eventuallyEq_sub`,
+  `TauCeti.Floer.exchangeMap_neg_eventuallyEq_sub_of_one_lt`,
+  `TauCeti.Floer.exchangeMap_neg_add_eq`). It keeps
   the `t` coordinate and, for `c ≥ 0`, moves `s` by an amount between `0` and `c`
   (`TauCeti.Floer.snd_exchangeMap`, `TauCeti.Floer.le_fst_exchangeMap`,
   `TauCeti.Floer.fst_exchangeMap_le`). It is smooth (`TauCeti.Floer.contDiff_exchangeMap`),
-  also jointly in `c` and the point (`TauCeti.Floer.contDiff_uncurry_exchangeMap`), and the
-  identity for `c = 0` (`TauCeti.Floer.exchangeMap_zero`). For `|c| ≤ 1` the slope bound makes it
+  also jointly in `c` and the point (`TauCeti.Floer.contDiff_uncurry_exchangeMap`), so maps and
+  data read through it are as regular as they are (`TauCeti.Floer.contDiffAt_comp_exchangeMap`,
+  `TauCeti.Floer.contDiffAt_comp_exchangeMap_prod`), and it is the identity for `c = 0`
+  (`TauCeti.Floer.exchangeMap_zero`). For `|c| ≤ 1` the slope bound makes it
   bijective with nonnegative Jacobian (`TauCeti.Floer.injective_exchangeMap`,
   `TauCeti.Floer.surjective_exchangeMap`, `TauCeti.Floer.det_fderiv_exchangeMap_nonneg`), and it
-  preserves `S` (`TauCeti.Floer.exchangeMap_mem_thricePuncturedSphereReal_iff`). It then maps `S`
-  onto itself (`TauCeti.Floer.image_exchangeMap_thricePuncturedSphereReal`) and the part
-  `‖w‖ > 2` of `S` beyond the height `0` of the output end onto itself
+  preserves `S` (`TauCeti.Floer.exchangeMap_mem_thricePuncturedSphereReal_iff`) and maps the
+  capped surface `ℂ ∖ {1}` to itself (`TauCeti.Floer.equivRealProdCLM_symm_exchangeMap_ne_one`).
+  It then maps `S` onto itself (`TauCeti.Floer.image_exchangeMap_thricePuncturedSphereReal`) and
+  the part `‖w‖ > 2` of `S` beyond the height `0` of the output end onto itself
   (`TauCeti.Floer.mem_thricePuncturedSphereReal_inter_pos_fst_positiveEndCoord_inf_iff`,
   `TauCeti.Floer.image_exchangeMap_thricePuncturedSphereReal_inter_pos_fst_positiveEndCoord_inf`),
   and for `0 ≤ c ≤ 1` the truncation `S_R` onto the truncation with recentred output end
@@ -198,6 +207,20 @@ private theorem contDiff_exchangeShift {n : ℕ∞} (c : ℝ) : ContDiff ℝ n (
 theorem contDiff_exchangeMap {n : ℕ∞} (c : ℝ) : ContDiff ℝ n (exchangeMap c) :=
   (contDiff_fst.add (contDiff_exchangeShift c)).prodMk contDiff_snd
 
+/-- A map read through `Φ_c` is as regular as the map. -/
+theorem contDiffAt_comp_exchangeMap {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {u : ℝ × ℝ → E} {n : ℕ∞} {z : ℝ × ℝ} (hu : ContDiffAt ℝ n u (exchangeMap c z)) :
+    ContDiffAt ℝ n (fun z ↦ u (exchangeMap c z)) z :=
+  hu.comp z (contDiff_exchangeMap c).contDiffAt
+
+/-- Data read through `Φ_c` in the domain variable are as regular, jointly in the domain and target
+points, as the data. -/
+theorem contDiffAt_comp_exchangeMap_prod {E W : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup W] [NormedSpace ℝ W] {g : (ℝ × ℝ) × E → W} {n : ℕ∞} {z : ℝ × ℝ} {e : E}
+    (hg : ContDiffAt ℝ n g (exchangeMap c z, e)) :
+    ContDiffAt ℝ n (fun p : (ℝ × ℝ) × E ↦ g (exchangeMap c p.1, p.2)) (z, e) :=
+  hg.comp (z, e) (((contDiff_exchangeMap c).comp contDiff_fst).prodMk contDiff_snd).contDiffAt
+
 /-- The maps `Φ_c` are smooth jointly in `c` and the point. -/
 theorem contDiff_uncurry_exchangeMap {n : ℕ∞} : ContDiff ℝ n (uncurry exchangeMap) :=
   (contDiff_snd.fst.add (contDiff_fst.mul
@@ -313,6 +336,54 @@ theorem exchangeMap_of_norm_le (hy : ‖Complex.equivRealProdCLM.symm y‖ ≤ 3
 theorem exchangeMap_of_le_norm (hy : 8 ≤ ‖Complex.equivRealProdCLM.symm y‖) :
     exchangeMap c y = y + (c, 0) := by
   ext <;> simp [exchangeMap, exchangeShift_of_le_norm hy]
+
+/-- Near a point off the disc `|z| ≤ 8` the map `Φ_{-c}` is the translation by `-c`. -/
+theorem exchangeMap_neg_eventuallyEq_sub (c : ℝ) {z : ℝ × ℝ}
+    (hz : 8 < ‖Complex.equivRealProdCLM.symm z‖) :
+    exchangeMap (-c) =ᶠ[𝓝 z] fun w ↦ w - (c, 0) :=
+  (exchangeMap_eventuallyEq_add hz).mono fun w hw ↦ by
+    rw [hw]
+    ext <;> simp [sub_eq_add_neg]
+
+/-- Beyond the height `1` of the output end, translates by at most `1` lie off the disc
+`|z| ≤ 8`. -/
+private theorem eight_lt_norm_add_of_one_lt_fst_positiveEndCoord_inf {c : ℝ} (hc : |c| ≤ 1)
+    {z : ℝ × ℝ} (hz : 1 < (positiveEndCoord inf z).1) :
+    8 < ‖Complex.equivRealProdCLM.symm (z + (c, 0))‖ := by
+  rw [TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero]
+  have hz0 : Complex.equivRealProdCLM.symm z ≠ 0 := fun h0 ↦ by
+    have h8 := eight_lt_norm_of_one_lt_fst_positiveEndCoord_inf hz
+    rw [h0, norm_zero] at h8
+    norm_num at h8
+  -- There `|z| > 2 exp (2π) ≥ 14`.
+  have h14 := (lt_fst_positiveEndCoord_inf_iff hz0).1 hz
+  rw [mul_one] at h14
+  have h := norm_sub_le (Complex.equivRealProdCLM.symm z + c) (c : ℂ)
+  rw [add_sub_cancel_right, Complex.norm_real, Real.norm_eq_abs] at h
+  linarith [fourteen_le_two_mul_exp_two_pi]
+
+/-- Far out on an input end the map `Φ_c` is the identity near the point. -/
+theorem exchangeMap_eventuallyEq_id_of_pos {q : Puncture} (hq : q ≠ inf) {c : ℝ}
+    {z : ℝ × ℝ} (hz : 0 < (positiveEndCoord q z).1) : exchangeMap c =ᶠ[𝓝 z] id := by
+  rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul] at hz
+  exact exchangeMap_eventuallyEq_id (by linarith [norm_lt_three_halves_of_re_endCoord_pos hq hz])
+
+/-- Far out on the output end, recentred at `c` with `|c| ≤ 1`, the map `Φ_{-c}` is the
+translation by `-c` near the point. -/
+theorem exchangeMap_neg_eventuallyEq_sub_of_one_lt {c : ℝ} (hc : |c| ≤ 1) {z : ℝ × ℝ}
+    (hz : 1 < (positiveEndCoord inf z).1) :
+    exchangeMap (-c) =ᶠ[𝓝 (z + (c, 0))] fun w ↦ w - (c, 0) :=
+  exchangeMap_neg_eventuallyEq_sub c (eight_lt_norm_add_of_one_lt_fst_positiveEndCoord_inf hc hz)
+
+/-- Far out on an input end the map `Φ_c` fixes the point. -/
+theorem exchangeMap_eq_self_of_pos {q : Puncture} (hq : q ≠ inf) {c : ℝ} {z : ℝ × ℝ}
+    (hz : 0 < (positiveEndCoord q z).1) : exchangeMap c z = z :=
+  (exchangeMap_eventuallyEq_id_of_pos hq hz).eq_of_nhds
+
+/-- Far out on the output end recentred at `c`, the map `Φ_{-c}` undoes the recentring. -/
+theorem exchangeMap_neg_add_eq {c : ℝ} (hc : |c| ≤ 1) {z : ℝ × ℝ}
+    (hz : 1 < (positiveEndCoord inf z).1) : exchangeMap (-c) (z + (c, 0)) = z := by
+  rw [(exchangeMap_neg_eventuallyEq_sub_of_one_lt hc hz).eq_of_nhds, add_sub_cancel_right]
 
 /-- The map `Φ_c` keeps the `t` coordinate. -/
 @[simp]
@@ -443,6 +514,18 @@ theorem exchangeMap_mem_thricePuncturedSphereReal_iff (hc : |c| ≤ 1) (y : ℝ 
     have hne' {z : ℂ} (hz₀ : 1 < ‖z‖) (hz₁ : 0 < ‖z - 1‖) : z ≠ 0 ∧ z ≠ 1 :=
       ⟨(hne hz₀).1, fun h ↦ by rw [h, sub_self, norm_zero] at hz₁; linarith⟩
     exact iff_of_true (hne' (by linarith) (by linarith)) (hne (by linarith))
+
+/-- For `|c| ≤ 1`, the map `Φ_c` maps the capped surface `ℂ ∖ {1}` to itself: it is the identity
+on the disc `|w| ≤ 3`, and off it maps the thrice-punctured sphere to itself. -/
+theorem equivRealProdCLM_symm_exchangeMap_ne_one (hc : |c| ≤ 1)
+    (hy : Complex.equivRealProdCLM.symm y ≠ 1) :
+    Complex.equivRealProdCLM.symm (exchangeMap c y) ≠ 1 := by
+  rcases le_or_gt ‖Complex.equivRealProdCLM.symm y‖ 3 with h₃ | h₃
+  · rwa [exchangeMap_of_norm_le h₃]
+  · have hyS : y ∈ thricePuncturedSphereReal := mem_thricePuncturedSphereReal_iff.2
+      ⟨fun h ↦ by rw [h, norm_zero] at h₃; norm_num at h₃, hy⟩
+    exact (mem_thricePuncturedSphereReal_iff.1
+      ((exchangeMap_mem_thricePuncturedSphereReal_iff hc y).2 hyS)).2
 
 /-- For `|c| ≤ 1`, `Φ_c` maps the thrice-punctured sphere `S = ℂ ∖ {0, 1}` onto itself. -/
 theorem image_exchangeMap_thricePuncturedSphereReal (hc : |c| ≤ 1) :
