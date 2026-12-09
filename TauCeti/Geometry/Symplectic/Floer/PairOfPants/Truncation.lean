@@ -96,7 +96,7 @@ variable {E HM M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologi
 private theorem endRadius_inf_zero : endRadius .inf 0 = 2 := by simp
 
 /-- Every positive radius is the radius of the circle of the end at some height. -/
-private theorem endRadius_neg_log_div (q : Puncture) {r : ℝ} (hr : 0 < r) :
+theorem endRadius_neg_log_div (q : Puncture) {r : ℝ} (hr : 0 < r) :
     endRadius q (-Real.log (r / ‖q.endScale‖) / (2 * π)) = r := by
   have hb := norm_pos_iff.2 q.endScale_ne_zero
   rw [endRadius_def, mul_div_cancel₀ _ Real.two_pi_pos.ne', neg_neg,
