@@ -22,6 +22,9 @@ estimates on balls, such as mean-value inequalities, are applied near infinity. 
 property holding near infinity holds on a neighbourhood of each point near infinity
 (`Metric.eventually_cobounded_eventually_nhds`).
 
+A nonempty compact set attains its diameter at some pair of its points
+(`IsCompact.exists_mem_diam_eq_dist`).
+
 In a proper space the frontier of a bounded set is compact
 (`Bornology.IsBounded.isCompact_frontier`), as a closed subset of its compact closure.
 
@@ -97,6 +100,15 @@ theorem tendsto_diam_image_finset_of_tendsto {ι β : Type*} {l : Filter β} {z 
   exact hn k hk
 
 end Metric
+
+/-- A nonempty compact set in a pseudometric space attains its diameter at some pair of its
+points. -/
+theorem IsCompact.exists_mem_diam_eq_dist {X : Type*} [PseudoMetricSpace X] {s : Set X}
+    (hs : IsCompact s) (hne : s.Nonempty) : ∃ x ∈ s, ∃ y ∈ s, Metric.diam s = dist x y := by
+  obtain ⟨⟨x, y⟩, ⟨hx, hy⟩, hmax⟩ :=
+    (hs.prod hs).exists_isMaxOn (hne.prod hne) continuous_dist.continuousOn
+  refine ⟨x, hx, y, hy, le_antisymm ?_ (Metric.dist_le_diam_of_mem hs.isBounded hx hy)⟩
+  exact Metric.diam_le_of_forall_dist_le_of_nonempty hne fun u hu v hv ↦ @hmax (u, v) ⟨hu, hv⟩
 
 /-- In a proper space the frontier of a bounded set is compact. -/
 theorem Bornology.IsBounded.isCompact_frontier {X : Type*} [PseudoMetricSpace X] [ProperSpace X]

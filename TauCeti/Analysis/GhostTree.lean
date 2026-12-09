@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.MarkCollision
 public import TauCeti.Order.NestedOrDisjoint
 import TauCeti.Order.Filter.AtTopBot
-import TauCeti.Topology.EMetricSpace.Bounded
 import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
@@ -222,11 +221,10 @@ theorem exists_strictMono_tendsto_inv_diam_smul_sub [ProperSpace E] {w : κ → 
   -- For every `n` some pair of marks realizes the diameter, so one pair does so infinitely often.
   have hpair (n : ℕ) : ∃ p : S × S, ‖(d n)⁻¹ • (w p.1 n - w p.2 n)‖ = 1 := by
     obtain ⟨_, ⟨k, hk, rfl⟩, _, ⟨l, hl, rfl⟩, hkl⟩ :=
-      (S.finite_toSet.image (w · n)).isCompact.exists_mem_ediam_eq_edist
+      (S.finite_toSet.image (w · n)).isCompact.exists_mem_diam_eq_dist
         ((Finset.coe_nonempty.2 ⟨a, ha⟩).image _)
     have hdn : d n = ‖w k n - w l n‖ := by
-      simp only [d]
-      rw [diam, hkl, ← dist_edist, dist_eq_norm]
+      rw [← dist_eq_norm, ← hkl]
     exact ⟨(⟨k, hk⟩, ⟨l, hl⟩), by
       rw [norm_smul_of_nonneg (inv_nonneg.2 (hd n).le), ← hdn, inv_mul_cancel₀ (hd n).ne']⟩
   obtain ⟨⟨k, l⟩, hp⟩ :=
