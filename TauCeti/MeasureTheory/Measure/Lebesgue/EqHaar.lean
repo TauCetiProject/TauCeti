@@ -24,9 +24,12 @@ An affine map of a finite-dimensional real normed space multiplies every additiv
 by the absolute value of the determinant of its linear part
 (`MeasureTheory.Measure.addHaar_image_affineMap`, and
 `MeasureTheory.Measure.addHaar_image_affineEquiv` for affine equivalences), the affine form of
-Mathlib's `MeasureTheory.Measure.addHaar_image_linearMap`. The affine dilation
-`y ↦ x + r • y`, `r ≠ 0`, is quasi-measure-preserving for every additive Haar measure
-(`MeasureTheory.Measure.quasiMeasurePreserving_add_smul`, and
+Mathlib's `MeasureTheory.Measure.addHaar_image_linearMap`. Hence the absolute value of that
+determinant is the ratio of the measure of a set to the measure of its preimage, when the latter
+is positive and finite
+(`MeasureTheory.Measure.abs_det_linear_eq_measureReal_div_measureReal_preimage`). The affine
+dilation `y ↦ x + r • y`, `r ≠ 0`, is quasi-measure-preserving for every additive Haar
+measure (`MeasureTheory.Measure.quasiMeasurePreserving_add_smul`, and
 `MeasureTheory.Measure.quasiMeasurePreserving_sub_smul` for `y ↦ x - r • y`), and it scales
 measures by the
 inverse dimension power of `|r|` (`MeasureTheory.Measure.addHaar_preimage_add_smul`,
@@ -173,6 +176,17 @@ the determinant of the linear part times the measure of the set. -/
 theorem addHaar_image_affineEquiv (f : F ≃ᵃ[ℝ] F) (s : Set F) :
     μ (f '' s) = ENNReal.ofReal |LinearMap.det (f.linear : F →ₗ[ℝ] F)| * μ s :=
   addHaar_image_affineMap μ (f : F →ᵃ[ℝ] F) s
+
+/-- The absolute value of the determinant of the linear part of an affine equivalence `f` is the
+ratio of the Haar measure of a set `s` to that of its preimage `f ⁻¹' s`, when the latter is
+positive and finite. -/
+theorem abs_det_linear_eq_measureReal_div_measureReal_preimage (f : F ≃ᵃ[ℝ] F) {s : Set F}
+    (h0 : μ (f ⁻¹' s) ≠ 0) (htop : μ (f ⁻¹' s) ≠ ∞) :
+    |LinearMap.det (f.linear : F →ₗ[ℝ] F)| = μ.real s / μ.real (f ⁻¹' s) := by
+  have h := addHaar_image_affineEquiv μ f (f ⁻¹' s)
+  rw [image_preimage_eq s f.surjective] at h
+  rw [measureReal_def, measureReal_def, eq_div_iff (ENNReal.toReal_pos h0 htop).ne', h,
+    ENNReal.toReal_mul, ENNReal.toReal_ofReal (abs_nonneg _)]
 
 /-- The affine dilation `y ↦ x + r • y` with `r ≠ 0` is quasi-measure-preserving for an additive
 Haar measure, so preimages under it of null-measurable sets are null-measurable. -/
