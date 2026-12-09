@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.LDU
+public import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 public import TauCeti.Algebra.Module.Submodule.Pointwise
 public import TauCeti.Data.Set.BoolIndicator
 
@@ -56,9 +57,9 @@ standard subgroups of `GL n R` cut out by entry conditions.
 * `TauCeti.diagGL_mem_leviSubgroup`: every invertible diagonal matrix lies in the Levi subgroup.
 * `TauCeti.leviSubgroup_const`, `TauCeti.parahoricSubgroup_const`: for a constant labelling the
   Levi and parahoric subgroups are all of `GL n R`.
-* `Matrix.map_mulVecLin_pi_le_pi_iff`, `Matrix.GeneralLinearGroup.smul_pi_le_pi_iff`: a matrix
-  `A` (any shape; in particular `g ∈ GL n R`) maps the vectors with coordinates in `I` on `s` into
-  those with coordinates in `I` on `t` exactly when `A_{ab} ∈ I` for `a ∈ t`, `b ∉ s`.
+* `Matrix.GeneralLinearGroup.smul_pi_le_pi_iff`: `g ∈ GL n R` maps the vectors with coordinates
+  in `I` on `s` into those with coordinates in `I` on `t` exactly when `g_{ab} ∈ I` for `a ∈ t`,
+  `b ∉ s` (the case of `Matrix.map_mulVecLin_pi_le_pi_iff` for a square invertible matrix).
 * `TauCeti.parahoricSubgroup_eq_stabilizer_pi`: the parahoric subgroup modulo `I` of the labelling
   `i ↦ decide (i ∉ s)` is the stabilizer of the vectors whose coordinates in `s` lie in `I`.
 
@@ -275,33 +276,7 @@ is direct, for any commutative ring and ideal. -/
 
 namespace Matrix
 
-variable {R m n : Type*} [CommRing R] [Fintype n]
-
-/-- A matrix `A : Matrix m n R` maps `L_s(I) ⊆ Rⁿ` into `L_t(I) ⊆ Rᵐ` exactly when `A_{ab} ∈ I`
-for `a ∈ t` and `b ∉ s`, where `L_s(I)` is the module of vectors whose coordinates in `s` lie in
-`I`. -/
-theorem map_mulVecLin_pi_le_pi_iff (A : Matrix m n R) {s : Set n} {t : Set m} {I : Ideal R} :
-    (Submodule.pi s fun _ ↦ (I : Submodule R R)).map A.mulVecLin ≤
-        Submodule.pi t (fun _ ↦ (I : Submodule R R)) ↔
-      ∀ a ∈ t, ∀ b ∉ s, A a b ∈ I := by
-  classical
-  rw [Submodule.map_le_iff_le_comap]
-  constructor
-  · -- The basis vector `e_b` (`b ∉ s`) lies in `L_s(I)`; `A e_b` is the column `b` of `A`.
-    intro h a ha b hb
-    have hmem : (Pi.single b 1 : n → R) ∈ Submodule.pi s (fun _ ↦ (I : Submodule R R)) :=
-      Submodule.mem_pi.mpr fun c hc ↦ by
-        rw [Pi.single_eq_of_ne (ne_of_mem_of_not_mem hc hb)]
-        exact zero_mem _
-    simpa using Submodule.mem_pi.mp (h hmem) a ha
-  · -- `(A v)_a = ∑_b A_{ab} v_b`: `v_b ∈ I` for `b ∈ s`, and `A_{ab} ∈ I` for `a ∈ t`, `b ∉ s`.
-    intro h v hv
-    refine Submodule.mem_pi.mpr fun a ha ↦ ?_
-    simp only [mulVecLin_apply, mulVec, dotProduct]
-    refine Submodule.sum_mem I fun b _ ↦ ?_
-    by_cases hb : b ∈ s
-    · exact I.mul_mem_left _ (Submodule.mem_pi.mp hv b hb)
-    · exact I.mul_mem_right _ (h a ha b hb)
+variable {R n : Type*} [CommSemiring R] [Fintype n]
 
 namespace GeneralLinearGroup
 
