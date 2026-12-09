@@ -34,10 +34,10 @@ compactly supported forms (`TauCeti.compactlySupportedForms.toL2Operator`):
   supported smooth `(k + 1)`-form `β`. It does not depend on the orientation `o`
   (`TauCeti.L2Form.weakWittenExtDeriv_neg_orientation`).
 
-They are closed, and on a boundaryless manifold they are densely defined and extend `d_t` and
-`d_t^*` on compactly supported smooth forms, since `d_t^*` is formally adjoint to `d_t` there
-(`TauCeti.compactlySupportedForms.inner_toL2Form_wittenExtDerivₗ`). At `t = 0` they are the weak
-codifferential and the weak exterior derivative.
+They are closed, and on an oriented boundaryless manifold they are densely defined and extend
+`d_t` and `d_t^*` on compactly supported smooth forms, since `d_t^*` is formally adjoint to `d_t`
+there (`TauCeti.compactlySupportedForms.inner_toL2Form_wittenExtDerivₗ`). At `t = 0` they are the
+weak codifferential and the weak exterior derivative.
 
 The **Witten Laplacian on `L²` forms** `TauCeti.L2Form.wittenLaplacian o f t hkl`, on
 `L²Ωᵏ(M)` with `k + l = m`, is
@@ -455,8 +455,8 @@ theorem wittenLaplacian_add_one_zero (o : Manifold.Orientation I M (Fin m)) (f :
 /-- Strictly between degree `0` and the top degree the Witten Laplacian on `L²` forms is the
 Laplacian of the Hilbert complex formed by the Witten differential of compactly supported smooth
 forms and the weak Witten differential. -/
-theorem wittenLaplacian_add_one_add_one_eq_hodgeLaplacian (o : Manifold.Orientation I M (Fin m))
-    (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + 1 + (l + 1) = m) :
+theorem wittenLaplacian_add_one_add_one_eq_linearPMapHodgeLaplacian
+    (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + 1 + (l + 1) = m) :
     wittenLaplacian o f t hkl =
       LinearPMap.hodgeLaplacian (toL2Operator (compactlySupportedForms.wittenExtDerivₗ f t k))
         (weakWittenExtDeriv o f t (by omega : k + 1 + 1 + l = m)) :=
@@ -469,7 +469,7 @@ theorem wittenLaplacian_add_one_add_one (o : Manifold.Orientation I M (Fin m)) (
     wittenLaplacian o f t hkl =
       (weakWittenCodifferential f t k).adjointComp +
         (weakWittenExtDeriv o f t (by omega : k + 1 + 1 + l = m)).adjointComp := by
-  rw [wittenLaplacian_add_one_add_one_eq_hodgeLaplacian o f t hkl,
+  rw [wittenLaplacian_add_one_add_one_eq_linearPMapHodgeLaplacian o f t hkl,
     LinearPMap.hodgeLaplacian_def, weakWittenCodifferential_def]
 
 /-- In positive dimension an `L²` function `u` lies in the domain of the Witten Laplacian exactly
@@ -505,8 +505,8 @@ theorem mem_wittenLaplacian_domain_add_one_add_one (o : Manifold.Orientation I M
         ∃ h₁ : u ∈ (weakWittenExtDeriv o f t (by omega : k + 1 + 1 + l = m)).domain,
           weakWittenExtDeriv o f t (by omega : k + 1 + 1 + l = m) ⟨u, h₁⟩ ∈
             (weakWittenExtDeriv o f t (by omega : k + 1 + 1 + l = m))†.domain := by
-  rw [wittenLaplacian_add_one_add_one_eq_hodgeLaplacian, LinearPMap.mem_hodgeLaplacian_domain,
-    weakWittenCodifferential_def]
+  rw [wittenLaplacian_add_one_add_one_eq_linearPMapHodgeLaplacian,
+    LinearPMap.mem_hodgeLaplacian_domain, weakWittenCodifferential_def]
 
 /-- The Witten Laplacian on `L²` forms does not depend on the orientation. -/
 @[simp]
@@ -545,7 +545,7 @@ theorem isSelfAdjoint_wittenLaplacian (o : Manifold.Orientation I M (Fin m)) (f 
     exact LinearPMap.isSelfAdjoint_adjointComp _ (isClosed_weakWittenCodifferential f t k)
       (dense_domain_weakWittenCodifferential o f t hkl)
   · have hkl' : k + 1 + 1 + l = m := by omega
-    rw [wittenLaplacian_add_one_add_one_eq_hodgeLaplacian o f t hkl]
+    rw [wittenLaplacian_add_one_add_one_eq_linearPMapHodgeLaplacian o f t hkl]
     exact LinearPMap.isSelfAdjoint_hodgeLaplacian (dense_domain_toL2Operator _)
       (isClosable_toL2Operator_wittenExtDerivₗ o f t (l := l + 1) (by omega))
       (isClosed_weakWittenExtDeriv o f t hkl') (dense_domain_weakWittenExtDeriv o f t hkl')
@@ -606,7 +606,7 @@ theorem ker_wittenLaplacian_add_one_add_one (o : Manifold.Orientation I M (Fin m
     (wittenLaplacian o f t hkl).ker =
       (weakWittenExtDeriv o f t (by omega : k + 1 + 1 + l = m)).ker ⊓
         (weakWittenCodifferential f t k).ker := by
-  rw [wittenLaplacian_add_one_add_one_eq_hodgeLaplacian o f t hkl,
+  rw [wittenLaplacian_add_one_add_one_eq_linearPMapHodgeLaplacian o f t hkl,
     LinearPMap.ker_hodgeLaplacian (isClosable_toL2Operator_wittenExtDerivₗ o f t (l := l + 1)
       (by omega)) (dense_domain_weakWittenExtDeriv o f t _),
     LinearPMap.harmonicSpace_def, weakWittenCodifferential_def]
