@@ -68,16 +68,7 @@ open scoped IntermediateField
 namespace WeierstrassCurve.Affine
 
 variable {F : Type*} [Field F] {W : Affine F} [W.IsElliptic] [DecidableEq F]
-
-/-- **Negation inverts the cover function**: the automorphism of `F(W)` induced by negation of the
-curve sends the normalized cover function to its reciprocal. -/
-@[simp]
-theorem negFunctionFieldEquiv_coverFunction (n : ℤ) (R : W.Point) :
-    W.negFunctionFieldEquiv (W.coverFunction n R : W.FunctionField) =
-      (W.coverFunction n R : W.FunctionField)⁻¹ := by
-  rw [negFunctionFieldEquiv_apply, fieldPullback_negIsogeny_coverFunction]
-
-variable {L : Type*} [Field L] [Algebra W.FunctionField L] [Algebra F L]
+  {L : Type*} [Field L] [Algebra W.FunctionField L] [Algebra F L]
   [IsScalarTower F W.FunctionField L] {n : ℤ} {R : W.Point} {m : ℕ} {y : L}
   (hgen : W.FunctionField⟮y⟯ = ⊤)
   (hy : y ^ m = algebraMap W.FunctionField L (W.coverFunction n R))
@@ -150,7 +141,7 @@ the curve and sends `y` to `y⁻¹`. -/
 noncomputable def coverReflection : L ≃ₐ[F] L :=
   haveI := neZero_of_pow_eq_coverFunction hy hS hR hnegR
   kummerReflection hy hgen (finrank_eq_of_pow_eq_coverFunction hgen hy hS hR hnegR)
-    W.negFunctionFieldEquiv (negFunctionFieldEquiv_coverFunction n R)
+    W.negFunctionFieldEquiv (W.negFunctionFieldEquiv_coverFunction n R)
 
 /-- The reflection acts on the function field of the curve as negation. -/
 @[simp]
