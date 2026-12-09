@@ -196,9 +196,8 @@ private theorem exists_mulInvariantExp_eq_of_card_le [CompleteSpace E] [Complete
   -- The real weights `ℓⱼ` on `𝔤_x`, a linear subspace of the model space `E` of `𝔤`.
   let S : Submodule ℝ E := ((InfinitesimalAction.fundamental I G I' M).isotropy x).toSubmodule
   have hS (ξ : E) (hξ : ξ ∈ S) : mulInvariantExp (I := I) (ξ : GroupLieAlgebra I G) ∈
-      MulAction.stabilizer G x := by
-    have h := mulInvariantExp_smul_mem_stabilizer (I := I) (I' := I') ⟨ξ, hξ⟩ 1
-    rwa [one_smul] at h
+      MulAction.stabilizer G x :=
+    mulInvariantExp_mem_stabilizer (I' := I') ⟨ξ, hξ⟩
   choose ℓ hℓ using fun k ↦ (χ k).exists_linearMap_apply_mulInvariantExp_eq hS
   let α : S →ₗ[ℝ] (s → ℝ) := LinearMap.pi fun k ↦ ℓ k
   -- `α` is injective: if all `ℓⱼ(ξ)`, `j ∈ s`, vanish, every `exp (t ξ)` has trivial weights.
@@ -277,7 +276,7 @@ theorem coe_stabilizer_eq_image_mulInvariantExp [FaithfulSMul G M]
   ext g
   refine ⟨fun hg ↦ h.exists_mem_isotropy_mulInvariantExp_eq_of_mem_stabilizer hσ hG hdim hg, ?_⟩
   rintro ⟨ξ, hξ, rfl⟩
-  simpa using mulInvariantExp_smul_mem_stabilizer ⟨ξ, hξ⟩ 1
+  exact mulInvariantExp_mem_stabilizer ⟨ξ, hξ⟩
 
 /-- **Stabilizers of a symplectic toric manifold are connected.** Let a compact commutative Lie
 group `G` act smoothly and effectively on a compact connected symplectic manifold `(M, σ)` without
@@ -321,7 +320,7 @@ theorem stabilizer_eq_of_map_smul [FaithfulSMul G M]
   -- An element of the stabilizer of `φ y` is `exp ξ` with `ξ_M(φ y) = 0`, so `ξ_X(y) = 0`.
   obtain ⟨ξ, hξ, rfl⟩ := h.exists_mem_isotropy_mulInvariantExp_eq_of_mem_stabilizer hσ hG hdim hg
   rw [← isotropy_fundamental_eq_of_map_smul hφ hφy hinj] at hξ
-  simpa using mulInvariantExp_smul_mem_stabilizer ⟨ξ, hξ⟩ 1
+  exact mulInvariantExp_mem_stabilizer ⟨ξ, hξ⟩
 
 end Toric
 

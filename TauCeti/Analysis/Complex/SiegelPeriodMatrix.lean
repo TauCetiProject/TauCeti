@@ -92,21 +92,6 @@ theorem siegelFiberMap_def (M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ)
     siegelFiberMap M Ω = (siegelFactor (M.map ((↑) : ℤ → ℝ)) Ω)⁻¹ᵀ :=
   (rfl)
 
-/-- An integral symplectic matrix, viewed over `ℝ`, scales `J` by `1`. -/
-private theorem transpose_map_intCast_mul_J_mul {M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ}
-    (hM : M ∈ symplecticGroup (Fin g) ℤ) :
-    (M.map ((↑) : ℤ → ℝ))ᵀ * J (Fin g) ℝ * M.map ((↑) : ℤ → ℝ) = (1 : ℝ) • J (Fin g) ℝ := by
-  rw [one_smul]
-  exact SymplecticGroup.mem_iff'.1 (SymplecticGroup.map_mem hM (Int.castRingHom ℝ))
-
-/-- For an integral symplectic `M` and `Ω` in the Siegel space, the automorphy factor of the real
-image of `M` is invertible. -/
-private theorem isUnit_det_siegelFactor_map_intCast
-    {M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ} {Ω : Matrix (Fin g) (Fin g) ℂ}
-    (hM : M ∈ symplecticGroup (Fin g) ℤ) (hΩ : Ω ∈ SiegelUpperHalfSpace g) :
-    IsUnit (siegelFactor (M.map ((↑) : ℤ → ℝ)) Ω).det :=
-  isUnit_det_siegelFactor (transpose_map_intCast_mul_J_mul hM) one_ne_zero hΩ
-
 /-- The **lattice action** `ρ(M) = M⁻ᵀ` on `ℤ^{2g}`, where `⁻¹` is `Matrix.nonsing_inv` over `ℤ`.
 It is the inverse transpose of `M`, and so an automorphism of `ℤ^{2g}`, only for unimodular (for
 instance symplectic) `M`; otherwise `M⁻¹ = 0` and so `ρ(M) = 0`. -/

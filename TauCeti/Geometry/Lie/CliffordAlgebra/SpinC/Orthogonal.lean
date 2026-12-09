@@ -48,11 +48,17 @@ circle bundle with a unitary connection, lifts to a connection form on a princip
 
 * `coe_realCliffordSpecialOrthogonalToOrthogonal_realToSpecialOrthogonalRange_apply`: the first
   component acts on `ℝⁿ` through `CliffordAlgebra.spinCGroup.toSpecialOrthogonal`.
+* `CliffordAlgebra.spinCGroup.realToOrthogonalProdDetSmooth_ofCircle`: it sends the central circle
+  `[1, z]` to `(1, z²)`.
 * `CliffordAlgebra.spinCGroup.realToOrthogonalProdDetSmooth_eq_one_iff` and
   `CliffordAlgebra.spinCGroup.range_realToOrthogonalProdDetSmooth`: its kernel is `{1, [1, -1]}`
   and its image is `SO(n) × U(1)`.
 * `CliffordAlgebra.spinCGroup.isLocalDiffeomorph_realToOrthogonalProdDetSmooth`: it is a smooth
   local diffeomorphism.
+* `CliffordAlgebra.spinCGroup.realToOrthogonalProdDetGroupLieAlgebraEquiv_def`: the isomorphism of
+  tangent Lie algebras is the one induced by the local diffeomorphism
+  (`MonoidHom.groupLieAlgebraEquivOfIsLocalDiffeomorphAt`), on which the generic `Spinᶜ`
+  connection form is built.
 
 ## References
 
@@ -103,6 +109,12 @@ theorem realToOrthogonalProdDetSmooth_apply (x : G) :
       (realCliffordSpecialOrthogonalToOrthogonal n (realToSpecialOrthogonalRange n hQ x),
         det (realCliffordForm n 0) hQ x) := by
   simp [realToOrthogonalProdDetSmooth]
+
+/-- The central circle `[1, z]` goes to `(1, z²)` under
+`[s, z] ↦ (π(s), z²) : Spinᶜ(n) → O(n) × U(1)`. -/
+theorem realToOrthogonalProdDetSmooth_ofCircle (z : Circle) :
+    realToOrthogonalProdDetSmooth n hQ (ofCircle (realCliffordForm n 0) hQ z) = (1, z ^ 2) := by
+  simp [det_ofCircle]
 
 /-- The map `Spinᶜ(n) → O(n) × U(1)` is the map `Spinᶜ(n) → SO(n) × U(1)` followed by the
 inclusion `SO(n) → O(n)` on the first factor. -/
@@ -169,6 +181,16 @@ def realToOrthogonalProdDetGroupLieAlgebraEquiv :
   (realToOrthogonalProdDetSmooth n hQ : G →* _)
     |>.groupLieAlgebraEquivOfIsLocalDiffeomorphAt
       (isLocalDiffeomorph_realToOrthogonalProdDetSmooth n hQ 1) (by simp)
+
+/-- The isomorphism `spinᶜ(n) ≃ o(n) × u(1)` is the isomorphism of tangent Lie algebras induced by
+the local diffeomorphism `[s, z] ↦ (π(s), z²) : Spinᶜ(n) → O(n) × U(1)`, in the form taken by the
+generic `Spinᶜ` connection form API. -/
+theorem realToOrthogonalProdDetGroupLieAlgebraEquiv_def :
+    realToOrthogonalProdDetGroupLieAlgebraEquiv n hQ =
+      MonoidHom.groupLieAlgebraEquivOfIsLocalDiffeomorphAt
+        (realToOrthogonalProdDetSmooth n hQ).toMonoidHom
+        (isLocalDiffeomorph_realToOrthogonalProdDetSmooth n hQ 1) (by simp) :=
+  (rfl)
 
 /-- The linear isomorphism `spinᶜ(n) ≃L[ℝ] o(n) × u(1)` is the differential at the identity of
 `[s, z] ↦ (π(s), z²) : Spinᶜ(n) → O(n) × U(1)`. -/

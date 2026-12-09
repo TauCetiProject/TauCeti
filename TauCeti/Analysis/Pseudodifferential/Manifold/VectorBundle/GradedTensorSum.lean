@@ -9,7 +9,9 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.EvenToOdd
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.GradedTensorSum.Index
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HermitianDilation
 import TauCeti.Analysis.InnerProductSpace.Spectral.BlockSum
+import TauCeti.Analysis.InnerProductSpace.TensorProduct.Completion.Equiv
 import TauCeti.Analysis.InnerProductSpace.TensorProduct.GradedTensorSum.Core
+import TauCeti.Analysis.InnerProductSpace.TensorProduct.GradedTensorSum.GraphSpace
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Solvability
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Spectrum
@@ -48,6 +50,21 @@ with the operator of `P` and `Q` on smooth sections.
   (`TauCeti.IsSectionClassicalElliptic.hasCore_hermitianDilation_sectionChartSobolevRealization`).
 * **Compact resolvent.** `D` has compact resolvent
   (`TauCeti.IsSectionClassicalElliptic.hasCompactResolvent_gradedTensorSum_hermitianDilation`).
+* **The graph domain.** The domain of `D` is the intersection of
+  `(H^m(M; E) ⊕ H^m(M; F)) ⊗̂ (L²(E₂) ⊕ L²(F₂))` and
+  `(L²(E) ⊕ L²(F)) ⊗̂ (H^{m₂}(N; E₂) ⊕ H^{m₂}(N; F₂))` inside the completed tensor product of the
+  `L²` spaces
+  (`TauCeti.IsSectionClassicalElliptic.mem_domain_gradedTensorSum_hermitianDilation_iff`).
+  Indeed the domain of `D` is the intersection of `G_P ⊗̂ (L²(E₂) ⊕ L²(F₂))` and
+  `(L²(E) ⊕ L²(F)) ⊗̂ G_Q` for the graph spaces `G_P` and `G_Q` of `D_P` and `D_Q`
+  (`HilbertBasis.mem_gradedTensorSum_domain_iff_mem_range_and_mem_range`), and these graph spaces
+  are isomorphic to the Sobolev spaces, compatibly with the inclusions in `L²`
+  (`exists_continuousLinearEquiv_graphSpace_hermitianDilation_sectionChartSobolevRealization` in the
+  namespace `TauCeti.IsSectionClassicalElliptic`).
+  The graph norm of `D` is computed in the partial graph spaces by
+  `HilbertBasis.norm_sq_add_norm_sq_eq_two_mul_norm_sq_add_norm_gradedTensorSum_apply_sq`. For
+  operators of order `1` this intersection is expected to be the Sobolev space `H¹` of the
+  product, but its comparison with `H¹` on `M × N` is not made here.
 * **The product formula.** The kernel of `D` is finite-dimensional and invariant under the total
   grading `Γ ⊗ Γ₂`, and its graded dimension is the product of the indices of `P` and `Q`:
 
@@ -81,6 +98,8 @@ product `E ⊠ E₂`, `F ⊠ E₂`, `E ⊠ F₂` or `F ⊠ F₂` over `M × N`; 
   smooth sections span a core of `D`.
 * `TauCeti.IsSectionClassicalElliptic.hasCompactResolvent_gradedTensorSum_hermitianDilation`: `D`
   has compact resolvent.
+* `TauCeti.IsSectionClassicalElliptic.mem_domain_gradedTensorSum_hermitianDilation_iff`: the
+  domain of `D` is the intersection of the two amplified Sobolev spaces.
 * `TauCeti.IsSectionClassicalElliptic.finrank_ker_gradedTensorSum_inf_eigenspace_sub`: the graded
   dimension of `ker D` is `ind P · ind Q`.
 * `TauCeti.IsSectionClassicalElliptic.isFredholm_evenToOddPart_gradedTensorSum_hermitianDilation`:
@@ -336,6 +355,63 @@ theorem IsSectionClassicalElliptic.hasCore_gradedTensorSum_hermitianDilation
       χ hχ b' hφ hχφ hm hE hP hP' hP'e hPP')
     (hQe.hasCore_hermitianDilation_sectionChartSobolevRealization hν he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ₂ hρψ₂
       he₂' φ₂ t₂' χ₂ hχ₂ b₂' hφ₂ hχφ₂ hm₂ hE₂ hQ hQ' hQ'e hQQ')
+
+/-- **The graph domain of `D_P ⊗ 1 + Γ ⊗ D_Q`.** Let `E` and `E₂` carry smooth Hermitian metrics,
+and let `P : Γ(E) → Γ(F)` and `Q : Γ(E₂) → Γ(F₂)` be elliptic classical pseudodifferential operators
+of orders `m` and `m₂` with elliptic classical formal adjoints `P'` and `Q'`. A vector `u` of
+`(L²(E) ⊕ L²(F)) ⊗̂ (L²(E₂) ⊕ L²(F₂))` lies in the domain of the graded tensor sum
+`D = D_P ⊗ 1 + Γ ⊗ D_Q` of the Hermitian dilations of their realizations if and only if it lies both
+in `(H^m(M; E) ⊕ H^m(M; F)) ⊗̂ (L²(E₂) ⊕ L²(F₂))` and in
+`(L²(E) ⊕ L²(F)) ⊗̂ (H^{m₂}(N; E₂) ⊕ H^{m₂}(N; F₂))`, embedded by the amplifications of the
+inclusions of the Sobolev spaces in `L²`. This holds for every operator `Γ`. -/
+theorem IsSectionClassicalElliptic.mem_domain_gradedTensorSum_hermitianDilation_iff
+    (Γ : WithLp 2 (LpSection ℂ V E 2 μ × LpSection ℂ W F 2 μ) →L[ℂ]
+      WithLp 2 (LpSection ℂ V E 2 μ × LpSection ℂ W F 2 μ))
+    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hP' : P' ∈ sectionClassicalPseudodifferentialOperators m)
+    (hP'e : IsSectionClassicalElliptic m P')
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
+    (hE₂ : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E₂ x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₂) ∞ V₂ E₂)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m₂)
+    (hQe : IsSectionClassicalElliptic m₂ Q)
+    (hQ' : Q' ∈ sectionClassicalPseudodifferentialOperators m₂)
+    (hQ'e : IsSectionClassicalElliptic m₂ Q')
+    (hQQ' : ∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂ν = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂ν)
+    {u : Completion (WithLp 2 (LpSection ℂ V E 2 μ × LpSection ℂ W F 2 μ) ⊗[ℂ]
+      WithLp 2 (LpSection ℂ V₂ E₂ 2 ν × LpSection ℂ W₂ F₂ 2 ν))} :
+    u ∈ (v.gradedTensorSum w lam mu Γ).domain ↔
+      u ∈ Set.range (ContinuousLinearMap.rTensorCompletion (E := WithLp 2
+          (sectionChartSobolevSpace he ψ t ρ hρ b m × sectionChartSobolevSpace he' φ t' χ hχ b' m))
+          (WithLp 2 (LpSection ℂ V₂ E₂ 2 ν × LpSection ℂ W₂ F₂ 2 ν))
+          ((sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hm).withLpProdMap 2
+            (sectionChartSobolevToLpSection μ he' φ t' χ hχ b' hμ hφ hχφ hm))) ∧
+        u ∈ Set.range (ContinuousLinearMap.lTensorCompletion (F := WithLp 2
+          (sectionChartSobolevSpace he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ m₂ ×
+            sectionChartSobolevSpace he₂' φ₂ t₂' χ₂ hχ₂ b₂' m₂))
+          (WithLp 2 (LpSection ℂ V E 2 μ × LpSection ℂ W F 2 μ))
+          ((sectionChartSobolevToLpSection ν he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hν hψ₂ hρψ₂ hm₂).withLpProdMap 2
+            (sectionChartSobolevToLpSection ν he₂' φ₂ t₂' χ₂ hχ₂ b₂' hν hφ₂ hχφ₂ hm₂))) := by
+  obtain ⟨S, hS⟩ :=
+    hPe.exists_continuousLinearEquiv_graphSpace_hermitianDilation_sectionChartSobolevRealization hμ
+      he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm hE hP hP' hP'e hPP'
+  obtain ⟨T, hT⟩ :=
+    hQe.exists_continuousLinearEquiv_graphSpace_hermitianDilation_sectionChartSobolevRealization hν
+      he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ₂ hρψ₂ he₂' φ₂ t₂' χ₂ hχ₂ b₂' hφ₂ hχφ₂ hm₂ hE₂ hQ hQ' hQ'e hQQ'
+  rw [HilbertBasis.mem_gradedTensorSum_domain_iff_mem_range_and_mem_range
+    (hPe.isSelfAdjoint_hermitianDilation_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he'
+      φ t' χ hχ b' hφ hχφ hm hP) hv
+    (hQe.isSelfAdjoint_hermitianDilation_sectionChartSobolevRealization hν he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ₂
+      hρψ₂ he₂' φ₂ t₂' χ₂ hχ₂ b₂' hφ₂ hχφ₂ hm₂ hQ) hw, ← hS, ← hT]
+  refine and_congr ?_ ?_
+  · rw [← ContinuousLinearMap.range_rTensorCompletion_comp_continuousLinearEquiv
+      (E := WithLp 2 (sectionChartSobolevSpace he ψ t ρ hρ b m ×
+        sectionChartSobolevSpace he' φ t' χ hχ b' m)) _ _ S]
+  · rw [← ContinuousLinearMap.range_lTensorCompletion_comp_continuousLinearEquiv (F := WithLp 2
+      (sectionChartSobolevSpace he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ m₂ ×
+        sectionChartSobolevSpace he₂' φ₂ t₂' χ₂ hχ₂ b₂' m₂)) _ _ T]
 
 /-- **The product formula for `D_P ⊗ 1 + Γ ⊗ D_Q`.** Let `E`, `F`, `E₂` and `F₂` carry smooth
 Hermitian metrics, and let `P : Γ(E) → Γ(F)` and `Q : Γ(E₂) → Γ(F₂)` be elliptic classical

@@ -509,8 +509,7 @@ theorem fderiv_one_add_I_smul_fderiv_I_eq_zero_of_scaledFamily_normalizedVortex 
     have hΦ : DifferentiableAt ℝ (fun p : ℂ × ℂ ↦ Vortex.normalizedVortex (σ p.1) p.2)
         (baseCoord e y, h⁻¹ • normalCoord e y) := by
       rw [hy.1, hz]
-      exact (Vortex.contDiff_normalizedVortex_uncurry.differentiable (by simp)).differentiableAt
-        |>.comp _ ((hσ.comp _ differentiableAt_fst).prodMk differentiableAt_snd)
+      exact Vortex.differentiableAt_normalizedVortex_comp hσ
     have := (flatDirac_scaledFamily_eq_zero_and_add_hodgeStar_eq_iff_pairedBaseCoupling_eq_zero hQ
       hkl he h₀ h₂ hρ hu₀ hr hW hu₀₁ hΦ
         (Vortex.equation_normalizedVortex hm (σ (baseCoord e y)) _)).1 (hsol y hy.1)
