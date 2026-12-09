@@ -191,19 +191,23 @@ theorem not_adj_iSup_map_sigmaMk_of_fst_ne {ι : Type*} {V : ι → Type*}
 theorem degree_sum_inl {G : SimpleGraph V} {H : SimpleGraph W} (v : V)
     [Fintype (G.neighborSet v)] [Fintype ((G ⊕g H).neighborSet (.inl v))] :
     (G ⊕g H).degree (.inl v) = G.degree v := by
-  rw [← card_neighborSet_eq_degree, ← card_neighborSet_eq_degree]
-  exact Fintype.card_congr
-    ((Equiv.subtypeEquivRight fun _ ↦ Set.ext_iff.mp (neighborSet_sum_inl v) _).trans
-      (Equiv.Set.image _ _ Sum.inl_injective).symm)
+  let : Fintype ((G ⊕g H).neighborSet (Embedding.sumInl (G := G) (H := H) v)) :=
+    inferInstanceAs (Fintype ((G ⊕g H).neighborSet (.inl v)))
+  refine Embedding.degree_eq_of_neighborSet_subset_range
+    (f := Embedding.sumInl (G := G) (H := H)) (v := v) ?_
+  rw [Embedding.sumInl_apply, neighborSet_sum_inl]
+  exact Set.image_subset_range _ _
 
 /-- The degree of a vertex of the right summand in a disjoint sum is its degree in the summand. -/
 @[simp]
 theorem degree_sum_inr {G : SimpleGraph V} {H : SimpleGraph W} (w : W)
     [Fintype (H.neighborSet w)] [Fintype ((G ⊕g H).neighborSet (.inr w))] :
     (G ⊕g H).degree (.inr w) = H.degree w := by
-  rw [← card_neighborSet_eq_degree, ← card_neighborSet_eq_degree]
-  exact Fintype.card_congr
-    ((Equiv.subtypeEquivRight fun _ ↦ Set.ext_iff.mp (neighborSet_sum_inr w) _).trans
-      (Equiv.Set.image _ _ Sum.inr_injective).symm)
+  let : Fintype ((G ⊕g H).neighborSet (Embedding.sumInr (G := G) (H := H) w)) :=
+    inferInstanceAs (Fintype ((G ⊕g H).neighborSet (.inr w)))
+  refine Embedding.degree_eq_of_neighborSet_subset_range
+    (f := Embedding.sumInr (G := G) (H := H)) (v := w) ?_
+  rw [Embedding.sumInr_apply, neighborSet_sum_inr]
+  exact Set.image_subset_range _ _
 
 end SimpleGraph

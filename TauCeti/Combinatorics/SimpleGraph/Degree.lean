@@ -51,12 +51,13 @@ theorem ConnectedComponent.degree_induce_supp {V : Type*} {G : SimpleGraph V}
     (c : G.ConnectedComponent)
     (v : c.supp) [Fintype (G.neighborSet v)] [Fintype ((G.induce c.supp).neighborSet v)] :
     (G.induce c.supp).degree v = G.degree v := by
-  rw [← card_neighborSet_eq_degree, ← card_neighborSet_eq_degree]
-  exact Fintype.card_congr
-    { toFun := fun w ↦ ⟨w.val.val, w.property⟩
-      invFun := fun w ↦ ⟨⟨w.val, (c.mem_supp_congr_adj w.property).mp v.property⟩, w.property⟩
-      left_inv := fun _ ↦ rfl
-      right_inv := fun _ ↦ rfl }
+  let : Fintype (G.neighborSet (Embedding.induce (G := G) c.supp v)) :=
+    inferInstanceAs (Fintype (G.neighborSet v))
+  symm
+  refine Embedding.degree_eq_of_neighborSet_subset_range
+    (f := Embedding.induce (G := G) c.supp) (v := v) ?_
+  intro w hw
+  exact ⟨⟨w, (c.mem_supp_congr_adj hw).mp v.property⟩, rfl⟩
 
 /-- **`k` distinct neighbours of `v` other than a given vertex `x`, indexed by `Fin k`, from a
 degree greater than `k`.** -/
