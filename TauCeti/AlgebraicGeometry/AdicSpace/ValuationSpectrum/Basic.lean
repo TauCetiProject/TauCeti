@@ -748,6 +748,13 @@ lemma suppFun_trivialSection (p : PrimeSpectrum A) : suppFun (trivialSection p) 
 lemma supp_trivialSection (p : PrimeSpectrum A) : (trivialSection p).supp = p.asIdeal :=
   congrArg PrimeSpectrum.asIdeal (suppFun_trivialSection p)
 
+/-- The pullback of the trivial valuation of a prime `q` along `φ` is the trivial valuation of
+`φ⁻¹(q)`. -/
+@[simp]
+lemma comap_trivialSection {B : Type*} [CommRing B] (φ : A →+* B) (q : PrimeSpectrum B) :
+    comap φ (trivialSection q) = trivialSection (PrimeSpectrum.comap φ q) :=
+  ext' fun a a' ↦ by simp [comap_vle]
+
 /-- The preimage of a basic open under `trivialSection` is the corresponding basic open of
 the prime spectrum: `trivialSection ⁻¹' Spv(A)(f/s) = D(s)`. -/
 lemma trivialSection_preimage_basicOpen (f s : A) :
@@ -802,6 +809,17 @@ theorem mem_range_trivialSection_iff (v : Spv A) :
       obtain hx | hx := h x
       · exact hx.trans zero_le
       · exact hx.2.trans hy'.1
+
+/-- A point of `Spv A` bounded by `1` that is not a trivial valuation takes a value strictly
+between `0` and `1`. -/
+theorem exists_valuation_ne_zero_lt_one {v : Spv A} (hv : ∀ a, v.valuation a ≤ 1)
+    (h : v ∉ Set.range trivialSection) : ∃ a, v.valuation a ≠ 0 ∧ v.valuation a < 1 := by
+  rw [mem_range_trivialSection_iff] at h
+  push Not at h
+  obtain ⟨a, ha0, ha1⟩ := h
+  rw [← valuation_le_iff, map_zero, nonpos_iff_eq_zero] at ha0
+  rw [← valuation_le_iff, ← valuation_le_iff, map_one] at ha1
+  exact ⟨a, ha0, lt_of_le_of_ne (hv a) fun h ↦ ha1 h.ge (hv a)⟩
 
 end PrimeSpectrum
 

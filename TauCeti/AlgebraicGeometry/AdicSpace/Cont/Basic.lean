@@ -9,6 +9,9 @@ public import Mathlib.Topology.Algebra.Ring.Ideal
 public import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.Basic
 public import TauCeti.RingTheory.Valuation.Continuous.Basic
 
+import Mathlib.Topology.Algebra.OpenSubgroup
+import TauCeti.RingTheory.Valuation.LtAddSubgroup
+
 /-!
 # The space `Cont A` of continuous valuations
 
@@ -56,6 +59,8 @@ So `IsContinuous` is defined here by testing the *canonical* valuation of the po
   set-level lemma is kept for it, since that would be this one after unfolding.
 * `TauCeti.ValuationSpectrum.IsContinuous.quotientLift` : continuity descends to the canonical
   lift through a quotient.
+* `TauCeti.ValuationSpectrum.isContinuous_of_isOpen_supp` : a point with open support is
+  continuous.
 * `TauCeti.ValuationSpectrum.IsContinuous.isClosed_supp` : the support of a continuous point is
   closed.
 * `TauCeti.ValuationSpectrum.IsContinuous.of_specializes_of_supp_eq` : a specialization of a
@@ -198,6 +203,17 @@ theorem cont_eq_empty_of_one_mem_closure_zero (h : (1 : A) ∈ closure ({0} : Se
   intro hv
   exact (inferInstance : v.supp.IsPrime).ne_top ((Ideal.eq_top_iff_one _).mpr
     (closure_zero_subset_supp_of_isContinuous hv h))
+
+/-- **A point with open support is continuous.** For `v(b) ≠ 0` the set `{a | v(a) < v(b)}` is an
+additive subgroup containing the support, so it is open as soon as the support is. -/
+theorem isContinuous_of_isOpen_supp {v : Spv A} (hv : IsOpen (v.supp : Set A)) :
+    v.IsContinuous := by
+  rw [isContinuous_def, Valuation.isContinuous_iff_forall_ne_zero]
+  intro b hb
+  rw [← Valuation.coe_ltAddSubgroupOfNeZero hb]
+  refine AddSubgroup.isOpen_mono (H₁ := v.supp.toAddSubgroup) (fun a ha ↦ ?_) hv
+  rw [Valuation.mem_ltAddSubgroupOfNeZero, (mem_supp_iff_valuation_eq_zero v a).mp ha]
+  exact pos_iff_ne_zero.mpr hb
 
 /-- **Same-support specializations of continuous points are continuous.** If `x` is continuous
 and specializes to `x'` with the same support, then `x'` refines `x`: `x(a) < x(b)` forces
