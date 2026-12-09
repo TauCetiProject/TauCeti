@@ -107,6 +107,17 @@ theorem cartier_one_comp_mulLeft_X_pow {R : Type*} [CommSemiring R] (k : ℕ) :
     cartier R 1 k ∘ₗ LinearMap.mulLeft R (X ^ k : R⟦X⟧) = LinearMap.id :=
   LinearMap.ext fun a ↦ by ext n; simp [coeff_X_pow_mul']
 
+/-- Multiplication by `X ^ s` with `r < s ≤ q + r` carries the index-`r` Cartier component of
+modulus `q` to `X` times the component of index `q + r - s`. -/
+theorem cartier_X_pow_mul (q r s : ℕ) (hrs : r < s) (hsq : s ≤ q + r) (F : PowerSeries R) :
+    cartier R q r (X ^ s * F) = X * cartier R q (q + r - s) F := by
+  ext n
+  rcases n with _ | n
+  · simp [coeff_X_pow_mul', hrs.not_ge]
+  · have h : s ≤ q * (n + 1) + r := by rw [Nat.mul_succ]; omega
+    simp only [coeff_cartier, coeff_X_pow_mul', h, ite_true, coeff_succ_X_mul]
+    rw [Nat.mul_succ, show q * n + q + r - s = q * n + (q + r - s) by omega]
+
 /-- At nonzero modulus, a Cartier operator sends a polynomial to a polynomial whose degree is at
 most the original degree divided by the modulus. This holds for every index `r`. -/
 theorem exists_cartier_coe_polynomial_eq (q r : ℕ) (hq : q ≠ 0) (P : Polynomial R) :
