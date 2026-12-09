@@ -343,6 +343,7 @@ theorem poissonConfigLaw_eq_zero_of_measure_eq_top (μ : Measure S) {W : Set S}
 
 /-- A window can be replaced by a measurable hull: the reference law depends on the window only
 through the restriction of `μ` to it and through its mass. -/
+@[simp]
 theorem poissonConfigLaw_toMeasurable (μ : Measure S) (W : Set S) :
     poissonConfigLaw μ (toMeasurable μ W) = poissonConfigLaw μ W := by
   by_cases hW : μ W = ∞
