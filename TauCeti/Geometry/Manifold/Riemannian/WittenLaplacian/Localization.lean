@@ -47,9 +47,6 @@ which sums over a partition by squares (`TauCeti.SmoothForm.sum_funSMulₗ_funSM
 
 ## Main results
 
-* `TauCeti.SmoothForm.tsupport_funSMulₗ_subset_left` and
-  `TauCeti.SmoothForm.funSMulₗ_mem_compactlySupportedForms`: the piece `g α` of a compactly
-  supported form `α` is compactly supported in the support of `g`.
 * `TauCeti.sum_smul_wittenLaplacian_funSMulₗ_apply`: the IMS formula for the Witten Laplacian, at
   every point.
 * `TauCeti.sum_integralTopForm_inner_wittenLaplacian_funSMulₗ`: its integrated form for compactly
@@ -89,32 +86,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   {m k l : ℕ} {ι : Type*} [Fintype ι] {J : ι → C^∞⟮I, M; ℝ⟯}
-
-/-! ### The pieces of a form -/
-
-namespace SmoothForm
-
-omit [FiniteDimensional ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- The piece `g α` of a smooth form `α` is supported in the support of `g`. -/
-theorem tsupport_funSMulₗ_subset_left (g : C^∞⟮I, M; ℝ⟯) (α : SmoothForm I M ℝ k) :
-    _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) (funSMulₗ g α).val ⊆ _root_.tsupport g := by
-  rw [coe_funSMulₗ]
-  exact tsupport_smul_subset_left _ _
-
-omit [FiniteDimensional ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- The piece `g α` of a compactly supported smooth form `α` is compactly supported. -/
-theorem funSMulₗ_mem_compactlySupportedForms (g : C^∞⟮I, M; ℝ⟯) {α : SmoothForm I M ℝ k}
-    (hα : α ∈ compactlySupportedForms I M k) : funSMulₗ g α ∈ compactlySupportedForms I M k := by
-  refine (mem_compactlySupportedForms I).2
-    (((mem_compactlySupportedForms I).1 hα).of_isClosed_subset (isClosed_tsupport _) ?_)
-  rw [coe_funSMulₗ]
-  exact tsupport_smul_subset_right _ _
-
-end SmoothForm
-
-/-! ### The IMS localization formula -/
 
 /-- **The IMS localization formula for the Witten Laplacian**: for smooth functions `Jₐ` on an
 oriented Riemannian manifold, indexed by a finite type, with `∑ₐ Jₐ² = 1`, at every point,

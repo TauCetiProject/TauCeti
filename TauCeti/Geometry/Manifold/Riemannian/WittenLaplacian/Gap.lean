@@ -74,8 +74,10 @@ basis `(eᵢ)` of `V`.
 ## Main definitions and results
 
 * `TauCeti.groundStatePairing`: the `L²` pairing on the domain of a chart of the pullback of a form
-  with the ground state of the quadratic model, additive (`TauCeti.groundStatePairing_add`) and
-  homogeneous (`TauCeti.groundStatePairing_smul`) in the form.
+  with the ground state of the quadratic model (`TauCeti.groundStatePairing_eq_integral`),
+  additive (`TauCeti.groundStatePairing_add`) and homogeneous (`TauCeti.groundStatePairing_smul`)
+  in the form, and zero outside the degree of the Morse index
+  (`TauCeti.groundStatePairing_eq_zero_of_card_ne`).
 * `two_mul_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian_of_orthogonal` (in the
   `TauCeti.IsLocalRiemannianIsometry` namespace): the harmonic-oscillator gap above the ground
   state for forms supported in an isometric Morse chart, and its special case
@@ -132,12 +134,44 @@ def groundStatePairing [MeasurableSpace V] [BorelSpace V] {U : Opens V} (φ : U 
 
 omit [FiniteDimensional ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
+/-- The pairing with the ground state of a chart is the `L²` pairing on `U`, in the coordinates
+of `(eᵢ)`, of the pullback of the form with the ground state. -/
+theorem groundStatePairing_eq_integral [MeasurableSpace V] [BorelSpace V] {U : Opens V}
+    (φ : U → M) (hφ : ContMDiff 𝓘(ℝ, V) I ∞ φ) (b : OrthonormalBasis ι ℝ V) (a : ι → ℝ) (t : ℝ)
+    (p : V) (α : SmoothForm I M ℝ k) :
+    groundStatePairing φ hφ b a t p α =
+      ∫ y : U, ∑ s, diagonalQuadraticWittenEigenform a t 0
+          (Finset.univ.filter fun i ↦ a i < 0) (b.toBasis.equivFunL ((y : V) - p)) s *
+        b.alternatingFormCoeffs k ((SmoothForm.mpullback φ hφ α).val y) s
+        ∂(volume.comap Subtype.val) :=
+  (rfl)
+
+omit [FiniteDimensional ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
+/-- The pairing with the ground state of a chart vanishes in a degree `k` other than the Morse
+index `#{i | aᵢ < 0}` of the model, in which the ground state lives. -/
+theorem groundStatePairing_eq_zero_of_card_ne [MeasurableSpace V] [BorelSpace V] {U : Opens V}
+    (φ : U → M) (hφ : ContMDiff 𝓘(ℝ, V) I ∞ φ) (b : OrthonormalBasis ι ℝ V) {a : ι → ℝ} (t : ℝ)
+    (p : V) (hk : (Finset.univ.filter fun i ↦ a i < 0).card ≠ k) (α : SmoothForm I M ℝ k) :
+    groundStatePairing φ hφ b a t p α = 0 := by
+  rw [groundStatePairing_eq_integral]
+  refine integral_eq_zero_of_ae (Eventually.of_forall fun y ↦ ?_)
+  refine Finset.sum_eq_zero fun s _ ↦ ?_
+  rw [diagonalQuadraticWittenEigenform_apply, Pi.smul_apply, smul_eq_mul]
+  by_cases hs : s = Finset.univ.filter fun i ↦ a i < 0
+  · rw [hs]
+    exact mul_eq_zero_of_right _ (b.alternatingFormCoeffs_apply_of_card_ne _ hk)
+  · rw [Pi.single_eq_of_ne hs, mul_zero, zero_mul]
+
+omit [FiniteDimensional ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 /-- The pairing with the ground state of a chart is homogeneous. -/
 theorem groundStatePairing_smul [MeasurableSpace V] [BorelSpace V] {U : Opens V} (φ : U → M)
     (hφ : ContMDiff 𝓘(ℝ, V) I ∞ φ) (b : OrthonormalBasis ι ℝ V) (a : ι → ℝ) (t : ℝ) (p : V)
     (r : ℝ) (α : SmoothForm I M ℝ k) :
     groundStatePairing φ hφ b a t p (r • α) = r * groundStatePairing φ hφ b a t p α := by
-  rw [groundStatePairing, groundStatePairing, ← integral_const_mul]
+  rw [groundStatePairing_eq_integral, groundStatePairing_eq_integral,
+    ← integral_const_mul]
   refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
   simp only [map_smul, SetLike.val_smul, Pi.smul_apply, Finset.mul_sum, mul_left_comm r]
   exact Finset.sum_congr rfl fun s _ ↦ congrArg _ (congrFun (LinearMap.map_smul _ _ _) s)
@@ -176,7 +210,8 @@ theorem groundStatePairing_add [MeasurableSpace V] [BorelSpace V] {U : Opens V} 
     (hβφ : _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) β.val ⊆ range φ) :
     groundStatePairing φ hφ b a t p (α + β) =
       groundStatePairing φ hφ b a t p α + groundStatePairing φ hφ b a t p β := by
-  rw [groundStatePairing, groundStatePairing, groundStatePairing,
+  rw [groundStatePairing_eq_integral, groundStatePairing_eq_integral,
+    groundStatePairing_eq_integral,
     ← integral_add (integrable_groundStatePairing_integrand hφ hφ' b hα hαφ)
       (integrable_groundStatePairing_integrand hφ hφ' b hβ hβφ)]
   refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
@@ -221,7 +256,7 @@ theorem two_mul_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian_of_
   -- supported in `U` and orthogonal to the ground state.
   obtain ⟨β, hβ, hβU, hβγ⟩ := compactlySupportedForms.exists_mpullback_subtypeVal_eq_mpullback
     hφ.contMDiff hφ' ((mem_compactlySupportedForms I).2 hαc) hαφ
-  rw [groundStatePairing, ← hβγ] at horth
+  rw [groundStatePairing_eq_integral, ← hβγ] at horth
   replace horth := (b.integral_comap_sum_mul_alternatingFormCoeffs_mpullback_subtypeVal
     (μ := volume) (fun x ↦ diagonalQuadraticWittenEigenform a t 0
       (Finset.univ.filter fun i ↦ a i < 0) (b.toBasis.equivFunL (x - p))) hβU).symm.trans horth
@@ -286,17 +321,8 @@ theorem two_mul_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian
       integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
         ((wittenLaplacian o f t hkl α).val x) (α.val x) • riemannianVolumeForm o x) := by
   borelize V
-  refine hφ.two_mul_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian_of_orthogonal hφ'
-    o oV ho b hf ht hc hkl hαc hαφ ?_
-  rw [groundStatePairing]
-  refine integral_eq_zero_of_ae (Eventually.of_forall fun y ↦ ?_)
-  -- The ground state lives in the degree of the Morse index, in which `α` has no component.
-  refine Finset.sum_eq_zero fun s _ ↦ ?_
-  rw [diagonalQuadraticWittenEigenform_apply, Pi.smul_apply, smul_eq_mul]
-  by_cases hs : s = Finset.univ.filter fun i ↦ a i < 0
-  · rw [hs]
-    exact mul_eq_zero_of_right _ (b.alternatingFormCoeffs_apply_of_card_ne _ hk)
-  · rw [Pi.single_eq_of_ne hs, mul_zero, zero_mul]
+  exact hφ.two_mul_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian_of_orthogonal hφ'
+    o oV ho b hf ht hc hkl hαc hαφ (groundStatePairing_eq_zero_of_card_ne _ _ b t p hk α)
 
 end IsLocalRiemannianIsometry
 
