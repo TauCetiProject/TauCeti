@@ -249,7 +249,7 @@ theorem grsCode_le_euclideanDual (ha : Function.Injective a) (hv : ∀ i, v i �
     · simp
     have hpk := (natDegree_lt_iff_degree_lt hp0).2 (mem_degreeLT.1 hp)
     have hrk := (natDegree_lt_iff_degree_lt hr0).2 (mem_degreeLT.1 hr)
-    exact mul_mem_degreeLT_of_natDegree_le (k := k - 1) (by omega) (by omega)
+    exact mul_mem_degreeLT_of_natDegree_le (k := k - 1) (by omega)
       (by rwa [show Fintype.card ι - 1 - (k - 1) = Fintype.card ι - k by omega])
   -- By Lagrange interpolation at the `n` distinct points, its coefficient of `X ^ (n - 1)`, which
   -- is `0`, is the dot product of the two words.
