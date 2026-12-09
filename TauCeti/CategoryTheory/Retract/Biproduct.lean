@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import Mathlib.CategoryTheory.Retract
+import TauCeti.CategoryTheory.Retract.Basic
 
 /-!
 # Composition of retracts of arrows via binary biproducts
@@ -34,12 +35,6 @@ namespace Retract
 variable {Q : D} {B B' : C} [HasBinaryBiproduct B B']
   (r₁ : Retract Q (F.obj B)) (r₂ : Retract Q (F.obj B'))
 
-omit [Preadditive C] in
-private theorem preimage_comp_preimage {A₁ A₂ A₃ : C}
-    (s₁ : Retract Q (F.obj A₁)) (s₂ : Retract Q (F.obj A₂)) (s₃ : Retract Q (F.obj A₃)) :
-    F.preimage (s₁.r ≫ s₂.i) ≫ F.preimage (s₂.r ≫ s₃.i) = F.preimage (s₁.r ≫ s₃.i) :=
-  F.map_injective (by simp)
-
 private noncomputable def biprodSwap : B ⊞ B' ⟶ B ⊞ B' :=
   biprod.desc
     (biprod.lift (𝟙 B - F.preimage (r₁.r ≫ r₁.i)) (F.preimage (r₁.r ≫ r₂.i)))
@@ -47,7 +42,7 @@ private noncomputable def biprodSwap : B ⊞ B' ⟶ B ⊞ B' :=
 
 private theorem biprodSwap_comp_self :
     biprodSwap r₁ r₂ ≫ biprodSwap r₁ r₂ = 𝟙 (B ⊞ B') := by
-  ext <;> simp [biprodSwap, Preadditive.comp_sub, Preadditive.sub_comp, preimage_comp_preimage]
+  ext <;> simp [biprodSwap, Preadditive.comp_sub, Preadditive.sub_comp]
 
 /-- Given retractions of `Q` onto `F.obj B` and `F.obj B'` for a fully faithful functor `F` out of
 a preadditive category, the involution of `B ⊞ B'` exchanging the two copies of `Q`. -/
