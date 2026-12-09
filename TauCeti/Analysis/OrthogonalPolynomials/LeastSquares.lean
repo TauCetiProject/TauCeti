@@ -117,14 +117,15 @@ theorem eq_monic_of_pairing_eq (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x
 
 /-! ## Least squares -/
 
-/-- **Parseval's identity for a finite combination.** For square-integrable polynomials
-that are pairwise orthogonal on `s`, `∫ (∑ k ∈ s, c_k p_k)² dμ = ∑ k ∈ s, c_k² h_k`. -/
-theorem integral_sq_sum_mul_eval {s : Finset ℕ}
-    (hint : ∀ k ∈ s, MemLp (fun x ↦ (p k).eval x) 2 μ)
-    (hp : Set.Pairwise ↑s fun i j ↦ pairing μ (p i) (p j) = 0) (c : ℕ → ℝ) :
+/-- **Parseval's identity for a finite combination.** For polynomials pairwise orthogonal
+on `s` whose weighted terms `c_k p_k` are square integrable,
+`∫ (∑ k ∈ s, c_k p_k)² dμ = ∑ k ∈ s, c_k² h_k`. -/
+theorem integral_sq_sum_mul_eval {s : Finset ℕ} (c : ℕ → ℝ)
+    (hint : ∀ k ∈ s, MemLp (fun x ↦ c k * (p k).eval x) 2 μ)
+    (hp : Set.Pairwise ↑s fun i j ↦ pairing μ (p i) (p j) = 0) :
     ∫ x, (∑ k ∈ s, c k * (p k).eval x) ^ 2 ∂μ = ∑ k ∈ s, c k ^ 2 * normSq μ p k := by
   rw [TauCeti.integral_sq_sum_of_pairwise_integral_mul_eq_zero
-    (fun k hk ↦ (hint k hk).const_mul (c k)) (fun i hi j hj hij ↦ by
+    hint (fun i hi j hj hij ↦ by
       simp_rw [mul_mul_mul_comm, integral_const_mul, ← pairing_def, hp hi hj hij, mul_zero])]
   simp_rw [mul_pow, integral_const_mul, normSq_def, pairing_def, sq]
 
@@ -150,16 +151,9 @@ theorem sum_normSq_mul_sq_le_integral_sq {s : Finset ℕ}
     · simp [h0]
     · field_simp
   have hS := memLp_finsetSum s fun k _ ↦ hmem k
-  have hparseval := TauCeti.integral_sq_sum_of_pairwise_integral_mul_eq_zero
-    (X := fun k x ↦ c k * (p k).eval x) (s := s) (fun k (_ : k ∈ s) ↦ hmem k)
-    (fun i hi j hj hij ↦ by
-      have horth : pairing μ (C (c i) * p i) (C (c j) * p j) = 0 := by
-        rw [pairing_C_mul_left, pairing_C_mul_right, hp hi hj hij, mul_zero, mul_zero]
-      simpa only [pairing_def, eval_mul, eval_C] using horth)
   have hnorm : ∫ x, (∑ k ∈ s, c k * (p k).eval x) ^ 2 ∂μ =
       ∑ k ∈ s, normSq μ p k * c k ^ 2 := by
-    simp_rw [mul_pow, integral_const_mul] at hparseval
-    simpa only [normSq_def, pairing_def, sq, mul_comm] using hparseval
+    simpa only [mul_comm] using integral_sq_sum_mul_eval c (fun k _ ↦ hmem k) hp
   have hcross : ∫ x, f x * (∑ k ∈ s, c k * (p k).eval x) ∂μ =
       ∑ k ∈ s, normSq μ p k * c k ^ 2 := by
     simp_rw [Finset.mul_sum, mul_left_comm (f _)]
@@ -168,17 +162,11 @@ theorem sum_normSq_mul_sq_le_integral_sq {s : Finset ℕ}
         hf.integrable_mul (hmem k)
       simpa only [mul_left_comm] using hi]
     simp_rw [integral_const_mul, hc]
-  have hex (x : ℝ) : (f x - ∑ k ∈ s, c k * (p k).eval x) ^ 2 =
-      f x ^ 2 + (∑ k ∈ s, c k * (p k).eval x) ^ 2 -
-        2 * (f x * ∑ k ∈ s, c k * (p k).eval x) := by ring
   have hnonneg := integral_nonneg (μ := μ) fun x ↦
-    sq_nonneg (f x - ∑ k ∈ s, c k * (p k).eval x)
-  simp_rw [hex] at hnonneg
-  have h12 : Integrable (fun x ↦ f x ^ 2 + (∑ k ∈ s, c k * (p k).eval x) ^ 2) μ :=
-    hf.integrable_sq.add hS.integrable_sq
-  have h3 : Integrable (fun x ↦ f x * ∑ k ∈ s, c k * (p k).eval x) μ := hf.integrable_mul hS
-  rw [integral_sub h12 (h3.const_mul 2), integral_add hf.integrable_sq hS.integrable_sq,
-    integral_const_mul, hnorm, hcross] at hnonneg
+    sq_nonneg (f x + -(∑ k ∈ s, c k * (p k).eval x))
+  have hex := hf.integral_add_sq hS.neg
+  simp only [Pi.neg_apply, neg_sq, mul_neg, integral_neg, hnorm, hcross] at hex
+  rw [hex] at hnonneg
   linarith
 
 /-- The residual of the partial sum is orthogonal to each member `p k`, `k ≤ n`, of the
@@ -270,17 +258,10 @@ theorem integral_sq_sub_eval_eq_add (hint : ∀ n : ℕ, Integrable (fun x : ℝ
   have hsq : MemLp (fun x ↦ s.eval x - q.eval x) 2 μ :=
     (memLp_eval hint (p := 2) ENNReal.ofNat_ne_top s).sub
       (memLp_eval hint (p := 2) ENNReal.ofNat_ne_top q)
-  have h12 : Integrable (fun x ↦ (f x - s.eval x) ^ 2 + (s.eval x - q.eval x) ^ 2) μ :=
-    hfs.integrable_sq.add hsq.integrable_sq
-  have h3 : Integrable (fun x ↦ (f x - s.eval x) * (s - q).eval x) μ :=
-    hfs.integrable_mul (memLp_eval hint (p := 2) ENNReal.ofNat_ne_top (s - q))
-  have hex (x : ℝ) : (f x - q.eval x) ^ 2 = (f x - s.eval x) ^ 2 + (s.eval x - q.eval x) ^ 2 +
-      2 * ((f x - s.eval x) * (s - q).eval x) := by
-    rw [eval_sub]
-    ring
-  simp_rw [hex]
-  rw [integral_add h12 (h3.const_mul 2), integral_add hfs.integrable_sq hsq.integrable_sq,
-    integral_const_mul, hcross, mul_zero, add_zero]
+  have h := hfs.integral_add_sq hsq
+  simp only [sub_add_sub_cancel] at h
+  simp only [eval_sub] at hcross
+  rwa [hcross, mul_zero, add_zero] at h
 
 /-- **Least squares.** For a measure with finite moments, an orthogonal system `p` and a
 measurable function `f`, the partial sum `S_n f = ∑_{k ≤ n} ((∫ f p_k dμ) / h_k) p_k`
