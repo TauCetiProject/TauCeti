@@ -14,12 +14,13 @@ import TauCeti.Analysis.Complex.SlitPlane
 /-!
 # The factor `1 + t m` for real `t`
 
-For real `t` and complex `m` off the real axis, `1 + t m` does not vanish, and the kernel
+For real `t` and complex `m` off the real axis, `1 + t m` lies in the slit plane
+(`TauCeti.one_add_ofReal_mul_mem_slitPlane`), so it does not vanish, and the kernel
 `t / (1 + t m)` is bounded by `|Im m|⁻¹`, with imaginary part `-Im m |t / (1 + t m)|²`. These are
 the kernels of Silverstein's equation for the companion transform of a population covariance
 spectrum. Also `|Im m| ≤ |m| |1 + t m|`, which bounds the kernel in terms of `t` and `m`:
 `|Im m| |t / (1 + t m)| ≤ |m| |t|`, and `|t / (1 + t m)| ≤ |t| + t² / s` when `s |m|² ≤ Im m`
-for some `s > 0`.
+for some `s > 0`. In that region also `|m| ≤ s⁻¹`.
 -/
 
 public section
@@ -28,15 +29,11 @@ open Complex
 
 namespace Complex
 
-/-- For real `t` and `m` off the real axis, `1 + t m ≠ 0`. -/
-theorem one_add_ofReal_mul_ne_zero {m : ℂ} (hm : m.im ≠ 0) (t : ℝ) : 1 + (t : ℂ) * m ≠ 0 :=
-  slitPlane_ne_zero (TauCeti.one_add_ofReal_mul_mem_slitPlane hm t)
-
 /-- For real `t` and `m` off the real axis, `|t / (1 + t m)| ≤ |Im m|⁻¹`. -/
 theorem norm_ofReal_div_one_add_ofReal_mul_le {m : ℂ} (hm : m.im ≠ 0) (t : ℝ) :
     ‖(t : ℂ) / (1 + t * m)‖ ≤ |m.im|⁻¹ := by
-  rw [norm_div, Complex.norm_real, Real.norm_eq_abs,
-    div_le_iff₀ (norm_pos_iff.2 (one_add_ofReal_mul_ne_zero hm t))]
+  rw [norm_div, Complex.norm_real, Real.norm_eq_abs, div_le_iff₀ (norm_pos_iff.2
+    (slitPlane_ne_zero (TauCeti.one_add_ofReal_mul_mem_slitPlane hm t)))]
   have h₁ : |t| * |m.im| ≤ ‖1 + (t : ℂ) * m‖ := by
     rw [← abs_mul]
     simpa using abs_im_le_norm (1 + (t : ℂ) * m)
@@ -75,6 +72,12 @@ theorem abs_im_mul_norm_ofReal_div_one_add_ofReal_mul_le (m : ℂ) (t : ℝ) :
         exact abs_im_le_norm_mul_norm_one_add_ofReal_mul m t
     _ = ‖m‖ * |t| * ‖1 + (t : ℂ) * m‖ := by ring
 
+/-- If `s |m|² ≤ Im m` for some `s > 0`, then `|m| ≤ s⁻¹`. -/
+theorem norm_le_inv_of_mul_sq_norm_le_im {m : ℂ} {s : ℝ} (hs : 0 < s) (hP : s * ‖m‖ ^ 2 ≤ m.im) :
+    ‖m‖ ≤ s⁻¹ := by
+  rw [← one_div, le_div_iff₀ hs]
+  nlinarith [im_le_norm m, norm_nonneg m]
+
 /-- If `s |m|² ≤ Im m` for some `s > 0`, then `|t / (1 + t m)| ≤ |t| + t² / s` for real `t`. -/
 theorem norm_ofReal_div_one_add_ofReal_mul_le_abs_add {m : ℂ} {s : ℝ} (hs : 0 < s)
     (hP : s * ‖m‖ ^ 2 ≤ m.im) (t : ℝ) :
@@ -83,7 +86,7 @@ theorem norm_ofReal_div_one_add_ofReal_mul_le_abs_add {m : ℂ} {s : ℝ} (hs : 
   · rw [mul_zero, add_zero, div_one, Complex.norm_real, Real.norm_eq_abs]
     exact le_add_of_nonneg_right (by positivity)
   have hm : 0 < m.im := (mul_pos hs (pow_pos (norm_pos_iff.2 hm0) 2)).trans_le hP
-  have hd := one_add_ofReal_mul_ne_zero hm.ne' t
+  have hd := slitPlane_ne_zero (TauCeti.one_add_ofReal_mul_mem_slitPlane hm.ne' t)
   have hsplit : (t : ℂ) / (1 + t * m) = t - t * (t * m / (1 + t * m)) := by
     field_simp
     ring
