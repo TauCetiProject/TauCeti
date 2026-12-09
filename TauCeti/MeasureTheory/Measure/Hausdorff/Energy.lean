@@ -236,10 +236,11 @@ private lemma setLIntegral_ball_edist_rpow_le {x : X} {C : ℝ≥0∞} (hC : C �
           rw [setLIntegral_one, ← ENNReal.ofReal_rpow_of_pos hr]
           exact h r hr hr1) ht hts one_pos
     _ = C * 2 ^ t * (1 - 2 ^ (t - s))⁻¹ := by
-        rw [Real.one_rpow, mul_one, ENNReal.ofReal_div_of_pos (sub_pos.2
-          (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (by linarith))),
-          ENNReal.ofReal_sub _ (by positivity), ENNReal.ofReal_one, h2, h2, div_eq_mul_inv,
-          mul_assoc]
+        have hpos : (0 : ℝ) < 1 - 2 ^ (t - s) :=
+          sub_pos.2 (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (by linarith))
+        simp [div_eq_mul_inv, ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ 2 ^ t),
+          ENNReal.ofReal_inv_of_pos hpos,
+          ENNReal.ofReal_sub _ (by positivity : (0 : ℝ) ≤ 2 ^ (t - s)), h2, mul_assoc]
 
 /-- **Potential bound from a power bound on small balls.** If `t ≥ 0` and
 `μ (closedBall x r) ≤ C * r ^ s` for `0 < r ≤ 1`, then the `t`-potential of `μ` at `x` is at most
