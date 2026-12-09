@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import TauCeti.NumberTheory.Padics.Basic
 import Mathlib.Analysis.Normed.Algebra.Ultra
+import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
@@ -30,7 +31,24 @@ namespace PowerSeries
 
 section Seminormed
 
-variable {K : Type*} [SeminormedCommRing K] [NormMulClass K] [IsUltrametricDist K]
+variable {K : Type*} [SeminormedCommRing K]
+
+variable [IsUltrametricDist K] in
+/-- In degree `n ≥ m`, subtracting the dilation by `π` from multiplication by `c` scales the
+coefficient norm by at most `‖π‖ ^ m` when `‖π‖ ≤ 1` and `‖c‖ ≤ ‖π‖ ^ m`. -/
+theorem norm_coeff_smul_sub_rescale_le (g : K⟦X⟧) {c π : K} {m n : ℕ}
+    (hc : ‖c‖ ≤ ‖π‖ ^ m) (hπ : ‖π‖ ≤ 1) (hmn : m ≤ n) :
+    ‖coeff n (c • g - rescale π g)‖ ≤ ‖π‖ ^ m * ‖coeff n g‖ := by
+  simp only [map_sub, coeff_smul, coeff_rescale, smul_eq_mul]
+  refine (IsUltrametricDist.norm_sub_le_max _ _).trans (max_le ?_ ?_)
+  · exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right hc (norm_nonneg _))
+  · calc
+      ‖π ^ n * coeff n g‖ ≤ ‖π‖ ^ n * ‖coeff n g‖ := by
+        simpa only [mul_comm] using TauCeti.norm_mul_pow_le (coeff n g) π n
+      _ ≤ _ := mul_le_mul_of_nonneg_right
+        (pow_le_pow_of_le_one (norm_nonneg _) hπ hmn) (norm_nonneg _)
+
+variable [NormMulClass K] [IsUltrametricDist K]
 
 /-- The `n+2` coefficient of a scalar-minus-dilation difference is bounded by `‖π‖` times
 the norm of the second derivative's `n` coefficient, provided `‖c‖ ≤ ‖π‖ ^ 2` and the product
@@ -40,22 +58,14 @@ theorem norm_coeff_add_two_smul_sub_rescale_le (g : K⟦X⟧) {c π : K} {n : �
     ‖coeff (n + 2) (c • g - rescale π g)‖ ≤ ‖π‖ * ‖coeff n (derivative (derivative g))‖ := by
   have hπ : ‖π‖ ≤ 1 := hden.trans <| TauCeti.norm_le_one_of_normOneClass fun _ ↦
     IsUltrametricDist.norm_natCast_le_one K _
-  have hfactor : ‖c - π ^ (n + 2)‖ ≤ ‖π‖ ^ 2 := by
-    rw [sub_eq_add_neg]
-    refine (IsUltrametricDist.norm_add_le_max _ _).trans (max_le hc ?_)
-    rw [norm_neg]
-    exact (norm_pow_le' π (by omega)).trans (pow_le_pow_of_le_one (norm_nonneg _) hπ (by omega))
   have hcoeff : coeff n (derivative (derivative g)) =
       (((n + 1) * (n + 2) : ℕ) : K) * coeff (n + 2) g := by
     simp only [coeff_derivative, Nat.add_assoc, Nat.reduceAdd]
     push_cast
     ring
-  rw [map_sub, coeff_smul, coeff_rescale, smul_eq_mul, ← sub_mul, norm_mul, hcoeff, norm_mul]
-  calc
-    _ ≤ ‖π‖ ^ 2 * ‖coeff (n + 2) g‖ := mul_le_mul_of_nonneg_right hfactor (norm_nonneg _)
-    _ ≤ _ := by
-      rw [pow_two, mul_assoc]
-      gcongr
+  refine (g.norm_coeff_smul_sub_rescale_le hc hπ (by omega)).trans ?_
+  rw [hcoeff, norm_mul, pow_two, mul_assoc]
+  gcongr
 
 end Seminormed
 
@@ -97,13 +107,10 @@ theorem norm_coeff_prime_smul_sub_rescale_le (g : K⟦X⟧) (hg : X ^ 2 ∣ g) {
   · simp [coeff_rescale, X_pow_dvd_iff.mp hg n hn₂]
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 2 := ⟨n - 2, by omega⟩
   rcases k.eq_zero_or_pos with rfl | hk
-  · have hb : ‖(p : K) - π ^ 2‖ ≤ ‖π‖ ^ 2 := by
-      rw [sub_eq_add_neg]
-      refine (IsUltrametricDist.norm_add_le_max _ _).trans (max_le hπ.ge ?_)
-      rw [norm_neg, norm_pow]
-    simp only [zero_add, map_sub, coeff_smul, coeff_rescale, smul_eq_mul, ← sub_mul, norm_mul]
-    exact (mul_le_mul_of_nonneg_right hb (norm_nonneg _)).trans (by
-      simpa [pow_two, mul_assoc] using mul_le_mul_of_nonneg_left (h₂ hn) (norm_nonneg π))
+  · have hb := g.norm_coeff_smul_sub_rescale_le hπ.ge hπ₁ (le_refl 2)
+    simpa only [zero_add, Nat.cast_smul_eq_nsmul] using hb.trans (by
+      simpa only [pow_two, mul_assoc, mul_one] using
+        mul_le_mul_of_nonneg_left (h₂ hn) (norm_nonneg π))
   refine (g.norm_coeff_add_two_smul_sub_rescale_le hπ.ge ?_).trans
     (mul_le_of_le_one_right (norm_nonneg _) (hD k hk hn))
   rw [TauCeti.norm_natCast_eq_norm_padic (p := p), Nat.cast_mul, norm_mul,

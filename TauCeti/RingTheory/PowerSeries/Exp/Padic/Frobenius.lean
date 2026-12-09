@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.PowerSeries.Exp.Padic.Integrality
 import Mathlib.Analysis.Normed.Algebra.Ultra
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.RingTheory.PowerSeries.Cubic.Basic
+import TauCeti.RingTheory.PowerSeries.DilationEstimate
 import TauCeti.RingTheory.PowerSeries.GaussNorm.Substitution
 import TauCeti.RingTheory.PowerSeries.Log.Basic
 import TauCeti.RingTheory.PowerSeries.Order
@@ -20,11 +21,12 @@ import TauCeti.RingTheory.PowerSeries.Substitution
 
 For an integral coordinate of order `d` with leading coefficient of norm one, a bound on the
 Taylor coefficients of a polynomial in that coordinate through `d` times the polynomial's degree
-bounds the coefficients of the polynomial itself. On the normalized cubic, if
-`exp(q g(z) - g(πz))` has the assumed polynomial formula and `g` satisfies the stated coefficient
-bounds, this gives divisibility in the formal parameter `y` for both `exp(q g(z) - g(πz)) - 1`
-and `q g(z) - g(πz)`. The intended application is `g = -log θ`, when the exponential is
-`θ(πz) / θ(z)^q`.
+bounds the coefficients of the polynomial itself. On the normalized cubic, the coordinate `x`
+has order two, so `2 * P.natDegree < q` puts the leading degree of each power of `x` in `P(x)`
+below `q`. When `exp(q g(z) - g(πz)) = P(x)` and the stated norm bounds hold, the coefficient
+checks below degree `q` give divisibility in the formal parameter `y` for both
+`exp(q g(z) - g(πz)) - 1` and `q g(z) - g(πz)`. The intended application is `g = -log θ`,
+when the exponential is `θ(πz) / θ(z)^q`.
 
 The theta application follows `New.CMLattice.exists_rescale_theta_eq_pow_mul_one_add_smul`
 and `New.CMLattice.exists_negLogTheta_frobenius_congruence` in
@@ -100,11 +102,12 @@ theorem exists_subst_exp_eq_one_add_smul_subst_of_eq_aeval_subst
   exact ⟨H, H', hH, hH', hE, (smul_inv_smul₀ hπ0 G).symm.trans
     (congrArg (fun a : K⟦X⟧ ↦ π • a) heq)⟩
 
-/-- On the normalized cubic `y² + axy = x³ + x`, suppose `g` has zero constant and
-linear terms and satisfies the stated coefficient bounds. Given the polynomial formula
-for `exp(q g(z) - g(πz))`, its difference from `1` and its formal logarithm are both
-`π` times integral series in `y`. The intended application is `g = -log θ`, when the
-exponential is `θ(πz) / θ(z)^q`. -/
+/-- On the normalized cubic `y² + axy = x³ + x`, let `y` have zero constant term,
+linear coefficient of norm one, and integral coefficients below degree `q`.
+Suppose `g` has zero constant and linear terms and the stated norm bounds hold.
+If `exp(q g(z) - g(πz)) = P(x)` with `2 * P.natDegree < q`, the exponential minus `1`
+and its formal logarithm are both `π` times integral series in `y`.
+The intended application is `g = -log θ`, when the exponential is `θ(πz) / θ(z)^q`. -/
 theorem exists_subst_exp_frobenius_congruence_of_cubic
     {π a : K} (hπ : ‖π‖ ≤ (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹))
     {q : ℕ} (hq : ‖(q : K)‖ ≤ ‖π‖ ^ 2)
@@ -146,19 +149,10 @@ theorem exists_subst_exp_frobenius_congruence_of_cubic
     rcases i with _ | _ | i
     · simp [coeff_zero_eq_constantCoeff_apply, constantCoeff_rescale, hg0]
     · simp [coeff_rescale, hg1]
-    have hcoeff : coeff (i + 2) (q • g - rescale π g) =
-        ((q : K) - π ^ (i + 2)) * coeff (i + 2) g := by
-      simp [coeff_rescale, nsmul_eq_mul, sub_mul]
-    have hpow : ‖π‖ ^ (i + 2) ≤ ‖π‖ ^ 2 :=
-      pow_le_pow_of_le_one (norm_nonneg _) hπ1 (by omega)
-    have hdiff : ‖(q : K) - π ^ (i + 2)‖ ≤ ‖π‖ ^ 2 := by
-      rw [sub_eq_add_neg]
-      exact (IsUltrametricDist.norm_add_le_max _ _).trans (max_le hq (by simpa using hpow))
-    rw [hcoeff, norm_mul]
-    calc
-      _ ≤ ‖π‖ ^ 2 * ‖coeff (i + 2) g‖ := mul_le_mul_of_nonneg_right hdiff (norm_nonneg _)
-      _ = ‖π‖ * (‖π‖ * ‖coeff (i + 2) g‖) := by ring
-      _ ≤ ‖π‖ := mul_le_of_le_one_right (norm_nonneg _) (hg _ (by omega) hi)
+    have hb := g.norm_coeff_smul_sub_rescale_le hq hπ1 (by omega : 2 ≤ i + 2)
+    simpa only [Nat.cast_smul_eq_nsmul] using hb.trans (by
+      simpa only [pow_two, mul_assoc] using mul_le_of_le_one_right (norm_nonneg π)
+        (hg (i + 2) (by omega) hi))
   · calc
       _ = Polynomial.aeval x P := h
       _ = Polynomial.aeval ((substAlgHom hys) x₀) P := by
