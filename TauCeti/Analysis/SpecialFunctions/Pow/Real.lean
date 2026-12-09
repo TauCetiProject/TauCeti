@@ -103,6 +103,8 @@ On a seminormed group, the truncated cusp `x ↦ min (‖x‖ ^ a) 1` is bounded
 
 A positive real raised to a finitely supported sum of exponents is the product of the powers:
 `a ^ (∑ᶠ i, f i) = ∏ᶠ i, a ^ f i`, the `finsum` form of `Real.rpow_sum_of_pos`.
+Likewise a real power of a finitely supported product of nonnegative reals is the product of the
+powers: `(∏ᶠ i, f i) ^ r = ∏ᶠ i, f i ^ r`.
 
 An exponential upper bound on a nonnegative base passes to its nonnegative real powers: if
 `0 ≤ A ≤ e^{-t}` and `0 ≤ c`, then `A ^ c ≤ e^{-c t}`. This is how a bound `|q| ≤ e^{-t}` on a
@@ -204,6 +206,8 @@ with the corresponding integral of `q`-th powers.
   `a`, `C`, `I` and `0 < q`.
 * `Real.exists_le_mul_rpow_lt_of_neg`: for `0 < ε` and `p < 0`, arbitrarily large `R'` satisfy
   `M * R' ^ p < ε`.
+* `Real.exists_pos_mul_rpow_lt`: for `0 < ε` and a nonzero exponent `δ`, some `r > 0` satisfies
+  `K * r ^ δ < ε`.
 * `Real.rpow_sub_mul_mul_rpow_mul`: `x ^ ((s - a) t) x ^ (a t) = x ^ (s t)` for `0 < x`.
 * `Real.rpow_sub_pow_mul_rpow_mul_natCast`: `(x ^ (s - a)) ^ n x ^ (a n) = x ^ (s n)` for
   `0 < x`.
@@ -214,6 +218,8 @@ with the corresponding integral of `q`-th powers.
   exponents have finite multiplicative support.
 * `Real.rpow_finsum_of_pos`: `a ^ (∑ᶠ i, f i) = ∏ᶠ i, a ^ f i` for `0 < a` and finitely supported
   `f`.
+* `Real.finprod_rpow`: `(∏ᶠ i, f i) ^ r = ∏ᶠ i, f i ^ r` for nonnegative `f` with finite
+  multiplicative support.
 * `Real.le_sqrt_mul_rpow_sub_one_of_sq_le`: `x ≤ √B * d ^ (β - 1)` when
   `d ^ 2 * x ^ 2 ≤ B * d ^ (2 * β)` with `d > 0`, the step turning a mean-value bound on `d ^ 2 *
   x ^ 2` into a pointwise power bound on `x`.
@@ -679,6 +685,18 @@ theorem exists_le_mul_rpow_lt_of_neg {M ε p : ℝ} (R : ℝ) (hε : 0 < ε) (hp
   simp only [neg_neg] at h
   exact ((Filter.eventually_ge_atTop R).and (h.eventually_lt_const hε)).exists
 
+/-- For every `K`, every `ε > 0` and every nonzero exponent `δ`, some `r > 0` has
+`K * r ^ δ < ε`: small `r` when `δ > 0`, large `r` when `δ < 0`. -/
+theorem exists_pos_mul_rpow_lt (K : ℝ) {ε δ : ℝ} (hε : 0 < ε) (hδ : δ ≠ 0) :
+    ∃ r, 0 < r ∧ K * r ^ δ < ε := by
+  rcases le_or_gt K 0 with hK | hK
+  · exact ⟨1, one_pos, by rw [one_rpow, mul_one]; linarith⟩
+  -- For `K > 0`, the radius `r = (ε / (2 K)) ^ δ⁻¹` has `K * r ^ δ = ε / 2`.
+  refine ⟨(ε / (2 * K)) ^ δ⁻¹, by positivity, ?_⟩
+  rw [rpow_inv_rpow (by positivity) hδ]
+  field_simp
+  linarith
+
 /-- If `0 < R' ≤ T`, `x ≤ T` and `S + 1 ≤ 0`, then `T ^ S * x ≤ R' ^ (S + 1)`: the bound
 `T ^ S * x ≤ T ^ (S + 1)` followed by antitonicity of `r ↦ r ^ (S + 1)` for a nonpositive
 exponent. -/
@@ -908,6 +926,15 @@ theorem Real.rpow_finsum_of_pos {α : Type*} {a : ℝ} (ha : 0 < a) {f : α → 
     (hf : f.HasFiniteSupport) : a ^ (∑ᶠ i, f i) = ∏ᶠ i, a ^ f i := by
   rw [finsum_eq_sum f hf, finprod_eq_prod_of_mulSupport_subset _ (s := hf.toFinset)
     fun i hi ↦ hf.mem_toFinset.mpr fun h ↦ hi (by simp [h]), Real.rpow_sum_of_pos ha]
+
+/-- A real power of a finitely supported product of nonnegative reals is the product of the
+powers, the real-exponent form of `finprod_pow`. -/
+theorem Real.finprod_rpow {α : Type*} {f : α → ℝ} (hf : f.HasFiniteMulSupport)
+    (h0 : ∀ i, 0 ≤ f i) (r : ℝ) : (∏ᶠ i, f i) ^ r = ∏ᶠ i, f i ^ r := by
+  rw [finprod_eq_prod_of_mulSupport_subset _ hf.coe_toFinset.ge,
+    finprod_eq_prod_of_mulSupport_subset _ (s := hf.toFinset)
+      fun i hi ↦ hf.mem_toFinset.mpr fun h ↦ hi (by simp [h]),
+    Real.finsetProd_rpow _ _ fun i _ ↦ h0 i]
 
 /-- Raising a finitely supported product of natural powers `∏ᵢ cᵢ ^ μᵢ` of nonnegative reals to a
 real exponent `a` raises each base `cᵢ` to `a`. -/
