@@ -42,7 +42,7 @@ namespace OrientedCell
 /-- A relative interior point of a cell in a finite complex admits arbitrarily
 small transverse simplex tests isolating it from every other cell of the same
 codimension. The intersection lies in the relative interior of the test itself. -/
-theorem exists_isolating_transverse_test (σ : OrientedCell h k)
+theorem exists_small_isolating_transverse_simplex (σ : OrientedCell h k)
     (C : FinitePolyhedralComplex h) (hσ : σ.carrier ∈ C.cells)
     {p : V} (hp : p ∈ intrinsicInterior ℝ σ.carrier) {ε : ℝ} (hε : 0 < ε) :
     ∃ s : Affine.Simplex ℝ V k,
@@ -163,7 +163,7 @@ theorem intersectionPairing_eq_sum_sub_reverse (v : Fin (k + 1) → V) :
 
 /-- At each codimension-`k` cell there are arbitrarily small tests on which the pairing
 is the signed coefficient of that cell, up to the test's orientation sign. -/
-theorem exists_intersectionPairing_eq_signedCoeff_or_neg (Q : C.cellsOfCodimension k)
+theorem exists_intersectionPairing_eq_sub_reverse_or_neg (Q : C.cellsOfCodimension k)
     {p : V} (hp : p ∈ intrinsicInterior ℝ (Q : Set V)) {ε : ℝ} (hε : 0 < ε) :
     ∃ s : Affine.Simplex ℝ V k,
       convexHull ℝ (range s.points) ⊆ Metric.ball p ε ∧
@@ -174,7 +174,7 @@ theorem exists_intersectionPairing_eq_signedCoeff_or_neg (Q : C.cellsOfCodimensi
           -(f (σ Q) - f (σ Q).reverse)) := by
   classical
   have hQC := (mem_cellsOfCodimension.mp Q.property).1
-  obtain ⟨s, htrans, hball, hmeet, hother⟩ := (σ Q).exists_isolating_transverse_test C
+  obtain ⟨s, htrans, hball, hmeet, hother⟩ := (σ Q).exists_small_isolating_transverse_simplex C
     (by simpa only [hσ Q] using hQC) (by simpa only [hσ Q] using hp) hε
   have hdisj (P : C.cellsOfCodimension k) (hne : P ≠ Q) :
       Disjoint (convexHull ℝ (range s.points)) (σ P).carrier := by
@@ -256,7 +256,7 @@ theorem ofFinsupp_eq_iff_intersectionPairing_eq (g : OrientedCell h k →₀ E)
     have hQC := (mem_cellsOfCodimension.mp Q.property).1
     obtain ⟨p, hp⟩ := (C.nonempty Q hQC).intrinsicInterior (C.isConvexPolyhedron hQC).convex
     obtain ⟨s, hb, ht, hvalue⟩ :=
-      exists_intersectionPairing_eq_signedCoeff_or_neg (R := R) C σ hσ (f - g) hfg Q hp hε
+      exists_intersectionPairing_eq_sub_reverse_or_neg (R := R) C σ hσ (f - g) hfg Q hp hε
     have he := htest p s hb (fun τ hτ => ht τ (hf τ hτ)) (fun τ hτ => ht τ (hg τ hτ))
     have hz : OrientedCell.intersectionPairing (R := R) s.points (f - g) = 0 := by
       rw [map_sub, sub_eq_zero, he]
