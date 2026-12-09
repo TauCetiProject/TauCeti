@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.RandomizedSmoothing.HalfSpace
 public import TauCeti.Probability.RandomizedSmoothing.MonteCarlo
 
 /-!
@@ -14,8 +15,11 @@ With no samples the hit count and the Clopper–Pearson bound are `0`, so nothin
 For a constant classifier every sample is a hit, the bound is `α ^ (1 / N)`, and the certificate
 is true. At level `α = 0` the bound is `0`, so the failure event is empty. A constant selection
 rule reduces the selection stage to a fixed class, and with an empty selection sample every rule
-is constant. With one sample at level `3 / 4` the radius is at most `σ Φ⁻¹ (3 / 4)`, and at level
-`1 / 2` no radius is returned.
+is constant. The selection sample must be independent of the estimation sample: reading the class
+off the single estimation sample of a half-space classifier at a point of its boundary, where both
+classes have probability `1 / 2`, returns the radius `σ Φ⁻¹ (3 / 4)` at level `3 / 4` on every
+sample, so the failure event has probability `1 > 3 / 4`. With one sample at level `3 / 4` the
+radius is at most `σ Φ⁻¹ (3 / 4)`, and at level `1 / 2` no radius is returned.
 -/
 
 public section
@@ -23,6 +27,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Set
+open scoped RealInnerProductSpace
 open TauCeti.Probability TauCeti.Probability.RandomizedSmoothing
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
@@ -77,6 +82,37 @@ example {k N₀ N : ℕ} (σ : ℝ) (C : E → Fin k) (x : E) (A : Fin k) (α : 
 /- With an empty selection sample `N₀ = 0`, every selection rule is constant. -/
 example {k : ℕ} (s : (Fin 0 → E) → Fin k) (ω₀ ω₀' : Fin 0 → E) : s ω₀ = s ω₀' := by
   rw [Subsingleton.elim ω₀ ω₀']
+
+/- Independence of the two samples is needed. Take one sample at level `3 / 4`, a two-class
+half-space classifier with `x` on its boundary, and the class `C (x + σ • ω 0)` read off the
+estimation sample. Then `K = 1` and the bound is `3 / 4` on every sample, while both classes have
+probability `1 / 2` at `x`, so the failure event has probability `1 > 3 / 4`. -/
+example {u : E} (hu : ‖u‖ = 1) {σ : ℝ} (hσ : 0 < σ) (x : E) :
+    (∀ ω : Fin 1 → E,
+      hitCount σ (halfSpaceClassifier u ⟪x, u⟫ 0 1) x
+        (halfSpaceClassifier u ⟪x, u⟫ (0 : Fin 2) 1 (x + σ • ω 0)) ω = 1 ∧
+      cpLower (3 / 4) 1 (hitCount σ (halfSpaceClassifier u ⟪x, u⟫ 0 1) x
+        (halfSpaceClassifier u ⟪x, u⟫ (0 : Fin 2) 1 (x + σ • ω 0)) ω) = 3 / 4) ∧
+    classProb σ (halfSpaceClassifier u ⟪x, u⟫ 0 1) (0 : Fin 2) x = 1 / 2 ∧
+    classProb σ (halfSpaceClassifier u ⟪x, u⟫ 0 1) (1 : Fin 2) x = 1 / 2 ∧
+    (Measure.pi fun _ : Fin 1 => stdGaussian E).real
+      {ω | ω ∈ certifyFailure σ (halfSpaceClassifier u ⟪x, u⟫ (0 : Fin 2) 1) x
+        (halfSpaceClassifier u ⟪x, u⟫ 0 1 (x + σ • ω 0)) (3 / 4) 1} = 1 := by
+  have hA : classProb σ (halfSpaceClassifier u ⟪x, u⟫ 0 1) (0 : Fin 2) x = 1 / 2 := by
+    rw [classProb_halfSpaceClassifier_left hu hσ.ne' (by decide), sub_self, zero_div,
+      cdf_gaussianReal_self 0 one_ne_zero]
+  have hB : classProb σ (halfSpaceClassifier u ⟪x, u⟫ 0 1) (1 : Fin 2) x = 1 / 2 := by
+    rw [classProb_halfSpaceClassifier_right hu hσ.ne' (by decide), sub_self, zero_div,
+      cdf_gaussianReal_self 0 one_ne_zero]
+  have hK : ∀ ω : Fin 1 → E, hitCount σ (halfSpaceClassifier u ⟪x, u⟫ 0 1) x
+      (halfSpaceClassifier u ⟪x, u⟫ (0 : Fin 2) 1 (x + σ • ω 0)) ω = 1 := fun ω =>
+    le_antisymm (hitCount_le ..) (hitCount_pos σ _ x ω 0)
+  -- Neither class is strictly the most probable: each is matched by the other one.
+  refine ⟨fun ω => ⟨hK ω, ?_⟩, hA, hB, measureReal_certifyFailure_apply_zero hσ
+    ⟨by norm_num, by norm_num⟩ (Fin.forall_fin_two.2
+      ⟨⟨1, by decide, (hA.trans hB.symm).le⟩, ⟨0, by decide, (hB.trans hA.symm).le⟩⟩)⟩
+  rw [hK, cpLower_self (by norm_num) (by norm_num) le_rfl]
+  norm_num
 
 /- With one sample at level `3 / 4`, every returned radius is at most `σ Φ⁻¹ (3 / 4)`. -/
 example {k : ℕ} {σ : ℝ} (hσ : 0 ≤ σ) (C : E → Fin k) (x : E) (A : Fin k) (ω : Fin 1 → E)
