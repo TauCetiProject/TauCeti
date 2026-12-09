@@ -13,7 +13,7 @@ import Mathlib.Analysis.Real.Sqrt
 import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Algebra.Polynomial.Eval.OneSided
 import TauCeti.Analysis.Polynomial.RealRoots.Quadratic
-import Mathlib.RingTheory.Polynomial.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import TauCeti.Topology.Algebra.Polynomial.Order
 
 /-!
@@ -119,9 +119,7 @@ theorem IsHomogeneous.exists_eq_sq_add_sq_of_nonneg {f : MvPolynomial (Fin 2) �
     ∃ a b : MvPolynomial (Fin 2) ℝ, a.IsHomogeneous d ∧ b.IsHomogeneous d ∧ f = a ^ 2 + b ^ 2 := by
   set p : Polynomial ℝ := MvPolynomial.aeval ![Polynomial.X, 1] f with hp
   have hfp : p.homogenize (2 * d) = f := Polynomial.homogenize_eq_of_isHomogeneous hf hp.symm
-  have hdeg : p.natDegree ≤ 2 * d := by
-    simpa using MvPolynomial.aeval_natDegree_le f hf.totalDegree_le ![Polynomial.X, 1] (n := 1)
-      (fun i ↦ by fin_cases i <;> simp)
+  have hdeg : p.natDegree ≤ 2 * d := hf.natDegree_aeval_X_one_le
   have hpnn (t : ℝ) : 0 ≤ p.eval t := by
     simpa [← hfp, Polynomial.eval_homogenize hdeg] using hnn ![t, 1]
   obtain ⟨a, b, hab, ha, hb⟩ := Polynomial.exists_eq_sq_add_sq_of_nonneg hpnn
