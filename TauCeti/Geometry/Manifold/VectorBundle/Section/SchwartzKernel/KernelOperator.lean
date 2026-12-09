@@ -68,7 +68,10 @@ The construction and its API follow the Euclidean operator with a Schwartz kerne
 `Distribution.kernelOperator`, with `Distribution.continuous_kernelOperator_apply`,
 `Distribution.continuous_kernelOperator`, `LinearMap.existsUnique_kernelOperator_eq`,
 `LinearMap.exists_kernelOperator_eq_iff`, `ContinuousLinearMap.existsUnique_kernelOperator_eq` and
-`Distribution.kernelOperatorEquiv`.
+`Distribution.kernelOperatorEquiv`. The proof of continuity for compact convergence follows the
+operator with a kernel on the tests of `V ⊠ W`,
+`ContinuousLinearMap.continuous_comp_externalTensorRightCLM` and
+`ContinuousLinearMap.externalTensorKernelOperator`.
 
 ## References
 
@@ -213,14 +216,17 @@ theorem continuous_sectionKernelOperator
   -- The bilinear map `(s, φ) ↦ K (φ ⊗ s)` is continuous in each variable, and the bundle tests of
   -- `W` are barrelled, so it is continuous in `s` for uniform convergence on bounded sets of `φ`,
   -- which is finer than compact convergence.
+  let e := ContinuousLinearMap.toUniformConvergenceCLM (RingHom.id ℝ) ℝ
+    {S : Set (DualDensityTest I M F V) | IsCompact S}
   let B : BundleTest J G W →ₗ[ℝ] DualDensityTest I M F V →L[ℝ] ℝ :=
-    { toFun s := (ContinuousLinearMap.toUniformConvergenceCLM _ ℝ _).symm K ∘L
-        dualDensityProdRightCLM s
-      map_add' s s' := by ext φ; simp [dualDensityProd_add]
-      map_smul' c s := by ext φ; simp [dualDensityProd_smul] }
+    e.symm.toLinearMap ∘ₗ sectionKernelOperator K
   have hB : Continuous B := LinearMap.continuous_of_barrelledSpace B fun φ ↦
-    (continuous_sectionKernelOperator_apply K φ).congr fun s ↦ by simp [B]
-  exact (ContinuousLinearMap.toUniformConvergenceCLM_continuous _ ℝ {S | IsCompact S}
+    (continuous_sectionKernelOperator_apply K φ).congr fun s ↦ by simp [B, e]
+  -- `sectionKernelOperator K` is `B` followed by the identity `e` into compact convergence.
+  have hKB : ⇑(sectionKernelOperator (G := G) (W := W) K) = e ∘ B :=
+    funext fun s ↦ (e.apply_symm_apply _).symm
+  rw [hKB]
+  exact (ContinuousLinearMap.toUniformConvergenceCLM_continuous _ ℝ _
     fun _ hS ↦ IsCompact.isVonNBounded ℝ hS).comp hB
 
 /-- The operator with Schwartz kernel `K`, `s ↦ (φ ↦ K (φ ⊗ s))`, as a continuous linear map from
