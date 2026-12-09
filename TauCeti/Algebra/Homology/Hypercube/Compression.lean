@@ -455,8 +455,10 @@ def sliceComp (v : ι → ℕ) (p : Finset {b // b ≠ a} → ι → ℕ)
       (fun S ↦ cubeVertex (update v a (v a + (n + 1))) (S.map (Embedding.subtype _)))
       fun S ↦ (cubeVertex_update_insert_map_subtype v (v a + n) S).symm)
 
-/-- **The components of the composite of the slice maps across `n + 1` layers** are the composites
-`D_{u_n, q T} ∘ ⋯ ∘ D_{u_1, u_2} ∘ D_{p S, u_1}` of the arrows of `H` across these layers. -/
+/-- **The components of the composite of the slice maps across `n + 1` layers** are the sums, over
+the chains `p S ≤ u_1 ≤ ⋯ ≤ u_n ≤ q T` crossing one layer in direction `a` at each step, of the
+composites `D_{u_n, q T} ∘ ⋯ ∘ D_{u_1, u_2} ∘ D_{p S, u_1}` of the arrows of `H`
+(`TauCeti.ChainHyperbox.compositeArrow`). -/
 @[simp]
 theorem arrow_sliceComp (v : ι → ℕ) (p : Finset {b // b ≠ a} → ι → ℕ)
     (hp : ∀ S, p S = cubeVertex v (S.map (Embedding.subtype _))) (n : ℕ)
