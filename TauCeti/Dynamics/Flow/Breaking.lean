@@ -35,6 +35,9 @@ negative gradient flow they follow from the absence of other critical points in 
   the `u n`, taken at times tending to `+∞`, converge to a point of `W^u(x)` at distance `r`
   from `x`.
 * `Flow.exists_tendsto_mem_stableSet_of_tendsto_mem_unstableSet`: the time-reversed statement.
+* `Flow.frequently_dist_le_or_exists_tendsto_mem_unstableSet`: orbit segments of lengths tending
+  to `+∞`, starting at the `u n`, either end in the closed ball of radius `r` about `x`, or leave
+  it before their ends, at exit points accumulating at a point of `W^u(x)` at distance `r`.
 * `Flow.exists_mem_closure_inter_unstableSet_of_mem_closure_inter_stableSet` and
   `Flow.exists_mem_closure_inter_stableSet_of_mem_closure_inter_unstableSet`: the closure of an
   invariant set disjoint from `W^s(x)` (respectively `W^u(x)`) that meets `W^s(x)` (respectively
@@ -70,43 +73,15 @@ private theorem eventually_forall_Icc_dist_lt {y : α} (hy : y ∈ stableSet φ 
     (φ.continuous continuous_snd continuous_fst).continuousAt
   exact hcont.tendsto (isOpen_ball.mem_nhds (mem_ball.2 (hfix.trans_lt hr)))
 
-/-- One step of the construction: for every `k`, some `u n` with `n ≥ k` enters the ball of radius
-`r` about `x` at a time `s ≥ 0` and, at least `k` units of time later, reaches its boundary for the
-first time. -/
-private theorem exists_exit (hr : 0 < r)
-    (hfwd : ∀ w, (∀ t, 0 ≤ t → φ t w ∈ closedBall x r) → w ∈ stableSet φ x)
-    {y : α} (hy : y ∈ stableSet φ x) {u : ℕ → α} (hu : Tendsto u atTop (𝓝 y))
-    (hux : ∃ᶠ n in atTop, u n ∉ stableSet φ x) (k : ℕ) :
-    ∃ n, k ≤ n ∧ ∃ s t : ℝ, 0 ≤ s ∧ s + k ≤ t ∧ dist (φ t (u n)) x = r ∧
-      ∀ τ ∈ Icc s t, dist (φ τ (u n)) x ≤ r := by
-  -- An open neighbourhood `U` of `x` all of whose points stay in the open ball for time `k`.
-  obtain ⟨U, hUV, hUo, hxU⟩ := _root_.mem_nhds_iff.1
-    (eventually_forall_Icc_dist_lt hy hr k)
-  -- The orbit of `y` enters `U` at some time `s ≥ 0`, and so do the orbits of nearby `u n`.
-  obtain ⟨s, hsU, hs0⟩ :=
-    (((mem_stableSet.1 hy).eventually (hUo.mem_nhds hxU)).and (eventually_ge_atTop 0)).exists
-  have hev : ∀ᶠ n in atTop, φ s (u n) ∈ U :=
-    ((φ.continuous_toFun s).tendsto y).comp hu |>.eventually (hUo.mem_nhds hsU)
-  obtain ⟨n, hkn, hns, hnU⟩ := (hux.and_eventually hev).forall_exists_of_atTop k
-  set g : ℝ → ℝ := fun τ ↦ dist (φ τ (u n)) x with hgdef
-  have hg : Continuous g := (φ.continuous continuous_id continuous_const).dist continuous_const
-  have hshift (τ : ℝ) : g (τ + s) = dist (φ τ (φ s (u n))) x := by
-    simp only [hgdef, φ.map_add]
-  -- Between times `s` and `s + k` the orbit of `u n` stays in the open ball.
-  have hin : ∀ τ ∈ Icc s (s + k), g τ < r := fun τ hτ ↦ by
-    have := hUV hnU (τ - s) ⟨sub_nonneg.2 hτ.1, by linarith [hτ.2]⟩
-    rwa [← hshift, sub_add_cancel] at this
-  -- It is not trapped in the closed ball forever, since `u n` is not in the stable set.
-  obtain ⟨τ₀, hτ₀, hτ₀r⟩ : ∃ τ₀, 0 ≤ τ₀ ∧ r < g (τ₀ + s) := by
-    by_contra! htrap
-    refine hns ?_
-    have hmem := hfwd (φ s (u n)) fun τ hτ ↦ by
-      rw [mem_closedBall, ← hshift]
-      exact htrap τ hτ
-    exact (apply_mem_stableSet_iff φ s).1 hmem
-  -- The exit time `t` is the first time after `s` at which the orbit reaches distance `r`.
-  set A : Set ℝ := {τ ∈ Icc s (τ₀ + s) | r ≤ g τ}
-  have hAne : A.Nonempty := ⟨τ₀ + s, ⟨by linarith, le_rfl⟩, hτ₀r.le⟩
+/-- **The first exit time.** If a continuous function `g` stays below `r` on `[s, s + k]` and
+exceeds `r` at a time `b ≥ s`, then it first reaches `r` after `s` at a time `t ∈ [s + k, b]`, and
+it is at most `r` on `[s, t]`. -/
+private theorem exists_first_eq {g : ℝ → ℝ} (hg : Continuous g) {s b : ℝ} {k : ℕ}
+    (hin : ∀ τ ∈ Icc s (s + k), g τ < r) (hsb : s ≤ b) (hbr : r < g b) :
+    ∃ t, s + k ≤ t ∧ t ≤ b ∧ g t = r ∧ ∀ τ ∈ Icc s t, g τ ≤ r := by
+  -- The exit time `t` is the first time after `s` at which `g` reaches `r`.
+  set A : Set ℝ := {τ ∈ Icc s b | r ≤ g τ}
+  have hAne : A.Nonempty := ⟨b, ⟨hsb, le_rfl⟩, hbr.le⟩
   have hAbdd : BddBelow A := ⟨s, fun τ hτ ↦ hτ.1.1⟩
   have htA : sInf A ∈ A :=
     (isClosed_Icc.inter (isClosed_le continuous_const hg)).csInf_mem hAne hAbdd
@@ -124,10 +99,88 @@ private theorem exists_exit (hr : 0 < r)
       exact right_mem_Icc.2 hst.le
     simpa only [closure_Iic, mem_Iic] using
       map_mem_closure hg hcl fun τ hτ ↦ mem_Iic.2 (hbefore τ hτ).le
-  refine ⟨n, hkn, s, t, hs0, le_csInf hAne fun τ hτ ↦ ?_, le_antisymm hgt htA.2,
+  refine ⟨t, le_csInf hAne fun τ hτ ↦ ?_, htA.1.2, le_antisymm hgt htA.2,
     fun τ hτ ↦ (eq_or_lt_of_le hτ.2).elim (fun h ↦ h ▸ hgt) fun h ↦ (hbefore τ ⟨hτ.1, h⟩).le⟩
   by_contra! hlt
   exact (not_le.2 (hin τ ⟨hτ.1.1, hlt.le⟩)) hτ.2
+
+/-- The orbits of points close to `x`, for an orbit `y` converging to `x`, stay in the open ball of
+radius `r` about `x` for the time `k`, after the time `s` at which the orbit of `y` comes close to
+`x`. -/
+private theorem exists_forall_Icc_dist_lt {y : α} (hy : y ∈ stableSet φ x) (hr : 0 < r)
+    {u : ℕ → α} (hu : Tendsto u atTop (𝓝 y)) (k : ℕ) :
+    ∃ s : ℝ, 0 ≤ s ∧ ∀ᶠ n in atTop, ∀ τ ∈ Icc s (s + k), dist (φ τ (u n)) x < r := by
+  -- An open neighbourhood `U` of `x` all of whose points stay in the open ball for time `k`.
+  obtain ⟨U, hUV, hUo, hxU⟩ := _root_.mem_nhds_iff.1
+    (eventually_forall_Icc_dist_lt hy hr k)
+  -- The orbit of `y` enters `U` at some time `s ≥ 0`, and so do the orbits of nearby `u n`.
+  obtain ⟨s, hsU, hs0⟩ :=
+    (((mem_stableSet.1 hy).eventually (hUo.mem_nhds hxU)).and (eventually_ge_atTop 0)).exists
+  refine ⟨s, hs0, ?_⟩
+  filter_upwards [((φ.continuous_toFun s).tendsto y).comp hu |>.eventually (hUo.mem_nhds hsU)]
+    with n hnU τ hτ
+  have := hUV hnU (τ - s) ⟨sub_nonneg.2 hτ.1, by linarith [hτ.2]⟩
+  rwa [Function.comp_apply, ← φ.map_add, sub_add_cancel] at this
+
+/-- One step of the construction: for every `k`, some `u n` with `n ≥ k` enters the ball of radius
+`r` about `x` at a time `s ≥ 0` and, at least `k` units of time later, reaches its boundary for the
+first time. -/
+private theorem exists_exit (hr : 0 < r)
+    (hfwd : ∀ w, (∀ t, 0 ≤ t → φ t w ∈ closedBall x r) → w ∈ stableSet φ x)
+    {y : α} (hy : y ∈ stableSet φ x) {u : ℕ → α} (hu : Tendsto u atTop (𝓝 y))
+    (hux : ∃ᶠ n in atTop, u n ∉ stableSet φ x) (k : ℕ) :
+    ∃ n, k ≤ n ∧ ∃ s t : ℝ, 0 ≤ s ∧ s + k ≤ t ∧ dist (φ t (u n)) x = r ∧
+      ∀ τ ∈ Icc s t, dist (φ τ (u n)) x ≤ r := by
+  obtain ⟨s, hs0, hev⟩ := exists_forall_Icc_dist_lt hy hr hu k
+  obtain ⟨n, hkn, hns, hin⟩ := (hux.and_eventually hev).forall_exists_of_atTop k
+  have hg : Continuous fun τ ↦ dist (φ τ (u n)) x :=
+    (φ.continuous continuous_id continuous_const).dist continuous_const
+  -- The orbit of `u n` is not trapped in the closed ball forever, since `u n` is not in the
+  -- stable set.
+  obtain ⟨τ₀, hτ₀, hτ₀r⟩ : ∃ τ₀, 0 ≤ τ₀ ∧ r < dist (φ (τ₀ + s) (u n)) x := by
+    by_contra! htrap
+    refine hns ?_
+    have hmem := hfwd (φ s (u n)) fun τ hτ ↦ by
+      rw [mem_closedBall, ← φ.map_add]
+      exact htrap τ hτ
+    exact (apply_mem_stableSet_iff φ s).1 hmem
+  obtain ⟨t, hst, -, hdist, hball⟩ := exists_first_eq hg hin (by linarith) hτ₀r
+  exact ⟨n, hkn, s, t, hs0, hst, hdist, hball⟩
+
+/-- One step of the construction for orbit segments: if the endpoints `φ (T n) (u n)` eventually
+lie outside the closed ball of radius `r` about `x`, then for every `k` some `u n` with `n ≥ k`
+enters the ball at a time `s ≥ 0` and, at least `k` units of time later but not after `T n`,
+reaches its boundary for the first time. -/
+private theorem exists_exit_le (hr : 0 < r) {y : α} (hy : y ∈ stableSet φ x) {u : ℕ → α}
+    (hu : Tendsto u atTop (𝓝 y)) {T : ℕ → ℝ} (hT : Tendsto T atTop atTop)
+    (hout : ∀ᶠ n in atTop, r < dist (φ (T n) (u n)) x) (k : ℕ) :
+    ∃ n, k ≤ n ∧ ∃ s t : ℝ, 0 ≤ s ∧ s + k ≤ t ∧ t ≤ T n ∧ dist (φ t (u n)) x = r ∧
+      ∀ τ ∈ Icc s t, dist (φ τ (u n)) x ≤ r := by
+  obtain ⟨s, hs0, hev⟩ := exists_forall_Icc_dist_lt hy hr hu k
+  obtain ⟨N, hN⟩ := (hev.and (hout.and (hT.eventually_ge_atTop s))).exists_forall_of_atTop
+  set n := max k N
+  obtain ⟨hin, hTn, hsT⟩ := hN n (le_max_right _ _)
+  have hg : Continuous fun τ ↦ dist (φ τ (u n)) x :=
+    (φ.continuous continuous_id continuous_const).dist continuous_const
+  obtain ⟨t, hst, htT, hdist, hball⟩ := exists_first_eq hg hin hsT hTn
+  exact ⟨n, le_max_left _ _, s, t, hs0, hst, htT, hdist, hball⟩
+
+/-- The exit points of orbits that stay in the closed ball of radius `r` about `x` for longer and
+longer before exiting accumulate only on the unstable set of `x`: the backward orbit of a limit is a
+limit of pieces of orbits lying in the closed ball. -/
+private theorem mem_unstableSet_of_tendsto
+    (hbwd : ∀ w, (∀ t, t ≤ 0 → φ t w ∈ closedBall x r) → w ∈ unstableSet φ x)
+    {v : ℕ → α} {s t : ℕ → ℝ} (hst : ∀ k, s k + k ≤ t k)
+    (hball : ∀ k, ∀ τ ∈ Icc (s k) (t k), dist (φ τ (v k)) x ≤ r) {ψ : ℕ → ℕ}
+    (hψ : StrictMono ψ) {z : α} (hlim : Tendsto (fun k ↦ φ (t (ψ k)) (v (ψ k))) atTop (𝓝 z)) :
+    z ∈ unstableSet φ x := by
+  refine hbwd z fun τ hτ ↦ ?_
+  have hτlim : Tendsto (fun k ↦ φ (τ + t (ψ k)) (v (ψ k))) atTop (𝓝 (φ τ z)) := by
+    simpa only [Function.comp_def, φ.map_add] using ((φ.continuous_toFun τ).tendsto z).comp hlim
+  refine isClosed_closedBall.mem_of_tendsto hτlim ?_
+  filter_upwards [eventually_ge_atTop ⌈-τ⌉₊] with k hk
+  have hkτ : -τ ≤ ψ k := (Nat.le_ceil _).trans (Nat.cast_le.2 (hk.trans (hψ.id_le k)))
+  exact mem_closedBall.2 (hball _ _ ⟨by linarith [hst (ψ k)], by linarith⟩)
 
 /-- **Orbits break between stable and unstable sets.** Let `r > 0` have a compact sphere about
 `x`. Assume that every forward orbit trapped in `closedBall x r` converges to `x` in forward
@@ -153,17 +206,10 @@ theorem exists_tendsto_mem_unstableSet_of_tendsto_mem_stableSet (hr : 0 < r)
     hcompact.tendsto_subseq (x := fun k ↦ φ (t k) (u (n k)))
       fun k ↦ mem_sphere.2 (hdist k)
   have htk (k : ℕ) : (k : ℝ) ≤ t k := by linarith [hs0 k, hst k]
-  refine ⟨z, hbwd z fun τ hτ ↦ ?_, mem_sphere.1 hz, n ∘ ψ, t ∘ ψ,
+  exact ⟨z, mem_unstableSet_of_tendsto hbwd hst hball hψ hlim, mem_sphere.1 hz, n ∘ ψ, t ∘ ψ,
     tendsto_atTop_mono (fun k ↦ (hψ.id_le k).trans (hkn _)) tendsto_id,
     tendsto_atTop_mono (fun k ↦ (Nat.cast_le.2 (hψ.id_le k)).trans (htk _))
       tendsto_natCast_atTop_atTop, hlim⟩
-  -- The backward orbit of `z` is a limit of pieces of orbits lying in the closed ball.
-  have hτlim : Tendsto (fun k ↦ φ (τ + t (ψ k)) (u (n (ψ k)))) atTop (𝓝 (φ τ z)) := by
-    simpa only [Function.comp_def, φ.map_add] using ((φ.continuous_toFun τ).tendsto z).comp hlim
-  refine isClosed_closedBall.mem_of_tendsto hτlim ?_
-  filter_upwards [eventually_ge_atTop ⌈-τ⌉₊] with k hk
-  have hkτ : -τ ≤ ψ k := (Nat.le_ceil _).trans (Nat.cast_le.2 (hk.trans (hψ.id_le k)))
-  exact mem_closedBall.2 (hball _ _ ⟨by linarith [hst (ψ k)], by linarith⟩)
 
 /-- **Orbits break between unstable and stable sets.** The time reversal of
 `Flow.exists_tendsto_mem_unstableSet_of_tendsto_mem_stableSet`: if points `u n`, frequently
@@ -191,6 +237,40 @@ theorem exists_tendsto_mem_stableSet_of_tendsto_mem_unstableSet (hr : 0 < r)
   rw [unstableSet_reverse] at hz
   exact ⟨z, hz, hzr, n, fun k ↦ -t k, hn, tendsto_neg_atTop_atBot.comp ht,
     by simpa only [_root_.Flow.reverse_apply] using hlim⟩
+
+/-- **Long orbit segments break at their initial rest point.** Let `r > 0` have a compact sphere
+about `x`, and assume that every backward orbit trapped in `closedBall x r` converges to `x` in
+backward time. Let points `u n` converge to a point `y` of the stable set of `x`, and let times
+`T n` tend to `+∞`. Then either the endpoints `φ (T n) (u n)` of the orbit segments frequently lie
+in `closedBall x r`, or the segments leave the ball before their ends: along indices `n k → ∞`
+and times `t k → +∞` with `t k ≤ T (n k)`, the points `φ (t k) (u (n k))` converge to a point `z`
+of the unstable set of `x` at distance `r` from `x`.
+
+Unlike `Flow.exists_tendsto_mem_unstableSet_of_tendsto_mem_stableSet`, the points `u n` may lie
+on the stable set of `x`, and no forward trapping is assumed: the orbit segments are cut off at
+the times `T n`, so the exit points need not exist, and when they do they come before the ends. -/
+theorem frequently_dist_le_or_exists_tendsto_mem_unstableSet (hr : 0 < r)
+    (hcompact : IsCompact (sphere x r))
+    (hbwd : ∀ w, (∀ t, t ≤ 0 → φ t w ∈ closedBall x r) → w ∈ unstableSet φ x)
+    {y : α} (hy : y ∈ stableSet φ x) {u : ℕ → α} (hu : Tendsto u atTop (𝓝 y))
+    {T : ℕ → ℝ} (hT : Tendsto T atTop atTop) :
+    (∃ᶠ n in atTop, dist (φ (T n) (u n)) x ≤ r) ∨
+      ∃ z ∈ unstableSet φ x, dist z x = r ∧ ∃ (n : ℕ → ℕ) (t : ℕ → ℝ),
+        Tendsto n atTop atTop ∧ Tendsto t atTop atTop ∧ (∀ k, t k ≤ T (n k)) ∧
+          Tendsto (fun k ↦ φ (t k) (u (n k))) atTop (𝓝 z) := by
+  refine or_iff_not_imp_left.2 fun hin ↦ ?_
+  have hout : ∀ᶠ n in atTop, r < dist (φ (T n) (u n)) x := by
+    simpa only [not_frequently, not_le] using hin
+  choose n hkn s t hs0 hst htT hdist hball using exists_exit_le hr hy hu hT hout
+  -- The exit points lie on the compact sphere, so a subsequence of them converges.
+  obtain ⟨z, hz, ψ, hψ, hlim⟩ :=
+    hcompact.tendsto_subseq (x := fun k ↦ φ (t k) (u (n k)))
+      fun k ↦ mem_sphere.2 (hdist k)
+  have htk (k : ℕ) : (k : ℝ) ≤ t k := by linarith [hs0 k, hst k]
+  exact ⟨z, mem_unstableSet_of_tendsto hbwd hst hball hψ hlim, mem_sphere.1 hz, n ∘ ψ, t ∘ ψ,
+    tendsto_atTop_mono (fun k ↦ (hψ.id_le k).trans (hkn _)) tendsto_id,
+    tendsto_atTop_mono (fun k ↦ (Nat.cast_le.2 (hψ.id_le k)).trans (htk _))
+      tendsto_natCast_atTop_atTop, fun k ↦ htT (ψ k), hlim⟩
 
 /-- **The closure of an invariant set continues from a stable to an unstable set.** If an invariant
 set `S` is disjoint from the stable set of `x` but its closure meets that stable set, then its
