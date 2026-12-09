@@ -9,8 +9,7 @@ public import Mathlib.FieldTheory.Separable
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
-public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Decomposition
-import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Basic
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Basic
 
 /-!
 # Taylor–Wiles data for a rank-two residual Galois representation
@@ -39,9 +38,10 @@ For `N ≠ 0` the congruence forces `v ∤ p` (`TaylorWilesDatum.natCast_notMem`
 vacuous, and the remaining conditions say that `Q` consists of places outside `S`, unramified in
 `ρbar`, with a chosen one of two distinct Frobenius eigenvalues in `k`.
 
-The Frobenius condition is imposed at every arithmetic Frobenius lift at every prime above `v`.
-The characteristic polynomial of `ρbar σ` is the same for all of them, since `ρbar` is unramified
-at `v`; that reduction to a single lift is not proved here.
+The Frobenius condition is imposed at every arithmetic Frobenius lift at every prime above `v`,
+that is, at every element of `TauCeti.GaloisRep.frobeniusSet {v}`. The characteristic polynomial
+of `ρbar σ` is the same for all of them, since `ρbar` is unramified at `v`; that reduction to a
+single lift is not proved here.
 
 ## Main definitions
 
@@ -92,8 +92,9 @@ outside `S`, and for each `v ∈ places` an element `eigenvalue v` of `k`, such 
 
 * the residue ring of `v` has `Nv ≡ 1 (mod p ^ N)` elements;
 * `ρbar` is unramified at `v`;
-* for every arithmetic Frobenius `σ ∈ G_F` at a prime above `v`, the matrix `ρbar σ` has two
-  distinct eigenvalues in `k`, one of which is `eigenvalue v`.
+* for every arithmetic Frobenius `σ ∈ G_F` at a prime above `v`, that is, every
+  `σ ∈ frobeniusSet {v}`, the matrix `ρbar σ` has two distinct eigenvalues in `k`, one of which is
+  `eigenvalue v`.
 
 The function `eigenvalue` is defined at every finite place and is `0` outside `places`, so that
 two data with the same places and the same selected eigenvalues are equal. -/
@@ -119,10 +120,8 @@ structure TaylorWilesDatum (ρbar : Field.absoluteGaloisGroup F →* GL (Fin 2) 
     (hQ : Q.IsMaximal) (hQv : Q.under (𝓞 F) = v.asIdeal) : inertiaGroup F Q ≤ ρbar.ker
   /-- At an arithmetic Frobenius `σ` at a prime above a Taylor–Wiles place `v`, the matrix
   `ρbar σ` has two distinct eigenvalues in `k`, one of which is the selected one. -/
-  exists_charpoly_apply_eq {v : HeightOneSpectrum (𝓞 F)}
-    {Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))} {σ : Field.absoluteGaloisGroup F}
-    (hv : v ∈ places) (hQ : Q.IsMaximal) (hQv : Q.under (𝓞 F) = v.asIdeal)
-    (hσ : IsArithFrobAtIntegralPrime σ Q) :
+  exists_charpoly_apply_eq {v : HeightOneSpectrum (𝓞 F)} {σ : Field.absoluteGaloisGroup F}
+    (hv : v ∈ places) (hσ : σ ∈ frobeniusSet {v}) :
     ∃ β, β ≠ eigenvalue v ∧
       (ρbar σ : Matrix (Fin 2) (Fin 2) k).charpoly = (X - C (eigenvalue v)) * (X - C β)
 
@@ -254,17 +253,15 @@ theorem pow_dvd_natCard_units (hv : v ∈ D.places) : p ^ N ∣ Nat.card (𝓞 F
 
 section Frobenius
 
-variable {D} {Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))}
-  {σ : Field.absoluteGaloisGroup F}
+variable {D} {σ : Field.absoluteGaloisGroup F}
 
 /-- At an arithmetic Frobenius `σ` at a prime above a Taylor–Wiles place `v`, the second
 eigenvalue of `ρbar σ` is `tr (ρbar σ) - α_v`. -/
-theorem charpoly_apply (hv : v ∈ D.places) (hQ : Q.IsMaximal) (hQv : Q.under (𝓞 F) = v.asIdeal)
-    (hσ : IsArithFrobAtIntegralPrime σ Q) :
+theorem charpoly_apply (hv : v ∈ D.places) (hσ : σ ∈ frobeniusSet {v}) :
     (ρbar σ : Matrix (Fin 2) (Fin 2) k).charpoly =
       (X - C (D.eigenvalue v)) *
         (X - C ((ρbar σ : Matrix (Fin 2) (Fin 2) k).trace - D.eigenvalue v)) := by
-  obtain ⟨β, -, h⟩ := D.exists_charpoly_apply_eq hv hQ hQv hσ
+  obtain ⟨β, -, h⟩ := D.exists_charpoly_apply_eq hv hσ
   have htr : (ρbar σ : Matrix (Fin 2) (Fin 2) k).trace = D.eigenvalue v + β := by
     rw [trace_eq_neg_charpoly_nextCoeff, h, (monic_X_sub_C _).nextCoeff_mul (monic_X_sub_C _),
       nextCoeff_X_sub_C, nextCoeff_X_sub_C]
@@ -273,50 +270,45 @@ theorem charpoly_apply (hv : v ∈ D.places) (hQ : Q.IsMaximal) (hQv : Q.under (
 
 /-- At an arithmetic Frobenius `σ` at a prime above a Taylor–Wiles place `v`, the two eigenvalues
 `α_v` and `tr (ρbar σ) - α_v` of `ρbar σ` are distinct. -/
-theorem trace_apply_sub_eigenvalue_ne (hv : v ∈ D.places) (hQ : Q.IsMaximal)
-    (hQv : Q.under (𝓞 F) = v.asIdeal) (hσ : IsArithFrobAtIntegralPrime σ Q) :
+theorem trace_apply_sub_eigenvalue_ne (hv : v ∈ D.places) (hσ : σ ∈ frobeniusSet {v}) :
     (ρbar σ : Matrix (Fin 2) (Fin 2) k).trace - D.eigenvalue v ≠ D.eigenvalue v := by
-  obtain ⟨β, hβ, h⟩ := D.exists_charpoly_apply_eq hv hQ hQv hσ
-  rw [charpoly_apply hv hQ hQv hσ] at h
+  obtain ⟨β, hβ, h⟩ := D.exists_charpoly_apply_eq hv hσ
+  rw [charpoly_apply hv hσ] at h
   rwa [C_injective (sub_right_injective (mul_left_cancel₀ (X_sub_C_ne_zero _) h))]
 
 /-- The selected eigenvalue at a Taylor–Wiles place `v` is a root of the characteristic polynomial
 of `ρbar σ` for every arithmetic Frobenius `σ` at a prime above `v`. -/
-theorem isRoot_charpoly_apply_eigenvalue (hv : v ∈ D.places) (hQ : Q.IsMaximal)
-    (hQv : Q.under (𝓞 F) = v.asIdeal) (hσ : IsArithFrobAtIntegralPrime σ Q) :
+theorem isRoot_charpoly_apply_eigenvalue (hv : v ∈ D.places) (hσ : σ ∈ frobeniusSet {v}) :
     (ρbar σ : Matrix (Fin 2) (Fin 2) k).charpoly.IsRoot (D.eigenvalue v) := by
-  rw [charpoly_apply hv hQ hQv hσ]
+  rw [charpoly_apply hv hσ]
   simp
 
 /-- The characteristic polynomial of `ρbar σ` is separable for every arithmetic Frobenius `σ` at a
 prime above a Taylor–Wiles place. -/
-theorem separable_charpoly_apply (hv : v ∈ D.places) (hQ : Q.IsMaximal)
-    (hQv : Q.under (𝓞 F) = v.asIdeal) (hσ : IsArithFrobAtIntegralPrime σ Q) :
+theorem separable_charpoly_apply (hv : v ∈ D.places) (hσ : σ ∈ frobeniusSet {v}) :
     (ρbar σ : Matrix (Fin 2) (Fin 2) k).charpoly.Separable := by
-  rw [charpoly_apply hv hQ hQv hσ]
+  rw [charpoly_apply hv hσ]
   exact separable_X_sub_C.mul separable_X_sub_C <| isCoprime_X_sub_C_of_isUnit_sub <|
-    (sub_ne_zero.2 (trace_apply_sub_eigenvalue_ne hv hQ hQv hσ).symm).isUnit
+    (sub_ne_zero.2 (trace_apply_sub_eigenvalue_ne hv hσ).symm).isUnit
 
 /-- The image of an arithmetic Frobenius at a prime above a Taylor–Wiles place is not a scalar
 matrix. -/
-theorem apply_ne_scalar (hv : v ∈ D.places) (hQ : Q.IsMaximal) (hQv : Q.under (𝓞 F) = v.asIdeal)
-    (hσ : IsArithFrobAtIntegralPrime σ Q) (c : k) :
+theorem apply_ne_scalar (hv : v ∈ D.places) (hσ : σ ∈ frobeniusSet {v}) (c : k) :
     (ρbar σ : Matrix (Fin 2) (Fin 2) k) ≠ scalar (Fin 2) c := by
   intro h
-  have hroot := isRoot_charpoly_apply_eigenvalue hv hQ hQv hσ
-  have hne := trace_apply_sub_eigenvalue_ne hv hQ hQv hσ
+  have hroot := isRoot_charpoly_apply_eigenvalue hv hσ
+  have hne := trace_apply_sub_eigenvalue_ne hv hσ
   rw [h] at hroot hne
   have hα : D.eigenvalue v = c := by
     simpa [scalar_apply, charpoly_diagonal, sub_eq_zero] using hroot
   exact hne (by simp [hα, scalar_apply, trace_diagonal, two_mul])
 
 /-- The selected eigenvalue at a Taylor–Wiles place `v` is nonzero, given an arithmetic Frobenius
-at a prime above `v`. -/
-theorem eigenvalue_ne_zero_of_isArithFrobAtIntegralPrime (hv : v ∈ D.places) (hQ : Q.IsMaximal)
-    (hQv : Q.under (𝓞 F) = v.asIdeal) (hσ : IsArithFrobAtIntegralPrime σ Q) :
+at a prime above `v`. Over a number field there is one: see `eigenvalue_ne_zero`. -/
+theorem eigenvalue_ne_zero_of_mem_frobeniusSet (hv : v ∈ D.places) (hσ : σ ∈ frobeniusSet {v}) :
     D.eigenvalue v ≠ 0 := by
   intro h0
-  have hroot := isRoot_charpoly_apply_eigenvalue hv hQ hQv hσ
+  have hroot := isRoot_charpoly_apply_eigenvalue hv hσ
   rw [h0, IsRoot.def, ← coeff_zero_eq_eval_zero] at hroot
   have hdet := det_eq_sign_charpoly_coeff (ρbar σ : Matrix (Fin 2) (Fin 2) k)
   rw [hroot, mul_zero] at hdet
@@ -331,7 +323,8 @@ theorem eigenvalue_ne_zero [NumberField F] (hv : v ∈ D.places) : D.eigenvalue 
   have := hQ.isPrime
   obtain ⟨σ, hσ⟩ := exists_isArithFrobAtIntegralPrime_of_ne_bot Q
     fun h ↦ v.ne_bot (by rw [← hQv, h, Ideal.under_bot])
-  exact eigenvalue_ne_zero_of_isArithFrobAtIntegralPrime hv hQ hQv hσ
+  exact eigenvalue_ne_zero_of_mem_frobeniusSet hv
+    (mem_frobeniusSet.2 ⟨v, Set.mem_singleton v, Q, hQ, hQv, hσ⟩)
 
 /-- Over a number field, the Taylor–Wiles places are the places at which the selected eigenvalue
 is nonzero. -/
@@ -355,8 +348,8 @@ def map (D : TaylorWilesDatum ρbar S p N) {K : Type*} [Field K] (f : k →+* K)
   inertiaGroup_le_ker hv hQ hQv :=
     (D.inertiaGroup_le_ker hv hQ hQv).trans
       ((ρbar.ker_le_comap _).trans_eq (MonoidHom.comap_ker _ ρbar))
-  exists_charpoly_apply_eq {_ _ σ} hv hQ hQv hσ := by
-    obtain ⟨β, hβ, h⟩ := D.exists_charpoly_apply_eq hv hQ hQv hσ
+  exists_charpoly_apply_eq {_ σ} hv hσ := by
+    obtain ⟨β, hβ, h⟩ := D.exists_charpoly_apply_eq hv hσ
     refine ⟨f β, fun e ↦ hβ (f.injective e), ?_⟩
     have hmap : ((GeneralLinearGroup.map f) (ρbar σ) : Matrix (Fin 2) (Fin 2) K) =
         (ρbar σ : Matrix (Fin 2) (Fin 2) k).map f := by
