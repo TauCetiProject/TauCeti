@@ -19,8 +19,9 @@ amounts in `[a, b]`, the size-weighted star discrepancy of their fractional part
 `1 + q * (b - a)`. The estimate allows points to cross an integer: strict cut counts are sums
 of differences of floors, and Hermite's identity evaluates the bounding sums.
 
-For an irrational rotation and a convergent denominator `qₖ`, the displacements all have the
-same sign and lie between zero and the convergent error `qₖ α - pₖ`. The strict error estimate
+For a rotation whose continued fraction has not terminated at `k + 1` and a convergent
+denominator `qₖ`, the displacements all have the same sign and lie between zero and the
+convergent error `qₖ α - pₖ`. The strict error estimate
 then gives a size-weighted star discrepancy less than `1 + qₖ / qₖ₊₁`, uniformly in the
 starting point. This uniformity allows consecutive orbit blocks to be concatenated.
 
@@ -80,10 +81,11 @@ theorem mul_starDiscrepancy_fract_le_of_sub_mem_Icc {q : ℕ} (y : Fin q → ℝ
   push_cast at hloR hhiR h₁ h₂
   exact (abs_lt.mpr ⟨by nlinarith, by nlinarith⟩).le
 
-/-- The block of an irrational rotation at a convergent denominator has size-weighted star
-discrepancy less than `1 + qₖ / qₖ₊₁`, for every starting point. -/
-theorem convDen_mul_starDiscrepancy_block_lt {α : ℝ} (hα : Irrational α)
-    (k : ℕ) (x : ℝ) :
+/-- A rotation block at a convergent denominator has size-weighted star discrepancy less than
+`1 + qₖ / qₖ₊₁`, for every starting point, provided the continued fraction has not terminated
+at `k + 1`. -/
+theorem convDen_mul_starDiscrepancy_block_lt {α : ℝ} {k : ℕ}
+    (h : ¬(GenContFract.of α).TerminatedAt (k + 1)) (x : ℝ) :
     α.convDen k * starDiscrepancy (fun j : Fin (α.convDen k) ↦
       Int.fract (x + j * α)) < 1 + (α.convDen k : ℝ) / α.convDen (k + 1) := by
   let e := α.convErr k
@@ -95,7 +97,7 @@ theorem convDen_mul_starDiscrepancy_block_lt {α : ℝ} (hα : Irrational α)
       rw [max_sub_min_eq_abs]
       simp
     rw [hwidth] at happrox
-    have herr := Real.abs_convErr_lt_inv_convDen_succ (hα.not_of_terminatedAt (k + 1))
+    have herr := Real.abs_convErr_lt_inv_convDen_succ h
     exact happrox.trans_lt (by
       simpa only [e, mul_one_div, add_comm] using
         add_lt_add_left (mul_lt_mul_of_pos_left herr hq) 1)
