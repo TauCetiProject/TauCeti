@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.RatFunc.Basic
-public import Mathlib.LinearAlgebra.Matrix.Defs
 public import Mathlib.RingTheory.PowerSeries.Trunc
+public import TauCeti.LinearAlgebra.Matrix.Hankel
 public import TauCeti.RingTheory.PowerSeries.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.RingTheory.Polynomial.Basic
@@ -74,12 +74,13 @@ variable {R : Type*} [Semiring R]
 /-- The Hankel matrix of Baker and Graves-Morris, zero-based: the `n × n` matrix with entries
 `c_{m−n+i+j+1}`, `0 ≤ i, j < n`, where `c_k = 0` for `k < 0`. -/
 def padeHankel (f : PowerSeries R) (m n : ℕ) : Matrix (Fin n) (Fin n) R :=
-  Matrix.of fun i j => coeffZ f ((m : ℤ) - n + i + j + 1)
+  hankelMatrix (fun k => coeffZ f ((m : ℤ) - n + k + 1)) n
 
 /-- The entries of `padeHankel`. -/
 @[simp]
 theorem padeHankel_apply (f : PowerSeries R) (m n : ℕ) (i j : Fin n) :
-    padeHankel f m n i j = coeffZ f ((m : ℤ) - n + i + j + 1) := (rfl)
+    padeHankel f m n i j = coeffZ f ((m : ℤ) - n + i + j + 1) := by
+  simp only [padeHankel, hankelMatrix_apply, Nat.cast_add, add_assoc]
 
 end Semiring
 
