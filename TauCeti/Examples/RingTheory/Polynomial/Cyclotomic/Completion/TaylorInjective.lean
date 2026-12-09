@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.TaylorInjectiv
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Noetherian
+import TauCeti.RingTheory.Polynomial.Monic.Separation
 
 /-!
 # Checks for the Taylor rigidity of cyclotomic completions
