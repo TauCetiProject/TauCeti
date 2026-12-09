@@ -308,15 +308,7 @@ theorem exists_isHomogeneous_linearEquiv_partiallyBlockedHomology_of_bijOn
     obtain ⟨e₁, he₁⟩ := G.exists_isHomogeneous_linearEquiv_partiallyBlockedHomology_insert
       (G.componentOfColumn_eq_iff.mp hji.symm) hiT hjT
     -- Exchanging `i` for `j` keeps exactly one column on each component.
-    have hT : Set.BijOn G.componentOfColumn (insert j T : Finset (Fin n)) Set.univ := by
-      rw [Finset.coe_insert] at hS ⊢
-      refine ⟨fun _ _ => Set.mem_univ _, ?_, fun c _ => ?_⟩
-      · rw [Set.injOn_insert (by exact_mod_cast hjT), hji]
-        exact (Set.injOn_insert (by exact_mod_cast hiT)).mp hS.injOn
-      · obtain ⟨x, hx, rfl⟩ := hS.surjOn (Set.mem_univ c)
-        rcases hx with rfl | hx
-        · exact ⟨j, Set.mem_insert _ _, hji⟩
-        · exact ⟨x, Set.mem_insert_of_mem _ hx, rfl⟩
+    have hT := G.bijOn_componentOfColumn_insert_of_eq hS hiT hjT hji
     have hcard : (insert j T \ S').card = k := by
       rw [Finset.insert_sdiff_of_notMem _ hiS', Finset.card_insert_of_notMem
         (fun h => hiT (Finset.mem_sdiff.mp h).1)] at hk

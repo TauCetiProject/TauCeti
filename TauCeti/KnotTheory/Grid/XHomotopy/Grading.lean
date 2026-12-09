@@ -56,16 +56,8 @@ theorem collapsedMonomialBidegree_add_of_mem_XHomotopyRectangles {k : Fin n} {x 
     G.collapsedMonomialBidegree y (e + ∑ c ∈ G.OColumns r.toGridRectangle, Finsupp.single c 1) =
       G.collapsedMonomialBidegree x e - (1, 1) := by
   have hM := G.maslovOℤ_sub_two_mul_card_OColumns ((G.mem_XHomotopyRectangles k r).mp hr).1
-  have hA := G.collapsedAlexander_sub_card_OColumns_of_mem_XHomotopyRectangles hr
-  have hsum : ((e + ∑ c ∈ G.OColumns r.toGridRectangle, Finsupp.single (M := ℕ) c 1).degree : ℤ) =
-      (e.degree : ℤ) + ((G.OColumns r.toGridRectangle).card : ℤ) := by
-    rw [map_add, map_sum]
-    simp
-  refine Prod.ext ?_ ?_
-  · simp only [collapsedMonomialBidegree_fst, Prod.fst_sub, hsum]
-    omega
-  · simp only [collapsedMonomialBidegree_snd, Prod.snd_sub, hsum]
-    omega
+  exact G.collapsedMonomialBidegree_add_sum_eq_sub (1, 1) hM
+    (G.collapsedAlexander_sub_card_OColumns_of_mem_XHomotopyRectangles hr) e
 
 variable {R : Type*} [CommSemiring R]
 
@@ -75,14 +67,12 @@ grading of a homogeneous chain by `1`. -/
 theorem XHomotopy_mem_collapsedBigradedChainMinusPiece (k : Fin n) {g : ℤ × ℤ}
     {c : GridChainMinus R n} (hc : c ∈ G.collapsedBigradedChainMinusPiece R g) :
     G.XHomotopy R k c ∈ G.collapsedBigradedChainMinusPiece R (g - (1, 1)) := by
-  classical
-  rw [mem_collapsedBigradedChainMinusPiece] at hc ⊢
-  intro z f hf
-  rw [XHomotopy_apply_apply, Finsupp.sum] at hf
-  obtain ⟨w, -, hfw⟩ := Finset.mem_biUnion.mp (MvPolynomial.support_sum hf)
-  obtain ⟨e, he, d, hd, rfl⟩ := Finset.mem_add.mp (MvPolynomial.support_mul _ _ hfw)
-  obtain ⟨r, hr, rfl⟩ := G.exists_mem_XHomotopyRectangles_of_mem_support_XHomotopyCoefficient R hd
-  rw [G.collapsedMonomialBidegree_add_of_mem_XHomotopyRectangles hr e, hc w e he]
+  rw [collapsedBigradedChainMinusPiece_eq_monomialDegreePiece] at hc ⊢
+  exact GridChainMinus.matrixMap_mem_monomialDegreePiece (G.XHomotopy_apply_apply R k)
+    (φ := (· - (1, 1))) (fun _ _ _ hw e ↦ by
+      obtain ⟨r, hr, rfl⟩ :=
+        G.exists_mem_XHomotopyRectangles_of_mem_support_XHomotopyCoefficient R hw
+      exact G.collapsedMonomialBidegree_add_of_mem_XHomotopyRectangles hr e) hc
 
 /-- The `m`-step component-path `X`-homotopy lowers collapsed chain bidegrees on `GC⁻` by
 `(1, 1)`. -/
@@ -98,25 +88,16 @@ namespace TauCeti.OddComponentGridDiagram
 
 variable {n : ℕ} (G : OddComponentGridDiagram n)
 
-/-- A rectangle counted by `H_k` lowers the integer Alexander grading by `1` once its weight
-`V^{O(r)}` is charged `-1` per variable, because it covers the single `X`-marking `X_k`. -/
-theorem alexanderℤ_sub_card_OColumns_of_mem_XHomotopyRectangles {k : Fin n} {x y : GridState n}
-    {r : GridRectangleBetween x y} (hr : r ∈ G.val.XHomotopyRectangles k x y) :
-    G.alexanderℤ y - ((G.val.OColumns r.toGridRectangle).card : ℤ) = G.alexanderℤ x - 1 := by
-  have hX : G.val.XSet ∩ r.toGridRectangle.coveredSquares = {(k, G.val.X k)} :=
-    (Finset.inter_comm _ _).trans ((G.val.mem_XHomotopyRectangles k r).mp hr).2
-  rw [G.alexanderℤ_sub_card_OColumns_eq_sub_card r, hX, Finset.card_singleton, Nat.cast_one]
-
 /-- Multiplying the basis element `V^e · x` by the weight of a rectangle counted by `H_k` and
 passing to the rectangle's target lowers the `(O-Maslov, Alexander)` bidegree by `(1, 1)`. -/
 theorem monomialBidegree_add_of_mem_XHomotopyRectangles {k : Fin n} {x y : GridState n}
     {r : GridRectangleBetween x y} (hr : r ∈ G.val.XHomotopyRectangles k x y) (e : Fin n →₀ ℕ) :
     G.monomialBidegree y (e + ∑ c ∈ G.val.OColumns r.toGridRectangle, Finsupp.single c 1) =
       G.monomialBidegree x e - (1, 1) := by
-  have hM := G.val.maslovOℤ_sub_two_mul_card_OColumns ((G.val.mem_XHomotopyRectangles k r).mp hr).1
-  have hA := G.alexanderℤ_sub_card_OColumns_of_mem_XHomotopyRectangles hr
-  simpa [sub_eq_add_neg] using G.monomialBidegree_mapDomain_add_sum_eq_add G (Equiv.refl (Fin n)) e
-    (G.val.OColumns r.toGridRectangle) (-1, -1) (by omega) (by omega)
+  have h := G.val.collapsedMonomialBidegree_add_of_mem_XHomotopyRectangles hr e
+  rw [G.collapsedMonomialBidegree_eq_monomialBidegree_add,
+    G.collapsedMonomialBidegree_eq_monomialBidegree_add, ← sub_add_eq_add_sub] at h
+  exact add_right_cancel h
 
 section Semiring
 

@@ -24,12 +24,12 @@ homology `TauCeti.GridDiagram.partiallyBlockedHomology S` inherits the bigrading
 This bigrading is the collapsed bigrading
 `TauCeti.GridDiagram.collapsedBigradedPartiallyBlockedHomologyGrading`, defined for any number of
 components, shifted in the Alexander degree by `(ℓ - 1) / 2` for `ℓ` components
-(`TauCeti.OddComponentGridDiagram.collapsedBigradedPartiallyBlockedHomologyGrading_piece_add`); for
-a knot the two coincide
-(`TauCeti.GridDiagram.IsKnot.collapsedBigradedPartiallyBlockedHomologyGrading_piece`). So blocking
-one more column `t` on the component of a blocked column `i`, which splits the homology along a
-homotopy from `V_t` to `V_i` of bidegree `(-1, -1)`, gives a bidegree-`g` piece with the rank of
-the bidegree-`g` piece plus that of the bidegree-`(g + (1, 1))` piece before
+(`TauCeti.OddComponentGridDiagram.collapsedBigradedPartiallyBlockedHomologyGrading_piece_add_eq`);
+for a knot the two coincide
+(`TauCeti.GridDiagram.IsKnot.collapsedBigradedPartiallyBlockedHomologyGrading_piece_eq`). So
+blocking one more column `t` on the component of a blocked column `i`, which splits the homology
+along a homotopy from `V_t` to `V_i` of bidegree `(-1, -1)`, gives a bidegree-`g` piece with the
+rank of the bidegree-`g` piece plus that of the bidegree-`(g + (1, 1))` piece before
 (`TauCeti.OddComponentGridDiagram.rank_bigradedPartiallyBlockedHomologyGrading_piece_insert`).
 
 The identifications of partially blocked homology with fully blocked homology `GH~` (every column
@@ -45,9 +45,9 @@ zero for these bigradings.
 
 * `TauCeti.OddComponentGridDiagram.mem_bigradedPartiallyBlockedHomologyGrading_piece_iff`: a class
   is homogeneous of bidegree `g` exactly when it is the class of a chain of bidegree `g`.
-* `TauCeti.OddComponentGridDiagram.collapsedBigradedPartiallyBlockedHomologyGrading_piece_add` and
-  `TauCeti.GridDiagram.IsKnot.collapsedBigradedPartiallyBlockedHomologyGrading_piece`: comparison
-  with the collapsed bigrading.
+* `TauCeti.OddComponentGridDiagram.collapsedBigradedPartiallyBlockedHomologyGrading_piece_add_eq`
+  and `TauCeti.GridDiagram.IsKnot.collapsedBigradedPartiallyBlockedHomologyGrading_piece_eq`:
+  comparison with the collapsed bigrading.
 * `TauCeti.OddComponentGridDiagram.rank_bigradedPartiallyBlockedHomologyGrading_piece_insert`:
   the graded doubling when one more column of a blocked component is blocked.
 * `TauCeti.OddComponentGridDiagram.isHomogeneous_partiallyBlockedHomologyUnivEquiv`: the
@@ -132,7 +132,7 @@ theorem mem_bigradedPartiallyBlockedHomologyGrading_piece_iff {S : Finset (Fin n
 /-- For a diagram with an odd number `ℓ` of components, the collapsed homogeneous pieces of
 partially blocked homology are the (`O`-Maslov, Alexander) ones, with the Alexander degree
 shifted by `(ℓ - 1) / 2`. -/
-theorem collapsedBigradedPartiallyBlockedHomologyGrading_piece_add (S : Finset (Fin n))
+theorem collapsedBigradedPartiallyBlockedHomologyGrading_piece_add_eq (S : Finset (Fin n))
     (g : ℤ × ℤ) :
     (G.val.collapsedBigradedPartiallyBlockedHomologyGrading S).piece
         (g + (0, ((G.val.componentCount : ℤ) - 1) / 2)) =
@@ -153,9 +153,9 @@ theorem rank_bigradedPartiallyBlockedHomologyGrading_piece_insert {S : Finset (F
     Module.rank F ((G.bigradedPartiallyBlockedHomologyGrading (insert t S)).piece g) =
       Module.rank F ((G.bigradedPartiallyBlockedHomologyGrading S).piece g) +
         Module.rank F ((G.bigradedPartiallyBlockedHomologyGrading S).piece (g + (1, 1))) := by
-  rw [← G.collapsedBigradedPartiallyBlockedHomologyGrading_piece_add (insert t S),
-    ← G.collapsedBigradedPartiallyBlockedHomologyGrading_piece_add S (g + (1, 1)),
-    ← G.collapsedBigradedPartiallyBlockedHomologyGrading_piece_add S g, add_right_comm g (1, 1)]
+  rw [← G.collapsedBigradedPartiallyBlockedHomologyGrading_piece_add_eq (insert t S),
+    ← G.collapsedBigradedPartiallyBlockedHomologyGrading_piece_add_eq S (g + (1, 1)),
+    ← G.collapsedBigradedPartiallyBlockedHomologyGrading_piece_add_eq S g, add_right_comm g (1, 1)]
   exact G.val.rank_collapsedBigradedPartiallyBlockedHomologyGrading_piece_insert hti hi ht _
 
 /-! ### Comparison with fully blocked homology -/
@@ -202,7 +202,7 @@ theorem isHomogeneous_partiallyBlockedHomologySingletonEquiv (i : Fin n) :
 
 /-- For a knot the collapsed homogeneous pieces of partially blocked homology are the
 (`O`-Maslov, Alexander) ones. -/
-theorem collapsedBigradedPartiallyBlockedHomologyGrading_piece (S : Finset (Fin n)) (g : ℤ × ℤ) :
+theorem collapsedBigradedPartiallyBlockedHomologyGrading_piece_eq (S : Finset (Fin n)) (g : ℤ × ℤ) :
     (G.collapsedBigradedPartiallyBlockedHomologyGrading S).piece g =
       (hG.toOddComponentGridDiagram.bigradedPartiallyBlockedHomologyGrading S).piece g := by
   ext y
