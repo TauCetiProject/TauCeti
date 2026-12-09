@@ -13,7 +13,8 @@ public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 Let `E` be a CM field and `S` a set of finite places of `E`. The set `S ∪ conj S` is stable under
 complex conjugation, so its indicator `e_{S ∪ conj S}` is self-adjoint in the finite adeles. Hence
 the projection `e_{S ∪ conj S}` of finite adelic vectors onto the places of `S ∪ conj S` is
-self-adjoint for the form `(z, x) ↦ z* x = Σ_i conj z_i x_i`.
+self-adjoint for the form `(z, x) ↦ z* x = Σ_i conj z_i x_i`. When `S` is disjoint from its
+conjugate, written `e_S · conj e_S = 0`, the indicator `e_{S ∪ conj S}` is `e_S + conj e_S`.
 
 ## Main results
 
@@ -21,6 +22,9 @@ self-adjoint for the form `(z, x) ↦ z* x = Σ_i conj z_i x_i`.
   of `S ∪ conj S` is self-adjoint.
 * `IsDedekindDomain.FiniteAdeleRing.star_dotProduct_projectPlaces`:
   `z* (e_{S ∪ conj S} x) = (e_{S ∪ conj S} z)* x`.
+* `IsDedekindDomain.FiniteAdeleRing.indicatorOne_union_preimage_conjPlace_of_mul_star_eq_zero`,
+  `IsDedekindDomain.FiniteAdeleRing.projectPlaces_union_preimage_conjPlace_of_mul_star_eq_zero`:
+  for `S` disjoint from its conjugate, `e_{S ∪ conj S} = e_S + conj e_S`.
 -/
 
 public section
@@ -49,5 +53,30 @@ theorem star_dotProduct_projectPlaces {n : Type*} [Fintype n] (z x : n → 𝔸�
   simp only [projectPlaces_eq_smul, dotProduct, Pi.star_apply, Pi.smul_apply, smul_eq_mul,
     star_mul, star_indicatorOne_union_preimage_conjPlace]
   exact Finset.sum_congr rfl fun i _ ↦ by ring
+
+variable {S}
+
+/-- If `S` is disjoint from its conjugate, written `e_S · conj e_S = 0`, the indicator of
+`S ∪ conj S` is `e_S + conj e_S`. -/
+theorem indicatorOne_union_preimage_conjPlace_of_mul_star_eq_zero
+    (hc : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0) :
+    indicatorOne (K := E) (S ∪ HeightOneSpectrum.conjPlace ⁻¹' S) =
+      indicatorOne (K := E) S + star (indicatorOne (K := E) S) := by
+  classical
+  rw [star_indicatorOne, indicatorOne_mul_indicatorOne] at hc
+  rw [star_indicatorOne]
+  refine ext E fun v ↦ ?_
+  have hv := congrArg (fun a : FiniteAdeleRing (𝓞 E) E ↦ a v) hc
+  simp only [indicatorOne_apply, Set.mem_inter_iff, Set.mem_union, Set.mem_preimage,
+    add_apply] at hv ⊢
+  split_ifs at hv ⊢ <;> simp_all
+
+/-- If `S` is disjoint from its conjugate, the part `e_{S ∪ conj S} w` of a vector above
+`S ∪ conj S` is `(e_S + conj e_S) w`. -/
+theorem projectPlaces_union_preimage_conjPlace_of_mul_star_eq_zero {n : Type*}
+    (hc : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0) (w : n → 𝔸ᶠ[E]) :
+    projectPlaces (S ∪ HeightOneSpectrum.conjPlace ⁻¹' S) w =
+      (indicatorOne (K := E) S + star (indicatorOne (K := E) S)) • w := by
+  rw [projectPlaces_eq_smul, indicatorOne_union_preimage_conjPlace_of_mul_star_eq_zero hc]
 
 end IsDedekindDomain.FiniteAdeleRing
