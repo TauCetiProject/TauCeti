@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Flow.Basic
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.DiagonalChart
 public import TauCeti.Geometry.Symplectic.Manifold.Flat
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.MFDeriv
 
 /-!
@@ -29,31 +30,35 @@ has vertical velocity at `p₀`, and
 
 `dθ/dp (p₀) = -σ♭(dk/dp (p₀) x) = σ(·, dk/dp (p₀) x)`
 
-(`Diffeomorph.zeroSectionTangentEquiv_mfderiv_eq_neg_flat_of_symm_eq_graph`): the chart linearizes
+(`Diffeomorph.zeroSectionTangentEquiv_mfderiv_eq_neg_flat_of_symm_mem_graph`): the chart linearizes
 at the identity to its normal identification, applied to the infinitesimal motion of `x`. Indeed
 the point `φ⁻¹(θ_p) = (a_p, k_p a_p)` of the graph of `k_p` moves at `p₀` with velocity
 `(da, dk x + da)`, since `k_{p₀}` is the identity, and the normal identification reads the
 difference `dk x` of its two components.
 
 For the time-`ε` maps `ψ_ε` of a smooth vector field `X`, the infinitesimal motion is `X`, so the
-covectors `θ_ε` at `x` reading the graphs of the `ψ_ε` satisfy
+covectors `θ_ε` at `x` reading the graphs of the `ψ_ε` have velocity `-(ι_X σ)_x` at `ε = 0`, that
+is, to first order in `ε`,
 
-`θ_ε = -ε (ι_X σ)_x + O(ε²)`
+`θ_ε = -ε (ι_X σ)_x + o(ε)`
 
 (`Diffeomorph.zeroSectionTangentEquiv_mfderiv_eq_neg_degreeOneEquiv_interiorₗ`), and the chart
-coordinate `η_ε = -θ_ε` is `ε ι_X σ + O(ε²)`. For a closed one-form `θ_ε` whose multiples
-`t θ_ε`, `t ∈ [0, 1]`, have graphs carried by `φ⁻¹` onto the graphs of a diffeotopy, that
-diffeotopy has flux `-[θ_ε] = [η_ε]` (`Diffeomorph.flux_eq_neg_of_symm_section_smul_eq_graph`),
-while for a complete symplectic vector field `X` the path `t ↦ ψ_(t ε)` has flux `ε [ι_X σ]`
+coordinate `η_ε = -θ_ε` is `ε ι_X σ + o(ε)`. The normal identification alone does not relate this
+to the flux. When `φ` is moreover symplectic, pulling the canonical form of `T*M` back to
+`-σ ⊕ σ` (`φ^* ω_can = pr₂^* σ - pr₁^* σ`), as the Weinstein chart is, and `σ` is closed, then for
+a closed one-form `θ_ε` whose multiples `t θ_ε`, `t ∈ [0, 1]`, have graphs carried by `φ⁻¹` onto
+the sets `{(F_t y, G_t (F_t y))}` for diffeotopies `F` and `G` with `G_1` preserving `σ`, the path
+`G` has flux `-[θ_ε] = [η_ε]` (`Diffeomorph.flux_eq_neg_of_symm_section_smul_eq_graph`), while
+for a complete symplectic vector field `X` the path `t ↦ ψ_(t ε)` has flux `ε [ι_X σ]`
 (`TauCeti.Diffeotopy.flux_globalFlowDiffeotopy`): the first-order term `ε ι_X σ` of the chart
-coordinate represents the flux of the flow. The sign is fixed by the order
-`v - u` of the normal identification. A chart whose normal identification is `σ(·, u - v)` has
+coordinate represents the flux of the flow. The sign is fixed by the order `v - u` of the normal
+identification. A chart whose normal identification is `σ(·, u - v)` has
 normal identification `(-σ)(·, v - u)`, so the results apply to it with `-σ` in place of `σ`, and
 the first-order term changes sign.
 
 ## Main results
 
-* `Diffeomorph.zeroSectionTangentEquiv_mfderiv_eq_neg_flat_of_symm_eq_graph`: the covectors
+* `Diffeomorph.zeroSectionTangentEquiv_mfderiv_eq_neg_flat_of_symm_mem_graph`: the covectors
   reading a family of maps through the identity have velocity `-σ♭` of the infinitesimal motion.
 * `Diffeomorph.zeroSectionTangentEquiv_mfderiv_eq_neg_degreeOneEquiv_interiorₗ`: the covectors
   reading the time-`ε` maps of a vector field `X` have velocity `-ι_X σ` at `ε = 0`.
@@ -81,38 +86,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   (φ : U ≃ₘ⟮I.prod I, I.prod 𝓘(ℝ, E →L[ℝ] ℝ)⟯ V)
   {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP] [TopologicalSpace HP]
   {IP : ModelWithCorners ℝ EP HP} [TopologicalSpace P] [ChartedSpace HP P]
-
-omit [IsManifold I ∞ M] in
-/-- A differentiable curve `G p = (a_p, k_p a_p)` on the graphs of a family of maps `k_p` with
-`k_{p₀} = id` has velocity at `p₀` whose two components differ by the infinitesimal motion
-`dk(ξ) a_{p₀}`. -/
-private theorem snd_sub_fst_mfderiv_of_snd_eq {G : P → M × M} {p₀ : P}
-    (hG : MDifferentiableAt IP (I.prod I) G p₀) {a : M} (ha : (G p₀).1 = a) {k : P → M → M}
-    (hk : MDifferentiableAt (IP.prod I) I (fun q : P × M ↦ k q.1 q.2) (p₀, a))
-    (hk₀ : ∀ y, k p₀ y = y) (hGk : ∀ p, (G p).2 = k p (G p).1) {ξ : TangentSpace IP p₀}
-    {w : TangentSpace (I.prod I) (G p₀)} (hw : mfderiv IP (I.prod I) G p₀ ξ = w) :
-    w.2 - w.1 = mfderiv IP I (fun p ↦ k p a) p₀ ξ := by
-  subst ha hw
-  set D := mfderiv IP (I.prod I) G p₀
-  have hD : HasMFDerivAt IP (I.prod I) G p₀ D := hG.hasMFDerivAt
-  -- The second component of `G` is `K ∘ F`, for `K (p, y) = k p y` and `F p = (p, a_p)`.
-  have hF := (hasMFDerivAt_id p₀).prodMk ((hasMFDerivAt_fst (G p₀)).comp p₀ hD)
-  have hKF := hk.hasMFDerivAt.comp p₀ hF
-  have hsnd := (hasMFDerivAt_snd (G p₀)).comp p₀ hD
-  have hfun : Prod.snd ∘ G = (fun q : P × M ↦ k q.1 q.2) ∘ fun p ↦ (id p, (Prod.fst ∘ G) p) :=
-    funext hGk
-  rw [hfun] at hsnd
-  have h := DFunLike.congr_fun (hsnd.mfderiv.symm.trans hKF.mfderiv) ξ
-  -- Split the derivative of `K` at `(p₀, a_{p₀})` into its two partial derivatives; the second
-  -- is the identity, since `k_{p₀} = id`.
-  have hsplit : mfderiv (IP.prod I) I (fun q : P × M ↦ k q.1 q.2) (p₀, (G p₀).1)
-      ((ξ, (D ξ).1) : EP × E) =
-      mfderiv IP I (fun z ↦ k z (G p₀).1) p₀ ξ + mfderiv I I (fun y ↦ k p₀ y) (G p₀).1 (D ξ).1 :=
-    mfderiv_prod_eq_add_apply hk
-  have hpart : mfderiv I I (fun y ↦ k p₀ y) (G p₀).1 (D ξ).1 = (D ξ).1 := by
-    rw [show (fun y ↦ k p₀ y) = id from funext hk₀, mfderiv_id]
-    rfl
-  exact sub_eq_of_eq_add (h.trans (hsplit.trans (congrArg (_ + ·) hpart)))
 
 /-- At a diagonal point where `φ` has normal identification `(u, v) ↦ σ(·, v - u)`, the vertical
 part of `dφ(w)` is `-σ♭(w₂ - w₁)`. -/
@@ -143,7 +116,7 @@ sending `(x, x)` to the zero covector at `x`, whose differential at `(x, x)` has
 at `p₀` with `θ_{p₀} = 0`, such that `φ⁻¹(θ_p)` lies on the graph of `k_p` for every `p`. Then the
 velocity of `θ` at `p₀` is the vertical vector `-σ♭` of the infinitesimal motion of `x`: in the
 splitting `T_(0_x)(T*M) ≅ T_x M × T*_x M` it is `(0, -σ♭(dk(ξ) x)) = (0, σ(·, dk(ξ) x))`. -/
-theorem zeroSectionTangentEquiv_mfderiv_eq_neg_flat_of_symm_eq_graph {x : M} (hU : (x, x) ∈ U)
+theorem zeroSectionTangentEquiv_mfderiv_eq_neg_flat_of_symm_mem_graph {x : M} (hU : (x, x) ∈ U)
     (hφx : (φ ⟨(x, x), hU⟩ : CotangentBundle I M) =
       zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
     (hφd : ∀ u v w : TangentSpace I x,
@@ -195,7 +168,7 @@ theorem zeroSectionTangentEquiv_mfderiv_eq_neg_flat_of_symm_eq_graph {x : M} (hU
   -- The two components of the velocity of `g` differ by the infinitesimal motion of `x`.
   set w := mfderiv IP (I.prod I) g p₀ ξ
   have hdiff : w.2 - w.1 = mfderiv IP I (fun p ↦ k p x) p₀ ξ :=
-    snd_sub_fst_mfderiv_of_snd_eq (G := Subtype.val ∘ g)
+    MDifferentiableAt.mfderiv_snd_sub_fst_eq_mfderiv_of_mem_graph (G := Subtype.val ∘ g)
       (TauCeti.Manifold.mdifferentiableAt_subtype_val_comp_iff.2 hgd)
       (by simp only [Function.comp_apply, hg₀]) hk hk₀ hθk
       (TauCeti.Manifold.mfderiv_subtype_val_comp_apply ξ)
@@ -209,9 +182,9 @@ chart from an open set of `M × M` to an open set of `T*M` sending `(x, x)` to t
 `x`, with normal identification `(u, v) ↦ σ(·, v - u)` at `(x, x)`, as the Weinstein chart of the
 diagonal is. Let `X` be a smooth vector field with time-`ε` maps `ψ_ε`, and let `θ_ε`, for `ε` in
 an open neighbourhood `W` of `0`, be covectors at `x`, a curve in `T*M` differentiable at `0` with
-`θ_0 = 0`, such that `φ⁻¹(θ_ε)` lies on the graph of `ψ_ε` for every `ε`. Then
-`θ_ε = -ε (ι_X σ)_x + O(ε²)`: at `ε = 0` the curve `θ` has velocity the vertical vector
-`-(ι_X σ)_x`. The one-forms reading the graphs of the `ψ_ε` in the chart
+`θ_0 = 0`, such that `φ⁻¹(θ_ε)` lies on the graph of `ψ_ε` for every `ε`. Then at `ε = 0` the
+curve `θ` has velocity the vertical vector `-(ι_X σ)_x`, that is, `θ_ε = -ε (ι_X σ)_x + o(ε)`.
+The one-forms reading the graphs of the `ψ_ε` in the chart
 (`Diffeomorph.exists_contMDiff_symm_section_eq_graph`) give such curves at every `x`. -/
 theorem zeroSectionTangentEquiv_mfderiv_eq_neg_degreeOneEquiv_interiorₗ [CompleteSpace E]
     [T2Space M] [BoundarylessManifold I M] {x : M} (hU : (x, x) ∈ U)
@@ -250,7 +223,7 @@ theorem zeroSectionTangentEquiv_mfderiv_eq_neg_degreeOneEquiv_interiorₗ [Compl
     (TauCeti.Manifold.mfderiv_comp_subtype_val_apply (f := fun t : ℝ ↦ flowOf X t x)
       (x := ⟨0, h0⟩) (1 : ℝ)).trans ((mfderiv_flowOf_trajectory_zero_apply hv x 1).trans
         (one_smul ℝ _))
-  refine (zeroSectionTangentEquiv_mfderiv_eq_neg_flat_of_symm_eq_graph φ hU hφx hφd hθ hθ₀ hθV
+  refine (zeroSectionTangentEquiv_mfderiv_eq_neg_flat_of_symm_mem_graph φ hU hφx hφd hθ hθ₀ hθV
     hk (flowOf_zero X) hθψ (1 : ℝ)).trans ?_
   rw [SmoothTwoForm.degreeOneEquiv_interiorₗ]
   exact congrArg (fun v : TangentSpace I x ↦ ((0 : TangentSpace I x), -σ.flat x v)) hX
