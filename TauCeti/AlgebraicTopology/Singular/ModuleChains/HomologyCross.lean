@@ -128,6 +128,7 @@ theorem singularHomologyCrossBilinear_naturality_right {A B B' : Type w} [Topolo
 /-- **The cross product with the class of a point.** For `a ∈ Hₚ(A; k)`, a point `y` of `B` and
 `r ∈ k`, the cross product `a × r[y]` is `r` times the image of `a` under the inclusion
 `A → A × B`, `x ↦ (x, y)`. -/
+@[simp]
 theorem singularHomologyCrossBilinear_singularHomology₀Section {A B : Type w}
     [TopologicalSpace A] [TopologicalSpace B] (p : ℕ)
     (a : ((singularChains k).obj (of A)).homology p) (y : B) (r : k) :

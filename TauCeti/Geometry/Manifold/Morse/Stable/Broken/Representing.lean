@@ -531,6 +531,27 @@ end Rigid
 
 /-! ### Integral representing chain systems -/
 
+/-- **The local cross product of two signed point classes, at the image of the pair.** For an open
+embedding `φ` of `A × B` and integers `ε₁` and `ε₂`, the local cross product of `ε₁ [u]` and
+`ε₂ [v]`, restricted to the point `(u, v)` and carried by `φ`, is `ε₁ ε₂ [φ (u, v)]`. -/
+private theorem localHomologyIsoOfIsOpenEmbedding_cross_zsmul_pointClass {A B P : Type}
+    [TopologicalSpace A] [TopologicalSpace B] [TopologicalSpace P] [T1Space P]
+    {φ : A × B → P} (hφ : IsOpenEmbedding φ) (u : A) (v : B) (ε₁ ε₂ : ℤ) :
+    (localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{0} ℤ)) hφ (u, v) 0).hom
+        (localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ)) singleton_prod_singleton.ge 0
+          (localHomologyCross {u} {v} 0 0
+            ((ε₁ • localHomologyPointClass (ModuleCat.of ℤ (ULift.{0} ℤ)) {u} u 1) ⊗ₜ
+              (ε₂ • localHomologyPointClass (ModuleCat.of ℤ (ULift.{0} ℤ)) {v} v 1)))) =
+      (ε₁ * ε₂) •
+        localHomologyPointClass (ModuleCat.of ℤ (ULift.{0} ℤ)) {φ (u, v)} (φ (u, v)) 1 := by
+  -- Move the signs out as scalars of the `ℤ`-modules, through the `ℤ`-linear maps.
+  rw [← Int.cast_smul_eq_zsmul ℤ, ← Int.cast_smul_eq_zsmul ℤ, TensorProduct.smul_tmul_smul,
+    LinearMap.map_smul, LinearMap.map_smul, LinearMap.map_smul, ← Int.cast_mul,
+    Int.cast_smul_eq_zsmul]
+  -- The product of the point classes is the class of the pair, carried to the class of its image.
+  rw [localHomologyCross_localHomologyPointClass_tmul, localHomologyPointClass_restriction_apply,
+    localHomologyIsoOfIsOpenEmbedding_hom, localHomologyPointClass_map_apply, ContinuousMap.coe_mk]
+
 section Integral
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -624,19 +645,19 @@ private theorem face_eq_negOnePow_smul_boundary_aux {x z y : criticalPoints 𝓘
   obtain rfl := eq_of_heq e₃
   -- The product of the signed point classes is the signed class of the pair, carried to the
   -- class of the broken trajectory.
-  rw [coe_rigidTrajectoryOrientation_apply, coe_rigidTrajectoryOrientation_apply,
-    ← Int.cast_smul_eq_zsmul ℤ, ← Int.cast_smul_eq_zsmul ℤ, TensorProduct.smul_tmul_smul,
-    LinearMap.map_smul, localHomologyCross_localHomologyPointClass_tmul, LinearMap.map_smul,
-    localHomologyPointClass_restriction_apply, LinearMap.map_smul,
-    localHomologyIsoOfIsOpenEmbedding_hom, localHomologyPointClass_map_apply, ← Int.cast_mul,
-    Int.cast_smul_eq_zsmul]
+  rw [coe_rigidTrajectoryOrientation_apply, coe_rigidTrajectoryOrientation_apply]
+  refine (localHomologyIsoOfIsOpenEmbedding_cross_zsmul_pointClass hφ r.1 r.2 _ _).trans ?_
   -- The boundary orientation of `-o` is minus the signed class, and `ind x - ind z = 1`.
   rw [HomologicalOrientation.boundary_neg, HomologicalOrientation.neg_apply,
     LocalOrientation.coe_neg, o.boundary_congr hF₃ hj hjr' hcol' hab hjr hcol,
     ho z hxz hzy r.1.val r.2.val _ (ContinuousMap.coe_codRestrict_apply _ _ _ _),
     brokenTrajectorySign_of_morseIndex_eq_add_one hxz hzy,
-    show ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f z) = 1 by omega,
-    Int.negOnePow_one, Units.smul_def, Units.val_neg, Units.val_one, neg_one_zsmul, neg_neg]
+    show ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f z) = 1 by omega]
+  -- The sign algebra: `(-1) • -(ε • c) = ε • c`.
+  simp only [Int.negOnePow_one, Units.smul_def, Units.val_neg, Units.val_one, neg_one_zsmul,
+    neg_neg]
+  -- `rfl`: the two sides differ only in the weight of the point class, `1 : ULift ℤ` against its
+  -- unfolding `ULift.up 1`.
   rfl
 
 omit [Countable ι] hc in
@@ -848,9 +869,7 @@ surface, and let `𝔬` orient the unstable manifolds. Then every trajectory spa
 `ind y < ind x` has a fundamental class `μ x y` of `H_{ind x - ind y - 1}(L(x, y), ∂L(x, y); ℤ)`
 relative to its boundary, and some twisting chain system with integral coefficients represents
 these classes and gives every trajectory `w` between critical points of consecutive index its sign
-`ε(w)` for `𝔬`: its `0`-chains are the signed counts of the rigid trajectories. In index
-difference two the boundary orientations of the faces are those of relation (5.11) of Barraud,
-Damian, Humilière and Oancea. -/
+`ε(w)` for `𝔬`: its `0`-chains are the signed counts of the rigid trajectories. -/
 theorem exists_isRepresenting_of_morseOrientation [Fintype (criticalPoints 𝓘(ℝ, E) f)]
     (hind : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
       manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f y + 2) :
