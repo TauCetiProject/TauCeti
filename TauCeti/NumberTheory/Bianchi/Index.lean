@@ -76,23 +76,15 @@ theorem relIndex_bianchiGamma_bianchi (I : Ideal (𝓞 F)) :
 is the full order of `SL(2, 𝓞 F ⧸ I)`. -/
 theorem relIndex_bianchiGamma_bianchi_of_two_mem {I : Ideal (𝓞 F)} (h2 : (2 : 𝓞 F) ∈ I) :
     (bianchiGamma F ι I).relIndex (bianchi F ι) = Nat.card SL(2, 𝓞 F ⧸ I) := by
-  have h := Subgroup.card_eq_card_quotient_mul_card_subgroup
-    (Subgroup.zpowers (-1 : SL(2, 𝓞 F ⧸ I)))
-  have hc : Nat.card (Subgroup.zpowers (-1 : SL(2, 𝓞 F ⧸ I))) = 1 := by
-    rw [Nat.card_zpowers, (Matrix.SpecialLinearGroup.neg_one_eq_one_iff_two_mem I).mpr h2,
-      orderOf_one]
-  rw [hc, mul_one] at h
-  rw [relIndex_bianchiGamma_bianchi, h]
+  rw [relIndex_bianchiGamma_bianchi, Matrix.SignedQuotient.card_of_neg_one_eq_one
+    ((Matrix.SpecialLinearGroup.neg_one_eq_one_iff_two_mem I).mpr h2)]
 
 /-- When `2 ∉ I`, the subgroup `{±1}` of `SL(2, 𝓞 F ⧸ I)` has order two, and the index of
 `bianchiGamma F ι I` is half the order of `SL(2, 𝓞 F ⧸ I)`. -/
 theorem two_mul_relIndex_bianchiGamma_bianchi {I : Ideal (𝓞 F)} (h2 : (2 : 𝓞 F) ∉ I) :
     2 * (bianchiGamma F ι I).relIndex (bianchi F ι) = Nat.card SL(2, 𝓞 F ⧸ I) := by
-  have h := Subgroup.card_eq_card_quotient_mul_card_subgroup
-    (Subgroup.zpowers (-1 : SL(2, 𝓞 F ⧸ I)))
-  rw [Nat.card_zpowers, orderOf_eq_prime neg_one_sq
-    fun h ↦ h2 ((Matrix.SpecialLinearGroup.neg_one_eq_one_iff_two_mem I).mp h)] at h
-  rw [relIndex_bianchiGamma_bianchi, h, mul_comm]
+  rw [relIndex_bianchiGamma_bianchi, Matrix.SignedQuotient.two_mul_card_of_neg_one_ne_one
+    fun h ↦ h2 ((Matrix.SpecialLinearGroup.neg_one_eq_one_iff_two_mem I).mp h)]
 
 /-- **The index at a prime level.** For a prime `P` of `𝓞 F` with `2 ∉ P` and residue field
 `𝔽_q`, `q = N(P)`, the index of `bianchiGamma F ι P` is `q (q² - 1) / 2`, the order of
