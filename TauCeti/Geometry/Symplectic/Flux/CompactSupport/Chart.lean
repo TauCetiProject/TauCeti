@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Symplectic.Flux.CompactSupport.Hamiltonian
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Flow
 import TauCeti.Geometry.Symplectic.Hamiltonian.Complete
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.VectorSpace
+import TauCeti.Geometry.Manifold.Flow.PartialDiffeomorph
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.ContMDiff.ChartCutoff
 import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
@@ -37,8 +39,9 @@ is the time-`a` map of the flow of its Hamiltonian vector field `X_f`, which lie
 `ω₀` back to `σ`, its differential carries `X_f` to the Hamiltonian vector field `X_F` of `F`
 for `ω₀` (`TauCeti.SmoothTwoForm.IsNondegenerate.mvfderiv_hamiltonianVectorField_comp`). The
 flow of `X_F` keeps the target of `κ` invariant, because it fixes every point outside the support
-of `F` (`TauCeti.SymplecticForm.mapsTo_hamiltonianFlow`), so the curves `t ↦ κ⁻¹ (ψ_t (κ x))`
-are integral curves of `X_f`, and the flow of `X_f` is read through `κ` as the flow of `X_F`.
+of `F` (`TauCeti.SymplecticForm.mapsTo_hamiltonianFlow`), so the flow of `X_f` is read through
+`κ` as the flow of `X_F` (`PartialDiffeomorph.flowOf_eq_symm_flowOf`), which is the flow `ψ`
+(`TauCeti.SymplecticForm.flowOf_hamiltonianVectorField_constSmooth`).
 
 ## Main results
 
@@ -71,51 +74,21 @@ variable {E H M V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
 
 omit [T2Space M] in
 /-- **The chart carries Hamiltonian vector fields to Hamiltonian vector fields.** If `κ` pulls
-`ω₀` back to the nondegenerate form `σ`, and `f` agrees with `F ∘ κ` near `κ⁻¹ z`, where `F` is
-differentiable at `z`, then the Hamiltonian vector field of `f` at `κ⁻¹ z` is the image of the
-Hamiltonian vector field of `F` at `z` under the differential of `κ⁻¹`. -/
-private theorem hamiltonianVectorField_symm_eq (hσ : σ.IsNondegenerate)
+`ω₀` back to the nondegenerate form `σ`, and `f` agrees with `F ∘ κ` near a point `y` of the
+source, where `F` is differentiable at `κ y`, then the differential of `κ` at `y` carries the
+Hamiltonian vector field of `f` at `y` to the Hamiltonian vector field of `F` at `κ y`. -/
+private theorem mfderiv_hamiltonianVectorField_eq (hσ : σ.IsNondegenerate)
     (hκσ : ∀ y ∈ κ.source, ∀ v w : TangentSpace I y,
       σ.eval₂ y v w = ω₀ (mvfderiv I κ y v) (mvfderiv I κ y w))
-    {f : M → ℝ} {z : V} (hz : z ∈ κ.target) (hf : f =ᶠ[𝓝 (κ.symm z)] F ∘ κ)
-    (hFz : DifferentiableAt ℝ F z) :
-    σ.hamiltonianVectorField f (κ.symm z) =
-      mfderiv 𝓘(ℝ, V) I κ.symm z (ω₀.hamiltonianVectorField F z) := by
-  have hy : κ.symm z ∈ κ.source := κ.map_target hz
-  have hκz : κ (κ.symm z) = z := κ.right_inv hz
-  have hsurj : Surjective (mvfderiv I κ (κ.symm z)) := fun w ↦ by
+    {f : M → ℝ} {y : M} (hy : y ∈ κ.source) (hf : f =ᶠ[𝓝 y] F ∘ κ)
+    (hFy : DifferentiableAt ℝ F (κ y)) :
+    mfderiv I 𝓘(ℝ, V) κ y (σ.hamiltonianVectorField f y) = ω₀.hamiltonianVectorField F (κ y) := by
+  have hsurj : Surjective (mvfderiv I κ y) := fun w ↦ by
     obtain ⟨v, hv⟩ := (κ.isInvertible_mfderiv (by simp) hy).surjective w
     exact ⟨v, by rw [mvfderiv_apply_eq_mfderiv_apply]; exact hv⟩
-  have hmap := hσ.mvfderiv_hamiltonianVectorField_comp (κ.mdifferentiableAt (by simp) hy) hsurj
-    (hκσ _ hy) (g := F) (by rw [hκz]; exact hFz)
-  rw [hκz, ← hf.hamiltonianVectorField_eq σ, mvfderiv_apply_eq_mfderiv_apply] at hmap
-  have hinv := κ.mfderiv_symm_apply_mfderiv_apply (by simp) hy
-    (σ.hamiltonianVectorField f (κ.symm z))
-  rw [hκz] at hinv
-  -- `hinv` is the goal read backwards; the tangent spaces at `κ⁻¹ z` and of `V` are type synonyms,
-  -- so it closes the goal up to their definitional unfolding.
-  rw [← hmap]
-  exact hinv.symm
-
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] in
-/-- **Hamiltonian orbits read through the chart are integral curves.** If the differential of
-`κ⁻¹` carries the Hamiltonian vector field of `F` to the vector field `X` over the target of `κ`,
-which contains the closed support of `F`, then for every `x` in the source the curve
-`t ↦ κ⁻¹ (ψ_t (κ x))`, for the Hamiltonian flow `ψ` of `F`, is an integral curve of `X`. -/
-private theorem isMIntegralCurve_symm_hamiltonianFlow {X : (x : M) → TangentSpace I x}
-    (hXF : ∀ z ∈ κ.target,
-      X (κ.symm z) = mfderiv 𝓘(ℝ, V) I κ.symm z (ω₀.hamiltonianVectorField F z))
-    (hFt : tsupport F ⊆ κ.target) {K : ℝ≥0} (hX : LipschitzWith K (ω₀.hamiltonianVectorField F))
-    {x : M} (hx : x ∈ κ.source) :
-    IsMIntegralCurve (fun t ↦ κ.symm (ω₀.hamiltonianFlow F hX t (κ x))) X := by
-  have hcs (t : ℝ) : ω₀.hamiltonianFlow F hX t (κ x) ∈ κ.target :=
-    ω₀.mapsTo_hamiltonianFlow F hX hFt t (κ.map_source hx)
-  have hγ : IsMIntegralCurveOn (fun t ↦ ω₀.hamiltonianFlow F hX t (κ x))
-      (ω₀.hamiltonianVectorField F) univ :=
-    isMIntegralCurveOn_iff_isIntegralCurveOn.2 fun t _ ↦
-      (ω₀.hasDerivAt_hamiltonianFlow F hX (κ x) t).hasDerivWithinAt
-  exact isMIntegralCurve_iff_isMIntegralCurveOn.2 <| hγ.map_of_mfderiv_eq
-    (fun t _ ↦ κ.symm.mdifferentiableAt (by simp) (hcs t)) fun t _ ↦ (hXF _ (hcs t)).symm
+  rw [hf.hamiltonianVectorField_eq σ, ← mvfderiv_apply_eq_mfderiv_apply]
+  exact hσ.mvfderiv_hamiltonianVectorField_comp (κ.mdifferentiableAt (by simp) hy) hsurj
+    (hκσ _ hy) hFy
 
 /-- **Compactly supported Hamiltonian flows in a symplectic chart.** Let `σ` be a symplectic form
 on a boundaryless Hausdorff manifold `M` and `κ` a partial diffeomorphism from `M` to a
@@ -152,27 +125,29 @@ theorem IsSymplectic.exists_mem_compactHamiltonianGroup_eq_symm_hamiltonianFlow 
     hnd.isCompleteVectorField_hamiltonianVectorField_of_hasCompactSupport (hfs.of_le (by simp)) hfc
   have hv : ContMDiff I I.tangent 1 (fun y ↦ (⟨y, X y⟩ : TangentBundle I M)) :=
     X.contMDiff.of_le (by simp)
-  -- Through `κ`, the flow of `X` is the flow of the Hamiltonian vector field of `F`.
-  have hXF (z : V) (hz : z ∈ κ.target) :
-      X (κ.symm z) = mfderiv 𝓘(ℝ, V) I κ.symm z (ω₀.hamiltonianVectorField F z) :=
-    hamiltonianVectorField_symm_eq hnd hκσ hz (hfeq _ (κ.map_target hz))
-      (hF.differentiable (by simp) z)
   refine ⟨(globalFlowDiffeotopy le_top X.contMDiff hc a).final,
     SmoothForm.final_globalFlowDiffeotopy_mem_compactHamiltonianGroup hσ.isClosed hnd hfs hfc hXf
       hc a, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
   · rw [Diffeotopy.final_apply]
     exact globalFlowDiffeotopy_apply_of_eq_zero le_top X.contMDiff hc a
       (hXf.apply_eq_zero_of_notMem_tsupport hnd fun h ↦ hx (htsupp h)) 1
-  · have h := globalFlow_eq_of_isMIntegralCurve hv hc
-      (isMIntegralCurve_symm_hamiltonianFlow hXF hFt hX hx) a
-    have h₀ : κ.symm (ω₀.hamiltonianFlow F hX 0 (κ x)) = x := by
-      rw [Flow.map_zero_apply]
-      exact κ.left_inv hx
-    beta_reduce at h
-    rw [h₀] at h
+  · -- Through `κ`, the flow of `X` is the flow of the Hamiltonian vector field `Y` of `F` for the
+    -- constant form `ω₀`, which is the Hamiltonian flow of `F` and keeps the target invariant.
+    set Y := ω₀.constSmooth.hamiltonianVectorField F
+    have hY : ContMDiff 𝓘(ℝ, V) 𝓘(ℝ, V).tangent 1
+        (fun z ↦ (⟨z, Y z⟩ : TangentBundle 𝓘(ℝ, V) V)) :=
+      (SymplecticForm.isNondegenerate_constSmooth ω₀).contMDiff_hamiltonianVectorField (n := 1)
+        (by simp) (hF.contMDiff.of_le (by simp))
+    have hψ := ω₀.flowOf_hamiltonianVectorField_constSmooth (hF.of_le (by simp)) hX
+    have hXY (y : M) (hy : y ∈ κ.source) : mfderiv I 𝓘(ℝ, V) κ y (X y) = Y (κ y) := by
+      simp only [Y, SymplecticForm.hamiltonianVectorField_constSmooth]
+      exact mfderiv_hamiltonianVectorField_eq hnd hκσ hy (hfeq y hy)
+        (hF.differentiable (by simp) _)
+    obtain ⟨-, h⟩ := κ.flowOf_eq_symm_flowOf (by simp) hv hY hXY hx
+      ((ω₀.isCompleteVectorField_hamiltonianVectorField_constSmooth hX).mem_flowDomain a _)
+      fun s _ ↦ by rw [hψ]; exact ω₀.mapsTo_hamiltonianFlow F hX hFt s (κ.map_source hx)
     rw [Diffeotopy.final_apply, globalFlowDiffeotopy_apply, Set.Icc.coe_one, mul_one,
-      ← globalFlow_apply hv hc]
-    exact h
+      ← globalFlow_apply hv hc, ← flowOf_eq_globalFlow hv hc, h, hψ]
 
 end SmoothTwoForm
 
