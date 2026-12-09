@@ -101,24 +101,17 @@ on block `a`. This is an identity of units, without a domain hypothesis on the c
   have hA : A.BlockTriangular b := mem_blockTriangularGroup_iff.mp g.property
   have hdet := twoBlockTriangular_det B (fun i ↦ b (i : ι) < a) (fun i hi j hj ↦ by
     simpa only [B, toBlock_apply] using hA (hj.trans_le (le_of_not_gt hi)))
-  have hsub (p : ι → Prop) [DecidablePred p] (hp : ∀ ⦃i⦄, p i → b i ≤ a) :
-      (B.toBlock (fun i ↦ p i.val) fun i ↦ p i.val).det = (A.toBlock p p).det := by
-    let e : {i : {i // b i ≤ a} // p i.val} ≃ {i // p i} :=
-      Equiv.subtypeSubtypeEquivSubtype @hp
-    have he : (Subtype.val : {i // p i} → ι) ∘ e = Subtype.val ∘ Subtype.val :=
-      funext fun _ ↦ Equiv.subtypeSubtypeEquivSubtype_apply_coe ..
-    simpa only [B, toBlock_def, submatrix_submatrix, he] using
-      det_submatrix_equiv_self e (A.toBlock p p)
   have hlt : (B.toBlock (fun i ↦ b (i : ι) < a) fun i ↦ b (i : ι) < a).det =
       (A.toBlock (fun i ↦ b i < a) fun i ↦ b i < a).det :=
-    hsub (fun i ↦ b i < a) fun _ h ↦ h.le
+    A.det_toBlock_toBlock_of_imp (p := fun i ↦ b i < a) (q := fun i ↦ b i ≤ a) fun _ h ↦ h.le
   have heq : (B.toBlock (fun i ↦ ¬b (i : ι) < a) fun i ↦ ¬b (i : ι) < a).det =
       (A.toSquareBlock b a).det :=
     calc
       _ = (B.toBlock (fun i ↦ b (i : ι) = a) fun i ↦ b (i : ι) = a).det :=
         det_toBlock_congr rfl fun i ↦
           ⟨fun h ↦ i.property.antisymm (le_of_not_gt h), fun h ↦ h.not_lt⟩
-      _ = _ := hsub (fun i ↦ b i = a) fun _ h ↦ h.le
+      _ = _ := A.det_toBlock_toBlock_of_imp (p := fun i ↦ b i = a) (q := fun i ↦ b i ≤ a)
+        fun _ h ↦ h.le
   simpa only [hlt, heq, mul_comm] using hdet
 
 /-- For adjacent block labels, the ratio of their closed leading-block determinants is the
@@ -138,7 +131,7 @@ theorem det_leadingBlock_le_div_le_of_covBy (g : blockTriangularGroup R b) {a a'
 /-- For a flag with blocks `0, …, m` and functions `χ j` (such as determinant characters), the
 product of `χ j` over the ratios of successive leading determinants equals the product of `χ j`
 over the determinants of the blocks `1, …, m`. -/
-theorem prod_character_det_leadingBlock_div {m : ℕ} {b : ι → Fin (m + 1)}
+theorem prod_apply_det_leadingBlock_div {m : ℕ} {b : ι → Fin (m + 1)}
     {C : Type*} [CommMonoid C] (g : blockTriangularGroup R b) (χ : Fin m → Rˣ → C) :
     (∏ j : Fin m, χ j
       (GeneralLinearGroup.det (leadingBlock (· ≤ j.succ) (IsLowerSet.Iic j.succ) g) /
