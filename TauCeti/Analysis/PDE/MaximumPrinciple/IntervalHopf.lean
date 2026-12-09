@@ -447,6 +447,14 @@ private theorem le_add_intervalIntegral_abs
       hka.setIntegral_Ioo_eq_sub hx₀ hs.1.le hst.le ht.2.le]
   linarith
 
+/-- Almost every point `y` of `(x₀, x₁)` is a Lebesgue point of an integrable `Φ`: there
+`∫ z in x₀..y, Φ z` has derivative `Φ y`. -/
+private theorem ae_hasDerivAt_intervalIntegral (hx : x₀ < x₁) (hΦ : IntegrableOn Φ (Ioo x₀ x₁)) :
+    ∀ᵐ y, y ∈ Ioo x₀ x₁ → HasDerivAt (fun y ↦ ∫ z in x₀..y, Φ z) (Φ y) y := by
+  filter_upwards [((intervalIntegrable_iff_integrableOn_Ioo_of_le hx.le).2
+    hΦ).ae_hasDerivAt_integral] with y hy hyI
+  exact hy (by rw [uIcc_of_le hx.le]; exact Ioo_subset_Icc_self hyI) x₀ left_mem_uIcc
+
 /-- Below a Lebesgue point `s` of `Φ`, the function `Φ` stays almost everywhere above
 `Φ s - ∫ y in x₀..s, |k y|`. -/
 private theorem ae_sub_le_of_hasDerivAt
@@ -478,9 +486,8 @@ private theorem exists_monotoneOn_ae_eq_sub (hx : x₀ < x₁)
   set K : ℝ → ℝ := fun y ↦ ∫ z in x₀..y, |k z|
   set E : Set ℝ := {y | y ∈ Ioo x₀ x₁ ∧ HasDerivAt (fun y ↦ ∫ z in x₀..y, Φ z) (Φ y) y}
   have hE : ∀ᵐ y, y ∈ Ioo x₀ x₁ → y ∈ E := by
-    filter_upwards [((intervalIntegrable_iff_integrableOn_Ioo_of_le hx.le).2
-      hΦ).ae_hasDerivAt_integral] with y hy hyI
-    exact ⟨hyI, hy (by rw [uIcc_of_le hx.le]; exact Ioo_subset_Icc_self hyI) x₀ left_mem_uIcc⟩
+    filter_upwards [ae_hasDerivAt_intervalIntegral hx hΦ] with y hy hyI
+    exact ⟨hyI, hy hyI⟩
   -- The Lebesgue points meet every nonempty open subinterval.
   have hdense : ∀ s t, x₀ ≤ s → s < t → t ≤ x₁ → (E ∩ Ioo s t).Nonempty := by
     intro s t hs hst ht
@@ -1007,10 +1014,7 @@ private theorem exists_pos_mul_le_of_integratingFactor (hx : x₀ < x₁)
     W1p.intervalRepresentativeL hx u (projIcc x₀ x₁ hx.le y))
   obtain ⟨hΦi, hki, hKI⟩ := integrableOn_and_fluxTestInequality hx hsuper hq
     (fun y hy ↦ hlam.le.trans (ha y hy)) hqa hF hd hqb
-  have hE : ∀ᵐ y, y ∈ Ioo x₀ x₁ → HasDerivAt (fun y ↦ ∫ z in x₀..y, Φ z) (Φ y) y := by
-    filter_upwards [((intervalIntegrable_iff_integrableOn_Ioo_of_le hx.le).2
-      hΦi).ae_hasDerivAt_integral] with y hy hyI
-    exact hy (by rw [uIcc_of_le hx.le]; exact Ioo_subset_Icc_self hyI) x₀ left_mem_uIcc
+  have hE := ae_hasDerivAt_intervalIntegral hx hΦi
   by_cases hA : ∃ s ∈ Ioo x₀ x₁,
       HasDerivAt (fun y ↦ ∫ z in x₀..y, Φ z) (Φ s) s ∧ ∫ z in x₀..s, |k z| < Φ s
   · -- The flux has a positive limit at `x₀`: `u` grows linearly.
@@ -1192,11 +1196,9 @@ private theorem exists_locallyBoundedVariationOn_ae_eq_of_integratingFactor (hx 
     W1p.intervalRepresentativeL hx u (projIcc x₀ x₁ hx.le y))
   obtain ⟨hΦi, hki, hKI⟩ := integrableOn_and_fluxTestInequality hx hsuper hq ha hqa hF hd hqb
   obtain ⟨h, hh, hae⟩ := exists_monotoneOn_ae_eq_sub hx hΦi hki hKI
-  have hK : MonotoneOn (fun y ↦ ∫ z in x₀..y, |k z|) (Ioo x₀ x₁) := fun s hs t ht hst ↦ by
-    have hint : ∀ y ∈ Ioo x₀ x₁, IntervalIntegrable (fun z ↦ |k z|) volume x₀ y := fun y hy ↦
-      IntegrableOn.intervalIntegrable_of_mem_Icc hki.abs (left_mem_Icc.2 hx.le) ⟨hy.1.le, hy.2.le⟩
-    rw [← sub_nonneg, intervalIntegral.integral_interval_sub_left (hint t ht) (hint s hs)]
-    exact intervalIntegral.integral_nonneg hst fun _ _ ↦ abs_nonneg _
+  have hK : MonotoneOn (fun y ↦ ∫ z in x₀..y, |k z|) (Ioo x₀ x₁) :=
+    (intervalIntegral.monotoneOn_primitive_of_nonneg (.of_forall fun _ ↦ abs_nonneg _)
+      ((intervalIntegrable_iff_integrableOn_Ioo_of_le hx.le).2 hki.abs)).mono Ioo_subset_Icc_self
   have hm : LocallyBoundedVariationOn (integratingFactor x₀ (-q)) (Ioo x₀ x₁) :=
     ((absolutelyContinuousOnInterval_integratingFactor hq.neg x₁).boundedVariationOn.mono
       (Ioo_subset_Icc_self.trans Icc_subset_uIcc)).locallyBoundedVariationOn
