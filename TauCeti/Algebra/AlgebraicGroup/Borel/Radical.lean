@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Semisimple
 import TauCeti.Algebra.AlgebraicGroup.Borel.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Borel.Existence
 import TauCeti.Algebra.AlgebraicGroup.Connected.Product
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Product.Properties
 import TauCeti.Algebra.AlgebraicGroup.Smooth.Product
@@ -241,9 +242,7 @@ theorem isBorelOverAlgClosed_iff_eq_bot_of_solvableRadicalDefiningIdeal_eq_bot
   rintro ⟨hk, rfl⟩
   have hbot := FiniteTypeCommHopfAlgCat.isSolvableRadicalCandidate_solvableRadicalDefiningIdeal H
   rw [hH] at hbot
-  exact (isBorelOverAlgClosed_iff k H ⊥).mpr ⟨hk, IsBorelCandidate.mk
-    ((smoothCommHopfAlgProperty_iff _).mpr hbot.smooth) hbot.geometricallyConnected
-    hbot.geometricallySolvable, fun _ _ _ ↦ bot_le⟩
+  exact (isBorelOverAlgClosed_iff k H ⊥).mpr ⟨hk, hbot.isBorelCandidate, fun _ _ _ ↦ bot_le⟩
 
 end HopfIdeal
 
