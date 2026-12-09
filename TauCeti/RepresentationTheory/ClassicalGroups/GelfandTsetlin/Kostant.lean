@@ -35,12 +35,13 @@ The row differences only record half of the interlacing inequalities, namely
 at most the top-row entry above it and at least `l_i` minus the total of the row differences,
 which is at most the height `∑_k ∑_{i ≤ k} ζ_i` of `ζ`. So the dropped inequalities hold
 automatically once every adjacent gap `l_i - l_{i+1}` of the top row is at least that height,
-and then the weight fibre is in bijection with the vector partitions
-(`TauCeti.GTPattern.rowWeightFibreEquivVectorPartitions`). Through the type-A identification of
-the Kostant partition function with the interval-matrix count, the multiplicity of the weight
-`l - ζ` in the Gelfand–Tsetlin count is then the number of ways of writing `ζ` as a sum of
-positive roots (`TauCeti.GTPattern.card_rowWeight_eq_kostantPartition`). The threshold is
-uniform only for the single fibre of `ζ`; no statement about all fibres simultaneously is made.
+and then, for `ζ` of total sum zero (an element of the root lattice), the weight fiber is in
+bijection with the vector partitions (`TauCeti.GTPattern.rowWeightFiberEquivVectorPartitions`).
+Through the type-A identification of the Kostant partition function with the interval-matrix
+count, the multiplicity of the weight `l - ζ` in the Gelfand–Tsetlin count is then the number of
+ways of writing `ζ` as a sum of positive roots
+(`TauCeti.GTPattern.card_topRow_rowWeight_eq_kostantPartition`). The threshold is uniform only
+for the single fiber of `ζ`; no statement about all fibers simultaneously is made.
 
 ## Main definitions
 
@@ -53,13 +54,13 @@ uniform only for the single fibre of `ζ`; no statement about all fibres simulta
 * `TauCeti.GTPattern.intervalMatrix_mulVec_rowDifference`: the row differences sum, along the
   columns of the interval matrix, to the simple-root coordinates of `l - wt(P)`.
 * `TauCeti.GTPattern.toVectorPartition_injective` and
-  `TauCeti.GTPattern.card_rowWeight_le_vectorPartitionCount`: the weight multiplicity is at most
-  the vector partition count, for every top row.
-* `TauCeti.GTPattern.rowWeightFibreEquivVectorPartitions` and
-  `TauCeti.GTPattern.card_rowWeight_eq_vectorPartitionCount`: equality when every adjacent gap of
-  the top row is at least the height of `ζ`.
-* `TauCeti.GTPattern.card_rowWeight_eq_kostantPartition`: the same count is the Kostant partition
-  function of any base of Cartan type `A_m`, for `n = m + 1`.
+  `TauCeti.GTPattern.card_topRow_rowWeight_le_vectorPartitionCount`: the weight multiplicity is at
+  most the vector partition count, for every top row.
+* `TauCeti.GTPattern.rowWeightFiberEquivVectorPartitions` and
+  `TauCeti.GTPattern.card_topRow_rowWeight_eq_vectorPartitionCount`: equality when `ζ` has total
+  sum zero and every adjacent gap of the top row is at least the height of `ζ`.
+* `TauCeti.GTPattern.card_topRow_rowWeight_eq_kostantPartition`: the same count is the Kostant
+  partition function of any base of Cartan type `A_m`, for `n = m + 1`.
 
 ## References
 
@@ -126,11 +127,19 @@ theorem intervalMatrix_mulVec_rowDifference (P : GTPattern n) :
   rw [htail, add_zero]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
   have hi : i ≤ k.val := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
-  rw [← Finset.sum_Ico_consecutive _ (show i + 1 ≤ k.val + 1 by omega) hk,
-    Finset.sum_eq_zero (s := Ico (i + 1) (k.val + 1)) fun j hj ↦ by
-      rw [ite_eq_right (by have := (Finset.mem_Ico.mp hj).2; omega)],
-    zero_add, Finset.sum_congr rfl fun j hj ↦ ite_eq_left ⟨hi, (Finset.mem_Ico.mp hj).1⟩,
-    Finset.sum_Ico_sub (fun j ↦ P i j) hk]
+  -- Split the columns `j > i` at `k`: those with `j ≤ k` miss row `k`, the rest contain it.
+  rw [← Finset.sum_Ico_consecutive _ (show i + 1 ≤ k.val + 1 by omega) hk]
+  have hlow : ∑ j ∈ Ico (i + 1) (k.val + 1),
+      (if i ≤ k.val ∧ k.val < j then P i (j + 1) - P i j else 0) = 0 :=
+    Finset.sum_eq_zero fun j hj ↦ by
+      have := (Finset.mem_Ico.mp hj).2
+      rw [ite_eq_right (by omega)]
+  have hhigh : ∑ j ∈ Ico (k.val + 1) n,
+      (if i ≤ k.val ∧ k.val < j then P i (j + 1) - P i j else 0) =
+        ∑ j ∈ Ico (k.val + 1) n, (P i (j + 1) - P i j) :=
+    Finset.sum_congr rfl fun j hj ↦ ite_eq_left ⟨hi, (Finset.mem_Ico.mp hj).1⟩
+  -- The remaining column drops telescope to `P i n - P i (k + 1)`.
+  rw [hlow, hhigh, zero_add, Finset.sum_Ico_sub (fun j ↦ P i j) hk]
 
 /-- A pattern is determined by its top row and its row differences. -/
 theorem eq_of_topRow_eq_of_rowDifference_eq {P Q : GTPattern n} (ht : P.topRow = Q.topRow)
@@ -256,7 +265,7 @@ private theorem rowDifference_ofRowDifference (l : Fin n → ℤ) (d : PositiveI
     dite_eq_left ⟨p.property, p.val.2.isLt⟩] at hc
   exact_mod_cast hc
 
-/-! ### Weight fibres and vector partitions -/
+/-! ### Weight fibers and vector partitions -/
 
 /-- The row differences of a pattern of top row `l` and weight `l - ζ` form a vector partition
 of the simple-root coordinates `(∑_{i ≤ k} ζ_i)_k` of `ζ` by the columns of the interval
@@ -315,18 +324,13 @@ theorem toVectorPartition_injective {l ζ : Fin n → ℤ} :
   Subtype.ext <| eq_of_topRow_eq_of_rowDifference_eq (P.property.1.trans Q.property.1.symm)
     (congrArg Subtype.val h)
 
-/-- The all-ones covector is a positive height for the interval matrix. -/
-private theorem one_vecMul_intervalMatrix_pos (p : PositiveInterval n) :
-    0 < ((fun _ ↦ 1 : Fin (n - 1) → ℤ) ᵥ* intervalMatrix n) p := by
-  simpa [vecMul, dotProduct] using sum_intervalMatrix_apply_pos n p
-
 /-- **The weight multiplicity is at most the vector partition count.** For every top row `l` and
 every `ζ`, the number of patterns of top row `l` and weight `l - ζ` is at most
 the number of vector partitions of the simple-root coordinates of `ζ` by the interval matrix. -/
-theorem card_rowWeight_le_vectorPartitionCount (l ζ : Fin n → ℤ) :
+theorem card_topRow_rowWeight_le_vectorPartitionCount (l ζ : Fin n → ℤ) :
     Nat.card {P : GTPattern n // P.topRow = l ∧ P.rowWeight = l - ζ} ≤
       (intervalMatrix n).vectorPartitionCount fun k ↦ prefixSum (k.val + 1) ζ := by
-  have := (Matrix.finite_vectorPartitions one_vecMul_intervalMatrix_pos
+  have := (Matrix.finite_vectorPartitions (one_vecMul_intervalMatrix_pos n)
     (fun k : Fin (n - 1) ↦ prefixSum (k.val + 1) ζ)).to_subtype
   rw [vectorPartitionCount_def]
   exact Nat.card_le_card_of_injective _ (toVectorPartition_injective (l := l))
@@ -341,13 +345,14 @@ private theorem gap_of_mem_vectorPartitions {l ζ : Fin n → ℤ}
     (i : Fin n) (hi : i.val + 1 < n) : ∑ p, (d p : ℤ) ≤ l i - l ⟨i.val + 1, hi⟩ := by
   refine le_trans ?_ (hgap i hi)
   simpa [dotProduct] using
-    Matrix.sum_le_dotProduct_of_mem_vectorPartitions one_vecMul_intervalMatrix_pos hd
+    Matrix.sum_le_dotProduct_of_mem_vectorPartitions (one_vecMul_intervalMatrix_pos n) hd
 
-/-- **The quasi-Gelfand–Tsetlin limit.** If every adjacent gap `l_i - l_{i+1}` of the top row is
-at least the height `∑_k ∑_{i ≤ k} ζ_i` of `ζ`, the patterns of top row `l` and weight `l - ζ`
+/-- **The quasi-Gelfand–Tsetlin limit.** Let `ζ` have total sum zero (an element of the root
+lattice). If every adjacent gap `l_i - l_{i+1}` of the top row is at least the height
+`∑_k ∑_{i ≤ k} ζ_i` of `ζ`, the patterns of top row `l` and weight `l - ζ`
 correspond, through their row differences, to the vector partitions of the simple-root
 coordinates of `ζ` by the columns of the interval matrix. -/
-def rowWeightFibreEquivVectorPartitions (l ζ : Fin n → ℤ) (hζ : ∑ i, ζ i = 0)
+def rowWeightFiberEquivVectorPartitions (l ζ : Fin n → ℤ) (hζ : ∑ i, ζ i = 0)
     (hgap : ∀ (i : Fin n) (hi : i.val + 1 < n),
       ∑ k : Fin (n - 1), prefixSum (k.val + 1) ζ ≤ l i - l ⟨i.val + 1, hi⟩) :
     {P : GTPattern n // P.topRow = l ∧ P.rowWeight = l - ζ} ≃
@@ -365,34 +370,35 @@ def rowWeightFibreEquivVectorPartitions (l ζ : Fin n → ℤ) (hζ : ∑ i, ζ 
     (gap_of_mem_vectorPartitions hgap d.property)
 
 @[simp]
-theorem coe_rowWeightFibreEquivVectorPartitions_apply (l ζ : Fin n → ℤ) (hζ : ∑ i, ζ i = 0)
+theorem coe_rowWeightFiberEquivVectorPartitions_apply (l ζ : Fin n → ℤ) (hζ : ∑ i, ζ i = 0)
     (hgap : ∀ (i : Fin n) (hi : i.val + 1 < n),
       ∑ k : Fin (n - 1), prefixSum (k.val + 1) ζ ≤ l i - l ⟨i.val + 1, hi⟩)
     (P : {P : GTPattern n // P.topRow = l ∧ P.rowWeight = l - ζ}) :
-    (rowWeightFibreEquivVectorPartitions l ζ hζ hgap P : PositiveInterval n → ℕ) =
+    (rowWeightFiberEquivVectorPartitions l ζ hζ hgap P : PositiveInterval n → ℕ) =
       P.val.rowDifference := (rfl)
 
-/-- The inverse of `TauCeti.GTPattern.rowWeightFibreEquivVectorPartitions` produces the pattern
+/-- The inverse of `TauCeti.GTPattern.rowWeightFiberEquivVectorPartitions` produces the pattern
 with the prescribed row differences. -/
 @[simp]
-theorem rowDifference_rowWeightFibreEquivVectorPartitions_symm_apply (l ζ : Fin n → ℤ)
+theorem rowDifference_rowWeightFiberEquivVectorPartitions_symm_apply (l ζ : Fin n → ℤ)
     (hζ : ∑ i, ζ i = 0)
     (hgap : ∀ (i : Fin n) (hi : i.val + 1 < n),
       ∑ k : Fin (n - 1), prefixSum (k.val + 1) ζ ≤ l i - l ⟨i.val + 1, hi⟩)
     (d : (intervalMatrix n).vectorPartitions fun k ↦ prefixSum (k.val + 1) ζ) :
-    ((rowWeightFibreEquivVectorPartitions l ζ hζ hgap).symm d).val.rowDifference = d := by
-  rw [← coe_rowWeightFibreEquivVectorPartitions_apply l ζ hζ hgap, Equiv.apply_symm_apply]
+    ((rowWeightFiberEquivVectorPartitions l ζ hζ hgap).symm d).val.rowDifference = d := by
+  rw [← coe_rowWeightFiberEquivVectorPartitions_apply l ζ hζ hgap, Equiv.apply_symm_apply]
 
-/-- **Weight multiplicities near the highest weight are vector partition counts.** When every
-adjacent gap of `l` is at least the height of `ζ`, the number of patterns of top row `l` and
+/-- **Weight multiplicities near the highest weight are vector partition counts.** For `ζ` of
+total sum zero (an element of the root lattice), when every adjacent gap of `l` is at least the
+height of `ζ`, the number of patterns of top row `l` and
 weight `l - ζ` is the number of vector partitions of the simple-root coordinates of `ζ` by the
 columns of the interval matrix. -/
-theorem card_rowWeight_eq_vectorPartitionCount (l ζ : Fin n → ℤ) (hζ : ∑ i, ζ i = 0)
+theorem card_topRow_rowWeight_eq_vectorPartitionCount (l ζ : Fin n → ℤ) (hζ : ∑ i, ζ i = 0)
     (hgap : ∀ (i : Fin n) (hi : i.val + 1 < n),
       ∑ k : Fin (n - 1), prefixSum (k.val + 1) ζ ≤ l i - l ⟨i.val + 1, hi⟩) :
     Nat.card {P : GTPattern n // P.topRow = l ∧ P.rowWeight = l - ζ} =
       (intervalMatrix n).vectorPartitionCount fun k ↦ prefixSum (k.val + 1) ζ :=
-  (Nat.card_congr (rowWeightFibreEquivVectorPartitions l ζ hζ hgap)).trans
+  (Nat.card_congr (rowWeightFiberEquivVectorPartitions l ζ hζ hgap)).trans
     (vectorPartitionCount_def _ _).symm
 
 section Kostant
@@ -402,11 +408,12 @@ variable {ι R M N : Type*} [CommRing R] [IsDomain R] [CharZero R] [AddCommGroup
   [Φ.IsReduced] {b : Φ.Base} {m : ℕ}
 
 /-- **Weight multiplicities near the highest weight are Kostant partition counts.** Let `b` be a
-base of Cartan type `A_m`, with simple roots `α_k` labelled by `e`. When every adjacent gap of the
-top row `l` of `GL (m + 1)` is at least the height of `ζ`, the number of patterns of top row `l`
+base of Cartan type `A_m`, with simple roots `α_k` labelled by `e`, and let `ζ` have total sum zero
+(an element of the root lattice). When every adjacent gap of the top row `l` of `GL (m + 1)` is at
+least the height of `ζ`, the number of patterns of top row `l`
 and weight `l - ζ` is the number of ways of writing `∑_k (∑_{i ≤ k} ζ_i) α_k` as a sum of positive
 roots of `b`. -/
-theorem card_rowWeight_eq_kostantPartition {e : Fin m ≃ b.support}
+theorem card_topRow_rowWeight_eq_kostantPartition {e : Fin m ≃ b.support}
     (he : ∀ i j, b.cartanMatrix (e i) (e j) = CartanMatrix.A m i j) (l ζ : Fin (m + 1) → ℤ)
     (hζ : ∑ i, ζ i = 0)
     (hgap : ∀ (i : Fin (m + 1)) (hi : i.val + 1 < m + 1),
@@ -414,7 +421,7 @@ theorem card_rowWeight_eq_kostantPartition {e : Fin m ≃ b.support}
     Nat.card {P : GTPattern (m + 1) // P.topRow = l ∧ P.rowWeight = l - ζ} =
       kostantPartition Φ b (∑ k, prefixSum (k.val + 1) ζ • Φ.root (e k)) := by
   rw [kostantPartition_eq_vectorPartitionCount_intervalMatrix he]
-  exact card_rowWeight_eq_vectorPartitionCount l ζ hζ hgap
+  exact card_topRow_rowWeight_eq_vectorPartitionCount l ζ hζ hgap
 
 end Kostant
 
