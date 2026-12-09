@@ -19,6 +19,7 @@ and exchanges it with the negative semidefinite cone for negative determinant.
 
 public section
 
+open Matrix
 open scoped MatrixGroups
 
 namespace TauCeti.BinaryQuadraticForm
@@ -84,8 +85,10 @@ theorem PosSemidef.normalizedAction {Q : BinaryQuadraticForm R} (hQ : Q.PosSemid
 
 /-- A normalized change of variables of positive determinant preserves and reflects membership
 in the positive semidefinite cone. -/
-theorem posSemidef_normalizedAction_iff {Q : BinaryQuadraticForm R} {M : GL (Fin 2) R}
-    (hM : 0 < (M.det : R)) : (Q.normalizedAction M).PosSemidef ↔ Q.PosSemidef := by
+@[simp] theorem posSemidef_normalizedAction_iff {Q : BinaryQuadraticForm R} {M : GL (Fin 2) R}
+    (hM : 0 < (M : Matrix (Fin 2) (Fin 2) R).det) :
+    (Q.normalizedAction M).PosSemidef ↔ Q.PosSemidef := by
+  rw [← GeneralLinearGroup.val_det_apply] at hM
   refine ⟨fun h ↦ ?_, fun h ↦ h.normalizedAction hM⟩
   have hInv : 0 < ((M⁻¹).det : R) := by simpa only [map_inv, Units.inv_pos] using hM
   simpa only [← normalizedAction_mul, inv_mul_cancel, normalizedAction_one] using
@@ -93,9 +96,10 @@ theorem posSemidef_normalizedAction_iff {Q : BinaryQuadraticForm R} {M : GL (Fin
 
 /-- A normalized change of variables of negative determinant sends the negative semidefinite
 cone onto the positive semidefinite cone. -/
-theorem posSemidef_normalizedAction_iff_of_det_neg {Q : BinaryQuadraticForm R}
-    {M : GL (Fin 2) R} (hM : (M.det : R) < 0) :
+@[simp] theorem posSemidef_normalizedAction_iff_of_det_neg {Q : BinaryQuadraticForm R}
+    {M : GL (Fin 2) R} (hM : (M : Matrix (Fin 2) (Fin 2) R).det < 0) :
     (Q.normalizedAction M).PosSemidef ↔ (-Q).PosSemidef := by
+  rw [← GeneralLinearGroup.val_det_apply] at hM
   constructor
   · intro h
     have hn : (-((Q.normalizedAction M).normalizedAction M⁻¹)).PosSemidef := by

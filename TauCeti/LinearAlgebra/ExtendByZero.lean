@@ -52,9 +52,20 @@ theorem linearMap_apply_of_notMem_range {ι κ : Type*} {e : ι → κ} (v : ι 
 theorem mem_range_linearMap_iff {ι κ : Type*} {e : ι → κ} {v : κ → M} :
     v ∈ LinearMap.range (linearMap R M e) ↔ ∀ j ∉ Set.range e, v j = 0 := by
   rw [LinearMap.mem_range]
-  refine ⟨?_, fun hv ↦ ⟨v ∘ e, Function.extend_comp_eq_of_forall_notMem_range hv⟩⟩
-  rintro ⟨w, rfl⟩ j hj
-  exact linearMap_apply_of_notMem_range R w hj
+  constructor
+  · rintro ⟨w, rfl⟩ j hj
+    exact linearMap_apply_of_notMem_range R w hj
+  · intro hv
+    refine ⟨v ∘ e, funext fun j ↦ ?_⟩
+    rw [linearMap_apply]
+    exact congrFun (Function.extend_comp_eq_of_forall_notMem_range hv) j
+
+/-- Applying a linear map to a coefficient commutes with extension by zero. -/
+theorem apply_linearMap {ι κ N : Type*} [AddCommMonoid N] [Module R N] {e : ι → κ}
+    (g : M →ₗ[R] N) (v : ι → M) (j : κ) :
+    g (linearMap R M e v j) = linearMap R N e (g ∘ v) j := by
+  simpa only [linearMap_apply, Function.comp_def, Pi.zero_def, map_zero] using
+    Function.apply_extend (g := v) g e (0 : κ → M) j
 
 /-- Extension by zero along an injective index map is a linear equivalence onto its range,
 with restriction along the index map as its inverse. -/

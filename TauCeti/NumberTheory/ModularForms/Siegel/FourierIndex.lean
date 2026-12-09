@@ -56,6 +56,13 @@ three reduced denominators dividing the bound. -/
         Q.a.den ∣ (D : ℕ) ∧ Q.b.den ∣ (D : ℕ) ∧ Q.c.den ∣ (D : ℕ) :=
   (Q.posSemidef_iff).and Iff.rfl
 
+/-- An index admissible at one denominator bound is admissible at any multiple of that bound. -/
+theorem fourierIndices_le {D E : ℕ+} (h : (D : ℕ) ∣ (E : ℕ)) :
+    fourierIndices D ≤ fourierIndices E := by
+  intro Q hQ
+  obtain ⟨hpos, ha, hb, hc⟩ := mem_fourierIndices.mp hQ
+  exact mem_fourierIndices.mpr ⟨hpos, ha.trans h, hb.trans h, hc.trans h⟩
+
 /-- The denominator condition on a positive semidefinite Fourier index says that multiplying the
 form by the bound gives an integral binary quadratic form. -/
 theorem mem_fourierIndices_iff_exists_int {D : ℕ+} {Q : BinaryQuadraticForm ℚ} :
@@ -86,30 +93,16 @@ reflects admissibility at the same denominator bound. -/
     {Q : BinaryQuadraticForm ℚ} (γ : SL(2, ℤ)) :
     Q.normalizedAction (SpecialLinearGroup.mapGL ℚ γ) ∈ fourierIndices D ↔
       Q ∈ fourierIndices D := by
-  have hdet : 0 < ((SpecialLinearGroup.mapGL ℚ γ).det : ℚ) := by simp
+  have hdet : 0 < (SpecialLinearGroup.mapGL ℚ γ : Matrix (Fin 2) (Fin 2) ℚ).det := by
+    rw [← GeneralLinearGroup.val_det_apply, SpecialLinearGroup.det_mapGL]
+    exact zero_lt_one
   simp only [mem_fourierIndices_iff_exists_int,
     BinaryQuadraticForm.posSemidef_normalizedAction_iff hdet]
   refine Iff.and Iff.rfl ?_
-  have hγ : ∀ P : BinaryQuadraticForm ℚ,
-      P.normalizedAction (SpecialLinearGroup.mapGL ℚ γ) =
-        SpecialLinearGroup.map (Int.castRingHom ℚ) (SpecialLinearGroup.transpose γ)⁻¹ • P := by
-    intro P
-    have htranspose : (SpecialLinearGroup.map (Int.castRingHom ℚ) γ).transpose =
-        SpecialLinearGroup.map (Int.castRingHom ℚ) γ.transpose := by
-      apply Subtype.ext
-      simp only [SpecialLinearGroup.coe_transpose, SpecialLinearGroup.map_apply_coe,
-        Matrix.transpose_map]
-    rw [SpecialLinearGroup.mapGL, MonoidHom.comp_apply,
-      BinaryQuadraticForm.normalizedAction_coe_specialLinearGroup, map_inv,
-      algebraMap_int_eq, htranspose]
-  rw [hγ, smul_comm]
-  constructor
-  · rintro ⟨P, hP⟩
-    refine ⟨SpecialLinearGroup.transpose γ • P, ?_⟩
-    rw [← BinaryQuadraticForm.smul_map, ← hP, ← mul_smul, ← map_mul, mul_inv_cancel,
-      map_one, one_smul]
-  · rintro ⟨P, hP⟩
-    exact ⟨(SpecialLinearGroup.transpose γ)⁻¹ • P, by rw [hP, BinaryQuadraticForm.smul_map]⟩
+  rw [BinaryQuadraticForm.normalizedAction_mapGL, algebraMap_int_eq, smul_comm]
+  simpa only [Set.mem_range, eq_comm] using
+    BinaryQuadraticForm.smul_mem_range_map_iff (Int.castRingHom ℚ) γ.transpose⁻¹
+      (((D : ℕ) : ℚ) • Q)
 
 section Coefficients
 
@@ -128,6 +121,14 @@ noncomputable def fourierCoefficientSubmodule : Submodule R (BinaryQuadraticForm
       ↑(fourierIndices D) := Subtype.range_val
   simp only [fourierCoefficientSubmodule, Function.ExtendByZero.mem_range_linearMap_iff, hRange,
     SetLike.mem_coe]
+
+/-- Enlarging the denominator bound by divisibility also enlarges the supported coefficient
+submodule. -/
+theorem fourierCoefficientSubmodule_le {E : ℕ+} (h : (D : ℕ) ∣ (E : ℕ)) :
+    fourierCoefficientSubmodule R M D ≤ fourierCoefficientSubmodule R M E := by
+  intro f hf
+  exact (mem_fourierCoefficientSubmodule R M E).mpr fun Q hQ ↦
+    (mem_fourierCoefficientSubmodule R M D).mp hf Q (fun hDQ ↦ hQ (fourierIndices_le h hDQ))
 
 /-- Zero extension identifies coefficient functions on the Fourier index monoid with the
 corresponding supported functions on all rational binary forms. -/
@@ -152,6 +153,19 @@ indices. -/
     {Q : BinaryQuadraticForm ℚ} (hQ : Q ∉ fourierIndices D) :
     (extendFourierCoefficients R M D f).val Q = 0 :=
   (mem_fourierCoefficientSubmodule R M D).mp (extendFourierCoefficients R M D f).property Q hQ
+
+/-- A linear map on coefficients commutes with zero extension at every rational index. -/
+theorem extendFourierCoefficients_comp_apply {N : Type*} [AddCommMonoid N] [Module R N]
+    (g : M →ₗ[R] N) (f : fourierIndices D → M) (Q : BinaryQuadraticForm ℚ) :
+    (extendFourierCoefficients R N D (g ∘ f)).val Q =
+      g ((extendFourierCoefficients R M D f).val Q) := by
+  calc
+    _ = Function.ExtendByZero.linearMap R N Subtype.val (g ∘ f) Q :=
+      congrFun (Function.ExtendByZero.linearEquivRange_apply R Subtype.val_injective (g ∘ f)) Q
+    _ = g (Function.ExtendByZero.linearMap R M Subtype.val f Q) :=
+      (Function.ExtendByZero.apply_linearMap R (e := Subtype.val) g f Q).symm
+    _ = _ := congrArg g
+      (congrFun (Function.ExtendByZero.linearEquivRange_apply R Subtype.val_injective f) Q).symm
 
 end Coefficients
 
