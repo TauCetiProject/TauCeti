@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.SquareZero.BocksteinTor
+public import TauCeti.Algebra.Homology.SquareZero.Bockstein.Tor
 public import TauCeti.LowDimTopology.Plumbing.Differential
 import TauCeti.Algebra.Polynomial.Map.ZMod
 import TauCeti.LinearAlgebra.Finsupp.MapRange
@@ -24,7 +24,7 @@ of complexes
 
 `0 → C(ℤ[U]) --2--> C(ℤ[U]) --> C(𝔽₂[U]) → 0`,
 
-and the Bockstein triangle of `TauCeti.Algebra.Homology.SquareZero.Bockstein` applies. Writing
+and the Bockstein triangle of `TauCeti.Algebra.Homology.SquareZero.Bockstein.Basic` applies. Writing
 `H_ℤ` for the homology of the oriented complex over `ℤ[U]` and `H_𝔽₂` for the characteristic-two
 lattice homology, the reduction on homology (`TauCeti.PlumbingGraph.latticeHomologyReduction`) and
 the Bockstein map (`TauCeti.PlumbingGraph.latticeBockstein`) form an exact sequence

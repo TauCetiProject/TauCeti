@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Exact.Triangle
-public import TauCeti.Algebra.Homology.SquareZero.Bockstein
+public import TauCeti.Algebra.Homology.SquareZero.Bockstein.Basic
 public import TauCeti.LowDimTopology.Heegaard.Flavor.Homology
 public import TauCeti.LowDimTopology.Heegaard.StableInvariant
 
@@ -39,7 +39,8 @@ are:
 Like the short exact sequences, the maps and the triangles only use that the differentials are
 intertwined by the maps of the sequences. So they are first defined and proved for any coefficient
 ring `R` and any linear maps `dm`, `di`, `dp` and `dh` of `CF⁻`, `CF^∞`, `CF⁺` and `CF̂` intertwined
-in this way, from the generic connecting maps of `TauCeti.Algebra.Homology.SquareZero.Bockstein`;
+in this way, from the generic connecting maps of
+`TauCeti.Algebra.Homology.SquareZero.Bockstein.Basic`;
 the mod-two maps and triangles are instances, and so are the integral ones of
 `TauCeti.LowDimTopology.Heegaard.Flavor.Signed.LongExactSequence`. The sequence through `HF̂` and
 `HF⁻` changes the coefficient ring from `R[X]` to `R`, so `minusToHat` is semilinear along the

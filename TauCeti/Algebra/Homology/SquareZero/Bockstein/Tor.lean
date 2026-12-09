@@ -5,14 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.SquareZero.Bockstein
+public import TauCeti.Algebra.Homology.SquareZero.Bockstein.Basic
 public import TauCeti.RingTheory.Regular.Tor
 
 /-!
 # The `Tor₁` term of the Bockstein triangle
 
 Let `π` reduce a differential module `(M, d)` over a commutative ring `S` modulo an element `r`
-acting injectively on `M`, onto `(P, q)`, as in `TauCeti.Algebra.Homology.SquareZero.Bockstein`.
+acting injectively on `M`, onto `(P, q)`, as in
+`TauCeti.Algebra.Homology.SquareZero.Bockstein.Basic`.
 The Bockstein map `LinearMap.bockstein : H(q) → H(d)` takes its values in the `r`-torsion `H(d)[r]`
 (`LinearMap.exact_bockstein_smul`). When `r` is moreover regular on `S`, that torsion is
 `Tor₁^S(H(d), S ⧸ (r))` (`ModuleCat.torOneQuotientSpanSingletonIso`). This gives a map
