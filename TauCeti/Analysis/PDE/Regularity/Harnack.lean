@@ -512,8 +512,8 @@ theorem exists_ae_setAverage_rpow_rpow_inv_le_mul_value_lowerOrder [Nonempty ι]
   have hN0 : (0 : ℝ) < N := by linarith
   obtain ⟨C, hC, hchain⟩ := exists_ae_setAverage_rpow_rpow_inv_le_mul_add_of_forall_mem_closedBall
     (μ := mu) hs hC₁ (Nat.cast_pos.1 hN0)
-  refine ⟨C, hC, fun h ha hb hc hb_bound hc_bound hu hu0 hball hβ hγ => ?_⟩
-  rename_i Omega a b c beta gamma u x₀ r
+  refine ⟨C, hC, ?_⟩
+  intro Omega a b c beta gamma u x₀ r h ha hb hc hb_bound hc_bound hu hu0 hball hβ hγ
   rcases le_or_gt r 0 with hr | hr
   · simp [ball_eq_empty.2 hr]
   have hx₀ : x₀ ∈ (Omega : Set (EuclideanSpace ℝ ι)) := hball (mem_ball_self (by positivity))
