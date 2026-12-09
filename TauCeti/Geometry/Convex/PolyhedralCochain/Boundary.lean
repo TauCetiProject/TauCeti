@@ -63,7 +63,7 @@ private theorem facet_nonzero_exposing (σ : OrientedCell h k) {F : Set V}
     {l : V →L[ℝ] ℝ} (hl : F = l.toExposed σ.carrier) :
     ∃ v ∈ (affineSpan ℝ σ.carrier).direction, l v ≠ 0 := by
   obtain ⟨x, hx, y, hy, hxF, hv⟩ := σ.exists_outward (F := F) hF.subset hne (by omega)
-  exact ⟨y - x, hv, (l.sub_pos_of_mem_toExposed hx (hl ▸ hxF) (hl ▸ hy)).ne'⟩
+  exact ⟨y - x, hv, (l.apply_sub_pos_of_notMem_toExposed hx (hl ▸ hxF) (hl ▸ hy)).ne'⟩
 
 /-- Give a nonempty exposed facet its signed boundary orientation. The outward
 covector precedes the parent's conormal form, and the resulting wedge is negated. -/
@@ -105,8 +105,8 @@ theorem boundaryFacet_orientation (σ : OrientedCell h k) {F : Set V}
   let m := (hF hne).choose
   have hm : F = m.toExposed σ.carrier := (hF hne).choose_spec
   obtain ⟨x, hx, y, hy, hxF, hv⟩ := σ.exists_outward (F := F) hF.subset hne (by omega)
-  have hlpos := l.sub_pos_of_mem_toExposed hx (hl ▸ hxF) (hl ▸ hy)
-  have hmpos := m.sub_pos_of_mem_toExposed hx (hm ▸ hxF) (hm ▸ hy)
+  have hlpos := l.apply_sub_pos_of_notMem_toExposed hx (hl ▸ hxF) (hl ▸ hy)
+  have hmpos := m.apply_sub_pos_of_notMem_toExposed hx (hm ▸ hxF) (hm ▸ hy)
   have hdim := (σ.boundaryFacet hF hne hd).finrank_quotient_direction
   rw [boundaryFacet_carrier] at hdim
   have hle := AffineSubspace.direction_le (affineSpan_mono ℝ hF.subset)
@@ -223,8 +223,8 @@ theorem boundaryFacet_orientation_eq_of_subset (σ τ : OrientedCell h k)
   obtain ⟨x, hx, y, hy, hxF, hvτ⟩ := τ.exists_outward hG.subset hneG hd
   obtain ⟨l, hl⟩ : ∃ l : V →L[ℝ] ℝ, F = l.toExposed σ.carrier := hF hneF
   obtain ⟨m, hm⟩ : ∃ m : V →L[ℝ] ℝ, G = m.toExposed τ.carrier := hG hneG
-  have hlpos := l.sub_pos_of_mem_toExposed (hτσ hx) (hl ▸ hxF) (hl ▸ hGF hy)
-  have hmpos := m.sub_pos_of_mem_toExposed hx (hm ▸ (fun hyG => hxF (hGF hyG))) (hm ▸ hy)
+  have hlpos := l.apply_sub_pos_of_notMem_toExposed (hτσ hx) (hl ▸ hxF) (hl ▸ hGF hy)
+  have hmpos := m.apply_sub_pos_of_notMem_toExposed hx (hm ▸ (fun hyG => hxF (hGF hyG))) (hm ▸ hy)
   have hvσ := AffineSubspace.direction_le (affineSpan_mono ℝ hτσ) hvτ
   have hvf : y - x ∉ (affineSpan ℝ f.carrier).direction := by
     rw [hf, hl]

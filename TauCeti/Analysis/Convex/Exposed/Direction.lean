@@ -46,7 +46,7 @@ theorem apply_lt_of_notMem_toExposed (l : V →L[𝕜] 𝕜) {x y : V} (hx : x �
 
 /-- The functional is positive on the displacement from a non-maximizing point of the
 parent set to a maximizer. -/
-theorem sub_pos_of_mem_toExposed [AddRightStrictMono 𝕜] (l : V →L[𝕜] 𝕜) {x y : V}
+theorem apply_sub_pos_of_notMem_toExposed [AddRightStrictMono 𝕜] (l : V →L[𝕜] 𝕜) {x y : V}
     (hx : x ∈ P) (hxF : x ∉ l.toExposed P) (hy : y ∈ l.toExposed P) : 0 < l (y - x) := by
   rw [map_sub, sub_pos]
   exact l.apply_lt_of_notMem_toExposed hx hxF hy
