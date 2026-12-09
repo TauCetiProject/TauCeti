@@ -33,18 +33,18 @@ primitive `p`-th root of unity
 ## Main definitions and results
 
 * `TauCeti.PreTilt.tateSubgroup`: the tilt units untilting to one, with the constructor
-  `TauCeti.PreTilt.tateSubgroup.mk` from a tilt element untilting to one.
+  `PreTilt.toTateSubgroup` from a tilt element untilting to one.
 * `TauCeti.PreTilt.tateModuleEquiv`: the isomorphism
   `Additive (tateSubgroup A p) ≃+ TateModule p (Additive Aˣ)` taking levels, characterized by
-  `TauCeti.PreTilt.val_proj_tateModuleEquiv` and
+  `TauCeti.PreTilt.coe_tateModuleProj_tateModuleEquiv` and
   `TauCeti.PreTilt.untilt_iterate_tateModuleEquiv_symm`.
 * `TauCeti.PreTilt.eq_smul_iff_untilt_iterate`: the `ℤ_p`-action on levels.
 * `PreTilt.IsPrimitiveRootSystem.toTateSubgroup`: the element of `tateSubgroup A p` given by a
   primitive root system `ε`, with underlying tilt element `ε`
-  (`PreTilt.IsPrimitiveRootSystem.val_toTateSubgroup`).
+  (`PreTilt.IsPrimitiveRootSystem.coe_toTateSubgroup`).
 * `TauCeti.PreTilt.padicIntEquivTateModule`: the Tate module is free of rank one on a primitive
   root system `ε`; it sends `c` to `c • ε` (`TauCeti.PreTilt.padicIntEquivTateModule_apply`),
-  with levels `TauCeti.PreTilt.val_proj_padicIntEquivTateModule`.
+  with levels `TauCeti.PreTilt.coe_tateModuleProj_padicIntEquivTateModule`.
 
 ## References
 
@@ -76,14 +76,14 @@ variable {A p}
 
 /-- The element of `tateSubgroup A p` given by a tilt element `x` with `x.untilt = 1`; `x` is a
 unit because its untilt is (`PreTilt.isUnit_untilt_iff`). -/
-def tateSubgroup.mk (x : PreTilt A p) (hx : x.untilt = 1) : tateSubgroup A p :=
+def _root_.PreTilt.toTateSubgroup (x : PreTilt A p) (hx : x.untilt = 1) : tateSubgroup A p :=
   ⟨(isUnit_untilt_iff.mp (hx ▸ isUnit_one)).unit, by rw [mem_tateSubgroup, IsUnit.unit_spec, hx]⟩
 
-/-- The tilt element of `tateSubgroup.mk x hx` is `x`. -/
+/-- The tilt element of `x.toTateSubgroup hx` is `x`. -/
 @[simp]
-theorem tateSubgroup.coe_mk (x : PreTilt A p) (hx : x.untilt = 1) :
-    ((tateSubgroup.mk x hx : (PreTilt A p)ˣ) : PreTilt A p) = x := by
-  rw [tateSubgroup.mk, Subgroup.coe_mk, IsUnit.unit_spec]
+theorem _root_.PreTilt.coe_toTateSubgroup (x : PreTilt A p) (hx : x.untilt = 1) :
+    ((x.toTateSubgroup hx : (PreTilt A p)ˣ) : PreTilt A p) = x := by
+  rw [_root_.PreTilt.toTateSubgroup, Subgroup.coe_mk, IsUnit.unit_spec]
 
 /-- The `n`-th level of a tilt unit untilting to one: the untilt of its `p ^ n`-th root, a
 `p ^ n`-th root of unity in `A`. -/
@@ -99,7 +99,7 @@ private def toTateModuleLevel (n : ℕ) :
         rootsOfUnity.coe_mkOfPowEq, toMul_add, AddSubgroup.coe_add, Units.val_mul,
         Subgroup.coe_mul, iterate_map_mul, map_mul]
 
-private theorem val_toTateModuleLevel (n : ℕ) (x : Additive (tateSubgroup A p)) :
+private theorem coe_toTateModuleLevel (n : ℕ) (x : Additive (tateSubgroup A p)) :
     ((toTateModuleLevel n x : Additive Aˣ).toMul : A) =
       (((frobeniusEquiv (PreTilt A p) p).symm^[n]) x.toMul.val.val).untilt := by
   simp only [toTateModuleLevel, AddMonoidHom.mk'_apply,
@@ -110,13 +110,13 @@ private def toTateModule : Additive (tateSubgroup A p) →+ TateModule p (Additi
   TateModule.lift toTateModuleLevel fun n ↦ AddMonoidHom.ext fun x ↦
     PadicTateTwist.tateModuleLevel_ext <| by
       simp only [AddMonoidHom.comp_apply, tateModuleTransition_apply, toMul_nsmul,
-        Units.val_pow_eq_pow_val, val_toTateModuleLevel]
+        Units.val_pow_eq_pow_val, coe_toTateModuleLevel]
       exact untilt_iterate_frobeniusEquiv_symm_succ_pow _ n
 
-private theorem val_proj_toTateModule (x : Additive (tateSubgroup A p)) (n : ℕ) :
+private theorem coe_tateModuleProj_toTateModule (x : Additive (tateSubgroup A p)) (n : ℕ) :
     ((TateModule.proj n (toTateModule x) : Additive Aˣ).toMul : A) =
       (((frobeniusEquiv (PreTilt A p) p).symm^[n]) x.toMul.val.val).untilt := by
-  rw [toTateModule, ← AddMonoidHom.comp_apply, TateModule.proj_lift, val_toTateModuleLevel]
+  rw [toTateModule, ← AddMonoidHom.comp_apply, TateModule.proj_lift, coe_toTateModuleLevel]
 
 /-- The tilt unit untilting to one whose levels are those of `y`, built by `PreTilt.ofRoots`. -/
 private def ofTateModule (y : TateModule p (Additive Aˣ)) : Additive (tateSubgroup A p) :=
@@ -124,7 +124,7 @@ private def ofTateModule (y : TateModule p (Additive Aˣ)) : Additive (tateSubgr
   have hf (n : ℕ) : ((TateModule.proj (n + 1) y : Additive Aˣ).toMul : A) ^ p =
       ((TateModule.proj n y : Additive Aˣ).toMul : A) := by
     rw [← Units.val_pow_eq_pow_val, PadicTateTwist.coe_tateModuleProj_succ_pow]
-  .ofMul <| tateSubgroup.mk (ofRoots (fun n ↦ ((TateModule.proj n y : Additive Aˣ).toMul : A)) hf)
+  .ofMul <| (ofRoots (fun n ↦ ((TateModule.proj n y : Additive Aˣ).toMul : A)) hf).toTateSubgroup
     (by
       rw [untilt_ofRoots]
       -- the zeroth level is a first root of unity
@@ -135,7 +135,7 @@ private def ofTateModule (y : TateModule p (Additive Aˣ)) : Additive (tateSubgr
 private theorem untilt_iterate_ofTateModule (y : TateModule p (Additive Aˣ)) (n : ℕ) :
     (((frobeniusEquiv (PreTilt A p) p).symm^[n]) (ofTateModule y).toMul.val.val).untilt =
       ((TateModule.proj n y : Additive Aˣ).toMul : A) := by
-  simp only [ofTateModule, toMul_ofMul, tateSubgroup.coe_mk, untilt_iterate_ofRoots]
+  simp only [ofTateModule, toMul_ofMul, _root_.PreTilt.coe_toTateSubgroup, untilt_iterate_ofRoots]
 
 variable (A p) in
 /-- The Tate module of `A` is the group of tilt units untilting to one, written additively: an
@@ -144,17 +144,18 @@ element goes to its levels, the untilts of its `p ^ n`-th roots, and a compatibl
 def tateModuleEquiv : Additive (tateSubgroup A p) ≃+ TateModule p (Additive Aˣ) :=
   .mk' ⟨toTateModule, ofTateModule,
     fun x ↦ Additive.toMul.injective <| Subtype.ext <| Units.ext <|
-      ext_untilt_iterate fun n ↦ by rw [untilt_iterate_ofTateModule, val_proj_toTateModule],
+      ext_untilt_iterate fun n ↦ by
+        rw [untilt_iterate_ofTateModule, coe_tateModuleProj_toTateModule],
     fun y ↦ PadicTateTwist.ext_coe_tateModuleProj fun n ↦ by
-      rw [val_proj_toTateModule, untilt_iterate_ofTateModule]⟩
+      rw [coe_tateModuleProj_toTateModule, untilt_iterate_ofTateModule]⟩
     (map_add toTateModule)
 
 /-- The `n`-th level of `tateModuleEquiv A p x` is the untilt of the `p ^ n`-th root of `x`. -/
 @[simp]
-theorem val_proj_tateModuleEquiv (x : Additive (tateSubgroup A p)) (n : ℕ) :
+theorem coe_tateModuleProj_tateModuleEquiv (x : Additive (tateSubgroup A p)) (n : ℕ) :
     ((TateModule.proj n (tateModuleEquiv A p x) : Additive Aˣ).toMul : A) =
       (((frobeniusEquiv (PreTilt A p) p).symm^[n]) x.toMul.val.val).untilt :=
-  val_proj_toTateModule x n
+  coe_tateModuleProj_toTateModule x n
 
 /-- The untilt of the `p ^ n`-th root of the tilt element corresponding to `y` is the `n`-th
 level of `y`. -/
@@ -163,7 +164,7 @@ theorem untilt_iterate_tateModuleEquiv_symm (y : TateModule p (Additive Aˣ)) (n
     (((frobeniusEquiv (PreTilt A p) p).symm^[n])
       ((tateModuleEquiv A p).symm y).toMul.val.val).untilt =
       ((TateModule.proj n y : Additive Aˣ).toMul : A) := by
-  rw [← val_proj_tateModuleEquiv, AddEquiv.apply_symm_apply]
+  rw [← coe_tateModuleProj_tateModuleEquiv, AddEquiv.apply_symm_apply]
 
 /-- `y = c • x` exactly when every level of the tilt element corresponding to `y` is the
 corresponding level for `x` raised to the residue of `c` modulo `p ^ n`. -/
@@ -182,13 +183,13 @@ variable {ε : PreTilt A p}
 /-- The element of `tateSubgroup A p` given by a primitive root system `ε`. -/
 def _root_.PreTilt.IsPrimitiveRootSystem.toTateSubgroup (hε : IsPrimitiveRootSystem ε) :
     Additive (tateSubgroup A p) :=
-  .ofMul (tateSubgroup.mk ε hε.untilt_eq_one)
+  .ofMul (ε.toTateSubgroup hε.untilt_eq_one)
 
 /-- The tilt element of `hε.toTateSubgroup` is `ε`. -/
 @[simp]
-theorem _root_.PreTilt.IsPrimitiveRootSystem.val_toTateSubgroup (hε : IsPrimitiveRootSystem ε) :
+theorem _root_.PreTilt.IsPrimitiveRootSystem.coe_toTateSubgroup (hε : IsPrimitiveRootSystem ε) :
     ((hε.toTateSubgroup.toMul : (PreTilt A p)ˣ) : PreTilt A p) = ε := by
-  rw [IsPrimitiveRootSystem.toTateSubgroup, toMul_ofMul, tateSubgroup.coe_mk]
+  rw [IsPrimitiveRootSystem.toTateSubgroup, toMul_ofMul, _root_.PreTilt.coe_toTateSubgroup]
 
 variable (hε : IsPrimitiveRootSystem ε)
 include hε
@@ -204,8 +205,8 @@ def padicIntEquivTateModule [IsDomain A] : ℤ_[p] ≃ₗ[ℤ_[p]] TateModule p 
     -- `ε` generates: its first level is a primitive `p`-th root of unity, hence not one
     (PadicTateTwist.bijective_toSpanSingleton_of_proj_one_ne_zero fun h ↦
       hε.isPrimitiveRoot_untilt_frobeniusEquiv_symm.ne_one hp.out.one_lt <| by
-        simpa only [val_proj_tateModuleEquiv, hε.val_toTateSubgroup, Function.iterate_one,
-          ZeroMemClass.coe_zero, toMul_zero, Units.val_one] using
+        simpa only [coe_tateModuleProj_tateModuleEquiv, hε.coe_toTateSubgroup,
+          Function.iterate_one, ZeroMemClass.coe_zero, toMul_zero, Units.val_one] using
           congrArg (fun z : TateModuleLevel p (Additive Aˣ) 1 ↦ ((z : Additive Aˣ).toMul : A)) h)
 
 /-- `padicIntEquivTateModule hε` sends `c` to `c • ε`. -/
@@ -222,11 +223,11 @@ theorem padicIntEquivTateModule_one [IsDomain A] :
 /-- The `n`-th level of the image of `c` under `padicIntEquivTateModule` is the `n`-th level of
 `ε` raised to the residue of `c` modulo `p ^ n`. -/
 @[simp]
-theorem val_proj_padicIntEquivTateModule [IsDomain A] (c : ℤ_[p]) (n : ℕ) :
+theorem coe_tateModuleProj_padicIntEquivTateModule [IsDomain A] (c : ℤ_[p]) (n : ℕ) :
     ((TateModule.proj n (padicIntEquivTateModule hε c) : Additive Aˣ).toMul : A) =
       (((frobeniusEquiv (PreTilt A p) p).symm^[n]) ε).untilt ^ (c.toZModPow n).val := by
   rw [padicIntEquivTateModule_apply, PadicTateTwist.coe_tateModuleProj_smul,
-    val_proj_tateModuleEquiv, hε.val_toTateSubgroup]
+    coe_tateModuleProj_tateModuleEquiv, hε.coe_toTateSubgroup]
 
 end PrimitiveRootSystem
 
