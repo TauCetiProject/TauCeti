@@ -478,15 +478,16 @@ private theorem complexCutoffPullback_one_smul_sub_smul_eq
   by_cases hx : x ∈ e.source
   · have hxt : x ∈ t.baseSet := hE hx
     have h := congrArg (t.symmL ℂ x) (hid (e x))
-    rw [e.left_inv hx, OpenPartialHomeomorph.sectionCutoffPushforwardSchwartz_apply,
-      e.left_inv hx, ← Complex.coe_smul] at h
-    simp only [map_add, map_smul, t.symmL_continuousLinearMapAt hxt] at h
-    rw [ContMDiffSection.coe_add, Pi.add_apply, ContMDiffSection.smul_apply_of_normedAlgebra,
-      ContMDiffSection.smul_apply_of_normedAlgebra, ContMDiffSection.coe_smul_of_normedAlgebra,
-      Pi.smul_apply, t.chartCutoffSection_apply_of_mem he hE _ _ hx,
+    -- `e.symm (e x) = x` sits under the dependent section evaluations, so `simp` cannot use it.
+    simp only [OpenPartialHomeomorph.sectionCutoffPushforwardSchwartz_apply, ← Complex.coe_smul,
+      map_add, map_smul] at h
+    rw [e.left_inv hx] at h
+    simp only [t.symmL_continuousLinearMapAt hxt] at h
+    simp only [ContMDiffSection.coe_add, Pi.add_apply, ContMDiffSection.smul_apply_of_normedAlgebra,
+      ContMDiffSection.coe_smul_of_normedAlgebra, Pi.smul_apply,
+      t.chartCutoffSection_apply_of_mem he hE _ _ hx,
       OpenPartialHomeomorph.complexCutoffPullback_one_apply,
-      OpenPartialHomeomorph.complexCutoffPullback_one_apply,
-      e.cutoffPullback_one_apply_of_mem he _ hx, e.cutoffPullback_one_apply_of_mem he _ hx]
+      e.cutoffPullback_one_apply_of_mem he _ hx]
     refine h.trans ?_
     rw [← t.symmL_apply (R := ℂ) hxt]
     -- Where `ψ = 0`, `w = 0`; where `ψ ≠ 0`, `θ = 1`.
@@ -574,18 +575,16 @@ private theorem one_sub_complexCutoffPullback_smul_chartCutoffSection_eq
   ext x
   by_cases hx : x ∈ e.source
   · have hxt : x ∈ t.baseSet := hE hx
-    rw [ContMDiffSection.smul_apply_of_normedAlgebra,
-      t.chartCutoffSection_apply_of_mem he hE _ _ hx,
-      t.chartCutoffSection_apply_of_mem he hE _ _ hx, hw',
-      Symbol.quantizeSchwartzValue_sharpRemainder_smulLeft_ofSpatial _ hχ₂c hκχ₂ K
+    simp only [ContMDiffSection.smul_apply_of_normedAlgebra,
+      t.chartCutoffSection_apply_of_mem he hE _ _ hx]
+    rw [hw', Symbol.quantizeSchwartzValue_sharpRemainder_smulLeft_ofSpatial _ hχ₂c hκχ₂ K
         (v := uφ) (w := uφ) fun y ↦ ?_, hκ, ← hw]
     · -- Outside the support of `ψ₁` the quantization of `A` vanishes; on it `θ = 1`.
       by_cases hy : e x ∈ tsupport ψ₁
-      · simp only [hψ₁θ _ hy, one_smul, ContMDiffMap.coe_sub, ContMDiffMap.coe_one, Pi.sub_apply,
-          Pi.one_apply, OpenPartialHomeomorph.complexCutoffPullback_one_apply,
-          e.cutoffPullback_one_apply_of_mem he _ hx, mul_one]
-        rw [← t.symmL_apply (R := ℂ) hxt, ← t.symmL_apply (R := ℂ) hxt, ← map_smul]
-        rw [Complex.ofReal_sub, Complex.ofReal_one]
+      · simp only [hψ₁θ _ hy, one_smul, mul_one, ContMDiffMap.coe_sub, ContMDiffMap.coe_one,
+          Pi.sub_apply, Pi.one_apply, OpenPartialHomeomorph.complexCutoffPullback_one_apply,
+          e.cutoffPullback_one_apply_of_mem he _ hx, Complex.ofReal_sub, Complex.ofReal_one,
+          ← t.symmL_apply (R := ℂ) hxt, map_smul]
       · have hw0 : w (e x) = 0 := by
           rw [hw, quantizeSchwartzValue_congr_left (b := (0 : ℂ) • A.coefficient)
             (fun ξ ↦ by rw [Pi.smul_apply, zero_smul, hA _ hy ξ]), quantizeSchwartzValue_smul_left]
@@ -798,14 +797,9 @@ private theorem exists_norm_sectionChartReading_rightNormalizedResolventParametr
       (ψ.contDiff.smul contDiff_const)).comp (τ r)).HasCompactSpatialSupport :=
     ((Symbol.hasCompactSpatialSupport_ofSpatial_iff _).2
       (ψ.hasCompactSupport.mono fun x hx h ↦ hx (by simp [h]))).comp_right (τ r)
-  -- The local parametrices `w` and the local remainders `wτ`, as Schwartz functions.
-  set w := fun (r : R) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ↦
-    ((WeakParameterSymbol.hasCompactSpatialSupport_toSymbol_ofSymbol_ofSpatial_comp
-      ψ₁.contDiff ψ₁.hasCompactSupport
-        (WeakParameterSymbol.rightNormalizedResolventParametrix p hp N)
-          r.property).hasCompactSupport_quantizeSchwartzValue (uφ u)).toSchwartzMap
-            (Symbol.contDiff_quantizeSchwartzValue _ _)
-  have hw (r : R) u : ⇑(w r u) = _ := funext (HasCompactSupport.toSchwartzMap_toFun _ _)
+  -- The local parametrices `w`, with their identities in the chart, and the local remainders
+  -- `wτ`, as Schwartz functions.
+  choose w hw hid using hid
   set wτ := fun (r : R) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ↦
     ((hψτ r).hasCompactSupport_quantizeSchwartzValue (uφ u)).toSchwartzMap
       (Symbol.contDiff_quantizeSchwartzValue _ _)
@@ -826,13 +820,11 @@ private theorem exists_norm_sectionChartReading_rightNormalizedResolventParametr
     _ (fun r x hx ξ ↦
       WeakParameterSymbol.coefficient_toSymbol_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
         ψ₁.contDiff _ r.property hx ξ) w hw
-    (fun r u ↦ t.chartCutoffSection he hE θ (wτ r u)) hT fun r u ↦ by
+    (fun r u ↦ t.chartCutoffSection he hE θ (wτ r u)) hT fun r u ↦
       -- The identity in the chart, read on `M`.
-      obtain ⟨w', hw', hid'⟩ := hid r u
-      obtain rfl : w' = w r u := SchwartzMap.ext fun y ↦ by rw [hw', hw]
-      exact complexCutoffPullback_one_smul_sub_smul_eq he hE hθψ
+      complexCutoffPullback_one_smul_sub_smul_eq he hE hθψ
         (fun y h ↦ by simp [hwτ, h, Symbol.quantizeSchwartzValue_ofSpatial_comp])
-        fun y ↦ by rw [hid' y, hwτ]
+        fun y ↦ by rw [hid r u y, hwτ]
   refine ⟨C, fun r u w' hw' ↦ ?_⟩
   obtain rfl : w' = w r u := SchwartzMap.ext fun y ↦ by rw [hw', hw]
   exact hC r u
@@ -914,6 +906,35 @@ theorem sectionPatchedRightNormalizedResolventParametrix_eq_sum {ι : Type*} [Fi
   Finset.sum_congr rfl fun i _ ↦ congrArg _ <| SchwartzMap.ext fun y ↦ by
     rw [hw i, HasCompactSupport.toSchwartzMap_toFun]
 
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+/-- The patched parametrix `G(r) u` is a sum over the charts of sections `tᵢ⁻¹ ((θᵢ wᵢ) ∘ eᵢ)` of
+some Schwartz functions `wᵢ` with values `ψ₁ᵢ · Op(Bₙ,ᵢ(r)) (φᵢ · tᵢ(u ∘ eᵢ⁻¹))`. -/
+theorem exists_sectionPatchedRightNormalizedResolventParametrix_eq_sum {ι : Type*} [Fintype ι]
+    {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {t : ι → Trivialization V (π V E)} [∀ i, MemTrivializationAtlas (t i)]
+    (hE : ∀ i, (e i).source ⊆ (t i).baseSet) (φ ψ₁ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ))
+    {R : ι → Opens ℂ} {p : ι → Symbol n V V d} (hp : ∀ i, (p i).IsParameterElliptic (R i)) (N : ℕ)
+    (r : ℂ) (hr : ∀ i, r ∈ R i) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    ∃ w : ι → 𝓢(CoordinateSpace n, V),
+      (∀ i, ⇑(w i) = quantizeSchwartzValue (((WeakParameterSymbol.ofSymbol (Symbol.ofSpatial
+        (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ V) ((ψ₁ i).contDiff.smul contDiff_const))).comp
+          (WeakParameterSymbol.rightNormalizedResolventParametrix (p i) (hp i) N)).toSymbol
+            (hr i)).coefficient ((e i).sectionCutoffPushforwardSchwartz (he i) (t i) (φ i)
+              (((e i).symm_image_tsupport_subset_source (φ i)).trans (hE i)) u)) ∧
+      sectionPatchedRightNormalizedResolventParametrix he hE φ ψ₁ θ hp N r hr u =
+        ∑ i, (t i).chartCutoffSection (he i) (hE i) (θ i) (w i) := by
+  set w := fun i ↦
+    ((WeakParameterSymbol.hasCompactSpatialSupport_toSymbol_ofSymbol_ofSpatial_comp
+      (ψ₁ i).contDiff (ψ₁ i).hasCompactSupport
+        (WeakParameterSymbol.rightNormalizedResolventParametrix (p i) (hp i) N)
+          (hr i)).hasCompactSupport_quantizeSchwartzValue ((e i).sectionCutoffPushforwardSchwartz
+            (he i) (t i) (φ i) (((e i).symm_image_tsupport_subset_source (φ i)).trans (hE i))
+              u)).toSchwartzMap (Symbol.contDiff_quantizeSchwartzValue _ _)
+  have hw i : ⇑(w i) = _ := funext (HasCompactSupport.toSchwartzMap_toFun _ _)
+  exact ⟨w, hw,
+    sectionPatchedRightNormalizedResolventParametrix_eq_sum he hE φ ψ₁ θ hp N r hr u w hw⟩
+
 /-- **The patched parametrix is bounded uniformly in the parameter.** For every real `s` the
 operators `G(r)` of `TauCeti.sectionPatchedRightNormalizedResolventParametrix` are bounded on
 `H^s(M; E)`, in the chart readings of any chart and frame data whose cutoffs add up to `1`,
@@ -946,15 +967,9 @@ theorem exists_norm_sectionChartReading_sectionPatchedRightNormalizedResolventPa
       WeakParameterSymbol.coefficient_toSymbol_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
         (ψ₁ i).contDiff _ r.property hx ξ) s
   refine ⟨∑ i, C i, fun r hr u ↦ ?_⟩
-  set w := fun i ↦
-    ((WeakParameterSymbol.hasCompactSpatialSupport_toSymbol_ofSymbol_ofSpatial_comp
-      (ψ₁ i).contDiff (ψ₁ i).hasCompactSupport
-        (WeakParameterSymbol.rightNormalizedResolventParametrix (p i) (hp i) N)
-          (hr i)).hasCompactSupport_quantizeSchwartzValue ((e i).sectionCutoffPushforwardSchwartz
-            (he i) (t i) (φ i) (((e i).symm_image_tsupport_subset_source (φ i)).trans (hE i))
-              u)).toSchwartzMap (Symbol.contDiff_quantizeSchwartzValue _ _)
-  have hw i : ⇑(w i) = _ := funext (HasCompactSupport.toSchwartzMap_toFun _ _)
-  rw [sectionPatchedRightNormalizedResolventParametrix_eq_sum he hE φ ψ₁ θ hp N r hr u w hw,
+  obtain ⟨w, hw, hG⟩ :=
+    exists_sectionPatchedRightNormalizedResolventParametrix_eq_sum he hE φ ψ₁ θ hp N r hr u
+  rw [hG,
     map_sum, Finset.sum_mul]
   refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
   have h := hC i ⟨r, hr i⟩ u (w i) (hw i)
@@ -1037,15 +1052,9 @@ theorem exists_isParameterElliptic_sectionPatchedRightNormalizedResolventParamet
       (R := R ⊓ ⟨Metric.ball 0 (r₀ i), Metric.isOpen_ball⟩)
       (fun r hr ↦ (mem_ball_zero_iff.1 hr.2).le) (hp i) (τ i) (hτs i) (hid i) s
   refine ⟨∑ i, C i, fun r hr u ↦ ?_⟩
-  set w := fun i ↦
-    ((WeakParameterSymbol.hasCompactSpatialSupport_toSymbol_ofSymbol_ofSpatial_comp
-      (ψ₁ i).contDiff (ψ₁ i).hasCompactSupport
-        (WeakParameterSymbol.rightNormalizedResolventParametrix (p i) (hp i) N)
-          (hr i)).hasCompactSupport_quantizeSchwartzValue ((e i).sectionCutoffPushforwardSchwartz
-            (he i) (t i) (φ i) (((e i).symm_image_tsupport_subset_source (φ i)).trans (hE i))
-              u)).toSchwartzMap (Symbol.contDiff_quantizeSchwartzValue _ _)
-  have hw i : ⇑(w i) = _ := funext (HasCompactSupport.toSchwartzMap_toFun _ _)
-  rw [sectionPatchedRightNormalizedResolventParametrix_eq_sum he hE φ ψ₁ θ hp N r hr u w hw]
+  obtain ⟨w, hw, hG⟩ :=
+    exists_sectionPatchedRightNormalizedResolventParametrix_eq_sum he hE φ ψ₁ θ hp N r hr u
+  rw [hG]
   -- Sum the errors of the charts; the `φᵢ ∘ eᵢ` add up to `1`.
   have h : ∑ i, (t i).chartCutoffSection (he i) (hE i) (θ i) (w i) -
       r • P (∑ i, (t i).chartCutoffSection (he i) (hE i) (θ i) (w i)) - u =
