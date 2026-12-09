@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.Body
 public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.Analysis.Normed.Operator.NNNorm
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import Mathlib.Topology.MetricSpace.ProperSpace
@@ -17,6 +18,7 @@ import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Topology.Algebra.Group.Pointwise
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # Constructions on convex bodies
@@ -37,7 +39,8 @@ The closed unit ball `ConvexBody.closedUnitBall E` has dilates given by closed b
 closed unit ball with lengths of lattice vectors.
 
 For the Hausdorff metric on convex bodies, the Minkowski sum with a fixed body is `1`-Lipschitz
-(`ConvexBody.lipschitzWith_add_right`, `ConvexBody.lipschitzWith_add_left`). In a real normed
+(`ConvexBody.lipschitzWith_add_right`, `ConvexBody.lipschitzWith_add_left`), and the image under
+a continuous linear map `f` is `‖f‖₊`-Lipschitz (`ConvexBody.lipschitzWith_map`). In a real normed
 space, a point outside a convex body `K` lies outside every body close to `K`
 (`ConvexBody.eventually_notMem_of_notMem`), and an interior point of `K` lies in every body close
 to `K` (`ConvexBody.eventually_mem_of_mem_interior`, by separating the point from a body that
@@ -200,6 +203,27 @@ Hausdorff metric. -/
 theorem lipschitzWith_add_left [SeminormedAddCommGroup V] [NormedSpace ℝ V] (B : ConvexBody V) :
     LipschitzWith 1 fun K : ConvexBody V ↦ B + K := by
   simpa only [add_comm B] using lipschitzWith_add_right B
+
+/-- The image under a continuous linear map `f` is `‖f‖₊`-Lipschitz for the Hausdorff metric:
+`edist (K.map f) (L.map f) ≤ ‖f‖₊ * edist K L`. -/
+theorem lipschitzWith_map {W : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V]
+    [SeminormedAddCommGroup W] [NormedSpace ℝ W] (f : V →L[ℝ] W) :
+    LipschitzWith ‖f‖₊ (map f) := by
+  intro K L
+  rw [← hausdorffEDist_coe, ← hausdorffEDist_coe, coe_map, coe_map]
+  rcases eq_or_ne ‖f‖₊ 0 with h0 | h0
+  · /- Here `f` collapses distances, and two nonempty sets of points at distance `0` from each
+    other are at Hausdorff distance `0`. -/
+    have key (K L : ConvexBody V) : ∀ y ∈ f '' (K : Set V), infEDist y (f '' (L : Set V)) ≤ 0 := by
+      rintro _ ⟨x, -, rfl⟩
+      obtain ⟨z, hz⟩ := L.nonempty
+      calc infEDist (f x) (f '' (L : Set V))
+          ≤ edist (f x) (f z) := infEDist_le_edist_of_mem (Set.mem_image_of_mem f hz)
+        _ ≤ ‖f‖₊ * edist x z := f.lipschitzWith x z
+        _ = 0 := by rw [h0, ENNReal.coe_zero, zero_mul]
+    rw [h0, ENNReal.coe_zero, zero_mul]
+    exact hausdorffEDist_le_of_infEDist (key K L) (key L K)
+  · exact f.lipschitzWith.hausdorffEDist_image_le h0 K L
 
 variable [NormedAddCommGroup V] [NormedSpace ℝ V]
 
