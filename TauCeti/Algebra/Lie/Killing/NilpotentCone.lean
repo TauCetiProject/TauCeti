@@ -132,7 +132,7 @@ form vanishing on `H` vanish is the origin, the augmentation `SymmetricAlgebra.a
 theorem eq_algebraMapInv_of_symmetricAlgebraHilbertIdeal_le_ker [CharZero K]
     [FiniteDimensional K L] [IsKilling K L] (H : LieSubalgebra K L) [H.IsCartanSubalgebra]
     (f : _root_.SymmetricAlgebra K (Dual K L) →ₐ[K] K)
-    (hf : (lieInvariants K L (Dual K L)).symmetricAlgebraHilbertIdeal ≤ RingHom.ker f)
+    (hf : (lieInvariants K L (Dual K L)).symmetricAlgebraHilbertIdeal ≤ RingHom.ker (f : _ →+* K))
     (hH : ∀ φ ∈ H.toSubmodule.dualAnnihilator, f (_root_.SymmetricAlgebra.ι K _ φ) = 0) :
     f = _root_.SymmetricAlgebra.algebraMapInv := by
   -- The point `f` is the evaluation at some `x : L`.
@@ -172,8 +172,9 @@ vanishing on `H` has a radical containing the augmentation ideal of `S(L*)`, the
 origin. -/
 theorem ker_algebraMapInv_le_radical_symmetricAlgebraHilbertIdeal_sup (H : LieSubalgebra K L)
     [H.IsCartanSubalgebra] :
-    RingHom.ker (_root_.SymmetricAlgebra.algebraMapInv :
-        _root_.SymmetricAlgebra K (Dual K L) →ₐ[K] K) ≤
+    RingHom.ker ((_root_.SymmetricAlgebra.algebraMapInv :
+        _root_.SymmetricAlgebra K (Dual K L) →ₐ[K] K) :
+        _root_.SymmetricAlgebra K (Dual K L) →+* K) ≤
       ((lieInvariants K L (Dual K L)).symmetricAlgebraHilbertIdeal ⊔
         Ideal.span (_root_.SymmetricAlgebra.ι K _ '' H.toSubmodule.dualAnnihilator)).radical := by
   intro p hp
@@ -189,8 +190,11 @@ private theorem finrank_le_ringKrullDim_quotient_add_rank :
     (finrank K L : WithBot ℕ∞) ≤ ringKrullDim (_root_.SymmetricAlgebra K (Dual K L) ⧸
       (lieInvariants K L (Dual K L)).symmetricAlgebraHilbertIdeal) + LieAlgebra.rank K L := by
   obtain ⟨f, -, hspan⟩ := exists_span_eq_symmetricAlgebraHilbertIdeal_lieInvariants K L
-  have hfm : Set.range f ⊆ RingHom.ker (_root_.SymmetricAlgebra.algebraMapInv :
-      _root_.SymmetricAlgebra K (Dual K L) →ₐ[K] K) := fun _ hp ↦
+  have hfm : Set.range f ⊆
+      RingHom.ker ((_root_.SymmetricAlgebra.algebraMapInv :
+        _root_.SymmetricAlgebra K (Dual K L) →ₐ[K] K) :
+        _root_.SymmetricAlgebra K (Dual K L) →+* K) :=
+    fun _ hp ↦
     toIdeal_irrelevant_eq_ker_algebraMapInv K (Dual K L) ▸
       Subalgebra.symmetricAlgebraHilbertIdeal_le_irrelevant (hspan ▸ Ideal.subset_span hp)
   have h := Ideal.height_le_ringKrullDim_quotient_add_encard _ hfm
@@ -211,8 +215,10 @@ private theorem ringKrullDim_le_zero_of_surjective (H : LieSubalgebra K L) [H.Is
   refine Ring.krullDimLE_iff.1 (Ring.KrullDimLE.mk₀ fun P hP ↦ ?_)
   have hPc : (P.comap g).IsPrime := hP.comap g
   have hker : RingHom.ker g ≤ P.comap g := Ideal.comap_mono bot_le
-  have hmP : RingHom.ker (_root_.SymmetricAlgebra.algebraMapInv :
-      _root_.SymmetricAlgebra K (Dual K L) →ₐ[K] K) ≤ P.comap g := by
+  have hmP : RingHom.ker ((_root_.SymmetricAlgebra.algebraMapInv :
+        _root_.SymmetricAlgebra K (Dual K L) →ₐ[K] K) :
+        _root_.SymmetricAlgebra K (Dual K L) →+* K) ≤
+      P.comap g := by
     refine (ker_algebraMapInv_le_radical_symmetricAlgebraHilbertIdeal_sup H).trans ?_
     rw [← hPc.radical]
     refine Ideal.radical_mono (sup_le (hI.trans hker) ?_)
@@ -233,8 +239,8 @@ private theorem ringKrullDim_quotient_le_of_isHomogeneous (H : LieSubalgebra K L
     (hIQ : (lieInvariants K L (Dual K L)).symmetricAlgebraHilbertIdeal ≤ Q) :
     ringKrullDim (_root_.SymmetricAlgebra K (Dual K L) ⧸ Q) ≤
       finrank K H.toSubmodule.dualAnnihilator := by
-  set m := RingHom.ker (_root_.SymmetricAlgebra.algebraMapInv :
-    _root_.SymmetricAlgebra K (Dual K L) →ₐ[K] K)
+  set m := RingHom.ker ((_root_.SymmetricAlgebra.algebraMapInv :
+        _root_.SymmetricAlgebra K (Dual K L) →ₐ[K] K) : _root_.SymmetricAlgebra K (Dual K L) →+* K)
   have hQm : Q ≤ m := hQ.le_ker_algebraMapInv Ideal.IsPrime.ne_top'
   set mk := Ideal.Quotient.mk Q
   have : Module.Free K H.toSubmodule.dualAnnihilator :=
@@ -375,10 +381,10 @@ functions vanishing at every `ad`-nilpotent element of `L`. -/
 theorem radical_symmetricAlgebraHilbertIdeal_lieInvariants :
     (lieInvariants K L (Dual K L)).symmetricAlgebraHilbertIdeal.radical =
       ⨅ (x : L) (_ : IsNilpotent (ad K L x)),
-        RingHom.ker (_root_.SymmetricAlgebra.lift (Dual.eval K L x)) := by
+        RingHom.ker (_root_.SymmetricAlgebra.lift (Dual.eval K L x) : _ →+* K) := by
   ext p
   simp only [mem_radical_iff_forall_algHom_apply_eq_zero (k := K) (K := K), Ideal.mem_iInf,
-    RingHom.mem_ker, Subalgebra.symmetricAlgebraHilbertIdeal_le_iff]
+    RingHom.mem_ker, RingHom.coe_coe, Subalgebra.symmetricAlgebraHilbertIdeal_le_iff]
   refine ⟨fun hp x hx ↦ hp _ fun q hq hq₀ ↦
     isNilpotent_ad_iff_forall_lift_eval_eq_zero.mp hx q hq hq₀, fun hp f hf ↦ ?_⟩
   -- a `K`-point of `S(L*)` is the evaluation at a point of `L`, which is `ad`-nilpotent
@@ -434,7 +440,7 @@ theorem isPrime_radical_symmetricAlgebraHilbertIdeal_lieInvariants :
   -- the evaluations at the `ad`-nilpotent elements, a set of linear forms on `L*`
   set Z := Dual.eval K L '' {x : L | IsNilpotent (ad K L x)}
   have hZ : (lieInvariants K L (Dual K L)).symmetricAlgebraHilbertIdeal.radical =
-      ⨅ f ∈ Z, RingHom.ker (_root_.SymmetricAlgebra.lift f) := by
+      ⨅ f ∈ Z, RingHom.ker (_root_.SymmetricAlgebra.lift f : _ →+* K) := by
     rw [radical_symmetricAlgebraHilbertIdeal_lieInvariants, iInf_image]
     simp only [Set.mem_ofPred_eq]
   rw [hZ]

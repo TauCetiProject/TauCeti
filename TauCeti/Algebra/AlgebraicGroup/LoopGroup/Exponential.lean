@@ -420,7 +420,7 @@ theorem mapValue_congruenceLoopExpEquiv (hN : N ≠ 0) {S : Type*} [CommRing S] 
       congruenceLoopExpEquiv k H S hN
         ⟨Derivation.mapValue (PowerSeries.mapAlgHom f) d,
           mapValue_mem_congruenceTangent _ (by
-            rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, map_pow,
+            rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, RingHom.coe_coe, map_pow,
               PowerSeries.mapAlgHom_apply, map_X]
             exact Ideal.mem_span_singleton_self _) d.property⟩ := by
   -- Applying `f` to the coefficients commutes with the convolution powers and the partial sums.
