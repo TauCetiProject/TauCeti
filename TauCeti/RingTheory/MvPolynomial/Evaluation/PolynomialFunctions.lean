@@ -20,14 +20,14 @@ Let `K` be an infinite field and `ι` a finite type. A function `f : (ι → K) 
 function if it is the evaluation map of some `P : MvPolynomial ι K`. This file proves that `f` is a
 polynomial function of total degree at most `d` as soon as its restriction `t ↦ f (t • v + w)` to
 every affine line is a polynomial function of `t` of degree at most `d`
-(`TauCeti.exists_totalDegree_le_forall_eval_eq_of_line`). This is a bounded-degree version of
-Milne's Lemma 10.12; the uniform bound is the correction made in Milne's errata. If moreover
-`f (c • y) = c ^ d * f y` for all `y` and all `c` in an infinite subset of `K`, for instance the
-integers in a field of characteristic zero, then the bound is automatic: it suffices that every line
-restriction is a polynomial, and the polynomial is homogeneous of degree `d`
-(`TauCeti.exists_isHomogeneous_forall_eval_eq_of_line`). This is the input for showing that the
-degree function on a finite-dimensional space of rational endomorphisms of an abelian variety is a
-homogeneous polynomial function (Milne, Proposition 10.13).
+(`TauCeti.exists_totalDegree_le_forall_eval_eq_of_forall_line_natDegree_le`). This is a
+bounded-degree version of Milne's Lemma 10.12; the uniform bound is the correction made in Milne's
+errata. If moreover `f (c • y) = c ^ d * f y` for all `y` and all `c` in an infinite subset of `K`,
+for instance the integers in a field of characteristic zero, then the bound is automatic: it
+suffices that every line restriction is a polynomial, and the polynomial is homogeneous of degree
+`d` (`TauCeti.exists_isHomogeneous_forall_eval_eq_of_line_of_smul_eq_pow_mul`). This is the input
+for showing that the degree function on a finite-dimensional space of rational endomorphisms of an
+abelian variety is a homogeneous polynomial function (Milne, Proposition 10.13).
 
 Without scaling, the uniform bound `d` on the degrees along lines is used: the proof interpolates
 at `d + 1` nodes. Over a finite field the total degree bound fails: on `𝔽₂²` the function
@@ -49,13 +49,15 @@ scaling identity (`MvPolynomial.isHomogeneous_of_forall_eval_smul`).
 * `TauCeti.exists_forall_eval_eq_of_slices`: interpolation in one new variable.
 * `TauCeti.exists_forall_eval_eq_of_update`: a function that is polynomial of degree at most `d` in
   each variable separately is a polynomial function.
-* `TauCeti.exists_totalDegree_le_forall_eval_eq_of_update_of_smul`: a function that is separately
-  polynomial and polynomial of degree at most `d` on lines through the origin is a polynomial
-  function of total degree at most `d`.
-* `TauCeti.exists_totalDegree_le_forall_eval_eq_of_line`: a function that is polynomial of degree
-  at most `d` on every line is a polynomial function of total degree at most `d`.
-* `TauCeti.exists_isHomogeneous_forall_eval_eq_of_line`: the homogeneous version, where no bound is
-  needed.
+* `TauCeti.exists_totalDegree_le_forall_eval_eq_of_update_of_smul`: a function that is polynomial
+  of degree at most some uniform `e` in each variable separately, and polynomial of degree at most
+  `d` on lines through the origin, is a polynomial function of total degree at most `d`; the bound
+  `e` is independent of `d`.
+* `TauCeti.exists_totalDegree_le_forall_eval_eq_of_forall_line_natDegree_le`: a function that is
+  polynomial of degree at most `d` on every line is a polynomial function of total degree at most
+  `d`.
+* `TauCeti.exists_isHomogeneous_forall_eval_eq_of_line_of_smul_eq_pow_mul`: the homogeneous
+  version, where no bound is needed.
 
 ## References
 
@@ -186,58 +188,51 @@ Milne's Lemma 10.12. Over an infinite field, a function on `ι → K`, for a fin
 restriction `t ↦ f (t • v + w)` to every line is a polynomial of degree at most `d` is the
 evaluation map of a multivariate polynomial of total degree at most `d`. This is
 `TauCeti.exists_totalDegree_le_forall_eval_eq_of_update_of_smul` with both bounds equal to `d`. -/
-theorem exists_totalDegree_le_forall_eval_eq_of_line [Infinite K] [Finite ι] (f : (ι → K) → K)
-    (d : ℕ) (h : ∀ v w : ι → K, ∃ p : K[X], p.natDegree ≤ d ∧ ∀ t, p.eval t = f (t • v + w)) :
+theorem exists_totalDegree_le_forall_eval_eq_of_forall_line_natDegree_le [Infinite K] [Finite ι]
+    (f : (ι → K) → K) (d : ℕ)
+    (h : ∀ v w : ι → K, ∃ p : K[X], p.natDegree ≤ d ∧ ∀ t, p.eval t = f (t • v + w)) :
     ∃ P : MvPolynomial ι K, P.totalDegree ≤ d ∧ ∀ y, eval y P = f y := by
   classical
   refine exists_totalDegree_le_forall_eval_eq_of_update_of_smul f d d (fun i y => ?_)
     fun v => by simpa only [add_zero] using h v 0
   obtain ⟨p, hp, hpe⟩ := h (Pi.single i 1) (Function.update y i 0)
   refine ⟨p, hp, fun t => ?_⟩
-  have hsplit := (LinearMap.id : (ι → K) →ₗ[K] ι → K).apply_update_eq_add_smul y i t
-  rw [LinearMap.id_apply, LinearMap.id_apply, LinearMap.id_apply, RingHom.id_apply] at hsplit
+  have hsplit : Function.update y i t = Function.update y i 0 + t • Pi.single i 1 := by
+    simpa only [LinearMap.id_apply, RingHom.id_apply] using
+      (LinearMap.id : (ι → K) →ₗ[K] ι → K).apply_update_eq_add_smul y i t
   rw [hpe, hsplit, add_comm]
 
 /-- If `f (c • y) = c ^ d * f y` for all `y` and all `c` in an infinite set `S`, then a polynomial
 `q` giving the restriction `t ↦ f (t • v + w)` of `f` to a line has degree at most `d`, provided the
 restriction `t ↦ f (t • w + v)` of `f` to the line with the roles of `v` and `w` exchanged is also a
-polynomial `r`. For `c ∈ S` nonzero, `r.eval c = c ^ d * q.eval c⁻¹`, so the reverse of `q` is
-`X ^ (q.natDegree - d) * r` when `d < q.natDegree`; evaluating at `0` makes the leading coefficient
-of `q` vanish. -/
+polynomial `r`: for `c ∈ S` nonzero, `r.eval c = c ^ d * q.eval c⁻¹`, and
+`Polynomial.natDegree_le_of_eval_eq_pow_mul_eval_inv` applies. -/
 private theorem natDegree_le_of_eval_smul_eq {f : (ι → K) → K} {d : ℕ} {S : Set K}
     (hS : S.Infinite) (hf : ∀ c ∈ S, ∀ y, f (c • y) = c ^ d * f y) {v w : ι → K} {q r : K[X]}
     (hq : ∀ t, q.eval t = f (t • v + w)) (hr : ∀ t, r.eval t = f (t • w + v)) :
     q.natDegree ≤ d := by
-  by_contra! hlt
-  have hq0 : q ≠ 0 := by rintro rfl; simp at hlt
-  have hrev : q.reverse = Polynomial.X ^ (q.natDegree - d) * r :=
-    Polynomial.eq_of_infinite_eval_eq _ _ <| (hS.sdiff (Set.finite_singleton 0)).mono
-      fun c hc => by
-        obtain ⟨hc, hc0 : c ≠ 0⟩ := hc
-        have hrc : r.eval c = c ^ d * q.eval c⁻¹ := by
-          rw [hr, hq, ← hf c hc, smul_add, smul_smul, mul_inv_cancel₀ hc0, one_smul, add_comm]
-        rw [Set.mem_ofPred_eq, Polynomial.eval_reverse_of_ne_zero q hc0, Polynomial.eval_mul,
-          Polynomial.eval_pow, Polynomial.eval_X, hrc, ← mul_assoc, ← pow_add,
-          Nat.sub_add_cancel hlt.le]
-  have h0 := congr_arg (fun p : K[X] => p.coeff 0) hrev
-  simp only [Polynomial.coeff_zero_reverse, Polynomial.coeff_X_pow_mul', nonpos_iff_eq_zero,
-    Nat.sub_eq_zero_iff_le, not_le.mpr hlt, ite_false] at h0
-  exact hq0 (Polynomial.leadingCoeff_eq_zero.mp h0)
+  refine Polynomial.natDegree_le_of_eval_eq_pow_mul_eval_inv (q := r) hS fun c hc hc0 => ?_
+  -- Scaling the point `c⁻¹ • v + w` of the first line by `c` gives the point `c • w + v` of the
+  -- second.
+  have hpt : c • (c⁻¹ • v + w) = c • w + v := by simp [smul_add, smul_smul, hc0, add_comm]
+  rw [hr, hq, ← hpt, hf c hc]
 
 /-- **Homogeneous functions polynomial on lines are homogeneous polynomials.** If a function `f`
 on `ι → K`, for a finite type `ι`, is polynomial on every line, and `f (c • y) = c ^ d * f y` for
 all `y` and all `c` in an infinite subset `S` of `K`, then `f` is the evaluation map of a polynomial
 that is homogeneous of degree `d`. No bound on the degrees along lines is needed: scaling bounds
 them by `d`. -/
-theorem exists_isHomogeneous_forall_eval_eq_of_line [Finite ι] (f : (ι → K) → K) (d : ℕ)
+theorem exists_isHomogeneous_forall_eval_eq_of_line_of_smul_eq_pow_mul [Finite ι]
+    (f : (ι → K) → K) (d : ℕ)
     (h : ∀ v w : ι → K, ∃ p : K[X], ∀ t, p.eval t = f (t • v + w))
     {S : Set K} (hS : S.Infinite) (hf : ∀ c ∈ S, ∀ y, f (c • y) = c ^ d * f y) :
     ∃ P : MvPolynomial ι K, P.IsHomogeneous d ∧ ∀ y, eval y P = f y := by
   have : Infinite K := hS.to_type
-  obtain ⟨P, -, hP⟩ := exists_totalDegree_le_forall_eval_eq_of_line f d fun v w => by
-    obtain ⟨q, hq⟩ := h v w
-    obtain ⟨r, hr⟩ := h w v
-    exact ⟨q, natDegree_le_of_eval_smul_eq hS hf hq hr, hq⟩
+  obtain ⟨P, -, hP⟩ :=
+    exists_totalDegree_le_forall_eval_eq_of_forall_line_natDegree_le f d fun v w => by
+      obtain ⟨q, hq⟩ := h v w
+      obtain ⟨r, hr⟩ := h w v
+      exact ⟨q, natDegree_le_of_eval_smul_eq hS hf hq hr, hq⟩
   exact ⟨P, P.isHomogeneous_of_forall_eval_smul hS fun c hc y => by
     simpa only [hP, smul_eq_mul] using hf c hc y, hP⟩
 

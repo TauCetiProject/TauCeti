@@ -281,8 +281,7 @@ theorem isHomogeneous_of_forall_eval_smul (p : MvPolynomial σ A) {n : ℕ} {S :
     have hQ : aeval (fun i ↦ Polynomial.C (x i) * Polynomial.X) p =
         Polynomial.monomial n (eval x p) :=
       Polynomial.eq_of_infinite_eval_eq _ _ <| hS.mono fun a ha => by
-        rw [Set.mem_ofPred_eq, eval_aeval_C_mul_X, h a ha, Polynomial.eval_monomial, smul_eq_mul,
-          mul_comm]
+        simpa [smul_eq_mul, mul_comm (eval x p)] using h a ha x
     rw [map_zero, ← coeff_aeval_C_mul_X, hQ, Polynomial.coeff_monomial_of_ne _ hm]
   have hp : p = homogeneousComponent n p := by
     conv_lhs => rw [← sum_homogeneousComponent p]
