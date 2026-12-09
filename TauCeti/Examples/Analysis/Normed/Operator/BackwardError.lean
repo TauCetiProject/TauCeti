@@ -11,7 +11,8 @@ import TauCeti.Analysis.Normed.Operator.BackwardError
 # Checks for the normwise backward error
 
 We test `ContinuousLinearMap.isLeast_normwise_backwardError` on the identity of `ℝ`, show that
-its hypothesis on a zero denominator is needed, and compute the value for `y = 0`.
+its hypothesis on a zero denominator is needed, compute the value `0` for `α = β = 0` and
+`A y = b`, and compute the value for `y = 0`.
 -/
 
 namespace ContinuousLinearMap
@@ -32,9 +33,17 @@ example {𝕜 X Y : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace �
       (A + ΔA) y = b + Δb} = ∅ := by
   refine Set.eq_empty_of_forall_notMem fun ε ⟨_, ΔA, Δb, hΔA, hΔb, he⟩ ↦ h ?_
   rw [mul_zero] at hΔA hΔb
-  have hy : ΔA y = 0 := norm_le_zero_iff.1 <|
-    (ΔA.le_opNorm y).trans (by nlinarith [norm_nonneg y, norm_nonneg ΔA])
+  have hy : ΔA y = 0 := norm_le_zero_iff.1 <| (ΔA.le_opNorm y).trans <|
+    (mul_le_mul_of_nonneg_right hΔA (norm_nonneg y)).trans_eq (zero_mul _)
   simpa [hy, norm_le_zero_iff.1 hΔb] using he
+
+/-- With `α = β = 0` and `A y = b`, every `ε ≥ 0` is admissible and the backward error is `0`. -/
+example {𝕜 X Y : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+    [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] (A : X →L[𝕜] Y) (y : X) (b : Y) (h : A y = b) :
+    IsLeast {ε : ℝ | 0 ≤ ε ∧ ∃ (ΔA : X →L[𝕜] Y) (Δb : Y), ‖ΔA‖ ≤ ε * 0 ∧ ‖Δb‖ ≤ ε * 0 ∧
+      (A + ΔA) y = b + Δb} 0 := by
+  have hl := isLeast_normwise_backwardError A y b le_rfl le_rfl fun _ ↦ h
+  rwa [h, sub_self, norm_zero, zero_div] at hl
 
 /-- With `y = 0` and `0 < β`, the perturbation of `A` has no effect and the backward error is
 `‖b‖ / β`. -/
