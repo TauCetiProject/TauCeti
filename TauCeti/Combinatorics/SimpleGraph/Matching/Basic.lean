@@ -38,6 +38,12 @@ Mathlib's `SimpleGraph.vertexCoverNum`:
   matchings of an induced graph `G.induce s` are the matchings of `G` with vertices in `s`
   (`SimpleGraph.isMatching_subgraphInduceEquiv_iff`). These are packaged as the equivalences
   `SimpleGraph.matchingSumEquiv` and `SimpleGraph.matchingInduceEquiv` between types of matchings.
+* For `G₁ ≤ G₂`, the matchings of `G₁` are matchings of `G₂`
+  (`SimpleGraph.isMatching_subgraphEquivOfLE_iff`). The matchings of `G.deleteIncidenceSet a` are
+  the matchings of `G` missing `a`
+  (`SimpleGraph.Subgraph.IsMatching.notMem_verts_deleteIncidenceSet`,
+  `SimpleGraph.Subgraph.IsMatching.exists_isMatching_deleteIncidenceSet`,
+  `SimpleGraph.Subgraph.IsMatching.exists_isMatching_of_deleteIncidenceSet`).
 * The matching number `SimpleGraph.matchingNum G : ℕ∞` is the supremum of `M.edgeSet.encard` over
   all matchings `M : G.Subgraph`. Every simple graph with finite matching number admits a matching
   attaining `G.matchingNum` (`SimpleGraph.matchingNum_exists`) and a maximal matching
@@ -520,6 +526,55 @@ theorem isMatching_subgraphInduceEquiv_iff {s : Set V} {M : (G.induce s).Subgrap
   · rw [subgraphInduceEquiv_apply_coe]
     exact hM.map _ (Embedding.induce (G := G) s).injective
 
+/-- For `G₁ ≤ G₂`, a subgraph of `G₁` is a matching if and only if the corresponding subgraph of
+`G₂` is. -/
+theorem isMatching_subgraphEquivOfLE_iff {G₁ G₂ : SimpleGraph V} (h : G₁ ≤ G₂)
+    {M : G₁.Subgraph} : (subgraphEquivOfLE h M).val.IsMatching ↔ M.IsMatching := by
+  refine ⟨fun hM v hv ↦ ?_, fun hM ↦ hM.map_ofLE h⟩
+  obtain ⟨w, hvw, hw⟩ := hM (v := v) (by simpa using hv)
+  simp only [subgraphEquivOfLE_apply_coe, Subgraph.map_adj, Relation.map_apply, Hom.coe_ofLE,
+    id_eq, exists_eq_right_right, exists_eq_right] at hvw hw
+  exact ⟨w, hvw, fun u hu ↦ hw u (by simpa using hu)⟩
+
+/-- For `G₁ ≤ G₂`, a matching of `G₁` is a matching of `G₂` with the same vertices and as many
+edges. -/
+theorem Subgraph.IsMatching.exists_isMatching_of_le {G₁ G₂ : SimpleGraph V} (h : G₁ ≤ G₂)
+    {N : G₁.Subgraph} (hN : N.IsMatching) :
+    ∃ N' : G₂.Subgraph, N'.IsMatching ∧ N'.verts = N.verts ∧
+      N'.edgeSet.encard = N.edgeSet.encard := by
+  refine ⟨_, (isMatching_subgraphEquivOfLE_iff h).mpr hN, ?_, ?_⟩ <;> simp
+
+/-- The vertex `a`, isolated in `G.deleteIncidenceSet a`, is missed by every matching of that
+graph. -/
+theorem Subgraph.IsMatching.notMem_verts_deleteIncidenceSet {a : V}
+    {N : (G.deleteIncidenceSet a).Subgraph} (hN : N.IsMatching) : a ∉ N.verts := fun ha ↦ by
+  obtain ⟨w, hw, -⟩ := hN ha
+  exact (deleteIncidenceSet_adj.mp (N.adj_sub hw)).2.1 rfl
+
+/-- A matching of `G.deleteIncidenceSet a` is a matching of `G` that misses `a`, with the same
+vertices and as many edges. -/
+theorem Subgraph.IsMatching.exists_isMatching_of_deleteIncidenceSet {a : V}
+    {N : (G.deleteIncidenceSet a).Subgraph} (hN : N.IsMatching) :
+    ∃ N' : G.Subgraph, N'.IsMatching ∧ a ∉ N'.verts ∧ N'.verts = N.verts ∧
+      N'.edgeSet.encard = N.edgeSet.encard := by
+  obtain ⟨N', hN', hN'v, hN'e⟩ := hN.exists_isMatching_of_le (G.deleteIncidenceSet_le a)
+  exact ⟨N', hN', hN'v ▸ hN.notMem_verts_deleteIncidenceSet, hN'v, hN'e⟩
+
+/-- A matching of `G` missing `a` is a matching of `G.deleteIncidenceSet a` with the same vertices
+and as many edges. -/
+theorem Subgraph.IsMatching.exists_isMatching_deleteIncidenceSet {a : V} {N : G.Subgraph}
+    (hN : N.IsMatching) (ha : a ∉ N.verts) :
+    ∃ N' : (G.deleteIncidenceSet a).Subgraph, N'.IsMatching ∧ N'.verts = N.verts ∧
+      N'.edgeSet.encard = N.edgeSet.encard := by
+  have hsub : N.edgeSet ⊆ (G.deleteIncidenceSet a).edgeSet := by
+    rintro ⟨x, y⟩ hxy
+    rw [Subgraph.mem_edgeSet] at hxy
+    exact deleteIncidenceSet_adj.mpr ⟨N.adj_sub hxy, fun h ↦ ha (h ▸ hxy.fst_mem),
+      fun h ↦ ha (h ▸ hxy.snd_mem)⟩
+  obtain ⟨N', rfl⟩ : ∃ N', (subgraphEquivOfLE (G.deleteIncidenceSet_le a) N').val = N :=
+    ⟨_, congrArg Subtype.val (Equiv.apply_symm_apply _ ⟨N, hsub⟩)⟩
+  exact ⟨N', (isMatching_subgraphEquivOfLE_iff _).mp hN, by simp, by simp⟩
+
 /-- The matchings of the disjoint sum `G ⊕g H` are the pairs of matchings of `G` and `H`, through
 `SimpleGraph.subgraphSumEquiv`. -/
 @[expose, simps apply_fst_coe apply_snd_coe symm_apply_coe]
@@ -904,6 +959,16 @@ theorem IsMatching.isMaximumMatching_of_ncard_verts_le (hM' : M'.IsMatching)
   refine (isMaximumMatching_iff_ncard_edgeSet_eq
     (hfin.finite_of_encard_le (hM.le_encard_edgeSet hM'))).mpr ⟨hM', ?_⟩
   rw [← hM.encard_edgeSet_eq, ← hfin.cast_ncard_eq, Nat.cast_inj]
+  omega
+
+/-- On a finite vertex type, a matching `M'` has one edge fewer than the matching number exactly
+when it has two vertices fewer than a maximum matching `M`. -/
+theorem IsMatching.encard_edgeSet_add_one_eq_matchingNum_iff [Finite V] (hM' : M'.IsMatching)
+    (hM : M.IsMaximumMatching) :
+    M'.edgeSet.encard + 1 = G.matchingNum ↔ M'.verts.ncard + 2 = M.verts.ncard := by
+  rw [← hM.encard_edgeSet_eq, ← (toFinite M'.edgeSet).cast_ncard_eq,
+    ← (toFinite M.edgeSet).cast_ncard_eq, hM'.ncard_verts, hM.isMatching.ncard_verts]
+  norm_cast
   omega
 
 end Subgraph
