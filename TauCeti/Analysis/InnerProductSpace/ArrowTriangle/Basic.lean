@@ -39,6 +39,9 @@ form of the chain of the row `i` from that of the row `i + 1`. By induction on t
   modulus is the product of the moduli of the squares
   (`TauCeti.IsArrowTriangle.exists_inner_weightedChain_eq`).
 
+Reverse arrows within a row (not the descents between rows) compose in reverse order, with the
+same weights. If these arrows are adjoint to the forward arrows, the composites are adjoint.
+
 Here "modulus" is an abstract unital multiplicative relation `M c f` between functions
 `c : I → 𝕜` and `f : I → ℝ`, read "`c` has modulus `f`"; in the application it means
 "`c` agrees with `f` up to norm powers at the places of a twist".
@@ -52,6 +55,7 @@ gives the Gram operator of a chain of theta lifts.
 
 * `TauCeti.IsArrowTriangle`: the conditions on a triangle of arrows.
 * `TauCeti.ArrowTriangle.weightedChain`: the weighted chain of a row.
+* `TauCeti.ArrowTriangle.weightedReverseChain`: the corresponding chain of reverse arrows.
 * `TauCeti.ArrowTriangle.HasSquareModuli`: moduli of the square constants and the adjoint law.
 * `TauCeti.IsArrowTriangle.eq_zero_of_weightedChain_eq_zero`: chains are injective on `V`.
 * `TauCeti.IsArrowTriangle.exists_inner_weightedChain_eq`: the Gram form of a full chain.
@@ -62,6 +66,10 @@ gives the Gram operator of a chain of theta lifts.
   Anthropic, PBC), `src/New/Determinant/Chain/TriangleNorms.lean`: `New.Exchange.IsTriangle`,
   `New.Exchange.HasSquareModuli`, `New.Exchange.IsTriangle.eq_zero_of_weightedChain_eq_zero` and
   `New.Exchange.IsTriangle.exists_inner_weightedChain_eq`, there for `ℂ` and natural weights.
+* The reverse chain follows `New.Data.gridLevelForms_eq_map_transposedChain` in
+  [grh-lean, `New/Determinant/AuxiliaryForms/FirstPath.lean` at `72fead1`][first-path].
+
+[first-path]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Determinant/AuxiliaryForms/FirstPath.lean
 -/
 
 public section
@@ -168,6 +176,54 @@ chain of length `n`. -/
 theorem weightedChain_succ_apply (t : I) (i n : ℕ) (y : F i 0) :
     weightedChain w a t i (n + 1) y = (w t n : 𝕜) • a t i n (weightedChain w a t i n y) := by
   simp [weightedChain]
+
+section ReverseChain
+
+variable {G : ℕ → ℕ → Type*} [∀ i n, AddCommMonoid (G i n)] [∀ i n, Module 𝕜 (G i n)]
+  (b : I → ∀ i n, G i (n + 1) →ₗ[𝕜] G i n)
+
+/-- Return along the first `n` arrows of row `i`, from `G i n` to `G i 0`, with the same real
+weight on each edge as in the forward chain. -/
+def weightedReverseChain (t : I) (i : ℕ) : ∀ n, G i n →ₗ[𝕜] G i 0
+  | 0 => LinearMap.id
+  | n + 1 => weightedReverseChain t i n ∘ₗ ((w t n : 𝕜) • b t i n)
+
+/-- The reverse chain of length zero is the identity. -/
+@[simp]
+theorem weightedReverseChain_zero (t : I) (i : ℕ) :
+    weightedReverseChain w b t i 0 = LinearMap.id := by
+  rfl
+
+/-- A reverse chain of length `n + 1` is the shorter chain composed with the last weighted
+reverse arrow. -/
+theorem weightedReverseChain_succ (t : I) (i n : ℕ) :
+    weightedReverseChain w b t i (n + 1) =
+      weightedReverseChain w b t i n ∘ₗ ((w t n : 𝕜) • b t i n) := by
+  rfl
+
+/-- A reverse chain of length `n + 1` starts with the last weighted reverse arrow. -/
+@[simp]
+theorem weightedReverseChain_succ_apply (t : I) (i n : ℕ) (z : G i (n + 1)) :
+    weightedReverseChain w b t i (n + 1) z =
+      weightedReverseChain w b t i n ((w t n : 𝕜) • b t i n z) := by
+  rw [weightedReverseChain_succ, LinearMap.comp_apply, LinearMap.smul_apply]
+
+end ReverseChain
+
+/-- If each used reverse arrow is adjoint to the corresponding forward arrow, then the two
+weighted chains are adjoint. Neither completeness nor nonzero weights are needed. -/
+theorem inner_weightedChain_eq_inner_weightedReverseChain
+    {w : I → ℕ → ℝ} {a : I → ∀ i n, F i n →ₗ[𝕜] F i (n + 1)}
+    {b : I → ∀ i n, F i (n + 1) →ₗ[𝕜] F i n} {t : I} {i n : ℕ}
+    (h : ∀ k < n, ∀ (x : F i k) (z : F i (k + 1)), ⟪a t i k x, z⟫_𝕜 = ⟪x, b t i k z⟫_𝕜)
+    (x : F i 0) (z : F i n) :
+    ⟪weightedChain w a t i n x, z⟫_𝕜 = ⟪x, weightedReverseChain w b t i n z⟫_𝕜 := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    simp only [weightedChain_succ_apply, weightedReverseChain_succ_apply]
+    rw [← ih (fun k hk ↦ h k (Nat.lt_succ_of_lt hk))]
+    simp only [inner_smul_real_left, inner_smul_real_right, h n (Nat.lt_succ_self n)]
 
 /-- `d` moves past the weighted chain up to `β`: the `n`-chain of the row `i + 1` after `d ∘ a` is
 `w t (n + 1) / (w t 1 * w t 0 * conj (β t))` times `d` after the `(n + 1)`-chain of the row `i`. -/

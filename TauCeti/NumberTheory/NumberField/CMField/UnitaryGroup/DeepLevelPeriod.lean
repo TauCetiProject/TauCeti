@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLevel.OrthogonalSum
 import Mathlib.MeasureTheory.Integral.Prod
-import Mathlib.Topology.Algebra.Group.Matrix
 
 /-!
 # The identity term in a deep-level period
@@ -66,8 +65,7 @@ private theorem deepLevel_identity_term_eq_indicator
         Set (finiteAdelicUnitaryGroup E ι)) := ⟨mem_univ r, hk⟩
     rw [ite_eq_left (hs.mpr hp), indicator_of_mem hp, ← mul_assoc, hF _ _ hk]
     apply congrArg (fun z ↦ F (x * ofInfinite E s r) * B z)
-    apply Subtype.ext
-    simp [coe_sumHom, coe_ofInfinite, coe_ofFinite]
+    exact infinitePart_sumHom_congr (by rw [map_mul, infinitePart_ofFinite, mul_one]) rfl
   · have hp : (r, k) ∉ univ ×ˢ (principalUnitaryLevel E ι N :
         Set (finiteAdelicUnitaryGroup E ι)) := fun h ↦ hk h.2
     rw [ite_eq_right (hs.not.mpr hp), indicator_of_notMem hp]

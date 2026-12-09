@@ -292,7 +292,7 @@ theorem forall_exists_zmodFourReduction_eq_iff_of_topologicalAbelianization
           Multiplicative.toAdd (χ a) := by
   -- The projection `G → G^{ab} ≅ A`, kept opaque so that rewriting does not unfold it.
   obtain ⟨π, hπ_apply⟩ : ∃ π : G →ₜ* A, ∀ g, π g = e (g : TopologicalAbelianization G) :=
-    ⟨(e : TopologicalAbelianization G →ₜ* A).comp
+    ⟨e.toContinuousMonoidHom.comp
       (Subgroup.quotientMkContinuousMonoidHom (commutator G).topologicalClosure), fun g ↦ by
         -- Evaluate the bundled composite so the public quotient-projection evaluation lemma is
         -- visible; the opaque projection is not unfolded.
@@ -304,23 +304,23 @@ theorem forall_exists_zmodFourReduction_eq_iff_of_topologicalAbelianization
   refine ⟨fun h χ ↦ ?_, fun h χ ↦ ?_⟩
   · obtain ⟨φ, hφ⟩ := h (Additive.ofMul (χ.comp π))
     rw [φ.zmodFourReduction_eq_iff] at hφ
-    refine ⟨(TopologicalAbelianization.lift φ).comp (e.symm : A →ₜ* TopologicalAbelianization G),
+    refine ⟨(TopologicalAbelianization.lift φ).comp e.symm.toContinuousMonoidHom,
       fun a ↦ ?_⟩
     obtain ⟨g, rfl⟩ := hsurj a
     rw [ContinuousMonoidHom.coe_comp, Function.comp_apply, hπ_apply,
-      ContinuousMonoidHom.coe_coe, ContinuousMulEquiv.symm_apply_apply,
+      ContinuousMulEquiv.coe_toContinuousMonoidHom, ContinuousMulEquiv.symm_apply_apply,
       TopologicalAbelianization.lift_mk, hφ g, toMul_ofMul, ContinuousMonoidHom.coe_comp,
       Function.comp_apply, hπ_apply]
   · obtain ⟨χ', rfl⟩ : ∃ χ' : G →ₜ* Multiplicative (ZMod 2), Additive.ofMul χ' = χ :=
       ⟨Additive.toMul χ, rfl⟩
     obtain ⟨φ, hφ⟩ := h ((TopologicalAbelianization.lift χ').comp
-      (e.symm : A →ₜ* TopologicalAbelianization G))
+      e.symm.toContinuousMonoidHom)
     refine ⟨φ.comp π, (φ.comp π).zmodFourReduction_eq_iff _ |>.2 fun g ↦ ?_⟩
     -- The two sides are compared up to definitional unfolding of `comp` and of the coercions,
     -- because the monoid instance on `Multiplicative (ZMod 2)` produced by
     -- `TopologicalAbelianization.lift` differs syntactically from the quantified one.
     have h₂ : ((TopologicalAbelianization.lift χ').comp
-        (e.symm : A →ₜ* TopologicalAbelianization G)) (π g) = χ' g := by
+        e.symm.toContinuousMonoidHom) (π g) = χ' g := by
       rw [hπ_apply]
       exact (congrArg (TopologicalAbelianization.lift χ') (e.symm_apply_apply _)).trans
         (TopologicalAbelianization.lift_mk χ' g)

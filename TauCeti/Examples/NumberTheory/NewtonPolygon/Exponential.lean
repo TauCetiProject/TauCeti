@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.Padics.Exp.Disc
 public import TauCeti.NumberTheory.Padics.Factorial
 public import TauCeti.NumberTheory.Padics.LogGauge
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.ZeroCount
+import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.RingTheory.PowerSeries.Exp.Padic.Basic
 
 /-!
@@ -71,11 +72,8 @@ namespace TauCeti.NewtonPolygonExponentialExample
 
 variable {p : ℕ} [Fact p.Prime]
 
-private theorem one_lt_p : (1 : ℝ) < p :=
-  Nat.one_lt_cast.mpr (Fact.out : p.Prime).one_lt
-
 private theorem p_sub_one_pos : (0 : ℝ) < (p : ℝ) - 1 :=
-  sub_pos.mpr one_lt_p
+  sub_pos.mpr one_lt_natCast_p
 
 /-! ### Coefficient heights -/
 
@@ -175,7 +173,7 @@ theorem linearGrowthInf_padicRealValuation_coeff_exp :
 /-- **The radius of the `p`-adic exponential.** The intrinsic radius of `exp` over `ℚ_[p]` is
 `p ^ (-1 / (p - 1))`. -/
 theorem radius_exp : (exp ℚ_[p]).radius = ENNReal.ofReal (amiceRadius p 0) := by
-  rw [(exp ℚ_[p]).radius_eq_ofReal_rpow (padicRealValuation p) one_lt_p
+  rw [(exp ℚ_[p]).radius_eq_ofReal_rpow (padicRealValuation p) one_lt_natCast_p
     (fun _ hx ↦ norm_eq_rpow_neg_padicRealValuation hx)
     linearGrowthInf_padicRealValuation_coeff_exp, amiceRadius_def, pow_zero, mul_one, one_div]
 

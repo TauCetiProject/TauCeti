@@ -8,13 +8,16 @@ module
 public import Mathlib.LinearAlgebra.LinearIndependent.Basic
 public import Mathlib.Data.Fin.Tuple.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.LinearAlgebra.Pi
 
 /-!
 # Concatenating independent finite families
 
 These are the finite-tuple versions of the sum-type span and independence
 criteria. They allow bases with a common initial block to be used with
-Plücker coordinates, whose row indices are `Fin` types.
+Plücker coordinates, whose row indices are `Fin` types. In a product `Πⱼ U j`, a family of the
+`a`th factor followed by an independent family vanishing at `a` is independent
+(`TauCeti.linearIndependent_fin_append_single`).
 
 Over a division ring, lifting a basis of the range of a linear map `p` gives a family indexed by
 `Fin (finrank (range p))` whose images under `p` are independent
@@ -54,6 +57,26 @@ theorem linearIndependent_fin_append [Ring R] [AddCommMonoid V] [Module R V]
   -- `erw` unfolds the equivalence coercion to Mathlib's sum eliminator.
   erw [Fin.append_comp_sumElim]
   simp only [linearIndependent_sum, Sum.elim_comp_inl, Sum.elim_comp_inr]
+
+/-- A linearly independent family `u` of `U a`, pushed into `Πⱼ U j` by the inclusion of the `a`th
+factor and followed by a linearly independent family `v` of `Πⱼ U j` vanishing at `a`, is linearly
+independent: the two families lie in complementary factors. -/
+theorem linearIndependent_fin_append_single [Ring R] {ι : Type*} [DecidableEq ι] {U : ι → Type*}
+    [∀ i, AddCommGroup (U i)] [∀ i, Module R (U i)] {a : ι} {m N : ℕ} {u : Fin m → U a}
+    (hu : LinearIndependent R u) {v : Fin N → ((i : ι) → U i)} (hv : LinearIndependent R v)
+    (hva : ∀ k, v k a = 0) : LinearIndependent R (Fin.append (LinearMap.single R U a ∘ u) v) := by
+  refine linearIndependent_fin_append.2 ⟨hu.map'
+    _ (LinearMap.ker_eq_bot.2 fun x y hxy ↦ by simpa using congrFun hxy a), hv, ?_⟩
+  -- The first block lies in the `a`th factor, the second vanishes at `a`.
+  have h₁ : Submodule.span R (Set.range (LinearMap.single R U a ∘ u)) ≤
+      LinearMap.range (LinearMap.single R U a) :=
+    Submodule.span_le.2 (Set.range_subset_iff.2 fun k ↦ LinearMap.mem_range_self _ _)
+  have h₂ : Submodule.span R (Set.range v) ≤ LinearMap.ker (LinearMap.proj a) :=
+    Submodule.span_le.2 (Set.range_subset_iff.2 hva)
+  refine Submodule.disjoint_def.2 fun x hx hx' ↦ ?_
+  obtain ⟨y, rfl⟩ := h₁ hx
+  have hy : y = 0 := by simpa using h₂ hx'
+  simp [hy]
 
 end TauCeti
 

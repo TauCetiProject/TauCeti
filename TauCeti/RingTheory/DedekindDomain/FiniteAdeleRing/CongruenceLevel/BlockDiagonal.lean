@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Block-diagonal principal levels
@@ -31,39 +32,26 @@ belong to that level in their respective ranks. -/
     (g : GL ι 𝔸ᶠ[R, K]) (h : GL κ 𝔸ᶠ[R, K]) :
     fromBlocksGL (g, h) ∈ principalLevel K (ι ⊕ κ) N ↔
       g ∈ principalLevel K ι N ∧ h ∈ principalLevel K κ N := by
-  simp only [mem_principalLevel_iff]
+  simp only [principalLevel_eq_map_ker]
+  have hmap (u : GL ι (integralAdeles R K)) (v : GL κ (integralAdeles R K)) :
+      integralGL K (ι ⊕ κ) (fromBlocksGL (u, v)) =
+        fromBlocksGL (integralGL K ι u, integralGL K κ v) := by
+    simp only [integralGL_def, RingHom.map_fromBlocksGL]
   constructor
-  · rintro ⟨hint, hinv, hred⟩
-    simp only [← map_inv, Prod.inv_mk, coe_fromBlocksGL] at hinv
-    refine ⟨⟨fun i j ↦ ?_, fun i j ↦ ?_, fun i j ↦ ?_⟩,
-      ⟨fun i j ↦ ?_, fun i j ↦ ?_, fun i j ↦ ?_⟩⟩
-    · simpa only [coe_fromBlocksGL, fromBlocks_apply₁₁] using hint (.inl i) (.inl j)
-    · exact hinv (.inl i) (.inl j)
-    · simpa [coe_fromBlocksGL, Matrix.one_apply] using hred (.inl i) (.inl j)
-    · simpa only [coe_fromBlocksGL, fromBlocks_apply₂₂] using hint (.inr i) (.inr j)
-    · exact hinv (.inr i) (.inr j)
-    · simpa [coe_fromBlocksGL, Matrix.one_apply] using hred (.inr i) (.inr j)
-  · rintro ⟨⟨hg, hgi, hgr⟩, ⟨hh, hhi, hhr⟩⟩
-    have hint (i j : ι ⊕ κ) : (↑(fromBlocksGL (g, h)) : Matrix (ι ⊕ κ) (ι ⊕ κ) 𝔸ᶠ[R, K]) i j ∈
-        integralAdeles R K := by
-      cases i <;> cases j <;> simp [coe_fromBlocksGL, hg, hh]
-    refine ⟨hint, ?_, ?_⟩
-    · intro i j
-      simp only [← map_inv, Prod.inv_mk, coe_fromBlocksGL]
-      cases i <;> cases j
-      · exact hgi _ _
-      · exact (integralAdeles R K).zero_mem
-      · exact (integralAdeles R K).zero_mem
-      · exact hhi _ _
-    · intro i j
-      cases i <;> cases j
-      · simpa [coe_fromBlocksGL, Matrix.one_apply] using hgr _ _
-      · simp only [Matrix.one_apply, reduceCtorEq, ite_false, sub_zero, coe_fromBlocksGL,
-          fromBlocks_apply₁₂]
-        exact (completedIdeal K N).zero_mem
-      · simp only [Matrix.one_apply, reduceCtorEq, ite_false, sub_zero, coe_fromBlocksGL,
-          fromBlocks_apply₂₁]
-        exact (completedIdeal K N).zero_mem
-      · simpa [coe_fromBlocksGL, Matrix.one_apply] using hhr _ _
+  · intro hm
+    have hint : fromBlocksGL (g, h) ∈ (integralGL K (ι ⊕ κ)).range := by
+      obtain ⟨w, -, hw⟩ := hm
+      exact ⟨w, hw⟩
+    have hblocks : fromBlocksGL (g, h) ∈ (integralGL K (ι ⊕ κ)).range ↔
+        g ∈ (integralGL K ι).range ∧ h ∈ (integralGL K κ).range := by
+      simpa only [mem_range_integralGL_iff, GeneralLinearGroup.mem_range_map_subtype_iff,
+        Subalgebra.mem_toSubring] using
+        (integralAdeles R K).toSubring.fromBlocksGL_mem_range_map_subtype_iff (x := g) (y := h)
+    obtain ⟨⟨u, rfl⟩, ⟨v, rfl⟩⟩ := hblocks.mp hint
+    rw [← hmap, Subgroup.mem_map_iff_mem (integralGL_injective K (ι ⊕ κ)),
+      fromBlocksGL_mem_ker_iff] at hm
+    exact ⟨⟨u, hm.1, rfl⟩, ⟨v, hm.2, rfl⟩⟩
+  · rintro ⟨⟨u, hu, rfl⟩, ⟨v, hv, rfl⟩⟩
+    exact ⟨fromBlocksGL (u, v), fromBlocksGL_mem_ker_iff.mpr ⟨hu, hv⟩, hmap u v⟩
 
 end IsDedekindDomain.FiniteAdeleRing

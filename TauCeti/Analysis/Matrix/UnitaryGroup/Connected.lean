@@ -6,17 +6,28 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Exponential
+public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Convex.PathConnected
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import Mathlib.Analysis.SpecialFunctions.Exponential
-public import TauCeti.Analysis.Matrix.UnitaryGroup.Torus
+public import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
+import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
+import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
+import Mathlib.Analysis.SpecialFunctions.Complex.Arg
+import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.ExpLog.Basic
+import Mathlib.LinearAlgebra.Eigenspace.Minpoly
+import TauCeti.Algebra.Star.Unitary.Basic
 import TauCeti.Topology.Algebra.UnitaryGroup
 
 /-!
 # Hermitian logarithms and connectedness of the complex unitary group
 
-Every complex unitary matrix is `exp (I • H)` for a Hermitian matrix `H`.
-Diagonalization reduces this to choosing a real phase for each eigenvalue on the circle.
+Every complex unitary matrix `A` is `exp L` for a skew-Hermitian matrix `L` commuting with every
+matrix that commutes with `A`
+(`Matrix.exists_skewHermitian_exp_eq_of_mem_unitaryGroup`): take `L = cfc (fun z ↦ arg z * I) A`,
+using that the spectrum of `A` lies on the unit circle.
+Equivalently, `A = exp (I • H)` for the Hermitian matrix `H = -I • L`
+(`Matrix.UnitaryGroup.exists_expUnitary_eq`).
 This is an existence theorem for each matrix; it does not choose a globally continuous logarithm.
 
 The existing map `selfAdjoint.expUnitary` is therefore surjective on complex matrices.
@@ -28,6 +39,15 @@ The complex special unitary group is path connected as well
 (`Matrix.specialUnitaryGroup.instPathConnectedSpace`): multiplying a unitary matrix `U` by the
 diagonal matrix `diag(conj (det U), 1, …, 1)` (`Matrix.UnitaryGroup.toSpecialUnitaryAt`) is a
 continuous map onto the special unitary group which fixes the special unitary matrices.
+
+## Provenance
+
+The unitary logarithm `Matrix.exists_skewHermitian_exp_eq_of_mem_unitaryGroup` is the general
+core of `New.exists_expU_eq_maxCompactU`
+(`src/Lib/DiscreteSeries/Holomorphic/HighestVectorExtension.lean`) of `grh-lean`
+(https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0,
+Copyright 2026 Anthropic, PBC), generalized from the maximal compact subgroup `K_ε` to arbitrary
+complex unitary matrices.
 
 ## References
 
@@ -42,6 +62,31 @@ noncomputable section
 open Matrix NormedSpace
 open scoped Matrix.Norms.L2Operator
 
+namespace Matrix
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- Every unitary matrix `A ∈ Matrix.unitaryGroup n ℂ` is `NormedSpace.exp L` for a
+skew-Hermitian matrix `L` (`Lᴴ = -L`) that commutes with every matrix `B` commuting
+with `A`. -/
+theorem exists_skewHermitian_exp_eq_of_mem_unitaryGroup
+    {A : Matrix n n ℂ} (hA : A ∈ Matrix.unitaryGroup n ℂ) :
+    ∃ L : Matrix n n ℂ, Lᴴ = -L ∧ NormedSpace.exp L = A ∧
+      ∀ B : Matrix n n ℂ, Commute A B → Commute L B := by
+  let L : Matrix n n ℂ := cfc (fun z : ℂ ↦ (z.arg : ℂ) * Complex.I) A
+  have h_skew : Lᴴ = -L := by
+    simp [L, ← Matrix.star_eq_conjTranspose, ← cfc_star, cfc_neg]
+  have h_exp : ∀ z ∈ spectrum ℂ A, Complex.exp ((z.arg : ℂ) * Complex.I) = z := fun z hz ↦ by
+    have h_norm : ‖z‖ = 1 := by simpa using spectrum.subset_circle_of_unitary hA hz
+    simpa [h_norm] using Complex.norm_mul_exp_arg_mul_I z
+  have h_exp_log : NormedSpace.exp L = A := by
+    rw [← CFC.complex_exp_eq_normedSpace_exp,
+      ← cfc_comp' (hf := (Matrix.finite_spectrum A).continuousOn _) Complex.exp,
+      cfc_congr h_exp, cfc_id' ℂ A]
+  exact ⟨L, h_skew, h_exp_log, fun B hAB ↦ hAB.cfc (hAB.star_left_of_mem_unitary hA) _⟩
+
+end Matrix
+
 namespace Matrix.UnitaryGroup
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
@@ -50,33 +95,12 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 using Mathlib's exponential map from selfadjoint elements to unitary elements. -/
 theorem exists_expUnitary_eq (g : unitaryGroup n ℂ) :
     ∃ H : selfAdjoint (Matrix n n ℂ), selfAdjoint.expUnitary H = g := by
-  obtain ⟨z, hz⟩ := TauCeti.exists_isConj_unitaryTorusHom g
-  obtain ⟨u, hu⟩ := isConj_iff.mp hz.symm
-  choose θ hθ using fun i => Circle.exp_surjective (z i)
-  let D : Matrix n n ℂ := diagonal fun i => (θ i : ℂ)
-  have hD : D.IsHermitian := by
-    exact isHermitian_diagonal_iff.mpr fun i => by
-      simp [IsSelfAdjoint]
-  let H : selfAdjoint (Matrix n n ℂ) :=
-    ⟨(u : Matrix n n ℂ) * D * star (u : Matrix n n ℂ),
-      (isHermitian_mul_mul_conjTranspose (u : Matrix n n ℂ) hD).isSelfAdjoint⟩
-  refine ⟨H, Subtype.ext ?_⟩
-  have hexp : exp (Complex.I • D) = (TauCeti.unitaryTorusHom n z : Matrix n n ℂ) := by
-    rw [← diagonal_smul, exp_diagonal, TauCeti.coe_unitaryTorusHom]
-    apply congrArg diagonal
-    funext i
-    simpa only [Pi.coe_exp, Pi.smul_apply, smul_eq_mul, ← Complex.exp_eq_exp_ℂ, Circle.coe_exp,
-      mul_comm] using congrArg (fun w : Circle => (w : ℂ)) (hθ i)
-  have hconj : exp ((u : Matrix n n ℂ) * (Complex.I • D) * star (u : Matrix n n ℂ)) =
-      (u : Matrix n n ℂ) * exp (Complex.I • D) * star (u : Matrix n n ℂ) := by
-    simpa only [← map_inv, Unitary.val_toUnits_apply, ← Unitary.star_eq_inv,
-      Unitary.coe_star] using Matrix.exp_units_conj (Unitary.toUnits u) (Complex.I • D)
-  have hu' : (u : Matrix n n ℂ) * (TauCeti.unitaryTorusHom n z : Matrix n n ℂ) *
-      star (u : Matrix n n ℂ) = (g : Matrix n n ℂ) := by
-    simpa only [Submonoid.coe_mul, ← Unitary.star_eq_inv, Unitary.coe_star] using
-      congrArg Subtype.val hu
-  rw [hexp, hu'] at hconj
-  simpa only [selfAdjoint.expUnitary_coe, H, smul_mul_assoc, mul_smul_comm] using hconj
+  obtain ⟨L, hL, hexp, -⟩ := exists_skewHermitian_exp_eq_of_mem_unitaryGroup g.property
+  refine ⟨⟨-Complex.I • L, ?_⟩, Subtype.ext ?_⟩
+  · rw [selfAdjoint.mem_iff, star_smul, Matrix.star_eq_conjTranspose, hL]
+    simp
+  · rw [selfAdjoint.expUnitary_coe, smul_smul]
+    simpa using hexp
 
 /-- The complex unitary matrix group is path connected, including in dimension zero. -/
 instance instPathConnectedSpace : PathConnectedSpace (unitaryGroup n ℂ) :=

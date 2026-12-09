@@ -112,7 +112,7 @@ lemma compactSupportCohomologyBockstein_naturality {Y : TopCat.{v}} (hS : S.Shor
     compactSupportCohomologyι_compactSupportCohomologyBockstein,
     compactSupportCohomologyι_compactSupportCohomologyMap]
   exact TopPair.singularCohomologyBockstein_naturality_assoc R k hS
-    (TopPair.ofSubsetMap f (mapsTo_compl_compacts_comap f hf K)) n m h _
+    (TopPair.ofSubsetMap f (mapsTo_compl_compacts_properPreimage f hf K)) n m h _
 
 /-- Changing coefficients by `S.g` and then taking the compact-support Bockstein gives zero. -/
 @[reassoc (attr := simp)]

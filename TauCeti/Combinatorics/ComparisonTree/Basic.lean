@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.SimpleGraph.Operations
 public import Mathlib.Data.Fin.Tuple.Sort
 public import Mathlib.Order.Fin.Basic
 import Mathlib.Order.Lattice.Nat
@@ -30,7 +31,8 @@ changes neither output nor cost. Hence on an input with pairwise different value
 on the ranking `(Tuple.sort x).symm` of that input, which gives item `i` the number of items with a
 smaller value as its rank (`Tuple.val_sort_symm_apply`). Composing with a strictly antitone map, in
 particular reversing a ranking, amounts to swapping the two items at every node
-(`CompTree.reverse`).
+(`CompTree.reverse`). The operations `CompTree.map` and `CompTree.bind` relabel leaves and
+compose trees, respectively.
 
 ## Main definitions
 
@@ -39,10 +41,16 @@ particular reversing a ranking, amounts to swapping the two items at every node
   on an input.
 * `TauCeti.CompTree.depth`: the largest number of comparisons on any branch.
 * `TauCeti.CompTree.reverse`: the tree in which every comparison `(i, j)` becomes `(j, i)`.
+* `TauCeti.CompTree.map`, `TauCeti.CompTree.bind`: relabel leaves and compose trees.
 
 ## Main results
 
 * `TauCeti.CompTree.cost_le_depth`: the cost on every input is at most the depth.
+* `TauCeti.CompTree.eval_bind`, `TauCeti.CompTree.cost_bind`: composition evaluates the selected
+  continuation and adds its cost.
+* `TauCeti.CompTree.depth_bind_le`: a uniform continuation depth bound bounds composition depth.
+* `TauCeti.CompTree.exists_comparison_certificate`: comparisons on a computation suffice to
+  reproduce its output.
 * `TauCeti.CompTree.eval_comp_of_strictMono`, `TauCeti.CompTree.cost_comp_of_strictMono`: output
   and cost are invariant under strictly monotone maps of the values.
 * `TauCeti.CompTree.eval_sort_symm`, `TauCeti.CompTree.cost_sort_symm`: on an injective input,
@@ -146,6 +154,134 @@ theorem cost_le_depth (t : CompTree n α) (x : Fin n → β) : t.cost x ≤ t.de
   | node i j l r ihl ihr =>
     simp only [cost_node, depth_node]
     split_ifs <;> omega
+
+/-! ### Relabelling and composition -/
+
+/-- Relabel every leaf using `f`, leaving the comparisons unchanged. -/
+def map {δ : Type*} (f : α → δ) : CompTree n α → CompTree n δ
+  | leaf a => leaf (f a)
+  | node i j l r => node i j (l.map f) (r.map f)
+
+@[simp]
+theorem map_leaf {δ : Type*} (f : α → δ) (a : α) : (leaf a : CompTree n α).map f =
+    leaf (f a) := (rfl)
+
+@[simp]
+theorem map_node {δ : Type*} (f : α → δ) (i j : Fin n) (l r : CompTree n α) :
+    (node i j l r).map f = node i j (l.map f) (r.map f) := (rfl)
+
+/-- Relabelling by the identity leaves the tree unchanged. -/
+@[simp]
+theorem map_id (t : CompTree n α) : t.map id = t := by
+  induction t <;> simp_all
+
+/-- Successive relabellings compose their label functions. -/
+@[simp]
+theorem map_map {δ ε : Type*} (t : CompTree n α) (f : α → δ) (g : δ → ε) :
+    (t.map f).map g = t.map (g ∘ f) := by
+  induction t <;> simp_all
+
+/-- Reversing comparisons commutes with relabelling leaves. -/
+@[simp]
+theorem reverse_map {δ : Type*} (t : CompTree n α) (f : α → δ) :
+    (t.map f).reverse = t.reverse.map f := by
+  induction t <;> simp_all
+
+/-- Relabelling applies `f` to the output. -/
+@[simp]
+theorem eval_map {δ : Type*} (f : α → δ) (t : CompTree n α) (x : Fin n → β) :
+    (t.map f).eval x = f (t.eval x) := by
+  induction t with
+  | leaf a => simp
+  | node i j l r ihl ihr => simp [ihl, ihr]; split_ifs <;> rfl
+
+/-- Relabelling does not change the number of comparisons made. -/
+@[simp]
+theorem cost_map {δ : Type*} (f : α → δ) (t : CompTree n α) (x : Fin n → β) :
+    (t.map f).cost x = t.cost x := by
+  induction t with
+  | leaf a => simp
+  | node i j l r ihl ihr => simp [ihl, ihr]
+
+/-- Relabelling does not change the depth. -/
+@[simp]
+theorem depth_map {δ : Type*} (f : α → δ) (t : CompTree n α) : (t.map f).depth = t.depth := by
+  induction t with
+  | leaf a => simp
+  | node i j l r ihl ihr => simp [ihl, ihr]
+
+/-- Replace each leaf labelled `a` with the tree `f a`. -/
+def bind {δ : Type*} : CompTree n α → (α → CompTree n δ) → CompTree n δ
+  | leaf a, f => f a
+  | node i j l r, f => node i j (l.bind f) (r.bind f)
+
+@[simp]
+theorem bind_leaf {δ : Type*} (a : α) (f : α → CompTree n δ) :
+    (leaf a : CompTree n α).bind f = f a := (rfl)
+
+@[simp]
+theorem bind_node {δ : Type*} (i j : Fin n) (l r : CompTree n α)
+    (f : α → CompTree n δ) :
+    (node i j l r).bind f = node i j (l.bind f) (r.bind f) := (rfl)
+
+/-- Replacing each leaf by itself leaves the tree unchanged. -/
+@[simp]
+theorem bind_leaf_right (t : CompTree n α) : t.bind leaf = t := by
+  induction t <;> simp_all
+
+/-- Tree composition is associative. -/
+@[simp]
+theorem bind_assoc {δ ε : Type*} (t : CompTree n α) (f : α → CompTree n δ)
+    (g : δ → CompTree n ε) : (t.bind f).bind g = t.bind (fun a => (f a).bind g) := by
+  induction t <;> simp_all
+
+/-- Relabelling a composite relabels each continuation. -/
+@[simp]
+theorem map_bind {δ ε : Type*} (t : CompTree n α) (f : α → CompTree n δ) (g : δ → ε) :
+    (t.bind f).map g = t.bind (fun a => (f a).map g) := by
+  induction t <;> simp_all
+
+/-- Composing after relabelling selects continuations with the relabelled output. -/
+@[simp]
+theorem bind_map {δ ε : Type*} (t : CompTree n α) (f : α → δ) (g : δ → CompTree n ε) :
+    (t.map f).bind g = t.bind (g ∘ f) := by
+  induction t <;> simp_all
+
+/-- Relabelling is composition with a leaf for each new label. -/
+theorem map_eq_bind {δ : Type*} (t : CompTree n α) (f : α → δ) :
+    t.map f = t.bind (leaf ∘ f) := by
+  induction t <;> simp_all
+
+/-- Reversing a composite reverses the initial tree and every continuation. -/
+@[simp]
+theorem reverse_bind {δ : Type*} (t : CompTree n α) (f : α → CompTree n δ) :
+    (t.bind f).reverse = t.reverse.bind (fun a => (f a).reverse) := by
+  induction t <;> simp_all
+
+/-- Composition first evaluates `t` and then the tree selected by its output. -/
+@[simp]
+theorem eval_bind {δ : Type*} (t : CompTree n α) (f : α → CompTree n δ) (x : Fin n → β) :
+    (t.bind f).eval x = (f (t.eval x)).eval x := by
+  induction t with
+  | leaf a => simp
+  | node i j l r ihl ihr => simp [ihl, ihr]; split_ifs <;> rfl
+
+/-- The cost of composition is the sum of the costs of the two evaluations. -/
+@[simp]
+theorem cost_bind {δ : Type*} (t : CompTree n α) (f : α → CompTree n δ) (x : Fin n → β) :
+    (t.bind f).cost x = t.cost x + (f (t.eval x)).cost x := by
+  induction t with
+  | leaf a => simp
+  | node i j l r ihl ihr =>
+    simp only [bind_node, cost_node, eval_node, ihl, ihr]
+    split_ifs <;> omega
+
+/-- If every continuation has depth at most `d`, composition adds at most `d` to the depth. -/
+theorem depth_bind_le {δ : Type*} (t : CompTree n α) (f : α → CompTree n δ) {d : ℕ}
+    (hf : ∀ a, (f a).depth ≤ d) : (t.bind f).depth ≤ t.depth + d := by
+  induction t with
+  | leaf a => simpa using hf a
+  | node i j l r ihl ihr => simp only [bind_node, depth_node]; omega
 
 /-! ### Invariance under order-preserving and order-reversing maps -/
 
@@ -279,6 +415,40 @@ theorem exists_prune (t : CompTree n α) {A : Set (Fin n → β)} (hA : A.Nonemp
   obtain ⟨t', ht', hdepth⟩ := exists_eqOn_depth_le (t.eval x) t A
   refine ⟨t', ht', x, hx, hmax, le_antisymm (hdepth _ hmax) ?_⟩
   exact (ht' x hx).2 ▸ t'.cost_le_depth x
+
+/-- The comparisons along the evaluation on `x` give a graph with at most `t.cost x` edges.
+Agreement on those edges suffices to reproduce the output. -/
+theorem exists_comparison_certificate {α β γ : Type*} [LinearOrder β] [LinearOrder γ]
+    (t : CompTree n α) (x : Fin n → β) :
+    ∃ G : SimpleGraph (Fin n), G.edgeSet.ncard ≤ t.cost x ∧
+      ∀ y : Fin n → γ, (∀ i j, G.Adj i j → (x i < x j ↔ y i < y j)) → t.eval y = t.eval x := by
+  classical
+  induction t with
+  | leaf a => exact ⟨⊥, by simp, fun _ _ => by simp only [eval_leaf]⟩
+  | node i j l r ihl ihr =>
+    let s := if x i < x j then l else r
+    have hs : ∃ G : SimpleGraph (Fin n), G.edgeSet.ncard ≤ s.cost x ∧
+        ∀ y : Fin n → γ, (∀ a b, G.Adj a b → (x a < x b ↔ y a < y b)) →
+          s.eval y = s.eval x := by
+      by_cases h : x i < x j <;> simp only [s, h, ite_true, ite_false] <;> assumption
+    obtain ⟨G, hcard, hG⟩ := hs
+    let E := SimpleGraph.edge i j
+    refine ⟨G ⊔ E, ?_, ?_⟩
+    · have hE : E.edgeSet.ncard ≤ 1 :=
+        (Set.ncard_le_ncard SimpleGraph.edgeSet_edge_subset).trans_eq (Set.ncard_singleton _)
+      have hcost : (node i j l r).cost x = s.cost x + 1 := by
+        by_cases h : x i < x j <;> simp only [s, cost_node, h, ite_true, ite_false]
+      rw [SimpleGraph.edgeSet_sup, hcost]
+      exact (Set.ncard_union_le _ _).trans (Nat.add_le_add hcard hE)
+    · intro y hy
+      have hxy : x i < x j ↔ y i < y j := by
+        rcases eq_or_ne i j with rfl | hij
+        · simp
+        · exact hy i j (Or.inr ((SimpleGraph.edge_adj ..).2 ⟨Or.inl ⟨rfl, rfl⟩, hij⟩))
+      have he := hG y fun a b hab => hy a b (Or.inl hab)
+      by_cases h : x i < x j
+      · simpa only [s, eval_node, ite_eq_left h, ite_eq_left (hxy.mp h)] using he
+      · simpa only [s, eval_node, ite_eq_right h, ite_eq_right (mt hxy.mpr h)] using he
 
 end CompTree
 

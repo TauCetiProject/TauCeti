@@ -255,6 +255,10 @@ instance instBorelSpace : BorelSpace (FlatTorus n) :=
 def mk : (ℝ^n) → FlatTorus n :=
   proj n
 
+/-- The projection `π : ℝⁿ → ℝⁿ / ℤⁿ` is the orbit map of the translation action of `ℤⁿ`. -/
+theorem mk_def (x : ℝ^n) : mk x = _root_.Quotient.mk (AddAction.orbitRel (lattice n) (ℝ^n)) x :=
+  (rfl)
+
 /-- The flat metric at the image of a vector is the Euclidean inner product in quotient
 coordinates. -/
 @[simp]

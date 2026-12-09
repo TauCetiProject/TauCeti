@@ -168,14 +168,14 @@ theorem map_algebraMap (c : ℝ) : m (algebraMap ℝ (UCB G) c) = c := by
 /-- A mean of a function bounded above by `c` is at most `c`. -/
 @[to_additive /-- An additive mean of a function bounded above by `c` is at most `c`. -/]
 theorem apply_le_of_forall_le {f : UCB G} {c : ℝ} (h : ∀ x, (f : G →ᵇ ℝ) x ≤ c) : m f ≤ c := by
-  have hf : f ≤ algebraMap ℝ (UCB G) c := UCB.le_def.2 (by simpa)
-  simpa using OrderHomClass.mono m hf
+  have hf : f ≤ algebraMap ℝ (UCB G) c := UCB.le_def.2 fun x ↦ (h x).trans_eq rfl
+  exact (OrderHomClass.mono m hf).trans_eq (m.map_algebraMap c)
 
 /-- A mean of a function bounded below by `c` is at least `c`. -/
 @[to_additive /-- An additive mean of a function bounded below by `c` is at least `c`. -/]
 theorem le_apply_of_forall_le {f : UCB G} {c : ℝ} (h : ∀ x, c ≤ (f : G →ᵇ ℝ) x) : c ≤ m f := by
-  have hf : algebraMap ℝ (UCB G) c ≤ f := UCB.le_def.2 (by simpa)
-  simpa using OrderHomClass.mono m hf
+  have hf : algebraMap ℝ (UCB G) c ≤ f := UCB.le_def.2 fun x ↦ (h x).trans_eq' rfl
+  exact (m.map_algebraMap c).symm.trans_le (OrderHomClass.mono m hf)
 
 /-- A mean of a function is at least the infimum of its values. -/
 @[to_additive /-- An additive mean of a function is at least the infimum of its values. -/]

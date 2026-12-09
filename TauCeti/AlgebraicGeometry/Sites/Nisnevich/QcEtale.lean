@@ -8,6 +8,8 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
 public import TauCeti.AlgebraicGeometry.Sites.Nisnevich.Affine
 
+import TauCeti.CategoryTheory.Sites.Sieves.Basic
+
 /-!
 # The quasi-compact small Nisnevich site
 
@@ -136,7 +138,7 @@ instance isCoverDense_smallNisnevichTopology [QuasiSeparatedSpace X] :
   is_cover V := by
     obtain ⟨ι', U, f, hf⟩ := exists_mem_smallNisnevichTopology V
     refine GrothendieckTopology.superset_covering _ ?_ hf
-    rw [Sieve.ofArrows, Sieve.generate_le_iff, Presieve.ofArrows_le_iff]
+    rw [Sieve.ofArrows_le_iff]
     exact fun i ↦ Presieve.in_coverByImage _ (f i)
 
 end QcEtale

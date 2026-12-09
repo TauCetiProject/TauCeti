@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.UnitEquation.Nondegenerate
 
 import Mathlib.Data.Fintype.Powerset
 import Mathlib.LinearAlgebra.Pi
+import TauCeti.Algebra.BigOperators.Ring.Finset
 import TauCeti.Algebra.Polynomial.Laurent.Detection
 
 /-!
@@ -135,14 +136,8 @@ theorem exists_ne_zero_forall_sum_mul_mul_zpow_eq_one (h1 : ∑ i, α i * x i = 
     simpa [isNondegenerateSolution_iff, h1] using h
   -- Scale the coordinates in the vanishing subsum by `t` and keep the others.
   refine ⟨fun i ↦ if i ∈ I then 1 else 0, Function.ne_iff.mpr ⟨j, by simp [hj]⟩, fun t ↦ ?_⟩
-  rw [← sum_add_sum_compl I] at h1 ⊢
-  rw [hI0, zero_add] at h1
-  have hIt : ∑ i ∈ I, α i * (x i * t ^ (if i ∈ I then 1 else 0 : ℤ)) = 0 :=
-    calc ∑ i ∈ I, α i * (x i * t ^ (if i ∈ I then 1 else 0 : ℤ))
-        = ∑ i ∈ I, α i * x i * t := sum_congr rfl fun i hi ↦ by simp [hi, mul_assoc]
-      _ = 0 := by rw [← sum_mul, hI0, zero_mul]
-  rw [hIt, zero_add, ← h1]
-  exact sum_congr rfl fun i hi ↦ by simp [mem_compl.mp hi]
+  simpa only [apply_ite (fun k : ℤ ↦ t ^ k), zpow_one, zpow_zero, mul_assoc] using
+    (I.sum_mul_ite_eq_of_subsum_eq_zero t hI0).trans h1
 
 end DivisionSemiring
 

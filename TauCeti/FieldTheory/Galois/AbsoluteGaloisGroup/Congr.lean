@@ -46,7 +46,7 @@ variable {K L : Type*} [Field K] [Field L]
 def separableClosureCongr (e : K ≃+* L) :
     SeparableClosure L ≃+* SeparableClosure K := by
   let _ : Algebra K L := e.toRingHom.toAlgebra
-  let eA : K ≃ₐ[K] L := { e with commutes' := fun _ => rfl }
+  let eA : K ≃ₐ[K] L := .ofCommutes e fun _ => rfl
   let σ : L →ₐ[K] SeparableClosure K :=
     (Algebra.ofId K (SeparableClosure K)).comp eA.symm.toAlgHom
   exact separableClosureRingEquiv K L σ
@@ -71,7 +71,7 @@ theorem separableClosureCongr_symm_algebraMap (e : K ≃+* L) (x : K) :
 def absoluteGaloisGroupCongr (e : K ≃+* L) :
     AbsoluteGaloisGroup L ≃ₜ* AbsoluteGaloisGroup K := by
   let _ : Algebra K L := e.toRingHom.toAlgebra
-  let eA : K ≃ₐ[K] L := { e with commutes' := fun _ => rfl }
+  let eA : K ≃ₐ[K] L := .ofCommutes e fun _ => rfl
   let σ : L →ₐ[K] SeparableClosure K :=
     (Algebra.ofId K (SeparableClosure K)).comp eA.symm.toAlgHom
   have hrange : σ.fieldRange = ⊥ := by
@@ -106,7 +106,7 @@ theorem absoluteGaloisGroupCongr_apply (e : K ≃+* L) (g : AbsoluteGaloisGroup 
     absoluteGaloisGroupCongr e g x =
       e.separableClosureCongr (g (e.separableClosureCongr.symm x)) := by
   let _ : Algebra K L := e.toRingHom.toAlgebra
-  let eA : K ≃ₐ[K] L := { e with commutes' := fun _ => rfl }
+  let eA : K ≃ₐ[K] L := .ofCommutes e fun _ => rfl
   let σ : L →ₐ[K] SeparableClosure K :=
     (Algebra.ofId K (SeparableClosure K)).comp eA.symm.toAlgHom
   exact absoluteGaloisGroupEquivFixingSubgroup_apply K L σ g x
@@ -247,27 +247,25 @@ instance [Normal K E] : IsGalois L (E.separableClosureCongr e) where
 def separableClosureCongrAutEquiv :
     (E ≃ₐ[K] E) ≃* (E.separableClosureCongr e ≃ₐ[L] E.separableClosureCongr e) where
   toFun g :=
-    { toRingEquiv := (E.separableClosureCongrEquiv e).symm.trans
-        (g.toRingEquiv.trans (E.separableClosureCongrEquiv e))
-      commutes' r := by
+    .ofCommutes ((E.separableClosureCongrEquiv e).symm.trans
+        (g.toRingEquiv.trans (E.separableClosureCongrEquiv e))) fun r ↦ by
         obtain ⟨r, rfl⟩ := e.surjective r
         -- Expose only composition of ring maps; keep the restricted identification opaque.
         change E.separableClosureCongrEquiv e
           (g ((E.separableClosureCongrEquiv e).symm
             (algebraMap L (E.separableClosureCongr e) (e r)))) = _
         rw [← separableClosureCongrEquiv_algebraMap, RingEquiv.symm_apply_apply,
-          AlgEquiv.commutes, separableClosureCongrEquiv_algebraMap] }
+          AlgEquiv.commutes, separableClosureCongrEquiv_algebraMap]
   invFun g :=
-    { toRingEquiv := (E.separableClosureCongrEquiv e).trans
-        (g.toRingEquiv.trans (E.separableClosureCongrEquiv e).symm)
-      commutes' r := by
+    .ofCommutes ((E.separableClosureCongrEquiv e).trans
+        (g.toRingEquiv.trans (E.separableClosureCongrEquiv e).symm)) fun r ↦ by
         apply (E.separableClosureCongrEquiv e).injective
         -- Expose only composition of ring maps to cancel the inverse identification.
         change E.separableClosureCongrEquiv e
           ((E.separableClosureCongrEquiv e).symm
             (g (E.separableClosureCongrEquiv e (algebraMap K E r)))) = _
         rw [RingEquiv.apply_symm_apply, separableClosureCongrEquiv_algebraMap,
-          AlgEquiv.commutes] }
+          AlgEquiv.commutes]
   left_inv g := by ext x; simp
   right_inv g := by ext x; simp
   map_mul' g h := by ext x; simp

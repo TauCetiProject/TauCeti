@@ -5,15 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.ShortComplex.Homology
+public import Mathlib.Algebra.Homology.ShortComplex.QuasiIso
 
 /-!
-# Complements on left homology map data
+# Complements on left homology
 
 Two facts about `ShortComplex.LeftHomologyMapData`: the compatibility `commf'` follows from the
 compatibility `commi` (`LeftHomologyMapData.commf'_of_commi`), and a variant of
 `LeftHomologyMapData.homologyMap_comm` where the left homology objects are replaced by isomorphic
 objects (`LeftHomologyMapData.homologyMap_comp_homologyIso_trans_hom`).
+
+When the first differential is zero, homology is the kernel of the second differential, and
+`ShortComplex.isIso_kernel_map_of_quasiIso_of_f_eq_zero` expresses this for quasi-isomorphisms.
 -/
 
 public section
@@ -40,3 +43,21 @@ lemma homologyMap_comp_homologyIso_trans_hom [S₁.HasHomology] [S₂.HasHomolog
   simp [γ.homologyMap_eq, Iso.comp_inv_eq, ← hg]
 
 end CategoryTheory.ShortComplex.LeftHomologyMapData
+
+namespace CategoryTheory.ShortComplex
+
+open Limits
+
+/-- A quasi-isomorphism between short complexes with zero first differentials induces an
+isomorphism between the kernels of their second differentials. -/
+lemma isIso_kernel_map_of_quasiIso_of_f_eq_zero {C : Type*} [Category C] [HasZeroMorphisms C]
+    {S T : ShortComplex C} [S.HasHomology] [T.HasHomology] [HasKernel S.g] [HasKernel T.g]
+    (f : S ⟶ T) [QuasiIso f]
+    (hS : S.f = 0) (hT : T.f = 0) :
+    IsIso (kernel.map S.g T.g f.τ₂ f.τ₃ f.comm₂₃.symm) :=
+  -- With zero first differentials, the kernels are left homology data and the kernel map is the
+  -- induced map on left homology.
+  (LeftHomologyMapData.ofIsLimitKernelFork f hS _ (kernelIsKernel S.g) hT _ (kernelIsKernel T.g)
+    (kernel.map S.g T.g f.τ₂ f.τ₃ f.comm₂₃.symm) (by simp)).quasiIso_iff.mp inferInstance
+
+end CategoryTheory.ShortComplex

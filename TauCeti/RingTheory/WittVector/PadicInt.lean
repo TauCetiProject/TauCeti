@@ -98,7 +98,7 @@ instance instIsTorsionFreePadicInt [IsReduced R] [Algebra ℤ_[p] (𝕎 R)] :
     -- `a • x = u * (p ^ v * x)` with `u` the image of a unit
     rw [Algebra.smul_def, PadicInt.unitCoeff_spec ha] at h
     simp only [map_mul, map_pow, map_natCast, mul_assoc, hu.mul_right_eq_zero] at h
-    exact (pow_mem (p_mem_nonZeroDivisors_of_isReduced (p := p) (R := R)) _).2 x
+    exact (pow_mem ((p_mem_nonZeroDivisors_iff_isReduced (p := p)).2 ‹IsReduced R›) _).2 x
       (by rwa [mul_comm])
 
 variable {R} in

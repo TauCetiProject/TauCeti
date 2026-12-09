@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Compact
+import Mathlib.Analysis.PSeries
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # The Schatten scale with the compact endpoint
@@ -37,14 +39,20 @@ closed), so every Schatten class is a Banach space.
 ## Main results
 
 * `TauCeti.schattenGauge_of_ne_top`, `TauCeti.schattenGauge_top`: the two cases.
+* `TauCeti.rpow_schattenGauge_of_ne_top`: for `p < ∞`, `‖X‖_p^p = Σ' aₙ(X)^p`.
+* `TauCeti.schattenGauge_eq_ofReal_tsum`: for `p < ∞` and `p`-summable approximation numbers,
+  `‖X‖_p` is the real number `(Σ aₙ^p)^(1/p)`.
 * `TauCeti.mem_finiteSubmodule_schattenOperatorGauge_top_iff`,
   `TauCeti.finiteSubmodule_schattenOperatorGauge_top`, `TauCeti.schattenGauge_top_lt_top_iff`:
   `S_∞` consists of the compact operators.
 * `TauCeti.mem_finiteSubmodule_schattenOperatorGauge_iff`: for `p < ∞`, `S_p` consists of the
-  operators with `Σ aₙ^p < ∞`.
+  operators with `Σ aₙ^p < ∞`, and `TauCeti.summable_singularValue_rpow_of_schattenGauge_lt_top`:
+  for `p < ∞`, `‖X‖_p < ∞` gives `Σ aₙ^p < ∞`.
 * `TauCeti.norm_schattenClass_top`: the norm of `S_∞` is the operator norm.
 * `TauCeti.schattenGauge_le_of_le`, `TauCeti.finiteSubmodule_schattenOperatorGauge_le_of_le`:
   monotonicity of the scale and the inclusion `S_p ⊆ S_q` for `p ≤ q`.
+* `TauCeti.isCompactOperator_of_schattenGauge_lt_top`: an operator of finite extended gauge is
+  compact.
 * `TauCeti.lowerSemicontinuous_schattenGauge`, `TauCeti.completeSpace_schattenClass`: lower
   semicontinuity and completeness.
 
@@ -90,6 +98,27 @@ theorem schattenGauge_eq_tsum_of_ne_top (hp' : p ≠ ∞) (X : E →L[𝕜] F) :
     schattenGauge p X =
       (∑' n, (X.singularValue n : ℝ≥0∞) ^ p.toReal) ^ (1 / p.toReal) := by
   rw [schattenGauge_of_ne_top p hp', OperatorIdealFamily.gauge_schatten]
+
+/-- For a finite exponent, the `p`-th power of the extended Schatten gauge is `Σ' aₙ(X)^p`. -/
+theorem rpow_schattenGauge_of_ne_top (hp' : p ≠ ∞) (X : E →L[𝕜] F) :
+    schattenGauge p X ^ p.toReal = ∑' n, (X.singularValue n : ℝ≥0∞) ^ p.toReal := by
+  have hp : p.toReal ≠ 0 := (ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hp').ne'
+  rw [schattenGauge_eq_tsum_of_ne_top p hp', ← ENNReal.rpow_mul, one_div_mul_cancel hp,
+    ENNReal.rpow_one]
+
+/-- For a finite exponent and `p`-summable approximation numbers, the extended Schatten gauge is
+the real number `(Σ aₙ(X)^p)^(1/p)`. -/
+theorem schattenGauge_eq_ofReal_tsum (hp' : p ≠ ∞) {X : E →L[𝕜] F}
+    (hX : Summable fun n ↦ (X.singularValue n : ℝ) ^ p.toReal) :
+    schattenGauge p X =
+      ENNReal.ofReal ((∑' n, (X.singularValue n : ℝ) ^ p.toReal) ^ (1 / p.toReal)) := by
+  rw [schattenGauge_eq_tsum_of_ne_top p hp',
+    ← ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity),
+    ENNReal.ofReal_tsum_of_nonneg (fun n ↦ by positivity) hX]
+  congr 1
+  refine tsum_congr fun n ↦ ?_
+  rw [← ENNReal.ofReal_rpow_of_nonneg (by positivity) ENNReal.toReal_nonneg,
+    ENNReal.ofReal_coe_nnreal]
 
 open Classical in
 /-- At `p = ∞` the extended Schatten gauge is the operator norm of a compact operator and `∞`
@@ -169,6 +198,11 @@ theorem schattenOperatorGauge_apply (X : E →L[𝕜] F) :
     schattenOperatorGauge p E F X = schattenGauge p X :=
   (rfl)
 
+/-- The extended Schatten gauge vanishes only at `0`. -/
+@[simp]
+theorem schattenGauge_eq_zero_iff {X : E →L[𝕜] F} : schattenGauge p X = 0 ↔ X = 0 := by
+  rw [← schattenOperatorGauge_apply, OperatorGauge.map_eq_zero_iff]
+
 variable (E F) in
 /-- For a finite exponent, the extended Schatten operator gauge is the operator gauge of the
 Schatten family. -/
@@ -186,6 +220,11 @@ operator norm. -/
 abbrev SchattenClass : Type _ :=
   (schattenOperatorGauge (𝕜 := 𝕜) p E F).Carrier
 
+/-- The extended norm of `S_p` is the extended Schatten gauge. -/
+theorem SchattenClass.enorm_eq_schattenGauge (A : SchattenClass 𝕜 p E F) :
+    ‖A‖ₑ = schattenGauge p A.toContinuousLinearMap :=
+  OperatorGauge.Carrier.enorm_eq_gauge A
+
 /-- For a finite exponent, an operator lies in `S_p` exactly when the `p`-th powers of its
 approximation numbers are summable. -/
 theorem mem_finiteSubmodule_schattenOperatorGauge_iff (hp' : p ≠ ∞) (X : E →L[𝕜] F) :
@@ -193,6 +232,14 @@ theorem mem_finiteSubmodule_schattenOperatorGauge_iff (hp' : p ≠ ∞) (X : E �
       Summable fun n ↦ X.singularValue n ^ p.toReal := by
   rw [schattenOperatorGauge_of_ne_top p E F hp']
   exact OperatorIdealFamily.mem_finiteSubmodule_schatten_iff _ _ X
+
+
+/-- For a finite exponent, an operator of finite extended Schatten gauge has `p`-summable
+approximation numbers. -/
+theorem summable_singularValue_rpow_of_schattenGauge_lt_top (hp' : p ≠ ∞) {X : E →L[𝕜] F}
+    (hX : schattenGauge p X < ∞) : Summable fun n ↦ X.singularValue n ^ p.toReal :=
+  (mem_finiteSubmodule_schattenOperatorGauge_iff p hp' X).1
+    (OperatorGauge.mem_finiteSubmodule.2 (by rwa [schattenOperatorGauge_apply]))
 
 /-- The `∞`-gauge of an operator is finite exactly when the operator is compact. This is the
 simp normal form of membership in `S_∞`. -/
@@ -209,6 +256,43 @@ theorem schattenGauge_top_lt_top_iff (X : E →L[𝕜] F) :
 theorem mem_finiteSubmodule_schattenOperatorGauge_top_iff (X : E →L[𝕜] F) :
     X ∈ (schattenOperatorGauge ∞ E F).finiteSubmodule ↔ IsCompactOperator X := by
   rw [OperatorGauge.mem_finiteSubmodule, schattenOperatorGauge_apply, schattenGauge_top_lt_top_iff]
+
+/-- Pointwise polynomial decay of singular values implies membership in every larger Schatten
+class, including the compact endpoint. -/
+theorem mem_finiteSubmodule_schattenOperatorGauge_of_singularValue_le
+    {X : E →L[𝕜] F} {p : ℝ} {q : ℝ≥0∞} [Fact (1 ≤ q)] (hp : 0 < p)
+    (hpq : ENNReal.ofReal p < q) {C : ℝ}
+    (hC : ∀ n : ℕ, (X.singularValue n : ℝ) ≤ C / ((n : ℝ) + 1) ^ (1 / p)) :
+    X ∈ (schattenOperatorGauge q E F).finiteSubmodule := by
+  rcases eq_or_ne q ∞ with rfl | hq
+  · apply (mem_finiteSubmodule_schattenOperatorGauge_top_iff X).2
+    apply ContinuousLinearMap.isCompactOperator_of_tendsto_singularValue
+    apply NNReal.tendsto_coe.1
+    have hindex : Tendsto (fun n : ℕ ↦ (n : ℝ) + 1) atTop atTop :=
+      tendsto_atTop_add_const_right _ _ tendsto_natCast_atTop_atTop
+    have hdecay : Tendsto (fun n : ℕ ↦ C * ((n : ℝ) + 1) ^ (-(1 / p))) atTop (𝓝 0) := by
+      simpa only [mul_zero, Function.comp_apply] using
+        ((tendsto_rpow_neg_atTop (one_div_pos.mpr hp)).comp hindex).const_mul C
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hdecay
+      (fun _ ↦ NNReal.coe_nonneg _) fun n ↦ ?_
+    rw [Real.rpow_neg (by positivity), ← div_eq_mul_inv]
+    exact hC n
+  apply (mem_finiteSubmodule_schattenOperatorGauge_iff q hq X).2
+  apply NNReal.summable_coe.1
+  simp only [NNReal.coe_rpow]
+  have hpq' : p < q.toReal := (ENNReal.ofReal_lt_iff_lt_toReal hp.le hq).1 hpq
+  have hseries : Summable (fun n : ℕ ↦ 1 / |(n : ℝ) + 1| ^ (q.toReal / p)) :=
+    (Real.summable_one_div_nat_add_rpow 1 (q.toReal / p)).2 ((one_lt_div hp).2 hpq')
+  refine (hseries.mul_left (max C 0 ^ q.toReal)).of_nonneg_of_le (fun _ ↦ by positivity) fun n ↦ ?_
+  have hn : 0 < (n : ℝ) + 1 := by positivity
+  have hweight : 0 < ((n : ℝ) + 1) ^ (1 / p) := Real.rpow_pos_of_pos hn _
+  calc
+    (X.singularValue n : ℝ) ^ q.toReal ≤ (max C 0 / ((n : ℝ) + 1) ^ (1 / p)) ^ q.toReal :=
+      Real.rpow_le_rpow (by positivity)
+        ((hC n).trans (div_le_div_of_nonneg_right (le_max_left _ _) hweight.le)) (by positivity)
+    _ = max C 0 ^ q.toReal * (1 / |(n : ℝ) + 1| ^ (q.toReal / p)) := by
+      rw [abs_of_pos hn, Real.div_rpow (le_max_right _ _) hweight.le, ← Real.rpow_mul hn.le]
+      ring_nf
 
 variable (𝕜 E F) in
 /-- The operators of `S_∞` are exactly those of Mathlib's submodule of compact operators. -/
@@ -256,6 +340,11 @@ theorem finiteSubmodule_schattenOperatorGauge_le_of_le {q : ℝ≥0∞} [Fact (1
   intro X hX
   rw [OperatorGauge.mem_finiteSubmodule, schattenOperatorGauge_apply] at hX ⊢
   exact (schattenGauge_le_of_le p hpq X).trans_lt hX
+
+/-- An operator of finite extended Schatten gauge is compact. -/
+theorem isCompactOperator_of_schattenGauge_lt_top {X : E →L[𝕜] F}
+    (hX : schattenGauge p X < ∞) : IsCompactOperator X :=
+  (schattenGauge_top_lt_top_iff X).1 ((schattenGauge_le_of_le p le_top X).trans_lt hX)
 
 /-- The `∞`-gauge is lower semicontinuous for the operator norm: the compact operators form a
 closed set, on which the gauge is the continuous operator norm, and it is `∞` off it. -/

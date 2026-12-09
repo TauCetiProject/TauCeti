@@ -36,6 +36,8 @@ the weights of a Frobenius module are defined.
   `μ ∈ L` is the dimension of the maximal generalized eigenspace of `f ⊗ L` at `μ`.
 * `LinearMap.finrank_maxGenEigenspace_baseChange_algebraMap`: over a field, the algebraic
   multiplicity of an eigenvalue does not change under an extension of fields.
+* `LinearMap.algebraMap_det_eq_prod_aroots_charpoly`: when the characteristic polynomial of `f`
+  splits over `L`, the image of `f.det` in `L` is the product of its characteristic roots in `L`.
 * `Module.End.hasEigenvalue_baseChange_iff`: the eigenvalues of `f ⊗ L` are the characteristic
   roots of `f` in `L`.
 * `Module.Basis.charpoly_of_apply`, `Module.Basis.roots_charpoly_of_apply`: an endomorphism
@@ -87,6 +89,15 @@ theorem finrank_maxGenEigenspace_baseChange_algebraMap {K V : Type*} [Field K] [
       finrank K (g.maxGenEigenspace μ) := by
   rw [finrank_maxGenEigenspace_eq, finrank_maxGenEigenspace_eq, charpoly_baseChange,
     ← eq_rootMultiplicity_map (algebraMap K L).injective]
+
+/-- If the characteristic polynomial of an endomorphism `f` splits over a field `L` over `R`,
+then the image of `f.det` in `L` equals the product of its characteristic roots in `L`. -/
+theorem algebraMap_det_eq_prod_aroots_charpoly (hs : (f.charpoly.map (algebraMap R L)).Splits) :
+    algebraMap R L (LinearMap.det f) = (f.charpoly.aroots L).prod := by
+  rw [← LinearMap.det_baseChange (A := L),
+    Module.End.det_eq_prod_roots_charpoly_of_splits
+      (by simpa [LinearMap.charpoly_baseChange] using hs),
+    LinearMap.charpoly_baseChange, ← aroots_def]
 
 end LinearMap
 

@@ -9,8 +9,8 @@ public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import TauCeti.Geometry.Diffeomorphism.Action
 public import TauCeti.Topology.ConnectedComponents
 import TauCeti.Geometry.Manifold.Diffeomorph.ClopenSwap
+import TauCeti.Geometry.Manifold.Diffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.Diffeomorph.PointMotion
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 
 /-!
 # Orbits of the diffeomorphism group
@@ -82,7 +82,7 @@ theorem isClopen_orbit_diffeomorph (hm : 1 ≤ m) (x₀ : M) :
 manifold acts transitively. -/
 theorem orbit_diffeomorph_eq_univ [PreconnectedSpace M] (hm : 1 ≤ m) (x₀ : M) :
     orbit (M ≃ₘ^m⟮I, I⟯ M) x₀ = univ :=
-  (isClopen_orbit_diffeomorph (I := I) hm x₀).eq_univ ⟨x₀, mem_orbit_self x₀⟩
+  orbit_eq_univ_of_forall_isOpen_orbit (isOpen_orbit_diffeomorph hm) x₀
 
 section Components
 

@@ -27,7 +27,8 @@ invariance under reindexing and zero-padding, comparison along bounded additive 
 summand bounds `‖yᵢ‖ ≤ R₂(y) ≤ ∑ i, ‖yᵢ‖` — and evaluate `R₂` in inner product spaces. Because
 distinct signs are orthogonal on average, in an inner product space `R₂(y)` is the `ℓ²` norm
 `(∑ i, ‖yᵢ‖²)^(1/2)` of the family; in particular `n` copies of a vector `y` of a real normed
-space have `R₂ = √n ‖y‖`.
+space have `R₂ = √n ‖y‖`. In an inner product space, a uniform bound on the norms of signed
+sums also bounds the sum of squared norms.
 
 ## Main declarations
 
@@ -42,6 +43,8 @@ space have `R₂ = √n ‖y‖`.
   `‖yᵢ‖ ≤ R₂(y) ≤ ∑ i, ‖yᵢ‖`, the lower bound in real normed spaces.
 * `TauCeti.rademacherSecondMoment_eq_norm_toLp_two`: in an inner product space `R₂(y)` is the
   `ℓ²` norm of `y`.
+* `TauCeti.sum_norm_sq_le_sq_of_forall_norm_sum_units_smul_le`: a uniform bound `M` on signed
+  sums over a finite set in an inner product space bounds the sum of squared norms by `M ^ 2`.
 * `TauCeti.rademacherSecondMoment_const`: `card ι` copies of `y` have `R₂ = √(card ι) ‖y‖`.
 
 ## References
@@ -177,7 +180,7 @@ theorem norm_le_rademacherSecondMoment [NormedSpace ℝ E] (y : ι → E) (i : �
 
 section InnerProductSpace
 
-variable [RCLike 𝕜] {H : Type*} [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+variable [RCLike 𝕜] {H : Type*} [SeminormedAddCommGroup H] [InnerProductSpace 𝕜 H]
 
 variable (𝕜) in
 include 𝕜 in
@@ -195,6 +198,30 @@ theorem expect_norm_sum_units_smul_sq (y : ι → H) :
     ring
   simp_rw [h, expect_sum_comm, ← expect_mul, expect_units_apply_mul_apply, ite_mul, one_mul,
     zero_mul, sum_ite_eq, mem_univ, ite_true, norm_sq_eq_re_inner (𝕜 := 𝕜)]
+
+variable (𝕜) in
+include 𝕜 in
+/-- If all signed sums of the vectors `w i` over `s` have norm at most `M`, then the sum of
+their squared norms is at most `M ^ 2`. The signs are the units of `ℤ`. -/
+theorem sum_norm_sq_le_sq_of_forall_norm_sum_units_smul_le {α : Type*} {s : Finset α}
+    (w : α → H) {M : ℝ} (h : ∀ ε : α → ℤˣ, ‖∑ i ∈ s, ε i • w i‖ ≤ M) :
+    ∑ i ∈ s, ‖w i‖ ^ 2 ≤ M ^ 2 := by
+  classical
+  have hsigned (ε : s → ℤˣ) : ‖∑ i : s, ε i • w i‖ ≤ M := by
+    let δ (i : α) : ℤˣ := if hi : i ∈ s then ε ⟨i, hi⟩ else 1
+    have hδ (i : s) : δ i = ε i := dite_eq_left i.property
+    have hsum : ∑ i ∈ s, δ i • w i = ∑ i : s, ε i • w i := by
+      calc
+        ∑ i ∈ s, δ i • w i = ∑ i : s, δ i • w i :=
+          Finset.sum_subtype s (fun _ ↦ Iff.rfl) _
+        _ = _ := by simp only [hδ]
+    rw [← hsum]
+    exact h δ
+  have havg : (𝔼 ε : s → ℤˣ, ‖∑ i : s, ε i • w i‖ ^ 2) ≤ M ^ 2 :=
+    Finset.expect_le Finset.univ_nonempty fun ε _ ↦
+      pow_le_pow_left₀ (norm_nonneg _) (hsigned ε) _
+  rwa [expect_norm_sum_units_smul_sq 𝕜,
+    ← Finset.sum_subtype s (fun _ ↦ Iff.rfl) (fun i ↦ ‖w i‖ ^ 2)] at havg
 
 variable (𝕜) in
 include 𝕜 in

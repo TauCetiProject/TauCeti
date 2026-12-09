@@ -10,7 +10,7 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Etale.Locus
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.Data.ZMod.MonoidHomEquiv
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FieldPoints
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FieldPoints.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.Points
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.PointsDivisor
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ZModProdAut
@@ -555,8 +555,10 @@ theorem exists_isFiberwiseInjective (hN : (N : K) ≠ 0) :
 /-- **`GL₂(ℤ/Nℤ)` acts simply transitively on the naive `[Γ(N)]`-structures over a separably
 closed field.** If `N` is invertible in `K`, then any two homomorphisms
 `φ ψ : (ℤ/Nℤ)² →* E(K)` injective on fibres differ by a unique invertible matrix `g` acting on
-`(ℤ/Nℤ)²`: `ψ = φ ∘ g`. Both are isomorphisms onto `E[N](K)`, and `g` is the matrix of
-`φ⁻¹ ∘ ψ`. -/
+`(ℤ/Nℤ)²` by multiplication of column vectors: `ψ = φ ∘ g`. Both are isomorphisms onto `E[N](K)`,
+and `g` is the matrix of `φ⁻¹ ∘ ψ`. This is the source action by precomposition; the adjugate
+right action of `GL₂(ℤ/Nℤ)` on the moduli problem of naive `[Γ(N)]`-structures precomposes with the
+adjugate transpose `adj(g)ᵀ` instead, a bijection of `GL₂(ℤ/Nℤ)`. -/
 theorem IsFiberwiseInjective.existsUnique_eq_comp (hN : (N : K) ≠ 0)
     {φ ψ : Multiplicative (ZMod N × ZMod N) →* (𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap)}
     (hφ : E.IsFiberwiseInjective φ) (hψ : E.IsFiberwiseInjective ψ) :

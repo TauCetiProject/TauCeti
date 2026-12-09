@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
-public import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Basic
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
@@ -21,11 +21,12 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 
 Let `Φ` be a smooth partial diffeomorphism from a manifold `M` to a normed space `V`. A form `φ` on
 `M` is read in the coordinates `Φ` as its pullback `(Φ⁻¹)^* φ` along the inverse, a flat form on the
-open set `Φ.target`. This file records the three facts needed to work with this flat form:
+open set `Φ.target`. This file records the facts needed to work with this flat form:
 
 * evaluated at `Φ y` on the images under `dΦ_y` of tangent vectors at `y`, it is `φ` on them
   (`PartialDiffeomorph.mpullbackWithin_symm_apply_mvfderiv`);
-* it is smooth on `Φ.target` when `φ` is smooth
+* it is continuous on `Φ.target` when `φ` is continuous
+  (`PartialDiffeomorph.continuousOn_mpullback_symm`), and smooth there when `φ` is smooth
   (`PartialDiffeomorph.contDiffOn_mpullbackWithin_symm`);
 * it is closed on `Φ.target` when `φ` is closed
   (`PartialDiffeomorph.extDeriv_mpullbackWithin_symm_eq_zero`).
@@ -114,8 +115,8 @@ theorem mpullback_symm_trans_trans_apply (φ : PartialDiffeomorph K I X M ∞)
     mpullback_comp_at (φ.symm.mdifferentiableAt (by simp) hxt)
       ((φ'.mdifferentiableAt (by simp) hDy).comp _ (D.mdifferentiable (by simp) _))]
   ext v
-  rw [mpullback_apply, hG, ContinuousAlternatingMap.smul_apply, ← hα,
-    ContinuousAlternatingMap.smul_apply]
+  rw [mpullback_apply, hG, _root_.smul_apply, ← hα,
+    _root_.smul_apply]
   simp only [mpullback_apply]
 
 end Conjugation
@@ -132,6 +133,17 @@ theorem contDiffOn_mpullbackWithin_symm (Φ : PartialDiffeomorph I 𝓘(ℝ, V) 
     (ContMDiffOn.mpullbackWithin_form (φ.contMDiff.contMDiffOn (s := univ))
       Φ.contMDiffOn_invFun (by simp) (mapsTo_univ _ _) Φ.open_target.uniqueMDiffOn p hp)
 
+/-- Read through a smooth partial diffeomorphism `Φ` into a normed space, a continuous form is
+continuous: its pullback along `Φ⁻¹` is continuous on `Φ.target`. -/
+theorem continuousOn_mpullback_symm (Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V ∞)
+    {φ : RoughForm I M F k} (hφ : IsSmoothForm I 0 φ) :
+    ContinuousOn (X := V) (Y := V [⋀^Fin k]→L[ℝ] F) (mpullback 𝓘(ℝ, V) I Φ.symm φ)
+      Φ.target := fun p hp ↦
+  (RoughForm.contDiffWithinAt_of_contMDiffWithinAt_modelSpace (n := 0)
+    ((hφ.contMDiff (Φ.symm p)).mpullback_form
+      (Φ.symm.contMDiffOn.contMDiffAt (Φ.open_target.mem_nhds hp)) (by simp)).contMDiffWithinAt
+    ).continuousWithinAt
+
 /-- Read through a smooth partial diffeomorphism `Φ` into a normed space, a closed form is closed:
 the exterior derivative of its pullback along `Φ⁻¹` vanishes on `Φ.target`. -/
 theorem extDeriv_mpullbackWithin_symm_eq_zero [IsManifold I 2 M]
@@ -142,7 +154,7 @@ theorem extDeriv_mpullbackWithin_symm_eq_zero [IsManifold I 2 M]
     ((extDerivWithin_mpullbackWithin ((Φ.contMDiffOn_invFun p hp).of_le (by simp))
       Φ.open_target.uniqueDiffOn (subset_closure (by rwa [Φ.open_target.interior_eq])) hp
       ((φ.contMDiff _).mdifferentiableAt (by simp))).trans ?_)
-  rw [(SmoothForm.isClosed_def φ).1 hφ, mpullbackWithin_zero, Pi.zero_apply]
+  rw [(SmoothForm.isClosed_def φ).1 hφ, map_zero, Pi.zero_apply]
   -- The two zeros are alternating maps on `TangentSpace 𝓘(ℝ, V) p` and on `V`, which Mathlib
   -- identifies definitionally.
   rfl

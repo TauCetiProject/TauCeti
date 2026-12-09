@@ -12,9 +12,10 @@ import TauCeti.Analysis.PDE.Regularity.LocalBoundedness.LowerOrder
 import TauCeti.Analysis.PDE.Regularity.Supersolution.LowerOrder
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
-import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.Rpow.Basic
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.OpenPos
+import TauCeti.MeasureTheory.Measure.Restrict.Chain
 import TauCeti.MeasureTheory.OuterMeasure.AE
 
 /-!
@@ -38,7 +39,7 @@ bounds.
   that is, the `L^s` average of `u` is controlled by its essential infimum. In particular `u^s`
   is integrable on `B(x₀, r)`, which is part of the conclusion.
 * The **Harnack inequality**: if `u` is a weak solution, `a(u, v) = 0` for every `v ∈ H¹₀(Ω)`,
-  and `u ≥ 0` almost everywhere, then on every ball with `B(x₀, 16√n r) ⊆ Ω`, `βr ≤ σλ` and
+  and `u ≥ 0` almost everywhere, then on every ball with `B(x₀, 4r) ⊆ Ω`, `βr ≤ σλ` and
   `γr² ≤ σλ`,
 
   `u(y) ≤ C u(x)` for almost every `x, y ∈ B(x₀, r)`,
@@ -70,6 +71,10 @@ reduced to the positive case on the bounded ball `U = B(x₀, 8√n r)`, where c
 step uses no sign condition on `c`. The Harnack inequality combines the weak Harnack
 inequality at `s = 1`, which is admissible in every dimension, with the local boundedness of
 subsolutions in `L¹` (`TauCeti.PDE.exists_ae_value_le_mul_rpow_mul_setIntegral_rpow_lowerOrder`).
+This gives it on the balls with `B(x₀, 16√n r) ⊆ Ω`. Chained along balls of radius `r / (8√n)`
+centred in `closedBall x₀ r` (`TauCeti.ae_ae_le_pow_mul_of_forall_mem_closedBall`), on which the
+lower-order coefficients are smaller, it holds whenever `B(x₀, 4r) ⊆ Ω`, the form of
+Gilbarg–Trudinger, Theorem 8.20.
 
 ## Main declarations
 
@@ -500,19 +505,12 @@ theorem exists_ae_setAverage_rpow_rpow_inv_le_mul_value [Nonempty ι] {s : ℝ} 
       aestronglyMeasurable_const (fun _ _ => by simp) (fun _ _ => by simp) hu hu0 hball
       (by simp) (by simp)⟩
 
-/-- **Moser's Harnack inequality, with lower-order terms.** Let `n ≥ 1` be the dimension and `σ`
-real. There is `C > 0`, depending only on `λ`, `Λ`, `σ`, the dimension and the normalization of
-the additive Haar measure `mu`, with the following property. Let `a` be measurable and uniformly
-elliptic on `Ω` with constants `λ, Λ`, let `b` and `c` be measurable with `‖b‖ ≤ β` and `|c| ≤ γ`
-on `Ω`, and let `u ∈ H¹(Ω)` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = 0`, that is
-`a(u, v) = 0` for every `v ∈ H¹₀(Ω)`, with `u ≥ 0` almost everywhere. Then on every ball with
-`B(x₀, 16√n r) ⊆ Ω`, `βr ≤ σλ` and `γr² ≤ σλ`,
-
-`u(y) ≤ C u(x)` for almost every `x, y ∈ B(x₀, r)`,
-
-that is, `ess sup_{B(x₀, r)} u ≤ C ess inf_{B(x₀, r)} u`. The constant does not depend on `u`, on
-the ball or on the sign of `c`. -/
-theorem exists_ae_ae_value_le_mul_value_lowerOrder [Nonempty ι] (σ : ℝ) :
+/-- Moser's Harnack inequality with lower-order terms on the balls with `B(x₀, 16√n r) ⊆ Ω`,
+`βr ≤ σλ` and `γr² ≤ σλ`: for almost every `x, y ∈ B(x₀, r)`, `u(y) ≤ C u(x)`. The factor `16√n`
+comes from the weak Harnack inequality on `B(x₀, 2r)`;
+`TauCeti.PDE.exists_ae_ae_value_le_mul_value_lowerOrder` reduces it to `4` by chaining. -/
+private theorem exists_ae_ae_value_le_mul_value_lowerOrder_of_ball_mul_sqrt_subset [Nonempty ι]
+    (σ : ℝ) :
     ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
       {c : EuclideanSpace ℝ ι → ℝ} {beta gamma : ℝ} {u : W1p mu Omega 2}
@@ -572,11 +570,71 @@ theorem exists_ae_ae_value_le_mul_value_lowerOrder [Nonempty ι] (σ : ℝ) :
         rw [div_one, Real.rpow_neg (by positivity), Real.rpow_natCast]
         field_simp
 
+/-- **Moser's Harnack inequality, with lower-order terms** (Gilbarg–Trudinger, Theorem 8.20). Let
+`n ≥ 1` be the dimension and `σ` real. There is `C > 0`, depending only on `λ`, `Λ`, `σ`, the
+dimension and the normalization of the additive Haar measure `mu`, with the following property.
+Let `a` be measurable and uniformly elliptic on `Ω` with constants `λ, Λ`, let `b` and `c` be
+measurable with `‖b‖ ≤ β` and `|c| ≤ γ` on `Ω`, and let `u ∈ H¹(Ω)` be a weak solution of
+`-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = 0`, that is `a(u, v) = 0` for every `v ∈ H¹₀(Ω)`, with `u ≥ 0`
+almost everywhere. Then on every ball with `B(x₀, 4r) ⊆ Ω`, `βr ≤ σλ` and `γr² ≤ σλ`,
+
+`u(y) ≤ C u(x)` for almost every `x, y ∈ B(x₀, r)`,
+
+that is, `ess sup_{B(x₀, r)} u ≤ C ess inf_{B(x₀, r)} u`. The constant does not depend on `u`, on
+the ball or on the sign of `c`. -/
+theorem exists_ae_ae_value_le_mul_value_lowerOrder [Nonempty ι] (σ : ℝ) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
+      {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+      {c : EuclideanSpace ℝ ι → ℝ} {beta gamma : ℝ} {u : W1p mu Omega 2}
+      {x₀ : EuclideanSpace ℝ ι} {r : ℝ},
+      UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
+      AEStronglyMeasurable a (mu.restrict Omega) → AEStronglyMeasurable b (mu.restrict Omega) →
+      AEStronglyMeasurable c (mu.restrict Omega) →
+      (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta) →
+      (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma) →
+      (∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) = 0) →
+      (∀ᵐ x ∂mu.restrict Omega, 0 ≤ W1p.value u x) →
+      ball x₀ (4 * r) ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
+      beta * r ≤ σ * lam → gamma * r ^ 2 ≤ σ * lam →
+      ∀ᵐ x ∂mu.restrict (ball x₀ r), ∀ᵐ y ∂mu.restrict (ball x₀ r),
+        W1p.value u y ≤ C * W1p.value u x := by
+  obtain ⟨C₀, hC₀, hH⟩ := exists_ae_ae_value_le_mul_value_lowerOrder_of_ball_mul_sqrt_subset
+    (mu := mu) (lam := lam) (Lam := Lam) σ
+  -- Chains of `m + 1` balls of radius `ρ = r / (8 √n)` join `x₀` to every point of
+  -- `closedBall x₀ r`.
+  set m : ℕ := ⌈8 * √(Fintype.card ι : ℝ)⌉₊ + 1
+  refine ⟨C₀ ^ (2 * m + 2), by positivity, ?_⟩
+  intro Omega a b c beta gamma u x₀ r h ha hb hc hb_bound hc_bound hu hu0 hball hβ hγ
+  rcases le_or_gt r 0 with hr | hr
+  · simp [ball_eq_empty.2 hr]
+  have hsqrt : 1 ≤ √(Fintype.card ι : ℝ) :=
+    Real.one_le_sqrt.2 (Nat.one_le_cast.2 Fintype.card_pos)
+  have hρ : 0 < r / (8 * √(Fintype.card ι : ℝ)) := by positivity
+  have hρr : r / (8 * √(Fintype.card ι : ℝ)) ≤ r := div_le_self hr.le (by linarith)
+  have hx₀ : x₀ ∈ (Omega : Set (EuclideanSpace ℝ ι)) := hball (mem_ball_self (by positivity))
+  have hβ0 : 0 ≤ beta := (norm_nonneg _).trans (hb_bound x₀ hx₀)
+  have hγ0 : 0 ≤ gamma := (norm_nonneg _).trans (hc_bound x₀ hx₀)
+  refine ae_ae_le_pow_mul_of_forall_mem_closedBall hC₀.le hρ ?_ fun z hz => ?_
+  · -- `r < m ρ` since `m > 8 √n`.
+    have h8 : 8 * √(Fintype.card ι : ℝ) < m :=
+      (Nat.le_ceil _).trans_lt (by simp only [m]; push_cast; linarith)
+    rw [mul_div_assoc', lt_div_iff₀ (by positivity)]
+    nlinarith
+  -- The inequality on `B(z, ρ)`: `B(z, 16 √n ρ) = B(z, 2r) ⊆ B(x₀, 4r)`, and the lower-order
+  -- coefficients are smaller at the radius `ρ ≤ r`.
+  refine hH h ha hb hc hb_bound hc_bound hu hu0 ((ball_subset_ball' ?_).trans hball)
+    ((mul_le_mul_of_nonneg_left hρr hβ0).trans hβ)
+    ((mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hρ.le hρr 2) hγ0).trans hγ)
+  rw [mem_closedBall] at hz
+  have : 16 * √(Fintype.card ι : ℝ) * (r / (8 * √(Fintype.card ι : ℝ))) = 2 * r := by
+    field_simp; ring
+  linarith
+
 /-- **Moser's Harnack inequality.** Let `n ≥ 1` be the dimension. There is `C > 0`, depending
 only on `λ`, `Λ`, the dimension and the normalization of the additive Haar measure `mu`, with the
 following property. Let `a` be measurable and uniformly elliptic on `Ω` with constants `λ, Λ`,
 and let `u ∈ H¹(Ω)` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = 0`, that is `a(u, v) = 0` for every
-`v ∈ H¹₀(Ω)`, with `u ≥ 0` almost everywhere. Then on every ball with `B(x₀, 16√n r) ⊆ Ω`,
+`v ∈ H¹₀(Ω)`, with `u ≥ 0` almost everywhere. Then on every ball with `B(x₀, 4r) ⊆ Ω`,
 
 `u(y) ≤ C u(x)` for almost every `x, y ∈ B(x₀, r)`,
 
@@ -591,7 +649,7 @@ theorem exists_ae_ae_value_le_mul_value [Nonempty ι] :
       AEStronglyMeasurable a (mu.restrict Omega) →
       (∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 u (v : W1p mu Omega 2) = 0) →
       (∀ᵐ x ∂mu.restrict Omega, 0 ≤ W1p.value u x) →
-      ball x₀ (16 * √(Fintype.card ι) * r) ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
+      ball x₀ (4 * r) ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
       ∀ᵐ x ∂mu.restrict (ball x₀ r), ∀ᵐ y ∂mu.restrict (ball x₀ r),
         W1p.value u y ≤ C * W1p.value u x := by
   obtain ⟨C, hC, H⟩ := exists_ae_ae_value_le_mul_value_lowerOrder (mu := mu) (lam := lam)

@@ -70,6 +70,7 @@ public section
 noncomputable section
 
 open MulAction UpperHalfPlane
+open _root_.UpperHalfPlane (I)
 open Matrix.ProjectiveSpecialLinearGroup (upperRightHom)
 open TauCeti.UpperHalfPlane
 open scoped MatrixGroups OnePoint Real
@@ -198,7 +199,8 @@ private theorem exists_sideGeodesic_two :
     simpa using triangle.isGeodesicFromTo_sideGeodesic 2
   refine IsGeodesicFromTo.exists_eq_mul_dilation
     (isGeodesicFromTo_mul_pslS_iff.2 (isGeodesicFromTo_inl_inr.2 ⟨?_, ?_⟩)) h
-  · rw [mem_range_geodesicLine_iff, ← AddChar.map_neg_eq_inv, upperRightHom_smul, vadd_re]
+  · rw [mem_range_geodesicLine_iff, ← AddChar.map_neg_eq_inv,
+      TauCeti.UpperHalfPlane.upperRightHom_smul, vadd_re]
     norm_num [UpperHalfPlane.ρ]
   · exact Matrix.ProjectiveSpecialLinearGroup.upperRightHom_smul_infty _
 

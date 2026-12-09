@@ -109,7 +109,7 @@ noncomputable def lift (f : N →ₗ[R] A) (hf : ∀ x, f ((T 1 : R[T;T⁻¹]) �
 @[simp]
 theorem lift_mk (f : N →ₗ[R] A) (hf : ∀ x, f ((T 1 : R[T;T⁻¹]) • x) = (ε : R) • f x) (x : N) :
     lift ε f hf (mk ε x) = f x := by
-  rw [lift, LinearMap.comp_apply, LinearEquiv.coe_coe, mk_apply,
+  rw [lift, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, mk_apply,
     Submodule.Quotient.restrictScalarsEquiv_symm_mk, Submodule.liftQ_apply]
 
 variable {M : Type*} [AddCommGroup M] [Module R[T;T⁻¹] M] [Module R M]

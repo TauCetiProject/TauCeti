@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Hom
 public import Mathlib.Data.Finsupp.Antidiagonal
 public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.Data.ZMod.IntUnitsPower
+import TauCeti.Data.ZMod.Two
 
 /-!
 # Formal power series in supercommuting variables
@@ -53,6 +54,8 @@ formal power series in `ℏ` over it are Mathlib's `PowerSeries (SuperMvPowerSer
 * `TauCeti.SuperMvPowerSeries par σ`: the ring of power series, an `R`-algebra.
 * `TauCeti.SuperMvPowerSeries.monomial J`, `TauCeti.SuperMvPowerSeries.C`,
   `TauCeti.SuperMvPowerSeries.X γ`: monomials, constants and variables.
+* `TauCeti.SuperMvPowerSeries.twist`: the parity twist `a p^J ↦ (-1) ^ |J|₁ • σ(a) p^J`, an
+  `R`-algebra endomorphism.
 
 ## Main results
 
@@ -113,6 +116,19 @@ theorem not_oddSquarefree_single_add_single {γ : Γ} (hγ : par γ = 1) :
     ¬OddSquarefree par (Finsupp.single γ 1 + Finsupp.single γ 1) :=
   fun h => by simpa using h γ hγ
 
+variable {par} in
+/-- Multiplying an odd-squarefree monomial by `p_γ` keeps it odd-squarefree exactly when `γ` is
+even or does not occur in it yet. -/
+theorem oddSquarefree_add_single_iff {J : Γ →₀ ℕ} {γ : Γ} :
+    OddSquarefree par (J + Finsupp.single γ 1) ↔ OddSquarefree par J ∧ (par γ = 1 → J γ = 0) := by
+  classical
+  refine ⟨fun h => ⟨h.mono le_self_add, fun hγ => by simpa using h γ hγ⟩, fun ⟨h, h'⟩ η hη => ?_⟩
+  rw [Finsupp.add_apply, Finsupp.single_apply]
+  split_ifs with hγη
+  · subst hγη
+    simp [h' hη]
+  · simpa using h η hη
+
 /-- The number of odd variables in a monomial, counted with multiplicity. -/
 def oddDegree : (Γ →₀ ℕ) →+ ℕ :=
   Finsupp.weight fun γ => if par γ = 1 then 1 else 0
@@ -152,6 +168,39 @@ theorem koszulExponent_single_single (γ η : Γ) (m n : ℕ) :
       if η < γ ∧ par γ = 1 ∧ par η = 1 then n * m else 0 := by
   simp only [koszulExponent, Finsupp.liftAddHom_apply_single, AddMonoidHom.flip_apply]
   split_ifs <;> simp
+
+/-- Swapping two distinct variables changes their Koszul sign by `(-1) ^ (par γ * par η)`. -/
+theorem neg_one_pow_koszulExponent_single_single_swap {γ η : Γ} (h : γ ≠ η) :
+    (-1 : ℤˣ) ^ koszulExponent par (Finsupp.single γ 1) (Finsupp.single η 1) =
+      (-1) ^ (par γ * par η) *
+        (-1) ^ koszulExponent par (Finsupp.single η 1) (Finsupp.single γ 1) := by
+  rcases h.lt_or_gt with h | h <;> rcases (par γ).eq_zero_or_eq_one with hγ | hγ <;>
+    rcases (par η).eq_zero_or_eq_one with hη | hη <;> simp [h, h.not_gt, hγ, hη]
+
+variable {par} in
+/-- For two monomials without a common odd variable, the Koszul exponents of the two orders add up
+to the product of their odd degrees: each pair of an odd variable of `K` and an odd variable of `L`
+is counted in exactly one of them. -/
+theorem koszulExponent_add_koszulExponent_swap {K L : Γ →₀ ℕ} (h : OddSquarefree par (K + L)) :
+    koszulExponent par K L + koszulExponent par L K = oddDegree par K * oddDegree par L := by
+  simp only [koszulExponent_apply, oddDegree_apply, Finsupp.sum, Finset.sum_mul_sum]
+  rw [Finset.sum_comm (s := L.support), ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun γ _ => ?_
+  rw [← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun η _ => ?_
+  rcases (par γ).eq_zero_or_eq_one with hγ | hγ
+  · simp [hγ]
+  rcases (par η).eq_zero_or_eq_one with hη | hη
+  · simp [hη]
+  rcases lt_trichotomy η γ with hlt | rfl | hgt
+  · simp [hγ, hη, hlt, hlt.not_gt, mul_comm]
+  · -- A variable common to `K` and `L` would occur twice in `K + L`.
+    have hKL : K η = 0 ∨ L η = 0 := by
+      have := h η hη
+      rw [Finsupp.add_apply] at this
+      omega
+    rcases hKL with h0 | h0 <;> simp [h0]
+  · simp [hγ, hη, hgt, hgt.not_gt]
 
 end koszulExponent
 
@@ -532,16 +581,84 @@ theorem X_mul_self {γ : Γ} (hγ : par γ = 1) : X par σ γ * X par σ γ = 0 
 /-- **The variables supercommute**: `p_γ p_η = (-1) ^ (par γ * par η) p_η p_γ`. -/
 theorem X_mul_X (γ η : Γ) :
     X par σ γ * X par σ η = ((-1 : ℤˣ) ^ (par γ * par η)) • (X par σ η * X par σ γ) := by
-  have h2 : ∀ x : ZMod 2, x = 0 ∨ x = 1 := by decide
   rcases eq_or_ne γ η with rfl | hne
-  · rcases h2 (par γ) with hγ | hγ
+  · rcases (par γ).eq_zero_or_eq_one with hγ | hγ
     · simp [hγ]
     · simp [X_mul_self hγ]
   · simp only [X_def, monomial_mul_monomial, one_mul, map_one, smul_smul,
-      add_comm (Finsupp.single η 1), koszulExponent_single_single]
+      add_comm (Finsupp.single η 1), neg_one_pow_koszulExponent_single_single_swap par hne]
+
+/-! #### The parity twist -/
+
+/-- The coefficient function of the parity twist of `x`. -/
+private def twistFun (x : SuperMvPowerSeries par σ) : SuperMvPowerSeries par σ :=
+  ⟨fun J => ((-1 : ℤˣ) ^ oddDegree par J) • σ (x.coeff J), fun hJ => by
+    rw [x.coeff_eq_zero_of_not_oddSquarefree hJ, map_zero, smul_zero]⟩
+
+omit [LinearOrder Γ] in
+private theorem coeff_twistFun (x : SuperMvPowerSeries par σ) (J : Γ →₀ ℕ) :
+    (twistFun x).coeff J = ((-1 : ℤˣ) ^ oddDegree par J) • σ (x.coeff J) := (rfl)
+
+variable (par σ) in
+/-- The **parity twist** `a p^J ↦ (-1) ^ |J|₁ • σ(a) p^J`, an `R`-algebra endomorphism. When `σ`
+is the parity involution of a superalgebra `Q`, this is the parity involution of the power series
+ring: it fixes the even power series and negates the odd ones. It is the twist in the Leibniz rule
+for the derivative in an odd variable. -/
+def twist : SuperMvPowerSeries par σ →ₐ[R] SuperMvPowerSeries par σ where
+  toFun := twistFun
+  map_one' := by
+    classical
+    ext J
+    rw [coeff_twistFun, coeff_one]
+    split_ifs with h <;> simp [h]
+  map_mul' x y := ext_of_oddSquarefree fun J hJ => by
+    rw [coeff_twistFun, coeff_mul _ _ hJ, coeff_mul _ _ hJ, map_sum, smul_sum]
+    refine sum_congr rfl fun p hp => ?_
+    rw [HasAntidiagonal.mem_antidiagonal] at hp
+    -- `σ` commutes with its own powers, and the odd degree is additive.
+    have hσ : σ ((σ ^ oddDegree par p.1) (y.coeff p.2)) =
+        (σ ^ oddDegree par p.1) (σ (y.coeff p.2)) := by
+      rw [← AlgHom.mul_apply, ← pow_succ', pow_succ, AlgHom.mul_apply]
+    simp only [coeff_twistFun, map_zsmul_unit, map_mul, hσ, ← hp, map_add, pow_add,
+      smul_mul_assoc, mul_smul_comm, smul_smul]
     congr 1
-    rcases hne.lt_or_gt with h | h <;> rcases h2 (par γ) with hγ | hγ <;>
-      rcases h2 (par η) with hη | hη <;> simp [h, h.not_gt, hγ, hη]
+    simp only [mul_comm]
+  map_zero' := by
+    ext J
+    simp [coeff_twistFun]
+  map_add' x y := by
+    ext J
+    simp [coeff_twistFun]
+  commutes' r := by
+    classical
+    ext J
+    rw [coeff_twistFun, algebraMap_apply, coeff_C]
+    split_ifs with h <;> simp [h]
+
+@[simp]
+theorem coeff_twist (x : SuperMvPowerSeries par σ) (J : Γ →₀ ℕ) :
+    (twist par σ x).coeff J = ((-1 : ℤˣ) ^ oddDegree par J) • σ (x.coeff J) := (rfl)
+
+theorem twist_monomial (J : Γ →₀ ℕ) (a : Q) :
+    twist par σ (monomial par σ J a) = ((-1 : ℤˣ) ^ oddDegree par J) • monomial par σ J (σ a) := by
+  ext K
+  rcases eq_or_ne K J with rfl | hK
+  · by_cases hJ : OddSquarefree par K
+    · simp [coeff_monomial_same hJ]
+    · simp [coeff_eq_zero_of_not_oddSquarefree _ hJ]
+  · simp [coeff_monomial_ne hK]
+
+@[simp]
+theorem twist_C (a : Q) : twist par σ (C par σ a) = C par σ (σ a) := by
+  simp [C_apply, twist_monomial]
+
+/-- The parity twist fixes an even variable. -/
+theorem twist_X_of_even {γ : Γ} (hγ : par γ = 0) : twist par σ (X par σ γ) = X par σ γ := by
+  simp [X_def, twist_monomial, hγ]
+
+/-- The parity twist negates an odd variable. -/
+theorem twist_X_of_odd {γ : Γ} (hγ : par γ = 1) : twist par σ (X par σ γ) = -X par σ γ := by
+  simp [X_def, twist_monomial, hγ]
 
 /-! #### The word-length filtration -/
 
