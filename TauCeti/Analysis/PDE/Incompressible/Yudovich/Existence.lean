@@ -14,8 +14,8 @@ import TauCeti.Analysis.PDE.Incompressible.BiotSavart.Flow
 import TauCeti.Analysis.PDE.Incompressible.BiotSavart.Radial
 import TauCeti.Analysis.SpecialFunctions.Log.PosLog
 import TauCeti.Dynamics.Flow.LogLipschitz
-import TauCeti.MeasureTheory.Function.AEStronglyMeasurable.Transport
 import TauCeti.MeasureTheory.Function.EssSup.Basic
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Transport
 import TauCeti.MeasureTheory.Measure.UniformLimit
 
 /-!
