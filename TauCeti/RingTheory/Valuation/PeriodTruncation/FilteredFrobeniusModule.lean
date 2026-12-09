@@ -37,14 +37,11 @@ subcategory.
 
 ## Main definitions
 
-* `Valuation.periodFrobeniusSemilinearMap`: the divided Frobenius `φᵢ : Filⁱ A → A` as a
-  `σ`-semilinear map over `Λ`.
 * `Valuation.PeriodTruncation.filteredFrobeniusModule`: the truncation `A` as a filtered
   Frobenius module over `(Λ, σ, p)`.
-* `Valuation.PeriodTruncation.mapAlgHom`: the `Λ`-algebra map of truncations induced by a field
-  map compatible with the valuations and the actions of `Λ`.
-* `Valuation.PeriodTruncation.filteredFrobeniusModuleMap`: the same map as a morphism of
-  filtered Frobenius modules.
+* `Valuation.PeriodTruncation.filteredFrobeniusModuleMap`: the `Λ`-algebra map of truncations
+  `Valuation.PeriodTruncation.mapAlgHom` induced by a field map compatible with the valuations
+  and the actions of `Λ`, as a morphism of filtered Frobenius modules.
 
 ## Main results
 
@@ -77,29 +74,6 @@ variable {E : Type u} {Γ₀ : Type*} [Field E] [LinearOrderedCommGroupWithZero 
   {v : Valuation E Γ₀} {p r : ℕ} [Fact p.Prime] {Λ : Type*} [CommRing Λ] [Algebra Λ v.integer]
   {σ : Λ →+* Λ}
 
-variable (v p r) in
-/-- The divided Frobenius `φᵢ : Filⁱ A → A` of the truncation `A = Valuation.PeriodTruncation v p r`
-as a `σ`-semilinear map over a ring `Λ` with a Frobenius lift `σ` acting on the integers of
-`v`. -/
-noncomputable def periodFrobeniusSemilinearMap (hσ : DeltaRing.IsFrobeniusLift p σ)
-    (hp0 : (p : E) ≠ 0) (hp1 : v (p : E) < 1) (hr : r + 1 < p) (i : ℕ) :
-    (v.periodFiltration p r i).restrictScalars Λ →ₛₗ[σ] v.PeriodTruncation p r where
-  toFun a := v.periodFrobenius p r i ⟨a, a.property⟩
-  map_add' a b := periodFrobenius_add hp0 hp1 hr ⟨a, a.property⟩ ⟨b, b.property⟩
-  map_smul' c a := by
-    refine (congrArg _ (Subtype.ext ?_)).trans ((periodFrobenius_smul_of_isFrobeniusLift hp0 hp1
-      hr hσ (algebraMap Λ v.integer) c ⟨a, a.property⟩).trans ?_)
-    · simp [Algebra.smul_def]
-    · simp [Algebra.smul_def]
-
-@[simp]
-theorem periodFrobeniusSemilinearMap_apply (hσ : DeltaRing.IsFrobeniusLift p σ)
-    (hp0 : (p : E) ≠ 0) (hp1 : v (p : E) < 1) (hr : r + 1 < p) (i : ℕ)
-    (a : (v.periodFiltration p r i).restrictScalars Λ) :
-    v.periodFrobeniusSemilinearMap p r hσ hp0 hp1 hr i a =
-      v.periodFrobenius p r i ⟨a, a.property⟩ :=
-  (rfl)
-
 namespace PeriodTruncation
 
 variable (v p r) in
@@ -125,7 +99,7 @@ for `i ≥ 0` and `Filⁱ A = A` for `i ≤ 0`, and with divided Frobenius maps 
     split_ifs with hi
     · exact periodFrobenius_eq_zero_of_mem_succ hp0 hp1 hr _
         (by rwa [show (i + 1).toNat = i.toNat + 1 by omega] at hx)
-    · rfl
+    · exact LinearMap.zero_apply _
 
 variable (hσ : DeltaRing.IsFrobeniusLift p σ) (hp0 : (p : E) ≠ 0) (hp1 : v (p : E) < 1)
   (hr : r + 1 < p)
@@ -205,33 +179,6 @@ variable {E' E'' : Type u} {Γ₀' Γ₀'' : Type*} [Field E'] [Field E'']
   {v' : Valuation E' Γ₀'} {v'' : Valuation E'' Γ₀''}
   [Algebra Λ v'.integer] [Algebra Λ v''.integer]
 
-omit [Fact p.Prime] in
-/-- The truncation map along a field map compatible with the actions of `Λ` on the integers is
-compatible with the actions of `Λ` on the truncations. -/
-theorem map_algebraMap {g : E →+* E'} (hg : (v'.comap g).IsEquiv v)
-    (hgΛ : ∀ c : Λ, g (algebraMap Λ v.integer c) = algebraMap Λ v'.integer c) (c : Λ) :
-    map p r g hg (algebraMap Λ (v.PeriodTruncation p r) c) =
-      algebraMap Λ (v'.PeriodTruncation p r) c := by
-  rw [← Ideal.Quotient.mk_algebraMap, map_mk, ← Ideal.Quotient.mk_algebraMap]
-  exact congrArg _ (Subtype.ext (hgΛ c))
-
-variable (p r) in
-/-- The `Λ`-algebra map of truncations `A(E) → A(E')` induced by a field map `g : E → E'` along
-which the valuations are equivalent and which is compatible with the actions of `Λ` on the
-integers. -/
-noncomputable def mapAlgHom (g : E →+* E') (hg : (v'.comap g).IsEquiv v)
-    (hgΛ : ∀ c : Λ, g (algebraMap Λ v.integer c) = algebraMap Λ v'.integer c) :
-    v.PeriodTruncation p r →ₐ[Λ] v'.PeriodTruncation p r where
-  __ := map p r g hg
-  commutes' := map_algebraMap hg hgΛ
-
-omit [Fact p.Prime] in
-@[simp]
-theorem coe_mapAlgHom {g : E →+* E'} (hg : (v'.comap g).IsEquiv v)
-    (hgΛ : ∀ c : Λ, g (algebraMap Λ v.integer c) = algebraMap Λ v'.integer c) :
-    ⇑(mapAlgHom p r g hg hgΛ) = map p r g hg :=
-  (rfl)
-
 variable (hp0' : (p : E') ≠ 0) (hp1' : v' (p : E') < 1)
 
 /-- The morphism of filtered Frobenius modules `A(E) → A(E')` induced by a field map
@@ -265,8 +212,9 @@ theorem filteredFrobeniusModuleMap_id (hg : (v.comap (RingHom.id E)).IsEquiv v)
     (hgΛ : ∀ c : Λ, RingHom.id E (algebraMap Λ v.integer c) = algebraMap Λ v.integer c) :
     filteredFrobeniusModuleMap hσ hp0 hp1 hr hp0 hp1 (RingHom.id E) hg hgΛ = 𝟙 _ :=
   FilteredFrobeniusModule.hom_ext (LinearMap.ext fun x => by
-    rw [filteredFrobeniusModuleMap_hom_apply, map_id, FilteredFrobeniusModule.hom_id]
-    rfl)
+    rw [filteredFrobeniusModuleMap_hom_apply, map_id, FilteredFrobeniusModule.hom_id,
+      LinearMap.id_apply]
+    exact RingHom.id_apply _)
 
 /-- The morphism induced by a composite of field maps is the composite of the induced
 morphisms. -/
@@ -281,8 +229,9 @@ theorem filteredFrobeniusModuleMap_comp (hp0'' : (p : E'') ≠ 0) (hp1'' : v'' (
         filteredFrobeniusModuleMap hσ hp0' hp1' hr hp0'' hp1'' g' hg' hgΛ' :=
   FilteredFrobeniusModule.hom_ext (LinearMap.ext fun x => by
     rw [filteredFrobeniusModuleMap_hom_apply, map_comp hg hg' hgg',
-      FilteredFrobeniusModule.hom_comp]
-    rfl)
+      FilteredFrobeniusModule.hom_comp, LinearMap.comp_apply,
+      filteredFrobeniusModuleMap_hom_apply, filteredFrobeniusModuleMap_hom_apply]
+    exact RingHom.comp_apply _ _ _)
 
 end PeriodTruncation
 
