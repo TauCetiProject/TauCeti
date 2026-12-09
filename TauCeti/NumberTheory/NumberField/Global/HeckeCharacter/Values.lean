@@ -32,7 +32,7 @@ The hypotheses on `θ` have the form used in `MonoidHom.norm_map_eq_ideleNorm_rp
 Adapted from `New.AlgHeckeChar.exists_pow_eq_prod` in
 `grh/src/Lib/ClassField/HeckeCharacter/AlgebraicValues.lean` of
 [grh-lean at `72fead1`](https://github.com/lsernau/grh-lean) (Apache 2.0, Copyright 2026
-Anthropic, PBC).
+Anthropic, PBC). This file ports TauCetiProject/TauCeti#47233 by sqrt-of-2.
 -/
 
 public section
