@@ -24,8 +24,9 @@ sum over odd `n`, which is one half of `π ^ 2 / 6`.
 
 ## References
 
-* D. Glasscock, C. Merriman, D. Robertson and C. Smyth, *Ergodic Theory with Applications to
-  Continued Fractions*, UNCG summer school lecture notes (2020), Lesson 9 and problem 2.4.
+* Daniel Glasscock, Claire Merriman, Donald Robertson and Clifford Smyth, *Ergodic Theory with
+  Applications to Continued Fractions*, UNCG summer school, 18-22 May 2020, final author notes,
+  Lesson 9 and problem 2.4 (physical pp. 45-49, printed pp. 42-46).
 -/
 
 public section

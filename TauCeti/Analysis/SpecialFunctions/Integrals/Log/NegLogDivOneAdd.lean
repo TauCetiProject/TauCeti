@@ -29,15 +29,16 @@ geometric series on `(0, 1)`, not a uniform bound up to `x = 1`.
 ## Main statements
 
 * `TauCeti.intervalIntegrable_neg_log_div_one_add`: `x ↦ -log x / (1 + x)` is interval
-  integrable on `[0, 1]`.
+  integrable on every interval.
 * `TauCeti.hasSum_integral_neg_log_div_one_add`:
   `∑_{n ≥ 0} (-1) ^ n / (n + 1) ^ 2 = ∫₀¹ -log x / (1 + x) dx`.
 * `TauCeti.integral_neg_log_div_one_add`: `∫₀¹ -log x / (1 + x) dx = π ^ 2 / 12`.
 
 ## References
 
-* D. Glasscock, C. Merriman, D. Robertson and C. Smyth, *Ergodic Theory with Applications to
-  Continued Fractions*, UNCG summer school lecture notes (2020), Lesson 9 and problem 2.4.
+* Daniel Glasscock, Claire Merriman, Donald Robertson and Clifford Smyth, *Ergodic Theory with
+  Applications to Continued Fractions*, UNCG summer school, 18-22 May 2020, final author notes,
+  Lesson 9 and problem 2.4 (physical pp. 45-49, printed pp. 42-46).
 -/
 
 public section
@@ -46,14 +47,34 @@ open MeasureTheory Real Set
 
 namespace TauCeti
 
-/-- The function `x ↦ -log x / (1 + x)` is interval integrable on `[0, 1]`. -/
-theorem intervalIntegrable_neg_log_div_one_add :
-    IntervalIntegrable (fun x : ℝ ↦ -log x / (1 + x)) volume 0 1 := by
-  have hcont : ContinuousOn (fun x : ℝ ↦ (1 + x)⁻¹) (uIcc 0 1) := by
-    rw [uIcc_of_le zero_le_one]
-    exact ContinuousOn.inv₀ (by fun_prop) fun x hx ↦ by linarith [hx.1]
-  simpa only [div_eq_mul_inv, Pi.neg_apply] using
-    (intervalIntegral.intervalIntegrable_log' (a := 0) (b := 1)).neg.mul_continuousOn hcont
+/-- The function `x ↦ -log x / (1 + x)` is interval integrable on every interval. Near `x = -1`
+the quotient stays bounded, because `log x` vanishes there to first order in `1 + x`. -/
+theorem intervalIntegrable_neg_log_div_one_add {a b : ℝ} :
+    IntervalIntegrable (fun x : ℝ ↦ -log x / (1 + x)) volume a b := by
+  -- The integrable function `|log x| + 1` dominates `|log x / (1 + x)|`. For `x = -t < 0` this
+  -- follows from `1 - t⁻¹ ≤ log t ≤ t - 1`.
+  have hle (x : ℝ) : ‖-log x / (1 + x)‖ ≤ ‖log x‖ + 1 := by
+    rcases eq_or_ne (1 + x) 0 with h | h
+    · simp only [h, div_zero, norm_zero]
+      positivity
+    rw [norm_div, norm_neg, div_le_iff₀ (norm_pos_iff.2 h), Real.norm_eq_abs, Real.norm_eq_abs]
+    rcases le_or_gt 0 x with hx | hx
+    · rw [abs_of_nonneg (by linarith : (0 : ℝ) ≤ 1 + x)]
+      nlinarith [abs_nonneg (log x)]
+    obtain ⟨t, ht, rfl⟩ : ∃ t, 0 < t ∧ x = -t := ⟨-x, by linarith, by ring⟩
+    rw [log_neg_eq_log]
+    have h1 := log_le_sub_one_of_pos ht
+    have h2 : t - 1 ≤ t * log t := by
+      have := mul_le_mul_of_nonneg_left (one_sub_inv_le_log_of_pos ht) ht.le
+      rwa [mul_sub, mul_one, mul_inv_cancel₀ ht.ne'] at this
+    rcases le_or_gt t 1 with ht1 | ht1
+    · rw [abs_of_nonpos (log_nonpos ht.le ht1), abs_of_nonneg (by linarith)]
+      nlinarith
+    · rw [abs_of_nonneg (log_nonneg ht1.le), abs_of_neg (by linarith)]
+      nlinarith
+  exact intervalIntegral.intervalIntegrable_log'.norm.add intervalIntegrable_const |>.mono_fun'
+    (by fun_prop : Measurable fun x : ℝ ↦ -log x / (1 + x)).aestronglyMeasurable
+    (ae_of_all _ hle)
 
 /-- **Interchange for the Gauss logarithmic integral.**
 `∑_{n ≥ 0} (-1) ^ n / (n + 1) ^ 2 = ∫₀¹ -log x / (1 + x) dx`. -/
