@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackFree
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Basic
 public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Basic
 public import TauCeti.AlgebraicGeometry.FormalScheme.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Quasicoherent.Biprod
@@ -27,9 +27,11 @@ there the locally finitely presented modules are the coherent modules in the sen
 binary products (direct sums) and tensor products, so `Coh X` is a monoidal category with a zero
 object and binary products.
 
-The topology on the sections `Γ(U, F) = lim_n Γ(U, F ⊗ 𝒪_X ⧸ 𝒥 ^ (n + 1))` of a coherent module is
-not part of the data: as for `𝒪_X` itself, it is recovered from the ideals of definition. Coherence
-is a condition on the module, not a choice of presentation.
+No topology on sections is part of the data, and coherence is a condition on the module, not a
+choice of presentation. On a locally noetherian formal scheme with ideal of definition `𝒥`, EGA I,
+Ch. I, 10.10 shows that the sections of a coherent module are
+`Γ(U, F) = lim_n Γ(U, F ⊗ 𝒪_X ⧸ 𝒥 ^ (n + 1))`, so that a topology is recovered from the ideals of
+definition as for `𝒪_X` itself; this file does not prove that description.
 
 A morphism `f : X ⟶ Y` of formal schemes gives a morphism of sheaves of rings
 `𝒪_Y → f_* 𝒪_X` (`TauCeti.FormalScheme.toRingCatSheafHom`), hence a direct image functor
@@ -53,7 +55,8 @@ images along morphisms of schemes are the same functors (`Modules.pushforward_of
 * `TauCeti.FormalScheme.Modules.pushforward f`, `TauCeti.FormalScheme.Modules.pullback f`: direct
   and inverse image along a morphism of formal schemes, with
   `TauCeti.FormalScheme.Modules.pullbackPushforwardAdjunction f`.
-* `TauCeti.FormalScheme.Modules.pullbackObjUnitIso f`: `f^* 𝒪_Y ≅ 𝒪_X`.
+* `TauCeti.FormalScheme.Modules.pullbackObjUnitIso f`: `f^* 𝒪_Y ≅ 𝒪_X`, the site-level
+  `TauCeti.SheafOfModules.pullbackObjUnitIso` applied to `toRingCatSheafHom f`.
 * `AlgebraicGeometry.Scheme.toFormalSchemeModulesEquiv`,
   `AlgebraicGeometry.Scheme.toFormalSchemeCohEquiv`: the comparison with modules on schemes.
 
@@ -153,12 +156,26 @@ variable (f : X ⟶ Y) (g : Y ⟶ Z)
 @[expose] noncomputable def pushforward : X.Modules ⥤ Y.Modules :=
   SheafOfModules.pushforward (toRingCatSheafHom f)
 
+/-- The direct image of `𝒪_X`-modules is Mathlib's direct image of sheaves of modules along the
+morphism of ring sheaves `toRingCatSheafHom f`. -/
+theorem pushforward_eq : pushforward f = SheafOfModules.pushforward (toRingCatSheafHom f) :=
+  (rfl)
+
 /-- The sections of the direct image `f_* M` over an open `U` of `Y` are the sections of `M` over
 `f⁻¹ U`, with scalars restricted along the ring homomorphism `𝒪_Y(U) → 𝒪_X(f⁻¹ U)` of `f`. -/
+@[simp]
 theorem pushforward_obj_val_obj (M : X.Modules) (U : Opens Y) :
     ((pushforward f).obj M).val.obj (op U) =
       (ModuleCat.restrictScalars ((toRingCatSheafHom f).hom.app (op U)).hom).obj
         (M.val.obj (op ((Opens.map f.hom.base).obj U))) :=
+  (rfl)
+
+/-- The restriction maps of the direct image `f_* M`, as maps of abelian groups, are those of `M`
+between the preimages under `f`. -/
+@[simp]
+theorem pushforward_obj_val_presheaf_map (M : X.Modules) {U V : Opens Y} (i : U ⟶ V) :
+    ((pushforward f).obj M).val.presheaf.map i.op =
+      M.val.presheaf.map ((Opens.map f.hom.base).map i).op :=
   (rfl)
 
 @[simp]
@@ -172,6 +189,11 @@ theorem pushforward_map_val_app (φ : M ⟶ N) (U : Opens Y) :
 left adjoint of the direct image `f_*`. -/
 @[expose] noncomputable def pullback : Y.Modules ⥤ X.Modules :=
   SheafOfModules.pullback (toRingCatSheafHom f)
+
+/-- The inverse image of `𝒪_Y`-modules is Mathlib's inverse image of sheaves of modules along the
+morphism of ring sheaves `toRingCatSheafHom f`. -/
+theorem pullback_eq : pullback f = SheafOfModules.pullback (toRingCatSheafHom f) :=
+  (rfl)
 
 /-- The inverse image `f^*` is left adjoint to the direct image `f_*`. -/
 noncomputable def pullbackPushforwardAdjunction : pullback f ⊣ pushforward f :=
@@ -212,6 +234,14 @@ variable (X) in
 noncomputable def pullbackId : pullback (𝟙 X) ≅ 𝟭 _ :=
   SheafOfModules.pullbackId _
 
+variable (X) in
+/-- Under the adjunctions `f^* ⊣ f_*`, the identification of the inverse image along the identity
+is conjugate to that of the direct image. -/
+theorem conjugateEquiv_pullbackId_hom :
+    conjugateEquiv .id (pullbackPushforwardAdjunction (𝟙 X)) (pullbackId X).hom =
+      (pushforwardId X).inv :=
+  SheafOfModules.conjugateEquiv_pullbackId_hom _
+
 /-- The direct image along a composite is the composite of the direct images. -/
 noncomputable def pushforwardComp : pushforward f ⋙ pushforward g ≅ pushforward (f ≫ g) :=
   SheafOfModules.pushforwardComp _ _
@@ -230,15 +260,21 @@ theorem pushforwardComp_inv_app_val_app (M : X.Modules) (U : (Opens Z)ᵒᵖ) :
 noncomputable def pullbackComp : pullback g ⋙ pullback f ≅ pullback (f ≫ g) :=
   SheafOfModules.pullbackComp _ _
 
+/-- Under the adjunctions `f^* ⊣ f_*`, the identification of the inverse image along a composite
+is conjugate to that of the direct image. -/
+theorem conjugateEquiv_pullbackComp_inv :
+    conjugateEquiv ((pullbackPushforwardAdjunction g).comp (pullbackPushforwardAdjunction f))
+        (pullbackPushforwardAdjunction (f ≫ g)) (pullbackComp f g).inv =
+      (pushforwardComp f g).hom :=
+  SheafOfModules.conjugateEquiv_pullbackComp_inv _ _
+
 /-- The inverse image of the structure sheaf is the structure sheaf: `f^* 𝒪_Y ≅ 𝒪_X`, the
-isomorphism being Mathlib's comparison `SheafOfModules.pullbackObjUnitToUnit`. -/
+isomorphism being Mathlib's comparison `SheafOfModules.pullbackObjUnitToUnit`. This is
+`TauCeti.SheafOfModules.pullbackObjUnitIso`, as `Opens.map f.hom.base` is final
+(`TopCat.Hom.final_opensMap`). -/
 noncomputable def pullbackObjUnitIso :
     (pullback f).obj (SheafOfModules.unit Y.ringCatSheaf) ≅ SheafOfModules.unit X.ringCatSheaf :=
-  -- `Opens.map f.hom.base` is final (`TauCeti.final_opensMap`), but instance search does not find
-  -- Mathlib's `IsIso` instance for `pullbackObjUnitToUnit`, so it is passed explicitly.
-  have : IsIso (SheafOfModules.pullbackObjUnitToUnit (toRingCatSheafHom f)) :=
-    SheafOfModules.instIsIsoPullbackObjUnitToUnitOfFinal _
-  @asIso _ _ _ _ (SheafOfModules.pullbackObjUnitToUnit (toRingCatSheafHom f)) this
+  TauCeti.SheafOfModules.pullbackObjUnitIso (toRingCatSheafHom f)
 
 @[simp]
 theorem pullbackObjUnitIso_hom :
@@ -255,16 +291,33 @@ section Scheme
 
 variable {S T : Scheme.{u}}
 
-/-- Direct image along a morphism of schemes, regarded as a morphism of formal schemes, is the
-direct image of modules on schemes. -/
-theorem Modules.pushforward_ofScheme_map (f : S ⟶ T) :
-    Modules.pushforward (ofScheme.map f) = Scheme.Modules.pushforward f :=
+/-- The structure sheaf of rings of an ordinary scheme `S`, regarded as a formal scheme, is that of
+`S`: `Scheme.toFormalScheme` keeps the locally ringed space of `S`. -/
+theorem ringCatSheaf_toFormalScheme (S : Scheme.{u}) :
+    S.toFormalScheme.ringCatSheaf = S.ringCatSheaf :=
   (rfl)
 
+/-- The morphism of ring sheaves of a morphism of schemes, regarded as a morphism of formal
+schemes, is that of the morphism of schemes: `ofScheme.map f` keeps the morphism of locally ringed
+spaces of `f` (`ofScheme_map`). -/
+theorem toRingCatSheafHom_ofScheme_map (f : S ⟶ T) :
+    toRingCatSheafHom (ofScheme.map f) = f.toRingCatSheafHom :=
+  (rfl)
+
+/-- Direct image along a morphism of schemes, regarded as a morphism of formal schemes, is the
+direct image of modules on schemes. Both are Mathlib's `SheafOfModules.pushforward` along the same
+morphism of ring sheaves (`toRingCatSheafHom_ofScheme_map`). -/
+theorem Modules.pushforward_ofScheme_map (f : S ⟶ T) :
+    Modules.pushforward (ofScheme.map f) = Scheme.Modules.pushforward f :=
+  (Modules.pushforward_eq _).trans (congrArg _ (toRingCatSheafHom_ofScheme_map f))
+
 /-- Inverse image along a morphism of schemes, regarded as a morphism of formal schemes, is the
-inverse image of modules on schemes. -/
+inverse image of modules on schemes. Both are Mathlib's `SheafOfModules.pullback` along the same
+morphism of ring sheaves (`toRingCatSheafHom_ofScheme_map`). -/
 theorem Modules.pullback_ofScheme_map (f : S ⟶ T) :
     Modules.pullback (ofScheme.map f) = Scheme.Modules.pullback f :=
+  -- `SheafOfModules.pullback` also takes an instance depending on the ring-sheaf morphism, so the
+  -- definitional equality `toRingCatSheafHom_ofScheme_map` is used directly instead of `congrArg`.
   (rfl)
 
 end Scheme
@@ -276,13 +329,20 @@ namespace AlgebraicGeometry.Scheme
 open TauCeti.FormalScheme
 
 /-- An ordinary scheme `S`, regarded as a formal scheme, has the same `𝒪`-modules as `S`: both
-are the sheaves of modules over the same structure sheaf. -/
+are the sheaves of modules over the same structure sheaf. Mathlib's `S.Modules` is by definition
+`SheafOfModules S.ringCatSheaf`, and `S.toFormalScheme.ringCatSheaf` is `S.ringCatSheaf`
+(`ringCatSheaf_toFormalScheme`), so the two categories are the same and the equivalence is the
+identity. -/
+@[expose, simps! functor_obj functor_map inverse_obj inverse_map]
 noncomputable def toFormalSchemeModulesEquiv (S : Scheme.{u}) :
     S.toFormalScheme.Modules ≌ S.Modules :=
   CategoryTheory.Equivalence.refl
 
 /-- An ordinary scheme `S`, regarded as a formal scheme, has the same coherent modules as `S`: the
-finitely presented `𝒪_S`-modules. -/
+finitely presented `𝒪_S`-modules. Both are the full subcategory of the finitely presented sheaves
+of modules over `S.ringCatSheaf` (`ringCatSheaf_toFormalScheme`), so the equivalence is the
+identity. -/
+@[expose, simps! functor_obj functor_map inverse_obj inverse_map]
 noncomputable def toFormalSchemeCohEquiv (S : Scheme.{u}) :
     S.toFormalScheme.Coh ≌ TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf S :=
   CategoryTheory.Equivalence.refl
