@@ -151,9 +151,7 @@ theorem HasCompactResolvent.isLeast_firstPositiveEigenvalue_of_hilbertBasis
     Northcott.exists_min_image (fun k ↦ ‖(lam k : 𝕜)‖) {k | 0 < lam k} hne
   -- The eigenvalue `λ k₀` is the least positive one.
   have hleast : IsLeast {μ : ℝ | 0 < μ ∧ (μ : 𝕜) ∈ A.pointSpectrum} (lam k₀) := by
-    obtain ⟨hk₀', hAk₀⟩ := hb k₀
-    refine ⟨⟨hk₀, mem_pointSpectrum_of_apply_eq_smul ⟨b k₀, hk₀'⟩ (b.orthonormal.ne_zero k₀)
-      hAk₀⟩, fun μ ⟨hμ, hμA⟩ ↦ ?_⟩
+    refine ⟨⟨hk₀, mem_pointSpectrum_of_hilbertBasis b hb k₀⟩, fun μ ⟨hμ, hμA⟩ ↦ ?_⟩
     obtain ⟨k, hk⟩ := hA.pointSpectrum_eq_range_of_hilbertBasis b hb ▸ hμA
     obtain rfl : lam k = μ := ofReal_injective hk
     simpa [norm_ofReal, abs_of_pos hk₀, abs_of_pos hμ] using hmin k hμ
@@ -197,10 +195,10 @@ theorem _root_.IsSelfAdjoint.exists_pos_mem_pointSpectrum_iff_ker_ne_top (hA : I
       (IsClosed.isClosed_ker hA.isClosed)
     rintro _ ⟨k, rfl⟩
     obtain ⟨hk', hAk⟩ := hb k
-    exact mem_ker_iff.2 ⟨⟨b k, hk'⟩, rfl, by rw [hAk, hzero k, Complex.ofReal_zero, zero_smul]⟩
-  obtain ⟨hk', hAk⟩ := hb k
+    exact (coe_mem_ker_iff (x := ⟨b k, hk'⟩)).2 (by simp [hAk, hzero k])
+  obtain ⟨_, hAk⟩ := hb k
   exact ⟨lam k, (nonneg_of_apply_eq_smul hpos (b.orthonormal.ne_zero k) hAk).lt_of_ne' hk,
-    mem_pointSpectrum_of_apply_eq_smul ⟨b k, hk'⟩ (b.orthonormal.ne_zero k) hAk⟩
+    mem_pointSpectrum_of_hilbertBasis b hb k⟩
 
 /-- The first positive eigenvalue of a nonnegative self-adjoint operator with compact resolvent
 whose kernel is not the whole space is a positive eigenvalue. -/
@@ -231,11 +229,11 @@ theorem _root_.IsSelfAdjoint.firstPositiveEigenvalue_mul_norm_sq_le_re_inner
   obtain ⟨hk', hAk⟩ := hb k
   rcases (nonneg_of_apply_eq_smul hpos (b.orthonormal.ne_zero k) hAk).eq_or_lt with h0 | h0
   · -- An eigenvector for the eigenvalue `0` lies in the kernel.
-    refine Submodule.inner_right_of_mem_orthogonal (mem_ker_iff.2 ⟨⟨b k, hk'⟩, rfl, ?_⟩) hu
-    rw [hAk, ← h0, Complex.ofReal_zero, zero_smul]
+    exact Submodule.inner_right_of_mem_orthogonal
+      ((coe_mem_ker_iff (x := ⟨b k, hk'⟩)).2 (by simp [hAk, ← h0])) hu
   · -- No eigenvalue lies in `(0, λ₁)`.
-    exact absurd (firstPositiveEigenvalue_le h0
-      (mem_pointSpectrum_of_apply_eq_smul ⟨b k, hk'⟩ (b.orthonormal.ne_zero k) hAk)) hk.not_ge
+    exact absurd (firstPositiveEigenvalue_le h0 (mem_pointSpectrum_of_hilbertBasis b hb k))
+      hk.not_ge
 
 /-- **The spectral gap on the complement of the kernel.** For a nonnegative self-adjoint operator
 `A` with compact resolvent and `u` in its domain orthogonal to its kernel, `λ₁ ‖u‖ ≤ ‖A u‖`, where
@@ -274,8 +272,8 @@ theorem _root_.IsSelfAdjoint.isLeast_firstPositiveEigenvalue_re_inner (hA : IsSe
       (Complex.ofReal_ne_zero.2 hlt.ne') hy
     refine ⟨y, ⟨hyK, hy1⟩, ?_⟩
     dsimp only
-    rw [hy, inner_smul_left, Complex.conj_ofReal, inner_self_eq_norm_sq_to_K, hy1]
-    simp
+    rw [hy, inner_smul_left]
+    simp [hy1]
   · rintro _ ⟨u, ⟨huK, hu1⟩, rfl⟩
     simpa [hu1] using hA.firstPositiveEigenvalue_mul_norm_sq_le_re_inner h hpos u huK
 
@@ -295,7 +293,7 @@ theorem norm_greenOperator_eq_inv_firstPositiveEigenvalue (hA : IsSelfAdjoint A)
   obtain ⟨x, hx0, hx⟩ := mem_pointSpectrum_iff_exists.1 hmem
   have hGx := A.greenOperator_apply_of_apply_eq_smul hA h x (Complex.ofReal_ne_zero.2 hlt.ne') hx
   have hle := (A.greenOperator hA h).le_opNorm x
-  rw [hGx, norm_smul, norm_inv, Complex.norm_real, Real.norm_of_nonneg hlt.le] at hle
+  simp only [hGx, norm_smul, norm_inv, Complex.norm_real, Real.norm_of_nonneg hlt.le] at hle
   exact le_of_mul_le_mul_right hle (norm_pos_iff.2 hx0)
 
 end SelfAdjoint

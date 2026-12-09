@@ -43,8 +43,6 @@ inverse of the first positive eigenvalue of `A`
 
 ## Main results
 
-* `LinearPMap.IsFormalAdjoint.mem_orthogonal_ker_of_apply_eq_smul`: an eigenvector of a
-  symmetric operator for a nonzero eigenvalue is orthogonal to the kernel.
 * `IsSelfAdjoint.exists_pos_mul_norm_le_norm_apply_of_mem_orthogonal_ker`: with compact
   resolvent, `A` is bounded below on `D(A) ∩ (ker A)ᗮ`.
 * `LinearPMap.greenOperator`: the Green operator, with `LinearPMap.apply_greenOperator`,
@@ -85,14 +83,6 @@ noncomputable section
 open scoped InnerProductSpace
 
 namespace LinearPMap
-
-/-- An eigenvector of a symmetric partial linear map for a nonzero eigenvalue lies in the range,
-so it is orthogonal to the kernel. -/
-theorem IsFormalAdjoint.mem_orthogonal_ker_of_apply_eq_smul {𝕜 E : Type*} [RCLike 𝕜]
-    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {A : E →ₗ.[𝕜] E} (hA : A.IsFormalAdjoint A)
-    (x : A.domain) {μ : 𝕜} (hμ : μ ≠ 0) (hx : A x = μ • (x : E)) : (x : E) ∈ A.kerᗮ := by
-  rw [← inv_smul_smul₀ hμ (x : E), ← hx]
-  exact Submodule.smul_mem _ _ (hA.apply_mem_orthogonal_ker x)
 
 section Complex
 

@@ -58,7 +58,8 @@ finitely many eigenvectors, up to an error controlled in the form norm.
   below `c`.
 * `LinearPMap.IsFormalAdjoint.hasSum_re_inner_of_hilbertBasis`: the quadratic form
   `re ⟪A u, u⟫` as the Parseval sum `∑ λ k ‖⟪b k, u⟫‖²`.
-* `LinearPMap.IsFormalAdjoint.pointSpectrum_eq_range_of_hilbertBasis`: the eigenvalues of a
+* `LinearPMap.mem_pointSpectrum_of_hilbertBasis`,
+  `LinearPMap.IsFormalAdjoint.pointSpectrum_eq_range_of_hilbertBasis`: the eigenvalues of a
   symmetric operator with an eigenbasis are the eigenvalues of the basis vectors.
 * `LinearPMap.IsFormalAdjoint.mul_norm_projection_sq_le_re_inner`,
   `LinearPMap.IsFormalAdjoint.mul_norm_apply_sub_apply_projection_sq_le_re_inner`: the spectral
@@ -129,26 +130,28 @@ section HilbertBasis
 
 variable {κ : Type*} (b : HilbertBasis κ 𝕜 E) {lam : κ → ℝ}
 
+/-- The eigenvalue `λ k` of a basis vector of a Hilbert basis `b` of eigenvectors,
+`A (b k) = λ k • b k`, is in the point spectrum of `A`. -/
+theorem mem_pointSpectrum_of_hilbertBasis
+    (hb : ∀ k, ∃ hk : b k ∈ A.domain, A ⟨b k, hk⟩ = (lam k : 𝕜) • b k) (k : κ) :
+    (lam k : 𝕜) ∈ A.pointSpectrum :=
+  have ⟨hk, hAk⟩ := hb k
+  mem_pointSpectrum_of_apply_eq_smul ⟨b k, hk⟩ (b.orthonormal.ne_zero k) hAk
+
 /-- The eigenvalues of a symmetric operator `A` with a Hilbert basis `b` of eigenvectors,
 `A (b k) = λ k • b k` with `λ k` real, are exactly the `λ k`. -/
 theorem IsFormalAdjoint.pointSpectrum_eq_range_of_hilbertBasis (hA : A.IsFormalAdjoint A)
     (hb : ∀ k, ∃ hk : b k ∈ A.domain, A ⟨b k, hk⟩ = (lam k : 𝕜) • b k) :
     A.pointSpectrum = Set.range fun k ↦ (lam k : 𝕜) := by
   ext z
-  refine ⟨fun hz ↦ ?_, fun ⟨k, hk⟩ ↦ ?_⟩
-  · -- The eigenvector `x` has a nonzero coefficient `⟪b k, x⟫`, and `z ⟪b k, x⟫ = λ k ⟪b k, x⟫`.
-    obtain ⟨x, hx0, hx⟩ := mem_pointSpectrum_iff_exists.1 hz
-    obtain ⟨k, hk⟩ : ∃ k, ⟪b k, (x : E)⟫_𝕜 ≠ 0 := by
-      by_contra! hzero
-      have h0 : HasSum (fun k ↦ ‖⟪b k, (x : E)⟫_𝕜‖ ^ 2) 0 := by simp [hzero]
-      have hsum := (b.hasSum_norm_inner_sq x).unique h0
-      exact hx0 (norm_eq_zero.1 ((pow_eq_zero_iff two_ne_zero).1 hsum))
-    obtain ⟨hk', hAk⟩ := hb k
-    have hsymm := hA ⟨b k, hk'⟩ x
-    rw [hAk, hx, inner_smul_left, inner_smul_right, conj_ofReal] at hsymm
-    exact ⟨k, mul_right_cancel₀ hk hsymm⟩
-  · obtain ⟨hk', hAk⟩ := hb k
-    exact hk ▸ mem_pointSpectrum_of_apply_eq_smul ⟨b k, hk'⟩ (b.orthonormal.ne_zero k) hAk
+  refine ⟨fun hz ↦ ?_, fun ⟨k, hk⟩ ↦ hk ▸ mem_pointSpectrum_of_hilbertBasis b hb k⟩
+  -- The eigenvector `x` has a nonzero coefficient `⟪b k, x⟫`, and `z ⟪b k, x⟫ = λ k ⟪b k, x⟫`.
+  obtain ⟨x, hx0, hx⟩ := mem_pointSpectrum_iff_exists.1 hz
+  obtain ⟨k, hk⟩ := b.exists_inner_ne_zero hx0
+  obtain ⟨hk', hAk⟩ := hb k
+  have hsymm := hA ⟨b k, hk'⟩ x
+  simp only [hAk, hx, inner_smul_left, inner_smul_right, conj_ofReal] at hsymm
+  exact ⟨k, mul_right_cancel₀ hk hsymm⟩
 
 /-- **Parseval for the quadratic form.** Let `A` be symmetric with a Hilbert basis `b` of
 eigenvectors, `A (b k) = λ k • b k` with `λ k` real. For `u` in the domain, the quadratic form
