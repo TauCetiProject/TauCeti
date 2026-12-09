@@ -44,7 +44,10 @@ so a homomorphism out of the product is determined by its restrictions to the fa
 (`TauCeti.AlgebraicGeometry.AbelianVariety.piι_hom_ext`). Consequently a homomorphism
 `∏ᶜ f ⟶ ∏ᶜ g` between finite products is the same as its matrix of components `f j ⟶ g i`
 (`TauCeti.AlgebraicGeometry.AbelianVariety.piHomMulEquiv`), multiplicatively for the pointwise
-group laws.
+group laws. This is the multiplicative analogue of Mathlib's biproduct API for preadditive
+categories (`CategoryTheory.Limits.biproduct.ι`, `CategoryTheory.Limits.biproduct.total`,
+`CategoryTheory.Limits.biproduct.hom_ext'` and `CategoryTheory.Limits.biproduct.matrixEquiv`),
+with sums replaced by products for the pointwise group law.
 
 Powers of an abelian variety appear, for example, in the theorem of the cube and in the theory of
 duality and polarizations, none of which is formalized here. No external formalization is

@@ -19,7 +19,9 @@ from the inclusions `AbelianVariety.piι` of the factors.
 For a finite type `ι`, an endomorphism of the power `∏ᶜ fun _ : ι ↦ A` is in particular given by
 its matrix of components `A → A`. The entry `(i, j)` is the component from the `j`-th factor to
 the `i`-th one. This identifies the endomorphism ring of the power with the ring of `ι × ι`
-matrices over `End A` (`AbelianVariety.endPiRingEquivMatrix`). Composition becomes matrix
+matrices over `End A` (`AbelianVariety.endPiRingEquivMatrix`); the statement and its indexing
+convention follow Mathlib's `endVecRingEquivMatrixEnd` for endomorphisms of `ι → M` for a module
+`M`. Composition becomes matrix
 multiplication because multiplication in `End A` is composition in the order of
 `Function.comp`. Tensoring with `ℚ` gives the same description of the rational endomorphism
 algebra, `End0 (∏ᶜ fun _ : ι ↦ A) ≃ₐ[ℚ] Matrix ι ι (End0 A)`
