@@ -272,6 +272,14 @@ theorem satisfies_congr [DecidableEq V] (h : ∀ v ∈ C.vars, τ v = τ' v) :
     Satisfies τ C ↔ Satisfies τ' C :=
   exists_congr fun l ↦ and_congr_right fun hl ↦ by rw [h l.1 (Clause.mem_vars_of_mem hl)]
 
+/-- Two assignments that both falsify a clause agree at each variable of the clause. -/
+theorem eq_of_mem_vars_of_not_satisfies [DecidableEq V] {v : V} (hv : v ∈ C.vars)
+    (h : ¬Satisfies τ C) (h' : ¬Satisfies τ' C) : τ v = τ' v := by
+  obtain ⟨b, hb⟩ := Clause.mem_vars.1 hv
+  have hτ : τ v ≠ b := fun hτ ↦ h (satisfies_of_mem hb hτ)
+  have hτ' : τ' v ≠ b := fun hτ' ↦ h' (satisfies_of_mem hb hτ')
+  exact (Bool.eq_not_of_ne hτ).trans (Bool.eq_not_of_ne hτ').symm
+
 /-! ### Models -/
 
 theorem models_iff : Models τ S ↔ ∀ C ∈ S, Satisfies τ C := Iff.rfl
