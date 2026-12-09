@@ -138,13 +138,16 @@ private lemma hasFDerivAt_cyclicSum {x y : ℂ} (hy₀ : y ≠ 0) (hy₁ : y ≠
     exact (mul_ne_zero hy₀ (sub_ne_zero.mpr hx₁)) this
   have n₅' : 1 - x * y ≠ 1 := fun h ↦ mul_ne_zero hx₀ hy₀ (by linear_combination -h)
   have key := cyclicSum_coeff_eq_zero hy₀ hy₁ hx₀ hx₁ hxy
-  have hd := (((((hasDerivAt_id' x).hasFDerivAt_blochWigner hx₀ hx₁).add
-    (hasFDerivAt_const (blochWigner y) x)).add (h₂.hasFDerivAt_blochWigner n₂ n₂')).add
-    (h₅.hasFDerivAt_blochWigner hxy n₅')).add (h₃.hasFDerivAt_blochWigner n₃ n₃')
+  have hd := ((((((hasDerivAt_id' x).hasFDerivAt.restrictScalars ℝ).blochWigner hx₀ hx₁).add
+    (hasFDerivAt_const (blochWigner y) x)).add
+    ((h₂.hasFDerivAt.restrictScalars ℝ).blochWigner n₂ n₂')).add
+    ((h₅.hasFDerivAt.restrictScalars ℝ).blochWigner hxy n₅')).add
+    ((h₃.hasFDerivAt.restrictScalars ℝ).blochWigner n₃ n₃')
   refine hd.congr_fderiv (ContinuousLinearMap.ext fun v ↦ ?_)
   have hv := congrArg Complex.im (congrArg (· * v) key)
-  simp only [add_mul, zero_mul, Complex.add_im, Complex.zero_im] at hv
-  simpa using hv
+  -- The chain rule puts `v` before each inner derivative; match the order in `key`.
+  simp at hv ⊢
+  linear_combination hv
 
 /-- For `y ∉ {0, 1}` the cyclic five-term sum vanishes at every `x` with `x y ≠ 1`. -/
 private lemma cyclicSum_eq_zero {x y : ℂ} (hy₀ : y ≠ 0) (hy₁ : y ≠ 1) (hxy : 1 - x * y ≠ 0) :
