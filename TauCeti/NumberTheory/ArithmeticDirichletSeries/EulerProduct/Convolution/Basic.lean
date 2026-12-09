@@ -99,7 +99,7 @@ open ArithmeticFunction in
 product with coefficients `∑_{N(I) = n} d_K(I)`, the norm coefficients of the ideal convolution
 `convolution 1 1`. The factors are written directly as power series for use in coefficient
 bounds. -/
-theorem ofReal_eulerProduct_zeta_sq (n : ℕ) :
+theorem ofReal_eulerProduct_ofPowerSeries_eq_normCoeff_convolution (n : ℕ) :
     ((eulerProduct fun P : HeightOneSpectrum (𝓞 K) ↦
       ofPowerSeries (Ideal.absNorm P.asIdeal) (PowerSeries.mk fun m ↦ (m + 1 : ℝ))) n : ℂ) =
         normCoeff K (convolution 1 1) n := by
@@ -113,7 +113,7 @@ theorem ofReal_eulerProduct_zeta_sq (n : ℕ) :
     rw [ofPowerSeries_apply_pow hq, PowerSeries.coeff_mk, localArithmeticFactor_convolution,
       localArithmeticFactor_one_mul_apply_pow rfl rfl]
     simp
-  · rw [ofPowerSeries_apply hq, Function.extend_apply' _ _ _ (by simpa using hm),
+  · rw [ofPowerSeries_apply_eq_zero_of_not_exists_pow_eq hq _ hm,
       localArithmeticFactor_apply_eq_zero_of_not_exists_pow_eq _ P hm]
     simp
 

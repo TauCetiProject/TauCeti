@@ -45,6 +45,12 @@ namespace ArithmeticFunction
 
 variable {ι : Type*}
 
+/-- A power-series arithmetic function vanishes away from powers of its base. -/
+theorem ofPowerSeries_apply_eq_zero_of_not_exists_pow_eq {R : Type*} [CommSemiring R]
+    {q n : ℕ} (hq : 1 < q) (f : PowerSeries R) (h : ¬ ∃ k, q ^ k = n) :
+    ofPowerSeries q f n = 0 := by
+  rw [ofPowerSeries_apply hq, Function.extend_apply' _ _ _ h, Pi.zero_apply]
+
 section Norm
 
 variable {R : Type*} [SeminormedCommRing R] [NormOneClass R]
@@ -143,7 +149,7 @@ theorem map_arithmeticFunction_eulerProduct_apply (φ : R →+* S)
   have h : eulerProduct g = F := eulerProduct_eq_of_eventually_prod_eq fun m ↦ by
     filter_upwards [hf m] with s hs
     rw [← φ.map_arithmeticFunction_prod_apply hfg, hs]
-    rfl
+    simp [F]
   exact (congrArg (fun F : ArithmeticFunction S ↦ F n) h).symm
 
 end RingHom

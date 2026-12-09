@@ -28,7 +28,9 @@ is the formal Euler product, over the height-one primes `𝔭` of `𝓞 K`, of t
 over `ℂ` as `(1 - α T)(1 - β T)` with `|α|, |β| ≤ √q`: at good reduction `α` and `β` are the
 complex-conjugate roots of `T² - a T + q`, and the Hasse bound `a² ≤ 4q` gives `|α| = |β| = √q`;
 at bad reduction the polynomial is `1 - T`, `1 + T` or `1`. The `m`-th coefficient of the inverse
-`1 / f(T)` is `∑_{i + j = m} αⁱ βʲ`, of modulus at most `(m + 1) q^{m/2}`.
+`1 / f(T)` is `∑_{i + j = m} αⁱ βʲ`, of modulus at most `(m + 1) q^{m/2}`. These local
+inputs are proved in `TauCeti.AlgebraicGeometry.EllipticCurve.LocalPolynomial` and
+`TauCeti.AlgebraicGeometry.EllipticCurve.LFunction.LocalBounds`.
 
 *Global bound.* The coefficient `(m + 1)` at `q^m` is that of the local factor of `ζ_K(s)²` at
 `𝔭`. Comparing Euler products factor by factor, with weight `√n`, gives
@@ -39,15 +41,13 @@ every Weierstrass equation, singular reductions having traces `0` and `±1`.
 
 ## Main results
 
-* `WeierstrassCurve.exists_map_localPolynomial_eq_mul`: the factorization of the local polynomial
-  with inverse roots of modulus at most `√q`.
-* `WeierstrassCurve.abs_coeff_localPowerSeries_le`: the local coefficient bound
-  `|c_m| ≤ (m + 1) q^{m/2}`.
-* `WeierstrassCurve.abs_LFunction_le`: `|a_n(W)| ≤ √n ∑_{N𝔞 = n} d_K(𝔞)`.
+* `WeierstrassCurve.abs_LFunction_apply_le`: `|a_n(W)| ≤ √n ∑_{N𝔞 = n} d_K(𝔞)`.
 * `WeierstrassCurve.LSeriesSummable_LFunction`: the `L`-series converges absolutely on
   `Re s > 3/2`.
 * `WeierstrassCurve.abscissaOfAbsConv_LFunction_le`: its abscissa of absolute convergence is at
   most `3/2`.
+* `WeierstrassCurve.abs_LFunction_apply_le_card_divisors_mul_sqrt`: over `ℚ`,
+  `|a_n(E)| ≤ d(n) √n`.
 
 ## References
 
@@ -70,7 +70,7 @@ open ArithmeticFunction IdealArithmeticFunction in
 /-- **The coefficient bound for the `L`-function of a Weierstrass curve over a number field**:
 `|a_n(W)| ≤ √n ∑_{N𝔞 = n} d_K(𝔞)`, where `𝔞` runs over the nonzero integral ideals of norm `n`
 and `d_K(𝔞)` is the number of integral ideal divisors of `𝔞` (`convolution 1 1`). -/
-theorem abs_LFunction_le (n : ℕ) :
+theorem abs_LFunction_apply_le (n : ℕ) :
     |(W.LFunction n : ℝ)| ≤ √n * ‖normCoeff K (convolution 1 1) n‖ := by
   have hcard (P : HeightOneSpectrum (𝓞 K)) :
       Nat.card (IsLocalRing.ResidueField (P.adicCompletionIntegers K)) =
@@ -90,7 +90,8 @@ theorem abs_LFunction_le (n : ℕ) :
     (tendsTo_eulerProduct_ofPowerSeries _ _ fun _ ↦
       WeierstrassCurve.constantCoeff_localPowerSeries _ _)
     (tendsTo_eulerProduct_ofPowerSeries _ _ fun _ ↦ by simp) n
-  rw [← ofReal_eulerProduct_zeta_sq, Complex.norm_real, Real.norm_eq_abs]
+  rw [← ofReal_eulerProduct_ofPowerSeries_eq_normCoeff_convolution,
+    Complex.norm_real, Real.norm_eq_abs]
   exact (Int.norm_eq_abs _ ▸ hbound).trans
     (mul_le_mul_of_nonneg_left (le_abs_self _) (Real.sqrt_nonneg _))
 
@@ -110,7 +111,7 @@ theorem LSeriesSummable_LFunction {s : ℂ} (hs : 3 / 2 < s.re) :
   rw [LSeries.norm_term_eq, LSeries.norm_term_eq, ite_eq_right hn, ite_eq_right hn,
     Complex.norm_intCast, Complex.sub_re, Complex.div_ofNat_re, Complex.one_re,
     Real.rpow_sub hn', div_div_eq_mul_div, ← Real.sqrt_eq_rpow, mul_comm _ √_]
-  exact div_le_div_of_nonneg_right (W.abs_LFunction_le n) (by positivity)
+  exact div_le_div_of_nonneg_right (W.abs_LFunction_apply_le n) (by positivity)
 
 /-- The abscissa of absolute convergence of the `L`-series of a Weierstrass curve over a number
 field is at most `3/2`. -/
@@ -120,11 +121,11 @@ theorem abscissaOfAbsConv_LFunction_le :
     W.LSeriesSummable_LFunction (by rw [Complex.ofReal_re]; exact_mod_cast hy)
 
 /-- **The coefficient bound over `ℚ`**: `|a_n(E)| ≤ d(n) √n`, where `d(n)` is the number of divisors
-of `n`. This is `abs_LFunction_le` over `ℚ`, where every positive integer is the norm of exactly one
-ideal. -/
-theorem abs_LFunction_le_card_divisors_mul_sqrt (E : WeierstrassCurve ℚ) (n : ℕ) :
+of `n`. This is `abs_LFunction_apply_le` over `ℚ`, where every positive integer is the norm of
+exactly one ideal. -/
+theorem abs_LFunction_apply_le_card_divisors_mul_sqrt (E : WeierstrassCurve ℚ) (n : ℕ) :
     |(E.LFunction n : ℝ)| ≤ n.divisors.card * √n := by
-  have h := E.abs_LFunction_le n
+  have h := E.abs_LFunction_apply_le n
   -- over `ℚ` the ideal counting function is `1` at every positive integer
   have hone (x : ℕ × ℕ) (hx : x ∈ n.divisorsAntidiagonal) :
       normCoeff ℚ 1 x.1 * normCoeff ℚ 1 x.2 = 1 := by

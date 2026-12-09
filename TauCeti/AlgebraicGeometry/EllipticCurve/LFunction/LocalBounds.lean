@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.LocalPolynomial
 import Mathlib.Analysis.Complex.Norm
+import TauCeti.NumberTheory.ArithmeticFunction.LFunction
 import TauCeti.RingTheory.PowerSeries.Geometric.Basic
 
 /-!
@@ -45,9 +46,8 @@ theorem abs_coeff_localPowerSeries_le (m : ℕ) :
       ((1 - PowerSeries.C α * PowerSeries.X) * (1 - PowerSeries.C β * PowerSeries.X)) = 1 := by
     have h := congrArg (PowerSeries.map (Int.castRingHom ℂ))
       (PowerSeries.invOfUnit_mul (W.localPolynomial R : PowerSeries ℤ) 1 ?_)
-    · rwa [map_mul, map_one, ← Polynomial.polynomial_map_coe, hf, Polynomial.coe_mul,
-        Polynomial.coe_sub, Polynomial.coe_sub, Polynomial.coe_one, Polynomial.coe_mul,
-        Polynomial.coe_mul, Polynomial.coe_C, Polynomial.coe_C, Polynomial.coe_X] at h
+    · rw [map_mul, map_one, ← Polynomial.polynomial_map_coe, hf] at h
+      simpa [localPowerSeries] using h
     · have h0 := congrArg (Polynomial.eval 0) hf
       simp only [eval_map, eval_mul, eval_sub, eval_one, eval_C, eval_X, mul_zero,
         sub_zero, mul_one, eval₂_at_zero, eq_intCast] at h0
@@ -84,13 +84,14 @@ theorem norm_localEulerFactor_le (n : ℕ) :
       Nat.cast_pow, mul_comm]
     have hs : √((Nat.card (IsLocalRing.ResidueField R) : ℝ) ^ m) =
         √(Nat.card (IsLocalRing.ResidueField R) : ℝ) ^ m := by
-      rw [← Real.sqrt_sq (pow_nonneg (Real.sqrt_nonneg _) m), ← pow_mul, mul_comm m, pow_mul,
-        Real.sq_sqrt (Nat.cast_nonneg _)]
+      simpa only [Real.sqrt_eq_rpow] using
+        (Real.rpow_pow_comm (Nat.cast_nonneg (Nat.card (IsLocalRing.ResidueField R)))
+          (1 / 2) m).symm
     rw [hs]
     exact_mod_cast W.abs_coeff_localPowerSeries_le R m
-  · rw [localEulerFactor, ArithmeticFunction.ofPowerSeries_apply hq,
-      ArithmeticFunction.ofPowerSeries_apply hq, Function.extend_apply' _ _ _ (by simpa using hn),
-      Function.extend_apply' _ _ _ (by simpa using hn)]
+  · rw [localEulerFactor,
+      ArithmeticFunction.ofPowerSeries_apply_eq_zero_of_not_exists_pow_eq hq _ hn,
+      ArithmeticFunction.ofPowerSeries_apply_eq_zero_of_not_exists_pow_eq hq _ hn]
     simp
 
 
