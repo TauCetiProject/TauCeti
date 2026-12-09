@@ -23,7 +23,10 @@ The form matrix also defines an alternating form in the function-space presentat
 `Seed.exchangeElement` is the finite sum of normalized monomials specified by the
 exchange polynomial. A nonzero extended column guarantees that this element is
 nonzero over any nontrivial scalar semiring. A zero column instead gives the scalar
-value of the exchange polynomial at one times the inverse coordinate monomial.
+value of the exchange polynomial at one times the inverse coordinate monomial. At unit
+parameter in a commutative ambient algebra, `Seed.exchangeElement_mul_coordinate` relates
+multiplying the exchange element by the coordinate at `row k` to Laurent evaluation of the
+formal exchange numerator.
 
 ## References
 
@@ -147,6 +150,14 @@ theorem exchangeElement_def (s : Seed c row u B) (k : K) :
           (s.chart.monomial (s.state.exchangeExponent k l) : B) :=
   (rfl)
 
+/-- A binary exchange is the sum of its two normalized endpoint monomials. -/
+theorem exchangeElement_of_binary (s : Seed c row u B) (k : K)
+    (hk : s.state.polynomial k = ExchangePolynomial.binary) :
+    s.exchangeElement k = (s.chart.monomial (s.state.exchangeExponent k 0) : B) +
+      (s.chart.monomial (s.state.exchangeExponent k 1) : B) := by
+  rw [exchangeElement_def]
+  simp [hk, Finset.sum_range_succ]
+
 /-- The exchange element is the evaluation of its formal based-torus sum. -/
 theorem exchangeElement_eq_eval (s : Seed c row u B) (k : K) :
     s.exchangeElement k = s.chart.eval
@@ -203,6 +214,15 @@ theorem map_state (s : Seed c row u B) (f : B →ₐ[R] C) (hf : Function.Inject
 theorem map_form (s : Seed c row u B) (f : B →ₐ[R] C) (hf : Function.Injective f) :
     (s.map f hf).form = s.form := (rfl)
 
+/-- Evaluating a polynomial in the transported seed applies the ambient map to its evaluation
+in the original seed. -/
+theorem eval_map (s : Seed c row u B) (f : B →ₐ[R] C) (hf : Function.Injective f)
+    (p : QuantumTorus R (I →₀ ℤ) u s.form) :
+    (s.map f hf).chart.eval ((s.map_form f hf).symm ▸ p) = f (s.chart.eval p) := by
+  -- The definition of the mapped seed keeps the form and takes the mapped based chart.
+  change (s.chart.map f hf).eval p = _
+  rw [BasedChart.eval_map, AlgHom.comp_apply]
+
 @[simp]
 theorem map_weights (s : Seed c row u B) (f : B →ₐ[R] C) (hf : Function.Injective f) :
     (s.map f hf).weights = s.weights := (rfl)
@@ -218,6 +238,15 @@ theorem map_monomial (s : Seed c row u B) (f : B →ₐ[R] C) (hf : Function.Inj
 theorem exchangeElement_map (s : Seed c row u B) (f : B →ₐ[R] C) (hf : Function.Injective f)
     (k : K) : (s.map f hf).exchangeElement k = f (s.exchangeElement k) := by
   simp [exchangeElement]
+
+/-- An injective ambient algebra map distinguishes seeds. -/
+theorem map_injective (f : B →ₐ[R] C) (hf : Function.Injective f) :
+    Function.Injective (fun s : Seed c row u B ↦ s.map f hf) := by
+  intro s t h
+  refine Seed.ext (by simpa using congrArg Seed.state h) (by simpa using congrArg Seed.form h)
+    fun a ↦ ?_
+  apply Units.map_injective (f := (f : B →* C)) hf
+  simpa only [map_monomial] using congrArg (fun v : Seed c row u C ↦ v.chart.monomial a) h
 
 @[simp]
 theorem map_id (s : Seed c row u B) : s.map (AlgHom.id R B) Function.injective_id = s := by
@@ -299,6 +328,45 @@ theorem mapCoefficients_mapCoefficients {𝕂'' : Type*} [CommMonoidWithZero �
     simp
 
 end Coefficients
+
+end Seed
+
+namespace Seed
+
+section CommSemiring
+
+variable {𝕂 R I K A : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Fintype I]
+  [DecidableEq I] {c : CoefficientSystem 𝕂 R} {row : K ↪ I} [CommSemiring A] [Algebra R A]
+
+/-- At unit parameter in a commutative ambient algebra, multiplying the exchange element in
+direction `k` by the coordinate at `row k` equals the Laurent evaluation of the formal exchange
+numerator at the remaining coordinates. -/
+theorem exchangeElement_mul_coordinate (s : Seed c row 1 A) (k : K) :
+    s.exchangeElement k * (s.chart.monomial (Finsupp.single (row k) 1) : A) =
+      LaurentRing.aeval
+        (fun i : {i : I // i ≠ row k} ↦ s.chart.monomial (Finsupp.single i.val 1))
+        (s.state.exchangeNumerator c k) := by
+  -- Identify the chart map with Laurent evaluation at the seed coordinates via
+  -- `BasedChart.untwistedEquiv` and `LaurentRing.aeval_unique`.
+  let f := (BasedChart.untwistedEquiv (fun _ _ ↦ one_zpow _) s.chart).val
+  have hf : f = LaurentRing.aeval (fun i ↦ s.chart.monomial (Finsupp.single i 1)) :=
+    LaurentRing.aeval_unique _ _ fun i ↦ by simp [f, LaurentRing.X_def]
+  have hex : s.exchangeElement k =
+      f (LaurentRing.rename Subtype.val (s.state.exchangeNumerator c k) *
+        ((LaurentRing.unitX (R := R) (row k))⁻¹).val) := by
+    rw [ExchangeData.rename_exchangeNumerator_mul_inv_unitX, map_sum, s.exchangeElement_def]
+    simp [f]
+  have hx : f ((LaurentRing.unitX (R := R) (row k)).val) =
+      (s.chart.monomial (Finsupp.single (row k) 1) : A) := by
+    simp [hf, LaurentRing.val_unitX]
+  -- Cancel `(unitX (row k))⁻¹` against `unitX (row k)` inside `f`, then evaluate via `hf`.
+  have hcancel : s.exchangeElement k * (s.chart.monomial (Finsupp.single (row k) 1) : A) =
+      f (LaurentRing.rename Subtype.val (s.state.exchangeNumerator c k)) := by
+    rw [hex, ← hx, ← map_mul]
+    simp only [mul_assoc, Units.inv_mul, mul_one]
+  simp only [hcancel, hf, LaurentRing.aeval_rename, Function.comp_def]
+
+end CommSemiring
 
 end Seed
 
