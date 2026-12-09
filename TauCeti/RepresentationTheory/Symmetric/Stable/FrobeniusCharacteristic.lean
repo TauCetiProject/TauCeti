@@ -306,18 +306,18 @@ theorem stableFrobeniusCharacteristic_eq_sum_stableMsymm (f : ClassFunction ℂ 
               (Representation.ofMulAction ℂ (Perm (Fin n)) (Perm (Fin n) ⧸ youngSubgroup ν))) f •
           stableMsymm ℂ ν := by
   refine stableSymmetricSubmodule_ext fun d => Subtype.ext ?_
-  -- the power-sum product over the cycle type of `π` has the fixed-tabloid counts of `π` as its
-  -- monomial coordinates
+  -- the power-sum product over the cycle type of `π` expands in the monomial symmetric polynomials
+  -- with the fixed-tabloid counts of `π` as weights
   have hpsum (π : Perm (Fin n)) : psumPart (Fin d) ℂ π.partition = ∑ ν : n.Partition,
       (Nat.card (MulAction.fixedBy (Perm (Fin n) ⧸ youngSubgroup ν) π) : ℂ) •
         msymm (Fin d) ℂ ν := by
     have hπ := ((partitionEquivConjClasses n).apply_symm_apply (ConjClasses.mk π)).symm
     rw [← psumPart_eq_psumPart_partition ℂ hπ, psumPart_eq_sum_card_fixedPoints_smul_msymm ℂ hπ]
     refine Finset.sum_congr rfl fun ν _ => ?_
-    -- `MulAction.fixedBy _ π`, coerced to a type, unfolds to the subtype of the expansion, which is
-    -- stated with a classical decidable equality on the alphabet
-    congr 1
-    congr!
+    -- the expansion counts the tabloids `q` with `π • q = q`, the members of `fixedBy _ π`
+    rw [Nat.card_congr (Equiv.subtypeEquivRight fun q => MulAction.mem_fixedBy (m := π) (a := q))]
+    -- the expansion is stated with a classical decidable equality on the alphabet
+    exact congrArg (_ • @msymm (Fin d) ℂ _ _ · _ ν) (Subsingleton.elim _ _)
   -- and the pairing with `ψ^ν` averages `f` against the same counts
   have hpair (ν : n.Partition) :
       ClassFunction.characterPairing
