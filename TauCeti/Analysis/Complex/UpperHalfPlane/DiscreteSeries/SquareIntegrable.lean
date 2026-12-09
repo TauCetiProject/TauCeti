@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.UpperHalfPlane.DiscreteSeries
 public import TauCeti.Analysis.Complex.HolomorphicFunctions.Bergman.Kernel
 public import TauCeti.MeasureTheory.Measure.Haar.Matrix.SpecialLinearTwo
+import TauCeti.Analysis.Complex.UpperHalfPlane.DiscreteSeries.Continuous
 import TauCeti.MeasureTheory.Group.Lattice.SpecialLinearTwo.Basic
 
 /-!
@@ -22,8 +23,10 @@ stabilizer of `i`), the matrix coefficient `g ↦ ⟪K_i, π_n(g) u⟫` is squar
 `∫ |⟪K_i, π_n(g) u⟫|² dg = ‖u‖²`
 
 for every `u ∈ A²_n` (`TauCeti.eLpNorm_inner_discreteSeriesKernelI`). So the matrix
-coefficients of `π_n` against `K_i` are square integrable, and the coefficient map
-`u ↦ ⟪K_i, π_n(·) u⟫` is an isometry into `L²`. For `n ≤ 1` the space `A²_n` is zero, so the
+coefficients of `π_n` against `K_i` are square integrable
+(`TauCeti.memLp_inner_discreteSeriesKernelI`, using the strong continuity of `π_n`), and the
+coefficient map `u ↦ ⟪K_i, π_n(·) u⟫` is a linear isometry of `A²_n` into `L²(SL(2, ℝ))`
+(`TauCeti.discreteSeriesKernelICoeff`). For `n ≤ 1` the space `A²_n` is zero, so the
 statement is empty there; nonvanishing of `A²_n` and irreducibility of `π_n` for `n ≥ 2`, and
 square integrability of the general coefficients `⟪v, π_n(·) u⟫`, are not proved here.
 
@@ -37,10 +40,16 @@ turns `π_n(g⁻¹)` into `π_n(g)`.
 
 ## Main results
 
+* `TauCeti.inner_discreteSeriesKernelI_holomorphicDiscreteSeries`: the matrix coefficients of `K_i`
+  are `⟪K_i, π_n(g) x⟫ = j(g⁻¹, i) ^ (-n) x(g⁻¹ • i)`.
+* `TauCeti.discreteSeriesKernelI_eq_zero_iff`: `K_i = 0` if and only if `K(i, i) = 0`.
 * `TauCeti.lintegral_enorm_discreteSeriesFun_inv_I_sq`: for `f` continuous on `ℍ`,
   `∫ |(π_n(g⁻¹) f)(i)|² dg = ∫ |f|² y ^ (n - 2) dx dy`.
 * `TauCeti.lintegral_enorm_inner_discreteSeriesKernelI_sq` and
   `TauCeti.eLpNorm_inner_discreteSeriesKernelI`: `‖⟪K_i, π_n(·) u⟫‖_{L²} = ‖u‖`.
+* `TauCeti.memLp_inner_discreteSeriesKernelI`: `⟪K_i, π_n(·) u⟫ ∈ L²(SL(2, ℝ))`.
+* `TauCeti.discreteSeriesKernelICoeff n : A²_n →ₗᵢ[ℂ] L²(SL(2, ℝ))`, the coefficient map
+  `u ↦ ⟪K_i, π_n(·) u⟫`.
 
 ## References
 
@@ -96,6 +105,21 @@ theorem inner_discreteSeriesKernelI (u : discreteSeriesSpace n) :
     ⟪discreteSeriesKernelI n, u⟫_ℂ = WeightedBergmanSpace.representative u Complex.I :=
   WeightedBergmanSpace.kerFun_one_inner _ u
 
+/-- `K_i` vanishes exactly when its value at `i` does. -/
+theorem discreteSeriesKernelI_eq_zero_iff :
+    discreteSeriesKernelI n = 0 ↔
+      WeightedBergmanSpace.representative (discreteSeriesKernelI n) Complex.I = 0 := by
+  rw [← inner_self_eq_zero (𝕜 := ℂ), inner_discreteSeriesKernelI]
+
+/-- The matrix coefficients of `K_i` are `⟪K_i, π_n(g) x⟫ = j(g⁻¹, i) ^ (-n) x(g⁻¹ • i)`. -/
+theorem inner_discreteSeriesKernelI_holomorphicDiscreteSeries (g : SL(2, ℝ))
+    (x : discreteSeriesSpace n) :
+    ⟪discreteSeriesKernelI n, holomorphicDiscreteSeries n g x⟫_ℂ =
+      (UpperHalfPlane.denom (mapGL ℝ g⁻¹) Complex.I ^ n)⁻¹ *
+        WeightedBergmanSpace.representative x (g⁻¹ • UpperHalfPlane.I : UpperHalfPlane) := by
+  rw [inner_discreteSeriesKernelI]
+  exact representative_holomorphicDiscreteSeries g x UpperHalfPlane.I
+
 /-- **Square integrability of the `K_i` matrix coefficients**, integral form: for the kernel
 vector `K_i` of the point `i`, `∫ |⟪K_i, π_n(g) u⟫|² dg = ∫ |u|² y ^ (n - 2) dx dy`. -/
 theorem lintegral_enorm_inner_discreteSeriesKernelI_sq (u : discreteSeriesSpace n) :
@@ -107,32 +131,12 @@ theorem lintegral_enorm_inner_discreteSeriesKernelI_sq (u : discreteSeriesSpace 
       ⟪discreteSeriesKernelI n, holomorphicDiscreteSeries n g u⟫_ℂ =
         discreteSeriesFun n g (WeightedBergmanSpace.representative u)
           (UpperHalfPlane.I : ℂ) := by
-    rw [inner_discreteSeriesKernelI, discreteSeriesFun_coe]
-    exact representative_holomorphicDiscreteSeries g u UpperHalfPlane.I
+    rw [inner_discreteSeriesKernelI_holomorphicDiscreteSeries, discreteSeriesFun_coe,
+      UpperHalfPlane.coe_I]
   simp_rw [hrep]
   rw [← lintegral_inv_eq_self]
   exact lintegral_enorm_discreteSeriesFun_inv_I_sq
     (WeightedBergmanSpace.differentiableOn_representative_upperHalfPlane u).continuousOn
-
-/-- The matrix coefficient `g ↦ ⟪K_i, π_n(g) u⟫ = j(g⁻¹, i) ^ (-n) u(g⁻¹ • i)` is continuous. -/
-private theorem continuous_inner_discreteSeriesKernelI (u : discreteSeriesSpace n) :
-    Continuous fun g : SL(2, ℝ) ↦
-      ⟪discreteSeriesKernelI n,
-        holomorphicDiscreteSeries n g u⟫_ℂ := by
-  simp_rw [inner_discreteSeriesKernelI]
-  have h (g : SL(2, ℝ)) := representative_holomorphicDiscreteSeries (n := n) g u UpperHalfPlane.I
-  simp only [UpperHalfPlane.coe_I] at h
-  simp_rw [h]
-  have hdenom : Continuous fun g : SL(2, ℝ) ↦ UpperHalfPlane.denom (mapGL ℝ g⁻¹) Complex.I := by
-    simp only [UpperHalfPlane.denom, mapGL_coe_matrix]
-    fun_prop
-  have hsmul : Continuous fun g : SL(2, ℝ) ↦ g⁻¹ • UpperHalfPlane.I :=
-    continuous_inv.smul continuous_const
-  refine ((hdenom.pow n).inv₀ fun g ↦ pow_ne_zero n ?_).mul ?_
-  · simpa using UpperHalfPlane.denom_ne_zero (mapGL ℝ g⁻¹) UpperHalfPlane.I
-  exact (WeightedBergmanSpace.differentiableOn_representative_upperHalfPlane u).continuousOn
-    |>.comp_continuous (UpperHalfPlane.continuous_coe.comp hsmul)
-      fun g ↦ (g⁻¹ • UpperHalfPlane.I).im_pos
 
 /-- **Square integrability of the `K_i` matrix coefficients**: for the kernel vector `K_i` of the
 point `i`, the matrix coefficient `g ↦ ⟪K_i, π_n(g) u⟫` has `L²` norm `‖u‖` for the Haar measure of
@@ -144,13 +148,44 @@ theorem eLpNorm_inner_discreteSeriesKernelI (u : discreteSeriesSpace n) :
         ⟪discreteSeriesKernelI n, holomorphicDiscreteSeries n g u⟫_ℂ) 2
       volume = ENNReal.ofReal ‖u‖ := by
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top
-    (continuous_inner_discreteSeriesKernelI u).aestronglyMeasurable]
+    (continuous_inner_holomorphicDiscreteSeries _ u).aestronglyMeasurable]
   simp only [ENNReal.toReal_ofNat, ENNReal.rpow_two]
   rw [lintegral_enorm_inner_discreteSeriesKernelI_sq,
-    ← WeightedBergmanSpace.eLpNorm_representative,
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top
-      (aestronglyMeasurable_upperHalfPlaneWeightedMeasure
-        (WeightedBergmanSpace.differentiableOn_representative_upperHalfPlane u).continuousOn)]
-  simp only [ENNReal.toReal_ofNat, ENNReal.rpow_two]
+    WeightedBergmanSpace.lintegral_enorm_representative_sq, ENNReal.ofReal_pow (norm_nonneg u),
+    ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
+  norm_num
+
+/-- **Square integrability of the `K_i` matrix coefficients**, `MemLp` form: the matrix
+coefficient `g ↦ ⟪K_i, π_n(g) u⟫` lies in `L²(SL(2, ℝ))`. -/
+theorem memLp_inner_discreteSeriesKernelI (u : discreteSeriesSpace n) :
+    MemLp (fun g : SL(2, ℝ) ↦ ⟪discreteSeriesKernelI n, holomorphicDiscreteSeries n g u⟫_ℂ) 2
+      volume :=
+  memLp_iff.2 (by
+    rw [eLpNorm_inner_discreteSeriesKernelI]
+    exact ENNReal.ofReal_lt_top)
+
+/-- **The coefficient map** `u ↦ ⟪K_i, π_n(·) u⟫` of the kernel vector `K_i`, as a linear isometry
+of `A²_n` into `L²(SL(2, ℝ))` for the Haar measure normalized as in
+`Matrix.SpecialLinearGroup.instMeasureSpaceSL2R`. -/
+def discreteSeriesKernelICoeff (n : ℕ) :
+    discreteSeriesSpace n →ₗᵢ[ℂ] Lp ℂ 2 (volume : Measure SL(2, ℝ)) where
+  toFun u := (memLp_inner_discreteSeriesKernelI u).toLp _
+  map_add' u v := by
+    simp only [map_add, inner_add_right]
+    exact MemLp.toLp_add (memLp_inner_discreteSeriesKernelI u)
+      (memLp_inner_discreteSeriesKernelI v)
+  map_smul' c u := by
+    convert MemLp.toLp_const_smul c (memLp_inner_discreteSeriesKernelI u) using 2
+    funext g
+    simp [inner_smul_right]
+  norm_map' u := by
+    rw [LinearMap.coe_mk, AddHom.coe_mk, Lp.norm_toLp, eLpNorm_inner_discreteSeriesKernelI,
+      ENNReal.toReal_ofReal (norm_nonneg u)]
+
+/-- `TauCeti.discreteSeriesKernelICoeff n u` is the class of `g ↦ ⟪K_i, π_n(g) u⟫`. -/
+theorem coeFn_discreteSeriesKernelICoeff (u : discreteSeriesSpace n) :
+    discreteSeriesKernelICoeff n u =ᵐ[volume]
+      fun g : SL(2, ℝ) ↦ ⟪discreteSeriesKernelI n, holomorphicDiscreteSeries n g u⟫_ℂ :=
+  MemLp.coeFn_toLp (memLp_inner_discreteSeriesKernelI u)
 
 end TauCeti

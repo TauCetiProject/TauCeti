@@ -180,8 +180,8 @@ instance : IsLocalization P.primeCompl (P.valuationSubringAtPrime L) :=
       (P.primeCompl_le_nonZeroDivisors_of_isFractionRing L) ↔ x ∈ P.valuationSubringAtPrime L := by
     rw [← ValuationSubring.mem_toSubring, valuationSubringAtPrime_toSubring]
     rfl
-  IsLocalization.isLocalization_of_algEquiv P.primeCompl <| AlgEquiv.ofRingEquiv
-    (f := { Equiv.subtypeEquivRight hmem with
+  IsLocalization.isLocalization_of_algEquiv P.primeCompl <| AlgEquiv.ofCommutes
+    (e := { Equiv.subtypeEquivRight hmem with
       map_mul' := fun _ _ ↦ rfl, map_add' := fun _ _ ↦ rfl }) fun _ ↦ rfl
 
 /-- `B_P` is centred at `P`. -/

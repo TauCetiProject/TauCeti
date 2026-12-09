@@ -71,10 +71,13 @@ theorem exists_basis_span_eq_of_isCompact_of_isOpen {L : Submodule Ô (ι → �
     refine le_antisymm (Submodule.map_comap_le f L) fun x hx ↦ ?_
     let y : ι → Ô := fun i ↦ ⟨x i * ↑u, hu ▸ hden _ (Set.mem_iUnion.2 ⟨i, x, hx, rfl⟩)⟩
     have hy : f y = x := funext fun i ↦ by
-      rw [hf, show (y i : 𝔸ᶠ[E]) = x i * ↑u from rfl, mul_left_comm, Units.inv_mul, mul_one]
+      rw [hf]
+      simp only [y, mul_left_comm (↑u⁻¹ : 𝔸ᶠ[E]), Units.inv_mul, mul_one]
     exact Submodule.mem_map.mpr ⟨y, Submodule.mem_comap.mpr (hy ▸ hx), hy⟩
   refine ⟨b, ?_⟩
   rw [← hsurj, ← hA, Matrix.range_mulVecLin, Submodule.map_span, ← Set.range_comp]
-  rw [show f ∘ A.col = b from funext hb]
+  congr 2
+  funext j
+  simp only [Function.comp_apply, hb]
 
 end NumberField.FiniteAdeleRing

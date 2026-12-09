@@ -199,25 +199,32 @@ theorem differentExponent_le_ord_two_mul_add {u v : F} (hu : algebraMap F F' u �
     (hv : algebraMap F F' v ∈ P'.integers) {z : F'} (hgen : F⟮z⟯ = ⊤)
     (hz : z ^ 2 + algebraMap F F' u * z - algebraMap F F' v = 0) :
     (differentExponent k F P' : ℤ) ≤ P'.ord (2 * z + algebraMap F F' u) := by
-  by_cases hne : 2 * z + algebraMap F F' u = 0
-  · rw [hne, P'.ord_zero]
-    exact_mod_cast (differentExponent_eq_zero_of_finrank_eq_one k F P'
-      (IntermediateField.finrank_eq_one_of_adjoin_eq_top_of_mem_bot hgen
-        (IntermediateField.mem_bot.mpr
-          (mem_range_algebraMap_of_isSeparable_of_sq_add_mul_sub_eq_zero_of_two_mul_add_eq_zero
-            (Algebra.IsSeparable.isSeparable F z) hz hne)))).le
-  have hψ : (X ^ 2 + C u * X - C v : F[X]).Monic := by monicity!
-  have hderiv : aeval z (derivative (X ^ 2 + C u * X - C v : F[X])) =
-      2 * z + algebraMap F F' u := by
-    simp only [derivative_sub, derivative_X_pow, derivative_C_mul_X, derivative_C, sub_zero,
+  let ψ : F[X] := X ^ 2 + C u * X - C v
+  have hψ : ψ.Monic := by dsimp only [ψ]; monicity!
+  have hψz : aeval z ψ = 0 := by simpa [ψ] using hz
+  have hderiv : aeval z (derivative ψ) = 2 * z + algebraMap F F' u := by
+    simp only [ψ, derivative_sub, derivative_X_pow, derivative_C_mul_X, derivative_C, sub_zero,
       map_add, map_mul, aeval_C, Nat.cast_ofNat, map_ofNat]
     norm_num
+  by_cases hne : 2 * z + algebraMap F F' u = 0
+  · rw [hne, P'.ord_zero]
+    have hdeg : ψ.natDegree ≤ 3 :=
+      (natDegree_sub_le _ _).trans <| max_le
+        ((natDegree_add_le _ _).trans <| max_le (by simp)
+          ((natDegree_mul_le (p := C u) (q := X)).trans (by simp)))
+        (by simp)
+    have hmem : z ∈ (algebraMap F F').range :=
+      (Algebra.IsSeparable.isSeparable F z).mem_range_algebraMap_of_aeval_derivative_eq_zero
+        hψ.ne_zero hdeg hψz (by rw [hderiv, hne])
+    exact_mod_cast (differentExponent_eq_zero_of_finrank_eq_one k F P'
+      (IntermediateField.finrank_eq_one_of_adjoin_eq_top_of_mem_bot hgen
+        (IntermediateField.mem_bot.mpr hmem))).le
   rw [← hderiv]
   refine differentExponent_le_ord_aeval_derivative k F hgen hψ (fun i ↦ ?_)
-    (by simpa using hz) (by rwa [hderiv])
+    hψz (by rwa [hderiv])
   rw [mem_integers_restrict_iff]
   rcases i with _ | _ | _ | i <;>
-    simp [coeff_X, coeff_C, coeff_X_pow, neg_mem_iff, hu, hv]
+    simp [ψ, coeff_X, coeff_C, coeff_X_pow, neg_mem_iff, hu, hv]
 
 end Place
 

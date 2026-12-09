@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Abelian.Injective.Basic
 public import Mathlib.CategoryTheory.Generator.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Linear
+public import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Restriction
 
 import Mathlib.Algebra.Category.ModuleCat.Abelian
 import Mathlib.Algebra.Category.ModuleCat.Colimits
@@ -17,6 +18,7 @@ import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 import Mathlib.CategoryTheory.Limits.Preserves.Opposites
 import Mathlib.CategoryTheory.Preadditive.Yoneda.Limits
 import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
+import TauCeti.CategoryTheory.Linear.LinearFunctor
 import TauCeti.CategoryTheory.Preadditive.Yoneda
 
 /-!
@@ -27,7 +29,8 @@ For an additive module `F` over an `R`-linear category, `ModCat.dual R E` takes 
 morphisms in the indexing category as well as natural transformations in `F`.
 The resulting functor is exact for injective `E` and faithful for a cogenerator
 `E`. The construction uses the module-valued lift and Mathlib's preadditive Yoneda
-functor.
+functor. Dualizing commutes with restriction along an `R`-linear functor `J : S ⥤ C`
+(`TauCeti.ModCat.dualRestrictIso`).
 
 Stenström, *Purity in functor categories*, J. Algebra 8 (1968), 352–361, Theorem 1,
 uses the corresponding pointwise dual over the integers in the tensor–Hom comparison.
@@ -109,6 +112,18 @@ theorem dual_map_app_apply {F G : ModCat.{w} C} (α : F ⟶ G) (X : Cᵒᵖᵒ�
     ConcreteCategory.comp_apply] using! ConcreteCategory.congr_hom
       (NatTrans.congr_app ((dualCompInclusionIso R E).hom.naturality α.op) X) g
 
+/-- Two additive maps into a value of the dual agree when the linear maps they produce agree on
+every element of the corresponding lifted value. -/
+theorem dual_obj_obj_hom_ext {F : ModCat.{w} C} {X : Cᵒᵖᵒᵖ} {A : AddCommGrpCat.{w}}
+    {f g : A ⟶ ((dual R E).obj (op F)).obj.obj X}
+    (h : ∀ (x : A) (y : F.moduleObj R X.unop),
+      (dualValueIso R E F X).hom (f x) y = (dualValueIso R E F X).hom (g x) y) : f = g := by
+  apply AddCommGrpCat.ext
+  intro x
+  apply (AddCommGrpCat.mono_iff_injective _).mp
+    (inferInstance : Mono (dualValueIso R E F X).hom)
+  exact ModuleCat.hom_ext (LinearMap.ext (h x))
+
 instance : (dual (C := C) R E).Additive := by
   have h : (Functor.opHom Cᵒᵖ (ModuleCat.{w} R)).Additive :=
     ⟨fun {F G} α β ↦ by
@@ -153,5 +168,23 @@ theorem isZero_dual_obj_iff (hE : IsCoseparator E) (F : ModCat.{w} C) :
     IsZero ((dual R E).obj (op F)) ↔ IsZero F := by
   have := dual_faithful (C := C) R E hE
   exact ⟨fun h ↦ ((dual R E).isZero_of_isZero_obj h).unop, fun h ↦ (dual R E).map_isZero h.op⟩
+
+section Restriction
+
+variable {R E} {S : Type*} [Category* S] [Preadditive S] [Linear R S] (J : S ⥤ C) [J.Additive]
+  [J.Linear R]
+
+variable (R E) in
+/-- The dual of a module restricted along an `R`-linear functor `J : S ⥤ C` is the restriction
+along `J.op` of its dual. -/
+noncomputable def dualRestrictIso (F : ModCat.{w} C) :
+    (dual R E).obj (op ((J.op.additiveWhiskeringLeft AddCommGrpCat.{w}).obj F)) ≅
+      (J.op.op.additiveWhiskeringLeft AddCommGrpCat.{w}).obj ((dual R E).obj (op F)) :=
+  ObjectProperty.isoMk _ (dualObjIso R E _ ≪≫
+    Functor.isoWhiskerRight
+      (NatIso.op (AdditiveFunctor.liftToModuleCatWhiskeringLeftIso R F J.op).symm) _ ≪≫
+        Functor.isoWhiskerLeft J.op.op (dualObjIso R E F).symm)
+
+end Restriction
 
 end TauCeti.ModCat

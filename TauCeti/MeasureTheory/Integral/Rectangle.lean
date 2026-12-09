@@ -18,8 +18,8 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.LinearAlgebra.Determinant.Prod
-import TauCeti.MeasureTheory.Measure.Haar.Prod
-import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
+import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # Integrals over closed rectangles in the plane
@@ -39,8 +39,8 @@ a doubly (twisted) periodic map are used.
 * `TauCeti.setIntegral_rect_eq_zero_of_hasDerivAt_fst`,
   `TauCeti.setIntegral_rect_eq_zero_of_hasDerivAt_snd`: a partial derivative of a function with
   equal values on the two opposite sides integrates to zero over the rectangle.
-* `TauCeti.eqOn_zero_of_setIntegral_rect_eq_zero`: a continuous nonnegative function with zero
-  integral over a nondegenerate rectangle vanishes on it.
+* `TauCeti.eqOn_zero_of_setIntegral_rect_eq_zero`: a function continuous and nonnegative on a
+  nondegenerate rectangle, with zero integral over it, vanishes on it.
 * `Continuous.integrableOn_Icc_prod_Icc`: a continuous function is integrable over every closed
   rectangle.
 * `TauCeti.setIntegral_Icc_prod_comp_fst`: a function of the first coordinate integrates over
@@ -49,6 +49,7 @@ a doubly (twisted) periodic map are used.
   the strip `[a₁, b₁] × I` has the same integral over every wider strip `[c, d] × I`.
 * `TauCeti.setIntegral_Icc_add_prod_eq`: the integral over a translated strip
   `[c + L, d + L] × I` is the integral of the translate `z ↦ f (z + (L, 0))` over `[c, d] × I`.
+* `TauCeti.preimage_prodMap_neg_id_Icc`: the reflection `(s, t) ↦ (-s, t)` of a rectangle.
 * `TauCeti.setIntegral_preimage_prodMap_neg_id`: the reflection `(s, t) ↦ (-s, t)` preserves
   integrals over arbitrary sets.
 * `TauCeti.setIntegral_Icc_neg_prod_eq`: the integral over a reflected strip `[-d, -c] × I` is
@@ -153,22 +154,22 @@ theorem setIntegral_rect_eq_zero_of_hasDerivAt_snd {Φ φ : ℝ × ℝ → E}
   rw [setIntegral_rect_eq_setIntegral_sub_of_hasDerivAt_snd hφ hΦ hab]
   simp [hper]
 
-/-- A continuous nonnegative function with zero integral over a nondegenerate rectangle
-`[a₁, b₁] × [a₂, b₂]` vanishes on it. -/
+/-- A function continuous and nonnegative on a nondegenerate rectangle `[a₁, b₁] × [a₂, b₂]`,
+with zero integral over it, vanishes on it. -/
 theorem eqOn_zero_of_setIntegral_rect_eq_zero {f : ℝ × ℝ → ℝ} (h₁ : a₁ < b₁) (h₂ : a₂ < b₂)
-    (hf : Continuous f) (hf0 : 0 ≤ f) (hint : ∫ z in Icc a₁ b₁ ×ˢ Icc a₂ b₂, f z = 0) :
-    EqOn f 0 (Icc a₁ b₁ ×ˢ Icc a₂ b₂) := by
+    (hf : ContinuousOn f (Icc a₁ b₁ ×ˢ Icc a₂ b₂)) (hf0 : ∀ z ∈ Icc a₁ b₁ ×ˢ Icc a₂ b₂, 0 ≤ f z)
+    (hint : ∫ z in Icc a₁ b₁ ×ˢ Icc a₂ b₂, f z = 0) : EqOn f 0 (Icc a₁ b₁ ×ˢ Icc a₂ b₂) := by
   have hR : IsCompact (Icc a₁ b₁ ×ˢ Icc a₂ b₂) := isCompact_Icc.prod isCompact_Icc
-  have hae := (setIntegral_eq_zero_iff_of_nonneg_ae (Filter.Eventually.of_forall hf0)
-    (hf.continuousOn.integrableOn_compact hR)).1 hint
+  have hae := (setIntegral_eq_zero_iff_of_nonneg_ae
+    (ae_restrict_of_forall_mem (measurableSet_Icc.prod measurableSet_Icc) hf0)
+    (hf.integrableOn_compact hR)).1 hint
+  have hsub : Ioo a₁ b₁ ×ˢ Ioo a₂ b₂ ⊆ Icc a₁ b₁ ×ˢ Icc a₂ b₂ :=
+    prod_mono Ioo_subset_Icc_self Ioo_subset_Icc_self
   have hU : EqOn f 0 (Ioo a₁ b₁ ×ˢ Ioo a₂ b₂) :=
-    Measure.eqOn_open_of_ae_eq (ae_restrict_of_ae_restrict_of_subset
-      (prod_mono Ioo_subset_Icc_self Ioo_subset_Icc_self) hae) (isOpen_Ioo.prod isOpen_Ioo)
-      hf.continuousOn continuousOn_const
-  have hcl : closure (Ioo a₁ b₁ ×ˢ Ioo a₂ b₂) = Icc a₁ b₁ ×ˢ Icc a₂ b₂ := by
-    rw [closure_prod_eq, closure_Ioo h₁.ne, closure_Ioo h₂.ne]
-  rw [← hcl]
-  exact hU.of_subset_closure hf.continuousOn continuousOn_const subset_closure subset_rfl
+    Measure.eqOn_open_of_ae_eq (ae_restrict_of_ae_restrict_of_subset hsub hae)
+      (isOpen_Ioo.prod isOpen_Ioo) (hf.mono hsub) continuousOn_const
+  exact hU.of_subset_closure hf continuousOn_const hsub (by
+    rw [closure_prod_eq, closure_Ioo h₁.ne, closure_Ioo h₂.ne])
 
 omit [NormedSpace ℝ E] in
 /-- A continuous function is integrable over every closed rectangle `[a₁, b₁] × [a₂, b₂]`. -/
@@ -216,13 +217,21 @@ private theorem preimage_neg_fst_Icc_prod (c d : ℝ) (I : Set ℝ) :
   simp only [mem_preimage, mem_prod, mem_Icc, Prod.map_fst, Prod.map_snd, id_eq]
   constructor <;> rintro ⟨⟨h, h'⟩, h''⟩ <;> exact ⟨⟨by linarith, by linarith⟩, h''⟩
 
+/-- The reflection `(s, t) ↦ (-s, t)` carries the rectangle with corners `(-b.1, a.2)` and
+`(-a.1, b.2)` onto the rectangle with corners `a` and `b`. -/
+theorem preimage_prodMap_neg_id_Icc (a b : ℝ × ℝ) :
+    Prod.map Neg.neg id ⁻¹' Icc a b = Icc (-b.1, a.2) (-a.1, b.2) := by
+  ext z
+  simp only [mem_preimage, mem_Icc, Prod.le_def, Prod.map_fst, Prod.map_snd, id_eq]
+  constructor <;> rintro ⟨⟨h₁, h₂⟩, h₃, h₄⟩ <;> exact ⟨⟨by linarith, h₂⟩, by linarith, h₄⟩
+
 /-- **Integrals under the reflection.** The reflection `(s, t) ↦ (-s, t)` preserves integrals:
 the integral of `f` over a set `K` is the integral of `f` composed with the reflection over the
 preimage of `K`. -/
 theorem setIntegral_preimage_prodMap_neg_id (f : ℝ × ℝ → E) (K : Set (ℝ × ℝ)) :
     ∫ z in Prod.map Neg.neg id ⁻¹' K, f (Prod.map Neg.neg id z) = ∫ z in K, f z := by
   rw [← LinearIsometryEquiv.coe_negFst ℝ]
-  exact LinearIsometryEquiv.measurePreserving_negFst.setIntegral_preimage_emb
+  exact (LinearIsometryEquiv.measurePreserving_negFst volume volume).setIntegral_preimage_emb
     (LinearIsometryEquiv.negFst ℝ ℝ ℝ).toHomeomorph.measurableEmbedding f K
 
 /-- **Integrals over a reflected strip.** The integral of `f` over the strip `[-d, -c] × I` is
@@ -467,7 +476,7 @@ theorem eq_zero_of_forall_setIntegral_rect_norm_sq_eq_zero {ξ : ℝ × ℝ → 
   rw [Pi.zero_apply, ← hst, ← norm_eq_zero, ← sq_eq_zero_iff]
   have hR : (0 : ℝ) < |s| + 1 := by positivity
   refine eqOn_zero_of_setIntegral_rect_eq_zero (by linarith) zero_lt_one (by fun_prop)
-    (fun z ↦ sq_nonneg ‖ξ z‖) (h _ hR) ⟨⟨?_, ?_⟩, ?_, ?_⟩
+    (fun z _ ↦ sq_nonneg ‖ξ z‖) (h _ hR) ⟨⟨?_, ?_⟩, ?_, ?_⟩
   · linarith [neg_abs_le s]
   · linarith [le_abs_self s]
   · exact sub_nonneg.2 (Int.floor_le t)

@@ -16,6 +16,7 @@ import TauCeti.Analysis.Fredholm.SemiFredholm
 import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
 import TauCeti.Geometry.Symplectic.Floer.Linearization.Pullback
 import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
+import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
 # The linearized Floer operator on the Sobolev space of a conformal metric
@@ -44,7 +45,9 @@ first two terms are bounded where `J` is, so the condition is that `C(z)` grows 
 `√ρ(z)` (`norm_floerConformalJetCoeff_le`): on a cylindrical end of `U`, where `ρ` is the conformal
 factor of the metric `ds² + dt²`, this says that the zeroth-order part of `D_u` in the end
 coordinates is bounded
-(`norm_floerConformalJetCoeff_le_of_norm_floerJetCoeff_comp_le`). The realization is
+(`norm_floerConformalJetCoeff_le_of_norm_floerJetCoeff_comp_le`). Conversely, an essentially
+bounded coefficient field bounds `J` along `u` at every point of an open set on which `J` is
+continuous along `u` (`exists_forall_norm_le_of_memLp_floerConformalJetCoeff`). The realization is
 `TauCeti.SymplecticForm.floerConformalSobolevOperator`, which agrees with `D_u` on test sections
 (`TauCeti.SymplecticForm.floerConformalSobolevOperator_toLp_jet_ae_eq`), so that its norm on the jet
 of a test section `ξ` is the `L²` norm of `D_u ξ`
@@ -98,7 +101,9 @@ Translating the data by `v` changes the coefficient field only through the point
 weight is read (`TauCeti.SymplecticForm.floerConformalJetCoeff_comp_add_right`), so at `w` with
 `w + v = z` it differs from the coefficient field at `z` by at most `|1 - √ρ(z) / √ρ(w)|` times
 the norm of the latter
-(`TauCeti.SymplecticForm.norm_floerConformalJetCoeff_sub_floerConformalJetCoeff_comp_add_le`).
+(`TauCeti.SymplecticForm.norm_floerConformalJetCoeff_sub_floerConformalJetCoeff_comp_add_le`); where
+that factor is at most `1`, the translated coefficient field is at most twice the original
+(`TauCeti.SymplecticForm.norm_floerConformalJetCoeff_comp_add_le_two_mul`).
 
 For a constant structure `J₀` and the zero perturbation the zeroth-order part vanishes, so along
 every map the coefficient field is that of the Cauchy–Riemann operator `∂s + J₀ ∂t`
@@ -148,6 +153,15 @@ theorem floerConformalJetCoeff_def (ω : SymplecticForm V) (ρ : ℝ × ℝ → 
       firstOrderJetCoeff (J z (u z)) ((√(ρ z))⁻¹ • ω.floerLinearizationCoeff J Ks Kt u z) :=
   (rfl)
 
+/-- For the flat weight `ρ = 1`, the coefficient field on conformal jets is the coefficient field
+`TauCeti.SymplecticForm.floerJetCoeff` of the linearized Floer operator on jets. -/
+@[simp]
+theorem floerConformalJetCoeff_one (ω : SymplecticForm V) (J : ℝ × ℝ → V → V →L[ℝ] V)
+    (Ks Kt : ℝ × ℝ → V → ℝ) :
+    ω.floerConformalJetCoeff (fun _ ↦ 1) J Ks Kt = ω.floerJetCoeff J Ks Kt := by
+  ext u z : 2
+  rw [floerConformalJetCoeff_def, floerJetCoeff_def, Real.sqrt_one, inv_one, one_smul]
+
 /-- The coefficient field of the linearized Floer operator on conformal jets, evaluated on a
 jet. -/
 theorem floerConformalJetCoeff_apply (ω : SymplecticForm V) (ρ : ℝ × ℝ → ℝ)
@@ -165,6 +179,14 @@ theorem floerConformalJetCoeff_congr_data (ω : SymplecticForm V) (ρ : ℝ × �
     ω.floerConformalJetCoeff ρ J Ks Kt u z = ω.floerConformalJetCoeff ρ J' Ks' Kt' u z := by
   rw [floerConformalJetCoeff_def, floerConformalJetCoeff_def,
     ω.floerLinearizationCoeff_congr_data u hJ hKs hKt, hJ]
+
+/-- The coefficient field on conformal jets at `z` depends on the weight only through its value
+at `z`. -/
+theorem floerConformalJetCoeff_congr_weight (ω : SymplecticForm V) {ρ ρ' : ℝ × ℝ → ℝ}
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) {z : ℝ × ℝ}
+    (hρ : ρ z = ρ' z) :
+    ω.floerConformalJetCoeff ρ J Ks Kt u z = ω.floerConformalJetCoeff ρ' J Ks Kt u z := by
+  rw [floerConformalJetCoeff_def, floerConformalJetCoeff_def, hρ]
 
 /-- The coefficient field on conformal jets of the translate by `v` of Floer data is that of the
 data at the translated point, with the weight still read at the original point. -/
@@ -199,6 +221,22 @@ theorem norm_floerConformalJetCoeff_sub_floerConformalJetCoeff_comp_add_le
     _ = |1 - √(ρ z) / √(ρ w)| * ‖k • L‖ := by rw [hkk, norm_smul, Real.norm_eq_abs, inv_div_inv]
     _ ≤ _ := mul_le_mul_of_nonneg_left (norm_le_norm_firstOrderJetCoeff_right _ _) (abs_nonneg _)
 
+/-- **Translating the data at most doubles the coefficient field** where the weights barely
+differ: if `w + v = z` and `|1 - √ρ(z) / √ρ(w)| ≤ 1`, the coefficient field on conformal jets at
+`w` of the data translated by `v` is at most twice that of the data at `z`. -/
+theorem norm_floerConformalJetCoeff_comp_add_le_two_mul (ω : SymplecticForm V) (ρ : ℝ × ℝ → ℝ)
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) {v z w : ℝ × ℝ}
+    (hwz : w + v = z) (hρz : 0 < √(ρ z)) (hr : |1 - √(ρ z) / √(ρ w)| ≤ 1) :
+    ‖ω.floerConformalJetCoeff ρ (fun z ↦ J (z + v)) (fun z ↦ Ks (z + v)) (fun z ↦ Kt (z + v))
+        (fun z ↦ u (z + v)) w‖ ≤ 2 * ‖ω.floerConformalJetCoeff ρ J Ks Kt u z‖ := by
+  have h := (ω.norm_floerConformalJetCoeff_sub_floerConformalJetCoeff_comp_add_le ρ J Ks Kt u
+    hwz hρz).trans (mul_le_of_le_one_left (norm_nonneg _) hr)
+  have h' := norm_le_norm_add_norm_sub' (ω.floerConformalJetCoeff ρ (fun z ↦ J (z + v))
+    (fun z ↦ Ks (z + v)) (fun z ↦ Kt (z + v)) (fun z ↦ u (z + v)) w)
+    (ω.floerConformalJetCoeff ρ J Ks Kt u z)
+  rw [norm_sub_rev] at h'
+  linarith
+
 /-- The coefficient field on conformal jets at `z` only depends on the germ of the map at `z`. -/
 theorem floerConformalJetCoeff_congr_of_eventuallyEq (ω : SymplecticForm V) (ρ : ℝ × ℝ → ℝ)
     (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) {u u' : ℝ × ℝ → V} {z : ℝ × ℝ}
@@ -206,6 +244,16 @@ theorem floerConformalJetCoeff_congr_of_eventuallyEq (ω : SymplecticForm V) (ρ
     ω.floerConformalJetCoeff ρ J Ks Kt u z = ω.floerConformalJetCoeff ρ J Ks Kt u' z := by
   rw [floerConformalJetCoeff_def, floerConformalJetCoeff_def,
     ω.floerLinearizationCoeff_congr_of_eventuallyEq J Ks Kt h, h.eq_of_nhds]
+
+/-- The coefficient field on conformal jets at `y` of data read through a map `f`, along a map `u`,
+only depends on the value of `f` at `y` and the germ of `u` at `y`. -/
+theorem floerConformalJetCoeff_comp_congr_of_eventuallyEq (ω : SymplecticForm V) (ρ : ℝ × ℝ → ℝ)
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) {f g : ℝ × ℝ → ℝ × ℝ}
+    {u u' : ℝ × ℝ → V} {y : ℝ × ℝ} (hf : f y = g y) (hu : u =ᶠ[𝓝 y] u') :
+    ω.floerConformalJetCoeff ρ (fun z ↦ J (f z)) (fun z ↦ Ks (f z)) (fun z ↦ Kt (f z)) u y =
+      ω.floerConformalJetCoeff ρ (fun z ↦ J (g z)) (fun z ↦ Ks (g z)) (fun z ↦ Kt (g z)) u' y := by
+  rw [ω.floerConformalJetCoeff_congr_of_eventuallyEq ρ _ _ _ hu]
+  exact ω.floerConformalJetCoeff_congr_data ρ _ (congrArg J hf) (congrArg Ks hf) (congrArg Kt hf)
 
 /-- **Moving the map is moving the data.** The coefficient field on conformal jets at `z` along the
 map `u + d` is that along `u` of the data read at the moved target point `y + d(z)`, with `K_t`
@@ -303,6 +351,23 @@ theorem norm_floerConformalJetCoeff_le_of_norm_floerJetCoeff_comp_le (ω : Sympl
         have h1 : 1 + ‖J (φ ζ) (u (φ ζ))‖ ≤ 1 + B := by linarith
         gcongr 1 + B + κ * ?_
         exact hC.trans (mul_le_mul h1 hCe (norm_nonneg _) (by linarith))
+
+/-- **`J` is bounded along `u` when the coefficients are.** On an open set `U` on which `J` is
+continuous along `u`, an essentially bounded coefficient field of `D_u` on conformal jets bounds
+`‖J(z, u z)‖` at every point of `U`: `J(z, u z)` is the leading coefficient of `D_u`. -/
+theorem exists_forall_norm_le_of_memLp_floerConformalJetCoeff (ω : SymplecticForm V)
+    {U : Set (ℝ × ℝ)} (hU : IsOpen U) {ρ : ℝ × ℝ → ℝ} {J : ℝ × ℝ → V → V →L[ℝ] V}
+    {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V} (hJ : ContinuousOn (fun z ↦ J z (u z)) U)
+    (hM : MemLp (ω.floerConformalJetCoeff ρ J Ks Kt u) ∞ (volume.restrict U)) :
+    ∃ B, ∀ z ∈ U, ‖J z (u z)‖ ≤ B := by
+  set B := (eLpNorm (ω.floerConformalJetCoeff ρ J Ks Kt u) ∞ (volume.restrict U)).toReal
+  -- Almost everywhere on `U`, the leading coefficient is bounded by the essential supremum.
+  have hae : ∀ᵐ z ∂volume.restrict U, ‖J z (u z)‖ ≤ B := by
+    filter_upwards [ae_le_lpNorm_exponent_top hM] with z hz
+    refine (norm_le_norm_firstOrderJetCoeff_left _
+      ((√(ρ z))⁻¹ • ω.floerLinearizationCoeff J Ks Kt u z)).trans ?_
+    rwa [← floerConformalJetCoeff_def]
+  exact ⟨B, ContinuousOn.le_of_ae_le hU hJ.norm continuousOn_const hae⟩
 
 /-- **The coefficient field on conformal jets in a holomorphic chart of an end.** Let `ψ` be
 holomorphic at `ζ` with Jacobian `r²`, `r > 0`, and let the pulled-back perturbation `ψ^*K` at `ζ`

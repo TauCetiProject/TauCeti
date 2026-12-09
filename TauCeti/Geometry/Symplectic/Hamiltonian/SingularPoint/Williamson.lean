@@ -26,7 +26,8 @@ the type of the point as the type of this family
 * every nondegenerate point has a Williamson type
   (`TauCeti.SymplecticForm.IsNondegeneratePoint.exists_hasWilliamsonTypeAt`), and a point with a
   type is nondegenerate (`TauCeti.SymplecticForm.HasWilliamsonTypeAt.isNondegeneratePoint`);
-* the type is unique (`TauCeti.SymplecticForm.HasWilliamsonTypeAt.unique`);
+* the type is unique (`TauCeti.SymplecticForm.HasWilliamsonTypeAt.unique`), and depends only on
+  the germ of `F` at `x` (`TauCeti.SymplecticForm.HasWilliamsonTypeAt.congr_of_eventuallyEq`);
 * if the functions `ℓ ∘ F` Poisson-commute at `x`, `dim E = 2 n` and `dF_x` has rank `r`, then
   `k_e + k_h + 2 k_f = n - r`
   (`TauCeti.SymplecticForm.HasWilliamsonTypeAt.two_mul_add_add_add_finrank_range_eq_finrank`);
@@ -41,7 +42,9 @@ the type of the point as the type of this family
   of the family of Hessians of the functions `ℓ ∘ F` on `E`
   (`TauCeti.SymplecticForm.hasWilliamsonTypeAt_iff_of_fderiv_eq_zero`), with
   `k_e + k_h + 2 k_f = n`
-  (`TauCeti.SymplecticForm.HasWilliamsonTypeAt.two_mul_add_add_eq_finrank_of_fderiv_eq_zero`);
+  (`TauCeti.SymplecticForm.HasWilliamsonTypeAt.two_mul_add_add_eq_finrank_of_fderiv_eq_zero`); for
+  a quadratic form `Q`, it is the type of the line of `Q`
+  (`TauCeti.SymplecticForm.hasWilliamsonTypeAt_quadraticForm_iff`);
 * the type does not depend on the choice of symplectic coordinates on the source either: if
   `φ : E' → E` is `C²` at `y` and its differential there is a linear symplectomorphism, for
   instance a canonical transformation, then `y` has type `(k_e, k_h, k_f)` for `F ∘ φ` exactly when
@@ -81,6 +84,7 @@ public section
 noncomputable section
 
 open Module
+open scoped Topology
 
 namespace TauCeti.SymplecticForm
 
@@ -235,6 +239,16 @@ theorem hasWilliamsonTypeAt_iff_of_fderiv_eq_zero (h0 : fderiv ℝ F x = 0) :
   exact ⟨fun ⟨hx, ht⟩ ↦ ⟨hnd.1 hx, (key hx).1 ht⟩,
     fun ⟨hx, ht⟩ ↦ ⟨hnd.2 hx, (key (hnd.2 hx)).2 ht⟩⟩
 
+/-- **Quadratic forms.** A critical point `x` of a quadratic form `Q` has Williamson type
+`(kₑ, kₕ, k_f)` for `Q` exactly when the line of `Q` is a nondegenerate family of this type. -/
+theorem hasWilliamsonTypeAt_quadraticForm_iff {Q : QuadraticForm ℝ E} (h : fderiv ℝ Q x = 0) :
+    ω.HasWilliamsonTypeAt Q x kₑ kₕ k_f ↔ ω.IsNondegenerateQuadraticFamily (fun _ : Unit ↦ Q) ∧
+      ω.HasWilliamsonType (fun _ : Unit ↦ Q) kₑ kₕ k_f := by
+  rw [hasWilliamsonTypeAt_iff_of_fderiv_eq_zero h,
+    ← isNondegeneratePoint_iff_isNondegenerateRankZeroPoint h,
+    isNondegeneratePoint_quadraticForm_iff h,
+    hasWilliamsonType_iff_of_span_eq (span_range_hessianQuadraticForm_comp_quadraticForm Q x)]
+
 /-- **The Williamson type of a critical point fills the dimension.** At a critical point of
 Williamson type `(kₑ, kₕ, k_f)` on a space of dimension `2 n`, `kₑ + kₕ + 2 k_f = n`. -/
 theorem HasWilliamsonTypeAt.two_mul_add_add_eq_finrank_of_fderiv_eq_zero
@@ -266,6 +280,18 @@ theorem hasWilliamsonTypeAt_iff_of_fderiv_eq {T : E →L[ℝ] G} (hT : fderiv �
   exact ⟨fun ⟨h, ht⟩ ↦ ⟨h.contDiffAt,
       ⟨h.polar_hessianQuadraticForm_eq_zero, h.isNondegenerateQuadraticFamily⟩, ht⟩,
     fun ⟨h₁, ⟨h₂, h₃⟩, ht⟩ ↦ ⟨⟨h₁, h₂, h₃⟩, ht⟩⟩
+
+/-- The Williamson type of a point depends only on the germ of the map at the point. -/
+theorem HasWilliamsonTypeAt.congr_of_eventuallyEq {F' : E → G}
+    (h : ω.HasWilliamsonTypeAt F x kₑ kₕ k_f) (hF : F =ᶠ[𝓝 x] F') :
+    ω.HasWilliamsonTypeAt F' x kₑ kₕ k_f := by
+  have hH : (fun ℓ : G →L[ℝ] ℝ ↦ hessianQuadraticForm (ℓ ∘ F) x) =
+      fun ℓ : G →L[ℝ] ℝ ↦ hessianQuadraticForm (ℓ ∘ F') x :=
+    funext fun ℓ ↦ hessianQuadraticForm_congr_of_eventuallyEq (hF.fun_comp ℓ)
+  obtain ⟨h₁, h₂⟩ := (hasWilliamsonTypeAt_iff_of_fderiv_eq rfl).1 h
+  rw [hH] at h₂
+  exact (hasWilliamsonTypeAt_iff_of_fderiv_eq hF.fderiv_eq.symm).2
+    ⟨h₁.congr_of_eventuallyEq hF.symm, h₂⟩
 
 /-- **Invariance of the Williamson type under reparametrization of the values.** Composing `F` with
 a `C²` map `g` whose differential `Dg` at `F x` has a continuous linear left inverse does not change

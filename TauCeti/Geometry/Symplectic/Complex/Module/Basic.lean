@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.AlmostComplex
 public import TauCeti.LinearAlgebra.Complex.Module
+public import TauCeti.LinearAlgebra.Complex.Realification
 public import Mathlib.Topology.Algebra.Monoid.Defs
 public import Mathlib.Topology.Algebra.ConstMulAction
 
@@ -51,6 +52,8 @@ structure induced from `ofComplexModule` recovers the original complex module st
   complex vector space.
 * `TauCeti.AlmostComplexStructure.span_image_fst_lt_mem_invtSubmodule`: for an adapted basis, the
   span of the first `i` adapted pairs is `J`-invariant.
+* `TauCeti.AlmostComplexStructure.complexRealFrame`: the real frame `(u₀, J u₀, u₁, J u₁, …)` of a
+  family `u`, the real family underlying `u` in the induced complex vector space.
 -/
 
 public section
@@ -200,6 +203,123 @@ theorem span_image_fst_lt_mem_invtSubmodule (J : AlmostComplexStructure V) {n : 
     simpa [this] using hbS 0
 
 end Basis
+
+/-! ### Complex frames -/
+
+section Frame
+
+variable [AddCommGroup V] [Module ℝ V] (J : AlmostComplexStructure V) {r : ℕ}
+
+/-- The **complex frame** `(u₀, J u₀, u₁, J u₁, …)` of `2r` vectors attached to a family `u` of
+`r` vectors, in the order of `TauCeti.complexRealIndexEquiv`
+(`TauCeti.AlmostComplexStructure.complexRealFrame_complexRealIndexEquiv`). It is the real family
+underlying `u` in the complex vector space induced by `J`
+(`TauCeti.AlmostComplexStructure.complexRealFrame_eq_complexToRealFamily`), so when `u` is a basis
+of that complex vector space it is an adapted real basis of `J`. -/
+def complexRealFrame (u : Fin r → V) : Fin (2 * r) → V :=
+  fun k ↦ (fun p : Fin r × Fin 2 ↦ ![u p.1, J (u p.1)] p.2)
+    (finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 r) k))
+
+/-- The frame of `u` is the family `(i, 0) ↦ u i`, `(i, 1) ↦ J (u i)` on `Fin r × Fin 2`,
+evaluated at `finProdFinEquiv.symm` of the index cast to `Fin (r * 2)`. -/
+theorem complexRealFrame_def (u : Fin r → V) :
+    J.complexRealFrame u = fun k ↦ (fun p : Fin r × Fin 2 ↦ ![u p.1, J (u p.1)] p.2)
+      (finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 r) k)) :=
+  (rfl)
+
+/-- The frame of `u` is the family `(i, 0) ↦ u i`, `(i, 1) ↦ J (u i)` on `Fin r × Fin 2`,
+reindexed by `Fin (2 * r)` through `finProdFinEquiv`. -/
+theorem complexRealFrame_eq_comp (u : Fin r → V) :
+    J.complexRealFrame u = (fun p : Fin r × Fin 2 ↦ ![u p.1, J (u p.1)] p.2) ∘
+      (finCongr (Nat.mul_comm 2 r)).trans finProdFinEquiv.symm := by
+  funext k
+  simp [complexRealFrame, finCongr_apply]
+
+/-- The even-indexed vectors of the frame of `u` are the vectors of `u`. -/
+@[simp]
+theorem complexRealFrame_apply_two_mul (u : Fin r → V) (i : Fin r) :
+    J.complexRealFrame u ⟨2 * i, by omega⟩ = u i := by
+  have h : finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 r) ⟨2 * i, by omega⟩) = (i, 0) := by
+    rw [Equiv.symm_apply_eq]
+    ext
+    simp [mul_comm]
+  simp only [complexRealFrame, h, Matrix.cons_val_zero]
+
+/-- The odd-indexed vectors of the frame of `u` are their images under `J`. -/
+@[simp]
+theorem complexRealFrame_apply_two_mul_add_one (u : Fin r → V) (i : Fin r) :
+    J.complexRealFrame u ⟨2 * i + 1, by omega⟩ = J (u i) := by
+  have h : finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 r) ⟨2 * i + 1, by omega⟩) = (i, 1) := by
+    rw [Equiv.symm_apply_eq]
+    ext
+    simp [mul_comm, add_comm]
+  simp only [complexRealFrame, h, Matrix.cons_val_one, Matrix.cons_val_zero]
+
+/-- The frame of `u` lies in a submodule containing every `u i` and every `J (u i)`. -/
+theorem complexRealFrame_apply_mem {S : Submodule ℝ V} {u : Fin r → V}
+    (h : ∀ i, u i ∈ S ∧ J (u i) ∈ S) (k : Fin (2 * r)) : J.complexRealFrame u k ∈ S := by
+  simp only [complexRealFrame_def]
+  obtain ⟨i, j⟩ := finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 r) k)
+  fin_cases j
+  exacts [(h i).1, (h i).2]
+
+/-- The entries of the frame of `u` in the order of `TauCeti.complexRealIndexEquiv`: position
+`2 * i` holds `u i` and position `2 * i + 1` holds `J (u i)`. -/
+@[simp]
+theorem complexRealFrame_complexRealIndexEquiv (u : Fin r → V) (i : Fin r) (k : Fin 2) :
+    J.complexRealFrame u (complexRealIndexEquiv r (i, k)) = ![u i, J (u i)] k := by
+  have h : finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 r) (complexRealIndexEquiv r (i, k))) =
+      (i, k) := by
+    rw [Equiv.symm_apply_eq]
+    exact Fin.ext (by simp [Nat.add_comm, Nat.mul_comm])
+  simp only [complexRealFrame_def, h]
+
+/-- The frame of `u` is the real family underlying `u` in the complex vector space induced by
+`J`. -/
+theorem complexRealFrame_eq_complexToRealFamily (u : Fin r → V) :
+    letI := J.complexModule
+    J.complexRealFrame u = complexToRealFamily u := by
+  let := J.complexModule
+  funext j
+  obtain ⟨⟨i, k⟩, rfl⟩ := (complexRealIndexEquiv r).surjective j
+  rw [complexRealFrame_complexRealIndexEquiv, complexToRealFamily_complexRealIndexEquiv]
+  fin_cases k <;> simp [Complex.coe_basisOneI, J.complexModule_I_smul]
+
+/-- The frame of `x, u₀, …, u_(r-1)` is `x, J x` followed by the frame of `u`. -/
+theorem complexRealFrame_cons (x : V) (u : Fin r → V) :
+    J.complexRealFrame (Fin.cons x u : Fin (r + 1) → V) =
+      (Fin.cons x (Fin.cons (J x) (J.complexRealFrame u)) : Fin (2 * r + 1 + 1) → V) ∘
+        Fin.cast (by omega) := by
+  funext j
+  obtain ⟨⟨i, k⟩, rfl⟩ := (complexRealIndexEquiv (r + 1)).surjective j
+  rw [complexRealFrame_complexRealIndexEquiv, Function.comp_apply]
+  induction i using Fin.cases with
+  | zero =>
+    obtain rfl | rfl : k = 0 ∨ k = 1 := by fin_cases k <;> simp
+    · have h : Fin.cast (by omega) (complexRealIndexEquiv (r + 1) (0, 0)) =
+          (0 : Fin (2 * r + 1 + 1)) := Fin.ext (by simp)
+      rw [h]
+      simp
+    · have h : Fin.cast (by omega) (complexRealIndexEquiv (r + 1) (0, 1)) =
+          (0 : Fin (2 * r + 1)).succ := Fin.ext (by simp)
+      rw [h]
+      simp
+  | succ i =>
+    have h : Fin.cast (by omega) (complexRealIndexEquiv (r + 1) (i.succ, k)) =
+        (complexRealIndexEquiv r (i, k)).succ.succ := Fin.ext (by simp; omega)
+    simp only [h, Fin.cons_succ, complexRealFrame_complexRealIndexEquiv]
+
+/-- The frame of a family in a `J`-stable subspace `L`, for the restriction of `J` to `L`, is the
+frame of the family in `V`. -/
+@[simp]
+theorem coe_complexRealFrame_restrict (L : Submodule ℝ V) (hL : ∀ x ∈ L, J x ∈ L) (u : Fin r → L)
+    (j : Fin (2 * r)) :
+    ((J.restrict L hL).complexRealFrame u j : V) = J.complexRealFrame (fun i ↦ (u i : V)) j := by
+  obtain ⟨⟨i, k⟩, rfl⟩ := (complexRealIndexEquiv r).surjective j
+  rw [complexRealFrame_complexRealIndexEquiv, complexRealFrame_complexRealIndexEquiv]
+  fin_cases k <;> simp
+
+end Frame
 
 end AlmostComplexStructure
 

@@ -56,7 +56,7 @@ theorem torusBoltzmannMeasure_one_one_singleton (t : Fin 3 → ℝ) (k : Fin 3) 
       ENNReal.ofReal (t k / (t 0 + t 1 + t 2)) := by
   rw [torusBoltzmannMeasure_singleton _ (by
       rw [mem_torusTilingConfigurations, setOf_frozen]
-      exact isTorusTiling_edgesOfDir k),
+      exact isTorusTiling_edgesOfDir 1 1 k),
     torusTilingWeight_one_one_frozen, torusPartitionFunction_one_one]
 
 /-- For positive type weights the `1 × 1` torus Boltzmann measure is a translation-invariant

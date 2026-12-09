@@ -40,4 +40,13 @@ theorem homologyEulerChar_eq_of_iso [∀ i, K.HasHomology i] [∀ i, L.HasHomolo
     K.homologyEulerChar = L.homologyEulerChar :=
   finsum_congr fun i => by rw [(homologyMapIso e i).toLinearEquiv.finrank_eq]
 
+/-- When the homology finrank is zero off one degree, only that degree contributes to the
+homology Euler characteristic. -/
+theorem homologyEulerChar_eq_of_finrank_eq_zero (K : HomologicalComplex (ModuleCat.{v} R) c)
+    [∀ i, K.HasHomology i] (j : ι) (h : ∀ i, i ≠ j → Module.finrank R (K.homology i) = 0) :
+    K.homologyEulerChar = (c.χ j : ℤ) * Module.finrank R (K.homology j) := by
+  rw [homologyEulerChar, GradedObject.eulerChar, finsum_eq_single _ j]
+  intro i hi
+  rw [h i hi, Nat.cast_zero, mul_zero]
+
 end HomologicalComplex

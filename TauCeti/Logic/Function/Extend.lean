@@ -32,6 +32,8 @@ along `f` is surjective.
 
 ## Main results
 
+* `Function.extend_apply_of_mem_range`: on the range of any map, extension evaluates the
+  original function at the preimage chosen by `Function.invFun`.
 * `Function.extend_natCast_of_neg`: the extension of `a` along `ℕ → ℤ` with fallback `e` takes
   the value `e n` at every negative integer `n`.
 * `Function.Injective.extend_comp_extend`: extension along a composite `f₂₃ ∘ f₁₂` is the iterated
@@ -54,6 +56,16 @@ along `f` is surjective.
 public section
 
 namespace Function
+
+/-- On the range of `e`, the extension `Function.extend e f g` is `f` composed with the chosen
+preimage `Function.invFun e`: both are defined through `Classical.choose` of the same existence
+statement `∃ a, e a = j`. -/
+theorem extend_apply_of_mem_range {α : Sort*} {β : Type*} {γ : Sort*} [Nonempty α]
+    (e : α → β) (f : α → γ) (g : β → γ) {j : β} (h : j ∈ Set.range e) :
+    Function.extend e f g j = f (Function.invFun e j) := by
+  classical
+  have h' : ∃ a, e a = j := Set.mem_range.1 h
+  simp [Function.extend_def, Function.invFun, h']
 
 /-- The extension of a function on `ℕ` along the cast to `ℤ` agrees with the fallback at
 negative integers. -/

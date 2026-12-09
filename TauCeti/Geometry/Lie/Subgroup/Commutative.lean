@@ -181,7 +181,7 @@ theorem Ad_inv_mem_of_forall_Ad_mem {K : Subgroup G} {g : G}
       (q := (lieSubalgebraOfSubgroup (I := I) K).toSubmodule) h)
     (fun Y Z hYZ ↦ Subtype.ext <| (Ad (I := I) g).injective (congrArg Subtype.val hYZ)) ⟨X, hX⟩
   have hYX : Ad (I := I) g Y = X := congrArg Subtype.val hY
-  rw [← hYX, Ad_inv, LieEquiv.symm_apply_apply]
+  rw [← hYX, map_inv, LieEquiv.coe_inv, LieEquiv.symm_apply_apply]
   exact Y.property
 
 /-- An element normalizes a closed preconnected subgroup `K` exactly when its adjoint action maps

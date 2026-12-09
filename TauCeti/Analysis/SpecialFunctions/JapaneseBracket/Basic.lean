@@ -9,13 +9,13 @@ public import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 public import Mathlib.NumberTheory.Harmonic.Defs
-import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.MeasureTheory.Group.Integral
+import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.Normed.Module.Ball
@@ -52,6 +52,8 @@ partial logarithmic series, and bounds its distance to the logarithm by a harmon
 
 * `TauCeti.integrable_rpow_neg_sq_add_norm_sq`: the rescaled bracket
   `x ↦ (c ^ 2 + ‖x‖ ^ 2) ^ (-r / 2)`, `c ≠ 0`, is integrable for every additive Haar measure.
+* `TauCeti.integrable_one_add_norm_sq_rpow_sub`: the weight `x ↦ (1 + ‖x‖ ^ 2) ^ ((m - N) / 2)`
+  is integrable when `m + d < N`, for every additive Haar measure.
 * `TauCeti.integrable_add_norm_rpow_neg`, `TauCeti.integral_add_norm_rpow_neg`: integrability
   and rescaling of the shifted power `x ↦ (T + ‖x‖) ^ (-q)`, for every additive Haar measure.
 * `TauCeti.norm_integral_le_max_mul_rpow_sub_mul_integral`: on a space of dimension `d < q`, an
@@ -112,6 +114,16 @@ theorem integrable_rpow_neg_sq_add_norm_sq (μ : Measure V) [μ.IsAddHaarMeasure
   beta_reduce
   rw [← Real.mul_rpow (by positivity) (by positivity), norm_smul, mul_pow, norm_inv,
     Real.norm_eq_abs, inv_pow, sq_abs, mul_add, mul_one, mul_inv_cancel_left₀ hc2]
+
+/-- The weight `x ↦ (1 + ‖x‖ ^ 2) ^ ((m - N) / 2)` is integrable on a finite-dimensional real
+normed space of dimension `d` when `m + d < N`, for every additive Haar measure. This is Mathlib's
+`integrable_rpow_neg_one_add_norm_sq` with the exponent `r = N - m`. -/
+theorem integrable_one_add_norm_sq_rpow_sub (μ : Measure V) [μ.IsAddHaarMeasure] (m N : ℝ)
+    (hNm : m + finrank ℝ V < N) :
+    Integrable (fun x : V ↦ (1 + ‖x‖ ^ 2) ^ ((m - N) / 2)) μ := by
+  have hr : (finrank ℝ V : ℝ) < N - m := by linarith
+  simpa only [show -(N - m) / 2 = (m - N) / 2 by ring] using
+    integrable_rpow_neg_one_add_norm_sq (μ := μ) hr
 
 /-- The shifted power `x ↦ (T + ‖x‖) ^ (-q)` with `T > 0` is integrable on a finite-dimensional
 real normed space of dimension `d < q`, for every additive Haar measure. For `T = 1` this is
@@ -303,13 +315,8 @@ theorem integrable_norm_rpow_mul_rpow_neg_one_add_norm_sq (μ : Measure V) [μ.I
     (show (finrank ℝ V : ℝ) < r - p by linarith)
   refine hmajorant.mono' (by fun_prop) (.of_forall fun x ↦ ?_)
   have hA : 0 < 1 + ‖x‖ ^ 2 := by positivity
-  -- Bound `‖x‖ ^ p = (‖x‖ ^ 2) ^ (p / 2)` by `(1 + ‖x‖ ^ 2) ^ (p / 2)`.
   have hpow : ‖x‖ ^ p ≤ (1 + ‖x‖ ^ 2) ^ (p / 2) := by
-    have hsq : ‖x‖ ^ p = (‖x‖ ^ 2) ^ (p / 2) := by
-      rw [← Real.rpow_two, ← Real.rpow_mul (norm_nonneg x), mul_div_cancel₀ p two_ne_zero]
-    rw [hsq]
-    gcongr
-    linarith
+    simpa only [abs_norm] using Real.abs_rpow_le_one_add_sq_rpow ‖x‖ hp
   have hexp : p / 2 + -r / 2 = -(r - p) / 2 := by ring
   rw [Real.norm_of_nonneg (by positivity)]
   calc
@@ -626,44 +633,28 @@ theorem setIntegral_ball_norm_sub_rpow_mul_div_add_norm_sub_sq_pow
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hm
   simp only [Nat.add_sub_cancel]
   set F : ℝ → ℝ := fun r ↦ r ^ p * (2 * t / (t ^ 2 + r ^ 2)) ^ (m + 1) with hF
-  -- Translate the centre to the origin and pass to polar coordinates.
-  have hind : (ball (0 : V) R).indicator (fun y ↦ F ‖y‖) = fun y ↦ (Iio R).indicator F ‖y‖ := by
-    ext y
-    by_cases hy : ‖y‖ < R
-    · rw [indicator_of_mem (mem_ball_zero_iff.2 hy), indicator_of_mem (mem_Iio.2 hy)]
-    · rw [indicator_of_notMem (mt mem_ball_zero_iff.1 hy), indicator_of_notMem (mt mem_Iio.1 hy)]
   rcases Nat.eq_zero_or_pos (finrank ℝ V) with hn | hn
   · -- On the zero space the weight `‖x - b‖ ^ p` vanishes identically.
     have : Subsingleton V := finrank_zero_iff.1 hn
     have hp0 : p ≠ 0 := by rw [hn] at hp; push_cast at hp; linarith
     simp [Subsingleton.elim _ (0 : V), Real.zero_rpow hp0, hn]
   have : Nontrivial V := Module.nontrivial_of_finrank_pos (R := ℝ) hn
+  -- Translate the centre to the origin and pass to polar coordinates.
   rw [setIntegral_ball_eq_setIntegral_ball_zero_add]
   simp only [add_sub_cancel_right]
-  rw [← integral_indicator measurableSet_ball, hind,
-    integral_fun_norm_addHaar μ ((Iio R).indicator F)]
+  refine (setIntegral_ball_fun_norm_addHaar (μ := μ) F R).trans ?_
   -- The radial integral is an integral over `(0, R)` of an explicit rational function.
   set G : ℝ → ℝ := fun r ↦ r ^ (2 * m + 1) * (2 * t / (t ^ 2 + r ^ 2)) ^ (m + 1) with hG
-  have hrad : ∫ r in Ioi (0 : ℝ), r ^ (finrank ℝ V - 1) • (Iio R).indicator F r =
-      ∫ r in (0)..R, G r := by
-    have heq : EqOn (fun r ↦ r ^ (finrank ℝ V - 1) • (Iio R).indicator F r)
-        ((Ioo 0 R).indicator G) (Ioi 0) := by
-      intro r (hr : 0 < r)
-      dsimp only
-      by_cases hrR : r < R
-      · rw [indicator_of_mem (mem_Iio.2 hrR),
-          indicator_of_mem (show r ∈ Ioo 0 R from ⟨hr, hrR⟩), smul_eq_mul, hF, hG]
-        simp only
-        rw [← mul_assoc, ← Real.rpow_natCast r (finrank ℝ V - 1), ← Real.rpow_add hr,
-          ← Real.rpow_natCast r (2 * m + 1)]
-        congr 3
-        push_cast [Nat.cast_sub hn] at hp ⊢
-        linarith
-      · rw [indicator_of_notMem (mt mem_Iio.1 hrR),
-          indicator_of_notMem (show r ∉ Ioo 0 R from fun h ↦ hrR h.2), smul_zero]
-    rw [setIntegral_congr_fun measurableSet_Ioi heq, setIntegral_indicator measurableSet_Ioo,
-      inter_eq_right.mpr Ioo_subset_Ioi_self, intervalIntegral.integral_of_le hR,
-      integral_Ioc_eq_integral_Ioo]
+  have hrad : ∫ r in Ioo 0 R, r ^ (finrank ℝ V - 1) • F r = ∫ r in (0)..R, G r := by
+    rw [intervalIntegral.integral_of_le hR, integral_Ioc_eq_integral_Ioo]
+    refine setIntegral_congr_fun measurableSet_Ioo fun r hr ↦ ?_
+    rw [smul_eq_mul, hF, hG]
+    simp only
+    rw [← mul_assoc, ← Real.rpow_natCast r (finrank ℝ V - 1), ← Real.rpow_add hr.1,
+      ← Real.rpow_natCast r (2 * m + 1)]
+    congr 3
+    push_cast [Nat.cast_sub hn] at hp ⊢
+    linarith
   rw [hrad, hG, integral_pow_mul_div_add_sq_pow]
   simp only [nsmul_eq_mul, smul_eq_mul]
   ring

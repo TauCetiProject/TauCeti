@@ -5,9 +5,11 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Equiv
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Free
 public import Mathlib.FieldTheory.Galois.Basic
 import TauCeti.Algebra.TensorProduct.Galois
+public import Mathlib.FieldTheory.Galois.IsGaloisGroup
 
 /-!
 # Descent of Hopf ideals
@@ -22,10 +24,14 @@ ideal over the original field. The coefficient Hopf ideal for the one-element ba
 descent. This applies to an algebraic extension of an algebraically closed field and allows
 geometric subgroup conditions to be checked over that field itself.
 
-Along a Galois extension `L / k`, possibly infinite, a Hopf ideal of `L ⊗[k] H` descends exactly
-when it is stable under the action of `Gal(L / k)` on the scalar factor. The descended Hopf ideal is
-unique, consists of the elements `h` with `1 ⊗ h` in the given ideal, and is the coefficient Hopf
-ideal in any basis of `L`. Galois descent of subspaces supplies the underlying ideal, and the
+Let `L / k` be a field extension whose automorphism group `Gal(L / k)` has fixed field `k`
+(`Algebra.IsInvariant k L Gal(L/k)`): a Galois extension, possibly infinite, or for instance an
+algebraically closed field over a perfect subfield, which may be transcendental
+(`TauCeti.IsAlgClosed.isGaloisGroup`). A Hopf ideal of `L ⊗[k] H` descends exactly when it is
+Galois-stable, that is, stable under the action of `Gal(L / k)` on the scalar factor. The descended
+Hopf ideal is unique, consists of the elements `h` with `1 ⊗ h` in the given ideal, and is the
+coefficient Hopf ideal in any basis of `L`. Descent of subspaces along `L / k`
+(`Submodule.baseChange_comap_eq_of_forall_map_mem`) supplies the underlying ideal, and the
 coefficient Hopf ideal supplies the Hopf structure without rechecking it. This is the descent step
 for closed subgroups characterized geometrically, such as the unipotent radical, over a perfect
 field, whose algebraic closure is Galois.
@@ -38,7 +44,7 @@ field, whose algebraic closure is Galois.
   ideal is the base change of its coefficient Hopf ideal.
 * `Module.Basis.mem_coefficientHopfIdeal_iff_of_forall_map_mem`: that coefficient Hopf ideal
   consists of the elements `h` with `1 ⊗ h` in the Galois-stable Hopf ideal.
-* `TauCeti.CommHopfAlgCat.existsUnique_baseChangeHopfIdeal_eq_iff`: along a Galois extension, the
+* `TauCeti.CommHopfAlgCat.existsUnique_baseChangeHopfIdeal_eq_iff`: along such an extension, the
   base-changed Hopf ideals are exactly the Galois-stable ones, each descending uniquely.
 
 ## References
@@ -88,11 +94,12 @@ end Surjective
 
 section Galois
 
-variable {k : Type u} {L : Type w} [Field k] [Field L] [Algebra k L] [IsGalois k L]
+variable {k : Type u} {L : Type w} [Field k] [Field L] [Algebra k L]
+variable [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
 variable {H : _root_.CommHopfAlgCat.{v} k}
 
-/-- For a Galois-stable Hopf ideal `I` of `L ⊗[k] H`, every coefficient `c` of an element of `I`,
-in a basis of `L`, satisfies `1 ⊗ c ∈ I`. -/
+/-- For a Hopf ideal `I` of `L ⊗[k] H` stable under the automorphisms of `L / k`, every
+coefficient `c` of an element of `I`, in a basis of `L`, satisfies `1 ⊗ c ∈ I`. -/
 private theorem one_tmul_equivFinsuppOfBasisLeft_mem {κ : Type*} [DecidableEq κ]
     (b : Module.Basis κ k L) (I : HopfIdeal L (baseChange (K := L) H))
     (hI : ∀ σ : L ≃ₐ[k] L, ∀ x ∈ I, TensorProduct.map σ.toLinearMap LinearMap.id x ∈ I)
@@ -108,9 +115,10 @@ private theorem one_tmul_equivFinsuppOfBasisLeft_mem {κ : Type*} [DecidableEq �
   have hy := b.equivFinsuppOfBasisLeft_lTensor_apply p.subtype y j
   exact HopfIdeal.mem_toIdeal.mp (hy ▸ (TensorProduct.equivFinsuppOfBasisLeft b y j).property)
 
-/-- **Galois descent of Hopf ideals.** Along a Galois extension `L / k`, a Hopf ideal of
-`L ⊗[k] H` stable under the scalar-factor Galois action is the base change of its coefficient Hopf
-ideal in any basis of `L`. -/
+/-- **Descent of Hopf ideals.** Along a field extension `L / k` whose automorphism group has fixed
+field `k`, for instance a Galois extension, a Hopf ideal of `L ⊗[k] H` stable under the
+scalar-factor action of the automorphisms is the base change of its coefficient Hopf ideal in any
+basis of `L`. -/
 theorem _root_.Module.Basis.baseChangeHopfIdeal_coefficientHopfIdeal_of_forall_map_mem
     {κ : Type*} [DecidableEq κ] (b : Module.Basis κ k L)
     (I : HopfIdeal L (baseChange (K := L) H))
@@ -122,7 +130,8 @@ theorem _root_.Module.Basis.baseChangeHopfIdeal_coefficientHopfIdeal_of_forall_m
   intro z hz j
   exact HopfIdeal.mem_toIdeal.mpr (one_tmul_equivFinsuppOfBasisLeft_mem b I hI hz j)
 
-/-- The Hopf ideal descended from a Galois-stable Hopf ideal `I` of `L ⊗[k] H` consists of the
+/-- Along a field extension `L / k` whose automorphism group has fixed field `k`, the Hopf ideal
+descended from a Hopf ideal `I` of `L ⊗[k] H` stable under the automorphisms consists of the
 elements `h` of `H` with `1 ⊗ h ∈ I`. -/
 theorem _root_.Module.Basis.mem_coefficientHopfIdeal_iff_of_forall_map_mem
     {κ : Type*} [DecidableEq κ] (b : Module.Basis κ k L)
@@ -132,8 +141,9 @@ theorem _root_.Module.Basis.mem_coefficientHopfIdeal_iff_of_forall_map_mem
   conv_rhs => rw [← b.baseChangeHopfIdeal_coefficientHopfIdeal_of_forall_map_mem I hI,
     one_tmul_mem_baseChangeHopfIdeal_iff]
 
-/-- Along a Galois extension `L / k`, a Hopf ideal of `L ⊗[k] H` is the base change of a Hopf ideal
-of `H` exactly when it is fixed by the scalar-factor Galois transport `mapBaseChangeHopfIdeal`,
+/-- Along a field extension `L / k` whose automorphism group has fixed field `k`, for instance a
+Galois extension, a Hopf ideal of `L ⊗[k] H` is the base change of a Hopf ideal of `H` exactly when
+it is fixed by the scalar-factor transport `mapBaseChangeHopfIdeal` along every automorphism,
 and that Hopf ideal of `H` is then unique. Geometrically, a closed subgroup of the base-changed
 group is defined over `k` exactly when it is stable under `Gal(L / k)`. -/
 theorem existsUnique_baseChangeHopfIdeal_eq_iff (I : HopfIdeal L (baseChange (K := L) H)) :

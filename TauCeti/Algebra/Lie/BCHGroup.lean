@@ -166,6 +166,42 @@ theorem exp_lowerCentralQuotientι_bch (c : ℕ) (x y : L ⧸ LieModule.lowerCen
     (UniversalEnvelopingAlgebra.isNilpotent_mk_ι ℚ 𝔣 c _).map_exp]
   simp [f]
 
+open scoped Pointwise in
+open TauCeti.UniversalEnvelopingAlgebra in
+open _root_.UniversalEnvelopingAlgebra (ι lift lift_ι_apply) in
+/-- The associative exponential preserves BCH products if the representation kills all
+products of `c + 1` represented Lie elements.
+
+Adapted from `Mei/Algebra/Lie/BCH/Exp.lean` in
+[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
+`b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0). -/
+theorem _root_.LieHom.exp_map_bch [LieRing.IsNilpotent L]
+    {A : Type*} [Ring A] [Algebra ℚ A] (f : L →ₗ⁅ℚ⁆ A) {c : ℕ}
+    (hf : Set.range f ^ (c + 1) ⊆ {0}) (x y : L) :
+    IsNilpotent.exp (f (bch x y)) = IsNilpotent.exp (f x) * IsNilpotent.exp (f y) := by
+  let J := (HopfIdeal.augmentation ℚ (_root_.UniversalEnvelopingAlgebra ℚ L)).toIdeal
+  let ρ := lift ℚ f
+  have hι (v : L) : ρ (ι ℚ v) = f v := lift_ι_apply _ f v
+  have hrange : ρ '' Set.range (ι ℚ : L →ₗ⁅ℚ⁆ _) = Set.range f := by
+    rw [← Set.range_comp]
+    exact congrArg Set.range (funext hι)
+  have hker : J ^ (c + 1) ≤ RingHom.ker ρ.toRingHom := by
+    rw [augmentation_toIdeal_pow_eq_span_range_ι_pow, Ideal.span_le]
+    intro u hu
+    apply RingHom.mem_ker.mpr
+    apply Set.mem_singleton_iff.mp (hf _)
+    rw [← hrange, ← Set.image_pow ρ]
+    exact Set.mem_image_of_mem ρ hu
+  let q := Ideal.Quotient.liftₐ (J ^ (c + 1)) ρ (fun u hu => RingHom.mem_ker.mp (hker hu))
+  let p := LieIdeal.mkQ (LieModule.lowerCentralSeries ℚ L L c)
+  have hq (v : L) : q (lowerCentralQuotientι ℚ L c (p v)) = f v := by
+    simp only [p, LieIdeal.mkQ_apply, lowerCentralQuotientι_mk]
+    exact (Ideal.Quotient.liftₐ_apply _ _ _ _).trans (hι v)
+  have h := congrArg q (exp_lowerCentralQuotientι_bch L c (p x) (p y))
+  rw [← p.map_bch] at h
+  simpa only [map_mul, IsNilpotent.map_exp (isNilpotent_lowerCentralQuotientι ℚ L c _), hq]
+    using h
+
 end Enveloping
 
 section Laws
@@ -491,19 +527,37 @@ theorem _root_.LieSubalgebra.mem_bchSubgroup {K : LieSubalgebra ℚ L} {a : BCHG
     a ∈ K.bchSubgroup ↔ log a ∈ K :=
   Iff.rfl
 
+/-- The kernel of the group homomorphism induced by a Lie homomorphism is the subgroup of
+exponentials of its Lie kernel. -/
+theorem ker_map {L' : Type*} [LieRing L'] [LieAlgebra ℚ L'] [LieRing.IsNilpotent L']
+    (f : L →ₗ⁅ℚ⁆ L') : (map f).ker = (f.ker : LieSubalgebra ℚ L).bchSubgroup := by
+  ext a
+  rw [MonoidHom.mem_ker, LieSubalgebra.mem_bchSubgroup, ← exp_log a, map_exp, ← exp_zero,
+    Equiv.apply_eq_iff_eq, log_exp, LieIdeal.mem_toLieSubalgebra, LieHom.mem_ker]
+
 /-- The subgroup of exponentials of a Lie ideal is the kernel of the group homomorphism induced by
 the quotient map. -/
 theorem ker_map_mkQ (I : LieIdeal ℚ L) :
     (map I.mkQ).ker = (I : LieSubalgebra ℚ L).bchSubgroup := by
-  ext a
-  rw [MonoidHom.mem_ker, LieSubalgebra.mem_bchSubgroup, ← exp_log a, map_exp, ← exp_zero,
-    Equiv.apply_eq_iff_eq, LieIdeal.mkQ_apply, log_exp, LieSubmodule.Quotient.mk_eq_zero',
-    LieIdeal.mem_toLieSubalgebra]
+  rw [ker_map, LieIdeal.mkQ_ker]
 
 /-- The exponentials of a Lie ideal form a normal subgroup. -/
 instance _root_.LieIdeal.bchSubgroup_normal (I : LieIdeal ℚ L) :
     (I : LieSubalgebra ℚ L).bchSubgroup.Normal :=
   ker_map_mkQ I ▸ MonoidHom.normal_ker _
+
+/-- The commutator of the subgroups of exponentials of two Lie ideals lies in the subgroup of
+exponentials of their bracket. -/
+theorem _root_.LieIdeal.commutator_bchSubgroup_le (I J : LieIdeal ℚ L) :
+    ⁅(I : LieSubalgebra ℚ L).bchSubgroup, (J : LieSubalgebra ℚ L).bchSubgroup⁆ ≤
+      ((⁅I, J⁆ : LieIdeal ℚ L) : LieSubalgebra ℚ L).bchSubgroup := by
+  rw [← ker_map_mkQ ⁅I, J⁆, Subgroup.commutator_le]
+  intro a ha b hb
+  rw [MonoidHom.mem_ker, map_commutatorElement, commutatorElement_eq_one_iff_commute,
+    ← exp_log a, ← exp_log b, map_exp, map_exp]
+  apply commute_exp_of_lie_eq_zero
+  rw [← LieHom.map_lie, LieIdeal.mkQ_apply, LieSubmodule.Quotient.mk_eq_zero']
+  exact LieSubmodule.lie_mem_lie ha hb
 
 /-- The quotient of the BCH group by the exponentials of a Lie ideal is the BCH group of the
 quotient Lie algebra. -/

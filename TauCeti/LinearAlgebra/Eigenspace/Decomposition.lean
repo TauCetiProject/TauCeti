@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 public import Mathlib.LinearAlgebra.Semisimple
+public import TauCeti.LinearAlgebra.End.DiagonalAction
 
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
@@ -26,6 +27,9 @@ endomorphism may be defined by prescribing a scalar on each of them.
 
 * `Module.End.maxGenEigenspace_zero_eq_bot_of_injective`: an injective endomorphism has no
   generalized eigenvectors with eigenvalue `0`.
+* `Module.End.HasEigenvalue.of_restrict_biSup_maxGenEigenspace`: an eigenvalue of the
+  restriction of an endomorphism to the sum of its generalized eigenspaces for the scalars in a
+  set `s` is an eigenvalue of the endomorphism lying in `s`.
 * `Module.End.isInternal_maxGenEigenspace`: the generalized eigenspaces form an internal direct
   sum.
 * `Module.End.scalarOn`: the endomorphism acting on the generalized `μ`-eigenspace of `F` by a
@@ -52,6 +56,19 @@ theorem maxGenEigenspace_zero_eq_bot_of_injective {R M : Type*} [CommRing R] [Ad
     exact hF.iterate k
   exact (Submodule.mem_bot R).mpr ((injective_iff_map_eq_zero _).mp hinj v hk)
 
+/-- An eigenvalue `ν` of the restriction of `f` to the sum of its generalized eigenspaces for the
+scalars in a set `s` is an eigenvalue of `f` lying in `s`. -/
+theorem HasEigenvalue.of_restrict_biSup_maxGenEigenspace {R M : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] [IsDomain R] [IsTorsionFree R M] {f : End R M} {s : Set R}
+    {ν : R} {hf : ∀ x ∈ ⨆ μ ∈ s, f.maxGenEigenspace μ, f x ∈ ⨆ μ ∈ s, f.maxGenEigenspace μ}
+    (h : HasEigenvalue (f.restrict hf) ν) : f.HasEigenvalue ν ∧ ν ∈ s := by
+  obtain ⟨x, hx⟩ := h.exists_hasEigenvector
+  have hxf : (x : M) ∈ f.eigenspace ν := f.eigenspace_restrict_le_eigenspace hf ν ⟨x, hx.1, rfl⟩
+  have hx0 : (x : M) ≠ 0 := by simpa using hx.2
+  refine ⟨hasEigenvalue_of_hasEigenvector ⟨hxf, hx0⟩, by_contra fun hν ↦ ?_⟩
+  exact hasEigenvalue_iff.1 h <| eigenspace_restrict_eq_bot hf <|
+    (f.independent_maxGenEigenspace.disjoint_biSup hν).mono_left eigenspace_le_maxGenEigenspace
+
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [IsAlgClosed K]
   [FiniteDimensional K V]
 
@@ -66,42 +83,32 @@ open scoped Classical in
 /-- The endomorphism of a finite-dimensional vector space over an algebraically closed field acting
 on the generalized `μ`-eigenspace of `F` by the scalar `s μ`. -/
 noncomputable def scalarOn (F : End K V) (s : K → K) : End K V :=
-  DirectSum.toModule K K V (fun μ ↦ s μ • (F.maxGenEigenspace μ).subtype) ∘ₗ
-    (LinearEquiv.ofBijective (DirectSum.coeLinearMap fun μ ↦ F.maxGenEigenspace μ)
-      (isInternal_maxGenEigenspace F)).symm.toLinearMap
+  (isInternal_maxGenEigenspace F).diagonalAlgHom s
 
 /-- `scalarOn F s` acts on the generalized `μ`-eigenspace of `F` by `s μ`. -/
 theorem scalarOn_apply (F : End K V) (s : K → K) {μ : K} {v : V}
     (hv : v ∈ F.maxGenEigenspace μ) : scalarOn F s v = s μ • v := by
   classical
-  have h : (LinearEquiv.ofBijective (DirectSum.coeLinearMap fun μ ↦ F.maxGenEigenspace μ)
-      (isInternal_maxGenEigenspace F)).symm v =
-      DirectSum.lof K K (fun μ ↦ F.maxGenEigenspace μ) μ ⟨v, hv⟩ := by
-    rw [LinearEquiv.symm_apply_eq]
-    exact (DirectSum.coeLinearMap_lof _ μ ⟨v, hv⟩).symm
-  simp only [scalarOn, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply]
-  rw [h, DirectSum.toModule_lof, LinearMap.smul_apply, Submodule.subtype_apply]
+  exact (isInternal_maxGenEigenspace F).diagonalAlgHom_apply_of_mem s hv
 
 /-- Acting by `1` on every generalized eigenspace gives the identity. -/
 @[simp]
-theorem scalarOn_one (F : End K V) : scalarOn F 1 = 1 :=
-  LinearMap.ext_of_iSup_eq_top (iSup_maxGenEigenspace_eq_top F) fun μ v hv ↦ by
-    rw [scalarOn_apply F 1 hv, Pi.one_apply, one_smul, one_apply_eq_self]
+theorem scalarOn_one (F : End K V) : scalarOn F 1 = 1 := by
+  classical
+  exact map_one (isInternal_maxGenEigenspace F).diagonalAlgHom
 
 /-- `scalarOn F` is multiplicative in the scalars. -/
 theorem scalarOn_mul (F : End K V) (s t : K → K) :
-    scalarOn F (s * t) = scalarOn F s * scalarOn F t :=
-  LinearMap.ext_of_iSup_eq_top (iSup_maxGenEigenspace_eq_top F) fun μ v hv ↦ by
-    rw [mul_apply_eq_comp, scalarOn_apply F t hv, scalarOn_apply F s (Submodule.smul_mem _ _ hv),
-      scalarOn_apply F _ hv, smul_smul, Pi.mul_apply]
+    scalarOn F (s * t) = scalarOn F s * scalarOn F t := by
+  classical
+  exact map_mul (isInternal_maxGenEigenspace F).diagonalAlgHom s t
 
 /-- `scalarOn F s` commutes with every endomorphism commuting with `F`. -/
 theorem commute_scalarOn {F T : End K V} (hT : Commute F T) (s : K → K) :
-    Commute (scalarOn F s) T :=
-  (commute_iff_eq _ _).mpr <|
-    LinearMap.ext_of_iSup_eq_top (iSup_maxGenEigenspace_eq_top F) fun μ v hv ↦ by
-      rw [mul_apply_eq_comp, mul_apply_eq_comp, scalarOn_apply F s hv,
-        scalarOn_apply F s (mapsTo_maxGenEigenspace_of_comm hT μ hv), map_smul]
+    Commute (scalarOn F s) T := by
+  classical
+  exact ((isInternal_maxGenEigenspace F).forall_commute_diagonalAlgHom_iff T).mpr
+    (Submodule.mem_familyInvariant.mpr fun μ v hv ↦ mapsTo_maxGenEigenspace_of_comm hT μ hv) s
 
 omit [IsAlgClosed K] in
 /-- A nonzero vector in a generalized eigenspace of a semisimple endomorphism is an eigenvector,

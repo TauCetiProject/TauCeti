@@ -222,11 +222,8 @@ theorem HasSplitHeckePolynomialAt.map {W' : Type*} [AddCommMonoid W'] [Module A 
       L (ρ (ofSplitPlace E (Fin n) w hw x) y) = ρ' (ofSplitPlace E (Fin n) w hw x) (L y))
     (hP : ρ.HasSplitHeckePolynomialAt w hw v P) : ρ'.HasSplitHeckePolynomialAt w hw (L v) P := by
   rcases hP with ⟨h_sph, t, rfl, ht⟩
-  refine ⟨?_, t, rfl, fun j ↦ ?_⟩
-  · rw [mem_splitSphericalVectors_iff_mem_weightSpace, mem_weightSpace] at h_sph ⊢
-    intro k
-    simpa [MonoidHom.comp_apply] using (hL k.val v).symm.trans (congrArg L (h_sph k))
-  · rw [← map_splitHeckeOperator_apply hw L hL j v, ht j, map_smul]
+  exact ⟨map_mem_splitSphericalVectors hw L hL h_sph, t, rfl, fun j ↦ by
+    rw [← map_splitHeckeOperator_apply hw L hL j v, ht j, map_smul]⟩
 
 /-- Elements of `G_f` trivial at `w` and `w.conjPlace` preserve `HasSplitHeckePolynomialAt`. -/
 theorem HasSplitHeckePolynomialAt.apply_of_mem_supportedOn

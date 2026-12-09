@@ -12,6 +12,7 @@ import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.GroupTheory.Complement.Conjugacy
 import TauCeti.GroupTheory.Complement.Supplement
 import TauCeti.GroupTheory.SemidirectProduct
+import TauCeti.GroupTheory.SemidirectProduct.Action
 
 /-!
 # Fixed points of coprime actions
@@ -251,28 +252,17 @@ end Conjugation
 
 section Translation
 
-/-- `Γ ⋊ S` acts on `Γ` by permutations, `Γ` by left multiplication and `S` through its action. -/
-private def translationPerm : Γ ⋊[MulDistribMulAction.toMulAut S Γ] S →* Equiv.Perm Γ :=
-  lift (MulAction.toPermHom Γ Γ) (MulAction.toPermHom S Γ) fun s => by
-    ext x y
-    simp [smul_mul']
-
-/-- The action of `Γ ⋊ S` on `Γ` through `translationPerm`, which induces an action on subsets of
-`Γ`. -/
-private abbrev translationAction : MulAction (Γ ⋊[MulDistribMulAction.toMulAut S Γ] S) Γ :=
-  MulAction.compHom Γ translationPerm
-
-attribute [local instance] translationAction
+open scoped SemidirectProduct.AffineAction
 
 private theorem inl_smul_set (x : Γ) (A : Set Γ) :
     (inl x : Γ ⋊[MulDistribMulAction.toMulAut S Γ] S) • A = x • A := by
   ext
-  simp [Set.mem_smul_set, MulAction.compHom_smul_def, translationPerm]
+  simp [Set.mem_smul_set]
 
 private theorem inr_smul_set (s : S) (A : Set Γ) :
     (inr s : Γ ⋊[MulDistribMulAction.toMulAut S Γ] S) • A = s • A := by
   ext
-  simp [Set.mem_smul_set, MulAction.compHom_smul_def, translationPerm]
+  simp [Set.mem_smul_set]
 
 /-- **An `S`-invariant left coset of an `S`-invariant subgroup meets `C_Γ(S)`**, for an action of
 `S` on `Γ` of coprime order with `S` or `Γ` solvable. Here `H` is `S`-invariant, and the coset

@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Coprod.Basic
 import Mathlib.Algebra.Ring.Int.Defs
 import TauCeti.Algebra.Group.ULift
+import TauCeti.Data.Nat.Cast.Basic
 import TauCeti.GroupTheory.Coprod.Factors
 import TauCeti.GroupTheory.CoprodI.Word
 
@@ -78,8 +79,7 @@ example : Function.Injective
 /-- The free monoid `ℕ ∗ ℕ` on two letters embeds in the free group `ℤ ∗ ℤ` on two letters. -/
 example : Function.Injective
     (map (Nat.castAddMonoidHom ℤ).toMultiplicative (Nat.castAddMonoidHom ℤ).toMultiplicative) :=
-  have h : Function.Injective (Nat.castAddMonoidHom ℤ).toMultiplicative :=
-    fun a b hab => by simpa using congrArg Multiplicative.toAdd hab
+  have h := Nat.castAddMonoidHom_toMultiplicative_injective ℤ
   map_injective h h
 
 end Monoid.Coprod

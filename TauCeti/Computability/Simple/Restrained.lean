@@ -374,7 +374,8 @@ theorem ncard_stageLimit_stage_inter_Iic_le (n : ℕ) :
 
 /-- The complement of the constructed set is infinite. -/
 theorem infinite_compl_stageLimit_stage : (stageLimit (stage R))ᶜ.Infinite :=
-  Set.infinite_compl_of_ncard_inter_Iic_le ncard_stageLimit_stage_inter_Iic_le
+  Set.infinite_compl_of_ncard_inter_Iic_le fun n ↦
+    ⟨n, le_rfl, ncard_stageLimit_stage_inter_Iic_le n⟩
 
 /-! ### Finite injury -/
 

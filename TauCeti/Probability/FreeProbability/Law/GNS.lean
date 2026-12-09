@@ -9,6 +9,7 @@ public import TauCeti.Probability.FreeProbability.Law.Basic
 public import TauCeti.Analysis.CStarAlgebra.GNS.Basic
 public import TauCeti.Analysis.InnerProductSpace.BorelCalculus.DiagonalMeasure
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.RealImaginaryPart
+import Mathlib.Analysis.InnerProductSpace.StarOrder
 
 /-!
 # Scalar laws and GNS spectral measures

@@ -152,9 +152,7 @@ private theorem isTotallyComplex_of_image_eq (hK : finrank ℚ K = 2) (hc : c �
     rw [ComplexEmbedding.conjugate_coe_eq, map_div₀, hy₀, hy₁, mul_one,
       mul_div_cancel_left₀ _ hc, conj_eq_iff_im] at h'
     exact τ.im_pos.ne' h'
-  have h1 : 0 < nrComplexPlaces K :=
-    Fintype.card_pos_iff.mpr ⟨⟨mk σ, isComplex_mk_iff.mpr hσ⟩⟩
-  exact .of_finrank_le_two_mul_nrComplexPlaces (by omega)
+  exact .of_finrank_le_two_of_not_isReal hK.le hσ
 
 /-- **The covolume of an ideal lattice of an imaginary quadratic field.** If the image of a
 fractional ideal `I` under a complex embedding `σ` is `c (ℤ + ℤ τ)`, then

@@ -289,6 +289,14 @@ theorem coe_subtypeHomeomorphOfPathComponentSubset_symm_apply {S : Set X} {a b :
     ((subtypeHomeomorphOfPathComponentSubset hS).symm γ t : X) = γ t :=
   codRestrict_coe γ _ t
 
+/-- Corestricting a path to a subspace containing its path component and then mapping it back along
+the inclusion gives the original path. -/
+@[simp]
+theorem map_subtypeVal_subtypeHomeomorphOfPathComponentSubset_symm {S : Set X} {a b : S}
+    (hS : pathComponent (a : X) ⊆ S) (γ : Path (a : X) (b : X)) :
+    ((subtypeHomeomorphOfPathComponentSubset hS).symm γ).map continuous_subtypeVal = γ :=
+  (subtypeHomeomorphOfPathComponentSubset hS).apply_symm_apply γ
+
 end Path
 
 namespace ContinuousMap

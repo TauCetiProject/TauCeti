@@ -58,6 +58,8 @@ Schwartz functions is integrable, which justifies splitting `L²` pairings of Sc
 * `SchwartzMap.norm_toLp_sq`: the squared `L²` norm of `f` is `∫ ‖f x‖²`.
 * `SchwartzMap.conjnegCLM`: the continuous conjugate-linear reversed-conjugation involution,
   with exact reflected-support, compact-support and near-origin cutoff laws.
+* `SchwartzMap.reflectTranslateCLM`: the reflected translate `z ↦ f (x - z)`, a continuous linear
+  map.
 * `SchwartzMap.bilinLeftCLM_apply_eq_sum`: the pointwise product of Schwartz functions with
   `A x = ∑ i ∈ s, c i x • L i` is `∑ i ∈ s, L i (c i f)`.
 * `SchwartzMap.smulLeftCLM_pow_apply`: the `k`-th power of multiplication by `g` multiplies by
@@ -81,6 +83,8 @@ Schwartz functions is integrable, which justifies splitting `L²` pairings of Sc
   with a continuous linear automorphism is bijective, and
   `SchwartzMap.continuousLinearEquivOfApplyApply`: such a continuous linear map is a continuous
   linear equivalence.
+* `SchwartzMap.exists_apply_eq`: on a finite-dimensional space, every vector is the value at a
+  given point of some Schwartz function.
 * `HasCompactSupport.toSchwartzMap_toLp`: the `Lᵖ` class of a smooth compactly supported function
   is the same whether built through `HasCompactSupport.toSchwartzMap` or from `MemLp`.
 -/
@@ -363,6 +367,19 @@ theorem coe_postcompCLM (f : 𝓢(E, F)) (L : F →L[𝕜] G) : ⇑(f.postcompCL
   ext x
   rw [postcompCLM_apply, Function.comp_apply]
 
+/-- Postcomposition with the identity map is the identity of Schwartz space. -/
+@[simp]
+theorem postcompCLM_id (f : 𝓢(E, F)) : postcompCLM (ContinuousLinearMap.id 𝕜 F) f = f := by
+  ext x
+  rw [postcompCLM_apply, ContinuousLinearMap.id_apply]
+
+/-- Pulling back along the identity equivalence is the identity of Schwartz space. -/
+@[simp]
+theorem compCLMOfContinuousLinearEquiv_refl (f : 𝓢(E, F)) :
+    compCLMOfContinuousLinearEquiv 𝕜 (ContinuousLinearEquiv.refl ℝ E) f = f := by
+  ext x
+  rw [compCLMOfContinuousLinearEquiv_apply, Function.comp_apply, ContinuousLinearEquiv.refl_apply]
+
 /-- **Postcomposition with a linear isometry preserves the Schwartz seminorms.** The iterated
 derivatives of `L ∘ f` are those of `f` followed by `L`, with the same norms. -/
 theorem seminorm_postcompCLM_linearIsometry (L : F →ₗᵢ[𝕜] G) (f : 𝓢(E, F)) (k n : ℕ) :
@@ -543,6 +560,31 @@ theorem conjnegCLM_eventually_one {f : 𝓢(E, 𝕜)} (hf : ⇑f =ᶠ[𝓝 0] 1)
 
 end Conj
 
+section ReflectTranslate
+
+variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F]
+
+variable (𝕜) in
+/-- The reflected translate `z ↦ f (x - z)` of a Schwartz function, as a continuous linear map:
+the reflection `z ↦ f (-z)` translated by `x`. -/
+noncomputable def reflectTranslateCLM (x : E) : 𝓢(E, F) →L[𝕜] 𝓢(E, F) :=
+  (compSubConstCLM 𝕜 x).comp
+    (compCLMOfContinuousLinearEquiv 𝕜 (LinearIsometryEquiv.neg ℝ).toContinuousLinearEquiv)
+
+@[simp]
+theorem reflectTranslateCLM_apply (x : E) (f : 𝓢(E, F)) (z : E) :
+    reflectTranslateCLM 𝕜 x f z = f (x - z) := by
+  simp [reflectTranslateCLM]
+
+/-- A reflected translate is the translate by `x` of the reflection `z ↦ f (-z)`. -/
+theorem reflectTranslateCLM_apply_eq_compSubConstCLM (x : E) (f : 𝓢(E, F)) :
+    reflectTranslateCLM 𝕜 x f = compSubConstCLM 𝕜 x
+      (compCLMOfContinuousLinearEquiv 𝕜 (LinearIsometryEquiv.neg ℝ).toContinuousLinearEquiv f) := by
+  rw [reflectTranslateCLM, ContinuousLinearMap.comp_apply]
+
+end ReflectTranslate
+
 section Polynomial
 
 variable {𝕜 : Type*} [NormedRing 𝕜] [NormedSpace ℝ 𝕜] [Module 𝕜 F] [IsBoundedSMul 𝕜 F]
@@ -613,6 +655,22 @@ theorem continuousLinearEquivOfApplyApply_symm_apply {W Y : Type*} [NormedAddCom
   rw [ContinuousLinearEquiv.symm_apply_apply, coe_continuousLinearEquivOfApplyApply, hρ]
   ext x
   simp
+
+section ExistsApply
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- On a finite-dimensional space, every vector `v` is the value at a point `x` of some Schwartz
+function. -/
+theorem exists_apply_eq (x : E) (v : F) : ∃ ψ : 𝓢(E, F), ψ x = v := by
+  -- A bump function centred at `x`, times `v`.
+  let ρ : ContDiffBump x := ⟨1, 2, one_pos, one_lt_two⟩
+  refine ⟨(ρ.hasCompactSupport.smul_right (f' := fun _ ↦ v)).toSchwartzMap
+    (ρ.contDiff.smul contDiff_const), ?_⟩
+  simp [ρ.one_of_mem_closedBall (Metric.mem_closedBall_self zero_le_one)]
+
+end ExistsApply
 
 end SchwartzMap
 

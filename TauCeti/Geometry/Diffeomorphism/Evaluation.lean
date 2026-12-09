@@ -57,7 +57,7 @@ scoped[TauCeti.DiffeomorphWeakWhitney] attribute [instance]
 /-- A path `γ` of diffeomorphisms from `f` to `g`, for the weak Whitney topology, traces the
 isotopy `(t, x) ↦ γ t x` from `f` to `g`, every slice being a homeomorphism. -/
 noncomputable def isotopyOfPath {f g : M ≃ₘ^n⟮I, J⟯ N} (γ : Path f g) :
-    TauCeti.Isotopy (f.toHomeomorph : C(M, N)) g.toHomeomorph where
+    TauCeti.Isotopy f.toHomeomorph.toContinuousMap g.toHomeomorph.toContinuousMap where
   toFun p := γ p.1 p.2
   continuous_toFun := by fun_prop
   map_zero_left x := by simp
@@ -72,7 +72,7 @@ theorem isotopyOfPath_apply {f g : M ≃ₘ^n⟮I, J⟯ N} (γ : Path f g)
 
 /-- Diffeomorphisms joined by a path for the weak Whitney topology are isotopic. -/
 theorem isotopic_of_joined {f g : M ≃ₘ^n⟮I, J⟯ N} (h : Joined f g) :
-    TauCeti.Isotopic (f.toHomeomorph : C(M, N)) g.toHomeomorph :=
+    TauCeti.Isotopic f.toHomeomorph.toContinuousMap g.toHomeomorph.toContinuousMap :=
   .of_isotopy (isotopyOfPath h.somePath)
 
 end Diffeomorph
