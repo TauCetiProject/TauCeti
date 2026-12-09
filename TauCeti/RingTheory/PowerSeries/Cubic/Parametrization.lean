@@ -23,8 +23,8 @@ in `y`, then solve the autonomous equation `y' = 1 + 3x² - ay`.
 Along a normalized parametrization, `y = X + O(X²)` and `x = X² + O(X³)`
 (`IsNormalizedCubicParametrization.coeff_one_y`, `coeff_two_x`, and
 `coeff_one_eq_zero_of_cubic_series`). If `a` lies in a subring `𝒪`, then `x` lies in the ring
-`𝒪⟦y⟧` of series in `y` over `𝒪`, and `d/dX` maps `𝒪⟦y⟧` into itself (`TauCeti.mem_substSubring_of_cubic_series`,
-`IsNormalizedCubicParametrization.mem_substSubring`,
+`𝒪⟦y⟧` of series in `y` over `𝒪`, and `d/dX` maps `𝒪⟦y⟧` into itself
+(`TauCeti.mem_substSubring_of_cubic_series`, `IsNormalizedCubicParametrization.mem_substSubring`,
 `IsNormalizedCubicParametrization.derivative_mem_substSubring`).
 
 `IsNormalizedCubicParametrization.map` gives a normalized parametrization over the target
