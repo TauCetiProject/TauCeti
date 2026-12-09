@@ -12,6 +12,7 @@ public import Mathlib.Probability.Kernel.RadonNikodym
 
 import Mathlib.Probability.Kernel.Composition.AbsolutelyContinuous
 import Mathlib.Probability.Kernel.Composition.RadonNikodym
+import TauCeti.MeasureTheory.Group.Convolution.Translation
 
 /-!
 # The conditional chain rule for relative entropy
@@ -54,6 +55,11 @@ hypothesis on the measurable spaces.
   `klDiv (μ ⊗ₘ κ) (ν ⊗ₘ η) = klDiv μ ν + ∫⁻ a, klDiv (κ a) (η a) ∂μ`.
 * `TauCeti.klDiv_compProd_eq_klDiv_iff`: when `klDiv μ ν` is finite, the chain rule loses nothing
   exactly when `κ a = η a` for `μ`-almost every `a`.
+* `TauCeti.klDiv_comp_le_lintegral`: the relative entropy of a mixture `κ ∘ₘ μ` against a fixed
+  finite measure is at most the average of the relative entropies of its components, by data
+  processing along the second projection; in particular
+  (`TauCeti.klDiv_conv_le_lintegral`) the relative entropy of a convolution `μ ∗ ν` is at most the
+  average over `x ∼ μ` of the relative entropies of the translates `ν.map (x + ·)`.
 * `TauCeti.klDiv_eq_klDiv_fst_add_lintegral_condKernel` and `TauCeti.klDiv_eq_klDiv_fst_iff`: the
   same two statements for finite measures on `α × Ω`, through their conditional kernels.
 * `TauCeti.klDiv_prod_prod_eq_add` and `TauCeti.klDiv_prod_prod`: tensorization of relative
@@ -162,6 +168,31 @@ theorem klDiv_compProd_eq_klDiv_iff [IsFiniteMeasure μ] [IsFiniteMeasure ν] [I
   nth_rw 2 [← add_zero (klDiv μ ν)]
   rw [ENNReal.add_right_inj h, lintegral_eq_zero_iff (Kernel.measurable_klDiv κ η)]
   simp only [Filter.EventuallyEq, Pi.zero_apply, klDiv_eq_zero_iff]
+
+/-- **Convexity of relative entropy along a mixture.** The relative entropy of the mixture
+`κ ∘ₘ μ` against a fixed finite measure `ν` is at most the average of the relative entropies of
+its components `κ a`. -/
+theorem klDiv_comp_le_lintegral [IsProbabilityMeasure μ] [IsFiniteKernel κ] (ν : Measure β)
+    [IsFiniteMeasure ν] : klDiv (κ ∘ₘ μ) ν ≤ ∫⁻ a, klDiv (κ a) ν ∂μ := by
+  have hν : (μ ⊗ₘ Kernel.const α ν).snd = ν := by simp
+  have h := klDiv_map_le (μ ⊗ₘ κ) (μ ⊗ₘ Kernel.const α ν) measurable_snd
+  rwa [← Measure.snd, ← Measure.snd, hν, Measure.snd_compProd, klDiv_compProd_right] at h
+
+/-- **Convexity of relative entropy along translates.** The convolution `μ ∗ ν` is the mixture of
+the translates `ν.map (x + ·)` over `x ∼ μ`, so its relative entropy against a fixed finite
+measure `ρ` is at most the average of the relative entropies of those translates. -/
+theorem klDiv_conv_le_lintegral {M : Type*} [MeasurableSpace M] [AddMonoid M] [MeasurableAdd₂ M]
+    [MeasurableSpace.CountablyGenerated M] (μ ν ρ : Measure M) [IsProbabilityMeasure μ]
+    [IsFiniteMeasure ν] [IsFiniteMeasure ρ] :
+    klDiv (μ ∗ ν) ρ ≤ ∫⁻ x, klDiv (ν.map (x + ·)) ρ ∂μ := by
+  let κ : Kernel M M := (Kernel.id ×ₖ Kernel.const M ν).map fun p ↦ p.1 + p.2
+  have hκ (x : M) : κ x = ν.map (id x + ·) := by
+    rw [Kernel.map_apply _ (by fun_prop), Kernel.prod_apply, Kernel.id_apply,
+      Kernel.const_apply, Measure.dirac_prod, Measure.map_map (by fun_prop) (by fun_prop)]
+    rfl
+  have hκμ : κ ∘ₘ μ = μ ∗ ν := by
+    rw [funext hκ, Measure.bind_map_add_eq_conv μ ν measurable_id, Measure.map_id]
+  simpa only [hκμ, hκ, id] using klDiv_comp_le_lintegral (κ := κ) (μ := μ) ρ
 
 end CompProd
 
