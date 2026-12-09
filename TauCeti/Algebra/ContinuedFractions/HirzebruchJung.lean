@@ -763,17 +763,16 @@ theorem hjSeq_hjExpansion_length_add_one {n r : ℕ} (h : r < n) :
 
 /-- **The recurrence started from `(1, [[L]]⁻¹)` vanishes one step after the last digit.** For a
 digit list `L = [b₁, …, bₗ]` with every digit at least `2`, the sequence `u₀ = 1`,
-`u₁ = [[b₁, …, bₗ]]⁻¹`, `u_{i+2} = b_{i+1} u_{i+1} - u_i` has `u_{ℓ+1} = 0`. Indeed each step
-divides by a tail, `u_{i+1} = u_i [[b_{i+1}, …, bₗ]]⁻¹`, and the empty tail is `[[]] = 0`, whose
-inverse is `0` in `ℚ`. -/
+`u₁ = [[b₁, …, bₗ]]⁻¹`, `u_{i+2} = b_{i+1} u_{i+1} - u_i` has `u_{ℓ+1} = 0`. -/
 theorem hjSeq_one_inv_hjEval_length_add_one {L : List ℕ} (hb : ∀ b ∈ L, 2 ≤ b) :
     hjSeq L (1 : ℚ) (hjEval L)⁻¹ (L.length + 1) = 0 := by
   induction L with
   | nil => simp
   | cons b L ih =>
     have hD : hjEval (b :: L) ≠ 0 := (zero_lt_one.trans (one_lt_hjEval (by simp) hb)).ne'
-    -- One step of the recurrence rescales the starting values `(1, [[L]]⁻¹)` of the tail by
-    -- `[[b :: L]]⁻¹`.
+    -- Each step divides by a tail, `u_{i+1} = u_i [[b_{i+1}, …, bₗ]]⁻¹`, and the empty tail is
+    -- `[[]] = 0`, whose inverse is `0` in `ℚ`. Concretely, one step of the recurrence rescales the
+    -- starting values `(1, [[L]]⁻¹)` of the tail by `[[b :: L]]⁻¹`.
     have hstep : b • (hjEval (b :: L))⁻¹ - 1 = (hjEval (b :: L))⁻¹ * (hjEval L)⁻¹ := by
       have hc := hjEval_cons b L
       rw [nsmul_eq_mul]
