@@ -86,13 +86,8 @@ change of variables `C` carries `E` to a globally minimal equation, the real per
 theorem minimalRealPeriod_eq_abs_mul {C : VariableChange ℚ} (hC : IsGlobalMinimal ℤ (C • E)) :
     E.minimalRealPeriod = |((C.u : ℚ) : ℝ)| * (E.baseChange ℝ).realPeriod := by
   obtain ⟨D, hD⟩ := exists_smul_eq_reducedMinimalModel E
-  -- The change of variables `D * C⁻¹` carries the globally minimal equation `C • E` to the reduced
-  -- minimal model, so its scaling factor `D.u / C.u` is `±1`.
-  have := hC.isIntegral
-  have h := (abs_u_eq_one_iff_isGlobalMinimal (C • E) (D := D * C⁻¹)
-    (by simpa [mul_smul, hD] using (isReducedMinimal_reducedMinimalModel E).isGlobalMinimal)).mpr hC
-  have hu : |(D.u : ℚ)| = |(C.u : ℚ)| := by
-    simpa [abs_mul, abs_inv, mul_inv_eq_one₀, C.u.ne_zero] using h
+  have hu := abs_u_eq_of_isGlobalMinimal_smul E (D := D) hC
+    (by simpa only [hD] using (isReducedMinimal_reducedMinimalModel E).isGlobalMinimal)
   rw [minimalRealPeriod, ← hD, realPeriod_baseChange_variableChange, eq_ratCast, ← Rat.cast_abs,
     hu, Rat.cast_abs]
 

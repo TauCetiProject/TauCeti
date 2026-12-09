@@ -235,40 +235,39 @@ variable (K : Submodule ℝ E) (hc : 0 < c) (hn : finrank ℝ E = n + 1)
 inclusion `j ∘ ι : ∂D → E` has second fundamental form `B_q(u, w) = -(⟪P U, W⟫ / c) P x` at a
 boundary point `x = q`, where `U = dj dι u` and `W = dj dι w`. -/
 theorem immersionSecondFundamentalFormAt_starProjectionSublevel
-    (q : letI := starProjectionSublevelChartedSpace K hc hn
-      (𝓡∂ (n + 1)).boundary {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c})
+    (q : letI := quadricSublevelChartedSpace K.starProjection hc.ne' hn
+      (𝓡∂ (n + 1)).boundary {x : E | ⟪K.starProjection x, x⟫ ≤ c})
     (u w : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q) :
-    letI := starProjectionSublevelChartedSpace K hc hn
-    haveI := isManifold_scalarRegularSublevel (K.isRegularValue_norm_sq_starProjection hc.ne') hn
-      ENat.LEInfty.out K.contMDiff_norm_sq_starProjection
-    letI := starProjectionSublevelRiemannianBundle K hc hn
-    haveI := isContMDiffRiemannianBundle_starProjectionSublevel K hc hn
+    letI := quadricSublevelChartedSpace K.starProjection hc.ne' hn
+    haveI := isManifold_quadricSublevel K.starProjection hc.ne' hn
+    letI := quadricSublevelRiemannianBundle K.starProjection hc.ne' hn
+    haveI := isContMDiffRiemannianBundle_quadricSublevel K.starProjection hc.ne' hn
     haveI := isManifold_boundary (n := n) (k := 2)
-      {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c}
+      {x : E | ⟪K.starProjection x, x⟫ ≤ c}
     immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, E) E)
-        ((Subtype.val : {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c} → E) ∘
-          (Subtype.val : (𝓡∂ (n + 1)).boundary {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c} →
-            {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c})) q u w =
+        ((Subtype.val : {x : E | ⟪K.starProjection x, x⟫ ≤ c} → E) ∘
+          (Subtype.val : (𝓡∂ (n + 1)).boundary {x : E | ⟪K.starProjection x, x⟫ ≤ c} →
+            {x : E | ⟪K.starProjection x, x⟫ ≤ c})) q u w =
       -(c⁻¹ * ⟪K.starProjection (mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, E)
-            (Subtype.val : {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c} → E) q
+            (Subtype.val : {x : E | ⟪K.starProjection x, x⟫ ≤ c} → E) q
             (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
-              (Subtype.val : (𝓡∂ (n + 1)).boundary {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c} →
-                {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c}) q u) : E),
+              (Subtype.val : (𝓡∂ (n + 1)).boundary {x : E | ⟪K.starProjection x, x⟫ ≤ c} →
+                {x : E | ⟪K.starProjection x, x⟫ ≤ c}) q u) : E),
           (mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, E)
-            (Subtype.val : {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c} → E) q
+            (Subtype.val : {x : E | ⟪K.starProjection x, x⟫ ≤ c} → E) q
             (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
-              (Subtype.val : (𝓡∂ (n + 1)).boundary {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c} →
-                {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c}) q w) : E)⟫) •
-        K.starProjection ((q : {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c}) : E) := by
-  let := starProjectionSublevelChartedSpace K hc hn
-  have := isManifold_scalarRegularSublevel (K.isRegularValue_norm_sq_starProjection hc.ne') hn
-    ENat.LEInfty.out K.contMDiff_norm_sq_starProjection
-  let := starProjectionSublevelRiemannianBundle K hc hn
-  have := isContMDiffRiemannianBundle_starProjectionSublevel K hc hn
-  rw [immersionSecondFundamentalFormAt_scalarRegularSublevel K.contMDiff_norm_sq_starProjection
-      (K.isRegularValue_norm_sq_starProjection hc.ne') hn q u w,
-    ← mfderiv_inwardUnitNormal_scalarRegularSublevel K.contMDiff_norm_sq_starProjection
-      (K.isRegularValue_norm_sq_starProjection hc.ne') hn q,
+              (Subtype.val : (𝓡∂ (n + 1)).boundary {x : E | ⟪K.starProjection x, x⟫ ≤ c} →
+                {x : E | ⟪K.starProjection x, x⟫ ≤ c}) q w) : E)⟫) •
+        K.starProjection ((q : {x : E | ⟪K.starProjection x, x⟫ ≤ c}) : E) := by
+  let := quadricSublevelChartedSpace K.starProjection hc.ne' hn
+  have := isManifold_quadricSublevel K.starProjection hc.ne' hn
+  let := quadricSublevelRiemannianBundle K.starProjection hc.ne' hn
+  have := isContMDiffRiemannianBundle_quadricSublevel K.starProjection hc.ne' hn
+  rw [immersionSecondFundamentalFormAt_scalarRegularSublevel
+      K.starProjection.contMDiff_inner_apply_self
+      (K.starProjection.isRegularValue_inner_apply_self hc.ne') hn q u w,
+    ← mfderiv_inwardUnitNormal_scalarRegularSublevel K.starProjection.contMDiff_inner_apply_self
+      (K.starProjection.isRegularValue_inner_apply_self hc.ne') hn q,
     mfderiv_inwardUnitNormal_starProjectionSublevel K hc hn q,
     boundarySecondFundamentalForm_starProjectionSublevel_apply K hc hn q u w, div_eq_inv_mul]
   exact inv_sqrt_mul_smul_neg_inv_sqrt_smul hc.le _ _
@@ -276,25 +275,24 @@ theorem immersionSecondFundamentalFormAt_starProjectionSublevel
 /-- **`B` vanishes along `Kᗮ`.** At a boundary point `q` of `{‖P x‖² ≤ c}`, if `U = dj dι u` lies
 in `Kᗮ`, then `B_q(u, w) = 0` for every `w`. -/
 theorem immersionSecondFundamentalFormAt_starProjectionSublevel_eq_zero_of_mem_orthogonal
-    (q : letI := starProjectionSublevelChartedSpace K hc hn
-      (𝓡∂ (n + 1)).boundary {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c})
+    (q : letI := quadricSublevelChartedSpace K.starProjection hc.ne' hn
+      (𝓡∂ (n + 1)).boundary {x : E | ⟪K.starProjection x, x⟫ ≤ c})
     (u w : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q) :
-    letI := starProjectionSublevelChartedSpace K hc hn
-    haveI := isManifold_scalarRegularSublevel (K.isRegularValue_norm_sq_starProjection hc.ne') hn
-      ENat.LEInfty.out K.contMDiff_norm_sq_starProjection
-    letI := starProjectionSublevelRiemannianBundle K hc hn
-    haveI := isContMDiffRiemannianBundle_starProjectionSublevel K hc hn
+    letI := quadricSublevelChartedSpace K.starProjection hc.ne' hn
+    haveI := isManifold_quadricSublevel K.starProjection hc.ne' hn
+    letI := quadricSublevelRiemannianBundle K.starProjection hc.ne' hn
+    haveI := isContMDiffRiemannianBundle_quadricSublevel K.starProjection hc.ne' hn
     haveI := isManifold_boundary (n := n) (k := 2)
-      {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c}
+      {x : E | ⟪K.starProjection x, x⟫ ≤ c}
     (mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, E)
-            (Subtype.val : {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c} → E) q
+            (Subtype.val : {x : E | ⟪K.starProjection x, x⟫ ≤ c} → E) q
             (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
-              (Subtype.val : (𝓡∂ (n + 1)).boundary {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c} →
-                {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c}) q u) : E) ∈ Kᗮ →
+              (Subtype.val : (𝓡∂ (n + 1)).boundary {x : E | ⟪K.starProjection x, x⟫ ≤ c} →
+                {x : E | ⟪K.starProjection x, x⟫ ≤ c}) q u) : E) ∈ Kᗮ →
       immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, E) E)
-        ((Subtype.val : {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c} → E) ∘
-          (Subtype.val : (𝓡∂ (n + 1)).boundary {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c} →
-            {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c})) q u w = 0 := by
+        ((Subtype.val : {x : E | ⟪K.starProjection x, x⟫ ≤ c} → E) ∘
+          (Subtype.val : (𝓡∂ (n + 1)).boundary {x : E | ⟪K.starProjection x, x⟫ ≤ c} →
+            {x : E | ⟪K.starProjection x, x⟫ ≤ c})) q u w = 0 := by
   intro hu
   rw [immersionSecondFundamentalFormAt_starProjectionSublevel K hc hn q u w,
     K.starProjection_apply_eq_zero_iff.2 hu]

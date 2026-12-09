@@ -49,26 +49,6 @@ theorem isIntegral_map_archCoordsLinearMap {ζ : E} (hζ : IsPrimitiveRoot ζ 4)
   exact ⟨a, by simpa only [LinearMap.restrictScalars_apply, V.archCoordsLinearMap_apply] using
     (mul_left_cancel₀ (by norm_num : (2 : ℝ) ≠ 0) heq)⟩
 
-/-- A rationally spanning submodule has full real span in the unscaled archimedean
-coordinates. -/
-theorem span_map_archCoordsLinearMap_eq_top {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
-    (L : Submodule ℤ (ι → E))
-    (hL : Submodule.span ℚ (L : Set (ι → E)) = ⊤) :
-    Submodule.span ℝ (L.map (V.archCoordsLinearMap.restrictScalars ℤ) :
-      Set (EuclideanSpace ℂ (ι × InfinitePlace E))) = ⊤ := by
-  let S := Submodule.span ℝ (L.map (V.archCoordsLinearMap.restrictScalars ℤ) :
-    Set (EuclideanSpace ℂ (ι × InfinitePlace E)))
-  have hmap : ∀ x, V.archCoordsLinearMap x ∈ S := by
-    have hle : Submodule.span ℚ (L : Set (ι → E)) ≤
-        (S.restrictScalars ℚ).comap V.archCoordsLinearMap := by
-      refine Submodule.span_le.mpr fun x hx ↦ ?_
-      exact Submodule.subset_span (Submodule.mem_map_of_mem hx)
-    intro x
-    exact hle (hL.symm ▸ Submodule.mem_top)
-  have hdense : Dense (S : Set (EuclideanSpace ℂ (ι × InfinitePlace E))) :=
-    V.denseRange_archCoordsLinearMap.mono (Set.range_subset_iff.mpr hmap)
-  exact SetLike.coe_injective (S.isClosed_of_finiteDimensional.dense_iff.mp hdense)
-
 /-- The unscaled image of a rationally spanning integral Hermitian lattice has a measurable
 fundamental domain of finite Lebesgue measure at least one. -/
 theorem exists_isAddFundamentalDomain_archCoords {ζ : E} (hζ : IsPrimitiveRoot ζ 4)

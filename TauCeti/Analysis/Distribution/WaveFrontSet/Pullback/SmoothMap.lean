@@ -19,7 +19,10 @@ with values in an open set `Ω'`. The *normal set* of `f` consists of the covect
 `η ≠ 0` and `Df(x)ᵀ η = 0`. If no covector of the wave front set of a complex distribution `T` on
 `Ω'` lies in the normal set of `f`, then `T` has a pullback `f^* T` to `Ω`
 (`Distribution.pullback`), which extends the composition of continuous functions with `f`
-(`Distribution.pullback_ofFun`) and is linear in `T` (Hörmander I, Theorem 8.2.4). When `f` is a
+(`Distribution.pullback_ofFun`) and is linear in `T` (Hörmander I, Theorem 8.2.4). It commutes with
+multiplication by functions `g` smooth on `Ω'`, `f^* (g T) = (g ∘ f) f^* T`
+(`Distribution.pullback_smulLeftCLMOfContDiffOn`), since both steps of the construction below do.
+When `f` is a
 submersion its normal set is empty, so every distribution has a pullback
 (`Distribution.adjoint_fderiv_apply_ne_zero_of_surjective`), and it is the pullback by integration
 over the fibres of `f` (`Distribution.pullback_eq_compCLMOfSubmersion`).
@@ -85,6 +88,8 @@ need composition with maps that are not submersions, which is
   `Distribution.pullback_smul_of_ne_zero`, `Distribution.pullback_zero`,
   `Distribution.pullback_neg`, `Distribution.pullback_sub`: linearity in `T`.
 * `Distribution.pullback_mapCLM_conj`: the pullback commutes with complex conjugation.
+* `Distribution.pullback_smulLeftCLMOfContDiffOn`: `f^* (g T) = (g ∘ f) f^* T` for `g` smooth on
+  `Ω'`.
 * `Distribution.isMicrolocallySmoothAt_pullback`, `Distribution.waveFrontSet_pullback_subset`:
   the wave front set of `f^* T` lies in `{(x, Df(x)ᵀ η) | (f x, η) ∈ WF(T)}`.
 * `Distribution.adjoint_fderiv_apply_ne_zero_of_comp`: if `WF(T)` meets neither the normal set
@@ -331,6 +336,28 @@ theorem pullback_sub (hf : ContDiffOn ℝ ∞ f Ω) (hfΩ : MapsTo f Ω Ω') {S 
   have hT' := notMem_waveFrontSet_addSndPullback hf hT
   rw [pullback_eq_pullbackInl hf hfΩ hS rfl hS', pullback_eq_pullbackInl hf hfΩ hT rfl hT']
   exact (pullback_eq_pullbackInl hf hfΩ _ (map_sub _ S T) _).trans (pullbackInl_sub _ hS' hT')
+
+/-- **The pullback commutes with multiplication by smooth functions**: for `g` smooth on `Ω'`,
+`f^* (g T) = (g ∘ f) f^* T`. -/
+theorem pullback_smulLeftCLMOfContDiffOn (hf : ContDiffOn ℝ ∞ f Ω) (hfΩ : MapsTo f Ω Ω')
+    {g : E' → ℝ} (hg : ContDiffOn ℝ ∞ g Ω') {T : 𝓓'(Ω', ℂ)}
+    (h : ∀ x ∈ Ω, ∀ η, (f x, η) ∈ T.waveFrontSet → (fderiv ℝ f x).adjoint η ≠ 0) :
+    (smulLeftCLMOfContDiffOn hg T).pullback f hf hfΩ (fun x hx η hm ↦
+        h x hx η (waveFrontSet_smulLeftCLMOfContDiffOn_subset T hg hm).1) =
+      smulLeftCLMOfContDiffOn (hg.comp hf hfΩ) (T.pullback f hf hfΩ h) := by
+  have hT' := notMem_waveFrontSet_addSndPullback hf h
+  -- Pulled back along `(x, y) ↦ f x + y`, `g T` becomes `(g ∘ (f x + y)) g^* T`, and the
+  -- restriction of `g (f x + y)` to `y = 0` is `g ∘ f`.
+  have hgs : ContDiffOn ℝ ∞ (g ∘ addSnd f) (addSndDomain hf.continuousOn Ω') :=
+    hg.comp (contDiffOn_addSnd hf) (mapsTo_addSnd _)
+  have hgf : EqOn (fun x ↦ (g ∘ addSnd f) (toLp 2 (x, (0 : E')))) (g ∘ f) Ω := fun x _ ↦ by
+    simp [addSnd_apply]
+  rw [pullback_eq_pullbackInl hf hfΩ h rfl hT', pullback_eq_pullbackInl hf hfΩ _
+    (by rw [addSndPullback_eq_compCLMOfSubmersion, compCLMOfSubmersion_smulLeftCLMOfContDiffOn,
+      ← addSndPullback_eq_compCLMOfSubmersion hf]) fun x hx η hη hm ↦
+      hT' x hx η hη (waveFrontSet_smulLeftCLMOfContDiffOn_subset _ hgs hm).1,
+    pullbackInl_smulLeftCLMOfContDiffOn _ hgs hT',
+    smulLeftCLMOfContDiffOn_congr _ (hg.comp hf hfΩ) hgf]
 
 /-! ### The wave front set of the pullback -/
 

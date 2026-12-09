@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 public import Mathlib.Topology.MetricSpace.IsometricSMul
 public import Mathlib.Probability.ConditionalProbability
+public import TauCeti.Algebra.GroupAction.Prod
 
 /-!
 # Invariant measures of a scalar multiplication
@@ -26,9 +27,12 @@ have the same invariant measure (`measure_ball_eq_measure_ball`), and on a finit
 measurable singletons every atom has a finite orbit (`finite_orbit_of_measure_singleton_ne_zero`).
 For a countable group, pushing forward a measure without atoms to the orbit space gives a measure
 without atoms (`nullSingletonClass_map_quotientMk`). The product of two s-finite invariant
-measures is invariant under the diagonal action (`Measure.prod.instSMulInvariantMeasure`), and the
-diagonal action on a product of jointly measurable actions is jointly measurable
-(`Prod.instMeasurableSMul₂Diagonal`).
+measures is invariant under the diagonal action (`Measure.prod.instSMulInvariantMeasure`), the
+coordinatewise action of `G × H` on `X × Y` preserves `μ ⊗ ν` when `G` preserves `μ` and `H`
+preserves `ν` (`TauCeti.IndependentProd.measurePreserving_smul`), the diagonal action on a
+product of jointly measurable actions is jointly measurable (`Prod.instMeasurableSMul₂Diagonal`),
+and a scalar action of a countable measurable space with measurable singletons is jointly
+measurable whenever each fixed scalar acts measurably (`measurableSMul₂_of_countable`).
 
 For a monoid `G` carrying a right-invariant probability measure `μ`, such as normalized Haar
 measure on a compact group, the law `μ.map (· • x)` of the orbit map at `x` is the same for all
@@ -38,6 +42,10 @@ s-finite invariant measure `ν` equals `ν univ • μ.map (· • x)`
 (`eq_measure_univ_smul_map_smul_const`), so any invariant probability measure equals this law.
 This identifies, for instance, the uniform law on a sphere, which is invariant under rotations,
 with the law of a Haar-random rotation of a fixed unit vector.
+
+A measurable function on `X` invariant under a group `G` factors through the orbit space
+`MulAction.orbitRel.Quotient G X`, with its quotient σ-algebra, by a measurable function
+(`exists_measurable_quotient_mk_eq`).
 -/
 
 public section
@@ -133,6 +141,17 @@ instance nullSingletonClass_map_quotientMk {G α : Type*} [Group G] [MulAction G
         (measurableSet_quotient.mpr (hpre ▸ hc.measurableSet)), hpre]
       exact hc.measure_zero μ
 
+/-- A measurable function on `X` invariant under a group `H` is `F' ∘ π` for a measurable `F'` on
+the orbit space `π : X → H \ X`, the orbit space carrying the quotient σ-algebra. -/
+theorem exists_measurable_quotient_mk_eq {H X Y : Type*} [Group H] [MulAction H X]
+    [MeasurableSpace X] [MeasurableSpace Y] {F : X → Y} (hF : Measurable F)
+    (hF_inv : ∀ (h : H) (x : X), F (h • x) = F x) :
+    ∃ F' : MulAction.orbitRel.Quotient H X → Y,
+      Measurable F' ∧ ∀ x, F' (Quotient.mk _ x) = F x := by
+  refine ⟨Quotient.lift F fun x y hxy ↦ ?_, measurable_from_quotient.2 hF, fun _ ↦ rfl⟩
+  obtain ⟨h, rfl⟩ := MulAction.orbitRel_apply.1 hxy
+  exact hF_inv h y
+
 end Orbit
 
 section OrbitLaw
@@ -211,5 +230,24 @@ instance _root_.Prod.instMeasurableSMul₂Diagonal {M X Y : Type*} [MeasurableSp
       (measurable_fst.smul (measurable_snd.comp measurable_snd))
 
 end Prod
+
+open scoped TauCeti.IndependentProd in
+/-- **The product action preserves the product measure.** If `G` preserves `μ` and `H` preserves
+`ν`, the coordinatewise action of `G × H` on `X × Y` preserves `μ ⊗ ν`. -/
+theorem _root_.TauCeti.IndependentProd.measurePreserving_smul {G H X Y : Type*} [SMul G X]
+    [SMul H Y] [MeasurableSpace X] [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y} [SFinite μ]
+    [SFinite ν] (hμ : ∀ g : G, MeasurePreserving (g • ·) μ μ)
+    (hν : ∀ h : H, MeasurePreserving (h • ·) ν ν) (g : G × H) :
+    MeasurePreserving (g • ·) (μ.prod ν) (μ.prod ν) :=
+  (hμ g.1).prod (hν g.2)
+
+/-- A scalar action of a countable measurable space with measurable singletons is jointly
+measurable whenever each fixed scalar acts measurably. -/
+@[to_additive measurableVAdd₂_of_countable /-- An additive action of a countable measurable space
+with measurable singletons is jointly measurable whenever each fixed element acts measurably. -/]
+theorem measurableSMul₂_of_countable {M X : Type*} [MeasurableSpace M] [MeasurableSpace X]
+    [Countable M] [MeasurableSingletonClass M] [SMul M X] [MeasurableConstSMul M X] :
+    MeasurableSMul₂ M X :=
+  ⟨measurable_from_prod_countable_right fun m : M ↦ measurable_const_smul m⟩
 
 end MeasureTheory

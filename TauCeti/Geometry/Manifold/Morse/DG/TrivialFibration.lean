@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DG.Twisted.Kunneth
+public import TauCeti.Algebra.Homology.DG.Twisted.Kunneth.Tor
 public import TauCeti.Geometry.Manifold.Morse.DG.Coefficients
 public import TauCeti.Geometry.Manifold.Morse.DG.DegreeZero
 
@@ -36,8 +36,9 @@ with coefficients in its DG local system only sees the classical counts of traje
   `R ⊗ ⟨Crit f⟩` of the augmented cocycle is its twisted complex with coefficients in `R`, whose
   differential has these entries. So for a Morse–Smale pseudo-gradient and such a chain system, the
   matrix entries of its differential between critical points of consecutive index are the counts
-  of trajectories, and over `ZMod 2` the coefficients of the mod-two Morse boundary of `f`. No
-  comparison of this complex with `IsMorseSmale.morseComplex` is made here.
+  of trajectories, and over `ZMod 2` the coefficients of the mod-two Morse boundary of `f`. The
+  comparison of this complex with `IsMorseSmale.morseComplex` is in
+  `TauCeti.Geometry.Manifold.Morse.DG.MorseComplex`.
 * **The Künneth formula.** With coefficients acted on trivially the twisted complex is the tensor
   product of the coefficients with that free complex
   (`TauCeti.TwistingCocycle.twistedCochainComplexTensorIso`). So over a field `k` the cohomology of
@@ -53,6 +54,20 @@ with coefficients in its DG local system only sees the classical counts of traje
   `⨁_{p + q = n} Hᵖ(𝓕) ⊗ H^q(𝒦)` (`dgMorseHomologyTrivialActionKunnethIso`), and so is that of the
   DG Morse complex of the trivial fibration, with `C_*(F)` for `𝓕`
   (`dgMorseHomologyFstKunnethIso`).
+* **The Künneth theorem over a principal ideal domain.** Over a principal ideal domain `R`, such as
+  `ℤ`, torsion in `Hᵖ(𝓕)` and `H^q(𝒦)` contributes to the homology of the DG Morse complex beyond
+  the cross products. The Künneth sequence of the twisted complex of `ε ∘ m`
+  (`TauCeti.TwistingCocycle.twistedHomologyKunnethShortComplex_shortExact`) gives the exact
+  sequence
+  `0 ⟶ ⨁_{p + q = n} Hᵖ(𝓕) ⊗ H^q(𝒦) ⟶ Hⁿ(𝓕 ⊗ ⟨Crit f⟩)`
+  `  ⟶ ⨁_{p + q = n + 1} Tor₁(Hᵖ(𝓕), H^q(𝒦)) ⟶ 0`
+  for coefficients acted on trivially
+  (`dgMorseHomologyTrivialActionKunnethShortComplex_shortExact`), split when the cycles of `𝓕`
+  split off its terms (`dgMorseHomologyTrivialActionKunnethShortComplexSplitting`), and the same
+  sequence with `C_*(F)` for `𝓕` for the DG Morse complex of the trivial fibration, with
+  coefficients in its DG local system (`dgMorseHomologyFstKunnethShortComplex_shortExact`), split
+  when the cycles of `C_*(F)` split off its terms
+  (`dgMorseHomologyFstKunnethShortComplexSplitting`).
 
 The declarations cited without the `TauCeti.` prefix are in the namespace
 `TauCeti.IsAdaptedPseudoGradient`. The twisting of the Barraud–Cornea cocycle is invisible for the
@@ -61,9 +76,11 @@ their own chains: DG Morse homology then only sees the homology of the fibre and
 complex `k ⊗ ⟨Crit f⟩` of the augmented cocycle. For a Morse–Smale pseudo-gradient over `ZMod 2`
 and a chain system giving every trajectory the coefficient `1`, the matrix entries of its
 differential between critical points of consecutive index are the coefficients of the mod-two
-Morse boundary of `f` (`IsMorseSmale.map_barraudCorneaCocycle_m_eq_morseBoundaryCoeff`). Neither
-the comparison of this complex with `IsMorseSmale.morseComplex` nor the identification of its
-homology with the singular homology of `M`, which would give `H_*(M) ⊗ H_*(F)`, is made here.
+Morse boundary of `f` (`IsMorseSmale.map_barraudCorneaCocycle_m_eq_morseBoundaryCoeff`), and the
+augmented complex is then the mod-two Morse complex
+(`IsMorseSmale.augmentedCochainComplexIsoMorseComplex`, in
+`TauCeti.Geometry.Manifold.Morse.DG.MorseComplex`). The identification of its homology with the
+singular homology of `M`, which would give `H_*(M) ⊗ H_*(F)`, is not made here.
 
 ## Main definitions
 
@@ -79,6 +96,11 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `dgMorseHomologyTrivialActionKunnethIso`, `dgMorseHomologyFstKunnethIso`: the Künneth
   isomorphisms over a semisimple ring, with the augmented complex `𝒦` as second factor, for
   coefficients acted on trivially and for the trivial fibration.
+* `dgMorseHomologyTrivialActionKunnethShortComplex`, `dgMorseHomologyFstKunnethShortComplex`: the
+  Künneth short complexes over a principal ideal domain, with the `Tor₁` terms, for coefficients
+  acted on trivially and for the trivial fibration, and
+  `dgMorseHomologyTrivialActionKunnethShortComplexSplitting`,
+  `dgMorseHomologyFstKunnethShortComplexSplitting` their splittings.
 
 ## Main results
 
@@ -96,6 +118,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `ι_dgMorseComplexHomologyTrivialActionIso_inv`: on each summand the inverse Künneth isomorphism
   is the homology cross product, and `dgMorseComplexHomologyFstIso_hom`: for the trivial fibration
   it is preceded by transport to the fibre of the projection.
+* `dgMorseHomologyTrivialActionKunnethShortComplex_shortExact`,
+  `dgMorseHomologyFstKunnethShortComplex_shortExact`: the Künneth sequences over a principal ideal
+  domain are exact.
 
 ## References
 
@@ -103,6 +128,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, Chapter 7.
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
   Applications to cotangent bundles*, arXiv:2404.07953, §2.1.
+* C. Weibel, *An Introduction to Homological Algebra*, Theorem 3.6.3, the Künneth formula.
 -/
 
 public section
@@ -520,6 +546,126 @@ theorem dgMorseHomologyFstKunnethIso_inv_comp_homologyMap [IsSemisimpleRing R] (
   -- `isoOfQuasiIsoAt_inv_hom_id` are applied up to that unfolding rather than rewritten with.
   exact (Category.assoc _ _ _).trans <|
     (whisker_eq _ (isoOfQuasiIsoAt_inv_hom_id _ n)).trans (Category.comp_id _)
+
+
+/-! ### The Künneth sequence over a principal ideal domain -/
+
+section TorKunneth
+
+variable [NoZeroDivisors R] [IsPrincipalIdealRing R] (𝓕 : DGLocalSystem.{u} Y y₀ R)
+  (h𝓕 : ∀ (a : loopChainAlgebra Y y₀ R) (α : 𝓕), op a • α = loopChainAugmentation Y y₀ R a • α)
+
+/-- The Künneth short complex of the twisted complex of the augmented Barraud–Cornea cocycle, with
+coefficients in `𝓕`. -/
+local notation "𝒮" => TwistingCocycle.twistedHomologyKunnethShortComplex 𝓕.isDGRightModule
+  (TwistingCocycle.map (DGAlgAugmentation.trivialAction (loopChainAugmentation Y y₀ R))
+    (hX.barraudCorneaCocycle hf hdense hθ hc S))
+  (TwistingCocycle.augmentedMatrix (hX.barraudCorneaCocycle hf hdense hθ hc S)
+    (loopChainAugmentation Y y₀ R))
+  (fun _ _ ↦ TwistingCocycle.augmentedMatrix_degree (hX.barraudCorneaCocycle hf hdense hθ hc S)
+    (loopChainAugmentation Y y₀ R))
+  (TwistingCocycle.augmentedMatrix_mul_self (hX.barraudCorneaCocycle hf hdense hθ hc S)
+    (loopChainAugmentation Y y₀ R))
+  (TwistingCocycle.op_smul_map_trivialAction_m (hX.barraudCorneaCocycle hf hdense hθ hc S)
+    (loopChainAugmentation Y y₀ R))
+
+/-- The identification of the DG Morse complex with coefficients acted on trivially with the
+twisted complex of the augmented Barraud–Cornea cocycle. -/
+local notation "𝒥" => hX.dgMorseComplexTrivialActionIso hf hdense hθ hc S 𝓕 h𝓕
+
+/-- The Künneth short complex of the DG Morse complex with coefficients acted on trivially,
+
+`⨁_{p + q = n} Hᵖ(𝓕) ⊗ H^q(𝒦) ⟶ Hⁿ(𝓕 ⊗ ⟨Crit f⟩) ⟶ ⨁_{p + q = n + 1} Tor₁(Hᵖ(𝓕), H^q(𝒦))`,
+
+where `𝒦` is the augmented complex of the Barraud–Cornea cocycle. It is the Künneth short complex
+of the twisted complex of the augmented cocycle
+(`TauCeti.TwistingCocycle.twistedHomologyKunnethShortComplex`), read on the DG Morse complex
+through `dgMorseComplexTrivialActionIso`: its middle term is replaced along the isomorphism this
+induces in homology (`CategoryTheory.ShortComplex.transportX₂`). -/
+noncomputable abbrev dgMorseHomologyTrivialActionKunnethShortComplex (n : ℤ) :
+    ShortComplex (ModuleCat.{u} R) :=
+  (𝒮 n).transportX₂ (HomologicalComplex.homologyMapIso (𝒥) n).symm
+
+/-- **The Künneth theorem for the DG Morse complex with coefficients acted on trivially, over a
+principal ideal domain.** If the chains on the loops act on a DG local system `𝓕` through their
+augmentation, then over a principal ideal domain `R`, such as `ℤ`, the sequence
+
+`0 ⟶ ⨁_{p + q = n} Hᵖ(𝓕) ⊗ H^q(𝒦) ⟶ Hⁿ(𝓕 ⊗ ⟨Crit f⟩) ⟶ ⨁_{p + q = n + 1} Tor₁(Hᵖ(𝓕), H^q(𝒦)) ⟶ 0`
+
+is exact, where `Hᵖ(𝓕)` is the homology of the underlying complex of `𝓕` and `𝒦` is the augmented
+complex of the Barraud–Cornea cocycle, the complex of augmented counts of trajectories between
+critical points. No hypothesis is imposed on `𝓕`. In the homological degrees `H_k = H^{-k}` the
+last term is `⨁_{a + b = k - 1} Tor₁(H_a(𝓕), H_b(𝒦))`. -/
+theorem dgMorseHomologyTrivialActionKunnethShortComplex_shortExact (n : ℤ) :
+    (hX.dgMorseHomologyTrivialActionKunnethShortComplex hf hdense hθ hc S 𝓕 h𝓕 n).ShortExact :=
+  ShortComplex.shortExact_of_iso (ShortComplex.transportX₂Iso _ _)
+    (TwistingCocycle.twistedHomologyKunnethShortComplex_shortExact _ _ _ _ _ _ n)
+
+/-- **The Künneth sequence of the DG Morse complex with coefficients acted on trivially splits**
+when the cycles of the underlying complex of `𝓕` split off its terms, for instance when its terms
+are free over the principal ideal domain `R`. The splitting is transported from that of the
+Künneth sequence of the twisted complex
+(`TauCeti.TwistingCocycle.twistedHomologyKunnethShortComplexSplitting`), which is built from
+chosen splittings of the cycles and is not natural. -/
+noncomputable def dgMorseHomologyTrivialActionKunnethShortComplexSplitting
+    [∀ p, IsSplitMono (𝓕.toCochainComplex.iCycles p)] (n : ℤ) :
+    (hX.dgMorseHomologyTrivialActionKunnethShortComplex hf hdense hθ hc S 𝓕 h𝓕 n).Splitting :=
+  (TwistingCocycle.twistedHomologyKunnethShortComplexSplitting _ _ _ _ _ _ n).ofIso
+    (ShortComplex.transportX₂Iso _ _)
+
+/-- The Künneth short complex of the DG Morse complex of the trivial fibration `Y × F → Y`, with
+coefficients in its DG local system `C_*(F')`,
+
+`⨁_{p + q = n} Hᵖ(C_*(F)) ⊗ H^q(𝒦) ⟶ Hⁿ(C_*(F') ⊗ ⟨Crit f⟩)`
+`  ⟶ ⨁_{p + q = n + 1} Tor₁(Hᵖ(C_*(F)), H^q(𝒦))`,
+
+where `C_*(F)` is the complex of chains on the fibre of the projection over `y₀` and `𝒦` is the
+augmented complex of the Barraud–Cornea cocycle. It is the Künneth short complex of the DG Morse
+complex with coefficients in `C_*(F)`, on which the loops act trivially, with its middle term
+replaced along the isomorphism induced in homology by transport from the fibre `F'` of the
+Moore-path replacement (`quasiIso_dgMorseComplexFunctor_map_transportLocalSystemHom`). -/
+noncomputable abbrev dgMorseHomologyFstKunnethShortComplex (n : ℤ) :
+    ShortComplex (ModuleCat.{u} R) :=
+  haveI := hX.quasiIso_dgMorseComplexFunctor_map_transportLocalSystemHom hf hdense hθ hc S
+    (MooreLiftingFunction.isTransitive_fst (F := F))
+  (hX.dgMorseHomologyTrivialActionKunnethShortComplex hf hdense hθ hc S _
+      (fun a α ↦ op_smul_liftingLocalSystem_fst y₀ a α) n).transportX₂
+    (X := (hX.dgMorseComplex hf hdense hθ hc S
+      (fibrationLocalSystem R (ContinuousMap.fst : C(Y × F, Y)) y₀)).homology n)
+    (isoOfQuasiIsoAt ((hX.dgMorseComplexFunctor hf hdense hθ hc S).map
+      (transportLocalSystemHom (MooreLiftingFunction.isTransitive_fst (F := F)) y₀)) n).symm
+
+/-- **The Künneth theorem for the DG Morse complex of a trivial fibration, over a principal ideal
+domain.** Over a principal ideal domain `R`, such as `ℤ`, the homology of the DG Morse complex of
+`f` with coefficients in the DG local system `C_*(F')` of the projection `Y × F → Y` sits in the
+exact sequence
+
+`0 ⟶ ⨁_{p + q = n} Hᵖ(C_*(F)) ⊗ H^q(𝒦) ⟶ Hⁿ(C_*(F') ⊗ ⟨Crit f⟩)`
+`  ⟶ ⨁_{p + q = n + 1} Tor₁(Hᵖ(C_*(F)), H^q(𝒦)) ⟶ 0`,
+
+where `C_*(F)` is the complex of chains on the fibre of the projection over `y₀` and `𝒦` is the
+augmented complex of the Barraud–Cornea cocycle. -/
+theorem dgMorseHomologyFstKunnethShortComplex_shortExact (n : ℤ) :
+    (hX.dgMorseHomologyFstKunnethShortComplex hf hdense hθ hc S F n).ShortExact :=
+  ShortComplex.shortExact_of_iso (ShortComplex.transportX₂Iso _ _)
+    (hX.dgMorseHomologyTrivialActionKunnethShortComplex_shortExact hf hdense hθ hc S _
+      (fun a α ↦ op_smul_liftingLocalSystem_fst y₀ a α) n)
+
+/-- **The Künneth sequence of the DG Morse complex of a trivial fibration splits** when the cycles
+of the chains `C_*(F)` on the fibre split off their terms, for instance over a principal ideal
+domain such as `ℤ`, where the chains are free. The splitting is transported from that of the
+Künneth sequence with coefficients in `C_*(F)`
+(`dgMorseHomologyTrivialActionKunnethShortComplexSplitting`), which is built from chosen
+splittings of the cycles and is not natural. -/
+noncomputable def dgMorseHomologyFstKunnethShortComplexSplitting
+    [∀ p, IsSplitMono ((liftingLocalSystem (R := R) (MooreLiftingFunction.isTransitive_fst (F := F))
+      y₀).toCochainComplex.iCycles p)] (n : ℤ) :
+    (hX.dgMorseHomologyFstKunnethShortComplex hf hdense hθ hc S F n).Splitting :=
+  (hX.dgMorseHomologyTrivialActionKunnethShortComplexSplitting hf hdense hθ hc S _
+      (fun a α ↦ op_smul_liftingLocalSystem_fst y₀ a α) n).ofIso
+    (ShortComplex.transportX₂Iso _ _)
+
+end TorKunneth
 
 end IsAdaptedPseudoGradient
 

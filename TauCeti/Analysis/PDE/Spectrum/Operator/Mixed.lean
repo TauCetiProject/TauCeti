@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Variational.FormOperator
+public import TauCeti.Analysis.InnerProductSpace.Variational.Form.Operator
 public import TauCeti.Analysis.PDE.MixedProblem
 public import TauCeti.Analysis.PDE.Spectrum.Operator.Basic
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Resolvent
@@ -57,8 +57,8 @@ it. Its operator theory follows from that construction:
 * when `Ω` has the **Rellich property**, that the value map `H¹(Ω) → L²(Ω)` is compact, as on a
   bounded Lipschitz domain, the resolvent is compact
   (`TauCeti.PDE.hasCompactResolvent_mixedOperator`) and the spectrum consists of the mixed
-  eigenvalues, the `κ` for which `a(u, v) = κ ∫_Ω u v` has a nonzero solution `u ∈ H¹_Γ(Ω)`
-  (`TauCeti.PDE.mem_spectrum_mixedOperator_iff`);
+  eigenvalues (`TauCeti.PDE.IsMixedEigenvalue`), the `κ` for which `a(u, v) = κ ∫_Ω u v` has a
+  nonzero solution `u ∈ H¹_Γ(Ω)` (`TauCeti.PDE.mem_spectrum_mixedOperator_iff`);
 * under a lower bound `C ‖v‖²_{L²} ≤ a(v, v)` on `H¹_Γ(Ω)`, every `κ < C` is a resolvent point
   (`TauCeti.PDE.mem_resolventSet_mixedOperator_of_lt`), so the spectrum lies in `[C, ∞)`
   (`TauCeti.PDE.le_of_mem_spectrum_mixedOperator`).
@@ -74,7 +74,9 @@ of the values of the `u ∈ H¹_Γ(Ω)` with vanishing gradient
 `H¹_Γ(Ω)` contains such a `u` with nonzero value. This happens for the mixed Laplacian `-Δ_∅` (the
 Neumann Laplacian where `H¹_∅(Ω) = H¹(Ω)`) on every nonempty bounded open set, where the constant
 `1` lies in `H¹_∅(Ω)`: `0` is the least point of its spectrum and `-Δ_∅` has no inverse
-(`TauCeti.PDE.isLeast_spectrum_mixedOperator_laplacian_empty`). A
+(`TauCeti.PDE.isLeast_spectrum_mixedOperator_laplacian_empty`). The kernel of `-Δ_Γ` is also the
+eigenspace of the resolvent `(-Δ_Γ + 1)⁻¹` for the eigenvalue `1`
+(`TauCeti.PDE.eigenspace_mixedSolutionOperator_laplacian_one`). A
 Poincaré–Friedrichs inequality `‖u‖_{L²} ≤ P ‖∇u‖_{L²}` on `H¹_Γ(Ω)` pushes the spectrum up to
 `[P⁻², ∞)` (`TauCeti.PDE.inv_sq_le_of_mem_spectrum_mixedOperator_laplacian`). On a bounded
 connected Lipschitz domain this inequality holds as soon as `Γ` meets the frontier in a set of
@@ -98,6 +100,9 @@ needed for `λ₁ > 0`.
 
 ## Main declarations
 
+* `TauCeti.PDE.IsMixedEigenvalue`: the mixed eigenvalues, with
+  `TauCeti.PDE.isMixedEigenvalue_frontier_iff` (the Dirichlet eigenvalues at `Γ = ∂Ω`) and
+  `TauCeti.PDE.isMixedEigenvalue_empty_iff` (the Neumann eigenvalues at `Γ = ∅`).
 * `TauCeti.PDE.mixedOperator`: the mixed realization, with
   `TauCeti.PDE.mem_graph_mixedOperator_iff`, `TauCeti.PDE.mem_domain_mixedOperator_iff`,
   `TauCeti.PDE.value_mem_domain_mixedOperator`, `TauCeti.PDE.energyFormH1_eq_inner_mixedOperator`,
@@ -111,7 +116,8 @@ needed for `λ₁ > 0`.
   `TauCeti.PDE.resolvent_mixedOperator_neg`: the solution operator of the shifted mixed problem,
   which returns the weak solution, and is the resolvent at `-ω` up to sign; its spectral
   interface `TauCeti.PDE.hasEigenvalue_mixedSolutionOperator_iff` (eigenvalue `(κ + ω)⁻¹` for each
-  mixed eigenvalue `κ`), `TauCeti.PDE.isCompactOperator_mixedSolutionOperator`,
+  mixed eigenvalue `κ`; `TauCeti.PDE.hasEigenvalue_mixedSolutionOperator_iff_ne_zero_and` for every
+  eigenvalue), `TauCeti.PDE.isCompactOperator_mixedSolutionOperator`,
   `TauCeti.PDE.isSymmetric_mixedSolutionOperator`,
   `TauCeti.PDE.inner_mixedSolutionOperator_self_nonneg` and
   `TauCeti.PDE.mixedSolutionOperator_injective`.
@@ -137,9 +143,12 @@ needed for `λ₁ > 0`.
 * `TauCeti.PDE.mixedOperator_laplacian_apply_eq_zero_iff`,
   `TauCeti.PDE.mem_ker_mixedOperator_laplacian_iff`,
   `TauCeti.PDE.ker_mixedOperator_laplacian_eq_map`,
+  `TauCeti.PDE.mixedSolutionOperator_laplacian_apply_eq_self_iff`,
+  `TauCeti.PDE.eigenspace_mixedSolutionOperator_laplacian_one`,
   `TauCeti.PDE.zero_mem_spectrum_mixedOperator_laplacian_of_gradient_eq_zero` and
-  `TauCeti.PDE.isLeast_spectrum_mixedOperator_laplacian_empty`: the kernel of `-Δ_Γ`, and the
-  eigenvalue `0` at the bottom of the spectrum of `-Δ_∅` on a bounded set.
+  `TauCeti.PDE.isLeast_spectrum_mixedOperator_laplacian_empty`: the kernel of `-Δ_Γ`, which is the
+  eigenspace of `(-Δ_Γ + 1)⁻¹` for the eigenvalue `1`, and the eigenvalue `0` at the bottom of the
+  spectrum of `-Δ_∅` on a bounded set.
 * `TauCeti.PDE.exists_isLeast_spectrum_mixedOperator_laplacian` and
   `TauCeti.PDE.isGreatest_of_isLeast_spectrum_mixedOperator_laplacian`: the first mixed
   eigenvalue and its Rayleigh principle.
@@ -148,12 +157,12 @@ needed for `λ₁ > 0`.
   the energy, and for `-Δ_Γ` above `P⁻²` for a Poincaré–Friedrichs constant `P`
   (`TauCeti.PDE.mem_resolventSet_mixedOperator_laplacian_of_lt`,
   `TauCeti.PDE.inv_sq_le_of_mem_spectrum_mixedOperator_laplacian`).
-* `TauCeti.PDE.exists_pos_spectrum_mixedOperator_laplacian_subset_Ici_of_isLipschitzDomainWith`,
-  `TauCeti.PDE.zero_mem_resolventSet_mixedOperator_laplacian_of_isLipschitzDomainWith` and
-  `TauCeti.PDE.isCompactOperator_resolvent_mixedOperator_laplacian_zero_of_isLipschitzDomainWith`:
+* `TauCeti.PDE.exists_pos_spectrum_mixedOperator_laplacian_subset_Ici_of_isLipschitzDomain`,
+  `TauCeti.PDE.zero_mem_resolventSet_mixedOperator_laplacian_of_isLipschitzDomain` and
+  `TauCeti.PDE.isCompactOperator_resolvent_mixedOperator_laplacian_zero_of_isLipschitzDomain`:
   with a Dirichlet part of positive surface measure on a bounded connected Lipschitz domain, the
   spectrum of `-Δ_Γ` is bounded away from `0` and `-Δ_Γ` has a compact self-adjoint inverse.
-* `TauCeti.PDE.isCoercive_mixedForm_laplacian_of_isLipschitzDomainWith`: on a bounded connected
+* `TauCeti.PDE.isCoercive_mixedForm_laplacian_of_isLipschitzDomain`: on a bounded connected
   Lipschitz domain with `Γ` of positive surface measure, `∫_Ω ∇u · ∇v` is coercive on `H¹_Γ(Ω)`.
 
 ## References
@@ -185,6 +194,61 @@ variable {ι : Type*} [Fintype ι] {mu : Measure (EuclideanSpace ℝ ι)} [mu.Is
 
 attribute [local instance] W1pVanishingOn.instNormedAddCommGroup
   W1pVanishingOn.instInnerProductSpace
+
+/-! ### Mixed eigenvalues -/
+
+variable (mu Omega Γ a b c) in
+/-- **A mixed eigenvalue** of the divergence-form operator with coefficients `a, b, c` on `Ω`, with
+the Dirichlet condition on `Γ` and the natural (conormal) condition on the rest of the boundary: a
+real `κ` for which some nonzero `u ∈ H¹_Γ(Ω)` satisfies
+
+`a(u, v) = κ ⟪u, v⟫_{L²(Ω)}` for every `v ∈ H¹_Γ(Ω)`,
+
+where `a(u, v)` is the energy form. At `Γ = ∂Ω` these are the Dirichlet eigenvalues
+`TauCeti.PDE.IsDirichletEigenvalue` (`TauCeti.PDE.isMixedEigenvalue_frontier_iff`); at `Γ = ∅`,
+on a domain where `H¹_∅(Ω) = H¹(Ω)`, as on a bounded Lipschitz domain, they are the Neumann
+eigenvalues, tested against all of `H¹(Ω)` (`TauCeti.PDE.isMixedEigenvalue_empty_iff`). Nothing is
+assumed about the coefficients here. Under a Gårding inequality on a domain with the Rellich
+property, the mixed eigenvalues are the spectrum of the mixed realization
+(`TauCeti.PDE.mem_spectrum_mixedOperator_iff`). -/
+def IsMixedEigenvalue (kappa : ℝ) : Prop :=
+  ∃ u : W1pVanishingOn mu Omega 2 Γ, u ≠ 0 ∧ ∀ v : W1pVanishingOn mu Omega 2 Γ,
+    energyFormH1 a b c (u : W1p mu Omega 2) (v : W1p mu Omega 2) =
+      kappa * ⟪W1p.value (u : W1p mu Omega 2), W1p.value (v : W1p mu Omega 2)⟫_ℝ
+
+/-- Unfolding `TauCeti.PDE.IsMixedEigenvalue`: a nonzero `u ∈ H¹_Γ(Ω)` with
+`a(u, v) = κ ⟪u, v⟫_{L²(Ω)}` for every `v ∈ H¹_Γ(Ω)`. -/
+theorem isMixedEigenvalue_iff (kappa : ℝ) :
+    IsMixedEigenvalue mu Omega Γ a b c kappa ↔
+      ∃ u : W1pVanishingOn mu Omega 2 Γ, u ≠ 0 ∧ ∀ v : W1pVanishingOn mu Omega 2 Γ,
+        energyFormH1 a b c (u : W1p mu Omega 2) (v : W1p mu Omega 2) =
+          kappa * ⟪W1p.value (u : W1p mu Omega 2), W1p.value (v : W1p mu Omega 2)⟫_ℝ :=
+  Iff.rfl
+
+/-- **At the whole frontier the mixed eigenvalues are the Dirichlet eigenvalues**, since
+`H¹_{∂Ω}(Ω) = H¹₀(Ω)` (`TauCeti.w1pVanishingOnSubmodule_frontier`). -/
+theorem isMixedEigenvalue_frontier_iff (kappa : ℝ) :
+    IsMixedEigenvalue mu Omega (frontier (Omega : Set (EuclideanSpace ℝ ι))) a b c kappa ↔
+      IsDirichletEigenvalue mu Omega a b c kappa := by
+  rw [isMixedEigenvalue_iff, isDirichletEigenvalue_iff, W1pVanishingOn,
+    w1pVanishingOnSubmodule_frontier]
+
+/-- **Where `H¹_∅(Ω) = H¹(Ω)` the mixed eigenvalues for `Γ = ∅` are the Neumann eigenvalues**:
+`a(u, v) = κ ⟪u, v⟫_{L²(Ω)}` for some nonzero `u ∈ H¹(Ω)` and every `v ∈ H¹(Ω)`. The test space
+is all of `H¹(Ω)`, which imposes the natural boundary condition. On a bounded Lipschitz domain the
+hypothesis is `TauCeti.w1pVanishingOnSubmodule_empty_of_isLipschitzDomain`. -/
+theorem isMixedEigenvalue_empty_iff (htop : w1pVanishingOnSubmodule mu Omega 2 ∅ = ⊤)
+    (kappa : ℝ) :
+    IsMixedEigenvalue mu Omega ∅ a b c kappa ↔
+      ∃ u : W1p mu Omega 2, u ≠ 0 ∧ ∀ v : W1p mu Omega 2,
+        energyFormH1 a b c u v = kappa * ⟪W1p.value u, W1p.value v⟫_ℝ := by
+  have hmem (u : W1p mu Omega 2) : u ∈ W1pVanishingOn mu Omega 2 ∅ := by
+    simp [W1pVanishingOn, htop]
+  constructor
+  · rintro ⟨u, hu, heq⟩
+    exact ⟨u, by simpa using hu, fun v ↦ heq ⟨v, hmem v⟩⟩
+  · rintro ⟨u, hu, heq⟩
+    exact ⟨⟨u, hmem u⟩, by simpa using hu, fun v ↦ heq v⟩
 
 /-! ### The energy form on `H¹_Γ(Ω)` -/
 
@@ -520,18 +584,15 @@ theorem exists_mixedSolutionOperator_apply_eq
   exact ⟨_, hu, mixedSolutionOperator_apply_eq hcoeff hB hu⟩
 
 /-- **The mixed eigenvalues are read off the mixed solution operator**: for `κ + ω ≠ 0`, the
-mixed solution operator has eigenvalue `(κ + ω)⁻¹` exactly when `a(u, v) = κ ⟪u, v⟫_{L²(Ω)}` for
-some nonzero `u ∈ H¹_Γ(Ω)` and every `v ∈ H¹_Γ(Ω)`. -/
+mixed solution operator has eigenvalue `(κ + ω)⁻¹` exactly when `κ` is a mixed eigenvalue. -/
 theorem hasEigenvalue_mixedSolutionOperator_iff
     (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (hB : IsCoercive (mixedForm hcoeff Γ omega)) {kappa : ℝ} (hkappa : kappa + omega ≠ 0) :
     Module.End.HasEigenvalue (mixedSolutionOperator hcoeff Γ hB :
         Lp ℝ 2 (mu.restrict Omega) →ₗ[ℝ] Lp ℝ 2 (mu.restrict Omega)) (kappa + omega)⁻¹ ↔
-      ∃ u : W1pVanishingOn mu Omega 2 Γ, u ≠ 0 ∧
-        ∀ v : W1pVanishingOn mu Omega 2 Γ,
-          energyFormH1 a b c (u : W1p mu Omega 2) (v : W1p mu Omega 2) =
-            kappa * ⟪W1p.value (u : W1p mu Omega 2), W1p.value (v : W1p mu Omega 2)⟫_ℝ := by
-  rw [mixedSolutionOperator_def, hB.hasEigenvalue_formSolutionOperator_iff _ hkappa]
+      IsMixedEigenvalue mu Omega Γ a b c kappa := by
+  rw [mixedSolutionOperator_def, hB.hasEigenvalue_formSolutionOperator_iff _ hkappa,
+    isMixedEigenvalue_iff]
   refine exists_congr fun u ↦ and_congr_right fun _ ↦ forall_congr' fun v ↦ ?_
   rw [mixedForm_apply, W1pVanishingOn.valueL_apply, W1pVanishingOn.valueL_apply, add_mul,
     add_left_inj]
@@ -541,7 +602,7 @@ map `H¹(Ω) → L²(Ω)` is compact. -/
 theorem isCompactOperator_mixedSolutionOperator
     (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (hB : IsCoercive (mixedForm hcoeff Γ omega))
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2))) :
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2))) :
     IsCompactOperator (mixedSolutionOperator hcoeff Γ hB) :=
   hB.isCompactOperator_formSolutionOperator (W1pVanishingOn.isCompactOperator_valueL hK)
 
@@ -574,6 +635,29 @@ theorem mixedSolutionOperator_injective
     (hΓ : Disjoint Γ Omega) (hB : IsCoercive (mixedForm hcoeff Γ omega)) :
     Function.Injective (mixedSolutionOperator hcoeff Γ hB) :=
   hB.formSolutionOperator_injective (W1pVanishingOn.denseRange_valueL_two hΓ)
+
+/-- **Every eigenvalue of the mixed solution operator is the reciprocal of a shifted mixed
+eigenvalue**: when `Γ` misses `Ω`, the mixed solution operator has eigenvalue `μ` exactly when
+`μ ≠ 0` and `μ⁻¹ - ω` is a mixed eigenvalue. The eigenvalue `0` is excluded by injectivity
+(`TauCeti.PDE.mixedSolutionOperator_injective`). -/
+theorem hasEigenvalue_mixedSolutionOperator_iff_ne_zero_and
+    (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
+    (hΓ : Disjoint Γ Omega) (hB : IsCoercive (mixedForm hcoeff Γ omega)) {μ : ℝ} :
+    Module.End.HasEigenvalue (mixedSolutionOperator hcoeff Γ hB :
+        Lp ℝ 2 (mu.restrict Omega) →ₗ[ℝ] Lp ℝ 2 (mu.restrict Omega)) μ ↔
+      μ ≠ 0 ∧ IsMixedEigenvalue mu Omega Γ a b c (μ⁻¹ - omega) := by
+  by_cases hμ0 : μ = 0
+  · -- `S f = 0` forces `f = 0`, since `S` is injective.
+    subst hμ0
+    simp only [ne_eq, not_true_eq_false, false_and, iff_false]
+    intro hμ
+    obtain ⟨f, hf⟩ := hμ.exists_hasEigenvector
+    refine hf.2 (mixedSolutionOperator_injective hcoeff hΓ hB ?_)
+    simpa using hf.apply_eq_smul
+  · have h := hasEigenvalue_mixedSolutionOperator_iff hcoeff hB (kappa := μ⁻¹ - omega)
+      (by simpa using hμ0)
+    rw [sub_add_cancel, inv_inv] at h
+    exact h.trans (and_iff_right hμ0).symm
 
 /-- **`(A + ω)⁻¹ = S`.** The resolvent of the mixed realization at `-ω` is minus the mixed
 solution operator. -/
@@ -664,7 +748,7 @@ theorem hasCompactResolvent_mixedOperator
       theta * ‖(v : W1p mu Omega 2)‖ ^ 2 ≤
         energyFormH1 a b c (v : W1p mu Omega 2) (v : W1p mu Omega 2) +
           omega * ‖W1p.value (v : W1p mu Omega 2)‖ ^ 2)
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2))) :
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2))) :
     (mixedOperator hcoeff Γ).HasCompactResolvent := by
   have hB := isCoercive_mixedForm hcoeff htheta hgarding
   rw [mixedOperator_eq_formOperator hcoeff hΓ hB]
@@ -673,8 +757,8 @@ theorem hasCompactResolvent_mixedOperator
 
 /-- **The spectrum of the mixed realization consists of the mixed eigenvalues.** Under the
 Gårding inequality `θ ‖v‖²_{H¹} ≤ a(v, v) + ω ‖v‖²_{L²}` on `H¹_Γ(Ω)`, on a domain with the Rellich
-property, `κ` lies in the spectrum exactly when `a(u, v) = κ ⟪u, v⟫_{L²(Ω)}` for some nonzero
-`u ∈ H¹_Γ(Ω)` and every `v ∈ H¹_Γ(Ω)`. -/
+property, `κ` lies in the spectrum exactly when it is a mixed eigenvalue:
+`a(u, v) = κ ⟪u, v⟫_{L²(Ω)}` for some nonzero `u ∈ H¹_Γ(Ω)` and every `v ∈ H¹_Γ(Ω)`. -/
 theorem mem_spectrum_mixedOperator_iff
     (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (hΓ : Disjoint Γ Omega) (htheta : 0 < theta)
@@ -682,16 +766,13 @@ theorem mem_spectrum_mixedOperator_iff
       theta * ‖(v : W1p mu Omega 2)‖ ^ 2 ≤
         energyFormH1 a b c (v : W1p mu Omega 2) (v : W1p mu Omega 2) +
           omega * ‖W1p.value (v : W1p mu Omega 2)‖ ^ 2)
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2))) {kappa : ℝ} :
-    kappa ∈ (mixedOperator hcoeff Γ).spectrum ↔
-      ∃ u : W1pVanishingOn mu Omega 2 Γ, u ≠ 0 ∧
-        ∀ v : W1pVanishingOn mu Omega 2 Γ,
-          energyFormH1 a b c (u : W1p mu Omega 2) (v : W1p mu Omega 2) =
-            kappa * ⟪W1p.value (u : W1p mu Omega 2), W1p.value (v : W1p mu Omega 2)⟫_ℝ := by
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2))) {kappa : ℝ} :
+    kappa ∈ (mixedOperator hcoeff Γ).spectrum ↔ IsMixedEigenvalue mu Omega Γ a b c kappa := by
   have hB := isCoercive_mixedForm hcoeff htheta hgarding
   rw [mixedOperator_eq_formOperator hcoeff hΓ hB,
     hB.mem_spectrum_formOperator_iff (W1pVanishingOn.isCompactOperator_valueL hK)
-      (W1pVanishingOn.denseRange_valueL_two hΓ) (mixedForm_apply_eq_zero_add hcoeff omega)]
+      (W1pVanishingOn.denseRange_valueL_two hΓ) (mixedForm_apply_eq_zero_add hcoeff omega),
+    isMixedEigenvalue_iff]
   simp only [mixedForm_zero_apply, W1pVanishingOn.valueL_apply]
 
 /-- The spectrum of the mixed realization, as a set: under the Gårding inequality
@@ -704,12 +785,8 @@ theorem spectrum_mixedOperator
       theta * ‖(v : W1p mu Omega 2)‖ ^ 2 ≤
         energyFormH1 a b c (v : W1p mu Omega 2) (v : W1p mu Omega 2) +
           omega * ‖W1p.value (v : W1p mu Omega 2)‖ ^ 2)
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2))) :
-    (mixedOperator hcoeff Γ).spectrum =
-      {kappa | ∃ u : W1pVanishingOn mu Omega 2 Γ, u ≠ 0 ∧
-        ∀ v : W1pVanishingOn mu Omega 2 Γ,
-          energyFormH1 a b c (u : W1p mu Omega 2) (v : W1p mu Omega 2) =
-            kappa * ⟪W1p.value (u : W1p mu Omega 2), W1p.value (v : W1p mu Omega 2)⟫_ℝ} :=
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2))) :
+    (mixedOperator hcoeff Γ).spectrum = {kappa | IsMixedEigenvalue mu Omega Γ a b c kappa} :=
   Set.ext fun _ ↦ mem_spectrum_mixedOperator_iff hcoeff hΓ htheta hgarding hK
 
 /-! ### A lower bound for the spectrum
@@ -865,7 +942,7 @@ theorem mem_resolventSet_mixedOperator_laplacian_of_neg (hΓ : Disjoint Γ Omega
 /-- **The mixed Laplacian `-Δ_Γ` has compact resolvent** on a domain with the Rellich property
 that the value map `H¹(Ω) → L²(Ω)` is compact. -/
 theorem hasCompactResolvent_mixedOperator_laplacian (hΓ : Disjoint Γ Omega)
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2))) :
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2))) :
     (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu) (Omega := Omega)
       (1 : Matrix ι ι ℝ)) Γ).HasCompactResolvent :=
   hasCompactResolvent_mixedOperator _ hΓ (lt_min one_pos one_pos)
@@ -876,7 +953,7 @@ lies in the spectrum of `-Δ_Γ` exactly when `∫_Ω ∇u · ∇v = κ ∫_Ω u
 `u ∈ H¹_Γ(Ω)` and every `v ∈ H¹_Γ(Ω)`; such a `κ` is nonnegative
 (`TauCeti.PDE.mem_resolventSet_mixedOperator_laplacian_of_neg`). -/
 theorem mem_spectrum_mixedOperator_laplacian_iff (hΓ : Disjoint Γ Omega)
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2))) {kappa : ℝ} :
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2))) {kappa : ℝ} :
     kappa ∈ (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu) (Omega := Omega)
       (1 : Matrix ι ι ℝ)) Γ).spectrum ↔
       ∃ u : W1pVanishingOn mu Omega 2 Γ, u ≠ 0 ∧
@@ -886,13 +963,14 @@ theorem mem_spectrum_mixedOperator_laplacian_iff (hΓ : Disjoint Γ Omega)
   rw [mem_spectrum_mixedOperator_iff
     (memLp_energyIntegrand_const_zero_zero (mu := mu) (Omega := Omega) (1 : Matrix ι ι ℝ)) hΓ
     (lt_min one_pos one_pos)
-    (fun v ↦ min_mul_norm_sq_le_energyFormH1_one_zero_zero_add 1 (v : W1p mu Omega 2)) hK]
+    (fun v ↦ min_mul_norm_sq_le_energyFormH1_one_zero_zero_add 1 (v : W1p mu Omega 2)) hK,
+    isMixedEigenvalue_iff]
   simp only [energyFormH1_one_zero_zero_eq_inner]
 
 /-- The spectrum of the mixed Laplacian `-Δ_Γ`, as a set: on a domain with the Rellich property, the
 `κ` for which `∫_Ω ∇u · ∇v = κ ∫_Ω u v` has a nonzero solution `u ∈ H¹_Γ(Ω)`. -/
 theorem spectrum_mixedOperator_laplacian (hΓ : Disjoint Γ Omega)
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2))) :
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2))) :
     (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu) (Omega := Omega)
       (1 : Matrix ι ι ℝ)) Γ).spectrum =
       {kappa | ∃ u : W1pVanishingOn mu Omega 2 Γ, u ≠ 0 ∧
@@ -949,7 +1027,7 @@ theorem isSelfAdjoint_resolvent_mixedOperator_laplacian (hΓ : Disjoint Γ Omega
 eigenfunction `u ∈ H¹_Γ(Ω)` with nonzero value and `‖∇u‖² = κ ‖u‖²`. -/
 private theorem exists_value_ne_zero_of_mem_spectrum_mixedOperator_laplacian
     (hΓ : Disjoint Γ Omega)
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2))) {kappa : ℝ}
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2))) {kappa : ℝ}
     (hkappa : kappa ∈ (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu)
       (Omega := Omega) (1 : Matrix ι ι ℝ)) Γ).spectrum) :
     ∃ u : W1pVanishingOn mu Omega 2 Γ, W1p.value (u : W1p mu Omega 2) ≠ 0 ∧
@@ -963,7 +1041,7 @@ private theorem exists_value_ne_zero_of_mem_spectrum_mixedOperator_laplacian
 /-- Every `C` with `C ‖u‖² ≤ ‖∇u‖²` on `H¹_Γ(Ω)` lies below every point of the spectrum of
 `-Δ_Γ`, on a domain with the Rellich property. -/
 private theorem le_of_mem_spectrum_mixedOperator_laplacian (hΓ : Disjoint Γ Omega)
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2))) {C kappa : ℝ}
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2))) {C kappa : ℝ}
     (hC : ∀ u : W1pVanishingOn mu Omega 2 Γ,
       C * ‖W1p.value (u : W1p mu Omega 2)‖ ^ 2 ≤ ‖W1p.gradient (u : W1p mu Omega 2)‖ ^ 2)
     (hkappa : kappa ∈ (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu)
@@ -979,7 +1057,7 @@ the solution operator `S` of the coercive form `∫_Ω ∇u · ∇v + ∫_Ω u v
 for that form. -/
 private theorem exists_mem_spectrum_mixedOperator_laplacian_forall_mul_le
     (hΓ : Disjoint Γ Omega)
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2)))
     (hJ : (W1pVanishingOn.valueL (mu := mu) (Omega := Omega) (p := 2) (Γ := Γ)) ≠ 0) :
     ∃ μ ∈ (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu) (Omega := Omega)
       (1 : Matrix ι ι ℝ)) Γ).spectrum, ∀ u : W1pVanishingOn mu Omega 2 Γ,
@@ -1011,7 +1089,7 @@ private theorem exists_mem_spectrum_mixedOperator_laplacian_forall_mul_le
 property, for every `Γ` disjoint from `Ω`. It is the first mixed eigenvalue, characterized by the
 Rayleigh principle `TauCeti.PDE.isGreatest_of_isLeast_spectrum_mixedOperator_laplacian`. -/
 theorem exists_isLeast_spectrum_mixedOperator_laplacian (hΓ : Disjoint Γ Omega)
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2)))
     (hOmega : (Omega : Set (EuclideanSpace ℝ ι)).Nonempty) :
     ∃ lam : ℝ, IsLeast (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu)
       (Omega := Omega) (1 : Matrix ι ι ℝ)) Γ).spectrum lam := by
@@ -1025,7 +1103,7 @@ with
 
 `C ‖u‖²_{L²(Ω)} ≤ ‖∇u‖²_{L²(Ω)}` for every `u ∈ H¹_Γ(Ω)`. -/
 theorem isGreatest_of_isLeast_spectrum_mixedOperator_laplacian (hΓ : Disjoint Γ Omega)
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2))) {lam : ℝ}
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2))) {lam : ℝ}
     (hlam : IsLeast (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu)
       (Omega := Omega) (1 : Matrix ι ι ℝ)) Γ).spectrum lam) :
     IsGreatest {C : ℝ | ∀ u : W1pVanishingOn mu Omega 2 Γ,
@@ -1082,14 +1160,48 @@ theorem mem_ker_mixedOperator_laplacian_iff (hΓ : Disjoint Γ Omega)
 theorem ker_mixedOperator_laplacian_eq_map (hΓ : Disjoint Γ Omega) :
     (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu) (Omega := Omega)
         (1 : Matrix ι ι ℝ)) Γ).ker =
-      ((LinearMap.ker (W1p.gradientL : W1p mu Omega 2 →L[ℝ] _).toLinearMap).comap
+      ((LinearMap.ker (W1p.gradient : W1p mu Omega 2 →L[ℝ] _).toLinearMap).comap
         (W1pVanishingOn mu Omega 2 Γ).subtype).map
         (W1pVanishingOn.valueL (mu := mu) (Omega := Omega) (p := 2) (Γ := Γ)).toLinearMap := by
   ext f
   simp only [mem_ker_mixedOperator_laplacian_iff hΓ, Submodule.mem_map, Submodule.mem_comap,
     LinearMap.mem_ker, ContinuousLinearMap.coe_coe, W1pVanishingOn.valueL_apply,
-    W1p.gradientL_apply, Submodule.subtype_apply]
+    Submodule.subtype_apply]
   exact ⟨fun ⟨u, hf, hu⟩ ↦ ⟨u, hu, hf⟩, fun ⟨u, hu, hf⟩ ↦ ⟨u, hf, hu⟩⟩
+
+/-- **The fixed points of `(-Δ_Γ + 1)⁻¹`**: the mixed solution operator `S` of `-Δu + u = f`, the
+mixed Laplacian shifted by `1`, has `S f = f` exactly when `f` is the value of some
+`u ∈ H¹_Γ(Ω)` with vanishing weak gradient. So the eigenspace of `S` for the eigenvalue `1` is the
+kernel of `-Δ_Γ` (`TauCeti.PDE.mem_ker_mixedOperator_laplacian_iff`). -/
+theorem mixedSolutionOperator_laplacian_apply_eq_self_iff
+    (hB : IsCoercive (mixedForm (memLp_energyIntegrand_const_zero_zero (mu := mu)
+      (Omega := Omega) (1 : Matrix ι ι ℝ)) Γ 1)) {f : Lp ℝ 2 (mu.restrict Omega)} :
+    mixedSolutionOperator _ Γ hB f = f ↔
+      ∃ u : W1pVanishingOn mu Omega 2 Γ, W1p.value (u : W1p mu Omega 2) = f ∧
+        W1p.gradient (u : W1p mu Omega 2) = 0 := by
+  constructor
+  · -- Testing the shifted equation with `v = u` leaves `‖∇u‖² = 0`, since `u` has value `f`.
+    intro hf
+    obtain ⟨u, hu, hSu⟩ := exists_mixedSolutionOperator_apply_eq _ hB f
+    have hval : W1p.value (u : W1p mu Omega 2) = f := hSu.symm.trans hf
+    have huu := hu u
+    rw [energyFormH1_one_zero_zero_eq_inner, hval, one_mul, add_eq_right] at huu
+    exact ⟨u, hval, inner_self_eq_zero.1 huu⟩
+  · rintro ⟨u, rfl, hgrad⟩
+    exact mixedSolutionOperator_apply_eq _ hB fun v ↦ by
+      rw [energyFormH1_one_zero_zero_eq_inner, hgrad, inner_zero_left, zero_add, one_mul]
+
+/-- **The eigenspace of `(-Δ_Γ + 1)⁻¹` for the eigenvalue `1` is the kernel of `-Δ_Γ`.** -/
+theorem eigenspace_mixedSolutionOperator_laplacian_one (hΓ : Disjoint Γ Omega)
+    (hB : IsCoercive (mixedForm (memLp_energyIntegrand_const_zero_zero (mu := mu)
+      (Omega := Omega) (1 : Matrix ι ι ℝ)) Γ 1)) :
+    Module.End.eigenspace (mixedSolutionOperator _ Γ hB :
+        Lp ℝ 2 (mu.restrict Omega) →ₗ[ℝ] Lp ℝ 2 (mu.restrict Omega)) 1 =
+      (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu) (Omega := Omega)
+        (1 : Matrix ι ι ℝ)) Γ).ker := by
+  ext f
+  rw [Module.End.mem_eigenspace_iff, one_smul, ContinuousLinearMap.coe_coe,
+    mixedSolutionOperator_laplacian_apply_eq_self_iff, mem_ker_mixedOperator_laplacian_iff hΓ]
 
 /-- **A function of `H¹_Γ(Ω)` with vanishing gradient makes `0` a spectral value of `-Δ_Γ`**: if
 some `u ∈ H¹_Γ(Ω)` with nonzero value has `∇u = 0`, then its value is an eigenvector of `-Δ_Γ` for
@@ -1131,54 +1243,47 @@ end Laplacian
 
 On a bounded connected Lipschitz domain, a Dirichlet part `Γ` of positive surface measure gives a
 Poincaré–Friedrichs inequality on `H¹_Γ(Ω)`, so the bottom of the spectrum of `-Δ_Γ` is positive and
-`-Δ_Γ` is invertible, with a compact self-adjoint inverse. As in
-`TauCeti/Analysis/PDE/MixedProblem.lean`, the domain is an isometric copy of a Lipschitz domain in
-the product `ℝ × E` of its boundary charts. -/
+`-Δ_Γ` is invertible, with a compact self-adjoint inverse. -/
 
 section Lipschitz
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {V : Opens (WithLp 2 (ℝ × E))} {L : NNReal} [DecidableEq ι]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [DecidableEq ι]
 
 /-- **The mixed Laplacian is coercive on a Lipschitz domain** for a boundary part of positive
-measure: let an affine isometry `e` carry the connected open set `Ω ⊆ EuclideanSpace ℝ ι` onto a
-bounded Lipschitz domain `V`, and let `Γ` meet the frontier of `Ω` in a set of positive surface
-measure. Then `∫_Ω ∇u · ∇v` is coercive on `H¹_Γ(Ω)`, by the Poincaré–Friedrichs inequality. -/
-theorem isCoercive_mixedForm_laplacian_of_isLipschitzDomainWith
-    (hV : (V : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
-    (hVb : IsBounded (V : Set (WithLp 2 (ℝ × E))))
-    (e : EuclideanSpace ℝ ι ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E))
-    (hVΩ : (V : Set (WithLp 2 (ℝ × E))) = e.symm ⁻¹' Omega)
+measure: let `Ω ⊆ EuclideanSpace ℝ ι` be a bounded connected Lipschitz domain, and let `Γ` meet the
+frontier of `Ω` in a set of positive surface measure. Then `∫_Ω ∇u · ∇v` is coercive on `H¹_Γ(Ω)`,
+by the Poincaré–Friedrichs inequality. -/
+theorem isCoercive_mixedForm_laplacian_of_isLipschitzDomain
+    (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
+    (hb : IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
     (hconn : IsPreconnected (Omega : Set (EuclideanSpace ℝ ι)))
-    (hΓ : (μHE[finrank ℝ E] : Measure (EuclideanSpace ℝ ι))
+    (hΓ : (μHE[finrank ℝ (EuclideanSpace ℝ ι) - 1] : Measure (EuclideanSpace ℝ ι))
       (Γ ∩ frontier (Omega : Set (EuclideanSpace ℝ ι))) ≠ 0) :
     IsCoercive (mixedForm (memLp_energyIntegrand_const_zero_zero (mu := volume) (Omega := Omega)
       (1 : Matrix ι ι ℝ)) Γ 0) := by
   rw [mixedForm_zero]
-  exact IsUniformlyEllipticAE.isCoercive_energyFormH1LVanishingOn_of_isLipschitzDomainWith
+  exact IsUniformlyEllipticAE.isCoercive_energyFormH1LVanishingOn_of_isLipschitzDomain
     ((uniformlyEllipticOn_const_one_one _).isUniformlyEllipticAE
       Omega.isOpen.measurableSet.nullMeasurableSet)
-    aestronglyMeasurable_const MemLp.zero EventuallyEq.rfl (ae_of_all _ fun _ ↦ le_rfl) _ hV hVb e
-    hVΩ hconn hΓ
+    aestronglyMeasurable_const MemLp.zero EventuallyEq.rfl (ae_of_all _ fun _ ↦ le_rfl) _ hΩ hb
+    hconn hΓ
 
-/-- **The spectrum of the mixed Laplacian is bounded away from `0`.** Let an affine isometry `e`
-carry the connected open set `Ω ⊆ EuclideanSpace ℝ ι` onto a bounded Lipschitz domain `V`, and let
-`Γ`, disjoint from `Ω`, meet the frontier of `Ω` in a set of positive surface measure. Then the
-spectrum of `-Δ_Γ` lies in `[C, ∞)` for some `C > 0`. -/
-theorem exists_pos_spectrum_mixedOperator_laplacian_subset_Ici_of_isLipschitzDomainWith
-    (hΓ : Disjoint Γ Omega) (hV : (V : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
-    (hVb : IsBounded (V : Set (WithLp 2 (ℝ × E))))
-    (e : EuclideanSpace ℝ ι ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E))
-    (hVΩ : (V : Set (WithLp 2 (ℝ × E))) = e.symm ⁻¹' Omega)
+/-- **The spectrum of the mixed Laplacian is bounded away from `0`.** Let
+`Ω ⊆ EuclideanSpace ℝ ι` be a bounded connected Lipschitz domain, and let `Γ`, disjoint from `Ω`,
+meet the frontier of `Ω` in a set of positive surface measure. Then the spectrum of `-Δ_Γ` lies in
+`[C, ∞)` for some `C > 0`. -/
+theorem exists_pos_spectrum_mixedOperator_laplacian_subset_Ici_of_isLipschitzDomain
+    (hΓ : Disjoint Γ Omega) (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
+    (hb : IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
     (hconn : IsPreconnected (Omega : Set (EuclideanSpace ℝ ι)))
-    (hΓμ : (μHE[Module.finrank ℝ E] : Measure (EuclideanSpace ℝ ι))
+    (hΓμ : (μHE[finrank ℝ (EuclideanSpace ℝ ι) - 1] : Measure (EuclideanSpace ℝ ι))
       (Γ ∩ frontier (Omega : Set (EuclideanSpace ℝ ι))) ≠ 0) :
     ∃ C : ℝ, 0 < C ∧
       (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := volume) (Omega := Omega)
         (1 : Matrix ι ι ℝ)) Γ).spectrum ⊆ Ici C := by
   obtain ⟨P, hP0, hP⟩ :=
-    W1p.exists_norm_value_le_mul_norm_gradient_of_mem_w1pVanishingOnSubmodule_of_affineIsometryEquiv
-      (p := 2) ENNReal.ofNat_ne_top hV hVb e hVΩ hconn hΓμ
+    W1p.exists_norm_value_le_mul_norm_gradient_of_mem_w1pVanishingOnSubmodule_of_isLipschitzDomain
+      (p := 2) ENNReal.ofNat_ne_top hΩ hb hconn hΓμ
   -- Enlarge the constant to `P + 1 > 0`, so that `(P + 1)⁻²` is positive.
   have hP' : ∀ u ∈ w1pVanishingOnSubmodule volume Omega 2 Γ,
       ‖W1p.value u‖ ≤ (P + 1) * ‖W1p.gradient u‖ := fun u hu ↦
@@ -1188,44 +1293,37 @@ theorem exists_pos_spectrum_mixedOperator_laplacian_subset_Ici_of_isLipschitzDom
     inv_sq_le_of_mem_spectrum_mixedOperator_laplacian hΓ hP' hkappa⟩
 
 /-- **The mixed Laplacian is invertible**: under the hypotheses of
-`TauCeti.PDE.exists_pos_spectrum_mixedOperator_laplacian_subset_Ici_of_isLipschitzDomainWith`, `0`
-is a resolvent point of `-Δ_Γ`. The resolvent at `0` is minus the inverse, and sends `f` to `-u`
-for the weak solution `u ∈ H¹_Γ(Ω)` of `-Δu = f` (`TauCeti.PDE.resolvent_mixedOperator_apply`). -/
-theorem zero_mem_resolventSet_mixedOperator_laplacian_of_isLipschitzDomainWith
-    (hΓ : Disjoint Γ Omega) (hV : (V : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
-    (hVb : IsBounded (V : Set (WithLp 2 (ℝ × E))))
-    (e : EuclideanSpace ℝ ι ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E))
-    (hVΩ : (V : Set (WithLp 2 (ℝ × E))) = e.symm ⁻¹' Omega)
+`TauCeti.PDE.exists_pos_spectrum_mixedOperator_laplacian_subset_Ici_of_isLipschitzDomain`, `0` is a
+resolvent point of `-Δ_Γ`. The resolvent at `0` is minus the inverse, and sends `f` to `-u` for the
+weak solution `u ∈ H¹_Γ(Ω)` of `-Δu = f` (`TauCeti.PDE.resolvent_mixedOperator_apply`). -/
+theorem zero_mem_resolventSet_mixedOperator_laplacian_of_isLipschitzDomain
+    (hΓ : Disjoint Γ Omega) (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
+    (hb : IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
     (hconn : IsPreconnected (Omega : Set (EuclideanSpace ℝ ι)))
-    (hΓμ : (μHE[Module.finrank ℝ E] : Measure (EuclideanSpace ℝ ι))
+    (hΓμ : (μHE[finrank ℝ (EuclideanSpace ℝ ι) - 1] : Measure (EuclideanSpace ℝ ι))
       (Γ ∩ frontier (Omega : Set (EuclideanSpace ℝ ι))) ≠ 0) :
     (0 : ℝ) ∈ (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := volume)
       (Omega := Omega) (1 : Matrix ι ι ℝ)) Γ).resolventSet := by
   obtain ⟨C, hC, hsub⟩ :=
-    exists_pos_spectrum_mixedOperator_laplacian_subset_Ici_of_isLipschitzDomainWith hΓ hV hVb e
-      hVΩ hconn hΓμ
+    exists_pos_spectrum_mixedOperator_laplacian_subset_Ici_of_isLipschitzDomain hΓ hΩ hb hconn hΓμ
   by_contra h
   exact (hsub ((LinearPMap.mem_spectrum_iff _ _).2 h)).not_gt hC
 
 /-- **The inverse of the mixed Laplacian is compact**: under the hypotheses of
-`TauCeti.PDE.exists_pos_spectrum_mixedOperator_laplacian_subset_Ici_of_isLipschitzDomainWith`, the
+`TauCeti.PDE.exists_pos_spectrum_mixedOperator_laplacian_subset_Ici_of_isLipschitzDomain`, the
 resolvent of `-Δ_Γ` at `0`, which is minus its inverse, is a compact operator on `L²(Ω)`. It is also
 self-adjoint (`TauCeti.PDE.isSelfAdjoint_resolvent_mixedOperator_laplacian`). -/
-theorem isCompactOperator_resolvent_mixedOperator_laplacian_zero_of_isLipschitzDomainWith
-    (hΓ : Disjoint Γ Omega) (hV : (V : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
-    (hVb : IsBounded (V : Set (WithLp 2 (ℝ × E))))
-    (e : EuclideanSpace ℝ ι ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E))
-    (hVΩ : (V : Set (WithLp 2 (ℝ × E))) = e.symm ⁻¹' Omega)
+theorem isCompactOperator_resolvent_mixedOperator_laplacian_zero_of_isLipschitzDomain
+    (hΓ : Disjoint Γ Omega) (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
+    (hb : IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
     (hconn : IsPreconnected (Omega : Set (EuclideanSpace ℝ ι)))
-    (hΓμ : (μHE[Module.finrank ℝ E] : Measure (EuclideanSpace ℝ ι))
+    (hΓμ : (μHE[finrank ℝ (EuclideanSpace ℝ ι) - 1] : Measure (EuclideanSpace ℝ ι))
       (Γ ∩ frontier (Omega : Set (EuclideanSpace ℝ ι))) ≠ 0) :
     IsCompactOperator ((mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := volume)
       (Omega := Omega) (1 : Matrix ι ι ℝ)) Γ).resolvent 0) :=
   (hasCompactResolvent_mixedOperator_laplacian hΓ
-    (W1p.isCompactOperator_valueL_of_isLipschitzDomainWith_of_affineIsometryEquiv hV hVb e
-      hVΩ)).isCompactOperator_resolvent
-    (zero_mem_resolventSet_mixedOperator_laplacian_of_isLipschitzDomainWith hΓ hV hVb e hVΩ hconn
-      hΓμ)
+    (W1p.isCompactOperator_value_of_isLipschitzDomain hΩ hb)).isCompactOperator_resolvent
+    (zero_mem_resolventSet_mixedOperator_laplacian_of_isLipschitzDomain hΓ hΩ hb hconn hΓμ)
 
 end Lipschitz
 

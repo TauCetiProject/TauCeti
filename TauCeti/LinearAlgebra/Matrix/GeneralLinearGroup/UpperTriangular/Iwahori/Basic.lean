@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 -- `TauCeti.GL2Borel.index_eq` computes the index of the Borel subgroup of `GL₂(𝔽_q)`.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Congruence
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Index
 
 /-!
 # Iwahori subgroups of `GL_m` over a local ring
@@ -38,9 +39,15 @@ reduction to `GL_m(k)` is surjective, and this file computes in terms of the res
   the upper-triangular subgroup of `GL_m(k)`.
 * `TauCeti.index_iwahori`: `[GL_m(R) : Iw]` is the index of the upper-triangular subgroup of
   `GL_m(k)`.
+* `TauCeti.index_iwahori_eq_qFactorial`: `[GL_m(R) : Iw]` is the q-factorial of `#m`.
 * `TauCeti.index_iwahori_fin_two`: `[GL₂(R) : Iw] = q + 1`.
 * `TauCeti.iwahoriQuotientEquiv`: `Iw ⧸ Iw₁ ≃* (m → kˣ)`.
 * `TauCeti.relIndex_iwahoriOne_iwahori`: `[Iw : Iw₁] = (q - 1) ^ #m`.
+* `TauCeti.iwahoriOne_le_parahoricSubgroup_decide_eq_bot`: `Iw₁` lies in the line-stabilizer
+  parahoric subgroup `parahoricSubgroup (fun i ↦ decide (i = ⊥)) 𝔪`.
+* `TauCeti.exists_mem_iwahoriOne_mul_row_bot_eq_zero`: an element of the line-stabilizer parahoric
+  subgroup (`g i ⊥ ∈ 𝔪` for `i ≠ ⊥`) can be left-multiplied by an element of `Iw₁` to clear its
+  `⊥`-row off the diagonal.
 
 ## Implementation notes
 
@@ -60,6 +67,11 @@ modulo `maximalIdeal R` are stated over `R ⧸ maximalIdeal R`; this file restat
   `grh/src/Lib/LocalGL/Iwahori/QuadraticRelation.lean` of `lsernau/grh-lean`
   (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
   Apache 2.0, Copyright 2026 Anthropic PBC).
+* `TauCeti.exists_mem_iwahoriOne_mul_row_bot_eq_zero` is adapted from
+  `New.Patching.exists_clear_first_row` in `grh/src/Lib/LocalGL/Iwahori/SphericalExponents.lean`
+  of `lsernau/grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026
+  Anthropic PBC), generalized here to an arbitrary commutative local ring `R` and finite linearly
+  ordered index type `m`.
 -/
 
 public section
@@ -94,6 +106,16 @@ theorem _root_.Antitone.iwahoriOne_le_parahoricSubgroup {α : Type*} [LinearOrde
   iwahoriOne_le_iwahori.trans
     (hτ.upperTriangularCongruenceSubgroup_le_parahoricSubgroup (maximalIdeal R))
 
+/-- For a linearly ordered type with bottom element `⊥`, the indicator `i ↦ decide (i = ⊥)` is
+antitone, so `iwahoriOne m R` lies in the line-stabilizer parahoric subgroup
+`parahoricSubgroup (fun i ↦ decide (i = ⊥)) (maximalIdeal R)`. -/
+theorem iwahoriOne_le_parahoricSubgroup_decide_eq_bot [OrderBot m] :
+    iwahoriOne m R ≤ parahoricSubgroup (fun i : m ↦ decide (i = ⊥)) (maximalIdeal R) :=
+  Antitone.iwahoriOne_le_parahoricSubgroup fun _ b hab ↦ by
+    by_cases hb : b = ⊥
+    · subst hb; simp [le_bot_iff.mp hab]
+    · simp [hb]
+
 /-- The Iwahori subgroup is the preimage of the upper-triangular subgroup of `GL_m` of the residue
 field. -/
 theorem comap_generalLinearGroupMap_residue_upperTriangularGroup :
@@ -121,6 +143,14 @@ theorem index_iwahoriOne :
     (iwahoriOne m R).index = (upperUnitriangularGroup m (ResidueField R)).index :=
   -- `ResidueField R` is `R ⧸ maximalIdeal R` by definition.
   index_upperUnitriangularCongruenceSubgroup (ringJacobson_eq_maximalIdeal R).ge
+
+variable (m R) in
+/-- The Iwahori index over a local ring with finite residue field of size `q` is the
+q-factorial of the matrix size. Taking the order dual of the index type gives the same
+formula for lower-triangular reduction. -/
+theorem index_iwahori_eq_qFactorial [Finite (ResidueField R)] :
+    (iwahori m R).index = qFactorial (Nat.card (ResidueField R)) (Fintype.card m) := by
+  rw [index_iwahori, index_upperTriangularGroup_eq_qFactorial]
 
 /-- For a finite residue field with `q` elements, the Iwahori subgroup of `GL₂(R)` has index
 `q + 1`, the number of points of the projective line over the residue field. -/
@@ -159,5 +189,21 @@ theorem relIndex_iwahoriOne_iwahori :
   -- by definition.
   exact relIndex_upperUnitriangularCongruenceSubgroup_upperTriangularCongruenceSubgroup
     (ringJacobson_eq_maximalIdeal R).ge
+
+/-- **Clearing the `⊥`-row in the line-stabilizer parahoric.** Over a commutative local ring `R`,
+if `g : GL m R` lies in the parahoric subgroup `parahoricSubgroup (fun i ↦ decide (i = ⊥)) 𝔪`
+(so `g i ⊥ ∈ 𝔪` for all `i ≠ ⊥`), then there exists `u ∈ iwahoriOne m R` such that the `⊥`-row of
+`u * g` vanishes off `(⊥, ⊥)`. -/
+theorem exists_mem_iwahoriOne_mul_row_bot_eq_zero [OrderBot m] {g : GL m R}
+    (hg : g ∈ parahoricSubgroup (fun i : m ↦ decide (i = ⊥)) (maximalIdeal R)) :
+    ∃ u ∈ iwahoriOne m R, ∀ j ≠ (⊥ : m), ((u * g : GL m R) : Matrix m m R) ⊥ j = 0 := by
+  obtain ⟨r, hr_inv, hr⟩ := Matrix.GeneralLinearGroup.exists_isUnit_inv_apply_and_apply g ⊥
+  rw [mem_parahoricSubgroup] at hg
+  have hr_eq : r = ⊥ := by
+    by_contra hne
+    exact (mem_maximalIdeal _).mp (hg r ⊥ (by simp [hne])) hr
+  subst hr_eq
+  obtain ⟨u, hu, hrow⟩ := exists_mem_upperUnitriangularGroup_mul_row_bot_eq_zero hr_inv
+  exact ⟨u, upperUnitriangularGroup_le_upperUnitriangularCongruenceSubgroup hu, hrow⟩
 
 end TauCeti

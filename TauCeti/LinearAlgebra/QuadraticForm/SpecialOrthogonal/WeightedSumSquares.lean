@@ -12,6 +12,7 @@ public import Mathlib.Basic.Real.Star
 import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.SpecialOrthogonal.Orbit
 import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.CoordinateRotation
+import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 
 /-!
 # Special orthogonal group of the standard sum-of-squares form
@@ -54,7 +55,7 @@ def matrixSpecialOrthogonalEquivWeightedSumSquaresOne
   (TauCeti.standardSpecialOrthogonalGroupEquiv
       ((isUnit_of_invertible (2 : ℝ)).isSMulRegular ℝ)).symm.trans
     (MulEquiv.subgroupCongr (by
-      rw [weightedSumSquares_eq_toQuadraticForm_diagonal, Matrix.diagonal_one']))
+      rw [← Matrix.toQuadraticForm'_diagonal, Matrix.diagonal_one']))
 
 /-- The coordinate equivalence acts by matrix-vector multiplication. -/
 @[simp]
@@ -64,7 +65,7 @@ theorem matrixSpecialOrthogonalEquivWeightedSumSquaresOne_apply
     ((matrixSpecialOrthogonalEquivWeightedSumSquaresOne ι A :
         specialOrthogonalGroup (_root_.QuadraticMap.weightedSumSquares ℝ (1 : ι → ℝ))) :
       (ι → ℝ) ≃ₗ[ℝ] (ι → ℝ)) x = Matrix.toLin' (A : Matrix ι ι ℝ) x := by
-  simp [matrixSpecialOrthogonalEquivWeightedSumSquaresOne, Matrix.toLin'_apply]
+  simp [matrixSpecialOrthogonalEquivWeightedSumSquaresOne]
 
 /-- The inverse coordinate equivalence recovers the matrix of a determinant-one
 sum-of-squares isometry. -/
@@ -77,7 +78,7 @@ theorem matrixSpecialOrthogonalEquivWeightedSumSquaresOne_symm_coe
         Matrix.specialOrthogonalGroup ι ℝ) : Matrix ι ι ℝ) =
       LinearMap.toMatrix' (g : (ι → ℝ) ≃ₗ[ℝ] (ι → ℝ)).toLinearMap := by
   apply Matrix.toLin'.injective
-  rw [Matrix.toLin'_toMatrix']
+  rw [Matrix.toLin'_apply' (LinearMap.toMatrix' _), LinearMap.mulVecLin_toMatrix']
   apply LinearMap.ext
   intro x
   rw [← matrixSpecialOrthogonalEquivWeightedSumSquaresOne_apply]
@@ -99,7 +100,7 @@ theorem specialOrthogonalToGeneralLinear_matrixSpecialOrthogonalEquivWeightedSum
   ext i j
   rw [specialOrthogonalToGeneralLinear_apply,
     matrixSpecialOrthogonalEquivWeightedSumSquaresOne_apply]
-  simp [Matrix.toLin'_apply, Matrix.mulVec]
+  simp [Matrix.mulVec]
 
 /-- Membership in the general-linear carrier of the standard real sum-of-squares special
 orthogonal group is matrix special-orthogonal membership. -/
@@ -148,7 +149,7 @@ theorem Matrix.exists_mem_specialOrthogonalGroup_mulVec_eq {ι : Type*} [Fintype
     (by rwa [hQ, Ne, dotProduct_self_eq_zero])
   let A := (TauCeti.QuadraticMap.matrixSpecialOrthogonalEquivWeightedSumSquaresOne ι).symm g
   refine ⟨A, A.property, ?_⟩
-  rw [← Matrix.toLin'_apply,
+  rw [← Matrix.mulVecLin_apply, ← Matrix.toLin'_apply',
     ← TauCeti.QuadraticMap.matrixSpecialOrthogonalEquivWeightedSumSquaresOne_apply,
     MulEquiv.apply_symm_apply, hg]
 

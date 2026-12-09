@@ -82,10 +82,10 @@ route to Morse homology.
 * `IsIntegralCurve.gradient_eq_zero_of_periodic` and
   `IsIntegralCurve.eq_of_periodic_neg_gradient`: a periodic negative gradient trajectory
   consists entirely of critical points and is constant.
-* `IsIntegralCurve.exists_gradient_ne_zero`: a trajectory between distinct limits is
-  not stationary.
 * `IsIntegralCurve.eq_const_of_tendsto`: a trajectory with the same limit at both ends is
   constant.
+* `TauCeti.le_or_le_of_forall_castSucc_eq_succ`: the level ranges of the pieces of a broken
+  trajectory overlap at most at their ends.
 * `Flow.IsNegativeGradient`: every orbit of a flow solves the negative gradient equation.
 * `Flow.isNegativeGradient_iff`: the introduction and elimination rule for that predicate.
 * `Flow.IsNegativeGradient.isIntegralCurve`: the orbit curve through a point, as an integral
@@ -433,19 +433,6 @@ theorem eq_of_periodic_neg_gradient
   rw [(hγ v).deriv]
   exact neg_eq_zero.mpr (gradient_eq_zero_of_periodic hγ hf hT hper v)
 
-/-- A negative gradient trajectory between distinct limits is not stationary: the gradient does
-not vanish identically along it. -/
-theorem exists_gradient_ne_zero (hγ : IsIntegralCurve γ (fun _ x ↦ -∇ f x)) {p q : E}
-    (hbot : Tendsto γ atBot (𝓝 p)) (htop : Tendsto γ atTop (𝓝 q)) (hpq : p ≠ q) :
-    ∃ t, ∇ f (γ t) ≠ 0 := by
-  by_contra! h
-  have hconst : γ = fun _ ↦ γ 0 :=
-    funext fun t ↦ is_const_of_deriv_eq_zero (fun t ↦ (hγ t).differentiableAt)
-      (fun t ↦ by simp only [(hγ t).deriv, h t, neg_zero]) t 0
-  rw [hconst] at hbot htop
-  exact hpq ((tendsto_nhds_unique tendsto_const_nhds hbot).symm.trans
-    (tendsto_nhds_unique tendsto_const_nhds htop))
-
 /-- **A negative gradient trajectory with the same limit at both ends is constant.** If `f` is
 differentiable along the trajectory and continuous at the common limit `p`, then `f` takes the
 value `f p` all along it, so its gradient vanishes there and the trajectory stays at `p`. -/
@@ -471,6 +458,39 @@ theorem comp_neg_neg_gradient (hγ : IsIntegralCurve γ (fun _ x ↦ -∇ f x)) 
   simpa using hγ.comp_neg_neg_gradient
 
 end IsIntegralCurve
+
+namespace TauCeti
+
+/-- **The level ranges of a broken string.** Let `γ j`, for `j ≤ n`, be negative gradient
+trajectories of a differentiable function `f`, from `p j` at `-∞` to `q j` at `+∞`, forming a broken
+string: `q j = p (j + 1)`. Then the ranges of values `[f (q j), f (p j)]` of two different pieces
+overlap at most at their ends, the hypothesis on the windows of
+`TauCeti.exists_forall_sub_ae_eq_of_forall_mem_nhds_range_sup_metricVariations_eq_top`. Indeed
+`f` decreases along each piece, so `f ∘ p` is antitone. -/
+theorem le_or_le_of_forall_castSucc_eq_succ {n : ℕ} (hf : Differentiable ℝ f)
+    {γ : Fin (n + 1) → ℝ → E} (hγ : ∀ j, IsIntegralCurve (γ j) (fun _ x ↦ -∇ f x))
+    {p q : Fin (n + 1) → E} (hbot : ∀ j, Tendsto (γ j) atBot (𝓝 (p j)))
+    (htop : ∀ j, Tendsto (γ j) atTop (𝓝 (q j))) (hmatch : ∀ j : Fin n, q j.castSucc = p j.succ)
+    (i j : Fin (n + 1)) (hij : i ≠ j) :
+    f (p j) ≤ f (q i) ∨ f (p i) ≤ f (q j) := by
+  -- Along each piece, `f` decreases from `f (p j)` to `f (q j)`.
+  have hpq (j : Fin (n + 1)) : f (q j) ≤ f (p j) := by
+    obtain ⟨h₁, h₂⟩ := (hγ j).mem_Icc_comp_neg_gradient (fun _ ↦ hf _)
+      hf.continuous.continuousAt hf.continuous.continuousAt (hbot j) (htop j) 0
+    exact h₁.trans h₂
+  have hanti : Antitone (f ∘ p) := Fin.antitone_iff_succ_le.2 fun k ↦ by
+    simpa [← hmatch k] using hpq k.castSucc
+  -- For `i < j`, the piece `i` ends at `p (i + 1)`, and `f (p j) ≤ f (p (i + 1))`.
+  have key (i j : Fin (n + 1)) (hij : i < j) : f (p j) ≤ f (q i) := by
+    obtain ⟨k, rfl⟩ : ∃ k : Fin n, k.castSucc = i :=
+      ⟨i.castLT (by have := Fin.lt_def.1 hij; have := j.isLt; omega), Fin.castSucc_castLT _ _⟩
+    rw [hmatch k]
+    exact hanti (Fin.castSucc_lt_iff_succ_le.1 hij)
+  rcases hij.lt_or_gt with h | h
+  · exact .inl (key i j h)
+  · exact .inr (key j i h)
+
+end TauCeti
 
 end
 

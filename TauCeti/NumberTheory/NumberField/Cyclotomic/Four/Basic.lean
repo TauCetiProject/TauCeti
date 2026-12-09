@@ -15,6 +15,8 @@ public import TauCeti.NumberTheory.NumberField.WorkedExamples.GaussianRationals.
 public import TauCeti.RingTheory.RootsOfUnity.Basic
 import Mathlib.NumberTheory.SumTwoSquares
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.IntCast
+import TauCeti.NumberTheory.NumberField.TotallyPositive
+import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
 
 /-!
 # Basic facts about the Gaussian integers as a ring of integers
@@ -138,12 +140,12 @@ theorem trace_ratCast_add_ratCast_mul_of_four [CharZero K] [IsCyclotomicExtensio
   have htrace : Algebra.trace ℚ K ζ = 0 := by
     simpa only [hζ.coe_toInteger] using _root_.NumberField.trace_gen_eq_zero
       (GaussianRationals.minpoly_eq_X_sq_sub_C hζ.minpoly_toInteger_eq_X_sq_add_one)
-  rw [← Rat.smul_def]
-  change Algebra.trace ℚ K (algebraMap ℚ K a + b • ζ) = 2 * a
-  rw [map_add, map_smul, htrace, smul_zero, add_zero, Algebra.trace_algebraMap,
-    IsCyclotomicExtension.Rat.finrank 4 K]
-  change (2 : ℕ) • a = 2 * a
-  rw [two_nsmul, two_mul]
+  have hdim : Module.finrank ℚ K = 2 := by
+    rw [IsCyclotomicExtension.Rat.finrank 4 K]
+    decide
+  rw [← Rat.smul_def, ← eq_ratCast (algebraMap ℚ K) a]
+  simp only [map_add, map_smul, htrace, smul_zero, add_zero, Algebra.trace_algebraMap,
+    hdim, two_nsmul, two_mul]
 
 variable [NumberField K] [IsCyclotomicExtension {4} ℚ K]
 
@@ -346,15 +348,12 @@ namespace NumberField.RingOfIntegers
 
 variable {K : Type*} [Field K] [NumberField K] [IsCyclotomicExtension {4} ℚ K]
 
-/-- The absolute norm of `x 𝓞 K` is the norm of `x`, which is nonnegative in `𝓞 K = ℤ[i]` as a
-sum of two squares. -/
+/-- The absolute norm of `x 𝓞 K` is the norm of `x`: `K` is totally complex, so this is
+`natCast_absNorm_span_singleton_of_isTotallyComplex`. -/
 theorem natCast_absNorm_span_singleton_of_four (x : 𝓞 K) :
     (Ideal.absNorm (Ideal.span {x}) : ℤ) = Algebra.norm ℤ x := by
-  have hζ := IsCyclotomicExtension.zeta_spec 4 ℚ K
-  rw [Ideal.absNorm_span_singleton, Int.natCast_natAbs, abs_eq_self]
-  obtain ⟨a, b, rfl⟩ := hζ.exists_intCast_add_intCast_mul_toInteger_eq (by decide) x
-  rw [hζ.norm_intCast_add_intCast_mul_toInteger_of_four]
-  positivity
+  have := IsCyclotomicExtension.Rat.isTotallyComplex (n := 4) K (by norm_num)
+  exact natCast_absNorm_span_singleton_of_isTotallyComplex x
 
 end NumberField.RingOfIntegers
 

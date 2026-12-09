@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Finite.Sigma
-public import TauCeti.GroupTheory.FreeGroup.GenEq.Basic
+public import TauCeti.GroupTheory.FreeGroup.GenEq.Solution
 
 /-!
 # Transformations of generalised equations

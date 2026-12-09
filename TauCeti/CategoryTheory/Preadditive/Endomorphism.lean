@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import Mathlib.CategoryTheory.Preadditive.Opposite
 public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.LocalRing.Basic
+import TauCeti.CategoryTheory.Endomorphism
 import TauCeti.CategoryTheory.IrreducibleMorphism
 
 /-!
@@ -36,6 +37,8 @@ when `F` is full.
 
 * `CategoryTheory.Iso.endRingEquiv_apply_asHom` and
   `CategoryTheory.Functor.mapEndRingHom_apply_asHom`: the underlying morphisms.
+* `CategoryTheory.Functor.coe_mapEndRingHom`: the ring homomorphism has the underlying function
+  of `Functor.mapEnd`.
 * `CategoryTheory.Functor.mapEndRingHom_surjective`: a full additive functor is surjective on
   endomorphism rings.
 * `TauCeti.isSplitEpi_or_isSplitEpi_of_add_eq_id` and
@@ -106,10 +109,16 @@ theorem mapEndRingHom_apply_asHom (F : C ⥤ D) [F.Additive] (X : C) (f : End X)
     (F.mapEndRingHom X f).asHom = F.map f.asHom := by
   simp [mapEndRingHom, mapEnd]
 
+/-- The ring homomorphism of an additive functor has the same underlying function as the monoid
+homomorphism `Functor.mapEnd`. -/
+theorem coe_mapEndRingHom (F : C ⥤ D) [F.Additive] (X : C) : ⇑(F.mapEndRingHom X) = F.mapEnd X :=
+  (rfl)
+
 /-- A full additive functor induces a surjection on endomorphism rings. -/
 theorem mapEndRingHom_surjective (F : C ⥤ D) [F.Additive] [F.Full] (X : C) :
-    Function.Surjective (F.mapEndRingHom X) := fun f ↦
-  ⟨End.of (F.preimage f.asHom), by ext; simp⟩
+    Function.Surjective (F.mapEndRingHom X) := by
+  rw [coe_mapEndRingHom, mapEnd_surjective_iff]
+  exact F.map_surjective
 
 end CategoryTheory.Functor
 
