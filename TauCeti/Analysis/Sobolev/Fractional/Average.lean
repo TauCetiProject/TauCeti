@@ -96,8 +96,7 @@ theorem lintegral_setAverage_norm_translateLp_sub_le_slobodeckijEnergy (hp : p �
         slobodeckijEnergy μ s p f := by
   refine le_trans (lintegral_mono fun t ↦ mul_le_mul_right (ENNReal.rpow_le_rpow ?_
     ENNReal.toReal_nonneg) _) (lintegral_setLAverage_translateLp_sub_le_slobodeckijEnergy hp hs f)
-  have h := enorm_setAverage_le_setLAverage μ (fun h ↦ ‖μ.translateLp p h f - f‖) (ball 0 t)
-  simpa only [Real.eNorm_of_nonneg (average_nonneg fun _ ↦ norm_nonneg _), eNorm_norm] using h
+  exact ofReal_setAverage_norm_le_setLAverage_enorm μ (fun h ↦ μ.translateLp p h f - f) _
 
 /-- The `Lᵖ(dt/t)` norm of `t ↦ t^(-s)` times the lower ball-average translation modulus is at most
 `((dim E + sp) μ(B(0,1)))^(-1/p)` times the fractional seminorm `[f]_{s,p}`. -/

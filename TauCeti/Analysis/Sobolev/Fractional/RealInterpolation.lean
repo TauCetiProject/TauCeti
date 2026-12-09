@@ -266,11 +266,6 @@ private theorem enorm_rpow_neg_mul_kFunctional_lpWeakDerivStep_le {s t : ℝ} (h
   have hreal : t ^ (-s) * C.kFunctional t (C.fstToSum f) ≤
       c * ‖f‖ * (t ^ (-s) * min 1 t) + B * (t ^ (-s) * Av) :=
     (mul_le_mul_of_nonneg_left hK hts).trans_eq (by ring)
-  have hAvω : ENNReal.ofReal Av ≤ ⨍⁻ h in ball (0 : E) t, ‖μ.translateLp p h f - f‖ₑ ∂μ := by
-    have h := enorm_setAverage_le_setLAverage μ (fun h ↦ ‖μ.translateLp p h f - f‖) (ball 0 t)
-    simp only [eNorm_norm] at h
-    rw [← Real.eNorm_of_nonneg hAv]
-    exact h
   have hm : 0 ≤ t ^ (-s) * min 1 t := mul_nonneg hts (le_min zero_le_one ht.le)
   rw [Real.eNorm_of_nonneg hts, Real.eNorm_of_nonneg hm,
     Real.eNorm_of_nonneg (mul_nonneg hts (C.kFunctional_nonneg ht.le)), ← ofReal_norm f,
@@ -285,6 +280,7 @@ private theorem enorm_rpow_neg_mul_kFunctional_lpWeakDerivStep_le {s t : ℝ} (h
     _ ≤ _ := by
         rw [ENNReal.ofReal_mul hts]
         gcongr
+        exact ofReal_setAverage_norm_le_setLAverage_enorm μ (fun h ↦ μ.translateLp p h f - f) _
 
 /-- **The `K`-method norm is bounded by the fractional Sobolev norm.** For an additive Haar measure,
 `1 ≤ p < ∞` and `0 < s < 1` there is a constant `A` such that the `K`-method norm of every
