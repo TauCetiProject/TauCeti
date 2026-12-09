@@ -25,7 +25,7 @@ The mean bound gives a tail bound `μ_N {t ≤ D} ≤ (1 - 1 / N) / t` for `t > 
 `∫ |D / s| ∂μ_N ≤ (1 - 1 / N) / s` for `s ≥ 0`. With the same center `b` and scale `s`, put
 `X = (ω - b) / s` and `Y = (Ω - b) / s`. For `s ≥ 0`, `μ {Y ≤ x} ≤ μ {X ≤ x}` holds for every
 finite measure `μ` on `ℕ`. For `s ≥ 0` and `δ > 0` the tail bound gives the opposite bound
-`μ_N {X ≤ x - δ} - (1 - 1 / N) / (s δ) ≤ μ_N {Y ≤ x}`. These two bounds are finite
+`μ_N {X ≤ x - δ} - (1 - 1 / N) / (s δ) ≤ μ_N {Y ≤ x}`. Both bounds are finite
 inequalities: they need no continuity assumption and they are not a convergence theorem.
 
 ## Main statements
