@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Data.ZMod.QuotientRing
 
+import Mathlib.RingTheory.ZMod
+
 /-!
 # Quotient rings isomorphic to `ZMod n`
 
@@ -17,10 +19,10 @@ filtration of `ℤ`.
 It also describes, in any commutative ring `R`, the ideals `I` with `R ⧸ I ≃+* ZMod n`. Every
 ring homomorphism `R →+* ZMod n` is surjective (`ZMod.ringHom_surjective`), so its kernel is such
 an ideal; conversely, such an ideal is the kernel of `R → R ⧸ I ≃+* ZMod n`. Since `ZMod n` has no
-nontrivial ring automorphisms, a ring homomorphism to `ZMod n` is determined by its kernel, and
-taking kernels is a bijection between `R →+* ZMod n` and these ideals. This is how the ideals of
-cyclic quotient `ℤ/N` of a quadratic order are counted by the roots modulo `N` of its minimal
-polynomial.
+nontrivial ring automorphisms, a ring homomorphism to `ZMod n` is determined by its kernel
+(`ZMod.ringHom_eq_of_ker_eq`), and taking kernels is a bijection between `R →+* ZMod n` and these
+ideals. This is how the ideals of cyclic quotient `ℤ/N` of a quadratic order are counted by the
+roots modulo `N` of its minimal polynomial.
 
 ## Main definitions
 
@@ -31,7 +33,6 @@ polynomial.
 ## Main results
 
 * `Int.quotientSpanNatPowEquivZMod_mk`: it sends the class of `k` to `(k : ZMod (p ^ n))`.
-* `RingHom.ker_injective_zmod`: a ring homomorphism to `ZMod n` is determined by its kernel.
 * `Ideal.nonempty_quotient_ringEquiv_zmod_iff`: `R ⧸ I ≃+* ZMod n` exactly when `I` is the kernel
   of a ring homomorphism `R →+* ZMod n`.
 * `Ideal.exists_nonempty_quotient_ringEquiv_zmod_iff`: some quotient of `R` is `ZMod n` exactly
@@ -65,16 +66,6 @@ end Int
 
 namespace RingHom
 
-/-- **A ring homomorphism to `ZMod n` is determined by its kernel.** If `f` and `g` have the same
-kernel, then `x - cast (f x)` lies in it, and `g (cast (f x)) = f x`. -/
-theorem ker_injective_zmod {R : Type*} [Ring R] {n : ℕ} :
-    Function.Injective (ker : (R →+* ZMod n) → Ideal R) := by
-  intro f g h
-  ext x
-  have hx : x - ZMod.cast (f x) ∈ ker f := by simp [mem_ker]
-  rw [h, mem_ker, map_sub, sub_eq_zero, ZMod.ringHom_map_cast] at hx
-  exact hx.symm
-
 variable {R : Type*} [CommRing R] {n : ℕ}
 
 /-- **Ring homomorphisms to `ZMod n` are their kernels**: `f ↦ ker f` is a bijection from
@@ -82,7 +73,7 @@ variable {R : Type*} [CommRing R] {n : ℕ}
 noncomputable def zmodKerEquiv :
     (R →+* ZMod n) ≃ {I : Ideal R // Nonempty (R ⧸ I ≃+* ZMod n)} :=
   Equiv.ofBijective (fun f ↦ ⟨ker f, ⟨quotientKerEquivOfSurjective (ZMod.ringHom_surjective f)⟩⟩)
-    ⟨fun _ _ h ↦ ker_injective_zmod (congrArg Subtype.val h), fun ⟨I, ⟨e⟩⟩ ↦
+    ⟨fun f g h ↦ ZMod.ringHom_eq_of_ker_eq f g (congrArg Subtype.val h), fun ⟨I, ⟨e⟩⟩ ↦
       ⟨e.toRingHom.comp (Ideal.Quotient.mk I), Subtype.ext <|
         (ker_comp_of_injective (Ideal.Quotient.mk I) e.injective).trans Ideal.mk_ker⟩⟩
 
