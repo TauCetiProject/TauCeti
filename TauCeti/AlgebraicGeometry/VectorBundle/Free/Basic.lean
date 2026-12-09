@@ -25,7 +25,7 @@ function by which its `i`-th component, an endomorphism of `𝒪_X`, multiplies.
 A nonzero morphism into `𝒪_X^I` has a nonzero component
 (`CategoryTheory.Limits.Bicone.exists_comp_π_ne_zero`). When `Γ(X, 𝒪_X)` is a field, a
 nonzero component of a global section is invertible, so a nonzero global section of `𝒪_X^I` is a
-split monomorphism (`FiniteLocallyFreeSheaf.isSplitMono_of_ne_zero_of_isField`).
+split monomorphism (`FiniteLocallyFreeSheaf.isSplitMono_free_of_ne_zero_of_isField`).
 
 A matrix `A : Matrix J I Γ(X, ⊤)` defines the morphism `𝒪_X^I ⟶ 𝒪_X^J` sending the `i`-th basis
 vector to the `i`-th column of `A` (`FiniteLocallyFreeSheaf.freeMatrixHom`). It acts on
@@ -176,7 +176,7 @@ variable {I : Type u} [Finite I]
 /-- **Nonzero sections of a free sheaf split when the global functions form a field.** If
 `Γ(X, 𝒪_X)` is a field, a nonzero global section `s : 𝒪_X ⟶ 𝒪_X^I` of a finite free sheaf is a
 split monomorphism: some linear functional `φ : 𝒪_X^I ⟶ 𝒪_X` satisfies `φ ∘ s = 1`. -/
-lemma isSplitMono_of_ne_zero_of_isField (hX : IsField Γ(X, ⊤))
+lemma isSplitMono_free_of_ne_zero_of_isField (hX : IsField Γ(X, ⊤))
     {s : 𝟙_ X.Modules ⟶ (free X I).obj} (hs : s ≠ 0) : IsSplitMono s := by
   have := Fintype.ofFinite I
   -- some coordinate `s ≫ π_i` of `s` is a nonzero endomorphism of `𝒪_X`, hence invertible

@@ -70,7 +70,7 @@ functional, and over a field a nonzero global section of it is a split monomorph
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.isoFreeOfIsLocalRing`: over a local ring, a
   finite locally free sheaf of rank `n` on `Spec R` is free on `n` generators;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.exists_comp_ne_zero_of_isLocalRing` and
-  `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.isSplitMono_of_ne_zero_of_field`: over a
+  `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.isSplitMono_of_ne_zero_on_spec_field`: over a
   local ring a nonzero morphism into a finite locally free sheaf is detected by a functional, and
   over a field a nonzero section of it splits.
 
@@ -341,11 +341,11 @@ end FiniteLocallyFreeSheaf
 /-- **Nonzero sections of a vector bundle over a field split.** Over the spectrum of a field, a
 nonzero global section `s : 𝒪 ⟶ E` of a finite locally free sheaf is a split monomorphism, since
 `E` is free. -/
-lemma FiniteLocallyFreeSheaf.isSplitMono_of_ne_zero_of_field {K : Type u} [Field K]
+lemma FiniteLocallyFreeSheaf.isSplitMono_of_ne_zero_on_spec_field {K : Type u} [Field K]
     (E : FiniteLocallyFreeSheaf (Spec (.of K))) {s : 𝟙_ (Spec (.of K)).Modules ⟶ E.obj}
     (hs : s ≠ 0) : IsSplitMono s := by
   let i := (ObjectProperty.ι _).mapIso (isoFreeOfIsLocalRing E rfl)
-  have := isSplitMono_of_ne_zero_of_isField
+  have := isSplitMono_free_of_ne_zero_of_isField
     ((Scheme.ΓSpecIso _).commRingCatIsoToRingEquiv.toMulEquiv.isField (Field.toIsField K))
     (s := s ≫ i.hom) fun h ↦ hs ((Preadditive.IsIso.comp_right_eq_zero _ _).1 h)
   exact isSplitMono_of_isSplitMono_comp s i.hom

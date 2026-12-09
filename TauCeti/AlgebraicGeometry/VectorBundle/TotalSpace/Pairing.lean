@@ -51,7 +51,7 @@ symmetrically (`forall_lift_comp_totalSpacePairing_eq_zero_iff_left`,
 `forall_lift_comp_totalSpacePairing_eq_zero_iff_right`): the pullback `q^* E` is free, and a
 nonzero section of a free sheaf has a nonzero coordinate. Over the spectrum of a field `K`, the
 pairing with a nonzero point is moreover surjective onto the `K`-points of `𝕍(𝒪_X)`
-(`surjective_lift_comp_totalSpacePairing_left`, `surjective_lift_comp_totalSpacePairing_right`),
+(`lift_comp_totalSpacePairing_surjective_left`, `lift_comp_totalSpacePairing_surjective_right`),
 since a nonzero coordinate of a section is then invertible. This applies on the fibre of `𝕍(E)`
 over each point of `X` and on its geometric points: there `⟨e, -⟩` is a nonzero linear form for
 every nonzero `e`.
@@ -83,8 +83,8 @@ nonzero linear form.
 * `TauCeti.AlgebraicGeometry.forall_lift_comp_totalSpacePairing_eq_zero_iff_left` and
   `TauCeti.AlgebraicGeometry.forall_lift_comp_totalSpacePairing_eq_zero_iff_right`:
   nondegeneracy over a local ring;
-* `TauCeti.AlgebraicGeometry.surjective_lift_comp_totalSpacePairing_left` and
-  `TauCeti.AlgebraicGeometry.surjective_lift_comp_totalSpacePairing_right`: over a field, pairing
+* `TauCeti.AlgebraicGeometry.lift_comp_totalSpacePairing_surjective_left` and
+  `TauCeti.AlgebraicGeometry.lift_comp_totalSpacePairing_surjective_right`: over a field, pairing
   with a nonzero point is surjective.
 
 ## References
@@ -488,10 +488,10 @@ variable {K : Type u} [Field K] {q : Spec (.of K) ⟶ X}
 `q : Spec K ⟶ X` and a nonzero point `e` of `𝕍(E)` over `Spec K`, every point of `𝕍(𝒪_X)` over
 `Spec K` is `⟨e, e'⟩` for some point `e'` of `𝕍(E^∨)` over `Spec K`: on the fibre of `𝕍(E)` over
 a point of `X`, and on its geometric points, the linear form `⟨e, -⟩` is nonzero. -/
-theorem surjective_lift_comp_totalSpacePairing_left
+theorem lift_comp_totalSpacePairing_surjective_left
     {e : Over.mk q ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj E)}
     (he : e ≠ 0) : Function.Surjective fun e' ↦ lift e e' ≫ totalSpacePairing E := by
-  have hsplit := @isSplitMono_of_ne_zero_of_field _ _
+  have hsplit := @isSplitMono_of_ne_zero_on_spec_field _ _
     ((FiniteLocallyFreeSheaf.pullback q).obj E)
   rw [pullback_obj_obj] at hsplit
   have := hsplit
@@ -508,12 +508,12 @@ theorem surjective_lift_comp_totalSpacePairing_left
 /-- **The pairing with a nonzero point of the dual is surjective**, over a field. For a field `K`,
 a morphism `q : Spec K ⟶ X` and a nonzero point `e'` of `𝕍(E^∨)` over `Spec K`, every point of
 `𝕍(𝒪_X)` over `Spec K` is `⟨e, e'⟩` for some point `e` of `𝕍(E)` over `Spec K`. -/
-theorem surjective_lift_comp_totalSpacePairing_right
+theorem lift_comp_totalSpacePairing_surjective_right
     {e' : Over.mk q ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj (dual E))}
     (he' : e' ≠ 0) : Function.Surjective fun e ↦ lift e e' ≫ totalSpacePairing E := by
   -- by symmetry under biduality, this is surjectivity in the first variable for `E^∨`
   intro c
-  obtain ⟨x, hx⟩ := surjective_lift_comp_totalSpacePairing_left (dual E) he' c
+  obtain ⟨x, hx⟩ := lift_comp_totalSpacePairing_surjective_left (dual E) he' c
   exact ⟨_, (lift_comp_map_evalIso_inv_comp_totalSpacePairing E x e').trans hx⟩
 
 end Nondegenerate
