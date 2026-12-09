@@ -268,10 +268,10 @@ theorem coefficient_lineMap_normalize_comp_of_mem_unitary {u : V →L[ℂ] V} {v
     (hξ : ‖ξ'‖ = ‖ξ‖) (h : a.coefficient (x', ξ') ∘L u = v ∘L a.coefficient (x, ξ)) (s : ℝ) :
     (AffineMap.lineMap a (a.normalize ha) s).coefficient (x', ξ') ∘L u =
       v ∘L (AffineMap.lineMap a (a.normalize ha) s).coefficient (x, ξ) := by
-  rw [coefficient_lineMap, coefficient_lineMap, AffineMap.lineMap_apply_module,
-    AffineMap.lineMap_apply_module, ContinuousLinearMap.add_comp, ContinuousLinearMap.comp_add,
-    ContinuousLinearMap.smul_comp, ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_smul,
-    ContinuousLinearMap.comp_smul, h, a.coefficient_normalize_comp_of_mem_unitary ha hu hv hξ h]
+  simp only [AffineMap.lineMap_apply_module, coefficient_add, coefficient_smul, Pi.add_apply,
+    Pi.smul_apply, ContinuousLinearMap.add_comp, ContinuousLinearMap.comp_add,
+    ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_smul, h,
+    a.coefficient_normalize_comp_of_mem_unitary ha hu hv hξ h]
 
 /-- At a nonzero frequency the normalized symbol satisfies `n† n = ‖ξ‖ ^ (2 m)`. -/
 theorem adjoint_comp_coefficient_normalize {x : X} {ξ : E} (hξ : ξ ≠ 0) :

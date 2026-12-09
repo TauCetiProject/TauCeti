@@ -162,6 +162,38 @@ variable {G H : Type*} [Group G] [Group H] {ρX : ContRepresentation ℝ G X}
   {σV₀ : ContRepresentation ℂ G V₀} {σV₁ : ContRepresentation ℂ G V₁}
   {σW₀ : ContRepresentation ℂ H W₀} {σW₁ : ContRepresentation ℂ H W₁}
 
+/-- A family of maps from the even to the odd fibre that is intertwined, at every pair of points,
+by every quadruple of unitaries intertwining `a` and `b` there, is `G × H`-equivariant: `(g, h)`
+acts on the fibres by block sums of the operators `σV₀ g ⊗ σW₀ h`, `σV₁ g ⊗ σW₁ h` and their odd
+counterparts, and on positions and frequencies componentwise. -/
+private theorem comp_withLpProd_externalTensor_of_forall
+    (f : (X × Y) × (E × F) → WithLp 2 ((V₀ ⊗[ℂ] W₀) × (V₁ ⊗[ℂ] W₁)) →L[ℂ]
+      WithLp 2 ((V₁ ⊗[ℂ] W₀) × (V₀ ⊗[ℂ] W₁)))
+    (hf : ∀ {S₀ : V₀ →L[ℂ] V₀} {S₁ : V₁ →L[ℂ] V₁} {T₀ : W₀ →L[ℂ] W₀} {T₁ : W₁ →L[ℂ] W₁}
+      {x x' : X} {y y' : Y} {ξ ξ' : E} {η η' : F}, S₀ ∈ unitary (V₀ →L[ℂ] V₀) →
+      S₁ ∈ unitary (V₁ →L[ℂ] V₁) → T₀ ∈ unitary (W₀ →L[ℂ] W₀) → T₁ ∈ unitary (W₁ →L[ℂ] W₁) →
+      ‖ξ'‖ = ‖ξ‖ → ‖η'‖ = ‖η‖ → a.coefficient (x', ξ') ∘L S₀ = S₁ ∘L a.coefficient (x, ξ) →
+      b.coefficient (y', η') ∘L T₀ = T₁ ∘L b.coefficient (y, η) →
+      f ((x', y'), (ξ', η')) ∘L
+          (TensorProduct.mapL S₀ T₀).withLpProdMap 2 (TensorProduct.mapL S₁ T₁) =
+        (TensorProduct.mapL S₁ T₀).withLpProdMap 2 (TensorProduct.mapL S₀ T₁) ∘L
+          f ((x, y), (ξ, η)))
+    (hκE : ∀ g ξ, ‖κE g ξ‖ = ‖ξ‖) (hκF : ∀ h η, ‖κF h η‖ = ‖η‖) (hσV₀ : σV₀.IsUnitary)
+    (hσV₁ : σV₁.IsUnitary) (hσW₀ : σW₀.IsUnitary) (hσW₁ : σW₁.IsUnitary)
+    (ha : ∀ g x ξ, a.coefficient (ρX g x, κE g ξ) ∘L σV₀ g = σV₁ g ∘L a.coefficient (x, ξ))
+    (hb : ∀ h y η, b.coefficient (ρY h y, κF h η) ∘L σW₀ h = σW₁ h ∘L b.coefficient (y, η))
+    (g : G × H) (p : (X × Y) × (E × F)) :
+    f (((ρX.restrict (MonoidHom.fst G H)).prod (ρY.restrict (MonoidHom.snd G H))) g p.1,
+          ((κE.restrict (MonoidHom.fst G H)).prod (κF.restrict (MonoidHom.snd G H))) g p.2) ∘L
+        (σV₀.externalTensor σW₀).withLpProd 2 (σV₁.externalTensor σW₁) g =
+      (σV₁.externalTensor σW₀).withLpProd 2 (σV₀.externalTensor σW₁) g ∘L f p := by
+  simp only [ContRepresentation.withLpProd_apply_eq_withLpProdMap,
+    ContRepresentation.externalTensor_apply, ContRepresentation.prod_apply,
+    ContRepresentation.restrict_apply, coe_prodMap', MonoidHom.coe_fst, MonoidHom.coe_snd]
+  exact hf (hσV₀.mem_unitary g.1) (hσV₁.mem_unitary g.1) (hσW₀.mem_unitary g.2)
+    (hσW₁.mem_unitary g.2) (hκE g.1 p.2.1) (hκF g.2 p.2.2) (ha g.1 p.1.1 p.2.1)
+    (hb g.2 p.1.2 p.2.2)
+
 /-- **The small-cone cut-off external product is `G × H`-equivariant**, for the actions of
 `HomogeneousSymbol.externalProductHomotopy_comp_withLpProd_externalTensor`. At `ε = 1` this is the
 equivariance of the cut-off external product `A_χ`. -/
@@ -177,13 +209,10 @@ theorem coefficient_smallConeExternalProduct_comp_withLpProd_externalTensor (χ 
           ((κE.restrict (MonoidHom.fst G H)).prod (κF.restrict (MonoidHom.snd G H))) g p.2) ∘L
         (σV₀.externalTensor σW₀).withLpProd 2 (σV₁.externalTensor σW₁) g =
       (σV₁.externalTensor σW₀).withLpProd 2 (σV₀.externalTensor σW₁) g ∘L
-        (a.smallConeExternalProduct χ ε b).coefficient p := by
-  simp only [ContRepresentation.withLpProd_apply_eq_withLpProdMap,
-    ContRepresentation.externalTensor_apply, ContRepresentation.prod_apply,
-    ContRepresentation.restrict_apply, coe_prodMap', MonoidHom.coe_fst, MonoidHom.coe_snd]
-  exact coefficient_smallConeExternalProduct_comp_withLpProdMap_mapL χ ε
-    (hσV₀.mem_unitary g.1) (hσV₁.mem_unitary g.1) (hσW₀.mem_unitary g.2) (hσW₁.mem_unitary g.2)
-    (hκE g.1 p.2.1) (hκF g.2 p.2.2) (ha g.1 p.1.1 p.2.1) (hb g.2 p.1.2 p.2.2)
+        (a.smallConeExternalProduct χ ε b).coefficient p :=
+  comp_withLpProd_externalTensor_of_forall _
+    (coefficient_smallConeExternalProduct_comp_withLpProdMap_mapL χ ε)
+    hκE hκF hσV₀ hσV₁ hσW₀ hσW₁ ha hb g p
 
 /-- **The homotopy from the uncut to the cut-off external product is `G × H`-equivariant.** Let
 `G` act on positions `X` by `ρX`, on frequencies `E` by norm-preserving maps `κE` and on the fibres
@@ -202,13 +231,10 @@ theorem externalProductHomotopy_comp_withLpProd_externalTensor (χ : ConicCutoff
           ((κE.restrict (MonoidHom.fst G H)).prod (κF.restrict (MonoidHom.snd G H))) g p.2) ∘L
         (σV₀.externalTensor σW₀).withLpProd 2 (σV₁.externalTensor σW₁) g =
       (σV₁.externalTensor σW₀).withLpProd 2 (σV₀.externalTensor σW₁) g ∘L
-        a.externalProductHomotopy χ b t p := by
-  simp only [ContRepresentation.withLpProd_apply_eq_withLpProdMap,
-    ContRepresentation.externalTensor_apply, ContRepresentation.prod_apply,
-    ContRepresentation.restrict_apply, coe_prodMap', MonoidHom.coe_fst, MonoidHom.coe_snd]
-  exact externalProductHomotopy_comp_withLpProdMap_mapL χ t
-    (hσV₀.mem_unitary g.1) (hσV₁.mem_unitary g.1) (hσW₀.mem_unitary g.2) (hσW₁.mem_unitary g.2)
-    (hκE g.1 p.2.1) (hκF g.2 p.2.2) (ha g.1 p.1.1 p.2.1) (hb g.2 p.1.2 p.2.2)
+        a.externalProductHomotopy χ b t p :=
+  comp_withLpProd_externalTensor_of_forall _
+    (externalProductHomotopy_comp_withLpProdMap_mapL χ t)
+    hκE hκF hσV₀ hσV₁ hσW₀ hσW₁ ha hb g p
 
 /-- **The homotopy from the small-cone to the cut-off external product is `G × H`-equivariant**
 at every time `t`, for the actions of
@@ -230,13 +256,10 @@ theorem smallConeExternalProductHomotopy_comp_withLpProd_externalTensor (χ : Co
           ((κE.restrict (MonoidHom.fst G H)).prod (κF.restrict (MonoidHom.snd G H))) g p.2) ∘L
         (σV₀.externalTensor σW₀).withLpProd 2 (σV₁.externalTensor σW₁) g =
       (σV₁.externalTensor σW₀).withLpProd 2 (σV₀.externalTensor σW₁) g ∘L
-        a.smallConeExternalProductHomotopy χ ε b t p := by
-  simp only [ContRepresentation.withLpProd_apply_eq_withLpProdMap,
-    ContRepresentation.externalTensor_apply, ContRepresentation.prod_apply,
-    ContRepresentation.restrict_apply, coe_prodMap', MonoidHom.coe_fst, MonoidHom.coe_snd]
-  exact smallConeExternalProductHomotopy_comp_withLpProdMap_mapL χ ε t
-    (hσV₀.mem_unitary g.1) (hσV₁.mem_unitary g.1) (hσW₀.mem_unitary g.2) (hσW₁.mem_unitary g.2)
-    (hκE g.1 p.2.1) (hκF g.2 p.2.2) (ha g.1 p.1.1 p.2.1) (hb g.2 p.1.2 p.2.2)
+        a.smallConeExternalProductHomotopy χ ε b t p :=
+  comp_withLpProd_externalTensor_of_forall _
+    (smallConeExternalProductHomotopy_comp_withLpProdMap_mapL χ ε t)
+    hκE hκF hσV₀ hσV₁ hσW₀ hσW₁ ha hb g p
 
 end ExternalProduct
 
