@@ -162,30 +162,11 @@ theorem powMonoidHom_range_eq_top_iff_coprime {G : Type*} [CommGroup G] [Finite 
 
 /-- If `d ∣ n`, every `n`-th power is a `d`-th power. -/
 @[to_additive /-- If `d ∣ n`, every `n`-th multiple is a `d`-th multiple. -/]
-theorem range_powMonoidHom_le_of_dvd {G : Type*} [CommGroup G] {d n : ℕ} (h : d ∣ n) :
-    (powMonoidHom n : G →* G).range ≤ (powMonoidHom d : G →* G).range := by
+theorem mrange_powMonoidHom_le_of_dvd {G : Type*} [CommMonoid G] {d n : ℕ} (h : d ∣ n) :
+    MonoidHom.mrange (powMonoidHom n : G →* G) ≤ MonoidHom.mrange (powMonoidHom d : G →* G) := by
   rintro _ ⟨y, rfl⟩
   refine ⟨y ^ (n / d), ?_⟩
   rw [powMonoidHom_apply, powMonoidHom_apply, ← pow_mul, Nat.div_mul_cancel h]
-
-/-- In a commutative group all of whose elements satisfy `y ^ n = 1`, the `d`-th powers are
-exactly the `gcd(n, d)`-th powers. For a group of order `N` this applies with `n = N` (Mathlib's
-`pow_card_eq_one'`). -/
-@[to_additive /-- In an additive commutative group all of whose elements satisfy `n • y = 0`, the
-`d`-th multiples are exactly the `gcd(n, d)`-th multiples. -/]
-theorem range_powMonoidHom_gcd {G : Type*} [CommGroup G] {n : ℕ} (hn : ∀ y : G, y ^ n = 1)
-    (d : ℕ) : (powMonoidHom (n.gcd d) : G →* G).range = (powMonoidHom d : G →* G).range := by
-  refine le_antisymm ?_ ?_
-  -- Bézout: writing `gcd(n, d) = n * a + d * b`, `y ^ gcd(n, d) = (y ^ b) ^ d` as `y ^ n = 1`.
-  · rintro _ ⟨y, rfl⟩
-    refine ⟨y ^ n.gcdB d, ?_⟩
-    have ha : y ^ ((n : ℤ) * n.gcdA d) = 1 := by simp [zpow_mul, hn]
-    have hb : (y ^ n.gcdB d) ^ d = y ^ ((d : ℤ) * n.gcdB d) := by
-      rw [mul_comm, zpow_mul, zpow_natCast]
-    simp only [powMonoidHom_apply, hb, ← zpow_natCast y (n.gcd d), Nat.gcd_eq_gcd_ab, zpow_add,
-      ha, one_mul]
-  -- Every `d`-th power is a `gcd(n, d)`-th power since `gcd(n, d)` divides `d`.
-  · exact range_powMonoidHom_le_of_dvd (Nat.gcd_dvd_right _ _)
 
 /-- **The products of an `m`-th and an `n`-th power are exactly the `gcd(m, n)`-th powers** in a
 commutative group: by Bézout's identity, `y ^ gcd(m, n) = (y ^ a) ^ m * (y ^ b) ^ n` for integers
@@ -195,14 +176,27 @@ multiples** in an additive commutative group, by Bézout's identity. -/]
 theorem range_powMonoidHom_sup_range_powMonoidHom {G : Type*} [CommGroup G] (m n : ℕ) :
     (powMonoidHom m : G →* G).range ⊔ (powMonoidHom n : G →* G).range =
       (powMonoidHom (m.gcd n) : G →* G).range := by
-  refine le_antisymm (sup_le
-    (range_powMonoidHom_le_of_dvd (Nat.gcd_dvd_left m n))
-    (range_powMonoidHom_le_of_dvd (Nat.gcd_dvd_right m n))) ?_
-  rintro _ ⟨y, rfl⟩
-  have hy : y ^ m.gcd n = (y ^ m.gcdA n) ^ m * (y ^ m.gcdB n) ^ n := by
-    simp only [← zpow_natCast, Nat.gcd_eq_gcd_ab, zpow_add, ← zpow_mul, mul_comm]
-  rw [powMonoidHom_apply, hy]
-  exact Subgroup.mul_mem_sup ⟨_, rfl⟩ ⟨_, rfl⟩
+  refine le_antisymm (sup_le ?_ ?_) ?_
+  · simpa only [le_iff_mem_imp_mem, MonoidHom.mem_range, MonoidHom.mem_mrange] using
+      mrange_powMonoidHom_le_of_dvd (G := G) (Nat.gcd_dvd_left m n)
+  · simpa only [le_iff_mem_imp_mem, MonoidHom.mem_range, MonoidHom.mem_mrange] using
+      mrange_powMonoidHom_le_of_dvd (G := G) (Nat.gcd_dvd_right m n)
+  · rintro _ ⟨y, rfl⟩
+    have hy : y ^ m.gcd n = (y ^ m.gcdA n) ^ m * (y ^ m.gcdB n) ^ n := by
+      simp only [← zpow_natCast, Nat.gcd_eq_gcd_ab, zpow_add, ← zpow_mul, mul_comm]
+    rw [powMonoidHom_apply, hy]
+    exact Subgroup.mul_mem_sup ⟨_, rfl⟩ ⟨_, rfl⟩
+
+/-- In a commutative group all of whose elements satisfy `y ^ n = 1`, the `d`-th powers are
+exactly the `gcd(n, d)`-th powers. For a group of order `N` this applies with `n = N` (Mathlib's
+`pow_card_eq_one'`). -/
+@[to_additive /-- In an additive commutative group all of whose elements satisfy `n • y = 0`, the
+`d`-th multiples are exactly the `gcd(n, d)`-th multiples. -/]
+theorem range_powMonoidHom_gcd {G : Type*} [CommGroup G] {n : ℕ} (hn : ∀ y : G, y ^ n = 1)
+    (d : ℕ) : (powMonoidHom (n.gcd d) : G →* G).range = (powMonoidHom d : G →* G).range := by
+  have htriv : (powMonoidHom n : G →* G).range = ⊥ :=
+    eq_bot_iff.2 (by rintro _ ⟨y, rfl⟩; exact hn y)
+  rw [← range_powMonoidHom_sup_range_powMonoidHom, htriv, bot_sup_eq]
 
 /-- In a commutative group, Mathlib's subgroup of squares agrees with the range of the
 squaring homomorphism. -/

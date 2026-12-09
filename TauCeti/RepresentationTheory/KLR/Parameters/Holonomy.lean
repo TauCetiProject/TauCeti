@@ -159,7 +159,8 @@ theorem leadingRatio_scale (P : Parameters A k) (c : Sym2 I → kˣ)
 @[simp]
 theorem leadingRatio_primed (P : Parameters A k) {i j : I} (h : i ≠ j) :
     P.primed.leadingRatio i j h = P.leadingRatio i j h := by
-  simp [leadingRatio_def, div_eq_mul_inv, mul_comm]
+  obtain ⟨c, hc⟩ := P.exists_scale_eq_primed
+  rw [← hc, leadingRatio_scale]
 
 /-! ### Families without lower coefficients -/
 
@@ -227,9 +228,8 @@ theorem ratioClass_scale (P : Parameters A k) (c : Sym2 I → kˣ) :
 /-- Brundan's primed parameters have the same cohomology class of leading ratios. -/
 @[simp]
 theorem ratioClass_primed (P : Parameters A k) : P.primed.ratioClass = P.ratioClass := by
-  rw [ratioClass_def, ratioClass_def]
-  congr 1
-  exact Subtype.ext (funext fun d ↦ by simp only [ratioCochain_apply, leadingRatio_primed])
+  obtain ⟨c, hc⟩ := P.exists_scale_eq_primed
+  rw [← hc, ratioClass_scale]
 
 /-- Change of coefficient ring maps the class of the leading ratios along the induced map of unit
 groups. -/

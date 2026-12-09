@@ -166,7 +166,7 @@ theorem Q_rescale (μ : I → kˣ) (κ : ∀ i j : I, i ≠ j → kˣ)
 
 /-- With trivial dot scales, rescaling multiplies each parameter polynomial of distinct colours by
 the product of its two crossing scales. -/
-theorem Q_rescale_one (κ : ∀ i j : I, i ≠ j → kˣ) {i j : I} (h : i ≠ j) :
+theorem Q_rescale_one_left (κ : ∀ i j : I, i ≠ j → kˣ) {i j : I} (h : i ≠ j) :
     (P.rescale (fun _ ↦ 1) κ).Q i j = C ((κ i j h : k) * (κ j i h.symm : k)) * P.Q i j := by
   have hone : ![(((1 : kˣ)⁻¹ : kˣ) : k), (((1 : kˣ)⁻¹ : kˣ) : k)] = 1 := by
     ext r
@@ -243,7 +243,7 @@ theorem map_scale (f : k →+* k') :
 theorem Q_scale {i j : I} (h : i ≠ j) : (P.scale c).Q i j = C (c s(i, j) : k) * P.Q i j := by
   obtain ⟨κ, hκ⟩ := TauCeti.exists_mul_swap_eq_of_symm (fun i j (_ : i ≠ j) ↦ c s(i, j))
     fun i j _ ↦ by rw [Sym2.eq_swap]
-  rw [← P.rescale_eq_scale_of_mul_eq c hκ, Q_rescale_one P κ h, ← Units.val_mul, hκ]
+  rw [← P.rescale_eq_scale_of_mul_eq c hκ, Q_rescale_one_left P κ h, ← Units.val_mul, hκ]
 
 end Scale
 
@@ -296,7 +296,7 @@ theorem rescale_inv_t_eq_primed :
 @[simp]
 theorem Q_primed {i j : I} (h : i ≠ j) :
     P.primed.Q i j = C (((P.t i j h * P.t j i h.symm)⁻¹ : kˣ) : k) * P.Q i j := by
-  rw [← rescale_inv_t_eq_primed, Q_rescale_one P _ h, ← Units.val_mul, ← mul_inv_rev,
+  rw [← rescale_inv_t_eq_primed, Q_rescale_one_left P _ h, ← Units.val_mul, ← mul_inv_rev,
     mul_comm (P.t j i h.symm)]
 
 /-- Priming is an involution. -/
