@@ -100,10 +100,7 @@ private theorem not_isPappian_of_forall {a b : K} (hab : a * b ≠ b * a) {e₁ 
   have ha : a ≠ 0 := by
     rintro rfl
     simp at hab
-  have hne (r s t : K) (hrst : r ≠ 0 ∨ s ≠ 0 ∨ t ≠ 0) : r • e₁ + s • e₂ + t • e₃ ≠ 0 :=
-    fun h₀ => by
-      obtain ⟨rfl, rfl, rfl⟩ := hind r s t h₀
-      simp at hrst
+  have hne (r s t : K) := smul_add_smul_add_smul_ne_zero (r := r) (s := s) (t := t) hind
   have hA : e₁ ≠ 0 := by simpa using hne 1 0 0 (by simp)
   have hB : e₂ ≠ 0 := by simpa using hne 0 1 0 (by simp)
   have hC : e₁ + a • e₂ ≠ 0 := by simpa using hne 1 a 0 (by simp)
@@ -397,10 +394,7 @@ private theorem PappusConfig.isCollinear_of_mk_eq {p a a' : V} {β γ β' γ' : 
     (hAB' : A ≠ B') (hA'B : A' ≠ B) (hAC' : A ≠ C') (hA'C : A' ≠ C) (hBC' : B ≠ C')
     (hB'C : B' ≠ C) : IsCollinear {X, Y, Z} := by
   subst hA hB hC hA' hB' hC'
-  have hne (r s t : K) (hrst : r ≠ 0 ∨ s ≠ 0 ∨ t ≠ 0) : r • p + s • a + t • a' ≠ 0 :=
-    fun h₀ => by
-      obtain ⟨rfl, rfl, rfl⟩ := hind r s t h₀
-      simp at hrst
+  have hne (r s t : K) := smul_add_smul_add_smul_ne_zero (r := r) (s := s) (t := t) hind
   have hx : p + β • a + β' • a' ≠ 0 := by simpa using hne 1 β β' (by simp)
   have hy : p + γ • a + γ' • a' ≠ 0 := by simpa using hne 1 γ γ' (by simp)
   have hz := hne (γ * γ' - β * β') (β * γ * (γ' - β')) (β' * γ' * (γ - β))

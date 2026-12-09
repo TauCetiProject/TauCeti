@@ -162,6 +162,14 @@ theorem isCollinear_mk_of_smul_add_smul_eq {u v w : V} (hu : u ≠ 0) (hv : v �
     (r s : K) (h : r • u + s • v = w) : IsCollinear {mk K u hu, mk K v hv, mk K w hw} :=
   isCollinear_mk_of_mem_span hu hv hw (Submodule.mem_span_pair.2 ⟨r, s, h⟩)
 
+/-- A combination `r • u + s • v + t • w` with a nonzero coefficient is nonzero when the only
+relation between `u`, `v`, `w` is the trivial one. -/
+theorem smul_add_smul_add_smul_ne_zero {u v w : V}
+    (h : ∀ r s t : K, r • u + s • v + t • w = 0 → r = 0 ∧ s = 0 ∧ t = 0) {r s t : K}
+    (hrst : r ≠ 0 ∨ s ≠ 0 ∨ t ≠ 0) : r • u + s • v + t • w ≠ 0 := fun h₀ => by
+  obtain ⟨rfl, rfl, rfl⟩ := h r s t h₀
+  simp at hrst
+
 /-- Three points given by nonzero vectors `u`, `v`, `w` are not collinear when the only relation
 `r • u + s • v + t • w = 0` is the trivial one. -/
 theorem not_isCollinear_mk_of_forall {u v w : V} (hu : u ≠ 0) (hv : v ≠ 0) (hw : w ≠ 0)
