@@ -11,6 +11,7 @@ public import TauCeti.Dynamics.Ergodic.ToralEndomorphism
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Analysis.SpecificLimits.LogOneSubPow
 import TauCeti.Dynamics.PeriodicPts.ToralEndomorphism
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.RingTheory.PolynomialLaw.Determinant.RootProducts
 
 /-!
@@ -74,10 +75,9 @@ theorem tendsto_log_natCard_fixedPoints_iterate_toralEndomorphism (A : Matrix ι
     (hA : ∀ z ∈ A.charpoly.aroots ℂ, ‖z‖ ≠ 1) :
     Tendsto (fun m : ℕ ↦ Real.log (Nat.card (fixedPoints (⇑(toralEndomorphism A))^[m])) / m)
       atTop (𝓝 (A.map (Int.castRingHom ℂ)).charpoly.logMahlerMeasure) := by
-  have hroots : (A.map (Int.castRingHom ℂ)).charpoly.roots = A.charpoly.aroots ℂ := by
-    rw [Matrix.charpoly_map, ← algebraMap_int_eq, aroots_def]
   rw [logMahlerMeasure_eq_log_leadingCoeff_add_sum_log_roots,
-    (Matrix.charpoly_monic _).leadingCoeff, norm_one, Real.log_one, zero_add, hroots]
+    (Matrix.charpoly_monic _).leadingCoeff, norm_one, Real.log_one, zero_add, ← algebraMap_int_eq,
+    Matrix.roots_charpoly_map_eq_aroots]
   refine (tendsto_multiset_sum _ fun z hz ↦
     tendsto_log_norm_one_sub_pow_div_atTop (hA z hz)).congr' ?_
   filter_upwards [eventually_ne_atTop 0] with m hm

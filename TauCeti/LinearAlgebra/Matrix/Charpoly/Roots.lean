@@ -72,6 +72,8 @@ over `E` into linear factors.
   `χ_{c • A} = ∏ (X - c αᵢ)`.
 * `Matrix.charpoly_inv_eq_prod_X_sub_C`: if `χ_A = ∏ (X - αᵢ)` for invertible `A`, then
   `χ_{A⁻¹} = ∏ (X - αᵢ⁻¹)`.
+* `Matrix.roots_charpoly_map_eq_aroots`: the roots of the characteristic polynomial of the image
+  of `A` in a domain `K` are the characteristic roots `A.charpoly.aroots K`.
 * `Matrix.exists_isRootEnumeration_charpoly`: the characteristic roots of `A` in an algebraically
   closed field, listed by the index type of `A`.
 * `Matrix.exists_charpoly_map_eq_prod_X_sub_C`: over an algebraically closed field, `χ_A` is
@@ -256,6 +258,19 @@ theorem charpoly_inv_eq_prod_X_sub_C {A : Matrix n n K} (hA : IsUnit A) {α : n 
   rw [hc, C_1, one_mul]
 
 end Inverse
+
+section AlgebraMap
+
+variable {n R K : Type*} [Fintype n] [DecidableEq n] [CommRing R] [CommRing K] [IsDomain K]
+  [Algebra R K]
+
+/-- The roots in a domain `K` of the characteristic polynomial of the image of `A` in `K` are the
+characteristic roots of `A` in `K`, counted with algebraic multiplicity. -/
+theorem roots_charpoly_map_eq_aroots (A : Matrix n n R) :
+    (A.map (algebraMap R K)).charpoly.roots = A.charpoly.aroots K := by
+  rw [charpoly_map, aroots_def]
+
+end AlgebraMap
 
 section RootEnumeration
 
