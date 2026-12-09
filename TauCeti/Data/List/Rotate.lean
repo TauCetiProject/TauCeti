@@ -42,7 +42,7 @@ cycle of digits is compared with the same construction for a rotated cycle.
 * `List.formPerm_append_apply_of_mem_right` and `List.formPerm_append_apply_getLast_left`: the
   permutation formed by `T ++ V` on the entries of `V`, and on the last entry of `T`.
 * `List.formPerm_concat_apply_last`: the permutation formed by `l ++ [x]` sends `x` to the head
-  of `l`.
+  of `l`, or to `x` itself if `l` is empty.
 * `List.IsRotated.filter`: filtering preserves cyclic rotation of lists.
 * `List.IsRotated.apply_prod_eq`: a function `φ` with `φ (x * y) = φ (y * x)`, such as a trace,
   takes the same value on the products of cyclically rotated lists.
