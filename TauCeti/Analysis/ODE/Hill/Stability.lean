@@ -177,29 +177,8 @@ theorem exists_hillSolution_not_isBounded_range (hQ : Continuous Q)
   have hc0 : c ≠ 0 := by
     rintro rfl
     exact hws fun x ↦ by simpa using hc x
-  refine ⟨w, hw, fun hb ↦ ?_⟩
-  obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.1 hb
-  obtain ⟨x₀, hx₀⟩ := Function.ne_iff.1 hP0
-  have hs1 : ‖s‖ = 1 := Complex.norm_eq_one_of_pow_eq_one hs two_ne_zero
-  have hK : 0 < ‖c‖ * ‖P x₀‖ := mul_pos (norm_pos_iff.2 hc0) (norm_pos_iff.2 hx₀)
-  obtain ⟨n, hn⟩ := exists_nat_gt (2 * C / (‖c‖ * ‖P x₀‖))
-  rw [div_lt_iff₀ hK] at hn
-  -- `w(x₀ + (n + 1)π) = sⁿ⁺¹ w(x₀) + (n + 1) sⁿ c P(x₀)` grows linearly in `n`.
-  have hit := Function.apply_add_succ_nsmul_eq_pow_mul_add hPm hc n x₀
-  have hle : ((n + 1 : ℕ) : ℝ) * (‖c‖ * ‖P x₀‖) ≤ C + C := by
-    calc ((n + 1 : ℕ) : ℝ) * (‖c‖ * ‖P x₀‖)
-        = ‖w (x₀ + (n + 1) • π) - s ^ (n + 1) * w x₀‖ := by
-          rw [hit, add_sub_cancel_left]
-          simp [hs1, mul_assoc, -Nat.cast_add]
-      _ ≤ ‖w (x₀ + (n + 1) • π)‖ + ‖s‖ ^ (n + 1) * ‖w x₀‖ := by
-          simpa only [norm_mul, norm_pow] using
-            norm_sub_le (w (x₀ + (n + 1) • π)) (s ^ (n + 1) * w x₀)
-      _ ≤ C + C := by
-          rw [hs1, one_pow, one_mul]
-          gcongr
-          exacts [hC _ ⟨_, rfl⟩, hC _ ⟨_, rfl⟩]
-  push_cast at hle
-  linarith
+  exact ⟨w, hw, Function.not_isBounded_range_of_forall_add_eq_mul_add hPm hc
+    (Complex.norm_eq_one_of_pow_eq_one hs two_ne_zero) hc0 hP0⟩
 
 /-- **Stability of Hill's equation.** For a continuous `π`-periodic potential, every solution of
 Hill's equation is bounded on `ℝ` iff the discriminant `Δ(λ)` is a real number with
