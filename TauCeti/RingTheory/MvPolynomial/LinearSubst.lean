@@ -291,6 +291,18 @@ theorem linearSubstAlgEquiv_symm [DecidableEq σ] (M : GL σ R) :
     (linearSubstAlgEquiv M).symm = linearSubstAlgEquiv M⁻¹ :=
   (rfl)
 
+/-- The change of variables along the identity matrix is the identity. -/
+@[simp]
+theorem linearSubstAlgEquiv_one [DecidableEq σ] :
+    linearSubstAlgEquiv (1 : GL σ R) = AlgEquiv.refl :=
+  AlgEquiv.ext fun p ↦ by simp
+
+/-- The change of variables along `M * N` is the change along `M` followed by the change along
+`N`, matching `linearSubst_mul`. -/
+theorem linearSubstAlgEquiv_mul [DecidableEq σ] (M N : GL σ R) :
+    linearSubstAlgEquiv (M * N) = (linearSubstAlgEquiv M).trans (linearSubstAlgEquiv N) :=
+  AlgEquiv.ext fun p ↦ by simp [linearSubst_mul_apply]
+
 /-- A linear change of variables by an invertible matrix is surjective. -/
 theorem linearSubst_surjective [DecidableEq σ] (M : GL σ R) :
     Function.Surjective (linearSubst M.val) :=
