@@ -16,8 +16,8 @@ public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
 # The coherence constant from the path-graph index and its Szegő limit
 
 The coherence constant `C_N(d)` expressed directly in terms of the largest adjacency eigenvalue
-`λ₁(P_d) = (SimpleGraph.pathGraph d).largestEigenvalue = 2 cos (π / (d + 1))` (`GraphSpectra §2.6,
-§3.4`), together with its excess `geometricGap d = C_N(d) − 1`.
+`λ₁(P_d) = (SimpleGraph.pathGraph d).largestEigenvalue = 2 cos (π / (d + 1))`
+(`SimpleGraph.largestEigenvalue_pathGraph`), together with its excess `geometricGap d = C_N(d) − 1`.
 
 Here `d` is the number of positions, and every system in the family is finite. The limit `d → ∞`
 means `d` large: a limit of finite systems, never an infinite or unbounded system at `d = ∞`.
@@ -30,7 +30,10 @@ means `d` large: a limit of finite systems, never an infinite or unbounded syste
 
 ## Main results
 
-- `TauCeti.Coherence.pathLargestEigenvalue_eq` : `λ₁(P_d) = 2 cos (π / (d + 1))` for `0 < d`.
+- `TauCeti.Coherence.CoherenceConstantSq_eq_largestEigenvalue` : `C_N(d)²` through the index
+  `λ₁(P_d)` of the path graph.
+- `TauCeti.Coherence.CoherenceConstantSq_four_eq_goldenRatio` : at `d = 4`, the first step where
+  the gap opens, `λ₁(P_4) = φ` and `C_N(4)² = (141 - 84 φ) / 5`.
 - `TauCeti.Coherence.tendsto_CoherenceConstant` : `C_N(d) → √(π²/3 − 2)`.
 - `TauCeti.Coherence.deltaInf_pos` : `δ_∞ > 0`.
 - `TauCeti.Coherence.geometricGap_pos_of_four_le` : `C_N(d) > 1` for `d ≥ 4`.
@@ -52,35 +55,20 @@ noncomputable def Nreal (d : ℕ) : ℝ := (d : ℝ) + 1
 /-- The fundamental angle `θ_d = π/(d+1)`. -/
 noncomputable def theta (d : ℕ) : ℝ := π / Nreal d
 
-/-- Largest adjacency eigenvalue `λ₁(P_d)` of the `d`-vertex path graph (`0` if `d = 0`). -/
-noncomputable def pathLargestEigenvalue (d : ℕ) : ℝ :=
-  if h : 0 < d then
-    letI : Nonempty (Fin d) := ⟨⟨0, h⟩⟩
-    (SimpleGraph.pathGraph d).largestEigenvalue
-  else 0
-
-/-- For `0 < d`, `pathLargestEigenvalue d = 2 * cos (π / (d + 1))`
-(`SimpleGraph.largestEigenvalue_pathGraph`). -/
-theorem pathLargestEigenvalue_eq {d : ℕ} (hd : 0 < d) :
-    pathLargestEigenvalue d = 2 * Real.cos (theta d) := by
-  let : Nonempty (Fin d) := ⟨⟨0, hd⟩⟩
-  unfold pathLargestEigenvalue theta Nreal
-  rw [dite_eq_left_of_eq_true (eq_true hd)]
-  exact SimpleGraph.largestEigenvalue_pathGraph d
-
-/-- `C_N(d)²` defined in terms of the path-graph index `λ₁(P_d) = pathLargestEigenvalue d`. -/
+/-- `C_N(d)²` in closed form, with `θ_d = π / (d + 1)`. -/
 noncomputable def CoherenceConstantSq (d : ℕ) : ℝ :=
-  2 * ((d : ℝ) - 1) / (Nreal d * (pathLargestEigenvalue d / 2) ^ 2) *
-    (((Nreal d ^ 2 + 2) / 6) * (1 - (pathLargestEigenvalue d / 2) ^ 2) - 1)
+  2 * ((d : ℝ) - 1) / (Nreal d * Real.cos (theta d) ^ 2) *
+    (((Nreal d ^ 2 + 2) / 6) * Real.sin (theta d) ^ 2 - 1)
 
-/-- Trigonometric form of `CoherenceConstantSq d` for `0 < d`, via `largestEigenvalue_pathGraph`. -/
-theorem CoherenceConstantSq_trig {d : ℕ} (hd : 0 < d) :
+/-- `C_N(d)²` through the index `λ₁(P_d)` of the path graph
+(`SimpleGraph.largestEigenvalue_pathGraph`): with `λ₁ = 2 cos θ_d`, `sin² θ_d = 1 - (λ₁ / 2)²`. -/
+theorem CoherenceConstantSq_eq_largestEigenvalue {d : ℕ} [Nonempty (Fin d)] :
     CoherenceConstantSq d =
-      2 * ((d : ℝ) - 1) / (Nreal d * Real.cos (theta d) ^ 2) *
-        (((Nreal d ^ 2 + 2) / 6) * Real.sin (theta d) ^ 2 - 1) := by
-  unfold CoherenceConstantSq
-  rw [pathLargestEigenvalue_eq hd, mul_div_cancel_left₀ _ (by norm_num : (2 : ℝ) ≠ 0),
-    ← Real.sin_sq]
+      2 * ((d : ℝ) - 1) / (Nreal d * ((SimpleGraph.pathGraph d).largestEigenvalue / 2) ^ 2) *
+        (((Nreal d ^ 2 + 2) / 6) *
+          (1 - ((SimpleGraph.pathGraph d).largestEigenvalue / 2) ^ 2) - 1) := by
+  rw [SimpleGraph.largestEigenvalue_pathGraph, CoherenceConstantSq, theta, Nreal,
+    mul_div_cancel_left₀ _ (by norm_num : (2 : ℝ) ≠ 0), ← Real.sin_sq]
 
 /-- The coherence constant `C_N(d)`. -/
 noncomputable def CoherenceConstant (d : ℕ) : ℝ := Real.sqrt (CoherenceConstantSq d)
@@ -94,10 +82,6 @@ noncomputable def geometricGap (d : ℕ) : ℝ := CoherenceConstant d - 1
 /-- The asymptotic gap `δ_∞ = C_N^∞ − 1`. -/
 noncomputable def deltaInf : ℝ := CoherenceConstantInf - 1
 
-/-- The leading term of the Szegő expansion. -/
-noncomputable def deltaSzegoPrincipal (d : ℕ) : ℝ :=
-  deltaInf - CoherenceConstantInf / Nreal d
-
 /-- The closed form through `sinc`, without the apparent singularity, for `0 < d`. -/
 theorem CoherenceConstantSq_sinc_form {d : ℕ} (hd : 0 < d) :
     CoherenceConstantSq d =
@@ -110,7 +94,7 @@ theorem CoherenceConstantSq_sinc_form {d : ℕ} (hd : 0 < d) :
   have ht : theta d ≠ 0 := by
     unfold theta
     exact div_ne_zero Real.pi_ne_zero hN
-  rw [CoherenceConstantSq_trig hd, Real.sinc_of_ne_zero ht]
+  rw [CoherenceConstantSq, Real.sinc_of_ne_zero ht]
   unfold theta Nreal
   field_simp
   ring
@@ -195,27 +179,6 @@ theorem deltaInf_pos : 0 < deltaInf := by
   rw [Real.sqrt_one] at hs
   linarith
 
-private theorem CoherenceConstantInf_pos : 0 < CoherenceConstantInf := by
-  have h := deltaInf_pos
-  unfold deltaInf at h
-  linarith
-
-/-- The leading term `δ_∞ − C_N^∞/(d+1)` is strictly increasing. -/
-theorem deltaSzegoPrincipal_strictMono : StrictMono deltaSzegoPrincipal := by
-  intro a b hab
-  have hNa : 0 < Nreal a := by
-    unfold Nreal
-    positivity
-  have hNlt : Nreal a < Nreal b := by
-    have habr : (a : ℝ) < b := by exact_mod_cast hab
-    unfold Nreal
-    linarith
-  have hinv : 1 / Nreal b < 1 / Nreal a :=
-    one_div_lt_one_div_of_lt hNa hNlt
-  unfold deltaSzegoPrincipal
-  have hmul := mul_lt_mul_of_pos_left hinv CoherenceConstantInf_pos
-  simpa [div_eq_mul_inv] using sub_lt_sub_left hmul deltaInf
-
 /-! ## Positivity of the gap for `d ≥ 4`
 
 Niven closes saturation at `d ∈ {2, 3}` (`D7`). Here that becomes `1 < C_N(d)` for
@@ -227,7 +190,7 @@ Certified Taylor bounds for sine and cosine, with `Real.pi_gt_d2`, `Real.pi_lt_d
 arithmetic only. -/
 
 theorem CoherenceConstantSq_two : CoherenceConstantSq 2 = 1 := by
-  rw [CoherenceConstantSq_trig (by omega)]
+  rw [CoherenceConstantSq]
   simp only [Nreal, theta, Nat.cast_ofNat]
   rw [show (2 : ℝ)+1 = 3 by norm_num, show (2 : ℝ)-1 = 1 by norm_num]
   rw [cos_pi_div_three, sin_pi_div_three]
@@ -236,7 +199,7 @@ theorem CoherenceConstantSq_two : CoherenceConstantSq 2 = 1 := by
   simp [hs]; norm_num
 
 theorem CoherenceConstantSq_three : CoherenceConstantSq 3 = 1 := by
-  rw [CoherenceConstantSq_trig (by omega)]
+  rw [CoherenceConstantSq]
   simp only [Nreal, theta, Nat.cast_ofNat]
   rw [show (3 : ℝ)+1 = 4 by norm_num, show (3 : ℝ)-1 = 2 by norm_num]
   rw [cos_pi_div_four, sin_pi_div_four]
@@ -245,7 +208,7 @@ theorem CoherenceConstantSq_three : CoherenceConstantSq 3 = 1 := by
   simp [hs]; norm_num
 
 theorem CoherenceConstantSq_four_eq : CoherenceConstantSq 4 = (99 - 42 * √5) / 5 := by
-  rw [CoherenceConstantSq_trig (by omega)]
+  rw [CoherenceConstantSq]
   simp only [Nreal, theta, Nat.cast_ofNat]
   rw [show (4 : ℝ)+1 = 5 by norm_num, show (4 : ℝ)-1 = 3 by norm_num]
   have hc0 : cos (π / 5) = (1 + √5) / 4 := cos_pi_div_five
@@ -257,6 +220,17 @@ theorem CoherenceConstantSq_four_eq : CoherenceConstantSq 4 = (99 - 42 * √5) /
   rw [hcos2, hsin2]
   ring_nf; field_simp; ring_nf; simp [hs5]; ring
 
+/-- **The first step of the gap is the golden ratio.** At `d = 4`, the first size where the gap
+opens, the index of the path is `λ₁(P_4) = φ` (`SimpleGraph.largestEigenvalue_pathGraph_four`) and
+`C_N(4)² = (141 - 84 φ) / 5`. -/
+theorem CoherenceConstantSq_four_eq_goldenRatio :
+    CoherenceConstantSq 4 = (141 - 84 * Real.goldenRatio) / 5 := by
+  rw [CoherenceConstantSq_eq_largestEigenvalue, SimpleGraph.largestEigenvalue_pathGraph_four]
+  have h5 : √5 ^ 2 = (5 : ℝ) := Real.sq_sqrt (by norm_num)
+  simp only [Nreal, Nat.cast_ofNat]
+  field_simp
+  linear_combination 2520 * (√5 - 1) * h5
+
 theorem one_lt_CoherenceConstantSq_four : 1 < CoherenceConstantSq 4 := by
   rw [CoherenceConstantSq_four_eq]
   have h5 : (0 : ℝ) < 5 := by norm_num
@@ -267,7 +241,7 @@ theorem one_lt_CoherenceConstantSq_four : 1 < CoherenceConstantSq 4 := by
   nlinarith [hs, h, sqrt_nonneg 5]
 
 theorem CoherenceConstantSq_five : CoherenceConstantSq 5 = (28 : ℝ)/27 := by
-  rw [CoherenceConstantSq_trig (by omega)]
+  rw [CoherenceConstantSq]
   simp only [Nreal, theta, Nat.cast_ofNat]
   rw [show (5 : ℝ)+1 = 6 by norm_num, show (5 : ℝ)-1 = 4 by norm_num]
   rw [cos_pi_div_six, sin_pi_div_six]
@@ -292,7 +266,7 @@ theorem CoherenceConstantSq_eq_cos_form (d : ℕ) (hd : 2 ≤ d)
   set c := cos (π / N) ^ 2
   have hs : sin (π / N) ^ 2 = 1 - c := Real.sin_sq (π / N)
   have hcos_ne' : cos (π / N) ≠ 0 := by simpa [N] using hcos_ne
-  rw [CoherenceConstantSq_trig (by omega)]
+  rw [CoherenceConstantSq]
   simp only [Nreal, theta]
   change
       2 * ((d : ℝ) - 1) / (N * cos (π / N) ^ 2) *
