@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.ZMod.Basic
 
 /-!
@@ -16,6 +17,9 @@ a residue `a : ZMod n` is multiplicative in `a`. At `n = 2` and `x = -1` this is
 of a natural number `c` gives the power `x ^ c`, and negating a residue inverts the power.
 
 ## Main results
+
+* `TauCeti.sum_eq_add_sum_units_pow_val`: a sum over `ZMod p` is the term at zero plus a sum
+  over powers of a unit of order `p - 1`, indexed by `ZMod (p - 1)`.
 
 * `TauCeti.pow_val_add`: `x ^ (a + b).val = x ^ a.val * x ^ b.val` when `x ^ n = 1`.
 * `TauCeti.pow_val_mul`: `x ^ (a * b).val = (x ^ a.val) ^ b.val` when `x ^ n = 1`.
@@ -72,5 +76,32 @@ representative of the inverse of `k` modulo `n` gives back `x`. -/
 theorem pow_mul_val_inv {M : Type*} [Monoid M] {n k : ℕ} {x : M} (hx : x ^ n = 1)
     (hk : k.Coprime n) : x ^ (k * (k⁻¹ : ZMod n).val) = x := by
   rw [← pow_val_natCast hx, Nat.cast_mul, ZMod.mul_val_inv hk, pow_val_one hx]
+
+/-- For a unit `g` of `ZMod p` of order `p - 1`, with `p ≠ 0` and `p ≠ 1`, a sum over `ZMod p`
+is the term at `0` plus the sum over the powers `g ^ u`, with `u` modulo `p - 1`: these powers
+run once through the nonzero residues modulo `p` (and `p` is then prime). -/
+theorem sum_eq_add_sum_units_pow_val {p : ℕ} [NeZero p] [NeZero (p - 1)]
+    {M : Type*} [AddCommMonoid M] {g : (ZMod p)ˣ}
+    (hg : orderOf g = p - 1) (f : ZMod p → M) :
+    ∑ j, f j = f 0 + ∑ u : ZMod (p - 1), f ((g ^ u.val : (ZMod p)ˣ) : ZMod p) := by
+  have hp : 1 < p := by
+    have := NeZero.ne (p - 1)
+    omega
+  have : Fact (1 < p) := ⟨hp⟩
+  -- The powers `g ^ u` are pairwise distinct for `u < p - 1`.
+  have hinj : Function.Injective fun u : ZMod (p - 1) ↦ ((g ^ u.val : (ZMod p)ˣ) : ZMod p) :=
+    fun u v huv ↦ ZMod.val_injective _ <| pow_injOn_Iio_orderOf
+      (Set.mem_Iio.mpr ((ZMod.val_lt u).trans_eq hg.symm))
+      (Set.mem_Iio.mpr ((ZMod.val_lt v).trans_eq hg.symm)) (Units.ext huv)
+  -- They are nonzero, and there are `p - 1` of them, so they are all the nonzero residues.
+  have himage : (Finset.univ.image fun u : ZMod (p - 1) ↦ ((g ^ u.val : (ZMod p)ˣ) : ZMod p)) =
+      Finset.univ.erase 0 := by
+    refine Finset.eq_of_subset_of_card_le (fun j hj ↦ ?_) ?_
+    · obtain ⟨u, -, rfl⟩ := Finset.mem_image.mp hj
+      exact Finset.mem_erase.mpr ⟨Units.ne_zero _, Finset.mem_univ _⟩
+    · rw [Finset.card_image_of_injective _ hinj, Finset.card_erase_of_mem (Finset.mem_univ _),
+        Finset.card_univ, Finset.card_univ, ZMod.card, ZMod.card]
+  rw [← Finset.add_sum_erase _ f (Finset.mem_univ 0), ← himage,
+    Finset.sum_image fun u _ v _ huv ↦ hinj huv]
 
 end TauCeti
