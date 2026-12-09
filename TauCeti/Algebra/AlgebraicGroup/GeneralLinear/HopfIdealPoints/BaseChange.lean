@@ -7,11 +7,10 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Functor
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Tangent
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 
 /-!
-# Base change of the matrix points and Lie algebra cut out by a Hopf ideal
+# Base change of the matrix points cut out by a Hopf ideal
 
 A closed subgroup scheme of `GLₙ/A` is often built over an extension `A` of `k` by a Hopf ideal
 `J` of `O(GLₙ/A)` together with an isomorphism identifying the quotient it cuts out with the
@@ -26,10 +25,8 @@ this way — in particular an explicit pinned Chevalley carrier and its scalar e
 instantiate the result below.
 
 The last section treats the canonical such presentation, the scalar extension of `I` itself read
-in `O(GLₙ/A)`. It cuts out the same matrix points as `I` over every `A`-algebra, and its Lie
-algebra is the Lie algebra of `A`-valued tangent vectors of the subgroup cut out by `I`. These two
-facts transfer statements about base-ring points of closed subgroups of `GLₙ` to points in an
-arbitrary value algebra.
+in `O(GLₙ/A)`. It cuts out the same matrix points as `I` over every `A`-algebra, which transfers
+statements about base-ring points of closed subgroups of `GLₙ` to points in a value algebra.
 
 ## Main declarations
 
@@ -39,10 +36,6 @@ arbitrary value algebra.
   the same for the points of a map out of the presented carrier that is a scalar extension.
 * `TauCeti.GeneralLinear.hopfIdealPointsSubgroup_map_baseChangeHopfIdeal`: the scalar extension of
   a Hopf ideal cuts out the same matrix points.
-* `TauCeti.GeneralLinear.tangentCoefficientLieEquiv_mem_lieSubalgebra_map_baseChangeHopfIdeal_iff`
-  and `TauCeti.GeneralLinear.map_tangentLieEquivMatrix_lieSubalgebra_map_baseChangeHopfIdeal`: the
-  Lie algebra of the scalar extension is the Lie algebra of coefficient-valued tangent vectors,
-  as tangent vectors and as matrices.
 -/
 
 public section
@@ -136,33 +129,8 @@ end
 
 section ScalarExtension
 
-attribute [local instance 100] LieRing.ofAssociativeRing
-
 variable {k : Type u} [CommRing k] {A : Type max u v} [CommRing A] [Algebra k A]
-variable (n : ℕ)
-
-/-- Evaluating the scalar extension `1 ⊗ x` of a coordinate function of `GLₙ/k`, read in
-`O(GLₙ/A)`, at an invertible matrix is evaluating `x` at that matrix. -/
-theorem generalLinearToPoint_coordinateHopfAlgebraBaseChangeIso_hom_one_tmul
-    {B : Type w} [CommRing B] [Algebra A B] [Algebra k B] [IsScalarTower k A B]
-    (g : Matrix.GeneralLinearGroup (Fin n) B) (x : coordinateHopfAlgebra k n) :
-    (generalLinearToPoint (R := A) n g).ofConv
-        ((coordinateHopfAlgebraBaseChangeIso k A n).hom.hom (1 ⊗ₜ[k] x)) =
-      (generalLinearToPoint (R := k) n g).ofConv x := by
-  have h : (AlgHom.restrictScalars k
-        (((generalLinearToPoint (R := A) n g).ofConv.comp
-          (coordinateHopfAlgebraBaseChangeIso k A n).hom.hom.toAlgHom :
-            A ⊗[k] coordinateHopfAlgebra k n →ₐ[A] B))).comp
-      Algebra.TensorProduct.includeRight = (generalLinearToPoint (R := k) n g).ofConv := by
-    apply coordinateHopfAlgebra_algHom_ext k n
-    intro i j
-    simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply,
-      Algebra.TensorProduct.includeRight_apply, BialgHom.coe_toAlgHom]
-    rw [coordinateHopfAlgebraBaseChangeIso_hom_one_tmul_X.{u, v}, generalLinearToPoint_apply,
-      generalLinearToPoint_apply]
-  exact DFunLike.congr_fun h x
-
-variable (I : HopfIdeal k (coordinateHopfAlgebra k n))
+variable (n : ℕ) (I : HopfIdeal k (coordinateHopfAlgebra k n))
 
 /-- **The scalar extension of a closed subgroup of `GLₙ` has the same matrix points.** Let `I` be
 a Hopf ideal of `O(GLₙ/k)` and `A` a commutative `k`-algebra. The scalar extension of `I`, read
@@ -176,57 +144,26 @@ theorem hopfIdealPointsSubgroup_map_baseChangeHopfIdeal
           (coordinateHopfAlgebraBaseChangeIso k A n).hom.hom) B =
       hopfIdealPointsSubgroup n I B := by
   ext g
-  rw [mem_hopfIdealPointsSubgroup_iff_generalLinearToPoint,
-    mem_hopfIdealPointsSubgroup_iff_generalLinearToPoint]
-  refine ⟨fun h x hx ↦ ?_, fun h ↦ ?_⟩
-  · rw [← generalLinearToPoint_coordinateHopfAlgebraBaseChangeIso_hom_one_tmul (A := A)]
-    exact h _ (HopfIdeal.mem_map_of_mem _ (CommHopfAlgCat.one_tmul_mem_baseChangeHopfIdeal hx))
-  · have hle : ((CommHopfAlgCat.baseChangeHopfIdeal (K := A) I).map
-        (coordinateHopfAlgebraBaseChangeIso k A n).hom.hom).toIdeal ≤
-        RingHom.ker ((generalLinearToPoint (R := A) n g).ofConv : _ →+* B) := by
-      rw [HopfIdeal.map_toIdeal, CommHopfAlgCat.baseChangeHopfIdeal_toIdeal,
-        Ideal.map_le_iff_le_comap, Ideal.map_le_iff_le_comap]
-      intro x hx
-      rw [Ideal.mem_comap, Ideal.mem_comap, RingHom.mem_ker]
-      exact (generalLinearToPoint_coordinateHopfAlgebraBaseChangeIso_hom_one_tmul n g x).trans
-        (h x hx)
-    exact fun x hx ↦ hle hx
-
-/-- **The Lie algebra of the scalar extension of a closed subgroup of `GLₙ`.** Under the
-matrix-preserving comparison `tangentCoefficientLieEquiv`, the Lie algebra of the scalar extension
-of `I` to `A`, read in `O(GLₙ/A)`, corresponds to the `A`-valued tangent vectors of `GLₙ/k`
-vanishing on `I`. -/
-theorem tangentCoefficientLieEquiv_mem_lieSubalgebra_map_baseChangeHopfIdeal_iff
-    (d : Derivation k (coordinateHopfAlgebra k n)
-      (Bialgebra.CounitAlgebra k (coordinateHopfAlgebra k n) A)) :
-    tangentCoefficientLieEquiv k A n d ∈
-        ((CommHopfAlgCat.baseChangeHopfIdeal (K := A) I).map
-          (coordinateHopfAlgebraBaseChangeIso k A n).hom.hom).lieSubalgebra (B := A) ↔
-      d ∈ I.lieSubalgebra (B := A) := by
-  rw [HopfIdeal.lieSubalgebra_map, LieSubalgebra.mem_comap, derivationCompLieHom_apply,
-    derivationComp_tangentCoefficientLieEquiv,
-    CommHopfAlgCat.tangentBaseChangeLieEquiv_mem_lieSubalgebra_baseChangeHopfIdeal_iff]
-
-/-- **The scalar extension of a closed subgroup of `GLₙ` has the same matrix Lie algebra.** The
-Lie algebra of the scalar extension of `I` to `A` and the `A`-valued tangent vectors of the
-subgroup cut out by `I` are the same Lie subalgebra of `𝔤𝔩ₙ(A)`. -/
-theorem map_tangentLieEquivMatrix_lieSubalgebra_map_baseChangeHopfIdeal :
-    (((CommHopfAlgCat.baseChangeHopfIdeal (K := A) I).map
-        (coordinateHopfAlgebraBaseChangeIso k A n).hom.hom).lieSubalgebra (B := A)).map
-        (tangentLieEquivMatrix (R := A) (B := A) n).toLieHom =
-      (I.lieSubalgebra (B := A)).map (tangentLieEquivMatrix (R := k) (B := A) n).toLieHom := by
-  ext X
-  simp only [LieSubalgebra.mem_map, LieEquiv.coe_toLieHom, tangentLieEquivMatrix_apply]
-  constructor
-  · rintro ⟨d, hd, rfl⟩
-    refine ⟨(tangentCoefficientLieEquiv k A n).symm d, ?_,
-      tangentMatrix_tangentCoefficientLieEquiv_symm k A n d⟩
-    rwa [← tangentCoefficientLieEquiv_mem_lieSubalgebra_map_baseChangeHopfIdeal_iff,
-      LieEquiv.apply_symm_apply]
-  · rintro ⟨d, hd, rfl⟩
-    exact ⟨tangentCoefficientLieEquiv k A n d,
-      (tangentCoefficientLieEquiv_mem_lieSubalgebra_map_baseChangeHopfIdeal_iff n I d).mpr hd,
-      tangentMatrix_tangentCoefficientLieEquiv k A n d⟩
+  -- The point of `g` over `A`, read on `A ⊗[k] O(GLₙ/k)`, is the base change of its point over `k`.
+  have hg : AlgHom.baseChangePointsMulEquiv (k := k) (K := A) (A := coordinateHopfAlgebra k n)
+        (R := B) (generalLinearToPoint (R := k) n g) =
+      WithConv.toConv ((generalLinearToPoint (R := A) n g).ofConv.comp
+        ((coordinateHopfAlgebraBaseChangeIso k A n).hom.hom :
+          A ⊗[k] coordinateHopfAlgebra k n →ₐ[A] coordinateHopfAlgebra A n)) := by
+    rw [← MulEquiv.eq_symm_apply]
+    refine WithConv.ofConv_injective (AlgHom.ext fun x ↦ ?_)
+    rw [AlgHom.baseChangePointsMulEquiv_symm_apply, WithConv.ofConv_toConv, AlgHom.comp_apply]
+    exact (generalLinearToPoint_coordinateHopfAlgebraBaseChangeIso_hom_one_tmul n g x).symm
+  -- Membership of `g` is membership of its point, over `A` and over `k`.
+  have hA := pointsMulEquiv_mem_hopfIdealPointsSubgroup_iff n
+    ((CommHopfAlgCat.baseChangeHopfIdeal (K := A) I).map
+      (coordinateHopfAlgebraBaseChangeIso k A n).hom.hom) B (generalLinearToPoint (R := A) n g)
+  have hk := pointsMulEquiv_mem_hopfIdealPointsSubgroup_iff n I B
+    (generalLinearToPoint (R := k) n g)
+  rw [pointsMulEquiv_apply, pointToGeneralLinear_generalLinearToPoint] at hA hk
+  rw [hA, hk, CommHopfAlgCat.mem_quotientPointsSubgroup_map_iff,
+    CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, ← hg]
+  exact (CommHopfAlgCat.mem_quotientPointsSubgroup_iff_baseChangePointsMulEquiv_mem I _).symm
 
 end ScalarExtension
 

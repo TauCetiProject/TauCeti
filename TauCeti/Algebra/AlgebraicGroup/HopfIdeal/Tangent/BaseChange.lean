@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Submodule
 
 /-!
 # The Lie algebra of a base-changed closed subgroup
@@ -40,7 +41,7 @@ cotangent space of the subgroup is finite projective.
 * `CommHopfAlgCat.cotangentDualBaseChangeEquiv_one_tmul_mem_lieSubalgebra_baseChangeHopfIdeal_iff`:
   along an injective map `k → K`, the extension `1 ⊗ x` lies in the Lie algebra of `J_K` exactly
   when `x` lies in the Lie algebra of `J`.
-* `TauCeti.HopfIdeal.lieSubalgebra_toSubmodule_eq_span_mapValue`: the coefficient-valued tangent
+* `TauCeti.HopfIdeal.toSubmodule_lieSubalgebra_eq_span_mapValue`: the coefficient-valued tangent
   vectors of a closed subgroup with finite projective cotangent space are spanned by the
   coefficient extensions of its tangent vectors.
 
@@ -136,32 +137,36 @@ a Hopf ideal of `H` whose quotient has a finite projective cotangent space, for 
 ideal of a Hopf algebra of finite type over a field. Then the `B`-valued tangent vectors of the
 subgroup cut out by `J` are spanned over `B` by the coefficient extensions of its tangent
 vectors. -/
-theorem lieSubalgebra_toSubmodule_eq_span_mapValue (J : HopfIdeal R H)
+theorem toSubmodule_lieSubalgebra_eq_span_mapValue (J : HopfIdeal R H)
     [Module.Finite R (Bialgebra.CotangentSpace R (H ⧸ J.toIdeal))]
     [Module.Projective R (Bialgebra.CotangentSpace R (H ⧸ J.toIdeal))] :
     (J.lieSubalgebra (B := B)).toSubmodule =
       Submodule.span B (Derivation.mapValue (Algebra.ofId R B) ''
         (J.lieSubalgebra (B := R) : Set (Derivation R H (Bialgebra.CounitAlgebra R H R)))) := by
   refine le_antisymm (fun d hd ↦ ?_) (Submodule.span_le.mpr ?_)
-  · -- Scalar extensions of tangent vectors of the quotient restrict into the span.
-    have key (x : B ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R (H ⧸ J.toIdeal))) :
-        quotientLieHom J (Derivation.tangentScalarExtensionEquiv x) ∈
-          Submodule.span B (Derivation.mapValue (Algebra.ofId R B) ''
-            (J.lieSubalgebra (B := R) :
-              Set (Derivation R H (Bialgebra.CounitAlgebra R H R)))) := by
-      induction x using TensorProduct.inductionOn with
-      | tmul b f =>
-        rw [Derivation.tangentScalarExtensionEquiv_tmul, map_smul, quotientLieHom_mapValue]
-        refine Submodule.smul_mem _ b (Submodule.subset_span (Set.mem_image_of_mem _ ?_))
-        rw [SetLike.mem_coe, ← quotientLieEquiv_apply_coe]
-        exact Subtype.property _
-      | add x y hx hy =>
-        rw [map_add, map_add]
-        exact Submodule.add_mem _ hx hy
+  · -- Scalar extension of tangent vectors of the quotient, restricted to `H`.
+    let L : B ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R (H ⧸ J.toIdeal)) →ₗ[B]
+        Derivation R H (Bialgebra.CounitAlgebra R H B) :=
+      (quotientLieHom (B := B) J).toLinearMap ∘ₗ
+        Derivation.tangentScalarExtensionEquiv.toLinearMap
+    -- The tensors `1 ⊗ f` span the scalar extension, and `L` sends each of them into the span.
+    have key : ⊤ ≤ (Submodule.span B (Derivation.mapValue (Algebra.ofId R B) ''
+        (J.lieSubalgebra (B := R) :
+          Set (Derivation R H (Bialgebra.CounitAlgebra R H R))))).comap L := by
+      rw [← span_one_tmul_eq_top (A := B) (X := id) (by rw [Set.range_id, Submodule.span_univ]),
+        Submodule.span_le]
+      rintro _ ⟨f, rfl⟩
+      simp only [id_eq, SetLike.mem_coe, Submodule.mem_comap, L, LinearMap.comp_apply,
+        LinearEquiv.coe_toLinearMap, LieHom.coe_toLinearMap]
+      rw [Derivation.tangentScalarExtensionEquiv_tmul, one_smul, quotientLieHom_mapValue]
+      refine Submodule.subset_span (Set.mem_image_of_mem _ ?_)
+      rw [SetLike.mem_coe, ← quotientLieEquiv_apply_coe]
+      exact Subtype.property _
     -- A tangent vector of the subgroup comes from the quotient, where it is such a tensor.
-    have hd' := key (Derivation.tangentScalarExtensionEquiv.symm
-      ((quotientLieEquiv J).symm ⟨d, hd⟩))
-    rwa [LinearEquiv.apply_symm_apply, ← quotientLieEquiv_apply_coe,
+    have hd' := key (Submodule.mem_top (x := Derivation.tangentScalarExtensionEquiv.symm
+      ((quotientLieEquiv J).symm ⟨d, hd⟩)))
+    rwa [Submodule.mem_comap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LieHom.coe_toLinearMap, LinearEquiv.apply_symm_apply, ← quotientLieEquiv_apply_coe,
       LieEquiv.apply_symm_apply] at hd'
   · rintro _ ⟨d, hd, rfl⟩
     exact J.mapValue_mem_lieSubalgebra _ hd

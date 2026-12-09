@@ -49,6 +49,16 @@ theorem Matrix.GeneralLinearGroup.map_expSMulHom
   TauCeti.map_expSMulHom R hX f.mapMatrix f
     (fun r a ↦ Matrix.map_smul' _ r a (map_mul _)) t
 
+/-- Entrywise change of coefficients preserves the exponential of a nilpotent matrix. -/
+theorem Matrix.GeneralLinearGroup.map_nilpotentExpUnit
+    {ι R S : Type*} [Fintype ι] [DecidableEq ι]
+    [CommRing R] [Algebra ℚ R] [CommRing S] [Algebra ℚ S]
+    (f : R →+* S) {X : Matrix ι ι R} (hX : IsNilpotent X) :
+    Matrix.GeneralLinearGroup.map f (TauCeti.nilpotentExpUnit hX) =
+      TauCeti.nilpotentExpUnit (hX.map f.mapMatrix) := by
+  simpa only [toAdd_ofAdd, map_one, TauCeti.expSMulHom_ofAdd_one] using
+    Matrix.GeneralLinearGroup.map_expSMulHom f hX (Multiplicative.ofAdd 1)
+
 /-- Evaluating the polynomial exponential curve gives its value over any coefficient algebra. -/
 theorem Matrix.GeneralLinearGroup.map_aeval_expSMulHom
     {ι R A : Type*} [Fintype ι] [DecidableEq ι]
