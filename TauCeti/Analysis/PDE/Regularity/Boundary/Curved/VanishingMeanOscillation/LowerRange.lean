@@ -150,13 +150,13 @@ theorem exists_eLpNorm_gradient_le_of_vmoModulus_le_of_contDiff_graph_of_le_two
     exists_eLpNorm_gradient_le_of_isReifenbergFlat_of_le_two (n := n) (q := q) hp hp2
       (Lam := Lam) hlam
   refine ⟨C, δ * lam, mul_pos hδ hlam, fun {Ω} hΩ hbdry => ?_⟩
-  obtain ⟨R, hR, hflat⟩ := hbdry.exists_isReifenbergFlat hΩ.isCompact_frontier hδ
+  obtain ⟨R, hR, hRΩ⟩ :=
+    hbdry.exists_isReifenbergFlat_and_setAverage_le_of_vmoModulus_le hΩ hδ
   refine ⟨R, hR, fun {a r₀} hr₀ ham hell hη u F hu => ?_⟩
+  obtain ⟨hflat, hosc⟩ := hRΩ ham hell (mul_pos hδ hlam).le hη
   -- The estimate of Byun and Wang at the scale `min r₀ R`.
   exact hRF (hell.mono_set (subset_univ _)) ham.restrict hΩ.measure_lt_top.ne (lt_min hr₀ hR)
-    (hflat.mono le_rfl (min_le_right _ _))
-    (fun z ρ hρ hρR => forall_exists_uniformlyEllipticOn_and_setAverage_le_of_vmoModulus_le ham
-      hell (mul_pos hδ hlam).le hη _ z ρ hρ (hρR.trans (min_le_left _ _))) hu
+    hflat hosc hu
 
 /-- **The global `W^{1,p}` estimate on a bounded `C¹` domain, uniformly in the VMO modulus of the
 coefficients, `1 < p ≤ 2`, against `W^{1,q}_0` test functions.** Let `1 < p ≤ 2` with conjugate
@@ -192,12 +192,12 @@ theorem
     exists_eLpNorm_gradient_le_of_forall_energyFormIntegral_eq_of_isReifenbergFlat (n := n)
       (q := q) hp hp2 (Lam := Lam) hlam
   refine ⟨C, δ * lam, mul_pos hδ hlam, fun {Ω} hΩ hbdry => ?_⟩
-  obtain ⟨R, hR, hflat⟩ := hbdry.exists_isReifenbergFlat hΩ.isCompact_frontier hδ
+  obtain ⟨R, hR, hRΩ⟩ :=
+    hbdry.exists_isReifenbergFlat_and_setAverage_le_of_vmoModulus_le hΩ hδ
   refine ⟨R, hR, fun {a r₀} hr₀ ham hell hη u F hu => ?_⟩
+  obtain ⟨hflat, hosc⟩ := hRΩ ham hell (mul_pos hδ hlam).le hη
   exact hRF hΩ (hell.mono_set (subset_univ _)) ham.restrict (lt_min hr₀ hR)
-    (hflat.mono le_rfl (min_le_right _ _))
-    (fun z ρ hρ hρR => forall_exists_uniformlyEllipticOn_and_setAverage_le_of_vmoModulus_le ham
-      hell (mul_pos hδ hlam).le hη _ z ρ hρ (hρR.trans (min_le_left _ _))) hu
+    hflat hosc hu
 
 /-- **The Dirichlet problem on a bounded `C¹` domain with `Lᵖ` divergence data, uniformly in the
 VMO modulus of the coefficients, `1 < p ≤ 2`.** Let `1 < p ≤ 2` with conjugate exponent `q`. There
@@ -212,7 +212,7 @@ whose operators `a(x)` have VMO modulus at most `δ` at the scale `r₀`, and ev
 
 `‖∇u‖_{Lᵖ(Ω)} ≤ C (1 + (|Ω| / |B(0, min r₀ R)|)^(1/2)) ‖F‖_{Lᵖ(Ω)}`.
 
-It is the only solution
+For a coefficient field of vanishing mean oscillation it is the only solution
 (`TauCeti.PDE.eq_of_forall_energyFormIntegral_eq_divergence_of_memVMO_of_contDiff_graph`). -/
 theorem
     exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_le_of_vmoModulus_le_of_contDiff_graph
@@ -238,12 +238,12 @@ theorem
     exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_le_of_isReifenbergFlat (n := n)
       (q := q) hp hp2 (Lam := Lam) hlam
   refine ⟨C, δ * lam, mul_pos hδ hlam, fun {Ω} hΩ hbdry => ?_⟩
-  obtain ⟨R, hR, hflat⟩ := hbdry.exists_isReifenbergFlat hΩ.isCompact_frontier hδ
+  obtain ⟨R, hR, hRΩ⟩ :=
+    hbdry.exists_isReifenbergFlat_and_setAverage_le_of_vmoModulus_le hΩ hδ
   refine ⟨R, hR, fun {a r₀} hr₀ ham hell hη F hF => ?_⟩
+  obtain ⟨hflat, hosc⟩ := hRΩ ham hell (mul_pos hδ hlam).le hη
   exact hRF (hell.mono_set (subset_univ _)) ham.restrict hΩ.measure_lt_top.ne (lt_min hr₀ hR)
-    (hflat.mono le_rfl (min_le_right _ _))
-    (fun z ρ hρ hρR => forall_exists_uniformlyEllipticOn_and_setAverage_le_of_vmoModulus_le ham
-      hell (mul_pos hδ hlam).le hη _ z ρ hρ (hρR.trans (min_le_left _ _))) F hF
+    hflat hosc F hF
 
 /-- **The global `W^{1,p}` estimate on a bounded `C¹` domain for coefficients of vanishing mean
 oscillation, `1 < p ≤ 2`.** Let `1 < p ≤ 2` with conjugate exponent `q`, and let `Ω ⊆ ℝ^{n+1}` be a

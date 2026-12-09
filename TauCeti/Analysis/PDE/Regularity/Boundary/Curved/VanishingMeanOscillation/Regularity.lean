@@ -10,7 +10,6 @@ public import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.GlobalEst
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 import TauCeti.Analysis.InnerProductSpace.ReifenbergFlat
 import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
-import TauCeti.Analysis.PDE.Ellipticity.Integral
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.ZeroOrderShift.Basic
 import TauCeti.Topology.MetricSpace.Bounded
@@ -63,7 +62,9 @@ flatness scale. Put `δ = δ' λ`.
   `a` at the scale `r₀`
   (`TauCeti.PDE.exists_uniformlyEllipticOn_const_and_setAverage_le_of_vmoModulus_le`).
   Restricting the deviation to `Ω` only decreases its average
-  (`TauCeti.PDE.forall_exists_uniformlyEllipticOn_and_setAverage_le_of_vmoModulus_le`).
+  (`TauCeti.PDE.forall_exists_uniformlyEllipticOn_and_setAverage_le_of_vmoModulus_le`). Together
+  with flatness this is
+  `Set.HasC1GraphBoundary.exists_isReifenbergFlat_and_setAverage_le_of_vmoModulus_le`.
 * **The weak equation.** Tested against test functions, it holds against all of `H¹₀(Ω)` by density
   (`TauCeti.PDE.forall_energyFormH1_restrictL_eq_inner`), which is the form the theorem of Byun and
   Wang takes.
@@ -93,41 +94,31 @@ variable {n : ℕ}
 
 local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
 
-/-- **The VMO modulus controls the mean oscillation relative to a set.** Let `a` be measurable
-and uniformly elliptic with constants `λ, Λ` on `ℝ^{n+1}`, and let the VMO modulus of its operators
-at the scale `r₀` be at most `δ ≥ 0`. Then for every set `S` and every ball `B` of radius at most
-`r₀`, some constant matrix `A_B`, uniformly elliptic on `S` with the constants of `a`, has
-`⨍_B 1_S ‖a - A_B‖ ≤ δ`. This is the oscillation hypothesis of the estimates on Reifenberg-flat
-domains, such as `TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_mul_of_isReifenbergFlat`. -/
-theorem forall_exists_uniformlyEllipticOn_and_setAverage_le_of_vmoModulus_le {lam Lam : ℝ}
-    {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} (ham : AEStronglyMeasurable a volume)
-    (hell : UniformlyEllipticOn univ a lam Lam) {r₀ δ : ℝ} (hδ : 0 ≤ δ)
-    (hη : vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume r₀ ≤ ENNReal.ofReal δ)
-    (S : Set E) :
-    ∀ (z : E) (ρ : ℝ), 0 < ρ → ρ ≤ r₀ → ∃ A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
-      UniformlyEllipticOn S (fun _ => A) lam Lam ∧
-        ⨍ w in ball z ρ, S.indicator
-          (fun w => ‖matrixBilinearForm (a w) - matrixBilinearForm A‖) w ≤ δ := by
-  intro z ρ hρ hρr
-  obtain ⟨A, hA, havg⟩ :=
-    exists_uniformlyEllipticOn_const_and_setAverage_le_of_vmoModulus_le ham hell hδ hη z ρ hρ hρr
-  refine ⟨A, hA.const_of_mem (mem_ball_self hρ) S, le_trans ?_ havg⟩
-  -- The deviation `‖a - A‖` is integrable on the ball, and its restriction to `S` is smaller.
-  set f : E → ℝ := fun w => ‖matrixBilinearForm (a w) - matrixBilinearForm A‖
-  have hint : IntegrableOn f (ball z ρ) := by
-    have hop : IntegrableOn (fun w => toEuclideanCLM (𝕜 := ℝ) (a w)) (ball z ρ) :=
-      ((hell.locallyIntegrable_toEuclideanCLM ham).integrableOn_isCompact
-        (isCompact_closedBall z ρ)).mono_set ball_subset_closedBall
-    refine Integrable.congr
-      (hop.sub (integrableOn_const (C := toEuclideanCLM (𝕜 := ℝ) A) measure_ball_lt_top.ne)).norm
-      (ae_of_all _ fun w => ?_)
-    simp only [f, Pi.sub_apply, norm_matrixBilinearForm_sub_eq_norm_toEuclideanCLM_sub]
-  have hf0 (w : E) : 0 ≤ f w := norm_nonneg (matrixBilinearForm (a w) - matrixBilinearForm A)
-  rw [setAverage_eq, setAverage_eq]
-  exact smul_le_smul_of_nonneg_left (integral_mono_of_nonneg
-    (ae_of_all _ fun w => indicator_nonneg (s := S) (fun x _ => hf0 x) w) hint
-    (ae_of_all _ fun w => indicator_le_self' (s := S) (fun x _ => hf0 x) w))
-    (inv_nonneg.2 ENNReal.toReal_nonneg)
+/-- **A bounded `C¹` domain and coefficients of small VMO modulus satisfy the hypotheses on
+Reifenberg-flat domains.** Let `Ω ⊆ ℝ^{n+1}` be a bounded set with `C¹` graph boundary
+(`Set.HasC1GraphBoundary`) and let `δ > 0`. There is a radius `R > 0` with the following property.
+Let `a` be a measurable coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants `λ, Λ`,
+whose operators `a(x)` have VMO modulus at most `η ≥ 0` at a scale `r₀`. Then `Ω` is
+`(δ, min r₀ R)`-Reifenberg flat, and on every ball `B` of radius at most `min r₀ R` some constant
+matrix `A_B`, uniformly elliptic on `Ω` with the constants of `a`, has `⨍_B 1_Ω ‖a - A_B‖ ≤ η`.
+These are the flatness and oscillation hypotheses of the theorems of Byun and Wang, such as
+`TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_mul_of_isReifenbergFlat`. The radius `R` depends
+only on `Ω` and `δ`. -/
+theorem _root_.Set.HasC1GraphBoundary.exists_isReifenbergFlat_and_setAverage_le_of_vmoModulus_le
+    {Ω : Set E} (hbdry : Ω.HasC1GraphBoundary) (hΩ : Bornology.IsBounded Ω) {δ : ℝ}
+    (hδ : 0 < δ) :
+    ∃ R : ℝ, 0 < R ∧ ∀ {lam Lam : ℝ} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {r₀ η : ℝ},
+      AEStronglyMeasurable a volume → UniformlyEllipticOn univ a lam Lam → 0 ≤ η →
+      vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume r₀ ≤ ENNReal.ofReal η →
+      Ω.IsReifenbergFlat δ (min r₀ R) ∧
+        ∀ z ρ, 0 < ρ → ρ ≤ min r₀ R → ∃ A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
+          UniformlyEllipticOn Ω (fun _ => A) lam Lam ∧
+            ⨍ w in ball z ρ, Ω.indicator
+              (fun w => ‖matrixBilinearForm (a w) - matrixBilinearForm A‖) w ≤ η := by
+  obtain ⟨R, hR, hflat⟩ := hbdry.exists_isReifenbergFlat hΩ.isCompact_frontier hδ
+  exact ⟨R, hR, fun ham hell hη0 hη => ⟨hflat.mono le_rfl (min_le_right _ _),
+    fun z ρ hρ hρR => forall_exists_uniformlyEllipticOn_and_setAverage_le_of_vmoModulus_le ham hell
+      hη0 hη Ω z ρ hρ (hρR.trans (min_le_left _ _))⟩⟩
 
 /-- **Global `W^{1,p}` regularity on a bounded `C¹` domain, uniformly in the VMO modulus of the
 coefficients.** Let `2 < p < ∞`. There are constants `C` and `δ > 0`, depending only on `n`, `p`,
@@ -164,8 +155,10 @@ theorem exists_memLp_gradient_and_eLpNorm_le_of_vmoModulus_le_of_contDiff_graph 
     exists_memLp_gradient_and_eLpNorm_le_mul_of_isReifenbergFlat (n := n) hp hp_top (Lam := Lam)
       hlam
   refine ⟨C, δ * lam, mul_pos hδ hlam, fun {Ω} hΩ hbdry => ?_⟩
-  obtain ⟨R, hR, hflat⟩ := hbdry.exists_isReifenbergFlat hΩ.isCompact_frontier hδ
+  obtain ⟨R, hR, hRΩ⟩ :=
+    hbdry.exists_isReifenbergFlat_and_setAverage_le_of_vmoModulus_le hΩ hδ
   refine ⟨R, hR, fun {a r₀} hr₀ ham hell hη u G hu0 hu hGp => ?_⟩
+  obtain ⟨hflat, hosc⟩ := hRΩ ham hell (mul_pos hδ hlam).le hη
   have : IsFiniteMeasure (volume.restrict (Ω : Set E)) :=
     isFiniteMeasure_restrict.2 hΩ.measure_lt_top.ne
   -- The weak equation holds against all of `H¹₀(Ω)`.
@@ -183,9 +176,7 @@ theorem exists_memLp_gradient_and_eLpNorm_le_of_vmoModulus_le_of_contDiff_graph 
     rw [hx, sub_zero]
   -- The theorem of Byun and Wang at the scale `min r₀ R`.
   exact hRF (u := ⟨u, hu0⟩) (hell.mono_set (subset_univ _)) ham.restrict hΩ.measure_lt_top.ne hu'
-    (lt_min hr₀ hR) (hflat.mono le_rfl (min_le_right _ _))
-    (fun z ρ hρ hρR => forall_exists_uniformlyEllipticOn_and_setAverage_le_of_vmoModulus_le ham
-      hell (mul_pos hδ hlam).le hη _ z ρ hρ (hρR.trans (min_le_left _ _))) hGp
+    (lt_min hr₀ hR) hflat hosc hGp
 
 /-- **Global `W^{1,p}` regularity on a bounded domain with `C¹` boundary for coefficients of
 vanishing mean oscillation.** Let `2 < p < ∞` and let `Ω ⊆ ℝ^{n+1}` be a bounded open set with
