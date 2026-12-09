@@ -101,9 +101,9 @@ character `ι` and a `χ` other than `0` and `ι`, `2Λ` is the kernel in `ker �
 the determinant sign of the pulled-back operator on `ℂ ⧸ 2Λ` is the product
 `s 0 * s ι * s χ * s (χ + ι)` of all four twisted signs of `C`
 (`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_two_smul`), the sign that
-`TauCeti.coverTwistSign` prescribes to this cover. More generally, a cover of degree a power of two
-is a tower of double covers, and its twisted signs are compared with the cover signs in
-`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.TwoPowerCover`.
+`TauCeti.coverTwistSign` prescribes to this cover. More generally, a cover of even degree factors
+through a double cover, and the twisted signs of every finite cover are compared with the cover
+signs in `TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Cover.FiniteDegree`.
 
 The coefficients are given on each torus, with the relations between their lifts to the plane as
 hypotheses, so the statements apply to any choice of realization of the coefficients.
