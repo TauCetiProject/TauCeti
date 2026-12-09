@@ -35,12 +35,12 @@ those of a unipotent group.
 
 * `IsLocallyInjective.isDiscrete_stabilizer`: the stabilizer of `x` is discrete when the orbit
   map of `x` is locally injective.
-* `Topology.IsQuotientMap.isQuotientCoveringMap_smul`: an orbit map that is a quotient map and
+* `Topology.IsQuotientMap.isQuotientCoveringMap_smul_const`: an orbit map that is a quotient map and
   has discrete stabilizer is a quotient covering map for the right action of the stabilizer.
-* `IsLocalHomeomorph.isCoveringMap_smul`: a transitive orbit map that is a local homeomorphism is
-  a covering map.
-* `IsLocalHomeomorph.isHomeomorph_smul`: it is a homeomorphism when the group is path-connected
-  and the space is simply connected.
+* `IsLocalHomeomorph.isCoveringMap_smul_const`: a transitive orbit map that is a local
+  homeomorphism is a covering map.
+* `IsLocalHomeomorph.isHomeomorph_smul_const`: it is a homeomorphism when the group is
+  path-connected and the space is simply connected.
 * `IsLocalHomeomorph.stabilizer_eq_bot`: in that case the stabilizer is trivial.
 
 ## References
@@ -67,7 +67,7 @@ variable [TopologicalSpace X] [IsTopologicalGroup G]
 
 /-- An orbit map that is a quotient map and has discrete stabilizer is a quotient covering map
 for the right translation action of the stabilizer. -/
-theorem Topology.IsQuotientMap.isQuotientCoveringMap_smul
+theorem Topology.IsQuotientMap.isQuotientCoveringMap_smul_const
     (hq : IsQuotientMap fun g : G ↦ g • x) (hd : IsDiscrete (stabilizer G x : Set G)) :
     IsQuotientCoveringMap (fun g : G ↦ g • x) (stabilizer G x).op :=
   hq.isQuotientCoveringMap_of_subgroupOp _ hd
@@ -78,25 +78,25 @@ namespace IsLocalHomeomorph
 variable [IsPretransitive G X]
 
 /-- **A transitive orbit map that is a local homeomorphism is a covering map.** -/
-theorem isCoveringMap_smul (h : IsLocalHomeomorph fun g : G ↦ g • x) :
+theorem isCoveringMap_smul_const (h : IsLocalHomeomorph fun g : G ↦ g • x) :
     IsCoveringMap fun g : G ↦ g • x :=
   have hq : IsOpenQuotientMap fun g : G ↦ g • x :=
     ⟨fun y ↦ exists_smul_eq G x y, h.continuous, h.isOpenMap⟩
-  (hq.isQuotientMap.isQuotientCoveringMap_smul h.isLocallyInjective.isDiscrete_stabilizer)
+  (hq.isQuotientMap.isQuotientCoveringMap_smul_const h.isLocallyInjective.isDiscrete_stabilizer)
     |>.isCoveringMap
 
 variable [PathConnectedSpace G] [SimplyConnectedSpace X]
 
 /-- **A transitive orbit map of a path-connected group on a simply connected space that is a
 local homeomorphism is a homeomorphism.** -/
-theorem isHomeomorph_smul (h : IsLocalHomeomorph fun g : G ↦ g • x) :
+theorem isHomeomorph_smul_const (h : IsLocalHomeomorph fun g : G ↦ g • x) :
     IsHomeomorph fun g : G ↦ g • x :=
-  h.isCoveringMap_smul.isHomeomorph
+  h.isCoveringMap_smul_const.isHomeomorph
 
 /-- **A path-connected group acting transitively on a simply connected space, with an orbit map
 that is a local homeomorphism, has trivial stabilizers.** -/
 theorem stabilizer_eq_bot (h : IsLocalHomeomorph fun g : G ↦ g • x) : stabilizer G x = ⊥ :=
   (Subgroup.eq_bot_iff_forall _).2 fun _ hg ↦
-    h.isHomeomorph_smul.injective ((mem_stabilizer_iff.1 hg).trans (one_smul G x).symm)
+    h.isHomeomorph_smul_const.injective ((mem_stabilizer_iff.1 hg).trans (one_smul G x).symm)
 
 end IsLocalHomeomorph
