@@ -57,16 +57,6 @@ namespace MeasureTheory.Martingale
 variable {Ω E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω} [NormedAddCommGroup E]
   [NormedSpace ℝ E] {F : Filtration ℕ m} {f : ℕ → Ω → E}
 
-/-- The integrals of an integrable term over two measurable sets differ by at most the measure with
-density `⨆ k, ‖f k‖ₑ` of their symmetric difference. -/
-private theorem edist_setIntegral_le_withDensity {n : ℕ} (hfn : Integrable (f n) μ) {A B : Set Ω}
-    (hA : MeasurableSet A) (hB : MeasurableSet B) :
-    edist (∫ ω in A, f n ω ∂μ) (∫ ω in B, f n ω ∂μ) ≤
-      μ.withDensity (fun ω => ⨆ k, ‖f k ω‖ₑ) (A ∆ B) := by
-  rw [withDensity_apply _ (hA.symmDiff hB)]
-  exact (TauCeti.edist_setIntegral_le_setLIntegral_symmDiff hA hB hfn.integrableOn
-    hfn.integrableOn).trans (lintegral_mono fun ω => le_iSup (fun k => ‖f k ω‖ₑ) n)
-
 /-- The setwise limit of the integrals of `f`, set to zero on non-measurable sets. -/
 private def setIntegralLimit (f : ℕ → Ω → E) (μ : Measure Ω) (A : Set Ω) : E := by
   classical
@@ -100,8 +90,12 @@ private theorem cauchySeq_setIntegral (hf : Martingale f F μ) (hgen : ⨆ n, F 
     _ ≤ ν (B ∆ A) + ν (B ∆ A) := by
         gcongr
         · rw [symmDiff_comm]
-          exact edist_setIntegral_le_withDensity (hf.integrable n) hA hBm
-        · exact edist_setIntegral_le_withDensity (hf.integrable k) hBm hA
+          exact TauCeti.edist_setIntegral_le_withDensity_symmDiff hA hBm
+            (hf.integrable n).integrableOn (hf.integrable n).integrableOn
+            (ae_of_all _ fun ω => le_iSup (fun k => ‖f k ω‖ₑ) n)
+        · exact TauCeti.edist_setIntegral_le_withDensity_symmDiff hBm hA
+            (hf.integrable k).integrableOn (hf.integrable k).integrableOn
+            (ae_of_all _ fun ω => le_iSup (fun k => ‖f k ω‖ₑ) k)
     _ < ε / 2 + ε / 2 := ENNReal.add_lt_add hBA hBA
     _ = ε := ENNReal.add_halves ε
 
@@ -116,7 +110,9 @@ private theorem eNorm_setIntegralLimit_le (hf : Martingale f F μ) (hgen : ⨆ n
     ‖setIntegralLimit f μ A‖ₑ ≤ μ.withDensity (fun ω => ⨆ n, ‖f n ω‖ₑ) A := by
   by_cases hA : MeasurableSet A
   · refine le_of_tendsto' (tendsto_setIntegralLimit hf hgen hmax hA).eNorm fun n => ?_
-    have h := edist_setIntegral_le_withDensity (hf.integrable n) hA MeasurableSet.empty
+    have h := TauCeti.edist_setIntegral_le_withDensity_symmDiff hA MeasurableSet.empty
+      (hf.integrable n).integrableOn integrableOn_empty
+      (ae_of_all _ fun ω => le_iSup (fun k => ‖f k ω‖ₑ) n)
     rwa [Measure.restrict_empty, integral_zero_measure, edist_zero_right, ← Set.bot_eq_empty,
       symmDiff_bot] at h
   · simp [setIntegralLimit_of_not_measurableSet hA]
