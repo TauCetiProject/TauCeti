@@ -5,17 +5,24 @@ Authors: Claude
 -/
 module
 
+public import Mathlib.RepresentationTheory.Homological.GroupHomology.Functoriality
 public import Mathlib.RepresentationTheory.Homological.GroupHomology.LowDegree
 public import TauCeti.RepresentationTheory.Coinvariants
 import Mathlib.CategoryTheory.Abelian.ShortExact
 import Mathlib.RepresentationTheory.Homological.GroupHomology.LongExactSequence
 
 /-!
-# Group homology in degrees zero and one
+# Group homology in low degrees
 
 Complements to Mathlib's `Mathlib.RepresentationTheory.Homological.GroupHomology.LowDegree`, which
 identifies `H₀(G, A)` with the coinvariants of `A`, and `H₁(G, A)` with `Gᵃᵇ ⊗ A` for trivial
 coefficients `A`.
+
+For trivial coefficients this file also reads off from that identification which `1`-chains are
+boundaries, and records two chain-level facts in degree two: the inhomogeneous differential
+`d₂₁` commutes with the maps of chains induced by a group homomorphism, and a `2`-cycle
+supported on the pairs `(1, g)` is a boundary. These are the chain-level inputs of the low-degree
+exact sequence of a central extension.
 
 It also records the `H₁` criterion for taking coinvariants to preserve a short exact sequence
 `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0`. The general result for `G`-coinvariants follows from the degree-zero
@@ -41,6 +48,16 @@ to the restricted sequence and retains the quotient-group action.
   a short exact sequence when `H₁(G, X₃) = 0`.
 * `TauCeti.groupHomology.shortExact_map_quotientToCoinvariantsFunctor`: taking `S`-coinvariants
   preserves a short exact sequence whose cokernel `X₃` has `H₁(S, X₃) = 0`.
+* `TauCeti.groupHomology.mem_boundaries₁_iff_of_isTrivial`,
+  `TauCeti.groupHomology.mem_boundaries₁_trivial_int_iff`: for trivial coefficients, a `1`-chain
+  `∑ [gᵢ] ⊗ aᵢ` is a boundary exactly when `∑ [gᵢ] ⊗ aᵢ` vanishes in `Gᵃᵇ ⊗ A`; for integer
+  coefficients, exactly when `∑ nᵢ [gᵢ]` vanishes in `Gᵃᵇ`.
+* `TauCeti.groupHomology.d₂₁_trivial_mapDomain`: for trivial coefficients, `d₂₁` commutes with the
+  maps of chains induced by a group homomorphism.
+* `TauCeti.groupHomology.chainsMap₂_trivial_hom_apply`: a map of trivial coefficients fixing `1`
+  acts on `2`-chains by `mapDomain`.
+* `TauCeti.groupHomology.mapDomain_one_prod_mem_boundaries₂_iff`: a `2`-chain supported on the
+  pairs `(1, g)` is a boundary exactly when it is a cycle.
 -/
 
 public section
@@ -106,6 +123,96 @@ theorem isZero_H1_of_forall_exists_zpow_eq [A.IsTrivial] (m : ℤ) (hG : ∀ g :
     rw [← ofMul_toMul x, ← hg, map_zpow, ofMul_zpow, TensorProduct.smul_tmul, hA,
       TensorProduct.tmul_zero]
   | add x y hx hy => rw [hx, hy, add_zero]
+
+section Chains
+
+open Finsupp
+
+variable {A}
+
+open TensorProduct in
+/-- For trivial coefficients, a `1`-chain `x = ∑ aᵢ [gᵢ]` is a boundary exactly when
+`∑ [gᵢ] ⊗ aᵢ` vanishes in `Gᵃᵇ ⊗ A`: its class in `H₁(G, A) ≅ Gᵃᵇ ⊗ A` is zero. -/
+theorem mem_boundaries₁_iff_of_isTrivial [A.IsTrivial] (x : G →₀ A) :
+    x ∈ boundaries₁ A ↔
+      x.sum (fun g a ↦ Additive.ofMul (Group.Abelianization.of g) ⊗ₜ[ℤ] a) = 0 := by
+  have key (x : G →₀ A) : H1AddEquivOfIsTrivial A (H1π A ((cycles₁IsoOfIsTrivial A).inv x)) =
+      x.sum (fun g a ↦ Additive.ofMul (Group.Abelianization.of g) ⊗ₜ[ℤ] a) := by
+    induction x using Finsupp.induction_linear with
+    | zero => simp
+    | add x y hx hy =>
+      rw [map_add, map_add, map_add, hx, hy, sum_add_index' (by simp) (fun _ _ _ ↦ tmul_add _ _ _)]
+    | single g a =>
+      rw [sum_single_index (by simp)]
+      exact H1AddEquivOfIsTrivial_single (A := A) g a
+  rw [← key, AddEquivClass.map_eq_zero_iff, H1π_eq_zero_iff, cycles₁IsoOfIsTrivial_inv_apply]
+
+/-- For integer coefficients, a `1`-chain `∑ nᵢ [gᵢ]` is a boundary exactly when `∑ nᵢ [gᵢ]`
+vanishes in the abelianization `Gᵃᵇ`, written additively. -/
+theorem mem_boundaries₁_trivial_int_iff {G : Type} [Group G] (x : G →₀ ℤ) :
+    x ∈ boundaries₁ (Rep.trivial ℤ G ℤ) ↔
+      linearCombination ℤ (fun g ↦ Additive.ofMul (Group.Abelianization.of g)) x = 0 := by
+  rw [mem_boundaries₁_iff_of_isTrivial, ← (TensorProduct.rid ℤ _).toAddEquiv.map_eq_zero_iff,
+    linearCombination_apply, map_finsuppSum]
+  simp
+
+/-- For trivial coefficients, the differential `d₂₁` commutes with the maps of chains induced by
+a group homomorphism `f`: `d₂₁ (f_* c) = f_* (d₂₁ c)`. -/
+theorem d₂₁_trivial_mapDomain {H : Type u} [Group H] (V : Type u) [AddCommGroup V] [Module k V]
+    (f : G →* H) (c : G × G →₀ V) :
+    d₂₁ (Rep.trivial k H V) (mapDomain (Prod.map f f) c) =
+      mapDomain f (d₂₁ (Rep.trivial k G V) c) := by
+  induction c using Finsupp.induction_linear with
+  | zero => simp
+  | add x y hx hy => rw [mapDomain_add, map_add, map_add, hx, hy, mapDomain_add]
+  | single p n =>
+    rw [mapDomain_single, d₂₁_single, d₂₁_single]
+    simp [mapDomain_sub, mapDomain_add]
+
+/-- A map `φ` of trivial coefficients `k` with `φ 1 = 1` acts on `2`-chains as the map
+`f_* = mapDomain (f × f)` induced by the group homomorphism `f`. -/
+theorem chainsMap₂_trivial_hom_apply {H : Type u} [Group H] (f : G →* H)
+    {φ : Rep.trivial k G k ⟶ Rep.res f (Rep.trivial k H k)} (hφ : φ.hom (1 : k) = 1)
+    (c : G × G →₀ k) :
+    (chainsMap₂ f φ).hom c = mapDomain (Prod.map f f) c := by
+  have h (n : k) : φ.hom n = n := by
+    rw [← Representation.IntertwiningMap.toLinearMap_apply, ← mul_one n, ← smul_eq_mul, map_smul,
+      Representation.IntertwiningMap.toLinearMap_apply, hφ, smul_eq_mul]
+  ext p
+  simp [h]
+
+/-- A `2`-chain `∑ aᵢ [1 | gᵢ]`, supported on the pairs `(1, g)`, is a boundary exactly when it
+is a cycle, that is, exactly when `∑ aᵢ = 0`. -/
+theorem mapDomain_one_prod_mem_boundaries₂_iff {y : G →₀ A} :
+    mapDomain (fun g ↦ ((1 : G), g)) y ∈ boundaries₂ A ↔
+      mapDomain (fun g ↦ ((1 : G), g)) y ∈ cycles₂ A := by
+  refine ⟨mem_cycles₂_of_mem_boundaries₂ _, fun hy ↦ ?_⟩
+  -- the boundary of the chain is `(∑ aᵢ) [1]`, and the chain agrees with `(∑ aᵢ) [1 | 1]` up to
+  -- the boundaries `d [1 | 1 | g] = [1 | g] - [1 | 1]`
+  have hd (y : G →₀ A) :
+      d₂₁ A (mapDomain (fun g ↦ ((1 : G), g)) y) = single 1 (y.sum fun _ a ↦ a) := by
+    induction y using Finsupp.induction_linear with
+    | zero => simp
+    | add x y hx hy =>
+      rw [mapDomain_add, map_add, hx, hy, sum_add_index' (fun _ ↦ rfl) (fun _ _ _ ↦ rfl),
+        single_add]
+    | single g a => simpa using d₂₁_single_one_fst g a
+  have hb (y : G →₀ A) : mapDomain (fun g ↦ ((1 : G), g)) y -
+      single (1, 1) (y.sum fun _ a ↦ a) ∈ boundaries₂ A := by
+    induction y using Finsupp.induction_linear with
+    | zero => simp
+    | add x y hx hy =>
+      rw [mapDomain_add, sum_add_index' (fun _ ↦ rfl) (fun _ _ _ ↦ rfl), single_add,
+        add_sub_add_comm]
+      exact add_mem hx hy
+    | single g a =>
+      simpa using single_one_fst_sub_single_one_fst_mem_boundaries₂ (A := A) 1 g a
+  have hs : (y.sum fun _ a ↦ a) = 0 := by
+    rw [← single_eq_zero (a := (1 : G)), ← hd]
+    exact hy
+  simpa [hs] using hb y
+
+end Chains
 
 open CategoryTheory Limits Rep
 
