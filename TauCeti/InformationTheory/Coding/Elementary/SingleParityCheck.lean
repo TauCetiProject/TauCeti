@@ -28,7 +28,7 @@ onto `{i // i ≠ q} → R`. A relabelling of the coordinates carries the code o
 ## References
 
 W. C. Huffman and V. Pless, *Fundamentals of Error-Correcting Codes*, Cambridge University
-Press (2003), §1.2.
+Press (2003), §§1.2–1.4, for the single-parity-check code.
 -/
 
 public section
