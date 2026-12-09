@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.BilinearForm.Prod
 public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
+import TauCeti.LinearAlgebra.Pi
 
 /-!
 # Similitudes of a family of bilinear forms with one common multiplier
@@ -160,9 +161,7 @@ theorem mem_range_piSimilitudeHom_iff {p : (pi ψ).similitudeGroup S} :
   refine ⟨⟨(g, (p : ((∀ i, V i) ≃ₗ[K] (∀ i, V i)) × Sˣ).2),
     mem_piSimilitudeGroup_iff.2 fun i ↦ mem_similitudeGroup_iff.2 fun x y ↦ ?_⟩,
     Subtype.ext (Prod.ext hg.symm rfl)⟩
-  have e (z : V i) : LinearEquiv.piCongrRight g (Pi.single i z) = Pi.single i (g i z) :=
-    funext (Pi.apply_single (fun j ↦ g j) (fun j ↦ map_zero (g j)) i z)
-  simpa only [hg, e, pi_apply_single_left, Pi.single_eq_same] using
+  simpa only [hg, LinearEquiv.piCongrRight_single, pi_apply_single_left, Pi.single_eq_same] using
     (pi ψ).similitudeGroup_map_app S p (Pi.single i x) (Pi.single i y)
 
 end LinearMap.BilinForm
