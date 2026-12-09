@@ -294,14 +294,15 @@ theorem ker_stalkMap_map_quotientMk (q : carrier (A ⧸ 𝔞)) :
       exact Ideal.mem_map_of_mem _ hr
     rw [← hgerm] at hmem
     exact hmem
-  · -- an element of `𝔞` is the germ of a global section, which maps to zero
+  · -- an element of `𝔞` is the germ of a section over `D(⊥.elem)`, which maps to zero
     rw [Ideal.mem_comap, RingHom.mem_ker]
-    refine (congrArg _ (RingHom.congr_fun (germAway_comp_algebraMap p ⊥) a).symm).trans ?_
-    refine (map_stalkMap_germ _ hmk q 1 ?_ _).trans ?_
-    · simpa using (q : PrimeSpectrum (A ⧸ 𝔞)).asIdeal.one_notMem
-    · erw [AdicRing.CompletedAway.map_algebraMap, Ideal.Quotient.eq_zero_iff_mem.mpr ha]
-      simp only [map_zero]
-      exact map_zero _
+    refine (congrArg _ (RingHom.congr_fun (germAway_comp_algebraMap p ⊥) a).symm).trans <|
+      (map_stalkMap_germ _ hmk q _ (hp.mp (⊥ : BasicNeighbourhood p).notMem) _).trans ?_
+    rw [AdicRing.CompletedAway.map_algebraMap, Ideal.Quotient.eq_zero_iff_mem.mpr ha]
+    -- `simp` clears the section map but not the germ: the germ is taken at `q : carrier (A ⧸ 𝔞)`,
+    -- a point of `Spf (A ⧸ 𝔞)` only after unfolding `Spf`, so `exact` must close this step
+    simp only [map_zero]
+    exact map_zero _
 
 end Quotient
 
