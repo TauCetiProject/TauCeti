@@ -107,7 +107,7 @@ theorem solvableRadicalDefiningIdeal_eq_identityComponent_centerDefiningIdeal [C
     isReduced_of_smooth k (FiniteTypeCommHopfAlgCat.quotient H C)
   rw [hH.solvableRadicalDefiningIdeal_eq_reducedConnectedCenterDefiningIdeal,
     FiniteTypeCommHopfAlgCat.reducedConnectedCenterDefiningIdeal_eq_identityComponent,
-    TauCeti.CommHopfAlgCat.reducedCenterDefiningIdeal_eq_centerDefiningIdeal]
+    H.obj.reducedCenterDefiningIdeal_eq_centerDefiningIdeal]
 
 end reductiveCommHopfAlgProperty
 
