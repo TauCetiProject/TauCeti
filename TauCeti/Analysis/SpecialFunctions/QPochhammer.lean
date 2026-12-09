@@ -115,7 +115,7 @@ holomorphy argument is adapted from `Mathlib.NumberTheory.ModularForms.DedekindE
   the product `∏_{n ≥ 0} (1 + z qⁿ)` converges, and for `q ≠ 0` splitting off its first `m`
   factors at `z = q^{-m}` gives
   `∏_{n ≥ 0} (1 + q^{n - m}) = ∏_{i = 1}^{m} (q^{-i} + 1) ∏_{n ≥ 0} (1 + qⁿ)`.
-* `TauCeti.tprod_one_add_pow_eq_two_mul`, `TauCeti.tprod_one_add_pow_zero_pos`: for `‖q‖ < 1`
+* `TauCeti.tprod_one_add_pow_zero_eq_two_mul`, `TauCeti.tprod_one_add_pow_zero_pos`: for `‖q‖ < 1`
   the product `∏_{n ≥ 0} (1 + qⁿ)`, starting at `n = 0`, equals `2 ∏_{n ≥ 1} (1 + qⁿ)`, which is
   positive for real `q`.
 * `TauCeti.hasSum_tprod_one_sub_mul_pow`, `TauCeti.hasSum_inv_tprod_one_sub_mul_pow`: **Euler's
@@ -685,7 +685,7 @@ theorem tprod_one_add_inv_pow_mul_pow {q : 𝕜} (hq : ‖q‖ < 1) (hq₀ : q �
 
 /-- Splitting off the factor `2` at `n = 0`: `∏_{n ≥ 0} (1 + qⁿ) = 2 ∏_{n ≥ 1} (1 + qⁿ)` for
 `‖q‖ < 1`. -/
-theorem tprod_one_add_pow_eq_two_mul {q : 𝕜} (hq : ‖q‖ < 1) :
+theorem tprod_one_add_pow_zero_eq_two_mul {q : 𝕜} (hq : ‖q‖ < 1) :
     ∏' n : ℕ, (1 + q ^ n) = 2 * ∏' n : ℕ, (1 + q ^ (n + 1)) := by
   rw [tprod_eq_zero_mul' (f := fun n : ℕ ↦ 1 + q ^ n) (multipliable_one_add_pow hq)]
   norm_num
@@ -693,7 +693,7 @@ theorem tprod_one_add_pow_eq_two_mul {q : 𝕜} (hq : ‖q‖ < 1) :
 /-- For real `q` with `|q| < 1` the product `∏_{n ≥ 0} (1 + qⁿ)`, starting at `n = 0`, is
 positive. -/
 theorem tprod_one_add_pow_zero_pos {q : ℝ} (hq : ‖q‖ < 1) : 0 < ∏' n : ℕ, (1 + q ^ n) := by
-  rw [tprod_one_add_pow_eq_two_mul hq]
+  rw [tprod_one_add_pow_zero_eq_two_mul hq]
   refine mul_pos two_pos <| (tprod_nonneg fun n ↦ ?_).lt_of_ne' (tprod_one_add_pow_ne_zero hq)
   have h : ‖q ^ (n + 1)‖ < 1 := norm_pow_lt_one hq n.succ_ne_zero
   rw [Real.norm_eq_abs, abs_lt] at h

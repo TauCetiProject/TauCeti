@@ -119,7 +119,7 @@ theorem poonenRainsConstant_pos (hp : 1 < p) : 0 < poonenRainsConstant p := by
 theorem poonenRainsConstant_eq_half_mul_tprod (hp : 1 < p) :
     poonenRainsConstant p = 1 / 2 * ∏' i : ℕ, (1 - (p : ℝ)⁻¹ ^ (2 * i + 1)) := by
   have hq := RCLike.norm_natCast_inv_lt_one (K := ℝ) hp
-  rw [poonenRainsConstant_eq_inv_tprod hp, tprod_one_add_pow_eq_two_mul hq,
+  rw [poonenRainsConstant_eq_inv_tprod hp, tprod_one_add_pow_zero_eq_two_mul hq,
     eq_inv_of_mul_eq_one_right (tprod_one_add_pow_mul_tprod_one_sub_pow_odd hq)]
   ring
 
