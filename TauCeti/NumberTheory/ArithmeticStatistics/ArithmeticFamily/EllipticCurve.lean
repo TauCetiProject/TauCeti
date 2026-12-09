@@ -72,8 +72,9 @@ exactly when `4A³ + 27B² ≠ 0`. -/
 theorem WeierstrassCurve.isElliptic_baseChange_iff_of_isShortNF {K : Type*} [Field K]
     [CharZero K] (W : WeierstrassCurve ℤ) [W.IsShortNF] :
     (W.baseChange K).IsElliptic ↔ 4 * W.a₄ ^ 3 + 27 * W.a₆ ^ 2 ≠ 0 := by
-  rw [isElliptic_iff, baseChange, map_Δ, Δ_of_isShortNF, eq_intCast, isUnit_iff_ne_zero,
-    Int.cast_ne_zero, mul_ne_zero_iff_left (by norm_num)]
+  rw [isElliptic_iff, baseChange, map_Δ, Δ_of_isShortNF]
+  -- Cast the integral condition into `K`, so that both sides agree once the casts are pushed.
+  norm_num [← Int.cast_eq_zero (α := K)]
 
 namespace TauCeti
 
@@ -166,7 +167,7 @@ theorem toIsoClass_def : E.toIsoClass = ⟦E.model.baseChange ℚ⟧ :=
 equation. -/
 theorem toIsoClass_injective : Function.Injective toIsoClass := by
   intro E F h
-  obtain ⟨C, hC⟩ := Quotient.exact h
+  obtain ⟨C, hC⟩ := MulAction.mem_orbit_iff.mp (MulAction.orbitRel_apply.mp (Quotient.exact h))
   exact Carrier.ext (minimalPairModel_unique (E.model.baseChange ℚ)
     ⟨E.model, E.isMinimalPairNF, 1, one_smul _ _⟩ ⟨F.model, F.isMinimalPairNF, C, hC⟩)
 
