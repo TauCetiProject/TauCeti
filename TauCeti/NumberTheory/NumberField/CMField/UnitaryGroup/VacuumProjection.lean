@@ -42,9 +42,9 @@ indicator of the vectors `x` whose finite coordinate `α⁻¹ x_f` is integral a
 * `TauCeti.WeilData.innerSL_projOn`: `P^S` is self-adjoint.
 * `TauCeti.WeilData.projOn_apply_apply`: `(P^S f)(x) = f(x)` if `α⁻¹ x_f` is integral at every
   place of `S ∪ conj S`, and `0` otherwise.
-* `TauCeti.WeilData.isIdempotentElem_projOn`, `TauCeti.WeilData.projOn_union`,
-  `TauCeti.WeilData.projOn_empty`: `P^S` is idempotent, `P^{S ∪ S'} = P^S P^{S'}`, and
-  `P^∅ = 1`.
+* `TauCeti.WeilData.isIdempotentElem_projOn`, `TauCeti.WeilData.projOn_projOn_apply`,
+  `TauCeti.WeilData.projOn_union`, `TauCeti.WeilData.projOn_empty`: `P^S` is idempotent,
+  `P^S (P^S f) = P^S f`, `P^{S ∪ S'} = P^S P^{S'}`, and `P^∅ = 1`.
 * `TauCeti.WeilData.projOn_finHeisenbergOp_of_projOn_eq`: if `P^S f = f`, then `P^S ϱ_f(z) f` is
   `ϱ_f(z) f` when `z` is integral at every place of `S ∪ conj S`, and `0` otherwise.
 
@@ -263,9 +263,9 @@ theorem projOn_apply_apply (f : W.spaceOfData s) (x : (n → InfiniteAdeleRing E
   have hx : W.dataHeisenbergRep s (W.coordEquiv (y, z)) (W.dataVacuum s) =
       (((W.semichar z)⁻¹ : Circle) : ℂ) • W.dataHeisenbergRep s (W.realVec y)
         (W.finHeisenbergOp s z (W.dataVacuum s)) := by
-    simp only [finHeisenbergOp_apply, map_smul, smul_smul, ← Circle.coe_mul, inv_mul_cancel,
-      Circle.coe_one, one_smul, HeisenbergDatum.Representation.apply_apply,
-      adelicHeisenbergDatum_realVec_finVec, realVec_add_finVec]
+    rw [← map_smul, ← dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp,
+      HeisenbergDatum.Representation.apply_apply, adelicHeisenbergDatum_realVec_finVec,
+      realVec_add_finVec, one_smul]
   have hz : W.α⁻¹ • (W.coordEquiv (y, z)).2 = z := by
     rw [coordEquiv_apply, finCoord_apply, inv_smul_smul]
   rw [← innerSL_dataHeisenbergRep_dataVacuum, ← innerSL_projOn, hx, map_smul,
@@ -283,10 +283,16 @@ theorem projOn_union (S' : Set (HeightOneSpectrum (𝓞 E))) (f : W.spaceOfData 
     Set.mem_union, Set.mem_preimage]
   split_ifs <;> grind
 
+/-- The vacuum projection fixes its values: `P^S (P^S f) = P^S f`. -/
+@[simp]
+theorem projOn_projOn_apply (f : W.spaceOfData s) :
+    W.projOn s S (W.projOn s S f) = W.projOn s S f := by
+  rw [← projOn_union, Set.union_self]
+
 /-- **The vacuum projection is idempotent**: `P^S P^S = P^S`. -/
 theorem isIdempotentElem_projOn : IsIdempotentElem (W.projOn s S) :=
   ContinuousLinearMap.ext fun f ↦ by
-    rw [mul_apply_eq_comp, ← projOn_union, Set.union_self]
+    rw [mul_apply_eq_comp, projOn_projOn_apply]
 
 /-- The vacuum projection above the empty set of places is the identity. -/
 @[simp]
