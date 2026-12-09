@@ -45,7 +45,10 @@ conjugation. When the inertia groups above the finite places outside `S ∪ P` a
 conjugations fix `M`, and `L_v` contains the coboundaries and has the classes `ℒ_v`, the Selmer
 cocycles are the cocycles whose class lies in `H¹_{𝓛^P}(K, M)`, and
 `#Z(P) · #H⁰(G_K, M) = #H¹_{𝓛^P}(K, M) · #M`. Here and below `#X` is `Nat.card X`, which is `0`
-for an infinite `X`, so the counting identities need no finiteness hypothesis.
+for an infinite `X`, so the counting identities need no finiteness hypothesis. This file does not
+state the local count `#(L_v ⊓ Z¹) · #H⁰(D_{A_v}, M) = #ℒ_v · #M`: it is
+`TauCeti.ContCohomology.natCard_inf_Z1_mul_natCard_H0` at `G := D_{A_v}`, rewritten with
+`π(L_v ⊓ Z¹) = ℒ_v`.
 
 ## Main definitions
 
@@ -65,8 +68,6 @@ for an infinite `X`, so the counting identities need no finiteness hypothesis.
 * `TauCeti.GaloisRep.B1_le_selmerCocycles`: the Selmer cocycles contain the coboundaries.
 * `TauCeti.GaloisRep.natCard_selmerCocycles_mul_natCard_H0`:
   `#Z(P) · #H⁰(G_K, M) = #H¹_{𝓛^P}(K, M) · #M`.
-* `TauCeti.ContCohomology.natCard_inf_Z1_mul_natCard_H0`, applied to `D_{A_v}` and rewritten with
-  `π(L_v ⊓ Z¹) = ℒ_v`, gives the local count `#(L_v ⊓ Z¹) · #H⁰(D_{A_v}, M) = #ℒ_v · #M`.
 
 ## References
 
