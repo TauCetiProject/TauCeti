@@ -89,6 +89,12 @@ linear maps used by the semigroup development.
   and `IsSelfAdjoint.isCompl_ker_range`: for a self-adjoint operator with closed range on a
   Hilbert space, the range is `(ker A)ᗮ` (the Fredholm alternative), `A u = f` is solvable exactly
   when `f ⊥ ker A`, and `E = ker A ⊕ range A` is an orthogonal splitting.
+* `IsSelfAdjoint.map_mem_orthogonal_ker_of_intertwines` and
+  `IsSelfAdjoint.starProjection_ker_map_of_intertwines`: a continuous map `J`, possibly between
+  spaces over different fields, with `A (J v) = J (T v)` on the domain of a self-adjoint `T` and
+  `A` symmetric, sends `(ker T)ᗮ` into `(ker A)ᗮ`, and, if additive, carries the orthogonal
+  projection onto `ker T` to that onto `ker A`. The example is `1 ⊗ ·` from a real operator to a
+  complex one restricting to it.
 * `IsSelfAdjoint.denseRange_smul_sub_of_norm_le` and
   `IsSelfAdjoint.smul_sub_surjective_of_norm_le`: the range of a shift of a self-adjoint operator
   that is bounded below is dense, and is the whole space.
@@ -338,6 +344,64 @@ theorem _root_.IsSelfAdjoint.isCompl_ker_range [CompleteSpace E] {A : E →ₗ.[
     infer_instance
   rw [hA.range_eq_orthogonal_ker hR]
   exact A.ker.isCompl_orthogonal
+
+section Intertwining
+
+/-! ### Maps intertwining two operators
+
+Let `J : E → K` be a map between inner product spaces, possibly over different fields, sending the
+domain of `T` into that of `A` with `A (J v) = J (T v)`. If `T` is self-adjoint, `A` is symmetric
+and `J` is continuous, it sends `(ker T)ᗮ` into `(ker A)ᗮ`; if `J` is moreover additive, it sends
+`ker T` into `ker A` (`LinearPMap.map_mem_ker_of_intertwines`) and so carries the orthogonal
+projection onto `ker T` to that onto `ker A`. The main example is `1 ⊗ · : E → ℂ ⊗ E` for a real
+self-adjoint operator `T` and a complex self-adjoint operator `A` restricting to it. -/
+
+variable {𝕜' K 𝓕 : Type*} [RCLike 𝕜'] [NormedAddCommGroup K] [InnerProductSpace 𝕜' K]
+  {T : E →ₗ.[𝕜] E} {A : K →ₗ.[𝕜'] K}
+
+/-- **Orthogonal complements of the kernels.** Let `T` be self-adjoint and `A` symmetric, and let
+`J` be a continuous map sending the domain of `T` into that of `A`, with `A (J v) = J (T v)`. Then
+`J` sends `(ker T)ᗮ` into `(ker A)ᗮ`: `(ker T)ᗮ` is the closure of the range of `T`, which `J` sends
+into the range of `A`, and `(ker A)ᗮ` is closed. -/
+theorem _root_.IsSelfAdjoint.map_mem_orthogonal_ker_of_intertwines [CompleteSpace E]
+    (hT : IsSelfAdjoint T) (hA : A.IsFormalAdjoint A) {J : E → K} (hJc : Continuous J)
+    (hJ : ∀ v : T.domain, ∃ h : J v ∈ A.domain, A ⟨J v, h⟩ = J (T v)) {u : E}
+    (hu : u ∈ T.kerᗮ) : J u ∈ A.kerᗮ := by
+  rw [← hT.orthogonal_range_eq_ker, Submodule.orthogonal_orthogonal_eq_closure, ← SetLike.mem_coe,
+    Submodule.topologicalClosure_coe] at hu
+  refine closure_minimal (t := J ⁻¹' A.kerᗮ) ?_ ((Submodule.isClosed_orthogonal _).preimage hJc) hu
+  rintro _ ⟨v, rfl⟩
+  obtain ⟨h, hAv⟩ := hJ v
+  rw [Set.mem_preimage, toFun_eq_coe, ← hAv]
+  exact hA.apply_mem_orthogonal_ker _
+
+variable [FunLike 𝓕 E K] [AddMonoidHomClass 𝓕 E K] [ContinuousMapClass 𝓕 E K] {J : 𝓕}
+
+/-- **Kernel projections along an intertwining map.** Under the hypotheses of
+`IsSelfAdjoint.map_mem_orthogonal_ker_of_intertwines`, with `J` additive, if `u` splits as
+`u = v + (u - v)` with `v ∈ ker T` and `u - v ⊥ ker T`, then the orthogonal projection onto
+`ker A` sends `J u` to `J v`. -/
+theorem _root_.IsSelfAdjoint.starProjection_ker_map_eq_of_intertwines [CompleteSpace E]
+    (hT : IsSelfAdjoint T) (hA : A.IsFormalAdjoint A)
+    (hJ : ∀ v : T.domain, ∃ h : J v ∈ A.domain, A ⟨J v, h⟩ = J (T v))
+    [A.ker.HasOrthogonalProjection] {u v : E} (hv : v ∈ T.ker) (huv : u - v ∈ T.kerᗮ) :
+    A.ker.starProjection (J u) = J v := by
+  refine Submodule.eq_starProjection_of_mem_orthogonal (map_mem_ker_of_intertwines hJ hv) ?_
+  rw [← _root_.map_sub]
+  exact hT.map_mem_orthogonal_ker_of_intertwines hA (map_continuous J) hJ huv
+
+/-- **An intertwining map commutes with the kernel projections.** Under the hypotheses of
+`IsSelfAdjoint.map_mem_orthogonal_ker_of_intertwines`, with `J` additive, `Π_A (J u) = J (Π_T u)`,
+where `Π_T` and `Π_A` are the orthogonal projections onto `ker T` and `ker A`. -/
+theorem _root_.IsSelfAdjoint.starProjection_ker_map_of_intertwines [CompleteSpace E]
+    (hT : IsSelfAdjoint T) (hA : A.IsFormalAdjoint A)
+    (hJ : ∀ v : T.domain, ∃ h : J v ∈ A.domain, A ⟨J v, h⟩ = J (T v))
+    [T.ker.HasOrthogonalProjection] [A.ker.HasOrthogonalProjection] (u : E) :
+    A.ker.starProjection (J u) = J (T.ker.starProjection u) :=
+  hT.starProjection_ker_map_eq_of_intertwines hA hJ (T.ker.starProjection_apply_mem u)
+    (T.ker.sub_starProjection_mem_orthogonal u)
+
+end Intertwining
 
 section Range
 
