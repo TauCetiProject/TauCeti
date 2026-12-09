@@ -418,6 +418,7 @@ theorem ratFuncInftyResidue_ofUnit (f : (RatFunc F)ˣ) :
 /-- **The residue at infinity in degree two** is the tame symbol at infinity, read through the
 leading coefficients: `∂_∞{f, g} = {(-1) ^ (deg f deg g) lc(f) ^ (-deg g) lc(g) ^ (deg f)}`, where
 `deg` is `RatFunc.intDegree` and `lc` is `RatFunc.leadingCoeffHom`. -/
+@[simp]
 theorem ratFuncInftyResidue_ofUnit_mul_ofUnit (f g : (RatFunc F)ˣ) :
     ratFuncInftyResidue F (ofUnit f * ofUnit g) =
       ofUnit ((-1) ^ ((f : RatFunc F).intDegree * (g : RatFunc F).intDegree) *
