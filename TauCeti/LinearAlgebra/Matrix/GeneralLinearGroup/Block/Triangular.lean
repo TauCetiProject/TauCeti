@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.LDU
 public import TauCeti.Algebra.Module.Submodule.Pointwise
+public import TauCeti.Data.Set.BoolIndicator
 
 /-!
 # Block triangular, unitriangular, Levi, and parahoric subgroups of `GL n R`
@@ -55,8 +56,9 @@ standard subgroups of `GL n R` cut out by entry conditions.
 * `TauCeti.diagGL_mem_leviSubgroup`: every invertible diagonal matrix lies in the Levi subgroup.
 * `TauCeti.leviSubgroup_const`, `TauCeti.parahoricSubgroup_const`: for a constant labelling the
   Levi and parahoric subgroups are all of `GL n R`.
-* `Matrix.GeneralLinearGroup.smul_pi_le_pi_iff`: `g` maps the vectors with coordinates in `I` on
-  `s` into those with coordinates in `I` on `t` exactly when `g_{ab} ∈ I` for `a ∈ t`, `b ∉ s`.
+* `Matrix.map_mulVecLin_pi_le_pi_iff`, `Matrix.GeneralLinearGroup.smul_pi_le_pi_iff`: a matrix
+  `A` (any shape; in particular `g ∈ GL n R`) maps the vectors with coordinates in `I` on `s` into
+  those with coordinates in `I` on `t` exactly when `A_{ab} ∈ I` for `a ∈ t`, `b ∉ s`.
 * `TauCeti.parahoricSubgroup_eq_stabilizer_pi`: the parahoric subgroup modulo `I` of the labelling
   `i ↦ decide (i ∉ s)` is the stabilizer of the vectors whose coordinates in `s` lie in `I`.
 
@@ -271,11 +273,41 @@ Tau Ceti proof over a discrete valuation ring, by reduction to the residue field
 `mem_stabilizer_standardResidueSubspace_iff` in Tau Ceti PR #51046 by sqrt-of-2; the proof here
 is direct, for any commutative ring and ideal. -/
 
-namespace Matrix.GeneralLinearGroup
+namespace Matrix
+
+variable {R m n : Type*} [CommRing R] [Fintype n]
+
+/-- A matrix `A : Matrix m n R` maps `L_s(I) ⊆ Rⁿ` into `L_t(I) ⊆ Rᵐ` exactly when `A_{ab} ∈ I`
+for `a ∈ t` and `b ∉ s`, where `L_s(I)` is the module of vectors whose coordinates in `s` lie in
+`I`. -/
+theorem map_mulVecLin_pi_le_pi_iff (A : Matrix m n R) {s : Set n} {t : Set m} {I : Ideal R} :
+    (Submodule.pi s fun _ ↦ (I : Submodule R R)).map A.mulVecLin ≤
+        Submodule.pi t (fun _ ↦ (I : Submodule R R)) ↔
+      ∀ a ∈ t, ∀ b ∉ s, A a b ∈ I := by
+  classical
+  rw [Submodule.map_le_iff_le_comap]
+  constructor
+  · -- The basis vector `e_b` (`b ∉ s`) lies in `L_s(I)`; `A e_b` is the column `b` of `A`.
+    intro h a ha b hb
+    have hmem : (Pi.single b 1 : n → R) ∈ Submodule.pi s (fun _ ↦ (I : Submodule R R)) :=
+      Submodule.mem_pi.mpr fun c hc ↦ by
+        rw [Pi.single_eq_of_ne (ne_of_mem_of_not_mem hc hb)]
+        exact zero_mem _
+    simpa using Submodule.mem_pi.mp (h hmem) a ha
+  · -- `(A v)_a = ∑_b A_{ab} v_b`: `v_b ∈ I` for `b ∈ s`, and `A_{ab} ∈ I` for `a ∈ t`, `b ∉ s`.
+    intro h v hv
+    refine Submodule.mem_pi.mpr fun a ha ↦ ?_
+    simp only [mulVecLin_apply, mulVec, dotProduct]
+    refine Submodule.sum_mem I fun b _ ↦ ?_
+    by_cases hb : b ∈ s
+    · exact I.mul_mem_left _ (Submodule.mem_pi.mp hv b hb)
+    · exact I.mul_mem_right _ (h a ha b hb)
+
+namespace GeneralLinearGroup
 
 open scoped Pointwise
 
-variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
+variable [DecidableEq n]
 
 /-- `g • L_s(I) ≤ L_t(I)` exactly when `g_{ab} ∈ I` for `a ∈ t` and `b ∉ s`, where `L_s(I)` is the
 module of vectors whose coordinates in `s` lie in `I`. -/
@@ -283,36 +315,19 @@ theorem smul_pi_le_pi_iff (g : GL n R) {s t : Set n} {I : Ideal R} :
     g • Submodule.pi s (fun _ ↦ (I : Submodule R R)) ≤
         Submodule.pi t (fun _ ↦ (I : Submodule R R)) ↔
       ∀ a ∈ t, ∀ b ∉ s, (g : Matrix n n R) a b ∈ I := by
-  constructor
-  · -- The basis vector `e_b` (`b ∉ s`) lies in `L_s(I)`; `g e_b` is the column `b` of `g`.
-    intro h a ha b hb
-    have hmem : (Pi.single b 1 : n → R) ∈ Submodule.pi s (fun _ ↦ (I : Submodule R R)) :=
-      Submodule.mem_pi.mpr fun c hc ↦ by
-        rw [Pi.single_eq_of_ne (ne_of_mem_of_not_mem hc hb)]
-        exact zero_mem _
-    have := Submodule.mem_pi.mp (h (Submodule.smul_mem_pointwise_smul _ g _ hmem)) a ha
-    simpa [Units.smul_def, Matrix.smul_eq_mulVec] using this
-  · -- `(g v)_a = ∑_b g_{ab} v_b`: `v_b ∈ I` for `b ∈ s`, and `g_{ab} ∈ I` for `a ∈ t`, `b ∉ s`.
-    intro h x hx
-    obtain ⟨v, hv, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hx
-    refine Submodule.mem_pi.mpr fun a ha ↦ ?_
-    simp only [Units.smul_def, Matrix.smul_eq_mulVec, mulVec, dotProduct]
-    refine Submodule.sum_mem I fun b _ ↦ ?_
-    by_cases hb : b ∈ s
-    · exact I.mul_mem_left _ (Submodule.mem_pi.mp hv b hb)
-    · exact I.mul_mem_right _ (h a ha b hb)
+  rw [← map_mulVecLin_pi_le_pi_iff]
+  -- `g • N` is the image of `N` under `v ↦ g *ᵥ v`.
+  convert Iff.rfl using 2
+  ext x
+  simp [Submodule.mem_smul_pointwise_iff_exists, Units.smul_def, Matrix.smul_eq_mulVec]
 
-end Matrix.GeneralLinearGroup
+end GeneralLinearGroup
+
+end Matrix
 
 namespace TauCeti
 
 open scoped Pointwise
-
-/-- For the labelling `i ↦ decide (i ∉ s)`, the label of `a` is smaller than that of `b` exactly
-when `a ∈ s` and `b ∉ s`. -/
-theorem decide_notMem_lt_decide_notMem_iff {n : Type*} {s : Set n} [DecidablePred (· ∈ s)]
-    {a b : n} : decide (a ∉ s) < decide (b ∉ s) ↔ a ∈ s ∧ b ∉ s := by
-  simp [Bool.lt_iff]
 
 variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
 
