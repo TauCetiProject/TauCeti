@@ -32,6 +32,10 @@ extension by zero from an open subset (`ContMDiffSection.extendByZero_mapCompact
 On a real `C^n` vector bundle, `n ≤ ∞`, over a finite-dimensional Hausdorff `C^n` manifold, every
 fibre vector is the value of a global `C^n` section, so a bundle map is determined by its action on
 sections (`ContMDiffSection.mapLinearMap_inj`).
+
+For a source bundle of finite rank, the action of a `C^n` section of the hom bundle on sections,
+`ContMDiffSection.clmApplyLinearMap`, is the transport along its fibre maps
+(`ContMDiffSection.clmApplyLinearMap_eq_mapFunctionLinearMap`).
 -/
 
 public section
@@ -232,6 +236,23 @@ theorem mapLinearMap_comp :
   rfl
 
 end Composition
+
+section HomBundle
+
+variable [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul 𝕜 (W x)] [CompleteSpace 𝕜]
+  [FiniteDimensional 𝕜 F]
+
+/-- For a source bundle of finite rank, the action `ContMDiffSection.clmApplyLinearMap` of a `C^n`
+section of the hom bundle on sections is transport along its fibrewise linear maps, whose total
+space map is `C^n` by `TauCeti.contMDiff_hom_bundle_iff`. -/
+theorem clmApplyLinearMap_eq_mapFunctionLinearMap
+    (φ : Cₛ^n⟮I; F →L[𝕜] G, fun x ↦ V x →L[𝕜] W x⟯) :
+    φ.clmApplyLinearMap = mapFunctionLinearMap (fun x ↦ (φ x).toLinearMap)
+      ((TauCeti.contMDiff_hom_bundle_iff _).1 φ.contMDiff) := by
+  ext s x
+  simp
+
+end HomBundle
 
 section Equivalence
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Probability.Process.Filtration
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.OperatorField
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
 import TauCeti.MeasureTheory.Function.L2Space
@@ -21,12 +22,12 @@ expectation of the next level `f j` with respect to `F (j - 1)`
 (`TauCeti.IsRelativeCondExp`). The ambient measure may be infinite, and the levels need not be
 integrable. This is the martingale property of `f`, tested on consecutive levels.
 
-If moreover each `f j` is σ-integrable with respect to `F (j - 1)`, then the differences
-`f j - f (j - 1)` are pairwise orthogonal:
+If moreover each `f j` is σ-integrable with respect to `F (j - 1)`, then
 `∫ ⟪f i - f (i - 1), f j - f (j - 1)⟫ = 0` for `i ≠ j`
-(`TauCeti.integral_inner_sub_sub_eq_zero`). Under the same σ-integrability, each difference is
-orthogonal to every `F (j - 1)`-measurable function, and the earlier differences are such
-functions.
+(`TauCeti.integral_inner_sub_sub_eq_zero`). Whenever these pairings are integrable, for instance
+when the levels are square integrable, this says that the differences `f j - f (j - 1)` are
+pairwise orthogonal. It holds because the integral of the pairing of each difference with any
+`F (j - 1)`-measurable function vanishes, and the earlier differences are such functions.
 
 If the filtration is σ-finite, the levels are square integrable, and the levels converge in `L²`
 to `l` as `j → -∞` and to `u` as `j → +∞`, then Parseval's identity
@@ -54,9 +55,10 @@ variable {Ω 𝕜 H : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω} [RCLike
 
 /-- **Orthogonality of martingale differences.** If each level `f (j - 1)` of a process indexed by
 `ℤ` is a relative conditional expectation of the next level `f j` with respect to `F (j - 1)`, and
-`f j` is σ-integrable with respect to `F (j - 1)`, then distinct differences are orthogonal:
-`∫ ⟪f i - f (i - 1), f j - f (j - 1)⟫ = 0` for `i ≠ j`. Neither the levels nor the pairing need
-to be integrable. -/
+`f j` is σ-integrable with respect to `F (j - 1)`, then
+`∫ ⟪f i - f (i - 1), f j - f (j - 1)⟫ = 0` for `i ≠ j`. When the pairing is integrable, for
+instance when the levels are square integrable, this says that distinct differences are
+orthogonal; otherwise the integral is `0` by the convention for non-integrable functions. -/
 theorem integral_inner_sub_sub_eq_zero
     (hf : ∀ j, IsRelativeCondExp (F.le (j - 1)) μ (f j) (f (j - 1)))
     (hσ : ∀ j, SigmaIntegrable (F (j - 1)) (f j) μ) {i j : ℤ} (hij : i ≠ j) :

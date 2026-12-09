@@ -28,6 +28,8 @@ vector with itself is the covariance matrix of its law, hence positive semidefin
 * `TauCeti.hasCrossCov_iff`: the defining property; `TauCeti.exists_hasCrossCov` and
   `TauCeti.HasCrossCov.unique`: two square-integrable random vectors have a unique
   cross-covariance matrix.
+* `ProbabilityTheory.IndepFun.hasCrossCov_zero`: independent square-integrable random vectors are
+  uncorrelated.
 * `TauCeti.HasCrossCov.symm`, `TauCeti.HasCrossCov.add_left`, `TauCeti.HasCrossCov.sub_left`,
   `TauCeti.HasCrossCov.add_right`, `TauCeti.HasCrossCov.sub_right`,
   `TauCeti.HasCrossCov.sub_const_left`, `TauCeti.HasCrossCov.sub_const_right`: the bilinearity of
@@ -108,6 +110,13 @@ theorem exists_hasCrossCov [IsFiniteMeasure P] (hU : MemLp U 2 P) (hV : MemLp V 
   rw [covariance_fun_sum_fun_sum hUi hVj]
   simp [covariance_mul_const_left, covariance_mul_const_right, ofLp_toLpLin, mulVec, dotProduct,
     Finset.sum_mul, mul_right_comm _ (a _)]
+
+omit [DecidableEq m] in
+/-- Independent square-integrable random vectors have cross-covariance `0`. -/
+theorem _root_.ProbabilityTheory.IndepFun.hasCrossCov_zero (h : IndepFun U V P)
+    (hU : MemLp U 2 P) (hV : MemLp V 2 P) : HasCrossCov P U V 0 :=
+  hasCrossCov_zero_iff.mpr fun a b ↦
+    (h.comp (by fun_prop) (by fun_prop)).covariance_eq_zero (hU.const_inner a) (hV.const_inner b)
 
 namespace HasCrossCov
 
