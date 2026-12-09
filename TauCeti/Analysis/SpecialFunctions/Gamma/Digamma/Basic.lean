@@ -24,6 +24,9 @@ in particular on the right half-plane.
 * `Complex.continuous_digamma_ofReal_add_mul_I`: continuity along vertical lines in that half-plane.
 * `Complex.mul_deriv_inv_Gamma`: the derivative of reciprocal Gamma multiplied by its argument,
   expressed through digamma.
+* `Complex.exists_norm_digamma_add_natCast_le`: away from the poles, `ψ(a + k)` grows at most
+  linearly in `k : ℕ`, which bounds the coefficients of series such as the logarithmic solutions
+  of the hypergeometric equation.
 -/
 
 public section
@@ -65,5 +68,27 @@ theorem mul_deriv_inv_Gamma {z : ℂ} (hz : ∀ m : ℕ, z ≠ -((m : ℂ) + 1))
     digamma_apply_add_one z hs, digamma_def, logDeriv_apply]
   field_simp
   ring
+
+/-- Away from the poles, `ψ(a + k)` grows at most linearly in `k : ℕ`: by the recurrence
+`ψ(a + k) = ψ(a) + ∑_{j < k} (a + j)⁻¹`, whose terms are bounded uniformly in `j`. -/
+theorem exists_norm_digamma_add_natCast_le {a : ℂ} (ha : ∀ m : ℕ, a ≠ -(m : ℂ)) :
+    ∃ A B : ℝ, ∀ k : ℕ, ‖digamma (a + k)‖ ≤ A + B * k := by
+  -- the inverses `(a + j)⁻¹` tend to `0`, so they are bounded
+  have hnorm : Filter.Tendsto (fun j : ℕ ↦ ‖a + j‖) Filter.atTop Filter.atTop := by
+    refine Filter.tendsto_atTop_mono (fun j ↦ ?_)
+      (Filter.tendsto_atTop_add_const_left _ (-‖a‖) tendsto_natCast_atTop_atTop)
+    have h := norm_sub_le (a + j) a
+    rw [add_sub_cancel_left, norm_natCast] at h
+    linarith
+  obtain ⟨M, hM⟩ := (show Filter.Tendsto (fun j : ℕ ↦ ‖(a + j)⁻¹‖) Filter.atTop (nhds 0) by
+    simpa only [Function.comp_def, norm_inv] using tendsto_inv_atTop_zero.comp hnorm).bddAbove_range
+  refine ⟨‖digamma a‖, M, fun k ↦ ?_⟩
+  rw [digamma_apply_add_nat ha k]
+  calc ‖digamma a + ∑ j ∈ Finset.range k, (a + j)⁻¹‖
+      ≤ ‖digamma a‖ + ∑ j ∈ Finset.range k, ‖(a + j)⁻¹‖ :=
+        (norm_add_le _ _).trans (by gcongr; exact norm_sum_le _ _)
+    _ ≤ ‖digamma a‖ + M * k := by
+        gcongr
+        simpa [mul_comm] using Finset.sum_le_card_nsmul (Finset.range k) _ M fun j _ ↦ hM ⟨j, rfl⟩
 
 end Complex

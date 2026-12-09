@@ -179,8 +179,8 @@ theorem nondegenerate_smul_iff {a : R} (ha : IsUnit a) (Q : QuadraticMap R M P) 
     (a • Q).Nondegenerate ↔ Q.Nondegenerate := by
   have hker : (a • Q).polarBilin.ker = Q.polarBilin.ker := by
     ext x
-    simp only [LinearMap.mem_ker, LinearMap.ext_iff, polarBilin_apply_apply, LinearMap.zero_apply,
-      FunLike.coe_smul, polar_smul, ha.smul_eq_zero]
+    simp only [polarBilin_smul, LinearMap.mem_ker, LinearMap.ext_iff, LinearMap.smul_apply,
+      LinearMap.zero_apply, ha.smul_eq_zero]
   constructor
   · rintro ⟨h, hrank⟩
     exact ⟨radical_smul ha Q ▸ h, hker ▸ hrank⟩
