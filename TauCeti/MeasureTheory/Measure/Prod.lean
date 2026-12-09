@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Group.Arithmetic
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.Count
+public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Measure.Real
 public import Mathlib.MeasureTheory.Measure.WithDensity
@@ -38,6 +39,8 @@ has no atoms exactly when `∑' x, μ.real {x} ^ 2 = 0`
 For a probability measure `μ`, the pairs with a coordinate in a set `s` have `μ.prod μ`-measure
 at most `2 * μ s` (`MeasureTheory.Measure.prod_self_union_le_two_mul`). Weighting by a function
 of the first coordinate commutes with taking the first marginal (`fst_withDensity`).
+A binary product of absolutely continuous measures has the product of their Radon–Nikodym
+derivatives as its density (`MeasureTheory.Measure.prod_eq_withDensity_mul_rnDeriv`).
 Projecting a measurable restriction of a product weights the first factor by the masses of
 its vertical sections (`map_fst_restrict_prod_eq_withDensity`). Rectangle bounds also give
 finite masses of rectangles with sides of finite measure
@@ -154,6 +157,16 @@ theorem prod_param
 end MeasureTheory.MeasurePreserving
 
 namespace MeasureTheory.Measure
+
+/-- A binary product of measures absolutely continuous with respect to reference measures has
+the product of the Radon–Nikodym derivatives as its density. The derivatives require Lebesgue
+decompositions, and the second reference measure is assumed s-finite. -/
+theorem prod_eq_withDensity_mul_rnDeriv {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ ν : Measure α} {μ' ν' : Measure β} [HaveLebesgueDecomposition μ ν]
+    [HaveLebesgueDecomposition μ' ν'] [SFinite ν'] (h : μ ≪ ν) (h' : μ' ≪ ν') :
+    μ.prod μ' = (ν.prod ν').withDensity fun z ↦ μ.rnDeriv ν z.1 * μ'.rnDeriv ν' z.2 := by
+  rw [← prod_withDensity (measurable_rnDeriv _ _) (measurable_rnDeriv _ _),
+    withDensity_rnDeriv_eq _ _ h, withDensity_rnDeriv_eq _ _ h']
 
 /-- An almost-everywhere property on a product holds in almost every section, with the second
 coordinate chosen first. -/
