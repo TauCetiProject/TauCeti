@@ -194,9 +194,7 @@ theorem LinearMap.range_eq_spanSubset_of_injective {K V ι : Type*} [DivisionRin
   have hle : LinearMap.range L ≤ Pi.spanSubset K s := by
     rintro _ ⟨v, rfl⟩
     exact Pi.mem_spanSubset_iff.2 (hLs v)
-  have : FiniteDimensional K V :=
-    .of_injective ((Submodule.inclusion hle).comp L.rangeRestrict) fun a b h ↦
-      hL (congrArg Subtype.val h :)
+  have : FiniteDimensional K V := .of_injective L hL
   refine Submodule.eq_of_le_of_finrank_le hle ?_
   rwa [Pi.dim_spanSubset, LinearMap.finrank_range_of_inj hL]
 
