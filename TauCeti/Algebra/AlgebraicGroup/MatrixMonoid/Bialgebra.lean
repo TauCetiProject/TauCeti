@@ -274,6 +274,7 @@ theorem coordinateBialgebra_counit_X (i j : ι) :
 
 /-- Two algebra maps out of the matrix-coordinate bialgebra agree once they agree on the
 matrix-entry coordinates. -/
+@[ext]
 theorem coordinateBialgebra_algHom_ext {A : Type*} [Semiring A] [Algebra R A]
     {f g : coordinateBialgebra R ι →ₐ[R] A}
     (h : ∀ i j, f (coordinateBialgebraAlgEquiv R ι (MvPolynomial.X (i, j))) =

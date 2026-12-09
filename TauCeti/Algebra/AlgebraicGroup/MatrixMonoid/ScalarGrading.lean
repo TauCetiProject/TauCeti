@@ -163,11 +163,11 @@ noncomputable def scalarBialgHom :
     coordinateBialgebra R ι →ₐc[R] MonoidAlgebra R (Multiplicative ℕ) :=
   BialgHom.ofAlgHom ((scalarAlgHomAux R ι).comp (coordinateBialgebraAlgEquiv R ι).symm.toAlgHom)
     (by
-      ext c
+      refine AlgHom.ext fun c ↦ ?_
       obtain ⟨x, rfl⟩ := (coordinateBialgebraAlgEquiv R ι).surjective c
       simpa using congr($(counit_comp_scalarAlgHomAux R ι) x))
     (by
-      ext c
+      refine AlgHom.ext fun c ↦ ?_
       obtain ⟨x, rfl⟩ := (coordinateBialgebraAlgEquiv R ι).surjective c
       simpa [map_map_coordinateBialgebraAlgEquiv, AlgHom.comp_assoc] using
         congr($(map_scalarAlgHomAux_comp_comul_eq R ι) x))
