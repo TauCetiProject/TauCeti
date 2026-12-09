@@ -442,11 +442,10 @@ variable [DecidableEq K] {s' : Seed c row u B}
 /-- Gauge equivalence matches every reachable seed along the same mutation path. -/
 theorem GaugeEquivalent.exists_reachable (h : GaugeEquivalent s t)
     (hs : s.Reachable s') :
-    ∃ t', t.Reachable t' ∧ GaugeEquivalent s' t' := by
-  refine hs.induction_on ⟨t, .refl t, h⟩ ?_
-  rintro _ _ k _ hstep ⟨a, hta, ha⟩
-  obtain ⟨b, hab, hb⟩ := ha.exists_isMutation hstep
-  exact ⟨b, hta.trans hab.step.reachable, hb⟩
+    ∃ t', t.Reachable t' ∧ GaugeEquivalent s' t' :=
+  hs.exists_of_lift_isMutation GaugeEquivalent h fun _ _ _ _ ha hstep ↦
+    let ⟨b, hab, hb⟩ := ha.exists_isMutation hstep
+    ⟨b, hab.step, hb⟩
 
 private theorem GaugeEquivalent.upperBound_le (h : GaugeEquivalent s t)
     (S : Set {i : I // i ∉ Set.range row}) :

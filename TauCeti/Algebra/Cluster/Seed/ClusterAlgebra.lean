@@ -11,6 +11,8 @@ public import TauCeti.Algebra.Cluster.Seed.UpperBound
 public import TauCeti.Algebra.Cluster.Seed.Word
 public import TauCeti.RingTheory.Localization.Subalgebra.AdjoinInv
 
+import TauCeti.RingTheory.Localization.AlgHom
+
 /-!
 # Cluster algebras and upper cluster algebras of realized seeds
 
@@ -84,12 +86,7 @@ theorem coordinate_mem_clusterVariables (s : Seed c row u B) (k : K) :
 theorem Reachable.clusterVariables_eq (h : s.Reachable t) :
     t.clusterVariables = s.clusterVariables := by
   ext v
-  simp only [mem_clusterVariables_iff]
-  constructor
-  · rintro ⟨w, htw, k, rfl⟩
-    exact ⟨w, h.trans htw, k, rfl⟩
-  · rintro ⟨w, hsw, k, rfl⟩
-    exact ⟨w, h.symm.trans hsw, k, rfl⟩
+  simp only [mem_clusterVariables_iff, h.reachable_iff]
 
 /-- A seed with no mutable directions has no cluster variables. -/
 theorem clusterVariables_eq_empty_of_isEmpty [IsEmpty K] (s : Seed c row u B) :
@@ -149,12 +146,7 @@ theorem one_mem_clusterMonomials (s : Seed c row u B) :
 theorem Reachable.clusterMonomials_eq (h : s.Reachable t) :
     t.clusterMonomials = s.clusterMonomials := by
   ext v
-  simp only [mem_clusterMonomials_iff]
-  constructor
-  · rintro ⟨w, htw, a, hnonneg, hsupp, rfl⟩
-    exact ⟨w, h.trans htw, a, hnonneg, hsupp, rfl⟩
-  · rintro ⟨w, hsw, a, hnonneg, hsupp, rfl⟩
-    exact ⟨w, h.symm.trans hsw, a, hnonneg, hsupp, rfl⟩
+  simp only [mem_clusterMonomials_iff, h.reachable_iff]
 
 /-! ### Frozen algebras and cluster algebras -/
 
@@ -516,8 +508,7 @@ theorem Reachable.upperClusterAlgebra_eq (h : s.Reachable t)
     (S : Set {i : I // i ∉ Set.range row}) :
     t.upperClusterAlgebra S = s.upperClusterAlgebra S := by
   ext x
-  simp only [mem_upperClusterAlgebra]
-  exact ⟨fun hx w hsw ↦ hx w (h.symm.trans hsw), fun hx w htw ↦ hx w (h.trans htw)⟩
+  simp only [mem_upperClusterAlgebra, h.reachable_iff]
 
 /-- The cluster algebra lies in the upper cluster algebra if and only if every cluster
 variable belongs to every reachable chart algebra (the Laurent property). -/
@@ -611,6 +602,33 @@ theorem frozenSubmonoid_def (s : Seed c row u B) (S U : Set {i : I // i ∉ Set.
       ∃ j ∈ U, (a : B) = (s.chart.monomial (Finsupp.single j.val 1) : B)} :=
   (rfl)
 
+/-- Every frozen coordinate indexed by `U` belongs to `frozenSubmonoid s S U`. -/
+theorem frozen_coordinate_mem_frozenSubmonoid (s : Seed c row u B)
+    (S U : Set {i : I // i ∉ Set.range row}) {j : {i : I // i ∉ Set.range row}} (hj : j ∈ U) :
+    (⟨(s.chart.monomial (Finsupp.single j.val 1) : B),
+      s.frozen_coordinate_mem_clusterAlgebra S j⟩ : s.clusterAlgebra S) ∈
+        s.frozenSubmonoid S U :=
+  Submonoid.subset_closure ⟨j, hj, rfl⟩
+
+/-- Containment of `frozenSubmonoid s S U` in a submonoid is characterized by the frozen
+coordinates indexed by `U`. -/
+theorem frozenSubmonoid_le_iff (s : Seed c row u B) (S U : Set {i : I // i ∉ Set.range row})
+    (M : Submonoid (s.clusterAlgebra S)) :
+    s.frozenSubmonoid S U ≤ M ↔ ∀ j ∈ U,
+      (⟨(s.chart.monomial (Finsupp.single j.val 1) : B),
+        s.frozen_coordinate_mem_clusterAlgebra S j⟩ : s.clusterAlgebra S) ∈ M := by
+  constructor
+  · intro h j hj
+    exact h (s.frozen_coordinate_mem_frozenSubmonoid S U hj)
+  · intro h
+    rw [frozenSubmonoid_def, Submonoid.closure_le]
+    rintro ⟨a, ha⟩ ⟨j, hj, ha'⟩
+    have heq : (⟨a, ha⟩ : s.clusterAlgebra S) =
+        ⟨(s.chart.monomial (Finsupp.single j.val 1) : B),
+          s.frozen_coordinate_mem_clusterAlgebra S j⟩ :=
+      Subtype.ext ha'
+    exact heq ▸ h j hj
+
 @[simp]
 theorem frozenSubmonoid_empty (s : Seed c row u B) (S : Set {i : I // i ∉ Set.range row}) :
     s.frozenSubmonoid S ∅ = ⊥ := by
@@ -630,9 +648,9 @@ theorem frozenSubmonoid_union (s : Seed c row u B)
 /-- Enlarging the indexing set enlarges the frozen submonoid. -/
 theorem frozenSubmonoid_mono (s : Seed c row u B) (S : Set {i : I // i ∉ Set.range row})
     {U V : Set {i : I // i ∉ Set.range row}} (hUV : U ⊆ V) :
-    s.frozenSubmonoid S U ≤ s.frozenSubmonoid S V := by
-  rw [frozenSubmonoid_def, frozenSubmonoid_def]
-  exact Submonoid.closure_mono fun _ ⟨j, hj, ha⟩ ↦ ⟨j, hUV hj, ha⟩
+    s.frozenSubmonoid S U ≤ s.frozenSubmonoid S V :=
+  (s.frozenSubmonoid_le_iff S U _).mpr fun _ hj ↦
+    s.frozen_coordinate_mem_frozenSubmonoid S V (hUV hj)
 
 section CommSemiring
 
@@ -671,98 +689,65 @@ theorem isLocalization_clusterAlgebra_of_subset {S T : Set {i : I // i ∉ Set.r
 /-- Lifting a homomorphism out of `A_S` through `A_T` sends every newly inverted frozen
 coordinate of `U \ T` to a unit when all of `U \ S` map to units. -/
 theorem isUnit_liftAlgHom_frozenSubmonoid {S T U : Set {i : I // i ∉ Set.range row}}
-    (hST : S ⊆ T) (hTU : T ⊆ U) [Algebra (s'.clusterAlgebra S) (s'.clusterAlgebra T)]
+    (hST : S ⊆ T) [Algebra (s'.clusterAlgebra S) (s'.clusterAlgebra T)]
     [IsScalarTower (s'.clusterAlgebra S) (s'.clusterAlgebra T) D]
     [IsScalarTower R (s'.clusterAlgebra S) (s'.clusterAlgebra T)]
+    [IsLocalization (s'.frozenSubmonoid S (T \ S)) (s'.clusterAlgebra T)]
     {A : Type*} [CommSemiring A] [Algebra R A]
     (f : s'.clusterAlgebra S →ₐ[R] A)
-    (hf : ∀ m : s'.frozenSubmonoid S (U \ S), IsUnit (f m)) :
-    let _ : IsLocalization (s'.frozenSubmonoid S (T \ S)) (s'.clusterAlgebra T) :=
-      isLocalization_clusterAlgebra_of_subset hST
-    let hfST : ∀ m : s'.frozenSubmonoid S (T \ S), IsUnit (f m) := fun ⟨m, hm⟩ ↦
-      hf ⟨m, s'.frozenSubmonoid_mono S (Set.sdiff_subset_sdiff_left hTU) hm⟩
-    ∀ m : s'.frozenSubmonoid T (U \ T),
-      IsUnit (IsLocalization.liftAlgHom (S := s'.clusterAlgebra T) hfST m) := by
-  intro _ hfST
-  let g := IsLocalization.liftAlgHom (S := s'.clusterAlgebra T) hfST
-  have key : ∀ m ∈ s'.frozenSubmonoid T (U \ T), IsUnit (g m) := by
-    intro m hm
-    induction hm using Submonoid.closure_induction with
-    | mem a ha =>
-      obtain ⟨j, hj, ha'⟩ := ha
-      let a₀ : s'.clusterAlgebra S :=
-        ⟨s'.chart.monomial (Finsupp.single j.val 1), s'.frozen_coordinate_mem_clusterAlgebra S j⟩
-      have haeq : a = algebraMap (s'.clusterAlgebra S) (s'.clusterAlgebra T) a₀ := by
-        apply Subtype.ext
-        exact ha'.trans (IsScalarTower.algebraMap_apply (s'.clusterAlgebra S)
-          (s'.clusterAlgebra T) D a₀)
-      have hm₀ : a₀ ∈ s'.frozenSubmonoid S (U \ S) :=
-        Submonoid.subset_closure ⟨j, ⟨hj.1, fun hjS ↦ hj.2 (hST hjS)⟩, rfl⟩
-      have hg0 : g (algebraMap (s'.clusterAlgebra S) (s'.clusterAlgebra T) a₀) = f a₀ := by
-        simp only [g, IsLocalization.liftAlgHom_apply, IsLocalization.lift_eq,
-          AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
-      rw [haeq, hg0]
-      exact hf ⟨a₀, hm₀⟩
-    | one => simp
-    | mul _ _ _ _ hx hy =>
-      simpa only [map_mul] using hx.mul hy
-  exact fun ⟨m, hm⟩ ↦ key m hm
+    (hfST : ∀ m : s'.frozenSubmonoid S (T \ S), IsUnit (f m))
+    (hfSU : ∀ m : s'.frozenSubmonoid S (U \ S), IsUnit (f m))
+    (m : s'.frozenSubmonoid T (U \ T)) :
+    IsUnit (IsLocalization.liftAlgHom (S := s'.clusterAlgebra T) hfST m) := by
+  have hle : s'.frozenSubmonoid T (U \ T) ≤
+      (IsUnit.submonoid A).comap
+        (IsLocalization.liftAlgHom (S := s'.clusterAlgebra T) hfST).toMonoidHom := by
+    refine (s'.frozenSubmonoid_le_iff T (U \ T) _).mpr fun j hj ↦ ?_
+    let a₀ : s'.clusterAlgebra S :=
+      ⟨s'.chart.monomial (Finsupp.single j.val 1), s'.frozen_coordinate_mem_clusterAlgebra S j⟩
+    have haeq : (⟨(s'.chart.monomial (Finsupp.single j.val 1) : D),
+        s'.frozen_coordinate_mem_clusterAlgebra T j⟩ : s'.clusterAlgebra T) =
+        algebraMap (s'.clusterAlgebra S) (s'.clusterAlgebra T) a₀ :=
+      Subtype.ext (IsScalarTower.algebraMap_apply (s'.clusterAlgebra S)
+        (s'.clusterAlgebra T) D a₀)
+    change IsUnit (IsLocalization.liftAlgHom (S := s'.clusterAlgebra T) hfST _)
+    rw [haeq]
+    simpa [IsLocalization.lift_eq] using
+      hfSU ⟨a₀, s'.frozen_coordinate_mem_frozenSubmonoid S (U \ S) ⟨hj.1, fun hS ↦ hj.2 (hST hS)⟩⟩
+  exact hle m.property
 
 /-- Lifting a homomorphism along the trivial frozen localization `S ⊆ S` recovers the
 original homomorphism. -/
 theorem liftAlgHom_clusterAlgebra_self {S : Set {i : I // i ∉ Set.range row}}
-    {A : Type*} [CommSemiring A] [Algebra R A]
-    (f : s'.clusterAlgebra S →ₐ[R] A) :
-    let _ : IsLocalization (s'.frozenSubmonoid S (S \ S)) (s'.clusterAlgebra S) :=
-      isLocalization_clusterAlgebra_of_subset subset_rfl
-    have hf : ∀ m : s'.frozenSubmonoid S (S \ S), IsUnit (f m) := fun ⟨m, hm⟩ ↦ by
-      rw [sdiff_self, Set.bot_eq_empty, frozenSubmonoid_empty, Submonoid.mem_bot] at hm
-      simp [hm]
-    IsLocalization.liftAlgHom (S := s'.clusterAlgebra S) hf = f := by
-  intro _ hf
-  ext x
-  have halg : algebraMap (s'.clusterAlgebra S) (s'.clusterAlgebra S) x = x :=
-    RingHom.congr_fun (Algebra.algebraMap_self (R := s'.clusterAlgebra S)) x
-  rw [← halg, IsLocalization.liftAlgHom_apply, IsLocalization.lift_eq,
-    AlgHom.toRingHom_eq_coe, RingHom.coe_coe, halg]
-
-/-- Lifting from `A_S` through `A_T` to `A_U` agrees with lifting directly from `A_S` to
-`A_U` for `S ⊆ T ⊆ U`. -/
-theorem liftAlgHom_clusterAlgebra_comp {S T U : Set {i : I // i ∉ Set.range row}}
-    (hST : S ⊆ T) (hTU : T ⊆ U)
-    [Algebra (s'.clusterAlgebra S) (s'.clusterAlgebra T)]
-    [IsScalarTower (s'.clusterAlgebra S) (s'.clusterAlgebra T) D]
-    [IsScalarTower R (s'.clusterAlgebra S) (s'.clusterAlgebra T)]
-    [Algebra (s'.clusterAlgebra T) (s'.clusterAlgebra U)]
-    [IsScalarTower (s'.clusterAlgebra T) (s'.clusterAlgebra U) D]
-    [IsScalarTower R (s'.clusterAlgebra T) (s'.clusterAlgebra U)]
-    [Algebra (s'.clusterAlgebra S) (s'.clusterAlgebra U)]
-    [IsScalarTower (s'.clusterAlgebra S) (s'.clusterAlgebra U) D]
-    [IsScalarTower R (s'.clusterAlgebra S) (s'.clusterAlgebra U)]
-    [IsScalarTower (s'.clusterAlgebra S) (s'.clusterAlgebra T) (s'.clusterAlgebra U)]
+    [IsLocalization (s'.frozenSubmonoid S (S \ S)) (s'.clusterAlgebra S)]
     {A : Type*} [CommSemiring A] [Algebra R A]
     (f : s'.clusterAlgebra S →ₐ[R] A)
-    (hf : ∀ m : s'.frozenSubmonoid S (U \ S), IsUnit (f m)) :
-    let _ : IsLocalization (s'.frozenSubmonoid S (T \ S)) (s'.clusterAlgebra T) :=
-      isLocalization_clusterAlgebra_of_subset hST
-    let _ : IsLocalization (s'.frozenSubmonoid T (U \ T)) (s'.clusterAlgebra U) :=
-      isLocalization_clusterAlgebra_of_subset hTU
-    let _ : IsLocalization (s'.frozenSubmonoid S (U \ S)) (s'.clusterAlgebra U) :=
-      isLocalization_clusterAlgebra_of_subset (hST.trans hTU)
-    IsLocalization.liftAlgHom (S := s'.clusterAlgebra U)
-        (isUnit_liftAlgHom_frozenSubmonoid hST hTU f hf) =
-      IsLocalization.liftAlgHom (S := s'.clusterAlgebra U) hf := by
-  intro _ _ _
-  apply AlgHom.toRingHom_injective
-  apply IsLocalization.ringHom_ext (s'.frozenSubmonoid S (U \ S))
-  ext x
-  rw [RingHom.comp_apply, RingHom.comp_apply, AlgHom.coe_toRingHom, AlgHom.coe_toRingHom,
-    IsLocalization.liftAlgHom_apply, IsLocalization.liftAlgHom_apply]
-  conv_lhs =>
-    rw [IsScalarTower.algebraMap_apply (s'.clusterAlgebra S) (s'.clusterAlgebra T)
-      (s'.clusterAlgebra U) x, IsLocalization.lift_eq]
-  simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, IsLocalization.liftAlgHom_apply,
-    IsLocalization.lift_eq]
+    (hf : ∀ m : s'.frozenSubmonoid S (S \ S), IsUnit (f m)) :
+    IsLocalization.liftAlgHom (S := s'.clusterAlgebra S) hf = f :=
+  IsLocalization.liftAlgHom_self hf
+
+/-- Lifting from `A_S` through `A_T` to `A_U` agrees with lifting directly from `A_S` to
+`A_U`. -/
+theorem liftAlgHom_clusterAlgebra_comp {S T U : Set {i : I // i ∉ Set.range row}}
+    [Algebra (s'.clusterAlgebra S) (s'.clusterAlgebra T)]
+    [IsScalarTower R (s'.clusterAlgebra S) (s'.clusterAlgebra T)]
+    [Algebra (s'.clusterAlgebra T) (s'.clusterAlgebra U)]
+    [IsScalarTower R (s'.clusterAlgebra T) (s'.clusterAlgebra U)]
+    [Algebra (s'.clusterAlgebra S) (s'.clusterAlgebra U)]
+    [IsScalarTower R (s'.clusterAlgebra S) (s'.clusterAlgebra U)]
+    [IsScalarTower (s'.clusterAlgebra S) (s'.clusterAlgebra T) (s'.clusterAlgebra U)]
+    [IsLocalization (s'.frozenSubmonoid S (T \ S)) (s'.clusterAlgebra T)]
+    [IsLocalization (s'.frozenSubmonoid T (U \ T)) (s'.clusterAlgebra U)]
+    [IsLocalization (s'.frozenSubmonoid S (U \ S)) (s'.clusterAlgebra U)]
+    {A : Type*} [CommSemiring A] [Algebra R A]
+    (f : s'.clusterAlgebra S →ₐ[R] A)
+    (hfST : ∀ m : s'.frozenSubmonoid S (T \ S), IsUnit (f m))
+    (hfTU : ∀ m : s'.frozenSubmonoid T (U \ T),
+      IsUnit (IsLocalization.liftAlgHom (S := s'.clusterAlgebra T) hfST m))
+    (hfSU : ∀ m : s'.frozenSubmonoid S (U \ S), IsUnit (f m)) :
+    IsLocalization.liftAlgHom (S := s'.clusterAlgebra U) hfTU =
+      IsLocalization.liftAlgHom (S := s'.clusterAlgebra U) hfSU :=
+  IsLocalization.liftAlgHom_liftAlgHom hfST hfTU hfSU
 
 end CommSemiring
 

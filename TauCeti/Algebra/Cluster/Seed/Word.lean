@@ -442,6 +442,17 @@ theorem Reachable.lift (h : s.Reachable t) (f : Seed c row u B → Seed c' row' 
     (hf : ∀ s t, s.Step t → (f s).Step (f t)) : (f s).Reachable (f t) :=
   reachable_def.mpr ((reachable_def.mp h).lift f hf)
 
+/-- If a relation between seeds lifts every single mutation from the source side to a step on
+the target side, then it lifts reachability along the same path. -/
+theorem Reachable.exists_of_lift_isMutation {s' : Seed c' row' u' B'}
+    (h : s.Reachable t) (P : Seed c row u B → Seed c' row' u' B' → Prop) (hP : P s s')
+    (hstep : ∀ ⦃a b a' k⦄, P a a' → a.IsMutation k b → ∃ b', a'.Step b' ∧ P b b') :
+    ∃ t', s'.Reachable t' ∧ P t t' := by
+  refine h.induction_on ⟨s', .refl s', hP⟩ ?_
+  rintro a b k _ hab ⟨a', hsa', ha⟩
+  obtain ⟨b', hab', hb⟩ := hstep ha hab
+  exact ⟨b', hsa'.trans hab'.reachable, hb⟩
+
 end Map
 
 /-- Injective ambient algebra maps transport admitted words. -/
@@ -480,10 +491,11 @@ theorem reachable_map_iff {B' : Type*} [Semiring B'] [Algebra R B'] (f : B →�
     (s.map f hf).Reachable v ↔ ∃ t, t.map f hf = v ∧ s.Reachable t := by
   constructor
   · intro h
-    refine h.induction_on ⟨s, rfl, .refl s⟩ ?_
-    rintro _ _ k _ hstep ⟨a, rfl, ha⟩
-    obtain ⟨b, rfl, hb⟩ := hstep.exists_of_map_of_isLocalHom
-    exact ⟨b, rfl, ha.trans hb.step.reachable⟩
+    obtain ⟨t, ht, htv⟩ := h.exists_of_lift_isMutation (fun a' a ↦ a' = a.map f hf) rfl
+      fun _ _ _ _ ha hstep ↦
+        let ⟨b, hba, hb⟩ := (ha ▸ hstep).exists_of_map_of_isLocalHom
+        ⟨b, hb.step, hba.symm⟩
+    exact ⟨t, htv.symm, ht⟩
   · rintro ⟨t, rfl, ht⟩
     exact ht.map f hf
 
@@ -494,10 +506,11 @@ theorem reachable_mapCoefficients_iff {𝕂' : Type*} [CommMonoidWithZero 𝕂']
     (s.mapCoefficients g).Reachable v ↔ ∃ t, t.mapCoefficients g = v ∧ s.Reachable t := by
   constructor
   · intro h
-    refine h.induction_on ⟨s, rfl, .refl s⟩ ?_
-    rintro _ _ k _ hstep ⟨a, rfl, ha⟩
-    obtain ⟨b, rfl, hb⟩ := hstep.exists_of_mapCoefficients
-    exact ⟨b, rfl, ha.trans hb.step.reachable⟩
+    obtain ⟨t, ht, htv⟩ := h.exists_of_lift_isMutation (fun a' a ↦ a' = a.mapCoefficients g) rfl
+      fun _ _ _ _ ha hstep ↦
+        let ⟨b, hba, hb⟩ := (ha ▸ hstep).exists_of_mapCoefficients
+        ⟨b, hb.step, hba.symm⟩
+    exact ⟨t, htv.symm, ht⟩
   · rintro ⟨t, rfl, ht⟩
     exact ht.mapCoefficients g
 

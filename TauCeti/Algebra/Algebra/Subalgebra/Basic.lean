@@ -156,9 +156,8 @@ noncomputable def liftOfLeRange (A₀ : Subalgebra R B) (ι : A →ₐ[R] B)
 theorem apply_liftOfLeRange (A₀ : Subalgebra R B) (ι : A →ₐ[R] B)
     (hι : Function.Injective ι) (h : A₀ ≤ ι.range) (x : A₀) :
     ι (A₀.liftOfLeRange ι hι h x) = (x : B) := by
-  rw [liftOfLeRange, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply]
-  have hx := AlgEquiv.apply_symm_apply (AlgEquiv.ofInjective ι hι) (Subalgebra.inclusion h x)
-  exact (AlgEquiv.ofInjective_apply ι hι _).symm.trans (congrArg Subtype.val hx)
+  rw [← AlgEquiv.ofInjective_apply ι hι]
+  simp [liftOfLeRange]
 
 /-- `Subalgebra.liftOfLeRange` is injective. -/
 theorem liftOfLeRange_injective (A₀ : Subalgebra R B) (ι : A →ₐ[R] B)
