@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Coefficient
 import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
-import TauCeti.AlgebraicGeometry.AbelianVariety.End.TangentSpace
 import TauCeti.AlgebraicGeometry.AbelianVariety.Image
 
 /-!
@@ -33,8 +32,6 @@ by `p` is an isogeny, which rests on the theorem of the cube, and is not proved 
 
 ## Main declarations
 
-* `AbelianVariety.mulBy_eq_one_iff_dim_eq_zero`: for `(n : K) ≠ 0`, multiplication by `n` is zero
-  exactly on abelian varieties of dimension zero.
 * `AbelianVariety.Hom.eq_one_of_zpow_eq_one`: `f ^ n = 1` implies `f = 1` when `(n : K) ≠ 0`.
 * `AbelianVariety.Hom.zpow_left_injective`: `f ↦ f ^ n` is injective when `(n : K) ≠ 0`.
 * `AbelianVariety.Hom.hasUniqueRoots` and `AbelianVariety.End.hasUniqueDiv`: in characteristic
@@ -64,18 +61,6 @@ namespace TauCeti.AlgebraicGeometry.AbelianVariety
 universe u
 
 variable {K : Type u} [Field K] {A B : AbelianVariety K}
-
-/-- For an integer `n` that is nonzero in `K`, multiplication by `n` on an abelian variety is the
-zero homomorphism, written `1`, exactly when the abelian variety has dimension zero: it acts on
-the tangent space at the identity as the invertible scalar `n`. -/
-theorem mulBy_eq_one_iff_dim_eq_zero {n : ℤ} (hn : (n : K) ≠ 0) : mulBy A n = 1 ↔ A.dim = 0 := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ((isZero_iff_dim_eq_zero A).mpr h).eq_of_src _ _⟩
-  have : Subsingleton A.TangentSpace := subsingleton_of_forall_eq 0 fun v ↦ by
-    have hnv : (n : K) • v = 0 := by
-      rw [Int.cast_smul_eq_zsmul, ← tangentSpaceMap_mulBy_apply, h, tangentSpaceMap_one,
-        LinearMap.zero_apply]
-    exact (smul_eq_zero.mp hnv).resolve_left hn
-  rw [← finrank_tangentSpace_eq_dim, Module.finrank_zero_of_subsingleton, Nat.cast_zero]
 
 namespace Hom
 

@@ -30,8 +30,9 @@ denominator: some nonzero integer `n` makes `n • α` and `n • β` integral e
 every other choice of `n`, `a` and `b`, the integral homomorphisms `a ≫ f` and `f ≫ b` agree
 after raising to a nonzero integer power, so their quotient is torsion in the pointwise
 homomorphism group. In characteristic zero that group is torsion-free, so `a ≫ f = f ≫ b`
-holds for every choice. In characteristic `p` this file concludes only up to torsion, since
-homomorphism groups are known to have no torsion only for orders prime to `p`.
+holds for every choice. In characteristic `p` this file concludes only up to torsion: the
+absence of torsion of order prime to `p` does not suffice to remove it here, since the order of
+that torsion may be divisible by `p`.
 The excluded denominator `n = 0` would make every homomorphism equivariant.
 
 ## Main declarations
