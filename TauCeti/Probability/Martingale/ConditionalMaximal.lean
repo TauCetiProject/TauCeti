@@ -143,7 +143,8 @@ theorem ae_iSup_eNorm_condExp_le_conditionalMaxPower_add_conditionalSharpMaxPowe
     by_cases hσ : SigmaFinite (μ.trim (F.le j))
     swap; · simp [condExp_of_not_sigmaFinite (F.le j) hσ]
     exact TauCeti.MeasureTheory.ae_eNorm_le_mul_rpow_condLExp_add_rpow_condLExp (F.le j) hδ hδ1
-      hg.aestronglyMeasurable stronglyMeasurable_condExp.aestronglyMeasurable
+      (hg.aestronglyMeasurable.eNorm.pow_const δ)
+      (stronglyMeasurable_condExp.eNorm.pow_const δ).stronglyMeasurable.aestronglyMeasurable
   filter_upwards [ae_all_iff.2 hlevel] with ω hω
   refine iSup_le fun j => (hω j).trans ?_
   gcongr

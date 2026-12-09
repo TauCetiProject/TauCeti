@@ -854,14 +854,15 @@ private theorem balance_level_rpow {p ε w M : ℝ} (hp : 0 < p) (hpε : p < ε)
   have h₂ : 0 ≤ p / (ε - p) * ((w / M) ^ (1 / ε)) ^ (p - ε) :=
     mul_nonneg (div_pos hp hεp).le (by positivity)
   have h₃ : 0 ≤ ε / (ε - p) := (div_pos hε hεp).le
+  have h₄ : 0 ≤ ε / (ε - p) * w ^ (p / ε) := mul_nonneg h₃ (by positivity)
   calc _ = ENNReal.ofReal
         (((w / M) ^ (1 / ε)) ^ p * M + p / (ε - p) * ((w / M) ^ (1 / ε)) ^ (p - ε) * w) := by
-        rw [ENNReal.ofReal_add (mul_nonneg h₁ hM.le) (mul_nonneg h₂ hw.le),
+        simp only [ENNReal.ofReal_add (mul_nonneg h₁ hM.le) (mul_nonneg h₂ hw.le),
           ENNReal.ofReal_mul h₁, ENNReal.ofReal_mul h₂]
     _ = ENNReal.ofReal (ε / (ε - p) * w ^ (p / ε) * M ^ (1 - p / ε)) := by rw [hreal]
     _ = _ := by
-        rw [ENNReal.ofReal_mul (mul_nonneg h₃ (by positivity)), ENNReal.ofReal_mul h₃,
-          ENNReal.ofReal_rpow_of_pos hw, ENNReal.ofReal_rpow_of_pos hM]
+        simp only [ENNReal.ofReal_mul h₄, ENNReal.ofReal_mul h₃, ENNReal.ofReal_rpow_of_pos hw,
+          ENNReal.ofReal_rpow_of_pos hM]
 
 /-- **Kolmogorov's inequality.** Let `0 ≤ p < ε`, and suppose that the superlevel sets of `u`
 decay like `ν {u > t} ≤ t ^ (-ε) W` at every height `t > 0`. Then

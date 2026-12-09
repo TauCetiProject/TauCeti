@@ -206,9 +206,9 @@ theorem ae_condLExp_le_of_setLIntegral_le (hm : m ≤ m₀) [SigmaFinite (P.trim
   have hle : S.indicator P⁻[X | m] ≤ᵐ[P.trim hm] S.indicator fun _ => b := by
     refine ae_le_of_forall_setLIntegral_le_of_sigmaFinite
       ((measurable_condLExp _ _ _).indicator hS) fun s hs hsP => ?_
-    rw [lintegral_indicator hS, lintegral_indicator hS, Measure.restrict_restrict hS,
-      setLIntegral_trim hm (measurable_condLExp _ _ _) (hS.inter hs),
-      setLIntegral_condLExp hm _ _ (hS.inter hs), setLIntegral_const,
+    -- Both sides are integrals over `S ∩ s` for the trimmed measure.
+    simp only [lintegral_indicator hS, Measure.restrict_restrict hS]
+    rw [setLIntegral_condLExp_trim hm _ _ (hS.inter hs), setLIntegral_const,
       trim_measurableSet_eq hm (hS.inter hs)]
     refine h _ (hS.inter hs) inter_subset_left ?_
     rw [trim_measurableSet_eq hm hs] at hsP
@@ -309,9 +309,9 @@ theorem condLExp_rpow_le_of_measure_lt_le {s p : ℝ} (hs : 0 ≤ s) (hsp : s < 
   exact @lintegral_rpow_le_mul_rpow_mul_measure_univ_rpow Ω m₀ (P.restrict A) _ _ _ hs hsp _
     (hφ A hA hAP)
 
-/-- **A pointwise bound by conditional `δ`-moments.** Let `0 < δ ≤ 1` and let `y` be
-almost everywhere strongly measurable for the conditioning sigma-algebra `m`, on which `P` is
-sigma-finite. Then almost everywhere
+/-- **A pointwise bound by conditional `δ`-moments.** Let `0 < δ ≤ 1`, let `‖g‖ ^ δ` be
+almost everywhere measurable and let `‖y‖ ^ δ` be almost everywhere measurable for the
+conditioning sigma-algebra `m`, on which `P` is sigma-finite. Then almost everywhere
 
 `‖y‖ ≤ 2 ^ (1 / δ - 1) ((E[‖g‖ ^ δ | m]) ^ (1 / δ) + (E[‖g - y‖ ^ δ | m]) ^ (1 / δ))`.
 
@@ -320,7 +320,8 @@ conditional sharp maximal bound for martingales; other choices of `y`, such as a
 martingale transform, give the corresponding estimate for them. -/
 theorem ae_eNorm_le_mul_rpow_condLExp_add_rpow_condLExp {E : Type*} [NormedAddCommGroup E]
     (hm : m ≤ m₀) [SigmaFinite (P.trim hm)] {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) {g y : Ω → E}
-    (hg : AEStronglyMeasurable[m₀] g P) (hy : AEStronglyMeasurable[m] y P) :
+    (hg : AEMeasurable[m₀] (fun x => ‖g x‖ₑ ^ δ) P)
+    (hy : AEStronglyMeasurable[m] (fun x => ‖y x‖ₑ ^ δ) P) :
     ∀ᵐ ω ∂P, ‖y ω‖ₑ ≤ (2 : ℝ≥0∞) ^ (1 / δ - 1) *
       ((P⁻[fun x => ‖g x‖ₑ ^ δ | m] ω) ^ (1 / δ) +
         (P⁻[fun x => ‖g x - y x‖ₑ ^ δ | m] ω) ^ (1 / δ)) := by
@@ -328,16 +329,12 @@ theorem ae_eNorm_le_mul_rpow_condLExp_add_rpow_condLExp {E : Type*} [NormedAddCo
     calc ‖y x‖ₑ ^ δ = ‖g x - (g x - y x)‖ₑ ^ δ := by rw [sub_sub_cancel]
       _ ≤ (‖g x‖ₑ + ‖g x - y x‖ₑ) ^ δ := by gcongr; exact eNorm_sub_le
       _ ≤ _ := ENNReal.rpow_add_le_add_rpow _ _ hδ.le hδ1
-  -- Replace `y` by a strongly `m`-measurable version, whose `δ`-th power is conditioned to itself.
-  obtain ⟨y', hy'm, hyy'⟩ := hy
+  -- Replace `‖y‖ ^ δ` by an `m`-measurable version, which is conditioned to itself.
+  obtain ⟨z, hzm, hz⟩ := hy
   have hself : P⁻[fun x => ‖y x‖ₑ ^ δ | m] =ᵐ[P] fun x => ‖y x‖ₑ ^ δ := by
-    have hcongr : (fun x => ‖y x‖ₑ ^ δ) =ᵐ[P] fun x => ‖y' x‖ₑ ^ δ := by
-      filter_upwards [hyy'] with x hx
-      rw [hx]
-    filter_upwards [condLExp_congr_ae (mΩ := m) hcongr, hcongr] with x hx hx'
-    rw [hx, condLExp_eq_self hm P (hy'm.eNorm.pow_const δ), hx']
-  have hadd := condLExp_add_left (mΩ := m) (fun x => ‖g x - y x‖ₑ ^ δ)
-    (hg.eNorm.pow_const δ)
+    filter_upwards [condLExp_congr_ae (mΩ := m) hz, hz] with x hx hx'
+    rw [hx, condLExp_eq_self hm P hzm.measurable, hx']
+  have hadd := condLExp_add_left (mΩ := m) (fun x => ‖g x - y x‖ₑ ^ δ) hg
   filter_upwards [hself, condLExp_mono (mΩ := m) (Filter.Eventually.of_forall hpow), hadd]
     with ω hω hmono hω'
   have hδ' : 1 ≤ 1 / δ := by rw [le_div_iff₀ hδ, one_mul]; exact hδ1
