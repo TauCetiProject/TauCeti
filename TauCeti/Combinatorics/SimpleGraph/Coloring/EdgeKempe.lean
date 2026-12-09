@@ -37,8 +37,9 @@ Daniel Raggi, to the `SimpleGraph.EdgeColoring` API of this library.
   some colour is missing.
 * `SimpleGraph.EdgeColoring.kempeGraph`: the Kempe graph of two colours.
 * `SimpleGraph.EdgeColoring.kempeSwap`: the Kempe swap at a vertex.
-* `SimpleGraph.EdgeColoring.edgeColorableWith_of_mem_missingColors`: a colouring of `G` minus an
-  edge extends to `G` when one colour is missing at both ends of that edge.
+* `SimpleGraph.EdgeColoring.extendOfMissing`: a colouring of `G` minus an edge extends to `G` when
+  one colour is missing at both ends of that edge, agreeing with it on the other edges
+  (`extendOfMissing_apply_of_ne`) and giving the edge that colour (`extendOfMissing_apply_self`).
 -/
 
 public section
@@ -65,8 +66,8 @@ theorem mem_missingColors {c : G.EdgeColoring α} {v : V} {a : α} :
     not_and, ne_eq]
 
 /-- At most `G.degree v` colours occur at `v`. -/
-theorem ncard_incidentColors_le_degree [G.LocallyFinite] (c : G.EdgeColoring α) (v : V) :
-    (incidentColors c v).ncard ≤ G.degree v := by
+theorem ncard_incidentColors_le_degree (c : G.EdgeColoring α) (v : V)
+    [Fintype (G.neighborSet v)] : (incidentColors c v).ncard ≤ G.degree v := by
   classical
   have h : incidentColors c v =
       Set.range fun e : G.incidenceSet v ↦ c ⟨e, G.incidenceSet_subset v e.property⟩ := by
@@ -81,8 +82,9 @@ theorem ncard_incidentColors_le_degree [G.LocallyFinite] (c : G.EdgeColoring α)
   rw [Set.ncard_univ, Nat.card_eq_fintype_card, card_incidenceSet_eq_degree]
 
 /-- With more colours than the degree of `v`, some colour is missing at `v`. -/
-theorem missingColors_nonempty_of_degree_lt [Fintype α] [G.LocallyFinite] (c : G.EdgeColoring α)
-    (v : V) (h : G.degree v < Fintype.card α) : (missingColors c v).Nonempty := by
+theorem missingColors_nonempty_of_degree_lt [Fintype α] (c : G.EdgeColoring α) (v : V)
+    [Fintype (G.neighborSet v)] (h : G.degree v < Fintype.card α) :
+    (missingColors c v).Nonempty := by
   rw [missingColors, Set.nonempty_compl]
   intro huniv
   have hle := ncard_incidentColors_le_degree c v
@@ -102,12 +104,6 @@ theorem subsingleton_setOf_color (c : G.EdgeColoring α) (v : V) (a : α) :
       exact Sym2.mem_mk_left v w₂
   exact Sym2.congr_right.1 (he₁.symm.trans ((congrArg Subtype.val he).trans he₂))
 
-/-- A subsingleton set has at most one element. -/
-private theorem ncard_le_one_of_subsingleton_set {β : Type*} {s : Set β} (hs : s.Subsingleton) :
-    s.ncard ≤ 1 :=
-  have := hs.finite.to_subtype
-  Set.ncard_le_one_iff_subsingleton.2 hs
-
 /-! ### The Kempe graph of two colours -/
 
 /-- The Kempe graph of the colours `a` and `b`: the spanning subgraph of the edges of `G`
@@ -124,8 +120,8 @@ theorem kempeGraph_le (c : G.EdgeColoring α) (a b : α) : kempeGraph c a b ≤ 
   exact G.mem_edgeSet.mp (he ▸ e.property)
 
 /-- Each vertex has at most two neighbours in a Kempe graph. -/
-theorem ncard_neighborSet_kempeGraph_le_two (c : G.EdgeColoring α) (a b : α) (v : V) :
-    ((kempeGraph c a b).neighborSet v).ncard ≤ 2 := by
+theorem encard_neighborSet_kempeGraph_le_two (c : G.EdgeColoring α) (a b : α) (v : V) :
+    ((kempeGraph c a b).neighborSet v).encard ≤ 2 := by
   have hA := subsingleton_setOf_color c v a
   have hB := subsingleton_setOf_color c v b
   have hsub : (kempeGraph c a b).neighborSet v ⊆
@@ -133,16 +129,17 @@ theorem ncard_neighborSet_kempeGraph_le_two (c : G.EdgeColoring α) (a b : α) (
         {w | ∃ e : G.edgeSet, (e : Sym2 V) = s(v, w) ∧ c e = b} := by
     rintro w ⟨e, he, hc | hc⟩
     exacts [Or.inl ⟨e, he, hc⟩, Or.inr ⟨e, he, hc⟩]
-  calc ((kempeGraph c a b).neighborSet v).ncard
-      ≤ _ := Set.ncard_le_ncard hsub (hA.finite.union hB.finite)
-    _ ≤ _ := Set.ncard_union_le _ _
+  calc ((kempeGraph c a b).neighborSet v).encard
+      ≤ _ := Set.encard_le_encard hsub
+    _ ≤ _ := Set.encard_union_le _ _
     _ ≤ 1 + 1 :=
-      add_le_add (ncard_le_one_of_subsingleton_set hA) (ncard_le_one_of_subsingleton_set hB)
+      add_le_add (Set.encard_le_one_iff_subsingleton.2 hA) (Set.encard_le_one_iff_subsingleton.2 hB)
+    _ = 2 := one_add_one_eq_two
 
 /-- A vertex missing one of the two colours has at most one neighbour in their Kempe graph. -/
-theorem ncard_neighborSet_kempeGraph_le_one (c : G.EdgeColoring α) {a b : α} {v : V}
+theorem encard_neighborSet_kempeGraph_le_one (c : G.EdgeColoring α) {a b : α} {v : V}
     (h : a ∈ missingColors c v ∨ b ∈ missingColors c v) :
-    ((kempeGraph c a b).neighborSet v).ncard ≤ 1 := by
+    ((kempeGraph c a b).neighborSet v).encard ≤ 1 := by
   obtain ⟨d, hsub⟩ : ∃ d, (kempeGraph c a b).neighborSet v ⊆
       {w | ∃ e : G.edgeSet, (e : Sym2 V) = s(v, w) ∧ c e = d} := by
     rcases h with h | h
@@ -155,7 +152,7 @@ theorem ncard_neighborSet_kempeGraph_le_one (c : G.EdgeColoring α) {a b : α} {
       · exact ⟨e, he, hc⟩
       · exact absurd hc (mem_missingColors.1 h e (he ▸ Sym2.mem_mk_left v w))
   have hD := subsingleton_setOf_color c v d
-  exact (Set.ncard_le_ncard hsub hD.finite).trans (ncard_le_one_of_subsingleton_set hD)
+  exact (Set.encard_le_encard hsub).trans (Set.encard_le_one_iff_subsingleton.2 hD)
 
 /-! ### The Kempe swap -/
 
@@ -253,32 +250,59 @@ theorem missingColors_kempeSwap_of_not_reachable [DecidableEq α] (c : G.EdgeCol
 /-! ### Colouring one more edge -/
 
 /-- An edge `e` of `G` other than `f`, as an edge of `G` minus `f`. -/
-private def edgeOfNe {f : Sym2 V} (e : G.edgeSet) (h : (e : Sym2 V) ≠ f) :
+def edgeOfNe {f : Sym2 V} (e : G.edgeSet) (h : (e : Sym2 V) ≠ f) :
     (G.deleteEdges {f}).edgeSet :=
   ⟨e, by
     rw [edgeSet_deleteEdges]
     exact ⟨e.property, h⟩⟩
 
+@[simp]
+theorem coe_edgeOfNe {f : Sym2 V} (e : G.edgeSet) (h : (e : Sym2 V) ≠ f) :
+    (edgeOfNe e h : Sym2 V) = e :=
+  (rfl)
+
+/-- The colour function of `extendOfMissing`: `d` on `s(u, v)` and `c` on every other edge. -/
+private noncomputable def extendColor {u v : V} (c : (G.deleteEdges {s(u, v)}).EdgeColoring α)
+    (d : α) (e : G.edgeSet) : α :=
+  open Classical in if h : (e : Sym2 V) = s(u, v) then d else c (edgeOfNe e h)
+
+/-- If a colour `d` is missing at both ends `u` and `v` of an edge, in an edge-colouring `c` of
+`G` minus that edge, then `c` extends to an edge-colouring of `G` giving that edge colour `d`. -/
+noncomputable def extendOfMissing {u v : V} (c : (G.deleteEdges {s(u, v)}).EdgeColoring α)
+    {d : α} (hu : d ∈ missingColors c u) (hv : d ∈ missingColors c v) : G.EdgeColoring α :=
+  mk (extendColor c d) fun e₁ e₂ y hne hy₁ hy₂ ↦ by
+    classical
+    have hmiss : ∀ {x : V}, x ∈ s(u, v) → ∀ (e : G.edgeSet) (h : (e : Sym2 V) ≠ s(u, v)),
+        x ∈ (e : Sym2 V) → c (edgeOfNe e h) ≠ d := by
+      intro x hx e h hxe
+      rcases Sym2.mem_iff.1 hx with rfl | rfl
+      exacts [mem_missingColors.1 hu _ hxe, mem_missingColors.1 hv _ hxe]
+    by_cases h₁ : (e₁ : Sym2 V) = s(u, v) <;> by_cases h₂ : (e₂ : Sym2 V) = s(u, v)
+    · exact absurd (Subtype.ext (h₁.trans h₂.symm)) hne
+    · simpa [extendColor, h₁, h₂] using (hmiss (h₁ ▸ hy₁) e₂ h₂ hy₂).symm
+    · simpa [extendColor, h₁, h₂] using hmiss (h₂ ▸ hy₂) e₁ h₁ hy₁
+    · simp only [extendColor, h₁, h₂, dite_false]
+      refine ne_of_mem c (fun h ↦ hne (Subtype.ext ?_)) (x := y) hy₁ hy₂
+      exact congrArg (fun e : (G.deleteEdges {s(u, v)}).edgeSet ↦ (e : Sym2 V)) h
+
+/-- The extension agrees with `c` on every edge other than `s(u, v)`. -/
+theorem extendOfMissing_apply_of_ne {u v : V} (c : (G.deleteEdges {s(u, v)}).EdgeColoring α)
+    {d : α} (hu : d ∈ missingColors c u) (hv : d ∈ missingColors c v) (e : G.edgeSet)
+    (h : (e : Sym2 V) ≠ s(u, v)) : extendOfMissing c hu hv e = c (edgeOfNe e h) := by
+  simp [extendOfMissing, extendColor, h]
+
+/-- The extension gives the edge `s(u, v)` the colour `d`. -/
+theorem extendOfMissing_apply_self {u v : V} (c : (G.deleteEdges {s(u, v)}).EdgeColoring α)
+    {d : α} (hu : d ∈ missingColors c u) (hv : d ∈ missingColors c v) (huv : G.Adj u v) :
+    extendOfMissing c hu hv ⟨s(u, v), huv⟩ = d := by
+  simp [extendOfMissing, extendColor]
+
 /-- If a colour `d` is missing at both ends `u` and `v` of an edge of `G`, in an edge-colouring of
-`G` minus that edge, then the colouring extends to `G`, the edge getting colour `d`. -/
+`G` minus that edge, then `G` is edge-colourable by the same colours. -/
 theorem edgeColorableWith_of_mem_missingColors {u v : V}
     (c : (G.deleteEdges {s(u, v)}).EdgeColoring α) {d : α} (hu : d ∈ missingColors c u)
-    (hv : d ∈ missingColors c v) : G.EdgeColorableWith α := by
-  classical
-  let col : G.edgeSet → α := fun e ↦ if h : (e : Sym2 V) = s(u, v) then d else c (edgeOfNe e h)
-  have hmiss : ∀ {x : V}, x ∈ s(u, v) → ∀ (e : G.edgeSet) (h : (e : Sym2 V) ≠ s(u, v)),
-      x ∈ (e : Sym2 V) → c (edgeOfNe e h) ≠ d := by
-    intro x hx e h hxe
-    rcases Sym2.mem_iff.1 hx with rfl | rfl
-    exacts [mem_missingColors.1 hu _ hxe, mem_missingColors.1 hv _ hxe]
-  refine ⟨mk col fun e₁ e₂ y hne hy₁ hy₂ ↦ ?_⟩
-  by_cases h₁ : (e₁ : Sym2 V) = s(u, v) <;> by_cases h₂ : (e₂ : Sym2 V) = s(u, v)
-  · exact absurd (Subtype.ext (h₁.trans h₂.symm)) hne
-  · simpa [col, h₁, h₂] using (hmiss (h₁ ▸ hy₁) e₂ h₂ hy₂).symm
-  · simpa [col, h₁, h₂] using hmiss (h₂ ▸ hy₂) e₁ h₁ hy₁
-  · simp only [col, h₁, h₂, dite_false]
-    refine ne_of_mem c (fun h ↦ hne (Subtype.ext ?_)) (x := y) hy₁ hy₂
-    exact congrArg (fun e : (G.deleteEdges {s(u, v)}).edgeSet ↦ (e : Sym2 V)) h
+    (hv : d ∈ missingColors c v) : G.EdgeColorableWith α :=
+  ⟨extendOfMissing c hu hv⟩
 
 end EdgeColoring
 
