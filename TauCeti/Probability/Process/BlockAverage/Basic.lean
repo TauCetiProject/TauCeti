@@ -17,7 +17,7 @@ import Mathlib.Algebra.BigOperators.Fin
 The empirical mean of a process over a finite selection of coordinates, with its elementary
 algebra. Nothing here involves a measure: `blockAverage X k` is a function of `ω`, and the three
 lemmas below are the pointwise formula, the scaled-sum normal form, and the value on a constant
-block. The general squared-deviation identity `TauCeti.average_sub_sq_eq_sum_sum` lives in
+block. The general squared-deviation identity `Finset.inv_card_mul_sum_sub_sq` lives in
 `TauCeti.Algebra.BigOperators.Finset.Average`.
 `birkhoffAverage_eq_prefixAverage` identifies a Birkhoff average of an arbitrary self-map with a
 prefix average of the iterated observable, which is how Mathlib's mean-ergodic theory reaches this

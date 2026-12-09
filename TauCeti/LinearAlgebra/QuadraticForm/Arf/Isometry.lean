@@ -58,26 +58,6 @@ variable {k : Type*} [Field k] [Algebra (ZMod 2) k]
   {V V₁ V₂ : Type*} [AddCommGroup V] [Module k V]
   [AddCommGroup V₁] [Module k V₁] [AddCommGroup V₂] [Module k V₂]
 
-/-- **Arf's classification over a finite field.** Over a finite field `k` of characteristic two,
-two finite-dimensional quadratic forms with nondegenerate polar forms are isometric if and only if
-they have the same dimension and the same absolute-trace Arf invariant. -/
-theorem equivalent_iff_finrank_eq_and_traceArf_eq [Finite k]
-    [FiniteDimensional k V₁] [FiniteDimensional k V₂]
-    {Q₁ : QuadraticForm k V₁} {Q₂ : QuadraticForm k V₂}
-    (hQ₁ : Q₁.polarBilin.Nondegenerate) (hQ₂ : Q₂.polarBilin.Nondegenerate) :
-    Q₁.Equivalent Q₂ ↔
-      Module.finrank k V₁ = Module.finrank k V₂ ∧ Q₁.traceArf = Q₂.traceArf := by
-  refine ⟨fun ⟨e⟩ ↦ ⟨e.toLinearEquiv.finrank_eq, e.traceArf_eq⟩, fun ⟨hdim, harf⟩ ↦ ?_⟩
-  have h21 : (Q₂.prod Q₁).traceArf = 0 := by
-    rw [traceArf_prod hQ₂ hQ₁, harf, CharTwo.add_self_eq_zero]
-  have hH : (Q₂.prod Q₁).Equivalent
-      (QuadraticMap.pi fun _ : Fin (Module.finrank k V₂) ↦ binaryQuadraticForm k 0 0) :=
-    (traceArf_eq_zero_iff_equivalent_pi_binaryQuadraticForm_zero
-      (nondegenerate_polarBilin_prod_iff.mpr ⟨hQ₂, hQ₁⟩)
-      (by rw [Module.finrank_prod, hdim, two_mul])).mp h21
-  exact equivalent_of_equivalent_prod_of_nondegenerate_polarBilin hQ₂
-    (hH.trans (equivalent_prod_self_pi_binaryQuadraticForm_zero hQ₂).symm)
-
 /-- Over a field `k` of characteristic two, fix `c : k` with `Tr c = 1`; such a `c` exists only
 when `k` is finite. A quadratic form on a space of dimension `2 * (m + 1)` has absolute-trace Arf
 invariant `1` if and only if it is isometric to the plane `[1, c]` plus `m` hyperbolic planes. -/
