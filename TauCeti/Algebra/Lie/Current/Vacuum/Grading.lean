@@ -86,13 +86,9 @@ theorem envelopingι_single_smul_mem_vacuumDegreePiece (n d : ℕ) (x : L)
       rw [negativeDegreePiece_succ, mem_negativeModePiece_iff]
       exact ⟨x, rfl⟩)
   have hm := SetLike.mul_mem_graded hx hv
-  have haction : vacuumPBWEquiv Φ hΦ hΦs a
-      (_root_.UniversalEnvelopingAlgebra.ι K (negativeMode Φ hΦ hΦs n x) *
-        (vacuumPBWEquiv Φ hΦ hΦs a).symm v) =
-      ofTwoCocycle.envelopingι (twoCocycleOfBilinear K L Φ hΦ hΦs) a
-        (HahnSeries.single (-(n : ℤ) - 1) (1 : K) ⊗ₜ[K] x) • v := by
-    rw [vacuumPBWEquiv_mul, LinearEquiv.apply_symm_apply]
-    simp only [negativeMode_apply, negativeEnvelopingHom_ι_negativeSingle]
+  have haction := vacuumPBWEquiv_ι_negativeMode_mul Φ hΦ hΦs a n x
+    ((vacuumPBWEquiv Φ hΦ hΦs a).symm v)
+  rw [LinearEquiv.apply_symm_apply] at haction
   rw [← haction, LinearEquiv.symm_apply_apply]
   exact hm
 
@@ -106,6 +102,51 @@ theorem envelopingι_single_smul_vacuum_mem_vacuumDegreePiece (n : ℕ) (x : L) 
     exact Submodule.mem_span_singleton_self _
   simpa only [add_zero] using
     envelopingι_single_smul_mem_vacuumDegreePiece Φ hΦ hΦs a n 0 x hv
+
+/-- Creation-degree induction: a family of submodules contains every degree piece if it
+contains the vacuum and is preserved by each negative creation mode on homogeneous states. -/
+theorem vacuumDegreePiece_induction (S : ℕ → Submodule K (VacuumModule Φ hΦ hΦs a))
+    (hzero : vacuum Φ hΦ hΦs a ∈ S 0)
+    (hstep : ∀ (n d : ℕ) (x : L) (v : VacuumModule Φ hΦ hΦs a),
+      v ∈ vacuumDegreePiece Φ hΦ hΦs a d → v ∈ S d →
+      ofTwoCocycle.envelopingι (twoCocycleOfBilinear K L Φ hΦ hΦs) a
+        (HahnSeries.single (-(n : ℤ) - 1) (1 : K) ⊗ₜ[K] x) • v ∈ S (n + 1 + d))
+    (d : ℕ) : vacuumDegreePiece Φ hΦ hΦs a d ≤ S d := by
+  rw [vacuumDegreePiece_def, Submodule.map_le_iff_le_comap,
+    TauCeti.UniversalEnvelopingAlgebra.homogeneousSubmodule_le_iff]
+  intro l hl
+  have hword (l : List (Σ n, negativeDegreePiece Φ hΦ hΦs n)) :
+      vacuumPBWEquiv Φ hΦ hΦs a
+        ((l.map (fun z ↦ _root_.UniversalEnvelopingAlgebra.ι K
+          (z.2 : negativeLieSubalgebra Φ hΦ hΦs))).prod) ∈ S (l.map Sigma.fst).sum := by
+    induction l with
+    | nil => simpa only [List.map_nil, List.prod_nil, List.sum_nil,
+        vacuumPBWEquiv_one] using hzero
+    | cons z l ih =>
+      rcases z with ⟨k, z⟩
+      cases k with
+      | zero =>
+        have hz : (z : negativeLieSubalgebra Φ hΦ hΦs) = 0 := by
+          simpa only [negativeDegreePiece_zero, Submodule.mem_bot] using z.property
+        simp only [List.map_cons, List.prod_cons, hz, map_zero, zero_mul]
+        exact (S _).zero_mem
+      | succ n =>
+        have hz : (z : negativeLieSubalgebra Φ hΦ hΦs) ∈
+            negativeModePiece Φ hΦ hΦs n :=
+          (le_of_eq (negativeDegreePiece_succ Φ hΦ hΦs n)) z.property
+        obtain ⟨x, hx⟩ := (mem_negativeModePiece_iff Φ hΦ hΦs n _).mp hz
+        have htail : vacuumPBWEquiv Φ hΦ hΦs a
+            ((l.map (fun z ↦ _root_.UniversalEnvelopingAlgebra.ι K
+              (z.2 : negativeLieSubalgebra Φ hΦ hΦs))).prod) ∈
+            vacuumDegreePiece Φ hΦ hΦs a (l.map Sigma.fst).sum := by
+          rw [vacuumDegreePiece_def]
+          apply Submodule.mem_map_of_mem
+          exact TauCeti.UniversalEnvelopingAlgebra.prod_mem_homogeneousSubmodule
+            (negativeDegreePiece Φ hΦ hΦs) l
+        simp only [List.map_cons, List.prod_cons, List.sum_cons]
+        rw [← hx, vacuumPBWEquiv_ι_negativeMode_mul]
+        exact hstep n _ x _ htail ih
+  simpa only [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, hl] using hword l
 
 end Field
 

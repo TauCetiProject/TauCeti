@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.LocallyConvex.Bounded
+public import Mathlib.RingTheory.Finiteness.Basic
 
 /-!
 # Von Neumann boundedness helpers
@@ -19,14 +20,20 @@ The translate `(p + ·) ⁻¹' s` of a von Neumann bounded set is von Neumann bo
 (`Bornology.IsVonNBounded.preimage_add`). This is used to transport Mathlib's gauge, which is
 centred at `0`, to an arbitrary centre.
 
-Moreover, the norms of a continuous semilinear map into a seminormed space are bounded above on
-any von Neumann bounded set (`Bornology.IsVonNBounded.bddAbove_range_norm_apply`), and so is every
-continuous seminorm (`Bornology.IsVonNBounded.bddAbove_image_seminorm`).
+Moreover, scaling a von Neumann bounded set by a constant keeps it von Neumann bounded
+(`Bornology.IsVonNBounded.smul_set`), the norms of a continuous semilinear map into a seminormed
+space are bounded above on any von Neumann bounded set
+(`Bornology.IsVonNBounded.bddAbove_range_norm_apply`), and so is every
+continuous seminorm (`Bornology.IsVonNBounded.bddAbove_image_seminorm`). Finally, an `R`-linear
+map from a finitely generated `R`-module into a seminormed `K`-vector space has von Neumann bounded
+range over `K` whenever `‖algebraMap R K r‖ ≤ 1` for all `r : R`
+(`LinearMap.isVonNBounded_range_of_finite`).
 -/
 
 public section
 
 open Set
+open scoped Pointwise
 
 namespace Bornology
 
@@ -50,6 +57,24 @@ protected theorem IsVonNBounded.preimage_add {𝕜 E : Type*} [NormedField 𝕜]
     [Module 𝕜 E] [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul 𝕜 E] {s : Set E}
     (hb : IsVonNBounded 𝕜 s) (p : E) : IsVonNBounded 𝕜 ((p + ·) ⁻¹' s) := by
   simpa [← image_vadd, image_add_left] using hb.vadd (-p)
+
+/-- Scaling a von Neumann bounded set by a constant keeps it von Neumann bounded. -/
+protected theorem IsVonNBounded.smul_set {𝕜 E : Type*} [NormedField 𝕜] [AddCommMonoid E]
+    [Module 𝕜 E] [TopologicalSpace E] {s : Set E} (hs : IsVonNBounded 𝕜 s) (a : 𝕜) :
+    IsVonNBounded 𝕜 (a • s) := by
+  intro V hV
+  rcases eq_or_ne a 0 with rfl | ha
+  · exact Filter.Eventually.of_forall fun _ _ ⟨x, _, hx⟩ ↦
+      ⟨0, mem_of_mem_nhds hV, by simp [← hx]⟩
+  · obtain ⟨r, _, hr⟩ := (hs hV).exists_pos
+    rw [absorbs_iff_norm]
+    refine ⟨‖a‖ * r, fun c hc _ ⟨x, hx, hax⟩ ↦ ?_⟩
+    have hc' : r ≤ ‖a⁻¹ * c‖ := by
+      rw [norm_mul, norm_inv]
+      exact (le_inv_mul_iff₀ (norm_pos_iff.mpr ha)).mpr hc
+    obtain ⟨v, hv, hxv⟩ := hr (a⁻¹ * c) hc' hx
+    refine ⟨v, hv, ?_⟩
+    simp only [← hax, ← hxv, smul_smul, mul_inv_cancel_left₀ ha]
 
 section Normed
 
@@ -83,3 +108,20 @@ protected theorem IsVonNBounded.bddAbove_image_seminorm {𝕜 E : Type*} [Nontri
   exact hx'.le
 
 end Bornology
+
+/-- An `R`-linear map from a finitely generated `R`-module into a seminormed `K`-vector space has
+von Neumann bounded range over `K` whenever `‖algebraMap R K r‖ ≤ 1` for every `r : R`. -/
+theorem LinearMap.isVonNBounded_range_of_finite {R K M E : Type*} [CommSemiring R]
+    [NormedField K] [Algebra R K] [AddCommMonoid M] [Module R M] [Module.Finite R M]
+    [SeminormedAddCommGroup E] [NormedSpace K E] [Module R E] [IsScalarTower R K E]
+    (hR : ∀ r : R, ‖algebraMap R K r‖ ≤ 1) (L : M →ₗ[R] E) :
+    Bornology.IsVonNBounded K (Set.range L) := by
+  refine NormedSpace.isVonNBounded_of_isBounded K (isBounded_iff_forall_norm_le.mpr ?_)
+  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := R) (M := M)
+  refine ⟨∑ m ∈ s, ‖L m‖, ?_⟩
+  rintro _ ⟨x, rfl⟩
+  obtain ⟨c, -, hc⟩ := Submodule.mem_span_finset.mp (hs.symm ▸ Submodule.mem_top : x ∈ _)
+  rw [← hc, map_sum]
+  refine (norm_sum_le s fun m ↦ L (c m • m)).trans (Finset.sum_le_sum fun m _ ↦ ?_)
+  rw [map_smul, ← algebraMap_smul K (c m), norm_smul]
+  exact mul_le_of_le_one_left (norm_nonneg _) (hR (c m))
