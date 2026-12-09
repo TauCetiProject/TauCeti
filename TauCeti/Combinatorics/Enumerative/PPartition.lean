@@ -41,7 +41,8 @@ Two further facts:
 * on a locally finite poset, the strictness conditions need only be imposed on covering pairs
   `s ⋖ t`, so the `(P, γ)`-partitions depend on `γ` only through the covering pairs it labels
   decreasingly (`TauCeti.isPPartition_iff_covBy`, `TauCeti.isPPartition_congr_label`); for a
-  chain `Fin (n + 1)` these are the adjacent pairs (`TauCeti.isPPartition_fin_iff`);
+  chain `Fin n` these are the adjacent pairs (`TauCeti.isPPartition_fin_iff`,
+  `TauCeti.isPPartition_fin_iff_monotone`);
 * on a disjoint union of posets, with no relations between the two parts, a function is a
   partition exactly when its two restrictions are (`TauCeti.isPPartition_sumElim_iff`).
 
@@ -59,7 +60,8 @@ Two further facts:
   the decomposition of the set of `(P, γ)`-partitions over the linear extensions.
 * `TauCeti.isPPartition_iff_covBy`, `TauCeti.isPPartition_congr_label`: only covering pairs
   matter.
-* `TauCeti.isPPartition_fin_iff`: the P-partitions of a labelled chain `Fin (n + 1)`.
+* `TauCeti.isPPartition_fin_iff`, `TauCeti.isPPartition_fin_iff_monotone`: the P-partitions of a
+  labelled chain.
 
 ## References
 
@@ -183,6 +185,17 @@ theorem isPPartition_fin_iff {n : ℕ} {γ : Fin (n + 1) → L} {f : Fin (n + 1)
   obtain ⟨i, rfl⟩ : ∃ i : Fin n, i.castSucc = s := ⟨⟨s, by have := t.isLt; omega⟩, rfl⟩
   obtain rfl : i.succ = t := Fin.ext (by simpa using hst')
   exact h i
+
+/-- **P-partitions of a labelled chain, as monotone maps**: on the chain `Fin n`, `f` is a
+`(Fin n, γ)`-partition exactly when it is monotone and `f i < f j` for every adjacent pair
+`j = i + 1` that `γ` labels decreasingly. Unlike `TauCeti.isPPartition_fin_iff`, this form
+covers the empty chain `Fin 0` as well. -/
+theorem isPPartition_fin_iff_monotone {n : ℕ} {γ : Fin n → L} {f : Fin n → σ} :
+    IsPPartition γ f ↔ Monotone f ∧ ∀ i j : Fin n, (j : ℕ) = i + 1 → γ j < γ i → f i < f j := by
+  rw [isPPartition_iff_covBy, monotone_iff_forall_covBy]
+  simp only [Fin.covBy_iff, Nat.covBy_iff_add_one_eq, eq_comm (a := (_ : ℕ) + 1)]
+  exact ⟨fun h => ⟨fun _ _ hij => (h hij).1, fun _ _ hij => (h hij).2⟩,
+    fun h _ _ hij => ⟨h.1 _ _ hij, h.2 _ _ hij⟩⟩
 
 end Covering
 
