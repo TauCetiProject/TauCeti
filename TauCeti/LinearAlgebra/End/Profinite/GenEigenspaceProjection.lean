@@ -197,7 +197,8 @@ section Naturality
 variable {T' : Module.End R N} {κ : Type*} (h' : T'.FiniteQuotientSystem κ)
 
 /-- Naturality of the projection: a linear map intertwining `T` and `T'` that is continuous for the
-two systems intertwines their projections onto the maximal generalized `c`-eigenspaces. -/
+two systems intertwines the non-ordinary projections `1 - e_{T - c}` and `1 - e_{T' - c}`, the
+projections onto the vectors on which `T - c`, resp. `T' - c`, is topologically nilpotent. -/
 theorem nonOrdinaryProjection_comp_eq_comp_nonOrdinaryProjection {f : M →ₗ[R] N}
     (hf : T' ∘ₗ f = f ∘ₗ T) (hf' : ∀ k, ∃ i, h.submodule i ≤ (h'.submodule k).comap f) :
     h'.nonOrdinaryProjection c ∘ₗ f = f ∘ₗ h.nonOrdinaryProjection c := by
