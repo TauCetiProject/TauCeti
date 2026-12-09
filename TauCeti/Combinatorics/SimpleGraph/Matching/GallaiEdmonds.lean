@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
 public import TauCeti.Combinatorics.SimpleGraph.Matching.Berge
+import TauCeti.Data.Set.Card
 
 /-!
 # The Gallai–Edmonds sets and deleting a vertex of `A(G)`
@@ -167,12 +168,6 @@ section Stability
 variable {M N : G.Subgraph}
 
 variable [Finite V]
-
-/-- Removing two distinct elements of a finite set lowers its cardinality by two. -/
-private lemma ncard_sdiff_pair_add_two {s : Set V} {x y : V} (hxy : x ≠ y) (hx : x ∈ s)
-    (hy : y ∈ s) : (s \ {x, y}).ncard + 2 = s.ncard := by
-  have h := ncard_sdiff_add_ncard_of_subset (insert_subset hx (singleton_subset_iff.mpr hy))
-  rwa [ncard_pair hxy] at h
 
 /-- For `a ∈ A(G)`, deleting the edge at `a` from a maximum matching `M` gives a matching of
 `G − a` that lies inside `M` and has one edge fewer than the matching number of `G`. -/
