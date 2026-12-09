@@ -8,8 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Continuation.End
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Gluing
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.FloerOperator
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
-import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
 
 /-!
 # Gluing a continuation cylinder into an end of the pair of pants
@@ -70,13 +68,20 @@ follows.
 * **On the neck** `[R - 1, R + 1] × [0, 1]`, `s - 2R ≤ 0`, so this datum is `G'_q(t) dt`, and the
   scaled end error is at most a constant times `e^{-κ R}`: there `w_R ∘ φ'_q` is pre-glued from the
   end of `u` and from `v` on the part `s ≤ 0`, where `v` solves the Floer equation of `G'_q`
-  (`TauCeti.SymplecticForm.exists_eventually_norm_floerOperator_preglueEnd_comp_le_of_eqOn`).
+  (in the namespace `TauCeti.SymplecticForm`,
+  `exists_eventually_continuousOn_and_norm_scaledEndError_preglueEnd_le`).
 * **Beyond the neck** `w_R ∘ φ'_q` is the translate of `v`, which solves the Floer equation of the
   translated continuation datum, so `F_{K_R}(w_R) = 0`.
 
 So `F_{K_R}(w_R)` is `λ⁻¹ 1_N Φ_R` read in the band coordinates of the end `q`, for the neck `N`
 and the scaled end error `Φ_R` of `G'_q`, exactly as for the pair of pants, and the change of
 variables of the pair of pants bounds its norm.
+
+The Newton step and the upgrade to classical solutions are those of the pair of pants, for data
+depending on the gluing parameter, applied to this error estimate (in the namespace
+`TauCeti.SymplecticForm`,
+`exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add_of_error` and
+`exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_error`).
 
 ## References
 
@@ -266,78 +271,6 @@ private theorem floerOperator_continuationNecks_preglueEnd_eq_inv_smul_indicator
     rw [hΦ, scaledEndError_def, hF0, map_zero, smul_zero, smul_zero, add_zero, smul_zero]
   exact (smul_eq_zero.1 h0).resolve_left hsc.ne'
 
-/-- **The pre-gluing error on the neck.** Under the hypotheses of
-`exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_continuationNecks_preglueEnd_le`,
-there is a constant `c` such that for every large `R` the scaled end error of the end datum
-`G'_q(t) dt` along `w_R ∘ φ'_q` is at most `c e^{-κ R}` on the neck `[R - 1, R + 1] × [0, 1]`:
-there `s - 2R ≤ 0`, where the continuation cylinder solves the Floer equation of `G'_q(t) dt`. -/
-private theorem exists_eventually_norm_scaledEndError_continuationNecks_preglueEnd_le
-    (ω : SymplecticForm V) (hG : Periodic (G q) 1) (hGs : ContDiff ℝ 2 (uncurry (G q)))
-    (hJe : Continuous (uncurry fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap))
-    (hJeq : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart q ζ) = Je ζ.2)
-    {x : ℝ → V}
-    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (positiveEndHamiltonian G q t) (x t)) t)
-    (hxp : Periodic x 1) {u v : ℝ × ℝ → V} (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
-    (huF : ∀ z ∈ thricePuncturedSphereReal,
-      ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-        (fun z y ↦ pairOfPantsContinuationPerturbation G (update H q (G q)) L
-          (Complex.equivRealProdCLM.symm z) y 1)
-        (fun z y ↦ pairOfPantsContinuationPerturbation G (update H q (G q)) L
-          (Complex.equivRealProdCLM.symm z) y Complex.I) u z = 0)
-    (hv : ContDiff ℝ 1 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
-    (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0)
-      (continuationHomotopy (positiveEndHamiltonian G q) (positiveEndHamiltonian H q)) v z = 0)
-    {C κ : ℝ} (hκ : 0 < κ)
-    (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖(u ∘ positiveEndChart q) (s, t) - x t‖ ≤ C * exp (-(κ * s)))
-    (hdux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖fderiv ℝ (u ∘ positiveEndChart q) (s, t) - (snd ℝ ℝ ℝ).smulRight
-        (ω.hamiltonianVectorField (positiveEndHamiltonian G q t) (x t))‖ ≤ C * exp (-(κ * s)))
-    (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * exp (κ * s))
-    (hdvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight
-        (ω.hamiltonianVectorField (positiveEndHamiltonian G q t) (x t))‖ ≤ C * exp (κ * s)) :
-    ∃ c, ∀ᶠ R in atTop, (∀ ζ ∈ Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1,
-      ‖scaledEndError ω q (fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap)
-        (positiveEndHamiltonian G q) (preglueEnd q x u v R ∘ positiveEndChart q) ζ‖ ≤
-          c * exp (-(κ * R))) := by
-  set Je' : ℝ → V → V →L[ℝ] V := fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap
-  set T := max R₁ 2
-  have hG' := contDiff_uncurry_positiveEndHamiltonian hGs
-  have hx₁ : ContDiff ℝ 1 x :=
-    ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hG'.of_le (by norm_num)) hx
-  -- Beyond the height `T` the end of `u` solves the Floer equation of the end datum `G'_q(t) dt`.
-  have hUF : ∀ ζ ∈ Ioi T ×ˢ Icc (0 : ℝ) 1, ω.floerOperator (fun p ↦ Je' p.2)
-      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian G q p.2) (u ∘ positiveEndChart q) ζ = 0 :=
-    fun _ hζ ↦ floerOperator_comp_positiveEndChart_eq_zero_of_le ω hG hGs (R₁ := T)
-      (fun ζ hζ ↦ hJeq ζ ((le_max_left _ _).trans hζ))
-      (fun z _ hz ↦ by
-        rw [fst_positiveEndCoord] at hz
-        have h2 := (le_max_right R₁ 2).trans hz
-        exact ⟨funext fun y ↦ by rw [pairOfPantsContinuationPerturbation_update_self_of_two_le h2],
-          funext fun y ↦ by rw [pairOfPantsContinuationPerturbation_update_self_of_two_le h2]⟩)
-      hu huF ((max_le le_rfl (le_max_right R₁ 2)).trans hζ.1.out.le)
-  -- For `s ≤ 0` the continuation cylinder solves the Floer equation of `G'_q(t) dt`.
-  have hvF' : EqOn (ω.floerOperator (fun p ↦ Je' p.2) (fun _ _ ↦ 0)
-      (fun p ↦ positiveEndHamiltonian G q p.2) v) 0 (Iic 0 ×ˢ Icc (0 : ℝ) 1) := fun ζ hζ ↦ by
-    rw [Pi.zero_apply, ← hvF ζ]
-    exact ω.floerOperator_congr_data v rfl rfl
-      (funext fun y ↦ (continuationHomotopy_of_nonpos hζ.1 y).symm)
-  obtain ⟨C', hC'⟩ := ω.exists_eventually_norm_floerOperator_preglueEnd_comp_le_of_eqOn q
-    (J := Je') (T := T) hG' hJe hx hxp hκ
-    ((eventually_gt_atTop 0).mono fun s hs t _ ↦
-      ((contDiffAt_positiveEndChart_of_contDiffOn hu hs).comp (s, t)
-        (contDiff_positiveEndChart q 1).contDiffAt).differentiableAt one_ne_zero)
-    hux hdux hUF (.of_forall fun s t _ ↦ hv.differentiable one_ne_zero (s, t)) hvx hdvx hvp hvF'
-  obtain ⟨M, hM⟩ := exists_eventually_norm_le_preglueEnd_comp hJe hx₁.continuous hxp hvp hκ hux hvx
-  refine ⟨(1 + max M 0) * C', ?_⟩
-  filter_upwards [hC', hM, eventually_ge_atTop (T + 2)] with R hR hMR hRT ζ hζ
-  refine (norm_scaledEndError_le ω q Je' _ _ ((hMR ζ hζ).trans (le_max_left M 0))).trans ?_
-  rw [mul_assoc]
-  exact mul_le_mul_of_nonneg_left (hR ζ ⟨by simp only [mem_Ioi]; linarith [hζ.1.1], hζ.2⟩
-    (by simp only [mem_Iic]; linarith [hζ.1.2, le_max_right R₁ 2])) (by positivity)
-
 /-- **The pre-gluing error with a continuation neck, read back from the neck.** Under the
 hypotheses of
 `exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_continuationNecks_preglueEnd_le`,
@@ -392,21 +325,35 @@ private theorem exists_eventually_floerOperator_continuationNecks_preglueEnd_ae_
               (scaledEndError ω q (fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap)
                 (positiveEndHamiltonian G q) (preglueEnd q x u v R ∘ positiveEndChart q))
               (endBandCoord q z) := by
+  set Je' : ℝ → V → V →L[ℝ] V := fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap
+  set T := max R₁ 2
   have hG' := contDiff_uncurry_positiveEndHamiltonian hGs
   have hx₁ : ContDiff ℝ 1 x :=
     ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hG'.of_le (by norm_num)) hx
-  obtain ⟨c, hc⟩ := exists_eventually_norm_scaledEndError_continuationNecks_preglueEnd_le ω hG hGs
-    hJe hJeq hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx
+  -- Beyond the height `T` the end of `u` solves the Floer equation of the end datum `G'_q(t) dt`.
+  have hUF : ∀ ζ ∈ Ioi T ×ˢ Icc (0 : ℝ) 1, ω.floerOperator (fun p ↦ Je' p.2)
+      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian G q p.2) (u ∘ positiveEndChart q) ζ = 0 :=
+    fun _ hζ ↦ floerOperator_comp_positiveEndChart_eq_zero_of_le ω hG hGs (R₁ := T)
+      (fun ζ hζ ↦ hJeq ζ ((le_max_left _ _).trans hζ))
+      (fun z _ hz ↦ by
+        rw [fst_positiveEndCoord] at hz
+        have h2 := (le_max_right R₁ 2).trans hz
+        exact ⟨funext fun y ↦ by rw [pairOfPantsContinuationPerturbation_update_self_of_two_le h2],
+          funext fun y ↦ by rw [pairOfPantsContinuationPerturbation_update_self_of_two_le h2]⟩)
+      hu huF ((max_le le_rfl (le_max_right R₁ 2)).trans hζ.1.out.le)
+  -- For `s ≤ 0` the continuation cylinder solves the Floer equation of `G'_q(t) dt`.
+  have hvF' : EqOn (ω.floerOperator (fun p ↦ Je' p.2) (fun _ _ ↦ 0)
+      (fun p ↦ positiveEndHamiltonian G q p.2) v) 0 (Iic 0 ×ˢ Icc (0 : ℝ) 1) := fun ζ hζ ↦ by
+    rw [Pi.zero_apply, ← hvF ζ]
+    exact ω.floerOperator_congr_data v rfl rfl
+      (funext fun y ↦ (continuationHomotopy_of_nonpos hζ.1 y).symm)
+  obtain ⟨c, hc⟩ := ω.exists_eventually_continuousOn_and_norm_scaledEndError_preglueEnd_le q hG'
+    hJe hx hxp hu hUF hv hvp hvF' hκ hux hdux hvx hdvx
   refine ⟨c, ?_⟩
-  filter_upwards [hc, eventually_ge_atTop (max R₁ 2 + 2)] with R hbd hRT
-  have hR1 : 1 ≤ R := by linarith [le_max_right R₁ 2]
-  refine ⟨(continuousOn_scaledEndError ω q hJe (hG'.of_le (by norm_num))
-      (isOpen_lt continuous_const continuous_fst)
-      (contDiffOn_preglueEnd_comp_positiveEndChart hx₁ hxp hu hv hvp hR1)).mono fun ζ hζ ↦
-        (by linarith [hζ.1.1, le_max_right R₁ 2] : (0 : ℝ) < ζ.1), hbd,
-    ae_restrict_of_forall_mem isOpen_thricePuncturedSphereReal.measurableSet fun z hz ↦
-      floerOperator_continuationNecks_preglueEnd_eq_inv_smul_indicator ω (L := L) hG hH hGs hHs
-        hJeq hx₁ hxp hu huF hv hvp hvF hRT hz⟩
+  filter_upwards [hc, eventually_ge_atTop (T + 2)] with R ⟨hcont, hbd⟩ hRT
+  exact ⟨hcont, hbd, ae_restrict_of_forall_mem isOpen_thricePuncturedSphereReal.measurableSet
+    fun z hz ↦ floerOperator_continuationNecks_preglueEnd_eq_inv_smul_indicator ω (L := L) hG hH
+      hGs hHs hJeq hx₁ hxp hu huF hv hvp hvF hRT hz⟩
 
 /-- **The pre-gluing error with a continuation neck in `Lᵖ` of the cylindrical metric.** Let
 `G_q`, `H_q` be `C²` Hamiltonians of period one, `L` neck positions, and let the structures `J` on
@@ -579,42 +526,11 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_continuationNecks_pre
             (fun z y ↦ pairOfPantsContinuationPerturbation G H (update L q (2 * R))
               (Complex.equivRealProdCLM.symm z) y Complex.I) z
             (preglueEnd q x u v R z + continuousValue p hasBoundedGeometry_cylindricalWeight ξ z) =
-          0 := by
-  -- The `t`-derivative of `w_R` in the cylindrical metric is bounded uniformly in `R`, and its
-  -- defect is `O(e^{-κ R})`, so the smallness condition of the iteration holds for large `R`.
-  obtain ⟨B', hB'⟩ := exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le hx
-    hxp (hu.differentiableOn one_ne_zero) (hv.differentiable one_ne_zero) hvp hκ.le huB hvB hux
-    hdux hvx
-  obtain ⟨CF, hCF⟩ :=
-    exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_continuationNecks_preglueEnd_le
-      ω hG hH hGs hHs hJe hJeq hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx p
-  set Λ := ‖continuousValue (V := V) p hasBoundedGeometry_cylindricalWeight‖ *
-    (2 * KJ + MJ * max B' 0 + NG)
-  have hsmall : ∀ᶠ R in atTop, 2 * C₁ ^ 2 * Λ * (CF * exp (-(κ * R))) < 1 := by
-    have h : Tendsto (fun R ↦ 2 * C₁ ^ 2 * Λ * (CF * exp (-(κ * R)))) atTop (𝓝 0) := by
-      simpa using ((tendsto_exp_neg_atTop_nhds_zero.comp
-        (tendsto_id.const_mul_atTop hκ)).const_mul CF).const_mul (2 * C₁ ^ 2 * Λ)
-    exact h.eventually (gt_mem_nhds one_pos)
-  have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
-  refine ⟨2 * C₁ * CF, ?_⟩
-  filter_upwards [hB', hCF, hQ, hsmall, eventually_ge_atTop 1] with R hBR ⟨hFm, hFn⟩
-    ⟨Q, hQR, hQn⟩ hsm hR1
-  -- The pre-glued map is continuous on `S`, hence measurable for the area measure on `S`.
-  have hw : AEStronglyMeasurable (preglueEnd q x u v R)
-      (areaMeasure thricePuncturedSphereReal cylindricalWeight) :=
-    ((contDiffOn_preglueEnd (n := 0) (contDiff_zero.2 hxc) hxp (hu.of_le (by norm_num))
-      (hv.of_le (by norm_num)) hvp hR1).continuousOn.aestronglyMeasurable
-        isOpen_thricePuncturedSphereReal.measurableSet).mono_ac
-      (by rw [areaMeasure_def]; exact withDensity_absolutelyContinuous _ _)
-  have hQ0 : 0 ≤ ‖Q‖ := opNorm_nonneg Q
-  have hC₁ : 0 ≤ C₁ := hQ0.trans hQn
-  obtain ⟨ξ, hξn, hξ⟩ := exists_norm_le_ae_floerConformal_add_of_thricePuncturedSphereReal hp hpt
-    hJc (hGc R) hJ'c (hG'c R) hw hBR hJC hJ hJ'K hJ'L (hG' R) (hG'K R) (hG'L R) (hKs R) (hKt R)
-    hQR hFm
-    ((by gcongr : 2 * ‖Q‖ ^ 2 * Λ * _ ≤ 2 * C₁ ^ 2 * Λ * (CF * exp (-(κ * R)))).trans_lt hsm)
-  refine ⟨ξ, hξn.trans ?_, hξ⟩
-  calc 2 * ‖Q‖ * _ ≤ 2 * C₁ * (CF * exp (-(κ * R))) := by gcongr
-    _ = 2 * C₁ * CF * exp (-(κ * R)) := by ring
+          0 :=
+  ω.exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add_of_error hx hxp hu hv hvp
+    hκ hux hdux hvx huB hvB hp hpt hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG' hG'K hG'L hKs hKt
+    (exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_continuationNecks_preglueEnd_le
+      ω hG hH hGs hHs hJe hJeq hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx p) hQ
 
 /-- **Gluing a continuation cylinder into an end of the pair of pants gives classical Floer pairs of
 pants with a long continuation neck.** Under the hypotheses of
@@ -703,46 +619,16 @@ theorem exists_eventually_exists_floerOperator_eq_zero_continuationNecks_preglue
   have h2 : (2 : ℕ∞) ≤ ℓ + 1 := by
     calc (2 : ℕ∞) = 1 + 1 := by norm_num
       _ ≤ ℓ + 1 := by gcongr
-  have hρ := hasBoundedGeometry_cylindricalWeight
   -- For every position of the neck the datum is `C^(ℓ+1)` on `S × V`.
   have hKℓ (R : ℝ) := contDiffOn_uncurry_pairOfPantsContinuationPerturbation hG hH hGs hHs
     (update L q (2 * R))
-  -- The continuity hypotheses of the Newton iteration follow from the regularity of the data.
-  have hGc (R : ℝ) : ContinuousOn (uncurry (ω.floerConformalZerothOrder cylindricalWeight
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-      (fun z y ↦ pairOfPantsContinuationPerturbation G H (update L q (2 * R))
-        (Complex.equivRealProdCLM.symm z) y 1)
-      (fun z y ↦ pairOfPantsContinuationPerturbation G H (update L q (2 * R))
-        (Complex.equivRealProdCLM.symm z) y Complex.I)))
-      (thricePuncturedSphereReal ×ˢ univ) :=
-    ω.continuousOn_floerConformalZerothOrder hρ.isWeight.continuousOn hρ.isWeight.pos
-      (ω.contDiffOn_uncurry_floerZerothOrder hρ.isWeight.isOpen hJℓ (hKℓ R 1)
-        (hKℓ R Complex.I)).continuousOn
-  obtain ⟨C', hC'⟩ :=
-    ω.exists_eventually_exists_norm_le_ae_floerConformal_continuationNecks_preglueEnd_add (hG q)
-      (hH q) ((hGs q).of_le (WithTop.coe_le_coe.2 h2)) ((hHs q).of_le (WithTop.coe_le_coe.2 h2))
-      hJe hJeq hx hxp (hu.of_le hℓ') huF (hv.of_le hℓ') hvp hvF hκ hux hdux hvx hdvx huB hvB hp
-      hpt hJℓ.continuousOn hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG' hG'K hG'L hKs hKt hQ
-  -- The orbit `x` is as regular as the end Hamiltonian, so `w_R` is `C^ℓ` on `S`.
-  have hxℓ : ContDiff ℝ ℓ x := (ω.contDiff_of_hasDerivAt_hamiltonianVectorField
-    (contDiff_uncurry_positiveEndHamiltonian (hGs q)) hx).of_le le_self_add
-  refine ⟨‖continuousValue (V := V) p hρ‖ * C', ?_⟩
-  filter_upwards [hC', eventually_ge_atTop 1] with R ⟨ξ, hξn, hξ⟩ hR1
-  have hw := contDiffOn_preglueEnd (q := q) hxℓ hxp hu hv hvp hR1
-  have hJ2 (z : ℝ × ℝ) (y : V) := (J z y).toContinuousLinearMap_mul_self
-  -- The Newton iteration applies `J` as a linear map; the regularity theorems take it as a
-  -- continuous linear map.
-  have hξ' := hξ.mono fun z hz ↦ by
-    rwa [← LinearMap.coe_toContinuousLinearMap' (J z _).toLinearMap] at hz
-  -- Elliptic regularity: the weak solution `w_R + ξ` is a classical `C^ℓ` solution on `S`.
-  refine ⟨fun z ↦ preglueEnd q x u v R z + continuousValue p hρ ξ z,
-    contDiffOn_add_continuousValue_of_ae_floerConformal hρ hp hpt hℓ hJℓ (hKℓ R 1)
-      (hKℓ R Complex.I) hw (.of_forall fun z ↦ hJ2 z _) hξ',
-    fun z hz ↦ floerOperator_add_continuousValue_eq_zero_of_ae_floerConformal hρ hp hpt hℓ hJℓ
-      (hKℓ R 1) (hKℓ R Complex.I) hw (.of_forall fun z ↦ hJ2 z _) hξ' hz, fun z ↦ ?_⟩
-  rw [add_sub_cancel_left, mul_assoc]
-  calc ‖continuousValue p hρ ξ z‖ ≤ ‖continuousValue (V := V) p hρ‖ * ‖ξ‖ :=
-        ((continuousValue p hρ ξ).norm_coe_le_norm z).trans ((continuousValue p hρ).le_opNorm ξ)
-    _ ≤ _ := by gcongr
+  exact ω.exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_error hℓ
+    (contDiff_uncurry_positiveEndHamiltonian (hGs q)) hx hxp hu hv hvp hκ hux hdux hvx huB hvB hp
+    hpt hJℓ (fun R ↦ hKℓ R 1) (fun R ↦ hKℓ R Complex.I) hJ'c hG'c hJC hJ hJ'K hJ'L hG' hG'K hG'L
+    hKs hKt
+    (exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_continuationNecks_preglueEnd_le
+      ω (hG q) (hH q) ((hGs q).of_le (WithTop.coe_le_coe.2 h2))
+      ((hHs q).of_le (WithTop.coe_le_coe.2 h2)) hJe hJeq hx hxp (hu.of_le hℓ') huF (hv.of_le hℓ')
+      hvp hvF hκ hux hdux hvx hdvx p) hQ
 
 end TauCeti.SymplecticForm
