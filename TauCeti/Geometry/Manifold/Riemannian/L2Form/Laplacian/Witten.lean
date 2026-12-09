@@ -255,6 +255,14 @@ theorem inner_toL2Form_wittenExtDerivₗ (o : Manifold.Orientation I M (Fin m))
   exact integralTopForm_inner_wittenExtDerivₗ_eq_inner_wittenCodifferential o f t hkl α β
     (.inl α.property)
 
+/-- On an oriented boundaryless manifold, the Witten codifferential of compactly supported smooth
+forms is formally adjoint in `L²` to their Witten differential. -/
+theorem isFormalAdjoint_toL2Operator_wittenExtDerivₗ (o : Manifold.Orientation I M (Fin m))
+    (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + 1 + l = m) :
+    (toL2Operator (wittenExtDerivₗ f t k)).IsFormalAdjoint
+      (toL2Operator (wittenCodifferential o f t hkl)) :=
+  isFormalAdjoint_toL2Operator _ (inner_toL2Form_wittenExtDerivₗ o f t hkl)
+
 end compactlySupportedForms
 
 namespace L2Form
@@ -268,8 +276,8 @@ differential of compactly supported smooth forms. -/
 theorem toL2Operator_wittenExtDerivₗ_le_weakWittenExtDeriv (o : Manifold.Orientation I M (Fin m))
     (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + 1 + l = m) :
     toL2Operator (compactlySupportedForms.wittenExtDerivₗ f t k) ≤ weakWittenExtDeriv o f t hkl :=
-  ((isFormalAdjoint_toL2Operator _ fun α β ↦
-    inner_toL2Form_wittenExtDerivₗ o f t hkl α β).symm).le_adjoint (dense_domain_toL2Operator _)
+  toL2Operator_le_adjoint_toL2Operator
+    (isFormalAdjoint_toL2Operator_wittenExtDerivₗ o f t hkl).symm
 
 /-- On an oriented boundaryless manifold, the weak Witten codifferential extends the Witten
 codifferential of compactly supported smooth forms. -/
@@ -277,24 +285,23 @@ theorem toL2Operator_wittenCodifferential_le_weakWittenCodifferential
     (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + 1 + l = m) :
     toL2Operator (compactlySupportedForms.wittenCodifferential o f t hkl) ≤
       weakWittenCodifferential f t k :=
-  (isFormalAdjoint_toL2Operator _ fun α β ↦
-    inner_toL2Form_wittenExtDerivₗ o f t hkl α β).le_adjoint (dense_domain_toL2Operator _)
+  toL2Operator_le_adjoint_toL2Operator (isFormalAdjoint_toL2Operator_wittenExtDerivₗ o f t hkl)
 
 /-- On an oriented boundaryless manifold, the class of a compactly supported smooth form lies in
 the domain of the weak Witten differential. -/
 theorem toL2Form_mem_domain_weakWittenExtDeriv (o : Manifold.Orientation I M (Fin m))
     (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + 1 + l = m) (α : compactlySupportedForms I M k) :
     toL2Form I M k α ∈ (weakWittenExtDeriv o f t hkl).domain :=
-  (toL2Operator_wittenExtDerivₗ_le_weakWittenExtDeriv o f t hkl).1
-    (toL2Form_mem_domain_toL2Operator _ α)
+  toL2Form_mem_domain_adjoint_toL2Operator
+    (isFormalAdjoint_toL2Operator_wittenExtDerivₗ o f t hkl).symm α
 
 /-- On an oriented boundaryless manifold, the class of a compactly supported smooth form lies in
 the domain of the weak Witten codifferential. -/
 theorem toL2Form_mem_domain_weakWittenCodifferential (o : Manifold.Orientation I M (Fin m))
     (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + 1 + l = m) (β : compactlySupportedForms I M (k + 1)) :
     toL2Form I M (k + 1) β ∈ (weakWittenCodifferential f t k).domain :=
-  (toL2Operator_wittenCodifferential_le_weakWittenCodifferential o f t hkl).1
-    (toL2Form_mem_domain_toL2Operator _ β)
+  toL2Form_mem_domain_adjoint_toL2Operator
+    (isFormalAdjoint_toL2Operator_wittenExtDerivₗ o f t hkl) β
 
 /-- On an oriented boundaryless manifold, the weak Witten differential of the class of a
 compactly supported smooth form is the class of its Witten differential. -/
@@ -303,9 +310,8 @@ theorem weakWittenExtDeriv_toL2Form (o : Manifold.Orientation I M (Fin m)) (f : 
     (t : ℝ) (hkl : k + 1 + l = m) (α : compactlySupportedForms I M k)
     (h : toL2Form I M k α ∈ (weakWittenExtDeriv o f t hkl).domain) :
     weakWittenExtDeriv o f t hkl ⟨toL2Form I M k α, h⟩ =
-      toL2Form I M (k + 1) (compactlySupportedForms.wittenExtDerivₗ f t k α) := by
-  rw [← toL2Operator_apply _ α (toL2Form_mem_domain_toL2Operator _ α)]
-  exact ((toL2Operator_wittenExtDerivₗ_le_weakWittenExtDeriv o f t hkl).2 rfl).symm
+      toL2Form I M (k + 1) (compactlySupportedForms.wittenExtDerivₗ f t k α) :=
+  adjoint_toL2Operator_toL2Form (isFormalAdjoint_toL2Operator_wittenExtDerivₗ o f t hkl).symm α h
 
 /-- On an oriented boundaryless manifold, the weak Witten codifferential of the class of a
 compactly supported smooth form is the class of its Witten codifferential. -/
@@ -313,23 +319,20 @@ theorem weakWittenCodifferential_toL2Form (o : Manifold.Orientation I M (Fin m))
     (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + 1 + l = m) (β : compactlySupportedForms I M (k + 1))
     (h : toL2Form I M (k + 1) β ∈ (weakWittenCodifferential f t k).domain) :
     weakWittenCodifferential f t k ⟨toL2Form I M (k + 1) β, h⟩ =
-      toL2Form I M k (compactlySupportedForms.wittenCodifferential o f t hkl β) := by
-  rw [← toL2Operator_apply _ β (toL2Form_mem_domain_toL2Operator _ β)]
-  exact ((toL2Operator_wittenCodifferential_le_weakWittenCodifferential o f t hkl).2 rfl).symm
+      toL2Form I M k (compactlySupportedForms.wittenCodifferential o f t hkl β) :=
+  adjoint_toL2Operator_toL2Form (isFormalAdjoint_toL2Operator_wittenExtDerivₗ o f t hkl) β h
 
 /-- On an oriented boundaryless manifold, the weak Witten differential is densely defined. -/
 theorem dense_domain_weakWittenExtDeriv (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯)
     (t : ℝ) (hkl : k + 1 + l = m) :
     Dense ((weakWittenExtDeriv o f t hkl).domain : Set (L2Form I M k)) :=
-  (dense_domain_toL2Operator _).mono
-    (toL2Operator_wittenExtDerivₗ_le_weakWittenExtDeriv o f t hkl).1
+  dense_domain_adjoint_toL2Operator (isFormalAdjoint_toL2Operator_wittenExtDerivₗ o f t hkl).symm
 
 /-- On an oriented boundaryless manifold, the weak Witten codifferential is densely defined. -/
 theorem dense_domain_weakWittenCodifferential (o : Manifold.Orientation I M (Fin m))
     (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + 1 + l = m) :
     Dense ((weakWittenCodifferential f t k).domain : Set (L2Form I M (k + 1))) :=
-  (dense_domain_toL2Operator _).mono
-    (toL2Operator_wittenCodifferential_le_weakWittenCodifferential o f t hkl).1
+  dense_domain_adjoint_toL2Operator (isFormalAdjoint_toL2Operator_wittenExtDerivₗ o f t hkl)
 
 /-- On an oriented boundaryless manifold, the adjoint of the weak Witten codifferential extends
 the Witten differential of compactly supported smooth forms. -/
@@ -337,8 +340,8 @@ theorem toL2Operator_wittenExtDerivₗ_le_adjoint_weakWittenCodifferential
     (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + 1 + l = m) :
     toL2Operator (compactlySupportedForms.wittenExtDerivₗ f t k) ≤
       (weakWittenCodifferential f t k)† :=
-  LinearPMap.le_adjoint_adjoint (dense_domain_toL2Operator _)
-    (dense_domain_weakWittenCodifferential o f t hkl)
+  toL2Operator_le_adjoint_adjoint_toL2Operator
+    (isFormalAdjoint_toL2Operator_wittenExtDerivₗ o f t hkl)
 
 /-- On an oriented boundaryless manifold, the adjoint of the weak Witten differential extends the
 Witten codifferential of compactly supported smooth forms. -/
@@ -346,8 +349,8 @@ theorem toL2Operator_wittenCodifferential_le_adjoint_weakWittenExtDeriv
     (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + 1 + l = m) :
     toL2Operator (compactlySupportedForms.wittenCodifferential o f t hkl) ≤
       (weakWittenExtDeriv o f t hkl)† :=
-  LinearPMap.le_adjoint_adjoint (dense_domain_toL2Operator _)
-    (dense_domain_weakWittenExtDeriv o f t hkl)
+  toL2Operator_le_adjoint_adjoint_toL2Operator
+    (isFormalAdjoint_toL2Operator_wittenExtDerivₗ o f t hkl).symm
 
 /-- On an oriented boundaryless manifold, the Witten differential of compactly supported smooth
 forms is closable as an operator on `L²` forms, since its adjoint, the weak Witten
@@ -355,8 +358,7 @@ codifferential, is densely defined. -/
 theorem isClosable_toL2Operator_wittenExtDerivₗ (o : Manifold.Orientation I M (Fin m))
     (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + 1 + l = m) :
     (toL2Operator (compactlySupportedForms.wittenExtDerivₗ f t k)).IsClosable :=
-  LinearPMap.isClosable_of_dense_adjoint_domain (dense_domain_toL2Operator _)
-    (dense_domain_weakWittenCodifferential o f t hkl)
+  isClosable_toL2Operator (isFormalAdjoint_toL2Operator_wittenExtDerivₗ o f t hkl)
 
 /-- On an oriented boundaryless manifold, a compactly supported smooth form is annihilated by the
 weak Witten differential exactly when `d_t α = 0`. -/
@@ -364,19 +366,18 @@ weak Witten differential exactly when `d_t α = 0`. -/
 theorem toL2Form_mem_ker_weakWittenExtDeriv_iff (o : Manifold.Orientation I M (Fin m))
     (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + 1 + l = m) (α : compactlySupportedForms I M k) :
     toL2Form I M k α ∈ (weakWittenExtDeriv o f t hkl).ker ↔
-      compactlySupportedForms.wittenExtDerivₗ f t k α = 0 := by
-  rw [LinearPMap.coe_mem_ker_iff (x := ⟨_, toL2Form_mem_domain_weakWittenExtDeriv o f t hkl α⟩),
-    weakWittenExtDeriv_toL2Form, LinearMap.map_eq_zero_iff _ toL2Form_injective]
+      compactlySupportedForms.wittenExtDerivₗ f t k α = 0 :=
+  toL2Form_mem_ker_adjoint_toL2Operator_iff
+    (isFormalAdjoint_toL2Operator_wittenExtDerivₗ o f t hkl).symm α
 
 /-- On an oriented boundaryless manifold, a compactly supported smooth form is annihilated by the
 weak Witten codifferential exactly when `d_t^* β = 0`. -/
 theorem toL2Form_mem_ker_weakWittenCodifferential_iff (o : Manifold.Orientation I M (Fin m))
     (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + 1 + l = m) (β : compactlySupportedForms I M (k + 1)) :
     toL2Form I M (k + 1) β ∈ (weakWittenCodifferential f t k).ker ↔
-      compactlySupportedForms.wittenCodifferential o f t hkl β = 0 := by
-  rw [LinearPMap.coe_mem_ker_iff
-      (x := ⟨_, toL2Form_mem_domain_weakWittenCodifferential o f t hkl β⟩),
-    weakWittenCodifferential_toL2Form o f t hkl, LinearMap.map_eq_zero_iff _ toL2Form_injective]
+      compactlySupportedForms.wittenCodifferential o f t hkl β = 0 :=
+  toL2Form_mem_ker_adjoint_toL2Operator_iff
+    (isFormalAdjoint_toL2Operator_wittenExtDerivₗ o f t hkl) β
 
 /-- **`d_t ∘ d_t = 0` weakly**: on an oriented boundaryless manifold, the weak Witten differential
 vanishes on the Witten differentials of compactly supported smooth forms. -/
@@ -384,11 +385,10 @@ theorem range_toL2Operator_wittenExtDerivₗ_le_ker_weakWittenExtDeriv
     (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯) (t : ℝ)
     (hkl : k + 1 + 1 + l = m) :
     LinearMap.range (toL2Operator (compactlySupportedForms.wittenExtDerivₗ f t k)).toFun ≤
-      (weakWittenExtDeriv o f t hkl).ker := by
-  rw [range_toL2Operator]
-  rintro _ ⟨α, rfl⟩
-  rw [LinearMap.comp_apply, toL2Form_mem_ker_weakWittenExtDeriv_iff, ← LinearMap.comp_apply,
-    compactlySupportedForms.wittenExtDerivₗ_comp_wittenExtDerivₗ, LinearMap.zero_apply]
+      (weakWittenExtDeriv o f t hkl).ker :=
+  range_toL2Operator_le_ker_adjoint_toL2Operator
+    (isFormalAdjoint_toL2Operator_wittenExtDerivₗ o f t hkl).symm
+    (compactlySupportedForms.wittenExtDerivₗ_comp_wittenExtDerivₗ f t k)
 
 /-- On an oriented boundaryless manifold, `(d_{t,w})† d_{t,w}`, for the weak Witten differential
 `d_{t,w}`, extends `d_t^* d_t` on compactly supported smooth forms. -/
@@ -455,8 +455,8 @@ theorem wittenLaplacian_zero_zero (o : Manifold.Orientation I M (Fin m)) (f : C^
 
 /-- In positive dimension the Witten Laplacian on `L²` functions is `(d_{t,w})† d_{t,w}`. -/
 theorem wittenLaplacian_zero_add_one (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯)
-    (t : ℝ) (hkl : 0 + (l + 1) = m) (hkl' : 0 + 1 + l = m) :
-    wittenLaplacian o f t hkl = (weakWittenExtDeriv o f t hkl').adjointComp :=
+    (t : ℝ) (hkl : 0 + (l + 1) = m) :
+    wittenLaplacian o f t hkl = (weakWittenExtDeriv o f t (by omega : 0 + 1 + l = m)).adjointComp :=
   (rfl)
 
 /-- In the top degree the Witten Laplacian on `L²` forms is `(d^*_{t,w})† d^*_{t,w}`. -/
@@ -469,21 +469,57 @@ theorem wittenLaplacian_add_one_zero (o : Manifold.Orientation I M (Fin m)) (f :
 Laplacian of the Hilbert complex formed by the Witten differential of compactly supported smooth
 forms and the weak Witten differential. -/
 theorem wittenLaplacian_add_one_add_one_eq_hodgeLaplacian (o : Manifold.Orientation I M (Fin m))
-    (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + 1 + (l + 1) = m) (hkl' : k + 1 + 1 + l = m) :
+    (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + 1 + (l + 1) = m) :
     wittenLaplacian o f t hkl =
       LinearPMap.hodgeLaplacian (toL2Operator (compactlySupportedForms.wittenExtDerivₗ f t k))
-        (weakWittenExtDeriv o f t hkl') :=
+        (weakWittenExtDeriv o f t (by omega : k + 1 + 1 + l = m)) :=
   (rfl)
 
 /-- Strictly between degree `0` and the top degree the Witten Laplacian on `L²` forms is
 `(d^*_{t,w})† d^*_{t,w} + (d_{t,w})† d_{t,w}`. -/
 theorem wittenLaplacian_add_one_add_one (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯)
-    (t : ℝ) (hkl : k + 1 + (l + 1) = m) (hkl' : k + 1 + 1 + l = m) :
+    (t : ℝ) (hkl : k + 1 + (l + 1) = m) :
     wittenLaplacian o f t hkl =
       (weakWittenCodifferential f t k).adjointComp +
-        (weakWittenExtDeriv o f t hkl').adjointComp := by
-  rw [wittenLaplacian_add_one_add_one_eq_hodgeLaplacian o f t hkl hkl',
+        (weakWittenExtDeriv o f t (by omega : k + 1 + 1 + l = m)).adjointComp := by
+  rw [wittenLaplacian_add_one_add_one_eq_hodgeLaplacian o f t hkl,
     LinearPMap.hodgeLaplacian_def, weakWittenCodifferential_def]
+
+/-- In positive dimension an `L²` function `u` lies in the domain of the Witten Laplacian exactly
+when `u` lies in the domain of the weak Witten differential `d_{t,w}` and `d_{t,w} u` lies in the
+domain of `(d_{t,w})†`. -/
+theorem mem_wittenLaplacian_domain_zero_add_one (o : Manifold.Orientation I M (Fin m))
+    (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : 0 + (l + 1) = m) {u : L2Form I M 0} :
+    u ∈ (wittenLaplacian o f t hkl).domain ↔
+      ∃ h : u ∈ (weakWittenExtDeriv o f t (by omega : 0 + 1 + l = m)).domain,
+        weakWittenExtDeriv o f t (by omega : 0 + 1 + l = m) ⟨u, h⟩ ∈
+          (weakWittenExtDeriv o f t (by omega : 0 + 1 + l = m))†.domain := by
+  rw [wittenLaplacian_zero_add_one, LinearPMap.mem_adjointComp_domain]
+
+/-- In the top degree an `L²` form `u` lies in the domain of the Witten Laplacian exactly when `u`
+lies in the domain of the weak Witten codifferential `d^*_{t,w}` and `d^*_{t,w} u` lies in the
+domain of `(d^*_{t,w})†`. -/
+theorem mem_wittenLaplacian_domain_add_one_zero (o : Manifold.Orientation I M (Fin m))
+    (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + 1 + 0 = m) {u : L2Form I M (k + 1)} :
+    u ∈ (wittenLaplacian o f t hkl).domain ↔
+      ∃ h : u ∈ (weakWittenCodifferential f t k).domain,
+        weakWittenCodifferential f t k ⟨u, h⟩ ∈ (weakWittenCodifferential f t k)†.domain := by
+  rw [wittenLaplacian_add_one_zero, LinearPMap.mem_adjointComp_domain]
+
+/-- Strictly between degree `0` and the top degree, an `L²` form `u` lies in the domain of the
+Witten Laplacian exactly when `u` lies in the domains of the weak Witten codifferential
+`d^*_{t,w}` and of the weak Witten differential `d_{t,w}`, with `d^*_{t,w} u` in the domain of
+`(d^*_{t,w})†` and `d_{t,w} u` in the domain of `(d_{t,w})†`. -/
+theorem mem_wittenLaplacian_domain_add_one_add_one (o : Manifold.Orientation I M (Fin m))
+    (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + 1 + (l + 1) = m) {u : L2Form I M (k + 1)} :
+    u ∈ (wittenLaplacian o f t hkl).domain ↔
+      (∃ h₀ : u ∈ (weakWittenCodifferential f t k).domain,
+          weakWittenCodifferential f t k ⟨u, h₀⟩ ∈ (weakWittenCodifferential f t k)†.domain) ∧
+        ∃ h₁ : u ∈ (weakWittenExtDeriv o f t (by omega : k + 1 + 1 + l = m)).domain,
+          weakWittenExtDeriv o f t (by omega : k + 1 + 1 + l = m) ⟨u, h₁⟩ ∈
+            (weakWittenExtDeriv o f t (by omega : k + 1 + 1 + l = m))†.domain := by
+  rw [wittenLaplacian_add_one_add_one_eq_hodgeLaplacian, LinearPMap.mem_hodgeLaplacian_domain,
+    weakWittenCodifferential_def]
 
 /-- The Witten Laplacian on `L²` forms does not depend on the orientation. -/
 @[simp]
@@ -492,19 +528,19 @@ theorem wittenLaplacian_neg_orientation (o : Manifold.Orientation I M (Fin m))
     wittenLaplacian (-o) f t hkl = wittenLaplacian o f t hkl := by
   rcases k with _ | k <;> rcases l with _ | l
   · rfl
-  · rw [wittenLaplacian_zero_add_one _ f t hkl (by omega),
-      wittenLaplacian_zero_add_one _ f t hkl (by omega), weakWittenExtDeriv_neg_orientation]
+  · rw [wittenLaplacian_zero_add_one, wittenLaplacian_zero_add_one,
+      weakWittenExtDeriv_neg_orientation]
   · rfl
-  · rw [wittenLaplacian_add_one_add_one _ f t hkl (by omega),
-      wittenLaplacian_add_one_add_one _ f t hkl (by omega), weakWittenExtDeriv_neg_orientation]
+  · rw [wittenLaplacian_add_one_add_one, wittenLaplacian_add_one_add_one,
+      weakWittenExtDeriv_neg_orientation]
 
 /-- **At `t = 0` the Witten Laplacian on `L²` forms is the Hodge Laplacian on `L²` forms**,
 strictly between degree `0` and the top degree. -/
 @[simp]
 theorem wittenLaplacian_zero (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯)
-    (hkl : k + 1 + (l + 1) = m) (hkl' : k + 1 + 1 + l = m) :
-    wittenLaplacian o f 0 hkl = hodgeLaplacian o hkl' := by
-  rw [wittenLaplacian_add_one_add_one o f 0 hkl hkl', hodgeLaplacian_def,
+    (hkl : k + 1 + (l + 1) = m) :
+    wittenLaplacian o f 0 hkl = hodgeLaplacian o (by omega : k + 1 + 1 + l = m) := by
+  rw [wittenLaplacian_add_one_add_one o f 0 hkl, hodgeLaplacian_def,
     weakWittenCodifferential_zero, weakWittenExtDeriv_zero]
 
 variable [BoundarylessManifold I M] [T2Space M]
@@ -515,14 +551,14 @@ theorem isSelfAdjoint_wittenLaplacian (o : Manifold.Orientation I M (Fin m)) (f 
     (t : ℝ) (hkl : k + l = m) : IsSelfAdjoint (wittenLaplacian o f t hkl) := by
   rcases k with _ | k <;> rcases l with _ | l
   · exact LinearPMap.isSelfAdjoint_zero
-  · rw [wittenLaplacian_zero_add_one o f t hkl (by omega)]
+  · rw [wittenLaplacian_zero_add_one o f t hkl]
     exact LinearPMap.isSelfAdjoint_adjointComp _ (isClosed_weakWittenExtDeriv o f t _)
       (dense_domain_weakWittenExtDeriv o f t _)
   · rw [wittenLaplacian_add_one_zero o f t hkl]
     exact LinearPMap.isSelfAdjoint_adjointComp _ (isClosed_weakWittenCodifferential f t k)
       (dense_domain_weakWittenCodifferential o f t hkl)
   · have hkl' : k + 1 + 1 + l = m := by omega
-    rw [wittenLaplacian_add_one_add_one_eq_hodgeLaplacian o f t hkl hkl']
+    rw [wittenLaplacian_add_one_add_one_eq_hodgeLaplacian o f t hkl]
     exact LinearPMap.isSelfAdjoint_hodgeLaplacian (dense_domain_toL2Operator _)
       (isClosable_toL2Operator_wittenExtDerivₗ o f t (l := l + 1) (by omega))
       (isClosed_weakWittenExtDeriv o f t hkl') (dense_domain_weakWittenExtDeriv o f t hkl')
@@ -533,11 +569,17 @@ manifold: `0 ≤ ⟪Δ_t u, u⟫`. -/
 theorem inner_wittenLaplacian_self_nonneg (o : Manifold.Orientation I M (Fin m))
     (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + l = m) (u : (wittenLaplacian o f t hkl).domain) :
     0 ≤ ⟪wittenLaplacian o f t hkl u, (u : L2Form I M k)⟫_ℝ := by
+  -- After the case split `wittenLaplacian` reduces to its defining branch, as recorded by
+  -- `wittenLaplacian_zero_zero`, `wittenLaplacian_zero_add_one` and `wittenLaplacian_add_one_zero`.
   rcases k with _ | k <;> rcases l with _ | l
   · exact (inner_zero_left _).ge
-  · exact LinearPMap.re_inner_adjointComp_nonneg (dense_domain_weakWittenExtDeriv o f t _) u
-  · exact LinearPMap.re_inner_adjointComp_nonneg
+  · have h := LinearPMap.re_inner_adjointComp_nonneg (dense_domain_weakWittenExtDeriv o f t _) u
+    rw [RCLike.re_to_real] at h
+    exact h
+  · have h := LinearPMap.re_inner_adjointComp_nonneg
       (dense_domain_weakWittenCodifferential o f t hkl) u
+    rw [RCLike.re_to_real] at h
+    exact h
   · have h := LinearPMap.re_inner_hodgeLaplacian_self
       (isClosable_toL2Operator_wittenExtDerivₗ o f t (l := l + 1) (by omega))
       (dense_domain_weakWittenExtDeriv o f t (show k + 1 + 1 + l = m by omega)) u
@@ -555,10 +597,11 @@ theorem neg_one_mem_resolventSet_wittenLaplacian (o : Manifold.Orientation I M (
 /-- **The kernel of the Witten Laplacian on `L²` functions** is the kernel of the weak Witten
 differential, on an oriented boundaryless Riemannian manifold of positive dimension. -/
 theorem ker_wittenLaplacian_zero_add_one (o : Manifold.Orientation I M (Fin m))
-    (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : 0 + (l + 1) = m) (hkl' : 0 + 1 + l = m) :
-    (wittenLaplacian o f t hkl).ker = (weakWittenExtDeriv o f t hkl').ker := by
-  rw [wittenLaplacian_zero_add_one o f t hkl hkl',
-    LinearPMap.ker_adjointComp (dense_domain_weakWittenExtDeriv o f t hkl')]
+    (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : 0 + (l + 1) = m) :
+    (wittenLaplacian o f t hkl).ker =
+      (weakWittenExtDeriv o f t (by omega : 0 + 1 + l = m)).ker := by
+  rw [wittenLaplacian_zero_add_one o f t hkl,
+    LinearPMap.ker_adjointComp (dense_domain_weakWittenExtDeriv o f t _)]
 
 /-- **The kernel of the Witten Laplacian on `L²` forms of top degree** is the kernel of the weak
 Witten codifferential, on an oriented boundaryless Riemannian manifold. -/
@@ -572,12 +615,13 @@ theorem ker_wittenLaplacian_add_one_zero (o : Manifold.Orientation I M (Fin m))
 the weak Witten differential and the weak Witten codifferential, strictly between degree `0` and
 the top degree, on an oriented boundaryless Riemannian manifold. -/
 theorem ker_wittenLaplacian_add_one_add_one (o : Manifold.Orientation I M (Fin m))
-    (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + 1 + (l + 1) = m) (hkl' : k + 1 + 1 + l = m) :
+    (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + 1 + (l + 1) = m) :
     (wittenLaplacian o f t hkl).ker =
-      (weakWittenExtDeriv o f t hkl').ker ⊓ (weakWittenCodifferential f t k).ker := by
-  rw [wittenLaplacian_add_one_add_one_eq_hodgeLaplacian o f t hkl hkl',
+      (weakWittenExtDeriv o f t (by omega : k + 1 + 1 + l = m)).ker ⊓
+        (weakWittenCodifferential f t k).ker := by
+  rw [wittenLaplacian_add_one_add_one_eq_hodgeLaplacian o f t hkl,
     LinearPMap.ker_hodgeLaplacian (isClosable_toL2Operator_wittenExtDerivₗ o f t (l := l + 1)
-      (by omega)) (dense_domain_weakWittenExtDeriv o f t hkl'),
+      (by omega)) (dense_domain_weakWittenExtDeriv o f t _),
     LinearPMap.harmonicSpace_def, weakWittenCodifferential_def]
 
 /-- On an oriented boundaryless Riemannian manifold, the Witten Laplacian on `L²` forms extends
@@ -590,13 +634,14 @@ theorem toL2Form_mem_graph_wittenLaplacian (o : Manifold.Orientation I M (Fin m)
   · have h : compactlySupportedForms.wittenLaplacian o f t hkl α = 0 :=
       Subtype.ext (by simp)
     rw [wittenLaplacian_zero_zero, h, map_zero]
-    exact (LinearPMap.image_iff (Submodule.mem_top (x := toL2Form I M 0 α))).1 rfl
+    exact (LinearPMap.image_iff (Submodule.mem_top (x := toL2Form I M 0 α))).1
+      (by simp [LinearPMap.zero_apply])
   · have hkl' : 0 + 1 + l = m := by omega
     have h : compactlySupportedForms.wittenLaplacian o f t hkl α =
         compactlySupportedForms.wittenCodifferential o f t hkl'
           (compactlySupportedForms.wittenExtDerivₗ f t 0 α) :=
       Subtype.ext (by simp [TauCeti.wittenLaplacian_zero_add_one o f t hkl hkl'])
-    rw [wittenLaplacian_zero_add_one o f t hkl hkl', h]
+    rw [wittenLaplacian_zero_add_one o f t hkl, h]
     exact toL2Form_mem_graph_adjointComp_weakWittenExtDeriv o f t hkl' α
   · have h : compactlySupportedForms.wittenLaplacian o f t hkl α =
         compactlySupportedForms.wittenExtDerivₗ f t k
@@ -606,7 +651,7 @@ theorem toL2Form_mem_graph_wittenLaplacian (o : Manifold.Orientation I M (Fin m)
     exact toL2Form_mem_graph_adjointComp_weakWittenCodifferential o f t hkl α
   · have hkl' : k + 1 + 1 + l = m := by omega
     have hkl'' : k + 1 + (l + 1) = m := by omega
-    rw [wittenLaplacian_add_one_add_one o f t hkl hkl', LinearPMap.mem_graph_add_iff]
+    rw [wittenLaplacian_add_one_add_one o f t hkl, LinearPMap.mem_graph_add_iff]
     refine ⟨_, _, toL2Form_mem_graph_adjointComp_weakWittenCodifferential o f t hkl'' α,
       toL2Form_mem_graph_adjointComp_weakWittenExtDeriv o f t hkl' α, ?_⟩
     rw [← map_add]
