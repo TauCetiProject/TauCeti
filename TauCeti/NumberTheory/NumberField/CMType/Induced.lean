@@ -28,8 +28,7 @@ variable {K L : Type*} [Field K] [Field L] [Algebra K L] [Subsingleton (Infinite
 extending the selected base embedding, when the base has only one infinite place. -/
 theorem embedding_induced (Φ : CMType K) {σ : K →+* ℂ} (hσ : σ ∈ Φ) (w : InfinitePlace L) :
     (Φ.induced (algebraMap K L)).embedding w =
-      ((ComplexEmbedding.Extension.equivInfinitePlace
-        (fun h ↦ Φ.ringHom_star_ne_self σ (ComplexEmbedding.isReal_iff.mp h))).symm w).val := by
+      ((ComplexEmbedding.Extension.equivInfinitePlace (Φ.ringHom_star_ne_self σ)).symm w).val := by
   apply ((Φ.induced (algebraMap K L)).embedding_eq_iff).mpr
   constructor
   · rw [mem_induced, ComplexEmbedding.Extension.comp_eq]

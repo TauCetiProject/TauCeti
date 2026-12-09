@@ -39,8 +39,7 @@ theorem finprod_embedding_induced_eq_norm [FiniteDimensional K L] (Φ : CMType K
     (∏ᶠ w ∈ placesOver L v, (Φ.induced (algebraMap K L)).embedding w x) =
       Φ.embedding v (Algebra.norm K x) := by
   let σ := Φ.embedding v
-  have hσ : ¬ ComplexEmbedding.IsReal σ := fun h ↦
-    Φ.ringHom_star_ne_self σ (ComplexEmbedding.isReal_iff.mp h)
+  have hσ : ¬ ComplexEmbedding.IsReal σ := Φ.ringHom_star_ne_self σ
   have hemb (w : placesOver L (InfinitePlace.mk σ)) :
       (Φ.induced (algebraMap K L)).embedding w.val =
         ((ComplexEmbedding.Extension.equivPlacesOver hσ).symm w).val := by
@@ -76,10 +75,8 @@ theorem finprod_embedding_induced_eq_finprod_norm [FiniteDimensional K L] (Φ : 
       have (v : InfinitePlace K) : Finite {w // g w = v} := by
         rw [← Set.coe_ofPred, ← hfib v, ← Φ.mk_embedding v]
         let σ := Φ.embedding v
-        have hσ : ¬ ComplexEmbedding.IsReal σ := fun h ↦
-          Φ.ringHom_star_ne_self σ (ComplexEmbedding.isReal_iff.mp h)
         exact Finite.of_equiv _ ((ComplexEmbedding.Extension.equivAlgHom L σ).symm.trans
-          (ComplexEmbedding.Extension.equivPlacesOver hσ))
+          (ComplexEmbedding.Extension.equivPlacesOver (Φ.ringHom_star_ne_self σ)))
       exact (not_finite_iff_infinite.mpr hL) (Finite.of_equiv _ (Equiv.sigmaFiberEquiv g))
     by_cases hx : x = 1
     · simp [hx]
@@ -100,6 +97,6 @@ theorem finprod_embedding_induced_eq_norm_of_subsingleton [Subsingleton (Infinit
       σ (Algebra.norm K x) := by
   simp_rw [Φ.embedding_induced hσ]
   exact ComplexEmbedding.Extension.prod_equivInfinitePlace_symm_apply
-    (fun h ↦ Φ.ringHom_star_ne_self σ (ComplexEmbedding.isReal_iff.mp h)) x
+    (Φ.ringHom_star_ne_self σ) x
 
 end TauCeti.CMType
