@@ -88,12 +88,11 @@ theorem IsBerge.even_length_of_isCycle (hG : G.IsBerge) {v : V} {c : G.Walk v v}
   have hfive : 5 ≤ c.length := by obtain ⟨k, hk⟩ := ho; omega
   exact (hG _ hfive ho).1 ((Walk.isInduced_toSubgraph.1 hi).cycleGraph_isIndContained hc)
 
-/-- **Parity of paths in a Berge graph.** Two induced paths between distinct nonadjacent
-vertices, with disjoint interiors and no edge between the two interiors, have lengths of the same
-parity. -/
+/-- **Parity of paths in a Berge graph.** Two internally disjoint induced paths between distinct
+nonadjacent vertices, with no edge between the two interiors, have lengths of the same parity. -/
 theorem IsBerge.even_length_iff_of_isInducedPath (hG : G.IsBerge) {u v : V} {p q : G.Walk u v}
     (hp : p.IsInducedPath) (hq : q.IsInducedPath) (huv : u ≠ v) (hadj : ¬G.Adj u v)
-    (hd : Disjoint p.interior q.interior)
+    (hd : p.InternallyDisjoint q)
     (hpq : ∀ y ∈ p.interior, ∀ z ∈ q.interior, ¬G.Adj y z) :
     Even p.length ↔ Even q.length := by
   have hc := hp.isHole_append_reverse hq huv hadj hd hpq
