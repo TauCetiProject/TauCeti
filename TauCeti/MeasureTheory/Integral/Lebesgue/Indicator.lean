@@ -67,10 +67,10 @@ namespace MeasureTheory
 open Set
 
 /-- **The `r`-th power of a step function over disjoint sets.** For finitely many pairwise
-disjoint measurable sets `Aᵢ`, `i ∈ F`, vectors `cᵢ` and `r > 0`, the lower Lebesgue integral of
+disjoint measurable sets `Aᵢ`, `i ∈ F`, values `cᵢ` and `r > 0`, the lower Lebesgue integral of
 `‖∑ i ∈ F, 1_{Aᵢ} cᵢ‖ₑ ^ r` is `∑ i ∈ F, ‖cᵢ‖ₑ ^ r μ(Aᵢ)`. -/
 theorem lintegral_enorm_rpow_sum_indicator_const {α ι E : Type*} [MeasurableSpace α]
-    (μ : Measure α) [NormedAddCommGroup E] {F : Finset ι} {A : ι → Set α}
+    (μ : Measure α) [TopologicalSpace E] [ESeminormedAddCommMonoid E] {F : Finset ι} {A : ι → Set α}
     (hA : ∀ i ∈ F, MeasurableSet (A i)) (hd : (F : Set ι).PairwiseDisjoint A) (c : ι → E)
     {r : ℝ} (hr : 0 < r) :
     ∫⁻ x, ‖∑ i ∈ F, (A i).indicator (fun _ ↦ c i) x‖ₑ ^ r ∂μ = ∑ i ∈ F, ‖c i‖ₑ ^ r * μ (A i) := by

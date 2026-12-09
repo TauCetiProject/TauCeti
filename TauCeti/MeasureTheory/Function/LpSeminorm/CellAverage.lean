@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Average
 import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
 import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Lebesgue.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 
 /-!
@@ -67,31 +68,6 @@ end Set
 namespace TauCeti
 
 variable {α ι X : Type*} [MeasurableSpace α] {μ : Measure α} [Fintype ι] {A : ι → Set α}
-
-omit [MeasurableSpace α] in
-/-- On a point of one of finitely many pairwise disjoint cells, a real power of a sum of
-constant indicators is the sum of the indicators of the powers. -/
-private theorem sum_indicator_const_rpow (hd : Pairwise (Function.onFun Disjoint A))
-    (c : ι → ℝ≥0∞) {r : ℝ} (hr : 0 < r) (s : α) :
-    (∑ i, (A i).indicator (fun _ ↦ c i) s) ^ r = ∑ i, (A i).indicator (fun _ ↦ c i ^ r) s := by
-  by_cases hs : ∃ j, s ∈ A j
-  · obtain ⟨j, hj⟩ := hs
-    have hpd : ((Finset.univ : Finset ι) : Set ι).PairwiseDisjoint A :=
-      fun i _ k _ hik ↦ hd hik
-    rw [Finset.sum_indicator_apply_of_mem hpd (Finset.mem_univ j) hj,
-      Finset.sum_indicator_apply_of_mem hpd (Finset.mem_univ j) hj]
-  · push Not at hs
-    simp only [indicator_of_notMem (hs _), Finset.sum_const_zero, ENNReal.zero_rpow_of_pos hr]
-
-/-- The integral of a real power of a function constant on finitely many pairwise disjoint
-measurable cells and zero off them. -/
-private theorem lintegral_sum_indicator_const_rpow (hA : ∀ i, MeasurableSet (A i))
-    (hd : Pairwise (Function.onFun Disjoint A)) (c : ι → ℝ≥0∞) {r : ℝ} (hr : 0 < r) :
-    ∫⁻ s, (∑ i, (A i).indicator (fun _ ↦ c i) s) ^ r ∂μ = ∑ i, μ (A i) * c i ^ r := by
-  simp_rw [sum_indicator_const_rpow hd c hr]
-  rw [lintegral_finsetSum _ fun i _ ↦ measurable_const.indicator (hA i)]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [lintegral_indicator_const (hA i), mul_comm]
 
 /-- **Averaging over disjoint cells.** For finitely many pairwise disjoint measurable sets `A i`
 and `1 ≤ r`, the sum over the cells of `μ (A i) ‖⨍_{A i} f‖ₑ ^ r` is at most `∫⁻ ‖f‖ₑ ^ r`.
@@ -223,8 +199,8 @@ theorem eLpNorm_sum_indicator_eLpNorm_mul_norm_setAverage_le {p : ℝ≥0∞} [F
       measurable_const.indicator (hA i)).aestronglyMeasurable,
     eLpNorm_eq_lintegral_rpow_eNorm_toReal (f := fun t ↦ w t * ‖v t‖) hp0 hp (hw.mul hv.norm)]
   gcongr
-  simp only [eNorm_eq_self]
-  rw [lintegral_sum_indicator_const_rpow hA hd _ hr0]
+  rw [lintegral_enorm_rpow_sum_indicator_const μ (fun i _ ↦ hA i) (fun i _ k _ hik ↦ hd hik) _ hr0]
+  simp_rw [eNorm_eq_self, mul_comm _ (μ _)]
   refine le_of_eq_of_le (Finset.sum_congr rfl fun i _ ↦ ?_)
     (sum_measure_mul_lintegral_rpow_le hp hA hμA hd hw hv)
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp (hwa i), ← ENNReal.rpow_mul,
