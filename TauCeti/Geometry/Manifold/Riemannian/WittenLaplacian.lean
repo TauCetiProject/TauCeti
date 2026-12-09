@@ -390,6 +390,14 @@ theorem wittenCodifferential_zero (o : Manifold.Orientation I M (Fin m)) (f : C^
   ext β : 2
   simp
 
+/-- The Witten codifferential of compactly supported forms does not depend on the orientation. -/
+@[simp]
+theorem wittenCodifferential_neg_orientation (o : Manifold.Orientation I M (Fin m))
+    (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + 1 + l = m) :
+    wittenCodifferential (-o) f t hkl = wittenCodifferential o f t hkl := by
+  ext β : 2
+  simp
+
 /-- The Witten Laplacian `Δ_t` of compactly supported smooth forms, which does not enlarge
 supports. -/
 def wittenLaplacian (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯) (t : ℝ)
@@ -404,6 +412,21 @@ theorem coe_wittenLaplacian (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮
     (hkl : k + l = m) (α : compactlySupportedForms I M k) :
     (wittenLaplacian o f t hkl α : SmoothForm I M ℝ k) = TauCeti.wittenLaplacian o f t hkl α :=
   (rfl)
+
+/-- At `t = 0` the Witten Laplacian of compactly supported forms is the Hodge Laplacian. -/
+@[simp]
+theorem wittenLaplacian_zero (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯)
+    (hkl : k + l = m) : wittenLaplacian o f 0 hkl = hodgeLaplacian o hkl := by
+  ext α : 2
+  simp
+
+/-- The Witten Laplacian of compactly supported forms does not depend on the orientation. -/
+@[simp]
+theorem wittenLaplacian_neg_orientation (o : Manifold.Orientation I M (Fin m))
+    (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + l = m) :
+    wittenLaplacian (-o) f t hkl = wittenLaplacian o f t hkl := by
+  ext α : 2
+  simp
 
 end compactlySupportedForms
 

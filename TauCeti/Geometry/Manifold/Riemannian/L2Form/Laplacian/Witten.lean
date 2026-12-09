@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.L2Form.Laplacian.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian
 
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.Constructions
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
@@ -199,11 +199,8 @@ theorem weakWittenExtDeriv_zero (o : Manifold.Orientation I M (Fin m)) (f : C^�
 theorem weakWittenExtDeriv_neg_orientation (o : Manifold.Orientation I M (Fin m))
     (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + 1 + l = m) :
     weakWittenExtDeriv (-o) f t hkl = weakWittenExtDeriv o f t hkl := by
-  have h : compactlySupportedForms.wittenCodifferential (-o) f t hkl =
-      compactlySupportedForms.wittenCodifferential o f t hkl := by
-    ext β : 2
-    simp
-  rw [weakWittenExtDeriv_def, h, weakWittenExtDeriv_def]
+  rw [weakWittenExtDeriv_def, compactlySupportedForms.wittenCodifferential_neg_orientation,
+    weakWittenExtDeriv_def]
 
 variable [T2Space M]
 
