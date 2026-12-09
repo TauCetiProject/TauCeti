@@ -12,9 +12,18 @@ public import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 /-!
 # Maximal real and imaginary spectral components
 
-The original maximal spectral domain is exactly the intersection of the
-real and imaginary component domains. Reconstruct the entire partial map
-on this natural sum domain before evaluating its original action.
+For a measurable complex symbol, its maximal spectral domain is the intersection
+of the real and imaginary component domains. Its spectral integral equals the
+real-component integral plus `I` times the imaginary-component integral on this
+full common domain. These identities determine the domain and action when
+separating a complex spectral integral into its real and imaginary components.
+
+## Main results
+
+* `spectralIntegral_domain_re_inf_im`: equality of the maximal component domains.
+* `spectralIntegral_eq_re_add_I_smul_im`: equality of the entire partial maps.
+* `spectralIntegral_apply_re_add_I_smul_im`: the corresponding identity on every
+  vector in the original spectral domain.
 
 ## References
 
@@ -37,27 +46,23 @@ private theorem ofReal_re_add_I_smul_ofReal_im (f : X → ℂ) :
   simpa only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, mul_comm Complex.I] using
     Complex.re_add_im (f t)
 
-/-- Original-domain admission to the real spectral component. -/
+/-- Every vector in the original spectral domain belongs to the real component domain. -/
 theorem mem_spectralIntegral_re_domain (P : ProjValMeasure X H) {f : X → ℂ}
     (hf : Measurable f) (x : H) (hx : x ∈ (P.spectralIntegral f hf).domain) :
     x ∈ (P.spectralIntegral (fun t => ((f t).re : ℂ))
       ((Complex.measurable_re.comp hf).complex_ofReal)).domain := by
-  apply (P.mem_spectralIntegral_domain_iff_memLp
-    ((Complex.measurable_re.comp hf).complex_ofReal) x).2
-  -- Fix the RCLike specialization to ℂ before normalizing the component equations.
-  simpa only [Function.comp_apply, RCLike.re_to_complex, RCLike.ofReal_eq_complex_ofReal] using
-    ((P.mem_spectralIntegral_domain_iff_memLp hf x).1 hx).re.ofReal (K := ℂ)
+  exact P.spectralIntegral_domain_le_of_ae_norm_le hf
+    ((Complex.measurable_re.comp hf).complex_ofReal) (a := 0) (b := 1)
+    (Eventually.of_forall fun t => by simpa using Complex.abs_re_le_norm (f t)) hx
 
-/-- Original-domain admission to the imaginary spectral component. -/
+/-- Every vector in the original spectral domain belongs to the imaginary component domain. -/
 theorem mem_spectralIntegral_im_domain (P : ProjValMeasure X H) {f : X → ℂ}
     (hf : Measurable f) (x : H) (hx : x ∈ (P.spectralIntegral f hf).domain) :
     x ∈ (P.spectralIntegral (fun t => ((f t).im : ℂ))
       ((Complex.measurable_im.comp hf).complex_ofReal)).domain := by
-  apply (P.mem_spectralIntegral_domain_iff_memLp
-    ((Complex.measurable_im.comp hf).complex_ofReal) x).2
-  -- Fix the RCLike specialization to ℂ before normalizing the component equations.
-  simpa only [Function.comp_apply, RCLike.im_to_complex, RCLike.ofReal_eq_complex_ofReal] using
-    ((P.mem_spectralIntegral_domain_iff_memLp hf x).1 hx).im.ofReal (K := ℂ)
+  exact P.spectralIntegral_domain_le_of_ae_norm_le hf
+    ((Complex.measurable_im.comp hf).complex_ofReal) (a := 0) (b := 1)
+    (Eventually.of_forall fun t => by simpa using Complex.abs_im_le_norm (f t)) hx
 
 /-- The original maximal domain equals the intersection of the two component domains. -/
 theorem spectralIntegral_domain_re_inf_im (P : ProjValMeasure X H) {f : X → ℂ}
@@ -85,7 +90,8 @@ theorem spectralIntegral_domain_re_inf_im (P : ProjValMeasure X H) {f : X → �
     · simpa only [Function.comp_apply, RCLike.re_to_complex, RCLike.im_to_complex,
         Complex.ofReal_re] using hslp.re
 
-/-- Reconstruct the entire original partial map on the natural component sum domain. -/
+/-- The spectral integral is its real component plus `I` times its imaginary component,
+on the full common domain of the components. -/
 theorem spectralIntegral_eq_re_add_I_smul_im (P : ProjValMeasure X H) {f : X → ℂ}
     (hf : Measurable f) :
     P.spectralIntegral f hf =
@@ -111,7 +117,9 @@ theorem spectralIntegral_eq_re_add_I_smul_im (P : ProjValMeasure X H) {f : X →
   rw [LinearPMap.add_domain, LinearPMap.smul_domain]
   exact (P.spectralIntegral_domain_re_inf_im hf).symm
 
-/-- Evaluate the reconstructed original action only after component-domain admission. -/
+/-- On every vector in the original spectral domain, the integral is its real-component
+value plus `I` times its imaginary-component value; the vector belongs to both component
+domains. -/
 theorem spectralIntegral_apply_re_add_I_smul_im (P : ProjValMeasure X H) {f : X → ℂ}
     (hf : Measurable f) (x : (P.spectralIntegral f hf).domain) :
     P.spectralIntegral f hf x =
