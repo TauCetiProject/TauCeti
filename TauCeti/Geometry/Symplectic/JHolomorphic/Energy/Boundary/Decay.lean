@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.Isoperimetric
 import TauCeti.Analysis.Calculus.PowerGrowth
-import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.Radial
 import TauCeti.Topology.MetricSpace.Annulus
 

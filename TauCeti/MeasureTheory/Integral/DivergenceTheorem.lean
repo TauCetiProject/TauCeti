@@ -238,10 +238,10 @@ theorem integral_extDeriv_pullback_upperHalfAnnulus {β : V → V [⋀^Fin 1]→
   have hω : ContinuousOn ω S :=
     (hCLM.continuous.comp_continuousOn hDu).clm_apply
       (hβ.continuousOn.comp (hu.continuousOn.mono hSHO) huU)
-  have hdω : ContinuousOn (fun z ↦ extDeriv β (u z) ![Du z 1, Du z I]) S := by
-    refine (((contDiffOn_extDeriv (r := 0) hβ hU (by norm_num)).continuousOn).comp
-      (hu.continuousOn.mono hSHO) huU).eval (continuousOn_pi.2 fun i ↦ ?_)
-    fin_cases i <;> simpa using hDu.clm_apply continuousOn_const
+  have hdω : ContinuousOn (fun z ↦ extDeriv β (u z) ![Du z 1, Du z I]) S :=
+    continuousOn_extDeriv_comp_apply hβ hU (hu.continuousOn.mono hSHO) huU
+      ((hDu.clm_apply continuousOn_const).matrixVecCons
+        ((hDu.clm_apply continuousOn_const).matrixVecCons continuousOn_const))
   -- Away from the diameter, `ω` is the two-sided pullback form.
   have hd (z : ℂ) (h₁ : z₀.im < z.im) (h₂ : a < ‖z - z₀‖) (h₃ : ‖z - z₀‖ < b) :
       DifferentiableAt ℝ ω z ∧ extDeriv ω z ![1, I] = extDeriv β (u z) ![Du z 1, Du z I] := by

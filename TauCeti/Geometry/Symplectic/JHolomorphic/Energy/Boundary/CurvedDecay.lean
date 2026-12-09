@@ -253,11 +253,11 @@ theorem mul_integral_norm_fderivWithin_one_sq_upperHalfAnnulus_le_of_infDist {u 
   have hE : IntegrableOn (fun z ↦ c * ‖Du z 1‖ ^ 2) S :=
     (continuousOn_const.mul ((hDu.clm_apply continuousOn_const).norm.pow 2)).integrableOn_compact
       hSc
-  have hdβ : ContinuousOn (fun z ↦ extDeriv β (u z) ![Du z 1, Du z I]) S := by
-    refine (((contDiffOn_extDeriv (r := 0) hβ hU (by norm_num)).continuousOn).comp
-      (hu.continuousOn.mono fun z (hz : z ∈ S) ↦ ⟨hz.1, hSO hz⟩) huU).eval
-      (continuousOn_pi.2 fun i ↦ ?_)
-    fin_cases i <;> simpa using hDu.clm_apply continuousOn_const
+  have hdβ : ContinuousOn (fun z ↦ extDeriv β (u z) ![Du z 1, Du z I]) S :=
+    continuousOn_extDeriv_comp_apply hβ hU
+      (hu.continuousOn.mono fun z (hz : z ∈ S) ↦ ⟨hz.1, hSO hz⟩) huU
+      ((hDu.clm_apply continuousOn_const).matrixVecCons
+        ((hDu.clm_apply continuousOn_const).matrixVecCons continuousOn_const))
   have hmono := setIntegral_mono_on hE (hdβ.integrableOn_compact hSc) hSc.measurableSet
     fun z hz ↦ by
       rw [hCR z hz]
