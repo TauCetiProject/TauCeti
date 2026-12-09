@@ -59,6 +59,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `morseLatourCell_eq_singleton_of_manifoldMorseIndex_eq_zero`: the Latour cell of a critical
   point of index `0` is a point.
+* `subsingleton_morseLatourCell_of_manifoldMorseIndex_eq_zero`: so it is a subsingleton.
 * `IsMorseSmale.exists_eq_of_mem_morseLatourCellBoundary_of_manifoldMorseIndex_eq_one`: a boundary
   point of an index-one Latour cell stops at the end of a single trajectory.
 * `IsMorseSmale.finite_morseLatourCellBoundary_of_manifoldMorseIndex_eq_one`: the boundary of an
@@ -125,6 +126,14 @@ theorem morseLatourCell_eq_singleton_of_manifoldMorseIndex_eq_zero (hf : IsMorse
     exact (hxne 0 (by
       rw [Fin.castSucc_zero, hx0]
       exact hX.eq_of_mem_stableSet_of_mfderiv_eq_zero hz (h0.1 ▸ h0.2))).elim
+
+/-- **The Latour cell of a critical point of index `0` is a subsingleton**, since it is a single
+point (`morseLatourCell_eq_singleton_of_manifoldMorseIndex_eq_zero`). -/
+theorem subsingleton_morseLatourCell_of_manifoldMorseIndex_eq_zero (hf : IsMorse 𝓘(ℝ, E) f)
+    {z : M} (hz : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f z = 0) (hind : manifoldMorseIndex 𝓘(ℝ, E) f z = 0) :
+    Subsingleton (hX.morseLatourCell c z) := by
+  rw [hX.morseLatourCell_eq_singleton_of_manifoldMorseIndex_eq_zero hf hz hind]
+  infer_instance
 
 /-! ### The path of records along a trajectory -/
 

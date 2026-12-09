@@ -7,10 +7,7 @@ module
 
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.AlgebraicGeometry.FiniteEtale.FiniteNormal
-import TauCeti.AlgebraicGeometry.FiniteEtale.Completion
 import TauCeti.AlgebraicGeometry.FiniteEtale.Lefschetz
-import TauCeti.RingTheory.AdicCompletion.LocalRing
-import TauCeti.RingTheory.AdicCompletion.Principal
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Square
 import TauCeti.RingTheory.RegularLocalRing.Basic
 import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
@@ -32,13 +29,11 @@ over `A` by miracle flatness, and a finite free algebra over a Noetherian local 
 at least two which is unramified away from the closed point is étale by the discriminant criterion
 (`TauCeti.Algebra.etale_of_finiteNormal_of_ringKrullDim_eq_two`).
 
-In dimension `d ≥ 3` the proof is by induction on `d`. Purity is detected on the `𝔪`-adic
-completion `Â` (`TauCeti.IsLocalRing.extends_iff_completion_extends_of_two_le_depth`), which is
-regular of dimension `d`. For `f ∈ 𝔪 \ 𝔪²` the quotient `Â ⧸ (f)` is regular of dimension
-`d - 1 ≥ 2`, so purity holds for it by induction, while `Â` has depth `d ≥ 3` and is complete
-along the regular element `f`. The local Lefschetz extension theorem for such rings
-(`TauCeti.IsLocalRing.purityHolds_of_purityHolds_quotient_of_isAdicComplete`) then gives purity
-for `Â`.
+In dimension `d ≥ 3` the proof is by induction on `d`. For `f ∈ 𝔪 \ 𝔪²` the quotient `A ⧸ (f)`
+is regular of dimension `d - 1 ≥ 2`, so purity holds for it by induction, while `A` has depth
+`d ≥ 3` and `f` is `A`-regular. The local Lefschetz extension theorem
+(`TauCeti.IsLocalRing.purityHolds_of_purityHolds_quotient_span_singleton`) then gives purity for
+`A`.
 
 ## Main results
 
@@ -81,34 +76,26 @@ private lemma purityHolds_of_ringKrullDim_eq_add_three {n : ℕ}
       ringKrullDim B = (n + 2 : ℕ) → PurityHolds B)
     (A : Type u) [CommRing A] [IsRegularLocalRing A] (hA : ringKrullDim A = (n + 3 : ℕ)) :
     PurityHolds A := by
-  have hdepth (B : Type u) [CommRing B] [IsRegularLocalRing B]
-      (hB : ringKrullDim B = (n + 3 : ℕ)) : (n + 3 : ℕ∞) ≤ depth (ModuleCat.of B B) := by
-    have := TauCeti.IsRegularLocalRing.depth_eq_ringKrullDim (R := B)
-    rw [hB] at this
+  have hdepth : (n + 3 : ℕ∞) ≤ depth (ModuleCat.of A A) := by
+    have := TauCeti.IsRegularLocalRing.depth_eq_ringKrullDim (R := A)
+    rw [hA] at this
     exact (WithBot.coe_inj.mp this).ge
-  -- The completion `Â` is regular of the same dimension; cut it by a parameter `f ∈ 𝔪 \ 𝔪²`.
-  let Â := AdicCompletion (maximalIdeal A) A
-  have hÂ : ringKrullDim Â = (n + 3 : ℕ) :=
-    (TauCeti.AdicCompletion.ringKrullDim_eq le_rfl).trans hA
+  -- Cut `A` by a parameter `f ∈ 𝔪 \ 𝔪²`.
   obtain ⟨f, hfm, hf2, -⟩ :=
-    TauCeti.IsLocalRing.exists_mem_maximalIdeal_notMem_sq_notMem_minimalPrimes (R := Â)
-      (by rw [hÂ]; exact_mod_cast n.succ_pos.trans_le (by omega))
+    TauCeti.IsLocalRing.exists_mem_maximalIdeal_notMem_sq_notMem_minimalPrimes (R := A)
+      (by rw [hA]; exact_mod_cast n.succ_pos.trans_le (by omega))
   have := TauCeti.IsRegularLocalRing.quotient_span_singleton hfm hf2
-  have hf : IsSMulRegular Â f := IsSMulRegular.of_ne_zero fun h ↦ hf2 (h ▸ zero_mem _)
-  have : IsAdicComplete (Ideal.span {f}) Â := IsAdicComplete.span_singleton_of_mem hfm
-  -- `Â ⧸ (f)` is regular of dimension `n + 2`, so purity holds for it, hence for `Â`.
-  have hÂf : ringKrullDim (Â ⧸ Ideal.span {f}) = (n + 2 : ℕ) := by
+  have hf : IsSMulRegular A f := IsSMulRegular.of_ne_zero fun h ↦ hf2 (h ▸ zero_mem _)
+  -- `A ⧸ (f)` is regular of dimension `n + 2`, so purity holds for it, hence for `A`.
+  have hAf : ringKrullDim (A ⧸ Ideal.span {f}) = (n + 2 : ℕ) := by
     have := ringKrullDim_quotient_span_singleton_succ_eq_ringKrullDim_of_mem_jacobson hf
-      ((ringJacobson_eq_maximalIdeal Â).ge hfm)
-    rw [hÂ, ← IsRegularLocalRing.spanFinrank_maximalIdeal] at this
+      ((ringJacobson_eq_maximalIdeal A).ge hfm)
+    rw [hA, ← IsRegularLocalRing.spanFinrank_maximalIdeal] at this
     rw [← IsRegularLocalRing.spanFinrank_maximalIdeal]
     norm_cast at this ⊢
     omega
-  have hpure := purityHolds_of_purityHolds_quotient_of_isAdicComplete hf
-    (le_trans (by norm_cast; omega) (hdepth Â hÂ)) (ih _ hÂf)
-  -- Purity for `A` is detected on its completion.
-  exact (purityHolds_iff A).mpr fun V ↦ (extends_iff_completion_extends_of_two_le_depth
-    (le_trans (by norm_cast; omega) (hdepth A hA)) V).mpr ((purityHolds_iff Â).mp hpure _)
+  exact purityHolds_of_purityHolds_quotient_span_singleton hf
+    (le_trans (by norm_cast; omega) hdepth) (ih _ hAf)
 
 /-- **Purity for regular local rings.** If `A` is a regular local ring of dimension at least two,
 every finite étale cover of the punctured spectrum of `A` extends to a finite étale scheme over

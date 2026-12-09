@@ -61,6 +61,10 @@ homology `Hₙ(X, B; k)` generating the local homology at every point outside `B
 * `TauCeti.existsUnique_isFundamentalClassRel`: exactly one class of `Hₙ(X, B; k)` is a fundamental
   class relative to a collared subspace `B` of a compact `T₁` space whose complement is an
   `n`-manifold, when `1` is the only unit of `k`.
+* `TauCeti.HomologicalOrientation.isFundamentalClassRel_cubicalFundamentalClassRel`: the cubical
+  relative fundamental class of an orientation is a fundamental class relative to the boundary.
+* `TauCeti.HomologicalOrientation.cubicalFundamentalClassRel_congr`: it does not depend on the
+  collared map presenting the boundary.
 -/
 
 public section
@@ -423,6 +427,25 @@ theorem singularCubicalHomologyIso_inv_cubicalFundamentalClassRel :
         (o.cubicalFundamentalClassRel hn hι hιf hf) =
       (TopPair.uliftIntSingularHomologyIso _ n).hom (o.fundamentalClassRel hn hι hιf hf) := by
   rw [cubicalFundamentalClassRel, Iso.hom_inv_id_apply]
+
+/-- The cubical relative fundamental class does not depend on the collared map `f` presenting the
+boundary `∂X = X ∖ ι(M)`, only on the boundary itself. -/
+theorem cubicalFundamentalClassRel_congr {N' : Type*} [TopologicalSpace N'] {f' : N' → X}
+    (hιf' : range ι = (range f')ᶜ) (hf' : IsCollared f') :
+    o.cubicalFundamentalClassRel hn hι hιf' hf' = o.cubicalFundamentalClassRel hn hι hιf hf := by
+  rw [cubicalFundamentalClassRel, cubicalFundamentalClassRel,
+    o.fundamentalClassRel_congr hn hι hιf hf hιf' hf']
+
+/-- **The cubical relative fundamental class is a fundamental class relative to the boundary**: its
+image generates the integral local homology at every interior point, since the relative
+fundamental class restricts to a local orientation there. -/
+theorem isFundamentalClassRel_cubicalFundamentalClassRel :
+    IsFundamentalClassRel (o.cubicalFundamentalClassRel hn hι hιf hf) :=
+  (isFundamentalClassRel_compl_range_iff _).2 fun q ↦ by
+    rw [singularCubicalHomologyIso_inv_cubicalFundamentalClassRel]
+    exact (o.isLocalOrientation_localHomologyRestriction_fundamentalClassRel hn hι hιf hf
+      (mem_range_self q)).span_localHomologyRestriction_uliftIntSingularHomologyIso_hom_eq_top
+        (mem_range_self q)
 
 /-- Reversing the orientation negates the cubical relative fundamental class. -/
 @[simp]
