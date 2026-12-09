@@ -314,4 +314,41 @@ theorem absNorm_mul_relIndexLattice_le {w : HeightOneSpectrum (𝓞 E)}
   rw [← hHrel, ← hKrel, ← h_tower]
   exact Nat.mul_le_mul_right _ h_card
 
+/-! ### The index at integral points
+
+The lattice index is unchanged by multiplication with integral points on
+either side, and it equals `1` at integral points. These are the index forms
+of the invariance of the multiplier under the standard level in ShortProof's
+`New.SiegelWeil.finMultiplier_mul_mul_of_mem_stdLevel` and of the value at
+integral points in `New.SiegelWeil.vacuumCoeff_eq_one_of_mem`, from
+`src/Lib/SiegelWeil/UnramifiedSeries/VacuumCoefficients.lean` of the same
+source as the attribution above. -/
+
+/-- The lattice index of an integral finite point is `1`: its preimage of the
+standard lattice is the lattice itself. -/
+@[simp]
+theorem relIndexLattice_eq_one_of_mem_integralAdelicUnitaryGroup
+    {g : finiteAdelicUnitaryGroup E ι} (hg : g ∈ integralAdelicUnitaryGroup E ι) :
+    relIndexLattice g = 1 :=
+  relIndexLattice_eq_one_iff.2 hg
+
+/-- The lattice index is positive: it is a finite index, hence nonzero
+(`relIndexLattice_ne_zero`). -/
+theorem relIndexLattice_pos (g : finiteAdelicUnitaryGroup E ι) :
+    0 < relIndexLattice g :=
+  Nat.pos_of_ne_zero (relIndexLattice_ne_zero g)
+
+/-- Multiplication by an integral finite point on either side does not change
+the lattice index: for `k, k' ∈ K₀` and any `g ∈ G_f`,
+`[L : L ∩ (kgk')⁻¹L] = [L : L ∩ g⁻¹L]`. -/
+theorem relIndexLattice_mul_mul_of_mem_integralAdelicUnitaryGroup
+    {k k' : finiteAdelicUnitaryGroup E ι} (hk : k ∈ integralAdelicUnitaryGroup E ι)
+    (hk' : k' ∈ integralAdelicUnitaryGroup E ι) (g : finiteAdelicUnitaryGroup E ι) :
+    relIndexLattice (k * g * k') = relIndexLattice g := by
+  have h1 : relIndexLattice (k * g * k') = relIndexLattice (g * k') := by
+    rw [mul_assoc]
+    exact relIndexLattice_mul_left_of_mem hk (g * k')
+  rw [h1]
+  exact relIndexLattice_mul_right_of_mem hk' g
+
 end TauCeti.finiteAdelicUnitaryGroup
