@@ -6,18 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
-public import Mathlib.Analysis.Matrix.Normed
 public import TauCeti.Geometry.Neuromanifold.MLP.Linear
+public import TauCeti.Geometry.Neuromanifold.MLP.Lipschitz
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Normed
-import TauCeti.Analysis.Normed.Lp.PiLp.Lipschitz
-import TauCeti.Data.Fin.Basic
-import TauCeti.Topology.EMetricSpace.Lipschitz
+import TauCeti.Geometry.Neuromanifold.Activation.Lipschitz
 
 /-!
 # The product bound on the Lipschitz constant of a multilayer perceptron
 
-Let `A : MLPSpec ℝ L` be a multilayer perceptron whose hidden activations `σ_j` are
+Let `A : MLPSpec 𝕜 L` be a multilayer perceptron whose hidden activations `σ_j` are
 `K_j`-Lipschitz, with parameters `θ` made of weight matrices `W_i` and biases `b_i`. Each layer
 `h ↦ σ (W_i h + b_i)` is the coordinatewise activation after an affine map, so it is Lipschitz
 with constant the operator norm of `W_i` times the Lipschitz constant of its activation, which is
@@ -25,14 +23,15 @@ with constant the operator norm of `W_i` times the Lipschitz constant of its act
 Composing the layers, the realization `A.realize θ` is Lipschitz with constant
 `∏ i, ‖W_i‖ * ∏ j, K_j`, whatever the biases. This holds in two norms:
 
-* between Euclidean spaces, with the `ℓ²` operator norms `‖W_i‖₂`
+* between Euclidean spaces over `ℝ` or `ℂ`, with the `ℓ²` operator norms `‖W_i‖₂`
   (`TauCeti.Neuromanifold.MLPSpec.lipschitzWith_toLp_realize_prod`);
 * between function types with their sup norms, with the `ℓ∞` operator norms
-  `‖W_i‖_∞ = max_p ∑_q |W_i p q|` (`TauCeti.Neuromanifold.MLPSpec.lipschitzWith_realize_prod`).
+  `‖W_i‖_∞ = sup_p ∑_q ‖W_i p q‖`, the supremum of the row sums, which is `0` for a matrix with no
+  rows (`TauCeti.Neuromanifold.MLPSpec.lipschitzWith_realize_prod`).
 
 Both are instances of `TauCeti.Neuromanifold.MLPSpec.lipschitzWith_realize_of_layer`, which
-multiplies Lipschitz constants of the individual layers, measured in any metrics on the layer
-spaces.
+multiplies Lipschitz constants of the individual layers. There an extended pseudometric is chosen
+once for each width and transported along an equivalence with the coordinate space of that width.
 
 The product is not the least constant in general. For identity activations the realization is
 affine, with linear part the weight product `W_L ⋯ W_1`, and its least Lipschitz constant is the
@@ -58,67 +57,26 @@ namespace TauCeti.Neuromanifold.MLPSpec
 
 variable {L : ℕ}
 
-section Layers
-
-variable {K : Type*} [NonUnitalNonAssocSemiring K]
-
-/-- **Lipschitz bound by layers, for prefixes.** Let `e d` identify `Fin d → K` with a space
-`E d` carrying an extended pseudometric. If the layer `h ↦ σᵢ (Wᵢ h + bᵢ)` of `A` with parameters
-at `i` is `C i`-Lipschitz for these metrics, then the prefix of `A` at layer `i` is Lipschitz with
-constant the partial product `C 0 * ⋯ * C (i - 1)`. -/
-theorem lipschitzWith_evalPrefix_of_layer {E : ℕ → Type*} [∀ d, PseudoEMetricSpace (E d)]
-    (e : ∀ d, (Fin d → K) ≃ E d) (A : MLPSpec K L) (θ : A.Parameters) {C : Fin L → ℝ≥0}
-    (hC : ∀ i, LipschitzWith (C i) fun y : E (A.width i.castSucc) ↦
-      e (A.width i.succ) fun j ↦
-        A.layerActivation i (((θ i).1 *ᵥ (e (A.width i.castSucc)).symm y) j + (θ i).2 j))
-    (i : Fin (L + 1)) :
-    LipschitzWith (Fin.partialProd C i) fun x : E (A.width 0) ↦
-      e (A.width i) (A.evalPrefix θ ((e (A.width 0)).symm x) i) := by
-  induction i using Fin.induction with
-  | zero =>
-    simp only [Fin.partialProd_zero, evalPrefix_zero, Equiv.apply_symm_apply]
-    exact LipschitzWith.id
-  | succ i ih =>
-    rw [Fin.partialProd_succ, mul_comm]
-    simpa [Function.comp_def] using (hC i).comp ih
-
-/-- **Lipschitz bound by layers.** Let `e d` identify `Fin d → K` with a space `E d` carrying an
-extended pseudometric. If the layer `h ↦ σᵢ (Wᵢ h + bᵢ)` of `A` with parameters at `i` is
-`C i`-Lipschitz for these metrics, then the realization of `A` is `∏ i, C i`-Lipschitz. -/
-theorem lipschitzWith_realize_of_layer {E : ℕ → Type*} [∀ d, PseudoEMetricSpace (E d)]
-    (e : ∀ d, (Fin d → K) ≃ E d) (A : MLPSpec K L) (θ : A.Parameters) {C : Fin L → ℝ≥0}
-    (hC : ∀ i, LipschitzWith (C i) fun y : E (A.width i.castSucc) ↦
-      e (A.width i.succ) fun j ↦
-        A.layerActivation i (((θ i).1 *ᵥ (e (A.width i.castSucc)).symm y) j + (θ i).2 j)) :
-    LipschitzWith (∏ i, C i) fun x : E (A.width 0) ↦
-      e (A.width (Fin.last L)) (A.realize θ ((e (A.width 0)).symm x)) := by
-  simpa only [← Fin.partialProd_last, realize_def] using
-    lipschitzWith_evalPrefix_of_layer e A θ hC (Fin.last L)
-
-end Layers
-
 section Activation
 
-/-- The Lipschitz constant of the activation of the layer with parameters at `i`: the constant
-`K` of the hidden activation, and `1` for the output layer, which applies the identity. -/
-private def layerConst (K : Fin (L - 1) → ℝ≥0) (i : Fin L) : ℝ≥0 :=
-  if h : i.val + 1 < L then K ⟨i.val, by omega⟩ else 1
-
-private theorem lipschitzWith_layerActivation {A : MLPSpec ℝ L} {K : Fin (L - 1) → ℝ≥0}
-    (hK : ∀ j, LipschitzWith (K j) (A.activation j)) (i : Fin L) :
-    LipschitzWith (layerConst K i) (A.layerActivation i) := by
-  by_cases h : i.val + 1 < L
-  · rw [A.layerActivation_of_lt i h]
-    simpa [layerConst, h] using hK _
-  · rw [A.layerActivation_of_val_add_one_eq i (by omega)]
-    simpa [layerConst, h] using LipschitzWith.id
-
-private theorem prod_layerConst (K : Fin (L - 1) → ℝ≥0) : ∏ i, layerConst K i = ∏ j, K j := by
+/-- If every hidden activation of `A` is `K j`-Lipschitz, the activation of layer `i` is
+`C i`-Lipschitz for constants with `∏ i, C i = ∏ j, K j`: `C` extends `K` by `1` for the output
+layer, which applies the identity. -/
+private theorem exists_lipschitzWith_layerActivation {𝕜 : Type*} [PseudoEMetricSpace 𝕜]
+    {A : MLPSpec 𝕜 L} {K : Fin (L - 1) → ℝ≥0} (hK : ∀ j, LipschitzWith (K j) (A.activation j)) :
+    ∃ C : Fin L → ℝ≥0, (∀ i, LipschitzWith (C i) (A.layerActivation i)) ∧
+      ∏ i, C i = ∏ j, K j := by
   cases L with
-  | zero => simp
+  | zero => exact ⟨Fin.elim0, fun i ↦ i.elim0, by simp⟩
   | succ L =>
-    rw [Fin.prod_univ_castSucc]
-    simp [layerConst]
+    refine ⟨Fin.snoc K 1, fun i ↦ ?_, (Fin.prod_snoc _ _).trans (mul_one _)⟩
+    induction i using Fin.lastCases with
+    | last =>
+      rw [Fin.snoc_last, layerActivation_last]
+      exact LipschitzWith.id
+    | cast j =>
+      rw [Fin.snoc_castSucc, layerActivation_castSucc]
+      exact hK j
 
 end Activation
 
@@ -126,45 +84,39 @@ section L2
 
 open scoped Matrix.Norms.L2Operator
 
+variable {𝕜 : Type*} [RCLike 𝕜]
+
 /-- **Product bound in `ℓ²`.** If every hidden activation `σ_j` of `A` is `K j`-Lipschitz, then
 the realization of `A` between Euclidean spaces is Lipschitz with constant the product of the
 `ℓ²` operator norms of the weight matrices times `∏ j, K j`. The constant does not depend on the
 biases. -/
-theorem lipschitzWith_toLp_realize_prod (A : MLPSpec ℝ L) (θ : A.Parameters)
+theorem lipschitzWith_toLp_realize_prod (A : MLPSpec 𝕜 L) (θ : A.Parameters)
     {K : Fin (L - 1) → ℝ≥0} (hK : ∀ j, LipschitzWith (K j) (A.activation j)) :
     LipschitzWith ((∏ i, ‖(θ i).1‖₊) * ∏ j, K j)
-      fun x : EuclideanSpace ℝ (Fin (A.width 0)) ↦ WithLp.toLp 2 (A.realize θ (WithLp.ofLp x)) := by
-  have hlayer (i : Fin L) : LipschitzWith (‖(θ i).1‖₊ * layerConst K i)
-      fun y : EuclideanSpace ℝ (Fin (A.width i.castSucc)) ↦ WithLp.toLp 2 fun j ↦
-        A.layerActivation i (((θ i).1 *ᵥ WithLp.ofLp y) j + (θ i).2 j) := by
-    have hσ : LipschitzWith (layerConst K i)
-        (WithLp.map 2 (Pi.map fun _ ↦ A.layerActivation i) :
-          EuclideanSpace ℝ (Fin (A.width i.succ)) → EuclideanSpace ℝ (Fin (A.width i.succ))) :=
-      LipschitzWith.withLpPiMap fun _ ↦ lipschitzWith_layerActivation hK i
+      fun x : EuclideanSpace 𝕜 (Fin (A.width 0)) ↦ WithLp.toLp 2 (A.realize θ (WithLp.ofLp x)) := by
+  obtain ⟨C, hC, hprod⟩ := exists_lipschitzWith_layerActivation hK
+  have hlayer (i : Fin L) : LipschitzWith (‖(θ i).1‖₊ * C i)
+      fun y : EuclideanSpace 𝕜 (Fin (A.width i.castSucc)) ↦ WithLp.toLp 2
+        ((Neuromanifold.activation (A.layerActivation i) () ∘ dense (θ i)) (WithLp.ofLp y)) := by
     rw [mul_comm]
-    convert hσ.comp (lipschitzWith_l2_opNNNorm_mulVec_add (θ i).1 (θ i).2) using 1
-    ext y j
-    simp [Pi.map_apply]
-  rw [← prod_layerConst, ← Finset.prod_mul_distrib]
-  simpa using lipschitzWith_realize_of_layer (E := fun d ↦ EuclideanSpace ℝ (Fin d))
-    (fun d ↦ (WithLp.equiv 2 (Fin d → ℝ)).symm) A θ hlayer
+    convert (lipschitzWith_withLpMap_activation (ι := Fin (A.width i.succ)) (p := ()) (q := 2)
+      (hC i)).comp (lipschitzWith_l2_opNNNorm_mulVec_add (θ i).1 (θ i).2) using 1
+    funext y
+    simp only [Function.comp_apply, WithLp.map, dense_apply]
+  rw [← hprod, ← Finset.prod_mul_distrib]
+  simpa using lipschitzWith_realize_of_layer (E := fun d ↦ EuclideanSpace 𝕜 (Fin d))
+    (fun d ↦ (WithLp.equiv 2 (Fin d → 𝕜)).symm) A θ hlayer
 
 /-- **Least constant for identity activations, in `ℓ²`.** If every hidden activation of `A` is
 the identity, then the realization of `A` between Euclidean spaces is `K`-Lipschitz exactly when
 the `ℓ²` operator norm of the weight product `W_L ⋯ W_1` is at most `K`. -/
-theorem lipschitzWith_toLp_realize_iff_of_activation_eq_id (A : MLPSpec ℝ L)
+theorem lipschitzWith_toLp_realize_iff_of_activation_eq_id (A : MLPSpec 𝕜 L)
     (h : ∀ j, A.activation j = id) (θ : A.Parameters) {K : ℝ≥0} :
     LipschitzWith K
-        (fun x : EuclideanSpace ℝ (Fin (A.width 0)) ↦ WithLp.toLp 2 (A.realize θ (WithLp.ofLp x))) ↔
+        (fun x : EuclideanSpace 𝕜 (Fin (A.width 0)) ↦ WithLp.toLp 2 (A.realize θ (WithLp.ofLp x))) ↔
       ‖A.weightProduct (fun i ↦ (θ i).1) (Fin.last L)‖₊ ≤ K := by
-  have hf : (fun x : EuclideanSpace ℝ (Fin (A.width 0)) ↦
-      WithLp.toLp 2 (A.realize θ (WithLp.ofLp x))) = fun x ↦
-      WithLp.toLp 2 (A.weightProduct (fun i ↦ (θ i).1) (Fin.last L) *ᵥ WithLp.ofLp x +
-        A.realize θ 0) := by
-    funext x
-    rw [realize_def, realize_def]
-    exact congrArg _ (A.evalPrefix_eq_mulVec_add_of_activation_eq_id h θ _ (Fin.last L))
-  rw [hf]
+  rw [funext fun x ↦ congrArg (WithLp.toLp 2)
+    (A.realize_eq_mulVec_add_of_activation_eq_id h θ (WithLp.ofLp x))]
   exact (l2_opNNNorm_le_iff_lipschitzWith_mulVec_add _ _).symm
 
 end L2
@@ -175,34 +127,33 @@ open scoped Matrix.Norms.Operator
 
 /-- **Product bound in `ℓ∞`.** If every hidden activation `σ_j` of `A` is `K j`-Lipschitz, then
 the realization of `A`, between function types with their sup norms, is Lipschitz with constant
-the product of the `ℓ∞` operator norms `max_p ∑_q |W p q|` of the weight matrices times
-`∏ j, K j`. The constant does not depend on the biases. -/
-theorem lipschitzWith_realize_prod (A : MLPSpec ℝ L) (θ : A.Parameters)
-    {K : Fin (L - 1) → ℝ≥0} (hK : ∀ j, LipschitzWith (K j) (A.activation j)) :
+the product of the `ℓ∞` operator norms of the weight matrices times `∏ j, K j`. The `ℓ∞` operator
+norm of `W` is the supremum `sup_p ∑_q ‖W p q‖` of its row sums, which is `0` when `W` has no
+rows. The constant does not depend on the biases. -/
+theorem lipschitzWith_realize_prod {𝕜 : Type*} [NonUnitalSeminormedRing 𝕜] (A : MLPSpec 𝕜 L)
+    (θ : A.Parameters) {K : Fin (L - 1) → ℝ≥0} (hK : ∀ j, LipschitzWith (K j) (A.activation j)) :
     LipschitzWith ((∏ i, ‖(θ i).1‖₊) * ∏ j, K j) (A.realize θ) := by
-  have hlayer (i : Fin L) : LipschitzWith (‖(θ i).1‖₊ * layerConst K i)
-      fun y : Fin (A.width i.castSucc) → ℝ ↦ fun j ↦
-        A.layerActivation i (((θ i).1 *ᵥ y) j + (θ i).2 j) := by
-    rw [mul_comm]
-    exact (LipschitzWith.piMap fun _ ↦ lipschitzWith_layerActivation hK i).comp
+  obtain ⟨C, hC, hprod⟩ := exists_lipschitzWith_layerActivation hK
+  have hlayer (i : Fin L) : LipschitzWith (‖(θ i).1‖₊ * C i)
+      (Neuromanifold.activation (A.layerActivation i) () ∘ dense (θ i)) := by
+    rw [mul_comm, show dense (θ i) = fun y ↦ (θ i).1 *ᵥ y + (θ i).2 from funext (dense_apply _)]
+    exact (lipschitzWith_activation (hC i)).comp
       (lipschitzWith_linfty_opNNNorm_mulVec_add (θ i).1 (θ i).2)
-  rw [← prod_layerConst, ← Finset.prod_mul_distrib]
-  exact lipschitzWith_realize_of_layer (E := fun d ↦ Fin d → ℝ)
-    (fun d ↦ Equiv.refl (Fin d → ℝ)) A θ hlayer
+  rw [← hprod, ← Finset.prod_mul_distrib]
+  simpa only [Equiv.refl_symm, Equiv.refl_apply] using
+    lipschitzWith_realize_of_layer (E := fun d ↦ Fin d → 𝕜) (fun d ↦ Equiv.refl (Fin d → 𝕜)) A θ
+      (C := fun i ↦ ‖(θ i).1‖₊ * C i)
+      (by simpa only [Equiv.refl_symm, Equiv.refl_apply] using hlayer)
 
 /-- **Least constant for identity activations, in `ℓ∞`.** If every hidden activation of `A` is
 the identity, then the realization of `A`, between function types with their sup norms, is
 `K`-Lipschitz exactly when the `ℓ∞` operator norm of the weight product `W_L ⋯ W_1` is at most
 `K`. -/
-theorem lipschitzWith_realize_iff_of_activation_eq_id (A : MLPSpec ℝ L)
-    (h : ∀ j, A.activation j = id) (θ : A.Parameters) {K : ℝ≥0} :
+theorem lipschitzWith_realize_iff_of_activation_eq_id {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAlgebra ℝ 𝕜] (A : MLPSpec 𝕜 L) (h : ∀ j, A.activation j = id) (θ : A.Parameters)
+    {K : ℝ≥0} :
     LipschitzWith K (A.realize θ) ↔ ‖A.weightProduct (fun i ↦ (θ i).1) (Fin.last L)‖₊ ≤ K := by
-  have hf : A.realize θ =
-      fun x ↦ A.weightProduct (fun i ↦ (θ i).1) (Fin.last L) *ᵥ x + A.realize θ 0 := by
-    funext x
-    rw [realize_def, realize_def]
-    exact A.evalPrefix_eq_mulVec_add_of_activation_eq_id h θ _ (Fin.last L)
-  rw [hf]
+  rw [funext (A.realize_eq_mulVec_add_of_activation_eq_id h θ)]
   exact (linfty_opNNNorm_le_iff_lipschitzWith_mulVec_add _ _).symm
 
 end Linfty
@@ -216,11 +167,12 @@ section L2
 open scoped Matrix.Norms.L2Operator
 
 /-- In depth one the product constant `‖W₁‖₂` is the least Lipschitz constant. -/
-example (A : MLPSpec ℝ 1) (θ : A.Parameters) (K : ℝ≥0) :
-    LipschitzWith K (fun x : EuclideanSpace ℝ (Fin (A.width 0)) ↦
+example {𝕜 : Type*} [RCLike 𝕜] (A : MLPSpec 𝕜 1) (θ : A.Parameters) (K : ℝ≥0) :
+    LipschitzWith K (fun x : EuclideanSpace 𝕜 (Fin (A.width 0)) ↦
       WithLp.toLp 2 (A.realize θ (WithLp.ofLp x))) ↔ ∏ i, ‖(θ i).1‖₊ ≤ K := by
-  simp only [realize_depth_one, Fin.prod_univ_one]
-  exact (l2_opNNNorm_le_iff_lipschitzWith_mulVec_add _ _).symm
+  rw [lipschitzWith_toLp_realize_iff_of_activation_eq_id A (fun j ↦ j.elim0),
+    show Fin.last 1 = (0 : Fin 1).succ from rfl, weightProduct_succ]
+  simp
 
 /-- In depth two with identity activation, the least Lipschitz constant is `‖W₂ W₁‖₂`. For
 `W₂ = W₁ᵀ = Wᵀ` it is `‖Wᵀ W‖₂ = ‖Wᵀ‖₂ ‖W‖₂`, the product constant. -/
