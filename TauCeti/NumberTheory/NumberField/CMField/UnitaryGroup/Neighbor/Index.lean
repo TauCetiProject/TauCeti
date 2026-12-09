@@ -326,7 +326,6 @@ source as the attribution above. -/
 
 /-- The lattice index of an integral finite point is `1`: its preimage of the
 standard lattice is the lattice itself. -/
-@[simp]
 theorem relIndexLattice_eq_one_of_mem_integralAdelicUnitaryGroup
     {g : finiteAdelicUnitaryGroup E ι} (hg : g ∈ integralAdelicUnitaryGroup E ι) :
     relIndexLattice g = 1 :=

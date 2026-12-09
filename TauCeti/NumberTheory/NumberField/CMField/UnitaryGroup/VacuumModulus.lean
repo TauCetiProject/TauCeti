@@ -83,7 +83,6 @@ theorem vacuumCoeffNorm_zero (g : finiteAdelicUnitaryGroup E ι) :
   simp [vacuumCoeffNorm]
 
 /-- The modulus of the vacuum coefficient of the identity is `1`. -/
-@[simp]
 theorem vacuumCoeffNorm_one (M : ℕ) :
     vacuumCoeffNorm M (1 : finiteAdelicUnitaryGroup E ι) = 1 := by
   simp [vacuumCoeffNorm]
