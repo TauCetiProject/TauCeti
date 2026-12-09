@@ -151,7 +151,7 @@ theorem IsCompletelyMonotoneSeq.sum_rieszFunctional_bernsteinPolynomial_mul_div_
     (sub_nonneg.mpr (Nat.choose_div_choose_le_div_pow (hjn hj) k)), ?_⟩
   rw [← sum_rieszFunctional_bernsteinPolynomial m n, sum_mul]
   exact sum_le_sum fun j hj => mul_le_mul_of_nonneg_left
-    (Nat.div_pow_sub_choose_div_choose_le (hjn hj) hkn)
+    (Nat.div_pow_sub_choose_div_choose_le (hjn hj) k)
     (h.rieszFunctional_bernsteinPolynomial_nonneg n j)
 
 /-- The easy half of Hausdorff's theorem: a sequence represented by a measure carried by
@@ -166,48 +166,55 @@ theorem Represents.isCompletelyMonotoneSeq {μ : Measure ℝ} (h : Represents μ
 
 /-- The image in `ℝ` of a finite measure on a compact set `s` represents its moment
 sequence `k ↦ ∫ y ^ k dν`. -/
-theorem represents_map_subtype_val {s : Set ℝ} [CompactSpace s] (ν : Measure s)
+theorem represents_map_subtypeVal {s : Set ℝ} [CompactSpace s] (ν : Measure s)
     [IsFiniteMeasure ν] : Represents (ν.map Subtype.val) fun k => ∫ y, (y : ℝ) ^ k ∂ν :=
   represents_iff.mpr fun k => by
     have hf : Continuous fun x : ℝ => x ^ k := continuous_pow k
     refine ⟨(integrable_map_measure hf.aestronglyMeasurable
       measurable_subtypeVal.aemeasurable).mpr ?_,
       integral_map measurable_subtypeVal.aemeasurable hf.aestronglyMeasurable⟩
-    exact (BoundedContinuousFunction.mkOfCompact
-      ⟨fun y : s => (y : ℝ) ^ k, by fun_prop⟩).integrable ν
+    exact ((BoundedContinuousFunction.mkOfCompact
+      ⟨fun y : s => (y : ℝ) ^ k, by fun_prop⟩).integrable ν).congr
+        (ae_of_all _ fun y => BoundedContinuousFunction.mkOfCompact_apply _ y)
 
 /-- The atomic measure `∑_{j ≤ n} (L_m (bernsteinPolynomial ℝ n j) / m 0) δ_{j / n}` on
 `[0, 1]`. -/
-private noncomputable def bernsteinMeasure (m : ℕ → ℝ) (n : ℕ) : Measure (Set.Icc (0 : ℝ) 1) :=
+private noncomputable def bernsteinAtoms (m : ℕ → ℝ) (n : ℕ) : Measure (Set.Icc (0 : ℝ) 1) :=
   ∑ j ∈ range (n + 1), ENNReal.ofReal (rieszFunctional m (bernsteinPolynomial ℝ n j) / m 0) •
     Measure.dirac (Set.projIcc 0 1 zero_le_one ((j : ℝ) / n))
 
-private theorem integral_bernsteinMeasure (h : IsCompletelyMonotoneSeq m) (n : ℕ)
+/-- For a completely monotone `m`, integration against `bernsteinAtoms m n` is the weighted sum
+over the atoms `j / n`. -/
+private theorem integral_bernsteinAtoms (h : IsCompletelyMonotoneSeq m) (n : ℕ)
     (f : Set.Icc (0 : ℝ) 1 → ℝ) :
-    ∫ y, f y ∂bernsteinMeasure m n = ∑ j ∈ range (n + 1),
+    ∫ y, f y ∂bernsteinAtoms m n = ∑ j ∈ range (n + 1),
       rieszFunctional m (bernsteinPolynomial ℝ n j) / m 0 *
         f (Set.projIcc 0 1 zero_le_one ((j : ℝ) / n)) := by
-  rw [bernsteinMeasure, integral_finsetSum_measure fun j _ =>
+  rw [bernsteinAtoms, integral_finsetSum_measure fun j _ =>
     (integrable_dirac eNorm_lt_top).smul_measure ENNReal.ofReal_ne_top]
   refine sum_congr rfl fun j _ => ?_
   rw [integral_smul_measure, integral_dirac, smul_eq_mul, ENNReal.toReal_ofReal
     (div_nonneg (h.rieszFunctional_bernsteinPolynomial_nonneg n j) (h.nonneg 0))]
 
-private theorem isProbabilityMeasure_bernsteinMeasure (h : IsCompletelyMonotoneSeq m)
-    (h0 : 0 < m 0) (n : ℕ) : IsProbabilityMeasure (bernsteinMeasure m n) := by
+/-- For a completely monotone `m` with `m 0 > 0`, `bernsteinAtoms m n` is a probability
+measure. -/
+private theorem isProbabilityMeasure_bernsteinAtoms (h : IsCompletelyMonotoneSeq m)
+    (h0 : 0 < m 0) (n : ℕ) : IsProbabilityMeasure (bernsteinAtoms m n) := by
   constructor
-  simp only [bernsteinMeasure, FunLike.coe_sum, Finset.sum_apply, smul_apply, measure_univ,
+  simp only [bernsteinAtoms, FunLike.coe_sum, Finset.sum_apply, smul_apply, measure_univ,
     smul_eq_mul, mul_one]
   rw [← ENNReal.ofReal_sum_of_nonneg fun j _ =>
       div_nonneg (h.rieszFunctional_bernsteinPolynomial_nonneg n j) h0.le,
     ← sum_div, sum_rieszFunctional_bernsteinPolynomial, div_self h0.ne', ENNReal.ofReal_one]
 
-private theorem tendsto_integral_pow_bernsteinMeasure (h : IsCompletelyMonotoneSeq m)
-    (k : ℕ) : Tendsto (fun n => ∫ y, (y : ℝ) ^ k ∂bernsteinMeasure m n) atTop
+/-- For a completely monotone `m`, the `k`-th moments of `bernsteinAtoms m n` tend to
+`m k / m 0`. -/
+private theorem tendsto_integral_pow_bernsteinAtoms (h : IsCompletelyMonotoneSeq m)
+    (k : ℕ) : Tendsto (fun n => ∫ y, (y : ℝ) ^ k ∂bernsteinAtoms m n) atTop
       (𝓝 (m k / m 0)) := by
-  have hint (n : ℕ) : ∫ y, (y : ℝ) ^ k ∂bernsteinMeasure m n = (∑ j ∈ range (n + 1),
+  have hint (n : ℕ) : ∫ y, (y : ℝ) ^ k ∂bernsteinAtoms m n = (∑ j ∈ range (n + 1),
       rieszFunctional m (bernsteinPolynomial ℝ n j) * ((j : ℝ) / n) ^ k) / m 0 := by
-    rw [integral_bernsteinMeasure h n, sum_div]
+    rw [integral_bernsteinAtoms h n, sum_div]
     refine sum_congr rfl fun j hj => ?_
     rw [Set.projIcc_of_mem _ ⟨div_nonneg j.cast_nonneg n.cast_nonneg, div_le_one_of_le₀
       (by exact_mod_cast Nat.lt_succ_iff.mp (mem_range.mp hj)) n.cast_nonneg⟩, div_mul_eq_mul_div]
@@ -227,12 +234,13 @@ private theorem IsCompletelyMonotoneSeq.exists_probabilityMeasure (h : IsComplet
     (h0 : 0 < m 0) : ∃ ν : ProbabilityMeasure (Set.Icc (0 : ℝ) 1),
       ∀ k, ∫ y, (y : ℝ) ^ k ∂(ν : Measure (Set.Icc (0 : ℝ) 1)) = m k / m 0 := by
   let ρ : ℕ → ProbabilityMeasure (Set.Icc (0 : ℝ) 1) := fun n =>
-    ⟨bernsteinMeasure m n, isProbabilityMeasure_bernsteinMeasure h h0 n⟩
+    ⟨bernsteinAtoms m n, isProbabilityMeasure_bernsteinAtoms h h0 n⟩
   obtain ⟨ν, φ, hφ, hlim⟩ := CompactSpace.tendsto_subseq ρ
-  refine ⟨ν, fun k => tendsto_nhds_unique ?_
-    ((tendsto_integral_pow_bernsteinMeasure h k).comp hφ.tendsto_atTop)⟩
-  exact ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.mp hlim
+  refine ⟨ν, fun k => ?_⟩
+  have h₁ := ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.mp hlim
     (BoundedContinuousFunction.mkOfCompact ⟨fun y => (y : ℝ) ^ k, by fun_prop⟩)
+  simp only [BoundedContinuousFunction.mkOfCompact_apply, ContinuousMap.coe_mk, ρ] at h₁
+  exact tendsto_nhds_unique h₁ ((tendsto_integral_pow_bernsteinAtoms h k).comp hφ.tendsto_atTop)
 
 /-- The hard half of Hausdorff's theorem: a completely monotone sequence is represented by a
 measure carried by `[0, 1]`. -/
@@ -246,7 +254,7 @@ theorem IsCompletelyMonotoneSeq.exists_represents (h : IsCompletelyMonotoneSeq m
   obtain ⟨ν, hν⟩ := h.exists_probabilityMeasure h0
   refine ⟨ENNReal.ofReal (m 0) • (ν : Measure (Set.Icc (0 : ℝ) 1)).map Subtype.val, ?_,
     Measure.ae_smul_measure ?_ _⟩
-  · convert (represents_map_subtype_val (ν : Measure (Set.Icc (0 : ℝ) 1))).smul
+  · convert (represents_map_subtypeVal (ν : Measure (Set.Icc (0 : ℝ) 1))).smul
       (ENNReal.ofReal_ne_top (r := m 0)) using 1
     ext k
     rw [Pi.smul_apply, hν k, ENNReal.toReal_ofReal h0.le, smul_eq_mul, mul_div_cancel₀ _ h0.ne']
@@ -260,5 +268,23 @@ measure carried by `[0, 1]` represents it. -/
 theorem isCompletelyMonotoneSeq_iff_exists_represents (m : ℕ → ℝ) :
     IsCompletelyMonotoneSeq m ↔ ∃ μ : Measure ℝ, Represents μ m ∧ ∀ᵐ x ∂μ, x ∈ Set.Icc 0 1 :=
   ⟨IsCompletelyMonotoneSeq.exists_represents, fun ⟨_, h, hμ⟩ => h.isCompletelyMonotoneSeq hμ⟩
+
+/-! ### Checks -/
+
+/-- `(1, 1/2, 0, 0, …)` is not completely monotone: `n = 3`, `k = 0` gives `-1/2`. -/
+example : ¬ IsCompletelyMonotoneSeq fun k => if k = 0 then 1 else if k = 1 then 1 / 2 else 0 :=
+  fun h => by
+    have := h 3 0
+    norm_num [sum_range_succ, Nat.choose] at this
+
+/-- The moments `2 ^ k` of `δ₂` fail at `n = 1`, `k = 0`. -/
+example : ¬ IsCompletelyMonotoneSeq fun k => (2 : ℝ) ^ k := fun h => by
+  have := h 1 0
+  norm_num [sum_range_succ] at this
+
+/-- The moments `(-1) ^ k` of `δ₋₁` fail at `n = 0`, `k = 1`. -/
+example : ¬ IsCompletelyMonotoneSeq fun k => (-1 : ℝ) ^ k := fun h => by
+  have := h 0 1
+  norm_num at this
 
 end TauCeti

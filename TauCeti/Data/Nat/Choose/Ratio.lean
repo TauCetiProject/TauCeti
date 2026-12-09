@@ -20,14 +20,14 @@ import TauCeti.Data.Nat.Factorial.Basic
 The ratio choose k m / choose n m is the probability that m draws without
 replacement all land in a fixed k-subset of an n-element set. This is bounded by
 (k / n)^m, the corresponding probability for draws with replacement. In an ordered field the
-gap between the two ratios is at most choose m 2 / n when m ≤ n.
+gap between the two ratios is at most choose m 2 / n.
 
 ## Main statements
 
 * `Nat.choose_mul_pow_le_choose_mul_pow`: the cross-multiplied comparison in `ℕ`.
 * `Nat.choose_div_choose_le_div_pow`: `C(k, m) / C(n, m) ≤ (k / n) ^ m` for `k ≤ n`.
 * `Nat.div_pow_sub_choose_div_choose_le`: `(k / n) ^ m - C(k, m) / C(n, m) ≤ C(m, 2) / n` for
-  `k ≤ n` and `m ≤ n`.
+  `k ≤ n`.
 -/
 
 public section
@@ -76,13 +76,28 @@ theorem choose_div_choose_le_div_pow {j n : ℕ} (hjn : j ≤ n) (k : ℕ) :
   rw [div_pow, div_le_div_iff₀ (by exact_mod_cast choose_pos hkn) (pow_pos hn k)]
   exact_mod_cast (choose_mul_pow_le_choose_mul_pow hjn k).trans_eq (Nat.mul_comm _ _)
 
-/-- The gap between drawing with and without replacement: for `j ≤ n` and `k ≤ n`,
+/-- The gap between drawing with and without replacement: for `j ≤ n`,
 `(j / n) ^ k - C(j, k) / C(n, k) ≤ C(k, 2) / n`. -/
-theorem div_pow_sub_choose_div_choose_le {j n k : ℕ} (hjn : j ≤ n) (hkn : k ≤ n) :
+theorem div_pow_sub_choose_div_choose_le {j n : ℕ} (hjn : j ≤ n) (k : ℕ) :
     ((j : K) / n) ^ k - (j.choose k : K) / n.choose k ≤ (k.choose 2 : K) / n := by
+  rcases n.eq_zero_or_pos with rfl | hn₀
+  · cases k
+    · simp
+    · simp
+  have hn : (0 : K) < n := by exact_mod_cast hn₀
+  rcases lt_or_ge n k with hnk | hkn
+  · -- `C(j, k) = 0`, `(j / n) ^ k ≤ 1` and `n ≤ C(k, 2)`
+    rw [choose_eq_zero_of_lt (hjn.trans_lt hnk), cast_zero, zero_div, sub_zero,
+      le_div_iff₀ hn]
+    calc ((j : K) / n) ^ k * n ≤ 1 * n := by
+          gcongr
+          exact pow_le_one₀ (by positivity) (div_le_one_of_le₀ (by exact_mod_cast hjn) hn.le)
+      _ ≤ k.choose 2 := by
+          have : n ≤ (n + 1).choose 2 := by rw [choose_succ_succ, choose_one_right]; omega
+          rw [one_mul]
+          exact_mod_cast this.trans (choose_le_choose 2 hnk)
   rcases k with _ | k
   · simp
-  have hn : (0 : K) < n := by exact_mod_cast (Nat.succ_pos k).trans_le hkn
   -- `C(i, k + 1) = (i)_{k + 1} / (k + 1)!`, and `(n)_{k + 1} ≤ n ^ (k + 1)`
   have hdf (i : ℕ) : (i.choose (k + 1) : K) = i.descFactorial (k + 1) / (k + 1)! := by
     rw [descFactorial_eq_factorial_mul_choose, cast_mul,
