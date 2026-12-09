@@ -13,11 +13,11 @@ import Mathlib.Analysis.Normed.Operator.Bilinear
 /-!
 # The normwise backward error
 
-Let `X` and `Y` be normed spaces over `𝕜 = ℝ` or `ℂ`, let `A : X →L[𝕜] Y`, `y ∈ X`, `b ∈ Y`, and
-let `α, β ≥ 0` be tolerances with `α ‖y‖ + β = 0` only when `A y = b`. The least `ε ≥ 0` for
-which some `ΔA` and `Δb` with `‖ΔA‖ ≤ ε α` and `‖Δb‖ ≤ ε β` satisfy `(A + ΔA) y = b + Δb` is
-`‖b - A y‖ / (α ‖y‖ + β)`, read as `0` when `α ‖y‖ + β = 0`. This is the formula of Rigal and
-Gaches. With `α = ‖A‖` and `β = ‖b‖` it is the relative normwise backward error.
+Let `X` and `Y` be seminormed spaces over `𝕜 = ℝ` or `ℂ`, let `A : X →L[𝕜] Y`, `y ∈ X`,
+`b ∈ Y`, and let `α, β ≥ 0` be tolerances with `α ‖y‖ + β = 0` only when `A y = b`. The least
+`ε ≥ 0` for which some `ΔA` and `Δb` with `‖ΔA‖ ≤ ε α` and `‖Δb‖ ≤ ε β` satisfy
+`(A + ΔA) y = b + Δb` is `‖b - A y‖ / (α ‖y‖ + β)`, read as `0` when `α ‖y‖ + β = 0`. This is the
+formula of Rigal and Gaches. With `α = ‖A‖` and `β = ‖b‖` it is the relative normwise backward error.
 
 ## Main statements
 
