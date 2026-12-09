@@ -210,6 +210,89 @@ private theorem eventually_exists_eq_of_norm_eq {F V : Type*} [NormedAddCommGrou
     exact (mul_eq_right₀ hε).1 hu
   rw [hexp, one_smul]
 
+/-- If `A ∘ σ'` is invertible and `A` kills `w₀ ≠ 0`, then `(z, t) ↦ σ' z + t w₀` is injective. -/
+private theorem injective_comp_fst_add_snd_smulRight {F V W : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup W]
+    [NormedSpace ℝ W] {σ' : F →L[ℝ] V} {A : V →L[ℝ] W} {w₀ : V} (hw₀ : w₀ ≠ 0) (hA : A w₀ = 0)
+    (hinv : (A ∘L σ').IsInvertible) :
+    Function.Injective (σ' ∘L ContinuousLinearMap.fst ℝ F ℝ +
+      (ContinuousLinearMap.snd ℝ F ℝ).smulRight w₀) := by
+  refine (injective_iff_map_eq_zero _).2 fun q hq ↦ ?_
+  obtain ⟨e, he⟩ := hinv
+  have hz : q.1 = 0 := by
+    have := congrArg A hq
+    simp only [add_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.smulRight_apply,
+      map_add, map_smul, hA, smul_zero, add_zero, map_zero] at this
+    refine e.map_eq_zero_iff.1 ?_
+    have h' : (e : F →L[ℝ] W) q.1 = 0 := by
+      rw [he]
+      exact this
+    simpa using h'
+  have ht : q.2 • w₀ = 0 := by simpa [hz] using hq
+  exact Prod.ext hz ((smul_eq_zero.1 ht).resolve_right hw₀)
+
+/-- **Pushing a family radially to a sphere.** If `v` is strictly differentiable at `0` with
+`‖v 0‖ = ε > 0`, then `z ↦ (ε / ‖v z‖) • v z` takes values on the sphere of radius `ε` near `0`,
+agrees with `v` at `0`, and is strictly differentiable at `0` with derivative `v'` plus a multiple
+of `v 0`. -/
+private theorem exists_hasStrictFDerivAt_div_norm_smul {F V : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [NormedAddCommGroup V] [InnerProductSpace ℝ V] {v : F → V}
+    {v' : F →L[ℝ] V} {ε : ℝ} (hε : 0 < ε) (hv : HasStrictFDerivAt v v' 0) (hv0 : ‖v 0‖ = ε) :
+    ∃ c : V →L[ℝ] ℝ, HasStrictFDerivAt (fun z ↦ (ε / ‖v z‖) • v z)
+        ((ContinuousLinearMap.id ℝ V + c.smulRight (v 0)) ∘L v') 0 ∧
+      (ε / ‖v 0‖) • v 0 = v 0 ∧ ∀ᶠ z in 𝓝 0, ‖(ε / ‖v z‖) • v z‖ = ε := by
+  have hw₀ : v 0 ≠ 0 := fun h0 ↦ hε.ne' (by rw [← hv0, h0, norm_zero])
+  have hℓ : HasStrictFDerivAt (fun u : V ↦ ε / ‖u‖) (fderiv ℝ (fun u : V ↦ ε / ‖u‖) (v 0)) (v 0) :=
+    (contDiffAt_const.div (contDiffAt_norm ℝ hw₀) (norm_ne_zero_iff.2 hw₀) :
+      ContDiffAt ℝ ∞ (fun u : V ↦ ε / ‖u‖) (v 0)).hasStrictFDerivAt_fderiv (by simp)
+  have hℓ0 : ε / ‖v 0‖ = 1 := by rw [hv0, div_self hε.ne']
+  refine ⟨fderiv ℝ (fun u : V ↦ ε / ‖u‖) (v 0), ?_, by rw [hℓ0, one_smul], ?_⟩
+  · have := (hℓ.smul (hasStrictFDerivAt_id (v 0))).comp (0 : F) hv
+    rw [hℓ0, one_smul] at this
+    exact this
+  · filter_upwards [hv.continuousAt.eventually_ne hw₀] with z hz
+    rw [norm_smul, Real.norm_eq_abs, abs_of_pos (div_pos hε (norm_pos_iff.2 hz)),
+      div_mul_cancel₀ _ (norm_ne_zero_iff.2 hz)]
+
+/-- **The flow reads the level cut back.** Let `y₂` lie on the unstable plane of `φ₁`, near which
+`W^u(q₁)` lies in that plane, and `y₃ = Φ_T y₂` in `φ₂`. For a family `ι` of points of `W^u(q₁)`
+through `y₃`, flowing `ι z` back by `T`, reading its expanding coordinate in `φ₁`, and flowing the
+point `(0, ·)` forward by `T` gives back `ι z`. -/
+private theorem eventually_flow_toSup_toLp_zero_eq {q₁ q₂ : M} (φ₁ : MorseChart E f q₁)
+    (φ₂ : MorseChart E f q₂) {y₂ y₃ : M} (hy₂φ : y₂ ∈ φ₁.toChart.source)
+    (hloc₂ : ∀ᶠ w in 𝓝 y₂, w ∈ hX.flow.unstableSet q₁ →
+      (φ₁.splitCoord (φ₁.coord (φ₁.toChart w))).fst = 0)
+    {T : ℝ} (hT : hX.flow T y₂ = y₃) (hy₃φ : y₃ ∈ φ₂.toChart.source) {F : Type*}
+    [TopologicalSpace F] [Zero F] {ι : F → M} (hι : ContinuousAt ι 0) (hι0 : ι 0 = y₃)
+    (hιs : ∀ᶠ z in 𝓝 0, ι z ∈ hX.flow.unstableSet q₁) :
+    ∀ᶠ z in 𝓝 0, φ₂.splitCoord (φ₂.coord (φ₂.toChart (hX.flow T (φ₁.toChart.symm (φ₁.coord.symm
+      (φ₁.splitCoord.symm (toSup {i // φ₁.weight i = 1} {i // ¬φ₁.weight i = 1}
+        (WithLp.toLp 2 (0, WithLp.toLp 2 (φ₁.splitCoord (φ₁.coord (φ₁.toChart (hX.flow (-T)
+          (φ₂.toChart.symm (φ₂.coord.symm (φ₂.splitCoord.symm
+            (φ₂.splitCoord (φ₂.coord (φ₂.toChart (ι z))))))))))).snd))))))))) =
+      φ₂.splitCoord (φ₂.coord (φ₂.toChart (ι z))) := by
+  have hy₂' : hX.flow (-T) y₃ = y₂ := by
+    rw [← hT, ← Flow.map_add, neg_add_cancel, Flow.map_zero_apply]
+  have hm : ContinuousAt (fun z ↦ hX.flow (-T) (ι z)) 0 :=
+    (hX.contMDiff_flow_apply (-T)).continuous.continuousAt.comp hι
+  have h₁ : ∀ᶠ z in 𝓝 0, hX.flow (-T) (ι z) ∈ φ₁.toChart.source ∧
+      (hX.flow (-T) (ι z) ∈ hX.flow.unstableSet q₁ →
+        (φ₁.splitCoord (φ₁.coord (φ₁.toChart (hX.flow (-T) (ι z))))).fst = 0) := by
+    refine hm.eventually (p := fun w ↦ w ∈ φ₁.toChart.source ∧
+      (w ∈ hX.flow.unstableSet q₁ → (φ₁.splitCoord (φ₁.coord (φ₁.toChart w))).fst = 0)) ?_
+    beta_reduce
+    rw [hι0, hy₂']
+    exact Filter.Eventually.and (φ₁.toChart.open_source.mem_nhds hy₂φ) hloc₂
+  have h₂ : ∀ᶠ z in 𝓝 0, ι z ∈ φ₂.toChart.source :=
+    hι.eventually (by rw [hι0]; exact φ₂.toChart.open_source.mem_nhds hy₃φ)
+  filter_upwards [h₁, h₂, hιs] with z hz₁ hz₂ hz₃
+  have hmu : hX.flow (-T) (ι z) ∈ hX.flow.unstableSet q₁ :=
+    (Flow.apply_mem_unstableSet_iff _ _).2 hz₃
+  rw [φ₂.toChart_symm_coord_symm_splitCoord_symm_splitCoord_coord_toChart hz₂,
+    toSup_toLp_zero (hz₁.2 hmu),
+    φ₁.toChart_symm_coord_symm_splitCoord_symm_splitCoord_coord_toChart hz₁.1, ← Flow.map_add,
+    add_neg_cancel, Flow.map_zero_apply]
+
 /-- The flow at time `T` from the split coordinates of `φ₁`, read with Euclidean norms, to those of
 `φ₂` is strictly differentiable at a point reading a point `y₂` of the first chart sent into the
 second. -/
@@ -347,6 +430,10 @@ private theorem exists_exitDirection (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(�
         ContinuousLinearMap.inr ℝ _ _ ∘L σ').IsInvertible ∧
       ∀ U' ∈ 𝓝 (0 : F), ∀ᶠ u in 𝓝 (WithLp.toLp 2
         (φ₁.splitCoord (φ₁.coord (φ₁.toChart y₂))).snd), ‖u‖ = ε → ∃ z ∈ U', σ z = u := by
+  -- Outline: flow the level cut of `W^u(q₁)` through `y₃` back to the unstable plane of `φ₁`
+  -- (`v`), push it radially to the sphere (`σ`), compute the expanding component of `Ψ` on the
+  -- directions of `σ` from the level cut and the radial direction (`hinv`), and deduce that `σ`
+  -- covers the sphere near `w₀` (`hcov`).
   set Φ₁ : M → WithLp 2 (({i // φ₁.weight i = 1} → ℝ) × ({i // ¬φ₁.weight i = 1} → ℝ)) :=
     fun w ↦ φ₁.splitCoord (φ₁.coord (φ₁.toChart w)) with hΦ₁
   set Φ₂ : M → WithLp 2 (({i // φ₂.weight i = 1} → ℝ) × ({i // ¬φ₂.weight i = 1} → ℝ)) :=
@@ -386,32 +473,16 @@ private theorem exists_exitDirection (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(�
     simp only [hvdef, hι0, hK0, hw₀def]
   have hw₀ : w₀ ≠ 0 := fun h0 ↦ hε.ne' (by rw [← hy₂ε, h0, norm_zero])
   -- Normalizing to the sphere of radius `ε`.
-  set ℓ : EuclideanSpace ℝ {i // ¬φ₁.weight i = 1} → ℝ := fun u ↦ ε / ‖u‖ with hℓdef
-  have hℓ : HasStrictFDerivAt ℓ (fderiv ℝ ℓ w₀) w₀ :=
-    (contDiffAt_const.div (contDiffAt_norm ℝ hw₀) (norm_ne_zero_iff.2 hw₀) :
-      ContDiffAt ℝ ∞ ℓ w₀).hasStrictFDerivAt_fderiv (by simp)
-  have hℓ0 : ℓ w₀ = 1 := by
-    simp only [hℓdef, hy₂ε]
-    exact div_self hε.ne'
-  have hN : HasStrictFDerivAt (fun u ↦ ℓ u • u)
-      (ℓ w₀ • ContinuousLinearMap.id ℝ _ + (fderiv ℝ ℓ w₀).smulRight w₀) (v 0) := by
-    rw [hv0]
-    exact hℓ.smul (hasStrictFDerivAt_id w₀)
-  set σ : F → EuclideanSpace ℝ {i // ¬φ₁.weight i = 1} := fun z ↦ ℓ (v z) • v z with hσdef
-  set σ' := (ContinuousLinearMap.id ℝ _ + (fderiv ℝ ℓ w₀).smulRight w₀) ∘L
+  obtain ⟨c, hσ, hσ0, hσε⟩ :=
+    exists_hasStrictFDerivAt_div_norm_smul hε hv (by rw [hv0]; exact hy₂ε)
+  rw [hv0] at hσ
+  set σ : F → EuclideanSpace ℝ {i // ¬φ₁.weight i = 1} := fun z ↦ (ε / ‖v z‖) • v z
+  set σ' := (ContinuousLinearMap.id ℝ _ + c.smulRight w₀) ∘L
     ((EuclideanSpace.equiv {i // ¬φ₁.weight i = 1} ℝ).symm.toContinuousLinearMap ∘L
       WithLp.sndL 2 ℝ _ _ ∘L fderiv ℝ K (Φ₂ y₃) ∘L ψ') with hσ'def
-  have hσ : HasStrictFDerivAt σ σ' 0 := by
-    have := hN.comp (0 : F) hv
-    rwa [hℓ0, one_smul] at this
-  have hσ0 : σ 0 = w₀ := by simp only [hσdef, hv0, hℓ0, one_smul]
-  have hσε : ∀ᶠ z in 𝓝 0, ‖σ z‖ = ε := by
-    have hv0' : v 0 ≠ 0 := by rw [hv0]; exact hw₀
-    filter_upwards [hv.continuousAt.eventually_ne hv0'] with z hz
-    rw [hσdef, norm_smul, Real.norm_eq_abs, abs_of_pos (div_pos hε (norm_pos_iff.2 hz)),
-      div_mul_cancel₀ _ (norm_ne_zero_iff.2 hz)]
+  replace hσ0 : σ 0 = w₀ := hσ0.trans hv0
   set Ψ := fun a ↦ Φ₂ (hX.flow T (φ₁.toChart.symm (φ₁.coord.symm (φ₁.splitCoord.symm
-    (toSup {i // φ₁.weight i = 1} {i // ¬φ₁.weight i = 1} a))))) with hΨdef
+    (toSup {i // φ₁.weight i = 1} {i // ¬φ₁.weight i = 1} a)))))
   set L₀ := (WithLp.prodContinuousLinearEquiv 2 ℝ (EuclideanSpace ℝ {i // φ₁.weight i = 1})
     (EuclideanSpace ℝ {i // ¬φ₁.weight i = 1})).symm.toContinuousLinearMap ∘L
     ContinuousLinearMap.inr ℝ (EuclideanSpace ℝ {i // φ₁.weight i = 1})
@@ -428,29 +499,10 @@ private theorem exists_exitDirection (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(�
     WithLp.sndL 2 ℝ _ _ ∘L fderiv ℝ K (Φ₂ y₃) ∘L ψ'
   -- Along the level cut flowed back to the unstable plane of `φ₁`, `Ψ` reads the level cut.
   have h2b : (fun z ↦ Φ₂ (ι z)) =ᶠ[𝓝 0] fun z ↦ Ψ (L₀ (v z)) := by
-    have hm : ContinuousAt (fun z ↦ hX.flow (-T) (ι z)) 0 :=
-      (hX.contMDiff_flow_apply (-T)).continuous.continuousAt.comp hι
-    have hm0 : hX.flow (-T) (ι 0) = y₂ := by rw [hι0, hy₂']
-    have h₁ : ∀ᶠ z in 𝓝 0, hX.flow (-T) (ι z) ∈ φ₁.toChart.source ∧
-        (hX.flow (-T) (ι z) ∈ hX.flow.unstableSet q₁ →
-          (Φ₁ (hX.flow (-T) (ι z))).fst = 0) := by
-      refine hm.eventually (p := fun w ↦ w ∈ φ₁.toChart.source ∧
-        (w ∈ hX.flow.unstableSet q₁ → (Φ₁ w).fst = 0)) ?_
-      beta_reduce
-      rw [hm0]
-      exact Filter.Eventually.and (φ₁.toChart.open_source.mem_nhds hy₂φ) hloc₂
-    have h₂ : ∀ᶠ z in 𝓝 0, ι z ∈ φ₂.toChart.source :=
-      hι.eventually (by rw [hι0]; exact φ₂.toChart.open_source.mem_nhds hy₃φ)
-    filter_upwards [h₁, h₂, hιs] with z hz₁ hz₂ hz₃
-    have hmu : hX.flow (-T) (ι z) ∈ hX.flow.unstableSet q₁ :=
-      (Flow.apply_mem_unstableSet_iff _ _).2 hz₃.1
-    have hKz : K (Φ₂ (ι z)) = Φ₁ (hX.flow (-T) (ι z)) := by
-      simp only [hKdef, hΦ₂, hΦ₁,
-        φ₂.toChart_symm_coord_symm_splitCoord_symm_splitCoord_coord_toChart hz₂]
-    simp only [hvdef, hKz, hL₀, hΨdef]
-    rw [toSup_toLp_zero (hz₁.2 hmu)]
-    simp only [hΦ₁, φ₁.toChart_symm_coord_symm_splitCoord_symm_splitCoord_coord_toChart hz₁.1,
-      ← Flow.map_add, add_neg_cancel, Flow.map_zero_apply]
+    filter_upwards [hX.eventually_flow_toSup_toLp_zero_eq φ₁ φ₂ hy₂φ hloc₂ hT hy₃φ hι hι0
+      (hιs.mono fun _ h ↦ h.1)] with z hz
+    rw [hL₀]
+    exact hz.symm
   have h2 : Ψ' ∘L (L₀ ∘L v') = ψ' := by
     have hΨv : HasStrictFDerivAt Ψ Ψ' (L₀ (v 0)) := by rw [hL₀, hv0]; exact hΨ
     have hL₀v : HasStrictFDerivAt (fun z ↦ L₀ (v z)) (L₀ ∘L v') 0 :=
@@ -467,7 +519,7 @@ private theorem exists_exitDirection (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(�
         (EuclideanSpace ℝ {i // ¬φ₁.weight i = 1})).symm.toContinuousLinearMap ∘L
       ContinuousLinearMap.inr ℝ (EuclideanSpace ℝ {i // φ₁.weight i = 1})
         (EuclideanSpace ℝ {i // ¬φ₁.weight i = 1}) ∘L
-      (ContinuousLinearMap.id ℝ _ + (fderiv ℝ ℓ w₀).smulRight w₀) ∘L v' =
+      (ContinuousLinearMap.id ℝ _ + c.smulRight w₀) ∘L v' =
       WithLp.sndL 2 ℝ _ _ ∘L ψ' := by
     ext1 z
     have h2z := congrArg (fun L ↦ WithLp.sndL 2 ℝ _ _ (L z)) h2
@@ -486,24 +538,11 @@ private theorem exists_exitDirection (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(�
   have hcov : ∀ U' ∈ 𝓝 (0 : F), ∀ᶠ u in 𝓝 w₀, ‖u‖ = ε → ∃ z ∈ U', σ z = u := by
     intro U' hU'
     set Λ := σ' ∘L ContinuousLinearMap.fst ℝ F ℝ + (ContinuousLinearMap.snd ℝ F ℝ).smulRight w₀
-      with hΛdef
     -- `Λ (z, t) = σ' z + t w₀` is injective: the transverse component kills `w₀` only.
-    have hinj : Function.Injective Λ := by
-      refine (injective_iff_map_eq_zero Λ).2 fun q hq ↦ ?_
-      obtain ⟨e, he⟩ := hinv
-      have hz : q.1 = 0 := by
-        have := congrArg (fun u ↦ WithLp.sndL 2 ℝ _ _ (Ψ' (L₀ u))) hq
-        simp only [hΛdef, add_apply, ContinuousLinearMap.comp_apply,
-          ContinuousLinearMap.smulRight_apply, map_add, map_smul, h3, smul_zero, add_zero,
-          map_zero] at this
-        have h' : (e : F →L[ℝ] ({i // ¬φ₂.weight i = 1} → ℝ)) q.1 = 0 := by
-          rw [he]
-          simpa [hL₀def] using this
-        exact e.map_eq_zero_iff.1 (by simpa using h')
-      have ht : q.2 = 0 := by
-        have : q.2 • w₀ = 0 := by simpa [hΛdef, hz] using hq
-        exact (smul_eq_zero.1 this).resolve_right hw₀
-      exact Prod.ext hz ht
+    have hinj : Function.Injective Λ :=
+      injective_comp_fst_add_snd_smulRight (A := WithLp.sndL 2 ℝ _ _ ∘L Ψ' ∘L L₀) hw₀
+        (by simpa only [ContinuousLinearMap.comp_apply] using h3)
+        (by simpa only [hL₀def, ContinuousLinearMap.comp_assoc] using hinv)
     have hdim : Module.finrank ℝ (F × ℝ) =
         Module.finrank ℝ (EuclideanSpace ℝ {i // ¬φ₁.weight i = 1}) := by
       obtain ⟨e, -⟩ := hψinv
@@ -550,6 +589,9 @@ private theorem exists_mem_nhds_eq_of_splitEntryTime_eq {q₁ q₂ : M} (φ₁ :
           (φ₂.splitCoord (φ₂.coord (φ₂.toChart (hX.flow T
             (φ₁.toChart.symm (φ₁.coord.symm (φ₁.splitCoord.symm (toSup _ _ a')))))))) →
         a = a' := by
+  -- Outline: choose a neighbourhood of the broken exit point on which the entry times into the
+  -- second box are short and the flow there is the model flow; then two points with the same entry
+  -- lie on one orbit a short time apart, which in the first box scales the expanding coordinate.
   set Φ₁i : WithLp 2 (({i // φ₁.weight i = 1} → ℝ) × ({i // ¬φ₁.weight i = 1} → ℝ)) → M :=
     fun b ↦ φ₁.toChart.symm (φ₁.coord.symm (φ₁.splitCoord.symm b)) with hΦ₁i
   set Φ₂ : M → WithLp 2 (({i // φ₂.weight i = 1} → ℝ) × ({i // ¬φ₂.weight i = 1} → ℝ)) :=
@@ -904,6 +946,9 @@ theorem IsMorseSmale.exists_homeomorph_closure_biUnion_splitGluingPairs_corner
             splitQuadraticFlow (splitExitTime δ (φ₂.splitCoord (φ₂.coord (φ₂.toChart x.2))))
               (φ₂.splitCoord (φ₂.coord (φ₂.toChart x.2)))) ∈
             splitGluingPairs δ r₀ (fun y ↦ g₂ (x.1.1, y)) (fun x' ↦ k (t, x')) := by
+  -- Outline: build the four inputs of the two-box model, apply
+  -- `TauCeti.exists_homeomorph_closure_biUnion_splitGluingPairs_corner`, and translate its
+  -- conclusions from parameters of the discs to points of the sphere and of the level cut.
   have hy₂fst : (φ₁.splitCoord (φ₁.coord (φ₁.toChart y₂))).fst = 0 := hloc₂.self_of_nhds hy₂.1
   have hy₃ : y₃ ∈ hX.flow.unstableSet q₁ ∩ hX.flow.stableSet q₂ :=
     hT ▸ hX.flow.isInvariant_unstableSet_inter_stableSet q₁ q₂ T hy₂
