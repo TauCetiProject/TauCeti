@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Operator
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Transfer
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Asymptotic
+public import TauCeti.Geometry.Symplectic.Floer.Sobolev.BandChart
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.UnitaryFrame
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.FloerOperator
 import TauCeti.Topology.Circle.AddCircle
@@ -44,6 +45,9 @@ contribute to a parametrix of `D_u` spliced from inverses of its end models.
   the structure `J`. Where `u` does not solve the Floer equation, the two sides differ by at most
   `(1 + ‖J‖)² ‖dJ‖` times the Floer operator of the end datum along `u ∘ φ'_q`
   (`SymplecticForm.norm_floerConformalJetCoeff_positiveEndChart_comp_transferCoeff_sub_le`).
+  Where `J(φ'_q(ζ), ·) = J_q(t)`, such an estimate reads with the rotation of the end chart and the
+  structures `J_q(t)`, for any cylinder Hamiltonian
+  (`SymplecticForm.norm_sub_endModelRotation_comp_floerJetCoeff_le_of_chart`).
   The jet coefficient of the transfer with the cutoff `1` is invertible, with an inverse of norm at
   most `2` (`TauCeti.Floer.norm_le_two_mul_norm_comp_transferCoeff_one`).
 * **The end model.** For loops `J_t` and `S_t`, the end model `TauCeti.Floer.endModelCoeff` is the
@@ -294,9 +298,10 @@ theorem norm_le_two_mul_norm_comp_transferCoeff_one {W : Type*} [NormedAddCommGr
 /-- The **rotation of the end model** of the end `q` at `ζ = (s, t)`, for a loop `J_t` of almost
 complex structures: `r⁻¹ (a + b J_t)`, where `(a, b) = dφ'_q (1, 0)` is the image of the unit
 longitudinal vector under the positive end chart `φ'_q` and `r` is the conformal scale of the chart
-at `ζ`. Since `a² + b² = r²`, it is invertible, with inverse `r⁻¹ (a - b J_t)`
-(`TauCeti.Floer.isInvertible_endModelRotation`), and it depends only on `t`
-(`TauCeti.Floer.endModelRotation_eq_of_snd_eq`). -/
+at `ζ`: the rotation of the end chart as a band chart along the field `(s, t) ↦ J_t`
+(`TauCeti.Floer.endModelRotation_eq_rotation`). Since `a² + b² = r²`, it is invertible, with
+inverse `r⁻¹ (a - b J_t)` (`TauCeti.Floer.isInvertible_endModelRotation`), and it depends only on
+`t` (`TauCeti.Floer.endModelRotation_eq_of_snd_eq`). -/
 def endModelRotation (q : Puncture) (J : ℝ → AlmostComplexStructure V) (ζ : ℝ × ℝ) :
     V →L[ℝ] V :=
   (positiveEndChartScale q ζ)⁻¹ •
@@ -308,6 +313,13 @@ theorem endModelRotation_def (q : Puncture) (J : ℝ → AlmostComplexStructure 
       ((fderiv ℝ (positiveEndChart q) ζ (1, 0)).1 • ContinuousLinearMap.id ℝ V +
         (fderiv ℝ (positiveEndChart q) ζ (1, 0)).2 • (J ζ.2).toLinearMap.toContinuousLinearMap) :=
   (rfl)
+
+/-- The rotation of the end model is the rotation (`TauCeti.ConformalBandChart.rotation`) of the
+positive end chart as a band chart along the field `(s, t) ↦ J_t`. -/
+theorem endModelRotation_eq_rotation (q : Puncture) (J : ℝ → AlmostComplexStructure V)
+    (ζ : ℝ × ℝ) : endModelRotation q J ζ = (positiveEndBandChart q).rotation (fun ζ ↦ J ζ.2) ζ := by
+  rw [endModelRotation_def, ConformalBandChart.rotation_def, positiveEndBandChart_scale,
+    positiveEndBandChart_chart]
 
 /-- The rotation of the end model is `a' + b' J_t`, where `(a', b')` is the unit tangent
 `r⁻¹ dφ'_q (1, 0)` of the end chart (`TauCeti.Floer.endUnitTangent`). -/
@@ -355,11 +367,8 @@ theorem memLp_endModelRotation (q : Puncture) {J : ℝ → AlmostComplexStructur
 theorem norm_endModelRotation_le (q : Puncture) (J : ℝ → AlmostComplexStructure V)
     (ζ : ℝ × ℝ) :
     ‖endModelRotation q J ζ‖ ≤ 1 + ‖(J ζ.2).toLinearMap.toContinuousLinearMap‖ := by
-  rw [endModelRotation_eq]
-  refine (norm_add_le _ _).trans (add_le_add ?_ ?_) <;> rw [norm_smul, Real.norm_eq_abs]
-  · exact (mul_le_mul (abs_fst_endUnitTangent_le_one q ζ) ContinuousLinearMap.norm_id_le
-      (norm_nonneg _) zero_le_one).trans_eq (one_mul 1)
-  · exact mul_le_of_le_one_left (norm_nonneg _) (abs_snd_endUnitTangent_le_one q ζ)
+  rw [endModelRotation_eq_rotation]
+  exact (positiveEndBandChart q).norm_rotation_le _ ζ
 
 /-- The rotations of the end model of two loops `J_t`, `J'_t` differ by at most `‖J_t - J'_t‖`. -/
 theorem norm_endModelRotation_sub_le (q : Puncture) (J J' : ℝ → AlmostComplexStructure V)
@@ -398,12 +407,8 @@ theorem endModelRotation_comp_endModelRotation_neg (q : Puncture)
     (J : ℝ → AlmostComplexStructure V) (ζ : ℝ × ℝ) :
     (endModelRotation q J ζ).comp (endModelRotation q (fun t ↦ -J t) ζ) =
       ContinuousLinearMap.id ℝ V := by
-  have h := fst_endUnitTangent_sq_add_snd_sq q ζ
-  ext v
-  simp only [ContinuousLinearMap.comp_apply, endModelRotation_apply,
-    AlmostComplexStructure.neg_apply, ContinuousLinearMap.id_apply, map_add, map_smul, map_neg,
-    (J ζ.2).apply_apply]
-  linear_combination (norm := module) h • v
+  rw [endModelRotation_eq_rotation, endModelRotation_eq_rotation]
+  exact (positiveEndBandChart q).rotation_comp_rotation_neg _ ζ
 
 /-- The rotation `a' + b' J_t` of the end model has the left inverse `a' - b' J_t`, the rotation of
 the end model of the opposite loop `-J_t`, for the unit tangent `(a', b')` of the end chart
@@ -413,12 +418,8 @@ theorem endModelRotation_neg_comp_endModelRotation (q : Puncture)
     (J : ℝ → AlmostComplexStructure V) (ζ : ℝ × ℝ) :
     (endModelRotation q (fun t ↦ -J t) ζ).comp (endModelRotation q J ζ) =
       ContinuousLinearMap.id ℝ V := by
-  have h := fst_endUnitTangent_sq_add_snd_sq q ζ
-  ext v
-  simp only [ContinuousLinearMap.comp_apply, endModelRotation_apply,
-    AlmostComplexStructure.neg_apply, ContinuousLinearMap.id_apply, map_add, map_smul,
-    (J ζ.2).apply_apply]
-  linear_combination (norm := module) h • v
+  rw [endModelRotation_eq_rotation, endModelRotation_eq_rotation]
+  exact (positiveEndBandChart q).rotation_neg_comp_rotation _ ζ
 
 /-- The **coefficient field of the end model** of the end `q`, for loops `J_t` of almost complex
 structures and `S_t` of endomorphisms: at `ζ = (s, t)`, the coefficient field of the stationary
@@ -743,6 +744,55 @@ theorem norm_floerConformalJetCoeff_positiveEndChart_comp_transferCoeff_sub_le
           _ = ‖dJ‖ * (r * ‖F‖) * ‖v‖ := by ring
     _ ≤ (1 + ℓ) * (‖dJ‖ * ((1 + ℓ) * ‖Fe‖) * ‖v‖) := by gcongr
     _ = (1 + ℓ) ^ 2 * ‖dJ‖ * ‖Fe‖ * ‖v‖ := by ring
+
+/-- **Reading a chart estimate with the structures of the end datum.** Let `X` be a jet
+coefficient at the point `φ'_q(ζ)` of the end `q`, where the structures `J` are `J_q(t)`, and let
+`H_{(s, t)}` be a cylinder Hamiltonian. If `X` differs from `r⁻¹ (a + b J)` composed with the
+coefficient field on jets at `ζ` of the datum `(J ∘ φ'_q, 0, H)` along `f ∘ φ'_q` by at most
+`(1 + ‖J‖)² ‖dJ‖` times the Floer operator of that datum, as the chart estimates of the
+pair-of-pants perturbations give, then the same holds with the rotation `a' + b' J_t(f ∘ φ'_q)` of
+the end chart and the datum `(J_t, 0, H)`. Both data only matter at `ζ`. -/
+theorem norm_sub_endModelRotation_comp_floerJetCoeff_le_of_chart (ω : SymplecticForm V)
+    {q : Puncture} {Jq : ℝ → V → AlmostComplexStructure V}
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Hv : ℝ × ℝ → V → ℝ} {ζ : ℝ × ℝ}
+    (hJ : J (positiveEndChart q ζ) = Jq ζ.2) {f : ℝ × ℝ → V} {X : V × V × V →L[ℝ] V}
+    (h : ‖X - ((positiveEndChartScale q ζ)⁻¹ •
+            ((fderiv ℝ (positiveEndChart q) ζ (1, 0)).1 • ContinuousLinearMap.id ℝ V +
+              (fderiv ℝ (positiveEndChart q) ζ (1, 0)).2 • (J (positiveEndChart q ζ)
+                (f (positiveEndChart q ζ))).toLinearMap.toContinuousLinearMap)).comp
+          (ω.floerJetCoeff
+            (fun ζ' y ↦ (J (positiveEndChart q ζ') y).toLinearMap.toContinuousLinearMap)
+            (fun _ _ ↦ 0) Hv (f ∘ positiveEndChart q) ζ)‖ ≤
+      (1 + ‖(J (positiveEndChart q ζ)
+          (f (positiveEndChart q ζ))).toLinearMap.toContinuousLinearMap‖) ^ 2 *
+        ‖fderiv ℝ (fun y ↦ (J (positiveEndChart q ζ) y).toLinearMap.toContinuousLinearMap)
+          (f (positiveEndChart q ζ))‖ *
+        ‖ω.floerOperator
+          (fun ζ' y ↦ (J (positiveEndChart q ζ') y).toLinearMap.toContinuousLinearMap)
+          (fun _ _ ↦ 0) Hv (f ∘ positiveEndChart q) ζ‖) :
+    ‖X - (endModelRotation q (fun t ↦ Jq t (f (positiveEndChart q (ζ.1, t)))) ζ).comp
+          (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+            (fun _ _ ↦ 0) Hv (f ∘ positiveEndChart q) ζ)‖ ≤
+      (1 + ‖(Jq ζ.2 (f (positiveEndChart q ζ))).toLinearMap.toContinuousLinearMap‖) ^ 2 *
+        ‖fderiv ℝ (fun y ↦ (Jq ζ.2 y).toLinearMap.toContinuousLinearMap)
+          (f (positiveEndChart q ζ))‖ *
+        ‖ω.floerOperator (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+          (fun _ _ ↦ 0) Hv (f ∘ positiveEndChart q) ζ‖ := by
+  rw [hJ] at h
+  have e₁ : ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) Hv (f ∘ positiveEndChart q) ζ =
+      ω.floerJetCoeff
+        (fun ζ' y ↦ (J (positiveEndChart q ζ') y).toLinearMap.toContinuousLinearMap)
+        (fun _ _ ↦ 0) Hv (f ∘ positiveEndChart q) ζ :=
+    ω.floerJetCoeff_congr_data _ (by simp only [hJ]) rfl rfl
+  have e₂ : ω.floerOperator (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) Hv (f ∘ positiveEndChart q) ζ =
+      ω.floerOperator
+        (fun ζ' y ↦ (J (positiveEndChart q ζ') y).toLinearMap.toContinuousLinearMap)
+        (fun _ _ ↦ 0) Hv (f ∘ positiveEndChart q) ζ :=
+    ω.floerOperator_congr_data _ (by simp only [hJ]) rfl rfl
+  rw [e₁, e₂, endModelRotation_def]
+  simpa only [Prod.mk.eta] using h
 
 /-- **Pointwise comparison with an end model.** Let the Floer data at the point `w = φ'_q(ζ)` of the
 end `q`, with `ζ = (s, t)` and `s ≥ 2`, be the structures `J_q(t)` and the pair-of-pants

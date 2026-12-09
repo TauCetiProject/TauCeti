@@ -42,6 +42,8 @@ weights `d` by `d ∘ e`.
 * `Matrix.transpose_map_mul`, `Matrix.transpose_map_transpose_map`: for an entrywise map `σ`,
   `M ↦ (M.map σ)ᵀ` reverses products when `σ` is a non-unital ring homomorphism into a commutative
   non-unital semiring, and is an involution when `σ` is.
+* `Matrix.commute_transpose_iff`: over a commutative multiplication, two square matrices commute
+  exactly when their transposes do.
 * `Matrix.map_det_eq_det_of_transpose_map_eq`: over a commutative ring, a `σ`-hermitian matrix has
   a `σ`-fixed determinant, for a ring endomorphism `σ`.
 * `Matrix.conjTranspose_mul_diagonal_mul_apply`:
@@ -61,6 +63,8 @@ weights `d` by `d ∘ e`.
   `Matrix.IsHermitian.conjTranspose_mul_mul_eq_one_of_eq_one`, and
   `Matrix.IsHermitian.conjTranspose_mul_mul_eq_zero_of_eq_zero`: conjugate transpose swaps the outer
   factors of a hermitian pairing `Xᴴ * A * Y`.
+* `Matrix.IsHermitian.diagonal_diag`: over a star additive monoid, the diagonal part
+  `diagonal A.diag` of a hermitian matrix `A` is hermitian.
 -/
 
 public section
@@ -149,6 +153,13 @@ theorem transpose_map_transpose_map {n R : Type*} {σ : R → R} (hσ : Function
     (M : Matrix l n R) : (((M.map σ)ᵀ).map σ)ᵀ = M := by
   rw [transpose_map, transpose_transpose]
   exact map_involutive hσ M
+
+/-- Over a commutative multiplication, two square matrices commute exactly when their transposes
+do, since transposition reverses products. -/
+@[simp]
+theorem commute_transpose_iff {n R : Type*} [Fintype n] [AddCommMonoid R] [CommMagma R]
+    {A B : Matrix n n R} : Commute Aᵀ Bᵀ ↔ Commute A B := by
+  rw [commute_iff_eq, commute_iff_eq, ← transpose_mul, ← transpose_mul, transpose_inj, eq_comm]
 
 /-- Over a commutative ring, a square matrix that is `σ`-hermitian, `(M ^ σ)ᵀ = M`, for a ring
 endomorphism `σ`, has a `σ`-fixed determinant. -/
@@ -253,5 +264,13 @@ theorem IsHermitian.conjTranspose_mul_mul_eq_zero_of_eq_zero {n m₁ m₂ R : Ty
     [Semiring R] [StarRing R] {A : Matrix n n R} (hA : A.IsHermitian) {X : Matrix n m₁ R}
     {Y : Matrix n m₂ R} (h : Xᴴ * A * Y = 0) : Yᴴ * A * X = 0 := by
   rw [← conjTranspose_zero, ← h, hA.conjTranspose_mul_mul]
+
+/-- The diagonal part `diagonal A.diag` of a hermitian matrix `A` is hermitian. -/
+@[simp]
+theorem IsHermitian.diagonal_diag {n α : Type*} [DecidableEq n] [AddMonoid α] [StarAddMonoid α]
+    {A : Matrix n n α} (hA : A.IsHermitian) : (diagonal A.diag).IsHermitian :=
+  isHermitian_diagonal_iff.2 fun i ↦ by
+    rw [isSelfAdjoint_iff, diag_apply]
+    exact hA.apply i i
 
 end Matrix

@@ -31,6 +31,8 @@ nodes, as formulas for `|p(c)|`, `|p'(x i)|` and `|p'(x i) q(x i)|`, and bounds 
 the distances to the nodes.
 For the nodes `Q ^ i`, `0 ≤ i < n`, in a commutative ring it computes `p(0)` and `p'(1)`, the
 values that give the order of `GL_n` over a field with `Q` elements.
+For nodes `v 0, …, v n` symmetric about `0` the nodal polynomial is even or odd according to the
+parity of the number `n + 1` of nodes.
 Mapping coefficients along a ring homomorphism maps the nodes of nodal and Lagrange basis
 polynomials, so interpolation at real nodes can be computed over `ℂ`. Over a field the
 interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z` satisfies
@@ -90,10 +92,17 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
 * `Lagrange.eval_nodal_range_pow_at_zero` and `Lagrange.eval_derivative_nodal_range_pow_at_one`:
   for `p = ∏_{0 ≤ i < n} (X - Q ^ i)`, `p(0) = (-1) ^ n Q ^ binom(n, 2)`, and for `n = m + 1`,
   `p'(1) = (-1) ^ m ∏_{0 ≤ i < m} (Q ^ (i + 1) - 1)`.
+* `Lagrange.eval_nodal_range_at_neg_of_symm`: for nodes `v 0, …, v n` symmetric about `0`
+  (`v (n - j) = -v j`), `p(-c) = (-1) ^ (n + 1) p(c)`.
 * `Lagrange.sum_aeval_basis_mul_algebraMap_eval` and `Lagrange.sum_aeval_basis_mul_algebraMap_pow`:
   evaluating the Lagrange interpolation identity at an element `t` of a `K`-algebra `A`, and its
   monomial specialization `∑ i ∈ s, aeval t (basis s x i) * algebraMap K A (x i) ^ j = t ^ j`
   for `j < #s`.
+* `Lagrange.coeff_basis_card_sub_one` and `Lagrange.coeff_interpolate_card_sub_one`: the
+  coefficient of `X ^ (#s - 1)` of a Lagrange basis polynomial is its nodal weight, and that of
+  the interpolant is `∑ i ∈ s, r i * nodalWeight s v i`; no injectivity of the nodes is needed.
+* `Lagrange.nodalWeight_univ_succ` and `Lagrange.nodalWeight_univ_castSucc`: the nodal weights of
+  nodes `x : Fin (n + 2) → F` in terms of those of `Fin.tail x` and of `Fin.init x`.
 
 ## References
 
@@ -405,6 +414,25 @@ theorem eval_derivative_nodal_range_pow_at_one (Q : R) (n : ℕ) :
 
 end PowNodes
 
+section Symmetric
+
+variable {R : Type*} [CommRing R]
+
+/-- For nodes `v 0, …, v n` symmetric about `0`, that is `v (n - j) = -v j`, the nodal polynomial
+`p = ∏_{0 ≤ j ≤ n} (X - v j)` satisfies `p(-c) = (-1) ^ (n + 1) p(c)`: it is even when the number
+`n + 1` of nodes is even and odd when it is odd. -/
+theorem eval_nodal_range_at_neg_of_symm {n : ℕ} {v : ℕ → R} (hv : ∀ j ≤ n, v (n - j) = -v j)
+    (c : R) :
+    (nodal (range (n + 1)) v).eval (-c) = (-1) ^ (n + 1) * (nodal (range (n + 1)) v).eval c := by
+  have hreflect : ∏ j ∈ range (n + 1), (c - v (n - j)) = ∏ j ∈ range (n + 1), (c - v j) := by
+    simpa using prod_range_reflect (fun j ↦ c - v j) (n + 1)
+  have hneg := prod_neg (s := range (n + 1)) fun j ↦ c - v (n - j)
+  rw [card_range] at hneg
+  rw [eval_nodal, eval_nodal, ← hreflect, ← hneg]
+  exact prod_congr rfl fun j hj ↦ by rw [hv j (Nat.lt_succ_iff.mp (mem_range.mp hj))]; ring
+
+end Symmetric
+
 section Map
 
 /-- Mapping a nodal polynomial along a ring homomorphism maps its nodes. -/
@@ -509,5 +537,43 @@ theorem sum_aeval_basis_mul_algebraMap_pow {ι K A : Type*} [DecidableEq ι] [Fi
   simpa [map_pow] using h
 
 end Aeval
+
+section NodalWeight
+
+variable {ι F : Type*} [Field F] [DecidableEq ι] {s : Finset ι} {v : ι → F}
+
+/-- The coefficient of `X ^ (#s - 1)` of a Lagrange basis polynomial is its nodal weight. For
+nodes that are not distinct both sides can vanish, and no injectivity is assumed. -/
+theorem coeff_basis_card_sub_one {i : ι} (hi : i ∈ s) :
+    (Lagrange.basis s v i).coeff (#s - 1) = nodalWeight s v i := by
+  rw [basis_eq_prod_sub_inv_mul_nodal_div hi, ← nodal_erase_eq_nodal_div hi, coeff_C_mul,
+    ← card_erase_of_mem hi, ← natDegree_nodal (s := s.erase i) (v := v),
+    nodal_monic.coeff_natDegree, mul_one]
+
+/-- The coefficient of `X ^ (#s - 1)` of the Lagrange interpolant is the sum of the values
+multiplied by the nodal weights. -/
+theorem coeff_interpolate_card_sub_one (r : ι → F) :
+    (interpolate s v r).coeff (#s - 1) = ∑ i ∈ s, r i * nodalWeight s v i := by
+  rw [interpolate_apply, finsetSum_coeff]
+  exact sum_congr rfl fun i hi ↦ by rw [coeff_C_mul, coeff_basis_card_sub_one hi]
+
+/-- The nodal weight of a node other than the first, in terms of the nodal weights of the nodes
+without the first. -/
+theorem nodalWeight_univ_succ {n : ℕ} (x : Fin (n + 2) → F) (i : Fin (n + 1)) :
+    nodalWeight univ x i.succ = (x i.succ - x 0)⁻¹ * nodalWeight univ (Fin.tail x) i := by
+  simp only [nodalWeight, ← filter_ne' univ, prod_filter]
+  rw [Fin.prod_univ_succ]
+  simp [Fin.tail, (Fin.succ_ne_zero i).symm]
+
+/-- The nodal weight of a node other than the last, in terms of the nodal weights of the nodes
+without the last. -/
+theorem nodalWeight_univ_castSucc {n : ℕ} (x : Fin (n + 2) → F) (i : Fin (n + 1)) :
+    nodalWeight univ x i.castSucc =
+      (x i.castSucc - x (Fin.last (n + 1)))⁻¹ * nodalWeight univ (Fin.init x) i := by
+  simp only [nodalWeight, ← filter_ne' univ, prod_filter]
+  rw [Fin.prod_univ_castSucc, mul_comm]
+  simp [Fin.init, (Fin.castSucc_lt_last i).ne']
+
+end NodalWeight
 
 end Lagrange

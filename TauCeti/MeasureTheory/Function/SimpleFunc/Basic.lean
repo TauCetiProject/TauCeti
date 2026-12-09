@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.MeasureTheory.Function.SimpleFunc
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
+import Mathlib.MeasureTheory.Integral.IntegrableOn
 
 /-!
 # Decomposing a simple function along its fibres
@@ -24,7 +26,8 @@ If `u` lies in `Lᵖ` for some `0 < p < ∞`, then for each `c` the constant `c`
 with values in any topological space with a zero of extended norm `0`.
 
 The file also records that restricting a simple function to a measurable set agrees with
-`SimpleFunc.piecewise` (`MeasureTheory.SimpleFunc.restrict_eq_piecewise`), how products act on
+`SimpleFunc.piecewise` (`MeasureTheory.SimpleFunc.restrict_eq_piecewise`) and preserves
+integrability (`MeasureTheory.SimpleFunc.integrable_restrict`), how products act on
 simple functions supported on a measurable set (extended by zero outside it,
 `MeasureTheory.SimpleFunc.piecewise_zero_mul_piecewise_zero`), how stars act on
 simple functions defined piecewise on a measurable set (`MeasureTheory.SimpleFunc.star_piecewise`),
@@ -39,6 +42,11 @@ measurable function of two variables.
 A finite family of simple functions is one simple function into the product,
 `MeasureTheory.SimpleFunc.pi`. On a space with measurable singletons, a function vanishing off a
 finite set is a simple function, `MeasureTheory.SimpleFunc.finsetIndicator`.
+
+Over `ℝ` or `ℂ`, a simple function `f` is the image of its scalar norm `‖f‖` under multiplication
+by its direction `f / ‖f‖`, a linear map that does not increase pointwise norms
+(`MeasureTheory.SimpleFunc.exists_linearMap_norm_apply_le`). This reduces bounds for operators on
+vector-valued simple functions to bounds for scalar ones.
 -/
 
 public section
@@ -142,6 +150,13 @@ theorem restrict_eq_piecewise [Zero β] (f : SimpleFunc α β) {s : Set α}
     (hs : MeasurableSet s) : f.restrict s = piecewise s hs f 0 := by
   rw [restrict, dite_eq_left hs]
 
+/-- The restriction of an integrable simple function to a measurable set is integrable. -/
+theorem integrable_restrict {E : Type*} [NormedAddCommGroup E] {μ : Measure α}
+    {f : SimpleFunc α E} (hf : Integrable f μ) {s : Set α} (hs : MeasurableSet s) :
+    Integrable (f.restrict s) μ := by
+  rw [coe_restrict _ hs]
+  exact hf.indicator hs
+
 /-- The product of a simple function `f` on a measurable set `A`, extended by zero, and a simple
 function `g` on a measurable set `B`, extended by zero, is `f * g` on `A ∩ B`, extended by zero. -/
 theorem piecewise_zero_mul_piecewise_zero [MulZeroClass β] (f g : SimpleFunc α β)
@@ -217,5 +232,27 @@ noncomputable def finsetIndicator [MeasurableSingletonClass α] [Zero β] (s : F
 theorem coe_finsetIndicator [MeasurableSingletonClass α] [Zero β] (s : Finset α) (c : α → β) :
     ⇑(finsetIndicator s c) = (s : Set α).indicator c :=
   (rfl)
+
+/-- A simple function `f` is the image of the scalar simple function `‖f‖` under multiplication by
+its direction `f / ‖f‖`, a linear map from scalar simple functions that does not increase pointwise
+norms. -/
+theorem exists_linearMap_norm_apply_le (𝕜 : Type*) {X : Type*} [RCLike 𝕜] [NormedAddCommGroup X]
+    [NormedSpace 𝕜 X] (f : SimpleFunc α X) :
+    ∃ Ψ : SimpleFunc α 𝕜 →ₗ[𝕜] SimpleFunc α X, (∀ φ x, ‖Ψ φ x‖ ≤ ‖φ x‖) ∧
+      Ψ (f.map fun v ↦ (‖v‖ : 𝕜)) = f := by
+  let u : SimpleFunc α X := f.map fun v ↦ (‖v‖ : 𝕜)⁻¹ • v
+  refine ⟨{ toFun φ := (φ.pair u).map fun z ↦ z.1 • z.2
+            map_add' φ ψ := by ext x; simp [add_smul]
+            map_smul' a φ := by ext x; simp [smul_smul] }, fun φ x ↦ ?_, ?_⟩
+  · -- The direction `f / ‖f‖` has norm at most one.
+    have hu : ‖u x‖ ≤ 1 := by
+      rcases eq_or_ne (f x) 0 with h | h
+      · simp [u, h]
+      · simp [u, norm_smul, h]
+    simpa [norm_smul] using mul_le_of_le_one_right (norm_nonneg (φ x)) hu
+  · ext x
+    rcases eq_or_ne (f x) 0 with h | h
+    · simp [u, h]
+    · simp [u, smul_inv_smul₀ (RCLike.ofReal_ne_zero (K := 𝕜).2 (norm_ne_zero_iff.2 h))]
 
 end MeasureTheory.SimpleFunc
