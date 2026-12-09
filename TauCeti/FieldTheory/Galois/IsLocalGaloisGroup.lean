@@ -38,12 +38,13 @@ are those for `q = residueCard K A`, the order of the residue field of `A ∩ K`
 * `TauCeti.IsLocalGaloisGroup.normal_inertiaGroup`: the inertia group of `A` is normal in `Γ`.
 * `TauCeti.IsLocalGaloisGroup.isFrob_iff`: `σ` is a Frobenius element for `q` at `A` exactly
   when `σ • x - x ^ q` lies in the maximal ideal of `A` for every `x ∈ A`.
-* `ValuationSubring.ne_top_of_isDiscreteValuationRing_comap`: `A` is a proper valuation subring
-  of `Ω`, as `A ∩ K` is a discrete valuation ring.
 * `TauCeti.IsLocalGaloisGroup.residueCard`, `TauCeti.IsLocalGaloisGroup.one_lt_residueCard`: the
   order `q > 1` of the residue field of `A ∩ K`.
 
-That `A` is then the valuation subring of exactly one finite place of `Ω`, in the sense of
+`A` is a proper valuation subring of `Ω`, as `A ∩ K` is a discrete valuation ring
+(`ValuationSubring.ne_top_of_isDiscreteValuationRing_comap` in
+`TauCeti/RingTheory/Valuation/Discrete/IsDiscreteValuationRing.lean`). That `A` is then the
+valuation subring of exactly one finite place of `Ω`, in the sense of
 absolute values, is the bijection between finite places and proper valuation subrings, not proved
 here.
 
@@ -132,19 +133,3 @@ theorem one_lt_residueCard [Finite (IsLocalRing.ResidueField (A.comap (algebraMa
 end IsLocalGaloisGroup
 
 end TauCeti
-
-namespace ValuationSubring
-
-/-- **A valuation subring whose restriction is a discrete valuation ring is proper.** If the
-pullback of `A` along a ring homomorphism `f : K →+* Ω` of fields is a discrete valuation ring,
-then `A` is not all of `Ω`. In particular the place of a henselian local field datum
-(`TauCeti.IsLocalGaloisGroup`) is proper. -/
-theorem ne_top_of_isDiscreteValuationRing_comap {K Ω : Type*} [Field K] [Field Ω] (f : K →+* Ω)
-    {A : ValuationSubring Ω} [IsDiscreteValuationRing (A.comap f)] : A ≠ ⊤ := by
-  rintro rfl
-  -- `⊤.comap f` is all of `K`, a field, which a discrete valuation ring is not.
-  refine IsDiscreteValuationRing.not_isField (R := (⊤ : ValuationSubring Ω).comap f)
-    ⟨⟨0, 1, zero_ne_one⟩, mul_comm, fun {a} ha ↦ ⟨⟨(a : K)⁻¹, mem_comap.2 (mem_top _)⟩, ?_⟩⟩
-  exact Subtype.ext (mul_inv_cancel₀ fun h0 ↦ ha (Subtype.ext h0))
-
-end ValuationSubring
