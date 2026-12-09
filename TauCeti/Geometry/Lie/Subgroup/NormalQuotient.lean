@@ -549,7 +549,8 @@ theorem ker_groupLieAlgebraMap_eq_range_groupLieAlgebraMap_subtype [N.Normal]
   have hψ : (ψ.toMonoidHom : G ⧸ N → G') = Ψ := funext fun x ↦ by
     induction x using QuotientGroup.induction_on with
     | H g => exact (quotientKerDiffeomorph_mk hN φ hφ hsurj hlie g).symm
-  have hcomp : φ.toMonoidHom = ψ.toMonoidHom.comp (QuotientGroup.mk' N) := MonoidHom.ext fun _ ↦ rfl
+  have hcomp : φ.toMonoidHom = ψ.toMonoidHom.comp (QuotientGroup.mk' N) :=
+    MonoidHom.ext fun g ↦ (quotientLiftSmoothHom_mk hN φ hφ.ge g).symm
   rw [← ker_groupLieAlgebraMap_mk' hN d, hcomp,
     MonoidHom.groupLieAlgebraMap_comp _ _ (ψ.contMDiff_toFun.mdifferentiableAt (by simp))
       ((isSubmersion_quotientMk (I := I) hN).contMDiff.mdifferentiableAt (by simp)),
