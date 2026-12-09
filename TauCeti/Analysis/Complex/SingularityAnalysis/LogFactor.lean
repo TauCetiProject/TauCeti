@@ -189,7 +189,15 @@ private theorem re_logFactor_pos_of_norm_one_sub_le (hz : 1 - z ∈ slitPlane)
   rw [logFactor_of_ne_zero hz0, div_re, ← add_div]
   refine div_pos ?_ (normSq_pos.2 hz0)
   simp only [neg_re, neg_im, log_re, log_im]
-  nlinarith [abs_le.1 him, mul_le_mul Real.pi_le_four hz6 hw.le (by norm_num)]
+  -- `-log ‖1 - z‖ * re z ≥ (1 - ‖1 - z‖) ^ 2 ≥ (5 / 6) ^ 2 > 4 / 6 ≥ π * ‖1 - z‖ ≥ |arg * im|`
+  have hprod : (1 - ‖1 - z‖) ^ 2 ≤ -Real.log ‖1 - z‖ * z.re := by
+    rw [sq]
+    exact mul_le_mul hL hre (by linarith) (by linarith)
+  have hpi : π * ‖1 - z‖ < (1 - ‖1 - z‖) ^ 2 := calc
+    π * ‖1 - z‖ ≤ 4 * (1 / 6) := mul_le_mul Real.pi_le_four hz6 hw.le (by norm_num)
+    _ < (1 - 1 / 6) ^ 2 := by norm_num
+    _ ≤ (1 - ‖1 - z‖) ^ 2 := pow_le_pow_left₀ (by norm_num) (by linarith) 2
+  linarith [abs_le.1 him]
 
 /-- **Positivity of `re λ` beyond the unit circle.** There is `R > 1` such that `λ` has positive
 real part on the slit disc `{z | ‖z‖ < R, 1 - z ∈ slitPlane}`, which contains the closed unit
@@ -200,11 +208,14 @@ theorem exists_one_lt_re_logFactor_pos :
   rcases lt_or_ge z.re 1 with h | h
   · exact re_logFactor_pos_of_re_lt_one h
   refine re_logFactor_pos_of_norm_one_sub_le hz ?_
-  have h1 : ‖z‖ ^ 2 = z.re ^ 2 + z.im ^ 2 := by rw [Complex.sq_norm, normSq_apply]; ring
-  have h2 : ‖1 - z‖ ^ 2 = (1 - z.re) ^ 2 + z.im ^ 2 := by
-    rw [Complex.sq_norm, normSq_apply, sub_re, sub_im, one_re, one_im]
+  -- `‖1 - z‖ ^ 2 = 1 - 2 re z + ‖z‖ ^ 2 ≤ 1 - 2 + (1 + 1 / 100) ^ 2 ≤ (1 / 6) ^ 2`
+  have hsq : ‖1 - z‖ ^ 2 = 1 - 2 * z.re + ‖z‖ ^ 2 := by
+    rw [Complex.sq_norm, Complex.sq_norm, normSq_apply, normSq_apply, sub_re, sub_im, one_re,
+      one_im]
     ring
-  nlinarith [norm_nonneg (1 - z), norm_nonneg z, re_le_norm z]
+  have hzR2 : ‖z‖ ^ 2 ≤ (1 + 1 / 100) ^ 2 := pow_le_pow_left₀ (norm_nonneg z) hzR.le 2
+  refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by norm_num) two_ne_zero).1 ?_
+  linarith
 
 /-! ### The standard functions -/
 
@@ -265,7 +276,7 @@ theorem standardCoeff_eq_of_hasSum {a : ℕ → ℂ} {r : ℝ} (hr : 0 < r)
     fun z hz ↦ ha z (mem_ball_zero_iff.2 (hz.trans_le (min_le_left _ _)))) n
   convert Complex.hasSum_taylorSeries_on_ball (differentiableOn_standardFn_ball α β)
     (mem_ball_zero_iff.2 (hz.trans_le (min_le_right _ _))) using 2 with m
-  simp [standardCoeff, div_eq_inv_mul]
+  rw [standardCoeff_def, smul_eq_mul, smul_eq_mul, sub_zero]
   ring
 
 /-- Without logarithmic factor, the Taylor coefficients of `(1 - z) ^ (-α)` are the generalized
@@ -277,7 +288,9 @@ theorem standardCoeff_zero_right (α : ℂ) (n : ℕ) :
     (fun z hz ↦ ?_) n
   have h := (Complex.one_div_one_sub_cpow_hasFPowerSeriesOnBall_zero α).hasSum
     (by rwa [← ENNReal.ofReal_one, Metric.eball_ofReal])
-  simpa [cpow_neg, FormalMultilinearSeries.ofScalars_apply_eq, mul_comm] using h
+  rw [zero_add, FormalMultilinearSeries.ofScalars_apply_eq'] at h
+  rw [standardFn_zero_right, cpow_neg, inv_eq_one_div]
+  simpa only [smul_eq_mul] using h
 
 /-- The Taylor coefficients of `λ` are `1 / (n + 1)`. -/
 @[simp]
