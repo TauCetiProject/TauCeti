@@ -43,6 +43,8 @@ elliptic principal symbol as `δ₀`
 
 ## Main definitions
 
+* `TauCeti.SeibergWitten.deformationTargetEval`: the fibrewise evaluation of `Ω⁰(M) × Ω⁺(M)` at a
+  point, which determines an element (`TauCeti.SeibergWitten.ext_deformationTarget`).
 * `TauCeti.SeibergWitten.deformationTargetComplexStructure`: the global almost complex structure
   `J′` on `Ω⁰(M) × Ω⁺(M)`.
 * `TauCeti.SeibergWitten.complexDeformationOperator`: Taubes's complex-linear operator
@@ -94,7 +96,7 @@ open scoped Manifold ContDiff RealInnerProductSpace Topology
 
 namespace TauCeti.SeibergWitten
 
-section PrivateHelpers
+section FibreEvaluation
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
@@ -135,7 +137,7 @@ variable [FiniteDimensional ℝ E]
 
 /-- Fibrewise evaluation `(g, η) ↦ (g(x), (alternatingFormEquiv (T_x M) 2).symm η_x)` on
 `Ω⁰(M) × Ω⁺(M)`, bundled as a linear map. -/
-private def deformationTargetEval (o : Manifold.Orientation I M (Fin (2 + 2))) (x : M) :
+def deformationTargetEval (o : Manifold.Orientation I M (Fin (2 + 2))) (x : M) :
     letI := o.fact_finrank_tangentSpace x
     haveI : FiniteDimensional ℝ (TangentSpace I x) :=
       VectorBundle.finiteDimensional ℝ E (TangentSpace I) x
@@ -147,7 +149,7 @@ private def deformationTargetEval (o : Manifold.Orientation I M (Fin (2 + 2))) (
   (zeroFormEval x).prodMap (twoFormBivectorEval x ∘ₗ (SmoothForm.selfDualForms o).subtype)
 
 @[simp]
-private theorem deformationTargetEval_apply (o : Manifold.Orientation I M (Fin (2 + 2))) (x : M)
+theorem deformationTargetEval_apply (o : Manifold.Orientation I M (Fin (2 + 2))) (x : M)
     (p : SmoothForm I M ℝ 0 × SmoothForm.selfDualForms (I := I) (M := M) o) :
     (letI := o.fact_finrank_tangentSpace x
      haveI : FiniteDimensional ℝ (TangentSpace I x) :=
@@ -161,7 +163,7 @@ private theorem deformationTargetEval_apply (o : Manifold.Orientation I M (Fin (
   (rfl)
 
 /-- Fibrewise extensionality for elements of `Ω⁰(M) × Ω⁺(M)` read via `deformationTargetEval`. -/
-private theorem ext_deformationTarget (o : Manifold.Orientation I M (Fin (2 + 2)))
+theorem ext_deformationTarget (o : Manifold.Orientation I M (Fin (2 + 2)))
     {p q : SmoothForm I M ℝ 0 × SmoothForm.selfDualForms (I := I) (M := M) o}
     (h : ∀ x : M, deformationTargetEval o x p = deformationTargetEval o x q) :
     p = q := by
@@ -178,7 +180,7 @@ end TargetEval
 
 end TwoFormBivectorEval
 
-end PrivateHelpers
+end FibreEvaluation
 
 /-! ### Target almost complex structure on `Ω⁰(M) × Ω⁺(M)` -/
 
