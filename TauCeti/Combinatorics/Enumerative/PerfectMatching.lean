@@ -544,6 +544,12 @@ theorem reconnect_val_of_ne {x : α} (hxa : x ≠ a) (hxb : x ≠ b) (hxa' : x �
     Equiv.swap_apply_of_ne_of_ne h₁ h₂]
 
 omit hba in
+/-- Reconnecting `a` with the other end `D.val b` of the arc at `b` joins `b` to the other end
+`D.val a` of the arc at `a`. -/
+theorem reconnect_val_val_of_ne (h : b ≠ D.val a) : (D.reconnect a (D.val b)).val b = D.val a := by
+  simpa only [D.apply_apply] using D.reconnect_val_val_right (D.apply_ne_of_ne_apply h)
+
+omit hba in
 /-- Reconnecting keeps an arc joining `x` to `y` when neither of its ends is `a` or `b`. -/
 theorem reconnect_val_of_val_eq {x y : α} (h : D.val x = y) (hxa : x ≠ a) (hxb : x ≠ b)
     (hya : y ≠ a) (hyb : y ≠ b) : (D.reconnect a b).val x = y := by

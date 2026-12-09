@@ -171,9 +171,7 @@ private theorem resolveCrossing_insertCrossing_not_edgePair {i j : Fin n} {k l :
       (insertCrossing_edgePair_inl_edgePair_self b hqp hqe)
       (insertCrossing_edgePair_inr_one b hqp hqe)
   by_cases h₄ : D.crossing i k = q
-  · have hq : (D.edgePair.reconnect p (D.edgePair.val q)).val q = D.edgePair.val p := by
-      simpa only [reconnect_edgePair] using D.reconnect_edgePair_val_edgePair_val hqe
-    rw [h₄, hq] at hij
+  · rw [h₄, PerfectMatching.reconnect_val_val_of_ne hqe] at hij
     exact key 1 2 slotSmoothing_false_one h₄ hij.symm (insertCrossing_edgePair_inl_right b hqp hqe)
       (insertCrossing_edgePair_inr_two b hqp hqe)
   -- The arc avoids the new crossing.

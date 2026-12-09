@@ -535,10 +535,9 @@ theorem reconnect_edgePair_val_of_ne {x : Fin (4 * n)} (hxp : x ≠ p) (hxq : x 
 
 /-- Reconnecting `p` with the other end of the arc at `q` joins `q` to the other end of the arc
 at `p`. -/
-theorem reconnect_edgePair_val_edgePair_val (h : q ≠ D.edgePair.val p) :
+theorem reconnect_edgePair_val_edgePair_val_of_ne (h : q ≠ D.edgePair.val p) :
     (D.reconnect p (D.edgePair.val q)).edgePair.val q = D.edgePair.val p := by
-  simpa only [D.edgePair.apply_apply] using
-    D.reconnect_edgePair_val_edgePair_val_right (D.edgePair.apply_ne_of_ne_apply h)
+  rw [reconnect_edgePair, PerfectMatching.reconnect_val_val_of_ne h]
 
 end
 
