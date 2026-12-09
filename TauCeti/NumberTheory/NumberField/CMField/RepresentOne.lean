@@ -92,13 +92,7 @@ theorem exists_star_dotProduct_mulVec_eq_one {ζ₄ ζ₇ : E} (h₄ : IsPrimiti
     simpa only [dotProduct, mulVec, map_sum, map_mul, Matrix.map_apply, Pi.star_apply, hr_star,
       hr_alg, map_one] using congrArg r hz
   let f (x y : n → E) : E := star x ⬝ᵥ K *ᵥ y
-  have hf_star (x y : n → E) : star (f x y) = f y x := by
-    simp only [f, dotProduct, mulVec, star_sum, star_mul', Pi.star_apply, star_star,
-      Finset.mul_sum]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [← hK.apply i j]
-    ring
+  have hf_star (x y : n → E) : star (f x y) = f y x := hK.star_dotProduct_mulVec_comm x y
   have hreal (x : n → E) : f x x ∈ E⁺ :=
     (complexConj_eq_self_iff E (f x x)).1 (by rw [← star_eq_complexConj, hf_star])
   -- A value `p` of `K` over `E` that is totally positive.
