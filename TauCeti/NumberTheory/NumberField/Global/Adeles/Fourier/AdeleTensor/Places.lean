@@ -105,8 +105,8 @@ private theorem adicCompletionPiSelfDualFourier_comp_equivFun_symm_adeleTensorPr
   have h := congrFun (adicCompletionTensorSelfDualFourier_comp_equivFun_symm hB b v f)
     fun i ↦ ((b.baseChange 𝔸[K]).equivFun y i).2 v
   rw [comp_apply, ← adeleTensorProj_eq_equivFun_symm, Pi.smul_apply] at h
-  rw [h, Complex.real_smul, ← mul_assoc, ← Complex.ofReal_mul, mul_inv_cancel₀ hr,
-    Complex.ofReal_one, one_mul]
+  rw [h, Complex.real_smul, Complex.ofReal_inv]
+  field_simp [Complex.ofReal_ne_zero.2 hr]
 
 open scoped Classical in
 /-- **The intrinsic local transforms at `y_v` are almost all `1`**: for a nondegenerate `B`, a
@@ -217,10 +217,11 @@ theorem fourierIntegral_baseChange_finprod_adeleTensorProj
   simp only [comp_apply, adelePiTensor_apply,
     adicCompletionPiSelfDualFourier_comp_equivFun_symm_adeleTensorProj, Pi.smul_apply,
     Complex.real_smul]
+  -- the coercion `ℝ → ℂ` is the ring homomorphism `Complex.ofRealHom`, so it commutes with `∏ᶠ`
+  have hcoe : ((∏ᶠ v, r v : ℝ) : ℂ) = ∏ᶠ v, (r v : ℂ) :=
+    map_finprod Complex.ofRealHom (hasFiniteMulSupport_iff_eventually_eq_one.2 hr)
   rw [finprod_mul_distrib hrfin'
-    (hasFiniteMulSupport_adicCompletionTensorSelfDualFourier_adeleTensorProj hB b hf y),
-    ← Complex.ofRealHom_eq_coe, map_finprod _ (hasFiniteMulSupport_iff_eventually_eq_one.2 hr)]
-  simp only [Complex.ofRealHom_eq_coe]
+    (hasFiniteMulSupport_adicCompletionTensorSelfDualFourier_adeleTensorProj hB b hf y), hcoe]
   ring
 
 end TauCeti.GlobalNumberFields
