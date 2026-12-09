@@ -177,12 +177,7 @@ theorem span_range_comp_subtype_eq_top (h : ρ.IsGoodDihedralAt ι p N q)
     (hφ : ∀ x, ρ (φ * ι q x * φ⁻¹) = ρ (ι q x) ^ q) {H : Subgroup G} (hι : ∀ x, ι q x ∈ H)
     (hφH : φ ∈ H) :
     Submodule.span K (Set.range fun g : H ↦ (ρ g : Matrix (Fin 2) (Fin 2) K)) = ⊤ := by
-  obtain ⟨ψ, hψq, B, hB⟩ := h.exists_pow_ne_self
-  -- Some `ψ x` differs from `ψ x ^ q`, since `ψ ^ q ≠ ψ`.
-  obtain ⟨x, hx⟩ : ∃ x, ψ x ^ q ≠ ψ x := by
-    contrapose! hψq
-    ext1 x
-    simp [hψq x]
+  obtain ⟨ψ, x, hx, B, hB⟩ := h.exists_apply_pow_ne_apply
   -- `ρ(ι_q x)` has the eigenvalue `ψ x`, whose `q`-th power is the other eigenvalue `ψ x ^ q`.
   refine MonoidHom.span_range_eq_top_of_map_conj_eq_pow
     (u := (Units.coeHom (Matrix (Fin 2) (Fin 2) K)).comp (ρ.comp H.subtype))

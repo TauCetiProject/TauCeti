@@ -94,8 +94,7 @@ theorem apply_eq_one_of_ker_le [CommSemiring K] {ρ : G →* GL (Fin 2) K}
       ext i j
       rw [hB, hψx]
       fin_cases i <;> fin_cases j <;> simp
-    calc ρ (ι q (x ^ t ^ a)) = B * (B⁻¹ * ρ (ι q (x ^ t ^ a)) * B) * B⁻¹ := by group
-      _ = 1 := by rw [hconj]; group
+    exact (conj_eq_one_iff (a := B⁻¹)).1 (by rwa [inv_inv])
   -- So `ε x ^ (t ^ a) = 1` in `ℤˣ = {±1}`, which forces `ε x = 1` as `t ^ a` is odd.
   have hpow : ε (ι q x) ^ t ^ a = 1 := by
     rw [← map_pow, ← map_pow]
@@ -129,11 +128,7 @@ theorem exists_ker_le_ker_of_isSolvable_projectiveImage [IsAlgClosed K]
     (h.not_hasInvariantLine hφ) ht (by omega) (hx₀ ▸ dvd_pow_self t hj.ne')
   -- The inertia character takes two distinct values `ψ x ^ q ≠ ψ x`, so `Kˣ` is nontrivial.
   have : Nontrivial Kˣ := by
-    obtain ⟨ψ, hψq, -⟩ := h.exists_pow_ne_self
-    obtain ⟨x, hx⟩ : ∃ x, ψ x ^ q ≠ ψ x := by
-      contrapose! hψq
-      ext1 x
-      simp [hψq x]
+    obtain ⟨ψ, x, hx, -⟩ := h.exists_apply_pow_ne_apply
     exact ⟨⟨_, _, hx⟩⟩
   -- The conjugate `ρ' = B⁻¹ ρ B` lands in the normalizer; `ε` is the sign of its permutation.
   set ρ' : G →* GL (Fin 2) K := (MulAut.conj B⁻¹ : GL (Fin 2) K →* GL (Fin 2) K).comp ρ with hρ'

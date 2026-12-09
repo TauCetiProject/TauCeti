@@ -45,6 +45,8 @@ inertia group at a chosen prime above `q`.
   end `s = p`.
 * `MonoidHom.IsGoodDihedralAt.exists_pow_ne_self`: the two inertia characters `ψ` and `ψ^q` are
   distinct.
+* `MonoidHom.IsGoodDihedralAt.exists_apply_pow_ne_apply`: some element of inertia has the two
+  distinct eigenvalues `ψ x` and `ψ x ^ q`.
 * `MonoidHom.isGoodDihedralAt_conj_iff`, `MonoidHom.isLocallyGoodDihedral_conj_iff`: both
   predicates are invariant under conjugation by `GL₂(K)`.
 * `MonoidHom.IsGoodDihedralAt.map`, `MonoidHom.IsLocallyGoodDihedral.map`: both predicates
@@ -140,6 +142,19 @@ theorem exists_pow_ne_self (h : ρ.IsGoodDihedralAt ι p N q) :
   have hdvd : t ∣ q - 1 := (dvd_pow_self t ha.ne').trans <| hψ ▸ (Nat.modEq_iff_dvd' hq).mp
     ((pow_eq_pow_iff_modEq (x := ψ) (m := 1)).mp (by rwa [pow_one])).symm
   exact Nat.not_dvd_sub_one_of_dvd_add_one (by omega) htq hdvd
+
+/-- At a good-dihedral prime `q`, some element `x` of inertia has `ψ x ^ q ≠ ψ x`, so `ρ(ι_q x)`
+has the two distinct eigenvalues `ψ x` and `ψ x ^ q`. -/
+theorem exists_apply_pow_ne_apply (h : ρ.IsGoodDihedralAt ι p N q) :
+    ∃ ψ : I q →* Kˣ, ∃ x, ψ x ^ q ≠ ψ x ∧ ∃ B : GL (Fin 2) K, ∀ y,
+      ((B⁻¹ * ρ (ι q y) * B : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K) =
+        diagonal ![(ψ y : K), (ψ y : K) ^ q] := by
+  obtain ⟨ψ, hψq, hB⟩ := h.exists_pow_ne_self
+  obtain ⟨x, hx⟩ : ∃ x, ψ x ^ q ≠ ψ x := by
+    contrapose! hψq
+    ext1 x
+    simp [hψq x]
+  exact ⟨ψ, x, hx, hB⟩
 
 end IsGoodDihedralAt
 
