@@ -14,9 +14,13 @@ public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Transformation.Oplax
 
 A tight transformation `τ : PseudoTightTrans F G` between pseudo double functors
 `F G : PseudoDoubleFunctor D E` is defined as a lax tight transformation `LaxTightTrans F.toLax
-G.toLax` between their underlying lax double functors, so the prelax, lax, and componentwise
-isomorphism APIs of `TauCeti.LaxTightTrans` apply directly. Equivalently, via `toOplaxEquiv`, it is
-an oplax tight transformation `OplaxTightTrans F.toOplax G.toOplax`.
+G.toLax` between their underlying lax double functors, so extensionality, `id`, `vcomp`, and
+`invOfComponents` (with `vcomp_invOfComponents` and `invOfComponents_vcomp`) from
+`TauCeti.LaxTightTrans` apply directly. Equivalently, via `toOplaxEquiv`, it is an oplax tight
+transformation `OplaxTightTrans F.toOplax G.toOplax`. Identity/composition simp lemmas and
+isomorphism characterizations stated in terms of morphisms in the `PseudoDoubleFunctor D E`
+category are provided directly on `PseudoDoubleFunctor` and `PseudoTightTrans` by transporting along
+`forgetToLax` and `forgetToPrelax`.
 
 ## Main declarations
 
@@ -27,8 +31,9 @@ an oplax tight transformation `OplaxTightTrans F.toOplax G.toOplax`.
 * `TauCeti.PseudoTightTrans.whiskerLeft`, `TauCeti.PseudoTightTrans.whiskerRight`,
   `TauCeti.PseudoTightTrans.hcomp`, and `TauCeti.PseudoTightTrans.hcomp_vcomp`: whiskering,
   horizontal composition, and the interchange law.
-* `TauCeti.PseudoTightTrans.isIso_iff`: isomorphism characterization in terms of tight and loose
-  components.
+* `TauCeti.PseudoTightTrans.isIso_iff` and
+  `TauCeti.PseudoTightTrans.isIso_iff_isIso_toLooseArrowNatTrans`: isomorphism characterizations in
+  terms of tight and loose components and the induced natural transformation on loose arrows.
 
 ## References
 
@@ -182,6 +187,30 @@ theorem hom_ext {F G : PseudoDoubleFunctor D E} {τ σ : F ⟶ G}
       (τ.appLoose m).cast (happ a) (happ b) = σ.appLoose m) :
     τ = σ :=
   LaxTightTrans.ext happ hloose
+
+@[simp]
+theorem id_toPrelaxTightTrans (F : PseudoDoubleFunctor D E) :
+    (𝟙 F : F ⟶ F).toPrelaxTightTrans = 𝟙 F.toPrelaxDoubleFunctor := (rfl)
+
+@[simp]
+theorem comp_toPrelaxTightTrans {F G H : PseudoDoubleFunctor D E} (τ : F ⟶ G) (σ : G ⟶ H) :
+    (τ ≫ σ).toPrelaxTightTrans = τ.toPrelaxTightTrans.vcomp σ.toPrelaxTightTrans := (rfl)
+
+theorem id_app (F : PseudoDoubleFunctor D E) (a : D) :
+    (𝟙 F : F ⟶ F).app a = 𝟙 (F.obj a) := (rfl)
+
+@[simp]
+theorem id_appLoose (F : PseudoDoubleFunctor D E) {a b : D} (m : Loose a b) :
+    (𝟙 F : F ⟶ F).appLoose m = cellId (F.mapLoose m) := (rfl)
+
+theorem comp_app {F G H : PseudoDoubleFunctor D E} (τ : F ⟶ G) (σ : G ⟶ H) (a : D) :
+    (τ ≫ σ).app a = τ.app a ≫ σ.app a := (rfl)
+
+@[simp]
+theorem comp_appLoose {F G H : PseudoDoubleFunctor D E} (τ : F ⟶ G) (σ : G ⟶ H)
+    {a b : D} (m : Loose a b) :
+    (τ ≫ σ).appLoose m =
+      PseudoDoubleCategoryStruct.vcomp (τ.appLoose m) (σ.appLoose m) rfl rfl := (rfl)
 
 variable (D E)
 
@@ -407,6 +436,24 @@ variable {D : Type u₁} [Category.{v₁} D] [PseudoDoubleCategory.{u₁, v₁, 
   {E : Type u₂} [Category.{v₂} E] [PseudoDoubleCategory.{u₂, v₂, w₂, x₂} E]
   {F G : PseudoDoubleFunctor.{u₁, v₁, w₁, x₁, u₂, v₂, w₂, x₂} D E}
 
+/- Note: `LaxTightTrans.invOfComponents`, `vcomp_invOfComponents`, and `invOfComponents_vcomp`
+apply directly to `PseudoTightTrans` via the `abbrev`; below we provide the declarations that
+depend on `Category (PseudoDoubleFunctor D E)`. -/
+
+instance isIso_app (τ : F ⟶ G) [IsIso τ] (a : D) : IsIso (τ.app a) :=
+  inferInstanceAs (IsIso (((PseudoDoubleFunctor.forgetToLax D E).map τ).app a))
+
+instance isIsoCell_appLoose (τ : F ⟶ G) [IsIso τ] {a b : D} (m : Loose a b) :
+    IsIsoCell (τ.appLoose m) :=
+  inferInstanceAs (IsIsoCell (((PseudoDoubleFunctor.forgetToLax D E).map τ).appLoose m))
+
+/-- A tight transformation of pseudo double functors is an isomorphism if all its tight components
+are isomorphisms and all its loose component cells are invertible. -/
+theorem isIso_of_components (τ : F ⟶ G)
+    [∀ a : D, IsIso (τ.app a)] [∀ {a b : D} (m : Loose a b), IsIsoCell (τ.appLoose m)] :
+    IsIso τ :=
+  ⟨⟨τ.invOfComponents, τ.vcomp_invOfComponents, τ.invOfComponents_vcomp⟩⟩
+
 /-- A tight transformation of pseudo double functors is an isomorphism iff all its tight components
 are isomorphisms and all its loose component cells are invertible. -/
 theorem isIso_iff (τ : F ⟶ G) :
@@ -415,6 +462,32 @@ theorem isIso_iff (τ : F ⟶ G) :
       ∀ {a b : D} (m : Loose a b) [IsIso (τ.app a)] [IsIso (τ.app b)], IsIsoCell (τ.appLoose m) :=
   (isIso_iff_of_reflects_iso τ (PseudoDoubleFunctor.forgetToLax D E)).symm.trans
     (LaxTightTrans.isIso_iff ((PseudoDoubleFunctor.forgetToLax D E).map τ))
+
+/-- A tight transformation of pseudo double functors is an isomorphism iff its induced natural
+transformation on categories of loose arrows is a natural isomorphism. -/
+theorem isIso_iff_isIso_toLooseArrowNatTrans (τ : F ⟶ G) :
+    IsIso τ ↔ IsIso τ.toLooseArrowNatTrans :=
+  (isIso_iff_of_reflects_iso τ (PseudoDoubleFunctor.forgetToLax D E)).symm.trans
+    (LaxTightTrans.isIso_iff_isIso_toLooseArrowNatTrans
+      ((PseudoDoubleFunctor.forgetToLax D E).map τ))
+
+@[simp]
+theorem inv_app (τ : F ⟶ G) [IsIso τ] (a : D) :
+    (inv τ).app a = inv (τ.app a) := by
+  have h := LaxTightTrans.inv_app ((PseudoDoubleFunctor.forgetToLax D E).map τ) a
+  rw [← (PseudoDoubleFunctor.forgetToLax D E).map_inv τ] at h
+  exact h
+
+@[simp]
+theorem inv_appLoose_cast (τ : F ⟶ G) [IsIso τ] {a b : D} (m : Loose a b) :
+    ((inv τ).appLoose m).cast (inv_app τ a) (inv_app τ b) = invCell (τ.appLoose m) := by
+  have h := (PseudoDoubleFunctor.forgetToPrelax D E).map_inv τ
+  have hc := congrArg (Cell.cast ·
+      (PrelaxTightTrans.inv_app ((PseudoDoubleFunctor.forgetToPrelax D E).map τ) a)
+      (PrelaxTightTrans.inv_app ((PseudoDoubleFunctor.forgetToPrelax D E).map τ) b))
+    (PrelaxTightTrans.congr_appLoose h m)
+  rw [Cell.cast_cast, PrelaxTightTrans.inv_appLoose_cast] at hc
+  exact hc
 
 end Iso
 

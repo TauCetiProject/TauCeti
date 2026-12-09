@@ -115,14 +115,16 @@ variable (F : LaxDoubleFunctor D E)
 -- Exposed so `id_toPrelaxTightTrans` computes in dependent cell types.
 @[expose] def id : LaxTightTrans F F where
   toPrelaxTightTrans := PrelaxTightTrans.id F.toPrelaxDoubleFunctor
-  mapUnit_vcomp a := by
-    dsimp only [PrelaxTightTrans.id, NatTrans.id]
-    rw [PseudoDoubleCategory.vcomp_id, PseudoDoubleCategory.unitCell_id,
-      PseudoDoubleCategory.id_vcomp]
-  mapComp_vcomp m n := by
-    dsimp only [PrelaxTightTrans.id, NatTrans.id]
-    rw [PseudoDoubleCategory.vcomp_id, PseudoDoubleCategory.hcomp_cellId,
-      PseudoDoubleCategory.id_vcomp]
+  mapUnit_vcomp a :=
+    (PseudoDoubleCategory.vcomp_id (F.mapUnit a)).trans <|
+      (PseudoDoubleCategory.id_vcomp (F.mapUnit a)).symm.trans <|
+        congrArg (fun x => PseudoDoubleCategoryStruct.vcomp x (F.mapUnit a) _ _)
+          (PseudoDoubleCategory.unitCell_id (F.obj a)).symm
+  mapComp_vcomp m n :=
+    (PseudoDoubleCategory.vcomp_id (F.mapComp m n)).trans <|
+      (PseudoDoubleCategory.id_vcomp (F.mapComp m n)).symm.trans <|
+        congrArg (fun x => PseudoDoubleCategoryStruct.vcomp x (F.mapComp m n) _ _)
+          (PseudoDoubleCategory.hcomp_cellId (F.mapLoose m) (F.mapLoose n)).symm
 
 @[simp]
 theorem id_toPrelaxTightTrans :
@@ -253,16 +255,19 @@ variable {C : Type u₀} [Category.{v₀} C] [PseudoDoubleCategory.{u₀, v₀, 
     (τ : LaxTightTrans F G) : LaxTightTrans (H.comp F) (H.comp G) where
   toPrelaxTightTrans := PrelaxTightTrans.whiskerLeft H.toPrelaxDoubleFunctor τ.toPrelaxTightTrans
   mapUnit_vcomp c := by
-    dsimp only [LaxDoubleFunctor.comp, PrelaxDoubleFunctor.comp, Functor.comp,
-      PrelaxTightTrans.whiskerLeft, Functor.whiskerLeft]
-    simp only [Globular.comp_def]
-    exact (PseudoDoubleCategory.vcomp_vcomp_eq_vcomp_vcomp (τ.mapUnit_vcomp (H.obj c)).symm
+    simp only [LaxDoubleFunctor.comp_mapUnit, PrelaxTightTrans.whiskerLeft_appLoose,
+      Globular.comp_def]
+    exact (PseudoDoubleCategory.vcomp_vcomp_eq_vcomp_vcomp
+      (hlf := Category.comp_id _) (hlg := Category.comp_id _)
+      (hrf := Category.id_comp _) (hrg := Category.id_comp _)
+      (τ.mapUnit_vcomp (H.obj c)).symm
       (τ.toPrelaxTightTrans.naturality_globular (H.mapUnit c)).symm).symm
   mapComp_vcomp m n := by
-    dsimp only [LaxDoubleFunctor.comp, PrelaxDoubleFunctor.comp, Functor.comp,
-      PrelaxTightTrans.whiskerLeft, Functor.whiskerLeft]
-    simp only [Globular.comp_def]
+    simp only [LaxDoubleFunctor.comp_mapComp, PrelaxTightTrans.whiskerLeft_appLoose,
+      Globular.comp_def]
     exact (PseudoDoubleCategory.vcomp_vcomp_eq_vcomp_vcomp
+      (hlf := Category.comp_id _) (hlg := Category.comp_id _)
+      (hrf := Category.id_comp _) (hrg := Category.id_comp _)
       (τ.mapComp_vcomp (H.mapLoose m) (H.mapLoose n)).symm
       (τ.toPrelaxTightTrans.naturality_globular (H.mapComp m n)).symm).symm
 
@@ -289,18 +294,26 @@ theorem whiskerLeft_vcomp (H : LaxDoubleFunctor C D) {F₁ F₂ F₃ : LaxDouble
     (H : LaxDoubleFunctor E K) : LaxTightTrans (F.comp H) (G.comp H) where
   toPrelaxTightTrans := PrelaxTightTrans.whiskerRight τ.toPrelaxTightTrans H.toPrelaxDoubleFunctor
   mapUnit_vcomp a := by
-    dsimp only [LaxDoubleFunctor.comp, PrelaxDoubleFunctor.comp, Functor.comp,
-      PrelaxTightTrans.whiskerRight, Functor.whiskerRight]
-    simp only [Globular.comp_def]
-    exact (PseudoDoubleCategory.vcomp_vcomp_eq_vcomp_vcomp (H.mapUnit_naturality (τ.app a))
-      (by rw [H.vcomp_mapGlobular, ← τ.mapUnit_vcomp a, ← H.mapGlobular_vcomp])).symm
-  mapComp_vcomp m n := by
-    dsimp only [LaxDoubleFunctor.comp, PrelaxDoubleFunctor.comp, Functor.comp,
-      PrelaxTightTrans.whiskerRight, Functor.whiskerRight]
-    simp only [Globular.comp_def]
+    simp only [LaxDoubleFunctor.comp_mapUnit, PrelaxTightTrans.whiskerRight_appLoose,
+      Globular.comp_def]
     exact (PseudoDoubleCategory.vcomp_vcomp_eq_vcomp_vcomp
+      (hlf := Category.comp_id _) (hlg := Category.comp_id _)
+      (hrf := Category.id_comp _) (hrg := Category.id_comp _)
+      (H.mapUnit_naturality (τ.app a))
+      ((H.vcomp_mapGlobular (unitCell (τ.app a)) (G.mapUnit a)).trans
+        ((congrArg H.mapCell (τ.mapUnit_vcomp a).symm).trans
+          (H.mapGlobular_vcomp (F.mapUnit a) (τ.appLoose (looseId a))).symm))).symm
+  mapComp_vcomp m n := by
+    simp only [LaxDoubleFunctor.comp_mapComp, PrelaxTightTrans.whiskerRight_appLoose,
+      Globular.comp_def]
+    exact (PseudoDoubleCategory.vcomp_vcomp_eq_vcomp_vcomp
+      (hlf := Category.comp_id _) (hlg := Category.comp_id _)
+      (hrf := Category.id_comp _) (hrg := Category.id_comp _)
       (H.mapComp_naturality (τ.appLoose m) (τ.appLoose n))
-      (by rw [H.vcomp_mapGlobular, ← τ.mapComp_vcomp m n, ← H.mapGlobular_vcomp])).symm
+      ((H.vcomp_mapGlobular (PseudoDoubleCategoryStruct.hcomp (τ.appLoose m) (τ.appLoose n))
+        (G.mapComp m n)).trans
+        ((congrArg H.mapCell (τ.mapComp_vcomp m n).symm).trans
+          (H.mapGlobular_vcomp (F.mapComp m n) (τ.appLoose (m ⊙ n))).symm))).symm
 
 @[simp]
 theorem whiskerRight_toPrelaxTightTrans {F G : LaxDoubleFunctor D E} (τ : LaxTightTrans F G)
@@ -460,9 +473,14 @@ theorem inv_app (τ : F ⟶ G) [IsIso τ] (a : D) :
 
 @[simp]
 theorem inv_appLoose_cast (τ : F ⟶ G) [IsIso τ] {a b : D} (m : Loose a b) :
-    ((inv τ).appLoose m).cast (inv_app τ a) (inv_app τ b) = invCell (τ.appLoose m) :=
-  PrelaxTightTrans.appLoose_cast_eq_invCell τ.toPrelaxTightTrans (inv τ).toPrelaxTightTrans m
-    (inv_app τ a) (inv_app τ b) (congrArg LaxTightTrans.toPrelaxTightTrans (IsIso.hom_inv_id τ))
+    ((inv τ).appLoose m).cast (inv_app τ a) (inv_app τ b) = invCell (τ.appLoose m) := by
+  have h := (LaxDoubleFunctor.forgetToPrelax D E).map_inv τ
+  have hc := congrArg (Cell.cast ·
+      (PrelaxTightTrans.inv_app ((LaxDoubleFunctor.forgetToPrelax D E).map τ) a)
+      (PrelaxTightTrans.inv_app ((LaxDoubleFunctor.forgetToPrelax D E).map τ) b))
+    (PrelaxTightTrans.congr_appLoose h m)
+  rw [Cell.cast_cast, PrelaxTightTrans.inv_appLoose_cast] at hc
+  exact hc
 
 end Iso
 
