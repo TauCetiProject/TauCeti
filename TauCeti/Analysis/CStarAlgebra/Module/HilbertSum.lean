@@ -194,6 +194,17 @@ theorem summable_inner (x y : hilbertSum A E) : Summable fun i ↦ ⟪x i, y i�
 
 @[simp] theorem smul_apply (c : ℂ) (x : hilbertSum A E) (i : ι) : (c • x) i = c • x i := rfl
 
+variable (A E) in
+theorem coe_zero : ⇑(0 : hilbertSum A E) = 0 := rfl
+
+theorem coe_add (x y : hilbertSum A E) : ⇑(x + y) = ⇑x + ⇑y := rfl
+
+theorem coe_neg (x : hilbertSum A E) : ⇑(-x) = -⇑x := rfl
+
+theorem coe_sub (x y : hilbertSum A E) : ⇑(x - y) = ⇑x - ⇑y := rfl
+
+theorem coe_smul (c : ℂ) (x : hilbertSum A E) : ⇑(c • x) = c • ⇑x := rfl
+
 /-- The Hilbert direct sum is closed under the coordinatewise action of `A`. -/
 theorem coeff_smul_mem (a : A) {x : PreLp E} (hx : x ∈ hilbertSum A E) :
     ((fun i ↦ a • (x : ∀ i, E i) i : ∀ i, E i) : PreLp E) ∈ hilbertSum A E := by
@@ -206,6 +217,8 @@ noncomputable instance : SMul A (hilbertSum A E) where
 
 @[simp] theorem coeff_smul_apply (a : A) (x : hilbertSum A E) (i : ι) :
     (a • x) i = a • x i := rfl
+
+theorem coe_coeff_smul (a : A) (x : hilbertSum A E) : ⇑(a • x) = a • ⇑x := rfl
 
 /-- The norm of the Hilbert direct sum, `‖x‖ = √‖∑' i, ⟪x i, x i⟫_A‖`. -/
 noncomputable instance : Norm (hilbertSum A E) where
@@ -233,6 +246,7 @@ noncomputable instance instCStarModule : CStarModule A (hilbertSum A E) where
 /-- The inner product of the Hilbert direct sum is the sum of the coordinatewise inner products. -/
 theorem inner_def (x y : hilbertSum A E) : ⟪x, y⟫_A = ∑' i, ⟪x i, y i⟫_A := rfl
 
+/-- The coordinatewise inner products sum, unconditionally in the norm of `A`, to `⟪x, y⟫_A`. -/
 theorem hasSum_inner (x y : hilbertSum A E) : HasSum (fun i ↦ ⟪x i, y i⟫_A) ⟪x, y⟫_A :=
   (summable_inner x y).hasSum
 
@@ -262,21 +276,22 @@ theorem norm_sq_le_of_forall_sum_le (x : hilbertSum A E) {C : ℝ}
   rw [norm_sq_eq A]
   exact le_of_tendsto' (hasSum_inner x x).norm h
 
-section Complete
+/-- The coordinate map into the product, which carries the product uniformity, is uniformly
+continuous. -/
+theorem uniformContinuous_coe : UniformContinuous (⇑· : hilbertSum A E → ∀ i, E i) := by
+  refine uniformContinuous_pi.mpr fun i ↦ ?_
+  refine (LipschitzWith.of_dist_le_mul (K := 1) fun x y ↦ ?_).uniformContinuous
+  simpa [dist_eq_norm] using norm_apply_le (x - y) i
 
-private theorem coe_sub (x y : hilbertSum A E) : ⇑(x - y) = ⇑x - ⇑y :=
-  funext (sub_apply x y)
+/-- The coordinate map into the product, which carries the product topology, is continuous. -/
+theorem continuous_coe : Continuous (⇑· : hilbertSum A E → ∀ i, E i) :=
+  uniformContinuous_coe.continuous
+
+section Complete
 
 private theorem norm_restrict_coe_le (x : hilbertSum A E) (s : Finset ι) :
     ‖restrict A s (⇑x)‖ ≤ ‖x‖ :=
   le_of_sq_le_sq ((norm_restrict_sq s _).trans_le (norm_sum_inner_self_le x s)) (norm_nonneg x)
-
-/-- The coordinate map into the product, which carries the product uniformity, is uniformly
-continuous. -/
-private theorem uniformContinuous_coe : UniformContinuous (⇑· : hilbertSum A E → ∀ i, E i) := by
-  refine uniformContinuous_pi.mpr fun i ↦ ?_
-  refine (LipschitzWith.of_dist_le_mul (K := 1) fun x y ↦ ?_).uniformContinuous
-  simpa [dist_eq_norm] using norm_apply_le (x - y) i
 
 /-- A family that is approximated, uniformly in every finite-sum norm, by members of the Hilbert
 direct sum lies in the Hilbert direct sum. -/
@@ -392,10 +407,14 @@ theorem single_apply_ne {i j : ι} (h : j ≠ i) (x : E i) : single A E i x j = 
     (single A E i).adjoint y = y i :=
   AdjointableMap.adjoint_mk_apply ..
 
+/-- The inclusion of the `i`-th summand is adjoint to the `i`-th coordinate:
+`⟪single i x, y⟫_A = ⟪x, y i⟫_A`. -/
 @[simp] theorem inner_single_left (i : ι) (x : E i) (y : hilbertSum A E) :
     ⟪single A E i x, y⟫_A = ⟪x, y i⟫_A :=
   tsum_inner_single_left i x y
 
+/-- The inclusion of the `i`-th summand is adjoint to the `i`-th coordinate:
+`⟪x, single i y⟫_A = ⟪x i, y⟫_A`. -/
 @[simp] theorem inner_single_right (i : ι) (x : hilbertSum A E) (y : E i) :
     ⟪x, single A E i y⟫_A = ⟪x i, y⟫_A := by
   rw [← star_inner (A := A) (single A E i y) x, inner_single_left, star_inner]
@@ -418,7 +437,8 @@ theorem adjoint_single_comp_single_of_ne {i j : ι} (h : i ≠ j) :
   simp
 
 /-- Every element of the Hilbert direct sum is the sum of its coordinates, included through the
-summands. In particular the finitely supported families are dense. -/
+summands. Density of the finitely supported families follows: see
+`TauCeti.hilbertSum.dense_setOf_finite_support`. -/
 theorem hasSum_single (x : hilbertSum A E) : HasSum (fun i ↦ single A E i (x i)) x := by
   rw [HasSum, tendsto_iff_norm_sub_tendsto_zero]
   have key (s : Finset ι) : ‖∑ i ∈ s, single A E i (x i) - x‖ =
@@ -466,9 +486,11 @@ sum `C⋆ᵐᵒᵈ(A, Π i, E i)`, compatibly with the coordinates (`TauCeti.hil
 noncomputable def piUnitary : CStarModuleUnitary A (hilbertSum A E) C⋆ᵐᵒᵈ(A, Π i, E i) :=
   .ofSurjective _ surjective_equiv_symm_coe inner_equiv_symm_coe
 
+/-- The unitary onto the finite direct sum preserves every coordinate. -/
 @[simp] theorem piUnitary_apply (x : hilbertSum A E) (i : ι) : piUnitary A E x i = x i := by
   rw [piUnitary, CStarModuleUnitary.ofSurjective_apply, equiv_symm_pi_apply]
 
+/-- The inverse of the unitary onto the finite direct sum preserves every coordinate. -/
 @[simp] theorem piUnitary_symm_apply (z : C⋆ᵐᵒᵈ(A, Π i, E i)) (i : ι) :
     (piUnitary A E).symm z i = z i := by
   rw [← piUnitary_apply, CStarModuleUnitary.apply_symm_apply]
