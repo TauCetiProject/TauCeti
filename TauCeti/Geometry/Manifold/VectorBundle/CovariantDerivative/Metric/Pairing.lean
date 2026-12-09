@@ -37,6 +37,9 @@ a chart with the inverse Gram matrix of the chart frame.
   where `∇σ` does.
 * `CovariantDerivative.norm_le_sqrt_innerCovariantDerivative`: the operator norm of `∇σ` is at
   most its Hilbert–Schmidt norm.
+* `CovariantDerivative.innerCovariantDerivative_self_le_finrank_mul_norm_sq`: conversely, the
+  squared Hilbert–Schmidt norm of `∇σ` is at most `n` times its squared operator norm, in
+  dimension `n`.
 * `CovariantDerivative.norm_apply_le_sqrt_innerCovariantDerivative` and
   `CovariantDerivative.norm_apply_orthonormalBasis_le_sqrt_innerCovariantDerivative`: the
   covariant derivative of `σ` in a direction is bounded by the Hilbert–Schmidt norm of `∇σ`.
@@ -125,6 +128,16 @@ theorem norm_sq_le_innerCovariantDerivative (σ : Π x : M, V x) (x : M) :
         exact cov.norm_le_sqrt_innerCovariantDerivative σ x
     _ = cov.innerCovariantDerivative σ σ x :=
         Real.sq_sqrt (cov.innerCovariantDerivative_self_nonneg σ x)
+
+/-- Conversely, the squared Hilbert–Schmidt norm `⟪∇σ, ∇σ⟫` of `∇σ` at `x` is at most `n ‖∇σ‖²`,
+for `n` the dimension of the model space `E` and `‖∇σ‖` the operator norm. -/
+theorem innerCovariantDerivative_self_le_finrank_mul_norm_sq (σ : Π x : M, V x) (x : M) :
+    cov.innerCovariantDerivative σ σ x ≤ Module.finrank ℝ E * ‖cov σ x‖ ^ 2 := by
+  -- `⟪∇σ, ∇σ⟫` is the Hilbert–Schmidt inner product (`innerCovariantDerivative_def`), and
+  -- `TangentSpace I x` is `E` by definition, so it has dimension `finrank ℝ E`.
+  have h : |cov.innerCovariantDerivative σ σ x| ≤ Module.finrank ℝ E * ‖cov σ x‖ * ‖cov σ x‖ :=
+    (cov σ x).abs_hilbertSchmidtInner_le_finrank_mul_norm_mul_norm (cov σ x)
+  linarith [le_abs_self (cov.innerCovariantDerivative σ σ x)]
 
 /-- The covariant derivative of `σ` in the direction `v` is bounded by the Hilbert–Schmidt norm:
 `‖∇_v σ‖ ≤ √⟪∇σ, ∇σ⟫ ‖v‖`. -/

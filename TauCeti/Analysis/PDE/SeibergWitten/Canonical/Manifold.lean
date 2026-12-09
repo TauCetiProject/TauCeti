@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Pairing
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.UnitSection
 import TauCeti.Analysis.InnerProductSpace.AlternatingForm
-import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 import TauCeti.Analysis.InnerProductSpace.Complex
 import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 import TauCeti.Analysis.PDE.SeibergWitten.Canonical.ProjectedDirac
@@ -634,12 +633,9 @@ theorem innerCovariantDerivative_le_of_phaseForm_eq_zero
           (‖σ x‖ * (‖cov.hom cov P x‖ * ‖w‖) + ‖σ x‖ * (‖cov.hom cov P x‖ * ‖w‖)) := by
         gcongr <;> exact L.le_opNorm w
       _ = _ := by ring
-  have hHS := (le_abs_self _).trans ((cov' (fun y ↦ P y (σ y)) x)
-    |>.abs_hilbertSchmidtInner_le_finrank_mul_norm_mul_norm (cov' (fun y ↦ P y (σ y)) x))
-  rw [show finrank ℝ (TangentSpace I x) = finrank ℝ E from rfl] at hHS
   have hn : (0 : ℝ) ≤ finrank ℝ E := Nat.cast_nonneg _
-  rw [cov'.innerCovariantDerivative_def]
-  nlinarith [mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) hop 2) hn,
+  nlinarith [cov'.innerCovariantDerivative_self_le_finrank_mul_norm_sq (fun y ↦ P y (σ y)) x,
+    mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) hop 2) hn,
     mul_nonneg hn (sq_nonneg (‖L‖ - ‖cov.hom cov P x‖ * ‖σ x‖))]
 
 omit [FiniteDimensional ℂ W]
@@ -671,10 +667,7 @@ theorem innerCovariantDerivative_smul_add_smul_le
   set du := cov.unitSectionConnection J u u x
   set φ : Π y : M, V y := f • u + g • fun y ↦ J y (u y)
   -- `s` and `J s` are orthogonal of the same norm.
-  have hnorm (p q : ℝ) (s : V x) : ‖p • s + q • J x s‖ ^ 2 = (p ^ 2 + q ^ 2) * ‖s‖ ^ 2 := by
-    rw [norm_smul_add_smul_sq_real_inner, inner_self_apply_eq_zero_of_skew hJ,
-      norm_apply_of_skew_of_sq_neg_id hJ hJJ]
-    ring
+  have hnorm := norm_smul_add_smul_apply_sq_of_skew_of_sq_neg_id hJ hJJ
   have hφx : ‖φ x‖ ^ 2 = f x ^ 2 + g x ^ 2 := by
     simp only [φ, Pi.add_apply, Pi.smul_apply']
     rw [hnorm, hu₁, one_pow, mul_one]
@@ -699,12 +692,9 @@ theorem innerCovariantDerivative_smul_add_smul_le
     calc _ ≤ ‖L w‖ + ‖φ x‖ * ‖du w‖ := h₁ ▸ h₂ ▸ norm_add_le _ _
       _ ≤ ‖L‖ * ‖w‖ + ‖φ x‖ * (‖du‖ * ‖w‖) := by gcongr <;> exact ContinuousLinearMap.le_opNorm _ _
       _ = _ := by ring
-  have hHS := (le_abs_self _).trans
-    ((cov' φ x).abs_hilbertSchmidtInner_le_finrank_mul_norm_mul_norm (cov' φ x))
-  rw [show finrank ℝ (TangentSpace I x) = finrank ℝ E from rfl] at hHS
   have hn : (0 : ℝ) ≤ finrank ℝ E := Nat.cast_nonneg _
-  rw [cov'.innerCovariantDerivative_def]
-  nlinarith [mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) hop 2) hn,
+  nlinarith [cov'.innerCovariantDerivative_self_le_finrank_mul_norm_sq φ x,
+    mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) hop 2) hn,
     mul_nonneg hn (sq_nonneg (‖L‖ - ‖du‖ * ‖φ x‖))]
 
 omit [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] in
