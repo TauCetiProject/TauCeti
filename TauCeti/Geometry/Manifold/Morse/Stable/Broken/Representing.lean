@@ -81,8 +81,10 @@ orientation whose boundary orientation at a broken trajectory `u · v` is the si
 its opposite has boundary orientation `(-1) ^ (ind x - ind z) = -1` times the product orientation
 of the face, which is relation (5.11) of Barraud, Damian, Humilière and Oancea. In dimension zero
 the product orientation is the product of the signs, because the local cross product of two point
-classes is the class of the pair (`TauCeti.localHomologyCross_localHomologyPointClass`). So the
-integral existence theorem
+classes is the class of the pair (`TauCeti.localHomologyCross_localHomologyPointClass_tmul`), also
+after an open embedding of the face
+(`TauCeti.localHomologyIsoOfIsOpenEmbedding_hom_localHomologyCross_eq_smul`). So the integral
+existence theorem
 (`TauCeti.TwistingChainSystem.exists_isRepresenting_of_boundaryOrientation`) applies: in index
 differences at most two, integral representing chain systems exist, and their `0`-chains are the
 signed counts of the rigid trajectories (`IsMorseSmale.exists_isRepresenting_of_morseOrientation`).
@@ -500,42 +502,6 @@ end Rigid
 
 section Integral
 
-/-- **A face of zero-dimensional factors.** Let `φ : N₁ × N₂ → Y` be an open embedding and let
-`a₁`, `a₂` and `w` be `s₁`, `s₂` and `s` times the classes of the points `r.1`, `r.2` and `φ r` in
-local homology, in degrees `p = 0` and `q = 0`, with signs `s₁, s₂ = ±1`. Then the local cross
-product of `a₁` and `a₂`, carried along `φ`, is `k • w` as soon as `s₁ s₂ = k s`. The degrees are
-general so that the statement applies to degrees that are only propositionally zero. -/
-private theorem localHomologyIsoOfIsOpenEmbedding_hom_localHomologyCross_eq_smul
-    {N₁ N₂ Y : Type} [TopologicalSpace N₁] [TopologicalSpace N₂] [TopologicalSpace Y] [T1Space Y]
-    {p q : ℕ} (hp : p = 0) (hq : q = 0) {φ : N₁ × N₂ → Y} (hφ : IsOpenEmbedding φ)
-    (r : N₁ × N₂)
-    {a₁ : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) {r.1} p}
-    {a₂ : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) {r.2} q}
-    {w : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) {φ r} (p + q)}
-    {s₁ s₂ s : ℤ} (k : ℤˣ) (hs₁ : s₁ = 1 ∨ s₁ = -1) (hs₂ : s₂ = 1 ∨ s₂ = -1)
-    (h₁ : HEq a₁ (s₁ • localHomologyPointClass (ModuleCat.of ℤ (ULift.{0} ℤ)) {r.1} r.1 1))
-    (h₂ : HEq a₂ (s₂ • localHomologyPointClass (ModuleCat.of ℤ (ULift.{0} ℤ)) {r.2} r.2 1))
-    (hw : HEq w (s • localHomologyPointClass (ModuleCat.of ℤ (ULift.{0} ℤ)) {φ r} (φ r) 1))
-    (hs : s₁ * s₂ = k * s) :
-    (localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{0} ℤ)) hφ r (p + q)).hom
-        (localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ)) singleton_prod_singleton.ge
-          (p + q) (localHomologyCross {r.1} {r.2} p q (a₁ ⊗ₜ a₂))) = k • w := by
-  subst hp hq
-  obtain rfl := eq_of_heq h₁
-  obtain rfl := eq_of_heq h₂
-  obtain rfl := eq_of_heq hw
-  -- The signs are `±1`, so the cross product of the signed classes is the signed product.
-  have e : (s₁ • localHomologyPointClass (ModuleCat.of ℤ (ULift.{0} ℤ)) {r.1} r.1 1) ⊗ₜ[ℤ]
-      (s₂ • localHomologyPointClass (ModuleCat.of ℤ (ULift.{0} ℤ)) {r.2} r.2 1) =
-      (s₁ * s₂) • (localHomologyPointClass (ModuleCat.of ℤ (ULift.{0} ℤ)) {r.1} r.1 1 ⊗ₜ[ℤ]
-        localHomologyPointClass (ModuleCat.of ℤ (ULift.{0} ℤ)) {r.2} r.2 1) := by
-    rcases hs₁ with rfl | rfl <;> rcases hs₂ with rfl | rfl <;>
-      simp [TensorProduct.neg_tmul, TensorProduct.tmul_neg]
-  rw [e, map_zsmul, localHomologyCross_localHomologyPointClass, map_zsmul,
-    localHomologyPointClass_restriction_apply, map_zsmul, localHomologyIsoOfIsOpenEmbedding_hom,
-    localHomologyPointClass_map_apply, hs, Units.smul_def, smul_smul]
-  rfl
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
   [CompactSpace M] [T2Space M]
@@ -544,22 +510,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {c : ι → ℝ} (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
   (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
   (𝔬 : MorseOrientation f X)
-
-omit [Countable ι] in
-include h hf hdense in
-/-- The sign of a rigid trajectory, read on the middle-level slice, is `±1`. -/
-private theorem trajectorySign_morseBrokenTrajectorySpaceEquivSlice_eq_one_or
-    {x y : criticalPoints 𝓘(ℝ, E) f}
-    (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f y + 1)
-    (u : hX.morseBrokenTrajectorySpace c x y) :
-    hX.trajectorySign (𝔬.chart x) (𝔬.chart y) (𝔬.orientation x) (𝔬.orientation y) hxy
-        (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense x y) hxy u) = 1 ∨
-      hX.trajectorySign (𝔬.chart x) (𝔬.chart y) (𝔬.orientation x) (𝔬.orientation y) hxy
-        (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense x y) hxy u) = -1 :=
-  trajectorySign_eq_one_or_eq_neg_one (𝔬.coord_mfderiv_chart x) (𝔬.coord_mfderiv_chart y) h hf
-    (op := 𝔬.orientation x) (oq := 𝔬.orientation y) (hpq := hxy)
-    (hX.morseTrajectorySlice_subset x y
-      (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense x y) hxy u).property)
 
 omit [Countable ι] in
 include h hf hdense in
@@ -593,9 +543,7 @@ private theorem localHomologyIsoOfIsOpenEmbedding_hom_localHomologyCross_eq_negO
         (localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ)) singleton_prod_singleton.ge
           (p + q) (localHomologyCross {r.1} {r.2} p q (a₁ ⊗ₜ a₂))) =
       ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f z).negOnePow • w := by
-  refine localHomologyIsoOfIsOpenEmbedding_hom_localHomologyCross_eq_smul hp hq hφ r _
-    (h.trajectorySign_morseBrokenTrajectorySpaceEquivSlice_eq_one_or hf hdense 𝔬 hxz _)
-    (h.trajectorySign_morseBrokenTrajectorySpaceEquivSlice_eq_one_or hf hdense 𝔬 hzy _) h₁ h₂ hw ?_
+  refine localHomologyIsoOfIsOpenEmbedding_hom_localHomologyCross_eq_smul hp hq hφ r _ h₁ h₂ hw ?_
   rw [brokenTrajectorySign_of_morseIndex_eq_add_one hxz hzy,
     show (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f z = 1 by omega,
     Int.negOnePow_one]
@@ -693,8 +641,32 @@ private theorem exists_heq_boundary_neg_brokenTrajectorySign [Countable ι]
       (h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc (hdense p r) hind),
     HomologicalOrientation.boundary_neg, HomologicalOrientation.neg_apply,
     LocalOrientation.coe_neg, ho q hpq hqr u v z hz, neg_zsmul]
+  -- The two sides differ only in spelling: `ho` writes the coefficient `1 : ULift ℤ` as
+  -- `ULift.up 1` and evaluates the point class with `ModuleCat.Hom.hom` rather than
+  -- `ConcreteCategory.hom`, which unfold to the same term.
   rfl
 
+
+include h hf hc hdense in
+/-- The relative fundamental class in cubical homology of an orientation `o` of the unbroken
+trajectories of `L(x, y)`, in index differences one and two, presented by the inclusion of the
+unbroken trajectories and the collar of the boundary. -/
+private noncomputable def trajectoryCubicalFundamentalClassRel
+    {x y : criticalPoints 𝓘(ℝ, E) f}
+    (hyx : (manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) < manifoldMorseIndex 𝓘(ℝ, E) f x)
+    (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f y + 2) {n : ℕ}
+    [ChartedSpace (EuclideanSpace ℝ (Fin n)) ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ]
+    (o : HomologicalOrientation ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ
+      (EuclideanSpace ℝ (Fin n)) n) :
+    ((TopPair.ofSubset ((range (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ →
+      hX.morseBrokenTrajectorySpace c x y))ᶜ :
+        Set (TopCat.of (hX.morseBrokenTrajectorySpace c x y)))).cubicalChainComplex ℤ).homology n :=
+  haveI := h.compactSpace_morseBrokenTrajectorySpace hf hc x y
+  o.cubicalFundamentalClassRel finrank_euclideanSpace_fin
+    (IsOpen.isOpenEmbedding_subtypeVal
+      (h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense x y).isOpen_compl)
+    (by simp only [Subtype.range_coe, compl_compl])
+    (h.isCollared_morseBrokenTrajectorySpaceBoundary_of_le hf hc hdense (by omega) hxy)
 
 omit [Countable ι] in
 include h hf hc hdense in
@@ -754,17 +726,15 @@ private theorem exists_isRepresentingChain_cubicalFundamentalClassRel [Countable
         (hX.morseBrokenTrajectorySpaceComp hc) ℤ,
       ∀ (x y : criticalPoints 𝓘(ℝ, E) f)
         (hyx : (manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) < manifoldMorseIndex 𝓘(ℝ, E) f x),
-        IsRepresentingChain (S.chain x y) ((o x y hyx).cubicalFundamentalClassRel
-          finrank_euclideanSpace_fin (IsOpen.isOpenEmbedding_subtypeVal
-            (h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense x y).isOpen_compl)
-          (by simp only [Subtype.range_coe, compl_compl])
-          (h.isCollared_morseBrokenTrajectorySpaceBoundary_of_le hf hc hdense (by omega)
-            (hind x y))) := by
+        IsRepresentingChain (S.chain x y)
+          (h.trajectoryCubicalFundamentalClassRel hf hc hdense hyx (hind x y) (o x y hyx)) := by
   have := h.compactSpace_morseBrokenTrajectorySpace hf hc
   -- The inclusion of the unbroken trajectories, whose range is the complement of the boundary.
   let j (x y : criticalPoints 𝓘(ℝ, E) f) : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ →
       TopCat.of (hX.morseBrokenTrajectorySpace c x y) := Subtype.val
-  -- The relative fundamental classes, with a junk value when `ind x ≤ ind y`.
+  -- The relative fundamental classes, with a junk value when `ind x ≤ ind y`. They are written
+  -- out, not through `trajectoryCubicalFundamentalClassRel`, in the form in which
+  -- `exists_isRepresenting_of_boundaryOrientation` asks for them.
   let μ (x y : criticalPoints 𝓘(ℝ, E) f) :
       ((TopPair.ofSubset (range (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ →
         TopCat.of (hX.morseBrokenTrajectorySpace c x y)))ᶜ).cubicalChainComplex ℤ).homology
@@ -805,8 +775,10 @@ private theorem exists_isRepresentingChain_cubicalFundamentalClassRel [Countable
       · exact (TopPair.range_ofSubset_map (B := (range (j x z))ᶜ) ▸ hp) (mem_range_self r.1)
       · exact (TopPair.range_ofSubset_map (B := (range (j z y))ᶜ) ▸ hp) (mem_range_self r.2))
     hor
-  exact ⟨S, fun x y hyx ↦ (dite_eq_left hyx : μ x y = _) ▸
-    (TwistingChainSystem.isRepresenting_iff _ _).1 hS x y hyx⟩
+  refine ⟨S, fun x y hyx ↦ ?_⟩
+  have hμ := (TwistingChainSystem.isRepresenting_iff _ _).1 hS x y hyx
+  rwa [show μ x y = h.trajectoryCubicalFundamentalClassRel hf hc hdense hyx (hind x y) (o x y hyx)
+    from dite_eq_left hyx] at hμ
 
 include h hf hc hdense in
 /-- The existence of integral representing chain systems, for any family of subsets `A` equal to
@@ -881,14 +853,10 @@ private theorem exists_isRepresenting_of_morseOrientation_compl_range
         (ho₂ x y _ (by omega) _ _ z hind₁ hind₂ r.1.val r.2.val _
           (ContinuousMap.coe_codRestrict_apply _ _ _ _))
   refine ⟨fun x y ↦ if hyx : (manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) < manifoldMorseIndex 𝓘(ℝ, E) f x
-      then (o x y hyx).cubicalFundamentalClassRel finrank_euclideanSpace_fin
-        (IsOpen.isOpenEmbedding_subtypeVal
-          (h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense x y).isOpen_compl)
-        (by simp only [Subtype.range_coe, compl_compl])
-        (h.isCollared_morseBrokenTrajectorySpaceBoundary_of_le hf hc hdense (by omega) (hind x y))
+      then h.trajectoryCubicalFundamentalClassRel hf hc hdense hyx (hind x y) (o x y hyx)
       else 0, fun x y hyx ↦ ?_, S, (TwistingChainSystem.isRepresenting_iff _ _).2
       fun x y hyx ↦ ?_, fun x y hxy w ↦ ?_⟩
-  · simp only [Nat.cast_lt.2 hyx, ↓reduceDIte]
+  · simp only [Nat.cast_lt.2 hyx, ↓reduceDIte, trajectoryCubicalFundamentalClassRel]
     exact HomologicalOrientation.isFundamentalClassRel_cubicalFundamentalClassRel _ _ _ _ _
   · simpa only [hyx, ↓reduceDIte] using hS x y hyx
   · have ha := hS x y (by omega)
@@ -907,13 +875,13 @@ trajectory, and some twisting chain system with integral coefficients represents
 counts the rigid trajectories with their signs: its `0`-chain from `x` to `y`, for
 `ind x = ind y + 1`, gives every trajectory `u` its sign `ε(u)` for `𝔬`.
 
-The classes are the relative fundamental classes of the orientations of Barraud, Damian, Humilière
-and Oancea (their §5.2): by the signs of the trajectories in index difference one, and in index
-difference two the orientation whose boundary orientation at a broken trajectory `u · v` is
-`(-1) ^ (ind x - ind z) = -1` times the product orientation `ε(u) ε(v)` of its face, their relation
-(5.11). The signed counts are the hypothesis under which the Barraud–Cornea cocycle acts in degree
-zero as the integral Morse boundary
-(`IsMorseSmale.classicalAction_barraudCorneaCocycle_m_eq_twistedMorseBoundaryMap`, in
+The statement only asserts that some such classes exist. The proof takes them to be the relative
+fundamental classes of the orientations of Barraud, Damian, Humilière and Oancea (their §5.2): by
+the signs of the trajectories in index difference one, and in index difference two the orientation
+whose boundary orientation at a broken trajectory `u · v` is `(-1) ^ (ind x - ind z) = -1` times
+the product orientation `ε(u) ε(v)` of its face, their relation (5.11). The signed counts are the
+hypothesis under which the Barraud–Cornea cocycle acts in degree zero as the integral Morse
+boundary (`IsMorseSmale.classicalAction_barraudCorneaCocycle_m_eq_twistedMorseBoundaryMap`, in
 `TauCeti.Geometry.Manifold.Morse.DG.Classical`). The analogue with coefficients in a ring whose
 only unit is `1` is `IsMorseSmale.exists_isRepresenting_of_subsingleton_units`. -/
 theorem exists_isRepresenting_of_morseOrientation [Fintype (criticalPoints 𝓘(ℝ, E) f)]
