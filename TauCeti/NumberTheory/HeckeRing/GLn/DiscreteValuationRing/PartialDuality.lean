@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
-import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule
+public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.PartialCosets
+
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
 /-!
 # Duality of lattices containing the first coordinate vectors
@@ -15,7 +18,8 @@ Over a discrete valuation ring `R` with uniformizer `ϖ`, an integral lattice be
 and `Rⁿ` may be required to contain the first `r` coordinate vectors. For such a lattice,
 apply inverse transpose and then multiply the last `n - r` coordinates by `ϖ`. The resulting
 lattice has the same containment properties and complementary colength in the remaining
-coordinates. This is the change of representatives for dual partial Hecke sums.
+coordinates. This is the change of representatives for dual partial Hecke sums, expressed
+as a membership equivalence for `HeckeRing.GLn.partialMinusculeCosets`.
 
 The target is the coset correspondence in `New.partialHecke_dual` in
 [lsernau/grh-lean, `Lib/LocalGL/Iwahori/HeckeDegrees.lean`][short-proof]. We use integral
@@ -72,6 +76,8 @@ private theorem exists_transpose_factorization (hϖ : ϖ ≠ 0) (hrij : r + i + 
     rw [hdet, ← pow_add, hexponent]
     exact Associated.refl _
   · exact mul_ne_zero (fun he ↦ (pow_ne_zero j hϖ) (hA.eq_zero_iff.mp he)) (pow_ne_zero r hϖ)
+
+section IntegralLifts
 
 variable {K : Type*} [CommSemiring K] [Nontrivial K] [Algebra R K] {π : Kˣ}
 
@@ -130,9 +136,46 @@ theorem exists_integral_lift_diagGL_mul_inverseTranspose_iff
     obtain ⟨A, B, hA, hAB, hd, hB⟩ :=
       exists_dual_lift hπ (r := r) (i := j) (j := i) (by omega : r + j + i = n) hC hCD hdet hD
     have hinv : δ * inverseTranspose (δ * inverseTranspose g) = g := by
-      rw [map_mul, inverseTranspose_inverseTranspose, hδ, ← mul_assoc, mul_inv_cancel, one_mul]
+      simp [hδ]
     exact ⟨A, B, hA.trans (congrArg Units.val hinv), hAB, hd, hB⟩
   · rintro ⟨A, B, hA, hAB, hdet, hB⟩
     exact exists_dual_lift hπ hrij hA hAB hdet hB
+
+end IntegralLifts
+
+variable [IsDiscreteValuationRing R] {K : Type*} [Field K] [Algebra R K] {π : Kˣ}
+
+/-- Inverse transpose followed by scaling the last `n - r` rows by `π` exchanges the partial
+minuscule coset sets of colengths `j` and `i = n - r - j`. -/
+theorem diagGL_mul_inverseTranspose_mem_partialMinusculeCosets_iff
+    (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) (hrij : r + i + j = n)
+    (g : GL (Fin n) K) :
+    diagGL (fun a : Fin n ↦ if (a : ℕ) < r then 1 else π) * inverseTranspose g ∈
+      partialMinusculeCosets R π n r i ↔ g ∈ partialMinusculeCosets R π n r j := by
+  have hmem {k : ℕ} (hk : k ≤ n) (u : GL (Fin n) K) :
+      u ∈ partialMinusculeCosets R π n r k ↔
+        ∃ A B : Matrix (Fin n) (Fin n) R,
+          A.map (algebraMap R K) = u ∧ A * B = ϖ • 1 ∧ Associated A.det (ϖ ^ k) ∧
+          ∀ a b : Fin n, (b : ℕ) < r → ϖ ∣ B a b := by
+    rw [mem_partialMinusculeCosets, mem_doubleCoset_minusculeDiag_iff hϖ hπ hk]
+    have hcols {A B : Matrix (Fin n) (Fin n) R} (hA : A.map (algebraMap R K) = u)
+        (hAB : A * B = ϖ • 1) (a b : Fin n) :
+        u⁻¹.val a b ∈ Set.range (algebraMap R K) ↔ ϖ ∣ B a b := by
+      have hB : B.map (algebraMap R K) = (π : K) • u⁻¹.val := by
+        apply u.isUnit.mul_left_cancel
+        simpa [hA, hπ] using Matrix.map_mul_eq_smul_one (algebraMap R K) hAB
+      have hab := congrFun (congrFun hB a) b
+      simp only [Matrix.map_apply, Matrix.smul_apply, smul_eq_mul] at hab
+      rw [← RingHom.coe_range, SetLike.mem_coe]
+      simpa only [hab, inv_mul_cancel_left₀ π.ne_zero, hϖ.maximalIdeal_eq,
+        Ideal.mem_span_singleton] using
+        TauCeti.IsDiscreteValuationRing.inv_mul_algebraMap_mem_range_iff hϖ hπ (B a b)
+    constructor
+    · rintro ⟨⟨A, B, hA, hAB, hd⟩, h⟩
+      exact ⟨A, B, hA, hAB, hd, fun a b hb ↦ (hcols hA hAB a b).mp (h a b hb)⟩
+    · rintro ⟨A, B, hA, hAB, hd, h⟩
+      exact ⟨⟨A, B, hA, hAB, hd⟩, fun a b hb ↦ (hcols hA hAB a b).mpr (h a b hb)⟩
+  rw [hmem (by omega : i ≤ n), hmem (by omega : j ≤ n)]
+  exact exists_integral_lift_diagGL_mul_inverseTranspose_iff hπ hrij g
 
 end HeckeRing.GLn
