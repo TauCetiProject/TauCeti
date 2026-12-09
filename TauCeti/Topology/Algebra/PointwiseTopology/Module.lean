@@ -24,7 +24,7 @@ product of copies of `N`: it is locally compact when `N` is.
 The main example is the space `Λ →+ ℂ` of central charges on a lattice `Λ ≅ ℤʳ`, which evaluation
 at a basis identifies, `ℂ`-linearly and homeomorphically, with `ℂʳ`. Its real-linear extension
 `W ↦ W_ℝ : ℝ ⊗[ℤ] Λ →ₗ[ℝ] ℂ` is continuous for the topology of pointwise convergence on the target
-(`AddMonoidHom.continuous_coe_toIntLinearMap_liftBaseChange`).
+(`TauCeti.continuous_coe_toIntLinearMap_liftBaseChange`).
 
 ## Main definitions
 
@@ -37,7 +37,7 @@ at a basis identifies, `ℂ`-linearly and homeomorphically, with `ℂʳ`. Its re
   `TauCeti.PointwiseTopology.instContinuousSMulAddMonoidHom`: `M →+ N` is a topological module.
 * `TauCeti.PointwiseTopology.instLocallyCompactSpaceAddMonoidHom`: for `M` free of finite rank
   and `N` locally compact, `M →+ N` is locally compact.
-* `AddMonoidHom.continuous_coe_toIntLinearMap_liftBaseChange`: the extension of scalars
+* `TauCeti.continuous_coe_toIntLinearMap_liftBaseChange`: the extension of scalars
   `W ↦ W.toIntLinearMap.liftBaseChange A` is continuous for pointwise convergence.
 -/
 
@@ -118,7 +118,7 @@ instance instLocallyCompactSpaceAddMonoidHom [LocallyCompactSpace N] :
 
 end TauCeti.PointwiseTopology
 
-namespace AddMonoidHom
+namespace TauCeti
 
 variable {M N : Type*} (A : Type*) [AddCommGroup M] [AddCommGroup N] [TopologicalSpace N]
   [ContinuousAdd N] [CommRing A] [Module A N] [ContinuousConstSMul A N]
@@ -130,7 +130,7 @@ theorem continuous_toIntLinearMap_liftBaseChange_apply (x : A ⊗[ℤ] M) :
     Continuous fun W : M →+ N ↦ W.toIntLinearMap.liftBaseChange A x := by
   induction x using TensorProduct.inductionOn with
   | tmul a m =>
-    simp only [LinearMap.liftBaseChange_tmul, coe_toIntLinearMap]
+    simp only [LinearMap.liftBaseChange_tmul, AddMonoidHom.coe_toIntLinearMap]
     exact (TauCeti.PointwiseTopology.continuous_eval_addMonoidHom m).const_smul a
   | add x y hx hy =>
     simp only [map_add]
@@ -143,4 +143,4 @@ theorem continuous_coe_toIntLinearMap_liftBaseChange :
     Continuous fun W : M →+ N ↦ ⇑(W.toIntLinearMap.liftBaseChange A) :=
   continuous_pi (continuous_toIntLinearMap_liftBaseChange_apply A)
 
-end AddMonoidHom
+end TauCeti

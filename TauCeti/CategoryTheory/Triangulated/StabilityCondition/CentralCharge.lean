@@ -76,6 +76,6 @@ topology of pointwise convergence. -/
 theorem isOpen_negDefKernelCharges [Module.Finite ℤ Λ] (Q : QuadraticForm ℝ (ℝ ⊗[ℤ] Λ)) :
     IsOpen (negDefKernelCharges Q) :=
   QuadraticMap.isOpen_setOf_negDef_on_ker Q
-    (AddMonoidHom.continuous_toIntLinearMap_liftBaseChange_apply ℝ)
+    (continuous_toIntLinearMap_liftBaseChange_apply ℝ)
 
 end TauCeti
