@@ -24,14 +24,16 @@ upper-unitriangular subgroup (`TauCeti.upperUnitriangularGroup (Fin 2) K`) and `
 additive character of `K`, giving the character `θ(!![1, b; 0, 1]) = e(b)` of `U`
 (`TauCeti.whittakerCharacter`). The **Whittaker unit**
 `I_unit` (`TauCeti.whittakerUnit`) is the quotient of `C_c^∞(G, ℂ)` by the span of the functions
-`x ↦ f(u x) - θ(u) f(x)`, with `G` acting by right translation. For a nontrivial `e` it is the unit
-object of Dor's exotic tensor product of smooth representations of `G` (Construction 3.10); the
-unit property itself is not established in this file.
+`x ↦ f(u x) - θ(u) f(x)`, with `G` acting by right translation. For a nontrivial `e`, Dor shows
+that it is the unit object of the exotic tensor product of smooth representations of `G`
+(Construction 3.10); that unit property is not proved here.
 
 By the general comparison of twisted coinvariants with compact induction
 (`TauCeti.twistedCoinvariantsEquiv`), `I_unit` is isomorphic to `c-Ind_U^G θ`, the smooth functions
 `W` on `G` with `W(u g) = θ(u) W(g)` and compact support modulo `U`, the isomorphism sending the
 class of `f` to its Whittaker function `g ↦ ∫_U θ(u)⁻¹ f(u g) du` (`TauCeti.whittakerUnitEquiv`).
+This uses that compact open subgroups of `U` have invertible pro-order in `ℂ`, as `ℂ` has
+characteristic zero.
 
 ## Main definitions
 
@@ -62,7 +64,7 @@ namespace TauCeti
 
 section Character
 
-variable {R : Type*} [CommRing R] (e : AddChar R Circle)
+variable {R : Type*} [Ring R] (e : AddChar R Circle)
 
 /-- The **Whittaker character** `θ(!![1, b; 0, 1]) = e(b)` of the upper-unitriangular
 subgroup of `GL₂(R)` attached to an additive character `e` of `R`. -/
@@ -104,8 +106,8 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchi
 
 /-- The **Whittaker unit** `I_unit`: the `θ`-twisted coinvariant quotient of `C_c^∞(GL₂(K), ℂ)`
 by the span of the functions `x ↦ f(u x) - θ(u) f(x)` for `u` upper unitriangular, with `GL₂(K)`
-acting by right translation. When `e` is nontrivial this is the unit of Dor's exotic product on
-smooth representations of `GL₂(K)`. -/
+acting by right translation. For nontrivial `e`, Dor shows that this is the unit of the exotic
+product on smooth representations of `GL₂(K)` (Construction 3.10); that is not proved here. -/
 abbrev whittakerUnit : Representation ℂ (GL (Fin 2) K)
     (compactlySupported ℂ (GL (Fin 2) K) ℂ ⧸
       (twistedCoinvariantsKer (whittakerCharacter e)).toSubmodule) :=
@@ -119,7 +121,8 @@ def whittakerUnitEquiv (he : Continuous e)
     (whittakerUnit e).Equiv
       (ofLinearCharacter (whittakerCharacter e)).compactInduction.toRepresentation :=
   twistedCoinvariantsEquiv _ (isClosed_upperUnitriangularGroup (Fin 2) K)
-    (isSmoothCharacter_whittakerCharacter e he) μ hμ
+    (isSmoothCharacter_whittakerCharacter e he) μ
+    (fun _ hU ↦ have := isCompact_iff_compactSpace.mp hU; hasUnitProOrder_of_algebra ℂ) hμ
 
 /-- The class of a test function `f` is sent to its Whittaker function
 `g ↦ ∫_U θ(u)⁻¹ f(u g) dμ(u)`. -/
