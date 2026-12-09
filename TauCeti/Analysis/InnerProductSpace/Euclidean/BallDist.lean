@@ -84,9 +84,9 @@ theorem ballDist_comm (w w' : EuclideanSpace 𝕜 q) : ballDist w w' = ballDist 
 theorem ballDist_self (w : EuclideanSpace 𝕜 q) : ballDist w w = 0 := by
   rcases eq_or_ne (1 - ‖w‖ ^ 2) 0 with h | h
   · exact ballDist_eq_zero_of_mul_nonpos (by rw [h, zero_mul])
-  · rw [ballDist_def, inner_self_eq_norm_sq_to_K, ← RCLike.ofReal_one, ← RCLike.ofReal_pow,
-      ← RCLike.ofReal_sub, RCLike.norm_ofReal, sqrt_mul_self_eq_abs,
-      div_self (abs_ne_zero.mpr h), arcosh_zero, mul_zero]
+  · rw [ballDist_def, inner_self_eq_norm_sq_to_K]
+    norm_cast
+    simp [sqrt_mul_self_eq_abs, h]
 
 /-- **Nonnegativity**: `0 ≤ ballDist w w'` for `‖w‖ ≤ 1` and every `w'`. On the open ball the
 argument of `arcosh` is at least `1`, since
