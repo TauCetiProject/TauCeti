@@ -411,8 +411,7 @@ theorem exists_fderiv_eq_comp_lsmul_sub_pow_of_cauchyRiemann
   have hΦΨ (v : V) : Φ' (Ψ v) = v := Φ.apply_symm_apply v
   have hΨΦ (w : EuclideanSpace ℂ (Fin n)) : Ψ (Φ' w) = w := Φ.symm_apply_apply w
   have hJ'u (z : ℂ) (w : EuclideanSpace ℂ (Fin n)) : J' (u' z) w = Ψ (J (u z) (Φ' w)) := by
-    change Ψ (J (Φ' (Ψ (u z))) (Φ' w)) = _
-    rw [hΦΨ]
+    simp only [J', u', ContinuousLinearMap.comp_apply, Function.comp_apply, hΦΨ]
   have hfd (z : ℂ) : fderiv ℝ u' z = Ψ ∘L fderiv ℝ u z := Φ.symm.comp_fderiv
   have hu' : ContDiffOn ℝ ∞ u' Ω := Ψ.contDiff.comp_contDiffOn hu
   have huW' : MapsTo u' Ω (Φ' ⁻¹' W) := fun z hz ↦ by
