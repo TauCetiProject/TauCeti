@@ -26,7 +26,8 @@ taken in `ℝ≥0∞` (`TauCeti.bmoSeminorm`). A locally integrable `f` has **bo
 oscillation** (`TauCeti.MemBMO`) when this is finite. The seminorm is the supremum of the sharp
 maximal function `f^#` (`TauCeti.bmoSeminorm_eq_iSup_sharpMaximalFunction`), it ignores
 constants, is subadditive and homogeneous, and vanishes exactly on the a.e. constant functions
-(`TauCeti.bmoSeminorm_eq_zero_iff`). Bounded functions have bounded mean oscillation, with
+(`TauCeti.bmoSeminorm_eq_zero_iff`); then every exponential average `⨍_B exp (ε ‖f - f_B‖)` over a
+ball of positive finite measure equals `1`. Bounded functions have bounded mean oscillation, with
 `‖f‖_{BMO} ≤ 2 ‖f‖_∞` (`TauCeti.bmoSeminorm_le_two_mul_eLpNorm_top`). On a seminormed group
 with a right-invariant measure the seminorm is invariant under translation, and on a
 finite-dimensional real normed space with an additive Haar measure it is invariant under dilation
@@ -62,6 +63,8 @@ easy half of Sarason's characterization.
 * `TauCeti.bmoSeminorm_eq_iSup_sharpMaximalFunction`: the seminorm is the supremum of `f^#`.
 * `TauCeti.bmoSeminorm_le_two_mul_eLpNorm_top` and `MeasureTheory.MemLp.memBMO`: `L^∞ ⊆ BMO`.
 * `TauCeti.bmoSeminorm_eq_zero_iff`: the seminorm vanishes exactly on a.e. constant functions.
+* `TauCeti.setLAverage_exp_mul_norm_sub_setAverage_eq_one_of_bmoSeminorm_eq_zero`: for a vanishing
+  BMO seminorm the exponential averages `⨍_B exp (ε ‖f - f_B‖)` equal `1`.
 * `TauCeti.bmoSeminorm_comp_add_right`, `TauCeti.bmoSeminorm_comp_smul`: translation and
   dilation invariance, and `TauCeti.vmoModulus_comp_add_right`: translation invariance of the VMO
   modulus.
@@ -300,6 +303,18 @@ theorem bmoSeminorm_eq_zero_iff [ProperSpace X] [IsFiniteMeasureOnCompacts μ] [
     rw [hz, ← hy₁, hy₂]
   have h := (ae_restrict_iUnion_iff (fun n : ℕ => ball x₀ n) (fun y => f y = b)).2 hn
   rwa [iUnion_ball_nat, Measure.restrict_univ] at h
+
+/-- **Exponential averages of a function with vanishing BMO seminorm.** If `‖f‖_{BMO} = 0`, then
+on every ball `B` of positive finite measure `f` agrees almost everywhere with its average `f_B`,
+so `⨍_B exp (ε ‖f - f_B‖) = 1` for every `ε`. -/
+theorem setLAverage_exp_mul_norm_sub_setAverage_eq_one_of_bmoSeminorm_eq_zero {c : X} {r : ℝ}
+    (hf : AEStronglyMeasurable f (μ.restrict (ball c r))) (h : bmoSeminorm f μ = 0) (ε : ℝ)
+    (h0 : μ (ball c r) ≠ 0) (htop : μ (ball c r) ≠ ∞) :
+    ⨍⁻ x in ball c r, ENNReal.ofReal (Real.exp (ε * ‖f x - ⨍ y in ball c r, f y ∂μ‖)) ∂μ = 1 := by
+  have hae := ae_restrict_eq_setAverage_of_setLAverage_enorm_sub_setAverage_eq_zero hf htop
+    (le_antisymm ((setLAverage_enorm_sub_setAverage_le_bmoSeminorm f μ c r).trans h.le) zero_le)
+  rw [setLAverage_eq, lintegral_congr_ae (g := fun _ => 1) (hae.mono fun x hx => by simp [hx]),
+    lintegral_one, Measure.restrict_apply_univ, ENNReal.div_self h0 htop]
 
 /-! ### The VMO modulus -/
 

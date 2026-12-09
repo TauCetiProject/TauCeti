@@ -67,7 +67,8 @@ sums weak-type estimates over dyadic heights. A discretization at the integer he
 `∫ exp (-f)` for `f ≥ 0` by `exp (-N) ν(univ) + ∑_{j < N} exp (-j) ν {f < j + 1}`, which turns
 measure bounds for the sublevel sets of `f` into bounds for exponential integrals. In the other
 direction, an exponential tail `ν {t < g} ≤ a exp (-c t)` of `g ≥ 0` bounds the exponential
-moments `∫ exp (σ g) ≤ ν(univ) + a σ / (c - σ)` for `σ < c`, as in the John–Nirenberg inequality.
+moments `∫ exp (σ g) ≤ ν(univ) + a σ / (c - σ)` for `0 ≤ σ < c`, as in the John–Nirenberg
+inequality.
 For `ℝ≥0∞`-valued functions, `N > 1` and `p > 0`, the dyadic layer-cake bounds
 `∫_S fᵖ ≤ μ S + Nᵖ ∑ₖ N^{kp} μ(S ∩ {Nᵏ < f})` and
 `∑ₖ N^{kp} μ(S ∩ {Nᵏ < g}) ≤ (1 - N⁻ᵖ)⁻¹ ∫_S gᵖ` compare the weighted sums of the measures of the

@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.JohnNirenberg
--- Proof-only: a function with vanishing mean oscillation on a set equals its average there.
-import TauCeti.MeasureTheory.Integral.Average.Oscillation
 -- Proof-only: exponential moments from exponential tails.
 import TauCeti.MeasureTheory.Integral.LayerCake
 -- Proof-only: closed and open balls agree up to a null set for an additive Haar measure.
@@ -25,19 +23,20 @@ On `ℝⁿ = ι → ℝ` with the sup distance, balls are cubes. For a locally i
 on every open cube `Q`, since open and closed cubes differ by a null set
 (`TauCeti.measure_lt_norm_sub_setAverage_ball_le_of_bmoSeminorm_le`). Integrating this tail bound
 by the layer-cake formula (`TauCeti.lintegral_exp_mul_le_of_measure_lt_le`) gives
-`⨍_Q exp (ε ‖f - f_Q‖) ≤ 1 + 2ε / (c - ε)` for `ε < c`, so that
+`⨍_Q exp (ε ‖f - f_Q‖) ≤ 1 + 2ε / (c - ε)` for `0 ≤ ε < c`, so that
 
 `⨍_Q exp (ε ‖f - f_Q‖) ≤ 2` whenever `3 · 2ⁿ⁺¹ ε M ≤ log 2`
 
 (`TauCeti.setLAverage_exp_mul_norm_sub_setAverage_le_two_of_bmoSeminorm_le`). In particular the
 average is at most `2` when `48 · 6ⁿ · e · ε M ≤ 1`, the constant of Hytönen, van Neerven, Veraar
 and Weis (`TauCeti.setLAverage_exp_mul_norm_sub_setAverage_le_two_of_mul_le_one`). If the BMO
-seminorm vanishes, then `f` agrees almost everywhere on each ball of positive finite measure with
-its average there, so every exponential average equals `1`
-(`TauCeti.setLAverage_exp_mul_norm_sub_setAverage_eq_one_of_bmoSeminorm_eq_zero`).
+seminorm vanishes, every exponential average over a ball of positive finite measure equals `1`
+(`TauCeti.setLAverage_exp_mul_norm_sub_setAverage_eq_one_of_bmoSeminorm_eq_zero`, in
+`TauCeti.MeasureTheory.Function.BoundedMeanOscillation`).
 
-The normalization `⨍_Q exp (ε ‖f - f_Q‖) ≤ 2` says that on every cube `f - f_Q` has exponential
-Orlicz (Luxemburg) norm at most `ε⁻¹` with respect to the normalized measure, uniformly in `Q`.
+For `ε > 0`, the normalization `⨍_Q exp (ε ‖f - f_Q‖) ≤ 2` says that on every cube `f - f_Q` has
+Luxemburg norm at most `ε⁻¹` in the exponential Orlicz space with Young function `exp t - 1`, with
+respect to the normalized measure, uniformly in `Q`.
 
 ## Main results
 
@@ -47,8 +46,6 @@ Orlicz (Luxemburg) norm at most `ε⁻¹` with respect to the normalized measure
   average on every cube is at most `2` when `3 · 2ⁿ⁺¹ ε M ≤ log 2`.
 * `TauCeti.setLAverage_exp_mul_norm_sub_setAverage_le_two_of_mul_le_one`: the same under
   `48 · 6ⁿ · e · ε M ≤ 1`.
-* `TauCeti.setLAverage_exp_mul_norm_sub_setAverage_eq_one_of_bmoSeminorm_eq_zero`: for a vanishing
-  BMO seminorm the exponential averages equal `1`.
 
 ## References
 
@@ -64,25 +61,6 @@ namespace TauCeti
 
 open MeasureTheory Metric Set
 open scoped ENNReal NNReal
-
-section PseudoMetricSpace
-
-variable {X F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [NormedAddCommGroup F]
-  [NormedSpace ℝ F] {μ : Measure X} {f : X → F}
-
-/-- **Exponential averages of a function with vanishing BMO seminorm.** If `‖f‖_{BMO} = 0`, then
-on every ball `B` of positive finite measure `f` agrees almost everywhere with its average `f_B`,
-so `⨍_B exp (ε ‖f - f_B‖) = 1` for every `ε`. -/
-theorem setLAverage_exp_mul_norm_sub_setAverage_eq_one_of_bmoSeminorm_eq_zero {c : X} {r : ℝ}
-    (hf : AEStronglyMeasurable f (μ.restrict (ball c r))) (h : bmoSeminorm f μ = 0) (ε : ℝ)
-    (h0 : μ (ball c r) ≠ 0) (htop : μ (ball c r) ≠ ∞) :
-    ⨍⁻ x in ball c r, ENNReal.ofReal (Real.exp (ε * ‖f x - ⨍ y in ball c r, f y ∂μ‖)) ∂μ = 1 := by
-  have hae := ae_restrict_eq_setAverage_of_setLAverage_enorm_sub_setAverage_eq_zero hf htop
-    (le_antisymm ((setLAverage_enorm_sub_setAverage_le_bmoSeminorm f μ c r).trans h.le) zero_le)
-  rw [setLAverage_eq, lintegral_congr_ae (g := fun _ => 1) (hae.mono fun x hx => by simp [hx]),
-    lintegral_one, Measure.restrict_apply_univ, ENNReal.div_self h0 htop]
-
-end PseudoMetricSpace
 
 variable {ι : Type*} [Fintype ι] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [CompleteSpace E] {μ : Measure (ι → ℝ)} [μ.IsAddHaarMeasure] {f : (ι → ℝ) → E}
