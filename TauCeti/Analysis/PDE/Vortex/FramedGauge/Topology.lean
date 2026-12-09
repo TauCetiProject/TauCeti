@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.Vortex.FramedGauge.Sobolev
 public import TauCeti.Analysis.Sobolev.BesselPotential.Algebra
 public import TauCeti.Analysis.Sobolev.BesselPotential.Embedding
 import TauCeti.Analysis.Sobolev.BesselPotential.Conj
+import TauCeti.Analysis.Sobolev.BesselPotential.Conjugation
 
 /-!
 # The Sobolev topology on the framed gauge group of plane vortices
@@ -411,9 +412,11 @@ theorem norm_subOne_inv (u : SobolevTopologicalGaugeGroup hs) : ‖subOne u⁻¹
       with z h₁ h₂
     rw [h₁, h₂, map_sub, map_one]
   simp only [toLp_inclusion] at hae
-  have hn := (memSobolev_inclusionLp h (subOne u)).norm_toBesselPotentialSpace_of_ae_eq_conj
-    hae (memSobolev_inclusionLp h (subOne u⁻¹))
-  rwa [toBesselPotentialSpace_memSobolev_inclusionLp,
+  have hn := (memSobolev_inclusionLp h (subOne u)).norm_toBesselPotentialSpace_of_ae_eq_conj hae
+  -- the membership proofs differ only as proofs, which are definitionally equal
+  have hmem : ((memSobolev_inclusionLp h (subOne u)).of_ae_eq_conj hae).toBesselPotentialSpace =
+      (memSobolev_inclusionLp h (subOne u⁻¹)).toBesselPotentialSpace := rfl
+  rwa [hmem, toBesselPotentialSpace_memSobolev_inclusionLp,
     toBesselPotentialSpace_memSobolev_inclusionLp] at hn
 
 /-- **The range of `u ↦ u - 1` is closed in `H^s(ℂ)`.** If gauges `uₙ ∈ G_s` have `uₙ - 1 → h` in

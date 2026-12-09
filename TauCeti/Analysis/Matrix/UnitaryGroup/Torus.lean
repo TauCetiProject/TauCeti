@@ -14,7 +14,7 @@ import TauCeti.Algebra.Group.Subgroup.Centralizer
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.Complex.Circle.BigOperators
 import TauCeti.LinearAlgebra.Matrix.Diagonal
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Unitary
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Unitary.Basic
 
 /-!
 # The diagonal torus of the unitary group

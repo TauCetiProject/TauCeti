@@ -21,9 +21,10 @@ Facts about binary biproducts in a pretriangulated category `C`.
   Consequently, for an isomorphism-closed property `P`, an object `X` satisfies
   `P.retractClosure` exactly when `X ⊞ Y` satisfies `P` for some `Y`. If `P` is dense, that is
   `P.retractClosure = ⊤`, every object has such a complement `Y`.
-* Distinguished triangles are closed under binary direct sums, up to isomorphism of vertices: for
-  distinguished `T₁` and `T₂` there is a distinguished triangle whose vertices are the biproducts
-  of the corresponding vertices of `T₁` and `T₂`. It is the product triangle of the pair.
+* Distinguished triangles are closed under binary direct sums: for distinguished `T₁` and `T₂`,
+  the triangle `T₁.biprod T₂`, whose vertices are the biproducts of the corresponding vertices and
+  whose morphisms are those of `T₁` and `T₂` on the summands, is distinguished. It is isomorphic
+  to the product triangle of the pair.
 * A distinguished triangle `K ⟶ X₁ ⊞ X₂ ⟶ Y ⟶ K⟦1⟧` whose second morphism is invertible on one
   summand identifies `K` with the other summand: it is isomorphic to a split triangle. The same
   holds after applying a triangulated functor. This is how a glued object is identified with its
@@ -31,6 +32,10 @@ Facts about binary biproducts in a pretriangulated category `C`.
 
 The first two are used to manipulate objects up to direct summands in a dense triangulated
 subcategory, where every object is a summand of an object of the subcategory.
+
+## Main definitions
+
+* `CategoryTheory.Pretriangulated.Triangle.biprod`: the vertexwise direct sum of two triangles.
 
 ## Main results
 
@@ -42,8 +47,8 @@ subcategory, where every object is a summand of an object of the subcategory.
 * `CategoryTheory.ObjectProperty.exists_prop_biprod_of_retractClosure_eq_top`: for a dense
   isomorphism-closed property, every object has a complement whose biproduct with it lies in the
   property.
-* `CategoryTheory.Pretriangulated.exists_distTriang_iso_biprod`: there is a distinguished triangle
-  whose vertices are isomorphic to the vertexwise biproducts of two distinguished triangles.
+* `CategoryTheory.Pretriangulated.Triangle.biprod_distinguished`: the direct sum of two
+  distinguished triangles is distinguished.
 * `CategoryTheory.Pretriangulated.isIso_comp_biprod_fst`: in a distinguished triangle
   `K ⟶ X₁ ⊞ X₂ ⟶ Y ⟶ K⟦1⟧` whose second morphism is invertible on `X₂`, the projection
   `K ⟶ X₁` is an isomorphism; `CategoryTheory.Pretriangulated.isIso_comp_biprod_snd` is the
@@ -63,7 +68,7 @@ namespace CategoryTheory
 open Limits Pretriangulated
 
 variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasShift C ℤ]
-  [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C]
+  [∀ n : ℤ, (CategoryTheory.shiftFunctor C n).Additive] [Pretriangulated C]
 
 /-- **Splitting of monomorphisms in a pretriangulated category**: every monomorphism `f : X ⟶ Y`
 identifies `Y` with a binary biproduct `X ⊞ Z` compatibly with `biprod.inl`. -/
@@ -99,20 +104,61 @@ theorem ObjectProperty.exists_prop_biprod_of_retractClosure_eq_top (P : ObjectPr
 
 namespace Pretriangulated
 
-/-- **Direct sums of distinguished triangles**: for distinguished triangles `T₁` and `T₂` there is
-a distinguished triangle whose three vertices are isomorphic to `T₁.obj₁ ⊞ T₂.obj₁`,
-`T₁.obj₂ ⊞ T₂.obj₂` and `T₁.obj₃ ⊞ T₂.obj₃`. -/
-theorem exists_distTriang_iso_biprod (T₁ T₂ : Triangle C) (h₁ : T₁ ∈ distTriang C)
-    (h₂ : T₂ ∈ distTriang C) :
-    ∃ T ∈ distTriang C, Nonempty (T.obj₁ ≅ T₁.obj₁ ⊞ T₂.obj₁) ∧
-      Nonempty (T.obj₂ ≅ T₁.obj₂ ⊞ T₂.obj₂) ∧ Nonempty (T.obj₃ ≅ T₁.obj₃ ⊞ T₂.obj₃) := by
+omit [HasZeroObject C] [∀ n : ℤ, (CategoryTheory.shiftFunctor C n).Additive] [Pretriangulated C] in
+/-- The vertexwise direct sum of two triangles `T₁` and `T₂`: the triangle
+`T₁.obj₁ ⊞ T₂.obj₁ ⟶ T₁.obj₂ ⊞ T₂.obj₂ ⟶ T₁.obj₃ ⊞ T₂.obj₃ ⟶ (T₁.obj₁ ⊞ T₂.obj₁)⟦1⟧` whose
+morphisms are those of `T₁` and `T₂` on the summands. -/
+@[expose, simps!, implicit_reducible]
+noncomputable def Triangle.biprod [HasBinaryBiproducts C] (T₁ T₂ : Triangle C) : Triangle C :=
+  Triangle.mk (Limits.biprod.map T₁.mor₁ T₂.mor₁) (Limits.biprod.map T₁.mor₂ T₂.mor₂)
+    (Limits.biprod.desc (T₁.mor₃ ≫ Limits.biprod.inl⟦(1 : ℤ)⟧')
+      (T₂.mor₃ ≫ Limits.biprod.inr⟦(1 : ℤ)⟧'))
+
+omit [HasZeroObject C] [Pretriangulated C] in
+/-- The first component of a morphism into a shifted biproduct assembled from the shifted
+inclusions, such as the third morphism of `Triangle.biprod`. -/
+@[reassoc (attr := simp)]
+theorem biprod_desc_comp_shift_fst [HasBinaryBiproducts C] {Z₁ Z₂ X₁ X₂ : C}
+    (a : Z₁ ⟶ X₁⟦(1 : ℤ)⟧) (b : Z₂ ⟶ X₂⟦(1 : ℤ)⟧) :
+    biprod.desc (a ≫ biprod.inl⟦(1 : ℤ)⟧') (b ≫ biprod.inr⟦(1 : ℤ)⟧') ≫
+      (biprod.fst : X₁ ⊞ X₂ ⟶ X₁)⟦(1 : ℤ)⟧' = biprod.fst ≫ a := by
+  ext <;> simp [← Functor.map_comp]
+
+omit [HasZeroObject C] [Pretriangulated C] in
+/-- The second component of a morphism into a shifted biproduct assembled from the shifted
+inclusions, such as the third morphism of `Triangle.biprod`. -/
+@[reassoc (attr := simp)]
+theorem biprod_desc_comp_shift_snd [HasBinaryBiproducts C] {Z₁ Z₂ X₁ X₂ : C}
+    (a : Z₁ ⟶ X₁⟦(1 : ℤ)⟧) (b : Z₂ ⟶ X₂⟦(1 : ℤ)⟧) :
+    biprod.desc (a ≫ biprod.inl⟦(1 : ℤ)⟧') (b ≫ biprod.inr⟦(1 : ℤ)⟧') ≫
+      (biprod.snd : X₁ ⊞ X₂ ⟶ X₂)⟦(1 : ℤ)⟧' = biprod.snd ≫ b := by
+  ext <;> simp [← Functor.map_comp]
+
+omit [Preadditive C] [HasZeroObject C] [∀ n : ℤ, (CategoryTheory.shiftFunctor C n).Additive]
+  [Pretriangulated C] in
+/-- The pair of triangles `T₁`, `T₂` as a family indexed by `WalkingPair`. Unlike Mathlib's
+`CategoryTheory.Limits.pairFunction`, it is reducible, so that `simp` sees its values at `.left` and
+`.right` as `T₁` and `T₂`. -/
+private abbrev pairTriangle (T₁ T₂ : Triangle C) : WalkingPair → Triangle C :=
+  fun j ↦ WalkingPair.casesOn j T₁ T₂
+
+/-- **Direct sums of distinguished triangles** are distinguished. -/
+theorem Triangle.biprod_distinguished {T₁ T₂ : Triangle C} (h₁ : T₁ ∈ distTriang C)
+    (h₂ : T₂ ∈ distTriang C) : T₁.biprod T₂ ∈ distTriang C := by
   -- A product over `WalkingPair` is the binary biproduct of its two factors.
-  let e (F : WalkingPair → C) : ∏ᶜ F ≅ F .left ⊞ F .right :=
-    HasLimit.isoOfNatIso (diagramIsoPair (Discrete.functor F)) ≪≫ (biprod.isoProd _ _).symm
-  refine ⟨productTriangle (pairFunction T₁ T₂), productTriangle_distinguished _ ?_,
-    ⟨e _⟩, ⟨e _⟩, ⟨e _⟩⟩
-  rintro (_ | _)
-  exacts [h₁, h₂]
+  let e (X : WalkingPair → C) : X .left ⊞ X .right ≅ ∏ᶜ X :=
+    biprod.isoProd _ _ ≪≫ (HasLimit.isoOfNatIso (diagramIsoPair (Discrete.functor X))).symm
+  refine isomorphic_distinguished _
+    (productTriangle_distinguished (pairTriangle T₁ T₂) (by rintro (_ | _) <;> assumption)) _
+    (Triangle.isoMk _ _ (e fun j ↦ (pairTriangle T₁ T₂ j).obj₁)
+      (e fun j ↦ (pairTriangle T₁ T₂ j).obj₂) (e fun j ↦ (pairTriangle T₁ T₂ j).obj₃) ?_ ?_ ?_)
+  · dsimp [e]
+    ext j <;> cases j <;> simp
+  · dsimp [e]
+    ext j <;> cases j <;> simp
+  · dsimp [e]
+    rw [← cancel_mono (piComparison _ _)]
+    ext j <;> cases j <;> simp [← Functor.map_comp]
 
 /-- **A distinguished triangle with an invertible summand of its second morphism**: in a
 distinguished triangle `K ⟶ X₁ ⊞ X₂ ⟶ Y ⟶ K⟦1⟧` whose second morphism is invertible on the
