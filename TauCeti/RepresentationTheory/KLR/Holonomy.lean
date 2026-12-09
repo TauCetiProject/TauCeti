@@ -84,9 +84,7 @@ commutative ring and for all parameters. The isomorphism
 `rescaleAlgEquiv P.rescale_inv_t_eq_primed` fixes the idempotents and the dots, and multiplies
 `ψ_r e(i)` by `(t (i r) (i (r+1)))⁻¹` when the two colours differ. -/
 theorem nonempty_algEquiv_primed (n : ℕ) :
-    Nonempty (QuiverHeckeAlgebra P.primed n ≃ₐ[k] QuiverHeckeAlgebra P n) := by
-  obtain ⟨c, hc⟩ := P.exists_scale_eq_primed
-  rw [← hc]
-  exact nonempty_algEquiv_scale c n
+    Nonempty (QuiverHeckeAlgebra P.primed n ≃ₐ[k] QuiverHeckeAlgebra P n) :=
+  ⟨rescaleAlgEquiv P.rescale_inv_t_eq_primed⟩
 
 end TauCeti.KLR.QuiverHeckeAlgebra

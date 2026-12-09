@@ -164,6 +164,15 @@ theorem Q_rescale (μ : I → kˣ) (κ : ∀ i j : I, i ≠ j → kˣ)
     Matrix.cons_val_zero, Matrix.cons_val_one, mul_pow]
   ring
 
+/-- With trivial dot scales, rescaling multiplies each parameter polynomial of distinct colours by
+the product of its two crossing scales. -/
+theorem Q_rescale_one (κ : ∀ i j : I, i ≠ j → kˣ) {i j : I} (h : i ≠ j) :
+    (P.rescale (fun _ ↦ 1) κ).Q i j = C ((κ i j h : k) * (κ j i h.symm : k)) * P.Q i j := by
+  have hone : ![(((1 : kˣ)⁻¹ : kˣ) : k), (((1 : kˣ)⁻¹ : kˣ) : k)] = 1 := by
+    ext r
+    fin_cases r <;> simp
+  rw [Q_rescale P _ κ h, hone, MvPolynomial.rescale_one, AlgHom.id_apply]
+
 /-- Rescaling the new dot coordinates recovers the required multiple of `Q`.
 This is the quadratic-relation identity for changing KLR generators. -/
 theorem mvPolynomialRescale_Q_rescale (μ : I → kˣ) (κ : ∀ i j : I, i ≠ j → kˣ)
@@ -199,15 +208,30 @@ theorem scale_t (i j : I) (h : i ≠ j) : (P.scale c).t i j h = c s(i, j) * P.t 
 theorem scale_s (i j : I) (h : i ≠ j) (p q) :
     (P.scale c).s i j h p q = (c s(i, j) : k) * P.s i j h p q := (rfl)
 
-/-- **Scaling is a rescaling with trivial dot scales**: write `c s(i, j) = κ i j * κ j i`, putting
-`c s(i, j)` on one orientation of each pair and `1` on the other. -/
-theorem exists_rescale_eq_scale : ∃ κ, P.rescale (fun _ ↦ 1) κ = P.scale c := by
-  obtain ⟨κ, hκ⟩ := TauCeti.exists_mul_swap_eq_of_symm (fun i j (_ : i ≠ j) ↦ c s(i, j))
-    fun i j _ ↦ by rw [Sym2.eq_swap]
-  refine ⟨κ, Parameters.ext (funext fun i ↦ funext fun j ↦ funext fun h ↦ ?_)
-    (funext fun i ↦ funext fun j ↦ funext fun h ↦ funext fun p ↦ funext fun q ↦ ?_)⟩
+/-- Scaling by the constant unit `1` leaves the parameter family unchanged. -/
+@[simp]
+theorem scale_one : P.scale 1 = P := by
+  ext <;> simp
+
+/-- Successive scalings multiply the corresponding units. -/
+theorem scale_scale (c' : Sym2 I → kˣ) : (P.scale c).scale c' = P.scale (c' * c) := by
+  ext <;> simp [mul_assoc]
+
+/-- A rescaling with trivial dot scales whose crossing scales satisfy
+`κ i j * κ j i = c s(i, j)` is the scaling by `c`. -/
+theorem rescale_eq_scale_of_mul_eq {κ : ∀ i j : I, i ≠ j → kˣ}
+    (hκ : ∀ i j (h : i ≠ j), κ i j h * κ j i h.symm = c s(i, j)) :
+    P.rescale (fun _ ↦ 1) κ = P.scale c := by
+  ext i j h
   · simp [hκ i j h]
   · simp [← hκ i j h]
+
+/-- **Scaling is a rescaling with trivial dot scales**: write `c s(i, j) = κ i j * κ j i`, putting
+`c s(i, j)` on one orientation of each pair and `1` on the other. -/
+theorem exists_rescale_eq_scale : ∃ κ, P.rescale (fun _ ↦ 1) κ = P.scale c :=
+  have ⟨κ, hκ⟩ := TauCeti.exists_mul_swap_eq_of_symm (fun i j (_ : i ≠ j) ↦ c s(i, j))
+    fun i j _ ↦ by rw [Sym2.eq_swap]
+  ⟨κ, P.rescale_eq_scale_of_mul_eq c hκ⟩
 
 /-- Scaling commutes with change of coefficient ring. -/
 theorem map_scale (f : k →+* k') :
@@ -216,15 +240,9 @@ theorem map_scale (f : k →+* k') :
 
 /-- Scaling multiplies each parameter polynomial of distinct colours by its unit. -/
 theorem Q_scale {i j : I} (h : i ≠ j) : (P.scale c).Q i j = C (c s(i, j) : k) * P.Q i j := by
-  obtain ⟨κ, hκ⟩ := P.exists_rescale_eq_scale c
-  have hmul : κ i j h * κ j i h.symm = c s(i, j) := by
-    have ht := congrArg (fun R : Parameters A k ↦ R.t i j h) hκ
-    simpa using ht
-  have hone : ![(((1 : kˣ)⁻¹ : kˣ) : k), (((1 : kˣ)⁻¹ : kˣ) : k)] = 1 := by
-    ext r
-    fin_cases r <;> simp
-  rw [← hκ, Q_rescale P _ _ h, hone, ← Units.val_mul, hmul,
-    MvPolynomial.rescale_one, AlgHom.id_apply]
+  obtain ⟨κ, hκ⟩ := TauCeti.exists_mul_swap_eq_of_symm (fun i j (_ : i ≠ j) ↦ c s(i, j))
+    fun i j _ ↦ by rw [Sym2.eq_swap]
+  rw [← P.rescale_eq_scale_of_mul_eq c hκ, Q_rescale_one P κ h, ← Units.val_mul, hκ]
 
 end Scale
 
@@ -276,11 +294,8 @@ theorem rescale_inv_t_eq_primed :
 /-- The primed parameter polynomials are `Q' i j = (t i j * t j i)⁻¹ Q i j`. -/
 theorem Q_primed {i j : I} (h : i ≠ j) :
     P.primed.Q i j = C (((P.t i j h * P.t j i h.symm)⁻¹ : kˣ) : k) * P.Q i j := by
-  obtain ⟨c, hc⟩ := P.exists_scale_eq_primed
-  have hmul : c s(i, j) = (P.t i j h * P.t j i h.symm)⁻¹ := by
-    have ht := congrArg (fun R : Parameters A k ↦ R.t i j h) hc
-    simpa [eq_mul_inv_iff_mul_eq, mul_inv_rev, mul_assoc] using ht
-  rw [← hc, Q_scale P c h, hmul]
+  rw [← rescale_inv_t_eq_primed, Q_rescale_one P _ h, ← Units.val_mul, ← mul_inv_rev,
+    mul_comm (P.t j i h.symm)]
 
 /-- Priming is an involution. -/
 @[simp]
