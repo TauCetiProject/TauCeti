@@ -37,7 +37,7 @@ namespace Matrix.PosDef
 /-- The Hua bound on the affine family `B * X + C`, integrated over the parameter matrix `X`.
 The Jacobian is `‖det (Bᴴ * B)‖ ^ card κ`. The positive definiteness condition is on
 `G` plus the Gram matrix of the component of `C` perpendicular to the columns of `B`. -/
-theorem lintegral_norm_det_add_rectangular_affine_gram_inv_pow_le
+theorem lintegral_norm_det_add_conjTranspose_mul_inv_pow_le_rectangular
     {ι κ ν : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype ν]
     {B : Matrix ν ι ℂ} (hB : (Bᴴ * B).PosDef) (C : Matrix ν κ ℂ)
     {G : Matrix κ κ ℂ} {r : ℕ} (hr : card κ ≤ r) :
@@ -64,7 +64,7 @@ theorem lintegral_norm_det_add_rectangular_affine_gram_inv_pow_le
         G' + (S * of X + S * D)ᴴ * (S * of X + S * D) := by
     calc
       _ = G' + (of X + D)ᴴ * (Bᴴ * B) * (of X + D) := by
-        rw [conjTranspose_mul_self_mul_add_eq_add_of_isUnit hunit, add_assoc]
+        rw [conjTranspose_mul_self_mul_add_eq_add_of_isUnit_det hunit, add_assoc]
         congr 1
         exact add_comm _ _
       _ = _ := by
@@ -78,7 +78,7 @@ theorem lintegral_norm_det_add_rectangular_affine_gram_inv_pow_le
 
 /-- The negative determinant power on a rectangular affine family is integrable over
 its full parameter space at Hua's exponent. -/
-theorem integrable_norm_det_add_rectangular_affine_gram_inv_pow
+theorem integrable_norm_det_add_conjTranspose_mul_inv_pow_rectangular
     {ι κ ν : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype ν]
     {B : Matrix ν ι ℂ} (hB : (Bᴴ * B).PosDef) (C : Matrix ν κ ℂ)
     {G : Matrix κ κ ℂ} {r : ℕ} (hr : card κ ≤ r) :
@@ -92,12 +92,12 @@ theorem integrable_norm_det_add_rectangular_affine_gram_inv_pow
   have hm := hcont.measurable.norm.inv.pow_const (r + card ι)
   exact (lintegral_ofReal_ne_top_iff_integrable hm.aestronglyMeasurable
     (.of_forall fun _ ↦ pow_nonneg (inv_nonneg.mpr (norm_nonneg _)) _)).mp
-    ((hB.lintegral_norm_det_add_rectangular_affine_gram_inv_pow_le C hr hG').trans_lt
+    ((hB.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le_rectangular C hr hG').trans_lt
       ENNReal.ofReal_lt_top).ne
 
 /-- A bound independent of the translation in a rectangular affine family. With zero
 or at least seven columns, Hua's factorial factor is at most one. -/
-theorem lintegral_norm_det_add_rectangular_affine_gram_inv_pow_le_of_card_eq_zero_or_seven_le
+theorem lintegral_norm_det_add_conjTranspose_mul_inv_pow_le_rectangular_of_card_eq_zero_or_seven_le
     {ι κ ν : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype ν]
     {G : Matrix κ κ ℂ} (hG : G.PosDef) {B : Matrix ν ι ℂ} (hB : (Bᴴ * B).PosDef)
     (C : Matrix ν κ ℂ) {r : ℕ} (hr : card κ ≤ r) (hκ : card κ = 0 ∨ 7 ≤ card κ) :
@@ -111,12 +111,9 @@ theorem lintegral_norm_det_add_rectangular_affine_gram_inv_pow_le_of_card_eq_zer
     rw [Complex.eq_coe_norm_of_nonneg hG.det_pos.le,
       Complex.eq_coe_norm_of_nonneg (hG.add_posSemidef hR).det_pos.le] at h
     exact (RCLike.ofReal_le_ofReal (K := ℂ)).mp h
-  have hratio : π ^ card κ / ((card κ).factorial : ℝ) ≤ 1 :=
-    (div_le_one (by positivity)).2 (Real.pi_pow_le_factorial_of_eq_zero_or_seven_le hκ)
-  have hfactor : (π ^ card κ / ((card κ).factorial : ℝ)) ^ card ι ≤ 1 :=
-    pow_le_one₀ (by positivity) hratio
+  have hfactor := Real.pi_pow_div_factorial_pow_le_one_of_eq_zero_or_seven_le hκ (card ι)
   have hInv := inv_anti₀ (norm_pos_iff.mpr ((isUnit_iff_isUnit_det _).mp hG.isUnit).ne_zero) hle
-  refine (hB.lintegral_norm_det_add_rectangular_affine_gram_inv_pow_le C hr
+  refine (hB.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le_rectangular C hr
     (hG.add_posSemidef hR)).trans
     (ENNReal.ofReal_le_ofReal ((mul_le_of_le_one_left (by positivity) hfactor).trans ?_))
   gcongr ‖(Bᴴ * B).det‖⁻¹ ^ card κ * ?_ ^ r

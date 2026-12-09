@@ -23,7 +23,7 @@ namespace Matrix
 /-- Completing the square for a rectangular affine Gram matrix. The translation `D`
 is the solution of the normal equation `(Bᴴ * B) * D = Bᴴ * C`. The residual `R`
 contributes only the constant Gram matrix `Rᴴ * R`. -/
-theorem conjTranspose_mul_self_mul_add_eq_add_of_isUnit {ι κ ν A : Type*}
+theorem conjTranspose_mul_self_mul_add_eq_add_of_isUnit_det {ι κ ν A : Type*}
     [Fintype ι] [DecidableEq ι] [Fintype ν] [CommRing A] [StarRing A]
     {B : Matrix ν ι A} (hB : IsUnit (Bᴴ * B).det) (C : Matrix ν κ A) (X : Matrix ι κ A) :
     let D := (Bᴴ * B)⁻¹ * (Bᴴ * C)
