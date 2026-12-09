@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Basic
 import TauCeti.MeasureTheory.Integral.DistRpow
 import TauCeti.MeasureTheory.Integral.Kernel.Potential
+import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 
 /-!
 # The layer potentials of the Laplace equation
