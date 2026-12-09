@@ -436,26 +436,31 @@ noncomputable def algHomOfGhost
     W A →ₐ[O] RamifiedWittVector π' A :=
   algHomOfAeval (ofGhostFun s) (ofGhostFun_aeval hs)
 
+private theorem algHomOfGhost_apply
+    (hs : ∀ n, ramifiedGhost π' q n s = ramifiedWittPolynomial π q (m n)) (x : W A) :
+    algHomOfGhost s m hs x = ofGhostFun s x :=
+  algHomOfAeval_apply _ _ x
+
 /-- The coordinates of `algHomOfGhost s m hs x` are the polynomials `s` evaluated at the
 coordinates of `x`. -/
 theorem coeff_algHomOfGhost
     (hs : ∀ n, ramifiedGhost π' q n s = ramifiedWittPolynomial π q (m n)) (x : W A) (n : ℕ) :
-    (algHomOfGhost s m hs x).coeff n = aeval x.coeff (s n) :=
-  (rfl)
+    (algHomOfGhost s m hs x).coeff n = aeval x.coeff (s n) := by
+  rw [algHomOfGhost_apply, ofGhostFun, coeff_mk]
 
 /-- The map `algHomOfGhost s m hs` sends the ghost component `w_n^π'` to `w_{m n}^π`. -/
 @[simp]
 theorem ghostComponent_algHomOfGhost
     (hs : ∀ n, ramifiedGhost π' q n s = ramifiedWittPolynomial π q (m n)) (n : ℕ) (x : W A) :
-    ghostComponent n (algHomOfGhost s m hs x) = ghostComponent (m n) x :=
-  ghostComponent_ofGhostFun hs n x
+    ghostComponent n (algHomOfGhost s m hs x) = ghostComponent (m n) x := by
+  rw [algHomOfGhost_apply, ghostComponent_ofGhostFun hs]
 
 /-- The map `algHomOfGhost s m hs` is natural in the coefficient algebra. -/
 theorem map_algHomOfGhost
     (hs : ∀ n, ramifiedGhost π' q n s = ramifiedWittPolynomial π q (m n)) (f : A →ₐ[O] B)
     (x : W A) :
-    map f (algHomOfGhost s m hs x) = algHomOfGhost s m hs (map f x) :=
-  (ofGhostFun_map f x).symm
+    map f (algHomOfGhost s m hs x) = algHomOfGhost s m hs (map f x) := by
+  rw [algHomOfGhost_apply, algHomOfGhost_apply, ofGhostFun_map]
 
 end OfGhost
 
