@@ -24,7 +24,9 @@ diagonal entries are `2 λ_(i+1)`.
 Under the Riemann hypothesis every zero satisfies `1 - conj ρ = ρ`, so for real `c` the quadratic
 form `∑ c_i c_j L_ij` is `∑_ρ m_ρ ‖∑_i c_i G_(i+1)(ρ)‖²`. With `u = 1 - 1 / ρ` the inner sum is a
 polynomial in `u`, nonzero when `c ≠ 0`, and `ρ ↦ u` is injective; since there are infinitely many
-zeros, some term is positive. Hence:
+zeros, some term is positive
+(`TauCeti.LFunctions.hasSum_dotProduct_mulVec_liGramMatrix_of_riemannHypothesis` and
+`TauCeti.LFunctions.exists_zetaZeroMult_ne_zero_sum_liTestFunction_ne_zero`). Hence:
 
 * `TauCeti.LFunctions.liGramMatrix_posDef_of_riemannHypothesis`: under the Riemann hypothesis
   every Li Gram matrix is positive definite;
@@ -85,8 +87,8 @@ theorem ofReal_liGramMatrix_apply {N : ℕ} (i j : Fin N) :
 
 /-- Under the Riemann hypothesis the quadratic form of the Li Gram matrix at a real vector `x` is
 the sum over the zeros of `m_ρ ‖∑_i x_i G_(i+1)(ρ)‖²`. -/
-private theorem hasSum_dotProduct_mulVec_liGramMatrix (hRH : RiemannHypothesis) {N : ℕ}
-    (x : Fin N → ℝ) :
+theorem hasSum_dotProduct_mulVec_liGramMatrix_of_riemannHypothesis (hRH : RiemannHypothesis)
+    {N : ℕ} (x : Fin N → ℝ) :
     HasSum (fun ρ : ℂ ↦ (zetaZeroMult ρ : ℝ) * ‖∑ i, (x i : ℂ) * liTestFunction (i + 1) ρ‖ ^ 2)
       (star x ⬝ᵥ (liGramMatrix N *ᵥ x)) := by
   rw [← hasSum_ofReal]
@@ -113,7 +115,7 @@ private theorem hasSum_dotProduct_mulVec_liGramMatrix (hRH : RiemannHypothesis) 
 
 /-- At a nonzero real vector `x`, the combination `∑_i x_i G_(i+1)` of Li's test functions is
 nonzero at some zero of the completed Riemann zeta function. -/
-private theorem exists_zetaZeroMult_ne_zero_sum_liTestFunction_ne_zero {N : ℕ} {x : Fin N → ℝ}
+theorem exists_zetaZeroMult_ne_zero_sum_liTestFunction_ne_zero {N : ℕ} {x : Fin N → ℝ}
     (hx : x ≠ 0) :
     ∃ ρ, zetaZeroMult ρ ≠ 0 ∧ ∑ i, (x i : ℂ) * liTestFunction (i + 1) ρ ≠ 0 := by
   -- The combination is the polynomial `p(u) = ∑_i x_i (1 - u ^ (i + 1))` at `u = 1 - 1 / ρ`.
@@ -139,7 +141,7 @@ matrix `(λ_(i+1) + λ_(j+1) - λ_|i - j|)_(0 ≤ i, j < N)` is positive definit
 theorem liGramMatrix_posDef_of_riemannHypothesis (hRH : RiemannHypothesis) (N : ℕ) :
     (liGramMatrix N).PosDef := by
   refine .of_dotProduct_mulVec_pos (isHermitian_liGramMatrix N) fun x hx ↦ ?_
-  have hsum := hasSum_dotProduct_mulVec_liGramMatrix hRH x
+  have hsum := hasSum_dotProduct_mulVec_liGramMatrix_of_riemannHypothesis hRH x
   obtain ⟨ρ, hρm, hρ⟩ := exists_zetaZeroMult_ne_zero_sum_liTestFunction_ne_zero hx
   rw [← hsum.tsum_eq]
   exact hsum.summable.tsum_pos (fun _ ↦ by positivity) ρ
