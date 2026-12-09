@@ -17,7 +17,8 @@ laws restrict to this submodule. Its inclusion is a kernel in the existing close
 
 `kernelEquiv` identifies the carrier of `kernelObj` with the kernel submodule and provides its
 inherited right action. The grading and differential equations characterize this curved
-object, and `kernelIsLimit` gives the universal property of its inclusion `kernelι`.
+object, and `kernelIsLimit` gives the universal property of its inclusion `kernelι`, with induced
+maps `kernelLift`.
 `forgetDifferentialKernelIso` identifies its underlying graded object with the graded kernel.
 These kernels and their preservation are used by the graded-split exact structure.
 
@@ -133,6 +134,17 @@ theorem hom_kernelι :
   dsimp only [kernelι]
   exact closedHom_closedHomOf _ _ _
 
+/-- The kernel inclusion sends an element of the kernel submodule to itself. -/
+theorem closedHom_kernelι_kernelEquiv_symm (x : LinearMap.ker (closedHom f)) :
+    closedHom (kernelι f) ((kernelEquiv f).symm x) = x := by
+  rw [hom_kernelι, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.apply_symm_apply, Submodule.subtype_apply]
+
+/-- The underlying kernel inclusion is injective. -/
+theorem closedHom_kernelι_injective : Function.Injective (closedHom (kernelι f)) := by
+  rw [hom_kernelι, LinearMap.coe_comp]
+  exact Subtype.val_injective.comp (kernelEquiv f).injective
+
 /-- The kernel inclusion followed by the original map is zero. -/
 @[reassoc (attr := simp)]
 theorem kernelι_comp : kernelι f ≫ f = 0 := by
@@ -195,6 +207,22 @@ noncomputable def kernelIsLimit : IsLimit (kernelCone f) :=
         Submodule.subtype_apply] at hs
       simpa only [closedHom_closedHomOf, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         LinearEquiv.apply_symm_apply, LinearMap.codRestrict_apply] using hs)
+
+/-- The closed map into the curved kernel of `f` induced by a closed map `g` with `g ≫ f = 0`. -/
+noncomputable def kernelLift {P : CurvedDGRightModuleCat.{u, u, u} h}
+    (g : ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) P ⟶
+      ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) M) (hg : g ≫ f = 0) :
+    ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) P ⟶
+      ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) (kernelObj f) :=
+  (KernelFork.IsLimit.lift' (kernelIsLimit f) g hg).val
+
+/-- The induced map into the curved kernel followed by the kernel inclusion is the original map. -/
+@[reassoc (attr := simp)]
+theorem kernelLift_kernelι {P : CurvedDGRightModuleCat.{u, u, u} h}
+    (g : ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) P ⟶
+      ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) M) (hg : g ≫ f = 0) :
+    kernelLift f g hg ≫ kernelι f = g :=
+  (KernelFork.IsLimit.lift' (kernelIsLimit f) g hg).property
 
 /-- The closed category of curved right modules has kernels. -/
 noncomputable instance : HasKernels
