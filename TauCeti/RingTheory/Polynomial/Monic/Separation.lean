@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Polynomial.FamilyLimit
 import Mathlib.RingTheory.Polynomial.Basic
 import TauCeti.Algebra.Polynomial.Monic
 import TauCeti.RingTheory.AdicCompletion.Finite
+import TauCeti.RingTheory.AdicCompletion.Pow
 import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
@@ -50,6 +51,7 @@ needed, and `I` need not be finitely generated (though it can always be chosen s
   gives the relation, which is reflexive and passes to multiples of `f` and divisors of `g`.
 * `TauCeti.RadicalRel.exists_fg`: the witnessing ideal can be chosen finitely generated.
 * `IsCoprime.not_radicalRel`: a polynomial coprime to a monic nonunit `g` is not related to `g`.
+* `TauCeti.radicalRel_X_sub_C_iff`: `X - a ⇒_R X - b` exactly when `R` is separated at `a - b`.
 * `TauCeti.MonicSeparates.of_subset`, `TauCeti.MonicSeparates.mono_left`,
   `TauCeti.monicSeparates_inter_iff`, `TauCeti.monicSeparates_empty_left_iff`: a set is separated
   by any set containing it, separation passes to larger starting sets, only the part of the
@@ -155,6 +157,25 @@ theorem _root_.IsCoprime.not_radicalRel {f g : R[X]} (hfg : IsCoprime f g) (hg :
   refine hgu (isUnit_of_dvd_one (hg.dvd_of_forall_mem_span_sup (I := I) fun k ↦ ?_))
   have h := Ideal.sup_pow_add_le_pow_sup_pow (Ideal.pow_mem_pow h1 (1 + k))
   rwa [one_pow, pow_one, ← Ideal.map_pow] at h
+
+/-- Habiro's relation between linear factors: `X - a ⇒_R X - b` exactly when `R` is separated at
+`a - b`. One direction takes the ideal `(a - b)`, as `X - a = (X - b) - (a - b)`. For the other,
+evaluating a relation `(X - a) ^ k ∈ (X - b) + I[X]` at `b` puts `(b - a) ^ k` in `I`. -/
+theorem radicalRel_X_sub_C_iff {a b : R} :
+    RadicalRel (X - C a) (X - C b) ↔ IsHausdorff (Ideal.span {a - b}) R := by
+  refine ⟨fun ⟨I, hI, k, hk⟩ ↦ ?_, fun h ↦ ⟨_, h, Ideal.le_radical ?_⟩⟩
+  · have h := Ideal.mem_map_of_mem (evalRingHom b) hk
+    rw [Ideal.map_sup, Ideal.map_span, Set.image_singleton, Ideal.map_map,
+      show (evalRingHom b).comp C = RingHom.id R from RingHom.ext fun _ ↦ eval_C,
+      Ideal.map_id] at h
+    simp only [coe_evalRingHom, eval_pow, eval_sub, eval_X, eval_C, sub_self,
+      Ideal.span_singleton_eq_bot.2, bot_sup_eq] at h
+    refine IsHausdorff.of_pow_le (I := I) (k := k) ?_
+    rw [Ideal.span_singleton_pow, Ideal.span_singleton_le_iff_mem, ← neg_sub, neg_pow]
+    exact I.mul_mem_left _ h
+  · rw [show X - C a = X - C b - C (a - b) by rw [C_sub]; ring]
+    exact sub_mem (Ideal.mem_sup_left (Ideal.mem_span_singleton_self _))
+      (Ideal.mem_sup_right (Ideal.mem_map_of_mem C (Ideal.mem_span_singleton_self _)))
 
 /-- Habiro's monic separation relation between sets of polynomials: every member of `s` is
 reached from a member of `t` by a chain `f₀ ⇒_R f₁ ⇒_R ⋯ ⇒_R fₙ` of the relation
