@@ -5,53 +5,56 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Cover.OddDegree
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.DoubleCover
 public import TauCeti.Geometry.Symplectic.JHolomorphic.SignCharacter.Cover
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.GroupTheory.Index.DomRestrict
 
 /-!
-# The determinant signs of the covers of a torus of degree a power of two
+# The determinant signs of the finite covers of a torus
 
 Let `C = ℂ ⧸ Λ` be a torus and `D = ∂bar + ν + μ conj` the normal Cauchy–Riemann operator of an
 embedded pseudoholomorphic torus in a `Λ`-periodic unitary frame of its normal line. In Taubes's
 count of pseudoholomorphic curves a square-zero torus `C` carries the determinant signs
 `s χ = TauCeti.torusTwistSign` of `D` twisted by its sign characters `χ : Λ → ℤ/2`, and a torus
-covering `C` with multiplicity carries those of the pulled-back operator on the cover. A subgroup
-`Λ' ≤ Λ` of finite index defines the cover `C' = ℂ ⧸ Λ'`, with signs `s' φ` for the sign
-characters `φ : Λ' → ℤ/2`. The splitting of the flat bundle of `φ` along the cover prescribes the
-signs
+covering `C` with multiplicity carries those of the pulled-back operator on the cover. A full
+sublattice `Λ' ≤ Λ` defines the cover `C' = ℂ ⧸ Λ'` of finite degree `[Λ : Λ']`, with signs `s' φ`
+for the sign characters `φ : Λ' → ℤ/2`. The splitting of the flat bundle of `φ` along the cover
+prescribes the signs
 
 `s' φ = ∏ s χ`, over the sign characters `χ` of `Λ` restricting to `φ`
 
 (`TauCeti.coverTwistSign`), the twists by these `χ` contributing `s χ` and the remaining summands,
 which commute with a complex structure, contributing `+`.
 
-This file proves this for covers whose degree `[Λ : Λ']` is a power of two, at every sign character
-`φ` at which the twisted operator of the cover is nondegenerate
-(`TauCeti.torusTwistSign_eq_coverTwistSign_of_relIndex_eq_two_pow`). Nondegeneracy is needed: a
-summand commuting with a complex structure contributes `+` only when it is bijective, and `0`
-otherwise.
+This file proves this for every finite cover, at every sign character `φ` at which the twisted
+operator of the cover is nondegenerate (`TauCeti.torusTwistSign_eq_coverTwistSign`).
+Nondegeneracy is needed: a summand commuting with a complex structure contributes `+` only when it
+is bijective, and `0` otherwise.
 
-**The argument.** A cover of even degree factors through a double cover `ℂ ⧸ ker ι → ℂ ⧸ Λ`, for a
-nonzero sign character `ι` of `Λ` vanishing on `Λ'`
-(`AddMonoidHom.exists_ne_zero_le_ker_zmod_of_dvd_index`), and `ℂ ⧸ Λ' → ℂ ⧸ ker ι` has half the
-degree. By induction on the degree, `s' φ` is the product of the signs `s₁ ψ` of the double cover
-over the sign characters `ψ` of `ker ι` restricting to `φ`; since `s' φ ≠ 0`, each of these is
-nonzero. For the double cover, a restriction `ψ = χ|ker ι` has `s₁ ψ = s χ * s (χ + ι)`
-(`TauCeti.torusTwistSign_comp_inclusion_of_eq_map_ker`), the product over the two sign characters
-restricting to `ψ`; any other `ψ` has `s₁ ψ ≠ -1`
-(`TauCeti.torusTwistSign_ne_neg_one_of_eq_map_ker`), so `s₁ ψ = 1`, the empty product. Regrouping
-the sign characters of `Λ` restricting to `φ` by their restrictions to `ker ι`
-(`TauCeti.finprod_mem_fiberwise`) gives the product over them.
+**The argument.** By strong induction on the degree.
 
-The covers of odd degree, on which restriction of sign characters is a bijection, are not treated
-here.
+* **Even degree.** A cover of even degree factors through a double cover `ℂ ⧸ ker ι → ℂ ⧸ Λ`, for
+  a nonzero sign character `ι` of `Λ` vanishing on `Λ'`
+  (`AddMonoidHom.exists_ne_zero_le_ker_zmod_of_dvd_index`), and `ℂ ⧸ Λ' → ℂ ⧸ ker ι` has half the
+  degree. By induction, `s' φ` is the product of the signs `s₁ ψ` of the double cover over the sign
+  characters `ψ` of `ker ι` restricting to `φ`; since `s' φ ≠ 0`, each of these is nonzero. For the
+  double cover, a restriction `ψ = χ|ker ι` has `s₁ ψ = s χ * s (χ + ι)`
+  (`TauCeti.torusTwistSign_comp_inclusion_of_eq_map_ker`), the product over the two sign characters
+  restricting to `ψ`; any other `ψ` has `s₁ ψ ≠ -1`
+  (`TauCeti.torusTwistSign_ne_neg_one_of_eq_map_ker`), so `s₁ ψ = 1`, the empty product.
+  Regrouping the sign characters of `Λ` restricting to `φ` by their restrictions to `ker ι`
+  (`TauCeti.finprod_mem_fiberwise`) gives the product over them.
+* **Odd degree.** Restriction of sign characters to a subgroup of odd index is a bijection
+  (`AddMonoidHom.domRestrictHom_zmod_bijective_of_coprime`), so `φ = χ|Λ'` for exactly one `χ`, and
+  `s' φ = s χ` is the determinant comparison on covers of odd degree
+  (`TauCeti.torusTwistSign_comp_inclusion_of_odd_relIndex`).
 
 ## Main results
 
-* `TauCeti.torusTwistSign_eq_coverTwistSign_of_relIndex_eq_two_pow`: on a cover of degree `2 ^ n`,
-  the twisted determinant signs are the cover signs at every nondegenerate twist.
+* `TauCeti.torusTwistSign_eq_coverTwistSign`: on every finite cover, the twisted determinant signs
+  are the cover signs at every nondegenerate twist.
 
 ## References
 
@@ -164,38 +167,61 @@ private theorem torusTwistSign_eq_finprod_of_le_map_ker [IsZLattice ℝ Λ.toInt
   · rw [Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_ofPred_eq, hres]
 
 include hν hμ in
-/-- The product form of `TauCeti.torusTwistSign_eq_coverTwistSign_of_relIndex_eq_two_pow`, proved
-by induction on the exponent. -/
-private theorem torusTwistSign_eq_finprod_of_relIndex_eq_two_pow [IsZLattice ℝ Λ.toIntSubmodule]
-    [IsZLattice ℝ Λ'.toIntSubmodule] (hΛ : Λ' ≤ Λ) {n : ℕ} (hn : Λ'.relIndex Λ = 2 ^ n)
+/-- **The base case: covers of odd degree.** On a cover of odd degree, a sign character `φ` of `Λ'`
+is the restriction of exactly one sign character `χ` of `Λ`, and at a nondegenerate twist the
+twisted sign at `φ` is that of `χ`, the product over the singleton of sign characters restricting
+to `φ`. -/
+private theorem torusTwistSign_eq_finprod_of_odd_relIndex [IsZLattice ℝ Λ.toIntSubmodule]
+    [IsZLattice ℝ Λ'.toIntSubmodule] (hΛ : Λ' ≤ Λ) (hodd : Odd (Λ'.relIndex Λ))
     (hν'_eq : ∀ z : ℂ, ν' z = ν z) (hμ'_eq : ∀ z : ℂ, μ' z = μ z) (hp : 1 < p) (hp_top : p ≠ ⊤)
     {φ : Λ' →+ ZMod 2} (hφ : torusTwistSign A' hν' hμ' hp hp_top φ ≠ 0) :
     torusTwistSign A' hν' hμ' hp hp_top φ =
       ∏ᶠ χ ∈ {χ : Λ →+ ZMod 2 | χ.comp (AddSubgroup.inclusion hΛ) = φ},
         torusTwistSign A hν hμ hp hp_top χ := by
-  induction n generalizing Λ with
-  | zero =>
-    -- The cover of degree one is the torus itself.
-    obtain rfl : Λ = Λ' := le_antisymm (AddSubgroup.relIndex_eq_one.1 (by simpa using hn)) hΛ
-    obtain rfl : ν = ν' := funext fun x ↦ QuotientAddGroup.induction_on x fun z ↦ (hν'_eq z).symm
-    obtain rfl : μ = μ' := funext fun x ↦ QuotientAddGroup.induction_on x fun z ↦ (hμ'_eq z).symm
-    have hset : {χ : Λ →+ ZMod 2 | χ.comp (AddSubgroup.inclusion hΛ) = φ} = {φ} := by
-      ext χ
-      have hχ : χ.comp (AddSubgroup.inclusion hΛ) = χ :=
-        AddMonoidHom.ext fun x ↦ congrArg χ (Subtype.ext (AddSubgroup.coe_inclusion hΛ x))
-      rw [Set.mem_ofPred_eq, hχ, Set.mem_singleton_iff]
-    rw [hset, finprod_mem_singleton]
-    exact congrFun (torusTwistSign_eq_of_atlas A hν hμ A' hp hp_top) φ
-  | succ n ih =>
-    -- `ℂ ⧸ Λ'` covers a double cover `ℂ ⧸ K`, `K = ker ι`, of `ℂ ⧸ Λ` with degree `2 ^ n`.
+  set e := (AddSubgroup.addSubgroupOfEquivOfLe hΛ).toAddMonoidHom
+  have hres (χ : Λ →+ ZMod 2) :
+      (χ.comp (AddSubgroup.inclusion hΛ)).comp e = χ.domRestrict (Λ'.addSubgroupOf Λ) :=
+    AddMonoidHom.ext fun x ↦ congrArg χ (Subtype.ext rfl)
+  -- `φ` is the restriction of a sign character `χ` of `Λ`, since restriction is bijective.
+  obtain ⟨χ, hχ⟩ := (AddMonoidHom.domRestrictHom_zmod_bijective_of_coprime
+    (Λ'.addSubgroupOf Λ) (Nat.coprime_two_right.2 hodd)).2 (φ.comp e)
+  obtain rfl : χ.comp (AddSubgroup.inclusion hΛ) = φ := by
+    refine AddMonoidHom.ext fun x ↦ ?_
+    obtain ⟨y, rfl⟩ := (AddSubgroup.addSubgroupOfEquivOfLe hΛ).surjective x
+    exact (DFunLike.congr_fun (hres χ) y).trans (DFunLike.congr_fun hχ y)
+  calc torusTwistSign A' hν' hμ' hp hp_top (χ.comp (AddSubgroup.inclusion hΛ))
+      = torusTwistSign A hν hμ hp hp_top χ :=
+        torusTwistSign_comp_inclusion_of_odd_relIndex A A' hν hμ hν' hμ' hΛ hodd hν'_eq hμ'_eq hp
+          hp_top hφ
+    _ = coverTwistSign (Λ'.addSubgroupOf Λ) (torusTwistSign A hν hμ hp hp_top)
+          ((χ.comp (AddSubgroup.inclusion hΛ)).comp e) := by
+        rw [hres, coverTwistSign_domRestrict_of_odd_index hodd]
+    _ = _ := coverTwistSign_addSubgroupOf hΛ _ _
+
+include hν hμ in
+/-- The product form of `TauCeti.torusTwistSign_eq_coverTwistSign`, proved by strong induction on
+the degree: a cover of even degree factors through a double cover, and a cover of odd degree is the
+base case `torusTwistSign_eq_finprod_of_odd_relIndex`. -/
+private theorem torusTwistSign_eq_finprod [IsZLattice ℝ Λ.toIntSubmodule]
+    [IsZLattice ℝ Λ'.toIntSubmodule] (hΛ : Λ' ≤ Λ) (hν'_eq : ∀ z : ℂ, ν' z = ν z)
+    (hμ'_eq : ∀ z : ℂ, μ' z = μ z) (hp : 1 < p) (hp_top : p ≠ ⊤) {φ : Λ' →+ ZMod 2}
+    (hφ : torusTwistSign A' hν' hμ' hp hp_top φ ≠ 0) :
+    torusTwistSign A' hν' hμ' hp hp_top φ =
+      ∏ᶠ χ ∈ {χ : Λ →+ ZMod 2 | χ.comp (AddSubgroup.inclusion hΛ) = φ},
+        torusTwistSign A hν hμ hp hp_top χ := by
+  obtain ⟨d, hd⟩ : ∃ d, Λ'.relIndex Λ = d := ⟨_, rfl⟩
+  induction d using Nat.strong_induction_on generalizing Λ with
+  | _ d ih =>
+  have hd0 : Λ'.relIndex Λ ≠ 0 := by
+    simpa using IsZLattice.relIndex_ne_zero_of_le (AddSubgroup.toIntSubmodule.monotone hΛ)
+  rcases Nat.even_or_odd d with heven | hodd
+  · -- `ℂ ⧸ Λ'` covers a double cover `ℂ ⧸ K`, `K = ker ι`, of `ℂ ⧸ Λ` with degree `d / 2`.
     obtain ⟨ι, hι, hΛ'K, hK2⟩ := AddMonoidHom.exists_ne_zero_le_map_ker_zmod_of_dvd_relIndex
-      (p := 2) hΛ (by rw [hn]; positivity) (by rw [hn, pow_succ]; exact dvd_mul_left 2 _)
+      (p := 2) hΛ hd0 (hd ▸ heven.two_dvd)
     set K : AddSubgroup ℂ := ι.ker.map Λ.subtype
     have hKΛ : K ≤ Λ := AddSubgroup.map_subtype_le _
-    have hn' : Λ'.relIndex K = 2 ^ n := by
-      have := AddSubgroup.relIndex_mul_relIndex Λ' K Λ hΛ'K hKΛ
-      rw [hK2, hn, pow_succ] at this
-      exact Nat.eq_of_mul_eq_mul_right two_pos this
+    have hdK : Λ'.relIndex K * 2 = d := by
+      rw [← hK2, AddSubgroup.relIndex_mul_relIndex Λ' K Λ hΛ'K hKΛ, hd]
     have hK0 : K.relIndex Λ ≠ 0 := by rw [hK2]; norm_num
     have : DiscreteTopology K := .of_subset ‹DiscreteTopology Λ› hKΛ
     have : IsZLattice ℝ K.toIntSubmodule :=
@@ -210,35 +236,37 @@ private theorem torusTwistSign_eq_finprod_of_relIndex_eq_two_pow [IsZLattice ℝ
     have hμK_eq (z : ℂ) : (μ ∘ AddSubgroup.quotientMapOfLE hKΛ) z = μ z := by
       rw [Function.comp_apply, AddSubgroup.quotientMapOfLE_apply_mk]
     -- By induction, the sign at `φ` is the product of the signs of `ℂ ⧸ K` restricting to `φ`.
-    exact torusTwistSign_eq_finprod_of_le_map_ker A A' hν hμ hν' hμ' rfl hKΛ hΛ'K hΛ
-      (by rw [hn]; positivity) hι AK (hν.comp hq) (hμ.comp hq) hνK_eq hμK_eq hp hp_top hφ
-      (ih (A := AK) (hν := hν.comp hq) (hμ := hμ.comp hq) (hΛ := hΛ'K) (hn := hn')
+    exact torusTwistSign_eq_finprod_of_le_map_ker A A' hν hμ hν' hμ' rfl hKΛ hΛ'K hΛ hd0 hι AK
+      (hν.comp hq) (hμ.comp hq) hνK_eq hμK_eq hp hp_top hφ
+      (ih _ (by omega) (A := AK) (hν := hν.comp hq) (hμ := hμ.comp hq) (hΛ := hΛ'K)
         (hν'_eq := fun z ↦ (hν'_eq z).trans (hνK_eq z).symm)
-        (hμ'_eq := fun z ↦ (hμ'_eq z).trans (hμK_eq z).symm))
+        (hμ'_eq := fun z ↦ (hμ'_eq z).trans (hμK_eq z).symm) rfl)
+  · -- On a cover of odd degree the sign is that of the unique sign character restricting to `φ`.
+    exact torusTwistSign_eq_finprod_of_odd_relIndex A A' hν hμ hν' hμ' hΛ (hd ▸ hodd) hν'_eq
+      hμ'_eq hp hp_top hφ
 
 include hν hμ in
-/-- **The determinant signs of a cover of a torus of degree a power of two.** Let `Λ` be a full
-lattice and `Λ' ≤ Λ` a sublattice of index `2 ^ n`, so that `ℂ ⧸ Λ'` is a cover of the torus
-`ℂ ⧸ Λ` of degree `2 ^ n`, and let the coefficients `ν'`, `μ'` on `ℂ ⧸ Λ'` be pulled back from
-`ν`, `μ` on `ℂ ⧸ Λ`, as for the normal operator of a torus covered by `ℂ ⧸ Λ'`. For `1 < p < ∞`
-and a sign character `φ` of `Λ'` at which the twisted operator of the cover is nondegenerate, its
-twisted determinant sign (`TauCeti.torusTwistSign`) is the sign `TauCeti.coverTwistSign` prescribes
-from the twisted signs of `ℂ ⧸ Λ`,
+/-- **The determinant signs of the finite covers of a torus.** Let `Λ` be a full lattice and
+`Λ' ≤ Λ` a full sublattice, so that `ℂ ⧸ Λ'` is a cover of the torus `ℂ ⧸ Λ` of finite degree, and
+let the coefficients `ν'`, `μ'` on `ℂ ⧸ Λ'` be pulled back from `ν`, `μ` on `ℂ ⧸ Λ`, as for the
+normal operator of a torus covered by `ℂ ⧸ Λ'`. For `1 < p < ∞` and a sign character `φ` of `Λ'`
+at which the twisted operator of the cover is nondegenerate, its twisted determinant sign
+(`TauCeti.torusTwistSign`) is the sign `TauCeti.coverTwistSign` prescribes from the twisted signs of
+`ℂ ⧸ Λ`,
 
 `s' φ = ∏ s χ`, over the sign characters `χ` of `Λ` restricting to `φ`,
 
 with the sign characters of `Λ'` read as those of the subgroup `Λ'.addSubgroupOf Λ` of `Λ`. The
 hypothesis `s' φ ≠ 0` is used: an intermediate twist that is not a restriction contributes `0`
 rather than `+` when it is degenerate, so the statement may fail at a degenerate `φ`. -/
-theorem torusTwistSign_eq_coverTwistSign_of_relIndex_eq_two_pow [IsZLattice ℝ Λ.toIntSubmodule]
-    [IsZLattice ℝ Λ'.toIntSubmodule] (hΛ : Λ' ≤ Λ) {n : ℕ} (hn : Λ'.relIndex Λ = 2 ^ n)
-    (hν'_eq : ∀ z : ℂ, ν' z = ν z) (hμ'_eq : ∀ z : ℂ, μ' z = μ z) (hp : 1 < p) (hp_top : p ≠ ⊤)
-    {φ : Λ' →+ ZMod 2} (hφ : torusTwistSign A' hν' hμ' hp hp_top φ ≠ 0) :
+theorem torusTwistSign_eq_coverTwistSign [IsZLattice ℝ Λ.toIntSubmodule]
+    [IsZLattice ℝ Λ'.toIntSubmodule] (hΛ : Λ' ≤ Λ) (hν'_eq : ∀ z : ℂ, ν' z = ν z)
+    (hμ'_eq : ∀ z : ℂ, μ' z = μ z) (hp : 1 < p) (hp_top : p ≠ ⊤) {φ : Λ' →+ ZMod 2}
+    (hφ : torusTwistSign A' hν' hμ' hp hp_top φ ≠ 0) :
     torusTwistSign A' hν' hμ' hp hp_top φ =
       coverTwistSign (Λ'.addSubgroupOf Λ) (torusTwistSign A hν hμ hp hp_top)
         (φ.comp (AddSubgroup.addSubgroupOfEquivOfLe hΛ).toAddMonoidHom) := by
   rw [coverTwistSign_addSubgroupOf]
-  exact torusTwistSign_eq_finprod_of_relIndex_eq_two_pow A A' hν hμ hν' hμ' hΛ hn hν'_eq hμ'_eq hp
-    hp_top hφ
+  exact torusTwistSign_eq_finprod A A' hν hμ hν' hμ' hΛ hν'_eq hμ'_eq hp hp_top hφ
 
 end TauCeti
