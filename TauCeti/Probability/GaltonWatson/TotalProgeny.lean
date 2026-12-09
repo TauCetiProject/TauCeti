@@ -83,6 +83,18 @@ theorem totalProgeny_def (x : ℕ → ℕ) : totalProgeny x = ∑' n, (x n : ℕ
 theorem totalProgeny_zero : totalProgeny 0 = 0 := by
   simp [totalProgeny_def]
 
+/-- The total progeny vanishes exactly on the zero sequence. -/
+@[simp]
+theorem totalProgeny_eq_zero_iff {x : ℕ → ℕ} : totalProgeny x = 0 ↔ x = 0 := by
+  simp [totalProgeny_def, tsum_eq_zero_iff, funext_iff]
+
+/-- The total progeny is at most `c` exactly when every partial sum of the generation sizes is. -/
+theorem totalProgeny_le_iff {x : ℕ → ℕ} {c : ℕ∞} :
+    totalProgeny x ≤ c ↔ ∀ N, ((∑ n ∈ Finset.range N, x n : ℕ) : ℕ∞) ≤ c := by
+  simp_rw [totalProgeny_def, Nat.cast_sum]
+  exact ⟨fun h N => (sum_le_tsum _).trans h,
+    CompleteLattice.summable.tsum_le_of_sum_range_le⟩
+
 /-- The total progeny is `⊤` exactly when infinitely many generations are nonempty. -/
 theorem totalProgeny_eq_top_iff {x : ℕ → ℕ} :
     totalProgeny x = ⊤ ↔ (Function.support x).Infinite := by
@@ -117,23 +129,14 @@ theorem apply_zero_le_totalProgeny (x : ℕ → ℕ) : (x 0 : ℕ∞) ≤ totalP
 /-- The total progeny is a measurable function of the generation sizes. -/
 @[fun_prop]
 theorem measurable_totalProgeny : Measurable totalProgeny := by
-  have hle (c : ℕ∞) : MeasurableSet {x : ℕ → ℕ | totalProgeny x ≤ c} := by
-    simp_rw [totalProgeny_def, tsum_eq_iSup_sum, iSup_le_iff, Set.ofPred_forall]
-    refine MeasurableSet.iInter fun s => ?_
-    have hs : Measurable fun x : ℕ → ℕ => ∑ i ∈ s, x i :=
-      Finset.measurable_sum s fun i _ => measurable_pi_apply i
-    simpa [← Nat.cast_sum] using
-      hs (MeasurableSet.of_discrete (s := {n : ℕ | (n : ℕ∞) ≤ c}))
-  refine measurable_to_countable' fun c => ?_
-  have hfib : totalProgeny ⁻¹' {c} =
-      {x | totalProgeny x ≤ c} ∩ ⋂ d ∈ Set.Iio c, {x | totalProgeny x ≤ d}ᶜ := by
-    ext x
-    simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_inter_iff,
-      Set.mem_iInter, Set.mem_Iio, Set.mem_compl_iff, not_le, Set.mem_ofPred_eq]
-    exact ⟨fun h => ⟨h.le, fun d hd => h ▸ hd⟩,
-      fun h => le_antisymm h.1 (not_lt.1 fun hlt => (h.2 _ hlt).false)⟩
-  rw [hfib]
-  exact (hle c).inter (.biInter (Set.to_countable _) fun d _ => (hle d).compl)
+  -- the discrete σ-algebra of `ℕ∞` is its Borel σ-algebra
+  have : BorelSpace ℕ∞ := ⟨borel_eq_top_of_countable.symm⟩
+  refine measurable_of_Iic fun c => ?_
+  simp_rw [Set.preimage, Set.mem_Iic, totalProgeny_le_iff, Set.ofPred_forall]
+  refine MeasurableSet.iInter fun N => ?_
+  have hN : Measurable fun x : ℕ → ℕ => ∑ n ∈ Finset.range N, x n :=
+    Finset.measurable_sum _ fun n _ => measurable_pi_apply n
+  exact hN (MeasurableSet.of_discrete (s := {m : ℕ | (m : ℕ∞) ≤ c}))
 
 /-- The paths with a given total progeny form a measurable set. -/
 theorem measurableSet_totalProgeny_eq (c : ℕ∞) : MeasurableSet {x : ℕ → ℕ | totalProgeny x = c} :=
@@ -151,6 +154,13 @@ variable {ν : Measure ℕ}
 
 variable [IsProbabilityMeasure ν]
 
+/-- The chain started from no individuals stays at `0`, so its total progeny is `0`. -/
+theorem markovChainLaw_dirac_zero_gwKernel_totalProgeny_eq (c : ℕ∞) :
+    markovChainLaw (dirac 0) ν.gwKernel {x | totalProgeny x = c} = if c = 0 then 1 else 0 := by
+  rw [markovChainLaw_dirac_of_apply_eq_dirac gwKernel_zero,
+    dirac_apply' _ (measurableSet_totalProgeny_eq c), Set.indicator_apply]
+  simp [← Pi.zero_def, eq_comm]
+
 /-- Started from `j` individuals, the total progeny is at least `j`: it equals `k < j` with
 probability `0`. -/
 theorem markovChainLaw_gwKernel_totalProgeny_eq_zero_of_lt {j k : ℕ} (hkj : k < j) :
@@ -158,7 +168,7 @@ theorem markovChainLaw_gwKernel_totalProgeny_eq_zero_of_lt {j k : ℕ} (hkj : k 
   refine measure_mono_null ?_ (ae_iff.1 (markovChainLaw_dirac_ae_apply_zero ν.gwKernel j))
   intro x hx hx0
   have h := apply_zero_le_totalProgeny x
-  rw [hx0, show totalProgeny x = k from hx] at h
+  rw [hx0, Set.mem_ofPred.1 hx] at h
   exact absurd (Nat.cast_le.1 h) (not_le.2 hkj)
 
 /-- **First-step decomposition of the total progeny.** For `j ≤ k`, the chain started from `j`
@@ -169,16 +179,13 @@ theorem markovChainLaw_gwKernel_totalProgeny_eq_tsum {j k : ℕ} (hjk : j ≤ k)
       ∑' m, ν.convolutionPower j {m} *
         markovChainLaw (dirac m) ν.gwKernel {x | totalProgeny x = (k - j : ℕ)} := by
   have hE := measurableSet_totalProgeny_eq ((k - j : ℕ) : ℕ∞)
+  have hk : (k : ℕ∞) = j + (k - j : ℕ) := by rw [← Nat.cast_add, Nat.add_sub_of_le hjk]
   have hae : {x : ℕ → ℕ | totalProgeny x = k} =ᵐ[markovChainLaw (dirac j) ν.gwKernel]
       (shift ℕ)^[1] ⁻¹' {x | totalProgeny x = (k - j : ℕ)} := by
     filter_upwards [markovChainLaw_dirac_ae_apply_zero ν.gwKernel j] with x hx0
     simp only [Function.iterate_one, Set.preimage_ofPred_eq, Set.mem_ofPred_eq]
-    rw [totalProgeny_eq_add_shift, hx0]
-    induction totalProgeny (shift ℕ x) using ENat.recTopCoe with
-    | top => exact iff_of_false (by simp) (ENat.top_ne_natCast _)
-    | coe t =>
-      rw [← Nat.cast_add, Nat.cast_inj, Nat.cast_inj]
-      omega
+    rw [totalProgeny_eq_add_shift, hx0, hk]
+    exact (ENat.add_right_injective_of_ne_top (ENat.natCast_ne_top j)).eq_iff
   rw [measure_congr hae, markovChainLaw_dirac_preimage_shift_iterate _ 1 hE, pow_one,
     gwKernel_apply, lintegral_countable']
   exact tsum_congr fun m => mul_comm _ _
@@ -193,21 +200,17 @@ theorem natCast_mul_markovChainLaw_gwKernel_totalProgeny_eq {j k : ℕ} (hjk : j
   | _ k ih =>
   rcases Nat.eq_zero_or_pos j with rfl | hj
   · -- the chain started from no individuals has total progeny `0`
-    rw [markovChainLaw_dirac_of_apply_eq_dirac gwKernel_zero,
-      dirac_apply' _ (measurableSet_totalProgeny_eq _)]
-    rcases Nat.eq_zero_or_pos k with rfl | hk
+    rw [markovChainLaw_dirac_zero_gwKernel_totalProgeny_eq]
+    split_ifs with hk0
+    · simp [Nat.cast_eq_zero.1 hk0]
     · simp
-    · rw [Set.indicator_of_notMem
-        (by simpa [totalProgeny_def] using (Nat.cast_ne_zero.2 hk.ne').symm)]
-      simp
   rw [markovChainLaw_gwKernel_totalProgeny_eq_tsum hjk]
   rcases hjk.eq_or_lt with rfl | hlt
   · -- `k = j`: only the empty next generation contributes
     rw [Nat.sub_self, tsum_eq_single 0 fun m hm =>
       by rw [markovChainLaw_gwKernel_totalProgeny_eq_zero_of_lt (Nat.pos_of_ne_zero hm), mul_zero]]
-    rw [markovChainLaw_dirac_of_apply_eq_dirac gwKernel_zero,
-      dirac_apply' _ (measurableSet_totalProgeny_eq _),
-      Set.indicator_of_mem (by simp [totalProgeny_def]), Pi.one_apply, mul_one, mul_comm]
+    simp only [markovChainLaw_dirac_zero_gwKernel_totalProgeny_eq, Nat.cast_zero, ↓reduceIte,
+      mul_one]
   -- `j < k`: write `r = k - j ≥ 1` and apply the induction hypothesis at `r`
   set r := k - j with hr
   have hrk : r < k := by omega
@@ -221,8 +224,8 @@ theorem natCast_mul_markovChainLaw_gwKernel_totalProgeny_eq {j k : ℕ} (hjk : j
           mul_zero]]
     refine Finset.sum_congr rfl fun m hm => ?_
     have hmr : m ≤ r := Nat.le_of_lt_succ (Finset.mem_range.1 hm)
-    rw [withDensity_apply _ (measurableSet_singleton _), lintegral_singleton, ← hr,
-      mul_left_comm, ih r hrk hmr]
+    rw [withDensity_apply_singleton (measurable_of_countable _), ← hr, mul_left_comm,
+      ih r hrk hmr]
     ring
   have hkey := natCast_mul_withDensity_convolutionPower_conv_apply ν hlt.le r
   rw [← hsum] at hkey
@@ -242,12 +245,8 @@ and the right side is `1`. -/
 theorem IsGaltonWatson.natCast_mul_measure_totalProgeny_eq (h : IsGaltonWatson ν Z μ) {k : ℕ}
     (hk : 1 ≤ k) :
     (k : ℝ≥0∞) * μ {ω | totalProgeny (fun n => Z n ω) = k} = ν.convolutionPower k {k - 1} := by
-  have hpre : μ {ω | totalProgeny (fun n => Z n ω) = k} =
-      markovChainLaw (dirac 1) ν.gwKernel {x | totalProgeny x = k} := by
-    rw [← (isGaltonWatson_iff.1 h).map_eq,
-      map_apply_of_aemeasurable (isGaltonWatson_iff.1 h).aemeasurable
-        (measurableSet_totalProgeny_eq _), Set.preimage_ofPred_eq]
-  rw [hpre, natCast_mul_markovChainLaw_gwKernel_totalProgeny_eq hk, Nat.cast_one, one_mul]
+  rw [(isGaltonWatson_iff.1 h).measure_eq (measurableSet_totalProgeny_eq _),
+    natCast_mul_markovChainLaw_gwKernel_totalProgeny_eq hk, Nat.cast_one, one_mul]
 
 /-- **Borel's law.** For a Galton–Watson process with Poisson offspring of mean `c`, the total
 progeny is `k ≥ 1` with probability `e^{-ck} (ck)^{k-1} / k!`. -/

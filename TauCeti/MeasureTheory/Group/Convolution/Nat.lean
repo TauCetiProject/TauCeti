@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 public import TauCeti.MeasureTheory.Group.Convolution.Power
+public import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 
 /-!
 # Convolution masses on the natural numbers
@@ -60,7 +61,7 @@ theorem withDensity_natCast_conv (μ ρ : Measure ℕ) :
     (μ ∗ ρ).withDensity (fun n => (n : ℝ≥0∞)) =
       μ.withDensity (fun n => (n : ℝ≥0∞)) ∗ ρ + μ ∗ ρ.withDensity (fun n => (n : ℝ≥0∞)) := by
   refine ext_of_singleton fun n => ?_
-  simp only [add_apply, withDensity_apply _ (measurableSet_singleton _), lintegral_singleton,
+  simp only [add_apply, withDensity_apply_singleton (measurable_of_countable _),
     conv_apply_singleton_nat, Finset.mul_sum, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun i hi => ?_
   have hin : i ≤ n := Nat.le_of_lt_succ (Finset.mem_range.1 hi)
@@ -91,12 +92,7 @@ theorem natCast_mul_withDensity_convolutionPower_conv_apply (ν : Measure ℕ) {
       j * (n * ν.convolutionPower k {n}) := by
   rcases Nat.eq_zero_or_pos j with rfl | hj
   · -- the size-biased point mass at `0` vanishes
-    simp only [convolutionPower_zero, withDensity_apply _ (measurableSet_singleton _),
-      lintegral_singleton, conv_apply_singleton_nat, CharP.cast_eq_zero, zero_mul]
-    rw [Finset.sum_eq_zero fun i _ => ?_, mul_zero]
-    rcases eq_or_ne i 0 with rfl | hi
-    · simp
-    · simp [hi.symm]
+    simp [dirac_withDensity]
   obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' hj
   obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le hjk
   -- write `k = j + 1 + r` as `j + r + 1`, the index at which the Leibniz rule applies, and
@@ -106,7 +102,7 @@ theorem natCast_mul_withDensity_convolutionPower_conv_apply (ν : Measure ℕ) {
     (withDensity_natCast_convolutionPower_succ ν (j + r))
   rw [withDensity_natCast_convolutionPower_succ, conv_smul_left, conv_assoc,
     ← convolutionPower_add]
-  simp only [withDensity_apply _ (measurableSet_singleton _), lintegral_singleton, smul_apply,
+  simp only [withDensity_apply_singleton (measurable_of_countable _), smul_apply,
     smul_eq_mul] at hD ⊢
   rw [hD]
   push_cast
