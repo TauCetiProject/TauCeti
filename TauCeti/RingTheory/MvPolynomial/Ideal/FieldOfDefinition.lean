@@ -48,6 +48,9 @@ is finite-dimensional, so its coefficient vectors form a finite-dimensional subs
   is the `K`-linear span of its polynomials with coefficients in `F`.
 * `Ideal.IsDefinedOver.span_inter_homogeneousSubmodule_eq`: each homogeneous piece of a
   homogeneous ideal defined over `F` is spanned by its forms with coefficients in `F`.
+* `Submodule.span_inter_coeffsIn_iInf_eq`: a finite-dimensional space of polynomials spanned by
+  its polynomials with coefficients in each of a family of subfields is spanned by its polynomials
+  with coefficients in their intersection.
 * `Ideal.isDefinedOver_iInf_iff`, `Ideal.isDefinedOver_inf_iff`: a homogeneous ideal in finitely
   many variables is defined over an intersection of subfields exactly when it is defined over
   each of them.
@@ -85,6 +88,57 @@ theorem mem_coeffsIn_subfield_iff {K : Type*} [Field K] {F : Subfield K} {p : Mv
     Subring.mem_toAddSubgroup.trans (F.mem_toSubring _)
 
 end MvPolynomial
+
+namespace Submodule
+
+variable {σ K : Type*} [Field K] {V : Submodule K (MvPolynomial σ K)} [FiniteDimensional K V]
+
+/-- A finite-dimensional space of polynomials spanned by its polynomials with coefficients in each
+of a family of subfields is spanned by its polynomials with coefficients in their intersection:
+this is `Submodule.isDefinedOver_iInf_iff` applied to the coefficient vectors. -/
+theorem span_inter_coeffsIn_iInf_eq {κ : Sort*} {k : κ → Subfield K}
+    (h : ∀ i, Submodule.span K ((V : Set (MvPolynomial σ K)) ∩
+      coeffsIn σ (k i).toSubring.toAddSubgroup.toIntSubmodule) = V) :
+    Submodule.span K ((V : Set (MvPolynomial σ K)) ∩
+      coeffsIn σ (⨅ i, k i).toSubring.toAddSubgroup.toIntSubmodule) = V := by
+  -- The coefficient vector of a polynomial.
+  let c : MvPolynomial σ K →ₗ[K] (σ →₀ ℕ) → K := LinearMap.pi (lcoeff K)
+  have hcm (p : MvPolynomial σ K) (m : σ →₀ ℕ) : c p m = p.coeff m := by
+    simp only [c, LinearMap.pi_apply, lcoeff_apply]
+  have hc : Function.Injective c := fun p q hpq ↦
+    MvPolynomial.ext _ _ fun m ↦ by simpa only [hcm] using congrFun hpq m
+  have key (F : Subfield K) : (V.map c).IsDefinedOver F ↔
+      Submodule.span K ((V : Set (MvPolynomial σ K)) ∩
+        coeffsIn σ F.toSubring.toAddSubgroup.toIntSubmodule) = V := by
+    have hset : ((V.map c : Set ((σ →₀ ℕ) → K)) ∩ univ.pi fun _ ↦ (F : Set K)) =
+        c '' ((V : Set (MvPolynomial σ K)) ∩
+          coeffsIn σ F.toSubring.toAddSubgroup.toIntSubmodule) := by
+      ext v
+      constructor
+      · rintro ⟨⟨p, hp, rfl⟩, hv⟩
+        refine ⟨p, ⟨hp, mem_coeffsIn_subfield_iff.2 fun m ↦ ?_⟩, rfl⟩
+        simpa only [hcm, SetLike.mem_coe] using hv m (mem_univ m)
+      · rintro ⟨p, ⟨hp, hpF⟩, rfl⟩
+        refine ⟨⟨p, hp, rfl⟩, fun m _ ↦ ?_⟩
+        simpa only [hcm, SetLike.mem_coe] using mem_coeffsIn_subfield_iff.1 hpF m
+    rw [Submodule.isDefinedOver_iff_span_inter_eq, hset, ← Submodule.map_span,
+      (Submodule.map_injective_of_injective hc).eq_iff]
+  exact (key _).1 (Submodule.isDefinedOver_iInf_iff.2 fun i ↦ (key _).2 (h i))
+
+/-- A finite-dimensional space of polynomials spanned by its polynomials with coefficients in `F`
+and by those with coefficients in `G` is spanned by its polynomials with coefficients in
+`F ⊓ G`. -/
+theorem span_inter_coeffsIn_inf_eq {F G : Subfield K}
+    (hF : Submodule.span K ((V : Set (MvPolynomial σ K)) ∩
+      coeffsIn σ F.toSubring.toAddSubgroup.toIntSubmodule) = V)
+    (hG : Submodule.span K ((V : Set (MvPolynomial σ K)) ∩
+      coeffsIn σ G.toSubring.toAddSubgroup.toIntSubmodule) = V) :
+    Submodule.span K ((V : Set (MvPolynomial σ K)) ∩
+      coeffsIn σ (F ⊓ G).toSubring.toAddSubgroup.toIntSubmodule) = V := by
+  rw [inf_eq_iInf F G]
+  exact span_inter_coeffsIn_iInf_eq fun b ↦ by cases b <;> assumption
+
+end Submodule
 
 namespace Ideal
 
@@ -215,39 +269,6 @@ theorem IsDefinedOver.span_inter_homogeneousSubmodule_eq
   split_ifs
   exacts [mem_coeffsIn_subfield_iff.1 hqF m, F.zero_mem]
 
-/-- A finite-dimensional space of polynomials spanned by its polynomials with coefficients in each
-of a family of subfields is spanned by its polynomials with coefficients in their intersection:
-this is `Submodule.isDefinedOver_iInf_iff` applied to the coefficient vectors. -/
-private theorem span_inter_coeff_mem_iInf_eq {V : Submodule K (MvPolynomial σ K)}
-    [FiniteDimensional K V] {κ : Sort*} {k : κ → Subfield K}
-    (h : ∀ i, Submodule.span K ((V : Set (MvPolynomial σ K)) ∩
-      coeffsIn σ (k i).toSubring.toAddSubgroup.toIntSubmodule) = V) :
-    Submodule.span K ((V : Set (MvPolynomial σ K)) ∩
-      coeffsIn σ (⨅ i, k i).toSubring.toAddSubgroup.toIntSubmodule) = V := by
-  -- The coefficient vector of a polynomial.
-  let c : MvPolynomial σ K →ₗ[K] (σ →₀ ℕ) → K := LinearMap.pi (lcoeff K)
-  have hcm (p : MvPolynomial σ K) (m : σ →₀ ℕ) : c p m = p.coeff m := by
-    simp only [c, LinearMap.pi_apply, lcoeff_apply]
-  have hc : Function.Injective c := fun p q hpq ↦
-    MvPolynomial.ext _ _ fun m ↦ by simpa only [hcm] using congrFun hpq m
-  have key (F : Subfield K) : (V.map c).IsDefinedOver F ↔
-      Submodule.span K ((V : Set (MvPolynomial σ K)) ∩
-        coeffsIn σ F.toSubring.toAddSubgroup.toIntSubmodule) = V := by
-    have hset : ((V.map c : Set ((σ →₀ ℕ) → K)) ∩ univ.pi fun _ ↦ (F : Set K)) =
-        c '' ((V : Set (MvPolynomial σ K)) ∩
-          coeffsIn σ F.toSubring.toAddSubgroup.toIntSubmodule) := by
-      ext v
-      constructor
-      · rintro ⟨⟨p, hp, rfl⟩, hv⟩
-        refine ⟨p, ⟨hp, mem_coeffsIn_subfield_iff.2 fun m ↦ ?_⟩, rfl⟩
-        simpa only [hcm, SetLike.mem_coe] using hv m (mem_univ m)
-      · rintro ⟨p, ⟨hp, hpF⟩, rfl⟩
-        refine ⟨⟨p, hp, rfl⟩, fun m _ ↦ ?_⟩
-        simpa only [hcm, SetLike.mem_coe] using mem_coeffsIn_subfield_iff.1 hpF m
-    rw [Submodule.isDefinedOver_iff_span_inter_eq, hset, ← Submodule.map_span,
-      (Submodule.map_injective_of_injective hc).eq_iff]
-  exact (key _).1 (Submodule.isDefinedOver_iInf_iff.2 fun i ↦ (key _).2 (h i))
-
 /-- **Descent of homogeneous ideals through an intersection of subfields.** A homogeneous ideal of
 a polynomial ring in finitely many variables over `K` is defined over the intersection of a family
 of subfields of `K` exactly when it is defined over each of them. -/
@@ -268,7 +289,8 @@ theorem isDefinedOver_iInf_iff [Finite σ] (hI : I.IsHomogeneous (homogeneousSub
   have hmem : homogeneousComponent n p ∈ I.restrictScalars K ⊓ homogeneousSubmodule σ K n := by
     refine Submodule.mem_inf.2 ⟨?_, homogeneousComponent_mem n p⟩
     exact homogeneousComponent_mem_of_mem hI ((Submodule.restrictScalars_mem K _ p).1 hp) n
-  rw [← span_inter_coeff_mem_iInf_eq fun i ↦ (h i).span_inter_homogeneousSubmodule_eq hI n] at hmem
+  rw [← Submodule.span_inter_coeffsIn_iInf_eq fun i ↦
+    (h i).span_inter_homogeneousSubmodule_eq hI n] at hmem
   refine Submodule.span_mono (inter_subset_inter_left _ fun q hq ↦ ?_) hmem
   exact (Submodule.mem_inf.1 hq).1
 
