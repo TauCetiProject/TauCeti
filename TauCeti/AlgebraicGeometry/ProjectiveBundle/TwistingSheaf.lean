@@ -30,7 +30,8 @@ group of line-bundle classes of `P(E)` the class of `𝒪(m)` is the `m`-th powe
 
 In the namespace `TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle`:
 
-* `unitIsoTwistingSheafZero S E`: the isomorphism `𝒪 ≅ 𝒪(0)` on `P(E)`.
+* `unitIsoTwistingSheafZero S E`: the isomorphism `𝒪 ≅ 𝒪(0)` on `P(E)`, the one of the relative
+  `Proj` of `Sym E` (`unitIsoTwistingSheafZero_def`).
 * `twistingSheafTensorProductIso S E m n`: the isomorphism `𝒪(m) ⊗ 𝒪(n) ≅ 𝒪(m + n)` on `P(E)`,
   given by multiplication of sections (`twistingSheafTensorProductIso_hom_tmul`).
 
@@ -65,6 +66,15 @@ namespace projectiveBundle
 def unitIsoTwistingSheafZero :
     SheafOfModules.unit (projectiveBundle S E).ringCatSheaf ≅ (twistingSheaf S E 0).obj :=
   ((gradedSymmetricAlgebra S).obj ⟨E, inferInstance⟩).obj.relativeProjUnitIsoTwistingSheafZero
+
+/-- The isomorphism `𝒪 ≅ 𝒪(0)` on `P(E)` is the isomorphism `𝒪 ≅ 𝒪(0)` of the relative `Proj` of
+`Sym E`, described in the charts by
+`CategoryTheory.CommMon.π_app_relativeProjUnitIsoTwistingSheafZero_hom_app`. -/
+theorem unitIsoTwistingSheafZero_def :
+    unitIsoTwistingSheafZero S E =
+      CommMon.relativeProjUnitIsoTwistingSheafZero
+        ((gradedSymmetricAlgebra S).obj ⟨E, inferInstance⟩).obj :=
+  (rfl)
 
 /-- **Multiplication identifies `𝒪(m) ⊗ 𝒪(n)` with `𝒪(m + n)` on a projective bundle.** -/
 @[stacks 01O4 "for projective bundles"]

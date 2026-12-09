@@ -239,22 +239,6 @@ theorem _root_.CategoryTheory.CommMon.res_relativeProjTwistingSheafMul {W' : A.r
         (chartSection_res A n U i t).symm).trans
       (chartSection_relativeProjTwistingSheafMul U _ _).symm
 
-/-- Transporting a section of a twisting sheaf of a relative `Proj` along an equality `k = k'` of
-degrees does not change its values in the charts. -/
-@[simp]
-theorem _root_.CategoryTheory.CommMon.π_app_eqToHom_relativeProjTwistingSheaf_apply {k k' : ℤ}
-    (h : k = k') (U : X.AffineZariskiSite) (s : Γ(A.relativeProjTwistingSheaf k, W))
-    (x : colimit.ι A.relativeProjGluingData.functor U ⁻¹ᵁ W) :
-    ((((A.relativeProjTwistingSheafGlueData k').π U).app W
-        (Scheme.Modules.Hom.app (eqToHom (congrArg A.relativeProjTwistingSheaf h)) W s) :
-        Γ(Proj.twistingSheaf (A.gradedSectionsGrading U.toOpens) k',
-          colimit.ι A.relativeProjGluingData.functor U ⁻¹ᵁ W))).val x =
-      ((((A.relativeProjTwistingSheafGlueData k).π U).app W s :
-        Γ(Proj.twistingSheaf (A.gradedSectionsGrading U.toOpens) k,
-          colimit.ι A.relativeProjGluingData.functor U ⁻¹ᵁ W))).val x := by
-  subst h
-  rfl
-
 /-- **Multiplication of sections of the twisting sheaves of a relative `Proj` is associative**, up
 to the identification of `𝒪((l + m) + n)` with `𝒪(l + (m + n))`. -/
 theorem _root_.CategoryTheory.CommMon.relativeProjTwistingSheafMul_assoc {l : ℤ}
@@ -263,12 +247,10 @@ theorem _root_.CategoryTheory.CommMon.relativeProjTwistingSheafMul_assoc {l : �
     Scheme.Modules.Hom.app (eqToHom (congrArg A.relativeProjTwistingSheaf (add_assoc l m n))) W
         (A.relativeProjTwistingSheafMul W (l + m) n (A.relativeProjTwistingSheafMul W l m s t) u) =
       A.relativeProjTwistingSheafMul W l (m + n) s (A.relativeProjTwistingSheafMul W m n t u) :=
-  ext_chartSection A fun U ↦ Proj.twistingSheaf.ext fun x ↦
+  (A.relativeProjTwistingSheafGlueData (l + (m + n))).π_ext fun U ↦ Proj.twistingSheaf.ext fun x ↦
     (CommMon.π_app_eqToHom_relativeProjTwistingSheaf_apply (add_assoc l m n) U _ x).trans <| by
-      -- the projections to the chart are `chartSection`, the form of the chart product lemma
-      change (chartSection A _ U _).val x = (chartSection A _ U _).val x
-      rw [chartSection_relativeProjTwistingSheafMul, chartSection_relativeProjTwistingSheafMul,
-        chartSection_relativeProjTwistingSheafMul, chartSection_relativeProjTwistingSheafMul]
+      rw [CommMon.π_app_relativeProjTwistingSheafMul, CommMon.π_app_relativeProjTwistingSheafMul,
+        CommMon.π_app_relativeProjTwistingSheafMul, CommMon.π_app_relativeProjTwistingSheafMul]
       exact Proj.twistingSheaf.mul_assoc_apply _ _ _ x
 
 /-- **Multiplication of sections of the twisting sheaves of a relative `Proj` is commutative**, up
@@ -278,11 +260,9 @@ theorem _root_.CategoryTheory.CommMon.relativeProjTwistingSheafMul_comm
     Scheme.Modules.Hom.app (eqToHom (congrArg A.relativeProjTwistingSheaf (add_comm n m))) W
         (A.relativeProjTwistingSheafMul W n m t s) =
       A.relativeProjTwistingSheafMul W m n s t :=
-  ext_chartSection A fun U ↦ Proj.twistingSheaf.ext fun x ↦
+  (A.relativeProjTwistingSheafGlueData (m + n)).π_ext fun U ↦ Proj.twistingSheaf.ext fun x ↦
     (CommMon.π_app_eqToHom_relativeProjTwistingSheaf_apply (add_comm n m) U _ x).trans <| by
-      -- the projections to the chart are `chartSection`, the form of the chart product lemma
-      change (chartSection A _ U _).val x = (chartSection A _ U _).val x
-      rw [chartSection_relativeProjTwistingSheafMul, chartSection_relativeProjTwistingSheafMul]
+      rw [CommMon.π_app_relativeProjTwistingSheafMul, CommMon.π_app_relativeProjTwistingSheafMul]
       exact Proj.twistingSheaf.mul_comm_apply _ _ x
 
 end MulCharts

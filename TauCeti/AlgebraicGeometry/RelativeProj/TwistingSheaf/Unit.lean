@@ -28,7 +28,7 @@ relative `Proj`. No hypothesis on `A` (finite generation, generation in degree o
 * `CategoryTheory.CommMon.π_app_relativeProjUnitIsoTwistingSheafZero_hom_app`: on the chart over
   an affine open `U`, the isomorphism is the restriction of functions to the chart followed by the
   identification of the structure sheaf of the chart with its `𝒪(0)`.
-* `CategoryTheory.CommMon.relativeProjTwistingSheafMul_unitIsoTwistingSheafZero_hom_app`: the
+* `CommMon.relativeProjTwistingSheafMul_relativeProjUnitIsoTwistingSheafZero_hom_app`: the
   section of `𝒪(0)` corresponding to a function `a` multiplies sections of `𝒪(n)` by `a`; in
   particular the section `1` of `𝒪(0)` is a unit for the multiplication of sections.
 
@@ -120,15 +120,8 @@ sheaf with its `𝒪(0)`. -/
 private instance isIso_relativeProjUnitToTwistingSheafZero :
     IsIso A.relativeProjUnitToTwistingSheafZero := by
   let F := A.relativeProjGluingData.functor
-  let B : {W : (colimit F).Opens // ∃ U : X.AffineZariskiSite, W ≤ (colimit.ι F U).opensRange} →
-      (colimit F).Opens := Subtype.val
-  have hB : TopologicalSpace.Opens.IsBasis (Set.range B) := by
-    refine TopologicalSpace.Opens.isBasis_iff_nbhd.mpr fun {O x} hx ↦ ?_
-    obtain ⟨U, y, rfl⟩ : ∃ U : X.AffineZariskiSite, ∃ y, colimit.ι F U y = x :=
-      A.relativeProjCover.exists_eq x
-    exact ⟨_, ⟨⟨O ⊓ (colimit.ι F U).opensRange, U, inf_le_right⟩, rfl⟩, ⟨hx, y, rfl⟩,
-      inf_le_left⟩
-  refine Scheme.Modules.Hom.isIso_of_isBasis _ hB fun ⟨W, U, hW⟩ ↦ ?_
+  refine Scheme.Modules.Hom.isIso_of_isBasis _ A.isBasis_relativeProjChartOpens
+    fun ⟨W, U, hW⟩ ↦ ?_
   refine (ConcreteCategory.isIso_iff_bijective _).mpr ?_
   have hg : Function.Bijective
       (Scheme.Modules.Hom.app (A.relativeProjUnitToChartTwistingSheafZero U) W) := by
@@ -171,7 +164,7 @@ theorem π_app_relativeProjUnitIsoTwistingSheafZero_hom_app (U : X.AffineZariski
 section `t` of `𝒪(n)` by the section of `𝒪(0)` corresponding to a function `a` is multiplying `t`
 by `a`, up to the identification of `𝒪(n)` with `𝒪(0 + n)`. In particular the section `1` of
 `𝒪(0)` is a unit for the multiplication of sections. -/
-theorem relativeProjTwistingSheafMul_unitIsoTwistingSheafZero_hom_app {n : ℤ}
+theorem relativeProjTwistingSheafMul_relativeProjUnitIsoTwistingSheafZero_hom_app {n : ℤ}
     (W : A.relativeProj.Opens) (a : Γ(A.relativeProj, W))
     (t : Γ(A.relativeProjTwistingSheaf n, W)) :
     A.relativeProjTwistingSheafMul W 0 n
