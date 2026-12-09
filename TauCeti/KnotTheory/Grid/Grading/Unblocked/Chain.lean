@@ -442,9 +442,14 @@ theorem isInternal_bigradedChainMinusPiece (R : Type*) [CommRing R] :
   GridChainMinus.isInternal_monomialDegreePiece R G.monomialBidegree
 
 /-- The internal `(O-Maslov, Alexander)` grading of the unblocked chain module `GC⁻`. -/
-@[expose] noncomputable def bigradedChainMinusGrading (R : Type*) [CommRing R] :
+noncomputable def bigradedChainMinusGrading (R : Type*) [CommRing R] :
     InternalGrading R (GridChainMinus R n) (ℤ × ℤ) :=
   GridChainMinus.monomialDegreeGrading R G.monomialBidegree
+
+/-- The `(O-Maslov, Alexander)` grading of `GC⁻` is the grading by the bidegree of monomials. -/
+theorem bigradedChainMinusGrading_eq_monomialDegreeGrading (R : Type*) [CommRing R] :
+    G.bigradedChainMinusGrading R = GridChainMinus.monomialDegreeGrading R G.monomialBidegree :=
+  (rfl)
 
 /-- The pieces of the bundled chain grading are the bigraded chain pieces. -/
 @[simp]

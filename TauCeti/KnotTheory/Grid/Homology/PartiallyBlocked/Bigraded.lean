@@ -78,8 +78,9 @@ local notation "F" => ZMod 2
 involves a blocked variable whatever its bidegree. -/
 theorem isHomogeneous_blockedChains (R : Type*) [CommRing R] (S : Finset (Fin n)) :
     DirectSum.SetLike.IsHomogeneous (G.bigradedChainMinusGrading R).piece
-      (GridDiagram.blockedChains R S) :=
-  GridDiagram.isHomogeneous_blockedChains_monomialDegreeGrading R G.monomialBidegree S
+      (GridDiagram.blockedChains R S) := by
+  rw [bigradedChainMinusGrading_eq_monomialDegreeGrading]
+  exact GridDiagram.isHomogeneous_blockedChains_monomialDegreeGrading R G.monomialBidegree S
 
 /-! ### The bigrading of partially blocked homology -/
 

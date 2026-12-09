@@ -278,9 +278,15 @@ theorem isInternal_collapsedBigradedChainMinusPiece (R : Type*) [CommRing R] :
   GridChainMinus.isInternal_monomialDegreePiece R G.collapsedMonomialBidegree
 
 /-- The internal (`O`-Maslov, collapsed Alexander) grading of the unblocked chain module `GC⁻`. -/
-@[expose] noncomputable def collapsedBigradedChainMinusGrading (R : Type*) [CommRing R] :
+noncomputable def collapsedBigradedChainMinusGrading (R : Type*) [CommRing R] :
     InternalGrading R (GridChainMinus R n) (ℤ × ℤ) :=
   GridChainMinus.monomialDegreeGrading R G.collapsedMonomialBidegree
+
+/-- The collapsed grading of `GC⁻` is the grading by the collapsed bidegree of monomials. -/
+theorem collapsedBigradedChainMinusGrading_eq_monomialDegreeGrading (R : Type*) [CommRing R] :
+    G.collapsedBigradedChainMinusGrading R =
+      GridChainMinus.monomialDegreeGrading R G.collapsedMonomialBidegree :=
+  (rfl)
 
 /-- The pieces of the bundled collapsed grading are the collapsed homogeneous pieces. -/
 @[simp]

@@ -84,8 +84,9 @@ collapsed bigrading: a monomial involves a blocked variable whatever its bidegre
 theorem isHomogeneous_blockedChains_collapsedBigradedChainMinusGrading (R : Type*) [CommRing R]
     (S : Finset (Fin n)) :
     DirectSum.SetLike.IsHomogeneous (G.collapsedBigradedChainMinusGrading R).piece
-      (blockedChains R S) :=
-  isHomogeneous_blockedChains_monomialDegreeGrading R G.collapsedMonomialBidegree S
+      (blockedChains R S) := by
+  rw [collapsedBigradedChainMinusGrading_eq_monomialDegreeGrading]
+  exact isHomogeneous_blockedChains_monomialDegreeGrading R G.collapsedMonomialBidegree S
 
 /-! ### The collapsed bigrading of partially blocked homology -/
 
