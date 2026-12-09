@@ -31,7 +31,7 @@ An element of a subalgebra which is cancellable in the ambient algebra is cancel
 subalgebra.
 
 Any subalgebra contained in the range of an injective algebra homomorphism lifts uniquely to
-a homomorphism into the source algebra (`Subalgebra.liftOfLeRange`).
+a homomorphism into the source algebra (`Subalgebra.codRestrictOfInjective`).
 
 Right translates of a basis of a subalgebra `O` span the right translate of `O`.
 
@@ -48,8 +48,8 @@ Right translates of a basis of a subalgebra `O` span the right translate of `O`.
   exactly when it contains `t`.
 * `Subalgebra.isSMulRegular_of_coe`: an element of a subalgebra which is regular in the ambient
   algebra is regular in the subalgebra.
-* `Subalgebra.liftOfLeRange`: lift a subalgebra contained in the range of an injective algebra
-  homomorphism into the source algebra.
+* `Subalgebra.codRestrictOfInjective`: lift a subalgebra contained in the range of an injective
+  algebra homomorphism into the source algebra.
 * `Module.Basis.mem_span_range_mul_iff`: for a basis `b` of a subalgebra `O`, the span of the
   products `b i * μ` is `O * μ`.
 -/
@@ -140,61 +140,63 @@ theorem isSMulRegular_of_coe {R B : Type*} [CommSemiring R] [Semiring B] [Algebr
     {S : Subalgebra R B} {x : S} (hx : IsSMulRegular B (x : B)) : IsSMulRegular S x :=
   fun _ _ h ↦ Subtype.val_injective (hx (congrArg Subtype.val h))
 
-section LiftOfLeRange
+section CodRestrictOfInjective
 
 variable {R A A' B : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
   [Semiring A'] [Algebra R A'] [Semiring B] [Algebra R B]
 
 /-- Lift a subalgebra `A₀` of `B` into `A` along an injective homomorphism `ι : A →ₐ[R] B`
 whose range contains `A₀`. -/
-noncomputable def liftOfLeRange (A₀ : Subalgebra R B) (ι : A →ₐ[R] B)
+noncomputable def codRestrictOfInjective (A₀ : Subalgebra R B) (ι : A →ₐ[R] B)
     (hι : Function.Injective ι) (h : A₀ ≤ ι.range) : A₀ →ₐ[R] A :=
   (AlgEquiv.ofInjective ι hι).symm.toAlgHom.comp (Subalgebra.inclusion h)
 
-/-- Post-composing `Subalgebra.liftOfLeRange` with `ι` recovers the inclusion into `B`. -/
+/-- Post-composing `Subalgebra.codRestrictOfInjective` with `ι` recovers the inclusion into `B`. -/
 @[simp]
-theorem apply_liftOfLeRange (A₀ : Subalgebra R B) (ι : A →ₐ[R] B)
+theorem codRestrictOfInjective_comp_apply (A₀ : Subalgebra R B) (ι : A →ₐ[R] B)
     (hι : Function.Injective ι) (h : A₀ ≤ ι.range) (x : A₀) :
-    ι (A₀.liftOfLeRange ι hι h x) = (x : B) := by
+    ι (A₀.codRestrictOfInjective ι hι h x) = (x : B) := by
   rw [← AlgEquiv.ofInjective_apply ι hι]
-  simp [liftOfLeRange]
+  simp [codRestrictOfInjective]
 
-/-- `Subalgebra.liftOfLeRange` is injective. -/
-theorem liftOfLeRange_injective (A₀ : Subalgebra R B) (ι : A →ₐ[R] B)
+/-- `Subalgebra.codRestrictOfInjective` is injective. -/
+theorem codRestrictOfInjective_injective (A₀ : Subalgebra R B) (ι : A →ₐ[R] B)
     (hι : Function.Injective ι) (h : A₀ ≤ ι.range) :
-    Function.Injective (A₀.liftOfLeRange ι hι h) := by
+    Function.Injective (A₀.codRestrictOfInjective ι hι h) := by
   intro x y hxy
   apply Subtype.ext
   have h' := congrArg ι hxy
-  simpa only [apply_liftOfLeRange] using h'
+  simpa only [codRestrictOfInjective_comp_apply] using h'
 
-/-- Any algebra map into `A` lifting the inclusion of `A₀` equals `Subalgebra.liftOfLeRange`. -/
-theorem liftOfLeRange_unique (A₀ : Subalgebra R B) (ι : A →ₐ[R] B)
+/-- Any algebra map into `A` lifting the inclusion of `A₀` equals
+`Subalgebra.codRestrictOfInjective`. -/
+theorem eq_codRestrictOfInjective (A₀ : Subalgebra R B) (ι : A →ₐ[R] B)
     (hι : Function.Injective ι) (h : A₀ ≤ ι.range)
     (φ : A₀ →ₐ[R] A) (hφ : ∀ x, ι (φ x) = (x : B)) :
-    φ = A₀.liftOfLeRange ι hι h := by
+    φ = A₀.codRestrictOfInjective ι hι h := by
   ext x
   apply hι
-  rw [hφ, apply_liftOfLeRange]
+  rw [hφ, codRestrictOfInjective_comp_apply]
 
 /-- An element of `A` whose image under `ι` equals an element of `A₀` is the value of
-`Subalgebra.liftOfLeRange` on that element. -/
-theorem liftOfLeRange_eq_of_apply_eq (A₀ : Subalgebra R B) (ι : A →ₐ[R] B)
+`Subalgebra.codRestrictOfInjective` on that element. -/
+theorem codRestrictOfInjective_eq_of_apply_eq (A₀ : Subalgebra R B) (ι : A →ₐ[R] B)
     (hι : Function.Injective ι) (h : A₀ ≤ ι.range)
     {x : A₀} {a : A} (ha : ι a = (x : B)) :
-    A₀.liftOfLeRange ι hι h x = a :=
-  hι ((apply_liftOfLeRange A₀ ι hι h x).trans ha.symm)
+    A₀.codRestrictOfInjective ι hι h x = a :=
+  hι ((codRestrictOfInjective_comp_apply A₀ ι hι h x).trans ha.symm)
 
 /-- Lifting `A₀` into `A` and mapping into `A'` agrees with lifting directly into `A'`. -/
-theorem comp_liftOfLeRange (A₀ : Subalgebra R B) (f : A →ₐ[R] A') (hf : Function.Injective f)
-    (ι : A' →ₐ[R] B) (hι : Function.Injective ι) (h : A₀ ≤ (ι.comp f).range) :
-    f.comp (A₀.liftOfLeRange (ι.comp f) (hι.comp hf) h) =
-      A₀.liftOfLeRange ι hι (h.trans (AlgHom.range_comp_le_range f ι)) := by
-  refine A₀.liftOfLeRange_unique ι hι _ _ fun x ↦ ?_
+theorem comp_codRestrictOfInjective (A₀ : Subalgebra R B) (f : A →ₐ[R] A')
+    (hf : Function.Injective f) (ι : A' →ₐ[R] B) (hι : Function.Injective ι)
+    (h : A₀ ≤ (ι.comp f).range) :
+    f.comp (A₀.codRestrictOfInjective (ι.comp f) (hι.comp hf) h) =
+      A₀.codRestrictOfInjective ι hι (h.trans (AlgHom.range_comp_le_range f ι)) := by
+  refine A₀.eq_codRestrictOfInjective ι hι _ _ fun x ↦ ?_
   simpa only [AlgHom.comp_apply] using
-    apply_liftOfLeRange A₀ (ι.comp f) (hι.comp hf) h x
+    codRestrictOfInjective_comp_apply A₀ (ι.comp f) (hι.comp hf) h x
 
-end LiftOfLeRange
+end CodRestrictOfInjective
 
 end Subalgebra
 

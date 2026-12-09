@@ -999,7 +999,7 @@ noncomputable def realizeClusterAlgebra (s : Seed c row u B)
       (s.chart.monomial (Finsupp.single j.val 1) : B) ∈ ι.range)
     (hinv : ∀ j ∈ S, (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B) ∈ ι.range) :
     s.clusterAlgebra S →ₐ[R] A :=
-  (s.clusterAlgebra S).liftOfLeRange ι hι <|
+  (s.clusterAlgebra S).codRestrictOfInjective ι hι <|
     (s.clusterAlgebra_le_iff S ι.range).mpr
       ⟨fun _ ht k ↦ hvar (mutable_coordinate_mem_clusterVariables ht k), hfr, hinv⟩
 
@@ -1014,7 +1014,7 @@ theorem apply_realizeClusterAlgebra (s : Seed c row u B)
     (hinv : ∀ j ∈ S, (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B) ∈ ι.range)
     (x : s.clusterAlgebra S) :
     ι (s.realizeClusterAlgebra S ι hι hvar hfr hinv x) = (x : B) :=
-  Subalgebra.apply_liftOfLeRange (s.clusterAlgebra S) ι hι _ x
+  Subalgebra.codRestrictOfInjective_comp_apply (s.clusterAlgebra S) ι hι _ x
 
 /-- The realization homomorphism of a cluster algebra is injective. -/
 theorem realizeClusterAlgebra_injective (s : Seed c row u B)
@@ -1024,7 +1024,7 @@ theorem realizeClusterAlgebra_injective (s : Seed c row u B)
       (s.chart.monomial (Finsupp.single j.val 1) : B) ∈ ι.range)
     (hinv : ∀ j ∈ S, (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B) ∈ ι.range) :
     Function.Injective (s.realizeClusterAlgebra S ι hι hvar hfr hinv) :=
-  Subalgebra.liftOfLeRange_injective (s.clusterAlgebra S) ι hι _
+  Subalgebra.codRestrictOfInjective_injective (s.clusterAlgebra S) ι hι _
 
 /-- Any algebra map into `A` lifting the inclusion of the cluster algebra equals the
 realization homomorphism. -/
@@ -1036,7 +1036,7 @@ theorem realizeClusterAlgebra_unique (s : Seed c row u B)
     (hinv : ∀ j ∈ S, (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B) ∈ ι.range)
     (φ : s.clusterAlgebra S →ₐ[R] A) (hφ : ∀ x, ι (φ x) = (x : B)) :
     φ = s.realizeClusterAlgebra S ι hι hvar hfr hinv :=
-  Subalgebra.liftOfLeRange_unique (s.clusterAlgebra S) ι hι _ φ hφ
+  Subalgebra.eq_codRestrictOfInjective (s.clusterAlgebra S) ι hι _ φ hφ
 
 /-- An element of `A` whose image under `ι` equals a cluster-algebra element is the value of
 the realization homomorphism on that element. -/
@@ -1048,7 +1048,7 @@ theorem realizeClusterAlgebra_eq_of_apply_eq (s : Seed c row u B)
     (hinv : ∀ j ∈ S, (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B) ∈ ι.range)
     {x : s.clusterAlgebra S} {a : A} (ha : ι a = (x : B)) :
     s.realizeClusterAlgebra S ι hι hvar hfr hinv x = a :=
-  Subalgebra.liftOfLeRange_eq_of_apply_eq (s.clusterAlgebra S) ι hι _ ha
+  Subalgebra.codRestrictOfInjective_eq_of_apply_eq (s.clusterAlgebra S) ι hι _ ha
 
 /-- Realizing a cluster algebra into `A` and mapping into `A'` agrees with realizing directly
 into `A'`. -/
@@ -1067,7 +1067,7 @@ theorem comp_realizeClusterAlgebra (s : Seed c row u B)
           exact ⟨f a, rfl⟩))
         (fun j ↦ let ⟨a, ha⟩ := hfr j; ⟨f a, ha⟩)
         (fun j hj ↦ let ⟨a, ha⟩ := hinv j hj; ⟨f a, ha⟩) :=
-  Subalgebra.comp_liftOfLeRange (s.clusterAlgebra S) f hf ι hι _
+  Subalgebra.comp_codRestrictOfInjective (s.clusterAlgebra S) f hf ι hι _
 
 end Realize
 
