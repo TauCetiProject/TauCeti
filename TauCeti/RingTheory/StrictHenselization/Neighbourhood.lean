@@ -237,6 +237,14 @@ theorem exists_refinement_isUnit (B : Neighbourhood R Ω) (b : B.obj.left)
       IsUnit (refinement.hom.left.hom b) :=
   ⟨away B b hpoint, awayHom B b hpoint, isUnit_awayHom B b hpoint⟩
 
+/-- Evaluating a univariate polynomial embedded in `MvPolynomial Unit` along an algebra map
+agrees with `Polynomial.eval₂` at the image of `X ()`. -/
+private theorem map_aeval_mvPolynomial_X {A S : Type*} [CommSemiring A] [CommSemiring S]
+    [Algebra A S] (φ : MvPolynomial Unit A →ₐ[A] S) (r : Polynomial A) :
+    φ (Polynomial.aeval (MvPolynomial.X ()) r) =
+      r.eval₂ (algebraMap A S) (φ (MvPolynomial.X ())) := by
+  rw [← Polynomial.aeval_algHom_apply, Polynomial.aeval_def]
+
 /-- A simple root at the point of a pointed étale neighbourhood lifts to a root in a further
 pointed étale neighbourhood, with exactly the prescribed image under its point. -/
 theorem exists_refinement_isRoot (B : Neighbourhood R Ω)
@@ -250,21 +258,16 @@ theorem exists_refinement_isRoot (B : Neighbourhood R Ω)
   have : IsScalarTower R B.obj.left Ω := .of_algebraMap_eq fun r ↦ (B.point.commutes r).symm
   let q : Unit → MvPolynomial Unit B.obj.left := fun _ ↦ Polynomial.aeval (MvPolynomial.X ()) p
   have hq_eval : ∀ i, MvPolynomial.aeval (fun _ : Unit ↦ a) (q i) = 0 := fun _ ↦ by
-    rw [← Polynomial.aeval_algHom_apply, MvPolynomial.aeval_X, Polynomial.aeval_def]
-    exact ha
+    simpa [q, map_aeval_mvPolynomial_X, RingHom.algebraMap_toAlgebra] using ha
   have hq_jac : IsUnit (MvPolynomial.aeval (fun _ : Unit ↦ a) (TauCeti.jacobian q)) := by
     rw [TauCeti.aeval_jacobian, Matrix.det_unique]
-    simp only [q, Matrix.of_apply, Derivation.map_aeval, MvPolynomial.pderiv_X_self, smul_eq_mul,
-      mul_one]
-    rw [← Polynomial.aeval_algHom_apply, MvPolynomial.aeval_X, Polynomial.aeval_def]
-    exact hderiv
+    simpa [q, map_aeval_mvPolynomial_X, RingHom.algebraMap_toAlgebra] using hderiv
   let A := TauCeti.JacobianOpenAlgebra q
   have : Algebra.Etale R A := Algebra.Etale.comp R B.obj.left A
   let pt : A →ₐ[B.obj.left] Ω := TauCeti.JacobianOpenAlgebra.lift (fun _ ↦ a) hq_eval hq_jac
   have hcommA : (pt.restrictScalars R).comp (IsScalarTower.toAlgHom R B.obj.left A) = B.point := by
     ext b
-    rw [AlgHom.comp_apply, AlgHom.coe_restrictScalars', IsScalarTower.toAlgHom_apply,
-      pt.commutes b, RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+    simp [pt.commutes, RingHom.algebraMap_toAlgebra]
   have hcomm : (mk' A (pt.restrictScalars R)).point.comp
       (IsScalarTower.toAlgHom R B.obj.left A) = B.point := by
     rw [point_mk']
@@ -276,8 +279,8 @@ theorem exists_refinement_isRoot (B : Neighbourhood R Ω)
     exact RingHom.ext (IsScalarTower.toAlgHom_apply R B.obj.left A)
   have hrootA : (p.map (algebraMap B.obj.left A)).IsRoot
       (TauCeti.JacobianOpenAlgebra.ofMvPolynomial q (MvPolynomial.X ())) := by
-    rw [Polynomial.IsRoot.def, Polynomial.eval_map, ← Polynomial.aeval_def,
-      Polynomial.aeval_algHom_apply]
+    rw [Polynomial.IsRoot.def, Polynomial.eval_map,
+      ← map_aeval_mvPolynomial_X (TauCeti.JacobianOpenAlgebra.ofMvPolynomial q) p]
     exact TauCeti.JacobianOpenAlgebra.ofMvPolynomial_apply_self q ()
   have hptA : (pt.restrictScalars R)
       (TauCeti.JacobianOpenAlgebra.ofMvPolynomial q (MvPolynomial.X ())) = a := by
