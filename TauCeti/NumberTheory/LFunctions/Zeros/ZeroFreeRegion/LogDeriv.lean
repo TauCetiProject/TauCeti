@@ -392,7 +392,8 @@ theorem exists_entireLFunction_ne_zero_and_norm_logDeriv_le_of_le_one_sub_mul_lo
   have hLψ : χ.primitiveCharacter.LFunction β = 0 :=
     (χ.LFunction_primitiveCharacter_eq_zero_iff (by simpa using hβ0) (.inl hψ)).2 hLβ
   have hkey := hsiegel χ.conductor χ.primitiveCharacter (three_le_level_of_ne_one hψ)
-    χ.primitiveCharacter_isPrimitive (primitiveCharacter_pow_eq_one hsq) hψ β hβ0 hβ1 hLψ
+    χ.primitiveCharacter_isPrimitive ((primitiveCharacter_pow_eq_one_iff χ 2).mpr hsq)
+    hψ β hβ0 hβ1 hLψ
   have hlog : Real.log χ.conductor ≤ l := by
     have hle : (χ.conductor : ℝ) ≤ q :=
       Nat.cast_le.2 (Nat.le_of_dvd (NeZero.pos q) χ.conductor_dvd_level)

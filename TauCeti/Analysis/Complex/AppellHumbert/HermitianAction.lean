@@ -388,17 +388,13 @@ theorem normalizedTranslate_eq_of_sub_mem_of_mem_thetaSpace {a y : V}
     (ha : a ∈ h.appellHumbertData.riemannForm.dualSubmodule L) (hy : y - a ∈ L)
     {s : V → ℂ} (hs : s ∈ h.appellHumbertData.thetaSpace) :
     h.appellHumbertData.normalizedTranslate (F β) y s =
-      h.appellHumbertData.normalizedTranslate (F β) a s := by
-  have hphase : Circle.exp (2 * π * h.appellHumbertData.riemannForm (y - a) (F β a)) = 1 := by
-    rw [h.appellHumbertData.riemannForm_swap (F β a) (y - a), h.riemannForm_apply_map,
-      mul_neg, Circle.exp_neg, inv_eq_one]
-    exact h.appellHumbertData.exp_riemannForm_eq_one_of_mem_dualSubmodule ha
-      (h.map_mem (star β) hy)
-  have hcomp := h.appellHumbertData.normalizedTranslate_normalizedTranslate
-    h.riemannForm_apply_beta_add_eq_self a (y - a) s
-  rw [add_sub_cancel, (h.mem_thetaSpace_appellHumbertData_iff.mp hs).2 ⟨y - a, hy⟩, hphase,
-    Circle.coe_one, one_smul] at hcomp
-  exact hcomp.symm
+      h.appellHumbertData.normalizedTranslate (F β) a s :=
+  -- `F (β) a` is dual to `L`, as `E (F (β) a, l) = E (a, F (star β) l)` and `F (star β) L ⊆ L`
+  h.appellHumbertData.normalizedTranslate_eq_of_sub_mem h.riemannForm_apply_beta_add_eq_self
+    ((LinearMap.BilinForm.mem_dualSubmodule _).mpr fun l hl ↦ by
+      rw [h.riemannForm_apply_map]
+      exact ha _ (h.map_mem (star β) hl))
+    hy ((h.mem_thetaSpace_appellHumbertData_iff.mp hs).2 ⟨y - a, hy⟩)
 
 section TranslateSums
 

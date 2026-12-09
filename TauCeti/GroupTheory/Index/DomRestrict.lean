@@ -84,6 +84,8 @@ an image `H = N.map L.subtype` exactly when it vanishes on `N`
 * `AddMonoidHom.eq_of_ker_eq_zmod_two`: homomorphisms to `ℤ/2` with equal kernels are equal.
 * `AddMonoidHom.domRestrict_ker_eq_zero_iff_zmod_two`: the homomorphisms to `ℤ/2` vanishing on the
   kernel of a nonzero `ι` are `0` and `ι`.
+* `AddMonoidHom.domRestrict_ker_eq_domRestrict_ker_iff_zmod_two`: the homomorphisms to `ℤ/2`
+  restricting to the kernel of a nonzero `ι` like `χ₀` are `χ₀` and `χ₀ + ι`.
 * `AddMonoidHom.exists_domRestrict_ker_eq_iff_zmod_two`: a homomorphism `ker ι → ℤ/2` is a
   restriction exactly when it vanishes at `g₀ + g₀`, for `ι g₀ = 1`.
 * `AddMonoidHom.exists_eq_one_and_apply_add_self_eq_one_of_forall_domRestrict_ne`: a
@@ -305,6 +307,14 @@ theorem domRestrict_ker_eq_zero_iff_zmod_two {ι χ : G →+ ZMod 2} (hι : ι �
     χ.domRestrict ι.ker = 0 ↔ χ = 0 ∨ χ = ι := by
   rw [domRestrict_eq_zero_iff_of_index_eq (index_ker_zmod hι)]
   exact or_congr_right ⟨eq_of_ker_eq_zmod_two, fun h ↦ h ▸ rfl⟩
+
+/-- The homomorphisms to `ℤ/2` with the same restriction as `χ₀` to the kernel of a nonzero
+`ι : G → ℤ/2` are `χ₀` and `χ₀ + ι`. -/
+theorem domRestrict_ker_eq_domRestrict_ker_iff_zmod_two {ι χ χ₀ : G →+ ZMod 2} (hι : ι ≠ 0) :
+    χ.domRestrict ι.ker = χ₀.domRestrict ι.ker ↔ χ = χ₀ ∨ χ = χ₀ + ι := by
+  rw [← sub_eq_zero, ← domRestrictHom_apply, ← domRestrictHom_apply, ← map_sub,
+    domRestrictHom_apply, domRestrict_ker_eq_zero_iff_zmod_two hι, sub_eq_zero,
+    sub_eq_iff_eq_add']
 
 /-- A homomorphism on `L` vanishes on a subgroup `H ≤ L` of the ambient group that is the image of a
 subgroup `N` of `L` exactly when its restriction to `N` vanishes. -/

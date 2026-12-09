@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Quiver.Path.Vertices
+import Mathlib.Data.List.Chain
 import Mathlib.Data.List.Nodup
 
 /-!
@@ -15,7 +16,8 @@ Membership in the vertex list of a concatenated quiver path `p.comp q` is member
 list of `p` or of `q`, since the common meeting vertex ends `p` and starts `q`; in particular that
 vertex lies on `p.comp q` (`Quiver.Path.junction_mem_vertices_comp`). Concatenating
 the arrows between consecutive entries of a list of vertices builds a path with that vertex list
-(`Quiver.Path.exists_vertices_eq_of_isChain`).
+(`Quiver.Path.exists_vertices_eq_of_isChain`), and conversely consecutive vertices of a path are
+joined by an arrow (`Quiver.Path.isChain_vertices`).
 
 A path without repeated vertices splits in at most one way through a given vertex
 (`Quiver.Path.comp_inj_of_nodup`), and its two pieces share only that vertex
@@ -54,6 +56,20 @@ theorem exists_vertices_eq_of_isChain {a : V} {l : List V}
     obtain ⟨⟨e⟩, h⟩ := List.isChain_cons_cons.mp h
     obtain ⟨b, p, hp⟩ := ih h
     exact ⟨b, e.toPath.comp p, by simp [hp]⟩
+
+/-- **Consecutive vertices of a path are joined by an arrow.** This is the converse of
+`Quiver.Path.exists_vertices_eq_of_isChain`. -/
+theorem isChain_vertices {a b : V} (p : Path a b) :
+    p.vertices.IsChain fun x y ↦ Nonempty (x ⟶ y) := by
+  induction p with
+  | nil => exact .singleton a
+  | cons p e ih =>
+    rw [vertices_cons, List.concat_eq_append]
+    refine ih.append (.singleton _) fun x hx y hy ↦ ?_
+    rw [List.getLast?_eq_some_getLast p.vertices_ne_nil, vertices_getLast,
+      Option.mem_some_iff] at hx
+    rw [List.head?_singleton, Option.mem_some_iff] at hy
+    exact hx ▸ hy ▸ ⟨e⟩
 
 /-- The vertex where `p` and `q` meet lies on `p.comp q`. -/
 theorem junction_mem_vertices_comp {a b c : V} (p : Path a b) (q : Path b c) :

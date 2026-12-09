@@ -113,7 +113,7 @@ solve the equation of the elementary symmetric functions of `m` solutions of
 `D_C = \bar∂ + ν W + μ \bar W`, with forms `ν`, `μ` that are `α`-Hölder on the compact subsets of
 the disc for some `α > 0`. Then near `x` the root multigraph `{(y, w) : w ∈ R(y)}` is the union of
 the images of finitely many discs `uₐ(t) = (x + t^(kₐ), vₐ(t))`, `t ∈ ball 0 δ`, with sheet numbers
-`kₐ ≥ 1` and multiplicities `Nₐ ≥ 1`, `∑ Nₐ kₐ = m`:
+`kₐ ≥ 1` summing to `d` and multiplicities `Nₐ ≥ 1`, `∑ Nₐ kₐ = m`:
 
 * for `s` in a disc `ball 0 ε`, `R(x + s)` is, with multiplicity, `Nₐ` times the multiset of the
   values `vₐ(t)` at the `kₐ`-th roots `t` of `s`, summed over the branches `a`, and these roots lie
@@ -133,7 +133,7 @@ theorem exists_eq_sum_map_nthRoots_isJHolomorphicOn {r : ℝ} (hr : 0 < r)
     (heq : ∀ y ∈ ball x r, ∀ j ∈ Finset.Icc 1 m, conjWirtingerDeriv (b j) y + (j * b j y) • ν y +
       ((R y).map fun w ↦ conj w * ((R y).erase w).esymm (j - 1)).sum • μ y = 0) :
     ∃ (ι : Type) (_ : Fintype ι) (k N : ι → ℕ) (v : ι → ℂ → ℂ), ∃ ε > 0, ∃ δ > 0,
-      (∀ a, 0 < k a) ∧ (∀ a, 0 < N a) ∧ ∑ a, N a * k a = m ∧
+      (∀ a, 0 < k a) ∧ (∀ a, 0 < N a) ∧ ∑ a, k a = d ∧ ∑ a, N a * k a = m ∧
       (∀ s ∈ ball (0 : ℂ) ε, R (x + s) = ∑ a, N a • (nthRoots (k a) s).map (v a)) ∧
       (∀ a, ∀ s ∈ ball (0 : ℂ) ε, ∀ t ∈ nthRoots (k a) s, t ∈ ball (0 : ℂ) δ) ∧
       (∀ a, InjOn (fun t ↦ (x + t ^ k a, v a t)) (ball 0 δ)) ∧
@@ -144,12 +144,12 @@ theorem exists_eq_sum_map_nthRoots_isJHolomorphicOn {r : ℝ} (hr : 0 < r)
       (∀ a, IsJHolomorphicOn (fun _ ↦ AlmostComplexStructure.ofComplexModule ℂ)
         (normalModelStructure (ν · 1) (μ · 1)) (fun t ↦ (x + t ^ k a, v a t)) (ball 0 δ)) ∧
       ((R x).Nodup → ∀ a, k a = 1 ∧ N a = 1) := by
-  obtain ⟨ι, _, k, N, v, ε, hε, δ, hδ, hk, hN, hsum, hroots, hnth, hinj, hdisj, hmaps, hvc, hveq,
-    -⟩ := exists_eq_sum_map_nthRoots_contDiffOn hr hb hR hcard hα hν hμ heq
+  obtain ⟨ι, _, k, N, v, ε, hε, δ, hδ, hk, hN, hksum, hsum, hroots, hnth, hinj, hdisj, hmaps, hvc,
+    hveq, -⟩ := exists_eq_sum_map_nthRoots_contDiffOn hr hb hR hcard hα hν hμ heq
   -- the discs `uₐ` differ from the maps `t ↦ (t^(kₐ), vₐ(t))` by a translation of the base
   have hpair {p q w w' : ℂ} : ((x + p, w) = (x + q, w')) ↔ ((p, w) = (q, w')) := by
     simp only [Prod.mk.injEq, add_right_inj]
-  refine ⟨ι, inferInstance, k, N, v, ε, hε, δ, hδ, hk, hN, hsum, hroots, hnth,
+  refine ⟨ι, inferInstance, k, N, v, ε, hε, δ, hδ, hk, hN, hksum, hsum, hroots, hnth,
     fun a t ht t' ht' h ↦ hinj a ht ht' (hpair.1 h),
     fun a a' haa' t ht t' ht' ht0 h ↦ hdisj a a' haa' t ht t' ht' ht0 (hpair.1 h), hmaps, hvc,
     fun a ↦ (isJHolomorphicOn_iff _ _ _ _).2 fun t ht ↦ ?_, fun hnd a ↦ ?_⟩
@@ -225,7 +225,7 @@ theorem exists_eq_sum_map_nthRoots_isJHolomorphicOn_of_isPreconnected {U : Set �
   obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1
     (inter_mem (eventually_nhdsWithin_iff.1 hev) (hU.mem_nhds hx))
   have hrU : ball x r ⊆ U := fun y hy ↦ (hball hy).2
-  obtain ⟨ι, _, k, N, v, ε, hε, δ, hδ, hk, hN, hsum, hroots, hnth, hinj, hdisj, hmaps, hvc, hJ,
+  obtain ⟨ι, _, k, N, v, ε, hε, δ, hδ, hk, hN, -, hsum, hroots, hnth, hinj, hdisj, hmaps, hvc, hJ,
     hone⟩ := exists_eq_sum_map_nthRoots_isJHolomorphicOn hr (fun j hj ↦ (hb j hj).mono hrU)
       (fun y hy ↦ hR y (hrU hy))
       (fun y hy hyx ↦ ((hball hy).1 hyx).resolve_right fun hyU ↦ hyU (hball hy).2) hα

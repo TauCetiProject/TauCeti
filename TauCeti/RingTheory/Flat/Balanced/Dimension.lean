@@ -45,12 +45,16 @@ rest is deduced from that theory:
   every right module `N`, iff `M` has a flat resolution of length `≤ n`, iff the `n`-th syzygy of
   every, equivalently some, projective resolution of `M` is flat;
 * `TauCeti.flatDimension_le_projectiveDimension`: the flat dimension is at most the projective
-  dimension.
+  dimension;
 * `TauCeti.flatDimension_eq_projectiveDimension_of_projectiveResolution`: **the `FP_∞` lemma**,
   a module with a projective resolution by finitely generated modules has equal flat and
   projective dimensions; this needs no Noetherian hypothesis. In particular, over a left
   Noetherian ring a finitely generated module has equal flat and projective dimensions
-  (`TauCeti.flatDimension_eq_projectiveDimension_of_finite`).
+  (`TauCeti.flatDimension_eq_projectiveDimension_of_finite`);
+* `TauCeti.hasFlatDimensionLE_iff_forall_isZero_balancedTor_obj`: a right module `N` has flat
+  dimension `≤ n` iff `Tor_{n+1}^A(N, M) = 0` for every left module `M`, since the flat dimension
+  of `N` is that of the corresponding covariant module over the small model
+  (`TauCeti.flatDimension_mulOpposite_eq_smallModelOp`).
 
 The vanishing of `BalancedTor R A` does not depend on the ground ring `R`, so the `Tor`
 characterizations hold for every commutative ring `R` over which `A` is an algebra. The
@@ -393,5 +397,34 @@ theorem flatDimension_eq_projectiveDimension_of_finite [IsNoetherianRing A] (M :
       ((ModuleCat.isNoetherianObject_iff M).2 inferInstance)
   exact ModCat.flatDimension_eq_projectiveDimension_of_isFinitelyGeneratedFunctor _
     (ModCat.isFinitelyGeneratedFunctor_of_isNoetherianObject _)
+
+/-- The flat dimension of a right module equals that of the corresponding right module over the
+small model of `SingleObj Aᵐᵒᵖ`. -/
+theorem flatDimension_mulOpposite_eq_smallModelOp (N : ModuleCat.{v} Aᵐᵒᵖ) :
+    flatDimension N =
+      ((moduleCatMulOppositeEquivModCatSmallModelOp A).functor.obj N).flatDimension := by
+  let E₁ := moduleCatEquivModCatSmallModel.{v} Aᵐᵒᵖ
+  let E₂ := moduleCatMulOppositeEquivModCatSmallModelOp.{v} A
+  -- Pass from the left `Aᵐᵒᵖ`-module model to the right `A`-module model, preserving flatness.
+  let E := E₁.symm.trans E₂
+  have hE (F : ModCat.{v} (SmallModel.{v} (SingleObj Aᵐᵒᵖᵐᵒᵖ))) :
+      (E.functor.obj F).Flat ↔ F.Flat :=
+    (balancedFlat_mulOpposite_iff_flat_smallModelOp _).symm.trans
+      ((balancedFlat_iff_flat_smallModel _).trans (ModCat.flat_iff_of_iso (E₁.counitIso.app F)))
+  rw [flatDimension_eq_smallModel, ← E.flatDimension_functor_obj hE]
+  exact ModCat.flatDimension_eq_of_iso (E₂.functor.mapIso (E₁.unitIso.app N).symm)
+
+/-- A right module `N` has flat dimension `≤ n` exactly when `Tor_{n+1}^A(N, M)` vanishes for
+every left module `M`. -/
+theorem hasFlatDimensionLE_iff_forall_isZero_balancedTor_obj (N : ModuleCat.{v} Aᵐᵒᵖ) (n : ℕ) :
+    HasFlatDimensionLE N n ↔
+      ∀ M : ModuleCat.{v} A, IsZero (((BalancedTor R A (n + 1)).obj N).obj M) := by
+  let E := moduleCatEquivModCatSmallModel.{v} A
+  rw [← flatDimension_le_iff, flatDimension_mulOpposite_eq_smallModelOp,
+    ModCat.flatDimension_le_iff, ModCat.hasFlatDimensionLE_iff_forall_isZero_tor_obj]
+  refine ⟨fun h M ↦ (isZero_balancedTor_obj_obj_iff_smallModel R A (n + 1) N M).2 (h _),
+    fun h F ↦ ?_⟩
+  exact ((isZero_balancedTor_obj_obj_iff_smallModel R A (n + 1) N (E.inverse.obj F)).1
+    (h _)).of_iso (((ModCat.tor (n + 1)).obj _).mapIso (E.counitIso.app F)).symm
 
 end TauCeti
