@@ -137,6 +137,11 @@ theorem star_mem [StarRing R] [TrivialStar R] {M : GL (l ⊕ l) R} (hM : M ∈ G
     conjTranspose_eq_transpose_of_trivial]
   exact SymplecticGroup.transpose_mem (mem_iff_mem_symplecticGroup.1 hM)
 
+/-- The symplectic subgroup is closed under negation. -/
+theorem neg_mem {M : GL (l ⊕ l) R} (hM : M ∈ GLSymplectic l R) : -M ∈ GLSymplectic l R := by
+  rw [mem_iff_mem_symplecticGroup, Units.val_neg]
+  exact SymplecticGroup.neg_mem (mem_iff_mem_symplecticGroup.1 hM)
+
 variable (l R)
 
 /-- Mathlib's symplectic group, read into the general linear group: `MonoidHom.toHomUnits` of the
@@ -240,6 +245,11 @@ theorem map_comp {T : Type*} [CommRing T] (f : R →+* S) (g : S →+* T) :
     map l (g.comp f) = (map l g).comp (map l f) := by
   refine MonoidHom.ext fun M => Subtype.ext (Matrix.GeneralLinearGroup.ext fun i j => ?_)
   simp
+
+/-- Entrywise application of an injective ring morphism is injective on symplectic matrices. -/
+theorem map_injective {f : R →+* S} (hf : Function.Injective f) : Function.Injective (map l f) :=
+  fun M N h ↦ Subtype.ext <| Matrix.GeneralLinearGroup.map_injective hf <| by
+    rw [← coe_map, ← coe_map, h]
 
 end Map
 
