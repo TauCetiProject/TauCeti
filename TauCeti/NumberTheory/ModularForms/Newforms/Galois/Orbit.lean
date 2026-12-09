@@ -9,7 +9,7 @@ public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.NumberTheory.ModularForms.Newforms.Conjugate
 public import TauCeti.NumberTheory.ModularForms.Newforms.Fields
-public import TauCeti.NumberTheory.ModularForms.Newforms.GaloisConjugate
+public import TauCeti.NumberTheory.ModularForms.Newforms.Galois.Conjugate
 import Mathlib.Algebra.Algebra.Hom.Rat
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.FieldTheory.PrimitiveElement
@@ -215,14 +215,6 @@ theorem qExpansion_coeff_eq_orbitEquivAlgHom (g : MulAction.orbit (ℂ ≃ₐ[K]
   simp
 
 end Orbit
-
-/-- The coefficient field of a newform is a finite extension of each of its subfields, such as
-the character field of its nebentypus. -/
-theorem finiteDimensional_extendScalars (f : Newform N k) {F : IntermediateField ℚ ℂ}
-    (h : F ≤ CoefficientField f) : FiniteDimensional F (IntermediateField.extendScalars h) :=
-  have : FiniteDimensional ℚ (IntermediateField.extendScalars h) :=
-    (inferInstance : FiniteDimensional ℚ (CoefficientField f))
-  FiniteDimensional.right ℚ F _
 
 /-- **Orbit cardinality.** The Galois orbit of a newform `f` has `[K_f : ℚ]` elements. -/
 theorem natCard_orbit (f : Newform N k) :

@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.Newforms.GaloisOrbit
+public import TauCeti.NumberTheory.ModularForms.Newforms.Galois.Orbit
 public import TauCeti.NumberTheory.ModularForms.Newforms.Hecke.Charpoly
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.NumberTheory.ModularForms.Newforms.OrthogonalBasis
-import TauCeti.RingTheory.Norm.CharpolyEmbeddings
+import TauCeti.RingTheory.Norm.Charpoly.Embeddings
 
 /-!
 # Norm factorization of Hecke characteristic polynomials
