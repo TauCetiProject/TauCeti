@@ -34,6 +34,7 @@ except `powOf_zero`.
 
 ## Main results
 
+* `PowerSeries.hasSubst_smul_logOf`: the exponent `a log f` can be substituted.
 * `PowerSeries.constantCoeff_powOf`, `PowerSeries.logOf_powOf`, `PowerSeries.eq_powOf_iff`:
   `f ^ a` is the only series with constant coefficient `1` and logarithm `a log f`.
 * `PowerSeries.powOf_zero`, `PowerSeries.powOf_one`, `PowerSeries.powOf_natCast`,
@@ -46,9 +47,13 @@ except `powOf_zero`.
 * `PowerSeries.map_powOf`: powers commute with ring homomorphisms between `ℚ`-algebras.
 * `PowerSeries.coeff_powOf_one_add_X`: Newton's binomial series, the coefficients of
   `(1 + X) ^ a` written with `descPochhammer`.
+* `PowerSeries.powOf_algebraMap_eq_binomialPow`,
+  `PowerSeries.powOf_one_add_X_algebraMap_eq_binomialSeries`,
+  `PowerSeries.powOf_algebraMap_eq_subst_binomialSeries`: for an exponent `r` in a binomial ring
+  `R`, `f ^ r` is the binomial series evaluated at `f - 1`.
 * `PowerSeries.powOf_eq_binomialPow`, `PowerSeries.powOf_one_add_X_eq_binomialSeries`,
-  `PowerSeries.powOf_eq_subst_binomialSeries`: over a binomial ring, `f ^ a` is the binomial
-  series evaluated at `f - 1`.
+  `PowerSeries.powOf_eq_subst_binomialSeries`: the same over a binomial ring `A`, with the
+  exponent in `A`.
 * `PowerSeries.existsUnique_pow_eq`, `PowerSeries.powOf_inv_natCast_pow`: for `m ≠ 0`, a series
   with constant coefficient `1` has exactly one `m`-th root with constant coefficient `1`,
   namely its power with exponent `1 / m`.
@@ -79,6 +84,11 @@ theorem powOf_def (f : A⟦X⟧) (a : A) : powOf f a = (exp A).subst (a • logO
 private theorem constantCoeff_smul_logOf {f : A⟦X⟧} (hf : constantCoeff f = 1) (a : A) :
     constantCoeff (a • logOf f) = 0 := by
   simp [constantCoeff_logOf hf]
+
+/-- The exponent `a • log f` of `f ^ a` can be substituted into power series. -/
+theorem hasSubst_smul_logOf {f : A⟦X⟧} (hf : constantCoeff f = 1) (a : A) :
+    HasSubst (a • logOf f) :=
+  .of_constantCoeff_zero' (constantCoeff_smul_logOf hf a)
 
 /-- The power `f ^ a` of a series with constant coefficient `1` has constant coefficient `1`. -/
 @[simp]
@@ -116,8 +126,7 @@ theorem one_powOf (a : A) : powOf 1 a = 1 := by
 theorem powOf_add {f : A⟦X⟧} (hf : constantCoeff f = 1) (a b : A) :
     powOf f (a + b) = powOf f a * powOf f b := by
   simp only [powOf_def]
-  rw [add_smul, subst_exp_add (.of_constantCoeff_zero' (constantCoeff_smul_logOf hf a))
-    (.of_constantCoeff_zero' (constantCoeff_smul_logOf hf b))]
+  rw [add_smul, subst_exp_add (hasSubst_smul_logOf hf a) (hasSubst_smul_logOf hf b)]
 
 /-- `f ^ (n : A)` is the monoid power `f ^ n`. -/
 @[simp]
@@ -142,8 +151,7 @@ theorem mul_powOf {f g : A⟦X⟧} (hf : constantCoeff f = 1) (hg : constantCoef
     powOf (f * g) a = powOf f a * powOf g a := by
   simp only [powOf_def]
   rw [logOf_mul hf hg, smul_add,
-    subst_exp_add (.of_constantCoeff_zero' (constantCoeff_smul_logOf hf a))
-      (.of_constantCoeff_zero' (constantCoeff_smul_logOf hg a))]
+    subst_exp_add (hasSubst_smul_logOf hf a) (hasSubst_smul_logOf hg a)]
 
 /-- The derivative of a power: `f D(f ^ a) = a f ^ a D f`. -/
 theorem derivative_powOf {f : A⟦X⟧} (hf : constantCoeff f = 1) (a : A) :
@@ -158,22 +166,20 @@ theorem derivative_powOf {f : A⟦X⟧} (hf : constantCoeff f = 1) (a : A) :
 theorem subst_powOf {f g : A⟦X⟧} (hf : constantCoeff f = 1) (hg : constantCoeff g = 0) (a : A) :
     (powOf f a).subst g = powOf (f.subst g) a := by
   have hsub : HasSubst g := .of_constantCoeff_zero' hg
-  rw [powOf_def, powOf_def, subst_comp_subst_apply
-      (.of_constantCoeff_zero' (constantCoeff_smul_logOf hf a)) hsub,
+  rw [powOf_def, powOf_def, subst_comp_subst_apply (hasSubst_smul_logOf hf a) hsub,
     subst_smul hsub, logOf_subst hf hg]
 
 /-- Powers commute with ring homomorphisms between `ℚ`-algebras. -/
 theorem map_powOf {B : Type*} [CommRing B] [Algebra ℚ B] (φ : A →+* B) {f : A⟦X⟧}
     (hf : constantCoeff f = 1) (a : A) : map φ (powOf f a) = powOf (map φ f) (φ a) := by
-  rw [powOf_def, powOf_def,
-    map_subst_exp φ (.of_constantCoeff_zero' (constantCoeff_smul_logOf hf a)), smul_eq_C_mul,
+  rw [powOf_def, powOf_def, map_subst_exp φ (hasSubst_smul_logOf hf a), smul_eq_C_mul,
     map_mul, map_C, map_logOf φ hf, smul_eq_C_mul]
 
 /-- The power of `f` with exponent `1 / m` is an `m`-th root of `f`. -/
 theorem powOf_inv_natCast_pow {f : A⟦X⟧} (hf : constantCoeff f = 1) {m : ℕ} (hm : m ≠ 0) :
     powOf f (algebraMap ℚ A (m : ℚ)⁻¹) ^ m = f := by
-  rw [← powOf_natCast (constantCoeff_powOf hf _), ← powOf_mul hf, ← map_natCast (algebraMap ℚ A),
-    ← map_mul, inv_mul_cancel₀ (Nat.cast_ne_zero.mpr hm), map_one, powOf_one hf]
+  rw [← powOf_natCast (constantCoeff_powOf hf _), ← powOf_mul hf, ← Algebra.smul_def,
+    ← mul_one (m : A), TauCeti.inv_natCast_smul_natCast_mul hm, powOf_one hf]
 
 /-- **Unique roots.** For `m ≠ 0`, a power series with constant coefficient `1` has exactly one
 `m`-th root with constant coefficient `1`. It is `powOf f (1 / m)`, by `powOf_inv_natCast_pow`. -/
@@ -181,36 +187,66 @@ theorem existsUnique_pow_eq {f : A⟦X⟧} (hf : constantCoeff f = 1) {m : ℕ} 
     ∃! g : A⟦X⟧, constantCoeff g = 1 ∧ g ^ m = f := by
   refine ⟨_, ⟨constantCoeff_powOf hf _, powOf_inv_natCast_pow hf hm⟩, ?_⟩
   rintro g ⟨hg, rfl⟩
-  rw [eq_powOf_iff (f := g ^ m) hf hg, logOf_pow hg, algebraMap_smul, ← Nat.cast_smul_eq_nsmul ℚ,
-    smul_smul, inv_mul_cancel₀ (Nat.cast_ne_zero.mpr hm), one_smul]
+  rw [eq_powOf_iff (f := g ^ m) hf hg, logOf_pow hg, algebraMap_smul, nsmul_eq_mul,
+    TauCeti.inv_natCast_smul_natCast_mul hm]
 
 /-! ### The binomial series -/
+
+section BinomialRing
+
+variable {R : Type*} [CommRing R] [BinomialRing R] [Algebra R A]
+
+/-- For an exponent `r` in a binomial ring `R`, `f ^ r` is the formal binomial power
+`f.binomialPow r`, so that the API of `PowerSeries.binomialPow` applies to it. -/
+theorem powOf_algebraMap_eq_binomialPow {f : A⟦X⟧} (hf : constantCoeff f = 1) (r : R) :
+    powOf f (algebraMap R A r) = f.binomialPow r := by
+  rw [powOf_def, algebraMap_smul, subst_exp_smul_logOf hf]
+
+/-- For an exponent `r` in a binomial ring `R`, `(1 + X) ^ r` is Mathlib's binomial series. -/
+theorem powOf_one_add_X_algebraMap_eq_binomialSeries (r : R) :
+    powOf (1 + X) (algebraMap R A r) = binomialSeries A r := by
+  rw [powOf_def, logOf_one_add_X, algebraMap_smul, subst_exp_smul_log]
+
+/-- For an exponent `r` in a binomial ring `R`, `f ^ r` is the binomial series evaluated at
+`f - 1`. -/
+theorem powOf_algebraMap_eq_subst_binomialSeries {f : A⟦X⟧} (hf : constantCoeff f = 1) (r : R) :
+    powOf f (algebraMap R A r) = (binomialSeries A r).subst (f - 1) := by
+  rw [powOf_algebraMap_eq_binomialPow hf, binomialPow_def]
+
+end BinomialRing
 
 /-- Over a binomial ring, `f ^ a` is the formal binomial power `f.binomialPow a`, so that the
 API of `PowerSeries.binomialPow` applies to it. -/
 theorem powOf_eq_binomialPow [BinomialRing A] {f : A⟦X⟧} (hf : constantCoeff f = 1) (a : A) :
     powOf f a = f.binomialPow a := by
-  rw [powOf_def, subst_exp_smul_logOf hf]
+  simpa using powOf_algebraMap_eq_binomialPow hf a
 
 /-- Over a binomial ring, `(1 + X) ^ a` is Mathlib's binomial series. -/
 theorem powOf_one_add_X_eq_binomialSeries [BinomialRing A] (a : A) :
     powOf (1 + X) a = binomialSeries A a := by
-  rw [powOf_def, logOf_one_add_X, subst_exp_smul_log]
+  simpa using powOf_one_add_X_algebraMap_eq_binomialSeries (A := A) a
 
 /-- Over a binomial ring, `f ^ a` is the binomial series evaluated at `f - 1`. -/
 theorem powOf_eq_subst_binomialSeries [BinomialRing A] {f : A⟦X⟧} (hf : constantCoeff f = 1)
     (a : A) : powOf f a = (binomialSeries A a).subst (f - 1) := by
-  rw [powOf_eq_binomialPow hf, binomialPow_def]
+  simpa using powOf_algebraMap_eq_subst_binomialSeries hf a
+
+section NewtonBinomial
+
+-- A `ℚ`-algebra is a binomial ring, through its `ℚ≥0`-module structure.
+attribute [local instance] TauCeti.moduleNNRat
 
 /-- **Newton's binomial series.** The coefficients of `(1 + X) ^ a` are
 `a (a - 1) ⋯ (a - n + 1) / n!`. -/
 theorem coeff_powOf_one_add_X (a : A) (n : ℕ) :
     coeff n (powOf (1 + X) a) = (n.factorial : ℚ)⁻¹ • (descPochhammer A n).eval a := by
-  -- A `ℚ`-algebra is a binomial ring, through its `ℚ≥0`-module structure.
-  let := TauCeti.moduleNNRat (A := A)
-  rw [powOf_one_add_X_eq_binomialSeries, binomialSeries_coeff, smul_eq_mul, mul_one,
-    ← descPochhammer_map (algebraMap ℤ A), Polynomial.eval_map_algebraMap,
-    Polynomial.aeval_eq_smeval, Ring.descPochhammer_eq_factorial_smul_choose,
-    ← Nat.cast_smul_eq_nsmul ℚ, inv_smul_smul₀ (Nat.cast_ne_zero.mpr n.factorial_ne_zero)]
+  -- `(descPochhammer A n).eval a = n! • choose a n`, so that `n!` cancels against `n!⁻¹`.
+  have h : (descPochhammer A n).eval a = n.factorial • Ring.choose a n := by
+    rw [← Ring.descPochhammer_eq_factorial_smul_choose, ← Polynomial.aeval_eq_smeval,
+      ← descPochhammer_map (algebraMap ℤ A), Polynomial.eval_map_algebraMap]
+  rw [h, ← Nat.cast_smul_eq_nsmul ℚ, inv_smul_smul₀ (Nat.cast_ne_zero.mpr n.factorial_ne_zero)]
+  simp [powOf_one_add_X_eq_binomialSeries, binomialSeries_coeff]
+
+end NewtonBinomial
 
 end PowerSeries
