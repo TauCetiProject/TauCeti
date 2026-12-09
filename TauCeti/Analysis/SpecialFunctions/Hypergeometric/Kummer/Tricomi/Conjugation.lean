@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Basic
-import Mathlib.Topology.Algebra.Module.Cardinality
+import TauCeti.Analysis.Complex.IntegerCompl
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 
 /-!
@@ -57,14 +57,12 @@ logarithmic variable, `U(conj a, conj b, exp (conj w)) = conj U(a, b, exp w)`, a
 parameter, including integer `b`. -/
 theorem kummerULog_conj (a b w : ℂ) :
     kummerULog (conj a) (conj b) (conj w) = conj (kummerULog a b w) := by
-  have hdense : Dense (Set.range ((↑) : ℤ → ℂ))ᶜ :=
-    Set.Countable.dense_compl (𝕜 := ℂ) (Set.countable_range _)
   have hl : Continuous fun c => kummerULog (conj a) (conj c) (conj w) :=
     continuous_const.kummerULog continuous_conj continuous_const
   have hr : Continuous fun c => conj (kummerULog a c w) :=
     continuous_conj.comp (continuous_const.kummerULog continuous_id continuous_const)
-  refine congrFun (hl.ext_on hdense hr fun c hc => ?_) b
-  have hc' : ∀ n : ℤ, c ≠ n := fun n hn => hc ⟨n, hn.symm⟩
+  refine congrFun (hl.ext_on dense_integerComplement hr fun c hc => ?_) b
+  have hc' : ∀ n : ℤ, c ≠ n := fun n hn => mem_integerComplement_iff.mp hc ⟨n, hn.symm⟩
   have hcc : ∀ n : ℤ, conj c ≠ n := fun n hn =>
     hc' n (by rw [← conj_conj c, hn, map_intCast])
   simp [kummerULog_eq_div_sin _ hcc, kummerULog_eq_div_sin _ hc', kummerUBracket_conj,
