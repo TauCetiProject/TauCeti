@@ -14,8 +14,8 @@ import Mathlib.Tactic.LinearCombination
 # Centered triangles
 
 Two independent vectors together with the negative of their sum form an affine triangle.
-In any affine triangle the centroid misses every line through two vertices. If an alternating
-map is nonzero on the edge vectors, the vertices can be ordered to make its value positive.
+If an alternating map is nonzero on the edge vectors, the vertices can be ordered to make
+its value positive.
 
 Adapted from `Mei/Geometry/Affine/Triangle/Basic.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
@@ -55,8 +55,6 @@ end LinearIndependent
 
 namespace Affine.Triangle
 
-section Orientation
-
 variable {R V P M : Type*} [Ring R] [AddCommGroup V] [Module R V] [AffineSpace V P]
   [AddCommGroup M] [LinearOrder M] [IsOrderedAddMonoid M] [Module R M]
 
@@ -76,24 +74,5 @@ theorem exists_reindex_alternatingMap_apply_pos (s : Triangle R P) (f : V [⋀^F
     fin_cases j <;> simp [Simplex.reindex_points, Equiv.swap_apply_def]
   rw [hedge, f.map_swap _ (by decide : (0 : Fin 2) ≠ 1)]
   exact neg_pos.mpr (lt_of_le_of_ne (le_of_not_gt hpos) hf)
-
-end Orientation
-
-variable {𝕜 V P : Type*} [DivisionRing 𝕜] [CharZero 𝕜] [AddCommGroup V]
-  [Module 𝕜 V] [AffineSpace V P]
-
-/-- The centroid of a triangle misses the affine line through any pair of vertices. -/
-theorem centroid_ne_lineMap (s : Triangle 𝕜 P) (j k : Fin 3) (t : 𝕜) :
-    s.centroid ≠ AffineMap.lineMap (s.points j) (s.points k) t := by
-  have hp : ({j, k} : Set (Fin 3)) ≠ Set.univ := by
-    intro he
-    fin_cases j <;> fin_cases k <;> simp_all [Set.ext_iff, Fin.forall_fin_succ]
-  have hc := s.centroid_notMem_affineSpan_of_ne_univ hp
-  rw [Set.image_pair] at hc
-  intro he
-  apply hc
-  rw [he]
-  exact AffineMap.lineMap_mem _ (subset_affineSpan 𝕜 _ (by simp))
-    (subset_affineSpan 𝕜 _ (by simp))
 
 end Affine.Triangle

@@ -311,7 +311,7 @@ theorem exists_isolating_joint_triangle (C : FinitePolyhedralComplex h) {J : Set
   let := h.finiteDimensional
   obtain ⟨r, hr, hsk, hfront, hother, hcells⟩ := C.exists_ball_inter_support_codimensionGE_eq hJ hp
   obtain ⟨hdim, hisol⟩ := C.finrank_eq_and_ball_inter_slice_inter_support_eq_singleton hJ
-    (intrinsicInterior_subset hp) hr (hsk ▸ fun _ hx => subset_affineSpan ℝ _ hx.2) T hT
+    (intrinsicInterior_subset hp) hr (fun _ hx => subset_affineSpan ℝ _ (hsk.subset hx).2) T hT
   let R := min r ε
   have hR : 0 < R := lt_min hr hε
   have hball : Metric.ball p R ⊆ Metric.ball p r := Metric.ball_subset_ball (min_le_left _ _)
@@ -332,7 +332,7 @@ theorem exists_isolating_joint_triangle (C : FinitePolyhedralComplex h) {J : Set
   refine ⟨s, hcenter, hplane, fun _ hx => Metric.ball_subset_ball (min_le_right _ _) (hfill hx).1,
     ?_, hfront.mono_left hfillball, ?_, ?_, ?_⟩
   · apply Set.Subset.antisymm
-    · exact fun _ hx => hisol ▸ ⟨⟨hfillball hx.1, (hfill hx.1).2⟩, hx.2⟩
+    · exact fun _ hx => hisol.subset ⟨⟨hfillball hx.1, (hfill hx.1).2⟩, hx.2⟩
     · have hphull : p ∈ convexHull ℝ (range s.points) := by
         rw [← hcenter]
         exact intrinsicInterior_subset s.independent.centroid_mem_intrinsicInterior_convexHull

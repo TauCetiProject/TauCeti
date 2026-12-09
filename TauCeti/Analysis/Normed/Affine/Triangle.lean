@@ -47,51 +47,53 @@ private theorem exists_small_centered_vertices (D : ι → Submodule ℝ V)
       ∀ i, u ∉ D i ∧ v ∉ D i ∧ -u - v ∉ D i := by
   let A (i : Option ι) : AffineSubspace ℝ V :=
     (i.elim (⊥ : Submodule ℝ V) D).toAffineSubspace
+  have hproper {E : AffineSubspace ℝ V} (hE : E.direction ≠ ⊤) : E ≠ ⊤ := by
+    intro he
+    exact hE (by rw [he, AffineSubspace.direction_top])
   have hbot : (⊥ : Submodule ℝ V) ≠ ⊤ := by
-    intro he
-    have := congrArg (fun S : Submodule ℝ V => Module.finrank ℝ S) he
-    simp at this
-    omega
+    rw [← Submodule.span_empty]
+    exact (span_lt_top_of_ncard_lt_finrank finite_empty (by simp; omega)).ne
   have hA (i : Option ι) : A i ≠ ⊤ := by
-    intro he
-    have hd := congrArg AffineSubspace.direction he
+    apply hproper
     cases i with
-    | none => exact hbot (by simpa [A] using hd)
-    | some i => exact hD i (by simpa [A] using hd)
-  obtain ⟨v, hv, hva⟩ := AffineSubspace.exists_dist_lt_genericLocus A hA 0
-    (by linarith : 0 < r / 3)
-  have hv0 : v ≠ 0 := by simpa [A] using hva none
+    | none => simpa [A] using hbot
+    | some i => simpa [A] using hD i
+  have hr' : 0 < r / 3 := by positivity
+  -- First choose a nonzero vertex outside the arrangement.
+  obtain ⟨v, hv, hva⟩ := AffineSubspace.exists_dist_lt_genericLocus A hA 0 hr'
+  have hv0 : v ≠ 0 := fun he => hva none (Submodule.mem_toAffineSubspace.mpr
+    ((Submodule.mem_bot ℝ).mpr he))
   let B (i : Option (ι × Bool)) : AffineSubspace ℝ V :=
     i.elim (Submodule.span ℝ {v}).toAffineSubspace
       (fun a => AffineSubspace.mk' (if a.2 then -v else 0) (D a.1))
+  have hspan : Submodule.span ℝ {v} ≠ ⊤ :=
+    (span_lt_top_of_ncard_lt_finrank (finite_singleton v) (by simp; omega)).ne
   have hB (i : Option (ι × Bool)) : B i ≠ ⊤ := by
-    intro he
-    have hd := congrArg AffineSubspace.direction he
+    apply hproper
     cases i with
-    | none =>
-      have he' : Submodule.span ℝ {v} = ⊤ := by simpa [B] using hd
-      have := congrArg (fun S : Submodule ℝ V => Module.finrank ℝ S) he'
-      rw [finrank_span_singleton hv0, finrank_top] at this
-      omega
-    | some a => exact hD a.1 (by simpa [B] using hd)
-  obtain ⟨u, hu, hub⟩ := AffineSubspace.exists_dist_lt_genericLocus B hB 0
-    (by linarith : 0 < r / 3)
+    | none => simpa [B] using hspan
+    | some a => simpa [B] using hD a.1
+  have hBmem {i : ι} {b : Bool} {x : V} :
+      x ∈ B (some (i, b)) ↔ x - (if b then -v else 0) ∈ D i := AffineSubspace.mem_mk'
+  -- Choose the second vertex outside the span and both sets of forbidden translates.
+  obtain ⟨u, hu, hub⟩ := AffineSubspace.exists_dist_lt_genericLocus B hB 0 hr'
   have hlin : LinearIndependent ℝ ![u, v] := by
     refine linearIndependent_fin2.mpr ⟨hv0, fun a ha => hub none ?_⟩
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at ha
-    simpa [B, ← ha] using
-      (Submodule.span ℝ {v}).smul_mem a (Submodule.subset_span (Set.mem_singleton v))
+    apply Submodule.mem_toAffineSubspace.mpr
+    rw [← ha]
+    exact (Submodule.span ℝ {v}).smul_mem a (Submodule.subset_span (mem_singleton v))
   simp only [dist_zero_right] at hu hv
   refine ⟨u, v, hlin, by linarith, by linarith, ?_, fun i => ⟨?_, ?_, ?_⟩⟩
-  · have := norm_sub_le (-u) v
-    rw [norm_neg] at this
-    linarith
-  · simpa [B, AffineSubspace.mem_mk', vsub_eq_sub] using hub (some (i, false))
-  · simpa [A] using hva (some i)
+  · linarith [norm_sub_le (-u) v, norm_neg u]
   · intro hm
-    have hn := (D i).neg_mem hm
-    exact hub (some (i, true)) (by simpa [B, AffineSubspace.mem_mk', vsub_eq_sub, sub_neg_eq_add,
-      add_comm] using hn)
+    have hu' : u - 0 ∈ D i := by rwa [sub_zero]
+    exact hub (some (i, false)) (hBmem.mpr hu')
+  · exact fun hm => hva (some i) (Submodule.mem_toAffineSubspace.mpr hm)
+  · intro hm
+    have he : u - -v = -(-u - v) := by abel
+    have hsum : u - -v ∈ D i := by simpa only [he] using (D i).neg_mem hm
+    exact hub (some (i, true)) (hBmem.mpr hsum)
 
 /-- In dimension at least two there is a triangle centered at zero in any prescribed ball,
 whose vertices avoid all the subspaces of a countable proper linear arrangement. -/

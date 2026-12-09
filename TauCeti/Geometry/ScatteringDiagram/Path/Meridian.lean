@@ -51,16 +51,23 @@ theorem exists_admissible_boundary (s : Triangle ℝ V) {W : ι → Set V}
       (Set.disjoint_left.mpr ?_) (left_mem_segment ℝ _ _) (right_mem_segment ℝ _ _)
     intro x hx hxs
     have hsub : segment ℝ (s.points j) (s.points k) ⊆ convexHull ℝ (range s.points) :=
-      (convex_convexHull ℝ _).segment_subset
-        (subset_convexHull ℝ _ (mem_range_self j)) (subset_convexHull ℝ _ (mem_range_self k))
+      segment_subset_convexHull (mem_range_self j) (mem_range_self k)
     have hcent := Set.mem_singleton_iff.mp (hsingular ⟨hsub hx, hxs⟩)
-    rw [segment_eq_image_lineMap] at hx
-    obtain ⟨t, _, rfl⟩ := hx
-    exact s.centroid_ne_lineMap j k t hcent.symm
+    have hpair : ({j, k} : Set (Fin 3)) ≠ univ := by
+      intro he
+      have hcard := ncard_insert_le j ({k} : Set (Fin 3))
+      simp [he] at hcard
+    have hspan : segment ℝ (s.points j) (s.points k) ⊆
+        (affineSpan ℝ (s.points '' {j, k}) : Set V) :=
+      (affineSpan ℝ _).convex.segment_subset
+        (subset_affineSpan ℝ _ ⟨j, by simp, rfl⟩) (subset_affineSpan ℝ _ ⟨k, by simp, rfl⟩)
+    subst x
+    exact s.centroid_notMem_affineSpan_of_ne_univ hpair (hspan hx)
   let e01 : a 0 ⟶ a 1 := ⟨hedge 0 1⟩
   let e12 : a 1 ⟶ a 2 := ⟨hedge 1 2⟩
   let e20 : a 2 ⟶ a 0 := ⟨hedge 2 0⟩
-  exact ⟨a 0, ((Quiver.Path.nil.cons e01).cons e12).cons e20, rfl⟩
+  refine ⟨a 0, ((Quiver.Path.nil.cons e01).cons e12).cons e20, ?_⟩
+  simp [Quiver.Path.vertices_cons, Quiver.Path.vertices_nil, a]
 
 end Affine.Triangle
 
@@ -115,7 +122,9 @@ theorem exists_positive_isolating_joint_loop (C : FinitePolyhedralComplex h) {J 
       γ.vertices.map WallComplement.val = [s.points 0, s.points 1, s.points 2, s.points 0] := by
   obtain ⟨s, hsp, hplane, hball, hskeleton, hfront, hother, hcells, hvert⟩ :=
     C.exists_isolating_joint_triangle hJ hp hT hε
-  have hne := s.conormal_apply_ne_zero (hplane ▸ hT)
+  have hT' : IsCompl (affineSpan ℝ J).direction (vectorSpan ℝ (range s.points)) := by
+    rwa [hplane]
+  have hne := s.conormal_apply_ne_zero hT'
     (Module.Ray.isConormal_iff.mp ho) o.someVector_ne_zero
   obtain ⟨e, hpos⟩ := s.exists_reindex_alternatingMap_apply_pos o.someVector hne
   let t : Affine.Triangle ℝ V := s.reindex e
