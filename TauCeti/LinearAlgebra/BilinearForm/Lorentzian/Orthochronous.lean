@@ -32,12 +32,12 @@ the two time cones, so it is not orthochronous.
 * `LinearMap.BilinForm.image_timeCone_of_mem_isometryGroup`: an isometry `e` maps the time cone
   of `v` onto the time cone of `e v`.
 * `LinearMap.BilinForm.IsLorentzian.image_timeCone_eq_or_eq_neg`: for a Lorentzian form and a
-  causal `v`, an isometry maps the time cone of `v` onto the time cone of `v` or of `-v`.
+  `v` with `b v v ≤ 0`, an isometry maps the time cone of `v` onto the time cone of `v` or of `-v`.
 * `LinearMap.BilinForm.IsLorentzian.orthochronousSubgroup_eq` and
   `LinearMap.BilinForm.orthochronousSubgroup_neg`: for a Lorentzian form, the orthochronous
   subgroups of all causal vectors are equal.
-* `LinearMap.BilinForm.IsLorentzian.orbit_timeCone`: the orbit of the time cone of a causal `v`
-  under the isometry group consists of the time cones of `v` and of `-v`.
+* `LinearMap.BilinForm.IsLorentzian.orbit_timeCone`: the orbit of the time cone of a `v` with
+  `b v v ≤ 0` under the isometry group consists of the time cones of `v` and of `-v`.
 * `LinearMap.BilinForm.IsLorentzian.mem_orthochronousSubgroup_iff_apply_neg`: for a timelike
   `v`, an isometry `g` is orthochronous exactly when `b v (g v) < 0`.
 * `LinearMap.BilinForm.IsLorentzian.index_orthochronousSubgroup`: the orthochronous isometries

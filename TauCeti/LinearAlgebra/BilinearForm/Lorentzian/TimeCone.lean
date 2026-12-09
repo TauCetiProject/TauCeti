@@ -55,8 +55,8 @@ For timelike `v`, `w` in one cone this defines their hyperbolic angle `φ ≥ 0`
   vectors have the same time cone exactly when they pair negatively.
 * `LinearMap.BilinForm.IsLorentzian.timeCone_eq_timeCone_of_mem` and
   `LinearMap.BilinForm.IsLorentzian.timeCone_eq_or_eq_neg`: each vector of the time cone of a
-  causal `v` has that time cone, and the time cone of a causal vector is the time cone of `v` or
-  of `-v`.
+  `v` with `b v v ≤ 0` has that time cone, and the time cone of a causal vector is the time cone
+  of a causal `v` or of `-v`.
 * `LinearMap.BilinForm.IsLorentzian.setOf_isTimelike_eq_union`: the timelike vectors are the
   union of the two disjoint time cones of a causal vector and its negative.
 * `LinearMap.BilinForm.IsLorentzian.convex_timeCone`, `LinearMap.BilinForm.isOpen_timeCone` and
