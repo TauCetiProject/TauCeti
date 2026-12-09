@@ -14,7 +14,6 @@ import TauCeti.Analysis.PDE.Incompressible.BiotSavart.TimeContinuity
 import TauCeti.Analysis.PDE.Transport.LogLipschitz
 import TauCeti.Dynamics.Flow.LogLipschitz
 import TauCeti.Dynamics.Flow.Transport
-import TauCeti.MeasureTheory.Integral.Bochner.MeasurePreserving
 
 /-!
 # Uniqueness of Yudovich solutions
