@@ -24,16 +24,14 @@ graph that holds for those elements therefore holds for all of them
 statement `TauCeti.WeakDerivStep.dense_setOf_exists_contDiff_hasCompactSupport` to every order.
 No finite dimensionality of `X` is assumed.
 
-A `Cᵏ` function on an open set `Ω` whose classical iterated derivatives of order at most `k` lie in
-`Lᵖ(Ω; X)` is the value of an element of the graph whose weak iterated line derivatives are its
-classical ones (`TauCeti.exists_sobolevGraph_value_ae_eq_of_contDiffOn`).
-
 For the density, the smooth compactly supported functions given by mollification and cutoff
 (`MeasureTheory.MemLp.exists_seq_contDiff_hasCompactSupport_tendsto_graph`) approximate a function
 in the graph norm of every constant-coefficient operator whose distributional image of the function
 lies in `Lᵖ`. This includes each iterated directional derivative of order at most `k`, and
 convergence of all of those is convergence in the graph
-(`TauCeti.tendsto_sobolevGraph_iff_sobolevGraphIteratedLineDerivL`).
+(`TauCeti.tendsto_sobolevGraph_iff_sobolevGraphIteratedLineDerivL`). Each approximant is placed in
+the graph through its classical derivatives
+(`TauCeti.exists_sobolevGraph_value_ae_eq_of_contDiffOn`).
 
 ## References
 
@@ -57,30 +55,7 @@ universe u v
 variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
   {X : Type v} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
-  {p : ℝ≥0∞} [Fact (1 ≤ p)] {Ω : Opens E} {k : ℕ}
-
-/-- **Smooth functions in the graph.** A `Cᵏ` function `f` on `Ω` whose classical iterated
-derivatives along all directions of every order at most `k` lie in `Lᵖ(Ω; X)` is the value of an
-element of the graph of order `k`, whose weak iterated line derivatives are the classical iterated
-derivatives of `f`. -/
-theorem exists_sobolevGraph_value_ae_eq_of_contDiffOn {f : E → X} (hf : ContDiffOn ℝ k f Ω)
-    (hLp : ∀ n ≤ k, ∀ v : Fin n → E,
-      MemLp (fun x => iteratedFDeriv ℝ n f x v) p (μ.restrict Ω)) :
-    ∃ w : (sobolevGraph μ Ω p X k).Carrier,
-      (sobolevGraph μ Ω p X k).value w =ᵐ[μ.restrict Ω] f ∧
-      ∀ n (h : n ≤ k) (v : Fin n → E),
-        sobolevGraphIteratedLineDerivL h v w =ᵐ[μ.restrict Ω]
-          fun x => iteratedFDeriv ℝ n f x v := by
-  have hf0 : MemLp f p (μ.restrict Ω) := by simpa using hLp 0 k.zero_le Fin.elim0
-  -- The class of `f` has the classical iterated derivatives as weak iterated derivatives.
-  have hweak (n : ℕ) (hn : n ≤ k) (v : Fin n → E) :
-      HasWeakIteratedLineDerivOn μ Ω (hf0.toLp f) (fun x => iteratedFDeriv ℝ n f x v) v :=
-    ((hf.of_le (by exact_mod_cast hn)).hasWeakIteratedLineDerivOn_iteratedFDeriv v).congr_ae
-      hf0.coeFn_toLp.symm
-  obtain ⟨w, hw, -⟩ := (memWkp_iff_existsUnique_sobolevGraph_value_eq (hf0.toLp f)).1
-    (memWkp_iff.2 ⟨Lp.memLp _, fun n hn v => ⟨_, hLp n hn v, hweak n hn v⟩⟩)
-  refine ⟨w, hw ▸ hf0.coeFn_toLp, fun n h v => ?_⟩
-  exact (hasWeakIteratedLineDerivOn_sobolevGraphIteratedLineDerivL h v w).ae_eq (hw ▸ hweak n h v)
+  {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- **Density of smooth compactly supported functions in `W^{k,p}(E; X)`.** For a real Banach space
 `X`, `1 ≤ p < ∞` and every order `k`, the elements of the graph of order `k` on the whole space
