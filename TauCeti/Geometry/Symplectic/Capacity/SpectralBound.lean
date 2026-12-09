@@ -12,28 +12,18 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Spectru
 # Upper bounds on Hofer–Zehnder capacities from spectral selections
 
 Let `σ` be a nondegenerate weakly exact two-form on a boundaryless Lindelöf manifold `M` modelled
-on a finite-dimensional space, and `F : M → ℝ` a function, regular enough for Sard's theorem and
-bounded above, whose Hamiltonian vector field has no nonconstant contractible periodic orbit of
-period at most `τ > 0`. Floer theory attaches to a class `α` and to each Hamiltonian `s F` a
+on a finite-dimensional space. Floer theory attaches to a class `α` and to each Hamiltonian `s F` a
 spectral invariant `ρ(s) = ρ(α; s F)`, a value of the contractible action spectrum of `s F`
-depending continuously on `s`. The contractible `1`-periodic orbits of `s F`, for `0 < s ≤ τ`, are
-the constant loops at the critical points of `F`, so `ρ(s) = -s F(x)` for a single critical point
-`x` (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_mem_criticalPoints_forall_eq_neg_mul`). If the
-selection is at most `-s₀ max F` at a single time `s₀ ∈ (0, τ]`, which is how the class enters
-through its value for small `s₀`, then `x` is a maximum of `F`, and
-
-`ρ(s) = -s max F` for every `s ∈ (0, τ]`
-
-(`TauCeti.SmoothTwoForm.IsNondegenerate.eq_neg_mul_iSup_of_mem_contractibleActionSpectrum`).
-
-Read the other way, this is a criterion for fast periodic orbits: if such a selection satisfies
-`ρ(τ) > -τ max F`, then some level of `F` carries a closed characteristic contractible in `M` of
-period at most `τ`
-(`IsNondegenerate.exists_hasContractibleClosedCharacteristicOfPeriodLE_of_neg_mul_iSup_lt`).
-This is the fast-orbit lemma in the proofs of the criteria of Barraud, Damian, Humilière and Oancea
-for contractible almost existence and for finiteness of the `π₁`-sensitive Hofer–Zehnder capacity,
-following Irie: there `ρ(1) ≥ -c` because the class dies in symplectic homology below the action
-`c`.
+depending continuously on `s`. If `F : M → ℝ` is bounded above and has no nonconstant contractible
+periodic orbit of period at most `τ`, and the selection is at most `-s₀ max F` at a single time
+`s₀ ∈ (0, τ]`, then `ρ(s) = -s max F` for every `s ∈ (0, τ]`
+(`TauCeti.SmoothTwoForm.IsNondegenerate.eq_neg_mul_iSup_of_mem_contractibleActionSpectrum`, in
+`TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Spectrum`). Read the other way, this is
+the fast-orbit lemma in the proofs of the criteria of Barraud, Damian, Humilière and Oancea for
+contractible almost existence and for finiteness of the `π₁`-sensitive Hofer–Zehnder capacity,
+following Irie
+(`IsNondegenerate.exists_hasContractibleClosedCharacteristicOfPeriodLE_of_neg_mul_iSup_lt`): there
+`ρ(1) ≥ -c` because the class dies in symplectic homology below the action `c`.
 
 The Hamiltonians admissible for the `π₁`-sensitive Hofer–Zehnder capacities, with contractibility
 tested in `M`, have no such fast orbits of period at most `1`. So if every admissible `F` carries a
@@ -50,10 +40,6 @@ a Liouville domain is that of `W` in its completion, to which the bounds apply.
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.IsNondegenerate.eq_neg_mul_iSup_of_mem_contractibleActionSpectrum`: a
-  continuous selection of the spectra of `s F`, at most `-s₀ max F` at one time, is `-s max F`.
-* `IsNondegenerate.exists_hasContractibleClosedCharacteristicOfPeriodLE_of_neg_mul_iSup_lt`: the
-  fast-orbit criterion.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.contractibleHZCapacity_univ_le_ofReal`,
   `TauCeti.SmoothTwoForm.IsNondegenerate.relContractibleHZCapacity_univ_le_ofReal`: spectral
   selections bound the capacities.
@@ -84,54 +70,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 
 section Spectral
 
-variable [LindelofSpace M] {τ : ℝ} {ρ : ℝ → ℝ}
-
-/-- **A spectral selection along `s F` normalised at one time is `-s max F`.** Let `σ` be a
-nondegenerate weakly exact two-form on a boundaryless Lindelöf manifold modelled on a space of
-finite dimension `m`, and `F` a `C^n` function, `n ≥ max m 1`, bounded above, such that no level
-of `F` carries a closed characteristic contractible in `M` of period at most `τ`. Let `ρ` be
-continuous on `(0, τ]`, with `ρ(s)` in the contractible action spectrum of `s F` for every
-`s ∈ (0, τ]`, and `ρ(s₀) ≤ -s₀ sup F` for some `s₀ ∈ (0, τ]`. Then `ρ(s) = -s sup F` for every
-`s ∈ (0, τ]`. -/
-theorem eq_neg_mul_iSup_of_mem_contractibleActionSpectrum (h : σ.IsNondegenerate)
-    (hω : IsWeaklyExact σ.val) {n : ℕ} (hF : ContMDiff I 𝓘(ℝ) n F)
-    (hn : max (Module.finrank ℝ E) 1 ≤ n) (hbdd : BddAbove (range F))
-    (hno : ∀ c, ¬σ.HasContractibleClosedCharacteristicOfPeriodLE univ F c τ)
-    (hρ : ContinuousOn ρ (Ioc 0 τ))
-    (hρS : ∀ s ∈ Ioc 0 τ, ρ s ∈ σ.contractibleActionSpectrum fun _ ↦ s • F)
-    {s₀ : ℝ} (hs₀ : s₀ ∈ Ioc 0 τ) (hρs₀ : ρ s₀ ≤ -(s₀ * ⨆ x, F x)) :
-    ∀ s ∈ Ioc 0 τ, ρ s = -(s * ⨆ x, F x) := by
-  -- A fast orbit of period at most `|s| = s ≤ τ` would be one of period at most `τ`.
-  have hno' (s : ℝ) (hs : s ∈ Ioc 0 τ) (c : ℝ) :
-      ¬σ.HasContractibleClosedCharacteristicOfPeriodLE univ F c |s| := fun hc ↦
-    hno c (hc.mono subset_rfl ((abs_of_pos hs.1).trans_le hs.2))
-  obtain ⟨x, -, hρx⟩ := h.exists_mem_criticalPoints_forall_eq_neg_mul hω hF hn isPreconnected_Ioc
-    ⟨s₀, hs₀⟩ (fun s hs ↦ hs.1.ne') hno' hρ hρS
-  -- The normalisation at `s₀` forces `F x ≥ sup F`, so `x` is a maximum.
-  have hFx : F x = ⨆ x, F x := by
-    refine le_antisymm (le_ciSup hbdd x) ?_
-    have := hρx s₀ hs₀ ▸ hρs₀
-    exact le_of_mul_le_mul_left (neg_le_neg_iff.1 this) hs₀.1
-  exact fun s hs ↦ hFx ▸ hρx s hs
-
-/-- **Fast-orbit criterion.** Let `σ` be a nondegenerate weakly exact two-form on a boundaryless
-Lindelöf manifold modelled on a space of finite dimension `m`, and `F` a `C^n` function,
-`n ≥ max m 1`, bounded above. Let `ρ` be continuous on `(0, τ]`, with `ρ(s)` in the contractible
-action spectrum of `s F` for every `s ∈ (0, τ]`, and `ρ(s₀) ≤ -s₀ sup F` for some `s₀ ∈ (0, τ]`. If
-`ρ(τ) > -τ sup F`, then some level of `F` carries a closed characteristic contractible in `M` of
-period at most `τ`. -/
-theorem exists_hasContractibleClosedCharacteristicOfPeriodLE_of_neg_mul_iSup_lt
-    (h : σ.IsNondegenerate) (hω : IsWeaklyExact σ.val) {n : ℕ} (hF : ContMDiff I 𝓘(ℝ) n F)
-    (hn : max (Module.finrank ℝ E) 1 ≤ n) (hbdd : BddAbove (range F))
-    (hρ : ContinuousOn ρ (Ioc 0 τ))
-    (hρS : ∀ s ∈ Ioc 0 τ, ρ s ∈ σ.contractibleActionSpectrum fun _ ↦ s • F)
-    {s₀ : ℝ} (hs₀ : s₀ ∈ Ioc 0 τ) (hρs₀ : ρ s₀ ≤ -(s₀ * ⨆ x, F x))
-    (hlt : -(τ * ⨆ x, F x) < ρ τ) :
-    ∃ c, σ.HasContractibleClosedCharacteristicOfPeriodLE univ F c τ := by
-  by_contra! hno
-  have hτ : τ ∈ Ioc 0 τ := ⟨hs₀.1.trans_le hs₀.2, le_rfl⟩
-  exact hlt.ne' ((h.eq_neg_mul_iSup_of_mem_contractibleActionSpectrum hω hF hn hbdd hno hρ hρS
-    hs₀ hρs₀) τ hτ)
+variable [LindelofSpace M] {ρ : ℝ → ℝ}
 
 /-- A Hofer–Zehnder normalised function whose Hamiltonian vector field has no nonconstant periodic
 orbit of period at most `1` contractible in `M`, and which carries a spectral selection on `(0, 1]`
