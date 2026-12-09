@@ -229,6 +229,8 @@ theorem conormalPullbackHom_def (h : IsPullback i' g f i) :
 variable (i) in
 /-- The comparison of conormal sheaves is an epimorphism for every base change. -/
 instance epi_conormalPullbackHom (h : IsPullback i' g f i) : Epi (i.conormalPullbackHom h) := by
+  -- Instance search fails on the `eqToHom` and `eqToIso` factors of the unfolded composites, so
+  -- the isomorphisms are named.
   have hdegree : Epi (((GradedQuasicoherentAlgebra.degree 1).map
       (normalConeAlgebraPullbackHom h)).hom) := by
     rw [GradedQuasicoherentAlgebra.degree_map_hom]
@@ -347,10 +349,10 @@ variable (i) in
 instance isIso_conormalPullbackHom (h : IsPullback i' g f i) :
     IsIso (i.conormalPullbackHom h) := by
   have hdegree : IsIso (((GradedQuasicoherentAlgebra.degree 1).map
-      (normalConeAlgebraPullbackHom h)).hom) :=
-    inferInstanceAs (IsIso
-      ((GradedQuasicoherentAlgebra.degree 1 ⋙ ObjectProperty.ι _).map
-        (normalConeAlgebraPullbackHom h)))
+      (normalConeAlgebraPullbackHom h)).hom) := by
+    rw [← ObjectProperty.ι_map]
+    infer_instance
+  -- Instance search fails on the `eqToIso` factors of the unfolded composite, so they are named.
   unfold conormalPullbackHom
   let e := eqToIso (congrArg (fun M : QuasicoherentSheaf X' ↦ M.obj) i'.conormal_eq_degreeOne.symm)
   exact IsIso.comp_isIso' (conormalPullbackSourceIso i g).isIso_hom

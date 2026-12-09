@@ -9,7 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import TauCeti.CategoryTheory.Monoidal.Grp.Translation
-import TauCeti.AlgebraicGeometry.IdealSheaf.Section
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
 
 /-!
@@ -48,9 +48,8 @@ theorem isPullback_diagonal_one {S : Scheme.{u}} (G : Over S) [GrpObj G] :
   let t := leftTranslationProd (𝟙 G)
   have hsection : (lift (1 : G ⟶ G) (𝟙 G)).left = (e.pullback G.hom).section_ := by
     apply e.eq_pullback_section
-    · rw [← Over.fst_left, ← Over.comp_left, lift_fst, Hom.one_def, Over.comp_left,
-        Over.toUnit_left]
-    · rw [← Over.snd_left, ← Over.comp_left, lift_snd, Over.id_left]
+    · simp [e, Hom.one_def]
+    · simp
   have htranslate : lift (1 : G ⟶ G) (𝟙 G) ≫ t.hom = lift (𝟙 G) (𝟙 G) := by
     simp [t, lift_comp_leftTranslationProd_hom]
   have hdiag : (lift (𝟙 G) (𝟙 G)).left = pullback.diagonal G.hom := by
