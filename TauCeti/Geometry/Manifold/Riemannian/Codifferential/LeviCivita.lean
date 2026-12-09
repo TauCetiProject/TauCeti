@@ -60,8 +60,6 @@ tangent vector is the value of the metric dual of a smooth one-form.
   of a two-form is `(d*F)(v) = -∑ᵢ (∇_{eᵢ} F)(eᵢ, v)`.
 * `TauCeti.SmoothForm.mextDerivₗ_one_apply_eq_inner_leviCivitaConnection`: the exterior derivative
   of a one-form is `dσ(u, w) = ⟪∇_u σ♯, w⟫ - ⟪∇_w σ♯, u⟫`.
-* `TauCeti.SmoothForm.codifferential_apply_eq_neg_divergence_metricDual`: the codifferential of a
-  one-form is `d*σ = -div σ♯`.
 
 ## References
 
@@ -292,22 +290,6 @@ theorem codifferential_apply_eq_neg_sum_leviCivitaConnection [T2Space M] {m l : 
     simp [hsx]
   rw [← hv]
   exact codifferential_apply_metricDual o F σ x b
-
-/-- **The codifferential of a one-form is minus the divergence of its metric dual**: on an
-oriented Riemannian manifold of dimension `l + 1`, `d*σ = -div σ♯` for a smooth one-form `σ`. -/
-theorem codifferential_apply_eq_neg_divergence_metricDual {m l : ℕ}
-    (o : Manifold.Orientation I M (Fin m)) (hkl : 0 + 1 + l = m) (σ : SmoothForm I M ℝ 1)
-    (x : M) :
-    (codifferential o hkl σ).val x 0 = -Manifold.divergence I (RoughForm.metricDual σ.val) x := by
-  obtain rfl : m = l + 1 := by omega
-  -- `d*σ = -⋆d⋆σ = -⋆d(ι_{σ♯} vol) = -⋆((div σ♯) vol) = -div σ♯`.
-  rw [codifferential_apply o hkl (by omega)]
-  simp only [SetLike.val_smul, coe_hodgeStar, mextDerivₗ_apply]
-  rw [RoughForm.hodgeStar_eq_interior_metricDual o (by omega),
-    mextDeriv_interior_riemannianVolumeForm o fun y ↦ σ.mdifferentiableAt_metricDual y,
-    RoughForm.hodgeStar_smul_riemannianVolumeForm,
-    Odd.neg_one_pow (n := (l + 1) * (0 + 2) + 1) ⟨l + 1, by ring⟩]
-  simp
 
 end SmoothForm
 
