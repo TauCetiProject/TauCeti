@@ -100,6 +100,16 @@ private theorem lattice_transport
   exact key (coordinateLattice (Fin 24)) (coordinateLatticeBasis (Fin 24)) lattice_def.symm
     fun a => (coe_coordinateLatticeBasis (Fin 24) a).trans (Pi.basisFun_apply ℚ (Fin 24) a)
 
+/-- `lattice_transport` for a statement that also uses the stability of the lattice under the
+datum's Kostant form, supplied for the datum's lattice by `representation_mem_lattice`. -/
+private theorem lattice_transport_stable {ht : (DynkinType.D 4).Valid}
+    (P : ∀ M : AddSubgroup (Fin 24 → ℚ), (∀ u ∈ kostantForm
+      ((DynkinType.D 4).lieBasis ht).rootGenerator ((DynkinType.D 4).lieBasis ht).h, ∀ m ∈ M,
+        chevalleyDatum.representation u m ∈ M) → Module.Basis (Fin 24) ℤ M → Prop)
+    (h : ∀ hM, P lattice.toAddSubgroup hM latticeBasis) :
+    P chevalleyDatum.lattice chevalleyDatum.representation_mem_lattice chevalleyDatum.basis :=
+  lattice_transport (fun M b => ∀ hM, P M hM b) h _
+
 /-- The pinned tripled datum and the represented carrier have the same integral Hopf ideal in
 `GL₂₄`. -/
 theorem kostantToralDefiningIdeal_chevalleyDatum :
@@ -109,13 +119,9 @@ theorem kostantToralDefiningIdeal_chevalleyDatum :
       chevalleyDatum.isNilpotent_representation_rootGenerator chevalleyDatum.basis
       chevalleyDatum.coordinateWeight = definingIdeal := by
   rw [chevalleyDatum_coordinateWeight]
-  refine lattice_transport (fun M b => ∀ (hM : ∀ u ∈ kostantForm
-      ((DynkinType.D 4).lieBasis _).rootGenerator ((DynkinType.D 4).lieBasis _).h, ∀ m ∈ M,
-        chevalleyDatum.representation u m ∈ M), kostantToralDefiningIdeal
-    ((DynkinType.D 4).lieBasis _).rootGenerator
-    ((DynkinType.D 4).lieBasis _).h chevalleyDatum.representation M hM
-    chevalleyDatum.isNilpotent_representation_rootGenerator b d4TripledWeight = definingIdeal)
-    (fun hM => ?_) chevalleyDatum.representation_mem_lattice
+  refine lattice_transport_stable (fun M hM b => kostantToralDefiningIdeal _ _
+    chevalleyDatum.representation M hM chevalleyDatum.isNilpotent_representation_rootGenerator b
+    d4TripledWeight = definingIdeal) fun hM => ?_
   rw [definingIdeal_def]
   exact kostantToralDefiningIdeal_eq_of_operator_eq (κ := Fin 4) _ _ _ lattice.toAddSubgroup hM
     latticeBasis _ _ _ _ _ _ _ rootAction_eq
@@ -160,13 +166,9 @@ private theorem kostantRootSubgroup_chevalleyDatum
       kostantRootSubgroup (serreRootGenerator weightTable.cartanMatrix)
         (serreH ℚ weightTable.cartanMatrix) rep lattice.toAddSubgroup
         rep_kostantForm_mem_lattice k (isNilpotent_rep_serreRootGenerator k) latticeBasis := by
-  refine lattice_transport (fun M b => ∀ (hM : ∀ u ∈ kostantForm
-      ((DynkinType.D 4).lieBasis _).rootGenerator ((DynkinType.D 4).lieBasis _).h, ∀ m ∈ M,
-        chevalleyDatum.representation u m ∈ M), kostantRootSubgroup
-    ((DynkinType.D 4).lieBasis _).rootGenerator
-    ((DynkinType.D 4).lieBasis _).h chevalleyDatum.representation M hM k
-    (chevalleyDatum.isNilpotent_representation_rootGenerator k) b = _)
-    (fun hM => ?_) chevalleyDatum.representation_mem_lattice
+  refine lattice_transport_stable (fun M hM b => kostantRootSubgroup _ _
+    chevalleyDatum.representation M hM k (chevalleyDatum.isNilpotent_representation_rootGenerator k)
+    b = _) fun hM => ?_
   exact kostantRootSubgroup_eq_of_operator_eq _ _ _ _ hM _ _ _ _ rep_kostantForm_mem_lattice
     k k _ _ (rootAction_eq k)
 
@@ -181,13 +183,9 @@ private theorem kostantRootSubgroupMatrix_chevalleyDatum
       kostantRootSubgroupMatrix (serreRootGenerator weightTable.cartanMatrix)
         (serreH ℚ weightTable.cartanMatrix) rep lattice.toAddSubgroup
         rep_kostantForm_mem_lattice k (isNilpotent_rep_serreRootGenerator k) latticeBasis q := by
-  refine lattice_transport (fun M b => ∀ (hM : ∀ u ∈ kostantForm
-      ((DynkinType.D 4).lieBasis _).rootGenerator ((DynkinType.D 4).lieBasis _).h, ∀ m ∈ M,
-        chevalleyDatum.representation u m ∈ M), kostantRootSubgroupMatrix
-    ((DynkinType.D 4).lieBasis _).rootGenerator
-    ((DynkinType.D 4).lieBasis _).h chevalleyDatum.representation M hM k
-    (chevalleyDatum.isNilpotent_representation_rootGenerator k) b q = _)
-    (fun hM => ?_) chevalleyDatum.representation_mem_lattice
+  refine lattice_transport_stable (fun M hM b => kostantRootSubgroupMatrix _ _
+    chevalleyDatum.representation M hM k (chevalleyDatum.isNilpotent_representation_rootGenerator k)
+    b q = _) fun hM => ?_
   exact kostantRootSubgroupMatrix_eq_of_operator_eq _ _ _ _ hM _ _ _ _ rep_kostantForm_mem_lattice
     k k _ _ (rootAction_eq k) q
 
