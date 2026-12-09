@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Frobenius.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.ClosedImmersion
-public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Frobenius
 
 /-!
@@ -18,15 +16,16 @@ points of `D` over `A` fixed by the `p ^ k`-power Frobenius `D.frobenius p k A` 
 whose matrix entries are fixed by `x ↦ x ^ p ^ k`. This file identifies them with the points of
 `D` over the fixed ring: if `f : B →+* A` is injective with range the Frobenius-fixed subring
 of `A`, then `f` induces an isomorphism from the points of `D` over `B` onto the Frobenius-fixed
-points over `A`. For `A` an algebraic closure of `ZMod p` and `B` a field with `q = p ^ k`
-elements this is the identification `G(𝔽_q) ≃* G(A)^F` of the finite group of rational points
-with the fixed points of the Frobenius, for every isogeny type at once.
+points over `A`. For `p` prime, `k ≠ 0`, `A` an algebraic closure of `ZMod p` and `B` a field
+with `q = p ^ k` elements this is the identification `G(𝔽_q) ≃* G(A)^F` of the finite group of
+rational points with the fixed points of the Frobenius, for every isogeny type at once.
 
-The isomorphism is compatible with the root subgroups and the torus. A root element `x_γ(u)` is
-Frobenius-fixed exactly when `u ^ p ^ k = u`, so the fixed points of the root subgroup `x_γ(A)`
-are the root subgroup `x_γ(B)` of the points over `B`: the finite root groups of an untwisted
-group of Lie type are the `x_γ(𝔽_q)`. In the same way the fixed points of the torus are the torus
-of the points over `B`.
+The compatibility of the isomorphism with the root subgroups, the torus, the positive unipotent
+subgroup and the Borel subgroup is in the sibling modules
+`TauCeti.Algebra.AlgebraicGroup.Chevalley.Frobenius.Root`,
+`TauCeti.Algebra.AlgebraicGroup.Chevalley.Frobenius.Torus`,
+`TauCeti.Algebra.AlgebraicGroup.Chevalley.Frobenius.Positive` and
+`TauCeti.Algebra.AlgebraicGroup.Chevalley.Frobenius.Borel`.
 
 No generation theorem for the points over a field is used, and none is asserted: the statements
 concern the whole point group of the group scheme, not its elementary subgroup.
@@ -42,21 +41,15 @@ concern the whole point group of the group scheme, not its elementary subgroup.
   exactly when its matrix entries are.
 * `TauCeti.DynkinType.ChevalleyDatum.fixedSubgroup_frobenius_le_of_dvd`: the Frobenius-fixed
   subgroups grow along divisibility of the exponent.
-* `TauCeti.DynkinType.ChevalleyDatum.rootSubgroupPoints_mem_fixedSubgroup_frobenius_iff` and
-  `TauCeti.DynkinType.ChevalleyDatum.torusPoints_mem_fixedSubgroup_frobenius_iff`: a root element
-  or a torus element is Frobenius-fixed exactly when its parameter is.
 * `TauCeti.DynkinType.ChevalleyDatum.map_mem_fixedSubgroup_frobenius`,
   `TauCeti.DynkinType.ChevalleyDatum.fixedSubgroup_frobenius_le_range_map` and
   `TauCeti.DynkinType.ChevalleyDatum.range_map_eq_fixedSubgroup_frobenius`: the points over `B`
   map to Frobenius-fixed points, every Frobenius-fixed point comes from `B`, and so the image is
   the whole Frobenius-fixed subgroup.
-* `TauCeti.DynkinType.ChevalleyDatum.map_range_rootSubgroupPoints_eq_inf_fixedSubgroup_frobenius`
-  and `TauCeti.DynkinType.ChevalleyDatum.map_range_torusPoints_eq_inf_fixedSubgroup_frobenius`:
-  the root subgroups and the torus over `B` are the Frobenius-fixed points of those over `A`.
 * `TauCeti.DynkinType.ChevalleyDatum.finite_fixedSubgroup_frobenius` and
-  `TauCeti.DynkinType.ChevalleyDatum.finite_fixedSubgroup_frobenius_of_charP`: the Frobenius-fixed
-  subgroup is finite when the Frobenius-fixed subring is, in particular over a domain of prime
-  characteristic `p` for `k ≠ 0`.
+  `TauCeti.DynkinType.ChevalleyDatum.finite_fixedSubgroup_frobenius_of_isDomain`: the
+  Frobenius-fixed subgroup is finite when the Frobenius-fixed subring is, in particular over a
+  domain of prime characteristic `p` for `k ≠ 0`.
 
 ## References
 
@@ -95,20 +88,6 @@ theorem fixedSubgroup_frobenius_le_of_dvd {m l : ℕ} (hml : m ∣ l) :
   rw [frobenius_def, frobenius_def]
   exact (D.pointsPresentation A).fixedSubgroup_map_iterateFrobenius_le_of_dvd p hml
 
-/-- **A root element is Frobenius-fixed exactly when its parameter is**: `x_γ(u)` is fixed by
-the `p ^ k`-Frobenius if and only if `u ^ p ^ k = u`. -/
-theorem rootSubgroupPoints_mem_fixedSubgroup_frobenius_iff (γ : Fin t.numRoots) {u : A} :
-    D.rootSubgroupPoints γ A (Multiplicative.ofAdd u) ∈ fixedSubgroup (D.frobenius p k A) ↔
-      u ^ p ^ k = u := by
-  rw [mem_fixedSubgroup, frobenius_rootSubgroupPoints,
-    (D.rootSubgroupPoints_injective γ A).eq_iff, Multiplicative.ofAdd.apply_eq_iff_eq]
-
-/-- **A torus element is Frobenius-fixed exactly when its parameter is**: the torus point with
-parameter `s` is fixed by the `p ^ k`-Frobenius if and only if `s ^ p ^ k = s`. -/
-theorem torusPoints_mem_fixedSubgroup_frobenius_iff {s : Fin t.rank → Aˣ} :
-    D.torusPoints A s ∈ fixedSubgroup (D.frobenius p k A) ↔ s ^ p ^ k = s := by
-  rw [mem_fixedSubgroup, frobenius_torusPoints, (D.torusPoints_injective A).eq_iff]
-
 /-- The Frobenius-fixed subgroup of the points of a Chevalley datum is finite when the
 Frobenius-fixed subring of the value ring is. -/
 theorem finite_fixedSubgroup_frobenius [Finite ↥(frobeniusFixedSubring A p k)] :
@@ -117,12 +96,14 @@ theorem finite_fixedSubgroup_frobenius [Finite ↥(frobeniusFixedSubring A p k)]
   exact (D.pointsPresentation A).finite_fixedSubgroup_map_iterateFrobenius p k
 
 /-- **The Frobenius-fixed points of a Chevalley datum over a domain form a finite group**, in
-prime characteristic `p` and for a nontrivial power `p ^ k` of the Frobenius. For an algebraic
-closure of `ZMod p` this is the finiteness of the untwisted group of Lie type of the datum over
-the field with `p ^ k` elements. -/
-theorem finite_fixedSubgroup_frobenius_of_charP [IsDomain A] [Fact p.Prime] [CharP A p]
-    (hk : k ≠ 0) : Finite ↥(fixedSubgroup (D.frobenius p k A)) :=
-  have := finite_frobeniusFixedSubring A p k hk
+prime characteristic `p`, stated as `p ≠ 1` for the exponential characteristic, and for a
+nontrivial power `p ^ k` of the Frobenius. For an algebraic closure of `ZMod p` this is the
+finiteness of the untwisted group of Lie type of the datum over the field with `p ^ k` elements.
+In characteristic zero or for `k = 0` the Frobenius is the identity, and its fixed subgroup is
+the whole point group. -/
+theorem finite_fixedSubgroup_frobenius_of_isDomain [IsDomain A] (hp : p ≠ 1) (hk : k ≠ 0) :
+    Finite ↥(fixedSubgroup (D.frobenius p k A)) :=
+  have := finite_frobeniusFixedSubring_of_ne_one A p hp k hk
   D.finite_fixedSubgroup_frobenius p k A
 
 /-! ## The points over the fixed ring -/
@@ -163,9 +144,9 @@ theorem range_map_eq_fixedSubgroup_frobenius (hinj : Function.Injective f)
 
 /-- **The points over the fixed ring are the Frobenius-fixed points.** If `f : B →+* A` is
 injective with range the Frobenius-fixed subring of `A`, the points of a Chevalley datum over `B`
-are isomorphic, through `f`, to its points over `A` fixed by the `p ^ k`-Frobenius. For `A` an
-algebraic closure of `ZMod p` and `B` a field with `q = p ^ k` elements this is
-`G(𝔽_q) ≃* G(A)^F`. -/
+are isomorphic, through `f`, to its points over `A` fixed by the `p ^ k`-Frobenius. For `p`
+prime, `k ≠ 0`, `A` an algebraic closure of `ZMod p` and `B` a field with `q = p ^ k` elements
+this is `G(𝔽_q) ≃* G(A)^F`. -/
 def pointsMulEquivFixedSubgroupFrobenius (hinj : Function.Injective f)
     (hf : f.range = frobeniusFixedSubring A p k) :
     D.points B ≃* ↥(fixedSubgroup (D.frobenius p k A)) :=
@@ -189,50 +170,6 @@ theorem map_pointsMulEquivFixedSubgroupFrobenius_symm_apply (hinj : Function.Inj
     (D.pointsPresentation B).map (D.pointsPresentation A) f
         ((D.pointsMulEquivFixedSubgroupFrobenius hinj hf).symm x) = (x : D.points A) := by
   rw [← D.coe_pointsMulEquivFixedSubgroupFrobenius_apply hinj hf, MulEquiv.apply_symm_apply]
-
-/-- **The finite root groups are the root groups over the fixed ring.** If the range of
-`f : B →+* A` is the Frobenius-fixed subring of `A`, the image of the root subgroup `x_γ(B)` is
-the group of Frobenius-fixed points of the root subgroup `x_γ(A)`. -/
-theorem map_range_rootSubgroupPoints_eq_inf_fixedSubgroup_frobenius
-    (hf : f.range = frobeniusFixedSubring A p k) (γ : Fin t.numRoots) :
-    (D.rootSubgroupPoints γ B).range.map
-        ((D.pointsPresentation B).map (D.pointsPresentation A) f) =
-      (D.rootSubgroupPoints γ A).range ⊓ fixedSubgroup (D.frobenius p k A) := by
-  ext x
-  constructor
-  · rintro ⟨_, ⟨b, rfl⟩, rfl⟩
-    exact ⟨⟨_, (D.map_rootSubgroupPoints f γ b).symm⟩, D.map_mem_fixedSubgroup_frobenius hf.le _⟩
-  · rintro ⟨⟨u, rfl⟩, hu⟩
-    obtain ⟨u, rfl⟩ := Multiplicative.ofAdd.surjective u
-    obtain ⟨b, rfl⟩ := hf.ge (mem_frobeniusFixedSubring.mpr
-      ((D.rootSubgroupPoints_mem_fixedSubgroup_frobenius_iff p k A γ).mp hu))
-    exact ⟨_, ⟨Multiplicative.ofAdd b, rfl⟩, D.map_rootSubgroupPoints f γ _⟩
-
-/-- **The finite torus is the torus over the fixed ring.** If `f : B →+* A` is injective with
-range the Frobenius-fixed subring of `A`, the image of the torus of the points over `B` is the
-group of Frobenius-fixed points of the torus of the points over `A`. -/
-theorem map_range_torusPoints_eq_inf_fixedSubgroup_frobenius (hinj : Function.Injective f)
-    (hf : f.range = frobeniusFixedSubring A p k) :
-    (D.torusPoints B).range.map ((D.pointsPresentation B).map (D.pointsPresentation A) f) =
-      (D.torusPoints A).range ⊓ fixedSubgroup (D.frobenius p k A) := by
-  ext x
-  constructor
-  · rintro ⟨_, ⟨s, rfl⟩, rfl⟩
-    exact ⟨⟨_, (D.map_torusPoints f s).symm⟩, D.map_mem_fixedSubgroup_frobenius hf.le _⟩
-  · rintro ⟨⟨s, rfl⟩, hs⟩
-    have hs' : s ^ p ^ k = s := (D.torusPoints_mem_fixedSubgroup_frobenius_iff p k A).mp hs
-    -- A Frobenius-fixed unit and its inverse both come from `B`, hence so does the unit.
-    have hfix : ∀ u : Aˣ, u ^ p ^ k = u → ∃ b : B, f b = u := fun u hu =>
-      hf.ge (mem_frobeniusFixedSubring.mpr (by rw [← Units.val_pow_eq_pow_val, hu]))
-    have hlift : ∀ i, ∃ b : Bˣ, Units.map f.toMonoidHom b = s i := fun i => by
-      have hi : s i ^ p ^ k = s i := congrFun hs' i
-      obtain ⟨b, hb⟩ := hfix (s i) hi
-      obtain ⟨c, hc⟩ := hfix (s i)⁻¹ (by rw [inv_pow, hi])
-      refine ⟨⟨b, c, hinj ?_, hinj ?_⟩, Units.ext hb⟩
-      · rw [map_mul, hb, hc, Units.mul_inv, map_one]
-      · rw [map_mul, hb, hc, Units.inv_mul, map_one]
-    choose b hb using hlift
-    exact ⟨_, ⟨b, rfl⟩, (D.map_torusPoints f b).trans (congrArg (D.torusPoints A) (funext hb))⟩
 
 end
 

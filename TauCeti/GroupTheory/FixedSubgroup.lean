@@ -175,7 +175,8 @@ theorem coe_fixedSubgroupCongrOfInjective_apply (ψ : G →* G') {F : G →* G} 
     (hψ : ψ.comp F = F'.comp ψ) (hinj : Function.Injective ψ)
     (hle : fixedSubgroup F' ≤ ψ.range) (x : ↥(fixedSubgroup F)) :
     (ψ.fixedSubgroupCongrOfInjective hψ hinj hle x : G') = ψ (x : G) := by
-  rfl
+  rw [fixedSubgroupCongrOfInjective, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
+    Subgroup.coe_equivMapOfInjective_apply]
 
 @[simp]
 theorem map_fixedSubgroupCongrOfInjective_symm_apply (ψ : G →* G') {F : G →* G}

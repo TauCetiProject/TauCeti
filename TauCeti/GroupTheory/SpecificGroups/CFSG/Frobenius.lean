@@ -253,6 +253,13 @@ theorem range_extensionGaloisFieldEmbedding {k : ℕ} (hk : k ≠ 0) :
     ← RingHom.range_eq_map]
   exact Subring.range_subtype _
 
+/-- The image of the chosen embedding of the field with `q ^ k` elements is the subring of the
+closure fixed by the `q ^ k`-power Frobenius. -/
+theorem range_extensionGaloisFieldEmbedding_eq_frobeniusFixedSubring {k : ℕ} (hk : k ≠ 0) :
+    (d.extensionGaloisFieldEmbedding k hk).range =
+      frobeniusFixedSubring d.Closure d.characteristic (d.fieldExponent * k) := by
+  rw [range_extensionGaloisFieldEmbedding, toSubring_frobeniusFixedSubfield]
+
 /-- An element of the closure lies in the image of the chosen embedding of the field with `q ^ k`
 elements exactly when it is fixed by the `q ^ k`-power map.
 

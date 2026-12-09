@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Frobenius.GeneralLinear
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Presentation
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.FixedPoints
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Frobenius
 
 /-!
 # Frobenius-fixed points of a presented matrix point group
@@ -20,13 +20,19 @@ a second ring `B` mapping injectively to `A`.
 A point is Frobenius-fixed exactly when its matrix entries lie in the Frobenius-fixed subring
 of `A`. If `f : B →+* A` is injective and its range contains that subring, every Frobenius-fixed
 point is the image of a point over `B`; if the range is that subring, the point group over `B`
-is isomorphic to the Frobenius-fixed subgroup. For `A` an algebraic closure of `ZMod p` and `B`
-a field with `p ^ k` elements this is `G(𝔽_q) ≃* G(A)^F` for an arbitrary copy `B` of `𝔽_q`,
-rather than for the fixed subring itself as in
+is isomorphic to the Frobenius-fixed subgroup. For `p` prime, `k ≠ 0`, `A` an algebraic closure
+of `ZMod p` and `B` a field with `p ^ k` elements this is `G(𝔽_q) ≃* G(A)^F` for an arbitrary
+copy `B` of `𝔽_q`, rather than for the fixed subring itself as in
 `TauCeti.GeneralLinear.frobeniusFixedMulEquivOfCoeEq`.
 
-The lifting statement is what `MonoidHom.fixedSubgroupCongrOfInjective` needs to descend twisted
-fixed points. If an endomorphism `Φ` of the points over `A` has only Frobenius-fixed fixed points,
+The lifting statement is the case of the Frobenius in
+`TauCeti.GeneralLinear.IntegralPointsPresentation.fixedSubgroup_map_le_range_map`, which holds
+for every ring endomorphism of `A`. For `B` the Frobenius-fixed subring itself it is one
+inclusion of `TauCeti.GeneralLinear.map_hopfIdealPointsSubgroup_frobeniusFixedSubring`, the
+theorem that first identified the Frobenius-fixed points with the points over that subring.
+
+It is also what `MonoidHom.fixedSubgroupCongrOfInjective` needs to descend twisted fixed
+points. If an endomorphism `Φ` of the points over `A` has only Frobenius-fixed fixed points,
 as happens when a power of `Φ` is the Frobenius, then its fixed points lie in the image of the
 points over `B`, so they are the fixed points of any endomorphism of the points over `B` that `f`
 intertwines with `Φ`.
@@ -86,10 +92,14 @@ theorem mem_fixedSubgroup_map_iterateFrobenius_iff {g : P.val} :
 case this is the inclusion `G(𝔽_{p ^ m}) ⊆ G(𝔽_{p ^ l})`. -/
 theorem fixedSubgroup_map_iterateFrobenius_le_of_dvd {m l : ℕ} (hml : m ∣ l) :
     fixedSubgroup (P.map P (iterateFrobenius A p m)) ≤
-      fixedSubgroup (P.map P (iterateFrobenius A p l)) := fun _ hg =>
-  (P.mem_fixedSubgroup_map_iterateFrobenius_iff p l).mpr fun i j =>
-    frobeniusFixedSubring_le_of_dvd hml
-      ((P.mem_fixedSubgroup_map_iterateFrobenius_iff p m).mp hg i j)
+      fixedSubgroup (P.map P (iterateFrobenius A p l)) := by
+  -- Read both fixed subgroups in the ambient general linear group, where the inclusion is
+  -- `Matrix.GeneralLinearGroup.fixedSubgroup_map_iterateFrobenius_le_of_dvd`.
+  refine (Subgroup.map_le_map_iff_of_injective P.val.subtype_injective).mp ?_
+  rw [map_subtype_fixedSubgroup_of_coe_eq _ _ (P.coe_map P (iterateFrobenius A p m)),
+    map_subtype_fixedSubgroup_of_coe_eq _ _ (P.coe_map P (iterateFrobenius A p l))]
+  exact inf_le_inf_left _
+    (Matrix.GeneralLinearGroup.fixedSubgroup_map_iterateFrobenius_le_of_dvd p hml)
 
 /-! ## Points over a second value ring -/
 
@@ -105,32 +115,18 @@ theorem map_mem_fixedSubgroup_map_iterateFrobenius
 
 /-- **Every Frobenius-fixed point comes from the smaller ring.** If `f : B →+* A` is injective
 and its range contains the Frobenius-fixed subring of `A`, then every point over `A` fixed by the
-`p ^ k`-Frobenius is the image of a point over `B`. -/
+`p ^ k`-Frobenius is the image of a point over `B`.
+
+This is `TauCeti.GeneralLinear.IntegralPointsPresentation.fixedSubgroup_map_le_range_map` for the
+Frobenius. For `B` the Frobenius-fixed subring it is the inclusion of the fixed points into the
+points over that subring in
+`TauCeti.GeneralLinear.map_hopfIdealPointsSubgroup_frobeniusFixedSubring`; the statement here
+replaces the subring by any ring embedded in `A` whose image contains it. -/
 theorem fixedSubgroup_map_iterateFrobenius_le_range_map (hinj : Function.Injective f)
     (hf : frobeniusFixedSubring A p k ≤ f.range) :
-    fixedSubgroup (P.map P (iterateFrobenius A p k)) ≤ (Q.map P f).range := by
-  intro x hx
-  -- The matrix of `x` is a point over the Frobenius-fixed subring.
-  have hmem : (x : Matrix.GeneralLinearGroup (Fin n) A) ∈
-      (hopfIdealPointsSubgroup n I ↥(frobeniusFixedSubring A p k)).map
-        (Matrix.GeneralLinearGroup.map (frobeniusFixedSubring A p k).subtype) := by
-    rw [map_hopfIdealPointsSubgroup_frobeniusFixedSubring n p k I]
-    exact ⟨P.property.le x.property,
-      mem_fixedSubgroup.mpr ((P.coe_map P _ x).symm.trans (congrArg Subtype.val hx))⟩
-  obtain ⟨y, hy, hyx⟩ := hmem
-  -- The inclusion of the fixed subring factors through `f`, because `f` is injective.
-  obtain ⟨finv, hfinv⟩ := hinj.hasLeftInverse
-  let s : ↥(frobeniusFixedSubring A p k) →+* B :=
-    ((RingEquiv.ofLeftInverse hfinv).symm : ↥f.range →+* B).comp (Subring.inclusion hf)
-  have hs : f.comp s = (frobeniusFixedSubring A p k).subtype := RingHom.ext fun a =>
-    congrArg Subtype.val
-      ((RingEquiv.ofLeftInverse hfinv).apply_symm_apply (Subring.inclusion hf a))
-  let R : IntegralPointsPresentation n I ↥(frobeniusFixedSubring A p k) := ⟨_, rfl⟩
-  refine ⟨R.map Q s ⟨y, hy⟩, Subtype.ext ?_⟩
-  rw [coe_map, coe_map]
-  refine (DFunLike.congr_fun (Matrix.GeneralLinearGroup.map_comp s f) y).symm.trans ?_
-  rw [hs]
-  exact hyx
+    fixedSubgroup (P.map P (iterateFrobenius A p k)) ≤ (Q.map P f).range :=
+  P.fixedSubgroup_map_le_range_map Q hinj fun a ha =>
+    hf (mem_frobeniusFixedSubring.mpr ((iterateFrobenius_def p k a).symm.trans ha))
 
 /-- If `f : B →+* A` is injective with range the Frobenius-fixed subring of `A`, the image of the
 points over `B` is the Frobenius-fixed subgroup of the points over `A`. -/
@@ -143,8 +139,9 @@ theorem range_map_eq_fixedSubgroup_map_iterateFrobenius (hinj : Function.Injecti
 
 /-- **The points over the fixed ring are the Frobenius-fixed points.** If `f : B →+* A` is
 injective with range the Frobenius-fixed subring of `A`, the point group over `B` is isomorphic,
-through `f`, to the subgroup of the points over `A` fixed by the `p ^ k`-Frobenius. For `B` a
-field with `p ^ k` elements and `A` a domain of characteristic `p`, every `f` qualifies. -/
+through `f`, to the subgroup of the points over `A` fixed by the `p ^ k`-Frobenius. For `p`
+prime, `k ≠ 0`, `B` a field with `p ^ k` elements and `A` a domain of characteristic `p`, every
+`f` qualifies. -/
 def frobeniusFixedMulEquiv (hinj : Function.Injective f)
     (hf : f.range = frobeniusFixedSubring A p k) :
     Q.val ≃* ↥(fixedSubgroup (P.map P (iterateFrobenius A p k))) :=
@@ -155,8 +152,9 @@ def frobeniusFixedMulEquiv (hinj : Function.Injective f)
 @[simp]
 theorem coe_frobeniusFixedMulEquiv_apply (hinj : Function.Injective f)
     (hf : f.range = frobeniusFixedSubring A p k) (g : Q.val) :
-    (P.frobeniusFixedMulEquiv Q (p := p) (k := k) hinj hf g : P.val) = Q.map P f g :=
-  (rfl)
+    (P.frobeniusFixedMulEquiv Q (p := p) (k := k) hinj hf g : P.val) = Q.map P f g := by
+  rw [frobeniusFixedMulEquiv, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
+    MonoidHom.ofInjective_apply]
 
 /-- The inverse of the isomorphism reads a Frobenius-fixed point as a point over `B`: mapping
 it back along `f` returns the point one started from. -/
