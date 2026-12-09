@@ -439,8 +439,10 @@ theorem rescale_s_pow_mul_inv (P : Parameters A k) (μ : I → kˣ) (κ : ∀ i 
     simp only [rescale_t, U, Units.val_mul, Units.val_pow_eq_pow_val]
     ring
   clear_value U
-  rw [hs, ht, mul_inv_rev, Units.val_mul,
-    ← Units.mul_inv_cancel_right (P.s i j h p q ^ (m₁ + m₂) * _) U]
-  ring
+  rw [hs, ht, mul_inv_rev, Units.val_mul]
+  calc
+    _ = (P.s i j h p q ^ (m₁ + m₂) *
+        ((P.t i j h ^ m₁ * P.t j i h.symm ^ m₂)⁻¹ : kˣ)) * (U * ↑U⁻¹) := by ring
+    _ = _ := by rw [U.mul_inv, mul_one]
 
 end TauCeti.KLR.Parameters

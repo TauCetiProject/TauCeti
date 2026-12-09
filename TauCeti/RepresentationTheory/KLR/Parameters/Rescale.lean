@@ -199,14 +199,6 @@ theorem scale_t (i j : I) (h : i ≠ j) : (P.scale c).t i j h = c s(i, j) * P.t 
 theorem scale_s (i j : I) (h : i ≠ j) (p q) :
     (P.scale c).s i j h p q = (c s(i, j) : k) * P.s i j h p q := (rfl)
 
-/-- Scaling multiplies each parameter polynomial of distinct colours by its unit. -/
-theorem Q_scale {i j : I} (h : i ≠ j) : (P.scale c).Q i j = C (c s(i, j) : k) * P.Q i j := by
-  classical
-  by_cases hz : A.cartan i j = 0
-  · simp [Q_of_cartan_eq_zero _ h hz]
-  simp only [Q_of_cartan_ne_zero _ h hz, scale_t, scale_s, Units.val_mul, map_mul,
-    Sym2.eq_swap (a := j), mul_add, Finset.mul_sum, mul_assoc]
-
 /-- **Scaling is a rescaling with trivial dot scales**: write `c s(i, j) = κ i j * κ j i`, putting
 `c s(i, j)` on one orientation of each pair and `1` on the other. -/
 theorem exists_rescale_eq_scale : ∃ κ, P.rescale (fun _ ↦ 1) κ = P.scale c := by
@@ -216,6 +208,23 @@ theorem exists_rescale_eq_scale : ∃ κ, P.rescale (fun _ ↦ 1) κ = P.scale c
     (funext fun i ↦ funext fun j ↦ funext fun h ↦ funext fun p ↦ funext fun q ↦ ?_)⟩
   · simp [hκ i j h]
   · simp [← hκ i j h]
+
+/-- Scaling commutes with change of coefficient ring. -/
+theorem map_scale (f : k →+* k') :
+    (P.scale c).map f = (P.map f).scale (fun z ↦ Units.map f.toMonoidHom (c z)) := by
+  ext <;> simp [map_mul]
+
+/-- Scaling multiplies each parameter polynomial of distinct colours by its unit. -/
+theorem Q_scale {i j : I} (h : i ≠ j) : (P.scale c).Q i j = C (c s(i, j) : k) * P.Q i j := by
+  obtain ⟨κ, hκ⟩ := P.exists_rescale_eq_scale c
+  have hmul : κ i j h * κ j i h.symm = c s(i, j) := by
+    have ht := congrArg (fun R : Parameters A k ↦ R.t i j h) hκ
+    simpa using ht
+  have hone : ![(((1 : kˣ)⁻¹ : kˣ) : k), (((1 : kˣ)⁻¹ : kˣ) : k)] = 1 := by
+    ext r
+    fin_cases r <;> simp
+  rw [← hκ, Q_rescale P _ _ h, hone, ← Units.val_mul, hmul,
+    MvPolynomial.rescale_one, AlgHom.id_apply]
 
 end Scale
 
@@ -243,6 +252,19 @@ theorem primed_s_eq_s_swap (i j : I) (h : i ≠ j) (p q) :
     P.primed.s i j h p q = ((P.t i j h)⁻¹ * (P.t j i h.symm)⁻¹ : kˣ) * P.s j i h.symm q p := by
   rw [primed_s, P.s_symm i j h p q, mul_inv_rev, mul_comm (P.t j i h.symm)⁻¹]
 
+/-- Brundan's primed family is a symmetric scaling. The factor on a diagonal pair can be
+chosen to be `1`, since the parameter polynomials there are zero. -/
+theorem exists_scale_eq_primed : ∃ c : Sym2 I → kˣ, P.scale c = P.primed := by
+  classical
+  let c (i j : I) : kˣ := if h : i ≠ j then (P.t i j h * P.t j i h.symm)⁻¹ else 1
+  have hc : ∀ i j, c i j = c j i := by
+    intro i j
+    by_cases h : i = j
+    · subst j; rfl
+    · simp [c, h, Ne.symm h, mul_comm]
+  refine ⟨Sym2.lift ⟨c, hc⟩, ?_⟩
+  ext i j h <;> simp [Sym2.lift_mk, c, h]
+
 /-- **Brundan's primed parameters are a rescaling of `P`**, with trivial dot scales and the
 crossing scales `κ i j = (t i j)⁻¹`. -/
 theorem rescale_inv_t_eq_primed :
@@ -254,11 +276,11 @@ theorem rescale_inv_t_eq_primed :
 /-- The primed parameter polynomials are `Q' i j = (t i j * t j i)⁻¹ Q i j`. -/
 theorem Q_primed {i j : I} (h : i ≠ j) :
     P.primed.Q i j = C (((P.t i j h * P.t j i h.symm)⁻¹ : kˣ) : k) * P.Q i j := by
-  have hone : ![(((1 : kˣ)⁻¹ : kˣ) : k), (((1 : kˣ)⁻¹ : kˣ) : k)] = 1 := by
-    ext r
-    fin_cases r <;> simp
-  rw [← rescale_inv_t_eq_primed, Q_rescale P _ _ h, hone]
-  simp [mul_comm]
+  obtain ⟨c, hc⟩ := P.exists_scale_eq_primed
+  have hmul : c s(i, j) = (P.t i j h * P.t j i h.symm)⁻¹ := by
+    have ht := congrArg (fun R : Parameters A k ↦ R.t i j h) hc
+    simpa [eq_mul_inv_iff_mul_eq, mul_inv_rev, mul_assoc] using ht
+  rw [← hc, Q_scale P c h, hmul]
 
 /-- Priming is an involution. -/
 @[simp]

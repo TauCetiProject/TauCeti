@@ -73,7 +73,10 @@ theorem nonempty_algEquiv_scale (c : Sym2 I → kˣ) (n : ℕ) (Λ : I → ℕ) 
 /-- **Brundan's primed parameters give isomorphic cyclotomic quiver Hecke algebras**, over every
 commutative ring, for all parameters and every weight. -/
 theorem nonempty_algEquiv_primed (n : ℕ) (Λ : I → ℕ) :
-    Nonempty (CyclotomicQuiverHeckeAlgebra P.primed n Λ ≃ₐ[k] CyclotomicQuiverHeckeAlgebra P n Λ) :=
-  ⟨rescaleAlgEquiv P.rescale_inv_t_eq_primed⟩
+    Nonempty (CyclotomicQuiverHeckeAlgebra P.primed n Λ ≃ₐ[k]
+      CyclotomicQuiverHeckeAlgebra P n Λ) := by
+  obtain ⟨c, hc⟩ := P.exists_scale_eq_primed
+  rw [← hc]
+  exact nonempty_algEquiv_scale c n Λ
 
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra
