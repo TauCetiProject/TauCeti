@@ -33,7 +33,8 @@ so `ψⁿ` is an integral polynomial in `λ¹, …, λⁿ` and no denominator is
 `ψ² x = x² - 2 λ² x` and `ψ³ x = x³ - 3 x λ² x + 3 λ³ x`. Morphisms of pre-λ structures commute
 with Adams operations, a line element `l` has `ψⁿ l = lⁿ`, and the Adams operations of the binomial
 structure are all the identity. In particular Adams operations are not power maps: in binomial `ℤ`,
-`ψ² (-1) = -1`, while in the line-monomial structure of a monoid algebra `ψ² [m] = [m]²`.
+`ψ² (-1) = -1`, while in the line-monomial structure of `ℤ[M]` (more generally, of `A[M]` when `1`
+is a line element of `A`) `ψ² [m] = [m]²`.
 
 The series has no constant term, so `ψ⁰` is the zero map here. An Adams operation `ψ⁰` in the
 sense of an augmented λ-ring, the augmentation followed by a section, needs that extra data and is

@@ -166,12 +166,6 @@ theorem eq_lineMonomial_binomial_int {Λ : PreLambdaStructure (MonoidAlgebra ℤ
   rintro _ ⟨m, rfl⟩
   rw [(h m).totalSeries_eq, totalSeries_lineMonomial_of isLine_binomial_one]
 
-/-- The coefficients placed at monomials generate `A[M]` as an additive group. -/
-private theorem addSubgroupClosure_single :
-    AddSubgroup.closure {x : MonoidAlgebra A M | ∃ m a, x = single m a} = ⊤ :=
-  eq_top_iff.2 fun x _ => AddSubmonoid.closure_le.2 (AddSubgroup.subset_closure (k := _))
-    (addSubmonoidClosure_single (R := A) (M := M) ▸ AddSubmonoid.mem_top x)
-
 variable (M) in
 /-- The coefficientwise map `A[M] → B[M]` induced by a morphism of pre-λ structures `A → B` is a
 morphism of line-monomial structures. -/

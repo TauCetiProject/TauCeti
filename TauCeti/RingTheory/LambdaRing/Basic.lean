@@ -301,17 +301,15 @@ variable {Λ} in
 summands: `λᵏ (l₁ + ⋯ + lᵣ) = eₖ(l₁, …, lᵣ)`. -/
 theorem lambda_multiset_sum_of_isLine {s : Multiset R} (hs : ∀ l ∈ s, Λ.IsLine l) (k : ℕ) :
     Λ.lambda k s.sum = s.esymm k := by
-  induction s using Multiset.induction_on generalizing k with
-  | empty =>
-    rcases k with _ | k
-    · simp
-    · simp [Multiset.esymm, Multiset.powersetCard_zero_right]
-  | cons l s ih =>
-    rw [Multiset.forall_mem_cons] at hs
-    rw [Multiset.sum_cons, ← coeff_totalSeries, totalSeries_add, hs.1.totalSeries_eq]
-    rcases k with _ | k
-    · simp
-    · simp [add_mul, mul_assoc, PowerSeries.coeff_succ_X_mul, ih hs.2, Multiset.esymm_cons]
+  -- the total operation of the sum is `∏ (1 + l t)`, the generating function of the `eₖ`
+  have h : Λ.totalSeries s.sum = (s.map fun l => 1 + C l * X).prod := by
+    induction s using Multiset.induction_on with
+    | empty => simp
+    | cons l s ih =>
+      rw [Multiset.forall_mem_cons] at hs
+      rw [Multiset.sum_cons, totalSeries_add, hs.1.totalSeries_eq, ih hs.2, Multiset.map_cons,
+        Multiset.prod_cons]
+  rw [← coeff_totalSeries, h, ← Multiset.mk_esymm_eq_prod_one_add_X, coeff_mk]
 
 /-! ### Uniqueness of induced structures -/
 
