@@ -19,6 +19,7 @@ sum over odd `n`, which is one half of `π ^ 2 / 6`.
 
 ## Main statements
 
+* `TauCeti.hasSum_one_div_add_one_sq`: `∑_{n ≥ 0} 1 / (n + 1) ^ 2 = π ^ 2 / 6`.
 * `TauCeti.summable_norm_neg_one_pow_div_add_one_sq`: the series is absolutely summable.
 * `TauCeti.hasSum_neg_one_pow_div_add_one_sq`: `∑_{n ≥ 0} (-1) ^ n / (n + 1) ^ 2 = π ^ 2 / 12`.
 
@@ -35,17 +36,20 @@ open Real
 
 namespace TauCeti
 
+/-- **Reciprocal squares from one.** `∑_{n ≥ 0} 1 / (n + 1) ^ 2 = π ^ 2 / 6`. This is
+Mathlib's `hasSum_zeta_two` with the index shifted by one. -/
+theorem hasSum_one_div_add_one_sq :
+    HasSum (fun n : ℕ ↦ 1 / ((n : ℝ) + 1) ^ 2) (π ^ 2 / 6) := by
+  simpa using (hasSum_nat_add_iff' 1).2 hasSum_zeta_two
+
 /-- The alternating series `∑_{n ≥ 0} (-1) ^ n / (n + 1) ^ 2` is absolutely summable. -/
 theorem summable_norm_neg_one_pow_div_add_one_sq :
     Summable fun n : ℕ ↦ ‖(-1 : ℝ) ^ n / ((n : ℝ) + 1) ^ 2‖ := by
-  have h := (summable_nat_add_iff 1).2 hasSum_zeta_two.summable
-  simpa [norm_div, norm_pow] using h
+  simpa [norm_div, norm_pow] using hasSum_one_div_add_one_sq.summable
 
 /-- **Alternating reciprocal squares.** `∑_{n ≥ 0} (-1) ^ n / (n + 1) ^ 2 = π ^ 2 / 12`. -/
 theorem hasSum_neg_one_pow_div_add_one_sq :
     HasSum (fun n : ℕ ↦ (-1 : ℝ) ^ n / ((n : ℝ) + 1) ^ 2) (π ^ 2 / 12) := by
-  have hg : HasSum (fun n : ℕ ↦ 1 / ((n : ℝ) + 1) ^ 2) (π ^ 2 / 6) := by
-    simpa using (hasSum_nat_add_iff' 1).2 hasSum_zeta_two
   -- The terms `(1 - (-1) ^ n) / (n + 1) ^ 2` vanish at even `n` and equal `2 / (n + 1) ^ 2`,
   -- that is `1 / (2 (k + 1) ^ 2)`, at odd `n = 2 k + 1`.
   have hodd : HasSum (fun n : ℕ ↦ (1 - (-1 : ℝ) ^ n) / ((n : ℝ) + 1) ^ 2)
@@ -53,13 +57,13 @@ theorem hasSum_neg_one_pow_div_add_one_sq :
     refine HasSum.even_add_odd ?_ ?_
     · convert hasSum_zero with k
       simp [pow_mul]
-    · convert hg.div_const 2 using 1
+    · convert hasSum_one_div_add_one_sq.div_const 2 using 1
       funext k
       push_cast
       rw [pow_succ, pow_mul, neg_one_sq, one_pow]
       field_simp
       ring
-  convert hg.sub hodd using 1
+  convert hasSum_one_div_add_one_sq.sub hodd using 1
   · funext n
     ring
   · ring
