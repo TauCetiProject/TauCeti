@@ -25,8 +25,6 @@ along the chart.
 
 ## Main results
 
-* `OpenPartialHomeomorph.preimage_sub_zero_subset`: the translated chart `x ↦ φ x - φ z` on the
-  source of `φ` vanishes only at `z`, so it is a map of pairs into `(F, F ∖ {0})`.
 * `TauCeti.localHomologyMap_localOrientationEquiv_symm_eq_sign_det_smul`: a map into `F` with an
   isolated zero acts on local homology at a regular zero by the sign of its Jacobian in an oriented
   chart.
@@ -44,19 +42,6 @@ noncomputable section
 open CategoryTheory Module Set Topology
 
 universe w
-
-namespace OpenPartialHomeomorph
-
-variable {N F : Type w} [TopologicalSpace N] [NormedAddCommGroup F]
-
-/-- The chart `φ` on its source, translated so that `φ z` goes to the origin, vanishes only at
-`z`. -/
-theorem preimage_sub_zero_subset (φ : OpenPartialHomeomorph N F) {z : N} (hz : z ∈ φ.source) :
-    (⟨fun x : φ.source ↦ φ x - φ z, φ.continuousOn.domRestrict.sub continuous_const⟩ :
-      C(φ.source, F)) ⁻¹' {0} ⊆ {⟨z, hz⟩} := fun x hx ↦
-  Subtype.ext (φ.injOn x.property hz (sub_eq_zero.1 hx))
-
-end OpenPartialHomeomorph
 
 namespace TauCeti
 
