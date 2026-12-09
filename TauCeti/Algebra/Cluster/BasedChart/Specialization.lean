@@ -42,4 +42,19 @@ theorem specializeFrozen_monomial
     M.specializeFrozen h (QuantumTorus.monomial u Λ' a) = M.monomial (π a) :=
   QuantumTorus.lift_monomial ..
 
+/-- Freezing the added coordinates lands in the evaluation range of the original chart. -/
+theorem specializeFrozen_mem_range
+    {Λ : LinearMap.BilinForm ℤ (I →₀ ℤ)} (M : BasedChart u Λ B)
+    {Λ' : LinearMap.BilinForm ℤ (I ⊕ J →₀ ℤ)} (h : Λ' = Λ.comp π π)
+    (a : QuantumTorus R (I ⊕ J →₀ ℤ) u Λ') :
+    M.specializeFrozen h a ∈ M.eval.range := by
+  let f : QuantumTorus R (I ⊕ J →₀ ℤ) u Λ' →ₐ[R] QuantumTorus R (I →₀ ℤ) u Λ :=
+    QuantumTorus.lift u Λ' (fun b ↦ QuantumTorus.monomial u Λ (π b))
+      (by simp) fun b c ↦ by
+        rw [QuantumTorus.monomial_mul_monomial, h, LinearMap.BilinForm.comp_apply, map_add]
+  refine ⟨f a, ?_⟩
+  have hcomp : M.eval.comp f = M.specializeFrozen h :=
+    QuantumTorus.algHom_ext fun b ↦ by simp [f]
+  exact AlgHom.congr_fun hcomp a
+
 end TauCeti.BasedChart
