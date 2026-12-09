@@ -144,7 +144,9 @@ theorem SobolevSection.compDiffeomorphL_constVAdd_nsmul {F : Type*}
     compDiffeomorphL A A (Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ (n • a)) μ p k =
       compDiffeomorphL A A (Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ a) μ p k ^ n := by
   induction n with
-  | zero => rw [zero_nsmul, Diffeomorph.constVAdd_zero, compDiffeomorphL_refl, pow_zero]; rfl
+  | zero =>
+    rw [zero_nsmul, Diffeomorph.constVAdd_zero, compDiffeomorphL_refl, pow_zero,
+      ContinuousLinearMap.one_def]
   | succ n ih =>
     rw [succ_nsmul, compDiffeomorphL_constVAdd_add, ih, pow_succ, ContinuousLinearMap.mul_def]
 
@@ -315,7 +317,7 @@ translating by `a`. -/
 theorem torusZeroOneTranslateL_nsmul (n : ℕ) (a : ℂ ⧸ Λ) :
     torusZeroOneTranslateL A p k (n • a) = torusZeroOneTranslateL A p k a ^ n := by
   induction n with
-  | zero => rw [zero_nsmul, torusZeroOneTranslateL_zero, pow_zero]; rfl
+  | zero => rw [zero_nsmul, torusZeroOneTranslateL_zero, pow_zero, ContinuousLinearMap.one_def]
   | succ n ih =>
     rw [succ_nsmul, add_comm, torusZeroOneTranslateL_add, ih, pow_succ',
       ContinuousLinearMap.mul_def]

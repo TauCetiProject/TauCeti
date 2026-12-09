@@ -75,8 +75,9 @@ the twists by the other characters have no negative sign
 (`TauCeti.detLineSign_torusCanonicalDetLineOrientation_ne_neg_one_of_eq_map_ker`), and the
 untwisted operator of the cover `ℂ ⧸ 2Λ` of degree four is treated in
 `TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_two_smul`. On covers of odd degree
-the twisted determinant signs at restricted characters are those of the torus,
-`s'(χ|Λ') = s(χ)` (`TauCeti.torusTwistSign_comp_inclusion_of_odd_relIndex`, in
+the twisted determinant signs at restricted characters that are nondegenerate twists of the cover
+are those of the torus, `s'(χ|Λ') = s(χ)`
+(`TauCeti.torusTwistSign_comp_inclusion_of_odd_relIndex`, in
 `TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Cover.OddDegree`), the determinant-level form
 of `TauCeti.finrank_ker_torusCauchyRiemannSobolevL_modEq_of_injective`. The other covers of higher
 degree are not compared here. For double covers the kernels split exactly

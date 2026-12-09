@@ -101,61 +101,14 @@ variable {Λ Λ' : AddSubgroup ℂ} [DiscreteTopology Λ] [DiscreteTopology Λ']
 
 /-! ### Cyclic covers -/
 
-/-- **The pullbacks along a cyclic cover are the fixed vectors of the deck translation.** If the
-fibres of `ℂ ⧸ Λ' → ℂ ⧸ Λ` are the orbits of the translation by `a`, the pulled-back Sobolev
-sections and `(0,1)`-forms are those fixed by the translation by `a`. -/
-private theorem range_pullback_eq_eigenspace_of_cyclic (hΛ : Λ' ≤ Λ) {a : ℂ ⧸ Λ'}
-    (hqa : AddSubgroup.quotientMapOfLE hΛ a = 0)
-    (hfib : ∀ x x', AddSubgroup.quotientMapOfLE hΛ x = AddSubgroup.quotientMapOfLE hΛ x' →
-      ∃ k : ℕ, k • a + x = x') :
-    LinearMap.range (SobolevSection.compLocalDiffeomorphL A' A _
-        (AddSubgroup.isLocalDiffeomorph_quotientMapOfLE Λ' hΛ (I := 𝓘(ℝ, ℂ)) (n := ∞))
-        (AddSubgroup.quotientMapOfLE_surjective hΛ) volume p 1 :
-        SobolevSection A volume p 1 →ₗ[ℝ] SobolevSection A' volume p 1) =
-      eigenspace (SobolevSection.compDiffeomorphL A' A'
-        (Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ a) volume p 1 :
-        Module.End ℝ (SobolevSection A' volume p 1)) 1 ∧
-    LinearMap.range (torusZeroOneCoverL hΛ A A' p 0 :
-        zeroOneSobolevSections A volume p 0 →ₗ[ℝ] zeroOneSobolevSections A' volume p 0) =
-      eigenspace (torusZeroOneTranslateL A' p 0 a :
-        Module.End ℝ (zeroOneSobolevSections A' volume p 0)) 1 := by
-  refine ⟨?_, ?_⟩
-  · -- The deck transformations are the translations by the multiples of `a`.
-    ext w
-    rw [SobolevSection.mem_range_compLocalDiffeomorphL_iff _ _
-      (g := fun k : ℕ ↦ Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ (k • a))
-      (fun k x ↦ by
-        rw [Diffeomorph.constVAdd_apply, vadd_eq_add]
-        induction k generalizing x with
-        | zero => rw [zero_nsmul, zero_add]
-        | succ k ih =>
-          rw [succ_nsmul, add_assoc, ih, AddSubgroup.quotientMapOfLE_add, hqa, zero_add])
-      (fun x x' h ↦ (hfib x x' h).imp fun k hk ↦ by
-        rw [Diffeomorph.constVAdd_apply, vadd_eq_add, hk]),
-      mem_eigenspace_iff, one_smul]
-    simp_rw [SobolevSection.compDiffeomorphL_constVAdd_nsmul]
-    refine ⟨fun h ↦ by simpa using h 1, fun h k ↦ ?_⟩
-    rw [pow_apply_eq_iterate]
-    exact Function.IsFixedPt.iterate h k
-  · ext w
-    rw [mem_range_torusZeroOneCoverL_iff, mem_eigenspace_iff, one_smul,
-      ContinuousLinearMap.coe_coe]
-    refine ⟨fun h ↦ h a hqa, fun h b hb ↦ ?_⟩
-    -- A deck transformation is the translation by a multiple of `a`.
-    obtain ⟨k, rfl⟩ : ∃ k : ℕ, k • a = b := by
-      obtain ⟨k, hk⟩ := hfib 0 b
-        (by rw [hb, ← QuotientAddGroup.mk_zero, AddSubgroup.quotientMapOfLE_apply_mk]; rfl)
-      exact ⟨k, by simpa using hk⟩
-    rw [torusZeroOneTranslateL_nsmul, pow_apply_eq_iterate]
-    exact Function.IsFixedPt.iterate h k
-
 /-- On a cover of a torus by a torus, translation by a deck transformation `a` of order dividing
 `n` is an endomorphism of order dividing `n` of the Sobolev sections and of the `(0,1)`-forms. -/
 private theorem pow_compDiffeomorphL_constVAdd_eq_one {a : ℂ ⧸ Λ'} {n : ℕ} (hna : n • a = 0) :
     SobolevSection.compDiffeomorphL A' A' (Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ a) volume p 1 ^ n = 1 ∧
       torusZeroOneTranslateL A' p 0 a ^ n = 1 := by
   rw [← SobolevSection.compDiffeomorphL_constVAdd_nsmul, ← torusZeroOneTranslateL_nsmul, hna,
-    Diffeomorph.constVAdd_zero, SobolevSection.compDiffeomorphL_refl, torusZeroOneTranslateL_zero]
+    Diffeomorph.constVAdd_zero, SobolevSection.compDiffeomorphL_refl, torusZeroOneTranslateL_zero,
+    ← ContinuousLinearMap.one_def]
   exact ⟨rfl, rfl⟩
 
 omit [Fact (1 ≤ p)] in
@@ -342,8 +295,8 @@ coefficients `ν'`, `μ'` on `ℂ ⧸ Λ'` be pulled back from `ν`, `μ` on `�
 `∂bar + ν' + μ' conj` on the cover is bijective, its determinant sign is that of
 `∂bar + ν + μ conj` on `ℂ ⧸ Λ`. Read from `∂bar`, the sign on the cover is that of its restriction
 to the vectors fixed by the deck translation
-(`TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_of_pow_eq_one`), which the
-pullbacks identify with the operator on `ℂ ⧸ Λ`. -/
+(`TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_restrictEigenspace_one`),
+which the pullbacks identify with the operator on `ℂ ⧸ Λ`. -/
 private theorem detLineSign_torusCanonicalDetLineOrientation_eq_of_cyclic
     [IsZLattice ℝ Λ.toIntSubmodule] [IsZLattice ℝ Λ'.toIntSubmodule] (hΛ : Λ' ≤ Λ)
     {a : ℂ ⧸ Λ'} (hqa : AddSubgroup.quotientMapOfLE hΛ a = 0)
@@ -371,7 +324,10 @@ private theorem detLineSign_torusCanonicalDetLineOrientation_eq_of_cyclic
     fun _ ↦ SobolevSection.compDiffeomorphL_almostComplexStructure _
   have hJF := torusZeroOneTranslateL_almostComplexStructure (A := A') (p := p) (k := 0) a
   -- The vectors fixed by the deck translation are the pullbacks from `ℂ ⧸ Λ`.
-  obtain ⟨hE, hF⟩ := range_pullback_eq_eigenspace_of_cyclic (p := p) A A' hΛ hqa hfib
+  have hE := SobolevSection.range_compLocalDiffeomorphL_quotientMapOfLE_eq_eigenspace_of_cyclic
+    (p := p) (k := 1) (A := A) (A' := A') hqa hfib
+  have hF := range_torusZeroOneCoverL_eq_eigenspace_of_cyclic (p := p) (k := 0) (A := A) (A' := A')
+    hqa hfib
   rw [← eigenspace_aeval_cyclicReflectionPoly_one_eq_eigenspace hn.pos.ne' hσE] at hE
   rw [← eigenspace_aeval_cyclicReflectionPoly_one_eq_eigenspace hn.pos.ne' hσF] at hF
   -- The cyclic reflections `τ = 2 e(σ) - 1`, and the complex structures `K = f(σ)` on their
@@ -400,28 +356,6 @@ private theorem detLineSign_torusCanonicalDetLineOrientation_eq_of_cyclic
     (detLineSign_restrictEigenspace_one_eq_detLineSign A A' hν hμ hν' hμ' hΛ hτE hτF hJτE hJτF hAτ
       hBτ hE hF hqν hqμ hp hp_top)
 
-omit [DiscreteTopology Λ] [DiscreteTopology Λ'] in
-/-- **The fibres of a cyclic cover.** If `Λ` is generated by `Λ' ⊆ Λ` and `v`, with `N • v ∈ Λ'`
-for some `N ≠ 0`, the fibres of `ℂ ⧸ Λ' → ℂ ⧸ Λ` are the orbits of the translation by the class of
-`v`. -/
-private theorem exists_nsmul_add_eq_of_quotientMapOfLE_eq (hΛ : Λ' ≤ Λ) {v : ℂ}
-    (hgen : ∀ g ∈ Λ, ∃ j : ℤ, g - j • v ∈ Λ') {N : ℕ} (hN : N ≠ 0) (hNv : N • v ∈ Λ')
-    {x x' : ℂ ⧸ Λ'} (h : AddSubgroup.quotientMapOfLE hΛ x = AddSubgroup.quotientMapOfLE hΛ x') :
-    ∃ k : ℕ, k • ((v : ℂ) : ℂ ⧸ Λ') + x = x' := by
-  obtain ⟨g, rfl⟩ := AddSubgroup.exists_add_eq_of_quotientMapOfLE_eq hΛ h
-  obtain ⟨j, hj⟩ := hgen g g.property
-  -- The class of `g` is `j • [v]`, and `N • [v] = 0`, so it is `(j % N) • [v]`.
-  have hg : ((g : ℂ) : ℂ ⧸ Λ') = j • ((v : ℂ) : ℂ ⧸ Λ') := by
-    rw [← QuotientAddGroup.mk_zsmul, QuotientAddGroup.eq_iff_sub_mem]
-    exact hj
-  have hNa : (N : ℤ) • ((v : ℂ) : ℂ ⧸ Λ') = 0 := by
-    rw [natCast_zsmul, ← QuotientAddGroup.mk_nsmul, QuotientAddGroup.eq_zero_iff]
-    exact hNv
-  refine ⟨(j % N).toNat, ?_⟩
-  rw [hg, add_comm, ← natCast_zsmul, Int.toNat_of_nonneg (Int.emod_nonneg _ (by exact_mod_cast hN))]
-  conv_rhs => rw [← Int.emod_add_mul_ediv j N, add_zsmul, mul_comm, mul_zsmul, hNa, zsmul_zero,
-    add_zero]
-
 include hν hμ in
 /-- **The determinant sign on an odd cyclic cover, from the lattices.** If `Λ` is generated by
 `Λ' ⊆ Λ` and a vector `v`, with `N • v ∈ Λ'` for an odd `N`, the cover `ℂ ⧸ Λ' → ℂ ⧸ Λ` is cyclic,
@@ -437,7 +371,7 @@ private theorem detLineSign_torusCanonicalDetLineOrientation_eq_of_odd_nsmul_mem
   detLineSign_torusCanonicalDetLineOrientation_eq_of_cyclic A A' hν hμ hν' hμ' hΛ
     (a := ((v : ℂ) : ℂ ⧸ Λ'))
     (by rw [AddSubgroup.quotientMapOfLE_apply_mk, QuotientAddGroup.eq_zero_iff]; exact hv)
-    (fun _ _ h ↦ exists_nsmul_add_eq_of_quotientMapOfLE_eq hΛ hgen hN.pos.ne' hNv h) hN
+    (fun _ _ h ↦ AddSubgroup.exists_nsmul_add_eq_of_quotientMapOfLE_eq hΛ hgen hN.pos.ne' hNv h) hN
     (by rw [← QuotientAddGroup.mk_nsmul, QuotientAddGroup.eq_zero_iff]; exact hNv) hν'_eq hμ'_eq hp
     hp_top hb
 
@@ -446,13 +380,7 @@ include hν hμ in
 full lattice, so that `ℂ ⧸ Λ'` is a cover of the torus `ℂ ⧸ Λ` of odd degree, and let the
 coefficients `ν'`, `μ'` on `ℂ ⧸ Λ'` be pulled back from `ν`, `μ` on `ℂ ⧸ Λ`. For `1 < p < ∞`, if the
 realization of `∂bar + ν' + μ' conj` on the cover is bijective, its determinant sign is that of
-`∂bar + ν + μ conj` on `ℂ ⧸ Λ`.
-
-With a basis `ω₁, ω₂` of `Λ` the cover factors through `ℂ ⧸ (Λ' + ℤ ω₁)` into two cyclic covers of
-odd degree. On each, the deck translation has odd order, and the sign is that of the deck-invariant
-part (`TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_of_pow_eq_one`): the
-complement of the pulled-back sections carries the complex structure `f(σ)` of
-`TauCeti.cyclicComplexStructurePoly`, on which `∂bar` and the operator are bijective. -/
+`∂bar + ν + μ conj` on `ℂ ⧸ Λ`. -/
 theorem detLineSign_torusCanonicalDetLineOrientation_of_odd_relIndex
     [IsZLattice ℝ Λ.toIntSubmodule] (hΛ : Λ' ≤ Λ) (hodd : Odd (Λ'.relIndex Λ))
     (hν'_eq : ∀ z : ℂ, ν' z = ν z) (hμ'_eq : ∀ z : ℂ, μ' z = μ z) (hp : 1 < p) (hp_top : p ≠ ⊤)
@@ -518,10 +446,7 @@ the torus at `χ` (`TauCeti.torusTwistSign`):
 
 On a cover of odd degree every sign character of `Λ'` is the restriction of exactly one sign
 character of `Λ`, and this is the sign that `TauCeti.coverTwistSign` prescribes to it
-(`TauCeti.coverTwistSign_domRestrict_of_odd_index`). In the phase frame of the chosen lift of `χ`,
-the twisted operator of the cover is pulled back from the twisted operator of the torus, and the
-untwisted comparison applies
-(`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_odd_relIndex`). -/
+(`TauCeti.coverTwistSign_domRestrict_of_odd_index`). -/
 theorem torusTwistSign_comp_inclusion_of_odd_relIndex [IsZLattice ℝ Λ.toIntSubmodule]
     [IsZLattice ℝ Λ'.toIntSubmodule] (hΛ : Λ' ≤ Λ) (hodd : Odd (Λ'.relIndex Λ))
     (hν'_eq : ∀ z : ℂ, ν' z = ν z) (hμ'_eq : ∀ z : ℂ, μ' z = μ z) (hp : 1 < p) (hp_top : p ≠ ⊤)
