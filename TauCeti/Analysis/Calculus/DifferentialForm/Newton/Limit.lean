@@ -35,7 +35,7 @@ have mass tending to zero uniformly, their Newton variances `∫ |P_z|² dμ_z�
 on compact sets, and the fibre integral `Δ_n(z) = ∫ ‖T n (z, w) - L_n(z, w)^* T n (z, w)‖ dw` of
 twice their part anti-invariant under `L_n` tends to zero in `Lᵖ` on compact sets, for some
 `p > 2`. Suppose finally that `ν_n` and `μ_n` are continuous, uniformly bounded, and converge
-locally uniformly to continuous `ν₀` and `μ₀`. Then:
+locally uniformly to `ν₀` and `μ₀`. Then:
 
 * the remainder `\bar∂ b_j + j ν_n b_j + μ_n ∑_{V ∈ R_z} \bar V e_{j-1}(R_z ∖ V)` of the equation
   of the Newton coefficients, `R_z` the roots of `P_z`, tends to zero in `Lᵖ` on every compact set
@@ -95,7 +95,7 @@ variable {K : Set ℂ} {R : ℝ}
 
 section Form
 
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   {T : V × ℂ → (V × ℂ) [⋀^Fin 2]→L[ℝ] ℝ}
 
 /-- **Smoothness of the Newton coefficients of the slices.** If `T` is `Cⁿ` and vanishes outside
@@ -263,8 +263,8 @@ private theorem exists_strictMono_hasWeakConjWirtingerDerivOn_newtonCoeff_sliceM
     (hL₂ : ∀ n z w v, L n (z, w) (0, v) = (0, I * v)) (hνc : ∀ n, ContinuousOn (ν n) U)
     (hμc : ∀ n, ContinuousOn (μ n) U) (hνΛ : ∀ n, ∀ z ∈ U, ‖ν n z‖ ≤ Λ)
     (hμΛ : ∀ n, ∀ z ∈ U, ‖μ n z‖ ≤ Λ) (hν : TendstoLocallyUniformlyOn ν ν₀ atTop U)
-    (hν₀ : ContinuousOn ν₀ U) (hμ : TendstoLocallyUniformlyOn μ μ₀ atTop U)
-    (hμ₀ : ContinuousOn μ₀ U) (hm : ∀ n, ∀ z ∈ U, ∫ w, T n (z, w) ![(0, 1), (0, I)] = m)
+    (hμ : TendstoLocallyUniformlyOn μ μ₀ atTop U)
+    (hm : ∀ n, ∀ z ∈ U, ∫ w, T n (z, w) ![(0, 1), (0, I)] = m)
     (hneg : ∀ δ > 0, ∀ᶠ n in atTop, ∀ z ∈ U, ∫ w, max (-T n (z, w) ![(0, 1), (0, I)]) 0 ≤ δ)
     (hneg₁ : ∀ n, ∀ z ∈ U, ∫ w, max (-T n (z, w) ![(0, 1), (0, I)]) 0 ≤ 1)
     (hvar : ∀ S ⊆ U, IsCompact S → ∀ δ > 0, ∀ᶠ n in atTop, ∀ z ∈ S,
@@ -313,7 +313,8 @@ private theorem exists_strictMono_hasWeakConjWirtingerDerivOn_newtonCoeff_sliceM
     (fun n j hj z _ ↦ (esymm_roots_newtonPolynomial _ (Finset.mem_Icc.1 hj).2).symm)
     (fun n z hz w hw ↦ (norm_le_of_mem_roots_newtonPolynomial_sliceMoment hK hKR hR
       (hTc n).continuous (hT n) (hm n z hz) (hneg₁ n z hz) hw).trans (Real.le_coe_toNNReal _))
-    hνΛ hμΛ hν hν₀ hμ hμ₀ (fun S hSU hS ↦ ?_) fun S hSU hS j hj ↦ ?_
+    hνΛ hμΛ hν (hν.continuousOn (Frequently.of_forall hνc)) hμ
+    (hμ.continuousOn (Frequently.of_forall hμc)) (fun S hSU hS ↦ ?_) fun S hSU hS j hj ↦ ?_
   · -- The remainders are bounded on `S`, so finite in `Lᵖ(S)`, and their sum over `j` tends to
     -- zero; so they are uniformly bounded in `Lᵖ(S)`.
     have hsum := tendsto_finsetSum (Icc 1 m) (hrem S hSU hS)
@@ -335,7 +336,7 @@ two-forms on `ℂ × ℂ` vanishing outside `ℂ × K`, for a compact set `K` of
 `R ≥ 0`, closed over an open set `U` of the base, over which their slices have flux `m`. Let
 `L n (z, w)` be the complex structures whose holomorphic graphs solve
 `\bar∂ + ν n W + μ n \bar W`, with `ν n` and `μ n` continuous on `U`, bounded there by `Λ` and
-converging locally uniformly on `U` to continuous `ν₀` and `μ₀`. Suppose that the negative parts
+converging locally uniformly on `U` to `ν₀` and `μ₀`. Suppose that the negative parts
 of the slices over `U` have mass tending to zero uniformly, that their Newton variances tend to zero
 uniformly on compact subsets of `U`, and that the fibre integral
 `Δ_n(z) = ∫ ‖T n (z, w) - L n (z, w)^* T n (z, w)‖ dw` tends to zero in `Lᵖ` on compact subsets of
@@ -359,8 +360,8 @@ theorem exists_strictMono_hasWeakConjWirtingerDerivOn_newtonCoeff_sliceMoment {p
     (hL₂ : ∀ n z w v, L n (z, w) (0, v) = (0, I * v)) (hνc : ∀ n, ContinuousOn (ν n) U)
     (hμc : ∀ n, ContinuousOn (μ n) U) (hνΛ : ∀ n, ∀ z ∈ U, ‖ν n z‖ ≤ Λ)
     (hμΛ : ∀ n, ∀ z ∈ U, ‖μ n z‖ ≤ Λ) (hν : TendstoLocallyUniformlyOn ν ν₀ atTop U)
-    (hν₀ : ContinuousOn ν₀ U) (hμ : TendstoLocallyUniformlyOn μ μ₀ atTop U)
-    (hμ₀ : ContinuousOn μ₀ U) (hm : ∀ n, ∀ z ∈ U, ∫ w, T n (z, w) ![(0, 1), (0, I)] = m)
+    (hμ : TendstoLocallyUniformlyOn μ μ₀ atTop U)
+    (hm : ∀ n, ∀ z ∈ U, ∫ w, T n (z, w) ![(0, 1), (0, I)] = m)
     (hneg : ∀ δ > 0, ∀ᶠ n in atTop, ∀ z ∈ U, ∫ w, max (-T n (z, w) ![(0, 1), (0, I)]) 0 ≤ δ)
     (hvar : ∀ S ⊆ U, IsCompact S → ∀ δ > 0, ∀ᶠ n in atTop, ∀ z ∈ S,
       ∫ w, max (T n (z, w) ![(0, 1), (0, I)]) 0 *
@@ -385,7 +386,7 @@ theorem exists_strictMono_hasWeakConjWirtingerDerivOn_newtonCoeff_sliceMoment {p
       hR (T := fun n ↦ T (n + N)) (L := fun n ↦ L (n + N)) (ν := fun n ↦ ν (n + N))
       (μ := fun n ↦ μ (n + N)) (fun n ↦ hTc _) (fun n ↦ hT _) (fun n ↦ hdT _) (fun n ↦ hL₁ _)
       (fun n ↦ hL₂ _) (fun n ↦ hνc _) (fun n ↦ hμc _) (fun n ↦ hνΛ _) (fun n ↦ hμΛ _)
-      (hν.comp_tendsto hN') hν₀ (hμ.comp_tendsto hN') hμ₀ (fun n ↦ hm _)
+      (hν.comp_tendsto hN') (hμ.comp_tendsto hN') (fun n ↦ hm _)
       (fun δ hδ ↦ hN'.eventually (hneg δ hδ)) (fun n ↦ hN _ (Nat.le_add_left N n))
       (fun S hSU hS δ hδ ↦ hN'.eventually (hvar S hSU hS δ hδ))
       fun S hSU hS ↦ (hΔ S hSU hS).comp hN'
