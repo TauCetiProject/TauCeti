@@ -693,25 +693,7 @@ are isomorphisms and whose loose components are invertible cells. -/
   app a := inv (τ.app a)
   naturality _ _ f := (NatTrans.naturality_inv τ.toNatTrans f).symm
   appLoose m := invCell (τ.appLoose m)
-  naturality_cell {a b c d m n f g} α := by
-    let φ : (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨c, d, n⟩ := ⟨f, g, α⟩
-    have : ∀ X : LooseArrow D, IsIso (τ.toLooseArrowNatTrans.app X) := fun X =>
-      @LooseArrow.isIso_of_isIsoCell _ _ _ _ _ (τ.toLooseArrowNatTrans.app X)
-        (inferInstanceAs (IsIso (τ.app X.src))) (inferInstanceAs (IsIso (τ.app X.tgt)))
-        (inferInstanceAs (IsIsoCell (τ.appLoose X.loose)))
-    have h := congrArg
-      (Cell.cast ·
-        (congrArg (· ≫ (F.mapLooseArrow.map φ).left)
-          (LooseArrow.inv_left (τ.toLooseArrowNatTrans.app ⟨a, b, m⟩)))
-        (congrArg (· ≫ (F.mapLooseArrow.map φ).right)
-          (LooseArrow.inv_right (τ.toLooseArrowNatTrans.app ⟨a, b, m⟩))))
-      (LooseArrow.cell_cast_eq_of_eq (NatTrans.naturality_inv τ.toLooseArrowNatTrans φ).symm)
-    rw [Cell.cast_cast, LooseArrow.comp_cell, LooseArrow.comp_cell,
-      PseudoDoubleCategory.cast_vcomp, PseudoDoubleCategory.cast_vcomp,
-      ← PseudoDoubleCategory.vcomp_cast_right _ _ (LooseArrow.inv_left _) (LooseArrow.inv_right _),
-      ← PseudoDoubleCategory.vcomp_cast_left _ _ (LooseArrow.inv_left _) (LooseArrow.inv_right _),
-      LooseArrow.inv_cell_cast, LooseArrow.inv_cell_cast] at h
-    exact h
+  naturality_cell α := vcomp_invCell_eq_invCell_vcomp_iff.mpr (τ.naturality_cell α)
 
 @[simp]
 theorem invOfIsIsoAppOfIsIsoCell_app {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G)

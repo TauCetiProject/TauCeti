@@ -574,6 +574,36 @@ theorem invCell_invCell {a b c d : D} {m : Loose a b} {n : Loose c d}
   refine invCell_eq_of_vcomp_eq_id (invCell α) _ ?_
   simp
 
+/-- Move two invertible cells across a commuting square of cells: for invertible cells `φ` and `ψ`,
+`vcomp β (invCell ψ) hf₁' hg₁' = vcomp (invCell φ) α hf₂' hg₂'` holds iff
+`vcomp α ψ hf₁ hg₁ = vcomp φ β hf₂ hg₂`. -/
+theorem vcomp_invCell_eq_invCell_vcomp_iff {a b c d a' b' c' d' : D}
+    {m : Loose a b} {n : Loose c d} {m' : Loose a' b'} {n' : Loose c' d'}
+    {f : a ⟶ c} {g : b ⟶ d} {f' : a' ⟶ c'} {g' : b' ⟶ d'}
+    {p₁ : a ⟶ a'} {p₂ : b ⟶ b'} {q₁ : c ⟶ c'} {q₂ : d ⟶ d'}
+    {u₁ : a ⟶ c'} {u₂ : b ⟶ d'} {v₁ : a' ⟶ c} {v₂ : b' ⟶ d}
+    [IsIso p₁] [IsIso p₂] [IsIso q₁] [IsIso q₂]
+    {α : Cell m n f g} {β : Cell m' n' f' g'}
+    {φ : Cell m m' p₁ p₂} {ψ : Cell n n' q₁ q₂}
+    [IsIsoCell φ] [IsIsoCell ψ]
+    {hf₁ : f ≫ q₁ = u₁} {hg₁ : g ≫ q₂ = u₂}
+    {hf₂ : p₁ ≫ f' = u₁} {hg₂ : p₂ ≫ g' = u₂}
+    {hf₁' : f' ≫ inv q₁ = v₁} {hg₁' : g' ≫ inv q₂ = v₂}
+    {hf₂' : inv p₁ ≫ f = v₁} {hg₂' : inv p₂ ≫ g = v₂} :
+    vcomp β (invCell ψ) hf₁' hg₁' = vcomp (invCell φ) α hf₂' hg₂' ↔
+      vcomp α ψ hf₁ hg₁ = vcomp φ β hf₂ hg₂ := by
+  have hpf : p₁ ≫ v₁ = f := by rw [← hf₂', IsIso.hom_inv_id_assoc]
+  have hpg : p₂ ≫ v₂ = g := by rw [← hg₂', IsIso.hom_inv_id_assoc]
+  have hu₁ : u₁ ≫ inv q₁ = f := by rw [← hf₁, Category.assoc, IsIso.hom_inv_id, Category.comp_id]
+  have hu₂ : u₂ ≫ inv q₂ = g := by rw [← hg₁, Category.assoc, IsIso.hom_inv_id, Category.comp_id]
+  have h₁ := CellIso.inv_vcomp_eq_iff (IsIsoCell.toCellIso φ)
+    (vcomp β (invCell ψ) hf₁' hg₁') α hpf hpg hf₂' hg₂'
+  have h₂ := CellIso.eq_vcomp_inv_iff (vcomp φ β hf₂ hg₂) α
+    (IsIsoCell.toCellIso ψ) hf₁ hg₁ hu₁ hu₂
+  simp only [IsIsoCell.toCellIso_hom, IsIsoCell.toCellIso_inv] at h₁ h₂
+  rw [eq_comm, h₁,
+    ← PseudoDoubleCategory.vcomp_assoc φ β (invCell ψ) hf₂ hg₂ hf₁' hg₁' hu₁ hu₂ hpf hpg, h₂]
+
 /-! ### Inverse naturality and unit-cell identities -/
 
 namespace PseudoDoubleCategory
