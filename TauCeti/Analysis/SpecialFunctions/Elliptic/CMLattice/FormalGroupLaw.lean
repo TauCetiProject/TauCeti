@@ -52,7 +52,7 @@ expansions `y = z + O(z²)` and `x = z² + O(z³)` hold for every normalized par
   `New.CMLattice.derivative_mem_integralSeriesRing` in
   `grh/src/Lib/CM/FormalGroup/IntegralParameter.lean` of https://github.com/lsernau/grh-lean at
   `72fead1`, and the expansion of `x` follows `New.CMLattice.coeff_two_taylorVia_translatedX` in
-  `grh/src/Lib/CM/Integrality/LogTheta.lean` there.
+  `grh/src/Lib/CM/Integrality/LogTheta.lean` there (Apache 2.0).
 * J. H. Silverman, *The Arithmetic of Elliptic Curves*, IV.1 and IV.2.
 -/
 
@@ -102,7 +102,9 @@ theorem IsCMLattice.subst_add_mem_substSubring_unitClosedBall (hd : d % 8 = 7)
   h.isNormalizedPointed.subst_add_mem_substSubring_taylorSeries_translatedY ι
     (Subring.mem_unitClosedBall.2 (h.norm_map_le_one hd hsq ι))
 
-/-- **The coordinate `x` is a series in `y` over a subring containing `ι a₁`.** -/
+/-- **The coordinate `x` is a series in `y` over a subring containing `ι a₁`.** For a normalised
+pointed lattice, the Taylor series at `0` of `L.translatedX t`, with coefficients mapped by `ι`,
+is a series in the mapped Taylor series of `L.translatedY t a₁` with coefficients in `𝒪`. -/
 theorem IsNormalizedPointed.taylorSeries_translatedX_mem_substSubring
     (h : L.IsNormalizedPointed t a₁) {R : Type*} [CommRing R] (ι : ℂ →+* R) {𝒪 : Subring R}
     (ha : ι a₁ ∈ 𝒪) :
@@ -111,7 +113,9 @@ theorem IsNormalizedPointed.taylorSeries_translatedX_mem_substSubring
         (h.isNormalizedCubicParametrization_taylorSeries.map ι).constantCoeff_y :=
   (h.isNormalizedCubicParametrization_taylorSeries.map ι).mem_substSubring ha
 
-/-- **`d/dz` preserves the series in `y` over a subring containing `ι a₁`.** -/
+/-- **`d/dz` preserves the series in `y` over a subring containing `ι a₁`.** For a normalised
+pointed lattice, the derivative of a series in the mapped Taylor series of `L.translatedY t a₁`
+with coefficients in `𝒪` is again such a series. -/
 theorem IsNormalizedPointed.derivative_mem_substSubring_taylorSeries_translatedY
     (h : L.IsNormalizedPointed t a₁) {R : Type*} [CommRing R] (ι : ℂ →+* R) {𝒪 : Subring R}
     (ha : ι a₁ ∈ 𝒪) {f : PowerSeries R}
