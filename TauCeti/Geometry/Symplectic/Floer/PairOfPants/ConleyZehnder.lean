@@ -34,8 +34,8 @@ namespace `TauCeti.SymplecticForm`), for the Conley–Zehnder indices
 `TauCeti.SymplecticForm.orbitConleyZehnderIndex` of the end orbits. On the output end the end
 Hamiltonian `H'_∞(t, y) = -H_∞(-t, y)` is reversed, and
 `TauCeti.SymplecticForm.orbitConleyZehnderIndex_positiveEndHamiltonian` reads the index of its
-orbit as minus that of the orbit `t ↦ y_∞(-t)` of `H_∞`. Before this file the index was known only
-for the quadratic model ends (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Index`).
+orbit as minus that of the orbit `t ↦ y_∞(-t)` of `H_∞`. The quadratic model ends are treated in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Index`.
 
 **Changing one end.** The core step changes the Hamiltonian at one end `q` from `G_q` to `H_q`
 (`TauCeti.SymplecticForm.exists_isFredholm_and_index_floerConformalSobolevOperator_update_eq`).
