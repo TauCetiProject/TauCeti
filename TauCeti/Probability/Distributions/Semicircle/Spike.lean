@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Semicircle.ResolventTransform
+import TauCeti.Algebra.QuadraticDiscriminant.Sqrt
 
 /-!
 # The secular equation of a spike outside the semicircle support
@@ -99,7 +100,7 @@ theorem one_add_mul_resolventTransform_semicircleReal_eq_zero_iff (hx : a + 2 * 
     (notMem_support_semicircleReal_of_lt hx)
   have hD := two_mul_mul_resolventTransform_semicircleReal_add_eq_sqrt hx
   have hDpos : 0 < √((x - a) ^ 2 - 4 * v) :=
-    Real.sqrt_pos.2 (by simpa [discrim] using discrim_pos_of_add_two_mul_sqrt_lt hx)
+    Real.sqrt_pos.2 (sub_sq_sub_four_mul_pos_of_add_two_mul_sqrt_lt hx)
   have hm := resolventTransform_semicircleReal_neg hx
   constructor
   · intro h
