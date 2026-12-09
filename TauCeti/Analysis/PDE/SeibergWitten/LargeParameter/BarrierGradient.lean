@@ -220,10 +220,9 @@ theorem im_inner_covariantDeriv_sqrt_smul_add_le_of_flatDirac_eq_zero (hr : 0 �
   have hθv := norm_covariantDBar_apply_sq_le_of_flatDirac_eq_zero hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁
     hα hβ hD' v
   -- `J` is an isometry, and the operator norm of `∇β` is at most `|∇β|`.
-  have hJv : ‖J v‖ = ‖v‖ := by
-    have h := AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃ v v
-    rw [real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq] at h
-    exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 h
+  have hJv : ‖J v‖ = ‖v‖ :=
+    AlmostComplexStructure.norm_apply
+      (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃) v
   have hop : ‖covariantDeriv b β x‖ ^ 2 ≤ S :=
     ContinuousLinearMap.opNorm_sq_le_sum_norm_apply_sq_orthonormalBasis _ e
   have hββ : (⟪covariantDeriv b β x (J v), covariantDeriv b β x v⟫_ℂ).im ≤ S * ‖v‖ ^ 2 := by
