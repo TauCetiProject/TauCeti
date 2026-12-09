@@ -56,8 +56,8 @@ theorem norm_sub_apply_le_of_add_apply_eq {𝕜 𝕜₂ X Y : Type*} [Nontrivial
 /-- The normwise backward error (Rigal and Gaches): the least `ε ≥ 0` for which perturbations
 `ΔA` and `Δb` with `‖ΔA‖ ≤ ε α` and `‖Δb‖ ≤ ε β` make `y` an exact solution of
 `(A + ΔA) y = b + Δb` is `‖b - A y‖ / (α ‖y‖ + β)`, read as `0` when `α ‖y‖ + β = 0`. -/
-theorem isLeast_normwise_backwardError {𝕜 X Y : Type*} [RCLike 𝕜] [NormedAddCommGroup X]
-    [NormedSpace 𝕜 X] [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] (A : X →L[𝕜] Y) (y : X) (b : Y)
+theorem isLeast_normwise_backwardError {𝕜 X Y : Type*} [RCLike 𝕜] [SeminormedAddCommGroup X]
+    [NormedSpace 𝕜 X] [SeminormedAddCommGroup Y] [NormedSpace 𝕜 Y] (A : X →L[𝕜] Y) (y : X) (b : Y)
     {α β : ℝ} (hα : 0 ≤ α) (hβ : 0 ≤ β) (hzero : α * ‖y‖ + β = 0 → A y = b) :
     IsLeast {ε : ℝ | 0 ≤ ε ∧ ∃ (ΔA : X →L[𝕜] Y) (Δb : Y), ‖ΔA‖ ≤ ε * α ∧ ‖Δb‖ ≤ ε * β ∧
       (A + ΔA) y = b + Δb} (‖b - A y‖ / (α * ‖y‖ + β)) := by
@@ -78,7 +78,7 @@ theorem isLeast_normwise_backwardError {𝕜 X Y : Type*} [RCLike 𝕜] [NormedA
       ?_, ?_, ?_⟩
     · rw [norm_smulRight_apply, norm_smul, RCLike.norm_ofReal, abs_of_nonneg (div_nonneg hα hD0)]
       calc ‖g‖ * (α / D * ‖b - A y‖) ≤ 1 * (α / D * ‖b - A y‖) := by gcongr
-        _ =‖b - A y‖ / D * α := by ring
+        _ = ‖b - A y‖ / D * α := by ring
     · rw [norm_neg, norm_smul, RCLike.norm_ofReal, abs_of_nonneg (div_nonneg hβ hD0)]
       exact le_of_eq (by ring)
     · rw [add_apply, smulRight_apply, hgy, smul_smul, hc', sub_smul, one_smul]
@@ -88,7 +88,8 @@ theorem isLeast_normwise_backwardError {𝕜 X Y : Type*} [RCLike 𝕜] [NormedA
     · rw [← h0, div_zero]
       exact hε
     rw [div_le_iff₀ hpos]
-    have := norm_sub_apply_le_of_add_apply_eq h
-    nlinarith [mul_le_mul_of_nonneg_right hΔA (norm_nonneg y)]
+    calc ‖b - A y‖ ≤ ‖ΔA‖ * ‖y‖ + ‖Δb‖ := norm_sub_apply_le_of_add_apply_eq h
+      _ ≤ ε * α * ‖y‖ + ε * β := by gcongr
+      _ = ε * (α * ‖y‖ + β) := by ring
 
 end ContinuousLinearMap
