@@ -227,8 +227,8 @@ theorem timeReverseLIE_apply (f : ParabolicCkHolderSpace k α E F hab)
     (p : slab (E := E) a' b') : timeReverseLIE T ha hb f p = f (slabTimeReverse T ha hb p) := by
   rw [timeReverseLIE_eq_reverse, reverse_apply]
 
-/-- On a Hölder map with the values of `u`, composition with `R` has the values of the time
-reversal of `u`. -/
+/-- If a Hölder map `f'` has the values of `f`, then its composition with `R` has the values of
+`timeReverseLIE T ha hb f`. -/
 theorem coe_compLipschitzL_slabTimeReverse_eq_timeReverseLIE
     {f : ParabolicCkHolderSpace k α E F hab} {f' : HolderSpace α (slab (E := E) a b) F}
     (h : ⇑f' = ⇑f) :
