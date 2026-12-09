@@ -45,6 +45,20 @@ polynomial in that generator, weighted by the norm of the power. -/
 theorem halfPairing_generator_pow_aeval (i : I) (n : ℕ) (p : Polynomial R) :
     halfPairing χ hχ (halfGenerator χ hχ i ^ n) (aeval (halfGenerator χ hχ i) p) =
       freePairing χ (ι R i ^ n) (ι R i ^ n) * p.coeff n := by
+  have pairing_eq_zero {m n : ℕ} (h : m ≠ n) :
+      freePairing χ (ι R i ^ n) (ι R i ^ m) = 0 := by
+    -- Skew deletion lowers the power on the right in step with the power on the left.
+    induction n generalizing m with
+    | zero =>
+      cases m with
+      | zero => exact (h rfl).elim
+      | succ m => simp [map_pow]
+    | succ n ih =>
+      cases m with
+      | zero => simp [map_pow]
+      | succ m =>
+        rw [pow_succ', freePairing_ι_mul_left, freeRemove_ι_pow_succ]
+        simp [ih (fun e => h (congrArg Nat.succ e))]
   induction p using Polynomial.induction_on' with
   | add p r hp hr => simp [hp, hr, mul_add]
   | monomial m a =>
@@ -54,19 +68,7 @@ theorem halfPairing_generator_pow_aeval (i : I) (n : ℕ) (p : Polynomial R) :
       halfPairing_halfMk, coeff_monomial_apply]
     rcases eq_or_ne m n with rfl | h
     · simp [mul_comm]
-    · -- Skew deletion lowers the power on the right in step with the power on the left.
-      suffices hzero : freePairing χ (ι R i ^ n) (ι R i ^ m) = 0 by simp [h, hzero]
-      induction n generalizing m with
-      | zero =>
-        cases m with
-        | zero => exact (h rfl).elim
-        | succ m => simp [map_pow]
-      | succ n ih =>
-        cases m with
-        | zero => simp [map_pow]
-        | succ m =>
-          rw [pow_succ', freePairing_ι_mul_left, freeRemove_ι_pow_succ]
-          simp [ih m (fun e => h (congrArg Nat.succ e))]
+    · simp [h, pairing_eq_zero h]
 
 variable [IsDomain R]
 
@@ -111,6 +113,39 @@ theorem halfIdeal_eq_bot_of_subsingleton [Subsingleton I]
 
 end Pairing
 
+section Polynomial
+
+variable {R I : Type*} [CommRing R] [DecidableEq I] [Subsingleton I] (χ : I → I → R)
+variable (hχ : ∀ i j, χ i j = χ j i)
+
+/-- In rank one with zero radical, the polynomial algebra identifies with Lusztig's half algebra,
+with `X` mapped to the simple generator. -/
+def polynomialEquivHalf (h : halfIdeal χ hχ = ⊥) (i : I) : Polynomial R ≃ₐ[R] Half χ hχ := by
+  let f : Polynomial R →ₐ[R] Half χ hχ := aeval (halfGenerator χ hχ i)
+  let g := halfLift χ hχ (FreeAlgebra.lift R (fun _ => (Polynomial.X : Polynomial R))) (by
+    intro x hx
+    rw [← mem_halfIdeal χ hχ, h, Ideal.mem_bot] at hx
+    simp [hx])
+  exact AlgEquiv.ofAlgHom f g
+    (half_algHom_ext_generators χ hχ fun j => by
+      rw [Subsingleton.elim j i, AlgHom.comp_apply, AlgHom.id_apply]
+      simp [f, g]) (by ext; simp [f, g])
+
+/-- The polynomial comparison acts by evaluation at the simple generator. -/
+@[simp]
+theorem polynomialEquivHalf_apply (h : halfIdeal χ hχ = ⊥) (i : I) (p : Polynomial R) :
+    polynomialEquivHalf χ hχ h i p = aeval (halfGenerator χ hχ i) p :=
+  (rfl)
+
+/-- The inverse polynomial comparison sends the simple generator to `X`. -/
+@[simp]
+theorem polynomialEquivHalf_symm_generator (h : halfIdeal χ hχ = ⊥) (i j : I) :
+    (polynomialEquivHalf χ hχ h i).symm (halfGenerator χ hχ j) = Polynomial.X := by
+  apply (polynomialEquivHalf χ hχ h i).injective
+  simp [Subsingleton.elim j i]
+
+end Polynomial
+
 section QuantumFactorial
 
 variable {K I : Type*} [Field K] [DecidableEq I] (χ : I → I → K)
@@ -137,45 +172,14 @@ section Cartan
 variable {I X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [DecidableEq I]
 variable (D : CartanDatum I X Y) {q : K}
 
-/-- At a generic Cartan parameter the radical vanishes for a datum of rank at most one. -/
+/-- At a generic Cartan parameter the radical vanishes for a datum of rank at most one.
+In rank one this gives the polynomial comparison `polynomialEquivHalf`. -/
 theorem halfIdeal_cartanBraiding_eq_bot [Subsingleton I] (hq : IsGenericQuantumParameter q) :
     halfIdeal (cartanBraiding D q) (cartanBraiding_symm D q) = ⊥ := by
   refine halfIdeal_eq_bot_of_subsingleton _ _ fun i n => ?_
   have hi := hq.pow (D.symmetrizer_pos i)
   rw [freePairing_ι_pow_ι_pow_quantumFactorial _ i hi.sub_inv_ne_zero (cartanBraiding_self D q i)]
   exact mul_ne_zero (pow_ne_zero _ hi.ne_zero) (quantumFactorial_ne_zero hi n)
-
-/-- The polynomial algebra identifies with Lusztig's rank-one half at a generic parameter,
-with `X` mapped to the simple generator. -/
-def polynomialEquivHalf [Subsingleton I] (hq : IsGenericQuantumParameter q) (i : I) :
-    Polynomial K ≃ₐ[K] Half (cartanBraiding D q) (cartanBraiding_symm D q) := by
-  let χ := cartanBraiding D q
-  let hχ := cartanBraiding_symm D q
-  let f : Polynomial K →ₐ[K] Half χ hχ := aeval (halfGenerator χ hχ i)
-  let g := halfLift χ hχ (FreeAlgebra.lift K (fun _ => (Polynomial.X : Polynomial K))) (by
-    intro x hx
-    rw [← mem_halfIdeal χ hχ, halfIdeal_cartanBraiding_eq_bot D hq, Ideal.mem_bot] at hx
-    simp [hx])
-  exact AlgEquiv.ofAlgHom f g
-    (half_algHom_ext_generators χ hχ fun j => by
-      rw [Subsingleton.elim j i, AlgHom.comp_apply, AlgHom.id_apply]
-      simp [f, g]) (by ext; simp [f, g])
-
-/-- The polynomial comparison acts by evaluation at the simple generator. -/
-@[simp]
-theorem polynomialEquivHalf_apply [Subsingleton I] (hq : IsGenericQuantumParameter q) (i : I)
-    (p : Polynomial K) :
-    polynomialEquivHalf D hq i p =
-      aeval (halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) i) p :=
-  (rfl)
-
-/-- The inverse polynomial comparison sends the simple generator to `X`. -/
-@[simp]
-theorem polynomialEquivHalf_symm_generator [Subsingleton I] (hq : IsGenericQuantumParameter q)
-    (i j : I) : (polynomialEquivHalf D hq i).symm
-      (halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) j) = Polynomial.X := by
-  apply (polynomialEquivHalf D hq i).injective
-  simp [Subsingleton.elim j i]
 
 end Cartan
 
