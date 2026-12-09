@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CutoffCurrent.Pullback
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DiscCharge
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine.Pullback
-import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 
 /-!
 # The disc charge of the cutoff current along a smooth map
@@ -24,10 +23,7 @@ Hermitian line back to the source surface.
 
   `Θ_{f^*∇}(α ∘ f) = f^* Θ_∇(α)`
 
-  (`CovariantDerivative.IsHermitianLine.cutoffCurrent_pullback`). The cutoff phase form pulls back
-  pointwise (`CovariantDerivative.cutoffPhaseForm_pullback`), pullback commutes with the exterior
-  derivative, and the curvature form pulls back
-  (`CovariantDerivative.IsHermitianLine.lineCurvatureForm_pullback`).
+  (`CovariantDerivative.IsHermitianLine.cutoffCurrent_pullback`).
 * **The disc charge.** On an oriented surface `N`, the disc charge of the cutoff current of `f*V`
   (`CovariantDerivative.IsHermitianLine.`
   `integralTopForm_smul_cutoffCurrent_eq_two_pi_mul_degree`)
@@ -51,8 +47,6 @@ smooth disc map, embedded or not, and places a zero of `α` in every disc of non
 
 ## Main results
 
-* `CovariantDerivative.IsHermitianLine.cutoffCurrent_pullback`: the cutoff current is natural
-  under pullback along smooth maps.
 * `CovariantDerivative.IsHermitianLine.`
   `integralTopForm_smul_mpullback_cutoffCurrent_eq_two_pi_mul_degree`:
   the charge of a disc mapped into `M` is `2π` times the boundary winding number.
@@ -89,49 +83,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {N : Type*} [TopologicalSpace N] [ChartedSpace HN N] [T2Space N] [IsManifold IN ∞ N]
   {cov : CovariantDerivative I F V} {J : Π x : M, V x →L[ℝ] V x}
 
-omit [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M] [IsContMDiffRiemannianBundle I ∞ F V]
-  [FiniteDimensional ℝ EN] [T2Space N] [IsManifold IN ∞ N] in
-/-- **The cutoff phase form of a pulled-back section is the pulled-back cutoff phase form.** For a
-smooth map `f`, the cutoff phase form of `α ∘ f` for the pullback connection on `f*V` and the
-field `J ∘ f` is `f^*(χ(|α|²) τ)`. -/
-theorem cutoffPhaseForm_pullback {α : Π x : M, V x} (hα : MDiff (T% α))
-    (f : C^∞⟮IN, N; I, M⟯) (χ : ℝ → ℝ) :
-    (cov.pullback (J := IN) (ContinuousMap.ofClass f)).cutoffPhaseForm (fun y ↦ J (f y)) χ
-        (fun y ↦ α (f y)) =
-      mpullback IN I f (cov.cutoffPhaseForm J χ α) := by
-  funext y
-  ext v
-  -- The fibres of `f*V` are those of `V` by definition, which `rw` cannot see through on the
-  -- pullback side, so its defining equation is applied first and both sides are then equal terms.
-  refine (cutoffPhaseForm_apply _ _ _ _ _ _).trans ?_
-  rw [mpullback_apply, cutoffPhaseForm_apply, ← phaseForm_pullback_comp J f (hα (f y))]
-  rfl
-
 namespace IsHermitianLine
 
-variable [ContMDiffCovariantDerivative cov ∞]
-
-/-- **The cutoff current is natural**: for a smooth map `f`, the cutoff current of the pulled-back
-Hermitian line `f*V` and the pulled-back section `α ∘ f` is the pullback `f^*Θ` of the cutoff
-current of `α`. -/
-theorem cutoffCurrent_pullback (hL : cov.IsHermitianLine J) {α : Π x : M, V x}
-    (hα : CMDiff ∞ (T% α)) {χ : ℝ → ℝ} (hχ : ContDiff ℝ ∞ χ) (hχ₀ : χ =ᶠ[𝓝 0] 0)
-    (f : C^∞⟮IN, N; I, M⟯) :
-    (cov.pullback (J := IN) (ContinuousMap.ofClass f)).cutoffCurrent (fun y ↦ J (f y)) χ
-        (fun y ↦ α (f y)) =
-      mpullback IN I f (cov.cutoffCurrent J χ α) := by
-  have hτ := (isSmoothForm_def ∞ _).mp
-    (isSmoothForm_cutoffPhaseForm (cov := cov) hL.contMDiff hα hχ hχ₀)
-  have hΘ : cov.cutoffCurrent J χ α =
-      mextDeriv (cov.cutoffPhaseForm J χ α) - cov.lineCurvatureForm J :=
-    funext fun x ↦ cutoffCurrent_apply χ α x
-  funext y
-  refine (cutoffCurrent_apply _ _ y).trans ?_
-  rw [cutoffPhaseForm_pullback (hα.mdifferentiable (by simp)) f χ,
-    ← mpullback_mextDeriv_at ((f.contMDiff y).of_le (by simp)) ((hτ (f y)).of_le (by simp)),
-    hL.lineCurvatureForm_pullback f, hΘ, map_sub, Pi.sub_apply]
-
-variable [SigmaCompactSpace N] [BoundarylessManifold IN N]
+variable [ContMDiffCovariantDerivative cov ∞] [SigmaCompactSpace N] [BoundarylessManifold IN N]
 
 /-- **The disc charge along a smooth map.** Let `f : N → M` be a smooth map from an oriented
 boundaryless surface into the base of a Hermitian line, and let `g` be an oriented parametrization
@@ -173,13 +127,11 @@ theorem integralTopForm_smul_mpullback_cutoffCurrent_eq_two_pi_mul_degree
   let ef : Π y, (ContinuousMap.ofClass f *ᵖ V) y := e
   have hαf : ContMDiff IN (IN.prod 𝓘(ℝ, F)) ∞
       (fun y ↦ TotalSpace.mk' F (E := ContinuousMap.ofClass f *ᵖ V) y (αf y)) :=
-    (Bundle.Pullback.contMDiff_iff (ContinuousMap.ofClass f) f.contMDiff).2
-      ⟨contMDiff_id, by exact hα.comp f.contMDiff⟩
-  -- Read in `V`, the sections `α ∘ f` and `e` of `f*V` are the given maps along `f`.
+    (Bundle.Pullback.contMDiff_mk_iff (ContinuousMap.ofClass f) f.contMDiff).2
+      (hα.comp f.contMDiff)
   have hef : ContMDiff IN (IN.prod 𝓘(ℝ, F)) ∞
       (fun y ↦ TotalSpace.mk' F (E := ContinuousMap.ofClass f *ᵖ V) y (ef y)) :=
-    (Bundle.Pullback.contMDiff_iff (ContinuousMap.ofClass f) f.contMDiff).2
-      ⟨contMDiff_id, by exact he⟩
+    (Bundle.Pullback.contMDiff_mk_iff (ContinuousMap.ofClass f) f.contMDiff).2 he
   rw [← hL.cutoffCurrent_pullback hα hχ hχ₀ f]
   exact (hL.pullback f).integralTopForm_smul_cutoffCurrent_eq_two_pi_mul_degree o hg ho hr hbU
     hg₂ hψ hψr hψb (α := αf) hαf hχ hχ₀ hαr (e := ef) hef hW hbW he₁ d hd
@@ -210,8 +162,8 @@ theorem exists_eq_zero_of_integralTopForm_smul_mpullback_cutoffCurrent_ne_zero
   let αf : Π y, (ContinuousMap.ofClass f *ᵖ V) y := fun y ↦ α (f y)
   have hαf : ContMDiff IN (IN.prod 𝓘(ℝ, F)) ∞
       (fun y ↦ TotalSpace.mk' F (E := ContinuousMap.ofClass f *ᵖ V) y (αf y)) :=
-    (Bundle.Pullback.contMDiff_iff (ContinuousMap.ofClass f) f.contMDiff).2
-      ⟨contMDiff_id, by exact hα.comp f.contMDiff⟩
+    (Bundle.Pullback.contMDiff_mk_iff (ContinuousMap.ofClass f) f.contMDiff).2
+      (hα.comp f.contMDiff)
   rw [← hL.cutoffCurrent_pullback hα hχ hχ₀ f] at hΘ
   exact (hL.pullback f).exists_eq_zero_of_integralTopForm_smul_cutoffCurrent_ne_zero o hg ho hr
     hbU hg₂ hψ hψr hψb (α := αf) hαf hχ hχ₀ hαr hΘ

@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Pullback
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Pullback.Metric
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine
-public import TauCeti.Geometry.Manifold.VectorBundle.Pullback.Riemannian
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Metric
 import TauCeti.Geometry.Manifold.VectorBundle.UnitSection
 
 /-!
@@ -28,15 +26,14 @@ curvature form is the pullback of the curvature form of `V`:
 
 (`CovariantDerivative.IsHermitianLine.lineCurvatureForm_pullback`).
 
-* **Metric compatibility.** Differentiation along `f` is metric for a metric connection
-  (`CovariantDerivative.IsMetricCompatible.mvfderiv_inner_alongMap`), so `f^*∇` is metric
+* **Metric compatibility.** The pullback of a metric connection is metric
   (`CovariantDerivative.IsMetricCompatible.pullback`).
 * **`J ∘ f` is parallel.** On a section `s ∘ f` pulled back from `V`, the pullback connection is
   `∇s` composed with the differential of `f` (`CovariantDerivative.pullback_apply_comp`), and
   `∇ (J s) = J ∇s` on the Hermitian line `V`. Every fibre vector of `f*V` is the value of such a
   section, so the covariant derivative of `J ∘ f` vanishes.
-* **Phase forms.** For the same reason the phase form `⟪J u, ∇u⟫` of a section `u` pulls back to
-  the phase form of `u ∘ f` (`CovariantDerivative.phaseForm_pullback_comp`).
+* **Phase forms.** The phase form `⟪J u, ∇u⟫` of a section `u` pulls back to the phase form of
+  `u ∘ f` (`CovariantDerivative.phaseForm_pullback_comp`).
 * **Curvature.** Near every point the curvature form is the exterior derivative of the phase form
   of a local unit section (`CovariantDerivative.IsHermitianLine.lineCurvatureForm_eq_mextDeriv`).
   The pullback of a unit section is a unit section of `f*V` whose phase form is the pullback
@@ -49,12 +46,6 @@ cutoff current is integrated (`TauCeti.Analysis.PDE.SeibergWitten.Bundle.DiscCha
 
 ## Main results
 
-* `CovariantDerivative.IsMetricCompatible.pullback`: the pullback of a metric connection is
-  metric.
-* `CovariantDerivative.phaseForm_pullback_comp`: the phase form of a pulled-back section is the
-  pulled-back phase form.
-* `CovariantDerivative.contMDiffCovariantDerivative_pullback_ofClass`: the pullback connection
-  along a smooth map is smooth, as an instance.
 * `CovariantDerivative.IsHermitianLine.pullback`: the pullback of a Hermitian line along a smooth
   map is a Hermitian line.
 * `CovariantDerivative.IsHermitianLine.lineCurvatureForm_pullback`: its curvature form is the
@@ -88,48 +79,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {N : Type*} [TopologicalSpace N] [ChartedSpace HN N] [T2Space N] [IsManifold IN ∞ N]
   {cov : CovariantDerivative I F V}
 
-omit [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M] in
-/-- **The pullback of a metric connection is metric.** -/
-theorem IsMetricCompatible.pullback (hcov : cov.IsMetricCompatible) (f : C^∞⟮IN, N; I, M⟯) :
-    (cov.pullback (J := IN) (ContinuousMap.ofClass f)).IsMetricCompatible := by
-  rw [isMetricCompatible_iff]
-  intro x X σ τ _ hσ hτ
-  simp only [pullback_apply]
-  exact hcov.mvfderiv_inner_alongMap (f := ContinuousMap.ofClass f)
-    (f.contMDiff.mdifferentiableAt (by simp))
-    (TauCeti.Manifold.mdifferentiableAt_sectionCoord_of_mdifferentiableAt_pullback _ hσ)
-    (TauCeti.Manifold.mdifferentiableAt_sectionCoord_of_mdifferentiableAt_pullback _ hτ) (X x)
-
-omit [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M] [IsContMDiffRiemannianBundle I ∞ F V]
-  [FiniteDimensional ℝ EN] [T2Space N] [IsManifold IN ∞ N] in
-/-- **The phase form of a pulled-back section** is the pullback of its phase form: for the pullback
-connection on `f*V`, the field `J ∘ f` and a section `u` of `V` differentiable at `f y`,
-`⟪J u, ∇_v (u ∘ f)⟫ = ⟪J u, ∇_{df v} u⟫`. -/
-theorem phaseForm_pullback_comp (J : Π x : M, V x →L[ℝ] V x) {u : Π x : M, V x}
-    (f : C^∞⟮IN, N; I, M⟯) {y : N} (hu : MDiffAt (T% u) (f y)) (v : TangentSpace IN y) :
-    (cov.pullback (J := IN) (ContinuousMap.ofClass f)).phaseForm (fun z ↦ J (f z))
-        (fun z ↦ u (f z)) y v =
-      cov.phaseForm J u (f y) (mfderiv IN I f y v) := by
-  have h := pullback_apply_comp cov (J := IN) (ContinuousMap.ofClass f)
-    (f.contMDiff.mdifferentiableAt (by simp)) hu
-  -- The fibres of `f*V` are those of `V` by definition, but `rw` cannot see through the pullback
-  -- bundle at reducible transparency, so the two defining equations are chained explicitly.
-  exact (phaseForm_apply _ _ _ _ _).trans <| (congrArg (inner ℝ (J (f y) (u (f y))))
-    (congrArg (fun L : TangentSpace IN y →L[ℝ] V (f y) ↦ L v) h)).trans
-      (phaseForm_apply _ _ _ _ _).symm
-
-/-- **The pullback of a smooth connection along a smooth map is smooth**, as an instance for
-the pullback bundle `f*V` along the continuous map underlying a smooth map `f`. -/
-instance contMDiffCovariantDerivative_pullback_ofClass [ContMDiffCovariantDerivative cov ∞]
-    (f : C^∞⟮IN, N; I, M⟯) :
-    ContMDiffCovariantDerivative (cov.pullback (J := IN) (ContinuousMap.ofClass f)) ∞ :=
-  cov.contMDiffCovariantDerivative_pullback (f := ContinuousMap.ofClass f) f.contMDiff
-
 namespace IsHermitianLine
 
 variable {J : Π x : M, V x →L[ℝ] V x}
 
-omit [FiniteDimensional ℝ E] [T2Space M] in
+omit [FiniteDimensional ℝ E] [T2Space M] [FiniteDimensional ℝ EN] [T2Space N] in
 /-- **The pullback of a Hermitian line is a Hermitian line**: for a smooth map `f`, the pullback
 bundle `f*V` with the pulled-back metric, complex structure `J ∘ f` and connection. -/
 theorem pullback (hL : cov.IsHermitianLine J)
@@ -184,9 +138,8 @@ theorem lineCurvatureForm_pullback [ContMDiffCovariantDerivative cov ∞]
   let uf : Π z, (ContinuousMap.ofClass f *ᵖ V) z := fun z ↦ u (f z)
   have huf : ContMDiff IN (IN.prod 𝓘(ℝ, F)) ∞
       (fun z ↦ TotalSpace.mk' F (E := ContinuousMap.ofClass f *ᵖ V) z (uf z)) :=
-    -- Read in `V`, the section `u ∘ f` is the map `z ↦ (f z, u (f z))`.
-    (Bundle.Pullback.contMDiff_iff (ContinuousMap.ofClass f) f.contMDiff).2
-      ⟨contMDiff_id, by exact hu.comp f.contMDiff⟩
+    (Bundle.Pullback.contMDiff_mk_iff (ContinuousMap.ofClass f) f.contMDiff).2
+      (hu.comp f.contMDiff)
   let θf := SmoothForm.mpullback f f.contMDiff θ
   have hθf : ∀ z (v : TangentSpace IN z), θf.val z ![v] =
       (cov.pullback (J := IN) (ContinuousMap.ofClass f)).phaseForm (fun z ↦ J (f z)) uf z v := by
@@ -196,7 +149,7 @@ theorem lineCurvatureForm_pullback [ContMDiffCovariantDerivative cov ∞]
     congr 1
     ext i
     fin_cases i
-    rfl
+    simp
   rw [(hL.pullback f).lineCurvatureForm_eq_mextDeriv huf (hU.preimage f.contMDiff.continuous)
     (fun z hz ↦ hu₁ (f z) hz) θf hθf hyU, SmoothForm.coe_mpullback,
     ← mpullback_mextDeriv_at ((f.contMDiff y).of_le (by simp))
