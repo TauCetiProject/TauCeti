@@ -21,8 +21,9 @@ of a `Spinᶜ` structure on a four-manifold. This file constructs a **quaternion
 `j (j w) = -w` and `j (c(v) w) = c(v) (j w)`
 (`CliffordAlgebra.exists_quaternionicStructure_map_ι_comm`,
 `CliffordAlgebra.quaternionicStructure`).
-On the half-spinors `ℂ² ≅ ℍ`, right multiplication by the quaternion `j` is such a structure; the
-one chosen here is unique only up to a unit scalar on each irreducible summand. It is the input of
+On the half-spinors `ℂ² ≅ ℍ`, right multiplication by the quaternion `j` is such a structure. When
+`W` is irreducible, the one chosen here is unique up to a unit scalar (by Schur's lemma; not proved
+here). It is the input of
 charge conjugation of spinors `ψ ↦ j ψ`, which carries the Seiberg–Witten equations of a `Spinᶜ`
 structure to those of its conjugate: the model half-spinor map
 `Orientation.HalfSpinModel.conjEquiv`, the bundle map
