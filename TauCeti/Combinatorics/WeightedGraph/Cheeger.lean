@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.WeightedGraph.SpectralGap
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import TauCeti.Algebra.Order.BigOperators.Sum.Filter
 
 /-!
 # Conductance and the Cheeger inequality for weighted graphs
@@ -395,42 +396,6 @@ private theorem cheegerConstant_sq_mul_sq_le {W : Matrix V V ℝ} (hW : IsWeight
     (mul_nonneg (cheegerConstant_nonneg hW.nonneg) hD)) hco 2
   linarith [hsq.trans hCS]
 
-omit [DecidableEq V] in
-/-- **A weighted median.** For nonnegative weights, every function `f` on the vertices has a
-level `c` such that each of `{f > c}` and `{f < c}` has at most half of the total volume. -/
-private theorem exists_two_mul_graphVolume_le {W : Matrix V V ℝ} (hW : ∀ i j, 0 ≤ W i j)
-    (f : V → ℝ) :
-    ∃ c : ℝ, 2 * graphVolume W {i | c < f i} ≤ ∑ i, degree W i ∧
-      2 * graphVolume W {i | f i < c} ≤ ∑ i, degree W i := by
-  cases isEmpty_or_nonempty V
-  · exact ⟨0, by simp, by simp⟩
-  have hdeg (i : V) : 0 ≤ degree W i := degree_nonneg (hW i)
-  have hsplit (c : ℝ) : graphVolume W {i | c < f i} =
-      ∑ i, degree W i - graphVolume W {i | f i ≤ c} := by
-    have h := sum_filter_add_sum_filter_not univ (fun i ↦ f i ≤ c) (degree W)
-    simp only [not_le] at h
-    rw [graphVolume_def, graphVolume_def]
-    linarith
-  -- The vertices whose sublevel set has at least half of the total volume.
-  set T : Finset V := {k | ∑ i, degree W i ≤ 2 * graphVolume W {i | f i ≤ f k}}
-  have hT : T.Nonempty := by
-    obtain ⟨k, -, hk⟩ := univ.exists_max_image f univ_nonempty
-    refine ⟨k, mem_filter.2 ⟨mem_univ k, ?_⟩⟩
-    rw [filter_true_of_mem fun i hi ↦ hk i hi, graphVolume_univ]
-    linarith [sum_nonneg fun i (_ : i ∈ univ) ↦ hdeg i]
-  obtain ⟨k, hkT, hk⟩ := T.exists_min_image f hT
-  refine ⟨f k, by rw [hsplit]; linarith [(mem_filter.1 hkT).2], ?_⟩
-  rcases (univ.filter fun i ↦ f i < f k).eq_empty_or_nonempty with he | hne
-  · rw [he, graphVolume_empty, mul_zero]
-    exact sum_nonneg fun i _ ↦ hdeg i
-  -- The largest value of `f` below `f k` has a sublevel set of less than half the volume.
-  obtain ⟨j, hj, hjmax⟩ := (univ.filter fun i ↦ f i < f k).exists_max_image f hne
-  have hjT : ¬ ∑ i, degree W i ≤ 2 * graphVolume W {i | f i ≤ f j} := fun h ↦
-    absurd (hk j (mem_filter.2 ⟨mem_univ j, h⟩)) (not_le.2 (mem_filter.1 hj).2)
-  have hmono : graphVolume W {i | f i < f k} ≤ graphVolume W {i | f i ≤ f j} :=
-    graphVolume_mono hW fun i hi ↦ mem_filter.2 ⟨mem_univ i, hjmax i hi⟩
-  linarith
-
 /-- The estimate `h² ≤ ρ (2 - ρ)` for the Rayleigh quotient `ρ` of a function `u` whose support
 has at most half of the total volume of a weighted graph with Cheeger constant `h`. -/
 private theorem cheegerConstant_sq_le_rayleigh {W : Matrix V V ℝ} (hW : IsWeightedGraph W)
@@ -451,7 +416,8 @@ private theorem exists_mul_le_and_cheegerConstant_sq_le {W : Matrix V V ℝ}
     (hW : IsWeightedGraph W) {g : V → ℝ} (hgd : ∑ i, degree W i * g i = 0) :
     ∃ ρ : ℝ, ρ * ∑ i, degree W i * g i ^ 2 ≤ g ⬝ᵥ (laplacian W *ᵥ g) ∧
       cheegerConstant W ^ 2 ≤ ρ * (2 - ρ) := by
-  obtain ⟨c, hc₁, hc₂⟩ := exists_two_mul_graphVolume_le hW.nonneg g
+  obtain ⟨c, hc₁, hc₂⟩ := exists_two_mul_sum_filter_le univ
+    (fun i _ ↦ degree_nonneg (hW.nonneg i)) g
   have hnn (u : V → ℝ) : 0 ≤ u ⬝ᵥ (laplacian W *ᵥ u) := by
     simpa using (posSemidef_laplacian hW).dotProduct_mulVec_nonneg u
   have hDnn (u : V → ℝ) : 0 ≤ ∑ i, degree W i * u i ^ 2 :=
@@ -470,9 +436,9 @@ private theorem exists_mul_le_and_cheegerConstant_sq_le {W : Matrix V V ℝ}
   set up : V → ℝ := fun i ↦ max (g i - c) 0
   set um : V → ℝ := fun i ↦ max (c - g i) 0
   have hup : 2 * graphVolume W {i | 0 < up i ^ 2} ≤ ∑ i, degree W i := by
-    simpa only [up, hsupp, sub_pos] using hc₁
+    simpa only [graphVolume_def, up, hsupp, sub_pos] using hc₁
   have hum : 2 * graphVolume W {i | 0 < um i ^ 2} ≤ ∑ i, degree W i := by
-    simpa only [um, hsupp, sub_pos] using hc₂
+    simpa only [graphVolume_def, um, hsupp, sub_pos] using hc₂
   -- One of the two parts has positive weighted norm and a Rayleigh quotient at most that of `g`.
   have hsel : (0 < ∑ i, degree W i * up i ^ 2 ∧ up ⬝ᵥ (laplacian W *ᵥ up) *
         ∑ i, degree W i * g i ^ 2 ≤ g ⬝ᵥ (laplacian W *ᵥ g) * ∑ i, degree W i * up i ^ 2) ∨
