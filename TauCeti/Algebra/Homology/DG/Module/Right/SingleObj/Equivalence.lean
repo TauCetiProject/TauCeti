@@ -350,16 +350,12 @@ copy of `X^p` in the direct sum, with `X^p`. -/
 private noncomputable def componentEquiv (p : ℤ) :
     (ofDGFunctor F).toCochainComplex.X p ≃ₗ[R] (cx F).X p :=
   (gradedCochainComplexXEquiv p).trans
-    ((LinearEquiv.ofEq _ _ (InternalGrading.ofGradedObject_piece R (cx F).X p)).trans
-      (InternalGrading.gradedObjectPieceEquiv R (cx F).X p).symm)
+    (Pi.isoApp (InternalGrading.ofGradedObjectToGradedObjectIso R (cx F).X) p).toLinearEquiv
 
 private theorem ofDGFunctorIncl_componentEquiv (p : ℤ)
     (x : (ofDGFunctor F).toCochainComplex.X p) :
-    ofDGFunctorIncl F p (componentEquiv F p x) = gradedCochainComplexXEquiv p x := by
-  -- `ofDGFunctorIncl` is the direct-sum inclusion, which is the inclusion of the copy of `X^p`.
-  exact (InternalGrading.gradedObjectPieceEquiv_apply R (cx F).X p _).symm.trans
-    ((congrArg Subtype.val (LinearEquiv.apply_symm_apply _ _)).trans
-      (LinearEquiv.coe_ofEq_apply _ _))
+    ofDGFunctorIncl F p (componentEquiv F p x) = gradedCochainComplexXEquiv p x :=
+  InternalGrading.ofGradedObjectToGradedObjectIso_hom_apply R (cx F).X p _
 
 /-- The degreewise identification of the underlying complex of `ofDGFunctor F` with the complex
 of the unique object. -/
