@@ -345,6 +345,19 @@ theorem coefficientCochainComplexMap_pullback_map_comp_directMap
       (loopChainMap R φ hb) 𝓕.isDGRightModule 𝓖.isDGRightModule g _).trans
     (congrArg (_ ≫ ·) (ν.coefficientCochainComplexMap_comp_continuationHom _ _ g))
 
+/-- **Naturality of the direct map in the coefficients, in homology**: for a morphism `g : 𝓕 ⟶ 𝓖`
+of DG local systems on `(B', b')`, the direct map commutes in homology with the coefficient maps of
+`φ^* g` and of `g`. -/
+@[reassoc]
+theorem homologyMap_coefficientCochainComplexMap_pullback_map_comp_directMap
+    (ν : RowFiniteContinuationCocycle (mP.map (loopChainMap R φ hb)) mQ)
+    {𝓕 𝓖 : DGLocalSystem.{uM} B' b' R} (g : 𝓕 ⟶ 𝓖) (i : ℤ) :
+    homologyMap (mP.coefficientCochainComplexMap _ _ ((DGLocalSystem.pullback R φ hb).map g)) i ≫
+        homologyMap (ν.directMap 𝓖) i =
+      homologyMap (ν.directMap 𝓕) i ≫ homologyMap (mQ.coefficientCochainComplexMap _ _ g) i := by
+  rw [← homologyMap_comp, ← homologyMap_comp,
+    coefficientCochainComplexMap_pullback_map_comp_directMap]
+
 /-- **The direct map of a square through the direct map of its coefficients.** For a commutative
 square `p' ∘ h = φ ∘ p`, pushing coefficients forward along the morphism
 `C_*(F'_p) → φ^* C_*(F'_{p'})` of DG local systems induced by the square

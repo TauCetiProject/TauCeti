@@ -67,6 +67,8 @@ their root-subgroup morphisms live in
   `Fin`-indexed form is what the symplectic coordinate Hopf algebra cuts out of `GLₘ₊ₘ`, whose
   coordinate ring is `Fin`-indexed.
 * `TauCeti.nondegenerate_JFin`: the transported alternating form is nondegenerate.
+* `TauCeti.det_JFin`, `TauCeti.JFin_mem_orthogonalGroup`: the transported alternating form has
+  determinant one and is orthogonal.
 * `TauCeti.GLSymplecticFin.det_eq_one`: a `Fin`-indexed symplectic matrix has determinant one.
 
 ## References
@@ -307,6 +309,11 @@ theorem nondegenerate_JFin : (JFin m R).Nondegenerate :=
     rw [JFin_eq_submatrix, det_submatrix_equiv_self]
     exact (isUnit_det_J _ _).mem_nonZeroDivisors
 
+/-- The transported alternating form has determinant one, as `Matrix.det_J` gives for `J`. -/
+@[simp]
+theorem det_JFin : (JFin m R).det = 1 := by
+  rw [JFin_eq_submatrix, det_submatrix_equiv_self, det_J]
+
 /-- The transported alternating form of `Sp₄`, written out. -/
 theorem JFin_two_eq : JFin 2 R = !![0, 0, -1, 0; 0, 0, 0, -1; 1, 0, 0, 0; 0, 1, 0, 0] := by
   ext i j
@@ -324,6 +331,10 @@ through the reindexing. -/
 theorem JFin_transpose : (JFin m R)ᵀ = -JFin m R := by
   rw [JFin, Matrix.transpose_submatrix, Matrix.J_transpose, Matrix.submatrix_neg, Pi.neg_apply,
     Pi.neg_apply]
+
+/-- The transported alternating form is orthogonal: `J Jᵀ = -J J = 1`. -/
+theorem JFin_mem_orthogonalGroup : JFin m R ∈ orthogonalGroup (Fin (m + m)) R := by
+  rw [mem_orthogonalGroup_iff, JFin_transpose, Matrix.mul_neg, JFin_mul_self, neg_neg]
 
 variable {m R} in
 /-- The transported alternating form vanishes on the diagonal: `vᵀ J v = 0`. -/
