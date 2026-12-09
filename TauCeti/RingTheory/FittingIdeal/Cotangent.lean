@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.FittingIdeal.Basic
 public import TauCeti.RingTheory.Ideal.Cotangent.Basic
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.RingTheory.FittingIdeal.BaseChange
 import TauCeti.RingTheory.Ideal.Cotangent.ExtendScalars
 import TauCeti.RingTheory.FittingIdeal.Semilinear
@@ -21,16 +22,17 @@ ideals commute with base change, when `I` is finitely generated the Fitting idea
 
 For the kernel of a section `s : A →ₐ[R] R` of an `R`-algebra, the quotient `A ⧸ ker s` is `R`,
 and the Fitting ideals of `ker s ⧸ (ker s)²` over `R` are the images under `s` of those of `ker s`
-over `A` (`AlgHom.fittingIdeal_cotangent_ker_eq_map`). Since the zeroth Fitting ideal of `ker s`
-annihilates `ker s`, the zeroth Fitting ideal of `ker s ⧸ (ker s)²` therefore lies in
-`s (Ann_A (ker s))`, the congruence ideal of `s`. This bounds the length of a congruence module by
-that of a cotangent space (`AlgHom.length_quotient_congruenceIdeal_le_length_cotangent_ker`).
+over `A` (`AlgHom.fittingIdeal_cotangent_ker_eq_map_fittingIdeal_ker`). Since the zeroth Fitting
+ideal of `ker s` annihilates `ker s`, the zeroth Fitting ideal of `ker s ⧸ (ker s)²` therefore
+lies in `s (Ann_A (ker s))`, the congruence ideal of `s`. This bounds the length of a congruence
+module by that of a cotangent space
+(`AlgHom.length_quotient_congruenceIdeal_le_length_cotangent_ker`).
 
 ## Main results
 
 * `Ideal.fittingIdeal_cotangent`: `Fitt_k^{T ⧸ I}(I ⧸ I²)` is the image of `Fitt_k^T(I)`.
-* `AlgHom.fittingIdeal_cotangent_ker_eq_map`: for a section `s`, `Fitt_k^R(ker s ⧸ (ker s)²)` is
-  `s (Fitt_k^A(ker s))`.
+* `AlgHom.fittingIdeal_cotangent_ker_eq_map_fittingIdeal_ker`: for a section `s`,
+  `Fitt_k^R(ker s ⧸ (ker s)²)` is `s (Fitt_k^A(ker s))`.
 
 ## References
 
@@ -61,12 +63,11 @@ variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] (s : A →ₐ[R] 
 
 /-- The isomorphism `A ⧸ ker s ≃ R` induced by a section `s`, as a ring isomorphism. -/
 private noncomputable abbrev quotientKerRingEquiv : (A ⧸ RingHom.ker s) ≃+* R :=
-  (Ideal.quotientKerAlgEquivOfSurjective
-    (Function.LeftInverse.surjective s.commutes : Function.Surjective s)).toRingEquiv
+  (Ideal.quotientKerAlgEquivOfSurjective s.augmentation_surjective).toRingEquiv
 
 private theorem quotientKerRingEquiv_mk (a : A) :
     s.quotientKerRingEquiv (Ideal.Quotient.mk _ a) = s a :=
-  Ideal.quotientKerAlgEquivOfSurjective_mk (Function.LeftInverse.surjective s.commutes) a
+  Ideal.quotientKerAlgEquivOfSurjective_mk s.augmentation_surjective a
 
 /-- The cotangent module of the kernel of a section `s`, viewed first over `A ⧸ ker s` and then
 over `R`, related by the identity map, semilinear over `A ⧸ ker s ≃ R`. -/
@@ -80,13 +81,15 @@ private noncomputable def cotangentKerSemilinearEquiv :
   { LinearEquiv.refl ℤ (RingHom.ker s).Cotangent with
     map_smul' q x := by
       obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective q
-      rw [RingHom.coe_coe, quotientKerRingEquiv_mk, ← s.smul_cotangent_ker]
+      rw [RingHom.coe_coe, quotientKerRingEquiv_mk, ← s.smul_cotangent_ker,
+        ← Ideal.Quotient.algebraMap_eq]
       exact algebraMap_smul (A ⧸ RingHom.ker s) a x }
 
 /-- **Fitting ideals of the cotangent module at a section.** For a section `s : A →ₐ[R] R` with
 finitely generated kernel, the Fitting ideals of `ker s ⧸ (ker s)²` over `R` are the images under
 `s` of the Fitting ideals of `ker s` over `A`. -/
-theorem fittingIdeal_cotangent_ker_eq_map [Module.Finite A (RingHom.ker s)] (k : ℕ) :
+theorem fittingIdeal_cotangent_ker_eq_map_fittingIdeal_ker [Module.Finite A (RingHom.ker s)]
+    (k : ℕ) :
     fittingIdeal R (RingHom.ker s).Cotangent k = (fittingIdeal A (RingHom.ker s) k).map s := by
   let := RingHomInvPair.of_ringEquiv s.quotientKerRingEquiv
   let := RingHomInvPair.of_ringEquiv_symm s.quotientKerRingEquiv

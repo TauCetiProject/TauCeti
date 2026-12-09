@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Extension.Basic
 import Mathlib.RingTheory.Ideal.Span
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.RingTheory.RingHom.SquareZero
 
 /-!
@@ -180,7 +181,7 @@ theorem smul_cotangent_ker (a : A) (x : (RingHom.ker s).Cotangent) : a • x = s
 /-- The cotangent space of a finitely generated augmentation ideal is finite over the base. -/
 instance finite_cotangent_ker_of_finite [Module.Finite A (RingHom.ker s)] :
     Module.Finite R (RingHom.ker s).Cotangent :=
-  finite_cotangent_ker_of_fg s (Function.LeftInverse.surjective s.commutes)
+  finite_cotangent_ker_of_fg s s.augmentation_surjective
     (Module.Finite.iff_fg.1 inferInstance)
 
 end Augmentation

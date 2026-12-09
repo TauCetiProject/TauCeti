@@ -18,8 +18,9 @@ Let `O` be a commutative ring, `T` a commutative `O`-algebra and `δ : T →ₐ[
 with finitely generated kernel `I`. The zeroth Fitting ideal over `O` of the cotangent space
 `I ⧸ I²` lies in the congruence ideal `η_δ = δ (Ann_T I)`
 (`AlgHom.fittingIdeal_cotangent_ker_zero_le_congruenceIdeal`). Indeed the Fitting ideals of
-`I ⧸ I²` are the images under `δ` of those of `I` (`AlgHom.fittingIdeal_cotangent_ker_eq_map`),
-and the zeroth Fitting ideal of `I` annihilates `I`.
+`I ⧸ I²` are the images under `δ` of those of `I`
+(`AlgHom.fittingIdeal_cotangent_ker_eq_map_fittingIdeal_ker`), and the zeroth Fitting ideal of `I`
+annihilates `I`.
 
 Over a discrete valuation ring `O` this gives **Wiles' inequality**
 `length_O (O ⧸ η_δ) ≤ length_O (I ⧸ I²)`
@@ -69,7 +70,7 @@ variable {O T : Type*} [CommRing O] [CommRing T] [Algebra O T] (δ : T →ₐ[O]
 augmentation `δ : T →ₐ[O] O` with finitely generated kernel `I`, `Fitt₀(I ⧸ I²) ≤ δ (Ann_T I)`. -/
 theorem fittingIdeal_cotangent_ker_zero_le_congruenceIdeal [Module.Finite T (RingHom.ker δ)] :
     fittingIdeal O (RingHom.ker δ).Cotangent 0 ≤ δ.congruenceIdeal := by
-  rw [δ.fittingIdeal_cotangent_ker_eq_map, congruenceIdeal_def]
+  rw [δ.fittingIdeal_cotangent_ker_eq_map_fittingIdeal_ker, congruenceIdeal_def]
   exact Ideal.map_mono fittingIdeal_zero_le_annihilator
 
 variable [IsDomain O] [IsDiscreteValuationRing O]
@@ -78,17 +79,9 @@ variable [IsDomain O] [IsDiscreteValuationRing O]
 with finitely generated kernel `I`, the congruence module `O ⧸ η_δ` has length at most that of the
 cotangent space `I ⧸ I²`. Both lengths are in `ℕ∞`. -/
 theorem length_quotient_congruenceIdeal_le_length_cotangent_ker [Module.Finite T (RingHom.ker δ)] :
-    length O (O ⧸ δ.congruenceIdeal) ≤ length O (RingHom.ker δ).Cotangent := by
-  cases h : length O (RingHom.ker δ).Cotangent with
-  | top => exact le_top
-  | coe n =>
-    -- A module of finite length is finitely generated.
-    have : Module.Finite O (RingHom.ker δ).Cotangent :=
-      have := isFiniteLength_iff_isNoetherian_isArtinian.1
-        (length_ne_top_iff.1 (h ▸ ENat.natCast_ne_top n))
-      inferInstance
-    exact h ▸ length_quotient_le_length_of_fittingIdeal_zero_le
-      δ.fittingIdeal_cotangent_ker_zero_le_congruenceIdeal
+    length O (O ⧸ δ.congruenceIdeal) ≤ length O (RingHom.ker δ).Cotangent :=
+  length_quotient_le_length_of_fittingIdeal_zero_le
+    δ.fittingIdeal_cotangent_ker_zero_le_congruenceIdeal
 
 /-- **The inequality of the numerical criterion.** Let `r : R →ₐ[O] T` be a surjection of
 `O`-algebras over a discrete valuation ring, with augmentations `ε : R →ₐ[O] O` and

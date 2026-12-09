@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.RingTheory.Ideal.Maps
+import TauCeti.Algebra.Algebra.Hom
 
 /-!
 # Congruence modules of augmented algebras
@@ -63,10 +64,6 @@ open scoped nonZeroDivisors
 namespace AlgHom
 
 variable {O A : Type*} [CommRing O] [CommRing A] [Algebra O A] (φ : A →ₐ[O] O)
-
-/-- An augmentation `φ : A →ₐ[O] O` is surjective, since `φ (algebraMap O A x) = x`. -/
-theorem augmentation_surjective : Function.Surjective φ :=
-  Function.LeftInverse.surjective φ.commutes
 
 /-- The *congruence ideal* `η_φ = φ (Ann_A (ker φ))` of an augmentation `φ : A →ₐ[O] O`. -/
 def congruenceIdeal : Ideal O :=
