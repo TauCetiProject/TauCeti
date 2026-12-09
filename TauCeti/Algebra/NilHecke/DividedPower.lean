@@ -38,8 +38,9 @@ namespace TauCeti.NilHeckeAlgebra
 
 open MvPolynomial
 
-variable (R : Type*) [CommRing R] (n : ℕ)
+variable {R : Type*} [CommRing R] {n : ℕ}
 
+variable (R n) in
 /-- The left regular nilHecke module is a direct sum of `n!` copies of the divided-power
 left ideal `NHₙ eₙ`. No field, characteristic, or nonzero-ring assumption is needed. -/
 def regularModuleEquivDividedPower :
@@ -72,6 +73,6 @@ theorem polynomialRepresentation_regularModuleEquivDividedPower_symm
     simp only [LinearEquiv.piCongrRight_symm, LinearEquiv.piCongrRight_apply,
       LinearEquiv.symm_symm]
   rw [regularModuleEquivDividedPower, LinearEquiv.symm_trans_apply, h]
-  exact polynomialRepresentation_regularModuleEquivPolynomial_symm R n _
+  exact polynomialRepresentation_regularModuleEquivPolynomial_symm _
 
 end TauCeti.NilHeckeAlgebra

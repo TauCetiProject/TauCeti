@@ -109,8 +109,7 @@ theorem polynomialRepresentationAlgEquiv_apply (a : NilHeckeAlgebra R n) :
     polynomialRepresentationAlgEquiv R n a = polynomialRepresentation R n a :=
   (rfl)
 
-variable (R n)
-
+variable (R n) in
 /-- The left regular nilHecke module is the sum of `n!` polynomial modules. The component
 indexed by an Artin exponent is evaluation of the polynomial operator at that basis monomial. -/
 def regularModuleEquivPolynomial :
@@ -145,8 +144,6 @@ theorem polynomialRepresentation_regularModuleEquivPolynomial_symm
   rw [Module.Basis.constr_basis]
   simpa only [regularModuleEquivPolynomial_apply, smul_eq_polynomialRepresentation] using
     congrFun ((regularModuleEquivPolynomial R n).apply_symm_apply f) i
-
-variable {R n}
 
 /-- The matrix of a nilHecke element is the matrix of its polynomial operator in the Artin
 monomial basis. -/
