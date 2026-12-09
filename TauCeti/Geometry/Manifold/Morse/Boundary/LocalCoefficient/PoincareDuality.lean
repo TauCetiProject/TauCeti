@@ -378,8 +378,7 @@ the Morse complex of `-f` with coefficients in `N`: when `i + (-n) = j` it is
 noncomputable def twistedMorseLinearDualHom (i j : ℤ) :
     (CochainComplex.linearDual S (hMS.twistedMorseComplex hf 𝔬 L)).X i ⟶
       ((hMS.neg hf).twistedMorseComplex hf.neg 𝔬' N).X j :=
-  (hMS.neg hf).twistedMorseComplexHomOfMem hf.neg 𝔬'
-    (fun i ↦ twistedMorseDualToNegChain 𝔬 hf e hMS i ∘ₗ
+  gradedCochainComplexHomOfMem (fun i ↦ twistedMorseDualToNegChain 𝔬 hf e hMS i ∘ₗ
       (CochainComplex.linearDualXEquiv _ (neg_add_cancel i)).toLinearMap)
     (twistedMorseDualToNegChain_comp_mem hf e hMS) i j
 
@@ -396,13 +395,13 @@ theorem twistedMorseComplexXEquiv_twistedMorseLinearDualHom {i j : ℤ}
         (q : criticalPoints 𝓘(ℝ, E) (-f)) → N.obj (FundamentalGroupoid.mk (q : M))) =
       twistedMorseDualToNegChain 𝔬 hf e hMS i
         (CochainComplex.linearDualXEquiv _ (neg_add_cancel i) α) :=
-  (hMS.neg hf).twistedMorseComplexXEquiv_twistedMorseComplexHomOfMem hf.neg _
+  gradedCochainComplexXEquiv_gradedCochainComplexHomOfMem _
     (twistedMorseDualToNegChain_comp_mem hf e hMS) hij α
 
 /-- Outside the degrees `i + (-n) = j`, the degreewise map `twistedMorseLinearDualHom` is zero. -/
 theorem twistedMorseLinearDualHom_eq_zero {i j : ℤ} (hij : i + -(finrank ℝ E : ℤ) ≠ j) :
     twistedMorseLinearDualHom 𝔬 hf 𝔬' e hMS i j = 0 :=
-  (hMS.neg hf).twistedMorseComplexHomOfMem_eq_zero hf.neg _
+  gradedCochainComplexHomOfMem_eq_zero _
     (twistedMorseDualToNegChain_comp_mem hf e hMS) hij
 
 include htr in
@@ -416,8 +415,7 @@ theorem linearDual_d_comp_twistedMorseLinearDualHom {i i' j j' : ℤ} (hi : i + 
         twistedMorseLinearDualHom 𝔬 hf 𝔬' e hMS i' j' =
       twistedMorseLinearDualHom 𝔬 hf 𝔬' e hMS i j ≫
         ((hMS.neg hf).twistedMorseComplex hf.neg 𝔬' N).d j j' :=
-  (hMS.neg hf).d_comp_twistedMorseComplexHomOfMem hf.neg _
-    (twistedMorseDualToNegChain_comp_mem hf e hMS)
+  d_comp_gradedCochainComplexHomOfMem _ (twistedMorseDualToNegChain_comp_mem hf e hMS)
     (fun i α ↦ by
       rw [LinearMap.comp_apply, LinearMap.comp_apply,
         twistedMorseBoundary_neg_twistedMorseDualToNegChain hf e htr]
@@ -431,8 +429,7 @@ theorem linearDual_d_comp_twistedMorseLinearDualHom {i i' j j' : ℤ} (hi : i + 
 `i + (-n) = j`, the degreewise map `twistedMorseLinearDualHom` is an isomorphism. -/
 theorem isIso_twistedMorseLinearDualHom {i j : ℤ} (hij : i + -(finrank ℝ E : ℤ) = j) :
     IsIso (twistedMorseLinearDualHom 𝔬 hf 𝔬' e hMS i j) :=
-  (hMS.neg hf).isIso_twistedMorseComplexHomOfMem hf.neg _
-    (twistedMorseDualToNegChain_comp_mem hf e hMS)
+  isIso_gradedCochainComplexHomOfMem _ (twistedMorseDualToNegChain_comp_mem hf e hMS)
     (fun i ↦ (twistedMorseDualToNegChain_injective hf e hMS i).comp
       (CochainComplex.linearDualXEquiv _ (neg_add_cancel i)).injective)
     (fun hij c hc ↦ by

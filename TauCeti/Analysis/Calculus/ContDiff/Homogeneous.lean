@@ -24,7 +24,9 @@ normed sources, without compactness or finite-dimensionality assumptions.
 
 Away from zero, on a real inner product space, the homogeneous extension
 `ξ ↦ ‖ξ‖ ^ m • g (‖ξ‖⁻¹ • ξ)` of a map `g` that is `C^n` off zero is `C^n`, with `C^n` dependence
-on an extra parameter (`ContDiffOn.norm_rpow_smul_comp_normalize`).
+on an extra parameter (`ContDiffOn.norm_rpow_smul_comp_normalize`). In particular the Riesz
+symbol `ξ ↦ (2π‖ξ‖)^s`, the Fourier symbol of `(-Δ)^{s/2}`, is smooth off zero
+(`TauCeti.contDiffOn_ofReal_two_pi_mul_norm_rpow`).
 -/
 
 public section
@@ -201,3 +203,18 @@ theorem ContDiffOn.norm_rpow_smul_comp_normalize {Y E F : Type*} [NormedAddCommG
   have hg' := (hg.contDiffAt ((isOpen_ne_fun continuous_snd continuous_const).mem_nhds hmem)).comp
     q (contDiffAt_fst.prodMk ((hnorm.inv hn).smul contDiffAt_snd))
   exact ((hnorm.rpow_const_of_ne (p := m) hn).smul hg').contDiffWithinAt
+
+namespace TauCeti
+
+/-- The **Riesz symbol** `ξ ↦ (2π‖ξ‖)^s` of order `s ∈ ℝ`, as a complex-valued function, is smooth
+away from the origin. -/
+theorem contDiffOn_ofReal_two_pi_mul_norm_rpow {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] {n : WithTop ℕ∞} (s : ℝ) :
+    ContDiffOn ℝ n (fun ξ : E ↦ (((2 * Real.pi * ‖ξ‖) ^ s : ℝ) : ℂ)) {0}ᶜ := fun ξ hξ ↦ by
+  have hpos : 0 < 2 * Real.pi * ‖ξ‖ := by
+    have := norm_pos_iff.2 hξ
+    positivity
+  exact (Complex.ofRealCLM.contDiff.contDiffAt.comp ξ
+    ((contDiffAt_const.mul (contDiffAt_norm ℝ hξ)).rpow_const_of_ne hpos.ne')).contDiffWithinAt
+
+end TauCeti

@@ -15,7 +15,7 @@ public import TauCeti.NumberTheory.NumberField.Enumeration.T2
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.NumberTheory.NumberField.Norm
-import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.NumberTheory.NumberField.Enumeration.Hunter
 import TauCeti.NumberTheory.NumberField.Index.Discriminant
 

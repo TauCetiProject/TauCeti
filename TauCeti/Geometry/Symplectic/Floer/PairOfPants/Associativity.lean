@@ -197,6 +197,22 @@ theorem associativityPerturbation_of_two_le (hL : 0 ≤ L) (hτ : 2 ≤ τ)
     smoothTransition.one_of_one_le (by linarith), one_smul, update_eq_self, ← hab,
     update_eq_self]
 
+/-- **For `τ ≤ 1` the family does not depend on the intermediate Hamiltonian of `x₁ (x₂ x₃)`**,
+whose neck datum is switched off there. -/
+theorem associativityPerturbation_congr_right_of_le_one (hτ : τ ≤ 1) (G'₁ G'₂ : ℝ → M → ℝ) :
+    associativityPerturbation H Hout G G'₁ L τ = associativityPerturbation H Hout G G'₂ L τ := by
+  funext w x
+  rw [associativityPerturbation_def, associativityPerturbation_def,
+    smoothTransition.zero_of_nonpos (by linarith : τ - 1 ≤ 0), zero_smul, zero_smul]
+
+/-- **For `τ ≥ 0` the family does not depend on the intermediate Hamiltonian of `(x₁ x₂) x₃`**,
+whose neck datum is switched off there. -/
+theorem associativityPerturbation_congr_left_of_nonneg (hτ : 0 ≤ τ) (G₁ G₂ : ℝ → M → ℝ) :
+    associativityPerturbation H Hout G₁ G' L τ = associativityPerturbation H Hout G₂ G' L τ := by
+  funext w x
+  rw [associativityPerturbation_def, associativityPerturbation_def,
+    smoothTransition.zero_of_nonpos (by linarith : -τ ≤ 0), zero_smul, zero_smul]
+
 /-- The inputs of `(x₁ x₂) x₃` are the inputs of its two pairs of pants other than the neck. -/
 private theorem vecCons_leftInserted_leftReceiving (H : Fin 3 → ℝ → M → ℝ) (Hout G : ℝ → M → ℝ) :
     ![associativityLeftInserted H G zero, associativityLeftInserted H G one,
