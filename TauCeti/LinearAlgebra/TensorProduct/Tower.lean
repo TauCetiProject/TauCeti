@@ -32,6 +32,8 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
 ## Main definitions
 
 * `TauCeti.tensorSMul`: the action map `A ⊗[R] M →ₗ[A] M`, `a ⊗ m ↦ a • m`.
+* `TensorProduct.AlgebraTensorModule.distribBaseChangeTriple`: scalar extension distributed
+  over a tensor product of three modules.
 
 ## Main results
 
@@ -75,6 +77,39 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
 public section
 
 open TensorProduct
+
+section DistribBaseChangeTriple
+
+variable (R A M N P : Type*) [CommSemiring R] [CommSemiring A] [Algebra R A]
+variable [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+variable [AddCommMonoid P] [Module R P]
+
+/-- Scalar extension distributes over a left-associated tensor product of three modules. -/
+noncomputable def TensorProduct.AlgebraTensorModule.distribBaseChangeTriple :
+    A ⊗[R] ((M ⊗[R] N) ⊗[R] P) ≃ₗ[A]
+      ((A ⊗[R] M) ⊗[A] (A ⊗[R] N)) ⊗[A] (A ⊗[R] P) :=
+  distribBaseChange R A (M ⊗[R] N) P ≪≫ₗ
+    TensorProduct.congr (distribBaseChange R A M N) (LinearEquiv.refl A _)
+
+/-- Three-factor distribution applies two-factor distribution to the first two factors
+after distributing the final factor. -/
+theorem TensorProduct.AlgebraTensorModule.distribBaseChangeTriple_apply
+    (t : A ⊗[R] ((M ⊗[R] N) ⊗[R] P)) :
+    distribBaseChangeTriple R A M N P t =
+      (distribBaseChange R A M N).toLinearMap.rTensor (A ⊗[R] P)
+        (distribBaseChange R A (M ⊗[R] N) P t) := by
+  simp only [distribBaseChangeTriple, LinearEquiv.trans_apply, ← LinearEquiv.coe_toLinearMap,
+    TensorProduct.toLinearMap_congr, LinearEquiv.refl_toLinearMap, LinearMap.rTensor_def]
+
+/-- Three-factor scalar distribution on pure tensors. -/
+@[simp]
+theorem TensorProduct.AlgebraTensorModule.distribBaseChangeTriple_tmul
+    (a : A) (m : M) (n : N) (p : P) :
+    distribBaseChangeTriple R A M N P (a ⊗ₜ[R] ((m ⊗ₜ[R] n) ⊗ₜ[R] p)) =
+      ((a ⊗ₜ[R] m) ⊗ₜ[A] ((1 : A) ⊗ₜ[R] n)) ⊗ₜ[A] ((1 : A) ⊗ₜ[R] p) := by
+  simp [distribBaseChangeTriple_apply]
+
+end DistribBaseChangeTriple
 
 /-- The comparison `A ⊗[R] M → B ⊗[R] M` of scalar extensions induced by an algebra map `f`
 is semilinear over `f`. -/

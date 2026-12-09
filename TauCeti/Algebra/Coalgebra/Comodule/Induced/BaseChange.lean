@@ -21,7 +21,10 @@ or flatness hypothesis is imposed on the coefficient comodule, and the map
 
 The comparison is the restriction of tensor distribution to the cotensor
 equalizer. It is natural in the coefficient comodule and preserves counit
-evaluation.
+evaluation. The membership comparison uses Mathlib's
+`Module.Flat.eqLocus_lTensor_eq` for preservation of linear equalizers. Bijectivity
+then uses `Submodule.toBaseChange.toLinearEquiv` to identify the scalar extension
+of the source submodule with its image, followed by tensor distribution.
 
 ## References
 
@@ -45,17 +48,11 @@ variable {M : Type y} [AddCommMonoid M] [Module R M] [Comodule R D M]
 
 attribute [local instance] cofree baseChange
 
-private noncomputable def targetDistrib :
-    A ⊗[R] ((M ⊗[R] D) ⊗[R] C) ≃ₗ[A]
-      ((A ⊗[R] M) ⊗[A] (A ⊗[R] D)) ⊗[A] (A ⊗[R] C) :=
-  distribBaseChange R A (M ⊗[R] D) C ≪≫ₗ
-    TensorProduct.congr (distribBaseChange R A M D) (LinearEquiv.refl A _)
-
 omit [Module.Flat R C] in
 private theorem coact_rTensor_distrib (t : A ⊗[R] (M ⊗[R] C)) :
     (coact (R := A) (C := A ⊗[R] D) (M := A ⊗[R] M)).rTensor (A ⊗[R] C)
         (distribBaseChange R A M C t) =
-      targetDistrib (M := M) A
+      distribBaseChangeTriple R A M D C
         (((coact (R := R) (C := D) (M := M)).rTensor C).baseChange A t) := by
   have hc : coact (R := A) (C := A ⊗[R] D) (M := A ⊗[R] M) =
       (distribBaseChange R A M D).toLinearMap ∘ₗ
@@ -68,11 +65,8 @@ private theorem coact_rTensor_distrib (t : A ⊗[R] (M ⊗[R] C)) :
     (coact (R := R) (C := D) (M := M)) t
   apply_fun (distribBaseChange R A M D).toLinearMap.rTensor (A ⊗[R] C) at h
   simpa only [cofreeBaseChangeHom_apply, ← Hom.coe_toLinearMap,
-    Hom.baseChange_toLinearMap, Hom.cofreeMap_toLinearMap, targetDistrib,
-    LinearEquiv.trans_apply, ← LinearEquiv.coe_toLinearMap,
-    TensorProduct.toLinearMap_congr, LinearEquiv.refl_toLinearMap,
-    ← LinearMap.rTensor_def, hc, LinearMap.rTensor_comp,
-    LinearMap.comp_apply] using h.symm
+    Hom.baseChange_toLinearMap, Hom.cofreeMap_toLinearMap, distribBaseChangeTriple_apply,
+    hc, LinearMap.rTensor_comp, LinearMap.comp_apply] using h.symm
 
 omit [Module.Flat R C] [Comodule R D M] in
 private theorem cofreeLift_distrib (t : A ⊗[R] (M ⊗[R] C)) :
@@ -80,21 +74,19 @@ private theorem cofreeLift_distrib (t : A ⊗[R] (M ⊗[R] C)) :
         ((Coalgebra.TensorProduct.map (CoalgHom.id A A) f :
           A ⊗[R] C →ₗ[A] A ⊗[R] D).lTensor (A ⊗[R] M))
         (distribBaseChange R A M C t) =
-      targetDistrib (M := M) A
+      distribBaseChangeTriple R A M D C
         ((Hom.cofreeLift (C := C) ((f : C →ₗ[R] D).lTensor M)).toLinearMap.baseChange A t) := by
   let g := (Coalgebra.TensorProduct.map (CoalgHom.id A A) f :
     A ⊗[R] C →ₗ[A] A ⊗[R] D).lTensor (A ⊗[R] M)
   have hg : (distribBaseChange R A M D).toLinearMap ∘ₗ
       ((f : C →ₗ[R] D).lTensor M).baseChange A =
       g ∘ₗ (distribBaseChange R A M C).toLinearMap := by
-    apply LinearMap.ext
-    intro s
-    apply (distribBaseChange R A M D).symm.injective
-    have h := LinearMap.congr_fun
-      (distribBaseChange_symm_comp_map_baseChange (A := A)
-        (LinearMap.id : M →ₗ[R] M) (f : C →ₗ[R] D))
-      (distribBaseChange R A M C s)
-    simpa [g, LinearMap.lTensor_def, LinearMap.baseChange] using h.symm
+    apply TensorProduct.AlgebraTensorModule.ext
+    intro a t
+    induction t using TensorProduct.inductionOn with
+    | add s t hs ht => simp only [TensorProduct.tmul_add, map_add, hs, ht]
+    | tmul m c =>
+      simp [g, LinearMap.baseChange_tmul]
   have h := congrArg
     (fun k ↦ ((Hom.cofreeMap (C := A ⊗[R] C)
       (distribBaseChange R A M D).toLinearMap).comp k) t)
@@ -103,9 +95,7 @@ private theorem cofreeLift_distrib (t : A ⊗[R] (M ⊗[R] C)) :
     ← cofreeBaseChangeHom_toLinearMap (C := C) (M := M) A] at h
   rw [← Hom.cofreeLift_comp] at h
   simpa only [Hom.comp_apply, cofreeBaseChangeHom_apply, Hom.cofreeMap_apply,
-    ← Hom.coe_toLinearMap, Hom.baseChange_toLinearMap, targetDistrib, LinearEquiv.trans_apply,
-    ← LinearEquiv.coe_toLinearMap, TensorProduct.toLinearMap_congr,
-    LinearEquiv.refl_toLinearMap, ← LinearMap.rTensor_def] using h.symm
+    ← Hom.coe_toLinearMap, Hom.baseChange_toLinearMap, distribBaseChangeTriple_apply] using h.symm
 
 private theorem mem_induced_distribBaseChange_iff (t : A ⊗[R] (M ⊗[R] C)) :
     distribBaseChange R A M C t ∈
@@ -116,7 +106,7 @@ private theorem mem_induced_distribBaseChange_iff (t : A ⊗[R] (M ⊗[R] C)) :
     (Coalgebra.TensorProduct.map (CoalgHom.id A A) f :
       A ⊗[R] C →ₗ[A] A ⊗[R] D),
     coact_rTensor_distrib, cofreeLift_distrib]
-  exact (targetDistrib (M := M) A).injective.eq_iff
+  exact (distribBaseChangeTriple R A M D C).injective.eq_iff
 
 private theorem baseChange_subtype_mem_induced (t : A ⊗[R] induced f M) :
     distribBaseChange R A M C ((SMulMemClass.subtype (induced f M)).baseChange A t) ∈
@@ -128,14 +118,6 @@ private theorem baseChange_subtype_mem_induced (t : A ⊗[R] induced f M) :
     simpa only [LinearMap.baseChange_tmul, SMulMemClass.subtype_apply,
       Hom.coe_toLinearMap, Hom.cofreeLift_lTensor_apply] using
       congrArg (fun s ↦ a ⊗ₜ[R] s) ((mem_induced_iff f).mp t.property)
-
-private theorem induced_toSubmodule_eq_eqLocus :
-    (induced f M).toSubmodule = LinearMap.eqLocus
-      ((coact (R := R) (C := D) (M := M)).rTensor C)
-      (Hom.cofreeLift (C := C) ((f : C →ₗ[R] D).lTensor M)).toLinearMap := by
-  ext s
-  rw [Subcomodule.mem_toSubmodule, mem_induced_iff, LinearMap.mem_eqLocus,
-    Hom.coe_toLinearMap, Hom.cofreeLift_lTensor_apply]
 
 /-- Tensor distribution identifies the base-changed cotensor equalizer with the
 cotensor equalizer for the base-changed coalgebra map. -/
@@ -182,20 +164,12 @@ variable [Module.Flat R A]
 /-- The induction comparison is bijective for flat scalar extensions. -/
 theorem inducedBaseChangeHom_bijective :
     Function.Bijective (inducedBaseChangeHom (M := M) A f) := by
-  let l := (coact (R := R) (C := D) (M := M)).rTensor C
-  let r := (Hom.cofreeLift (C := C) ((f : C →ₗ[R] D).lTensor M)).toLinearMap
-  -- As in the membership comparison, these group structures are derived from the scalars.
-  let : AddCommGroup (M ⊗[R] C) := Module.addCommMonoidToAddCommGroup R
-  let : AddCommGroup ((M ⊗[R] D) ⊗[R] C) := Module.addCommMonoidToAddCommGroup R
-  let source := LinearEquiv.ofEq _ _ (induced_toSubmodule_eq_eqLocus (M := M) f)
-  have target : LinearMap.eqLocus (lTensor A A l) (lTensor A A r) =
+  have target : (induced f M).toSubmodule.baseChange A =
       (induced (Coalgebra.TensorProduct.map (CoalgHom.id A A) f)
         (A ⊗[R] M)).toSubmodule.comap (distribBaseChange R A M C).toLinearMap := by
     ext t
-    rw [lTensor_eq_baseChange, lTensor_eq_baseChange]
-    exact (mem_induced_distribBaseChange_iff A f t).symm
-  let e := (congr (LinearEquiv.refl A A) source) ≪≫ₗ
-    LinearMap.tensorEqLocusEquiv A A l r ≪≫ₗ
+    exact (mem_induced_baseChange_iff A f).symm
+  let e := Submodule.toBaseChange.toLinearEquiv A (induced f M).toSubmodule ≪≫ₗ
     LinearEquiv.ofEq _ _ target ≪≫ₗ (distribBaseChange R A M C).ofSubmodule'
       (induced (Coalgebra.TensorProduct.map (CoalgHom.id A A) f) (A ⊗[R] M)).toSubmodule
   have he : e.toLinearMap = (inducedBaseChangeHom A f).toLinearMap := by
@@ -204,10 +178,9 @@ theorem inducedBaseChangeHom_bijective :
     apply Subtype.ext
     calc
       _ = distribBaseChange R A M C (a ⊗ₜ[R] t.val) := by
-        simp only [e, source, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
-          LinearEquiv.ofSubmodule'_apply, LinearEquiv.coe_ofEq_apply, congr_tmul,
-          LinearEquiv.refl_apply, LinearMap.tensorEqLocusEquiv_apply,
-          LinearMap.tensorEqLocus_tmul]
+        simp only [e, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
+          LinearEquiv.ofSubmodule'_apply, LinearEquiv.coe_ofEq_apply,
+          Submodule.toBaseChange.toLinearEquiv_apply, Submodule.coe_toBaseChange_tmul]
       _ = _ := (coe_inducedBaseChangeHom_apply A f (a ⊗ₜ[R] t)).symm
   have hb : Function.Bijective e.toLinearMap := e.bijective
   rw [he] at hb
@@ -238,7 +211,7 @@ theorem distribBaseChange_baseChange_inducedBaseChangeEquiv_symm_apply
     LinearEquiv.apply_symm_apply]
 
 omit [Module.Flat R A] in
-/-- The induction comparison preserves evaluation at the identity. -/
+/-- The induction comparison commutes with counit evaluation under scalar extension. -/
 theorem inducedEval_inducedBaseChangeHom (t : A ⊗[R] induced f M) :
     letI := Corestrict (M := induced f M) f
     letI := Corestrict

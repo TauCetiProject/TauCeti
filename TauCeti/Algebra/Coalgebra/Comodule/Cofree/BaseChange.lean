@@ -81,10 +81,10 @@ theorem cofreeCounit_cofreeBaseChangeHom (t : A ⊗[R] (M ⊗[R] C)) :
       (cofreeCounit R C M).baseChange A t := by
   induction t using TensorProduct.inductionOn with
   | add s t hs ht => simp only [map_add, hs, ht]
-  | tmul a t =>
-    induction t using TensorProduct.inductionOn with
-    | add s t hs ht => simp only [TensorProduct.tmul_add, map_add, hs, ht]
-    | tmul m c => simp [Algebra.smul_def, TensorProduct.tmul_smul]
+  | tmul a z =>
+    simpa only [cofreeBaseChangeHom_apply, cofreeCounit_def, LinearMap.comp_apply,
+      LinearMap.baseChange_tmul, rid_eq_rid, LinearEquiv.coe_toLinearMap] using
+      rid_counit_distrib (H := C) A a z
 
 variable {N : Type y} [AddCommMonoid N] [Module R N]
 

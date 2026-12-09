@@ -147,7 +147,8 @@ private theorem collapseTriple_comul (a : A) (z : M ⊗[R] H) :
         collapseTriple_comulTensor, LinearMap.lTensor_tmul]
 
 omit [Comodule R H M] in
-private theorem rid_counit_distrib (a : A) (z : M ⊗[R] H) :
+/-- Tensor distribution intertwines counit projection with scalar extension. -/
+theorem rid_counit_distrib (a : A) (z : M ⊗[R] H) :
     TensorProduct.AlgebraTensorModule.rid A A (A ⊗[R] M)
         (Coalgebra.counit.lTensor (A ⊗[R] M)
           ((TensorProduct.AlgebraTensorModule.distribBaseChange R A M H)
