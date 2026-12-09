@@ -26,10 +26,6 @@ Suppose that the product of two Euler elements is again written in Euler angles,
 
 ## Main results
 
-* `TauCeti.SU2.normSq_euler_apply_zero_zero`, `TauCeti.SU2.cos_eq_two_mul_normSq_euler_sub_one`:
-  the top-left entry of `euler α β γ` has modulus `|cos(β/2)|`, so that
-  `cos β = 2 |g₀₀|² - 1`.
-* `TauCeti.SU2.cos_of_euler_mul`: the angle of a product.
 * `TauCeti.SU2.wignerSmallD_addition`: the addition theorem for `d^j`.
 * `TauCeti.SU2.legendre_addition`: the addition theorem for Legendre polynomials.
 
@@ -49,76 +45,6 @@ open Complex Finset Polynomial
 open scoped Real
 
 namespace TauCeti.SU2
-
-/-- The squared modulus of the top-left entry of `euler α β γ` is `cos² (β / 2)`. -/
-theorem normSq_euler_apply_zero_zero (α β γ : ℝ) :
-    normSq ((euler α β γ : Matrix (Fin 2) (Fin 2) ℂ) 0 0) = Real.cos (β / 2) ^ 2 := by
-  have he : I * ((α + γ) / 2) = ((α + γ) / 2 : ℝ) * I := by
-    push_cast
-    ring
-  rw [coe_euler, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_zero, normSq_mul,
-    normSq_ofReal, he, normSq_eq_norm_sq, norm_exp_ofReal_mul_I, one_pow, mul_one, sq]
-
-/-- The middle Euler angle from the top-left entry: `cos β = 2 |g₀₀|² - 1` for
-`g = euler α β γ`. -/
-theorem cos_eq_two_mul_normSq_euler_sub_one (α β γ : ℝ) :
-    Real.cos β = 2 * normSq ((euler α β γ : Matrix (Fin 2) (Fin 2) ℂ) 0 0) - 1 := by
-  rw [normSq_euler_apply_zero_zero, ← Real.cos_two_mul, mul_div_cancel₀ β two_ne_zero]
-
-/-- The squared modulus of the top-left entry of `eulerMiddle β₁ * euler α₂ β₂ γ₂` is
-`(1 + cos β₁ cos β₂ - sin β₁ sin β₂ cos α₂) / 2`. -/
-theorem normSq_eulerMiddle_mul_euler_apply_zero_zero (β₁ α₂ β₂ γ₂ : ℝ) :
-    normSq (((eulerMiddle β₁ * euler α₂ β₂ γ₂ : SU2) : Matrix (Fin 2) (Fin 2) ℂ) 0 0) =
-      (1 + Real.cos β₁ * Real.cos β₂ - Real.sin β₁ * Real.sin β₂ * Real.cos α₂) / 2 := by
-  -- The entry is a phase times `(c₁ c₂ - s₁ s₂) C + i (c₁ c₂ + s₁ s₂) S`, where `c`, `s`, `C`
-  -- and `S` are the cosines and sines of `β₁ / 2`, `β₂ / 2` and `α₂ / 2`.
-  have hentry : ((eulerMiddle β₁ * euler α₂ β₂ γ₂ : SU2) : Matrix (Fin 2) (Fin 2) ℂ) 0 0 =
-      exp ((γ₂ / 2 : ℝ) * I) *
-        (((Real.cos (β₁ / 2) * Real.cos (β₂ / 2) - Real.sin (β₁ / 2) * Real.sin (β₂ / 2)) *
-            Real.cos (α₂ / 2) : ℝ) +
-          ((Real.cos (β₁ / 2) * Real.cos (β₂ / 2) + Real.sin (β₁ / 2) * Real.sin (β₂ / 2)) *
-            Real.sin (α₂ / 2) : ℝ) * I) := by
-    have h₁ : exp (I * ((α₂ + γ₂) / 2)) = exp ((γ₂ / 2 : ℝ) * I) *
-        ((Real.cos (α₂ / 2) : ℂ) + (Real.sin (α₂ / 2) : ℂ) * I) := by
-      rw [ofReal_cos, ofReal_sin, ← exp_mul_I, ← exp_add]
-      congr 1
-      push_cast
-      ring
-    have h₂ : exp (-(I * ((α₂ - γ₂) / 2))) = exp ((γ₂ / 2 : ℝ) * I) *
-        ((Real.cos (α₂ / 2) : ℂ) - (Real.sin (α₂ / 2) : ℂ) * I) := by
-      have hneg (x : ℂ) : Complex.cos x - Complex.sin x * I =
-          Complex.cos (-x) + Complex.sin (-x) * I := by
-        rw [Complex.cos_neg, Complex.sin_neg]
-        ring
-      rw [ofReal_cos, ofReal_sin, hneg, ← exp_mul_I, ← exp_add]
-      congr 1
-      push_cast
-      ring
-    rw [Submonoid.coe_mul, coe_eulerMiddle, coe_euler, Matrix.mul_apply, Fin.sum_univ_two]
-    simp only [Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, h₁, h₂, ofReal_mul,
-      ofReal_add, ofReal_sub]
-    ring
-  have h₁ := Real.cos_sq_add_sin_sq (β₁ / 2)
-  have h₂ := Real.cos_sq_add_sin_sq (β₂ / 2)
-  have h₃ := Real.cos_sq_add_sin_sq (α₂ / 2)
-  rw [hentry, normSq_mul, normSq_eq_norm_sq, norm_exp_ofReal_mul_I, one_pow, one_mul,
-    normSq_add_mul_I, ← mul_div_cancel₀ β₁ two_ne_zero, ← mul_div_cancel₀ β₂ two_ne_zero,
-    ← mul_div_cancel₀ α₂ two_ne_zero, Real.cos_two_mul, Real.cos_two_mul, Real.cos_two_mul,
-    Real.sin_two_mul, Real.sin_two_mul]
-  simp only [mul_div_cancel_left₀ _ (two_ne_zero' ℝ)]
-  linear_combination
-    (Real.cos (β₁ / 2) ^ 2 * Real.cos (β₂ / 2) ^ 2 + Real.sin (β₁ / 2) ^ 2 * Real.sin (β₂ / 2) ^ 2 +
-        2 * Real.cos (β₁ / 2) * Real.cos (β₂ / 2) * Real.sin (β₁ / 2) * Real.sin (β₂ / 2)) * h₃ +
-      Real.sin (β₂ / 2) ^ 2 * h₁ + (1 - Real.cos (β₁ / 2) ^ 2) * h₂
-
-/-- **The angle of a product.** If `eulerMiddle β₁ * euler α₂ β₂ 0 = euler α β γ`, then
-`cos β = cos β₁ cos β₂ - sin β₁ sin β₂ cos α₂` (Dieudonné, §2). -/
-theorem cos_of_euler_mul {β₁ α₂ β₂ α β γ : ℝ}
-    (h : eulerMiddle β₁ * euler α₂ β₂ 0 = euler α β γ) :
-    Real.cos β = Real.cos β₁ * Real.cos β₂ - Real.sin β₁ * Real.sin β₂ * Real.cos α₂ := by
-  rw [cos_eq_two_mul_normSq_euler_sub_one α β γ, ← h,
-    normSq_eulerMiddle_mul_euler_apply_zero_zero]
-  ring
 
 /-- **The addition theorem for `d^j`.** If `eulerMiddle β₁ * euler α₂ β₂ 0 = euler α β γ`,
 then `e^{i(m'α + mγ)} d^j_{m'm}(β) = ∑_μ e^{iμα₂} d^j_{m'μ}(β₁) d^j_{μm}(β₂)`, with `d = 2j`,
