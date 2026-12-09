@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Prod.FiberProduct
 public import TauCeti.LinearAlgebra.Determinant.Transverse
 import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.LinearAlgebra.Determinant.Exact.Naturality
+import TauCeti.LinearAlgebra.ExteriorPower.Prod.Basic
 import TauCeti.LinearAlgebra.Exact
 
 /-!
@@ -481,23 +482,6 @@ section Boundary
 
 open _root_.LinearMap
 
-omit [FiniteDimensional K X] [FiniteDimensional K Y] in
-/-- In the exterior algebra of `X × Y`, a vector `ξ` is the sum of its components
-`inl ξ.1 + inr ξ.2`. -/
-private theorem ι_prod_eq_map_inl_add_map_inr (ξ : X × Y) :
-    ExteriorAlgebra.ι K ξ = ExteriorAlgebra.map (inl K X Y) (ExteriorAlgebra.ι K ξ.1) +
-      ExteriorAlgebra.map (inr K X Y) (ExteriorAlgebra.ι K ξ.2) := by
-  simp only [ExteriorAlgebra.map_apply_ι, inl_apply, inr_apply, ← map_add, Prod.mk_add_mk,
-    add_zero, zero_add]
-
-/-- The counterpart of `LinearMap.prodMap_comp_inl` for the second factor:
-`f.prodMap g ∘ inr = inr ∘ g`. -/
-private theorem prodMap_comp_inr {M₁ M₂ M₃ M₄ : Type*} [AddCommGroup M₁] [Module K M₁]
-    [AddCommGroup M₂] [Module K M₂] [AddCommGroup M₃] [Module K M₃] [AddCommGroup M₄]
-    [Module K M₄] (f : M₁ →ₗ[K] M₃) (g : M₂ →ₗ[K] M₄) :
-    f.prodMap g ∘ₗ inr K M₁ M₂ = inr K M₃ M₄ ∘ₗ g := by
-  ext <;> simp
-
 /-- In the exterior algebra of `X × Y`, a vector `(ξ, η)` times the image of `x ⊗ y` in
 `det (X × Y)`, for `x` the image of an element of `det p` along a subspace `p` of `X`, is `ξ ∧ x`
 times `y`: the component `η` is killed by `y`, which has top degree. -/
@@ -513,8 +497,8 @@ private theorem ι_mul_map_detLineProdEquiv_left {p : Submodule K X} (ξ : X × 
   | tmul x y =>
     rw [coe_detLineProdEquiv_tmul_eq_mul, map_mul]
     simp only [← AlgHom.comp_apply, ExteriorAlgebra.map_comp_map]
-    rw [prodMap_comp_inl, prodMap_comp_inr, LinearMap.comp_id, ι_prod_eq_map_inl_add_map_inr,
-      add_mul, add_eq_left]
+    rw [prodMap_comp_inl, prodMap_comp_inr, LinearMap.comp_id,
+      ExteriorAlgebra.ι_prod_eq_map_inl_add_map_inr, add_mul, add_eq_left]
     -- The component `ξ.2` moves past `x`, up to a sign,
     have hcomm := ExteriorAlgebra.mul_eq_neg_one_pow_smul_mul_of_mem
       ((inr K X Y).exteriorAlgebra_map_mem_exteriorPower
@@ -595,8 +579,8 @@ private theorem ι_mul_map_detLineProdEquiv_right {p : Submodule K Y} {ξ : X ×
       coe_detLineProdEquiv_tmul_eq_mul, coe_detLineTransverseEquiv]
     simp only [map_mul]
     simp only [← AlgHom.comp_apply, ExteriorAlgebra.map_comp_map]
-    rw [prodMap_comp_inl, LinearMap.comp_id, prodMap_comp_inr, ι_prod_eq_map_inl_add_map_inr,
-      add_mul, ← mul_assoc]
+    rw [prodMap_comp_inl, LinearMap.comp_id, prodMap_comp_inr,
+      ExteriorAlgebra.ι_prod_eq_map_inl_add_map_inr, add_mul, ← mul_assoc]
     -- The component `ξ.1` is killed by `x`, which has top degree in `X`.
     have hvan : ExteriorAlgebra.map (inl K X Y) (ExteriorAlgebra.ι K ξ.1) *
         ExteriorAlgebra.map (inl K X Y) (x : ExteriorAlgebra K X) = 0 := by
