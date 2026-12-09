@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import Mathlib.MeasureTheory.Measure.Regular
 public import TauCeti.MeasureTheory.Measure.Hausdorff
+import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Analysis.InnerProductSpace.OfLinearIsometry
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Covering.HausdorffDensity
@@ -37,7 +38,11 @@ normalization.
 
 In every dimension `k` the normalizing constant is `ω_k / 2 ^ k`, where `ω_k` is the volume of the
 unit ball of `EuclideanSpace ℝ (Fin k)`: `μHE[k] = (ω_k / 2 ^ k) • μH[k]` on every extended metric
-space (`TauCeti.euclideanHausdorffMeasure_eq_smul_hausdorffMeasure`). On `EuclideanSpace ℝ (Fin k)`
+space (`TauCeti.euclideanHausdorffMeasure_eq_smul_hausdorffMeasure`). This constant is `1` exactly
+for `k ≤ 1` (`EuclideanSpace.volume_ball_div_two_pow_eq_one_iff`): for `k ≥ 2` the unit ball misses
+the corners of the cube `(-1, 1) ^ k`, so `ω_k < 2 ^ k` (`EuclideanSpace.volume_ball_lt_two_pow`),
+and `μHE[k]` is strictly smaller than `μH[k]` on every set of positive finite measure
+(`TauCeti.euclideanHausdorffMeasure_lt_hausdorffMeasure`). On `EuclideanSpace ℝ (Fin k)`
 itself, the density comparison of `TauCeti.MeasureTheory.Covering.HausdorffDensity` applied to
 volume gives one inequality, and the isodiametric inequality the other
 (`EuclideanSpace.volume_eq_smul_hausdorffMeasure`). In this normalization the density comparison
@@ -289,6 +294,59 @@ theorem volume_eq_smul_hausdorffMeasure (k : ℕ) :
       (eventually_mem_nhdsWithin.mono fun r (hr : 0 < r) =>
         (volume_closedBall_eq_div_mul x hr.le).ge).frequently
 
+/-- In dimension `k ≥ 2` the unit ball of `EuclideanSpace ℝ (Fin k)` has volume `ω_k < 2 ^ k`.
+The ball lies in the open cube `(-1, 1) ^ k`, of volume `2 ^ k`, and misses the nonempty open
+part of the cube outside the closed unit ball, which contains the point with every coordinate
+`3 / 4`. -/
+theorem volume_ball_lt_two_pow {k : ℕ} (hk : 2 ≤ k) :
+    volume (ball (0 : EuclideanSpace ℝ (Fin k)) 1) < 2 ^ k := by
+  set C : Set (EuclideanSpace ℝ (Fin k)) := WithLp.ofLp ⁻¹' ball (0 : Fin k → ℝ) 1
+  set U : Set (EuclideanSpace ℝ (Fin k)) := C \ closedBall 0 1
+  have hC : volume C = 2 ^ k := by
+    rw [(PiLp.volume_preserving_ofLp (Fin k)).measure_preimage
+      measurableSet_ball.nullMeasurableSet, Real.volume_pi_ball _ one_pos]
+    simp
+  have hBC : ball (0 : EuclideanSpace ℝ (Fin k)) 1 ⊆ C := fun x hx => by
+    rw [mem_ball_zero_iff] at hx
+    simp only [C, mem_preimage, mem_ball_zero_iff, pi_norm_lt_iff one_pos]
+    exact fun i => (PiLp.norm_apply_le x i).trans_lt hx
+  have hU : IsOpen U :=
+    (isOpen_ball.preimage (PiLp.continuous_ofLp 2 _)).sdiff isClosed_closedBall
+  have hUne : U.Nonempty := by
+    refine ⟨WithLp.toLp 2 fun _ => 3 / 4, ?_, ?_⟩
+    · simp only [C, mem_preimage, mem_ball_zero_iff, pi_norm_lt_iff one_pos]
+      intro i
+      norm_num
+    · have hk' : (2 : ℝ) ≤ k := by exact_mod_cast hk
+      rw [mem_closedBall_zero_iff, EuclideanSpace.norm_eq, not_le, Real.lt_sqrt zero_le_one]
+      simp only [Real.norm_eq_abs, Finset.sum_const, Finset.card_univ,
+        Fintype.card_fin, nsmul_eq_mul]
+      norm_num
+      linarith
+  have hdisj : Disjoint (ball (0 : EuclideanSpace ℝ (Fin k)) 1) U :=
+    disjoint_left.2 fun x hx hxU => hxU.2 (ball_subset_closedBall hx)
+  calc volume (ball (0 : EuclideanSpace ℝ (Fin k)) 1)
+      < volume (ball (0 : EuclideanSpace ℝ (Fin k)) 1) + volume U :=
+        ENNReal.lt_add_right measure_ball_lt_top.ne (hU.measure_pos volume hUne).ne'
+    _ = volume (ball (0 : EuclideanSpace ℝ (Fin k)) 1 ∪ U) :=
+        (measure_union hdisj hU.measurableSet).symm
+    _ ≤ volume C := measure_mono (union_subset hBC sdiff_subset)
+    _ = 2 ^ k := hC
+
+/-- The normalizing constant `ω_k / 2 ^ k` of `μHE[k]` against `μH[k]`, where `ω_k` is the volume
+of the unit ball of `EuclideanSpace ℝ (Fin k)`, is `1` exactly in dimensions `0` and `1`. -/
+theorem volume_ball_div_two_pow_eq_one_iff {k : ℕ} :
+    volume (ball (0 : EuclideanSpace ℝ (Fin k)) 1) / 2 ^ k = 1 ↔ k ≤ 1 := by
+  rw [ENNReal.div_eq_one_iff (by simp) (by simp)]
+  refine ⟨fun h => not_lt.1 fun hk => (volume_ball_lt_two_pow hk).ne h, fun hk => ?_⟩
+  interval_cases k
+  · simp [volume_euclideanSpace_eq_dirac]
+  · rw [EuclideanSpace.volume_ball, Fintype.card_fin, Nat.cast_one,
+      Real.Gamma_add_one (by norm_num), Real.Gamma_one_half_eq]
+    have : √Real.pi ≠ 0 := (Real.sqrt_pos.2 Real.pi_pos).ne'
+    rw [show √Real.pi ^ 1 / (1 / 2 * √Real.pi) = 2 by field_simp]
+    simp
+
 end EuclideanSpace
 
 namespace TauCeti
@@ -319,6 +377,21 @@ theorem euclideanHausdorffMeasure_eq_smul_hausdorffMeasure (k : ℕ) :
     exact measure_ball_lt_top.ne (hvol.trans (by
       rw [htop]; exact ENNReal.mul_top (EuclideanSpace.volume_ball_div_two_pow_ne_zero k)))
   exact (ENNReal.mul_left_inj hB0 hBtop).1 (hdef.trans hvol)
+
+/-- In dimension `k ≥ 2`, the Euclidean Hausdorff measure `μHE[k]` of a set of positive finite
+measure is strictly smaller than its raw Hausdorff measure `μH[k]`, since the normalizing constant
+`ω_k / 2 ^ k` is less than `1` (`EuclideanSpace.volume_ball_lt_two_pow`). -/
+theorem euclideanHausdorffMeasure_lt_hausdorffMeasure {k : ℕ} (hk : 2 ≤ k) {s : Set X}
+    (h0 : μHE[k] s ≠ 0) (htop : μHE[k] s ≠ ∞) : μHE[k] s < μH[k] s := by
+  rw [euclideanHausdorffMeasure_eq_smul_hausdorffMeasure, _root_.smul_apply,
+    smul_eq_mul] at h0 htop ⊢
+  have hω : volume (ball (0 : EuclideanSpace ℝ (Fin k)) 1) / 2 ^ k < 1 :=
+    (ENNReal.div_lt_iff (by simp) (by simp)).2 (by
+      simpa using EuclideanSpace.volume_ball_lt_two_pow hk)
+  have hH0 : μH[k] s ≠ 0 := right_ne_zero_of_mul h0
+  have hHtop : μH[k] s ≠ ∞ := fun h => htop (by
+    rw [h, ENNReal.mul_top (EuclideanSpace.volume_ball_div_two_pow_ne_zero k)])
+  simpa using ENNReal.mul_lt_mul_left hH0 hHtop hω
 
 end TauCeti
 
