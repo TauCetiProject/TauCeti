@@ -8,10 +8,12 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Commutator.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Commutator.G2
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Elementary
-public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Weyl
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Root.StructureConstant.Simple
 public import Mathlib.GroupTheory.IsPerfect
-import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Reduced
+import TauCeti.LinearAlgebra.RootSystem.Bond
+import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.G2.Embedded
+import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Root.StructureConstant.G2
+import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
 # Elementary Chevalley groups of rank at least two are perfect
@@ -34,8 +36,11 @@ hypothesis on `A` cannot be dropped, because `B₂(𝔽₂)` and `G₂(𝔽₂)`
 Write `C = ⁅E(A), E(A)⁆`, a subgroup normalized by `E(A)`. Conjugation by the Weyl element
 `n_i(1)` of a simple root carries `x_γ(A)` onto `x_{s_i γ}(A)`, so the set of roots `γ` with
 `x_γ(A) ≤ C` is stable under the simple reflections, and it suffices to show that it contains
-every simple root. This is done with Chevalley's commutator formula for two simple roots `α_i`
-and `α_j` joined in the Dynkin diagram.
+every simple root
+(`TauCeti.DynkinType.ChevalleyDatum.elementarySubgroup_le_of_rootSubgroupPoints_simpleIndex_mem`).
+This is done with Chevalley's commutator formula for two simple roots `α_i` and `α_j` joined in
+the Dynkin diagram, following the bonds of the diagram
+(`TauCeti.DynkinType.exists_cartanMatrix_eq_neg_one`).
 
 * *Simple bond.* `⁅x_{α_i}(u), x_{α_j}(1)⁆ = x_{α_i+α_j}(±u)`, and `α_i + α_j = s_j α_i`.
 * *Double bond*, with `α` long and `β` short.
@@ -50,12 +55,6 @@ and `α_j` joined in the Dynkin diagram.
 
 ## Main results
 
-* `TauCeti.DynkinType.ChevalleyDatum.rootSubgroupPoints_reflectionPerm_simpleIndex_mem`: a
-  subgroup normalized by the elementary subgroup that contains a root subgroup contains its
-  reflections in the simple roots.
-* `TauCeti.DynkinType.ChevalleyDatum.elementarySubgroup_le_of_rootSubgroupPoints_simpleIndex_mem`:
-  such a subgroup contains the elementary subgroup as soon as it contains the positive simple root
-  subgroups.
 * `TauCeti.DynkinType.ChevalleyDatum.commutator_elementarySubgroup_of_two_le_rank` and
   `TauCeti.DynkinType.ChevalleyDatum.isPerfect_elementarySubgroup_of_two_le_rank`: the elementary
   subgroup is perfect in rank at least two.
@@ -79,276 +78,6 @@ open scoped commutatorElement
 
 open Multiplicative
 
-namespace TauCeti.DynkinType
-
-/-! ### Bonds of the Dynkin diagram -/
-
-/-- Every node of `Aₙ`, `n ≥ 2`, is joined to another node by a simple bond. -/
-private theorem exists_cartanMatrix_A_eq_neg_one (n : ℕ) (hn : 2 ≤ n) (i : Fin n) :
-    ∃ j, CartanMatrix.A n i j = -1 ∧ CartanMatrix.A n j i = -1 := by
-  have hi := i.isLt
-  by_cases h : i.val + 1 < n
-  · refine ⟨⟨i.val + 1, h⟩, ?_⟩
-    simp [CartanMatrix.A, Fin.ext_iff]
-  · refine ⟨⟨i.val - 1, by omega⟩, ?_⟩
-    simp only [CartanMatrix.A, Matrix.of_apply, Fin.ext_iff]
-    split_ifs <;> omega
-
-/-- Every node of `Dₙ`, `n ≥ 4`, is joined to another node by a simple bond. -/
-private theorem exists_cartanMatrix_D_eq_neg_one (n : ℕ) (hn : 4 ≤ n) (i : Fin n) :
-    ∃ j, CartanMatrix.D n i j = -1 ∧ CartanMatrix.D n j i = -1 := by
-  have hi := i.isLt
-  by_cases h : i.val < 2
-  · refine ⟨⟨(2 : ℕ), by omega⟩, ?_⟩
-    simp only [CartanMatrix.D, Matrix.of_apply, Fin.ext_iff]
-    split_ifs <;> first | omega | simp_all
-  · by_cases h' : i.val = 2
-    · refine ⟨⟨(0 : ℕ), by omega⟩, ?_⟩
-      simp only [CartanMatrix.D, Matrix.of_apply, Fin.ext_iff]
-      split_ifs <;> omega
-    · refine ⟨⟨i.val - 1, by omega⟩, ?_⟩
-      simp only [CartanMatrix.D, Matrix.of_apply, Fin.ext_iff]
-      split_ifs <;> omega
-
-/-- Every node of `Bₙ`, `n ≥ 3`, is joined to another node by a simple bond, except the last one,
-a short root joined by a double bond to a node that is. -/
-private theorem exists_cartanMatrix_B_eq_neg_one (n : ℕ) (hn : 3 ≤ n) (i : Fin n) :
-    (∃ j, CartanMatrix.B n i j = -1 ∧ CartanMatrix.B n j i = -1) ∨
-      ∃ j k, (CartanMatrix.B n i j = -1 ∧ CartanMatrix.B n j i = -2) ∧
-        CartanMatrix.B n j k = -1 ∧ CartanMatrix.B n k j = -1 := by
-  have hi := i.isLt
-  by_cases h : i.val + 2 < n
-  · refine Or.inl ⟨⟨i.val + 1, by omega⟩, ?_⟩
-    simp only [CartanMatrix.B, Matrix.of_apply, Fin.ext_iff]
-    split_ifs <;> omega
-  · by_cases h' : i.val + 2 = n
-    · refine Or.inl ⟨⟨i.val - 1, by omega⟩, ?_⟩
-      simp only [CartanMatrix.B, Matrix.of_apply, Fin.ext_iff]
-      split_ifs <;> omega
-    · refine Or.inr ⟨⟨i.val - 1, by omega⟩, ⟨i.val - 2, by omega⟩, ?_⟩
-      simp only [CartanMatrix.B, Matrix.of_apply, Fin.ext_iff]
-      split_ifs <;> omega
-
-/-- Every node of `Cₙ`, `n ≥ 3`, is joined to another node by a simple bond, except the last one,
-a long root joined by a double bond to a node that is. -/
-private theorem exists_cartanMatrix_C_eq_neg_one (n : ℕ) (hn : 3 ≤ n) (i : Fin n) :
-    (∃ j, CartanMatrix.C n i j = -1 ∧ CartanMatrix.C n j i = -1) ∨
-      ∃ j k, (CartanMatrix.C n i j = -2 ∧ CartanMatrix.C n j i = -1) ∧
-        CartanMatrix.C n j k = -1 ∧ CartanMatrix.C n k j = -1 := by
-  have hi := i.isLt
-  by_cases h : i.val + 2 < n
-  · refine Or.inl ⟨⟨i.val + 1, by omega⟩, ?_⟩
-    simp only [CartanMatrix.C, Matrix.of_apply, Fin.ext_iff]
-    split_ifs <;> omega
-  · by_cases h' : i.val + 2 = n
-    · refine Or.inl ⟨⟨i.val - 1, by omega⟩, ?_⟩
-      simp only [CartanMatrix.C, Matrix.of_apply, Fin.ext_iff]
-      split_ifs <;> omega
-    · refine Or.inr ⟨⟨i.val - 1, by omega⟩, ⟨i.val - 2, by omega⟩, ?_⟩
-      simp only [CartanMatrix.C, Matrix.of_apply, Fin.ext_iff]
-      split_ifs <;> omega
-
-/-- Every node of `E₆`, `E₇`, `E₈` and `F₄` is joined to another node by a simple bond. -/
-private theorem exists_cartanMatrix_exceptional_eq_neg_one :
-    (∀ i : Fin 6, ∃ j, CartanMatrix.E 6 i j = -1 ∧ CartanMatrix.E 6 j i = -1) ∧
-      (∀ i : Fin 7, ∃ j, CartanMatrix.E 7 i j = -1 ∧ CartanMatrix.E 7 j i = -1) ∧
-      (∀ i : Fin 8, ∃ j, CartanMatrix.E 8 i j = -1 ∧ CartanMatrix.E 8 j i = -1) ∧
-      ∀ i : Fin 4, ∃ j, CartanMatrix.F₄ i j = -1 ∧ CartanMatrix.F₄ j i = -1 := by
-  refine ⟨fun i => ?_, fun i => ?_, fun i => ?_, fun i => ?_⟩ <;> fin_cases i <;> decide
-
-/-- In a valid Dynkin type of rank at least two other than `B₂` and `G₂`, every node is joined by
-a simple bond to another node, or by a double bond to a node that is. -/
-private theorem exists_cartanMatrix_eq_neg_one {t : DynkinType} (ht : t.Valid) (hr : 2 ≤ t.rank)
-    (hB : t ≠ B 2) (hG : t ≠ G2) (i : Fin t.rank) :
-    (∃ j, t.cartanMatrix i j = -1 ∧ t.cartanMatrix j i = -1) ∨
-      ∃ j k, (t.cartanMatrix i j = -2 ∧ t.cartanMatrix j i = -1 ∨
-          t.cartanMatrix i j = -1 ∧ t.cartanMatrix j i = -2) ∧
-        t.cartanMatrix j k = -1 ∧ t.cartanMatrix k j = -1 := by
-  cases t with
-  | A n =>
-    rw [cartanMatrix_A]
-    exact Or.inl (exists_cartanMatrix_A_eq_neg_one n hr i)
-  | B n =>
-    have hn : 3 ≤ n := by
-      have h2 : 2 ≤ n := valid_B.mp ht
-      have hne : n ≠ 2 := fun h => hB (h ▸ rfl)
-      omega
-    rw [cartanMatrix_B]
-    exact (exists_cartanMatrix_B_eq_neg_one n hn i).imp_right
-      fun ⟨j, k, h, h'⟩ => ⟨j, k, Or.inr h, h'⟩
-  | C n =>
-    rw [cartanMatrix_C]
-    exact (exists_cartanMatrix_C_eq_neg_one n (valid_C.mp ht) i).imp_right
-      fun ⟨j, k, h, h'⟩ => ⟨j, k, Or.inl h, h'⟩
-  | D n =>
-    rw [cartanMatrix_D]
-    exact Or.inl (exists_cartanMatrix_D_eq_neg_one n (valid_D.mp ht) i)
-  | E6 =>
-    rw [cartanMatrix_E6]
-    exact Or.inl (exists_cartanMatrix_exceptional_eq_neg_one.1 i)
-  | E7 =>
-    rw [cartanMatrix_E7]
-    exact Or.inl (exists_cartanMatrix_exceptional_eq_neg_one.2.1 i)
-  | E8 =>
-    rw [cartanMatrix_E8]
-    exact Or.inl (exists_cartanMatrix_exceptional_eq_neg_one.2.2.1 i)
-  | F4 =>
-    rw [cartanMatrix_F4]
-    exact Or.inl (exists_cartanMatrix_exceptional_eq_neg_one.2.2.2 i)
-  | G2 => exact absurd rfl hG
-
-/-- The two nodes of `B₂` are joined by a double bond. -/
-private theorem exists_cartanMatrix_B_two (i : Fin (B 2).rank) :
-    ∃ j, (B 2).cartanMatrix i j = -2 ∧ (B 2).cartanMatrix j i = -1 ∨
-      (B 2).cartanMatrix i j = -1 ∧ (B 2).cartanMatrix j i = -2 := by
-  rw [cartanMatrix_B]
-  exact (fun i : Fin 2 => (by fin_cases i <;> decide : ∃ j,
-    CartanMatrix.B 2 i j = -2 ∧ CartanMatrix.B 2 j i = -1 ∨
-      CartanMatrix.B 2 i j = -1 ∧ CartanMatrix.B 2 j i = -2)) i
-
-/-- The two nodes of `G₂` are joined by a triple bond. -/
-private theorem exists_cartanMatrix_G2 (i : Fin G2.rank) :
-    ∃ j, G2.cartanMatrix i j = -1 ∧ G2.cartanMatrix j i = -3 ∨
-      G2.cartanMatrix i j = -3 ∧ G2.cartanMatrix j i = -1 := by
-  rw [cartanMatrix_G2]
-  exact (fun i : Fin 2 => (by fin_cases i <;> decide : ∃ j,
-    CartanMatrix.G₂.transpose i j = -1 ∧ CartanMatrix.G₂.transpose j i = -3 ∨
-      CartanMatrix.G₂.transpose i j = -3 ∧ CartanMatrix.G₂.transpose j i = -1)) i
-
-/-- **The positive roots of `G₂` as reflections of the simple roots.** For the short simple root
-`α` and the long simple root `β`, the roots `γ = α + β`, `δ = 2α + β`, `ε = 3α + β` and
-`ζ = 3α + 2β` satisfy `s_β γ = α`, `s_α δ = γ`, `s_α ε = β` and `s_β ζ = ε`. -/
-private theorem exists_g2_roots {ht : G2.Valid} {i j : Fin G2.rank}
-    (hij : G2.cartanMatrix i j = -1) (hji : G2.cartanMatrix j i = -3) :
-    ∃ γ δ ε ζ : Fin G2.numRoots,
-      (G2.simplyConnectedRootDatum ht).root γ =
-        (G2.simplyConnectedRootDatum ht).root (G2.simpleIndex ht i) +
-          (G2.simplyConnectedRootDatum ht).root (G2.simpleIndex ht j) ∧
-      (G2.simplyConnectedRootDatum ht).root δ =
-        (G2.simplyConnectedRootDatum ht).root (G2.simpleIndex ht i) +
-          (G2.simplyConnectedRootDatum ht).root γ ∧
-      (G2.simplyConnectedRootDatum ht).root ε =
-        (G2.simplyConnectedRootDatum ht).root (G2.simpleIndex ht i) +
-          (G2.simplyConnectedRootDatum ht).root δ ∧
-      (G2.simplyConnectedRootDatum ht).root ζ =
-        (G2.simplyConnectedRootDatum ht).root δ + (G2.simplyConnectedRootDatum ht).root γ ∧
-      (G2.simplyConnectedRootDatum ht).reflectionPerm (G2.simpleIndex ht j) γ =
-        G2.simpleIndex ht i ∧
-      (G2.simplyConnectedRootDatum ht).reflectionPerm (G2.simpleIndex ht i) δ = γ ∧
-      (G2.simplyConnectedRootDatum ht).reflectionPerm (G2.simpleIndex ht i) ε =
-        G2.simpleIndex ht j ∧
-      (G2.simplyConnectedRootDatum ht).reflectionPerm (G2.simpleIndex ht j) ζ = ε := by
-  have hγ : (G2.simplyConnectedRootDatum ht).root
-      ((G2.simplyConnectedRootDatum ht).reflectionPerm (G2.simpleIndex ht j)
-        (G2.simpleIndex ht i)) =
-      (G2.simplyConnectedRootDatum ht).root (G2.simpleIndex ht i) +
-        (G2.simplyConnectedRootDatum ht).root (G2.simpleIndex ht j) := by
-    rw [root_reflectionPerm_simpleIndex_simpleIndex, hij, neg_one_zsmul, sub_neg_eq_add]
-  have hε₀ : (G2.simplyConnectedRootDatum ht).root
-      ((G2.simplyConnectedRootDatum ht).reflectionPerm (G2.simpleIndex ht i)
-        (G2.simpleIndex ht j)) =
-      (G2.simplyConnectedRootDatum ht).root (G2.simpleIndex ht j) +
-        3 • (G2.simplyConnectedRootDatum ht).root (G2.simpleIndex ht i) := by
-    rw [root_reflectionPerm_simpleIndex_simpleIndex, hji]
-    module
-  have hδ : (G2.simplyConnectedRootDatum ht).root
-      ((G2.simplyConnectedRootDatum ht).reflectionPerm (G2.simpleIndex ht i)
-        ((G2.simplyConnectedRootDatum ht).reflectionPerm (G2.simpleIndex ht j)
-          (G2.simpleIndex ht i))) =
-      (G2.simplyConnectedRootDatum ht).root (G2.simpleIndex ht i) +
-        (G2.simplyConnectedRootDatum ht).root
-          ((G2.simplyConnectedRootDatum ht).reflectionPerm (G2.simpleIndex ht j)
-            (G2.simpleIndex ht i)) := by
-    rw [RootPairing.root_reflectionPerm, RootPairing.reflection_apply_root,
-      RootPairing.pairing_eq_add_of_root_eq_add hγ, RootPairing.pairing_same,
-      pairing_simpleIndex, hji]
-    module
-  have hε : (G2.simplyConnectedRootDatum ht).root
-      ((G2.simplyConnectedRootDatum ht).reflectionPerm (G2.simpleIndex ht i)
-        (G2.simpleIndex ht j)) =
-      (G2.simplyConnectedRootDatum ht).root (G2.simpleIndex ht i) +
-        (G2.simplyConnectedRootDatum ht).root
-          ((G2.simplyConnectedRootDatum ht).reflectionPerm (G2.simpleIndex ht i)
-            ((G2.simplyConnectedRootDatum ht).reflectionPerm (G2.simpleIndex ht j)
-              (G2.simpleIndex ht i))) := by
-    rw [hε₀, hδ, hγ]
-    module
-  refine ⟨_, _, _, _, hγ, hδ, hε, ?_, RootPairing.reflectionPerm_self _ _ _,
-    RootPairing.reflectionPerm_self _ _ _, RootPairing.reflectionPerm_self _ _ _,
-    RootPairing.reflectionPerm_self _ _ _⟩
-  rw [RootPairing.root_reflectionPerm, RootPairing.reflection_apply_root,
-    RootPairing.pairing_eq_add_of_root_eq_add hε, RootPairing.pairing_eq_add_of_root_eq_add hδ,
-    RootPairing.pairing_eq_add_of_root_eq_add hγ, RootPairing.pairing_same, pairing_simpleIndex,
-    hij, hε, hδ, hγ]
-  module
-
-/-- **The long roots of `G₂`.** For the short simple root `α` and the long simple root `β` of
-`G₂`, the long roots `ε = 3α + β = s_α β` and `ζ = 3α + 2β = s_β ε` satisfy `ζ = β + ε` with
-`N_{β,ε} = ±1`, while `2β + ε` and `β + 2ε` are not roots. -/
-private theorem exists_g2_long_roots {ht : G2.Valid} {i j : Fin G2.rank}
-    (hij : G2.cartanMatrix i j = -1) (hji : G2.cartanMatrix j i = -3) :
-    ∃ ε ζ : Fin G2.numRoots,
-      (G2.simplyConnectedRootDatum ht).root ζ =
-        (G2.simplyConnectedRootDatum ht).root (G2.simpleIndex ht j) +
-          (G2.simplyConnectedRootDatum ht).root ε ∧
-      2 • (G2.simplyConnectedRootDatum ht).root (G2.simpleIndex ht j) +
-          (G2.simplyConnectedRootDatum ht).root ε ∉
-        Set.range (G2.simplyConnectedRootDatum ht).root ∧
-      (G2.simplyConnectedRootDatum ht).root (G2.simpleIndex ht j) +
-          2 • (G2.simplyConnectedRootDatum ht).root ε ∉
-        Set.range (G2.simplyConnectedRootDatum ht).root ∧
-      (G2.structureConstant ht (G2.simpleIndex ht j) ε = 1 ∨
-        G2.structureConstant ht (G2.simpleIndex ht j) ε = -1) ∧
-      (G2.simplyConnectedRootDatum ht).reflectionPerm (G2.simpleIndex ht i) ε =
-        G2.simpleIndex ht j ∧
-      (G2.simplyConnectedRootDatum ht).reflectionPerm (G2.simpleIndex ht j) ζ = ε := by
-  obtain ⟨γ, δ, ε, ζ, hγ, hδ, hε, hζ, -, -, hεj, hζε⟩ := exists_g2_roots (ht := ht) hij hji
-  have := G2.isReduced_simplyConnectedRootDatum ht
-  have hζ' : (G2.simplyConnectedRootDatum ht).root ζ =
-      (G2.simplyConnectedRootDatum ht).root (G2.simpleIndex ht j) +
-        (G2.simplyConnectedRootDatum ht).root ε := by
-    rw [hζ, hε, hδ, hγ]
-    module
-  -- `2β + ε = 3γ`, `β + 2ε = 3δ` and `ε - β = 3α` are not roots.
-  have hα : 2 • (G2.simplyConnectedRootDatum ht).root (G2.simpleIndex ht j) +
-      (G2.simplyConnectedRootDatum ht).root ε ∉
-        Set.range (G2.simplyConnectedRootDatum ht).root := by
-    have h3 : 2 • (G2.simplyConnectedRootDatum ht).root (G2.simpleIndex ht j) +
-        (G2.simplyConnectedRootDatum ht).root ε =
-          3 • (G2.simplyConnectedRootDatum ht).root γ := by
-      rw [hε, hδ, hγ]
-      module
-    rw [h3]
-    exact (G2.simplyConnectedRootDatum ht).nsmul_notMem_range_root
-  have hβ : (G2.simplyConnectedRootDatum ht).root (G2.simpleIndex ht j) +
-      2 • (G2.simplyConnectedRootDatum ht).root ε ∉
-        Set.range (G2.simplyConnectedRootDatum ht).root := by
-    have h3 : (G2.simplyConnectedRootDatum ht).root (G2.simpleIndex ht j) +
-        2 • (G2.simplyConnectedRootDatum ht).root ε =
-          3 • (G2.simplyConnectedRootDatum ht).root δ := by
-      rw [hε, hδ, hγ]
-      module
-    rw [h3]
-    exact (G2.simplyConnectedRootDatum ht).nsmul_notMem_range_root
-  have hbot : (G2.simplyConnectedRootDatum ht).chainBotCoeff (G2.simpleIndex ht j) ε = 0 := by
-    refine (RootPairing.chainBotCoeff_eq_zero_iff (P := G2.simplyConnectedRootDatum ht)).mpr
-      (Or.inr ?_)
-    have h3 : (G2.simplyConnectedRootDatum ht).root ε -
-        (G2.simplyConnectedRootDatum ht).root (G2.simpleIndex ht j) =
-          3 • (G2.simplyConnectedRootDatum ht).root (G2.simpleIndex ht i) := by
-      rw [hε, hδ, hγ]
-      module
-    rw [h3]
-    exact (G2.simplyConnectedRootDatum ht).nsmul_notMem_range_root
-  have hN : G2.structureConstant ht (G2.simpleIndex ht j) ε = 1 ∨
-      G2.structureConstant ht (G2.simpleIndex ht j) ε = -1 := by
-    have h := structureConstant_eq_natCast_or_eq_neg_natCast (ht := ht) ⟨ζ, hζ'⟩
-    rw [hbot] at h
-    simpa using h
-  exact ⟨ε, ζ, hζ', hα, hβ, hN, hεj, hζε⟩
-
-end TauCeti.DynkinType
-
 namespace TauCeti.DynkinType.ChevalleyDatum
 
 universe v
@@ -360,36 +89,6 @@ variable {t : DynkinType} {ht : t.Valid} (D : ChevalleyDatum t ht) {A : Type v} 
 section Normalized
 
 variable {N : Subgroup (D.points A)}
-
-/-- **Weyl invariance.** A subgroup normalized by the elementary subgroup that contains the root
-subgroup of `γ` contains the root subgroup of the reflection of `γ` in every simple root. -/
-theorem rootSubgroupPoints_reflectionPerm_simpleIndex_mem
-    (hN : D.elementarySubgroup A ≤ Subgroup.normalizer N) (i : Fin t.rank) {γ : Fin t.numRoots}
-    (h : ∀ u, D.rootSubgroupPoints γ A u ∈ N) (u : Multiplicative A) :
-    D.rootSubgroupPoints
-      ((t.simplyConnectedRootDatum ht).reflectionPerm (t.simpleIndex ht i) γ) A u ∈ N := by
-  have hsign : ((t.chevalleyWeylSign ht (t.simpleIndex ht i) γ : ℤ) : A) *
-      (((t.chevalleyWeylSign ht (t.simpleIndex ht i) γ : ℤ) : A) * u.toAdd) = u.toAdd := by
-    rw [← mul_assoc, ← Int.cast_mul, ← Units.val_mul, Int.units_mul_self, Units.val_one,
-      Int.cast_one, one_mul]
-  have hconj := D.weylElement_simpleIndex_conj_rootSubgroupPoints γ A i 1
-    (((t.chevalleyWeylSign ht (t.simpleIndex ht i) γ : ℤ) : A) * u.toAdd)
-  rw [one_zpow, Units.val_one, one_mul, hsign, ofAdd_toAdd] at hconj
-  rw [← hconj]
-  exact (Subgroup.mem_normalizer_iff.mp (hN (D.weylElement_mem_elementarySubgroup A _ 1)) _).mp
-    (h _)
-
-/-- A subgroup normalized by the elementary subgroup that contains the positive simple root
-subgroups contains the elementary subgroup. -/
-theorem elementarySubgroup_le_of_rootSubgroupPoints_simpleIndex_mem
-    (hN : D.elementarySubgroup A ≤ Subgroup.normalizer N)
-    (h : ∀ i u, D.rootSubgroupPoints (t.simpleIndex ht i) A u ∈ N) :
-    D.elementarySubgroup A ≤ N := by
-  rw [D.elementarySubgroup_eq_closure_simpleRootPair, Subgroup.closure_le]
-  rintro _ hg
-  obtain ⟨i, ⟨u, rfl⟩ | ⟨u, rfl⟩⟩ := Set.mem_iUnion.1 hg
-  · exact h i u
-  · exact D.rootSubgroupPoints_reflectionPerm_simpleIndex_mem hN i (h i) u
 
 /-- The parameters `a` with `x_γ(ua) ∈ N` for all `u` form an ideal: if they generate the unit
 ideal, then `N` contains the root subgroup of `γ`. -/
@@ -413,17 +112,14 @@ private theorem rootSubgroupPoints_mem_of_span_eq_top {γ : Fin t.numRoots} {s :
   have h1 := key 1 (hs ▸ Submodule.mem_top) u.toAdd
   rwa [mul_one, ofAdd_toAdd] at h1
 
-/-- A sign `d = ±1` has square one in every ring. -/
-private theorem intCast_mul_self_eq_one {d : ℤ} (hd : d = 1 ∨ d = -1) : (d : A) * (d : A) = 1 := by
-  rcases hd with rfl | rfl <;> simp
-
 /-- If `N` contains `x_γ(±u)` for all `u`, with a fixed sign, it contains the root subgroup of
 `γ`. -/
 private theorem rootSubgroupPoints_mem_of_intCast_mul_mem {γ : Fin t.numRoots} {d : ℤ}
     (hd : d = 1 ∨ d = -1) (h : ∀ u : A, D.rootSubgroupPoints γ A (ofAdd ((d : A) * u)) ∈ N)
     (u : Multiplicative A) : D.rootSubgroupPoints γ A u ∈ N := by
   have h1 := h ((d : A) * u.toAdd)
-  rwa [← mul_assoc, intCast_mul_self_eq_one hd, one_mul, ofAdd_toAdd] at h1
+  rwa [← mul_assoc, ← Int.cast_mul, mul_self_eq_one_iff.mpr hd, Int.cast_one, one_mul,
+    ofAdd_toAdd] at h1
 
 /-- Two elements `x_γ(a) x_δ(b)` and `x_γ(a) x_δ(b')` of `N` differ by `x_δ(b - b')`. -/
 private theorem rootSubgroupPoints_sub_mem {γ δ : Fin t.numRoots} {a b b' : A}
@@ -593,7 +289,8 @@ private theorem rootSubgroupPoints_simpleIndex_mem_commutator_of_span_eq_top {i 
       ⁅D.elementarySubgroup A, D.elementarySubgroup A⁆ := by
   obtain ⟨c, d, -, hd, hf⟩ :=
     D.exists_commutatorElement_rootSubgroupPoints_simpleIndex_eq (A := A) hij hji
-  have hdd := intCast_mul_self_eq_one (A := A) hd
+  have hdd : (d : A) * (d : A) = 1 := by
+    rw [← Int.cast_mul, mul_self_eq_one_iff.mpr hd, Int.cast_one]
   have hmem := D.rootSubgroupPoints_reflectionPerm_simpleIndex_mem
     (Subgroup.normalizer_commutator_ge_left _ _) j
     (D.rootSubgroupPoints_mem_of_span_eq_top hA (by
@@ -625,10 +322,10 @@ variable {ht : G2.Valid} (D : ChevalleyDatum G2 ht) {i j : Fin G2.rank}
 `α_j` of `G₂`, the root subgroup of `α_j` lies in the commutator subgroup of the elementary
 subgroup, over every commutative ring: the long roots form a subsystem of type `A₂`. -/
 private theorem rootSubgroupPoints_simpleIndex_mem_commutator_of_g2_long
-    (hij : G2.cartanMatrix i j = -1) (hji : G2.cartanMatrix j i = -3) (u : Multiplicative A) :
+    (hji : G2.cartanMatrix j i = -3) (u : Multiplicative A) :
     D.rootSubgroupPoints (G2.simpleIndex ht j) A u ∈
       ⁅D.elementarySubgroup A, D.elementarySubgroup A⁆ := by
-  obtain ⟨ε, ζ, hζ', hα, hβ, hN, hεj, hζε⟩ := exists_g2_long_roots (ht := ht) hij hji
+  obtain ⟨ε, ζ, hζ', hα, hβ, hN, hεj, hζε⟩ := exists_g2_long_roots (ht := ht) hji
   have hεm := D.rootSubgroupPoints_reflectionPerm_simpleIndex_mem
     (Subgroup.normalizer_commutator_ge_left _ _) j
     (D.rootSubgroupPoints_mem_commutator_of_root_eq_add (A := A) hζ' hα hβ hN)
@@ -643,7 +340,7 @@ simple root `α_j` of `G₂`, write `γ = α_i + α_j`, `δ = 2α_i + α_j`, `ε
 `⁅x_{α_i}(u), x_{α_j}(v)⁆ = x_γ(c u v) x_δ(d u² v) x_ε(e u³ v) x_ζ(f u³ v²)` with integers `c`,
 `d`, `e`, `f`, where `d` is a sign, and `s_j γ = α_i`, `s_i δ = γ`, `s_i ε = α_j`, `s_j ζ = ε`. -/
 private theorem exists_commutatorElement_rootSubgroupPoints_simpleIndex_g2_eq
-    (hij : G2.cartanMatrix i j = -1) (hji : G2.cartanMatrix j i = -3) :
+    (hji : G2.cartanMatrix j i = -3) :
     ∃ (γ δ ε ζ : Fin G2.numRoots) (c d e f : ℤ), (d = 1 ∨ d = -1) ∧
       (G2.simplyConnectedRootDatum ht).reflectionPerm (G2.simpleIndex ht j) γ =
         G2.simpleIndex ht i ∧
@@ -658,10 +355,10 @@ private theorem exists_commutatorElement_rootSubgroupPoints_simpleIndex_g2_eq
             D.rootSubgroupPoints δ A (ofAdd ((d : A) * (u ^ 2 * v))) *
             D.rootSubgroupPoints ε A (ofAdd ((e : A) * (u ^ 3 * v))) *
             D.rootSubgroupPoints ζ A (ofAdd ((f : A) * (u ^ 3 * v ^ 2))) := by
-  obtain ⟨γ, δ, ε, ζ, hγ, hδ, hε, hζ, hγi, hδγ, hεj, hζε⟩ := exists_g2_roots (ht := ht) hij hji
+  obtain ⟨γ, δ, ε, ζ, hγ, hδ, hε, hζ, hγi, hδγ, hεj, hζε⟩ := exists_g2_roots (ht := ht) hji
   have hne : i ≠ j := by
     rintro rfl
-    rw [cartanMatrix_apply_same] at hij
+    rw [cartanMatrix_apply_same] at hji
     omega
   have hc := structureConstant_simpleIndex_eq_one_or_eq_neg_one (ht := ht) hne (by omega)
   have hd :=
@@ -675,18 +372,19 @@ private theorem exists_commutatorElement_rootSubgroupPoints_simpleIndex_g2_eq
 `α_j` of `G₂`, the root subgroup of `α_i` lies in the commutator subgroup of the elementary
 subgroup when the elements `v² - v` generate the unit ideal. -/
 private theorem rootSubgroupPoints_simpleIndex_mem_commutator_of_g2_short
-    (hij : G2.cartanMatrix i j = -1) (hji : G2.cartanMatrix j i = -3)
+    (hji : G2.cartanMatrix j i = -3)
     (hA : Ideal.span (Set.range fun v : A => v ^ 2 - v) = ⊤) (u : Multiplicative A) :
     D.rootSubgroupPoints (G2.simpleIndex ht i) A u ∈
       ⁅D.elementarySubgroup A, D.elementarySubgroup A⁆ := by
   obtain ⟨γ, δ, ε, ζ, c, d, e, f, hd, hγi, hδγ, hεj, hζε, hf⟩ :=
-    D.exists_commutatorElement_rootSubgroupPoints_simpleIndex_g2_eq (A := A) hij hji
-  have hdd := intCast_mul_self_eq_one (A := A) hd
+    D.exists_commutatorElement_rootSubgroupPoints_simpleIndex_g2_eq (A := A) hji
+  have hdd : (d : A) * (d : A) = 1 := by
+    rw [← Int.cast_mul, mul_self_eq_one_iff.mpr hd, Int.cast_one]
   have hN := Subgroup.normalizer_commutator_ge_left (D.elementarySubgroup A)
     (D.elementarySubgroup A)
   -- The long roots `ε` and `ζ` are reflections of the long simple root.
   have hεm := D.rootSubgroupPoints_reflectionPerm_simpleIndex_mem hN i
-    (D.rootSubgroupPoints_simpleIndex_mem_commutator_of_g2_long (A := A) hij hji)
+    (D.rootSubgroupPoints_simpleIndex_mem_commutator_of_g2_long (A := A) hji)
   rw [← hεj, RootPairing.reflectionPerm_self] at hεm
   have hζm := D.rootSubgroupPoints_reflectionPerm_simpleIndex_mem hN j hεm
   rw [← hζε, RootPairing.reflectionPerm_self] at hζm
@@ -719,20 +417,6 @@ end G2
 
 /-! ### Perfectness -/
 
-/-- Over a field with more than two elements, the elements `v² - v` generate the unit ideal. -/
-private theorem span_range_sq_sub_eq_top_of_natCard_ne_two {K : Type*} [Field K]
-    (hK : Nat.card K ≠ 2) : Ideal.span (Set.range fun v : K => v ^ 2 - v) = ⊤ := by
-  obtain ⟨v, hv0, hv1⟩ : ∃ v : K, v ≠ 0 ∧ v ≠ 1 := by
-    by_contra! h
-    refine hK (Nat.card_eq_two_iff.mpr ⟨0, 1, zero_ne_one, Set.eq_univ_of_forall fun v => ?_⟩)
-    by_cases hv : v = 0
-    · exact Or.inl hv
-    · exact Or.inr (h v hv)
-  have hv : v ^ 2 - v ≠ 0 := by
-    rw [pow_two, ← mul_sub_one]
-    exact mul_ne_zero hv0 (sub_ne_zero.mpr hv1)
-  exact Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span ⟨v, rfl⟩) (IsUnit.mk0 _ hv)
-
 variable (A)
 
 /-- **Elementary Chevalley groups of rank at least two are perfect.** For a Chevalley datum of
@@ -755,10 +439,9 @@ theorem commutator_elementarySubgroup_of_two_le_rank (hr : 2 ≤ t.rank)
           (hA (Or.inl rfl))) u
   by_cases hG : t = G2
   · subst hG
-    obtain ⟨j, ⟨hij, hji⟩ | ⟨hij, hji⟩⟩ := exists_cartanMatrix_G2 i
-    · exact D.rootSubgroupPoints_simpleIndex_mem_commutator_of_g2_short hij hji
-        (hA (Or.inr rfl)) u
-    · exact D.rootSubgroupPoints_simpleIndex_mem_commutator_of_g2_long hji hij u
+    obtain ⟨j, ⟨-, hji⟩ | ⟨hij, -⟩⟩ := exists_cartanMatrix_G2 i
+    · exact D.rootSubgroupPoints_simpleIndex_mem_commutator_of_g2_short hji (hA (Or.inr rfl)) u
+    · exact D.rootSubgroupPoints_simpleIndex_mem_commutator_of_g2_long hij u
   obtain ⟨j, hij, hji⟩ | ⟨j, k, hjk | hjk, hk, hk'⟩ :=
     exists_cartanMatrix_eq_neg_one ht hr hB hG i
   · exact D.rootSubgroupPoints_simpleIndex_mem_commutator hij hji u
@@ -787,6 +470,6 @@ except possibly in the types `B₂` and `G₂` over the field with two elements.
 theorem isPerfect_elementarySubgroup_of_natCard_ne_two (K : Type v) [Field K] (hr : 2 ≤ t.rank)
     (hK : t = B 2 ∨ t = G2 → Nat.card K ≠ 2) : Group.IsPerfect (D.elementarySubgroup K) :=
   D.isPerfect_elementarySubgroup_of_two_le_rank K hr fun h =>
-    span_range_sq_sub_eq_top_of_natCard_ne_two (hK h)
+    Ideal.span_range_sq_sub_self_eq_top_of_natCard_ne_two (hK h)
 
 end TauCeti.DynkinType.ChevalleyDatum
