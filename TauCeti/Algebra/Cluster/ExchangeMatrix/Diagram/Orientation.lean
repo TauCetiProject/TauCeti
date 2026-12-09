@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Cluster.ExchangeMatrix.Bipartite
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Diagram.Basic
+public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 
 import TauCeti.Algebra.Cluster.ExchangeMatrix.RankTwo.Basic
+import TauCeti.Data.Fin.Basic
 import Mathlib.Data.Fin.VecNotation
+import Mathlib.Data.ZMod.Defs
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
@@ -19,36 +23,38 @@ import Mathlib.Tactic.Ring
 This module develops two structural results for weighted exchange diagrams and skew-symmetrizable
 integer matrices from §§7 and 9 of Fomin–Zelevinsky II:
 
-* **Lemma 7.4** (`TauCeti.ExchangeDiagram.IsTwoFinite.isChordlessCycle_oriented`): in a 2-finite
-  exchange diagram whose edges have weight at least `1`, every chordless cycle is coherently
-  oriented.
-* **Proposition 9.2**
+* **Proposition 9.7 (cyclic orientation)**
+  (`TauCeti.ExchangeDiagram.IsTwoFinite.isChordlessCycle_oriented`): in a 2-finite exchange diagram
+  whose edges have weight at least `1`, every chordless cycle is coherently oriented.
+* **Forest corollary of Proposition 9.2**
   (`TauCeti.ExchangeDiagram.exists_isSourceOrSinkWord_mutationWord_eq_of_isAcyclic`): on a finite
   acyclic exchange diagram, any two orientations with the same edge weights are connected by a
   sequence of source/sink mutations.
 
-As a consequence, any two skew-symmetrizable integer matrices sharing an acyclic (or finite-type)
-Cartan companion are mutation equivalent, and each is mutation equivalent to a bipartite exchange
-matrix with the same Cartan companion.
+As a consequence, on a finite index type, any two skew-symmetrizable integer matrices sharing an
+acyclic (or finite-type) Cartan companion are mutation equivalent, and each is mutation equivalent
+to a bipartite exchange matrix with the same Cartan companion.
 
 ## Main definitions
 
 * `TauCeti.ExchangeDiagram.IsChordlessCycle`: an embedded cycle without chords in `Γ.graph`.
-* `Matrix.IsSkewSymmetrizer.toSymmetrizableDatum`: the Cartan companion packaged as a
-  `SymmetrizableDatum`.
 
 ## Main results
 
+* `TauCeti.ExchangeDiagram.isChordlessCycle_iff_exists_embedding_cycleGraph`: equivalence between
+  `IsChordlessCycle` and induced graph embeddings of `SimpleGraph.cycleGraph m`.
 * `TauCeti.ExchangeDiagram.IsTwoFinite.isChordlessCycle_oriented`: chordless cycles in 2-finite
   diagrams with edge weights at least `1` are coherently oriented.
 * `Matrix.IsSkewSymmetrizer.isChordlessCycle_oriented_of_isTwoFinite`: integer-matrix version.
 * `TauCeti.ExchangeDiagram.exists_isSourceOrSinkWord_mutationWord_eq_of_isAcyclic`: all
   orientations of a finite acyclic diagram are source/sink-mutation equivalent.
 * `Matrix.IsSkewSymmetrizer.exists_matrixMutationWord_eq_of_isAcyclic` and
-  `Matrix.IsSkewSymmetrizer.exists_matrixMutationWord_eq_of_isFiniteType`: matrix equivalence.
+  `Matrix.IsSkewSymmetrizer.exists_matrixMutationWord_eq_of_isFiniteType`: matrix equivalence on
+  a finite index type.
 * `Matrix.IsSkewSymmetrizer.exists_matrixMutationWord_isBipartite_of_isAcyclic` and
-  `Matrix.IsSkewSymmetrizer.exists_matrixMutationWord_isBipartite_of_isFiniteType`: every matrix
-  with an acyclic or finite-type Cartan companion is mutation equivalent to a bipartite matrix.
+  `Matrix.IsSkewSymmetrizer.exists_matrixMutationWord_isBipartite_of_isFiniteType`: on a finite
+  index type, every matrix with an acyclic or finite-type Cartan companion is mutation equivalent to
+  a bipartite matrix.
 
 ## References
 
@@ -62,23 +68,54 @@ open Matrix
 
 namespace TauCeti.ExchangeDiagram
 
-/-! ### Chordless cycles in 2-finite diagrams (FZ II, Lemma 7.4) -/
+/-! ### Chordless cycles in 2-finite diagrams (FZ II, Proposition 9.7) -/
 
 section ChordlessCycles
 
 variable {K L : Type*}
 
 /-- An embedded cycle `v : Fin m → K` (`3 ≤ m`) without chords in `Γ.graph`. -/
-def IsChordlessCycle (Γ : ExchangeDiagram K) {m : ℕ} [NeZero m] (v : Fin m → K) : Prop :=
-  3 ≤ m ∧ Function.Injective v ∧ ∀ a b : Fin m, Γ.graph.Adj (v a) (v b) ↔ b = a + 1 ∨ a = b + 1
+structure IsChordlessCycle (Γ : ExchangeDiagram K) {m : ℕ} [NeZero m] (v : Fin m → K) : Prop where
+  /-- The cycle has length at least `3`. -/
+  three_le : 3 ≤ m
+  /-- The vertices along the cycle are pairwise distinct. -/
+  injective : Function.Injective v
+  /-- Edges between cycle vertices connect precisely consecutive indices modulo `m`. -/
+  adj_iff : ∀ a b : Fin m, Γ.graph.Adj (v a) (v b) ↔ b = a + 1 ∨ a = b + 1
+
+/-- Characterization of `IsChordlessCycle` in terms of length, injectivity, and adjacency. -/
+theorem isChordlessCycle_iff {Γ : ExchangeDiagram K} {m : ℕ} [NeZero m] {v : Fin m → K} :
+    Γ.IsChordlessCycle v ↔
+      3 ≤ m ∧ Function.Injective v ∧
+        ∀ a b : Fin m, Γ.graph.Adj (v a) (v b) ↔ b = a + 1 ∨ a = b + 1 :=
+  ⟨fun hv ↦ ⟨hv.three_le, hv.injective, hv.adj_iff⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
+
+/-- A family `v : Fin m → K` is a chordless cycle in `Γ` if and only if `3 ≤ m` and `v` is the
+underlying map of an induced graph embedding `SimpleGraph.cycleGraph m ↪g Γ.graph`. -/
+theorem isChordlessCycle_iff_exists_embedding_cycleGraph {Γ : ExchangeDiagram K} {m : ℕ}
+    [NeZero m] {v : Fin m → K} :
+    Γ.IsChordlessCycle v ↔
+      3 ≤ m ∧ ∃ e : SimpleGraph.cycleGraph m ↪g Γ.graph, ⇑e = v := by
+  constructor
+  · intro hv
+    have hm := hv.three_le
+    obtain ⟨k, rfl⟩ : ∃ k, m = k + 2 := ⟨m - 2, by omega⟩
+    refine ⟨hm, ⟨⟨v, hv.injective⟩, fun {a b} ↦ ?_⟩, rfl⟩
+    simp only [Function.Embedding.coeFn_mk, hv.adj_iff, SimpleGraph.cycleGraph_adj,
+      sub_eq_iff_eq_add, add_comm 1 b, add_comm 1 a, or_comm]
+  · rintro ⟨hm, e, rfl⟩
+    obtain ⟨k, rfl⟩ : ∃ k, m = k + 2 := ⟨m - 2, by omega⟩
+    refine ⟨hm, e.injective, fun a b ↦ ?_⟩
+    rw [e.map_rel_iff, SimpleGraph.cycleGraph_adj, sub_eq_iff_eq_add, sub_eq_iff_eq_add,
+      add_comm 1 b, add_comm 1 a, or_comm]
 
 namespace IsChordlessCycle
 
 theorem rotate {Γ : ExchangeDiagram K} {m : ℕ} [NeZero m] {v : Fin m → K}
     (hv : Γ.IsChordlessCycle v) (r : Fin m) :
     Γ.IsChordlessCycle (v ∘ Equiv.addLeft r) := by
-  refine ⟨hv.1, hv.2.1.comp (Equiv.addLeft r).injective, fun a b ↦ ?_⟩
-  simp only [Function.comp_apply, Equiv.coe_addLeft, hv.2.2]
+  refine ⟨hv.three_le, hv.injective.comp (Equiv.addLeft r).injective, fun a b ↦ ?_⟩
+  simp only [Function.comp_apply, Equiv.coe_addLeft, hv.adj_iff]
   constructor
   · rintro (h | h)
     · left; rw [add_assoc] at h; exact add_left_cancel h
@@ -87,77 +124,23 @@ theorem rotate {Γ : ExchangeDiagram K} {m : ℕ} [NeZero m] {v : Fin m → K}
     · left; exact (add_assoc _ _ _).symm
     · right; exact (add_assoc _ _ _).symm
 
-private theorem fin_val_one {m : ℕ} [NeZero m] (hm : 2 ≤ m) : (1 : Fin m).val = 1 :=
-  (rfl : (1 : Fin m).val = 1 % m).trans (Nat.mod_eq_of_lt hm)
-
-private theorem fin_val_two {m : ℕ} [NeZero m] (hm : 3 ≤ m) : (2 : Fin m).val = 2 :=
-  (rfl : (2 : Fin m).val = 2 % m).trans (Nat.mod_eq_of_lt hm)
-
-private theorem fin_val_three {m : ℕ} [NeZero m] (hm : 4 ≤ m) : (3 : Fin m).val = 3 :=
-  (rfl : (3 : Fin m).val = 3 % m).trans (Nat.mod_eq_of_lt hm)
-
-private theorem add_one_add_one {m : ℕ} [NeZero m] (hm : 3 ≤ m) (r : Fin m) :
-    (r + 1) + 1 = r + 2 := by
-  rw [add_assoc]; congr 1
-  exact Fin.ext (by
-    rw [Fin.val_add, fin_val_one (by omega), fin_val_two hm, Nat.mod_eq_of_lt (by omega)])
-
-private theorem add_one_add_two {m : ℕ} [NeZero m] (hm : 4 ≤ m) (r : Fin m) :
-    (r + 1) + 2 = r + 3 := by
-  rw [add_assoc]; congr 1
-  exact Fin.ext (by
-    rw [Fin.val_add, fin_val_one (by omega), fin_val_two (by omega),
-      fin_val_three hm, Nat.mod_eq_of_lt (by omega)])
-
-private theorem add_two_add_one {m : ℕ} [NeZero m] (hm : 4 ≤ m) (r : Fin m) :
-    (r + 2) + 1 = r + 3 := by
-  rw [add_assoc]; congr 1
-  exact Fin.ext (by
-    rw [Fin.val_add, fin_val_two (by omega), fin_val_one (by omega),
-      fin_val_three hm, Nat.mod_eq_of_lt (by omega)])
-
-private theorem last_add_one_fin {m : ℕ} : (Fin.last m : Fin (m + 1)) + 1 = 0 := by
-  apply Fin.ext
-  simp
-
-private theorem fin_succ_add_eq {m : ℕ} [NeZero m] (hm : 3 ≤ m) {a : Fin m} (ha : a + 1 ≠ 0) :
-    ((a + 1).succ : Fin (m + 1)) = a.succ + 1 := by
-  apply Fin.ext
-  have halt : a.val + 1 < m := by
-    by_contra hge
-    have heq : a.val + 1 = m := by omega
-    exact ha (Fin.ext (by
-      rw [Fin.val_add, fin_val_one (by omega : 2 ≤ m), heq, Fin.val_zero, Nat.mod_self]))
-  rw [Fin.val_succ, Fin.val_add, Fin.val_add, fin_val_one (by omega : 2 ≤ m),
-    fin_val_one (by omega : 2 ≤ m + 1), Fin.val_succ, Nat.mod_eq_of_lt halt,
-    Nat.mod_eq_of_lt (by omega : a.val + 1 + 1 < m + 1)]
-
-private theorem fin_succ_of_add_eq_zero {m : ℕ} [NeZero m] (hm : 3 ≤ m) {a : Fin m}
-    (ha : a + 1 = 0) :
-    (a.succ : Fin (m + 1)) = Fin.last m ∧ ((a + 1).succ : Fin (m + 1)) = 1 := by
-  have hav : a.val + 1 = m := by
-    have h := congrArg Fin.val ha
-    rw [Fin.val_add, fin_val_one (by omega : 2 ≤ m), Fin.val_zero] at h
-    rcases lt_or_eq_of_le (Nat.succ_le_of_lt a.isLt) with hlt | heq
-    · rw [Nat.mod_eq_of_lt hlt] at h; omega
-    · exact heq
-  refine ⟨Fin.ext (by simp [hav]), ?_⟩
-  rw [ha, Fin.ext_iff, Fin.val_succ, Fin.val_zero, fin_val_one (by omega : 2 ≤ m + 1)]
-
-private theorem adj_succ {Γ : ExchangeDiagram K} {m : ℕ} [NeZero m] {v : Fin m → K}
+/-- Consecutive vertices along a chordless cycle are adjacent in `Γ.graph`. -/
+theorem adj_succ {Γ : ExchangeDiagram K} {m : ℕ} [NeZero m] {v : Fin m → K}
     (hv : Γ.IsChordlessCycle v) (a : Fin m) : Γ.graph.Adj (v a) (v (a + 1)) :=
-  (hv.2.2 a (a + 1)).mpr (Or.inl rfl)
+  (hv.adj_iff a (a + 1)).mpr (Or.inl rfl)
 
-private theorem edge_or_edge_succ {Γ : ExchangeDiagram K} {m : ℕ} [NeZero m] {v : Fin m → K}
+/-- Every consecutive pair along a chordless cycle carries a directed edge in one direction. -/
+theorem edge_or_edge_succ {Γ : ExchangeDiagram K} {m : ℕ} [NeZero m] {v : Fin m → K}
     (hv : Γ.IsChordlessCycle v) (a : Fin m) :
     Γ.edge (v a) (v (a + 1)) ∨ Γ.edge (v (a + 1)) (v a) :=
   (Γ.graph_adj_iff_edge_or_edge _ _).mp (hv.adj_succ a)
 
-private theorem entry_eq_zero_of_ne {Γ : ExchangeDiagram K} {m : ℕ} [NeZero m] {v : Fin m → K}
+/-- Nonconsecutive vertices of a chordless cycle have zero entry between them. -/
+theorem entry_eq_zero_of_ne {Γ : ExchangeDiagram K} {m : ℕ} [NeZero m] {v : Fin m → K}
     (hv : Γ.IsChordlessCycle v) {a b : Fin m} (h1 : b ≠ a + 1) (h2 : a ≠ b + 1) :
     Γ.entry (v a) (v b) = 0 := by
   have hnot : ¬Γ.graph.Adj (v a) (v b) := by
-    rw [hv.2.2]
+    rw [hv.adj_iff]
     rintro (h | h) <;> contradiction
   exact not_ne_iff.mp ((Γ.graph_adj _ _).not.mp hnot)
 
@@ -165,7 +148,7 @@ private theorem entry_zero_to_zero {Γ : ExchangeDiagram K} {m : ℕ}
     {v : Fin (m + 1) → K} (hv : Γ.IsChordlessCycle v) {c : Fin m}
     (hc1 : (c.succ : Fin (m + 1)) ≠ 1) (hcl : (c.succ : Fin (m + 1)) ≠ Fin.last m) :
     Γ.entry (v c.succ) (v 0) = 0 :=
-  hv.entry_eq_zero_of_ne (fun h ↦ hcl (add_right_cancel (by rw [last_add_one_fin]; exact h.symm)))
+  hv.entry_eq_zero_of_ne (fun h ↦ hcl (add_right_cancel (by rw [Fin.last_add_one]; exact h.symm)))
     (fun h ↦ hc1 (by simpa using h))
 
 variable [DecidableEq K]
@@ -177,123 +160,75 @@ private theorem contract_cycle_entry_succ {Γ : ExchangeDiagram K} {m : ℕ} [Ne
       (Γ.mutation (v 0)).entry (v a.succ) (v b.succ) = Γ.entry (v a.succ) (v b.succ)) ∧
     (a + 1 = 0 → (Γ.mutation (v 0)).entry (v a.succ) (v b.succ) =
       Γ.entry (v (Fin.last m)) (v 0) * Γ.entry (v 0) (v 1)) := by
+  -- Split on whether the edge `(a.succ, b.succ)` bridges the contracted vertex `v 0`.
   refine ⟨fun ha ↦ ?_, fun ha ↦ ?_⟩
   · rcases eq_or_ne (a.succ : Fin (m + 1)) 1 with ha1 | ha1
-    · have hbval : (b.succ : Fin (m + 1)) = 2 := by
-        rw [hb, fin_succ_add_eq hm ha, ha1, Fin.ext_iff, Fin.val_add,
-          fin_val_one (by omega : 2 ≤ m + 1), fin_val_two (by omega : 3 ≤ m + 1)]
-        exact Nat.mod_eq_of_lt (by omega)
-      have hb1 : (b.succ : Fin (m + 1)) ≠ 1 := fun h ↦ by
-        have hval := congrArg Fin.val (h.symm.trans hbval)
-        rw [fin_val_one (by omega : 2 ≤ m + 1), fin_val_two (by omega : 3 ≤ m + 1)] at hval
+    · have ha0 : a = 0 := Fin.succ_eq_one_iff.mp ha1
+      have hb1 : (b.succ : Fin (m + 1)) ≠ 1 := by
+        rw [ne_eq, Fin.succ_eq_one_iff, hb, ha0, zero_add]
+        exact Fin.ext_iff.not.mpr (by simp; omega)
+      have hbl : (b.succ : Fin (m + 1)) ≠ Fin.last m := by
+        rw [ne_eq, Fin.succ_eq_last_iff_add_one_eq_zero, hb, ha0, zero_add,
+          Fin.add_one_eq_zero_iff, Fin.val_one_of_two_le (by omega : 2 ≤ m)]
         omega
-      have hbl : (b.succ : Fin (m + 1)) ≠ Fin.last m := fun h ↦ by
-        have hval := congrArg Fin.val (h.symm.trans hbval)
-        rw [Fin.val_last, fin_val_two (by omega : 3 ≤ m + 1)] at hval
-        omega
-      exact Γ.mutation_entry_of_eq_zero (hv.2.1.ne (Fin.succ_ne_zero a))
-        (hv.2.1.ne (Fin.succ_ne_zero b))
+      exact Γ.mutation_entry_of_eq_zero (hv.injective.ne (Fin.succ_ne_zero a))
+        (hv.injective.ne (Fin.succ_ne_zero b))
         (Or.inr ((Γ.entry_eq_zero_iff _ _).mp (hv.entry_zero_to_zero hb1 hbl)))
-    · have hal : (a.succ : Fin (m + 1)) ≠ Fin.last m := fun h ↦ ha (Fin.ext (by
-        have hv1 := congrArg Fin.val h
-        simp only [Fin.val_succ, Fin.val_last] at hv1
-        rw [Fin.val_add, fin_val_one (by omega : 2 ≤ m), Fin.val_zero, hv1, Nat.mod_self]))
-      exact Γ.mutation_entry_of_eq_zero (hv.2.1.ne (Fin.succ_ne_zero a))
-        (hv.2.1.ne (Fin.succ_ne_zero b)) (Or.inl (hv.entry_zero_to_zero ha1 hal))
-  · obtain ⟨hal, hb1⟩ := fin_succ_of_add_eq_zero hm ha
-    rw [hb, hal, hb1]
+    · have hal : (a.succ : Fin (m + 1)) ≠ Fin.last m :=
+        mt Fin.succ_eq_last_iff_add_one_eq_zero.mp ha
+      exact Γ.mutation_entry_of_eq_zero (hv.injective.ne (Fin.succ_ne_zero a))
+        (hv.injective.ne (Fin.succ_ne_zero b)) (Or.inl (hv.entry_zero_to_zero ha1 hal))
+  · have hal : (a.succ : Fin (m + 1)) = Fin.last m := Fin.succ_eq_last_iff_add_one_eq_zero.mpr ha
+    have hb1 : (b.succ : Fin (m + 1)) = 1 := by rw [hb, ha, Fin.succ_zero_eq_one']
+    rw [hal, hb1]
     have h0' := hv.entry_eq_zero_of_ne (a := Fin.last m) (b := 1)
       (fun h ↦ by
         have hv1 := congrArg Fin.val h
-        rw [last_add_one_fin, fin_val_one (by omega : 2 ≤ m + 1), Fin.val_zero] at hv1
+        rw [Fin.last_add_one, Fin.val_one_of_two_le (by omega : 2 ≤ m + 1), Fin.val_zero] at hv1
         omega)
       (fun h ↦ by
         have hv1 := congrArg Fin.val h
-        rw [Fin.val_last, Fin.val_add, fin_val_one (by omega : 2 ≤ m + 1),
+        rw [Fin.val_last, Fin.val_add, Fin.val_one_of_two_le (by omega : 2 ≤ m + 1),
           Nat.mod_eq_of_lt (by omega : 1 + 1 < m + 1)] at hv1
         omega)
     rw [Γ.mutation_entry_of_edge_edge hl0 h01, h0', zero_add]
 
 private theorem contract_cycle_entry_ne {Γ : ExchangeDiagram K} {m : ℕ} [NeZero m]
-    {v : Fin (m + 1) → K} (hv : Γ.IsChordlessCycle v) (hm : 3 ≤ m) {a b : Fin m}
+    {v : Fin (m + 1) → K} (hv : Γ.IsChordlessCycle v) {a b : Fin m}
     (hb : b ≠ a + 1) (ha : a ≠ b + 1) :
     (Γ.mutation (v 0)).entry (v a.succ) (v b.succ) = 0 := by
+  -- Nonadjacent vertices stay nonadjacent; check boundary neighbors `1` and `last`.
   rcases eq_or_ne a b with rfl | hab
   · simp
   have not_succ_eq (x y : Fin m) (hxy : y ≠ x + 1) : (y.succ : Fin (m + 1)) ≠ x.succ + 1 := by
     intro h
     by_cases hx0 : x + 1 = 0
-    · obtain ⟨hxl, _⟩ := fin_succ_of_add_eq_zero hm hx0
-      rw [hxl, last_add_one_fin] at h
+    · rw [Fin.succ_eq_last_iff_add_one_eq_zero.mpr hx0, Fin.last_add_one] at h
       exact Fin.succ_ne_zero y h
-    · rw [← fin_succ_add_eq hm hx0] at h
+    · rw [← Fin.succ_add_one_of_add_one_ne_zero hx0] at h
       exact hxy (Fin.succ_injective _ h)
   have hzero : Γ.entry (v a.succ) (v b.succ) = 0 :=
     hv.entry_eq_zero_of_ne (not_succ_eq a b hb) (not_succ_eq b a ha)
-  have hne_a := hv.2.1.ne (Fin.succ_ne_zero a)
-  have hne_b := hv.2.1.ne (Fin.succ_ne_zero b)
+  have hne_a := hv.injective.ne (Fin.succ_ne_zero a)
+  have hne_b := hv.injective.ne (Fin.succ_ne_zero b)
   by_cases ha1 : (a.succ : Fin (m + 1)) = 1
-  · have ha0 : a.val = 0 := by
-      have hv1 := congrArg Fin.val ha1
-      rw [Fin.val_succ, fin_val_one (by omega : 2 ≤ m + 1)] at hv1
-      omega
+  · have ha0 : a = 0 := Fin.succ_eq_one_iff.mp ha1
     have hb1 : (b.succ : Fin (m + 1)) ≠ 1 := fun h ↦ hab (Fin.succ_injective _ (ha1.trans h.symm))
-    have hbl : (b.succ : Fin (m + 1)) ≠ Fin.last m := fun h ↦ by
-      apply ha; apply Fin.ext
-      have hbv := congrArg Fin.val h
-      rw [Fin.val_succ, Fin.val_last] at hbv
-      rw [ha0, Fin.val_add, fin_val_one (by omega : 2 ≤ m), hbv, Nat.mod_self]
+    have hbl : (b.succ : Fin (m + 1)) ≠ Fin.last m := by
+      rw [ne_eq, Fin.succ_eq_last_iff_add_one_eq_zero]
+      exact fun h ↦ ha (ha0.trans h.symm)
     rw [Γ.mutation_entry_of_eq_zero hne_a hne_b
       (Or.inr ((Γ.entry_eq_zero_iff _ _).mp (hv.entry_zero_to_zero hb1 hbl))), hzero]
   · by_cases hal : (a.succ : Fin (m + 1)) = Fin.last m
-    · have ha0 : a + 1 = 0 := Fin.ext (by
-        have hv1 := congrArg Fin.val hal
-        simp only [Fin.val_succ, Fin.val_last] at hv1
-        rw [Fin.val_add, fin_val_one (by omega : 2 ≤ m), Fin.val_zero, hv1, Nat.mod_self])
-      have hb1 : (b.succ : Fin (m + 1)) ≠ 1 := fun h ↦ hb (by
-        rw [ha0]; apply Fin.ext
-        have hv1 := congrArg Fin.val h
-        rw [Fin.val_succ, fin_val_one (by omega : 2 ≤ m + 1)] at hv1
-        rw [Fin.val_zero]
-        omega)
+    · have ha0 : a + 1 = 0 := Fin.succ_eq_last_iff_add_one_eq_zero.mp hal
+      have hb1 : (b.succ : Fin (m + 1)) ≠ 1 := by
+        rw [ne_eq, Fin.succ_eq_one_iff]
+        exact fun h ↦ hb (h.trans ha0.symm)
       have hbl : (b.succ : Fin (m + 1)) ≠ Fin.last m :=
         fun h ↦ hab (Fin.succ_injective _ (hal.trans h.symm))
       rw [Γ.mutation_entry_of_eq_zero hne_a hne_b
         (Or.inr ((Γ.entry_eq_zero_iff _ _).mp (hv.entry_zero_to_zero hb1 hbl))), hzero]
     · rw [Γ.mutation_entry_of_eq_zero hne_a hne_b (Or.inl (hv.entry_zero_to_zero ha1 hal)), hzero]
-
-private theorem flip_sink_on_cycle_entry {Γ : ExchangeDiagram K} {m : ℕ}
-    {v : Fin (m + 4) → K} (hv : Γ.IsChordlessCycle v) {r : Fin (m + 4)}
-    (hr1 : Γ.edge (v r) (v (r + 1))) (hr2 : Γ.edge (v (r + 2)) (v (r + 1)))
-    (a b : Fin (m + 4)) :
-    (Γ.mutation (v (r + 1))).entry (v a) (v b) =
-      if a = r + 1 ∨ b = r + 1 then -Γ.entry (v a) (v b) else Γ.entry (v a) (v b) := by
-  split_ifs with hab
-  · rcases hab with rfl | rfl <;> simp
-  · push Not at hab
-    have hna := hv.2.1.ne hab.1
-    have hnb := hv.2.1.ne hab.2
-    have hr12 := add_one_add_one (by omega : 3 ≤ m + 4) r
-    have hother (c : Fin (m + 4)) (hc0 : c ≠ r) (hc2 : c ≠ r + 2) :
-        Γ.entry (v c) (v (r + 1)) = 0 :=
-      hv.entry_eq_zero_of_ne (fun h ↦ hc0 (add_right_cancel h).symm)
-        (fun h ↦ hc2 (by rw [← hr12]; exact h))
-    rcases eq_or_ne a b with rfl | hne
-    · simp
-    · by_cases ha_nbr : a = r ∨ a = r + 2
-      · by_cases hb_nbr : b = r ∨ b = r + 2
-        · rcases ha_nbr with rfl | rfl <;> rcases hb_nbr with rfl | rfl
-          · exact absurd rfl hne
-          · exact Γ.mutation_entry_of_not_directed_path hna hnb
-              (Or.inr (Γ.entry_neg_of_edge hr2).le) (Or.inl ((Γ.edge_def _ _).mp hr1).le)
-          · exact Γ.mutation_entry_of_not_directed_path hna hnb
-              (Or.inr (Γ.entry_neg_of_edge hr1).le) (Or.inl ((Γ.edge_def _ _).mp hr2).le)
-          · exact absurd rfl hne
-        · rw [not_or] at hb_nbr
-          exact Γ.mutation_entry_of_eq_zero hna hnb
-            (Or.inr ((Γ.entry_eq_zero_iff _ _).mp (hother b hb_nbr.1 hb_nbr.2)))
-      · rw [not_or] at ha_nbr
-        exact Γ.mutation_entry_of_eq_zero hna hnb (Or.inl (hother a ha_nbr.1 ha_nbr.2))
 
 end IsChordlessCycle
 
@@ -322,14 +257,6 @@ private theorem isChordlessCycle_oriented_three {Γ : ExchangeDiagram K} (hΓ : 
       (by simpa [weight_symm] using adj_w 1) (by simpa [weight_symm] using adj_w 0) (adj_w 2))
   · right; intro a; fin_cases a <;> assumption
 
-omit [DecidableEq K] in
-private theorem one_le_entry_of_edge {Γ : ExchangeDiagram K}
-    (h1 : ∀ i j, Γ.graph.Adj i j → 1 ≤ Γ.weight i j) {x y : K} (hxy : Γ.edge x y) :
-    1 ≤ Γ.entry x y := by
-  have hwl := h1 x y ((Γ.graph_adj_iff_edge_or_edge x y).mpr (Or.inl hxy))
-  rw [weight_def] at hwl
-  nlinarith [(Γ.edge_def x y).mp hxy]
-
 private theorem contract_cycle_succ_ge_one {Γ : ExchangeDiagram K}
     (h1 : ∀ i j, Γ.graph.Adj i j → 1 ≤ Γ.weight i j) {m : ℕ} [NeZero m] (hm : 3 ≤ m)
     {v : Fin (m + 1) → K} (hv : Γ.IsChordlessCycle v)
@@ -337,15 +264,17 @@ private theorem contract_cycle_succ_ge_one {Γ : ExchangeDiagram K}
     1 ≤ ((Γ.mutation (v 0)).subdiagram (v ∘ Fin.succ)).weight a (a + 1) := by
   have hc := IsChordlessCycle.contract_cycle_entry_succ hv hm h01 hl0 (a := a) (b := a + 1) rfl
   by_cases ha : a + 1 = 0
-  · have hw1 := one_le_entry_of_edge h1 hl0
-    have hw2 := one_le_entry_of_edge h1 h01
+  · have hw1 := Γ.one_le_entry_of_edge hl0
+      (h1 _ _ ((Γ.graph_adj_iff_edge_or_edge _ _).mpr (Or.inl hl0)))
+    have hw2 := Γ.one_le_entry_of_edge h01
+      (h1 _ _ ((Γ.graph_adj_iff_edge_or_edge _ _).mpr (Or.inl h01)))
     have hmul : 1 ≤ Γ.entry (v (Fin.last m)) (v 0) * Γ.entry (v 0) (v 1) := by nlinarith
     rw [subdiagram_weight, weight_def, Function.comp_apply, Function.comp_apply, hc.2 ha]
     nlinarith
   · rw [subdiagram_weight, weight_def, Function.comp_apply, Function.comp_apply, hc.1 ha,
       ← weight_def]
     have adj_orig : Γ.graph.Adj (v a.succ) (v (a + 1).succ) := by
-      rw [IsChordlessCycle.fin_succ_add_eq hm ha]
+      rw [Fin.succ_add_one_of_add_one_ne_zero ha]
       exact hv.adj_succ a.succ
     exact h1 _ _ adj_orig
 
@@ -360,7 +289,7 @@ private theorem contract_cycle_chordless {Γ : ExchangeDiagram K}
     contract_cycle_succ_ge_one h1 hm hv h01 hl0
   have hzero_adj {a b : Fin m} (h1ab : b ≠ a + 1) (h2ab : a ≠ b + 1) : ¬Γ'.graph.Adj a b := by
     rw [graph_adj, subdiagram_entry, Function.comp_apply, Function.comp_apply,
-      IsChordlessCycle.contract_cycle_entry_ne hv hm h1ab h2ab]
+      IsChordlessCycle.contract_cycle_entry_ne hv h1ab h2ab]
     exact not_ne_iff.mpr rfl
   refine ⟨fun a b hab ↦ ?_, hm, Function.injective_id, fun a b ↦ ⟨fun hab ↦ ?_, ?_⟩⟩
   · by_cases h1ab : b = a + 1
@@ -374,7 +303,8 @@ private theorem contract_cycle_chordless {Γ : ExchangeDiagram K}
     · exact (Γ'.graph_adj_iff_weight_pos a (a + 1)).mpr (by linarith [hs a])
     · exact (Γ'.graph_adj_iff_weight_pos (b + 1) b).mpr (by rw [weight_symm]; linarith [hs b])
 
-private theorem oriented_of_through_aux {Γ : ExchangeDiagram K} {m : ℕ} [NeZero m] (hm : 3 ≤ m)
+private theorem all_forward_edges_of_contracted_cycle_oriented {Γ : ExchangeDiagram K} {m : ℕ}
+    [NeZero m] (hm : 3 ≤ m)
     (h1 : ∀ i j, Γ.graph.Adj i j → 1 ≤ Γ.weight i j) {u : Fin (m + 1) → K}
     (hu : Γ.IsChordlessCycle u) (h01 : Γ.edge (u 0) (u 1)) (hl0 : Γ.edge (u (Fin.last m)) (u 0))
     (ih : (∀ a : Fin m, ((Γ.mutation (u 0)).subdiagram (u ∘ Fin.succ)).edge a (a + 1)) ∨
@@ -384,9 +314,12 @@ private theorem oriented_of_through_aux {Γ : ExchangeDiagram K} {m : ℕ} [NeZe
   have hforw : ∀ a : Fin m, Γ'.edge a (a + 1) := by
     let a0 : Fin m := -1
     have ha0 : a0 + 1 = 0 := by simp [a0]
-    have hw1 := one_le_entry_of_edge h1 hl0
-    have hw2 := one_le_entry_of_edge h1 h01
-    have hc0 := IsChordlessCycle.contract_cycle_entry_succ hu hm h01 hl0 (a := a0) (b := a0 + 1) rfl
+    have hw1 := Γ.one_le_entry_of_edge hl0
+      (h1 _ _ ((Γ.graph_adj_iff_edge_or_edge _ _).mpr (Or.inl hl0)))
+    have hw2 := Γ.one_le_entry_of_edge h01
+      (h1 _ _ ((Γ.graph_adj_iff_edge_or_edge _ _).mpr (Or.inl h01)))
+    have hc0 := IsChordlessCycle.contract_cycle_entry_succ hu hm h01 hl0
+      (a := a0) (b := a0 + 1) rfl
     have he0 : 1 ≤ Γ'.entry a0 (a0 + 1) := by
       rw [subdiagram_entry, Function.comp_apply, Function.comp_apply, hc0.2 ha0]
       nlinarith
@@ -397,17 +330,32 @@ private theorem oriented_of_through_aux {Γ : ExchangeDiagram K} {m : ℕ} [NeZe
   rcases Fin.eq_zero_or_eq_succ c with rfl | ⟨a, rfl⟩
   · simpa using h01
   · by_cases ha : a + 1 = 0
-    · obtain ⟨hal, _⟩ := IsChordlessCycle.fin_succ_of_add_eq_zero hm ha
-      simpa [hal, IsChordlessCycle.last_add_one_fin] using hl0
+    · simpa [Fin.succ_eq_last_iff_add_one_eq_zero.mpr ha, Fin.last_add_one] using hl0
     · have hca := IsChordlessCycle.contract_cycle_entry_succ hu hm h01 hl0 (a := a) (b := a + 1) rfl
       have heq : Γ.entry (u a.succ) (u (a + 1).succ) = Γ'.entry a (a + 1) := by
         rw [subdiagram_entry]
         exact (hca.1 ha).symm
-      rw [← IsChordlessCycle.fin_succ_add_eq hm ha, edge_def, heq]
+      rw [← Fin.succ_add_one_of_add_one_ne_zero ha, edge_def, heq]
       exact (Γ'.edge_def _ _).mp (hforw a)
 
-private theorem flip_sink_on_cycle_contra {K : Type} [DecidableEq K] {Γ : ExchangeDiagram K}
-    {m : ℕ}
+omit [DecidableEq K] in
+private theorem isSink_subdiagram_add_one {Γ : ExchangeDiagram K} {m : ℕ}
+    {v : Fin (m + 4) → K} (hv : Γ.IsChordlessCycle v) {r : Fin (m + 4)}
+    (hr1 : Γ.edge (v r) (v (r + 1))) (hr2 : Γ.edge (v (r + 2)) (v (r + 1))) :
+    (Γ.subdiagram v).IsSink (r + 1) := by
+  rw [isSink_iff_forall_not_edge]
+  intro c hce
+  rw [subdiagram_edge] at hce
+  have hadj : Γ.graph.Adj (v (r + 1)) (v c) :=
+    (Γ.graph_adj_iff_edge_or_edge _ _).mpr (Or.inl hce)
+  rcases (hv.adj_iff (r + 1) c).mp hadj with rfl | hc
+  · rw [show (r + 1) + 1 = r + 2 by open Fin.CommRing in ring] at hce
+    exact Γ.edge_asymm hr2 hce
+  · have hcr : c = r := add_right_cancel hc.symm
+    subst hcr; exact Γ.edge_asymm hr1 hce
+
+private theorem not_forward_backward_forward_edges {K : Type} [DecidableEq K]
+    {Γ : ExchangeDiagram K} {m : ℕ}
     (step : ∀ {D : ExchangeDiagram (Fin (m + 4))}, D.IsTwoFinite →
       (∀ i j, D.graph.Adj i j → 1 ≤ D.weight i j) → D.IsChordlessCycle id →
       (∃ r : Fin (m + 4), D.edge r (r + 1) ∧ D.edge (r + 1) (r + 2)) →
@@ -416,46 +364,44 @@ private theorem flip_sink_on_cycle_contra {K : Type} [DecidableEq K] {Γ : Excha
     {v : Fin (m + 4) → K} (hv : Γ.IsChordlessCycle v) {r : Fin (m + 4)}
     (hr1 : Γ.edge (v r) (v (r + 1))) (hr2 : Γ.edge (v (r + 2)) (v (r + 1)))
     (hr3 : Γ.edge (v (r + 2)) (v (r + 3))) : False := by
-  let D := (Γ.mutation (v (r + 1))).subdiagram v
+  have hr12 : (r + 1) + 1 = r + 2 := by open Fin.CommRing in ring
+  have hr23 : (r + 1) + 2 = r + 3 := by open Fin.CommRing in ring
+  have hsnk : (Γ.subdiagram v).IsSink (r + 1) := isSink_subdiagram_add_one hv hr1 hr2
+  let D := (Γ.subdiagram v).mutation (r + 1)
+  have hD_graph : D.graph = (Γ.subdiagram v).graph :=
+    (Γ.subdiagram v).mutation_graph_of_isSource_or_isSink (Or.inr hsnk)
+  have hD1 : ∀ a b : Fin (m + 4), D.graph.Adj a b → 1 ≤ D.weight a b := fun a b hab ↦ by
+    rw [show D = (Γ.subdiagram v).mutation (r + 1) from rfl,
+      (Γ.subdiagram v).mutation_weight_of_isSource_or_isSink (Or.inr hsnk), subdiagram_weight]
+    rw [hD_graph, subdiagram_graph] at hab
+    exact h1 (v a) (v b) hab
+  have hDc : D.IsChordlessCycle id :=
+    ⟨hv.three_le, Function.injective_id, fun a b ↦ by
+      rw [hD_graph, subdiagram_graph]; exact hv.adj_iff a b⟩
   have hD_entry (a b : Fin (m + 4)) : D.entry a b =
       if a = r + 1 ∨ b = r + 1 then -Γ.entry (v a) (v b) else Γ.entry (v a) (v b) := by
-    rw [subdiagram_entry]
-    exact IsChordlessCycle.flip_sink_on_cycle_entry hv hr1 hr2 a b
-  have hDw (a b : Fin (m + 4)) : D.weight a b = Γ.weight (v a) (v b) := by
-    rw [weight_def, hD_entry]
-    split_ifs <;> simp [weight_def]
-  have hD1 : ∀ a b : Fin (m + 4), D.graph.Adj a b → 1 ≤ D.weight a b := fun a b hab ↦ by
-    rw [D.graph_adj_iff_weight_pos, hDw, ← Γ.graph_adj_iff_weight_pos] at hab
-    rw [hDw]; exact h1 (v a) (v b) hab
-  have hDc : D.IsChordlessCycle id :=
-    ⟨hv.1, Function.injective_id, fun a b ↦ by
-      rw [D.graph_adj_iff_weight_pos, hDw, ← Γ.graph_adj_iff_weight_pos]
-      exact hv.2.2 a b⟩
-  have hr12 := IsChordlessCycle.add_one_add_one (by omega : 3 ≤ m + 4) r
-  have hr23 := IsChordlessCycle.add_one_add_two (by omega : 4 ≤ m + 4) r
+    rw [show D = (Γ.subdiagram v).mutation (r + 1) from rfl,
+      (Γ.subdiagram v).mutation_entry_of_isSource_or_isSink (Or.inr hsnk), subdiagram_entry]
   have hD_thr : D.edge (r + 1) ((r + 1) + 1) ∧ D.edge ((r + 1) + 1) ((r + 1) + 2) := by
     refine ⟨?_, ?_⟩
-    · rw [hr12, edge_def, hD_entry]
-      split_ifs with h
-      · exact neg_pos.mpr (Γ.entry_neg_of_edge hr2)
-      · exact absurd (Or.inl rfl) h
+    · rw [hr12, edge_def, hD_entry, ite_eq_left_iff.mpr fun h ↦ absurd (Or.inl rfl) h, neg_pos]
+      exact Γ.entry_neg_of_edge hr2
     · rw [edge_def, hD_entry]
       split_ifs with h
       · rcases h with h | h
         · have hv1 := congrArg Fin.val (add_left_cancel (h.trans (add_zero _).symm))
-          rw [IsChordlessCycle.fin_val_one (by omega : 2 ≤ m + 4), Fin.val_zero] at hv1; omega
+          rw [Fin.val_one_of_two_le (by omega : 2 ≤ m + 4), Fin.val_zero] at hv1; omega
         · have hv2 := congrArg Fin.val (add_left_cancel (h.trans (add_zero _).symm))
-          rw [IsChordlessCycle.fin_val_two (by omega : 3 ≤ m + 4), Fin.val_zero] at hv2; omega
+          rw [Fin.coe_ofNat_eq_mod, Nat.mod_eq_of_lt (by omega : 2 < m + 4), Fin.val_zero] at hv2
+          omega
       · rw [hr12, hr23]; exact (Γ.edge_def _ _).mp hr3
-  have hD_fwd := step ((hΓ.mutation (v (r + 1))).subdiagram hv.2.1) hD1 hDc ⟨r + 1, hD_thr⟩
+  have hD_fwd := step ((hΓ.subdiagram hv.injective).mutation (r + 1)) hD1 hDc ⟨r + 1, hD_thr⟩
   have hback : D.edge (r + 1) r := by
-    rw [edge_def, hD_entry]
-    split_ifs with h
-    · exact neg_pos.mpr (Γ.entry_neg_of_edge hr1)
-    · exact absurd (Or.inl rfl) h
+    rw [edge_def, hD_entry, ite_eq_left_iff.mpr fun h ↦ absurd (Or.inl rfl) h, neg_pos]
+    exact Γ.entry_neg_of_edge hr1
   exact D.edge_asymm (hD_fwd r) hback
 
-private theorem step_through_of_ih {n : ℕ}
+private theorem all_forward_edges_of_two_consecutive_forward_edges {n : ℕ}
     (ih : ∀ {Γ : ExchangeDiagram (Fin (n + 3))}, Γ.IsTwoFinite →
       (∀ i j, Γ.graph.Adj i j → 1 ≤ Γ.weight i j) → Γ.IsChordlessCycle id →
       (∀ a : Fin (n + 3), Γ.edge a (a + 1)) ∨ (∀ a : Fin (n + 3), Γ.edge (a + 1) a))
@@ -471,23 +417,26 @@ private theorem step_through_of_ih {n : ℕ}
   have hl_idx : u' (Fin.last (n + 3)) = u r := congrArg u (by
     rw [Equiv.coe_addLeft]
     dsimp only
-    rw [add_assoc, add_comm 1, IsChordlessCycle.last_add_one_fin, add_zero])
+    rw [add_assoc, add_comm 1, Fin.last_add_one, add_zero])
   have h0_idx : u' 0 = u (r + 1) := congrArg u (by simp)
   have h1_idx : u' 1 = u (r + 2) := congrArg u (by
     rw [Equiv.coe_addLeft]
     dsimp only
-    exact IsChordlessCycle.add_one_add_one (by omega : 3 ≤ n + 4) r)
+    rw [add_assoc r 1 1]
+    exact congrArg (r + ·)
+      (Fin.ext (by simp [Fin.val_add, Nat.mod_eq_of_lt (by omega : 2 < n + 4)])))
   have hl0 : D.edge (u' (Fin.last (n + 3))) (u' 0) := by rw [hl_idx, h0_idx]; exact hru1
   have h01 : D.edge (u' 0) (u' 1) := by rw [h0_idx, h1_idx]; exact hru2
   have hsub := contract_cycle_chordless hD1 hm hu' h01 hl0
-  have ih_res := ih ((hD.mutation (u' 0)).subdiagram (hu'.2.1.comp (fun _ _ ↦ Fin.succ_inj.mp)))
+  have ih_res := ih
+    ((hD.mutation (u' 0)).subdiagram (hu'.injective.comp (fun _ _ ↦ Fin.succ_inj.mp)))
     hsub.1 hsub.2
   intro a
   have ha0 : u' (a - (r + 1)) = u a := congrArg u (by simp [Equiv.addLeft])
   have ha1 : u' ((a - (r + 1)) + 1) = u (a + 1) := congrArg u (by
     simp only [Equiv.coe_addLeft, ← add_assoc, add_sub_cancel])
   rw [← ha0, ← ha1]
-  exact oriented_of_through_aux hm hD1 hu' h01 hl0 ih_res (a - (r + 1))
+  exact all_forward_edges_of_contracted_cycle_oriented hm hD1 hu' h01 hl0 ih_res (a - (r + 1))
 
 private theorem isChordlessCycle_oriented_fin :
     ∀ n {K : Type} [DecidableEq K] {Γ : ExchangeDiagram K},
@@ -497,7 +446,9 @@ private theorem isChordlessCycle_oriented_fin :
           (∀ a : Fin (n + 3), Γ.edge (v (a + 1)) (v a))
   | 0, _, _, _, hΓ, h1, _, hv => isChordlessCycle_oriented_three hΓ h1 hv
   | n + 1, K, _, Γ, hΓ, h1, v, hv => by
-    have step := @step_through_of_ih n
+    -- By induction: if two consecutive edges share a direction, contract their middle vertex;
+    -- otherwise an alternating triple yields a contradiction by mutating the middle sink.
+    have step := @all_forward_edges_of_two_consecutive_forward_edges n
       (fun {Γ'} hD' h1' hc' ↦ isChordlessCycle_oriented_fin (K := Fin (n + 3)) n hD' h1' hc')
     by_contra hnot
     rw [not_or] at hnot
@@ -506,17 +457,17 @@ private theorem isChordlessCycle_oriented_fin :
     · exact hnfwd (step hΓ h1 hv hthr)
     by_cases hthrb : ∃ r : Fin (n + 4), Γ.edge (v (r + 2)) (v (r + 1)) ∧ Γ.edge (v (r + 1)) (v r)
     · obtain ⟨r, h1r, h2r⟩ := hthrb
-      have hneg_cyc : (-Γ).IsChordlessCycle v := ⟨hv.1, hv.2.1, fun a b ↦ by
-        rw [neg_graph]; exact hv.2.2 a b⟩
+      have hneg_cyc : (-Γ).IsChordlessCycle v := ⟨hv.three_le, hv.injective, fun a b ↦ by
+        rw [neg_graph]; exact hv.adj_iff a b⟩
       have hres := step hΓ.neg (fun i j hij ↦ by simpa using h1 i j (by simpa using hij))
         hneg_cyc ⟨r, by simpa using h2r, by simpa using h1r⟩
       exact hnbwd (fun a ↦ by simpa using hres a)
     push Not at hthr hthrb
     obtain ⟨r, hr⟩ := not_forall.mp hnbwd
     have hr1 : Γ.edge (v r) (v (r + 1)) := (hv.edge_or_edge_succ r).resolve_right hr
-    have hr12 := IsChordlessCycle.add_one_add_one (by omega : 3 ≤ n + 4) r
-    have hr23 := IsChordlessCycle.add_two_add_one (by omega : 4 ≤ n + 4) r
-    have hr12' := IsChordlessCycle.add_one_add_two (by omega : 4 ≤ n + 4) r
+    have hr12 : (r + 1) + 1 = r + 2 := by open Fin.CommRing in ring
+    have hr23 : (r + 2) + 1 = r + 3 := by open Fin.CommRing in ring
+    have hr12' : (r + 1) + 2 = r + 3 := by open Fin.CommRing in ring
     have hr2 : Γ.edge (v (r + 2)) (v (r + 1)) := by
       rcases hv.edge_or_edge_succ (r + 1) with h | h
       · rw [hr12] at h; exact False.elim (hthr r hr1 h)
@@ -526,30 +477,30 @@ private theorem isChordlessCycle_oriented_fin :
       · rw [hr23] at h; exact h
       · rw [hr23, ← hr12', ← hr12] at h
         exact False.elim (hthrb (r + 1) h (by rw [hr12]; exact hr2))
-    exact flip_sink_on_cycle_contra
+    exact not_forward_backward_forward_edges
       (fun hD hD1 hc hr' ↦ step hD hD1 hc hr') hΓ h1 hv hr1 hr2 hr3
 
-/-- **Lemma 7.4 of Fomin–Zelevinsky II**: in a 2-finite exchange diagram whose edges have weight
-at least `1`, every chordless cycle is coherently oriented. -/
+/-- **Cyclic-orientation part of Proposition 9.7 of Fomin–Zelevinsky II**: in a 2-finite exchange
+diagram whose edges have weight at least `1`, every chordless cycle is coherently oriented. -/
 theorem IsTwoFinite.isChordlessCycle_oriented {Γ : ExchangeDiagram K} (hΓ : Γ.IsTwoFinite)
     (h1 : ∀ i j, Γ.graph.Adj i j → 1 ≤ Γ.weight i j) {m : ℕ} [NeZero m] {v : Fin m → K}
     (hv : Γ.IsChordlessCycle v) :
     (∀ a : Fin m, Γ.edge (v a) (v (a + 1))) ∨ (∀ a : Fin m, Γ.edge (v (a + 1)) (v a)) := by
-  have hm : (m - 3) + 3 = m := Nat.sub_add_cancel hv.1
+  have hm : (m - 3) + 3 = m := Nat.sub_add_cancel hv.three_le
   have hsucc (a : Fin ((m - 3) + 3)) : Fin.cast hm (a + 1) = Fin.cast hm a + 1 := by
     apply Fin.ext
     simp only [Fin.val_cast, Fin.val_add, hm,
-      IsChordlessCycle.fin_val_one (by omega : 2 ≤ (m - 3) + 3),
-      IsChordlessCycle.fin_val_one (by omega : 2 ≤ m)]
+      Fin.val_one_of_two_le (by omega : 2 ≤ (m - 3) + 3),
+      Fin.val_one_of_two_le (by omega : 2 ≤ m)]
   let Γ₀ := Γ.subdiagram (v ∘ Fin.cast hm)
-  have hΓ₀ : Γ₀.IsTwoFinite := hΓ.subdiagram (hv.2.1.comp (Fin.cast_injective hm))
+  have hΓ₀ : Γ₀.IsTwoFinite := hΓ.subdiagram (hv.injective.comp (Fin.cast_injective hm))
   have h1₀ : ∀ a b, Γ₀.graph.Adj a b → 1 ≤ Γ₀.weight a b := fun a b hab ↦ by
     rw [subdiagram_weight]
     exact h1 (v (Fin.cast hm a)) (v (Fin.cast hm b)) (by rw [subdiagram_graph] at hab; exact hab)
   have hve₀ : Γ₀.IsChordlessCycle id := by
     refine ⟨by omega, Function.injective_id, fun a b ↦ ?_⟩
     simp only [id_eq, Γ₀, subdiagram_graph, SimpleGraph.comap_adj, Function.comp_apply,
-      hv.2.2, ← hsucc, (Fin.cast_injective hm).eq_iff]
+      hv.adj_iff, ← hsucc, (Fin.cast_injective hm).eq_iff]
   rcases isChordlessCycle_oriented_fin (m - 3) hΓ₀ h1₀ hve₀ with hfwd | hbwd
   · left; intro a
     have ha := (subdiagram_edge Γ (v ∘ Fin.cast hm) (Fin.cast hm.symm a)
@@ -572,14 +523,14 @@ section ChordlessCycles
 
 variable {K : Type*} [DecidableEq K] {B : Matrix K K ℤ} {s : K → ℤ}
 
-/-- Any chordless cycle in the diagram of a 2-finite skew-symmetrizable integer matrix is
-coherently oriented. -/
+/-- On any chordless cycle in the 2-finite diagram of a skew-symmetrizable integer matrix, the
+positive entries follow one cyclic direction. -/
 theorem isChordlessCycle_oriented_of_isTwoFinite (h : B.IsSkewSymmetrizer s)
     (h2 : h.diagram.IsTwoFinite) {m : ℕ} [NeZero m] {v : Fin m → K}
     (hv : h.diagram.IsChordlessCycle v) :
     (∀ a : Fin m, 0 < B (v a) (v (a + 1))) ∨ (∀ a : Fin m, 0 < B (v (a + 1)) (v a)) := by
   simpa only [h.diagram_edge_iff] using
-    h2.isChordlessCycle_oriented (fun _ _ ↦ h.diagram_weight_ge_one_of_adj) hv
+    h2.isChordlessCycle_oriented (fun _ _ ↦ h.one_le_diagram_weight_of_adj) hv
 
 end ChordlessCycles
 
@@ -587,53 +538,39 @@ end Matrix.IsSkewSymmetrizer
 
 namespace TauCeti.ExchangeDiagram
 
-/-! ### Mutation equivalence of orientations on acyclic diagrams (FZ II, Proposition 9.2) -/
+/-! ### Acyclic orientation equivalence (forest corollary of FZ II, Proposition 9.2) -/
 
 section AcyclicOrientations
 
-theorem subdiagram_graph_isAcyclic {K L : Type*} (Γ : ExchangeDiagram K) {f : L → K}
+theorem isAcyclic_subdiagram_graph {K L : Type*} (Γ : ExchangeDiagram K) {f : L → K}
     (hf : Function.Injective f) (hΓ : Γ.graph.IsAcyclic) :
     (Γ.subdiagram f).graph.IsAcyclic := by
   rw [subdiagram_graph]
   exact hΓ.of_comap ⟨f, hf⟩
 
-private theorem degree_le_one_of_graph_eq {K : Type*} [Fintype K] {G₁ G₂ : SimpleGraph K}
-    [DecidableRel G₁.Adj] [DecidableRel G₂.Adj] (hG : G₁ = G₂) {v : K}
-    (h : G₁.degree v ≤ 1) : G₂.degree v ≤ 1 := by
-  subst hG
-  convert h
-
-private theorem isSourceOrSinkWord_neg {K : Type*} [DecidableEq K] (Γ : ExchangeDiagram K)
-    (w : List K) : (-Γ).IsSourceOrSinkWord w ↔ Γ.IsSourceOrSinkWord w := by
-  induction w generalizing Γ with
-  | nil => simp
-  | cons _ _ ih =>
-    simp only [isSourceOrSinkWord_cons, isSource_neg_iff, isSink_neg_iff, or_comm, mutation_neg, ih]
-
-private theorem lift_sourceStep_of_degree_le_one {K : Type*} [Fintype K] [DecidableEq K]
-    {Γ : ExchangeDiagram K} [DecidableRel Γ.graph.Adj] {v : K}
-    (hdeg : Γ.graph.degree v ≤ 1) {u : {x : K // x ≠ v}}
-    (hsrc : (Γ.subdiagram Subtype.val).IsSource u) :
+private theorem lift_sourceStep_of_subsingleton_neighborSet {K : Type*} [DecidableEq K]
+    {Γ : ExchangeDiagram K} {v : K} (hv_sub : (Γ.graph.neighborSet v).Subsingleton)
+    {u : {x : K // x ≠ v}} (hsrc : (Γ.subdiagram Subtype.val).IsSource u) :
     ∃ p : List K, Γ.IsSourceOrSinkWord p ∧
       ((Γ.mutationWord p).subdiagram Subtype.val = (Γ.subdiagram Subtype.val).mutation u) ∧
-      ∀ [DecidableRel (Γ.mutationWord p).graph.Adj], (Γ.mutationWord p).graph.degree v ≤ 1 := by
-  classical
-  have hv : Γ.IsSource v ∨ Γ.IsSink v := isSource_or_isSink_of_degree_le_one hdeg
+      ((Γ.mutationWord p).graph.neighborSet v).Subsingleton := by
+  have hv : Γ.IsSource v ∨ Γ.IsSink v := isSource_or_isSink_of_subsingleton_neighborSet hv_sub
   have finish {D : ExchangeDiagram K} (hD_u : D.IsSource (u : K))
       (hpre : ∃ p₀ : List K, Γ.IsSourceOrSinkWord p₀ ∧ D = Γ.mutationWord p₀ ∧
         D.subdiagram (Subtype.val : {x : K // x ≠ v} → K) = Γ.subdiagram Subtype.val) :
       ∃ p : List K, Γ.IsSourceOrSinkWord p ∧
         ((Γ.mutationWord p).subdiagram Subtype.val = (Γ.subdiagram Subtype.val).mutation u) ∧
-        ∀ [DecidableRel (Γ.mutationWord p).graph.Adj], (Γ.mutationWord p).graph.degree v ≤ 1 := by
+        ((Γ.mutationWord p).graph.neighborSet v).Subsingleton := by
     obtain ⟨p₀, hp₀, rfl, hsub₀⟩ := hpre
     have hp : Γ.IsSourceOrSinkWord (p₀ ++ [(u : K)]) :=
       (Γ.isSourceOrSinkWord_append p₀ [(u : K)]).mpr
         ⟨hp₀, ((Γ.mutationWord p₀).isSourceOrSinkWord_cons (u : K) []).mpr
           ⟨Or.inl hD_u, isSourceOrSinkWord_nil _⟩⟩
-    refine ⟨p₀ ++ [(u : K)], hp, ?_, fun {_} ↦ degree_le_one_of_graph_eq
-      (Γ.mutationWord_graph_of_isSourceOrSinkWord hp).symm hdeg⟩
-    rw [mutationWord_append, mutationWord_cons, mutationWord_nil,
-      ← mutation_subdiagram _ Subtype.val_injective u, hsub₀]
+    refine ⟨p₀ ++ [(u : K)], hp, ?_, ?_⟩
+    · rw [mutationWord_append, mutationWord_cons, mutationWord_nil,
+        ← mutation_subdiagram _ Subtype.val_injective u, hsub₀]
+    · rw [Γ.mutationWord_graph_of_isSourceOrSinkWord hp]
+      exact hv_sub
   by_cases huv : 0 ≤ Γ.entry (u : K) v
   · refine finish ((isSource_def _ _).mpr fun j ↦ ?_)
       ⟨[], isSourceOrSinkWord_nil _, (mutationWord_nil Γ).symm, rfl⟩
@@ -655,28 +592,28 @@ private theorem lift_sourceStep_of_degree_le_one {K : Type*} [Fintype K] [Decida
       by rw [mutationWord_cons, mutationWord_nil],
       Γ.subdiagram_mutation_of_notMem_range hv (fun ⟨x, hx⟩ ↦ x.property hx)⟩
 
-private theorem lift_sourceOrSinkStep_of_degree_le_one {K : Type*} [Fintype K] [DecidableEq K]
-    {Γ : ExchangeDiagram K} [DecidableRel Γ.graph.Adj] {v : K}
-    (hdeg : Γ.graph.degree v ≤ 1) {u : {x : K // x ≠ v}}
+private theorem lift_sourceOrSinkStep_of_subsingleton_neighborSet {K : Type*} [DecidableEq K]
+    {Γ : ExchangeDiagram K} {v : K} (hv_sub : (Γ.graph.neighborSet v).Subsingleton)
+    {u : {x : K // x ≠ v}}
     (hu : (Γ.subdiagram Subtype.val).IsSource u ∨ (Γ.subdiagram Subtype.val).IsSink u) :
     ∃ p : List K, Γ.IsSourceOrSinkWord p ∧
       ((Γ.mutationWord p).subdiagram Subtype.val = (Γ.subdiagram Subtype.val).mutation u) ∧
-      ∀ [DecidableRel (Γ.mutationWord p).graph.Adj], (Γ.mutationWord p).graph.degree v ≤ 1 := by
+      ((Γ.mutationWord p).graph.neighborSet v).Subsingleton := by
   rcases hu with hsrc | hsnk
-  · exact lift_sourceStep_of_degree_le_one hdeg hsrc
-  · classical
-    have hdeg_neg : (-Γ).graph.degree v ≤ 1 := degree_le_one_of_graph_eq (neg_graph Γ).symm hdeg
+  · exact lift_sourceStep_of_subsingleton_neighborSet hv_sub hsrc
+  · have hv_neg : ((-Γ).graph.neighborSet v).Subsingleton := by
+      rw [neg_graph]; exact hv_sub
     have hsrc_neg : ((-Γ).subdiagram Subtype.val).IsSource u := by
       rw [subdiagram_neg, isSource_neg_iff]; exact hsnk
-    obtain ⟨p, hp, hsub, hdeg'⟩ := lift_sourceStep_of_degree_le_one hdeg_neg hsrc_neg
-    refine ⟨p, (isSourceOrSinkWord_neg Γ p).mp hp, ?_, fun {_} ↦
-      degree_le_one_of_graph_eq (by rw [mutationWord_neg, neg_graph]) hdeg'⟩
-    rw [mutationWord_neg, subdiagram_neg, subdiagram_neg, mutation_neg] at hsub
-    simpa only [neg_neg] using congrArg Neg.neg hsub
+    obtain ⟨p, hp, hsub, hv'⟩ := lift_sourceStep_of_subsingleton_neighborSet hv_neg hsrc_neg
+    refine ⟨p, (isSourceOrSinkWord_neg Γ p).mp hp, ?_, ?_⟩
+    · rw [mutationWord_neg, subdiagram_neg, subdiagram_neg, mutation_neg] at hsub
+      simpa only [neg_neg] using congrArg Neg.neg hsub
+    · simpa only [mutationWord_neg, neg_graph] using hv'
 
-private theorem lift_sourceOrSinkWord_of_degree_le_one {K : Type*} [Fintype K] [DecidableEq K]
-    {v : K} (w' : List {x : K // x ≠ v}) {Γ : ExchangeDiagram K} [DecidableRel Γ.graph.Adj]
-    (hdeg : Γ.graph.degree v ≤ 1)
+private theorem lift_sourceOrSinkWord_of_subsingleton_neighborSet {K : Type*} [DecidableEq K]
+    {v : K} (w' : List {x : K // x ≠ v}) {Γ : ExchangeDiagram K}
+    (hv_sub : (Γ.graph.neighborSet v).Subsingleton)
     (hw' : (Γ.subdiagram (Subtype.val : {x : K // x ≠ v} → K)).IsSourceOrSinkWord w') :
     ∃ w : List K, Γ.IsSourceOrSinkWord w ∧
       (Γ.mutationWord w).subdiagram Subtype.val =
@@ -686,31 +623,17 @@ private theorem lift_sourceOrSinkWord_of_degree_le_one {K : Type*} [Fintype K] [
   | cons u w' ih =>
     rw [isSourceOrSinkWord_cons] at hw'
     obtain ⟨hu, hw''⟩ := hw'
-    obtain ⟨p, hp, hsub, hdeg'⟩ := lift_sourceOrSinkStep_of_degree_le_one hdeg hu
+    obtain ⟨p, hp, hsub, hv'⟩ := lift_sourceOrSinkStep_of_subsingleton_neighborSet hv_sub hu
     let Γ₁ := Γ.mutationWord p
     have hw1 : (Γ₁.subdiagram (Subtype.val : {x : K // x ≠ v} → K)).IsSourceOrSinkWord w' := by
       rw [hsub]; exact hw''
-    let _ : DecidableRel Γ₁.graph.Adj := Classical.decRel _
-    obtain ⟨q, hq, hsubq⟩ := ih hdeg' hw1
+    obtain ⟨q, hq, hsubq⟩ := ih hv' hw1
     exact ⟨p ++ q, (isSourceOrSinkWord_append Γ p q).mpr ⟨hp, hq⟩,
       by rw [mutationWord_append, hsubq, hsub, mutationWord_cons]⟩
 
-private theorem entry_eq_zero_of_degree_le_one_of_ne {K : Type*} [Fintype K]
-    {Γ : ExchangeDiagram K} [DecidableRel Γ.graph.Adj] {v x₀ j : K}
-    (hdeg : Γ.graph.degree v ≤ 1) (hx₀ : Γ.entry v x₀ ≠ 0) (hj : j ≠ x₀) :
-    Γ.entry v j = 0 := by
-  classical
-  by_contra hjne
-  have hmem1 : x₀ ∈ Γ.graph.neighborFinset v := by simpa [Γ.graph_adj] using hx₀
-  have hmem2 : j ∈ Γ.graph.neighborFinset v := by simpa [Γ.graph_adj] using hjne
-  have h2 : 2 ≤ (Γ.graph.neighborFinset v).card :=
-    Finset.one_lt_card.mpr ⟨x₀, hmem1, j, hmem2, hj.symm⟩
-  rw [← Γ.graph.card_neighborFinset_eq_degree] at hdeg
-  omega
-
-private theorem mutation_eq_of_subdiagram_of_degree_le_one {K : Type*} [Fintype K] [DecidableEq K]
-    {Γ₃ Γ₂ : ExchangeDiagram K} [DecidableRel Γ₃.graph.Adj] {v : K}
-    (hdeg3 : Γ₃.graph.degree v ≤ 1) (hv3 : Γ₃.IsSource v ∨ Γ₃.IsSink v)
+private theorem mutation_eq_of_subdiagram_of_subsingleton_neighborSet {K : Type*} [DecidableEq K]
+    {Γ₃ Γ₂ : ExchangeDiagram K} {v : K}
+    (hv_sub : (Γ₃.graph.neighborSet v).Subsingleton) (hv3 : Γ₃.IsSource v ∨ Γ₃.IsSink v)
     (hw3 : ∀ i j, Γ₃.weight i j = Γ₂.weight i j)
     (hsub3 : Γ₃.subdiagram (Subtype.val : {x : K // x ≠ v} → K) = Γ₂.subdiagram Subtype.val)
     (hne : ¬∀ j : K, Γ₃.entry v j = Γ₂.entry v j) :
@@ -726,9 +649,8 @@ private theorem mutation_eq_of_subdiagram_of_degree_le_one {K : Type*} [Fintype 
   ext i j
   rcases eq_or_ne i v with rfl | hi
   · rcases eq_or_ne j x₀ with rfl | hj
-    · rw [mutation_entry_self_left, hflip]
-      exact _root_.neg_neg (Γ₂.entry i j)
-    · have hj0 := entry_eq_zero_of_degree_le_one_of_ne hdeg3 hne0 hj
+    · rw [mutation_entry_self_left, hflip, neg_neg]
+    · have hj0 := Γ₃.entry_eq_zero_of_subsingleton_neighborSet hv_sub hne0 hj
       have hj0' : Γ₂.entry i j = 0 :=
         (Γ₂.weight_eq_zero_iff i j).mp ((hw3 i j).symm.trans (by simp [hj0]))
       simp [hj0, hj0']
@@ -736,7 +658,7 @@ private theorem mutation_eq_of_subdiagram_of_degree_le_one {K : Type*} [Fintype 
     · rw [mutation_entry_self_right]
       rcases eq_or_ne i x₀ with rfl | hix
       · rw [Γ₃.skew, Γ₂.skew, hflip]; ring
-      · have hi0 := entry_eq_zero_of_degree_le_one_of_ne hdeg3 hne0 hix
+      · have hi0 := Γ₃.entry_eq_zero_of_subsingleton_neighborSet hv_sub hne0 hix
         have hi0' : Γ₂.entry j i = 0 :=
           (Γ₂.weight_eq_zero_iff j i).mp ((hw3 j i).symm.trans (by simp [hi0]))
         rw [Γ₃.skew, Γ₂.skew, hi0, hi0']; norm_num
@@ -757,19 +679,23 @@ private theorem exists_sourceOrSinkWord_of_card :
     classical
     have hne : Nonempty K := Fintype.card_pos_iff.mp (by omega)
     obtain ⟨v, hv⟩ := SimpleGraph.IsAcyclic.exists_degree_le_one hacyc
+    have hv_sub : (Γ₁.graph.neighborSet v).Subsingleton := by
+      rw [← SimpleGraph.coe_neighborFinset, ← Finset.card_le_one_iff_subsingleton,
+        SimpleGraph.card_neighborFinset_eq_degree]
+      exact hv
     let K' := {x : K // x ≠ v}
     have hcard' : Fintype.card K' = n := by simp [K', hcard]
     obtain ⟨w', hw', hmut'⟩ := exists_sourceOrSinkWord_of_card n
       (Γ₂ := Γ₂.subdiagram (Subtype.val : K' → K)) hcard'
-      (Γ₁.subdiagram_graph_isAcyclic Subtype.val_injective hacyc)
+      (Γ₁.isAcyclic_subdiagram_graph Subtype.val_injective hacyc)
       (fun i j ↦ by rw [subdiagram_weight, subdiagram_weight]; exact hw i.val j.val)
-    obtain ⟨w₀, hw₀, hsub₀⟩ := lift_sourceOrSinkWord_of_degree_le_one w' hv hw'
+    obtain ⟨w₀, hw₀, hsub₀⟩ := lift_sourceOrSinkWord_of_subsingleton_neighborSet w' hv_sub hw'
     let Γ₃ := Γ₁.mutationWord w₀
     have hsub3 : Γ₃.subdiagram Subtype.val = Γ₂.subdiagram (Subtype.val : K' → K) :=
       hsub₀.trans hmut'
-    have hdeg3 : Γ₃.graph.degree v ≤ 1 :=
-      degree_le_one_of_graph_eq (Γ₁.mutationWord_graph_of_isSourceOrSinkWord hw₀).symm hv
-    have hv3 : Γ₃.IsSource v ∨ Γ₃.IsSink v := isSource_or_isSink_of_degree_le_one hdeg3
+    have hv3_sub : (Γ₃.graph.neighborSet v).Subsingleton := by
+      rw [Γ₁.mutationWord_graph_of_isSourceOrSinkWord hw₀]; exact hv_sub
+    have hv3 : Γ₃.IsSource v ∨ Γ₃.IsSink v := isSource_or_isSink_of_subsingleton_neighborSet hv3_sub
     have hw3 : ∀ i j, Γ₃.weight i j = Γ₂.weight i j := fun i j ↦
       (Γ₁.mutationWord_weight_of_isSourceOrSinkWord hw₀ i j).trans (hw i j)
     by_cases heq : ∀ j : K, Γ₃.entry v j = Γ₂.entry v j
@@ -784,23 +710,16 @@ private theorem exists_sourceOrSinkWord_of_card :
     · refine ⟨w₀ ++ [v], (Γ₁.isSourceOrSinkWord_append w₀ [v]).mpr
         ⟨hw₀, (Γ₃.isSourceOrSinkWord_cons v []).mpr ⟨hv3, isSourceOrSinkWord_nil _⟩⟩, ?_⟩
       rw [mutationWord_append, mutationWord_cons, mutationWord_nil]
-      exact mutation_eq_of_subdiagram_of_degree_le_one hdeg3 hv3 hw3 hsub3 heq
+      exact mutation_eq_of_subdiagram_of_subsingleton_neighborSet hv3_sub hv3 hw3 hsub3 heq
 
-/-- **Proposition 9.2 of Fomin–Zelevinsky II**: on a finite acyclic exchange diagram, any two
-orientations with the same edge weights are connected by source/sink mutations. -/
+/-- **Forest corollary of Proposition 9.2 of Fomin–Zelevinsky II**: on a finite acyclic exchange
+diagram, any two orientations with the same edge weights are connected by source/sink mutations. -/
 theorem exists_isSourceOrSinkWord_mutationWord_eq_of_isAcyclic {K : Type*} [Finite K]
     [DecidableEq K] {Γ₁ Γ₂ : ExchangeDiagram K} (hacyc : Γ₁.graph.IsAcyclic)
     (hw : ∀ i j, Γ₁.weight i j = Γ₂.weight i j) :
     ∃ w : List K, Γ₁.IsSourceOrSinkWord w ∧ Γ₁.mutationWord w = Γ₂ := by
   let _ := Fintype.ofFinite K
   exact exists_sourceOrSinkWord_of_card (Fintype.card K) rfl hacyc hw
-
-theorem exists_mutationWord_eq_of_isAcyclic {K : Type*} [Finite K] [DecidableEq K]
-    {Γ₁ Γ₂ : ExchangeDiagram K} (hacyc : Γ₁.graph.IsAcyclic)
-    (hw : ∀ i j, Γ₁.weight i j = Γ₂.weight i j) :
-    ∃ w : List K, Γ₁.mutationWord w = Γ₂ :=
-  let ⟨w, _, h⟩ := exists_isSourceOrSinkWord_mutationWord_eq_of_isAcyclic hacyc hw
-  ⟨w, h⟩
 
 end AcyclicOrientations
 
@@ -837,8 +756,8 @@ private theorem eq_of_diagram_eq_of_cartanCompanion_eq {B₁ B₂ : Matrix K K �
         rw [← h₂.diagram_edge_iff, ← hdiag, h₁.diagram_edge_iff]; exact hpos
       rw [abs_of_pos hpos, abs_of_pos h2pos] at habs; exact habs
 
-/-- Two skew-symmetrizable matrices sharing an acyclic Cartan companion are mutation
-equivalent (via source/sink mutations). -/
+/-- On a finite index type, two skew-symmetrizable matrices sharing an acyclic Cartan companion are
+mutation equivalent. -/
 theorem exists_matrixMutationWord_eq_of_isAcyclic [Finite K] {B₁ B₂ : Matrix K K ℤ}
     {s₁ s₂ : K → ℤ} (h₁ : B₁.IsSkewSymmetrizer s₁) (h₂ : B₂.IsSkewSymmetrizer s₂)
     (hcomp : B₁.cartanCompanion = B₂.cartanCompanion)
@@ -859,8 +778,8 @@ theorem exists_matrixMutationWord_eq_of_isAcyclic [Finite K] {B₁ B₂ : Matrix
   · simpa only [h₁.diagram_matrixMutationWord] using hmut
   · rw [h₁.cartanCompanion_matrixMutationWord_of_isSourceOrSinkWord hsrc, hcomp]
 
-/-- Two skew-symmetrizable matrices sharing a finite-type Cartan companion are mutation
-equivalent. -/
+/-- On a finite index type, two skew-symmetrizable matrices sharing a finite-type Cartan companion
+are mutation equivalent. -/
 theorem exists_matrixMutationWord_eq_of_isFiniteType [Finite K] {B₁ B₂ : Matrix K K ℤ}
     {s₁ s₂ : K → ℤ} (h₁ : B₁.IsSkewSymmetrizer s₁) (h₂ : B₂.IsSkewSymmetrizer s₂)
     (hcomp : B₁.cartanCompanion = B₂.cartanCompanion)
@@ -868,30 +787,8 @@ theorem exists_matrixMutationWord_eq_of_isFiniteType [Finite K] {B₁ B₂ : Mat
     ∃ w : List K, matrixMutationWord (Function.Embedding.refl K) B₁ w = B₂ :=
   exists_matrixMutationWord_eq_of_isAcyclic h₁ h₂ hcomp hft.isAcyclic_diagramGraph
 
-/-- Package the Cartan companion of a skew-symmetrizable integer matrix as a
-`SymmetrizableDatum`. -/
-def toSymmetrizableDatum {B : Matrix K K ℤ} {s : K → ℤ} (h : B.IsSkewSymmetrizer s) :
-    SymmetrizableDatum K where
-  cartan := B.cartanCompanion
-  diag := B.cartanCompanion_apply_self
-  offDiag_nonpos := fun _ _ hij ↦ B.cartanCompanion_nonpos_of_ne hij
-  zero_comm := fun i j ↦ by
-    by_cases hij : i = j
-    · subst hij; simp
-    · simp only [cartanCompanion_apply_of_ne _ hij, cartanCompanion_apply_of_ne _ (Ne.symm hij),
-        neg_eq_zero, abs_eq_zero, h.apply_eq_zero_iff]
-  symmetrizer i := (s i).toNat
-  symmetrizer_pos i := by
-    have : 0 < s i := h.pos i
-    omega
-  symmetrizes i j := by
-    have hp := h.pos i
-    have hq := h.pos j
-    rw [Int.toNat_of_nonneg hp.le, Int.toNat_of_nonneg hq.le]
-    exact h.mul_cartanCompanion_apply i j
-
-/-- Every skew-symmetrizable matrix whose Cartan companion has an acyclic diagram is mutation
-equivalent to a bipartite matrix with the same Cartan companion. -/
+/-- On a finite index type, every skew-symmetrizable matrix whose Cartan companion has an acyclic
+diagram is mutation equivalent to a bipartite matrix with the same Cartan companion. -/
 theorem exists_matrixMutationWord_isBipartite_of_isAcyclic [Finite K] {B : Matrix K K ℤ}
     {s : K → ℤ} (h : B.IsSkewSymmetrizer s) (hacyc : (diagramGraph B.cartanCompanion).IsAcyclic) :
     ∃ w : List K,
@@ -901,17 +798,19 @@ theorem exists_matrixMutationWord_isBipartite_of_isAcyclic [Finite K] {B : Matri
   have hb : (diagramGraph B.cartanCompanion).IsBipartite := hacyc.isBipartite
   obtain ⟨c⟩ := Nonempty.map ((diagramGraph B.cartanCompanion).recolorOfEquiv finTwoEquiv) hb
   let A := h.toSymmetrizableDatum
-  have hc' : (diagramGraph A.cartan).Coloring Bool := c
+  have hc' : (diagramGraph A.cartan).Coloring Bool := by
+    rw [h.toSymmetrizableDatum_cartan]; exact c
   let B' := A.bipartiteMatrix hc'
   have hB' := A.isSkewSymmetrizer_bipartiteMatrix hc'
-  have hcomp : B'.cartanCompanion = B.cartanCompanion := A.cartanCompanion_bipartiteMatrix hc'
+  have hcomp : B'.cartanCompanion = B.cartanCompanion := by
+    rw [A.cartanCompanion_bipartiteMatrix hc', h.toSymmetrizableDatum_cartan]
   obtain ⟨w, hw⟩ := exists_matrixMutationWord_eq_of_isAcyclic h hB' hcomp.symm hacyc
   refine ⟨w, ?_, ?_⟩
   · rw [hw]; exact A.isBipartite_bipartiteMatrix hc'
   · rw [hw]; exact hcomp
 
-/-- Every skew-symmetrizable matrix whose Cartan companion is of finite type is mutation
-equivalent to a bipartite matrix with the same Cartan companion. -/
+/-- On a finite index type, every skew-symmetrizable matrix whose Cartan companion is of finite
+type is mutation equivalent to a bipartite matrix with the same Cartan companion. -/
 theorem exists_matrixMutationWord_isBipartite_of_isFiniteType [Finite K] {B : Matrix K K ℤ}
     {s : K → ℤ} (h : B.IsSkewSymmetrizer s) (hft : IsFiniteType B.cartanCompanion) :
     ∃ w : List K,

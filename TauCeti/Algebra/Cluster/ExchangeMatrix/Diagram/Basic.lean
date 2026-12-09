@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Cluster.ExchangeMatrix.Bipartite
+public import TauCeti.Algebra.Cluster.ExchangeMatrix.CartanCompanion
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Word.Basic
+public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Diagram
 public import Mathlib.Analysis.Real.Sqrt
 
+import TauCeti.Algebra.Order.Ring.PosPart.Mul
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
@@ -41,7 +43,7 @@ and whose diagram mutation satisfies `(h.matrixMutation k).diagram = h.diagram.m
 
 * `Matrix.IsSkewSymmetrizer.diagram_matrixMutation`: `Γ(μ_k B) = μ_k Γ(B)`.
 * `TauCeti.ExchangeDiagram.IsTwoFinite.not_nonoriented_triangle`: a 2-finite diagram with edge
-  weights at least `1` contains no non-oriented triangle.
+  weights at least `1` contains no non-oriented triangle (FZ II, Lemma 7.5).
 
 ## References
 
@@ -91,7 +93,7 @@ def edge (Γ : ExchangeDiagram K) (i j : K) : Prop :=
   0 < Γ.entry i j
 
 theorem edge_def (Γ : ExchangeDiagram K) (i j : K) : Γ.edge i j ↔ 0 < Γ.entry i j := by
-  rw [edge]
+  rfl
 
 theorem edge_irrefl (Γ : ExchangeDiagram K) (i : K) : ¬Γ.edge i i := by
   simp [edge_def]
@@ -109,7 +111,7 @@ def weight (Γ : ExchangeDiagram K) (i j : K) : ℝ :=
   (Γ.entry i j) ^ 2
 
 theorem weight_def (Γ : ExchangeDiagram K) (i j : K) : Γ.weight i j = (Γ.entry i j) ^ 2 := by
-  rw [weight]
+  rfl
 
 theorem weight_nonneg (Γ : ExchangeDiagram K) (i j : K) : 0 ≤ Γ.weight i j := by
   rw [weight_def]
@@ -145,6 +147,12 @@ theorem entry_eq_or_neg_of_weight_eq {Γ₁ Γ₂ : ExchangeDiagram K} {i j : K}
   rw [weight_def, weight_def] at hw
   exact sq_eq_sq_iff_eq_or_eq_neg.mp hw
 
+/-- A directed edge of weight at least `1` has diagram entry at least `1`. -/
+theorem one_le_entry_of_edge (Γ : ExchangeDiagram K) {i j : K} (h : Γ.edge i j)
+    (hw : 1 ≤ Γ.weight i j) : 1 ≤ Γ.entry i j := by
+  rw [weight_def] at hw
+  nlinarith [(Γ.edge_def i j).mp h]
+
 /-- The underlying undirected simple graph of an exchange diagram. -/
 def graph (Γ : ExchangeDiagram K) : SimpleGraph K where
   Adj i j := Γ.entry i j ≠ 0
@@ -153,7 +161,7 @@ def graph (Γ : ExchangeDiagram K) : SimpleGraph K where
 
 @[simp]
 theorem graph_adj (Γ : ExchangeDiagram K) (i j : K) : Γ.graph.Adj i j ↔ Γ.entry i j ≠ 0 := by
-  rw [graph]
+  rfl
 
 theorem graph_adj_iff_edge_or_edge (Γ : ExchangeDiagram K) (i j : K) :
     Γ.graph.Adj i j ↔ Γ.edge i j ∨ Γ.edge j i := by
@@ -173,20 +181,17 @@ theorem graph_adj_iff_weight_pos (Γ : ExchangeDiagram K) (i j : K) :
   rw [graph_adj, Γ.weight_pos_iff i j]
 
 /-- Reversing all directed edges of a diagram negates its skew-symmetric matrix. -/
-instance instNeg : Neg (ExchangeDiagram K) where
+instance instInvolutiveNeg : InvolutiveNeg (ExchangeDiagram K) where
   neg Γ :=
     { entry := -Γ.entry
       skew := fun i j ↦ by simp [Γ.skew i j] }
+  neg_neg Γ := by
+    ext i j
+    exact neg_neg (Γ.entry i j)
 
 @[simp]
 theorem neg_entry (Γ : ExchangeDiagram K) (i j : K) : (-Γ).entry i j = -Γ.entry i j := by
-  rw [Neg.neg, instNeg]
   rfl
-
-@[simp]
-theorem neg_neg (Γ : ExchangeDiagram K) : -(-Γ) = Γ := by
-  ext i j
-  simp
 
 @[simp]
 theorem neg_edge (Γ : ExchangeDiagram K) (i j : K) : (-Γ).edge i j ↔ Γ.edge j i := by
@@ -209,7 +214,6 @@ def subdiagram (Γ : ExchangeDiagram K) (f : L → K) : ExchangeDiagram L where
 @[simp]
 theorem subdiagram_entry (Γ : ExchangeDiagram K) (f : L → K) (i j : L) :
     (Γ.subdiagram f).entry i j = Γ.entry (f i) (f j) := by
-  rw [subdiagram]
   rfl
 
 @[simp]
@@ -256,11 +260,11 @@ def IsSink (Γ : ExchangeDiagram K) (k : K) : Prop :=
 
 theorem isSource_def (Γ : ExchangeDiagram K) (k : K) :
     Γ.IsSource k ↔ ∀ j, 0 ≤ Γ.entry k j := by
-  rw [IsSource]
+  rfl
 
 theorem isSink_def (Γ : ExchangeDiagram K) (k : K) :
     Γ.IsSink k ↔ ∀ j, Γ.entry k j ≤ 0 := by
-  rw [IsSink]
+  rfl
 
 theorem isSource_iff_forall_not_edge (Γ : ExchangeDiagram K) (k : K) :
     Γ.IsSource k ↔ ∀ j, ¬Γ.edge j k := by
@@ -281,27 +285,27 @@ theorem isSource_neg_iff (Γ : ExchangeDiagram K) (k : K) : (-Γ).IsSource k ↔
 theorem isSink_neg_iff (Γ : ExchangeDiagram K) (k : K) : (-Γ).IsSink k ↔ Γ.IsSource k := by
   simp [isSource_def, isSink_def]
 
-/-- Any vertex of degree at most `1` in the underlying graph is a source or a sink. -/
-theorem isSource_or_isSink_of_degree_le_one [Fintype K] {Γ : ExchangeDiagram K}
-    [DecidableRel Γ.graph.Adj] {v : K} (hdeg : Γ.graph.degree v ≤ 1) :
-    Γ.IsSource v ∨ Γ.IsSink v := by
-  classical
+/-- Any vertex with at most one neighbor in the underlying graph is a source or a sink. -/
+theorem isSource_or_isSink_of_subsingleton_neighborSet {Γ : ExchangeDiagram K} {v : K}
+    (hv : (Γ.graph.neighborSet v).Subsingleton) : Γ.IsSource v ∨ Γ.IsSink v := by
   by_contra! h
   obtain ⟨hsrc, hsnk⟩ := h
   simp only [isSource_def, isSink_def, not_forall, not_le] at hsrc hsnk
   obtain ⟨a, ha⟩ := hsrc
   obtain ⟨b, hb⟩ := hsnk
-  have hav : a ∈ Γ.graph.neighborFinset v := by
-    rw [SimpleGraph.mem_neighborFinset, Γ.graph_adj]
-    exact ne_of_lt ha
-  have hbv : b ∈ Γ.graph.neighborFinset v := by
-    rw [SimpleGraph.mem_neighborFinset, Γ.graph_adj]
-    exact ne_of_gt hb
-  have hab : a ≠ b := fun heq ↦ by linarith [heq ▸ ha]
-  have hcard : 2 ≤ (Γ.graph.neighborFinset v).card :=
-    Finset.one_lt_card.mpr ⟨a, hav, b, hbv, hab⟩
-  rw [← Γ.graph.card_neighborFinset_eq_degree] at hdeg
-  omega
+  have hab : a = b :=
+    hv ((SimpleGraph.mem_neighborSet _ _ _).mpr ((Γ.graph_adj v a).mpr (ne_of_lt ha)))
+      ((SimpleGraph.mem_neighborSet _ _ _).mpr ((Γ.graph_adj v b).mpr (ne_of_gt hb)))
+  linarith [hab ▸ ha]
+
+/-- If a vertex has at most one neighbor and one nonzero incident entry, all other incident
+entries vanish. -/
+theorem entry_eq_zero_of_subsingleton_neighborSet {Γ : ExchangeDiagram K} {v x₀ j : K}
+    (hv : (Γ.graph.neighborSet v).Subsingleton) (hx₀ : Γ.entry v x₀ ≠ 0) (hj : j ≠ x₀) :
+    Γ.entry v j = 0 := by
+  by_contra hjne
+  exact hj (hv ((SimpleGraph.mem_neighborSet _ _ _).mpr ((Γ.graph_adj v j).mpr hjne))
+    ((SimpleGraph.mem_neighborSet _ _ _).mpr ((Γ.graph_adj v x₀).mpr hx₀)))
 
 /-! ### Diagram mutation -/
 
@@ -316,25 +320,31 @@ noncomputable def mutation (Γ : ExchangeDiagram K) (k : K) : ExchangeDiagram K 
 
 theorem mutation_entry (Γ : ExchangeDiagram K) (k i j : K) :
     (Γ.mutation k).entry i j = matrixMutation (Function.Embedding.refl K) Γ.entry k i j := by
-  rw [mutation]
+  rfl
 
 @[simp]
 theorem mutation_entry_self_left (Γ : ExchangeDiagram K) (k j : K) :
     (Γ.mutation k).entry k j = -Γ.entry k j := by
   rw [mutation_entry]
-  exact matrixMutation_apply_row (row := Function.Embedding.refl K) (B := Γ.entry) (k := k) j
+  simpa only [Function.Embedding.refl_apply] using
+    matrixMutation_apply_row (row := Function.Embedding.refl K) (B := Γ.entry) (k := k) j
 
 @[simp]
 theorem mutation_entry_self_right (Γ : ExchangeDiagram K) (k i : K) :
     (Γ.mutation k).entry i k = -Γ.entry i k := by
   rw [mutation_entry]
-  exact matrixMutation_apply_col (row := Function.Embedding.refl K) (B := Γ.entry) (k := k) i
+  simpa only [Function.Embedding.refl_apply] using
+    matrixMutation_apply_col (row := Function.Embedding.refl K) (B := Γ.entry) (k := k) i
 
 theorem mutation_entry_of_ne (Γ : ExchangeDiagram K) {k i j : K} (hi : i ≠ k) (hj : j ≠ k) :
     (Γ.mutation k).entry i j =
       Γ.entry i j + (Γ.entry i k)⁺ * (Γ.entry k j)⁺ - (Γ.entry i k)⁻ * (Γ.entry k j)⁻ := by
-  rw [mutation_entry, matrixMutation_apply_of_ne hi hj]
-  rfl
+  have hi' : i ≠ Function.Embedding.refl K k := by
+    simpa only [Function.Embedding.refl_apply] using hi
+  have hj' : j ≠ Function.Embedding.refl K k := by
+    simpa only [Function.Embedding.refl_apply] using hj
+  rw [mutation_entry, matrixMutation_apply_of_ne hi' hj']
+  simp only [Function.Embedding.refl_apply]
 
 theorem mutation_entry_of_edge_edge (Γ : ExchangeDiagram K) {i k j : K}
     (hik : Γ.edge i k) (hkj : Γ.edge k j) :
@@ -346,8 +356,8 @@ theorem mutation_entry_of_edge_edge (Γ : ExchangeDiagram K) {i k j : K}
   rw [posPart_eq_self.mpr hik.le, posPart_eq_self.mpr hkj.le,
     negPart_eq_zero.mpr hik.le, zero_mul, sub_zero]
 
-theorem mutation_entry_of_not_directed_path (Γ : ExchangeDiagram K) {k i j : K}
-    (hi : i ≠ k) (hj : j ≠ k)
+theorem mutation_entry_eq_of_no_two_step_path_in_either_direction (Γ : ExchangeDiagram K)
+    {k i j : K} (hi : i ≠ k) (hj : j ≠ k)
     (h1 : Γ.entry i k ≤ 0 ∨ Γ.entry k j ≤ 0) (h2 : 0 ≤ Γ.entry i k ∨ 0 ≤ Γ.entry k j) :
     (Γ.mutation k).entry i j = Γ.entry i j := by
   rw [Γ.mutation_entry_of_ne hi hj]
@@ -361,8 +371,10 @@ theorem mutation_entry_of_eq_zero (Γ : ExchangeDiagram K) {k i j : K}
     (hi : i ≠ k) (hj : j ≠ k) (h : Γ.entry i k = 0 ∨ Γ.entry k j = 0) :
     (Γ.mutation k).entry i j = Γ.entry i j := by
   rcases h with h | h
-  · exact Γ.mutation_entry_of_not_directed_path hi hj (Or.inl h.le) (Or.inl h.ge)
-  · exact Γ.mutation_entry_of_not_directed_path hi hj (Or.inr h.le) (Or.inr h.ge)
+  · exact Γ.mutation_entry_eq_of_no_two_step_path_in_either_direction hi hj
+      (Or.inl h.le) (Or.inl h.ge)
+  · exact Γ.mutation_entry_eq_of_no_two_step_path_in_either_direction hi hj
+      (Or.inr h.le) (Or.inr h.ge)
 
 @[simp]
 theorem mutation_mutation (Γ : ExchangeDiagram K) (k : K) :
@@ -424,12 +436,12 @@ noncomputable def mutationWord (Γ : ExchangeDiagram K) (w : List K) : ExchangeD
 
 @[simp]
 theorem mutationWord_nil (Γ : ExchangeDiagram K) : Γ.mutationWord [] = Γ := by
-  rw [mutationWord]; rfl
+  rfl
 
 @[simp]
 theorem mutationWord_cons (Γ : ExchangeDiagram K) (k : K) (w : List K) :
     Γ.mutationWord (k :: w) = (Γ.mutation k).mutationWord w := by
-  rw [mutationWord, mutationWord]; rfl
+  rfl
 
 @[simp]
 theorem mutationWord_append (Γ : ExchangeDiagram K) (u v : List K) :
@@ -469,13 +481,13 @@ def IsSourceOrSinkWord (Γ : ExchangeDiagram K) : List K → Prop
 
 @[simp]
 theorem isSourceOrSinkWord_nil (Γ : ExchangeDiagram K) : Γ.IsSourceOrSinkWord [] := by
-  rw [IsSourceOrSinkWord]; trivial
+  trivial
 
 @[simp]
 theorem isSourceOrSinkWord_cons (Γ : ExchangeDiagram K) (k : K) (w : List K) :
     Γ.IsSourceOrSinkWord (k :: w) ↔
       (Γ.IsSource k ∨ Γ.IsSink k) ∧ (Γ.mutation k).IsSourceOrSinkWord w := by
-  rw [IsSourceOrSinkWord]
+  rfl
 
 @[simp]
 theorem isSourceOrSinkWord_append (Γ : ExchangeDiagram K) (u v : List K) :
@@ -485,6 +497,15 @@ theorem isSourceOrSinkWord_append (Γ : ExchangeDiagram K) (u v : List K) :
   | nil => simp
   | cons k u ih =>
     simp only [List.cons_append, isSourceOrSinkWord_cons, mutationWord_cons, ih, and_assoc]
+
+/-- Reversing all edges preserves admissible source/sink mutation words. -/
+@[simp]
+theorem isSourceOrSinkWord_neg (Γ : ExchangeDiagram K) (w : List K) :
+    (-Γ).IsSourceOrSinkWord w ↔ Γ.IsSourceOrSinkWord w := by
+  induction w generalizing Γ with
+  | nil => simp
+  | cons _ _ ih =>
+    simp only [isSourceOrSinkWord_cons, isSource_neg_iff, isSink_neg_iff, or_comm, mutation_neg, ih]
 
 theorem mutationWord_weight_of_isSourceOrSinkWord {Γ : ExchangeDiagram K} {w : List K}
     (hw : Γ.IsSourceOrSinkWord w) (i j : K) :
@@ -536,18 +557,16 @@ theorem IsTwoFinite.neg {Γ : ExchangeDiagram K} (hΓ : Γ.IsTwoFinite) : (-Γ).
   rw [mutationWord_neg, neg_weight]
   exact hΓ w i j
 
-/-- A 2-finite diagram with weights at least `1` cannot contain a non-oriented triangle
-`a → b → c` with `a → c`. -/
+/-- **Lemma 7.5 of Fomin–Zelevinsky II**: a 2-finite diagram with weights at least `1` cannot
+contain a non-oriented triangle `a → b → c` with `a → c`. -/
 theorem IsTwoFinite.not_nonoriented_triangle {Γ : ExchangeDiagram K} (hΓ : Γ.IsTwoFinite)
     {a b c : K} (hab : Γ.edge a b) (hbc : Γ.edge b c) (hac : Γ.edge a c)
     (wab : 1 ≤ Γ.weight a b) (wbc : 1 ≤ Γ.weight b c) (wac : 1 ≤ Γ.weight a c) : False := by
-  rw [weight_def] at wab wbc wac
-  rw [edge_def] at hab hbc hac
-  have ha : 1 ≤ Γ.entry a b := by nlinarith
-  have hb : 1 ≤ Γ.entry b c := by nlinarith
-  have hc : 1 ≤ Γ.entry a c := by nlinarith
+  have ha : 1 ≤ Γ.entry a b := Γ.one_le_entry_of_edge hab wab
+  have hb : 1 ≤ Γ.entry b c := Γ.one_le_entry_of_edge hbc wbc
+  have hc : 1 ≤ Γ.entry a c := Γ.one_le_entry_of_edge hac wac
   have hmut : (Γ.mutation b).entry a c = Γ.entry a c + Γ.entry a b * Γ.entry b c :=
-    Γ.mutation_entry_of_edge_edge ((Γ.edge_def a b).mpr hab) ((Γ.edge_def b c).mpr hbc)
+    Γ.mutation_entry_of_edge_edge hab hbc
   have hge : 2 ≤ (Γ.mutation b).entry a c := by nlinarith
   have hw : 4 ≤ (Γ.mutation b).weight a c := by
     rw [weight_def]
@@ -592,8 +611,13 @@ private theorem diagram_entry_apply (h : B.IsSkewSymmetrizer s) (i j : K) :
       if 0 < B i j then Real.sqrt |(B i j * B j i : ℝ)|
       else if B i j < 0 then -Real.sqrt |(B i j * B j i : ℝ)|
       else 0 := by
-  rw [diagram]
   rfl
+
+private theorem sqrt_div_pos (h : B.IsSkewSymmetrizer s) (i j : K) :
+    0 < Real.sqrt ((s i : ℝ) / (s j : ℝ)) := by
+  have hsi : (0 : ℝ) < s i := Int.cast_pos.mpr (h.pos i)
+  have hsj : (0 : ℝ) < s j := Int.cast_pos.mpr (h.pos j)
+  exact Real.sqrt_pos.mpr (by positivity)
 
 private theorem abs_mul_eq_div_mul_sq (h : B.IsSkewSymmetrizer s) (i j : K) :
     |(B i j * B j i : ℝ)| = ((s i : ℝ) / (s j : ℝ)) * (B i j : ℝ) ^ 2 := by
@@ -629,10 +653,8 @@ theorem diagram_entry_eq_sqrt_div_mul (h : B.IsSkewSymmetrizer s) (i j : K) :
 @[simp]
 theorem diagram_edge_iff (h : B.IsSkewSymmetrizer s) (i j : K) :
     h.diagram.edge i j ↔ 0 < B i j := by
-  have hsi : (0 : ℝ) < s i := Int.cast_pos.mpr (h.pos i)
-  have hsj : (0 : ℝ) < s j := Int.cast_pos.mpr (h.pos j)
   rw [ExchangeDiagram.edge_def, h.diagram_entry_eq_sqrt_div_mul,
-    mul_pos_iff_of_pos_left (Real.sqrt_pos.mpr (by positivity)), Int.cast_pos]
+    mul_pos_iff_of_pos_left (h.sqrt_div_pos i j), Int.cast_pos]
 
 @[simp]
 theorem diagram_weight (h : B.IsSkewSymmetrizer s) (i j : K) :
@@ -644,7 +666,7 @@ theorem diagram_weight (h : B.IsSkewSymmetrizer s) (i j : K) :
   · have hz : B i j = 0 := le_antisymm (not_lt.mp hp) (not_lt.mp hn)
     simp [hz]
 
-theorem diagram_weight_ge_one_of_adj (h : B.IsSkewSymmetrizer s) {i j : K}
+theorem one_le_diagram_weight_of_adj (h : B.IsSkewSymmetrizer s) {i j : K}
     (hadj : h.diagram.graph.Adj i j) : 1 ≤ h.diagram.weight i j := by
   rw [h.diagram_weight]
   rw [ExchangeDiagram.graph_adj, h.diagram_entry_eq_sqrt_div_mul] at hadj
@@ -661,10 +683,7 @@ theorem diagram_graph [DecidableEq K] (h : B.IsSkewSymmetrizer s) :
     h.diagram.graph = diagramGraph B.cartanCompanion := by
   ext i j
   rw [ExchangeDiagram.graph_adj, diagramGraph_adj, h.diagram_entry_eq_sqrt_div_mul]
-  have hsi : (0 : ℝ) < s i := Int.cast_pos.mpr (h.pos i)
-  have hsj : (0 : ℝ) < s j := Int.cast_pos.mpr (h.pos j)
-  have hsqrt : Real.sqrt ((s i : ℝ) / (s j : ℝ)) ≠ 0 :=
-    (Real.sqrt_pos.mpr (by positivity)).ne'
+  have hsqrt : Real.sqrt ((s i : ℝ) / (s j : ℝ)) ≠ 0 := (h.sqrt_div_pos i j).ne'
   rw [ne_eq, mul_eq_zero, or_iff_right hsqrt, Int.cast_eq_zero]
   by_cases hij : i = j
   · subst hij; simp [h.apply_self i]
@@ -672,39 +691,16 @@ theorem diagram_graph [DecidableEq K] (h : B.IsSkewSymmetrizer s) :
     exact ⟨fun h0 ↦ ⟨hij, fun _ ↦ h0, fun _ ↦ h.apply_eq_zero_iff.not.mp h0⟩,
       fun ⟨_, h1, _⟩ ↦ h1 hij⟩
 
+@[simp]
 theorem diagram_isSource_iff (h : B.IsSkewSymmetrizer s) (k : K) :
     h.diagram.IsSource k ↔ ∀ j, 0 ≤ B k j := by
-  have hsi : (0 : ℝ) < s k := Int.cast_pos.mpr (h.pos k)
-  rw [ExchangeDiagram.isSource_def]
-  refine forall_congr' fun j ↦ ?_
-  have hsj : (0 : ℝ) < s j := Int.cast_pos.mpr (h.pos j)
-  have hpos : 0 < Real.sqrt ((s k : ℝ) / (s j : ℝ)) := Real.sqrt_pos.mpr (by positivity)
-  rw [h.diagram_entry_eq_sqrt_div_mul]
-  constructor
-  · intro hm
-    by_contra! hlt
-    have : Real.sqrt ((s k : ℝ) / (s j : ℝ)) * (B k j : ℝ) < 0 :=
-      mul_neg_of_pos_of_neg hpos (Int.cast_lt_zero.mpr hlt)
-    linarith
-  · intro hb
-    exact mul_nonneg hpos.le (by exact_mod_cast hb)
+  simp only [ExchangeDiagram.isSource_iff_forall_not_edge, h.diagram_edge_iff, h.apply_pos_iff,
+    not_lt]
 
+@[simp]
 theorem diagram_isSink_iff (h : B.IsSkewSymmetrizer s) (k : K) :
     h.diagram.IsSink k ↔ ∀ j, B k j ≤ 0 := by
-  have hsi : (0 : ℝ) < s k := Int.cast_pos.mpr (h.pos k)
-  rw [ExchangeDiagram.isSink_def]
-  refine forall_congr' fun j ↦ ?_
-  have hsj : (0 : ℝ) < s j := Int.cast_pos.mpr (h.pos j)
-  have hpos : 0 < Real.sqrt ((s k : ℝ) / (s j : ℝ)) := Real.sqrt_pos.mpr (by positivity)
-  rw [h.diagram_entry_eq_sqrt_div_mul]
-  constructor
-  · intro hm
-    by_contra! hgt
-    have : 0 < Real.sqrt ((s k : ℝ) / (s j : ℝ)) * (B k j : ℝ) :=
-      mul_pos hpos (Int.cast_pos.mpr hgt)
-    linarith
-  · intro hb
-    exact mul_nonpos_of_nonneg_of_nonpos hpos.le (Int.cast_nonpos.mpr hb)
+  simp only [ExchangeDiagram.isSink_iff_forall_not_edge, h.diagram_edge_iff, not_lt]
 
 @[simp]
 theorem diagram_neg (h : B.IsSkewSymmetrizer s) : h.neg.diagram = -h.diagram := by
@@ -719,12 +715,6 @@ theorem diagram_submatrix (h : B.IsSkewSymmetrizer s) (f : L → K) :
   ext i j
   simp [diagram_entry_apply]
 
-private theorem posPart_mul_nonneg_real (a b : ℝ) (ha : 0 ≤ a) : (a * b)⁺ = a * b⁺ := by
-  rw [posPart_def, posPart_def, mul_max_of_nonneg _ _ ha, mul_zero]
-
-private theorem negPart_mul_nonneg_real (a b : ℝ) (ha : 0 ≤ a) : (a * b)⁻ = a * b⁻ := by
-  rw [negPart_def, negPart_def, mul_max_of_nonneg _ _ ha, mul_neg, mul_zero]
-
 /-- Diagram construction commutes with matrix mutation: `Γ(μ_k B) = μ_k Γ(B)`. -/
 @[simp]
 theorem diagram_matrixMutation [DecidableEq K] (h : B.IsSkewSymmetrizer s) (k : K) :
@@ -737,16 +727,20 @@ theorem diagram_matrixMutation [DecidableEq K] (h : B.IsSkewSymmetrizer s) (k : 
   · subst hi; simp [h.diagram_entry_eq_sqrt_div_mul]
   by_cases hj : j = k
   · subst hj; simp [h.diagram_entry_eq_sqrt_div_mul]
-  rw [h.diagram.mutation_entry_of_ne hi hj, matrixMutation_apply_of_ne hi hj,
+  have hi' : i ≠ Function.Embedding.refl K k := by
+    simpa only [Function.Embedding.refl_apply] using hi
+  have hj' : j ≠ Function.Embedding.refl K k := by
+    simpa only [Function.Embedding.refl_apply] using hj
+  rw [h.diagram.mutation_entry_of_ne hi hj, matrixMutation_apply_of_ne hi' hj',
     h.diagram_entry_eq_sqrt_div_mul i j, h.diagram_entry_eq_sqrt_div_mul i k,
     h.diagram_entry_eq_sqrt_div_mul k j]
   have hsqrt : Real.sqrt ((s i : ℝ) / (s k : ℝ)) * Real.sqrt ((s k : ℝ) / (s j : ℝ)) =
       Real.sqrt ((s i : ℝ) / (s j : ℝ)) := by
     rw [← Real.sqrt_mul (by positivity), div_mul_div_cancel₀ hsk.ne']
-  rw [posPart_mul_nonneg_real _ _ (Real.sqrt_nonneg _),
-    posPart_mul_nonneg_real _ _ (Real.sqrt_nonneg _),
-    negPart_mul_nonneg_real _ _ (Real.sqrt_nonneg _),
-    negPart_mul_nonneg_real _ _ (Real.sqrt_nonneg _)]
+  rw [posPart_mul_of_nonneg_left (Real.sqrt_nonneg _),
+    posPart_mul_of_nonneg_left (Real.sqrt_nonneg _),
+    negPart_mul_of_nonneg_left (Real.sqrt_nonneg _),
+    negPart_mul_of_nonneg_left (Real.sqrt_nonneg _)]
   simp only [posPart_def, negPart_def, Function.Embedding.refl_apply]
   push_cast
   rw [← hsqrt]
