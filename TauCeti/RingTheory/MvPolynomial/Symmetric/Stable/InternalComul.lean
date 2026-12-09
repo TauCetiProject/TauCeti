@@ -129,21 +129,21 @@ theorem internalComul_of_stableHsymm (n : ℕ) :
     simp [internalComul, hsymmAlgEquiv_symm_of_stableHsymm]
 
 /-- **The internal coproduct evaluates at products of letters**: specializing the two tensor factors
-of `δ(x)` to the alphabets `x = (x_i)_(i < d)` and `y = (y_j)_(j < e)` gives `x` evaluated at the
+of `δ(f)` to the alphabets `x = (x_i)_(i < d)` and `y = (y_j)_(j < e)` gives `f` evaluated at the
 `d e` products `x_i y_j`, its specialization to `Fin (d * e) ≃ Fin d × Fin e` being evaluated
 there. -/
-theorem splitSpecialization_internalComul (d e : ℕ) (x : SymmetricFunction R) :
-    splitSpecialization R d e (internalComul R x) =
+theorem splitSpecialization_internalComul (d e : ℕ) (f : SymmetricFunction R) :
+    splitSpecialization R d e (internalComul R f) =
       aeval (fun p : Fin d × Fin e => (X (Sum.inl p.1) * X (Sum.inr p.2) :
         MvPolynomial (Fin d ⊕ Fin e) R))
-        (rename finProdFinEquiv.symm (specialization R (d * e) x)) := by
+        (rename finProdFinEquiv.symm (specialization R (d * e) f)) := by
   have h : (splitSpecialization R d e).comp (internalComul R) =
       (aeval fun p : Fin d × Fin e => (X (Sum.inl p.1) * X (Sum.inr p.2) :
         MvPolynomial (Fin d ⊕ Fin e) R)).comp
         ((rename finProdFinEquiv.symm).comp (specialization R (d * e))) :=
     algHom_ext_of_stableHsymm fun n => by
       simp [splitSpecialization_map_lof_stableCauchy, rename_hsymm]
-  exact DFunLike.congr_fun h x
+  exact DFunLike.congr_fun h f
 
 /-- **The internal coproduct of an elementary symmetric function** is the dual Cauchy element:
 `δ(e_n) = C′ₙ = ∑_{λ ⊢ n} s_λ ⊗ s_(λᵗ)`. -/
@@ -175,10 +175,23 @@ theorem comm_internalComul (x : SymmetricFunction R) :
   have h : (Algebra.TensorProduct.comm R (SymmetricFunction R) (SymmetricFunction R)).toAlgHom.comp
       (internalComul R) = internalComul R :=
     algHom_ext_of_stableHsymm fun n => by
-      rw [AlgHom.comp_apply, internalComul_of_stableHsymm, AlgEquiv.coe_toAlgHom,
-        ← AlgEquiv.toLinearEquiv_apply, Algebra.TensorProduct.comm_toLinearEquiv,
-        ← TensorProduct.map_comm, comm_stableCauchy]
+      -- the swap of `Λ_R ⊗ Λ_R` as an algebra equivalence is the linear swap
+      change TensorProduct.comm R _ _ (internalComul R _) = _
+      rw [internalComul_of_stableHsymm, ← TensorProduct.map_comm, comm_stableCauchy]
   exact DFunLike.congr_fun h x
+
+/-- On the image of `Λⁿ ⊗ Λⁿ` in `Λ_R ⊗ Λ_R`, `id ⊗ ω` acts through `id ⊗ ωₙ`. -/
+private theorem map_omega_map_lof (n : ℕ)
+    (t : stableSymmetricSubmodule R n ⊗[R] stableSymmetricSubmodule R n) :
+    Algebra.TensorProduct.map (AlgHom.id R _) (omega R).toAlgHom
+        (TensorProduct.map (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
+          (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n) t) =
+      TensorProduct.map (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
+        (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
+        ((stableOmega R n).toLinearMap.lTensor _ t) := by
+  induction t using TensorProduct.inductionOn with
+  | tmul a b => simp [omega_of, DirectSum.lof_eq_of]
+  | add a b ha hb => simp only [map_add, ha, hb]
 
 /-- **The internal coproduct intertwines `ω` with `id ⊗ ω`**: `(id ⊗ ω)(δ(x)) = δ(ω(x))`. -/
 theorem map_omega_internalComul (x : SymmetricFunction R) :
@@ -187,16 +200,7 @@ theorem map_omega_internalComul (x : SymmetricFunction R) :
   have h : (Algebra.TensorProduct.map (AlgHom.id R _) (omega R).toAlgHom).comp (internalComul R) =
       (internalComul R).comp (omega R).toAlgHom :=
     algHom_ext_of_stableHsymm fun n => by
-      rw [AlgHom.comp_apply, internalComul_of_stableHsymm, AlgHom.comp_apply,
-        AlgEquiv.coe_toAlgHom, omega_of_stableHsymm, internalComul_of_stableEsymm,
-        ← lTensor_stableOmega_stableCauchy, ← AlgHom.toLinearMap_apply,
-        Algebra.TensorProduct.toLinearMap_map, TensorProduct.AlgebraTensorModule.map_eq,
-        LinearMap.lTensor, ← LinearMap.comp_apply, ← LinearMap.comp_apply, ← TensorProduct.map_comp,
-        ← TensorProduct.map_comp]
-      -- `ω` acts on the degree-`(n + 1)` component through `ωₙ₊₁`
-      congr 2
-      ext f
-      simp [omega_of, DirectSum.lof_eq_of]
+      simp [map_omega_map_lof, omega_of_stableHsymm]
   exact DFunLike.congr_fun h x
 
 /-- Contracting the first factor of an element of `Λ_R ⊗ Λ_R` against the evaluation at the single
@@ -237,18 +241,22 @@ theorem lid_map_internalCounit_internalComul (x : SymmetricFunction R) :
     ext k
     simp
 
+/-- Swapping `r ⊗ a` to `a ⊗ r` and contracting the second factor is contracting the first factor
+of `r ⊗ a`. -/
+private theorem rid_comm_eq_lid {A : Type*} [Semiring A] [Algebra R A] (t : R ⊗[R] A) :
+    Algebra.TensorProduct.rid R R A (Algebra.TensorProduct.comm R R A t) =
+      Algebra.TensorProduct.lid R A t := by
+  induction t using TensorProduct.inductionOn with
+  | tmul a r => simp
+  | add a b ha hb => simp only [map_add, ha, hb]
+
 /-- **The right counit law for the internal coproduct**: contracting the second factor of `δ(x)`
 against the evaluation at the single variable `1` returns `x`. -/
 @[simp]
 theorem rid_map_internalCounit_internalComul (x : SymmetricFunction R) :
     Algebra.TensorProduct.rid R R _
         (Algebra.TensorProduct.map (AlgHom.id R _) (internalCounit R) (internalComul R x)) = x := by
-  -- swap the factors of `δ(x)`, then pass from the algebra equivalences to the linear ones
-  rw [← comm_internalComul x, ← Algebra.TensorProduct.comm_comp_map_apply,
-    ← AlgEquiv.toLinearEquiv_apply, Algebra.TensorProduct.rid_toLinearEquiv,
-    TensorProduct.AlgebraTensorModule.rid_eq_rid, ← AlgEquiv.toLinearEquiv_apply,
-    Algebra.TensorProduct.comm_toLinearEquiv, TensorProduct.rid_comm,
-    ← Algebra.TensorProduct.lid_toLinearEquiv, AlgEquiv.toLinearEquiv_apply,
+  rw [← comm_internalComul x, ← Algebra.TensorProduct.comm_comp_map_apply, rid_comm_eq_lid,
     lid_map_internalCounit_internalComul]
 
 end CommRing
