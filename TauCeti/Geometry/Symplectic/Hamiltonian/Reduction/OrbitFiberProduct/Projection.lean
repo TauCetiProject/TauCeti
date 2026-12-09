@@ -46,9 +46,10 @@ is embedded in `𝔤*`.
   (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.isSmoothEmbedding_fst_orbitFiberProduct`). This
   holds for every compact group, whose coadjoint orbits are compact
   (`isSmoothEmbedding_fst_orbitFiberProduct_of_compactSpace`, in the namespace
-  `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`). For a noncompact group the orbit map need not be
-  an embedding: a coadjoint orbit need not even be locally closed in `𝔤*`. For a σ-compact group,
-  local closedness is the only obstruction
+  `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`), and then `μ⁻¹(O)` is closed in `M`
+  (`isClosed_range_fst_orbitFiberProduct_of_compactSpace`, in the same namespace). For a
+  noncompact group the orbit map need not be an embedding: a coadjoint orbit need not even be
+  locally closed in `𝔤*`. For a σ-compact group, local closedness is the only obstruction
   (`Module.Dual.isEmbedding_orbitMap_coadjointRepresentation_iff`): if `O` is locally closed, the
   projection is a smooth embedding of `W_O` onto `μ⁻¹(O)`
   (`isSmoothEmbedding_fst_orbitFiberProduct_of_isLocallyClosed`, in the namespace
@@ -170,6 +171,25 @@ theorem isSmoothEmbedding_fst_orbitFiberProduct_of_compactSpace [CompactSpace G]
       fun o o' hoo' ↦ ?_).isEmbedding
   exact (Lie.coadjointRepresentation ℝ I G).orbitMap_injective c
     (b.ext fun i ↦ congrFun hoo' i)
+
+omit [Fintype κ] [I'.Boundaryless] in
+include h in
+/-- **For a compact group, the preimage `μ⁻¹(O)` of the coadjoint orbit is closed.** The orbit
+fibre product `W_O` is closed in `M × O`, as the locus where `μ` and the orbit map `ι_O`, read in
+the basis `b`, agree, and its projection to `M`, with image `μ⁻¹(O)`
+(`TauCeti.range_fst_orbitFiberProduct`), is a projection along the compact factor `O`. With
+`isSmoothEmbedding_fst_orbitFiberProduct_of_compactSpace`, `μ⁻¹(O)` is a closed embedded
+submanifold of `M`. -/
+theorem isClosed_range_fst_orbitFiberProduct_of_compactSpace [CompactSpace G] :
+    IsClosed (Set.range fun p : OrbitFiberProduct μ c b ↦ p.val.1) := by
+  have hW : IsClosed (Set.range (Subtype.val : OrbitFiberProduct μ c b → _)) := by
+    rw [Subtype.range_coe_subtype]
+    exact isClosed_eq
+      (continuous_pi fun i ↦ (h.toIsMomentMap.contMDiff (b i)).continuous.comp continuous_fst)
+      (continuous_pi fun i ↦
+        (c.contMDiff_orbitMap_coadjointRepresentation_apply (b i)).continuous.comp continuous_snd)
+  rw [Set.range_comp' Prod.fst Subtype.val]
+  exact isClosedMap_fst_of_compactSpace _ hW
 
 /-- **For a σ-compact group, the orbit fibre product is the embedded submanifold `μ⁻¹(O)` when `O`
 is locally closed.** If the coadjoint orbit `O` of `c`, read in the basis `b`, is locally closed,
