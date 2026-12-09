@@ -58,6 +58,9 @@ an algebraic closure of `K` would make `G(x) ≠ 0` a common zero of the forms o
 * `TauCeti.HomogeneousLift.eval_eq_zero_iff`, `TauCeti.HomogeneousLift.eval_ne_zero`:
   `F(x) = 0` exactly when `x = 0` and `d ≠ 0`.
 * `TauCeti.HomogeneousLift.eval_smul`: `F(c x) = cᵈ F(x)`.
+* `TauCeti.HomogeneousLift.isCoprime_aeval_X_one_forms`,
+  `TauCeti.HomogeneousLift.max_natDegree_aeval_X_one_forms`: the dehomogenizations `F₀(X, 1)` and
+  `F₁(X, 1)` are coprime, and the larger of their degrees is `d`.
 * `TauCeti.HomogeneousLift.eq_ofConst`: every lift of degree zero is constant.
 * `TauCeti.HomogeneousLift.eval_comp`: `(F ∘ G)(x) = F(G(x))`.
 * `TauCeti.HomogeneousLift.forms_comp_assoc`, `TauCeti.HomogeneousLift.forms_id_comp`,
@@ -182,6 +185,39 @@ theorem eval_eq_zero_iff (F : HomogeneousLift K d) {x : Fin 2 → K} :
 /-- A homogeneous lift sends nonzero vectors to nonzero vectors. -/
 theorem eval_ne_zero (F : HomogeneousLift K d) {x : Fin 2 → K} (hx : x ≠ 0) : F.eval x ≠ 0 :=
   fun h ↦ hx (F.eval_eq_zero_iff.mp h).1
+
+/-! ### Dehomogenization -/
+
+/-- The dehomogenizations `F₀(X, 1)` and `F₁(X, 1)` of the forms of a lift are coprime. -/
+theorem isCoprime_aeval_X_one_forms (F : HomogeneousLift K d) :
+    IsCoprime (aeval ![Polynomial.X, 1] (F.forms 0) : K[X])
+      (aeval ![Polynomial.X, 1] (F.forms 1)) := by
+  obtain ⟨q, -, hq⟩ := F.exists_sum_mul_forms_eq_X_pow
+  refine ⟨aeval ![Polynomial.X, 1] (q (1, 0)), aeval ![Polynomial.X, 1] (q (1, 1)), ?_⟩
+  simpa [Fin.sum_univ_two] using congrArg (aeval ![Polynomial.X, (1 : K[X])]) (hq 1)
+
+/-- The degree of a lift is the larger of the degrees of the dehomogenizations `F₀(X, 1)` and
+`F₁(X, 1)` of its forms: as `F(1, 0) ≠ 0`, one of them has the coefficient `Fᵢ(1, 0) ≠ 0` in
+degree `d`. -/
+theorem max_natDegree_aeval_X_one_forms (F : HomogeneousLift K d) :
+    max (aeval ![Polynomial.X, 1] (F.forms 0) : K[X]).natDegree
+      (aeval ![Polynomial.X, 1] (F.forms 1) : K[X]).natDegree = d := by
+  refine le_antisymm (max_le (F.isHomogeneous_forms 0).natDegree_aeval_X_one_le
+    (F.isHomogeneous_forms 1).natDegree_aeval_X_one_le) ?_
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp (F.eval_ne_zero (x := ![1, 0]) (by simp [funext_iff]))
+  rw [eval_apply, Pi.zero_apply, ← (F.isHomogeneous_forms i).coeff_aeval_X_one] at hi
+  fin_cases i
+  · exact le_max_of_le_left (Polynomial.le_natDegree_of_ne_zero hi)
+  · exact le_max_of_le_right (Polynomial.le_natDegree_of_ne_zero hi)
+
+/-- In positive degree, the dehomogenization `F₁(X, 1)` of the second form of a lift is nonzero:
+otherwise `F₁ = 0` and the resultant would vanish. -/
+theorem aeval_X_one_forms_one_ne_zero (F : HomogeneousLift K d) (hd : d ≠ 0) :
+    (aeval ![Polynomial.X, 1] (F.forms 1) : K[X]) ≠ 0 := by
+  intro h
+  refine F.binaryResultant_forms_ne_zero ?_
+  rw [← Polynomial.homogenize_eq_of_isHomogeneous (F.isHomogeneous_forms 1) h,
+    Polynomial.homogenize_zero, binaryResultant_zero_right _ _ hd]
 
 /-! ### Scaling by units -/
 

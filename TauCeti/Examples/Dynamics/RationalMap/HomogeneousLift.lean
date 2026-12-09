@@ -95,6 +95,10 @@ noncomputable def sqAddTwoDiv : TauCeti.HomogeneousLift ℚ 2 where
   forms_ne_zero h := by simpa using congrFun h 1
   binaryResultant_forms_ne_zero := by simp [binaryResultant_X_sq_add_two_X_mul_X]
 
+@[simp]
+theorem forms_sqAddTwoDiv : sqAddTwoDiv.forms = ![X 0 ^ 2 + C 2 * X 1 ^ 2, X 0 * X 1] :=
+  (rfl)
+
 /-- The lift `(X₀² + 2 X₁², X₀ X₁)` sends `(1, 1)` to `(3, 1)`. -/
 theorem eval_sqAddTwoDiv_one_one : sqAddTwoDiv.eval ![1, 1] = ![3, 1] := by
   ext i
