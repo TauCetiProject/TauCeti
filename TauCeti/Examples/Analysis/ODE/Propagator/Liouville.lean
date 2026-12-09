@@ -61,7 +61,7 @@ theorem det_propagator_diagonal {p₁ p₂ : ℝ → ℝ} {a b s t : ℝ}
     rw [this]
     exact (h₁.smul_const _).add (h₂.smul_const _)
   rw [det_toMatrix'_propagator hP hs ht, ← Real.exp_eq_exp_ℝ]
-  simp [LinearMap.toMatrix'_toLin', Matrix.trace_fin_two]
+  simp [Matrix.toMatrix'_mulVecLin, Matrix.trace_fin_two]
 
 /-! ### The time-ordered example -/
 

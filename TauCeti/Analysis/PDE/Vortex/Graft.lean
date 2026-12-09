@@ -8,9 +8,9 @@ module
 public import Mathlib.Analysis.Calculus.BumpFunction.Basic
 public import TauCeti.Analysis.PDE.Vortex.Divisor.JointSmooth
 public import TauCeti.Analysis.PDE.Vortex.FieldSpace
-public import TauCeti.Analysis.PDE.Vortex.Gauge.Fixed
+public import TauCeti.Analysis.PDE.Vortex.Gauge.Symbol
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Bilinear
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Bilinear.Basic
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.PDE.Vortex.Divisor.Normalized
 import TauCeti.Analysis.PDE.Vortex.FramedGauge.WindowBound
@@ -124,6 +124,19 @@ theorem contDiff_vortexGraft (f : ContDiffBump (0 : ℝ)) {χ : ℂ → ℝ} {n 
     funext (vortexGraft_apply f χ a)
   rw [h]
   exact hx.add (hχ.smul (hy.sub hx))
+
+/-- A moving family of grafts of normalized vortices with differentiable divisor coordinates is
+differentiable, for a differentiable cutoff. -/
+theorem differentiable_vortexGraft_family (f : ContDiffBump (0 : ℝ)) {χ : ℂ → ℝ}
+    (hχ : Differentiable ℝ χ) {σ : ℂ → Fin m → ℂ} (hσ : Differentiable ℝ σ) :
+    Differentiable ℝ fun p : ℂ × ℂ ↦ vortexGraft f χ (σ p.1) p.2 := by
+  have hx : Differentiable ℝ fun p : ℂ × ℂ ↦ referenceField f m p.2 :=
+    ((contDiff_referenceField f m).differentiable (by simp)).comp differentiable_snd
+  have hy : Differentiable ℝ fun p : ℂ × ℂ ↦ normalizedVortex (σ p.1) p.2 :=
+    (contDiff_normalizedVortex_uncurry.differentiable (by simp)).comp
+      ((hσ.comp differentiable_fst).prodMk differentiable_snd)
+  simp only [vortexGraft_apply]
+  exact hx.add ((hχ.comp differentiable_snd).smul (hy.sub hx))
 
 /-- **The graft lies in every `A_m^s`.** For a smooth compactly supported cutoff, the graft differs
 from the reference field by the smooth compactly supported field `χ (y_a - x_ref)`. -/

@@ -20,7 +20,9 @@ gives `χ(X) = 2 deg f - deg R_f` for every finite holomorphic map `f : X → �
 Riemann surface (`FiniteHolomorphicMap.eulerChar_eq_two_mul_degree_sub_ramificationDegree`, in the
 namespace `TauCeti.RiemannSurface`). Its negated form `-2 deg f + deg R_f = -χ(X)`
 (`FiniteHolomorphicMap.neg_two_mul_degree_add_ramificationDegree_eq_neg_eulerChar`) is the shape
-of the canonical-divisor degree formula.
+of the canonical-divisor degree formula. For a degree-one map `f : X → ℙ¹`, `X` is biholomorphic
+to `ℙ¹`, so `χ(X) = 2` (`FiniteHolomorphicMap.eulerChar_eq_two_of_degree_eq_one`) and
+`genus X = 0` (`FiniteHolomorphicMap.genus_eq_zero_of_degree_eq_one`).
 
 ## References
 
@@ -64,5 +66,27 @@ example : -2 * (degree (spherePow two_ne_zero) : ℤ) + ramificationDegree (sphe
   rw [coe_spherePow, ramificationDegree_onePointMap_pow two_ne_zero,
     degree_onePointMap_pow]
   norm_num
+
+section DegreeOne
+
+universe u
+
+variable {X : Type u} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X]
+  [CompactSpace X] [T2Space X]
+
+/-- **A Riemann surface with a degree-one map to the sphere has Euler characteristic `2`.** -/
+theorem eulerChar_eq_two_of_degree_eq_one (f : FiniteHolomorphicMap X (OnePoint ℂ))
+    (hf : degree f = 1) : eulerChar X = 2 := by
+  rw [((biholomorphOfDegreeEqOne f hf).toHomeomorph.trans
+      Homeomorph.ulift.symm).eulerChar_eq,
+    eulerChar_ulift, eulerChar_onePoint, Complex.finrank_real_complex]
+  norm_num
+
+/-- **A Riemann surface with a degree-one map to the sphere has topological genus `0`.** -/
+theorem genus_eq_zero_of_degree_eq_one (f : FiniteHolomorphicMap X (OnePoint ℂ))
+    (hf : degree f = 1) : genus X = 0 :=
+  genus_eq_of_eulerChar_eq (by rw [f.eulerChar_eq_two_of_degree_eq_one hf]; norm_num)
+
+end DegreeOne
 
 end TauCeti.RiemannSurface.FiniteHolomorphicMap

@@ -204,9 +204,7 @@ theorem scalar_mem (a : Fˣ) :
 
 /-- `-1` lies in the non-split torus. -/
 theorem neg_one_mem : (-1 : GL (Fin 2) F) ∈ GL2NonSplitTorus F E := by
-  convert scalar_mem (F := F) (E := E) (-1) using 1
-  ext i j
-  by_cases h : i = j <;> simp [Matrix.GeneralLinearGroup.coe_scalar, h]
+  simpa using scalar_mem (F := F) (E := E) (-1)
 
 /-- A scalar matrix, read back through `TauCeti.GL2NonSplitTorus.unitsEquiv`, is the unit of `F`
 it came from, pushed into `E`. -/

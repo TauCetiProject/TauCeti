@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Immersion.Differential
-public import TauCeti.Geometry.Manifold.IsManifold.InteriorChart
+public import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Geometry.Manifold.Boundary.Basic

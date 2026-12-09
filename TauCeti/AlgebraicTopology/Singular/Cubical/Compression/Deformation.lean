@@ -426,15 +426,15 @@ theorem SingularCube.exists_homotopicRel_range_subset_of_subsingleton {n : ℕ}
       (e y : Fin (n + 1) → ℝ) ∈ Metric.sphere 0 1 ↔ y ∈ Cube.boundary (Fin (n + 1)) := by
     rw [mem_sphere_zero_iff_norm, norm_cubeHomeomorphClosedBall_eq_one_iff]
   obtain ⟨g', ⟨F⟩, hg'⟩ := TauCeti.exists_homotopicRel_range_subset_of_subsingleton h
-    (c.comp (e.symm : C(_, Fin (n + 1) → I))) fun z hz ↦ hc <| by
+    (c.comp e.symm.toContinuousMap) fun z hz ↦ hc <| by
       rw [← he]
       simpa using hz
-  refine ⟨g'.comp (e : C(Fin (n + 1) → I, _)),
+  refine ⟨g'.comp e.toContinuousMap,
     ⟨{ toFun q := F (q.1, e q.2)
        map_zero_left y := by simp
        map_one_left y := by simp
        prop' s y hy := by
-         simpa using F.prop s (e y) ((he y).2 hy) }⟩, ?_⟩
+         exact (F.prop s (e y) ((he y).2 hy)).trans (by simp) }⟩, ?_⟩
   rintro _ ⟨y, rfl⟩
   exact hg' ⟨e y, rfl⟩
 

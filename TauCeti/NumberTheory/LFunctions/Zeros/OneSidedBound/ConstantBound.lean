@@ -82,6 +82,13 @@ theorem max_le_constantBound (P : Parameters) (vacuumBound : ℝ≥0) :
   exact ⟨by linarith only [hd, hv, hq, ha, hsum], by linarith only [hd, hv, hq, ha, hsum],
     by linarith only [hd, hv, ha, hsum]⟩
 
+/-- The logarithm of the quadratic prime is bounded by the parameter constant. -/
+theorem log_d_le_constantBound (P : Parameters) (vacuumBound : ℝ≥0) :
+    log (P.d : ℝ) ≤ P.constantBound vacuumBound := by
+  have h := P.max_le_constantBound vacuumBound
+  rw [max_le_iff, max_le_iff] at h
+  exact (log_le_self (Nat.cast_nonneg _)).trans h.2.1
+
 /-- The totient of the base level is also bounded by the parameter constant. -/
 theorem totient_le_constantBound (P : Parameters) (vacuumBound : ℝ≥0) :
     (P.q₀.totient : ℝ) ≤ P.constantBound vacuumBound :=
@@ -117,6 +124,23 @@ theorem constantBound_le_log (P : Parameters) (vacuumBound : ℝ≥0) {b : ℕ}
     (le_max_left _ _).trans (P.max_le_constantBound vacuumBound)
   linarith [Real.log_le_self (Real.log_natCast_nonneg b)]
 
+/-- At the separated cutoffs, the fourth power of the largest of `10¹²`, the base modulus,
+and the quadratic prime is bounded by the short cutoff `x`. -/
+theorem max_pow_four_le_of_cutoffs (P : Parameters) {vacuumBound : ℝ≥0} {b : ℕ} {x : ℝ}
+    (hb : 10 ^ 12 * P.constantBound vacuumBound ≤ log (log (b : ℝ)))
+    (hx : log (b : ℝ) ^ 100 ≤ x) :
+    (max (10 ^ 12) (max (P.q₀ : ℝ) P.d)) ^ 4 ≤ x := by
+  have hC := P.max_le_constantBound vacuumBound
+  have h64 : (64 : ℝ) ≤ P.constantBound vacuumBound := (le_max_left _ _).trans hC
+  have hlog := P.constantBound_le_log vacuumBound hb
+  have hbase : max (10 ^ 12) (max (P.q₀ : ℝ) P.d) ≤ log (b : ℝ) := by
+    refine max_le ?_ ?_
+    · linarith only [hb, h64, log_le_self (log_natCast_nonneg b)]
+    · rw [max_comm (P.q₀ : ℝ) P.d]
+      exact (le_max_right _ _).trans (hC.trans hlog)
+  exact (pow_le_pow_left₀ (by positivity) hbase 4).trans
+    ((pow_le_pow_right₀ (by linarith only [h64, hlog]) (by decide : 4 ≤ 100)).trans hx)
+
 /-- A positive factor `A` whose absolute logarithm fits the parameter bound preserves the
 `[x¹⁰, x¹²]` budget for a norm of scale `T * √d` under the cutoff and scale inequalities.
 For the placewise size of a different generator, take `T = towerDeg s`. -/
@@ -135,8 +159,7 @@ theorem mul_sqrt_mem_Icc (P : Parameters) (vacuumBound : ℝ≥0) {b : ℕ} {x A
   have hxpos : 0 < x := (pow_pos hlogb _).trans_le hx
   have hlogs : 100 * log (log (b : ℝ)) ≤ log x := by
     simpa only [Real.log_pow, Nat.cast_ofNat] using Real.log_le_log (pow_pos hlogb 100) hx
-  have hlogd : log (P.d : ℝ) ≤ P.constantBound vacuumBound :=
-    (Real.log_le_self (by positivity)).trans ((le_max_left _ _).trans ((le_max_right _ _).trans hC))
+  have hlogd := P.log_d_le_constantBound vacuumBound
   have hsqrt : 0 < √(P.d : ℝ) := Real.sqrt_pos.2 (by exact_mod_cast P.prime_d.pos)
   have hsqrt₀ : 0 ≤ log (√(P.d : ℝ)) := by
     rw [Real.log_sqrt (by positivity)]

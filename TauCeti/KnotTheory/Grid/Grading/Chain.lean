@@ -153,7 +153,7 @@ theorem bigradedChainInclusion_apply (R : Type*) [Semiring R] (g : ℤ × ℤ)
     G.bigradedChainInclusion R g c x =
       if h : G.bidegree x = g then c ⟨x, h⟩ else 0 := by
   classical
-  simp only [bigradedChainInclusion, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [bigradedChainInclusion, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     bigradedChainEquiv_symm_apply_apply, DirectSum.lof_eq_of]
   split_ifs with h
   · subst g

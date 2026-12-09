@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Constructions
+public import Mathlib.Analysis.Normed.Group.Real
+public import Mathlib.Analysis.Normed.Ring.Basic
+public import Mathlib.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # Norms on products
@@ -18,6 +21,16 @@ about `0` by an element of norm at most `R` stays in that ball (`Pi.norm_update_
 
 Over an arbitrary index type, every coordinate of `Pi.single i c` has norm at most `‖c‖`
 (`Pi.norm_single_apply_le`).
+
+In a finite product of copies of one seminormed group, a difference of two coordinates has norm at
+most twice the norm (`Pi.norm_sub_le_two_mul_norm`). For real coordinates this is
+`|v i - v j| ≤ 2 * ‖v‖` (`Pi.abs_sub_le_two_mul_norm`), with equality at `v = eᵢ - eⱼ`
+(`Pi.abs_sub_eq_two_mul_norm_single_sub_single`). For a non-unital seminormed ring, a row of
+coefficients against a vector satisfies `‖∑ⱼ aⱼ wⱼ‖ ≤ (∑ⱼ ‖aⱼ‖) ‖w‖` (`Pi.norm_sum_mul_le`). In a
+finite product of seminormed groups, the decay weight `(1 + ‖s‖) ^ (-k |ι|)` is at most the
+product `∏ᵢ (1 + ‖sᵢ‖) ^ (-k)` of the coordinate weights (`Pi.inv_one_add_norm_pow_le_prod`).
+For a real vector, the dot product `x ⬝ᵥ x` is at most `|ι| ‖x‖²`
+(`TauCeti.dotProduct_self_le_card_mul_sq_norm`).
 -/
 
 public section
@@ -58,3 +71,51 @@ theorem Pi.norm_update_le {ι : Type*} [Fintype ι] [DecidableEq ι] {E : ι →
     rcases eq_or_ne j i with rfl | hj
     · simpa using hy
     · simpa [Function.update_of_ne hj] using (norm_le_pi_norm x j).trans hx
+
+/-- In the sup norm, a difference of two coordinates has norm at most twice the norm. -/
+theorem Pi.norm_sub_le_two_mul_norm {ι : Type*} [Fintype ι] {E : Type*} [SeminormedAddGroup E]
+    (v : ι → E) (i j : ι) : ‖v i - v j‖ ≤ 2 * ‖v‖ := by
+  linarith [norm_sub_le (v i) (v j), norm_le_pi_norm v i, norm_le_pi_norm v j]
+
+/-- In the sup norm, a difference of two real coordinates is at most twice the norm. -/
+theorem Pi.abs_sub_le_two_mul_norm {ι : Type*} [Fintype ι] (v : ι → ℝ) (i j : ι) :
+    |v i - v j| ≤ 2 * ‖v‖ := by
+  rw [← Real.norm_eq_abs]
+  exact Pi.norm_sub_le_two_mul_norm v i j
+
+/-- The vector `eᵢ - eⱼ` attains the bound `Pi.abs_sub_le_two_mul_norm`. -/
+theorem Pi.abs_sub_eq_two_mul_norm_single_sub_single {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (i j : ι) :
+    |(Pi.single i 1 - Pi.single j 1 : ι → ℝ) i - (Pi.single i 1 - Pi.single j 1 : ι → ℝ) j| =
+      2 * ‖(Pi.single i 1 - Pi.single j 1 : ι → ℝ)‖ := by
+  rcases eq_or_ne i j with rfl | hij
+  · simp
+  rw [← dist_eq_norm, dist_single_single i j _ _ hij]
+  norm_num [hij, hij.symm]
+
+/-- In the sup norm, a row of coefficients against a vector: `‖∑ⱼ aⱼ wⱼ‖ ≤ (∑ⱼ ‖aⱼ‖) ‖w‖`. -/
+theorem Pi.norm_sum_mul_le {ι : Type*} [Fintype ι] {E : Type*} [NonUnitalSeminormedRing E]
+    (a w : ι → E) :
+    ‖∑ j, a j * w j‖ ≤ (∑ j, ‖a j‖) * ‖w‖ := by
+  rw [Finset.sum_mul]
+  exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ (norm_mul_le _ _).trans
+    (mul_le_mul_of_nonneg_left (norm_le_pi_norm w j) (norm_nonneg _)))
+
+/-- In the sup norm on a finite product, `(1 + ‖s‖) ^ (-k |ι|) ≤ ∏ᵢ (1 + ‖sᵢ‖) ^ (-k)`. -/
+theorem Pi.inv_one_add_norm_pow_le_prod {ι : Type*} [Fintype ι] {E : ι → Type*}
+    [∀ i, SeminormedAddGroup (E i)] (s : ∀ i, E i) (k : ℕ) :
+    ((1 + ‖s‖) ^ (k * Fintype.card ι))⁻¹ ≤ ∏ i, ((1 + ‖s i‖) ^ k)⁻¹ := by
+  rw [Finset.prod_inv_distrib, pow_mul, ← Finset.card_univ, ← Finset.prod_const]
+  exact inv_anti₀ (Finset.prod_pos fun _ _ ↦ by positivity) (Finset.prod_le_prod₀
+    (fun _ _ ↦ by positivity) fun i _ ↦
+      pow_le_pow_left₀ (by positivity) (by linarith [norm_le_pi_norm s i]) k)
+
+/-- The dot product of a real vector with itself is at most the number of coordinates times the
+square of its sup norm. -/
+theorem TauCeti.dotProduct_self_le_card_mul_sq_norm {ι : Type*} [Fintype ι] (x : ι → ℝ) :
+    x ⬝ᵥ x ≤ Fintype.card ι * ‖x‖ ^ 2 := by
+  calc x ⬝ᵥ x = ∑ i, x i ^ 2 := by simp [dotProduct, sq]
+    _ ≤ ∑ _i : ι, ‖x‖ ^ 2 := Finset.sum_le_sum fun i _ ↦ by
+        rw [← sq_abs, ← Real.norm_eq_abs]
+        exact pow_le_pow_left₀ (norm_nonneg _) (norm_le_pi_norm x i) 2
+    _ = Fintype.card ι * ‖x‖ ^ 2 := by simp

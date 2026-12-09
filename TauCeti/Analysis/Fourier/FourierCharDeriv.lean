@@ -50,6 +50,8 @@ waves add their frequencies.
 * `Real.norm_fourierChar_sub_fourierChar_le`: `‖𝐞 t - 𝐞 t'‖ ≤ 2π |t - t'|`.
 * `Real.norm_fourierChar_smul_sub_fourierChar_smul_le`:
   `‖𝐞 ⟪ζ, z⟫ • v - 𝐞 ⟪ζ, z'⟫ • v‖ ≤ 2π ‖ζ‖ ‖z - z'‖ ‖v‖`.
+* `Real.norm_fourierChar_inner_sub_sub_le`: the first-order Taylor remainder of
+  `y ↦ 𝐞 ⟪ζ, y⟫`, divided by the increment, is at most `4π ‖ζ‖`.
 * `Real.hasTemperateGrowth_fourierChar_inner`: the plane wave `x ↦ 𝐞 ⟪x, ξ⟫` has temperate growth.
 * `Real.memLp_top_fourierChar_inner`, `Real.norm_toLp_fourierChar_inner`: the plane wave lies in
   `L^∞` of any measure, with norm one when the measure is nonzero.
@@ -117,6 +119,28 @@ theorem norm_fourierChar_smul_sub_fourierChar_smul_le {F : Type*} [NormedAddComm
         gcongr
         exact abs_real_inner_le_norm _ _
     _ = 2 * π * ‖ζ‖ * ‖z - z'‖ := by ring
+
+/-- The first-order Taylor remainder of the phase `y ↦ 𝐞 ⟪ζ, y⟫`, divided by the increment, is
+bounded by `4π ‖ζ‖`:
+`‖h‖⁻¹ ‖𝐞 ⟪ζ, y + h⟫ - 𝐞 ⟪ζ, y⟫ - ⟪ζ, h⟫ 2πi 𝐞 ⟪ζ, y⟫‖ ≤ 4π ‖ζ‖`. -/
+theorem norm_fourierChar_inner_sub_sub_le (ζ y h : E) :
+    ‖h‖⁻¹ * ‖(𝐞 ⟪ζ, y + h⟫ : ℂ) - 𝐞 ⟪ζ, y⟫ - ⟪ζ, h⟫ * (2 * π * Complex.I * 𝐞 ⟪ζ, y⟫)‖ ≤
+      4 * π * ‖ζ‖ := by
+  rcases eq_or_ne h 0 with rfl | hh
+  · rw [_root_.norm_zero, inv_zero, zero_mul]
+    positivity
+  have h1 := norm_fourierChar_sub_fourierChar_le ⟪ζ, y + h⟫ ⟪ζ, y⟫
+  rw [inner_add_right, add_sub_cancel_left] at h1
+  have h2 : ‖(⟪ζ, h⟫ : ℂ) * (2 * π * Complex.I * 𝐞 ⟪ζ, y⟫)‖ = 2 * π * |⟪ζ, h⟫| := by
+    simp only [norm_mul, Complex.norm_real, Real.norm_eq_abs, Complex.norm_ofNat, Complex.norm_I,
+      Circle.norm_coe, abs_of_pos pi_pos]
+    ring
+  have h3 : |⟪ζ, h⟫| ≤ ‖ζ‖ * ‖h‖ := abs_real_inner_le_norm ζ h
+  rw [inv_mul_le_iff₀ (norm_pos_iff.2 hh)]
+  calc _ ≤ ‖(𝐞 ⟪ζ, y + h⟫ : ℂ) - 𝐞 ⟪ζ, y⟫‖ + ‖(⟪ζ, h⟫ : ℂ) * (2 * π * Complex.I * 𝐞 ⟪ζ, y⟫)‖ :=
+        norm_sub_le _ _
+    _ ≤ 2 * π * |⟪ζ, h⟫| + 2 * π * |⟪ζ, h⟫| := by rw [h2, inner_add_right]; gcongr
+    _ ≤ ‖h‖ * (4 * π * ‖ζ‖) := by nlinarith [pi_pos]
 
 /-- The plane wave `x ↦ 𝐞 ⟪x, ξ⟫` has temperate growth. -/
 theorem hasTemperateGrowth_fourierChar_inner (ξ : E) :

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Comap
-public import TauCeti.CategoryTheory.DoubleCategory.Quintet
+public import TauCeti.CategoryTheory.DoubleCategory.Quintet.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.Basic
 public import TauCeti.CategoryTheory.Bicategory.Path.Strict
 public import TauCeti.CategoryTheory.Bicategory.Adj.Path
@@ -117,6 +117,18 @@ def cellEquiv (p : Path a b) (q : Path c d)
         eqToIso (congrArg (fun x ↦ p.eval ≫ x) r.leftAdjoints_eval))
       (Path.evalComp l.leftAdjoints q ≪≫
         eqToIso (congrArg (fun x ↦ x ≫ q.eval) l.leftAdjoints_eval)))
+
+/-- Evaluating squares with equal path boundaries preserves heterogeneous equality. -/
+theorem cellEquiv_congr_heq
+    {p p' : Path a b} {q q' : Path c d}
+    {l l' : @Path B (adjunctionQuiver B) a c} {r r' : @Path B (adjunctionQuiver B) b d}
+    (hp : p = p') (hq : q = q') (hl : l = l') (hr : r = r')
+    {x : (leftAdjointDoubleCategory B).Cell p q l r}
+    {y : (leftAdjointDoubleCategory B).Cell p' q' l' r'} (hxy : x ≍ y) :
+    cellEquiv p q l r x ≍ cellEquiv p' q' l' r' y := by
+  subst hp hq hl hr
+  cases eq_of_heq hxy
+  rfl
 
 /-- The forward square formula inserts the inverse source comparison and the forward target
 comparison; equality maps identify evaluated left-adjoint paths with evaluated adjunctions. -/

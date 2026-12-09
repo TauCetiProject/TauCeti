@@ -10,12 +10,25 @@ public import Mathlib.NumberTheory.Chebyshev
 /-!
 # Chebyshev bounds for finite sets of primes
 
-The sum of `log p` over a set of primes up to `X` is bounded by `Chebyshev.theta X`.
+The sum of `log p` over a set of primes up to `X` is bounded by `Chebyshev.theta X`, and any finite
+set of primes `P ⊆ Nat.primesLE B` satisfies `∑ p ∈ P, log p ≤ log 4 * B` and
+`∑ p ∈ P, log p / p ≤ log 4 * B`.
 Inserting one more prime costs at most its logarithm, whether or not it is already in the set.
 This bounds the total error when rounding exponents costs at most `log p` at each prime.
 -/
 
 public section
+
+namespace Chebyshev
+
+/-- The logarithmic sum over any subset of the primes at most `X` is bounded by `θ(X)`. -/
+theorem sum_log_le_theta_of_subset_primesLE {s : Finset ℕ} {X : ℝ}
+    (hs : s ⊆ Nat.primesLE ⌊X⌋₊) :
+    ∑ p ∈ s, Real.log (p : ℝ) ≤ theta X := by
+  rw [theta_eq_sum_primesLE]
+  exact Finset.sum_le_sum_of_subset_of_nonneg hs fun p _ _ ↦ Real.log_natCast_nonneg p
+
+end Chebyshev
 
 namespace Finset
 
@@ -26,10 +39,7 @@ theorem sum_prime_log_le_theta (S : Finset Nat.Primes) {X : ℝ}
   let e : Nat.Primes ↪ ℕ := ⟨Subtype.val, Nat.Primes.coe_nat_injective⟩
   calc
     _ = ∑ n ∈ S.map e, Real.log (n : ℝ) := (Finset.sum_map S e _).symm
-    _ ≤ Chebyshev.theta X := by
-      rw [Chebyshev.theta_eq_sum_primesLE]
-      refine Finset.sum_le_sum_of_subset_of_nonneg ?_ (fun p _ _ ↦ Real.log_natCast_nonneg p)
-      intro p hp
+    _ ≤ Chebyshev.theta X := Chebyshev.sum_log_le_theta_of_subset_primesLE fun p hp ↦ by
       obtain ⟨q, hq, rfl⟩ := Finset.mem_map.mp hp
       exact Nat.mem_primesLE.mpr ⟨Nat.le_floor (hS q hq), q.property⟩
 
@@ -46,3 +56,22 @@ theorem sum_insert_prime_log_le_theta_add_log (S : Finset Nat.Primes) (N : Nat.P
     exact add_le_add_left hsmall _
 
 end Finset
+
+namespace Chebyshev
+
+/-- The logarithmic sum over any subset `P ⊆ Nat.primesLE B` is at most `Real.log 4 * B`. -/
+theorem sum_log_le_of_subset_primesLE {P : Finset ℕ} {B : ℕ} (hP : P ⊆ Nat.primesLE B) :
+    ∑ p ∈ P, Real.log p ≤ Real.log 4 * B :=
+  (sum_log_le_theta_of_subset_primesLE (X := B) (by rwa [Nat.floor_natCast])).trans
+    (theta_le_log4_mul_x (by positivity))
+
+/-- The reciprocal logarithmic sum `∑ p ∈ P, Real.log p / p` over any subset
+`P ⊆ Nat.primesLE B` is at most `Real.log 4 * B`. -/
+theorem sum_log_div_le_of_subset_primesLE {P : Finset ℕ} {B : ℕ} (hP : P ⊆ Nat.primesLE B) :
+    ∑ p ∈ P, Real.log p / p ≤ Real.log 4 * B := by
+  refine le_trans (Finset.sum_le_sum fun p hp ↦ ?_) (sum_log_le_of_subset_primesLE hP)
+  have hp_pr := (Nat.mem_primesLE.mp (hP hp)).2
+  exact div_le_self (Real.log_nonneg (by exact_mod_cast hp_pr.one_le))
+    (by exact_mod_cast hp_pr.one_le)
+
+end Chebyshev

@@ -54,6 +54,8 @@ so when `𝔤` is abelian, evaluating it at such a maximum shows that it vanishe
   nondegenerate, `x` is a critical point of `μ^Z` exactly when `Z_M x = 0`.
 * `TauCeti.SmoothTwoForm.IsMomentMap.criticalPoints_eq`: for a nondegenerate `σ`, the critical set
   of `μ^Z` is the zero set of `Z_M`.
+* `TauCeti.SmoothTwoForm.IsMomentMap.mem_isotropy_of_isLocalMin`: if `μ^Z` has a local minimum
+  at an interior point where `σ` is nondegenerate, then `Z` lies in the isotropy algebra there.
 * `TauCeti.SmoothTwoForm.IsMomentMap.mem_criticalPoints_iff_closedOneParameterSubgroup_le`: for a
   group action, `x` is a critical point of `μ^ξ` exactly when `T_ξ` fixes `x`.
 * `TauCeti.SmoothTwoForm.IsMomentMap.criticalPoints_eq_fixedPoints`: the critical set of `μ^ξ` is
@@ -96,6 +98,12 @@ theorem mem_criticalPoints_of_eq_zero (h : σ.IsMomentMap a μ) {x : M} {Z : �
   mem_criticalPoints.2 <| ContinuousLinearMap.ext fun v ↦ by
     rw [← h.eval₂_apply, hx, SmoothBundleForm.eval₂_zero_left, zero_apply]
 
+/-- A moment map component `μ^Z` has zero derivative at every zero of `Z_M`. -/
+theorem hasMFDerivAt_zero_of_eq_zero (h : σ.IsMomentMap a μ) {x : M} {Z : 𝔤} (hx : a Z x = 0) :
+    HasMFDerivAt I 𝓘(ℝ) (fun y ↦ μ y Z) x 0 := by
+  have hd := (h.mdifferentiableAt Z x).hasMFDerivAt
+  rwa [mem_criticalPoints_iff_mfderiv_eq_zero.1 (h.mem_criticalPoints_of_eq_zero hx)] at hd
+
 /-- **Critical points of a moment map component.** At a point `x` where `σ` is nondegenerate,
 `x` is a critical point of the component `μ^Z = ⟨μ, Z⟩` exactly when `Z_M` vanishes at `x`. -/
 theorem mem_criticalPoints_iff (h : σ.IsMomentMap a μ) {x : M}
@@ -110,6 +118,14 @@ theorem mem_criticalPoints_iff_mem_isotropy (h : σ.IsMomentMap a μ) {x : M}
     (hσ : (σ.bilinFormAt x).Nondegenerate) (Z : 𝔤) :
     x ∈ criticalPoints I (fun y ↦ μ y Z) ↔ Z ∈ a.isotropy x := by
   rw [h.mem_criticalPoints_iff hσ, InfinitesimalAction.mem_isotropy_iff]
+
+/-- **A local minimum of a moment map component lies in the isotropy algebra.** If the component
+`μ^Z` has a local minimum at an interior point `x` where `σ` is nondegenerate, then `x` is a
+critical point of `μ^Z`, so `Z` lies in the isotropy algebra `𝔤_x`. -/
+theorem mem_isotropy_of_isLocalMin (h : σ.IsMomentMap a μ) {x : M}
+    (hσ : (σ.bilinFormAt x).Nondegenerate) {Z : 𝔤} (hZ : IsLocalMin (fun y ↦ μ y Z) x)
+    (hx : I.IsInteriorPoint x) : Z ∈ a.isotropy x :=
+  (h.mem_criticalPoints_iff_mem_isotropy hσ Z).1 (hZ.mem_criticalPoints hx)
 
 /-- **The critical set of a moment map component is the zero set of the generated vector
 field**: for a nondegenerate `σ`, `Crit(μ^Z) = {x | Z_M x = 0}`. -/
@@ -145,9 +161,10 @@ theorem fixedPoints_subset_criticalPoints
 theorem hasMFDerivAt_zero_of_mem_fixedPoints
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (ξ : GroupLieAlgebra I G)
     {x : M} (hx : x ∈ MulAction.fixedPoints G M) :
-    HasMFDerivAt I' 𝓘(ℝ) (fun y ↦ μ y ξ) x 0 := by
-  have hd := (h.mdifferentiableAt ξ x).hasMFDerivAt
-  rwa [mem_criticalPoints_iff_mfderiv_eq_zero.1 (h.fixedPoints_subset_criticalPoints ξ hx)] at hd
+    HasMFDerivAt I' 𝓘(ℝ) (fun y ↦ μ y ξ) x 0 :=
+  h.hasMFDerivAt_zero_of_eq_zero <| by
+    rw [InfinitesimalAction.fundamental_apply]
+    exact fundamentalVectorField_eq_zero_of_forall_smul_eq hx ξ
 
 end FixedPoints
 

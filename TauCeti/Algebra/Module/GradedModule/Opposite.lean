@@ -36,6 +36,8 @@ opposite DG and `A∞` objects without changing their sign convention.
   multiplication does, including for nonunital multiplication.
 * `instGradedSMulTrivialGradingOpposite`: any action of an opposite module that vanishes when
   either argument is zero respects the trivial gradings.
+* `instGradedSMulTrivialGradingOppositeOfIsCentralScalar`: right scalar multiplication by the
+  trivially graded base ring preserves every grading when `op r` acts as `r`.
 * `TauCeti.op_smul_mem_of_mem_graded`: right scalar multiplication by a homogeneous element of
   degree `e` shifts module degrees by `e`.
 * `InternalGrading.op_koszulTwist`: the Koszul twist commutes with `op`.
@@ -72,6 +74,11 @@ noncomputable def opposite (G : InternalGrading R M ℤ) : InternalGrading R M�
 theorem opposite_piece (G : InternalGrading R M ℤ) (p : ℤ) :
     G.opposite.piece p = (G.piece p).map (opLinearEquiv R).toLinearMap :=
   G.map_piece (opLinearEquiv R) p
+
+/-- A homogeneous piece vanishes exactly when its opposite piece vanishes. -/
+theorem opposite_piece_eq_bot_iff (G : InternalGrading R M ℤ) (p : ℤ) :
+    G.opposite.piece p = ⊥ ↔ G.piece p = ⊥ := by
+  simp
 
 /-- An opposite element belongs to degree `p` exactly when the original element does. This is the
 special case of `mem_opposite_piece_iff` that `simp` already reaches. -/
@@ -192,6 +199,27 @@ opposite. -/
 noncomputable instance oppositeGradedAlgebra : GradedAlgebra G.opposite.piece :=
   G.opposite.isInternal.gradedAlgebra
 
+/-- The degree-zero ring of the ordinary opposite is the opposite of the degree-zero ring. -/
+def opGradeZeroRingEquiv : (G.piece 0)ᵐᵒᵖ ≃+* G.opposite.piece 0 where
+  toFun x := ⟨MulOpposite.op (x.unop : A), (G.op_mem_opposite_piece_iff _ _).2 x.unop.prop⟩
+  invFun x := MulOpposite.op ⟨x.val.unop, (G.mem_opposite_piece_iff _ _).1 x.prop⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_add' _ _ := rfl
+  map_mul' _ _ := rfl
+
+/-- The forward equivalence takes the opposite of the underlying degree-zero element. -/
+@[simp] theorem opGradeZeroRingEquiv_apply (x : (G.piece 0)ᵐᵒᵖ) :
+    (G.opGradeZeroRingEquiv x : Aᵐᵒᵖ) = op (x.unop : A) := by
+  unfold opGradeZeroRingEquiv
+  rfl
+
+/-- The inverse equivalence recovers the underlying degree-zero element. -/
+@[simp] theorem opGradeZeroRingEquiv_symm_apply (x : G.opposite.piece 0) :
+    ((G.opGradeZeroRingEquiv.symm x).unop : A) = (x : Aᵐᵒᵖ).unop := by
+  unfold opGradeZeroRingEquiv
+  rfl
+
 /-- A graded algebra induces the internal graded algebra on the multiplicative opposite of
 `InternalGrading.ofDecomposition 𝒜`. -/
 noncomputable instance ofDecompositionOppositeGradedAlgebra (𝒜 : ℤ → Submodule R A)
@@ -219,6 +247,21 @@ instance instGradedSMulTrivialGradingOpposite {M : Type*} [AddCommMonoid M] [Mod
     rcases ha with rfl | rfl
     · rcases hx with rfl | rfl <;> simp
     · simp
+
+/-- Right scalar multiplication by the trivially graded base ring preserves every piece of any
+family closed under scalar multiplication and containing zero, when `op r` acts as `r`. This is the
+right-handed counterpart of `instGradedSMulTrivialGrading`. -/
+instance instGradedSMulTrivialGradingOppositeOfIsCentralScalar {M σ : Type*} [Zero M]
+    [SMulWithZero R M] [SMul Rᵐᵒᵖ M] [IsCentralScalar R M] [SetLike σ M] [ZeroMemClass σ M]
+    [SMulMemClass σ R M] (ℳ : ℤ → σ) :
+    SetLike.GradedSMul (InternalGrading.ofDecomposition (trivialGrading R R)).opposite.piece ℳ where
+  smul_mem := by
+    intro p q r m hr hm
+    obtain ⟨r, rfl⟩ := op_surjective r
+    rcases (mem_trivialGrading_iff R R).mp (by simpa using hr) with rfl | rfl
+    · simpa [op_smul_eq_smul] using SMulMemClass.smul_mem r hm
+    · rw [op_smul_eq_smul, zero_smul]
+      exact zero_mem _
 
 end TrivialGrading
 

@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
 import Mathlib.AlgebraicGeometry.Modules.Tilde
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Affine
+import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Restrict
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
@@ -21,9 +22,13 @@ such that `Hⁿ(X, F) = 0` for every quasi-coherent `F` and every `n ≥ N`. Con
 quasi-compact and quasi-separated morphism `f : X ⟶ S` to an affine scheme, the cohomology of
 quasi-coherent modules on `X` vanishes in a range depending only on `f`, and the higher direct
 images `Rⁿ f_* F` of quasi-coherent modules vanish in such a range when `S` is quasi-compact.
-Over a base that is not quasi-compact no uniform bound need exist. For an affine open `U` of an
-arbitrary base, the preimage `f⁻¹ U` is a quasi-compact quasi-separated open
-(`Scheme.Hom.isCompact_preimage`, `Scheme.Hom.isQuasiSeparated_preimage`), so
+Over a base that is not quasi-compact no uniform bound need exist, but the bound is local on the
+base: over every quasi-compact open `U` of an arbitrary base, in particular over every affine open,
+the restrictions `(Rⁿ f_* F)|_U` vanish in a range depending only on `f` and `U`. Indeed `Rⁿ f_*`
+commutes with restriction to `U` (`Scheme.Hom.higherDirectImageRestrictIso`), and the
+restriction `f ∣_ U` of `f` is again quasi-compact and quasi-separated, with quasi-compact target.
+Likewise, for an affine open `U` of an arbitrary base, the preimage `f⁻¹ U` is a quasi-compact
+quasi-separated open (`Scheme.Hom.isCompact_preimage`, `Scheme.Hom.isQuasiSeparated_preimage`), so
 `Scheme.Modules.exists_subsingleton_cohomologyOn_of_isCompact` bounds the cohomology there.
 
 The proof follows the Stacks Project. A quasi-compact open `W` of an affine open `U` is a finite
@@ -53,7 +58,10 @@ makes the higher direct images vanish.
   quasi-compact quasi-separated morphism to an affine scheme;
 * `Scheme.Hom.exists_isZero_higherDirectImage`: the higher direct images along a quasi-compact
   quasi-separated morphism to a quasi-compact scheme vanish in a range depending only on the
-  morphism.
+  morphism;
+* `Scheme.Hom.exists_isZero_restrict_higherDirectImage_of_isCompact`: over an arbitrary base, the
+  restrictions of these higher direct images to a quasi-compact open `U` vanish in a range
+  depending only on the morphism and `U`.
 
 ## References
 
@@ -217,5 +225,19 @@ theorem exists_isZero_higherDirectImage {X S : Scheme.{u}} (f : X ⟶ S) [QuasiC
   rintro _ ⟨U, hU, r, rfl⟩
   rw [Scheme.preimage_basicOpen, ← inf_eq_right.mpr (X.basicOpen_le (f.app U.val r))]
   exact hN U _ le_rfl _ F (q + 1) (by have := hM ⟨U, hU, rfl⟩; omega)
+
+/-- **Uniform vanishing of higher direct images, locally on an arbitrary base.** For a
+quasi-compact and quasi-separated morphism `f : X ⟶ S` and a quasi-compact open `U` of `S`, for
+instance an affine open, the restrictions `(Rᵖ f_* F)|_U` of the higher direct images of
+quasi-coherent modules vanish in a range depending only on `f` and `U`. No uniform bound over all
+of `S` need exist when `S` is not quasi-compact. Stacks, Section 30.4 (01XH). -/
+theorem exists_isZero_restrict_higherDirectImage_of_isCompact {X S : Scheme.{u}} (f : X ⟶ S)
+    [QuasiCompact f] [QuasiSeparated f] {U : S.Opens} (hU : IsCompact (U : Set S)) :
+    ∃ N : ℕ, ∀ (F : X.Modules) [F.IsQuasicoherent] (p : ℕ), N ≤ p →
+      IsZero (((f.higherDirectImage p).obj F).restrict U.ι) := by
+  have : CompactSpace U := isCompact_iff_compactSpace.mp hU
+  obtain ⟨N, hN⟩ := (f ∣_ U).exists_isZero_higherDirectImage
+  exact ⟨N, fun F _ p hp ↦ ((f.higherDirectImageRestrictIso U p).app F).isZero_iff.mpr
+    (hN (F.restrict (f ⁻¹ᵁ U).ι) p hp)⟩
 
 end AlgebraicGeometry.Scheme.Hom

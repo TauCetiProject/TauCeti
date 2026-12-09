@@ -8,10 +8,8 @@ module
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Bilinear
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.SecondFundamentalForm.Basic
 import Mathlib.Geometry.Manifold.VectorBundle.Tensoriality
-import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.Riemannian.Basic
-import TauCeti.Geometry.Manifold.Riemannian.Immersion.Projection
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Regularity
+import TauCeti.Geometry.Manifold.Riemannian.Immersion.SecondFundamentalForm.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.GramSchmidt
 import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Tangent
@@ -22,10 +20,10 @@ import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 
 The second fundamental form of a `C²` map is tensorial in both tangent
 arguments. Its squared Hilbert–Schmidt norm is the sum of the squares of its coefficients in
-any orthonormal tangent frame. Along an immersion that is `C^{k+2}`, the second fundamental
-form of a `C^k` field and a `C^{k+1}` field is a `C^k` field along the map, and its squared
-norm is `C^k` for compatible metric regularities. These statements include boundary and corner
-points of the source.
+any orthonormal tangent frame. Along an immersion that is `C^{k+2}`, its squared norm is `C^k`
+for compatible metric regularities, including at boundary and corner points of the source; the
+proof uses the regularity of the second fundamental form,
+`TauCeti.contMDiffAt_immersionSecondFundamentalForm`.
 
 The squared norm uses Otis Chodosh's intrinsic two-slot Hilbert–Schmidt construction,
 `TauCeti.bilinearHilbertSchmidtEnergy`, from
@@ -165,22 +163,6 @@ variable [IsManifold J ∞ N] [T2Space N] {k : ℕ∞ω} [ENat.LEInfty k]
   [IsContMDiffRiemannianBundle J k F (fun y : N ↦ TangentSpace J y)]
   {cov : CovariantDerivative J F (TangentSpace J : N → Type _)} [ContMDiffCovariantDerivative cov k]
   {f : M → N} {x : M}
-
-/-- **The second fundamental form is `C^k`**: at a point where `f` is `C^{k+2}` with injective
-differential, `B(X, Y)` is a `C^k` field along `f` for a `C^k` field `X` and a `C^{k+1}` field `Y`,
-a `C^k` covariant derivative and a `C^k` metric on `N`. This includes boundary and corner points
-of the source. -/
-theorem contMDiffAt_immersionSecondFundamentalForm (hf : ContMDiffAt I J (k + 1 + 1) f x)
-    (hinj : Function.Injective (mfderiv I J f x)) {X Y : Π y : M, TangentSpace I y}
-    (hX : CMDiffAt k (T% X) x) (hY : CMDiffAt (k + 1) (T% Y) x) :
-    ContMDiffAt I J.tangent k
-      (fun y ↦ TotalSpace.mk' F (f y) (immersionSecondFundamentalForm cov f X Y y)) x := by
-  have hdf : ContMDiffAt I J.tangent (k + 1)
-      (fun y ↦ TotalSpace.mk' F (f y) (mfderiv I J f y (Y y))) x := by
-    simpa only [id_eq] using hf.mfderiv_apply_sectionAlong (b := id) hY le_rfl
-  simpa only [immersionSecondFundamentalForm_def, orthogonalNormalSpace_def] using
-    hf.starProjection_orthogonal_range_mfderiv_apply le_self_add hinj
-      (cov.contMDiffAt_alongMap_apply hdf hX)
 
 variable [IsManifold I (k + 1 + 1) M]
   [RiemannianBundle (fun y : M ↦ TangentSpace I y)]

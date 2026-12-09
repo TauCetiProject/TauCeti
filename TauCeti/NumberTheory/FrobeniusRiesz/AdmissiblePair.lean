@@ -78,16 +78,17 @@ theorem q_ne_d (h : IsAdmissibleAuxiliaryPair B a q d) : q ≠ d := by
   rintro rfl
   exact h.q_prime.not_dvd_one ((Nat.dvd_add_right dvd_rfl).mp h.q_dvd)
 
-/-- The odd prime `q` and each prime up to `B` have Kronecker symbol `1` for the
-quadratic discriminant `−d`. -/
+/-- The prime `2`, the odd prime `q` and each prime up to `B` have Kronecker symbol `1` for
+the quadratic discriminant `−d`. -/
 theorem kroneckerSym_eq_one (h : IsAdmissibleAuxiliaryPair B a q d) {p : ℕ}
-    (hp : p.Prime) (hpq : p = q ∨ (p : ℝ) ≤ B) : kroneckerSym (-(d : ℤ)) p = 1 := by
+    (hp : p.Prime) (hpq : p = 2 ∨ p = q ∨ (p : ℝ) ≤ B) : kroneckerSym (-(d : ℤ)) p = 1 := by
   by_cases hp2 : p = 2
   · subst p
     have hmod : (-(d : ℤ)) % 8 = 1 := by have := h.d_mod_eight; omega
     rw [Nat.cast_ofNat, kroneckerSym_two_right, ZMod.χ₈_int_mod_eight (-(d : ℤ)), hmod]
     decide
-  · have hdiv : p ∣ d + 1 := hpq.elim (fun he ↦ he.symm ▸ h.q_dvd) (h.prime_dvd p hp hp2)
+  · have hdiv : p ∣ d + 1 := (hpq.resolve_left hp2).elim (fun he ↦ he.symm ▸ h.q_dvd)
+      (h.prime_dvd p hp hp2)
     have hmod : -(d : ℤ) ≡ 1 [ZMOD (p : ℤ)] := by
       rw [Int.modEq_iff_dvd, sub_neg_eq_add, add_comm]
       exact_mod_cast hdiv

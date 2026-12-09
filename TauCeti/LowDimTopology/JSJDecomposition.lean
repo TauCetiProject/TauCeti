@@ -108,9 +108,9 @@ theorem isPeripheralTorus_iff {S : C(Circle × Circle, N)} :
 
 /-- A homeomorphism carries peripheral tori to peripheral tori. -/
 theorem IsPeripheralTorus.homeomorph_comp {S : C(Circle × Circle, N)} (h : IsPeripheralTorus S)
-    (e : N ≃ₜ N') : IsPeripheralTorus ((e : C(N, N')).comp S) := by
+    (e : N ≃ₜ N') : IsPeripheralTorus (e.toContinuousMap.comp S) := by
   obtain ⟨E, hE, hES⟩ := h
-  exact ⟨(e : C(N, N')).comp E, e.isClosedEmbedding.comp hE, fun x ↦ by simp [hES]⟩
+  exact ⟨e.toContinuousMap.comp E, e.isClosedEmbedding.comp hE, fun x ↦ by simp [hES]⟩
 
 /-- The slice `T² × {0}` of the product `T² × ℝ` is peripheral: it is the end of the closed half
 `T² × [0, ∞)`. -/
@@ -150,10 +150,10 @@ theorem isAtoroidal_iff :
 /-- A homeomorphism carries an atoroidal space to an atoroidal space. -/
 theorem IsAtoroidal.of_homeomorph (h : IsAtoroidal N) (e : N ≃ₜ N') : IsAtoroidal N' := by
   intro S hflat hinc
-  have hS : (e : C(N, N')).comp ((e.symm : C(N', N)).comp S) = S := by ext; simp
+  have hS : e.toContinuousMap.comp (e.symm.toContinuousMap.comp S) = S := by ext; simp
   rw [← hS]
   refine (h _ (hflat.homeomorph_comp e.symm) ?_).homeomorph_comp e
-  exact (isIncompressible_of_leftInverse (r := (e : C(N, N'))) (by ext; simp)).comp hinc
+  exact (isIncompressible_of_leftInverse (r := e.toContinuousMap) (by ext; simp)).comp hinc
 
 /-- Being atoroidal is invariant under homeomorphism. -/
 theorem _root_.Homeomorph.isAtoroidal_iff (e : N ≃ₜ N') : IsAtoroidal N ↔ IsAtoroidal N' :=

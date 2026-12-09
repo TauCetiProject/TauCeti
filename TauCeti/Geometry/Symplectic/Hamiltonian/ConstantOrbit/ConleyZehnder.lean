@@ -64,6 +64,13 @@ has matrix `J`, such as `TauCeti.stdSymplecticBasis`, the same computation gives
 (`TauCeti.SymplecticForm.eventually_conleyZehnderIndex_eq_morseIndex_sub_card`). The smallness of
 `ε` is needed: for `F = π |z|²` and `ε = 1` the time-one map is the identity.
 
+The reflected Hamiltonian `t ↦ -H_{-t}` of `H = εF` is `ε(-F)`, and `-F` has Morse index
+`2n - ind_p(F)` at `p`. So, in a basis in which `ω` has matrix `-J`, the two indices are opposite
+(`TauCeti.SymplecticForm.eventually_conleyZehnderIndex_neg_eq_neg_conleyZehnderIndex`): in capped
+Floer theory, where `μ = -CZ`, the constant orbit at `p` has degree `ind_p(F) - n` for `εF` and
+`n - ind_p(F)` for the reflected Hamiltonian in such a basis. At the minimum of a function on `ℂ`
+these are `-1` and `1`.
+
 The paths are the actual matrices of the derivatives of the global Hamiltonian evolution, which
 form a path of symplectic matrices for every `ε`
 (`TauCeti.SymplecticForm.exists_path_toMatrix_fderiv_timeDependentHamiltonianFlow`). The target is
@@ -86,6 +93,9 @@ a symplectic vector space, the local model at a critical point of a symplectic m
   `ε > 0`, its Conley–Zehnder index is `n - ind_p(F)` in a basis in which `ω` has matrix `-J`.
 * `TauCeti.SymplecticForm.eventually_conleyZehnderIndex_eq_morseIndex_sub_card`: it is
   `ind_p(F) - n` in a basis in which `ω` has matrix `J`.
+* `TauCeti.SymplecticForm.eventually_conleyZehnderIndex_neg_eq_neg_conleyZehnderIndex`: in a basis
+  in which `ω` has matrix `-J`, for small `ε > 0`, the linearized evolutions of `εF` and of its
+  reflection `ε(-F)` have opposite indices.
 
 ## References
 
@@ -296,6 +306,37 @@ theorem eventually_conleyZehnderIndex_eq_card_sub_morseIndex
     Module.finrank_eq_card_basis b, Fintype.card_sum]
   push_cast
   ring
+
+/-- **The reflected Hamiltonian has the opposite index at a constant orbit.** Let `b` be a basis in
+which `ω` has matrix `-J` and `p` a nondegenerate critical point of a `C²` function `F`. The
+reflected Hamiltonian `t ↦ -H_{-t}` of the autonomous `H = εF` is `ε(-F)`. For every small `ε > 0`,
+the paths of matrices in `b` of the linearized evolutions of `ε(-F)` and of `εF` at `p` have
+opposite Conley–Zehnder indices: `ind_p(F) - n` and `n - ind_p(F)`, since the Morse indices of `F`
+and `-F` at `p` add up to `2n`. -/
+theorem eventually_conleyZehnderIndex_neg_eq_neg_conleyZehnderIndex
+    (hb : LinearMap.BilinForm.toMatrix b ω.toBilinForm = -J n ℝ) (hF : ContDiff ℝ 2 F)
+    (hp : IsNondegenerateCriticalPoint F p) :
+    ∀ᶠ ε in 𝓝[>] 0, ∀ {K K' : ℝ≥0}
+      (hX : LipschitzWith K (ω.timeDependentHamiltonianSuspension fun _ y ↦ ε * F y))
+      (hX' : LipschitzWith K' (ω.timeDependentHamiltonianSuspension fun _ y ↦ ε * (-F) y))
+      {A B A' B' : GLSymplectic n ℝ} (γ : Path A B) (γ' : Path A' B'),
+      (∀ t : I, ((γ t : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ) =
+        LinearMap.toMatrix b b
+          (fderiv ℝ (ω.timeDependentHamiltonianFlow (fun _ y ↦ ε * F y) hX 0 t) p)) →
+      (∀ t : I, ((γ' t : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ) =
+        LinearMap.toMatrix b b
+          (fderiv ℝ (ω.timeDependentHamiltonianFlow (fun _ y ↦ ε * (-F) y) hX' 0 t) p)) →
+      GLSymplectic.conleyZehnderIndex γ' = -GLSymplectic.conleyZehnderIndex γ := by
+  filter_upwards [ω.eventually_conleyZehnderIndex_eq_card_sub_morseIndex b hb hF hp,
+    ω.eventually_conleyZehnderIndex_eq_card_sub_morseIndex (F := -F) b hb hF.neg hp.neg]
+    with ε hε hε' K K' hX hX' A B A' B' γ γ' hγ hγ'
+  -- The Morse indices of `F` and `-F` at `p` add up to `dim V = 2n`.
+  have hsum : (morseIndex (-F) p : ℝ) + morseIndex F p = Fintype.card n + Fintype.card n := by
+    have h := hp.morseIndex_neg_add_morseIndex_eq_finrank
+    rw [Module.finrank_eq_card_basis b, Fintype.card_sum] at h
+    exact_mod_cast h
+  rw [hε hX γ hγ, hε' hX' γ' hγ']
+  linear_combination -hsum
 
 /-- **The Conley–Zehnder index in the opposite orientation.** In a basis `b` in which `ω` has
 matrix `J`, as for `TauCeti.stdSymplecticBasis`, the path of the linearized evolutions of `εF` at a

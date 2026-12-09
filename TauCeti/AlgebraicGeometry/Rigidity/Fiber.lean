@@ -17,7 +17,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Separated
 /-!
 # Fibrewise rigidity along a section
 
-For a pointed morphism from a universally closed, quasi-separated and open family with
+For a pointed morphism from a universally closed and open family with
 geometrically reduced and geometrically connected fibres to a separated family, the locus of
 agreement with the constant map on the residue fibre is open and closed. Over a reduced source,
 agreement on one fibre in each connected component then implies equality of morphisms.
@@ -43,10 +43,9 @@ namespace CategoryTheory.Over
 universe u
 
 variable {S : Scheme.{u}} {X Y : Over S}
+variable [UniversallyClosed X.hom] [GeometricallyReduced X.hom] [GeometricallyConnected X.hom]
 
 private theorem fiber_comp_eq_comp_section_of_range_subset
-    [UniversallyClosed X.hom] [QuasiSeparated X.hom]
-    [GeometricallyReduced X.hom] [GeometricallyConnected X.hom]
     (f : X ⟶ Y) (a : 𝟙_ (Over S) ⟶ X) (e : 𝟙_ (Over S) ⟶ Y) (ha : a ≫ f = e)
     (s : S) {V : Y.left.Opens} (hV : IsAffineOpen V)
     (h : Set.range (X.hom.fiberι s ≫ f.left) ⊆ V) :
@@ -61,15 +60,13 @@ private theorem fiber_comp_eq_comp_section_of_range_subset
   let ov : (X.hom.fiber s).Over (Spec (.of (S.residueField s))) := ⟨p⟩
   have hp : UniversallyClosed p :=
     inferInstanceAs (UniversallyClosed (pullback.snd X.hom (S.fromSpecResidueField s)))
-  have hqs : QuasiSeparated p :=
-    inferInstanceAs (QuasiSeparated (pullback.snd X.hom (S.fromSpecResidueField s)))
   have hred : GeometricallyReduced p := inferInstanceAs
     (GeometricallyReduced (X.hom.fiberToSpecResidueField s))
   have hconn : GeometricallyConnected p := inferInstanceAs
     (GeometricallyConnected (X.hom.fiberToSpecResidueField s))
   have : IsIso p.appTop := (ConcreteCategory.isIso_iff_bijective _).mpr
     (@Scheme.appTop_bijective_of_geometricallyReduced_of_geometricallyConnected
-      (X.hom.fiber s) (S.residueField s) _ ov hp hqs hred hconn)
+      (X.hom.fiber s) (S.residueField s) _ ov hp hred hconn)
   have hΓ : p.appTop ≫ j.appTop = 𝟙 _ := by
     rw [← Scheme.Hom.comp_appTop, X.hom.fiberPointOfSection_fiberToSpecResidueField,
       Scheme.Hom.id_appTop]
@@ -86,12 +83,11 @@ private theorem fiber_comp_eq_comp_section_of_range_subset
     _ = X.hom.fiberι s ≫ X.hom ≫ e.left := by
       rw [← Category.assoc, ← X.hom.fiber_fac s, Category.assoc]
 
-/-- For a pointed map from a universally closed, quasi-separated and open family with geometrically
-reduced and geometrically connected fibres to a separated family, the locus where the map on the
-residue fibre factors through the target section is clopen. -/
+/-- For a pointed map from a universally closed and open family with geometrically reduced and
+geometrically connected fibres to a separated family, the locus where the map on the residue fibre
+factors through the target section is clopen. -/
 theorem isClopen_setOf_fiber_eq_section
-    [UniversallyClosed X.hom] [QuasiSeparated X.hom]
-    [GeometricallyReduced X.hom] [GeometricallyConnected X.hom] [IsSeparated Y.hom]
+    [IsSeparated Y.hom]
     (hopen : IsOpenMap X.hom) (f : X ⟶ Y) (a : 𝟙_ (Over S) ⟶ X) (e : 𝟙_ (Over S) ⟶ Y)
     (ha : a ≫ f = e) :
     IsClopen {s : S | X.hom.fiberι s ≫ f.left = X.hom.fiberι s ≫ X.hom ≫ e.left} := by
@@ -142,8 +138,6 @@ theorem isClopen_setOf_fiber_eq_section
 /-- If the source is reduced and a pointed morphism is constant on one residue fibre in each
 connected component of the base, it is the composite through the target section. -/
 theorem eq_comp_section_of_fiber_eq_on_connectedComponents
-    [UniversallyClosed X.hom] [QuasiSeparated X.hom]
-    [GeometricallyReduced X.hom] [GeometricallyConnected X.hom]
     [IsReduced X.left] [IsSeparated Y.hom]
     (hopen : IsOpenMap X.hom) (f : X ⟶ Y) (a : 𝟙_ (Over S) ⟶ X) (e : 𝟙_ (Over S) ⟶ Y)
     (ha : a ≫ f = e)

@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal
 public import TauCeti.Geometry.Manifold.Instances.Unitary
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Metric
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Associated
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Equivariant
 import TauCeti.Geometry.Manifold.VectorBundle.GramSchmidt
@@ -462,11 +463,8 @@ theorem ContMDiffWithinAt.frame_symm_apply
     ContMDiffWithinAt IM 𝓘(ℝ, V) n (fun x ↦ (p x).snd.frame.symm (w x)) s x₀ := by
   let b_mod := stdOrthonormalBasis ℝ V
   have hsum_eq (x : M) :
-      (p x).snd.frame.symm (w x) = ∑ i, ⟪(p x).snd.frame (b_mod i), w x⟫_ℝ • b_mod i := by
-    conv_lhs => rw [← b_mod.sum_repr' ((p x).snd.frame.symm (w x))]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [← (p x).snd.frame.inner_map_map (b_mod i) ((p x).snd.frame.symm (w x)),
-      LinearIsometryEquiv.apply_symm_apply]
+      (p x).snd.frame.symm (w x) = ∑ i, ⟪(p x).snd.frame (b_mod i), w x⟫_ℝ • b_mod i :=
+    (p x).snd.frame.symm_apply_eq_sum_inner b_mod (w x)
   exact (ContMDiffWithinAt.sum (t := Finset.univ) fun i _ ↦
     ((OrthonormalFrameBundle.contMDiffWithinAt_totalSpace_iff.1 hp (b_mod i)).inner_bundle
       hw).smul (contMDiffWithinAt_const (c := b_mod i))).congr (fun x _ ↦ hsum_eq x) (hsum_eq x₀)
@@ -665,7 +663,7 @@ theorem contMDiff_fiberwiseMap_map {Φ : ∀ b, E b ≃ₗᵢ[ℝ] E' b}
     (hΦ : ContMDiff (IB.prod 𝓘(ℝ, F)) (IB.prod 𝓘(ℝ, F')) n
       (fun x : TotalSpace F E ↦ (⟨x.proj, Φ x.proj x.snd⟩ : TotalSpace F' E'))) :
     ContMDiff (IB.prod (Unitary.model (V →L[ℝ] V))) (IB.prod (Unitary.model (V →L[ℝ] V))) n
-      (ManifoldTotalSpace.fiberwiseMap (F := unitary (V →L[ℝ] V))
+      (ManifoldTotalSpace.fiberwiseMap (F := unitary (V →L[ℝ] V)) (F' := unitary (V →L[ℝ] V))
         (fun b ↦ Fiber.map (F := F) (F' := F') (V := V) Φ (b := b))) := by
   let f₀ : ManifoldTotalSpace (unitary (V →L[ℝ] V)) (Fiber ℝ F E V) →
       TotalSpace (unitary (V →L[ℝ] V)) (Fiber ℝ F E V) :=
@@ -696,7 +694,7 @@ of fibrewise linear isometric equivalences `Φ : ∀ b, E b ≃ₗᵢ[ℝ] E' b`
 frame bundles is `C^n` if and only if `Φ` is `C^n` on vector-bundle total spaces. -/
 theorem contMDiff_fiberwiseMap_map_iff {Φ : ∀ b, E b ≃ₗᵢ[ℝ] E' b} :
     ContMDiff (IB.prod (Unitary.model (V →L[ℝ] V))) (IB.prod (Unitary.model (V →L[ℝ] V))) n
-        (ManifoldTotalSpace.fiberwiseMap (F := unitary (V →L[ℝ] V))
+        (ManifoldTotalSpace.fiberwiseMap (F := unitary (V →L[ℝ] V)) (F' := unitary (V →L[ℝ] V))
           (fun b ↦ Fiber.map (F := F) (F' := F') (V := V) Φ (b := b))) ↔
       ContMDiff (IB.prod 𝓘(ℝ, F)) (IB.prod 𝓘(ℝ, F')) n
         (fun x : TotalSpace F E ↦ (⟨x.proj, Φ x.proj x.snd⟩ : TotalSpace F' E')) := by

@@ -800,7 +800,7 @@ theorem isInvariant_tetrahedralGroup {ζ : R} (hζ : ζ ^ 2 + ζ + 1 = 0) (h3 : 
   have hnzd : (3 * (X - 24) : R[X]) ∈ nonZeroDivisors R[X] := by
     rw [← map_ofNat C 3, ← map_ofNat C 24]
     exact mul_mem (h3.map C).mem_nonZeroDivisors (monic_X_sub_C _).mem_nonZeroDivisors
-  exact pb.exists_algebraMap_eq_of_algebraMap_eq_smul hnzd hc
+  exact (pb.smul_mem_range_algebraMap_iff hnzd).mp ⟨c, hc⟩
 
 end tetrahedral
 

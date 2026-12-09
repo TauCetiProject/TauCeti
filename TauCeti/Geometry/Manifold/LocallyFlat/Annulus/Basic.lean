@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.LocallyFlat.Basic
 import Mathlib.Analysis.SpecialFunctions.Exp
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Normed.Module.Ball.Radial.Equiv
+import TauCeti.Analysis.Normed.MulAction
 
 /-!
 # The annulus conjecture
@@ -276,8 +277,8 @@ private theorem le_radius (hrR : r ≤ R) (t : I) : r ≤ R - t * (R - r) := by
 /-- The image of `(u, t)` lies on the moving sphere at time `t`. -/
 private theorem norm_roundAnnulusMap_sub (hr : 0 < r) (hrR : r ≤ R) (p : sphere (0 : E) 1 × I) :
     ‖roundAnnulusMap c c' r R p - (c' + (p.2 : ℝ) • (c - c'))‖ = R - p.2 * (R - r) := by
-  rw [roundAnnulusMap, add_sub_cancel_left, norm_smul, norm_eq_of_mem_sphere p.1, mul_one,
-    Real.norm_of_nonneg (hr.le.trans (le_radius hrR p.2))]
+  rw [roundAnnulusMap, add_sub_cancel_left,
+    norm_smul_of_mem_sphere (hr.le.trans (le_radius hrR p.2)) p.1]
 
 /-- The interpolation sweeps out exactly the closed region between the two spheres. -/
 private theorem range_roundAnnulusMap (hr : 0 < r) (hcR : dist c c' + r < R) :

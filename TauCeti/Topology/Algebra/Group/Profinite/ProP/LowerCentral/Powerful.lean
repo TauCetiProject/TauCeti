@@ -54,6 +54,9 @@ Then `z = 1` in a torsion-free group.
 * `TauCeti.IsPowerful.gradedPow_add_zero`,
   `TauCeti.IsPowerful.gradedPow_gradedBracket_zero_zero`: in a powerful group `π` is additive in
   degree zero and `π [x, y] = [π x, y]` for degree-zero classes, for every prime `p`.
+* `TauCeti.IsPowerful.gradedPowIter_add`: in a powerful group `π^j` is additive.
+* `TauCeti.IsPowerful.gradedMk_list_prod_pow`: in a powerful group the class in `gr_j(G)` of a
+  product of `p ^ j`-th powers is `π^j` of the class of the product in `gr_0(G)`.
 * `TauCeti.IsPowerful.gradedPow_surjective`, `TauCeti.IsPowerful.gradedPowIter_surjective`: `π`
   maps `gr_k(G)` onto `gr_{k+1}(G)`, and `π^k` maps `gr_0(G)` onto `gr_k(G)`.
 * `TauCeti.IsPowerful.pLowerCentralSeries_eq_closedPowerSubgroup`: `λ_k = G^{p^k}`.
@@ -108,6 +111,41 @@ theorem IsPowerful.gradedPow_add_zero (hp : p.Prime) (hG : IsPowerful p G)
   rcases hp.eq_two_or_odd' with rfl | hodd
   · rw [gradedPow_add_zero_of_two rfl, hG.gradedBracket_zero_zero_eq_zero_of_two, add_zero]
   · exact gradedPow_add_zero_of_odd hodd x y
+
+/-- **In a powerful group the iterated `p`-power operator `π^j : gr_0(G) → gr_j(G)` is
+additive**, for a prime `p`. -/
+theorem IsPowerful.gradedPowIter_add (hp : p.Prime) (hG : IsPowerful p G) (j : ℕ)
+    (x y : gradedPiece p G 0) :
+    gradedPowIter p G j (x + y) = gradedPowIter p G j x + gradedPowIter p G j y := by
+  induction j with
+  | zero => simp only [gradedPowIter_zero]
+  | succ j ih =>
+    rw [gradedPowIter_succ, gradedPowIter_succ, gradedPowIter_succ, ih]
+    -- `π` is additive in degree zero for a powerful group, and above degree zero in general.
+    cases j with
+    | zero => exact hG.gradedPow_add_zero hp _ _
+    | succ j => exact gradedPow_add_of_one_le (Nat.le_add_left 1 j) _ _
+
+/-- **The class of a product of `p ^ j`-th powers in a powerful group**, for a prime `p`: the class
+in `gr_j(G)` of `g₁ ^ p ^ j ⋯ g_m ^ p ^ j` is `π^j` of the class in `gr_0(G)` of `g₁ ⋯ g_m`. -/
+theorem IsPowerful.gradedMk_list_prod_pow (hp : p.Prime) (hG : IsPowerful p G) (j : ℕ)
+    (l : List G) (hmem : (l.map (· ^ p ^ j)).prod ∈ pLowerCentralSeries p G j) :
+    gradedMk p G j ⟨_, hmem⟩ = gradedPowIter p G j (gradedMkZero p G l.prod) := by
+  have hpow (g : G) : g ^ p ^ j ∈ pLowerCentralSeries p G j := by
+    simpa using pow_pow_mem_pLowerCentralSeries (mem_pLowerCentralSeries_zero p g) j
+  induction l with
+  | nil =>
+    rw [show (⟨_, hmem⟩ : pLowerCentralSeries p G j) = 1 from Subtype.ext (by simp),
+      gradedMk_one, List.prod_nil, gradedMkZero_one, gradedPowIter_zero_right]
+  | cons g l ih =>
+    have htail : (l.map (· ^ p ^ j)).prod ∈ pLowerCentralSeries p G j :=
+      list_prod_mem fun y hy ↦ by
+        obtain ⟨y, -, rfl⟩ := List.mem_map.mp hy
+        exact hpow y
+    rw [show (⟨_, hmem⟩ : pLowerCentralSeries p G j) =
+        ⟨g ^ p ^ j, hpow g⟩ * ⟨(l.map (· ^ p ^ j)).prod, htail⟩ from Subtype.ext (by simp),
+      gradedMk_mul, ih htail, List.prod_cons, gradedMkZero_mul,
+      hG.gradedPowIter_add hp, gradedPowIter_gradedMkZero j g]
 
 /-- **In a powerful group `π` commutes with the bracket of two degree-zero classes**, for a prime
 `p`: `π [x, y] = [π x, y]` in `gr_2(G)`. -/
