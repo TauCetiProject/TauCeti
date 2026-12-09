@@ -154,7 +154,7 @@ private theorem boundaryFacet_sweep_side (σ : OrientedCell h (k + 1)) (n : N)
   exact σ.side_contract τ n hn hnτ hvτ _ hdir (σ.contract_boundaryFacet hF hne hd hl hv hpos)
 
 /-- Reversing the sweep of a signed boundary facet gives a signed facet of the swept cell. -/
-theorem sweep_reverse_mem_boundaryFacets_sweep (σ : OrientedCell h (k + 1)) (n : N)
+theorem reverse_sweep_mem_boundaryFacets_sweep (σ : OrientedCell h (k + 1)) (n : N)
     (hn : i n ∉ (affineSpan ℝ σ.carrier).direction) {τ : OrientedCell h (k + 2)}
     (hτ : τ ∈ σ.boundaryFacets) :
     (τ.sweep n (σ.notMem_direction_of_mem_boundaryFacets hτ hn)).reverse ∈
@@ -195,7 +195,7 @@ theorem coe_boundaryFacetsSweepEquiv_inr (σ : OrientedCell h (k + 1)) (n : N)
     (σ.boundaryFacetsSweepEquiv n hn (.inr τ)).val =
       (τ.val.sweep n (σ.notMem_direction_of_mem_boundaryFacets τ.property hn)).reverse := by
   let υ : (σ.sweep n hn).boundaryFacets :=
-    ⟨_, σ.sweep_reverse_mem_boundaryFacets_sweep n hn τ.property⟩
+    ⟨_, σ.reverse_sweep_mem_boundaryFacets_sweep n hn τ.property⟩
   suffices he : σ.boundaryFacetsSweepEquiv n hn (.inr τ) = υ from congrArg Subtype.val he
   apply (σ.sweep n hn).boundaryFacetsEquiv.injective
   apply Subtype.ext
@@ -217,7 +217,7 @@ theorem mem_boundaryFacets_sweep_iff (σ : OrientedCell h (k + 1)) (n : N)
         (σ.coe_boundaryFacetsSweepEquiv_inr n hn τ)⟩
   · rintro (rfl | ⟨τ, hτ, rfl⟩)
     · exact σ.reverse_mem_boundaryFacets_sweep n hn
-    · exact σ.sweep_reverse_mem_boundaryFacets_sweep n hn hτ
+    · exact σ.reverse_sweep_mem_boundaryFacets_sweep n hn hτ
 
 variable {R E : Type*} [Ring R] [AddCommGroup E] [Module R E]
 
