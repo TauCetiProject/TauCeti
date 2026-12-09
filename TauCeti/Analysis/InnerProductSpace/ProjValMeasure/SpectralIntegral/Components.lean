@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
+public import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 
 /-!
 # Maximal real and imaginary spectral components
@@ -29,14 +30,6 @@ namespace TauCeti.ProjValMeasure
 variable {X H : Type*} [MeasurableSpace X]
   [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
-private theorem measurable_ofReal_re_comp {f : X → ℂ} (hf : Measurable f) :
-    Measurable (fun t => ((f t).re : ℂ)) :=
-  Complex.continuous_ofReal.measurable.comp (Complex.continuous_re.measurable.comp hf)
-
-private theorem measurable_ofReal_im_comp {f : X → ℂ} (hf : Measurable f) :
-    Measurable (fun t => ((f t).im : ℂ)) :=
-  Complex.continuous_ofReal.measurable.comp (Complex.continuous_im.measurable.comp hf)
-
 omit [MeasurableSpace X] in
 private theorem ofReal_re_add_I_smul_ofReal_im (f : X → ℂ) :
     (fun t => ((f t).re : ℂ)) + Complex.I • (fun t => ((f t).im : ℂ)) = f := by
@@ -48,30 +41,32 @@ private theorem ofReal_re_add_I_smul_ofReal_im (f : X → ℂ) :
 theorem mem_spectralIntegral_re_domain (P : ProjValMeasure X H) {f : X → ℂ}
     (hf : Measurable f) (x : H) (hx : x ∈ (P.spectralIntegral f hf).domain) :
     x ∈ (P.spectralIntegral (fun t => ((f t).re : ℂ))
-      (Complex.continuous_ofReal.measurable.comp
-          (Complex.continuous_re.measurable.comp hf))).domain := by
-  apply (P.mem_spectralIntegral_domain_iff_memLp (measurable_ofReal_re_comp hf) x).2
-  exact ((P.mem_spectralIntegral_domain_iff_memLp hf x).1 hx).re.ofReal
+      ((Complex.measurable_re.comp hf).complex_ofReal)).domain := by
+  apply (P.mem_spectralIntegral_domain_iff_memLp
+    ((Complex.measurable_re.comp hf).complex_ofReal) x).2
+  -- The named RCLike/Complex equations identify the same original component.
+  simpa only [RCLike.re_to_complex, RCLike.ofReal_eq_complex_ofReal] using
+    ((P.mem_spectralIntegral_domain_iff_memLp hf x).1 hx).re.ofReal
 
 /-- Original-domain admission to the imaginary spectral component. -/
 theorem mem_spectralIntegral_im_domain (P : ProjValMeasure X H) {f : X → ℂ}
     (hf : Measurable f) (x : H) (hx : x ∈ (P.spectralIntegral f hf).domain) :
     x ∈ (P.spectralIntegral (fun t => ((f t).im : ℂ))
-      (Complex.continuous_ofReal.measurable.comp
-          (Complex.continuous_im.measurable.comp hf))).domain := by
-  apply (P.mem_spectralIntegral_domain_iff_memLp (measurable_ofReal_im_comp hf) x).2
-  exact ((P.mem_spectralIntegral_domain_iff_memLp hf x).1 hx).im.ofReal
+      ((Complex.measurable_im.comp hf).complex_ofReal)).domain := by
+  apply (P.mem_spectralIntegral_domain_iff_memLp
+    ((Complex.measurable_im.comp hf).complex_ofReal) x).2
+  -- The named RCLike/Complex equations identify the same original component.
+  simpa only [RCLike.im_to_complex, RCLike.ofReal_eq_complex_ofReal] using
+    ((P.mem_spectralIntegral_domain_iff_memLp hf x).1 hx).im.ofReal
 
 /-- The original maximal domain equals the intersection of the two component domains. -/
 theorem spectralIntegral_domain_re_inf_im (P : ProjValMeasure X H) {f : X → ℂ}
     (hf : Measurable f) :
     (P.spectralIntegral f hf).domain =
       (P.spectralIntegral (fun t => ((f t).re : ℂ))
-        (Complex.continuous_ofReal.measurable.comp
-          (Complex.continuous_re.measurable.comp hf))).domain ⊓
+        ((Complex.measurable_re.comp hf).complex_ofReal)).domain ⊓
       (P.spectralIntegral (fun t => ((f t).im : ℂ))
-        (Complex.continuous_ofReal.measurable.comp
-          (Complex.continuous_im.measurable.comp hf))).domain := by
+        ((Complex.measurable_im.comp hf).complex_ofReal)).domain := by
   ext x
   simp only [Submodule.mem_inf]
   constructor
@@ -81,25 +76,26 @@ theorem spectralIntegral_domain_re_inf_im (P : ProjValMeasure X H) {f : X → �
   · intro hx
     apply (P.mem_spectralIntegral_domain_iff_memLp hf x).2
     have hrlp := (P.mem_spectralIntegral_domain_iff_memLp
-      (measurable_ofReal_re_comp hf) x).1 hx.1
+      ((Complex.measurable_re.comp hf).complex_ofReal) x).1 hx.1
     have hslp := (P.mem_spectralIntegral_domain_iff_memLp
-      (measurable_ofReal_im_comp hf) x).1 hx.2
-    exact memLp_re_im_iff.mp ⟨hrlp.re, hslp.re⟩
+      ((Complex.measurable_im.comp hf).complex_ofReal) x).1 hx.2
+    apply memLp_re_im_iff.mp
+    constructor
+    · simpa only [RCLike.re_to_complex, Complex.ofReal_re] using hrlp.re
+    · simpa only [RCLike.re_to_complex, RCLike.im_to_complex, Complex.ofReal_re] using hslp.re
 
 /-- Reconstruct the entire original partial map on the natural component sum domain. -/
 theorem spectralIntegral_eq_re_add_I_smul_im (P : ProjValMeasure X H) {f : X → ℂ}
     (hf : Measurable f) :
     P.spectralIntegral f hf =
       P.spectralIntegral (fun t => ((f t).re : ℂ))
-        (Complex.continuous_ofReal.measurable.comp
-          (Complex.continuous_re.measurable.comp hf)) +
+        ((Complex.measurable_re.comp hf).complex_ofReal) +
       Complex.I • P.spectralIntegral (fun t => ((f t).im : ℂ))
-        (Complex.continuous_ofReal.measurable.comp
-          (Complex.continuous_im.measurable.comp hf)) := by
+        ((Complex.measurable_im.comp hf).complex_ofReal) := by
   let r : X → ℂ := fun t => ((f t).re : ℂ)
   let s : X → ℂ := fun t => ((f t).im : ℂ)
-  have hr : Measurable r := measurable_ofReal_re_comp hf
-  have hs : Measurable s := measurable_ofReal_im_comp hf
+  have hr : Measurable r := (Complex.measurable_re.comp hf).complex_ofReal
+  have hs : Measurable s := (Complex.measurable_im.comp hf).complex_ofReal
   have heq : P.spectralIntegral (r + Complex.I • s) (hr.add (hs.const_smul Complex.I)) =
       P.spectralIntegral f hf :=
     P.spectralIntegral_congr_ae _ hf
@@ -119,17 +115,15 @@ theorem spectralIntegral_apply_re_add_I_smul_im (P : ProjValMeasure X H) {f : X 
     (hf : Measurable f) (x : (P.spectralIntegral f hf).domain) :
     P.spectralIntegral f hf x =
       P.spectralIntegral (fun t => ((f t).re : ℂ))
-        (Complex.continuous_ofReal.measurable.comp
-          (Complex.continuous_re.measurable.comp hf))
+        ((Complex.measurable_re.comp hf).complex_ofReal)
         ⟨x, P.mem_spectralIntegral_re_domain hf x x.property⟩ +
       Complex.I • P.spectralIntegral (fun t => ((f t).im : ℂ))
-        (Complex.continuous_ofReal.measurable.comp
-          (Complex.continuous_im.measurable.comp hf))
+        ((Complex.measurable_im.comp hf).complex_ofReal)
         ⟨x, P.mem_spectralIntegral_im_domain hf x x.property⟩ := by
   let R := P.spectralIntegral (fun t => ((f t).re : ℂ))
-    (measurable_ofReal_re_comp hf)
+    ((Complex.measurable_re.comp hf).complex_ofReal)
   let S := P.spectralIntegral (fun t => ((f t).im : ℂ))
-    (measurable_ofReal_im_comp hf)
+    ((Complex.measurable_im.comp hf).complex_ofReal)
   have hx : (x : H) ∈ (R + Complex.I • S).domain := by
     rw [LinearPMap.add_domain, LinearPMap.smul_domain]
     exact ⟨P.mem_spectralIntegral_re_domain hf x x.property,
