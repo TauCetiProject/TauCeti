@@ -42,14 +42,14 @@ is at least `3n - 4`. The resulting branch has cost at least `⌈3n/2⌉ - 2`.
 
 ## The upper bound
 
-The tree keeps a candidate for the smallest item and a candidate for the largest item. For each
-pair of items it compares the two items, then the smaller one with the first candidate and the
-larger one with the second candidate (`minMaxStep`), so it makes three comparisons for each pair
-(`scanMinMax`). For odd `n = 2k + 1` the last item is both first candidates, and `k` pairs follow,
-which is `3k` comparisons. For even `n = 2k + 2` one comparison of the first two items gives the
-first candidates, and `k` pairs follow, which is `3k + 1` comparisons. These are the comparisons
-of the route of the roadmap (compare `⌊n/2⌋` disjoint pairs, then scan the smaller items and the
-larger items) in another order.
+The tree keeps a candidate for the smallest item and a candidate for the largest item. For each pair
+of items it compares the two items, then the smaller one with the first candidate and the larger one
+with the second candidate (`minMaxStep`), so it makes three comparisons for each pair
+(`scanMinMax`). For odd `n = 2k + 1` the last item is the start value of both candidates, and `k`
+pairs follow, which is `3k` comparisons. For even `n = 2k + 2` one comparison of the first two items
+gives the first candidates, and `k` pairs follow, which is `3k + 1` comparisons. These are the
+comparisons of the route of the roadmap (compare `⌊n/2⌋` disjoint pairs, then scan the smaller items
+and the larger items) in another order.
 
 ## References
 
@@ -546,7 +546,7 @@ theorem depth_scanMinMax (a b : Fin n) (ps : List (Fin n × Fin n)) :
   induction ps generalizing a b with
   | nil => simp
   | cons p ps ih =>
-    simp only [scanMinMax_cons, minMaxStep, bind_node, bind_leaf, depth_node, ih, max_self,
+    rw [scanMinMax_cons, depth_bind _ _ fun q : Fin n × Fin n => ih q.1 q.2, depth_minMaxStep,
       List.length_cons]
     omega
 
