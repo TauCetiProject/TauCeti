@@ -29,7 +29,7 @@ tower of `HF⁺(-Y)` with the non-torsion part of `HF⁻(Y)`, `ε`-class by `ε`
 homology sphere case, when `HF⁻(c)` has rank one, the bottoms of the two towers therefore add up to
 `4` (`TauCeti.HeegaardRegionSystem.IsMaslovGrading.epsilonTowerBottom_swap_of_finrank_eq_one`). In
 the conventions of Ozsváth and Szabó the correction term is `d = epsilonTowerBottom - 2`
-(`TauCeti.LowDimTopology.Heegaard.Flavor.Tower`), so this is the orientation law
+(`TauCeti.LowDimTopology.Heegaard.Flavor.EpsilonTower`), so this is the orientation law
 `d(-Y, s) = -d(Y, s)` (Ozsváth–Szabó, *Absolutely graded Floer homologies*, Proposition 4.2),
 for the gradings of `Y` and `-Y` related by negation.
 
@@ -62,8 +62,6 @@ related by negation, not their absolute normalizations.
 
 ## Main results
 
-* `TauCeti.HeegaardRegionSystem.swapPlusMinusPairing_X_pow_smul`: `U ^ k` is self-adjoint for the
-  pairing.
 * `TauCeti.HeegaardRegionSystem.swapPlusMinusPairing_plusEpsilonProjection`: the projections onto
   the summands of corresponding `ε`-classes are adjoint.
 * `TauCeti.HeegaardRegionSystem.IsMaslovGrading.mem_epsilonTowerDegrees_swap_iff`: the tower degrees
@@ -101,20 +99,6 @@ variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
 
 section Adjoint
 
-/-- **`U ^ k` is self-adjoint for the pairing**: `⟨U ^ k v, b⟩ = ⟨v, U ^ k b⟩`. -/
-theorem swapPlusMinusPairing_X_pow_smul {R : Type*} [CommRing R] (k : ℕ)
-    (v : (H.swap.Generator →₀ R[T;T⁻¹]) ⧸ H.swap.minusLattice R) (b : H.Generator →₀ R[X]) :
-    H.swapPlusMinusPairing R ((X : R[X]) ^ k • v) b =
-      H.swapPlusMinusPairing R v ((X : R[X]) ^ k • b) := by
-  induction k generalizing b with
-  | zero => simp only [pow_zero, one_smul]
-  | succ k ih =>
-    calc H.swapPlusMinusPairing R ((X : R[X]) ^ (k + 1) • v) b
-        = H.swapPlusMinusPairing R ((X : R[X]) ^ k • v) ((X : R[X]) • b) := by
-          rw [pow_succ', mul_smul, swapPlusMinusPairing_X_smul]
-      _ = H.swapPlusMinusPairing R v ((X : R[X]) ^ (k + 1) • b) := by
-          rw [ih, pow_succ, mul_smul]
-
 variable [DecidableEq H.EpsilonClass] [DecidableEq H.swap.EpsilonClass]
 
 /-- **The projections onto corresponding summands are adjoint.** Projecting a chain of `CF⁺(-Y)`
@@ -135,6 +119,17 @@ theorem swapPlusMinusPairing_plusEpsilonProjection (c : H.EpsilonClass)
     rw [← swapEpsilonClassEquiv_epsilonClass, Equiv.apply_eq_iff_eq]
   by_cases hc : H.epsilonClass x = c <;> simp [hc, hx]
 
+/-- Moving `U ^ k` and the projection onto the summand of `c'` across the pairing:
+`⟨U ^ k P' v, b⟩ = ⟨v, U ^ k P b⟩`, where `P'` and `P` project onto the summands of `c'` and `c`. -/
+private theorem swapPlusMinusPairing_X_pow_smul_plusEpsilonProjection (c : H.EpsilonClass) (k : ℕ)
+    (v : (H.swap.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.swap.minusLattice (ZMod 2))
+    (b : H.Generator →₀ (ZMod 2)[X]) :
+    H.swapPlusMinusPairing (ZMod 2)
+        ((X : (ZMod 2)[X]) ^ k • H.swap.plusEpsilonProjection (H.swapEpsilonClassEquiv c) v) b =
+      H.swapPlusMinusPairing (ZMod 2) v
+        ((X : (ZMod 2)[X]) ^ k • H.epsilonProjection (ZMod 2)[X] (ZMod 2)[X] c b) := by
+  rw [swapPlusMinusPairing_X_pow_smul, swapPlusMinusPairing_plusEpsilonProjection, map_smul]
+
 end Adjoint
 
 /-! ### Boundaries in duality -/
@@ -144,47 +139,43 @@ section Boundary
 variable [Fintype Point] [DecidableEq Region] [Fintype Region] [Fintype Basepoint]
   {χ : Region → ℤ} {gr : H.Generator → ℚ}
 
-/-- A chain of `CF⁺(-Y)` of degree `q`, for the negated grading, which pairs to zero with every
-cycle of `CF⁻(Y)` of degree `2 - q` is a boundary. -/
-private theorem mem_range_plusDifferential_swap_of_forall (h : H.IsMaslovGrading χ gr) {q : ℚ}
-    {v : (H.swap.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.swap.minusLattice (ZMod 2)}
-    (hv : v ∈ (H.swap.plusGrading (ZMod 2) fun x' => -gr (H.swapGeneratorEquiv.symm x')).piece q)
-    (hvw : ∀ w ∈ H.minusGradedPiece (ZMod 2) gr (2 - q), H.minusDifferential χ w = 0 →
-      H.swapPlusMinusPairing (ZMod 2) v w = 0) :
-    v ∈ LinearMap.range (H.swap.plusDifferential χ) := by
-  obtain ⟨u, -, hu⟩ := InternalGrading.mem_map_piece_of_forall_pairing_eq_zero_left (c := 2)
-    (G' := H.minusGrading (ZMod 2) gr) (d := (H.swap.plusDifferential χ).restrictScalars (ZMod 2))
-    (d' := (H.minusDifferential χ).restrictScalars (ZMod 2))
-    (fun _ _ hv hw => eq_zero_of_forall_swapPlusMinusPairing_eq_zero_left hv fun w hw' =>
-      hw w (by rwa [minusGrading_piece]))
-    (fun _ _ hw hv => eq_zero_of_forall_swapPlusMinusPairing_eq_zero_right
-      (by rwa [minusGrading_piece] at hw) hv)
-    (fun _ => by rw [minusGrading_piece]; infer_instance)
-    ((isMaslovGrading_swap_iff.mpr h).isHomogeneous_plusDifferential.restrictScalars (ZMod 2))
-    (h.isHomogeneous_minusDifferential_minusGrading.restrictScalars (ZMod 2))
-    (swapPlusMinusPairing_plusDifferential χ) hv
-    (fun w hw hw0 => hvw w (by rwa [minusGrading_piece] at hw) hw0)
-  exact ⟨u, hu⟩
-
-/-- A chain of `CF⁻(Y)` of degree `2 - q` which pairs to zero with every cycle of `CF⁺(-Y)` of
-degree `q`, for the negated grading, is a boundary. -/
-private theorem mem_range_minusDifferential_of_forall (h : H.IsMaslovGrading χ gr) {q : ℚ}
-    {w : H.Generator →₀ (ZMod 2)[X]} (hw : w ∈ H.minusGradedPiece (ZMod 2) gr (2 - q))
-    (hvw : ∀ v ∈ (H.swap.plusGrading (ZMod 2) fun x' => -gr (H.swapGeneratorEquiv.symm x')).piece q,
-      H.swap.plusDifferential χ v = 0 → H.swapPlusMinusPairing (ZMod 2) v w = 0) :
-    w ∈ LinearMap.range (H.minusDifferential χ) := by
-  obtain ⟨u, -, hu⟩ := InternalGrading.mem_map_piece_of_forall_pairing_eq_zero_right (c := 2)
-    (G' := H.minusGrading (ZMod 2) gr) (d := (H.swap.plusDifferential χ).restrictScalars (ZMod 2))
-    (d' := (H.minusDifferential χ).restrictScalars (ZMod 2))
-    (fun _ _ hv hw => eq_zero_of_forall_swapPlusMinusPairing_eq_zero_left hv fun w hw' =>
-      hw w (by rwa [minusGrading_piece]))
-    (fun _ _ hw hv => eq_zero_of_forall_swapPlusMinusPairing_eq_zero_right
-      (by rwa [minusGrading_piece] at hw) hv)
-    (fun _ => by rw [minusGrading_piece]; infer_instance)
-    ((isMaslovGrading_swap_iff.mpr h).isHomogeneous_plusDifferential.restrictScalars (ZMod 2))
-    (h.isHomogeneous_minusDifferential_minusGrading.restrictScalars (ZMod 2))
-    (swapPlusMinusPairing_plusDifferential χ) (p := q) (by rwa [minusGrading_piece]) hvw
-  exact ⟨u, hu⟩
+/-- **Boundaries in duality.** For the negated grading on `-Y`, a chain of `CF⁺(-Y)` of degree `q`
+which pairs to zero with every cycle of `CF⁻(Y)` of degree `2 - q` is a boundary, and a chain of
+`CF⁻(Y)` of degree `2 - q` which pairs to zero with every cycle of `CF⁺(-Y)` of degree `q` is a
+boundary. -/
+private theorem mem_range_differential_of_forall_swap (h : H.IsMaslovGrading χ gr) (q : ℚ) :
+    (∀ v ∈ (H.swap.plusGrading (ZMod 2) fun x' => -gr (H.swapGeneratorEquiv.symm x')).piece q,
+      (∀ w ∈ H.minusGradedPiece (ZMod 2) gr (2 - q), H.minusDifferential χ w = 0 →
+        H.swapPlusMinusPairing (ZMod 2) v w = 0) →
+      v ∈ LinearMap.range (H.swap.plusDifferential χ)) ∧
+    ∀ w ∈ H.minusGradedPiece (ZMod 2) gr (2 - q),
+      (∀ v ∈ (H.swap.plusGrading (ZMod 2) fun x' => -gr (H.swapGeneratorEquiv.symm x')).piece q,
+        H.swap.plusDifferential χ v = 0 → H.swapPlusMinusPairing (ZMod 2) v w = 0) →
+      w ∈ LinearMap.range (H.minusDifferential χ) := by
+  -- The two complexes, over `ZMod 2`, are in duality for the pairing.
+  have hl : ∀ p,
+      ∀ v ∈ (H.swap.plusGrading (ZMod 2) fun x' => -gr (H.swapGeneratorEquiv.symm x')).piece p,
+        (∀ w ∈ (H.minusGrading (ZMod 2) gr).piece (2 - p),
+          H.swapPlusMinusPairing (ZMod 2) v w = 0) → v = 0 := fun _ _ hv hw =>
+    eq_zero_of_forall_swapPlusMinusPairing_eq_zero_left hv fun w hw' =>
+      hw w (by rwa [minusGrading_piece])
+  have hr : ∀ p, ∀ w ∈ (H.minusGrading (ZMod 2) gr).piece (2 - p),
+      (∀ v ∈ (H.swap.plusGrading (ZMod 2) fun x' => -gr (H.swapGeneratorEquiv.symm x')).piece p,
+        H.swapPlusMinusPairing (ZMod 2) v w = 0) → w = 0 := fun _ _ hw hv =>
+    eq_zero_of_forall_swapPlusMinusPairing_eq_zero_right (by rwa [minusGrading_piece] at hw) hv
+  have hfin : ∀ p, FiniteDimensional (ZMod 2) ((H.minusGrading (ZMod 2) gr).piece p) := fun _ => by
+    rw [minusGrading_piece]; infer_instance
+  have hhom :=
+    (isMaslovGrading_swap_iff.mpr h).isHomogeneous_plusDifferential.restrictScalars (ZMod 2)
+  have hhom' := h.isHomogeneous_minusDifferential_minusGrading.restrictScalars (ZMod 2)
+  have hB := swapPlusMinusPairing_plusDifferential (H := H) χ
+  refine ⟨fun v hv hvw => ?_, fun w hw hvw => ?_⟩
+  · obtain ⟨u, -, hu⟩ := InternalGrading.mem_map_piece_of_forall_pairing_eq_zero_left hl hr hfin
+      hhom hhom' hB hv fun w hw hw0 => hvw w (by rwa [minusGrading_piece] at hw) hw0
+    exact ⟨u, hu⟩
+  · obtain ⟨u, -, hu⟩ := InternalGrading.mem_map_piece_of_forall_pairing_eq_zero_right hl hr hfin
+      hhom hhom' hB (p := q) (by rwa [minusGrading_piece]) hvw
+    exact ⟨u, hu⟩
 
 end Boundary
 
@@ -213,7 +204,7 @@ theorem sub_mem_epsilonNonTorsionDegrees_of_mem_epsilonTowerDegrees_swap
     h'.exists_infinityToPlus_eq_of_mem_plusHomologyGrading_piece hy hyr hyc
   obtain ⟨v, hv, hvy⟩ := h'.mem_plusHomologyGrading_piece_iff.mp hy
   rw [← hvy, LinearMap.homologyπ_eq_zero_iff]
-  refine mem_range_plusDifferential_swap_of_forall h hv fun w hw hw0 => ?_
+  refine (mem_range_differential_of_forall_swap h q).1 v hv fun w hw hw0 => ?_
   -- The class of the projection of `w` onto `c` is killed by a power `U ^ k`.
   let w' : LinearMap.ker (H.minusDifferential χ) :=
     ⟨H.epsilonProjection (ZMod 2)[X] (ZMod 2)[X] c w,
@@ -243,11 +234,17 @@ theorem sub_mem_epsilonNonTorsionDegrees_of_mem_epsilonTowerDegrees_swap
       H.swap.plusDifferential χ e' + (X : (ZMod 2)[X]) ^ k • (z : _) := by
     rw [he', Submodule.coe_sub, Submodule.coe_smul, sub_add_cancel]
   have he2 : (X : (ZMod 2)[X]) ^ k • H.epsilonProjection (ZMod 2)[X] (ZMod 2)[X] c w =
-      H.minusDifferential χ e := he.symm
-  rw [hv', map_add, LinearMap.add_apply, swapPlusMinusPairing_plusDifferential, hw0, map_zero,
-    zero_add, swapPlusMinusPairing_X_pow_smul, ← hzc, swapPlusMinusPairing_plusEpsilonProjection,
-    map_smul, he2, ← swapPlusMinusPairing_plusDifferential, LinearMap.mem_ker.mp z.property,
-    map_zero, LinearMap.zero_apply]
+      H.minusDifferential χ e := by
+    rw [he, Submodule.coe_smul]
+  -- The boundary `∂⁺ e'` pairs to zero with the cycle `w`.
+  have hbd : H.swapPlusMinusPairing (ZMod 2) (H.swap.plusDifferential χ e') w = 0 := by
+    rw [swapPlusMinusPairing_plusDifferential, hw0, map_zero]
+  -- `⟨U ^ k z, w⟩ = ⟨z, U ^ k P w⟩ = ⟨z, ∂⁻ e⟩ = ⟨∂⁺ z, e⟩ = 0`.
+  have hz : H.swapPlusMinusPairing (ZMod 2) ((X : (ZMod 2)[X]) ^ k • (z : _)) w = 0 := by
+    rw [← hzc, swapPlusMinusPairing_X_pow_smul_plusEpsilonProjection, he2,
+      ← swapPlusMinusPairing_plusDifferential, LinearMap.mem_ker.mp z.property, map_zero,
+      LinearMap.zero_apply]
+  rw [hv', map_add, LinearMap.add_apply, hbd, hz, add_zero]
 
 /-- **The duality step towards the tower of `-Y`.** If `U ^ M` does not kill a class of `HF⁻(c)`
 of degree `2 - q`, then it does not kill some class of `HF⁺(c')` of degree `q + 2 M`: otherwise
@@ -285,7 +282,7 @@ private theorem exists_X_pow_smul_ne_zero_swap (h : H.IsMaslovGrading χ gr) {M 
     convert this using 2
     rw [nsmul_eq_mul]
     ring
-  refine mem_range_minusDifferential_of_forall h hMw fun v hv hv0 => ?_
+  refine (mem_range_differential_of_forall_swap h (q + 2 * M)).2 _ hMw fun v hv hv0 => ?_
   -- The projection of `v` onto `c'` is a cycle whose class is killed by `U ^ M`.
   let v' : LinearMap.ker (H.swap.plusDifferential χ) :=
     ⟨H.swap.plusEpsilonProjection (H.swapEpsilonClassEquiv c) v,
@@ -301,9 +298,10 @@ private theorem exists_X_pow_smul_ne_zero_swap (h : H.IsMaslovGrading χ gr) {M 
   rw [← map_smul, LinearMap.homologyπ_eq_zero_iff] at hv'0
   obtain ⟨e, he⟩ := hv'0
   have he2 : (X : (ZMod 2)[X]) ^ M • H.swap.plusEpsilonProjection (H.swapEpsilonClassEquiv c) v =
-      H.swap.plusDifferential χ e := he.symm
-  rw [Submodule.coe_smul, ← swapPlusMinusPairing_X_pow_smul, ← hwc,
-    ← swapPlusMinusPairing_plusEpsilonProjection, map_smul, he2,
+      H.swap.plusDifferential χ e := by
+    rw [he, Submodule.coe_smul]
+  -- `⟨v, U ^ M w⟩ = ⟨U ^ M P' v, w⟩ = ⟨∂⁺ e, w⟩ = ⟨e, ∂⁻ w⟩ = 0`.
+  rw [Submodule.coe_smul, ← hwc, ← swapPlusMinusPairing_X_pow_smul_plusEpsilonProjection, he2,
     swapPlusMinusPairing_plusDifferential, LinearMap.mem_ker.mp w.property, map_zero]
 
 /-- **A non-torsion degree of `Y` gives a tower degree of `-Y`.** If some class of `HF⁻(c)` of
@@ -342,8 +340,9 @@ theorem mem_epsilonTowerDegrees_swap_iff (h : H.IsMaslovGrading χ gr) :
 /-- **Orientation reversal of the correction term.** If `HF⁻(c)` has rank one over `(ZMod 2)[U]`,
 as for a rational homology sphere, the bottom of the tower of the class of `-Y` corresponding to
 `c`, for the negated grading, is `4` minus the bottom of the tower of `c`. Since the correction term
-is `d = epsilonTowerBottom - 2` in the conventions of Ozsváth and Szabó, this says
-`d(-Y, s) = -d(Y, s)`. -/
+is `d = epsilonTowerBottom - 2` in the conventions of Ozsváth and Szabó, this gives
+`d(-Y, s) = -d(Y, s)` once the absolute gradings of `Y` and `-Y` are known to be related by
+negation, which is not proved here: the gradings are relative. -/
 theorem epsilonTowerBottom_swap_of_finrank_eq_one (h : H.IsMaslovGrading χ gr)
     (hc : Module.finrank (ZMod 2)[X] (H.minusHomologySummand hd c) = 1) :
     (isMaslovGrading_swap_iff.mpr h).epsilonTowerBottom
