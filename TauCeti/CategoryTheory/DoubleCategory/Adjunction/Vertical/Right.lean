@@ -372,24 +372,6 @@ theorem verticalEvaluation_repCompIso_inv {a b c : B}
   simpa only [Functor.mapIso_inv, CategoryTheory.inducedFunctor_map, Iso.trans_inv,
     Iso.op_inv, Iso.op_hom, Iso.symm_hom, Iso.symm_inv, eqToIso.inv, Category.assoc] using h
 
-private theorem verticalGlobular_cell_eq_of_verticalEvaluation_eq {a b : B}
-    {l r : @Quiver.Path B (adjunctionQuiver B) a b}
-    (β : (⟨l⟩ : (rightAdjointDoubleCategory B).VerticalGlobular a b) ⟶ ⟨r⟩)
-    {f₂ g₂ : (⟨a⟩ : Adj B) ⟶ ⟨b⟩}
-    (hf : l.evalAdjunction = f₂) (hg : r.evalAdjunction = g₂)
-    (φ : Opposite.op f₂ ⟶ Opposite.op g₂)
-    (h : (verticalEvaluation B a b).map β =
-      eqToHom (congrArg Opposite.op hf) ≫ φ ≫ eqToHom (congrArg Opposite.op hg.symm)) :
-    β.cell =
-      (ρ_ l.evalAdjunction.r).hom ≫
-        (eqToHom (congrArg Adj.Hom.r hf) ≫ φ.unop.τr ≫
-          eqToHom (congrArg Adj.Hom.r hg.symm)) ≫
-        (λ_ r.evalAdjunction.r).inv := by
-  subst hf hg
-  simp only [eqToHom_refl, Category.id_comp, Category.comp_id] at h ⊢
-  exact (verticalGlobular_cell β).trans
-    (congrArg (fun τ ↦ (ρ_ l.evalAdjunction.r).hom ≫ τ.unop.τr ≫ (λ_ r.evalAdjunction.r).inv) h)
-
 /-- The underlying cell of the forward vertical `repCompIso` in `rightAdjointDoubleCategory`
 is `(Adj.rIso (Quiver.Path.evalAdjunctionComp p q)).hom` flanked by the right-adjoint evaluation
 equalities and vertical globular unitors. -/

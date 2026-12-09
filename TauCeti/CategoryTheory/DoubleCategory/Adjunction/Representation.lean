@@ -559,14 +559,8 @@ theorem mates_map_horizontalRepresentation_repCompIso_inv_heq {a b c : B}
     (p : Path a b) (q : Path b c) :
     (matesDoubleIso B).hom.map
         ((leftAdjointDoubleCategory.horizontalRepresentation B).repCompIso ⟨p⟩ ⟨q⟩).inv.hom.cell ≍
-      ((horizontalRepresentation B).repCompIso ⟨p⟩ ⟨q⟩).inv.hom.cell := by
-  have h := congrArg (fun e ↦ e.inv.cell)
-    (mates_horizontalGlobularFunctor_mapIso_repCompIso (B := B) p q)
-  simp only [Functor.mapIso_inv, inducedFunctor_map, Iso.trans_inv, eqToIso.inv,
-    Category.assoc, HorizontalGlobular.eqToHom_comp_eqToHom_cell,
-    StrictDoubleFunctor.horizontalGlobularFunctor_map_cell] at h
-  exact (DoubleCategoryStruct.Cell.cast_heq ..).symm.trans
-    ((heq_of_eq h).trans (DoubleCategoryStruct.Cell.cast_heq ..))
+      ((horizontalRepresentation B).repCompIso ⟨p⟩ ⟨q⟩).inv.hom.cell :=
+  (mates_preservesHorizontalRepresentation B).map_repCompIso_inv_heq p q
 
 /-- Taking mates sends the forward vertical `repCompIso` cell of arbitrary adjunction paths to
 the corresponding right-adjoint `repCompIso` cell, up to the equality of representatives. -/
@@ -600,7 +594,8 @@ theorem mates_verticalGlobularFunctor_mapIso_repCompIso {a b c : B}
   apply Iso.ext
   apply HorizontalGlobular.hom_ext
   simp only [Functor.mapIso_hom, inducedFunctor_map, Iso.trans_hom, eqToIso.hom]
-  erw [HorizontalGlobular.eqToHom_comp_eqToHom_cell,
+  dsimp only [StrictDoubleCategory.VerticalGlobular]
+  rw [HorizontalGlobular.eqToHom_comp_eqToHom_cell,
     StrictDoubleFunctor.verticalGlobularFunctor_map_cell]
   exact eq_of_heq ((DoubleCategoryStruct.Cell.cast_heq ..).trans
     ((mates_map_verticalRepresentation_repCompIso_hom_heq p q).trans
@@ -612,15 +607,8 @@ theorem mates_map_verticalRepresentation_repCompIso_inv_heq {a b c : B}
     (p : @Path B (adjunctionQuiver B) a b) (q : @Path B (adjunctionQuiver B) b c) :
     (matesDoubleIso B).hom.map
         ((leftAdjointDoubleCategory.verticalRepresentation B).repCompIso ⟨p⟩ ⟨q⟩).inv.hom.cell ≍
-      ((verticalRepresentation B).repCompIso ⟨p⟩ ⟨q⟩).inv.hom.cell := by
-  have h := congrArg (fun e ↦ e.inv.cell)
-    (mates_verticalGlobularFunctor_mapIso_repCompIso (B := B) p q)
-  simp only [Functor.mapIso_inv, inducedFunctor_map, Iso.trans_inv, eqToIso.inv,
-    Category.assoc] at h
-  erw [HorizontalGlobular.eqToHom_comp_eqToHom_cell,
-    StrictDoubleFunctor.verticalGlobularFunctor_map_cell] at h
-  exact (DoubleCategoryStruct.Cell.cast_heq ..).symm.trans
-    ((heq_of_eq h).trans (DoubleCategoryStruct.Cell.cast_heq ..))
+      ((verticalRepresentation B).repCompIso ⟨p⟩ ⟨q⟩).inv.hom.cell :=
+  (mates_preservesVerticalRepresentation B).map_repCompIso_inv_heq p q
 
 end rightAdjointDoubleCategory
 
