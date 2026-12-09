@@ -97,8 +97,7 @@ theorem isLocalization_away_adjoin_insert_inv
       (adjoin R {(u : B), ((u⁻¹ : Bˣ) : B)}) := by
   have hA' : adjoin R {(u : B), ((u⁻¹ : Bˣ) : B)} =
       adjoin R {(u : B)} ⊔ adjoin R ((fun v : Bˣ ↦ ((v⁻¹ : Bˣ) : B)) '' {u}) := by
-    rw [Set.image_singleton, ← Algebra.adjoin_union]
-    rfl
+    rw [Set.image_singleton, ← Algebra.adjoin_union, Set.singleton_union]
   have hM : Submonoid.powers (⟨u, self_mem_adjoin_singleton R _⟩ : adjoin R {(u : B)}) =
       Submonoid.closure {a : adjoin R {(u : B)} | ∃ v ∈ ({u} : Set Bˣ), (a : B) = (v : B)} := by
     rw [Submonoid.powers_eq_closure]
