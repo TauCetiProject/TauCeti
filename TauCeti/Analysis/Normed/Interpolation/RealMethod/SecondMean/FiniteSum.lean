@@ -22,6 +22,8 @@ The main theorem is `TauCeti.CompatibleCouple.secondMean_sum_sumSingle_le`. It a
 finite domain of each coordinate second mean and allows infinite endpoint exponents. The
 construction uses `MeasureTheory.Lp.piLpEquiv` to interchange the finite sequence norm and
 the corresponding integral norm, and `PiLp.norm_toLp_mul_div_rpow` for the coordinate weights.
+The coordinate representations are dilations balancing the two weighted norms against a
+prescribed bound (`TauCeti.CompatibleCouple.exists_isMeanRepresentation_meanENorm_le_mul_div_rpow`).
 
 ## References
 
@@ -135,7 +137,10 @@ private theorem secondMean_piLp_le_of_meanENorm_le [CompleteSpace X₀] [Complet
         _ = _ := congrArg norm (by ext i; simp [interSnd_apply])
 
 omit [Fact (1 ≤ p₀)] [Fact (1 ≤ p₁)] in
-private theorem exists_meanRepresentation_scaled {x : C.SumSpace} {c N r₀ r₁ : ℝ}
+/-- **Balanced representations.** If the second mean of `x` is less than `c > 0`, then for every
+`N > 0` and all `r₀, r₁` with `(1 - θ) r₀ + θ r₁ = 1`, a dilation of a nearly optimal
+representation of `x` has weighted norms at most `N (c / N) ^ r₀` and `N (c / N) ^ r₁`. -/
+theorem exists_isMeanRepresentation_meanENorm_le_mul_div_rpow {x : C.SumSpace} {c N r₀ r₁ : ℝ}
     (hc : 0 < c) (hN : 0 < N) (hr : (1 - θ) * r₀ + θ * r₁ = 1)
     (hx : C.secondMean θ p₀ p₁ x < ENNReal.ofReal c) :
     ∃ u, C.IsMeanRepresentation u x ∧
@@ -182,7 +187,8 @@ private theorem secondMean_sum_sumSingle_le_of_lt [CompleteSpace X₀] [Complete
       (h₁ : ‖WithLp.toLp p₁ (fun i => N * (c i / N) ^ r₁)‖ ≤ N) :
       (C.piLp ι p₀ p₁).secondMean θ p₀ p₁ (∑ i, C.sumSingle p₀ p₁ i (x i)) ≤
         ENNReal.ofReal N := by
-    choose u hu hu₀ hu₁ using fun i => exists_meanRepresentation_scaled (hc i) hN hr (hx i)
+    choose u hu hu₀ hu₁ using fun i =>
+      exists_isMeanRepresentation_meanENorm_le_mul_div_rpow (hc i) hN hr (hx i)
     exact (secondMean_piLp_le_of_meanENorm_le hu
       (fun i => mul_nonneg hN.le (Real.rpow_nonneg (div_pos (hc i) hN).le _))
       (fun i => mul_nonneg hN.le (Real.rpow_nonneg (div_pos (hc i) hN).le _)) hu₀ hu₁).trans
