@@ -11,6 +11,7 @@ import TauCeti.Analysis.InnerProductSpace.Spectral.Eigenbasis
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.Stochastic
 import TauCeti.LinearAlgebra.Matrix.Eigenvectors
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Positive
 
 /-!
@@ -207,35 +208,36 @@ theorem exists_orthonormal_eigenbasis [DecidableEq S] (κ : Kernel S S) [IsMarko
       ∃ j₀, l j₀ = 1 ∧ f j₀ = 1 := by
   have hp (x : S) : 0 < π.real {x} := ENNReal.toReal_pos (hpos x).ne' (measure_ne_top _ _)
   have ha (x : S) : √(π.real {x}) ≠ 0 := (Real.sqrt_pos.2 (hp x)).ne'
-  have haa (x : S) : √(π.real {x}) * √(π.real {x}) = π.real {x} := Real.mul_self_sqrt (hp x).le
   obtain ⟨l, φ, j₀, hφ, horth, _, hlj₀, hφj₀⟩ :=
     hrev.exists_eigenvectors_symmetrizedTransitionMatrix
   -- The eigenfunctions of `P` are the eigenvectors of `A` divided by `√π`.
-  set f : S → S → ℝ := fun j x => φ j x / √(π.real {x}) with hf
+  set f : S → S → ℝ := fun j ↦
+    Matrix.diagonal (fun x ↦ (√(π.real {x}))⁻¹) *ᵥ φ j with hf
   have heig (j : S) : κ.transitionMatrix *ᵥ f j = l j • f j := by
-    funext x
-    have h := congrFun (hφ j) x
-    rw [symmetrizedTransitionMatrix_mulVec_apply] at h
-    simp only [hf, Pi.smul_apply, smul_eq_mul] at h ⊢
-    field_simp [ha x] at h ⊢
-    linarith
+    have hP : κ.transitionMatrix = Matrix.diagonal (fun x ↦ (√(π.real {x}))⁻¹) *
+        κ.symmetrizedTransitionMatrix π * Matrix.diagonal (fun x ↦ √(π.real {x})) := by
+      ext x y
+      simp only [Matrix.mul_diagonal, Matrix.diagonal_mul, symmetrizedTransitionMatrix_apply]
+      field_simp [ha x, ha y]
+    exact Matrix.mulVec_diagonal_conjugate hP (fun x ↦ mul_inv_cancel₀ (ha x)) (hφ j)
   have hnorm (i j : S) : ∑ x, f i x * f j x * π.real {x} = if i = j then 1 else 0 := by
+    have hscale (x : S) : π.real {x} * ((√(π.real {x}))⁻¹) ^ 2 = 1 := by
+      simp only [inv_pow, Real.sq_sqrt (hp x).le]
+      exact mul_inv_cancel₀ (hp x).ne'
     rw [← horth i j]
-    refine Finset.sum_congr rfl fun x _ => ?_
-    rw [← haa x]
-    simp only [hf]
-    field_simp [ha x]
+    simpa only [hf, Matrix.mulVec_diagonal, mul_comm, mul_left_comm, mul_assoc] using
+      TauCeti.sum_weight_mul_mul_of_mul_sq_eq_one hscale (φ i) (φ j)
   refine ⟨l, f, fun j => ?_, hnorm, heig, fun t x y => ?_, j₀, hlj₀, ?_⟩
   · have hfj : f j ≠ 0 := fun h0 => by simpa [h0] using hnorm j j
     exact abs_le.1 (Matrix.abs_le_one_of_mulVec_eq_smul_of_mem_rowStochastic
       κ.transitionMatrix_mem_rowStochastic hfj (heig j))
   · rw [← transitionMatrix_apply, transitionMatrix_pow,
       Matrix.pow_apply_eq_sum_of_mulVec_eq_smul (π := fun x ↦ π.real {x}) rfl heig
-        (fun i j ↦ by simpa only [mul_comm, mul_left_comm] using hnorm i j) t x y,
+        (fun i j ↦ by simpa only [mul_comm, mul_left_comm, mul_assoc] using hnorm i j) t x y,
       Finset.mul_sum]
     exact Finset.sum_congr rfl fun j _ ↦ by ring
   · funext x
-    simp [hf, hφj₀, ha x]
+    simp [hf, Matrix.mulVec_diagonal, hφj₀, ha x]
 
 /-- Every complex eigenvalue of the transition matrix of a Markov kernel has modulus at most
 `1`. -/

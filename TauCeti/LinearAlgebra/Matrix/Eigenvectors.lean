@@ -29,6 +29,7 @@ nonzero eigenvectors. Over an infinite field the nonzero eigenvectors of any mat
 in number or absent, so `Nat.card` counts zero of them for both, and the equality holds over every
 field. An invertible matrix and its inverse have the same nonzero eigenvectors.
 
+Diagonal conjugation transports eigenvectors by the corresponding coordinate scaling.
 A full family of eigenvectors, orthonormal for the weighted pairing `∑ z, π z * u z * v z`,
 gives the spectral expansion `(P ^ t) x z = ∑ j, lam j ^ t * ψ j x * (π z * ψ j z)`.
 
@@ -169,11 +170,22 @@ section WeightedEigenbasis
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] [DecidableEq n] [CommSemiring R]
 
+/-- Diagonal conjugation transports an eigenvector of `A` to an eigenvector of `P` by
+multiplication by the inverse diagonal scaling. -/
+theorem mulVec_diagonal_conjugate {P A : Matrix n n R} {s r u : n → R} {μ : R}
+    (hP : P = diagonal s * A * diagonal r) (hrs : ∀ i, r i * s i = 1)
+    (hu : A *ᵥ u = μ • u) :
+    P *ᵥ (diagonal s *ᵥ u) = μ • (diagonal s *ᵥ u) := by
+  have hcancel : diagonal r *ᵥ (diagonal s *ᵥ u) = u := by
+    simp only [mulVec_mulVec, diagonal_mul_diagonal, hrs, diagonal_one, one_mulVec]
+  rw [hP, ← mulVec_mulVec, ← mulVec_mulVec]
+  simp only [hcancel, hu, mulVec_smul]
+
 /-- **Spectral expansion from a weighted orthonormal eigenbasis.** Let `ψ j`, for `j` in an index
 type with as many elements as `n`, be eigenvectors of `P` with eigenvalues `lam j` that are
 orthonormal for the weighted pairing `(u, v) ↦ ∑ z, π z * u z * v z`. Then the powers of `P`
-expand as `(P ^ t) x z = ∑ j, lam j ^ t * ψ j x * (π z * ψ j z)`. The weights `π` need not be
-nonzero or positive: orthonormality alone forces the family to be a basis. -/
+expand as `(P ^ t) x z = ∑ j, lam j ^ t * ψ j x * (π z * ψ j z)`. No separate nonvanishing
+hypothesis on the weights is needed: orthonormality alone forces the family to be a basis. -/
 theorem pow_apply_eq_sum_of_mulVec_eq_smul {P : Matrix n n R} {π : n → R} {lam : ι → R}
     {ψ : ι → n → R} (hcard : Fintype.card ι = Fintype.card n)
     (hP : ∀ j, P *ᵥ ψ j = lam j • ψ j)

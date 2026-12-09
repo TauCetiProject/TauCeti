@@ -10,15 +10,22 @@ public import TauCeti.Combinatorics.WeightedGraph.Laplacian.Basic
 import Mathlib.Analysis.Matrix.Spectrum
 import TauCeti.Combinatorics.WeightedGraph.Laplacian.Spectrum
 import TauCeti.LinearAlgebra.Matrix.Eigenvectors
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # Random walks and diffusion distances on weighted graphs
 
-The random walk on a weighted graph `W` with degrees `dᵢ` moves from `i` to `j` with probability
+For a weighted graph `W` with positive degrees `dᵢ`, the random walk moves from `i` to `j`
+with probability
 `Pᵢⱼ = Wᵢⱼ / dᵢ`: its transition matrix is `P = D⁻¹ W`, read with `0⁻¹ = 0`. The stationary law
 is `π = d / vol V`, with `vol V = ∑ⱼ dⱼ`. The squared diffusion distance at time `t` between two
 vertices is the squared distance, in `L²(1 / π)`, between the laws of the walk at time `t` started
 at them: `∑_z (Pᵗ(x, z) - Pᵗ(y, z))² / π(z)`.
+
+The definitions extend algebraically to arbitrary real matrices. Rows of degree zero in `P`
+vanish, and terms with `π(z) = 0` contribute zero to the diffusion formula, by division by zero.
+The probability-law interpretation requires nonnegative weights and positive degrees; the
+stationarity and spectral statements additionally use symmetry where indicated below.
 
 With positive degrees, `P = D^{-1/2} (I - 𝓛) D^{1/2}`, where `𝓛` is the normalized Laplacian. The
 orthonormal eigenvectors `uⱼ` of the symmetric matrix `𝓛` therefore give eigenvectors
@@ -30,7 +37,7 @@ distance is the squared Euclidean distance `∑ⱼ λⱼ^{2t} (ψⱼ(x) - ψⱼ(
 
 ## Main definitions
 
-* `TauCeti.WeightedGraph.stationary W`: the stationary law `π = d / vol V`.
+* `TauCeti.WeightedGraph.stationary W`: the normalized degree vector `π = d / vol V`.
 * `TauCeti.WeightedGraph.transitionMatrix W`: the transition matrix `P = D⁻¹ W`.
 * `TauCeti.WeightedGraph.diffusionDistSq W t x y`: the squared diffusion distance at time `t`.
 
@@ -74,19 +81,28 @@ namespace TauCeti.WeightedGraph
 
 variable {V : Type*} [Fintype V] {W : Matrix V V ℝ}
 
-/-- The stationary law `π = d / vol V` of the random walk on `W`, where `vol V = ∑ⱼ dⱼ`. When
-`vol V = 0`, for instance for `W = 0`, it is `0`. -/
-noncomputable def stationary (W : Matrix V V ℝ) (i : V) : ℝ := degree W i / ∑ j, degree W j
+/-- The normalized degree vector `π = d / vol V`, where `vol V = ∑ⱼ dⱼ`. For a weighted graph
+with positive degrees this is the stationary probability law. When `vol V = 0`, for instance
+for `W = 0`, the algebraic formula gives `0`. -/
+noncomputable def stationary (W : Matrix V V ℝ) (i : V) : ℝ :=
+  degree W i / graphVolume W univ
 
 /-- The defining formula of the stationary law. -/
 theorem stationary_def (W : Matrix V V ℝ) (i : V) :
-    stationary W i = degree W i / ∑ j, degree W j := (rfl)
+    stationary W i = degree W i / ∑ j, degree W j := by
+  rw [stationary, graphVolume_univ]
+
+/-- The normalized degree vector of the zero matrix is zero. -/
+@[simp] theorem stationary_zero : stationary (0 : Matrix V V ℝ) = 0 := by
+  ext i
+  simp [stationary_def]
 
 /-- With nonnegative weights the stationary law is nonnegative. -/
 theorem stationary_nonneg (hW : ∀ i j, 0 ≤ W i j) (i : V) : 0 ≤ stationary W i :=
-  div_nonneg (degree_nonneg (hW i)) (sum_nonneg fun j _ ↦ degree_nonneg (hW j))
+  div_nonneg (degree_nonneg (hW i)) (graphVolume_nonneg hW univ)
 
-/-- The stationary law is a probability vector as soon as the total degree `vol V` is nonzero. -/
+/-- The entries of `stationary W` sum to one when the total degree is nonzero. Together with
+`stationary_nonneg`, nonnegative weights then give a probability vector. -/
 theorem sum_stationary (h : ∑ j, degree W j ≠ 0) : ∑ i, stationary W i = 1 := by
   simp only [stationary_def, ← sum_div, div_self h]
 
@@ -106,6 +122,20 @@ theorem transitionMatrix_apply (W : Matrix V V ℝ) (i j : V) :
     transitionMatrix W i j = (degree W i)⁻¹ * W i j := by
   rw [transitionMatrix_def, diagonal_mul]
 
+/-- The transition matrix of the zero matrix is zero. -/
+@[simp] theorem transitionMatrix_zero : transitionMatrix (0 : Matrix V V ℝ) = 0 := by
+  simp [transitionMatrix_def]
+
+/-- A vertex of degree zero gives a zero row of the transition matrix. -/
+@[simp] theorem transitionMatrix_apply_of_degree_eq_zero {i : V}
+    (h : degree W i = 0) (j : V) : transitionMatrix W i j = 0 := by
+  simp [transitionMatrix_apply, h]
+
+/-- With nonzero degrees, the random-walk Laplacian is `I - P`. -/
+theorem randomWalkLaplacian_eq_one_sub_transitionMatrix (h : ∀ i, degree W i ≠ 0) :
+    randomWalkLaplacian W = 1 - transitionMatrix W := by
+  rw [randomWalkLaplacian_eq_one_sub h, transitionMatrix_def]
+
 /-- With nonnegative weights and nonzero degrees, the transition matrix is row stochastic. -/
 theorem transitionMatrix_mem_rowStochastic (hW : ∀ i j, 0 ≤ W i j)
     (hdeg : ∀ i, degree W i ≠ 0) : transitionMatrix W ∈ rowStochastic ℝ V := by
@@ -117,8 +147,8 @@ theorem transitionMatrix_mem_rowStochastic (hW : ∀ i j, 0 ≤ W i j)
 /-- With nonnegative weights, `πᵢ Pᵢⱼ = Wᵢⱼ / vol V`. At a vertex of degree `0` both sides
 vanish, since all weights there are `0`. -/
 theorem stationary_mul_transitionMatrix (hW : ∀ i j, 0 ≤ W i j) (i j : V) :
-    stationary W i * transitionMatrix W i j = W i j / ∑ k, degree W k := by
-  rw [stationary_def, transitionMatrix_apply]
+    stationary W i * transitionMatrix W i j = W i j / graphVolume W univ := by
+  rw [stationary_def, transitionMatrix_apply, graphVolume_univ]
   by_cases hd : degree W i = 0
   · rw [degree_def] at hd
     have hij : W i j = 0 := (sum_eq_zero_iff_of_nonneg fun k _ ↦ hW i k).1 hd j (mem_univ j)
@@ -137,12 +167,13 @@ theorem stationary_vecMul_transitionMatrix (hW : IsWeightedGraph W) :
     stationary W ᵥ* transitionMatrix W = stationary W := by
   ext j
   simp only [vecMul, dotProduct, stationary_mul_transitionMatrix hW.nonneg]
-  rw [← sum_div, stationary_def, degree_def]
+  rw [graphVolume_univ, ← sum_div, stationary_def, degree_def]
   exact congrArg (· / _) (sum_congr rfl fun i _ ↦ hW.apply_comm i j)
 
 /-- The squared diffusion distance `∑_z (Pᵗ(x, z) - Pᵗ(y, z))² / π(z)` at time `t` between the
-vertices `x` and `y`: the squared distance in `L²(1 / π)` between the laws at time `t` of the
-random walks started at `x` and at `y`. -/
+vertices `x` and `y`. For nonnegative weights and positive degrees this is the squared distance
+in `L²(1 / π)` between the laws at time `t` of the random walks started at `x` and `y`. For an
+arbitrary matrix it is an algebraic formula; terms with zero stationary weight contribute zero. -/
 noncomputable def diffusionDistSq (W : Matrix V V ℝ) (t : ℕ) (x y : V) : ℝ :=
   ∑ z, ((transitionMatrix W ^ t) x z - (transitionMatrix W ^ t) y z) ^ 2 / stationary W z
 
@@ -170,8 +201,9 @@ theorem diffusionDistSq_nonneg (hW : ∀ i j, 0 ≤ W i j) (t : ℕ) (x y : V) :
 /-- **Diffusion distance as a Euclidean distance** (Wang, Lemma 14.1): if `ψ j`, for `j` in an
 index type with as many elements as `V`, are eigenvectors of the transition matrix with eigenvalues
 `lam j`, orthonormal in `L²(π)`, then the squared diffusion distance at time `t` is
-`∑ⱼ lam j ^ (2 t) (ψ j x - ψ j y)²`: the diffusion map `x ↦ (lam j ^ t * ψ j x)ⱼ` is an isometry.
-No hypothesis on `W` is needed. -/
+`∑ⱼ lam j ^ (2 t) (ψ j x - ψ j y)²`: the diffusion map `x ↦ (lam j ^ t * ψ j x)ⱼ` realizes
+squared diffusion distance as squared Euclidean distance. Distinct vertices can have zero
+diffusion distance. No hypothesis on `W` is needed. -/
 theorem diffusionDistSq_eq_sum {ι : Type*} [Fintype ι] [DecidableEq ι] {lam : ι → ℝ}
     {ψ : ι → V → ℝ} (hcard : Fintype.card ι = Fintype.card V)
     (hP : ∀ j, transitionMatrix W *ᵥ ψ j = lam j • ψ j)
@@ -191,18 +223,9 @@ theorem diffusionDistSq_eq_sum {ι : Type*} [Fintype ι] [DecidableEq ι] {lam :
     · field_simp
   calc diffusionDistSq W t x y = ∑ z, stationary W z * (∑ j, c j * ψ j z) ^ 2 := by
         simp only [diffusionDistSq_def, hdiff, hsq]
-    _ = ∑ z, ∑ j, ∑ l, c j * c l * (stationary W z * ψ j z * ψ l z) := by
-        refine sum_congr rfl fun z _ ↦ ?_
-        rw [sq, sum_mul_sum, mul_sum]
-        exact sum_congr rfl fun j _ ↦ by rw [mul_sum]; exact sum_congr rfl fun l _ ↦ by ring
-    _ = ∑ j, ∑ l, c j * c l * ∑ z, stationary W z * ψ j z * ψ l z := by
-        rw [sum_comm]
-        refine sum_congr rfl fun j _ ↦ ?_
-        rw [sum_comm]
-        simp only [mul_sum]
+    _ = ∑ j, c j ^ 2 := sum_weight_mul_sq_eq_sum_sq hψ c
     _ = ∑ j, lam j ^ (2 * t) * (ψ j x - ψ j y) ^ 2 := by
-        simp only [hψ, mul_ite, mul_one, mul_zero, sum_ite_eq, mem_univ, ite_true, hc, pow_mul']
-        exact sum_congr rfl fun j _ ↦ by ring
+        simp only [hc, mul_pow, pow_mul']
 
 /-- With positive degrees, the transition matrix is the conjugate
 `P = D^{-1/2} (I - 𝓛) D^{1/2}` of `I - 𝓛`, where `𝓛` is the normalized Laplacian. -/
@@ -240,38 +263,34 @@ theorem exists_eigenbasis_transitionMatrix (hW : IsWeightedGraph W)
   have hs (i : V) : √(degree W i) ≠ 0 := (Real.sqrt_pos.2 (hdeg i)).ne'
   -- `ψ j = √(vol V) D^{-1/2} u j`, for the orthonormal eigenvectors `u j` of `𝓛`.
   set ψ : V → V → ℝ := fun j ↦
-    √(∑ k, degree W k) • (diagonal (fun i ↦ (√(degree W i))⁻¹) *ᵥ ⇑(u j)) with hψ_def
+    √(graphVolume W univ) • (diagonal (fun i ↦ (√(degree W i))⁻¹) *ᵥ ⇑(u j)) with hψ_def
   have hP (j : V) : transitionMatrix W *ᵥ ψ j = (1 - hN.eigenvalues j) • ψ j := by
-    have hDu : diagonal (fun i ↦ √(degree W i)) *ᵥ (diagonal (fun i ↦ (√(degree W i))⁻¹) *ᵥ
-        ⇑(u j)) = ⇑(u j) := by
-      rw [mulVec_mulVec, diagonal_mul_diagonal]
-      simp only [mul_inv_cancel₀ (hs _), diagonal_one, one_mulVec]
-    have hu : normalizedLaplacian W *ᵥ ⇑(u j) = hN.eigenvalues j • ⇑(u j) :=
-      hN.mulVec_eigenvectorBasis j
-    rw [transitionMatrix_eq_diagonal_mul_one_sub_normalizedLaplacian_mul_diagonal hdeg,
-      ← mulVec_mulVec, ← mulVec_mulVec, hψ_def]
-    dsimp only
-    simp only [mulVec_smul, sub_mulVec, mulVec_sub, one_mulVec, hDu, hu]
-    module
+    have hu : (1 - normalizedLaplacian W) *ᵥ ⇑(u j) =
+        (1 - hN.eigenvalues j) • ⇑(u j) := by
+      have hNu : normalizedLaplacian W *ᵥ ⇑(u j) = hN.eigenvalues j • ⇑(u j) :=
+        hN.mulVec_eigenvectorBasis j
+      simp only [sub_mulVec, one_mulVec, hNu, sub_smul, one_smul]
+    rw [hψ_def, mulVec_smul,
+      mulVec_diagonal_conjugate
+        (transitionMatrix_eq_diagonal_mul_one_sub_normalizedLaplacian_mul_diagonal hdeg)
+        (fun i ↦ mul_inv_cancel₀ (hs i)) hu, smul_comm]
   have hψ (j l : V) : ∑ z, stationary W z * ψ j z * ψ l z = if j = l then 1 else 0 := by
     rw [← orthonormal_iff_ite.1 u.orthonormal j l, PiLp.inner_apply]
-    refine sum_congr rfl fun z _ ↦ ?_
-    have hvol : 0 < ∑ k, degree W k :=
-      (hdeg z).trans_le (single_le_sum (fun k _ ↦ (hdeg k).le) (mem_univ z))
-    have h1 : √(∑ k, degree W k) ^ 2 = ∑ k, degree W k := Real.sq_sqrt hvol.le
-    have h2 : √(degree W z) ^ 2 = degree W z := Real.sq_sqrt (hdeg z).le
-    have hz : degree W z ≠ 0 := (hdeg z).ne'
-    simp only [hψ_def, Pi.smul_apply, mulVec_diagonal, smul_eq_mul, stationary_def,
-      RCLike.inner_apply, conj_trivial]
-    calc
-      _ = (√(∑ k, degree W k) ^ 2 / (∑ k, degree W k)) *
-          (degree W z / √(degree W z) ^ 2) * (⇑(u l) z * ⇑(u j) z) := by ring
-      _ = _ := by rw [h1, h2]; simp [hvol.ne', hz]
+    have hscale (z : V) : stationary W z *
+        (√(graphVolume W univ) * (√(degree W z))⁻¹) ^ 2 = 1 := by
+      have hvol : 0 < graphVolume W univ := by
+        rw [graphVolume_univ]
+        exact (hdeg z).trans_le (single_le_sum (fun k _ ↦ (hdeg k).le) (mem_univ z))
+      simp only [stationary, mul_pow, inv_pow, Real.sq_sqrt hvol.le,
+        Real.sq_sqrt (hdeg z).le]
+      field_simp [hvol.ne', (hdeg z).ne']
+    simpa only [hψ_def, Pi.smul_apply, mulVec_diagonal, smul_eq_mul, RCLike.inner_apply,
+      conj_trivial, mul_assoc, mul_comm, mul_left_comm] using
+        sum_weight_mul_mul_of_mul_sq_eq_one hscale (fun z ↦ u j z) (fun z ↦ u l z)
   refine ⟨fun j ↦ 1 - hN.eigenvalues j, ψ, hP, hψ, fun j ↦ ?_, fun x z ↦ ?_⟩
   · -- The eigenvalues of `𝓛` lie in `[0, 2]`.
-    have hμ := mem_Icc_of_hasEigenvalue_normalizedLaplacian hW (μ := hN.eigenvalues j) (by
-      rw [Module.End.hasEigenvalue_iff_mem_spectrum, toLin'_apply', spectrum_mulVecLin]
-      exact hN.eigenvalues_mem_spectrum_real j)
+    have hμ := mem_Icc_of_mem_spectrum_normalizedLaplacian hW
+      (hN.eigenvalues_mem_spectrum_real j)
     exact abs_le.2 ⟨by linarith [hμ.2], by linarith [hμ.1]⟩
   · simpa only [pow_one] using pow_apply_eq_sum_of_mulVec_eq_smul rfl hP hψ 1 x z
 

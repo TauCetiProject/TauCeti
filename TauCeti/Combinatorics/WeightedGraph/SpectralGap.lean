@@ -81,34 +81,7 @@ variable {V : Type*} [Fintype V]
 
 /-! ### Volume, cut weight and normalized cut -/
 
-/-- The volume `vol S = ∑_{i ∈ S} dᵢ` of a set of vertices. -/
-def graphVolume (W : Matrix V V ℝ) (S : Finset V) : ℝ := ∑ i ∈ S, degree W i
-
-/-- The defining formula of the volume. -/
-theorem graphVolume_def (W : Matrix V V ℝ) (S : Finset V) :
-    graphVolume W S = ∑ i ∈ S, degree W i := (rfl)
-
-/-- The empty set has volume `0`. -/
-@[simp] theorem graphVolume_empty (W : Matrix V V ℝ) : graphVolume W ∅ = 0 := by
-  simp [graphVolume_def]
-
-/-- The volume of all vertices is the sum of their degrees. -/
-@[simp] theorem graphVolume_univ (W : Matrix V V ℝ) :
-    graphVolume W univ = ∑ i, degree W i := by
-  simp [graphVolume_def]
-
 variable [DecidableEq V]
-
-/-- The volumes of a set and its complement sum to the total degree. -/
-theorem graphVolume_add_graphVolume_compl (W : Matrix V V ℝ) (S : Finset V) :
-    graphVolume W S + graphVolume W Sᶜ = ∑ i, degree W i := by
-  rw [graphVolume_def, graphVolume_def, sum_add_sum_compl]
-
-omit [DecidableEq V] in
-/-- Nonnegative weights give nonnegative volume. -/
-theorem graphVolume_nonneg {W : Matrix V V ℝ} (hW : ∀ i j, 0 ≤ W i j) (S : Finset V) :
-    0 ≤ graphVolume W S :=
-  sum_nonneg fun i _ ↦ degree_nonneg (hW i)
 
 /-- The weight `cut(S) = ∑_{i ∈ S} ∑_{j ∉ S} Wᵢⱼ` of the cut between `S` and its complement. -/
 def cutWeight (W : Matrix V V ℝ) (S : Finset V) : ℝ := ∑ i ∈ S, ∑ j ∈ Sᶜ, W i j
@@ -151,8 +124,9 @@ theorem cutWeight_nonneg {W : Matrix V V ℝ} (hW : ∀ i j, 0 ≤ W i j) (S : F
 
 /-- For nonnegative weights the cut weight of a set is at most its volume. -/
 theorem cutWeight_le_graphVolume {W : Matrix V V ℝ} (hW : ∀ i j, 0 ≤ W i j) (S : Finset V) :
-    cutWeight W S ≤ graphVolume W S :=
-  sum_le_sum fun i _ ↦ (degree_def W i).symm ▸ sum_le_univ_sum_of_nonneg fun j ↦ hW i j
+    cutWeight W S ≤ graphVolume W S := by
+  rw [cutWeight_def, graphVolume_def]
+  exact sum_le_sum fun i _ ↦ (degree_def W i).symm ▸ sum_le_univ_sum_of_nonneg fun j ↦ hW i j
 
 /-- The normalized cut `cut(S) (1 / vol S + 1 / vol Sᶜ)` of a set of vertices. -/
 noncomputable def normalizedCut (W : Matrix V V ℝ) (S : Finset V) : ℝ :=

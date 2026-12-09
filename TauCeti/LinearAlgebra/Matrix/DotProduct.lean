@@ -46,6 +46,10 @@ invertible matrix is multiplication by an invertible matrix, hence surjective.
 Over an ordered field, if the form of a symmetric matrix `M` is nonpositive at `z` and
 `(M *ᵥ z) u < 0`, then a small push of `z` at the coordinate `u` makes the form negative.
 
+Coordinate scaling by `s` changes a weighted pairing into the ordinary dot product when
+`w z * s z ^ 2 = 1`. A family orthonormal for a weighted pairing satisfies the corresponding
+sum-of-squares identity for every linear combination.
+
 ## Main results
 
 * `Matrix.apply_last_eq_of_dotProduct_eq_zero`: if `w ⬝ᵥ v = 0` and the last coordinate of `w` is
@@ -511,3 +515,37 @@ theorem Matrix.sum_mulVec_dotProduct {ι n R : Type*} [Fintype ι] [Fintype n] {
     (u : n → R) : (∑ j, A j *ᵥ w j) ⬝ᵥ u = ∑ j, w j ⬝ᵥ ((A j)ᵀ *ᵥ u) := by
   rw [sum_dotProduct]
   exact Finset.sum_congr rfl fun j _ ↦ by rw [dotProduct_comm, dotProduct_transpose_mulVec]
+
+namespace TauCeti
+
+/-- Coordinate scaling with `w z * s z ^ 2 = 1` turns the weighted pairing of the scaled
+vectors into the ordinary pairing of the original vectors. -/
+theorem sum_weight_mul_mul_of_mul_sq_eq_one {n R : Type*} [Fintype n] [CommSemiring R]
+    {w s : n → R} (hs : ∀ z, w z * s z ^ 2 = 1) (u v : n → R) :
+    ∑ z, w z * (s z * u z) * (s z * v z) = ∑ z, u z * v z := by
+  refine Finset.sum_congr rfl fun z _ ↦ ?_
+  calc
+    w z * (s z * u z) * (s z * v z) = (w z * s z ^ 2) * (u z * v z) := by ring
+    _ = u z * v z := by rw [hs, one_mul]
+
+/-- The weighted sum of squares of a linear combination of weighted orthonormal vectors
+is the sum of squares of its coefficients. Completeness and positivity are not required. -/
+theorem sum_weight_mul_sq_eq_sum_sq {n ι R : Type*} [Fintype n] [Fintype ι] [DecidableEq ι]
+    [CommSemiring R] {w : n → R} {ψ : ι → n → R}
+    (hψ : ∀ j l, ∑ z, w z * ψ j z * ψ l z = if j = l then 1 else 0) (c : ι → R) :
+    ∑ z, w z * (∑ j, c j * ψ j z) ^ 2 = ∑ j, c j ^ 2 := by
+  calc
+    _ = ∑ z, ∑ j, ∑ l, c j * c l * (w z * ψ j z * ψ l z) := by
+      refine Finset.sum_congr rfl fun z _ ↦ ?_
+      rw [sq, Finset.sum_mul_sum, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun j _ ↦ ?_
+      rw [Finset.mul_sum]
+      exact Finset.sum_congr rfl fun l _ ↦ by ring
+    _ = ∑ j, ∑ l, c j * c l * ∑ z, w z * ψ j z * ψ l z := by
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun j _ ↦ ?_
+      rw [Finset.sum_comm]
+      simp only [Finset.mul_sum]
+    _ = ∑ j, c j ^ 2 := by simp [hψ, sq]
+
+end TauCeti

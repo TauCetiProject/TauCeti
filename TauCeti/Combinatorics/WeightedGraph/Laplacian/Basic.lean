@@ -19,10 +19,14 @@ Laplacian of the adjacency matrix of a simple graph with Mathlib's `SimpleGraph.
 predicate `TauCeti.IsWeightedGraph` and the graph `TauCeti.WeightedGraph.positiveGraph` make sense
 on an arbitrary vertex type; the degree and the Laplacians require `[Fintype V]`.
 
+The volume of a vertex set is the sum of its weighted degrees; `graphVolume_univ` identifies
+the total volume with the sum of all degrees.
+
 ## Main definitions
 
 * `TauCeti.IsWeightedGraph W`: `W` is symmetric with nonnegative entries.
 * `TauCeti.WeightedGraph.degree W i = ∑ j, W i j`, the weighted degree.
+* `TauCeti.WeightedGraph.graphVolume W S`: the sum of degrees over `S`.
 * `TauCeti.WeightedGraph.laplacian W = D - W`, the combinatorial Laplacian, where `D` is the
   diagonal matrix of the degrees.
 * `TauCeti.WeightedGraph.normalizedLaplacian W = D^{-1/2} L D^{-1/2}`, with the convention
@@ -127,6 +131,32 @@ theorem degree_def (W : Matrix V V ℝ) (i : V) : degree W i = ∑ j, W i j := (
 to every vertex of a weighted graph. -/
 theorem degree_nonneg {W : Matrix V V ℝ} {i : V} (h : ∀ j, 0 ≤ W i j) : 0 ≤ degree W i :=
   sum_nonneg fun j _ ↦ h j
+
+/-- The volume `vol S = ∑_{i ∈ S} dᵢ` of a set of vertices. -/
+def graphVolume (W : Matrix V V ℝ) (S : Finset V) : ℝ := ∑ i ∈ S, degree W i
+
+/-- The defining formula of the volume. -/
+theorem graphVolume_def (W : Matrix V V ℝ) (S : Finset V) :
+    graphVolume W S = ∑ i ∈ S, degree W i := (rfl)
+
+/-- The empty set has volume `0`. -/
+@[simp] theorem graphVolume_empty (W : Matrix V V ℝ) : graphVolume W ∅ = 0 := by
+  simp [graphVolume_def]
+
+/-- The volume of all vertices is the sum of their degrees. -/
+@[simp] theorem graphVolume_univ (W : Matrix V V ℝ) :
+    graphVolume W univ = ∑ i, degree W i := by
+  simp [graphVolume_def]
+
+/-- The volumes of a set and its complement sum to the total degree. -/
+theorem graphVolume_add_graphVolume_compl [DecidableEq V] (W : Matrix V V ℝ) (S : Finset V) :
+    graphVolume W S + graphVolume W Sᶜ = ∑ i, degree W i := by
+  rw [graphVolume_def, graphVolume_def, sum_add_sum_compl]
+
+/-- Nonnegative weights give nonnegative volume. -/
+theorem graphVolume_nonneg {W : Matrix V V ℝ} (hW : ∀ i j, 0 ≤ W i j) (S : Finset V) :
+    0 ≤ graphVolume W S :=
+  sum_nonneg fun i _ ↦ degree_nonneg (hW i)
 
 variable [DecidableEq V]
 

@@ -152,10 +152,8 @@ theorem posSemidef_two_sub_normalizedLaplacian (hW : IsWeightedGraph W) :
 /-- **The spectrum of the normalized Laplacian lies in `[0, 2]`.** For a weighted graph, every
 eigenvalue of the normalized Laplacian `𝓛` lies in `[0, 2]`; vertices of degree `0` are
 allowed. -/
-theorem mem_Icc_of_hasEigenvalue_normalizedLaplacian (hW : IsWeightedGraph W) {μ : ℝ}
-    (hμ : Module.End.HasEigenvalue (Matrix.toLin' (normalizedLaplacian W)) μ) :
-    μ ∈ Set.Icc 0 2 := by
-  rw [Module.End.hasEigenvalue_iff_mem_spectrum, toLin'_apply', spectrum_mulVecLin] at hμ
+theorem mem_Icc_of_mem_spectrum_normalizedLaplacian (hW : IsWeightedGraph W) {μ : ℝ}
+    (hμ : μ ∈ spectrum ℝ (normalizedLaplacian W)) : μ ∈ Set.Icc 0 2 := by
   have h2 : 2 - μ ∈ spectrum ℝ (2 - normalizedLaplacian W) := by
     rw [← map_ofNat (algebraMap ℝ (Matrix V V ℝ)) 2, ← spectrum.singleton_sub_eq]
     exact Set.sub_mem_sub rfl hμ
@@ -163,6 +161,14 @@ theorem mem_Icc_of_hasEigenvalue_normalizedLaplacian (hW : IsWeightedGraph W) {�
   have h2N := posSemidef_iff_isHermitian_and_spectrum_nonneg.1
     (posSemidef_two_sub_normalizedLaplacian hW)
   exact ⟨hN.2 hμ, sub_nonneg.1 (h2N.2 h2)⟩
+
+/-- Every eigenvalue of the normalized Laplacian of a weighted graph lies in `[0, 2]`,
+including when some degrees vanish. -/
+theorem mem_Icc_of_hasEigenvalue_normalizedLaplacian (hW : IsWeightedGraph W) {μ : ℝ}
+    (hμ : Module.End.HasEigenvalue (Matrix.toLin' (normalizedLaplacian W)) μ) :
+    μ ∈ Set.Icc 0 2 := by
+  rw [Module.End.hasEigenvalue_iff_mem_spectrum, toLin'_apply', spectrum_mulVecLin] at hμ
+  exact mem_Icc_of_mem_spectrum_normalizedLaplacian hW hμ
 
 /-- **The eigenvalue `2` of the normalized Laplacian.** For a weighted graph with positive degrees
 and without loops, `2` is an eigenvalue of the normalized Laplacian `𝓛` exactly when some
