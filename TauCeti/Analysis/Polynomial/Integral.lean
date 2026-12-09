@@ -10,9 +10,10 @@ public import Mathlib.Algebra.Polynomial.Eval.Degree
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.LinearAlgebra.Lagrange
 
-import Mathlib.Analysis.Calculus.Deriv.Polynomial
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
+import Mathlib.Analysis.Calculus.ContDiff.Polynomial
 import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Analysis.Calculus.Deriv.Polynomial
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 
 /-!
 # Integrals of real polynomials
@@ -68,19 +69,13 @@ theorem integral_eval_mul_eval_iterate_derivative {a b : ℝ} (p w : ℝ[X]) {k 
     (ha : ∀ j < k, (derivative^[j] w).eval a = 0) (hb : ∀ j < k, (derivative^[j] w).eval b = 0) :
     ∫ x in a..b, p.eval x * (derivative^[k] w).eval x =
       (-1) ^ k * ∫ x in a..b, (derivative^[k] p).eval x * w.eval x := by
-  induction k generalizing p with
-  | zero => simp
-  | succ k ih =>
-    have hibp := intervalIntegral.integral_mul_deriv_eq_deriv_mul (a := a) (b := b)
-      (fun x _ => Polynomial.hasDerivAt p x)
-      (fun x _ => Polynomial.hasDerivAt (derivative^[k] w) x)
-      ((Polynomial.continuous (derivative p)).intervalIntegrable _ _)
-      ((Polynomial.continuous (derivative (derivative^[k] w))).intervalIntegrable _ _)
-    rw [Function.iterate_succ_apply', hibp, ha k k.lt_succ_self, hb k k.lt_succ_self,
-      ih _ (fun j hj => ha j (hj.trans k.lt_succ_self))
-        (fun j hj => hb j (hj.trans k.lt_succ_self)),
-      ← Function.iterate_succ_apply, pow_succ]
-    ring
+  simpa only [Polynomial.iteratedDeriv] using
+    TauCeti.intervalIntegral.integral_mul_iteratedDeriv
+      (f := fun x => p.eval x) (g := fun x => w.eval x) (k := k)
+      (by simpa using p.contDiff_aeval (𝕜 := ℝ) k)
+      (by simpa using w.contDiff_aeval (𝕜 := ℝ) k)
+      (by simpa only [Polynomial.iteratedDeriv] using ha)
+      (by simpa only [Polynomial.iteratedDeriv] using hb)
 
 end Polynomial
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
+import Mathlib.RingTheory.Polynomial.Tower
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Algebra.Polynomial.Derivative
@@ -35,10 +36,10 @@ which gives `(2n + 5) ∫ Pₙ₊₂² = (2n + 3) ∫ Pₙ₊₁²`.
 
 * `Polynomial.integral_eval_mul_legP_eq_zero`: `∫₋₁¹ q(x) Pₙ(x) dx = 0` for every real polynomial
   `q` of degree `< n`.
-* `Real.integral_legP_mul_legP_of_ne`, `Real.integral_legP_mul_self`: orthogonality and the norms
-  `∫₋₁¹ Pₙ(x)² dx = 2/(2n + 1)`, for real values.
-* `Real.integral_legP_mul_legP`: the orthogonality relation with the norms, for real values.
-* `Complex.integral_legP_mul_legP`: the orthogonality relation for the complex values `Pₙ(x)`
+* `TauCeti.Real.integral_legP_mul_legP_of_ne`, `TauCeti.Real.integral_legP_mul_self`: orthogonality
+  and the norms `∫₋₁¹ Pₙ(x)² dx = 2/(2n + 1)`, for real values.
+* `TauCeti.Real.integral_legP_mul_legP`: the orthogonality relation with the norms, for real values.
+* `TauCeti.Complex.integral_legP_mul_legP`: the orthogonality relation for complex values,
   used in the rest of the Legendre theory.
 
 In the theorem names, `legP` stands for `Pₙ(x)`, that is, for the evaluation
@@ -78,7 +79,7 @@ private theorem eval_shiftedLegendre_eq_iterate_derivative (n : ℕ) (x : ℝ) :
 
 /-- **Orthogonality to lower degrees.** The Legendre polynomial `Pₙ` is orthogonal on `[-1, 1]` to
 every real polynomial of degree `< n`. -/
-theorem integral_eval_mul_legP_eq_zero {n : ℕ} {q : ℝ[X]} (hq : q.degree < n) :
+theorem integral_eval_mul_legP_eq_zero (q : ℝ[X]) {n : ℕ} (hq : q.degree < n) :
     ∫ x in (-1 : ℝ)..1,
       q.eval x * ((shiftedLegendre n).map (Int.castRingHom ℝ)).eval ((1 - x) / 2) = 0 := by
   simp_rw [eval_shiftedLegendre_eq_iterate_derivative, mul_left_comm (q.eval _), integral_const_mul]
@@ -90,7 +91,7 @@ theorem integral_eval_mul_legP_eq_zero {n : ℕ} {q : ℝ[X]} (hq : q.degree < n
 
 end Polynomial
 
-namespace Real
+namespace TauCeti.Real
 
 /-- **Orthogonality of the Legendre polynomials**: `∫₋₁¹ Pₗ(x) Pₙ(x) dx = 0` for `l ≠ n`. -/
 theorem integral_legP_mul_legP_of_ne {l n : ℕ} (hln : l ≠ n) :
@@ -105,7 +106,7 @@ theorem integral_legP_mul_legP_of_ne {l n : ℕ} (hln : l ≠ n) :
     have h1 : (C (2⁻¹ : ℝ) * (1 - X)).natDegree = 1 := by compute_degree!
     rw [natDegree_comp, natDegree_map_eq_of_injective (RingHom.injective_int _),
       natDegree_shiftedLegendre, h1, mul_one]
-  have h0 := integral_eval_mul_legP_eq_zero
+  have h0 := integral_eval_mul_legP_eq_zero _
     (degree_le_natDegree.trans_lt (by exact_mod_cast hdeg.trans_lt h))
   -- the composite polynomial evaluates to `Pₗ(x)`
   have hcomp (x : ℝ) : (((shiftedLegendre l).map (Int.castRingHom ℝ)).comp
@@ -130,7 +131,11 @@ private theorem integral_legP_succ_succ_mul (P : ℕ → ℝ → ℝ)
   refine integral_congr fun x _ => ?_
   -- Bonnet's recurrence for the real values
   have h := Complex.legP_succ_succ i x
-  simp only [Complex.legP_ofReal] at h
+  simp only [eval_map, ← algebraMap_int_eq, ← aeval_def] at h
+  simp only [← Complex.ofReal_div, ← Complex.ofReal_sub, ← Complex.ofReal_one,
+    ← Complex.ofReal_ofNat] at h
+  simp_rw [← Complex.coe_algebraMap, aeval_algebraMap_apply ℂ, Complex.coe_algebraMap] at h
+  simp only [aeval_def, eval₂_eq_eval_map, algebraMap_int_eq] at h
   have h' : ((i : ℝ) + 2) * P (i + 2) x =
       (2 * i + 3) * x * P (i + 1) x - ((i : ℝ) + 1) * P i x := by
     rw [hP, hP, hP]
@@ -186,9 +191,9 @@ theorem integral_legP_mul_legP (l n : ℕ) :
   · rw [hln, integral_legP_mul_self]
   · exact integral_legP_mul_legP_of_ne hln
 
-end Real
+end TauCeti.Real
 
-namespace Complex
+namespace TauCeti.Complex
 
 /-- **Orthogonality of the Legendre polynomials** (DLMF 14.17.6 at `m = 0`, DLMF Table 18.3.1):
 `∫₋₁¹ Pₗ(x) Pₙ(x) dx` is `2/(2n + 1)` for `l = n` and `0` otherwise, for the complex values
@@ -197,7 +202,13 @@ theorem integral_legP_mul_legP (l n : ℕ) :
     ∫ x in (-1 : ℝ)..1, ((shiftedLegendre l).map (Int.castRingHom ℂ)).eval ((1 - (x : ℂ)) / 2) *
       ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - (x : ℂ)) / 2) =
       if l = n then 2 / (2 * (n : ℂ) + 1) else 0 := by
-  simp_rw [legP_ofReal, ← ofReal_mul, integral_ofReal, Real.integral_legP_mul_legP]
+  simp_rw [eval_map, ← algebraMap_int_eq, ← aeval_def]
+  simp only [← _root_.Complex.ofReal_div, ← _root_.Complex.ofReal_sub,
+    ← _root_.Complex.ofReal_one, ← _root_.Complex.ofReal_ofNat]
+  simp_rw [← _root_.Complex.coe_algebraMap, aeval_algebraMap_apply ℂ,
+    _root_.Complex.coe_algebraMap]
+  simp_rw [← _root_.Complex.ofReal_mul, integral_ofReal]
+  simp only [aeval_def, eval₂_eq_eval_map, algebraMap_int_eq, Real.integral_legP_mul_legP]
   split_ifs <;> simp
 
-end Complex
+end TauCeti.Complex
