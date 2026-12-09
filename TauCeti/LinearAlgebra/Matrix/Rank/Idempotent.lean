@@ -11,7 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Rank
 # Idempotents with the same image have the same rank
 
 Square matrices `p` and `q` over a commutative semiring with the strong rank condition with
-`p q = q` and `q p = p` have the same rank (`TauCeti.rank_eq_of_mul_eq_of_mul_eq`). For
+`p q = q` and `q p = p` have the same rank (`Matrix.rank_eq_of_mul_eq_of_mul_eq`). For
 idempotents these equations say that `p` and `q` have the same image.
 
 ## References
@@ -24,9 +24,7 @@ idempotents these equations say that `p` and `q` have the same image.
 
 public section
 
-namespace TauCeti
-
-open Matrix
+namespace Matrix
 
 /-- Two square matrices `p` and `q` with `p q = q` and `q p = p` (for idempotents, the same image)
 have the same rank. -/
@@ -36,4 +34,4 @@ theorem rank_eq_of_mul_eq_of_mul_eq {n R : Type*} [Fintype n] [CommSemiring R]
   le_antisymm (by simpa only [hqp] using rank_mul_le_left q p)
     (by simpa only [hpq] using rank_mul_le_left p q)
 
-end TauCeti
+end Matrix
