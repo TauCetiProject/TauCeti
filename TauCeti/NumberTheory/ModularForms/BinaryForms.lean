@@ -26,6 +26,13 @@ action of `M` on `D φ` is the adjugate action on `φ`, transposed. Applied to t
 `P ↦ ∫₀^{i∞} f(τ) P(τ, 1) dτ` of a cusp form `f`, it produces the period polynomial
 `r_f(X, Y) = ∫₀^{i∞} f(τ) (X - τY)ʷ dτ`.
 
+Composing with `D` pairs two functionals, `(φ, ψ) ↦ φ (D ψ)`. On evaluations at two vectors it
+is the `w`th power of their determinant, and an integral matrix acting on both arguments scales
+it by the `w`th power of its determinant. This is the invariant pairing of binary forms, read on
+the dual side and with no denominators: the determinant pairing `⟨P ∣ γ, Q⟩ = ⟨P, γ · Q⟩` of
+`V_w` with the symmetric power needs `w!` to be invertible, while this one is defined over every
+commutative ring. It pairs the period functionals of cusp forms in the Eichler–Shimura theory.
+
 ## Main definitions
 
 * `TauCeti.binaryFormRep R w`: the right action of integral matrices on binary forms of degree
@@ -34,6 +41,8 @@ action of `M` on `D φ` is the adjugate action on `φ`, transposed. Applied to t
   right action precomposed with the anti-multiplicative adjugate.
 * `TauCeti.linearFormPow R w x y`: the binary form `(xY - yX)ʷ`.
 * `TauCeti.binaryFormDual R w`: the linear map `φ ↦ D φ` from functionals to binary forms.
+* `TauCeti.binaryFormEval R w v`: evaluation of binary forms at a vector `v`, as a functional.
+* `TauCeti.binaryFormPairing R w`: the pairing `(φ, ψ) ↦ φ (D ψ)` of functionals.
 
 ## Main results
 
@@ -63,6 +72,14 @@ action of `M` on `D φ` is the adjugate action on `φ`, transposed. Applied to t
 * `TauCeti.binaryFormRep_binaryFormDual`: `(D φ) ∣ M = D (φ ∘ (· ∣ adj M))`.
 * `TauCeti.binaryFormDual_injective`: `D` is injective when the binomial coefficients
   `w choose j` are not zero divisors.
+* `TauCeti.binaryFormPairing_binaryFormEval`: the evaluations at `u` and `v` pair to
+  `(u₀ v₁ - u₁ v₀)ʷ`.
+* `TauCeti.binaryFormPairing_comp_binaryFormRep`: an integral matrix `M` acting on both
+  functionals multiplies their pairing by `(det M)ʷ`, so `SL(2, ℤ)` preserves it.
+* `TauCeti.binaryFormPairing_swap`: the pairing is symmetric for even `w` and alternating for
+  odd `w`.
+* `TauCeti.binaryFormPairing_injective`: the pairing is nondegenerate when the binomial
+  coefficients `w choose j` are not zero divisors.
 
 ## References
 
@@ -437,5 +454,103 @@ theorem binaryFormDual_injective (h : ∀ j ≤ w, IsRegular (w.choose j : R)) :
   have hj := hc (Fin.rev j)
   rw [Fin.rev_rev, mul_assoc, ((isUnit_neg_one (α := R)).pow _).mul_right_eq_zero] at hj
   exact ((h _ (Nat.lt_succ_iff.mp j.rev.isLt)).left.mul_left_eq_zero_iff).1 hj
+
+variable (R w) in
+/-- Evaluation of binary forms of degree `w` at a vector `v`, as a linear functional. -/
+noncomputable def binaryFormEval (v : Fin 2 → R) : homogeneousSubmodule (Fin 2) R w →ₗ[R] R :=
+  (aeval v).toLinearMap ∘ₗ (homogeneousSubmodule (Fin 2) R w).subtype
+
+@[simp]
+theorem binaryFormEval_apply (v : Fin 2 → R) (P : homogeneousSubmodule (Fin 2) R w) :
+    binaryFormEval R w v P = eval v (P : MvPolynomial (Fin 2) R) := by
+  simp [binaryFormEval]
+
+variable (R w) in
+/-- **The invariant pairing of functionals.** Two linear functionals `φ` and `ψ` on the binary
+forms of degree `w` pair to `φ (D ψ)`, where `D ψ` is the binary form attached to `ψ`
+(`TauCeti.binaryFormDual`). On the evaluations at two vectors it is the `w`th power of their
+determinant (`TauCeti.binaryFormPairing_binaryFormEval`), an integral matrix `M` acting on both
+functionals multiplies it by `(det M)ʷ` (`TauCeti.binaryFormPairing_comp_binaryFormRep`), and it is
+`(-1)ʷ`-symmetric (`TauCeti.binaryFormPairing_swap`). -/
+noncomputable def binaryFormPairing :
+    (homogeneousSubmodule (Fin 2) R w →ₗ[R] R) →ₗ[R]
+      (homogeneousSubmodule (Fin 2) R w →ₗ[R] R) →ₗ[R] R :=
+  (binaryFormDual R w).dualMap
+
+theorem binaryFormPairing_apply (φ ψ : homogeneousSubmodule (Fin 2) R w →ₗ[R] R) :
+    binaryFormPairing R w φ ψ = φ (binaryFormDual R w ψ) :=
+  LinearMap.dualMap_apply _ _ _
+
+/-- The pairing in the monomial basis: `∑ⱼ (-1)ʷ⁻ʲ (w choose j) φ (Xʲ Yʷ⁻ʲ) ψ (Xʷ⁻ʲ Yʲ)`. -/
+theorem binaryFormPairing_eq_sum (φ ψ : homogeneousSubmodule (Fin 2) R w →ₗ[R] R) :
+    binaryFormPairing R w φ ψ = ∑ j : Fin (w + 1), (-1 : R) ^ (w - j) * (w.choose j : R) *
+      φ (binaryFormMonomialBasis R w j) * ψ (binaryFormMonomialBasis R w (Fin.rev j)) := by
+  rw [binaryFormPairing_apply, binaryFormDual_apply, map_sum]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [map_smul, smul_eq_mul]
+  ring
+
+/-- Pairing with the evaluation at `v` evaluates the other functional at `(v₀ Y - v₁ X)ʷ`. -/
+theorem binaryFormPairing_binaryFormEval_left (v : Fin 2 → R)
+    (ψ : homogeneousSubmodule (Fin 2) R w →ₗ[R] R) :
+    binaryFormPairing R w (binaryFormEval R w v) ψ = ψ (linearFormPow R w (v 0) (v 1)) := by
+  rw [binaryFormPairing_apply, binaryFormEval_apply, eval_binaryFormDual]
+
+/-- The evaluations at `u` and `v` pair to the `w`th power of the determinant of `(u, v)`. -/
+theorem binaryFormPairing_binaryFormEval (u v : Fin 2 → R) :
+    binaryFormPairing R w (binaryFormEval R w u) (binaryFormEval R w v) =
+      (u 0 * v 1 - u 1 * v 0) ^ w := by
+  rw [binaryFormPairing_binaryFormEval_left, binaryFormEval_apply, coe_linearFormPow]
+  simp [mul_comm]
+
+/-- **Symmetry.** Exchanging the two functionals multiplies the pairing by `(-1)ʷ`: it is symmetric
+for even `w` and alternating for odd `w`. -/
+theorem binaryFormPairing_swap (φ ψ : homogeneousSubmodule (Fin 2) R w →ₗ[R] R) :
+    binaryFormPairing R w ψ φ = (-1) ^ w * binaryFormPairing R w φ ψ := by
+  rw [binaryFormPairing_eq_sum, binaryFormPairing_eq_sum, Finset.mul_sum,
+    ← Equiv.sum_comp Fin.revPerm]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  have hj : (j : ℕ) ≤ w := Nat.lt_succ_iff.mp j.isLt
+  have h₁ : w + 1 - (j + 1) = w - j := by omega
+  have h₂ : w - (w - j) = j := by omega
+  have hsign : (-1 : R) ^ (j : ℕ) = (-1) ^ w * (-1) ^ (w - j) := by
+    rw [← pow_add, show w + (w - j) = j + 2 * (w - j) by omega, pow_add, pow_mul, neg_one_sq,
+      one_pow, mul_one]
+  simp only [Fin.revPerm_apply, Fin.rev_rev, Fin.val_rev, h₁, h₂, Nat.choose_symm hj, hsign]
+  ring
+
+/-- **Invariance.** An integral matrix `M` acting on both functionals multiplies their pairing by
+`(det M)ʷ`. In particular `SL(2, ℤ)` preserves the pairing. -/
+theorem binaryFormPairing_comp_binaryFormRep (M : Matrix (Fin 2) (Fin 2) ℤ)
+    (φ ψ : homogeneousSubmodule (Fin 2) R w →ₗ[R] R) :
+    binaryFormPairing R w (φ ∘ₗ binaryFormRep R w (op M)) (ψ ∘ₗ binaryFormRep R w (op M)) =
+      (M.det : R) ^ w * binaryFormPairing R w φ ψ := by
+  have hscalar : adjugate M * M = !![M.det, 0; 0, M.det] := by
+    rw [adjugate_mul]
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp
+  have hadj : (ψ ∘ₗ binaryFormRep R w (op M)) ∘ₗ binaryFormAdjugateRep R w M =
+      (M.det : R) ^ w • ψ := by
+    refine LinearMap.ext fun P ↦ ?_
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, binaryFormAdjugateRep_apply,
+      ← binaryFormRep_op_mul_apply, hscalar, binaryFormRep_op_scalar]
+    simp
+  rw [binaryFormPairing_apply, binaryFormPairing_apply, LinearMap.comp_apply,
+    binaryFormRep_binaryFormDual, hadj, map_smul, map_smul, smul_eq_mul]
+
+/-- **Nondegeneracy.** A functional pairing to zero with every functional vanishes, when the
+binomial coefficients `w choose j` are not zero divisors. -/
+theorem binaryFormPairing_injective (h : ∀ j ≤ w, IsRegular (w.choose j : R)) :
+    Function.Injective (binaryFormPairing R w) := by
+  rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+  intro φ hφ
+  refine (binaryFormMonomialBasis R w).ext fun j ↦ ?_
+  have hj := LinearMap.congr_fun hφ ((binaryFormMonomialBasis R w).coord (Fin.rev j))
+  rw [binaryFormPairing_eq_sum, Finset.sum_eq_single j (fun i _ hij ↦ by
+    simp [Fin.rev_inj, hij]) (by simp)] at hj
+  simp only [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_eq_same, mul_one,
+    LinearMap.zero_apply] at hj
+  rw [mul_assoc, ((isUnit_neg_one (α := R)).pow _).mul_right_eq_zero] at hj
+  exact ((h _ (Nat.lt_succ_iff.mp j.isLt)).left.mul_left_eq_zero_iff).1 hj
 
 end TauCeti
