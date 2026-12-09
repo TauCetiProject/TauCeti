@@ -23,7 +23,7 @@ coordinates `A.StackedIndex` of the layers `0, …, L`, the input and the hidden
 `z` on them stacks one increment on each of these layers. With `E₀` and `E_L` the projections onto
 the input layer and the last hidden layer (`MLPSpec.layerProj`), `P z` the stacked hidden
 pre-activations `(W 0 z₀, …, W (L - 1) z_{L-1})` (`MLPSpec.preactMatrix`), `Q z` the stacked
-hidden blocks `(z₁, …, z_L)` (`MLPSpec.postactMatrix`), and `T = diagonal t` for weights
+hidden blocks `(z₁, …, z_L)` (`MLPSpec.postactMatrix`), and `T = diagonal t` for multipliers
 `t : A.HiddenIndex → ℝ` on the hidden neurons, the LipSDP matrix is
 
 `ρ • E₀ᵀ E₀ - (W_L E_L)ᵀ (W_L E_L) + 2 • [P; Q]ᵀ [[(α * β) • T, -((α + β) / 2) • T],
@@ -40,8 +40,8 @@ For one hidden layer, `A : MLPSpec ℝ 2`, the condition is that of
 `TauCeti.lipSDPMatrix`.
 
 For slopes in `[0, β]`, `(β ^ 2) ^ L` times the product of the squared `ℓ²` operator norms of the
-weight matrices is always a feasible `ρ`. The weights `t` of this point telescope layer by layer,
-by `2 ‖y‖² - 2 β y ⬝ᵥ W x ≥ ‖y‖² - β ^ 2 ‖W‖² ‖x‖²` (`TauCeti.sum_two_mul_mul_mulVec_le`).
+weight matrices is always a feasible `ρ`. The multipliers `t` of this point telescope layer by
+layer, by `2 ‖y‖² - 2 β y ⬝ᵥ W x ≥ ‖y‖² - β ^ 2 ‖W‖² ‖x‖²` (`TauCeti.sum_two_mul_mul_mulVec_le`).
 
 ## Main declarations
 
@@ -56,8 +56,8 @@ by `2 ‖y‖² - 2 β y ⬝ᵥ W x ≥ ‖y‖² - β ^ 2 ‖W‖² ‖x‖²` 
   the output weight matrix does
   (`TauCeti.Neuromanifold.MLPSpec.lipSDPMatrix_eq_zero_of_last_eq_zero`).
 * `TauCeti.Neuromanifold.MLPSpec.dotProduct_mulVec_lipSDPMatrix`: its quadratic form.
-* `TauCeti.Neuromanifold.MLPSpec.weights_nonneg_of_posSemidef_lipSDPMatrix`: the weights of a
-  feasible point are nonnegative.
+* `Matrix.PosSemidef.mlpSpec_lipSDPMatrix_multipliers_nonneg`: the multipliers `t` of a feasible
+  point are nonnegative.
 * `TauCeti.Neuromanifold.MLPSpec.sum_sub_sq_realize_le_of_posSemidef_lipSDPMatrix`: soundness,
   `‖A.realize θ x - A.realize θ x'‖₂² ≤ ρ ‖x - x'‖₂²`.
 * `TauCeti.Neuromanifold.MLPSpec.lipschitzWith_realize_of_posSemidef_lipSDPMatrix`: the
@@ -206,10 +206,10 @@ theorem dotProduct_mulVec_lipSDPMatrix (z : A.StackedIndex → ℝ) :
     dotProduct_smul, smul_eq_mul, layerProj_mulVec, ← mulVec_mulVec, u, y]
   ring
 
-/-- The weights of a positive semidefinite LipSDP matrix of a multilayer perceptron are
+/-- The multipliers `t` of a positive semidefinite LipSDP matrix of a multilayer perceptron are
 nonnegative. -/
-theorem weights_nonneg_of_posSemidef_lipSDPMatrix (hM : (A.lipSDPMatrix W α β ρ t).PosSemidef) :
-    0 ≤ t := by
+theorem _root_.Matrix.PosSemidef.mlpSpec_lipSDPMatrix_multipliers_nonneg
+    (hM : (A.lipSDPMatrix W α β ρ t).PosSemidef) : 0 ≤ t := by
   rintro ⟨j, a⟩
   rw [Pi.zero_apply]
   -- For the hidden neuron `⟨j, a⟩`, test the quadratic form on the stacked vector `z` that
@@ -276,7 +276,7 @@ theorem sum_sub_sq_realize_le_of_posSemidef_lipSDPMatrix {θ : A.Parameters}
     (hσ : ∀ j, SlopeRestricted α β (A.activation j))
     (hM : (A.lipSDPMatrix (fun i ↦ (θ i).1) α β ρ t).PosSemidef) (x x' : Fin (A.width 0) → ℝ) :
     ∑ p, (A.realize θ x p - A.realize θ x' p) ^ 2 ≤ ρ * ∑ q, (x q - x' q) ^ 2 := by
-  have ht := weights_nonneg_of_posSemidef_lipSDPMatrix hM
+  have ht := hM.mlpSpec_lipSDPMatrix_multipliers_nonneg
   -- The stacked vector of the increments at the input layer and the hidden layers.
   set z : A.StackedIndex → ℝ := fun s ↦
     A.evalPrefix θ x s.1.castSucc s.2 - A.evalPrefix θ x' s.1.castSucc s.2
