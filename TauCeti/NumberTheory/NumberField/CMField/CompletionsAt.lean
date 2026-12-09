@@ -396,25 +396,26 @@ theorem extendGL_apply_of_notMem (g : GL ι (CompletionsAt E S)) (i j : ι)
 
 /-- An entry of `g` agrees with the identity entry exactly when its extension does. -/
 @[simp]
-theorem extendGL_entry_eq_one_iff (g : GL ι (CompletionsAt E S)) (i j : ι) :
+theorem extendGL_apply_eq_one_apply_iff (g : GL ι (CompletionsAt E S)) (i j : ι) :
     (extendGL S ι g : Matrix ι ι 𝔸ᶠ[E]) i j = (1 : Matrix ι ι 𝔸ᶠ[E]) i j ↔
       (g : Matrix ι ι (CompletionsAt E S)) i j = (1 : Matrix ι ι (CompletionsAt E S)) i j := by
   have h (w : ↥(conjClosure S)) :
       (1 : Matrix ι ι (CompletionsAt E S)) i j w = (1 : Matrix ι ι 𝔸ᶠ[E]) i j w.val := by
-    have h₁ : (1 : Matrix ι ι 𝔸ᶠ[E]).map (restrict S) = 1 :=
-      Matrix.map_one _ (map_zero _) (map_one _)
-    calc
-      _ = restrict S ((1 : Matrix ι ι 𝔸ᶠ[E]) i j) w := by
-        simpa only [Matrix.map_apply] using
-          congrArg (fun M : Matrix ι ι (CompletionsAt E S) ↦ M i j w) h₁.symm
-      _ = _ := restrict_apply _ _
+    by_cases hij : i = j
+    · subst j
+      simp only [Matrix.one_apply_eq, FiniteAdeleRing.one_apply]
+      rfl
+    · simp only [Matrix.one_apply_ne hij, FiniteAdeleRing.zero_apply]
+      rfl
   refine ⟨fun he ↦ ext fun w ↦ ?_, fun he ↦ FiniteAdeleRing.ext E fun w ↦ ?_⟩
-  · exact (extendGL_apply_of_mem g i j w.property).symm.trans
-      ((congrArg (fun a : 𝔸ᶠ[E] ↦ a w.val) he).trans (h w).symm)
+  · change (g : Matrix ι ι (CompletionsAt E S)) i j w =
+      (1 : Matrix ι ι (CompletionsAt E S)) i j w
+    rw [h w, ← he, extendGL_apply_of_mem g i j w.property]
+    rfl
   · by_cases hw : w ∈ conjClosure S
-    · exact (extendGL_apply_of_mem g i j hw).trans
-        ((congrArg (fun a : CompletionsAt E S ↦ a ⟨w, hw⟩) he).trans (h ⟨w, hw⟩))
-    · exact extendGL_apply_of_notMem g i j hw
+    · rw [extendGL_apply_of_mem g i j hw, ← h ⟨w, hw⟩, he]
+      rfl
+    · rw [extendGL_apply_of_notMem g i j hw]
 
 /-- Restricting an invertible matrix extended by the identity recovers the original matrix. -/
 @[simp]

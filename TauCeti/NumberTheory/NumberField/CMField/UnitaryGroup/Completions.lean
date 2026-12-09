@@ -55,25 +55,18 @@ theorem extendGL_mem_unitaryGroupOf_iff (g : GL ι (CompletionsAt E S)) :
   by_cases hw : w ∈ conjClosure S
   · simpa only [Matrix.map_apply, restrict_apply] using
       congrArg (fun A : Matrix ι ι (CompletionsAt E S) ↦ A i j ⟨w, hw⟩) he
-  · let f : 𝔸ᶠ[E] →+* w.adicCompletion E := ↑(FiniteAdeleRing.proj E w).toAlgHom
-    have hG : G.map f = 1 := by
-      rw [← GeneralLinearGroup.val_map_apply, map_proj_extendGL_of_notMem g hw, Units.val_one]
-    have hw' : w.conjPlace ∉ conjClosure S := fun hc ↦
-      hw (conjPlace_conjPlace w ▸ conjPlace_mem_conjClosure hc)
-    have hGstar : Gᴴ.map f = 1 := by
-      refine Matrix.ext fun a b ↦ ?_
-      simp only [Matrix.map_apply, conjTranspose_apply, f, RingHom.coe_coe,
-        ContinuousAlgHom.coe_coe, FiniteAdeleRing.proj_apply]
-      rw [FiniteAdeleRing.star_apply_eq_adicCompletionCongr (valuation_complexConj w),
-        extendGL_apply_of_notMem g b a hw']
-      by_cases hab : a = b
-      · subst b
-        simp
-      · simp [Matrix.one_apply_ne hab, Matrix.one_apply_ne (Ne.symm hab)]
-    have hlocal : (Gᴴ * J * G).map f = J.map f := by
-      rw [Matrix.map_mul, Matrix.map_mul, hGstar, hG, Matrix.one_mul, Matrix.mul_one]
-    simpa only [Matrix.map_apply, f, RingHom.coe_coe, ContinuousAlgHom.coe_coe,
-      FiniteAdeleRing.proj_apply] using
+  · have hG (v : HeightOneSpectrum (𝓞 E)) (hv : v ∉ conjClosure S) :
+        G.map (FiniteAdeleRing.proj E v) = 1 := by
+      change G.map (↑(FiniteAdeleRing.proj E v).toAlgHom : 𝔸ᶠ[E] →+* v.adicCompletion E) = 1
+      rw [← GeneralLinearGroup.val_map_apply, map_proj_extendGL_of_notMem g hv, Units.val_one]
+    have hw' : w.conjPlace ∉ conjClosure S := by
+      rwa [← Set.mem_preimage, preimage_conjPlace_conjClosure]
+    have hlocal : (Gᴴ * J * G).map (FiniteAdeleRing.proj E w) =
+        J.map (FiniteAdeleRing.proj E w) := by
+      rw [Matrix.map_mul, Matrix.map_mul, Matrix.map_conjTranspose_proj G (valuation_complexConj w),
+        hG w hw, hG w.conjPlace hw', Matrix.map_one _ (map_zero _) (map_one _),
+        Matrix.transpose_one, Matrix.one_mul, Matrix.mul_one]
+    simpa only [Matrix.map_apply, FiniteAdeleRing.proj_apply] using
       congrArg (fun A : Matrix ι ι _ ↦ A i j) hlocal
 
 /-- The extension by the identity on the unitary group of the restricted Gram matrix. -/
@@ -119,13 +112,13 @@ theorem exists_lift_splitUnitary {ϱ : ℕ} {κ : Type*} [Fintype κ] [Decidable
     apply (mem_besselU ϱ A).mpr
     apply blockUnitriangular_of_apply_eq_one_apply_of_not_lt
     intro i j hij
-    apply (extendGL_entry_eq_one_iff _ _ _).mpr
+    apply (extendGL_apply_eq_one_apply_iff _ _ _).mpr
     rcases eq_or_lt_of_le (le_of_not_gt hij) with heq | hlt
     · exact hb.apply_of_eq heq.symm
     · have hne : i ≠ j := fun h ↦ (ne_of_lt hlt) (congrArg splitLevel h.symm)
       rw [hb.blockTriangular hlt, Matrix.one_apply_ne hne]
   · intro l hg
     exact (mem_floorFixingSubgroup ϱ A).mpr fun i j hj ↦
-      (extendGL_entry_eq_one_iff _ _ _).mpr ((mem_floorFixingSubgroup ϱ _).mp hg i j hj)
+      (extendGL_apply_eq_one_apply_iff _ _ _).mpr ((mem_floorFixingSubgroup ϱ _).mp hg i j hj)
 
 end NumberField.IsCMField.CompletionsAt
