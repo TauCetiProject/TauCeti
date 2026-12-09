@@ -30,11 +30,14 @@ The source of this groupoid is a local homeomorphism
 total arrows carry the charts of `X` pulled back along the source
 (`IsLocalHomeomorph.chartedSpaceComap`). For these charts:
 
-* the target is smooth
-  (`CategoryTheory.InducedCategory.contMDiff_target_of_isLocalDiffeomorph_smul`): near an arrow
+* the inverse label and the target are smooth
+  (`CategoryTheory.InducedCategory.contMDiff_inv_label_prodMk_target_of_isLocalDiffeomorph_smul`,
+  `CategoryTheory.InducedCategory.contMDiff_target_of_isLocalDiffeomorph_smul`, and for a Lie
+  group `CategoryTheory.InducedCategory.contMDiff_label_of_isLocalDiffeomorph_smul`): near an arrow
   from `x` to `y` labelled `g`, the arrow out of `x'` is labelled `g'` with
-  `(g'⁻¹, y') = Φ⁻¹ (σ x')` for the local inverse of `Φ` at `(g⁻¹, y)`, so its target `y'` is a
-  smooth function of its source;
+  `(g'⁻¹, y') = Φ⁻¹ (σ x')` for the local inverse of `Φ` at `(g⁻¹, y)`, so its inverse label
+  `g'⁻¹` and its target `y'` are smooth functions of its source, and for a Lie group so is its
+  label `g'`;
 * the target is then a local diffeomorphism
   (`CategoryTheory.InducedCategory.isLocalDiffeomorph_target_of_isLocalDiffeomorph_smul`), as in
   any topological groupoid with these charts whose target is smooth
@@ -57,8 +60,13 @@ freeness of the action, no effectiveness on slices and no compactness of `G` is 
 
 ## Main results
 
+* `CategoryTheory.InducedCategory.contMDiff_inv_label_prodMk_target_of_isLocalDiffeomorph_smul`:
+  the inverse label and the target of an arrow of the pullback along a slice depend smoothly on the
+  arrow.
 * `CategoryTheory.InducedCategory.contMDiff_target_of_isLocalDiffeomorph_smul`: the target of the
   pullback along a slice is smooth for the charts pulled back along the source.
+* `CategoryTheory.InducedCategory.contMDiff_label_of_isLocalDiffeomorph_smul`: for a Lie group, so
+  is the label.
 * `CategoryTheory.InducedCategory.isLocalDiffeomorph_target_of_isLocalDiffeomorph_smul`: it is a
   local diffeomorphism.
 * `CategoryTheory.InducedCategory.isProperEtaleGroupoid_of_isLocalDiffeomorph_smul`: for a proper
@@ -88,21 +96,22 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   [TopologicalSpace M] [ChartedSpace H' M] [MulAction G M]
   [TopologicalSpace X] [ChartedSpace K X] {σ : X → M}
 
-/-- **The target of the pullback along a slice is smooth.** If the slice map
-`(h, y) ↦ h • σ y` is a `C^n` local diffeomorphism `G × X → M`, the target of the pullback of
-`G ⋉ M` along `σ` is `C^n` for the charts of its total arrows pulled back along the source. -/
-theorem contMDiff_target_of_isLocalDiffeomorph_smul [ContinuousInv G]
+/-- **The inverse labels and targets of the pullback along a slice are smooth.** If the slice map
+`(h, y) ↦ h • σ y` is a `C^n` local diffeomorphism `G × X → M`, the map sending an arrow of the
+pullback of `G ⋉ M` along `σ` from `x` to `y` labelled `g` to `(g⁻¹, y)` is `C^n` for the charts of
+its total arrows pulled back along the source. -/
+theorem contMDiff_inv_label_prodMk_target_of_isLocalDiffeomorph_smul [ContinuousInv G]
     (hΦ : IsLocalDiffeomorph (I.prod J) I' n fun p : G × X ↦ p.1 • σ p.2) :
     letI := (isLocalHomeomorph_source_of_isLocalHomeomorph_smul
       hΦ.isLocalHomeomorph).chartedSpaceComap (H := K)
-    ContMDiff J J n (Quiver.Total.right : Quiver.Total (InducedCategory (ActionCategory G M)
-      fun x : X ↦ ActionCategory.objEquiv G M (σ x)) → _) := by
+    ContMDiff J (I.prod J) n fun a : Quiver.Total (InducedCategory (ActionCategory G M)
+      fun x : X ↦ ActionCategory.objEquiv G M (σ x)) ↦ (a.hom.hom.hom⁻¹, (a.right : X)) := by
   set hs := isLocalHomeomorph_source_of_isLocalHomeomorph_smul hΦ.isLocalHomeomorph
   let := hs.chartedSpaceComap (H := K)
   have hσ := contMDiff_of_contMDiff_smul_slice hΦ.contMDiff
   intro a
-  -- Near an arrow from `x` to `y` labelled `g`, the target of the arrow out of `x'` is the second
-  -- component of the local inverse of the slice map at `(g⁻¹, y)`, applied to `σ x'`.
+  -- Near an arrow from `x` to `y` labelled `g`, the pair `(g'⁻¹, y')` of the arrow out of `x'` is
+  -- the local inverse of the slice map at `(g⁻¹, y)`, applied to `σ x'`.
   -- The inverse label and target of an arrow, as a point of `G × X` sent by the slice map to `σ`
   -- of its source.
   set e := totalHomeomorphPullbackSMul (G := G) σ hσ.continuous
@@ -115,16 +124,46 @@ theorem contMDiff_target_of_isLocalDiffeomorph_smul [ContinuousInv G]
   set L := (hΦ (κ a)).localInverse
   have hev : ∀ᶠ b in 𝓝 a, κ b ∈ L.target :=
     hκ.continuousAt.preimage_mem_nhds (L.open_target.mem_nhds (hΦ (κ a)).localInverse_mem_target)
-  -- Near `a`, the target is read off the local inverse of the slice map.
-  have heq : ∀ᶠ b in 𝓝 a, (b.right : X) = (L (σ b.left)).2 := hev.mono fun b hb ↦ by
-    rw [← hκσ b, (hΦ (κ a)).localInverse_left_inv hb]
-    exact congrArg (fun p ↦ p.1.2) (coe_totalHomeomorphPullbackSMul_apply _ b).symm
+  -- Near `a`, the inverse label and the target are read off the local inverse of the slice map.
+  have hκ' (b) : κ b = (b.hom.hom.hom⁻¹, (b.right : X)) :=
+    congrArg (fun p : (G × X) × X ↦ p.1) (coe_totalHomeomorphPullbackSMul_apply hσ.continuous b)
+  have heq : ∀ᶠ b in 𝓝 a, (b.hom.hom.hom⁻¹, (b.right : X)) = L (σ b.left) :=
+    hev.mono fun b hb ↦ by rw [← hκ' b, ← hκσ b, (hΦ (κ a)).localInverse_left_inv hb]
   have hL : ContMDiffAt I' (I.prod J) n L (σ a.left) := by
     simpa only [hκσ a] using (hΦ (κ a)).contMDiffAt_localInverse
   have hsrc : ContMDiffAt J J n (fun b : Quiver.Total (InducedCategory (ActionCategory G M)
       fun x : X ↦ ActionCategory.objEquiv G M (σ x)) ↦ (b.left : X)) a :=
     hs.contMDiff_chartedSpaceComap (I := J) (n := n) a
-  exact (contMDiffAt_snd.comp a (hL.comp a ((hσ _).comp a hsrc))).congr_of_eventuallyEq heq
+  exact (hL.comp a ((hσ _).comp a hsrc)).congr_of_eventuallyEq heq
+
+/-- **The target of the pullback along a slice is smooth.** If the slice map
+`(h, y) ↦ h • σ y` is a `C^n` local diffeomorphism `G × X → M`, the target of the pullback of
+`G ⋉ M` along `σ` is `C^n` for the charts of its total arrows pulled back along the source. -/
+theorem contMDiff_target_of_isLocalDiffeomorph_smul [ContinuousInv G]
+    (hΦ : IsLocalDiffeomorph (I.prod J) I' n fun p : G × X ↦ p.1 • σ p.2) :
+    letI := (isLocalHomeomorph_source_of_isLocalHomeomorph_smul
+      hΦ.isLocalHomeomorph).chartedSpaceComap (H := K)
+    ContMDiff J J n (Quiver.Total.right : Quiver.Total (InducedCategory (ActionCategory G M)
+      fun x : X ↦ ActionCategory.objEquiv G M (σ x)) → _) := by
+  let := (isLocalHomeomorph_source_of_isLocalHomeomorph_smul
+    hΦ.isLocalHomeomorph).chartedSpaceComap (H := K)
+  exact contMDiff_snd.comp (contMDiff_inv_label_prodMk_target_of_isLocalDiffeomorph_smul hΦ)
+
+/-- **The labels of the pullback along a slice are smooth.** If `G` is a `C^n` Lie group and the
+slice map `(h, y) ↦ h • σ y` is a `C^n` local diffeomorphism `G × X → M`, the label `g` of an arrow
+of the pullback of `G ⋉ M` along `σ`, the element with `g • σ x = σ y` for an arrow from `x` to `y`,
+is a `C^n` function of the arrow for the charts of its total arrows pulled back along the source. -/
+theorem contMDiff_label_of_isLocalDiffeomorph_smul [ContinuousInv G] [LieGroup I n G]
+    (hΦ : IsLocalDiffeomorph (I.prod J) I' n fun p : G × X ↦ p.1 • σ p.2) :
+    letI := (isLocalHomeomorph_source_of_isLocalHomeomorph_smul
+      hΦ.isLocalHomeomorph).chartedSpaceComap (H := K)
+    ContMDiff J I n fun a : Quiver.Total (InducedCategory (ActionCategory G M)
+      fun x : X ↦ ActionCategory.objEquiv G M (σ x)) ↦ a.hom.hom.hom := by
+  let := (isLocalHomeomorph_source_of_isLocalHomeomorph_smul
+    hΦ.isLocalHomeomorph).chartedSpaceComap (H := K)
+  have := ((contMDiff_inv I n).comp
+    (contMDiff_fst.comp (contMDiff_inv_label_prodMk_target_of_isLocalDiffeomorph_smul hΦ)))
+  simpa only [Function.comp_def, inv_inv] using this
 
 /-- **The target of the pullback along a slice is a local diffeomorphism.** If the slice map
 `(h, y) ↦ h • σ y` is a `C^n` local diffeomorphism `G × X → M` for a continuous action, the target

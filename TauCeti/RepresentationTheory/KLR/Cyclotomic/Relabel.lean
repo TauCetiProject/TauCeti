@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Basic
-public import TauCeti.RepresentationTheory.KLR.Relabel
+public import TauCeti.RepresentationTheory.KLR.Relabel.Basic
 
 /-!
 # Relabelling the colours of a cyclotomic quiver Hecke algebra
