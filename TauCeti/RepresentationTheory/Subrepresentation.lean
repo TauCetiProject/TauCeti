@@ -821,7 +821,6 @@ theorem Subrepresentation.toSubmodule_prod (Lρ : Subrepresentation ρ)
 
 /-- A pair lies in the product of two subrepresentations exactly when its components lie in
 the factors. -/
-@[simp]
 theorem Subrepresentation.mem_prod (Lρ : Subrepresentation ρ) (Lσ : Subrepresentation σ)
     {v : V × W} :
     v ∈ (Lρ.prod Lσ).toSubmodule ↔ v.1 ∈ Lρ.toSubmodule ∧ v.2 ∈ Lσ.toSubmodule :=
