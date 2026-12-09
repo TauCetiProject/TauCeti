@@ -240,25 +240,22 @@ theorem tendsto_eLpNorm_smul_add_eLpNorm_fourierInv_smul_atTop [Nontrivial V] (h
     (Eventually.of_forall fun R ↦
       (hk.continuous_fourier.comp (continuous_const_smul R)).aestronglyMeasurable.smul
         hv.aestronglyMeasurable)
-    (memLp_one_iff_integrable.2 hv) (C := ‖∫ y, ‖k y‖‖₊)
-    (Eventually.of_forall fun R ↦ ae_of_all _ fun ξ ↦ ?_)
+    (memLp_one_iff_integrable.2 hv) (C := ⟨∫ y, ‖k y‖, integral_nonneg fun _ ↦ norm_nonneg _⟩)
+    (Eventually.of_forall fun R ↦ ae_of_all _ fun ξ ↦ by
+      rw [Pi.zero_apply, sub_zero, eNorm_smul]
+      gcongr
+      exact eNorm_le_coe.2 (Real.norm_fourier_le_integral_norm k _))
     ((volume.ae_ne 0).mono fun ξ hξ ↦ by simpa using (hlim ξ hξ).smul_const (v ξ))
   -- In `Lᵖ` the inverse transform is convolution of `𝓕⁻ v` with the broad dilations of `k`.
-  · have h₂ : Tendsto (fun R : ℝ ↦ eLpNorm (𝓕⁻ (fun ξ ↦ 𝓕 k (R • ξ) • v ξ)) p volume) atTop
-        (𝓝 0) := by
-      refine (hk.tendsto_eLpNorm_convolution_inv_pow_finrank_smul_comp_inv_smul_atTop hp hp_top
-        hvp).congr' ((eventually_gt_atTop 0).mono fun R hR ↦ ?_)
-      congr 1
-      funext x
-      rw [Real.convolution_fourierInv_eq (lsmul ℂ ℂ) (hk.inv_pow_finrank_smul_comp_inv_smul R) hv
-        x]
-      simp only [lsmul_apply, TauCeti.fourier_inv_pow_finrank_smul_comp_inv_smul k hR]
-    simpa only [Pi.sub_def, Pi.zero_apply, sub_zero, add_zero] using h₁.add h₂
-  · rw [Pi.zero_apply, sub_zero, eNorm_smul]
-    gcongr
-    rw [← ofReal_norm, ← ENNReal.ofReal_coe_nnreal, coe_nnNorm]
-    exact ENNReal.ofReal_le_ofReal ((Real.norm_fourier_le_integral_norm k _).trans
-      (Real.le_norm_self _))
+  have h₂ : Tendsto (fun R : ℝ ↦ eLpNorm (𝓕⁻ (fun ξ ↦ 𝓕 k (R • ξ) • v ξ)) p volume) atTop
+      (𝓝 0) := by
+    refine (hk.tendsto_eLpNorm_convolution_inv_pow_finrank_smul_comp_inv_smul_atTop hp hp_top
+      hvp).congr' ((eventually_gt_atTop 0).mono fun R hR ↦ ?_)
+    congr 1
+    funext x
+    rw [Real.convolution_fourierInv_eq (lsmul ℂ ℂ) (hk.inv_pow_finrank_smul_comp_inv_smul R) hv x]
+    simp only [lsmul_apply, TauCeti.fourier_inv_pow_finrank_smul_comp_inv_smul k hR]
+  simpa only [Pi.sub_def, Pi.zero_apply, sub_zero, add_zero] using h₁.add h₂
 
 /-- **Test functions are jointly dense.** Let `v : V → E` be integrable with `𝓕⁻ v ∈ Lᵖ`,
 `1 ≤ p < ∞`. For every `ε > 0` there is a smooth compactly supported `φ` with
