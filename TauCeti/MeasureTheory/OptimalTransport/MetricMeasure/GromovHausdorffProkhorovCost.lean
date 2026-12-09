@@ -35,6 +35,8 @@ count through the Hausdorff term.
   infimum of the costs (Abraham–Delmas–Hoscheit, Lemma 4.1).
 * For the coupling of a space with itself by its own distance, the cost is the Lévy–Prokhorov
   edistance (`TauCeti.ghpCost_isMetricCoupling_edist`).
+* Gluing two couplings along a middle space whose open sets are measurable has cost at most the
+  sum of their costs (`TauCeti.ghpCost_comp_le`).
 
 ## Main definitions
 
@@ -128,5 +130,80 @@ theorem ghpCost_isMetricCoupling_edist [PseudoEMetricSpace X] [MeasurableSpace X
     constructor <;> simp only [ENNReal.iSup_eq_zero] <;> intro x <;>
       exact nonpos_iff_eq_zero.mp ((iInf_le _ x).trans_eq (edist_self x))
   rw [hH, zero_add, levyProkhorovEDist_map_inl_inr_isMetricCoupling_edist]
+
+/-- The cross infima and suprema giving the Hausdorff term of a composite coupling are at most
+the sum of those for the two couplings. -/
+private theorem max_iSup_iInf_comp_le {f : X → Y → ℝ≥0∞} {g : Y → Z → ℝ≥0∞} :
+    max (⨆ x, ⨅ z, ⨅ y, f x y + g y z) (⨆ z, ⨅ x, ⨅ y, f x y + g y z) ≤
+      max (⨆ x, ⨅ y, f x y) (⨆ y, ⨅ x, f x y) +
+        max (⨆ y, ⨅ z, g y z) (⨆ z, ⨅ y, g y z) := by
+  refine max_le (iSup_le fun x ↦ ?_) (iSup_le fun z ↦ ?_)
+  · calc
+      ⨅ z, ⨅ y, f x y + g y z = ⨅ y, ⨅ z, f x y + g y z := iInf_comm
+      _ = ⨅ y, f x y + ⨅ z, g y z := by simp only [ENNReal.add_iInf]
+      _ ≤ ⨅ y, f x y + max (⨆ y, ⨅ z, g y z) (⨆ z, ⨅ y, g y z) := by
+        gcongr with y
+        exact (le_iSup (fun y ↦ ⨅ z, g y z) y).trans (le_max_left _ _)
+      _ = (⨅ y, f x y) + max (⨆ y, ⨅ z, g y z) (⨆ z, ⨅ y, g y z) :=
+        ENNReal.iInf_add.symm
+      _ ≤ _ := add_le_add_left ((le_iSup (fun x ↦ ⨅ y, f x y) x).trans (le_max_left _ _)) _
+  · calc
+      ⨅ x, ⨅ y, f x y + g y z = ⨅ y, ⨅ x, f x y + g y z := iInf_comm
+      _ = ⨅ y, (⨅ x, f x y) + g y z := by simp only [ENNReal.iInf_add]
+      _ ≤ ⨅ y, max (⨆ x, ⨅ y, f x y) (⨆ y, ⨅ x, f x y) + g y z := by
+        gcongr with y
+        exact (le_iSup (fun y ↦ ⨅ x, f x y) y).trans (le_max_right _ _)
+      _ = max (⨆ x, ⨅ y, f x y) (⨆ y, ⨅ x, f x y) + ⨅ y, g y z :=
+        ENNReal.add_iInf.symm
+      _ ≤ _ := add_le_add_right ((le_iSup (fun z ↦ ⨅ y, g y z) z).trans (le_max_right _ _)) _
+
+/-- The Lévy–Prokhorov term of a composition of metric couplings is at most the sum of the two
+Lévy–Prokhorov terms, when open sets of the middle space are measurable. -/
+private theorem levyProkhorovEDist_map_inl_inr_comp_le [PseudoEMetricSpace X]
+    [MeasurableSpace X] [PseudoEMetricSpace Y] [MeasurableSpace Y] [OpensMeasurableSpace Y]
+    [PseudoEMetricSpace Z] [MeasurableSpace Z] {f : X → Y → ℝ≥0∞} {g : Y → Z → ℝ≥0∞}
+    (hf : IsMetricCoupling f) (hg : IsMetricCoupling g) (μ : Measure X) (ν : Measure Y)
+    (ρ : Measure Z) :
+    letI := (hf.comp hg).pseudoEMetricSpace
+    levyProkhorovEDist (μ.map Sum.inl) (ρ.map Sum.inr) ≤
+      (letI := hf.pseudoEMetricSpace;
+        levyProkhorovEDist (μ.map Sum.inl) (ν.map Sum.inr)) +
+      (letI := hg.pseudoEMetricSpace;
+        levyProkhorovEDist (ν.map Sum.inl) (ρ.map Sum.inr)) := by
+  let := (hf.comp hg).pseudoEMetricSpace
+  refine ENNReal.le_of_forall_pos_le_add fun ε hε hlt ↦ ?_
+  have hε2 : (0 : ℝ≥0∞) < ε / 2 := ENNReal.half_pos (by exact_mod_cast hε.ne')
+  have h₁ := ENNReal.lt_add_right (ENNReal.add_lt_top.1 hlt).1.ne hε2.ne'
+  have h₂ := ENNReal.lt_add_right (ENNReal.add_lt_top.1 hlt).2.ne hε2.ne'
+  obtain ⟨hf₁, hf₂⟩ := measure_le_of_levyProkhorovEDist_map_inl_inr_lt hf h₁
+  obtain ⟨hg₁, hg₂⟩ := measure_le_of_levyProkhorovEDist_map_inl_inr_lt hg h₂
+  obtain ⟨h₁, h₂⟩ := hf.measure_le_comp hg hf₁ hf₂ hg₁ hg₂
+  calc
+    levyProkhorovEDist (μ.map Sum.inl) (ρ.map Sum.inr)
+        ≤ (letI := hf.pseudoEMetricSpace;
+            levyProkhorovEDist (μ.map Sum.inl) (ν.map Sum.inr) + ε / 2) +
+          (letI := hg.pseudoEMetricSpace;
+            levyProkhorovEDist (ν.map Sum.inl) (ρ.map Sum.inr) + ε / 2) :=
+      levyProkhorovEDist_map_inl_inr_le_of_isMetricCoupling (hf.comp hg) h₁ h₂
+    _ = (letI := hf.pseudoEMetricSpace;
+          levyProkhorovEDist (μ.map Sum.inl) (ν.map Sum.inr)) +
+        (letI := hg.pseudoEMetricSpace;
+          levyProkhorovEDist (ν.map Sum.inl) (ρ.map Sum.inr)) + ε := by
+      rw [add_add_add_comm, ENNReal.add_halves]
+
+/-- Gluing two metric couplings along a middle space whose open sets are measurable has
+Gromov–Hausdorff–Prokhorov cost at most the sum of their costs (Abraham–Delmas–Hoscheit, Lemma
+4.2, (12), p. 7). -/
+theorem ghpCost_comp_le [PseudoEMetricSpace X] [MeasurableSpace X] [PseudoEMetricSpace Y]
+    [MeasurableSpace Y] [OpensMeasurableSpace Y] [PseudoEMetricSpace Z] [MeasurableSpace Z]
+    {f : X → Y → ℝ≥0∞} {g : Y → Z → ℝ≥0∞} (hf : IsMetricCoupling f)
+    (hg : IsMetricCoupling g) (μ : Measure X) (ν : Measure Y) (ρ : Measure Z) :
+    ghpCost (hf.comp hg) μ ρ ≤ ghpCost hf μ ν + ghpCost hg ν ρ := by
+  rw [ghpCost_def, ghpCost_def, ghpCost_def,
+    IsMetricCoupling.hausdorffEDist_range_inl_inr,
+    IsMetricCoupling.hausdorffEDist_range_inl_inr,
+    IsMetricCoupling.hausdorffEDist_range_inl_inr]
+  exact add_le_add (max_iSup_iInf_comp_le (f := f) (g := g))
+    (levyProkhorovEDist_map_inl_inr_comp_le hf hg μ ν ρ) |>.trans_eq (add_add_add_comm _ _ _ _)
 
 end TauCeti

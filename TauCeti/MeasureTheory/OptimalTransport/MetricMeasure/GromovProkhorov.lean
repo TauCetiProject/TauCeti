@@ -305,16 +305,20 @@ theorem gromovProkhorovEDist_map_eq_zero {T : X → Y} (hT : Isometry T) (hTm : 
 
 section Triangle
 
-variable [OpensMeasurableSpace Y]
+variable [OpensMeasurableSpace Y] {g : Y → Z → ℝ≥0∞}
 
-/-- The quantitative triangle inequality: Gromov–Prokhorov distances less than `a` and `b` give a
-distance at most `a + b`. -/
-private theorem gromovProkhorovEDist_le_add_of_lt {ρ : Measure Z} {a b : ℝ≥0∞}
-    (ha : gromovProkhorovEDist μ ν < a) (hb : gromovProkhorovEDist ν ρ < b) :
-    gromovProkhorovEDist μ ρ ≤ a + b := by
-  obtain ⟨f, hf, hf₁, hf₂⟩ := exists_isMetricCoupling_of_gromovProkhorovEDist_lt ha
-  obtain ⟨g, hg, hg₁, hg₂⟩ := exists_isMetricCoupling_of_gromovProkhorovEDist_lt hb
-  refine gromovProkhorovEDist_le_of_isMetricCoupling (hf.comp hg) (fun A hA ↦ ?_) fun C hC ↦ ?_
+/-- **Gluing moves sets additively.** If `f` moves `μ` to `ν` within `a`, and `g` moves `ν` to
+`ρ` within `b`, as in `gromovProkhorovEDist_le_of_isMetricCoupling`, then the glued coupling
+`x, z ↦ ⨅ y, f x y + g y z` moves `μ` to `ρ` within `a + b`. -/
+theorem IsMetricCoupling.measure_le_comp {ρ : Measure Z} {a b : ℝ≥0∞}
+    (hf : IsMetricCoupling f) (hg : IsMetricCoupling g)
+    (hf₁ : ∀ A, MeasurableSet A → μ A ≤ ν {y | ∃ x ∈ A, f x y < a} + a)
+    (hf₂ : ∀ C, MeasurableSet C → ν C ≤ μ {x | ∃ y ∈ C, f x y < a} + a)
+    (hg₁ : ∀ B, MeasurableSet B → ν B ≤ ρ {z | ∃ y ∈ B, g y z < b} + b)
+    (hg₂ : ∀ C, MeasurableSet C → ρ C ≤ ν {y | ∃ z ∈ C, g y z < b} + b) :
+    (∀ A, MeasurableSet A → μ A ≤ ρ {z | ∃ x ∈ A, ⨅ y, f x y + g y z < a + b} + (a + b)) ∧
+      ∀ C, MeasurableSet C → ρ C ≤ μ {x | ∃ z ∈ C, ⨅ y, f x y + g y z < a + b} + (a + b) := by
+  refine ⟨fun A hA ↦ ?_, fun C hC ↦ ?_⟩
   · calc μ A ≤ ν {y | ∃ x ∈ A, f x y < a} + a := hf₁ A hA
       _ ≤ ρ {z | ∃ y ∈ {y | ∃ x ∈ A, f x y < a}, g y z < b} + b + a :=
         add_le_add_left (hg₁ _ (hf.isOpen_setOf_exists_lt A a).measurableSet) _
@@ -331,6 +335,16 @@ private theorem gromovProkhorovEDist_le_add_of_lt {ρ : Measure Z} {a b : ℝ≥
         refine add_le_add_left (measure_mono ?_) _
         rintro x ⟨y, ⟨z, hz, hyz⟩, hxy⟩
         exact ⟨z, hz, (iInf_le _ y).trans_lt (ENNReal.add_lt_add hxy hyz)⟩
+
+/-- The quantitative triangle inequality: Gromov–Prokhorov distances less than `a` and `b` give a
+distance at most `a + b`. -/
+private theorem gromovProkhorovEDist_le_add_of_lt {ρ : Measure Z} {a b : ℝ≥0∞}
+    (ha : gromovProkhorovEDist μ ν < a) (hb : gromovProkhorovEDist ν ρ < b) :
+    gromovProkhorovEDist μ ρ ≤ a + b := by
+  obtain ⟨f, hf, hf₁, hf₂⟩ := exists_isMetricCoupling_of_gromovProkhorovEDist_lt ha
+  obtain ⟨g, hg, hg₁, hg₂⟩ := exists_isMetricCoupling_of_gromovProkhorovEDist_lt hb
+  obtain ⟨h₁, h₂⟩ := hf.measure_le_comp hg hf₁ hf₂ hg₁ hg₂
+  exact gromovProkhorovEDist_le_of_isMetricCoupling (hf.comp hg) h₁ h₂
 
 /-- **The triangle inequality.** It holds whenever the open sets of the middle space are
 measurable: the two metric couplings glue along the middle space. -/
