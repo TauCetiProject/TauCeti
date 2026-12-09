@@ -37,7 +37,8 @@ A morphism `f : X ⟶ Y` of formal schemes gives a morphism of sheaves of rings
 `U` of `Y` are the sections over `f⁻¹ U` with scalars restricted along `𝒪_Y(U) → 𝒪_X(f⁻¹ U)`, and
 an inverse image functor `TauCeti.FormalScheme.Modules.pullback f`, its left adjoint. Both are
 compatible with identities and composition, and the inverse image of the structure sheaf is the
-structure sheaf.
+structure sheaf. These constructions follow Mathlib's `AlgebraicGeometry.Scheme.Modules` for
+schemes, and specialise Mathlib's `SheafOfModules.pushforward` and `SheafOfModules.pullback`.
 
 An ordinary scheme `S`, regarded as a formal scheme, has the same `𝒪`-modules as `S`
 (`AlgebraicGeometry.Scheme.toFormalSchemeModulesEquiv`) and the same coherent modules, the finitely
