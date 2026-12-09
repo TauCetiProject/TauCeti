@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import Mathlib.Order.Fin.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Basic
 public import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Basic
+import TauCeti.Algebra.Module.Equiv.Basic
 
 /-!
 # The generic diagonal of a standard lattice chain
@@ -56,8 +57,7 @@ theorem standardChainCoordinates_tmul (u : Aˣ) (i : Fin (r + 1)) (b : A)
     standardChainCoordinates a u i (b ⊗ₜ[R] x) k =
       (if k < a i then (u : A) else 1) * (algebraMap R A (x k) * b) := by
   by_cases hk : k < a i <;> simp [standardChainCoordinates, hk, TensorProduct.piScalarRight_apply,
-    TensorProduct.piScalarRightHom_tmul, Algebra.smul_def, LinearEquiv.smulOfUnit,
-    DistribMulAction.toLinearEquiv, DistribMulAction.toAddEquiv, Units.smul_def]
+    TensorProduct.piScalarRightHom_tmul, Algebra.smul_def, LinearEquiv.smulOfUnit_apply]
 
 /-- In common coordinates, every transition is the identity, except for the periodicity
 transition, which is multiplication by the period parameter. -/
@@ -296,8 +296,8 @@ theorem isIso_pullback_map_standardChainProjection (ha : StrictMono a)
     Over.isoMk (Iso.refl _) (by
       simp only [Iso.refl_hom, Over.map_obj_left,
         Over.mk_hom, Over.map_obj_hom, algSpec_obj_hom]
-      exact Spec.map_comp (CommRingCat.ofHom (algebraMap R K))
-        (CommRingCat.ofHom (algebraMap K A)))
+      rw [IsScalarTower.algebraMap_eq R K A, CommRingCat.ofHom_comp, Spec.map_comp]
+      exact Category.id_comp _)
   have hb : IsUnit (algebraMap R A π) := by
     rw [IsScalarTower.algebraMap_apply R K A]
     exact hπ.map (algebraMap K A)
