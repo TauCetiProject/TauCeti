@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Group.Arithmetic
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.Count
+public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Measure.Real
 public import Mathlib.MeasureTheory.Measure.WithDensity
@@ -38,6 +39,8 @@ has no atoms exactly when `∑' x, μ.real {x} ^ 2 = 0`
 For a probability measure `μ`, the pairs with a coordinate in a set `s` have `μ.prod μ`-measure
 at most `2 * μ s` (`MeasureTheory.Measure.prod_self_union_le_two_mul`). Weighting by a function
 of the first coordinate commutes with taking the first marginal (`fst_withDensity`).
+A binary product of absolutely continuous measures has the product of their Radon–Nikodym
+derivatives as its density (`MeasureTheory.Measure.prod_eq_withDensity_mul_rnDeriv`).
 Projecting a measurable restriction of a product weights the first factor by the masses of
 its vertical sections (`map_fst_restrict_prod_eq_withDensity`). Rectangle bounds also give
 finite masses of rectangles with sides of finite measure
@@ -75,6 +78,10 @@ measure-preserving map `φ : X × Γ → Z` by an s-finite parameter space `(Y, 
 `New.Exchange.measurePreserving_prod_parameters` in
 `src/Lib/SiegelWeil/Tower/FiniteTateIntegral.lean` of grh-lean,
 https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC).
+
+The four-way commutativity `((a, b), (c, d)) ↦ ((a, c), (b, d))` carries
+`(μa.prod μb).prod (μc.prod μd)` to `(μa.prod μc).prod (μb.prod μd)` for s-finite factors
+(`MeasureTheory.measurePreserving_prodProdProdComm`).
 
 Finally, for a measurable map `f` into an additive group, the law of `f z.1 - f z.2` under
 `μ.prod μ` is symmetric (`MeasureTheory.Measure.map_neg_map_sub_prod_self`): swapping the two
@@ -150,6 +157,16 @@ theorem prod_param
 end MeasureTheory.MeasurePreserving
 
 namespace MeasureTheory.Measure
+
+/-- A binary product of measures absolutely continuous with respect to reference measures has
+the product of the Radon–Nikodym derivatives as its density. The derivatives require Lebesgue
+decompositions, and the second reference measure is assumed s-finite. -/
+theorem prod_eq_withDensity_mul_rnDeriv {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ ν : Measure α} {μ' ν' : Measure β} [HaveLebesgueDecomposition μ ν]
+    [HaveLebesgueDecomposition μ' ν'] [SFinite ν'] (h : μ ≪ ν) (h' : μ' ≪ ν') :
+    μ.prod μ' = (ν.prod ν').withDensity fun z ↦ μ.rnDeriv ν z.1 * μ'.rnDeriv ν' z.2 := by
+  rw [← prod_withDensity (measurable_rnDeriv _ _) (measurable_rnDeriv _ _),
+    withDensity_rnDeriv_eq _ _ h, withDensity_rnDeriv_eq _ _ h']
 
 /-- An almost-everywhere property on a product holds in almost every section, with the second
 coordinate chosen first. -/
@@ -604,6 +621,24 @@ theorem map_prod_swap_apply_eq {Z Y β : Type*} [MeasurableSpace Z] [MeasurableS
 end MeasureTheory.Measure
 
 namespace MeasureTheory
+
+/-- **Four-way commutativity of products of measures.** The map
+`((a, b), (c, d)) ↦ ((a, c), (b, d))` carries `(μa.prod μb).prod (μc.prod μd)` to
+`(μa.prod μc).prod (μb.prod μd)`. This is the measure-theoretic counterpart of
+`Equiv.prodProdProdComm`. -/
+theorem measurePreserving_prodProdProdComm {α β γ δ : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] [MeasurableSpace γ] [MeasurableSpace δ] (μa : Measure α) (μb : Measure β)
+    (μc : Measure γ) (μd : Measure δ) [SFinite μa] [SFinite μb] [SFinite μc] [SFinite μd] :
+    MeasurePreserving (Equiv.prodProdProdComm α β γ δ) ((μa.prod μb).prod (μc.prod μd))
+      ((μa.prod μc).prod (μb.prod μd)) := by
+  -- Reassociate to `α × (β × (γ × δ))`, exchange `β` and `γ` inside, and reassociate back.
+  have hβγ : MeasurePreserving (fun p : β × γ × δ ↦ (p.2.1, p.1, p.2.2))
+      (μb.prod (μc.prod μd)) (μc.prod (μb.prod μd)) :=
+    (measurePreserving_prodAssoc μc μb μd).comp <|
+      (Measure.measurePreserving_swap.prod (.id μd)).comp
+        (measurePreserving_prodAssoc μb μc μd).symm
+  exact (measurePreserving_prodAssoc μa μc (μb.prod μd)).symm.comp <|
+    ((MeasurePreserving.id μa).prod hβγ).comp (measurePreserving_prodAssoc μa μb (μc.prod μd))
 
 /-- A coupling `π` that moves almost every point by less than `r` and is carried in its second
 marginal by a set `s` has no first-marginal mass at a point `a` lying at distance at least `r`

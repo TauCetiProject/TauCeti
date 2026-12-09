@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Commutator
 public import TauCeti.Analysis.Pseudodifferential.Manifold.PatchedQuantization
+import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 
 /-!
@@ -47,6 +48,14 @@ These are the locally finite counterparts of
 `TauCeti.sum_chartQuantization_sub_mem_classicalPseudodifferentialOperators` and
 `TauCeti.sum_chartQuantization_sub_sum_chartQuantization_mem_classicalPseudodifferentialOperators`.
 
+On a σ-compact manifold such data exist once and for all
+(`TauCeti.exists_patchedQuantization_sub_mem_classicalPseudodifferentialOperators`): there are
+cutoffs `ρᵢ` in the preferred charts at points `cᵢ` whose squares add up to `1`, and cutoffs `φᵢ`
+equal to `1` on their supports with locally finite chart preimages, such that every classical
+pseudodifferential operator `P` of every order `m` is the symmetric patched quantization of the
+symbols of its compressions `ρᵢ P ρᵢ`, modulo order `m - 2`. The square partition is supplied by
+`TauCeti.exists_locallyFinite_finsum_sq_cutoffPullback_eq_one_of_mem_source`.
+
 The order `m - 2` cannot be improved to `-∞`: on `ℝ`, with `D = -i ∂`, square partitions give
 `∑ᵢ χᵢ D² χᵢ = D² + ∑ᵢ (χᵢ')²`.
 
@@ -61,6 +70,9 @@ The order `m - 2` cannot be improved to `-∞`: on `ℝ`, with `D = -i ∂`, squ
   `m - 2`.
 * `TauCeti.patchedQuantization_sub_patchedQuantization_mem_classicalPseudodifferentialOperators`:
   it differs from the ordinary patched quantization by an operator of order `m - 2`.
+* `TauCeti.exists_patchedQuantization_sub_mem_classicalPseudodifferentialOperators`: on a
+  σ-compact manifold, fixed charts and locally finite square cutoffs exhibit every classical
+  pseudodifferential operator as a symmetric patched quantization modulo order `m - 2`.
 
 ## References
 
@@ -77,7 +89,9 @@ open scoped ContDiff Manifold Distributions SchwartzMap Topology
 
 namespace TauCeti
 
-variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+universe u
+
+variable {n : ℕ} {M : Type u} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
   {P : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
     C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} {m : ℝ} {ι : Type*}
@@ -316,5 +330,57 @@ theorem patchedQuantization_sub_patchedQuantization_mem_classicalPseudodifferent
         hφ' hψ' hS'))
 
 end PatchedQuantization
+
+/-- **On a σ-compact manifold, classical pseudodifferential operators are symmetric patched
+quantizations modulo order `m - 2`.** If `M` is σ-compact, there are points `cᵢ`, cutoffs `ρᵢ` in
+the preferred charts at the `cᵢ` whose squares, read on `M`, add up to `1`, and cutoffs `φᵢ` equal
+to `1` on the supports of the `ρᵢ`, whose chart preimages form a locally finite family, such that
+every classical pseudodifferential operator `P` of any order `m` differs from the symmetric patched
+quantization `∑ᵢ Op_{eᵢ}(aᵢ)` (`TauCeti.patchedQuantization`), localized by `φᵢ` on both sides, by
+an operator of order `m - 2`. Here `aᵢ` is the symbol of the chart compression of `P` by `ρᵢ` and
+`ρᵢ`; the charts and cutoffs do not depend on `P`. This is the square counterpart of
+`TauCeti.exists_sub_patchedQuantization_mem_smoothingPseudodifferentialOperators`, and the scalar
+counterpart of
+`TauCeti.exists_sectionPatchedQuantization_sub_mem_sectionClassicalPseudodifferentialOperators`. -/
+theorem exists_patchedQuantization_sub_mem_classicalPseudodifferentialOperators
+    [SigmaCompactSpace M] :
+    ∃ (ι : Type u) (c : ι → M)
+      (ρ φ : ∀ i, 𝓓(⟨(chartAt (CoordinateSpace n) (c i)).target,
+        (chartAt (CoordinateSpace n) (c i)).open_target⟩, ℝ))
+      (hS : LocallyFinite fun i ↦
+        (chartAt (CoordinateSpace n) (c i)).symm '' (tsupport (φ i) ∪ tsupport (φ i))),
+      (∀ y, ∑ᶠ i, (chartAt (CoordinateSpace n) (c i)).cutoffPullback
+        (IsManifold.chart_mem_maximalAtlas (c i)) (ρ i) 1 y ^ 2 = 1) ∧
+        (∀ i, EqOn (φ i) 1 (tsupport (ρ i))) ∧
+        ∀ (m : ℝ) (P : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+          C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯),
+          P ∈ classicalPseudodifferentialOperators m →
+            ∃ a : ι → ClassicalSymbol n ℂ ℂ m,
+              (∀ i (u : 𝓢(CoordinateSpace n, ℂ)) (x : CoordinateSpace n),
+                quantizeSchwartzValue (a i).toSymbol.coefficient u x =
+                  (chartAt (CoordinateSpace n) (c i)).complexChartCompression
+                    (IsManifold.chart_mem_maximalAtlas (c i)) (ρ i) (ρ i) P
+                    (ContMDiffMap.ofContDiff u (u.smooth ⊤)) x) ∧
+              patchedQuantization (fun i ↦ IsManifold.chart_mem_maximalAtlas (c i)) φ φ a hS -
+                  P ∈
+                classicalPseudodifferentialOperators (m - 2) := by
+  -- Cutoffs `ρᵢ` in the preferred charts whose squares add up to `1`, inside open sets `Wᵢ` with
+  -- locally finite preimages, and cutoffs `φᵢ = 1` near `supp ρᵢ`, supported in `Wᵢ`.
+  obtain ⟨ι, c, ρ, W, hW, hWf, hρ⟩ :=
+    exists_locallyFinite_finsum_sq_cutoffPullback_eq_one_of_mem_source (M := M)
+      (chartAt (CoordinateSpace n)) IsManifold.chart_mem_maximalAtlas
+      (mem_chart_source (CoordinateSpace n))
+  set e := fun i ↦ chartAt (CoordinateSpace n) (c i)
+  choose φ _ hφ hφW using fun i ↦ TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
+    (Ω := ⟨(e i).target, (e i).open_target⟩) (ρ i).hasCompactSupport.isCompact (hW i).1
+    (hW i).2.1 (hW i).2.2
+  have hS : LocallyFinite fun i ↦ (e i).symm '' (tsupport (φ i) ∪ tsupport (φ i)) :=
+    hWf.subset fun i ↦ image_mono (union_subset (hφW i) (hφW i))
+  have hφρ (i : ι) : EqOn (φ i) 1 (tsupport (ρ i)) := fun y hy ↦ (hφ i).self_of_nhdsSet y hy
+  refine ⟨ι, c, ρ, φ, hS, hρ, hφρ, fun m P hP ↦ ?_⟩
+  choose a ha using fun i ↦ (mem_classicalPseudodifferentialOperators_iff.1 hP).2 (e i)
+    (IsManifold.chart_mem_maximalAtlas (c i)) (ρ i) (ρ i)
+  exact ⟨a, ha,
+    patchedQuantization_sub_mem_classicalPseudodifferentialOperators hP hρ ha hφρ hφρ hS⟩
 
 end TauCeti

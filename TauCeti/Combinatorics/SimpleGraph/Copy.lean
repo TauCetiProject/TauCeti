@@ -65,6 +65,8 @@ avoiding `s`.
 * `SimpleGraph.Copy.sum_extendByZero_mul_extendByZero`: for locally finite `H`, the local sums
   of the extension vanish at every vertex of `G` with finitely many neighbours when those of the
   original family vanish at every vertex of `H`.
+* `SimpleGraph.Copy.exists_iso_of_card_le`: a copy of `H` in a finite graph with at most as many
+  vertices and at most as many edges as `H` is an isomorphism.
 * `SimpleGraph.labelledCopyCount_deleteEdges` and `SimpleGraph.copyCount_deleteEdges`: the copies
   of `F` in `G.deleteEdges s` are the copies of `F` in `G` with no edge in `s`.
 -/
@@ -274,6 +276,33 @@ theorem sum_extendByZero_mul_extendByZero [H.LocallyFinite] (hmul : (0 : M) * 0 
         extendByZero_eq_zero_of_notMem_range_left f β hv, hmul]
 
 end Mul
+
+section Card
+
+/-- **A copy that misses no vertex and no edge is an isomorphism.** If `f` is a copy of `H` in a
+finite graph `G`, not necessarily induced, and `G` has at most as many vertices and at most as many
+edges as `H`, then `f` is a graph isomorphism.
+
+So a copy of `H` in a graph with more vertices or more edges than `H` is proper: it misses a
+vertex or an edge. -/
+theorem exists_iso_of_card_le [Fintype V] [Fintype W] [Fintype G.edgeSet] [Fintype H.edgeSet]
+    (f : H.Copy G) (hV : Fintype.card V ≤ Fintype.card W)
+    (hE : G.edgeFinset.card ≤ H.edgeFinset.card) : ∃ e : H ≃g G, ⇑e = f := by
+  have hbij : Function.Bijective f :=
+    (Fintype.bijective_iff_injective_and_card f).mpr
+      ⟨f.injective, (Fintype.card_le_of_injective f f.injective).antisymm hV⟩
+  -- An injection between the edge sets is onto, since the target has no more elements.
+  have hsurj : Function.Surjective f.mapEdgeSet :=
+    ((Fintype.bijective_iff_injective_and_card f.mapEdgeSet).mpr
+      ⟨f.mapEdgeSet.injective, (Fintype.card_le_of_injective _ f.mapEdgeSet.injective).antisymm
+        (by simpa only [← edgeFinset_card] using hE)⟩).2
+  refine ⟨⟨Equiv.ofBijective f hbij, fun {a b} ↦ ⟨fun h ↦ ?_, fun h ↦ f.toHom.map_adj h⟩⟩, rfl⟩
+  -- The edge `f a ∼ f b` of `G` is the image of an edge of `H`, which is then `a ∼ b`.
+  obtain ⟨⟨e, he⟩, hfe⟩ := hsurj ⟨s(f a, f b), h⟩
+  have hmap : Sym2.map f e = Sym2.map f s(a, b) := congrArg Subtype.val hfe
+  rwa [Sym2.map.injective f.injective hmap] at he
+
+end Card
 
 end SimpleGraph.Copy
 

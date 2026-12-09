@@ -32,6 +32,8 @@ but do not depend on Tau Ceti's positive-definite-function theory. No Mathlib co
 * `Matrix.posSemidef_iff_of_apply_eq_mul_mul_conj`, `Matrix.posDef_iff_of_apply_eq_mul_mul_conj`:
   over any index type, a congruence by an invertible diagonal matrix times a positive real
   preserves positive semidefiniteness and positive definiteness.
+* `Matrix.PosSemidef.of_dotProduct_mulVec_nonneg_of_apply_eq_one`: a Hermitian matrix whose
+  quadratic form is nonnegative on an affine hyperplane `v i = 1` is positive semidefinite.
 * `TauCeti.sub_nonneg_of_posSemidef_hankel`: a positive-semidefinite Hankel sequence bounded above
   does not increase at the first step.
 
@@ -204,6 +206,42 @@ theorem posDef_iff_of_apply_eq_mul_mul_conj {M N : Matrix n n 𝕜} {r : ℝ} (h
   refine forall_congr' fun s ↦ ?_
   rw [submatrix_eq_diagonal_mul_mul_star_of_apply_eq_mul_mul_conj hr h]
   exact IsUnit.posDef_star_right_conjugate_iff (isUnit_diagonal_sqrt_mul hr fun i : s ↦ hd i)
+
+end Matrix
+
+/-! ## Positivity on an affine hyperplane -/
+
+namespace Matrix
+
+variable {n 𝕜 : Type*} [RCLike 𝕜] [Fintype n]
+
+/-- A Hermitian matrix `A` is positive semidefinite as soon as `star v ⬝ᵥ (A *ᵥ v) ≥ 0` for every
+vector `v` on the affine hyperplane `v i = 1`. This is the matrix form of homogenization: the
+quadratic form scales by `conj t * t` with `t = v i`, and the hyperplane `v i = 0` is reached by
+continuity. -/
+theorem PosSemidef.of_dotProduct_mulVec_nonneg_of_apply_eq_one {A : Matrix n n 𝕜}
+    (hA : A.IsHermitian) (i : n) (h : ∀ v : n → 𝕜, v i = 1 → 0 ≤ star v ⬝ᵥ (A *ᵥ v)) :
+    A.PosSemidef := by
+  classical
+  set q : (n → 𝕜) → 𝕜 := fun v ↦ star v ⬝ᵥ (A *ᵥ v)
+  -- Off the hyperplane `v i = 0`, `q v = conj t * t * q (t⁻¹ • v)` with `t = v i`.
+  have hq (v : n → 𝕜) (hv : v i ≠ 0) : 0 ≤ q v := by
+    have hsmul (c : 𝕜) (w : n → 𝕜) : q (c • w) = star c * c * q w := by
+      simp only [q, star_smul, mulVec_smul, dotProduct_smul, smul_dotProduct, smul_eq_mul]
+      ring
+    rw [← smul_inv_smul₀ hv v, hsmul]
+    exact mul_nonneg (star_mul_self_nonneg _) (h _ (by simp [inv_mul_cancel₀ hv]))
+  refine .of_dotProduct_mulVec_nonneg hA fun v ↦ ?_
+  -- On the hyperplane, `q v` is a limit of values off it.
+  have hcont : Continuous fun s : 𝕜 ↦ q (Function.update v i s) := by
+    simp only [q]
+    fun_prop
+  have hclosed := isClosed_le (f := fun _ ↦ (0 : 𝕜)) continuous_const hcont
+  have hsub : ({0}ᶜ : Set 𝕜) ⊆ {s | 0 ≤ q (Function.update v i s)} := fun s hs ↦
+    hq _ (by simpa using hs)
+  have := hclosed.closure_subset_iff.2 hsub
+  rw [(dense_compl_singleton (0 : 𝕜)).closure_eq] at this
+  simpa using this (Set.mem_univ (v i))
 
 end Matrix
 

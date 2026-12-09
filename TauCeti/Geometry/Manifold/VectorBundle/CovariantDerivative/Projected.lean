@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Affine
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Pairing
+import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Hom
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
@@ -38,6 +40,10 @@ induced on `End(V)`. When `P` is a field of projections, `P² = P`, it splits `V
   the kernel of `P` is the corresponding statement on the image of `1 - P`.
 * if `∇` is metric and `P` is self-adjoint, so is the orthogonal splitting, and `∇ᴾ` is metric
   (`CovariantDerivative.IsMetricCompatible.projected`).
+* if `P` is an orthogonal projection, `∇ᴾ` and `∇` differ by at most `3 |∇P|`
+  (`CovariantDerivative.norm_hom_apply_sub_two_smul_le`), so
+  `‖∇_v s‖ ≤ (|∇ᴾs| + 3 |∇P| ‖s‖) ‖v‖`
+  (`CovariantDerivative.norm_apply_le_sqrt_innerCovariantDerivative_projected_add`).
 
 The difference `∇ᴾ - ∇` is of order zero but not zero: when the splitting is not parallel, the
 second fundamental forms `P (∇P) (1 - P)` and `(1 - P) (∇P) P` of the two summands couple them.
@@ -80,6 +86,9 @@ Ginzburg–Landau type.
 * `CovariantDerivative.roughLaplacian_projected_of_apply_eq_self`,
   `CovariantDerivative.roughLaplacian_projected_of_apply_eq_zero`: the rough Laplacian of `∇ᴾ` on
   the two summands.
+* `CovariantDerivative.norm_hom_apply_sub_two_smul_le`,
+  `CovariantDerivative.norm_apply_le_sqrt_innerCovariantDerivative_projected_add`: for a field of
+  orthogonal projections, `∇ᴾ` and `∇` differ by at most `3 |∇P|`.
 
 ## References
 
@@ -433,5 +442,56 @@ theorem IsMetricCompatible.projected (hcov : cov.IsMetricCompatible)
   ring
 
 end Metric
+
+section Norm
+
+variable [IsManifold I 1 M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle 1 F V I]
+  (cov : _root_.CovariantDerivative I F V) {P : Π x : M, V x →L[ℝ] V x} {x : M}
+
+/-- **`∇ᴾ` and `∇` differ by at most `3 |∇P|`.** If `P` is an orthogonal projection at `x`, the
+difference `(∇_v P)(w - 2 P w)` between the projected connection and `∇` has norm at most
+`3 ‖∇P‖ ‖v‖ ‖w‖`. -/
+theorem norm_hom_apply_sub_two_smul_le (hPP : ∀ u, P x (P x u) = P x u)
+    (hPadj : ∀ u w : V x, inner ℝ (P x u) w = inner ℝ u (P x w)) (v : TangentSpace I x)
+    (w : V x) :
+    ‖cov.hom cov P x v w - (2 : ℝ) • cov.hom cov P x v (P x w)‖ ≤
+      3 * ‖cov.hom cov P x‖ * ‖v‖ * ‖w‖ := by
+  have hp := ContinuousLinearMap.isSymmetricProjection_of_apply hPP hPadj
+  have hv := (cov.hom cov P x).le_opNorm v
+  calc _ ≤ ‖cov.hom cov P x v w‖ + ‖(2 : ℝ) • cov.hom cov P x v (P x w)‖ := norm_sub_le _ _
+    _ ≤ ‖cov.hom cov P x‖ * ‖v‖ * ‖w‖ + 2 * (‖cov.hom cov P x‖ * ‖v‖ * ‖w‖) := by
+        rw [norm_smul, Real.norm_two]
+        gcongr
+        · exact ((cov.hom cov P x v).le_opNorm w).trans (by gcongr)
+        · exact ((cov.hom cov P x v).le_opNorm _).trans
+            (mul_le_mul hv (hp.norm_apply_le w) (norm_nonneg _) (by positivity))
+    _ = _ := by ring
+
+/-- **The covariant derivative is controlled by the projected one.** If `P` is an orthogonal
+projection at `x`, then `‖∇_v s‖ ≤ (|∇ᴾs| + 3 ‖∇P‖ ‖s‖) ‖v‖`, where `|∇ᴾs|` is the
+Hilbert–Schmidt norm of the covariant derivative of `s` for the projected connection. -/
+theorem norm_apply_le_sqrt_innerCovariantDerivative_projected_add [FiniteDimensional ℝ E]
+    (hPP : ∀ u, P x (P x u) = P x u)
+    (hPadj : ∀ u w : V x, inner ℝ (P x u) w = inner ℝ u (P x w)) (s : Π y : M, V y)
+    (v : TangentSpace I x) :
+    ‖cov s x v‖ ≤ (√((cov.projected P).innerCovariantDerivative s s x) +
+      3 * ‖cov.hom cov P x‖ * ‖s x‖) * ‖v‖ := by
+  have heq : cov s x v = cov.projected P s x v -
+      (cov.hom cov P x v (s x) - (2 : ℝ) • cov.hom cov P x v (P x (s x))) := by
+    rw [cov.projected_apply]
+    abel
+  rw [heq]
+  calc _ ≤ _ := norm_sub_le _ _
+    _ ≤ √((cov.projected P).innerCovariantDerivative s s x) * ‖v‖ +
+        3 * ‖cov.hom cov P x‖ * ‖v‖ * ‖s x‖ :=
+      add_le_add ((cov.projected P).norm_apply_le_sqrt_innerCovariantDerivative s x v)
+        (cov.norm_hom_apply_sub_two_smul_le hPP hPadj v (s x))
+    _ = _ := by ring
+
+end Norm
 
 end CovariantDerivative
