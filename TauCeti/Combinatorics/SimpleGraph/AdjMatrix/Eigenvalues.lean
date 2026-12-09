@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
+import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.LinearAlgebra.Matrix.Gershgorin
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
@@ -37,8 +38,10 @@ spectrum vanishes exactly for the edgeless graph, and any edge forces both a pos
 eigenvalue. The extreme eigenvalues bound the adjacency quadratic form, with equality
 characterizing membership in the corresponding eigenspace. The Rayleigh bound at the all-ones
 vector bounds the average degree by `SimpleGraph.largestEigenvalue`, with equality exactly for
-regular graphs. Gershgorin’s theorem bounds the absolute value of every adjacency eigenvalue by
-the maximum degree (`SimpleGraph.abs_adjEigenvalues_le_maxDegree`).
+regular graphs, so the bound is strict for a graph that is not regular
+(`SimpleGraph.two_mul_card_edgeFinset_lt_card_mul_largestEigenvalue`). Gershgorin’s theorem
+bounds the absolute value of every adjacency eigenvalue by the maximum degree
+(`SimpleGraph.abs_adjEigenvalues_le_maxDegree`).
 The upper Rayleigh bound applied to the entrywise absolute value of an eigenvector yields
 `SimpleGraph.abs_adjEigenvalues_le` and monotonicity under graph inclusion
 (`SimpleGraph.largestEigenvalue_mono`).
@@ -47,7 +50,8 @@ For a `d`-regular graph,
 the zero entries of the Laplacian spectrum.
 For a real `c`, the matrix `c I - A`
 is positive definite exactly when the largest eigenvalue is below `c`, and positive semidefinite
-exactly when it is at most `c`; dually, `A - c I` is positive semidefinite exactly when every
+exactly when it is at most `c`; it is positive semidefinite and singular exactly when the largest
+eigenvalue equals `c`. Dually, `A - c I` is positive semidefinite exactly when every
 eigenvalue is at least `c`. The spectrum of an induced subgraph interlaces the full spectrum
 by Cauchy interlacing for principal submatrices.
 
@@ -465,6 +469,25 @@ theorem card_mul_largestEigenvalue_eq_two_mul_card_edgeFinset_iff [Nonempty V] :
     exact le_antisymm (hsum ▸ mul_le_mul_of_nonneg_left hle (Nat.cast_nonneg _))
       G.two_mul_card_edgeFinset_le_card_mul_largestEigenvalue
 
+variable {G} in
+/-- A graph on a nonempty vertex type that is not regular has average degree strictly below its
+largest adjacency eigenvalue: `2 e < n θ₁` for `n` vertices and `e` edges. -/
+theorem two_mul_card_edgeFinset_lt_card_mul_largestEigenvalue [Nonempty V]
+    (h : ¬ ∃ d : ℕ, G.IsRegularOfDegree d) :
+    2 * (#G.edgeFinset : ℝ) < Fintype.card V * G.largestEigenvalue :=
+  G.two_mul_card_edgeFinset_le_card_mul_largestEigenvalue.lt_of_ne
+    fun heq ↦ h (G.card_mul_largestEigenvalue_eq_two_mul_card_edgeFinset_iff.1 heq.symm)
+
+variable {G} in
+/-- A `k`-regular graph on a nonempty vertex type has largest adjacency eigenvalue `k`. -/
+theorem IsRegularOfDegree.largestEigenvalue_eq [Nonempty V] {k : ℕ} (hG : G.IsRegularOfDegree k) :
+    G.largestEigenvalue = k := by
+  have hsum : (Fintype.card V : ℝ) * k = 2 * #G.edgeFinset := by
+    exact_mod_cast hG.two_mul_card_edgeFinset.symm
+  have h := G.card_mul_largestEigenvalue_eq_two_mul_card_edgeFinset_iff.2 ⟨k, hG⟩
+  rw [← hsum] at h
+  exact mul_left_cancel₀ (Nat.cast_pos.2 Fintype.card_pos).ne' h
+
 /-- In a `d`-regular graph, the multiplicity of `d` in `SimpleGraph.adjEigenvalues` equals
     the number of connected components; see Brouwer and Haemers, Proposition 1.3.8. -/
 theorem card_adjEigenvalues_eq_degree {d : ℕ} (hd : G.IsRegularOfDegree d) :
@@ -500,6 +523,14 @@ theorem largestEigenvalue_le_iff_posSemidef [Nonempty V] (c : ℝ) :
     G.largestEigenvalue ≤ c ↔ (c • 1 - G.adjMatrix ℝ).PosSemidef := by
   rw [(G.isHermitian_adjMatrix ℝ).posSemidef_smul_one_sub_iff, ← adjEigenvalues_def]
   exact ⟨fun h i ↦ (G.adjEigenvalues_le_largestEigenvalue i).trans h, fun h ↦ h _⟩
+
+/-- The largest adjacency eigenvalue equals `c` exactly when `c I - A` is positive semidefinite
+and singular. -/
+theorem largestEigenvalue_eq_iff_posSemidef_and_det_eq_zero [Nonempty V] (c : ℝ) :
+    G.largestEigenvalue = c ↔
+      (c • 1 - G.adjMatrix ℝ).PosSemidef ∧ (c • 1 - G.adjMatrix ℝ).det = 0 := by
+  rw [eq_iff_le_not_lt, largestEigenvalue_le_iff_posSemidef, largestEigenvalue_lt_iff_posDef]
+  exact and_congr_right fun h ↦ by rw [h.posDef_iff_det_ne_zero, not_not]
 
 /-- Every adjacency eigenvalue is at least `c` exactly when `A - c I` is positive
 semidefinite. -/

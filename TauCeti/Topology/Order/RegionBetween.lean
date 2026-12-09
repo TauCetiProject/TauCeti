@@ -37,6 +37,9 @@ elementary endpoint calculus which glues the cell maps of that construction.
 * `TauCeti.continuousOn_regionBetweenMap`: the band map is continuous on the closed band whenever
   the base and endpoint maps are continuous and every collapsed source fibre lies over a collapsed
   target fibre.
+* `TauCeti.isPreconnected_regionBetween`, `TauCeti.isConnected_regionBetween`: over a preconnected
+  (connected) base with continuous, strictly ordered endpoints the open band is preconnected
+  (connected), being the image of `s × (0, 1)` under the band map.
 * `OpenPartialHomeomorph.regionBetween`: when the base map is an open partial homeomorphism and
   the continuous endpoints are strictly ordered, interpolation is an open partial homeomorphism
   between the open bands. Its inverse uses the inverse base map with the endpoint pairs exchanged.
@@ -428,6 +431,36 @@ theorem isOpen_regionBetween {X : Type*} [TopologicalSpace X] {s : Set X}
   exact hpair.isOpen_inter_preimage hopen
     ((isOpen_lt continuous_fst (continuous_fst.comp continuous_snd)).inter
       (isOpen_lt (continuous_fst.comp continuous_snd) (continuous_snd.comp continuous_snd)))
+
+/-- **The open band over a preconnected base is preconnected**, when its endpoints are continuous
+and strictly ordered. -/
+theorem isPreconnected_regionBetween {X : Type*} [TopologicalSpace X] {s : Set X}
+    {φ φ' : X → ℝ} (hs : IsPreconnected s) (hφ : ContinuousOn φ s) (hφ' : ContinuousOn φ' s)
+    (h : ∀ x ∈ s, φ x < φ' x) : IsPreconnected (regionBetween φ φ' s) := by
+  -- The band is the image of the band `s × (0, 1)` between the constants `0` and `1` under
+  -- fibrewise affine interpolation.
+  have hbij := bijOn_regionBetweenMap_regionBetween (g := id) (g' := id)
+    (φ := fun _ ↦ (0 : ℝ)) (φ' := fun _ ↦ 1) (ψ := φ) (ψ' := φ') (s := s) (t := s)
+    ⟨fun _ _ ↦ rfl, fun _ _ ↦ rfl⟩ (mapsTo_id s) (mapsTo_id s) (fun _ _ ↦ zero_lt_one) h
+  have hcont := continuousOn_regionBetweenMap (g := id) continuousOn_id continuousOn_const
+    continuousOn_const hφ hφ' (mapsTo_id s) fun _ _ h ↦ absurd h zero_ne_one
+  have hprod : regionBetween (fun _ ↦ (0 : ℝ)) (fun _ ↦ 1) s = s ×ˢ Ioo 0 1 := by
+    ext ⟨x, t⟩
+    simp [regionBetween]
+  rw [← hbij.image_eq]
+  refine IsPreconnected.image ?_ _ (hcont.mono (regionBetween_subset_closedRegionBetween _ _ _))
+  rw [hprod]
+  exact hs.prod isPreconnected_Ioo
+
+/-- **The open band over a connected base is connected**, when its endpoints are continuous and
+strictly ordered. -/
+theorem isConnected_regionBetween {X : Type*} [TopologicalSpace X] {s : Set X}
+    {φ φ' : X → ℝ} (hs : IsConnected s) (hφ : ContinuousOn φ s) (hφ' : ContinuousOn φ' s)
+    (h : ∀ x ∈ s, φ x < φ' x) : IsConnected (regionBetween φ φ' s) := by
+  refine ⟨?_, isPreconnected_regionBetween hs.isPreconnected hφ hφ' h⟩
+  obtain ⟨x, hx⟩ := hs.nonempty
+  obtain ⟨t, ht⟩ := nonempty_Ioo.2 (h x hx)
+  exact ⟨(x, t), hx, ht⟩
 
 end TauCeti
 

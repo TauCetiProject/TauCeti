@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedForm.Basic
 public import TauCeti.Geometry.Manifold.DifferentialOperator.LaplaceType.Basic
-public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity
+public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.Basic
 
 /-!
 # Weak eigenfunctions of the Laplacian on a closed manifold
@@ -134,7 +134,7 @@ section C1
 
 variable [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
 
-attribute [local instance] instIsContinuousRiemannianBundleOfContMDiffOne
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfOne
 
 /-- **Weak eigenvalues are nonnegative.** On a closed manifold with a `C¹` metric, if a nonzero
 `w ∈ H¹(M)` satisfies `D(w, v) = μ ⟪w, v⟫_{L²}` for every `v`, then `μ ≥ 0`. -/
@@ -164,7 +164,7 @@ end C1
 
 variable [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
-attribute [local instance] instIsContinuousRiemannianBundleOfContMDiffInfty
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
 variable (I M) in
 /-- **Weak eigenfunctions are smooth.** On a closed manifold with a smooth metric, the inclusion of

@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.LinearAlgebra.Projection
+public import Mathlib.RingTheory.Finiteness.Defs
+import Mathlib.RingTheory.Finiteness.Projective
 
 /-!
 # Complements of submodules of projective modules
@@ -18,7 +20,9 @@ complemented by its kernel, is projective. So is the quotient by a complemented 
 isomorphic to the complement. Conversely, the kernel of a surjection onto a projective module has a
 complement, the image of a section. Hence a linear map into a projective module with projective
 cokernel has complemented range and kernel, and every linear map out of a submodule with projective
-quotient extends to the ambient module.
+quotient extends to the ambient module. In the other direction, a linear map out of a finitely
+generated projective module along which every linear form extends has a left inverse, found by
+writing the module as a retract of `Rⁿ` and extending the `n` coordinate forms.
 
 ## Main results
 
@@ -38,6 +42,8 @@ quotient extends to the ambient module.
 * `LinearMap.surjective_comp_subtype_of_projective_quotient`: linear maps extend from a submodule
   with projective quotient; `Submodule.dualRestrict_surjective_of_projective_quotient` is the case
   of functionals.
+* `LinearMap.exists_leftInverse_of_surjective_comp`: a linear map out of a finitely generated
+  projective module along which every linear form extends has a left inverse.
 -/
 
 public section
@@ -116,3 +122,19 @@ theorem Submodule.dualRestrict_surjective_of_projective_quotient {R M : Type*} [
   obtain ⟨φ, hφ⟩ := LinearMap.surjective_comp_subtype_of_projective_quotient (N := R) (W := W) ψ
   exact ⟨φ, LinearMap.ext fun x ↦ by
     rw [Submodule.dualRestrict_apply, ← hφ, LinearMap.comp_apply, Submodule.subtype_apply]⟩
+
+/-- **A linear map along which every linear form extends has a left inverse**, when its source is
+finitely generated projective. -/
+theorem LinearMap.exists_leftInverse_of_surjective_comp {R M N : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] [Module.Finite R M]
+    [Module.Projective R M] (f : M →ₗ[R] N)
+    (hf : Function.Surjective fun φ : N →ₗ[R] R ↦ φ ∘ₗ f) :
+    ∃ g : N →ₗ[R] M, g ∘ₗ f = LinearMap.id := by
+  -- Write `M` as a retract of `Rⁿ`, extend the coordinate forms `M → Rⁿ → R` along `f`, and
+  -- compose the resulting map `N → Rⁿ` with the retraction `Rⁿ → M`.
+  obtain ⟨n, π, σ, -, -, hπσ⟩ := Module.Finite.exists_comp_eq_id_of_projective R M
+  choose ψ hψ using fun i : Fin n ↦ hf (LinearMap.proj i ∘ₗ σ)
+  have hσ : LinearMap.pi ψ ∘ₗ f = σ := by
+    ext x i
+    exact LinearMap.congr_fun (hψ i) x
+  exact ⟨π ∘ₗ LinearMap.pi ψ, by rw [LinearMap.comp_assoc, hσ, hπσ]⟩

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
-import Mathlib.Combinatorics.SimpleGraph.Acyclic
+import TauCeti.Combinatorics.SimpleGraph.Acyclic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless
@@ -53,6 +53,10 @@ row sums of the signless Laplacian. This gives
 support with the real matrix spectrum, and `SimpleGraph.sum_lapSpectrum` gives its sum.
 `SimpleGraph.lapSpectrum_eq_map_lapEigenvalues` relates the multiset to the sorted list.
 
+The second-moment identity `SimpleGraph.sum_map_sq_lapSpectrum` is adapted from
+`ASGT/LineSystemsAndSwitching/SpectralDetermination.lean` of the project `lean-ASGT`
+(https://github.com/bjbraams/lean-ASGT).
+
 ## References
 
 * A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Springer Universitext (2012),
@@ -79,15 +83,10 @@ theorem rank_lapMatrix_add_card_connectedComponent :
 
 /-- The rank of the Laplacian is at most the number of edges. -/
 theorem rank_lapMatrix_le_card_edgeFinset : (G.lapMatrix ℝ).rank ≤ #G.edgeFinset := by
-  -- A spanning forest `F` has the components of `G` and at most its edges, and a forest on `n`
-  -- vertices with `c` components has `n - c` edges.
-  obtain ⟨F, hFG, hF, hFr⟩ := G.exists_isAcyclic_reachable_eq_le
-  have hF' := hF.ncard_edgeSet_add_card_connectedComponent
-  rw [Nat.card_congr (F.connectedComponentEquivOfReachableEq hFr), Nat.card_eq_fintype_card,
-    Nat.card_eq_fintype_card] at hF'
-  have hE : F.edgeSet.ncard ≤ #G.edgeFinset := by
-    rw [← Set.ncard_coe_finset, coe_edgeFinset]
-    exact Set.ncard_le_ncard (edgeSet_mono hFG) (Set.toFinite _)
+  -- A graph on `n` vertices with `c` components has at least `n - c` edges.
+  have h := G.card_le_ncard_edgeSet_add_card_connectedComponent
+  rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, ← coe_edgeFinset,
+    Set.ncard_coe_finset] at h
   have := G.rank_lapMatrix_add_card_connectedComponent
   omega
 
@@ -147,6 +146,17 @@ theorem lapSpectrum_eq_map_lapEigenvalues :
   rw [G.lapSpectrum_eq_roots_charpoly, G.lapEigenvalues_def]
   simpa only [RCLike.ofReal_real_eq_id, Function.id_comp] using
     (G.isHermitian_lapMatrix ℝ).roots_charpoly_eq_eigenvalues₀
+
+/-- The sum of the squares of the Laplacian eigenvalues is `∑ᵥ dᵥ² + 2m`, where `m` is the
+number of edges. -/
+@[simp]
+theorem sum_map_sq_lapSpectrum :
+    (G.lapSpectrum.map (· ^ 2)).sum = ∑ v, (G.degree v : ℝ) ^ 2 + 2 * #G.edgeFinset := by
+  have h := G.trace_sq_degMatrix_add_smul_adjMatrix ℝ (-1)
+  rw [neg_one_smul, ← sub_eq_add_neg, ← lapMatrix, neg_one_sq, one_mul] at h
+  rw [lapSpectrum_eq_map_lapEigenvalues, Multiset.map_map, lapEigenvalues_def, ← h]
+  exact ((G.isHermitian_lapMatrix ℝ).sum_eigenvalues₀_pow_eq_re_trace_pow 2).trans
+    RCLike.re_to_real
 
 /-- The sum of `G.lapEigenvalues`, counted with multiplicity, is twice the number of edges of `G`.
 See Brouwer and Haemers, *Spectra of Graphs*, §1.3. -/
@@ -245,5 +255,12 @@ theorem algebraicConnectivity_pos_iff_connected (h : 2 ≤ Fintype.card V) :
   rw [G.algebraicConnectivity_of_two_le h, lapEigenvalues_pos_iff, Fin.val_mk,
     ← card_connectedComponent_eq_one_iff, Nat.card_eq_fintype_card]
   omega
+
+variable {W : Type*} [Fintype W] [DecidableEq W] {G} {H : SimpleGraph W} [DecidableRel H.Adj]
+
+/-- Isomorphic graphs have the same Laplacian spectrum. -/
+theorem Iso.lapSpectrum_eq (e : G ≃g H) : G.lapSpectrum = H.lapSpectrum := by
+  rw [lapSpectrum_eq_roots_charpoly, lapSpectrum_eq_roots_charpoly, ← e.reindex_lapMatrix,
+    charpoly_reindex]
 
 end SimpleGraph

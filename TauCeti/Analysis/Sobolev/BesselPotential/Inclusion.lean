@@ -80,13 +80,20 @@ common compact support, are statements about this map.
   (`BesselPotentialSpace.inclusionLp_injective`; a.e. form
   `BesselPotentialSpace.ext_of_ae_eq_inclusionLp`). Its normal forms are
   `BesselPotentialSpace.toLp_inclusion`, `BesselPotentialSpace.inclusionLp_zero`,
-  `BesselPotentialSpace.inclusionLp_inclusion` and
+  `BesselPotentialSpace.inclusionLp_inclusion`, `BesselPotentialSpace.inclusionLp_copy` and
   `BesselPotentialSpace.inclusionLp_toBesselPotentialSpaceCLM`.
+* `BesselPotentialSpace.copy_zero`, `BesselPotentialSpace.copy_neg`,
+  `BesselPotentialSpace.copy_add`, `BesselPotentialSpace.copy_sub`,
+  `BesselPotentialSpace.copy_smul`: transferring an element along `s = s'` is linear.
+* `BesselPotentialSpace.hasDerivWithinAt_inclusionLp`: a path differentiable in `H^{r,p}`,
+  `0 ≤ r ≤ s`, is differentiable in `Lᵖ`.
 * `BesselPotentialSpace.toLp_inclusion_injective`: an element is determined by the `Lᵖ` function
   of its inclusion, and `BesselPotentialSpace.coeFn_toLp_inclusion_add`,
   `BesselPotentialSpace.coeFn_toLp_inclusion_smul`: that function is additive and homogeneous
   almost everywhere; `BesselPotentialSpace.coeFn_inclusionLp_add_ae_eq`,
-  `BesselPotentialSpace.coeFn_inclusionLp_sub_ae_eq` and
+  `BesselPotentialSpace.coeFn_inclusionLp_sub_ae_eq`,
+  `BesselPotentialSpace.coeFn_inclusionLp_add_ae_eq_map_add`,
+  `BesselPotentialSpace.coeFn_inclusionLp_sub_ae_eq_map_sub` and
   `BesselPotentialSpace.coeFn_inclusionLp_smul_ae_eq` compute the `Lᵖ` function of a sum,
   difference or multiple from those of its terms.
 * `BesselPotentialSpace.toTemperedDistribution_toLp_inclusion`: for `s ≥ 0`, the inclusion into
@@ -262,6 +269,15 @@ theorem ext_of_ae_eq_inclusionLp (hs : 0 ≤ s) {u v : H^{s, p}(E, G)}
     (huv : inclusionLp hs u =ᵐ[volume] inclusionLp hs v) : u = v :=
   inclusionLp_injective hs (Lp.ext huv)
 
+/-- Elements of Bessel-potential spaces of nonnegative orders, of possibly different orders and
+exponents, have the same tempered distribution exactly when their `Lᵖ` functions agree almost
+everywhere. -/
+theorem toDistr_eq_toDistr_iff_inclusionLp_ae_eq {t : ℝ} {q : ℝ≥0∞} [Fact (1 ≤ q)] (hs : 0 ≤ s)
+    (ht : 0 ≤ t) {u : H^{s, p}(E, G)} {v : H^{t, q}(E, G)} :
+    u.toDistr = v.toDistr ↔ inclusionLp hs u =ᵐ[volume] inclusionLp ht v := by
+  rw [← toTemperedDistribution_inclusionLp hs, ← toTemperedDistribution_inclusionLp ht]
+  exact Lp.toTemperedDistribution_eq_toTemperedDistribution_iff
+
 /-- The `Lᵖ` part of the inclusion of `u` in `H^{0,p}` is the inclusion of `u` into `Lᵖ`. -/
 @[simp]
 theorem toLp_inclusion (hs : 0 ≤ s) (u : H^{s, p}(E, G)) :
@@ -278,6 +294,54 @@ theorem inclusionLp_zero (u : H^{0, p}(E, G)) : inclusionLp le_rfl u = u.toLp :=
 theorem inclusionLp_inclusion (h : r ≤ s) (hr : 0 ≤ r) (u : H^{s, p}(E, G)) :
     inclusionLp hr (inclusion h u) = inclusionLp (hr.trans h) u := by
   rw [← toLp_inclusion, inclusion_inclusion, toLp_inclusion]
+
+section copy
+
+variable {s' : ℝ} (h : s = s')
+
+/-- Transferring along `s = s'` commutes with `0`. -/
+@[simp]
+theorem copy_zero : (0 : H^{s, p}(E, G)).copy s' h = 0 :=
+  ext (by simp [toDistr_copy _ h])
+
+/-- Transferring along `s = s'` commutes with negation. -/
+@[simp]
+theorem copy_neg (u : H^{s, p}(E, G)) : (-u).copy s' h = -u.copy s' h :=
+  ext (by simp [toDistr_copy _ h])
+
+/-- Transferring along `s = s'` commutes with addition. -/
+@[simp]
+theorem copy_add (u v : H^{s, p}(E, G)) : (u + v).copy s' h = u.copy s' h + v.copy s' h :=
+  ext (by simp [toDistr_copy _ h])
+
+/-- Transferring along `s = s'` commutes with subtraction. -/
+@[simp]
+theorem copy_sub (u v : H^{s, p}(E, G)) : (u - v).copy s' h = u.copy s' h - v.copy s' h :=
+  ext (by simp [toDistr_copy _ h])
+
+/-- Transferring along `s = s'` commutes with complex scalar multiplication. -/
+@[simp]
+theorem copy_smul (c : ℂ) (u : H^{s, p}(E, G)) : (c • u).copy s' h = c • u.copy s' h :=
+  ext (by simp [toDistr_copy _ h])
+
+end copy
+
+/-- The inclusion into `Lᵖ` of `u.copy` is that of `u`. -/
+@[simp]
+theorem inclusionLp_copy {s' : ℝ} (hs' : 0 ≤ s') (h : s = s') (u : H^{s, p}(E, G)) :
+    inclusionLp hs' (u.copy s' h) = inclusionLp (h ▸ hs') u := by
+  rw [inclusionLp_eq_iff, toTemperedDistribution_inclusionLp]
+  exact (toDistr_copy u h).symm
+
+/-- **Differentiability in `Lᵖ`.** For `0 ≤ r ≤ s`, if a path `w` in `H^{s,p}` has the derivative
+`w₀'` in `H^{r,p}`, then it has the derivative `w₀'` in `Lᵖ`. -/
+theorem hasDerivWithinAt_inclusionLp (h : r ≤ s) (hr : 0 ≤ r) {w : ℝ → H^{s, p}(E, G)}
+    {w₀' : H^{r, p}(E, G)} {I : Set ℝ} {t : ℝ}
+    (hd : HasDerivWithinAt (fun τ ↦ inclusion h (w τ)) w₀' I t) :
+    HasDerivWithinAt (fun τ ↦ inclusionLp (hr.trans h) (w τ)) (inclusionLp hr w₀') I t := by
+  have := ((inclusionLp (E := E) (G := G) (p := p) hr).restrictScalars ℝ).hasFDerivAt
+    (x := inclusion h (w t))
+  simpa [Function.comp_def] using this.comp_hasDerivWithinAt t hd
 
 /-- On Schwartz functions the inclusion `H^{s,p} ⊆ Lᵖ` is the inclusion of `𝓢` into `Lᵖ`. -/
 @[simp]
@@ -335,6 +399,34 @@ theorem coeFn_inclusionLp_sub_ae_eq (hs : 0 ≤ s) {u v : H^{s, p}(E, G)} {F F' 
     ⇑(inclusionLp hs (u - v)) =ᵐ[volume] fun z ↦ F z - F' z := by
   rw [map_sub]
   exact (Lp.coeFn_sub _ _).trans (hu.sub hv)
+
+/-- If the `Lᵖ` functions of `u` and `v` agree `volume`-almost everywhere with `A · (f ·)` and
+`A · (g ·)` for `f, g ∈ L^{q}(μ; V)`, where `A z : V →+ G` is additive at each point and
+`ae volume ≤ ae μ`, then the `Lᵖ` function of `u + v` agrees `volume`-almost everywhere with
+`A · ((f + g) ·)`. -/
+theorem coeFn_inclusionLp_add_ae_eq_map_add {V : Type*} [NormedAddCommGroup V] {q : ℝ≥0∞}
+    {μ : Measure E} (hμ : ae (volume : Measure E) ≤ ae μ) (hs : 0 ≤ s) (A : E → V →+ G)
+    {u v : H^{s, p}(E, G)} {f g : Lp V q μ}
+    (hu : ⇑(inclusionLp hs u) =ᵐ[volume] fun z ↦ A z (f z))
+    (hv : ⇑(inclusionLp hs v) =ᵐ[volume] fun z ↦ A z (g z)) :
+    ⇑(inclusionLp hs (u + v)) =ᵐ[volume] fun z ↦ A z ((f + g) z) := by
+  filter_upwards [coeFn_inclusionLp_add_ae_eq hs hu hv, (Lp.coeFn_add f g).filter_mono hμ]
+    with z hz hfg
+  rw [hz, hfg, Pi.add_apply, map_add]
+
+/-- If the `Lᵖ` functions of `u` and `v` agree `volume`-almost everywhere with `A · (f ·)` and
+`A · (g ·)` for `f, g ∈ L^{q}(μ; V)`, where `A z : V →+ G` is additive at each point and
+`ae volume ≤ ae μ`, then the `Lᵖ` function of `u - v` agrees `volume`-almost everywhere with
+`A · ((f - g) ·)`. -/
+theorem coeFn_inclusionLp_sub_ae_eq_map_sub {V : Type*} [NormedAddCommGroup V] {q : ℝ≥0∞}
+    {μ : Measure E} (hμ : ae (volume : Measure E) ≤ ae μ) (hs : 0 ≤ s) (A : E → V →+ G)
+    {u v : H^{s, p}(E, G)} {f g : Lp V q μ}
+    (hu : ⇑(inclusionLp hs u) =ᵐ[volume] fun z ↦ A z (f z))
+    (hv : ⇑(inclusionLp hs v) =ᵐ[volume] fun z ↦ A z (g z)) :
+    ⇑(inclusionLp hs (u - v)) =ᵐ[volume] fun z ↦ A z ((f - g) z) := by
+  filter_upwards [coeFn_inclusionLp_sub_ae_eq hs hu hv, (Lp.coeFn_sub f g).filter_mono hμ]
+    with z hz hfg
+  rw [hz, hfg, Pi.sub_apply, map_sub]
 
 /-- If the `Lᵖ` function of `u` is almost everywhere `F`, then that of `-u` is almost everywhere
 `-F`. -/
@@ -577,7 +669,7 @@ theorem norm_le_of_toDistr_eq_fourierMultiplierCLM {g : E → ℂ} (hg : g.HasTe
     congr 3
     ring
   have hs : (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)).HasTemperateGrowth :=
-    Complex.hasTemperateGrowth_ofReal.comp (Function.hasTemperateGrowth_one_add_norm_sq_rpow E _)
+    TauCeti.hasTemperateGrowth_ofReal_one_add_norm_sq_rpow _
   have hfourier : smulLeftCLM F (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (r / 2) : ℝ) : ℂ))
       (𝓕 v.toDistr) = hmem.toLp := by
     rw [huv, fourierMultiplierCLM_apply, fourier_fourierInv_eq,

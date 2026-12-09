@@ -149,6 +149,12 @@ theorem contactScatter_fst (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fi
   · rw [contactScatter_of_isContactMatching hM]
   · rw [contactScatter_of_not_isContactMatching hM]
 
+/-- The reversal is the velocity negation after the contact scattering. -/
+theorem reversal_eq_negVelocities_comp (ε : ℝ) :
+    reversal (N := N) (X := X) d ε = negVelocities ∘ contactScatter d ε := by
+  funext Z i
+  rw [comp_apply, reversal_apply, negVelocities_apply, contactScatter_fst]
+
 /-- The reversal keeps the positions. -/
 @[simp]
 theorem reversal_fst (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) (i : Fin N) :

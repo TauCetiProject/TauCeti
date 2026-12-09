@@ -206,6 +206,51 @@ theorem coe_youngPermutationModuleBasis (q : Rˣ) (μ : YoungDiagram) (t : RowSt
   rw [youngPermutationModuleBasis_eq_cosetBasis, coe_youngPermutationModuleCosetBasis,
     RowStandardTableau.minimalCosetRepEquiv_apply_coe]
 
+/-- The Dipper–James basis vector `m_u = T_(d(u)) x_p` of a row-standard tableau `u` of the
+diagram of a partition `p` of `n`, transported to `n` strands, is `T_(d(u)) x_p` there. -/
+theorem cast_youngPermutationModuleBasis (q : Rˣ) {n : ℕ} (p : n.Partition)
+    (u : RowStandardTableau (YoungDiagram.ofPartition p)) :
+    AlgEquiv.cast (R := R) (A := TypeAHeckeAlgebra R q) (YoungDiagram.card_ofPartition p)
+        (youngPermutationModuleBasis q (YoungDiagram.ofPartition p) u) =
+      AlgEquiv.cast (R := R) (A := TypeAHeckeAlgebra R q) (YoungDiagram.card_ofPartition p)
+          (Tw q (permCoxeterSystem _) (YoungTableau.rowYoungConjugator u.toTableau)) *
+        youngRowSymmetrizer q p := by
+  rw [coe_youngPermutationModuleBasis, map_mul,
+    cast_youngRowSymmetrizer q _ (shapePartition_ofPartition_parts p)]
+
+/-- The Dipper–James basis vector `m_u` of a row-standard tableau `u` of the diagram of a
+partition `p` of `n`, transported to `n` strands, lies in `M^p`. -/
+theorem cast_youngPermutationModuleBasis_mem_youngPermutationModule (q : Rˣ) {n : ℕ}
+    (p : n.Partition) (u : RowStandardTableau (YoungDiagram.ofPartition p)) :
+    AlgEquiv.cast (R := R) (A := TypeAHeckeAlgebra R q) (YoungDiagram.card_ofPartition p)
+        (youngPermutationModuleBasis q (YoungDiagram.ofPartition p) u) ∈
+      youngPermutationModule q p := by
+  rw [cast_youngPermutationModuleBasis, mem_youngPermutationModule_iff]
+  exact ⟨_, rfl⟩
+
+/-- The Dipper–James coordinate of a vector of the Young permutation module at a row-standard
+tableau `t` is its PBW coordinate at the minimal coset representative `d(t)`. -/
+@[simp]
+theorem basisTw_repr_coe_youngPermutationModule (q : Rˣ) (μ : YoungDiagram)
+    (x : youngPermutationModule (R := R) q (shapePartition μ)) (t : RowStandardTableau μ) :
+    (basisTw q (permCoxeterSystem μ.card)).repr (x : TypeAHeckeAlgebra R q μ.card)
+        (YoungTableau.rowYoungConjugator t.toTableau) =
+      (youngPermutationModuleBasis q μ).repr x t := by
+  rw [youngPermutationModuleBasis, Module.Basis.repr_reindex_apply, Equiv.symm_symm,
+    ← RowStandardTableau.minimalCosetRepEquiv_apply_coe]
+  exact basisTw_repr_coe_permutationModule (permCoxeterSystem μ.card)
+    (youngParabolicSet (shapePartition μ)) x _
+
+/-- Reversal of the Dipper–James basis vector `T_(d(t)) x_μ` is
+`x_μ T_(d(t)⁻¹)`. -/
+@[simp↓]
+theorem reverse_youngPermutationModuleBasis (q : Rˣ) (μ : YoungDiagram)
+    (t : RowStandardTableau μ) :
+    reverse q (youngPermutationModuleBasis (R := R) q μ t : TypeAHeckeAlgebra R q μ.card) =
+      youngRowSymmetrizer q (shapePartition μ) *
+        Tw q (permCoxeterSystem μ.card) (YoungTableau.rowYoungConjugator t.toTableau)⁻¹ := by
+  rw [coe_youngPermutationModuleBasis, reverse_mul, reverse_Tw, reverse_youngRowSymmetrizer]
+
 /-- **Dipper–James / Mathas Lemma 3.4 (same-row case):** if strands `i` and `i + 1` lie in the same
 row of `t`, then `T q i` scales `m_t` by `q`. -/
 theorem T_smul_youngPermutationModuleBasis_of_rowIndex_eq (q : Rˣ) {μ : YoungDiagram}

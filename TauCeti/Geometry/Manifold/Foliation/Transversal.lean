@@ -12,7 +12,7 @@ import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
-import TauCeti.LinearAlgebra.Prod
+import TauCeti.LinearAlgebra.Prod.Graph
 
 /-!
 # Transversals of a foliation

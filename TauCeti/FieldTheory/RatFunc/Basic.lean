@@ -23,6 +23,9 @@ coefficients do. It also packages a nonzero polynomial over `K` as a unit of `K(
 * `TauCeti.RatFunc.polyUnit`: a nonzero polynomial as a unit of `K(X)`.
 * `TauCeti.RatFunc.C_mul_X_add_C_ne_zero` and `TauCeti.RatFunc.C_mul_X_add_C_eq_zero_iff`:
   `c X + d` is nonzero in `K(X)` when `c` or `d` is, and it vanishes exactly when `c = d = 0`.
+* `TauCeti.RatFunc.X_sub_C_eq_C_neg_mul_one_sub_X_div_C` and
+  `TauCeti.RatFunc.one_sub_X_div_C_ne_zero`: `X - u = -u (1 - X/u)` for a unit `u` of `K`, and
+  `1 - X/u` is nonzero for every `u : K`.
 -/
 
 public section
@@ -65,5 +68,21 @@ noncomputable def polyUnit (p : Polynomial K) (hp : p ≠ 0) : (RatFunc K)ˣ :=
 theorem coe_polyUnit (p : Polynomial K) (hp : p ≠ 0) :
     (polyUnit p hp : RatFunc K) = algebraMap (Polynomial K) (RatFunc K) p :=
   Units.val_mk0 _
+
+/-- The function `X - u` is the constant `-u` times `1 - X/u`. -/
+theorem X_sub_C_eq_C_neg_mul_one_sub_X_div_C (u : Kˣ) :
+    (X - C (u : K) : RatFunc K) = C (-(u : K)) * (1 - X / C (u : K)) := by
+  have hu : C (u : K) ≠ 0 := C_injective.ne_iff' (map_zero _) |>.mpr u.ne_zero
+  rw [map_neg]
+  field_simp
+  ring
+
+/-- The function `1 - X/u` is nonzero. -/
+theorem one_sub_X_div_C_ne_zero (u : K) : (1 - X / C u : RatFunc K) ≠ 0 := by
+  intro h
+  rcases eq_or_ne u 0 with rfl | hu
+  · simp at h
+  · rw [sub_eq_zero, eq_comm, div_eq_one_iff_eq (C_injective.ne_iff' (map_zero _) |>.mpr hu)] at h
+    exact X_sub_C_ne_zero u (sub_eq_zero.mpr h)
 
 end TauCeti.RatFunc

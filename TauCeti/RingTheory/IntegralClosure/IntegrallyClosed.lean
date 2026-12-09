@@ -10,7 +10,9 @@ public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.Polynomial.Eisenstein.Basic
 public import TauCeti.RingTheory.Localization.Away.Basic
 -- The statements only need the public imports above.
+import Mathlib.RingTheory.Localization.AsSubring
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
+import TauCeti.RingTheory.Localization.Defs
 
 /-!
 # Integrally closed algebras and subrings
@@ -63,6 +65,8 @@ of `u`.
 * `IsIntegrallyClosedIn.of_isLocalization_away`: the case of the localization `R[1/x]`.
 * `IsIntegrallyClosedIn.of_isLocalization_away_of_radical_eq_span`: the same conclusion if
   the radical of `(x)` has a nonzerodivisor generator.
+* `IsIntegrallyClosedIn.of_isLocalization_of_le_nonZeroDivisors`: an integrally closed ring is
+  integrally closed in its localization at any submonoid of nonzerodivisors.
 * `Subring.isIntegrallyClosedIn_comap`: the preimage of an integrally closed subring is integrally
   closed.
 * `Subring.integralClosure_adjoin_toSubring_le_iff`: for a subring `U` integrally closed in `K`
@@ -239,6 +243,17 @@ theorem of_isLocalization_away_of_radical_eq_span {R A : Type*} [CommRing R] [Co
   have : IsReduced (R ⧸ Ideal.span {g}) :=
     (Ideal.isRadical_iff_quotient_reduced _).mp (h ▸ Ideal.radical_isRadical _)
   exact of_isLocalization_away hg
+
+omit [IsIntegrallyClosedIn R A] in
+/-- **An integrally closed ring is integrally closed in its localizations.** If `R` is integrally
+closed and `M` consists of nonzerodivisors, then `R` is integrally closed in its localization at
+`M`. -/
+theorem of_isLocalization_of_le_nonZeroDivisors [IsIntegrallyClosed R]
+    {M : Submonoid R} (hM : M ≤ nonZeroDivisors R) [IsLocalization M A] :
+    IsIntegrallyClosedIn R A :=
+  (Localization.mapToFractionRing (FractionRing R) M A hM).isIntegrallyClosedIn
+    (IsLocalization.lift_injective_of_injective _ (IsFractionRing.injective R (FractionRing R)))
+    ‹IsIntegrallyClosed R›
 
 end IsIntegrallyClosedIn
 

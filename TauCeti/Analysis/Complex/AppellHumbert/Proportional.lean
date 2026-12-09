@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.AppellHumbert.Nonvanishing
+import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.Analysis.Analytic.ExtractZeros
 import TauCeti.Analysis.Complex.NoZeroDivisors
 
 /-!
@@ -37,15 +39,34 @@ that differ by an entire factor.
   same Riemann form and the same semicharacter and
   `g i (z) = c exp ((B' (z, z) - B (z, z)) / 2) f i (z)` for a constant `c ≠ 0`
   (`TauCeti.AppellHumbertData.exists_ne_zero_forall_eq_mul_exp_mul`).
+* **Division along simple zeros.** On `V = ℂ`, if `g` is a theta function of `D` all of whose zeros
+  are simple and a theta function `f` of `D'` vanishes at every zero of `g`, then `f = c * g` for a
+  theta function `c` of `D' - D` (`TauCeti.AppellHumbertData.exists_mul_eq_of_mem_thetaSpace`).
+  When `D' = D` and `L` is a full lattice, the quotient `c` is constant
+  (`TauCeti.AppellHumbertData.exists_eq_smul_of_mem_thetaSpace`).
 
-The statements for full lattices follow from the quotient statements and the classification of the
-theta functions without zeros, `TauCeti.AppellHumbertData.eq_exp_of_ne_zero`, which is the
-uniqueness in the Appell–Humbert theorem: a datum whose factor of automorphy is trivialised by a
-function without zeros has zero Riemann form and trivial semicharacter. They are its consequences
-for two data that share a nonzero theta function up to a factor without zeros. In the converse
-direction, `TauCeti.AppellHumbertData.exp_mul_mem_thetaSpace` says that for two data with the same
-Riemann form and semicharacter the factor `exp ((B' (z, z) - B (z, z)) / 2)` carries the theta
-functions of `D` to those of `D'`.
+The full-lattice statements with nowhere-vanishing factors
+(`TauCeti.AppellHumbertData.eq_exp_mul_of_mul_mem_thetaSpace` and
+`TauCeti.AppellHumbertData.exists_ne_zero_forall_eq_mul_exp_mul`) follow from the quotient
+statements and the classification of the theta functions without zeros,
+`TauCeti.AppellHumbertData.eq_exp_of_ne_zero`, which is the uniqueness in the Appell–Humbert
+theorem: a datum whose factor of automorphy is trivialised by a function without zeros has zero
+Riemann form and trivial semicharacter. In the converse direction,
+`TauCeti.AppellHumbertData.exp_mul_mem_thetaSpace` says that for two data with the same Riemann
+form and semicharacter the factor `exp ((B' (z, z) - B (z, z)) / 2)` carries the theta functions of
+`D` to those of `D'`. On `V = ℂ`, `TauCeti.AppellHumbertData.exists_eq_smul_of_mem_thetaSpace`
+instead follows from `TauCeti.AppellHumbertData.exists_mul_eq_of_mem_thetaSpace` and
+`TauCeti.AppellHumbertData.apply_smul_of_riemannForm_nonpos` (since the quotient `q` lies in the
+theta space of `D - D = 0` and may vanish).
+
+## Provenance
+
+`TauCeti.AppellHumbertData.exists_mul_eq_of_mem_thetaSpace` and
+`TauCeti.AppellHumbertData.exists_eq_smul_of_mem_thetaSpace` are adapted from
+`New.CMLattice.exists_mul_eq_of_mem_sections` and `New.CMLattice.sections_zero_le_const`
+(file `grh/src/Lib/CM/Sigma/ThetaSections.lean`) in grh-lean
+(https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026
+Anthropic, PBC), generalized from `CMLattice d` to `TauCeti.AppellHumbertData`.
 
 ## References
 
@@ -160,5 +181,46 @@ theorem exists_ne_zero_forall_eq_mul_exp_mul [FiniteDimensional ℂ V] [Discrete
   refine ⟨hE, hχ, h 0, hh_ne 0, fun i z ↦ ?_⟩
   rw [hgf i, Pi.mul_apply, hexp z]
   ring
+
+end TauCeti.AppellHumbertData
+
+namespace TauCeti.AppellHumbertData
+
+variable {L : Submodule ℤ ℂ} {D D' : AppellHumbertData L}
+
+/-- **Dividing theta functions along simple zeros.** If `f` is a theta function of `D'`, `g` is a
+theta function of `D` all of whose zeros are simple, and `f` vanishes at every zero of `g`, then
+`f = c * g` for a theta function `c` of `D' - D`. -/
+theorem exists_mul_eq_of_mem_thetaSpace {f g : ℂ → ℂ} (hf : f ∈ D'.thetaSpace)
+    (hg : g ∈ D.thetaSpace) (h_simple : ∀ z, g z = 0 → deriv g z ≠ 0)
+    (h_zero : ∀ z, g z = 0 → f z = 0) : ∃ c ∈ (D' - D).thetaSpace, c * g = f := by
+  have hg0 : g ≠ 0 := by
+    rintro rfl
+    exact h_simple 0 rfl (by simp)
+  have hf_diff := differentiable_of_mem_thetaSpace hf
+  have hg_diff := differentiable_of_mem_thetaSpace hg
+  let c : ℂ → ℂ := fun z ↦ if g z = 0 then deriv f z / deriv g z else f z / g z
+  have hc_diff : Differentiable ℂ c := fun z ↦
+    differentiableAt_ite_deriv_div (hf_diff.analyticAt z) (hg_diff.analyticAt z) (h_simple z)
+      (h_zero z)
+  have hcg : c * g = f := funext fun z ↦ by
+    by_cases hz : g z = 0
+    · simp [c, hz, h_zero z hz]
+    · simp [c, hz, div_mul_cancel₀ _ hz]
+  exact ⟨c, mem_thetaSpace_sub_of_mul_mem_thetaSpace hg hg0 hc_diff (hcg.symm ▸ hf), hcg⟩
+
+/-- Let `L` be a full lattice in `ℂ`. If `f` and `g` are theta functions of the same datum `D`, all
+zeros of `g` are simple, and `f` vanishes at every zero of `g`, then `f` is a constant multiple of
+`g`. -/
+theorem exists_eq_smul_of_mem_thetaSpace [DiscreteTopology L] [IsZLattice ℝ L] {f g : ℂ → ℂ}
+    (hf : f ∈ D.thetaSpace) (hg : g ∈ D.thetaSpace)
+    (h_simple : ∀ z, g z = 0 → deriv g z ≠ 0) (h_zero : ∀ z, g z = 0 → f z = 0) :
+    ∃ c : ℂ, f = c • g := by
+  obtain ⟨q, hq, hqg⟩ := exists_mul_eq_of_mem_thetaSpace hf hg h_simple h_zero
+  rw [sub_self] at hq
+  have hconst (z : ℂ) : q z = q 0 := by
+    simpa using apply_smul_of_riemannForm_nonpos hq 1 (by simp) z
+  refine ⟨q 0, funext fun z ↦ ?_⟩
+  rw [← hqg, Pi.mul_apply, Pi.smul_apply, smul_eq_mul, hconst z]
 
 end TauCeti.AppellHumbertData

@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 public import Mathlib.Geometry.Manifold.Algebra.SmoothFunctions
 public import Mathlib.Topology.ContinuousMap.Algebra
 import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 
 /-!
@@ -27,6 +28,9 @@ manifolds locally in the target.
 The construction follows M. Hirsch, *Differential Topology*, GTM 33, Chapter 2, §1, and extends
 the global-chart construction in `ContMDiffMap.WeakWhitney` using Mathlib's extended charts and
 iterated derivatives within sets. No boundaryless or compactness assumption is needed here.
+On an open set where the model range lies in the chart target, the chart jet is the derivative
+within the model range intersected with that set
+(`ContMDiffMap.chartIteratedFDeriv_eq_iteratedFDerivWithin_inter_open`).
 -/
 
 public section
@@ -88,6 +92,18 @@ theorem chartIteratedFDeriv_self_target_apply
   rw [chartIteratedFDeriv_apply]
   simp only [writtenInExtChartAt, extChartAt_model_space_eq_id,
     PartialEquiv.refl_coe, Function.id_comp]
+
+/-- At a point of an open set `u` on which the model range lies in the chart target, the chart jet
+is the derivative within `range I ∩ u`. -/
+theorem chartIteratedFDeriv_eq_iteratedFDerivWithin_inter_open
+    (f : C^n⟮I, M; 𝓘(𝕜, F), F⟯) (x : M) (m : ℕ) (hm : m ≤ n) {u : Set E} (hu : IsOpen u)
+    (hsub : range I ∩ u ⊆ (extChartAt I x).target) {y : (extChartAt I x).target}
+    (hy : (y : E) ∈ u) :
+    chartIteratedFDeriv f x m hm y =
+      iteratedFDerivWithin 𝕜 m (writtenInExtChartAt I 𝓘(𝕜, F) x f) (range I ∩ u) y := by
+  rw [TauCeti.iteratedFDerivWithin_inter_open_of_subset (extChartAt_target_subset_range x) hsub
+    hu hy]
+  exact chartIteratedFDeriv_apply f x m hm y
 
 /-- Order zero of the chart jet recovers the map in source coordinates. -/
 @[simp]

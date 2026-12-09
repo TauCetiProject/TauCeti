@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Matched
+public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Matched.Basic
 public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Reverse
 
 /-!

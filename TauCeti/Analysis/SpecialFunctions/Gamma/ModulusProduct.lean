@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.PSeries
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
-public import Mathlib.Analysis.SpecialFunctions.Log.Summable
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import Mathlib.Topology.Algebra.InfiniteSum.Field
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.BalancedProduct
+import TauCeti.Analysis.SpecialFunctions.Gamma.Conjugation
 
 /-!
 # The modulus of `Γ` on vertical lines
@@ -28,17 +29,19 @@ monotonicity of `|Γ(x + iy)| / Γ(x)` in `x > 0`, and the values of `|Γ|²` on
   `0 < x ≤ x′`.
 * `Real.norm_Gamma_mul_I_sq`: `|Γ(iy)|² = π / (y sinh(πy))` (DLMF 5.4.3).
 * `TauCeti.norm_Gamma_one_add_mul_I_sq`: `|Γ(1 + iy)|² = πy / sinh(πy)` for `y ≠ 0`.
+* `Nat.norm_Gamma_natCast_add_one_add_mul_I_sq`: the product formula for `|Γ(ℓ + 1 + iy)|²`.
 
 ## Implementation notes
 
-The partial products of 5.8.3 are exactly `|GammaSeq x n / GammaSeq (x + iy) n|²`, so the
-product follows from Euler's limit `Complex.GammaSeq_tendsto_Gamma`. The values on vertical
-lines come from the reflection formula `Complex.Gamma_mul_Gamma_one_sub` and
+The partial products and infinite product of 5.8.3 specialize the balanced product identities
+`TauCeti.prod_range_prod_div_eq_GammaSeq` and `TauCeti.hasProd_balanced` to a conjugate pair.
+The values on vertical lines come from the reflection formula `Complex.Gamma_mul_Gamma_one_sub` and
 `Γ(conj z) = conj Γ(z)`.
 
 The proofs of DLMF 5.8.3 and 5.4.3 are adapted from the lean-DLMF project
 (<https://github.com/bjbraams/lean-DLMF>), files `DLMF/Gamma/Products.lean` and
-`DLMF/Gamma/SpecialValues.lean`.
+`DLMF/Gamma/SpecialValues.lean`. The product for `|Γ(ℓ + 1 + iy)|²` is adapted from
+`DLMF/Coulomb/Basic/Properties.lean` (`norm_Gamma_nat_add_one_add_I_mul_sq`) in the same project.
 -/
 
 public section
@@ -53,49 +56,69 @@ namespace TauCeti
 
 open Complex
 
+private theorem balanced_modulus_sum (x y : ℝ) :
+    ∑ i : Fin 2, ![((x : ℂ) + y * I), ((x : ℂ) - y * I)] i =
+      ∑ _ : Fin 2, (x : ℂ) := by
+  simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, add_add_sub_cancel]
+
+private theorem balanced_modulus_factor {x : ℝ} (hx : ∀ n : ℕ, x ≠ -(n : ℝ))
+    (y : ℝ) (k : ℕ) :
+    ∏ i : Fin 2, ((![((x : ℂ) + y * I), ((x : ℂ) - y * I)] i + k) / (x + k)) =
+      ((1 + y ^ 2 / (x + k) ^ 2 : ℝ) : ℂ) := by
+  have hxk : (x + k : ℝ) ≠ 0 := fun h ↦ hx k (eq_neg_of_add_eq_zero_left h)
+  have hconj : conj ((x : ℂ) + y * I + k) = (x : ℂ) - y * I + k := by simp [sub_eq_add_neg]
+  have hnorm : ‖(x : ℂ) + y * I + k‖ ^ 2 = (x + k) ^ 2 + y ^ 2 := by
+    rw [add_right_comm, ← ofReal_natCast, ← ofReal_add, Complex.sq_norm, normSq_add_mul_I]
+  simp only [Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, div_mul_div_comm,
+    ← hconj, mul_conj, normSq_eq_norm_sq, hnorm]
+  push_cast
+  have : (x : ℂ) + k ≠ 0 := by exact_mod_cast hxk
+  field_simp
+
 /-- The partial products of DLMF 5.8.3 are the squared moduli of quotients of Gauss sequences:
 `|GammaSeq x n / GammaSeq (x + iy) n|² = ∏_{k ≤ n} (1 + y²/(x + k)²)` for `n > 0`. -/
 theorem norm_GammaSeq_div_GammaSeq_add_mul_I_sq {x : ℝ} (hx : ∀ n : ℕ, x ≠ -(n : ℝ)) (y : ℝ)
     {n : ℕ} (hn : 0 < n) :
     ‖GammaSeq x n / GammaSeq (x + y * I) n‖ ^ 2 =
       ∏ k ∈ range (n + 1), (1 + y ^ 2 / (x + k) ^ 2) := by
-  have hxk : ∀ k : ℕ, (x + k : ℝ) ≠ 0 := fun k h => hx k (eq_neg_of_add_eq_zero_left h)
-  have hA : (0 : ℝ) < (n : ℝ) ^ x * n.factorial := by positivity
-  have hre : ((x : ℂ) + y * I).re = x := by simp
-  simp only [GammaSeq, norm_div, norm_mul, norm_natCast_cpow_of_pos hn, hre, ofReal_re,
-    norm_natCast]
-  rw [div_div_div_cancel_left₀ _ _ hA.ne', norm_prod, norm_prod, div_pow, ← prod_pow,
-    ← prod_pow, ← prod_div_distrib]
-  refine prod_congr rfl fun j _ => ?_
-  have h1 : ‖(x : ℂ) + y * I + j‖ ^ 2 = (x + j) ^ 2 + y ^ 2 := by
-    rw [add_right_comm, ← ofReal_natCast, ← ofReal_add, Complex.sq_norm, normSq_add_mul_I]
-  have h2 : ‖(x : ℂ) + j‖ ^ 2 = (x + j) ^ 2 := by
-    rw [← ofReal_natCast, ← ofReal_add, norm_real, Real.norm_eq_abs, sq_abs]
-  rw [h1, h2]
-  have := hxk j
-  field_simp
+  have h := congrArg norm (prod_range_prod_div_eq_GammaSeq
+    (a := ![((x : ℂ) + y * I), ((x : ℂ) - y * I)])
+    (b := fun _ : Fin 2 ↦ (x : ℂ)) (balanced_modulus_sum x y) hn)
+  have hpair : ‖GammaSeq ((x : ℂ) - y * I) n‖ = ‖GammaSeq ((x : ℂ) + y * I) n‖ := by
+    simpa [sub_eq_add_neg] using congrArg norm (GammaSeq_conj ((x : ℂ) + y * I) n)
+  have hval :
+      ‖(GammaSeq x n * GammaSeq x n) /
+        (GammaSeq (x + y * I) n * GammaSeq (x - y * I) n)‖ =
+      ‖GammaSeq x n / GammaSeq (x + y * I) n‖ ^ 2 := by
+    simp only [norm_div, norm_mul, hpair, ← pow_two, div_pow, norm_pow]
+  have hnorm (k : ℕ) : ‖((1 + y ^ 2 / (x + k) ^ 2 : ℝ) : ℂ)‖ =
+      1 + y ^ 2 / (x + k) ^ 2 := by
+    rw [norm_real, Real.norm_of_nonneg (by positivity)]
+  simp only [balanced_modulus_factor hx, norm_prod, hnorm] at h
+  simp only [Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, hval] at h
+  exact h.symm
 
 /-- **DLMF 5.8.3.** For real `x` that is not a nonpositive integer and real `y`, the product
 `∏_{k ≥ 0} (1 + y²/(x + k)²)` converges to `Γ(x)² / |Γ(x + iy)|²`. -/
 theorem hasProd_Gamma_norm_quotient {x : ℝ} (hx : ∀ n : ℕ, x ≠ -(n : ℝ)) (y : ℝ) :
     HasProd (fun k : ℕ => 1 + y ^ 2 / (x + k) ^ 2)
       (Real.Gamma x ^ 2 / ‖Gamma ((x : ℂ) + y * I)‖ ^ 2) := by
-  -- `∑ y²/(x + k)²` converges by the shifted `p`-series test with `p = 2`.
-  have hsum : Summable fun k : ℕ => y ^ 2 / (x + k) ^ 2 :=
-    (((Real.summable_one_div_nat_add_rpow x 2).2 one_lt_two).mul_left (y ^ 2)).congr fun k => by
-      rw [Real.rpow_two, sq_abs, add_comm, mul_one_div]
-  have hmul := Real.multipliable_one_add_of_summable hsum
-  -- Both sides are limits of the same Gauss sequences.
-  have hlim : Tendsto (fun n : ℕ => ‖GammaSeq x n / GammaSeq (x + y * I) n‖ ^ 2)
-      atTop (𝓝 (‖Gamma x / Gamma (x + y * I)‖ ^ 2)) :=
-    (((GammaSeq_tendsto_Gamma _).div (GammaSeq_tendsto_Gamma _)
-      (Gamma_ne_zero fun k h => hx k (by simpa using congrArg re h))).norm).pow 2
-  have hval : ‖Gamma x / Gamma (x + y * I)‖ ^ 2 =
+  have h := HasProd.norm (hasProd_balanced
+    (![((x : ℂ) + y * I), ((x : ℂ) - y * I)])
+    (fun _ : Fin 2 ↦ (x : ℂ)) (balanced_modulus_sum x y))
+  have hpair : ‖Gamma ((x : ℂ) - y * I)‖ = ‖Gamma ((x : ℂ) + y * I)‖ := by
+    simpa [sub_eq_add_neg] using congrArg norm (Gamma_conj ((x : ℂ) + y * I))
+  have hval : ‖(∏ _ : Fin 2, Gamma (x : ℂ)) *
+      (∏ i : Fin 2, Gamma (![((x : ℂ) + y * I), ((x : ℂ) - y * I)] i))⁻¹‖ =
       Real.Gamma x ^ 2 / ‖Gamma ((x : ℂ) + y * I)‖ ^ 2 := by
-    rw [Gamma_ofReal, norm_div, norm_real, Real.norm_eq_abs, div_pow, sq_abs]
-  rw [← hval, hmul.hasProd_iff_tendsto_nat]
-  exact (tendsto_add_atTop_iff_nat 1).mp (hlim.congr' ((eventually_gt_atTop 0).mono
-    fun n hn => norm_GammaSeq_div_GammaSeq_add_mul_I_sq hx y hn))
+    simp only [Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, Gamma_ofReal,
+      ← pow_two, ← div_eq_mul_inv, norm_div, norm_mul, norm_pow, hpair, norm_real,
+      Real.norm_eq_abs, sq_abs]
+  have hnorm (k : ℕ) : ‖∏ i : Fin 2,
+      (![((x : ℂ) + y * I), ((x : ℂ) - y * I)] i + k) / (x + k)‖ =
+      1 + y ^ 2 / (x + k) ^ 2 := by
+    rw [balanced_modulus_factor hx, norm_real, Real.norm_of_nonneg (by positivity)]
+  simpa only [hnorm, hval] using h
 
 /-- The modulus of `Γ` on a horizontal line, compared at two real parts: for `0 < x ≤ x′`,
 `|Γ(x + iy)| ≤ Γ(x)/Γ(x′) · |Γ(x′ + iy)|`. This is the termwise comparison of the products in
@@ -161,5 +184,26 @@ theorem norm_Gamma_one_add_mul_I_sq {y : ℝ} (hy : y ≠ 0) :
   rw [add_comm, Gamma_add_one _ (mul_ne_zero hy' I_ne_zero), norm_mul, mul_pow,
     Real.norm_Gamma_mul_I_sq y, norm_mul, norm_I, mul_one, norm_real, Real.norm_eq_abs, sq_abs]
   field_simp
+
+/-- `|Γ(ℓ + 1 + iη)|² = |Γ(1 + iη)|² ∏_{k=1}^{ℓ} (η² + k²)`. -/
+theorem _root_.Nat.norm_Gamma_natCast_add_one_add_mul_I_sq (ℓ : ℕ) (η : ℝ) :
+    ‖Gamma ((ℓ : ℂ) + 1 + η * I)‖ ^ 2 =
+      ‖Gamma (1 + η * I)‖ ^ 2 * ∏ k ∈ Finset.Icc 1 ℓ, (η ^ 2 + (k : ℝ) ^ 2) := by
+  have hp (n : ℕ) : ‖(ascPochhammer ℂ n).eval (1 + η * I)‖ ^ 2 =
+      ∏ k ∈ Finset.Icc 1 n, (η ^ 2 + (k : ℝ) ^ 2) := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [ascPochhammer_succ_eval, norm_mul, mul_pow, ih,
+        Finset.prod_Icc_succ_top (by omega)]
+      congr 1
+      rw [Complex.sq_norm, show 1 + η * I + n = (((n : ℝ) + 1 : ℝ) : ℂ) + η * I by push_cast; ring,
+        Complex.normSq_add_mul_I, Nat.cast_succ]
+      ring
+  -- Put the Gamma argument in the order used by the vertical-line API.
+  have harg : (ℓ : ℂ) + 1 + η * I = 1 + η * I + ℓ := by ring
+  rw [harg, Gamma_add_natCast_eq_ascPochhammer_eval_mul
+    (ne_neg_natCast_of_re_pos (by simp : (0 : ℝ) < (1 + η * I : ℂ).re)) ℓ, norm_mul, mul_pow, hp]
+  ring
 
 end TauCeti

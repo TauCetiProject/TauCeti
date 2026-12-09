@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On
 public import TauCeti.Topology.Circle.Degree
 public import TauCeti.Analysis.Contour.Winding.RealIntegral.Basic
 public import TauCeti.Topology.Circle.Loop
@@ -15,14 +14,13 @@ import TauCeti.Analysis.Contour.Winding.SegmentSum
 import TauCeti.Analysis.Contour.Winding.Number.Periodic
 import TauCeti.Analysis.Contour.Winding.Number.Reparam
 import TauCeti.Topology.Circle.Normalize
-import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 
 /-!
 # Winding numbers as degrees of direction loops
 
-Let `γ` be a closed piecewise `C¹` path in `ℂ` avoiding a point `w`. Its direction loop
+Let `γ` be a closed absolutely continuous path in `ℂ` avoiding a point `w`. Its direction loop
 `t ↦ (γ t - w) / ‖γ t - w‖` is a loop in the unit circle, and the winding number of `γ` about `w`
 is the degree `Circle.degree` of this loop
 (`TauCeti.Contour.windingNumber_eq_degree_of_eq_div_norm`). Both are read off from one continuous
@@ -31,7 +29,8 @@ and it is also `2π` times the degree. The argument need not be differentiable.
 
 Combined with the real integral formula for the winding number, this identifies the turning
 integral `∫ (x y' - y x') / (x² + y²)` of `γ - w = x + i y` with `2π` times the degree of the
-direction loop (`TauCeti.Contour.integral_realWindingIntegrand_eq_two_pi_mul_degree`). Applied to
+direction loop
+(`AbsolutelyContinuousOnInterval.integral_realWindingIntegrand_eq_two_pi_mul_degree`). Applied to
 the velocity of a regular closed curve, it identifies the total signed curvature with `2π` times
 the degree of the tangent loop.
 
@@ -54,15 +53,16 @@ noncomputable section
 
 namespace TauCeti.Contour
 
-/-- **The winding number is the degree of the direction loop.** For a closed piecewise `C¹` path
-`γ` avoiding `w`, the winding number of `γ` about `w` is the degree of the loop
-`p t = (γ t - w) / ‖γ t - w‖` in the unit circle. Only `γ` is assumed piecewise `C¹`; the loop `p`
-is specified pointwise. -/
+/-- **The winding number is the degree of the direction loop.** For a closed absolutely continuous
+path `γ`, the winding number of `γ` about `w` is the degree of the loop
+`p t = (γ t - w) / ‖γ t - w‖` in the unit circle; such a loop exists only if `γ` avoids `w`. Only
+`γ` is assumed absolutely continuous; the loop `p` is specified pointwise. -/
 theorem windingNumber_eq_degree_of_eq_div_norm {x w : ℂ} {u : Circle}
-    (γ : Path x x) (p : Path u u) (hγ : IsPiecewiseC1On γ.extend 0 1)
-    (havoid : ∀ t : I, γ t ≠ w)
+    (γ : Path x x) (p : Path u u) (hγ : AbsolutelyContinuousOnInterval γ.extend 0 1)
     (hp : ∀ t : I, (p t : ℂ) = (γ t - w) / (‖γ t - w‖ : ℂ)) :
     windingNumber γ.extend 0 1 w = (Circle.degree p : ℂ) := by
+  -- A unit vector is never `0 / 0`, so `γ` avoids `w`.
+  have havoid (t : I) : γ t ≠ w := sub_ne_zero.1 (Circle.ne_zero_of_coe_eq_div_norm (hp t))
   have hc : ContinuousOn γ.extend (Icc 0 1) := γ.continuous_extend.continuousOn
   have hn : ∀ t ∈ Icc (0 : ℝ) 1, γ.extend t ≠ w := by
     intro t ht
@@ -95,28 +95,31 @@ theorem windingNumber_eq_degree_of_eq_div_norm {x w : ℂ} {u : Circle}
   -- ... and the imaginary part of the logarithmic integral of `γ` about `w`.
   have hc' : ContinuousOn γ.extend (uIcc 0 1) := hγ.continuousOn
   have hn' : ∀ t ∈ uIcc (0 : ℝ) 1, γ.extend t ≠ w := by simpa using hn
-  have hi := intervalIntegrable_inv_sub_mul_deriv hc' hn' hγ.intervalIntegrable_deriv
-  have hac := hγ.absolutelyContinuousOnInterval
-  have hsum := hac.integral_inv_sub_mul_deriv_eq_log_norm_add_I_mul_sum_log_im hs0 hs1 hsmono hslit
+  have hi := intervalIntegrable_inv_sub_mul_deriv hc' hn'
+    hγ.intervalIntegrable_deriv_of_finiteDimensional
+  have hsum := hγ.integral_inv_sub_mul_deriv_eq_log_norm_add_I_mul_sum_log_im hs0 hs1 hsmono hslit
   rw [windingNumber_eq_integral_of_avoidance hc' hn' hi, hsum, hdeg]
   simp only [Path.extend_zero, Path.extend_one, sub_self, Complex.ofReal_zero, zero_add,
     Complex.ofReal_mul, Complex.ofReal_intCast, Complex.ofReal_ofNat]
   field_simp
 
-/-- **The turning integral is `2π` times the degree of the direction loop.** For a piecewise `C¹`
-curve `γ` with `γ 0 = γ 1` avoiding `w` on `[0, 1]`, the real winding integral of `γ - w`, that is
+/-- **The turning integral is `2π` times the degree of the direction loop.** For an absolutely
+continuous curve `γ` with `γ 0 = γ 1`, the real winding integral of `γ - w`, that is
 `∫ (x y' - y x') / (x² + y²)` where `γ - w = x + i y`, is `2π` times the degree of the loop
-`p t = (γ t - w) / ‖γ t - w‖` in the unit circle. -/
-theorem integral_realWindingIntegrand_eq_two_pi_mul_degree {γ : ℝ → ℂ} {w : ℂ} {u : Circle}
-    (hγ : IsPiecewiseC1On γ 0 1) (hclosed : γ 0 = γ 1) (havoid : ∀ t ∈ Icc (0 : ℝ) 1, γ t ≠ w)
-    (p : Path u u) (hp : ∀ t : I, (p t : ℂ) = (γ t - w) / (‖γ t - w‖ : ℂ)) :
+`p t = (γ t - w) / ‖γ t - w‖` in the unit circle; such a loop exists only if `γ` avoids `w` on
+`[0, 1]`. -/
+theorem _root_.AbsolutelyContinuousOnInterval.integral_realWindingIntegrand_eq_two_pi_mul_degree
+    {γ : ℝ → ℂ} {w : ℂ} {u : Circle} (hγ : AbsolutelyContinuousOnInterval γ 0 1)
+    (hclosed : γ 0 = γ 1) (p : Path u u)
+    (hp : ∀ t : I, (p t : ℂ) = (γ t - w) / (‖γ t - w‖ : ℂ)) :
     ∫ t in (0 : ℝ)..1, realWindingIntegrand (γ t - w) (deriv γ t) =
       2 * Real.pi * Circle.degree p := by
+  have havoid (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : γ t ≠ w :=
+    sub_ne_zero.1 (Circle.ne_zero_of_coe_eq_div_norm (hp ⟨t, ht⟩))
   have hc : ContinuousOn γ (Icc 0 1) := by
     simpa only [uIcc_of_le zero_le_one] using hγ.continuousOn
   have hn : ∀ t ∈ uIcc (0 : ℝ) 1, γ t ≠ w := by simpa only [uIcc_of_le zero_le_one] using havoid
-  have hreal := hγ.absolutelyContinuousOnInterval.windingNumber_eq_real_integral (by rw [hclosed])
-    fun ⟨t, ht, h⟩ ↦ hn t ht h
+  have hreal := hγ.windingNumber_eq_real_integral (by rw [hclosed]) fun ⟨t, ht, h⟩ ↦ hn t ht h
   let Γ : Path (γ 0) (γ 0) :=
     { toFun t := γ t
       continuous_toFun := hc.domRestrict
@@ -124,7 +127,7 @@ theorem integral_realWindingIntegrand_eq_two_pi_mul_degree {γ : ℝ → ℂ} {w
       target' := hclosed.symm }
   have hΓ : EqOn Γ.extend γ (Icc 0 1) := fun t ht ↦ Path.extend_apply Γ ht
   have hdeg := windingNumber_eq_degree_of_eq_div_norm Γ p
-    (hγ.congr (by simpa only [uIcc_of_le zero_le_one] using hΓ)) (fun t ↦ havoid t t.property) hp
+    (hγ.congr (by simpa only [uIcc_of_le zero_le_one] using hΓ.symm)) hp
   rw [windingNumber_congr_curve (hΓ.mono (by simpa using Ioo_subset_Icc_self)), hreal] at hdeg
   have hdeg' : 1 / (2 * Real.pi) *
       ∫ t in (0 : ℝ)..1, realWindingIntegrand (γ t - w) (deriv γ t) = Circle.degree p := by
@@ -154,10 +157,8 @@ theorem windingNumber_comp_circleMap_eq_degree_toBasedLoop {f : ℂ → ℂ} {c 
   have hshift := windingNumber_add_mul_eq_of_periodic hf hper hne 1 (-Real.pi) 0
   simp only [Int.cast_one, one_mul, zero_add] at hshift
   rw [show -Real.pi + 2 * Real.pi = Real.pi by ring] at hshift
-  have hdiff : Differentiable ℝ γ := hf.differentiable one_ne_zero
   have hrescale := windingNumber_comp_mul_add (γ := γ) (z₀ := 0) (a := 0) (b := 1)
-    (r := 2 * Real.pi) (s := 0) (fun t _ ↦ hdiff t)
-    hf.continuous_deriv_one.continuousOn (fun t _ ↦ hne t)
+    (r := 2 * Real.pi) (s := 0)
   simp only [mul_zero, add_zero, mul_one] at hrescale
   rw [hshift, ← hrescale]
   -- The rescaled curve is a closed path whose direction loop is `u.toBasedLoop`.
@@ -173,9 +174,9 @@ theorem windingNumber_comp_circleMap_eq_degree_toBasedLoop {f : ℂ → ℂ} {c 
     rw [Path.extend_apply Γ (Ioo_subset_Icc_self (by simpa using ht)), hΓ_apply,
       Function.comp_apply]
   rw [← windingNumber_congr_curve hΓ]
-  refine windingNumber_eq_degree_of_eq_div_norm Γ u.toBasedLoop ?_ (fun t ↦ hne _) fun t ↦ ?_
-  · refine (IsPiecewiseC1On.of_contDiffOn (γ := γ ∘ fun t ↦ 2 * Real.pi * t)
-      (hf.comp (contDiff_const.mul contDiff_id)).contDiffOn).congr fun t ht ↦ ?_
+  refine windingNumber_eq_degree_of_eq_div_norm Γ u.toBasedLoop ?_ fun t ↦ ?_
+  · refine ((hf.comp (contDiff_const.mul contDiff_id)).contDiffOn.absolutelyContinuousOnInterval
+      (f := γ ∘ fun t ↦ 2 * Real.pi * t)).congr fun t ht ↦ ?_
     rw [Path.extend_apply Γ (by simpa [uIcc_of_le zero_le_one] using ht), hΓ_apply,
       Function.comp_apply]
   · simp [hu, hΓ_apply, hγdef, hcirc, TauCeti.unitToCircle_apply]

@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.SimpleModule.Isotypic
 import Mathlib.RingTheory.Noetherian.Basic
-import TauCeti.Algebra.Module.Submodule.LinearMap
+import TauCeti.Algebra.Module.Submodule.LinearMap.Basic
 
 /-!
 # Hom spaces and direct sums of isotypic components

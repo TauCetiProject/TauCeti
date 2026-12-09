@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.DirichletProblem
 public import TauCeti.Analysis.PDE.MaximumPrinciple.GlobalBoundedness.Basic
 public import TauCeti.Analysis.PDE.Regularity.NearSolution
-import TauCeti.Analysis.PDE.MaximumPrinciple.GlobalBoundedness.LowerOrder
+import TauCeti.Analysis.PDE.MaximumPrinciple.GlobalBoundedness.DirichletBall
 import TauCeti.Algebra.Order.Ring.MaxOneMul
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
@@ -463,7 +463,7 @@ theorem exists_forall_energyFormH1_eq_ae_abs_le_divergence [Nonempty ι] {q : �
   exact ⟨w, hw, hstamp (c := 0) (gamma := 0) hD h ha
     aestronglyMeasurable_const (fun _ _ => by simp) (fun _ _ => le_rfl) hF hw⟩
 
-/-- **Splitting off a right-hand side in divergence form on a ball.** Let `n ≥ 1` be the
+/-- **Splitting off a right-hand side in divergence form on a ball.** Let `n` be the
 dimension and let `q > 2` with `q > n`. There is `K > 0`, depending only on `n`, `q` and the
 normalization of `mu`, such that the following holds. Let `a` be measurable and uniformly
 elliptic on `Ω` with constants `λ, Λ`, and let `u ∈ H¹(Ω)` be a weak solution of
@@ -476,7 +476,7 @@ elliptic on `Ω` with constants `λ, Λ`, and let `u ∈ H¹(Ω)` be a weak solu
 The difference `u - h` is the solution in `H¹₀(B)` of the Dirichlet problem on `B` with datum
 `∂ᵢFⁱ`, given with its bound by the case `b = 0`, `c = 0` of
 `TauCeti.PDE.exists_forall_energyFormH1_eq_ae_abs_le_divergence_lowerOrder`. -/
-theorem exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_divergence [Nonempty ι] {q : ℝ≥0}
+theorem exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_divergence {q : ℝ≥0}
     (hq : 2 < (q : ℝ)) (hqn : (Fintype.card ι : ℝ) < q) :
     ∃ K : ℝ, 0 < K ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
@@ -487,7 +487,7 @@ theorem exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_divergence [Nonempty ι
       MemLp F q (mu.restrict (ball x₀ ρ)) →
       (∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 u (v : W1p mu Omega 2) =
         -∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega 2) x⟫ ∂mu) →
-      0 < ρ → ball x₀ ρ ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
+      ball x₀ ρ ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
       ∃ h : W1p mu ⟨ball x₀ ρ, isOpen_ball⟩ 2,
         (∀ v : W1p0 mu ⟨ball x₀ ρ, isOpen_ball⟩ 2,
           energyFormH1 a 0 0 h (v : W1p mu ⟨ball x₀ ρ, isOpen_ball⟩ 2) = 0) ∧
@@ -496,12 +496,12 @@ theorem exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_divergence [Nonempty ι
             (eLpNorm F q (mu.restrict (ball x₀ ρ))).toReal / lam := by
   obtain ⟨K, hK, hsolve⟩ :=
     exists_forall_energyFormH1_eq_ae_abs_le_divergence_lowerOrder (mu := mu) hq hqn
-  refine ⟨K, hK, fun {Omega a lam Lam F u x₀ ρ} h ha hF hu hρ hball => ?_⟩
+  refine ⟨K, hK, fun {Omega a lam Lam F u x₀ ρ} h ha hF hu hball => ?_⟩
   have hB : (⟨ball x₀ ρ, isOpen_ball⟩ : Opens (EuclideanSpace ℝ ι)) ≤ Omega := hball
   obtain ⟨w, hw, hwb⟩ := hsolve (b := 0) (c := 0) (beta := 0) (gamma := 0) (h.mono_set hball)
     (ha.mono_measure (Measure.restrict_mono hball le_rfl)) aestronglyMeasurable_const
     aestronglyMeasurable_const (fun _ _ => by simp) (fun _ _ => by simp) (fun _ _ => le_rfl)
-    (by simpa using h.pos.le) hF hρ
+    (by simpa using h.pos.le) hF
   exact exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_of_ae_abs_le (beta := 0) (gamma := 0) h
     ha aestronglyMeasurable_const aestronglyMeasurable_const (fun _ _ => by simp)
     (fun _ _ => by simp) hB w
@@ -535,7 +535,7 @@ theorem exists_ae_abs_value_le_mul_add_of_memLp_divergence [Nonempty ι] {lam La
   obtain ⟨D, hD, hbound⟩ := exists_ae_abs_value_le_mul_add_of_exists_ae_abs_sub_le (mu := mu)
     (lam := lam) (Lam := Lam) K
   exact ⟨D, hD, fun h ha hF hu hR hball =>
-    hbound h ha (hsplit h ha hF hu hR hball) ENNReal.toReal_nonneg hR hball⟩
+    hbound h ha (hsplit h ha hF hu hball) ENNReal.toReal_nonneg hR hball⟩
 
 /-- **De Giorgi's theorem with a right-hand side in divergence form.** Let `n ≥ 1` be the
 dimension and let `q > 2` with `q > n`. There are `α ∈ (0, 1]` and `C > 0`, depending only on
@@ -576,8 +576,8 @@ theorem exists_holderOnWith_preciseRepresentative_of_memLp_divergence [Nonempty 
       (sub_pos.2 ((div_lt_one hq0).2 hqn)) hK₀.le
   refine ⟨α, C, hα, hα1, hC, fun {Omega a F u K R} h ha hF hu hR hRK => ?_⟩
   exact hhol (N := fun s => (eLpNorm F q (mu.restrict s)).toReal) h ha
-    (fun _ _ ρ hρ _ hballρ =>
-      hsplit h ha (hF.mono_measure (Measure.restrict_mono hballρ le_rfl)) hu hρ hballρ)
+    (fun _ _ _ _ _ hballρ =>
+      hsplit h ha (hF.mono_measure (Measure.restrict_mono hballρ le_rfl)) hu hballρ)
     (fun s hs => ENNReal.toReal_mono hF.eLpNorm_ne_top
       (eLpNorm_mono_measure _ (Measure.restrict_mono hs le_rfl)))
     ENNReal.toReal_nonneg hR hRK
@@ -674,7 +674,7 @@ theorem exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_lowerOrder_add_divergen
       (∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) =
         ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu -
           ∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega 2) x⟫ ∂mu) →
-      0 < ρ → ball x₀ ρ ⊆ (Omega : Set (EuclideanSpace ℝ ι)) → 2 * beta * ρ ≤ lam →
+      ball x₀ ρ ⊆ (Omega : Set (EuclideanSpace ℝ ι)) → 2 * beta * ρ ≤ lam →
       ∃ h : W1p mu ⟨ball x₀ ρ, isOpen_ball⟩ 2,
         (∀ v : W1p0 mu ⟨ball x₀ ρ, isOpen_ball⟩ 2,
           energyFormH1 a b c h (v : W1p mu ⟨ball x₀ ρ, isOpen_ball⟩ 2) = 0) ∧
@@ -688,11 +688,11 @@ theorem exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_lowerOrder_add_divergen
       (mu := mu) hr hrn hq hqn
   refine ⟨K, hK, ?_⟩
   intro Omega a b c lam Lam beta gamma f F u x₀ ρ h ha hb hc hb_bound hc_bound hc_nonneg hf hF hu
-    hρ hball hsmall
+    hball hsmall
   have hres : mu.restrict (ball x₀ ρ) ≤ mu.restrict Omega := Measure.restrict_mono hball le_rfl
   obtain ⟨w, hw, hwb⟩ := hsolve (h.mono_set hball) (ha.mono_measure hres) (hb.mono_measure hres)
     (hc.mono_measure hres) (fun x hx => hb_bound x (hball hx)) (fun x hx => hc_bound x (hball hx))
-    (fun x hx => hc_nonneg x (hball hx)) hsmall hf hF hρ
+    (fun x hx => hc_nonneg x (hball hx)) hsmall hf hF
   exact exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_of_ae_abs_le h ha hb hc hb_bound hc_bound
     hball w (fun v => by
       rw [energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_inner hball hu v, hw v]
@@ -724,7 +724,7 @@ theorem exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_add_divergence [Nonempt
       (∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 u (v : W1p mu Omega 2) =
         ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu -
           ∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega 2) x⟫ ∂mu) →
-      0 < ρ → ball x₀ ρ ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
+      ball x₀ ρ ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
       ∃ h : W1p mu ⟨ball x₀ ρ, isOpen_ball⟩ 2,
         (∀ v : W1p0 mu ⟨ball x₀ ρ, isOpen_ball⟩ 2,
           energyFormH1 a 0 0 h (v : W1p mu ⟨ball x₀ ρ, isOpen_ball⟩ 2) = 0) ∧
@@ -736,9 +736,9 @@ theorem exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_add_divergence [Nonempt
   obtain ⟨K, hK, hmain⟩ :=
     exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_lowerOrder_add_divergence_of_nonneg
       (mu := mu) hr hrn hq hqn
-  exact ⟨K, hK, fun h ha hf hF hu hρ hball => hmain (b := 0) (c := 0) (beta := 0) (gamma := 0) h
+  exact ⟨K, hK, fun h ha hf hF hu hball => hmain (b := 0) (c := 0) (beta := 0) (gamma := 0) h
     ha aestronglyMeasurable_const aestronglyMeasurable_const (fun _ _ => by simp)
-    (fun _ _ => by simp) (fun _ _ => le_rfl) hf hF hu hρ hball (by simpa using h.pos.le)⟩
+    (fun _ _ => by simp) (fun _ _ => le_rfl) hf hF hu hball (by simpa using h.pos.le)⟩
 
 /-- **Splitting off a right-hand side `f + ∂ᵢFⁱ` from a supersolution on a ball, for the full
 operator with a nonnegative mass term.** Let `n ≥ 1` be the dimension, let `r > 1` with `r > n/2`,
@@ -778,7 +778,7 @@ theorem exists_forall_energyFormH1_nonneg_ae_abs_sub_le_lowerOrder_add_divergenc
           ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu -
             ∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega 2) x⟫ ∂mu ≤
               energyFormH1 a b c u (v : W1p mu Omega 2)) →
-      0 < ρ → ball x₀ ρ ⊆ (Omega : Set (EuclideanSpace ℝ ι)) → 2 * beta * ρ ≤ lam →
+      ball x₀ ρ ⊆ (Omega : Set (EuclideanSpace ℝ ι)) → 2 * beta * ρ ≤ lam →
       ∃ h : W1p mu ⟨ball x₀ ρ, isOpen_ball⟩ 2,
         (∀ v : W1p0 mu ⟨ball x₀ ρ, isOpen_ball⟩ 2,
           (∀ᵐ x ∂mu.restrict (ball x₀ ρ),
@@ -794,7 +794,7 @@ theorem exists_forall_energyFormH1_nonneg_ae_abs_sub_le_lowerOrder_add_divergenc
       (mu := mu) hr hrn hq hqn
   refine ⟨K, hK, ?_⟩
   intro Omega a b c lam Lam beta gamma f F u x₀ ρ h ha hb hc hb_bound hc_bound hc_nonneg hf hF hu
-    hρ hball hsmall
+    hball hsmall
   set B : Opens (EuclideanSpace ℝ ι) := ⟨ball x₀ ρ, isOpen_ball⟩
   have hB : B ≤ Omega := hball
   have hres : mu.restrict (ball x₀ ρ) ≤ mu.restrict Omega := Measure.restrict_mono hball le_rfl
@@ -802,7 +802,7 @@ theorem exists_forall_energyFormH1_nonneg_ae_abs_sub_le_lowerOrder_add_divergenc
   have hbB : ∀ x ∈ ball x₀ ρ, ‖b x‖ ≤ beta := fun x hx => hb_bound x (hball hx)
   have hcB : ∀ x ∈ ball x₀ ρ, ‖c x‖ ≤ gamma := fun x hx => hc_bound x (hball hx)
   obtain ⟨w, hw, hwb⟩ := hsolve hBell (ha.mono_measure hres) (hb.mono_measure hres)
-    (hc.mono_measure hres) hbB hcB (fun x hx => hc_nonneg x (hball hx)) hsmall hf hF hρ
+    (hc.mono_measure hres) hbB hcB (fun x hx => hc_nonneg x (hball hx)) hsmall hf hF
   have hcoeff := memLp_energyIntegrand_of_bounds (Omega := B) hBell.upper_nonneg
     (ha.mono_measure hres) (hb.mono_measure hres) (hc.mono_measure hres)
     (fun _x hx eta xi => hBell.upper_bound hx eta xi) hbB hcB
@@ -844,7 +844,7 @@ theorem exists_forall_energyFormH1_nonneg_ae_abs_sub_le_add_divergence [Nonempty
           ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu -
             ∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega 2) x⟫ ∂mu ≤
               energyFormH1 a 0 0 u (v : W1p mu Omega 2)) →
-      0 < ρ → ball x₀ ρ ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
+      ball x₀ ρ ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
       ∃ h : W1p mu ⟨ball x₀ ρ, isOpen_ball⟩ 2,
         (∀ v : W1p0 mu ⟨ball x₀ ρ, isOpen_ball⟩ 2,
           (∀ᵐ x ∂mu.restrict (ball x₀ ρ),
@@ -858,9 +858,9 @@ theorem exists_forall_energyFormH1_nonneg_ae_abs_sub_le_add_divergence [Nonempty
   obtain ⟨K, hK, hmain⟩ :=
     exists_forall_energyFormH1_nonneg_ae_abs_sub_le_lowerOrder_add_divergence_of_nonneg
       (mu := mu) hr hrn hq hqn
-  exact ⟨K, hK, fun h ha hf hF hu hρ hball => hmain (b := 0) (c := 0) (beta := 0) (gamma := 0) h
+  exact ⟨K, hK, fun h ha hf hF hu hball => hmain (b := 0) (c := 0) (beta := 0) (gamma := 0) h
     ha aestronglyMeasurable_const aestronglyMeasurable_const (fun _ _ => by simp)
-    (fun _ _ => by simp) (fun _ _ => le_rfl) hf hF hu hρ hball (by simpa using h.pos.le)⟩
+    (fun _ _ => by simp) (fun _ _ => le_rfl) hf hF hu hball (by simpa using h.pos.le)⟩
 
 /-- The splitting `TauCeti.PDE.exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_add_divergence`
 on every ball `B(x₀, ρ)` with `ρ ≤ R` inside a set `S` carrying `f` and `F`, bounded through the
@@ -898,7 +898,7 @@ private theorem exists_forall_exists_ae_abs_sub_le_of_memLp_add_divergence [None
   refine ⟨K, hK, fun {Omega a lam Lam f F u x₀ R S} h ha hf hF hu hball hS ρ hρ hρR => ?_⟩
   have hρS : ball x₀ ρ ⊆ S := (ball_subset_ball hρR).trans hball
   obtain ⟨g, hg, hug⟩ := hsplit h ha (hf.mono_measure (Measure.restrict_mono hρS le_rfl))
-    (hF.mono_measure (Measure.restrict_mono hρS le_rfl)) hu hρ (hρS.trans hS)
+    (hF.mono_measure (Measure.restrict_mono hρS le_rfl)) hu (hρS.trans hS)
   refine ⟨g, hg, ?_⟩
   have hfρ : (eLpNorm f r (mu.restrict (ball x₀ ρ))).toReal ≤
       (eLpNorm f r (mu.restrict S)).toReal :=

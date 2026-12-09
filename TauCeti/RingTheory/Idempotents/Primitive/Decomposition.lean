@@ -106,11 +106,7 @@ theorem exists_nonempty_linearEquiv_span_singleton_of_sum_eq_one (he : ∑ i, e 
     ∃ i, Nonempty ((Ideal.span {e i} : Ideal A) ≃ₗ[A] M) := by
   have := IsSimpleModule.nontrivial A M
   obtain ⟨i, f, hf⟩ := exists_surjective_span_singleton_of_sum_eq_one he M
-  have hf0 : f ≠ 0 := by
-    rintro rfl
-    obtain ⟨m, hm⟩ := exists_ne (0 : M)
-    obtain ⟨x, rfl⟩ := hf m
-    exact hm rfl
+  have hf0 : f ≠ 0 := LinearMap.ne_zero_of_surjective hf
   exact ⟨i, ⟨LinearEquiv.ofBijective f (LinearMap.bijective_of_ne_zero hf0)⟩⟩
 
 end TauCeti

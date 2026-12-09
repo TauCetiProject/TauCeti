@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.Closed
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Shift
 import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 import TauCeti.Order.Filter.AtTopBot
@@ -43,7 +44,9 @@ the namespace `TauCeti.SmoothTwoForm.Compatible`, applies:
   namespace `TauCeti.SmoothTwoForm.Compatible`), as are the data with every neck at `T` there. So
   there a solution of the family is a Floer pair of pants of `G` and `J₁`
   (`isComplexLinearMap_perturbedMFDeriv_pantsContinuation_iff_of_mem_truncation` in the namespace
-  `TauCeti.SmoothTwoForm.Compatible`).
+  `TauCeti.SmoothTwoForm.Compatible`), whose energy over a measurable part of `S_T` the energy
+  identity of the family bounds
+  (`isComplexLinearMap_and_setIntegral_le_pairOfPants_of_subset_truncation` in the same namespace).
 * **The necks.** Let `χ = TauCeti.ThricePuncturedSphere.Puncture.endShift q (L_q - c)` be the
   translation along the end `q` which moves the neck at `L_q` to a fixed position `c ≤ L_q`; it
   keeps the points of positive signed longitudinal coordinate on `q` in `S`
@@ -89,7 +92,11 @@ In the namespace `TauCeti.SmoothTwoForm.Compatible`:
 In each case the neck positions need not be bounded. The parts of the ends between the
 truncation and the translated windows, where Floer cylinders of the inner Hamiltonians break off,
 and the bubbles at the bubbling points are not treated here. The regularity of the limits is
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.LongNeck.Regularity`.
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.LongNeck.Regularity`, the
+Floer cylinders breaking off on either side of the necks are in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.LongNeck.Breaking`, and the
+continuation cylinders on the whole necks are in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.LongNeck.Neck`.
 
 ## References
 
@@ -339,6 +346,74 @@ theorem isComplexLinearMap_perturbedMFDeriv_pantsContinuation_iff_of_mem_truncat
       (Kt' := fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I)
       (pairOfPantsContinuationPerturbation_components_eq_of_mem_truncation hL hz 1)
       (pairOfPantsContinuationPerturbation_components_eq_of_mem_truncation hL hz Complex.I)]
+
+/-- **On a truncation, a solution of the continuation family is a Floer pair of pants.** Let
+`T ≤ L_q` on every end, and let `Ω ⊆ S_T` be measurable. A `C¹` solution `u` of the continuation
+family at the neck positions `L`, with converging end loops, integrable symplectic area density and
+topological energy at most `A`, solves on `Ω` the Floer equation of the pair-of-pants data of `G`,
+for any structures `J'` agreeing on `S` with the pair-of-pants structure of `J₁`; its energy density
+for these data is integrable on `Ω`, with integral at most `A + ∑ q, (B_q + Δ_q)`. -/
+theorem isComplexLinearMap_and_setIntegral_le_pairOfPants_of_subset_truncation
+    (h₀ : σ.Compatible J₀) {J₁ J₂ : Puncture → ℝ → SmoothAlmostComplexStructure I M}
+    {hJ₁ : ∀ q t, σ.Tames (J₁ q t)} {hJ₂ : ∀ q t, σ.Tames (J₂ q t)}
+    {J' : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJ' : ∀ z (hz : z ∈ thricePuncturedSphereReal), J' z =
+      (h₀.pairOfPantsAlmostComplex J₁ hJ₁ ⟨equivRealProdCLM.symm z, hz⟩).almostComplexStructureAt)
+    (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
+    (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (G q)))
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
+    {B Δ : Puncture → ℝ} (hGB : ∀ q t x, |G q t x| ≤ B q) (hHB : ∀ q t x, |H q t x| ≤ B q)
+    (hΔ : ∀ q t x, |H q t x - G q t x| ≤ Δ q) {T : ℝ} (hL : ∀ q, T ≤ L q)
+    {u : ℝ × ℝ → M} (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal)
+    (hfl : ∀ z (hz : z ∈ thricePuncturedSphereReal),
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        ((h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ L
+          ⟨equivRealProdCLM.symm z, hz⟩).almostComplexStructureAt (u z))
+        (σ.perturbedMFDeriv
+          (fun z x ↦ pairOfPantsContinuationPerturbation G H L (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsContinuationPerturbation G H L
+              (equivRealProdCLM.symm z) x Complex.I)
+          u z).toLinearMap)
+    {x : Puncture → ℝ → M}
+    (hx : ∀ q t, Tendsto (fun R : ℝ ↦ u (equivRealProdCLM
+      (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x q t)))
+    (harea : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ σ (u z)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal)
+    {A : ℝ} (htop : (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ σ (u z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+          ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t) ≤ A)
+    {Ω : Set (ℝ × ℝ)} (hΩ : MeasurableSet Ω) (hΩT : Ω ⊆ equivRealProdCLM.symm ⁻¹' truncation T) :
+    (∀ z ∈ Ω, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J' z (u z))
+      (σ.perturbedMFDeriv (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I)
+        u z).toLinearMap) ∧
+    IntegrableOn (σ.floerEnergyDensity
+      (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I) u) Ω ∧
+    ∫ z in Ω, σ.floerEnergyDensity
+      (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I) u z ≤
+        A + ∑ q, (B q + Δ q) := by
+  -- The energy density of the family is integrable, since `u` has converging end loops and
+  -- integrable area density.
+  have hint := h₀.integrableOn_floerEnergyDensity_pairOfPantsContinuationPerturbation J₁ J₂ hJ₁ hJ₂
+    hG hH hGs hHs hHB hu hx harea hfl
+  have hΩS : Ω ⊆ thricePuncturedSphereReal :=
+    hΩT.trans (preimage_truncation_subset_thricePuncturedSphereReal T)
+  have hρ {z : ℝ × ℝ} (hz : z ∈ Ω) :=
+    σ.floerEnergyDensity_pairOfPantsContinuationPerturbation_eq_of_mem_truncation (G := G)
+      (H := H) hL u (hΩT hz)
+  refine ⟨fun z hz ↦ ?_, (hint.mono_set hΩS).congr_fun (fun z hz ↦ hρ hz) hΩ, ?_⟩
+  · -- On `S_T` the structure and the datum of the family are those of the pair of pants.
+    rw [hJ' z (hΩS hz)]
+    exact (h₀.isComplexLinearMap_perturbedMFDeriv_pantsContinuation_iff_of_mem_truncation J₁ J₂ hJ₁
+      hJ₂ hL u (hΩT hz) (hΩS hz)).1 (hfl z (hΩS hz))
+  · -- The energy identity of the family bounds the energy over `Ω`.
+    rw [← setIntegral_congr_fun hΩ fun z hz ↦ hρ hz]
+    exact setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le h₀ J₁ J₂ hJ₁ hJ₂ hG
+      hH hGs hHs hGB hHB hΔ hu hx harea hfl htop hΩS
 
 variable [I.Boundaryless] [CompactSpace M] [NormedAddCommGroup F] [NormedSpace ℝ F] {e : M → F}
 

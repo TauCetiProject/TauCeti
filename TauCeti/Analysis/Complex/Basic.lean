@@ -69,7 +69,8 @@ The real and imaginary parts of `exp (θ * I) ^ j` are `cos (j θ)` and `sin (j 
 Inversion preserves both the open and closed right half-planes: `z⁻¹` has positive
 (respectively nonnegative) real part exactly when `z` does (`Complex.inv_re_pos`,
 `Complex.inv_re_nonneg`). An upper bound for `|z.re|` gives an upper bound for `|z⁻¹.re|`
-after dividing by `‖z‖ ^ 2` (`Complex.abs_inv_re_le_div_norm_sq`). Under a reflection symmetry
+after dividing by `‖z‖ ^ 2` (`Complex.abs_inv_re_le_div_norm_sq`), and `|Re z⁻¹| ≤ |Re z|⁻¹`
+(`Complex.abs_inv_re_le`). Under a reflection symmetry
 `f (a - z) = c * conj (f (conj z))`, a one-sided upper bound `Re ρ ≤ B` on all zeros of `f`
 confines every zero to the vertical strip `|Re ρ| ≤ max B |Re a - B|`
 (`TauCeti.abs_re_le_max_of_re_le_of_sub_conj`).
@@ -105,6 +106,8 @@ number `s ≥ 1`, then `‖s + β‖ ≥ c s` for some `c > 0` and all `s ≥ 1`
 
 The imaginary parts of a point in a ball of radius `r` around `z` have absolute value greater
 than `|z.im| - r` (`Complex.abs_im_sub_lt_abs_im_of_mem_ball`).
+A point `z` no longer than `w` has `|Im (z / w)| ≤ 1`
+(`Complex.abs_im_div_le_one_of_norm_le`).
 
 The real coordinates `equivRealProdCLM : ℂ ≃L[ℝ] ℝ × ℝ` do not increase distances, so they map the
 disc of radius `r` about `equivRealProdCLM.symm z₀` into the square `B_r(z₀)` of `ℝ × ℝ`
@@ -142,6 +145,8 @@ At height `1 ≤ |Im s|`, a point `s` is at distance at least `1` from `1`
 `‖(r : ℂ) - 1‖ = r - 1` (`Complex.norm_ofReal_sub_one`). For real `0 ≤ c ≤ 2`, the point `c` lies
 in the closed unit disc about `1` (`Complex.norm_one_sub_ofReal_le_one`), so every point is at most
 `1` farther from `c` than from `1` (`Complex.norm_sub_ofReal_le_norm_sub_one_add_one`).
+For real `η > 0`, the point `1 - η μ` lies in the open unit disc exactly when
+`η ‖μ‖ ^ 2 < 2 Re μ` (`Complex.norm_one_sub_ofReal_mul_lt_one_iff`).
 
 Any point `w` on the boundary of the square `[-ε, ε] × [-ε, ε]` satisfies `ε ≤ ‖w‖ ≤ 2 * ε`
 (`Complex.norm_bounds_of_abs_re_le_of_abs_im_le`).
@@ -201,6 +206,17 @@ theorem Complex.abs_inv_re_le_div_norm_sq {z : ℂ} {B : ℝ} (h : |z.re| ≤ B)
     |z⁻¹.re| ≤ B / ‖z‖ ^ 2 := by
   rw [Complex.inv_re, abs_div, abs_of_nonneg (Complex.normSq_nonneg z), Complex.normSq_eq_norm_sq]
   exact div_le_div_of_nonneg_right h (sq_nonneg ‖z‖)
+
+/-- `|Re (1 / w)| ≤ 1 / |Re w|` for every complex number `w`: the real part of a reciprocal is
+small where the real part is large. -/
+theorem Complex.abs_inv_re_le (w : ℂ) : |(w⁻¹).re| ≤ |w.re|⁻¹ := by
+  rcases eq_or_ne w.re 0 with h | h
+  · simp [Complex.inv_re, h]
+  rw [Complex.inv_re, abs_div, abs_of_nonneg (Complex.normSq_nonneg w)]
+  have hpos : 0 < |w.re| := abs_pos.2 h
+  rw [div_le_iff₀ (Complex.normSq_pos.2 fun hw ↦ h (by simp [hw])), inv_mul_eq_div,
+    le_div_iff₀ hpos, Complex.normSq_apply]
+  nlinarith [sq_abs w.re, mul_self_nonneg w.im]
 
 /-- The scalar Cayley expression has unit norm at real `r`, including when `z = r`
 under the totalized inverse convention. -/
@@ -454,6 +470,10 @@ theorem div_im_eq_im_mul_conj_div_normSq (z w : ℂ) :
     (z / w).im = (z * conj w).im / normSq w := by
   simp only [div_im, mul_im, conj_re, conj_im, mul_neg]
   ring
+
+/-- A point no longer than `w` satisfies `|Im (z / w)| ≤ 1`, since `|Im (z / w)| ≤ ‖z / w‖`. -/
+theorem abs_im_div_le_one_of_norm_le {z w : ℂ} (h : ‖z‖ ≤ ‖w‖) : |(z / w).im| ≤ 1 :=
+  (abs_im_le_norm _).trans (by rw [norm_div]; exact div_le_one_of_le₀ h (norm_nonneg _))
 
 /-- The real part of `exp (θ * I) ^ j` is `cos (j θ)`: the real part of de Moivre's formula. -/
 @[simp]
@@ -859,6 +879,17 @@ theorem norm_ofReal_sub_one {r : ℝ} (h : 1 ≤ r) : ‖(r : ℂ) - 1‖ = r - 
 theorem norm_one_sub_ofReal_le_one {c : ℝ} (hc₀ : 0 ≤ c) (hc₂ : c ≤ 2) : ‖(1 : ℂ) - c‖ ≤ 1 := by
   rw [← ofReal_one, ← ofReal_sub, norm_real, Real.norm_eq_abs, abs_le]
   constructor <;> linarith
+
+/-- For a positive real step `η`, the complex number `1 - η μ` lies in the open unit disc exactly
+when `η ‖μ‖ ^ 2 < 2 Re μ`, since `‖1 - η μ‖ ^ 2 = 1 - 2 η Re μ + η ^ 2 ‖μ‖ ^ 2`. -/
+theorem norm_one_sub_ofReal_mul_lt_one_iff {η : ℝ} (hη : 0 < η) {μ : ℂ} :
+    ‖1 - (η : ℂ) * μ‖ < 1 ↔ η * ‖μ‖ ^ 2 < 2 * μ.re := by
+  have hsq : ‖1 - (η : ℂ) * μ‖ ^ 2 = 1 - 2 * η * μ.re + η ^ 2 * ‖μ‖ ^ 2 := by
+    simp only [Complex.sq_norm, normSq_apply, sub_re, one_re, mul_re, ofReal_re, ofReal_im, sub_im,
+      one_im, mul_im]
+    ring
+  rw [← sq_lt_one_iff₀ (norm_nonneg _), hsq]
+  constructor <;> intro h <;> nlinarith
 
 /-- For `0 ≤ c ≤ 2`, every point is at most `1` farther from the real point `c` than from `1`. -/
 theorem norm_sub_ofReal_le_norm_sub_one_add_one {c : ℝ} (hc₀ : 0 ≤ c) (hc₂ : c ≤ 2) (v : ℂ) :

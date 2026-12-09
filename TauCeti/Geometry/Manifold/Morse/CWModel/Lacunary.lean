@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Products
 public import TauCeti.AlgebraicTopology.Cellular.Lacunary
 public import TauCeti.Geometry.Manifold.Morse.CWModel.Proper
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count
 
 /-!
 # The lacunary principle for the homology of a Morse function
@@ -153,9 +154,9 @@ theorem IsMorse.nonempty_singularHomology_iso_sigma_of_isProperMap (hf : IsMorse
     Nonempty (((singularHomologyFunctor A n).obj R).obj (TopCat.of M) ≅
       ∐ fun _ : ↥{x ∈ criticalPoints I f | manifoldMorseIndex I f x = n} ↦ R) := by
   -- Morse indices are at most the dimension, so the model is finite-dimensional.
-  obtain ⟨W, _, _, _, _, ⟨e⟩, c, -⟩ := hf.exists_cwComplex_homotopyEquiv_of_manifoldMorseIndex_le
+  obtain ⟨W, _, _, _, H, c, _, -⟩ := hf.exists_cwComplex_homotopyEquiv_of_manifoldMorseIndex_le
     hp hbdd fun _ _ ↦ manifoldMorseIndex_le_finrank
-  exact nonempty_singularHomology_iso_sigma_of_homotopyEquiv e (fun m ↦ (c m).some) hsucc hpred R
+  exact nonempty_singularHomology_iso_sigma_of_homotopyEquiv H.symm c hsucc hpred R
 
 /-- **The lacunary principle for the homology of a compact manifold, in every degree.** If no two
 critical points of a Morse function `f` on a compact boundaryless manifold have indices differing

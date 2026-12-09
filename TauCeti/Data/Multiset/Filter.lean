@@ -17,13 +17,16 @@ by that predicate.
 Filtering a multiset is additive, so it distributes over a finite sum of multisets. Mathlib
 records the binary case as `Multiset.filter_add`; this file records the finite-sum case, used to
 recover the part of a concatenated unordered tuple lying in a given set from the parts of its
-summands.
+summands. Conversely, a multiset is the sum of its parts cut out by a family of predicates of
+which each element satisfies exactly one (`Multiset.sum_filter_eq_self`).
 
 It also counts the factors of a product of `if p x then a else 1` over a multiset: the product is
 `a` raised to the number of elements satisfying `p`. More generally, a product over the elements
 satisfying `p` is a product over all elements with the others replaced by `1`
-(`Multiset.prod_map_filter`). Finally, filtering a multiset of pairs on the second coordinate and
-projecting to the first recovers the multiplicities of the pairs
+(`Multiset.prod_map_filter`), and the product of a function equal to `1` where `g = c` splits
+into the products over the elements with `g < c` and with `c < g`
+(`Multiset.prod_map_eq_filter_lt_mul_filter_lt`). Finally, filtering a multiset of pairs on the
+second coordinate and projecting to the first recovers the multiplicities of the pairs
 (`Multiset.count_map_fst_filter_snd_eq`). In particular, tagging the elements of a family of
 multisets `μ j` with an injective label `g j` and adding them up, the part with label `g i`
 recovers `μ i` (`Multiset.map_fst_filter_sum_map_prodMk`).
@@ -62,6 +65,20 @@ theorem filter_sum (s : Finset ι) (f : ι → Multiset α) :
     filter p (∑ i ∈ s, f i) = ∑ i ∈ s, filter p (f i) :=
   map_sum (⟨⟨filter p, filter_zero p⟩, filter_add p⟩ : Multiset α →+ Multiset α) f s
 
+/-- If every element of `s` satisfies `P i` for exactly one `i ∈ S`, then `s` is the sum of its
+parts `s.filter (P i)` over `i ∈ S`. -/
+theorem sum_filter_eq_self {s : Multiset α} {S : Finset ι} {P : ι → α → Prop}
+    [∀ i, DecidablePred (P i)] (h : ∀ x ∈ s, ∃! i, i ∈ S ∧ P i x) :
+    ∑ i ∈ S, s.filter (P i) = s := by
+  classical
+  ext x
+  simp_rw [count_sum', count_filter]
+  by_cases hx : x ∈ s
+  · obtain ⟨i, ⟨hi, hix⟩, hu⟩ := h x hx
+    rw [Finset.sum_eq_single i (fun j hj hji ↦ ite_eq_right fun hjx ↦ hji (hu j ⟨hj, hjx⟩))
+      (fun hi' ↦ (hi' hi).elim), ite_eq_left hix]
+  · simp [count_eq_zero.2 hx]
+
 /-- The product of `if p x then a else 1` over a multiset is `a` raised to the number of its
 elements satisfying `p`, counted with multiplicity. -/
 theorem prod_map_ite_one {M : Type*} [CommMonoid M] (s : Multiset α) (a : M) :
@@ -77,6 +94,21 @@ theorem prod_map_filter {M : Type*} [CommMonoid M] (s : Multiset α) (f : α →
   induction s using Multiset.induction_on with
   | empty => simp
   | cons a s ih => by_cases h : p a <;> simp [h, ih]
+
+/-- Over a multiset, a function equal to `1` where `g = c` has product equal to the product of its
+products over the elements with `g < c` and with `c < g`. -/
+@[to_additive /-- Over a multiset, a function vanishing where `g = c` has sum equal to the sum of
+its sums over the elements with `g < c` and with `c < g`. -/]
+theorem prod_map_eq_filter_lt_mul_filter_lt {α β M : Type*} [LinearOrder β] [CommMonoid M]
+    (g : α → β) (c : β) {f : α → M} (hf : ∀ a, g a = c → f a = 1) (s : Multiset α) :
+    (s.map f).prod = ((s.filter (g · < c)).map f).prod * ((s.filter (c < g ·)).map f).prod := by
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons a s ih =>
+    rcases lt_trichotomy (g a) c with ha | ha | ha
+    · simp [ha, ha.not_gt, ih, mul_assoc]
+    · simp [ha, hf a ha, ih]
+    · simp [ha, ha.not_gt, ih, mul_left_comm]
 
 /-- Filtering a multiset of pairs on the second coordinate `b` and projecting to the first
 coordinate counts `a` as often as the pair `(a, b)` occurs. -/

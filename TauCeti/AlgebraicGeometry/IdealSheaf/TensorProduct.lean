@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Module
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
-public import TauCeti.AlgebraicGeometry.IdealSheaf.Image
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Dual
 public import TauCeti.AlgebraicGeometry.Modules.InternalHom.Quasicoherent
 import Mathlib.LinearAlgebra.TensorProduct.Submodule
@@ -83,6 +83,11 @@ theorem mul_mem_sections_mul {I J : X.IdealSheafData} {U : X.Opens} {s t : Γ(X,
   exact Ideal.mul_mem_mul hsW htW
 
 variable (I J : X.IdealSheafData) (U : X.Opens)
+
+/-- The product of the ideals of sections is contained in the sections of the product ideal
+sheaf. -/
+lemma sections_mul_sections_le : I.sections U * J.sections U ≤ (I * J).sections U :=
+  Ideal.mul_le.mpr fun _ hs _ ht ↦ mul_mem_sections_mul hs ht
 
 /-- Multiplication of local functions, as a map from sections of `I` and `J` to sections of
 `I * J`. -/
@@ -379,13 +384,7 @@ theorem not_surjective_app_tensorIdeal (M : X.Modules)
     (x : X) (hxI : x ∈ I.support) (hxφ : x ∉ φ.imageIdealSheaf.support) :
     ¬Function.Surjective ((M ◁ I.sheafι ≫ (ρ_ M).hom).app ⊤) := by
   intro hsurj
-  obtain ⟨s, hs⟩ := hsurj (M.unitHomEquivTop (dualHomUnitEquiv M φ))
-  let t : 𝟙_ X.Modules ⟶ M ⊗ I.sheaf := (M ⊗ I.sheaf).unitHomEquivTop.symm s
-  have ht : t ≫ M ◁ I.sheafι ≫ (ρ_ M).hom = dualHomUnitEquiv M φ := by
-    apply M.unitHomEquivTop.injective
-    exact (unitHomEquivTop_comp (M ⊗ I.sheaf) t (M ◁ I.sheafι ≫ (ρ_ M).hom)).trans
-      ((congrArg ((M ◁ I.sheafι ≫ (ρ_ M).hom).app ⊤)
-        ((M ⊗ I.sheaf).unitHomEquivTop.apply_symm_apply s)).trans hs)
+  obtain ⟨t, ht⟩ := exists_unitHom_comp_eq_of_surjective_app_top hsurj (dualHomUnitEquiv M φ)
   exact hxφ (IdealSheafData.support_antitone
     (imageIdealSheaf_le_of_tensorLift M I φ t ht) hxI)
 

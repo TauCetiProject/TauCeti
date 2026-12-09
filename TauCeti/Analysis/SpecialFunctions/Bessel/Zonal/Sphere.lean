@@ -26,6 +26,8 @@ p. 48). In dimension `0` the sphere is empty, so the integral is `0`, and so is 
   `e^{iλ⟨a, ξ⟩}` against the uniform sphere probability, for every complex `λ`.
 * `TauCeti.besselZonal_eq_integral_sphere`: the same for `ℝⁿ`, against the surface measure
   divided by its total mass.
+* `TauCeti.integral_toSphere_exp_inner`: the surface integral of `e^{iλ⟨a, ξ⟩}` over the unit
+  sphere is `|S^{n-1}| Ω_n(λ, |a|)`.
 
 ## Implementation notes
 
@@ -105,5 +107,21 @@ theorem besselZonal_eq_integral_sphere {n : ℕ} (lam : ℂ) (a : EuclideanSpace
   rw [finrank_euclideanSpace_fin] at h
   rw [h, Probability.uniformSphereMeasure_def, integral_smul_measure, ENNReal.toReal_inv,
     real_smul]
+
+/-- **Plane waves over the sphere.** On a real inner product space `E` of dimension `n`, the
+integral of `e^{iλ⟨a, ξ⟩}` over the unit sphere against the surface measure is
+`|S^{n-1}| Ω_n(λ, |a|)`, for every complex `λ`. In dimension `0` both sides are `0`. -/
+theorem integral_toSphere_exp_inner (lam : ℂ) (a : E) :
+    ∫ ξ : Metric.sphere (0 : E) 1, cexp (I * lam * (⟪a, (ξ : E)⟫_ℝ : ℝ))
+        ∂(volume : Measure E).toSphere =
+      ((volume : Measure E).toSphere univ).toReal * besselZonal (Module.finrank ℝ E) lam ‖a‖ := by
+  rcases eq_or_ne ((volume : Measure E).toSphere univ) 0 with h | h
+  · simp [Measure.measure_univ_eq_zero.mp h]
+  have hσ : (((volume : Measure E).toSphere univ).toReal : ℂ) ≠ 0 :=
+    ofReal_ne_zero.mpr (ENNReal.toReal_ne_zero.mpr ⟨h, measure_ne_top _ univ⟩)
+  rw [besselZonal_finrank_eq_integral_uniformSphereMeasure, Probability.uniformSphereMeasure_def,
+    integral_smul_measure]
+  simp only [ENNReal.toReal_inv, real_smul, ofReal_inv]
+  field_simp
 
 end TauCeti

@@ -21,7 +21,7 @@ admissible constants of the inequality, and hence its optimal constant, are inva
 motions of the pair `(V, S)`. The equivalence holds for every constant `C` and every exponent
 `1 ≤ p ≤ ∞`, and needs no regularity, connectedness or boundedness of `V`. Whether some finite
 constant exists is a separate question, answered for instance by
-`TauCeti.W1p.exists_eLpNorm_value_sub_setAverage_le_of_isLipschitzDomainWith` on a bounded
+`TauCeti.W1p.exists_eLpNorm_value_sub_setAverage_le_of_isLipschitzDomain` on a bounded
 connected Lipschitz domain. Taking `S = V`, so that `g⁻¹(S) = U`, gives the invariance of the
 inequality for the mean over the whole domain.
 

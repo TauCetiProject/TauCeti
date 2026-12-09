@@ -74,6 +74,8 @@ differential (`TauCeti.LowDimTopology.Heegaard.Nice`).
 
 * `TauCeti.HeegaardRegionSystem.pointMeasure_apply_beta`: the point measure is also the average
   over the corners on the two sides of the `β`-arcs.
+* `TauCeti.HeegaardRegionSystem.sum_pointMeasure`: the point measures add up to
+  `∑ D(R) k(R) / 4`, where `k(R)` is the number of corners of `R`.
 * `TauCeti.HeegaardRegionSystem.eulerMeasure_eq_sub_sum_pointMeasure`: the Euler measure is
   `∑ χ(R) D(R) - ∑ₚ n_p(D)`.
 * `sum_alphaArcBoundary_mul_pointMeasure_add_sum_betaArcBoundary_mul_pointMeasure_eq_zero`:
@@ -290,6 +292,14 @@ theorem cornerCount_eq_card (r : Region) :
     H.cornerCount r = #{c : Point × Fin 4 | H.cornerRegion c.1 c.2 = r} :=
   (rfl)
 
+/-- The number of corners of a region is the number of corner positions it labels, written as a
+double sum over the intersection points and their four corners. -/
+theorem cornerCount_eq_sum_sum (r : Region) :
+    (H.cornerCount r : ℤ) = ∑ p, ∑ k, if H.cornerRegion p k = r then 1 else 0 := by
+  rw [cornerCount_eq_card, Finset.card_filter, Fintype.sum_prod_type]
+  push_cast
+  rfl
+
 variable [Fintype Region]
 
 /-- The Euler measure `e(D) = ∑ D(R) (χ(R) - k(R) / 4)` of a domain, where `χ(R)` is the Euler
@@ -310,18 +320,23 @@ theorem eulerMeasure_single (χ : Region → ℤ) (r : Region) :
   simp [Pi.single_apply]
 
 /-- Each corner contributes a quarter of the multiplicity at its region to the point measure at
-its vertex, so the Euler measure is `∑ χ(R) D(R) - ∑ₚ n_p(D)`. -/
-theorem eulerMeasure_eq_sub_sum_pointMeasure (χ : Region → ℤ) (D : Region → ℤ) :
-    H.eulerMeasure χ D = ∑ r, (χ r : ℚ) * D r - ∑ p, H.pointMeasure D p := by
+its vertex, so the point measures add up to `∑ D(R) k(R) / 4`, where `k(R)` is the number of
+corners of the region `R`. -/
+theorem sum_pointMeasure (D : Region → ℤ) :
+    ∑ p, H.pointMeasure D p = (∑ r, (D r : ℚ) * H.cornerCount r) / 4 := by
   have hcorner : ∑ r, (D r : ℚ) * H.cornerCount r =
       ∑ c : Point × Fin 4, (D (H.cornerRegion c.1 c.2) : ℚ) := by
     simp_rw [cornerCount_eq_card, mul_comm (D _ : ℚ), ← nsmul_eq_mul]
     exact sum_card_filter_nsmul_eq_sum_comp (fun _ _ => mem_univ _) _
-  simp only [eulerMeasure_apply, pointMeasure_apply_eq_sum, mul_sub, sum_sub_distrib]
-  rw [← sum_div, ← Fintype.sum_prod_type', ← hcorner, sum_div]
-  congr 1
-  · exact sum_congr rfl fun r _ => mul_comm _ _
-  · exact sum_congr rfl fun r _ => by ring
+  simp only [pointMeasure_apply_eq_sum]
+  rw [← sum_div, ← Fintype.sum_prod_type', ← hcorner]
+
+/-- Each corner contributes a quarter of the multiplicity at its region to the point measure at
+its vertex, so the Euler measure is `∑ χ(R) D(R) - ∑ₚ n_p(D)`. -/
+theorem eulerMeasure_eq_sub_sum_pointMeasure (χ : Region → ℤ) (D : Region → ℤ) :
+    H.eulerMeasure χ D = ∑ r, (χ r : ℚ) * D r - ∑ p, H.pointMeasure D p := by
+  rw [sum_pointMeasure, eulerMeasure_apply, sum_div, ← sum_sub_distrib]
+  exact sum_congr rfl fun r _ => by ring
 
 /-- The Euler measure of the whole surface is `∑ χ(R) - #(α ∩ β)`, the Euler characteristic of
 the surface assembled from the regions, the arcs and the intersection points. -/
@@ -340,6 +355,12 @@ theorem maslovIndex_apply (χ : Region → ℤ) (x y : H.Generator) (D : Region 
     H.maslovIndex χ x y D =
       H.eulerMeasure χ D + H.generatorPointMeasure x D + H.generatorPointMeasure y D :=
   (rfl)
+
+/-- The Maslov index of a domain is symmetric in its two generators: the point measures of both
+corners enter `μ(D) = e(D) + n_x(D) + n_y(D)` alike. -/
+theorem maslovIndex_comm (χ : Region → ℤ) (x y : H.Generator) :
+    H.maslovIndex χ x y = H.maslovIndex χ y x :=
+  AddMonoidHom.ext fun D => by simp only [maslovIndex_apply, add_right_comm]
 
 /-- The Maslov index of the whole surface is `∑ χ(R) - #(α ∩ β) + 2n`, at any two generators. -/
 theorem maslovIndex_one (χ : Region → ℤ) (x y : H.Generator) :

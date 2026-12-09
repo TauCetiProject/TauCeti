@@ -35,6 +35,9 @@ source. `LinearMap.toContinuousLinearMap_comp` needs finite dimension on the sou
 intermediate space; the target may be any topological vector space.
 `Module.End.toContinuousLinearMap_apply` identifies the values of an endomorphism and its
 continuous version.
+A linear map `T` on the algebraic dual of a finite-dimensional normed space is read as the
+continuous linear map `LinearMap.compCoeStrongDual T` on the continuous dual
+(`LinearMap.compCoeStrongDual_apply`).
 
 Since every linear functional on a finite-dimensional Hausdorff topological vector space is
 continuous, the continuous dual `E →L[𝕜] 𝕜` has the same dimension as `E`:
@@ -173,6 +176,31 @@ theorem toContinuousLinearMap_comp (g : F →ₗ[𝕜] G) (f : E →ₗ[𝕜] F)
     (g ∘ₗ f).toContinuousLinearMap =
       g.toContinuousLinearMap ∘L f.toContinuousLinearMap :=
   ContinuousLinearMap.ext fun _ ↦ rfl
+
+end LinearMap
+
+namespace LinearMap
+
+variable {𝕜 F V : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F]
+  [AddCommGroup V] [TopologicalSpace V] [IsTopologicalAddGroup V]
+  [Module 𝕜 V] [ContinuousSMul 𝕜 V]
+
+/-- A linear map `T : F* → V` on the algebraic dual of a finite-dimensional normed space, read as a
+continuous linear map on the continuous dual `StrongDual 𝕜 F`: the composite of `T` with the
+inclusion of the continuous dual into the algebraic one. -/
+noncomputable def compCoeStrongDual (T : Module.Dual 𝕜 F →ₗ[𝕜] V) : StrongDual 𝕜 F →L[𝕜] V :=
+  LinearMap.toContinuousLinearMap (T ∘ₗ ContinuousLinearMap.coeLM 𝕜)
+
+@[simp]
+theorem compCoeStrongDual_apply (T : Module.Dual 𝕜 F →ₗ[𝕜] V) (ν : StrongDual 𝕜 F) :
+    T.compCoeStrongDual ν = T ν := by
+  simp [compCoeStrongDual]
+
+/-- On a linear form `φ` read in the continuous dual, `T.compCoeStrongDual` is `T φ`. -/
+theorem compCoeStrongDual_toContinuousLinearMap (T : Module.Dual 𝕜 F →ₗ[𝕜] V)
+    (φ : Module.Dual 𝕜 F) : T.compCoeStrongDual (LinearMap.toContinuousLinearMap φ) = T φ := by
+  rw [compCoeStrongDual_apply, LinearMap.coe_toContinuousLinearMap]
 
 end LinearMap
 
@@ -782,6 +810,18 @@ theorem TauCeti.isClosedEmbedding_add_smul_left {𝕜 E : Type*} [NontriviallyNo
     [ContinuousSMul 𝕜 E] [T2Space E] (y : E) {e : E} (he : e ≠ 0) :
     Topology.IsClosedEmbedding fun t : 𝕜 => y + t • e :=
   (Homeomorph.addLeft y).isClosedEmbedding.comp (isClosedEmbedding_smul_left he)
+
+/-- A function continuous along an affine line parametrization is continuous on its range. -/
+theorem Continuous.continuousOn_range_affineLine {𝕜 E Y : Type*}
+    [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [AddCommGroup E] [TopologicalSpace E]
+    [IsTopologicalAddGroup E] [Module 𝕜 E] [ContinuousSMul 𝕜 E] [T2Space E] [TopologicalSpace Y]
+    {f : E → Y} {a v : E} (h : Continuous fun t : 𝕜 ↦ f (a + t • v)) :
+    ContinuousOn f (Set.range fun t : 𝕜 ↦ a + t • v) := by
+  by_cases hv : v = 0
+  · simp [hv]
+  · have he := TauCeti.isClosedEmbedding_add_smul_left (𝕜 := 𝕜) a hv
+    rw [← Set.image_univ]
+    exact he.isInducing.continuousOn_image_iff.mpr h.continuousOn
 
 /-- **Finite quotients along a dense algebra map.** Let `f : A → B` be a `K`-algebra map with dense
 range into a topological `K`-algebra, and `J` an ideal of `B` with `B ⧸ J` Hausdorff. If

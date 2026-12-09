@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.ThricePuncturedSphere.FilledCover.TopBranchedCover.Classification
-public import TauCeti.Analysis.Complex.RiemannSurface.BelyiPair.Basic
+public import TauCeti.Analysis.Complex.RiemannSurface.BelyiPair.Automorphism
 
 import TauCeti.Analysis.Complex.RiemannSurface.BelyiPair.FiberCount
 import TauCeti.Analysis.Complex.RiemannSurface.Branch.CycleType

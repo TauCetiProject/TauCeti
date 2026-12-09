@@ -78,7 +78,9 @@ under multiplication by `i`, and `ω_FS(v, i v) = Re H(v', v')` is positive for 
   the restriction of `Im ⟪·, ·⟫_ℂ` to `S²ⁿ⁺¹` at `x` are the real multiples of `i x`.
 * `TauCeti.ComplexProjectiveSpace.mpullback_mpullback_coe_sphere_of_im_inner_map_map`: this
   restriction is invariant under every map of the sphere induced by a real linear map preserving
-  `Im ⟪·, ·⟫_ℂ`, such as a unitary map.
+  `Im ⟪·, ·⟫_ℂ`, such as a unitary map; a real linear map multiplying `Im ⟪·, ·⟫_ℂ` by `c`
+  multiplies it by `c`
+  (`TauCeti.ComplexProjectiveSpace.mpullback_mpullback_coe_sphere_of_im_inner_map_map_eq_mul`).
 * `TauCeti.ComplexProjectiveSpace.mpullback_smul_mpullback_coe_sphere`: in particular it is
   invariant under the circle acting by unit scalars.
 * `TauCeti.ComplexProjectiveSpace.mpullback_mk_fubiniStudyForm`: its pullback to the sphere is
@@ -165,6 +167,37 @@ theorem ker_bilinFormAt_mpullback_coe_sphere
     (injective_mvfderiv_subtypeVal_sphere x) _).symm.trans ?_
   rw [SymplecticForm.map_ker_bilinFormAt_mpullback_coe_sphere _ (K := (I • ·)) hK x]
 
+/-- **Linear maps rescaling `Im ⟪·, ·⟫_ℂ` rescale its restriction to the sphere.** If a smooth map
+`f` of `S²ⁿ⁺¹` is the restriction of a real linear map `L` of `ℂⁿ⁺¹` with
+`Im ⟪L u, L w⟫_ℂ = c Im ⟪u, w⟫_ℂ`, then `f` pulls the restriction of `Im ⟪·, ·⟫_ℂ` to the sphere
+back to `c` times itself. For instance coordinatewise conjugation has `c = -1`. -/
+theorem mpullback_mpullback_coe_sphere_of_im_inner_map_map_eq_mul
+    {f : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1 →
+      sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1}
+    (hf : ContMDiff (𝓡 (2 * n + 1)) (𝓡 (2 * n + 1)) ∞ f)
+    (L : EuclideanSpace ℂ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℂ (Fin (n + 1))) (c : ℝ)
+    (hL : ∀ u w, (⟪L u, L w⟫_ℂ).im = c * (⟪u, w⟫_ℂ).im) (hfL : ∀ z, (f z : _) = L z) :
+    SmoothForm.mpullback f hf
+        (SmoothForm.mpullback
+          ((↑) : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1 → EuclideanSpace ℂ (Fin (n + 1)))
+          (contMDiff_coe_sphere (n := 2 * n + 1))
+          (imInnerSymplecticForm (EuclideanSpace ℂ (Fin (n + 1)))).constSmooth) =
+      c • SmoothForm.mpullback
+        ((↑) : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1 → EuclideanSpace ℂ (Fin (n + 1)))
+        contMDiff_coe_sphere
+        (imInnerSymplecticForm (EuclideanSpace ℂ (Fin (n + 1)))).constSmooth := by
+  have hL' : SmoothForm.mpullback L L.contMDiff
+      (imInnerSymplecticForm (EuclideanSpace ℂ (Fin (n + 1)))).constSmooth =
+      c • (imInnerSymplecticForm (EuclideanSpace ℂ (Fin (n + 1)))).constSmooth := by
+    refine SmoothBundleForm.ext_eval₂ fun p v w ↦ ?_
+    rw [SmoothForm.eval₂_mpullback, SmoothForm.eval₂_smul,
+      SymplecticForm.eval₂_constSmooth_mfderiv_eq,
+      SymplecticForm.fromTangentSpace_constSmooth_apply, mvfderiv_eq_fderiv, L.fderiv]
+    simp only [imInnerSymplecticForm_apply, smul_eq_mul]
+    exact hL _ _
+  rw [SmoothForm.mpullback_mpullback_of_comp_eq _ _ contMDiff_coe_sphere L.contMDiff
+    (funext hfL), hL', map_smul]
+
 /-- **Linear symmetries of `Im ⟪·, ·⟫_ℂ` preserve its restriction to the sphere.** If a smooth map
 `f` of `S²ⁿ⁺¹` is the restriction of a real linear map `L` of `ℂⁿ⁺¹` preserving `Im ⟪·, ·⟫_ℂ`, then
 `f` preserves the restriction of `Im ⟪·, ·⟫_ℂ` to the sphere. -/
@@ -183,16 +216,8 @@ theorem mpullback_mpullback_coe_sphere_of_im_inner_map_map
         ((↑) : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1 → EuclideanSpace ℂ (Fin (n + 1)))
         contMDiff_coe_sphere
         (imInnerSymplecticForm (EuclideanSpace ℂ (Fin (n + 1)))).constSmooth := by
-  have hL' : SmoothForm.mpullback L L.contMDiff
-      (imInnerSymplecticForm (EuclideanSpace ℂ (Fin (n + 1)))).constSmooth =
-      (imInnerSymplecticForm (EuclideanSpace ℂ (Fin (n + 1)))).constSmooth := by
-    refine SmoothBundleForm.ext_eval₂ fun p v w ↦ ?_
-    rw [SmoothForm.eval₂_mpullback, SymplecticForm.eval₂_constSmooth_mfderiv_eq,
-      SymplecticForm.fromTangentSpace_constSmooth_apply, mvfderiv_eq_fderiv, L.fderiv]
-    simp only [imInnerSymplecticForm_apply]
-    exact hL _ _
-  rw [SmoothForm.mpullback_mpullback_of_comp_eq _ _ contMDiff_coe_sphere L.contMDiff
-    (funext hfL), hL']
+  rw [mpullback_mpullback_coe_sphere_of_im_inner_map_map_eq_mul hf L 1
+    (fun u w ↦ by rw [hL, one_mul]) hfL, one_smul]
 
 /-- **The restriction of `Im ⟪·, ·⟫_ℂ` to the sphere is invariant under the circle** acting by
 unit scalars, which acts on `ℂⁿ⁺¹` by unitary maps. -/
