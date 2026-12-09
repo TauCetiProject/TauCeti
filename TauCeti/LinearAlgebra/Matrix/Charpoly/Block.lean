@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 
@@ -88,6 +90,14 @@ theorem charpoly_eq_X_sub_C_mul_charpoly_toBlock {M : Matrix n n R} {i : n}
   -- The block on `i` alone is the square block of `id` at `i`.
   change (M.toSquareBlock id i).charpoly = _
   rw [charpoly, charmatrix_toSquareBlock, det_toSquareBlock_id, charmatrix_apply_eq]
+
+/-- If column `i` of a matrix vanishes off the diagonal, its characteristic roots consist of
+the diagonal entry `M i i` and the roots of the square block omitting `i`, with multiplicity. -/
+theorem roots_charpoly_eq_cons_of_column [IsDomain R] (M : Matrix n n R) {i : n}
+    (hM : ∀ j ≠ i, M j i = 0) :
+    M.charpoly.roots = M i i ::ₘ (M.toBlock (· ≠ i) (· ≠ i)).charpoly.roots := by
+  have h := charpoly_eq_X_sub_C_mul_charpoly_toBlock hM
+  rw [h, roots_mul (h ▸ (charpoly_monic M).ne_zero), roots_X_sub_C, Multiset.singleton_add]
 
 /-- A matrix over a commutative ring with irreducible characteristic polynomial is not block
 triangular: for every nontrivial bipartition `p` of its index set, some entry in a row satisfying

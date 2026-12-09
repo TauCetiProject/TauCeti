@@ -15,8 +15,9 @@ This file collects worked checks of `TauCeti.Bicategory.representedMatesDoubleIs
 coherence results in `TauCeti.CategoryTheory.DoubleCategory.Adjunction.Coherence` without
 assuming `CategoryTheory.Bicategory.Strict`.
 
-* Singleton vertical globular squares and conjugate recovery with explicit right-adjoint unitors
-  in an arbitrary bicategory.
+* Singleton horizontal globular squares and their evaluation under `representedMatesDoubleIso`
+  via `mateEquiv_adjunction_id`, as well as singleton vertical globular squares and conjugate
+  recovery with explicit right-adjoint unitors in an arbitrary bicategory.
 * Non-strict length-three horizontal associator compatibility, arbitrary formal boundary
   rebracketing via `Prefunctor.rebracketIso`, and length-three vertical associator compatibility
   in `FreeBicategory (Quiver.SingleObj Unit)`, where neither horizontal composition nor vertical
@@ -38,6 +39,50 @@ section GeneralBicategory
 universe w v u
 
 variable {B : Type u} [CategoryTheory.Bicategory.{w, v} B]
+
+/-- Construct a horizontal globular square in `leftAdjointDoubleCategory B` between two
+singleton arrows from an ambient 2-cell `σ : S ⟶ T`. -/
+def singletonHorizontalSquare {a b : B} {S T : a ⟶ b} (σ : S ⟶ T) :
+    (leftAdjointDoubleCategory B).Cell S.toPath T.toPath
+      (@Quiver.Path.nil B (adjunctionQuiver B) a)
+      (@Quiver.Path.nil B (adjunctionQuiver B) b) :=
+  (leftAdjointDoubleCategory.horizontalCellEquiv S.toPath T.toPath).symm σ
+
+/-- Stripping the vertical unitors from `singletonHorizontalSquare σ` recovers `σ`, using
+`Quiver.Path.eval_toPath` for the singleton endpoints `S.toPath.eval = S` and
+`T.toPath.eval = T`. -/
+-- Not `@[simp]`: `Quiver.Path.eval_toPath` simplifies the codomain of `horizontalCellEquiv`.
+theorem horizontalCellEquiv_singletonHorizontalSquare {a b : B} {S T : a ⟶ b} (σ : S ⟶ T) :
+    (leftAdjointDoubleCategory.horizontalCellEquiv S.toPath T.toPath
+      (singletonHorizontalSquare σ) : S ⟶ T) = σ :=
+  Equiv.apply_symm_apply _ σ
+
+/-- Evaluating a singleton horizontal globular left-adjoint square gives
+`(ρ_ S).hom ≫ σ ≫ (λ_ T).inv`. -/
+theorem cellEquiv_singletonHorizontalSquare {a b : B} {S T : a ⟶ b} (σ : S ⟶ T) :
+    leftAdjointDoubleCategory.cellEquiv S.toPath T.toPath
+        (@Quiver.Path.nil B (adjunctionQuiver B) a)
+        (@Quiver.Path.nil B (adjunctionQuiver B) b)
+        (singletonHorizontalSquare σ) =
+      (ρ_ S).hom ≫ σ ≫ (λ_ T).inv :=
+  leftAdjointDoubleCategory.cellEquiv_horizontalCellEquiv_symm S.toPath T.toPath σ
+
+/-- Under `representedMatesDoubleIso`, a singleton horizontal globular left-adjoint square
+maps to the horizontal globular right-adjoint cell `(λ_ S).hom ≫ σ ≫ (ρ_ T).inv`. -/
+theorem representedMates_singletonHorizontalSquare {a b : B} {S T : a ⟶ b} (σ : S ⟶ T) :
+    (representedMatesDoubleIso B).hom.map (singletonHorizontalSquare σ) =
+      (λ_ S).hom ≫ σ ≫ (ρ_ T).inv := by
+  rw [representedMatesDoubleIso_hom_map, singletonHorizontalSquare]
+  -- `Quiver.Path.eval_toPath` identifies `S.toPath.eval = S` and `T.toPath.eval = T`.
+  exact (rightAdjointDoubleCategory.mates_map_horizontalCellEquiv_symm S.toPath T.toPath σ).trans
+    (rightAdjointDoubleCategory.horizontalCellEquiv_symm_apply S.toPath T.toPath σ)
+
+/-- On an identity 2-cell and empty vertical boundaries, `representedMatesDoubleIso` sends the
+horizontal globular `L`-cell of `𝟙 S` to `(λ_ S).hom ≫ (ρ_ S).inv`. -/
+theorem representedMates_singletonHorizontalSquare_id {a b : B} (S : a ⟶ b) :
+    (representedMatesDoubleIso B).hom.map (singletonHorizontalSquare (𝟙 S)) =
+      (λ_ S).hom ≫ (ρ_ S).inv := by
+  rw [representedMates_singletonHorizontalSquare, Category.id_comp]
 
 /-- Construct a vertical globular square in `leftAdjointDoubleCategory B` between two
 singleton adjunctions from a 2-cell `τ : F'.l ⟶ F.l` between their left adjoints. -/

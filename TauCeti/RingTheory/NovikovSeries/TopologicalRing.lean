@@ -106,10 +106,22 @@ ring that is a field is a topological field (`TauCeti.NovikovSeries.continuousIn
   `IsOpenUnits` packages both.
 * `TauCeti.NovikovSeries.posIdeal_ne_top`: over nontrivial coefficients the positive ideal is
   proper, so its elements are not units of the nonnegative subring.
-* `TauCeti.NovikovSeries.one_sub_single_mul_tsum` and
-  `TauCeti.NovikovSeries.tsum_mul_one_sub_single`: the two inverse identities of the monomial
-  geometric series `∑ₖ rᵏ e^(k • g)` for `N g > 0`.
-* `TauCeti.NovikovSeries.isUnit_one_sub_single`: `1 - r e^g` is a unit for `N g > 0`.
+* `TauCeti.NovikovSeries.summable_single_nsmul_pow`,
+  `TauCeti.NovikovSeries.one_sub_single_mul_tsum` and
+  `TauCeti.NovikovSeries.tsum_mul_one_sub_single`: the monomial geometric series
+  `∑ₖ rᵏ e^(k • g)` is summable for `N g > 0`, and its two inverse identities.
+* `TauCeti.NovikovSeries.isUnit_one_sub_single` and `TauCeti.NovikovSeries.isUnit_one_add_single`:
+  `1 - r e^g` and `1 + r e^g` are units for `N g > 0`.
+* `TauCeti.NovikovSeries.ringInverse_one_sub_single`,
+  `TauCeti.NovikovSeries.coeff_ringInverse_one_sub_single_nsmul` and
+  `TauCeti.NovikovSeries.coeff_ringInverse_one_sub_single_of_notMem`: for `N g > 0`, the inverse
+  of `1 - r e^g` is `∑ₖ rᵏ e^(k • g)`, with coefficient `rᵏ` at `k • g` and `0` off the
+  multiples of `g`.
+* `TauCeti.NovikovSeries.ringInverse_one_add_single`,
+  `TauCeti.NovikovSeries.coeff_ringInverse_one_add_single_nsmul` and
+  `TauCeti.NovikovSeries.coeff_ringInverse_one_add_single_of_notMem`: for `N g > 0`, the inverse
+  of `1 + r e^g` is `∑ₖ (-r)ᵏ e^(k • g)`, with coefficient `(-r)ᵏ` at `k • g` and `0` off the
+  multiples of `g`.
 * `TauCeti.NovikovSeries.map_single_one_ne_one_of_pos` and
   `TauCeti.NovikovSeries.map_single_one_ne_one`: a ring homomorphism to a nontrivial ring does
   not send a monomial `e^g` of nonzero period to `1`.
@@ -256,6 +268,11 @@ theorem isTopologicallyNilpotent_of_mem_periodFiltration (hC : 0 < C)
 theorem isTopologicallyNilpotent_single {g : H} (hg : 0 < N g) (r : R) :
     IsTopologicallyNilpotent (single g r : NovikovSeries R H N) :=
   isTopologicallyNilpotent_of_mem_periodFiltration hg (single_mem_periodFiltration g r)
+
+/-- The monomial geometric series `∑ₖ rᵏ e^(k • g)` is summable for `N g > 0`. -/
+theorem summable_single_nsmul_pow {g : H} (hg : 0 < N g) (r : R) :
+    Summable fun k : ℕ => (single (k • g) (r ^ k) : NovikovSeries R H N) := by
+  simpa only [single_pow] using (isTopologicallyNilpotent_single hg r).summable_pow
 
 /-- **Geometric series of a monomial**, left inverse identity: for `N g > 0`,
 `(1 - r e^g) * ∑ₖ rᵏ e^(k • g) = 1`. -/
@@ -436,6 +453,50 @@ theorem unitsOneSubSingle_mem_principalUnitGroup_posIdeal {g : H} (hg : 0 < N g)
 theorem isUnit_one_sub_single {g : H} (hg : 0 < N g) (r : R) :
     IsUnit (1 - single g r : NovikovSeries R H N) := by
   simpa using (unitsOneSubSingle hg r).isUnit.map (nonnegSubring R N).subtype
+
+/-- `1 + r e^g` is a unit for `N g > 0`. -/
+theorem isUnit_one_add_single {g : H} (hg : 0 < N g) (r : R) :
+    IsUnit (1 + single g r : NovikovSeries R H N) := by
+  simpa [single_neg, sub_neg_eq_add] using isUnit_one_sub_single hg (-r)
+
+/-- **The inverse of `1 - r e^g`** is the geometric series `∑ₖ rᵏ e^(k • g)`, for `N g > 0`. -/
+theorem ringInverse_one_sub_single {g : H} (hg : 0 < N g) (r : R) :
+    Ring.inverse (1 - single g r : NovikovSeries R H N) =
+      ∑' k : ℕ, single (k • g) (r ^ k) := by
+  simpa using (Ring.inverse_mul_eq_iff_eq_mul _ 1 _ (isUnit_one_sub_single hg r)).2
+    (one_sub_single_mul_tsum hg r).symm
+
+/-- The coefficient of `(1 - r e^g)⁻¹` at `k • g` is `rᵏ`. -/
+theorem coeff_ringInverse_one_sub_single_nsmul {g : H} (hg : 0 < N g) (r : R) (k : ℕ) :
+    (Ring.inverse (1 - single g r : NovikovSeries R H N)).coeff (k • g) = r ^ k := by
+  rw [ringInverse_one_sub_single hg]
+  exact coeff_of_hasSum_single (N.nsmul_left_injective_of_map_ne_zero hg.ne')
+    (summable_single_nsmul_pow hg r).hasSum k
+
+/-- The inverse of `1 - r e^g` vanishes at every exponent that is not a multiple of `g`. -/
+theorem coeff_ringInverse_one_sub_single_of_notMem {g : H} (hg : 0 < N g) (r : R) {h : H}
+    (hh : h ∉ Set.range fun k : ℕ => k • g) :
+    (Ring.inverse (1 - single g r : NovikovSeries R H N)).coeff h = 0 := by
+  rw [ringInverse_one_sub_single hg]
+  exact coeff_tsum_eq_zero fun k => coeff_single_of_ne (fun e => hh ⟨k, e.symm⟩) _
+
+/-- **The inverse of `1 + r e^g`** is the geometric series `∑ₖ (-r)ᵏ e^(k • g)`, for `N g > 0`. -/
+theorem ringInverse_one_add_single {g : H} (hg : 0 < N g) (r : R) :
+    Ring.inverse (1 + single g r : NovikovSeries R H N) =
+      ∑' k : ℕ, single (k • g) ((-r) ^ k) := by
+  simpa [single_neg, sub_neg_eq_add] using ringInverse_one_sub_single hg (-r)
+
+/-- The coefficient of `(1 + r e^g)⁻¹` at `k • g` is `(-r)ᵏ`: the expansion
+`(1 + r e^g)⁻¹ = 1 - r e^g + r² e^(2g) - ⋯`. -/
+theorem coeff_ringInverse_one_add_single_nsmul {g : H} (hg : 0 < N g) (r : R) (k : ℕ) :
+    (Ring.inverse (1 + single g r : NovikovSeries R H N)).coeff (k • g) = (-r) ^ k := by
+  simpa [single_neg, sub_neg_eq_add] using coeff_ringInverse_one_sub_single_nsmul hg (-r) k
+
+/-- The inverse of `1 + r e^g` vanishes at every exponent that is not a multiple of `g`. -/
+theorem coeff_ringInverse_one_add_single_of_notMem {g : H} (hg : 0 < N g) (r : R) {h : H}
+    (hh : h ∉ Set.range fun k : ℕ => k • g) :
+    (Ring.inverse (1 + single g r : NovikovSeries R H N)).coeff h = 0 := by
+  simpa [single_neg, sub_neg_eq_add] using coeff_ringInverse_one_sub_single_of_notMem hg (-r) hh
 
 /-- A ring homomorphism out of the Novikov series to a nontrivial ring does not send a
 monomial `e^g` of positive period to `1`: it would send the unit `1 - e^g` to `0`. -/

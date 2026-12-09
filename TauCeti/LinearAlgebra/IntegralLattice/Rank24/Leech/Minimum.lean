@@ -157,14 +157,21 @@ theorem intCast_div_two_mem_leechLattice_carrier_iff (a : Fin 24 → ℤ) :
   rw [div_left_inj₀ two_ne_zero]
   exact Int.cast_inj
 
-/-- **The norm in congruence coordinates**: the Leech lattice norm of `a / 2` is `∑ aᵢ² / 8`. -/
-theorem leechLattice_norm_intCast_div_two (a : Fin 24 → ℤ) :
-    leechLattice.norm (fun i ↦ (a i : ℚ) / 2) = ((∑ i, a i ^ 2 : ℤ) : ℚ) / 8 := by
-  rw [norm_apply, leechLattice_form, ConstructionA.form_apply, dotProduct]
+/-- **The form in congruence coordinates**: the Leech lattice pairing of `a / 2` and `b / 2` is
+`∑ aᵢ bᵢ / 8`. -/
+theorem leechLattice_form_intCast_div_two (a b : Fin 24 → ℤ) :
+    leechLattice.form (fun i ↦ (a i : ℚ) / 2) (fun i ↦ (b i : ℚ) / 2) =
+      ((∑ i, a i * b i : ℤ) : ℚ) / 8 := by
+  rw [leechLattice_form, ConstructionA.form_apply, dotProduct]
   push_cast
   rw [Finset.sum_div, Finset.sum_div]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   ring
+
+/-- **The norm in congruence coordinates**: the Leech lattice norm of `a / 2` is `∑ aᵢ² / 8`. -/
+theorem leechLattice_norm_intCast_div_two (a : Fin 24 → ℤ) :
+    leechLattice.norm (fun i ↦ (a i : ℚ) / 2) = ((∑ i, a i ^ 2 : ℤ) : ℚ) / 8 := by
+  simp only [norm_apply, leechLattice_form_intCast_div_two, sq]
 
 /-- **The norm shells in congruence coordinates**: a vector `x` of the Leech lattice has norm
 `n / 8` exactly when `x = a / 2` for an integer vector `a` with `∑ aᵢ² = n`. -/

@@ -30,7 +30,8 @@ dimension is zero, so `H^k_c(M)` vanishes for `k > dim M`.
 Pullback along a smooth proper map preserves compact support, so `H^•_c` is contravariant for
 smooth proper maps, and a diffeomorphism induces an isomorphism. Pullback along a general smooth
 map does not preserve compact support: the constant map `ℝ → pt` pulls the constant function `1`
-back to a function without compact support.
+back to a function without compact support. A closed form whose support has compact preimage
+still pulls back to a compactly supported closed form.
 
 ## Main definitions
 
@@ -50,6 +51,8 @@ back to a function without compact support.
   diffeomorphism.
 * `TauCeti.SmoothForm.mpullback_subtypeVal_mem_compactlySupportedForms`: the restriction to an
   open subset `U` of a form with compact support inside `U` is compactly supported.
+* `TauCeti.SmoothForm.mpullback_mem_compactlySupportedClosedForms`: the pullback of a closed form
+  whose support has compact preimage is compactly supported and closed.
 * `TauCeti.subsingleton_compactlySupportedDeRhamCohomology_of_finrank_lt`: `H^k_c(M) = 0` above
   the dimension.
 
@@ -618,6 +621,19 @@ theorem SmoothForm.mpullback_mem_exactCompactlySupportedForms (f : M → M')
       exact ⟨SmoothForm.mpullback f hf ψ, (compactlySupportedForms.mpullback f hf hp k ⟨ψ,
           hψ⟩).property,
         SmoothForm.mextDerivₗ_mpullback f hf k ψ⟩
+
+/-- The pullback of a closed form along a smooth map is compactly supported and closed when the
+preimage of the support of the form is compact. The map need not be proper, so this does not
+follow from `TauCeti.compactlySupportedClosedForms.mpullback`. -/
+theorem SmoothForm.mpullback_mem_compactlySupportedClosedForms {k : ℕ}
+    {φ : SmoothForm I' M' ℝ k} (hφ : φ.IsClosed) {f : M → M'} (hf : ContMDiff I I' ∞ f)
+    (hK : IsCompact (f ⁻¹' _root_.tsupport (α := E' [⋀^Fin k]→L[ℝ] ℝ) φ.val)) :
+    SmoothForm.mpullback f hf φ ∈ compactlySupportedClosedForms I M k := by
+  refine (mem_compactlySupportedClosedForms I).2 ⟨?_, ?_⟩
+  · rw [mem_compactlySupportedForms, SmoothForm.coe_mpullback]
+    exact hK.of_isClosed_subset (_root_.isClosed_tsupport _)
+      (RoughForm.tsupport_mpullback_subset_preimage hf.continuous _)
+  · exact SmoothForm.mem_closedForms_iff_isClosed.2 (hφ.mpullback f hf)
 
 namespace compactlySupportedClosedForms
 

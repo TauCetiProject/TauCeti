@@ -18,7 +18,8 @@ runs along the transitive closure of `r`, so `r` need not be transitive.
 
 Dually, a nonempty finite set has an element that is `r`-related to no element of the set, the
 starting point of a descent that removes such elements one at a time. For a transitive `r`, every
-element is minimal or lies above a minimal element.
+element is minimal or lies above a minimal element. On a finite type every strict total order is a
+well-order.
 
 ## Main results
 
@@ -29,6 +30,7 @@ element is minimal or lies above a minimal element.
   for no `b` in the set.
 * `WellFounded.exists_minimal_eq_or_rel`: for a transitive `r`, every element is `r`-minimal or
   lies above an `r`-minimal element.
+* `Finite.isWellOrder`: a strict total order on a finite type is a well-order.
 -/
 
 public section
@@ -98,3 +100,13 @@ theorem exists_minimal_eq_or_rel {α : Type u} {r : α → α → Prop} (hr : We
   exacts [.inr h, .inr (htrans h hb)]
 
 end WellFounded
+
+namespace Finite
+
+/-- A strict total order on a finite type is a well-order. This is not an instance, since
+`IsWellOrder` already gives `IsStrictTotalOrder` and the two would loop. -/
+theorem isWellOrder {α : Type*} [Finite α] (r : α → α → Prop) [IsStrictTotalOrder α r] :
+    IsWellOrder α r where
+  wf := wellFounded_of_trans_of_irrefl r
+
+end Finite
