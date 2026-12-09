@@ -18,8 +18,8 @@ untilting to one (`TauCeti.PreTilt.tateModuleEquiv`). This file defines the loga
 `TauCeti.Perfectoid.tateLogarithm p hξ : ℤ_p(1) →ₗ[ℤ_[p]] Dhat` on the whole Tate module, sending
 `x` to `log [x]` (`TauCeti.Perfectoid.logTeichmuller`) for the corresponding tilt element `x`. No
 basis of `ℤ_p(1)` is chosen. If `ξ = xi p ε` for a tilt element `ε` untilting to one, the image
-of `ε` is the cyclotomic period `log[ε]` (`TauCeti.Perfectoid.tateLogarithm_ofTateSubgroup`),
-and the image of `c • ε` is `c · log[ε]` (`TauCeti.Perfectoid.tateLogarithm_smul_ofTateSubgroup`).
+of `ε` is the cyclotomic period `log[ε]` (`TauCeti.Perfectoid.tateLogarithm_ofTateSubgroup`), so
+by `ℤ_p`-linearity the image of `c • ε` is `c · log[ε]` (`map_smul`).
 
 ## Main definitions and results
 
@@ -27,7 +27,6 @@ and the image of `c • ε` is `c · log[ε]` (`TauCeti.Perfectoid.tateLogarithm
 * `TauCeti.Perfectoid.tateLogarithm_tateModuleEquiv`: its value at the image of a tilt unit `x`
   untilting to one is `logTeichmuller p hξ x`.
 * `TauCeti.Perfectoid.tateLogarithm_ofTateSubgroup`: its value at `ε` is `cyclotomicLogarithm p ε`.
-* `TauCeti.Perfectoid.tateLogarithm_smul_ofTateSubgroup`: its value at `c • ε` is `c · log[ε]`.
 
 ## References
 
@@ -82,12 +81,5 @@ theorem tateLogarithm_ofTateSubgroup {ε : PreTilt O p} (hε : ε.untilt = 1)
       cyclotomicLogarithm p ε := by
   rw [tateLogarithm_tateModuleEquiv, ← logTeichmuller_eq_cyclotomicLogarithm p hε hker]
   simp only [toMul_ofMul, _root_.PreTilt.coe_toTateSubgroup]
-
-/-- The logarithm of `c • ε` in the Tate module is `c · log[ε]`. -/
-theorem tateLogarithm_smul_ofTateSubgroup {ε : PreTilt O p} (hε : ε.untilt = 1)
-    (hker : RingHom.ker (fontaineTheta O p) = span {xi p ε}) (c : ℤ_[p]) :
-    tateLogarithm p hker (c • tateModuleEquiv O p (.ofMul (ε.toTateSubgroup hε))) =
-      algebraMap ℤ_[p] (periodPDEnvelopeCompletion p _ (xi p ε)) c * cyclotomicLogarithm p ε := by
-  rw [map_smul, tateLogarithm_ofTateSubgroup, Algebra.smul_def]
 
 end TauCeti.Perfectoid
