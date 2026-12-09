@@ -8,6 +8,7 @@ module
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import TauCeti.Statistics.Learning.Privacy.Basic
+import Mathlib.Probability.Kernel.Integral
 import TauCeti.InformationTheory.KullbackLeibler.QuadraticBound
 import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
 
@@ -28,13 +29,13 @@ entropy is at most `δ²`.
 
 ## Main results
 
-* `TauCeti.abs_measureReal_comp_sub_le_of_isLocallyPrivate`: the eventwise bound
+* `ProbabilityTheory.Kernel.abs_measureReal_comp_sub_le_of_isLocallyPrivate`: the eventwise bound
   `|(Q ∘ₘ P₁) A - (Q ∘ₘ P₂) A| ≤ (e^ε - 1) (tvDist P₁ P₂ / 2) (Q ∘ₘ P₂) A`.
-* `TauCeti.klDiv_comp_le_of_isLocallyPrivate`: the one-sided contraction.
-* `TauCeti.klDiv_add_klDiv_le_two_mul_of_isLocallyPrivate`: the symmetrized relative entropy is
-  at most `2 (e^ε - 1)² (tvDist P₁ P₂ / 2)²`.
-* `TauCeti.klDiv_add_klDiv_le_of_isLocallyPrivate`: the same with the constant `4` of Duchi,
-  Jordan and Wainwright.
+* `ProbabilityTheory.Kernel.klDiv_comp_le_of_isLocallyPrivate`: the one-sided contraction.
+* `ProbabilityTheory.Kernel.klDiv_add_klDiv_le_two_mul_of_isLocallyPrivate`:
+  the symmetrized relative entropy is at most `2 (e^ε - 1)² (tvDist P₁ P₂ / 2)²`.
+* `ProbabilityTheory.Kernel.klDiv_add_klDiv_le_of_isLocallyPrivate`:
+  the same with the constant `4` of Duchi, Jordan and Wainwright.
 
 ## References
 
@@ -47,9 +48,9 @@ file `CKSD/Learning/Privacy/Basic.lean`.
 
 public section
 
-open MeasureTheory ProbabilityTheory InformationTheory Set
+open MeasureTheory ProbabilityTheory InformationTheory Set TauCeti
 
-namespace TauCeti
+namespace ProbabilityTheory.Kernel
 
 variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y] {ε : ℝ}
 
@@ -78,18 +79,17 @@ theorem abs_measureReal_comp_sub_le_of_isLocallyPrivate (Q : Kernel X Y) [IsMark
   have hreal (P : Measure X) [IsProbabilityMeasure P] : (Q ∘ₘ P).real A = ∫ x, q x ∂P := by
     rw [measureReal_def, Measure.bind_apply hA Q.aemeasurable,
       ← integral_toReal (Q.measurable_coe hA).aemeasurable (ae_of_all _ fun x ↦ by finiteness)]
-    rfl
+    simp only [q, measureReal_def]
   have hint (P : Measure X) [IsProbabilityMeasure P] : Integrable q P :=
-    .of_bound hqm.aestronglyMeasurable 1 (ae_of_all _ fun x ↦ by
-      rw [Real.norm_eq_abs, abs_of_nonneg measureReal_nonneg]
-      exact measureReal_le_one)
+    IsMarkovKernel.integrable P Q hA
   -- centre `q` at the midpoint of `[m, e^ε m]` and apply the total variation bound
   set c : ℝ := (Real.exp ε - 1) * m / 2
+  have hbd (x : X) : |q x - (m + c)| ≤ c :=
+    abs_le.2 ⟨by linarith [hmq x], by simp only [c]; linarith [hqm' x]⟩
   have hψ := norm_integral_sub_integral_le_mul_tvDist (μ := P₁) (ν := P₂)
     (f := fun x ↦ q x - (m + c)) (C := c) (hqm.sub_const _).aestronglyMeasurable
     (hqm.sub_const _).aestronglyMeasurable
-    (ae_of_all _ fun x ↦ abs_le.2 ⟨by linarith [hmq x], by simp only [c]; linarith [hqm' x]⟩)
-    (ae_of_all _ fun x ↦ abs_le.2 ⟨by linarith [hmq x], by simp only [c]; linarith [hqm' x]⟩)
+    (ae_of_all _ hbd) (ae_of_all _ hbd)
   have hsub (P : Measure X) [IsProbabilityMeasure P] :
       ∫ x, (q x - (m + c)) ∂P = ∫ x, q x ∂P - (m + c) := by
     rw [integral_sub (hint P) (integrable_const _)]
@@ -113,7 +113,7 @@ theorem klDiv_comp_le_of_isLocallyPrivate (Q : Kernel X Y) [IsMarkovKernel Q]
     klDiv (Q ∘ₘ P₁) (Q ∘ₘ P₂) ≤
       ENNReal.ofReal ((Real.exp ε - 1) ^ 2 * (tvDist P₁ P₂ / 2) ^ 2) := by
   rw [← mul_pow]
-  exact klDiv_le_ofReal_sq_of_abs_measureReal_sub_le _ _ fun A hA ↦
+  exact Measure.klDiv_le_ofReal_sq_of_abs_measureReal_sub_le _ _ fun A hA ↦
     abs_measureReal_comp_sub_le_of_isLocallyPrivate Q hQ P₁ P₂ hA
 
 /-- **Contraction under local privacy**, with the constant `2`: for an `ε`-locally private Markov
@@ -143,4 +143,4 @@ theorem klDiv_add_klDiv_le_of_isLocallyPrivate (Q : Kernel X Y) [IsMarkovKernel 
   (klDiv_add_klDiv_le_two_mul_of_isLocallyPrivate Q hQ P₁ P₂).trans <|
     ENNReal.ofReal_le_ofReal (by gcongr; norm_num)
 
-end TauCeti
+end ProbabilityTheory.Kernel
