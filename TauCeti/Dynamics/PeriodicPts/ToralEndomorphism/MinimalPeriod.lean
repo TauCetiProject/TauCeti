@@ -13,8 +13,9 @@ import TauCeti.Dynamics.PeriodicPts.MinimalPeriodCard
 # Points of minimal period `m` of a toral endomorphism
 
 Let `A` be a square integer matrix and `f_A = TauCeti.toralEndomorphism A` the endomorphism of the
-torus `UnitAddTorus ι` it induces. For every `k`, `f_A^k` has `|det (1 - A ^ k)|` fixed points,
-counted by `Nat.card` (`TauCeti.natCard_fixedPoints_iterate_toralEndomorphism`). If
+torus `UnitAddTorus ι` it induces. For every `k`, the `Nat.card` of the set of fixed points of
+`f_A^k` is `|det (1 - A ^ k)|` (`TauCeti.natCard_fixedPoints_iterate_toralEndomorphism`); both
+are `0` when there are infinitely many fixed points. If
 `det (1 - A ^ m) ≠ 0`, then `f_A^m` has finitely many fixed points, and for `m ≠ 0` Möbius
 inversion on the divisors of `m` (`Function.natCard_setOfPred_minimalPeriod_eq_sum_moebius`)
 counts the points of minimal period `m`:
