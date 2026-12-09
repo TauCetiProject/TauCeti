@@ -369,6 +369,79 @@ private theorem mem_initialOverlapPartners_of_recut
     GridRectanglePentagonDecomposition.pentagon, GridPentagonBetween.ofRightEq_left] using
     x.toPerm.injective hleft
 
+/-- A counted pentagon--rectangle domain whose rectangle starts on the replaced line, where the
+pentagon ends, with no other common side and with the turn row outside the rectangle's rows, is a
+partner of a common-initial-side source. -/
+private theorem mem_initialOverlapPartners_of_left_eq_right
+    {E : GridPentagonRectangleDecomposition C.column C.turnRow x z}
+    (hE : E ∈ G.pentagonRectangleDecompositions C x z)
+    (hfirst : E.toRectangleDecomposition.first.IsEmpty)
+    (hsecond : E.toRectangleDecomposition.second.IsEmpty)
+    (hcommon : E.rectangle.left = E.pentagon.right)
+    (hother : E.rectangle.right ≠ E.pentagon.left)
+    (hturn : C.turnRow ∉ Grid.cIco E.rectangle.bottom E.rectangle.top) :
+    E ∈ G.initialOverlapPartners C x z := by
+  have hone : E.toRectangleDecomposition.HasOneCommonSide :=
+    E.toRectangleDecomposition.hasOneCommonSide_of_right_eq_left
+      (by simpa only [GridPentagonRectangleDecomposition.toRectangleDecomposition_first_right,
+        GridPentagonRectangleDecomposition.toRectangleDecomposition_second_left] using
+        hcommon.symm)
+      (by simpa only [GridPentagonRectangleDecomposition.toRectangleDecomposition_first_left,
+        GridPentagonRectangleDecomposition.toRectangleDecomposition_second_right] using
+        hother.symm)
+  obtain ⟨hfl, hsl, hright, hsb, hst, hrow, hs⟩ :=
+    E.recut_geometry_of_left_eq_right hcommon hone hfirst hsecond hturn
+  refine G.mem_initialOverlapPartners_of_recut C hE hone hfirst hsecond (hfl.trans hsl.symm)
+    hright (by rwa [hsb, hst]) fun t => ?_
+  -- The rectangle starts on the replaced line, so it misses the column before it; in the
+  -- column after it, its rows and those of the second recut piece up to the turn row make up
+  -- the pentagon's rows up to the turn row.
+  have hbottom : E.rectangle.bottom = E.pentagon.bottom := by
+    rw [GridRectangleBetween.bottom_def, hcommon, E.pentagon.map_right,
+      GridRectangleBetween.bottom_def]
+  have hleftR : E.rectangle.left = finRotate n C.column := hcommon.trans E.pentagon.right_eq
+  have ha : C.column ∉ Grid.cIco E.rectangle.left E.rectangle.right := by
+    rw [hleftR]
+    simp
+  have hb : finRotate n C.column ∈ Grid.cIco E.rectangle.left E.rectangle.right :=
+    hleftR ▸ Grid.left_mem_cIco (hleftR ▸ E.rectangle.left_ne_right)
+  simp only [GridRectangleBetween.mem_toGridRectangle_coveredSquares, ha, hb,
+    ← GridRectangleBetween.bottom_def, ← GridRectangleBetween.top_def, hbottom, hsb,
+    false_and, true_and, ↓reduceIte, zero_add]
+  exact Grid.ite_mem_cIco_eq_add_of_mem_cIoo hrow hs t
+
+/-- A counted pentagon--rectangle domain whose rectangle ends where the pentagon starts, with no
+other common side and with the pentagon's bottom row strictly between the rectangle's bottom row and
+the pentagon's top row, is a partner of a common-initial-side source. -/
+private theorem mem_initialOverlapPartners_of_right_eq_left
+    {E : GridPentagonRectangleDecomposition C.column C.turnRow x z}
+    (hE : E ∈ G.pentagonRectangleDecompositions C x z)
+    (hfirst : E.toRectangleDecomposition.first.IsEmpty)
+    (hsecond : E.toRectangleDecomposition.second.IsEmpty)
+    (hcommon : E.rectangle.right = E.pentagon.left)
+    (hother : E.rectangle.left ≠ E.pentagon.right)
+    (hrow : E.pentagon.bottom ∈ Grid.cIoo E.rectangle.bottom E.pentagon.top) :
+    E ∈ G.initialOverlapPartners C x z := by
+  have hone : E.toRectangleDecomposition.HasOneCommonSide :=
+    E.toRectangleDecomposition.hasOneCommonSide_of_left_eq_right
+      (by simpa only [GridPentagonRectangleDecomposition.toRectangleDecomposition_first_left,
+        GridPentagonRectangleDecomposition.toRectangleDecomposition_second_right] using
+        hcommon.symm)
+      (by simpa only [GridPentagonRectangleDecomposition.toRectangleDecomposition_first_right,
+        GridPentagonRectangleDecomposition.toRectangleDecomposition_second_left] using
+        hother.symm)
+  obtain ⟨hfl, hsl, hright, hsb, hst⟩ :=
+    E.recut_geometry_of_right_eq_left hcommon hone hfirst hsecond hrow
+  refine G.mem_initialOverlapPartners_of_recut C hE hone hfirst hsecond (hfl.trans hsl.symm)
+    hright (by rw [hsb, hst]; exact E.pentagon.turn_mem_cIco_bottom_top) fun t => ?_
+  -- Neither side of the rectangle is the replaced line, so it covers the two columns next to
+  -- that line together or misses them together.
+  have hab : finRotate n C.column ∈ Grid.cIco E.rectangle.left E.rectangle.right ↔
+      C.column ∈ Grid.cIco E.rectangle.left E.rectangle.right :=
+    Grid.mem_cIco_finRotate_iff_of_ne (by rw [← E.pentagon.right_eq]; exact hother)
+      (by rw [hcommon]; exact E.pentagon.left_ne)
+  simp only [GridRectangleBetween.mem_toGridRectangle_coveredSquares, hab, hsb]
+
 /-- The partners of the common-initial-side sources are the counted pentagon--rectangle domains of
 two mixed kinds: those whose rectangle starts on the replaced line, where the pentagon ends, with no
 other common side and with the turn row outside the rectangle's rows; and those whose rectangle
@@ -402,52 +475,7 @@ theorem mem_initialOverlapPartners_iff_sides
         GridPentagonRectangleDecomposition.toRectangleDecomposition_second_toGridRectangle] using
         (((G.swapColumns C.column (finRotate n C.column)).mem_unblockedRectangles _).1 hR).1
     rcases hsides with ⟨hcommon, hother, hturn⟩ | ⟨hcommon, hother, hrow⟩
-    · have hone : E.toRectangleDecomposition.HasOneCommonSide :=
-        E.toRectangleDecomposition.hasOneCommonSide_of_right_eq_left
-          (by simpa only [GridPentagonRectangleDecomposition.toRectangleDecomposition_first_right,
-            GridPentagonRectangleDecomposition.toRectangleDecomposition_second_left] using
-            hcommon.symm)
-          (by simpa only [GridPentagonRectangleDecomposition.toRectangleDecomposition_first_left,
-            GridPentagonRectangleDecomposition.toRectangleDecomposition_second_right] using
-            hother.symm)
-      obtain ⟨hfl, hsl, hright, hsb, hst, hrow, hs⟩ :=
-        E.recut_geometry_of_left_eq_right hcommon hone hfirst hsecond hturn
-      refine G.mem_initialOverlapPartners_of_recut C hE hone hfirst hsecond (hfl.trans hsl.symm)
-        hright (by rwa [hsb, hst]) fun t => ?_
-      -- The rectangle starts on the replaced line, so it misses the column before it; in the
-      -- column after it, its rows and those of the second recut piece up to the turn row make up
-      -- the pentagon's rows up to the turn row.
-      have hbottom : E.rectangle.bottom = E.pentagon.bottom := by
-        rw [GridRectangleBetween.bottom_def, hcommon, E.pentagon.map_right,
-          GridRectangleBetween.bottom_def]
-      have hleftR : E.rectangle.left = finRotate n C.column := hcommon.trans E.pentagon.right_eq
-      have ha : C.column ∉ Grid.cIco E.rectangle.left E.rectangle.right := by
-        rw [hleftR]
-        simp
-      have hb : finRotate n C.column ∈ Grid.cIco E.rectangle.left E.rectangle.right :=
-        hleftR ▸ Grid.left_mem_cIco (hleftR ▸ E.rectangle.left_ne_right)
-      simp only [GridRectangleBetween.mem_toGridRectangle_coveredSquares, ha, hb,
-        ← GridRectangleBetween.bottom_def, ← GridRectangleBetween.top_def, hbottom, hsb,
-        false_and, true_and, ↓reduceIte, zero_add]
-      exact Grid.ite_mem_cIco_eq_add_of_mem_cIoo hrow hs t
-    · have hone : E.toRectangleDecomposition.HasOneCommonSide :=
-        E.toRectangleDecomposition.hasOneCommonSide_of_left_eq_right
-          (by simpa only [GridPentagonRectangleDecomposition.toRectangleDecomposition_first_left,
-            GridPentagonRectangleDecomposition.toRectangleDecomposition_second_right] using
-            hcommon.symm)
-          (by simpa only [GridPentagonRectangleDecomposition.toRectangleDecomposition_first_right,
-            GridPentagonRectangleDecomposition.toRectangleDecomposition_second_left] using
-            hother.symm)
-      obtain ⟨hfl, hsl, hright, hsb, hst⟩ :=
-        E.recut_geometry_of_right_eq_left hcommon hone hfirst hsecond hrow
-      refine G.mem_initialOverlapPartners_of_recut C hE hone hfirst hsecond (hfl.trans hsl.symm)
-        hright (by rw [hsb, hst]; exact E.pentagon.turn_mem_cIco_bottom_top) fun t => ?_
-      -- Neither side of the rectangle is the replaced line, so it covers the two columns next to
-      -- that line together or misses them together.
-      have hab : finRotate n C.column ∈ Grid.cIco E.rectangle.left E.rectangle.right ↔
-          C.column ∈ Grid.cIco E.rectangle.left E.rectangle.right :=
-        Grid.mem_cIco_finRotate_iff_of_ne (by rw [← E.pentagon.right_eq]; exact hother)
-          (by rw [hcommon]; exact E.pentagon.left_ne)
-      simp only [GridRectangleBetween.mem_toGridRectangle_coveredSquares, hab, hsb]
+    · exact G.mem_initialOverlapPartners_of_left_eq_right C hE hfirst hsecond hcommon hother hturn
+    · exact G.mem_initialOverlapPartners_of_right_eq_left C hE hfirst hsecond hcommon hother hrow
 
 end TauCeti.GridDiagram
