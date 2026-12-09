@@ -81,7 +81,7 @@ variable [DecidableEq n]
 
 /-- For star projections `P` and `Q`, `tr(Q A (1 - Q) B) - tr(P A (1 - P) B)` has norm at most
 `2 ‖Q - P‖ (‖A‖ ‖⁅Q, B⁆‖ + ‖⁅P, A⁆‖ ‖B‖)`, all matrix norms being Frobenius norms. -/
-theorem norm_trace_crossing_sub_le (P Q A B : Matrix n n 𝕜)
+theorem norm_trace_mul_mul_one_sub_mul_sub_le (P Q A B : Matrix n n 𝕜)
     (hP : IsStarProjection P) (hQ : IsStarProjection Q) :
     ‖(Q * A * (1 - Q) * B).trace - (P * A * (1 - P) * B).trace‖ ≤
       2 * ‖Q - P‖ * (‖A‖ * ‖⁅Q, B⁆‖ + ‖⁅P, A⁆‖ * ‖B‖) := by
@@ -120,17 +120,18 @@ theorem norm_trace_crossing_sub_le (P Q A B : Matrix n n 𝕜)
 /-- If both matrices have Frobenius norm at most `δ` and their commutators with `P`
 have norm at most `ζ`, the change of a crossing trace is at most
 `4δ‖Q - P‖(ζ + δ‖Q - P‖)`. -/
-theorem norm_trace_crossing_sub_le_of_le (P Q A B : Matrix n n 𝕜)
+theorem norm_trace_mul_mul_one_sub_mul_sub_le_of_le (P Q A B : Matrix n n 𝕜)
     (hP : IsStarProjection P) (hQ : IsStarProjection Q) {δ ζ : ℝ}
     (hA : ‖A‖ ≤ δ) (hB : ‖B‖ ≤ δ) (hPA : ‖⁅P, A⁆‖ ≤ ζ) (hPB : ‖⁅P, B⁆‖ ≤ ζ) :
     ‖(Q * A * (1 - Q) * B).trace - (P * A * (1 - P) * B).trace‖ ≤
       4 * δ * ‖Q - P‖ * (ζ + δ * ‖Q - P‖) := by
+  have hsub : ⁅Q, B⁆ - ⁅P, B⁆ = ⁅Q - P, B⁆ := by simp only [Ring.lie_def]; noncomm_ring
   have hcomm : ‖⁅Q, B⁆‖ ≤ ζ + 2 * ‖Q - P‖ * δ :=
     (norm_le_norm_add_norm_sub' _ ⁅P, B⁆).trans <| add_le_add hPB <|
-      (frobenius_norm_lie_sub_lie_le P Q B).trans (by gcongr)
+      hsub ▸ (frobenius_norm_lie_le (Q - P) B).trans (by gcongr)
   have hδ : 0 ≤ δ := (norm_nonneg A).trans hA
   have hζ : 0 ≤ ζ := (norm_nonneg _).trans hPA
-  refine (norm_trace_crossing_sub_le P Q A B hP hQ).trans ?_
+  refine (norm_trace_mul_mul_one_sub_mul_sub_le P Q A B hP hQ).trans ?_
   calc
     _ ≤ 2 * ‖Q - P‖ * (δ * (ζ + 2 * ‖Q - P‖ * δ) + ζ * δ) := by gcongr
     _ = _ := by ring

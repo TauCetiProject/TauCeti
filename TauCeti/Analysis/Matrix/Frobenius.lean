@@ -80,7 +80,7 @@ and the inner product together.
 * `Matrix.frobenius_norm_mul_one_sub_le_norm_lie` and `Matrix.frobenius_norm_mul_one_sub_sub_le` —
   the crossing block `P * A * (1 - P)` of a star projection is bounded by `‖⁅P, A⁆‖`, and moves by
   at most `2 ‖Q - P‖ ‖A‖` when `P` moves to `Q`.
-* `Matrix.frobenius_norm_lie_sub_lie_le` — `‖⁅Q, B⁆ - ⁅P, B⁆‖ ≤ 2 ‖Q - P‖ ‖B‖`.
+* `Matrix.frobenius_norm_lie_le` — `‖⁅A, B⁆‖ ≤ 2 ‖A‖ ‖B‖`.
   (Adapted from [Tau Ceti PR #50374](https://github.com/TauCetiProject/TauCeti/pull/50374) by
   @sqrt-of-2, at commit `3b96e8da672318d62adcdf5fcd27ec0d5d784083`.)
 * `Matrix.norm_trace_mul_le_frobenius_norm_mul` — `‖tr (A * B)‖ ≤ ‖A‖ * ‖B‖` for the Frobenius
@@ -798,18 +798,13 @@ theorem frobenius_norm_mul_one_sub_sub_le [DecidableEq n] (P Q A : Matrix n n �
       · exact hP.frobenius_norm_mul_le_left A
     _ = _ := by rw [norm_sub_rev P Q]; ring
 
-/-- Moving the left argument of a commutator from `P` to `Q` changes it by at most
-`2 ‖Q - P‖ ‖B‖` in the Frobenius norm. -/
-theorem frobenius_norm_lie_sub_lie_le {K : Type*} [NonUnitalSeminormedRing K]
-    (P Q B : Matrix n n K) :
-    ‖⁅Q, B⁆ - ⁅P, B⁆‖ ≤ 2 * ‖Q - P‖ * ‖B‖ := by
-  have heq : ⁅Q, B⁆ - ⁅P, B⁆ = (Q - P) * B - B * (Q - P) := by
-    simp only [Ring.lie_def]
-    noncomm_ring
-  rw [heq]
+/-- The commutator `⁅A, B⁆` has Frobenius norm at most `2 ‖A‖ ‖B‖`. -/
+theorem frobenius_norm_lie_le {K : Type*} [NonUnitalSeminormedRing K] (A B : Matrix n n K) :
+    ‖⁅A, B⁆‖ ≤ 2 * ‖A‖ * ‖B‖ := by
+  rw [Ring.lie_def]
   calc
-    _ ≤ ‖(Q - P) * B‖ + ‖B * (Q - P)‖ := norm_sub_le _ _
-    _ ≤ ‖Q - P‖ * ‖B‖ + ‖B‖ * ‖Q - P‖ :=
+    _ ≤ ‖A * B‖ + ‖B * A‖ := norm_sub_le _ _
+    _ ≤ ‖A‖ * ‖B‖ + ‖B‖ * ‖A‖ :=
       add_le_add (frobenius_norm_mul_le _ _) (frobenius_norm_mul_le _ _)
     _ = _ := by ring
 
