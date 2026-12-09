@@ -129,7 +129,7 @@ theorem wfs_empty : wfs (∅ : Set E) = ⊤ :=
 /-- **The reach bounds the weak feature size**: the reach of a set is at most its weak feature
 size, since a critical point of the distance function has two distinct nearest points. -/
 theorem reach_le_wfs (K : Set E) : reach K ≤ wfs K :=
-  le_wfs_iff.2 fun _ hx ↦ reach_le_ofReal_infDist_of_nontrivial hx.nontrivial
+  le_wfs_iff.2 fun _ hx ↦ hx.nontrivial.reach_le_ofReal_infDist
 
 end Seminormed
 

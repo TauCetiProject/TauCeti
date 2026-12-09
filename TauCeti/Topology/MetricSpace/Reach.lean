@@ -29,7 +29,7 @@ Surveys and Monographs 209, 2015, Chapter 4, p. 72).
 * `IsCompact.nearestPoints_nonempty`: a nonempty compact set has a nearest point to every point.
 * `TauCeti.existsUnique_mem_nearestPoints_of_lt_reach`: a point at distance less than the reach
   has exactly one nearest point.
-* `TauCeti.reach_le_ofReal_infDist_of_nontrivial`: a point with two distinct nearest points lies
+* `Set.Nontrivial.reach_le_ofReal_infDist`: a point with two distinct nearest points lies
   at distance at least the reach.
 * `TauCeti.reach_empty`, `TauCeti.reach_singleton`: the reach of the empty set of a nonempty space
   is `0`, and the reach of a singleton is `⊤`.
@@ -137,7 +137,7 @@ theorem existsUnique_mem_nearestPoints_of_lt_reach (h : ENNReal.ofReal (infDist 
   exact hr x ((ENNReal.ofReal_lt_coe_iff infDist_nonneg).1 hxr)
 
 /-- A point with two distinct nearest points in `K` lies at distance at least the reach of `K`. -/
-theorem reach_le_ofReal_infDist_of_nontrivial (h : (nearestPoints K x).Nontrivial) :
+theorem _root_.Set.Nontrivial.reach_le_ofReal_infDist (h : (nearestPoints K x).Nontrivial) :
     reach K ≤ ENNReal.ofReal (infDist x K) := by
   refine le_of_not_gt fun hlt ↦ ?_
   obtain ⟨y, hy, z, hz, hyz⟩ := h
