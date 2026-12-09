@@ -277,6 +277,33 @@ def gaussian (x : ι → ℂ) : ℂ := cexp (-(∑ i, (‖x i‖ : ℂ) ^ 2) / 2
 omit [DecidableEq ι] in
 theorem gaussian_apply (x : ι → ℂ) : gaussian ι x = cexp (-(∑ i, (‖x i‖ : ℂ) ^ 2) / 2) := (rfl)
 
+omit [DecidableEq ι] in
+/-- The modulus of the Gaussian: `|e(x)| = exp (-|x|² / 2)`. -/
+theorem norm_gaussian (x : ι → ℂ) : ‖gaussian ι x‖ = Real.exp (-(∑ i, ‖x i‖ ^ 2) / 2) := by
+  rw [gaussian_apply, Complex.norm_exp]
+  congr 1
+  simp [← ofReal_pow, -ofReal_sum]
+
+omit [DecidableEq ι] in
+/-- The Gaussian `e(x) = exp (-|x|² / 2)` is inverted by `exp (|x|² / 2)`. -/
+theorem cexp_mul_gaussian (x : ι → ℂ) :
+    cexp ((∑ i, (‖x i‖ : ℂ) ^ 2) / 2) * gaussian ι x = 1 := by
+  rw [gaussian_apply, ← Complex.exp_add, neg_div, add_neg_cancel, Complex.exp_zero]
+
+omit [DecidableEq ι] in
+/-- The Gaussian `e(x) = exp (-|x|² / 2)` does not vanish. -/
+@[simp]
+theorem gaussian_ne_zero (x : ι → ℂ) : gaussian ι x ≠ 0 :=
+  right_ne_zero_of_mul_eq_one (cexp_mul_gaussian x)
+
+omit [DecidableEq ι] in
+/-- `conj (e(x)) e(x) = exp (-|x|²)` for the Gaussian `e`. -/
+theorem conj_gaussian_mul_gaussian (x : ι → ℂ) :
+    conj (gaussian ι x) * gaussian ι x = (Real.exp (-∑ i, ‖x i‖ ^ 2) : ℂ) := by
+  rw [Complex.conj_mul', norm_gaussian, ← ofReal_pow, ← Real.exp_natCast_mul]
+  congr 2
+  ring
+
 variable (ι) in
 /-- The measure `π^{-|ι|} dx` on `ι → ℂ`, for Lebesgue measure `dx`. -/
 def measure : Measure (ι → ℂ) := ENNReal.ofReal ((1 / Real.pi) ^ Fintype.card ι) • volume
@@ -389,6 +416,19 @@ theorem heisenbergDatum_mul_gaussian (x y : ι → ℂ) :
   refine sum_eq_zero fun i _ ↦ ?_
   simp only [holomorphicCoord, Pi.sub_apply, ofReal_norm_sq, map_sub]
   rcases Int.units_eq_one_or (ε i) with h | h <;> simp [h] <;> ring
+
+omit [DecidableEq ι] in
+/-- The phase `S(v, y) = ∑ i, conj (ζ(v) i) * ζ(y) i` is bounded by `|ι| ‖v‖ ‖y‖`, for the sup
+norms. -/
+theorem norm_phase_le (v y : ι → ℂ) :
+    ‖∑ i, conj (holomorphicCoord ε v i) * holomorphicCoord ε y i‖ ≤
+      Fintype.card ι * ‖v‖ * ‖y‖ :=
+  calc ‖∑ i, conj (holomorphicCoord ε v i) * holomorphicCoord ε y i‖
+      ≤ ∑ _i : ι, ‖v‖ * ‖y‖ := (norm_sum_le _ _).trans (sum_le_sum fun i _ ↦ by
+        rw [norm_mul, RCLike.norm_conj, norm_holomorphicCoord_apply, norm_holomorphicCoord_apply]
+        exact mul_le_mul (norm_le_pi_norm v i) (norm_le_pi_norm y i) (norm_nonneg _)
+          (norm_nonneg _))
+    _ = Fintype.card ι * ‖v‖ * ‖y‖ := by simp [mul_assoc]
 
 omit [DecidableEq ι] in
 private theorem gaussian_eq_exp_sum (x : ι → ℂ) :
