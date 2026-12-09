@@ -25,8 +25,9 @@ the Cauchy–Schwarz inequality. When `ν` has a finite second moment and `s |m|
 
 It also treats `z - y ∫ t / (1 + t m) dν`, the right side of Silverstein's equation
 `-m⁻¹ = z - y ∫ t / (1 + t m) dν` for the companion transform of a population covariance spectrum.
-Its imaginary part is `Im z + y Im m ∫ |t / (1 + t m)|² dν` for a finite measure, and for `y ≥ 0`
-it does not vanish when `z` lies in the upper half-plane and `m` in its closure.
+Its imaginary part is `Im z + y Im m ∫ |t / (1 + t m)|² dν` for a finite measure. For any measure,
+`y ≥ 0` and `m` in the closed upper half-plane, this imaginary part is at least `Im z`, so
+`z - y ∫ t / (1 + t m) dν` does not vanish when `z` lies in the upper half-plane.
 
 ## Main results
 
@@ -40,8 +41,10 @@ it does not vanish when `z` lies in the upper half-plane and `m` in its closure.
 * `TauCeti.norm_integral_ofReal_div_one_add_ofReal_mul_mul_sq_le`: the Cauchy–Schwarz bound.
 * `TauCeti.im_mul_integral_sq_norm_ofReal_div_one_add_ofReal_mul_le`: the second-moment bound.
 * `TauCeti.im_sub_mul_integral_ofReal_div_one_add_ofReal_mul`,
+  `TauCeti.im_le_im_sub_mul_integral_ofReal_div_one_add_ofReal_mul`,
   `TauCeti.sub_mul_integral_ofReal_div_one_add_ofReal_mul_ne_zero`: the imaginary part of
-  `z - y ∫ t / (1 + t m) dν`, and its nonvanishing in the upper half-plane.
+  `z - y ∫ t / (1 + t m) dν`, its lower bound `Im z`, and its nonvanishing in the upper
+  half-plane.
 -/
 
 public section
@@ -158,14 +161,19 @@ theorem im_sub_mul_integral_ofReal_div_one_add_ofReal_mul [IsFiniteMeasure ν] (
   rw [sub_im, im_ofReal_mul, im_integral_ofReal_div_one_add_ofReal_mul]
   ring
 
+/-- For `y ≥ 0` and `m` in the closed upper half-plane, the imaginary part of
+`z - y ∫ t / (1 + t m) dν` is at least `Im z`. -/
+theorem im_le_im_sub_mul_integral_ofReal_div_one_add_ofReal_mul {y : ℝ} (hy : 0 ≤ y)
+    (hm : 0 ≤ m.im) : z.im ≤ (z - y * ∫ t, (t : ℂ) / (1 + t * m) ∂ν).im := by
+  rw [sub_im, im_ofReal_mul, le_sub_self_iff]
+  exact mul_nonpos_of_nonneg_of_nonpos hy (im_integral_ofReal_div_one_add_ofReal_mul_nonpos hm)
+
 /-- For `y ≥ 0`, `z` in the upper half-plane and `m` in the closed upper half-plane,
 `z - y ∫ t / (1 + t m) dν ≠ 0`, since its imaginary part is at least `Im z`. -/
 theorem sub_mul_integral_ofReal_div_one_add_ofReal_mul_ne_zero {y : ℝ} (hy : 0 ≤ y)
     (hz : 0 < z.im) (hm : 0 ≤ m.im) :
-    z - y * ∫ t, (t : ℂ) / (1 + t * m) ∂ν ≠ 0 := by
-  intro h
-  have := congrArg im h
-  rw [sub_im, im_ofReal_mul, zero_im] at this
-  nlinarith [im_integral_ofReal_div_one_add_ofReal_mul_nonpos (ν := ν) hm]
+    z - y * ∫ t, (t : ℂ) / (1 + t * m) ∂ν ≠ 0 := fun h ↦
+  (hz.trans_le (im_le_im_sub_mul_integral_ofReal_div_one_add_ofReal_mul (ν := ν) hy hm)).ne'
+    (by rw [h, zero_im])
 
 end TauCeti

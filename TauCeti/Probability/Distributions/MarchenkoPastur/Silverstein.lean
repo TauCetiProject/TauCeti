@@ -107,6 +107,19 @@ namespace IsSilversteinSolution
 theorem ne_zero (h : IsSilversteinSolution ν y z m) : m ≠ 0 :=
   fun h' ↦ by simpa [h'] using h.im_pos
 
+/-- For `Im z > 0`, every solution of Silverstein's equation satisfies `|m| ≤ (Im z)⁻¹`. -/
+theorem norm_le_inv_im (h : IsSilversteinSolution ν y z m) (hz : 0 < z.im) : ‖m‖ ≤ z.im⁻¹ := by
+  -- By the equation, `-m⁻¹ = z - y ∫ t / (1 + t m) dν` has imaginary part at least `Im z`.
+  have hw : z - y * ∫ t, (t : ℂ) / (1 + t * m) ∂ν = -m⁻¹ := by
+    linear_combination h.eq_neg_inv_add_mul_integral
+  have him := im_le_im_sub_mul_integral_ofReal_div_one_add_ofReal_mul (ν := ν) (z := z)
+    y.coe_nonneg h.im_pos.le
+  rw [hw, neg_im] at him
+  have hle : z.im ≤ ‖m‖⁻¹ := by
+    rw [← norm_inv]
+    exact him.trans ((neg_le_abs _).trans (abs_im_le_norm _))
+  exact (le_inv_comm₀ hz (norm_pos_iff.2 h.ne_zero)).1 hle
+
 variable [IsFiniteMeasure ν]
 
 /-- The imaginary part of Silverstein's equation: `Im z = Im m (|m|⁻² - y ∫ |t / (1 + t m)|² dν)`.
@@ -129,20 +142,6 @@ theorem mul_sq_norm_mul_integral_lt_one (h : IsSilversteinSolution ν y z m) (hz
   calc _ = ‖m‖ ^ 2 * ((y : ℝ) * ∫ t, ‖(t : ℂ) / (1 + t * m)‖ ^ 2 ∂ν) := by ring
     _ < ‖m‖ ^ 2 * (‖m‖ ^ 2)⁻¹ := by gcongr
     _ = 1 := mul_inv_cancel₀ hm.ne'
-
-/-- For `Im z > 0`, every solution of Silverstein's equation satisfies `|m| ≤ (Im z)⁻¹`. -/
-theorem norm_le_inv_im (h : IsSilversteinSolution ν y z m) (hz : 0 < z.im) : ‖m‖ ≤ z.im⁻¹ := by
-  -- By the equation, `-m⁻¹ = z - y ∫ t / (1 + t m) dν` has imaginary part at least `Im z`.
-  have hw : z - y * ∫ t, (t : ℂ) / (1 + t * m) ∂ν = -m⁻¹ := by
-    linear_combination h.eq_neg_inv_add_mul_integral
-  have him : z.im ≤ -(m⁻¹).im := by
-    have h' := im_sub_mul_integral_ofReal_div_one_add_ofReal_mul (ν := ν) z y m
-    rw [hw, neg_im] at h'
-    linarith [mul_im_mul_integral_nonneg (ν := ν) (y := y) h.im_pos.le]
-  have hle : z.im ≤ ‖m‖⁻¹ := by
-    rw [← norm_inv]
-    exact him.trans ((neg_le_abs _).trans (abs_im_le_norm _))
-  exact (le_inv_comm₀ hz (norm_pos_iff.2 h.ne_zero)).1 hle
 
 /-- *Uniqueness of the solution of Silverstein's equation*: for a finite measure `ν`, `y ≥ 0` and
 `z` in the upper half-plane, the equation `z = -m⁻¹ + y ∫ t / (1 + t m) dν(t)` has at most one
@@ -209,6 +208,35 @@ theorem isSilversteinSolution_iff_silversteinMap_eq (hm : 0 < m.im) :
     rw [inv_neg] at hw
     linear_combination hw
 
+/-- For `Im z > 0`, `silversteinMap` sends the closed upper half-plane into the region
+`Im z |m|² ≤ Im m` of the upper half-plane. -/
+theorem im_pos_and_im_mul_sq_norm_le_im_silversteinMap (hz : 0 < z.im) (hm : 0 ≤ m.im) :
+    0 < (silversteinMap ν y z m).im ∧
+      z.im * ‖silversteinMap ν y z m‖ ^ 2 ≤ (silversteinMap ν y z m).im := by
+  -- `silversteinMap ν y z m = -w⁻¹`, where `Im w ≥ Im z > 0`.
+  have hle := im_le_im_sub_mul_integral_ofReal_div_one_add_ofReal_mul (ν := ν) (z := z)
+    y.coe_nonneg hm
+  have hne := sub_mul_integral_ofReal_div_one_add_ofReal_mul_ne_zero (ν := ν) y.coe_nonneg hz hm
+  rw [silversteinMap_def]
+  generalize z - y * ∫ t, (t : ℂ) / (1 + t * m) ∂ν = w at hle hne ⊢
+  have hw : 0 < normSq w := normSq_pos.2 hne
+  have him : (-w⁻¹).im = w.im / normSq w := by simp [neg_div]
+  have hn : ‖-w⁻¹‖ ^ 2 = (normSq w)⁻¹ := by simp [Complex.sq_norm]
+  rw [him, hn, ← div_eq_mul_inv]
+  exact ⟨div_pos (hz.trans_le hle) hw, div_le_div_of_nonneg_right hle hw.le⟩
+
+/-- The iterates of `silversteinMap` from a point of the region `Im z |m|² ≤ Im m` of the upper
+half-plane stay in that region. -/
+private lemma iterate_silversteinMap_mem (hz : 0 < z.im) {m₀ : ℂ} (hm₀ : 0 < m₀.im)
+    (hP₀ : z.im * ‖m₀‖ ^ 2 ≤ m₀.im) (n : ℕ) :
+    0 < ((silversteinMap ν y z)^[n] m₀).im ∧
+      z.im * ‖(silversteinMap ν y z)^[n] m₀‖ ^ 2 ≤ ((silversteinMap ν y z)^[n] m₀).im := by
+  induction n with
+  | zero => exact ⟨hm₀, hP₀⟩
+  | succ n ih =>
+    rw [Function.iterate_succ_apply']
+    exact im_pos_and_im_mul_sq_norm_le_im_silversteinMap hz ih.1.le
+
 section Existence
 
 variable [IsFiniteMeasure ν]
@@ -221,19 +249,6 @@ theorem im_silversteinMap :
   rw [silversteinMap_def, ← im_sub_mul_integral_ofReal_div_one_add_ofReal_mul]
   simp [inv_im, Complex.sq_norm]
   ring
-
-/-- For `Im z > 0`, `silversteinMap` sends the upper half-plane into the region
-`Im z |m|² ≤ Im m` of the upper half-plane. -/
-theorem im_pos_and_im_mul_sq_norm_le_im_silversteinMap (hz : 0 < z.im) (hm : 0 < m.im) :
-    0 < (silversteinMap ν y z m).im ∧
-      z.im * ‖silversteinMap ν y z m‖ ^ 2 ≤ (silversteinMap ν y z m).im := by
-  have hJ := mul_im_mul_integral_nonneg (ν := ν) (y := y) hm.le
-  have hne : silversteinMap ν y z m ≠ 0 := by
-    rw [silversteinMap_def, neg_ne_zero]
-    exact inv_ne_zero (sub_mul_integral_ofReal_div_one_add_ofReal_mul_ne_zero y.coe_nonneg hz hm.le)
-  rw [im_silversteinMap]
-  have : 0 < ‖silversteinMap ν y z m‖ ^ 2 := by positivity
-  constructor <;> nlinarith
 
 /-- The contraction estimate for `silversteinMap`: writing `Φ = silversteinMap ν y z` and
 `Jᵢ = ∫ |t / (1 + t mᵢ)|² dν`,
@@ -267,18 +282,6 @@ private lemma sq_norm_silversteinMap_sub_mul_le (hz : 0 < z.im) (hm₁ : 0 < m�
     positivity
   rw [hn]
   linarith [mul_le_mul_of_nonneg_left hCS h0]
-
-/-- The iterates of `silversteinMap` from a point of the region `Im z |m|² ≤ Im m` of the upper
-half-plane stay in that region. -/
-private lemma iterate_silversteinMap_mem (hz : 0 < z.im) {m₀ : ℂ} (hm₀ : 0 < m₀.im)
-    (hP₀ : z.im * ‖m₀‖ ^ 2 ≤ m₀.im) (n : ℕ) :
-    0 < ((silversteinMap ν y z)^[n] m₀).im ∧
-      z.im * ‖(silversteinMap ν y z)^[n] m₀‖ ^ 2 ≤ ((silversteinMap ν y z)^[n] m₀).im := by
-  induction n with
-  | zero => exact ⟨hm₀, hP₀⟩
-  | succ n ih =>
-    rw [Function.iterate_succ_apply']
-    exact im_pos_and_im_mul_sq_norm_le_im_silversteinMap hz ih.1
 
 /-- In the region `Im z |m|² ≤ Im m`, the factor of `|Φ m|²` in the contraction estimate is at
 most `c Im Φ(m)`, where `c = D / (Im z + D) < 1` and `D = y (Im z)⁻¹ ∫ t² dν`. -/
@@ -374,7 +377,7 @@ private lemma div_sq_le_im_silversteinMap (hν : Integrable (fun t : ℝ ↦ t ^
       (sub_mul_integral_ofReal_div_one_add_ofReal_mul_ne_zero y.coe_nonneg hz hm.le)) hw
   calc z.im / A ^ 2 = z.im * A⁻¹ ^ 2 := by rw [inv_pow, div_eq_mul_inv]
     _ ≤ z.im * ‖silversteinMap ν y z m‖ ^ 2 := by gcongr
-    _ ≤ _ := (im_pos_and_im_mul_sq_norm_le_im_silversteinMap hz hm).2
+    _ ≤ _ := (im_pos_and_im_mul_sq_norm_le_im_silversteinMap hz hm.le).2
 
 /-- The iterates of `silversteinMap` from a point of the region `Im z |m|² ≤ Im m` of the upper
 half-plane converge to a solution of Silverstein's equation: they form a Cauchy sequence by
@@ -442,7 +445,7 @@ solution of Silverstein's equation, when `ν` is a finite measure with finite se
 theorem IsSilversteinSolution.tendsto_iterate_silversteinMap (h : IsSilversteinSolution ν y z m)
     (hν : Integrable (fun t : ℝ ↦ t ^ 2) ν) (hz : 0 < z.im) {m₀ : ℂ} (hm₀ : 0 < m₀.im) :
     Tendsto (fun n ↦ (silversteinMap ν y z)^[n] m₀) atTop (𝓝 m) := by
-  obtain ⟨hpos, hP⟩ := im_pos_and_im_mul_sq_norm_le_im_silversteinMap (ν := ν) (y := y) hz hm₀
+  obtain ⟨hpos, hP⟩ := im_pos_and_im_mul_sq_norm_le_im_silversteinMap (ν := ν) (y := y) hz hm₀.le
   obtain ⟨m', hm', hlim⟩ := exists_tendsto_iterate_silversteinMap hν hz hpos hP
   rw [hm'.unique h hz] at hlim
   refine (tendsto_add_atTop_iff_nat 1).1 ?_
