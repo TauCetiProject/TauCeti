@@ -326,8 +326,8 @@ private theorem exists_coe_eq_compLipschitzL_slabTimeReverse {k : ℕ}
     ∃ V : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT,
       ⇑V = ⇑(HolderSpace.compLipschitzL _ (slabTimeReverse (T : ℝ) (sub_self (T : ℝ)).symm
         (sub_zero (T : ℝ)).symm).isometry.lipschitzWith v) :=
-  hv.elim fun V hV ↦ ⟨ParabolicCkHolderSpace.timeReverseLIE (T : ℝ) (sub_self (T : ℝ)).symm
-    (sub_zero (T : ℝ)).symm V, funext fun p ↦ by simp [hV]⟩
+  hv.elim fun _ hV ↦
+    ⟨_, (ParabolicCkHolderSpace.coe_compLipschitzL_slabTimeReverse_eq_timeReverseLIE hV.symm).symm⟩
 
 /-- **Higher regularity for the parabolic terminal-value problem.** Let `0 < α < 1`, let `aⁱʲ`,
 `bⁱ`, `c` be coefficients in `C_b^{α,α/2}(ℝⁿ × [0, T])` with `a` uniformly elliptic, and let `u`

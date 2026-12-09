@@ -665,13 +665,6 @@ theorem coe_euclideanTerminalDataCLE_symm_eq_parabolicC2HolderSpace (hα₀ : 0 
     ⇑((euclideanTerminalDataCLE hα₀ hα₁ a b c ha).symm (f, g)) =
       ⇑((ParabolicC2HolderSpace.euclideanTerminalDataCLE hα₀ hα₁ hT a' b' c' ha').symm
         (f', g')) := by
-  -- Time reversal `R` on the coefficients and forcing of the two orders.
-  have hrev {v : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT}
-      {v' : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ} (h : ⇑v' = ⇑v) :
-      ⇑(HolderSpace.compLipschitzL _ (slabTimeReverse (T : ℝ) (sub_self (T : ℝ)).symm
-        (sub_zero (T : ℝ)).symm).isometry.lipschitzWith v') =
-        ⇑(timeReverseLIE (T : ℝ) (sub_self (T : ℝ)).symm (sub_zero (T : ℝ)).symm v) :=
-    funext fun p ↦ by simp [h]
   -- Both solutions reverse to solutions of Cauchy problems, which agree at the two orders.
   have h := coe_euclideanInitialDataCLE_symm_eq_parabolicC2HolderSpace hα₀ hα₁
     (fun i j ↦ timeReverseLIE (T : ℝ) (sub_self (T : ℝ)).symm (sub_zero (T : ℝ)).symm (a i j))
@@ -680,7 +673,9 @@ theorem coe_euclideanTerminalDataCLE_symm_eq_parabolicC2HolderSpace (hα₀ : 0 
     (ellipticity_timeReverseLIE ha)
     (ha'.imp fun _ h ↦
       ⟨h.1, ParabolicC2HolderSpace.mul_norm_sq_le_toQuadraticForm'_compLipschitzL _ h.2⟩)
-    (fun i j ↦ hrev (haa' i j)) (fun i ↦ hrev (hbb' i)) (hrev hcc')
+    (fun i j ↦ coe_compLipschitzL_slabTimeReverse_eq_timeReverseLIE (haa' i j))
+    (fun i ↦ coe_compLipschitzL_slabTimeReverse_eq_timeReverseLIE (hbb' i))
+    (coe_compLipschitzL_slabTimeReverse_eq_timeReverseLIE hcc')
     (f := -timeReverseLIE (T : ℝ) (sub_self (T : ℝ)).symm (sub_zero (T : ℝ)).symm f)
     (f' := -HolderSpace.compLipschitzL _ (slabTimeReverse (T : ℝ) (sub_self (T : ℝ)).symm
       (sub_zero (T : ℝ)).symm).isometry.lipschitzWith f')
