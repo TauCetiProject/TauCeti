@@ -345,6 +345,13 @@ noncomputable def siegelDegeneratePrincipalSeries (v : F →*₀ ℝ≥0) (χ : 
 
 variable {F}
 
+/-- Two vectors of `I(χ, s)` are equal if they are equal as functions on `GU(W)`. -/
+@[ext]
+theorem siegelDegeneratePrincipalSeries_ext {v : F →*₀ ℝ≥0} {χ : Eˣ →* ℂˣ} {s : ℂ}
+    {f f' : H.siegelDegeneratePrincipalSeries F v χ s} (h : ∀ g, f.val.val g = f'.val.val g) :
+    f = f' :=
+  Subtype.ext (Subtype.ext (funext h))
+
 /-- A coinduced function lies in `I(χ, s)` exactly when its stabilizer under right translation is
 open. -/
 @[simp]
