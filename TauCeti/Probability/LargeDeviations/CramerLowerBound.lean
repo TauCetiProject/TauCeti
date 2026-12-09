@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.LargeDeviations.LegendreRate
-import Mathlib.Analysis.Asymptotics.ExpGrowth
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 import Mathlib.Probability.Moments.MGFAnalytic
 import Mathlib.Probability.Moments.Tilted
@@ -310,19 +309,19 @@ private lemma iInf_logMGF_le_liminf_ballRate (ρ : Measure ℝ) [IsFiniteMeasure
         simp [finiteMean_eq_inv_smul_sum, hy0, hδ]
       simpa only [piLaw, Measure.pi_pi, Finset.prod_const, Finset.card_univ,
         Fintype.card_fin] using measure_mono (μ := piLaw ρ n) hsub
-    -- Insert the zeroth term to compare with the canonical growth rate of a power sequence.
-    let v : ℕ → ℝ≥0∞ := fun n ↦ match n with
-      | 0 => 0
-      | n + 1 => piLaw ρ n {y | |finiteMean ℝ y| < δ}
-    have hbound : ∀ᶠ n : ℕ in atTop, (1 : ℝ≥0∞) * ρ {0} ^ n ≤ v n := by
-      rw [← map_add_atTop_eq_nat 1, Filter.eventually_map]
-      exact Eventually.of_forall fun n ↦ by simpa only [one_mul] using hball n
-    have hgrowth := ExpGrowth.expGrowthInf_of_eventually_ge one_ne_zero hbound
-    rw [ExpGrowth.expGrowthInf_pow, ExpGrowth.expGrowthInf, ← liminf_nat_add _ 1] at hgrowth
     refine (iInf_logMGF_le_log_measure_singleton_zero ρ h).trans ?_
+    by_cases hzero : ρ {0} = 0
+    · simp [hzero]
+    have hpos : 0 < ρ.real {0} := ENNReal.toReal_pos hzero (by finiteness)
+    have hbound : ∀ᶠ n : ℕ in atTop,
+        ENNReal.ofReal (1 * Real.exp ((n + 1 : ℝ) * Real.log (ρ.real {0}))) ≤
+          piLaw ρ n {y | |finiteMean ℝ y| < δ} := by
+      refine Eventually.of_forall fun n ↦ ?_
+      simpa only [one_mul, ← Nat.cast_add_one, Real.exp_natCast_mul, Real.exp_log hpos,
+        ENNReal.ofReal_pow hpos.le, ofReal_measureReal (μ := ρ) (s := {0})] using hball n
+    have hgrowth := ENNReal.coe_le_liminf_inv_succ_mul_log (by norm_num : (0 : ℝ) < 1) hbound
     unfold ballRate
-    simpa only [v, EReal.div_eq_inv_mul, Nat.cast_add, Nat.cast_one,
-      ← EReal.coe_one, ← EReal.coe_natCast, ← EReal.coe_add, ← EReal.coe_inv] using hgrowth
+    rwa [← ENNReal.log_ofReal_of_pos hpos, ofReal_measureReal (μ := ρ) (s := {0})] at hgrowth
   obtain ⟨hneg, hpos⟩ := not_or.mp h
   obtain ⟨a, b, ha, hP, hN⟩ := exists_measure_Icc_ne_zero_and_measure_Icc_neg_ne_zero ρ hpos hneg
   exact iInf_logMGF_le_of_cgf_restrict_le ρ ha hP hN fun M _ hM η hη ↦
