@@ -55,6 +55,28 @@ any cap class `r₀` of the neck loop, plus the class `r₀ -ᵥ [u_plane]` in w
 of the members of the capping families relative to caps of their orbits, split along the neck into
 the classes of the pair of pants and of the plane in which the product and the unit are counted.
 
+**Continuous families.** The class does not change along a continuous family of maps `u μ`,
+`μ ∈ [0, 1]`, continuous jointly in `μ` and the point, whose loops along the remaining input and
+the output converge to fixed loops locally uniformly in `μ`, as along a path in a moduli space of
+the capping family, whose members are counted by their class: gluing a cap class along the seamed
+cylinders of `u 0` and `u 1` gives the same cap class
+(`TauCeti.Floer.SphericalCapClass.glue_plumbedPlaneHomLeft_eq_of_continuous`,
+`TauCeti.Floer.SphericalCapClass.glue_plumbedPlaneHomRight_eq_of_continuous`). The neck loops, the
+caps of the inserted planes and the receiving halves all move with `μ`. The inserted halves form a
+continuous family of planes (`TauCeti.Floer.continuous_plumbedInsertedMap_family`) whose end loops
+converge to the moving neck loops locally uniformly in `μ`
+(`TauCeti.Floer.tendsto_endLoopMap_negative_plumbedInsertedMap_family`), so their caps are the
+classes of a continuous family of paths of loops
+(`TauCeti.Floer.PSSPlane.continuous_endLoopHomotopy_family`,
+`TauCeti.Floer.RawCap.exists_continuous_transportAlong_fromPath_mk`). Lifted along the input ends
+of the receiving halves, whose asymptotic loops at the capped input are the neck loops
+(`TauCeti.Floer.continuous_pairOfPantsInputHomotopy_family`), and glued with the lifted caps of the
+remaining input, they are transported along the core and output ends of the receiving halves to the
+fixed output loop, and transport along such a continuous family is constant
+(`TauCeti.Floer.RawCap.transportAlong_fromPath_mk_eq_of_continuous`). This is the counterpart for
+the capping families of the constancy of the class of a pair of pants,
+`TauCeti.Floer.SphericalCapClass.pantsGlue_pairOfPantsHom_eq_of_continuous`.
+
 ## Main definitions
 
 * `TauCeti.Floer.plumbedPlaneCap`: the raw cap of the neck loop swept by the inserted half, read
@@ -73,6 +95,10 @@ the classes of the pair of pants and of the plane in which the product and the u
 * `TauCeti.Floer.SphericalCapClass.cylinderClass_glue_plumbedPlaneHomLeft`,
   `TauCeti.Floer.SphericalCapClass.cylinderClass_glue_plumbedPlaneHomRight`: the class of the map
   is the class of the receiving half plus the class of the plane.
+* `TauCeti.Floer.SphericalCapClass.glue_plumbedPlaneHomLeft_eq_of_continuous`,
+  `TauCeti.Floer.SphericalCapClass.glue_plumbedPlaneHomRight_eq_of_continuous`: gluing caps along
+  the seamed cylinder, and so the class of the map, is constant along a continuous family of maps
+  with fixed asymptotic loops.
 
 ## References
 
@@ -125,24 +151,24 @@ theorem continuousOn_plumbedSphere (q : Puncture) (L : ℝ)
       Complex.equivRealProdCLM.symm z ≠ 1) ∧ Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1} :=
   hu.mono fun _ hz ↦ Puncture.ne_endCenter hz.1 r
 
-/-- **The inserted half of a map of the capped cylinder is a continuous map of the plane.** If `u`
-is continuous on the cylinder `ℂ ∖ {c_r}`, for the input `r` other than the capped input `q`, then
-the inserted half of `u`, `u ∘ ψ` with the outside of the middle circle of the neck pulled onto
-that circle, is continuous on all of `ℂ`, the pole included. -/
-theorem continuous_plumbedInsertedMap (hq : q ≠ inf) (hr : r ≠ inf) (hrq : r ≠ q) (hL : 0 < L)
-    (hu : ContinuousOn u {z | Complex.equivRealProdCLM.symm z ≠ r.endCenter}) :
-    Continuous (plumbedInsertedMap q L u) := by
+/-- The real chart of the clamped plumbing map of the inserted half is continuous. -/
+private theorem continuous_realChart_radialClamp_plumbingMap (q : Puncture) (L : ℝ) :
+    Continuous (realChart (radialClamp q.endCenter (q.endRadius (L / 2))
+      (q.endRadius (L / 2 + 1)) ∘ q.plumbingMap L)) := by
   have hab := (q.endRadius_lt_endRadius_iff (x := L / 2 + 1) (y := L / 2)).2 (by linarith)
   have hclamp := continuous_radialClamp q.endCenter (q.endRadius_pos (L / 2 + 1)) hab
   have hψ : Continuous (q.plumbingMap L) :=
     ((q.contDiff_plumbingMap L (n := 0)).restrict_scalars ℝ).continuous
   -- the real chart of the clamped plumbing map is a composition of continuous maps
-  have hchart : Continuous (realChart (radialClamp q.endCenter (q.endRadius (L / 2))
-      (q.endRadius (L / 2 + 1)) ∘ q.plumbingMap L)) :=
-    (Complex.equivRealProdCLM.continuous.comp ((hclamp.comp hψ).comp
-      Complex.equivRealProdCLM.symm.continuous)).congr fun z ↦ (realChart_apply _ z).symm
-  refine (hu.comp_continuous hchart fun z ↦ ?_).congr
-    fun z ↦ (plumbedInsertedMap_apply q L u z).symm
+  exact (Complex.equivRealProdCLM.continuous.comp ((hclamp.comp hψ).comp
+    Complex.equivRealProdCLM.symm.continuous)).congr fun z ↦ (realChart_apply _ z).symm
+
+/-- The clamped plumbing map of the inserted half lands in the cylinder `ℂ ∖ {c_r}`. -/
+private theorem realChart_radialClamp_plumbingMap_mem (hq : q ≠ inf) (hr : r ≠ inf) (hrq : r ≠ q)
+    (hL : 0 < L) (z : ℝ × ℝ) :
+    realChart (radialClamp q.endCenter (q.endRadius (L / 2)) (q.endRadius (L / 2 + 1)) ∘
+      q.plumbingMap L) z ∈ {z | Complex.equivRealProdCLM.symm z ≠ r.endCenter} := by
+  have hab := (q.endRadius_lt_endRadius_iff (x := L / 2 + 1) (y := L / 2)).2 (by linarith)
   -- the clamp lands within the radius `1/2` of the middle circle about `c_q`, away from `c_r`
   rw [Set.mem_ofPred_eq, equivRealProdCLM_symm_realChart, Function.comp_apply]
   intro he
@@ -152,6 +178,17 @@ theorem continuous_plumbedInsertedMap (hq : q ≠ inf) (hr : r ≠ inf) (hrq : r
   have h₃ := norm_endCenter_sub_endCenter hr hq hrq.symm
   rw [he] at h₁
   linarith
+
+/-- **The inserted half of a map of the capped cylinder is a continuous map of the plane.** If `u`
+is continuous on the cylinder `ℂ ∖ {c_r}`, for the input `r` other than the capped input `q`, then
+the inserted half of `u`, `u ∘ ψ` with the outside of the middle circle of the neck pulled onto
+that circle, is continuous on all of `ℂ`, the pole included. -/
+theorem continuous_plumbedInsertedMap (hq : q ≠ inf) (hr : r ≠ inf) (hrq : r ≠ q) (hL : 0 < L)
+    (hu : ContinuousOn u {z | Complex.equivRealProdCLM.symm z ≠ r.endCenter}) :
+    Continuous (plumbedInsertedMap q L u) :=
+  (hu.comp_continuous (continuous_realChart_radialClamp_plumbingMap q L)
+    (realChart_radialClamp_plumbingMap_mem hq hr hrq hL)).congr
+      fun z ↦ (plumbedInsertedMap_apply q L u z).symm
 
 /-- **The end loops of the inserted half converge to the neck loop.** Read as a map of the negative
 plane, the inserted half of a map `u` of the plumbed sphere has end loops which are, beyond the
@@ -188,6 +225,91 @@ theorem plumbedPlaneCap_def (hq : q ≠ inf) (hr : r ≠ inf) (hrq : r ≠ q) (h
   (rfl)
 
 end Plane
+
+/-! ### Continuous families of inserted planes -/
+
+section PlaneFamily
+
+variable {X : Type*} [TopologicalSpace X] {q r : Puncture} {L : ℝ} {Λ : Type*}
+  [TopologicalSpace Λ] {u : Λ → ℝ × ℝ → X}
+
+/-- A continuous family of maps of the cylinder `ℂ ∖ {c_r}` obtained by capping the end `q` is a
+continuous family of maps of the plumbed four-punctured sphere `ℂ ∖ {0, 1, ψ(1)}`: the family
+version of `TauCeti.Floer.continuousOn_plumbedSphere`. -/
+theorem continuousOn_plumbedSphere_family (q : Puncture) (L : ℝ)
+    (hU : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2)
+      (univ ×ˢ {z | Complex.equivRealProdCLM.symm z ≠ r.endCenter})) :
+    ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2) (univ ×ˢ {z : ℝ × ℝ |
+      (Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1) ∧
+        Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1}) :=
+  hU.mono (prod_mono subset_rfl fun _ hz ↦ Puncture.ne_endCenter hz.1 r)
+
+/-- **The inserted halves of a continuous family of maps** of the capped cylinder `ℂ ∖ {c_r}` are
+continuous jointly in the member and the point of the plane. -/
+theorem continuous_plumbedInsertedMap_family (hq : q ≠ inf) (hr : r ≠ inf) (hrq : r ≠ q)
+    (hL : 0 < L) (hU : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2)
+      (univ ×ˢ {z | Complex.equivRealProdCLM.symm z ≠ r.endCenter})) :
+    Continuous fun z : Λ × ℝ × ℝ ↦ plumbedInsertedMap q L (u z.1) z.2 :=
+  (hU.comp_continuous (continuous_fst.prodMk
+    ((continuous_realChart_radialClamp_plumbingMap q L).comp continuous_snd))
+    fun z ↦ ⟨mem_univ _, realChart_radialClamp_plumbingMap_mem hq hr hrq hL z.2⟩).congr
+      fun z ↦ (plumbedInsertedMap_apply q L (u z.1) z.2).symm
+
+/-- **The end loops of the inserted halves of a continuous family converge to the neck loops**,
+locally uniformly in the member. Read as maps of the negative plane, the inserted halves of maps
+`u μ` of the plumbed sphere have end loops which are, beyond the middle circle of the neck, the
+neck loops `t ↦ u μ (φ_q(L/2, t))`. -/
+theorem tendsto_endLoopMap_negative_plumbedInsertedMap_family
+    (hU : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2) (univ ×ˢ {z : ℝ × ℝ |
+      (Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1) ∧
+        Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1}))
+    (hu : ∀ μ, ContinuousOn (u μ) {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
+      Complex.equivRealProdCLM.symm z ≠ 1) ∧ Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1})
+    (hq : q ≠ inf) (hL : 0 < L) (μ : Λ) (t : I) :
+    Tendsto (fun z : Λ × ℝ × ℝ ↦ PSSPlane.negative.endLoopMap (plumbedInsertedMap q L (u z.1)) z.2)
+      (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (plumbedNeckLoop (hu μ) hq hL t)) := by
+  rw [plumbedNeckLoop_apply]
+  refine (((continuous_apply_endChart_half_family hU hq hL).tendsto (μ, (t : ℝ))).comp
+    (tendsto_fst.prodMk_nhds (tendsto_snd.comp tendsto_snd))).congr' ?_
+  filter_upwards [((eventually_ge_atTop (L / 2 + Real.log 2 / (2 * π))).prod_inl
+    (𝓝 (t : ℝ))).prod_inr (𝓝 μ)] with z hz
+  rw [Function.comp_apply, PSSPlane.endLoopMap_negative_eq_comp_endChart_inf]
+  exact (plumbedInsertedMap_endChart_of_le (u := u z.1) (by linarith) z.2.2).symm
+
+/-- **The caps of the inserted planes of a continuous family of maps** of the capped cylinder
+`ℂ ∖ {c_r}` are the classes of a continuous family of paths of loops: of paths `e μ` from the neck
+loop of `u μ` to the constant loop, continuous jointly in the member and their two variables. The
+neck loops move with the member, and so do the caps. -/
+theorem exists_continuous_plumbedPlaneCap_family (hq : q ≠ inf) (hr : r ≠ inf) (hrq : r ≠ q)
+    (hL : 0 < L) (hU : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2)
+      (univ ×ˢ {z | Complex.equivRealProdCLM.symm z ≠ r.endCenter}))
+    (hu : ∀ μ, ContinuousOn (u μ) {z | Complex.equivRealProdCLM.symm z ≠ r.endCenter}) :
+    ∃ e : ∀ μ, Path (plumbedNeckLoop (continuousOn_plumbedSphere q L (hu μ)) hq hL)
+        (Path.refl (u μ (endChart q (L / 2, 0)))),
+      (Continuous fun x : Λ × I × I ↦ e x.1 x.2.1 x.2.2) ∧
+      ∀ μ, plumbedPlaneCap (hu μ) hq hr hrq hL =
+        FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (e μ)) := by
+  have hS := continuousOn_plumbedSphere_family q L hU
+  have hSμ (μ : Λ) := continuousOn_plumbedSphere q L (hu μ)
+  have hI := continuous_plumbedInsertedMap_family hq hr hrq hL hU
+  -- Each cap is the trivial cap at the image of the pole transported along the end loops.
+  obtain ⟨e, he, hE⟩ := RawCap.exists_continuous_transportAlong_fromPath_mk
+    (fun μ ↦ Path.refl (Path.refl (plumbedInsertedMap q L (u μ) 0)))
+    ((hI.comp (continuous_fst.prodMk (continuous_const : Continuous fun _ ↦ (0 : ℝ × ℝ)))).congr
+      fun _ ↦ by simp)
+    (fun μ ↦ PSSPlane.negative.endLoopHomotopy (continuous_plumbedInsertedMap hq hr hrq hL (hu μ))
+      (tendsto_endLoopMap_negative_plumbedInsertedMap (hSμ μ) hq hL))
+    (PSSPlane.negative.continuous_endLoopHomotopy_family
+      (u := fun μ ↦ plumbedInsertedMap q L (u μ)) hI
+      (fun μ ↦ continuous_plumbedInsertedMap hq hr hrq hL (hu μ))
+      (γ := fun μ ↦ plumbedNeckLoop (hSμ μ) hq hL) (continuous_plumbedNeckLoop_family hS hSμ hq hL)
+      (fun μ ↦ tendsto_endLoopMap_negative_plumbedInsertedMap (hSμ μ) hq hL)
+      (tendsto_endLoopMap_negative_plumbedInsertedMap_family hS hSμ hq hL))
+  refine ⟨e, he.comp (f := fun x : Λ × I × I ↦ ((x.1, x.2.1), x.2.2)) (by fun_prop), fun μ ↦ ?_⟩
+  rw [plumbedPlaneCap_def, PSSPlane.rawCap_def]
+  exact hE μ
+
+end PlaneFamily
 
 /-! ### The seamed cylinders -/
 
@@ -397,6 +519,221 @@ theorem cylinderClass_glue_plumbedPlaneHomRight [PathConnectedSpace X] [Nonempty
     neg_vsub_eq_vsub_rev]
 
 end Right
+
+/-! ### The class along a continuous family of maps -/
+
+section Family
+
+variable {X : Type} [TopologicalSpace X] {L : ℝ} (hL : 4 < L)
+  {ω : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+    (TopCat.of X) →+ ℝ}
+  {c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+    (TopCat.of X) →+ ℤ}
+  {y₁ y : X} {γ₁ : Path y₁ y₁} {γ : Path y y}
+
+/-- Gluing a cap class along the seamed cylinder of a map capped by a plane at the input `0`,
+written out: the cap of the plane and the cap class of the remaining input are lifted along the
+input ends of the receiving half, glued side by side, and lifted along its core and output end. -/
+private theorem glue_plumbedPlaneHomLeft_eq_transportAlong {u : ℝ × ℝ → X}
+    (hu : ContinuousOn u {z | Complex.equivRealProdCLM.symm z ≠ one.endCenter})
+    (hγ₁ : ∀ t : I, Tendsto (u ∘ endChart one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
+    (hγ : ∀ t : I, Tendsto (u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (q₁ : SphericalCapClass ω c γ₁) :
+    glue (plumbedPlaneHomLeft hL hu hγ₁ hγ)
+        (transport (plumbedReceivingSeam
+          (continuousOn_plumbedSphere zero L hu) (by decide) hL
+          (by decide) (by decide) hγ₁ hγ) q₁) =
+      transportAlong (pairOfPantsOutputHomotopy
+          (continuousOn_plumbedReceivingMap (continuousOn_plumbedSphere zero L hu) (by decide)
+            (by linarith)) fun t ↦ tendsto_plumbedReceivingMap_endChart_inf (hγ t))
+        (pantsGlue (Groupoid.inv (Path.collaredTransHom _ _))
+          (transportAlong (pairOfPantsInputHomotopy
+              (continuousOn_plumbedReceivingMap (continuousOn_plumbedSphere zero L hu) (by decide)
+                (by linarith)) (q := zero) (by decide)
+              (tendsto_plumbedReceivingMap_endChart_self (continuousOn_plumbedSphere zero L hu)
+                (by decide) (by linarith)))
+            (mk ω c (plumbedPlaneCap (q := zero) hu (by decide) (by decide) (by decide)
+              (by linarith))))
+          (transportAlong (pairOfPantsInputHomotopy
+              (continuousOn_plumbedReceivingMap (continuousOn_plumbedSphere zero L hu) (by decide)
+                (by linarith)) (q := one) (by decide)
+              fun t ↦ tendsto_plumbedReceivingMap_endChart_of_ne (by decide) (by linarith)
+                (by decide) (by decide) (hγ₁ t)) q₁)) := by
+  rw [glue_plumbedPlaneHomLeft, plumbedReceivingHomLeft_def]
+  exact pantsGlue_pairOfPantsHom _ _ _ _ _ _
+
+/-- **The class of a map capped by a plane at the input `0` is constant along a continuous family
+of maps** with fixed asymptotic loops. Let `u μ`, for `μ ∈ [0, 1]`, be maps of the cylinder
+`ℂ ∖ {1}`, obtained by plumbing the negative plane into the input `0` of the pair of pants,
+continuous jointly in `μ` and the point, whose loops along the input `1` and the output converge to
+`γ₁` and `γ`, jointly with the angular coordinate and locally uniformly in `μ`, as along a path in
+a moduli space of the capping family. Then gluing a cap class of `γ₁` along the seamed cylinders of
+`u 0` and of `u 1` gives the same cap class of `γ`, so `u 0` and `u 1` have the same class relative
+to any cap classes of `γ₁` and `γ`. The neck loop, the cap of the inserted plane and the input loop
+of the receiving half all move with `μ`; only the glued cap class is constant. -/
+theorem glue_plumbedPlaneHomLeft_eq_of_continuous {u : I → ℝ × ℝ → X}
+    (hU : ContinuousOn (fun z : I × ℝ × ℝ ↦ u z.1 z.2)
+      (univ ×ˢ {z | Complex.equivRealProdCLM.symm z ≠ one.endCenter}))
+    (Hγ₁ : ∀ μ (t : I), Tendsto (fun z : I × ℝ × ℝ ↦ u z.1 (endChart one z.2))
+      (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ₁ t)))
+    (Hγ : ∀ μ (t : I), Tendsto (fun z : I × ℝ × ℝ ↦ u z.1 (endChart inf z.2))
+      (𝓝 μ ×ˢ (atBot ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ t)))
+    (hu₀ : ContinuousOn (u 0) {z | Complex.equivRealProdCLM.symm z ≠ one.endCenter})
+    (h₀γ₁ : ∀ t : I, Tendsto (u 0 ∘ endChart one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
+    (h₀γ : ∀ t : I, Tendsto (u 0 ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (hu₁ : ContinuousOn (u 1) {z | Complex.equivRealProdCLM.symm z ≠ one.endCenter})
+    (h₁γ₁ : ∀ t : I, Tendsto (u 1 ∘ endChart one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
+    (h₁γ : ∀ t : I, Tendsto (u 1 ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (q₁ : SphericalCapClass ω c γ₁) :
+    glue (plumbedPlaneHomLeft hL hu₀ h₀γ₁ h₀γ)
+        (transport (plumbedReceivingSeam
+          (continuousOn_plumbedSphere zero L hu₀) (by decide) hL
+          (by decide) (by decide) h₀γ₁ h₀γ) q₁) =
+      glue (plumbedPlaneHomLeft hL hu₁ h₁γ₁ h₁γ)
+        (transport (plumbedReceivingSeam
+          (continuousOn_plumbedSphere zero L hu₁) (by decide) hL
+          (by decide) (by decide) h₁γ₁ h₁γ) q₁) := by
+  have hL₀ : (0 : ℝ) < L := by linarith
+  have hq : zero ≠ inf := by decide
+  have hr : one ≠ inf := by decide
+  have hrq : one ≠ zero := by decide
+  have hL₂ : (2 : ℝ) < L := by linarith
+  -- Every member is continuous on the cylinder and converges along its two ends.
+  have hu (μ : I) : ContinuousOn (u μ) {z | Complex.equivRealProdCLM.symm z ≠ one.endCenter} :=
+    hU.uncurry_left μ (mem_univ _)
+  have hγ₁ (μ : I) (t : I) :
+      Tendsto (u μ ∘ endChart one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)) :=
+    (Hγ₁ μ t).comp (tendsto_const_nhds.prodMk tendsto_id)
+  have hγ (μ : I) (t : I) : Tendsto (u μ ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)) :=
+    (Hγ μ t).comp (tendsto_const_nhds.prodMk tendsto_id)
+  -- The family on the plumbed sphere, and the family of its receiving halves.
+  have hS := continuousOn_plumbedSphere_family zero L hU
+  have hR := continuousOn_plumbedReceivingMap_family hS (q := zero) hq hL₂
+  have hRμ (μ : I) := continuousOn_plumbedReceivingMap
+    (continuousOn_plumbedSphere zero L (hu μ)) hq hL₂
+  have hSμ (μ : I) := continuousOn_plumbedSphere zero L (hu μ)
+  rw [glue_plumbedPlaneHomLeft_eq_transportAlong, glue_plumbedPlaneHomLeft_eq_transportAlong]
+  induction q₁ using induction_on with | h D₁ =>
+  simp only [transportAlong_mk, pantsGlue_mk]
+  congr 1
+  induction D₁ using Path.Homotopic.Quotient.ind with | mk d₁ =>
+  -- The caps of the inserted planes are the classes of a continuous family of paths of loops.
+  obtain ⟨eP, heP, hEP⟩ := exists_continuous_plumbedPlaneCap_family hq hr hrq hL₀ hU hu
+  rw [hEP 0, hEP 1]
+  -- Glued with the cap of the remaining input along the receiving halves, they give one cap.
+  exact RawCap.transportAlong_pantsGlue_eq_of_continuous
+    (u := fun μ ↦ plumbedReceivingMap zero L (u μ)) hR hRμ
+    (continuous_plumbedNeckLoop_family hS hSμ hq hL₀) (γ₁.continuous.comp continuous_snd)
+    (fun μ ↦ tendsto_plumbedReceivingMap_endChart_self (hSμ μ) hq hL₀)
+    (tendsto_plumbedReceivingMap_endChart_self_family hS hSμ hq hL₀)
+    (fun μ t ↦ tendsto_plumbedReceivingMap_endChart_of_ne hq hL₂ hr hrq (hγ₁ μ t))
+    (fun μ t ↦ tendsto_plumbedReceivingMap_endChart_of_ne_family hq hL₂ hr hrq (Hγ₁ μ t))
+    (fun μ t ↦ tendsto_plumbedReceivingMap_endChart_inf (hγ μ t))
+    (fun μ t ↦ tendsto_plumbedReceivingMap_endChart_inf_family (Hγ μ t))
+    eP heP (fun _ ↦ d₁) ((Path.continuous_uncurry_iff.2 d₁.continuous).comp continuous_snd)
+
+/-- Gluing a cap class along the seamed cylinder of a map capped by a plane at the input `1`,
+written out: the cap of the plane and the cap class of the remaining input are lifted along the
+input ends of the receiving half, glued side by side, and lifted along its core and output end. -/
+private theorem glue_plumbedPlaneHomRight_eq_transportAlong {u : ℝ × ℝ → X}
+    (hu : ContinuousOn u {z | Complex.equivRealProdCLM.symm z ≠ zero.endCenter})
+    (hγ₁ : ∀ t : I, Tendsto (u ∘ endChart zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
+    (hγ : ∀ t : I, Tendsto (u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (q₁ : SphericalCapClass ω c γ₁) :
+    glue (plumbedPlaneHomRight hL hu hγ₁ hγ)
+        (transport (plumbedReceivingSeam
+          (continuousOn_plumbedSphere one L hu) (by decide) hL
+          (by decide) (by decide) hγ₁ hγ) q₁) =
+      transportAlong (pairOfPantsOutputHomotopy
+          (continuousOn_plumbedReceivingMap (continuousOn_plumbedSphere one L hu) (by decide)
+            (by linarith)) fun t ↦ tendsto_plumbedReceivingMap_endChart_inf (hγ t))
+        (pantsGlue (Groupoid.inv (Path.collaredTransHom _ _))
+          (transportAlong (pairOfPantsInputHomotopy
+              (continuousOn_plumbedReceivingMap (continuousOn_plumbedSphere one L hu) (by decide)
+                (by linarith)) (q := zero) (by decide)
+              fun t ↦ tendsto_plumbedReceivingMap_endChart_of_ne (by decide) (by linarith)
+                (by decide) (by decide) (hγ₁ t)) q₁)
+          (transportAlong (pairOfPantsInputHomotopy
+              (continuousOn_plumbedReceivingMap (continuousOn_plumbedSphere one L hu) (by decide)
+                (by linarith)) (q := one) (by decide)
+              (tendsto_plumbedReceivingMap_endChart_self (continuousOn_plumbedSphere one L hu)
+                (by decide) (by linarith)))
+            (mk ω c (plumbedPlaneCap (q := one) hu (by decide) (by decide) (by decide)
+              (by linarith))))) := by
+  rw [glue_plumbedPlaneHomRight, plumbedReceivingHomRight_def]
+  exact pantsGlue_pairOfPantsHom _ _ _ _ _ _
+
+/-- **The class of a map capped by a plane at the input `1` is constant along a continuous family
+of maps** with fixed asymptotic loops. Let `u μ`, for `μ ∈ [0, 1]`, be maps of the cylinder
+`ℂ ∖ {0}`, obtained by plumbing the negative plane into the input `1` of the pair of pants,
+continuous jointly in `μ` and the point, whose loops along the input `0` and the output converge to
+`γ₁` and `γ`, jointly with the angular coordinate and locally uniformly in `μ`, as along a path in
+a moduli space of the capping family. Then gluing a cap class of `γ₁` along the seamed cylinders of
+`u 0` and of `u 1` gives the same cap class of `γ`, so `u 0` and `u 1` have the same class relative
+to any cap classes of `γ₁` and `γ`. The neck loop, the cap of the inserted plane and the input loop
+of the receiving half all move with `μ`; only the glued cap class is constant. -/
+theorem glue_plumbedPlaneHomRight_eq_of_continuous {u : I → ℝ × ℝ → X}
+    (hU : ContinuousOn (fun z : I × ℝ × ℝ ↦ u z.1 z.2)
+      (univ ×ˢ {z | Complex.equivRealProdCLM.symm z ≠ zero.endCenter}))
+    (Hγ₁ : ∀ μ (t : I), Tendsto (fun z : I × ℝ × ℝ ↦ u z.1 (endChart zero z.2))
+      (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ₁ t)))
+    (Hγ : ∀ μ (t : I), Tendsto (fun z : I × ℝ × ℝ ↦ u z.1 (endChart inf z.2))
+      (𝓝 μ ×ˢ (atBot ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ t)))
+    (hu₀ : ContinuousOn (u 0) {z | Complex.equivRealProdCLM.symm z ≠ zero.endCenter})
+    (h₀γ₁ : ∀ t : I, Tendsto (u 0 ∘ endChart zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
+    (h₀γ : ∀ t : I, Tendsto (u 0 ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (hu₁ : ContinuousOn (u 1) {z | Complex.equivRealProdCLM.symm z ≠ zero.endCenter})
+    (h₁γ₁ : ∀ t : I, Tendsto (u 1 ∘ endChart zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
+    (h₁γ : ∀ t : I, Tendsto (u 1 ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (q₁ : SphericalCapClass ω c γ₁) :
+    glue (plumbedPlaneHomRight hL hu₀ h₀γ₁ h₀γ)
+        (transport (plumbedReceivingSeam
+          (continuousOn_plumbedSphere one L hu₀) (by decide) hL
+          (by decide) (by decide) h₀γ₁ h₀γ) q₁) =
+      glue (plumbedPlaneHomRight hL hu₁ h₁γ₁ h₁γ)
+        (transport (plumbedReceivingSeam
+          (continuousOn_plumbedSphere one L hu₁) (by decide) hL
+          (by decide) (by decide) h₁γ₁ h₁γ) q₁) := by
+  have hL₀ : (0 : ℝ) < L := by linarith
+  have hq : one ≠ inf := by decide
+  have hr : zero ≠ inf := by decide
+  have hrq : zero ≠ one := by decide
+  have hL₂ : (2 : ℝ) < L := by linarith
+  -- Every member is continuous on the cylinder and converges along its two ends.
+  have hu (μ : I) : ContinuousOn (u μ) {z | Complex.equivRealProdCLM.symm z ≠ zero.endCenter} :=
+    hU.uncurry_left μ (mem_univ _)
+  have hγ₁ (μ : I) (t : I) :
+      Tendsto (u μ ∘ endChart zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)) :=
+    (Hγ₁ μ t).comp (tendsto_const_nhds.prodMk tendsto_id)
+  have hγ (μ : I) (t : I) : Tendsto (u μ ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)) :=
+    (Hγ μ t).comp (tendsto_const_nhds.prodMk tendsto_id)
+  -- The family on the plumbed sphere, and the family of its receiving halves.
+  have hS := continuousOn_plumbedSphere_family one L hU
+  have hR := continuousOn_plumbedReceivingMap_family hS (q := one) hq hL₂
+  have hRμ (μ : I) := continuousOn_plumbedReceivingMap
+    (continuousOn_plumbedSphere one L (hu μ)) hq hL₂
+  have hSμ (μ : I) := continuousOn_plumbedSphere one L (hu μ)
+  rw [glue_plumbedPlaneHomRight_eq_transportAlong, glue_plumbedPlaneHomRight_eq_transportAlong]
+  induction q₁ using induction_on with | h D₁ =>
+  simp only [transportAlong_mk, pantsGlue_mk]
+  congr 1
+  induction D₁ using Path.Homotopic.Quotient.ind with | mk d₁ =>
+  -- The caps of the inserted planes are the classes of a continuous family of paths of loops.
+  obtain ⟨eP, heP, hEP⟩ := exists_continuous_plumbedPlaneCap_family hq hr hrq hL₀ hU hu
+  rw [hEP 0, hEP 1]
+  -- Glued with the cap of the remaining input along the receiving halves, they give one cap.
+  exact RawCap.transportAlong_pantsGlue_eq_of_continuous
+    (u := fun μ ↦ plumbedReceivingMap one L (u μ)) hR hRμ
+    (γ₁.continuous.comp continuous_snd) (continuous_plumbedNeckLoop_family hS hSμ hq hL₀)
+    (fun μ t ↦ tendsto_plumbedReceivingMap_endChart_of_ne hq hL₂ hr hrq (hγ₁ μ t))
+    (fun μ t ↦ tendsto_plumbedReceivingMap_endChart_of_ne_family hq hL₂ hr hrq (Hγ₁ μ t))
+    (fun μ ↦ tendsto_plumbedReceivingMap_endChart_self (hSμ μ) hq hL₀)
+    (tendsto_plumbedReceivingMap_endChart_self_family hS hSμ hq hL₀)
+    (fun μ t ↦ tendsto_plumbedReceivingMap_endChart_inf (hγ μ t))
+    (fun μ t ↦ tendsto_plumbedReceivingMap_endChart_inf_family (Hγ μ t))
+    (fun _ ↦ d₁) ((Path.continuous_uncurry_iff.2 d₁.continuous).comp continuous_snd) eP heP
+
+end Family
 
 end SphericalCapClass
 
