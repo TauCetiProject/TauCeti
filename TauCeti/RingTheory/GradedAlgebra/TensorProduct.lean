@@ -276,6 +276,15 @@ noncomputable def gradedTensorGrading (n : ι) : Submodule R (𝒜 ᵍ⊗[R] ℬ
   (((InternalGrading.ofDecomposition 𝒜).tensorProduct
     (InternalGrading.ofDecomposition ℬ)).map (GradedTensorProduct.of R 𝒜 ℬ)).piece n
 
+/-- The total-degree grading is the transport of the internal tensor grading along the
+linear equivalence from the ordinary tensor product to the signed graded tensor product.
+This named equation allows comparison with graded objects across the module boundary. -/
+theorem gradedTensorGrading_def (n : ι) :
+    gradedTensorGrading 𝒜 ℬ n =
+      (((InternalGrading.ofDecomposition 𝒜).tensorProduct
+        (InternalGrading.ofDecomposition ℬ)).map (GradedTensorProduct.of R 𝒜 ℬ)).piece n := by
+  rfl
+
 /-- The homogeneous pieces of the graded tensor product form an internal direct sum. -/
 theorem isInternal_gradedTensorGrading :
     DirectSum.IsInternal (gradedTensorGrading 𝒜 ℬ) :=
