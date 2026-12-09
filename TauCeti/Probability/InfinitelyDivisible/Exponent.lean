@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import TauCeti.Probability.InfinitelyDivisible.LevyTriplet
+public import TauCeti.Data.Real.Truncation
 import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryTaylor
 
 /-!
@@ -17,7 +18,8 @@ Lévy–Khintchine exponent is
 `ψ(t) = i b t - σ² t² / 2 + ∫ (e^{itx} - 1 - i t x 1_{|x| ≤ 1}) dν(x)`,
 and a law `μ` on `ℝ` has triplet `T` when its characteristic function is `exp ∘ ψ`.
 
-The integrand `levyIntegrand t x = e^{itx} - 1 - i t x 1_{|x| ≤ 1}` is at most
+The integrand `levyIntegrand t x = e^{itx} - 1 - i t x 1_{|x| ≤ 1}`, written with the truncation
+`Real.truncOne x = x 1_{|x| ≤ 1}`, is at most
 `(t² / 2 + 2) min 1 x²` in norm: on `|x| ≤ 1` it is the second-order Taylor remainder of
 `e^{itx}`, at most `t² x² / 2`, and on `|x| > 1` it is `e^{itx} - 1`, at most `2`. Hence it is
 integrable against every measure that integrates `min 1 x²`, in particular against the Lévy
@@ -38,8 +40,10 @@ measure of a triplet, and the exponent is continuous by dominated convergence.
 * `TauCeti.LevyTriplet.exponent_zero`, `TauCeti.LevyTriplet.exponent_neg`,
   `TauCeti.LevyTriplet.continuous_exponent`: `ψ(0) = 0`, `ψ(-t) = conj ψ(t)`, and `ψ` is
   continuous.
+* `TauCeti.LevyTriplet.exponent_smul`: the exponent of `c • T` is `c` times the exponent of `T`.
 * `TauCeti.HasLevyTriplet.isProbabilityMeasure`: a measure with a triplet is a probability
   measure.
+* `TauCeti.HasLevyTriplet.measure_eq`: a triplet determines its law.
 
 The integrand bound, the integrability and the properties of the exponent are adapted from the
 `lean-CKMA` project (https://github.com/bjbraams/lean-CKMA), file
@@ -63,18 +67,23 @@ open scoped ENNReal NNReal
 namespace TauCeti
 
 /-- The Lévy–Khintchine integrand `e^{itx} - 1 - i t x 1_{|x| ≤ 1}` at frequency `t` and jump
-size `x`. -/
+size `x`, with the truncation `Real.truncOne x = x 1_{|x| ≤ 1}`. -/
 def levyIntegrand (t x : ℝ) : ℂ :=
-  cexp (t * x * I) - 1 - (if |x| ≤ 1 then (t * x : ℂ) * I else 0)
+  cexp (t * x * I) - 1 - (t : ℂ) * (Real.truncOne x : ℂ) * I
 
 /-- Unfolding `levyIntegrand`. -/
 theorem levyIntegrand_def (t x : ℝ) :
-    levyIntegrand t x = cexp (t * x * I) - 1 - (if |x| ≤ 1 then (t * x : ℂ) * I else 0) :=
+    levyIntegrand t x = cexp (t * x * I) - 1 - (t : ℂ) * (Real.truncOne x : ℂ) * I :=
   (rfl)
 
 /-- The Lévy–Khintchine integrand vanishes at frequency `0`. -/
 @[simp]
 theorem levyIntegrand_zero_left (x : ℝ) : levyIntegrand 0 x = 0 := by
+  simp [levyIntegrand_def]
+
+/-- The Lévy–Khintchine integrand vanishes at jump size `0`. -/
+@[simp]
+theorem levyIntegrand_zero_right (t : ℝ) : levyIntegrand t 0 = 0 := by
   simp [levyIntegrand_def]
 
 /-- Conjugating the Lévy–Khintchine integrand reverses the frequency. -/
@@ -85,20 +94,27 @@ theorem conj_levyIntegrand (t x : ℝ) :
     rw [← exp_conj]
     simp
   rw [levyIntegrand_def, levyIntegrand_def]
-  split_ifs with hx <;> simp [hexp]
+  simp [hexp]
 
 /-- The Lévy–Khintchine integrand is Borel measurable in the jump size. -/
 @[fun_prop]
-theorem measurable_levyIntegrand (t : ℝ) : Measurable (levyIntegrand t) :=
-  ((by fun_prop : Measurable fun x : ℝ ↦ cexp (t * x * I) - 1).sub
-    (Measurable.ite (measurableSet_le (by fun_prop) measurable_const) (by fun_prop)
-      measurable_const))
+theorem measurable_levyIntegrand (t : ℝ) : Measurable (levyIntegrand t) := by
+  rw [funext (levyIntegrand_def t)]
+  fun_prop
 
 /-- The Lévy–Khintchine integrand is continuous in the frequency. -/
 @[fun_prop]
 theorem continuous_levyIntegrand_left (x : ℝ) : Continuous fun t : ℝ ↦ levyIntegrand t x := by
   simp only [levyIntegrand_def]
-  split_ifs <;> fun_prop
+  fun_prop
+
+/-- The Lévy–Khintchine integrand is continuous in the jump size away from `|x| = 1`. -/
+@[fun_prop]
+theorem continuousAt_levyIntegrand_right (t : ℝ) {x : ℝ} (hx : |x| ≠ 1) :
+    ContinuousAt (levyIntegrand t) x := by
+  rw [funext (levyIntegrand_def t)]
+  have := Real.continuousAt_truncOne hx
+  fun_prop
 
 /-- **Quadratic bound for the Lévy–Khintchine integrand**:
 `‖e^{itx} - 1 - i t x 1_{|x| ≤ 1}‖ ≤ (t² / 2 + 2) min 1 x²`. -/
@@ -111,12 +127,13 @@ theorem norm_levyIntegrand_le (t x : ℝ) :
     simp only [Finset.sum_range_succ, Finset.sum_range_zero, pow_zero, pow_one,
       Nat.factorial_zero, Nat.factorial_one, Nat.cast_one, div_one, zero_add, ofReal_mul,
       Nat.factorial_two, Nat.cast_ofNat, sq_abs] at h
-    rw [levyIntegrand_def, ite_eq_left hx, min_eq_right hx2, sub_sub]
+    rw [levyIntegrand_def, Real.truncOne_of_abs_le_one hx, min_eq_right hx2, sub_sub]
     calc _ ≤ (t * x) ^ 2 / 2 := h
       _ ≤ (t ^ 2 / 2 + 2) * x ^ 2 := by nlinarith [sq_nonneg x]
   · have hx2 : 1 ≤ x ^ 2 := by
       rw [← sq_abs]; exact one_le_pow₀ (le_of_lt (lt_of_not_ge hx))
-    rw [levyIntegrand_def, ite_eq_right hx, sub_zero, min_eq_left hx2, mul_one]
+    rw [levyIntegrand_def, Real.truncOne_of_one_lt_abs (lt_of_not_ge hx), ofReal_zero, mul_zero,
+      zero_mul, sub_zero, min_eq_left hx2, mul_one]
     calc _ ≤ ‖cexp (t * x * I)‖ + ‖(1 : ℂ)‖ := norm_sub_le _ _
       _ = 2 := by rw [← ofReal_mul, norm_exp_ofReal_mul_I, norm_one]; norm_num
       _ ≤ t ^ 2 / 2 + 2 := by linarith
@@ -201,6 +218,16 @@ theorem continuous_exponent (T : LevyTriplet) : Continuous T.exponent :=
   (by fun_prop : Continuous fun t : ℝ ↦ T.drift * t * I - (T.gaussVar : ℂ) * t ^ 2 / 2).add
     (continuous_integral_levyIntegrand T.lintegral_min_lt_top)
 
+/-- **The exponent of a scaled triplet.** The Lévy–Khintchine exponent of `c • T` is `c` times
+the exponent of `T`, by linearity of the integral. -/
+@[simp]
+theorem exponent_smul (c : ℝ≥0) (T : LevyTriplet) (u : ℝ) :
+    (c • T).exponent u = c * T.exponent u := by
+  simp only [exponent_def, smul_drift, smul_gaussVar, smul_levyMeasure,
+    integral_smul_nnreal_measure, NNReal.smul_def, Complex.real_smul]
+  push_cast
+  ring
+
 end LevyTriplet
 
 /-- A measure `μ` on `ℝ` has Lévy–Khintchine triplet `T` when its characteristic function is
@@ -225,5 +252,13 @@ theorem HasLevyTriplet.isProbabilityMeasure {μ : Measure ℝ} {T : LevyTriplet}
   have h0 : μ Set.univ = 1 := by
     simpa [measureReal_def, ENNReal.toReal_eq_one_iff] using h.charFun_eq 0
   exact ⟨h0⟩
+
+/-- **Uniqueness.** A Lévy–Khintchine triplet determines its law: two measures with the same
+triplet have the same characteristic function `exp ∘ ψ`, hence are equal. -/
+theorem HasLevyTriplet.measure_eq {μ ν : Measure ℝ} {T : LevyTriplet} (hμ : HasLevyTriplet μ T)
+    (hν : HasLevyTriplet ν T) : μ = ν := by
+  have := hμ.isProbabilityMeasure
+  have := hν.isProbabilityMeasure
+  exact Measure.ext_of_charFun <| funext fun t ↦ by rw [hμ.charFun_eq, hν.charFun_eq]
 
 end TauCeti
