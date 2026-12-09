@@ -203,6 +203,12 @@ theorem ofFinsupp_length (t : σ →₀ ℕ) (h : t.degree = n) :
     (ofFinsupp t h).length = t.support.card := by
   rw [← blocks_length, ofFinsupp_blocks, List.length_map, Finset.length_sort]
 
+/-- The blocks of the composition of an exponent vector `t` are, up to order, the nonzero values of
+`t`. -/
+theorem coe_ofFinsupp_blocks (t : σ →₀ ℕ) (h : t.degree = n) :
+    ((ofFinsupp t h).blocks : Multiset ℕ) = t.support.val.map t := by
+  rw [ofFinsupp_blocks, ← Multiset.map_coe, Finset.sort_eq]
+
 /-- The `i`th block of the composition of an exponent vector `t` is the value of `t` at the `i`th
 letter of its support. -/
 theorem ofFinsupp_blocksFun (t : σ →₀ ℕ) (h : t.degree = n) (i : Fin (ofFinsupp t h).length) :

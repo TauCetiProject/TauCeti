@@ -82,6 +82,7 @@ taking invariants under it.
   representation acts trivially in each of its quotients.
 * `Representation.IntertwiningMap.ker_le_ker_of_injective`: an element acting trivially in a
   representation acts trivially in each of its subrepresentations.
+* `Representation.prod_apply`: the direct sum `ρ.prod σ` acts by `(ρ g).prodMap (σ g)`.
 * `Representation.mul_mul_inv_eq_smul_of_mul_eq_smul_mul`: a relation `ρ g * f = c • (f * ρ g)`
   says that conjugation by `ρ g` scales `f` by `c`.
 * `Representation.isIntertwiningMap_iff_of_closure_eq_top`: equivariance may be tested on a
@@ -409,6 +410,20 @@ theorem mul_mul_inv_eq_smul_of_mul_eq_smul_mul {ρ : Representation K G V} {f : 
   simp [h, mul_assoc, ← map_mul]
 
 end Conjugation
+
+section Prod
+
+variable {k G V W : Type*} [Semiring k] [Monoid G] [AddCommMonoid V] [Module k V]
+  [AddCommMonoid W] [Module k W]
+
+/-- The direct sum `ρ.prod σ` acts by the componentwise product of the two actions. Mathlib
+states only the applied form `Representation.prod_apply_apply`. This is not a simp lemma: it would
+unfold `ρ.prod σ g` before lemmas about the direct sum, such as its character, can apply. -/
+theorem prod_apply (ρ : Representation k G V) (σ : Representation k G W) (g : G) :
+    ρ.prod σ g = (ρ g).prodMap (σ g) :=
+  (rfl)
+
+end Prod
 
 end Representation
 

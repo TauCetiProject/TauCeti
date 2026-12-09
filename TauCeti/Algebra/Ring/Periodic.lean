@@ -25,7 +25,9 @@ A function on a product is periodic under `(0, c)` exactly when it is `c`-period
 coordinate (`Function.periodic_zero_prodMk_iff`); for instance a map on the cylinder `ℝ × ℝ` of
 period one in `t`. Such a function, or a predicate invariant under `b ↦ b + c` in its second
 coordinate, is unchanged by `b ↦ b + n * c` for every `n ∈ ℤ`
-(`Function.apply_add_int_mul_of_periodic`, `Function.iff_add_int_mul_of_periodic`). A function
+(`Function.apply_add_int_mul_of_periodic`, `Function.iff_add_int_mul_of_periodic`), and likewise
+for a function `c`-periodic in its first coordinate
+(`Function.apply_add_int_mul_of_periodic_fst`). A function
 that agrees with `f ∘ φ` along a line `{a} × γ` has every period that `φ` has along that line
 (`Function.periodic_of_forall_comp_eq`). If the end of one periodic slice matches the start of
 another, the opposite endpoints also match (`Function.apply_seam_symm_of_periodic_snd`).
@@ -89,6 +91,13 @@ theorem apply_add_int_mul_of_periodic {γ : Type*} {g : γ × α → β} {c : α
     (hg : ∀ a b, g (a, b + c) = g (a, b)) (n : ℤ) (a : γ) (b : α) :
     g (a, b + n * c) = g (a, b) :=
   (Periodic.int_mul (f := fun b ↦ g (a, b)) (hg a) n) b
+
+/-- A function on a product with period `c` in its first coordinate has period `n * c` there for
+every integer `n`. -/
+theorem apply_add_int_mul_of_periodic_fst {γ : Type*} {g : α × γ → β} {c : α}
+    (hg : ∀ a b, g (a + c, b) = g (a, b)) (n : ℤ) (a : α) (b : γ) :
+    g (a + n * c, b) = g (a, b) :=
+  (Periodic.int_mul (f := fun a ↦ g (a, b)) (fun a ↦ hg a b) n) a
 
 /-- A predicate on a product invariant under `b ↦ b + c` in its second coordinate is invariant
 under `b ↦ b + n * c` for every integer `n`. -/

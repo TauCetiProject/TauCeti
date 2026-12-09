@@ -1,0 +1,122 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RingTheory.Idempotents.Corner.Basic
+public import TauCeti.Algebra.DirectSum.Internal
+public import Mathlib.RingTheory.GradedAlgebra.AlgHom
+
+/-!
+# Grading a corner at a homogeneous idempotent
+
+The corner `eAe` of a degree-zero idempotent in a graded algebra inherits the ambient grading.
+Its homogeneous components are the ambient components of its elements. Centrality is needed
+only to make compression an algebra map; in that case compression is a graded surjection.
+
+This construction lets homogeneous central idempotents split a graded algebra into graded
+blocks, while keeping each block's unit equal to its defining idempotent.
+-/
+
+public section
+
+noncomputable section
+
+namespace IsIdempotentElem
+
+variable {R A ι : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+  {e : A} (he : IsIdempotentElem e)
+
+/-- The degree-`i` piece of the corner is its intersection with the ambient degree-`i` piece. -/
+def grading (𝒜 : ι → Submodule R A) (i : ι) : Submodule R he.Corner where
+  carrier := {x | x.val ∈ 𝒜 i}
+  zero_mem' := (𝒜 i).zero_mem
+  add_mem' := (𝒜 i).add_mem
+  smul_mem' c _ hx := (𝒜 i).smul_mem c hx
+
+@[simp]
+theorem mem_grading_iff (𝒜 : ι → Submodule R A) (i : ι) (x : he.Corner) :
+    x ∈ he.grading 𝒜 i ↔ x.val ∈ 𝒜 i := Iff.rfl
+
+variable [AddMonoid ι] (𝒜 : ι → Submodule R A)
+  (he₀ : e ∈ 𝒜 0)
+
+section GradedMonoid
+
+variable [SetLike.GradedMonoid 𝒜]
+
+include he₀
+
+/-- The induced pieces multiply with addition of degrees, with corner unit in degree zero. -/
+theorem gradedMonoid : SetLike.GradedMonoid (he.grading 𝒜) where
+  one_mem := he₀
+  mul_mem _ _ _ _ hx hy := SetLike.mul_mem_graded (A := 𝒜) hx hy
+
+/-- Compression by a degree-zero idempotent preserves homogeneous pieces. -/
+theorem compress_mem_grading {i : ι} {x : A} (hx : x ∈ 𝒜 i) :
+    he.compress x ∈ he.grading 𝒜 i := by
+  rw [mem_grading_iff, val_compress]
+  simpa using SetLike.mul_mem_graded (SetLike.mul_mem_graded he₀ hx) he₀
+
+end GradedMonoid
+
+variable [DecidableEq ι] [GradedAlgebra 𝒜]
+
+include he₀
+
+/-- Every homogeneous component of a corner element remains in the corner. -/
+theorem decompose_mem_corner (i : ι) (x : he.Corner) :
+    (DirectSum.decompose 𝒜 x.val i : A) ∈ Subsemigroup.corner e := by
+  apply (Subsemigroup.mem_corner_iff he).mpr
+  constructor
+  · simpa only [he.mul_corner_val] using
+      (DirectSum.coe_decompose_mul_of_left_mem_zero 𝒜 he₀ (b := x.val) (j := i)).symm
+  · simpa only [he.corner_val_mul] using
+      (DirectSum.coe_decompose_mul_of_right_mem_zero 𝒜 he₀ (a := x.val) (i := i)).symm
+
+/-- The pieces inherited by a corner at a degree-zero idempotent form an internal direct sum. -/
+theorem isInternal_grading : DirectSum.IsInternal (he.grading 𝒜) :=
+  -- The nonunital subsemiring inclusion has the same underlying subtype as the corner ring.
+  TauCeti.DirectSum.isInternal_comap 𝒜 (he.grading 𝒜)
+    (NonUnitalSubsemiringClass.subtype (NonUnitalSubsemiring.corner e)) Subtype.val_injective
+    (fun _ _ => Iff.rfl) fun i x => ⟨⟨_, he.decompose_mem_corner 𝒜 he₀ i x⟩, rfl⟩
+
+/-- The grading of a corner at a degree-zero idempotent. -/
+@[instance_reducible]
+def gradedAlgebra : GradedAlgebra (he.grading 𝒜) := by
+  letI := he.gradedMonoid 𝒜 he₀
+  exact (he.isInternal_grading 𝒜 he₀).gradedAlgebra
+
+variable [GradedAlgebra (he.grading 𝒜)]
+
+omit he₀ in
+/-- Homogeneous projection in the corner is homogeneous projection in the ambient algebra. -/
+@[simp]
+theorem val_decompose_grading (x : he.Corner) (i : ι) :
+    (DirectSum.decompose (he.grading 𝒜) x i : he.Corner).val =
+      (DirectSum.decompose 𝒜 x.val i : A) :=
+  -- Use the additive inclusion: corner inclusion need not preserve the ambient unit.
+  TauCeti.DirectSum.map_decompose_restrict 𝒜 (he.grading 𝒜)
+    (NonUnitalSubsemiringClass.subtype (NonUnitalSubsemiring.corner e))
+    (fun _ _ hx => hx) i x
+
+/-- Compression to a central degree-zero corner, as a graded algebra map. -/
+def compressGradedAlgHom (hc : IsMulCentral e) : 𝒜 →ₐᵍ[R] he.grading 𝒜 where
+  __ := he.compressAlgHom R hc
+  map_mem {i} {x} hx := by
+    simpa only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, compressAlgHom_apply] using
+      he.compress_mem_grading 𝒜 he₀ hx
+
+@[simp]
+theorem compressGradedAlgHom_toAlgHom (hc : IsMulCentral e) :
+    (he.compressGradedAlgHom 𝒜 he₀ hc).toAlgHom = he.compressAlgHom R hc := (rfl)
+
+/-- Compression is surjective on each homogeneous piece. -/
+theorem surjective_compressGradedAlgHom_on_piece (hc : IsMulCentral e) (i : ι)
+    (x : he.Corner) (hx : x ∈ he.grading 𝒜 i) :
+    ∃ y ∈ 𝒜 i, he.compressGradedAlgHom 𝒜 he₀ hc y = x :=
+  ⟨x.val, hx, he.compressAlgHom_val R hc x⟩
+
+end IsIdempotentElem

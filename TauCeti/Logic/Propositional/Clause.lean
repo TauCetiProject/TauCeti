@@ -51,6 +51,8 @@ data and infinite clause sets cannot be expressed; only its literal type is reus
   exactly when every assignment satisfies it.
 * `TauCeti.Propositional.satisfies_congr`, `TauCeti.Propositional.models_congr`: satisfaction of a
   clause and of a formula depends only on the values of the assignment at their variables.
+* `TauCeti.Propositional.eq_of_mem_vars_of_not_satisfies`: two assignments that falsify a clause
+  agree at its variables.
 * `TauCeti.Propositional.Models.mono`, `TauCeti.Propositional.Satisfiable.mono`,
   `TauCeti.Propositional.Entails.mono_left`: models and satisfiability are antitone and
   entailment is monotone in the clause set.
@@ -282,6 +284,14 @@ theorem satisfies_congr [DecidableEq V] (h : ∀ v ∈ C.vars, τ v = τ' v) :
     Satisfies τ C ↔ Satisfies τ' C :=
   exists_congr fun l ↦ and_congr_right fun hl ↦ by rw [h l.1 (Clause.mem_vars_of_mem hl)]
 
+/-- Two assignments that both falsify a clause agree at each variable of the clause. -/
+theorem eq_of_mem_vars_of_not_satisfies [DecidableEq V] {v : V} (hv : v ∈ C.vars)
+    (h : ¬Satisfies τ C) (h' : ¬Satisfies τ' C) : τ v = τ' v := by
+  obtain ⟨b, hb⟩ := Clause.mem_vars.1 hv
+  have hτ : τ v ≠ b := fun hτ ↦ h (satisfies_of_mem hb hτ)
+  have hτ' : τ' v ≠ b := fun hτ' ↦ h' (satisfies_of_mem hb hτ')
+  exact (Bool.eq_not_of_ne hτ).trans (Bool.eq_not_of_ne hτ').symm
+
 /-- Changing an assignment at a variable that does not occur in a clause does not change whether
 the clause is satisfied. -/
 theorem satisfies_update_iff_of_notMem_vars [DecidableEq V] {v : V} {b : Bool}
@@ -328,6 +338,21 @@ theorem models_sups_iff [DecidableEq V] (τ : V → Bool) (F G : Set (Clause V))
     enter [C, hC]
     simp only [forall_or_left]
   simp only [forall_or_right]
+
+/-- Models after conjunction extension are exactly the original models satisfying the
+conjunction equation for the extension variable. No freshness hypothesis is needed. -/
+theorem models_conjunction_extension [DecidableEq V] {x : V} {a b : Literal V} :
+    Models τ (S ∪ {({(x, false), a} : Clause V), {(x, false), b},
+      {(x, true), a.negate, b.negate}}) ↔
+      Models τ S ∧ τ x = ((τ a.1 == a.2) && (τ b.1 == b.2)) := by
+  rw [models_union]
+  apply and_congr_right
+  intro _
+  simp only [models_insert, models_singleton, satisfies_insert, satisfies_singleton,
+    Literal.negate_fst, Literal.negate_snd]
+  conv_rhs => rw [Bool.eq_iff_iff]
+  simp only [Bool.and_eq_true_iff, beq_iff_eq, Bool.eq_not, Bool.eq_false_iff]
+  grind
 
 /-- Being a model is antitone in the clause set. -/
 theorem Models.mono (h : Models τ T) (hST : S ⊆ T) : Models τ S :=

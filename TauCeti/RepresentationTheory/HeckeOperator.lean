@@ -8,10 +8,11 @@ module
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.GroupTheory.DoubleCoset
 public import Mathlib.Topology.Algebra.OpenSubgroup
+public import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
 public import TauCeti.RepresentationTheory.WeightSpace
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Basic
-import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
+import TauCeti.RepresentationTheory.Coset
 import TauCeti.Topology.Algebra.Group.DoubleCoset
 
 /-!
@@ -42,7 +43,8 @@ For `K` compact and open, the indicator of a double coset `K g K` lives on finit
 operator `[K g K]`, preserves `W^K`
 (`Representation.doubleCosetOperator_apply_mem_weightSpace`). On `W^K`, `[K g K]` is the sum of
 the translates `ρ(q g)` over representatives `q` of `K ⧸ (K ∩ g K g⁻¹)`
-(`Representation.doubleCosetOperator_apply_eq_finsum`).
+(`Representation.doubleCosetOperator_apply_eq_finsum`), or over any coset system
+(`Representation.doubleCosetOperator_apply_eq_finsum_of_isCosetSystem`).
 
 ## Main definitions
 
@@ -305,6 +307,16 @@ theorem doubleCosetOperator_apply_eq_finsum (g : G) (hv : v ∈ weightSpace (ρ.
     rintro _ ⟨q, rfl⟩
     rw [Function.mem_support, QuotientGroup.apply_out_mk hright, hterm, one_smul]
     exact fun h0 ↦ hne _ (LinearMap.congr_fun h0 v)
+
+/-- On a `K`-fixed vector, the double coset operator is the sum of translates over any system
+of representatives of the left cosets of `K` in `K g K`. -/
+theorem doubleCosetOperator_apply_eq_finsum_of_isCosetSystem {g : G} {ι : Type*} {reps : ι → G}
+    (h : Subgroup.IsCosetSystem K K g reps) (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
+    ρ.doubleCosetOperator K g v = ∑ᶠ i, ρ (reps i) v := by
+  obtain ⟨e, he⟩ := (Subgroup.isCosetSystem_out_mul K K g).exists_equiv h
+  rw [doubleCosetOperator_apply_eq_finsum g hv, ← finsum_comp_equiv e]
+  refine finsum_congr fun q ↦ ρ.apply_eq_apply_of_quotientGroup_mk_eq ?_ (he q).symm
+  exact fun k ↦ (mem_weightSpace_comp_subgroup_subtype_one_iff.mp hv) k k.property
 
 /-- For a compact open subgroup `K`, the double coset operator `[K g K]` preserves `W^K`. -/
 theorem doubleCosetOperator_apply_mem_weightSpace [TopologicalSpace G] [IsTopologicalGroup G]

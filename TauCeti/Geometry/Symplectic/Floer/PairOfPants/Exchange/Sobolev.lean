@@ -50,7 +50,9 @@ that are the pair-of-pants datum far out on every end.
 * **The input-exchange family.** Every member `K_c` of the family is such a datum, so its
   linearized operator has finite-dimensional kernel
   (`finiteDimensional_ker_floerConformalSobolevOperator_exchangePerturbation`) and closed range
-  (`isClosed_range_floerConformalSobolevOperator_exchangePerturbation`).
+  (`isClosed_range_floerConformalSobolevOperator_exchangePerturbation`). The end structures it
+  asks to be compatible with `ω` are so whenever `J` is compatible with `ω` on `S`
+  (`compatible_of_eq_on_recentered_ends`).
 
 The finiteness of the cokernel and the Fredholm index are not treated here.
 
@@ -645,6 +647,27 @@ theorem finiteDimensional_ker_floerConformalSobolevOperator_exchangePerturbation
     ω.exists_forall_norm_le_mul_norm_floerConformalSobolevOperator_exchangePerturbation_add hH hHs
       hc₀ hc₁ hX hx hnd hJe hJex hJeq hJeq_inf hJ hu hc hF hF_inf hux hux_inf hδ hδ_inf
   exact finiteDimensional_ker_of_estimate isWeight_cylindricalWeight hK hKS _ hest
+
+omit [FiniteDimensional ℝ V] in
+/-- **The end structures of a structure compatible on `S` are compatible.** Let `J` be compatible
+with `ω` on `S`, equal beyond the height `R₁` of each input end `q` to the structures `J_e,q(t)`,
+and beyond the height `R₁` of the output end recentred at `c`, `|c| ≤ 1`, to `J_e,∞(t)`. Then
+every end structure `J_e,q(t)` is compatible with `ω` at every point, being a value of `J` on
+`S`. -/
+theorem compatible_of_eq_on_recentered_ends (ω : SymplecticForm V) {c : ℝ} (hc : |c| ≤ 1)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    {Je : Puncture → ℝ → V → AlmostComplexStructure V} {R₁ : ℝ}
+    (hJc : ∀ z ∈ thricePuncturedSphereReal, ∀ y, ω.Compatible (J z y))
+    (hJeq : ∀ q, q ≠ inf → ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart q ζ) = Je q ζ.2)
+    (hJeq_inf : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart inf ζ + (c, 0)) = Je inf ζ.2)
+    (q : Puncture) (t : ℝ) (y : V) : ω.Compatible (Je q t y) := by
+  rcases eq_or_ne q inf with rfl | hq
+  · have h := hJc _ (positiveEndChart_inf_add_mem_thricePuncturedSphereReal (ζ := (max R₁ 1, t))
+      hc (le_max_right R₁ 1)) y
+    rwa [hJeq_inf (max R₁ 1, t) (le_max_left _ _)] at h
+  · have h := hJc _ (positiveEndChart_mem_thricePuncturedSphereReal (q := q)
+      (z := (max R₁ 1, t)) (zero_lt_one.trans_le (le_max_right R₁ 1))) y
+    rwa [hJeq q hq (max R₁ 1, t) (le_max_left _ _)] at h
 
 /-- **The linearized operator along the input-exchange family has closed range on `W^{1,2}`.**
 Under the hypotheses of the semi-Fredholm estimate

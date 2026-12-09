@@ -182,7 +182,7 @@ private theorem segmentCrossingEvents_eq_of_matching (ν : ι → V →ₗ[ℝ] 
   intro t ht
   ext ⟨i, a⟩
   simp only [Function.comp_apply, mem_signedCrossingEvent, hmatch t ht]
-  exact and_congr_right fun hi => by simp only [hsign i t hi]
+  exact and_congr_right fun hi => by simp only [crossingExponent, hsign i t hi]
 
 /-- An order-preserving correspondence of crossing times for the same wall indices
 matches simultaneous crossings, and therefore preserves the ordered event lists. -/

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Ba
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.SolutionSpace
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
@@ -22,6 +23,11 @@ Tricomi's function satisfies `z u'' + (b - z) u' - a u = 0` on the slit plane fo
 every pair of parameters. Off integer `b`, this follows from its expression in the two
 regularized Frobenius solutions. At integer `b`, it follows by continuity in the parameter:
 joint holomorphy of `U` also gives joint holomorphy of its argument derivatives.
+
+On the logarithmic plane, `u(w) = U(a, b, exp w)` satisfies the transported equation
+`u'' - (1 - b + exp w) u' - a exp w u = 0` at every `w`, on every sheet: it holds on the strip
+of the principal logarithm by the chain rule, and everywhere by the identity theorem, since
+`u` is entire.
 
 Reference: NIST Digital Library of Mathematical Functions, 13.2.1 and 13.2.42,
 <https://dlmf.nist.gov/13.2>.
@@ -125,5 +131,57 @@ theorem kummerU_kummer_equation (a b : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
     simp only [iteratedDeriv_eq_iterate, Function.iterate_one]
     exact kummerU_kummer_equation_of_not_int a (fun n hn => hc ⟨n, hn.symm⟩) hz
   simpa only [iteratedDeriv_eq_iterate, Function.iterate_one] using congrFun heq b
+
+/-- Tricomi's logarithmic-plane function `u(w) = U(a, b, exp w)` satisfies Kummer's equation
+transported to `z = exp w`, `u'' - (1 - b + exp w) u' - a exp w u = 0`, at every `w` and for
+all parameters, including integer `b`. -/
+theorem kummerULog_kummer_equation (a b w : ℂ) :
+    deriv^[2] (kummerULog a b) w - (1 - b + exp w) * deriv (kummerULog a b) w -
+      a * exp w * kummerULog a b w = 0 := by
+  set u := kummerULog a b
+  set V := kummerU a b
+  set S : Set ℂ := {y | |y.im| < π}
+  have hS : IsOpen S := isOpen_lt (continuous_abs.comp continuous_im) continuous_const
+  have hu : AnalyticOnNhd ℂ u univ := fun y _ =>
+    ((differentiable_const a).kummerULog (differentiable_const b) differentiable_id).analyticAt y
+  have hV : AnalyticOnNhd ℂ V slitPlane := analyticOnNhd_kummerU a b
+  -- On the strip `S` of the principal logarithm, `u = V ∘ exp`, and the equation is `exp w`
+  -- times Kummer's equation for `V` at `exp w`.
+  have hstrip (y : ℂ) (hy : y ∈ S) : u =ᶠ[𝓝 y] V ∘ exp := by
+    filter_upwards [hS.mem_nhds hy] with t ht
+    simp only [S, Set.mem_ofPred_eq] at ht
+    have ht' := abs_lt.1 ht
+    exact (kummerU_exp a b ht'.1 ht'.2.le).symm
+  have hderiv : ∀ y ∈ S, deriv u y = deriv V (exp y) * exp y := fun y hy => by
+    rw [(hstrip y hy).deriv_eq]
+    exact (((hV _ (exp_mem_slitPlane_of_abs_im_lt hy)).differentiableAt.hasDerivAt).comp y
+      (hasDerivAt_exp y)).deriv
+  have hzero : ∀ y ∈ S, deriv^[2] u y - (1 - b + exp y) * deriv u y -
+      a * exp y * u y = 0 := fun y hy => by
+    have hmem := exp_mem_slitPlane_of_abs_im_lt hy
+    have h2 : HasDerivAt (fun t => deriv V (exp t) * exp t)
+        (deriv (deriv V) (exp y) * exp y * exp y + deriv V (exp y) * exp y) y :=
+      (((hV.deriv _ hmem).differentiableAt.hasDerivAt).comp y (hasDerivAt_exp y)).mul
+        (hasDerivAt_exp y)
+    have hd : deriv u =ᶠ[𝓝 y] fun t => deriv V (exp t) * exp t :=
+      eventually_of_mem (hS.mem_nhds hy) hderiv
+    have hode := kummerU_kummer_equation a b hmem
+    simp only [Function.iterate_succ, Function.iterate_zero, id_eq,
+      Function.comp_apply] at hode ⊢
+    rw [hd.deriv_eq, h2.deriv, hderiv y hy, (hstrip y hy).eq_of_nhds, Function.comp_apply]
+    linear_combination exp y * hode
+  -- The left side is entire in `w` and vanishes near `0`, hence everywhere.
+  have hG : AnalyticOnNhd ℂ (fun y => deriv^[2] u y - (1 - b + exp y) * deriv u y -
+      a * exp y * u y) univ := fun y _ => by
+    have h2 : AnalyticAt ℂ (deriv^[2] u) y := by
+      simpa only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id_eq] using
+        hu.deriv.deriv y (mem_univ y)
+    exact (h2.sub ((analyticAt_const.add analyticAt_cexp).mul (hu.deriv y (mem_univ y)))).sub
+      ((analyticAt_const.mul analyticAt_cexp).mul (hu y (mem_univ y)))
+  have h0 : (fun y => deriv^[2] u y - (1 - b + exp y) * deriv u y - a * exp y * u y)
+      =ᶠ[𝓝 0] 0 :=
+    eventually_of_mem (hS.mem_nhds (by simp [S, Real.pi_pos])) hzero
+  exact hG.eqOn_zero_of_preconnected_of_eventuallyEq_zero isPreconnected_univ (mem_univ 0) h0
+    (mem_univ w)
 
 end Complex

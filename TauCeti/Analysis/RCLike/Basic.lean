@@ -12,6 +12,7 @@ public import Mathlib.Analysis.RCLike.Basic
 
 ## Main results
 
+* `RCLike.norm_natCast_inv_lt_one`: for a natural number `n > 1`, `‖(n : K)⁻¹‖ < 1`.
 * `RCLike.re_eq_self_of_im_eq_zero`: a scalar with zero imaginary part equals its real part.
 * `RCLike.re_eq_self_of_nonneg`: a nonnegative scalar equals its real part.
 * `RCLike.re_eq_norm`: a scalar has real part equal to its norm exactly when it is nonnegative.
@@ -90,6 +91,11 @@ theorem norm_le_abs_re_add_abs_im (z : K) : ‖z‖ ≤ |re z| + |im z| := by
 theorem norm_I_le_one : ‖(I : K)‖ ≤ 1 := by
   rw [norm_I]
   split_ifs <;> norm_num
+
+/-- For a natural number `n > 1`, the scalar `(n : K)⁻¹` has norm less than `1`. -/
+theorem norm_natCast_inv_lt_one {n : ℕ} (hn : 1 < n) : ‖(n : K)⁻¹‖ < 1 := by
+  rw [norm_inv, norm_natCast]
+  exact inv_lt_one_of_one_lt₀ (by exact_mod_cast hn)
 
 /-- A scalar with zero imaginary part is the image of its real part. -/
 theorem re_eq_self_of_im_eq_zero {z : K} (h : im z = 0) : (re z : K) = z :=

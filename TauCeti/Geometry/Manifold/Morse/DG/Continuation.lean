@@ -35,7 +35,8 @@ Moore paths concatenate along them
 `TauCeti.IsAdaptedPseudoGradient.morseContinuationPath_morseContinuationSpaceTargetComp`):
 
 * breaking at the source, the loop of a broken trajectory of `X₀` from `x` to `y`, evaluated
-  through `θ ∘ φ`, followed by a configuration from `y` to `r` is the product of their loops
+  through `θ ∘ φ` (or any map `ψ` equal to it), followed by a configuration from `y` to `r` is the
+  product of their loops
   (`TauCeti.IsAdaptedPseudoGradient.morseContinuationEvaluation_morseContinuationSpaceSourceComp`);
 * breaking at the target, the loop of a configuration from `p` to `y` followed by a broken
   trajectory of `X₁` from `y` to `z` is the product of their loops
@@ -155,18 +156,20 @@ theorem toMoorePath_morseContinuationEvaluation (p : criticalPoints 𝓘(ℝ, E)
 
 /-- **The evaluation into Moore loops is multiplicative when breaking at the source**: the loop of
 a broken trajectory of `X₀` from `x` to `y` followed by a configuration from `y` to `r` is the
-product of their loops, the loop of the trajectory being evaluated through `θ ∘ φ`. This is the
-hypothesis `hκ` of `TauCeti.ContinuationChainSystem.continuationCocycle`. -/
-theorem morseContinuationEvaluation_morseContinuationSpaceSourceComp
-    (x y : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E') f₁)
+product of their loops, the loop of the trajectory being evaluated through a map `ψ` equal to
+`θ ∘ φ`. This is the hypothesis `hκ` of `TauCeti.ContinuationChainSystem.continuationCocycle`. -/
+theorem morseContinuationEvaluation_morseContinuationSpaceSourceComp (ψ : C(M, Y))
+    (hφ : ∀ x, θ (φ x) = ψ x) (x y : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E') f₁)
     (a : hX₀.morseBrokenTrajectorySpace c₀ x y)
     (u : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ y r) :
     hX₀.morseContinuationEvaluation φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ x r
         (hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x y r (a, u)) =
-      (hX₀.morseLoopEvaluation (θ := θ.comp φ) hf₀ hdense₀ hθ₀ x y).comp
+      (hX₀.morseLoopEvaluation (θ := ψ) hf₀ hdense₀ (fun x ↦ (hφ x).symm.trans (hθ₀ x)) x y).comp
           (ContinuousMap.inclusion (morseBrokenTrajectorySpace_subset _ _)) a *
-        hX₀.morseContinuationEvaluation φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ y r u :=
-  MooreLoopSpace.ext <| by
+        hX₀.morseContinuationEvaluation φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ y r
+          u := by
+  obtain rfl : θ.comp φ = ψ := ContinuousMap.ext hφ
+  exact MooreLoopSpace.ext <| by
     simp only [MooreLoopSpace.toMoorePath_mul, toMoorePath_morseContinuationEvaluation,
       ContinuousMap.comp_apply, toMoorePath_morseLoopEvaluation,
       morseContinuationPath_morseContinuationSpaceSourceComp, MoorePath.map_trans,
@@ -203,24 +206,25 @@ variable {R : Type*} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f₀)]
 /-- **The continuation cocycle along `φ`.** For a continuation chain system `T` from `S₀` to `S₁`
 on the continuation spaces along `φ`, with the composition maps breaking at the source and at the
 target, the push-forwards of its chains along the evaluation into the Moore loops at `y₀` form a
-continuation cocycle from the Barraud–Cornea cocycle of `S₀`, evaluated through `θ ∘ φ`, to that of
-`S₁`, evaluated through `θ`. For `φ` the identity of `M` this is the continuation cocycle of a
-change of Morse data. -/
-def morseContinuationCocycle
+continuation cocycle from the Barraud–Cornea cocycle of `S₀`, evaluated through a map `ψ` equal to
+`θ ∘ φ` (usually `θ ∘ φ` itself), to that of `S₁`, evaluated through `θ`. For `φ` the identity of
+`M` this is the continuation cocycle of a change of Morse data. -/
+def morseContinuationCocycle (ψ : C(M, Y)) (hφ : ∀ x, θ (φ x) = ψ x)
     (T : ContinuationChainSystem
       (fun (x y : criticalPoints 𝓘(ℝ, E) f₀) (z : criticalPoints 𝓘(ℝ, E') f₁) ↦
         hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x y z)
       (fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y z : criticalPoints 𝓘(ℝ, E') f₁) ↦
         hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x y z) S₀ S₁) :
-    ContinuationCocycle (hX₀.barraudCorneaCocycle (θ := θ.comp φ) hf₀ hdense₀ hθ₀ hc₀ S₀)
+    ContinuationCocycle
+      (hX₀.barraudCorneaCocycle (θ := ψ) hf₀ hdense₀ (fun x ↦ (hφ x).symm.trans (hθ₀ x)) hc₀ S₀)
       (hX₁.barraudCorneaCocycle hf₁ hdense₁ hθ₁ hc₁ S₁) :=
   let ν := T.continuationCocycle
     (hX₀.morseContinuationEvaluation φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁)
-    (hX₀.morseLoopEvaluation_comp_inclusion_morseBrokenTrajectorySpaceComp (θ := θ.comp φ) hf₀
-      hdense₀ hθ₀ hc₀)
+    (hX₀.morseLoopEvaluation_comp_inclusion_morseBrokenTrajectorySpaceComp (θ := ψ) hf₀
+      hdense₀ (fun x ↦ (hφ x).symm.trans (hθ₀ x)) hc₀)
     (hX₁.morseLoopEvaluation_comp_inclusion_morseBrokenTrajectorySpaceComp hf₁ hdense₁ hθ₁ hc₁)
     (hX₀.morseContinuationEvaluation_morseContinuationSpaceSourceComp φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁
-      hdense₀ hdense₁ hθ₀ hθ₁)
+      hdense₀ hdense₁ hθ₀ hθ₁ ψ hφ)
     (hX₀.morseContinuationEvaluation_morseContinuationSpaceTargetComp φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁
       hdense₀ hdense₁ hθ₀ hθ₁)
   { ν := ν.ν
@@ -231,14 +235,15 @@ def morseContinuationCocycle
 /-- The entries of the continuation cocycle along `φ` are the push-forwards of the chains of the
 continuation chain system along the evaluation into Moore loops. -/
 @[simp]
-theorem morseContinuationCocycle_ν
+theorem morseContinuationCocycle_ν (ψ : C(M, Y)) (hφ : ∀ x, θ (φ x) = ψ x)
     (T : ContinuationChainSystem
       (fun (x y : criticalPoints 𝓘(ℝ, E) f₀) (z : criticalPoints 𝓘(ℝ, E') f₁) ↦
         hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x y z)
       (fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y z : criticalPoints 𝓘(ℝ, E') f₁) ↦
         hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x y z) S₀ S₁)
     (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) :
-    (hX₀.morseContinuationCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ T).ν x y =
+    (hX₀.morseContinuationCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ ψ hφ
+        T).ν x y =
       cubicalChainSumMap R
         (hX₀.morseContinuationEvaluation φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ x y)
         (T.chain x y) :=
@@ -300,8 +305,8 @@ def dgMorseComplexContinuationHom
     (𝓕 : DGLocalSystem Y y₀ R) :
     hX₀.dgMorseComplex (θ := θ.comp φ) hf₀ hdense₀ hθ₀ hc₀ S₀ 𝓕 ⟶
       hX₁.dgMorseComplex hf₁ hdense₁ hθ₁ hc₁ S₁ 𝓕 :=
-  (hX₀.morseContinuationCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁
-    T).continuationHom 𝓕.isDGRightModule
+  (hX₀.morseContinuationCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ (θ.comp φ)
+    (fun _ ↦ rfl) T).continuationHom 𝓕.isDGRightModule
 
 /-- The continuation map of DG Morse complexes along `φ` is the continuation map of the
 continuation cocycle along `φ`. -/
@@ -314,8 +319,8 @@ theorem dgMorseComplexContinuationHom_def
         hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x y z) S₀ S₁)
     (𝓕 : DGLocalSystem Y y₀ R) :
     hX₀.dgMorseComplexContinuationHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ T 𝓕 =
-      (hX₀.morseContinuationCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁
-        T).continuationHom 𝓕.isDGRightModule :=
+      (hX₀.morseContinuationCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ (θ.comp φ)
+        (fun _ ↦ rfl) T).continuationHom 𝓕.isDGRightModule :=
   (rfl)
 
 /-- **The continuation map of DG Morse complexes along `φ` is natural in the coefficients**: for a

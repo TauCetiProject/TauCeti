@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
@@ -40,6 +41,9 @@ one factor after the other.
 * `Matrix.transpose_map_mul_mul_mul` — `((M N) ^ σ)ᵀ Q (M N) = (N ^ σ)ᵀ ((M ^ σ)ᵀ Q M) N`.
 * `Matrix.det_transpose_map_mul_mul_mul` — for a ring endomorphism `σ` of a commutative ring, the
   change of basis `det (((k C) ^ σ)ᵀ J (k C)) = σ (det C) * det ((k ^ σ)ᵀ J k) * det C`.
+* `Matrix.det_conjTranspose_fromCols_mul_mul_add_fromBlocks`: over a commutative star ring, a
+  change of basis `k ↦ k C` in a Gram matrix `(k | p)ᴴ J (k | p)` with an added block multiplies
+  its determinant by `star (det C) · det C`.
 * `Matrix.transpose_map_transpose_map_mul_mul` — for an involutive non-unital ring endomorphism `σ`
   of a commutative non-unital semiring, the twisted transpose of `(X ^ σ)ᵀ J Y` is
   `(Y ^ σ)ᵀ (J ^ σ)ᵀ X`.
@@ -149,6 +153,29 @@ theorem det_transpose_map_mul_mul_mul {m n R S : Type*} [Fintype m] [Fintype n] 
     det (((k * C).map σ)ᵀ * J * (k * C)) = σ C.det * det ((k.map σ)ᵀ * J * k) * C.det := by
   rw [← RingHom.coe_coe σ, transpose_map_mul_mul_mul, det_mul, det_mul, det_transpose,
     RingHom.map_det, RingHom.mapMatrix_apply]
+
+/-- **Change of basis in a Gram matrix with an added block.** For `F = k C` with `C` square, the
+Gram matrix `(F | p)ᴴ J (F | p)` with `d` added on the block of `p` has determinant
+`star (det C) · det C` times that of `(k | p)ᴴ J (k | p)` with `d` added. -/
+theorem det_conjTranspose_fromCols_mul_mul_add_fromBlocks {ν α ρ R : Type*} [Fintype ν]
+    [Fintype α] [DecidableEq α] [Fintype ρ] [DecidableEq ρ] [CommRing R] [StarRing R]
+    (k : Matrix ν α R) (C : Matrix α α R) (p : Matrix ν ρ R) (J : Matrix ν ν R)
+    (d : Matrix ρ ρ R) :
+    det ((fromCols (k * C) p)ᴴ * J * fromCols (k * C) p + fromBlocks 0 0 0 d) =
+      star (det C) * det C * det ((fromCols k p)ᴴ * J * fromCols k p + fromBlocks 0 0 0 d) := by
+  -- `(k C | p) = (k | p) D` and `D = diag (C, 1)` fixes the added block: `Dᴴ diag (0, d) D`
+  have hD : fromCols (k * C) p = fromCols k p * fromBlocks C 0 0 1 := by
+    simp [fromCols_mul_fromBlocks]
+  have hd :
+      fromBlocks 0 0 0 d = (fromBlocks C 0 0 1)ᴴ * fromBlocks 0 0 0 d * fromBlocks C 0 0 1 := by
+    simp [fromBlocks_conjTranspose, fromBlocks_multiply]
+  have hN : (fromCols (k * C) p)ᴴ * J * fromCols (k * C) p + fromBlocks 0 0 0 d =
+      (fromBlocks C 0 0 1)ᴴ * ((fromCols k p)ᴴ * J * fromCols k p + fromBlocks 0 0 0 d) *
+        fromBlocks C 0 0 1 := by
+    rw [Matrix.mul_add, Matrix.add_mul, ← hd, hD, conjTranspose_mul]
+    simp only [Matrix.mul_assoc]
+  rw [hN, det_mul, det_mul, det_conjTranspose, det_fromBlocks_zero₂₁, det_one, mul_one,
+    mul_right_comm]
 
 /-- For an involutive non-unital ring endomorphism `σ` of a commutative non-unital semiring, the
 `σ`-twisted transpose of `(X ^ σ)ᵀ J Y` is `(Y ^ σ)ᵀ (J ^ σ)ᵀ X`; so `(X ^ σ)ᵀ J X` is

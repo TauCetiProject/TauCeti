@@ -448,17 +448,12 @@ private theorem exists_valuation_eq_exp_neg_one {x : 𝓞 L} (hx : complexConj L
     (hxp : Prime (Algebra.norm ℤ x)) :
     ∃ (b : Kˣ) (v : HeightOneSpectrum (𝓞 K)), algebraMap K L b = x * x ∧
       v.valuation K (b : K) = WithZero.exp (-1) := by
-  have hxK : (x : L) * x ∈ K := by
-    rw [← complexConj_eq_self_iff, map_mul, hx, neg_mul_neg]
-  have hx0 : (x : L) * x ≠ 0 := mul_self_ne_zero.mpr fun h ↦
-    hxp.ne_zero (by simp [RingOfIntegers.coe_eq_zero_iff.mp h])
-  let b : K := ⟨x * x, hxK⟩
-  have hb : algebraMap K L b = x * x := by
-    rw [Subfield.algebraMap_ofSubfield, Subfield.coe_subtype]
+  obtain ⟨b, hb⟩ := exists_unit_algebraMap_eq_mul_self
+    (fun h ↦ hxp.ne_zero (by simp [RingOfIntegers.coe_eq_zero_iff.mp h])) hx
   let β : 𝓞 K := ⟨b, (isIntegral_algebraMap_iff (R := ℤ) (A := K) (B := L)).mp
     (hb ▸ (x * x).isIntegral_coe)⟩
   have hβ : algebraMap (𝓞 K) K β = b := RingOfIntegers.map_mk _ _
-  have hβ0 : β ≠ 0 := fun h ↦ hx0 (by rw [← hb, ← hβ, h, map_zero, map_zero])
+  have hβ0 : β ≠ 0 := fun h ↦ b.ne_zero (by rw [← hβ, h, map_zero])
   -- `N_{L/ℚ}(x) = N_{L⁺/ℚ}(x · conj x) = N_{L⁺/ℚ}(-b)`, so `β` has prime norm up to sign.
   have hN : Algebra.norm K (x : L) = -b := by
     apply (algebraMap K L).injective
@@ -478,8 +473,8 @@ private theorem exists_valuation_eq_exp_neg_one {x : 𝓞 L} (hx : complexConj L
     rw [Ideal.absNorm_span_singleton, hnat]
     exact Int.prime_iff_natAbs_prime.mp hxp), by
     simpa using hβ0⟩
-  refine ⟨Units.mk0 b fun h ↦ hβ0 (RingOfIntegers.ext h), v, hb, ?_⟩
-  rw [Units.val_mk0, ← hβ, HeightOneSpectrum.valuation_of_algebraMap,
+  refine ⟨b, v, hb, ?_⟩
+  rw [← hβ, HeightOneSpectrum.valuation_of_algebraMap,
     v.intValuation_singleton hβ0 rfl]
 
 end Ramified
