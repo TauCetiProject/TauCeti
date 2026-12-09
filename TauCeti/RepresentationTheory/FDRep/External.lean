@@ -58,13 +58,17 @@ noncomputable def externalTensorIso (V : FDRep k G) (W : FDRep k H) :
 /-- The isomorphism `FDRep.externalTensorIso` is the identity of `V ⊗ W`. -/
 @[simp]
 theorem externalTensorIso_hom_apply (V : FDRep k G) (W : FDRep k H)
-    (x : TensorProduct k V W) : (externalTensorIso V W).hom.hom.hom x = x :=
+    (x : TensorProduct k V W) :
+    ((externalTensorIso V W).hom.hom.hom :
+      TensorProduct k V W →ₗ[k] TensorProduct k V W) x = x :=
   (rfl)
 
 /-- The inverse of `FDRep.externalTensorIso` is the identity of `V ⊗ W`. -/
 @[simp]
 theorem externalTensorIso_inv_apply (V : FDRep k G) (W : FDRep k H)
-    (x : TensorProduct k V W) : (externalTensorIso V W).inv.hom.hom x = x :=
+    (x : TensorProduct k V W) :
+    ((externalTensorIso V W).inv.hom.hom :
+      TensorProduct k V W →ₗ[k] TensorProduct k V W) x = x :=
   (rfl)
 
 end FDRep
