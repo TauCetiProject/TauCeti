@@ -65,6 +65,8 @@ theorem isInducing_boolIndicator_of_isTopologicalBasis {ι : Type*} {b : ι → 
     ho.mem_nhds (Set.mem_singleton_iff.mpr ((b i).mem_iff_boolIndicator x |>.mp hx))
   have hp : f ⁻¹' ((fun z : ι → Bool ↦ z i) ⁻¹' {true}) ∈ comap f (𝓝 (f x)) :=
     preimage_mem_comap hn
+  -- Unfolding `f` combines the cylinder pullback by preimage composition and beta reduction.
+  -- Expose the indicator preimage so `Set.preimage_boolIndicator_true` can rewrite `hp`.
   change (b i).boolIndicator ⁻¹' {true} ∈ comap f (𝓝 (f x)) at hp
   rw [Set.preimage_boolIndicator_true] at hp
   exact hp
