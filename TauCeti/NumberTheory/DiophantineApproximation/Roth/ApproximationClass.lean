@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Field
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.NumberTheory.Height.NumberField
 public import TauCeti.Algebra.Order.Antidiag.Finsupp.Equiv
+import TauCeti.Data.Set.Infinite
 
 /-!
 # Approximation classes
@@ -309,8 +310,8 @@ infinitely many points of `X`; for `0 < N` it labels a cell of side `1 / N`. -/
 theorem Infinite.exists_cellIndex_eq {ι A : Type*} [Fintype A] {X : Set ι} (hX : X.Infinite)
     (φ : A → ι → ℝ) (hφ₀ : ∀ a, ∀ x ∈ X, 0 ≤ φ a x) (hφ₁ : ∀ x ∈ X, ∑ a, φ a x ≤ 1) (N : ℕ) :
     ∃ c : A → ℕ, ∑ a, c a ≤ N ∧ {x ∈ X | cellIndex N (fun a ↦ φ a x) = c}.Infinite :=
-  hX.exists_infinite_fiber_of_sum_le _ fun x hx ↦
-    sum_cellIndex_le N (fun a ↦ hφ₀ a x hx) (hφ₁ x hx)
+  hX.exists_infinite_fiber_of_mapsTo (fun x hx ↦
+    sum_cellIndex_le N (fun a ↦ hφ₀ a x hx) (hφ₁ x hx)) (finite_setOf_sum_le A N)
 
 end Set
 

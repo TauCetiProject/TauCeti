@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Data.Set.Card
-import Mathlib.Data.Set.Finite.Lattice
 import TauCeti.Data.Nat.Choose.Bounds
 
 /-!
@@ -30,9 +29,6 @@ In addition, `Finset.card_finsuppAntidiag_le_pow` bounds `#(s.finsuppAntidiag n)
 * `Finset.card_finsuppAntidiag_le_pow`: `#(s.finsuppAntidiag n) ≤ (#s) ^ n`.
 * `TauCeti.finite_setOf_sum_le`: the tuples with `∑ a, c a ≤ N` form a finite set.
 * `TauCeti.ncard_setOf_sum_le`: there are `(N + card A).choose (card A)` of them.
-* `Set.Infinite.exists_infinite_fiber_of_sum_le`: the pigeonhole principle for such tuples: when
-  the points of an infinite set carry labels with `∑ a, c a ≤ N`, one label is carried infinitely
-  often.
 -/
 
 public section
@@ -87,19 +83,3 @@ theorem ncard_setOf_sum_le (A : Type*) [Fintype A] (N : ℕ) :
   rw [Set.ncard_eq_toFinset_card _ hfin, hbij, hcount, harith, Nat.choose_symm_add]
 
 end TauCeti
-
-namespace Set
-
-open TauCeti
-
-/-- **Pigeonhole principle for labels.** If every point of an infinite set `X` carries a label
-`f x : A → ℕ` with `∑ a, f x a ≤ N`, then some label `c` with `∑ a, c a ≤ N` is carried by
-infinitely many points of `X`. -/
-theorem Infinite.exists_infinite_fiber_of_sum_le {ι A : Type*} [Fintype A] {X : Set ι}
-    (hX : X.Infinite) {N : ℕ} (f : ι → A → ℕ) (hf : ∀ x ∈ X, ∑ a, f x a ≤ N) :
-    ∃ c : A → ℕ, ∑ a, c a ≤ N ∧ {x ∈ X | f x = c}.Infinite := by
-  by_contra! h
-  exact hX (((finite_setOf_sum_le A N).biUnion h).subset fun x hx ↦
-    mem_biUnion (hf x hx) ⟨hx, rfl⟩)
-
-end Set

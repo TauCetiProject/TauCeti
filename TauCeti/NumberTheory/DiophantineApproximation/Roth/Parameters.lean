@@ -158,10 +158,10 @@ theorem exists_pos_forall_le_mul_and_le_floor_div {h : ℕ → ℝ} (hpos : ∀ 
     exact mul_le_mul (le_max_right _ _) (hmono (by omega)) (hpos i).le hE.le
 
 /-- The height bound of Roth's auxiliary polynomial at `|A|` points, linear in the partial degrees:
-if `r ≥ 1`, `0 ≤ V ≤ 1`, `r |A| V ≤ 1 / 2`, `0 ≤ b + δ` and `0 ≤ g a` for every `a`, then
+if `r > 0`, `0 ≤ V ≤ 1`, `r |A| V ≤ 1 / 2`, `0 ≤ b + δ` and `0 ≤ g a` for every `a`, then
 `r / (1 - r ∑ a, V) ∑ a, ∑ j, V (g a / r + b + δ) d j ≤ (2 ∑ a, g a + b + δ) ∑ j, d j`. -/
 theorem div_mul_sum_sum_le {A ι : Type*} [Fintype A] [Fintype ι] {r V b δ : ℝ}
-    (hr : 1 ≤ r) (hV₀ : 0 ≤ V) (hV₁ : V ≤ 1) (hrV : r * Fintype.card A * V ≤ 1 / 2)
+    (hr : 0 < r) (hV₀ : 0 ≤ V) (hV₁ : V ≤ 1) (hrV : r * Fintype.card A * V ≤ 1 / 2)
     (hb : 0 ≤ b + δ) (g : A → ℝ) (hg : ∀ a, 0 ≤ g a) (d : ι → ℕ) :
     r / (1 - r * ∑ _a : A, V) * ∑ a, ∑ j, V * (g a / r + b + δ) * d j ≤
       (2 * ∑ a, g a + b + δ) * ∑ j, (d j : ℝ) := by

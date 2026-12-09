@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.DiophantineApproximation.Roth.ApproximationClass
 public import TauCeti.NumberTheory.Height.Independent
 import TauCeti.Algebra.Order.Ring.MulGrowth
+import TauCeti.Data.Set.Infinite
 import TauCeti.MeasureTheory.Measure.Lebesgue.SimplexVolume.Basic
 import TauCeti.NumberTheory.DiophantineApproximation.Roth.Auxiliary.NumberField
 import TauCeti.NumberTheory.DiophantineApproximation.Roth.IndexEstimate
@@ -101,7 +102,7 @@ private theorem exists_auxiliary (α : AbsoluteValue K ℝ → F) {m : ℕ} (hm 
         P.logHeight ≤ (2 * ∑ a : Sinf ⊕ Sfin, logHeight₁ (α (sPlaceAbsValue Sinf Sfin a)) +
           finrank ℚ K * log 2 + 1) * ∑ j, (d j : ℝ) := by
   set V := simplexVolume m ((1 / 2 - ε) * m)
-  have hr : (1 : ℝ) ≤ finrank K F := Nat.one_le_cast.2 finrank_pos
+  have hr : (0 : ℝ) < finrank K F := Nat.cast_pos.2 finrank_pos
   have hrV : (finrank K F : ℝ) * Fintype.card (Sinf ⊕ Sfin) * V ≤ 1 / 2 := by
     rw [Fintype.card_sum, Fintype.card_coe, Fintype.card_coe, Nat.cast_add]
     exact (mul_le_mul_of_nonneg_left (simplexVolume_le_exp_neg m hε₀) (by positivity)).trans hmε
@@ -331,10 +332,12 @@ theorem finite_setOf_prod_min_one_le (Sinf : Finset (InfinitePlace K))
   -- An infinite set of solutions has an infinite approximation class, which contains an
   -- `(L, M)`-independent sequence.
   by_contra hX
-  obtain ⟨c, -, hc⟩ := Set.Infinite.exists_infinite_fiber_of_sum_le hX (N := N)
-    (approxClass Sinf Sfin w α N) fun β _ ↦ by
+  obtain ⟨c, -, hc⟩ := Set.Infinite.exists_infinite_fiber_of_mapsTo hX
+    (f := approxClass Sinf Sfin w α N)
+    (fun β _ ↦ by
       rw [approxClass_def]
-      exact sum_profileClass_le N (approxFactor_nonneg w α β) (approxFactor_le_one w α β)
+      exact sum_profileClass_le N (approxFactor_nonneg w α β) (approxFactor_le_one w α β))
+    (finite_setOf_sum_le _ N)
   obtain ⟨β, hβ, hind⟩ := hc.exists_isHeightIndependent L _
   exact hL β (fun j ↦ (hβ j).1) (fun j ↦ (hβ j).2.trans (hβ 0).2.symm) hind
 
