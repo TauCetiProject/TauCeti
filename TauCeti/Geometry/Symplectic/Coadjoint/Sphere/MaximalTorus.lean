@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Sphere
 public import TauCeti.Geometry.Symplectic.Coadjoint.Sphere.DoubleCover
 public import TauCeti.RepresentationTheory.SU2.Weyl.Basic
+import TauCeti.Topology.Algebra.Group.Quotient.Basic
 
 /-!
 # The flag manifold `SU(2) ⧸ T` is the two-sphere
@@ -94,29 +95,13 @@ private theorem stabilizer_axis_eq_torus :
   rw [ofLp_axis]
   exact stabilizer_comp_groupLieAlgebraMap_toSO3_smul_single_two one_ne_zero
 
-/-- The quotients of `SU(2)` by the maximal torus and by the coadjoint stabilizer of
-`ν_(e₃) ∘ dφ`, which are equal subgroups, are homeomorphic through the identity on cosets. -/
-private def quotientTorusHomeomorphQuotientStabilizer :
-    SU2 ⧸ torus ≃ₜ SU2 ⧸ Representation.stabilizer
-        (Lie.coadjointRepresentation ℝ (Matrix.specialUnitaryGroup.model (Fin 2) ℂ) SU2)
-        ((specialOrthogonalThreeDualEquiv ((1 : ℝ) • ofLp (axis : ℝ³))).comp
-          (MonoidHom.groupLieAlgebraMap toSO3 (Matrix.specialUnitaryGroup.model (Fin 2) ℂ)
-            (Matrix.specialUnitaryGroup.model (Fin 3) ℝ)).toLinearMap) where
-  toEquiv := Subgroup.quotientEquivOfEq stabilizer_axis_eq_torus.symm
-  continuous_toFun := continuous_id.quotient_map' fun _ _ h ↦ stabilizer_axis_eq_torus.symm ▸ h
-  continuous_invFun := continuous_id.quotient_map' fun _ _ h ↦ stabilizer_axis_eq_torus ▸ h
-
-private theorem quotientTorusHomeomorphQuotientStabilizer_mk (g : SU2) :
-    quotientTorusHomeomorphQuotientStabilizer (g : SU2 ⧸ torus) = g :=
-  rfl
-
 /-- **The flag manifold of `SU(2)` is the two-sphere**: the homeomorphism `[g] ↦ φ(g) e₃` from
 `SU(2) ⧸ T` onto the unit sphere `S²` of `ℝ³`, where `φ = TauCeti.SU2.toSO3` is the double cover
 `SU(2) → SO(3)` and `T` the diagonal maximal torus. It is the coadjoint orbit of `ν_(e₃) ∘ dφ`
 read as a sphere (`TauCeti.SU2.coadjointOrbitSphereDiffeomorph`), whose coadjoint stabilizer is
 `T`. -/
 def quotientTorusHomeomorphSphere : SU2 ⧸ torus ≃ₜ S² :=
-  quotientTorusHomeomorphQuotientStabilizer.trans
+  (Subgroup.quotientHomeomorphOfEq stabilizer_axis_eq_torus.symm).trans
     (coadjointOrbitSphereDiffeomorph one_ne_zero axis).toHomeomorph
 
 /-- The homeomorphism `SU(2) ⧸ T ≃ₜ S²` sends the coset of `g` to the rotated point `φ(g) • e₃`. -/
@@ -125,8 +110,8 @@ private theorem quotientTorusHomeomorphSphere_mk_eq_smul (g : SU2) :
   -- Rewriting with the equation lemma of `quotientTorusHomeomorphSphere` times out on the large
   -- stabilizer type in its middle, so the composite is unfolded by `change` instead.
   change (coadjointOrbitSphereDiffeomorph one_ne_zero axis).toHomeomorph
-    (quotientTorusHomeomorphQuotientStabilizer g) = _
-  rw [quotientTorusHomeomorphQuotientStabilizer_mk, Diffeomorph.coe_toHomeomorph,
+    (Subgroup.quotientHomeomorphOfEq stabilizer_axis_eq_torus.symm g) = _
+  rw [Subgroup.quotientHomeomorphOfEq_mk, Diffeomorph.coe_toHomeomorph,
     coadjointOrbitSphereDiffeomorph_mk]
 
 /-- The homeomorphism `SU(2) ⧸ T ≃ₜ S²` sends the coset of `g` to the point `φ(g) e₃` of the
