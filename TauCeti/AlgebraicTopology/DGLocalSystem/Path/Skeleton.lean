@@ -26,7 +26,9 @@ the `q`-skeleton (`TauCeti.pathFromChainSkeleton`) form a differential graded le
 * when the complex contains the path component of `b`, for instance when it is all of `B`, every
   chain lies in some stage, since the end points of a cube of paths form a compact set, which lies
   in a finite skeleton
-  (`TauCeti.iSup_pathFromChainSkeleton_eq_top`).
+  (`TauCeti.iSup_pathFromChainSkeleton_eq_top`). For any complex, the same argument places every
+  chain of paths ending in the complex in some stage
+  (`TauCeti.exists_mem_pathFromChainSkeleton_of_mem_cubicalChainModuleSupportedIn`).
 
 Over a map `f : E → B` sending a subset `S` into the `q`-skeleton, the projection of the
 pulled-back path fibration `f^*P_b B → P_b B` sends the chains over `S` into the `q`-th stage
@@ -57,6 +59,12 @@ homogeneous submodules over the loop algebra.
   absolute CW complex.
 * `TauCeti.iSup_pathFromChainSkeleton_eq_top`, `TauCeti.exists_mem_pathFromChainSkeleton`: the
   filtration is exhaustive.
+* `TauCeti.mem_cubicalChainModuleSupportedIn_endpoint_preimage_of_mem_pathFromChainSkeleton`,
+  `TauCeti.exists_mem_pathFromChainSkeleton_of_mem_cubicalChainModuleSupportedIn`: for any complex,
+  the stages consist of chains of paths ending in the complex, and every such chain lies in some
+  stage.
+* `TauCeti.cubicalChainModuleSupportedIn_endpoint_preimage_eq_top`: when the complex contains the
+  path component of `b`, every chain is a chain of paths ending in the complex.
 * `TauCeti.cubicalChainModuleLinearMap_toMoorePathFrom_mem_pathFromChainSkeleton`: chains of a
   pulled-back path fibration over a subset mapped into a skeleton lie in the corresponding stage.
 
@@ -164,33 +172,68 @@ theorem pathFromChainSkeleton_eq_bot_of_neg {C : Set B} [CWComplex C] {q : ℤ} 
   rwa [mem_pathFromChainSkeleton, preimageSkeleton_eq_empty _ hq,
     cubicalChainModuleSupportedIn_empty, Submodule.mem_bot] at hx
 
+/-- Every stage of the skeletal filtration consists of chains of paths ending in the complex. -/
+theorem mem_cubicalChainModuleSupportedIn_endpoint_preimage_of_mem_pathFromChainSkeleton
+    {q : ℤ} {x : cubicalChainModule (MoorePathFrom B b) H R}
+    (hx : x ∈ pathFromChainSkeleton b C H R q) :
+    x ∈ cubicalChainModuleSupportedIn H R (MoorePathFrom.endpoint B b ⁻¹' C) :=
+  cubicalChainModuleSupportedIn_mono (S' := MoorePathFrom.endpoint B b ⁻¹' C)
+    (fun γ hγ ↦ (skeletonLT C _).subset_complex ((mem_preimageSkeleton_iff _ q γ).1 hγ))
+    (mem_pathFromChainSkeleton.1 hx)
+
 variable (b H R) in
-/-- **The skeletal filtration is exhaustive**: if the complex contains the path component of `b`,
-for instance if it is all of `B`, every chain on the based path space lies in some stage. The end
-points of a compact set of paths form a compact subset of the complex, which lies in a finite
-skeleton. -/
-theorem iSup_pathFromChainSkeleton_eq_top (hC : pathComponent b ⊆ C) :
-    ⨆ q, pathFromChainSkeleton b C H R q = ⊤ := by
-  have h : ⨆ q, cubicalChainModuleSupportedIn H R
-      (preimageSkeleton C (MoorePathFrom.endpoint B b) q) = ⊤ :=
-    iSup_cubicalChainModuleSupportedIn_eq_top fun _ hK ↦
-      exists_subset_preimageSkeleton_of_isCompact (MoorePathFrom.endpoint B b).continuous
-        (range_subset_iff.2 fun γ ↦ hC (MoorePathFrom.endpoint_mem_pathComponent γ)) hK
-  rw [← Submodule.restrictScalars_eq_top_iff R, Submodule.restrictScalars_iSup]
-  simpa only [restrictScalars_pathFromChainSkeleton] using h
+/-- **Chains over the complex lie over a finite skeleton**: a chain on the based path space whose
+paths all end in the complex lies in the stage of some natural number. The end points of a compact
+set of such paths form a compact subset of the complex, which lies in a finite skeleton. No
+hypothesis on the path component of `b` is needed. -/
+theorem exists_mem_pathFromChainSkeleton_of_mem_cubicalChainModuleSupportedIn
+    {w : cubicalChainModule (MoorePathFrom B b) H R}
+    (hw : w ∈ cubicalChainModuleSupportedIn H R (MoorePathFrom.endpoint B b ⁻¹' C)) :
+    ∃ n : ℕ, w ∈ pathFromChainSkeleton b C H R n := by
+  have hmono : Monotone fun q : ℤ ↦ cubicalChainModuleSupportedIn H R
+      (preimageSkeleton C (MoorePathFrom.endpoint B b) q) := fun _ _ h ↦
+    cubicalChainModuleSupportedIn_mono (monotone_preimageSkeleton _ h)
+  -- A compact set `K` of paths ending in `C` lies over a finite skeleton: apply
+  -- `exists_subset_preimageSkeleton_of_isCompact` to the end point map on `K`.
+  have h := cubicalChainModuleSupportedIn_le_iSup (H := H) (R := R)
+    (S := fun q : ℤ ↦ preimageSkeleton C (MoorePathFrom.endpoint B b) q) (fun K hK hKC ↦ by
+      have := isCompact_iff_compactSpace.1 hK
+      obtain ⟨q, hq⟩ := exists_subset_preimageSkeleton_of_isCompact (C := C)
+        ((MoorePathFrom.endpoint B b).continuous.comp continuous_subtypeVal)
+        (range_subset_iff.2 fun γ : K ↦ hKC γ.property) isCompact_univ
+      exact ⟨q, fun γ hγ ↦ (mem_preimageSkeleton_iff _ q γ).2
+        ((mem_preimageSkeleton_iff _ q (⟨γ, hγ⟩ : K)).1 (hq (mem_univ _)))⟩) hw
+  obtain ⟨q, hq⟩ := (Submodule.mem_iSup_of_directed _ hmono.directed_le).1 h
+  exact ⟨q.toNat, monotone_pathFromChainSkeleton b C H R (by lia) (mem_pathFromChainSkeleton.2 hq)⟩
+
+omit [T2Space B] [RelCWComplex C D] in
+variable (H R) in
+/-- If the complex contains the path component of `b`, every path from `b` ends in the complex, so
+every chain on the based path space is a chain of paths ending in the complex. -/
+theorem cubicalChainModuleSupportedIn_endpoint_preimage_eq_top (hC : pathComponent b ⊆ C) :
+    cubicalChainModuleSupportedIn H R (MoorePathFrom.endpoint B b ⁻¹' C) = ⊤ := by
+  rw [preimage_eq_univ_iff.2 (range_subset_iff.2 fun γ ↦
+    hC (MoorePathFrom.endpoint_mem_pathComponent γ)), cubicalChainModuleSupportedIn_univ]
 
 variable (b H R) in
 /-- **Every chain lies over a finite skeleton**: if the complex contains the path component of `b`,
 every chain on the based path space lies in the stage of some natural number. -/
 theorem exists_mem_pathFromChainSkeleton (hC : pathComponent b ⊆ C)
     (w : cubicalChainModule (MoorePathFrom B b) H R) :
-    ∃ n : ℕ, w ∈ pathFromChainSkeleton b C H R n := by
-  have hw : w ∈ ⨆ q, pathFromChainSkeleton b C H R q := by
-    rw [iSup_pathFromChainSkeleton_eq_top b H R hC]
-    exact Submodule.mem_top
-  obtain ⟨q, hq⟩ := (Submodule.mem_iSup_of_directed _
-    (monotone_pathFromChainSkeleton b C H R).directed_le).1 hw
-  exact ⟨q.toNat, monotone_pathFromChainSkeleton b C H R (by lia) hq⟩
+    ∃ n : ℕ, w ∈ pathFromChainSkeleton b C H R n :=
+  exists_mem_pathFromChainSkeleton_of_mem_cubicalChainModuleSupportedIn b H R <|
+    cubicalChainModuleSupportedIn_endpoint_preimage_eq_top H R hC ▸ Submodule.mem_top
+
+variable (b H R) in
+/-- **The skeletal filtration is exhaustive**: if the complex contains the path component of `b`,
+for instance if it is all of `B`, every chain on the based path space lies in some stage. The end
+points of a compact set of paths form a compact subset of the complex, which lies in a finite
+skeleton. -/
+theorem iSup_pathFromChainSkeleton_eq_top (hC : pathComponent b ⊆ C) :
+    ⨆ q, pathFromChainSkeleton b C H R q = ⊤ :=
+  Submodule.eq_top_iff'.2 fun w ↦
+    let ⟨n, hn⟩ := exists_mem_pathFromChainSkeleton b H R hC w
+    Submodule.mem_iSup_of_mem (n : ℤ) hn
 
 /-- **Chains of a pulled-back path fibration lie in the skeletal filtration.** If `f : E → B` sends
 `S` into the `q`-skeleton, the projection `f^*P_b B → P_b B` sends the chains supported over `S`
