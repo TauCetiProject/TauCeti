@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 import TauCeti.Analysis.InnerProductSpace.BorelCalculus.Unitary
+import TauCeti.Analysis.Normed.Operator.Exponential
 
 /-!
 # Logarithms of unitary maps of an orthogonal complex structure
@@ -76,26 +77,13 @@ theorem exists_exp_eq_of_commute (J : AlmostComplexStructure V) (hJ : ∀ v, ‖
     rw [← ContinuousLinearMap.star_eq_adjoint, star_smul,
       (Unitary.borelArg u).property.star_eq]
     simp [Lc]
-  -- Restricting scalars is a continuous ring homomorphism, so it commutes with `exp`.
-  let f : (V →L[ℂ] V) →+* (V →L[ℝ] V) :=
-    { toFun := ContinuousLinearMap.restrictScalars ℝ
-      map_one' := rfl
-      map_mul' := fun _ _ => rfl
-      map_zero' := rfl
-      map_add' := fun _ _ => rfl }
-  have hf : Continuous f := (ContinuousLinearMap.restrictScalarsIsometry ℂ V V ℝ ℝ).continuous
   refine ⟨Lc.restrictScalars ℝ, fun v => ?_, fun v w => ?_, ?_⟩
   · rw [ContinuousLinearMap.coe_restrictScalars', ← hI, ← hI, map_smul]
   · rw [ContinuousLinearMap.coe_restrictScalars', hre, hre,
       ← ContinuousLinearMap.adjoint_inner_right, hLc]
     simp
-  · let +nondep : NormedAlgebra ℚ (V →L[ℂ] V) := .restrictScalars ℚ ℂ _
-    let +nondep : NormedAlgebra ℚ (V →L[ℝ] V) := .restrictScalars ℚ ℝ _
-    refine (NormedSpace.map_exp f hf Lc).symm.trans ?_
-    rw [Unitary.exp_I_smul_borelArg]
+  · rw [← ContinuousLinearMap.restrictScalars_exp, Unitary.exp_I_smul_borelArg]
     ext v
-    -- `f` is `restrictScalars ℝ` by construction.
-    change (u : V →L[ℂ] V).restrictScalars ℝ v = C v
     rw [ContinuousLinearMap.coe_restrictScalars', hu]
 
 end AlmostComplexStructure

@@ -13,7 +13,8 @@ import TauCeti.Analysis.Calculus.FDeriv.Prod
 /-!
 # The normal linearization of an orbit torus in the suspension cover
 
-Let `φ` be a diffeomorphism of a surface and `x` a periodic point of period `d`. In the covering
+Let `φ` be a diffeomorphism of a manifold preserving a symplectic form `σ`, for example a surface
+with an area form, and `x` a periodic point of period `d`. In the covering
 `(ℝ × ℝ) × V` of `(ℝ / ℤ) × Y_φ`, read in a chart of the fibre with model space `V`, the orbit
 torus of `x` lifts to the constant section `u(s, t) = ((s, t), y₀)`. An `s`-independent block
 almost complex structure is
