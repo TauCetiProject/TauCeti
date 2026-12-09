@@ -17,8 +17,8 @@ derivative `D`, membership of `u` in `W^{k+1,p}` is equivalent to membership of 
 directional derivatives with recursive descriptions by weak Fréchet derivatives.
 
 The target may be any real Banach space, and the exponent may be infinity. The measure is
-arbitrary. To lower the order, peel the first direction off each iterated derivative of `u`
-and assemble the resulting derivatives of `D` from its values on a finite basis.
+arbitrary. Raising the order holds on any domain with open sets measurable, while lowering
+it uses that the domain is finite-dimensional with its Borel σ-algebra.
 
 ## References
 
@@ -65,19 +65,15 @@ theorem MemWkp.memWkp_of_hasWeakFDerivOn (hu : MemWkp (k + 1) p Ω u μ)
   classical
   have := hD.completeSpace
   let b := Module.finBasis ℝ E
-  let Φ : (E →L[ℝ] X) ≃L[ℝ] (Fin (Module.finrank ℝ E) → X) :=
-    (b.equivFunL.arrowCongr (.refl ℝ X)).trans (ContinuousLinearEquiv.piRing _)
-  have hΦ (A : E →L[ℝ] X) : Φ A = fun i => A (b i) := by
-    funext i
-    simp [Φ, ContinuousLinearEquiv.piRing, LinearEquiv.piRing_apply,
-      Module.Basis.equivFunL_symm_apply, Pi.single_apply]
-  have hΦ_symm (f : Fin (Module.finrank ℝ E) → X) :
-      Φ.symm f = ∑ i, StrongDual.smulRightL ℝ E X (b.coord i).toContinuousLinearMap (f i) := by
-    refine Φ.symm_apply_eq.2 ?_
-    funext i
-    simp [hΦ, sum_apply, Finsupp.single_apply]
-  have hΦ_symm_D (x) : Φ.symm (fun i => D x (b i)) = D x := by
-    rw [← hΦ, Φ.symm_apply_apply]
+  let T : (Fin (Module.finrank ℝ E) → X) →L[ℝ] E →L[ℝ] X :=
+    ∑ i, (StrongDual.smulRightL ℝ E X (b.coord i).toContinuousLinearMap).comp
+      (ContinuousLinearMap.proj i)
+  have hT (f : Fin (Module.finrank ℝ E) → X) :
+      T f = ∑ i, StrongDual.smulRightL ℝ E X (b.coord i).toContinuousLinearMap (f i) := by
+    simp [T, sum_apply]
+  have hTD (x) : T (fun i => D x (b i)) = D x := by
+    rw [hT]
+    simpa using b.sum_coord_smulRight (D x)
   have hD_iter (n) (hn : n ≤ k) (v : Fin n → E) :
       ∃ G : E → E →L[ℝ] X, MemLp G p (μ.restrict Ω) ∧ HasWeakIteratedLineDerivOn μ Ω D G v := by
     choose g hgp hg using fun i =>
@@ -85,9 +81,8 @@ theorem MemWkp.memWkp_of_hasWeakFDerivOn (hu : MemWkp (k + 1) p Ω u μ)
     have h := HasWeakIteratedLineDerivOn.sum Finset.univ fun i _ =>
       ((hg i).of_cons (hasWeakFDerivOn_iff.1 hD (b i))).clm_comp
         (StrongDual.smulRightL ℝ E X (b.coord i).toContinuousLinearMap)
-    let T : (Fin (Module.finrank ℝ E) → X) →L[ℝ] E →L[ℝ] X := Φ.symm
     refine ⟨fun x => T fun i => g i x, (memLp_pi_iff.2 hgp).continuousLinearMap_comp T, ?_⟩
-    simpa only [T, ContinuousLinearEquiv.coe_coe, ← hΦ_symm, hΦ_symm_D] using h
+    simpa only [← hT, hTD] using h
   obtain ⟨G, hGp, hG⟩ := hD_iter 0 k.zero_le Fin.elim0
   exact memWkp_iff.2
     ⟨hGp.ae_eq ((hasWeakIteratedLineDerivOn_fin_zero_iff _).1 hG).2.2, hD_iter⟩
