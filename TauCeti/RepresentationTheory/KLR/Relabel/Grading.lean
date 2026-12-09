@@ -129,19 +129,15 @@ theorem relabelGradedAlgHom_symm_comp :
       (Parameters.Q_symm_apply hQ)).comp (relabelGradedAlgHom hA hd hQ (n := n)) =
         GradedAlgHom.id k (gradedPiece P n) := by
   apply GradedAlgHom.coe_toAlgHom_injective
-  rw [GradedAlgHom.comp_toAlgHom]
-  apply AlgHom.ext
-  intro x
-  simp only [AlgHom.comp_apply, relabelGradedAlgHom_toAlgHom, AlgEquiv.toAlgHom_apply,
-    ← relabelEquiv_symm hQ, AlgEquiv.symm_apply_apply, GradedAlgHom.id_toAlgHom, AlgHom.id_apply]
+  rw [GradedAlgHom.comp_toAlgHom, relabelGradedAlgHom_toAlgHom, relabelGradedAlgHom_toAlgHom,
+    ← relabelEquiv_symm hQ, GradedAlgHom.id_toAlgHom]
+  exact AlgEquiv.symm_comp _
 
 /-- Colour relabelling commutes with homogeneous projections. -/
 theorem relabelEquiv_decompose (d : ℤ) (x : QuiverHeckeAlgebra P n) :
     relabelEquiv σ hQ (DirectSum.decompose (gradedPiece P n) x d : QuiverHeckeAlgebra P n) =
       (DirectSum.decompose (gradedPiece P' n) (relabelEquiv σ hQ x) d :
         QuiverHeckeAlgebra P' n) :=
-  DirectSum.map_decompose_shift (gradedPiece P n) (gradedPiece P' n)
-    (relabelEquiv σ hQ).toAlgHom.toAddMonoidHom id Function.injective_id
-    (fun _ _ hx => relabelEquiv_mem_gradedPiece hA hd hQ hx) d x
+  map_directSumDecompose (gradedPiece P n) (gradedPiece P' n) (relabelGradedAlgHom hA hd hQ)
 
 end TauCeti.KLR.QuiverHeckeAlgebra
