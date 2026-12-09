@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.MFDeriv.Parametric.Basic
 import TauCeti.Analysis.Calculus.ParametricFDeriv
+import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
@@ -23,7 +24,13 @@ direction `b` is a function on `M`. This file proves that the two mixed derivati
 (`TauCeti.Manifold.fderiv_mvfderiv_apply`). It is the symmetry of the mixed second derivative of
 a function on the product `G × M`, read with the manifold differential in the `M` variable. The
 proof restricts the family to the line `t ↦ a + t • b` through `a` and applies the one-parameter
-statement `TauCeti.Manifold.hasDerivAt_mvfderiv_apply`.
+statement `TauCeti.Manifold.hasDerivAt_mvfderiv_apply`. By induction on the order, parameter
+derivatives of every order `n` commute with the differential in the `M` variable for a jointly
+`C^(n + 2)` family:
+
+`∂_b^n (d (F r) x v) |_(r = a) = d (∂_b^n F (a, ·)) x v`
+
+(`TauCeti.Manifold.iteratedFDeriv_mvfderiv_apply`).
 
 For a manifold parameter, `TauCeti.Manifold.mdifferentiableAt_mvfderiv_param_apply` gives spatial
 differentiability of the parameter derivative in any tangent direction.
@@ -96,6 +103,50 @@ theorem fderiv_mvfderiv_apply
         one_ne_zero).differentiableAt
     exact (hy'.hasFDerivAt.comp_hasDerivAt_of_eq 0 (hline 0) (by simp)).deriv
   rw [hgerm.mvfderiv_eq]
+
+/-- **Iterated mixed derivatives in a vector-space parameter.** If a family `F : G → M → F'` is
+jointly `C^(n + 2)` (analytic, over a field other than `ℝ` or `ℂ`), then the `n`-th derivative at
+`a` in the directions `b` of the differential of `F r` at `x`, applied to `v`, is the differential
+at `x` of the `n`-th parameter derivative `y ↦ ∂_b^n F (a, y)`, applied to `v`. -/
+theorem iteratedFDeriv_mvfderiv_apply {n : ℕ}
+    (hF : ContMDiff (𝓘(𝕜, G).prod I) 𝓘(𝕜, F') (minSmoothness 𝕜 (n + 2)) (uncurry F))
+    (v : TangentSpace I x) (b : Fin n → G) :
+    iteratedFDeriv 𝕜 n (fun r ↦ mvfderiv I (F r) x v) a b =
+      mvfderiv I (fun y ↦ iteratedFDeriv 𝕜 n (fun r ↦ F r y) a b) x v := by
+  induction n generalizing a with
+  | zero => rfl
+  | succ n ih =>
+    have hle : minSmoothness 𝕜 (n + 2) ≤ minSmoothness 𝕜 ((n + 1 : ℕ) + 2) :=
+      minSmoothness_monotone (by norm_cast; omega)
+    have hsucc : ((n + 1 : ℕ) : WithTop ℕ∞) ≤ minSmoothness 𝕜 ((n + 1 : ℕ) + 2) :=
+      le_trans (by norm_cast; omega) le_minSmoothness
+    -- The parameter derivatives of order `n` in the directions `tail b` form a jointly `C²`
+    -- family.
+    let Fn : G → M → F' := fun r y ↦ iteratedFDeriv 𝕜 n (fun s ↦ F s y) r (Fin.tail b)
+    have hFn : ContMDiff (𝓘(𝕜, G).prod I) 𝓘(𝕜, F') (minSmoothness 𝕜 2) (uncurry Fn) :=
+      hF.iteratedFDeriv_left_apply (by
+        rw [← minSmoothness_add]
+        exact minSmoothness_monotone (by norm_cast; omega)) (Fin.tail b)
+    -- The differential at `x`, applied to `v`, is `C^(n + 1)` in the parameter, and so is every
+    -- slice of `F`.
+    have hA : ContDiff 𝕜 (n + 1) fun r ↦ mvfderiv I (F r) x v := by
+      refine contMDiff_iff_contDiff.1 fun r ↦ ?_
+      -- As in `fderiv_mvfderiv_apply`, `v` is read in `E` to evaluate at it.
+      exact (ContinuousLinearMap.apply 𝕜 F' (show E from v)).contDiff.contMDiff.contMDiffAt.comp r
+        (contMDiffAt_mvfderiv_of_contMDiffAt_uncurry (hF (r, x))
+          (le_trans (by norm_cast; omega) le_minSmoothness))
+    have hFy (y : M) : ContDiff 𝕜 (n + 1) fun r ↦ F r y :=
+      contMDiff_iff_contDiff.1 ((hF.comp (contMDiff_id.prodMk contMDiff_const)).of_le
+        (le_trans (by norm_cast) hsucc))
+    rw [((hA.differentiable_iteratedFDeriv (by norm_cast; omega))
+      a).iteratedFDeriv_succ_apply_left']
+    have hih : (fun r ↦ iteratedFDeriv 𝕜 n (fun r ↦ mvfderiv I (F r) x v) r (Fin.tail b)) =
+        fun r ↦ mvfderiv I (Fn r) x v :=
+      funext fun r ↦ ih (hF.of_le hle) (Fin.tail b)
+    rw [hih, fderiv_mvfderiv_apply (hFn (a, x)) v (b 0)]
+    refine congrArg (fun f : M → F' ↦ mvfderiv I f x v) (funext fun y ↦ ?_)
+    exact (((hFy y).differentiable_iteratedFDeriv (by norm_cast; omega))
+      a).iteratedFDeriv_succ_apply_left'.symm
 
 section ManifoldParameter
 
