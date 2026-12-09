@@ -110,6 +110,12 @@ private theorem endChart_mem_of_nonneg (hq : q ≠ inf) {x : ℝ} (hx : 0 ≤ x)
     endChart q (x, t) ∈ thricePuncturedSphereReal :=
   endChart_mem_thricePuncturedSphereReal (by rw [endSign_eq_one hq, one_mul]; exact hx)
 
+/-- The loop of `u` along an input end at a height `x ≥ 0` is continuous. -/
+private theorem continuous_apply_endChart_of_nonneg (hu : ContinuousOn u thricePuncturedSphereReal)
+    (hq : q ≠ inf) {x : ℝ} (hx : 0 ≤ x) : Continuous fun t : ℝ ↦ u (endChart q (x, t)) :=
+  hu.comp_continuous ((contDiff_endChart q 0).continuous.comp (by fun_prop))
+    (endChart_mem_of_nonneg hq hx)
+
 /-- The part of the input end `q` of `u` beyond the middle circle `s_q = L/2` of the neck, read
 backwards: its loop at `s` is the loop of `u` along the end at the height `max (-s) (L/2)`. -/
 private def endBeyondMap (u : ℝ × ℝ → X) (q : Puncture) (L : ℝ) (z : ℝ × ℝ) : X :=
@@ -140,9 +146,7 @@ private theorem tendsto_endBeyondMap_atTop (hu : ContinuousOn u thricePuncturedS
     Tendsto (endBeyondMap u q L) (atTop ×ˢ 𝓝 (t : ℝ))
       (𝓝 (plumbedNeckLoop (continuousOn_plumbedSphere_of_thricePuncturedSphereReal q L hu) hq hL
         t)) := by
-  have hc : Continuous fun t : ℝ ↦ u (endChart q (L / 2, t)) :=
-    hu.comp_continuous ((contDiff_endChart q 0).continuous.comp (by fun_prop))
-      fun t ↦ endChart_mem_of_nonneg hq (by linarith) t
+  have hc := continuous_apply_endChart_of_nonneg hu hq (by linarith : 0 ≤ L / 2)
   rw [plumbedNeckLoop_apply]
   refine ((hc.tendsto (t : ℝ)).comp tendsto_snd).congr' ?_
   filter_upwards [(eventually_ge_atTop (-(L / 2))).prod_inl (𝓝 (t : ℝ))] with z hz
@@ -193,6 +197,46 @@ private theorem plumbedReceivingMap_endChart_zero (hq : q ≠ inf) (hL : 2 ≤ L
     (t : ℝ) : plumbedReceivingMap q L u (endChart p (0, t)) = u (endChart p (0, t)) :=
   plumbedReceivingMap_eq_of_fst_positiveEndCoord_nonpos hq hL
     (fst_positiveEndCoord_endChart_zero_nonpos q p t)
+
+/-- The receiving half of `u` at the input `q` has the input loops of `u` at height `0`. -/
+private theorem pairOfPantsInputLoop_plumbedReceivingMap_apply (hq : q ≠ inf) (hL : 2 ≤ L)
+    (hu : ContinuousOn u thricePuncturedSphereReal)
+    (hR : ContinuousOn (plumbedReceivingMap q L u) thricePuncturedSphereReal) ⦃p : Puncture⦄
+    (hp : p ≠ inf) (t : I) : pairOfPantsInputLoop hR hp t = pairOfPantsInputLoop hu hp t := by
+  simpa using plumbedReceivingMap_endChart_zero (u := u) hq hL p t
+
+/-- The receiving half of `u` at the input `q` traces the same loops as `u` along the core and the
+output end, at every time in `(0, 1)`. -/
+private theorem pairOfPantsOutputHomotopy_plumbedReceivingMap_apply (hq : q ≠ inf) (hL : 2 ≤ L)
+    (hu : ContinuousOn u thricePuncturedSphereReal)
+    (hR : ContinuousOn (plumbedReceivingMap q L u) thricePuncturedSphereReal) {y : X}
+    {γ : Path y y} (hγ : ∀ t : I, Tendsto (u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (hγ' : ∀ t : I,
+      Tendsto (plumbedReceivingMap q L u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (r t : I) (hr : (r : ℝ) ∈ Ioo 0 1) :
+    pairOfPantsOutputHomotopy hR hγ' (r, t) = pairOfPantsOutputHomotopy hu hγ (r, t) := by
+  rw [pairOfPantsOutputHomotopy_apply_of_mem_Ioo _ _ hr,
+    pairOfPantsOutputHomotopy_apply_of_mem_Ioo _ _ hr]
+  exact plumbedReceivingMap_eq_of_fst_positiveEndCoord_nonpos hq hL
+    (fst_positiveEndCoord_pairOfPantsOutputSweep_nonpos hq _)
+
+/-- The receiving half of `u` at the input `q` traces the same loops as `u` along the other input
+end `p`, at every time in `(0, 1)`. -/
+private theorem pairOfPantsInputHomotopy_plumbedReceivingMap_apply (hq : q ≠ inf) (hL : 2 ≤ L)
+    (hu : ContinuousOn u thricePuncturedSphereReal)
+    (hR : ContinuousOn (plumbedReceivingMap q L u) thricePuncturedSphereReal) {p : Puncture}
+    (hp : p ≠ inf) (hpq : p ≠ q) {y : X} {γ : Path y y}
+    (hγ : ∀ t : I, Tendsto (u ∘ endChart p) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (hγ' : ∀ t : I,
+      Tendsto (plumbedReceivingMap q L u ∘ endChart p) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (r t : I) (hr : (r : ℝ) ∈ Ioo 0 1) :
+    pairOfPantsInputHomotopy hR hp hγ' (r, t) = pairOfPantsInputHomotopy hu hp hγ (r, t) := by
+  rw [pairOfPantsInputHomotopy_apply_of_mem_Ioo _ _ _ hr,
+    pairOfPantsInputHomotopy_apply_of_mem_Ioo _ _ _ hr]
+  refine plumbedReceivingMap_eq_of_fst_positiveEndCoord_nonpos hq hL
+    (fst_positiveEndCoord_endChart_nonpos_of_ne hpq.symm ?_)
+  rw [endSign_eq_one hp, one_mul]
+  exact le_max_right _ _
 
 /-- The point of the end `q` at height `x` and angle `t`, moved towards the circle `s_q = L/2` of
 the neck: the point of the segment, with parameter `μ`, from the point at height `min x (L/2)` to
@@ -313,9 +357,7 @@ private theorem tendsto_neckFamily_atBot (hu : ContinuousOn u thricePuncturedSph
     Tendsto (fun p : I × ℝ × ℝ ↦ neckFamily u q L p.1 p.2) (𝓝 μ ×ˢ (atBot ×ˢ 𝓝 (t : ℝ)))
       (𝓝 (plumbedNeckLoop (continuousOn_plumbedSphere_of_thricePuncturedSphereReal q L hu) hq hL
         t)) := by
-  have hc : Continuous fun t : ℝ ↦ u (endChart q (L / 2, t)) :=
-    hu.comp_continuous ((contDiff_endChart q 0).continuous.comp (by fun_prop))
-      fun t ↦ endChart_mem_of_nonneg hq (by linarith) t
+  have hc := continuous_apply_endChart_of_nonneg hu hq (by linarith : 0 ≤ L / 2)
   rw [plumbedNeckLoop_apply]
   refine ((hc.tendsto (t : ℝ)).comp (tendsto_snd.comp tendsto_snd)).congr' ?_
   filter_upwards [((eventually_le_atBot (-(L / 2))).prod_inl (𝓝 (t : ℝ))).prod_inr (𝓝 μ)]
@@ -330,9 +372,7 @@ private theorem tendsto_neckFamily_atTop (hu : ContinuousOn u thricePuncturedSph
     (hq : q ≠ inf) (hL : 2 ≤ L) (μ : I) (t : I) :
     Tendsto (fun p : I × ℝ × ℝ ↦ neckFamily u q L p.1 p.2) (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ)))
       (𝓝 (pairOfPantsInputLoop hu hq t)) := by
-  have hc : Continuous fun t : ℝ ↦ u (endChart q (0, t)) :=
-    hu.comp_continuous ((contDiff_endChart q 0).continuous.comp (by fun_prop))
-      fun t ↦ endChart_mem_of_nonneg hq le_rfl t
+  have hc := continuous_apply_endChart_of_nonneg hu hq le_rfl
   rw [pairOfPantsInputLoop_apply]
   refine ((hc.tendsto (t : ℝ)).comp (tendsto_snd.comp tendsto_snd)).congr' ?_
   filter_upwards [((eventually_ge_atTop (0 : ℝ)).prod_inl (𝓝 (t : ℝ))).prod_inr (𝓝 μ)]
@@ -435,9 +475,9 @@ private theorem transportAlong_pantsGlue_congr {z₀ z₁ y b b' : X} {δ₀ : P
   subst hb
   obtain rfl : ℓ₀' = ℓ₀ := Path.ext (funext h₀)
   obtain rfl : ℓ₁' = ℓ₁ := Path.ext (funext h₁)
-  obtain rfl := homotopyWith_ext_of_mem_Ioo hO
-  obtain rfl := homotopyWith_ext_of_mem_Ioo hF₀
-  obtain rfl := homotopyWith_ext_of_mem_Ioo hF₁
+  obtain rfl := HomotopyWith.ext_of_mem_Ioo hO
+  obtain rfl := HomotopyWith.ext_of_mem_Ioo hF₀
+  obtain rfl := HomotopyWith.ext_of_mem_Ioo hF₁
   rfl
 
 section Left
@@ -468,24 +508,16 @@ theorem pantsGlue_pairOfPantsHom_eq_pantsGlue_plumbedReceivingHomLeft
   have hu' := continuousOn_plumbedSphere_of_thricePuncturedSphereReal zero L hu
   obtain ⟨G, hG, hT⟩ := exists_transportAlong_pairOfPantsInputHomotopy_eq (ω := ω) (c := c) hu
     (q := zero) (by decide) hL hγ₀
+  have hR := continuousOn_plumbedReceivingMap hu' (by decide) (by linarith)
   rw [pantsGlue_pairOfPantsHom, hT, plumbedReceivingHomLeft_def]
-  refine Eq.trans ?_ (pantsGlue_pairOfPantsHom (continuousOn_plumbedReceivingMap hu' (by decide)
-    (by linarith)) _ _ _ _ _).symm
-  refine (transportAlong_pantsGlue_congr ?_ (fun t ↦ ?_) (fun t ↦ ?_) (fun r t hr ↦ ?_)
-    (fun r t hr ↦ ?_) (fun r t hr ↦ ?_) _ _).symm
-  · simpa [endChart_mk_zero_zero] using
-      plumbedReceivingMap_endChart_zero (u := u) (q := zero) (by decide) (by linarith) zero 0
-  · simpa using plumbedReceivingMap_endChart_zero (u := u) (by decide) (by linarith) zero t
-  · simpa using plumbedReceivingMap_endChart_zero (u := u) (by decide) (by linarith) one t
-  · rw [pairOfPantsOutputHomotopy_apply_of_mem_Ioo _ _ hr,
-      pairOfPantsOutputHomotopy_apply_of_mem_Ioo _ _ hr]
-    exact plumbedReceivingMap_eq_of_fst_positiveEndCoord_nonpos (by decide) (by linarith)
-      (fst_positiveEndCoord_pairOfPantsOutputSweep_nonpos (by decide) _)
-  · rw [pairOfPantsInputHomotopy_apply_of_mem_Ioo _ _ _ hr, hG r t hr]
-  · rw [pairOfPantsInputHomotopy_apply_of_mem_Ioo _ _ _ hr,
-      pairOfPantsInputHomotopy_apply_of_mem_Ioo _ _ _ hr]
-    exact plumbedReceivingMap_eq_of_fst_positiveEndCoord_nonpos (by decide) (by linarith)
-      (fst_positiveEndCoord_endChart_nonpos_of_ne (by decide) (by simp))
+  refine Eq.trans ?_ (pantsGlue_pairOfPantsHom hR _ _ _ _ _).symm
+  have hl := pairOfPantsInputLoop_plumbedReceivingMap_apply (by decide) (by linarith) hu hR
+  refine (transportAlong_pantsGlue_congr (by simpa using hl (p := zero) (by decide) 0)
+    (hl (by decide)) (hl (by decide))
+    (pairOfPantsOutputHomotopy_plumbedReceivingMap_apply (by decide) (by linarith) hu hR _ _)
+    (fun r t hr ↦ by rw [pairOfPantsInputHomotopy_apply_of_mem_Ioo _ _ _ hr, hG r t hr])
+    (pairOfPantsInputHomotopy_plumbedReceivingMap_apply (by decide) (by linarith) hu hR
+      (by decide) (by decide) _ _) _ _).symm
 
 /-- **The class of a pair of pants with a cylinder along the input `0` is the sum of the classes of
 its pieces.** Relative to cap classes `q₀` of `γ₀`, `q₁` of `γ₁` and `q` of `γ`, the class of the
@@ -516,11 +548,10 @@ theorem productClass_pairOfPantsHom_eq_productClass_add_cylinderClass_left
         cylinderClass (transportAlong (plumbedEndHomotopy hu (by decide) (by linarith) hγ₀))
           q₀ r := by
   simp_rw [pantsGlue_pairOfPantsHom_eq_pantsGlue_plumbedReceivingHomLeft hL hu hγ₀ hγ₁ hγ]
-  simp only [productClass_def, cylinderClass_def]
-  -- Write the lifted cap class as `(x -ᵥ r) +ᵥ r`; gluing is equivariant in the first input.
-  conv_lhs => rw [← vsub_vadd (transportAlong _ q₀) r]
-  rw [transport_vadd, pantsGlue_vadd_left, vsub_vadd_eq_vsub_sub, sub_eq_add_neg,
-    neg_vsub_eq_vsub_rev]
+  rw [productClass_eq_cylinderClass_fst, productClass_eq_cylinderClass_fst]
+  -- Unify the right side first, which determines the two cylinders.
+  symm
+  exact (cylinderClass_comp _ _ (fun γ D ↦ by rw [transport_vadd, pantsGlue_vadd_left]) q₀ r q).symm
 
 end Left
 
@@ -552,24 +583,16 @@ theorem pantsGlue_pairOfPantsHom_eq_pantsGlue_plumbedReceivingHomRight
   have hu' := continuousOn_plumbedSphere_of_thricePuncturedSphereReal one L hu
   obtain ⟨G, hG, hT⟩ := exists_transportAlong_pairOfPantsInputHomotopy_eq (ω := ω) (c := c) hu
     (q := one) (by decide) hL hγ₁
+  have hR := continuousOn_plumbedReceivingMap hu' (by decide) (by linarith)
   rw [pantsGlue_pairOfPantsHom, hT, plumbedReceivingHomRight_def]
-  refine Eq.trans ?_ (pantsGlue_pairOfPantsHom (continuousOn_plumbedReceivingMap hu' (by decide)
-    (by linarith)) _ _ _ _ _).symm
-  refine (transportAlong_pantsGlue_congr ?_ (fun t ↦ ?_) (fun t ↦ ?_) (fun r t hr ↦ ?_)
-    (fun r t hr ↦ ?_) (fun r t hr ↦ ?_) _ _).symm
-  · simpa [endChart_mk_zero_zero] using
-      plumbedReceivingMap_endChart_zero (u := u) (q := one) (by decide) (by linarith) zero 0
-  · simpa using plumbedReceivingMap_endChart_zero (u := u) (by decide) (by linarith) zero t
-  · simpa using plumbedReceivingMap_endChart_zero (u := u) (by decide) (by linarith) one t
-  · rw [pairOfPantsOutputHomotopy_apply_of_mem_Ioo _ _ hr,
-      pairOfPantsOutputHomotopy_apply_of_mem_Ioo _ _ hr]
-    exact plumbedReceivingMap_eq_of_fst_positiveEndCoord_nonpos (by decide) (by linarith)
-      (fst_positiveEndCoord_pairOfPantsOutputSweep_nonpos (by decide) _)
-  · rw [pairOfPantsInputHomotopy_apply_of_mem_Ioo _ _ _ hr,
-      pairOfPantsInputHomotopy_apply_of_mem_Ioo _ _ _ hr]
-    exact plumbedReceivingMap_eq_of_fst_positiveEndCoord_nonpos (by decide) (by linarith)
-      (fst_positiveEndCoord_endChart_nonpos_of_ne (by decide) (by simp))
-  · rw [pairOfPantsInputHomotopy_apply_of_mem_Ioo _ _ _ hr, hG r t hr]
+  refine Eq.trans ?_ (pantsGlue_pairOfPantsHom hR _ _ _ _ _).symm
+  have hl := pairOfPantsInputLoop_plumbedReceivingMap_apply (by decide) (by linarith) hu hR
+  refine (transportAlong_pantsGlue_congr (by simpa using hl (p := zero) (by decide) 0)
+    (hl (by decide)) (hl (by decide))
+    (pairOfPantsOutputHomotopy_plumbedReceivingMap_apply (by decide) (by linarith) hu hR _ _)
+    (pairOfPantsInputHomotopy_plumbedReceivingMap_apply (by decide) (by linarith) hu hR
+      (by decide) (by decide) _ _)
+    (fun r t hr ↦ by rw [pairOfPantsInputHomotopy_apply_of_mem_Ioo _ _ _ hr, hG r t hr]) _ _).symm
 
 /-- **The class of a pair of pants with a cylinder along the input `1` is the sum of the classes of
 its pieces.** Relative to cap classes `q₀` of `γ₀`, `q₁` of `γ₁` and `q` of `γ`, the class of the
@@ -600,11 +623,11 @@ theorem productClass_pairOfPantsHom_eq_productClass_add_cylinderClass_right
         cylinderClass (transportAlong (plumbedEndHomotopy hu (by decide) (by linarith) hγ₁))
           q₁ r := by
   simp_rw [pantsGlue_pairOfPantsHom_eq_pantsGlue_plumbedReceivingHomRight hL hu hγ₀ hγ₁ hγ]
-  simp only [productClass_def, cylinderClass_def]
-  -- Write the lifted cap class as `(x -ᵥ r) +ᵥ r`; gluing is equivariant in the second input.
-  conv_lhs => rw [← vsub_vadd (transportAlong _ q₁) r]
-  rw [transport_vadd, pantsGlue_vadd_right, vsub_vadd_eq_vsub_sub, sub_eq_add_neg,
-    neg_vsub_eq_vsub_rev]
+  rw [productClass_eq_cylinderClass_snd, productClass_eq_cylinderClass_snd]
+  -- Unify the right side first, which determines the two cylinders.
+  symm
+  exact (cylinderClass_comp _ _ (fun γ D ↦ by rw [transport_vadd, pantsGlue_vadd_right]) q₁ r
+    q).symm
 
 end Right
 

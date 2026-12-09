@@ -29,7 +29,7 @@ and closing up with the two limits gives a homotopy of loops whose base point mo
 height `s = log (r / (1 - r))` (`TauCeti.asymptoticLoopHomotopy_apply_of_mem_Ioo`), and its loops
 at times `0` and `1` are `γ₀` and `γ₁`; these loops determine it
 (`TauCeti.eq_asymptoticLoopHomotopy`), as the maps at the times `r ∈ (0, 1)` determine any
-homotopy (`TauCeti.homotopyWith_ext_of_mem_Ioo`). The same logit coordinate reparametrizes a
+homotopy (`ContinuousMap.HomotopyWith.ext_of_mem_Ioo`). The same logit coordinate reparametrizes a
 connecting trajectory of a flow into a path (`Flow.connectingPath`); here every height carries a
 whole loop.
 A free homotopy of loops is the form of a cylinder taken by the transport of caps of loops
@@ -235,18 +235,6 @@ theorem asymptoticLoopHomotopy_apply_of_mem_Ioo (hw : Continuous w)
     asymptoticLoopHomotopy hw hloop h₀ h₁ (r, t) = w (Real.log (r / (1 - r)), t) := by
   rw [asymptoticLoopHomotopy_apply, asymptoticLoopFun_of_ne r hr.1.ne' hr.2.ne t, logitCoord]
 
-/-- **A homotopy is determined by its maps at the times `r ∈ (0, 1)`**, since its maps at the
-times `0` and `1` are its ends. -/
-theorem homotopyWith_ext_of_mem_Ioo {Y : Type*} [TopologicalSpace Y] {f₀ f₁ : C(Y, X)}
-    {P : C(Y, X) → Prop} {F G : ContinuousMap.HomotopyWith f₀ f₁ P}
-    (h : ∀ (r : I) (y : Y), (r : ℝ) ∈ Ioo 0 1 → F (r, y) = G (r, y)) : F = G := by
-  ext ⟨r, y⟩
-  rcases eq_or_ne r 0 with rfl | hr₀
-  · simp
-  rcases eq_or_ne r 1 with rfl | hr₁
-  · simp
-  exact h r y ⟨unitInterval.pos_iff_ne_zero.2 hr₀, unitInterval.lt_one_iff_ne_one.2 hr₁⟩
-
 /-- **A characterization of `TauCeti.asymptoticLoopHomotopy`.** A free homotopy of loops from `γ₀`
 to `γ₁` whose loop at every time `r ∈ (0, 1)` is the loop of the cylinder at the height
 `log (r / (1 - r))` is the free homotopy traced by the cylinder. -/
@@ -256,7 +244,7 @@ theorem eq_asymptoticLoopHomotopy (hw : Continuous w) (hloop : ∀ s, w (s, 0) =
     {F : ContinuousMap.HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g ↦ g 0 = g 1}
     (hF : ∀ r t : I, (r : ℝ) ∈ Ioo 0 1 → F (r, t) = w (Real.log (r / (1 - r)), t)) :
     F = asymptoticLoopHomotopy hw hloop h₀ h₁ :=
-  homotopyWith_ext_of_mem_Ioo fun r t hr ↦ by
+  ContinuousMap.HomotopyWith.ext_of_mem_Ioo fun r t hr ↦ by
     rw [hF r t hr, asymptoticLoopHomotopy_apply_of_mem_Ioo hw hloop h₀ h₁ hr t]
 
 /-- **The free homotopies traced by a continuous family of cylinders depend continuously on the
@@ -309,28 +297,6 @@ theorem asymptoticLoopHomotopy_eq_refl {γ : Path x x} (hw : Continuous w)
   simp [asymptoticLoopFun_of_ne r hr₀ hr₁, hγ]
 
 
-/-- The logit `u ↦ log (u / (1 - u))` is monotone on the open unit interval, being the inverse of
-the sigmoid there. -/
-private theorem log_div_one_sub_le_log_div_one_sub {u v : ℝ} (hu : u ∈ Ioo (0 : ℝ) 1)
-    (hv : v ∈ Ioo (0 : ℝ) 1) (huv : u ≤ v) : Real.log (u / (1 - u)) ≤ Real.log (v / (1 - v)) :=
-  (Real.log_div_one_sub_le_iff hu.1 hu.2).2 (by rwa [Real.sigmoid_log_div_one_sub hv.1 hv.2])
-
-/-- The logit of the smaller of two points of `(0, 1)` is the smaller of their logits. -/
-private theorem log_div_one_sub_min {u v : ℝ} (hu : u ∈ Ioo (0 : ℝ) 1) (hv : v ∈ Ioo (0 : ℝ) 1) :
-    Real.log (min u v / (1 - min u v)) =
-      min (Real.log (u / (1 - u))) (Real.log (v / (1 - v))) := by
-  rcases le_total u v with h | h
-  · rw [min_eq_left h, min_eq_left (log_div_one_sub_le_log_div_one_sub hu hv h)]
-  · rw [min_eq_right h, min_eq_right (log_div_one_sub_le_log_div_one_sub hv hu h)]
-
-/-- The logit of the larger of two points of `(0, 1)` is the larger of their logits. -/
-private theorem log_div_one_sub_max {u v : ℝ} (hu : u ∈ Ioo (0 : ℝ) 1) (hv : v ∈ Ioo (0 : ℝ) 1) :
-    Real.log (max u v / (1 - max u v)) =
-      max (Real.log (u / (1 - u))) (Real.log (v / (1 - v))) := by
-  rcases le_total u v with h | h
-  · rw [max_eq_right h, max_eq_right (log_div_one_sub_le_log_div_one_sub hu hv h)]
-  · rw [max_eq_left h, max_eq_left (log_div_one_sub_le_log_div_one_sub hv hu h)]
-
 /-- **Cutting a cylinder at a height.** Let `F` be a free homotopy of loops from `γ₀` to `γ₁` whose
 loop at every time `r ∈ (0, 1)` is the loop of the cylinder `w` at the height
 `σ = log (r / (1 - r))`, as for `TauCeti.asymptoticLoopHomotopy`, and cut `w` at the height `a`,
@@ -361,7 +327,8 @@ theorem exists_trans_eq_reparamTime_of_cut {w : ℝ × ℝ → X} {z : X} (a : �
     refine congrArg Subtype.val (Set.projIcc_of_mem _ ⟨?_, ?_⟩)
     · exact le_max_of_le_left (le_min (by linarith [r.property.1]) hα.1.le)
     · exact max_le ((min_le_right _ _).trans hα.2.le) (by linarith [r.property.2])
-  refine ⟨ρ, hρc, Subtype.ext ?_, Subtype.ext ?_, homotopyWith_ext_of_mem_Ioo fun r t hr ↦ ?_⟩
+  refine ⟨ρ, hρc, Subtype.ext ?_, Subtype.ext ?_,
+    ContinuousMap.HomotopyWith.ext_of_mem_Ioo fun r t hr ↦ ?_⟩
   · rw [hρ]; norm_num [hα.1.le]
   · rw [hρ]; norm_num [hα.2.le]
   rw [ContinuousMap.HomotopyWith.trans_apply, ContinuousMap.HomotopyWith.reparamTime_apply]
@@ -374,7 +341,7 @@ theorem exists_trans_eq_reparamTime_of_cut {w : ℝ × ℝ → X} {z : X} (a : �
     · have hmem : (ρ r : ℝ) ∈ Ioo 0 1 := by
         rw [hρr]; exact ⟨lt_min (by linarith [hr.1]) hα.1, (min_le_right _ _).trans_lt hα.2⟩
       rw [hF₀ _ t ⟨mul_pos two_pos hr.1, h₂⟩, hF _ t hmem, hρr,
-        log_div_one_sub_min ⟨by linarith [hr.1], h₂⟩ hα, hαa]
+        Real.strictMonoOn_log_div_one_sub.monotoneOn.map_min ⟨by linarith [hr.1], h₂⟩ hα, hαa]
     · have h₁ : (⟨2 * r, (unitInterval.mul_pos_mem_iff zero_lt_two).2 ⟨r.property.1, h⟩⟩ : I) =
           1 :=
         Subtype.ext h₂
@@ -387,6 +354,7 @@ theorem exists_trans_eq_reparamTime_of_cut {w : ℝ × ℝ → X} {z : X} (a : �
     have hmem : (ρ r : ℝ) ∈ Ioo 0 1 := by
       rw [hρr]; exact ⟨lt_max_of_lt_right hα.1, max_lt (by linarith [hr.2]) hα.2⟩
     rw [hF₁ _ t ⟨by linarith, by linarith [hr.2]⟩, hF _ t hmem, hρr,
-      log_div_one_sub_max ⟨by linarith, by linarith [hr.2]⟩ hα, hαa]
+      Real.strictMonoOn_log_div_one_sub.monotoneOn.map_max ⟨by linarith, by linarith [hr.2]⟩ hα,
+      hαa]
 
 end TauCeti

@@ -169,8 +169,8 @@ theorem plumbedReceivingMap_eq_of_fst_positiveEndCoord_nonpos (hq : q ≠ inf) (
     {z : ℝ × ℝ} (h : (positiveEndCoord q z).1 ≤ 0) : plumbedReceivingMap q L u z = u z := by
   by_cases hc : Complex.equivRealProdCLM.symm z = q.endCenter
   · -- The radial clamp fixes its center.
-    rw [plumbedReceivingMap_apply, TauCeti.Complex.realChart_apply, hc, radialClamp_def,
-      sub_self, radialRescale_zero, add_zero, ← hc, ContinuousLinearEquiv.apply_symm_apply]
+    rw [plumbedReceivingMap_apply, TauCeti.Complex.realChart_apply, hc, radialClamp_self, ← hc,
+      ContinuousLinearEquiv.apply_symm_apply]
   rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul] at h
   have h₁ := (re_endCoord_le_iff hq hc).1 h
   have h₂ := endRadius_le_half hq (x := L / 2 - 1) (by linarith)
