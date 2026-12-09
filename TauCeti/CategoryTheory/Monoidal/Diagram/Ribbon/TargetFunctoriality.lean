@@ -175,6 +175,21 @@ theorem formalComparison_tensor_hom (I : S.couponSignature.Interpretation C)
       (RigidObject.evalIso (colorComparison I H) Y)).symm
   exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (ht.trans hh))
 
+private theorem comparisonColorExtension (I : S.couponSignature.Interpretation C)
+    (H : C ⥤ D) [H.Monoidal] (X : RigidObject S.Color) :
+    RigidObject.evalIso (transportedColorComparison I H) X =
+      RigidObject.evalIso (colorComparison I H) X ≪≫
+        (RigidObject.evalIso (transportedInterpretation I H).evaluationColor X).symm := by
+  let J := transportedInterpretation I H
+  have he : transportedColorComparison I H = fun c =>
+      colorComparison I H c ≪≫ (J.evaluationColor c).symm := by
+    funext c
+    rw [transportedColorComparison]
+  exact (congrArg (fun e => RigidObject.evalIso e X) he).trans
+    ((RigidObject.evalIso_trans _ _ X).trans
+      (congrArg (RigidObject.evalIso (colorComparison I H) X ≪≫ ·)
+        (RigidObject.evalIso_symm J.evaluationColor X)))
+
 /-- The native wordIso is exactly the complete canonical comparison with EvalJ's image cast. -/
 theorem comparisonWord_eq_formal (I : S.couponSignature.Interpretation C)
     (H : C ⥤ D) [H.Monoidal] (X : RigidObject S.Color) :
@@ -182,17 +197,9 @@ theorem comparisonWord_eq_formal (I : S.couponSignature.Interpretation C)
       (eqToIso (ribbonEvaluation_obj_transportedInterpretation I H X)).symm := by
   let J := transportedInterpretation I H
   let K := I.ribbonEvaluation ⋙ H
-  have he : transportedColorComparison I H = fun c =>
-      colorComparison I H c ≪≫ (J.evaluationColor c).symm := by
-    funext c
-    rw [transportedColorComparison]
   have hext : RigidObject.evalIso (transportedColorComparison I H) X =
       RigidObject.evalIso (colorComparison I H) X ≪≫
-        (RigidObject.evalIso J.evaluationColor X).symm :=
-    (congrArg (fun e => RigidObject.evalIso e X) he).trans
-      ((RigidObject.evalIso_trans _ _ X).trans
-        (congrArg (RigidObject.evalIso (colorComparison I H) X ≪≫ ·)
-          (RigidObject.evalIso_symm J.evaluationColor X)))
+        (RigidObject.evalIso J.evaluationColor X).symm := comparisonColorExtension I H X
   have hinv : (RigidObject.evalIso J.evaluationColor X).symm ≪≫
       (DualitySignature.FreeRigid.mapWordIso J.ribbonEvaluation X).symm =
         (eqToIso (J.ribbonEvaluation_obj_mk X)).symm := by
@@ -955,6 +962,95 @@ private theorem couponIsoSquare {A B A' B' E E' U V : D}
   simp only [Iso.trans_hom, Iso.trans_inv, Iso.symm_hom, Iso.symm_inv,
     Category.assoc, Iso.inv_hom_id_assoc, Iso.hom_inv_id_assoc]
 
+omit [MonoidalCategory D] [RigidCategory D] [BraidedCategory D] [BalancedCategory D]
+  [PivotalCategory D] in
+private theorem mappedEvaluationCoupon (I : S.couponSignature.Interpretation C)
+    (H : C ⥤ D) (g : S.Coupon) :
+    H.map (I.ribbonEvaluation.map (S.coupon g)) =
+      (H.mapIso (eqToIso (I.ribbonEvaluation_obj_mk (S.wordObject (S.source g))))).hom ≫
+        H.map (I.coupon g) ≫
+          (H.mapIso (eqToIso (I.ribbonEvaluation_obj_mk (S.wordObject (S.target g))))).inv := by
+  have image := congrArg H.map (I.ribbonEvaluation_map_coupon g)
+  rw [CategoryTheory.Functor.mapIso_hom, CategoryTheory.Functor.mapIso_inv,
+    eqToIso.hom, eqToIso.inv]
+  simpa only [H.map_comp] using image
+
+private theorem transportedEvaluationCoupon (I : S.couponSignature.Interpretation C)
+    (H : C ⥤ D) [H.Monoidal] (g : S.Coupon) :
+    let eS := ribbonEvaluation_obj_transportedInterpretation I H
+      (S.wordObject (S.source g));
+    let eT := ribbonEvaluation_obj_transportedInterpretation I H
+      (S.wordObject (S.target g));
+    let w := interpretedWordComparison I H (S.source g);
+    let w' := interpretedWordComparison I H (S.target g);
+    (transportedInterpretation I H).ribbonEvaluation.map (S.coupon g) =
+      (eqToIso eS).hom ≫ (w.inv ≫ H.map (I.coupon g) ≫ w'.hom) ≫ (eqToIso eT).inv := by
+  dsimp only
+  let J := transportedInterpretation I H
+  let w := interpretedWordComparison I H (S.source g)
+  let w' := interpretedWordComparison I H (S.target g)
+  let k := H.map (I.coupon g)
+  let eS := ribbonEvaluation_obj_transportedInterpretation I H
+    (S.wordObject (S.source g))
+  let eT := ribbonEvaluation_obj_transportedInterpretation I H
+    (S.wordObject (S.target g))
+  apply eq_of_heq
+  have hActual := (conj_eqToHom_iff_heq _ _
+    (J.ribbonEvaluation_obj_mk (S.wordObject (S.source g)))
+    (J.ribbonEvaluation_obj_mk (S.wordObject (S.target g)))).1
+      (J.ribbonEvaluation_map_coupon g)
+  have hCoupon : J.coupon g ≍ (w.inv ≫ k ≫ w'.hom) := by
+    have h := heq_of_eq (transportedInterpretation_coupon I H g)
+    exact h.trans ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _))
+  have hCast : (eqToIso eS).hom ≫ (w.inv ≫ k ≫ w'.hom) ≫ (eqToIso eT).inv ≍
+      (w.inv ≫ k ≫ w'.hom) := by
+    rw [eqToIso.hom, eqToIso.inv]
+    exact (eqToHom_comp_heq
+      ((w.inv ≫ k ≫ w'.hom) ≫ eqToHom eT.symm) eS).trans
+        (comp_eqToHom_heq (w.inv ≫ k ≫ w'.hom) eT.symm)
+  exact (hActual.trans hCoupon).trans hCast.symm
+
+private theorem couponGeneratorCompatibility (I : S.couponSignature.Interpretation C)
+    (H : C ⥤ D) [H.Monoidal] (g : S.Coupon) :
+    H.map (I.ribbonEvaluation.map (S.coupon g)) ≫
+        (comparisonWord I H (S.wordObject (S.target g))).hom =
+      (comparisonWord I H (S.wordObject (S.source g))).hom ≫
+        (transportedInterpretation I H).ribbonEvaluation.map (S.coupon g) := by
+  let a := H.mapIso (eqToIso (I.ribbonEvaluation_obj_mk (S.wordObject (S.source g))))
+  let a' := H.mapIso (eqToIso (I.ribbonEvaluation_obj_mk (S.wordObject (S.target g))))
+  let d := formalComparison I H (S.wordObject (S.source g))
+  let d' := formalComparison I H (S.wordObject (S.target g))
+  let e := eqToIso (ribbonEvaluation_obj_transportedInterpretation I H
+    (S.wordObject (S.source g)))
+  let e' := eqToIso (ribbonEvaluation_obj_transportedInterpretation I H
+    (S.wordObject (S.target g)))
+  let k := H.map (I.coupon g)
+  let w := interpretedWordComparison I H (S.source g)
+  let w' := interpretedWordComparison I H (S.target g)
+  have hs : comparisonWord I H (S.wordObject (S.source g)) = d ≪≫ e.symm :=
+    comparisonWord_eq_formal I H _
+  have ht : comparisonWord I H (S.wordObject (S.target g)) = d' ≪≫ e'.symm :=
+    comparisonWord_eq_formal I H _
+  have hi : H.map (I.ribbonEvaluation.map (S.coupon g)) = a.hom ≫ k ≫ a'.inv :=
+    mappedEvaluationCoupon I H g
+  have hj : (transportedInterpretation I H).ribbonEvaluation.map (S.coupon g) =
+      e.hom ≫ (w.inv ≫ k ≫ w'.hom) ≫ e'.inv := transportedEvaluationCoupon I H g
+  have left := congrArg₂ (· ≫ ·) hi (congrArg Iso.hom ht)
+  have right := congrArg₂ (· ≫ ·) (congrArg Iso.hom hs) hj
+  have hw : w = a.symm ≪≫ d := by
+    apply Iso.ext
+    rw [Iso.trans_hom, Iso.symm_hom]
+    exact interpretedWordComparison_hom I H (S.source g)
+  have hw' : w' = a'.symm ≪≫ d' := by
+    apply Iso.ext
+    rw [Iso.trans_hom, Iso.symm_hom]
+    exact interpretedWordComparison_hom I H (S.target g)
+  have square : (a.hom ≫ k ≫ a'.inv) ≫ (d' ≪≫ e'.symm).hom =
+      (d ≪≫ e.symm).hom ≫ (e.hom ≫ (w.inv ≫ k ≫ w'.hom) ≫ e'.inv) := by
+    rw [hw, hw']
+    simpa only [Category.assoc] using couponIsoSquare a a' d d' e e' k
+  exact left.trans (square.trans right.symm)
+
 theorem allGeneratorCompatibility
     (I : S.couponSignature.Interpretation C) (H : C ⥤ D) [H.Braided]
     (hθ : ∀ X : C, H.map (BalancedCategory.twist.hom.app X) =
@@ -967,70 +1063,10 @@ theorem allGeneratorCompatibility
         (comparisonWord I H g.sourceObject).hom ≫
           (transportedInterpretation I H).ribbonEvaluation.map
             (DualitySignature.FreeRigid.coupon (S := S.toDualitySignature) g) := by
-  let J := transportedInterpretation I H
   cases g with
   | coupon g =>
     rw [← S.coupon_def]
-    change H.map (I.ribbonEvaluation.map (S.coupon g)) ≫
-        (comparisonWord I H (S.wordObject (S.target g))).hom =
-      (comparisonWord I H (S.wordObject (S.source g))).hom ≫
-        J.ribbonEvaluation.map (S.coupon g)
-    let a := H.mapIso (eqToIso (I.ribbonEvaluation_obj_mk (S.wordObject (S.source g))))
-    let a' := H.mapIso (eqToIso (I.ribbonEvaluation_obj_mk (S.wordObject (S.target g))))
-    let d := formalComparison I H (S.wordObject (S.source g))
-    let d' := formalComparison I H (S.wordObject (S.target g))
-    let eS := ribbonEvaluation_obj_transportedInterpretation I H
-      (S.wordObject (S.source g))
-    let eT := ribbonEvaluation_obj_transportedInterpretation I H
-      (S.wordObject (S.target g))
-    let e := eqToIso eS
-    let e' := eqToIso eT
-    let k := H.map (I.coupon g)
-    let w := interpretedWordComparison I H (S.source g)
-    let w' := interpretedWordComparison I H (S.target g)
-    have hs : comparisonWord I H (S.wordObject (S.source g)) = d ≪≫ e.symm :=
-      comparisonWord_eq_formal I H _
-    have ht : comparisonWord I H (S.wordObject (S.target g)) = d' ≪≫ e'.symm :=
-      comparisonWord_eq_formal I H _
-    have hi : H.map (I.ribbonEvaluation.map (S.coupon g)) = a.hom ≫ k ≫ a'.inv := by
-      have image := congrArg H.map (I.ribbonEvaluation_map_coupon g)
-      dsimp only [a, a', k]
-      rw [CategoryTheory.Functor.mapIso_hom, CategoryTheory.Functor.mapIso_inv,
-        eqToIso.hom, eqToIso.inv]
-      simpa only [H.map_comp] using image
-    have hj : J.ribbonEvaluation.map (S.coupon g) =
-        e.hom ≫ (w.inv ≫ k ≫ w'.hom) ≫ e'.inv := by
-      apply eq_of_heq
-      have hActual := (conj_eqToHom_iff_heq _ _
-        (J.ribbonEvaluation_obj_mk (S.wordObject (S.source g)))
-        (J.ribbonEvaluation_obj_mk (S.wordObject (S.target g)))).1
-          (J.ribbonEvaluation_map_coupon g)
-      have hCoupon : J.coupon g ≍ (w.inv ≫ k ≫ w'.hom) := by
-        have h := heq_of_eq (transportedInterpretation_coupon I H g)
-        exact h.trans ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _))
-      have hCast : e.hom ≫ (w.inv ≫ k ≫ w'.hom) ≫ e'.inv ≍
-          (w.inv ≫ k ≫ w'.hom) := by
-        dsimp only [e, e']
-        rw [eqToIso.hom, eqToIso.inv]
-        exact (eqToHom_comp_heq
-          ((w.inv ≫ k ≫ w'.hom) ≫ eqToHom eT.symm) eS).trans
-            (comp_eqToHom_heq (w.inv ≫ k ≫ w'.hom) eT.symm)
-      exact (hActual.trans hCoupon).trans hCast.symm
-    have left := congrArg₂ (· ≫ ·) hi (congrArg Iso.hom ht)
-    have right := congrArg₂ (· ≫ ·) (congrArg Iso.hom hs) hj
-    have hw : w = a.symm ≪≫ d := by
-      apply Iso.ext
-      rw [Iso.trans_hom, Iso.symm_hom]
-      exact interpretedWordComparison_hom I H (S.source g)
-    have hw' : w' = a'.symm ≪≫ d' := by
-      apply Iso.ext
-      rw [Iso.trans_hom, Iso.symm_hom]
-      exact interpretedWordComparison_hom I H (S.target g)
-    have square : (a.hom ≫ k ≫ a'.inv) ≫ (d' ≪≫ e'.symm).hom =
-        (d ≪≫ e.symm).hom ≫ (e.hom ≫ (w.inv ≫ k ≫ w'.hom) ≫ e'.inv) := by
-      rw [hw, hw']
-      simpa only [Category.assoc] using couponIsoSquare a a' d d' e e' k
-    exact left.trans (square.trans right.symm)
+    exact couponGeneratorCompatibility I H g
   | cross positive p q =>
     rw [← S.cross_def]
     exact map_cross_comp_comparisonWord_hom I H positive p q
