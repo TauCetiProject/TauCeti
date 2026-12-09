@@ -1153,6 +1153,101 @@ theorem targetComparison_wordComponent
     exact DualitySignature.FreeRigid.monoidalNatIso_hom_app _ X
   exact hα.trans (comparisonWord_eq_formal I H (S.wordObject a))
 
+/-- The actual generating-color component follows from the existing singleton word API.
+Both chosen object equalities remain in the component. -/
+theorem targetComparison_colorComponent (I : S.couponSignature.Interpretation C)
+    (H : C ⥤ D) [H.Braided]
+    (hθ : ∀ X : C, H.map (BalancedCategory.twist.hom.app X) =
+      BalancedCategory.twist.hom.app (H.obj X))
+    (hφ : ∀ X : C, H.map (pivotalIsoApp X).hom ≫
+      (H.mapDoubleRightDualIso X).hom = (pivotalIsoApp (H.obj X)).hom)
+    (c : S.Color) :
+    (targetComparison I H hθ hφ).app
+        (DualitySignature.FreeRigid.of (S := S.toDualitySignature) c) =
+      colorComparison I H c ≪≫
+        (eqToIso (transportedInterpretation_obj I H c)).symm ≪≫
+          ((transportedInterpretation I H).evaluationColor c).symm := by
+  dsimp only [DualitySignature.FreeRigid.of]
+  let J := transportedInterpretation I H
+  let e := ribbonEvaluation_obj_transportedInterpretation I H (RigidObject.of c)
+  have hc : J.evaluationColor c ≪≫ eqToIso (transportedInterpretation_obj I H c) =
+      eqToIso e := by
+    rw [J.evaluationColor_def, eqToIso_trans]
+    rfl
+  have h := targetComparison_wordComponent I H hθ hφ [RibbonPort.forward c]
+  have h' : (targetComparison I H hθ hφ).app
+      (⟨RigidObject.of c⟩ : S.toDualitySignature.FreeRigid) =
+      colorComparison I H c ≪≫ (eqToIso e).symm := by
+    simpa only [RibbonSignature.wordObject_singleton, RibbonPort.object_forward,
+      formalComparison_of, RigidObject.eval_of, DualitySignature.FreeRigid.of, e] using h
+  rw [← hc] at h'
+  exact h'
+
+/-- Actual identity comparison on every formal object, via native monoidal uniqueness.
+The color comparison retains the chosen interpretation objects. -/
+theorem identityWordCoherence (I : S.couponSignature.Interpretation C)
+    (X : RigidObject S.Color) :
+    let hθ : ∀ Y : C, (𝟭 C).map (BalancedCategory.twist.hom.app Y) =
+        BalancedCategory.twist.hom.app ((𝟭 C).obj Y) :=
+      fun Y => by simp only [Functor.id_map, Functor.id_obj];
+    let hφ : ∀ Y : C, (𝟭 C).map (pivotalIsoApp Y).hom ≫
+        ((𝟭 C).mapDoubleRightDualIso Y).hom = (pivotalIsoApp ((𝟭 C).obj Y)).hom :=
+      fun Y => by
+        rw [Functor.mapDoubleRightDualIso_id]
+        simp only [Functor.id_map, Functor.id_obj, Iso.refl_hom, Category.comp_id];
+    let J := transportedInterpretation I (𝟭 C);
+    let e := fun c : S.Color => J.evaluationColor c ≪≫
+      eqToIso ((transportedInterpretation_obj I (𝟭 C) c).trans
+        (Functor.id_obj (I.obj c))) ≪≫ (I.evaluationColor c).symm;
+    let δ := DualitySignature.FreeRigid.wordIso J.ribbonEvaluation I.ribbonEvaluation e X;
+    (targetComparison I (𝟭 C) hθ hφ).hom.app
+        (⟨X⟩ : S.toDualitySignature.FreeRigid) ≫ δ.hom =
+      𝟙 (I.ribbonEvaluation.obj (⟨X⟩ : S.toDualitySignature.FreeRigid)) := by
+  dsimp only
+  let hθ : ∀ Y : C, (𝟭 C).map (BalancedCategory.twist.hom.app Y) =
+      BalancedCategory.twist.hom.app ((𝟭 C).obj Y) :=
+    fun Y => by simp only [Functor.id_map, Functor.id_obj]
+  let hφ : ∀ Y : C, (𝟭 C).map (pivotalIsoApp Y).hom ≫
+      ((𝟭 C).mapDoubleRightDualIso Y).hom = (pivotalIsoApp ((𝟭 C).obj Y)).hom :=
+    fun Y => by
+      rw [Functor.mapDoubleRightDualIso_id]
+      simp only [Functor.id_map, Functor.id_obj, Iso.refl_hom, Category.comp_id]
+  let J := transportedInterpretation I (𝟭 C)
+  let α := targetComparison I (𝟭 C) hθ hφ
+  let γ : J.ribbonEvaluation ≅ I.ribbonEvaluation :=
+    α.symm ≪≫ I.ribbonEvaluation.rightUnitor
+  have : NatTrans.IsMonoidal γ.hom := by
+    dsimp only [γ, α]
+    simp only [Iso.trans_hom, Iso.symm_hom]
+    infer_instance
+  have he : (fun c : S.Color =>
+      γ.app (DualitySignature.FreeRigid.of (S := S.toDualitySignature) c)) =
+      (fun c : S.Color => J.evaluationColor c ≪≫
+        eqToIso
+          ((transportedInterpretation_obj I (𝟭 C) c).trans (Functor.id_obj (I.obj c))) ≪≫
+            (I.evaluationColor c).symm) := by
+    funext c
+    apply Iso.ext
+    have hi : colorComparison I (𝟭 C) c = I.evaluationColor c := by
+      apply Iso.ext
+      rw [colorComparison_hom, Functor.id_map]
+    have hc := congrArg Iso.inv
+      (targetComparison_colorComponent I (𝟭 C) hθ hφ c)
+    rw [Iso.app_inv, hi] at hc
+    simpa only [γ, α, J, Iso.trans_hom, Iso.symm_hom, Iso.app_hom,
+      NatTrans.comp_app, Functor.rightUnitor_hom_app, Functor.comp_obj, Functor.id_obj,
+      Category.comp_id,
+      Iso.trans_inv, Iso.symm_inv, eqToIso.inv, eqToIso.hom,
+      Category.assoc] using hc
+  have hw := congrArg Iso.hom
+    (DualitySignature.FreeRigid.wordIso_app (S := S.toDualitySignature) γ X)
+  rw [he, Iso.app_hom] at hw
+  rw [hw]
+  change α.hom.app _ ≫ γ.hom.app _ = _
+  simpa only [γ, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
+    Functor.rightUnitor_hom_app, Functor.comp_obj, Functor.id_obj, Category.comp_id] using
+    (α.hom_inv_id_app (⟨X⟩ : S.toDualitySignature.FreeRigid))
+
 end
 
 end TauCeti.RibbonSignature.TargetFunctoriality
