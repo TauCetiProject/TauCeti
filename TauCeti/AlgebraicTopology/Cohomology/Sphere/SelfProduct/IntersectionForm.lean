@@ -264,6 +264,36 @@ private theorem eq_factorClass_decomposition (y : secondHomology (M × N)) :
   · linear_combination (-c₀) * hσ
   · linear_combination (-c₁) * hσ
 
+include hF in
+/-- The class of a map `f : P → M × N` from a closed oriented surface has coordinates
+`σ ⟨θ, (pr₂ ∘ (h₁ × h₂) ∘ f)_*[P]⟩` and `σ ⟨θ, (pr₁ ∘ (h₁ × h₂) ∘ f)_*[P]⟩` in the Poincaré duals
+`a₀`, `a₁` of the factor classes, where `σ = a₀ · a₁ = ±1`. -/
+private theorem mapFundamentalClass_eq_smul_add_smul {P E' : Type} [TopologicalSpace P]
+    [T2Space P] [CompactSpace P] [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    [FiniteDimensional ℝ E'] [ChartedSpace E' P] (o : HomologicalOrientation P E' 2)
+    (hP : finrank ℝ E' = 2) (f : C(P, M × N)) :
+    o.mapFundamentalClass hP f =
+      (generatorPairing o₁ hE h₁ * generatorPairing o₂ hF h₂ *
+          ((TopCat.sphere.{0} 2).singularKronecker ℤ 2
+            (singularCohomologyTopCatSphereGenerator ℤ 1)).hom
+          ((((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (𝟙_ (ModuleCat.{0} ℤ))).map
+            ((TopCat.ofHom f ≫ sphereProdHom h₁ h₂) ≫ CartesianMonoidalCategory.snd _ _)).hom
+            (o.intFundamentalClass hP))) •
+        (prod hE o₁ o₂).secondPoincareDualEquiv (by rw [finrank_prod, hE, hF]) rfl
+          (factorClass h₁ h₂ 0) +
+      (generatorPairing o₁ hE h₁ * generatorPairing o₂ hF h₂ *
+          ((TopCat.sphere.{0} 2).singularKronecker ℤ 2
+            (singularCohomologyTopCatSphereGenerator ℤ 1)).hom
+          ((((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (𝟙_ (ModuleCat.{0} ℤ))).map
+            ((TopCat.ofHom f ≫ sphereProdHom h₁ h₂) ≫ CartesianMonoidalCategory.fst _ _)).hom
+            (o.intFundamentalClass hP))) •
+        (prod hE o₁ o₂).secondPoincareDualEquiv (by rw [finrank_prod, hE, hF]) rfl
+          (factorClass h₁ h₂ 1) := by
+  conv_lhs => rw [eq_factorClass_decomposition o₁ o₂ hE hF h₁ h₂ (o.mapFundamentalClass hP f)]
+  rw [intersectionForm_secondPoincareDualEquiv_left, intersectionForm_secondPoincareDualEquiv_left,
+    kronecker_factorClass_mapFundamentalClass, kronecker_factorClass_mapFundamentalClass,
+    singularKronecker_sphereSelfProdBasis_one_map, singularKronecker_sphereSelfProdBasis_zero_map]
+
 /-- The class `A = [M × {q}]` is `t₂ a₁`, for `t₂ = ⟨θ, h₂_*[N]⟩`. -/
 private theorem mapFundamentalClass_prodMk_const_eq (q : N) :
     o₁.mapFundamentalClass hE ((ContinuousMap.id M).prodMk (ContinuousMap.const M q)) =
@@ -282,19 +312,8 @@ private theorem mapFundamentalClass_prodMk_const_eq (q : N) :
       TopCat.ofHom (ContinuousMap.const M (h₂ q)) := by
     ext x
     rfl
-  -- So `A` pairs with `e₀` through `h₁`, and with `e₁` through the constant map at `h₂ q`.
-  have h₀ := singularKronecker_sphereSelfProdBasis_zero_map ℤ 1 (TopCat.ofHom
-    ((ContinuousMap.id M).prodMk (ContinuousMap.const M q)) ≫ sphereProdHom h₁ h₂)
-    (o₁.intFundamentalClass hE)
-  have h₁' := singularKronecker_sphereSelfProdBasis_one_map ℤ 1 (TopCat.ofHom
-    ((ContinuousMap.id M).prodMk (ContinuousMap.const M q)) ≫ sphereProdHom h₁ h₂)
-    (o₁.intFundamentalClass hE)
-  rw [hfst] at h₀
-  rw [hsnd, singularHomologyFunctor_map_const_eq_zero _ _ two_ne_zero] at h₁'
-  conv_lhs => rw [eq_factorClass_decomposition o₁ o₂ hE hF h₁ h₂
-    (o₁.mapFundamentalClass hE ((ContinuousMap.id M).prodMk (ContinuousMap.const M q)))]
-  rw [intersectionForm_secondPoincareDualEquiv_left, intersectionForm_secondPoincareDualEquiv_left,
-    kronecker_factorClass_mapFundamentalClass, kronecker_factorClass_mapFundamentalClass, h₀, h₁']
+  rw [mapFundamentalClass_eq_smul_add_smul o₁ o₂ hE hF h₁ h₂, hfst, hsnd,
+    singularHomologyFunctor_map_const_eq_zero _ _ two_ne_zero]
   simp only [ModuleCat.hom_zero, LinearMap.zero_apply, map_zero, mul_zero, zero_smul, zero_add]
   rw [mul_right_comm, generatorPairing_mul_self, one_mul]
 
@@ -316,19 +335,8 @@ private theorem mapFundamentalClass_const_prodMk_eq (p : M) :
       TopCat.ofHom h₂.toContinuousMap := by
     ext y
     rfl
-  -- So `B` pairs with `e₀` through the constant map at `h₁ p`, and with `e₁` through `h₂`.
-  have h₀ := singularKronecker_sphereSelfProdBasis_zero_map ℤ 1 (TopCat.ofHom
-    ((ContinuousMap.const N p).prodMk (ContinuousMap.id N)) ≫ sphereProdHom h₁ h₂)
-    (o₂.intFundamentalClass hF)
-  have h₁' := singularKronecker_sphereSelfProdBasis_one_map ℤ 1 (TopCat.ofHom
-    ((ContinuousMap.const N p).prodMk (ContinuousMap.id N)) ≫ sphereProdHom h₁ h₂)
-    (o₂.intFundamentalClass hF)
-  rw [hfst, singularHomologyFunctor_map_const_eq_zero _ _ two_ne_zero] at h₀
-  rw [hsnd] at h₁'
-  conv_lhs => rw [eq_factorClass_decomposition o₁ o₂ hE hF h₁ h₂
-    (o₂.mapFundamentalClass hF ((ContinuousMap.const N p).prodMk (ContinuousMap.id N)))]
-  rw [intersectionForm_secondPoincareDualEquiv_left, intersectionForm_secondPoincareDualEquiv_left,
-    kronecker_factorClass_mapFundamentalClass, kronecker_factorClass_mapFundamentalClass, h₀, h₁']
+  rw [mapFundamentalClass_eq_smul_add_smul o₁ o₂ hE hF h₁ h₂, hfst, hsnd,
+    singularHomologyFunctor_map_const_eq_zero _ _ two_ne_zero]
   simp only [ModuleCat.hom_zero, LinearMap.zero_apply, map_zero, mul_zero, zero_smul, add_zero]
   rw [mul_assoc, generatorPairing_mul_self, mul_one]
 
