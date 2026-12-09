@@ -48,8 +48,10 @@ completeness theorems need no hypothesis `2 ≤ [K : ℚ]`.
 ## Main statements
 
 * `TauCeti.NumberField.hunterCandidates_finite`: the Hunter candidates form a finite set.
+* `TauCeti.NumberField.hunterCandidates_eq_empty_of_neg`: there are no Hunter candidates for
+  `Γ < 0`.
 * `TauCeti.NumberField.hunterCandidates_mono`, `TauCeti.NumberField.hunterCandidates_mono_discr`:
-  the candidate sets increase with `Γ`, and with `D` when `0 ≤ Γ`.
+  the candidate sets increase with `Γ` and with `D`.
 * `TauCeti.NumberField.exists_mem_hunterCandidates_of_forall_eq_bot_or_eq_top`: completeness for
   a field without proper intermediate fields.
 * `TauCeti.NumberField.exists_mem_hunterCandidates_of_prime`: completeness in prime degree.
@@ -134,9 +136,43 @@ theorem hunterCandidates_mono (n D : ℕ) : Monotone (hunterCandidates n D) :=
     ⟨candidates_mono n (hunterBound_mono n D h) (mem_hunterCandidates.mp hP).1,
       (mem_hunterCandidates.mp hP).2⟩
 
-/-- For `0 ≤ Γ`, the Hunter candidate sets increase with `D`. -/
-theorem hunterCandidates_mono_discr (n : ℕ) {Γ : ℝ} (hΓ : 0 ≤ Γ) :
-    Monotone fun D ↦ hunterCandidates n D Γ := fun _ _ h P hP ↦ by
+/-- There are no Hunter candidates for `Γ < 0`. In degree `0` the only monic polynomial is `1`,
+which is not irreducible; in degree `1` the bound is `Γ < 0 ≤ T₂`; in degree `n ≥ 2` an
+irreducible monic polynomial has a nonzero constant coefficient, so `n ≤ T₂`, while the bound is
+at most `⌊n / 2⌋ ^ 2 / n < n`. -/
+theorem hunterCandidates_eq_empty_of_neg (n D : ℕ) {Γ : ℝ} (hΓ : Γ < 0) :
+    hunterCandidates n D Γ = ∅ := by
+  refine Set.eq_empty_of_forall_notMem fun P hP ↦ ?_
+  obtain ⟨hc, hirr, -⟩ := mem_hunterCandidates.mp hP
+  obtain ⟨hmon, hdeg, ht2⟩ := mem_candidates.mp hc
+  obtain rfl | rfl | hn : n = 0 ∨ n = 1 ∨ 2 ≤ n := by omega
+  · exact hirr.not_isUnit (by rw [eq_one_of_monic_natDegree_zero hmon hdeg]; exact isUnit_one)
+  · rw [hunterBound_one] at ht2
+    linarith [t2_nonneg P]
+  -- `X` does not divide `P`, since `P` is irreducible of degree at least `2`
+  have h0 : P.coeff 0 ≠ 0 := fun h0 ↦ by
+    have := natDegree_eq_of_degree_eq
+      (degree_eq_degree_of_associated (irreducible_X.associated_of_dvd hirr (X_dvd_iff.mpr h0)))
+    rw [natDegree_X, hdeg] at this
+    omega
+  have hle := natDegree_le_t2 (P := P)
+    (by rw [hmon.leadingCoeff, abs_one]; exact Int.one_le_abs h0)
+  have hpos : (0 : ℝ) < n := by positivity
+  have hhalf : ((n / 2 : ℕ) : ℝ) < n := mod_cast Nat.div_lt_self (by omega) one_lt_two
+  have hterm : Γ * ((D : ℝ) / n) ^ (1 / ((n : ℝ) - 1)) ≤ 0 :=
+    mul_nonpos_of_nonpos_of_nonneg hΓ.le (by positivity)
+  have hfirst : ((n / 2 : ℕ) : ℝ) ^ 2 / n < n := by
+    rw [div_lt_iff₀ hpos, ← sq]
+    gcongr
+  rw [hunterBound_def] at ht2
+  rw [hdeg] at hle
+  linarith
+
+/-- The Hunter candidate sets increase with `D`. -/
+theorem hunterCandidates_mono_discr (n : ℕ) (Γ : ℝ) :
+    Monotone fun D ↦ hunterCandidates n D Γ := fun D _ h P hP ↦ by
+  rcases lt_or_ge Γ 0 with hΓ | hΓ
+  · simp [hunterCandidates_eq_empty_of_neg n D hΓ] at hP
   obtain ⟨hc, hirr, f, D', hD', hdisc⟩ := mem_hunterCandidates.mp hP
   exact mem_hunterCandidates.mpr
     ⟨candidates_mono n (hunterBound_mono_discr n hΓ h) hc, hirr, f, D', hD'.trans h, hdisc⟩
