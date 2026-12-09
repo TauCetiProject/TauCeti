@@ -76,37 +76,15 @@ theorem PosDef.log_det_eq_trace_sub_card_iff {A : Matrix ι ι ℝ} (hA : A.PosD
   rw [hA.isHermitian.spectral_theorem, hone]
   simp
 
-/-- The congruence of `S` by the inverse square root of a positive definite `C` has the trace
-of `S * C⁻¹` and the determinant `det S / det C`, and it is the identity exactly when
-`C = S`. -/
-private theorem PosDef.inv_sqrt_mul_mul_inv_sqrt_aux {C : Matrix ι ι ℝ} (hC : C.PosDef)
-    (S : Matrix ι ι ℝ) :
-    ((CFC.sqrt C)⁻¹ * S * (CFC.sqrt C)⁻¹).trace = (S * C⁻¹).trace ∧
-      ((CFC.sqrt C)⁻¹ * S * (CFC.sqrt C)⁻¹).det = S.det / C.det ∧
-      ((CFC.sqrt C)⁻¹ * S * (CFC.sqrt C)⁻¹ = 1 ↔ C = S) := by
-  set R := (CFC.sqrt C)⁻¹
-  have hRR : R * R = C⁻¹ := hC.posSemidef.inv_sqrt_mul_inv_sqrt
-  have hRC : R * C * R = 1 := by
-    have h := hC.conjTranspose_inv_sqrt_mul_mul_inv_sqrt
-    rwa [(isHermitian_inv_sqrt C).eq] at h
-  have hRunit : IsUnit R :=
-    isUnit_nonsing_inv_iff.2 ((isUnit_iff_isUnit_det _).2 hC.isUnit_det_sqrt)
-  refine ⟨by rw [trace_mul_cycle, hRR, trace_mul_comm], ?_, fun he ↦ ?_, ?_⟩
-  · calc (R * S * R).det = (R * R).det * S.det := by simp only [det_mul]; ring
-      _ = S.det / C.det := by rw [hRR, det_nonsing_inv, Ring.inverse_eq_inv]; ring
-  · exact (hRunit.mul_right_inj.1 (hRunit.mul_left_inj.1 (he.trans hRC.symm))).symm
-  · rintro rfl
-    exact hRC
-
 /-- For real positive definite matrices `S` and `C` of size `n`,
 `log det S + n ≤ log det C + tr (S * C⁻¹)`: the right-hand side, as a function of `C`, is
 minimal at `C = S`. -/
 theorem PosDef.log_det_add_card_le_log_det_add_trace_mul_inv {S C : Matrix ι ι ℝ}
     (hS : S.PosDef) (hC : C.PosDef) :
     Real.log S.det + Fintype.card ι ≤ Real.log C.det + (S * C⁻¹).trace := by
-  obtain ⟨htr, hdet, -⟩ := hC.inv_sqrt_mul_mul_inv_sqrt_aux S
   have h := (hC.posDef_inv_sqrt_mul_mul_inv_sqrt hS).log_det_le_trace_sub_card
-  rw [htr, hdet, Real.log_div hS.det_pos.ne' hC.det_pos.ne'] at h
+  rw [hC.posSemidef.trace_inv_sqrt_mul_mul_inv_sqrt,
+    hC.posSemidef.det_inv_sqrt_mul_mul_inv_sqrt, Real.log_div hS.det_pos.ne' hC.det_pos.ne'] at h
   linarith
 
 /-- For real positive definite matrices `S` and `C` of size `n`, equality holds in
@@ -114,9 +92,10 @@ theorem PosDef.log_det_add_card_le_log_det_add_trace_mul_inv {S C : Matrix ι ι
 theorem PosDef.log_det_add_card_eq_log_det_add_trace_mul_inv_iff {S C : Matrix ι ι ℝ}
     (hS : S.PosDef) (hC : C.PosDef) :
     Real.log S.det + Fintype.card ι = Real.log C.det + (S * C⁻¹).trace ↔ C = S := by
-  obtain ⟨htr, hdet, hone⟩ := hC.inv_sqrt_mul_mul_inv_sqrt_aux S
   have h := (hC.posDef_inv_sqrt_mul_mul_inv_sqrt hS).log_det_eq_trace_sub_card_iff
-  rw [htr, hdet, Real.log_div hS.det_pos.ne' hC.det_pos.ne', hone] at h
+  rw [hC.posSemidef.trace_inv_sqrt_mul_mul_inv_sqrt,
+    hC.posSemidef.det_inv_sqrt_mul_mul_inv_sqrt, Real.log_div hS.det_pos.ne' hC.det_pos.ne',
+    hC.inv_sqrt_mul_mul_inv_sqrt_eq_one_iff] at h
   rw [← h]
   constructor <;> intro h' <;> linarith
 
