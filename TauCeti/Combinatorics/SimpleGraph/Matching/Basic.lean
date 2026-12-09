@@ -42,7 +42,8 @@ Mathlib's `SimpleGraph.vertexCoverNum`:
   (`SimpleGraph.isMatching_subgraphEquivOfLE_iff`). The matchings of `G.deleteIncidenceSet a` are
   the matchings of `G` missing `a`
   (`SimpleGraph.Subgraph.IsMatching.notMem_verts_deleteIncidenceSet`,
-  `SimpleGraph.Subgraph.IsMatching.exists_isMatching_deleteIncidenceSet`).
+  `SimpleGraph.Subgraph.IsMatching.exists_isMatching_deleteIncidenceSet`,
+  `SimpleGraph.Subgraph.IsMatching.exists_isMatching_of_deleteIncidenceSet`).
 * The matching number `SimpleGraph.matchingNum G : ℕ∞` is the supremum of `M.edgeSet.encard` over
   all matchings `M : G.Subgraph`. Every simple graph with finite matching number admits a matching
   attaining `G.matchingNum` (`SimpleGraph.matchingNum_exists`) and a maximal matching
@@ -549,6 +550,15 @@ theorem Subgraph.IsMatching.notMem_verts_deleteIncidenceSet {a : V}
     {N : (G.deleteIncidenceSet a).Subgraph} (hN : N.IsMatching) : a ∉ N.verts := fun ha ↦ by
   obtain ⟨w, hw, -⟩ := hN ha
   exact (deleteIncidenceSet_adj.mp (N.adj_sub hw)).2.1 rfl
+
+/-- A matching of `G.deleteIncidenceSet a` is a matching of `G` that misses `a`, with the same
+vertices and as many edges. -/
+theorem Subgraph.IsMatching.exists_isMatching_of_deleteIncidenceSet {a : V}
+    {N : (G.deleteIncidenceSet a).Subgraph} (hN : N.IsMatching) :
+    ∃ N' : G.Subgraph, N'.IsMatching ∧ a ∉ N'.verts ∧ N'.verts = N.verts ∧
+      N'.edgeSet.encard = N.edgeSet.encard := by
+  obtain ⟨N', hN', hN'v, hN'e⟩ := hN.exists_isMatching_of_le (G.deleteIncidenceSet_le a)
+  exact ⟨N', hN', hN'v ▸ hN.notMem_verts_deleteIncidenceSet, hN'v, hN'e⟩
 
 /-- A matching of `G` missing `a` is a matching of `G.deleteIncidenceSet a` with the same vertices
 and as many edges. -/

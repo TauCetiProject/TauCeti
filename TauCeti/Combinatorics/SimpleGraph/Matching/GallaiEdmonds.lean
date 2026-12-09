@@ -168,19 +168,26 @@ variable {M N : G.Subgraph}
 
 variable [Finite V]
 
-/-- For `a ∈ A(G)`, deleting the edge at `a` from a maximum matching `M` gives a matching that
-misses `a`, lies inside `M` and has one edge fewer than the matching number. -/
+/-- Removing two distinct elements of a finite set lowers its cardinality by two. -/
+private lemma ncard_sdiff_pair_add_two {s : Set V} {x y : V} (hxy : x ≠ y) (hx : x ∈ s)
+    (hy : y ∈ s) : (s \ {x, y}).ncard + 2 = s.ncard := by
+  have h := ncard_sdiff_add_ncard_of_subset (insert_subset hx (singleton_subset_iff.mpr hy))
+  rwa [ncard_pair hxy] at h
+
+/-- For `a ∈ A(G)`, deleting the edge at `a` from a maximum matching `M` gives a matching of
+`G − a` that lies inside `M` and has one edge fewer than the matching number of `G`. -/
 private lemma exists_isMatching_of_mem_gallaiEdmondsA (ha : a ∈ G.gallaiEdmondsA)
     (hM : M.IsMaximumMatching) :
-    ∃ N : G.Subgraph, N.IsMatching ∧ a ∉ N.verts ∧ N.verts ⊆ M.verts ∧
+    ∃ N : (G.deleteIncidenceSet a).Subgraph, N.IsMatching ∧ N.verts ⊆ M.verts ∧
       N.edgeSet.encard + 1 = G.matchingNum := by
   have haM := hM.mem_verts_of_notMem_gallaiEdmondsD ha.1
   obtain ⟨b, hab, -⟩ := hM.isMatching haM
-  have hN := hM.isMatching.deleteVerts_of_adj hab
-  refine ⟨_, hN, fun h ↦ h.2 (by simp), fun _ h ↦ h.1,
-    (hN.encard_edgeSet_add_one_eq_matchingNum_iff hM).mpr ?_⟩
-  rw [Subgraph.deleteVerts_verts, ← ncard_pair hab.ne, ncard_sdiff_add_ncard_of_subset
-    (insert_subset haM (singleton_subset_iff.mpr hab.snd_mem))]
+  have hK := hM.isMatching.deleteVerts_of_adj hab
+  obtain ⟨N, hN, hNv, hNe⟩ := hK.exists_isMatching_deleteIncidenceSet (a := a) fun h ↦ h.2 (by simp)
+  refine ⟨N, hN, hNv ▸ fun _ h ↦ h.1,
+    hNe ▸ (hK.encard_edgeSet_add_one_eq_matchingNum_iff hM).mpr ?_⟩
+  rw [Subgraph.deleteVerts_verts]
+  exact ncard_sdiff_pair_add_two hab.ne haM hab.snd_mem
 
 /-- Let `M` be a maximum matching that covers `a` and `u ≠ a` and misses a neighbour `d` of `a`. If
 some matching has the vertices of `M` other than `a` and `u`, then adding the edge `ad` to it gives
@@ -190,7 +197,6 @@ private lemma mem_gallaiEdmondsD_of_isMatching_verts_eq {M' : G.Subgraph} (hM : 
     (hau : a ≠ u) (hM' : M'.IsMatching) (hM'v : M'.verts = M.verts \ {a, u}) :
     u ∈ G.gallaiEdmondsD := by
   have hdu : d ≠ u := fun h ↦ hdM (h ▸ huM)
-  have hsub : ({a, u} : Set V) ⊆ M.verts := insert_subset haM (singleton_subset_iff.mpr huM)
   have hdisj : Disjoint M'.verts {a, d} := by
     rw [hM'v, disjoint_iff_forall_ne]
     rintro x ⟨hxM, hxau⟩ y (rfl | rfl) rfl
@@ -200,7 +206,7 @@ private lemma mem_gallaiEdmondsD_of_isMatching_verts_eq {M' : G.Subgraph} (hM : 
   refine (hM'.sup_subgraphOfAdj had fun x hx hx' ↦ Set.disjoint_left.mp hdisj hx
     hx').isMaximumMatching_of_ncard_verts_le hM (toFinite _) ?_
   rw [Subgraph.verts_sup, subgraphOfAdj_verts, ncard_union_eq hdisj, hM'v, ncard_pair had.ne,
-    ← ncard_pair hau, ncard_sdiff_add_ncard_of_subset hsub]
+    ncard_sdiff_pair_add_two hau haM huM]
 
 /-- For `a ∈ A(G)`, a matching with one edge fewer than the matching number that misses `a` misses
 no vertex other than `a` outside `D(G)`. -/
@@ -240,19 +246,16 @@ theorem matchingNum_deleteIncidenceSet_add_one (ha : a ∈ G.gallaiEdmondsA) :
     (G.deleteIncidenceSet a).matchingNum + 1 = G.matchingNum := by
   obtain ⟨M, hM⟩ := G.exists_isMaximumMatching matchingNum_ne_top_of_finite
   obtain ⟨N, hN⟩ := (G.deleteIncidenceSet a).exists_isMaximumMatching matchingNum_ne_top_of_finite
-  obtain ⟨N', hN', hN'v, hN'e⟩ :=
-    hN.isMatching.exists_isMatching_of_le (G.deleteIncidenceSet_le a)
-  obtain ⟨K, hK, haK, -, hKe⟩ := exists_isMatching_of_mem_gallaiEdmondsA ha hM
-  obtain ⟨K', hK', -, hK'e⟩ := hK.exists_isMatching_deleteIncidenceSet haK
+  obtain ⟨N', hN', haN', -, hN'e⟩ := hN.isMatching.exists_isMatching_of_deleteIncidenceSet
+  obtain ⟨K, hK, -, hKe⟩ := exists_isMatching_of_mem_gallaiEdmondsA ha hM
   refine le_antisymm ?_ ?_
   · -- A matching of `G` with `ν(G)` edges that misses `a` would put `a` in `D(G)`.
-    have haN' : a ∉ N'.verts := hN'v ▸ hN.isMatching.notMem_verts_deleteIncidenceSet
     rw [← hN.encard_edgeSet_eq, ← hN'e]
     refine Order.add_one_le_of_lt (hN'.encard_edgeSet_le_matchingNum.lt_of_ne fun h ↦ ha.1
       ⟨N', Subgraph.isMaximumMatching_iff_encard_edgeSet_eq.mpr ⟨hN', h⟩, haN'⟩)
-  · rw [← hKe, ← hK'e]
+  · rw [← hKe]
     gcongr
-    exact hK'.encard_edgeSet_le_matchingNum
+    exact hK.encard_edgeSet_le_matchingNum
 
 /-- **The stability lemma**, the set `D`: on a finite vertex type, for `a ∈ A(G)`, the vertices
 missed by some maximum matching of `G − a` are those of `D(G)` and the isolated vertex `a`. -/
@@ -263,21 +266,16 @@ theorem gallaiEdmondsD_deleteIncidenceSet (ha : a ∈ G.gallaiEdmondsA) :
   refine ⟨fun ⟨N, hN, hvN⟩ ↦ ?_, ?_⟩
   · by_cases hva : v = a
     · exact .inl hva
-    obtain ⟨N', hN', hN'v, hN'e⟩ :=
-    hN.isMatching.exists_isMatching_of_le (G.deleteIncidenceSet_le a)
-    refine .inr (mem_gallaiEdmondsD_of_isMatching ha hN'
-      (hN'v ▸ hN.isMatching.notMem_verts_deleteIncidenceSet) ?_ (hN'v ▸ hvN) hva)
+    obtain ⟨N', hN', haN', hN'v, hN'e⟩ := hN.isMatching.exists_isMatching_of_deleteIncidenceSet
+    refine .inr (mem_gallaiEdmondsD_of_isMatching ha hN' haN' ?_ (hN'v ▸ hvN) hva)
     rw [hN'e, hN.encard_edgeSet_eq, hν]
   · rintro (rfl | ⟨M, hM, hvM⟩)
     · obtain ⟨N, hN⟩ := (G.deleteIncidenceSet v).exists_isMaximumMatching
         matchingNum_ne_top_of_finite
       exact ⟨N, hN, hN.isMatching.notMem_verts_deleteIncidenceSet⟩
-    · obtain ⟨K, hK, haK, hKM, hKe⟩ := exists_isMatching_of_mem_gallaiEdmondsA ha hM
-      obtain ⟨K', hK', hK'v, hK'e⟩ := hK.exists_isMatching_deleteIncidenceSet haK
-      refine ⟨K', Subgraph.isMaximumMatching_iff_encard_edgeSet_eq.mpr ⟨hK', ?_⟩,
-        fun h ↦ hvM (hKM (hK'v ▸ h))⟩
-      rw [hK'e]
-      exact WithTop.add_right_cancel ENat.one_ne_top (hKe.trans hν.symm)
+    · obtain ⟨K, hK, hKM, hKe⟩ := exists_isMatching_of_mem_gallaiEdmondsA ha hM
+      exact ⟨K, Subgraph.isMaximumMatching_iff_encard_edgeSet_eq.mpr
+        ⟨hK, WithTop.add_right_cancel ENat.one_ne_top (hKe.trans hν.symm)⟩, fun h ↦ hvM (hKM h)⟩
 
 /-- **The stability lemma**, the set `A`: on a finite vertex type, for `a ∈ A(G)`, the set `A` of
 `G − a` is `A(G) \ {a}`. -/
