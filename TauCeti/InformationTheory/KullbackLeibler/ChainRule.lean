@@ -186,13 +186,14 @@ theorem klDiv_conv_le_lintegral {M : Type*} [MeasurableSpace M] [AddMonoid M] [M
     [IsFiniteMeasure ν] [IsFiniteMeasure ρ] :
     klDiv (μ ∗ ν) ρ ≤ ∫⁻ x, klDiv (ν.map (x + ·)) ρ ∂μ := by
   let κ : Kernel M M := (Kernel.id ×ₖ Kernel.const M ν).map fun p ↦ p.1 + p.2
-  have hκ (x : M) : κ x = ν.map (id x + ·) := by
+  have hκ (x : M) : κ x = ν.map (x + ·) := by
     rw [Kernel.map_apply _ (by fun_prop), Kernel.prod_apply, Kernel.id_apply,
       Kernel.const_apply, Measure.dirac_prod, Measure.map_map (by fun_prop) (by fun_prop)]
-    rfl
+    simp [Function.comp_def]
   have hκμ : κ ∘ₘ μ = μ ∗ ν := by
-    rw [funext hκ, Measure.bind_map_add_eq_conv μ ν measurable_id, Measure.map_id]
-  simpa only [hκμ, hκ, id] using klDiv_comp_le_lintegral (κ := κ) (μ := μ) ρ
+    rw [funext hκ]
+    simpa only [id_eq, Measure.map_id] using Measure.bind_map_add_eq_conv μ ν measurable_id
+  simpa only [hκμ, hκ] using klDiv_comp_le_lintegral (κ := κ) (μ := μ) ρ
 
 end CompProd
 

@@ -127,7 +127,8 @@ theorem differentialEntropy_le_conv_right [IsProbabilityMeasure μ] [IsProbabili
   | top => exact le_top
   | coe e =>
     norm_cast at h ⊢
-    simp [hc, Real.log_pow] at h
+    simp only [Matrix.det_one, mul_one, Real.log_pow, sub_zero, inv_one, Matrix.toLpLin_one,
+      LinearMap.id_apply, real_inner_self_eq_norm_sq, hc] at h
     linarith
 
 /-- **Adding an independent summand does not decrease the differential entropy.** For
