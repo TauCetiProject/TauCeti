@@ -419,7 +419,7 @@ private theorem sphereHeight_mem_Ioo_of_isMIntegralCurve
   have hx := notMem_criticalPoints_of_sphereHeight_mem_Ioo (n := n) hφd hc₁ hc₂
     (fun c hc ↦ (hderiv c hc).ne) h₀
   have hg : ContinuousOn (fun t ↦ sphereHeight v (γ t)) (Ici 0) :=
-    ((contMDiff_sphereHeight (n := n) (m := 0) v).continuous.comp hγ.continuous).continuousOn
+    ((continuous_sphereHeight v).comp hγ.continuous).continuousOn
   refine ⟨isPreconnected_Ici.forall_lt_of_lt (continuousOn_const (c := c₁)) hg
     (Or.inr fun s hs hsc ↦ ?_) (mem_Ici.2 le_rfl) h₀.1 t ht, ?_⟩
   · -- `φ ∘ h` does not increase along `γ`, but `φ c₁ > φ (h (γ 0))`.
@@ -770,7 +770,7 @@ theorem lt_sphereHeight_of_tendsto
     (hφ : ContDiff ℝ 2 φ) (hcrit₁ : c₁ = -1 ∨ deriv φ c₁ = 0) {x p : sphere (0 : E) 1}
     {l : Filter ℝ} [l.NeBot] (hx : Tendsto (fun t ↦ Φ t x) l (𝓝 p))
     (hp : c₁ < sphereHeight v p) : c₁ < sphereHeight v x := by
-  have hcont := (contMDiff_sphereHeight (n := n) (m := 0) v).continuous
+  have hcont := continuous_sphereHeight v
   refine lt_of_not_ge fun hle ↦ (le_of_tendsto' ((hcont.tendsto p).comp hx)
     (Flow.apply_flow_le_of_le hcont (flow_apply_eq_of_sphereHeight_eq_left hΦ hφ hcrit₁)
       hle)).not_gt hp
@@ -782,7 +782,7 @@ theorem sphereHeight_lt_of_tendsto
     (hφ : ContDiff ℝ 2 φ) (hcrit₂ : c₂ = 1 ∨ deriv φ c₂ = 0) {x p : sphere (0 : E) 1}
     {l : Filter ℝ} [l.NeBot] (hx : Tendsto (fun t ↦ Φ t x) l (𝓝 p))
     (hp : sphereHeight v p < c₂) : sphereHeight v x < c₂ := by
-  have hcont := (contMDiff_sphereHeight (n := n) (m := 0) v).continuous
+  have hcont := continuous_sphereHeight v
   refine lt_of_not_ge fun hle ↦ (ge_of_tendsto' ((hcont.tendsto p).comp hx)
     (Flow.le_apply_flow_of_le hcont (flow_apply_eq_of_sphereHeight_eq_right hΦ hφ hcrit₂)
       hle)).not_gt hp
@@ -795,7 +795,7 @@ theorem isInvariant_preimage_sphereHeight_Ioo
     (hφ : ContDiff ℝ 2 φ) (hcrit₁ : c₁ = -1 ∨ deriv φ c₁ = 0)
     (hcrit₂ : c₂ = 1 ∨ deriv φ c₂ = 0) :
     IsInvariant Φ (sphereHeight v ⁻¹' Ioo c₁ c₂) :=
-  Flow.isInvariant_preimage_Ioo (contMDiff_sphereHeight (n := n) (m := 0) v).continuous
+  Flow.isInvariant_preimage_Ioo (continuous_sphereHeight v)
     (flow_apply_eq_of_sphereHeight_eq_left hΦ hφ hcrit₁)
     (flow_apply_eq_of_sphereHeight_eq_right hΦ hφ hcrit₂)
 
@@ -851,7 +851,7 @@ private theorem exists_sphereHeight_flow_eq_of_deriv_neg
   obtain ⟨a, ha⟩ := (h₁.eventually (gt_mem_nhds hm.1)).exists
   obtain ⟨b, hb⟩ := (h₂.eventually (lt_mem_nhds hm.2)).exists
   have hcx : Continuous fun t ↦ sphereHeight v (Φ t x) :=
-    (contMDiff_sphereHeight (n := n) (m := 0) v).continuous.comp (Φ.continuous_eval_const x)
+    (continuous_sphereHeight v).comp (Φ.continuous_eval_const x)
   exact intermediate_value_univ a b hcx ⟨ha.le, hb.le⟩
 
 /-- The orbits in a band on which `φ' < 0` correspond to their points on a level `h = m` of the
@@ -870,7 +870,7 @@ private theorem exists_homeomorph_quotient_orbitRelOn_of_deriv_neg
   -- `φ ∘ h` strictly decreases along the orbits in the band, and each of them meets `h = m`.
   have hS := isInvariant_preimage_sphereHeight_Ioo hΦ hφ hcrit₁ hcrit₂
   have hF : ContinuousOn (φ ∘ sphereHeight v) (sphereHeight v ⁻¹' Ioo c₁ c₂) :=
-    (hφ.continuous.comp (contMDiff_sphereHeight (n := n) (m := 0) v).continuous).continuousOn
+    (hφ.continuous.comp (continuous_sphereHeight v)).continuousOn
   have hanti (x : sphere (0 : E) 1) (hx : x ∈ sphereHeight v ⁻¹' Ioo c₁ c₂) :
       StrictAnti fun t ↦ (φ ∘ sphereHeight v) (Φ t x) :=
     strictAnti_comp_flow hΦ hφ hc₁ hc₂ (fun c hc ↦ (hderiv c hc).ne) hcrit₁ hcrit₂ hx

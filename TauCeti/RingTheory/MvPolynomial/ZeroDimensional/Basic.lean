@@ -24,6 +24,9 @@ at the points `a ∈ zeroLocus K I`: this is the eigenvalue theorem, stated as
 `MvPolynomial.hasEigenvalue_lmul_iff`. For `K = k` algebraically closed, the eigenvalues are the
 values of `f` at the points of `I`. The direction from points to eigenvalues holds over any
 field `K` with `[Algebra k K]` (`MvPolynomial.hasEigenvalue_lmul_of_mem_zeroLocus`).
+Since `0` is an eigenvalue of multiplication by `0` on a nonzero `A`, a proper such ideal has a
+point over `K`: this is the weak Nullstellensatz for zero-dimensional ideals,
+`MvPolynomial.zeroLocus_eq_empty_iff_of_finite_quotient`, which needs no finiteness of `σ`.
 
 The eigenvalues are the spectrum of the class of `f` in `A`
 (`Algebra.hasEigenvalue_lmul_iff_mem_spectrum`). A scalar `μ` lies in that spectrum exactly when
@@ -84,6 +87,24 @@ theorem hasEigenvalue_lmul_iff {σ k : Type*} [Field k] (K : Type*) [Field K] [I
   -- `χ` is evaluation at a point of `I` over `K`.
   obtain ⟨a, rfl⟩ := (Ideal.zeroLocusEquivAlgHom I).surjective χ
   exact ⟨a, a.property, by rwa [Ideal.zeroLocusEquivAlgHom_apply_mk] at hχ⟩
+
+/-- **The weak Nullstellensatz for zero-dimensional ideals.** Over an algebraically closed
+extension `K` of `k`, an ideal of `MvPolynomial σ k` with finite-dimensional quotient has no point
+in `K^σ` exactly when it is the unit ideal. Unlike `MvPolynomial.zeroLocus_eq_empty_iff`, no
+finiteness of `σ` is needed. -/
+@[simp]
+theorem zeroLocus_eq_empty_iff_of_finite_quotient {σ k : Type*} [Field k] (K : Type*) [Field K]
+    [IsAlgClosed K] [Algebra k K] (I : Ideal (MvPolynomial σ k))
+    [Module.Finite k (MvPolynomial σ k ⧸ I)] : zeroLocus K I = ∅ ↔ I = ⊤ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
+  by_contra hI
+  have := Ideal.Quotient.nontrivial_iff.mpr hI
+  -- On the nonzero space `A`, multiplication by `0` has the eigenvalue `0`, which the eigenvalue
+  -- theorem turns into a point of `I`.
+  obtain ⟨a, ha, -⟩ := (hasEigenvalue_lmul_iff K 0 I 0).mp <| by
+    rw [Algebra.hasEigenvalue_lmul_iff_mem_spectrum, map_zero, spectrum.zero_eq]
+    exact Set.mem_singleton 0
+  simp [h] at ha
 
 /-- A joint eigenvalue of the multiplications by the classes of the variables in
 `MvPolynomial σ K ⧸ I` is a point of `I`: if a nonzero `v` satisfies `x_i * v = a i * v` for every
