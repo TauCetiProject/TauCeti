@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
+public import TauCeti.Topology.Algebra.InfiniteSum.Basic
 public import Mathlib.Topology.Compactness.SigmaCompact
 import Mathlib.Algebra.Order.Ring.Pow
 import Mathlib.Analysis.Normed.Group.InfiniteSum
@@ -47,6 +48,9 @@ their weighted series summable at every point.
 
 The tails `∑_{m > n} a m` of a nonnegative summable sequence decrease, and satisfy a discrete
 analogue of the power-rule integral identity for tails.
+
+For `x, s ≥ 0`, binomial expansion equates the summability of the double series
+`∑ (n choose k) aₙ x^(n-k) sᵏ` with that of `∑ aₙ (x + s)ⁿ`.
 
 ## Main results
 
@@ -286,6 +290,19 @@ theorem Summable.tsum_Ioi_mul_pow_tsum_Ioi_le (ha : Summable a) (ha0 : ∀ m, 0 
 end Tail
 
 namespace TauCeti
+
+/-- For `x, s ≥ 0`, the double series `∑ (n choose k) aₙ x^(n-k) sᵏ` over `n` and `k` converges
+if and only if `∑ₙ aₙ (x + s)ⁿ` does. -/
+theorem summable_choose_mul_pow_mul_pow_iff (a : ℕ → ℝ) {x s : ℝ} (hx : 0 ≤ x)
+    (hs : 0 ≤ s) :
+    Summable (fun p : ℕ × ℕ ↦ (p.1.choose p.2 : ℝ) * a p.1 * x ^ (p.1 - p.2) * s ^ p.2) ↔
+      Summable fun n ↦ a n * (x + s) ^ n := by
+  rw [← summable_abs_iff, ← summable_abs_iff (f := fun n ↦ a n * (x + s) ^ n)]
+  simp only [abs_mul, abs_pow, Nat.abs_cast, abs_of_nonneg hx, abs_of_nonneg hs,
+    abs_of_nonneg (add_nonneg hx hs)]
+  rw [summable_prod_of_nonneg fun p ↦ by positivity]
+  simp only [fun n ↦ (hasSum_choose_mul_pow_mul_pow |a n| x s n).tsum_eq,
+    fun n ↦ (hasSum_choose_mul_pow_mul_pow |a n| x s n).summable, implies_true, true_and]
 
 /-- A sum of two nonnegative real families is summable exactly when both families are. -/
 theorem summable_add_iff_of_nonneg {ι : Type*} {f g : ι → ℝ} (hf : ∀ i, 0 ≤ f i)

@@ -11,8 +11,7 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.Analysis.Calculus.FormalMultilinearSeries
-import Mathlib.Topology.Algebra.InfiniteSum.Real
-import TauCeti.Analysis.Analytic.InfiniteSum
+import TauCeti.Topology.Algebra.InfiniteSum.Real
 import Mathlib.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Normed.Group.Basic
 
@@ -404,23 +403,16 @@ section RealCoefficients
 
 open FormalMultilinearSeries
 
-/-- For `x, s ≥ 0`, the double series `∑ (n choose k) aₙ x^(n-k) sᵏ` over `n` and `k` converges
-if and only if `∑ₙ aₙ (x + s)ⁿ` does. -/
-theorem summable_choose_mul_pow_mul_pow_iff (a : ℕ → ℝ) {x s : ℝ} (hx : 0 ≤ x)
-    (hs : 0 ≤ s) :
-    Summable (fun p : ℕ × ℕ ↦ (p.1.choose p.2 : ℝ) * a p.1 * x ^ (p.1 - p.2) * s ^ p.2) ↔
-      Summable fun n ↦ a n * (x + s) ^ n := by
-  rw [← summable_abs_iff, ← summable_abs_iff (f := fun n ↦ a n * (x + s) ^ n)]
-  simp only [abs_mul, abs_pow, Nat.abs_cast, abs_of_nonneg hx, abs_of_nonneg hs,
-    abs_of_nonneg (add_nonneg hx hs)]
-  rw [summable_prod_of_nonneg fun p ↦ by positivity]
-  simp only [fun n ↦ (hasSum_choose_mul_pow_mul_pow |a n| x s n).tsum_eq,
-    fun n ↦ (hasSum_choose_mul_pow_mul_pow |a n| x s n).summable, implies_true, true_and]
-
 /-- `‖aₙ‖ = |aₙ|` for the power series with real coefficients `aₙ`. -/
 theorem norm_ofScalars_ofReal (a : ℕ → ℝ) (n : ℕ) :
     ‖ofScalars ℂ (fun n ↦ (a n : ℂ)) n‖ = |a n| := by
   rw [ofScalars_norm, Complex.norm_real, Real.norm_eq_abs]
+
+/-- Weighting the norm of a real scalar-series coefficient by a nonnegative power gives
+the absolute value of the corresponding real monomial. -/
+theorem norm_ofScalars_ofReal_mul_pow (a : ℕ → ℝ) {y : ℝ} (hy : 0 ≤ y) (n : ℕ) :
+    ‖ofScalars ℂ (fun n ↦ (a n : ℂ)) n‖ * (y.toNNReal : ℝ) ^ n = |a n * y ^ n| := by
+  rw [norm_ofScalars_ofReal, Real.coe_toNNReal _ hy, abs_mul, abs_pow, abs_of_nonneg hy]
 
 /-- If `∑ aₙ yⁿ` converges absolutely for a real `y`, then the radius of convergence of
 `∑ aₙ zⁿ` is at least `y`. -/
@@ -430,7 +422,7 @@ theorem ofReal_le_radius_ofScalars_of_summable {a : ℕ → ℝ} {y : ℝ}
   rcases le_or_gt y 0 with hy | hy
   · simp [ENNReal.ofReal_of_nonpos hy]
   · refine le_radius_of_summable _ (h.abs.congr fun n ↦ ?_)
-    rw [norm_ofScalars_ofReal, Real.coe_toNNReal _ hy.le, abs_mul, abs_pow, abs_of_pos hy]
+    exact (norm_ofScalars_ofReal_mul_pow a hy.le n).symm
 
 /-- If `0 ≤ y` is smaller than the radius of convergence of `∑ aₙ zⁿ`, then `∑ aₙ yⁿ` converges
 absolutely. -/
@@ -438,7 +430,7 @@ theorem summable_mul_pow_of_ofReal_lt_radius_ofScalars {a : ℕ → ℝ} {y : �
     (h : ENNReal.ofReal y < (ofScalars ℂ fun n ↦ (a n : ℂ)).radius) :
     Summable fun n ↦ a n * y ^ n := by
   refine Summable.of_abs ((summable_norm_mul_pow _ h).congr fun n ↦ ?_)
-  rw [norm_ofScalars_ofReal, Real.coe_toNNReal _ hy, abs_mul, abs_pow, abs_of_nonneg hy]
+  exact norm_ofScalars_ofReal_mul_pow a hy n
 
 /-- **Re-expansion at a real point.** Let `x ≥ 0`, and let `t` be complex with
 `∑ aₙ (x + |t|)ⁿ` absolutely convergent. Then `∑ₙ aₙ (x + t)ⁿ = ∑ₖ bₖ tᵏ` with
@@ -471,6 +463,21 @@ theorem hasSum_tsum_choose_mul_pow {a : ℕ → ℝ} {x : ℝ} (hx : 0 ≤ x)
   push_cast
   ring
 
+/-- For `0 ≤ x` inside the disc of convergence of `∑ aₙ zⁿ`, the series
+`∑ₙ (n choose k) aₙ x^(n-k)` of the `k`-th Taylor coefficient at `x` converges. -/
+theorem summable_choose_mul_mul_pow {a : ℕ → ℝ} {x : ℝ} (hx : 0 ≤ x)
+    (hxR : ENNReal.ofReal x < (ofScalars ℂ fun n ↦ (a n : ℂ)).radius) (k : ℕ) :
+    Summable fun n ↦ (n.choose k : ℝ) * a n * x ^ (n - k) := by
+  obtain ⟨y, hy0, hxy, hyR⟩ := ENNReal.lt_iff_exists_real_btwn.1 hxR
+  have hd : 0 < y - x := sub_pos.2 ((ENNReal.ofReal_lt_ofReal_iff_of_nonneg hx).1 hxy)
+  have h0 : Summable fun n ↦ a n * (x + (y - x)) ^ n := by
+    simpa using summable_mul_pow_of_ofReal_lt_radius_ofScalars hy0 hyR
+  have h1 := ((summable_choose_mul_pow_mul_pow_iff a hx hd.le).2 h0).prod_symm.prod_factor k
+  have hk : (y - x) ^ k ≠ 0 := pow_ne_zero _ hd.ne'
+  refine (h1.mul_right ((y - x) ^ k)⁻¹).congr fun n ↦ ?_
+  simp only [Prod.swap_prod_mk]
+  field_simp
+
 /-- **Taylor expansion at a real point.** Let `0 ≤ x` be smaller than the radius of convergence
 `R` of `f(z) = ∑ aₙ zⁿ`, with real coefficients. Then `f` has at `x` the power series
 `∑ₖ bₖ (z - x)ᵏ`, `bₖ = ∑ₙ (n choose k) aₙ x^(n-k)`, on the ball of radius `R - x`. -/
@@ -489,7 +496,10 @@ theorem hasFPowerSeriesOnBall_ofScalars_tsum_choose {a : ℕ → ℝ} {x : ℝ}
     have h2 := ((summable_choose_mul_pow_mul_pow_iff a hx y.coe_nonneg).2 hs).prod_symm.prod
     refine le_radius_of_summable _ (h2.abs.congr fun k ↦ ?_)
     simp only [Prod.swap_prod_mk]
-    rw [norm_ofScalars_ofReal, tsum_mul_right, abs_mul, abs_pow, abs_of_nonneg y.coe_nonneg]
+    rw [tsum_mul_right]
+    simpa only [Real.coe_toNNReal _ y.coe_nonneg] using
+      (norm_ofScalars_ofReal_mul_pow (fun k ↦ ∑' n, (n.choose k : ℝ) * a n * x ^ (n - k))
+        y.coe_nonneg k).symm
   · intro y hy
     rw [Metric.mem_eball, edist_zero_right] at hy
     have hs := key ‖y‖ (norm_nonneg y) (by rw [ofReal_norm]; exact lt_tsub_iff_left.1 hy)

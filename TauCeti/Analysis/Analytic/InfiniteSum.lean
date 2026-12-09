@@ -19,9 +19,7 @@ function has the sum of the power series as its power series on the same ball, a
 analytic at the centre. The summation index is arbitrary; in particular this applies to sums
 of monomials indexed by multi-indices, with no finite-dimensionality assumption on the domain.
 
-The main result is `TauCeti.hasFPowerSeriesOnBall_tsum`. The finite binomial expansion is
-also expressed as a sum over all natural indices (`TauCeti.hasSum_choose_mul_pow_mul_pow`),
-for use when rearranging double series of powers.
+The main result is `TauCeti.hasFPowerSeriesOnBall_tsum`.
 
 Adapted from Michail Karatarakis, `AnalyticTsum.lean` in
 `mkaratarakis/mathlib4`, commit `1d51891b5be7ceeca95b4583cad39e0681c5e453`,
@@ -34,21 +32,6 @@ public section
 open scoped NNReal ENNReal
 
 namespace TauCeti
-
-open Finset in
-/-- `c (x + t)ⁿ = ∑ₖ (n choose k) c x^(n-k) tᵏ`, as a finitely supported sum over `k`. -/
-theorem hasSum_choose_mul_pow_mul_pow {𝕜 : Type*} [CommSemiring 𝕜] [TopologicalSpace 𝕜]
-    (c x t : 𝕜) (n : ℕ) :
-    HasSum (fun k ↦ (n.choose k : 𝕜) * c * x ^ (n - k) * t ^ k) (c * (x + t) ^ n) := by
-  have h : c * (x + t) ^ n = ∑ k ∈ range (n + 1), (n.choose k : 𝕜) * c * x ^ (n - k) * t ^ k := by
-    rw [add_comm x t, add_pow, mul_sum]
-    exact sum_congr rfl fun k _ ↦ by ring
-  rw [h]
-  refine hasSum_sum_of_ne_finset_zero fun k hk ↦ ?_
-  rw [mem_range, not_lt] at hk
-  rw [Nat.choose_eq_zero_of_lt (by lia)]
-  simp
-
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]

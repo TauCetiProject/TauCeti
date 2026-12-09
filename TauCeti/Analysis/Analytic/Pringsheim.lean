@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Analytic.Basic
 public import TauCeti.Analysis.Analytic.OfScalars
 public import Mathlib.Analysis.Complex.Basic
-public import Mathlib.Topology.Algebra.InfiniteSum.Real
+public import TauCeti.Topology.Algebra.InfiniteSum.Real
 import Mathlib.Analysis.Analytic.ChangeOrigin
 import Mathlib.Analysis.Analytic.Uniqueness
 
@@ -57,21 +57,6 @@ open scoped ENNReal
 
 namespace TauCeti
 
-/-- For `0 ≤ x` inside the disc of convergence of `∑ aₙ zⁿ`, the series
-`∑ₙ (n choose k) aₙ x^(n-k)` of the `k`-th Taylor coefficient at `x` converges. -/
-private theorem summable_choose_mul_mul_pow {a : ℕ → ℝ} {x : ℝ} (hx : 0 ≤ x)
-    (hxR : ENNReal.ofReal x < (ofScalars ℂ fun n ↦ (a n : ℂ)).radius) (k : ℕ) :
-    Summable fun n ↦ (n.choose k : ℝ) * a n * x ^ (n - k) := by
-  obtain ⟨y, hy0, hxy, hyR⟩ := ENNReal.lt_iff_exists_real_btwn.1 hxR
-  have hd : 0 < y - x := sub_pos.2 ((ENNReal.ofReal_lt_ofReal_iff_of_nonneg hx).1 hxy)
-  have h0 : Summable fun n ↦ a n * (x + (y - x)) ^ n := by
-    simpa using summable_mul_pow_of_ofReal_lt_radius_ofScalars hy0 hyR
-  have h1 := ((summable_choose_mul_pow_mul_pow_iff a hx hd.le).2 h0).prod_symm.prod_factor k
-  have hk : (y - x) ^ k ≠ 0 := pow_ne_zero _ hd.ne'
-  refine (h1.mul_right ((y - x) ^ k)⁻¹).congr fun n ↦ ?_
-  simp only [Prod.swap_prod_mk]
-  field_simp
-
 /-- Let `aₙ ≥ 0` and let `0 ≤ x` be smaller than the radius of convergence of `f(z) = ∑ aₙ zⁿ`.
 If a function `g` that agrees with `f` near `x` has a power series at `x` on a ball of radius `ρ`,
 then `∑ aₙ (x + s)ⁿ` converges for every `0 ≤ s < ρ`. -/
@@ -88,7 +73,8 @@ theorem summable_mul_add_pow_of_hasFPowerSeriesOnBall {a : ℕ → ℝ} (ha : �
     fun k ↦ tsum_nonneg fun n ↦ by positivity [ha n]
   have hbs : Summable fun k ↦ (∑' n, (n.choose k : ℝ) * a n * x ^ (n - k)) * s ^ k := by
     refine (summable_norm_mul_pow _ (hsρ.trans_le hrad)).congr fun k ↦ ?_
-    rw [norm_ofScalars_ofReal, abs_of_nonneg (hb0 k), Real.coe_toNNReal _ hs]
+    rw [norm_ofScalars_ofReal_mul_pow _ hs,
+      abs_of_nonneg (mul_nonneg (hb0 k) (pow_nonneg hs k))]
   -- Tonelli for the nonnegative double series, summed by columns.
   have hu : Summable fun p : ℕ × ℕ ↦
       (p.1.choose p.2 : ℝ) * a p.1 * x ^ (p.1 - p.2) * s ^ p.2 := by
@@ -111,7 +97,7 @@ private theorem ball_sub_subset_inter {R d δ : ℝ} (hdδ : d ≤ δ / 2) (hdR 
   · rw [Metric.mem_ball, dist_eq_norm]
     calc ‖z - R‖ = ‖(z - ((R - d : ℝ) : ℂ)) + ((-d : ℝ) : ℂ)‖ := by push_cast; ring_nf
       _ ≤ ‖z - ((R - d : ℝ) : ℂ)‖ + ‖((-d : ℝ) : ℂ)‖ := norm_add_le _ _
-      _ < δ := by rw [Complex.norm_real, Real.norm_eq_abs, abs_neg, abs_of_pos hd]; linarith
+      _ < δ := by simp only [Complex.norm_real, norm_neg, Real.norm_of_nonneg hd.le]; linarith
   · rw [Metric.mem_ball, dist_zero_right]
     calc ‖z‖ = ‖(z - ((R - d : ℝ) : ℂ)) + ((R - d : ℝ) : ℂ)‖ := by ring_nf
       _ ≤ ‖z - ((R - d : ℝ) : ℂ)‖ + ‖((R - d : ℝ) : ℂ)‖ := norm_add_le _ _
@@ -141,8 +127,7 @@ theorem not_analyticAt_radius_of_eventuallyEq {a : ℕ → ℝ} (ha : ∀ n, 0 �
     mem_of_superset (Metric.ball_mem_nhds _ (half_pos hd))
       ((ball_sub_subset_inter hdδ (by linarith)).trans hsub)
   -- The power series of `g` at `x` has radius at least `e - d > d`.
-  have hyn : ‖((-d : ℝ) : ℂ)‖ = d := by
-    rw [Complex.norm_real, Real.norm_eq_abs, abs_neg, abs_of_pos hd]
+  have hyn : ‖((-d : ℝ) : ℂ)‖ = d := by simp [abs_of_pos hd]
   have hyn' : (‖((-d : ℝ) : ℂ)‖₊ : ℝ≥0∞) = ENNReal.ofReal d := by
     rw [← eNorm_eq_nnNorm, ← ofReal_norm, hyn]
   have hyl : (‖((-d : ℝ) : ℂ)‖₊ : ℝ≥0∞) < e := by

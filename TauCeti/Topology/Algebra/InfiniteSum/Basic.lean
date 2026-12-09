@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.InfiniteSum.Constructions
+public import Mathlib.Topology.Algebra.InfiniteSum.Ring
+import Mathlib.Data.Nat.Choose.Sum
+import Mathlib.Tactic.Ring
 public import Mathlib.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.Coset.Basic
 
@@ -16,6 +19,9 @@ Mathlib's `tprod_subtype` rewrites a product over a subtype `{b // p b}` as a pr
 whole type of the multiplicative indicator. Two products over different subtypes therefore agree
 as soon as the two indicators agree pointwise, which reduces such comparisons to a case split on
 the defining predicates.
+
+The finite binomial expansion is also expressed as an infinite sum over the natural numbers
+(`TauCeti.hasSum_choose_mul_pow_mul_pow`); only finitely many terms are nonzero.
 
 ## Main results
 
@@ -54,6 +60,20 @@ public section
 open Function
 
 namespace TauCeti
+
+open Finset in
+/-- `c (x + t)ⁿ = ∑ₖ (n choose k) c x^(n-k) tᵏ`, as a finitely supported sum over `k`. -/
+theorem hasSum_choose_mul_pow_mul_pow {𝕜 : Type*} [CommSemiring 𝕜] [TopologicalSpace 𝕜]
+    (c x t : 𝕜) (n : ℕ) :
+    HasSum (fun k ↦ (n.choose k : 𝕜) * c * x ^ (n - k) * t ^ k) (c * (x + t) ^ n) := by
+  have h : c * (x + t) ^ n = ∑ k ∈ range (n + 1), (n.choose k : 𝕜) * c * x ^ (n - k) * t ^ k := by
+    rw [add_comm x t, add_pow, mul_sum]
+    exact sum_congr rfl fun k _ ↦ by ring
+  rw [h]
+  refine hasSum_sum_of_ne_finset_zero fun k hk ↦ ?_
+  rw [mem_range, not_lt] at hk
+  rw [Nat.choose_eq_zero_of_lt (by lia)]
+  simp
 
 /-- Two products over subtypes agree when their factors, extended by one, agree. -/
 @[to_additive /-- Two sums over subtypes agree when their summands, extended by zero, agree. -/]
