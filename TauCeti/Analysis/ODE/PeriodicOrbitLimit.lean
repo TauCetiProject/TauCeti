@@ -234,8 +234,8 @@ theorem tendstoUniformly_and_sliceDefect_of_forall_le_eq {x : ℝ → V}
       TendstoUniformly (fun s t ↦ sliceDefect X u (s, t)) 0 atTop :=
   tendstoUniformly_and_sliceDefect_of_eventuallyEq hx
     ((eventually_gt_atTop T).mono fun s hs t ↦ by
-      filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds
-        (show T < (s, t).1 from hs)] with w hw
+      filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds (x := (s, t)) hs]
+        with w hw
       exact hu w hw.le)
 
 /-- The interpolating cylinder from `x` to `x'` has loops converging uniformly to `x` at `-∞` and

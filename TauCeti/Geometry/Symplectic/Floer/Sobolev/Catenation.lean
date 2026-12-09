@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath
 public import TauCeti.Geometry.Symplectic.Floer.Continuation
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Fredholm
-public import TauCeti.Geometry.Symplectic.Floer.Sobolev.TrajectoryIndex
 import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.Sobolev.Strip.Glued.Index
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
@@ -56,10 +55,8 @@ gluing on the cylinder
 (`TauCeti.StripSobolev.exists_forall_ge_isFredholm_and_index_jetOperator_gluedCoeff_eq`)
 then gives the sum of the indices for long necks.
 
-**The comparison operators.** The comparison operator from `x₋` to `x₊` is Fredholm, of index
-`CZ(H₊, x₊) - CZ(H₋, x₋)` (`TauCeti.SymplecticForm.`
-`isFredholm_and_index_floerSobolevOperator_continuationHomotopy_loopInterpolation`), and for every
-constant structure `J₀` in place of `i` its coefficient field is bounded on the whole cylinder
+**The comparison operators.** For every constant structure `J₀` in place of `i`, the coefficient
+field of the comparison operator from `x₋` to `x₊` is bounded on the whole cylinder
 (`TauCeti.SymplecticForm.`
 `exists_forall_norm_floerJetCoeff_continuationHomotopy_loopInterpolation_le`).
 
@@ -315,50 +312,6 @@ private theorem tendstoUniformlyOn_curry_floerJetCoeff_loopInterpolation_atBot (
     floerJetCoeff_const_congr ω J₀ rfl
       (funext (Floer.continuationHomotopy_of_nonpos (z := (s, t)) hs)).symm
       (loopInterpolation_of_nonpos y x' hs t).symm
-
-/-- **The continuation operator along the interpolating cylinder.** Let `F` be a
-finite-dimensional complex inner product space with `ω = Im ⟪·, ·⟫`, let `H₋`, `H₊` be period-one,
-jointly `C³` Hamiltonians with globally Lipschitz vector fields, and `x₋`, `x₊` nondegenerate
-one-periodic orbits of them. The realization `W^{1,2}(ℝ × S¹, F) → L²(ℝ × S¹, F)` of the
-linearized Floer operator of the continuation datum `H_{(s, t)} dt` from `H₋` to `H₊`, with the
-structure `i`, along the interpolating cylinder `x₋(t) + β(s) (x₊(t) - x₋(t))` is Fredholm, of
-index `CZ(H₊, x₊) - CZ(H₋, x₋)`. The cylinder need not solve the Floer equation. -/
-theorem isFredholm_and_index_floerSobolevOperator_continuationHomotopy_loopInterpolation
-    (hω : ∀ v w, ω v w = (inner ℂ v w).im) {Hm Hp : ℝ → F → ℝ} {Km Kp : ℝ≥0}
-    (hXm : LipschitzWith Km (ω.timeDependentHamiltonianSuspension Hm))
-    (hHm : ContDiff ℝ 3 (uncurry Hm)) (hHmper : Periodic Hm 1) {xm : ℝ → F}
-    (hxm : ∀ t, HasDerivAt xm (ω.hamiltonianVectorField (Hm t) (xm t)) t)
-    (hxmper : Periodic xm 1)
-    (hndm : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hm hXm 0 1) (xm 0))
-    (hXp : LipschitzWith Kp (ω.timeDependentHamiltonianSuspension Hp))
-    (hHp : ContDiff ℝ 3 (uncurry Hp)) (hHpper : Periodic Hp 1) {xp : ℝ → F}
-    (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (Hp t) (xp t)) t)
-    (hxpper : Periodic xp 1)
-    (hndp : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hp hXp 0 1) (xp 0)) :
-    (ω.floerSobolevOperator 2
-      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (Floer.continuationHomotopy Hm Hp) (loopInterpolation xm xp)).IsFredholm ∧
-    ((ω.floerSobolevOperator 2
-      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (Floer.continuationHomotopy Hm Hp) (loopInterpolation xm xp)).index : ℝ) =
-      ω.orbitConleyZehnderIndex (hHp.of_le (by norm_num))
-          (continuous_iff_continuousAt.2 fun t ↦ (hxp t).continuousAt) -
-        ω.orbitConleyZehnderIndex (hHm.of_le (by norm_num))
-          (continuous_iff_continuousAt.2 fun t ↦ (hxm t).continuousAt) := by
-  have hHm₂ : ContDiff ℝ 2 (uncurry Hm) := hHm.of_le (by norm_num)
-  have hHp₂ : ContDiff ℝ 2 (uncurry Hp) := hHp.of_le (by norm_num)
-  obtain ⟨⟨hvxm, hδm⟩, ⟨hvxp, hδp⟩⟩ := tendstoUniformlyOn_loopInterpolation hxm hxp
-  let _ : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
-  exact ⟨(ω.memLp_and_isFredholm_floerSobolevOperator_loopInterpolation hω hXm hHm hHmper hXp hHp
-      hHpper hxm hxmper hndm hxp hxpper hndp).2,
-    index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub ω hω
-      (Floer.isCylindricalNearEnds_continuationHomotopy_ofComplexModule hHm₂ hHp₂ _)
-      contDiff_const contDiff_const (Floer.contDiff_uncurry_continuationHomotopy hHm₂ hHp₂)
-      (fun _ _ ↦ ω.compatible_ofComplexModule_of_forall_eq_im_inner hω)
-      (contDiff_loopInterpolation
-        (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hHm₂.of_le one_le_two) hxm)
-        (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hHp₂.of_le one_le_two) hxp))
-      hXm hHm hHmper hxm hxmper hndm hvxm hδm hXp hHp hHpper hxp hxpper hndp hvxp hδp⟩
 
 /-- **The glued coefficient field.** For `R ≥ 1`, gluing the coefficient fields of the comparison
 operators from `x₋` to `y` and from `y` to `x₊` along a neck of length `2 R` gives the coefficient

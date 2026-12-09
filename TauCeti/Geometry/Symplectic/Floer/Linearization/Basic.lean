@@ -19,9 +19,7 @@ import TauCeti.Topology.Constructions.SumProd
 
 The nonlinear operator is `∂s u - X_Ks + J(z,u)(∂t u - X_Kt)`. For the cylindrical datum
 `K = H_t dt` and `J_t` independent of `s` it commutes with translations in `s`
-(`floerOperator_comp_sub`), and the stationary map `(s, t) ↦ x(t)` over a one-periodic orbit `x`
-of `H` is a zero (`floerOperator_comp_snd_eq_zero`). It is quasilinear: it is
-`∂s u + J(z, u) ∂t u + G(z, u)` for the
+(`floerOperator_comp_sub`). It is quasilinear: it is `∂s u + J(z, u) ∂t u + G(z, u)` for the
 zeroth-order term `G = -X_Ks - J X_Kt` (`floerZerothOrder`,
 `floerOperator_eq_add_floerZerothOrder`), which is affine in `K_s`
 (`floerZerothOrder_add_apply`, `floerZerothOrder_add`, `floerZerothOrder_add_sum_mul`) and `Cⁿ`
@@ -223,18 +221,6 @@ theorem floerOperator_comp_add_right (ω : SymplecticForm V)
         (fun w ↦ u (w + v)) z =
       ω.floerOperator J Ks Kt u (z + v) := by
   simp only [floerOperator_def, fderiv_comp_add_right]
-
-/-- **A one-periodic orbit is a Floer cylinder.** For a loop `x` with `x'(t) = X_{H_t}(x(t))`, the
-stationary map `(s, t) ↦ x(t)` solves the Floer equation `∂s v + J (∂t v - X_{H_t}(v)) = 0` of the
-cylindrical datum `H_t dt`, for every family of endomorphisms `J`. -/
-theorem floerOperator_comp_snd_eq_zero (ω : SymplecticForm V) (J : ℝ × ℝ → V → V →L[ℝ] V)
-    {H : ℝ → V → ℝ} {x : ℝ → V} (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
-    (z : ℝ × ℝ) :
-    ω.floerOperator J (fun _ _ ↦ 0) (fun p ↦ H p.2) (fun ζ ↦ x ζ.2) z = 0 := by
-  have hd : HasFDerivAt (fun ζ : ℝ × ℝ ↦ x ζ.2) _ z :=
-    (hx z.2).hasFDerivAt.comp z (hasFDerivAt_snd (p := z))
-  simp [floerOperator_def, hd.fderiv, stdComplexLineReal, stdComplexLineImag,
-    hamiltonianVectorField_const]
 
 /-- The Floer operator is `P(∂s) + J P(∂t)` for the perturbed derivative `P = du - X_K`. -/
 theorem floerOperator_eq_perturbedFDeriv (ω : SymplecticForm V)

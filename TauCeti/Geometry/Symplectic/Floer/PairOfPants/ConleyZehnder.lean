@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Continuation.Index
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Index
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.TrajectoryIndex
 import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Geometry.Symplectic.Floer.Continuation.SemiFredholm
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Catenation
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Parametrix
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Orbit
@@ -42,8 +43,8 @@ Let `u` be a pair of pants whose ends are the orbits `x_p` of the end Hamiltonia
 an orbit of `H'_q`. The interpolating cylinder `v(s, t) = x_q(t) + β(s) (y(t) - x_q(t))`
 (`TauCeti.loopInterpolation`) from `x_q` to `y` need not solve any equation: the linearized
 operator `D_v` of the continuation datum from `G'_q` to `H'_q` along it is Fredholm, of index
-`CZ(H'_q, y) - CZ(G'_q, x_q)` (`TauCeti.SymplecticForm.`
-`isFredholm_and_index_floerSobolevOperator_continuationHomotopy_loopInterpolation`, from
+`CZ(H'_q, y) - CZ(G'_q, x_q)`
+(`TauCeti.SymplecticForm.isFredholm_floerSobolevOperator_of_cylindrical`,
 `TauCeti.SymplecticForm.index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub`), and its
 coefficients are bounded (`TauCeti.SymplecticForm.`
 `exists_forall_norm_floerJetCoeff_continuationHomotopy_loopInterpolation_le`). Gluing `v` into
@@ -226,17 +227,14 @@ private theorem update_endData {G H : Puncture → ℝ → F → ℝ} {q : Punct
     ∀ p, IsNondegenerateFixedPt 𝓘(ℝ, F)
       ((imInnerSymplecticForm F).timeDependentHamiltonianFlow (positiveEndHamiltonian H p) (hXH p)
         0 1) (update x q y p 0) := by
-  have hGH' (p : Puncture) (hpq : p ≠ q) :
-      positiveEndHamiltonian G p = positiveEndHamiltonian H p :=
-    funext₂ fun t z ↦ by rw [positiveEndHamiltonian_apply, positiveEndHamiltonian_apply, hGH p hpq]
   refine ⟨fun p t ↦ ?_, fun p ↦ ?_, fun p ↦ ?_⟩ <;> rcases eq_or_ne p q with rfl | hpq
   · simpa using hy t
-  · simpa [update_of_ne hpq, ← hGH' p hpq] using hx p t
+  · simpa [update_of_ne hpq, ← positiveEndHamiltonian_congr (hGH p hpq)] using hx p t
   · simpa using hyp
   · simpa [update_of_ne hpq] using hxp p
   · simpa using hndy
-  · rw [update_of_ne hpq, timeDependentHamiltonianFlow_congr _ (hGH' p hpq).symm (hXH p)
-      (hXG p)]
+  · rw [update_of_ne hpq, timeDependentHamiltonianFlow_congr _
+      (positiveEndHamiltonian_congr (hGH p hpq)).symm (hXH p) (hXG p)]
     exact hndx p
 
 /-- **Continuation necks far out.** Along a map `w`, `C¹` on `S`, whose ends are nondegenerate
@@ -379,26 +377,30 @@ theorem exists_isFredholm_and_index_floerConformalSobolevOperator_update_eq
   have hHs₂ (p : Puncture) : ContDiff ℝ 2 (uncurry (H p)) := (hHs p).of_le (by norm_num)
   have hG' := contDiff_uncurry_positiveEndHamiltonian (hGs q)
   have hH' := contDiff_uncurry_positiveEndHamiltonian (hHs q)
-  -- The interpolating cylinder `v` from `x_q` to `y`, along which the continuation operator `D_v`
-  -- is Fredholm, of index `CZ(y) - CZ(x_q)`, with bounded coefficients.
+  have hG'₂ := contDiff_uncurry_positiveEndHamiltonian (hGs₂ q)
+  have hH'₂ := contDiff_uncurry_positiveEndHamiltonian (hHs₂ q)
+  have hGq := periodic_positiveEndHamiltonian (hG q)
+  have hHq := periodic_positiveEndHamiltonian (hH q)
+  -- Along the interpolating cylinder `v`, `D_v` is Fredholm of index `CZ(y) - CZ(x_q)`.
   have hxq : ContDiff ℝ 3 (x q) :=
     contDiff_of_hasDerivAt_hamiltonianVectorField _ (n := 2) hG' (hx q)
   have hyc : ContDiff ℝ 3 y := contDiff_of_hasDerivAt_hamiltonianVectorField _ (n := 2) hH' hy
   have hv : ContDiff ℝ 3 (loopInterpolation (x q) y) := contDiff_loopInterpolation hxq hyc
   have hvp := periodic_loopInterpolation (hxp q) hyp
-  have hvx : ∀ ζ : ℝ × ℝ, ζ.1 ≤ 0 → loopInterpolation (x q) y ζ = x q ζ.2 :=
-    fun ⟨_, t⟩ hs ↦ loopInterpolation_of_nonpos _ _ hs t
-  obtain ⟨hDv, hindv⟩ :=
-    isFredholm_and_index_floerSobolevOperator_continuationHomotopy_loopInterpolation _
-      imInnerSymplecticForm_apply (hXG q) hG'
-      (periodic_positiveEndHamiltonian (hG q)) (hx q) (hxp q) (hndx q) (hXH q) hH'
-      (periodic_positiveEndHamiltonian (hH q)) hy hyp hndy
+  have hcylv := isCylindricalNearEnds_continuationHomotopy_ofComplexModule hG'₂ hH'₂
+    (loopInterpolation (x q) y)
+  obtain ⟨⟨hvxm, hδm⟩, ⟨hvxp, hδp⟩⟩ := tendstoUniformlyOn_loopInterpolation (hx q) hy
+  have hDv := (imInnerSymplecticForm F).isFredholm_floerSobolevOperator_of_cylindrical
+    imInnerSymplecticForm_apply hcylv hv.continuous (hXG q) hG' hGq (hx q) (hxp q) (hndx q) hvxm
+    (hXH q) hH' hHq hy hyp hndy hvxp le_rfl ENNReal.ofNat_ne_top
+  have hindv := index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub _
+    imInnerSymplecticForm_apply hcylv contDiff_const contDiff_const
+    (contDiff_uncurry_continuationHomotopy hG'₂ hH'₂) (fun _ _ ↦ imInnerSymplecticForm_compatible)
+    (hv.of_le (by norm_num)) (hXG q) hG' hGq (hx q) (hxp q) (hndx q) hvxm hδm (hXH q) hH' hHq hy
+    hyp hndy hvxp hδp
   obtain ⟨Bv, hvB⟩ := exists_forall_norm_floerJetCoeff_continuationHomotopy_loopInterpolation_le
-    _ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap
-    (periodic_positiveEndHamiltonian (hG q)) (periodic_positiveEndHamiltonian (hH q))
-    (contDiff_uncurry_positiveEndHamiltonian (hGs₂ q))
-    (contDiff_uncurry_positiveEndHamiltonian (hHs₂ q)) (hxq.of_le (by norm_num))
-    (hyc.of_le (by norm_num)) (hxp q) hyp
+    _ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap hGq hHq hG'₂
+    hH'₂ (hxq.of_le (by norm_num)) (hyc.of_le (by norm_num)) (hxp q) hyp
   -- Glue `v` into the end `q` of `u` along a long neck, which adds the indices.
   obtain ⟨hDu, hM⟩ := isFredholm_and_memLp_of_comp_positiveEndChart_eq hG hGs hXG hx hxp hndx
     (hu.of_le (by norm_num)) hT hux
@@ -407,7 +409,8 @@ theorem exists_isFredholm_and_index_floerConformalSobolevOperator_update_eq
       (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
       (Jq := fun _ ↦ AlmostComplexStructure.ofComplexModule F) hG hH hGs₂ hHs₂ hGH
       (fun _ _ _ ↦ contDiffAt_const) contDiff_const hT (fun _ _ ↦ rfl) (hu.of_le (by norm_num))
-      (hux q) (hv.of_le (by norm_num)) hvp hvx hvB hM hDu hDv).and
+      (hux q) (hv.of_le (by norm_num)) hvp (fun ⟨_, t⟩ hs ↦ loopInterpolation_of_nonpos _ _ hs t)
+      hvB hM hDu hDv).and
       (eventually_ge_atTop (T + 1))).exists
   -- The glued map `w` is `x_p` on the ends `p ≠ q` and `y` on the end `q` beyond `2R + 1`.
   have hwx := preglueEnd_loopInterpolation_positiveEndChart (hxp q) hyp (by linarith) hux hR
@@ -422,17 +425,6 @@ theorem exists_isFredholm_and_index_floerConformalSobolevOperator_update_eq
     _ hXH hx' hxp' hnd' (hw.of_le (by norm_num)) (by linarith) hwx, hindw, Int.cast_add, hindv]
 
 /-! ### The index formula -/
-
-/-- The end Hamiltonian of Hamiltonians chosen end by end from `H` on `s` and from `G` elsewhere is
-chosen in the same way. -/
-private theorem positiveEndHamiltonian_piecewise {X : Type*} (s : Finset Puncture)
-    (H G : Puncture → ℝ → X → ℝ) (p : Puncture) :
-    positiveEndHamiltonian (s.piecewise H G) p =
-      s.piecewise (positiveEndHamiltonian H) (positiveEndHamiltonian G) p := by
-  funext t x
-  by_cases hp : p ∈ s
-  · simp only [positiveEndHamiltonian_apply, Finset.piecewise_eq_of_mem _ _ _ hp]
-  · simp only [positiveEndHamiltonian_apply, Finset.piecewise_eq_of_notMem _ _ _ hp]
 
 /-- **The end data of Hamiltonians chosen end by end.** Let `H` be end data with nondegenerate
 orbits `y_q`, and take on the ends in `s` the Hamiltonians `H_q` with the orbits `y_q`, and on the

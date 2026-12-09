@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
 import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Identity
+import TauCeti.Geometry.Symplectic.Floer.Translation.Basic
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 /-!
@@ -275,7 +276,8 @@ theorem isComplexLinearMap_perturbedFDeriv_of_comp_positiveEndChart_eq
     simp [hux y hy.le]
   have hcyl := ω.isComplexLinearMap_perturbedFDeriv_of_eventuallyEq_comp_sub Je
     (positiveEndHamiltonian H q)
-    (floerOperator_comp_snd_eq_zero ω (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) hx _)
+    ((ω.floerOperator_eq_zero_iff (fun p y ↦ Je p.2 y) _ _ _ _).2
+      ((ω.isComplexLinearMap_perturbedFDeriv_comp_snd_iff (hx _).differentiableAt).2 (hx _).deriv))
     heq
   -- The half-cylinder equation of the end is the Floer equation of the pair of pants.
   have hpants := (isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_iff (ω := ω)
