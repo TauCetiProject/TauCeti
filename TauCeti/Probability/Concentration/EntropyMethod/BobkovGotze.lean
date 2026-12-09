@@ -18,13 +18,14 @@ import TauCeti.Probability.Moments.Basic
 # The transportation inequality `T₁` and the Bobkov–Götze theorem
 
 A probability measure `μ` on a metric space satisfies the transportation inequality `T₁(C)` when
-`W₁(ν, μ) ≤ √(2 C D(ν ‖ μ))` for every probability measure `ν`: the `1`-Wasserstein distance to
-`μ` is controlled by the relative entropy. The Bobkov–Götze theorem identifies this with a
-concentration property: `T₁(C)` holds exactly when every `1`-Lipschitz function is sub-Gaussian
-about its mean with variance proxy `C`.
+`W₁(ν, μ) ≤ √(2 C D(ν ‖ μ))` for every probability measure `ν` of finite relative entropy with
+respect to `μ`: the `1`-Wasserstein distance to `μ` is controlled by the relative entropy. The
+Bobkov–Götze theorem identifies this with a concentration property: `T₁(C)` holds exactly when
+every `1`-Lipschitz function is sub-Gaussian about its mean with variance proxy `C`.
 
 By Kantorovich–Rubinstein duality `T₁(C)` says that `E_ν f - E_μ f ≤ √(2 C D(ν ‖ μ))` for every
-`1`-Lipschitz `f`, and by the transportation lemma
+`1`-Lipschitz `f` and every probability measure `ν` of finite relative entropy with respect to `μ`,
+and by the transportation lemma
 `TauCeti.hasSubgammaMGF_zero_iff_forall_klDiv` this is the one-sided sub-Gaussian bound for `f`;
 applied to `f` and to `-f` it gives the two-sided bound. The implication from `T₁(C)` uses the
 weak half of the duality only and holds on every extended pseudometric space with any measurable
@@ -44,9 +45,6 @@ from the exponential integrability of the distance function under `μ`.
 * `TauCeti.SatisfiesT1.hasSubgaussianMGF`: under `T₁(C)`, integrable `1`-Lipschitz functions are
   sub-Gaussian about their mean, on any extended pseudometric space.
 * `TauCeti.satisfiesT1_iff_le_sqrt`: the square root form of `T₁(C)`.
-* `TauCeti.integrable_of_integrable_exp_of_klDiv_ne_top`: a nonnegative function with an
-  exponential moment under `μ` is integrable under every probability measure of finite relative
-  entropy with respect to `μ`.
 
 ## References
 
@@ -64,54 +62,6 @@ open MeasureTheory ProbabilityTheory Real Filter InformationTheory
 open scoped NNReal ENNReal Topology
 
 namespace TauCeti
-
-section Integrability
-
-variable {α : Type*} {mα : MeasurableSpace α} {μ ν : Measure α}
-
-/-- **Finite relative entropy preserves integrability under an exponential moment.** If
-`exp f` is integrable with respect to a probability measure `μ`, then a function `f` that is
-almost everywhere nonnegative for a probability measure `ν` of finite relative entropy with
-respect to `μ` is `ν`-integrable. By the Donsker–Varadhan inequality the truncations satisfy
-`∫ min f n ∂ν ≤ D(ν ‖ μ) + log ∫ exp f ∂μ`. -/
-theorem integrable_of_integrable_exp_of_klDiv_ne_top [IsProbabilityMeasure μ]
-    [IsProbabilityMeasure ν] {f : α → ℝ} (hf : 0 ≤ᵐ[ν] f)
-    (hef : Integrable (fun x ↦ exp (f x)) μ) (hν : klDiv ν μ ≠ ∞) : Integrable f ν := by
-  have hac : ν ≪ μ := (klDiv_ne_top_iff.1 hν).1
-  have hfμ : AEMeasurable f μ := by
-    simpa only [log_exp] using hef.aemeasurable.log
-  have hfν : AEMeasurable f ν := hfμ.mono_ac hac
-  set B := (klDiv ν μ).toReal + log (∫ x, exp (f x) ∂μ)
-  have hin (n : ℕ) : Integrable (fun x ↦ min (f x) n) ν :=
-    .of_mem_Icc 0 n (hfν.min aemeasurable_const) <| by
-      filter_upwards [hf] with x hx using ⟨le_min hx n.cast_nonneg, min_le_right _ _⟩
-  have hbound (n : ℕ) : ∫ x, min (f x) n ∂ν ≤ B := by
-    have hen : Integrable (fun x ↦ exp (min (f x) n)) μ :=
-      hef.mono' (hfμ.min aemeasurable_const).exp.aestronglyMeasurable <| ae_of_all _ fun x ↦ by
-        rw [norm_of_nonneg (exp_nonneg _)]
-        exact exp_le_exp.2 (min_le_left _ _)
-    have h := (ENNReal.ofReal_le_iff_le_toReal hν).1
-      (ofReal_integral_sub_log_integral_exp_le_klDiv (hin n) hen)
-    have := log_le_log (integral_exp_pos hen)
-      (integral_mono hen hef fun x ↦ exp_le_exp.2 (min_le_left _ _))
-    linarith
-  have hconv := lintegral_tendsto_of_tendsto_of_monotone
-    (fun n ↦ (hin n).aemeasurable.ennreal_ofReal)
-    (ae_of_all _ fun x n m hnm ↦ ENNReal.ofReal_le_ofReal
-      (min_le_min_left _ (Nat.cast_le.2 hnm)))
-    (ae_of_all _ fun x ↦ ENNReal.continuous_ofReal.continuousAt.tendsto.comp <|
-      tendsto_const_nhds.congr' <| by
-        filter_upwards [(tendsto_natCast_atTop_atTop (R := ℝ)).eventually
-          (eventually_ge_atTop (f x))] with n hn using (min_eq_left hn).symm)
-  have hb : ∫⁻ x, ENNReal.ofReal (f x) ∂ν ≤ ENNReal.ofReal B :=
-    le_of_tendsto hconv (Eventually.of_forall fun n ↦ by
-      rw [← ofReal_integral_eq_lintegral_ofReal (hin n) (by
-        filter_upwards [hf] with x hx using le_min hx n.cast_nonneg)]
-      exact ENNReal.ofReal_le_ofReal (hbound n))
-  exact ⟨hfν.aestronglyMeasurable,
-    (hasFiniteIntegral_iff_ofReal hf).2 (hb.trans_lt ENNReal.ofReal_lt_top)⟩
-
-end Integrability
 
 variable {X : Type*}
 
