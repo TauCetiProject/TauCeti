@@ -47,7 +47,8 @@ count through the Hausdorff term.
 
 * R. Abraham, J.-F. Delmas and P. Hoscheit, *A note on the Gromov–Hausdorff–Prokhorov distance
   between (locally) compact metric measure spaces*, Electron. J. Probab. 18 (2013), paper no. 14,
-  (6), p. 4, and Lemma 4.1, pp. 6–7.
+  (6), p. 4, Lemma 4.1, pp. 6–7, and Lemma 4.2, (12), p. 7, for
+  `TauCeti.ghpCost_comp_le`.
 * G. Miermont, *Tessellations of random maps of arbitrary genus*, Ann. Sci. Éc. Norm. Supér. 42
   (2009), 725–781, §6.2.
 * A. Greven, P. Pfaffelhuber and A. Winter, *Convergence in distribution of random metric measure

@@ -8,11 +8,12 @@ module
 public import Mathlib.Basic.ENNReal.Operations
 
 /-!
-# Bounds by sums of infima in `ℝ≥0∞`
+# Sup-inf bounds for infimal composition in `ℝ≥0∞`
 
-This file contains inequalities for extended nonnegative real kernels. In particular,
-`ENNReal.max_iSup_iInf_comp_le` bounds the two directed cross-infima of the infimal composition
-of two kernels by the sum of the corresponding quantities for the individual kernels.
+For kernels `f : α → β → ℝ≥0∞` and `g : β → γ → ℝ≥0∞`, `ENNReal.max_iSup_iInf_comp_le`
+bounds the maximum of the two directed sup-inf quantities `⨆ x, ⨅ z, h x z` and
+`⨆ z, ⨅ x, h x z` of their infimal composition `h x z = ⨅ y, f x y + g y z` by the sum of the
+same maxima for `f` and for `g`.
 -/
 
 public section
@@ -23,8 +24,8 @@ universe u v w
 
 variable {α : Type u} {β : Type v} {γ : Type w}
 
-/-- The two directed cross-infima of the infimal composition of `f` and `g` are bounded by the
-sum of the corresponding maxima of suprema of infima for `f` and `g`. -/
+/-- The maximum of the two directed sup-inf quantities of the infimal composition
+`x, z ↦ ⨅ y, f x y + g y z` is at most the sum of the same maxima for `f` and for `g`. -/
 theorem max_iSup_iInf_comp_le {f : α → β → ℝ≥0∞} {g : β → γ → ℝ≥0∞} :
     max (⨆ x, ⨅ z, ⨅ y, f x y + g y z) (⨆ z, ⨅ x, ⨅ y, f x y + g y z) ≤
       max (⨆ x, ⨅ y, f x y) (⨆ y, ⨅ x, f x y) +
