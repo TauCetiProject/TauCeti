@@ -68,7 +68,11 @@ section Semiring
 
 variable [CommSemiring k]
 
-instance : Module k V := inferInstanceAs (Module k (J → k))
+-- Tensor constructions use the coordinate module even over ℕ and ℤ.
+instance (priority := 1100) : Module k V := inferInstanceAs (Module k (J → k))
+
+-- Scalar notation uses the same action ahead of generic natural and integer scalar actions.
+instance (priority := 1100) : SMul k V := (instModule k Q).toSMul
 
 /-- Evaluate a vertex scalar at the target of every arrow. -/
 def targetMap : S →+* (J → k) :=
