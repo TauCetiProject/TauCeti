@@ -30,7 +30,8 @@ isomorphism `ℤ_[p] ≃ₗ[ℤ_[p]] TateModule p (Additive Aˣ)`
 
 ## Main definitions and results
 
-* `TauCeti.PreTilt.tateSubgroup`: the tilt units untilting to one.
+* `TauCeti.PreTilt.tateSubgroup`: the tilt units untilting to one, with the constructor
+  `TauCeti.PreTilt.tateSubgroup.mk` from a tilt element untilting to one.
 * `TauCeti.PreTilt.tateModuleEquiv`: the isomorphism
   `Additive (tateSubgroup A p) ≃+ TateModule p (Additive Aˣ)` taking levels, characterized by
   `TauCeti.PreTilt.val_proj_tateModuleEquiv` and
@@ -71,6 +72,17 @@ theorem mem_tateSubgroup {u : (PreTilt A p)ˣ} :
 
 variable {A p}
 
+/-- The element of `tateSubgroup A p` given by a tilt element `x` with `x.untilt = 1`; `x` is a
+unit because its untilt is (`PreTilt.isUnit_untilt_iff`). -/
+def tateSubgroup.mk (x : PreTilt A p) (hx : x.untilt = 1) : tateSubgroup A p :=
+  ⟨(isUnit_untilt_iff.mp (hx ▸ isUnit_one)).unit, by rw [mem_tateSubgroup, IsUnit.unit_spec, hx]⟩
+
+/-- The tilt element of `tateSubgroup.mk x hx` is `x`. -/
+@[simp]
+theorem tateSubgroup.coe_mk (x : PreTilt A p) (hx : x.untilt = 1) :
+    ((tateSubgroup.mk x hx : (PreTilt A p)ˣ) : PreTilt A p) = x := by
+  rw [tateSubgroup.mk, Subgroup.coe_mk, IsUnit.unit_spec]
+
 /-- The `n`-th level of a tilt unit untilting to one: the untilt of its `p ^ n`-th root, a
 `p ^ n`-th root of unity in `A`. -/
 private def toTateModuleLevel (n : ℕ) :
@@ -108,19 +120,18 @@ private def ofTateModule (y : TateModule p (Additive Aˣ)) : Additive (tateSubgr
   have hf (n : ℕ) : ((TateModule.proj (n + 1) y : Additive Aˣ).toMul : A) ^ p =
       ((TateModule.proj n y : Additive Aˣ).toMul : A) := by
     rw [← Units.val_pow_eq_pow_val, PadicTateTwist.coe_tateModuleProj_succ_pow]
-  .ofMul ⟨((isUnit_untilt_iff
-    (x := ofRoots (fun n ↦ ((TateModule.proj n y : Additive Aˣ).toMul : A)) hf)).mp
-      (by rw [untilt_ofRoots]; exact Units.isUnit _)).unit, by
-      rw [mem_tateSubgroup, IsUnit.unit_spec, untilt_ofRoots]
+  .ofMul <| tateSubgroup.mk (ofRoots (fun n ↦ ((TateModule.proj n y : Additive Aˣ).toMul : A)) hf)
+    (by
+      rw [untilt_ofRoots]
       -- the zeroth level is a first root of unity
       have h : (TateModule.proj 0 y : Additive Aˣ) = 0 := by
         simpa using AddSubgroup.torsionBy.nsmul_iff.mp (TateModule.proj 0 y).property
-      rw [h, toMul_zero, Units.val_one]⟩
+      rw [h, toMul_zero, Units.val_one])
 
 private theorem untilt_iterate_ofTateModule (y : TateModule p (Additive Aˣ)) (n : ℕ) :
     (((frobeniusEquiv (PreTilt A p) p).symm^[n]) (ofTateModule y).toMul.val.val).untilt =
       ((TateModule.proj n y : Additive Aˣ).toMul : A) := by
-  simp only [ofTateModule, toMul_ofMul, IsUnit.unit_spec, untilt_iterate_ofRoots]
+  simp only [ofTateModule, toMul_ofMul, tateSubgroup.coe_mk, untilt_iterate_ofRoots]
 
 variable (A p) in
 /-- The Tate module of `A` is the group of tilt units untilting to one, written additively: an
@@ -167,14 +178,13 @@ variable {ε : PreTilt A p}
 /-- The element of `tateSubgroup A p` given by a primitive root system `ε`. -/
 def _root_.PreTilt.IsPrimitiveRootSystem.toTateSubgroup (hε : IsPrimitiveRootSystem ε) :
     Additive (tateSubgroup A p) :=
-  .ofMul ⟨(isUnit_untilt_iff.mp (hε.untilt_eq_one ▸ isUnit_one)).unit, by
-    rw [mem_tateSubgroup, IsUnit.unit_spec, hε.untilt_eq_one]⟩
+  .ofMul (tateSubgroup.mk ε hε.untilt_eq_one)
 
 /-- The tilt element of `hε.toTateSubgroup` is `ε`. -/
 @[simp]
 theorem _root_.PreTilt.IsPrimitiveRootSystem.val_toTateSubgroup (hε : IsPrimitiveRootSystem ε) :
     ((hε.toTateSubgroup.toMul : (PreTilt A p)ˣ) : PreTilt A p) = ε := by
-  rw [IsPrimitiveRootSystem.toTateSubgroup, toMul_ofMul, Subgroup.coe_mk, IsUnit.unit_spec]
+  rw [IsPrimitiveRootSystem.toTateSubgroup, toMul_ofMul, tateSubgroup.coe_mk]
 
 variable (hε : IsPrimitiveRootSystem ε)
 include hε
