@@ -337,7 +337,6 @@ theorem jacobiMomentMap_apply (n : ℕ) (x : Fin (2 * n + 1) → ℝ) (r : Fin (
 
 /-- Evaluating the moment map on interleaved Jacobi coordinates gives the corresponding matrix
 moment. -/
-@[simp]
 theorem jacobiMomentMap_jacobiCoordEquiv_apply (n : ℕ) (a : Fin (n + 1) → ℝ)
     (b : Fin n → ℝ) (r : Fin (2 * n + 1)) :
     jacobiMomentMap n (jacobiCoordEquiv n (a, b)) r =
