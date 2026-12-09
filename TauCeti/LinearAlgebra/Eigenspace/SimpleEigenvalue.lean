@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Charpoly.Basic
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Zero
-import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.LinearAlgebra.Matrix.DotProduct
 
 /-!
@@ -47,11 +47,13 @@ variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensiona
 /-- An eigenvector `x` of `φ` for an eigenvalue `μ` of root multiplicity at most `1` in the
 characteristic polynomial does not lie in the range of `φ - μ • 1`. -/
 theorem notMem_range_sub_smul_one_of_rootMultiplicity_le_one
-    (hμ : φ.charpoly.rootMultiplicity μ ≤ 1) (hx : φ x = μ • x) (hx0 : x ≠ 0) :
+    (hμ : φ.charpoly.rootMultiplicity μ ≤ 1) (hx : φ.HasEigenvector μ x) :
     x ∉ LinearMap.range (φ - μ • 1) := by
   rintro ⟨z, hz⟩
+  obtain ⟨hxμ, hx0⟩ := hasEigenvector_iff.1 hx
   have hx1 : (φ - μ • 1) x = 0 := by
-    rw [LinearMap.sub_apply, LinearMap.smul_apply, one_apply_eq_self, hx, sub_self]
+    rw [← LinearMap.mem_ker, ← eigenspace_def]
+    exact hxμ
   -- The generalized eigenspace of order `2` is the line through `x`.
   have hS : K ∙ x = φ.genEigenspace μ (2 : ℕ) := by
     refine Submodule.eq_of_le_of_finrank_le ?_ ?_
@@ -69,11 +71,12 @@ theorem notMem_range_sub_smul_one_of_rootMultiplicity_le_one
 /-- For an eigenvalue `μ` of root multiplicity at most `1` in the characteristic polynomial and
 an eigenvector `x` for `μ`, the range of `φ - μ • 1` and the line `K ∙ x` are complements. -/
 theorem isCompl_range_sub_smul_one_of_rootMultiplicity_le_one
-    (hμ : φ.charpoly.rootMultiplicity μ ≤ 1) (hx : φ x = μ • x) (hx0 : x ≠ 0) :
+    (hμ : φ.charpoly.rootMultiplicity μ ≤ 1) (hx : φ.HasEigenvector μ x) :
     IsCompl (LinearMap.range (φ - μ • 1)) (K ∙ x) := by
+  have hx0 : x ≠ 0 := (hasEigenvector_iff.1 hx).2
   have hd : Disjoint (LinearMap.range (φ - μ • 1)) (K ∙ x) :=
     (Submodule.disjoint_span_singleton' hx0).2
-      (notMem_range_sub_smul_one_of_rootMultiplicity_le_one hμ hx hx0)
+      (notMem_range_sub_smul_one_of_rootMultiplicity_le_one hμ hx)
   refine ⟨hd, codisjoint_iff.2 (Submodule.eq_top_of_finrank_eq ?_)⟩
   have h1 := Submodule.finrank_sup_add_finrank_inf_eq (LinearMap.range (φ - μ • 1)) (K ∙ x)
   have h2 := LinearMap.finrank_range_add_finrank_ker (φ - μ • 1)
@@ -97,8 +100,11 @@ theorem dotProduct_ne_zero_of_rootMultiplicity_eq_one {K n : Type*} [Field K] [F
   intro hwx
   have hμ : A.mulVecLin.charpoly.rootMultiplicity l ≤ 1 := by
     rw [charpoly_mulVecLin, hl]
-  have htop := (Module.End.isCompl_range_sub_smul_one_of_rootMultiplicity_le_one hμ
-    (by rwa [mulVecLin_apply]) hx0).sup_eq_top
+  have hxA : Module.End.HasEigenvector A.mulVecLin l x :=
+    Module.End.hasEigenvector_iff.2
+      ⟨Module.End.mem_eigenspace_iff.2 (by rwa [mulVecLin_apply]), hx0⟩
+  have htop :=
+    (Module.End.isCompl_range_sub_smul_one_of_rootMultiplicity_le_one hμ hxA).sup_eq_top
   refine hw0 (dotProduct_eq_zero w fun v => ?_)
   obtain ⟨_, ⟨z, rfl⟩, _, hy, rfl⟩ :=
     Submodule.mem_sup.1 (htop ▸ Submodule.mem_top : v ∈ _ ⊔ _)
