@@ -7,10 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import TauCeti.Analysis.SpecialFunctions.Struve.Basic
-import TauCeti.Analysis.Complex.SlitPlane
-import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
-import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Derivative
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Shift
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
@@ -47,11 +44,14 @@ This file defines `Complex.lommelSmallS` and proves:
 * the Struve function as a Lommel function, `s_{ν,ν} = 2^{ν−1} √π Γ(ν + ½) 𝐇_ν`
   (`Complex.lommelSmallS_self`), and `s_{1,0} = 1 − J₀` (`Complex.lommelSmallS_one_zero`).
 
-The derivative identities come from the lowering relation of `𝐅₁₂` in a lower parameter
-(`Complex.sub_one_mul_regularizedHGFun_add_mul_deriv_of_mem_right`), and the recurrence from the
-shift of both lower parameters (`Complex.regularizedHGFun_one_left_eq_inv_prod_add_mul`); Lommel's
-equation follows from the two, as Bessel's equation does from DLMF 10.6.2, along the lines of the
-Struve functions in `TauCeti.Analysis.SpecialFunctions.Struve.Basic`. The derivative identities
+The function `(z/2)^{a+b} 𝐅₁₂(a + 1, b + 1; −(z/2)²)` is the Lommel kernel
+`Complex.lommelKernel` at `σ = −1` of `TauCeti.Analysis.SpecialFunctions.Struve.Basic`, shared
+with the Struve functions. The derivative identities come from its derivatives, which lower one
+parameter (`Complex.hasDerivAt_lommelKernel`), the recurrence from lowering both parameters
+(`Complex.lommelKernel_sub_one_sub_one`), and Lommel's equation from the kernel's
+(`Complex.lommelKernel_ode`). The power series comes from the series
+`Γ(a + 1) Γ(b + 1) 𝐅₁₂(a + 1, b + 1; x) = ∑ₖ xᵏ / ((a + 1)ₖ (b + 1)ₖ)` at regular parameters
+(`Complex.hasSum_prod_Gamma_mul_regularizedHGFun_one_left`). The derivative identities
 need no regularity, only `μ ∓ ν ≠ 1` (where the coefficient `μ ∓ ν − 1` vanishes): at the
 irregular parameters both sides take the junk value `0`.
 
@@ -93,131 +93,60 @@ theorem lommelSmallS_neg (μ ν z : ℂ) : lommelSmallS μ (-ν) z = lommelSmall
   rw [lommelSmallS_def, lommelSmallS_def, sub_neg_eq_add, ← sub_eq_add_neg, Multiset.pair_comm]
   ring
 
-/-! ### The functions `(z/2)^{a+b} 𝐅₁₂(a + 1, b + 1; −(z/2)²)` -/
+/-! ### The Lommel function through the Lommel kernel -/
 
-/-- The series `𝐅₁₂(b₁, b₂; ·)`. -/
-local notation "𝐅" b₁ ", " b₂ => regularizedHGFun {1} {b₁, b₂}
-
-private theorem card_le_pair (b₁ b₂ : ℂ) :
-    Multiset.card ({1} : Multiset ℂ) ≤ Multiset.card ({b₁, b₂} : Multiset ℂ) := by
-  simp
-
-/-- The normalized Lommel function `(z/2)^{a+b} 𝐅₁₂(a + 1, b + 1; −(z/2)²)`; the Lommel function
-`s_{μ,ν}` is `2^{μ−1} Γ(a) Γ(b)` times it at `a = ½(μ − ν + 1)`, `b = ½(μ + ν + 1)`. -/
-private def lommelAux (a b z : ℂ) : ℂ := (z / 2) ^ (a + b) * (𝐅 a + 1, b + 1) (-(z / 2) ^ 2)
-
-private theorem lommelAux_comm (a b : ℂ) : lommelAux a b = lommelAux b a := by
-  ext z
-  rw [lommelAux, lommelAux, add_comm a b, Multiset.pair_comm]
-
-/-- The Lommel function `s_{μ,ν}` as `2^{μ−1} Γ(a) Γ(b)` times the normalized Lommel function, for
-parameters `a`, `b` given in any form equal to `½(μ − ν + 1)`, `½(μ + ν + 1)`. -/
-private theorem lommelSmallS_eq_mul_lommelAux {μ ν a b : ℂ} (ha : (μ - ν + 1) / 2 = a)
+/-- The Lommel function `s_{μ,ν}` as `2^{μ−1} Γ(a) Γ(b)` times the Lommel kernel
+`(z/2)^{a+b} 𝐅₁₂(a + 1, b + 1; −(z/2)²)` (`Complex.lommelKernel` at `σ = −1`), for parameters
+`a`, `b` given in any form equal to `½(μ − ν + 1)`, `½(μ + ν + 1)`. -/
+private theorem lommelSmallS_eq_mul_lommelKernel {μ ν a b : ℂ} (ha : (μ - ν + 1) / 2 = a)
     (hb : (μ + ν + 1) / 2 = b) (z : ℂ) :
-    lommelSmallS μ ν z = 2 ^ (μ - 1) * Gamma a * Gamma b * lommelAux a b z := by
+    lommelSmallS μ ν z = 2 ^ (μ - 1) * Gamma a * Gamma b * lommelKernel (-1) a b z := by
   have hab : a + b = μ + 1 := by rw [← ha, ← hb]; ring
   have ha' : a + 1 = (μ - ν + 3) / 2 := by rw [← ha]; ring
   have hb' : b + 1 = (μ + ν + 3) / 2 := by rw [← hb]; ring
-  rw [lommelSmallS_def, lommelAux, hab, ha', hb', ha, hb]
+  rw [lommelSmallS_def, lommelKernel_def, hab, ha', hb', ha, hb, neg_one_mul]
   ring
 
-private theorem lommelSmallS_eq_lommelAux (μ ν : ℂ) :
+private theorem lommelSmallS_eq_lommelKernel (μ ν : ℂ) :
     lommelSmallS μ ν = fun z => 2 ^ (μ - 1) * Gamma ((μ - ν + 1) / 2) *
-      Gamma ((μ + ν + 1) / 2) * lommelAux ((μ - ν + 1) / 2) ((μ + ν + 1) / 2) z :=
-  funext (lommelSmallS_eq_mul_lommelAux rfl rfl)
-
-private theorem analyticAt_lommelAux (a b : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
-    AnalyticAt ℂ (lommelAux a b) z := by
-  have hF : AnalyticAt ℂ (fun w => (𝐅 a + 1, b + 1) (-(w / 2) ^ 2)) z :=
-    (analyticAt_regularizedHGFun_of_card_le (card_le_pair _ _) _).comp (by fun_prop)
-  have hp : AnalyticAt ℂ (fun w : ℂ => (w / 2) ^ (a + b)) z := by
-    fun_prop (disch := exact TauCeti.div_ofReal_mem_slitPlane hz two_pos)
-  exact hp.mul hF
-
-/-- The derivative of the normalized Lommel function lowers `a`:
-`L_{a,b}′(z) = ((b − a)/z) L_{a,b}(z) + L_{a−1,b}(z)`. -/
-private theorem hasDerivAt_lommelAux (a b : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
-    HasDerivAt (lommelAux a b) ((b - a) / z * lommelAux a b z + lommelAux (a - 1) b z) z := by
-  have hs : z / 2 ∈ slitPlane := TauCeti.div_ofReal_mem_slitPlane hz two_pos
-  have hs0 : z / 2 ≠ 0 := slitPlane_ne_zero hs
-  have hz0 : z ≠ 0 := slitPlane_ne_zero hz
-  have hd : HasDerivAt (fun w : ℂ => w / 2) (1 / 2) z := (hasDerivAt_id' z).div_const 2
-  have hpow : HasDerivAt (fun w : ℂ => (w / 2) ^ (a + b))
-      ((a + b) * (z / 2) ^ (a + b - 1) * (1 / 2)) z := hd.cpow_const hs
-  have hx : HasDerivAt (fun w : ℂ => -(w / 2) ^ 2) (-(2 * (z / 2) ^ 1 * (1 / 2))) z :=
-    (hd.pow 2).neg
-  have hF : HasDerivAt (fun w => (𝐅 a + 1, b + 1) (-(w / 2) ^ 2))
-      (deriv (𝐅 a + 1, b + 1) (-(z / 2) ^ 2) * (-(2 * (z / 2) ^ 1 * (1 / 2)))) z :=
-    ((differentiable_regularizedHGFun_of_card_le (card_le_pair _ _) _).hasDerivAt).comp z hx
-  refine (hpow.mul hF).congr_deriv ?_
-  -- the lowering relation `a 𝐅(a + 1, b + 1; x) + x 𝐅′(a + 1, b + 1; x) = 𝐅(a, b + 1; x)`
-  have h := sub_one_mul_regularizedHGFun_add_mul_deriv_of_mem_right (card_le_pair (a + 1) (b + 1))
-    (Multiset.mem_cons_self (a + 1) {b + 1}) (-(z / 2) ^ 2)
-  rw [Multiset.insert_eq_cons, Multiset.erase_cons_head, add_sub_cancel_right] at h
-  simp only [← Multiset.insert_eq_cons] at h
-  have he : a - 1 + b = a + b - 1 := by ring
-  have hp : (z / 2) ^ (a + b) = (z / 2) ^ (a + b - 1) * (z / 2) := by
-    rw [← TauCeti.cpow_add_one_of_ne_zero hs0, sub_add_cancel]
-  rw [lommelAux, lommelAux, sub_add_cancel, he, hp, ← h]
-  field_simp
-  ring
-
-/-- The derivative of the normalized Lommel function lowers `b`:
-`L_{a,b}′(z) = ((a − b)/z) L_{a,b}(z) + L_{a,b−1}(z)`. -/
-private theorem hasDerivAt_lommelAux' (a b : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
-    HasDerivAt (lommelAux a b) ((a - b) / z * lommelAux a b z + lommelAux a (b - 1) z) z := by
-  rw [lommelAux_comm a b, lommelAux_comm a (b - 1)]
-  exact hasDerivAt_lommelAux b a hz
-
-/-- Lowering both parameters: `L_{a−1,b−1}(z) = (z/2)^{a+b−2} (Γ(a) Γ(b))⁻¹ − L_{a,b}(z)`. -/
-private theorem lommelAux_sub_one_sub_one (a b : ℂ) {z : ℂ} (hz : z ≠ 0) :
-    lommelAux (a - 1) (b - 1) z =
-      (z / 2) ^ (a + b - 2) * ((Gamma a)⁻¹ * (Gamma b)⁻¹) - lommelAux a b z := by
-  have hs0 : z / 2 ≠ 0 := div_ne_zero hz two_ne_zero
-  have h := regularizedHGFun_one_left_eq_inv_prod_add_mul (b := {a, b}) (by simp) (-(z / 2) ^ 2)
-  simp only [Multiset.insert_eq_cons, Multiset.map_cons, Multiset.map_singleton,
-    Multiset.prod_cons, Multiset.prod_singleton, mul_inv] at h
-  simp only [← Multiset.insert_eq_cons] at h
-  have hp : (z / 2) ^ (a + b) = (z / 2) ^ (a + b - 2) * (z / 2) ^ 2 := by
-    rw [pow_two, ← mul_assoc, ← TauCeti.cpow_add_one_of_ne_zero hs0,
-      ← TauCeti.cpow_add_one_of_ne_zero hs0]
-    ring_nf
-  have he : a - 1 + (b - 1) = a + b - 2 := by ring
-  rw [lommelAux, lommelAux, sub_add_cancel, sub_add_cancel, h, he, hp]
-  ring
-
-/-- The inhomogeneous Bessel equation of the normalized Lommel function. -/
-private theorem lommelAux_ode (a b : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
-    deriv^[2] (lommelAux a b) z + deriv (lommelAux a b) z / z +
-      (1 - (b - a) ^ 2 / z ^ 2) * lommelAux a b z =
-        (z / 2) ^ (a + b - 2) * ((Gamma a)⁻¹ * (Gamma b)⁻¹) := by
-  have hz0 : z ≠ 0 := slitPlane_ne_zero hz
-  have hd : deriv (lommelAux a b) =ᶠ[𝓝 z] fun w =>
-      (b - a) / w * lommelAux a b w + lommelAux (a - 1) b w := by
-    filter_upwards [isOpen_slitPlane.mem_nhds hz] with w hw
-    exact (hasDerivAt_lommelAux a b hw).deriv
-  have h2 : HasDerivAt (fun w => (b - a) / w * lommelAux a b w + lommelAux (a - 1) b w)
-      ((0 * z - (b - a) * 1) / z ^ 2 * lommelAux a b z +
-        (b - a) / z * ((b - a) / z * lommelAux a b z + lommelAux (a - 1) b z) +
-        ((a - 1 - b) / z * lommelAux (a - 1) b z + lommelAux (a - 1) (b - 1) z)) z :=
-    (((hasDerivAt_const z (b - a)).div (hasDerivAt_id' z) hz0).mul
-      (hasDerivAt_lommelAux a b hz)).add (hasDerivAt_lommelAux' (a - 1) b hz)
-  rw [Function.iterate_succ_apply', Function.iterate_one, hd.deriv_eq, h2.deriv,
-    (hasDerivAt_lommelAux a b hz).deriv, lommelAux_sub_one_sub_one a b hz0]
-  field_simp
-  ring
+      Gamma ((μ + ν + 1) / 2) * lommelKernel (-1) ((μ - ν + 1) / 2) ((μ + ν + 1) / 2) z :=
+  funext (lommelSmallS_eq_mul_lommelKernel rfl rfl)
 
 /-! ### Holomorphy and the power series -/
 
 /-- The Lommel function `s_{μ,ν}` is analytic on the slit plane. -/
 theorem analyticAt_lommelSmallS (μ ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
     AnalyticAt ℂ (lommelSmallS μ ν) z := by
-  rw [lommelSmallS_eq_lommelAux]
-  exact analyticAt_const.mul (analyticAt_lommelAux _ _ hz)
+  rw [lommelSmallS_eq_lommelKernel]
+  exact analyticAt_const.mul (analyticAt_lommelKernel _ _ _ hz)
 
 /-- The Lommel function `s_{μ,ν}` is holomorphic on the slit plane. -/
 theorem analyticOnNhd_lommelSmallS (μ ν : ℂ) : AnalyticOnNhd ℂ (lommelSmallS μ ν) slitPlane :=
   fun _ hz => analyticAt_lommelSmallS μ ν hz
+
+/-- Away from `μ ∓ ν = −1`, the Lommel function in terms of the series at the raised parameters:
+`s_{μ,ν}(z) = z^{μ+1} Γ(a + 1) Γ(b + 1) 𝐅₁₂(a + 1, b + 1; −(z/2)²) / ((μ + 1)² − ν²)`, since
+`2^{μ−1} Γ(a) Γ(b) (z/2)^{μ+1} = z^{μ+1} Γ(a + 1) Γ(b + 1) / (4ab)` and `4ab = (μ + 1)² − ν²`. -/
+private theorem lommelSmallS_eq_div_mul_Gamma_mul_Gamma_mul {μ ν : ℂ}
+    (h₁ : μ - ν ≠ -1) (h₂ : μ + ν ≠ -1) (z : ℂ) :
+    lommelSmallS μ ν z = z ^ (μ + 1) / ((μ + 1) ^ 2 - ν ^ 2) *
+      (Gamma ((μ - ν + 3) / 2) * Gamma ((μ + ν + 3) / 2) *
+        regularizedHGFun {1} {(μ - ν + 3) / 2, (μ + ν + 3) / 2} (-(z / 2) ^ 2)) := by
+  have ha0 : μ - ν + 1 ≠ 0 := fun h => h₁ (by linear_combination h)
+  have hb0 : μ + ν + 1 ≠ 0 := fun h => h₂ (by linear_combination h)
+  have hA : (μ - ν + 3) / 2 = (μ - ν + 1) / 2 + 1 := by ring
+  have hB : (μ + ν + 3) / 2 = (μ + ν + 1) / 2 + 1 := by ring
+  have hμ : (μ + 1) ^ 2 - ν ^ 2 = 4 * ((μ - ν + 1) / 2) * ((μ + ν + 1) / 2) := by ring
+  have h2 : (2 : ℂ) ^ (μ + 1) = 2 ^ (μ - 1) * 4 := by
+    have e : μ + 1 = μ - 1 + 2 := by ring
+    rw [e, cpow_add _ _ two_ne_zero, cpow_two]
+    norm_num
+  have hpow : (z / 2) ^ (μ + 1) = z ^ (μ + 1) / 2 ^ (μ + 1) := by
+    simpa using TauCeti.div_ofReal_cpow (r := 2) zero_le_two z (μ + 1)
+  have h2ne : (2 : ℂ) ^ (μ - 1) ≠ 0 := cpow_ne_zero_iff.2 (Or.inl two_ne_zero)
+  rw [lommelSmallS_def, hpow, h2, hμ, hA, hB, Gamma_add_one _ (div_ne_zero ha0 two_ne_zero),
+    Gamma_add_one _ (div_ne_zero hb0 two_ne_zero)]
+  field_simp
 
 /-- The power series of the Lommel function (DLMF 11.9.3–11.9.4): at the regular parameters
 `μ ± ν ∉ {−1, −3, −5, …}`, for every `z`,
@@ -227,29 +156,44 @@ theorem hasSum_lommelSmallS {μ ν : ℂ} (h₁ : ∀ n : ℕ, μ - ν ≠ -(2 *
     (h₂ : ∀ n : ℕ, μ + ν ≠ -(2 * n + 1)) (z : ℂ) :
     HasSum (fun k : ℕ => z ^ (μ + 1) * ((-1) ^ k * z ^ (2 * k) /
       ∏ m ∈ Finset.range (k + 1), ((μ + 2 * m + 1) ^ 2 - ν ^ 2))) (lommelSmallS μ ν z) := by
-  have ha : ∀ n : ℕ, (μ - ν + 1) / 2 ≠ -n := fun n h => h₁ n (by linear_combination 2 * h)
-  have hb : ∀ n : ℕ, (μ + ν + 1) / 2 ≠ -n := fun n h => h₂ n (by linear_combination 2 * h)
-  have h2 : (2 : ℂ) ^ (μ + 1) = 2 ^ (μ - 1) * 4 := by
-    convert TauCeti.cpow_add_two_of_ne_zero two_ne_zero (μ - 1) using 2 <;> ring
-  have hpow : (z / 2) ^ (μ + 1) = z ^ (μ + 1) / 2 ^ (μ + 1) := by
-    simpa using TauCeti.div_ofReal_cpow (r := 2) zero_le_two z (μ + 1)
-  have h2ne : (2 : ℂ) ^ (μ - 1) ≠ 0 := cpow_ne_zero_iff.2 (Or.inl two_ne_zero)
-  have hx : -(z / 2) ^ 2 = -z ^ 2 / 4 := by ring
-  rw [lommelSmallS_def, hx]
-  refine ((hasSum_regularizedHGFun_one_pair _ _ z).mul_left _).congr_fun fun k => ?_
-  have hA := Gamma_add_natCast_eq_ascPochhammer_eval_mul ha (k + 1)
-  have hB := Gamma_add_natCast_eq_ascPochhammer_eval_mul hb (k + 1)
-  have hpa := TauCeti.ascPochhammer_eval_ne_zero ha (k + 1)
-  have hpb := TauCeti.ascPochhammer_eval_ne_zero hb (k + 1)
-  have h4 : (2 : ℂ) ^ (2 * k) = 4 ^ k := by rw [pow_mul]; norm_num
-  have hka : (k : ℂ) + (μ - ν + 3) / 2 = (μ - ν + 1) / 2 + ((k + 1 : ℕ) : ℂ) := by push_cast; ring
-  have hkb : (k : ℂ) + (μ + ν + 3) / 2 = (μ + ν + 1) / 2 + ((k + 1 : ℕ) : ℂ) := by push_cast; ring
-  rw [hka, hkb, hA, hB, TauCeti.prod_range_sq_sub_sq_eq_ascPochhammer_eval_mul, hpow, h2, div_pow,
-    h4]
-  have hGa := Gamma_ne_zero ha
-  have hGb := Gamma_ne_zero hb
+  have hμ0 : (μ + 1) ^ 2 - ν ^ 2 ≠ 0 := by
+    have e : (μ + 1) ^ 2 - ν ^ 2 = (μ - ν + 1) * (μ + ν + 1) := by ring
+    rw [e]
+    exact mul_ne_zero (fun h => h₁ 0 (by push_cast; linear_combination h))
+      (fun h => h₂ 0 (by push_cast; linear_combination h))
+  -- the lower parameters `a + 1 = ½(μ − ν + 3)` and `b + 1 = ½(μ + ν + 3)` are regular
+  have hreg : ∀ c ∈ ({(μ - ν + 3) / 2, (μ + ν + 3) / 2} : Multiset ℂ), ∀ m : ℕ, c ≠ -m := by
+    simp only [Multiset.insert_eq_cons, Multiset.mem_cons, Multiset.mem_singleton]
+    rintro c (rfl | rfl) m h
+    exacts [h₁ (m + 1) (by push_cast; linear_combination 2 * h),
+      h₂ (m + 1) (by push_cast; linear_combination 2 * h)]
+  have hS := hasSum_prod_Gamma_mul_regularizedHGFun_one_left (by simp) hreg (-(z / 2) ^ 2)
+  simp only [Multiset.insert_eq_cons, Multiset.map_cons, Multiset.map_singleton,
+    Multiset.prod_cons, Multiset.prod_singleton] at hS
+  simp only [← Multiset.insert_eq_cons] at hS
+  rw [lommelSmallS_eq_div_mul_Gamma_mul_Gamma_mul (by simpa using h₁ 0) (by simpa using h₂ 0)]
+  refine (hS.mul_left _).congr_fun fun k => ?_
+  -- `∏_{m<k+1} ((μ + 2m + 1)² − ν²) = ((μ + 1)² − ν²) 4ᵏ (a + 1)ₖ (b + 1)ₖ`
+  have hP : ∏ m ∈ Finset.range (k + 1), ((μ + 2 * m + 1) ^ 2 - ν ^ 2) =
+      ((μ + 1) ^ 2 - ν ^ 2) * (4 ^ k * (ascPochhammer ℂ k).eval ((μ - ν + 3) / 2) *
+        (ascPochhammer ℂ k).eval ((μ + ν + 3) / 2)) := by
+    have h := TauCeti.prod_range_sq_sub_sq_eq_ascPochhammer_eval_mul (μ + 2) ν k
+    have e₁ : (μ + 2 - ν + 1) / 2 = (μ - ν + 3) / 2 := by ring
+    have e₂ : (μ + 2 + ν + 1) / 2 = (μ + ν + 3) / 2 := by ring
+    rw [e₁, e₂] at h
+    rw [Finset.prod_range_succ', ← h, mul_comm ((μ + 1) ^ 2 - ν ^ 2)]
+    push_cast
+    congr 1
+    · exact Finset.prod_congr rfl fun m _ => by ring
+    · ring
+  have hpa := TauCeti.ascPochhammer_eval_ne_zero (hreg ((μ - ν + 3) / 2) (by simp)) k
+  have hpb := TauCeti.ascPochhammer_eval_ne_zero (hreg ((μ + ν + 3) / 2) (by simp)) k
+  have hx : (-(z / 2) ^ 2) ^ k = (-1) ^ k * z ^ (2 * k) / 4 ^ k := by
+    rw [neg_pow, div_pow, div_pow, ← pow_mul, ← pow_mul]
+    norm_num [pow_mul]
+    ring
+  rw [hP, hx]
   field_simp
-  ring
 
 /-! ### Lommel's equation -/
 
@@ -277,10 +221,10 @@ theorem lommelSmallS_ode {μ ν : ℂ} (h₁ : ∀ n : ℕ, μ - ν ≠ -(2 * n 
     (h₂ : ∀ n : ℕ, μ + ν ≠ -(2 * n + 1)) {z : ℂ} (hz : z ∈ slitPlane) :
     deriv^[2] (lommelSmallS μ ν) z + deriv (lommelSmallS μ ν) z / z +
       (1 - ν ^ 2 / z ^ 2) * lommelSmallS μ ν z = z ^ (μ - 1) := by
-  have h := lommelAux_ode ((μ - ν + 1) / 2) ((μ + ν + 1) / 2) hz
+  have h := lommelKernel_ode (-1) ((μ - ν + 1) / 2) ((μ + ν + 1) / 2) hz
   have hν : (μ + ν + 1) / 2 - (μ - ν + 1) / 2 = ν := by ring
   rw [hν] at h
-  rw [lommelSmallS_eq_lommelAux, Function.iterate_succ_apply', Function.iterate_one,
+  rw [lommelSmallS_eq_lommelKernel, Function.iterate_succ_apply', Function.iterate_one,
     deriv_const_mul_field', deriv_const_mul_field']
   beta_reduce
   rw [← two_cpow_mul_Gamma_mul_Gamma_mul_cpow h₁ h₂ z, ← h, Function.iterate_succ_apply',
@@ -307,10 +251,10 @@ Lommel function on the slit plane, for `μ − ν ≠ 1` (Gradshteyn–Ryzhik 8.
 theorem hasDerivAt_lommelSmallS {μ ν : ℂ} (h : μ - ν ≠ 1) {z : ℂ} (hz : z ∈ slitPlane) :
     HasDerivAt (lommelSmallS μ ν)
       (ν / z * lommelSmallS μ ν z + (μ - ν - 1) * lommelSmallS (μ - 1) (ν + 1) z) z := by
-  rw [lommelSmallS_eq_mul_lommelAux (μ := μ - 1) (ν := ν + 1) (a := (μ - ν + 1) / 2 - 1)
+  rw [lommelSmallS_eq_mul_lommelKernel (μ := μ - 1) (ν := ν + 1) (a := (μ - ν + 1) / 2 - 1)
     (b := (μ + ν + 1) / 2) (by ring) (by ring)]
-  simp only [lommelSmallS_eq_lommelAux]
-  refine ((hasDerivAt_lommelAux _ _ hz).const_mul _).congr_deriv ?_
+  simp only [lommelSmallS_eq_lommelKernel]
+  refine ((hasDerivAt_lommelKernel _ _ _ hz).const_mul _).congr_deriv ?_
   rw [two_cpow_mul_Gamma_eq h]
   ring
 
@@ -363,9 +307,12 @@ theorem lommelSmallS_add_two {μ ν : ℂ} (h₁ : ∀ n : ℕ, μ - ν ≠ -(2 
   have hGa := Gamma_ne_zero ha
   have hGb := Gamma_ne_zero hb
   have h2 : (2 : ℂ) ^ (μ + 1) = 2 ^ (μ - 1) * 4 := by
-    convert TauCeti.cpow_add_two_of_ne_zero two_ne_zero (μ - 1) using 2 <;> ring
+    have e : μ + 1 = μ - 1 + 2 := by ring
+    rw [e, cpow_add _ _ two_ne_zero, cpow_two]
+    norm_num
   have h2' : (2 : ℂ) ^ (μ + 2 - 1) = 2 ^ (μ - 1) * 4 := by
-    convert TauCeti.cpow_add_two_of_ne_zero two_ne_zero (μ - 1) using 2 <;> ring
+    rw [← h2, add_sub_assoc]
+    norm_num
   have h2ne : (2 : ℂ) ^ (μ - 1) ≠ 0 := cpow_ne_zero_iff.2 (Or.inl two_ne_zero)
   have hpow : (z / 2) ^ (μ + 1) = z ^ (μ + 1) / (2 ^ (μ - 1) * 4) := by
     rw [← h2]
@@ -373,12 +320,12 @@ theorem lommelSmallS_add_two {μ ν : ℂ} (h₁ : ∀ n : ℕ, μ - ν ≠ -(2 
   have he : a + 1 + (b + 1) - 2 = μ + 1 := by rw [ha_def, hb_def]; ring
   have hμ : (μ + 1) ^ 2 - ν ^ 2 = 4 * a * b := by rw [ha_def, hb_def]; ring
   -- lowering both parameters of `L_{a+1,b+1}` expresses `L_{a,b}` through it
-  have hL := lommelAux_sub_one_sub_one (a + 1) (b + 1) hz
+  have hL := lommelKernel_sub_one_sub_one (-1) (a + 1) (b + 1) hz
   rw [add_sub_cancel_right, add_sub_cancel_right, he, hpow, Gamma_add_one a ha0,
     Gamma_add_one b hb0] at hL
-  rw [lommelSmallS_eq_mul_lommelAux (μ := μ + 2) (a := a + 1) (b := b + 1)
+  rw [lommelSmallS_eq_mul_lommelKernel (μ := μ + 2) (a := a + 1) (b := b + 1)
       (by rw [ha_def]; ring) (by rw [hb_def]; ring),
-    lommelSmallS_eq_mul_lommelAux ha_def.symm hb_def.symm, h2', Gamma_add_one a ha0,
+    lommelSmallS_eq_mul_lommelKernel ha_def.symm hb_def.symm, h2', Gamma_add_one a ha0,
     Gamma_add_one b hb0, hL, hμ]
   field_simp
   ring
@@ -401,7 +348,7 @@ theorem lommelSmallS_one_zero (z : ℂ) : lommelSmallS 1 0 z = 1 - besselJ 0 z :
   -- `𝐅₁₂(1, 1; x) = ₀F₁(; 1; x)`, since `Γ(1 + n) = n!`
   have hF : regularizedHGFun {1} {1, 1} = regularizedHGFun 0 {1} := by
     ext x
-    refine (hasSum_regularizedHGFun (card_le_pair 1 1) x).unique
+    refine (hasSum_regularizedHGFun (by simp) x).unique
       ((hasSum_regularizedHGFun (by simp) x).congr_fun fun n => ?_)
     rw [Multiset.insert_eq_cons, regularizedHGFunCoeff_one_pair,
       regularizedHGFunCoeff_zero_singleton, add_comm (1 : ℂ), Gamma_nat_eq_factorial, mul_inv]

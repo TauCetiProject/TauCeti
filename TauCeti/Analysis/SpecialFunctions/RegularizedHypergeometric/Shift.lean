@@ -44,8 +44,8 @@ parameter by one is a shift of the series itself, valid on the whole plane:
 𝐅(1; 𝐛; z) = (∏ⱼ Γ(bⱼ))⁻¹ + z 𝐅(1; 𝐛 + 1; z)
 ```
 
-since the `(n + 1)`-st coefficient `1/∏ⱼ Γ(bⱼ + n + 1)` of the left side is the `n`-th coefficient
-of `𝐅(1; 𝐛 + 1; ·)`.
+which is the second relation at `a₀ = 0` with no further upper parameters, since
+`𝐅(0; 𝐛; z) = (∏ⱼ Γ(bⱼ))⁻¹` (`Complex.regularizedHGFun_of_zero_mem`).
 
 ## Main results
 
@@ -107,16 +107,15 @@ theorem regularizedHGFun_shift_top {a₀ b₀ : ℂ} {a b : Multiset ℂ} (h : a
 theorem regularizedHGFun_one_left_eq_inv_prod_add_mul {b : Multiset ℂ} (hb : 1 ≤ b.card) (z : ℂ) :
     regularizedHGFun {1} b z =
       ((b.map Gamma).prod)⁻¹ + z * regularizedHGFun {1} (b.map (· + 1)) z := by
-  have hc : ({1} : Multiset ℂ).card ≤ b.card := by simpa using hb
-  have hc' : ({1} : Multiset ℂ).card ≤ (b.map (· + 1)).card := by simpa using hb
-  have hr := (hasSum_nat_add_iff 1 (f := fun n : ℕ => regularizedHGFunCoeff {1} b n * z ^ n)).mp
-    (((hasSum_regularizedHGFun hc' z).mul_left z).congr_fun fun n => by
-      simp only [regularizedHGFunCoeff_one_left, Multiset.map_map, Function.comp_def, pow_succ]
-      push_cast
-      simp only [add_assoc, add_comm (1 : ℂ)]
-      ring)
-  rw [Finset.range_one, Finset.sum_singleton] at hr
-  rw [(hasSum_regularizedHGFun hc z).unique hr]
-  simp [regularizedHGFunCoeff_one_left, add_comm]
+  obtain ⟨b₀, hb₀⟩ := Multiset.card_pos_iff_exists_mem.1 hb
+  obtain ⟨b, rfl⟩ := Multiset.exists_cons_of_mem hb₀
+  -- the shift raising the upper parameter `0` to `1`, where `𝐅(0; 𝐛; z) = (∏ⱼ Γ(bⱼ))⁻¹`
+  have h := (hasSum_regularizedHGFun (by simp) z).unique <|
+    hasSum_regularizedHGFunCoeff_shift_top (a₀ := 0) (b₀ := b₀) (a := 0) (b := b)
+      (hasSum_regularizedHGFun (by simp) z) (hasSum_regularizedHGFun (by simp) z)
+  rw [regularizedHGFun_of_zero_mem (Multiset.mem_cons_self 0 0)] at h
+  simp only [zero_add, Multiset.cons_zero, Multiset.map_zero, Multiset.prod_zero, mul_one] at h
+  rw [h, Multiset.map_cons]
+  ring
 
 end Complex

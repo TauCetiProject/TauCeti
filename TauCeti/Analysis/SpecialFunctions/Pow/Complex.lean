@@ -364,11 +364,6 @@ theorem cpow_add_one' {s : ℂ} (hs : s + 1 ≠ 0) (w : ℂ) : w ^ (s + 1) = w ^
 theorem cpow_add_one_of_ne_zero {w : ℂ} (hw : w ≠ 0) (s : ℂ) : w ^ (s + 1) = w ^ s * w := by
   rw [cpow_add _ _ hw, cpow_one]
 
-/-- Multiplying a principal power by the square of its nonzero base raises the exponent by two:
-`w ^ (s + 2) = w ^ s * w ^ 2` for every exponent `s`. -/
-theorem cpow_add_two_of_ne_zero {w : ℂ} (hw : w ≠ 0) (s : ℂ) : w ^ (s + 2) = w ^ s * w ^ 2 := by
-  rw [cpow_add _ _ hw, cpow_two]
-
 /-- The derivative of the power `w ↦ ((w - α) / (w - γ)) ^ a` at a point `z` where the quotient
 lies in the slit plane is the power times its logarithmic derivative
 `a ((z - α)⁻¹ - (z - γ)⁻¹)`. -/
