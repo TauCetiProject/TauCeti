@@ -31,14 +31,12 @@ are the two conditions under which `α` is an invariant form of the action group
 (`mpullback_objectDiffeomorph_mem_invariantForms_iff_forall_smul_and_apply_eq_zero`, in the
 namespace `TauCeti.ActionGroupoid`).
 
-The labels of the arrows near a given arrow are not constant: near an arrow from `x` to `y`
-labelled `g`, the arrow out of `x'` has a label `γ(x')` depending smoothly on `x'`, read off from
-a local inverse of the slice map
-(`CategoryTheory.InducedCategory.exists_contMDiffAt_and_eventually_eq_inv_hom_right`), and its
-target `y'` satisfies `σ y' = γ(x') • σ x'`. The form
-`α` does not see the varying label: the derivative of `x' ↦ γ(x') • σ x'` is a translate of the
-derivative of `σ` plus orbit directions, which `α` kills, and the translate is undone by the
-invariance of `α` (`TauCeti.RoughForm.mpullback_eq_of_eventually_smul_eq`).
+The labels of the arrows are not constant: an arrow from `x'` to `y'` has a label `γ` with
+`σ y' = γ • σ x'`, and this label depends smoothly on the arrow
+(`CategoryTheory.InducedCategory.contMDiff_label_of_isLocalDiffeomorph_smul`). The form
+`α` does not see the varying label: the derivative of the arrow's `γ • σ x'` is a translate of the
+derivative of `σ` along the source plus orbit directions, which `α` kills, and the translate is
+undone by the invariance of `α` (`TauCeti.RoughForm.mpullback_eq_of_eventually_smul_eq`).
 
 ## Main results
 
@@ -109,17 +107,13 @@ theorem mpullback_mem_invariantForms_of_isLocalDiffeomorph_smul
   refine Subtype.ext <| funext fun a ↦ ?_
   rw [SmoothForm.coe_mpullback, SmoothForm.coe_mpullback]
   have hsrc := (hσ.comp (hs.contMDiff_chartedSpaceComap (I := J) (n := ∞))) a
-  -- Near `a`, the labels of the arrows are read off a local inverse `L` of the slice map, and the
-  -- target composed with `σ` is the source composed with `σ`, moved by these labels.
-  obtain ⟨L, hL, hev⟩ := exists_contMDiffAt_and_eventually_eq_inv_hom_right hΦ a
+  -- The target composed with `σ` is the source composed with `σ`, moved by the label, which
+  -- depends smoothly on the arrow.
   exact (RoughForm.mpullback_eq_of_eventually_smul_eq (I := I)
     (by rw [← SmoothForm.coe_mpullback _ (ContMDiffSMul.contMDiff_const_smul (I := I) _), hinv])
-    (fun v j ↦ hvert _ v j) (γ := fun b ↦ (L (σ b.left)).1⁻¹)
-    (((contMDiff_inv I ∞).contMDiffAt.comp a (contMDiffAt_fst.comp a (hL.comp a hsrc))
-      ).mdifferentiableAt (by simp))
+    (fun v j ↦ hvert _ v j) (γ := fun b ↦ b.hom.hom.hom)
+    ((contMDiff_label_of_isLocalDiffeomorph_smul hΦ a).mdifferentiableAt (by simp))
     (hsrc.mdifferentiableAt (by simp))
-    (hev.mono fun b hb ↦ by
-      rw [hb, inv_inv]
-      exact ActionCategory.hom_smul b.hom.hom)).symm
+    (Eventually.of_forall fun b ↦ ActionCategory.hom_smul b.hom.hom)).symm
 
 end CategoryTheory.InducedCategory

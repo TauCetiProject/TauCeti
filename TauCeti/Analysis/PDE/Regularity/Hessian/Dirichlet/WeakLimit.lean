@@ -11,8 +11,8 @@ public import TauCeti.Analysis.Sobolev.Wkp.Basic
 public import TauCeti.Topology.Algebra.Module.Trace
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import Mathlib.MeasureTheory.Function.Holder
-import TauCeti.Analysis.LocallyConvex.WeakSpace.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
+import TauCeti.Analysis.Sobolev.Wkp.FirstOrderZero
 import TauCeti.Analysis.Sobolev.Wkp.Reflexive
 import TauCeti.MeasureTheory.Function.Lp.WeakConvergence
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.BoundedLimit
@@ -37,7 +37,8 @@ For `p < ∞`, `W^{2,p}(Ω)` is reflexive (`TauCeti.Wkp.surjective_inclusionInDo
 every bounded sequence of such solutions has a weakly convergent subsequence, whose limit solves the
 limit equation; when the `uₙ` vanish on `∂Ω` in the sense `uₙ ∈ W^{1,p}_0(Ω)`, so does the limit,
 since `W^{1,p}_0(Ω)` is closed and convex, hence weakly closed
-(`TauCeti.PDE.exists_subseq_tendsto_toWeakSpace_and_firstOrder_mem_w1p0Submodule_and_ae_eq`).
+(`TauCeti.Wkp.firstOrder_mem_w1p0Submodule_of_tendsto_toWeakSpace`,
+`TauCeti.PDE.exists_subseq_tendsto_toWeakSpace_and_firstOrder_mem_w1p0Submodule_and_ae_eq`).
 
 This is the closure step of the compactness argument that makes a priori `W^{2,p}` estimates for
 the Dirichlet problem uniform over a class of coefficients (Chiarenza–Frasca–Longo, Theorem 4.4,
@@ -266,17 +267,11 @@ theorem exists_subseq_tendsto_toWeakSpace_and_firstOrder_mem_w1p0Submodule_and_a
   obtain ⟨u₀, φ, hφ, hlim⟩ := tendsto_subseq_toWeakSpace_of_isBounded
     (Wkp.surjective_inclusionInDoubleDual hp hp_top 2) hbdd
   have hφt := hφ.tendsto_atTop
-  refine ⟨u₀, φ, hφ, hlim, ?_, ae_traceCLM_comp_add_inner_add_mul_eq_of_tendsto_toWeakSpace hp hlim
-    (fun n ↦ hA (φ n)) (fun n ↦ hAΛ (φ n)) (hAlim.mono fun _ h ↦ h.comp hφt) (fun n ↦ hb (φ n))
-    (fun n ↦ hbβ (φ n)) (hblim.mono fun _ h ↦ h.comp hφt) (fun n ↦ hc (φ n)) (fun n ↦ hcκ (φ n))
-    (hclim.mono fun _ h ↦ h.comp hφt) (hf.comp hφt) fun n ↦ heq (φ n)⟩
-  -- `W^{1,p}_0(Ω)` is closed and convex, hence weakly closed, and the first-order part of the
-  -- subsequence converges weakly to that of `u₀`.
-  have hclosed := (w1p0Submodule mu Omega p).convex.isClosed_toWeakSpace_image ℝ
-    (w1p0Submodule mu Omega p).isClosed
-  have hW := (firstOrderL (mu := mu) (Omega := Omega) (p := p) 1).tendsto_toWeakSpace_comp hlim
-  obtain ⟨w, hw, hweq⟩ := hclosed.mem_of_tendsto hW
-    (Eventually.of_forall fun n ↦ ⟨_, hu0 (φ n), (congrArg _ (firstOrderL_apply 1 _)).symm⟩)
-  rwa [(toWeakSpace ℝ _).injective hweq, firstOrderL_apply] at hw
+  exact ⟨u₀, φ, hφ, hlim,
+    firstOrder_mem_w1p0Submodule_of_tendsto_toWeakSpace hlim fun n ↦ hu0 (φ n),
+    ae_traceCLM_comp_add_inner_add_mul_eq_of_tendsto_toWeakSpace hp hlim
+      (fun n ↦ hA (φ n)) (fun n ↦ hAΛ (φ n)) (hAlim.mono fun _ h ↦ h.comp hφt) (fun n ↦ hb (φ n))
+      (fun n ↦ hbβ (φ n)) (hblim.mono fun _ h ↦ h.comp hφt) (fun n ↦ hc (φ n)) (fun n ↦ hcκ (φ n))
+      (hclim.mono fun _ h ↦ h.comp hφt) (hf.comp hφt) fun n ↦ heq (φ n)⟩
 
 end TauCeti.PDE

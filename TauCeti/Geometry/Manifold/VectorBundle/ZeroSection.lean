@@ -26,6 +26,11 @@ The horizontal computation generalizes Mathlib's
 from tangent bundles to vector bundles. The vertical computation uses the scalar-curve case
 `Bundle.TotalSpace.hasMFDerivAt_smul_curve` of the total-space curve criterion.
 
+For a map of total spaces which preserves the zero section and is linear, `v ↦ L v`, on the fibre
+over `b`, such as the map of a family of linear maps over the identity of the base, the two
+computations give its differential at `0_b` in these splittings: `(u, v) ↦ (u, L v)`
+(`TauCeti.Bundle.zeroSectionTangentEquiv_mfderiv_zeroSectionTangentEquiv_symm`).
+
 ## References
 
 * J. M. Lee, *Introduction to Smooth Manifolds*, second edition, Theorem 6.24.
@@ -152,5 +157,61 @@ theorem zeroSectionTangentEquiv_symm_eq (b : B) (u : TangentSpace I b) (v : V b)
         (zeroSectionTangentEquiv (I := I) b).symm (0, v) := by
   apply (zeroSectionTangentEquiv (I := I) b).injective
   simp
+
+section BundleMap
+
+variable {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
+  {W : B → Type*} [∀ b, AddCommMonoid (W b)] [∀ b, Module 𝕜 (W b)]
+  [∀ b, TopologicalSpace (W b)] [TopologicalSpace (TotalSpace F' W)]
+  [FiberBundle F' W] [VectorBundle 𝕜 F' W]
+
+/-- **The differential of a fibrewise linear map along the zero section.** Let `f` be a map of
+total spaces which sends the zero section to the zero section, and the fibre over `b` to the fibre
+over `b` by a linear map `L : V b →ₗ W b`, and let `f` be differentiable at the zero vector over
+`b`. In the canonical splittings of the tangent spaces along the zero sections, the differential
+of `f` at `0_b` keeps the base component and applies `L` to the fibre component:
+`(u, v) ↦ (u, L v)`. This applies to the map of total spaces of a family of linear maps over the
+identity of the base. -/
+theorem zeroSectionTangentEquiv_mfderiv_zeroSectionTangentEquiv_symm
+    {f : TotalSpace F V → TotalSpace F' W} (h0 : ∀ b', f (zeroSection F V b') = zeroSection F' W b')
+    {b : B} {L : V b →ₗ[𝕜] W b} (hfL : ∀ v : V b, f ⟨b, v⟩ = ⟨b, L v⟩)
+    (hf : MDifferentiableAt (I.prod 𝓘(𝕜, F)) (I.prod 𝓘(𝕜, F')) f (zeroSection F V b))
+    (u : TangentSpace I b) (v : V b) :
+    zeroSectionTangentEquiv (I := I) b
+        (mfderiv (I.prod 𝓘(𝕜, F)) (I.prod 𝓘(𝕜, F')) f (zeroSection F V b)
+          ((zeroSectionTangentEquiv (I := I) b).symm (u, v))) =
+      (u, L v) := by
+  -- `f` maps the scalar line through `v` to the scalar line through `L v`.
+  have hline : f ∘ (fun t : 𝕜 ↦ (⟨b, t • v⟩ : TotalSpace F V)) =
+      fun t : 𝕜 ↦ (⟨b, t • L v⟩ : TotalSpace F' W) := by
+    funext t
+    rw [Function.comp_apply, hfL, map_smul]
+  have hcurve : MDifferentiableAt 𝓘(𝕜) (I.prod 𝓘(𝕜, F))
+      (fun t : 𝕜 ↦ (⟨b, t • v⟩ : TotalSpace F V)) 0 := by
+    simpa only [one_smul] using (TotalSpace.hasMFDerivAt_smul_curve (IB := I)
+      (⟨b, v⟩ : TotalSpace F V) (hasDerivAt_id' (0 : 𝕜))).mdifferentiableAt
+  have hc0 : (⟨b, (0 : 𝕜) • v⟩ : TotalSpace F V) = zeroSection F V b := by
+    rw [zero_smul]
+    rfl
+  -- The horizontal part is the differential of `f ∘ 0 = 0`, the vertical part the velocity of the
+  -- image of the scalar line.
+  have hhor : mfderiv (I.prod 𝓘(𝕜, F)) (I.prod 𝓘(𝕜, F')) f (zeroSection F V b)
+      (mfderiv I (I.prod 𝓘(𝕜, F)) (zeroSection F V) b u) =
+        mfderiv I (I.prod 𝓘(𝕜, F')) (zeroSection F' W) b u := by
+    have hf0 : f ∘ zeroSection F V = zeroSection F' W := funext h0
+    rw [← mfderiv_comp_apply b hf (mdifferentiableAt_zeroSection 𝕜 V), hf0]
+  have hver : mfderiv (I.prod 𝓘(𝕜, F)) (I.prod 𝓘(𝕜, F')) f (zeroSection F V b)
+      ((zeroSectionTangentEquiv (I := I) b).symm (0, v)) =
+        (zeroSectionTangentEquiv (I := I) (V := W) b).symm (0, L v) := by
+    have hcomp := mfderiv_comp_apply (0 : 𝕜) (hc0 ▸ hf) hcurve (1 : 𝕜)
+    rw [hline, hc0] at hcomp
+    rw [zeroSectionTangentEquiv_symm_inr, zeroSectionTangentEquiv_symm_inr]
+    exact hcomp.symm
+  rw [zeroSectionTangentEquiv_symm_eq, map_add, hhor, hver]
+  exact (congrArg (zeroSectionTangentEquiv (I := I) b)
+    (zeroSectionTangentEquiv_symm_eq (V := W) b u (L v)).symm).trans
+      (ContinuousLinearEquiv.apply_symm_apply _ _)
+
+end BundleMap
 
 end TauCeti.Bundle

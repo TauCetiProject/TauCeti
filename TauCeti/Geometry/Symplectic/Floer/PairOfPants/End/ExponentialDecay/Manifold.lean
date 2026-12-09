@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.ExponentialDecay
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 
 /-!
 # Exponential convergence of the ends of a Floer pair of pants in a manifold
@@ -42,7 +43,10 @@ equation
 in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`). When all three ends are cylindrical and
 lie in such charts, one rate `κ` and one constant `C` serve for all of them
 (`exists_pos_forall_eventually_norm_sub_add_norm_fderiv_sub_le_exp_endChart_of_cylindrical`, in
-the same namespace).
+the same namespace). When the `F_q` are smooth, so are these orbits; they lie in the targets of
+the charts, as limits of points of the images of the compact sets `B_q`, and the ends eventually lie
+in the sources of the charts
+(`exists_contDiff_forall_eventually_norm_sub_add_norm_fderiv_sub_le_endChart_of_cylindrical`).
 These are the asymptotic conditions under which an end of a pair of pants in a manifold lies in the
 exponentially weighted spaces of the linearized operator, read in the chart, and can be pre-glued
 to a Floer cylinder.
@@ -284,6 +288,97 @@ theorem exists_pos_forall_eventually_norm_sub_add_norm_fderiv_sub_le_exp_endChar
       (fun s t hs ↦ hJ q s t ((le_max_left _ _).trans_lt hs)) (hJt q) (φ q) (hBφ q) (hφ q)
       (hHH' q) (hH' q) (hH'per q) (hJJ' q) (hW q) (hJ' q) (hJ'per q) (hBW q) (hL q) (hnd q)
   exact ⟨y, fun q ↦ ⟨hyper q, hy q⟩, exists_pos_eventually_forall_le_mul_exp hdecay⟩
+
+/-- **The ends of a Floer pair of pants converge in `C¹` to smooth orbits in symplectic charts.**
+Let `K` be equal to `H_q(t) dt` beyond `T₀` on each end `q`, for `1`-periodic `C¹` Hamiltonians
+`H_q`, and let `u` be `C³` on `S`, solving the Floer equation `(du - X_K)^{0,1} = 0` on `S` with
+finite energy. Suppose that on each end `q`, beyond some `s₀ ≥ T₀`, the end lies in a compact set
+`B_q` and the structure is cylindrical, `J(φ_q'(±s, t)) = J_q(t, u(φ_q'(±s, t)))` with `J_q(t, y)`
+tamed by `ω` on `B_q`, and that `B_q` lies in the source of a symplectic chart `φ_q` reading `H_q`
+as a smooth `1`-periodic Hamiltonian `F_q` and `J_q` as a `1`-periodic family `J'_q`, `C²` on an
+open set `W_q ⊇ ℝ × φ_q(B_q)`. If the suspended Hamiltonian vector field of each `F_q` is globally
+Lipschitz and every `1`-periodic orbit of `F_q` in `φ_q(B_q)` starts at a nondegenerate fixed
+point of the time-one map, then there are smooth `1`-periodic orbits `ξ_q` of the `F_q` in the
+targets of the charts such that, for the end chart `φ_q'`, eventually the end lies in the source
+of `φ_q`, and for every `ε > 0`, for all large `s` and all `t`,
+
+`‖φ_q(u(φ_q'(±s, t))) - ξ_q(t)‖ + ‖d(φ_q ∘ u ∘ φ_q')(±s, t) - dt ⊗ ξ_q'(t)‖ ≤ ε`.
+
+Here `ξ_q'(t) = X_{F_q(t)}(ξ_q(t))`, so `dt ⊗ ξ_q'(t)` is the derivative of the stationary cylinder
+over `ξ_q`. -/
+theorem exists_contDiff_forall_eventually_norm_sub_add_norm_fderiv_sub_le_endChart_of_cylindrical
+    (hω : ω.IsNondegenerate)
+    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry (H q)))
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u thricePuncturedSphereReal)
+    (hfloer : ∀ z ∈ thricePuncturedSphereReal,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+        (ω.perturbedMFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap)
+    (hE : ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≠ ⊤)
+    {s₀ : ℝ} (hs₀ : T₀ ≤ s₀) {B : Puncture → Set M} (hB : ∀ q, IsCompact (B q))
+    (huB : ∀ q, ∀ ζ : ℝ × ℝ, s₀ < ζ.1 → u (positiveEndChart q ζ) ∈ B q)
+    {Jq : Puncture → ℝ → (y : M) → AlmostComplexStructure (TangentSpace I y)}
+    (hJ : ∀ q s t, s₀ < s →
+      J (endChart q (q.endSign * s, t)) = Jq q t (u (endChart q (q.endSign * s, t))))
+    (hJt : ∀ q t, ∀ y ∈ B q, (hω.symplecticFormAt y).Tames (Jq q t y))
+    (φ : Puncture → PartialDiffeomorph I 𝓘(ℝ, V) M V (⊤ : ℕ∞)) (hBφ : ∀ q, B q ⊆ (φ q).source)
+    (hφ : ∀ q, ∀ y ∈ B q, ∀ v w : TangentSpace I y,
+      ω.eval₂ y v w = ω₀ (mvfderiv I (φ q) y v) (mvfderiv I (φ q) y w))
+    (hHH' : ∀ q t, ∀ y ∈ B q, H q t =ᶠ[𝓝 y] H' q t ∘ φ q)
+    (hH' : ∀ q, ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (uncurry (H' q)))
+    (hH'per : ∀ q, Periodic (H' q) 1) {J' : Puncture → ℝ → V → AlmostComplexStructure V}
+    (hJJ' : ∀ q t, ∀ y ∈ B q,
+      IsComplexLinearMap (Jq q t y) (J' q t (φ q y)) (mvfderiv I (φ q) y).toLinearMap)
+    {W : Puncture → Set (ℝ × V)} (hW : ∀ q, IsOpen (W q))
+    (hJ' : ∀ q, ContDiffOn ℝ 2
+      (fun p : ℝ × V ↦ (J' q p.1 p.2).toLinearMap.toContinuousLinearMap) (W q))
+    (hJ'per : ∀ q, Periodic (J' q) 1) (hBW : ∀ q, univ ×ˢ (φ q '' B q) ⊆ W q)
+    {L : Puncture → ℝ≥0}
+    (hL : ∀ q, LipschitzWith (L q) (ω₀.timeDependentHamiltonianSuspension (H' q)))
+    (hnd : ∀ q (x : ℝ → V), Periodic x 1 →
+      (∀ t, HasDerivAt x (ω₀.hamiltonianVectorField (H' q t) (x t)) t) →
+      (∀ t, x t ∈ φ q '' B q) →
+      IsNondegenerateFixedPt 𝓘(ℝ, V) (ω₀.timeDependentHamiltonianFlow (H' q) (hL q) 0 1) (x 0)) :
+    ∃ ξ : Puncture → ℝ → V, ∀ q, ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (ξ q) ∧
+      Periodic (ξ q) 1 ∧ (∀ t, HasDerivAt (ξ q) (ω₀.hamiltonianVectorField (H' q t) (ξ q t)) t) ∧
+      (∀ t, ξ q t ∈ (φ q).target) ∧
+      (∀ᶠ s in atTop, ∀ t, u (endChart q (q.endSign * s, t)) ∈ (φ q).source) ∧
+      ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖φ q (u (endChart q (q.endSign * s, t))) - ξ q t‖ +
+        ‖fderiv ℝ (φ q ∘ u ∘ endChart q) (q.endSign * s, t) -
+          (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv (ξ q) t)‖ ≤ ε := by
+  obtain ⟨y, hy, κ, hκ, C, hdecay⟩ :=
+    hω.exists_pos_forall_eventually_norm_sub_add_norm_fderiv_sub_le_exp_endChart_of_cylindrical
+      hKH hH hHs hu hfloer hE hs₀ hB huB hJ hJt φ hBφ hφ hHH' (fun q ↦ (hH' q).of_le (by simp))
+      hH'per hJJ' hW hJ' hJ'per hBW hL hnd
+  have hlim : Tendsto (fun s : ℝ ↦ C * Real.exp (-(κ * s))) atTop (𝓝 0) := by
+    simpa using tendsto_mul_add_mul_exp_neg_mul_atTop_nhds_zero hκ 0 C
+  -- Beyond `s₀` the end lies in `B_q`, in the source of the chart.
+  have hsrc (q : Puncture) : ∀ᶠ s in atTop, ∀ t, u (endChart q (q.endSign * s, t)) ∈ B q := by
+    filter_upwards [eventually_gt_atTop s₀] with s hs t
+    rw [endChart_eq_positiveEndChart]
+    exact huB q _ hs
+  refine ⟨y, fun q ↦ ⟨?_, (hy q).1, (hy q).2, fun t ↦ ?_, (hsrc q).mono fun s hs t ↦ hBφ q (hs t),
+    fun ε hε ↦ ?_⟩⟩
+  · -- The orbits of a smooth Hamiltonian are smooth.
+    exact ω₀.contDiff_of_hasDerivAt_hamiltonianVectorField (n := ⊤) (by simpa using hH' q)
+      (hy q).2
+  · -- The orbit is the limit of the end in the compact set `φ_q(B_q)`.
+    have hT : Tendsto (fun s ↦ φ q (u (endChart q (q.endSign * s, t)))) atTop (𝓝 (y q t)) := by
+      rw [tendsto_iff_norm_sub_tendsto_zero]
+      refine squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _) ?_ hlim
+      filter_upwards [hdecay] with s hs
+      exact (le_add_of_nonneg_right (norm_nonneg _)).trans (hs q t)
+    obtain ⟨x, hx, hxy⟩ :=
+      ((hB q).image_of_continuousOn ((φ q).contMDiffOn.continuousOn.mono (hBφ q))).isClosed
+        |>.mem_of_tendsto hT ((hsrc q).mono fun s hs ↦ mem_image_of_mem _ (hs t))
+    exact hxy ▸ (φ q).map_source (hBφ q hx)
+  · filter_upwards [hdecay, hlim.eventually (ge_mem_nhds hε)] with s hs hsε t
+    rw [((hy q).2 t).deriv, ← comp_assoc]
+    exact (hs q t).trans hsε
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
 

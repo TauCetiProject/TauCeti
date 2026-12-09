@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
-public import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
+public import TauCeti.Geometry.Manifold.SmoothEmbedding.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.VectorBundle.Representative
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import TauCeti.Topology.Algebra.Module.BilinearForm
@@ -22,7 +22,9 @@ tangent image, and the **normal part** `w ↦ w - df_q (P w)`. The tangential pa
 of `df_q` (`TauCeti.SmoothEmbedding.tangentialPart_mfderiv`), the normal part is `g`-orthogonal to
 the tangent image (`TauCeti.SmoothEmbedding.inner_normalPart_mfderiv`), and both parts are smooth
 on the pulled-back ambient tangent bundle (`TauCeti.SmoothEmbedding.contMDiff_tangentialPart` and
-`TauCeti.SmoothEmbedding.contMDiff_normalPart`).
+`TauCeti.SmoothEmbedding.contMDiff_normalPart`). Restricting `f` to an open subset of `Q` changes
+neither part (`TauCeti.SmoothEmbedding.tangentialPart_restrictOpens` and
+`TauCeti.SmoothEmbedding.normalPart_restrictOpens`).
 -/
 
 public section
@@ -142,5 +144,43 @@ theorem contMDiff_normalPart :
   (Bundle.Pullback.contMDiff_iff f f.contMDiff).2 ⟨contMDiff_proj _,
     f.contMDiff_of_eq_sub_mfderiv_inverse (m := ∞) (by simp) (f.inducedMetric g).contMDiff
       (f.isInvertible_inducedMetric_inner g) g.contMDiff _ fun _ _ ↦ rfl⟩
+
+/-! ### Restriction to an open subset of the source -/
+
+section RestrictOpens
+
+variable (U : TopologicalSpace.Opens Q) (q : U)
+
+/-- Restricting `f` to an open subset of its source does not change the induced metric. -/
+theorem inducedMetric_restrictOpens_inner_apply (u w : TangentSpace I q) :
+    ((f.restrictOpens U).inducedMetric g).inner q u w = (f.inducedMetric g).inner q u w := by
+  rw [inducedMetric_inner_apply, mfderiv_restrictOpens_apply, mfderiv_restrictOpens_apply,
+    restrictOpens_apply]
+  exact (f.inducedMetric_inner_apply g q u w).symm
+
+/-- Restricting `f` to an open subset of its source does not change the tangential part. -/
+@[simp]
+theorem tangentialPart_restrictOpens (w : TangentSpace J (f.restrictOpens U q)) :
+    (f.restrictOpens U).tangentialPart g q w = f.tangentialPart g q w := by
+  have h : ((f.restrictOpens U).inducedMetric g).inner q = (f.inducedMetric g).inner q :=
+    ContinuousLinearMap.ext fun u ↦ ContinuousLinearMap.ext fun w ↦
+      f.inducedMetric_restrictOpens_inner_apply g U q u w
+  have h' : (g.inner (f.restrictOpens U q) w).comp (mfderiv I J (f.restrictOpens U) q) =
+      (g.inner (f q) w).comp (mfderiv I J f q) :=
+    f.apply_restrictOpens_mfderiv U q fun y L ↦ (g.inner y w).comp L
+  refine ((f.restrictOpens U).tangentialPart_apply g q w).trans ?_
+  rw [h, h']
+  exact (f.tangentialPart_apply g q w).symm
+
+/-- Restricting `f` to an open subset of its source does not change the normal part. -/
+@[simp]
+theorem normalPart_restrictOpens (w : TangentSpace J (f.restrictOpens U q)) :
+    (f.restrictOpens U).normalPart g q w = f.normalPart g q w := by
+  refine ((f.restrictOpens U).normalPart_apply g q w).trans ?_
+  rw [tangentialPart_restrictOpens]
+  exact (congrArg (w - ·) (f.mfderiv_restrictOpens_apply U q _)).trans
+    (f.normalPart_apply g q w).symm
+
+end RestrictOpens
 
 end TauCeti.SmoothEmbedding

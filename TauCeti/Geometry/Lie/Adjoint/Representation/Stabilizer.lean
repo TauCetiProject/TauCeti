@@ -60,6 +60,8 @@ one-parameter subgroup `T_μ`, the closure of `{exp (t μ) | t ∈ ℝ}`
   stabilizer of `μ` is the centralizer of `{exp (t μ) | t ∈ ℝ}`.
 * `TauCeti.Lie.stabilizer_adjointRepresentation_eq_centralizer_closedOneParameterSubgroup`: it is
   the centralizer of the closed one-parameter subgroup `T_μ`.
+* `TauCeti.Lie.adjointContinuousLinearMap_mem_range_ad`: the stabilizer of `μ` preserves the image
+  `⁅μ, 𝔤⁆` of `ad μ`.
 * `stabilizer_continuousAdjointRepresentation_eq_centralizer_closedOneParameterSubgroup`, in the
   `TauCeti.Lie` namespace: likewise `Z_G(Y)` is the centralizer of the closed one-parameter
   subgroup of `Y`.
@@ -205,6 +207,20 @@ theorem stabilizer_adjointRepresentation_eq_centralizer (μ : GroupLieAlgebra I 
   rw [Representation.mem_stabilizer, adjointRepresentation_apply,
     mem_stabilizer_continuousAdjointRepresentation_iff, ← EquivLike.apply_eq_iff_eq e,
     leftInvariantDerivationLieEquivGroupLieAlgebra_Ad, e.apply_symm_apply, tangentAd_apply]
+
+omit [T2Space G] in
+/-- **The stabilizer of `p` preserves `⁅p, 𝔤⁆`.** If `Ad_g p = p`, then `Ad_g` maps the image
+`⁅p, 𝔤⁆` of `ad p` into itself, since `Ad_g ⁅p, W⁆ = ⁅Ad_g p, Ad_g W⁆ = ⁅p, Ad_g W⁆`. -/
+theorem adjointContinuousLinearMap_mem_range_ad {p : GroupLieAlgebra I G} {g : G}
+    (hg : g ∈ (adjointRepresentation ℝ I G).stabilizer p) {Z : GroupLieAlgebra I G}
+    (hZ : Z ∈ LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p)) :
+    adjointContinuousLinearMap (I := I) g Z ∈
+      LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p) := by
+  obtain ⟨W, rfl⟩ := hZ
+  have hp : adjointContinuousLinearMap (I := I) g p = p :=
+    (adjointRepresentation_apply (𝕜 := ℝ) g p).symm.trans (Representation.mem_stabilizer.mp hg)
+  refine ⟨adjointContinuousLinearMap (I := I) g W, ?_⟩
+  rw [LieAlgebra.ad_apply, LieAlgebra.ad_apply, adjointContinuousLinearMap_lie, hp]
 
 section TopologicalGroup
 

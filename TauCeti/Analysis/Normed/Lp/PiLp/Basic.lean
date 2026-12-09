@@ -39,8 +39,9 @@ distance is at most the square root of the number of coordinates times the sup d
 These estimates give inclusions between balls in the two metrics. The corresponding
 Cauchy–Schwarz estimate bounds the sum of coordinate norms by `√(card ι)` times the `L²` norm;
 conversely, for `p ≥ 1` the `Lᵖ` norm is at most the sum of coordinate norms
-(`PiLp.norm_le_sum_norm`). Together, a bound between sums of coordinate norms gives a bound between
-an `Lᵖ` norm and an `L²` norm (`PiLp.exists_norm_le_mul_norm_of_sum_norm_le`).
+(`PiLp.norm_le_sum_norm`), which is in turn at most `card ι` times the `Lᵖ` norm
+(`PiLp.sum_norm_le_card_mul_norm`). Together, a bound between sums of coordinate norms gives a
+bound between an `Lᵖ` norm and an `L²` norm (`PiLp.exists_norm_le_mul_norm_of_sum_norm_le`).
 The coordinate spaces may be different seminormed groups, or pseudometric spaces for the
 distance comparisons. A squared-norm bound of `(k + 1) * t²` for a vector of `L²`
 also bounds the number of coordinates with norm exceeding a nonnegative `t` by `k`
@@ -317,6 +318,13 @@ theorem norm_le_sum_norm [Fact (1 ≤ p)] (x : PiLp p E) : ‖x‖ ≤ ∑ i, �
   calc ‖x‖ = ‖∑ i, single p i (x i)‖ := by rw [univ_sum_single]
     _ ≤ ∑ i, ‖single p i (x i)‖ := norm_sum_le _ _
     _ = ∑ i, ‖x i‖ := by simp only [norm_single]
+
+/-- For `p ≥ 1`, the sum of the coordinate norms of a vector is at most `card ι` times its `Lᵖ`
+norm, since each coordinate norm is at most the `Lᵖ` norm. -/
+theorem sum_norm_le_card_mul_norm [Fact (1 ≤ p)] (x : PiLp p E) :
+    ∑ i, ‖x i‖ ≤ Fintype.card ι * ‖x‖ := by
+  refine (Finset.sum_le_card_nsmul _ _ ‖x‖ fun i _ ↦ norm_apply_le x i).trans_eq ?_
+  rw [nsmul_eq_mul, Finset.card_univ]
 
 /-- The sum of coordinate norms of a vector is at most `√(card ι)` times its `L²` norm. -/
 theorem sum_norm_le_sqrt_card_mul_norm (x : PiLp 2 E) :

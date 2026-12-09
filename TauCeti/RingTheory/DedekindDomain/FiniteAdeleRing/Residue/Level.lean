@@ -18,7 +18,8 @@ import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 Reduction of an integral adele at a place has kernel the completion of the corresponding prime
 ideal. Thus congruence modulo a squarefree product of primes can be tested in the individual
 residue fields, and congruence modulo any ideal `N` depends only on the components at the places
-dividing `N`.
+dividing `N`. In particular an integral adele lies in the completion of the prime ideal of a
+place exactly when its component there has valuation at most `exp (-1)`.
 
 On everywhere-integral finite ideles, reduction at `v` is `1` exactly on the components congruent
 to `1` modulo the maximal ideal, so its kernel is open and every character of the residue units,
@@ -120,6 +121,17 @@ theorem mem_completedIdeal_prod_asIdeal_iff {R K : Type*} [CommRing R] [IsDedeki
       ∀ v ∈ S, IsLocalRing.residue _ (integralProj K v x) = 0 := by
   rw [completedIdeal_prod_eq_iInf K (fun v _ w _ hvw ↦ v.isCoprime_of_ne w hvw)]
   simp only [Submodule.mem_iInf, HeightOneSpectrum.residue_integralProj_eq_zero_iff]
+
+/-- An integral finite adele lies in the completion `wÔ` of the prime `w` exactly when its
+`w`-component has valuation at most `exp (-1)`. -/
+theorem mem_completedIdeal_iff_valued_le {R K : Type*} [CommRing R] [IsDedekindDomain R]
+    [Field K] [Algebra R K] [IsFractionRing R K] {w : HeightOneSpectrum R}
+    {y : integralAdeles R K} :
+    y ∈ completedIdeal K w.asIdeal ↔
+      Valued.v ((y : FiniteAdeleRing R K) w) ≤ WithZero.exp (-1) := by
+  rw [← HeightOneSpectrum.residue_integralProj_eq_zero_iff, IsLocalRing.residue_eq_zero_iff,
+    ← pow_one (IsLocalRing.maximalIdeal _), HeightOneSpectrum.mem_maximalIdeal_pow_iff,
+    coe_integralProj_apply, Nat.cast_one]
 
 /-- An integral adele whose components vanish at every place dividing the ideal `N` lies in the
 completion `NÔ` of `N`. -/
