@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ComplexMultiplication.RingClassFieldInclusion
+public import TauCeti.NumberTheory.ComplexMultiplication.RingClassField.Inclusion
 import TauCeti.RingTheory.Ideal.Quotient.HasFiniteQuotients.Reduction
 
 /-!

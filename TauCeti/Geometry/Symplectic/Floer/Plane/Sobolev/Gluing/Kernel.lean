@@ -40,9 +40,9 @@ transfer with the end cutoff at the height `1` (`TauCeti.Floer.PSSPlane.farEndTr
 jet coefficient is that of the cutoff `1` beyond the height `2`
 (`TauCeti.Floer.PSSPlane.transferCoeff_endCutoff_of_add_one_le`). Near the pole the conformal scale
 `r` of the end lift tends to `0` while the weight stays bounded, but on the part `s ≥ 0` of the end
-`r √ρ ≥ 1` (`TauCeti.Floer.PSSPlane.one_le_endLiftScale_mul_sqrt_cylindricalWeight`), so the
-transfer with the cutoff `1` loses at most a factor `2` where the cylinder piece of the pregluing
-lives.
+`r √ρ ≥ 1` (`TauCeti.Floer.PSSPlane.one_le_endLiftBandChart_scale_mul_sqrt_cylindricalWeight`), so
+the transfer with the cutoff `1` loses at most a factor `2` where the cylinder piece of the
+pregluing lives.
 
 ## Main results
 
@@ -75,13 +75,6 @@ open StripSobolev
 variable {V W S₁ S₂ : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   [NormedAddCommGroup W] [NormedSpace ℝ W]
   [NormedAddCommGroup S₁] [NormedSpace ℝ S₁] [NormedAddCommGroup S₂] [NormedSpace ℝ S₂]
-
-/-- On the part of the end beyond the height `2`, the conformal scale of the end lift and the
-cylindrical weight satisfy `r √ρ ≥ 1`, read through the end lift as a band chart. -/
-private theorem one_le_scale_mul_sqrt_endLiftBandChart {ζ : ℝ × ℝ} (hζ : 1 + 1 ≤ ζ.1) :
-    1 ≤ endLiftBandChart.scale ζ * √(cylindricalWeight (endLiftBandChart.chart ζ)) := by
-  rw [endLiftBandChart_scale, endLiftBandChart_chart]
-  exact one_le_endLiftScale_mul_sqrt_cylindricalWeight (by linarith)
 
 /-- **The gluing map at the end of a PSS plane is injective for long necks.** Let `D` be a
 first-order operator on the plane, realized from `W^{1,2}(ℂ, V)` to `L²(ℂ, W)` through an
@@ -137,7 +130,7 @@ theorem exists_forall_ge_forall_endGluingKerMap_injective
     endLiftBandChart.exists_forall_ge_forall_endGluingKerMap_injective
       coe_farEndTransfer (memLp_transferCoeff_endCutoff 1) (hτ 1)
       (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ)
-      (fun _ hζ ↦ one_le_scale_mul_sqrt_endLiftBandChart hζ) hM hN
+      (fun _ hζ ↦ one_le_endLiftBandChart_scale_mul_sqrt_cylindricalWeight (by linarith)) hM hN
       (by simpa only [endLiftBandChart_chart] using hMG) hNG hι₂ B C
 
 variable [CompleteSpace W] in
@@ -197,7 +190,7 @@ theorem exists_forall_ge_finrank_add_finrank_le_finrank_ker_endGluing
     endLiftBandChart.exists_forall_ge_finrank_add_finrank_le_finrank_ker_endGluing
       coe_farEndTransfer (memLp_transferCoeff_endCutoff 1) (hτ 1)
       (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ)
-      (fun _ hζ ↦ one_le_scale_mul_sqrt_endLiftBandChart hζ) hM hN
+      (fun _ hζ ↦ one_le_endLiftBandChart_scale_mul_sqrt_cylindricalWeight (by linarith)) hM hN
       (by simpa only [endLiftBandChart_chart] using hMG) hNG hι₂ hQ₁ hQ₂ B
 
 end TauCeti.Floer.PSSPlane

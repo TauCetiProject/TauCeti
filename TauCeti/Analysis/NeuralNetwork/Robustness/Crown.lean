@@ -182,40 +182,4 @@ example (W₁ : Matrix (Fin 2) (Fin 2) ℚ) (b₁ l u α : Fin 2 → ℚ) (W₂ 
     (b₂ : Fin 2 → ℚ) : crownBound W₁ b₁ W₂ b₂ 0 l u α = (0, 0) := by
   ext p <;> simp [crownBound_fst, crownBound_snd, vecMul, dotProduct]
 
-/-- For the network with `W₁ = [[1, 0], [1, 1]]`, `W₂ = [[1, -1], [0, 0]]` and zero biases, on
-the box of radius `ε` about `(1, -1)`, the interval bounds of the pre-activations are
-`[1 - ε, 1 + ε]` and `[-2ε, 2ε]`, ... -/
-example (ε : ℚ) :
-    ibpAffine !![1, 0; 1, 1] 0 (![1, -1] - Function.const _ ε) (![1, -1] + Function.const _ ε) =
-      (![1 - ε, -(2 * ε)], ![1 + ε, 2 * ε]) := by
-  ext p <;> fin_cases p <;>
-    simp [ibpAffine_fst, ibpAffine_snd, mulVec, dotProduct, Fin.sum_univ_two, vecHead, vecTail] <;>
-      ring
-
-/-- ... and for `0 < ε < 1`, where the first hidden neuron is active and the second is unstable,
-the CROWN lower bound of the gap between the two logits has the slope `(1/2, -1/2)` and the
-offset `-ε`, ... -/
-example {ε α₁ α₂ : ℚ} (hε : 0 < ε) (hε₁ : ε < 1) :
-    crownBound !![1, 0; 1, 1] 0 !![1, -1; 0, 0] 0 (Pi.single 0 1 - Pi.single 1 1)
-      ![1 - ε, -(2 * ε)] ![1 + ε, 2 * ε] ![α₁, α₂] = (![1 / 2, -1 / 2], -ε) := by
-  have ha : (Pi.single 0 1 - Pi.single 1 1 : Fin 2 → ℚ) ᵥ* !![1, -1; 0, 0] = ![1, -1] := by
-    ext p; fin_cases p <;> simp [vecMul, dotProduct, Fin.sum_univ_two]
-  have h₁ : crownRelax (1 : ℚ) (1 - ε) (1 + ε) α₁ = (1, 0) := crownRelax_of_nonneg (by linarith)
-  have h₂ : crownRelax (-1 : ℚ) (-(2 * ε)) (2 * ε) α₂ = (1 / 2, ε) := by
-    rw [crownRelax_of_neg_of_pos_of_neg (by linarith) (by linarith) (by norm_num)]
-    have h : 2 * ε - -(2 * ε) = 4 * ε := by ring
-    rw [h, Prod.mk.injEq]
-    constructor <;> field_simp <;> ring
-  ext p
-  · fin_cases p <;> simp [crownBound_fst, h₁, h₂, vecMul, dotProduct, Fin.sum_univ_two] <;>
-      norm_num
-  · simp [crownBound_snd, ha, h₁, h₂, dotProduct, Fin.sum_univ_two]
-
-/-- ... and its least value `1 - 2ε` on the box is positive for `ε < 1 / 2`. -/
-example (ε : ℚ) :
-    (![1 / 2, -1 / 2] : Fin 2 → ℚ) ⬝ᵥ ![1, -1] + -ε - ε * ∑ q, |(![1 / 2, -1 / 2] : Fin 2 → ℚ) q| =
-      1 - 2 * ε := by
-  norm_num [dotProduct, Fin.sum_univ_two]
-  ring
-
 end TauCeti

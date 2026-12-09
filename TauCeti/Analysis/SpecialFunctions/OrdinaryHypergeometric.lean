@@ -115,6 +115,15 @@ theorem ordinaryHypergeometricCoefficient_add_one {K : Type*} [Field K] (a b c :
     Nat.cast_one, ascPochhammer_succ_eval, div_eq_mul_inv, mul_inv]
   ring
 
+/-- The hypergeometric coefficient recurrence without division:
+`cₙ₊₁ ((n + 1) (c + n)) = (a + n) (b + n) cₙ` when `n + 1` and `c + n` are nonzero in `K`. -/
+theorem ordinaryHypergeometricCoefficient_add_one_mul {K : Type*} [Field K] (a b : K) {c : K}
+    {n : ℕ} (hn : (n + 1 : K) ≠ 0) (hc : c + n ≠ 0) :
+    ordinaryHypergeometricCoefficient a b c (n + 1) * ((n + 1) * (c + n)) =
+      (a + n) * (b + n) * ordinaryHypergeometricCoefficient a b c n := by
+  rw [ordinaryHypergeometricCoefficient_add_one, mul_right_comm,
+    div_mul_cancel₀ _ (mul_ne_zero hn hc)]
+
 /-- With lower parameter `1`, the hypergeometric coefficient `(a)ₙ (b)ₙ / ((1)ₙ n!)` is the product
 of the generalized multichoose numbers `(a)ₙ / n!` and `(b)ₙ / n!`. -/
 theorem ordinaryHypergeometricCoefficient_one_eq_multichoose_mul {K : Type*} [Field K] [CharZero K]

@@ -22,26 +22,39 @@ subvarieties over the ground field. A proper closed abelian subvariety has stric
 dimension. Consequently every abelian variety of dimension one is simple, whereas a product of
 two positive-dimensional abelian varieties is not simple.
 
-## Homomorphisms into a simple abelian variety
+A nonzero homomorphism `f : A ⟶ B` into a simple abelian variety is surjective, so `B` has
+dimension at most that of `A`. When also `dim A ≤ dim B`, such an `f` is an isogeny. In particular
+the nonzero endomorphisms of a simple abelian variety are exactly its self-isogenies, and its
+endomorphism ring is a domain.
 
-The image of a nonzero homomorphism into a simple abelian variety `B` is a nonzero abelian
-subvariety, hence all of `B`. A surjective homomorphism from an abelian variety of dimension at
-most `dim B` is finite, so every nonzero homomorphism `A ⟶ B` with `dim A ≤ dim B` is an isogeny.
-No reduced identity component of a kernel is taken, so the argument is valid over imperfect
-fields. Consequences:
+With rational coefficients, every nonzero homomorphism into a simple abelian variety from one of at
+most the same dimension is an isomorphism, being a nonzero rational multiple of an isogeny. Hence
+every nonzero element of the rational endomorphism algebra `End0 A = ℚ ⊗ End A` of a simple abelian
+variety is a unit. In characteristic zero `End0 A` is moreover nontrivial, so its units are exactly
+its nonzero elements and it is a division ring.
 
-* every nonzero endomorphism of a simple abelian variety is an isogeny, and its endomorphism ring
-  `End A` is a domain;
-* with rational coefficients, every nonzero homomorphism into a simple abelian variety from one of
-  at most the same dimension is an isomorphism, being a nonzero rational multiple of an isogeny;
-* every nonzero element of the rational endomorphism algebra `End0 A = ℚ ⊗ End A` of a simple
-  abelian variety is a unit. In characteristic zero `End0 A` is moreover nontrivial, so its units
-  are exactly its nonzero elements and it is a division ring
-  (`AbelianVariety.IsSimple.divisionRingEnd0`).
+## Main results
+
+* `AbelianVariety.IsSimple.surjective_of_ne_one`: a nonzero homomorphism into a simple abelian
+  variety is surjective.
+* `AbelianVariety.IsSimple.dim_le_of_ne_one`: a simple abelian variety has dimension at most that
+  of the source of any nonzero homomorphism into it.
+* `AbelianVariety.IsSimple.isIsogeny_iff_ne_one`: a homomorphism into a simple abelian variety of
+  dimension at least that of the source is an isogeny exactly when it is nonzero.
+* `AbelianVariety.IsSimple.isDomain_end`: the endomorphism ring of a simple abelian variety is a
+  domain.
+* `AbelianVariety.IsSimple.isIso_of_ne_zero`: with rational coefficients, a nonzero homomorphism
+  into a simple abelian variety from one of at most the same dimension is an isomorphism.
+* `AbelianVariety.IsSimple.isUnit_of_ne_zero`: every nonzero element of `End0 A` is a unit.
+* `AbelianVariety.IsSimple.isUnit_iff_ne_zero`: in characteristic zero, the units of `End0 A` are
+  exactly its nonzero elements.
+* `AbelianVariety.IsSimple.divisionRingEnd0`: in characteristic zero, `End0 A` is a division ring.
 
 ## References
 
 * J. S. Milne, [*Abelian Varieties*, Chapter I, §10](https://www.jmilne.org/math/CourseNotes/AV.pdf).
+  The statement that a nonzero endomorphism of a simple abelian variety is an isogeny is the first
+  step of the proof that its endomorphism algebra is a division algebra.
 -/
 
 public section
@@ -131,32 +144,40 @@ theorem not_isSimple_prod (hA : A.dim ≠ 0) (hB : B.dim ≠ 0) : ¬ IsSimple (A
 
 /-! ### Homomorphisms into a simple abelian variety -/
 
-/-- A nonzero homomorphism into a simple abelian variety from an abelian variety of at most the
-same dimension is an isogeny. The zero homomorphism is written `1`. -/
-theorem IsSimple.isIsogeny_of_ne_one (hB : IsSimple B) {f : A ⟶ B} (hf : f ≠ 1)
-    (hdim : A.dim ≤ B.dim) : IsIsogeny f :=
-  have := surjective_of_ne_one_of_dim_eq_zero_or_isIso f hf hB.dim_eq_zero_or_isIso
-  isIsogeny_of_surjective_of_dim_le f hdim
+/-- A homomorphism into a simple abelian variety is surjective unless it is the zero
+homomorphism, written `1`. -/
+theorem IsSimple.surjective_of_ne_one (hB : IsSimple B) {f : A ⟶ B} (hf : f ≠ 1) :
+    Surjective (Hom.toSchemeHom f) :=
+  surjective_of_ne_one_of_dim_eq_zero_or_isIso f hf hB.dim_eq_zero_or_isIso
 
-/-- Every nonzero endomorphism of a simple abelian variety is an isogeny. -/
-theorem IsSimple.isIsogeny_toHom (hA : IsSimple A) {x : End A} (hx : x ≠ 0) :
-    IsIsogeny (End.toHom x) :=
-  hA.isIsogeny_of_ne_one (fun h ↦ hx (End.toHom_injective (h.trans End.toHom_zero.symm))) le_rfl
+/-- A simple abelian variety has dimension at most that of the source of any nonzero
+homomorphism into it. -/
+theorem IsSimple.dim_le_of_ne_one (hB : IsSimple B) {f : A ⟶ B} (hf : f ≠ 1) :
+    B.dim ≤ A.dim :=
+  have := hB.surjective_of_ne_one hf
+  dim_le_of_surjective f
 
-/-- The endomorphism ring of a simple abelian variety is a domain: nonzero endomorphisms are
-isogenies, and a composite of isogenies is surjective, hence nonzero in positive dimension. -/
+/-- A homomorphism into a simple abelian variety whose dimension is at least that of the source
+is an isogeny exactly when it is nonzero. For endomorphisms of a simple abelian variety the
+dimension condition holds trivially. -/
+theorem IsSimple.isIsogeny_iff_ne_one (hB : IsSimple B) {f : A ⟶ B} (hdim : A.dim ≤ B.dim) :
+    IsIsogeny f ↔ f ≠ 1 := by
+  refine ⟨fun hf h ↦ not_isIsogeny_one hB.dim_ne_zero (h ▸ hf), fun hf ↦ ?_⟩
+  have := hB.surjective_of_ne_one hf
+  exact isIsogeny_of_surjective_of_dim_eq f (hdim.antisymm (hB.dim_le_of_ne_one hf))
+
+/-- The endomorphism ring of a simple abelian variety is a domain. -/
 theorem IsSimple.isDomain_end (hA : IsSimple A) : IsDomain (End A) := by
-  have hne {x : End A} (hx : IsIsogeny (End.toHom x)) : x ≠ 0 := by
-    have := hx.surjective
-    rw [← End.toHom_inj.ne, End.toHom_zero]
-    exact ne_one_of_surjective _ hA.dim_ne_zero
-  have : Nontrivial (End A) :=
-    ⟨1, 0, hne (by rw [End.toHom_one]; exact isIsogeny_id A)⟩
-  have : NoZeroDivisors (End A) := ⟨fun {x y} hxy ↦ by
-    by_contra! h
-    refine hne ?_ hxy
+  have hiff (x : End A) : IsIsogeny (End.toHom x) ↔ x ≠ 0 := by
+    rw [hA.isIsogeny_iff_ne_one le_rfl, ne_eq, ne_eq, ← End.toHom_inj, End.toHom_zero]
+  have : Nontrivial (End A) := ⟨1, 0, (hiff 1).mp (End.toHom_one (A := A) ▸ isIsogeny_id A)⟩
+  have : NoZeroDivisors (End A) := by
+    refine ⟨fun {x y} hxy ↦ ?_⟩
+    by_contra h
+    rw [not_or] at h
+    refine (hiff (x * y)).mp ?_ hxy
     rw [End.toHom_mul]
-    exact (hA.isIsogeny_toHom h.2).comp (hA.isIsogeny_toHom h.1)⟩
+    exact ((hiff y).mpr h.2).comp ((hiff x).mpr h.1)
   exact NoZeroDivisors.to_isDomain _
 
 /-- A nonzero homomorphism with rational coefficients into a simple abelian variety, from an
@@ -183,7 +204,7 @@ theorem IsSimple.isIso_of_ne_zero {X Y : WithCoefficients ℚ K} (hY : IsSimple 
       smul_eq_zero_iff_eq] at hfg
     exact hf hfg
   have : IsIso G := by
-    have := (hY.isIsogeny_of_ne_one hg1 hdim).isIso_coefficientFunctor_map ℚ
+    have := ((hY.isIsogeny_iff_ne_one hdim).mpr hg1).isIso_coefficientFunctor_map ℚ
     rw [show G = _ from (eqToHom_coefficientFunctor_map_eq ℚ g).symm]
     infer_instance
   rw [← inv_smul_smul u f, hfg]

@@ -42,6 +42,9 @@ nonautonomous replacement for the group law of an ordinary `Flow`.
   solution of the suspended field.
 * `TauCeti.hasDerivAt_timeDependentFlow`: the evolution solves `x' = v(t, x)`.
 * `TauCeti.timeDependentFlow_trans`: evolution through an intermediate time composes.
+* `TauCeti.lipschitzWith_timeDependentFlow`, `TauCeti.norm_fderiv_timeDependentFlow_le`: the
+  evolution from time `s` to time `t` is `exp (K |t - s|)`-Lipschitz, and its derivative has norm
+  at most `exp (K |t - s|)`.
 * `TauCeti.timeDependentFlow_eq_integral`: the integral equation from time `s` to time `t`.
 * `TauCeti.eq_timeDependentFlow`: uniqueness for global solutions with prescribed initial time.
 * `TauCeti.timeDependentFlow_add_const`: the flow of a translation-invariant field commutes with
@@ -177,6 +180,28 @@ theorem continuous_timeDependentFlow (v : ℝ → E → E) {K : ℝ≥0}
     Continuous fun p : (ℝ × ℝ) × E ↦ timeDependentFlow v hv p.1.1 p.1.2 p.2 :=
   (ODE.continuous_nonautonomousSolution v _ _).comp
     (by fun_prop : Continuous fun p : (ℝ × ℝ) × E ↦ (p.1.1, p.2, p.1.2))
+
+/-- **The time maps of the time-dependent flow are Lipschitz**: if the suspension of `v` is
+`K`-Lipschitz, the evolution `φ(s, t)` from time `s` to time `t` is `exp (K |t - s|)`-Lipschitz. -/
+theorem lipschitzWith_timeDependentFlow (v : ℝ → E → E) {K : ℝ≥0}
+    (hv : LipschitzWith K (timeDependentSuspension v)) (s t : ℝ) :
+    LipschitzWith (Real.exp (K * |t - s|)).toNNReal (timeDependentFlow v hv s t) :=
+  LipschitzWith.of_dist_le_mul fun x y ↦ by
+    rw [Real.coe_toNNReal _ (Real.exp_pos _).le, mul_comm]
+    -- The evolution is the second component of the global solution of the suspension.
+    have h := ODE.dist_globalSolution_le (timeDependentSuspension v) hv (s, x) (s, y) (t - s)
+    rw [globalSolution_timeDependentSuspension, globalSolution_timeDependentSuspension] at h
+    simpa [Prod.dist_eq] using h
+
+/-- **A bound on the derivative of the time maps**: if the suspension of `v` is `K`-Lipschitz,
+the derivative of the evolution `φ(s, t)` has norm at most `exp (K |t - s|)`. This bounds Lean's
+`fderiv`, which is the genuine derivative where `φ(s, t)` is differentiable, for instance for a
+jointly `C¹` field. -/
+theorem norm_fderiv_timeDependentFlow_le (v : ℝ → E → E) {K : ℝ≥0}
+    (hv : LipschitzWith K (timeDependentSuspension v)) (s t : ℝ) (x : E) :
+    ‖fderiv ℝ (timeDependentFlow v hv s t) x‖ ≤ Real.exp (K * |t - s|) := by
+  simpa [Real.coe_toNNReal _ (Real.exp_pos _).le] using
+    norm_fderiv_le_of_lipschitz ℝ (lipschitzWith_timeDependentFlow v hv s t) (x₀ := x)
 
 /-- The construction does not depend on the chosen Lipschitz bound for the suspended field. -/
 theorem timeDependentFlow_congr (v : ℝ → E → E) {K K' : ℝ≥0}
