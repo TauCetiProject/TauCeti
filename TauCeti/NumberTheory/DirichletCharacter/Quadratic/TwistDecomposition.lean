@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.DirichletCharacter.Primitive.Bundle
 public import TauCeti.NumberTheory.DirichletCharacter.Quadratic.LegendreTwist
 import TauCeti.NumberTheory.DirichletCharacter.Quadratic.LocalFactor
 import TauCeti.NumberTheory.DirichletCharacter.CoprimeLevel
+import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 
 /-!
 # Quadratic characters with two auxiliary prime factors
@@ -40,7 +41,7 @@ theorem exists_eq_changeLevel_or_eq_legendreTwist {m p : ℕ} [Fact p.Prime]
   have hη : η.IsQuadratic := MulChar.isQuadratic_iff_sq_eq_one.mpr (congrArg Prod.snd hpow)
   have heq := (coprimeLevelEquiv_apply hmp ψ η).symm.trans h
   refine ⟨ψ, hψ, ?_⟩
-  rcases (isQuadratic_iff_eq_one_or_eq_quadraticChar η).mp hη with (rfl | rfl)
+  rcases (MulChar.isQuadratic_iff_eq_one_or_eq_quadraticChar η).mp hη with (rfl | rfl)
   · exact Or.inl (by simpa only [map_one, mul_one] using heq.symm)
   · exact Or.inr (heq.symm.trans (legendreTwist_def ψ p).symm)
 

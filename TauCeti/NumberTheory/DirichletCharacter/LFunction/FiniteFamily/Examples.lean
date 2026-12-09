@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Cotangent
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.DirichletCharacter.Dyadic.Classification
 import TauCeti.NumberTheory.DirichletCharacter.Quadratic
+import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 
 /-!
@@ -100,6 +101,6 @@ example : Odd ((quadraticChar (ZMod 3)).ringHomComp (Int.castRingHom ℂ)) ∧
     have hquad : χ.IsQuadratic := MulChar.isQuadratic_iff_sq_eq_one.mpr (by
       simpa only [ZMod.card_units_eq_totient, Nat.totient_prime Nat.prime_three] using
         χ.pow_card_eq_one)
-    exact ((isQuadratic_iff_eq_one_or_eq_quadraticChar χ).mp hquad).resolve_left hχ
+    exact ((MulChar.isQuadratic_iff_eq_one_or_eq_quadraticChar χ).mp hquad).resolve_left hχ
 
 end DirichletCharacter
