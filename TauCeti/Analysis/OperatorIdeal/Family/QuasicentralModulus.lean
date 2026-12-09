@@ -259,14 +259,6 @@ section Cutoff
 
 variable (K : Submodule 𝕜 H) [FiniteDimensional 𝕜 K] {R : H →L[𝕜] H}
 
-omit [CompleteSpace H] in
-/-- Compressing a positive operator to `Kᗮ` keeps it positive: `0 ≤ (1 - P) R (1 - P)`. -/
-private theorem one_sub_starProjection_mul_mul_nonneg (hR0 : 0 ≤ R) :
-    0 ≤ (1 - K.starProjection) * R * (1 - K.starProjection) := by
-  rw [nonneg_iff_isPositive, ← Submodule.starProjection_orthogonal' K]
-  simpa only [← mul_def, mul_assoc] using
-    (nonneg_iff_isPositive.1 hR0).conj_starProjection Kᗮ
-
 /-- The modified cutoff `P + (1 - P) R (1 - P)` is again a finite-rank positive contraction. -/
 private theorem starProjection_add_mem_finiteRankPositiveContractions
     (hR : R ∈ finiteRankPositiveContractions 𝕜 H) :

@@ -49,7 +49,9 @@ positive contraction `0 ≤ T ≤ 1` decrease (`ContinuousLinearMap.pow_le_pow_o
 `T - T²` is the positive sum `(1 - T) T (1 - T) + T (1 - T) T`. These inequalities drive Vigier's
 monotone convergence theorem.
 
-An operator `B ≤ 1` whose range lies in a closed subspace `K` satisfies
+Compressing a positive operator to `Kᗮ` keeps it positive
+(`ContinuousLinearMap.one_sub_starProjection_mul_mul_nonneg`). An operator `B ≤ 1` whose range
+lies in a closed subspace `K` satisfies
 `B ≤ K.starProjection` (`ContinuousLinearMap.le_starProjection_of_range_le`), and conjugation by
 an isometric isomorphism of Hilbert spaces is an order embedding
 (`LinearIsometryEquiv.conjStarAlgEquiv_le_conjStarAlgEquiv_iff`).
@@ -328,6 +330,15 @@ theorem IsPositive.pow {T : E →L[𝕜] E} (hT : T.IsPositive) (n : ℕ) : (T ^
 theorem pow_le_pow_of_le_one {T : E →L[𝕜] E} (h0 : 0 ≤ T) (h1 : T ≤ 1) {m n : ℕ}
     (hmn : m ≤ n) : T ^ n ≤ T ^ m :=
   antitone_nat_of_succ_le (pow_succ_le_pow h0 h1) hmn
+
+/-- Compressing a positive operator to the orthogonal complement of a subspace `K` keeps it
+positive: `0 ≤ (1 - P) R (1 - P)` for `P = K.starProjection`. -/
+theorem one_sub_starProjection_mul_mul_nonneg (K : Submodule 𝕜 E) [K.HasOrthogonalProjection]
+    {R : E →L[𝕜] E} (hR0 : 0 ≤ R) :
+    0 ≤ (1 - K.starProjection) * R * (1 - K.starProjection) := by
+  rw [nonneg_iff_isPositive, ← Submodule.starProjection_orthogonal' K]
+  simpa only [← mul_def, mul_assoc] using
+    (nonneg_iff_isPositive.1 hR0).conj_starProjection Kᗮ
 
 variable [CompleteSpace E]
 
