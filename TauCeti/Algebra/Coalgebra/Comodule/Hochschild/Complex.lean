@@ -165,6 +165,13 @@ noncomputable def hochschildDifferential (n : ℕ) :
     hochschildCochains R H M n →ₗ[R] hochschildCochains R H M (n + 1) :=
   ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • hochschildCoface R H M n i
 
+/-- The Hochschild differential is the alternating sum of the cofaces, as an equality of linear
+maps. -/
+theorem hochschildDifferential_def (n : ℕ) :
+    hochschildDifferential R H M n =
+      ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • hochschildCoface R H M n i :=
+  (rfl)
+
 /-- The Hochschild differential of a cochain is the alternating sum of its cofaces. -/
 theorem hochschildDifferential_apply (n : ℕ) (x : hochschildCochains R H M n) :
     hochschildDifferential R H M n x =

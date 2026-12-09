@@ -36,6 +36,8 @@ bundle gives back the Spin structure.
   does not change the rotation.
 * `CliffordAlgebra.realCliffordSpinMulSign_comp_inl`: multiplying by the trivial sign changes
   nothing.
+* `CliffordAlgebra.exists_realCliffordSpinMulSign_one_eq_of_spinToSpecialOrthogonal_eq_one`: the
+  kernel of `Spin(n) → SO(n)` consists of the signs.
 * `CliffordAlgebra.realCliffordSpinMulSign_realCliffordSpinMulSign`: multiplying by `ε` and then by
   `ε'` is multiplying by `ε ε'`.
 
@@ -99,6 +101,19 @@ theorem subtype_comp_spinToSpecialOrthogonal_comp_realCliffordSpinMulSign :
 theorem realCliffordSpinMulSign_comp_inl :
     (realCliffordSpinMulSign n).comp (MonoidHom.inl _ _) = MonoidHom.id _ :=
   MonoidHom.ext fun g ↦ by simp
+
+/-- **The kernel of `Spin(n) → SO(n)` consists of the signs**: every `g` with trivial rotation is
+`μ (1, ε) = ε` for some sign `ε`. -/
+theorem exists_realCliffordSpinMulSign_one_eq_of_spinToSpecialOrthogonal_eq_one
+    {g : realCliffordSpinGroupZero n}
+    (hg : spinToSpecialOrthogonal (realCliffordForm n 0) g = 1) :
+    ∃ ε, realCliffordSpinMulSign n (1, ε) = g := by
+  have hg' : g ∈ (realCliffordSpinDoubleCoverZero n).inl.range := by
+    rw [(realCliffordSpinDoubleCoverZero n).range_inl_eq_ker_rightHom,
+      realCliffordSpinDoubleCoverZero_rightHom]
+    exact hg
+  obtain ⟨ε, rfl⟩ := hg'
+  exact ⟨ε, by rw [realCliffordSpinMulSign_apply, one_mul]⟩
 
 /-- Multiplying by the sign `ε` and then by `ε'` is multiplying by `ε ε'`. -/
 theorem realCliffordSpinMulSign_realCliffordSpinMulSign (g : realCliffordSpinGroupZero n)

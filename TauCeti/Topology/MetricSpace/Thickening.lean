@@ -27,9 +27,12 @@ sets still admits pairwise disjoint closed thickenings, with radii depending on 
 the members of a locally finite family by bounded radii again form a locally finite family
 (`LocallyFinite.cthickening`).
 
-In a pseudometric space, the closed `δ`-thickening of a nonempty set, for `δ ≥ 0`, consists of the
-points at distance at most `δ` from it (`TauCeti.mem_cthickening_iff_infDist_le`). This is the
-closed counterpart of Mathlib's `Metric.mem_thickening_iff_infDist_lt`, and describes closed
+For a finite extended radius `δ`, the open `δ.toReal`-thickening of a set consists of the points
+at extended distance less than `δ` from some point of the set
+(`TauCeti.thickening_toReal_eq_setOf_exists_edist_lt`). In a pseudometric space, the closed
+`δ`-thickening of a nonempty set, for `δ ≥ 0`, consists of the points at distance at most `δ`
+from it (`TauCeti.mem_cthickening_iff_infDist_le`). This is the closed counterpart of Mathlib's
+`Metric.mem_thickening_iff_infDist_lt`, and describes closed
 thickenings as sublevel sets of the distance function, and their complements as strict
 superlevel sets (`TauCeti.compl_cthickening_eq_setOf_lt_infDist`). If the Hausdorff extended
 distance between `s` and `t` is at most `η ≥ 0`, the closed `r`-thickening of `s` lies in the closed
@@ -113,6 +116,15 @@ distance to the set is at most `δ`. -/
 theorem mem_cthickening_iff_infDist_le {X : Type*} [PseudoMetricSpace X] {s : Set X}
     (hs : s.Nonempty) {δ : ℝ} (hδ : 0 ≤ δ) {x : X} : x ∈ cthickening δ s ↔ infDist x s ≤ δ := by
   rw [mem_cthickening_iff, ENNReal.le_ofReal_iff_toReal_le (infEDist_ne_top hs) hδ, infDist]
+
+/-- For a finite extended radius `δ`, the open `δ.toReal`-thickening of `A` consists of the
+points whose extended distance from some point of `A` is less than `δ`. -/
+theorem thickening_toReal_eq_setOf_exists_edist_lt {X : Type*} [PseudoEMetricSpace X]
+    {δ : ℝ≥0∞} (hδ : δ ≠ ∞) (A : Set X) :
+    thickening δ.toReal A = {y | ∃ x ∈ A, edist y x < δ} := by
+  ext y
+  rw [mem_thickening_iff_exists_edist_lt, ENNReal.ofReal_toReal hδ]
+  rfl
 
 /-- For `δ ≥ 0`, the complement of the closed `δ`-thickening of a nonempty set consists of the
 points at distance more than `δ` from it. -/

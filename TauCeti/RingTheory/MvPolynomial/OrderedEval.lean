@@ -10,6 +10,7 @@ public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.GradedMonoid
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.RingTheory.MvPolynomial.Rescale
+public import Mathlib.Data.Finsupp.Weight
 
 import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 
@@ -27,7 +28,8 @@ evaluation points, without any commutation hypothesis. Next to an element `ε`, 
 only depends on the points next to `ε`, provided the points commute with `ε`.
 
 Ordered evaluation of a weighted homogeneous polynomial at homogeneous elements of a graded
-algebra is homogeneous of the weighted degree.
+algebra is homogeneous of the weighted degree. The weight-bound lemmas apply to multiplicative
+filtrations, including integer filtrations with negative generator degrees and idempotent summands.
 -/
 
 public section
@@ -197,6 +199,37 @@ theorem orderedProdEval_mul_eq_of_mul_eq {x x' : Fin m → B} {ε : B} (hx : ∀
     simp only [orderedProdEval_monomial, smul_mul_assoc]
     rw [key x x' hx hc]
   | add p q hp hq => simp only [map_add, add_mul, hp, hq]
+
+/-- Ordered evaluation in a filtered algebra respects bounds on monomial weights. The
+variable values need not commute, and their weights may be negative. -/
+theorem orderedProdEval_mem_of_weight_le {Γ : Type*} [AddCommMonoid Γ] [PartialOrder Γ]
+    (F : Γ → Submodule R B) [SetLike.GradedMonoid F] (hF : Monotone F)
+    {w : Fin m → Γ} {x : Fin m → B} (hx : ∀ i, x i ∈ F (w i))
+    {p : MvPolynomial (Fin m) R} {D : Γ}
+    (hp : ∀ d ∈ p.support, Finsupp.weight w d ≤ D) : orderedProdEval x p ∈ F D := by
+  classical
+  rw [p.as_sum, map_sum]
+  refine sum_mem fun d hd => ?_
+  rw [orderedProdEval_monomial]
+  apply (F D).smul_mem
+  apply hF (hp d hd)
+  have hprod := SetLike.list_prod_ofFn_mem_graded (A := F) (fun i => d i • w i)
+    (fun i => x i ^ d i) fun i => SetLike.pow_mem_graded _ (hx i)
+  simpa only [List.sum_ofFn, Finsupp.weight_eq_sum] using hprod
+
+/-- A polynomial in operators commuting with an idempotent obeys the weight bound on that
+idempotent summand as soon as its variable values do. -/
+theorem orderedProdEval_mul_mem_of_weight_le {Γ : Type*} [AddCommMonoid Γ] [PartialOrder Γ]
+    (F : Γ → Submodule R B) [SetLike.GradedMonoid F] (hF : Monotone F)
+    {w : Fin m → Γ} {x : Fin m → B} {ε : B} (hε : IsIdempotentElem ε)
+    (hεF : ε ∈ F 0) (hc : ∀ i, Commute (x i) ε) (hx : ∀ i, x i * ε ∈ F (w i))
+    {p : MvPolynomial (Fin m) R} {D : Γ}
+    (hp : ∀ d ∈ p.support, Finsupp.weight w d ≤ D) : orderedProdEval x p * ε ∈ F D := by
+  rw [orderedProdEval_mul_eq_of_mul_eq (x' := fun i => x i * ε)
+    (fun i => by simp only [mul_assoc, hε.eq])
+    (fun i => (hc i).mul_left (Commute.refl ε))]
+  simpa only [add_zero] using SetLike.mul_mem_graded
+    (orderedProdEval_mem_of_weight_le F hF hx hp) hεF
 
 /-- Ordered evaluation of a rescaled polynomial is ordered evaluation at the scaled points
 `a i • x i`. Unlike `MvPolynomial.aeval_rescale`, the points need not commute. -/

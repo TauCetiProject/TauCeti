@@ -103,12 +103,8 @@ theorem isCompact_unitarySubgroup_GL_infiniteAdeleRing :
         (isCompact_pi_infinite fun _ ↦ isCompact_closedBall (0 : ℂ) 1)
   apply isCompact_unitarySubgroup_units_iff.mpr
   refine hB.matrix.of_isClosed_subset isClosed_unitary fun M hM i j w ↦ ?_
-  let f : InfiniteAdeleRing E →+* ℂ :=
-    (InfinitePlace.Completion.extensionEmbedding w).comp
-      (Pi.evalRingHom (fun v : InfinitePlace E ↦ v.Completion) w)
-  exact entry_norm_bound_of_unitary
-    (Matrix.map_mem_unitary f (fun x ↦ InfiniteAdeleRing.extensionEmbedding_star_apply x w) hM)
-    i j
+  simpa only [map_apply, infiniteAdeleToComplex_apply] using entry_norm_bound_of_unitary
+    (Matrix.map_mem_unitary (infiniteAdeleToComplex E w) (infiniteAdeleToComplex_star w ·) hM) i j
 
 /-- The infinite compact factor is closed in `G_∞(s)`. -/
 theorem infiniteAdelicUnitaryGroup.isClosed_maxCompact (s : ι → ℤˣ) :

@@ -149,6 +149,42 @@ noncomputable def single {φ : ℝ} {A : C} (hA : P φ A) (hA' : ¬ IsZero A) : 
   not_isZero_factor _ := hA'
   mem_factor _ := hA
 
+/-- The one-factor filtration of a nonzero object has a factor. -/
+instance {φ : ℝ} {A : C} (hA : P φ A) (hA' : ¬ IsZero A) : NeZero (single hA hA').n :=
+  ⟨by simp⟩
+
+/-- The step `E₁` of a Harder–Narasimhan filtration with a factor is isomorphic to the first
+factor `A₀`. -/
+lemma nonempty_iso_obj_one_factor_zero (F : HNFiltration P E) [NeZero F.n] :
+    Nonempty (F.obj (0 : Fin F.n).succ ≅ F.factor 0) := by
+  obtain ⟨g, h, hT⟩ := F.exists_distTriang 0
+  have h₀ : IsZero (F.obj (0 : Fin F.n).castSucc) := by
+    rw [Fin.castSucc_zero]
+    exact F.isZero_obj_zero
+  have : IsIso g := (Triangle.isZero₁_iff_isIso₂ _ hT).1 h₀
+  exact ⟨asIso g⟩
+
+/-- Every Harder–Narasimhan filtration of a nonzero object has a factor. -/
+lemma n_pos (F : HNFiltration P E) (hE : ¬ IsZero E) : 0 < F.n :=
+  Nat.pos_of_ne_zero fun h ↦ hE (F.isZero_of_n_eq_zero h)
+
+/-- Every phase of a Harder–Narasimhan filtration is at most the first phase `φ₀`. -/
+lemma phase_le_phase_zero (F : HNFiltration P E) [NeZero F.n] (j : Fin F.n) :
+    F.phase j ≤ F.phase 0 :=
+  F.phase_strictAnti.antitone (Fin.zero_le j)
+
+/-- The last phase `φₙ₋₁` of a Harder–Narasimhan filtration, at the last index `⊤`, is at most
+every phase. -/
+lemma phase_last_le_phase (F : HNFiltration P E) [NeZero F.n] (j : Fin F.n) :
+    F.phase ⊤ ≤ F.phase j :=
+  F.phase_strictAnti.antitone le_top
+
+/-- The isomorphism `Eₙ ≅ E` of the top step of a Harder–Narasimhan filtration with a factor,
+with `Eₙ` indexed as the step after the last factor index `⊤`. -/
+@[simps!]
+def isoSuccTop (F : HNFiltration P E) [NeZero F.n] : F.obj (⊤ : Fin F.n).succ ≅ E :=
+  eqToIso (congrArg F.obj (by rw [Fin.succ_top, Fin.top_eq_last])) ≪≫ F.isoTop
+
 /-- Transport of a Harder–Narasimhan filtration of `E` to one of `E⟦a⟧` for an integer `a`,
 when `P φ X` implies `P (φ + a) (X⟦a⟧)`: the steps and factors are shifted by `a`, the phases
 are increased by `a`, and the maps are shifted by `a` and multiplied by the sign `(-1) ^ a` of
@@ -266,6 +302,18 @@ lemma snoc_mor_castSucc (i : Fin F.n) :
   simp only [snoc, Fin.lastCases_castSucc]
 
 end snoc
+
+/-- The phases of `F.shift a hP` at its own indices: the phase at `j : Fin (F.shift a hP).n` is
+`φⱼ + a`, with `j` carried to `Fin F.n` along `HNFiltration.shift_n`. -/
+lemma shift_phase_eq_add (F : HNFiltration P E) (a : ℤ)
+    (hP : ∀ (φ : ℝ) (X : C), P φ X → P (φ + a) (X⟦a⟧)) (j : Fin (F.shift a hP).n) :
+    (F.shift a hP).phase j = F.phase (j.cast (F.shift_n a hP)) + a :=
+  (rfl)
+
+/-- A shifted filtration has a factor whenever the original filtration has a factor. -/
+instance (F : HNFiltration P E) [NeZero F.n] (a : ℤ)
+    (hP : ∀ (φ : ℝ) (X : C), P φ X → P (φ + a) (X⟦a⟧)) : NeZero (F.shift a hP).n :=
+  ⟨by simpa using NeZero.ne F.n⟩
 
 end HNFiltration
 

@@ -98,6 +98,19 @@ theorem pathInclusion_map₂ {a b : Paths B} {p q : a ⟶ b} (θ : p ⟶ q) :
     pathCellEquiv p q ((pathInclusion B).map₂ θ).cell = θ :=
   (pathCellEquiv p q).apply_symm_apply θ
 
+/-- Evaluating an inserted path cell along `pathEvaluation` recovers the original 2-cell. -/
+-- The evaluation formula is the simp normal form; use cancellation explicitly.
+theorem pathEvaluation_pathInclusion_map₂ {a b : Paths B} {p q : a ⟶ b} (θ : p ⟶ q) :
+    (pathEvaluation B).map₂ ((pathInclusion B).map₂ θ) = θ :=
+  pathInclusion_map₂ B θ
+
+/-- Reinserting the globular wrapper recovers an evaluated globular cell. -/
+-- The evaluation formula is the simp normal form; use cancellation explicitly.
+theorem pathInclusion_pathEvaluation_map₂
+    {a b : (implicitDoubleCategory B).HorizontalBicategory} {p q : a ⟶ b} (α : p ⟶ q) :
+    (pathInclusion B).map₂ ((pathEvaluation B).map₂ α) = α :=
+  HorizontalGlobular.hom_ext ((pathCellEquiv p.edge q.edge).symm_apply_apply α.cell)
+
 /-- Evaluating after insertion is the identity strict 2-functor on `Paths B`. -/
 @[simp]
 theorem pathInclusion_comp_pathEvaluation :

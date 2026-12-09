@@ -20,6 +20,9 @@ A monoid acting on a group `B` by endomorphisms acts on the left cosets of a sub
 through Mathlib's `MulAction.quotient`; the last section supplies the `MulAction.QuotientAction`
 this needs.
 
+A `G`-equivariant map `f : G ⧸ H → X` out of a coset space is determined by `f [1]`: it sends the
+coset of `g` to `g • f [1]`, so its range is the orbit of `f [1]`.
+
 ## Main results
 
 * `MulAction.selfEquivSigmaOrbits'_symm_apply` (and `AddAction.selfEquivSigmaOrbits'_symm_apply`):
@@ -35,6 +38,8 @@ this needs.
 * `MulAction.quotientAction_of_smul_mem` and `MonoidHom.quotientAction_range`: a monoid acting on
   `B` by endomorphisms acts on the left cosets of every subgroup it preserves, for instance of the
   range of an equivariant homomorphism. The subgroup need not be normal.
+* `TauCeti.apply_mk_eq_smul` and `TauCeti.range_eq_orbit`: a `G`-equivariant map `G ⧸ H → X`
+  sends the coset of `g` to `g • f [1]`, and its range is the orbit of `f [1]`.
 -/
 
 public section
@@ -106,3 +111,26 @@ theorem MonoidHom.quotientAction_range {A : Type*} [Group A] [MulDistribMulActio
   MulAction.quotientAction_of_smul_mem fun m _ ⟨a, ha⟩ ↦ ⟨m • a, by rw [hf, ha]⟩
 
 end QuotientAction
+
+namespace TauCeti
+
+open Set MulAction
+
+variable {G X : Type*} [Group G] [MulAction G X] {H : Subgroup G} {f : G ⧸ H → X}
+
+/-- A `G`-equivariant map `f : G ⧸ H → X` sends the coset of `g` to `g • f [1]`. -/
+theorem apply_mk_eq_smul (hsmul : ∀ (g : G) (q : G ⧸ H), f (g • q) = g • f q) (g : G) :
+    f g = g • f (1 : G) := by
+  rw [← hsmul, MulAction.Quotient.smul_coe, smul_eq_mul, mul_one]
+
+/-- The range of a `G`-equivariant map `f : G ⧸ H → X` is the orbit of `f [1]`, since `f` sends
+the coset of `g` to `g • f [1]` (`TauCeti.apply_mk_eq_smul`). -/
+theorem range_eq_orbit (hsmul : ∀ (g : G) (q : G ⧸ H), f (g • q) = g • f q) :
+    range f = orbit G (f (1 : G)) := by
+  ext y
+  refine ⟨?_, fun ⟨g, hg⟩ ↦ ⟨g, (apply_mk_eq_smul hsmul g).trans hg⟩⟩
+  rintro ⟨q, rfl⟩
+  induction q using QuotientGroup.induction_on with
+  | H g => exact ⟨g, (apply_mk_eq_smul hsmul g).symm⟩
+
+end TauCeti
