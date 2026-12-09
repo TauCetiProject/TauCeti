@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SumIntegralComparisons
-import Mathlib.NumberTheory.TsumDivisorsAntidiagonal
+import TauCeti.Analysis.MeanInequalities
 
 /-!
 # Tails of `p`-series bounded by an integral
@@ -25,11 +25,15 @@ over both signs gives `∑_{|k| > N} |k| ^ (-p) ≤ 2 N ^ (1 - p) / (p - 1)` ove
 
 Both are stated for `1 ≤ p`; at `p = 1` the series diverges and both sides are `0`, by the
 conventions for a sum that does not converge and for division by `0`.
+
+`TauCeti.sq_tsum_compl_Icc_le` combines the two-sided tail bound with weighted Cauchy–Schwarz
+to control the square of a sequence tail by its power-weighted sum of squares in `ℝ≥0∞`.
 -/
 
 public section
 
 open MeasureTheory Set
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -49,7 +53,9 @@ theorem tsum_natCast_add_rpow_neg_le {p : ℝ} (hp : 1 ≤ p) {N : ℕ} (hN : 0 
     (fun t ht ↦ Real.rpow_nonneg (hN'.le.trans ht.le) _)
   rw [integral_Ioi_rpow_of_lt (by linarith) hN'] at h
   refine h.trans_eq ?_
-  rw [show 1 - p = -p + 1 by ring, show p - 1 = -(-p + 1) by ring, div_neg, neg_div]
+  have hexp : 1 - p = -p + 1 := by ring
+  have hden : p - 1 = -(-p + 1) := by ring
+  rw [hexp, hden, div_neg, neg_div]
 
 /-- **The two-sided tail of a `p`-series over the integers.** For `1 ≤ p` and `N ≥ 1`,
 `∑_{|k| > N} |k| ^ (-p) ≤ 2 * N ^ (1 - p) / (p - 1)`. The sum counts both signs of `k`, hence
@@ -99,5 +105,39 @@ theorem tsum_abs_int_rpow_neg_le {p : ℝ} (hp : 1 ≤ p) {N : ℕ} (hN : 0 < N)
   rw [hsub, tsum_int_eq_zero_add_two_mul_tsum_pnat heven hF, h0, zero_add, hpnat, two_nsmul,
     mul_div_assoc, two_mul]
   exact add_le_add (tsum_natCast_add_rpow_neg_le hp.le hN) (tsum_natCast_add_rpow_neg_le hp.le hN)
+
+/-- The square of a sum over the integers outside `[-N, N]` is bounded by the weighted sum of
+squares with the weights `|k| ^ (2 m)`, for `m > 1 / 2` and `N ≥ 1`: the Cauchy–Schwarz
+inequality and the tail bound `∑_{|k| > N} |k| ^ (-2 m) ≤ 2 N ^ (1 - 2 m) / (2 m - 1)`. -/
+theorem sq_tsum_compl_Icc_le (a : ℤ → ℝ≥0∞) {m : ℝ} (hm : 1 / 2 < m) {N : ℕ}
+    (hN : 1 ≤ N) :
+    (∑' k : {k : ℤ // k ∉ Finset.Icc (-(N : ℤ)) N}, a k) ^ 2 ≤
+      ENNReal.ofReal (2 / (2 * m - 1) * (N : ℝ) ^ (1 - 2 * m)) *
+        ∑' k : ℤ, ENNReal.ofReal (|(k : ℝ)| ^ (2 * m)) * a k ^ 2 := by
+  have hpos (k : {k : ℤ // k ∉ Finset.Icc (-(N : ℤ)) N}) : 0 < |((k : ℤ) : ℝ)| ^ (2 * m) := by
+    refine Real.rpow_pos_of_pos (abs_pos.2 (Int.cast_ne_zero.2 fun h0 ↦ k.property ?_)) _
+    rw [h0, Finset.mem_Icc]
+    omega
+  refine (ENNReal.sq_tsum_le_tsum_inv_mul_tsum_mul_sq
+    (ι := {k : ℤ // k ∉ Finset.Icc (-(N : ℤ)) N}) (fun k ↦ a k)
+    (fun k ↦ ENNReal.ofReal (|((k : ℤ) : ℝ)| ^ (2 * m)))
+    (fun k ↦ (ENNReal.ofReal_pos.2 (hpos k)).ne') fun k ↦ ENNReal.ofReal_ne_top).trans ?_
+  gcongr
+  · have hs : Summable fun k : {k : ℤ // k ∉ Finset.Icc (-(N : ℤ)) N} ↦
+        |((k : ℤ) : ℝ)| ^ (-(2 * m)) :=
+      (Real.summable_abs_int_rpow (by linarith)).subtype _
+    calc ∑' k : {k : ℤ // k ∉ Finset.Icc (-(N : ℤ)) N},
+          (ENNReal.ofReal (|((k : ℤ) : ℝ)| ^ (2 * m)))⁻¹
+        = ENNReal.ofReal (∑' k : {k : ℤ // k ∉ Finset.Icc (-(N : ℤ)) N},
+            |((k : ℤ) : ℝ)| ^ (-(2 * m))) := by
+          rw [ENNReal.ofReal_tsum_of_nonneg (fun k ↦ by positivity) hs]
+          exact tsum_congr fun k : {k : ℤ // k ∉ Finset.Icc (-(N : ℤ)) N} ↦ by
+            rw [← ENNReal.ofReal_inv_of_pos (hpos k), Real.rpow_neg (abs_nonneg _)]
+      _ ≤ _ := by
+          refine ENNReal.ofReal_le_ofReal
+            ((tsum_abs_int_rpow_neg_le (by linarith) hN).trans_eq ?_)
+          ring
+  · exact tsum_comp_le_tsum_of_injective Subtype.val_injective
+      fun k : ℤ ↦ ENNReal.ofReal (|(k : ℝ)| ^ (2 * m)) * a k ^ 2
 
 end TauCeti

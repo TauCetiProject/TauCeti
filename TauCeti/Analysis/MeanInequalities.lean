@@ -499,7 +499,8 @@ theorem sq_tsum_le_tsum_inv_mul_tsum_mul_sq {ι : Type*} (a w : ι → ℝ≥0�
     rw [← mul_assoc, ← rpow_add _ _ (hw0 i) (hw i)]
     simp
   have h2 (i : ι) : ((w i) ^ (-(1 / 2 : ℝ))) ^ (2 : ℝ) = (w i)⁻¹ := by
-    rw [← rpow_mul, show -(1 / 2 : ℝ) * 2 = -1 by norm_num, rpow_neg_one]
+    rw [← rpow_mul]
+    norm_num [rpow_neg_one]
   have h3 (i : ι) : ((w i) ^ (1 / 2 : ℝ) * a i) ^ (2 : ℝ) = w i * a i ^ 2 := by
     rw [mul_rpow_of_nonneg _ _ zero_le_two, ← rpow_mul, rpow_two]
     norm_num
