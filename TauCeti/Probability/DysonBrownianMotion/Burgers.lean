@@ -13,6 +13,7 @@ import Mathlib.Analysis.ODE.Gronwall
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Topology.EMetricSpace.Lipschitz
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Inversion
+import TauCeti.MeasureTheory.Measure.ResolventTransform.Pastur
 import TauCeti.Probability.Distributions.Semicircle.ResolventTransform
 
 /-!
@@ -55,6 +56,8 @@ and in `z` gives the equation. So they are the unique flow started at the point 
   transforms are constant along characteristics, `m_t(z - t m_0(z)) = m_0(z)`.
 * `TauCeti.Probability.IsBurgersFlow.resolventTransform_eq_resolventTransform_add_mul`: the
   Pastur equation `m_t(w) = m_0(w + t m_t(w))`.
+* `TauCeti.Probability.IsBurgersFlow.eq_resolventTransform_iff`: `m_t(w)` is the unique solution
+  with nonnegative imaginary part of the Pastur equation `m = m_0(w + t m)`.
 * `TauCeti.Probability.IsBurgersFlow.eq`: uniqueness, a flow of probability measures is
   determined by its initial measure.
 * `TauCeti.Probability.isBurgersFlow_semicircleReal` and
@@ -419,6 +422,18 @@ theorem resolventTransform_eq_resolventTransform_add_mul (hμ : IsBurgersFlow μ
     (fun z hz hzt ↦ ?_) hw
   simp only [Function.comp_apply, Pi.add_apply]
   rw [hμ.resolventTransform_sub_mul_resolventTransform hz hzt, sub_add_cancel]
+
+/-- Along a Burgers flow of probability measures, `m_t(w)` is the unique solution with nonnegative
+imaginary part of the Pastur equation `m = m_0(w + t m)` of the initial measure. -/
+theorem eq_resolventTransform_iff (hμ : IsBurgersFlow μ) (t : ℝ≥0) {w m : ℂ} (hw : 0 < w.im) :
+    0 ≤ m.im ∧ resolventTransform (μ 0) (w + (t : ℝ) * m) = m ↔
+      m = resolventTransform (μ t) w := by
+  have h := hμ.resolventTransform_eq_resolventTransform_add_mul t hw
+  have hpos := im_resolventTransform_pos (IsProbabilityMeasure.ne_zero (μ t)) hw
+  refine ⟨fun ⟨hm, heq⟩ ↦ eq_of_resolventTransform_add_mul_eq hw t.coe_nonneg hm hpos.le heq
+    h.symm, ?_⟩
+  rintro rfl
+  exact ⟨hpos.le, h.symm⟩
 
 /-- **Uniqueness.** Two Burgers flows of probability measures with the same initial measure
 coincide. -/
