@@ -871,6 +871,7 @@ variable {S T M M' : Type*} [Ring S] [Ring T]
 
 /-- A semilinear equivalence `f` intertwines `d` with `e` exactly when its inverse intertwines `e`
 with `d`. -/
+@[simp]
 theorem symm_comp_eq_comp_symm_iff (f : M ≃ₛₗ[σ] M') :
     f.symm.toLinearMap ∘ₛₗ e = d ∘ₛₗ f.symm.toLinearMap ↔
       f.toLinearMap ∘ₛₗ d = e ∘ₛₗ f.toLinearMap := by
