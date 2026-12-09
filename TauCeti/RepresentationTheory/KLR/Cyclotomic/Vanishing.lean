@@ -6,20 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content
-public import TauCeti.Algebra.NilHecke.Vanishing
+public import TauCeti.RepresentationTheory.KLR.SingleColour
 import TauCeti.RepresentationTheory.KLR.Cyclotomic.Integral
-import TauCeti.RepresentationTheory.KLR.BraidPolynomial
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.NoncommRing
 
 /-!
 # Vanishing of cyclotomic quiver Hecke algebras along a colour
 
 Let `R^Λₙ` be the cyclotomic quotient of the quiver Hecke algebra on `n` strands. For every
 content `β` and every colour `c`, the fixed-content quotient `R^Λ(β + mα_c)` is zero once `m` is
-large enough (`CyclotomicQuiverHeckeAlgebra.exists_forall_subsingleton_corner`). This is the
-statement that the functors adding a strand of colour `c` act locally nilpotently on the
-cyclotomic quotients. It holds over every commutative ring and for all parameters.
+large enough (`CyclotomicQuiverHeckeAlgebra.exists_forall_subsingleton_corner`). This is an input
+for local nilpotency of the functors adding a strand of colour `c`. The vanishing holds over
+every commutative ring and for all parameters.
 
 The argument has two inputs.
 
@@ -71,124 +68,6 @@ namespace TauCeti.KLR
 
 open Polynomial
 
-namespace QuiverHeckeAlgebra
-
-variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
-  {A : SymmetrizableDatum I} {P : Parameters A k} {n : ℕ} {B : Type*} [Ring B] [Algebra k B]
-
-/-- The nilHecke relations on a block of equal colours. Let `i` have equal colours at the strands
-`p + r` and `p + r + 1` for every `r < m - 1`. An algebra map `Θ` on a subalgebra containing the
-dots and the crossings of the block, which only depends on its arguments times `e(i)` on the
-right, sends the dots of the block and the negated crossings to elements satisfying the nilHecke
-relations on `m` strands. -/
-private theorem relations_block {C : Type*} [Ring C] [Algebra k C] {i : Fin n → I} {p : Fin n}
-    {m : ℕ} (hpm : (p : ℕ) + m ≤ n) (hcr : ∀ r : Fin (m - 1), (p : ℕ) + r < n - 1)
-    (hcol : ∀ r : Fin (m - 1), i ⟨p + r, by have := hcr r; omega⟩ =
-      i ⟨p + r + 1, by have := hcr r; omega⟩)
-    {S : Subalgebra k (QuiverHeckeAlgebra P n)} (hyS : ∀ t, y t ∈ S)
-    (hψS : ∀ r : Fin (m - 1), psi ⟨p + r, hcr r⟩ ∈ S) (Θ : S →ₐ[k] C)
-    (hΘ : ∀ {a b : S}, a.val * e i = b.val * e i → Θ a = Θ b) :
-    NilHeckeAlgebra.Relations (fun t : Fin m => Θ ⟨y ⟨p + t, by omega⟩, hyS _⟩)
-      (fun r => Θ (-⟨psi ⟨p + r, hcr r⟩, hψS r⟩)) := by
-  have hcomm {a b : S} (h : Commute a.val b.val) : Commute (Θ a) (Θ b) :=
-    (show Commute a b from Subtype.ext h.eq).map Θ
-  refine
-    { dots := fun a b => hcomm (commute_y _ _)
-      square := fun r => ?_
-      distant := fun {r s} h =>
-        hcomm (by simpa using (commute_psi (.inl (by simp; omega))).neg_left.neg_right)
-      braid := fun {r s} h => ?_
-      commute_d_x := fun r t h₀ h₁ =>
-        hcomm (by simpa using (commute_psi_y _ _ (by simp; omega) (by simp; omega)).neg_left)
-      x_mul_d := fun r => ?_
-      d_mul_x := fun r => ?_ }
-  · rw [← map_mul, ← map_zero Θ]
-    refine hΘ ?_
-    simp only [neg_mul_neg, Subalgebra.coe_mul, ZeroMemClass.coe_zero, zero_mul]
-    exact psi_mul_self_mul_e_of_eq _ (hcol r)
-  · -- The braid defect vanishes on equal colours.
-    rw [← map_mul, ← map_mul, ← map_mul, ← map_mul]
-    refine hΘ ?_
-    simp only [Subalgebra.coe_mul, NegMemClass.coe_neg, neg_mul, mul_neg, neg_neg, neg_inj]
-    have hb := psi_braid (P := P) (r := ⟨p + r, hcr r⟩) (s := ⟨p + s, hcr s⟩)
-      (by dsimp only; omega) i
-    have hrs : i ⟨p + r, by have := hcr r; omega⟩ = i ⟨p + s, by have := hcr s; omega⟩ :=
-      (hcol r).trans (congrArg i (Fin.ext (by dsimp only; omega)))
-    simp only [hrs, P.braidPolynomial_self, map_zero, zero_mul, ite_self, sub_mul,
-      sub_eq_zero] at hb
-    exact hb.symm
-  · rw [← map_mul, ← map_mul, ← map_one Θ, ← map_add]
-    refine hΘ ?_
-    simp only [Subalgebra.coe_mul, Subalgebra.coe_add, Subalgebra.coe_one, NegMemClass.coe_neg]
-    have hq := psi_mul_y (P := P) ⟨p + r, hcr r⟩ i
-    simp only [hcol r, ↓reduceIte] at hq
-    linear_combination (norm := noncomm_ring) hq
-  · rw [← map_mul, ← map_mul, ← map_one Θ, ← map_add]
-    refine hΘ ?_
-    simp only [Subalgebra.coe_mul, Subalgebra.coe_add, Subalgebra.coe_one, NegMemClass.coe_neg]
-    have hq := y_mul_psi (P := P) ⟨p + r, hcr r⟩ i
-    simp only [hcol r, ↓reduceIte] at hq
-    linear_combination (norm := noncomm_ring) hq
-
-/-- **A block of equal colours collapses under a short monic dot relation.** Let `i` have colour
-`c` on the `m` strands `p, …, p + m - 1`, and suppose that in a representation `f` the first dot
-of that block satisfies `g(y_p) e(i) = 0` for a monic `g` of degree less than `m`. Then
-`f(e(i)) = 0`. The block's dots and negated crossings, compressed to the corner of `f(e(i))`,
-give a representation of the nilHecke algebra on `m` strands, which must be zero. -/
-theorem map_e_eq_zero_of_aeval_map_y_mul_map_e_eq_zero (f : QuiverHeckeAlgebra P n →ₐ[k] B)
-    {i : Fin n → I} {c : I} {p : Fin n} {m : ℕ} (hpm : (p : ℕ) + m ≤ n)
-    (hi : ∀ t : Fin n, p ≤ t → (t : ℕ) < p + m → i t = c) {g : k[X]} (hg : g.Monic)
-    (hdeg : g.natDegree < m) (h : aeval (f (y p)) g * f (e i) = 0) : f (e i) = 0 := by
-  set E := f (e i)
-  -- Work with the elements whose image commutes with `E`; there `E` is a central idempotent.
-  set C := Subalgebra.centralizer k ({E} : Set B)
-  set S := C.comap f
-  have hS {a : QuiverHeckeAlgebra P n} (ha : Commute a (e i)) : a ∈ S :=
-    (Subalgebra.mem_comap _ _ _).mpr <| Subalgebra.mem_centralizer_iff k |>.mpr fun _ hg => by
-      rw [Set.mem_singleton_iff.mp hg]
-      exact (ha.map f).eq.symm
-  have hEC : E ∈ C := Subalgebra.mem_centralizer_iff k |>.mpr fun _ h => by rw [h]
-  have hidem : IsIdempotentElem (⟨E, hEC⟩ : C) :=
-    Subtype.ext ((isIdempotentElem_e P n i).map f).eq
-  have hcen : IsMulCentral (⟨E, hEC⟩ : C) := Set.mem_center_iff.mp <|
-    Semigroup.mem_center_iff.mpr fun z =>
-      Subtype.ext (Subalgebra.mem_centralizer_iff k |>.mp z.property E rfl).symm
-  -- `Θ z` is the compression `E f(z)` of `f(z)` to the corner of `E`.
-  let Θ : S →ₐ[k] hidem.Corner :=
-    (hidem.compressAlgHom k hcen).comp ((f.comp S.val).codRestrict C fun z => z.property)
-  have hΘ {a b : S} (hab : f a.val * E = f b.val * E) : Θ a = Θ b := by
-    refine Subtype.ext (Subtype.ext ?_)
-    simp only [Θ, AlgHom.comp_apply, IsIdempotentElem.val_compressAlgHom]
-    -- The value of the codomain restriction is `f a` (`AlgHom.coe_codRestrict` holds by `rfl`),
-    -- but `rw` does not see it through the subalgebra coercions.
-    change E * f a.val = E * f b.val
-    rw [Subalgebra.mem_centralizer_iff k |>.mp ((Subalgebra.mem_comap _ _ _).mp a.property) E rfl,
-      Subalgebra.mem_centralizer_iff k |>.mp ((Subalgebra.mem_comap _ _ _).mp b.property) E rfl,
-      hab]
-  -- The crossings of the block fix `i`, so they commute with `e(i)`.
-  have hcr (r : Fin (m - 1)) : (p : ℕ) + r < n - 1 :=
-    (Nat.add_lt_add_left r.isLt p).trans_le <| by
-      rw [← Nat.add_sub_assoc (Nat.zero_lt_of_lt hdeg)]
-      exact Nat.sub_le_sub_right hpm 1
-  have hcol (r : Fin (m - 1)) : i ⟨p + r, by have := hcr r; omega⟩ =
-      i ⟨p + r + 1, by have := hcr r; omega⟩ := by
-    have hr := r.isLt
-    rw [hi _ (Fin.le_def.mpr (by dsimp only; omega)) (by dsimp only; omega),
-      hi _ (Fin.le_def.mpr (by dsimp only; omega)) (by dsimp only; omega)]
-  have hrel := relations_block hpm hcr hcol (fun t => hS (commute_y_e t i))
-    (fun r => hS (commute_psi_e_of_eq _ (hcol r))) Θ
-    fun hab => hΘ (by rw [← map_mul, ← map_mul, hab])
-  -- The nilHecke algebra on `m` strands maps to the corner, so the corner is zero.
-  have : Subsingleton hidem.Corner := by
-    refine NilHeckeAlgebra.subsingleton_of_aeval_x_eq_zero (NilHeckeAlgebra.lift _ _ hrel) hg
-      hdeg (i := ⟨0, by omega⟩) ?_
-    rw [NilHeckeAlgebra.lift_x, aeval_algHom_apply, ← map_zero Θ]
-    refine hΘ ?_
-    rw [ZeroMemClass.coe_zero, map_zero, zero_mul, aeval_subalgebra_coe, ← aeval_algHom_apply]
-    exact h
-  simpa using congrArg (fun z : hidem.Corner => z.val.val) (Subsingleton.elim 1 0)
-
-end QuiverHeckeAlgebra
 
 namespace CyclotomicQuiverHeckeAlgebra
 
@@ -270,8 +149,8 @@ private theorem exists_forall_mkAlgHom_e_eq_zero_of_ofFn_eq (c : I) (K : ℕ) :
         · -- The segment ends in a long block of colour `c` starting at a bounded position.
           have hcount : (l ++ [a]).count c = l.count c := by simp [List.count_append, ha]
           have hlen : l.length = l.countP (· ≠ c) + l.count c := by
-            rw [List.count_eq_countP, List.length_eq_countP_add_countP (· ≠ c)]
-            simp [beq_eq_decide]
+            simpa [List.count_eq_countP, beq_eq_decide] using
+              (List.length_eq_countP_add_countP (· ≠ c) (l := l))
           refine mkAlgHom_e_eq_zero_of_ofFn_eq hi (hg _) ((hD ?_).trans_lt ?_) (hgy _ n)
           · simp only [List.length_append, List.length_singleton]
             omega
@@ -292,8 +171,8 @@ theorem exists_forall_mkAlgHom_e_eq_zero (β : I →₀ ℕ) (c : I) :
     rw [List.count_ofFn, ← content_apply, hi]
     simp
   · have hlen : (List.ofFn i).length = (List.ofFn i).countP (· ≠ c) + (List.ofFn i).count c := by
-      rw [List.count_eq_countP, List.length_eq_countP_add_countP (· ≠ c)]
-      simp [beq_eq_decide]
+      simpa [List.count_eq_countP, beq_eq_decide] using
+        (List.length_eq_countP_add_countP (· ≠ c) (l := List.ofFn i))
     have hn : n = β.degree + m := by
       rw [← degree_content i, hi, map_add, Finsupp.degree_single]
     simp only [List.length_ofFn] at hlen
@@ -303,8 +182,8 @@ theorem exists_forall_mkAlgHom_e_eq_zero (β : I →₀ ℕ) (c : I) :
 variable (P Λ) in
 /-- **The fixed-content cyclotomic quotient `R^Λ(β + mα_c)` is zero for `m ≫ 0`.** For every
 content `β` and colour `c` there is `N` such that for `m ≥ N` the corner of `R^Λₙ` at the
-content idempotent `e(β + mα_c)` is zero, on any number of strands. Equivalently, adding strands
-of one colour acts locally nilpotently on the cyclotomic quotients. -/
+content idempotent `e(β + mα_c)` is zero, on any number of strands. This is an input for local
+nilpotency of the functor adding a strand of colour `c`. -/
 theorem exists_forall_subsingleton_corner (β : I →₀ ℕ) (c : I) :
     ∃ N, ∀ m, N ≤ m → ∀ n : ℕ, Subsingleton
       (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ)

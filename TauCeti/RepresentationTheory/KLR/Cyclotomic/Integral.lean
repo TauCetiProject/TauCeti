@@ -140,7 +140,7 @@ private theorem exists_monic_forall_aeval_eq_zero {p : k[X]} (hp : p.Monic) :
     fin_cases j <;> rfl
   have hmem {G : MvPolynomial (Fin 2) k} (hG : G ∈ J) : π G = 0 := by
     rwa [Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem]
-  -- In the universal algebra the image of `V` is integral.
+  -- In the universal algebra the image of `U` is integral, being a root of `p`.
   have hx : IsIntegral k (π (.X 0)) := ⟨p, hp, by
     rw [← aeval_def, aeval_algHom_apply]
     exact hmem (Ideal.subset_span (by simp))⟩
@@ -202,15 +202,15 @@ theorem exists_monic_forall_aeval_map_y_succ_eq_zero (P : Parameters A k) {p : k
     simp [Set.pairwise_insert, Set.pairwise_singleton, huv, huv.symm])
   let x : D := ⟨u, Algebra.subset_adjoin (by simp)⟩
   let w : D := ⟨v, Algebra.subset_adjoin (by simp)⟩
+  have hxu : D.val x = u := rfl
+  have hwv : D.val w = v := rfl
   have hval (G : MvPolynomial (Fin 2) k) :
       D.val (MvPolynomial.aeval ![x, w] G) = f (orderedProdEval ![y ⟨r, by omega⟩,
         y ⟨r + 1, by omega⟩] G) := by
     rw [← orderedProdEval_eq_aeval, AlgHom.map_orderedProdEval_vec2,
-      AlgHom.map_orderedProdEval_vec2]
-    rfl
+      AlgHom.map_orderedProdEval_vec2, hxu, hwv]
   have hpw : D.val (aeval w p) = f (aeval (y ⟨r + 1, by omega⟩) p) := by
-    rw [← aeval_algHom_apply, ← aeval_algHom_apply]
-    rfl
+    rw [← aeval_algHom_apply, ← aeval_algHom_apply, hwv]
   have hx : aeval x p = 0 := Subtype.val_injective <| by
     rw [ZeroMemClass.coe_zero, ← Subalgebra.coe_val, ← aeval_algHom_apply]
     exact hpu
