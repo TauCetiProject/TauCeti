@@ -56,8 +56,9 @@ identity, and if `∫_S R_K(u) ≥ -C`:
 (`TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_of_eq_smul_endAngularForm`)
 expresses the energy through the symplectic area `∫_S u^* ω`, the Hamiltonian terms
 `∫₀¹ H_q(t, γ_q(t)) dt` at the asymptotic loops, which are the limits of the Hamiltonian terms
-along the circles of the ends by dominated convergence, and the curvature. The glued cap class has
-the areas of `κ₀` and `κ₁` plus the symplectic area of `u`
+along the circles of the ends by dominated convergence
+(`TauCeti.Floer.tendsto_intervalIntegral_endChart_puncture_rec`), and the curvature. The glued
+cap class has the areas of `κ₀` and `κ₁` plus the symplectic area of `u`
 (`TauCeti.Floer.SphericalCapClass.area_pantsGlue_pairOfPantsHom_eq_add_setIntegral`, the limit
 over the truncations of `S` of
 `TauCeti.Floer.SphericalCapClass.tendsto_setIntegral_truncation_area_pantsGlue_pairOfPantsHom`,
@@ -158,25 +159,13 @@ theorem area_pantsGlue_pairOfPantsHom_eq_add_setIntegral
 
 end TauCeti.Floer.SphericalCapClass
 
-namespace TauCeti.SmoothTwoForm.IsNondegenerate
+namespace TauCeti.Floer
 
-open Floer
-
-variable {E G V V₀ V₁ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
-  {I : ModelWithCorners ℝ E G} [FiniteDimensional ℝ E] [I.Boundaryless]
-  {M : Type} [TopologicalSpace M] [ChartedSpace G M]
-  [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [CompactSpace M] [T2Space M]
-  [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-  [NormedAddCommGroup V₀] [NormedSpace ℝ V₀] [FiniteDimensional ℝ V₀]
-  [NormedAddCommGroup V₁] [NormedSpace ℝ V₁] [FiniteDimensional ℝ V₁]
-  {ω : SmoothTwoForm I M} {K : ℂ → M → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → M → ℝ} {T₀ : ℝ}
-  {u : ℝ × ℝ → M}
-
-omit [T2Space M] in
 /-- The Hamiltonian terms along the circles of the three ends of `u` converge to the Hamiltonian
 terms at the asymptotic loops `γ₀`, `γ₁` and `γ`, for continuous Hamiltonians on a compact
-manifold (`TauCeti.Floer.tendsto_intervalIntegral_endChart_of_isCompact` on each end). -/
-private theorem tendsto_intervalIntegral_endChart_puncture_rec
+space (`TauCeti.Floer.tendsto_intervalIntegral_endChart_of_isCompact` on each end). -/
+theorem tendsto_intervalIntegral_endChart_puncture_rec {M : Type*} [TopologicalSpace M]
+    [CompactSpace M] {u : ℝ × ℝ → M} {H : Puncture → ℝ → M → ℝ}
     (hu : ContinuousOn u thricePuncturedSphereReal) (hHc : ∀ q, Continuous (uncurry (H q)))
     {y₀ y₁ y : M} {γ₀ : Path y₀ y₀} {γ₁ : Path y₁ y₁} {γ : Path y y}
     (hγ₀ : ∀ t : unitInterval, Tendsto (u ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
@@ -206,6 +195,22 @@ private theorem tendsto_intervalIntegral_endChart_puncture_rec
   · refine hext _ fun t ↦ ?_
     simpa only [Puncture.endSign_inf, neg_one_mul, Function.comp_def] using
       (hγ t).comp (tendsto_neg_atTop_atBot.prodMk tendsto_const_nhds)
+
+end TauCeti.Floer
+
+namespace TauCeti.SmoothTwoForm.IsNondegenerate
+
+open Floer
+
+variable {E G V V₀ V₁ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
+  {I : ModelWithCorners ℝ E G} [FiniteDimensional ℝ E] [I.Boundaryless]
+  {M : Type} [TopologicalSpace M] [ChartedSpace G M]
+  [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [CompactSpace M] [T2Space M]
+  [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  [NormedAddCommGroup V₀] [NormedSpace ℝ V₀] [FiniteDimensional ℝ V₀]
+  [NormedAddCommGroup V₁] [NormedSpace ℝ V₁] [FiniteDimensional ℝ V₁]
+  {ω : SmoothTwoForm I M} {K : ℂ → M → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → M → ℝ} {T₀ : ℝ}
+  {u : ℝ × ℝ → M}
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
 /-- If the symplectic area density of `u` is integrable over `S`, then its `eval₂` form on the

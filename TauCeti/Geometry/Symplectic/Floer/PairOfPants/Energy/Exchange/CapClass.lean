@@ -124,37 +124,18 @@ private theorem integrableOn_floerEnergyDensity_exchangePerturbation_of_tendsto
       (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I) u)
       thricePuncturedSphereReal := by
   have hc : |c| ≤ 1 := (abs_of_nonneg hc₀).trans_le hc₁
-  have hv := continuousOn_comp_exchangeMap hc hu.continuousOn
   -- The Hamiltonian terms along the circles of the ends of `u ∘ Φ_c` converge, and they are
   -- eventually those of `u` along the circles of the input ends and of the recentred output end.
-  have hlim {q : Puncture} (hq : q ≠ inf) {x : M} {δ : Path x x}
-      (hδ : ∀ t : unitInterval, Tendsto (u ∘ endChart q) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (δ t))) :
-      Tendsto (fun R : ℝ ↦ ∫ t in (0 : ℝ)..1, H q t (u (Complex.equivRealProdCLM
-        (q.cylindricalEndLift (↑R + ↑t * Complex.I))))) atTop
-        (𝓝 (∫ t in (0 : ℝ)..1, H q t (δ.extend t))) := by
-    refine (tendsto_intervalIntegral_endChart_of_isCompact (H := H) (hHs q).continuous
-      isCompact_univ hv (fun _ _ ↦ mem_univ _) fun t ht ↦ ?_).congr'
-      ((eventually_exchangeMap_endChart c hq).mono fun R hR ↦ by simp only [comp_apply, hR])
-    rw [Path.extend_apply δ ht]
-    simpa only [endSign_eq_one hq, one_mul, Function.comp_def, id] using
-      (tendsto_comp_exchangeMap_comp_endChart hq (hδ ⟨t, ht⟩)).comp
-        (tendsto_id.prodMk tendsto_const_nhds)
+  have hh := tendsto_intervalIntegral_endChart_puncture_rec
+    (continuousOn_comp_exchangeMap hc hu.continuousOn) (fun q ↦ (hHs q).continuous)
+    (fun t ↦ tendsto_comp_exchangeMap_comp_endChart (by decide) (hγ₀ t))
+    (fun t ↦ tendsto_comp_exchangeMap_comp_endChart (by decide) (hγ₁ t))
+    (fun t ↦ tendsto_comp_exchangeMap_comp_endChart_inf (hγ t))
   refine hω.integrableOn_floerEnergyDensity_exchangePerturbation hH hHs hc₀ hc₁ hu hJ hfloer ?_
-    (h := Puncture.rec (∫ t in (0 : ℝ)..1, H .zero t (γ₀.extend t))
-      (∫ t in (0 : ℝ)..1, H .one t (γ₁.extend t)) (∫ t in (0 : ℝ)..1, H .inf t (γ.extend t)))
-    (fun q hq ↦ ?_) ?_
+    (fun q hq ↦ (hh q).congr' ?_) ((hh inf).congr' ?_)
   · simpa only [eval₂_mfderiv_stdComplexLine ω] using hA
-  · cases q
-    · exact hlim (by decide) hγ₀
-    · exact hlim (by decide) hγ₁
-    · exact absurd rfl hq
-  · refine (tendsto_intervalIntegral_endChart_of_isCompact (H := H) (q := inf) (hHs inf).continuous
-      isCompact_univ hv (fun _ _ ↦ mem_univ _) fun t ht ↦ ?_).congr'
-      ((eventually_exchangeMap_endChart_inf c).mono fun R hR ↦ by simp only [comp_apply, hR])
-    rw [Path.extend_apply γ ht]
-    simpa only [endSign_inf, neg_one_mul, Function.comp_def] using
-      (tendsto_comp_exchangeMap_comp_endChart_inf (hγ ⟨t, ht⟩)).comp
-        (tendsto_neg_atTop_atBot.prodMk tendsto_const_nhds)
+  · exact (eventually_exchangeMap_endChart c hq).mono fun R hR ↦ by simp only [comp_apply, hR]
+  · exact (eventually_exchangeMap_endChart_inf c).mono fun R hR ↦ by simp only [comp_apply, hR]
 
 variable {hσ : IsSmoothForm I 1 ω.val} {hdσ : mextDeriv ω.val = 0}
   {a : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
