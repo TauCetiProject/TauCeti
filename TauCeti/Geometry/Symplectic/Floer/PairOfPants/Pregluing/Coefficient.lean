@@ -748,7 +748,7 @@ private theorem tendstoUniformlyOn_floerConformalJetCoeff_comp_transferCoeff
 /-- The rotated coefficient field `(a' + b' J_t(v)) ∘ D_v` of the end chart along a map `v`, along
 which the coefficient field `D_v` on jets of the cylinder data `(J_t, 0, H_{(s, t)})` is bounded by
 `B_v`, is bounded by `(1 + B_v) B_v`. -/
-private theorem norm_endModelRotation_comp_floerJetCoeff_le (ω : SymplecticForm V)
+theorem norm_endModelRotation_comp_floerJetCoeff_le (ω : SymplecticForm V)
     {q : Puncture} {Hv : ℝ × ℝ → V → ℝ} {Jq : ℝ → V → AlmostComplexStructure V}
     {v : ℝ × ℝ → V}
     {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
