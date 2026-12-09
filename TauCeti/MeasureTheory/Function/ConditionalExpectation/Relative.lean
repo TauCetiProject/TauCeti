@@ -134,7 +134,8 @@ and their relative conditional expectations are integrable, the twice-conditione
 is integrable and all three pairings have the same integral
 (`TauCeti.IsRelativeCondExp.setIntegral_bilin_eq`). For nested σ-algebras `m₁ ≤ m` and `f`
 σ-integrable with respect to `m₁`, conditioning on `m` and then on `m₁` is conditioning on `m₁`
-(`TauCeti.IsRelativeCondExp.isRelativeCondExp_of_le`).
+(`TauCeti.IsRelativeCondExp.isRelativeCondExp_of_le`). Conditioning on `m` and then on `m₁` is
+conditioning on `m₁` for every `f` (`TauCeti.IsRelativeCondExp.trans`).
 
 ## Main definitions
 
@@ -173,7 +174,8 @@ is integrable and all three pairings have the same integral
   factor out of a bilinear map.
 * `TauCeti.IsRelativeCondExp.setIntegral_bilin_eq`: the two mixed pairings and the twice-conditioned
   pairing have equal integrals.
-* `TauCeti.IsRelativeCondExp.isRelativeCondExp_of_le`: the tower property.
+* `TauCeti.IsRelativeCondExp.isRelativeCondExp_of_le`, `TauCeti.IsRelativeCondExp.trans`: the tower
+  property.
 
 ## References
 
@@ -222,6 +224,12 @@ theorem SigmaIntegrable.congr (hf : SigmaIntegrable m f μ) (hfg : f =ᵐ[μ] g)
 
 theorem sigmaIntegrable_congr (hfg : f =ᵐ[μ] g) : SigmaIntegrable m f μ ↔ SigmaIntegrable m g μ :=
   ⟨fun hf ↦ hf.congr hfg, fun hg ↦ hg.congr hfg.symm⟩
+
+/-- Enlarging the σ-algebra preserves σ-integrability. -/
+theorem SigmaIntegrable.mono {m' : MeasurableSpace α} (hf : SigmaIntegrable m f μ)
+    (hmm' : m ≤ m') : SigmaIntegrable m' f μ := by
+  obtain ⟨A, hA, hAU, hfA⟩ := hf
+  exact ⟨A, fun n ↦ hmm' _ (hA n), hAU, hfA⟩
 
 /-- A function that is integrable on each set of a sequence of `m`-measurable sets whose union has
 null complement is σ-integrable with respect to `m`. -/
@@ -1324,6 +1332,18 @@ theorem sigmaIntegrable_of_le (h : IsRelativeCondExp hm μ f g) (hm₁ : m₁ �
     (hf : SigmaIntegrable m₁ f μ) : SigmaIntegrable m₁ g μ := by
   obtain ⟨A, hA, hAU, hfA⟩ := hf
   exact ⟨A, hA, hAU, fun n ↦ h.integrableOn (hm₁ _ (hA n)) (hfA n)⟩
+
+/-- **Tower property, composed form.** For `m₁ ≤ m`, if `g` is a relative conditional expectation
+of `f` with respect to `m` and `k` is one of `g` with respect to `m₁`, then `k` is a relative
+conditional expectation of `f` with respect to `m₁`. No σ-integrability of `f` and no σ-finiteness
+of either trimmed measure is needed. -/
+theorem trans {hm₁₀ : m₁ ≤ m0} {k : α → E}
+    (h : IsRelativeCondExp hm μ f g) (hk : IsRelativeCondExp hm₁₀ μ g k) (hm₁ : m₁ ≤ m) :
+    IsRelativeCondExp hm₁₀ μ f k := by
+  refine ⟨hk.exists_finStronglyMeasurable_trim_ae_eq, fun s hs hfs hks ↦ ?_⟩
+  have hs' := hm₁ s hs
+  exact (hk.setIntegral_eq hs (h.integrableOn hs' hfs) hks).trans
+    (h.setIntegral_eq_of_integrableOn hs' hfs)
 
 /-- **Tower property.** Let `m₁ ≤ m` and let `f` be σ-integrable with respect to `m₁`. If `g` is a
 relative conditional expectation of `f` with respect to `m` and `k` is one with respect to `m₁`,
