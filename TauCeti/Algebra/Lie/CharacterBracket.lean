@@ -50,13 +50,9 @@ theorem bracketCharacter_zsmul {R Γ : Type*} [CommRing R] [AddCommGroup Γ]
     (ρ : Γ →+ Λ) (n n' : Γ) (m m' : Λ →+ R) (a b : ℤ) :
     bracketCharacter ρ (a • n) (b • n') m m' =
       ((b : R) * m (ρ n')) • m' - ((a : R) * m' (ρ n)) • m := by
-  have hm : m (ρ (b • n')) = (b : R) * m (ρ n') := by
-    simpa only [AddMonoidHom.comp_apply, ← Int.cast_smul_eq_zsmul R, smul_eq_mul] using
-      (m.comp ρ).map_zsmul b n'
-  have hm' : m' (ρ (a • n)) = (a : R) * m' (ρ n) := by
-    simpa only [AddMonoidHom.comp_apply, ← Int.cast_smul_eq_zsmul R, smul_eq_mul] using
-      (m'.comp ρ).map_zsmul a n
-  simp only [bracketCharacter_def, hm, hm']
+  have scale (χ : Λ →+ R) (k : ℤ) (d : Γ) : χ (ρ (k • d)) = (k : R) * χ (ρ d) := by
+    simpa [zsmul_eq_mul] using (χ.comp ρ).map_zsmul k d
+  simp [bracketCharacter_def, scale]
 
 /-- The bracket character annihilates the common kernel of the two input characters. -/
 theorem inf_ker_le_ker_bracketCharacter {R Λ : Type*} [CommRing R] [AddCommGroup Λ]

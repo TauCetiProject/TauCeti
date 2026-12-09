@@ -411,7 +411,8 @@ variable {Λ : Type*} [AddCommMonoid Λ] in
 /-- A character is tangent precisely when it vanishes on the specified vector. -/
 @[simp]
 theorem mem_tangentCharacters {R : Type*} [CommSemiring R] {v : Λ} {m : Λ →+ R} :
-    m ∈ tangentCharacters R v ↔ m v = 0 := (Iff.rfl)
+    m ∈ tangentCharacters R v ↔ m v = 0 := by
+  simp [tangentCharacters, LinearMap.mem_ker, AddMonoidHom.coe_toNatLinearMap]
 
 open TauCeti.Module.Dual (baseChangeAddMonoidHomEquiv)
 
@@ -424,20 +425,14 @@ theorem comap_tangentCharacters [Module.Flat ℤ R] (v : Λ) :
     (tangentCharacters R v).comap (baseChangeAddMonoidHomEquiv R).toLinearMap =
       (LinearMap.ker (Module.Dual.eval ℤ Λ v)).baseChange R := by
   let eval := Module.Dual.eval ℤ Λ v
-  have he : (LinearMap.applyₗ' R (R := ℕ) v).comp
-        ((addMonoidHomLequivNat R).toLinearMap.comp (baseChangeAddMonoidHomEquiv R).toLinearMap) =
-      (TensorProduct.AlgebraTensorModule.rid ℤ R R).toLinearMap.comp
-        (LinearMap.baseChange R eval) := by
-    apply TensorProduct.AlgebraTensorModule.ext
-    intro r m
-    simp [eval, ← Int.cast_smul_eq_zsmul R, mul_comm]
+  have hx (x : R ⊗[ℤ] Module.Dual ℤ Λ) : baseChangeAddMonoidHomEquiv R x v =
+      TensorProduct.AlgebraTensorModule.rid ℤ R R (LinearMap.baseChange R eval x) := by
+    induction x using TensorProduct.inductionOn with
+    | tmul r m => simp [eval, ← Int.cast_smul_eq_zsmul R, mul_comm]
+    | add x y hx hy => simp [hx, hy]
   rw [← LinearMap.ker_baseChange R]
   ext x
   rw [Submodule.mem_comap, mem_tangentCharacters, LinearMap.mem_ker]
-  have hx : baseChangeAddMonoidHomEquiv R x v =
-      TensorProduct.AlgebraTensorModule.rid ℤ R R (LinearMap.baseChange R eval x) := by
-    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.applyₗ'_apply_apply,
-      addMonoidHomLequivNat_apply, AddMonoidHom.coe_toNatLinearMap] using LinearMap.congr_fun he x
   rw [LinearEquiv.coe_toLinearMap, hx]
   exact map_eq_zero_iff _ (TensorProduct.AlgebraTensorModule.rid ℤ R R).injective
 

@@ -54,10 +54,10 @@ theorem lie_monomialDerivation {S : Type*} [CommRing S] (n n' : M) (m m' : M →
   intro p
   apply LinearMap.ext
   intro r
+  -- Evaluate the commutator on a single monomial before simplifying its two terms.
   simp only [LinearMap.comp_apply, lsingle_apply, Derivation.coeFn_coe,
-    Derivation.commutator_apply, monomialDerivation_single, map_add, bracketCharacter_apply,
-    AddMonoidHom.id_apply, add_assoc, add_left_comm n' n p, ← single_sub]
-  congr 1
+    Derivation.commutator_apply]
+  simp [add_assoc, add_left_comm n' n p, ← single_sub]
   ring
 
 end TauCeti
