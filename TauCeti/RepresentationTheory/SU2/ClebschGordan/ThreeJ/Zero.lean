@@ -69,9 +69,6 @@ private theorem clebschGordanTerm_zero_mul (a b c : ℕ) {z : ℕ} (hz : z ≤ 2
   have hL : (2 * (b + c) + 2 * (a + c) - 2 * (a + b)) / 2 = 2 * c := by omega
   have h₁ : 2 * (b + c) - (b + c) = b + c := by omega
   have h₂ : 2 * (a + c) - (a + c) = a + c := by omega
-  have hs (x : ℝ) :
-      ((-1 : ℝ) ^ z * (-1) ^ z) * ((-1 : ℝ) ^ (2 * c - z) * (-1) ^ (2 * c - z)) * x = x := by
-    rw [← pow_add, ← pow_add, ← pow_add, Even.neg_one_pow ⟨z + (2 * c - z), by ring⟩, one_mul]
   simp only [ascPochhammer_eval_neg_natCast]
   by_cases h : 2 * c ≤ z + (b + c) ∧ 2 * c ≤ z + (a + c) ∧ z ≤ b + c ∧ z ≤ a + c
   · obtain ⟨h3, h4, h5, h6⟩ := h
@@ -83,8 +80,10 @@ private theorem clebschGordanTerm_zero_mul (a b c : ℕ) {z : ℕ} (hz : z ≤ 2
       Nat.cast_choose ℝ (by omega : 2 * c - z ≤ b + c), Nat.cast_choose ℝ h6,
       Nat.cast_choose ℝ (by omega : 2 * c - z ≤ a + c)]
     field_simp
-    refine (hs _).symm.trans ?_
-    ring
+    -- The four Pochhammer factors contribute two pairs of equal signs, each with product one.
+    rcases neg_one_pow_eq_or ℝ z with hzsign | hzsign <;>
+      rcases neg_one_pow_eq_or ℝ (2 * c - z) with hcsign | hcsign <;>
+      rw [hzsign, hcsign] <;> ring
   · rw [clebschGordanTerm_eq_zero (by rw [hL, h₁, h₂]; exact h), zero_mul]
     simp only [not_and_or, not_le] at h
     rcases h with h | h | h | h
@@ -125,12 +124,10 @@ theorem sum_clebschGordanTerm_zero (a b c : ℕ) :
     Nat.cast_choose ℝ (by omega : c ≤ a + c), Nat.cast_choose ℝ (by omega : c ≤ a + b + c),
     Nat.add_sub_cancel, Nat.add_sub_cancel, Nat.add_sub_cancel,
     hcc] at hsum
-  have hs (x : ℝ) : (-1 : ℝ) ^ c * (-1) ^ c * x = x := by
-    rw [← pow_add, Even.neg_one_pow ⟨c, rfl⟩, one_mul]
   rw [eq_div_of_mul_eq (by positivity) hsum]
   field_simp
-  refine Eq.trans ?_ (hs _)
-  ring
+  -- Three Pochhammer signs leave one sign: the other two have product one.
+  rcases neg_one_pow_eq_or ℝ c with hsign | hsign <;> rw [hsign] <;> ring
 
 /-- The triangle coefficient and factorial square root in Racah's formula at zero magnetic
 numbers reduce to the triangle square root times the product of the three spin factorials. -/
@@ -165,11 +162,14 @@ theorem threeJ_zero_zero_zero_add (a b c : ℕ) :
   have hrange : (2 * (b + c) + 2 * (a + c) - 2 * (a + b)) / 2 = 2 * c := by omega
   rw [threeJ_eq_racahSum ht (by omega) (by omega) (by omega), mul_assoc _ _ (Real.sqrt _),
     threeJ_zero_prefactor, hrange, sum_clebschGordanTerm_zero]
+  -- Identify the Racah phase by parity before simplifying the remaining scalar factors.
+  conv_lhs =>
+    pattern (-1 : ℝ) ^ _
+    equals (-1 : ℝ) ^ (a + b) =>
+      exact neg_one_pow_congr (by simp only [Nat.even_iff]; omega)
+  rw [pow_add _ (a + b) c]
   push_cast
   field_simp
-  ring_nf
-  simp only [← pow_add]
-  exact neg_one_pow_congr (by rw [Nat.even_iff, Nat.even_iff]; omega)
 
 /-- **Vanishing magnetic numbers, even sum** (Edmonds (3.7.17); DLMF 34.3.5): for integer spins
 `l₁, l₂, l₃` that form an admissible triple and have the even sum `l₁ + l₂ + l₃ = 2g`,
