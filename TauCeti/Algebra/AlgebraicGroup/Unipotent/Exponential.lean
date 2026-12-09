@@ -39,10 +39,10 @@ intrinsic polynomial exponential curve over that field.
   automatic local nilpotence for reduced groups with unipotent points.
 * `exists_iterate_leftInvariantDerivation_eq_zero_of_forall_isUnipotentPoint_of_charZero` in
   `TauCeti.HopfAlgebra`: the characteristic-zero form without a reducedness assumption.
-* `exists_iterate_leftInvariantDerivation_eq_zero_of_isUnipotentPoint_of_isAlgClosed` in
+* `exists_iterate_leftInvariantDerivation_eq_zero_of_forall_isUnipotentPoint_baseChange` in
   `TauCeti.HopfAlgebra`: local nilpotence over an arbitrary field, from unipotence of the points
   in an algebraically closed extension over which the group is reduced.
-* `exists_iterate_leftInvariantDerivation_eq_zero_of_isUnipotentPoint_of_isAlgClosed_of_charZero`
+* `exists_iterate_leftInvariantDerivation_eq_zero_of_forall_isUnipotentPoint_baseChange_of_charZero`
   in `TauCeti.HopfAlgebra`: its characteristic-zero form, without a reducedness assumption.
 
 ## References
@@ -99,13 +99,13 @@ are unipotent and the base change `G_K` is reduced. The field `k` need not be al
 or perfect, and may have positive characteristic. Reducedness cannot be dropped: the points of
 `μ_p` in characteristic `p` are trivial, while its invariant vector field `x ∂/∂x` is not
 nilpotent. -/
-theorem exists_iterate_leftInvariantDerivation_eq_zero_of_isUnipotentPoint_of_isAlgClosed
+theorem exists_iterate_leftInvariantDerivation_eq_zero_of_forall_isUnipotentPoint_baseChange
     [IsReduced (K ⊗[k] H)] (hH : ∀ g : WithConv (H →ₐ[k] K), IsUnipotentPoint g)
     (d : Derivation k H (Bialgebra.CounitAlgebra k H k)) :
     ∀ h, ∃ m, (Bialgebra.leftInvariantDerivation d)^[m] h = 0 := by
-  refine
-    (Bialgebra.exists_iterate_leftInvariantDerivation_tangentBaseChangeLieEquiv_mapValue_eq_zero_iff
-      (S := K) d (Module.Flat.tensorProduct_mk_injective k H K)).mp ?_
+  refine (Derivation.exists_iterate_baseChange_eq_zero_iff (S := K)
+    (Bialgebra.leftInvariantDerivation d) (Module.Flat.tensorProduct_mk_injective k H K)).mp ?_
+  rw [← Bialgebra.leftInvariantDerivation_tangentBaseChangeLieEquiv_mapValue]
   refine exists_iterate_leftInvariantDerivation_eq_zero_of_forall_isUnipotentPoint (fun g ↦ ?_) _
   simpa only [MulEquiv.apply_symm_apply] using
     (hH ((AlgHom.baseChangePointsMulEquiv (K := K)).symm g)).baseChangePointsMulEquiv (K := K)
@@ -116,13 +116,13 @@ in one algebraically closed extension of `k` are unipotent, then every invariant
 derivation of `G` is locally nilpotent, with no reducedness assumption. Thus every tangent vector
 of `G` is an admissible input to the intrinsic polynomial exponential over `k` itself. -/
 theorem
-    exists_iterate_leftInvariantDerivation_eq_zero_of_isUnipotentPoint_of_isAlgClosed_of_charZero
+    exists_iterate_leftInvariantDerivation_eq_zero_of_forall_isUnipotentPoint_baseChange_of_charZero
     [CharZero k] (hH : ∀ g : WithConv (H →ₐ[k] K), IsUnipotentPoint g)
     (d : Derivation k H (Bialgebra.CounitAlgebra k H k)) :
     ∀ h, ∃ m, (Bialgebra.leftInvariantDerivation d)^[m] h = 0 := by
   have : CharZero K := charZero_of_injective_algebraMap (algebraMap k K).injective
   have := isReduced_of_charZero K (K ⊗[k] H)
-  exact exists_iterate_leftInvariantDerivation_eq_zero_of_isUnipotentPoint_of_isAlgClosed hH d
+  exact exists_iterate_leftInvariantDerivation_eq_zero_of_forall_isUnipotentPoint_baseChange hH d
 
 end FieldDescent
 
