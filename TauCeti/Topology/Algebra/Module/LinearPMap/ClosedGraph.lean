@@ -37,9 +37,13 @@ theorem exists_continuousLinearMap_eq_toPMap_of_domain_eq_top {T : E →ₗ.[�
   have heq : T = L.toPMap ⊤ := by
     apply LinearPMap.ext h
     intro x hx hL
-    rw [LinearMap.toPMap_apply]
-    dsimp only [L]
-    exact congrArg T (Subtype.ext (LinearEquiv.coe_ofTop_symm_apply T.domain (h := h) x).symm)
+    calc
+      T ⟨x, hx⟩ = T.toFun ⟨x, hx⟩ := (LinearPMap.toFun_eq_coe T _).symm
+      _ = T.toFun ((LinearEquiv.ofTop T.domain h).symm x) :=
+        congrArg T.toFun
+          (Subtype.ext (LinearEquiv.coe_ofTop_symm_apply T.domain (h := h) x).symm)
+      _ = L x := (LinearMap.comp_apply _ _ _).symm
+      _ = (L.toPMap ⊤) ⟨x, hL⟩ := (LinearMap.toPMap_apply L ⊤ ⟨x, hL⟩).symm
   have hgraph : L.graph = T.graph := by
     ext z
     rw [LinearMap.mem_graph_iff, LinearPMap.mem_graph_iff]
@@ -53,7 +57,9 @@ theorem exists_continuousLinearMap_eq_toPMap_of_domain_eq_top {T : E →ₗ.[�
         Subtype.ext ((LinearEquiv.coe_ofTop_symm_apply T.domain (h := h) z.1).trans hx.symm)
       calc
         z.2 = T x := hTx.symm
-        _ = L z.1 := by simp only [L, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hrep]
+        _ = L z.1 := by
+          simp only [L, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hrep,
+            LinearPMap.toFun_eq_coe]
   have hclosed : _root_.IsClosed (L.graph : Set (E × F)) := by
     rw [hgraph]
     exact hT
