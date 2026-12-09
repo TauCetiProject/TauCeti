@@ -23,8 +23,8 @@ This file realizes the linearized Floer operator `D_u` of `K_τ` as the bounded 
 `D_u : W^{1,2}_0 → L²` of `TauCeti.SymplecticForm.floerConformalSobolevOperator` on the sphere
 minus the centers `c_τ`, for the weight `TauCeti.Floer.movingEndsWeight c_τ`, and proves the first
 half of its Fredholm property at every member `τ` of the family and every neck length `L > 4`:
-along a map `u` that solves the Floer equation of `K_τ` far out on the ends, beyond any height,
-and converges there to nondegenerate orbits, `D_u` has finite-dimensional kernel
+along a map `u` that solves the Floer equation of `K_τ` far out on the ends, beyond some height
+`R₁`, and converges there to nondegenerate orbits, `D_u` has finite-dimensional kernel
 (`finiteDimensional_ker_floerConformalSobolevOperator_associativityPerturbation`) and closed range
 (`isClosed_range_floerConformalSobolevOperator_associativityPerturbation`), both in the namespace
 `TauCeti.SymplecticForm`.
@@ -159,10 +159,8 @@ theorem finiteDimensional_ker_floerConformalSobolevOperator_associativityPerturb
         Complex.I) u).ker := by
   obtain ⟨ha, hsep, hout⟩ :=
     associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L) (by linarith) τ
-  -- Far out on the ends the family is the datum of the moving input ends; on the core only its
-  -- smoothness off the centers is used.
   -- Beyond the height `max R₁ 2` the hypotheses hold and the family is the datum of the moving
-  -- input ends.
+  -- input ends; on the core only its smoothness off the centers is used.
   have h₁ {ζ : ℝ × ℝ} (hζ : max R₁ 2 < ζ.1) : R₁ < ζ.1 := (le_max_left R₁ 2).trans_lt hζ
   have h₂ {ζ : ℝ × ℝ} (hζ : max R₁ 2 < ζ.1) : 2 < ζ.1 := (le_max_right R₁ 2).trans_lt hζ
   exact finiteDimensional_ker_floerConformalSobolevOperator_of_movingEnds (R₁ := max R₁ 2) ω hH
@@ -264,10 +262,8 @@ theorem isClosed_range_floerConformalSobolevOperator_associativityPerturbation
           associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i}))) := by
   obtain ⟨ha, hsep, hout⟩ :=
     associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L) (by linarith) τ
-  -- Far out on the ends the family is the datum of the moving input ends; on the core only its
-  -- smoothness off the centers is used.
   -- Beyond the height `max R₁ 2` the hypotheses hold and the family is the datum of the moving
-  -- input ends.
+  -- input ends; on the core only its smoothness off the centers is used.
   have h₁ {ζ : ℝ × ℝ} (hζ : max R₁ 2 < ζ.1) : R₁ < ζ.1 := (le_max_left R₁ 2).trans_lt hζ
   have h₂ {ζ : ℝ × ℝ} (hζ : max R₁ 2 < ζ.1) : 2 < ζ.1 := (le_max_right R₁ 2).trans_lt hζ
   exact isClosed_range_floerConformalSobolevOperator_of_movingEnds (R₁ := max R₁ 2) ω hH hHs
