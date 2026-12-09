@@ -67,7 +67,7 @@ is the unit ideal. When the pairing vanishes identically, the diagonal matrices
   with trace `τ` sending `e` to `diag(1, 0)` is the model conjugated by `diag(1, t)`.
 
 The entries of an algebra map `ρ : S → M₂(A)` with `ρ(e) = diag(1, 0)` are read off its trace by
-`AlgHom.trace_apply_mul_of_apply_eq` and its companions in
+`Matrix.trace_apply_mul_of_apply_eq` and its companions in
 `TauCeti.LinearAlgebra.Matrix.Trace.FinTwo`.
 
 ## References
@@ -298,11 +298,12 @@ entry `1` at `y₀` is the matrix model: its entries are the trace coordinates
 `!![τ(e u), x(u, z₀) / x(y₀, z₀); x(y₀, u), τ((1 - e) u)]`. -/
 theorem eq_matrixModel (ρ : S →ₐ[A] Matrix (Fin 2) (Fin 2) A) (hρ : ∀ u, (ρ u).trace = τ u)
     (hρe : ρ e = !![1, 0; 0, 0]) (hρ₀ : ρ y₀ 0 1 = 1) : ρ = hτ.matrixModel he he1 (.inl hu) := by
-  have h₀₀ (u : S) : τ (e * u) = ρ u 0 0 := by rw [← hρ, ρ.trace_apply_mul_of_apply_eq hρe]
+  have h₀₀ (u : S) : τ (e * u) = ρ u 0 0 := by
+    rw [← hρ, Matrix.trace_apply_mul_of_apply_eq ρ hρe]
   have h₁₁ (u : S) : τ ((1 - e) * u) = ρ u 1 1 := by
-    rw [← hρ, ρ.trace_apply_one_sub_mul_of_apply_eq hρe]
+    rw [← hρ, Matrix.trace_apply_one_sub_mul_of_apply_eq ρ hρe]
   have hx (y z : S) : τ (e * y * (1 - e) * z) = ρ y 0 1 * ρ z 1 0 := by
-    rw [← hρ, ρ.trace_apply_mul_mul_one_sub_mul_of_apply_eq hρe]
+    rw [← hρ, Matrix.trace_apply_mul_mul_one_sub_mul_of_apply_eq ρ hρe]
   have hc : ρ z₀ 1 0 = τ (e * y₀ * (1 - e) * z₀) := by rw [hx, hρ₀, one_mul]
   refine AlgHom.ext fun u => ?_
   have h₀₁ : ρ u 0 1 = τ (e * u * (1 - e) * z₀) * Ring.inverse (τ (e * y₀ * (1 - e) * z₀)) := by
@@ -329,7 +330,7 @@ theorem exists_eq_diagonal_mul_matrixModel_mul_diagonal (ρ : S →ₐ[A] Matrix
     ∃ t : Aˣ, ∀ u, ρ u = Matrix.diagonal ![1, (t : A)] * hτ.matrixModel he he1 (.inl hu) u *
       Matrix.diagonal ![1, ((t⁻¹ : Aˣ) : A)] := by
   have hx (y z : S) : τ (e * y * (1 - e) * z) = ρ y 0 1 * ρ z 1 0 := by
-    rw [← hρ, ρ.trace_apply_mul_mul_one_sub_mul_of_apply_eq hρe]
+    rw [← hρ, Matrix.trace_apply_mul_mul_one_sub_mul_of_apply_eq ρ hρe]
   -- `b(y₀)` is a unit, since `b(y₀) c(z₀) = x(y₀, z₀)` is.
   obtain ⟨s, hs⟩ : IsUnit (ρ y₀ 0 1) := isUnit_of_mul_isUnit_left (hx y₀ z₀ ▸ hu)
   -- Conjugating `ρ` by `diag(1, b(y₀))` normalizes its upper right entry at `y₀` to `1`.

@@ -266,7 +266,7 @@ private theorem apply_halfOneAdd_eq : ρ (halfOneAdd A c) = !![1, 0; 0, 0] := by
 coordinate `τ(e x)` of `e = (1 + c) / 2`, for the trace `τ = tr ∘ ρ`, is the upper-left entry of
 `ρ(x)`. -/
 theorem trace_apply_halfOneAdd_mul (x : S) : (ρ (halfOneAdd A c * x)).trace = ρ x 0 0 :=
-  ρ.trace_apply_mul_of_apply_eq (apply_halfOneAdd_eq ρ hρc) x
+  Matrix.trace_apply_mul_of_apply_eq ρ (apply_halfOneAdd_eq ρ hρc) x
 
 /-- **Pan's generators in a matrix realization.** If `c` acts as `diag(1, -1)`, Pan's element
 `a(xy) - a(x) a(y)` for the trace coordinate `a(x) = τ((1 + c) x / 2)` of `τ = tr ∘ ρ` is the

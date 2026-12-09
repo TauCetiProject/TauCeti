@@ -248,8 +248,9 @@ private lemma toMatrix_entries {ρ : Representation K G V} (b : Basis (Fin 2) K 
     Matrix.ext fun i j => by
       simp [N, LinearMap.toMatrixAlgEquiv_apply, LinearMap.toMatrix_apply]
   have hNe : N e = !![1, 0; 0, 0] := by rw [hN, hb]
-  simp only [LinearMap.trace_eq_matrix_trace K b, ← hN, N.trace_apply_mul_of_apply_eq hNe,
-    N.trace_apply_one_sub_mul_of_apply_eq hNe, N.trace_apply_mul_mul_one_sub_mul_of_apply_eq hNe,
+  simp only [LinearMap.trace_eq_matrix_trace K b, ← hN, Matrix.trace_apply_mul_of_apply_eq N hNe,
+    Matrix.trace_apply_one_sub_mul_of_apply_eq N hNe,
+    Matrix.trace_apply_mul_mul_one_sub_mul_of_apply_eq N hNe,
     and_self]
 
 /-- A vector of a plane is the sum of its two coordinates along a basis. -/
