@@ -237,8 +237,7 @@ theorem complexBasis_repr_coe (y : hτ.realForm) (i : ι) :
 /-- `τ` is the conjugation of the coordinates in the complex basis built from a basis of the real
 form. -/
 theorem eq_coordConj_complexBasis : τ = (hτ.complexBasis b).coordConj.toLinearMap :=
-  (hτ.complexBasis b).ext fun i ↦ by
-    rw [apply_complexBasis, LinearEquiv.coe_toLinearMap, Module.Basis.coordConj_self]
+  (hτ.complexBasis b).eq_coordConj_of_forall_map_eq τ (hτ.apply_complexBasis b)
 
 /-- `τ` conjugates the coordinates in the complex basis built from a basis of the real form. -/
 @[simp]
