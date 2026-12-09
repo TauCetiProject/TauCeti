@@ -667,22 +667,23 @@ theorem exists_relative_isotopy_map_mfderiv_eq {K : Set M}
     exact hxB x⟩
   -- Trajectories through `W x₀` and `W y₀` which meet once agree, so the flows glue.
   obtain ⟨φ, hφs, hφ0, hφd, hφe⟩ :=
-    exists_eventuallyEq_timeDependentFlowOf_of_forall_eq le_top hX hWo
-      (fun x₀ z hz t ht ↦ (hz t ht).1) fun x₀ _ y₀ _ z hz w hw t₀ ht₀ h₀ t ht ↦
+    exists_eventuallyEq_timeDependentFlowOf_of_forall_eq le_top hX
+      (Set.left_mem_Icc.2 zero_le_one) hWo
+      (fun x₀ z hz t ht ↦ (hz t ht).1) fun x₀ y₀ z hz w hw t₀ ht₀ h₀ t ht ↦
         timeDependentFlowOf_eq_of_eventuallyEq_distributionGrayVectorField (hX x₀) (hX y₀)
           (fun s hs x hx ↦ (hXB x₀ s hs x hx).2) (fun s hs x hx ↦ (hXB y₀ s hs x hx).2) hz hw
           ht₀ h₀ ht
-  refine ⟨_, isOpen_biUnion fun x₀ _ ↦ hWo x₀, fun x hx ↦ Set.mem_biUnion hx (hKW x hx), φ, hφs,
+  refine ⟨_, isOpen_iUnion hWo, fun x hx ↦ Set.mem_iUnion.2 ⟨x, hKW x hx⟩, φ, hφs,
     hφ0, fun t ht x hx ↦ ?_, hφd, fun t ht z hz ↦ ?_⟩
   · -- `φ` fixes `K`, where the fields vanish.
-    rw [(hφe x hx t ht x (hKW x hx)).self_of_nhds, (hK x hx t ht).2]
+    rw [(hφe x t ht x (hKW x hx)).self_of_nhds, (hK x hx t ht).2]
   · -- The flow carries `ξ_0` onto `ξ_t`, since along these trajectories it is the flow of the
     -- Gray vector field.
-    obtain ⟨x₀, hx₀, hzW⟩ := Set.mem_iUnion₂.1 hz
+    obtain ⟨x₀, hzW⟩ := Set.mem_iUnion.1 hz
     have hm : mfderiv I I (φ t) z = mfderiv I I (timeDependentFlowOf (X x₀) 0 t) z :=
       ((mdifferentiableAt_timeDependentFlowOf ((hX x₀).of_le (by simp)) (hzW t ht).1).hasMFDerivAt
-        |>.congr_of_eventuallyEq (hφe x₀ hx₀ t ht z hzW)).mfderiv
-    rw [hm, (hφe x₀ hx₀ t ht z hzW).self_of_nhds]
+        |>.congr_of_eventuallyEq (hφe x₀ t ht z hzW)).mfderiv
+    rw [hm, (hφe x₀ t ht z hzW).self_of_nhds]
     exact (map_mfderiv_timeDependentFlowOf_of_eventuallyEq (hX x₀) (hXB x₀) hzW ht).symm
 
 end Interval
