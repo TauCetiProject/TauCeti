@@ -112,7 +112,7 @@ theorem bddAbove_range_rayleigh (M : Submodule 𝕜 V) [FiniteDimensional 𝕜 M
   obtain ⟨K, -, hK⟩ := (LinearMap.injective_iff_antilipschitz _).1 hinj
   refine ⟨‖P.form‖ * K ^ 2, ?_⟩
   rintro _ ⟨⟨u, huM, hu0⟩, rfl⟩
-  have hju : 0 < ‖P.inclusion u‖ := norm_pos_iff.2 ((map_ne_zero_iff _ P.injective).2 hu0)
+  have hju := P.norm_inclusion_pos hu0
   have hnorm : ‖u‖ ≤ K * ‖P.inclusion u‖ :=
     ZeroHomClass.bound_of_antilipschitz _ hK (⟨u, huM⟩ : M)
   have hq : P.energy u ≤ ‖P.form‖ * ‖u‖ ^ 2 := by
@@ -163,7 +163,7 @@ theorem rayleighMinMax_le_of_forall_mem {L M : Submodule 𝕜 V} {n : ℕ} {C : 
     (Submodule.one_le_finrank_iff.1 (by omega) : M ≠ ⊥)
   have : Nonempty {v : V // v ∈ M ∧ v ≠ 0} := ⟨⟨v₀, hv₀M, hv₀⟩⟩
   refine (rayleighMinMax_le_iSup hML hM).trans (ciSup_le fun ⟨v, hvM, hv0⟩ ↦ ?_)
-  have hjv : 0 < ‖P.inclusion v‖ := norm_pos_iff.2 ((map_ne_zero_iff _ P.injective).2 hv0)
+  have hjv := P.norm_inclusion_pos hv0
   exact (div_le_iff₀ (by positivity)).2 (h v hvM)
 
 /-- A lower bound for the min–max value: if `L` has an `(n + 1)`-dimensional submodule, and every
@@ -315,6 +315,11 @@ theorem exists_mem_ne_zero_mul_norm_sq_le_energy (b : HilbertBasis ℕ 𝕜 H) {
   rw [re_shiftedForm_toLinearMap₁₂_self, ContinuousLinearMap.coe_coe] at hv
   linarith
 
+/-- If the images `j uₖ` are the vectors of a Hilbert basis `b` of `H`, they are orthonormal. -/
+theorem orthonormal_inclusion_of_hilbertBasis {ι : Type*} (b : HilbertBasis ι 𝕜 H) {u : ι → V}
+    (hb : ∀ k, P.inclusion (u k) = b k) : Orthonormal 𝕜 fun k ↦ P.inclusion (u k) := by
+  simpa only [hb] using b.orthonormal
+
 /-- If the images `j u₀, j u₁, …` are orthonormal, then `u₀, …, uₙ` span an `(n + 1)`-dimensional
 submodule of `V`. -/
 theorem finrank_span_eq_of_orthonormal {u : ℕ → V} (hu : Orthonormal 𝕜 fun k ↦ P.inclusion (u k))
@@ -340,8 +345,7 @@ theorem iSup_rayleigh_span_eq {u : ℕ → V} {lam : ℕ → ℝ} {n : ℕ}
   have hun0 : u n ≠ 0 := fun h ↦ by simp [h] at hjun
   have hle (v : {v : V // v ∈ Submodule.span 𝕜 (Set.range fun i : Fin (n + 1) ↦ u i) ∧ v ≠ 0}) :
       P.energy v / ‖P.inclusion v‖ ^ 2 ≤ lam n := by
-    have hjv : 0 < ‖P.inclusion v‖ :=
-      norm_pos_iff.2 ((map_ne_zero_iff _ P.injective).2 v.property.2)
+    have hjv := P.norm_inclusion_pos v.property.2
     rw [div_le_iff₀ (by positivity)]
     exact energy_le_mul_norm_sq_of_mem_span hlam hu heq v.property.1
   have : Nonempty
@@ -360,12 +364,12 @@ theorem eigenvalue_eq_rayleighMinMax (b : HilbertBasis ℕ 𝕜 H) {u : ℕ → 
     (hb : ∀ k, P.inclusion (u k) = b k) (hlam : Monotone lam)
     (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) (n : ℕ) :
     lam n = P.rayleighMinMax ⊤ n := by
-  have hu : Orthonormal 𝕜 fun k ↦ P.inclusion (u k) := by simpa only [hb] using b.orthonormal
+  have hu := orthonormal_inclusion_of_hilbertBasis b hb
   have hspan := finrank_span_eq_of_orthonormal hu n
   refine le_antisymm (le_rayleighMinMax ⟨_, le_top, hspan⟩ fun M _ hM ↦ ?_) ?_
   · obtain ⟨v, hvM, hv0, hv⟩ :=
       exists_mem_ne_zero_mul_norm_sq_le_energy b hb (fun _ hk ↦ hlam hk) heq (M := M) hM.ge
-    have hjv : 0 < ‖P.inclusion v‖ := norm_pos_iff.2 ((map_ne_zero_iff _ P.injective).2 hv0)
+    have hjv := P.norm_inclusion_pos hv0
     exact ⟨v, hvM, hv0, (le_div_iff₀ (by positivity)).2 hv⟩
   · exact (rayleighMinMax_le_iSup le_top hspan).trans
       (iSup_rayleigh_span_eq (fun _ hi ↦ hlam hi) hu heq).le

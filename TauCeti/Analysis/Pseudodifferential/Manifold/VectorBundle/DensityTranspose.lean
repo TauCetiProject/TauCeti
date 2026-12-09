@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Adjoint
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.SchwartzKernel
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.BundleMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.DensityTranspose
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.DensityTranspose
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
@@ -48,6 +49,20 @@ is compatible with composition
 kernel of `Pᵗ` is the Schwartz kernel of `P` with its two variables swapped
 (`TauCeti.BundleTest.sectionSchwartzKernel_densityTranspose_sectionPseudodifferentialCLM`).
 
+**Proper support.** Since `P` is properly supported
+(`TauCeti.BundleTest.exists_isCompact_forall_tsupport_sectionPseudodifferentialCLM_subset`,
+`TauCeti.BundleTest.exists_isCompact_forall_sectionPseudodifferentialCLM_apply_eq_zero`), so is
+`Pᵗ`, because density transposition exchanges the two halves of proper support
+(`ContinuousLinearMap.IsDensityTranspose.forall_exists_tsupport_subset_iff`,
+`ContinuousLinearMap.IsDensityTranspose.forall_exists_apply_eq_zero_iff`). Thus `Pᵗ` sends the
+dual-density tests supported in a compact set into a fixed compact set
+(`exists_isCompact_forall_tsupport_densityTranspose_sectionPseudodifferentialCLM_subset`),
+and its values on a compact set only depend on the test near a fixed compact set
+(`exists_isCompact_forall_densityTranspose_sectionPseudodifferentialCLM_apply_eq_zero`).
+Consequently the action of `P` on distributional sections sends those of compact support to
+distributional sections of compact support
+(`TauCeti.BundleTest.isCompact_dsupport_extendBundleDistributionCLM_sectionPseudodifferentialCLM`).
+
 ## The construction
 
 Choose smooth fibre metrics on `E` and `F` invariant under multiplication by `i`, the real parts of
@@ -69,14 +84,24 @@ transpose of `P`; it is the only one (`ContinuousLinearMap.IsDensityTranspose.un
 the density transpose of `P` for every such choice of metrics and formal adjoint
 (`TauCeti.BundleTest.densityTranspose_sectionPseudodifferentialCLM_eq_of_isFormalAdjoint`).
 
+Consequently `P` acts on a distributional section `u` of `E` as the transpose by `Q` of `u` read
+through `v ↦ ⟪v, ·⟫ ρ`, read back as a distributional section of `F`
+(`BundleTest.extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq_of_isFormalAdjoint`)
+and, forgetting the choices, the action on distributional sections is the transpose by a classical
+pseudodifferential operator of order `m`, whose principal symbol is bijective exactly where that of
+`P` is, read through smooth isomorphisms of `E` and `F` with their dual-density bundles
+(`TauCeti.BundleTest.exists_extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq`). This
+transfers regularity statements about transposes `T ↦ T ∘ Q` to the action on distributional
+sections.
+
 ## References
 
 * L. Hörmander, *The Analysis of Linear Partial Differential Operators I*, second edition,
   Springer, 1990, §5.2 (the kernel of the transpose) and §6.3 (distributional sections of vector
   bundles, and the transpose of an operator acting on them).
 * L. Hörmander, *The Analysis of Linear Partial Differential Operators III*, Springer, 1985, §18.1
-  (pseudodifferential operators between sections of vector bundles, their adjoints and their action
-  on distributional sections).
+  (pseudodifferential operators between sections of vector bundles, their adjoints, their action
+  on distributional sections, and properly supported operators).
 -/
 
 public section
@@ -154,30 +179,18 @@ private theorem integralDensity_apply_eq_of_isFormalAdjoint
   set q' := ((ofCompactlySupported _ V E).symm q).val
   have hw' : IsCompact w'.tsupport :=
     ContMDiffSection.mem_compactlySupported.1 ((ofCompactlySupported _ W F).symm w).property
-  have hq' : IsCompact q'.tsupport :=
-    ContMDiffSection.mem_compactlySupported.1 ((ofCompactlySupported _ V E).symm q).property
   have hq (x : M) : q' x = Q w' x := sectionPseudodifferentialCLM_apply hQ w x
   calc integralDensity (fun x ↦ φ x (P u x))
-      = integralDensity (fun x ↦ ⟪w' x, P u x⟫ •
-          riemannianDensitySection 𝓘(ℝ, CoordinateSpace n) M x) := by
-        congr 1
-        funext x
-        rw [← inner_dualDensityCLE_symm_apply_smul gF riemannianDensitySection_ne_zero φ x, hgF]
-    _ = ∫ x, ⟪w' x, P u x⟫ ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M :=
-        integralDensity_inner_smul_riemannianDensitySection (.inl hw')
+      = ∫ x, ⟪w' x, P u x⟫ ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M := by
+        rw [← (dualDensityCLE gF riemannianDensitySection_ne_zero).apply_symm_apply φ]
+        exact integralDensity_dualDensityCLE_riemannianDensitySection gF hgF w (P u)
     _ = ∫ x, ⟪P u x, w' x⟫ ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M :=
         integral_congr_ae (.of_forall fun x ↦ real_inner_comm _ _)
     _ = ∫ x, ⟪u x, Q w' x⟫ ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M :=
         hPQ.integral_inner_eq (s := u) (t := w') (.inr hw')
     _ = ∫ x, ⟪q' x, u x⟫ ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M :=
         integral_congr_ae (.of_forall fun x ↦ by dsimp only; rw [hq, real_inner_comm])
-    _ = integralDensity (fun x ↦ ⟪q' x, u x⟫ •
-          riemannianDensitySection 𝓘(ℝ, CoordinateSpace n) M x) :=
-        (integralDensity_inner_smul_riemannianDensitySection (.inl hq')).symm
-    _ = _ := by
-        congr 1
-        funext x
-        rw [dualDensityCLE_apply_apply, hgE]
+    _ = _ := (integralDensity_dualDensityCLE_riemannianDensitySection gE hgE q u).symm
 
 /-- **The density transpose through a formal adjoint.** Let `gE` and `gF` be smooth fibre metrics
 given by the fibre inner products, with Riemannian density `ρ`. If `Q : Γ(F) → Γ(E)` is a
@@ -205,6 +218,50 @@ theorem densityTranspose_sectionPseudodifferentialCLM_eq_of_isFormalAdjoint
         ContinuousLinearEquiv.coe_coe, sectionPseudodifferentialCLM_apply] using
         (integralDensity_apply_eq_of_isFormalAdjoint gE gF hgE hgF hQ hPQ φ
           ((ofCompactlySupported _ V E).symm t).val).symm
+
+/-- **The action on distributional sections through a formal adjoint.** Under the hypotheses of
+`TauCeti.BundleTest.densityTranspose_sectionPseudodifferentialCLM_eq_of_isFormalAdjoint`, `P` acts
+on a distributional section `u` of `E` as follows: read `u` as the functional `t ↦ u (⟪t, ·⟫ ρ)` on
+the tests of `E`, transpose it by the formal adjoint `Q`, and read the result back as a
+distributional section of `F`. -/
+theorem extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq_of_isFormalAdjoint
+    (gE : ContMDiffRiemannianMetric 𝓘(ℝ, CoordinateSpace n) ∞ V E)
+    (gF : ContMDiffRiemannianMetric 𝓘(ℝ, CoordinateSpace n) ∞ W F)
+    (hgE : ∀ x (v w : E x), gE.inner x v w = ⟪v, w⟫)
+    (hgF : ∀ x (v w : F x), gF.inner x v w = ⟪v, w⟫)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) {m' : ℝ}
+    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m')
+    (hPQ : (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ)
+      (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M))
+    (u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E) :
+    (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u =
+      localOperatorDualCLM (ContMDiffSection.mapLinearMap
+          (fun x ↦ (dualDensityEquiv gF riemannianDensitySection_ne_zero x).symm.toLinearMap)
+          (contMDiff_bundle_symm (dualDensityEquiv gF riemannianDensitySection_ne_zero)
+            (contMDiff_dualDensityEquiv gF riemannianDensitySection_ne_zero)))
+        (fun _ _ ↦ ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _)
+        (sectionPseudodifferentialDualCLM Q hQ (localOperatorDualCLM (ContMDiffSection.mapLinearMap
+            (fun x ↦ (dualDensityEquiv gE riemannianDensitySection_ne_zero x).toLinearMap)
+            (contMDiff_dualDensityEquiv gE riemannianDensitySection_ne_zero))
+          (fun _ _ ↦ ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _) u)) := by
+  have hρ := riemannianDensitySection_ne_zero (I := 𝓘(ℝ, CoordinateSpace n)) (M := M)
+  ext φ
+  rw [ContinuousLinearMap.extendBundleDistributionCLM_apply,
+    densityTranspose_sectionPseudodifferentialCLM_eq_of_isFormalAdjoint gE gF hgE hgF hP hQ hPQ,
+    localOperatorDualCLM_apply, sectionPseudodifferentialDualCLM_apply,
+    localOperatorDualCLM_apply, ← mapCLM_eq_localOperatorCLM, ← mapCLM_eq_localOperatorCLM]
+  obtain ⟨w, rfl⟩ := (dualDensityCLE gF hρ).surjective φ
+  have hw : mapCLM (fun x ↦ (dualDensityEquiv gF hρ x).symm.toLinearMap)
+      (contMDiff_bundle_symm (dualDensityEquiv gF hρ) (contMDiff_dualDensityEquiv gF hρ))
+      (dualDensityCLE gF hρ w) = w :=
+    BundleTest.ext fun y ↦ by simp [mapCLM_apply, dualDensityCLE_apply]
+  rw [hw]
+  congr 1
+  refine BundleTest.ext fun x ↦ ?_
+  simp only [ContinuousLinearMap.coe_comp, Function.comp_apply, ContinuousLinearEquiv.coe_coe,
+    ContinuousLinearEquiv.symm_apply_apply, dualDensityCLE_apply, mapCLM_apply,
+    LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv]
 
 end Riemannian
 
@@ -400,5 +457,123 @@ theorem sectionSchwartzKernel_densityTranspose_sectionPseudodifferentialCLM
   rw [sectionPseudodifferentialKernel_eq_sectionSchwartzKernel]
   exact (isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hP)
     |>.sectionSchwartzKernel_apply_eq_transposeKernel Φ
+
+/-! ### Proper support of the density transpose -/
+
+/-- **The density transpose of a pseudodifferential operator has compactly supported outputs.** On
+a σ-compact manifold of positive dimension, let `Pᵗ` be the density transpose of a classical
+pseudodifferential operator `P : Γ(E) → Γ(F)`. For every compact `K ⊆ M` there is a compact
+`K' ⊆ M` containing the supports of the `Pᵗ φ` for all dual-density tests `φ` of `F` supported in
+`K`. -/
+theorem exists_isCompact_forall_tsupport_densityTranspose_sectionPseudodifferentialCLM_subset
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) {K : Set M} (hK : IsCompact K) :
+    ∃ K' : Set M, IsCompact K' ∧ ∀ φ : DualDensityTest 𝓘(ℝ, CoordinateSpace n) M W F,
+      closure {x | φ x ≠ 0} ⊆ K →
+        closure {x | (sectionPseudodifferentialCLM P hP).densityTranspose φ x ≠ 0} ⊆ K' :=
+  (isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hP
+    |>.forall_exists_tsupport_subset_iff.2
+      fun _ ↦ exists_isCompact_forall_sectionPseudodifferentialCLM_apply_eq_zero hP) K hK
+
+open Filter Topology in
+/-- **The density transpose of a pseudodifferential operator has finite propagation.** On a
+σ-compact manifold of positive dimension, let `Pᵗ` be the density transpose of a classical
+pseudodifferential operator `P : Γ(E) → Γ(F)`. For every compact `L ⊆ M` there is a compact
+`L' ⊆ M` such that `Pᵗ φ` vanishes on `L` whenever the dual-density test `φ` of `F` vanishes near
+`L'`. -/
+theorem exists_isCompact_forall_densityTranspose_sectionPseudodifferentialCLM_apply_eq_zero
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) {L : Set M} (hL : IsCompact L) :
+    ∃ L' : Set M, IsCompact L' ∧ ∀ φ : DualDensityTest 𝓘(ℝ, CoordinateSpace n) M W F,
+      (∀ᶠ x in 𝓝ˢ L', φ x = 0) →
+        ∀ y ∈ L, (sectionPseudodifferentialCLM P hP).densityTranspose φ y = 0 :=
+  (isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hP
+    |>.forall_exists_apply_eq_zero_iff.2
+      fun _ ↦ exists_isCompact_forall_tsupport_sectionPseudodifferentialCLM_subset hP) L hL
+
+/-- **Pseudodifferential operators preserve compactly supported distributional sections.** On a
+σ-compact manifold of positive dimension, the action `T ↦ T ∘ Pᵗ` of a classical
+pseudodifferential operator `P : Γ(E) → Γ(F)` on distributional sections
+(`ContinuousLinearMap.extendBundleDistributionCLM`) sends a distributional section of `E` of
+compact support to a distributional section of `F` of compact support. -/
+theorem isCompact_dsupport_extendBundleDistributionCLM_sectionPseudodifferentialCLM
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    {T : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E} (hT : IsCompact (dsupport T)) :
+    IsCompact (dsupport ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM T)) :=
+  (sectionPseudodifferentialCLM P hP).isCompact_dsupport_extendBundleDistributionCLM
+    (fun _ ↦ exists_isCompact_forall_densityTranspose_sectionPseudodifferentialCLM_apply_eq_zero hP)
+    hT
+
+/-- **The action on distributional sections is a transpose read through bundle isomorphisms.** On a
+σ-compact manifold of positive dimension, let `P : Γ(E) → Γ(F)` be a classical pseudodifferential
+operator of order `m`. There are a classical pseudodifferential operator `Q : Γ(F) → Γ(E)` of order
+`m`, whose principal symbol is bijective exactly where that of `P` is, and smooth isomorphisms `ϕ`
+and `ψ` of `E` and `F` with their dual-density bundles, such that `P` acts on a distributional
+section `u` of `E` as follows: read `u` through `ϕ` as the functional `t ↦ u (ϕ t)` on the tests of
+`E`, transpose it by `Q`, and read the result back through `ψ⁻¹` as a distributional section of
+`F`. Here `Q` is the formal adjoint of `P` and `ϕ`, `ψ` are `v ↦ ⟪v, ·⟫ ρ`, for chosen fibre metrics
+and Riemannian density `ρ`
+(`extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq_of_isFormalAdjoint`).
+Smooth bundle isomorphisms preserve the invariant notions of regularity of functionals on bundle
+tests (`TauCeti.BundleTest.isMicrolocallyAt_localOperatorDualCLM_mapLinearMap_iff`), so this
+transfers regularity statements about transposes to the action on distributional sections. -/
+theorem exists_extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
+    ∃ Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
+      ∃ hQ : Q ∈ sectionClassicalPseudodifferentialOperators m,
+      (∀ x ξ, Function.Bijective (sectionClassicalPrincipalSymbol m Q x ξ) ↔
+        Function.Bijective (sectionClassicalPrincipalSymbol m P x ξ)) ∧
+      ∃ (ϕ : ∀ x, E x ≃L[ℝ] (E x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))
+        (hϕ : ContMDiff (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, V))
+          (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, V →L[ℝ] ℝ)) ∞ fun p : TotalSpace V E ↦
+            TotalSpace.mk' (V →L[ℝ] ℝ)
+              (E := fun x ↦ E x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x) p.proj
+              (ϕ p.proj p.snd))
+        (ψ : ∀ x, F x ≃L[ℝ] (F x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))
+        (hψ : ContMDiff (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, W))
+          (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, W →L[ℝ] ℝ)) ∞ fun p : TotalSpace W F ↦
+            TotalSpace.mk' (W →L[ℝ] ℝ)
+              (E := fun x ↦ F x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x) p.proj
+              (ψ p.proj p.snd)),
+        ∀ u, (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u =
+          localOperatorDualCLM (ContMDiffSection.mapLinearMap (fun x ↦ (ψ x).symm.toLinearMap)
+              (contMDiff_bundle_symm ψ hψ))
+            (fun _ _ ↦ ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _)
+            (sectionPseudodifferentialDualCLM Q hQ (localOperatorDualCLM
+              (ContMDiffSection.mapLinearMap (fun x ↦ (ϕ x).toLinearMap) hϕ)
+              (fun _ _ ↦ ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _) u)) := by
+  have : ∀ x, ContinuousConstSMul ℂ (E x) := fun x ↦
+    have := VectorBundle.continuousSMul ℂ V E x
+    inferInstance
+  have : ∀ x, ContinuousConstSMul ℂ (F x) := fun x ↦
+    have := VectorBundle.continuousSMul ℂ W F x
+    inferInstance
+  -- Choose fibre metrics invariant under `i` and a Riemannian metric on `M`.
+  obtain ⟨gE, hgE⟩ := exists_contMDiffRiemannianMetric_inner_smul_I
+    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ⊤) (F := V) (V := E)
+  obtain ⟨gF, hgF⟩ := exists_contMDiffRiemannianMetric_inner_smul_I
+    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ⊤) (F := W) (V := F)
+  let : RiemannianBundle E := ⟨gE.toRiemannianMetric⟩
+  let : RiemannianBundle F := ⟨gF.toRiemannianMetric⟩
+  have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E :=
+    Bundle.instIsContMDiffRiemannianBundle gE
+  have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F :=
+    Bundle.instIsContMDiffRiemannianBundle gF
+  refine of_forall_riemannianBundle (I := 𝓘(ℝ, CoordinateSpace n)) (M := M) fun {_ _} ↦ ?_
+  have : IsContinuousRiemannianBundle (CoordinateSpace n)
+      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
+      (n := ∞)
+  borelize M
+  have hρ := riemannianDensitySection_ne_zero (I := 𝓘(ℝ, CoordinateSpace n)) (M := M)
+  -- The formal adjoint `Q` of `P`, for the fibre inner products just installed from `gE` and `gF`
+  -- and the Riemannian volume.
+  obtain ⟨Q, hQ, hPQ⟩ := exists_mem_sectionClassicalPseudodifferentialOperators_isFormalAdjoint
+    hasSmoothPositiveDensity_riemannianVolume hgE hgF hP
+  exact ⟨Q, hQ, bijective_sectionClassicalPrincipalSymbol_iff_of_isFormalAdjoint
+      hasSmoothPositiveDensity_riemannianVolume hgE hgF hP
+      (mem_sectionClassicalPseudodifferentialOperators_iff.1 hQ).1 hPQ,
+    dualDensityEquiv gE hρ, contMDiff_dualDensityEquiv gE hρ, dualDensityEquiv gF hρ,
+    contMDiff_dualDensityEquiv gF hρ,
+    extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq_of_isFormalAdjoint gE gF
+      (fun _ _ _ ↦ rfl) (fun _ _ _ ↦ rfl) hP hQ hPQ⟩
 
 end TauCeti.BundleTest

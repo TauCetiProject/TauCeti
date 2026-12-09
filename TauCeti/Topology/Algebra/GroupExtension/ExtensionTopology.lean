@@ -112,10 +112,10 @@ when `α` is continuous at `(1, 1)` and its conjugation functions are continuous
 `TauCeti.FactorSet.nhds_one_locContTopology`). -/
 @[instance_reducible]
 def locContTopology (α : FactorSet G M) : TopologicalSpace α.Extension :=
-  TopologicalSpace.mkOfNhds fun x => Filter.map (x * ·) (comap (Extension.equivProd α) (𝓝 1))
+  TopologicalSpace.mkOfNhds fun x => Filter.map (x * ·) (Filter.comap (Extension.equivProd α) (𝓝 1))
 
 /-- The product neighbourhoods of `1` in the twisted product. -/
-local notation "𝓝ₚ " α:max => comap (Extension.equivProd α) (𝓝 (1 : _ × _))
+local notation "𝓝ₚ " α:max => Filter.comap (Extension.equivProd α) (𝓝 (1 : _ × _))
 
 variable {α : FactorSet G M}
 
@@ -199,7 +199,7 @@ include h₁ h₂ in
 /-- The product neighbourhoods of `1` as a group filter basis. -/
 @[instance_reducible]
 private def groupFilterBasis : GroupFilterBasis α.Extension where
-  toFilterBasis := (comap (Extension.equivProd α) (𝓝 1)).asBasis
+  toFilterBasis := (Filter.comap (Extension.equivProd α) (𝓝 1)).asBasis
   one' {U} hU := by
     obtain ⟨t, ht, hU⟩ := hU
     exact hU (by simpa [Prod.mk_one_one] using mem_of_mem_nhds ht)
@@ -233,7 +233,7 @@ include h₁ h₂ in
 /-- The neighbourhoods of `1` for `TauCeti.FactorSet.locContTopology` are the product
 neighbourhoods of `1`. -/
 theorem nhds_one_locContTopology :
-    @nhds α.Extension α.locContTopology 1 = comap (Extension.equivProd α) (𝓝 1) := by
+    @nhds α.Extension α.locContTopology 1 = Filter.comap (Extension.equivProd α) (𝓝 1) := by
   rw [locContTopology_eq_topology h₁ h₂, GroupFilterBasis.nhds_one_eq]
   exact asBasis_filter _
 

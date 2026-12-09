@@ -24,7 +24,13 @@ removed, with conformal scale `r = 2π |w - c_q|`. Since the cylindrical weight 
 (`TauCeti.Floer.two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight`). The kernel
 bound for long necks
 (`TauCeti.Floer.exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_le`) and the
-pre-gluing error estimate use this bound.
+pre-gluing error estimate use this bound. So the `t`-derivative of a map in the cylindrical metric
+is at most `1 / 2π` times its derivative read in the end chart
+(`TauCeti.Floer.norm_inv_sqrt_smul_fderiv_apply_le_norm_fderiv_comp_positiveEndChart_div`).
+Conversely `ρ r² ≤ 20π²` on the part `s ≥ 0` of the end, so `r √ρ ≤ 5π` there
+(`TauCeti.Floer.positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_le_five_mul_pi`), and a
+derivative bounded by `B` in the metric is bounded by `10π B` in the end chart
+(`TauCeti.Floer.norm_fderiv_comp_positiveEndChart_le`).
 
 ## References
 
@@ -45,6 +51,8 @@ open scoped ENNReal Topology
 
 namespace TauCeti.Floer
 
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+
 /-! ### The end chart as a chart for the restriction -/
 
 section Chart
@@ -63,6 +71,51 @@ theorem two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight (q :
   calc 2 * π = 2 * π * d * d⁻¹ := by field_simp
     _ ≤ 2 * π * d * √(cylindricalWeight (positiveEndChart q ζ)) :=
       mul_le_mul_of_nonneg_left hρ (by positivity)
+
+/-- On the part `s ≥ 0` of the end `q`, the product `r √ρ(w)` of the conformal scale of the end
+chart at `ζ` and the square root of the cylindrical weight at `w = φ'_q(ζ)` is at most `5π`, since
+`ρ r² ≤ 20π²` there. -/
+theorem positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_le_five_mul_pi (q : Puncture)
+    {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) :
+    (positiveEndBandChart q).scale ζ *
+      √(cylindricalWeight ((positiveEndBandChart q).chart ζ)) ≤ 5 * π := by
+  refine (positiveEndBandChart q).scale_mul_sqrt_le_of_mul_sq_le (by positivity) ?_
+  rw [positiveEndBandChart_scale, positiveEndBandChart_chart]
+  nlinarith [cylindricalWeight_positiveEndChart_mul_sq_positiveEndChartScale_le q hζ, Real.pi_pos]
+
+/-- **The `t`-derivative in the cylindrical metric, read in an end chart.** At the point
+`φ'_q(ζ)` of the end `q`, the derivative of any map `w` in the direction `(0, 1)`, measured in the
+cylindrical metric `ρ (ds² + dt²)` of the pair of pants, is at most `1 / 2π` times the derivative
+of `w ∘ φ'_q` at `ζ`. -/
+theorem norm_inv_sqrt_smul_fderiv_apply_le_norm_fderiv_comp_positiveEndChart_div (q : Puncture)
+    (w : ℝ × ℝ → V) (ζ : ℝ × ℝ) :
+    ‖(√(cylindricalWeight (positiveEndChart q ζ)))⁻¹ •
+        fderiv ℝ w (positiveEndChart q ζ) (0, 1)‖ ≤
+      ‖fderiv ℝ (w ∘ positiveEndChart q) ζ‖ / (2 * π) := by
+  have h := (positiveEndBandChart q).norm_inv_smul_fderiv_apply_le_norm_fderiv_comp_chart_div w ζ
+    (Real.sqrt_nonneg (cylindricalWeight ((positiveEndBandChart q).chart ζ)))
+  have hρ := two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ
+  rw [positiveEndBandChart_chart] at h hρ
+  exact h.trans (div_le_div_of_nonneg_left (norm_nonneg _) (by positivity) hρ)
+
+/-- **The derivative in an end chart is bounded by the derivative in the cylindrical metric.** If
+the derivative of `w` at the point `φ'_q(ζ)` of the end `q`, with `ζ.1 ≥ 0`, is at most `B` in the
+cylindrical metric `ρ (ds² + dt²)` of the pair of pants, then the derivative of `w ∘ φ'_q` at `ζ`
+is at most `10π B`. -/
+theorem norm_fderiv_comp_positiveEndChart_le (q : Puncture) {w : ℝ × ℝ → V} {ζ : ℝ × ℝ}
+    (hζ : 0 ≤ ζ.1) (hw : DifferentiableAt ℝ w (positiveEndChart q ζ)) {B : ℝ}
+    (hB : ‖(√(cylindricalWeight (positiveEndChart q ζ)))⁻¹ •
+      fderiv ℝ w (positiveEndChart q ζ)‖ ≤ B) :
+    ‖fderiv ℝ (w ∘ positiveEndChart q) ζ‖ ≤ 10 * π * B := by
+  have h := (positiveEndBandChart q).norm_fderiv_comp_chart_le (ζ := ζ) (B := B)
+    (by rwa [positiveEndBandChart_chart]) (sqrt_cylindricalWeight_positiveEndChart_pos q ζ)
+    (by rwa [positiveEndBandChart_chart])
+  have hρr := positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_le_five_mul_pi q hζ
+  rw [positiveEndBandChart_chart, positiveEndBandChart_scale] at h hρr
+  have hB0 : 0 ≤ B := (norm_nonneg _).trans hB
+  calc _ ≤ _ := h
+    _ ≤ 2 * B * (5 * π) := by gcongr
+    _ = 10 * π * B := by ring
 
 end Chart
 
