@@ -6,26 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
-public import Mathlib.Combinatorics.SimpleGraph.Sum
-public import TauCeti.Combinatorics.SimpleGraph.Coloring.ChromaticPolynomial.Basic
-public import TauCeti.Combinatorics.SimpleGraph.Coloring.Pendant
-import Mathlib.Algebra.Polynomial.Roots
-import Mathlib.Basic.Finite.Sum
+public import TauCeti.Combinatorics.SimpleGraph.Coloring.ChromaticPolynomial.Pendant
 
 /-!
-# The chromatic polynomial of disjoint unions and of trees
+# The chromatic polynomial of trees
 
-The chromatic polynomial `P_G` of a finite graph is multiplicative over disjoint unions, and
-removing a vertex `x` with exactly one neighbour divides it by `X - 1`: a proper colouring of `G`
-is a proper colouring of `G - x` together with a colour for `x` other than the colour of its
-neighbour. By induction on the number of vertices, a tree on `n` vertices has
-`P = X (X - 1) ^ (n - 1)`.
+By induction on the number of vertices, using the pendant-removal formula, a tree on `n`
+vertices has chromatic polynomial `P = X (X - 1) ^ (n - 1)`.
 
 ## Main results
 
-* `SimpleGraph.chromaticPolynomial_sum`: `P_{G ⊕g H} = P_G * P_H`.
-* `SimpleGraph.chromaticPolynomial_eq_sub_one_mul_of_forall_adj_eq`: then
-  `P_G = (X - 1) * P_{G - x}`.
 * `SimpleGraph.IsTree.chromaticPolynomial_eq`: a tree has `P = X * (X - 1) ^ (Nat.card V - 1)`.
 
 ## References
@@ -33,8 +23,8 @@ neighbour. By induction on the number of vertices, a tree on `n` vertices has
 * N. Biggs, *Algebraic Graph Theory*, 2nd ed., Cambridge University Press, 1993, Chapter 9,
   pp. 64–65, and Corollary 9.4, p. 65.
 
-The product formula `chromaticPolynomial_sum` and the colouring count for a tree by removal
-of a leaf (`IsTree.chromaticPolynomial_eq`) follow the corresponding results in B. Braams,
+The colouring count for a tree by removal of a leaf (`IsTree.chromaticPolynomial_eq`) follows
+the corresponding result in B. Braams,
 `lean-ASGT`, file `ASGT/GraphPolynomials/Chromatic.lean`
 (<https://github.com/bjbraams/lean-ASGT>).
 -/
@@ -45,28 +35,7 @@ open Polynomial
 
 namespace SimpleGraph
 
-variable {V W : Type*} {G : SimpleGraph V} {x y : V}
-
-/-- **Disjoint unions.** The chromatic polynomial of a disjoint union of two graphs on finite
-vertex types is the product of their chromatic polynomials. -/
-@[simp]
-theorem chromaticPolynomial_sum [Finite V] [Finite W] (G : SimpleGraph V) (H : SimpleGraph W)
-    [Fintype G.edgeSet] [Fintype H.edgeSet] [Fintype (G ⊕g H).edgeSet] :
-    (G ⊕g H).chromaticPolynomial = G.chromaticPolynomial * H.chromaticPolynomial := by
-  refine eq_of_infinite_eval_eq _ _ <| Set.infinite_of_injective_forall_mem Nat.cast_injective
-    fun k ↦ ?_
-  simp [eval_chromaticPolynomial, Nat.card_congr Coloring.sumEquiv, Nat.card_prod]
-
-/-- **Removing a pendant vertex.** If `y` is the only neighbour of the vertex `x` of a graph on a
-finite vertex type, then `P_G = (X - 1) * P_{G - x}`. -/
-theorem chromaticPolynomial_eq_sub_one_mul_of_forall_adj_eq [Finite V] [Fintype G.edgeSet]
-    [Fintype (G.induce {x}ᶜ).edgeSet] (hxy : G.Adj x y) (hy : ∀ z, G.Adj x z → z = y) :
-    G.chromaticPolynomial = (X - 1) * (G.induce {x}ᶜ).chromaticPolynomial := by
-  refine eq_of_infinite_eval_eq _ _ <| Set.infinite_of_injective_forall_mem
-    (Nat.cast_injective.comp Nat.succ_injective) fun k ↦ ?_
-  simp only [Set.mem_ofPred_eq, Function.comp_apply, eval_mul, eval_chromaticPolynomial]
-  simp [natCard_coloring_fin_of_forall_adj_eq hxy hy]
-  ring
+variable {V : Type*} {G : SimpleGraph V}
 
 /-- **Trees.** A tree on `n` vertices has chromatic polynomial `X * (X - 1) ^ (n - 1)`. -/
 theorem IsTree.chromaticPolynomial_eq [Fintype G.edgeSet] (hG : G.IsTree) :

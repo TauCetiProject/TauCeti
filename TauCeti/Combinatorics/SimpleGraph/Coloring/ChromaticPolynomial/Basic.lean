@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
+public import Mathlib.Combinatorics.SimpleGraph.Sum
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
 import Mathlib.Algebra.Polynomial.Roots
+import Mathlib.Basic.Finite.Sum
 import Mathlib.Combinatorics.Enumerative.InclusionExclusion
 import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.Data.Fintype.Lattice
@@ -39,6 +41,9 @@ polynomial of a graph `G` with finitely many edges is Whitney's expansion
   `SimpleGraph.chromaticPolynomial_top`: the graph without edges has `P = q^n`, the graph on no
   vertex has `P = 1`, and the complete graph has `P = q (q - 1) ⋯ (q - n + 1)`.
 
+* `SimpleGraph.chromaticPolynomial_sum`: the chromatic polynomial of a disjoint union is the
+  product of the chromatic polynomials.
+
 The counting theorem is inclusion-exclusion over the edges whose ends receive the same colour:
 the colourings that are constant on the components of `(V, A)` number `k^c(A)`.
 
@@ -48,6 +53,11 @@ the colourings that are constant on the components of `(V, A)` number `k^c(A)`.
   Tutte polynomial*, arXiv:0803.3079v2 (2008), Theorem 10.
 * Richard P. Stanley, *An introduction to hyperplane arrangements*, lecture notes (2006),
   Definition 2.6, p. 24.
+
+The product formula `chromaticPolynomial_sum` follows the corresponding result in B. Braams,
+`lean-ASGT`, file `ASGT/GraphPolynomials/Chromatic.lean`
+(<https://github.com/bjbraams/lean-ASGT>), and N. Biggs, *Algebraic Graph Theory*, 2nd ed.,
+Cambridge University Press, 1993, Chapter 9, pp. 64–65.
 -/
 
 public section
@@ -199,5 +209,15 @@ theorem chromaticPolynomial_top [Fintype (⊤ : SimpleGraph V).edgeSet] :
       right_inv _ := rfl }
   rw [descPochhammer_eval_eq_descFactorial, Nat.card_congr φ]
   simp only [Nat.card_eq_fintype_card, Fintype.card_embedding_eq, Fintype.card_fin]
+
+/-- **Disjoint unions.** The chromatic polynomial of a disjoint union of two graphs on finite
+vertex types is the product of their chromatic polynomials. -/
+@[simp]
+theorem chromaticPolynomial_sum [Finite V] [Finite W] (G : SimpleGraph V) (H : SimpleGraph W)
+    [Fintype G.edgeSet] [Fintype H.edgeSet] [Fintype (G ⊕g H).edgeSet] :
+    (G ⊕g H).chromaticPolynomial = G.chromaticPolynomial * H.chromaticPolynomial := by
+  refine eq_of_infinite_eval_eq _ _ <| Set.infinite_of_injective_forall_mem Nat.cast_injective
+    fun k ↦ ?_
+  simp [eval_chromaticPolynomial, Nat.card_congr Coloring.sumEquiv, Nat.card_prod]
 
 end SimpleGraph
