@@ -183,7 +183,7 @@ theorem isPullback_specMap_coinvariants :
 /-- When `Spec H^{co H/I}` represents the homogeneous quotient `G/N`, the morphism
 `Spec H ⟶ Spec H^{co H/I}` induced by the inclusion of the coinvariants is surjective: every
 prime of the coinvariants is the contraction of a prime of `H`. -/
-theorem surjective_specMap_coinvariants :
+instance surjective_specMap_coinvariants :
     Surjective (Spec.map (CommRingCat.ofHom I.coinvariants.val.toRingHom)) := by
   have h := _root_.CommHopfAlgCat.instSurjectiveRepresentedQuotientProjectionLeft H I
     I.fppfHomogeneousQuotientIsoPointsSheafCoinvariants
