@@ -831,8 +831,9 @@ theorem exists_norm_sectionChartReading_smul_le
 read on `M` add up to `1`, and the frame cutoffs `χⱼ` equal `1` over them. If an operator
 `P : Γ(E) → Γ(F)` satisfies `‖P u‖_{H^s(M; F)} ≤ C ‖u‖_{H^r(M; E)}` in the chart readings for
 every smooth section `u`, where the Sobolev norms of `E` are those of any finite chart and frame
-data, then every matrix entry `f ↦ χ₀ ℓ(t'₀ (P (f ψ₀ t₀⁻¹ v)))` of `P` in cut-off frames satisfies
-`‖A f‖_{H^s(M)} ≤ C' ‖f‖_{H^r(M)}` on the scalar Sobolev spaces of the charts `e'ⱼ`. -/
+data, then every matrix entry `A f = χ₀ ℓ(t'₀ (P (f ψ₀ t₀⁻¹ v)))` (`sectionEntry`) of `P` in
+cut-off frames satisfies `‖A f‖_{H^s(M)} ≤ C' ‖f‖_{H^r(M)}` on the scalar Sobolev spaces of the
+charts `e'ⱼ`. -/
 theorem exists_norm_chartReading_sectionEntry_apply_le
     (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
     (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1) {r s : ℝ}
