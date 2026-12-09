@@ -167,6 +167,7 @@ lemma mem_rigidifiedPicardZeroSubgroup_iff {T : Over S}
 algebraically closed field, a rigidified class on the fibre `Spec Ω ×_S G` lies in `Pic⁰` exactly
 when its Mumford class is trivial: the conditions at the other geometric points of `Spec Ω` follow
 by restriction. -/
+@[simp]
 theorem mem_rigidifiedPicardZeroSubgroup_mk_iff {Ω : Type u} [Field Ω] [IsAlgClosed Ω]
     (g : Spec (.of Ω) ⟶ S)
     (a : RigidifiedLineBundleClass
