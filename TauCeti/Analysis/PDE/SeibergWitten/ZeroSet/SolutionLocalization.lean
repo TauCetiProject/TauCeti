@@ -12,6 +12,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.UniformLocalization
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
 import TauCeti.Analysis.PDE.SeibergWitten.Canonical.ProjectedDirac
+import TauCeti.Analysis.PDE.SeibergWitten.CoarseBounds
 import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.DarbouxChart
 import TauCeti.Topology.Algebra.Module.Alternating.Basic
 
@@ -98,7 +99,8 @@ two hypotheses
 ## References
 
 * C. H. Taubes, *SW ⇒ Gr: from the Seiberg–Witten equations to pseudo-holomorphic curves*,
-  J. Amer. Math. Soc. 9 (1996), 845–918, Sections 2 and 4.
+  J. Amer. Math. Soc. 9 (1996), 845–918, Sections 2–4 (Propositions 3.1–3.2 for the quadratic
+  bound on the defect energy).
 -/
 
 public section
@@ -464,21 +466,11 @@ variable [MeasurableSpace V] {μ : Measure V} {I : Type*}
 private theorem add_le_one_add_three_mul_max_div_and_le {a b C r : ℝ} (hr : 1 ≤ r) (ha : 0 ≤ a)
     (hup : a ≤ 1 + C / r) (hb : b ≤ C / r * max (1 - a) 0 + C / r ^ 2) :
     a + b ≤ 1 + 3 * max C 0 / r ∧ b ≤ 3 * max C 0 / r * max (1 - a) 0 + 3 * max C 0 / r ^ 2 := by
-  have hr₀ : 0 < r := one_pos.trans_le hr
-  have hC₀ : 0 ≤ max C 0 := le_max_right _ _
   have : 0 ≤ max (1 - a) 0 := le_max_right _ _
-  have hw₁ : max (1 - a) 0 ≤ 1 := max_le (by linarith) zero_le_one
-  -- Enlarging `C` to `max C 0` makes every term monotone in the constant.
-  have h₁ : C / r * max (1 - a) 0 + C / r ^ 2 ≤ max C 0 / r * max (1 - a) 0 + max C 0 / r ^ 2 := by
-    gcongr <;> exact le_max_left _ _
-  have h₂ : max C 0 / r * max (1 - a) 0 ≤ max C 0 / r := mul_le_of_le_one_right (by positivity) hw₁
-  have h₃ : max C 0 / r ^ 2 ≤ max C 0 / r :=
-    div_le_div_of_nonneg_left hC₀ hr₀ (le_self_pow₀ hr two_ne_zero)
-  have h₄ : C / r ≤ max C 0 / r := by gcongr; exact le_max_left _ _
-  refine ⟨?_, hb.trans (h₁.trans ?_)⟩
-  · have : 3 * max C 0 / r = 3 * (max C 0 / r) := by ring
-    linarith
-  · gcongr <;> linarith
+  refine ⟨add_le_one_add_three_mul_div ha hr (le_max_left C 0) (le_max_right C 0) hup hb,
+    hb.trans ?_⟩
+  have : 0 ≤ max C 0 := le_max_right _ _
+  gcongr <;> linarith [le_max_left C 0]
 
 include hkl he h₀ h₂₃ hQ h₂ hρ hw hw₁ hw' hw₁' hF hη hβ hup hasd hσ₀ hmass in
 /-- **Taubes's quadratic bound on the defect energy for solutions, uniformly over a family.** Let
