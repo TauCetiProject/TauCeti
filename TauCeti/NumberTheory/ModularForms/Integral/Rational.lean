@@ -96,18 +96,13 @@ subfield `K` of `ℂ`: the cusp forms defined over `K`, as a `K`-subspace of `S_
 noncomputable def definedOver : Submodule K (CuspForm ((Gamma1 N).map (mapGL ℝ)) k) where
   carrier := {f | ∀ n : ℕ, (qExpansion 1 f).coeff n ∈ K}
   add_mem' {f g} hf hg n := by
-    have h := CuspForm.qExpansionCoeffₗ_apply (k := k) one_pos
-      (one_mem_strictPeriods_Gamma1_map N) n
-    rw [← h, map_add, h, h]
-    exact add_mem (hf n) (hg n)
-  zero_mem' n := by
-    rw [← CuspForm.qExpansionCoeffₗ_apply one_pos (one_mem_strictPeriods_Gamma1_map N), map_zero]
-    exact zero_mem K
+    simpa [ModularForm.qExpansion_add one_pos (one_mem_strictPeriods_Gamma1_map N)] using
+      add_mem (hf n) (hg n)
+  zero_mem' n := by simp [qExpansion_zero]
   smul_mem' c f hf n := by
-    rw [algebra_compatible_smul ℂ c f,
-      ← CuspForm.qExpansionCoeffₗ_apply one_pos (one_mem_strictPeriods_Gamma1_map N), map_smul,
-      CuspForm.qExpansionCoeffₗ_apply, smul_eq_mul, IntermediateField.algebraMap_apply]
-    exact mul_mem c.property (hf n)
+    simpa [algebra_compatible_smul ℂ c f,
+      ModularForm.qExpansion_smul one_pos (one_mem_strictPeriods_Gamma1_map N)] using
+      mul_mem c.property (hf n)
 
 variable {K N k}
 
@@ -165,9 +160,8 @@ theorem repr_mem_of_mem_definedOver {ι : Type*}
   refine (IsAlgClosed.mem_range_algebraMap_iff_fixed _).mpr fun τ ↦ ?_
   have hc (n : ℕ) (v : ι →₀ ℂ) : (qExpansion 1 (b.repr.symm v)).coeff n =
       v.sum fun j a ↦ a * (qExpansion 1 (b j)).coeff n := by
-    simp only [← CuspForm.qExpansionCoeffₗ_apply one_pos (one_mem_strictPeriods_Gamma1_map N),
-      Basis.repr_symm_apply, Finsupp.linearCombination_apply, map_finsuppSum, map_smul,
-      smul_eq_mul]
+    simpa [Finsupp.linearCombination_apply] using Finsupp.apply_linearCombination ℂ
+      (CuspForm.qExpansionCoeffₗ one_pos (one_mem_strictPeriods_Gamma1_map N) k n) b v
   have hg : b.repr.symm ((b.repr f).mapRange τ τ.map_zero) = f :=
     CuspForm.qExpansion_injective one_pos (one_mem_strictPeriods_Gamma1_map N) <|
       PowerSeries.ext fun n ↦ by
