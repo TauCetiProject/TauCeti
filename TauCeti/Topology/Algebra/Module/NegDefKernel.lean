@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
-import Mathlib.Algebra.CharP.Invertible
+import TauCeti.Topology.Algebra.QuadraticForm.Continuity
 import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.Topology.MetricSpace.ProperSpace.Real
 
@@ -56,10 +56,7 @@ theorem isOpen_setOf_negDef_on_ker (Q : QuadraticForm ℝ V) {L : X → V →ₗ
   -- Work in coordinates `e : V ≃ₗ[ℝ] ℝⁿ`, where the unit sphere is compact.
   let b := Module.finBasis ℝ V
   let e := b.equivFun
-  have hq : Continuous fun c ↦ Q (e.symm c) := by
-    simp_rw [← QuadraticMap.associated_eq_self_apply ℝ Q, e, b.equivFun_symm_apply, map_sum,
-      LinearMap.sum_apply, map_smul, LinearMap.smul_apply, smul_eq_mul]
-    fun_prop
+  have hq : Continuous fun c ↦ Q (e.symm c) := (Q.comp e.symm.toLinearMap).continuous
   have hG : Continuous fun p : X × (Fin (Module.finrank ℝ V) → ℝ) ↦ L p.1 (e.symm p.2) := by
     simp_rw [e, b.equivFun_symm_apply, map_sum, map_smul]
     exact continuous_finsetSum _ fun i _ ↦
