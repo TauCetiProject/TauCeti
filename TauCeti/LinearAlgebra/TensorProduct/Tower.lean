@@ -109,6 +109,15 @@ theorem TensorProduct.AlgebraTensorModule.distribBaseChangeTriple_tmul
       ((a ⊗ₜ[R] m) ⊗ₜ[A] ((1 : A) ⊗ₜ[R] n)) ⊗ₜ[A] ((1 : A) ⊗ₜ[R] p) := by
   simp [distribBaseChangeTriple_apply]
 
+/-- Inverse three-factor scalar distribution on pure tensors. -/
+@[simp]
+theorem TensorProduct.AlgebraTensorModule.distribBaseChangeTriple_symm_tmul
+    (a b c : A) (m : M) (n : N) (p : P) :
+    (distribBaseChangeTriple R A M N P).symm
+        (((a ⊗ₜ[R] m) ⊗ₜ[A] (b ⊗ₜ[R] n)) ⊗ₜ[A] (c ⊗ₜ[R] p)) =
+      ((a * b) * c) ⊗ₜ[R] ((m ⊗ₜ[R] n) ⊗ₜ[R] p) := by
+  simp [distribBaseChangeTriple]
+
 end DistribBaseChangeTriple
 
 /-- The comparison `A ⊗[R] M → B ⊗[R] M` of scalar extensions induced by an algebra map `f`

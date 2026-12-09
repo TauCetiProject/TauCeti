@@ -8,23 +8,37 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Basic
 public import Mathlib.RingTheory.Flat.Equalizer
-public import Mathlib.RingTheory.Flat.Stability
 
 /-!
 # Flat base change of cotensor induction
 
-For a coalgebra map `f : C → D` with `C` flat, cotensor induction commutes with
-flat extension of the coefficient ring. In particular induction of rational
-representations commutes with every extension of the base field. No finiteness
-or flatness hypothesis is imposed on the coefficient comodule, and the map
-`f` need not be surjective.
+Let `f : C → D` be a map of coalgebras over a commutative ring `R`, with `C` flat over `R`,
+and let `M` be a `D`-comodule. For a commutative `R`-algebra `A`, this file compares the
+scalar extension `A ⊗[R] Ind_f M` with induction of `A ⊗[R] M` along the base-changed map
+`A ⊗[R] C → A ⊗[R] D`. Flatness of `C` is assumed throughout.
 
-The comparison is the restriction of tensor distribution to the cotensor
-equalizer. It is natural in the coefficient comodule and preserves counit
-evaluation. The membership comparison uses Mathlib's
-`Module.Flat.eqLocus_lTensor_eq` for preservation of linear equalizers. Bijectivity
-then uses `Submodule.toBaseChange.toLinearEquiv` to identify the scalar extension
-of the source submodule with its image, followed by tensor distribution.
+## Main declarations
+
+* `TauCeti.Comodule.inducedBaseChangeHom`: the canonical comodule morphism, defined for every
+  commutative `R`-algebra `A`. Its ambient map is tensor distribution
+  (`TauCeti.Comodule.coe_inducedBaseChangeHom_apply`). It is natural in the coefficient
+  comodule (`TauCeti.Comodule.inducedBaseChangeHom_inducedMap`) and commutes with counit
+  evaluation (`TauCeti.Comodule.inducedEval_inducedBaseChangeHom`).
+* `TauCeti.Comodule.mem_induced_baseChange_iff`: for flat `A`, tensor distribution identifies
+  the base change of the cotensor equalizer with the cotensor equalizer of the base-changed data.
+* `TauCeti.Comodule.inducedBaseChangeEquiv`, `TauCeti.Comodule.inducedBaseChangeIso`: for flat
+  `A`, the comparison is a linear equivalence and an isomorphism of comodules.
+
+No finiteness or flatness hypothesis is imposed on `M`, and `f` need not be surjective. In
+particular induction of rational representations commutes with every extension of the base
+field.
+
+## Implementation notes
+
+The equalizer comparison is Mathlib's `Module.Flat.eqLocus_lTensor_eq`, which says that flat
+scalar extension preserves linear equalizers. Bijectivity combines it with
+`Submodule.toBaseChange.toLinearEquiv`, which identifies the scalar extension of a submodule
+with its image under flat base change.
 
 ## References
 
@@ -54,19 +68,13 @@ private theorem coact_rTensor_distrib (t : A ⊗[R] (M ⊗[R] C)) :
         (distribBaseChange R A M C t) =
       distribBaseChangeTriple R A M D C
         (((coact (R := R) (C := D) (M := M)).rTensor C).baseChange A t) := by
-  have hc : coact (R := A) (C := A ⊗[R] D) (M := A ⊗[R] M) =
-      (distribBaseChange R A M D).toLinearMap ∘ₗ
-        (coact (R := R) (C := D) (M := M)).baseChange A := by
-    apply LinearMap.ext
-    intro x
-    rw [baseChange_coact, baseChangeCoact_apply]
-    rfl
   have h := cofreeBaseChangeHom_cofreeMap (C := C) A
     (coact (R := R) (C := D) (M := M)) t
   apply_fun (distribBaseChange R A M D).toLinearMap.rTensor (A ⊗[R] C) at h
   simpa only [cofreeBaseChangeHom_apply, ← Hom.coe_toLinearMap,
     Hom.baseChange_toLinearMap, Hom.cofreeMap_toLinearMap, distribBaseChangeTriple_apply,
-    hc, LinearMap.rTensor_comp, LinearMap.comp_apply] using h.symm
+    baseChange_coact, baseChangeCoact_def, LinearMap.rTensor_comp, LinearMap.comp_apply] using
+    h.symm
 
 omit [Module.Flat R C] [Comodule R D M] in
 private theorem cofreeLift_distrib (t : A ⊗[R] (M ⊗[R] C)) :
@@ -81,12 +89,16 @@ private theorem cofreeLift_distrib (t : A ⊗[R] (M ⊗[R] C)) :
   have hg : (distribBaseChange R A M D).toLinearMap ∘ₗ
       ((f : C →ₗ[R] D).lTensor M).baseChange A =
       g ∘ₗ (distribBaseChange R A M C).toLinearMap := by
-    apply TensorProduct.AlgebraTensorModule.ext
-    intro a t
-    induction t using TensorProduct.inductionOn with
-    | add s t hs ht => simp only [TensorProduct.tmul_add, map_add, hs, ht]
-    | tmul m c =>
-      simp [g, LinearMap.baseChange_tmul]
+    have hmap : (Coalgebra.TensorProduct.map (CoalgHom.id A A) f : A ⊗[R] C →ₗ[A] A ⊗[R] D) =
+        (f : C →ₗ[R] D).baseChange A :=
+      TensorProduct.AlgebraTensorModule.ext fun a c ↦ by
+        rw [LinearMap.baseChange_tmul]
+        exact Coalgebra.TensorProduct.map_tmul (CoalgHom.id A A) f a c
+    refine LinearMap.ext fun x ↦ (distribBaseChange R A M D).symm.injective ?_
+    have h := LinearMap.congr_fun (distribBaseChange_symm_comp_map_baseChange (A := A)
+      (LinearMap.id : M →ₗ[R] M) (f : C →ₗ[R] D)) (distribBaseChange R A M C x)
+    simpa only [g, hmap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.symm_apply_apply, LinearMap.baseChange_id, LinearMap.lTensor_def] using h.symm
   have h := congrArg
     (fun k ↦ ((Hom.cofreeMap (C := A ⊗[R] C)
       (distribBaseChange R A M D).toLinearMap).comp k) t)
@@ -263,12 +275,21 @@ noncomputable def inducedBaseChangeIso :
 /-- The forward map of the bundled comparison is the canonical comodule morphism. -/
 @[simp]
 theorem inducedBaseChangeIso_hom :
-    (inducedBaseChangeIso A f M).hom = inducedBaseChangeHom A f := (rfl)
+    (inducedBaseChangeIso A f M).hom = inducedBaseChangeHom A f := by
+  ext1 t
+  unfold inducedBaseChangeIso
+  exact (ComoduleCat.isoOfLinearEquiv_hom_apply A (A ⊗[R] C) _ _ t).trans
+    (inducedBaseChangeEquiv_apply A f t)
 
 /-- The inverse of the bundled comparison acts by the inverse linear equivalence. -/
 @[simp]
 theorem inducedBaseChangeIso_inv_apply
     (t : induced (Coalgebra.TensorProduct.map (CoalgHom.id A A) f) (A ⊗[R] M)) :
-    dsimp% (inducedBaseChangeIso A f M).inv t = (inducedBaseChangeEquiv A f).symm t := (rfl)
+    dsimp% (inducedBaseChangeIso A f M).inv t = (inducedBaseChangeEquiv A f).symm t := by
+  unfold inducedBaseChangeIso
+  exact ComoduleCat.isoOfLinearEquiv_inv_apply A (A ⊗[R] C)
+    (M := ComoduleCat.of A (A ⊗[R] C) (A ⊗[R] induced f M))
+    (N := ComoduleCat.of A (A ⊗[R] C)
+      (induced (Coalgebra.TensorProduct.map (CoalgHom.id A A) f) (A ⊗[R] M))) _ _ t
 
 end TauCeti.Comodule

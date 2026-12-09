@@ -84,7 +84,7 @@ theorem cofreeCounit_cofreeBaseChangeHom (t : A ⊗[R] (M ⊗[R] C)) :
   | tmul a z =>
     simpa only [cofreeBaseChangeHom_apply, cofreeCounit_def, LinearMap.comp_apply,
       LinearMap.baseChange_tmul, rid_eq_rid, LinearEquiv.coe_toLinearMap] using
-      rid_counit_distrib (H := C) A a z
+      TauCeti.Coalgebra.rid_counit_distrib (H := C) A a z
 
 variable {N : Type y} [AddCommMonoid N] [Module R N]
 
