@@ -71,7 +71,8 @@ private theorem restrict_wall_activeRestrictEquiv {s : Set ι} {k : ℕ}
     (D.restrict s).wall j = D.wall (D.activeRestrictEquiv hs j) :=
   D.restrict_wall s j.val
 
-/-- Restriction of a diagram forgets the deleted walls in a polygonal path. -/
+/-- Forget deleted walls in a polygonal path, using the restricted diagram's active supports
+as the target wall family. -/
 def restrictLevelPath (s : Set ι) (k : ℕ) :
     WallComplement (D.levelSupport k) ⥤q WallComplement ((D.restrict s).levelSupport k) :=
   WallComplement.restrictPrefunctor (D.levelSupport k) (D.activeOfRestrict s k)
@@ -81,48 +82,33 @@ def restrictLevelPath (s : Set ι) (k : ℕ) :
 theorem restrictLevelPath_obj_val (s : Set ι) (k : ℕ) (x : WallComplement (D.levelSupport k)) :
     ((D.restrictLevelPath s k).obj x).val = x.val := (rfl)
 
-/-- Restriction preserves the ambient vertex list of the polygonal path. -/
-theorem vertices_restrictLevelPath (s : Set ι) (k : ℕ)
+-- The mapped path is typed over the pulled-back supports. The wall equality identifies the
+-- normals and labels of the target family with the reindexed originals.
+private theorem levelPathProduct_reindex {κ : Type*} [Finite κ] {k : ℕ}
+    (e : κ ≃ D.active k) {wall : κ → DirectedWall (d := d) h H}
+    (hwall : ∀ j, wall j = D.wall (e j))
+    (hcomm : ∀ a b, affineSpan ℝ (D.levelSupport k (e a)) = affineSpan ℝ (D.levelSupport k (e b)) →
+      Commute (projection k (wall a).label) (projection k (wall b).label))
     {x y : WallComplement (D.levelSupport k)} (p : AdmissiblePLPath x y) :
-    ((D.restrictLevelPath s k).mapPath p).vertices.map WallComplement.val =
-      p.vertices.map WallComplement.val :=
-  WallComplement.vertices_restrictPrefunctor (D.levelSupport k) (D.activeOfRestrict s k) p
+    ((WallComplement.restrictPrefunctor (D.levelSupport k) e).mapPath p).wallPathProduct
+      (fun j => h.realCharacter (wall j).normal) (fun j => projection k (wall j).label) hcomm =
+      D.levelPathProduct k p := by
+  rw [levelPathProduct_def]
+  refine (Quiver.Path.wallPathProduct_congr _ ?_ ?_).trans
+    (p.wallPathProduct_restrict (fun j : D.active k => h.realCharacter (D.wall j).normal)
+      (fun j => projection k (D.wall j).label) (D.commute_projection_of_affineSpan_eq k)
+      e e.injective (fun j hj => (hj (e.surjective j)).elim))
+  · exact funext fun j => congrArg (fun W => h.realCharacter W.normal) (hwall j)
+  · exact funext fun j => congrArg (fun W => projection k W.label) (hwall j)
 
 /-- Restricting a diagram while retaining every active wall preserves path products. -/
 theorem levelPathProduct_restrict {s : Set ι} {k : ℕ} (hs : D.active k ⊆ s)
     {x y : WallComplement (D.levelSupport k)} (p : AdmissiblePLPath x y) :
     (D.restrict s).levelPathProduct k ((D.restrictLevelPath s k).mapPath p) =
-      D.levelPathProduct k p := by
-  rw [levelPathProduct_def, levelPathProduct_def]
-  let e := D.activeRestrictEquiv hs
-  have hprod := p.wallPathProduct_restrict (fun j : D.active k => h.realCharacter (D.wall j).normal)
-    (fun j => projection k (D.wall j).label) (D.commute_projection_of_affineSpan_eq k)
-    e e.injective (fun j hj => (hj (e.surjective j)).elim)
-  refine (Quiver.Path.wallPathProduct_congr _ ?_ ?_).trans hprod
-  · exact funext fun j => congrArg (fun W => h.realCharacter W.normal)
-      (D.restrict_wall_activeRestrictEquiv hs j)
-  · exact funext fun j => congrArg (fun W => projection k W.label)
-      (D.restrict_wall_activeRestrictEquiv hs j)
-
-private theorem levelPathProduct_restrict_symm {s : Set ι} {k : ℕ} (hs : D.active k ⊆ s)
-    {x y : WallComplement ((D.restrict s).levelSupport k)} (p : AdmissiblePLPath x y) :
-    D.levelPathProduct k
-        ((WallComplement.restrictPrefunctor ((D.restrict s).levelSupport k)
-          (D.activeRestrictEquiv hs).symm).mapPath p) =
-      (D.restrict s).levelPathProduct k p := by
-  let e := (D.activeRestrictEquiv hs).symm
-  have hwall (j : D.active k) : D.wall j = (D.restrict s).wall (e j) := by
-    simpa only [e, Equiv.apply_symm_apply] using (D.restrict_wall_activeRestrictEquiv hs (e j)).symm
-  have hprod := p.wallPathProduct_restrict
-    (fun j : (D.restrict s).active k => h.realCharacter ((D.restrict s).wall j).normal)
-    (fun j => projection k ((D.restrict s).wall j).label)
-    ((D.restrict s).commute_projection_of_affineSpan_eq k)
-    e e.injective (fun j hj => (hj (e.surjective j)).elim)
-  refine (D.levelPathProduct_def k _).trans
-    ((Quiver.Path.wallPathProduct_congr _ ?_ ?_).trans
-      (hprod.trans ((D.restrict s).levelPathProduct_def k p).symm))
-  · exact funext fun j => congrArg (fun W => h.realCharacter W.normal) (hwall j)
-  · exact funext fun j => congrArg (fun W => projection k W.label) (hwall j)
+      D.levelPathProduct k p :=
+  ((D.restrict s).levelPathProduct_def k _).trans
+    (D.levelPathProduct_reindex (D.activeRestrictEquiv hs) (D.restrict_wall_activeRestrictEquiv hs)
+      ((D.restrict s).commute_projection_of_affineSpan_eq k) p)
 
 /-- When all active walls are retained, the restricted and original diagrams are
 consistent at exactly the same cutoffs. -/
@@ -137,7 +123,18 @@ theorem isLevelConsistent_restrict_iff {s : Set ι} {k : ℕ} (hs : D.active k �
   · intro hD
     apply ((D.restrict s).isLevelConsistent_iff k).mpr
     intro x y p q
-    rw [← D.levelPathProduct_restrict_symm hs p, ← D.levelPathProduct_restrict_symm hs q]
+    let e := D.activeRestrictEquiv hs
+    have hwall (j : D.active k) : D.wall j = (D.restrict s).wall (e.symm j) := by
+      simpa only [e, Equiv.apply_symm_apply] using
+        (D.restrict_wall_activeRestrictEquiv hs (e.symm j)).symm
+    have hprod (r : AdmissiblePLPath x y) :
+        D.levelPathProduct k
+            ((WallComplement.restrictPrefunctor ((D.restrict s).levelSupport k) e.symm).mapPath r) =
+          (D.restrict s).levelPathProduct k r :=
+      (D.levelPathProduct_def k _).trans
+        ((D.restrict s).levelPathProduct_reindex e.symm hwall
+          (D.commute_projection_of_affineSpan_eq k) r)
+    rw [← hprod p, ← hprod q]
     exact hD.levelPathProduct_eq _ _
 
 /-- Consistency can be checked on a family of restrictions that retains the active walls
