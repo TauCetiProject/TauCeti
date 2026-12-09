@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Chebyshev
-public import TauCeti.Analysis.SpecialFunctions.LogIntegral.Basic
+public import TauCeti.Analysis.SpecialFunctions.LogIntegral.Unoffset
 
 /-!
 # The exact remainder between `π` and `Li`, and the transfer of `θ`-bounds
@@ -39,6 +39,9 @@ on the pieces of a partition turn it into increments of `x ↦ Li x - x / log x`
 * `Chebyshev.primeCounting_sub_logIntegral_eq`: the exact remainder identity above.
 * `Chebyshev.primeCounting_sub_logIntegral_sub_primeCounting_sub_logIntegral_eq`: its difference
   form between two points `x₀, x > 1`.
+* `Chebyshev.primeCounting_sub_li_eq`,
+  `Chebyshev.primeCounting_sub_li_sub_primeCounting_sub_li_eq`: the identity and its difference
+  form for the unoffset logarithmic integral `li = Li + li 2` (`TauCeti.Real.li`).
 * `Chebyshev.abs_primeCounting_sub_logIntegral_sub_div_log_le`: the combined-endpoint transfer,
   which keeps `π(x) - Li x` together with its boundary term `(θ(x) - x) / log x`.
 * `Chebyshev.abs_primeCounting_sub_logIntegral_sub_div_log_le_const`: the
@@ -58,6 +61,10 @@ on the pieces of a partition turn it into increments of `x ↦ Li x - x / log x`
   (2021), §5 (the one-sided transfers from `2`).
 * A. Fiori, H. Kadiri, J. Swidinsky, *Sharper bounds for the error term in the prime number
   theorem*, Res. Number Theory 9 (2023), article 63, (30) (the combined-endpoint transfer).
+* T. S. Trudgian, *Updating the error term in the prime number theorem*, Ramanujan J. 39 (2016)
+  (the identity in the normalisation of `li`).
+* J. Büthe, *An analytic method for bounding ψ(x)*, Math. Comp. 87 (2018), (6.17) (the difference
+  form with `li`).
 -/
 
 public section
@@ -67,7 +74,8 @@ open scoped Chebyshev Nat.Prime
 
 namespace Chebyshev
 
-open TauCeti.Real (logIntegral intervalIntegrable_div_mul_log_sq integral_div_mul_log_sq_eq_sub_add
+open TauCeti.Real (logIntegral li li_eq_logIntegral_add_li_two intervalIntegrable_div_mul_log_sq
+  integral_div_mul_log_sq_eq_sub_add
   integral_inv_log_sq_eq_logIntegral_sub_div_log_sub integral_div_mul_log_sq_le_integral_div_log_sq
   neg_integral_div_log_sq_le_integral_div_mul_log_sq
   abs_integral_div_mul_log_sq_le_integral_div_log_sq)
@@ -121,6 +129,30 @@ theorem primeCounting_sub_logIntegral_sub_primeCounting_sub_logIntegral_eq {x₀
     ← intervalIntegral.integral_interval_sub_left
       (intervalIntegrable_div_mul_log_sq one_lt_two hx (intervalIntegrable_theta_sub_id 2 x))
       (intervalIntegrable_div_mul_log_sq one_lt_two hx₀ (intervalIntegrable_theta_sub_id 2 x₀))]
+  ring
+
+/-- **The exact remainder between `π` and `li`.**  For `x > 1`,
+`π(x) - li x = (θ(x) - x) / log x + ∫ t in 2..x, (θ(t) - t) / (t log² t) + 2 / log 2 - li 2`.
+
+This is `Chebyshev.primeCounting_sub_logIntegral_eq` in the normalisation `li x = Li x + li 2`
+of the unoffset logarithmic integral `TauCeti.Real.li`. -/
+theorem primeCounting_sub_li_eq {x : ℝ} (hx : 1 < x) :
+    (π ⌊x⌋₊ : ℝ) - li x =
+      (θ x - x) / Real.log x + (∫ t in (2 : ℝ)..x, (θ t - t) / (t * Real.log t ^ 2)) +
+        2 / Real.log 2 - li 2 := by
+  rw [li_eq_logIntegral_add_li_two hx, ← primeCounting_sub_logIntegral_eq hx]
+  ring
+
+/-- **The difference form of the remainder identity with `li`.**  For `x₀, x > 1`,
+`(π(x) - li x) - (π(x₀) - li x₀)` equals
+`(θ(x) - x) / log x - (θ(x₀) - x₀) / log x₀ + ∫ t in x₀..x, (θ(t) - t) / (t log² t)`, the same
+right side as for `Li`, since `li - Li` is constant on `(1, ∞)`. -/
+theorem primeCounting_sub_li_sub_primeCounting_sub_li_eq {x₀ x : ℝ} (hx₀ : 1 < x₀) (hx : 1 < x) :
+    ((π ⌊x⌋₊ : ℝ) - li x) - ((π ⌊x₀⌋₊ : ℝ) - li x₀) =
+      (θ x - x) / Real.log x - (θ x₀ - x₀) / Real.log x₀ +
+        ∫ t in x₀..x, (θ t - t) / (t * Real.log t ^ 2) := by
+  rw [li_eq_logIntegral_add_li_two hx, li_eq_logIntegral_add_li_two hx₀,
+    ← primeCounting_sub_logIntegral_sub_primeCounting_sub_logIntegral_eq hx₀ hx]
   ring
 
 /-- **The combined-endpoint transfer of a `θ`-bound.**  If `|θ(t) - t| ≤ t ε(t)` on `[x₀, x]` with

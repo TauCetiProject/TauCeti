@@ -49,6 +49,8 @@ the unconditional enclosure `0.96 < li 2 < 1.14`, and under `|γ - 0.5772156649|
   `TauCeti.Real.li_two_lt`, `TauCeti.Real.le_li_two_of_abs_eulerMascheroniConstant_sub_lt`,
   `TauCeti.Real.li_two_le_of_abs_eulerMascheroniConstant_sub_lt` — enclosures of the `y = log 2`
   entire-part series, `li 2 - γ`, and `li 2`.
+* `TauCeti.Real.le_li_of_le_log` — lower bounds for `li x` from a lower bound for `log x` and a
+  partial sum of the series.
 * `TauCeti.Real.logIntegral_eq_log_div_add_tsum_sub`,
   `TauCeti.Real.existsUnique_logIntegral_sub_div_log_eq_zero_Ioi`,
   `TauCeti.Real.existsUnique_logIntegral_sub_div_log_eq_zero_Ioo`,
@@ -158,6 +160,17 @@ theorem li_two_le_of_abs_eulerMascheroniConstant_sub_lt
   rw [abs_lt] at hγ
   norm_num at hγ
   linarith [hγ.2, li_two_sub_eulerMascheroniConstant_le]
+
+/-- **Lower bound for `li` from its series.**  If `0 < L ≤ log x`, then every partial sum of the
+series of `li` at `log x = L` stays below `li x`:
+`γ + log L + ∑_{n = 1}^{N} Lⁿ / (n · n!) ≤ li x`. With a decimal lower bound for `log x` this
+gives decimal lower bounds for `li x`. -/
+theorem le_li_of_le_log {x L : ℝ} (hL : 0 < L) (hLx : L ≤ log x) (N : ℕ) :
+    eulerMascheroniConstant + log L +
+        ∑ n ∈ Finset.range N, L ^ (n + 1) / (((n : ℝ) + 1) * ((n + 1)! : ℝ)) ≤ li x := by
+  rw [li_def]
+  linarith [log_le_log hL hLx, (sum_range_le_tsum_pow_div_mul_factorial hL.le N).trans
+    (tsum_pow_div_mul_factorial_mono hLx)]
 
 /-! ### Zero localization and Lemma 20 for `Li x - x / log x` -/
 
