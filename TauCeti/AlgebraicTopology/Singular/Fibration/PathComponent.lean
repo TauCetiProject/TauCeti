@@ -18,8 +18,8 @@ public import TauCeti.Topology.CWComplex.Classical.Subcomplex
 Let `p : E ⟶ B` be a Serre fibration over a CW complex `C` that is all of `B`, which need not be
 path connected. Each path component of `B` is a subcomplex `S_c` of `C`
 (`Topology.CWComplex.pathComponentInSubcomplex`), and the preimages of the skeleta of `S_c` lie in
-those of `C` (`Topology.RelCWComplex.coe_skeletonLT_subcomplex`), so the Serre spectral sequence of
-`p` over `S_c` maps to the Serre spectral sequence of `p` over `C`
+those of `C` (`Topology.RelCWComplex.skeletonLT_subcomplex_subset`), so the Serre spectral
+sequence of `p` over `S_c` maps to the Serre spectral sequence of `p` over `C`
 (`TauCeti.TopCat.serreSpectralSequenceSubcomplexMap`). This file shows that these maps exhibit the
 Serre spectral sequence over `C` as the coproduct of the Serre spectral sequences over the path
 components (`TauCeti.TopCat.isColimitCofanSerreSpectralSequencePathComponent`): every page, and in
@@ -71,12 +71,6 @@ section Subcomplex
 
 variable {C D : Set B} [RelCWComplex C D]
 
-/-- The identity of `B` carries the skeleta of a subcomplex of `C` into those of `C`. -/
-private lemma mapsTo_id_skeletonLT_subcomplex (S : Subcomplex C) (n : ℕ) :
-    MapsTo (𝟙 B) (skeletonLT (S : Set B) n) (skeletonLT C n) := by
-  rw [TopCat.coe_id]
-  exact fun x hx ↦ ((coe_skeletonLT_subcomplex S n).subset hx).2
-
 variable (p) in
 /-- **The Serre spectral sequence over a subcomplex maps to the one over the complex.** For a
 subcomplex `S` of a relative CW complex `C ⊆ B`, the preimages under `p` of the skeleta of `S` lie
@@ -84,9 +78,8 @@ in those of `C`, which induces a morphism from the Serre spectral sequence of `p
 Serre spectral sequence of `p` over `C`. -/
 abbrev serreSpectralSequenceSubcomplexMap (S : Subcomplex C) :
     serreSpectralSequence (S : Set B) p R ⟶ serreSpectralSequence C p R :=
-  serreSpectralSequenceMap (S : Set B) C R (f := 𝟙 E) (g := 𝟙 B) (by simp) fun n ↦ by
-    rw [TopCat.coe_id]
-    exact fun x hx ↦ ((coe_skeletonLT_subcomplex S n).subset hx).2
+  serreSpectralSequenceMap (S : Set B) C R (f := 𝟙 E) (g := 𝟙 B) (by simp) fun n _ hx ↦
+    skeletonLT_subcomplex_subset S n hx
 
 variable (p) in
 /-- The map from the relative homology of the pullback `(Pⱼ, ∂Pⱼ)` of `p` along the characteristic
@@ -125,12 +118,13 @@ private def cellDiskPullbackSubcomplexHomeomorph (S : Subcomplex C) (k : ℕ)
     (j : cell (S : Set B) k) :
     (cellDiskPullbackPair p (S : Set B) k j).fst ≃ₜ (cellDiskPullbackPair p C k j.val).fst :=
   (Homeomorph.refl _).subtype fun x ↦ by
-    rw [Homeomorph.refl_apply, id, cellULiftMap_apply, cellULiftMap_apply]
-    exact Iff.rfl
+    rw [Homeomorph.refl_apply, id_eq, cellULiftMap_apply, cellULiftMap_apply,
+      RelCWComplex.Subcomplex.map_def]
 
 variable (p) in
 /-- The pullback of `p` along the characteristic map of a cell `j` of a subcomplex `S` of `C` is
-its pullback along the characteristic map of the same cell of `C`. -/
+its pullback along the characteristic map of the same cell of `C`. Both pairs are relative to the
+part over the boundary sphere of the same disk, so their second components agree by `Iff.rfl`. -/
 private def cellDiskPullbackPairSubcomplexIso (S : Subcomplex C) (k : ℕ)
     (j : cell (S : Set B) k) :
     cellDiskPullbackPair p (S : Set B) k j ≅ cellDiskPullbackPair p C k j.val :=
@@ -149,16 +143,15 @@ of skeleta of a subcomplex `S` of `C` into that of `C`. -/
 private def preimageSkeletonPairSubcomplexMap (S : Subcomplex C) (k : ℕ) :
     preimageSkeletonPair p (S : Set B) k ⟶ preimageSkeletonPair p C k :=
   TopPair.ofInclusionMap _ _
-    ⟨Set.inclusion (preimage_mono fun _ hx ↦ ((coe_skeletonLT_subcomplex S _).subset hx).2),
-      continuous_inclusion _⟩
-    fun _ hx ↦ ((coe_skeletonLT_subcomplex S _).subset hx).2
+    ⟨Set.inclusion (preimage_mono (skeletonLT_subcomplex_subset S _)), continuous_inclusion _⟩
+    fun _ hx ↦ skeletonLT_subcomplex_subset S _ hx
 
 private lemma coe_preimageSkeletonPairSubcomplexMap_fst_apply (S : Subcomplex C) (k : ℕ)
     (y : (preimageSkeletonPair p (S : Set B) k).fst) :
     (TopPair.Hom.fst (preimageSkeletonPairSubcomplexMap p S k) y).val = y.val := by
   unfold preimageSkeletonPairSubcomplexMap
   exact (congrArg Subtype.val (TopPair.ofInclusionMap_fst_apply _ _ y)).trans
-    (Set.coe_inclusion (preimage_mono fun _ hx ↦ ((coe_skeletonLT_subcomplex S _).subset hx).2) y)
+    (Set.coe_inclusion (preimage_mono (skeletonLT_subcomplex_subset S _)) y)
 
 /-- On the first page, the morphism of Serre spectral sequences from a subcomplex `S` of `C` to `C`
 carries the leg of a cell `j` of `S` to the leg of the same cell of `C`. -/
@@ -170,7 +163,7 @@ private lemma firstPageCellLeg_comp_subcomplexMap (S : Subcomplex C) (k m : ℕ)
           (ModuleCat.of R R) m ≫ firstPageCellLeg R p C k m pq hb ha j.val := by
   let incl := preimageSkeletonPairSubcomplexMap p S k
   have hS := mapsTo_preimageSkeleton_of_mapsTo_skeletonLT (p := p) (p' := p) (f := 𝟙 E)
-    (by simp) (mapsTo_id_skeletonLT_subcomplex S)
+    (g := 𝟙 B) (by simp) fun n _ hx ↦ skeletonLT_subcomplex_subset S n hx
   -- Through the identifications of the first pages, the morphism is the map of consecutive stages.
   have h₁ := filteredSpaceSpectralSequenceFirstPageXIso_hom_naturality (ModuleCat.of R R)
     (monotone_preimageSkeleton (C := (S : Set B)) p) (monotone_preimageSkeleton (C := C) p) (𝟙 E)

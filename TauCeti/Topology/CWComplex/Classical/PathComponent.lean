@@ -35,9 +35,13 @@ need not be path connected, one path component at a time.
   centre is joined to `x` in `C`.
 * `Topology.CWComplex.pathComponent_subset_pathComponentInSubcomplex`: it contains the path
   component of `x` in the ambient space whenever `C` does.
-* `Topology.CWComplex.sigmaPathComponentCellEquiv`: for a basepoint chosen in each path component,
-  the cells of the subcomplexes of the path components are together the cells of the complex;
-  `Topology.CWComplex.pathComponentCellEquiv` is the same partition in a single dimension.
+* `Topology.CWComplex.pairwise_disjoint_pathComponentInSubcomplex`,
+  `Topology.CWComplex.mem_pathComponentInSubcomplex_point_mk`,
+  `Topology.CWComplex.mem_pathComponentInSubcomplex_of_joined`: for a basepoint chosen in each path
+  component of a CW complex that is all of `X`, the subcomplexes of the path components partition
+  `X` into pieces closed under joining by paths.
+* `Topology.CWComplex.pathComponentCellEquiv`: for a basepoint chosen in each path component, the
+  `n`-cells of the subcomplexes of the path components are together the `n`-cells of the complex.
 
 ## References
 
@@ -117,38 +121,26 @@ theorem pathComponent_subset_pathComponentInSubcomplex {x : X} (h : pathComponen
     pathComponent x ⊆ pathComponentInSubcomplex C x :=
   isPathConnected_pathComponent.subset_pathComponentIn (mem_pathComponent_self x) h
 
-/-- **The path components of a CW complex partition its cells.** For a CW complex `C` that is
-all of `X` and a choice `β` of a basepoint in each path component of `X`, the cells of the
-subcomplexes of the path components of the basepoints are together the cells of `C`, each once:
-a cell lies in the path component of its centre. -/
-def sigmaPathComponentCellEquiv (β : TauCeti.PathComponentBasepoints X)
-    (hC : ∀ x, x ∈ C) :
-    (Σ c : ZerothHomotopy X, Σ n, cell (pathComponentInSubcomplex C (β.point c) : Set X) n) ≃
-      Σ n, cell C n where
-  toFun x := ⟨x.2.1, x.2.2.val⟩
-  invFun x := ⟨ZerothHomotopy.mk (map x.1 x.2 0), x.1, x.2,
-    (joinedIn_univ.2 (β.joined_point_mk _)).mono fun y _ ↦ hC y⟩
-  left_inv := by
-    rintro ⟨c, n, j, hj⟩
-    obtain rfl : ZerothHomotopy.mk (map n j 0) = c := by
-      rw [← β.mk_point c, ZerothHomotopy.mk_eq_mk_iff]
-      exact hj.joined.symm
-    rfl
-  right_inv _ := rfl
+/-- The subcomplexes of the path components of the chosen basepoints are pairwise disjoint. -/
+theorem pairwise_disjoint_pathComponentInSubcomplex (β : TauCeti.PathComponentBasepoints X) :
+    Pairwise (Function.onFun Disjoint fun c : ZerothHomotopy X ↦
+      (pathComponentInSubcomplex C (β.point c) : Set X)) := by
+  refine fun c c' hcc' ↦ Set.disjoint_left.2 fun x hx hx' ↦ hcc' ?_
+  rw [← β.mk_point c, ← β.mk_point c', ZerothHomotopy.mk_eq_mk_iff]
+  exact (JoinedIn.joined hx).trans (JoinedIn.joined hx').symm
 
-/-- The cell of `C` underlying a cell of the partition `sigmaPathComponentCellEquiv`. -/
-@[simp]
-theorem sigmaPathComponentCellEquiv_apply (β : TauCeti.PathComponentBasepoints X) (hC : ∀ x, x ∈ C)
-    (x : Σ c : ZerothHomotopy X, Σ n, cell (pathComponentInSubcomplex C (β.point c) : Set X) n) :
-    sigmaPathComponentCellEquiv C β hC x = ⟨x.2.1, x.2.2.val⟩ :=
-  (rfl)
+/-- If `C` is all of `X`, every point lies in the subcomplex of the path component of the chosen
+basepoint of its path component. -/
+theorem mem_pathComponentInSubcomplex_point_mk (β : TauCeti.PathComponentBasepoints X)
+    (hC : ∀ x, x ∈ C) (x : X) :
+    x ∈ (pathComponentInSubcomplex C (β.point (ZerothHomotopy.mk x)) : Set X) :=
+  (joinedIn_univ.2 (β.joined_point_mk x)).mono fun y _ ↦ hC y
 
-/-- A cell of `C` lies in the subcomplex of the path component of its centre. -/
-@[simp]
-theorem sigmaPathComponentCellEquiv_symm_apply_fst (β : TauCeti.PathComponentBasepoints X)
-    (hC : ∀ x, x ∈ C) (x : Σ n, cell C n) :
-    ((sigmaPathComponentCellEquiv C β hC).symm x).1 = ZerothHomotopy.mk (map x.1 x.2 0) :=
-  (rfl)
+/-- If `C` is all of `X`, the subcomplex of a path component is closed under joining by paths. -/
+theorem mem_pathComponentInSubcomplex_of_joined (hC : ∀ x, x ∈ C) {x y z : X} (hxy : Joined x y)
+    (hx : x ∈ (pathComponentInSubcomplex C z : Set X)) :
+    y ∈ (pathComponentInSubcomplex C z : Set X) :=
+  JoinedIn.trans hx ((joinedIn_univ.2 hxy).mono fun w _ ↦ hC w)
 
 /-- **The path components of a CW complex partition its cells of each dimension.** For a CW
 complex `C` that is all of `X`, a choice `β` of a basepoint in each path component of `X` and a
@@ -176,6 +168,13 @@ body is exposed so that a family indexed by the cells of `C`, read at
 theorem pathComponentCellEquiv_apply (β : TauCeti.PathComponentBasepoints X) (hC : ∀ x, x ∈ C)
     (n : ℕ) (x : Σ c : ZerothHomotopy X, cell (pathComponentInSubcomplex C (β.point c) : Set X) n) :
     pathComponentCellEquiv C β hC n x = x.2.val :=
+  (rfl)
+
+/-- An `n`-cell of `C` lies in the subcomplex of the path component of its centre. -/
+@[simp]
+theorem pathComponentCellEquiv_symm_apply_fst (β : TauCeti.PathComponentBasepoints X)
+    (hC : ∀ x, x ∈ C) (n : ℕ) (j : cell C n) :
+    ((pathComponentCellEquiv C β hC n).symm j).1 = ZerothHomotopy.mk (map n j 0) :=
   (rfl)
 
 end CWComplex

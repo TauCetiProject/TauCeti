@@ -37,8 +37,9 @@ Brown's model is built at one point of `ΓB` and reaches only its path component
 base, this identification takes Moore paths from a point of `ΓB` to the centres of all its cells,
 which exist exactly when `B` is path-connected. Over a base that is not path connected, the second
 page over `ΓB` is the direct sum of the second pages over its path components
-(`TauCeti.TopCat.nonempty_serreSpectralSequenceSecondPageX_iso_twistedHomology`), so the second page
-is `H_n(B; H_q(F))` over every base
+(`TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoSigmaTwistedHomology`), and hence
+`H_n(ΓB; H_q(F))` (`TauCeti.TopCat.nonempty_serreSpectralSequenceSecondPageX_iso_twistedHomology`),
+so the second page is `H_n(B; H_q(F))` over every base
 (`TauCeti.TopCat.nonempty_arbitraryBaseSerreSpectralSequenceSecondPageX_iso_twistedHomology`).
 
 ## Main definitions
@@ -111,7 +112,8 @@ base, path connected or not.** For a Serre fibration `p : E ⟶ B`, the object `
 second page of its Serre spectral sequence is isomorphic to the homology `H_n(B; H_q(F))` of `B`
 with coefficients in the local system of fibre homology of `p`, in every column `n` and every row
 `q`. Over the CW approximation `ΓB`, the second page is the direct sum of the second pages over the
-path components (`TauCeti.TopCat.nonempty_serreSpectralSequenceSecondPageX_iso_twistedHomology`),
+path components (`TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoSigmaTwistedHomology`), hence
+`H_n(ΓB; H_q(F))` (`TauCeti.TopCat.nonempty_serreSpectralSequenceSecondPageX_iso_twistedHomology`),
 and the homology of `ΓB` is that of `B` (`TauCeti.TopCat.pullbackFstTwistedHomologyIso`). -/
 theorem nonempty_arbitraryBaseSerreSpectralSequenceSecondPageX_iso_twistedHomology
     (hp : serreFibrations p) (n q : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = n - 1)

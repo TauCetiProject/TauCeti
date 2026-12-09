@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.PathComponent
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.SpectralSequence.FiberHomology
 public import TauCeti.AlgebraicTopology.Singular.Fibration.PathComponent
-public import TauCeti.AlgebraicTopology.Singular.Twisted.Additivity.PathComponent
 
 /-!
 # The second page of the Serre spectral sequence over a CW base that is not path connected
@@ -41,11 +41,12 @@ not (`TauCeti.TopCat.nonempty_serreSpectralSequenceSecondPageX_iso_twistedHomolo
 
 * `TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoSigmaTwistedHomology`: over a CW base,
   `E²_{n,q}` is the direct sum over the path components `S_c` of `Hₙ(S_c; H_q(F)|_{S_c})`.
-* `TauCeti.TopCat.complexBasePairTwistedHomologyIsoSigma`: the homology of a CW complex with local
-  coefficients is the direct sum of the homologies of its path components.
 
 ## Main results
 
+* `TauCeti.TopCat.ι_serreSpectralSequenceSecondPageXIsoSigmaTwistedHomology_inv`: on the summand of
+  a path component, the inverse is the identification over that path component followed by the
+  morphism of Serre spectral sequences from the path component to the base.
 * `TauCeti.TopCat.nonempty_serreSpectralSequenceSecondPageX_iso_twistedHomology`: over a CW base,
   path connected or not, `E²_{n,q} ≅ Hₙ(B; H_q(F))` in every column and every row.
 
@@ -70,47 +71,6 @@ namespace TopCat
 variable {E B : Type} [TopologicalSpace E] [TopologicalSpace B] [T2Space B]
   [CWComplex (univ : Set B)] (R : Type) [CommRing R] (β : PathComponentBasepoints B)
   {p : C(E, B)}
-
-/-- The subcomplexes of the path components of the basepoints `β c` partition `B` into pieces
-closed under joining by paths. -/
-private lemma pathComponentInSubcomplex_partition :
-    Pairwise (Disjoint on fun c : ZerothHomotopy B ↦
-      (CWComplex.pathComponentInSubcomplex univ (β.point c) : Set B)) ∧
-    (∀ x, ∃ c, x ∈ (CWComplex.pathComponentInSubcomplex univ (β.point c) : Set B)) ∧
-    ∀ c x y, Joined x y → x ∈ (CWComplex.pathComponentInSubcomplex univ (β.point c) : Set B) →
-      y ∈ (CWComplex.pathComponentInSubcomplex univ (β.point c) : Set B) := by
-  simp only [CWComplex.coe_pathComponentInSubcomplex, pathComponentIn_univ, mem_pathComponent_iff]
-  refine ⟨fun c c' hcc' ↦ Set.disjoint_left.2 fun x hx hx' ↦ hcc' ?_, fun x ↦
-    ⟨ZerothHomotopy.mk x, β.joined_point_mk x⟩, fun c x y hxy hx ↦ hx.trans hxy⟩
-  rw [← β.mk_point c, ← β.mk_point c', ZerothHomotopy.mk_eq_mk_iff]
-  exact hx.trans (hx' : Joined (β.point c') x).symm
-
-/-- **The homology of a CW complex with local coefficients is the direct sum over its path
-components.** For a CW complex that is all of `B`, a basepoint `β c` in each path component `c`
-and a local coefficient system `L` on `B`, the homology of `B` with coefficients in `L` is the
-direct sum of the homologies of the subcomplexes of the path components with the restrictions of
-`L`; all are read relative to their empty bases. -/
-def complexBasePairTwistedHomologyIsoSigma
-    (L : LocalCoefficientSystem.{0, 0, 0} R (_root_.TopCat.of B)) (n : ℕ) :
-    (complexBasePair (univ : Set B)).twistedHomology
-        ((LocalCoefficientSystem.pullback ⟨Subtype.val, continuous_subtypeVal⟩).obj L) n ≅
-      ∐ fun c : ZerothHomotopy B ↦
-        TopPair.twistedHomology
-          (complexBasePair (CWComplex.pathComponentInSubcomplex univ (β.point c) : Set B))
-          ((LocalCoefficientSystem.pullback ⟨Subtype.val, continuous_subtypeVal⟩).obj L) n :=
-  (asIso ((complexBasePair (univ : Set B)).twistedHomologyπ _ n)).symm ≪≫
-    @asIso _ _ _ _ (LocalCoefficientSystem.twistedHomologyMap
-      (_root_.TopCat.ofHom (⟨Subtype.val, continuous_subtypeVal⟩ : C((univ : Set B), B))) L n)
-      ((Homeomorph.Set.univ B).isWeakHomotopyEquivalence.isIso_twistedHomologyMap L n) ≪≫
-    (LocalCoefficientSystem.isColimitCofanTwistedHomologyOfJoined _
-      (pathComponentInSubcomplex_partition β).1 (pathComponentInSubcomplex_partition β).2.1
-      (pathComponentInSubcomplex_partition β).2.2 L n).coconePointUniqueUpToIso
-      (coproductIsCoproduct _) ≪≫
-    Sigma.mapIso fun c ↦ @asIso _ _ _ _
-      (TopPair.twistedHomologyπ
-        (complexBasePair (CWComplex.pathComponentInSubcomplex univ (β.point c) : Set B))
-        ((LocalCoefficientSystem.pullback ⟨Subtype.val, continuous_subtypeVal⟩).obj L) n)
-      (TopPair.isIso_twistedHomologyπ_of_isEmpty _ _ n)
 
 /-- The second page of the Serre spectral sequence of `p` over a CW base is the coproduct of its
 second pages over the path components. -/
@@ -146,6 +106,30 @@ def serreSpectralSequenceSecondPageXIsoSigmaTwistedHomology
         (nonempty_moorePathBetween_iff.2
         ((CWComplex.mem_pathComponentInSubcomplex_I_iff _).1 j.property).joined).some)
       (CWComplex.pathComponent_subset_pathComponentInSubcomplex _ (subset_univ _)) hp n q pq hb ha
+
+/-- On the summand of a path component `c`, the inverse of
+`TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoSigmaTwistedHomology` is the identification
+`TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoTwistedHomology` over the subcomplex `S_c` of
+`c`, followed by the morphism `TauCeti.TopCat.serreSpectralSequenceSubcomplexMap` from the Serre
+spectral sequence over `S_c` to the one over `B`. -/
+@[reassoc (attr := simp)]
+theorem ι_serreSpectralSequenceSecondPageXIsoSigmaTwistedHomology_inv
+    (hp : serreFibrations (_root_.TopCat.ofHom p)) (n q : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = n - 1)
+    (ha : pq.1 + pq.2 = -(q + n)) (c : ZerothHomotopy B) :
+    Sigma.ι _ c ≫
+        (serreSpectralSequenceSecondPageXIsoSigmaTwistedHomology R β hp n q pq hb ha).inv =
+      (serreSpectralSequenceSecondPageXIsoTwistedHomology R
+        (fun n (j : cell (CWComplex.pathComponentInSubcomplex univ (β.point c) : Set B) n) ↦
+          (nonempty_moorePathBetween_iff.2
+          ((CWComplex.mem_pathComponentInSubcomplex_I_iff _).1 j.property).joined).some)
+        (CWComplex.pathComponent_subset_pathComponentInSubcomplex _ (subset_univ _)) hp n q pq hb
+        ha).inv ≫
+      ((serreSpectralSequenceSubcomplexMap R (_root_.TopCat.ofHom p)
+        (CWComplex.pathComponentInSubcomplex univ (β.point c))).hom 3 (by lia)).f pq := by
+  simp only [serreSpectralSequenceSecondPageXIsoSigmaTwistedHomology, Iso.trans_inv,
+    Sigma.ι_mapIso_inv_assoc]
+  exact congrArg (_ ≫ ·)
+    (IsColimit.comp_coconePointUniqueUpToIso_inv _ (coproductIsCoproduct _) ⟨c⟩)
 
 /-- **The second page of the Serre spectral sequence over a CW base that need not be path
 connected.** For a Serre fibration `p : E → B` over a CW complex that is all of `B`, the object

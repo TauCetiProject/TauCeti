@@ -49,7 +49,8 @@ subcomplexes.
 * `Topology.RelCWComplex.coe_skeletonLT_skeletonLT`: the skeleta of a skeleton of `C` are skeleta
   of `C`.
 * `Topology.RelCWComplex.coe_skeletonLT_subcomplex`: the skeleta of a subcomplex are the traces
-  on it of the skeleta of `C`.
+  on it of the skeleta of `C`; in particular they lie in the skeleta of `C`
+  (`Topology.RelCWComplex.skeletonLT_subcomplex_subset`).
 
 ## References
 
@@ -398,5 +399,11 @@ lemma coe_skeletonLT_subcomplex (E : Subcomplex C) (n : ℕ∞) :
   · rintro ⟨hxE, hx | ⟨k, hk, j, hj⟩⟩
     · exact .inl hx
     · exact .inr ⟨k, hk, ⟨j, (E.mem_I_iff_of_mem_openCell hj).2 hxE⟩, by simpa using hj⟩
+
+/-- The skeleta of a subcomplex `E` of `C`, viewed as a relative CW complex in its own right, lie
+in the skeleta of `C`. -/
+lemma skeletonLT_subcomplex_subset (E : Subcomplex C) (n : ℕ∞) :
+    (skeletonLT (E : Set X) n : Set X) ⊆ skeletonLT C n :=
+  fun _ hx ↦ ((coe_skeletonLT_subcomplex E n).subset hx).2
 
 end Topology.RelCWComplex

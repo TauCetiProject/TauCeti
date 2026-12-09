@@ -55,33 +55,19 @@ singular simplex of that piece: the topological simplex is path connected. -/
 lemma toSSet_map_subtypeVal_app_bijective_of_joined (n : SimplexCategoryᵒᵖ) : Function.Bijective
     (fun p : Σ i, (toSSet.obj (TopCat.of (s i))).obj n ↦
       (toSSet.map (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩)).app n p.2) := by
+  refine toSSet_map_app_bijective_of_isEmbedding n
+    (fun i ↦ TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩) (fun _ ↦ .subtypeVal)
+    (fun i j hij ↦ ?_) fun τ ↦ ?_
+  · change Disjoint (range ((↑) : s i → X)) (range ((↑) : s j → X))
+    simpa only [Subtype.range_coe] using hs hij
   obtain ⟨x₀⟩ : Nonempty (StdSimplex ℝ (Fin (n.unop.len + 1))) := inferInstance
-  refine ⟨?_, fun τ ↦ ?_⟩
-  · rintro ⟨i, σ⟩ ⟨j, σ'⟩ h
-    have h' (x) : ((toSSetObjEquiv (TopCat.of (s i)) n σ x : s i) : X) =
-        ((toSSetObjEquiv (TopCat.of (s j)) n σ' x : s j) : X) := by
-      have h₁ := congrArg (toSSetObjEquiv (TopCat.of X) n) h
-      dsimp only at h₁
-      rw [TauCeti.TopCat.toSSetObjEquiv_toSSet_map_app,
-        TauCeti.TopCat.toSSetObjEquiv_toSSet_map_app] at h₁
-      simpa using congrArg (fun f ↦ f x) h₁
-    obtain rfl : i = j := by
-      by_contra hij
-      exact (hs hij).ne_of_mem (toSSetObjEquiv _ n σ x₀).property
-        (toSSetObjEquiv _ n σ' x₀).property (h' x₀)
-    refine Sigma.ext rfl (heq_of_eq ((toSSetObjEquiv (TopCat.of (s i)) n).injective ?_))
-    ext x
-    exact h' x
-  · let f := toSSetObjEquiv (TopCat.of X) n τ
-    obtain ⟨i, hi⟩ := hcover (f x₀)
-    have hrange (x) : f x ∈ s i :=
-      hjoined i _ _ ((PathConnectedSpace.joined x₀ x).map f.continuous) hi
-    refine ⟨⟨i, (toSSetObjEquiv (TopCat.of (s i)) n).symm
-      ⟨fun x ↦ ⟨f x, hrange x⟩, by fun_prop⟩⟩, ?_⟩
-    apply (toSSetObjEquiv (TopCat.of X) n).injective
-    rw [TauCeti.TopCat.toSSetObjEquiv_toSSet_map_app, Equiv.apply_symm_apply]
-    ext x
-    simp [f]
+  let f := toSSetObjEquiv (TopCat.of X) n τ
+  obtain ⟨i, hi⟩ := hcover (f x₀)
+  refine ⟨i, ?_⟩
+  change _ ⊆ range ((↑) : s i → X)
+  rw [Subtype.range_coe]
+  rintro _ ⟨x, rfl⟩
+  exact hjoined i _ _ ((PathConnectedSpace.joined x₀ x).map f.continuous) hi
 
 namespace LocalCoefficientSystem
 
