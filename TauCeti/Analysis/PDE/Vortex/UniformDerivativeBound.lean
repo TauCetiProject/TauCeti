@@ -6,12 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Vortex.AmplitudeForm
+import Mathlib.Analysis.Calculus.ContDiff.RestrictScalars
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.Complex.CauchyIntegral
+import Mathlib.Analysis.Complex.Liouville
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Multiset
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Complex.Polynomial.ProdSub
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Comparison
+import TauCeti.Analysis.Normed.Ring.Multiset
 import TauCeti.Analysis.PDE.Regularity.PlanarGradientEstimate
 import TauCeti.Analysis.PDE.Vortex.ModulusBound
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
@@ -27,7 +31,9 @@ gauge-invariant first-order quantities of `x`, the gradient of `|α|²`, the cov
 whole plane by constants depending only on `m` (and the order),
 uniformly over all vortices of degree `m`, that is over the whole noncompact space of divisors of
 degree `m`, collisions and clusters of zeros included. The derivatives of `x` itself are not bounded
-uniformly, since a framed gauge transformation changes the connection coefficients `b₁, b₂`:
+uniformly, since a framed gauge transformation changes the connection coefficients `b₁, b₂` and
+the phase of the section; those of the section are, in the gauge of the amplitude form. The bounds
+are:
 
 * `|∇ |α|²| ≤ K |α|`, so in particular `|∇ |α|²| ≤ K`
   (`TauCeti.Vortex.exists_norm_fderiv_normSq_le_mul_norm_sectionValue`,
@@ -35,7 +41,9 @@ uniformly, since a framed gauge transformation changes the connection coefficien
 * `|d_a α (v)| ≤ K |v|` (`TauCeti.Vortex.exists_norm_covariantDerivative_le`);
 * the energy density `|F_a|² + |d_a α|² + (1 - |α|²)²` is at most `K`
   (`TauCeti.Vortex.exists_energyDensity_le`);
-* for every order `n`, `‖Dⁿ |α|²‖ ≤ K` (`TauCeti.Vortex.exists_norm_iteratedFDeriv_normSq_le`).
+* for every order `n`, `‖Dⁿ |α|²‖ ≤ K` (`TauCeti.Vortex.exists_norm_iteratedFDeriv_normSq_le`);
+* after a smooth framed gauge transformation, for every order `n`, `‖Dⁿ α‖ ≤ K`
+  (`TauCeti.Vortex.exists_framedGaugeGroup_norm_iteratedFDeriv_sectionValue_le`).
 
 Away from the zeros these bounds also follow from the exponential decay of
 `TauCeti.Analysis.PDE.Vortex.UniformDerivativeDecay`, which holds at a fixed distance from the
@@ -79,6 +87,19 @@ the order, and then so is every derivative of `|α|² = exp (2 U) |f_N|²` at `z
 bounds on the derivatives of `|α|²` that the comparison of a split vortex with its clusters takes
 as hypotheses (`TauCeti.Vortex.exists_forall_le_norm_iteratedFDeriv_log_norm_sq_le_mul_exp`).
 
+**The section.** In the gauge of the amplitude form the section is `exp u · f` itself. With
+`c₀ = ∏_{a ∈ F} (z₀ - a)` it reads `(c₀ / |c₀|) exp V · G` near `z₀`, where `V = u + log |c₀|` and
+`G = f / c₀`. The polynomial `G` is at most `(5 R) ^ m` on the disc of radius `4 R`, so Cauchy's
+estimates bound its derivatives on the disc of radius `3 R`. There `V` differs from the absorbed
+amplitude `U` by `log |c₀| - log |∏_{a ∈ F} (w - a)|`, which is at most `m log 4` since each far
+factor changes by at most the factor `4` between `z₀` and `w`. So `V` is bounded, and it solves
+`Δ V = (exp (2 V) |G|² - 1) / 8`, an equation of the same form as the one for `U`. The same
+bootstrap bounds the derivatives of `V` at `z₀`, and the Faà di Bruno and Leibniz bounds then
+bound those of `exp V · G`. One gauge serves every order, and the constants depend only on `m` and
+the order. These are the bounds on the derivatives of the cluster sections that the comparison of a
+split vortex with its clusters takes as hypotheses
+(`TauCeti.Vortex.exists_norm_iteratedFDeriv_gaugeTransform_sub_mulField_le_mul_exp`).
+
 ## Main results
 
 All in the namespace `TauCeti.Vortex`, for a degree `m`, with a constant `K` depending only on `m`,
@@ -90,6 +111,9 @@ for every smooth plane vortex `x` with the degree-`m` end framing and every poin
 * `exists_energyDensity_le`: the energy density at `z` is at most `K`.
 * `exists_norm_iteratedFDeriv_normSq_le`: for every order `n`, `‖Dⁿ |α|²‖ (z) ≤ K`, with `K`
   depending only on `m` and `n`.
+* `exists_framedGaugeGroup_norm_iteratedFDeriv_sectionValue_le`: a smooth framed gauge
+  transformation, the same for every order, after which `‖Dⁿ α‖ (z) ≤ K n` for every order `n`,
+  with `K n` depending only on `m` and `n`.
 
 The disc bound behind them is public as well: `abs_add_log_norm_prod_sub_le` bounds the absorbed
 amplitude `U` on the disc of radius `3 R` by a constant depending only on `card D` and `R`.
@@ -391,7 +415,7 @@ private theorem contDiff_apply_and_equation_eq_zero {x : ℂ → EuclideanSpace 
 end framing has, up to a framed gauge, the amplitude form `α = exp u · f`, where
 `f(w) = ∏_{a ∈ D} (w - a)`, `card D = m`, and `u` is smooth and solves the regularized scalar
 equation with the boundary condition `u + m log |z| → 0`. Then `|α| = exp u · |f|` and
-`|α|² = exp (2 u) |f|² ≤ 1`. -/
+`|α|² = exp (2 u) |f|² ≤ 1`, and `x` is a framed gauge transform of the amplitude field of `u`. -/
 private theorem exists_amplitude_of_framed {x : ℂ → EuclideanSpace ℝ (Fin 4)} {m : ℕ}
     (hx : ContDiff ℝ ∞ x) (hsol : ∀ z, equation x z = 0)
     (hframe : Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1)) :
@@ -400,8 +424,9 @@ private theorem exists_amplitude_of_framed {x : ℂ → EuclideanSpace ℝ (Fin 
       Tendsto (fun z ↦ u z + Multiset.card D * Real.log ‖z‖) (cocompact ℂ) (𝓝 0) ∧
       (∀ w, Real.exp (2 * u w) * ‖(D.map fun a ↦ w - a).prod‖ ^ 2 ≤ 1) ∧
       (∀ w, ‖sectionValue x w‖ = Real.exp (u w) * ‖(D.map fun a ↦ w - a).prod‖) ∧
-      ∀ w, 4 * (x w 2 ^ 2 + x w 3 ^ 2) =
-        Real.exp (2 * u w) * ‖(D.map fun a ↦ w - a).prod‖ ^ 2 := by
+      (∀ w, 4 * (x w 2 ^ 2 + x w 3 ^ 2) =
+        Real.exp (2 * u w) * ‖(D.map fun a ↦ w - a).prod‖ ^ 2) ∧
+      ∃ g : framedGaugeGroup, g • amplitudeField u (fun w ↦ (D.map fun a ↦ w - a).prod) = x := by
   obtain ⟨hxi, hp, hq, hhol⟩ := contDiff_apply_and_equation_eq_zero hx hsol
   obtain ⟨⟨D, hm⟩, hD⟩ :=
     exists_sym_isZeroMultiplicity_sectionValue (k := ⊤) le_top (hxi 0) (hxi 1) hp hq hhol hframe
@@ -412,7 +437,7 @@ private theorem exists_amplitude_of_framed {x : ℂ → EuclideanSpace ℝ (Fin 
   have hs (w : ℂ) : 4 * (x w 2 ^ 2 + x w 3 ^ 2) =
       Real.exp (2 * u w) * ‖(D.map fun a ↦ w - a).prod‖ ^ 2 := by
     rw [← sq_norm_sectionValue, hsv w, mul_pow, sq (Real.exp _), ← Real.exp_add, ← two_mul]
-  refine ⟨D, u, rfl, hu, hΔ, hbc, fun w ↦ ?_, hsv, hs⟩
+  refine ⟨D, u, rfl, hu, hΔ, hbc, fun w ↦ ?_, hsv, hs, g, hg⟩
   rw [← hs]
   exact normSq_le_one_of_tendsto_sectionValue_mul_inv_pow (hx.of_le (by simp)) hsol hframe w
 
@@ -434,7 +459,7 @@ theorem exists_norm_fderiv_normSq_le_mul_norm_sectionValue (m : ℕ) :
   refine ⟨∑ k ∈ Finset.range (m + 1), localBound m (4 ^ k),
     Finset.sum_nonneg fun k _ ↦ localBound_nonneg m (one_le_pow₀ (by norm_num)),
     fun x hx hsol hframe z ↦ ?_⟩
-  obtain ⟨D, u, rfl, hu, hΔ, hbc, hle, hsv, hs⟩ := exists_amplitude_of_framed hx hsol hframe
+  obtain ⟨D, u, rfl, hu, hΔ, hbc, hle, hsv, hs, -⟩ := exists_amplitude_of_framed hx hsol hframe
   obtain ⟨k, hk, hann⟩ := exists_le_card_forall_not_annulus D z
   have h := norm_fderiv_le_localBound_mul hu hΔ hbc hle (one_le_pow₀ (by norm_num)) hann
   rw [funext hs, hsv z]
@@ -512,6 +537,26 @@ theorem exists_energyDensity_le (m : ℕ) :
 
 open scoped Nat
 
+/-- **The derivatives of `exp V`.** If `|V (w)| ≤ ε` and the derivatives of order at most `n` of
+`V` at `w` are at most `C`, the derivatives of order at most `n` of `exp V` at `w` are at most
+`n! exp ε max 1 C ^ (n + 1)`. -/
+private theorem norm_iteratedFDeriv_exp_le {V : ℂ → ℝ} {w : ℂ} {n : ℕ}
+    (hV : ContDiffAt ℝ n V w) {ε C : ℝ} (hε : |V w| ≤ ε)
+    (hC : ∀ i ≤ n, ‖iteratedFDeriv ℝ i V w‖ ≤ C) :
+    ∀ i ≤ n, ‖iteratedFDeriv ℝ i (fun y ↦ Real.exp (V y)) w‖ ≤
+      n ! * Real.exp ε * max 1 C ^ (n + 1) := by
+  intro i hi
+  have hC₀ : 0 ≤ C := (norm_nonneg _).trans (hC 0 (Nat.zero_le _))
+  have hM : 1 ≤ max 1 C := le_max_left _ _
+  refine ((hV.of_le (by exact_mod_cast hi)).norm_iteratedFDeriv_exp_comp_le hC₀
+    fun j _ hj ↦ hC j (hj.trans hi)).trans ?_
+  have h₁ : (i ! : ℝ) ≤ n ! := by exact_mod_cast Nat.factorial_le hi
+  have h₂ : Real.exp (V w) ≤ Real.exp ε := Real.exp_le_exp.2 ((le_abs_self _).trans hε)
+  have h₃ : max C (C ^ i) ≤ max 1 C ^ (n + 1) :=
+    max_le ((le_max_right 1 C).trans (le_self_pow₀ hM (by omega)))
+      ((pow_le_pow_left₀ hC₀ (le_max_right 1 C) i).trans (pow_le_pow_right₀ hM (by omega)))
+  gcongr
+
 /-- **The derivatives of `exp (2 U)`.** If `|U (w)| ≤ ε` and the derivatives of order at most `n` of
 `U` at `w` are at most `C`, the derivatives of order at most `n` of `exp (2 U)` at `w` are at most
 `n! exp (2 ε) max 1 (2 C) ^ (n + 1)`. -/
@@ -520,25 +565,14 @@ private theorem norm_iteratedFDeriv_exp_two_mul_le {U : ℂ → ℝ} {w : ℂ} {
     (hC : ∀ i ≤ n, ‖iteratedFDeriv ℝ i U w‖ ≤ C) :
     ∀ i ≤ n, ‖iteratedFDeriv ℝ i (fun y ↦ Real.exp (2 * U y)) w‖ ≤
       n ! * Real.exp (2 * ε) * max 1 (2 * C) ^ (n + 1) := by
-  intro i hi
-  have hC₀ : 0 ≤ C := (norm_nonneg _).trans (hC 0 (Nat.zero_le _))
-  set M := max 1 (2 * C)
-  have hM : 1 ≤ M := le_max_left _ _
-  have h2U : ContDiffAt ℝ i (fun y ↦ 2 * U y) w :=
-    (contDiffAt_const.mul hU).of_le (by exact_mod_cast hi)
-  have hD (j : ℕ) (hj : j ≤ i) : ‖iteratedFDeriv ℝ j (fun y ↦ 2 * U y) w‖ ≤ 2 * C := by
-    rw [show (fun y ↦ 2 * U y) = fun y ↦ (2 : ℝ) • U y by funext y; rw [smul_eq_mul],
-      iteratedFDeriv_const_smul_apply' (hU.of_le (by exact_mod_cast hj.trans hi)), norm_smul,
+  refine norm_iteratedFDeriv_exp_le (V := fun y ↦ 2 * U y) (contDiffAt_const.mul hU) ?_
+    fun j hj ↦ ?_
+  · rw [abs_mul, abs_two]
+    linarith
+  · rw [show (fun y ↦ 2 * U y) = fun y ↦ (2 : ℝ) • U y by funext y; rw [smul_eq_mul],
+      iteratedFDeriv_const_smul_apply' (hU.of_le (by exact_mod_cast hj)), norm_smul,
       Real.norm_two]
-    exact mul_le_mul_of_nonneg_left (hC j (hj.trans hi)) (by norm_num)
-  refine (h2U.norm_iteratedFDeriv_exp_comp_le (by positivity) fun j _ hj ↦ hD j hj).trans ?_
-  have h1 : max (2 * C) ((2 * C) ^ i) ≤ M ^ (n + 1) := by
-    refine max_le ((le_max_right 1 (2 * C)).trans (le_self_pow₀ hM (by omega))) ?_
-    exact (pow_le_pow_left₀ (by positivity) (le_max_right 1 (2 * C)) i).trans
-      (pow_le_pow_right₀ hM (by omega))
-  have h2 : Real.exp (2 * U w) ≤ Real.exp (2 * ε) :=
-    Real.exp_le_exp.2 (by linarith [le_abs_self (U w)])
-  gcongr
+    exact mul_le_mul_of_nonneg_left (hC j hj) (by norm_num)
 
 /-- If `U` is smooth near every point of an open set `s`, then `exp (2 U)` is `Cⁿ` on `s`. -/
 private theorem contDiffOn_exp_two_mul {U : ℂ → ℝ} {s : Set ℂ} {n : ℕ}
@@ -728,11 +762,208 @@ theorem exists_norm_iteratedFDeriv_normSq_le (m n : ℕ) :
   choose B hB₀ hB using h
   refine ⟨∑ k ∈ Finset.range (m + 1), B k, Finset.sum_nonneg fun k _ ↦ hB₀ k,
     fun x hx hsol hframe z ↦ ?_⟩
-  obtain ⟨D, u, rfl, hu, hΔ, hbc, hle, -, hs⟩ := exists_amplitude_of_framed hx hsol hframe
+  obtain ⟨D, u, rfl, hu, hΔ, hbc, hle, -, hs, -⟩ := exists_amplitude_of_framed hx hsol hframe
   obtain ⟨k, hk, hann⟩ := exists_le_card_forall_not_annulus D z
   have h := hB k D u z rfl hu hΔ hbc hle hann
   rw [funext hs]
   exact h.trans (Finset.single_le_sum (f := B) (fun j _ ↦ hB₀ j)
     (Finset.mem_range.2 (Nat.lt_succ_of_le hk)))
+
+/-! ### The section in the amplitude gauge -/
+
+/-- **Cauchy's estimates for the normalized polynomial.** Let `R ≥ 1`, let the points of `N` be
+within `R` of `z₀` and those of `F` at distance at least `4 R`, and put
+`G(w) = c₀⁻¹ ∏_{a ∈ N + F} (w - a)` with `c₀ = ∏_{a ∈ F} (z₀ - a)`. On the closed disc of radius
+`4 R`, `|G| ≤ (5 R) ^ card (N + F)`, since each near factor is at most `5 R` and each far factor at
+most twice its value at `z₀`. So on the closed disc of radius `3 R` the derivatives of `G` of
+order `i ≤ n` are at most `n! (5 R) ^ card (N + F)`. -/
+private theorem norm_iteratedFDeriv_inv_mul_prod_sub_le {N F : Multiset ℂ} {z₀ w : ℂ} {R : ℝ}
+    (hR : 1 ≤ R) (hN : ∀ a ∈ N, ‖z₀ - a‖ < R) (hF : ∀ a ∈ F, 4 * R ≤ ‖z₀ - a‖)
+    (hw : w ∈ closedBall z₀ (3 * R)) {n i : ℕ} (hi : i ≤ n) :
+    ‖iteratedFDeriv ℝ i
+        (fun v ↦ (F.map fun a ↦ z₀ - a).prod⁻¹ * ((N + F).map fun a ↦ v - a).prod) w‖ ≤
+      n ! * (5 * R) ^ Multiset.card (N + F) := by
+  set c₀ := (F.map fun a ↦ z₀ - a).prod with hc₀_def
+  have hR₀ : 0 < R := by linarith
+  have hc₀ : 0 < ‖c₀‖ :=
+    norm_pos_iff.2 (prod_sub_ne_zero_of_mem_ball hF (mem_ball_self (by linarith)))
+  have hGd : Differentiable ℂ fun v ↦ c₀⁻¹ * ((N + F).map fun a ↦ v - a).prod :=
+    (differentiable_prod_sub (N + F)).const_mul _
+  -- The bound on the closed disc of radius `4 R`.
+  have hGb (v : ℂ) (hv : v ∈ closedBall z₀ (4 * R)) :
+      ‖c₀⁻¹ * ((N + F).map fun a ↦ v - a).prod‖ ≤ (5 * R) ^ Multiset.card (N + F) := by
+    have hv' : ‖v - z₀‖ ≤ 4 * R := by rw [← dist_eq_norm]; exact mem_closedBall.1 hv
+    have hNb : ‖(N.map fun a ↦ v - a).prod‖ ≤ (5 * R) ^ Multiset.card N :=
+      N.norm_prod_map_le_pow_card (fun a ↦ v - a) fun a ha ↦ by
+        have := norm_sub_le_norm_sub_add_norm_sub v z₀ a
+        linarith [hN a ha]
+    have hFb : ‖(F.map fun a ↦ v - a).prod‖ ≤ 2 ^ Multiset.card F * ‖c₀‖ := by
+      rw [hc₀_def, Multiset.norm_prod, Multiset.map_map, Multiset.norm_prod, Multiset.map_map]
+      refine Multiset.prod_map_le_pow_mul_prod_map (fun a _ ↦ norm_nonneg _) fun a ha ↦ ?_
+      have := norm_sub_le_norm_sub_add_norm_sub v z₀ a
+      simp only [Function.comp_apply]
+      linarith [hF a ha]
+    have h2 : (2 : ℝ) ^ Multiset.card F ≤ (5 * R) ^ Multiset.card F :=
+      pow_le_pow_left₀ (by norm_num) (by linarith) _
+    rw [norm_mul, norm_inv, Multiset.map_add, Multiset.prod_add, norm_mul, Multiset.card_add,
+      pow_add, inv_mul_le_iff₀ hc₀]
+    calc ‖(N.map fun a ↦ v - a).prod‖ * ‖(F.map fun a ↦ v - a).prod‖
+        ≤ (5 * R) ^ Multiset.card N * (2 ^ Multiset.card F * ‖c₀‖) :=
+          mul_le_mul hNb hFb (norm_nonneg _) (by positivity)
+      _ ≤ (5 * R) ^ Multiset.card N * ((5 * R) ^ Multiset.card F * ‖c₀‖) := by gcongr
+      _ = _ := by ring
+  -- Cauchy's estimates on the circles of radius `R` about the points of the smaller disc.
+  rw [← (hGd.contDiff (n := i)).contDiffAt.restrictScalars_iteratedFDeriv (𝕜 := ℝ),
+    Function.comp_apply, ContinuousMultilinearMap.norm_restrictScalars,
+    norm_iteratedFDeriv_eq_norm_iteratedDeriv]
+  refine (Complex.norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le i hR₀ hGd.diffContOnCl
+    fun v hv ↦ hGb v ?_).trans ?_
+  · rw [mem_closedBall]
+    linarith [dist_triangle v w z₀, mem_sphere.1 hv, mem_closedBall.1 hw]
+  · rw [div_le_iff₀ (by positivity)]
+    calc (i ! : ℝ) * (5 * R) ^ Multiset.card (N + F) ≤ n ! * (5 * R) ^ Multiset.card (N + F) := by
+          gcongr
+      _ ≤ n ! * (5 * R) ^ Multiset.card (N + F) * R ^ i :=
+          le_mul_of_one_le_right (by positivity) (one_le_pow₀ hR)
+
+/-- **The recentred amplitude is bounded.** Under the hypotheses of `abs_add_log_norm_prod_sub_le`,
+on the closed disc of radius `3 R` about `z₀` the amplitude shifted by `log |c₀|`,
+`c₀ = ∏_{a ∈ F} (z₀ - a)`, is bounded: it differs from the absorbed amplitude
+`u + log |∏_{a ∈ F} (w - a)|` by at most `card F · log 4`
+(`TauCeti.abs_log_norm_prod_sub_sub_log_norm_prod_sub_le`). -/
+private theorem abs_add_log_norm_prod_center_sub_le {N F : Multiset ℂ} {u : ℂ → ℝ}
+    (hu : ContDiff ℝ ∞ u)
+    (hΔ : ∀ z, Δ u z =
+      (Real.exp (2 * u z) * ‖((N + F).map fun a ↦ z - a).prod‖ ^ 2 - 1) / 8)
+    (hbc : Tendsto (fun z ↦ u z + Multiset.card (N + F) * Real.log ‖z‖) (cocompact ℂ) (𝓝 0))
+    (hle : ∀ z, Real.exp (2 * u z) * ‖((N + F).map fun a ↦ z - a).prod‖ ^ 2 ≤ 1)
+    {z₀ : ℂ} {R : ℝ} (hR : 1 ≤ R) (hN : ∀ a ∈ N, ‖z₀ - a‖ < R)
+    (hF : ∀ a ∈ F, 4 * R ≤ ‖z₀ - a‖) {w : ℂ} (hw : w ∈ closedBall z₀ (3 * R)) :
+    |u w + Real.log ‖(F.map fun a ↦ z₀ - a).prod‖| ≤
+      amplitudeBound (Multiset.card (N + F)) R + Multiset.card (N + F) * Real.log 4 := by
+  have h₁ := abs_add_log_norm_prod_sub_le hu hΔ hbc hle hR hN hF hw
+  have h₂ := abs_log_norm_prod_sub_sub_log_norm_prod_sub_le hF hw
+  have h₃ : (Multiset.card F : ℝ) * Real.log 4 ≤ Multiset.card (N + F) * Real.log 4 :=
+    mul_le_mul_of_nonneg_right (by exact_mod_cast Multiset.card_le_card (Multiset.le_add_left F N))
+      (Real.log_nonneg (by norm_num))
+  rw [amplitudeBound]
+  have heq : u w + Real.log ‖(F.map fun a ↦ z₀ - a).prod‖ =
+      (u w + Real.log ‖(F.map fun a ↦ w - a).prod‖) -
+        (Real.log ‖(F.map fun a ↦ w - a).prod‖ - Real.log ‖(F.map fun a ↦ z₀ - a).prod‖) := by
+    ring
+  rw [heq]
+  exact (abs_sub _ _).trans (by linarith)
+
+/-- Renormalizing by a nonzero constant `c`: `exp r · v = (c / |c|) (exp (r + log |c|) (c⁻¹ v))`. -/
+private theorem exp_mul_eq_smul_exp_add_log_norm_smul {c : ℂ} (hc : c ≠ 0) (r : ℝ) (v : ℂ) :
+    (Real.exp r : ℂ) * v = (c / ‖c‖) • (Real.exp (r + Real.log ‖c‖) • (c⁻¹ * v)) := by
+  have hc' : (‖c‖ : ℂ) ≠ 0 := ofReal_ne_zero.2 (norm_ne_zero_iff.2 hc)
+  simp only [Real.exp_add, Real.exp_log (norm_pos_iff.2 hc), smul_eq_mul, real_smul, ofReal_mul]
+  field_simp
+
+/-- **The section in the amplitude gauge at a point.** For a degree `m`, an order `n` and a radius
+`R ≥ 1` there is a constant `B ≥ 0` with the following property. Let `u` solve the regularized
+scalar equation `Δ u = (exp (2 u) |f|² - 1) / 8`, `f(w) = ∏_{a ∈ D} (w - a)`, `card D = m`, with
+`u + m log |z| → 0` at infinity and `exp (2 u) |f|² ≤ 1`. If no point of `D` lies in the annulus
+`R ≤ |z₀ - a| < 4 R`, then the derivative of order `n` of the section `exp u · f` at `z₀` is at
+most `B`.
+
+Let `F` be the points of `D` at distance at least `4 R` from `z₀` and `c₀ = ∏_{a ∈ F} (z₀ - a)`.
+Then `exp u · f = (c₀ / |c₀|) exp V · G` with `V = u + log |c₀|` and the polynomial `G = f / c₀`.
+On the closed disc of radius `4 R`, `|G| ≤ (5 R) ^ m`, so Cauchy's estimates bound the derivatives
+of `G` on the disc of radius `3 R`. There `V` differs from the absorbed amplitude
+`u + log |∏_{a ∈ F} (w - a)|` by at most `m log 4`, so it is bounded, and it solves
+`Δ V = (exp (2 V) |G|² - 1) / 8`, so the bootstrap bounds its derivatives at `z₀`. -/
+private theorem exists_norm_iteratedFDeriv_exp_mul_prod_sub_le_of_annulus (m n : ℕ) {R : ℝ}
+    (hR : 1 ≤ R) :
+    ∃ B, 0 ≤ B ∧ ∀ (D : Multiset ℂ) (u : ℂ → ℝ) (z₀ : ℂ), Multiset.card D = m →
+      ContDiff ℝ ∞ u →
+      (∀ z, Δ u z = (Real.exp (2 * u z) * ‖(D.map fun a ↦ z - a).prod‖ ^ 2 - 1) / 8) →
+      Tendsto (fun z ↦ u z + Multiset.card D * Real.log ‖z‖) (cocompact ℂ) (𝓝 0) →
+      (∀ z, Real.exp (2 * u z) * ‖(D.map fun a ↦ z - a).prod‖ ^ 2 ≤ 1) →
+      (∀ a ∈ D, ¬(R ≤ ‖z₀ - a‖ ∧ ‖z₀ - a‖ < 4 * R)) →
+      ‖iteratedFDeriv ℝ n (fun w ↦ (Real.exp (u w) : ℂ) * (D.map fun a ↦ w - a).prod) z₀‖ ≤ B := by
+  have hR₀ : 0 < R := by linarith
+  set BG : ℝ := n ! * (5 * R) ^ m
+  set ε : ℝ := amplitudeBound m R + m * Real.log 4
+  obtain ⟨C, hC⟩ := exists_norm_iteratedFDeriv_le_of_laplacian_eq n hR₀ ε (2 ^ n * (BG * BG))
+  refine ⟨2 ^ n * (n ! * Real.exp ε * max 1 C ^ (n + 1)) * BG, by positivity,
+    fun D u z₀ hm hu hΔ hbc hle hann ↦ ?_⟩
+  -- Split the zeros into the near ones, within `R` of `z₀`, and the far ones, beyond `4 R`.
+  obtain ⟨N, F, rfl, hN, hF⟩ := exists_eq_add_of_annulus hann
+  subst hm
+  set c₀ : ℂ := (F.map fun a ↦ z₀ - a).prod
+  have hc₀ : 0 < ‖c₀‖ :=
+    norm_pos_iff.2 (prod_sub_ne_zero_of_mem_ball hF (mem_ball_self (by linarith)))
+  set V : ℂ → ℝ := u + fun _ ↦ Real.log ‖c₀‖ with hV_def
+  set G : ℂ → ℂ := fun w ↦ c₀⁻¹ * ((N + F).map fun a ↦ w - a).prod with hG_def
+  have hGs : ContDiff ℝ ∞ G :=
+    (((differentiable_prod_sub (N + F)).const_mul _).contDiff (n := ∞)).restrict_scalars ℝ
+  have hVs : ContDiff ℝ ∞ V := hu.add contDiff_const
+  have hz₀ : z₀ ∈ closedBall z₀ (3 * R) := mem_closedBall_self (by linarith)
+  have hGb (i : ℕ) (hi : i ≤ n) (w : ℂ) (hw : w ∈ closedBall z₀ (3 * R)) :
+      ‖iteratedFDeriv ℝ i G w‖ ≤ BG := norm_iteratedFDeriv_inv_mul_prod_sub_le hR hN hF hw hi
+  -- `V` solves the regularized equation for `G`, and the bootstrap bounds its derivatives.
+  have hΔV (w : ℂ) (_ : w ∈ ball z₀ (4 * R)) :
+      Δ V w = (Real.exp (2 * V w) * ‖G w‖ ^ 2 - 1) / 8 := by
+    rw [hV_def, (hu.contDiffAt.of_le (by simp)).laplacian_add contDiffAt_const, laplacian_const,
+      Pi.add_apply, Pi.zero_apply, add_zero, hΔ]
+    simp only [hG_def, norm_mul, norm_inv]
+    rw [mul_add, Real.exp_add, two_mul (Real.log _), Real.exp_add, Real.exp_log hc₀]
+    field_simp
+  have hPb (i : ℕ) (hi : i ≤ n) (w : ℂ) (hw : w ∈ closedBall z₀ (3 * R)) :
+      ‖iteratedFDeriv ℝ i (fun w ↦ ‖G w‖ ^ 2) w‖ ≤ 2 ^ n * (BG * BG) := by
+    rw [show (fun w ↦ ‖G w‖ ^ 2) = fun w ↦ innerSL ℝ (G w) (G w) from
+      funext fun w ↦ by rw [innerSL_apply_apply, real_inner_self_eq_norm_sq]]
+    exact ((innerSL ℝ).norm_iteratedFDeriv_le_two_pow_mul_of_bilinear (norm_innerSL_le ℝ)
+      (hGs.of_le (by simp)) (hGs.of_le (by simp)) (fun p hp ↦ hGb p hp w hw)
+      (fun p hp ↦ hGb p hp w hw) hi).trans
+      (mul_le_mul_of_nonneg_right (pow_le_pow_right₀ one_le_two hi) (by positivity))
+  have hVε (w : ℂ) (hw : w ∈ closedBall z₀ (3 * R)) : |V w| ≤ ε :=
+    abs_add_log_norm_prod_center_sub_le hu hΔ hbc hle hR hN hF hw
+  have hCz := hC V (fun w ↦ ‖G w‖ ^ 2) z₀ (fun w _ ↦ hVs.contDiffAt)
+    (fun w _ ↦ (hGs.norm_sq ℝ).contDiffAt) hΔV hVε hPb
+  -- `exp u · f = (c₀ / |c₀|) • (exp V • G)`, and the Leibniz rule for `exp V • G`.
+  have heq : (fun w ↦ (Real.exp (u w) : ℂ) * ((N + F).map fun a ↦ w - a).prod) =
+      fun w ↦ (c₀ / ‖c₀‖) • (Real.exp (V w) • G w) :=
+    funext fun w ↦ exp_mul_eq_smul_exp_add_log_norm_smul (norm_pos_iff.1 hc₀) _ _
+  have hE : ContDiff ℝ n fun w ↦ Real.exp (V w) := (Real.contDiff_exp.comp hVs).of_le (by simp)
+  have hGn : ContDiff ℝ n G := hGs.of_le (by simp)
+  rw [heq, iteratedFDeriv_const_smul_apply' (f := fun w ↦ Real.exp (V w) • G w)
+    (hE.smul hGn).contDiffAt, norm_smul, norm_div, norm_real, norm_norm, div_self hc₀.ne', one_mul]
+  exact norm_iteratedFDeriv_smul_le_of_uniform_bounds isOpen_univ (Set.mem_univ z₀)
+    hE.contDiffOn hGn.contDiffOn
+    (norm_iteratedFDeriv_exp_le (hVs.contDiffAt.of_le (by simp)) (hVε z₀ hz₀) fun i hi ↦
+      hCz i hi z₀ (mem_closedBall_self (by positivity)))
+    (fun i hi ↦ hGb i hi z₀ hz₀) n le_rfl
+
+/-- **Uniform bounds on the section in the amplitude gauge.** For every degree `m` there are
+constants `K n ≥ 0`, one for each order `n`, such that every smooth plane vortex `x` with the
+degree-`m` end framing has a smooth framed gauge transform whose section `α` satisfies
+`‖Dⁿ α‖ ≤ K n` on the whole plane, for every order `n` at once. The gauge is the one in which
+`α = exp u · ∏_{a ∈ D} (w - a)` (`TauCeti.Vortex.exists_framedGaugeGroup_smul_amplitudeField_eq`).
+Unlike `|α|²`, the section depends on the gauge, and in a general framed gauge its derivatives are
+not bounded uniformly. -/
+theorem exists_framedGaugeGroup_norm_iteratedFDeriv_sectionValue_le (m : ℕ) :
+    ∃ K : ℕ → ℝ, (∀ n, 0 ≤ K n) ∧ ∀ x : ℂ → EuclideanSpace ℝ (Fin 4), ContDiff ℝ ∞ x →
+      (∀ z, equation x z = 0) →
+      Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1) →
+      ∃ g ∈ framedGaugeGroup, ∀ n z,
+        ‖iteratedFDeriv ℝ n (sectionValue (gaugeTransform g x)) z‖ ≤ K n := by
+  have h (k n : ℕ) := exists_norm_iteratedFDeriv_exp_mul_prod_sub_le_of_annulus m n
+    (one_le_pow₀ (by norm_num : (1 : ℝ) ≤ 4) : (1 : ℝ) ≤ 4 ^ k)
+  choose B hB₀ hB using h
+  refine ⟨fun n ↦ ∑ k ∈ Finset.range (m + 1), B k n,
+    fun n ↦ Finset.sum_nonneg fun k _ ↦ hB₀ k n, fun x hx hsol hframe ↦ ?_⟩
+  obtain ⟨D, u, rfl, hu, hΔ, hbc, hle, -, -, g, hg⟩ := exists_amplitude_of_framed hx hsol hframe
+  refine ⟨(g⁻¹ : framedGaugeGroup), (g⁻¹ : framedGaugeGroup).property, fun n z ↦ ?_⟩
+  have hsec : sectionValue (gaugeTransform (g⁻¹ : framedGaugeGroup) x) =
+      fun w ↦ (Real.exp (u w) : ℂ) * (D.map fun a ↦ w - a).prod := by
+    rw [← framedGaugeGroup_smul, ← hg, inv_smul_smul]
+    exact funext fun w ↦ sectionValue_amplitudeField _ _ w
+  obtain ⟨k, hk, hann⟩ := exists_le_card_forall_not_annulus D z
+  rw [hsec]
+  exact (hB k n D u z rfl hu hΔ hbc hle hann).trans (Finset.single_le_sum (f := fun j ↦ B j n)
+    (fun j _ ↦ hB₀ j n) (Finset.mem_range.2 (Nat.lt_succ_of_le hk)))
 
 end TauCeti.Vortex
