@@ -185,9 +185,9 @@ open Matrix in
 coefficient ring's universe detects the elementary column-operation and column-degree conditions,
 for any degree vector. -/
 theorem mem_dualWeylModule_of_forall_aeval_mul_of_isUpperTriangular
-    {R : Type u} [CommRing R]
+    {R : Type u} [CommSemiring R]
     {d : Fin n → ℕ} {f : MvPolynomial (Fin N × Fin n) R}
-    (hf : ∀ (S : Type u) [CommRing S] [Algebra R S]
+    (hf : ∀ (S : Type u) [CommSemiring S] [Algebra R S]
       (Y : Matrix (Fin N) (Fin n) S) (B : Matrix (Fin n) (Fin n) S),
       B.IsUpperTriangular → aeval (fun p => (Y * B) p.1 p.2) f =
         (∏ i : Fin n, B i i ^ d i) * aeval (fun p => Y p.1 p.2) f) :
@@ -215,14 +215,14 @@ theorem mem_dualWeylModule_of_forall_aeval_mul_of_isUpperTriangular
     have hweight := hdeg (mem_support_iff.mp hm)
     simpa [Finsupp.weight_apply, Finsupp.sum_fintype, Fintype.sum_prod_type] using hweight
   · intro s t hst
-    have h := hf A Y (transvection s t (Polynomial.X : A))
-      (blockTriangular_transvection hst.le _)
-    have hdiag : Matrix.diag (transvection s t (Polynomial.X : A)) = 1 := by
-      simp [Matrix.transvection, Matrix.diag_add, hst.ne]
-    have hchar : (∏ i : Fin n, transvection s t (Polynomial.X : A) i i ^ d i) = 1 := by
+    have h := hf A Y (1 + Matrix.single s t (Polynomial.X : A))
+      (blockTriangular_one.add (blockTriangular_single hst.le _))
+    have hdiag : Matrix.diag (1 + Matrix.single s t (Polynomial.X : A)) = 1 := by
+      simp [Matrix.diag_add, hst.ne]
+    have hchar : (∏ i : Fin n, (1 + Matrix.single s t (Polynomial.X : A)) i i ^ d i) = 1 := by
       simp only [← Matrix.diag_apply, hdiag, Pi.one_apply, one_pow, Finset.prod_const_one]
     rw [hchar, one_mul, hC] at h
-    simp only [transvection, Matrix.mul_add, Matrix.mul_one, Matrix.add_apply,
+    simp only [Matrix.mul_add, Matrix.mul_one, Matrix.add_apply,
       Matrix.mul_single_apply] at h
     simpa only [Y, mul_comm, columnOperation_def] using h
 

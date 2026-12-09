@@ -98,6 +98,9 @@ theorem mem_dualWeylModule_iff_forall_aeval_mul_of_isUpperTriangular
         B.IsUpperTriangular → aeval (fun p => (Y * B) p.1 p.2) f =
           (∏ i : Fin n, B i i ^ d i) * aeval (fun p => Y p.1 p.2) f := by
   exact ⟨fun hf _ _ _ Y _ hB => aeval_mul_of_isUpperTriangular hf Y hB,
-    mem_dualWeylModule_of_forall_aeval_mul_of_isUpperTriangular⟩
+    fun hf => mem_dualWeylModule_of_forall_aeval_mul_of_isUpperTriangular
+      (fun S _ _ => by
+        let : CommRing S := RingHom.commSemiringToCommRing (algebraMap R S)
+        exact hf S)⟩
 
 end TauCeti.DualWeylModule

@@ -57,13 +57,7 @@ theorem isWeightedHomogeneous_discr {w : σ → ℕ} {p : (MvPolynomial σ R)[X]
   have key : ψ p.discr = C p.discr * X ^ (p.natDegree * (p.natDegree - 1)) := by
     rw [← discr_map_of_natDegree_eq ψ hdeg, hmap, discr_scaleRoots, hC,
       discr_map_of_natDegree_eq C hC, mul_comm]
-  -- Read off the coefficient of `T ^ (n (n - 1))`.
-  have hcomp : (ψ p.discr).coeff (p.natDegree * (p.natDegree - 1)) =
-      MvPolynomial.weightedHomogeneousComponent w (p.natDegree * (p.natDegree - 1)) p.discr := by
-    simp_rw [ψ, mul_comm (X ^ _)]
-    exact MvPolynomial.coeff_aeval_C_X_mul_X_pow w p.discr _
-  rw [key, coeff_C_mul_X_pow, ite_eq_left rfl] at hcomp
-  rw [hcomp]
-  exact MvPolynomial.weightedHomogeneousComponent_isWeightedHomogeneous _ _
+  apply MvPolynomial.isWeightedHomogeneous_of_aeval_C_X_mul_X_pow_eq
+  simpa only [ψ, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, mul_comm (X ^ _)] using key
 
 end Polynomial
