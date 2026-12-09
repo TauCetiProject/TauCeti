@@ -5,7 +5,11 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.LinearAlgebra.AffineSpace.Simplex.Centroid
 public import TauCeti.Geometry.Convex.PolyhedralComplex.Basic
+import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
+import TauCeti.Analysis.Convex.OpenSimplex
+import TauCeti.Analysis.Normed.Affine.Triangle
 
 /-!
 # Codimension skeleta and local isolation
@@ -15,11 +19,15 @@ an exact-codimension cell, the support of this skeleton agrees with that cell. O
 its relative boundary and every other cell in the skeleton, and meets only cells containing it.
 This isolates one wall or joint for studying local crossings or small loops around a joint.
 The same ball isolates the center in every complementary affine slice, whose dimension is
-the cell codimension. No boundedness or salience is required.
+the cell codimension. For a joint, the slice contains a small centered triangle with vertices
+off the walls. No boundedness or salience is required.
 
 Adapted from `Mei/Geometry/Convex/PolyhedralComplex/Strata.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
 `7f1e4c7714fb020473694755ad8748c8f15d0e7f` (Apache 2.0).
+The joint triangle is adapted from `Mei/Geometry/Convex/PolyhedralComplex/Meridian.lean` in the
+same repository, commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
+Original copyright (c) 2026 Mei contributors. Original author: Codex.
 -/
 
 public section
@@ -270,5 +278,72 @@ theorem finrank_eq_and_ball_inter_slice_inter_support_eq_singleton
     have hPs : P ∈ (C.codimensionGE k).cells :=
       mem_cells_codimensionGE.mpr ⟨(mem_cellsOfCodimension.mp hP).1, hdimP.le⟩
     exact ⟨⟨hxball, hxW⟩, subset_support hPs hx⟩
+
+/-- A complementary plane to a joint direction is transverse to every incident wall. -/
+theorem not_le_wall_direction_of_isCompl (C : FinitePolyhedralComplex h) {J W : Set V}
+    (hJW : J ⊆ W) (hW : W ∈ C.walls) {T : Submodule ℝ V}
+    (hT : IsCompl (affineSpan ℝ J).direction T) :
+    ¬ T ≤ (affineSpan ℝ W).direction := by
+  let := h.finiteDimensional
+  intro hTW
+  have htop : (⊤ : Submodule ℝ V) ≤ (affineSpan ℝ W).direction :=
+    hT.sup_eq_top ▸ sup_le (AffineSubspace.direction_le (affineSpan_mono ℝ hJW)) hTW
+  have hd := (mem_cellsOfCodimension.mp hW).2
+  rw [top_le_iff.mp htop, finrank_top] at hd
+  omega
+
+open Set in
+/-- In a complementary plane through an interior point of a joint, one can inscribe an
+arbitrarily small triangle centered at that point, with no vertex on a wall. Its filled
+support meets the skeleton only at the center, misses the joint's relative boundary and
+every other joint, and meets only cells containing the joint. -/
+theorem exists_isolating_joint_triangle (C : FinitePolyhedralComplex h) {J : Set V}
+    (hJ : J ∈ C.joints) {p : V} (hp : p ∈ intrinsicInterior ℝ J) {T : Submodule ℝ V}
+    (hT : IsCompl (affineSpan ℝ J).direction T) {ε : ℝ} (hε : 0 < ε) :
+    ∃ s : Affine.Triangle ℝ V, s.centroid = p ∧ vectorSpan ℝ (range s.points) = T ∧
+      convexHull ℝ (range s.points) ⊆ Metric.ball p ε ∧
+      convexHull ℝ (range s.points) ∩ (C.codimensionGE 2).support = {p} ∧
+      Disjoint (convexHull ℝ (range s.points)) (intrinsicFrontier ℝ J) ∧
+      (∀ Q ∈ C.joints, Q ≠ J → Disjoint (convexHull ℝ (range s.points)) Q) ∧
+      (∀ Q ∈ C.cells, (convexHull ℝ (range s.points) ∩ Q).Nonempty → J ⊆ Q) ∧
+      ∀ j (W : C.walls), s.points j ∉ (W : Set V) := by
+  classical
+  let := h.finiteDimensional
+  obtain ⟨r, hr, hsk, hfront, hother, hcells⟩ := C.exists_ball_inter_support_codimensionGE_eq hJ hp
+  obtain ⟨hdim, hisol⟩ := C.finrank_eq_and_ball_inter_slice_inter_support_eq_singleton hJ
+    (intrinsicInterior_subset hp) hr (hsk ▸ fun _ hx => subset_affineSpan ℝ _ hx.2) T hT
+  let R := min r ε
+  have hR : 0 < R := lt_min hr hε
+  have hball : Metric.ball p R ⊆ Metric.ball p r := Metric.ball_subset_ball (min_le_left _ _)
+  let A := {W : C.walls // (Metric.ball p R ∩ (W : Set V)).Nonempty}
+  have hJW (W : A) : J ⊆ (W.val : Set V) :=
+    hcells _ (mem_cellsOfCodimension.mp W.val.property).1
+      (W.property.mono (inter_subset_inter_left _ hball))
+  obtain ⟨s, hcenter, hfill, hav⟩ := T.exists_small_triangle_in_slice hdim.ge hR
+    (fun W : A => affineSpan ℝ (W.val : Set V))
+    (fun W => subset_affineSpan ℝ _ (hJW W (intrinsicInterior_subset hp)))
+    (fun W => C.not_le_wall_direction_of_isCompl (hJW W) W.val.property hT)
+  have hspan : vectorSpan ℝ (range s.points) ≤ T := by
+    rw [← AffineSubspace.direction_mk' p T, AffineSubspace.direction_eq_vectorSpan]
+    exact vectorSpan_mono ℝ (fun _ hx => (hfill (subset_convexHull ℝ _ hx)).2)
+  have hplane := s.independent.vectorSpan_eq_of_le_of_card_eq_finrank_add_one hspan
+    (by rw [hdim, Fintype.card_fin])
+  have hfillball : convexHull ℝ (range s.points) ⊆ Metric.ball p r := fun _ hx => hball (hfill hx).1
+  refine ⟨s, hcenter, hplane, fun _ hx => Metric.ball_subset_ball (min_le_right _ _) (hfill hx).1,
+    ?_, hfront.mono_left hfillball, ?_, ?_, ?_⟩
+  · apply Set.Subset.antisymm
+    · exact fun _ hx => hisol ▸ ⟨⟨hfillball hx.1, (hfill hx.1).2⟩, hx.2⟩
+    · have hphull : p ∈ convexHull ℝ (range s.points) := by
+        rw [← hcenter]
+        exact intrinsicInterior_subset s.independent.centroid_mem_intrinsicInterior_convexHull
+      exact singleton_subset_iff.mpr ⟨hphull, subset_support
+        (C.cellsOfCodimension_subset_cells_codimensionGE 2 hJ) (intrinsicInterior_subset hp)⟩
+  · intro Q hQ hne
+    exact (hother Q (C.cellsOfCodimension_subset_cells_codimensionGE 2 hQ) hne).mono_left hfillball
+  · rintro Q hQ ⟨z, hz, hzQ⟩
+    exact hcells Q hQ ⟨z, hfillball hz, hzQ⟩
+  · intro j W hj
+    have hjfill := hfill (subset_convexHull ℝ _ (mem_range_self j))
+    exact hav j ⟨W, ⟨s.points j, hjfill.1, hj⟩⟩ (subset_affineSpan ℝ _ hj)
 
 end TauCeti.FinitePolyhedralComplex

@@ -28,9 +28,9 @@ Original copyright (c) 2026 Mei contributors. Original author: Codex.
 
 public section
 
-namespace Affine.Triangle
+namespace TauCeti
 
-open Set
+open Affine Set
 
 variable {V ι : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   [Countable ι]
@@ -95,7 +95,7 @@ private theorem exists_small_centered_vertices (D : ι → Submodule ℝ V)
 
 /-- In dimension at least two there is a triangle centered at zero in any prescribed ball,
 whose vertices avoid all the subspaces of a countable proper linear arrangement. -/
-theorem exists_small_centroid_eq_zero (D : ι → Submodule ℝ V)
+theorem exists_small_triangle_centroid_eq_zero (D : ι → Submodule ℝ V)
     (hD : ∀ i, D i ≠ ⊤) (hdim : 2 ≤ Module.finrank ℝ V) {r : ℝ} (hr : 0 < r) :
     ∃ s : Triangle ℝ V, s.centroid = 0 ∧
       (∀ j, ‖s.points j‖ < r) ∧ ∀ j i, s.points j ∉ D i := by
@@ -119,7 +119,7 @@ end Linear
 /-- Inside a slice of dimension at least two, a triangle centered at the given point
 can be chosen with vertices avoiding a countable family of affine subspaces through that point.
 Each forbidden direction must cut out a proper subspace of the slice. -/
-theorem exists_small_in_slice (T : Submodule ℝ V) [FiniteDimensional ℝ T]
+theorem _root_.Submodule.exists_small_triangle_in_slice (T : Submodule ℝ V) [FiniteDimensional ℝ T]
     (hdim : 2 ≤ Module.finrank ℝ T) {p : V} {r : ℝ} (hr : 0 < r)
     (E : ι → AffineSubspace ℝ V) (hp : ∀ i, p ∈ E i) (hE : ∀ i, ¬ T ≤ (E i).direction) :
     ∃ s : Triangle ℝ V, s.centroid = p ∧
@@ -129,11 +129,12 @@ theorem exists_small_in_slice (T : Submodule ℝ V) [FiniteDimensional ℝ T]
   have hD (i : ι) : D i ≠ ⊤ := by
     intro he
     exact hE i (fun v hv => Submodule.eq_top_iff'.mp he ⟨v, hv⟩)
-  obtain ⟨t, ht, hnorm, hav⟩ := exists_small_centroid_eq_zero D hD hdim hr
+  obtain ⟨t, ht, hnorm, hav⟩ := exists_small_triangle_centroid_eq_zero D hD hdim hr
   let f : T →ᵃ[ℝ] V := (AffineEquiv.constVAdd ℝ V p).toAffineMap.comp T.subtype.toAffineMap
   have hf : Function.Injective f := (add_right_injective p).comp Subtype.coe_injective
   let s : Triangle ℝ V := t.map f hf
-  have hs (j : Fin 3) : s.points j = p + (t.points j : V) := (rfl)
+  have hs (j : Fin 3) : s.points j = p + (t.points j : V) := by
+    simp [s, f, Affine.Simplex.map_points]
   have hcenter : s.centroid = p := by
     unfold s
     rw [Affine.Simplex.centroid_map, ht]
@@ -149,4 +150,4 @@ theorem exists_small_in_slice (T : Submodule ℝ V) [FiniteDimensional ℝ T]
   exact hav j i (by simpa only [D, Submodule.mem_comap, Submodule.subtype_apply, hs,
     vsub_eq_sub, add_sub_cancel_left] using (E i).vsub_mem_direction hj (hp i))
 
-end Affine.Triangle
+end TauCeti
