@@ -386,6 +386,7 @@ theorem sectionChartQuantization_smul (c : ℂ) :
     (by rw [ClassicalSymbol.toSymbol_smul, Symbol.coefficient_smul])
 
 /-- The chart quantization of the zero symbol is the zero operator. -/
+@[simp]
 theorem sectionChartQuantization_zero :
     e.sectionChartQuantization he t t' φ ψ hφ hψ (0 : ClassicalSymbol n V W m) = 0 := by
   rw [← zero_smul ℂ (0 : ClassicalSymbol n V W m), sectionChartQuantization_smul, zero_smul]
