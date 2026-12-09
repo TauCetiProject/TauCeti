@@ -81,14 +81,14 @@ omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] in
 complex-linear map. -/
 def toL2 : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] Lp ℂ 2 μ :=
   (ContinuousMap.toLp 2 μ ℂ).toLinearMap ∘ₗ
-    { toFun u := (u : C(M, ℂ))
+    { toFun u := ContinuousMap.ofClass u
       map_add' _ _ := rfl
       map_smul' c u := ContinuousMap.ext fun x ↦ complex_smul_apply c u x }
 
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] in
 @[simp]
 theorem toL2_apply (u : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) :
-    toL2 μ u = ContinuousMap.toLp 2 μ ℂ (u : C(M, ℂ)) :=
+    toL2 μ u = ContinuousMap.toLp 2 μ ℂ (ContinuousMap.ofClass u) :=
   (rfl)
 
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] in
@@ -104,18 +104,20 @@ omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] in
 `L²(M, μ)` when `μ` is positive on nonempty open sets. -/
 theorem toL2_injective [μ.IsOpenPosMeasure] : Function.Injective (toL2 (I := I) μ) :=
   fun u v h ↦ ext fun x ↦ by
-    have h' : (u : C(M, ℂ)) = v :=
+    have h' : ContinuousMap.ofClass u = ContinuousMap.ofClass v :=
       ContinuousMap.toLp_injective μ (by simpa only [toL2_apply] using h)
-    rw [← ContinuousMap.coe_apply u, ← ContinuousMap.coe_apply v, h']
+    simpa using congrFun (congrArg DFunLike.coe h') x
 
 /-- **Smooth functions are dense in `L²`.** On a compact Hausdorff manifold modelled on a
 finite-dimensional real space, the classes in `L²(M, μ)` of the `𝕜`-valued smooth functions are
 dense, for every finite Borel measure `μ` and `𝕜 = ℝ` or `ℂ`. -/
 theorem denseRange_toLp (𝕜 : Type*) [RCLike 𝕜] :
-    DenseRange fun u : C^∞⟮I, M; 𝓘(ℝ, 𝕜), 𝕜⟯ ↦ ContinuousMap.toLp 2 μ 𝕜 (u : C(M, 𝕜)) := by
+    DenseRange fun u : C^∞⟮I, M; 𝓘(ℝ, 𝕜), 𝕜⟯ ↦
+      ContinuousMap.toLp 2 μ 𝕜 (ContinuousMap.ofClass u) := by
   -- The classes of smooth functions form a `𝕜`-subspace of `L²`.
   let S : Submodule 𝕜 (Lp 𝕜 2 μ) :=
-    { carrier := Set.range fun u : C^∞⟮I, M; 𝓘(ℝ, 𝕜), 𝕜⟯ ↦ ContinuousMap.toLp 2 μ 𝕜 (u : C(M, 𝕜))
+    { carrier := Set.range fun u : C^∞⟮I, M; 𝓘(ℝ, 𝕜), 𝕜⟯ ↦
+        ContinuousMap.toLp 2 μ 𝕜 (ContinuousMap.ofClass u)
       add_mem' := by
         rintro _ _ ⟨u, rfl⟩ ⟨v, rfl⟩
         refine ⟨u + v, ?_⟩

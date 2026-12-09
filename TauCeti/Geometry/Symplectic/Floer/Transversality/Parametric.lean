@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fredholm.LevelSet.Parametric
-public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Section
+public import TauCeti.Geometry.Symplectic.Floer.Transversality.Parametric.Conformal
+import TauCeti.Analysis.Calculus.FDeriv.ParametricSum
 import TauCeti.Analysis.Calculus.MeanValue
-import TauCeti.Analysis.Normed.Group.Lipschitz
 
 /-!
 # The Floer section over finitely many Hamiltonian variations
@@ -19,7 +18,9 @@ a reference map of the cylinder. The Floer cylinders near `w` are the zeros of t
 `2 < p < ∞`. Transversality perturbs the data: for finitely many Hamiltonian variations
 `δK₁, …, δK_N` and weights `c ∈ ℝᴺ`, the perturbed data are `(J, K_s + ∑ cᵢ δKᵢ, K_t)`. This file
 studies the perturbed Floer sections as one map of the increment and the weights together, and
-proves that for weights outside a nowhere dense set every zero near `w` is regular.
+proves that for weights outside a nowhere dense set every zero near `w` is regular, and that for
+weights in a residual set every zero is regular on any set where the universal operator is onto
+and the linearized operator Fredholm of index below the regularity of the Floer sections.
 
 **The perturbed Floer section.** For classes `dᵢ` in `Lᵖ`, the **perturbed Floer section**
 (`TauCeti.SymplecticForm.perturbedFloerSection`) sends `(x, c)` to
@@ -32,6 +33,13 @@ the unperturbed data and `dᵢ` is the class of the Hamiltonian variation
 `TauCeti.SymplecticForm.hamiltonianVariations`, then `∑ cᵢ dᵢ` is the Floer operator of the
 perturbed data at `w`. So the zeros of the parametric section at `c` are the weak Floer cylinders
 `w + ξ` of the perturbed data (`TauCeti.SymplecticForm.perturbedFloerSection_eq_zero_iff`).
+
+The parametric Floer section is the perturbed conformal Floer section
+`TauCeti.SymplecticForm.perturbedFloerConformalSection` of
+`TauCeti.Geometry.Symplectic.Floer.Transversality.Parametric.Conformal` for the flat weight
+`ρ = 1` (`TauCeti.SymplecticForm.perturbedFloerConformalSection_one`). The results below on a
+general space `X` of increments are the case `ρ = 1`, `U = univ` of the conformal ones, and are
+derived from them. The results on `W^{1,p}` of the cylinder are proved here.
 
 * **Affine in the weights.** The zeroth-order term `G = -X_{K_s} - J X_{K_t}` of the Floer
   operator is affine in `K_s`, since the Hamiltonian vector field is linear in the Hamiltonian
@@ -56,6 +64,17 @@ perturbed data at `w`. So the zeros of the parametric section at `c` are the wea
   finitely many Hamiltonian variations achieve this, by
   `exists_finset_subset_hamiltonianVariations_range_floerSobolevOperator_sup_span_eq_top` in the
   namespace `TauCeti.SymplecticForm`.
+* **The derivative at other points.** Wherever the parametric section is differentiable, its
+  derivative at `(x, c)` in the increment is that of the Floer section of the perturbed data
+  (`TauCeti.SymplecticForm.fderiv_perturbedFloerSection_comp_inl`), and in the weights it is
+  `k ↦ ∑ kᵢ (Sᵢ(x) - S(x) + dᵢ)` (`TauCeti.SymplecticForm.fderiv_perturbedFloerSection_comp_inr`).
+  So the universal operator at `(x, c)` is onto exactly when these directions span `Lᵖ` together
+  with the range of the first
+  (`TauCeti.SymplecticForm.surjective_fderiv_perturbedFloerSection_iff`). At `x = 0` the
+  directions are the `dᵢ`, since every Floer section vanishes at the reference map. When `dᵢ`
+  represents `-X_{δKᵢ}(w)`, the direction at `x = (ξ, ξ_s, ξ_t)` represents `-X_{δKᵢ}(w + ξ)`, the
+  change of the Floer operator at `w + ξ`
+  (`TauCeti.SymplecticForm.floerSection_sub_floerSection_add_ae_eq`).
 * **Local parametric transversality.**
   If moreover `D_w` is Fredholm, and `S_0` and every `Sᵢ` are `Cⁿ` with `n > max (index D_w, 0)`,
   there are a neighbourhood `U` of `(0, 0)` and a nowhere dense set `N` of weights such that, for
@@ -63,13 +82,29 @@ perturbed data at `w`. So the zeros of the parametric section at `c` are the wea
   derivative at `x` of the Floer section of the perturbed data is onto
   (`exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerSection_of_contDiff`, in the
   namespace `TauCeti.SymplecticForm`). This is the local Sard–Smale theorem
-  `TauCeti.exists_mem_nhds_isNowhereDense_not_surjective_fderiv_comp_inl` applied to the
+  `TauCeti.exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_comp_inl` applied to the
   parametric section, whose threshold asks a `Cⁿ` map with `n` greater than the index. Since the
   Floer sections are always `C¹`, no regularity hypothesis is needed for index at most `0`
   (`TauCeti.SymplecticForm.exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerSection`):
   this covers the rigid problems, such as continuation cylinders. The index-one problems of the
   Floer differential ask for `C²` Floer sections, and the index-two problems behind `d² = 0` for
   `C³` ones, as supplied by `TauCeti.SymplecticForm.contDiff_floerSection_of_uniformContDiffOn`.
+* **Residual regular weights.** The local statement describes the zeros near `(0, 0)` only. On a
+  complete and second countable space of increments, such as `W^{1,p}` of the cylinder for
+  `p < ∞` (`MeasureTheory.Lp.SecondCountableTopology`), the zeros in any set `U` form a Lindelöf
+  set, so countably many of the local exceptional sets cover them. Hence if at every zero
+  `(x, c) ∈ U` the universal operator is onto and the derivative of the perturbed Floer section is
+  Fredholm, of index below the regularity of the Floer sections, then for weights `c` in a residual,
+  hence dense, subset of `ℝᴺ` every zero `(x, c) ∈ U` is regular
+  (`mem_residual_setOf_forall_surjective_fderiv_floerSection_of_contDiff`, in the namespace
+  `TauCeti.SymplecticForm`, and
+  `TauCeti.SymplecticForm.mem_residual_setOf_forall_surjective_fderiv_floerSection` for index at
+  most `0`). This is the parametric transversality theorem
+  `TauCeti.mem_residual_setOf_isRegularParameterOn` applied to the parametric section, whose
+  derivative in the increment at `(x, c)` is that of the perturbed Floer section
+  (`TauCeti.SymplecticForm.fderiv_perturbedFloerSection_comp_inl`). Since finitely many
+  variations make the universal operator onto only near the reference map, `U` is where the
+  selection takes place.
 
 The Fredholm property of `D_w` on `W^{1,p}` is a hypothesis, as in
 `TauCeti.Geometry.Symplectic.Floer.Sobolev.ZeroSet`.
@@ -81,6 +116,8 @@ The Fredholm property of `D_w` on `W^{1,p}` is a hypothesis, as in
 
 ## Main results
 
+* `TauCeti.SymplecticForm.perturbedFloerConformalSection_one`: the parametric Floer section is the
+  perturbed conformal Floer section for the flat weight.
 * `TauCeti.SymplecticForm.perturbedFloerSection_eq_add_sum`: the parametric section is affine in
   the weights.
 * `TauCeti.SymplecticForm.perturbedFloerSection_eq_zero_iff`: its zeros are the weak Floer
@@ -95,6 +132,20 @@ The Fredholm property of `D_w` on `W^{1,p}` is a hypothesis, as in
   `Cⁿ`, `n > max (index D_w, 0)`.
 * `TauCeti.SymplecticForm.exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerSection`:
   local parametric transversality for index at most `0`.
+* `TauCeti.SymplecticForm.fderiv_perturbedFloerSection_comp_inl`: the derivative of the
+  parametric section in the increment is that of the perturbed Floer section.
+* `TauCeti.SymplecticForm.fderiv_perturbedFloerSection_comp_inr`: its derivative in the weights
+  is `k ↦ ∑ kᵢ (Sᵢ(x) - S(x) + dᵢ)`.
+* `TauCeti.SymplecticForm.floerSection_sub_floerSection_add_ae_eq`: when `dᵢ` represents
+  `-X_{δKᵢ}(w)`, the direction `Sᵢ(x) - S(x) + dᵢ` represents `-X_{δKᵢ}(w + ξ)`.
+* `TauCeti.SymplecticForm.surjective_fderiv_perturbedFloerSection_iff`: the universal operator at
+  `(x, c)` is onto exactly when the range of the derivative of the perturbed Floer section and the
+  directions `Sᵢ(x) - S(x) + dᵢ` span `Lᵖ`.
+* `mem_residual_setOf_forall_surjective_fderiv_floerSection_of_contDiff`, in the namespace
+  `TauCeti.SymplecticForm`: the weights at which every zero in a set `U` is regular form a residual
+  set, for Floer sections of class `Cⁿ` and index below `n` at the zeros in `U`.
+* `TauCeti.SymplecticForm.mem_residual_setOf_forall_surjective_fderiv_floerSection`: the same for
+  index at most `0`.
 
 ## References
 
@@ -145,6 +196,16 @@ theorem perturbedFloerSection_apply (x : X) (c : ι → ℝ) :
 theorem perturbedFloerSection_zero : ω.perturbedFloerSection e J Ks Kt δK w d 0 = 0 := by
   simp [perturbedFloerSection]
 
+/-- For the flat weight `ρ = 1`, the perturbed conformal Floer section is the parametric Floer
+section. So the results below on a general space of increments are the case `ρ = 1`, `U = univ`
+of those for `TauCeti.SymplecticForm.perturbedFloerConformalSection`. -/
+@[simp]
+theorem perturbedFloerConformalSection_one :
+    ω.perturbedFloerConformalSection (fun _ ↦ 1) e J Ks Kt δK w d =
+      ω.perturbedFloerSection e J Ks Kt δK w d := by
+  ext1 ⟨x, c⟩
+  rw [perturbedFloerConformalSection_apply, perturbedFloerSection_apply, floerConformalSection_one]
+
 /-- **The parametric Floer section is affine in the weights.** Under the hypotheses of
 `TauCeti.SymplecticForm.floerSection_apply_ae` for the data `(J, K_s, K_t)` and for every
 `(J, K_s + δKᵢ, K_t)`, and with `K_s(z)` and `δKᵢ(z)` differentiable, the parametric section at
@@ -166,17 +227,11 @@ theorem perturbedFloerSection_eq_add_sum
       ω.floerSection e J Ks Kt w x + ∑ i, c i •
         (ω.floerSection e J (fun z y ↦ Ks z y + δK i z y) Kt w x -
           ω.floerSection e J Ks Kt w x + d i) := by
-  have hG : ω.floerZerothOrder J (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt =
-      fun z y ↦ ω.floerZerothOrder J Ks Kt z y + ∑ i, c i •
-        (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt z y -
-          ω.floerZerothOrder J Ks Kt z y) :=
-    funext₂ fun z y ↦ ω.floerZerothOrder_add_sum_mul J Kt c (hKs z y) fun i ↦ hδK i z y
-  have hb : AEStronglyMeasurable (fun z ↦ fderiv ℝ w z (0, 1)) μ := by
-    borelize V
-    exact (measurable_fderiv_apply_const ℝ w (0, 1)).aestronglyMeasurable
-  rw [perturbedFloerSection_apply, floerSection_def, hG,
-    quasilinearSection_add_sum_smul_sub he hJc hGc hGsc hw hb hwB hJC hJL hGL hGsL c x]
-  simp only [floerSection_def, smul_add, Finset.sum_add_distrib, add_assoc]
+  simp only [← floerConformalZerothOrder_one] at hGc hGsc hGL hGsL
+  simpa only [perturbedFloerConformalSection_one, floerConformalSection_one] using
+    perturbedFloerConformalSection_eq_add_sum (d := d) he (.of_forall Set.mem_univ)
+      hJc.continuousOn hGc.continuousOn (fun i ↦ (hGsc i).continuousOn) aemeasurable_const hw
+      (by simpa using hwB) hJC hJL hGL hGsL hKs hδK x c
 
 /-- **The zeros of the parametric Floer section are the perturbed Floer cylinders.** Under the
 hypotheses of `TauCeti.SymplecticForm.perturbedFloerSection_eq_add_sum`, let `w` solve the Floer
@@ -206,33 +261,16 @@ theorem perturbedFloerSection_eq_zero_iff
           ω.hamiltonianVectorField (fun y ↦ Ks z y + ∑ i, c i * δK i z y) (w z + e x z) +
         J z (w z + e x z) (fderiv ℝ w z (0, 1) + ((x : Lp (V × V × V) p μ) z).2.2 -
           ω.hamiltonianVectorField (Kt z) (w z + e x z)) = 0 := by
-  set G := ω.floerZerothOrder J Ks Kt
-  set Gs := fun i ↦ ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt
-  have hG : ω.floerZerothOrder J (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt =
-      fun z y ↦ G z y + ∑ i, c i • (Gs i z y - G z y) :=
-    funext₂ fun z y ↦ ω.floerZerothOrder_add_sum_mul J Kt c (hKs z y) fun i ↦ hδK i z y
-  -- The perturbed zeroth-order term is continuous and Lipschitz in `y`.
-  have hGcc : Continuous (uncurry (ω.floerZerothOrder J
-      (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt)) := by
-    rw [hG]
-    exact hGc.add (continuous_finsetSum _ fun i _ ↦ continuous_const.smul ((hGsc i).sub hGc))
-  have hGcL (z : ℝ × ℝ) : LipschitzWith (L + ∑ i, ‖c i‖₊ * (Ls i + L))
-      (ω.floerZerothOrder J (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt z) := by
-    rw [hG]
-    exact (hGL z).add (LipschitzWith.fun_sum fun i _ ↦
-      (lipschitzWith_smul (c i)).comp ((hGsL i z).sub (hGL z)))
-  -- `∑ cᵢ dᵢ` is the Floer operator of the perturbed data at `w`.
-  have hdc : (∑ i, c i • d i : Lp V p μ) =ᵐ[μ]
-      ω.floerOperator J (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt w := by
-    filter_upwards [hw₀, ae_all_iff.2 hd, Lp.coeFn_fun_finsetSum Finset.univ fun i ↦ c i • d i,
-      ae_all_iff.2 fun i ↦ Lp.coeFn_smul (c i) (d i)] with z h₀ hdz hsum hsmul
-    rw [hsum]
-    simp only [hsmul, Pi.smul_apply, hdz, floerOperator_eq_add_floerZerothOrder, hG,
-      add_sub_add_left_eq_sub]
-    rw [floerOperator_eq_add_floerZerothOrder] at h₀
-    rw [← add_assoc, h₀, zero_add]
-  rw [perturbedFloerSection_apply, add_comm]
-  exact add_floerSection_eq_zero_iff he hJc hGcc hw hwB hJC hJL hGcL hdc x
+  simp only [← floerConformalZerothOrder_one] at hGc hGsc hGL hGsL
+  rw [← perturbedFloerConformalSection_one]
+  refine (perturbedFloerConformalSection_eq_zero_iff he (.of_forall Set.mem_univ)
+    hJc.continuousOn hGc.continuousOn (fun i ↦ (hGsc i).continuousOn) aemeasurable_const hw
+    (by simpa using hwB) hJC hJL hGL hGsL hKs hδK hw₀ (fun i ↦ by simpa using hd i) x c).trans
+    (Filter.eventually_congr (.of_forall fun z ↦ ?_))
+  -- For `ρ = 1` the equation in jet form is the cylinder's, with `G = -X_{K_s} - J X_{K_t}`.
+  simp only [Real.sqrt_one, inv_one, one_smul, floerConformalZerothOrder_one, floerZerothOrder_def,
+    map_sub]
+  abel_nf
 
 /-- The affine formula `TauCeti.SymplecticForm.perturbedFloerSection_eq_add_sum` as an identity of
 maps, with the Lipschitz bounds read off from bounded derivatives. -/
@@ -284,8 +322,12 @@ theorem contDiff_perturbedFloerSection_of_contDiff {n : WithTop ℕ∞}
     (hS : ContDiff ℝ n (ω.floerSection e J Ks Kt w))
     (hSs : ∀ i, ContDiff ℝ n (ω.floerSection e J (fun z y ↦ Ks z y + δK i z y) Kt w)) :
     ContDiff ℝ n (ω.perturbedFloerSection e J Ks Kt δK w d) := by
-  rw [perturbedFloerSection_eq_fun he hJc hGc hGsc hw hwB hJC hJ hJ'K hG hG'K hGs hGs'K hKs hδK]
-  fun_prop
+  simp only [← floerConformalZerothOrder_one] at hGc hGsc hG hGs
+  simp only [← floerConformalSection_one] at hS hSs
+  rw [← perturbedFloerConformalSection_one]
+  exact contDiff_perturbedFloerConformalSection_of_contDiff he (.of_forall Set.mem_univ)
+    hJc.continuousOn hGc.continuousOn (fun i ↦ (hGsc i).continuousOn) aemeasurable_const hw
+    (by simpa using hwB) hJC hJ hJ'K hG hG'K hGs hGs'K hKs hδK hS hSs
 
 /-- **The parametric Floer section is `C¹`.** Under the hypotheses of
 `TauCeti.SymplecticForm.contDiff_floerSection` for the data `(J, K_s, K_t)`, with zeroth-order
@@ -310,11 +352,214 @@ theorem contDiff_perturbedFloerSection
       HasFDerivAt (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt z) (Gs' i z y) y)
     (hGs'K : ∀ i z y, ‖Gs' i z y‖ ≤ Ls i) (hGs'u : ∀ i, UniformEquicontinuous (Gs' i))
     (hKs : ∀ z, Differentiable ℝ (Ks z)) (hδK : ∀ i z, Differentiable ℝ (δK i z)) :
-    ContDiff ℝ 1 (ω.perturbedFloerSection e J Ks Kt δK w d) :=
-  contDiff_perturbedFloerSection_of_contDiff he hJc hGc hGsc hw hwB hJC hJ hJ'K hG hG'K hGs hGs'K
-    hKs hδK (contDiff_floerSection he hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u)
-    fun i ↦ contDiff_floerSection he hJc (hGsc i) hJ'c (hGs'c i) hw hwB hJC hJ hJ'K hJ'u (hGs i)
-      (hGs'K i) (hGs'u i)
+    ContDiff ℝ 1 (ω.perturbedFloerSection e J Ks Kt δK w d) := by
+  simp only [← floerConformalZerothOrder_one] at hGc hGsc hG hGs
+  rw [← perturbedFloerConformalSection_one]
+  exact contDiff_perturbedFloerConformalSection he (.of_forall Set.mem_univ) hJc.continuousOn
+    hGc.continuousOn (fun i ↦ (hGsc i).continuousOn) hJ'c.continuousOn hG'c.continuousOn
+    (fun i ↦ (hGs'c i).continuousOn) aemeasurable_const hw (by simpa using hwB) hJC hJ hJ'K hJ'u
+    hG hG'K hG'u hGs hGs'K hGs'u hKs hδK
+
+/-- **The derivative in the increment.** Wherever the parametric Floer section is differentiable at
+`(x, c)`, its derivative in the increment `x` is the derivative at `x` of the Floer section around
+`w` of the perturbed data `(J, K_s + ∑ cᵢ δKᵢ, K_t)`: at fixed weights the two sections differ by
+the constant `∑ cᵢ dᵢ`. -/
+theorem fderiv_perturbedFloerSection_comp_inl {x : X} {c : ι → ℝ}
+    (h : DifferentiableAt ℝ (ω.perturbedFloerSection e J Ks Kt δK w d) (x, c)) :
+    (fderiv ℝ (ω.perturbedFloerSection e J Ks Kt δK w d) (x, c)).comp
+        (ContinuousLinearMap.inl ℝ X (ι → ℝ)) =
+      fderiv ℝ (ω.floerSection e J (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt w) x := by
+  rw [← perturbedFloerConformalSection_one] at h ⊢
+  rw [← floerConformalSection_one]
+  exact fderiv_perturbedFloerConformalSection_comp_inl h
+
+/-- **The derivative in the weights.** Under the hypotheses of
+`TauCeti.SymplecticForm.perturbedFloerSection_eq_add_sum`, wherever the parametric Floer section
+is differentiable at `(x, c)`, its derivative in the weights is `k ↦ ∑ kᵢ (Sᵢ(x) - S(x) + dᵢ)`,
+where `S` and `Sᵢ` are the Floer sections around `w` of `(J, K_s, K_t)` and of
+`(J, K_s + δKᵢ, K_t)`: the section is affine in the weights. The direction `Sᵢ(x) - S(x) + dᵢ`
+does not depend on `c`. -/
+theorem fderiv_perturbedFloerSection_comp_inr
+    (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
+    (hJc : Continuous (uncurry J)) (hGc : Continuous (uncurry (ω.floerZerothOrder J Ks Kt)))
+    (hGsc : ∀ i, Continuous (uncurry (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt)))
+    (hw : AEStronglyMeasurable w μ) {B C : ℝ} {K L : ℝ≥0} {Ls : ι → ℝ≥0}
+    (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
+    (hJL : ∀ z, LipschitzWith K (J z))
+    (hGL : ∀ z, LipschitzWith L (ω.floerZerothOrder J Ks Kt z))
+    (hGsL : ∀ i z,
+      LipschitzWith (Ls i) (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt z))
+    (hKs : ∀ z, Differentiable ℝ (Ks z)) (hδK : ∀ i z, Differentiable ℝ (δK i z)) {x : X}
+    {c : ι → ℝ} (h : DifferentiableAt ℝ (ω.perturbedFloerSection e J Ks Kt δK w d) (x, c)) :
+    (fderiv ℝ (ω.perturbedFloerSection e J Ks Kt δK w d) (x, c)).comp
+        (ContinuousLinearMap.inr ℝ X (ι → ℝ)) =
+      (Fintype.linearCombination ℝ fun i ↦
+        ω.floerSection e J (fun z y ↦ Ks z y + δK i z y) Kt w x -
+          ω.floerSection e J Ks Kt w x + d i).toContinuousLinearMap := by
+  simp only [← floerConformalZerothOrder_one] at hGc hGsc hGL hGsL
+  rw [← perturbedFloerConformalSection_one] at h ⊢
+  simp only [← floerConformalSection_one]
+  exact fderiv_perturbedFloerConformalSection_comp_inr he (.of_forall Set.mem_univ)
+    hJc.continuousOn hGc.continuousOn (fun i ↦ (hGsc i).continuousOn) aemeasurable_const hw
+    (by simpa using hwB) hJC hJL hGL hGsL hKs hδK h
+
+/-- **When the universal operator is onto.** Under the hypotheses of
+`TauCeti.SymplecticForm.perturbedFloerSection_eq_add_sum`, wherever the parametric Floer section
+is differentiable at `(x, c)`, its derivative there, the universal linearized operator
+`(h, k) ↦ D_x h + ∑ kᵢ (Sᵢ(x) - S(x) + dᵢ)`, is onto exactly when the range of the derivative
+`D_x` at `x` of the Floer section of the perturbed data `(J, K_s + ∑ cᵢ δKᵢ, K_t)` and the
+directions `Sᵢ(x) - S(x) + dᵢ` together span `Lᵖ`. -/
+theorem surjective_fderiv_perturbedFloerSection_iff
+    (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
+    (hJc : Continuous (uncurry J)) (hGc : Continuous (uncurry (ω.floerZerothOrder J Ks Kt)))
+    (hGsc : ∀ i, Continuous (uncurry (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt)))
+    (hw : AEStronglyMeasurable w μ) {B C : ℝ} {K L : ℝ≥0} {Ls : ι → ℝ≥0}
+    (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
+    (hJL : ∀ z, LipschitzWith K (J z))
+    (hGL : ∀ z, LipschitzWith L (ω.floerZerothOrder J Ks Kt z))
+    (hGsL : ∀ i z,
+      LipschitzWith (Ls i) (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt z))
+    (hKs : ∀ z, Differentiable ℝ (Ks z)) (hδK : ∀ i z, Differentiable ℝ (δK i z)) {x : X}
+    {c : ι → ℝ} (h : DifferentiableAt ℝ (ω.perturbedFloerSection e J Ks Kt δK w d) (x, c)) :
+    Surjective (fderiv ℝ (ω.perturbedFloerSection e J Ks Kt δK w d) (x, c)) ↔
+      LinearMap.range (fderiv ℝ (ω.floerSection e J (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt w)
+          x : X →ₗ[ℝ] Lp V p μ) ⊔
+        Submodule.span ℝ (Set.range fun i ↦
+          ω.floerSection e J (fun z y ↦ Ks z y + δK i z y) Kt w x -
+            ω.floerSection e J Ks Kt w x + d i) = ⊤ := by
+  simp only [← floerConformalZerothOrder_one] at hGc hGsc hGL hGsL
+  rw [← perturbedFloerConformalSection_one] at h ⊢
+  simp only [← floerConformalSection_one]
+  exact surjective_fderiv_perturbedFloerConformalSection_iff he (.of_forall Set.mem_univ)
+    hJc.continuousOn hGc.continuousOn (fun i ↦ (hGsc i).continuousOn) aemeasurable_const hw
+    (by simpa using hwB) hJC hJL hGL hGsL hKs hδK h
+
+/-- **The direction of a variation away from the reference map.** Under the hypotheses of
+`TauCeti.SymplecticForm.floerSection_apply_ae` for the data `(J, K_s, K_t)` and
+`(J, K_s + δK, K_t)`, with `K_s(z)` and `δK(z)` differentiable, let `d` represent `-X_{δK}(w)`.
+Then at every increment `x = (ξ, ξ_s, ξ_t)` the direction `S_δ(x) - S(x) + d` of the variation,
+with `S` and `S_δ` the Floer sections of the two data around `w`, represents `-X_{δK}(w + ξ)`: the
+change of the Floer operator at `w + ξ` when `K_s` is replaced by `K_s + δK`. -/
+theorem floerSection_sub_floerSection_add_ae_eq
+    (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z) {δK : ℝ × ℝ → V → ℝ}
+    (hJc : Continuous (uncurry J)) (hGc : Continuous (uncurry (ω.floerZerothOrder J Ks Kt)))
+    (hGδc : Continuous (uncurry (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK z y) Kt)))
+    (hw : AEStronglyMeasurable w μ) {B C : ℝ} {K L Lδ : ℝ≥0}
+    (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
+    (hJL : ∀ z, LipschitzWith K (J z))
+    (hGL : ∀ z, LipschitzWith L (ω.floerZerothOrder J Ks Kt z))
+    (hGδL : ∀ z, LipschitzWith Lδ (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK z y) Kt z))
+    (hKs : ∀ z, Differentiable ℝ (Ks z)) (hδK : ∀ z, Differentiable ℝ (δK z)) {d : Lp V p μ}
+    (hd : d =ᵐ[μ] fun z ↦ -ω.hamiltonianVectorField (δK z) (w z)) (x : X) :
+    ⇑(ω.floerSection e J (fun z y ↦ Ks z y + δK z y) Kt w x - ω.floerSection e J Ks Kt w x + d)
+      =ᵐ[μ] fun z ↦ -ω.hamiltonianVectorField (δK z) (w z + e x z) := by
+  simp only [← floerConformalZerothOrder_one] at hGc hGδc hGL hGδL
+  simpa only [floerConformalSection_one, Real.sqrt_one, inv_one, one_smul] using
+    floerConformalSection_sub_floerConformalSection_add_ae_eq (d := d) he
+      (.of_forall Set.mem_univ) hJc.continuousOn hGc.continuousOn hGδc.continuousOn
+      aemeasurable_const hw (by simpa using hwB) hJC hJL hGL hGδL hKs hδK (by simpa using hd) x
+
+/-! ### Residual sets of regular weights -/
+
+/-- **Residual regular weights for Floer cylinders of every index.** Let `X` be complete and second
+countable, as `W^{1,p}` of the cylinder is for `p < ∞`, and let the data satisfy the hypotheses of
+`TauCeti.SymplecticForm.contDiff_perturbedFloerSection_of_contDiff`, with the Floer sections
+around `w` of `(J, K_s, K_t)` and of every `(J, K_s + δKᵢ, K_t)` of class `Cⁿ`. Let `U` be a set
+of increments and weights such that at every zero `(x, c) ∈ U` of the parametric Floer section
+the universal operator, its derivative at `(x, c)`, is onto, and the derivative at `x` of the Floer
+section of the perturbed data `(J, K_s + ∑ cᵢ δKᵢ, K_t)` is Fredholm of index less than `n`. Then
+for all weights `c` in a residual subset of `ℝᴺ` every zero `(x, c) ∈ U` is regular: that
+derivative is onto.
+
+Nothing is asked of `U` beyond these conditions at its zeros: second countability makes the zeros
+in `U` a Lindelöf set, so countably many of the local nowhere dense exceptional sets of
+`exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerSection_of_contDiff`, in the
+namespace `TauCeti.SymplecticForm`, cover all non-regular weights. Since `ℝᴺ` is complete, the
+regular weights are dense. -/
+theorem mem_residual_setOf_forall_surjective_fderiv_floerSection_of_contDiff
+    [CompleteSpace X] [SecondCountableTopology X]
+    (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
+    {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
+    {Gs' : ι → ℝ × ℝ → V → V →L[ℝ] V}
+    (hJc : Continuous (uncurry J)) (hGc : Continuous (uncurry (ω.floerZerothOrder J Ks Kt)))
+    (hGsc : ∀ i, Continuous (uncurry (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt)))
+    (hw : AEStronglyMeasurable w μ) {B C : ℝ} {K L : ℝ≥0} {Ls : ι → ℝ≥0}
+    (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
+    (hJ : ∀ z y, HasFDerivAt (J z) (J' z y) y) (hJ'K : ∀ z y, ‖J' z y‖ ≤ K)
+    (hG : ∀ z y, HasFDerivAt (ω.floerZerothOrder J Ks Kt z) (G' z y) y)
+    (hG'K : ∀ z y, ‖G' z y‖ ≤ L)
+    (hGs : ∀ i z y,
+      HasFDerivAt (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt z) (Gs' i z y) y)
+    (hGs'K : ∀ i z y, ‖Gs' i z y‖ ≤ Ls i)
+    (hKs : ∀ z, Differentiable ℝ (Ks z)) (hδK : ∀ i z, Differentiable ℝ (δK i z)) {n : ℕ}
+    (hS : ContDiff ℝ n (ω.floerSection e J Ks Kt w))
+    (hSs : ∀ i, ContDiff ℝ n (ω.floerSection e J (fun z y ↦ Ks z y + δK i z y) Kt w))
+    {U : Set (X × (ι → ℝ))}
+    (htotal : ∀ x c, (x, c) ∈ U → ω.perturbedFloerSection e J Ks Kt δK w d (x, c) = 0 →
+      Surjective (fderiv ℝ (ω.perturbedFloerSection e J Ks Kt δK w d) (x, c)))
+    (hFred : ∀ x c, (x, c) ∈ U → ω.perturbedFloerSection e J Ks Kt δK w d (x, c) = 0 →
+      (fderiv ℝ (ω.floerSection e J (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt w) x).IsFredholm)
+    (hind : ∀ x c, (x, c) ∈ U → ω.perturbedFloerSection e J Ks Kt δK w d (x, c) = 0 →
+      (fderiv ℝ (ω.floerSection e J (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt w)
+        x).index.toNat < n) :
+    {c : ι → ℝ | ∀ x, (x, c) ∈ U → ω.perturbedFloerSection e J Ks Kt δK w d (x, c) = 0 →
+      Surjective (fderiv ℝ (ω.floerSection e J (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt w)
+        x)} ∈ residual (ι → ℝ) := by
+  simp only [← floerConformalZerothOrder_one] at hGc hGsc hG hGs
+  simp only [← floerConformalSection_one] at hS hSs hFred hind ⊢
+  simp only [← perturbedFloerConformalSection_one] at htotal hFred hind ⊢
+  exact mem_residual_setOf_forall_surjective_fderiv_floerConformalSection_of_contDiff he
+    (.of_forall Set.mem_univ) hJc.continuousOn hGc.continuousOn (fun i ↦ (hGsc i).continuousOn)
+    aemeasurable_const hw (by simpa using hwB) hJC hJ hJ'K hG hG'K hGs hGs'K hKs hδK hS hSs htotal
+    hFred hind
+
+/-- **Residual regular weights for Floer cylinders of index at most `0`.** Let `X` be complete and
+second countable, as `W^{1,p}` of the cylinder is for `p < ∞`, and let the data satisfy the
+hypotheses of `TauCeti.SymplecticForm.contDiff_perturbedFloerSection`. Let `U` be a set of
+increments and weights such that at every zero `(x, c) ∈ U` of the parametric Floer section the
+universal operator is onto, and the derivative at `x` of the Floer section of the perturbed data
+`(J, K_s + ∑ cᵢ δKᵢ, K_t)` is Fredholm of index at most `0`. Then for all weights `c` in a residual
+subset of `ℝᴺ` every zero `(x, c) ∈ U` is regular: that derivative is onto.
+
+The Floer sections are `C¹`, so Smale's threshold `1 > max (index, 0)` holds with no further
+regularity hypothesis: this covers the rigid problems, such as continuation cylinders. -/
+theorem mem_residual_setOf_forall_surjective_fderiv_floerSection
+    [CompleteSpace X] [SecondCountableTopology X]
+    (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
+    {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
+    {Gs' : ι → ℝ × ℝ → V → V →L[ℝ] V}
+    (hJc : Continuous (uncurry J)) (hGc : Continuous (uncurry (ω.floerZerothOrder J Ks Kt)))
+    (hGsc : ∀ i, Continuous (uncurry (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt)))
+    (hJ'c : Continuous (uncurry J')) (hG'c : Continuous (uncurry G'))
+    (hGs'c : ∀ i, Continuous (uncurry (Gs' i)))
+    (hw : AEStronglyMeasurable w μ) {B C : ℝ} {K L : ℝ≥0} {Ls : ι → ℝ≥0}
+    (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
+    (hJ : ∀ z y, HasFDerivAt (J z) (J' z y) y) (hJ'K : ∀ z y, ‖J' z y‖ ≤ K)
+    (hJ'u : UniformEquicontinuous J')
+    (hG : ∀ z y, HasFDerivAt (ω.floerZerothOrder J Ks Kt z) (G' z y) y)
+    (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'u : UniformEquicontinuous G')
+    (hGs : ∀ i z y,
+      HasFDerivAt (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt z) (Gs' i z y) y)
+    (hGs'K : ∀ i z y, ‖Gs' i z y‖ ≤ Ls i) (hGs'u : ∀ i, UniformEquicontinuous (Gs' i))
+    (hKs : ∀ z, Differentiable ℝ (Ks z)) (hδK : ∀ i z, Differentiable ℝ (δK i z))
+    {U : Set (X × (ι → ℝ))}
+    (htotal : ∀ x c, (x, c) ∈ U → ω.perturbedFloerSection e J Ks Kt δK w d (x, c) = 0 →
+      Surjective (fderiv ℝ (ω.perturbedFloerSection e J Ks Kt δK w d) (x, c)))
+    (hFred : ∀ x c, (x, c) ∈ U → ω.perturbedFloerSection e J Ks Kt δK w d (x, c) = 0 →
+      (fderiv ℝ (ω.floerSection e J (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt w) x).IsFredholm)
+    (hind : ∀ x c, (x, c) ∈ U → ω.perturbedFloerSection e J Ks Kt δK w d (x, c) = 0 →
+      (fderiv ℝ (ω.floerSection e J (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt w)
+        x).index ≤ 0) :
+    {c : ι → ℝ | ∀ x, (x, c) ∈ U → ω.perturbedFloerSection e J Ks Kt δK w d (x, c) = 0 →
+      Surjective (fderiv ℝ (ω.floerSection e J (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt w)
+        x)} ∈ residual (ι → ℝ) := by
+  simp only [← floerConformalZerothOrder_one] at hGc hGsc hG hGs
+  simp only [← floerConformalSection_one] at hFred hind ⊢
+  simp only [← perturbedFloerConformalSection_one] at htotal hFred hind ⊢
+  exact mem_residual_setOf_forall_surjective_fderiv_floerConformalSection he
+    (.of_forall Set.mem_univ) hJc.continuousOn hGc.continuousOn (fun i ↦ (hGsc i).continuousOn)
+    hJ'c.continuousOn hG'c.continuousOn (fun i ↦ (hGs'c i).continuousOn) aemeasurable_const hw
+    (by simpa using hwB) hJC hJ hJ'K hJ'u hG hG'K hG'u hGs hGs'K hGs'u hKs hδK htotal hFred hind
 
 /-! ### The universal operator and local parametric transversality on the cylinder -/
 
@@ -354,35 +599,18 @@ theorem hasStrictFDerivAt_perturbedFloerSection_zero (hp : 2 < p) (hpt : p ≠ �
       ((ω.floerSobolevOperator p J Ks Kt w).coprod
         (Fintype.linearCombination ℝ d).toContinuousLinearMap) 0 := by
   have he := fst_ae_eq_continuousValue (V := V) hp hpt
-  -- The section is `C¹`, so its derivative at `0` is strict.
-  refine (contDiff_perturbedFloerSection he hJc hGc hGsc hJ'c hG'c hGs'c hw hwB hJC hJ hJ'K hJ'u
-    hG hG'K hG'u hGs hGs'K hGs'u hKs hδK).contDiffAt.hasStrictFDerivAt ?_ one_ne_zero
-  have h0 : (0 : W1p V p × (ι → ℝ)).1 = 0 := rfl
-  have hS : HasFDerivAt (fun xc : W1p V p × (ι → ℝ) ↦
-      ω.floerSection (continuousValue p) J Ks Kt w xc.1)
-      ((ω.floerSobolevOperator p J Ks Kt w).comp (ContinuousLinearMap.fst ℝ _ _)) 0 := by
-    refine HasFDerivAt.comp (0 : W1p V p × (ι → ℝ)) ?_ hasFDerivAt_fst
-    rw [h0]
-    exact (hasStrictFDerivAt_floerSection_zero hp hpt hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K
-      hJ'u hG hG'K hG'u hXs hXt).hasFDerivAt
   -- The coefficient `Sᵢ - S + dᵢ` of the weight `cᵢ` is `C¹` and takes the value `dᵢ` at `0`.
   have hS₀ := contDiff_floerSection he hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u
-  have hTd (i : ι) : ContDiff ℝ 1 fun x ↦
+  have hT (i : ι) : ContDiff ℝ 1 fun x ↦
       ω.floerSection (continuousValue p) J (fun z y ↦ Ks z y + δK i z y) Kt w x -
         ω.floerSection (continuousValue p) J Ks Kt w x + d i := by
     have := contDiff_floerSection he hJc (hGsc i) hJ'c (hGs'c i) hw hwB hJC hJ hJ'K hJ'u (hGs i)
       (hGs'K i) (hGs'u i)
     fun_prop
-  have hT (i : ι) := (((ContinuousLinearMap.proj i : (ι → ℝ) →L[ℝ] ℝ).comp
-    (ContinuousLinearMap.snd ℝ (W1p V p) (ι → ℝ))).hasFDerivAt (x := 0)).smul
-      (((hTd i).differentiable one_ne_zero ((0 : W1p V p × (ι → ℝ)).1)).hasFDerivAt.comp
-        (0 : W1p V p × (ι → ℝ)) hasFDerivAt_fst)
   rw [perturbedFloerSection_eq_fun he hJc hGc hGsc hw hwB hJC hJ hJ'K hG hG'K hGs hGs'K hKs hδK]
-  convert hS.add (HasFDerivAt.fun_sum (u := Finset.univ) fun i _ ↦ hT i) using 1
-  · funext xc
-    simp
-  · refine ContinuousLinearMap.ext fun ⟨h, k⟩ ↦ ?_
-    simp [Fintype.linearCombination_apply]
+  convert (hasStrictFDerivAt_floerSection_zero hp hpt hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K hJ'u
+    hG hG'K hG'u hXs hXt).add_sum_smul_snd 0 fun i ↦ (hT i).hasStrictFDerivAt one_ne_zero using 1
+  simp
 
 /-- **Local parametric transversality for Floer cylinders of every index.** Let `2 < p < ∞`, and
 let the data satisfy the hypotheses of
@@ -427,45 +655,21 @@ theorem exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerSection_of_
         ω.perturbedFloerSection (continuousValue p) J Ks Kt δK w d (x, c) = 0 → c ∉ N →
           Surjective (fderiv ℝ (ω.floerSection (continuousValue p) J
             (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt w) x) := by
-  set f := ω.perturbedFloerSection (continuousValue p) J Ks Kt δK w d
-  set D := ω.floerSobolevOperator p J Ks Kt w
-  set T : (ι → ℝ) →L[ℝ] Lp V p stripMeasure := (Fintype.linearCombination ℝ d).toContinuousLinearMap
   have he := fst_ae_eq_continuousValue (V := V) hp hpt
-  have hf : ContDiff ℝ n f := contDiff_perturbedFloerSection_of_contDiff he hJc hGc hGsc hw hwB
-    hJC hJ hJ'K hG hG'K hGs hGs'K hKs hδK hS hSs
-  have hf0 : fderiv ℝ f 0 = D.coprod T :=
+  have hf : ContDiff ℝ n (ω.perturbedFloerSection (continuousValue p) J Ks Kt δK w d) :=
+    contDiff_perturbedFloerSection_of_contDiff he hJc hGc hGsc hw hwB hJC hJ hJ'K hG hG'K hGs
+      hGs'K hKs hδK hS hSs
+  -- The universal operator `(h, k) ↦ D_w h + ∑ kᵢ dᵢ` at `(0, 0)` is onto.
+  obtain ⟨U, hU, N, hN, hreg⟩ := exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_comp_inl
+    perturbedFloerSection_zero hf.contDiffAt
     (hasStrictFDerivAt_perturbedFloerSection_zero hp hpt hJc hGc hGsc hJ'c hG'c hGs'c hw hwB hJC hJ
-      hJ'K hJ'u hG hG'K hG'u hGs hGs'K hGs'u hKs hδK hXs hXt).hasFDerivAt.fderiv
-  have hinl : (D.coprod T).comp (ContinuousLinearMap.inl ℝ (W1p V p) (ι → ℝ)) = D := by
-    ext h : 1
-    simp
-  -- The universal operator `(h, k) ↦ D_w h + ∑ kᵢ dᵢ` is onto.
-  have hsurj : Surjective (D.coprod T) := by
-    refine (LinearMap.range_eq_top (f := (D.coprod T).toLinearMap)).1 ?_
-    rwa [ContinuousLinearMap.coe_coprod, LinearMap.range_coprod,
-      LinearMap.coe_toContinuousLinearMap, Fintype.range_linearCombination]
-  -- Smale's threshold: the section is `Cⁿ` with `n > max (index D_w, 0)`.
-  have hn : (((((fderiv ℝ f ((⟨0, perturbedFloerSection_zero⟩ : {z | f z = 0}) :
-      W1p V p × (ι → ℝ))).comp (ContinuousLinearMap.inl ℝ (W1p V p) (ι → ℝ))).index.toNat + 1 :
-        ℕ) : WithTop ℕ∞) ≤ n) := by
-    simp only [hf0, hinl]
-    exact_mod_cast hind
-  obtain ⟨Q, hQ, N, hN, hQN⟩ := exists_mem_nhds_isNowhereDense_not_surjective_fderiv_comp_inl
-    (⟨0, perturbedFloerSection_zero⟩ : {z | f z = 0}) hf.contDiffAt
-    (by simpa [hf0, hinl] using hFred) (by simpa [hf0] using hsurj) hn
-  obtain ⟨U, hU, hUQ⟩ := (mem_nhds_subtype _ _ _).1 hQ
+      hJ'K hJ'u hG hG'K hG'u hGs hGs'K hGs'u hKs hδK hXs hXt).hasFDerivAt hFred
+    (by rwa [LinearMap.coe_toContinuousLinearMap, Fintype.range_linearCombination]) hind
   refine ⟨U, hU, N, hN, fun x c hxc hzero hcN ↦ ?_⟩
-  by_contra hns
-  refine hcN (hQN ⟨(x, c), hzero⟩ (hUQ hxc) fun hs ↦ hns ?_)
-  -- The derivative of `f` in the increment at `(x, c)` is that of the perturbed Floer section.
-  have hcomp :=
-    (hf.differentiable (by exact_mod_cast (Nat.zero_lt_of_lt hind).ne') (x, c)).hasFDerivAt.comp x
-      (hasFDerivAt_prodMk_left (𝕜 := ℝ) x c)
-  have hfx : f ∘ (fun x' ↦ (x', c)) = fun x' ↦ ω.floerSection (continuousValue p) J
-      (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt w x' + ∑ i, c i • d i :=
-    funext fun x' ↦ perturbedFloerSection_apply x' c
-  rw [hfx] at hcomp
-  rwa [← fderiv_add_const (∑ i, c i • d i), hcomp.fderiv]
+  -- The derivative of the section in the increment at `(x, c)` is that of the perturbed data.
+  rw [← fderiv_perturbedFloerSection_comp_inl
+    (hf.differentiable (by exact_mod_cast (Nat.zero_lt_of_lt hind).ne') (x, c))]
+  exact hreg x c hxc hzero hcN
 
 /-- **Local parametric transversality for Floer cylinders of index at most `0`.** Let `2 < p < ∞`,
 and let the data satisfy the hypotheses of

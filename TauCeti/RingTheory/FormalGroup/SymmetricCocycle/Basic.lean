@@ -27,7 +27,7 @@ import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.Algebra.MvPolynomial.Fin.Three
 -- Proof-only: rescaling the values of the homogeneous `C_n`, and computing them over `ℤ`.
 import Mathlib.RingTheory.MvPolynomial.Tower
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # The Lazard symmetric 2-cocycles `C_n(X, Y)`

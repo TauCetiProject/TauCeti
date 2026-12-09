@@ -52,10 +52,11 @@ nothing more.
 * `TauCeti.Octonion.trace` and `TauCeti.Octonion.norm`: the trace `a + b` and the norm
   `a * b - v ⬝ᵥ w` of the composition algebra.
 * `TauCeti.Octonion.map`: coordinatewise transport along a coefficient ring homomorphism.
-* `TauCeti.Octonion.intCast`: coordinatewise transport of integral octonions to another ring.
 * `TauCeti.Octonion.trialityTrilinearForm`: the trace of a triple octonion product as a bundled
   trilinear form.
 * `TauCeti.Octonion.imaginary`: the imaginary octonions, the kernel of the trace.
+* `TauCeti.Octonion.linearEquivProdImaginary`: when `2` is invertible, the splitting
+  `𝕆 ≃ R × imaginary R`, `x ↦ (½ trace x, x - ½ trace x • 1)`.
 
 ## Main results
 
@@ -90,7 +91,8 @@ nothing more.
   `x * x = trace x • x - norm x • 1`.
 * `TauCeti.Octonion.nondegenerate_associated_normQuadraticForm`: the symmetric bilinear form of the
   norm is nondegenerate when `2` is invertible.
-* `TauCeti.Octonion.exists_eq_smul_one_of_forall_mul_mul_eq`: the nucleus of `𝕆` is the scalars.
+* `TauCeti.Octonion.forall_mul_mul_eq_iff_exists_eq_smul_one`: the nucleus of `𝕆` is the
+  scalars.
 * `TauCeti.Octonion.eq_zero_of_forall_smul_self_eq_smul_one`: a linear functional `f` with
   `f y • y` a multiple of `1` for every `y` vanishes.
 * `TauCeti.Octonion.finrank_imaginary`: the imaginary octonions, the trace-zero subspace, are
@@ -179,6 +181,9 @@ instance [Zero R] : Zero (Octonion R) := ⟨⟨0, 0, 0, 0⟩⟩
 @[simp] theorem zero_b [Zero R] : (0 : Octonion R).b = 0 := (rfl)
 @[simp] theorem zero_v [Zero R] : (0 : Octonion R).v = 0 := (rfl)
 @[simp] theorem zero_w [Zero R] : (0 : Octonion R).w = 0 := (rfl)
+
+/-- The octonion with all four entries zero is `0`. -/
+theorem mk_zero [Zero R] : (⟨0, 0, 0, 0⟩ : Octonion R) = 0 := (rfl)
 
 instance [Zero R] : Inhabited (Octonion R) := ⟨0⟩
 
@@ -269,6 +274,57 @@ def linearEquivProd (S R : Type*) [Semiring S] [AddCommMonoid R] [Module S R] :
     (p : R × R × (Fin 3 → R) × (Fin 3 → R)) :
     (linearEquivProd S R).symm p = ⟨p.1, p.2.1, p.2.2.1, p.2.2.2⟩ := (rfl)
 
+section Coordinates
+
+variable (S) [Semiring S] [AddCommMonoid R] [Module S R]
+
+/-- The top-left entry `x.a` of a vector matrix, as a linear map. -/
+def aₗ : Octonion R →ₗ[S] R where
+  toFun := a
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+/-- The bottom-right entry `x.b` of a vector matrix, as a linear map. -/
+def bₗ : Octonion R →ₗ[S] R where
+  toFun := b
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+/-- The top-right vector entry `x.v` of a vector matrix, as a linear map. -/
+def vₗ : Octonion R →ₗ[S] Fin 3 → R where
+  toFun := v
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+/-- The bottom-left vector entry `x.w` of a vector matrix, as a linear map. -/
+def wₗ : Octonion R →ₗ[S] Fin 3 → R where
+  toFun := w
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+/-- The upper vector matrices `⟨0, 0, v, 0⟩`, as a linear map. -/
+def upperₗ : (Fin 3 → R) →ₗ[S] Octonion R where
+  toFun v := ⟨0, 0, v, 0⟩
+  map_add' _ _ := by refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+  map_smul' _ _ := by refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+
+/-- The lower vector matrices `⟨0, 0, 0, w⟩`, as a linear map. -/
+def lowerₗ : (Fin 3 → R) →ₗ[S] Octonion R where
+  toFun w := ⟨0, 0, 0, w⟩
+  map_add' _ _ := by refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+  map_smul' _ _ := by refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+
+variable {S}
+
+@[simp] theorem aₗ_apply (x : Octonion R) : aₗ S x = x.a := (rfl)
+@[simp] theorem bₗ_apply (x : Octonion R) : bₗ S x = x.b := (rfl)
+@[simp] theorem vₗ_apply (x : Octonion R) : vₗ S x = x.v := (rfl)
+@[simp] theorem wₗ_apply (x : Octonion R) : wₗ S x = x.w := (rfl)
+@[simp] theorem upperₗ_apply (v : Fin 3 → R) : upperₗ S v = ⟨0, 0, v, 0⟩ := (rfl)
+@[simp] theorem lowerₗ_apply (w : Fin 3 → R) : lowerₗ S w = ⟨0, 0, 0, w⟩ := (rfl)
+
+end Coordinates
+
 instance [Semiring R] : Module.Free R (Octonion R) :=
   Module.Free.of_equiv (linearEquivProd R R).symm
 
@@ -300,6 +356,48 @@ instance : Mul (Octonion R) :=
 
 @[simp] theorem mul_w (x y : Octonion R) :
     (x * y).w = y.a • x.w + x.b • y.w + x.v ⨯₃ y.v := (rfl)
+
+/-! ### Peirce products
+
+The products of the diagonal vector matrices `⟨a, b, 0, 0⟩`, the upper vector matrices
+`⟨0, 0, v, 0⟩` and the lower ones `⟨0, 0, 0, w⟩`. For the idempotent `e = ⟨1, 0, 0, 0⟩` they show
+that the upper and lower vector matrices are the two off-diagonal Peirce spaces of `e`: on the
+upper ones `e` acts by `1` on the left and `0` on the right, and on the lower ones the other way
+round. -/
+
+section Peirce
+
+variable (a b : R) (v v' w w' : Fin 3 → R)
+
+@[simp] theorem diag_mul_upper : (⟨a, b, 0, 0⟩ : Octonion R) * ⟨0, 0, v, 0⟩ = a • ⟨0, 0, v, 0⟩ := by
+  refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+
+@[simp] theorem upper_mul_diag : (⟨0, 0, v, 0⟩ : Octonion R) * ⟨a, b, 0, 0⟩ = b • ⟨0, 0, v, 0⟩ := by
+  refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+
+@[simp] theorem diag_mul_lower : (⟨a, b, 0, 0⟩ : Octonion R) * ⟨0, 0, 0, w⟩ = b • ⟨0, 0, 0, w⟩ := by
+  refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+
+@[simp] theorem lower_mul_diag : (⟨0, 0, 0, w⟩ : Octonion R) * ⟨a, b, 0, 0⟩ = a • ⟨0, 0, 0, w⟩ := by
+  refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+
+@[simp] theorem upper_mul_lower :
+    (⟨0, 0, v, 0⟩ : Octonion R) * ⟨0, 0, 0, w⟩ = (v ⬝ᵥ w) • ⟨1, 0, 0, 0⟩ := by
+  refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+
+@[simp] theorem lower_mul_upper :
+    (⟨0, 0, 0, w⟩ : Octonion R) * ⟨0, 0, v, 0⟩ = (w ⬝ᵥ v) • ⟨0, 1, 0, 0⟩ := by
+  refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+
+@[simp] theorem upper_mul_upper :
+    (⟨0, 0, v, 0⟩ : Octonion R) * ⟨0, 0, v', 0⟩ = ⟨0, 0, 0, v ⨯₃ v'⟩ := by
+  refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+
+@[simp] theorem lower_mul_lower :
+    (⟨0, 0, 0, w⟩ : Octonion R) * ⟨0, 0, 0, w'⟩ = ⟨0, 0, -(w ⨯₃ w'), 0⟩ := by
+  refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+
+end Peirce
 
 /- The vector simp set. Dot and cross products are pushed through the linear combinations that make
 up an entry of a product — the dot product by Mathlib's bilinearity `simp` lemmas, the cross product
@@ -418,75 +516,12 @@ def map (f : R →+* S) : Octonion R →+* Octonion S where
   refine Octonion.ext ?_ ?_ (funext fun i => ?_) (funext fun i => ?_) <;>
     simp [smul_eq_mul]
 
+/-- The trace commutes with a coefficient homomorphism. Not a `simp` lemma, because
+`TauCeti.Octonion.trace_apply` already takes both sides apart. -/
+theorem trace_map (f : R →+* S) (x : Octonion R) : trace (map f x) = f (trace x) := by
+  simp
+
 end CoefficientMap
-
-/-- Transport an integral octonion coordinatewise to a ring. -/
-def intCast (S : Type*) [Ring S] (x : Octonion ℤ) : Octonion S :=
-  ⟨x.a, x.b, fun i ↦ x.v i, fun i ↦ x.w i⟩
-
-@[simp] theorem intCast_a (S : Type*) [Ring S] (x : Octonion ℤ) :
-    (intCast S x).a = x.a := (rfl)
-@[simp] theorem intCast_b (S : Type*) [Ring S] (x : Octonion ℤ) :
-    (intCast S x).b = x.b := (rfl)
-@[simp] theorem intCast_v (S : Type*) [Ring S] (x : Octonion ℤ) (i : Fin 3) :
-    (intCast S x).v i = x.v i := (rfl)
-@[simp] theorem intCast_w (S : Type*) [Ring S] (x : Octonion ℤ) (i : Fin 3) :
-    (intCast S x).w i = x.w i := (rfl)
-
-/-- Coordinatewise integer casting preserves zero. -/
-@[simp]
-theorem intCast_zero (S : Type*) [Ring S] : intCast S 0 = 0 := by
-  apply Octonion.ext
-  · simp
-  · simp
-  · funext i; simp
-  · funext i; simp
-
-/-- Coordinatewise integer casting preserves one. -/
-@[simp]
-theorem intCast_one (S : Type*) [Ring S] : intCast S 1 = 1 := by
-  apply Octonion.ext
-  · simp
-  · simp
-  · funext i; simp
-  · funext i; simp
-
-/-- Coordinatewise integer casting preserves addition. -/
-@[simp]
-theorem intCast_add (S : Type*) [Ring S] (x y : Octonion ℤ) :
-    intCast S (x + y) = intCast S x + intCast S y := by
-  apply Octonion.ext
-  · simp
-  · simp
-  · funext i; simp
-  · funext i; simp
-
-/-- Coordinatewise integer casting preserves negation. -/
-@[simp]
-theorem intCast_neg (S : Type*) [Ring S] (x : Octonion ℤ) :
-    intCast S (-x) = -intCast S x := by
-  apply Octonion.ext
-  · simp
-  · simp
-  · funext i; simp
-  · funext i; simp
-
-/-- Coordinatewise integer casting preserves octonion multiplication. -/
-@[simp]
-theorem intCast_mul (S : Type*) [CommRing S] (x y : Octonion ℤ) :
-    intCast S (x * y) = intCast S x * intCast S y := by
-  apply Octonion.ext
-  · simp [intCast, mul_a, Matrix.vec3_dotProduct]
-  · simp [intCast, mul_b, Matrix.vec3_dotProduct]
-  · funext i
-    fin_cases i <;> simp [intCast, mul_v, cross_apply]
-  · funext i
-    fin_cases i <;> simp [intCast, mul_w, cross_apply]
-
-/-- The trace of an integral octonion commutes with coordinatewise integer casting. -/
-theorem trace_intCast (S : Type*) [CommRing S] (x : Octonion ℤ) :
-    trace (R := S) (intCast S x) = (trace (R := ℤ) x : S) := by
-  simp [intCast, trace_apply]
 
 /-- The trace of a triple octonion product, bundled as a trilinear form. -/
 def trialityTrilinearForm (R : Type*) [CommRing R] :
@@ -583,6 +618,19 @@ theorem mul_self (x : Octonion R) : x * x = trace x • x - norm x • 1 := by
   refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp [norm_def, dotProduct_comm, add_smul]
   ring
 
+/-- A trace-zero octonion has square zero if and only if its norm vanishes. -/
+theorem mul_self_eq_zero_iff_norm_eq_zero_of_trace_eq_zero {x : Octonion R}
+    (htrace : trace x = 0) : x * x = 0 ↔ norm x = 0 := by
+  have hsq : x * x = -(norm x • (1 : Octonion R)) := by
+    simpa only [htrace, zero_smul, zero_sub] using mul_self x
+  constructor
+  · intro hmul
+    rw [hmul] at hsq
+    simpa only [zero_a, neg_a, smul_a, one_a, smul_eq_mul, mul_one, zero_eq_neg] using
+      congrArg Octonion.a hsq
+  · intro hnorm
+    simp only [hsq, hnorm, zero_smul, neg_zero]
+
 /-- **The norm of a split octonion is multiplicative**, so `𝕆` is a composition algebra. -/
 @[simp, grind =]
 theorem norm_mul (x y : Octonion R) : norm (x * y) = norm x * norm y := by
@@ -611,13 +659,10 @@ def normQuadraticForm (R : Type*) [CommRing R] : QuadraticForm R (Octonion R) :=
 @[simp] theorem normQuadraticForm_apply (x : Octonion R) : normQuadraticForm R x = norm x := (rfl)
 
 /-- Left multiplication scales the polar norm form by the norm of the multiplying octonion. -/
-theorem polar_norm_mul_left {R : Type*} [CommRing R] (x y z : TauCeti.Octonion R) :
-    QuadraticMap.polar (TauCeti.Octonion.normQuadraticForm R) (x * y) (x * z) =
-      TauCeti.Octonion.norm x * QuadraticMap.polar (TauCeti.Octonion.normQuadraticForm R) y z := by
-  rw [QuadraticMap.polar, QuadraticMap.polar]
-  simp only [TauCeti.Octonion.normQuadraticForm_apply]
-  rw [← mul_add]
-  simp only [TauCeti.Octonion.norm_mul]
+theorem polar_norm_mul_left (x y z : Octonion R) :
+    QuadraticMap.polar (normQuadraticForm R) (x * y) (x * z) =
+      norm x * QuadraticMap.polar (normQuadraticForm R) y z := by
+  simp only [QuadraticMap.polar, normQuadraticForm_apply, ← mul_add, norm_mul]
   ring
 
 /-- The polar form of the norm, read off the entries of the two vector matrices. Stated for
@@ -894,6 +939,66 @@ theorem mem_imaginary_iff_conj_eq_neg {x : Octonion R} : x ∈ imaginary R ↔ c
 theorem trace_surjective : Function.Surjective (trace : Octonion R →ₗ[R] R) :=
   fun r => ⟨⟨r, 0, 0, 0⟩, by simp⟩
 
+section Splitting
+
+variable [Invertible (2 : R)]
+
+/-- The imaginary part `x - ½ trace x • 1` of an octonion has vanishing trace. -/
+private theorem sub_smul_one_mem_imaginary (x : Octonion R) :
+    x - (⅟2 * trace x) • (1 : Octonion R) ∈ imaginary R := by
+  rw [mem_imaginary, _root_.map_sub, _root_.map_smul, trace_one, smul_eq_mul, mul_comm (⅟2 : R),
+    invOf_mul_cancel_right, sub_self]
+
+/-- The scalar part of `c • 1 + y`, for `y` imaginary, is `c`. -/
+private theorem invOf_two_mul_trace_smul_one_add (c : R) {y : Octonion R}
+    (hy : y ∈ imaginary R) : ⅟2 * trace (c • (1 : Octonion R) + y) = c := by
+  rw [_root_.map_add, _root_.map_smul, trace_one, mem_imaginary.1 hy, add_zero, smul_eq_mul,
+    mul_comm c, invOf_mul_cancel_left]
+
+/-- **The splitting `𝕆 = R · 1 ⊕ imaginary R`** when `2` is invertible: an octonion `x` goes to
+its scalar part `½ trace x` and its imaginary part `x - ½ trace x • 1`. The inverse sends `(c, y)`
+to `c • 1 + y`. -/
+def linearEquivProdImaginary : Octonion R ≃ₗ[R] R × imaginary R where
+  toFun x := (⅟2 * trace x, ⟨x - (⅟2 * trace x) • 1, sub_smul_one_mem_imaginary x⟩)
+  invFun p := p.1 • 1 + p.2
+  map_add' x y := by
+    refine Prod.ext ?_ (Subtype.ext ?_)
+    · simp only [_root_.map_add, mul_add, Prod.fst_add]
+    · simp only [_root_.map_add, mul_add, add_smul, Prod.snd_add, Submodule.coe_add]
+      abel
+  map_smul' c x := by
+    refine Prod.ext ?_ (Subtype.ext ?_)
+    · simp only [_root_.map_smul, smul_eq_mul, Prod.smul_fst, RingHom.id_apply]
+      ring
+    · simp only [_root_.map_smul, smul_eq_mul, Prod.smul_snd, Submodule.coe_smul,
+        RingHom.id_apply, smul_sub, smul_smul]
+      rw [mul_left_comm]
+  left_inv x := add_sub_cancel _ x
+  right_inv p := by
+    obtain ⟨c, y, hy⟩ := p
+    refine Prod.ext (invOf_two_mul_trace_smul_one_add c hy) (Subtype.ext ?_)
+    simp only [invOf_two_mul_trace_smul_one_add c hy, add_sub_cancel_left]
+
+/-- The first component of the splitting is the scalar part `½ trace x`. -/
+@[simp]
+theorem linearEquivProdImaginary_apply_fst (x : Octonion R) :
+    (linearEquivProdImaginary x).1 = ⅟2 * trace x := by
+  simp [linearEquivProdImaginary]
+
+/-- The second component of the splitting is the imaginary part `x - ½ trace x • 1`. -/
+@[simp]
+theorem coe_linearEquivProdImaginary_apply_snd (x : Octonion R) :
+    ((linearEquivProdImaginary x).2 : Octonion R) = x - (⅟2 * trace x) • 1 := by
+  simp [linearEquivProdImaginary]
+
+/-- The inverse of the splitting reassembles `c • 1 + y`. -/
+@[simp]
+theorem linearEquivProdImaginary_symm_apply (p : R × imaginary R) :
+    linearEquivProdImaginary.symm p = p.1 • (1 : Octonion R) + p.2 := by
+  simp [linearEquivProdImaginary]
+
+end Splitting
+
 /-- The imaginary octonions are free on the entries `a`, `v`, `w`: a vanishing trace forces
 `b = -a`, so `⟨a, -a, v, w⟩ ↦ (a, v, w)` is an `R`-linear isomorphism. Private: it exists only to
 transport the dimension count in `TauCeti.Octonion.finrank_imaginary`. -/
@@ -938,11 +1043,15 @@ theorem nondegenerate_associated_normQuadraticForm [Invertible (2 : R)] :
   · simpa using hv i
   · simpa using hw i
 
-/-- **The nucleus of the split octonions is the scalars**: an octonion `c` that associates with
-every pair of octonions in the middle position, `(x c) y = x (c y)`, is a scalar multiple of `1`.
--/
-theorem exists_eq_smul_one_of_forall_mul_mul_eq {c : Octonion R}
-    (h : ∀ x y : Octonion R, x * c * y = x * (c * y)) : ∃ r : R, c = r • 1 := by
+/-- **The nucleus of the split octonions is the scalars**: an octonion `c` associates with every
+pair of octonions in the middle position, `(x c) y = x (c y)`, if and only if it is a scalar
+multiple of `1`. -/
+theorem forall_mul_mul_eq_iff_exists_eq_smul_one {c : Octonion R} :
+    (∀ x y : Octonion R, x * c * y = x * (c * y)) ↔ ∃ r : R, c = r • 1 := by
+  refine ⟨fun h => ?_, ?_⟩
+  swap
+  · rintro ⟨r, rfl⟩ x y
+    simp only [mul_smul_comm, smul_mul_assoc, mul_one, one_mul]
   -- Products against the vector entries already force the vector entries of `c` to vanish and its
   -- two diagonal entries to agree.
   have key (i j : Fin 3) := h ⟨0, 0, Pi.single i 1, 0⟩ ⟨0, 0, 0, Pi.single j 1⟩

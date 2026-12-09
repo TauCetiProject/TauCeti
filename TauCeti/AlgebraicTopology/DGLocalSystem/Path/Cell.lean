@@ -473,6 +473,16 @@ theorem path_cellSectionCube {n : ℕ} (γ : ∀ j : cell C n, MoorePathBetween 
     (cellSectionCube C n γ j d).path = cellRadialPaths C n γ (cellCubeMap C n j d) := by
   simp [cellSectionCube]
 
+/-- Read along the end point map of the based path space, the section cube of the `n`-cell `j` is
+its characteristic cube `TauCeti.cellCube C n j`. -/
+theorem endpoint_comp_cellSectionCube {n : ℕ}
+    (γ : ∀ j : cell C n, MoorePathBetween B b (map n j 0)) (j : cell C n) :
+    (MoorePathFrom.endpoint B b).comp
+        (MoorePathPullback.toMoorePathFrom.comp (cellSectionCube C n γ j)) =
+      cellCube C n j := by
+  ext d
+  simp
+
 section Homology
 
 variable {m : ℕ} (γ : ∀ j : cell C (m + 1), MoorePathBetween B b (map (m + 1) j 0))

@@ -106,7 +106,6 @@ private theorem g2_positive_commutator_mem (A : CommAlgCat ℤ) (i j : Fin 6) (h
         (i := Fin.castAdd 6 (0 : Fin 6)) (j := Fin.castAdd 6 (2 : Fin 6))
         (k := Fin.castAdd 6 (3 : Fin 6)) (l := Fin.castAdd 6 (4 : Fin 6))
         (m := Fin.castAdd 6 (5 : Fin 6))
-        (by rw [g2Length_apply]; rfl) (by rw [g2Length_apply]; rfl) (by rw [g2Length_apply]; rfl)
         h3 h4 h5 A u v
       rw [h]
       exact P.mul_mem (P.mul_mem (mem 3 (by decide) _) (mem 4 (by decide) _))
@@ -249,8 +248,7 @@ theorem exists_prod_of_mem_iSup_punctured_posRoots_G2 {ht : G2.Valid}
     rw [castAdd_g2PositiveRootEquiv, castAdd_g2PositiveRootEquiv] at hbound
     refine hbound.trans (iSup₂_le fun k hk => ?_)
     let γ := e.symm k
-    have hγval : γ.val = Fin.castAdd 6 k := by
-      rw [← castAdd_g2PositiveRootEquiv ht γ, ← e.apply_symm_apply k]
+    have hγval : γ.val = Fin.castAdd 6 k := g2PositiveRootEquiv_symm_apply_val ht k
     have hk' : max α.val.val β.val.val < k.val := by
       simpa only [Fin.lt_def, Fin.val_max, a, b, e, g2PositiveRootEquiv_apply_val] using hk
     have hγ : γ ≠ ⟨G2.simpleIndex ht i, simpleIndex_mem_posRoots i⟩ := by

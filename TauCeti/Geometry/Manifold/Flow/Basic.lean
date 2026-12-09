@@ -50,7 +50,10 @@ compact set.
   time.
 * `TauCeti.flowOf_neg_flowOf`: flowing backwards undoes flowing forwards.
 * `TauCeti.mem_flowDomain_of_flowOf_eq_of_ne_zero`: a trajectory with a nonzero return time is
-  defined for all real time.
+  defined for all real time, and (`TauCeti.periodic_flowOf_of_flowOf_eq`) is periodic with that
+  period.
+* `TauCeti.exists_natCast_mul_eq_of_flowOf_eq`: the positive return times of a point of least
+  period `T₀` are the positive multiples of `T₀`.
 * `TauCeti.flowOf_ne_flowOf_of_lt`: a trajectory that does not return to its base point on
   `(0, T₀)` has no self-intersections on `(0, T₀]`.
 * `TauCeti.isOpen_flowDomain`: openness of the domain for complete model spaces.
@@ -65,8 +68,8 @@ compact set.
 * `TauCeti.exists_nullhomotopic_flowOf_comp`: flowing a nullhomotopic map, for times at which the
   flow stays in a set `W`, gives a map nullhomotopic in `W`.
 * `TauCeti.mfderiv_flowOf_zero_apply`: the derivative of the flow at time zero.
-* `TauCeti.mfderiv_flowOf_zero_apply_eq_self`: the spatial derivative of the time-zero flow map is
-  the identity.
+* `TauCeti.mfderiv_flowOf_zero_apply_eq_self`, `TauCeti.mfderiv_flowOf_zero_eq_one`: the spatial
+  derivative of the time-zero flow map is the identity.
 * `TauCeti.hasMFDerivAt_flowOf_comp_of_eq_zero`: the derivative of flowing for a time that
   vanishes at the base point.
 * `TauCeti.mfderiv_flowOf_comp_apply`: the differential of `(t, s) ↦ φₜ(f s)`.
@@ -77,6 +80,11 @@ compact set.
   translates at unit speed has derivative `1` along the field, so
   (`TauCeti.isRegularValue_of_apply_flowOf_eq_add`) the values it is translated through are
   regular.
+* `TauCeti.mem_flowDomain_and_apply_flowOf_eq_add`: a flow that sweeps the levels of a function
+  out of a map translates the function, and
+  `TauCeti.range_mfderiv_eq_ker_and_mvfderiv_apply_eq_one`: the tangent images of the map it
+  sweeps them out of are then the kernels of the differential of the function, and the field is
+  transverse to them.
 * `TauCeti.mfderiv_flowOf_apply_self`: the differential of the time-`t` map carries the field to
   itself.
 * `TauCeti.mfderiv_flowOf_add_apply`: the differential of the composition of two local flow maps.
@@ -86,6 +94,8 @@ compact set.
   bijective (`TauCeti.bijective_mfderiv_flowOf`), even for incomplete fields.
 * `TauCeti.exists_pos_period_le_nhds_flowOf`: positive return times near a point where the field
   is nonzero are bounded away from zero.
+* `TauCeti.exists_mem_Ioc_flowOf_eq_and_forall_mem_Ioo_flowOf_ne`: a point of nonzero velocity
+  that returns to itself has a least positive return time.
 * `TauCeti.eventually_flowOf_notMem`: escape from compact sets at a finite right endpoint.
 
 ## References
@@ -155,6 +165,13 @@ theorem mfderiv_flowOf_zero_apply_eq_self (v : (x : M) → TangentSpace I x) (x 
   have h0 : flowOf v 0 = id := funext (flowOf_zero v)
   rw [h0, mfderiv_id]
   exact ContinuousLinearMap.id_apply w
+
+/-- The differential of the time-`0` local flow map `flowOf v 0` at `x`, read as an endomorphism of
+the model space, is the identity. -/
+theorem mfderiv_flowOf_zero_eq_one (v : (x : M) → TangentSpace I x) (x : M) :
+    -- The tangent spaces at `flowOf v 0 x` and `x` are both the model space `E`.
+    (mfderiv I I (flowOf v 0) x : E →L[ℝ] E) = (1 : E →L[ℝ] E) :=
+  ContinuousLinearMap.ext (mfderiv_flowOf_zero_apply_eq_self v x)
 
 /-- The times at which the flow through `x` is defined form an interval. -/
 theorem ordConnected_setOf_mem_flowDomain (v : (x : M) → TangentSpace I x) (x : M) :
@@ -331,6 +348,25 @@ theorem mem_flowDomain_flowOf_and_flowOf_eq_add
   have hd := (mem_flowDomain_flowOf_iff hv hσdom).2 (uIcc_subset_setOf_mem_flowDomain hT hmem)
   exact ⟨hd, (flowOf_add hv hσdom hd).2⟩
 
+/-- **A flow sweeping out the levels of a function translates it.** Let `B` be a set of times and
+suppose that the maximal flow `φ` of `v` sweeps the band `f ∈ B` out of a map `ι`: for `t ∈ B`,
+`φₜ(ι s)` is defined with `f(φₜ(ι s)) = t`, and every point `x` with `f x ∈ B` is `φ_{f x}(ι s)`
+for some `s`. Then whenever `f x` and `f x + t` lie in `B`, `φₜ x` is defined and
+`f(φₜ x) = f x + t`. -/
+theorem mem_flowDomain_and_apply_flowOf_eq_add
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {S : Type*} {ι : S → M}
+    {f : M → ℝ} {B : Set ℝ} (hfι : ∀ s, ∀ t ∈ B, (t, ι s) ∈ flowDomain v ∧ f (flowOf v t (ι s)) = t)
+    (hflev : ∀ x, f x ∈ B → ∃ s, flowOf v (f x) (ι s) = x) {x : M} {t : ℝ} (hx : f x ∈ B)
+    (hxt : f x + t ∈ B) :
+    (t, x) ∈ flowDomain v ∧ f (flowOf v t x) = f x + t := by
+  obtain ⟨s, hs⟩ := hflev x hx
+  have ha := (hfι s _ hx).1
+  have hd : (t, flowOf v (f x) (ι s)) ∈ flowDomain v :=
+    (mem_flowDomain_flowOf_iff hv ha).2 (hfι s _ hxt).1
+  have hadd := (flowOf_add hv ha hd).2
+  rw [hs] at hd hadd
+  exact ⟨hd, by rw [hadd, (hfι s _ hxt).2]⟩
+
 /-- The flow can be run backwards along a trajectory: if time `t` is defined at `x`, then time
 `-t` is defined at `flowOf v t x`. -/
 theorem neg_mem_flowDomain_flowOf
@@ -398,6 +434,43 @@ theorem flowOf_flowOf_of_flowOf_eq
     · rw [flowOf_of_notMem ht]
       exact ⟨hs, flowOf_zero v x⟩
     · exact absurd (mem_flowDomain_of_flowOf_eq_of_ne_zero hv hs hx hs0 t) ht
+
+/-- If `x` returns to itself at a time `s` in its flow domain, its trajectory is `s`-periodic. -/
+theorem periodic_flowOf_of_flowOf_eq
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {s : ℝ} {x : M}
+    (hs : (s, x) ∈ flowDomain v) (hx : flowOf v s x = x) :
+    Periodic (fun t ↦ flowOf v t x) s := fun t ↦ by
+  dsimp only
+  by_cases ht : (t, x) ∈ flowDomain v
+  · obtain ⟨hs', heq⟩ := flowOf_flowOf_of_flowOf_eq (t := t) hv hs hx
+    rw [← (flowOf_add hv ht hs').2, heq]
+  · rcases eq_or_ne s 0 with rfl | hs0
+    · rw [add_zero]
+    · exact absurd (mem_flowDomain_of_flowOf_eq_of_ne_zero hv hs hx hs0 t) ht
+
+/-- **Return times of a point of least period.** If `x` returns to itself at time `T₀ > 0` and not
+at any time in `(0, T₀)`, then its returns to itself at positive times are at the multiples
+`k * T₀` with `k ≠ 0`. -/
+theorem exists_natCast_mul_eq_of_flowOf_eq
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {T₀ t : ℝ} {x : M}
+    (hT₀ : 0 < T₀) (hP : (T₀, x) ∈ flowDomain v) (hx : flowOf v T₀ x = x)
+    (hmin : ∀ r ∈ Ioo 0 T₀, flowOf v r x ≠ x) (ht : 0 < t) (htx : flowOf v t x = x) :
+    ∃ k : ℕ, k ≠ 0 ∧ t = k * T₀ := by
+  obtain ⟨k, hk, -⟩ := existsUnique_sub_zsmul_mem_Ico hT₀ t 0
+  rw [zero_add, zsmul_eq_mul] at hk
+  -- The remainder `t - k * T₀ ∈ [0, T₀)` is a return time of `x`, hence `0`.
+  have hr : flowOf v (t - k * T₀) x = x :=
+    ((periodic_flowOf_of_flowOf_eq hv hP hx).sub_int_mul_eq k).trans htx
+  have hr0 : t - k * T₀ = 0 := by
+    by_contra hne
+    exact hmin _ ⟨lt_of_le_of_ne hk.1 (Ne.symm hne), hk.2⟩ hr
+  have hk0 : 0 < k := by
+    by_contra hk0
+    have : (k : ℝ) ≤ 0 := by exact_mod_cast not_lt.1 hk0
+    nlinarith
+  refine ⟨k.toNat, by omega, ?_⟩
+  rw [← Int.cast_natCast, Int.toNat_of_nonneg hk0.le]
+  linarith
 
 /-- **A trajectory without early returns has no self-intersections.** If `flowOf v r x ≠ x` for
 every `r ∈ (0, T₀)`, then for `0 < s < t ≤ T₀` the points `flowOf v s x` and `flowOf v t x` are
@@ -687,6 +760,36 @@ theorem isRegularValue_of_apply_flowOf_eq_add
   rw [h0] at h1
   exact zero_ne_one h1
 
+/-- **A hypersurface swept out by a flow is cut out by `df` and transverse to the flow.**
+Suppose that for some `ε > 0` the maximal flow `φ` of `v` sweeps the band `|f| < ε` of a function
+`f`, differentiable on that band, out of a map `ι : S → M` with injective differentials, from a
+manifold of one dimension less: for `|t| < ε`, `φₜ(ι s)` is defined with `f(φₜ(ι s)) = t`, and
+every point `x` with `|f x| < ε` is `φ_{f x}(ι s)` for some `s`. Then the tangent images of `ι`
+are the kernels of `df`, and `v` is transverse to them: `df(v) = 1` along `ι`. -/
+theorem range_mfderiv_eq_ker_and_mvfderiv_apply_eq_one [FiniteDimensional ℝ E]
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {E' H' S : Type*}
+    [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
+    [TopologicalSpace S] [ChartedSpace H' S] {ι : S → M}
+    (hιs : ∀ s, Injective (mfderiv J I ι s)) (hdim : Module.finrank ℝ E' + 1 = Module.finrank ℝ E)
+    {f : M → ℝ} {ε : ℝ} (hε : 0 < ε)
+    (hfι : ∀ s, ∀ t ∈ Ioo (-ε) ε, (t, ι s) ∈ flowDomain v ∧ f (flowOf v t (ι s)) = t)
+    (hflev : ∀ x, f x ∈ Ioo (-ε) ε → ∃ s, flowOf v (f x) (ι s) = x)
+    (hf : ∀ x, f x ∈ Ioo (-ε) ε → MDifferentiableAt I 𝓘(ℝ) f x) (s : S) :
+    (mfderiv J I ι s).range = (mvfderiv I f (ι s)).ker ∧ mvfderiv I f (ι s) (v (ι s)) = 1 := by
+  have h0 : (0 : ℝ) ∈ Ioo (-ε) ε := ⟨neg_lt_zero.2 hε, hε⟩
+  have hfι0 (s : S) : f (ι s) = 0 := by simpa [flowOf_zero] using (hfι s 0 h0).2
+  have hreg : IsRegularValue I 𝓘(ℝ) f 0 :=
+    isRegularValue_of_apply_flowOf_eq_add hv (a := -ε) (b := ε)
+      hf (fun x t hx hxt ↦ (mem_flowDomain_and_apply_flowOf_eq_add hv hfι hflev hx hxt).2) h0
+  refine ⟨?_, mvfderiv_apply_eq_one_of_eventually_apply_flowOf_eq_add hv
+    (hf _ (hfι0 s ▸ h0)) ?_⟩
+  · rw [ker_mvfderiv]
+    exact (hreg.isRegularPoint (hfι0 s)).range_mfderiv_eq_ker_mfderiv
+      (Eventually.of_forall hfι0) (hιs s) (by simpa using hdim)
+  · filter_upwards [Ioo_mem_nhds (neg_lt_zero.2 hε) hε] with t ht
+    rw [hfι0, zero_add]
+    exact (hfι s t ht).2
+
 /-- **The flow preserves its generating field.** If time `t` is defined at `x`, the derivative of
 the time-`t` map of the flow carries `v x` to `v (flowOf v t x)`. -/
 theorem mfderiv_flowOf_apply_self
@@ -822,6 +925,29 @@ theorem exists_pos_period_le_nhds_flowOf
     hne.mono fun _ hp hreturn ↦ hp hreturn.2
   obtain ⟨ε, hε, U, hU, hbound⟩ := exists_pos_period_le_nhds_of_eventually_not_mem hnotMem
   exact ⟨ε, hε, U, hU, fun y hy T hT hdom hfix ↦ hbound y hy T hT ⟨hdom, hfix⟩⟩
+
+/-- **Least periods.** A point of nonzero velocity that returns to itself at a positive time `t`
+has a least positive return time `τ ≤ t`. -/
+theorem exists_mem_Ioc_flowOf_eq_and_forall_mem_Ioo_flowOf_ne
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {t : ℝ} {x : M} (ht : 0 < t)
+    (hx : (t, x) ∈ flowDomain v) (hper : flowOf v t x = x) (hvx : v x ≠ 0) :
+    ∃ τ ∈ Ioc 0 t, flowOf v τ x = x ∧ ∀ s ∈ Ioo 0 τ, flowOf v s x ≠ x := by
+  obtain ⟨ε, hε, U, hU, hbound⟩ := exists_pos_period_le_nhds_flowOf hv hvx
+  have hbx := hbound x (mem_of_mem_nhds hU)
+  -- The trajectory through `x` is defined for all time, so it is continuous.
+  have hdom (s : ℝ) : (s, x) ∈ flowDomain v :=
+    mem_flowDomain_of_flowOf_eq_of_ne_zero hv hx hper ht.ne' s
+  have hcont : Continuous fun s : ℝ ↦ flowOf v s x := continuous_iff_continuousAt.2 fun s ↦
+    (isMIntegralCurveAt_flowOf hv (hdom s)).continuousAt
+  -- The least return time is the least element of the closed set of returns in `[ε, t]`.
+  set R := Icc ε t ∩ {s | flowOf v s x = x}
+  have hR : IsClosed R := isClosed_Icc.inter (isClosed_eq hcont continuous_const)
+  have htR : t ∈ R := ⟨⟨hbx t ht hx hper, le_rfl⟩, hper⟩
+  have hbdd : BddBelow R := ⟨ε, fun s hs ↦ hs.1.1⟩
+  have hτ := hR.csInf_mem ⟨t, htR⟩ hbdd
+  refine ⟨sInf R, ⟨hε.trans_le hτ.1.1, csInf_le hbdd htR⟩, hτ.2, fun s hs hsx ↦ ?_⟩
+  have hsR : s ∈ R := ⟨⟨hbx s hs.1 (hdom s) hsx, hs.2.le.trans hτ.1.2⟩, hsx⟩
+  exact (csInf_le hbdd hsR).not_gt hs.2
 
 /-- At a finite right endpoint of a maximal interval, the trajectory eventually leaves every
 compact set. -/

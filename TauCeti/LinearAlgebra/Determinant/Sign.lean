@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Sign.Basic
+public import TauCeti.LinearAlgebra.Determinant.DirectSum.LinearMap
 public import TauCeti.LinearAlgebra.Determinant.Line
 public import TauCeti.LinearAlgebra.LinearMap.Range
 public import TauCeti.LinearAlgebra.Ray
@@ -40,6 +41,8 @@ sign of a degenerate determinant.
   identification of determinant lines induced by isomorphisms of kernels and cokernels.
 * `Module.Ray.detLineSign_map_detLineCongr`: in particular, the sign does not change under the
   transport of determinant lines along a commuting square of isomorphisms.
+* `Module.Ray.detLineSign_rayOfNeZero_neg_one_pow_smul_detLineProdMapEquiv_symm_tmul`: signs
+  multiply over direct sums, normalized by the sign `(-1) ^ (dim (coker f) * dim (coker g))`.
 -/
 
 public section
@@ -158,5 +161,43 @@ theorem detLineSign_eq_neg_one_iff (hf : Function.Bijective f) (o : Module.Ray K
       o = -rayOfNeZero K ((f.detLineEquivOfBijective hf).symm 1) (by simp) := by
   have h := detLineSign_eq_one_iff hf (-o)
   rwa [detLineSign_neg, neg_eq_iff_eq_neg, neg_eq_iff_eq_neg] at h
+
+section DirectSum
+
+open TensorProduct
+
+variable {M' N' : Type*} [AddCommGroup M'] [Module K M'] [AddCommGroup N'] [Module K N']
+  {g : M' →ₗ[K] N'} [FiniteDimensional K (LinearMap.ker f)]
+  [FiniteDimensional K (N ⧸ LinearMap.range f)] [FiniteDimensional K (LinearMap.ker g)]
+  [FiniteDimensional K (N' ⧸ LinearMap.range g)]
+
+/-- **Signs multiply over direct sums.** The sign of the orientation of the direct sum of nonzero
+`x ∈ det f` and `y ∈ det g` (`LinearMap.detLineProdMapEquiv`), normalized by the sign
+`(-1) ^ (dim (coker f) * dim (coker g))`, is the product of the signs of the orientations of `x`
+and `y`. The normalizing sign does not matter: it is `1` when both maps are bijective, and
+otherwise both sides are `0`. -/
+theorem detLineSign_rayOfNeZero_neg_one_pow_smul_detLineProdMapEquiv_symm_tmul {x : f.detLine}
+    {y : g.detLine} (hx : x ≠ 0) (hy : y ≠ 0) :
+    detLineSign (rayOfNeZero K ((-1 : K) ^ (finrank K (N ⧸ LinearMap.range f) *
+          finrank K (N' ⧸ LinearMap.range g)) • (f.detLineProdMapEquiv g).symm (x ⊗ₜ y))
+        (LinearMap.neg_one_pow_smul_detLineProdMapEquiv_symm_tmul_ne_zero _ _ _ hx hy)) =
+      (rayOfNeZero K x hx).detLineSign * (rayOfNeZero K y hy).detLineSign := by
+  by_cases hb : Function.Bijective f ∧ Function.Bijective g
+  · -- The cokernels vanish, so the normalizing sign is `1`, and the trivializations given by
+    -- bijectivity multiply.
+    obtain ⟨hf, hg⟩ := hb
+    have hs : (-1 : K) ^ (finrank K (N ⧸ LinearMap.range f) *
+        finrank K (N' ⧸ LinearMap.range g)) = 1 := by
+      rw [LinearMap.finrank_quotient_range_eq_zero_of_surjective hf.2, zero_mul, pow_zero]
+    rw [detLineSign_rayOfNeZero (hf.prodMap hg), detLineSign_rayOfNeZero hf,
+      detLineSign_rayOfNeZero hg, LinearEquiv.map_smul, hs, one_smul,
+      LinearMap.detLineEquivOfBijective_detLineProdMapEquiv_symm_tmul f g hf hg, sign_mul]
+  · -- If `f` or `g` is not bijective, neither is `f.prodMap g`, and both sides are `0`.
+    rw [detLineSign_of_not_bijective fun h ↦ hb (Prod.map_bijective.1 h)]
+    rcases not_and_or.1 hb with h | h
+    · rw [detLineSign_of_not_bijective h, zero_mul]
+    · rw [detLineSign_of_not_bijective h, mul_zero]
+
+end DirectSum
 
 end Module.Ray

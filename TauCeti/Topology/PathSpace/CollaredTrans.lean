@@ -118,6 +118,11 @@ theorem transReparam_one (hg : 1 ≤ g 1) : transReparam f g 1 = 1 :=
     rw [coe_transReparam_of_lt (by norm_num), Icc.coe_one]
     norm_num [Real.smoothTransition.one_of_one_le hg]
 
+/-- The reparametrization `Path.transReparam id id`, under which the concatenation of two paths runs
+through them along `Real.smoothTransition` at triple speed, is continuous. -/
+theorem continuous_transReparam_id_id : Continuous (transReparam id id) :=
+  continuous_transReparam continuous_id continuous_id (fun _ h ↦ h) fun _ h ↦ h
+
 /-- The reparametrization of the unit interval under which the concatenation of two paths becomes
 their collared concatenation `Path.collaredTrans`: `t ↦ β (6 t - 1) / 2` on `[0, 1/2]` and
 `t ↦ (1 + β (6 t - 4)) / 2` on `(1/2, 1]`, where `β = Real.smoothTransition`. It is

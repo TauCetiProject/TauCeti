@@ -56,6 +56,9 @@ ambient group.
   rational points fix its defining ideal, without reducedness assumptions.
 * `TauCeti.HopfIdeal.mem_normalizer_quotientPointsSubgroup_of_conjugate_eq_self`: fixing
   the ideal implies normalizing its rational-point subgroup.
+* `TauCeti.HopfIdeal.conjugate_eq_self_iff_of_normalizer_eq` and
+  `TauCeti.HopfIdeal.stabilizer_eq_quotientPointsSubgroup_of_normalizer_eq`: for a subgroup whose
+  rational points are self-normalizing, those points are exactly the stabilizer of its ideal.
 * `TauCeti.HopfIdeal.eq_conjugate_of_forall_mem_iff`: recognizing a conjugated ideal by its
   points.
 
@@ -207,6 +210,21 @@ theorem conjugate_le_conjugate_iff (I J : HopfIdeal R H)
     simpa using h'
   · exact conjugate_mono g
 
+/-- If `I` lies below a rational conjugate of `N`, so does each rational conjugate of `I`. -/
+theorem exists_le_conjugate_conjugate {I N : HopfIdeal R H}
+    (h : ∃ a : WithConv (H →ₐ[R] R), I ≤ N.conjugate a) (g : WithConv (H →ₐ[R] R)) :
+    ∃ a : WithConv (H →ₐ[R] R), I.conjugate g ≤ N.conjugate a := by
+  obtain ⟨a, ha⟩ := h
+  exact ⟨g * a, by simpa only [conjugate_mul] using conjugate_mono g ha⟩
+
+/-- Lying below some rational conjugate of `N` is invariant under conjugation. -/
+@[simp]
+theorem exists_le_conjugate_conjugate_iff (I N : HopfIdeal R H) (g : WithConv (H →ₐ[R] R)) :
+    (∃ a : WithConv (H →ₐ[R] R), I.conjugate g ≤ N.conjugate a) ↔
+      ∃ a : WithConv (H →ₐ[R] R), I ≤ N.conjugate a := by
+  refine ⟨fun h ↦ ?_, fun h ↦ exists_le_conjugate_conjugate h g⟩
+  simpa only [conjugate_inv_conjugate] using exists_le_conjugate_conjugate h g⁻¹
+
 /-- Conjugation preserves and reflects equality of Hopf ideals. -/
 @[simp]
 theorem conjugate_eq_conjugate_iff (I J : HopfIdeal R H)
@@ -340,7 +358,7 @@ theorem quotientConjugationEquiv_mul (I J K : HopfIdeal R H)
     I.quotientConjugationEquiv K (g * h) (by rw [hK, hJ, conjugate_mul]) =
       (J.quotientConjugationEquiv K g hK).trans (I.quotientConjugationEquiv J h hJ) := by
   apply BialgEquiv.toBialgHom_injective
-  simp only [BialgEquiv.toBialgHom_eq_coe, BialgEquiv.trans_toBialgHom]
+  simp only [BialgEquiv.trans_toBialgHom]
   ext q
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective q
   simp [HopfAlgebra.pointConjugationAlgHom_mul]
@@ -415,7 +433,7 @@ theorem mul_mul_inv_mem_conjugate_iff (I : HopfIdeal R H) (g x : WithConv (H →
         quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H) (I.conjugate g) (CommAlgCat.of R R) ↔
       x ∈ quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H) I (CommAlgCat.of R R) := by
   have h := mapDomain_pointConjugation_mem_conjugate_iff I g (CommAlgCat.of R R) x
-  rwa [BialgHom.mapDomain_apply, BialgEquiv.toBialgHom_eq_coe,
+  rwa [BialgHom.mapDomain_apply,
     HopfAlgebra.pointConjugationBialgEquiv_toAlgHom,
     HopfAlgebra.comp_pointConjugationAlgHom_self] at h
 
@@ -488,6 +506,48 @@ theorem mem_normalizer_quotientPointsSubgroup_of_conjugate_eq_self
   intro x
   simpa only [Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply, hg] using
     (CommHopfAlgCat.pointConjugation_mem_conjugate_iff I g (CommAlgCat.of R R) x).symm
+
+/-- Conjugation fixes the zero Hopf ideal: every rational point lies in the whole group. -/
+@[simp]
+theorem conjugate_bot (g : WithConv (H →ₐ[R] R)) : (⊥ : HopfIdeal R H).conjugate g = ⊥ :=
+  conjugate_eq_self_of_mem_quotientPointsSubgroup ⊥
+    (by rw [CommHopfAlgCat.quotientPointsSubgroup_bot]; exact Subgroup.mem_top _)
+
+/-- A rational conjugate of a closed subgroup is the whole group exactly when the subgroup is. -/
+@[simp]
+theorem conjugate_eq_bot_iff {I : HopfIdeal R H} {g : WithConv (H →ₐ[R] R)} :
+    I.conjugate g = ⊥ ↔ I = ⊥ :=
+  ⟨fun h ↦ by rw [← conjugate_inv_conjugate I g, h, conjugate_bot],
+    fun h ↦ by rw [h, conjugate_bot]⟩
+
+section Normalizer
+
+variable {K : _root_.CommHopfAlgCat.{v} R} {I : HopfIdeal R K}
+
+/-- If the rational points of a closed subgroup form a self-normalizing subgroup, a rational point
+fixes its defining ideal exactly when it is one of those points. -/
+theorem conjugate_eq_self_iff_of_normalizer_eq
+    (hN : Subgroup.normalizer
+        (CommHopfAlgCat.quotientPointsSubgroup K I (CommAlgCat.of R R) : Set _) =
+      CommHopfAlgCat.quotientPointsSubgroup K I (CommAlgCat.of R R))
+    (g : WithConv (K →ₐ[R] R)) :
+    I.conjugate g = I ↔ g ∈ CommHopfAlgCat.quotientPointsSubgroup K I (CommAlgCat.of R R) := by
+  refine ⟨fun hg ↦ ?_, I.conjugate_eq_self_of_mem_quotientPointsSubgroup⟩
+  rw [← hN]
+  exact I.mem_normalizer_quotientPointsSubgroup_of_conjugate_eq_self g hg
+
+/-- If the rational points of a closed subgroup form a self-normalizing subgroup, they are the
+stabilizer of its defining ideal under rational-point conjugation. -/
+theorem stabilizer_eq_quotientPointsSubgroup_of_normalizer_eq
+    (hN : Subgroup.normalizer
+        (CommHopfAlgCat.quotientPointsSubgroup K I (CommAlgCat.of R R) : Set _) =
+      CommHopfAlgCat.quotientPointsSubgroup K I (CommAlgCat.of R R)) :
+    MulAction.stabilizer (WithConv (K →ₐ[R] R)) I =
+      CommHopfAlgCat.quotientPointsSubgroup K I (CommAlgCat.of R R) := by
+  ext g
+  rw [MulAction.mem_stabilizer_iff, smul_eq_conjugate, conjugate_eq_self_iff_of_normalizer_eq hN]
+
+end Normalizer
 
 end HopfIdeal
 

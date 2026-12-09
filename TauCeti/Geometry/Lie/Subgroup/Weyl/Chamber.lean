@@ -202,7 +202,7 @@ private theorem IsMaximalTorus.exists_weylAdjointRepresentation_apply_sub (hT : 
     hT.exists_weylAdjointRepresentation_eq_reflection hBs hBp hB h ha hV
   have hrefl (Z : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) :
       T.weylAdjointRepresentation (I := I) n Z = Z - a Z • c := by
-    rw [hn, LinearEquiv.coe_coe, Module.reflection_apply]
+    rw [hn, LinearEquiv.coe_toLinearMap, Module.reflection_apply]
   -- `c ≠ 0` since `a c = 2`, so `B(c, c) > 0`.
   have hc0 : (c : LeftInvariantDerivation I G) ≠ 0 := fun h0 ↦ by
     have : c = 0 := Subtype.ext h0
@@ -514,8 +514,8 @@ private theorem bijective_sameSideChamber_orbitRel_mk :
     simp only [ContRepresentation.toRepresentation_apply, continuousAdjointRepresentation_apply]
       at hg
     exact (huniq (X : LeftInvariantDerivation I G)).unique ⟨X.property, 1, by simp⟩
-      ⟨Y.property, g⁻¹, by rw [← hg, Ad_inv, LieEquiv.symm_apply_apply]⟩
-  · induction q using Quotient.inductionOn' with | h Z => ?_
+      ⟨Y.property, g⁻¹, by rw [← hg, map_inv, LieEquiv.coe_inv, LieEquiv.symm_apply_apply]⟩
+  · induction q using Quotient.inductionOn with | h Z => ?_
     obtain ⟨Y, ⟨hY, g, hg⟩, -⟩ := huniq Z
     refine ⟨⟨Y, hY⟩, (Representation.orbitRel_mk_eq_mk_iff _).2 ⟨g, ?_⟩⟩
     simp only [ContRepresentation.toRepresentation_apply, continuousAdjointRepresentation_apply, hg]

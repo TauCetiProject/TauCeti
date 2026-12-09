@@ -198,6 +198,14 @@ theorem range_specialFiberι (R : Type u) [CommRing R] [IsLocalRing R]
           (specialFiberIsoFiberClosedPoint_inv_specialFiberι (.of R) toBase)
     _ = toBase ⁻¹' {closedPoint R} := Scheme.Hom.range_fiberι toBase (closedPoint R)
 
+variable {R : Type u} [CommRing R] [IsLocalRing R] {X : Scheme.{u}} in
+/-- Every point of the special fibre maps to the closed point of the local base. -/
+lemma _root_.AlgebraicGeometry.Scheme.Hom.base_specialFiberι_eq_closedPoint
+    (toBase : X ⟶ Spec (.of R)) (x : (specialFiber R toBase).left) :
+    toBase (specialFiberι R toBase x) = closedPoint R := by
+  have hx := Set.mem_range_self x (f := specialFiberι R toBase)
+  rwa [range_specialFiberι] at hx
+
 section DimensionLEOne
 
 variable {R : CommRingCat.{u}} [IsLocalRing R] [IsDomain R] [Ring.DimensionLEOne R]

@@ -126,10 +126,10 @@ theorem haarAverage_comp_mulRight (f : C(G, V)) (g : G) :
 /-- Haar averaging is unchanged by inversion of the argument. -/
 @[simp]
 theorem haarAverage_comp_inv (f : C(G, V)) :
-    haarAverage G (𝕜 := 𝕜) (f.comp (Homeomorph.inv G : C(G, G))) =
+    haarAverage G (𝕜 := 𝕜) (f.comp (Homeomorph.inv G).toContinuousMap) =
       haarAverage G (𝕜 := 𝕜) f := by
   simp only [haarAverage_apply, ContinuousMap.coe_comp, Function.comp_apply,
-    ContinuousMap.coe_ofClass, Homeomorph.coe_inv]
+    Homeomorph.coe_toContinuousMap, Homeomorph.coe_inv]
   exact integral_inv_eq_self f (haarProb G)
 
 /-- On a Banach space, the Haar average is the integral against normalized Haar measure of
@@ -152,7 +152,7 @@ The scalars are assumed to be `RCLike` because Mathlib states
 theorem _root_.ContinuousLinearMap.haarAverage_comp_comm {W : Type*} [NormedAddCommGroup W]
     [NormedSpace ℝ W] [NormedSpace 𝕜 W] [SMulCommClass ℝ 𝕜 W] [CompleteSpace V] [CompleteSpace W]
     (L : V →L[𝕜] W) (f : C(G, V)) :
-    haarAverage G (𝕜 := 𝕜) ((L : C(V, W)).comp f) = L (haarAverage G (𝕜 := 𝕜) f) := by
+    haarAverage G (𝕜 := 𝕜) ((ContinuousMap.ofClass L).comp f) = L (haarAverage G (𝕜 := 𝕜) f) := by
   simp only [haarAverage_apply, ContinuousMap.coe_comp, Function.comp_apply,
     ContinuousMap.coe_ofClass]
   exact L.integral_comp_comm (integrable_continuousMap G f)

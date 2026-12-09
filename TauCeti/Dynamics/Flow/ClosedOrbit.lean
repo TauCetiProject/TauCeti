@@ -18,6 +18,7 @@ public import Mathlib.Topology.Separation.Basic
 public import TauCeti.Algebra.AddCircle
 public import TauCeti.Dynamics.Flow.Basic
 public import TauCeti.Topology.Instances.AddCircle.Cover
+import Mathlib.Algebra.Group.Subgroup.Order
 import Mathlib.GroupTheory.Archimedean
 import Mathlib.GroupTheory.ArchimedeanDensely
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
@@ -100,6 +101,12 @@ iterates.
   point, its periods are the multiples of `1 / n` for some `n ≥ 1`.
 * `Flow.ClosedOrbit.ext`, `Flow.ClosedOrbit.finite_of_exists_finset`: a closed orbit is determined
   by its image and its period, yielding finiteness from a finite set of `(period, point)` witnesses.
+* `Flow.ClosedOrbit.IsPrimitive.eq_of_support_eq`: a primitive closed orbit is determined by its
+  image.
+* `Flow.ClosedOrbit.existsUnique_isPrimitive_support_eq`: every closed orbit has exactly one
+  primitive closed orbit with the same image.
+* `Flow.ClosedOrbit.exists_isPrimitive_support_eq_iff`: the supports of primitive closed orbits
+  are exactly the orbits of points of positive minimal period.
 * `Flow.ClosedOrbit.multiplicity_mul_minimalPeriod`: the period is the multiplicity times the
   minimal period.
 * `Flow.PeriodicTrajectory.circleMap_eq_circleMap_iff`,
@@ -173,6 +180,22 @@ theorem periods_eq_of_mem_orbit {x y : α} (h : y ∈ orbit ϕ x) : ϕ.periods y
   exact ϕ.periods_apply s x
 
 end AddCommGroup
+
+/-- An open surjective orbit map of a real flow on a compact space has a positive return time. -/
+theorem exists_pos_eq_self_of_isOpenMap_of_surjective [CompactSpace α] (ϕ : Flow ℝ α) (x : α)
+    (hopen : IsOpenMap fun t ↦ ϕ t x) (hsurj : Function.Surjective fun t ↦ ϕ t x) :
+    ∃ t : ℝ, 0 < t ∧ ϕ t x = x := by
+  by_contra! h
+  have hinj : Function.Injective (fun t ↦ ϕ t x) := by
+    intro s t hst
+    simp only at hst
+    by_contra hne
+    have hperiod : s - t ∈ ϕ.periods x := (ϕ.mem_periods).2 (by
+      rw [sub_eq_add_neg, add_comm, ϕ.map_add, hst, ϕ.map_neg_apply_map])
+    exact h _ (abs_pos.mpr (sub_ne_zero.mpr hne)) ((ϕ.mem_periods).1 (abs_mem_iff.2 hperiod))
+  let e := (Equiv.ofBijective _ ⟨hinj, hsurj⟩).toHomeomorphOfContinuousOpen
+    (ϕ.continuous continuous_id continuous_const) hopen
+  exact (not_compactSpace_iff.mpr (inferInstance : NoncompactSpace ℝ)) e.symm.compactSpace
 
 /-! ### The minimal period of a point under a real flow -/
 
@@ -386,13 +409,13 @@ theorem continuous_circleMap (γ : PeriodicTrajectory ϕ) : Continuous γ.circle
 
 theorem circleMap_add_coe (γ : PeriodicTrajectory ϕ) (θ : AddCircle γ.period) (t : ℝ) :
     γ.circleMap (θ + t) = ϕ t (γ.circleMap θ) :=
-  Quotient.inductionOn' θ fun s ↦ by
+  Quotient.inductionOn θ fun s ↦ by
     rw [← QuotientAddGroup.mk_add, circleMap_coe, circleMap_coe, add_comm, ϕ.map_add]
 
 @[simp]
 theorem circleMap_vadd (s : ℝ) (γ : PeriodicTrajectory ϕ) (θ : AddCircle γ.period) :
     (s +ᵥ γ).circleMap θ = γ.circleMap (θ + s) :=
-  Quotient.inductionOn' θ fun t ↦ by
+  QuotientAddGroup.induction_on θ fun t ↦ by
     rw [← QuotientAddGroup.mk_add, circleMap_coe, point_vadd, ← ϕ.map_add, circleMap_coe]
 
 @[simp]
@@ -488,7 +511,7 @@ theorem mk_surjective : Function.Surjective (mk : PeriodicTrajectory ϕ → Clos
 
 @[elab_as_elim]
 theorem ind {p : ClosedOrbit ϕ → Prop} (h : ∀ γ, p (mk γ)) (γ : ClosedOrbit ϕ) : p γ :=
-  Quotient.ind' h γ
+  Quotient.ind h γ
 
 theorem mk_eq_mk_iff {γ γ' : PeriodicTrajectory ϕ} : mk γ = mk γ' ↔ ∃ s : ℝ, s +ᵥ γ' = γ :=
   Quotient.eq''.trans AddAction.orbitRel_apply
@@ -561,6 +584,20 @@ theorem support_eq_orbit {γ : ClosedOrbit ϕ} {p : α} (hp : p ∈ γ.support) 
   obtain ⟨s, rfl⟩ := (mem_orbit_iff ϕ).1 hp
   exact (ϕ.orbit_apply s γ.point).symm
 
+/-- The minimal period of a closed orbit is the minimal period of any point of its image. -/
+theorem minimalPeriod_eq_of_mem_support {γ : ClosedOrbit ϕ} {p : α} (hp : p ∈ γ.support) :
+    γ.minimalPeriod = ϕ.minimalPeriod p := by
+  induction γ using ind with | h γ => ?_
+  rw [support_mk] at hp
+  rw [minimalPeriod_mk, ϕ.minimalPeriod_eq_of_mem_orbit hp]
+
+/-- Closed orbits with the same image have the same minimal period. -/
+theorem minimalPeriod_eq_of_support_eq {γ γ' : ClosedOrbit ϕ} (hs : γ.support = γ'.support) :
+    γ.minimalPeriod = γ'.minimalPeriod := by
+  induction γ using ind with | h γ => ?_
+  rw [minimalPeriod_eq_of_mem_support (point_mem_support γ),
+    minimalPeriod_eq_of_mem_support (hs ▸ point_mem_support γ)]
+
 theorem markersOver_nonempty_iff {γ : PeriodicTrajectory ϕ} {p : α} :
     (γ.markersOver p).Nonempty ↔ p ∈ (mk γ).support := by
   simp [PeriodicTrajectory.markersOver, nonempty_def, ← mem_range]
@@ -627,6 +664,33 @@ def IsPrimitive (γ : ClosedOrbit ϕ) : Prop :=
 
 theorem isPrimitive_iff {γ : ClosedOrbit ϕ} : γ.IsPrimitive ↔ γ.period = γ.minimalPeriod :=
   Iff.rfl
+
+/-- A primitive closed orbit is determined by its image: two primitive closed orbits with the same
+image agree. A multiply covered closed orbit has the image of the primitive one beneath it, so
+primitivity cannot be dropped. -/
+theorem IsPrimitive.eq_of_support_eq {γ γ' : ClosedOrbit ϕ} (hγ : γ.IsPrimitive)
+    (hγ' : γ'.IsPrimitive) (hs : γ.support = γ'.support) : γ = γ' :=
+  ext hs (by rw [isPrimitive_iff.1 hγ, isPrimitive_iff.1 hγ', minimalPeriod_eq_of_support_eq hs])
+
+/-- **Periodic orbits are the supports of primitive closed orbits.** A set is the support of a
+primitive closed orbit exactly when it is the orbit of a point of positive minimal period. That
+primitive closed orbit is then unique (`Flow.ClosedOrbit.IsPrimitive.eq_of_support_eq`). -/
+theorem exists_isPrimitive_support_eq_iff {S : Set α} :
+    (∃ γ : ClosedOrbit ϕ, γ.IsPrimitive ∧ γ.support = S) ↔
+      ∃ x, 0 < ϕ.minimalPeriod x ∧ orbit ϕ x = S := by
+  constructor
+  · rintro ⟨γ, hγ, rfl⟩
+    induction γ using ind with | h γ => ?_
+    have h := isPrimitive_iff.1 hγ
+    rw [period_mk, minimalPeriod_mk] at h
+    exact ⟨γ.point, h ▸ γ.period_pos, (support_mk γ).symm⟩
+  · rintro ⟨x, hx, rfl⟩
+    -- A fixed point has minimal period `0`.
+    have hne : ∃ t, ϕ t x ≠ x := by
+      by_contra! h
+      exact hx.ne' (ϕ.minimalPeriod_eq_zero_of_forall_apply_eq h)
+    exact ⟨mk ⟨x, ϕ.minimalPeriod x, hx, ϕ.apply_minimalPeriod x, hne⟩,
+      isPrimitive_iff.2 (by rw [period_mk, minimalPeriod_mk]), support_mk _⟩
 
 section T1Space
 
@@ -701,6 +765,13 @@ theorem IsPrimitive.primitive_eq {γ : ClosedOrbit ϕ} (hγ : γ.IsPrimitive) : 
 @[simp]
 theorem primitive_primitive (γ : ClosedOrbit ϕ) : γ.primitive.primitive = γ.primitive :=
   γ.isPrimitive_primitive.primitive_eq
+
+/-- Every closed orbit has exactly one primitive closed orbit with the same image: its underlying
+primitive closed orbit. -/
+theorem existsUnique_isPrimitive_support_eq (γ : ClosedOrbit ϕ) :
+    ∃! γ' : ClosedOrbit ϕ, γ'.IsPrimitive ∧ γ'.support = γ.support :=
+  ⟨γ.primitive, ⟨γ.isPrimitive_primitive, γ.support_primitive⟩, fun _ ⟨h, hs⟩ ↦
+    h.eq_of_support_eq γ.isPrimitive_primitive (hs.trans γ.support_primitive.symm)⟩
 
 @[simp]
 theorem primitive_iterate (γ : ClosedOrbit ϕ) (k : ℕ+) : (γ.iterate k).primitive = γ.primitive := by

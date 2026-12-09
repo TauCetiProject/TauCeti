@@ -127,7 +127,7 @@ variable (G U A) in
 /-- **The Hecke algebra of a normal level is the group algebra of the quotient**: for `U` normal,
 `h ↦ ∑_q h(1, q) q` is an isomorphism of `A`-algebras `H(G, U; A) ≃ₐ[A] A[G ⧸ U]`. -/
 def toMonoidAlgebraAlgEquiv : HeckeAlgebraLevel G U A ≃ₐ[A] MonoidAlgebra A (G ⧸ U) :=
-  AlgEquiv.ofLinearEquiv toMonoidAlgebraLinearEquiv toMonoidAlgebra_one toMonoidAlgebra_mul
+  AlgEquiv.ofLinearEquiv toMonoidAlgebraLinearEquiv toMonoidAlgebra_mul
 
 /-- The coefficient of `q` in the image of `h` is `h(1, q)`. -/
 @[simp]

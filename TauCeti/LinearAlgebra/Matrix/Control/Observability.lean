@@ -89,7 +89,7 @@ vanishes. -/
 @[simp]
 theorem mem_unobservableSubspace {x : n → R} :
     x ∈ unobservableSubspace A C ↔ ∀ k : ℕ, (C * A ^ k) *ᵥ x = 0 := by
-  simp [unobservableSubspace, Submodule.mem_iInf]
+  simp [unobservableSubspace, Submodule.mem_iInf, -Matrix.mulVecLin_pow, Matrix.mulVec_mulVec]
 
 /-- `(A, C)` is observable if and only if the only state whose free output vanishes at every time
 is zero. -/

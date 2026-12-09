@@ -105,6 +105,12 @@ torus.
   `J(q, p) = (-p, q)`.
 * `TauCeti.complexEuclideanEquivRealProd_symm_weightRotation_apply`: in the complex coordinates
   `z_i = q_i + i p_i`, the rotation by `θ` multiplies `z_i` by `cos θ_i + i sin θ_i`.
+* `TauCeti.contDiff_weightRotation`, `TauCeti.fderiv_weightRotation_apply`: the rotation is
+  jointly smooth in the angles and the point, and varying the angles by `a` moves the rotated point
+  by the generator of `a`.
+* `TauCeti.halfSqRadii_weightRotation`, `TauCeti.contDiff_halfSqRadii`,
+  `TauCeti.fderiv_halfSqRadii_apply`: the half squared radii are invariant under every rotation
+  and smooth, with derivative `(δq, δp) ↦ (q_i δq_i + p_i δp_i)_i`.
 * `TauCeti.continuous_weightMomentMap`, `TauCeti.weightMomentMap_weightRotation`,
   `TauCeti.weightMomentMap_torusRotation`: `μ` is continuous and invariant under every rotation.
 * `TauCeti.contDiff_weightMomentMap`, `TauCeti.contDiff_weightMomentMap_apply`: `μ` and its
@@ -203,6 +209,49 @@ theorem range_halfSqRadii : Set.range (halfSqRadii (ι := ι)) = Set.Ici 0 := by
   rw [sq_sqrt (mul_nonneg zero_le_two (hs i))]
   ring
 
+section Smooth
+
+/-- The derivative of the half squared radii at `(q, p)`: `(δq, δp) ↦ (q_i δq_i + p_i δp_i)_i`. -/
+theorem hasFDerivAt_halfSqRadii [Finite ι] (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+    HasFDerivAt halfSqRadii
+      (ContinuousLinearMap.pi fun i ↦
+        x.1 i • (PiLp.proj 2 (fun _ ↦ ℝ) i).comp (ContinuousLinearMap.fst ℝ _ _) +
+          x.2 i • (PiLp.proj 2 (fun _ ↦ ℝ) i).comp (ContinuousLinearMap.snd ℝ _ _)) x := by
+  have := Fintype.ofFinite ι
+  refine hasFDerivAt_pi'.2 fun i ↦ ?_
+  have h1 : HasFDerivAt (fun y : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι ↦ y.1 i)
+      ((PiLp.proj 2 (fun _ ↦ ℝ) i).comp (ContinuousLinearMap.fst ℝ _ _)) x :=
+    (PiLp.hasFDerivAt_apply (𝕜 := ℝ) 2 x.1 i).comp x (hasFDerivAt_fst (𝕜 := ℝ) (p := x))
+  have h2 : HasFDerivAt (fun y : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι ↦ y.2 i)
+      ((PiLp.proj 2 (fun _ ↦ ℝ) i).comp (ContinuousLinearMap.snd ℝ _ _)) x :=
+    (PiLp.hasFDerivAt_apply (𝕜 := ℝ) 2 x.2 i).comp x (hasFDerivAt_snd (𝕜 := ℝ) (p := x))
+  convert ((h1.pow 2).add (h2.pow 2)).mul_const (1 / 2 : ℝ) using 1
+  · funext y
+    simp only [halfSqRadii_apply, Pi.add_apply]
+    ring
+  · refine ContinuousLinearMap.ext fun v ↦ ?_
+    simp
+    ring
+
+/-- The derivative of the half squared radii at `(q, p)` sends `(δq, δp)` to
+`(q_i δq_i + p_i δp_i)_i`. -/
+@[simp]
+theorem fderiv_halfSqRadii_apply [Finite ι] (x v : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
+    (i : ι) :
+    fderiv ℝ halfSqRadii x v i = x.1 i * v.1 i + x.2 i * v.2 i := by
+  have := Fintype.ofFinite ι
+  simp [(hasFDerivAt_halfSqRadii x).fderiv]
+
+/-- The half squared radii depend smoothly on the point. -/
+@[fun_prop]
+theorem contDiff_halfSqRadii [Fintype ι] {n : WithTop ℕ∞} :
+    ContDiff ℝ n (halfSqRadii (ι := ι)) := by
+  refine contDiff_pi.2 fun i ↦ ?_
+  simp only [halfSqRadii_apply]
+  fun_prop
+
+end Smooth
+
 section WeightRotation
 
 variable [Fintype ι]
@@ -216,6 +265,13 @@ def weightRotation (θ : ι → ℝ) :
         WithLp.toLp 2 fun i ↦ sin (θ i) * x.1 i + cos (θ i) * x.2 i)
       map_add' := fun x y ↦ by ext i <;> simp <;> ring
       map_smul' := fun c x ↦ by ext i <;> simp <;> ring }
+
+/-- The rotation `weightRotation θ` sends `(q, p)` to
+`(cos θ_i q_i - sin θ_i p_i, sin θ_i q_i + cos θ_i p_i)_i`. -/
+theorem weightRotation_apply (θ : ι → ℝ) (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+    weightRotation θ x = (WithLp.toLp 2 fun i ↦ cos (θ i) * x.1 i - sin (θ i) * x.2 i,
+      WithLp.toLp 2 fun i ↦ sin (θ i) * x.1 i + cos (θ i) * x.2 i) :=
+  (rfl)
 
 @[simp]
 theorem weightRotation_apply_fst (θ : ι → ℝ) (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
@@ -262,6 +318,14 @@ theorem weightGenerator_apply_snd (θ : ι → ℝ) (x : EuclideanSpace ℝ ι �
 theorem weightRotation_zero : weightRotation (0 : ι → ℝ) = ContinuousLinearMap.id ℝ _ := by
   ext x i <;> simp
 
+/-- Rotations preserve the half squared radii. -/
+@[simp]
+theorem halfSqRadii_weightRotation (θ : ι → ℝ) (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+    halfSqRadii (weightRotation θ x) = halfSqRadii x := by
+  ext i
+  simp only [halfSqRadii_apply, weightRotation_apply_fst, weightRotation_apply_snd]
+  linear_combination (x.1 i ^ 2 + x.2 i ^ 2) / 2 * sin_sq_add_cos_sq (θ i)
+
 /-- Rotations compose by adding angles. -/
 theorem weightRotation_add (θ θ' : ι → ℝ) :
     weightRotation (θ + θ') = (weightRotation θ).comp (weightRotation θ') := by
@@ -279,6 +343,14 @@ theorem weightRotation_injective (θ : ι → ℝ) : Function.Injective (weightR
   fun y z h ↦ by
     simpa only [← ContinuousLinearMap.comp_apply, ← weightRotation_add, neg_add_cancel,
       weightRotation_zero, ContinuousLinearMap.id_apply] using congrArg (weightRotation (-θ)) h
+
+/-- The standard symplectic form `ω = Σ dq_j ∧ dp_j` of `ℂ^ι = ℝ^ι × ℝ^ι` in coordinates:
+`ω(a, b) = Σ_j (a_{q,j} b_{p,j} - a_{p,j} b_{q,j})`. -/
+theorem stdSymplecticForm_euclideanSpace_apply (a b : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+    stdSymplecticForm a b = ∑ j, (a.1 j * b.2 j - a.2 j * b.1 j) := by
+  simp only [stdSymplecticForm_apply, PiLp.inner_apply, RCLike.inner_apply, conj_trivial,
+    ← Finset.sum_sub_distrib]
+  exact Finset.sum_congr rfl fun j _ ↦ by ring
 
 /-- Rotations preserve the standard symplectic form. -/
 theorem stdSymplecticForm_weightRotation (θ : ι → ℝ)
@@ -313,6 +385,44 @@ theorem hasDerivAt_weightRotation_smul (θ : ι → ℝ)
   · funext s
     ext i <;> simp
   · ext i <;> simp <;> ring
+
+/-- The rotation `weightRotation θ y` is jointly smooth in the angles `θ` and the point `y`. -/
+theorem contDiff_weightRotation {n : WithTop ℕ∞} :
+    ContDiff ℝ n fun p : (ι → ℝ) × (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) ↦
+      weightRotation p.1 p.2 := by
+  refine ContDiff.prodMk ((contDiff_piLp 2).2 fun i ↦ ?_) ((contDiff_piLp 2).2 fun i ↦ ?_) <;>
+    fun_prop
+
+/-- The derivative of the rotation `weightRotation θ y` in the angles and the point: varying the
+angles by `a` and the point by `v` moves it by `weightRotation θ v + weightGenerator a
+(weightRotation θ y)`. -/
+theorem fderiv_weightRotation_apply (θ a : ι → ℝ)
+    (y v : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+    fderiv ℝ (fun p : (ι → ℝ) × (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) ↦
+      weightRotation p.1 p.2) (θ, y) (a, v) =
+      weightRotation θ v + weightGenerator a (weightRotation θ y) := by
+  have hf := (contDiff_weightRotation (ι := ι) (n := 1).differentiable one_ne_zero
+    (θ, y)).hasFDerivAt
+  -- In the point, the rotation is the linear map `weightRotation θ`.
+  have hv : fderiv ℝ (fun p : (ι → ℝ) × (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) ↦
+      weightRotation p.1 p.2) (θ, y) (0, v) = weightRotation θ v := by
+    simpa using congrArg (· v)
+      ((weightRotation θ).hasFDerivAt.unique (hf.comp y (hasFDerivAt_prodMk_right θ y))).symm
+  -- In the angles, it is `t ↦ weightRotation (t • a) (weightRotation θ y)`, whose velocity at
+  -- `t = 0` is the generator of `a` (`hasDerivAt_weightRotation_smul`).
+  have hR : HasDerivAt (fun t : ℝ ↦ weightRotation (θ + t • a) y)
+      (weightGenerator a (weightRotation θ y)) 0 := by
+    have h := hasDerivAt_weightRotation_smul a (weightRotation θ y) 0
+    rw [zero_smul, weightRotation_zero, ContinuousLinearMap.id_apply] at h
+    refine h.congr_of_eventuallyEq (.of_forall fun t ↦ ?_)
+    dsimp only
+    rw [add_comm, weightRotation_add, ContinuousLinearMap.comp_apply]
+  have hγ : HasDerivAt (fun t : ℝ ↦ (θ + t • a, y)) (a, 0) 0 := by
+    simpa using (((hasDerivAt_id (0 : ℝ)).smul_const a).const_add θ).prodMk
+      (hasDerivAt_const (0 : ℝ) y)
+  have ha := (hf.comp_hasDerivAt_of_eq (0 : ℝ) hγ (by simp)).unique hR
+  rw [show ((a, v) : (ι → ℝ) × (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)) = (a, 0) + (0, v) by
+    simp, map_add, ha, hv, add_comm]
 
 variable {𝔱 : Type*} [NormedAddCommGroup 𝔱] [NormedSpace ℝ 𝔱]
 
@@ -776,7 +886,7 @@ theorem finrank_range_weightInfinitesimalAction (α : ι → StrongDual ℝ 𝔱
       -((weightInfinitesimalAction α x).dualMap ∘ₗ D.toLinearMap) := by
     refine LinearMap.ext fun v ↦ LinearMap.ext fun ξ ↦ ?_
     simp only [LinearMap.comp_apply, LinearMap.neg_apply, LinearMap.dualMap_apply,
-      LinearEquiv.coe_coe, LinearMap.BilinForm.toDual_def, ContinuousLinearMap.coeLM_apply,
+      LinearEquiv.coe_toLinearMap, LinearMap.BilinForm.toDual_def, ContinuousLinearMap.coeLM_apply,
       ContinuousLinearMap.coe_coe, D, J]
     rw [← stdSymplecticForm_weightInfinitesimalAction, ← SymplecticForm.neg_eq]
   rw [← range_fderiv_weightMomentMap, (Submodule.equivMapOfInjective J hJ _).finrank_eq,

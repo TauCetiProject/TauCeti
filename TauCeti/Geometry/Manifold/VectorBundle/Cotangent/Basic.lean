@@ -528,6 +528,16 @@ theorem comp_mfderiv_comp_mfderiv_symm (hc : c.MDifferentiable I 𝓘(𝕜, G)) 
   exact congr_arg η h
 
 /-- For an open partial homeomorphism `c` into a normed space, differentiable with its inverse, and
+`x` in its source, the reading `ξ ∘ D(c⁻¹)(c x)` of a covector `ξ` at `x` in `c` pulls back along
+`c` to `ξ`: reading covectors in `c` inverts pulling back along `c`
+(`OpenPartialHomeomorph.MDifferentiable.comp_mfderiv_symm_bijective`). -/
+theorem comp_mfderiv_symm_comp_mfderiv (hc : c.MDifferentiable I 𝓘(𝕜, G)) {x : M}
+    (hx : x ∈ c.source) (ξ : TangentSpace I x →L[𝕜] 𝕜) :
+    (ξ ∘L mfderiv 𝓘(𝕜, G) I c.symm (c x)) ∘L mfderiv I 𝓘(𝕜, G) c x = ξ := by
+  ext v
+  exact congr_arg ξ congr($(hc.symm_comp_deriv hx) v)
+
+/-- For an open partial homeomorphism `c` into a normed space, differentiable with its inverse, and
 `x` in its source, a covector `ξ` at `x` is read in `c` as the zero covector `ξ ∘ D(c⁻¹)(c x)`
 exactly when it is zero. -/
 theorem comp_mfderiv_symm_eq_zero_iff (hc : c.MDifferentiable I 𝓘(𝕜, G)) {x : M}
