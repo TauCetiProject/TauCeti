@@ -373,8 +373,15 @@ theorem freeLoop_reduceCellEquiv_hComp_mates
           (loop.toPath.cons loop) (loop.toPath.cons loop)
           (@Quiver.Hom.toPath FreeLoop (adjunctionQuiver FreeLoop) _ _ idAdj)
           (@Quiver.Hom.toPath FreeLoop (adjunctionQuiver FreeLoop) _ _ idAdj)
-          ((matesDoubleIso FreeLoop).hom.map β)) :=
-  rightAdjointDoubleCategory.mates_map_reduceCellEquiv_hComp_repCompIso α β
+          ((matesDoubleIso FreeLoop).hom.map β)) := by
+  have hm : (matesDoubleIso FreeLoop).hom.map ((leftAdjointDoubleCategory FreeLoop).hComp α β) =
+      (rightAdjointDoubleCategory FreeLoop).hComp
+        ((matesDoubleIso FreeLoop).hom.map α) ((matesDoubleIso FreeLoop).hom.map β) :=
+    eq_of_heq ((heq_of_eq ((matesDoubleIso FreeLoop).hom.map_hComp α β)).trans
+      (DoubleCategoryStruct.Cell.cast_heq ..))
+  erw [hm]
+  exact (rightAdjointDoubleCategory.representation FreeLoop).reduceCellEquiv_hComp_repCompIso
+    ((matesDoubleIso FreeLoop).hom.map α) ((matesDoubleIso FreeLoop).hom.map β)
 
 end FreeLoopChecks
 

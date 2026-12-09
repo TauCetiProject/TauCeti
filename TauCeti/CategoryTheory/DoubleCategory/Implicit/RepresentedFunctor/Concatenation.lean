@@ -55,79 +55,129 @@ theorem map_mulIso {a b c : O₁} (f : @Quiver.Hom O₁ H₁ a b) (g : @Quiver.H
   -- `HorizontalGlobular.ext` path proofs match by proof irrelevance.
   rfl
 
+private theorem horizontalGlobularFunctor_mapIso_hCompIso {a b c : O₁}
+    {p₁ q₁ : @Quiver.Path O₁ H₁ a b} {p₂ q₂ : @Quiver.Path O₁ H₁ b c}
+    (e₁ : D₁.HorizontalIso p₁ q₁) (e₂ : D₁.HorizontalIso p₂ q₂) :
+    (F.toStrictDoubleFunctor.horizontalGlobularFunctor a c).mapIso (D₁.hCompIso e₁ e₂) =
+      eqToIso (HorizontalGlobular.ext (F.hMap_comp p₁ p₂)) ≪≫
+        D₂.hCompIso
+          ((F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).mapIso e₁)
+          ((F.toStrictDoubleFunctor.horizontalGlobularFunctor b c).mapIso e₂) ≪≫
+        eqToIso (HorizontalGlobular.ext (F.hMap_comp q₁ q₂)).symm := by
+  apply Iso.ext
+  have h := (NatIso.naturality_2
+    (F.toStrictDoubleFunctor.horizontalCompComparison a b c)
+    (Iso.prod e₁ e₂).hom).symm
+  simp only [Functor.comp_map, Functor.prod_map, Iso.prod_hom,
+    StrictDoubleFunctor.horizontalCompComparison_hom_app,
+    StrictDoubleFunctor.horizontalCompComparison_inv_app] at h
+  erw [D₁.hCompIso_def, D₂.hCompIso_def]
+  simp only [Iso.trans_hom, eqToIso.hom]
+  exact h
+
 include hF in
-private theorem map_hCompFunctor_repIso {a b c : O₁}
+private theorem map_hCompIso_repIso {a b c : O₁}
     (p : D₁.HorizontalGlobular a b) (q : D₁.HorizontalGlobular b c) :
-    D₂.hCompFunctor.map
-        (Prod.mkHom ((F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map
-            (R₁.repIso p.edge).hom)
-          ((F.toStrictDoubleFunctor.horizontalGlobularFunctor b c).map
-            (R₁.repIso q.edge).hom)) =
-      (D₂.hCompIso (R₂.repIso (F.hMap p.edge)) (R₂.repIso (F.hMap q.edge))).hom ≫
-        eqToHom (HorizontalGlobular.ext (congrArg₂ (edgeComp (pathCategory O₂ H₂))
-          (congrArg HorizontalGlobular.edge (HorizontalGlobular.ext
-            ((F.hMap_toPath (R₁.rep p.edge)).trans
-              (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) (hF.map_rep p.edge))).symm))
-          (congrArg HorizontalGlobular.edge (HorizontalGlobular.ext
-            ((F.hMap_toPath (R₁.rep q.edge)).trans
-              (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) (hF.map_rep q.edge))).symm)))) := by
-  have hpIso := congrArg Iso.hom (hF.map_repIso p.edge)
-  have hqIso := congrArg Iso.hom (hF.map_repIso q.edge)
-  simp only [Functor.mapIso_hom, Iso.trans_hom, eqToIso.hom] at hpIso hqIso
-  rw [hpIso, hqIso]
-  have hcomp2 := D₂.hCompFunctor.map_comp
-    (Prod.mkHom (R₂.repIso (F.hMap p.edge)).hom (R₂.repIso (F.hMap q.edge)).hom)
-    (Prod.mkHom
-      (eqToHom (HorizontalGlobular.ext ((F.hMap_toPath (R₁.rep p.edge)).trans
-        (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) (hF.map_rep p.edge))).symm))
-      (eqToHom (HorizontalGlobular.ext ((F.hMap_toPath (R₁.rep q.edge)).trans
-        (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) (hF.map_rep q.edge))).symm)))
-  erw [hcomp2]
-  have hp := congrArg Iso.hom (D₂.hCompFunctor_mapIso_prod_eqToIso
+    (F.toStrictDoubleFunctor.horizontalGlobularFunctor a c).mapIso
+        (D₁.hCompIso (R₁.repIso p.edge) (R₁.repIso q.edge)) =
+      eqToIso (HorizontalGlobular.ext (F.hMap_comp p.edge q.edge)) ≪≫
+        D₂.hCompIso (R₂.repIso (F.hMap p.edge)) (R₂.repIso (F.hMap q.edge)) ≪≫
+        eqToIso (HorizontalGlobular.ext
+          ((F.hMap_comp (@Quiver.Hom.toPath O₁ H₁ _ _ (R₁.rep p.edge))
+              (@Quiver.Hom.toPath O₁ H₁ _ _ (R₁.rep q.edge))).trans
+            (congrArg₂ (edgeComp (pathCategory O₂ H₂))
+              ((F.hMap_toPath (R₁.rep p.edge)).trans
+                (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) (hF.map_rep p.edge)))
+              ((F.hMap_toPath (R₁.rep q.edge)).trans
+                (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) (hF.map_rep q.edge))))).symm) := by
+  rw [horizontalGlobularFunctor_mapIso_hCompIso, hF.map_repIso p.edge, hF.map_repIso q.edge,
+    D₂.hCompIso_trans]
+  have hp := D₂.hCompFunctor_mapIso_prod_eqToIso
     (HorizontalGlobular.ext ((F.hMap_toPath (R₁.rep p.edge)).trans
       (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) (hF.map_rep p.edge))).symm)
     (HorizontalGlobular.ext ((F.hMap_toPath (R₁.rep q.edge)).trans
-      (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) (hF.map_rep q.edge))).symm))
-  simp only [Functor.mapIso_hom, Iso.prod_hom, eqToIso.hom] at hp
-  erw [hp, D₂.hCompIso_def]
-  -- `Prod.mkHom` and `hCompFunctor.obj` unfold to the same `hCompIso` domain/codomain.
-  rfl
+      (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) (hF.map_rep q.edge))).symm)
+  erw [← D₂.hCompIso_def] at hp
+  erw [hp, Iso.trans_assoc, eqToIso_trans]
 
 include hF in
-@[reassoc]
-private theorem map_repIso_hComp_aux {a b c : O₁}
+private theorem map_repCompIso_rhs {a b c : O₁}
+    (p : D₁.HorizontalGlobular a b) (q : D₁.HorizontalGlobular b c) :
+    ((D₂.singletonFunctor (F.obj a) (F.obj c)).mapIso
+        (@eqToIso (D₂.HorizontalGenerator (F.obj a) (F.obj c)) inferInstance _ _
+            ((hF.map_rep (@Quiver.Path.comp O₁ H₁ _ _ _ p.edge q.edge)).trans
+              (congrArg R₂.rep (F.hMap_comp p.edge q.edge))) ≪≫
+          R₂.repCompIso ⟨F.hMap p.edge⟩ ⟨F.hMap q.edge⟩ ≪≫
+          @eqToIso (D₂.HorizontalGenerator (F.obj a) (F.obj c)) inferInstance _ _
+            ((congrArg₂ R₂.mul (hF.map_rep p.edge).symm (hF.map_rep q.edge).symm).trans
+              (hF.map_mul (R₁.rep p.edge) (R₁.rep q.edge)).symm))).hom =
+      eqToHom (congrArg (D₂.singletonFunctor (F.obj a) (F.obj c)).obj
+        ((hF.map_rep (@Quiver.Path.comp O₁ H₁ _ _ _ p.edge q.edge)).trans
+          (congrArg R₂.rep (F.hMap_comp p.edge q.edge)))) ≫
+        ((R₂.repIso (@Quiver.Path.comp O₂ H₂ _ _ _ (F.hMap p.edge) (F.hMap q.edge))).inv ≫
+          (D₂.hCompIso (R₂.repIso (F.hMap p.edge)) (R₂.repIso (F.hMap q.edge))).hom ≫
+          (R₂.mulIso (R₂.rep (F.hMap p.edge)) (R₂.rep (F.hMap q.edge))).hom) ≫
+        eqToHom (congrArg (D₂.singletonFunctor (F.obj a) (F.obj c)).obj
+          ((congrArg₂ R₂.mul (hF.map_rep p.edge).symm (hF.map_rep q.edge).symm).trans
+            (hF.map_mul (R₁.rep p.edge) (R₁.rep q.edge)).symm)) := by
+  rw [Functor.mapIso_hom]
+  erw [inducedFunctor_map, Iso.trans_hom, Iso.trans_hom, eqToIso.hom, eqToIso.hom,
+    InducedCategory.comp_hom, InducedCategory.comp_hom,
+    InducedCategory.eqToHom_hom, InducedCategory.eqToHom_hom, R₂.repCompIso_hom_hom]
+
+include hF in
+private theorem map_repCompIso_globular {a b c : O₁}
     (p : D₁.HorizontalGlobular a b) (q : D₁.HorizontalGlobular b c) :
     (F.toStrictDoubleFunctor.horizontalGlobularFunctor a c).map
-        (D₁.hCompIso (R₁.repIso p.edge) (R₁.repIso q.edge)).hom ≫
-      (F.toStrictDoubleFunctor.horizontalGlobularFunctor a c).map
-        (R₁.mulIso (R₁.rep p.edge) (R₁.rep q.edge)).hom =
-      eqToHom (HorizontalGlobular.ext (F.hMap_comp p.edge q.edge)) ≫
-        (D₂.hCompIso (R₂.repIso (F.hMap p.edge)) (R₂.repIso (F.hMap q.edge))).hom ≫
-        (R₂.mulIso (R₂.rep (F.hMap p.edge)) (R₂.rep (F.hMap q.edge))).hom ≫
+        ((D₁.singletonFunctor a c).map (R₁.repCompIso p q).hom) =
+      eqToHom (HorizontalGlobular.ext
+          ((F.hMap_toPath (R₁.rep (@Quiver.Path.comp O₁ H₁ _ _ _ p.edge q.edge))).trans
+            (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _)
+              ((hF.map_rep (@Quiver.Path.comp O₁ H₁ _ _ _ p.edge q.edge)).trans
+                (congrArg R₂.rep (F.hMap_comp p.edge q.edge)))))) ≫
+        ((R₂.repIso (@Quiver.Path.comp O₂ H₂ _ _ _ (F.hMap p.edge) (F.hMap q.edge))).inv ≫
+          (D₂.hCompIso (R₂.repIso (F.hMap p.edge)) (R₂.repIso (F.hMap q.edge))).hom ≫
+          (R₂.mulIso (R₂.rep (F.hMap p.edge)) (R₂.rep (F.hMap q.edge))).hom) ≫
         eqToHom (HorizontalGlobular.ext
-          ((F.hMap_toPath _).trans (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _)
-            ((hF.map_mul (R₁.rep p.edge) (R₁.rep q.edge)).trans
-              (congrArg₂ R₂.mul (hF.map_rep p.edge) (hF.map_rep q.edge))))).symm) := by
-  have hcomp := D₁.hCompIso_def (R₁.repIso p.edge) (R₁.repIso q.edge)
-  have hcomp_eq := (NatIso.naturality_2
-    (F.toStrictDoubleFunctor.horizontalCompComparison a b c)
-    (Iso.prod (R₁.repIso p.edge) (R₁.repIso q.edge)).hom).symm
-  simp only [Functor.comp_map, Functor.prod_map, Iso.prod_hom,
-    StrictDoubleFunctor.horizontalCompComparison_hom_app,
-    StrictDoubleFunctor.horizontalCompComparison_inv_app] at hcomp_eq
-  erw [hcomp, Functor.mapIso_hom, hcomp_eq]
-  have hmul := congrArg Iso.hom (hF.map_mulIso (R₁.rep p.edge) (R₁.rep q.edge))
-  simp only [Iso.trans_hom, eqToIso.hom, Functor.mapIso_hom] at hmul
-  erw [hmul, Category.assoc, Category.assoc, map_hCompFunctor_repIso hF p q, Category.assoc]
-  congr 2
-  have hmeq := eqToHom_iso_hom_naturality
-    (fun fg : (@Quiver.Hom O₂ H₂ (F.obj a) (F.obj b)) × (@Quiver.Hom O₂ H₂ (F.obj b) (F.obj c)) ↦
-      R₂.mulIso fg.1 fg.2)
+          ((F.hMap_toPath (R₁.mul (R₁.rep p.edge) (R₁.rep q.edge))).trans
+            (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _)
+              ((hF.map_mul (R₁.rep p.edge) (R₁.rep q.edge)).trans
+                (congrArg₂ R₂.mul (hF.map_rep p.edge) (hF.map_rep q.edge)))))).symm := by
+  have h_inv := congrArg Iso.inv
+    (hF.map_repIso (@Quiver.Path.comp O₁ H₁ _ _ _ p.edge q.edge))
+  have h_hComp := congrArg Iso.hom (map_hCompIso_repIso hF p q)
+  have h_mul := congrArg Iso.hom (hF.map_mulIso (R₁.rep p.edge) (R₁.rep q.edge))
+  simp only [Functor.mapIso_inv, Iso.trans_inv, eqToIso.inv] at h_inv
+  simp only [Functor.mapIso_hom, Iso.trans_hom, eqToIso.hom] at h_mul
+  erw [Functor.mapIso_hom, Iso.trans_hom, Iso.trans_hom, eqToIso.hom, eqToIso.hom] at h_hComp
+  have hnat₁ := eqToHom_iso_inv_naturality
+    (fun x : @Quiver.Path O₂ H₂ (F.obj a) (F.obj c) ↦ R₂.repIso x)
+    (F.hMap_comp p.edge q.edge)
+  have hnat₂ := eqToHom_iso_hom_naturality
+    (fun fg : (@Quiver.Hom O₂ H₂ (F.obj a) (F.obj b)) ×
+        (@Quiver.Hom O₂ H₂ (F.obj b) (F.obj c)) ↦ R₂.mulIso fg.1 fg.2)
     (congrArg₂ Prod.mk (hF.map_rep p.edge).symm (hF.map_rep q.edge).symm)
-  dsimp only at hmeq
-  erw [eqToHom_trans_assoc, eqToHom_trans_assoc, ← Category.assoc, ← hmeq, Category.assoc,
-    eqToHom_trans]
-  -- `eqToHom` path proofs agree by proof irrelevance.
+  dsimp only at hnat₂
+  have h_lhs :
+      (F.toStrictDoubleFunctor.horizontalGlobularFunctor a c).map
+          ((D₁.singletonFunctor a c).map (R₁.repCompIso p q).hom) =
+        (F.toStrictDoubleFunctor.horizontalGlobularFunctor a c).map
+            (R₁.repIso (@Quiver.Path.comp O₁ H₁ _ _ _ p.edge q.edge)).inv ≫
+          (F.toStrictDoubleFunctor.horizontalGlobularFunctor a c).map
+            (D₁.hCompIso (R₁.repIso p.edge) (R₁.repIso q.edge)).hom ≫
+          (F.toStrictDoubleFunctor.horizontalGlobularFunctor a c).map
+            (R₁.mulIso (R₁.rep p.edge) (R₁.rep q.edge)).hom := by
+    rw [show (D₁.singletonFunctor a c).map (R₁.repCompIso p q).hom = _ from
+      R₁.repCompIso_hom_hom p q, Functor.map_comp, Functor.map_comp]
+  rw [h_lhs, h_inv, h_hComp, h_mul]
+  erw [Category.assoc, Category.assoc, Category.assoc, Category.assoc,
+    ← Category.assoc (R₂.repIso _).inv, hnat₁, Category.assoc, eqToHom_trans_assoc, Category.assoc]
+  congr 1
+  congr 1
+  erw [eqToHom_trans_assoc]
+  congr 1
+  erw [← Category.assoc, ← hnat₂, Category.assoc, eqToHom_trans]
+  -- Remaining `eqToHom` path proofs agree by proof irrelevance.
   rfl
 
 include hF in
@@ -145,34 +195,17 @@ theorem map_repCompIso {a b c : O₁}
           ((congrArg₂ R₂.mul (hF.map_rep p.edge).symm (hF.map_rep q.edge).symm).trans
             (hF.map_mul (R₁.rep p.edge) (R₁.rep q.edge)).symm) := by
   apply (D₂.singletonFunctor (F.obj a) (F.obj c)).mapIso_injective
-  apply Iso.ext
   have heq := (NatIso.naturality_2 (F.horizontalGeneratorComparison a c)
     (R₁.repCompIso p q).hom).symm
   simp only [Functor.comp_map,
     ImplicitDoubleFunctor.horizontalGeneratorComparison_hom_app,
     ImplicitDoubleFunctor.horizontalGeneratorComparison_inv_app] at heq
-  erw [Functor.mapIso_hom, Functor.mapIso_hom, Functor.mapIso_hom, heq]
-  simp only [Iso.trans_hom, eqToIso.hom]
-  have hR₁ : (D₁.singletonFunctor a c).map (R₁.repCompIso p q).hom =
-      (R₁.repIso (@Quiver.Path.comp O₁ H₁ _ _ _ p.edge q.edge)).inv ≫
-        (D₁.hCompIso (R₁.repIso p.edge) (R₁.repIso q.edge)).hom ≫
-        (R₁.mulIso (R₁.rep p.edge) (R₁.rep q.edge)).hom :=
-    R₁.repCompIso_hom_hom p q
-  have hR₂ : (D₂.singletonFunctor (F.obj a) (F.obj c)).map
-      (R₂.repCompIso ⟨F.hMap p.edge⟩ ⟨F.hMap q.edge⟩).hom =
-      (R₂.repIso (edgeComp (pathCategory O₂ H₂) (F.hMap p.edge) (F.hMap q.edge))).inv ≫
-        (D₂.hCompIso (R₂.repIso (F.hMap p.edge)) (R₂.repIso (F.hMap q.edge))).hom ≫
-        (R₂.mulIso (R₂.rep (F.hMap p.edge)) (R₂.rep (F.hMap q.edge))).hom :=
-    R₂.repCompIso_hom_hom ⟨F.hMap p.edge⟩ ⟨F.hMap q.edge⟩
-  erw [hR₁, Functor.map_comp, Functor.map_comp, Functor.map_comp, Functor.map_comp,
-    eqToHom_map, eqToHom_map, hR₂, hF.map_repIso_inv,
-    Category.assoc, Category.assoc, Category.assoc,
-    map_repIso_hComp_aux_assoc hF p q, Category.assoc,
-    eqToHom_iso_inv_naturality_assoc
-      (fun x : @Quiver.Path O₂ H₂ (F.obj a) (F.obj c) ↦ R₂.repIso x)
-      (F.hMap_comp p.edge q.edge),
-    eqToHom_trans_assoc, eqToHom_trans_assoc, Category.assoc, Category.assoc, Category.assoc,
-    Category.assoc, eqToHom_trans]
+  apply Iso.ext
+  erw [Functor.mapIso_hom, Functor.mapIso_hom, heq, map_repCompIso_rhs hF p q,
+    map_repCompIso_globular hF p q]
+  erw [Category.assoc, Category.assoc, eqToHom_trans, eqToHom_trans_assoc]
+  -- Remaining `eqToHom` path proofs agree by proof irrelevance.
+  rfl
 
 include hF in
 /-- Mapping the forward `repCompIso` cell agrees with `repCompIso` of the mapped paths

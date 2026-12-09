@@ -117,6 +117,20 @@ theorem hCompIso_id_right (ep : D.HorizontalIso p p') :
   simp only [hCompIso_hom_cell, Iso.refl_hom, HorizontalGlobular.id_cell, ← D.hId_id]
   exact D.hComp_hId ep.hom.cell
 
+/-- Horizontal pasting of globular isomorphisms is associative up to boundary transports. -/
+theorem hCompIso_assoc {g : O} {u u' : Edge H c g}
+    (ep : D.HorizontalIso p p') (eq : D.HorizontalIso q q') (eu : D.HorizontalIso u u') :
+    D.hCompIso (D.hCompIso ep eq) eu =
+      eqToIso (congrArg HorizontalGlobular.mk (Category.assoc (self := H) p q u)) ≪≫
+        D.hCompIso ep (D.hCompIso eq eu) ≪≫
+        eqToIso (congrArg HorizontalGlobular.mk (Category.assoc (self := H) p' q' u').symm) := by
+  apply Iso.ext
+  apply HorizontalGlobular.hom_ext
+  simp only [Iso.trans_hom, eqToIso.hom]
+  rw [HorizontalGlobular.eqToHom_comp_eqToHom_cell]
+  simp only [hCompIso_hom_cell]
+  exact D.hComp_assoc ep.hom.cell eq.hom.cell eu.hom.cell
+
 /-- Prepending on both top boundaries commutes with horizontal pasting. -/
 theorem hComp_prependTop_prependTop (σp : (⟨p'⟩ : D.HorizontalGlobular a b) ⟶ ⟨p⟩)
     (σq : (⟨q'⟩ : D.HorizontalGlobular b c) ⟶ ⟨q⟩)
