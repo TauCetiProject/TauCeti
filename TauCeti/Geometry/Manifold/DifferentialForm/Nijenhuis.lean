@@ -213,15 +213,16 @@ theorem mextDeriv_covectorComplexStructure_sub_add_eq_nijenhuis (a : SmoothForm 
   -- `(J₁ a)(J z) = a z`.
   let L : ℝ →L[ℝ] ℂ := Complex.ofRealCLM
   let α : SmoothForm I M ℂ 1 := SmoothForm.mapCoeff L a + SmoothForm.mapCoeff (Complex.I • L) b
-  have hα (φ : RoughForm I M ℝ 1) (ψ : RoughForm I M ℝ 1) (y : M) (z : Fin 1 → TangentSpace I y) :
+  have hα {k : ℕ} (φ ψ : RoughForm I M ℝ k) (y : M) (z : Fin k → TangentSpace I y) :
       (RoughForm.mapCoeff L φ + RoughForm.mapCoeff (Complex.I • L) ψ) y z =
         (φ y z : ℂ) + Complex.I * (ψ y z : ℂ) := by
     simp [L]
   have hJα (y : M) (z : TangentSpace I y) : α.val y ![J y z] = Complex.I • α.val y ![z] := by
+    have hJb : J.covectorComplexStructure b = -a := J.covectorComplexStructure.apply_apply a
     have hba : b.val y ![J y z] = a.val y ![z] := by
       have h := covectorComplexStructure_apply_vec J b y z
-      rwa [hb, J.covectorComplexStructure.apply_apply, Submodule.coe_neg, Pi.neg_apply,
-        _root_.neg_apply, neg_inj, ← hb, eq_comm] at h
+      rw [hJb] at h
+      exact (neg_inj.mp h).symm
     have hab : a.val y ![J y z] = -b.val y ![z] := by
       rw [hb, covectorComplexStructure_apply_vec, _root_.neg_neg]
     simp only [α, Submodule.coe_add, SmoothForm.coe_mapCoeff, hα, hab, hba, smul_eq_mul]
@@ -237,8 +238,12 @@ theorem mextDeriv_covectorComplexStructure_sub_add_eq_nijenhuis (a : SmoothForm 
   have h := congrArg Complex.im
     (SmoothForm.mextDeriv_sub_add_smul_eq_nijenhuis Complex.I_mul_I hJα x v w)
   rw [hdα] at h
+  -- Writing `X = A + i B` for each value, the imaginary part of `X₁ - X₂ + i (X₃ + X₄)` is
+  -- `B₁ - B₂ + A₃ + A₄`, and that of `a N + i b N` is `b N`.
   simp only [α, Submodule.coe_add, SmoothForm.coe_mapCoeff, hα] at h
-  simpa [L, Complex.mul_im] using h
+  simp only [Complex.sub_im, Complex.add_im, Complex.add_re, Complex.mul_im, Complex.mul_re,
+    smul_eq_mul, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im] at h
+  linear_combination h
 
 end SmoothAlmostComplexStructure
 

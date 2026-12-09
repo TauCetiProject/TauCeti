@@ -140,17 +140,13 @@ theorem lieMap_two_smul_add_lieMap_mextDeriv_covectorComplexStructure_eq_zero
   have hskew := AlmostComplexStructure.inner_apply_left hJ'
   have hK (u : TangentSpace I x) : K u = J x u :=
     SmoothAlmostComplexStructure.almostComplexStructureAt_apply J x u
-  have hKK (u : TangentSpace I x) : K (K u) = -u := K.apply_apply u
   have hnij := J.mextDeriv_covectorComplexStructure_sub_add_eq_nijenhuis a x
   rw [hN] at hnij
   refine ext_inner_ιMulti_two fun u w ↦ ?_
   -- Move `D_J` across the inner product twice and read the two-vectors as forms.
-  rw [inner_lieMap_left hskew, lieMap_two_apply_ιMulti, inner_add_left, inner_add_right,
-    inner_add_right, real_inner_smul_left, real_inner_smul_left, inner_lieMap_left hskew,
-    inner_lieMap_left hskew, lieMap_two_apply_ιMulti, lieMap_two_apply_ιMulti, hKK, hKK,
-    ιMulti_two_neg_left, ιMulti_two_neg_right]
-  simp only [inner_add_right, inner_neg_right, inner_alternatingFormEquiv_symm_ιMulti,
-    mextDerivₗ_apply, hK, inner_zero_left]
+  simp only [inner_lieMap_left hskew, lieMap_two_apply_ιMulti, inner_add_left, inner_add_right,
+    real_inner_smul_left, J.apply_apply x, ιMulti_two_neg_left, ιMulti_two_neg_right,
+    inner_neg_right, inner_alternatingFormEquiv_symm_ιMulti, mextDerivₗ_apply, hK, inner_zero_left]
   have h := hnij u w
   have h0 (φ : TangentSpace I x [⋀^Fin 1]→L[ℝ] ℝ) : φ ![0] = 0 :=
     φ.map_coord_zero (m := ![0]) (0 : Fin 1) rfl
