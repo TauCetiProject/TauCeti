@@ -69,12 +69,16 @@ theorem le_eigenvalue_of_relationCasimirOf_slot_bounds {n ι H : Type*}
       (∀ i, RCLike.re ⟪z, relationCasimirOf r (B i) z⟫_ℂ ≤ U * ‖z‖ ^ 2) →
       C + (Fintype.card ι : ℝ) * δ ≤ θ := by
   intro Bsum z C U δ θ hz hθ hC hrest hpair hslot
+  have hre (c : ℝ) : RCLike.re ⟪z, (c : ℂ) • z⟫_ℂ = c * ‖z‖ ^ 2 := by
+    have hsmul : (c : ℂ) • z = c • z := IsScalarTower.algebraMap_smul ℂ c z
+    rw [hsmul, RCLike.re_to_complex, re_inner_real_smul_right,
+      ← RCLike.re_to_complex, inner_self_eq_norm_sq]
   have hform := congrArg (fun f : Module.End ℂ H ↦ RCLike.re ⟪z, f z⟫_ℂ)
     (relationCasimirOf_sum_slots r A₀ B)
   dsimp only [Bsum] at hθ hrest
   simp only [LinearMap.add_apply, LinearMap.sub_apply, LinearMap.sum_apply, inner_add_right,
     inner_sub_right, inner_sum, map_add, map_sub, map_sum, hθ, hC,
-    re_inner_smul_real_self_right] at hform
+    hre] at hform
   have hsum : (∑ _i : ι, δ * ‖z‖ ^ 2) ≤ ∑ i,
       (RCLike.re ⟪z, relationCasimirOf r (A₀ + B i) z⟫_ℂ - C * ‖z‖ ^ 2 -
         RCLike.re ⟪z, relationCasimirOf r (B i) z⟫_ℂ) :=

@@ -32,6 +32,8 @@ kernel masses of the vertical sections.
   given `f` under `μ`, then forgetting `g` in `μ ⊗ₘ η.comap (f, g)` averages `η` over `κ`.
 * `ProbabilityTheory.Kernel.comap_compProd` — pulling back the input of `κ ⊗ₖ η` pulls back the
   input of both factors.
+* `ProbabilityTheory.Kernel.comap_compProd_comap_snd` — when `η` reads only the output of `κ`,
+  pulling back the input of `κ ⊗ₖ η.comap Prod.snd` pulls back the input of `κ` alone.
 * `MeasureTheory.Measure.compProd_comap_map` — pushing a kernel forward along `g` before pulling
   its input back along `f` pushes the composition-product forward along `Prod.map id g`.
 * `MeasureTheory.Measure.compProd_restrict_left` — restricting the base to `s` restricts the
@@ -40,6 +42,8 @@ kernel masses of the vertical sections.
   and projecting onto the first coordinate gives `μ.withDensity (fun x ↦ κ x (Prod.mk x ⁻¹' A))`.
 * `MeasureTheory.Measure.quasiMeasurePreserving_fst_compProd` — `Prod.fst` is quasi-measure
   preserving from `μ ⊗ₘ κ` to `μ` without finiteness or Markov hypotheses.
+* `MeasureTheory.Measure.fst_compProd_of_ae_apply_univ` — the first marginal of `μ ⊗ₘ κ` is `μ`
+  as soon as `κ s` has mass one for `μ`-almost every `s`.
 * `MeasureTheory.Measure.measureReal_compProd_singleton` and
   `MeasureTheory.Measure.measureReal_compProd_prod` — on finite spaces, `μ ⊗ₘ κ` gives the pair
   `(x, y)` the mass `μ {x} κ x {y}`, and a rectangle the sum of these masses over its pairs.
@@ -70,6 +74,17 @@ theorem comap_compProd (κ : Kernel α β) [IsSFiniteKernel κ] (η : Kernel (α
   ext x s hs
   rw [comap_apply, compProd_apply hs, compProd_apply hs]
   simp [comap_apply]
+
+/-- Pulling back the input of `κ ⊗ₖ η.comap Prod.snd`, whose second factor reads only the output of
+`κ`, pulls back the input of `κ` alone. -/
+theorem comap_compProd_comap_snd (κ : Kernel α β) [IsSFiniteKernel κ] (η : Kernel β γ)
+    [IsSFiniteKernel η] {f : δ → α} (hf : Measurable f) :
+    (κ ⊗ₖ η.comap Prod.snd measurable_snd).comap f hf =
+      κ.comap f hf ⊗ₖ η.comap Prod.snd measurable_snd := by
+  rw [comap_compProd]
+  -- `(η.comap Prod.snd).comap (Prod.map f id)` reads the second component, so it is
+  -- definitionally `η.comap Prod.snd`.
+  rfl
 
 /-- Pulling back the input of a kernel commutes with forgetting the first output coordinate. -/
 @[simp]
@@ -180,6 +195,16 @@ theorem map_fst_restrict_compProd_eq_withDensity (μ : Measure W) [SFinite μ]
     withDensity_apply _ hs, ← lintegral_indicator hs]
   refine lintegral_congr fun x ↦ ?_
   by_cases hx : x ∈ s <;> simp [Set.preimage_preimage, hx]
+
+/-- The first marginal of `μ ⊗ₘ κ` is `μ` when `κ s` has mass one for `μ`-almost every `s`. -/
+theorem fst_compProd_of_ae_apply_univ (μ : Measure W) [SFinite μ] (κ : Kernel W Z)
+    [IsSFiniteKernel κ] (hκ : ∀ᵐ s ∂μ, κ s Set.univ = 1) :
+    (μ ⊗ₘ κ).fst = μ := by
+  have h := map_fst_restrict_compProd_eq_withDensity μ κ MeasurableSet.univ
+  rw [restrict_univ] at h
+  simp_rw [Set.preimage_univ] at h
+  rw [fst, h]
+  exact (withDensity_congr_ae hκ).trans withDensity_one
 
 /-- The composition-product `μ ⊗ₘ κ` gives the pair `(x, y)` the mass `μ {x} κ x {y}`. -/
 theorem measureReal_compProd_singleton [MeasurableSingletonClass W] [MeasurableSingletonClass Z]

@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.OrderTwoForm
 public import TauCeti.Analysis.Analytic.TaylorSeries
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Basic
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedCoordinates
+public import TauCeti.RingTheory.PowerSeries.Cubic.Parametrization
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Basic
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.HalfPeriod
 
@@ -38,7 +39,8 @@ is the complex elliptic curve `ℂ / Λ` with origin `0` and with the marked poi
 
 ## Main results
 
-* `PeriodPair.IsNormalizedPointed.twelve_mul_g₂`: `12 g₂ = a₁⁴ - 48`.
+* `PeriodPair.IsNormalizedPointed.twelve_mul_g₂`: `12 g₂ = a₁⁴ - 48`, and
+  `PeriodPair.IsNormalizedPointed.two_hundred_sixteen_mul_g₃`: `216 g₃ = 72 a₁² - a₁⁶`.
 * `PeriodPair.IsNormalizedPointed.weierstrassCurve_Δ`: `g₂³ - 27 g₃² = a₁⁴ - 64`.
 * `PeriodPair.IsNormalizedPointed.variableChange_weierstrassCurve`: the change of variables
   `(u, r, s, t) = (1, e, a₁ / 2, 0)` carries the Weierstrass curve of `Λ` to `W_C`.
@@ -72,7 +74,9 @@ is the complex elliptic curve `ℂ / Λ` with origin `0` and with the marked poi
   `PeriodPair.IsNormalizedPointed.derivative_taylorSeries_translatedY`, and
   `PeriodPair.IsNormalizedPointed.equation_orderTwoForm_taylorSeries`: the Taylor series at `0`
   satisfy the formal differential equations `x' = 2 y + a₁ x` (for any `t ∉ Λ`) and
-  `y' = 1 + 3 x² - a₁ y`, and the curve equation `y² + a₁ x y = x³ + x`.
+  `y' = 1 + 3 x² - a₁ y`, and the curve equation `y² + a₁ x y = x³ + x`; so they form the
+  normalized formal parametrization of the curve at `(0, 0)`
+  (`PeriodPair.IsNormalizedPointed.isNormalizedCubicParametrization_taylorSeries`).
 * `PeriodPair.IsNormalizedPointed.nonsingular_orderTwoForm` and
   `PeriodPair.IsNormalizedPointed.weierstrassPointEquiv_mk_add`: for `z + t ∉ Λ`,
   `(x(z), y(z))` is nonsingular on `orderTwoForm a₁` and `φ_C(z + t) = (x(z), y(z))`.
@@ -117,13 +121,21 @@ namespace IsNormalizedPointed
 theorem twelve_mul_g₂ (h : L.IsNormalizedPointed t a₁) : 12 * L.g₂ = a₁ ^ 4 - 48 := by
   linear_combination 12 * h.g₂_eq - (a₁ ^ 2 + 12 * ℘[L] t) * h.a₁_sq
 
+/-- For a normalised pointed lattice, `216 g₃ = 72 a₁² - a₁⁶`: the cubic
+`4 ℘(t)³ - g₂ ℘(t) - g₃ = 0` at the point of order two `t`, with `g₂` and `℘(t)` written
+through `a₁`. -/
+theorem two_hundred_sixteen_mul_g₃ (h : L.IsNormalizedPointed t a₁) :
+    216 * L.g₃ = 72 * a₁ ^ 2 - a₁ ^ 6 := by
+  linear_combination -216 * L.weierstrassP_cubic_eq_zero h.notMem h.two_mul_mem -
+    216 * ℘[L] t * h.g₂_eq + (a₁ ^ 4 + 12 * ℘[L] t * a₁ ^ 2 + 144 * ℘[L] t ^ 2 - 72) * h.a₁_sq
+
 /-- **The discriminant of a normalised pointed lattice** is `g₂³ - 27 g₃² = a₁⁴ - 64`. -/
 theorem weierstrassCurve_Δ (h : L.IsNormalizedPointed t a₁) :
     L.weierstrassCurve.Δ = a₁ ^ 4 - 64 := by
-  have hg₃ : L.g₃ = 4 * ℘[L] t ^ 3 - L.g₂ * ℘[L] t := by
-    linear_combination -L.weierstrassP_cubic_eq_zero h.notMem h.two_mul_mem
-  rw [L.weierstrassCurve_Δ, hg₃, h.g₂_eq]
-  linear_combination -(a₁ ^ 2 + 12 * ℘[L] t) * h.a₁_sq
+  rw [L.weierstrassCurve_Δ]
+  linear_combination
+    ((12 * L.g₂) ^ 2 + 12 * L.g₂ * (a₁ ^ 4 - 48) + (a₁ ^ 4 - 48) ^ 2) / 1728 * h.twelve_mul_g₂ -
+      (216 * L.g₃ + 72 * a₁ ^ 2 - a₁ ^ 6) / 1728 * h.two_hundred_sixteen_mul_g₃
 
 /-! ### The change of variables -/
 
@@ -389,6 +401,17 @@ theorem equation_orderTwoForm_taylorSeries (h : L.IsNormalizedPointed t a₁) :
     taylorSeries_const] at hseries
   rw [taylorSeries_add (hx.pow 3) hx, taylorSeries_pow hx] at hseries
   exact (orderTwoForm_equation_iff _ _ _).2 hseries
+
+/-- The Taylor series at `0` of `x = L.translatedX t` and `y = L.translatedY t a₁` form the
+normalized formal parametrization of `y² + a₁ x y = x³ + x` at `(0, 0)`: both vanish at `0`, they
+satisfy the curve equation, and `y' = 1 + 3 x² - a₁ y`. -/
+theorem isNormalizedCubicParametrization_taylorSeries (h : L.IsNormalizedPointed t a₁) :
+    IsNormalizedCubicParametrization a₁ (taylorSeries (L.translatedX t) 0)
+      (taylorSeries (L.translatedY t a₁) 0) where
+  constantCoeff_x := by rw [constantCoeff_taylorSeries, L.translatedX_zero]
+  constantCoeff_y := by rw [constantCoeff_taylorSeries, L.translatedY_zero a₁ h.two_mul_mem]
+  equation := (orderTwoForm_equation_iff _ _ _).1 h.equation_orderTwoForm_taylorSeries
+  derivative_y := h.derivative_taylorSeries_translatedY
 
 /-- For `z + t ∉ Λ`, the uniformization `φ_C` sends the class of `z + t` to `(x(z), y(z))`. -/
 theorem weierstrassPointEquiv_mk_add (h : L.IsNormalizedPointed t a₁) {z : ℂ}
