@@ -62,6 +62,13 @@ namespace WallComplement
 
 variable {W : ι → Set V}
 
+/-- A vertex outside all closed walls is outside their singular support. -/
+theorem val_notMem_singularSupport (x : WallComplement W) (hclosed : ∀ i, IsClosed (W i)) :
+    x.val ∉ singularSupport W := by
+  intro hs
+  obtain ⟨i, hi⟩ := mem_iUnion.mp (singularSupport_subset_iUnion W hclosed hs)
+  exact x.notMem i hi
+
 /-- An admissible segment avoids singular support and is transverse to each
 wall it meets. Disjoint segments, including constant segments, need no rank condition. -/
 structure AdmissibleSegment (x y : WallComplement W) : Prop where
@@ -394,10 +401,8 @@ theorem toContinuousPath_notMem_singularSupport (p : AdmissiblePLPath x y)
 /-- For closed walls, the continuous realization avoids singular support. -/
 theorem toContinuousPath_notMem_singularSupport_of_isClosed (p : AdmissiblePLPath x y)
     (hclosed : ∀ i, IsClosed (W i)) (t : unitInterval) :
-    toContinuousPath p t ∉ singularSupport W := by
-  refine p.toContinuousPath_notMem_singularSupport (fun hs => ?_) t
-  obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (singularSupport_subset_iUnion W hclosed hs)
-  exact x.notMem i hi
+    toContinuousPath p t ∉ singularSupport W :=
+  p.toContinuousPath_notMem_singularSupport (x.val_notMem_singularSupport hclosed) t
 
 /-- Indexed crossing events retain the edge number, wall index and affine
 parameter. Distinct visits to the same geometric point remain distinct. -/
