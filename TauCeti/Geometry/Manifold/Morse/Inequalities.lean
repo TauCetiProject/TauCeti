@@ -56,9 +56,9 @@ Over `ℤ` the ranks ignore torsion, so these are the inequalities for the ranks
 homology. The finiteness needs no rank--nullity: for a finitely generated module `V` over a
 noetherian ring `k`, the relative homology `Hₙ(M_b, M_a; V)` is finitely generated
 (`TauCeti.IsMorse.finite_singularHomology_sublevelPair`), and so is the homology of the cobordism
-relative to either boundary. For compact `M`, finite generation of `Hₙ(M; V)` over a noetherian
-ring follows from the finite CW type of `M` (`TauCeti.IsMorse.finiteCWType` and
-`TauCeti.finite_singularHomology_of_finiteCWType`).
+relative to either boundary. For compact `M`, `Hₙ(M; V)` is finitely generated over a noetherian
+ring (`TauCeti.IsMorse.finite_singularHomology`); this also follows from the finite CW type of `M`
+(`TauCeti.IsMorse.finiteCWType` and `TauCeti.finite_singularHomology_of_finiteCWType`).
 
 The proof is Milnor's. Across a single critical level the sublevel pair has the relative homology
 of a finite CW pair with one `i`-cell for each critical point of index `i`
@@ -497,6 +497,39 @@ theorem finite_singularHomology_upperBandPair (hf : IsMorse I f) {a b : ℝ} (ha
   obtain ⟨h₁, h₂, h₃, h₄⟩ := hf.neg_band hcompact ha hb
   rw [← bandPair_neg]
   exact h₁.finite_singularHomology_bandPair V (neg_le_neg hab) h₂ h₃ h₄ n
+
+section Compact
+
+variable [CompactSpace M]
+
+/-- **Finiteness of homology.** The singular homology of a compact boundaryless manifold carrying
+a Morse function, with coefficients in a finitely generated module `V` over a noetherian ring, is
+finitely generated in every degree. -/
+theorem finite_singularHomology (hf : IsMorse I f) (n : ℕ) :
+    Module.Finite k (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) n).obj V).obj
+      (TopCat.of M)) := by
+  obtain ⟨a, b, hab, hcompact, ha, hb, hf'⟩ :=
+    exists_isRegularValue_forall_mem_Ioo (I := I) hf.contMDiff.continuous
+  have := hf.finite_singularHomology_sublevelPair V hab hcompact ha hb n
+  exact Module.Finite.equiv (singularHomologyIsoSublevelPair hab (fun x ↦ (hf' x).1)
+    (fun x ↦ (hf' x).2.le) V n).symm.toLinearEquiv
+
+/-- On a compact boundaryless manifold carrying a Morse function, the singular homology with
+coefficients in a finitely generated module `V` over a noetherian ring has rank in `ℕ∞` equal to
+its `finrank`. -/
+theorem toENat_rank_singularHomology (hf : IsMorse I f) (n : ℕ) :
+    (Module.rank k (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) n).obj V).obj
+      (TopCat.of M))).toENat =
+    finrank k (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) n).obj V).obj
+      (TopCat.of M)) := by
+  have := hf.finite_singularHomology V n
+  rcases subsingleton_or_nontrivial k with _ | _
+  · have : Subsingleton (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) n).obj
+        V).obj (TopCat.of M)) := Module.subsingleton k _
+    simp
+  · rw [← finrank_eq_rank, Cardinal.toENat_nat]
+
+end Compact
 
 end IsMorse
 
@@ -1015,26 +1048,6 @@ private theorem exists_morseInequalities_univ (hf : IsMorse I f) :
   refine ⟨a, b, hab, hf.morseInequalities V hab hcompact ha hb,
     fun n ↦ ⟨singularHomologyIsoSublevelPair hab (fun x ↦ (hf' x).1)
       (fun x ↦ (hf' x).2) V n⟩, ncard_eq_toNat_criticalCount hf', hf'⟩
-
-/-- **Finiteness of homology.** The singular homology of a compact boundaryless manifold carrying
-a Morse function, with coefficients in a finitely generated module `V`, is finitely generated in
-every degree. -/
-theorem finite_singularHomology (hf : IsMorse I f) (n : ℕ) :
-    Module.Finite k (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) n).obj V).obj
-      (TopCat.of M)) := by
-  obtain ⟨a, b, hab, h, he, -, -⟩ := hf.exists_morseInequalities_univ V
-  have := (h n).1
-  exact Module.Finite.equiv (he n).some.symm.toLinearEquiv
-
-/-- On a compact boundaryless manifold carrying a Morse function, the singular homology with
-coefficients in a finitely generated module `V` has rank in `ℕ∞` equal to its `finrank`. -/
-theorem toENat_rank_singularHomology (hf : IsMorse I f) (n : ℕ) :
-    (Module.rank k (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) n).obj V).obj
-      (TopCat.of M))).toENat =
-    finrank k (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) n).obj V).obj
-      (TopCat.of M)) := by
-  have := hf.finite_singularHomology V n
-  rw [← finrank_eq_rank, Cardinal.toENat_nat]
 
 /-- **The weak Morse inequalities.** For a Morse function `f` on a compact boundaryless manifold
 `M`, the singular homology `Hₙ(M; V)` has rank at most `rank V` times the number of critical
