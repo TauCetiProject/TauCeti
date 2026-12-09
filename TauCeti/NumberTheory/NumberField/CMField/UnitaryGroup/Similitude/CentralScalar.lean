@@ -30,9 +30,11 @@ split place `w`.
   which in `𝔸_{E,f}` is a positive rational number times a unit of `Ô_ℚ`
   (`NumberField.exists_pos_algebraMap_mul_finiteAdeleExtension_eq`).
 * `c_w` is central, and for integral `π` it is integral, and its component at `conj w` has
-  valuation at most that of `π`: it is the conjugate of the image of the local norm
-  `N_{E_w/K_{0,u}}(π)`, which `π` divides
-  (`IsDedekindDomain.HeightOneSpectrum.exists_adicCompletionExtension_norm_eq_mul`).
+  valuation at most that of `π`. Both follow by conjugation from the same facts about
+  `N_{E/K₀}(x_w)` itself, which hold for any extension of number fields: it is integral
+  (`TauCeti.GlobalNumberFields.normUnitsOfAdicCompletion_mem_integralAdeles`), and its component
+  at `w` is the image of the local norm `N_{E_w/K_{0,u}}(π)`, which `π` divides
+  (`TauCeti.GlobalNumberFields.valued_finiteAdeleExtension_normUnitsOfAdicCompletion_le`).
 
 ## Main definitions
 
@@ -116,16 +118,12 @@ theorem star_finiteAdeleExtension_normUnitsOfAdicCompletion_mem_integralAdeles
     (hπ : (π : w.adicCompletion E) ∈ w.adicCompletionIntegers E) :
     star (finiteAdeleExtension (𝓞 K₀) K₀ (𝓞 E) E (normUnitsOfAdicCompletion K₀ w π)) ∈
       integralAdeles (𝓞 E) E := by
+  have h := mem_integralAdeles.1 (normUnitsOfAdicCompletion_mem_integralAdeles (K := K₀) hπ)
   rw [star_mem_integralAdeles_iff, mem_integralAdeles]
   intro u
-  rw [finiteAdeleExtension_apply, coe_normUnitsOfAdicCompletion, finiteAdeleNorm_apply]
-  refine HeightOneSpectrum.adicCompletionExtension_mem_adicCompletionIntegers K₀ E
-    (u.under (𝓞 K₀)) u
-    ⟨_, finprod_norm_mem_adicCompletionIntegers K₀ E _ _ fun w' _ ↦ ?_⟩
-  rcases eq_or_ne w' w with rfl | hw'
-  · rwa [ofAdicCompletion_apply_self]
-  · rw [ofAdicCompletion_apply_of_ne E hw']
-    exact one_mem _
+  rw [finiteAdeleExtension_apply]
+  exact HeightOneSpectrum.adicCompletionExtension_mem_adicCompletionIntegers K₀ E
+    (u.under (𝓞 K₀)) u ⟨_, h _⟩
 
 /-- For integral `π`, the component at `conj w` of the conjugate of `N_{E/K₀}(x_w)`, read in
 `𝔸_{E,f}`, has valuation at most that of `π`. -/
@@ -134,11 +132,8 @@ theorem valued_star_finiteAdeleExtension_normUnitsOfAdicCompletion_conjPlace_le
     (hπ : (π : w.adicCompletion E) ∈ w.adicCompletionIntegers E) :
     Valued.v ((star (finiteAdeleExtension (𝓞 K₀) K₀ (𝓞 E) E (normUnitsOfAdicCompletion K₀ w π)))
       w.conjPlace) ≤ Valued.v (π : w.adicCompletion E) := by
-  obtain ⟨t, ht, h⟩ := HeightOneSpectrum.exists_adicCompletionExtension_norm_eq_mul
-    (K := K₀) (w.under (𝓞 K₀)) w hπ
-  rw [valued_star_apply, HeightOneSpectrum.conjPlace_conjPlace, finiteAdeleExtension_apply,
-    normUnitsOfAdicCompletion_apply_under, h, map_mul]
-  exact mul_le_of_le_one_right' ((HeightOneSpectrum.mem_adicCompletionIntegers ..).1 ht)
+  rw [valued_star_apply, HeightOneSpectrum.conjPlace_conjPlace]
+  exact valued_finiteAdeleExtension_normUnitsOfAdicCompletion_le hπ
 
 variable (E K₀ n) in
 /-- **The central scalar `c_w`** at a finite place `w` of `E`, for a unit `π` of `E_w` (a

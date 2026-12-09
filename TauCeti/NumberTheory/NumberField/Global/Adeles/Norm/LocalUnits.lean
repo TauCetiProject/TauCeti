@@ -28,6 +28,11 @@ The finite idele `x_w` of `L` with component `π` at `w` and `1` elsewhere
   below `w` is `N_{L_w/K_u}(π)`.
 * `TauCeti.GlobalNumberFields.normUnitsOfAdicCompletion_apply_of_ne`: the component at every other
   place is `1`.
+* `TauCeti.GlobalNumberFields.normUnitsOfAdicCompletion_mem_integralAdeles`: for integral `π`,
+  `N_{L/K}(x_w)` is integral.
+* `TauCeti.GlobalNumberFields.valued_finiteAdeleExtension_normUnitsOfAdicCompletion_le`: for
+  integral `π`, the component at `w` of `N_{L/K}(x_w)`, read in `𝔸_{L,f}`, has valuation at most
+  that of `π`, because `π` divides `N_{L_w/K_u}(π)`.
 
 ## Attribution
 
@@ -85,5 +90,29 @@ theorem normUnitsOfAdicCompletion_apply_of_ne {w : HeightOneSpectrum (𝓞 L)}
   have hw' : w'.val ≠ w := fun h ↦
     hu (HeightOneSpectrum.under_eq_iff_liesOver.2 (h ▸ w'.property)).symm
   rw [ofAdicCompletion_apply_of_ne L hw', map_one]
+
+/-- For integral `π`, the norm `N_{L/K}(x_w)` is integral. -/
+theorem normUnitsOfAdicCompletion_mem_integralAdeles {w : HeightOneSpectrum (𝓞 L)}
+    {π : (w.adicCompletion L)ˣ} (hπ : (π : w.adicCompletion L) ∈ w.adicCompletionIntegers L) :
+    (normUnitsOfAdicCompletion K w π : 𝔸ᶠ[K]) ∈ integralAdeles (𝓞 K) K := by
+  rw [mem_integralAdeles]
+  intro u
+  rw [coe_normUnitsOfAdicCompletion, finiteAdeleNorm_apply]
+  refine finprod_norm_mem_adicCompletionIntegers K L _ u fun w' _ ↦ ?_
+  rcases eq_or_ne w' w with rfl | hw'
+  · rwa [ofAdicCompletion_apply_self]
+  · rw [ofAdicCompletion_apply_of_ne L hw']
+    exact one_mem _
+
+/-- For integral `π`, the component at `w` of `N_{L/K}(x_w)`, read in `𝔸_{L,f}`, has valuation at
+most that of `π`. -/
+theorem valued_finiteAdeleExtension_normUnitsOfAdicCompletion_le {w : HeightOneSpectrum (𝓞 L)}
+    {π : (w.adicCompletion L)ˣ} (hπ : (π : w.adicCompletion L) ∈ w.adicCompletionIntegers L) :
+    Valued.v (finiteAdeleExtension (𝓞 K) K (𝓞 L) L (normUnitsOfAdicCompletion K w π) w) ≤
+      Valued.v (π : w.adicCompletion L) := by
+  obtain ⟨t, ht, h⟩ := HeightOneSpectrum.exists_adicCompletionExtension_norm_eq_mul
+    (K := K) (w.under (𝓞 K)) w hπ
+  rw [finiteAdeleExtension_apply, normUnitsOfAdicCompletion_apply_under, h, map_mul]
+  exact mul_le_of_le_one_right' ((HeightOneSpectrum.mem_adicCompletionIntegers ..).1 ht)
 
 end TauCeti.GlobalNumberFields
