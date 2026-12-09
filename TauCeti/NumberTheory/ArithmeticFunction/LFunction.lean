@@ -104,6 +104,10 @@ topology on the coefficient semiring. -/
 theorem eulerProduct_eq_of_eventually_prod_eq {R : Type*} [CommSemiring R]
     {f : ι → ArithmeticFunction R} {F : ArithmeticFunction R}
     (hf : ∀ n, ∀ᶠ s in atTop, (∏ i ∈ s, f i) n = F n) : eulerProduct f = F := by
+  -- Reproduce Mathlib.NumberTheory.ArithmeticFunction.LFunction's private uniformSpace:
+  -- discrete coefficients and the induced uniformity on arithmetic functions. The HasProd
+  -- step below relies on this instance being definitionally equal to the one used to define
+  -- eulerProduct as a tprod; coefficientwise stabilization then gives its unique limit.
   let : UniformSpace R := ⊥
   let : UniformSpace (ArithmeticFunction R) :=
     .comap ((↑) : ArithmeticFunction R → (ℕ → R)) inferInstance
