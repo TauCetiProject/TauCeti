@@ -25,7 +25,9 @@ quotient `A^σ / Tr(A)` of the fixed subring by the transfer ideal `RingEquiv.tr
 element `b` to the coset of `b`
 (`RingEquiv.tateCohomologyEvenEquivQuotTransferIdeal_tateCohomologyπEven`). In degree zero,
 `A^σ / Tr(A)` is the quotient `Mᴳ / N_G M` of invariants by norms through which
-`TauCeti.TateCohomology.H0IsoNormQuotient` describes `H⁰(G, M)`, for this representation `M`.
+`TauCeti.TateCohomology.H0IsoNormQuotient` describes `H⁰(G, M)`, for this representation `M`, and
+the equivalence sends the class `TauCeti.TateCohomology.H0π` of an invariant `b` to the coset of
+`b` (`RingEquiv.tateCohomologyEvenEquivQuotTransferIdeal_H0π`).
 
 For `p` prime the quotient `A^σ / Tr(A)` is the target of the Tate diagonal
 `RingEquiv.tateDiagonal`, the ring homomorphism `a ↦ [Nm a]`; under the equivalence, the Tate
@@ -44,6 +46,8 @@ diagonal.
 * `RingEquiv.tateCohomologyEvenEquivQuotTransferIdeal_tateCohomologyπEven`,
   `RingEquiv.tateCohomologyEvenEquivQuotTransferIdeal_symm_mk`: the equivalence matches the Tate
   class of a fixed element with its coset.
+* `RingEquiv.tateCohomologyEvenEquivQuotTransferIdeal_H0π`: in degree zero, the equivalence sends
+  the low-degree class `TauCeti.TateCohomology.H0π` of an invariant to its coset.
 * `RingEquiv.tateCohomologyEvenEquivQuotTransferIdeal_symm_tateDiagonal`: the Tate diagonal of `a`
   corresponds to the Tate class of `Nm a`.
 
@@ -133,6 +137,26 @@ theorem tateCohomologyEvenEquivQuotTransferIdeal_symm_mk (hσ : σ ^ p = 1) (n :
         mem_zpowers_ofAdd_one n hn
         ⟨b, (mem_ker_cyclicRep_applyAsHom_sub_iff hσ b).2 b.property⟩ := by
   rw [LinearEquiv.symm_apply_eq, tateCohomologyEvenEquivQuotTransferIdeal_tateCohomologyπEven]
+
+/-- In degree zero, the equivalence `RingEquiv.tateCohomologyEvenEquivQuotTransferIdeal` sends the
+class `TauCeti.TateCohomology.H0π` of an invariant `b`, the representative through which
+`TauCeti.TateCohomology.H0IsoNormQuotient` describes `H⁰(C_p, A)`, to the coset of `b`. -/
+@[simp]
+theorem tateCohomologyEvenEquivQuotTransferIdeal_H0π (hσ : σ ^ p = 1) (h0 : Even (0 : ℤ))
+    (b : ((σ : A ≃+ A).cyclicRep (iterate_toAddEquiv_eq_id hσ)).ρ.invariants) :
+    (dsimp% only σ.tateCohomologyEvenEquivQuotTransferIdeal hσ 0 h0
+        (TauCeti.TateCohomology.H0π _ b)) =
+      Ideal.Quotient.mk _ ⟨b, (mem_ker_cyclicRep_applyAsHom_sub_iff hσ b).1 (by
+        simpa [sub_hom, applyAsHom] using
+          (invariants_eq_ker_apply_sub _ _ mem_zpowers_ofAdd_one).le b.property)⟩ := by
+  have hb : (b : A) ∈ LinearMap.ker (applyAsHom ((σ : A ≃+ A).cyclicRep
+      (iterate_toAddEquiv_eq_id hσ)) (.ofAdd 1) - 𝟙 _).hom.toLinearMap := by
+    simpa [sub_hom, applyAsHom] using
+      (invariants_eq_ker_apply_sub _ _ mem_zpowers_ofAdd_one).le b.property
+  have h := tateCohomologyπEven_zero ((σ : A ≃+ A).cyclicRep (iterate_toAddEquiv_eq_id hσ))
+    (.ofAdd 1) mem_zpowers_ofAdd_one h0 ⟨b, hb⟩
+  simp only [Subtype.coe_eta] at h
+  rw [← h, tateCohomologyEvenEquivQuotTransferIdeal_tateCohomologyπEven]
 
 /-- For `p` prime, the Tate diagonal `a ↦ [Nm a]` corresponds, under
 `RingEquiv.tateCohomologyEvenEquivQuotTransferIdeal`, to the Tate class of the norm `Nm a`. -/

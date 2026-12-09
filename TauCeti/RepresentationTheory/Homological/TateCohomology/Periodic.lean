@@ -72,7 +72,9 @@ through the periodic-resolution calculations `Rep.FiniteCyclicGroup.groupCohomol
   surjective (`tateCohomologyπEven_surjective`, `tateCohomologyπOdd_surjective`) with kernels
   `Im(N)` and `Im(ρ(g) - 𝟙)` (`tateCohomologyπEven_eq_zero_iff`, `tateCohomologyπOdd_eq_zero_iff`),
   and are the all-degree counterparts of Mathlib's `Rep.FiniteCyclicGroup.groupCohomologyπEven`
-  and `Rep.FiniteCyclicGroup.groupCohomologyπOdd`, which only reach positive degrees.
+  and `Rep.FiniteCyclicGroup.groupCohomologyπOdd`, which only reach positive degrees. In degree
+  zero, `tateCohomologyπEven` is the low-degree representative map `TauCeti.TateCohomology.H0π`
+  (`tateCohomologyπEven_zero`).
 * `Rep.FiniteCyclicGroup.tateCohomologyIsoGroupCohomologyOne` and
   `tateCohomologyIsoGroupCohomologyTwo`: every odd Tate degree is ordinary cohomology in degree `1`
   and every even Tate degree is ordinary cohomology in degree `2`, compatibly with the
@@ -702,6 +704,22 @@ theorem tateCohomologyπOdd_comp_tateCohomologyIsoOdd_hom (n : ℤ) (hn : Odd n)
     tateCohomologyπOdd A g hg n hn ≫ (tateCohomologyIsoOdd A g hg n hn).hom =
       (subCompNormHom A g).moduleCatCyclesIso.inv ≫ ShortComplex.homologyπ _ := by
   simp [tateCohomologyπOdd]
+
+/-- In degree zero, the even-degree representative map is the low-degree representative map
+`TauCeti.TateCohomology.H0π`, through the equality of the invariants with the kernel of
+`ρ(g) - 𝟙` (`Rep.FiniteCyclicGroup.invariants_eq_ker_apply_sub`). -/
+theorem tateCohomologyπEven_zero (h0 : Even (0 : ℤ))
+    (x : LinearMap.ker (applyAsHom A g - 𝟙 A).hom.toLinearMap) :
+    tateCohomologyπEven A g hg 0 h0 x = TauCeti.TateCohomology.H0π A
+      ⟨x, (invariants_eq_ker_apply_sub A g hg).ge (by simp [sub_hom, applyAsHom])⟩ := by
+  apply (ModuleCat.mono_iff_injective (tateCohomologyIsoEven A g hg 0 h0).hom).1 inferInstance
+  rw [← ModuleCat.comp_apply, tateCohomologyπEven_comp_tateCohomologyIsoEven_hom,
+    tateCohomologyIsoEven_zero, tateCohomologyIso₀]
+  simp only [Trans.trans, Iso.trans_hom, Iso.symm_hom, Category.assoc,
+    ShortComplex.moduleCatCyclesIso_inv_π]
+  rw [← ModuleCat.comp_apply (TauCeti.TateCohomology.H0π A),
+    TauCeti.TateCohomology.H0π_comp_H0IsoNormQuotient_hom_assoc]
+  rfl
 
 /-- Through the periodic models, Tate cohomology in an odd degree is ordinary cohomology in
 degree `1`. -/
