@@ -331,7 +331,8 @@ lemma exists_comp_ne_zero_of_isLocalRing (E : FiniteLocallyFreeSheaf (Spec R))
     {M : (Spec R).Modules} {f : M ⟶ E.obj} (hf : f ≠ 0) :
     ∃ φ : E.obj ⟶ 𝟙_ (Spec R).Modules, f ≫ φ ≠ 0 := by
   let i := (ObjectProperty.ι _).mapIso (isoFreeOfIsLocalRing E rfl)
-  obtain ⟨j, hj⟩ := exists_comp_freeBicone_π_ne_zero (f := f ≫ i.hom)
+  obtain ⟨j, hj⟩ := (freeBicone _ _).exists_comp_π_ne_zero
+    (isBilimitFreeBicone _ _).isLimit (f := f ≫ i.hom)
     fun h ↦ hf ((Preadditive.IsIso.comp_right_eq_zero _ _).1 h)
   exact ⟨i.hom ≫ (freeBicone _ _).π j, fun h ↦ hj ((Category.assoc _ _ _).trans h)⟩
 

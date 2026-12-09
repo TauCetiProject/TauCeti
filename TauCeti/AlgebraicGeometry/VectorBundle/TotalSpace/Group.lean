@@ -152,6 +152,7 @@ lemma totalSpaceHomEquiv_zero_eq_zero :
 
 /-- **A point of the total space is zero exactly when its section is.** For a scheme `q : T ⟶ X`
 over `X`, a point `t : T ⟶ 𝕍(E)` is the zero point if and only if its section of `q^* E` is zero. -/
+@[simp]
 lemma totalSpaceHomEquiv_eq_zero_iff {T : Over X}
     {t : T ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj E)} :
     totalSpaceHomEquiv E T t = 0 ↔ t = 0 :=

@@ -436,9 +436,11 @@ private theorem lift_comp_map_evalIso_inv_comp_totalSpacePairing {T : Over X}
     lift (x ≫ (MorphismProperty.Over.forget _ _ X).map
         ((totalSpaceScheme X).map (evalIso E).inv)) e' ≫ totalSpacePairing E =
       lift e' x ≫ totalSpacePairing (dual E) := by
-  rw [← lift_comp_map_evalIso_hom_comp_totalSpacePairing, Category.assoc, ← Functor.map_comp,
-    ← Functor.map_comp, Iso.inv_hom_id, CategoryTheory.Functor.map_id,
-    CategoryTheory.Functor.map_id, Category.comp_id]
+  let i := (MorphismProperty.Over.forget _ _ X).mapIso
+    ((totalSpaceScheme X).mapIso (evalIso E))
+  simpa only [i, Category.assoc, ← Functor.mapIso_hom, ← Functor.mapIso_inv,
+    Iso.inv_hom_id, Category.comp_id] using
+    (lift_comp_map_evalIso_hom_comp_totalSpacePairing E (x ≫ i.inv) e').symm
 
 variable {R : CommRingCat.{u}} [IsLocalRing R] {q : Spec R ⟶ X}
 
@@ -446,24 +448,28 @@ variable {R : CommRingCat.{u}} [IsLocalRing R] {q : Spec R ⟶ X}
 `R` and a morphism `q : Spec R ⟶ X`, a point `e` of `𝕍(E)` over `Spec R` pairs to zero with every
 point of `𝕍(E^∨)` over `Spec R` only if it is zero. In particular this holds on the fibre of
 `𝕍(E)` over each point of `X`, and on its geometric points. -/
+@[simp]
 theorem forall_lift_comp_totalSpacePairing_eq_zero_iff_left
     (e : Over.mk q ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj E)) :
     (∀ e', lift e e' ≫ totalSpacePairing E = 0) ↔ e = 0 := by
   refine ⟨fun h ↦ ?_, fun h e' ↦ h ▸ lift_zero_left_comp_totalSpacePairing E e'⟩
   by_contra he
-  obtain ⟨φ, hφ⟩ := exists_comp_ne_zero_of_isLocalRing
-    ⟨_, Scheme.Modules.isLocallyFree_pullback q E.obj,
-      Scheme.Modules.isFinitePresentation_pullback q E.obj⟩
+  have hdetect := @exists_comp_ne_zero_of_isLocalRing _ _
+    ((FiniteLocallyFreeSheaf.pullback q).obj E)
+  rw [pullback_obj_obj] at hdetect
+  obtain ⟨φ, hφ⟩ := hdetect
     (f := totalSpaceHomEquiv E _ e) (mt (totalSpaceHomEquiv_eq_zero_iff E).1 he)
   -- the section of `⟨e, e'⟩` for the point `e'` of the functional `φ` is `φ ∘ s`, up to `𝒪 ≅ q^* 𝒪`
-  have h₀ := congrArg (totalSpaceHomAddEquiv (𝟙_ _) _) (h ((totalSpaceDualHomEquiv E _).symm φ))
-  rw [map_zero, totalSpaceHomAddEquiv_apply, totalSpaceHomEquiv_lift_comp_totalSpacePairing,
-    Equiv.apply_symm_apply, ← Category.assoc, Preadditive.IsIso.comp_right_eq_zero] at h₀
-  exact hφ h₀
+  have h₀ := (totalSpaceHomEquiv_eq_zero_iff (𝟙_ _)).2
+    (h ((totalSpaceDualHomEquiv E _).symm φ))
+  rw [totalSpaceHomEquiv_lift_comp_totalSpacePairing, Equiv.apply_symm_apply,
+    ← Category.assoc] at h₀
+  exact hφ ((Preadditive.IsIso.comp_right_eq_zero _ _).1 h₀)
 
 /-- **Nondegeneracy of the pairing in the second variable**, over a local ring. For a local ring
 `R` and a morphism `q : Spec R ⟶ X`, a point `e'` of `𝕍(E^∨)` over `Spec R` pairs to zero with
 every point of `𝕍(E)` over `Spec R` only if it is zero. -/
+@[simp]
 theorem forall_lift_comp_totalSpacePairing_eq_zero_iff_right
     (e' : Over.mk q ⟶
       (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj (dual E))) :
@@ -485,18 +491,19 @@ a point of `X`, and on its geometric points, the linear form `⟨e, -⟩` is non
 theorem surjective_lift_comp_totalSpacePairing_left
     {e : Over.mk q ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj E)}
     (he : e ≠ 0) : Function.Surjective fun e' ↦ lift e e' ≫ totalSpacePairing E := by
-  have := isSplitMono_of_ne_zero_of_field
-    ⟨_, Scheme.Modules.isLocallyFree_pullback q E.obj,
-      Scheme.Modules.isFinitePresentation_pullback q E.obj⟩
+  have hsplit := @isSplitMono_of_ne_zero_of_field _ _
+    ((FiniteLocallyFreeSheaf.pullback q).obj E)
+  rw [pullback_obj_obj] at hsplit
+  have := hsplit
     (s := totalSpaceHomEquiv E _ e) (mt (totalSpaceHomEquiv_eq_zero_iff E).1 he)
   -- for a retraction `φ` of the section `s` of `e`, the functional `c ∘ φ` pairs with `e` to `c`
   intro c
-  refine ⟨(totalSpaceDualHomEquiv E _).symm (retraction (totalSpaceHomEquiv E _ e) ≫
-    totalSpaceHomEquiv (𝟙_ _) _ c ≫ (Scheme.Modules.pullbackObjUnitIso (Over.mk q).hom).hom), ?_⟩
+  let φ := retraction (totalSpaceHomEquiv E _ e) ≫
+    totalSpaceHomEquiv (𝟙_ _) _ c ≫ (Scheme.Modules.pullbackObjUnitIso (Over.mk q).hom).hom
+  refine ⟨(totalSpaceDualHomEquiv E _).symm φ, ?_⟩
   apply (totalSpaceHomEquiv (𝟙_ _) _).injective
-  dsimp only
   rw [totalSpaceHomEquiv_lift_comp_totalSpacePairing, Equiv.apply_symm_apply]
-  simp only [Category.assoc, IsSplitMono.id_assoc, Iso.hom_inv_id, Category.comp_id]
+  simp only [φ, Category.assoc, IsSplitMono.id_assoc, Iso.hom_inv_id, Category.comp_id]
 
 /-- **The pairing with a nonzero point of the dual is surjective**, over a field. For a field `K`,
 a morphism `q : Spec K ⟶ X` and a nonzero point `e'` of `𝕍(E^∨)` over `Spec K`, every point of

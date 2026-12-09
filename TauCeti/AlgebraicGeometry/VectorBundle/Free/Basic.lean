@@ -10,6 +10,8 @@ public import Mathlib.Data.Matrix.Mul
 public import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
+import TauCeti.CategoryTheory.IrreducibleMorphism
+import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
 /-!
 # Coordinates and matrices for finite free sheaves of modules
@@ -21,7 +23,7 @@ the same as an `I`-indexed vector of global functions on `X`
 function by which its `i`-th component, an endomorphism of `𝒪_X`, multiplies.
 
 A nonzero morphism into `𝒪_X^I` has a nonzero component
-(`FiniteLocallyFreeSheaf.exists_comp_freeBicone_π_ne_zero`). When `Γ(X, 𝒪_X)` is a field, a
+(`CategoryTheory.Limits.Bicone.exists_comp_π_ne_zero`). When `Γ(X, 𝒪_X)` is a field, a
 nonzero component of a global section is invertible, so a nonzero global section of `𝒪_X^I` is a
 split monomorphism (`FiniteLocallyFreeSheaf.isSplitMono_of_ne_zero_of_isField`).
 
@@ -165,13 +167,6 @@ lemma unitHomFreeEquiv_globalSectionsSmul_comp (r : Γ(X, ⊤))
     globalSectionsSmul_unitHomFreeEquiv_apply, globalSectionsSmul_unitHomFreeEquiv_apply]
   exact (Category.assoc _ _ _).trans (globalSectionsSmul_naturality _ r)
 
-/-- A nonzero morphism into the free sheaf `𝒪_X^I` has a nonzero coordinate: its composite with
-some coordinate projection `𝒪_X^I ⟶ 𝒪_X` is nonzero. -/
-lemma exists_comp_freeBicone_π_ne_zero {M : X.Modules} {f : M ⟶ (free X I).obj} (hf : f ≠ 0) :
-    ∃ i, f ≫ (freeBicone X I).π i ≠ 0 := by
-  by_contra! h
-  exact hf ((isBilimitFreeBicone X I).isLimit.hom_ext fun ⟨j⟩ ↦ (h j).trans zero_comp.symm)
-
 end Coordinates
 
 section Split
@@ -185,10 +180,10 @@ lemma isSplitMono_of_ne_zero_of_isField (hX : IsField Γ(X, ⊤))
     {s : 𝟙_ X.Modules ⟶ (free X I).obj} (hs : s ≠ 0) : IsSplitMono s := by
   have := Fintype.ofFinite I
   -- some coordinate `s ≫ π_i` of `s` is a nonzero endomorphism of `𝒪_X`, hence invertible
-  obtain ⟨i, hi⟩ := exists_comp_freeBicone_π_ne_zero hs
+  obtain ⟨i, hi⟩ := (freeBicone X I).exists_comp_π_ne_zero
+    (isBilimitFreeBicone X I).isLimit hs
   have := Hom.isIso_of_ne_zero_of_isField_of_isInvertible _ hX hi
-  exact IsSplitMono.mk' ⟨(freeBicone X I).π i ≫ inv (s ≫ (freeBicone X I).π i),
-    (Category.assoc _ _ _).symm.trans (IsIso.hom_inv_id _)⟩
+  exact isSplitMono_of_isSplitMono_comp s ((freeBicone X I).π i)
 
 end Split
 
