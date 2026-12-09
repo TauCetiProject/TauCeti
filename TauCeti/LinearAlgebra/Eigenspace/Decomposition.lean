@@ -22,7 +22,8 @@ eigenspaces of an endomorphism are independent (`Module.End.independent_maxGenEi
 whenever they span the space, for instance in finite dimension over an algebraically closed field
 (`Module.End.iSup_maxGenEigenspace_eq_top`), they form an internal direct sum and an endomorphism
 may be defined by prescribing a scalar on each of them. Spanning is all that is used, so the
-eigenspace projections of an endomorphism are available over any field containing its eigenvalues.
+eigenspace projections are available whenever it holds, e.g. in finite dimension when the
+characteristic (equivalently minimal) polynomial of the endomorphism splits over the base field.
 
 ## Main results
 
@@ -34,8 +35,9 @@ eigenspace projections of an endomorphism are available over any field containin
 * `Module.End.isInternal_maxGenEigenspace`: over an algebraically closed field, the generalized
   eigenspaces form an internal direct sum.
 * `Module.End.scalarOn`: when the generalized eigenspaces of `F` span, the endomorphism acting on
-  the generalized `μ`-eigenspace of `F` by a scalar `s μ`, with `Module.End.scalarOn_apply`,
-  `Module.End.scalarOn_one`, `Module.End.scalarOn_mul` and `Module.End.commute_scalarOn`.
+  the generalized `μ`-eigenspace of `F` by a scalar `s μ`, with
+  `Module.End.scalarOn_of_iSup_eq_top`, `Module.End.scalarOn_apply`, `Module.End.scalarOn_one`,
+  `Module.End.scalarOn_mul` and `Module.End.commute_scalarOn`.
 * `Module.End.IsSemisimple.scalarOn_mem_adjoin_singleton`: for a semisimple `F`, `scalarOn F s` is
   a polynomial in `F`.
 * `Module.End.IsSemisimple.sum_smul_scalarOn_single`: a semisimple `F` whose eigenspaces span is
@@ -91,12 +93,20 @@ noncomputable def scalarOn (F : End K V) (s : K → K) : End K V :=
       hF).diagonalAlgHom s
   else 0
 
+open scoped Classical in
+/-- If the generalized eigenspaces of `F` span, then `scalarOn F` is the diagonal action on the
+internal direct sum of the generalized eigenspaces. -/
+theorem scalarOn_of_iSup_eq_top {F : End K V} (hF : ⨆ μ, F.maxGenEigenspace μ = ⊤) (s : K → K) :
+    scalarOn F s = (DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
+      F.independent_maxGenEigenspace hF).diagonalAlgHom s := by
+  simp only [scalarOn, hF, ↓reduceDIte]
+
 /-- If the generalized eigenspaces of `F` span, then `scalarOn F s` acts on the generalized
 `μ`-eigenspace of `F` by `s μ`. -/
 theorem scalarOn_apply {F : End K V} (hF : ⨆ μ, F.maxGenEigenspace μ = ⊤) (s : K → K) {μ : K}
     {v : V} (hv : v ∈ F.maxGenEigenspace μ) : scalarOn F s v = s μ • v := by
   classical
-  simp only [scalarOn, hF, ↓reduceDIte]
+  rw [scalarOn_of_iSup_eq_top hF]
   exact DirectSum.IsInternal.diagonalAlgHom_apply_of_mem _ s hv
 
 /-- If the generalized eigenspaces of `F` do not span, then `scalarOn F s` is `0`. -/
@@ -106,25 +116,26 @@ theorem scalarOn_eq_zero {F : End K V} (hF : ⨆ μ, F.maxGenEigenspace μ ≠ �
 
 /-- If the generalized eigenspaces of `F` span, then acting by `1` on every one of them gives the
 identity. -/
-theorem scalarOn_one {F : End K V} (hF : ⨆ μ, F.maxGenEigenspace μ = ⊤) : scalarOn F 1 = 1 :=
-  LinearMap.ext_of_iSup_eq_top hF fun μ v hv ↦ by simp [scalarOn_apply hF 1 hv]
+theorem scalarOn_one {F : End K V} (hF : ⨆ μ, F.maxGenEigenspace μ = ⊤) : scalarOn F 1 = 1 := by
+  classical
+  rw [scalarOn_of_iSup_eq_top hF, map_one]
 
 /-- `scalarOn F` is multiplicative in the scalars. -/
 theorem scalarOn_mul (F : End K V) (s t : K → K) :
     scalarOn F (s * t) = scalarOn F s * scalarOn F t := by
+  classical
   by_cases hF : ⨆ μ, F.maxGenEigenspace μ = ⊤
-  · refine LinearMap.ext_of_iSup_eq_top hF fun μ v hv ↦ ?_
-    rw [mul_apply_eq_comp, scalarOn_apply hF _ hv, scalarOn_apply hF _ hv, map_smul,
-      scalarOn_apply hF _ hv, smul_smul, Pi.mul_apply, mul_comm]
+  · simp only [scalarOn_of_iSup_eq_top hF, map_mul]
   · simp [scalarOn_eq_zero hF]
 
 /-- `scalarOn F s` commutes with every endomorphism commuting with `F`. -/
 theorem commute_scalarOn {F T : End K V} (hT : Commute F T) (s : K → K) :
     Commute (scalarOn F s) T := by
+  classical
   by_cases hF : ⨆ μ, F.maxGenEigenspace μ = ⊤
-  · refine LinearMap.ext_of_iSup_eq_top hF fun μ v hv ↦ ?_
-    rw [mul_apply_eq_comp, mul_apply_eq_comp, scalarOn_apply hF _ hv, map_smul,
-      scalarOn_apply hF _ (mapsTo_maxGenEigenspace_of_comm hT μ hv)]
+  · rw [scalarOn_of_iSup_eq_top hF]
+    exact (DirectSum.IsInternal.forall_commute_diagonalAlgHom_iff _ T).mpr
+      (Submodule.mem_familyInvariant.mpr fun μ v hv ↦ mapsTo_maxGenEigenspace_of_comm hT μ hv) s
   · rw [scalarOn_eq_zero hF]
     exact Commute.zero_left T
 
