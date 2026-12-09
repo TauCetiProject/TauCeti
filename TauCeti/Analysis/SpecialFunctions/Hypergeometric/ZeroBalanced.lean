@@ -18,7 +18,6 @@ import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
 import TauCeti.Analysis.SpecialFunctions.Gamma.SectorialDigamma
 import TauCeti.Analysis.SpecialFunctions.Gamma.SpecialValues
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
-import TauCeti.Analysis.SpecialFunctions.Pochhammer
 
 /-!
 # The zero-balanced logarithmic hypergeometric series
@@ -322,21 +321,6 @@ private theorem digamma_natCast_add_one_sub_digamma_add (a : ℝ) (n : ℕ) :
     show (n : ℂ) + a = ((n + a : ℝ) : ℂ) by push_cast; rfl, digamma_ofReal, digamma_ofReal,
     ofReal_sub]
 
-/-- For `x ≥ 1` and `0 ≤ a ≤ 1`, the digamma factor satisfies `|ψ(x + 1) - ψ(x + a)| ≤ 1`; in fact
-`0 ≤ ψ(x + 1) - ψ(x + a) ≤ ψ(2) - ψ(1) = 1`. -/
-private theorem abs_digamma_add_one_sub_digamma_add_le {a x : ℝ} (ha₀ : 0 ≤ a) (ha₁ : a ≤ 1)
-    (hx : 1 ≤ x) : |Real.digamma (x + 1) - Real.digamma (x + a)| ≤ 1 := by
-  have hmono := Real.monotoneOn_digamma (mem_Ioi.2 (by linarith : 0 < x + a))
-    (mem_Ioi.2 (by linarith : 0 < x + 1)) (by linarith : x + a ≤ x + 1)
-  -- At `(x, a) = (1, 0)` the difference is `ψ(2) - ψ(1) = 1`.
-  have hle := Real.digamma_add_one_sub_digamma_add_le (x := 1) (a := 0) (x' := x) (a' := a)
-    (by norm_num) (by norm_num) hx ha₀
-  have h1 := Real.digamma_apply_add_one (x := 1) fun m hm ↦ by
-    linarith [m.cast_nonneg (α := ℝ)]
-  norm_num at hle h1
-  rw [abs_le]
-  constructor <;> linarith
-
 /-- For `x ≥ 1` and `a, b ≥ 0`, `|ψ(x + a) - ψ(x + b)| ≤ 2 |a - b|`, since `ψ′(1) = π² / 6 ≤ 2`. -/
 private theorem abs_digamma_add_sub_digamma_add_le {a b x : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
     (hx : 1 ≤ x) : |Real.digamma (x + a) - Real.digamma (x + b)| ≤ 2 * |a - b| := by
@@ -346,19 +330,27 @@ private theorem abs_digamma_add_sub_digamma_add_le {a b x : ℝ} (ha : 0 ≤ a) 
   have hpi : Real.pi ^ 2 / 6 ≤ 2 := by nlinarith [Real.pi_pos, Real.pi_lt_d2]
   exact h.trans (mul_le_mul_of_nonneg_right hpi (abs_nonneg _))
 
-/-- For `‖a‖, ‖b‖ ≤ 1`, the normalized Pochhammer coefficients satisfy
-`‖(a)ₙ₊₁ / (n + 1)! - (b)ₙ₊₁ / (n + 1)!‖ ≤ (n + 1) ‖a - b‖`. -/
-private theorem norm_eval_ascPochhammer_div_factorial_sub_le {a b : ℂ} (ha : ‖a‖ ≤ 1)
-    (hb : ‖b‖ ≤ 1) (n : ℕ) :
-    ‖(ascPochhammer ℂ (n + 1)).eval a / ((n + 1) ! : ℂ) -
-        (ascPochhammer ℂ (n + 1)).eval b / ((n + 1) ! : ℂ)‖ ≤ (n + 1) * ‖a - b‖ := by
-  have h := norm_ascPochhammer_eval_succ_sub_le n ha hb
-  -- `(2)ₙ = (n + 1)!`.
-  have h2 : (ascPochhammer ℝ n).eval (1 + 1) = (n + 1) ! := by
-    simpa [add_comm 1 n] using factorial_mul_ascPochhammer ℝ 1 n
-  rw [h2] at h
-  have hf : (0 : ℝ) < (n + 1) ! := by positivity
-  rw [← sub_div, norm_div, norm_natCast, div_le_iff₀ hf]
+/-- A real `a ∈ [0, 1]` has complex norm at most `1`. -/
+private theorem norm_ofReal_le_one {a : ℝ} (ha₀ : 0 ≤ a) (ha₁ : a ≤ 1) : ‖(a : ℂ)‖ ≤ 1 := by
+  rw [norm_real, Real.norm_of_nonneg ha₀]
+  exact ha₁
+
+/-- For real `a ∈ [0, 1]`, the normalized Pochhammer coefficient satisfies `‖(a)ₙ / n!‖ ≤ 1`. -/
+private theorem norm_eval_ascPochhammer_ofReal_div_factorial_le_one {a : ℝ} (ha₀ : 0 ≤ a)
+    (ha₁ : a ≤ 1) (n : ℕ) : ‖(ascPochhammer ℂ n).eval (a : ℂ) / (n ! : ℂ)‖ ≤ 1 :=
+  (norm_eval_ascPochhammer_div_factorial_le (norm_ofReal_le_one ha₀ ha₁) n).trans_eq
+    (Ring.multichoose_one _)
+
+/-- For real `a ∈ [0, 1]`, the logarithmic-digamma factor of the term of index `k + 1` of the
+zero-balanced series satisfies `‖-log x + 2 (ψ(k + 2) - ψ(k + 1 + a))‖ ≤ ‖log x‖ + 2`. -/
+private theorem norm_neg_log_add_two_mul_digamma_sub_le {a : ℝ} (ha₀ : 0 ≤ a) (ha₁ : a ≤ 1)
+    (x : ℂ) (k : ℕ) :
+    ‖-Complex.log x + 2 * ((Real.digamma ((k + 1 : ℕ) + 1) -
+      Real.digamma ((k + 1 : ℕ) + a) : ℝ) : ℂ)‖ ≤ ‖Complex.log x‖ + 2 := by
+  have hD := Real.abs_digamma_add_one_sub_digamma_add_le ha₀ ha₁
+    (by exact_mod_cast Nat.le_add_left 1 k : (1 : ℝ) ≤ ((k + 1 : ℕ) : ℝ))
+  refine (norm_add_le _ _).trans ?_
+  rw [norm_neg, norm_mul, norm_real, Real.norm_eq_abs, Complex.norm_two]
   linarith
 
 /-- For real `a`, the term of index `n` of the zero-balanced series is
@@ -374,16 +366,8 @@ private theorem zeroBalancedTerm_ofReal (a : ℝ) (x : ℂ) (n : ℕ) :
 private theorem norm_zeroBalancedTerm_succ_le {a : ℝ} (ha₀ : 0 ≤ a) (ha₁ : a ≤ 1) (x : ℂ)
     (k : ℕ) :
     ‖zeroBalancedTerm a x (k + 1)‖ ≤ ‖x‖ ^ (k + 1) * (‖Complex.log x‖ + 2) := by
-  have ha : ‖(a : ℂ)‖ ≤ 1 := by rw [norm_real, Real.norm_of_nonneg ha₀]; exact ha₁
-  have hP :=
-    (norm_eval_ascPochhammer_div_factorial_le ha (k + 1)).trans_eq (Ring.multichoose_one _)
-  have hD := abs_digamma_add_one_sub_digamma_add_le ha₀ ha₁
-    (by exact_mod_cast Nat.le_add_left 1 k : (1 : ℝ) ≤ ((k + 1 : ℕ) : ℝ))
-  have hL : ‖-Complex.log x + 2 * ((Real.digamma ((k + 1 : ℕ) + 1) -
-      Real.digamma ((k + 1 : ℕ) + a) : ℝ) : ℂ)‖ ≤ ‖Complex.log x‖ + 2 := by
-    refine (norm_add_le _ _).trans ?_
-    rw [norm_neg, norm_mul, norm_real, Real.norm_eq_abs, Complex.norm_two]
-    linarith
+  have hP := norm_eval_ascPochhammer_ofReal_div_factorial_le_one ha₀ ha₁ (k + 1)
+  have hL := norm_neg_log_add_two_mul_digamma_sub_le ha₀ ha₁ x k
   rw [zeroBalancedTerm_ofReal, norm_mul, norm_mul, norm_pow, norm_pow]
   calc _ ≤ 1 ^ 2 * ‖x‖ ^ (k + 1) * (‖Complex.log x‖ + 2) := by gcongr
     _ = _ := by ring
@@ -394,24 +378,19 @@ private theorem norm_zeroBalancedTerm_succ_sub_le {a b : ℝ} (ha₀ : 0 ≤ a) 
     (hb₀ : 0 ≤ b) (hb₁ : b ≤ 1) (x : ℂ) (k : ℕ) :
     ‖zeroBalancedTerm a x (k + 1) - zeroBalancedTerm b x (k + 1)‖ ≤
       2 * (‖Complex.log x‖ + 4) * |a - b| * ((k + 1) * ‖x‖ ^ (k + 1)) := by
-  have ha : ‖(a : ℂ)‖ ≤ 1 := by rw [norm_real, Real.norm_of_nonneg ha₀]; exact ha₁
-  have hb : ‖(b : ℂ)‖ ≤ 1 := by rw [norm_real, Real.norm_of_nonneg hb₀]; exact hb₁
   have hk : (1 : ℝ) ≤ ((k + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.le_add_left 1 k
   set P : ℂ → ℂ := fun c ↦ (ascPochhammer ℂ (k + 1)).eval c / ((k + 1) ! : ℂ)
   set D : ℝ → ℝ := fun c ↦ Real.digamma ((k + 1 : ℕ) + 1) - Real.digamma ((k + 1 : ℕ) + c)
     with hDdef
   set L := Complex.log x
-  have hPa : ‖P a‖ ≤ 1 :=
-    (norm_eval_ascPochhammer_div_factorial_le ha (k + 1)).trans_eq (Ring.multichoose_one _)
-  have hPb : ‖P b‖ ≤ 1 :=
-    (norm_eval_ascPochhammer_div_factorial_le hb (k + 1)).trans_eq (Ring.multichoose_one _)
+  have hPa : ‖P a‖ ≤ 1 := norm_eval_ascPochhammer_ofReal_div_factorial_le_one ha₀ ha₁ (k + 1)
+  have hPb : ‖P b‖ ≤ 1 := norm_eval_ascPochhammer_ofReal_div_factorial_le_one hb₀ hb₁ (k + 1)
   have hPab : ‖P a - P b‖ ≤ (k + 1) * |a - b| := by
-    have h := norm_eval_ascPochhammer_div_factorial_sub_le ha hb k
-    rwa [← ofReal_sub, norm_real, Real.norm_eq_abs] at h
-  have hDa : ‖-L + 2 * (D a : ℂ)‖ ≤ ‖L‖ + 2 := by
-    refine (norm_add_le _ _).trans ?_
-    rw [norm_neg, norm_mul, norm_real, Real.norm_eq_abs, Complex.norm_two]
-    linarith [abs_digamma_add_one_sub_digamma_add_le ha₀ ha₁ hk]
+    have h := norm_eval_ascPochhammer_div_factorial_sub_le (norm_ofReal_le_one ha₀ ha₁)
+      (norm_ofReal_le_one hb₀ hb₁) k
+    rwa [one_add_one_eq_two, Ring.multichoose_two, ← ofReal_sub, norm_real,
+      Real.norm_eq_abs] at h
+  have hDa : ‖-L + 2 * (D a : ℂ)‖ ≤ ‖L‖ + 2 := norm_neg_log_add_two_mul_digamma_sub_le ha₀ ha₁ x k
   have hDab : ‖2 * ((D a : ℂ) - D b)‖ ≤ 4 * |a - b| := by
     have h := abs_digamma_add_sub_digamma_add_le hb₀ ha₀ hk
     rw [abs_sub_comm b a] at h

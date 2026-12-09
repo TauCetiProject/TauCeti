@@ -50,6 +50,8 @@ in both `x` and `a` (`Real.digamma_add_one_sub_digamma_add_le`). At `x = k`, the
 `2 (ψ(k + 1) - ψ(k + a))` is the digamma part of the `k`-th coefficient in the logarithmic
 connection formula for `₂F₁(a, a; 2a; z)` near `z = 1` (DLMF 15.8.10). That lemma bounds
 `ψ(k + 1) - ψ(k + a)` from above uniformly in `k ≥ 1` and `a ≥ a₀`, for any fixed `a₀ ∈ (0, 1]`.
+For `x ≥ 1` and `a ∈ [0, 1]` the difference lies in `[0, ψ(2) - ψ(1)] = [0, 1]`
+(`Real.abs_digamma_add_one_sub_digamma_add_le`).
 Since `ψ′` is positive and decreasing, digamma is Lipschitz on `[c, ∞)` with constant `ψ′(c)`
 (`Real.abs_digamma_sub_digamma_le`), which controls the same coefficient as `a` varies.
 
@@ -555,6 +557,19 @@ theorem digamma_add_one_sub_digamma_add_le {x x' a a' : ℝ} (hxa : 0 < x + a) (
     (mem_Ioi.2 hxa) (mem_Ioi.2 (by linarith : 0 < x' + a)) (by linarith)
   simp only [add_add_sub_cancel] at h₂
   linarith
+
+/-- For `1 ≤ x` and `0 ≤ a ≤ 1`, the digamma difference satisfies `|ψ(x + 1) - ψ(x + a)| ≤ 1`; in
+fact `0 ≤ ψ(x + 1) - ψ(x + a) ≤ ψ(2) - ψ(1) = 1`. -/
+theorem abs_digamma_add_one_sub_digamma_add_le {a x : ℝ} (ha₀ : 0 ≤ a) (ha₁ : a ≤ 1)
+    (hx : 1 ≤ x) : |digamma (x + 1) - digamma (x + a)| ≤ 1 := by
+  have hmono : digamma (x + a) ≤ digamma (x + 1) :=
+    monotoneOn_digamma (mem_Ioi.2 (by linarith)) (mem_Ioi.2 (by linarith)) (by linarith)
+  -- At `(x, a) = (1, 0)` the difference is `ψ(2) - ψ(1) = 1`.
+  have hle : digamma (x + 1) - digamma (x + a) ≤ digamma (1 + 1) - digamma (1 + 0) :=
+    digamma_add_one_sub_digamma_add_le (by norm_num) (by norm_num) hx ha₀
+  have h2 : digamma (1 + 1) = digamma (1 + 0) + 1 := by
+    rw [add_zero, digamma_apply_add_one fun m hm ↦ by linarith [m.cast_nonneg (α := ℝ)], div_one]
+  exact abs_le.2 ⟨by linarith, by linarith⟩
 
 /-- Gauss' series for the derivative of real digamma: `ψ′(x) = ∑ₙ 1 / (x + n)²` at every regular
 real point `x`. -/

@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.SpecialFunctions.Pochhammer
 import TauCeti.RingTheory.Binomial
 
 /-!
@@ -45,6 +46,9 @@ of `1 / 2` is a square root of `1 + y` for `‖y‖ < 1`, in any Banach algebra 
   `‖Ring.multichoose w n‖ ≤ Ring.multichoose r n` for `‖w‖ ≤ r`.
 * `TauCeti.norm_eval_ascPochhammer_div_factorial_le` — norm bound
   `‖(ascPochhammer 𝕂 n).eval w / n !‖ ≤ Ring.multichoose r n` for `‖w‖ ≤ r`.
+* `TauCeti.norm_eval_ascPochhammer_div_factorial_sub_le` — Lipschitz bound
+  `‖(a)ₙ₊₁ / (n + 1)! - (b)ₙ₊₁ / (n + 1)!‖ ≤ Ring.multichoose (r + 1) n ‖a - b‖` for
+  `‖a‖, ‖b‖ ≤ r`.
 * `TauCeti.exists_abs_one_add_rpow_sub_sum_le` — the remainder of the real binomial series of
   `(1 + u) ^ r` after `K` terms is `O(|u| ^ K)` as `u → 0`.
 * `TauCeti.isBigO_one_add_cpow_sub_sum` — the remainder of the complex binomial series of
@@ -105,6 +109,21 @@ theorem norm_eval_ascPochhammer_div_factorial_le {𝕂 : Type*} [RCLike 𝕂]
     ‖(ascPochhammer 𝕂 n).eval w / (n.factorial : 𝕂)‖ ≤ Ring.multichoose r n := by
   rw [div_eq_inv_mul, ← TauCeti.Ring.multichoose_eq_inv_factorial_mul_eval_ascPochhammer]
   exact norm_multichoose_le_of_norm_le hr n
+
+/-- On the closed ball of radius `r`, `w ↦ (ascPochhammer 𝕂 (n + 1)).eval w / (n + 1)!` is
+Lipschitz with constant `Ring.multichoose (r + 1) n`: if `‖a‖ ≤ r` and `‖b‖ ≤ r`, then
+`‖(a)ₙ₊₁ / (n + 1)! - (b)ₙ₊₁ / (n + 1)!‖ ≤ Ring.multichoose (r + 1) n * ‖a - b‖`. -/
+theorem norm_eval_ascPochhammer_div_factorial_sub_le {𝕂 : Type*} [RCLike 𝕂]
+    {a b : 𝕂} {r : ℝ} (ha : ‖a‖ ≤ r) (hb : ‖b‖ ≤ r) (n : ℕ) :
+    ‖(ascPochhammer 𝕂 (n + 1)).eval a / ((n + 1).factorial : 𝕂) -
+        (ascPochhammer 𝕂 (n + 1)).eval b / ((n + 1).factorial : 𝕂)‖ ≤
+      Ring.multichoose (r + 1) n * ‖a - b‖ := by
+  have h := norm_ascPochhammer_eval_succ_sub_le n ha hb
+  rw [← sub_div, norm_div, RCLike.norm_natCast, div_le_iff₀ (by positivity),
+    TauCeti.Ring.multichoose_eq_inv_factorial_mul_eval_ascPochhammer, Nat.factorial_succ]
+  refine h.trans_eq ?_
+  push_cast
+  field_simp
 
 /-- The generalized multichoose power series sums to `(1 - x)⁻ʳ` when `|x| < 1`. -/
 theorem hasSum_multichoose_mul_geometric_of_abs_lt_one {r x : ℝ} (hx : |x| < 1) :
