@@ -38,8 +38,8 @@ namespace `TauCeti.WeakParameterSymbol`). If moreover `ψ` has compact support, 
 `Op(ψ τ(r)) : H^s → H^{s + min N K - d}` are bounded uniformly in `r ∈ R`, for every `s`
 (`exists_norm_quantizeSobolev_le_and_expansionRightNormalizedResolventParametrix_eq_add`, in the
 same namespace). Since `r = 1 / λ`, the localized parametrix of the expansion thus inverts
-`1 - r Op(c)` near the support of `ψ` up to an error of size `O(‖λ‖⁻¹)` from `H^s` to
-`H^{s + min N K - d}`, at every `λ` with `1 / λ ∈ R`.
+`Op(c) = 1 - r Op(p + a₀ + ⋯ + a_{K-2} + e)` near the support of `ψ` up to an error of size
+`O(‖λ‖⁻¹)` from `H^s` to `H^{s + min N K - d}`, at every `λ` with `1 / λ ∈ R`.
 
 Both are instances of the operator identities for a weakly parametric symbol whose first `K`
 composition terms with `1 - r X` add up to `1 + r σ(r)`
@@ -104,6 +104,25 @@ section Parametrix
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
   {p : Symbol n V V d}
 
+/-- The symbol identity of the truncated right parametrix of the expansion, for the symbols with
+coefficient `1 - r (p + a₀ + ⋯ + a_{K-2} + e)` written through `expansionSum`. -/
+private theorem exists_sum_coefficient_sharpTerm_expansionSum_eq_add
+    (hp : p.IsParameterElliptic R) (a : (l : ℕ) → Symbol n V V (d - ((l + 1 : ℕ) : ℝ)))
+    {N K : ℕ} (hN : N ≠ 0) (hK : K ≠ 0) (e : Symbol n V V (d - ((min N K : ℕ) : ℝ))) :
+    ∃ σ : WeakParameterSymbol n R V V d (d - ((min N K : ℕ) : ℝ)),
+      ∀ {μ : ℝ} {r : ℂ} (hr : r ∈ R) {c : Symbol n V V μ},
+        c.coefficient = (fun q ↦ 1 - r • (expansionSum p a K e).coefficient q) →
+        ∀ q : CoordinateSpace n × CoordinateSpace n,
+          ∑ k ∈ range K, (c.sharpTerm
+              ((expansionRightNormalizedResolventParametrix p hp a N).toSymbol hr)
+                k).coefficient q =
+            ContinuousLinearMap.id ℂ V + r • σ.coefficient q r := by
+  obtain ⟨σ, hσ⟩ :=
+    exists_sum_coefficient_sharpTerm_expansionRightNormalizedResolventParametrix_eq_add
+      (hp := hp) (a := a) hN hK e
+  refine ⟨σ, fun hr _ hc ↦ hσ hr ?_⟩
+  simpa only [coefficient_expansionSum] using hc
+
 /-- **The right parametrix of an expansion as an operator identity.** Let `p` be
 parameter-elliptic on `R`, let `aₗ` be symbols of orders `d - (l + 1)`, `N, K ≥ 1`, and `e` a
 symbol of order `d - min N K`. Let `ψ`, `ψ₁` be smooth real functions of the position, `ψ₁`
@@ -138,17 +157,11 @@ theorem exists_smul_quantizeSchwartzValue_expansionRightNormalizedResolventParam
             (ψ x : ℂ) • u x + (r : ℂ) • quantizeSchwartzValue ((Symbol.ofSpatial
               (fun x => ψ x • ContinuousLinearMap.id ℂ V) (hψ.smul contDiff_const)).comp
                 (τ r)).coefficient u x := by
-  obtain ⟨σ, hσ⟩ :=
-    exists_sum_coefficient_sharpTerm_expansionRightNormalizedResolventParametrix_eq_add
-      (hp := hp) (a := a) hN hK e
-  have hX (r : ℂ) : (fun q ↦ 1 - r • (expansionSum p a K e).coefficient q) =
-      fun q ↦ 1 - r • (p.coefficient q + ∑ l ∈ range (K - 1), (a l).coefficient q +
-        e.coefficient q) := by
-    simp only [coefficient_expansionSum]
-  obtain ⟨τ, hτ, hid⟩ := exists_smul_quantizeSchwartzValue_eq_add_of_sum_sharpTerm_eq
-    (p := expansionSum p a K e) hψ₁ _ hK sub_le_sub_min σ
-    (fun hr _ hc q ↦ hσ hr (hc.trans (hX _)) q) hψ hψ₁c hψψ₁
-  exact ⟨τ, hτ, fun r _ _ hc ↦ hid r (hc.trans (hX r).symm)⟩
+  obtain ⟨σ, hσ⟩ := exists_sum_coefficient_sharpTerm_expansionSum_eq_add hp a hN hK e
+  obtain ⟨τ, hτ, hid⟩ := exists_smul_quantizeSchwartzValue_eq_add_of_sum_sharpTerm_eq hψ₁ _ hK
+    sub_le_sub_min σ hσ hψ hψ₁c hψψ₁
+  simp only [coefficient_expansionSum] at hid
+  exact ⟨τ, hτ, hid⟩
 
 end Parametrix
 
@@ -189,17 +202,11 @@ theorem exists_norm_quantizeSobolev_le_and_expansionRightNormalizedResolventPara
             (ψ x : ℂ) • u x + (r : ℂ) • quantizeSchwartzValue ((Symbol.ofSpatial
               (fun x => ψ x • ContinuousLinearMap.id ℂ V) (hψ.smul contDiff_const)).comp
                 (τ r)).coefficient u x := by
-  obtain ⟨σ, hσ⟩ :=
-    exists_sum_coefficient_sharpTerm_expansionRightNormalizedResolventParametrix_eq_add
-      (hp := hp) (a := a) hN hK e
-  have hX (r : ℂ) : (fun q ↦ 1 - r • (expansionSum p a K e).coefficient q) =
-      fun q ↦ 1 - r • (p.coefficient q + ∑ l ∈ range (K - 1), (a l).coefficient q +
-        e.coefficient q) := by
-    simp only [coefficient_expansionSum]
-  obtain ⟨τ, hτ, hid⟩ := exists_norm_quantizeSobolev_le_and_eq_add_of_sum_sharpTerm_eq
-    (p := expansionSum p a K e) _ hK sub_le_sub_min σ
-    (fun hr _ hc q ↦ hσ hr (hc.trans (hX _)) q) hψ hψc hψ₁ hψ₁c hψψ₁
-  exact ⟨τ, hτ, fun r _ _ hc ↦ hid r (hc.trans (hX r).symm)⟩
+  obtain ⟨σ, hσ⟩ := exists_sum_coefficient_sharpTerm_expansionSum_eq_add hp a hN hK e
+  obtain ⟨τ, hτ, hid⟩ := exists_norm_quantizeSobolev_le_and_eq_add_of_sum_sharpTerm_eq _ hK
+    sub_le_sub_min σ hσ hψ hψc hψ₁ hψ₁c hψψ₁
+  simp only [coefficient_expansionSum] at hid
+  exact ⟨τ, hτ, hid⟩
 
 end Sobolev
 
