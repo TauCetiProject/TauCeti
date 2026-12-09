@@ -238,7 +238,7 @@ theorem _root_.IntermediateField.isAbelianGalois_fixedField_ker [Algebra.IsSepar
   rw [← le_maximalAbelianExtension_iff, maximalAbelianExtension_eq_fixedField_inf_separableClosure,
     (separableClosure.eq_top_iff K Ω).mpr inferInstance, inf_top_eq]
   exact fixedField_antitone
-    ((commutator _).topologicalClosure_minimal (Group.Abelianization.commutator_le_ker ψ) hψ)
+    (TopologicalAbelianization.topologicalClosure_commutator_le_ker_of_isClosed ψ hψ)
 
 variable (K Ω) in
 /-- **The Galois group of the maximal abelian extension is the topological abelianization**: for
