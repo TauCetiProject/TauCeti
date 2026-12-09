@@ -838,25 +838,30 @@ private theorem balance_level_rpow {p ε w M : ℝ} (hp : 0 < p) (hpε : p < ε)
         ENNReal.ofReal M ^ (1 - p / ε) := by
   have hε : 0 < ε := hp.trans hpε
   have hεp : 0 < ε - p := sub_pos.2 hpε
-  -- The exponents of `w / M` after collapsing the iterated powers.
-  have hexp₁ : 1 / ε * p = p / ε := by ring
-  have hexp₂ : 1 / ε * (p - ε) = p / ε - 1 := by field_simp
+  have hwM : 0 < w / M := div_pos hw hM
+  -- The identity in `ℝ`: collapse the iterated powers, split the powers of `w / M`, and clear
+  -- denominators.
   have hreal : ((w / M) ^ (1 / ε)) ^ p * M + p / (ε - p) * ((w / M) ^ (1 / ε)) ^ (p - ε) * w =
       ε / (ε - p) * w ^ (p / ε) * M ^ (1 - p / ε) := by
-    rw [← Real.rpow_mul (by positivity), ← Real.rpow_mul (by positivity), hexp₁, hexp₂,
-      Real.rpow_sub (by positivity), Real.rpow_sub hM, Real.rpow_one, Real.rpow_one,
-      Real.div_rpow hw.le hM.le]
+    have hexp₁ : 1 / ε * p = p / ε := by ring
+    have hexp₂ : 1 / ε * (p - ε) = p / ε - 1 := by field_simp
+    simp only [← Real.rpow_mul hwM.le, hexp₁, hexp₂]
+    simp only [Real.rpow_sub hw, Real.rpow_sub hM, Real.rpow_one, Real.div_rpow hw.le hM.le]
     field_simp
     ring
-  -- Move `ENNReal.ofReal` out of the identity, one nonnegative factor at a time.
+  -- Both sides are `ENNReal.ofReal` of the two sides of `hreal`, all factors being nonnegative.
   have h₁ : 0 ≤ ((w / M) ^ (1 / ε)) ^ p := by positivity
   have h₂ : 0 ≤ p / (ε - p) * ((w / M) ^ (1 / ε)) ^ (p - ε) :=
     mul_nonneg (div_pos hp hεp).le (by positivity)
   have h₃ : 0 ≤ ε / (ε - p) := (div_pos hε hεp).le
-  rw [← ENNReal.ofReal_mul h₁, ← ENNReal.ofReal_mul h₂,
-    ← ENNReal.ofReal_add (mul_nonneg h₁ hM.le) (mul_nonneg h₂ hw.le), hreal,
-    ENNReal.ofReal_mul (mul_nonneg h₃ (by positivity)), ENNReal.ofReal_mul h₃,
-    ENNReal.ofReal_rpow_of_pos hw, ENNReal.ofReal_rpow_of_pos hM]
+  calc _ = ENNReal.ofReal
+        (((w / M) ^ (1 / ε)) ^ p * M + p / (ε - p) * ((w / M) ^ (1 / ε)) ^ (p - ε) * w) := by
+        rw [ENNReal.ofReal_add (mul_nonneg h₁ hM.le) (mul_nonneg h₂ hw.le),
+          ENNReal.ofReal_mul h₁, ENNReal.ofReal_mul h₂]
+    _ = ENNReal.ofReal (ε / (ε - p) * w ^ (p / ε) * M ^ (1 - p / ε)) := by rw [hreal]
+    _ = _ := by
+        rw [ENNReal.ofReal_mul (mul_nonneg h₃ (by positivity)), ENNReal.ofReal_mul h₃,
+          ENNReal.ofReal_rpow_of_pos hw, ENNReal.ofReal_rpow_of_pos hM]
 
 /-- **Kolmogorov's inequality.** Let `0 ≤ p < ε`, and suppose that the superlevel sets of `u`
 decay like `ν {u > t} ≤ t ^ (-ε) W` at every height `t > 0`. Then

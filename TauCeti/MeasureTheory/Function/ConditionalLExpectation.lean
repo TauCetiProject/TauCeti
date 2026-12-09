@@ -247,11 +247,14 @@ theorem condLExp_le_mul_condLExp_rpow_of_setLIntegral_le {r : ℝ} (hr : 0 ≤ r
     have hZ : ∫⁻ ω in A, Z ω ∂P ≤ c * P A := by
       rw [← setLIntegral_condLExp hm _ _ hA, ← setLIntegral_const]
       exact setLIntegral_mono' (hm A hA) fun ω hω => hAS hω
+    have hPA : P A ^ r * P A ^ (1 - r) = P A := by
+      rw [← ENNReal.rpow_add _ _ hA0 hAP.ne, add_sub_cancel, ENNReal.rpow_one]
     calc ∫⁻ ω in A, X ω ∂P ≤ C * (∫⁻ ω in A, Z ω ∂P) ^ r * P A ^ (1 - r) := h A hA hAP
       _ ≤ C * (c * P A) ^ r * P A ^ (1 - r) := by gcongr
-      _ = C * c ^ r * P A := by
-        rw [ENNReal.mul_rpow_of_nonneg _ _ hr, mul_assoc (C : ℝ≥0∞), mul_assoc (c ^ r),
-          ← ENNReal.rpow_add _ _ hA0 hAP.ne, add_sub_cancel, ENNReal.rpow_one, mul_assoc]
+      _ = C * c ^ r * (P A ^ r * P A ^ (1 - r)) := by
+        rw [ENNReal.mul_rpow_of_nonneg _ _ hr]
+        ring
+      _ = C * c ^ r * P A := by rw [hPA]
   have hrat : ∀ᵐ ω ∂P, ∀ q : ℚ,
       P⁻[Z | m] ω ≤ (Real.toNNReal q : ℝ≥0∞) → P⁻[X | m] ω ≤ C * (Real.toNNReal q : ℝ≥0∞) ^ r :=
     ae_all_iff.2 fun q => hlevel _
