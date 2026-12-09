@@ -16,8 +16,9 @@ Let `V` be a finite-dimensional vector space over a field `K` and let `S` be a s
 endomorphisms of `V`. Under the trace pairing `(f, g) ↦ trace (f * g)` on `Module.End K V`, the
 centralizer of `S` and the span of the commutators `d * g - g * d`, for `d ∈ S` and `g` any
 endomorphism, are orthogonal complements of each other. The identity
-`trace ((d * g - g * d) * h) = trace ((h * d - d * h) * g)` shows that the centralizer is the
-orthogonal complement of the commutators, and the trace pairing is nondegenerate
+`trace ((d * g - g * d) * h) = trace ((h * d - d * h) * g)`, a form of
+`LinearMap.trace_lie_mul_eq`, shows that the centralizer is the orthogonal complement of the
+commutators, and the trace pairing is nondegenerate
 (`LinearMap.nondegenerate_mul_compr₂_trace`), so the double orthogonal complement of a subspace is
 the subspace itself.
 
@@ -41,12 +42,6 @@ section CommRing
 
 variable {K V : Type*} [CommRing K] [AddCommGroup V] [Module K V]
 
-/-- The trace pairing moves a commutator from one factor to the other. -/
-theorem trace_mul_sub_mul_mul (d g h : Module.End K V) :
-    trace K V ((d * g - g * d) * h) = trace K V ((h * d - d * h) * g) := by
-  rw [sub_mul, sub_mul, map_sub, map_sub, trace_mul_cycle K d g h, mul_assoc g d h,
-    trace_mul_comm K g (d * h)]
-
 /-- An endomorphism of a finite free module is orthogonal, for the trace pairing, to every
 commutator `d * g - g * d` with `d` in a set `S` exactly when it commutes with `S`. -/
 theorem forall_mem_span_trace_mul_eq_zero_iff_mem_centralizer [Module.Free K V] [Module.Finite K V]
@@ -56,12 +51,14 @@ theorem forall_mem_span_trace_mul_eq_zero_iff_mem_centralizer [Module.Free K V] 
       trace K V (f * h) = 0) ↔ h ∈ Set.centralizer S := by
   refine ⟨fun hh d hd ↦ ?_, fun hh f hf ↦ ?_⟩
   · refine (sub_eq_zero.mp (forall_trace_mul_eq_zero_iff.mp fun g ↦ ?_)).symm
-    rw [← trace_mul_sub_mul_mul]
+    rw [← Ring.lie_def, trace_lie_mul_eq, trace_mul_comm, Ring.lie_def]
     exact hh _ (Submodule.subset_span (Set.mem_image2_of_mem hd (Set.mem_univ g)))
   · induction hf using Submodule.span_induction with
     | mem f hf =>
       obtain ⟨d, hd, g, -, rfl⟩ := hf
-      rw [trace_mul_sub_mul_mul, hh d hd, sub_self, zero_mul, map_zero]
+      dsimp only
+      rw [trace_mul_comm, ← Ring.lie_def, ← trace_lie_mul_eq, Ring.lie_def, hh d hd, sub_self,
+        zero_mul, map_zero]
     | zero => rw [zero_mul, map_zero]
     | add f g _ _ hf hg => rw [add_mul, map_add, hf, hg, add_zero]
     | smul a f _ hf => rw [smul_mul_assoc, map_smul, hf, smul_zero]

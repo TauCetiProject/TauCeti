@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
-import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Contraction
+import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.DoubleCommutant
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Trace
-import TauCeti.Algebra.Coalgebra.Subcomodule.Convolution
+import TauCeti.LinearAlgebra.LinearMap.PseudoInverse
 import TauCeti.LinearAlgebra.Trace.Centralizer
 
 /-!
@@ -176,29 +176,10 @@ theorem exists_comp_matrixCoefficientTensor_eq_iff (hM : IsCompletelyReducible k
     (∃ g' : C →ₗ[k] N, g' ∘ₗ matrixCoefficientTensor (C := C) = g) ↔
       ∀ (f : Hom k C M M) (φ : Module.Dual k M) (m : M),
         g (φ ⊗ₜ[k] f m) = g ((φ ∘ₗ f.toLinearMap) ⊗ₜ[k] m) := by
-  refine ⟨?_, fun hg ↦ ?_⟩
-  · rintro ⟨g', rfl⟩ f φ m
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, matrixCoefficientTensor_tmul,
-      matrixCoefficientTensor_tmul, matrixCoefficient_map]
-  · have hker : LinearMap.ker (matrixCoefficientTensor (R := k) (C := C) (M := M)) ≤
-        LinearMap.ker g := by
-      rw [ker_matrixCoefficientTensor hM, balancingSubmodule_le_iff]
-      intro f φ m
-      rw [LinearMap.mem_ker, map_sub, hg, sub_self]
-    obtain ⟨s, hs⟩ := (matrixCoefficientTensor (R := k) (C := C)
-      (M := M)).rangeRestrict.exists_rightInverse_of_surjective (LinearMap.range_rangeRestrict _)
-    obtain ⟨g', hg'⟩ := LinearMap.exists_extend (g ∘ₗ s)
-    refine ⟨g', LinearMap.ext fun z ↦ ?_⟩
-    have hz := LinearMap.congr_fun hg' ((matrixCoefficientTensor (C := C)).rangeRestrict z)
-    have hsz := congrArg Subtype.val
-      (LinearMap.congr_fun hs ((matrixCoefficientTensor (C := C)).rangeRestrict z))
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, Submodule.subtype_apply,
-      LinearMap.codRestrict_apply] at hz
-    rw [LinearMap.comp_apply, LinearMap.codRestrict_apply, LinearMap.id_apply,
-      LinearMap.codRestrict_apply] at hsz
-    rw [LinearMap.comp_apply, hz, ← sub_eq_zero, ← map_sub, ← LinearMap.mem_ker]
-    refine hker ?_
-    rw [LinearMap.mem_ker, map_sub, hsz, sub_self]
+  -- The source is named so that its additive group structure is found before unification.
+  rw [LinearMap.exists_comp_eq_iff_ker_le_of_isSemisimpleModule (M := Module.Dual k M ⊗[k] M),
+    ker_matrixCoefficientTensor hM, balancingSubmodule_le_iff]
+  simp only [LinearMap.mem_ker, map_sub, sub_eq_zero]
 
 end Field
 

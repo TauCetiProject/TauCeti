@@ -140,7 +140,7 @@ theorem directSumMatrixCoefficientTensor_eq_zero_iff {ι : Type*} [DecidableEq �
   rw [DirectSum.lmap_apply, DirectSum.zero_apply,
     ← ker_matrixCoefficientTensor isCompletelyReducible_of_isSimpleOrder, LinearMap.mem_ker,
     Subtype.ext_iff]
-  rfl
+  simp [matrixCoefficientTensorCodRestrict]
 
 /-- **The coefficient maps of non-isomorphic simple comodules are jointly injective.** Over an
 algebraically closed field, for a family of simple comodules with no nonzero morphism between

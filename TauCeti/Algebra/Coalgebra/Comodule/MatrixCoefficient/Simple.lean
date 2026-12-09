@@ -54,14 +54,14 @@ omit [Module.Finite k M] in
 variable (k C M) in
 /-- Over an algebraically closed field, a simple comodule has no balancing relations, since its
 endomorphisms are scalars. -/
+@[simp]
 theorem balancingSubmodule_eq_bot : balancingSubmodule k C M = ⊥ := by
   rw [eq_bot_iff, balancingSubmodule_le_iff]
   intro f φ m
   obtain ⟨c, rfl⟩ := f.exists_eq_smul_id
-  rw [Hom.smul_apply, Hom.smul_toLinearMap, Hom.id_toLinearMap, ← Hom.coe_toLinearMap,
-    Hom.id_toLinearMap, LinearMap.id_apply, LinearMap.comp_smul, LinearMap.comp_id,
-    TensorProduct.tmul_smul, TensorProduct.smul_tmul', sub_self]
-  exact zero_mem _
+  simp only [Hom.smul_apply, Hom.id_apply, Hom.smul_toLinearMap, Hom.id_toLinearMap,
+    LinearMap.comp_smul, LinearMap.comp_id, TensorProduct.tmul_smul, TensorProduct.smul_tmul',
+    sub_self, Submodule.zero_mem]
 
 omit [Module.Finite k M] in
 /-- The matrix coefficient tensor map of a simple comodule over an algebraically closed field is
