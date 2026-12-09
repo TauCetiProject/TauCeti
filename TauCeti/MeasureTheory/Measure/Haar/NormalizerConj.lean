@@ -71,7 +71,7 @@ Haar measures of `U` is the product of the factors of the conjugations by `a` an
 theorem mulEquivHaarChar_normalizerConj_mul (a b : normalizer (U : Set G)) :
     mulEquivHaarChar (U.normalizerConj (a * b)) =
       mulEquivHaarChar (U.normalizerConj a) * mulEquivHaarChar (U.normalizerConj b) := by
-  rw [normalizerConj_mul, mulEquivHaarChar_trans, mul_comm]
+  rw [map_mul, TauCeti.ContinuousAut.mul_def, mulEquivHaarChar_trans, mul_comm]
 
 /-- **Conjugation factors are bounded on compact sets.** Let `U` be a closed locally compact
 subgroup of a topological group `G` and `S ⊆ G` a compact set. The factors by which conjugations by
@@ -112,7 +112,7 @@ theorem measurePreserving_normalizerConj_of_forall_exists_conj_mem (μ : Measure
   -- `χ g` is the factor by which conjugation by `g` scales Haar measures of `U`.
   let χ : normalizer (U : Set G) →* ℝ≥0 :=
     { toFun g := mulEquivHaarChar (U.normalizerConj g)
-      map_one' := by rw [normalizerConj_one, mulEquivHaarChar_refl]
+      map_one' := by rw [map_one, TauCeti.ContinuousAut.one_def, mulEquivHaarChar_refl]
       map_mul' := mulEquivHaarChar_normalizerConj_mul }
   obtain ⟨M, hM⟩ := exists_forall_mulEquivHaarChar_normalizerConj_le (U := U) hS
   -- `χ x = χ (d⁻¹ x d) ≤ M` for `x ∈ T`, as `χ` takes values in a commutative monoid.

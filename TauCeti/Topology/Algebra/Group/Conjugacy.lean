@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Compactness.Compact
 public import TauCeti.GroupTheory.Subgroup.NormalizerOrbit
+public import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 
 /-!
 # Conjugacy in topological groups
@@ -19,8 +20,9 @@ The binary form allows both elements to vary, as needed when imposing conjugacy 
 on a family of group elements. It makes the conjugation orbit space Hausdorff, which is the target
 of the continuous map from the normalizer orbits on a subgroup.
 
-Conjugation by an element of the normalizer of a subgroup `H` is a continuous automorphism of `H`
-(`Subgroup.normalizerConj`), for any group whose multiplication is separately continuous.
+Conjugation by elements of the normalizer of a subgroup `H` gives a homomorphism from the
+normalizer to the continuous automorphisms of `H` (`Subgroup.normalizerConj`), for any group whose
+multiplication is separately continuous.
 In such a group a conjugate `g H g⁻¹` of a closed, respectively preconnected, subgroup is again
 closed, respectively preconnected (`Subgroup.isClosed_map_conj`,
 `Subgroup.isPreconnected_map_conj`).
@@ -70,14 +72,19 @@ theorem continuous_normalizerMonoidHom (H : Subgroup G) (g : normalizer (H : Set
   simpa only [Function.comp_def, normalizerMonoidHom_apply_apply_coe] using
     (IsTopologicalGroup.continuous_conj (g : G)).comp continuous_subtypeVal
 
-/-- Conjugation `h ↦ g * h * g⁻¹` by an element `g` of the normalizer of `H`, as a continuous
-automorphism of `H` with the subspace topology. Its underlying automorphism is
-`H.normalizerMonoidHom g` (`Subgroup.toMulEquiv_normalizerConj`). -/
-def normalizerConj (H : Subgroup G) (g : normalizer (H : Set G)) : H ≃ₜ* H where
-  toMulEquiv := H.normalizerMonoidHom g
-  continuous_toFun := H.continuous_normalizerMonoidHom g
-  continuous_invFun := by
-    simpa [MulAut.inv_def] using H.continuous_normalizerMonoidHom g⁻¹
+/-- Conjugation `h ↦ g * h * g⁻¹` by elements `g` of the normalizer of `H`, as a homomorphism to
+the continuous automorphisms of `H` with the subspace topology. It lifts `H.normalizerMonoidHom`
+along `TauCeti.ContinuousAut.toMulAut` (`Subgroup.toMulEquiv_normalizerConj`), the way
+`TauCeti.ContinuousAut.conjNormal` lifts `MulAut.conjNormal`. -/
+def normalizerConj (H : Subgroup G) : normalizer (H : Set G) →* TauCeti.ContinuousAut H where
+  toFun g :=
+    { H.normalizerMonoidHom g with
+      continuous_toFun := H.continuous_normalizerMonoidHom g
+      continuous_invFun := by
+        simpa [MulAut.inv_def] using H.continuous_normalizerMonoidHom g⁻¹ }
+  map_one' := ContinuousMulEquiv.ext fun h ↦ DFunLike.congr_fun (map_one H.normalizerMonoidHom) h
+  map_mul' a b :=
+    ContinuousMulEquiv.ext fun h ↦ DFunLike.congr_fun (map_mul H.normalizerMonoidHom a b) h
 
 theorem toMulEquiv_normalizerConj (H : Subgroup G) (g : normalizer (H : Set G)) :
     (H.normalizerConj g).toMulEquiv = H.normalizerMonoidHom g :=
@@ -92,17 +99,6 @@ theorem coe_normalizerConj_apply (H : Subgroup G) (g : normalizer (H : Set G)) (
 theorem coe_normalizerConj_symm_apply (H : Subgroup G) (g : normalizer (H : Set G)) (h : H) :
     ((H.normalizerConj g).symm h : G) = g⁻¹ * h * g :=
   H.normalizerMonoidHom_apply_symm_apply_coe g h
-
-@[simp]
-theorem normalizerConj_one (H : Subgroup G) : H.normalizerConj 1 = ContinuousMulEquiv.refl H :=
-  ContinuousMulEquiv.ext fun h ↦ by
-    simp [normalizerConj, map_one H.normalizerMonoidHom]
-
-/-- Conjugation by `a * b` is conjugation by `b` followed by conjugation by `a`. -/
-theorem normalizerConj_mul (H : Subgroup G) (a b : normalizer (H : Set G)) :
-    H.normalizerConj (a * b) = (H.normalizerConj b).trans (H.normalizerConj a) :=
-  ContinuousMulEquiv.ext fun h ↦ by
-    simp [normalizerConj, map_mul H.normalizerMonoidHom]
 
 /-- A conjugate `g H g⁻¹` of a closed subgroup is closed. -/
 theorem isClosed_map_conj {H : Subgroup G} (hH : IsClosed (H : Set G)) (g : G) :
