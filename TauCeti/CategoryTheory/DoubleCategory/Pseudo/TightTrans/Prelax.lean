@@ -142,22 +142,12 @@ private theorem comp_naturality_cell {F G H : PrelaxDoubleFunctor D E}
       vcomp (vcomp (τ.appLoose m) (σ.appLoose m) rfl rfl) (H.mapCell α) rfl rfl := by
   calc vcomp (F.mapCell α) (vcomp (τ.appLoose n) (σ.appLoose n) rfl rfl)
           (by simp [Category.assoc]) (by simp [Category.assoc])
-      = vcomp (vcomp (F.mapCell α) (τ.appLoose n) (τ.naturality f) (τ.naturality g))
-          (σ.appLoose n) (by rw [Category.assoc, σ.naturality, ← Category.assoc])
-          (by rw [Category.assoc, σ.naturality, ← Category.assoc]) :=
-        (PseudoDoubleCategory.vcomp_assoc (F.mapCell α) (τ.appLoose n) (σ.appLoose n)
-          (τ.naturality f) (τ.naturality g) rfl rfl _ _ _ _).symm
-    _ = vcomp (vcomp (τ.appLoose m) (G.mapCell α) rfl rfl) (σ.appLoose n)
-          (by rw [Category.assoc, σ.naturality, ← Category.assoc])
-          (by rw [Category.assoc, σ.naturality, ← Category.assoc]) := by
-        rw [τ.naturality_cell α]
-    _ = vcomp (τ.appLoose m)
+      = vcomp (τ.appLoose m)
           (vcomp (G.mapCell α) (σ.appLoose n) (σ.naturality f) (σ.naturality g))
-          (by rw [Category.assoc]) (by rw [Category.assoc]) :=
-        PseudoDoubleCategory.vcomp_assoc (τ.appLoose m) (G.mapCell α) (σ.appLoose n)
-          rfl rfl (σ.naturality f) (σ.naturality g) _ _ _ _
+          (Category.assoc _ _ _).symm (Category.assoc _ _ _).symm :=
+        PseudoDoubleCategory.vcomp_vcomp_eq_of_vcomp_eq (τ.naturality_cell α) (σ.appLoose n)
     _ = vcomp (τ.appLoose m) (vcomp (σ.appLoose m) (H.mapCell α) rfl rfl)
-          (by rw [Category.assoc]) (by rw [Category.assoc]) := by
+          (Category.assoc _ _ _).symm (Category.assoc _ _ _).symm := by
         rw [σ.naturality_cell α]
     _ = vcomp (vcomp (τ.appLoose m) (σ.appLoose m) rfl rfl) (H.mapCell α) rfl rfl :=
         (PseudoDoubleCategory.vcomp_assoc (τ.appLoose m) (σ.appLoose m) (H.mapCell α)
@@ -547,7 +537,7 @@ theorem toLooseArrowNatTrans_injective {F G : PrelaxDoubleFunctor D E} {τ σ : 
     exact congrArg f h
   refine ext happ fun {a b} m => ?_
   have hm := congrArg (fun η : F.mapLooseArrow ⟶ G.mapLooseArrow => η.app ⟨a, b, m⟩) h
-  dsimp only [toLooseArrowNatTrans] at hm
+  simp only [toLooseArrowNatTrans_app] at hm
   exact LooseArrow.cell_cast_eq_of_eq hm
 
 end LooseArrow
@@ -594,12 +584,14 @@ section Iso
 variable {D : Type u₁} [Category.{v₁} D] [PseudoDoubleCategory.{u₁, v₁, w₁, x₁} D]
   {E : Type u₂} [Category.{v₂} E] [PseudoDoubleCategory.{u₂, v₂, w₂, x₂} E]
 
-private theorem appLoose_cast_eq_of_eq {F G : PrelaxDoubleFunctor D E} {τ σ : F ⟶ G}
+/-- Equal prelax tight transformations have equal loose component cells after transporting their
+tight frames. -/
+theorem congr_appLoose {F G : PrelaxDoubleFunctor D E} {τ σ : F ⟶ G}
     (h : τ = σ) {a b : D} (m : Loose a b) :
     (τ.appLoose m).cast (congrArg (fun η : F ⟶ G => η.app a) h)
-      (congrArg (fun η : F ⟶ G => η.app b) h) = σ.appLoose m := by
-  subst h
-  exact Cell.cast_rfl _
+      (congrArg (fun η : F ⟶ G => η.app b) h) = σ.appLoose m :=
+  LooseArrow.cell_cast_eq_of_eq
+    (congrArg (fun η : F ⟶ G => η.toLooseArrowNatTrans.app ⟨a, b, m⟩) h)
 
 instance isIso_app {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) [IsIso τ] (a : D) :
     IsIso (τ.app a) :=
@@ -621,7 +613,7 @@ theorem vcomp_appLoose_inv_appLoose_cast {F G : PrelaxDoubleFunctor D E} (τ : F
       cellId (F.mapLoose m) := by
   simpa only [comp_appLoose, PseudoDoubleCategory.cast_vcomp,
     PseudoDoubleCategory.vcomp_cast_right, id_appLoose] using
-    appLoose_cast_eq_of_eq (IsIso.hom_inv_id τ) m
+    congr_appLoose (IsIso.hom_inv_id τ) m
 
 /-- Vertical composition of the frame-transported inverse component cell
 `((inv τ).appLoose m).cast (inv_app τ a) (inv_app τ b)` with `τ.appLoose m` equals
@@ -633,7 +625,7 @@ theorem vcomp_inv_appLoose_cast_appLoose {F G : PrelaxDoubleFunctor D E} (τ : F
       cellId (G.mapLoose m) := by
   simpa only [comp_appLoose, PseudoDoubleCategory.cast_vcomp,
     PseudoDoubleCategory.vcomp_cast_left, id_appLoose] using
-    appLoose_cast_eq_of_eq (IsIso.inv_hom_id τ) m
+    congr_appLoose (IsIso.inv_hom_id τ) m
 
 instance isIsoCell_appLoose {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) [IsIso τ]
     {a b : D} (m : Loose a b) : IsIsoCell (τ.appLoose m) :=
@@ -648,8 +640,8 @@ theorem inv_appLoose_cast {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) [IsIso 
 
 /-- Construct the componentwise inverse of a prelax tight transformation whose tight components
 are isomorphisms and whose loose components are invertible cells. -/
--- Exposed so `(invOfIsIso τ).app` reduces in dependent cell types.
-@[expose] noncomputable def invOfIsIso {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G)
+-- Exposed so `(invOfIsIsoAppOfIsIsoCell τ).app` reduces in dependent cell types.
+@[expose] noncomputable def invOfIsIsoAppOfIsIsoCell {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G)
     [∀ a : D, IsIso (τ.app a)] [∀ {a b : D} (m : Loose a b), IsIsoCell (τ.appLoose m)] :
     G ⟶ F where
   app a := inv (τ.app a)
@@ -661,51 +653,37 @@ are isomorphisms and whose loose components are invertible cells. -/
     calc vcomp (τ.appLoose m) (vcomp (G.mapCell α) (invCell (τ.appLoose n))
             (NatTrans.naturality_inv τ.toNatTrans f).symm
             (NatTrans.naturality_inv τ.toNatTrans g).symm) (by simp) (by simp)
-        = vcomp (vcomp (τ.appLoose m) (G.mapCell α) rfl rfl) (invCell (τ.appLoose n))
-            (by rw [← τ.naturality, Category.assoc, IsIso.hom_inv_id, Category.comp_id])
-            (by rw [← τ.naturality, Category.assoc, IsIso.hom_inv_id, Category.comp_id]) :=
-          (PseudoDoubleCategory.vcomp_assoc (τ.appLoose m) (G.mapCell α) (invCell (τ.appLoose n))
-            rfl rfl _ _ _ _ _ _).symm
-      _ = vcomp (vcomp (F.mapCell α) (τ.appLoose n) (τ.naturality f) (τ.naturality g))
+        = vcomp (F.mapCell α) (vcomp (τ.appLoose n) (invCell (τ.appLoose n))
+            (IsIso.hom_inv_id _) (IsIso.hom_inv_id _)) (by simp) (by simp) :=
+          PseudoDoubleCategory.vcomp_vcomp_eq_of_vcomp_eq (τ.naturality_cell α).symm
             (invCell (τ.appLoose n))
-            (by rw [← τ.naturality, Category.assoc, IsIso.hom_inv_id, Category.comp_id])
-            (by rw [← τ.naturality, Category.assoc, IsIso.hom_inv_id, Category.comp_id]) := by
-          rw [τ.naturality_cell α]
-      _ = vcomp (F.mapCell α) (vcomp (τ.appLoose n) (invCell (τ.appLoose n))
-            (IsIso.hom_inv_id _) (IsIso.hom_inv_id _))
-            (by rw [Category.comp_id]) (by rw [Category.comp_id]) :=
-          PseudoDoubleCategory.vcomp_assoc (F.mapCell α) (τ.appLoose n) (invCell (τ.appLoose n))
-            (τ.naturality f) (τ.naturality g) (IsIso.hom_inv_id _) (IsIso.hom_inv_id _) _ _ _ _
-      _ = vcomp (cellId (F.mapLoose m)) (F.mapCell α)
-            (by rw [Category.id_comp]) (by rw [Category.id_comp]) := by
-          rw [vcomp_invCell (τ.appLoose n), PseudoDoubleCategory.vcomp_id,
-            PseudoDoubleCategory.id_vcomp]
+      _ = F.mapCell α := by
+          rw [vcomp_invCell (τ.appLoose n), PseudoDoubleCategory.vcomp_id]
       _ = vcomp (vcomp (τ.appLoose m) (invCell (τ.appLoose m))
-            (IsIso.hom_inv_id _) (IsIso.hom_inv_id _)) (F.mapCell α)
-            (by rw [Category.id_comp]) (by rw [Category.id_comp]) := by
-          rw [vcomp_invCell (τ.appLoose m)]
+            (IsIso.hom_inv_id _) (IsIso.hom_inv_id _)) (F.mapCell α) (by simp) (by simp) := by
+          rw [vcomp_invCell (τ.appLoose m), PseudoDoubleCategory.id_vcomp]
       _ = vcomp (τ.appLoose m) (vcomp (invCell (τ.appLoose m)) (F.mapCell α) rfl rfl)
             (by simp) (by simp) :=
           PseudoDoubleCategory.vcomp_assoc (τ.appLoose m) (invCell (τ.appLoose m)) (F.mapCell α)
             (IsIso.hom_inv_id _) (IsIso.hom_inv_id _) rfl rfl _ _ _ _
 
 @[simp]
-theorem invOfIsIso_app {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G)
+theorem invOfIsIsoAppOfIsIsoCell_app {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G)
     [∀ a : D, IsIso (τ.app a)] [∀ {a b : D} (m : Loose a b), IsIsoCell (τ.appLoose m)] (a : D) :
-    (invOfIsIso τ).app a = inv (τ.app a) := (rfl)
+    (invOfIsIsoAppOfIsIsoCell τ).app a = inv (τ.app a) := (rfl)
 
 @[simp]
-theorem invOfIsIso_appLoose {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G)
+theorem invOfIsIsoAppOfIsIsoCell_appLoose {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G)
     [∀ a : D, IsIso (τ.app a)] [∀ {a b : D} (m : Loose a b), IsIsoCell (τ.appLoose m)]
     {a b : D} (m : Loose a b) :
-    (invOfIsIso τ).appLoose m = invCell (τ.appLoose m) := (rfl)
+    (invOfIsIsoAppOfIsIsoCell τ).appLoose m = invCell (τ.appLoose m) := (rfl)
 
 /-- A prelax tight transformation is an isomorphism if every tight component is an isomorphism and
 every loose component cell is invertible. -/
-theorem isIso_of_components {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G)
+theorem isIso_of_isIso_app_of_isIsoCell_appLoose {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G)
     [∀ a : D, IsIso (τ.app a)] [∀ {a b : D} (m : Loose a b), IsIsoCell (τ.appLoose m)] :
     IsIso τ := by
-  refine ⟨⟨invOfIsIso τ, ?_, ?_⟩⟩
+  refine ⟨⟨invOfIsIsoAppOfIsIsoCell τ, ?_, ?_⟩⟩
   · exact ext' (fun a => IsIso.hom_inv_id (τ.app a)) fun m =>
       (PseudoDoubleCategory.vcomp_heq_vcomp (τ.appLoose m) (invCell (τ.appLoose m))
         rfl rfl (IsIso.hom_inv_id _) (IsIso.hom_inv_id _)).trans
@@ -721,7 +699,7 @@ theorem isIso_iff {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) :
     IsIso τ ↔ ∃ (_ : ∀ a : D, IsIso (τ.app a)), ∀ {a b : D} (m : Loose a b),
       IsIsoCell (τ.appLoose m) :=
   ⟨fun _ => ⟨fun _ => inferInstance, fun _ => inferInstance⟩,
-    fun ⟨_, _⟩ => isIso_of_components τ⟩
+    fun ⟨_, _⟩ => isIso_of_isIso_app_of_isIsoCell_appLoose τ⟩
 
 /-- A prelax tight transformation is an isomorphism iff its induced natural transformation on
 categories of loose arrows is an isomorphism. -/
@@ -738,7 +716,7 @@ theorem isIso_iff_isIso_toLooseArrowNatTrans {F G : PrelaxDoubleFunctor D E} (τ
       intro a b m
       exact ((LooseArrow.isIso_iff (τ.toLooseArrowNatTrans.app ⟨a, b, m⟩)).mp
         inferInstance).2.2
-    exact isIso_of_components τ
+    exact isIso_of_isIso_app_of_isIsoCell_appLoose τ
 
 end Iso
 

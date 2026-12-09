@@ -765,6 +765,35 @@ theorem vcomp_eqToHom_eq_eqToHom_vcomp_iff_heq {D : Type u} [Category.{v} D]
   subst hm hn
   simp [eqToHom_refl]
 
+/-- Vertical pasting of a commuting square of cells with a cell below it: if
+`vcomp α β hf₁ hg₁ = vcomp γ δ hf₂ hg₂`, then pasting a cell `ε` below both sides preserves
+equality for any compatible composite tight frames. -/
+theorem vcomp_vcomp_eq_of_vcomp_eq {D : Type u} [Category.{v} D]
+    [PseudoDoubleCategory.{u, v, w, x} D]
+    {a b c₁ d₁ c₂ d₂ e e' k k' : D}
+    {m : Loose a b} {n₁ : Loose c₁ d₁} {n₂ : Loose c₂ d₂} {p : Loose e e'} {q : Loose k k'}
+    {f₁ : a ⟶ c₁} {g₁ : b ⟶ d₁} {f₂ : c₁ ⟶ e} {g₂ : d₁ ⟶ e'}
+    {f₁' : a ⟶ c₂} {g₁' : b ⟶ d₂} {f₂' : c₂ ⟶ e} {g₂' : d₂ ⟶ e'}
+    {f₁₂ : a ⟶ e} {g₁₂ : b ⟶ e'}
+    {f₃ : e ⟶ k} {g₃ : e' ⟶ k'}
+    {f₂₃ : c₁ ⟶ k} {g₂₃ : d₁ ⟶ k'} {f₂₃' : c₂ ⟶ k} {g₂₃' : d₂ ⟶ k'}
+    {f₀ : a ⟶ k} {g₀ : b ⟶ k'}
+    {α : Cell m n₁ f₁ g₁} {β : Cell n₁ p f₂ g₂}
+    {γ : Cell m n₂ f₁' g₁'} {δ : Cell n₂ p f₂' g₂'}
+    {hf₁ : f₁ ≫ f₂ = f₁₂} {hg₁ : g₁ ≫ g₂ = g₁₂}
+    {hf₂ : f₁' ≫ f₂' = f₁₂} {hg₂ : g₁' ≫ g₂' = g₁₂}
+    (h : vcomp α β hf₁ hg₁ = vcomp γ δ hf₂ hg₂)
+    (ε : Cell p q f₃ g₃)
+    {hf₂₃ : f₂ ≫ f₃ = f₂₃} {hg₂₃ : g₂ ≫ g₃ = g₂₃}
+    {hf : f₁ ≫ f₂₃ = f₀} {hg : g₁ ≫ g₂₃ = g₀}
+    {hf₂₃' : f₂' ≫ f₃ = f₂₃'} {hg₂₃' : g₂' ≫ g₃ = g₂₃'}
+    {hf' : f₁' ≫ f₂₃' = f₀} {hg' : g₁' ≫ g₂₃' = g₀} :
+    vcomp α (vcomp β ε hf₂₃ hg₂₃) hf hg = vcomp γ (vcomp δ ε hf₂₃' hg₂₃') hf' hg' := by
+  have hf₁₂₃ : f₁₂ ≫ f₃ = f₀ := by rw [← hf₁, Category.assoc, hf₂₃, hf]
+  have hg₁₂₃ : g₁₂ ≫ g₃ = g₀ := by rw [← hg₁, Category.assoc, hg₂₃, hg]
+  rw [← vcomp_assoc α β ε hf₁ hg₁ hf₂₃ hg₂₃ hf₁₂₃ hg₁₂₃ hf hg, h,
+    vcomp_assoc γ δ ε hf₂ hg₂ hf₂₃' hg₂₃' hf₁₂₃ hg₁₂₃ hf' hg']
+
 end PseudoDoubleCategory
 
 end TauCeti
