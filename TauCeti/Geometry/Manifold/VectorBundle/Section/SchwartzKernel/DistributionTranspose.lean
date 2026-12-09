@@ -60,8 +60,9 @@ Two comparisons connect the transposed kernel with the existing ones.
 * `TauCeti.BundleDistribution.transposeKernel`: the transposed kernel `Kᵗ`.
 * `TauCeti.BundleDistribution.transposeKernel_dualDensityProd`,
   `TauCeti.BundleDistribution.eq_transposeKernel_iff`: `Kᵗ (ψ ⊗ φ) = K (φ ⊗ ψ)` characterizes it.
-* `TauCeti.BundleDistribution.sectionKernelOperator_transposeKernel_apply`: its operator is the
-  transpose of the operator of `K`.
+* `TauCeti.BundleDistribution.sectionKernelOperator_transposeKernel_apply`,
+  `TauCeti.BundleDistribution.eq_transposeKernel_iff_sectionKernelOperator`: its operator is the
+  transpose of the operator of `K`, and this characterizes it.
 * `ContinuousLinearMap.IsDensityTranspose.sectionSchwartzKernelDistribution_eq_transposeKernel`:
   the kernel of a density transpose is the transposed kernel.
 
@@ -189,6 +190,19 @@ theorem sectionKernelOperator_transposeKernel_apply
     sectionKernelOperator (transposeKernel K) φ ψ =
       sectionKernelOperator K (DualDensityTest.doubleDualEquiv ψ) φ := by
   rw [sectionKernelOperator_transposeKernel, transposeOperator_apply, sectionKernelOperator_apply]
+
+/-- A distributional section over `N × M` is the transposed kernel of `K` exactly when its operator
+is the transpose of the operator of `K`: `⟨A_L φ, ψ⟩ = ⟨A_K s, φ⟩` for every dual-density test `ψ`
+of `Hom(W, |Λ|_N)`, with `s` the test of `W` read from `ψ`. -/
+theorem eq_transposeKernel_iff_sectionKernelOperator
+    {K : BundleDistribution (I.prod J) (M × N) PK (KernelCoeff J V W)} {L} :
+    L = transposeKernel K ↔
+      ∀ (φ : DualDensityTest I M F V) (ψ : DualDensityTest J N (G →L[ℝ] ℝ) Wᵈ),
+        sectionKernelOperator L φ ψ =
+          sectionKernelOperator K (DualDensityTest.doubleDualEquiv ψ) φ :=
+  ⟨fun h ↦ h ▸ sectionKernelOperator_transposeKernel_apply K,
+    fun h ↦ eq_transposeKernel_iff.2 fun ψ φ ↦ by
+      rw [← sectionKernelOperator_apply, h, sectionKernelOperator_apply]⟩
 
 /-- The transpose in terms of the tests of `W`: `⟨A_{Kᵗ} φ, s⟩ = ⟨A_K s, φ⟩`, where the test `s`
 of `W` is read as a dual-density test of `Hom(W, |Λ|_N)`. -/
