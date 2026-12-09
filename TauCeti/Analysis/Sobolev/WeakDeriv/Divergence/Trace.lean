@@ -415,8 +415,7 @@ theorem HasWeakFDerivOn.integral_inner_gradient_add_mul_laplacian_mul_eq {v : E 
   have hdiv : ∀ x, TestFunction.divergenceCLM Φ x = ⟪∇ φ x, ∇ χ x⟫_ℝ + φ x * Δ χ x := fun x ↦ by
     rw [TestFunction.divergenceCLM_apply, hΦ,
       trace_fderiv_smul (hφ.differentiable (by simp) x) (hgχ.differentiable (by simp) x),
-      laplacian_eq_trace_iteratedGradientChain_one, iteratedGradientChain_succ,
-      iteratedGradientChain_zero, inner_gradient_left, add_comm]
+      laplacian_eq_trace_fderiv_gradient, inner_gradient_left, add_comm]
   simpa only [hdiv, hΦ, smul_eq_mul, innerSL_apply_apply, real_inner_smul_right,
     real_inner_comm (g _)] using hv.integral_divergenceCLM_smul_eq_neg_integral Φ
 

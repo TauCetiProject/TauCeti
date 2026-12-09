@@ -36,9 +36,12 @@ degrees of `a` and `x` differ
 Eilenberg–Zilber both cross products are represented by tensor products, so this is the
 algebraic identity `ChainComplex.homologyCross_comp_kronecker_cup`.
 
-For any commutative ring `k` of coefficients, it follows that the cup product of the pullbacks
-along the two projections satisfies `⟨pr₁^* a ⌣ pr₂^* b, x × y⟩ = ⟨a, x⟩ ⟨b, y⟩`, where the
-homology cross product `x × y ∈ Hₙ(X × Y; k)` is read with coefficients `k` instead of `k ⊗ k`
+It follows that the cup product of the pullbacks along the two projections, taken along a
+diagonal `u : T ⟶ R ⊗ S` of the chain coefficients, evaluates to `μ (⟨a, x⟩ ⊗ ⟨b, y⟩)` on every
+class that `u` carries to `x × y`
+(`TopCat.singularKronecker_singularCup_fst_snd_of_map_eq_singularHomologyCross`). For any
+commutative ring `k` of coefficients this reads `⟨pr₁^* a ⌣ pr₂^* b, x × y⟩ = ⟨a, x⟩ ⟨b, y⟩`, where
+the homology cross product `x × y ∈ Hₙ(X × Y; k)` is read with coefficients `k` instead of `k ⊗ k`
 (`TopCat.singularKronecker_singularCup_fst_snd_singularHomologyCross`). This detects nonzero cup
 products on products of spaces over any commutative ring, without a Künneth isomorphism.
 
@@ -374,6 +377,34 @@ end KroneckerPairing
 
 section CupProduct
 
+/-- **The cup product of pullbacks along the projections, evaluated on a cross product.** Let
+`u : T ⟶ R ⊗ S` be a diagonal of the chain coefficients and `μ : M ⊗ N ⟶ P` a pairing of the
+cochain values, in modules over a commutative ring `K`, linear over any ring `k`. For
+`a ∈ Hᵖ(X; R, M)`, `b ∈ H^q(Y; S, N)`, `x ∈ Hₚ(X; R)` and `y ∈ H_q(Y; S)`, and a class
+`c ∈ Hₙ(X × Y; T)` which `u` carries to the homology cross product `x × y`, the cup product
+`pr₁^* a ⌣ pr₂^* b` along `u` and `μ` evaluates on `c` to `μ (⟨a, x⟩ ⊗ ⟨b, y⟩)`. For an
+isomorphism `u`, such as the identification `ULift ℤ ≅ ULift ℤ ⊗ ULift ℤ` of integral
+coefficients, `c` is the image of `x × y` under `u⁻¹`. -/
+theorem singularKronecker_singularCup_fst_snd_of_map_eq_singularHomologyCross {K : Type w}
+    [CommRing K] {k : Type*} [CommRing k] [Linear k (ModuleCat.{w} K)]
+    [MonoidalLinear k (ModuleCat.{w} K)] (X Y : TopCat.{w}) {R S T M N P : ModuleCat.{w} K}
+    (u : T ⟶ R ⊗ S) (μ : M ⊗ N ⟶ P) {p q n : ℕ} (h : p + q = n)
+    (a : X.singularCohomology R k M p) (b : Y.singularCohomology S k N q)
+    (x : ((singularHomologyFunctor (ModuleCat.{w} K) p).obj R).obj X)
+    (y : ((singularHomologyFunctor (ModuleCat.{w} K) q).obj S).obj Y)
+    (c : ((singularHomologyFunctor (ModuleCat.{w} K) n).obj T).obj (X ⊗ Y))
+    (hc : ((singularHomologyFunctor (ModuleCat.{w} K) n).map u).app (X ⊗ Y) c =
+      singularHomologyCross X Y R S p q n h (x ⊗ₜ y)) :
+    (X ⊗ Y).singularKronecker k n ((X ⊗ Y).singularCup k u μ p q n h
+        (TopCat.singularCohomologyMap (CartesianMonoidalCategory.fst X Y) p a)
+        (TopCat.singularCohomologyMap (CartesianMonoidalCategory.snd X Y) q b)) c =
+      μ (X.singularKronecker k p a x ⊗ₜ Y.singularKronecker k q b y) := by
+  -- The cup product along `u` is the cross product pulled back along the coefficient change `u`.
+  rw [← Category.comp_id u, singularCup_precomp, ← TauCeti.singularCross_eq_singularCup,
+    singularKronecker_singularCohomologyChainCoefficientMap, ConcreteCategory.comp_apply, hc]
+  exact ConcreteCategory.congr_hom
+    (singularHomologyCross_comp_singularKronecker_singularCross μ X Y p q n h a b) (x ⊗ₜ y)
+
 variable {k : Type w} [CommRing k] (X Y : TopCat.{w})
 
 /-- **The cup product of pullbacks along the projections evaluates multiplicatively on a homology
@@ -394,50 +425,10 @@ theorem singularKronecker_singularCup_fst_snd_singularHomologyCross {p q n : ℕ
         (X ⊗ Y) (singularHomologyCross X Y (𝟙_ (ModuleCat.{w} k)) (𝟙_ (ModuleCat.{w} k)) p q n h
           (x ⊗ₜ y))) =
       X.singularKronecker k p a x * Y.singularKronecker k q b y := by
-  -- Changing the chain coefficients along `λ⁻¹ : k ⟶ k ⊗ k` turns the cross product, whose
-  -- Alexander–Whitney diagonal has coefficients `k ⊗ k`, into the cup product with coefficients
-  -- `k`.
-  let e := ((SSet.chainComplexFunctor (ModuleCat.{w} k)).map (λ_ (𝟙_ (ModuleCat.{w} k))).inv).app
-    (toSSet.obj (X ⊗ Y))
-  have hcup := TauCeti.ChainComplex.cup_precomp (k := k)
-    ((X ⊗ Y).alexanderWhitneyDiagonal (𝟙 (𝟙_ (ModuleCat.{w} k) ⊗ 𝟙_ (ModuleCat.{w} k))))
-    (λ_ (𝟙_ (ModuleCat.{w} k))).hom e p q n h
-    (TopCat.singularCohomologyMap (CartesianMonoidalCategory.fst X Y) p a)
-    (TopCat.singularCohomologyMap (CartesianMonoidalCategory.snd X Y) q b)
-  have hD : e ≫ (X ⊗ Y).alexanderWhitneyDiagonal
-      (𝟙 (𝟙_ (ModuleCat.{w} k) ⊗ 𝟙_ (ModuleCat.{w} k))) =
-      (X ⊗ Y).alexanderWhitneyDiagonal (λ_ (𝟙_ (ModuleCat.{w} k))).inv := by
-    simp [e, TauCeti.alexanderWhitneyDiagonal_def]
-  rw [hD, ← TauCeti.singularCup_def, ← TauCeti.singularCup_def,
-    ← TauCeti.singularCross_eq_singularCup] at hcup
-  have hxy := ConcreteCategory.congr_hom
-    (singularHomologyCross_comp_singularKronecker_singularCross
-      (μ := (λ_ (𝟙_ (ModuleCat.{w} k))).hom) (k := k) X Y p q n h a b) (x ⊗ₜ y)
-  simp only [ConcreteCategory.comp_apply, singularKronecker_def] at hxy
-  -- The coefficient change `e` undoes the coefficient change `λ` on homology.
-  have hid : ((singularHomologyFunctor (ModuleCat.{w} k) n).map
-      (λ_ (𝟙_ (ModuleCat.{w} k))).hom).app (X ⊗ Y) ≫ homologyMap e n = 𝟙 _ := by
-    have hunit : ((SSet.chainComplexFunctor (ModuleCat.{w} k)).map
-        (λ_ (𝟙_ (ModuleCat.{w} k))).hom).app (toSSet.obj (X ⊗ Y)) ≫ e = 𝟙 _ := by
-      rw [← NatTrans.comp_app, ← Functor.map_comp, Iso.hom_inv_id, CategoryTheory.Functor.map_id,
-        NatTrans.id_app]
-    -- By Mathlib's definition of `singularHomologyFunctor` as a functor composite, the first
-    -- factor of `hid` is `homologyMap` of the singular chain map of `λ`, which is the first factor
-    -- of `hunit` by `TauCeti.singularChainComplexFunctor_map_app`.
-    exact (homologyMap_comp _ _ n).symm.trans
-      ((congrArg (homologyMap · n) hunit).trans (homologyMap_id _ n))
-  have hz : homologyMap e n (((singularHomologyFunctor (ModuleCat.{w} k) n).map
-      (λ_ (𝟙_ (ModuleCat.{w} k))).hom).app (X ⊗ Y) (singularHomologyCross X Y
-        (𝟙_ (ModuleCat.{w} k)) (𝟙_ (ModuleCat.{w} k)) p q n h (x ⊗ₜ y))) =
-      singularHomologyCross X Y (𝟙_ (ModuleCat.{w} k)) (𝟙_ (ModuleCat.{w} k)) p q n h (x ⊗ₜ y) :=
-    ConcreteCategory.congr_hom hid _
-  rw [hcup, singularKronecker_def]
-  refine (ConcreteCategory.congr_hom (TauCeti.ChainComplex.kronecker_naturality e n _) _).trans ?_
-  refine (ConcreteCategory.comp_apply _ _ _).trans ?_
-  rw [hz]
-  refine hxy.trans ?_
-  simp [ModuleCat.MonoidalCategory.tensorHom_tmul, ModuleCat.MonoidalCategory.leftUnitor_hom_apply,
-    singularKronecker_def]
+  refine (singularKronecker_singularCup_fst_snd_of_map_eq_singularHomologyCross X Y _ _ h a b x y
+    _ (Iso.hom_inv_id_apply (((singularHomologyFunctor (ModuleCat.{w} k) n).mapIso
+      (λ_ (𝟙_ (ModuleCat.{w} k)))).app (X ⊗ Y)) _)).trans ?_
+  exact ModuleCat.MonoidalCategory.leftUnitor_hom_apply (M := 𝟙_ (ModuleCat.{w} k)) _ _
 
 /-- **Classes pulled back from the second factor vanish on cross products with a positive-degree
 first factor.** For `ψ ∈ Hⁿ(B; M)`, a class `a ∈ Hₚ(A; k)` with `p ≠ 0` and any `b ∈ H_q(B; k)`,
