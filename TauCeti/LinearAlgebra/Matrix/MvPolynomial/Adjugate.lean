@@ -19,14 +19,17 @@ Let `X` be the generic `n × n` matrix over `R`, with entries the variables of t
 of a matrix `Z` gives `adj Z`.
 
 The diagonal entries `cᵢ = adj X i i` are the principal cofactors, the determinants of the
-principal submatrices obtained by deleting row and column `i`. The cofactor `adj X i' i` does not
-involve the variables of row `i`. Over a domain, a common divisor of all the `cᵢ` therefore
-involves no variable at all, and evaluating at the identity matrix, where every `cᵢ` takes the
-value `1`, shows that it is a unit. Over a unique factorization domain this gives a divisibility
-criterion without denominators: if `a` divides `cᵢ ^ N * p` for every `i`, then `a` divides `p`.
-In terms of fractions, a polynomial fraction that lies in `R[xᵢⱼ][1 / cᵢ]` for every `i` is a
-polynomial: the open sets `cᵢ ≠ 0` of the space of matrices cover the complement of a closed
-subset of codimension at least two, across which regular functions extend.
+principal submatrices obtained by deleting row and column `i`. Evaluating at the identity matrix,
+where every `cᵢ` takes the value `1`, shows that they are nonzero over a nontrivial ring. The
+cofactor `adj X i' i` does not involve the variables of row `i`. Over a domain, and for a nonempty
+index type `n`, a common divisor of all the `cᵢ` therefore involves no variable at all, and
+evaluating at the identity matrix again shows that it is a unit. Over a unique factorization
+domain, still for nonempty `n`, this gives a divisibility criterion without denominators: if `a`
+divides `cᵢ ^ N * p` for every `i`, then `a` divides `p`. In terms of fractions, when `n` is
+nonempty a polynomial fraction that lies in `R[xᵢⱼ][1 / cᵢ]` for every `i` is a polynomial: the
+open sets `cᵢ ≠ 0` of the space of matrices cover the complement of a closed subset of codimension
+at least two, across which regular functions extend. Nonemptiness cannot be dropped: for empty `n`
+there is no cofactor, so the hypotheses on the `cᵢ` hold vacuously for every `a` and `p`.
 
 ## Main results
 
@@ -34,12 +37,12 @@ subset of codimension at least two, across which regular functions extend.
   adjugate of that matrix.
 * `Matrix.degreeOf_adjugate_mvPolynomialX`: the cofactor `adj X i' i` does not involve the
   variables of row `i`.
-* `Matrix.adjugate_mvPolynomialX_apply_self_ne_zero`: over a domain, the principal cofactors are
-  nonzero.
-* `Matrix.isUnit_of_forall_dvd_adjugate_mvPolynomialX`: over a domain, a common divisor of the
-  principal cofactors is a unit.
-* `Matrix.dvd_of_forall_dvd_adjugate_mvPolynomialX_pow_mul`: over a unique factorization domain,
-  `a ∣ cᵢ ^ N * p` for every `i` implies `a ∣ p`.
+* `Matrix.adjugate_mvPolynomialX_apply_self_ne_zero`: over a nontrivial ring, the principal
+  cofactors are nonzero.
+* `Matrix.isUnit_of_forall_dvd_adjugate_mvPolynomialX`: over a domain and for a nonempty index
+  type, a common divisor of the principal cofactors is a unit.
+* `Matrix.dvd_of_forall_dvd_adjugate_mvPolynomialX_pow_mul`: over a unique factorization domain
+  and for a nonempty index type, `a ∣ cᵢ ^ N * p` for every `i` implies `a ∣ p`.
 -/
 
 public section
@@ -76,16 +79,19 @@ theorem degreeOf_adjugate_mvPolynomialX (i' i j : n) :
   · rw [updateRow_ne hk, mvPolynomialX_apply, degreeOf_X,
       ite_eq_right fun h ↦ hk (congrArg Prod.fst h).symm, Pi.zero_apply]
 
-variable [IsDomain R]
-
-/-- The principal cofactors of the generic matrix are nonzero. -/
-theorem adjugate_mvPolynomialX_apply_self_ne_zero (i : n) :
+/-- Over a nontrivial ring, the principal cofactors of the generic matrix are nonzero: they take
+the value `1` at the identity matrix. -/
+theorem adjugate_mvPolynomialX_apply_self_ne_zero [Nontrivial R] (i : n) :
     (mvPolynomialX n n R).adjugate i i ≠ 0 := fun h ↦ by
   simpa [h] using aeval_adjugate_mvPolynomialX (R := R) (1 : Matrix n n R) i i
 
-/-- **A common divisor of the principal cofactors of the generic matrix is a unit.** Each
-cofactor `adj X i i` omits the variables of row `i`, so a common divisor is constant; its value
-divides the value `1` of the cofactors at the identity matrix. -/
+variable [IsDomain R]
+
+/-- **A common divisor of the principal cofactors of the generic matrix is a unit**, over a
+domain and for a nonempty index type. Each cofactor `adj X i i` omits the variables of row `i`, so
+a common divisor is constant; its value divides the value `1` of the cofactors at the identity
+matrix. For an empty index type there is no cofactor and the hypothesis holds for every
+polynomial. -/
 theorem isUnit_of_forall_dvd_adjugate_mvPolynomialX [Nonempty n] {p : MvPolynomial (n × n) R}
     (h : ∀ i, p ∣ (mvPolynomialX n n R).adjugate i i) : IsUnit p := by
   -- `p` involves no variable, since its degree in `x i j` is bounded by that of `adj X i i`.
@@ -104,9 +110,10 @@ theorem isUnit_of_forall_dvd_adjugate_mvPolynomialX [Nonempty n] {p : MvPolynomi
     vars_eq_empty_iff_eq_C.mp hvars, aeval_C, Algebra.algebraMap_self_apply] at hone
   exact (IsUnit.of_mul_eq_one _ hone.symm).map C
 
-/-- **Divisibility by clearing principal cofactors.** Over a unique factorization domain, if `a`
-divides `adj X i i ^ N * p` for every index `i` of the generic matrix `X`, with `N` allowed to
-depend on `i`, then `a` divides `p`. -/
+/-- **Divisibility by clearing principal cofactors.** Over a unique factorization domain and for
+a nonempty index type, if `a` divides `adj X i i ^ N * p` for every index `i` of the generic
+matrix `X`, with `N` allowed to depend on `i`, then `a` divides `p`. For an empty index type the
+hypothesis holds for every `a` and `p`. -/
 theorem dvd_of_forall_dvd_adjugate_mvPolynomialX_pow_mul [UniqueFactorizationMonoid R]
     [Nonempty n] {a p : MvPolynomial (n × n) R}
     (h : ∀ i, ∃ N : ℕ, a ∣ (mvPolynomialX n n R).adjugate i i ^ N * p) : a ∣ p := by

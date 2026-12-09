@@ -13,7 +13,9 @@ import Mathlib.RingTheory.Localization.FractionRing
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Adjugate.UpdateCol
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
 import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Adjugate
+import TauCeti.RingTheory.Localization.Defs
 
 /-!
 # Polynomial representations of `GLₙ` and nonnegative torus weights
@@ -51,8 +53,6 @@ module.
 
 ## Main results
 
-* `TauCeti.GeneralLinear.generalLinearToPoint_apply_mem`: a point of `GLₙ` whose matrix and
-  inverse determinant lie in a subalgebra takes values in that subalgebra.
 * `TauCeti.GeneralLinear.coefficientMatrix_mem_range_polynomialCoordinateBialgHom`: over a
   unique factorization domain, if the weights of a module with a finite basis are nonnegative, its
   coefficient matrix has polynomial entries.
@@ -80,57 +80,6 @@ section Subalgebra
 
 variable {R : Type u} [CommRing R] {n : ℕ} {B : Type*} [CommRing B] [Algebra R B]
   (S : Subalgebra R B)
-
-/-- A polynomial expression in elements of a subalgebra lies in the subalgebra. -/
-private theorem aeval_mem_of_forall_mem {σ : Type*} {x : σ → B} (hx : ∀ a, x a ∈ S)
-    (p : MvPolynomial σ R) :
-    MvPolynomial.aeval x p ∈ S := by
-  have hle : (MvPolynomial.aeval x : MvPolynomial σ R →ₐ[R] B).range ≤ S := by
-    rw [MvPolynomial.aeval_range]
-    exact Algebra.adjoin_le (Set.range_subset_iff.mpr hx)
-  exact hle ⟨p, rfl⟩
-
-/-- **A point of `GLₙ` defined over a subalgebra takes its values there.** If the entries of an
-invertible matrix `g` and the inverse of its determinant lie in a subalgebra `S`, then the point
-of `GLₙ` attached to `g` sends every coordinate function into `S`. -/
-theorem generalLinearToPoint_apply_mem {g : Matrix.GeneralLinearGroup (Fin n) B}
-    (hg : ∀ i j, g.val i j ∈ S) (hdet : (↑(Matrix.GeneralLinearGroup.det g)⁻¹ : B) ∈ S)
-    (f : coordinateHopfAlgebra R n) : (generalLinearToPoint (R := R) n g).ofConv f ∈ S := by
-  obtain ⟨m, p, hmp⟩ := exists_mul_det_genericMatrix_pow_eq R n f
-  have hval := congrArg (generalLinearToPoint (R := R) n g).ofConv hmp
-  rw [map_mul, map_pow, generalLinearToPoint_det, generalLinearToPoint_coordinateRingMap] at hval
-  have hf : (generalLinearToPoint (R := R) n g).ofConv f =
-      MvPolynomial.aeval (fun ij : Fin n × Fin n ↦ g.val ij.1 ij.2) p *
-        (↑(Matrix.GeneralLinearGroup.det g)⁻¹ : B) ^ m := by
-    rw [← hval, mul_assoc, ← mul_pow, ← Matrix.GeneralLinearGroup.val_det_apply, Units.mul_inv,
-      one_pow, mul_one]
-  rw [hf]
-  exact S.mul_mem (aeval_mem_of_forall_mem S (x := fun ij : Fin n × Fin n ↦ g.val ij.1 ij.2)
-    (fun ij ↦ hg ij.1 ij.2) p) (S.pow_mem hdet m)
-
-/-- The invertible matrices defined over a subalgebra are stable under inversion: the entries of
-the inverse are the entries of the adjugate divided by the determinant. -/
-private theorem inv_mem_of_forall_mem {g : Matrix.GeneralLinearGroup (Fin n) B}
-    (hg : ∀ i j, g.val i j ∈ S)
-    (hdet : (↑(Matrix.GeneralLinearGroup.det g)⁻¹ : B) ∈ S) :
-    (∀ i j, (g⁻¹).val i j ∈ S) ∧ (↑(Matrix.GeneralLinearGroup.det g⁻¹)⁻¹ : B) ∈ S := by
-  have hx (ij : Fin n × Fin n) : g.val ij.1 ij.2 ∈ S := hg ij.1 ij.2
-  refine ⟨fun i j ↦ ?_, ?_⟩
-  · have hentry : (g⁻¹).val i j = (↑(Matrix.GeneralLinearGroup.det g)⁻¹ : B) *
-        MvPolynomial.aeval (fun ij : Fin n × Fin n ↦ g.val ij.1 ij.2)
-          ((Matrix.mvPolynomialX (Fin n) (Fin n) R).adjugate i j) := by
-      rw [Matrix.aeval_adjugate_mvPolynomialX, Matrix.coe_units_inv, Matrix.inv_def,
-        ← Matrix.GeneralLinearGroup.val_det_apply, Ring.inverse_unit, Matrix.smul_apply,
-        smul_eq_mul]
-    rw [hentry]
-    exact S.mul_mem hdet (aeval_mem_of_forall_mem S hx _)
-  · have hdet' : (↑(Matrix.GeneralLinearGroup.det g⁻¹)⁻¹ : B) =
-        MvPolynomial.aeval (fun ij : Fin n × Fin n ↦ g.val ij.1 ij.2)
-          (Matrix.mvPolynomialX (Fin n) (Fin n) R).det := by
-      rw [AlgHom.map_det, Matrix.mvPolynomialX_mapMatrix_aeval, map_inv, inv_inv,
-        Matrix.GeneralLinearGroup.val_det_apply]
-    rw [hdet']
-    exact aeval_mem_of_forall_mem S hx _
 
 /-- The character of the diagonal torus of `GLₙ` sending a weight to the power of the unit `s`
 given by its `i`-th coordinate: the character through which the diagonal matrix with `s` in
@@ -218,8 +167,9 @@ private theorem diagonalPoint_update_one_coordinateRingMap_mem (i : Fin n) {s : 
     (hs : (s : B) ∈ S) (p : MatrixMonoid.CoordinateRing R (Fin n)) :
     (diagonalPoint (R := R) (Function.update (1 : Fin n → Bˣ) i s)).ofConv
       (coordinateHopfAlgebraAlgEquiv R n (coordinateRingMap R n p)) ∈ S := by
-  rw [diagonalPoint_def, pointsMulEquiv_symm_apply, generalLinearToPoint_coordinateRingMap]
-  refine aeval_mem_of_forall_mem S (fun ij ↦ ?_) p
+  rw [diagonalPoint_def, pointsMulEquiv_symm_apply, generalLinearToPoint_coordinateRingMap,
+    MvPolynomial.aeval_def]
+  refine MvPolynomial.eval₂_mem (fun _ _ ↦ S.algebraMap_mem _) fun ij ↦ ?_
   rw [diagGL_coe, Matrix.diagonal_apply]
   split_ifs
   · rcases eq_or_ne ij.1 i with h | h
@@ -228,16 +178,6 @@ private theorem diagonalPoint_update_one_coordinateRingMap_mem (i : Fin n) {s : 
     · rw [Function.update_of_ne h, Pi.one_apply, Units.val_one]
       exact S.one_mem
   · exact S.zero_mem
-
-/-- The value of a convolution product of points on a coefficient-matrix entry is the
-corresponding entry of the product of the two matrices of values. -/
-private theorem convMul_coefficientMatrix [Fintype ι] (b : Module.Basis ι R M)
-    (f g : WithConv (coordinateHopfAlgebra R n →ₐ[R] B)) (r c : ι) :
-    (f * g).ofConv (Comodule.coefficientMatrix (C := coordinateHopfAlgebra R n) b r c) =
-      ∑ j, f.ofConv (Comodule.coefficientMatrix (C := coordinateHopfAlgebra R n) b r j) *
-        g.ofConv (Comodule.coefficientMatrix (C := coordinateHopfAlgebra R n) b j c) := by
-  rw [AlgHom.convMul_apply, Comodule.comul_coefficientMatrix_eq_sum, map_sum]
-  simp
 
 /-- **Coefficients along a torus coordinate.** Let `M` be a rational `GLₙ`-module with a finite
 basis whose torus weights are nonnegative in the `i`-th coordinate, and let `g₁` and `g₂` be
@@ -265,10 +205,21 @@ private theorem generalLinearToPoint_mul_diagGL_mul_coefficientMatrix_mem [Finit
             generalLinearToPoint (R := R) n g₂ := by
     rw [diagonalPoint_def, ← pointsMulEquiv_symm_apply, ← pointsMulEquiv_symm_apply,
       ← pointsMulEquiv_symm_apply, map_mul, map_mul]
-  rw [hpoint, convMul_coefficientMatrix]
-  refine S.sum_mem fun j _ ↦ S.mul_mem ?_ (generalLinearToPoint_apply_mem S hg₂ hdet₂ _)
-  rw [convMul_coefficientMatrix]
-  exact S.sum_mem fun l _ ↦ S.mul_mem (generalLinearToPoint_apply_mem S hg₁ hdet₁ _)
+  -- The coefficient matrix is multiplicative, so a convolution product of points takes it to the
+  -- product of the two matrices of values.
+  have hmul (f g : WithConv (coordinateHopfAlgebra R n →ₐ[R] B)) (r c : ι) :
+      (f * g).ofConv (Comodule.coefficientMatrix (C := coordinateHopfAlgebra R n) b r c) =
+        ∑ j, f.ofConv (Comodule.coefficientMatrix (C := coordinateHopfAlgebra R n) b r j) *
+          g.ofConv (Comodule.coefficientMatrix (C := coordinateHopfAlgebra R n) b j c) := by
+    have h := (b.coefficientMatrixRepr (C := coordinateHopfAlgebra R n) r c).convMul_apply
+      (toConv f.ofConv.toLinearMap) (toConv g.ofConv.toLinearMap)
+    simp only [Module.Basis.coefficientMatrixRepr_index, Module.Basis.coefficientMatrixRepr_left,
+      Module.Basis.coefficientMatrixRepr_right] at h
+    exact h
+  rw [hpoint, hmul]
+  refine S.sum_mem fun j _ ↦ S.mul_mem ?_ (generalLinearToPoint_apply_mem n S hg₂ hdet₂ _)
+  rw [hmul]
+  exact S.sum_mem fun l _ ↦ S.mul_mem (generalLinearToPoint_apply_mem n S hg₁ hdet₁ _)
     (diagonalPoint_update_one_coefficientMatrix_mem S b i hM hs l j)
 
 end Subalgebra
@@ -277,55 +228,26 @@ section Domain
 
 variable {R : Type u} [CommRing R] {n : ℕ}
 
-section Away
-
-variable {A K : Type*} [CommRing A] [Algebra R A] [Field K] [Algebra R K] (ev : A →ₐ[R] K)
-  {c : A} (hc : ev c ≠ 0)
-
-/-- The extension of a homomorphism into a field to the localization away from an element with
-nonzero image. Its range consists of the fractions `ev q / ev c ^ N`. -/
-private noncomputable def awayLift : Localization.Away c →ₐ[R] K :=
-  IsLocalization.Away.liftAlgHom (S := Localization.Away c) c (f := ev) hc.isUnit
-
-private theorem awayLift_algebraMap (a : A) :
-    awayLift ev hc (algebraMap A (Localization.Away c) a) = ev a := by
-  rw [awayLift, IsLocalization.Away.liftAlgHom_apply, IsLocalization.Away.lift_eq]
-  rfl
-
-private theorem apply_mem_range_awayLift (a : A) : ev a ∈ (awayLift ev hc).range :=
-  (AlgHom.mem_range _).mpr ⟨_, awayLift_algebraMap ev hc a⟩
-
-private theorem inv_mem_range_awayLift : (ev c)⁻¹ ∈ (awayLift ev hc).range :=
-  (AlgHom.mem_range _).mpr ⟨IsLocalization.Away.invSelf c, eq_inv_of_mul_eq_one_right (by
-    rw [← awayLift_algebraMap ev hc c, ← map_mul, IsLocalization.Away.mul_invSelf, map_one])⟩
-
-private theorem exists_mul_pow_eq_of_mem_range_awayLift {x : K}
-    (hx : x ∈ (awayLift ev hc).range) : ∃ (N : ℕ) (q : A), x * ev c ^ N = ev q := by
-  obtain ⟨z, rfl⟩ := (AlgHom.mem_range _).mp hx
-  obtain ⟨N, q, hq⟩ := IsLocalization.Away.surj c z
-  exact ⟨N, q, by
-    rw [← awayLift_algebraMap ev hc c, ← awayLift_algebraMap ev hc q, ← map_pow, ← map_mul, hq]⟩
-
-end Away
-
 variable {M : Type*} [AddCommGroup M] [Module R M] [Comodule R (coordinateHopfAlgebra R n) M]
   {ι : Type*}
 
 /-- Evaluated at a generic matrix with entries in a field `K`, the coefficients of a rational
 `GLₙ`-module whose weights are nonnegative in the `i`-th coordinate have denominators that are
-powers of the `i`-th principal cofactor. The generic matrix `X` satisfies
-`X = G * diag(1, …, det X, …, 1) * W⁻¹` with `G` and `W` polynomial matrices whose determinant is
-that cofactor, by `Matrix.mul_updateCol_one_adjugate`. -/
+powers of the `i`-th principal cofactor: they lie in every subalgebra `S` of `K` that contains the
+values of the evaluation `ev` and the inverse of the value of that cofactor. The generic matrix
+`X` satisfies `X = G * diag(1, …, det X, …, 1) * W⁻¹` with `G` and `W` polynomial matrices whose
+determinant is that cofactor, by `Matrix.mul_updateCol_one_adjugate`. -/
 private theorem genericPoint_coefficientMatrix_mem [Finite ι] (b : Module.Basis ι R M) (i : Fin n)
     (hM : ∀ χ, DiagonalizableGroup.weightSpace M
       (diagonalTorusCoordinateMap (R := R) (N := n)).hom.toCoalgHom χ ≠ ⊥ →
         0 ≤ Multiplicative.toAdd χ (ULift.up i))
     {K : Type*} [Field K] [Algebra R K] (ev : MvPolynomial (Fin n × Fin n) R →ₐ[R] K)
     (hd : ((Matrix.mvPolynomialX (Fin n) (Fin n) R).map ev).det ≠ 0)
-    (hc : ev ((Matrix.mvPolynomialX (Fin n) (Fin n) R).adjugate i i) ≠ 0) (r c : ι) :
+    (hc : ev ((Matrix.mvPolynomialX (Fin n) (Fin n) R).adjugate i i) ≠ 0)
+    (S : Subalgebra R K) (hev : ∀ a, ev a ∈ S)
+    (hinv : (ev ((Matrix.mvPolynomialX (Fin n) (Fin n) R).adjugate i i))⁻¹ ∈ S) (r c : ι) :
     (generalLinearToPoint (R := R) n (Matrix.GeneralLinearGroup.mkOfDetNeZero _ hd)).ofConv
-      (Comodule.coefficientMatrix (C := coordinateHopfAlgebra R n) b r c) ∈
-        (awayLift ev hc).range := by
+      (Comodule.coefficientMatrix (C := coordinateHopfAlgebra R n) b r c) ∈ S := by
   set X := Matrix.mvPolynomialX (Fin n) (Fin n) R
   have hG : ((X.updateCol i (Pi.single i 1)).map ev).det ≠ 0 := by
     rwa [← AlgHom.mapMatrix_apply, ← AlgHom.map_det, Matrix.det_updateCol_single_one]
@@ -354,20 +276,21 @@ private theorem genericPoint_coefficientMatrix_mem [Finite ι] (b : Module.Basis
     have hmul := congrArg ev.mapMatrix (Matrix.mul_updateCol_one_adjugate X i)
     rw [map_mul, map_mul] at hmul
     exact hmul
-  -- Both polynomial factors are invertible over the fractions with cofactor denominators.
-  obtain ⟨hWinv, hWdet⟩ := inv_mem_of_forall_mem (awayLift ev hc).range
-    (g := Matrix.GeneralLinearGroup.mkOfDetNeZero _ hW)
-    (fun a b ↦ apply_mem_range_awayLift ev hc _) (by
+  -- Both polynomial factors are invertible over `S`, which contains the inverse of the cofactor.
+  obtain ⟨h, hh⟩ := (Matrix.GeneralLinearGroup.mem_range_map_val_iff_inv_det_mem S
+    (Matrix.GeneralLinearGroup.mkOfDetNeZero _ hW)).mpr ⟨fun a b ↦ hev _, by
       rw [Units.val_inv_eq_inv_val, Matrix.GeneralLinearGroup.val_det_apply, hval,
         ← AlgHom.mapMatrix_apply, ← AlgHom.map_det, Matrix.det_one_updateCol]
-      exact inv_mem_range_awayLift ev hc)
+      exact hinv⟩
+  obtain ⟨hWinv, hWdet⟩ := (Matrix.GeneralLinearGroup.mem_range_map_val_iff_inv_det_mem S
+    (Matrix.GeneralLinearGroup.mkOfDetNeZero _ hW)⁻¹).mp ⟨h⁻¹, by rw [map_inv, hh]⟩
   rw [hfac]
-  exact generalLinearToPoint_mul_diagGL_mul_coefficientMatrix_mem _ b i hM
-    (fun a b ↦ apply_mem_range_awayLift ev hc _) (by
+  exact generalLinearToPoint_mul_diagGL_mul_coefficientMatrix_mem S b i hM
+    (fun a b ↦ hev _) (by
       rw [Units.val_inv_eq_inv_val, Matrix.GeneralLinearGroup.val_det_apply, hval,
         ← AlgHom.mapMatrix_apply, ← AlgHom.map_det, Matrix.det_updateCol_single_one]
-      exact inv_mem_range_awayLift ev hc)
-    hWinv hWdet (apply_mem_range_awayLift ev hc _) r c
+      exact hinv)
+    hWinv hWdet (hev _) r c
 
 /-- For a rational `GLₙ`-module whose weights are nonnegative in the `i`-th coordinate, a power of
 the `i`-th principal cofactor of the generic matrix clears the determinant denominator of every
@@ -393,8 +316,16 @@ private theorem exists_det_pow_dvd_adjugate_pow_mul [IsDomain R] [Finite ι]
   have hd : (X.map ev).det ≠ 0 := by rwa [← AlgHom.mapMatrix_apply, ← AlgHom.map_det]
   have hc : ev (X.adjugate i i) ≠ 0 :=
     (map_ne_zero_iff ev hinj).mpr (Matrix.adjugate_mvPolynomialX_apply_self_ne_zero i)
-  obtain ⟨N, q, hq⟩ := exists_mul_pow_eq_of_mem_range_awayLift ev hc
-    (genericPoint_coefficientMatrix_mem b i hM ev hd hc r c)
+  -- The fractions with denominator a power of the cofactor form a subalgebra of the fraction
+  -- field: the range of the extension of `ev` to the localization away from the cofactor.
+  let S := (IsLocalization.Away.liftAlgHom (S := Localization.Away (X.adjugate i i))
+    (X.adjugate i i) (f := ev) hc.isUnit).range
+  have hS {y : FractionRing (MvPolynomial (Fin n × Fin n) R)} :
+      y ∈ S ↔ ∃ a : Submonoid.powers (X.adjugate i i), ev a * y ∈ Set.range ev :=
+    IsLocalization.mem_range_lift_iff _
+  obtain ⟨⟨_, N, rfl⟩, q, hq⟩ := hS.mp (genericPoint_coefficientMatrix_mem b i hM ev hd hc S
+    (fun a ↦ hS.mpr ⟨1, a, by rw [OneMemClass.coe_one, map_one, one_mul]⟩)
+    (hS.mpr ⟨⟨_, Submonoid.mem_powers _⟩, 1, by rw [map_one, mul_inv_cancel₀ hc]⟩) r c)
   -- The generic point restricts to `ev` on polynomial coordinates.
   have hval := congrArg
     (generalLinearToPoint (R := R) n (Matrix.GeneralLinearGroup.mkOfDetNeZero _ hd)).ofConv hmp
@@ -407,7 +338,7 @@ private theorem exists_det_pow_dvd_adjugate_pow_mul [IsDomain R] [Finite ι]
   rw [map_mul, map_pow, generalLinearToPoint_det, generalLinearToPoint_coordinateRingMap, hdet,
     haeval] at hval
   refine ⟨N, q, hinj ?_⟩
-  rw [map_mul, map_mul, map_pow, map_pow, ← hval, ← hq]
+  rw [map_mul, map_mul, map_pow, map_pow, ← hval, hq, map_pow]
   ring
 
 /-- **Nonnegative weights give polynomial coefficients.** Over a unique factorization domain, if
