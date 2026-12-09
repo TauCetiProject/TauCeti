@@ -7,16 +7,18 @@ module
 
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Data.Int.Interval
-import Mathlib.Algebra.Order.Chebyshev
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 
 /-!
 # Ruzsa's bound for symmetric linear equations
 
 Let `a₁, …, a_k` be nonzero integers, `k ≥ 2`, and let `A ⊆ {1, …, N}` be a set in which
 `a₁x₁ + ⋯ + a_kx_k = a₁y₁ + ⋯ + a_ky_k` has no solution with the `2k` variables pairwise
-distinct. Then `|A|² ≤ C(2k, 2) (|a₁| + ⋯ + |a_k|) N` (Ruzsa, 1993, as reproduced by Bukh).
+distinct. Then `|A|² ≤ C(2k, 2) (|a₁| + ⋯ + |a_k|) N` (Ruzsa [Ruz93], following the proof
+reproduced in the Introduction of [Buk08]).
 
 The proof compares two bounds for the number `E` of solutions `(x, y) ∈ Aᵏ × Aᵏ`.
 
@@ -33,6 +35,13 @@ a finite type of at least three positions.
 ## Main declarations
 
 * `TauCeti.card_sq_le_of_forall_not_injective`: Ruzsa's bound.
+
+## References
+
+* [Buk08] B. Bukh, *Non-trivial solutions to a linear equation in integers*, Acta Arith. 131
+  (2008), no. 1, 51–55; arXiv:math/0703767v2, Introduction, equations (1) and (3)–(5), pp. 1–2.
+* [Ruz93] I. Z. Ruzsa, *Solving a linear equation in a set of integers I*, Acta Arith. 65 (1993),
+  no. 3, 259–282.
 -/
 
 public section
@@ -112,28 +121,6 @@ private theorem card_filter_not_injective_le {A : Finset ℤ} {b : ι → ℤ} (
 
 end Count
 
-/-- Cauchy–Schwarz over the fibres of `f`: if `f` maps `X` into `T`, then
-`|X|² ≤ |T| · #{(x, y) ∈ X × X | f x = f y}`. -/
-private theorem card_sq_le_card_mul_card_filter {α β : Type*} [DecidableEq β] (X : Finset α)
-    (f : α → β) (T : Finset β) (hT : ∀ x ∈ X, f x ∈ T) :
-    #X ^ 2 ≤ #T * #{p ∈ X ×ˢ X | f p.1 = f p.2} := by
-  have hfib : #{p ∈ X ×ˢ X | f p.1 = f p.2} = ∑ t ∈ T, #{x ∈ X | f x = t} ^ 2 := by
-    rw [card_eq_sum_card_fiberwise (f := fun p ↦ f p.1) fun p hp ↦
-      hT _ (mem_product.1 (mem_filter.1 hp).1).1]
-    refine sum_congr rfl fun t _ ↦ ?_
-    rw [sq, ← card_product]
-    congr 1
-    ext p
-    simp only [mem_filter, mem_product]
-    constructor
-    · rintro ⟨⟨⟨h1, h2⟩, h⟩, rfl⟩
-      exact ⟨⟨h1, rfl⟩, h2, h.symm⟩
-    · rintro ⟨⟨h1, rfl⟩, h2, h⟩
-      exact ⟨⟨⟨h1, h2⟩, h.symm⟩, rfl⟩
-  calc #X ^ 2 = (∑ t ∈ T, #{x ∈ X | f x = t}) ^ 2 := by rw [card_eq_sum_card_fiberwise hT]
-    _ ≤ #T * ∑ t ∈ T, #{x ∈ X | f x = t} ^ 2 := sq_sum_le_card_mul_sum_sq
-    _ = _ := by rw [hfib]
-
 /-- The values `∑ aᵢ xᵢ` with every `xᵢ ∈ {1, …, N}` lie in an interval of
 `‖a‖₁ (N − 1) + 1` integers. -/
 private theorem exists_card_le_of_forall_mem {k : ℕ} (a : Fin k → ℤ) (N : ℕ) :
@@ -172,7 +159,10 @@ private theorem exists_card_le_of_forall_mem {k : ℕ} (a : Fin k → ℤ) (N : 
 /-- **Ruzsa's bound.** Let `k ≥ 2` and `a₁, …, a_k` be nonzero integers, and let
 `A ⊆ {1, …, N}` be a set in which `a₁x₁ + ⋯ + a_kx_k = a₁y₁ + ⋯ + a_ky_k` has no solution with
 the `2k` variables `x₁, …, x_k, y₁, …, y_k ∈ A` pairwise distinct. Then
-`|A|² ≤ C(2k, 2) (|a₁| + ⋯ + |a_k|) N`. -/
+`|A|² ≤ C(2k, 2) (|a₁| + ⋯ + |a_k|) N`.
+
+The proof is Ruzsa's, as reproduced in the Introduction of Bukh's paper [Buk08], equations (3)–(5).
+-/
 theorem card_sq_le_of_forall_not_injective {k : ℕ} (hk : 2 ≤ k) (a : Fin k → ℤ)
     (ha : ∀ i, a i ≠ 0) {N : ℕ} {A : Finset ℤ} (hAN : A ⊆ Icc 1 N)
     (hA : ∀ x y : Fin k → ℤ, (∀ i, x i ∈ A) → (∀ i, y i ∈ A) →
@@ -194,7 +184,7 @@ theorem card_sq_le_of_forall_not_injective {k : ℕ} (hk : 2 ≤ k) (a : Fin k �
   let X := piFinset fun _ : Fin k ↦ A
   let f : (Fin k → ℤ) → ℤ := fun x ↦ ∑ i, a i * x i
   -- The lower bound for the number `E` of solutions.
-  have hlow := card_sq_le_card_mul_card_filter X f T fun x hx ↦
+  have hlow := card_sq_le_card_mul_card_filter_eq X f fun x hx ↦
     hfT x fun i ↦ hAN (mem_piFinset.1 hx i)
   -- The upper bound: solutions correspond to non-injective zeros of `∑ bᵢ zᵢ` on `Fin k ⊕ Fin k`.
   let b : Fin k ⊕ Fin k → ℤ := Sum.elim a fun i ↦ -a i
