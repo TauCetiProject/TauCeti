@@ -10,7 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.InnerProductSpace.Trace.Continuous
 public import TauCeti.Analysis.PDE.Stokes.LocalIdentities
 import Mathlib.Analysis.Calculus.FDeriv.Mul
-import Mathlib.Analysis.Calculus.FDeriv.Star
+import TauCeti.Analysis.Calculus.ContDiff.Adjoint
 import TauCeti.Analysis.InnerProductSpace.Trace.FDeriv
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
@@ -187,23 +187,15 @@ theorem _root_.Filter.EventuallyEq.stressOperator {u v : F → F} {p q : F → �
 pressure is differentiable. -/
 theorem differentiableAt_stressOperator (μ : ℝ) {u : F → F} {p : F → ℝ} {x : F}
     (hu : DifferentiableAt ℝ (fderiv ℝ u) x) (hp : DifferentiableAt ℝ p x) :
-    DifferentiableAt ℝ (stressOperator μ u p) x := by
-  have hadj : DifferentiableAt ℝ (fun y => adjoint (fderiv ℝ u y)) x := by
-    simpa only [star_eq_adjoint] using hu.star
-  exact ((hu.add hadj).const_smul μ).sub (hp.smul_const (ContinuousLinearMap.id ℝ F))
+    DifferentiableAt ℝ (stressOperator μ u p) x :=
+  ((hu.add hu.clm_adjoint).const_smul μ).sub (hp.smul_const (ContinuousLinearMap.id ℝ F))
 
 /-- The stress field is `C^k` where the velocity is `C^{k+1}` and the pressure is `C^k`. -/
 theorem contDiffAt_stressOperator (μ : ℝ) {k : WithTop ℕ∞} {u : F → F} {p : F → ℝ} {x : F}
     (hu : ContDiffAt ℝ (k + 1) u x) (hp : ContDiffAt ℝ k p x) :
     ContDiffAt ℝ k (stressOperator μ u p) x := by
   have hDu : ContDiffAt ℝ k (fderiv ℝ u) x := hu.fderiv_right le_rfl
-  -- Over `ℝ` the adjoint is the star operation, a continuous real-linear map.
-  have hadj : ContDiffAt ℝ k (fun y => adjoint (fderiv ℝ u y)) x := by
-    convert ((starL' ℝ : (F →L[ℝ] F) ≃L[ℝ] F →L[ℝ] F) : (F →L[ℝ] F) →L[ℝ] F →L[ℝ] F).contDiff
-      |>.contDiffAt.comp x hDu using 1
-    funext y
-    simp [star_eq_adjoint]
-  exact ((hDu.add hadj).const_smul μ).sub (hp.smul contDiffAt_const)
+  exact ((hDu.add hDu.adjoint).const_smul μ).sub (hp.smul contDiffAt_const)
 
 end Field
 

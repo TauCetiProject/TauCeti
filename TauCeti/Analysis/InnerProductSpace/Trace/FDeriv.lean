@@ -10,8 +10,8 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.Analysis.InnerProductSpace.Trace.Continuous
 import Mathlib.Analysis.Calculus.FDeriv.Comp
-import Mathlib.Analysis.Calculus.FDeriv.Star
 import Mathlib.Analysis.InnerProductSpace.Trace
+import TauCeti.Analysis.InnerProductSpace.Adjoint
 
 /-!
 # The divergence of an operator field
@@ -42,14 +42,12 @@ constant vector `a` is the divergence of the vector field `σ† a`: `(Div σ) �
 theorem DifferentiableAt.inner_traceL_fderiv (hσ : DifferentiableAt ℝ σ x) (a : E) :
     ⟪traceL (fderiv ℝ σ x), a⟫_ℝ =
       LinearMap.trace ℝ E (fderiv ℝ (fun y => adjoint (σ y) a) x) := by
-  -- Over `ℝ` the adjoint is the star operation, which Mathlib differentiates.
-  have hderiv : HasFDerivAt (fun y => star (σ y) a)
-      ((ContinuousLinearMap.apply ℝ E a).comp (fderiv ℝ (fun y => star (σ y)) x)) x :=
-    (ContinuousLinearMap.apply ℝ E a).hasFDerivAt.comp x hσ.star.hasFDerivAt
-  simp only [← star_eq_adjoint]
-  rw [hderiv.fderiv, fderiv_star, traceL_apply, sum_inner,
+  have hderiv : HasFDerivAt (fun y => adjoint (σ y) a)
+      ((ContinuousLinearMap.apply ℝ E a).comp (adjointRealCLM.comp (fderiv ℝ σ x))) x :=
+    (ContinuousLinearMap.apply ℝ E a).hasFDerivAt.comp x hσ.hasFDerivAt.clm_adjoint
+  rw [hderiv.fderiv, traceL_apply, sum_inner,
     LinearMap.trace_eq_sum_inner _ (stdOrthonormalBasis ℝ E)]
-  simp [star_eq_adjoint, adjoint_inner_right]
+  simp [adjoint_inner_right]
 
 /-- For an operator field that is self-adjoint near `x` and differentiable at `x`, the component
 of its divergence along a constant vector `a` is the divergence of the vector field `σ a`:
