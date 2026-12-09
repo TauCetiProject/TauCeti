@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.BCHGroup
-public import TauCeti.Algebra.Lie.Graded.Truncation
+public import TauCeti.Algebra.Lie.Graded.RestrictScalars
 
 /-!
 # BCH groups of positive-degree truncations
@@ -67,3 +67,23 @@ theorem truncationMap_comp {k l m : ℕ} (hkl : k ≤ l) (hlm : l ≤ m) :
   rw [truncationMap, truncationMap, truncationMap, ← map_comp, PositiveDegrees.truncationMap_comp]
 
 end TauCeti.BCHGroup
+
+namespace TauCeti.PositiveDegrees
+
+variable {N R L : Type*} [AddCommMonoid N] [DecidableEq N] [CommRing R] [SMul ℚ R]
+  [LieRing L] [LieAlgebra R L] [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
+  (d : PositiveDegrees N) (ℒ : N → Submodule R L) [GradedLieAlgebra ℒ] [IsPositiveGrading d ℒ]
+
+/-- The logarithm of a BCH element over `ℚ`, compared with the Lie truncation over `R`,
+commutes with transitions to lower orders. -/
+theorem truncationMap_bchLog {k l : ℕ} (h : k ≤ l)
+    (g : BCHGroup (d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) l)) :
+    d.truncationMap ℒ h (d.truncatedRestrictScalarsEquiv (R := ℚ) ℒ l (BCHGroup.log g)) =
+      d.truncatedRestrictScalarsEquiv (R := ℚ) ℒ k
+        (BCHGroup.log (BCHGroup.truncationMap d (fun n => (ℒ n).restrictScalars ℚ) h g)) := by
+  simpa only [BCHGroup.log_truncationMap, LieHom.comp_apply, LieHom.restrictScalars_apply,
+    LieEquiv.coe_toLieHom] using
+    (LieHom.congr_fun (d.truncatedRestrictScalarsEquiv_comp_truncationMap ℒ h)
+      (BCHGroup.log g)).symm
+
+end TauCeti.PositiveDegrees

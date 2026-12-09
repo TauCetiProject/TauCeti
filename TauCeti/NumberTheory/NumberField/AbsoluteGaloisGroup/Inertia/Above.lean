@@ -21,7 +21,7 @@ finite place `v` of `E` when it contains `𝓞 E` and `𝓞 E ∩ 𝔪_A = v`, w
 (`TauCeti.GaloisRep.inertiaAbove E Ω T`) is the union of the `I_A` over the places `A` of `Ω` above
 the places of `T`. Conditions of being unramified outside a set `S` of finite places are
 conditions on `I_{Sᶜ}`: for instance, the Galois cocycles unramified outside `S` are those
-vanishing on `I_{Sᶜ}` (`TauCeti/NumberTheory/GaloisRepresentation/SelmerModule.lean`).
+vanishing on `I_{Sᶜ}` (`TauCeti/NumberTheory/GaloisRepresentation/Selmer/Module.lean`).
 
 For a number field `E` and `Ω = E^alg`, the places of `Ω` above `v` correspond to the maximal ideals
 of the algebraic integers over `v`, and their inertia groups are those of

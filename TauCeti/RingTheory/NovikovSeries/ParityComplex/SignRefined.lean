@@ -48,9 +48,12 @@ generally a rescaling of the generators by signed deck monomials
 (`TauCeti.NovikovSeries.signRefinedParityComplexTorsionClass_eq_of_parityMatrix_apply_eq`),
 replacing `g` by `-g` (`TauCeti.NovikovSeries.signRefinedParityComplexTorsion_neg_generator`), and
 shifting all degrees by an even integer
-(`TauCeti.NovikovSeries.signRefinedParityComplexTorsionClass_shift_of_even`). The law for a shift by
-an odd integer (`TauCeti.NovikovSeries.parityComplexTorsionClass_shift_of_odd` for the parity
-torsion class) is not proved here for the sign-refined class.
+(`TauCeti.NovikovSeries.signRefinedParityComplexTorsionClass_shift_of_even`). An odd shift
+exchanges the even and odd generators and takes the componentwise inverse of the class
+(`TauCeti.NovikovSeries.signRefinedParityComplexTorsionClass_shift_of_odd`). These statements do not
+follow from those for the parity torsion class: that class only absorbs a sign common to all
+residue fields of `Q`, while the sign `(-1) ^ (r₀ r₁)` relating the two torsions can differ between
+them.
 
 At the death of a pair `p`, `q` joined by a unit entry `a = D p q`, the sign-refined torsion
 changes by `a` read in the kernel of `ψ`, inverted when `p` is odd, up to a single sign `s = ±1` of
@@ -106,6 +109,8 @@ same power of the image of `e^(k₀)` as the parity torsion, with no sign
   `TauCeti.NovikovSeries.signRefinedParityComplexTorsionClass_shift_of_even`: independence of the
   enumeration, order, reference lifts and orientations of the generators, of the sign of `g`, and
   of an even shift of the degrees.
+* `TauCeti.NovikovSeries.signRefinedParityComplexTorsionClass_shift_of_odd`: an odd shift of the
+  degrees takes the componentwise inverse of the class.
 * `TauCeti.NovikovSeries.exists_mk_signRefinedParityComplexTorsion_add_ker`: replacing `g` by
   `g + k₀` multiplies each residue component by a power of the image of `e^(k₀)`.
 * `TauCeti.NovikovSeries.exists_signRefinedParityComplexTorsion_eq_of_cancel_odd`,
@@ -333,6 +338,26 @@ theorem signRefinedParityComplexTorsionClass_shift_of_even {k : ℤ} (hk : Even 
     fun i k' ↦ by
       rw [parityMatrix_add_const]
       simp
+
+/-- **The sign-refined parity torsion class under an odd shift.** Shifting the degrees of all
+generators by an odd integer `k` does not change the parity matrix but exchanges the even and odd
+generators, which replaces the sign-refined parity torsion class by its componentwise inverse:
+each nonzero field component is inverted and the zero ones are kept. -/
+theorem signRefinedParityComplexTorsionClass_shift_of_odd {k : ℤ} (hk : Odd k)
+    {hD' : ∀ i k', D i k' ∈ gradeBy R N ψ (deg i + k + 1 - (deg k' + k))} :
+    signRefinedParityComplexTorsionClass ψ g (fun i ↦ deg i + k) D hg hψ hD' hDD Q =
+      TauCeti.TorsionClass.componentwiseInv _
+        (signRefinedParityComplexTorsionClass ψ g deg D hg hψ hD hDD Q) := by
+  have he (i : ι) : ((deg i + k : ℤ) : ZMod 2) = (deg i : ZMod 2) + 1 := by
+    rw [Int.cast_add, (ZMod.intCast_eq_one_iff_odd).2 hk]
+  have hP₁ (i k' : ι) (h : parityMatrix ψ g deg D i k' ≠ 0) :
+      ((deg k' : ℤ) : ZMod 2) + 1 = (deg i : ZMod 2) + 1 + 1 := by
+    rw [intCast_deg_eq_add_one_of_parityMatrix_ne_zero hψ hD i k' h]
+  rw [signRefinedParityComplexTorsionClass_eq_gradedMatrixSignRefinedTorsionClass,
+    signRefinedParityComplexTorsionClass_eq_gradedMatrixSignRefinedTorsionClass,
+    ← gradedMatrixSignRefinedTorsionClass_add_one (hD' := hP₁)]
+  exact gradedMatrixSignRefinedTorsionClass_eq_of_apply_eq_mul_mul he 1
+    (fun i k' ↦ by rw [parityMatrix_add_const]; simp) fun i ↦ by simp
 
 /-- Without generators the sign-refined parity torsion class is `1`. -/
 @[simp]
