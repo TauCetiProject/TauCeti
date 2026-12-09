@@ -235,6 +235,15 @@ theorem continuationHomotopy_self (H : ℝ → V → ℝ) :
   ext z x
   simp [continuationHomotopy_def]
 
+/-- The continuation homotopy from `(a / 2) ‖y‖²` to `(b / 2) ‖y‖²` is the quadratic Hamiltonian
+of the coefficient `a + β(s) (b - a)`. -/
+theorem continuationHomotopy_div_two_mul_norm_sq [Norm V] (a b : ℝ) :
+    continuationHomotopy (fun (_ : ℝ) (y : V) ↦ a / 2 * ‖y‖ ^ 2) (fun _ y ↦ b / 2 * ‖y‖ ^ 2) =
+      fun z y ↦ (a + smoothTransition z.1 * (b - a)) / 2 * ‖y‖ ^ 2 := by
+  funext z y
+  rw [continuationHomotopy_def]
+  ring
+
 /-- The continuation homotopy is `H₀` for `s ≤ 0`. -/
 @[simp]
 theorem continuationHomotopy_of_nonpos {z : ℝ × ℝ} (hz : z.1 ≤ 0) (x : V) :

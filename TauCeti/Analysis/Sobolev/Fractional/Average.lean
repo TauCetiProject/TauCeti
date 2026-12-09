@@ -16,8 +16,11 @@ For `f ∈ Lᵖ(μ; F)` and `1 ≤ p < ∞`, the `p`-th power of the average tra
 `⨍_{B(0,t)} ‖f(· + h) - f‖ₚ dh`, integrated against `t^(-sp) dt/t`, is bounded by the
 Gagliardo–Slobodeckij energy divided by `(dim E + sp) μ(B(0,1))`.
 
-This is the integration step in the passage from bounds for the Peetre `K`-functional in terms
-of the average translation modulus to the real interpolation norm. The estimate includes
+Taking `p`-th roots, the `Lᵖ(dt/t)` norm of `t ↦ t^(-s)` times the average modulus is bounded by
+the fractional seminorm `[f]_{s,p}`
+(`TauCeti.eLpNorm_rpow_neg_mul_setLAverage_translateLp_sub_le`). This is the integration step in
+the passage from bounds for the Peetre `K`-functional in terms of the average translation modulus
+to the real interpolation norm. The estimate includes
 `p = 1`, arbitrary Banach-valued functions and any additive Haar measure on a nontrivial
 finite-dimensional real normed space. No finiteness of the fractional energy is assumed.
 
@@ -93,7 +96,30 @@ theorem lintegral_setAverage_norm_translateLp_sub_le_slobodeckijEnergy (hp : p �
         slobodeckijEnergy μ s p f := by
   refine le_trans (lintegral_mono fun t ↦ mul_le_mul_right (ENNReal.rpow_le_rpow ?_
     ENNReal.toReal_nonneg) _) (lintegral_setLAverage_translateLp_sub_le_slobodeckijEnergy hp hs f)
-  have h := enorm_setAverage_le_setLAverage μ (fun h ↦ ‖μ.translateLp p h f - f‖) (ball 0 t)
-  simpa only [Real.eNorm_of_nonneg (average_nonneg fun _ ↦ norm_nonneg _), eNorm_norm] using h
+  exact ofReal_setAverage_norm_le_setLAverage_enorm μ (fun h ↦ μ.translateLp p h f - f) _
+
+/-- The `Lᵖ(dt/t)` norm of `t ↦ t^(-s)` times the lower ball-average translation modulus is at most
+`((dim E + sp) μ(B(0,1)))^(-1/p)` times the fractional seminorm `[f]_{s,p}`. -/
+theorem eLpNorm_rpow_neg_mul_setLAverage_translateLp_sub_le (hp : p ≠ ∞) {s : ℝ}
+    (hs : 0 < (Module.finrank ℝ E : ℝ) + s * p.toReal) (f : Lp F p μ) :
+    eLpNorm (fun t : ℝ ↦ ‖t ^ (-s)‖ₑ * ⨍⁻ h in ball (0 : E) t, ‖μ.translateLp p h f - f‖ₑ ∂μ)
+        p multHaar ≤
+      (ENNReal.ofReal ((Module.finrank ℝ E : ℝ) + s * p.toReal)⁻¹ / μ (ball (0 : E) 1)) ^
+          (1 / p.toReal) *
+        slobodeckijEnergy μ s p f ^ (1 / p.toReal) := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+  have hm : AEStronglyMeasurable (fun t : ℝ ↦
+      ‖t ^ (-s)‖ₑ * ⨍⁻ h in ball (0 : E) t, ‖μ.translateLp p h f - f‖ₑ ∂μ) multHaar :=
+    ((measurable_id.pow_const _).eNorm.mul (measurable_setLAverage_ball μ _ 0)).aestronglyMeasurable
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp hm,
+    ← ENNReal.mul_rpow_of_nonneg _ _ (by positivity)]
+  gcongr
+  refine le_of_eq_of_le (lintegral_congr_ae ?_)
+    (lintegral_setLAverage_translateLp_sub_le_slobodeckijEnergy hp hs f)
+  filter_upwards [ae_pos_multHaar] with t ht
+  rw [eNorm_eq_self, ENNReal.mul_rpow_of_nonneg _ _ ENNReal.toReal_nonneg,
+    Real.eNorm_of_nonneg (Real.rpow_nonneg ht.le _),
+    ENNReal.ofReal_rpow_of_nonneg (Real.rpow_nonneg ht.le _) ENNReal.toReal_nonneg,
+    ← Real.rpow_mul ht.le, neg_mul]
 
 end TauCeti
