@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.BesselGroup
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Bessel.Group
 
 /-!
 # The string map up to elements of the Bessel groups
@@ -18,21 +18,16 @@ least `0`: its entry `(k, l)` vanishes whenever the grade of `k` is less than th
 twisting the string map by elements of the two Bessel groups changes it only by terms that do
 not lower the grade.
 
-On the way, the string columns of an element of the Bessel group agree with the identity in
-every row of grade at most their own, every element of the Bessel group raises the grade by
-at least `0`, and in a column indexed by `X` of an element `g` of the Bessel group, `J g`
-vanishes along the string vectors of grade `≥ 0`, where `J` is the graded Gram matrix. The last
-fact shows that the component along the middle vector of an odd string, of norm `-N`, is
-killed by `N`, with no assumption on `N`.
+The proofs use the facts about the columns of an element of the Bessel group from
+`TauCeti/LinearAlgebra/Matrix/IndefiniteUnitaryGroup/Graded/Bessel/Group.lean`. In particular,
+in a column indexed by `X` of an element `g` of the Bessel group, `J g` vanishes along the
+string vectors of grade `≥ 0`, where `J` is the graded Gram matrix
+(`TauCeti.gradedGram_mul_apply_inr_inl_eq_zero_of_mem_gradedBesselGroup`); this shows that the
+component along the middle vector of an odd string, of norm `-N`, is killed by `N`, with no
+assumption on `N`.
 
 ## Main results
 
-* `TauCeti.apply_inr_eq_one_apply_of_mem_gradedBesselGroup`: the string columns of an element
-  of the Bessel group agree with the identity in every row of grade at most their own.
-* `TauCeti.raisesDegree_of_mem_gradedBesselGroup`: an element of the Bessel group raises the
-  grade by at least `0`.
-* `TauCeti.gradedGram_mul_apply_inr_inl_eq_zero_of_mem_gradedBesselGroup`: the columns of `J g`
-  indexed by `X` vanish along the string vectors of grade `≥ 0`.
 * `TauCeti.stringMap_mul_sub_one_apply_eq_zero_of_mem_gradedBesselGroup`: `T (g - 1)` has
   degree at least `0`.
 * `TauCeti.mul_stringMap_mul_sub_stringMap_apply_eq_zero`: `δ T g - T` has degree at least `0`.
@@ -40,10 +35,9 @@ killed by `N`, with no assumption on `N`.
 ## References
 
 * `leanprover-community/riemann-hypothesis` at `bc0e48a9c6`, file
-  `src/Lib/Weil/Periods/Grading.lean` (declarations `New.Grading.mem_besselGroup_iff`,
-  `New.Grading.hasDegreeGe_zero_of_mem_besselGroup` and
+  `src/Lib/Weil/Periods/Grading.lean` (declaration
   `New.Grading.hasDegreeGe_zero_mul_stringMap_mul_sub`); Apache 2.0, descending from
-  `lsernau/grh-lean`. The statements follow these declarations, with the Bessel groups of
+  `lsernau/grh-lean`. The statements follow this declaration, with the Bessel groups of
   `TauCeti.gradedBesselGroup` in place of the Bessel groups of a grading of an adelic space.
 -/
 
@@ -55,60 +49,6 @@ namespace TauCeti
 
 variable {R : Type*} [CommRing R] [StarRing R] {X X' : Type*} [Fintype X] [DecidableEq X]
   [Fintype X'] [DecidableEq X'] {s : ℕ} {N : R}
-
-/-- The string columns of an element `g` of the Bessel group agree with the identity in every
-row of grade at most their own. -/
-theorem apply_inr_eq_one_apply_of_mem_gradedBesselGroup
-    {g : unitaryGroupOf (gradedGram X s N)} (hg : g ∈ gradedBesselGroup X s N)
-    {i : X ⊕ Fin s} {b : Fin s} (hib : gradedGrade X s i ≤ gradedGrade X s (.inr b)) :
-    ((g : GL (X ⊕ Fin s) R) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) i (.inr b) =
-      (1 : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) i (.inr b) := by
-  rcases le_or_gt 0 (gradedGrade X s (.inr b)) with hb | hb
-  · exact mem_gradedBesselGroup_iff.mp hg i b hb hib
-  · obtain x | a := i
-    · rw [gradedGrade_inl] at hib
-      omega
-    · exact apply_inr_inr_eq_one_apply_of_mem_gradedBesselGroup hg hib
-
-/-- An element of the Bessel group raises the grade by at least `0`: its entry `(i, k)` vanishes
-whenever the grade of `i` is less than that of `k`. -/
-theorem raisesDegree_of_mem_gradedBesselGroup
-    {g : unitaryGroupOf (gradedGram X s N)} (hg : g ∈ gradedBesselGroup X s N) :
-    RaisesDegree (gradedGrade X s) 0
-      ((g : GL (X ⊕ Fin s) R) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) := by
-  refine raisesDegree_iff.2 fun i k hik ↦ ?_
-  by_contra hlt
-  rw [add_zero, not_le] at hlt
-  obtain y | b := k
-  · obtain x | a := i
-    · rw [gradedGrade_inl, gradedGrade_inl] at hlt
-      omega
-    · exact hik (apply_inr_inl_eq_zero_of_mem_gradedBesselGroup hg y (by simpa using hlt))
-  · rw [apply_inr_eq_one_apply_of_mem_gradedBesselGroup hg hlt.le,
-      one_apply_ne (fun h ↦ by rw [h] at hlt; omega)] at hik
-    exact hik rfl
-
-/-- In a column indexed by `X` of an element `g` of the Bessel group, the component of `J g`
-along a string vector of grade `≥ 0` vanishes, where `J` is the graded Gram matrix. -/
-theorem gradedGram_mul_apply_inr_inl_eq_zero_of_mem_gradedBesselGroup
-    {g : unitaryGroupOf (gradedGram X s N)} (hg : g ∈ gradedBesselGroup X s N) (x : X)
-    {b : Fin s} (hb : 0 ≤ gradedGrade X s (.inr b)) :
-    (gradedGram X s N * ((g : GL (X ⊕ Fin s) R) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R))
-      (.inr b) (.inl x) = 0 := by
-  -- The entry `(e_b, x)` of `gᴴ J g = J`: the column `e_b` of `g` agrees with the identity up to
-  -- grade `grade e_b`, and above it `J g` reads the column `x` of `g` in negative grade.
-  have h := congrFun (congrFun (mem_unitaryGroupOf_iff.mp g.property) (.inr b)) (.inl x)
-  rw [Matrix.mul_assoc, Matrix.mul_apply, Fintype.sum_eq_single (.inr b)] at h
-  · simpa [apply_inr_eq_one_apply_of_mem_gradedBesselGroup hg le_rfl] using h
-  intro k hk
-  rcases le_or_gt (gradedGrade X s k) (gradedGrade X s (.inr b)) with hkb | hkb
-  · rw [star_apply, apply_inr_eq_one_apply_of_mem_gradedBesselGroup hg hkb, one_apply_ne hk,
-      star_zero, zero_mul]
-  obtain y | c := k
-  · rw [gradedGrade_inl] at hkb
-    omega
-  · rw [gradedGram_mul_apply_inr, apply_inr_inl_eq_zero_of_mem_gradedBesselGroup hg x
-      (by rw [gradedGrade_inr_rev]; omega), mul_zero, mul_zero]
 
 omit [Fintype X'] [DecidableEq X'] in
 /-- Let `T` be the string map from `X ⊕ Fin (s + 1)` to `X' ⊕ Fin s` and `g` an element of the
