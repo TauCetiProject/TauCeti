@@ -41,6 +41,13 @@ point `u` of the equator and a height `t ∈ [-1, 1]`, and this latitude paramet
 off the poles `p` and `-p` (`TauCeti.latitude`). The equator is empty when `E` has dimension one,
 and then the latitude map reaches no point.
 
+More generally, for `-1 < c < 1` the closed cap `{x | c ≤ ⟪x, p⟫}` is a disc
+(`TauCeti.sphericalCapHomeomorph`), by a homeomorphism adapted to the latitude parametrization: the
+point at height `t` over `u` goes to `√((1 - t) / (1 - c)) • u`, so the meridian arcs of the cap
+become the radii of the ball. Below the equator the orthogonal projection is not injective on the
+cap, so this rescaling replaces it. Such caps are the compactified descending sets of the poles of
+functions of the height on the sphere.
+
 ## Main definitions
 
 * `TauCeti.hemisphereHomeomorph p`: the closed hemisphere around `p` is homeomorphic to the closed
@@ -53,6 +60,9 @@ and then the latitude map reaches no point.
   `S((ℝ ∙ p)ᗮ) × (-1, 1)` onto the complement of `{p, -p}` in `S(E)`.
 * `TauCeti.latitudeHomeomorphParallel p ht`: for `t ∈ (-1, 1)`, `TauCeti.latitude p · t` as a
   homeomorphism from `S((ℝ ∙ p)ᗮ)` onto the parallel `{z | ⟪z, p⟫ = t}` of `S(E)`.
+* `TauCeti.sphericalCapHomeomorph p hc`: for `c ∈ (-1, 1)`, the closed cap `{x | c ≤ ⟪x, p⟫}` is
+  homeomorphic to the closed unit ball of `(ℝ ∙ p)ᗮ`, by a homeomorphism carrying the meridian
+  arcs of the cap onto the radii of the ball.
 
 ## Main results
 
@@ -71,6 +81,13 @@ and then the latitude map reaches no point.
   coordinates.
 * `TauCeti.exists_latitude_eq` and `TauCeti.eq_and_eq_of_latitude_eq`: the latitude map is
   surjective when the equator is nonempty, and injective off the poles.
+* `TauCeti.sphericalCapHomeomorph_apply_of_eq_latitude`: `TauCeti.sphericalCapHomeomorph p hc`
+  sends the point at height `t` of the meridian through `u` to `√((1 - t) / (1 - c)) • u`.
+* `TauCeti.norm_sphericalCapHomeomorph_apply_eq_one_iff`,
+  `TauCeti.norm_sphericalCapHomeomorph_apply_lt_one_iff`: it carries the boundary parallel onto
+  the boundary sphere and the open cap onto the open ball.
+* `TauCeti.closure_setOf_lt_inner`, `TauCeti.frontier_setOf_lt_inner`: the closure of an open cap
+  is the closed cap, and its frontier is the boundary parallel.
 * `TauCeti.coe_latitudeHomeomorphComplPair_apply`,
   `TauCeti.coe_fst_latitudeHomeomorphComplPair_symm_apply`, and
   `TauCeti.coe_snd_latitudeHomeomorphComplPair_symm_apply`: the formulas for
@@ -504,6 +521,243 @@ theorem coe_latitudeHomeomorphParallel_symm_apply {t : ℝ} (ht : t ∈ Ioo (-1 
   exact (coe_fst_latitudeHomeomorphComplPair_symm_apply p _).trans (by simp only [hz])
 
 end Latitude
+
+/-! ### Spherical caps -/
+
+section SphericalCap
+
+variable {c : ℝ}
+
+/-- On the cap `{c ≤ ⟪x, p⟫}` with `-1 < c < 1`, the factor `(1 - c) (1 + ⟪x, p⟫)` is positive. -/
+private lemma one_sub_mul_one_add_inner_pos (hc : c ∈ Ioo (-1 : ℝ) 1) {x : sphere (0 : E) 1}
+    (hx : c ≤ ⟪(x : E), (p : E)⟫) : 0 < (1 - c) * (1 + ⟪(x : E), (p : E)⟫) :=
+  mul_pos (by linarith [hc.2]) (by linarith [hc.1])
+
+/-- The point of `(ℝ ∙ p)ᗮ` assigned to a point `x` of the cap `{c ≤ ⟪x, p⟫}`: the component of `x`
+orthogonal to `p`, divided by `√((1 - c) (1 + ⟪x, p⟫))`. Its squared norm is
+`(1 - ⟪x, p⟫) / (1 - c)`. -/
+private def sphericalCapToBall (x : sphere (0 : E) 1) : (ℝ ∙ (p : E))ᗮ :=
+  (√((1 - c) * (1 + ⟪(x : E), (p : E)⟫)))⁻¹ • ⟨_, (sub_inner_smul_mem_closedBall p x).1⟩
+
+private lemma norm_sphericalCapToBall_sq (hc : c ∈ Ioo (-1 : ℝ) 1) {x : sphere (0 : E) 1}
+    (hx : c ≤ ⟪(x : E), (p : E)⟫) :
+    ‖sphericalCapToBall (c := c) p x‖ ^ 2 = (1 - ⟪(x : E), (p : E)⟫) / (1 - c) := by
+  have hpos := one_sub_mul_one_add_inner_pos p hc hx
+  have hc₁ : 0 < 1 - c := by linarith [hc.2]
+  have hx₁ : 0 < 1 + ⟪(x : E), (p : E)⟫ := by linarith [hc.1]
+  rw [sphericalCapToBall, norm_smul, mul_pow, ← Submodule.norm_coe,
+    (sub_inner_smul_mem_closedBall p x).2, norm_inv, Real.norm_of_nonneg (Real.sqrt_nonneg _),
+    inv_pow, Real.sq_sqrt hpos.le]
+  field_simp
+  ring
+
+/-- The point of the unit sphere assigned to a point `y` of `(ℝ ∙ p)ᗮ`:
+`√((1 - c) (2 - (1 - c) ‖y‖²)) • y + (1 - (1 - c) ‖y‖²) • p`. For `‖y‖ ≤ 1` and `c < 1` it has
+norm one and inner product `1 - (1 - c) ‖y‖²` with `p`. -/
+private def sphericalCapOfBall (c : ℝ) (y : (ℝ ∙ (p : E))ᗮ) : E :=
+  √((1 - c) * (2 - (1 - c) * ‖y‖ ^ 2)) • (y : E) + (1 - (1 - c) * ‖y‖ ^ 2) • (p : E)
+
+private lemma inner_sphericalCapOfBall (y : (ℝ ∙ (p : E))ᗮ) :
+    ⟪sphericalCapOfBall p c y, (p : E)⟫ = 1 - (1 - c) * ‖y‖ ^ 2 := by
+  have hyp : ⟪(y : E), (p : E)⟫ = 0 :=
+    Submodule.mem_orthogonal_singleton_iff_inner_left.1 y.property
+  simp [sphericalCapOfBall, inner_add_left, real_inner_smul_left, hyp]
+
+private lemma norm_sphericalCapOfBall (hc : c ∈ Ioo (-1 : ℝ) 1) {y : (ℝ ∙ (p : E))ᗮ}
+    (hy : ‖y‖ ≤ 1) : ‖sphericalCapOfBall p c y‖ = 1 := by
+  have hy₂ : ‖y‖ ^ 2 ≤ 1 := pow_le_one₀ (norm_nonneg _) hy
+  have hc₁ : 0 < 1 - c := by linarith [hc.2]
+  have hb : (1 - c) * ‖y‖ ^ 2 ≤ 1 - c := mul_le_of_le_one_right hc₁.le hy₂
+  refine norm_add_smul_eq_one p (Submodule.smul_mem _ _ y.property) ?_
+  rw [norm_smul, mul_pow, Real.norm_of_nonneg (Real.sqrt_nonneg _), Submodule.norm_coe,
+    Real.sq_sqrt (mul_nonneg hc₁.le (by linarith [hc.1]))]
+  ring
+
+/-- **A spherical cap is a disc.** For a point `p` of the unit sphere of a real inner product space
+`E` and `-1 < c < 1`, the cap `{x | c ≤ ⟪x, p⟫}` of the unit sphere is homeomorphic to the closed
+unit ball of `(ℝ ∙ p)ᗮ`. The homeomorphism sends `x` to the component of `x` orthogonal to `p`,
+divided by `√((1 - c) (1 + ⟪x, p⟫))` (`TauCeti.coe_sphericalCapHomeomorph_apply`); its inverse
+lifts `y` to `√((1 - c) (2 - (1 - c) ‖y‖²)) • y + (1 - (1 - c) ‖y‖²) • p`
+(`TauCeti.coe_sphericalCapHomeomorph_symm_apply`), at height `1 - (1 - c) ‖y‖²`.
+
+The homeomorphism is radial: it sends the point at height `t` of the meridian through `u` to
+`√((1 - t) / (1 - c)) • u` (`TauCeti.sphericalCapHomeomorph_latitude`), so each meridian arc of the
+cap, from `p` down to the boundary parallel `{⟪x, p⟫ = c}`, becomes the radius of the ball through
+`u`. For `c = 0` the orthogonal projection `TauCeti.hemisphereHomeomorph p` is another radial
+homeomorphism of the closed hemisphere; for `c < 0` the orthogonal projection is not injective on
+the cap. -/
+def sphericalCapHomeomorph (hc : c ∈ Ioo (-1 : ℝ) 1) :
+    {x : sphere (0 : E) 1 // c ≤ ⟪(x : E), (p : E)⟫} ≃ₜ closedBall (0 : (ℝ ∙ (p : E))ᗮ) 1 where
+  toFun x := ⟨sphericalCapToBall (c := c) p x, mem_closedBall_zero_iff.2 <|
+    (pow_le_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 <| by
+      rw [norm_sphericalCapToBall_sq p hc x.property,
+        div_le_one (by linarith [hc.2] : (0 : ℝ) < 1 - c)]
+      linarith [x.property]⟩
+  invFun y := ⟨⟨sphericalCapOfBall p c y, mem_sphere_zero_iff_norm.2 <|
+      norm_sphericalCapOfBall p hc (mem_closedBall_zero_iff.1 y.property)⟩, by
+    have hy₂ : ‖(y : (ℝ ∙ (p : E))ᗮ)‖ ^ 2 ≤ 1 :=
+      pow_le_one₀ (norm_nonneg _) (mem_closedBall_zero_iff.1 y.property)
+    rw [inner_sphericalCapOfBall]
+    nlinarith [hc.2]⟩
+  left_inv x := by
+    obtain ⟨x, hx⟩ := x
+    have hpos := Real.sqrt_pos.2 (one_sub_mul_one_add_inner_pos p hc hx)
+    have hc₁ : (1 - c) ≠ 0 := by linarith [hc.2]
+    refine Subtype.ext (Subtype.ext ?_)
+    -- The lift of `y = k⁻¹ • (x - ⟪x, p⟫ • p)` has height `⟪x, p⟫` and scales `y` back by `k`.
+    have hb : (1 - c) * ‖sphericalCapToBall (c := c) p x‖ ^ 2 = 1 - ⟪(x : E), (p : E)⟫ := by
+      rw [norm_sphericalCapToBall_sq p hc hx]
+      field_simp
+    simp only [sphericalCapOfBall, hb]
+    rw [show 2 - (1 - ⟪(x : E), (p : E)⟫) = 1 + ⟪(x : E), (p : E)⟫ by ring, sphericalCapToBall,
+      Submodule.coe_smul, smul_inv_smul₀ hpos.ne', Submodule.coe_mk, sub_sub_cancel,
+      sub_add_cancel]
+  right_inv y := by
+    obtain ⟨y, hy⟩ := y
+    have hy₂ : ‖y‖ ^ 2 ≤ 1 := pow_le_one₀ (norm_nonneg _) (mem_closedBall_zero_iff.1 hy)
+    have hc₁ : 0 < 1 - c := by linarith [hc.2]
+    have hb : (1 - c) * ‖y‖ ^ 2 ≤ 1 - c := mul_le_of_le_one_right hc₁.le hy₂
+    have hpos : 0 < √((1 - c) * (2 - (1 - c) * ‖y‖ ^ 2)) :=
+      Real.sqrt_pos.2 (mul_pos hc₁ (by linarith [hc.1]))
+    refine Subtype.ext (Subtype.ext ?_)
+    -- The lift has height `1 - (1 - c) ‖y‖²`, so its rescaling factor is `√((1 - c) (2 - …))`.
+    simp only [sphericalCapToBall, Submodule.coe_smul]
+    rw [inner_sphericalCapOfBall, show 1 + (1 - (1 - c) * ‖y‖ ^ 2) = 2 - (1 - c) * ‖y‖ ^ 2 by ring,
+      sphericalCapOfBall, add_sub_cancel_right, inv_smul_smul₀ hpos.ne']
+  continuous_toFun := by
+    refine (Continuous.smul (Continuous.inv₀ (by fun_prop) fun x ↦ (Real.sqrt_pos.2
+      (one_sub_mul_one_add_inner_pos p hc x.property)).ne') ?_).subtype_mk _
+    exact Continuous.subtype_mk (by fun_prop) _
+  continuous_invFun := by
+    refine (Continuous.subtype_mk ?_ _).subtype_mk _
+    unfold sphericalCapOfBall
+    fun_prop
+
+variable (hc : c ∈ Ioo (-1 : ℝ) 1)
+
+/-- `TauCeti.sphericalCapHomeomorph p hc` divides the component orthogonal to `p` by
+`√((1 - c) (1 + ⟪x, p⟫))`. -/
+theorem coe_sphericalCapHomeomorph_apply (x : {x : sphere (0 : E) 1 // c ≤ ⟪(x : E), (p : E)⟫}) :
+    ((sphericalCapHomeomorph p hc x : (ℝ ∙ (p : E))ᗮ) : E) =
+      (√((1 - c) * (1 + ⟪((x : sphere (0 : E) 1) : E), (p : E)⟫)))⁻¹ •
+        (((x : sphere (0 : E) 1) : E) - ⟪((x : sphere (0 : E) 1) : E), (p : E)⟫ • (p : E)) :=
+  (rfl)
+
+/-- The inverse of `TauCeti.sphericalCapHomeomorph p hc` lifts `y` to
+`√((1 - c) (2 - (1 - c) ‖y‖²)) • y + (1 - (1 - c) ‖y‖²) • p`. -/
+@[simp]
+theorem coe_sphericalCapHomeomorph_symm_apply (y : closedBall (0 : (ℝ ∙ (p : E))ᗮ) 1) :
+    (((sphericalCapHomeomorph p hc).symm y : sphere (0 : E) 1) : E) =
+      √((1 - c) * (2 - (1 - c) * ‖(y : (ℝ ∙ (p : E))ᗮ)‖ ^ 2)) • ((y : (ℝ ∙ (p : E))ᗮ) : E) +
+        (1 - (1 - c) * ‖(y : (ℝ ∙ (p : E))ᗮ)‖ ^ 2) • (p : E) :=
+  (rfl)
+
+/-- The inverse of `TauCeti.sphericalCapHomeomorph p hc` lifts `y` to height `1 - (1 - c) ‖y‖²`
+along `p`. -/
+theorem inner_sphericalCapHomeomorph_symm_apply (y : closedBall (0 : (ℝ ∙ (p : E))ᗮ) 1) :
+    ⟪(((sphericalCapHomeomorph p hc).symm y : sphere (0 : E) 1) : E), (p : E)⟫ =
+      1 - (1 - c) * ‖(y : (ℝ ∙ (p : E))ᗮ)‖ ^ 2 :=
+  inner_sphericalCapOfBall p _
+
+/-- The squared norm of the image of `x` under `TauCeti.sphericalCapHomeomorph p hc` is
+`(1 - ⟪x, p⟫) / (1 - c)`. -/
+theorem norm_sphericalCapHomeomorph_apply_sq
+    (x : {x : sphere (0 : E) 1 // c ≤ ⟪(x : E), (p : E)⟫}) :
+    ‖(sphericalCapHomeomorph p hc x : (ℝ ∙ (p : E))ᗮ)‖ ^ 2 =
+      (1 - ⟪((x : sphere (0 : E) 1) : E), (p : E)⟫) / (1 - c) :=
+  norm_sphericalCapToBall_sq p hc x.property
+
+/-- `TauCeti.sphericalCapHomeomorph p hc` sends a point of the cap to the boundary sphere of the
+ball exactly when the point lies on the boundary parallel `{⟪x, p⟫ = c}`. -/
+theorem norm_sphericalCapHomeomorph_apply_eq_one_iff
+    (x : {x : sphere (0 : E) 1 // c ≤ ⟪(x : E), (p : E)⟫}) :
+    ‖(sphericalCapHomeomorph p hc x : (ℝ ∙ (p : E))ᗮ)‖ = 1 ↔
+      ⟪((x : sphere (0 : E) 1) : E), (p : E)⟫ = c := by
+  rw [← pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero,
+    norm_sphericalCapHomeomorph_apply_sq, div_eq_one_iff_eq (by linarith [hc.2])]
+  constructor <;> intro h <;> linarith
+
+/-- `TauCeti.sphericalCapHomeomorph p hc` sends exactly the open cap `{c < ⟪x, p⟫}` into the open
+ball. -/
+theorem norm_sphericalCapHomeomorph_apply_lt_one_iff
+    (x : {x : sphere (0 : E) 1 // c ≤ ⟪(x : E), (p : E)⟫}) :
+    ‖(sphericalCapHomeomorph p hc x : (ℝ ∙ (p : E))ᗮ)‖ < 1 ↔
+      c < ⟪((x : sphere (0 : E) 1) : E), (p : E)⟫ := by
+  rw [← pow_lt_one_iff_of_nonneg (norm_nonneg _) two_ne_zero,
+    norm_sphericalCapHomeomorph_apply_sq, div_lt_one (by linarith [hc.2])]
+  constructor <;> intro h <;> linarith
+
+/-- `TauCeti.sphericalCapHomeomorph p hc` sends exactly the pole `p` to the centre of the ball. -/
+theorem sphericalCapHomeomorph_apply_eq_zero_iff
+    (x : {x : sphere (0 : E) 1 // c ≤ ⟪(x : E), (p : E)⟫}) :
+    (sphericalCapHomeomorph p hc x : (ℝ ∙ (p : E))ᗮ) = 0 ↔ (x : sphere (0 : E) 1) = p := by
+  rw [← norm_eq_zero, ← pow_eq_zero_iff two_ne_zero, norm_sphericalCapHomeomorph_apply_sq,
+    div_eq_zero_iff, sub_eq_zero, or_iff_left (by linarith [hc.2]), eq_comm,
+    inner_eq_one_iff_of_norm_eq_one (norm_eq_of_mem_sphere _) (norm_eq_of_mem_sphere p)]
+  exact Subtype.ext_iff.symm
+
+/-- **`TauCeti.sphericalCapHomeomorph p hc` is radial.** It sends the point `latitude p u t` of
+the meridian through `u` to `√((1 - t) / (1 - c)) • u`: the meridian arc of the cap through `u`
+becomes the radius of the ball through `u`, from the centre at the pole `p` to `u` on the
+boundary parallel. -/
+theorem sphericalCapHomeomorph_apply_of_eq_latitude
+    (x : {x : sphere (0 : E) 1 // c ≤ ⟪(x : E), (p : E)⟫}) {u : sphere (0 : (ℝ ∙ (p : E))ᗮ) 1}
+    {t : ℝ} (hx : (x : sphere (0 : E) 1) = latitude p u t) :
+    (sphericalCapHomeomorph p hc x : (ℝ ∙ (p : E))ᗮ) =
+      √((1 - t) / (1 - c)) • (u : (ℝ ∙ (p : E))ᗮ) := by
+  have hc₁ : 0 < 1 - c := by linarith [hc.2]
+  rcases le_or_gt 1 t with ht | ht
+  · -- Beyond the pole the latitude is `p`, sent to the centre.
+    rw [(sphericalCapHomeomorph_apply_eq_zero_iff p hc x).2 (hx.trans (latitude_of_one_le p u ht)),
+      Real.sqrt_eq_zero'.2 (div_nonpos_of_nonpos_of_nonneg (by linarith) hc₁.le), zero_smul]
+  -- Otherwise `t` is the height `⟪x, p⟫ ≥ c > -1` of `x`.
+  have hxp := x.property
+  have htx : ⟪((x : sphere (0 : E) 1) : E), (p : E)⟫ = projIcc (-1 : ℝ) 1 (by norm_num) t := by
+    rw [hx, inner_latitude]
+  have hmem : t ∈ Icc (-1 : ℝ) 1 := by
+    refine ⟨not_lt.1 fun h ↦ ?_, ht.le⟩
+    rw [htx, projIcc_of_le_left _ h.le] at hxp
+    linarith [hc.1]
+  rw [projIcc_of_mem _ hmem] at htx
+  have ht₁ : 0 < 1 + t := by linarith [hc.1]
+  refine Subtype.ext ?_
+  rw [coe_sphericalCapHomeomorph_apply, htx, hx, coe_latitude_of_mem p u hmem,
+    add_sub_cancel_right, smul_smul, Submodule.coe_smul,
+    show 1 - t ^ 2 = (1 - c) * (1 + t) * ((1 - t) / (1 - c)) by field_simp; ring,
+    Real.sqrt_mul (mul_pos hc₁ ht₁).le,
+    inv_mul_cancel_left₀ (Real.sqrt_pos.2 (mul_pos hc₁ ht₁)).ne']
+
+include hc in
+/-- **The closure of an open cap is the closed cap.** For `-1 < c < 1`, the closure of
+`{x | c < ⟪x, p⟫}` in the unit sphere is `{x | c ≤ ⟪x, p⟫}`: every point of the boundary
+parallel is the limit of the points above it on its meridian. -/
+theorem closure_setOf_lt_inner :
+    closure {x : sphere (0 : E) 1 | c < ⟪(x : E), (p : E)⟫} =
+      {x : sphere (0 : E) 1 | c ≤ ⟪(x : E), (p : E)⟫} := by
+  refine (closure_lt_subset_le continuous_const (by fun_prop)).antisymm fun x (hx : c ≤ _) ↦ ?_
+  rcases hx.lt_or_eq with hlt | heq
+  · exact subset_closure hlt
+  -- The point `x` is `latitude p u c`, and `latitude p u t` lies in the open cap for `t > c`.
+  obtain ⟨u, hu⟩ := (latitudeHomeomorphParallel p hc).surjective ⟨x, heq.symm⟩
+  have hux : latitude p u c = x := congrArg Subtype.val hu
+  rw [← hux]
+  refine map_mem_closure (s := Ioi c) (continuous_latitude p continuous_const continuous_id)
+    (by simp) fun t (ht : c < t) ↦ ?_
+  simp only [mem_ofPred_eq, inner_latitude, coe_projIcc]
+  exact lt_max_of_lt_right (lt_min hc.2 ht)
+
+include hc in
+/-- **The frontier of an open cap is its boundary parallel.** For `-1 < c < 1`, the frontier of
+`{x | c < ⟪x, p⟫}` in the unit sphere is the parallel `{x | ⟪x, p⟫ = c}`. -/
+theorem frontier_setOf_lt_inner :
+    frontier {x : sphere (0 : E) 1 | c < ⟪(x : E), (p : E)⟫} =
+      {x : sphere (0 : E) 1 | ⟪(x : E), (p : E)⟫ = c} := by
+  rw [(isOpen_lt continuous_const (by fun_prop)).frontier_eq, closure_setOf_lt_inner p hc]
+  ext x
+  simp only [mem_sdiff, mem_ofPred_eq, not_lt]
+  exact ⟨fun h ↦ le_antisymm h.2 h.1, fun h ↦ ⟨h.ge, h.le⟩⟩
+
+end SphericalCap
 
 /-! ### Two discs glued along their boundary spheres -/
 

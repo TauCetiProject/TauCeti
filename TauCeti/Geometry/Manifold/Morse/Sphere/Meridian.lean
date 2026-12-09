@@ -739,7 +739,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
 
 /-- The points of a critical level `h = c` of `φ ∘ h`, where `c = ±1` or `φ'(c) = 0`, are fixed by
 a flow whose orbits are the negative gradient trajectories of `φ ∘ h`. -/
-private theorem flow_apply_eq_of_sphereHeight_eq
+theorem flow_apply_eq_of_sphereHeight_eq
     (hΦ : ∀ x, IsMIntegralCurve (fun t ↦ Φ t x) (-mgradient (𝓡 n) (φ ∘ sphereHeight v)))
     (hφ : ContDiff ℝ 2 φ) (hc : c = 1 ∨ c = -1 ∨ deriv φ c = 0) (y : sphere (0 : E) 1)
     (hy : sphereHeight v y = c) (t : ℝ) : Φ t y = y := by
