@@ -19,11 +19,11 @@ import TauCeti.Probability.Concentration.EntropyMethod.Transportation
 
 Let `f` be an integrable function on a finite product of probability spaces, and for each
 coordinate `i` let `gᵢ` be a measurable function that does not depend on the `i`-th coordinate and
-lies below `f`. If `∑ᵢ (f - gᵢ)² ≤ v` almost everywhere, then `f - E f` is sub-Gaussian on the
-right with variance proxy `v`, so `P(f - E f ≥ ε) ≤ exp (-ε² / (2 v))` by
-`TauCeti.HasSubgammaMGF.measureReal_ge_le`. Any admissible `gᵢ` lies below the infimum of `f` over
-the `i`-th coordinate, so the statement with `gᵢ` contains the one with the infimum and avoids the
-measurability of the infimum.
+lies below `f` almost everywhere. If `∑ᵢ (f - gᵢ)² ≤ v` almost everywhere, then `f - E f` is
+sub-Gaussian on the right with variance proxy `v`, so `P(f - E f ≥ ε) ≤ exp (-ε² / (2 v))` by
+`TauCeti.HasSubgammaMGF.measureReal_ge_le`. A pointwise lower bound `gᵢ` lies below the infimum
+of `f` over the `i`-th coordinate. The theorems below allow almost everywhere lower bounds and
+do not require measurability of this infimum.
 
 The bounded differences inequality of McDiarmid,
 `TauCeti.Probability.hasSubgaussianMGF_of_bounded_differences`, has the better variance proxy
