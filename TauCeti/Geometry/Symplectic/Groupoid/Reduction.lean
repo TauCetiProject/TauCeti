@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Groupoid.Isotropy.Quotient
 public import TauCeti.Geometry.Symplectic.Groupoid.Hamiltonian
+public import TauCeti.Geometry.Symplectic.Groupoid.ReducedForm
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ReducedSpace
 public import TauCeti.Topology.CategoryTheory.ActionGroupoid.Isotropy
 
@@ -59,10 +60,15 @@ obtained from the Marsden–Weinstein–Meyer theorem
   (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.mpullback_quotientMk_isotropy_eq_iff`). Hence the
   groupoid reduced space carries a unique symplectic form descending `i^* σ`
   (`existsUnique_isSymplectic_mpullback_quotientMk_isotropy_eq_mpullback`, in the namespace
-  `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`); through
-  `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.mpullback_quotientMk_isotropy_eq_iff` it
-  corresponds to the Marsden–Weinstein–Meyer form, although that identification is not part of the
-  statement.
+  `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`).
+* **The groupoid reduced form is the Marsden–Weinstein–Meyer form.** The reduced form of the
+  cotangent groupoid action, `TauCeti.SmoothTwoForm.IsMultiplicativeAction.reducedForm`, defined
+  for any multiplicative action of a Lie groupoid with a multiplicative form, is the pullback
+  along `[x] ↦ [x]` of the Marsden–Weinstein–Meyer form: a two-form `η` on `μ⁻¹(c) / G_c`
+  satisfies `π^* η = i^* σ` exactly when its pullback to `Z_c / Γ_c` is the groupoid reduced form
+  (`mpullback_isotropyQuotientDiffeomorphOrbitRelQuotient_eq_reducedForm_iff`, in the namespace
+  `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`). So the diffeomorphism of reduced spaces is a
+  symplectomorphism.
 
 The naive orbit space `μ⁻¹(c) / G` is not defined when `c` is not coadjoint-invariant, since then
 `μ⁻¹(c)` is not `G`-invariant; it is the isotropy of the groupoid at `c`, not the whole group, that
@@ -89,6 +95,10 @@ acts on the fibre.
 * `existsUnique_isSymplectic_mpullback_quotientMk_isotropy_eq_mpullback`, in the namespace
   `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`: the groupoid reduced space carries a unique
   symplectic form descending `i^* σ`.
+* `mpullback_isotropyQuotientDiffeomorphOrbitRelQuotient_eq_reducedForm_iff` and
+  `mpullback_quotientMk_mpullback_isotropyQuotientDiffeomorphOrbitRelQuotient_symm_reducedForm`,
+  in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`: the groupoid reduced form
+  corresponds to the Marsden–Weinstein–Meyer form.
 
 ## References
 
@@ -200,7 +210,7 @@ variable [I.Boundaryless] [SecondCountableTopology G] [I'.Boundaryless]
 /-- **The atlas of the fibre** of the anchor of the cotangent groupoid action over a regular value
 `c` of `μ`: the regular-fibre atlas `TauCeti.IsLieGroupoidAction.fiberChartedSpace` of the
 groupoid action, on the level `μ⁻¹(c)`. It is not a global instance. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def fiberChartedSpace :
     ChartedSpace (Fin (finrank ℝ E' - finrank ℝ (CoadjointModule I G)) → ℝ)
       {x : M // ActionCategory.objEquiv G (CoadjointModule I G)
@@ -303,7 +313,7 @@ variable [ProperSMul G M]
 `TauCeti.IsLieGroupoidAction.isotropyQuotientChartedSpace` of the quotient manifold theorem, for
 the free and proper action of the isotropy group of the cotangent groupoid at a regular value `c`
 of `μ` on the fibre of the anchor over `c`. It is not a global instance. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def isotropyQuotientChartedSpace :
     ChartedSpace
       (ProperSMul.QuotientModelSpace
@@ -572,6 +582,86 @@ theorem existsUnique_isSymplectic_mpullback_quotientMk_isotropy_eq_mpullback
   -- Pullback along the surjective submersion `q` is injective.
   exact SmoothForm.mpullback_injective_of_surjective hq.contMDiff Quotient.mk''_surjective
     (hq.surjective_mfderiv (by simp)) (hη.2.trans hdesc.symm)
+
+/-! ### The groupoid reduced form is the Marsden–Weinstein–Meyer form -/
+
+/-- **The groupoid reduced form is the Marsden–Weinstein–Meyer form.** Let `G` act properly, by
+maps preserving `σ`, with equivariant moment map `μ`, let `c` be a regular value of `μ`, and let
+`G_c` act freely on the level `μ⁻¹(c)`. A two-form `η` on the Marsden–Weinstein–Meyer reduced space
+`μ⁻¹(c) / G_c` descends the restriction of `σ` to the level, `π^* η = i^* σ`, exactly when the
+diffeomorphism `Φ : Z_c / Γ_c ≃ μ⁻¹(c) / G_c`
+(`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.isotropyQuotientDiffeomorphOrbitRelQuotient`)
+pulls it back to the reduced form of the cotangent groupoid action
+(`TauCeti.SmoothTwoForm.IsMultiplicativeAction.reducedForm`). So `Φ` is a symplectomorphism from
+the groupoid reduced space onto the Marsden–Weinstein–Meyer reduced space. -/
+theorem mpullback_isotropyQuotientDiffeomorphOrbitRelQuotient_eq_reducedForm_iff
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (η : letI := h.orbitRelQuotientChartedSpace c hreg hn d
+      haveI := h.isManifold_orbitRelQuotient hreg hn d
+      SmoothTwoForm 𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ))
+        (MulAction.orbitRel.Quotient ((coadjointRepresentation ℝ I G).stabilizer c)
+          (h.levelSubMulAction c))) :
+    letI := h.levelSubMulActionChartedSpace c hreg hn
+    letI := h.isotropyQuotientChartedSpace hreg
+    letI := h.orbitRelQuotientChartedSpace c hreg hn d
+    haveI := h.isManifold_levelSubMulAction hreg hn
+    haveI := h.isManifold_isotropyQuotient hreg
+    haveI := h.isManifold_orbitRelQuotient hreg hn d
+    haveI := h.isLieGroupoidAction
+    haveI := h.properSMul_isotropy (c := c)
+    haveI := h.isCancelSMul_isotropy (c := c)
+    SmoothForm.mpullback _ (h.isotropyQuotientDiffeomorphOrbitRelQuotient hreg hn d).contMDiff η =
+        (h.isMultiplicativeAction hG).reducedForm (h.isRegularValue_anchor hreg) ↔
+      SmoothForm.mpullback _ (h.isSubmersion_quotientMk_levelSubMulAction hreg hn d).contMDiff η =
+        SmoothForm.mpullback Subtype.val
+          (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff σ := by
+  let := h.levelSubMulActionChartedSpace c hreg hn
+  let := h.fiberChartedSpace hreg
+  let := h.isotropyQuotientChartedSpace hreg
+  let := h.orbitRelQuotientChartedSpace c hreg hn d
+  have := h.isManifold_levelSubMulAction hreg hn
+  have := h.isManifold_fiber hreg
+  have := h.isManifold_isotropyQuotient hreg
+  have := h.isManifold_orbitRelQuotient hreg hn d
+  have := h.isLieGroupoidAction
+  have := h.properSMul_isotropy (c := c)
+  have := h.isCancelSMul_isotropy (c := c)
+  set Φ := h.isotropyQuotientDiffeomorphOrbitRelQuotient hreg hn d
+  rw [(h.isMultiplicativeAction hG).eq_reducedForm_iff,
+    h.mpullback_quotientMk_isotropy_eq_iff hreg hn d, SmoothForm.mpullback_symm_mpullback]
+
+/-- **The transported groupoid reduced form descends the restriction of `σ` to the level.** The
+reduced form of the cotangent groupoid action
+(`TauCeti.SmoothTwoForm.IsMultiplicativeAction.reducedForm`), transported to the
+Marsden–Weinstein–Meyer reduced space `μ⁻¹(c) / G_c` along the diffeomorphism
+`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.isotropyQuotientDiffeomorphOrbitRelQuotient`, is the
+Marsden–Weinstein–Meyer reduced form: its pullback along the orbit projection
+`π : μ⁻¹(c) → μ⁻¹(c) / G_c` is the restriction of `σ` to the level, `π^* ω_red = i^* σ`. -/
+theorem mpullback_quotientMk_mpullback_isotropyQuotientDiffeomorphOrbitRelQuotient_symm_reducedForm
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) :
+    letI := h.levelSubMulActionChartedSpace c hreg hn
+    letI := h.isotropyQuotientChartedSpace hreg
+    letI := h.orbitRelQuotientChartedSpace c hreg hn d
+    haveI := h.isManifold_levelSubMulAction hreg hn
+    haveI := h.isManifold_isotropyQuotient hreg
+    haveI := h.isManifold_orbitRelQuotient hreg hn d
+    haveI := h.isLieGroupoidAction
+    haveI := h.properSMul_isotropy (c := c)
+    haveI := h.isCancelSMul_isotropy (c := c)
+    SmoothForm.mpullback _ (h.isSubmersion_quotientMk_levelSubMulAction hreg hn d).contMDiff
+        (SmoothForm.mpullback _
+          (h.isotropyQuotientDiffeomorphOrbitRelQuotient hreg hn d).symm.contMDiff
+          ((h.isMultiplicativeAction hG).reducedForm (h.isRegularValue_anchor hreg))) =
+      SmoothForm.mpullback Subtype.val
+        (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff σ := by
+  let := h.isotropyQuotientChartedSpace hreg
+  let := h.orbitRelQuotientChartedSpace c hreg hn d
+  have := h.isManifold_isotropyQuotient hreg
+  have := h.isManifold_orbitRelQuotient hreg hn d
+  exact (h.mpullback_isotropyQuotientDiffeomorphOrbitRelQuotient_eq_reducedForm_iff hreg hn d hG
+    _).1 (SmoothForm.mpullback_mpullback_symm _ _)
 
 end Quotient
 
