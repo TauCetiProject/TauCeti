@@ -224,12 +224,9 @@ theorem exists_isAddFundamentalDomain_selfAdjointAdele_of_differentIdeal_eq_top
       Int.cast_pow, Real.sqrt_sq_eq_abs]
   -- the trivial relative different supplies an integer `c` with `c + conj c = 1`
   obtain ⟨c, hc⟩ := exists_add_ringOfIntegersComplexConj_eq_one_of_differentIdeal_eq_top hd
-  have hc' := congrArg (algebraMap (𝓞 E) E) hc
-  rw [map_add, map_one, ← RingOfIntegers.coe_eq_algebraMap c,
-    ← RingOfIntegers.coe_eq_algebraMap (ringOfIntegersComplexConj E c),
-    coe_ringOfIntegersComplexConj, ← star_eq_complexConj] at hc'
+  rw [add_ringOfIntegersComplexConj_eq_one_iff, ← star_eq_complexConj] at hc
   rw [h]
-  exact exists_isAddFundamentalDomain_selfAdjointAdele E c.isIntegral_coe hc'
+  exact exists_isAddFundamentalDomain_selfAdjointAdele E c.isIntegral_coe hc
 
 /-! ### The character `z ↦ ψ(zβ/2)` -/
 

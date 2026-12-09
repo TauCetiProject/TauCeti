@@ -18,9 +18,9 @@ the different ideal, each as the inverse of the other, are what read the differe
 and transport it along automorphisms and compatible ring equivalences. The different of the identity
 extension is the unit ideal, which is used to compute the relative discriminant of the identity
 extension. The trace criterion `TauCeti.dvd_differentIdeal_iff_forall_intTrace_mem` decides when an
-`I * Q = p · B` divides the different ideal of an extension of Dedekind domains; in particular,
-when the different ideal is the unit ideal the integral trace is surjective
-(`TauCeti.intTrace_surjective_of_differentIdeal_eq_top`).
+`I * Q = p · B` divides the different ideal of an extension of Dedekind domains; as the integral
+trace is nonzero for separable fraction fields (`TauCeti.intTrace_ne_zero`), it is surjective when
+the different ideal is the unit ideal (`TauCeti.intTrace_surjective_of_differentIdeal_eq_top`).
 The automorphisms of `L / K` preserve the different and the codifferent as fractional ideals of `L`.
 The multiplicity lemmas express divisibility by powers of an ideal and Dedekind's universal
 `e - 1` bound as bounds on the different exponent.
@@ -391,6 +391,25 @@ theorem dvd_differentIdeal_iff_forall_intTrace_mem
   rwa [mul_comm, ← smul_eq_mul, ← map_smul, Algebra.smul_def, mul_comm,
     ← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_apply A B L, ← hz']
 
+/-- **The integral trace is nonzero.** For an extension `B / A` of Dedekind domains with separable
+fraction fields, the integral trace `B → A` is not the zero map: it is the restriction of the trace
+of `Frac B / Frac A`, which is nonzero, and `Frac B` is the localization of `B` at the nonzero
+elements of `A`. -/
+theorem intTrace_ne_zero [Algebra.IsSeparable (FractionRing A) (FractionRing B)] :
+    Algebra.intTrace A B ≠ 0 := by
+  let K := FractionRing A
+  let L := FractionRing B
+  have : IsLocalization (Algebra.algebraMapSubmonoid B A⁰) L :=
+    IsIntegralClosure.isLocalization _ K _ _
+  have : FiniteDimensional K L := .of_isLocalization A B A⁰
+  -- write `l` with `Tr_{L/K}(l) = 1` as `b / a`; then `Tr_{L/K}(b) = a ≠ 0`
+  obtain ⟨l, hl⟩ := Algebra.trace_surjective K L 1
+  obtain ⟨⟨b, ⟨_, a, ha, rfl⟩⟩, hbs⟩ := IsLocalization.surj (Algebra.algebraMapSubmonoid B A⁰) l
+  intro h0
+  have h := Algebra.algebraMap_intTrace (A := A) (K := K) (L := L) b
+  simp [← hbs, ← IsScalarTower.algebraMap_apply, mul_comm l, ← Algebra.smul_def, h0, hl,
+    ← Algebra.algebraMap_eq_smul_one, eq_comm (a := (0 : K)), nonZeroDivisors.ne_zero ha] at h
+
 /-- **Trivial different, surjective trace.** If the different ideal of an extension `B / A` of
 Dedekind domains is the unit ideal, the integral trace `B → A` is surjective: otherwise its image
 lies in a maximal ideal `p` of `A`, and the trace criterion makes `p B` divide the different ideal,
@@ -398,26 +417,12 @@ which is `B`, although `p B` lies in a maximal ideal of `B` above `p`. -/
 theorem intTrace_surjective_of_differentIdeal_eq_top
     [Algebra.IsSeparable (FractionRing A) (FractionRing B)] (h : differentIdeal A B = ⊤) :
     Function.Surjective (Algebra.intTrace A B) := by
-  let K := FractionRing A
-  let L := FractionRing B
-  have : IsLocalization (Algebra.algebraMapSubmonoid B A⁰) L :=
-    IsIntegralClosure.isLocalization _ K _ _
-  have : FiniteDimensional K L := .of_isLocalization A B A⁰
   -- the range `I` of the integral trace is an ideal of `A`
   let I : Ideal A := LinearMap.range (Algebra.intTrace A B)
   suffices hI : I = ⊤ from LinearMap.range_eq_top.mp hI
   by_contra hI
   obtain ⟨p, hp, hIp⟩ := Ideal.exists_le_maximal I hI
-  -- `I ≠ 0`: writing `l` with `Tr_{L/K}(l) = 1` as `b / a`, `Tr_{L/K}(b) = a ≠ 0`
-  have hI0 : I ≠ ⊥ := by
-    obtain ⟨l, hl⟩ := Algebra.trace_surjective K L 1
-    obtain ⟨⟨b, ⟨_, a, ha, rfl⟩⟩, hbs⟩ := IsLocalization.surj (Algebra.algebraMapSubmonoid B A⁰) l
-    rw [Submodule.ne_bot_iff]
-    refine ⟨_, ⟨b, rfl⟩, fun h0 ↦ nonZeroDivisors.ne_zero ha ?_⟩
-    have := congrArg (algebraMap A K) h0
-    rwa [Algebra.algebraMap_intTrace (K := K) (L := L), ← hbs, ← IsScalarTower.algebraMap_apply,
-      mul_comm, ← Algebra.smul_def, LinearMap.map_smul_of_tower, hl, Algebra.smul_def, mul_one,
-      map_zero, IsFractionRing.to_map_eq_zero_iff] at this
+  have hI0 : I ≠ ⊥ := LinearMap.range_eq_bot.not.mpr (intTrace_ne_zero A)
   have hp0 : p ≠ ⊥ := fun hp0 ↦ hI0 (le_bot_iff.mp (hp0 ▸ hIp))
   -- every trace lies in `p`, so `p B` divides the different `B`, but `p B` lies in a maximal ideal
   have hdvd := (dvd_differentIdeal_iff_forall_intTrace_mem A hp0 (p.map (algebraMap A B)) ⊤

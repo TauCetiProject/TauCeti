@@ -26,6 +26,8 @@ maximal real subfield `E⁺ = maximalRealSubfield E` with complex conjugation
 * `NumberField.IsCMField.differentIdeal_eq_top_of_isUnit_sub_ringOfIntegersComplexConj` and
   `NumberField.IsCMField.differentIdeal_eq_top_of_add_ringOfIntegersComplexConj_eq_one`: unit and
   trace-one criteria for `differentIdeal (𝓞 E⁺) (𝓞 E) = ⊤`.
+* `NumberField.IsCMField.add_ringOfIntegersComplexConj_eq_one_iff`: `β + conj β = 1` holds in
+  `𝓞 E` exactly when it holds in `E`.
 * `NumberField.IsCMField.exists_add_ringOfIntegersComplexConj_eq_one_of_differentIdeal_eq_top`:
   conversely, if `differentIdeal (𝓞 E⁺) (𝓞 E) = ⊤`, some `β : 𝓞 E` has
   `β + ringOfIntegersComplexConj E β = 1`.
@@ -77,6 +79,13 @@ theorem NumberField.IsCMField.differentIdeal_eq_top_of_add_ringOfIntegersComplex
     differentIdeal (𝓞 (NumberField.maximalRealSubfield E)) (𝓞 E) = ⊤ :=
   TauCeti.NumberField.differentIdeal_eq_top_of_add_mapAlgEquiv_eq_one hi hi_conj hβ
 
+/-- The relation `β + conj β = 1` for an algebraic integer `β` of a CM field `E` holds in `𝓞 E`
+exactly when it holds in `E`. -/
+theorem NumberField.IsCMField.add_ringOfIntegersComplexConj_eq_one_iff (β : 𝓞 E) :
+    β + NumberField.IsCMField.ringOfIntegersComplexConj E β = 1 ↔
+      (β : E) + NumberField.IsCMField.complexConj E β = 1 := by
+  simp [NumberField.RingOfIntegers.ext_iff]
+
 /-- **Trivial relative different, trace one.** If a CM field `E` has trivial relative different
 over its maximal real subfield, then some `β : 𝓞 E` has `β + ringOfIntegersComplexConj E β = 1`,
 as the relative trace `𝓞 E → 𝓞 E⁺`, which is `β ↦ β + conj β`, is then surjective. -/
@@ -87,14 +96,11 @@ theorem NumberField.IsCMField.exists_add_ringOfIntegersComplexConj_eq_one_of_dif
   obtain ⟨β, hβ⟩ :=
     TauCeti.intTrace_surjective_of_differentIdeal_eq_top
       (𝓞 (NumberField.maximalRealSubfield E)) hd 1
-  refine ⟨β, FaithfulSMul.algebraMap_injective (𝓞 E) E ?_⟩
+  refine ⟨β, (NumberField.IsCMField.add_ringOfIntegersComplexConj_eq_one_iff β).mpr ?_⟩
   have h := Algebra.algebraMap_intTrace (A := 𝓞 (NumberField.maximalRealSubfield E))
     (K := NumberField.maximalRealSubfield E) (L := E) β
   rw [hβ, map_one] at h
-  rw [map_add, map_one,
-    ← NumberField.RingOfIntegers.coe_eq_algebraMap (ringOfIntegersComplexConj E β),
-    NumberField.IsCMField.coe_ringOfIntegersComplexConj,
-    ← Algebra.IsQuadraticExtension.algebraMap_trace_eq_add _ _
+  rw [← Algebra.IsQuadraticExtension.algebraMap_trace_eq_add _ _
       (NumberField.IsCMField.complexConj_ne_one E), ← h, map_one]
 
 /-- If a CM field `E` has trivial relative different over its maximal real subfield, then the
