@@ -21,11 +21,12 @@ are not internal in general, which is why the pieces are defined here on their o
 
 The projections and inclusions of the product have degree zero for the product grading
 (`LinearMap.isHomogeneous_fst`, `LinearMap.isHomogeneous_snd`, `LinearMap.isHomogeneous_inl`,
-`LinearMap.isHomogeneous_inr`), and a map into the product has degree `q` exactly when both of its
-components do (`LinearMap.isHomogeneous_prod_iff`). Combined with the shifts of
-`TauCeti.LinearAlgebra.Graded.Shift`, this grades mapping cones: the cone `M × N` of a map between
-complexes whose differentials have degree `q` is graded by the product of the shift of the grading
-of `M` by `q` and the grading of `N` (`LinearMap.IsHomogeneous.mappingCone`).
+`LinearMap.isHomogeneous_inr`), a map into the product has degree `q` exactly when both of its
+components do (`LinearMap.isHomogeneous_prod_iff`), and a product of maps of degree `q` has degree
+`q` (`LinearMap.IsHomogeneous.prodMap`). Combined with the shifts of
+`TauCeti.LinearAlgebra.Graded.Shift`, this grades mapping cones: the cone `M × N` of a degree-zero
+map between complexes whose differentials have degree `q` is graded by the product of the shift of
+the grading of `M` by `q` and the grading of `N` (`LinearMap.IsHomogeneous.mappingCone`).
 
 ## Main definitions
 
@@ -35,6 +36,7 @@ of `M` by `q` and the grading of `N` (`LinearMap.IsHomogeneous.mappingCone`).
 
 * `LinearMap.isHomogeneous_prod_iff`: a map into a product has degree `q` exactly when its two
   components do.
+* `LinearMap.IsHomogeneous.prodMap`: a product of maps of degree `q` has degree `q`.
 -/
 
 public section
@@ -82,6 +84,16 @@ theorem IsHomogeneous.prod [Add ι] {f : P →ₗ[R] M} {g : P →ₗ[R] N} {q :
     (hf : IsHomogeneous f 𝒞 𝒜 q) (hg : IsHomogeneous g 𝒞 ℬ q) :
     IsHomogeneous (f.prod g) 𝒞 (Graded.prod 𝒜 ℬ) q :=
   isHomogeneous_prod_iff.2 ⟨hf, hg⟩
+
+/-- The product of two maps of degree `q` has degree `q` for the product gradings. The maps may be
+linear over a semiring `S` other than the semiring `R` of the gradings. -/
+theorem IsHomogeneous.prodMap [Add ι] {S M' N' : Type*} [Semiring S] [AddCommMonoid M']
+    [AddCommMonoid N'] [Module R M'] [Module R N'] [Module S M] [Module S N] [Module S M']
+    [Module S N'] {𝒜' : ι → Submodule R M'} {ℬ' : ι → Submodule R N'} {f : M →ₗ[S] M'}
+    {g : N →ₗ[S] N'} {q : ι} (hf : IsHomogeneous f 𝒜 𝒜' q) (hg : IsHomogeneous g ℬ ℬ' q) :
+    IsHomogeneous (f.prodMap g) (Graded.prod 𝒜 ℬ) (Graded.prod 𝒜' ℬ') q :=
+  isHomogeneous_def.2 fun _ _ hx ↦ Graded.mem_prod.2
+    ⟨hf.map_mem (Graded.mem_prod.1 hx).1, hg.map_mem (Graded.mem_prod.1 hx).2⟩
 
 variable [AddZeroClass ι]
 

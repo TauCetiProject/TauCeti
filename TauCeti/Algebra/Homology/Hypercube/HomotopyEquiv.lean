@@ -48,10 +48,10 @@ identity.
 (`TauCeti.Algebra.Homology.Hypercube.Grading`), a homotopy equivalence of hypercubes is graded
 (`TauCeti.ChainHypercube.HomotopyEquiv.IsGraded`) when its maps and homotopies are graded, that is,
 when its total maps have degree zero and its total homotopies degree `e`
-(`TauCeti.ChainHypercube.HomotopyEquiv.isGraded_total_iff`). The comparison principle respects
-gradings: if `H`, `H'` and `F` are graded and the vertex maps `F_{S,S}` are the forward maps of
-graded homotopy equivalences, whose inverses have degree zero and whose homotopies have degree `e`,
-then the homotopy equivalence `TauCeti.ChainHypercube.HomotopyEquiv.ofVertex` is graded
+(`TauCeti.ChainHypercube.HomotopyEquiv.isGraded_iff_isGraded_total`). The comparison principle
+respects gradings: if `H`, `H'` and `F` are graded and the vertex maps `F_{S,S}` are the forward
+maps of graded homotopy equivalences, whose inverses have degree zero and whose homotopies have
+degree `e`, then the homotopy equivalence `TauCeti.ChainHypercube.HomotopyEquiv.ofVertex` is graded
 (`TauCeti.ChainHypercube.HomotopyEquiv.isGraded_ofVertex`). This is what a comparison of graded
 surgery hypercubes up to homotopy equivalence needs: the total complexes are then homotopy
 equivalent as graded complexes, not only as ungraded ones. The proof grades the mapping cone, with
@@ -437,6 +437,27 @@ noncomputable def ofVertex : HomotopyEquiv H H' where
 
 @[simp] theorem ofVertex_hom : (ofVertex F e he).hom = F := (rfl)
 
+/-- The components of the inverse of `ofVertex` are the blocks of the contracting homotopy of the
+cone from `C' S` to `C T`. -/
+private theorem arrow_ofVertex_inv (S T : Finset ι) :
+    (ofVertex F e he).inv.arrow S T = LinearMap.fst R (C T) (C' T) ∘ₗ
+      (coneHomotopy F e he).arrow S T ∘ₗ LinearMap.inr R (C S) (C' S) :=
+  (rfl)
+
+/-- The components of the homotopy from `G ∘ F` to the identity in `ofVertex` are the blocks of the
+contracting homotopy of the cone from `C S` to `C T`. -/
+private theorem arrow_ofVertex_homotopyHomInvId (S T : Finset ι) :
+    (ofVertex F e he).homotopyHomInvId.arrow S T = LinearMap.fst R (C T) (C' T) ∘ₗ
+      (coneHomotopy F e he).arrow S T ∘ₗ LinearMap.inl R (C S) (C' S) :=
+  (rfl)
+
+/-- The components of the homotopy from `F ∘ G` to the identity in `ofVertex` are the negatives of
+the blocks of the contracting homotopy of the cone from `C' S` to `C' T`. -/
+private theorem arrow_ofVertex_homotopyInvHomId (S T : Finset ι) :
+    (ofVertex F e he).homotopyInvHomId.arrow S T = -(LinearMap.snd R (C T) (C' T) ∘ₗ
+      (coneHomotopy F e he).arrow S T ∘ₗ LinearMap.inr R (C S) (C' S)) :=
+  (rfl)
+
 end OfVertex
 
 /-- **A map of hypercubes is the forward map of a homotopy equivalence of hypercubes exactly when
@@ -461,7 +482,7 @@ modules and the step `e`, when its two maps of hypercubes are graded and its two
 graded (`TauCeti.ChainHypercube.Hom.IsGraded`,
 `TauCeti.ChainHypercube.Hom.Homotopy.IsGraded`). Equivalently, its total maps have degree zero and
 its total homotopies degree `e` for the total gradings
-(`TauCeti.ChainHypercube.HomotopyEquiv.isGraded_total_iff`). -/
+(`TauCeti.ChainHypercube.HomotopyEquiv.isGraded_iff_isGraded_total`). -/
 structure IsGraded (E : HomotopyEquiv H H') : Prop where
   /-- The forward map is graded. -/
   hom : E.hom.IsGraded Cg Cg' e
@@ -499,25 +520,25 @@ theorem IsGraded.symm {E : HomotopyEquiv H H'} (h : E.IsGraded Cg Cg' e) :
 
 /-- **A homotopy equivalence of hypercubes is graded exactly when its total homotopy equivalence
 is graded**, for the total gradings, with homotopies of degree `e`. -/
-theorem isGraded_total_iff {E : HomotopyEquiv H H'} :
-    E.total.IsGraded (totalGrading Cg e) (totalGrading Cg' e) e ↔ E.IsGraded Cg Cg' e := by
+theorem isGraded_iff_isGraded_total {E : HomotopyEquiv H H'} :
+    E.IsGraded Cg Cg' e ↔ E.total.IsGraded (totalGrading Cg e) (totalGrading Cg' e) e := by
   constructor
-  · intro h
-    exact ⟨Hom.isGraded_iff_isHomogeneous_total.2 h.hom,
-      Hom.isGraded_iff_isHomogeneous_total.2 h.inv,
-      Hom.Homotopy.isGraded_iff_isHomogeneous_total.2 h.homotopyHomInvId,
-      Hom.Homotopy.isGraded_iff_isHomogeneous_total.2 h.homotopyInvHomId⟩
   · intro h
     exact ⟨Hom.isGraded_iff_isHomogeneous_total.1 h.hom,
       Hom.isGraded_iff_isHomogeneous_total.1 h.inv,
       Hom.Homotopy.isGraded_iff_isHomogeneous_total.1 h.homotopyHomInvId,
       Hom.Homotopy.isGraded_iff_isHomogeneous_total.1 h.homotopyInvHomId⟩
+  · intro h
+    exact ⟨Hom.isGraded_iff_isHomogeneous_total.2 h.hom,
+      Hom.isGraded_iff_isHomogeneous_total.2 h.inv,
+      Hom.Homotopy.isGraded_iff_isHomogeneous_total.2 h.homotopyHomInvId,
+      Hom.Homotopy.isGraded_iff_isHomogeneous_total.2 h.homotopyInvHomId⟩
 
 /-- The total homotopy equivalence of a graded homotopy equivalence of hypercubes is graded, for
 the total gradings, with homotopies of degree `e`. -/
 theorem IsGraded.total {E : HomotopyEquiv H H'} (h : E.IsGraded Cg Cg' e) :
     E.total.IsGraded (totalGrading Cg e) (totalGrading Cg' e) e :=
-  isGraded_total_iff.2 h
+  isGraded_iff_isGraded_total.1 h
 
 /-- The vertex homotopy equivalences of a graded homotopy equivalence of hypercubes are graded,
 with homotopies of degree `e`. -/
@@ -618,18 +639,21 @@ theorem isGraded_ofVertex (hH : H.IsGraded Cg e) (hH' : H'.IsGraded Cg' e)
   -- `(|T| - |S| + 1) • e`, between the factors `C` (shifted by `-e`) and `C'` of the cone.
   refine ⟨hF, Hom.isGraded_iff.2 fun S T ↦ ?_, Hom.Homotopy.isGraded_iff.2 fun S T ↦ ?_,
     Hom.Homotopy.isGraded_iff.2 fun S T ↦ ?_⟩
-  · have h := (LinearMap.isHomogeneous_fst (Graded.shift (Cg T) (-e)) (Cg' T)).comp
+  · rw [arrow_ofVertex_inv]
+    have h := (LinearMap.isHomogeneous_fst (Graded.shift (Cg T) (-e)) (Cg' T)).comp
       ((hK S T).comp (LinearMap.isHomogeneous_inr (Graded.shift (Cg S) (-e)) (Cg' S)))
     rw [LinearMap.isHomogeneous_shift_target_iff] at h
     exact (show 0 + ((#T : ℤ) - #S + 1) • e + 0 + -e = ((#T : ℤ) - #S) • e by module) ▸ h
-  · have hl := LinearMap.isHomogeneous_inl (Graded.shift (Cg S) (-e)) (Cg' S)
+  · rw [arrow_ofVertex_homotopyHomInvId]
+    have hl := LinearMap.isHomogeneous_inl (Graded.shift (Cg S) (-e)) (Cg' S)
     rw [LinearMap.isHomogeneous_shift_source_iff] at hl
     have h := (LinearMap.isHomogeneous_fst (Graded.shift (Cg T) (-e)) (Cg' T)).comp
       ((hK S T).comp hl)
     rw [LinearMap.isHomogeneous_shift_target_iff] at h
     exact (show 0 - -e + ((#T : ℤ) - #S + 1) • e + 0 + -e = ((#T : ℤ) - #S + 1) • e by
       module) ▸ h
-  · have h := (LinearMap.isHomogeneous_snd (Graded.shift (Cg T) (-e)) (Cg' T)).comp
+  · rw [arrow_ofVertex_homotopyInvHomId]
+    have h := (LinearMap.isHomogeneous_snd (Graded.shift (Cg T) (-e)) (Cg' T)).comp
       ((hK S T).comp (LinearMap.isHomogeneous_inr (Graded.shift (Cg S) (-e)) (Cg' S)))
     exact (show 0 + ((#T : ℤ) - #S + 1) • e + 0 = ((#T : ℤ) - #S + 1) • e by module) ▸ h.neg
 

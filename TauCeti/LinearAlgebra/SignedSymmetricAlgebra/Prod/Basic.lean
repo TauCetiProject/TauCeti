@@ -62,11 +62,13 @@ variable (G : InternalGrading R V ι) (H : InternalGrading R W ι)
 
 /-- The graded algebra map `A(V) → A(V × W)` induced by the first inclusion. -/
 noncomputable def inl : signedSymPiece G →ₐᵍ[R] signedSymPiece (G.prod H) :=
-  gradedMap G (G.prod H) (LinearMap.inl R V W) (G.isHomogeneous_inl H)
+  gradedMap G (G.prod H) (LinearMap.inl R V W)
+    (G.prod_piece_eq H ▸ LinearMap.isHomogeneous_inl G.piece H.piece)
 
 /-- The graded algebra map `A(W) → A(V × W)` induced by the second inclusion. -/
 noncomputable def inr : signedSymPiece H →ₐᵍ[R] signedSymPiece (G.prod H) :=
-  gradedMap H (G.prod H) (LinearMap.inr R V W) (G.isHomogeneous_inr H)
+  gradedMap H (G.prod H) (LinearMap.inr R V W)
+    (G.prod_piece_eq H ▸ LinearMap.isHomogeneous_inr G.piece H.piece)
 
 /-- The first inclusion sends the generator of `x` to the generator of `(x, 0)`. -/
 @[simp]
