@@ -38,17 +38,19 @@ theorem symm_apply_row (hr : ∀ k, eI (row k) = row' (eK k)) (k' : K') :
   apply eI.injective
   simp [hr]
 
+/-- A label belongs to the mutable rows if and only if its relabelled image does. -/
+theorem apply_mem_range_row_iff (hr : ∀ k, eI (row k) = row' (eK k)) (i : I) :
+    eI i ∈ Set.range row' ↔ i ∈ Set.range row := by
+  have h : (row' ∘ eK : K → I') = eI ∘ row := funext fun k ↦ (hr k).symm
+  rw [← eK.surjective.range_comp row', h, Set.range_comp]
+  exact eI.injective.mem_set_image
+
 variable (hr : ∀ k, eI (row k) = row' (eK k))
 
 /-- The induced bijection between the frozen labels of two compatible mutable embeddings. -/
 def frozenEquiv :
     {i : I // i ∉ Set.range row} ≃ {i : I' // i ∉ Set.range row'} :=
-  eI.subtypeEquiv fun i ↦ not_congr <| by
-    constructor
-    · rintro ⟨k, rfl⟩
-      exact ⟨eK k, (hr k).symm⟩
-    · rintro ⟨k', hk'⟩
-      exact ⟨eK.symm k', by rw [← symm_apply_row eI eK hr, hk', Equiv.symm_apply_apply]⟩
+  eI.subtypeEquiv fun i ↦ not_congr (apply_mem_range_row_iff eI eK hr i).symm
 
 @[simp]
 theorem frozenEquiv_apply_val (j : {i : I // i ∉ Set.range row}) :

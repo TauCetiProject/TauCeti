@@ -423,19 +423,8 @@ theorem clusterAlgebra_eq_bot_of_isEmpty [IsEmpty I] (s : Seed c row u B)
     s.clusterAlgebra S = ⊥ := by
   have : IsEmpty K := ⟨fun k ↦ isEmptyElim (row k)⟩
   rw [clusterAlgebra_eq_frozenAlgebra_of_isEmpty, frozenAlgebra]
-  have h1 : Set.range (fun j : {i : I // i ∉ Set.range row} ↦
-      (s.chart.monomial (Finsupp.single j.val 1) : B)) = ∅ := by
-    ext x
-    simp only [Set.mem_range, Set.mem_empty_iff_false, iff_false, not_exists]
-    intro j
-    exact isEmptyElim j.val
-  have h2 : (fun j : {i : I // i ∉ Set.range row} ↦
-      (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B)) '' S = ∅ := by
-    ext x
-    simp only [Set.mem_image, Set.mem_empty_iff_false, iff_false, not_exists]
-    intro j
-    exact isEmptyElim j.val
-  rw [h1, h2, Set.empty_union, Algebra.adjoin_empty]
+  simp only [Set.range_eq_empty, Set.eq_empty_of_isEmpty S, Set.image_empty, Set.empty_union,
+    Algebra.adjoin_empty]
 
 /-! ### Upper cluster algebras -/
 
@@ -750,16 +739,15 @@ theorem clusterMonomials_reindex (s : Seed c row u B) :
     obtain ⟨t, rfl⟩ := (reindex eI eK hr).surjective t'
     refine ⟨t, (reachable_reindex_iff eI eK hr).mp ht', Finsupp.domLCongr (R := ℤ) eI.symm a',
       fun i ↦ hnonneg' (eI i), fun i hi ↦ ?_, by simp only [reindex_monomial]⟩
-    refine hsupp' (eI i) ?_
-    rintro ⟨k', hk'⟩
-    exact hi ⟨eK.symm k', by rw [← symm_apply_row eI eK hr, hk', Equiv.symm_apply_apply]⟩
+    exact hsupp' (eI i) (hi ∘ (apply_mem_range_row_iff eI eK hr i).mp)
   · rintro ⟨t, ht, a, hnonneg, hsupp, rfl⟩
     refine ⟨reindex eI eK hr t, ht.reindex eI eK hr, Finsupp.domLCongr (R := ℤ) eI a,
       fun i' ↦ hnonneg (eI.symm i'), fun i' hi' ↦ ?_, ?_⟩
     · simp only [Finsupp.domLCongr_apply]
       refine hsupp (eI.symm i') ?_
-      rintro ⟨k, hk⟩
-      exact hi' ⟨eK k, by rw [← hr, hk, Equiv.apply_symm_apply]⟩
+      intro hi
+      exact hi' (by simpa only [Equiv.apply_symm_apply] using
+        (apply_mem_range_row_iff eI eK hr (eI.symm i')).mpr hi)
     · simp only [reindex_monomial, ← Finsupp.domLCongr_symm, LinearEquiv.symm_apply_apply]
 
 omit [DecidableEq K] [DecidableEq K'] in
