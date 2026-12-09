@@ -62,10 +62,12 @@ theorem exists_grid_subdivision_avoiding {X : Type*} {ι : Sort*} [TopologicalSp
       ∃ j, MapsTo f (Icc (t a) (t (a + 1)) ×ˢ Icc (t b) (t (b + 1))) (U j) := by
     obtain ⟨j, hj⟩ := hball (t a, t b) (mem_univ _)
     refine ⟨j, fun x hx => hj ?_⟩
-    rw [Metric.mem_ball, Prod.dist_eq, Subtype.dist_eq, Subtype.dist_eq, Real.dist_eq, Real.dist_eq]
-    exact (max_le
-      (Icc.abs_sub_addNSMul_le _ hδ.1.le a hx.1)
-      (Icc.abs_sub_addNSMul_le _ hδ.1.le b hx.2)).trans_lt hδ.2
+    rw [← ball_prod_same]
+    refine ⟨Metric.mem_ball.mpr ?_, Metric.mem_ball.mpr ?_⟩
+    · simpa only [Subtype.dist_eq, Real.dist_eq] using
+        (Icc.abs_sub_addNSMul_le _ hδ.1.le a hx.1).trans_lt hδ.2
+    · simpa only [Subtype.dist_eq, Real.dist_eq] using
+        (Icc.abs_sub_addNSMul_le _ hδ.1.le b hx.2).trans_lt hδ.2
   -- Refining the uniform mesh by the prescribed times keeps every cell inside an old cell.
   obtain ⟨m', t', ht'0, hmono', htail', hvert, hT', hcell⟩ :=
     unitInterval.exists_monotone_refinement t ht0 (fun n hn => Subtype.ext (hm n hn)) T

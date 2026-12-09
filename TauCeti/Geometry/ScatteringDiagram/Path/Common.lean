@@ -54,6 +54,10 @@ theorem dense_common_admissibleSegments
   let F := WallComplement.restrictPrefunctor allWalls (Sigma.mk j)
   have exz : x' ⟶ z := PLift.up (hspoke 0)
   have ezy : z ⟶ y' := PLift.up (hspoke 1).symm
-  exact ⟨(F.map exz).down, (F.map ezy).down⟩
+  -- The restricted family computes to `W j`, and `F.obj` keeps each ambient endpoint.
+  exact ⟨show WallComplement.AdmissibleSegment (⟨x, hx j⟩ : WallComplement (W j))
+      ⟨z.val, fun i => z.notMem ⟨j, i⟩⟩ from (F.map exz).down,
+    show WallComplement.AdmissibleSegment (⟨z.val, fun i => z.notMem ⟨j, i⟩⟩ : WallComplement (W j))
+      ⟨y, hy j⟩ from (F.map ezy).down⟩
 
 end TauCeti
