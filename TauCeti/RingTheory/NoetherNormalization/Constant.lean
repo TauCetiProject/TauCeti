@@ -23,9 +23,9 @@ every such `w` (`TauCeti.exists_eq_algebraMap_of_liesOnCone`).
 The value `f_F g` lies in every valuation subring `V ⊇ k` of `F`: dividing `g` by its entry of
 largest valuation gives a tuple over `V` on the cone of `g`. So `f_F g` is integral over `k`
 (`TauCeti.isIntegral_of_liesOnCone`, via `ValuationSubring.isIntegral_iff_forall_algebraMap_mem`),
-hence equal to some `c ∈ k`. Every `w` is a specialization of the universal coordinates of the
-affine chart `TauCeti.ConeAffineChart`, which embeds into `F` by specialization to `g`; so
-`f_C w = c`.
+hence equal to some `c ∈ k`. Every `w` is a unit multiple of a specialization of the universal
+coordinates of the affine chart `TauCeti.ConeAffineChart`, which embeds into `F` by
+specialization to `g`; so `f_C w = c`.
 
 ## Provenance
 
@@ -46,12 +46,12 @@ namespace TauCeti
 
 universe u
 
-variable {k ι F : Type u} [Field k] [Finite ι] [Field F] [Algebra k F]
+variable {k ι F : Type u} [Finite ι] [Field F]
 
 /-- For a family `f` as in `TauCeti.exists_eq_algebraMap_of_liesOnCone` and a tuple `g` with a
 nonzero entry, `f_F g` is integral over `k`: it lies in every valuation subring `V ⊇ k`, since
 dividing `g` by its entry of largest valuation gives a tuple over `V` on the cone of `g`. -/
-theorem isIntegral_of_liesOnCone {g : ι → F} {i₀ : ι} (hi₀ : g i₀ ≠ 0)
+theorem isIntegral_of_liesOnCone [CommRing k] [Algebra k F] {g : ι → F} {i₀ : ι} (hi₀ : g i₀ ≠ 0)
     (f : ∀ (C : Type u) [CommRing C] [Algebra k C], (ι → C) → C)
     (hf : ∀ {C D : Type u} [CommRing C] [Algebra k C] [CommRing D] [Algebra k D]
       (φ : C →ₐ[k] D) (w : ι → C), LiesOnCone k g w → (∃ i, IsUnit (w i)) →
@@ -70,7 +70,7 @@ theorem isIntegral_of_liesOnCone {g : ι → F} {i₀ : ι} (hi₀ : g i₀ ≠ 
     rw [← ha, mul_comm (a : F), ← mul_assoc, inv_mul_cancel₀ hgi, one_mul]
     exact a.prop
   let w : ι → S := fun l ↦ ⟨(g i)⁻¹ * g l, hmem l⟩
-  have hw : S.val ∘ w = (g i)⁻¹ • g := rfl
+  have hw : S.val ∘ w = (g i)⁻¹ • g := funext fun l ↦ by simp [w, smul_eq_mul]
   have hwc : LiesOnCone k g w := by
     refine LiesOnCone.of_ker (φ := S.val) ?_ (AlgHom.id k S) fun r hr ↦ Subtype.ext hr
     rw [hw, liesOnCone_smul_right_iff (inv_ne_zero hgi).isUnit]
@@ -87,7 +87,7 @@ theorem isIntegral_of_liesOnCone {g : ι → F} {i₀ : ι} (hi₀ : g i₀ ≠ 
 `k`-algebras `C` that are natural along `k`-algebra maps and invariant under scaling by units on
 the tuples on the cone of `g` with a unit entry. Then `f_C w = c` for one `c ∈ k` and every such
 tuple `w`. -/
-theorem exists_eq_algebraMap_of_liesOnCone [IsAlgClosed k] {g : ι → F}
+theorem exists_eq_algebraMap_of_liesOnCone [Field k] [IsAlgClosed k] [Algebra k F] {g : ι → F}
     (f : ∀ (C : Type u) [CommRing C] [Algebra k C], (ι → C) → C)
     (hf : ∀ {C D : Type u} [CommRing C] [Algebra k C] [CommRing D] [Algebra k D]
       (φ : C →ₐ[k] D) (w : ι → C), LiesOnCone k g w → (∃ i, IsUnit (w i)) →
@@ -96,17 +96,13 @@ theorem exists_eq_algebraMap_of_liesOnCone [IsAlgClosed k] {g : ι → F}
       LiesOnCone k g w → (∃ i, IsUnit (w i)) → f C (a • w) = f C w) :
     ∃ c : k, ∀ {C : Type u} [CommRing C] [Algebra k C] (w : ι → C),
       LiesOnCone k g w → (∃ i, IsUnit (w i)) → f C w = algebraMap k C c := by
-  -- Over a nontrivial `C`, an entry `g j` is a unit if `w j` is, as `X j` vanishing at `g` would
-  -- vanish at `w`; so if `g = 0` there is nothing to prove.
-  have hunit {C : Type u} [CommRing C] [Algebra k C] [Nontrivial C] {w : ι → C}
-      (hw : LiesOnCone k g w) {j : ι} (hj : IsUnit (w j)) : IsUnit (g j) := by
-    refine isUnit_iff_ne_zero.mpr fun h ↦ hj.ne_zero ?_
-    simpa using liesOnCone_iff.mp hw (X j) 1 (isHomogeneous_X k j) (by simp [h])
+  -- Over a nontrivial `C`, `g j ≠ 0` where `w j` is a unit; so if `g = 0` there is nothing to
+  -- prove.
   rcases eq_or_ne g 0 with rfl | hg
   · refine ⟨0, fun {C} _ _ w hw ⟨j, hj⟩ ↦ ?_⟩
     cases subsingleton_or_nontrivial C
     · exact Subsingleton.elim _ _
-    · exact ((hunit hw hj).ne_zero rfl).elim
+    · exact (hw.ne_zero_of_isUnit hj rfl).elim
   obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp hg
   have hg₀ : ∃ i, IsUnit (g i) := ⟨i₀, Ne.isUnit hi₀⟩
   -- As `k` is algebraically closed, `f_F g`, integral over `k`, has linear minimal polynomial.
@@ -116,7 +112,7 @@ theorem exists_eq_algebraMap_of_liesOnCone [IsAlgClosed k] {g : ι → F}
   refine ⟨c, fun {C} _ _ w hw ⟨j, hj⟩ ↦ ?_⟩
   cases subsingleton_or_nontrivial C
   · exact Subsingleton.elim _ _
-  have hgj : IsUnit (g j) := hunit hw hj
+  have hgj : IsUnit (g j) := (hw.ne_zero_of_isUnit hj).isUnit
   -- On the universal coordinates `e` of the chart, the value is `c`, as the specialization to
   -- `g` is injective; `w` is a multiple of a specialization of `e`.
   let e := ConeAffineChart.coord (k := k) g hgj

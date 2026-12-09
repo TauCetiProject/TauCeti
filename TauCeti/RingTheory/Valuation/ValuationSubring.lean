@@ -374,16 +374,6 @@ theorem integralClosure_toSubring_le_iff [Algebra K L] (B : ValuationSubring L)
   simp only [mem_toSubring, IsScalarTower.algebraMap_apply A K L, algebraMap_apply, ← mem_comap,
     Subtype.forall, IsMemLE.le_iff_mem_imp_mem]
 
-/-- An element is integral over the base valuation subring exactly when it belongs to every
-valuation subring whose restriction contains the base. -/
-theorem isIntegral_iff_forall_comap_le [Algebra K L] (A : ValuationSubring K) {x : L} :
-    IsIntegral A x ↔ ∀ B : ValuationSubring L, A ≤ B.comap (algebraMap K L) → x ∈ B := by
-  rw [← mem_integralClosure_iff, ← Subalgebra.mem_toSubring,
-    Subring.eq_iInf_of_isIntegrallyClosedIn (R := (integralClosure A L).toSubring),
-    Subring.mem_iInf]
-  exact ⟨fun h B hB ↦ (B.mem_toSubring x).mp (h ⟨B, B.integralClosure_toSubring_le_iff.mpr hB⟩),
-    fun h ⟨B, hB⟩ ↦ (B.mem_toSubring x).mpr (h B (B.integralClosure_toSubring_le_iff.mp hB))⟩
-
 /-- An element of `L` is integral over a ring `R` exactly when it lies in every valuation subring
 of `L` containing the image of `R`: the integral closure of `R` in `L` is the intersection of these
 valuation subrings. -/
@@ -394,6 +384,14 @@ theorem isIntegral_iff_forall_algebraMap_mem {R : Type*} [CommRing R] [Algebra R
     exact Subring.integralClosure_le_iff.mpr hV hx
   · refine (integralClosure R L).toSubring.eq_iInf_of_isIntegrallyClosedIn.ge ?_
     simpa using fun V hV ↦ h V fun a ↦ hV isIntegral_algebraMap
+
+/-- An element is integral over the base valuation subring exactly when it belongs to every
+valuation subring whose restriction contains the base. -/
+theorem isIntegral_iff_forall_comap_le [Algebra K L] (A : ValuationSubring K) {x : L} :
+    IsIntegral A x ↔ ∀ B : ValuationSubring L, A ≤ B.comap (algebraMap K L) → x ∈ B :=
+  isIntegral_iff_forall_algebraMap_mem.trans <| forall_congr' fun B ↦ by
+    simp only [IsScalarTower.algebraMap_apply A K L, algebraMap_apply, ← mem_comap,
+      Subtype.forall, IsMemLE.le_iff_mem_imp_mem]
 
 /-- Every valuation subring of `L` whose restriction to `K` contains `O` contains the integral
 closure of `O` in `L`. -/
