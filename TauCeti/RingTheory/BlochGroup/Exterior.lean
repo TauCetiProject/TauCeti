@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Group.ElementaryTwoQuotient.Basic
 public import TauCeti.RingTheory.BlochGroup.Matsumoto
 import Mathlib.Algebra.CharP.Two
 import Mathlib.Algebra.Field.ZMod
@@ -45,7 +44,6 @@ when every unit is a square, for instance over `ℂ`.
 * `TauCeti.exteriorBlochGroup.map`: the homomorphism induced by a ring homomorphism.
 * `TauCeti.exteriorBlochGroup.diagClass A`: the diagonal class
   $\tilde{B}(A) \to A^\times/A^{\times 2}$.
-* `TauCeti.SymbolGroup.negOneSymbol F`: the homomorphism `Fˣ/Fˣ² → K₂(F)`, `a ↦ {-1, a}`.
 * `TauCeti.exteriorBlochGroup.quotientBlochGroupEquiv F`: the isomorphism from
   $\tilde{B}(F)/B(F)$ onto the kernel of `Fˣ/Fˣ² → K₂(F)`.
 
@@ -58,6 +56,8 @@ when every unit is a square, for instance over `ℂ`.
   $\tilde{B}(B)$.
 * `TauCeti.exteriorBlochGroup.diagModTwo_diagClass`: the boundary of `ξ` is the diagonal class of
   `diagClass A ξ`.
+* `TauCeti.exteriorBlochGroup.diagClass_map`: the diagonal class is natural in ring
+  homomorphisms.
 * `TauCeti.exteriorBlochGroup.exact_inclusion_diagClass`:
   $0 \to B(A) \to \tilde{B}(A) \to A^\times/A^{\times 2}$ is exact.
 * `TauCeti.exteriorBlochGroup.mem_range_diagClass_iff`: `a` is a diagonal class exactly when
@@ -88,14 +88,6 @@ namespace TauCeti
 open antisymSquare
 
 variable {A B C : Type*} [CommRing A] [CommRing B] [CommRing C]
-
-/-- The diagonal map `G/G² → antisymSquare ℤ (Additive G)` sends the class of `g` to `g ∧ g`. -/
-@[simp]
-theorem antisymSquare.diagModTwo_elementaryTwoQuotientMk {G : Type*} [CommGroup G] (g : G) :
-    diagModTwo (Additive G) (elementaryTwoQuotientMk g) =
-      antisymSquare.mk ℤ _ (ofMul g) (ofMul g) := by
-  rw [elementaryTwoQuotientMk_eq_mkQ, ← diag_apply]
-  exact diagModTwo_mkQ (ofMul g)
 
 /-! ### The exterior Bloch group -/
 
@@ -200,6 +192,19 @@ theorem ker_diagClass :
   ext ξ
   rw [AddMonoidHom.mem_ker, AddSubgroup.mem_addSubgroupOf, diagClass_eq_zero_iff]
 
+/-- **Naturality of the diagonal class**: the diagonal class of the image of `ξ` under a ring
+homomorphism `f : A →+* B` is the image of the diagonal class of `ξ` under the induced map
+`Aˣ/Aˣ² → Bˣ/Bˣ²`. -/
+@[simp]
+theorem diagClass_map (f : A →+* B) (ξ : exteriorBlochGroup A) :
+    diagClass B (map f ξ) =
+      elementaryTwoQuotientMap (Units.map (f : A →* B)) (diagClass A ξ) := by
+  rw [diagClass_eq_iff, coe_map, preBloch.boundary_map, ← diagModTwo_diagClass]
+  obtain ⟨a, ha⟩ := elementaryTwoQuotientMk_surjective (diagClass A ξ)
+  rw [← ha, elementaryTwoQuotientMap_mk, diagModTwo_elementaryTwoQuotientMk,
+    diagModTwo_elementaryTwoQuotientMk, antisymSquare.map_mk]
+  rfl
+
 variable (A) in
 /-- **The Bloch group in the exterior Bloch group.** The sequence
 $0 \to B(A) \to \tilde{B}(A) \to A^\times/A^{\times 2}$ is exact at $\tilde{B}(A)$: an element of
@@ -226,29 +231,7 @@ end exteriorBlochGroup
 
 section Field
 
-variable (F : Type*) [Field F]
-
-/-- The homomorphism `Fˣ/Fˣ² → K₂(F)`, `a ↦ {-1, a}`, into Matsumoto's presentation
-`SymbolGroup F` of `K₂(F)` (`TauCeti.SymbolGroup.negOneSymbol_elementaryTwoQuotientMk`). It is
-the diagonal map `a ↦ a ∧ a` followed by `a ∧ b ↦ {a, b}`, since `{a, a} = {-1, a}`. -/
-noncomputable def SymbolGroup.negOneSymbol : ElementaryTwoQuotient Fˣ →+ SymbolGroup F :=
-  (antisymSquare.toSymbolGroup F).toAddMonoidHom.comp (diagModTwo (Additive Fˣ))
-
-variable {F}
-
-/-- The homomorphism `Fˣ/Fˣ² → K₂(F)` is the diagonal map followed by the map onto the symbol
-group. -/
-theorem antisymSquare.toSymbolGroup_diagModTwo (u : ElementaryTwoQuotient Fˣ) :
-    antisymSquare.toSymbolGroup F (diagModTwo (Additive Fˣ) u) = SymbolGroup.negOneSymbol F u :=
-  (rfl)
-
-/-- The homomorphism `Fˣ/Fˣ² → K₂(F)` sends the class of `a` to the symbol `{-1, a}`. -/
-@[simp]
-theorem SymbolGroup.negOneSymbol_elementaryTwoQuotientMk (a : Fˣ) :
-    SymbolGroup.negOneSymbol F (elementaryTwoQuotientMk a) = SymbolGroup.symbol (-1) a := by
-  rw [← antisymSquare.toSymbolGroup_diagModTwo, diagModTwo_elementaryTwoQuotientMk,
-    toSymbolGroup_mk, SymbolGroup.symbol_self,
-    SymbolGroup.isSteinbergPairing_symbol.map_neg_one_left]
+variable {F : Type*} [Field F]
 
 namespace exteriorBlochGroup
 
@@ -258,8 +241,9 @@ $\tilde{B}(F) \to F^\times/F^{\times 2} \to K_2(F)$ is exact: a class `a` is the
 an element of the exterior Bloch group exactly when `{-1, a} = 0`. This is Matsumoto exactness of
 the Bloch boundary (`TauCeti.preBloch.exact_boundary_toSymbolGroup`) at the diagonal classes. -/
 theorem exact_diagClass_negOneSymbol :
-    Function.Exact (diagClass F) (SymbolGroup.negOneSymbol F) := fun u ↦
-  (preBloch.exact_boundary_toSymbolGroup (diagModTwo _ u)).trans mem_range_diagClass_iff.symm
+    Function.Exact (diagClass F) (SymbolGroup.negOneSymbol F) := fun u ↦ by
+  rw [← toSymbolGroup_diagModTwo]
+  exact (preBloch.exact_boundary_toSymbolGroup (diagModTwo _ u)).trans mem_range_diagClass_iff.symm
 
 variable (F) in
 /-- The image of the diagonal class is the kernel of `Fˣ/Fˣ² → K₂(F)`, `a ↦ {-1, a}`. -/
@@ -359,7 +343,7 @@ example : preBlochInvSymbol (2 : ℚ) ∉ exteriorBlochGroup ℚ := by
     simp only [ω, LinearMap.add_apply, LinearMap.compl₁₂_apply, LinearMap.mul_apply']
     rw [mul_comm]
     exact CharTwo.add_self_eq_zero _
-  rw [show (2 : ℚ) = ((Units.mk0 (2 : ℚ) two_ne_zero : ℚˣ) : ℚ) from rfl, mem_exteriorBlochGroup,
+  rw [← Units.val_mk0 (two_ne_zero : (2 : ℚ) ≠ 0), mem_exteriorBlochGroup,
     preBloch.boundary_preBlochInvSymbol, toExterior_mk]
   intro h
   have h2 := congrArg (exteriorPower.alternatingMapLinearEquiv hω.toAlternatingMap) h

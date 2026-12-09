@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.ElementaryTwoQuotient.Basic
 public import TauCeti.RingTheory.BlochGroup.Basic
 public import TauCeti.RingTheory.MilnorK.SteinbergPairing
 import TauCeti.FieldTheory.MilnorK.FiniteField
@@ -31,12 +32,16 @@ definition of the Bloch group `B(F)` as the kernel of `∂`
 Since `K₂` of a finite field vanishes, the Bloch boundary of a finite field is
 surjective (`TauCeti.preBloch.boundary_surjective`).
 
+Following the diagonal map `Fˣ/Fˣ² → antisymSquare ℤ U(F)`, `a ↦ a ∧ a`, by `toSymbolGroup` gives
+the homomorphism `Fˣ/Fˣ² → K₂(F)`, `a ↦ {a, a} = {-1, a}` (`TauCeti.SymbolGroup.negOneSymbol`).
+
 ## Main definitions
 
 * `TauCeti.antisymSquare.toSymbolGroup F`: the surjection
   `antisymSquare ℤ (Additive Fˣ) →ₗ[ℤ] SymbolGroup F`, `a ∧ b ↦ {a, b}`.
 * `TauCeti.preBloch.quotientRangeBoundaryEquiv F`: the cokernel of the Bloch boundary is
   isomorphic to `SymbolGroup F`.
+* `TauCeti.SymbolGroup.negOneSymbol F`: the homomorphism `Fˣ/Fˣ² → K₂(F)`, `a ↦ {-1, a}`.
 
 ## Main results
 
@@ -45,6 +50,8 @@ surjective (`TauCeti.preBloch.boundary_surjective`).
 * `TauCeti.antisymSquare.toSymbolGroup_surjective`: the map onto `K₂(F)` is surjective.
 * `TauCeti.antisymSquare.toSymbolGroup_map`: naturality in field homomorphisms.
 * `TauCeti.preBloch.boundary_surjective`: over a finite field, the Bloch boundary is surjective.
+* `TauCeti.SymbolGroup.negOneSymbol_elementaryTwoQuotientMk`: `Fˣ/Fˣ² → K₂(F)` sends the class of
+  `a` to `{-1, a}`.
 
 ## References
 
@@ -118,7 +125,45 @@ theorem toSymbolGroup_map {K : Type*} [Field K] (f : F →+* K)
       SymbolGroup.map f (toSymbolGroup F z) :=
   congr($(toSymbolGroup_comp_map f) z)
 
+/-- The diagonal map `G/G² → antisymSquare ℤ (Additive G)` sends the class of `g` to `g ∧ g`. -/
+@[simp]
+theorem diagModTwo_elementaryTwoQuotientMk {G : Type*} [CommGroup G] (g : G) :
+    diagModTwo (Additive G) (elementaryTwoQuotientMk g) = mk ℤ _ (ofMul g) (ofMul g) := by
+  rw [elementaryTwoQuotientMk_eq_mkQ, ← diag_apply]
+  exact diagModTwo_mkQ (ofMul g)
+
 end antisymSquare
+
+/-! ### The symbol `{-1, a}` -/
+
+section NegOneSymbol
+
+variable (F : Type*) [Field F]
+
+/-- The homomorphism `Fˣ/Fˣ² → K₂(F)`, `a ↦ {-1, a}`, into Matsumoto's presentation
+`SymbolGroup F` of `K₂(F)` (`TauCeti.SymbolGroup.negOneSymbol_elementaryTwoQuotientMk`). It is
+the diagonal map `a ↦ a ∧ a` followed by `a ∧ b ↦ {a, b}`, since `{a, a} = {-1, a}`. -/
+noncomputable def SymbolGroup.negOneSymbol : ElementaryTwoQuotient Fˣ →+ SymbolGroup F :=
+  (antisymSquare.toSymbolGroup F).toAddMonoidHom.comp (antisymSquare.diagModTwo (Additive Fˣ))
+
+variable {F}
+
+/-- The homomorphism `Fˣ/Fˣ² → K₂(F)` is the diagonal map followed by the map onto the symbol
+group. -/
+theorem antisymSquare.toSymbolGroup_diagModTwo (u : ElementaryTwoQuotient Fˣ) :
+    antisymSquare.toSymbolGroup F (antisymSquare.diagModTwo (Additive Fˣ) u) =
+      SymbolGroup.negOneSymbol F u :=
+  (rfl)
+
+/-- The homomorphism `Fˣ/Fˣ² → K₂(F)` sends the class of `a` to the symbol `{-1, a}`. -/
+@[simp]
+theorem SymbolGroup.negOneSymbol_elementaryTwoQuotientMk (a : Fˣ) :
+    SymbolGroup.negOneSymbol F (elementaryTwoQuotientMk a) = SymbolGroup.symbol (-1) a := by
+  rw [← antisymSquare.toSymbolGroup_diagModTwo,
+    antisymSquare.diagModTwo_elementaryTwoQuotientMk, antisymSquare.toSymbolGroup_mk,
+    SymbolGroup.symbol_self, SymbolGroup.isSteinbergPairing_symbol.map_neg_one_left]
+
+end NegOneSymbol
 
 /-! ### The cokernel of the boundary -/
 
