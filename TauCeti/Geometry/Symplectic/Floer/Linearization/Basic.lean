@@ -198,6 +198,21 @@ theorem floerOperator_def (ω : SymplecticForm V)
         J z (u z) (fderiv ℝ u z stdComplexLineImag - ω.hamiltonianVectorField (Kt z) (u z)) :=
   (rfl)
 
+/-- The Floer operator at `z` depends on the Floer data `J`, `Ks`, `Kt` only through their values
+at `z`, as functions of the target point. -/
+theorem floerOperator_congr_data (ω : SymplecticForm V)
+    {J J' : ℝ × ℝ → V → V →L[ℝ] V} {Ks Ks' Kt Kt' : ℝ × ℝ → V → ℝ} (u : ℝ × ℝ → V)
+    {z : ℝ × ℝ} (hJ : J z = J' z) (hKs : Ks z = Ks' z) (hKt : Kt z = Kt' z) :
+    ω.floerOperator J Ks Kt u z = ω.floerOperator J' Ks' Kt' u z := by
+  rw [floerOperator_def, floerOperator_def, hJ, hKs, hKt]
+
+/-- The Floer operator at `z` only depends on the germ of the map at `z`. -/
+theorem floerOperator_congr_of_eventuallyEq (ω : SymplecticForm V)
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) {u u' : ℝ × ℝ → V} {z : ℝ × ℝ}
+    (h : u =ᶠ[nhds z] u') :
+    ω.floerOperator J Ks Kt u z = ω.floerOperator J Ks Kt u' z := by
+  rw [floerOperator_def, floerOperator_def, h.eq_of_nhds, h.fderiv_eq]
+
 /-- The Floer operator commutes with translations of the domain: translating the map and the
 data by `v` translates the Floer operator by `v`. -/
 theorem floerOperator_comp_add_right (ω : SymplecticForm V)
