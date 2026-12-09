@@ -230,6 +230,19 @@ theorem verschiebung_hom_X_succ (i : Fin n) :
       coordinateAlgEquiv p n R (X i) :=
   verschiebungAlgHom_X_succ p R n i
 
+/-- The coordinate map of the Verschiebung `v : W_n → W_{n+1}` is surjective, since each
+coordinate `X_i` of `W_n` is the image of `X_{i+1}`: the Verschiebung is a closed immersion. -/
+theorem verschiebung_surjective : Function.Surjective (verschiebung p R n).hom := by
+  intro y
+  obtain ⟨q, rfl⟩ := (coordinateAlgEquiv p n R).surjective y
+  refine ⟨coordinateAlgEquiv p (n + 1) R (rename Fin.succ q), ?_⟩
+  induction q using MvPolynomial.induction_on with
+  | C a =>
+    rw [rename_C, ← MvPolynomial.algebraMap_eq, AlgEquiv.commutes, ← MvPolynomial.algebraMap_eq,
+      AlgEquiv.commutes, AlgHomClass.commutes]
+  | add q q' hq hq' => simp only [map_add, hq, hq']
+  | mul_X q i hq => simp only [map_mul, hq, rename_X, verschiebung_hom_X_succ]
+
 /-- **The Verschiebung on points.** On an `A`-point of `W_n`, the Verschiebung
 `v : W_n → W_{n+1}` is the Verschiebung of truncated Witt vectors.
 
@@ -328,6 +341,16 @@ groups: `ι ∘ v = v ∘ ι` for the inclusions `ι : W_n^m ↪ W_n`. -/
 theorem mkQuotient_comp_frobeniusKernelVerschiebung (n m : ℕ) :
     mkQuotient _ _ ≫ frobeniusKernelVerschiebung p R n m = verschiebung p R n ≫ mkQuotient _ _ :=
   mkQuotient_comp_quotientMap _ _ _ _
+
+/-- The coordinate map of the Verschiebung `v : W_n^m → W_{n+1}^m` of finite Witt groups is
+surjective: like the Verschiebung of Witt groups (`TauCeti.WittGroup.verschiebung_surjective`), it
+is a closed immersion. -/
+theorem frobeniusKernelVerschiebung_surjective (n m : ℕ) :
+    Function.Surjective (frobeniusKernelVerschiebung p R n m).hom := by
+  intro y
+  obtain ⟨x, rfl⟩ := (mkQuotient_surjective _ _).comp (verschiebung_surjective p R n) y
+  exact ⟨(mkQuotient _ _).hom x,
+    congr(($(mkQuotient_comp_frobeniusKernelVerschiebung p R n m)).hom x)⟩
 
 /-- **The inclusion `i : W_n^m ↪ W_n^{m'}`** of finite Witt groups, for `m ≤ m'`, as a morphism
 of coordinate Hopf algebras from `W_n^{m'}` to `W_n^m`: it is compatible with the inclusions of
