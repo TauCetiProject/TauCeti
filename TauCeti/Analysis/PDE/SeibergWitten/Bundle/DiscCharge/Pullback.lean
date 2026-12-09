@@ -123,6 +123,9 @@ theorem integralTopForm_smul_mpullback_cutoffCurrent_eq_two_pi_mul_degree
         inner ℝ (J (f y) (e y)) (‖α (f y)‖⁻¹ • α (f y)) * Complex.I) :
     integralTopForm o (fun y ↦ ψ y • mpullback IN I f (cov.cutoffCurrent J χ α) y) =
       2 * π * Circle.degree d.toBasedLoop := by
+  -- The fibres of `f*V` are `V (f y)` by definition, so `α ∘ f` and `e` are sections of `f*V`, and
+  -- the hypotheses `hαr`, `he₁` and `hd`, stated in `V (f y)`, already have the form the
+  -- pulled-back theorem expects.
   let αf : Π y, (ContinuousMap.ofClass f *ᵖ V) y := fun y ↦ α (f y)
   let ef : Π y, (ContinuousMap.ofClass f *ᵖ V) y := e
   have hαf : ContMDiff IN (IN.prod 𝓘(ℝ, F)) ∞
@@ -159,6 +162,8 @@ theorem exists_eq_zero_of_integralTopForm_smul_mpullback_cutoffCurrent_ne_zero
       α (f (g x)) ≠ 0 ∧ χ (‖α (f (g x))‖ ^ 2) = 1)
     (hΘ : integralTopForm o (fun y ↦ ψ y • mpullback IN I f (cov.cutoffCurrent J χ α) y) ≠ 0) :
     ∃ x ∈ ball (0 : EuclideanSpace ℝ (Fin 2)) r, α (f (g x)) = 0 := by
+  -- As above, the fibres of `f*V` are `V (f y)` by definition, so `α ∘ f` is a section of `f*V`
+  -- and `hαr` already has the form the pulled-back theorem expects.
   let αf : Π y, (ContinuousMap.ofClass f *ᵖ V) y := fun y ↦ α (f y)
   have hαf : ContMDiff IN (IN.prod 𝓘(ℝ, F)) ∞
       (fun y ↦ TotalSpace.mk' F (E := ContinuousMap.ofClass f *ᵖ V) y (αf y)) :=

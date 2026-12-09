@@ -78,10 +78,12 @@ theorem cutoffPhaseForm_pullback {α : Π x : M, V x} (hα : MDiff (T% α))
   funext y
   ext v
   -- The fibres of `f*V` are those of `V` by definition, which `rw` cannot see through on the
-  -- pullback side, so its defining equation is applied first and both sides are then equal terms.
+  -- pullback side, so its defining equation is applied first, and the phase-form factors are then
+  -- matched by `phaseForm_pullback_comp` up to this definitional identification.
   refine (cutoffPhaseForm_apply _ _ _ _ _ _).trans ?_
-  rw [mpullback_apply, cutoffPhaseForm_apply, ← phaseForm_pullback_comp J f (hα (f y))]
-  rfl
+  rw [mpullback_apply, cutoffPhaseForm_apply]
+  exact congrArg _ (phaseForm_pullback_comp (f := ContinuousMap.ofClass f) J
+    (f.contMDiff.mdifferentiableAt (by simp)) (hα (f y)) _)
 
 namespace IsHermitianLine
 

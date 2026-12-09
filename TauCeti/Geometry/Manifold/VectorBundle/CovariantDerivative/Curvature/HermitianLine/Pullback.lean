@@ -98,7 +98,8 @@ theorem pullback (hL : cov.IsHermitianLine J)
   refine ⟨hL.finrank_eq_two, hL.isMetricCompatible.pullback f, hJ,
     fun y ↦ hL.inner_apply_left (f y), fun y ↦ hL.apply_apply (f y), fun y ↦ ?_⟩
   ext v w
-  -- Test on the pullback of a section of `V` through `w`.
+  -- Test on the pullback of a section of `V` through `w`. The fibre `(f*V) y` is `V (f y)` by
+  -- definition, so `show` retypes `w` as a vector of `V (f y)` to extend it to a section of `V`.
   let s : Π x : M, V x := extend F (show V (f y) from w)
   let sf : Π z, (ContinuousMap.ofClass f *ᵖ V) z := fun z ↦ s (f z)
   have hw : sf y = w :=
@@ -144,8 +145,11 @@ theorem lineCurvatureForm_pullback [ContMDiffCovariantDerivative cov ∞]
   have hθf : ∀ z (v : TangentSpace IN z), θf.val z ![v] =
       (cov.pullback (J := IN) (ContinuousMap.ofClass f)).phaseForm (fun z ↦ J (f z)) uf z v := by
     intro z v
-    rw [phaseForm_pullback_comp J f ((hu (f z)).mdifferentiableAt (by simp)), ← hθ,
-      SmoothForm.coe_mpullback, mpullback_apply]
+    refine Eq.trans ?_ (phaseForm_pullback_comp (f := ContinuousMap.ofClass f) J
+      (f.contMDiff.mdifferentiableAt (by simp)) ((hu (f z)).mdifferentiableAt (by simp)) v).symm
+    -- `ContinuousMap.ofClass f` and `f` have the same underlying function.
+    change _ = cov.phaseForm J u (f z) (mfderiv IN I f z v)
+    rw [← hθ, SmoothForm.coe_mpullback, mpullback_apply]
     congr 1
     ext i
     fin_cases i

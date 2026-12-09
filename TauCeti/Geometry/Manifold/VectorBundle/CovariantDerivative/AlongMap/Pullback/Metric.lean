@@ -68,15 +68,14 @@ theorem IsMetricCompatible.pullback [IsContMDiffRiemannianBundle I ∞ F V] [IsM
     (TauCeti.Manifold.mdifferentiableAt_sectionCoord_of_mdifferentiableAt_pullback _ hτ) (X x)
 
 /-- **The phase form of a pulled-back section** is the pullback of its phase form: for the pullback
-connection on `f*V`, the field `J ∘ f` and a section `u` of `V` differentiable at `f y`,
-`⟪J u, ∇_v (u ∘ f)⟫ = ⟪J u, ∇_{df v} u⟫`. -/
+connection on `f*V` along a map `f` differentiable at `y`, the field `J ∘ f` and a section `u` of
+`V` differentiable at `f y`, `⟪J u, ∇_v (u ∘ f)⟫ = ⟪J u, ∇_{df v} u⟫`. -/
 theorem phaseForm_pullback_comp (J : Π x : M, V x →L[ℝ] V x) {u : Π x : M, V x}
-    (f : C^∞⟮IN, N; I, M⟯) {y : N} (hu : MDiffAt (T% u) (f y)) (v : TangentSpace IN y) :
-    (cov.pullback (J := IN) (ContinuousMap.ofClass f)).phaseForm (fun z ↦ J (f z))
-        (fun z ↦ u (f z)) y v =
+    {f : C(N, M)} {y : N} (hf : MDifferentiableAt IN I f y) (hu : MDiffAt (T% u) (f y))
+    (v : TangentSpace IN y) :
+    (cov.pullback (J := IN) f).phaseForm (fun z ↦ J (f z)) (fun z ↦ u (f z)) y v =
       cov.phaseForm J u (f y) (mfderiv IN I f y v) := by
-  have h := pullback_apply_comp cov (J := IN) (ContinuousMap.ofClass f)
-    (f.contMDiff.mdifferentiableAt (by simp)) hu
+  have h := pullback_apply_comp cov (J := IN) f hf hu
   -- The fibres of `f*V` are those of `V` by definition, but `rw` cannot see through the pullback
   -- bundle at reducible transparency, so the two defining equations are chained explicitly.
   exact (phaseForm_apply _ _ _ _ _).trans <| (congrArg (inner ℝ (J (f y) (u (f y))))
