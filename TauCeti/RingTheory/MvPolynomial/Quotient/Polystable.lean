@@ -142,6 +142,10 @@ theorem smul_toRootStage (a : PolystableBlock R σ (ϖ ^ n)) (b : PolystableBloc
     a • toRootStage n ϖ b = toRootStage n ϖ (rootMap n ϖ a * b) :=
   (rfl)
 
+/-- The product of the coordinates is the parameter in the block. -/
+theorem mk_prod_X : (π ϖ) (∏ i : σ, (X i : P)) = (π ϖ) (C ϖ) :=
+  Ideal.Quotient.eq.2 (Ideal.subset_span rfl)
+
 /-! ### The projection trace -/
 
 section Trace
@@ -336,6 +340,11 @@ theorem projectionPairing_flip :
   obtain ⟨b, rfl⟩ := (toRootStage n ϖ).surjective y
   rw [LinearMap.flip_apply, projectionPairing_toRootStage, projectionPairing_toRootStage,
     mul_comm]
+
+/-- The projection pairing is symmetric, elementwise. -/
+theorem projectionPairing_comm (x y : RootStage σ n ϖ) :
+    projectionPairing n ϖ x y = projectionPairing n ϖ y x := by
+  rw [← LinearMap.flip_apply (projectionPairing n ϖ) x y, projectionPairing_flip]
 
 variable [Nonempty σ]
 

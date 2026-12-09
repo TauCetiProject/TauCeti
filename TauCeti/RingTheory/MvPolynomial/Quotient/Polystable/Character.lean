@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.RingTheory.MvPolynomial.Quotient.Polystable
+import TauCeti.Algebra.DirectSum.Component
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.Homology.Ext.Retract
 import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
@@ -29,18 +30,21 @@ or `n`, and no roots of unity in `R`: the decomposition is by exponents, not by 
 The summands are submodules over the base, multiply according to their characters
 (`TauCeti.PolystableBlock.mul_mem_characterSummand`), and the summand of the trivial character
 is the image of the base under the root map
-(`TauCeti.PolystableBlock.mem_characterSummand_zero_iff`). For `n > 0` the projection trace is
-the projection onto this summand followed by the inverse of the root map
-(`TauCeti.PolystableBlock.toRootStage_rootMap_projectionTrace`): it kills every nontrivial summand
-(`TauCeti.PolystableBlock.projectionTrace_eq_zero_of_mem_characterSummand`) and retracts the root
-map on the trivial one.
+(`TauCeti.PolystableBlock.mem_characterSummand_zero_iff`). For `n > 0` the projection trace kills
+every nontrivial summand
+(`TauCeti.PolystableBlock.projectionTrace_eq_zero_of_mem_characterSummand`). If moreover the
+coordinate type is nonempty, the projection trace is the projection onto the trivial summand
+followed by the inverse of the root map
+(`TauCeti.PolystableBlock.toRootStage_rootMap_projectionTrace`), and it retracts the root map on
+that summand.
 
 Consequently the self-duality of the root stage splits character by character. Summands of
 characters that are not opposite are orthogonal for the projection pairing
 (`TauCeti.PolystableBlock.projectionPairing_eq_zero_of_mem_characterSummand`), and for a nonempty
 coordinate type the restricted pairing `TauCeti.PolystableBlock.characterPairing n ϖ χ` of the
-summands of `χ` and `-χ` is perfect (its `LinearMap.IsPerfPair` instance). Each summand is a
-direct summand of the root stage, so it has no higher extensions by projective modules
+summands of `χ` and `-χ` is perfect (its `LinearMap.IsPerfPair` instance). For `n > 0` and a
+nonempty coordinate type, each summand is a direct summand of the root stage, so it has no higher
+extensions by projective modules
 (`TauCeti.PolystableBlock.subsingleton_ext_characterSummand`). Together these say that the
 projection pairing identifies the summand of `χ` with the derived dual of the summand of `-χ`.
 
@@ -164,10 +168,6 @@ private theorem isWeightedHomogeneous_expand (f : P) :
     exact ⟨0, fun _ ↦ by simp⟩
   | add f g hf hg => simpa using hf.add hg
 
-/-- The product of the coordinates is the parameter in the block. -/
-private theorem mk_prod_X : (π ϖ) (∏ i : σ, (X i : P)) = (π ϖ) (C ϖ) :=
-  Ideal.Quotient.eq.2 (Ideal.subset_span rfl)
-
 /-- The **character summand** of `χ` in the `n`-th root stage of the block with parameter `ϖ`:
 the classes of the polynomials all of whose monomials have character `χ`. It is a submodule
 over the base, since the root map takes values in polynomials of trivial character. -/
@@ -207,7 +207,7 @@ theorem mul_mem_characterSummand {χ ψ : Character σ n} {a b : PolystableBlock
   obtain ⟨f, hf, hfa⟩ := ha
   obtain ⟨g, hg, hgb⟩ := hb
   rw [(toRootStage n ϖ).injective hfa.symm, (toRootStage n ϖ).injective hgb.symm, ← map_mul]
-  exact ⟨f * g, hf.mul hg, rfl⟩
+  exact ⟨f * g, hf.mul hg, by rw [map_mul]⟩
 
 variable (n ϖ) in
 /-- **The character decomposition of the root stage.** The `n`-th root stage of a polystable
@@ -218,14 +218,15 @@ theorem isInternal_characterSummand [DecidableEq (Character σ n)] :
   have hJ : (Ideal.span {Φ ϖ}).IsHomogeneous (weightedHomogeneousSubmodule R w) :=
     Ideal.homogeneous_span _ _ (by
       rintro _ rfl
-      exact ⟨0, isWeightedHomogeneous_prod_X_sub_C n ϖ⟩)
+      exact ⟨0, (mem_weightedHomogeneousSubmodule _ _ _ _).2
+        (isWeightedHomogeneous_prod_X_sub_C n ϖ)⟩)
   let 𝒬 := GradedAlgebra.quotientPiece (weightedHomogeneousSubmodule R w) (Ideal.span {Φ ϖ})
   let : DirectSum.Decomposition 𝒬 :=
     (GradedAlgebra.isInternal_quotientPiece _ _ hJ).chooseDecomposition
   refine DirectSum.isInternal_comap 𝒬 _ (toRootStage n ϖ).symm (toRootStage n ϖ).symm.injective
     (fun χ x ↦ ?_) (fun _ _ ↦ (toRootStage n ϖ).symm.surjective _)
   rw [GradedAlgebra.mem_quotientPiece_iff, mem_characterSummand]
-  refine exists_congr fun f ↦ and_congr Iff.rfl ?_
+  refine exists_congr fun f ↦ and_congr (mem_weightedHomogeneousSubmodule _ _ _ _) ?_
   exact ⟨fun h ↦ by rw [← h, AddEquiv.symm_apply_apply], fun h ↦ by
     rw [h, AddEquiv.apply_symm_apply]⟩
 
@@ -233,17 +234,6 @@ theorem isInternal_characterSummand [DecidableEq (Character σ n)] :
 noncomputable instance [DecidableEq (Character σ n)] :
     DirectSum.Decomposition (characterSummand (σ := σ) n ϖ) :=
   (isInternal_characterSummand n ϖ).chooseDecomposition
-
-variable (n ϖ) in
-/-- The linear projection onto a character summand. -/
-private noncomputable def summandProj [DecidableEq (Character σ n)] (χ : Character σ n) :
-    RootStage σ n ϖ →ₗ[PolystableBlock R σ (ϖ ^ n)] characterSummand n ϖ χ :=
-  (DirectSum.component _ _ _ χ).comp
-    (DirectSum.decomposeLinearEquiv (characterSummand n ϖ)).toLinearMap
-
-private theorem summandProj_of_mem [DecidableEq (Character σ n)] {χ : Character σ n}
-    {x : RootStage σ n ϖ} (hx : x ∈ characterSummand n ϖ χ) : summandProj n ϖ χ x = ⟨x, hx⟩ :=
-  Subtype.ext (DirectSum.decompose_of_mem_same _ hx)
 
 /-- **The trivial summand is the image of the base.** The summand of the trivial character
 consists of the images of the base under the root map. -/
@@ -308,11 +298,6 @@ theorem toRootStage_rootMap_projectionTrace [Nonempty σ] [DecidableEq (Characte
     (fun h ↦ by rw [DFinsupp.notMem_support_iff.1 h, ZeroMemClass.coe_zero, map_zero]),
     toRootStage_rootMap_projectionTrace_of_mem_characterSummand_zero (SetLike.coe_mem _)]
 
-/-- The projection pairing is symmetric. -/
-private theorem projectionPairing_comm (x y : RootStage σ n ϖ) :
-    projectionPairing n ϖ x y = projectionPairing n ϖ y x := by
-  rw [← LinearMap.flip_apply (projectionPairing n ϖ) x y, projectionPairing_flip]
-
 /-- **Orthogonality of the character summands.** Summands of characters that are not opposite
 are orthogonal for the projection pairing. -/
 theorem projectionPairing_eq_zero_of_mem_characterSummand {χ ψ : Character σ n}
@@ -371,13 +356,13 @@ private theorem bijective_projectionPairing_compl₁₂ {χ ψ : Character σ n}
       (LinearMap.IsPerfPair.bijective_left (projectionPairing n ϖ)).1 _ h0)
   · -- Extend `φ` by zero on the other summands, and take the `χ`-component of its preimage.
     obtain ⟨z, hz⟩ := (LinearMap.IsPerfPair.bijective_left (projectionPairing n ϖ)).2
-      (φ.comp (summandProj n ϖ ψ))
+      (φ.comp (homogeneousProj (characterSummand n ϖ) ψ))
     refine ⟨⟨_, (DirectSum.decompose (characterSummand n ϖ) z χ).property⟩,
       LinearMap.ext fun y ↦ ?_⟩
     have hψχ : ψ + χ = 0 := by rw [add_comm, h]
     simp only [LinearMap.compl₁₂_apply, Submodule.coe_subtype]
     rw [projectionPairing_comm, ← projectionPairing_decompose hψχ y.property,
-      projectionPairing_comm, hz, LinearMap.comp_apply, summandProj_of_mem y.property]
+      projectionPairing_comm, hz, LinearMap.comp_apply, homogeneousProj_apply_of_mem _ y.property]
 
 variable (n ϖ) in
 /-- **The characterwise duality.** For a polystable block in at least one variable and `n > 0`,
@@ -391,7 +376,7 @@ instance (χ : Character σ n) : (characterPairing n ϖ χ).IsPerfPair where
     ext y x
     simp only [LinearMap.flip_apply, characterPairing_apply, LinearMap.compl₁₂_apply,
       Submodule.coe_subtype]
-    exact projectionPairing_comm _ _
+    exact projectionPairing_comm n ϖ _ _
 
 variable (n ϖ) in
 /-- **Characterwise vanishing of higher extensions.** Each character summand of the root stage
@@ -408,7 +393,7 @@ theorem subsingleton_ext_characterSummand (χ : Character σ n)
   have := subsingleton_ext_rootStage n ϖ Q hk
   -- The summand is a retract of the root stage, through its inclusion and projection.
   exact Retract.subsingleton_ext ⟨ModuleCat.ofHom (characterSummand n ϖ χ).subtype,
-    ModuleCat.ofHom (summandProj n ϖ χ), by ext x; simp [summandProj_of_mem x.property]⟩ Q k
+    ModuleCat.ofHom (homogeneousProj (characterSummand n ϖ) χ), by ext x; simp⟩ Q k
 
 end Trace
 
