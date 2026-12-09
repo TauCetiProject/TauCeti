@@ -29,9 +29,9 @@ which is finite by `NumberField.finiteIndex_of_isOpen_of_totallyPositiveUnits_le
 
 ## Provenance
 
-Ported from the closed TauCetiProject/TauCeti#47233 by sqrt-of-2, which adapts
-`New.AlgHeckeChar.exists_pow_eq_prod` in
-`grh/src/Lib/ClassField/HeckeCharacter/AlgebraicValues.lean` of lsernau/grh-lean at `72fead1` (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026
+Adapted from `New.AlgHeckeChar.exists_pow_eq_prod` in
+`grh/src/Lib/ClassField/HeckeCharacter/AlgebraicValues.lean` of
+[grh-lean at `72fead1`](https://github.com/lsernau/grh-lean) (Apache 2.0, Copyright 2026
 Anthropic, PBC).
 -/
 
@@ -69,15 +69,15 @@ all ideles principal modulo the integral units in the kernel. Thus the same glob
 matches both the valuations and the homomorphism value of the powered idele. -/
 theorem exists_pow_eq_apply_unitEmbedding_of_isOpen_ker {K G : Type*} [Field K] [NumberField K]
     [Monoid G] (θ : (FiniteAdeleRing (𝓞 K) K)ˣ →* G)
-    (hθ : IsOpen (θ.ker : Set (FiniteAdeleRing (𝓞 K) K)ˣ)) :
+    (hopen : IsOpen (θ.ker : Set (FiniteAdeleRing (𝓞 K) K)ˣ)) :
     ∃ N : ℕ, 0 < N ∧ ∀ y : (FiniteAdeleRing (𝓞 K) K)ˣ,
       ∃ γ : Kˣ, y ^ N / unitEmbedding (𝓞 K) K γ ∈ integralUnits (𝓞 K) K ∧
         θ y ^ N = θ (unitEmbedding (𝓞 K) K γ) := by
-  have hopen : IsOpen ((integralUnits (𝓞 K) K ⊓ θ.ker :
+  have hU : IsOpen ((integralUnits (𝓞 K) K ⊓ θ.ker :
       Subgroup (FiniteAdeleRing (𝓞 K) K)ˣ) : Set (FiniteAdeleRing (𝓞 K) K)ˣ) := by
     rw [Subgroup.coe_inf]
-    exact (TauCeti.isOpen_integralUnits _ _).inter hθ
-  obtain ⟨N, hN, h⟩ := NumberField.exists_pow_div_unitEmbedding_mem_of_isOpen hopen
+    exact (TauCeti.isOpen_integralUnits _ _).inter hopen
+  obtain ⟨N, hN, h⟩ := NumberField.exists_pow_div_unitEmbedding_mem_of_isOpen hU
   refine ⟨N, hN, fun y ↦ ?_⟩
   obtain ⟨γ, hγ⟩ := h y
   obtain ⟨hval, hker⟩ := Subgroup.mem_inf.mp hγ

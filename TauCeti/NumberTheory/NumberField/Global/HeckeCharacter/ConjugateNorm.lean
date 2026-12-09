@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.CMField
-import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteOpenSubgroup
+import TauCeti.NumberTheory.NumberField.Global.Ideles.PrincipalPower
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Topology
 
@@ -96,32 +96,20 @@ theorem norm_map_eq_ideleNorm_rpow (θ : F →* ℂˣ)
     (hj : ∀ τ, n τ + n (ComplexEmbedding.conjugate τ) = j)
     (σ : ℂ →+* ℂ) (y : F) :
     ‖σ (θ y : ℂ)‖ = ((Nf y : NNReal) : ℝ) ^ ((j : ℝ) / 2) := by
-  let U := FiniteAdeleRing.integralUnits (𝓞 K) K ⊓ θ.ker
-  let H := U ⊔ (ιf).range
-  have hU : IsOpen (U : Set F) := by
-    simpa only [U, Subgroup.coe_inf] using
-      (TauCeti.isOpen_integralUnits (𝓞 K) K).inter hopen
-  have hH : H.FiniteIndex := finiteIndex_of_isOpen_of_totallyPositiveUnits_le
-    (Subgroup.isOpen_mono le_sup_left hU)
-    (fun a _ ↦ Subgroup.mem_comap.mpr
-      ((le_sup_right : (ιf).range ≤ H) (MonoidHom.mem_range.mpr ⟨a, rfl⟩)))
-  have hsq : ∀ u ∈ H, ‖σ (θ u : ℂ)‖ ^ 2 = ((Nf u : NNReal) : ℝ) ^ j := by
-    intro u hu
-    obtain ⟨v, hv, w, hw, rfl⟩ := Subgroup.mem_sup.mp hu
-    obtain ⟨a, rfl⟩ := MonoidHom.mem_range.mp hw
-    obtain ⟨hvU, hvker⟩ := Subgroup.mem_inf.mp hv
-    have hv₁ := MonoidHom.mem_ker.mp hvker
-    have hv₂ : Nf v = 1 := ideleNorm_ofFiniteIdele_eq_one_of_mem_integralUnits hvU
-    simpa only [map_mul, hv₁, hv₂, one_mul] using
-      sq_norm_map_finiteIdeleCharacter_principal θ hθ hj σ a
-  -- Equality on `H` suffices: take an index-th power, then cancel it on nonnegative reals.
-  have hp := hsq _ (H.pow_index_mem y)
+  -- A power `y ^ N` is a principal idele `γ` times an integral unit in the kernel of `θ`.
+  obtain ⟨N, hN, h⟩ := θ.exists_pow_eq_apply_unitEmbedding_of_isOpen_ker hopen
+  obtain ⟨γ, hval, he⟩ := h y
+  have hnorm : Nf (y ^ N) = Nf (ιf γ) := by
+    have h₁ := ideleNorm_ofFiniteIdele_eq_one_of_mem_integralUnits hval
+    rwa [map_div, map_div, div_eq_one] at h₁
+  have hp := sq_norm_map_finiteIdeleCharacter_principal θ hθ hj σ γ
+  rw [← he, ← hnorm] at hp
   simp only [map_pow, Units.val_pow_eq_pow_val, norm_pow, NNReal.coe_pow] at hp
-  have hpow (x : ℝ) : (x ^ H.index) ^ j = (x ^ j) ^ H.index := by
-    simpa only [zpow_natCast] using zpow_comm x (H.index : ℤ) j
-  rw [hpow, pow_right_comm ‖σ (θ y : ℂ)‖ H.index 2] at hp
-  have hy := (pow_left_inj₀ (sq_nonneg _) (zpow_nonneg (NNReal.coe_nonneg _) _)
-    hH.index_ne_zero).mp hp
+  -- Cancel the `N`-th power on nonnegative reals.
+  have hpow (x : ℝ) : (x ^ N) ^ j = (x ^ j) ^ N := by
+    simpa only [zpow_natCast] using zpow_comm x (N : ℤ) j
+  rw [hpow, pow_right_comm ‖σ (θ y : ℂ)‖ N 2] at hp
+  have hy := (pow_left_inj₀ (sq_nonneg _) (zpow_nonneg (NNReal.coe_nonneg _) _) hN.ne').mp hp
   rw [div_eq_mul_inv, Real.rpow_mul (NNReal.coe_nonneg _), Real.rpow_intCast, ← hy]
   exact (Real.pow_rpow_inv_natCast (norm_nonneg _) (by decide : 2 ≠ 0)).symm
 

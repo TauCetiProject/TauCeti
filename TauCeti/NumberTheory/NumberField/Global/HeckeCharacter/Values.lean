@@ -7,33 +7,31 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.InfinityType.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.PrincipalPower
-import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 
 /-!
 # Powers of algebraic Hecke character values
 
-A character on the finite ideles with open kernel and algebraic infinity type takes
-algebraic values. In fact one exponent works for every idele: a power of the idele has
-a principal representative modulo integral units in the kernel, so its character value
-is given by the infinity type evaluated on that same representative.
+Let `θ` be a character of the finite ideles of a number field `K` with open kernel whose values
+on principal finite ideles are `θ(γ) = ∏_τ τ(γ)^{-n_τ}`. Then one exponent `N ≥ 1` works for
+every finite idele `y`: some `γ ∈ Kˣ` has `y ^ N / γ` a unit at every finite place and
+`θ(y) ^ N = ∏_τ τ(γ)^{-n_τ}`. In particular `θ` takes algebraic values. This is the power
+formula for characters of Weil type `A₀` (A. Weil, *Basic Number Theory*, Chapter VII, §3).
 
-This is the power formula for characters of Weil type `A₀` (A. Weil, *Basic Number Theory*,
-Chapter VII, §3).
+The hypotheses on `θ` have the form used in `MonoidHom.norm_map_eq_ideleNorm_rpow`.
 
 ## Main results
 
-* `MonoidHom.exists_pow_eq_prod_of_isOpen_ker`: for a finite idele character `θ` with open kernel
-  and `θ(γ) = ∏_τ τ(γ)^{-n_τ}` on `Kˣ`, some `N ≥ 1` has, for every finite idele `y`, a `γ ∈ Kˣ`
-  with `y ^ N / γ` integral and `θ(y) ^ N = ∏_τ τ(γ)^{-n_τ}`.
+* `MonoidHom.exists_pow_eq_prod_of_isOpen_ker`: the power formula.
 * `MonoidHom.isAlgebraic_apply_of_isOpen_ker`: algebraic values on principal ideles give
   algebraic values everywhere.
-* `MonoidHom.isAlgebraic_apply_of_embeddingCharacter`: such a character takes algebraic values.
+* `MonoidHom.isAlgebraic_apply_of_apply_unitEmbedding_eq_prod`: an algebraic Hecke character
+  takes algebraic values.
 
 ## Provenance
 
-Ported from the closed TauCetiProject/TauCeti#47233 by sqrt-of-2, which adapts
-`New.AlgHeckeChar.exists_pow_eq_prod` in
-`grh/src/Lib/ClassField/HeckeCharacter/AlgebraicValues.lean` of lsernau/grh-lean at `72fead1` (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026
+Adapted from `New.AlgHeckeChar.exists_pow_eq_prod` in
+`grh/src/Lib/ClassField/HeckeCharacter/AlgebraicValues.lean` of
+[grh-lean at `72fead1`](https://github.com/lsernau/grh-lean) (Apache 2.0, Copyright 2026
 Anthropic, PBC).
 -/
 
@@ -45,52 +43,45 @@ open scoped NumberField
 
 namespace MonoidHom
 
-/-- For a finite idele character with open kernel and infinity type `n`, one positive power
-of each idele has the valuations of a global element `γ` and character value given by the
-embedding monomial of exponent `-n` at that same `γ`. -/
-theorem exists_pow_eq_prod_of_isOpen_ker {K : Type*} [Field K] [NumberField K]
-    (θ : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂˣ) (n : AlgebraicInfinityType K)
-    (hθ : IsOpen (θ.ker : Set (FiniteAdeleRing (𝓞 K) K)ˣ))
-    (hprincipal : θ.comp (unitEmbedding (𝓞 K) K) = (-n).embeddingCharacter) :
+variable {K : Type*} [Field K] [NumberField K]
+
+/-- **Powers of algebraic Hecke character values.** Let `θ` be a character of the finite ideles
+with open kernel and values `θ(γ) = ∏_τ τ(γ)^{-n_τ}` on principal finite ideles. Then one
+`N ≥ 1` has, for every finite idele `y`, some `γ ∈ Kˣ` with `y ^ N / γ` integral and
+`θ(y) ^ N = ∏_τ τ(γ)^{-n_τ}`. -/
+theorem exists_pow_eq_prod_of_isOpen_ker (θ : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂˣ)
+    (hopen : IsOpen (θ.ker : Set (FiniteAdeleRing (𝓞 K) K)ˣ)) {n : AlgebraicInfinityType K}
+    (hθ : ∀ a : Kˣ, (θ (unitEmbedding (𝓞 K) K a) : ℂ) = ∏ τ : K →+* ℂ, τ (a : K) ^ (-n τ)) :
     ∃ N : ℕ, 0 < N ∧ ∀ y : (FiniteAdeleRing (𝓞 K) K)ˣ,
       ∃ γ : Kˣ, y ^ N / unitEmbedding (𝓞 K) K γ ∈ integralUnits (𝓞 K) K ∧
         (θ y : ℂ) ^ N = ∏ τ : K →+* ℂ, τ (γ : K) ^ (-n τ) := by
-  obtain ⟨N, hN, h⟩ := θ.exists_pow_eq_apply_unitEmbedding_of_isOpen_ker hθ
+  obtain ⟨N, hN, h⟩ := θ.exists_pow_eq_apply_unitEmbedding_of_isOpen_ker hopen
   refine ⟨N, hN, fun y ↦ ?_⟩
   obtain ⟨γ, hval, he⟩ := h y
   refine ⟨γ, hval, ?_⟩
-  have hp := DFunLike.congr_fun hprincipal γ
-  rw [MonoidHom.comp_apply] at hp
-  simpa only [Units.val_pow_eq_pow_val, AlgebraicInfinityType.coe_embeddingCharacter_apply,
-    Pi.neg_apply] using congrArg Units.val (he.trans hp)
+  rw [← hθ γ, ← Units.val_pow_eq_pow_val, he]
 
-/-- A finite idele character with open kernel takes algebraic values if it does so on
-principal ideles. No choice of infinity type is required for this implication. -/
-theorem isAlgebraic_apply_of_isOpen_ker {K : Type*} [Field K] [NumberField K]
-    (θ : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂˣ)
-    (hθ : IsOpen (θ.ker : Set (FiniteAdeleRing (𝓞 K) K)ˣ))
-    (hprincipal : ∀ γ : Kˣ, IsAlgebraic ℚ (θ (unitEmbedding (𝓞 K) K γ) : ℂ))
+/-- A character of the finite ideles with open kernel takes algebraic values if it does so on
+principal finite ideles. -/
+theorem isAlgebraic_apply_of_isOpen_ker (θ : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂˣ)
+    (hopen : IsOpen (θ.ker : Set (FiniteAdeleRing (𝓞 K) K)ˣ))
+    (hθ : ∀ a : Kˣ, IsAlgebraic ℚ (θ (unitEmbedding (𝓞 K) K a) : ℂ))
     (y : (FiniteAdeleRing (𝓞 K) K)ˣ) : IsAlgebraic ℚ (θ y : ℂ) := by
-  obtain ⟨N, hN, h⟩ := θ.exists_pow_eq_apply_unitEmbedding_of_isOpen_ker hθ
-  obtain ⟨γ, _, hγ⟩ := h y
+  obtain ⟨N, hN, h⟩ := θ.exists_pow_eq_apply_unitEmbedding_of_isOpen_ker hopen
+  obtain ⟨γ, -, hγ⟩ := h y
   have he : (θ y : ℂ) ^ N = (θ (unitEmbedding (𝓞 K) K γ) : ℂ) := by
-    simpa only [Units.val_pow_eq_pow_val] using congrArg Units.val hγ
-  exact IsAlgebraic.of_pow hN (he ▸ hprincipal γ)
+    rw [← Units.val_pow_eq_pow_val, hγ]
+  exact IsAlgebraic.of_pow hN (he ▸ hθ γ)
 
-/-- A finite idele character with open kernel and principal values given by an algebraic
-infinity type takes algebraic values on all finite ideles. -/
-theorem isAlgebraic_apply_of_embeddingCharacter {K : Type*} [Field K] [NumberField K]
-    (θ : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂˣ) (n : AlgebraicInfinityType K)
-    (hθ : IsOpen (θ.ker : Set (FiniteAdeleRing (𝓞 K) K)ˣ))
-    (hprincipal : θ.comp (unitEmbedding (𝓞 K) K) = (-n).embeddingCharacter)
-    (y : (FiniteAdeleRing (𝓞 K) K)ˣ) : IsAlgebraic ℚ (θ y : ℂ) := by
-  apply θ.isAlgebraic_apply_of_isOpen_ker hθ _ y
-  intro γ
-  have he := congrArg Units.val (DFunLike.congr_fun hprincipal γ)
-  rw [MonoidHom.comp_apply, AlgebraicInfinityType.coe_embeddingCharacter_apply] at he
-  rw [he]
-  refine (IsIntegral.prod _ fun τ _ ↦ ?_).isAlgebraic
-  exact ((Algebra.IsAlgebraic.isAlgebraic (R := ℚ) (γ : K)).algHom
-    τ.toRatAlgHom).isIntegral.zpow _
+/-- **Algebraic Hecke characters take algebraic values.** A character of the finite ideles with
+open kernel and values `θ(γ) = ∏_τ τ(γ)^{-n_τ}` on principal finite ideles takes algebraic values
+at every finite idele. -/
+theorem isAlgebraic_apply_of_apply_unitEmbedding_eq_prod (θ : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂˣ)
+    (hopen : IsOpen (θ.ker : Set (FiniteAdeleRing (𝓞 K) K)ˣ)) {n : AlgebraicInfinityType K}
+    (hθ : ∀ a : Kˣ, (θ (unitEmbedding (𝓞 K) K a) : ℂ) = ∏ τ : K →+* ℂ, τ (a : K) ^ (-n τ))
+    (y : (FiniteAdeleRing (𝓞 K) K)ˣ) : IsAlgebraic ℚ (θ y : ℂ) :=
+  θ.isAlgebraic_apply_of_isOpen_ker hopen (fun a ↦ by
+    simpa only [hθ, AlgebraicInfinityType.coe_embeddingCharacter_apply, Pi.neg_apply] using
+      (-n).isAlgebraic_embeddingCharacter_apply a) y
 
 end MonoidHom
