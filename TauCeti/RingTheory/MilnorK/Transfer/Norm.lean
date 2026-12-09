@@ -143,11 +143,9 @@ private theorem coe_ratFuncPlaceTransfer_mk {π p : {π : F[X] // π.Monic ∧ I
       Subtype.ext (by rw [hres, hπ, coe_degreeOneEquiv, toMul_ofMul])
     have h2 : ratFuncTotalResidue F 1 y p = -degreeOneEquiv (Additive.ofMul w) :=
       Subtype.ext (by rw [hres, hp, Submodule.coe_neg, coe_degreeOneEquiv, toMul_ofMul])
-    have hneg : -(((p : F[X]).natDegree * (π : F[X]).natDegree) • ofUnit (-1 : Fˣ)) =
-        ((p : F[X]).natDegree * (π : F[X]).natDegree) • ofUnit (-1 : Fˣ) := by
-      rw [← smul_neg, neg_ofUnit_neg_one]
     rw [h1, h2, map_neg, Submodule.coe_neg, hy,
-      ratFuncInftyResidue_ofUnit_mul_ofUnit_of_monic p.property.1 π.property.1 hP hT, hneg] at hW
+      ratFuncInftyResidue_ofUnit_mul_ofUnit_of_monic p.property.1 π.property.1 hP hT, ← smul_neg,
+      neg_ofUnit_neg_one] at hW
     rw [hW]
     abel
   · intro q hq'
