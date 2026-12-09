@@ -111,16 +111,10 @@ theorem one_sub_tvDist_eq_integral_min (P Q : Measure X) [IsProbabilityMeasure P
 theorem one_sub_tvDist_div_two_le_integral_add_integral (P Q : Measure X)
     [IsProbabilityMeasure P] [IsProbabilityMeasure Q] {φ : X → ℝ} (hφ : IsStatisticalTest φ) :
     1 - tvDist P Q / 2 ≤ ∫ x, φ x ∂P + ∫ x, (1 - φ x) ∂Q := by
-  -- The centred test `φ - 2⁻¹` is bounded by `2⁻¹`, so its integrals differ by `tvDist P Q / 2`.
-  have hb (x : X) : ‖φ x - 2⁻¹‖ ≤ 2⁻¹ := by
-    rw [Real.norm_eq_abs, abs_le]
-    constructor <;> linarith [hφ.nonneg x, hφ.le_one x]
-  have h := norm_integral_sub_integral_le_mul_tvDist
-    (hφ.measurable.sub_const _).aestronglyMeasurable
-    (hφ.measurable.sub_const _).aestronglyMeasurable (ae_of_all P hb) (ae_of_all Q hb)
-  rw [integral_sub (hφ.integrable P) (integrable_const _),
-    integral_sub (hφ.integrable Q) (integrable_const _)] at h
-  simp only [integral_const, probReal_univ, one_smul, Real.norm_eq_abs] at h
+  -- A test takes values in `[0, 1]`, so its integrals differ by at most `tvDist P Q / 2`.
+  have h := abs_integral_sub_integral_le_mul_tvDist_div_two (a := 0) (b := 1) (by simp)
+    hφ.measurable.aestronglyMeasurable hφ.measurable.aestronglyMeasurable
+    (ae_of_all P hφ.mem_Icc) (ae_of_all Q hφ.mem_Icc)
   rw [hφ.integral_one_sub Q]
   linarith [(abs_le.1 h).1]
 
