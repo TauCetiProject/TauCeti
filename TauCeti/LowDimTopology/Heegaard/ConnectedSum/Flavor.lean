@@ -167,9 +167,7 @@ theorem isMaslovGradingMod_sumCircleTimesSphere_iff
     have h' := h.sub_sub_mem hB
     rw [H.maslovIndex_sub_two_mul_sum_sumCircleTimesSphere r₀ hB, Sum.elim_comp_inl] at h'
     -- On the old regions `B₁` is the zero domain: Maslov index zero, away from the basepoints.
-    have h0 : H.maslovIndex χ x x 0 - 2 * ∑ z, ((0 : Region → ℤ) (H.basepoint z) : ℚ) = 0 := by
-      simp
-    rw [h0, Fin.val_one, Fin.val_zero, Nat.cast_one, Nat.cast_zero, zero_add, sub_zero] at h'
+    norm_num at h'
     refine QuotientAddGroup.eq_iff_sub_mem.mpr ?_
     convert Λ.neg_mem h' using 1
     ring
@@ -178,15 +176,14 @@ theorem isMaslovGradingMod_sumCircleTimesSphere_iff
     simp only [addBasepointGeneratorEquiv_apply] at hD ⊢
     have hE := ((H.isDomainBetween_sumCircleTimesSphere_iff r₀).mp hD).1
     -- Modulo `Λ`, the generator `(x, i)` has degree `gr'(x, p) - i`.
-    have hi (x : H.Generator) (i : Fin 2) : (gr' (H.addBasepointGenerator r₀ x i) : ℚ ⧸ Λ) =
-        ((gr' (H.addBasepointGenerator r₀ x 0) - i : ℚ) : ℚ ⧸ Λ) := by
+    have hi (x : H.Generator) (i : Fin 2) :
+        gr' (H.addBasepointGenerator r₀ x i) - (gr' (H.addBasepointGenerator r₀ x 0) - i) ∈ Λ := by
       fin_cases i
       · simp
-      · simpa using hq x
-    have hsub (a b : ℚ) : a - i - (b - j) = a - b + (j - i : ℚ) := by ring
-    rw [H.maslovIndex_sub_two_mul_sum_sumCircleTimesSphere r₀ hD, QuotientAddGroup.mk_sub, hi x i,
-      hi y j, ← QuotientAddGroup.mk_sub, hsub, QuotientAddGroup.mk_add, h.coe_sub_eq hE,
-      ← QuotientAddGroup.mk_add]
+      · simpa using QuotientAddGroup.eq_iff_sub_mem.mp (hq x)
+    rw [H.maslovIndex_sub_two_mul_sum_sumCircleTimesSphere r₀ hD, QuotientAddGroup.eq_iff_sub_mem]
+    convert add_mem (sub_mem (hi x i) (hi y j)) (h.sub_sub_mem hE) using 1
+    ring
 
 /-- **The Maslov gradings of the connected sum with `S¹ × S²`.** A grading `gr'` of the generators
 of the connected sum is a Maslov grading exactly when `x ↦ gr'(x, p)` is a Maslov grading of the
@@ -514,6 +511,19 @@ section ChainGrading
 
 variable (R : Type*) [CommRing R] (r₀ : Region) (gr : H.Generator → ℚ)
 
+/-- The degrees of the terms of the two components of a chain graded by `(x, k) ↦ gr(x) - k`: if
+every term `U ^ k (x, i)` satisfying `P` has degree `q`, then those of the component at the
+generators `(x, p)` have degree `q` for `gr`, and those of the component at the generators `(x, q)`
+have degree `q + 1` for `gr`. -/
+private theorem addBasepointGrading_sub_two_mul_eq {K : Type*} (f : K → ℚ)
+    {P : (H.sumCircleTimesSphere r₀).Generator → K → Prop} {q : ℚ}
+    (h : ∀ g k, P g k → H.addBasepointGrading r₀ gr g - 2 * f k = q) :
+    (∀ y k, P (H.addBasepointGenerator r₀ y 0) k → gr y - 2 * f k = q) ∧
+      ∀ y k, P (H.addBasepointGenerator r₀ y 1) k → gr y - 2 * f k = q + 1 := by
+  refine ⟨fun y k hy => ?_, fun y k hy => ?_⟩ <;> have hq := h _ k hy <;>
+    simp only [addBasepointGrading_addBasepointGenerator, Fin.val_zero, Fin.val_one,
+      Nat.cast_zero, Nat.cast_one] at hq <;> linarith
+
 /-- **The splitting of `CF⁻` of the connected sum is graded.** Grade the chain group of `CF⁻` of
 the connected sum with `S¹ × S²` by `(x, k) ↦ gr(x) - k`, the first copy of `CF⁻(Y)` by `gr` and
 the second by the shift of this grading by one. Then the splitting
@@ -528,10 +538,7 @@ theorem isHomogeneous_addBasepointChainProdEquiv_minusGrading_sumCircleTimesSphe
     InternalGrading.prod_piece, Submodule.mem_prod, InternalGrading.shift_piece,
     LinearEquiv.coe_toLinearMap,
     addBasepointChainProdEquiv_apply_fst, addBasepointChainProdEquiv_apply_snd] at hc ⊢
-  -- The generator `(y, i)` has degree `gr(y) - i`.
-  refine ⟨fun y k hy => ?_, fun y k hy => ?_⟩ <;> have hq := hc _ k hy <;>
-    simp only [addBasepointGrading_addBasepointGenerator, Fin.val_zero, Fin.val_one,
-      Nat.cast_zero, Nat.cast_one] at hq <;> linarith
+  exact H.addBasepointGrading_sub_two_mul_eq r₀ gr (fun k : ℕ => (k : ℚ)) hc
 
 /-- **The splitting of `CF^∞` of the connected sum is graded.** Grade the chain group of `CF^∞`
 of the connected sum with `S¹ × S²` by `(x, k) ↦ gr(x) - k`, the first copy of `CF^∞(Y)` by `gr`
@@ -547,10 +554,7 @@ theorem isHomogeneous_addBasepointChainProdEquiv_infinityGrading_sumCircleTimesS
     InternalGrading.prod_piece, Submodule.mem_prod, InternalGrading.shift_piece,
     LinearEquiv.coe_toLinearMap,
     addBasepointChainProdEquiv_apply_fst, addBasepointChainProdEquiv_apply_snd] at hc ⊢
-  -- The generator `(y, i)` has degree `gr(y) - i`.
-  refine ⟨fun y k hy => ?_, fun y k hy => ?_⟩ <;> have hq := hc _ k hy <;>
-    simp only [addBasepointGrading_addBasepointGenerator, Fin.val_zero, Fin.val_one,
-      Nat.cast_zero, Nat.cast_one] at hq <;> linarith
+  exact H.addBasepointGrading_sub_two_mul_eq r₀ gr (fun k : ℤ => (k : ℚ)) hc
 
 /-- **The splitting of `CF⁺` of the connected sum is graded.** Grade the chain group of `CF⁺` of
 the connected sum with `S¹ × S²` by `(x, k) ↦ gr(x) - k`, the first copy of `CF⁺(Y)` by `gr` and
@@ -565,10 +569,10 @@ theorem isHomogeneous_sumCircleTimesSpherePlusChainProdEquiv :
   rw [← infinityGrading_piece] at hc
   have hc' := LinearMap.IsHomogeneous.map_mem
     (H.isHomogeneous_addBasepointChainProdEquiv_infinityGrading_sumCircleTimesSphere R r₀ gr) hc
-  rw [add_zero, InternalGrading.prod_piece, Submodule.mem_prod, InternalGrading.shift_piece,
-    infinityGrading_piece] at hc'
-  rw [add_zero, InternalGrading.prod_piece, Submodule.mem_prod, InternalGrading.shift_piece,
-    LinearEquiv.coe_toLinearMap, sumCircleTimesSpherePlusChainProdEquiv_mk]
+  simp only [add_zero, InternalGrading.prod_piece, Submodule.mem_prod,
+    InternalGrading.shift_piece] at hc' ⊢
+  rw [infinityGrading_piece] at hc'
+  rw [LinearEquiv.coe_toLinearMap, sumCircleTimesSpherePlusChainProdEquiv_mk]
   exact ⟨mk_mem_plusGrading_piece hc'.1, mk_mem_plusGrading_piece hc'.2⟩
 
 end ChainGrading

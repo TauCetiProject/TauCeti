@@ -896,6 +896,7 @@ theorem homologyEquiv_mk (f : M ≃ₛₗ[σ] M') (hd : d ∘ₗ d = 0) (he : e 
 
 /-- The inverse of the equivalence of homologies sends the class of a cycle `z` to the class of
 `f⁻¹ z`. -/
+@[simp]
 theorem homologyEquiv_symm_mk (f : M ≃ₛₗ[σ] M') (hd : d ∘ₗ d = 0) (he : e ∘ₗ e = 0)
     (hf : f.toLinearMap ∘ₛₗ d = e ∘ₛₗ f.toLinearMap) (z : LinearMap.ker e) :
     (f.homologyEquiv hd he hf).symm (Submodule.Quotient.mk z) =
@@ -1017,7 +1018,12 @@ noncomputable def homologyRTensorProdEquiv (hd : d ∘ₗ d = 0) :
 theorem homologyRTensorProdEquiv_symm_mk_tmul (hd : d ∘ₗ d = 0) (z : ker d) (w : S × S) :
     (d.homologyRTensorProdEquiv hd).symm (Submodule.Quotient.mk z ⊗ₜ w) =
       Submodule.Quotient.mk ⟨(z : M) ⊗ₜ w, tmul_mem_ker_rTensor z.property w⟩ := by
-  simp [homologyRTensorProdEquiv, LinearEquiv.symm_apply_eq, ← Submodule.Quotient.mk_smul]
+  simp only [homologyRTensorProdEquiv, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
+    LinearEquiv.symm_symm, prodScalarRight_tmul, ← Submodule.Quotient.mk_smul,
+    LinearMap.homologyProdEquiv_symm_mk, LinearEquiv.homologyEquiv_symm_mk]
+  congr 2
+  rw [LinearEquiv.symm_apply_eq]
+  simp
 
 end Tensor
 
