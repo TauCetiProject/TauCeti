@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Operator
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Transfer
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Asymptotic
+public import TauCeti.Geometry.Symplectic.Floer.Sobolev.BandChart
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.UnitaryFrame
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.FloerOperator
 import TauCeti.Topology.Circle.AddCircle
@@ -297,9 +298,10 @@ theorem norm_le_two_mul_norm_comp_transferCoeff_one {W : Type*} [NormedAddCommGr
 /-- The **rotation of the end model** of the end `q` at `ζ = (s, t)`, for a loop `J_t` of almost
 complex structures: `r⁻¹ (a + b J_t)`, where `(a, b) = dφ'_q (1, 0)` is the image of the unit
 longitudinal vector under the positive end chart `φ'_q` and `r` is the conformal scale of the chart
-at `ζ`. Since `a² + b² = r²`, it is invertible, with inverse `r⁻¹ (a - b J_t)`
-(`TauCeti.Floer.isInvertible_endModelRotation`), and it depends only on `t`
-(`TauCeti.Floer.endModelRotation_eq_of_snd_eq`). -/
+at `ζ`: the rotation of the end chart as a band chart along the field `(s, t) ↦ J_t`
+(`TauCeti.Floer.endModelRotation_eq_rotation`). Since `a² + b² = r²`, it is invertible, with
+inverse `r⁻¹ (a - b J_t)` (`TauCeti.Floer.isInvertible_endModelRotation`), and it depends only on
+`t` (`TauCeti.Floer.endModelRotation_eq_of_snd_eq`). -/
 def endModelRotation (q : Puncture) (J : ℝ → AlmostComplexStructure V) (ζ : ℝ × ℝ) :
     V →L[ℝ] V :=
   (positiveEndChartScale q ζ)⁻¹ •
@@ -311,6 +313,13 @@ theorem endModelRotation_def (q : Puncture) (J : ℝ → AlmostComplexStructure 
       ((fderiv ℝ (positiveEndChart q) ζ (1, 0)).1 • ContinuousLinearMap.id ℝ V +
         (fderiv ℝ (positiveEndChart q) ζ (1, 0)).2 • (J ζ.2).toLinearMap.toContinuousLinearMap) :=
   (rfl)
+
+/-- The rotation of the end model is the rotation (`TauCeti.ConformalBandChart.rotation`) of the
+positive end chart as a band chart along the field `(s, t) ↦ J_t`. -/
+theorem endModelRotation_eq_rotation (q : Puncture) (J : ℝ → AlmostComplexStructure V)
+    (ζ : ℝ × ℝ) : endModelRotation q J ζ = (positiveEndBandChart q).rotation (fun ζ ↦ J ζ.2) ζ := by
+  rw [endModelRotation_def, ConformalBandChart.rotation_def, positiveEndBandChart_scale,
+    positiveEndBandChart_chart]
 
 /-- The rotation of the end model is `a' + b' J_t`, where `(a', b')` is the unit tangent
 `r⁻¹ dφ'_q (1, 0)` of the end chart (`TauCeti.Floer.endUnitTangent`). -/
@@ -358,11 +367,8 @@ theorem memLp_endModelRotation (q : Puncture) {J : ℝ → AlmostComplexStructur
 theorem norm_endModelRotation_le (q : Puncture) (J : ℝ → AlmostComplexStructure V)
     (ζ : ℝ × ℝ) :
     ‖endModelRotation q J ζ‖ ≤ 1 + ‖(J ζ.2).toLinearMap.toContinuousLinearMap‖ := by
-  rw [endModelRotation_eq]
-  refine (norm_add_le _ _).trans (add_le_add ?_ ?_) <;> rw [norm_smul, Real.norm_eq_abs]
-  · exact (mul_le_mul (abs_fst_endUnitTangent_le_one q ζ) ContinuousLinearMap.norm_id_le
-      (norm_nonneg _) zero_le_one).trans_eq (one_mul 1)
-  · exact mul_le_of_le_one_left (norm_nonneg _) (abs_snd_endUnitTangent_le_one q ζ)
+  rw [endModelRotation_eq_rotation]
+  exact (positiveEndBandChart q).norm_rotation_le _ ζ
 
 /-- The rotations of the end model of two loops `J_t`, `J'_t` differ by at most `‖J_t - J'_t‖`. -/
 theorem norm_endModelRotation_sub_le (q : Puncture) (J J' : ℝ → AlmostComplexStructure V)
@@ -401,12 +407,8 @@ theorem endModelRotation_comp_endModelRotation_neg (q : Puncture)
     (J : ℝ → AlmostComplexStructure V) (ζ : ℝ × ℝ) :
     (endModelRotation q J ζ).comp (endModelRotation q (fun t ↦ -J t) ζ) =
       ContinuousLinearMap.id ℝ V := by
-  have h := fst_endUnitTangent_sq_add_snd_sq q ζ
-  ext v
-  simp only [ContinuousLinearMap.comp_apply, endModelRotation_apply,
-    AlmostComplexStructure.neg_apply, ContinuousLinearMap.id_apply, map_add, map_smul, map_neg,
-    (J ζ.2).apply_apply]
-  linear_combination (norm := module) h • v
+  rw [endModelRotation_eq_rotation, endModelRotation_eq_rotation]
+  exact (positiveEndBandChart q).rotation_comp_rotation_neg _ ζ
 
 /-- The rotation `a' + b' J_t` of the end model has the left inverse `a' - b' J_t`, the rotation of
 the end model of the opposite loop `-J_t`, for the unit tangent `(a', b')` of the end chart
@@ -416,12 +418,8 @@ theorem endModelRotation_neg_comp_endModelRotation (q : Puncture)
     (J : ℝ → AlmostComplexStructure V) (ζ : ℝ × ℝ) :
     (endModelRotation q (fun t ↦ -J t) ζ).comp (endModelRotation q J ζ) =
       ContinuousLinearMap.id ℝ V := by
-  have h := fst_endUnitTangent_sq_add_snd_sq q ζ
-  ext v
-  simp only [ContinuousLinearMap.comp_apply, endModelRotation_apply,
-    AlmostComplexStructure.neg_apply, ContinuousLinearMap.id_apply, map_add, map_smul,
-    (J ζ.2).apply_apply]
-  linear_combination (norm := module) h • v
+  rw [endModelRotation_eq_rotation, endModelRotation_eq_rotation]
+  exact (positiveEndBandChart q).rotation_neg_comp_rotation _ ζ
 
 /-- The **coefficient field of the end model** of the end `q`, for loops `J_t` of almost complex
 structures and `S_t` of endomorphisms: at `ζ = (s, t)`, the coefficient field of the stationary

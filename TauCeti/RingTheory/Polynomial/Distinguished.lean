@@ -17,12 +17,13 @@ import TauCeti.Algebra.Polynomial.Degree.Map
 
 The polynomial `(1 + X) ^ n - 1` over a ring `R` is monic of degree `n` for `n ≠ 0`,
 with constant coefficient `0` and, for `0 < k`, `k`-th coefficient the binomial coefficient
-`n.choose k`. Over a commutative ring, when `n = p ^ m` is a power of a prime `p`, every
-binomial coefficient `(p ^ m).choose k` with `0 < k < p ^ m` is divisible by `p`, so the
-polynomial is *distinguished* at every ideal `I` containing `p`: monic with all non-leading
-coefficients in `I`. Over the `p`-adic integers, or any complete local ring of residue
-characteristic `p`, this is the shape of divisor for which Mathlib's Weierstrass division is
-available.
+`n.choose k`. Over a commutative ring of exponential characteristic `p`, the polynomial
+`(1 + X) ^ (p ^ m) - 1` is just `X ^ (p ^ m)`. Over any commutative ring, when `n = p ^ m` is a
+power of a prime `p`, every binomial coefficient `(p ^ m).choose k` with `0 < k < p ^ m` is
+divisible by `p`, so the polynomial is *distinguished* at every ideal `I` containing `p`: monic
+with all non-leading coefficients in `I`. Over the `p`-adic integers, or any complete local ring
+of residue characteristic `p`, this is the shape of divisor for which Mathlib's Weierstrass
+division is available.
 
 This is the polynomial cutting out the finite levels of the power-series coordinate on the
 completed group algebra `ℤ_p[[Γ]]` of a procyclic pro-`p` group `Γ`: at a level `Γ ⧸ U` of order
@@ -39,6 +40,8 @@ Distinguished polynomials at `I` are closed under finite products, including the
 * `TauCeti.Polynomial.monic_one_add_X_pow_sub_one`: `(1 + X) ^ n - 1` is monic for `n ≠ 0`.
 * `TauCeti.Polynomial.natDegree_one_add_X_pow_sub_one`: `(1 + X) ^ n - 1` has `natDegree` equal
   to `n` (at `n = 0` the polynomial is `0`, whose `natDegree` is `0` by convention).
+* `TauCeti.Polynomial.one_add_X_pow_expChar_pow_sub_one`: in exponential characteristic `p`,
+  `(1 + X) ^ p ^ m - 1 = X ^ p ^ m`.
 * `TauCeti.Polynomial.isDistinguishedAt_one_add_X_pow_sub_one`: `(1 + X) ^ (p ^ m) - 1` is
   distinguished at every ideal containing `p`.
 * `TauCeti.Polynomial.isDistinguishedAt_X_sub_C`: `X - a` is distinguished at every ideal
@@ -94,6 +97,11 @@ theorem monic_one_add_X_pow_sub_one {n : ℕ} (hn : n ≠ 0) : ((1 + X) ^ n - 1 
 end Ring
 
 variable [CommRing R]
+
+/-- In exponential characteristic `p`, the polynomial `(1 + X) ^ p ^ m - 1` is `X ^ p ^ m`. -/
+theorem one_add_X_pow_expChar_pow_sub_one {p : ℕ} [ExpChar R p] (m : ℕ) :
+    (1 + X : R[X]) ^ p ^ m - 1 = X ^ p ^ m := by
+  rw [add_pow_expChar_pow, one_pow, add_sub_cancel_left]
 
 /-- **`(1 + X) ^ (p ^ m) - 1` is a distinguished polynomial at every ideal containing `p`**, for a
 prime `p`: it is monic, its constant coefficient is `0`, and its other non-leading coefficients are
