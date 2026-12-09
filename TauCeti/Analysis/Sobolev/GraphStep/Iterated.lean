@@ -12,8 +12,10 @@ import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Sobolev.WeakDeriv.Coordinates
+import TauCeti.Analysis.Sobolev.WeakDeriv.Iterated.Local
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.ContinuousLinearEquiv
+import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.Multilinear
 
 /-!
@@ -45,6 +47,12 @@ the iterated weak derivative of its value along `v`
 derivatives along words in a basis of `E` are assembled into a field of multilinear maps, which is
 then shown to be the weak derivative of the previous highest field.
 
+Membership is local: by uniqueness of weak derivatives, it holds on the union of finitely many
+open sets on which it holds (`TauCeti.memWkp_of_le_iSup`), and so on every open set whose closure
+is compact and covered by such open sets (`TauCeti.memWkp_of_forall_mem_closure`). A function of
+class `Cᵏ` on a neighbourhood of a compact closure is in every `W^{k,p}` (`ContDiffOn.memWkp`), and
+so is a constant function on an open set of finite measure (`TauCeti.memWkp_const`).
+
 Forgetting the derivatives of order above `n` maps the graph of order `k ≥ n` to the graph of
 order `n` (`TauCeti.sobolevGraphToOrderL`). Evaluating the highest field of that image at
 `v : Fin n → E` gives the weak iterated line derivative along `v` as a continuous linear map on the
@@ -61,6 +69,13 @@ weak derivatives.
 ## Main declarations
 
 * `TauCeti.MemWkp`: membership in `W^{k,p}(Ω; X)` through iterated weak derivatives.
+* `TauCeti.MemWkp.mono`, `TauCeti.MemWkp.congr_ae`: restriction to smaller open sets and
+  invariance under almost-everywhere changes.
+* `TauCeti.memWkp_of_le_iSup`, `TauCeti.memWkp_of_forall_mem_closure`: membership on a finite open
+  cover, and on a relatively compact set from membership near each point of its closure.
+* `ContDiffOn.memWkp`: a `Cᵏ` function on a neighbourhood of a compact closure is Sobolev.
+* `TauCeti.memWkp_const`: a constant function is Sobolev on an open set of finite measure.
+* `TauCeti.MemWkp.exists_memLp_hasWeakFDerivOn`: the first weak derivative lies in `Lᵖ`.
 * `TauCeti.SobolevGraphStage`, `TauCeti.SobolevGraphStage.next`: a graph space carrying a value
   map and a highest derivative field, and the stage obtained by adjoining one more weak derivative.
 * `TauCeti.SobolevGraphStage.exists_next_highest_eq`: an `Lᵖ` field whose left currying is a weak
@@ -159,6 +174,19 @@ theorem MemWkp.exists_hasWeakIteratedLineDerivOn (h : MemWkp k p Ω u μ) {n : �
 theorem MemWkp.of_le (h : MemWkp k p Ω u μ) (hjk : j ≤ k) : MemWkp j p Ω u μ :=
   ⟨h.1, fun n hn => h.2 n (hn.trans hjk)⟩
 
+/-- A function in `W^{k,p}(Ω; X)` is locally integrable on `Ω`, for every exponent `p`. -/
+theorem MemWkp.locallyIntegrableOn (h : MemWkp k p Ω u μ) : LocallyIntegrableOn u Ω μ := by
+  obtain ⟨_, -, hd⟩ := h.exists_hasWeakIteratedLineDerivOn (Nat.zero_le k) Fin.elim0
+  exact hd.locallyIntegrableOn
+
+/-- **Restriction.** `u ∈ W^{k,p}(Ω; X)` lies in `W^{k,p}(Ω'; X)` on every smaller open set. -/
+theorem MemWkp.mono {Ω' : Opens E} (h : MemWkp k p Ω u μ) (hΩ : Ω' ≤ Ω) : MemWkp k p Ω' u μ := by
+  have hμ : μ.restrict Ω' ≤ μ.restrict Ω :=
+    Measure.restrict_mono (SetLike.coe_subset_coe.2 hΩ) le_rfl
+  refine ⟨h.memLp.mono_measure hμ, fun n hn v => ?_⟩
+  obtain ⟨u', hu', hd⟩ := h.exists_hasWeakIteratedLineDerivOn hn v
+  exact ⟨u', hu'.mono_measure hμ, hd.mono hΩ⟩
+
 /-- Membership in `W^{k,p}(Ω; X)` only depends on the almost-everywhere class of the function on
 `Ω`. -/
 theorem MemWkp.congr_ae {w : E → X} (h : MemWkp k p Ω u μ) (huw : u =ᵐ[μ.restrict Ω] w) :
@@ -213,7 +241,78 @@ theorem memWkp_one_iff_exists_hasWeakFDerivOn
   · rintro ⟨hu, D, hD, hDLp⟩
     exact hD.memWkp_one hu hDLp
 
+/-- **The first weak derivative.** A function in `W^{k+1,p}(Ω; X)` has a weak Fréchet derivative
+in `Lᵖ(Ω; E →L[ℝ] X)`. -/
+theorem MemWkp.exists_memLp_hasWeakFDerivOn [FiniteDimensional ℝ E] [OpensMeasurableSpace E]
+    (hu : MemWkp (k + 1) p Ω u μ) :
+    ∃ D : E → E →L[ℝ] X, MemLp D p (μ.restrict Ω) ∧ HasWeakFDerivOn μ Ω u D :=
+  let ⟨_, D, hD, hDLp⟩ := memWkp_one_iff_exists_hasWeakFDerivOn.1 (hu.of_le (Nat.le_add_left 1 k))
+  ⟨D, hDLp, hD⟩
+
 end MemWkp
+
+/-! ### Locality and smooth functions -/
+
+section Locality
+
+variable [FiniteDimensional ℝ E] [BorelSpace E] [CompleteSpace X] {k : ℕ} {p : ℝ≥0∞}
+  {Ω : Opens E} {u : E → X} {μ : Measure E}
+
+/-- **`W^{k,p}` over a finite open cover.** If `u ∈ W^{k,p}(V i; X)` for finitely many open sets
+`V i` covering `Ω`, then `u ∈ W^{k,p}(Ω; X)`. The local weak derivatives glue by uniqueness. -/
+theorem memWkp_of_le_iSup {ι : Type*} [Finite ι] (V : ι → Opens E) (hΩ : Ω ≤ ⨆ i, V i)
+    (h : ∀ i, MemWkp k p (V i) u μ) : MemWkp k p Ω u μ := by
+  have hΩV : (Ω : Set E) ⊆ ⋃ i, (V i : Set E) := by
+    simpa only [← SetLike.coe_subset_coe, Opens.coe_iSup] using hΩ
+  refine ⟨MemLp.restrict_of_subset_iUnion hΩV fun i => (h i).memLp, fun n hn v => ?_⟩
+  choose w hwLp hw using fun i => (h i).exists_hasWeakIteratedLineDerivOn hn v
+  obtain ⟨u', hu', hu'w⟩ := exists_hasWeakIteratedLineDerivOn_iSup V w hw
+  exact ⟨u', MemLp.restrict_of_subset_iUnion hΩV fun i => (hwLp i).ae_eq (hu'w i).symm,
+    hu'.mono hΩ⟩
+
+/-- **`W^{k,p}` is local on relatively compact sets.** If the closure of `Ω` is compact and each of
+its points has an open neighbourhood `V` with `u ∈ W^{k,p}(V; X)`, then `u ∈ W^{k,p}(Ω; X)`. -/
+theorem memWkp_of_forall_mem_closure (hΩ : IsCompact (closure (Ω : Set E)))
+    (h : ∀ x ∈ closure (Ω : Set E), ∃ V : Opens E, x ∈ V ∧ MemWkp k p V u μ) :
+    MemWkp k p Ω u μ := by
+  choose! V hxV hV using h
+  obtain ⟨t, ht⟩ := hΩ.elim_finite_subcover (fun x : closure (Ω : Set E) => (V x : Set E))
+    (fun x => (V x).isOpen) fun x hx => Set.mem_iUnion.2 ⟨⟨x, hx⟩, hxV x hx⟩
+  refine memWkp_of_le_iSup (fun i : t => V i) (fun x hx => ?_) fun i => hV _ i.val.property
+  obtain ⟨i, hi, hxi⟩ := Set.mem_iUnion₂.1 (ht (subset_closure hx))
+  exact Opens.mem_iSup.2 ⟨⟨i, hi⟩, hxi⟩
+
+/-- **Smooth functions are Sobolev on relatively compact sets.** If `u` is `Cᵏ` on an open
+neighbourhood `U` of the compact closure of `Ω`, then `u ∈ W^{k,p}(Ω; X)` for every `p`, for an
+additive Haar measure. Its classical derivatives are its weak derivatives. -/
+theorem _root_.ContDiffOn.memWkp [μ.IsAddHaarMeasure] {U : Set E} (hu : ContDiffOn ℝ k u U)
+    (hU : IsOpen U) (hΩ : IsCompact (closure (Ω : Set E))) (hΩU : closure (Ω : Set E) ⊆ U) :
+    MemWkp k p Ω u μ := by
+  have hLp {w : E → X} (hw : ContinuousOn w U) : MemLp w p (μ.restrict Ω) :=
+    (hw.mono hΩU).memLp_restrict_of_subset_isCompact hΩ Ω.isOpen.measurableSet subset_closure p
+  refine ⟨hLp hu.continuousOn, fun n hn v => ⟨_, hLp ?_, ((hu.of_le (by exact_mod_cast hn)).mono
+    (subset_closure.trans hΩU)).hasWeakIteratedLineDerivOn_iteratedFDeriv v⟩⟩
+  -- On the open set `U` the iterated derivative is the iterated derivative within `U`.
+  have hc : ContinuousOn (iteratedFDeriv ℝ n u) U :=
+    (hu.continuousOn_iteratedFDerivWithin (by exact_mod_cast hn) hU.uniqueDiffOn).congr
+      fun x hx => (iteratedFDerivWithin_of_isOpen n hU hx).symm
+  exact (ContinuousMultilinearMap.apply ℝ (fun _ : Fin n => E) X v).continuous.comp_continuousOn hc
+
+/-- **Constant functions are Sobolev on sets of finite measure.** For an additive Haar measure, a
+constant `c` lies in `W^{k,p}(Ω; X)` for every `k` and `p` on every open `Ω` of finite measure. -/
+theorem memWkp_const [μ.IsAddHaarMeasure] (c : X) (hΩ : μ Ω ≠ ∞) :
+    MemWkp k p Ω (fun _ => c) μ := by
+  have : IsFiniteMeasure (μ.restrict Ω) := isFiniteMeasure_restrict.2 hΩ
+  refine ⟨memLp_const c, fun m _ v =>
+    ⟨_, memLp_const (iteratedFDeriv ℝ m (fun _ : E => c) 0 v), ?_⟩⟩
+  -- The iterated derivatives of a constant function are constant.
+  have hd := (contDiffOn_const : ContDiffOn ℝ m (fun _ : E => c) Ω)
+    |>.hasWeakIteratedLineDerivOn_iteratedFDeriv (μ := μ) v
+  rcases m with _ | m
+  · simpa using hd
+  · simpa [iteratedFDeriv_const_of_ne (Nat.succ_ne_zero m)] using hd
+
+end Locality
 
 /-! ### The iterated weak-derivative graph -/
 
