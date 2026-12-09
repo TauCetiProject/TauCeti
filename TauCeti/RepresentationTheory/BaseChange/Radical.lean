@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.TensorProduct.Ideal
 public import TauCeti.RingTheory.Jacobson.BaseChange
-public import TauCeti.RingTheory.Jacobson.Quotient
 public import TauCeti.RingTheory.TensorProduct.MonoidAlgebra
 
 /-!
