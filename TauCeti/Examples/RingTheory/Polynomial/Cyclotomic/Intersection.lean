@@ -59,10 +59,13 @@ example : Ideal.span {cyclotomic 1 ℤ, cyclotomic 3 ℤ} ≠ ⊤ := by
 example (R : Type*) [CommRing R] :
     Ideal.span ((fun n ↦ cyclotomic n R) '' {1, 2, 3}) = ⊤ := by
   refine span_image_cyclotomic_eq_top fun p d hp h ↦ ?_
-  obtain ⟨k, hk⟩ := h (show 1 ∈ ({1, 2, 3} : Set ℕ) by simp)
+  have hm1 : (1 : ℕ) ∈ ({1, 2, 3} : Set ℕ) := by simp
+  have hm2 : (2 : ℕ) ∈ ({1, 2, 3} : Set ℕ) := by simp
+  have hm3 : (3 : ℕ) ∈ ({1, 2, 3} : Set ℕ) := by simp
+  obtain ⟨k, hk⟩ := h hm1
   obtain rfl : d = 1 := Nat.eq_one_of_mul_eq_one_right hk
-  obtain ⟨i, hi⟩ := h (show 2 ∈ ({1, 2, 3} : Set ℕ) by simp)
-  obtain ⟨j, hj⟩ := h (show 3 ∈ ({1, 2, 3} : Set ℕ) by simp)
+  obtain ⟨i, hi⟩ := h hm2
+  obtain ⟨j, hj⟩ := h hm3
   simp only [one_mul] at hi hj
   -- The prime `p` would divide both `2 = p ^ i` and `3 = p ^ j`.
   have h2 : p ∣ 2 := hi ▸ dvd_pow_self p (by rintro rfl; simp at hi)
