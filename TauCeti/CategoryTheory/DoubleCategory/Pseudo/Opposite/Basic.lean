@@ -6,13 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Bicategory.Co
-public import TauCeti.CategoryTheory.Bicategory.Adjunction.Co
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Iso
 public import Mathlib.CategoryTheory.Bicategory.Opposites
 public import Mathlib.CategoryTheory.InducedCategory
 public import Mathlib.CategoryTheory.IsoCat
 public import TauCeti.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
-import TauCeti.CategoryTheory.Bicategory.Adjunction.Pseudofunctor
 
 /-!
 # Tight and loose opposites of pseudo double categories
@@ -635,26 +633,6 @@ theorem looseBicatToCo_mapFunctor (a b : LooseBicat Dᵒᵖ) :
 @[simp]
 theorem looseBicatOfCo_mapFunctor (a b : Bicategory.Co (LooseBicat D)) :
     looseBicatOfCo.mapFunctor a b = looseHomOfOp (op a.unco.obj) (op b.unco.obj) := (rfl)
-
-/-- Transporting the 2-cell dual `adj.co` of an adjunction in `LooseBicat D` along
-`looseBicatOfCo` has unit equal to the opposite of `adj.counit`. -/
-theorem mapAdjunction_co_unit {a b : D}
-    {l : PseudoDoubleCategoryStruct.Loose a b} {r : PseudoDoubleCategoryStruct.Loose b a}
-    (adj : Bicategory.Adjunction (B := LooseBicat D) (a := ⟨a⟩) (b := ⟨b⟩) l r) :
-    (looseBicatOfCo.mapAdjunction adj.co).unit = Cell.op adj.counit := by
-  have h := looseBicatOfCo.mapAdjunction_unit_heq adj.co
-  simp only [looseBicatOfCo_map₂, CategoryTheory.Bicategory.Adjunction.co_unit] at h
-  exact eq_of_heq h
-
-/-- Transporting the 2-cell dual `adj.co` of an adjunction in `LooseBicat D` along
-`looseBicatOfCo` has counit equal to the opposite of `adj.unit`. -/
-theorem mapAdjunction_co_counit {a b : D}
-    {l : PseudoDoubleCategoryStruct.Loose a b} {r : PseudoDoubleCategoryStruct.Loose b a}
-    (adj : Bicategory.Adjunction (B := LooseBicat D) (a := ⟨a⟩) (b := ⟨b⟩) l r) :
-    (looseBicatOfCo.mapAdjunction adj.co).counit = Cell.op adj.unit := by
-  have h := looseBicatOfCo.mapAdjunction_counit_heq adj.co
-  simp only [looseBicatOfCo_map₂, CategoryTheory.Bicategory.Adjunction.co_counit] at h
-  exact eq_of_heq h
 
 end Lawful
 

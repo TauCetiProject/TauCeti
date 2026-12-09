@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Opposite
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Comp
-public import TauCeti.CategoryTheory.Bicategory.Adjunction.Co
+public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Opposite.Adjunction
 import Mathlib.Tactic.CategoryTheory.Bicategory.Basic
 
 /-!
@@ -20,11 +20,14 @@ In a pseudo double category `D`, a companion `f_!` and a conjoint `f^*` of a tig
 
 As consequences, `Companion.adjunction` is compatible with identities, composites, tight
 transports, and tight duality, induces the hom-category adjunctions `(− ⊙ h_!) ⊣ (− ⊙ h^*)` and
-`(h^* ⊙ −) ⊣ (h_! ⊙ −)` directly via `Bicategory.Adjunction.postcomp` and
-`Bicategory.Adjunction.precomp`, and upgrades companions of a tight isomorphism `e : a ≅ b` and its
-inverse `e.inv` to an adjoint equivalence in `LooseBicat D`. For the converse reconstructions
-recovering a conjoint from a right adjoint of a companion and a companion from a left adjoint of a
-conjoint, see `TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Adjunction.Converse`.
+`(h^* ⊙ −) ⊣ (h_! ⊙ −)` directly via `Bicategory.Adjunction.postcomp` (importing
+`TauCeti.CategoryTheory.Bicategory.Adjunction.Postcomp.Basic`) and
+`Bicategory.Adjunction.precomp` (importing
+`TauCeti.CategoryTheory.Bicategory.Adjunction.Precomp`), and upgrades companions of a tight
+isomorphism `e : a ≅ b` and its inverse `e.inv` to an adjoint equivalence in `LooseBicat D`. For
+the converse reconstructions recovering a conjoint from a right adjoint of a companion and a
+companion from a left adjoint of a conjoint, see
+`TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Adjunction.Converse`.
 
 ## Main declarations
 
