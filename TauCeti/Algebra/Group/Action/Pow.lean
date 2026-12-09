@@ -40,7 +40,8 @@ algebra give such paths: when the structure map of a module raises degrees by a 
 product of `n` coefficients along a path of generators shifts the degree by `lⁿ`. When the steps
 carry back to translates by varying powers `l^{1-mᵢ}` and right translates by `gᵢ`, a balanced map
 `π` out of two sets with actions turns the product into `l^{n-Σmᵢ}` and the product of the `gᵢ`;
-the box tensor products of bordered Floer theory are graded this way.
+the box tensor products of bordered Floer theory are graded this way. A balanced map that turns
+`l` on its second argument into `l'⁻¹` turns `l ^ m` on its first argument into `l' ^ m`.
 
 ## Main results
 
@@ -55,6 +56,10 @@ the box tensor products of bordered Floer theory are graded this way.
   every integer `z`.
 * `TauCeti.prod_ofFn_smul_eq_pow_smul`: if `g i • a (i + 1) = l • a i` along a path of length `n`,
   then `(g 0 * ⋯ * g (n - 1)) • a n = lⁿ • a 0`.
+* `TauCeti.apply_zpow_smul_left`: a balanced map turning `l` into `l'⁻¹` on its second argument
+  turns `l ^ m` on its first argument into `l' ^ m`.
+* `TauCeti.apply_pow_mul_inv_smul_left`: a balanced map turning `l` and `c` into `l'⁻¹` and
+  `c'⁻¹` on its second argument turns `l ^ i * c⁻¹` on its first argument into `l' ^ i * c'⁻¹`.
 * `TauCeti.apply_inv_prod_ofFn_smul`, `TauCeti.apply_prod_ofFn_smul`: the values of a balanced map
   along a path of translates by powers of central elements and by right actions.
 -/
@@ -164,6 +169,28 @@ theorem prod_ofFn_smul_eq_pow_smul {M α : Type*} [Monoid M] [MulAction M α] {n
 section BalancedPath
 
 open MulOpposite
+
+/-- **Translating the first argument of a balanced map by powers.** If `π : S → U → V` is balanced
+for left actions of `G` on `S` and `U`, `π (g • s) u = π s (g⁻¹ • u)`, and turns the action of `l`
+on `U` into that of `l'⁻¹` on `V`, then translating the first argument by `l ^ m` translates the
+value by `l' ^ m`. -/
+theorem apply_zpow_smul_left {G H S U V : Type*} [Group G] [Group H] [MulAction G S]
+    [MulAction G U] [MulAction H V] {π : S → U → V} {l : G} {l' : H}
+    (hπ : ∀ (g : G) s u, π (g • s) u = π s (g⁻¹ • u)) (hπl : ∀ s u, π s (l • u) = l'⁻¹ • π s u)
+    (m : ℤ) (s : S) (u : U) : π (l ^ m • s) u = l' ^ m • π s u := by
+  rw [hπ, ← zpow_neg, apply_zpow_smul (hπl s), inv_zpow', neg_neg]
+
+/-- **Translating the first argument of a balanced map by `l ^ i c⁻¹`.** If `π : S → U → V` is
+balanced for left actions of `G` on `S` and `U`, `π (g • s) u = π s (g⁻¹ • u)`, and turns the
+actions of `l` and `c` on `U` into those of `l'⁻¹` and `c'⁻¹` on `V`, then translating the first
+argument by `l ^ i * c⁻¹` translates the value by `l' ^ i * c'⁻¹`. -/
+theorem apply_pow_mul_inv_smul_left {G H S U V : Type*} [Group G] [Group H] [MulAction G S]
+    [MulAction G U] [MulAction H V] {π : S → U → V} {l c : G} {l' c' : H}
+    (hπ : ∀ (g : G) s u, π (g • s) u = π s (g⁻¹ • u)) (hπl : ∀ s u, π s (l • u) = l'⁻¹ • π s u)
+    (hπc : ∀ s u, π s (c • u) = c'⁻¹ • π s u) (i : ℕ) (s : S) (u : U) :
+    π ((l ^ i * c⁻¹) • s) u = (l' ^ i * c'⁻¹) • π s u := by
+  rw [mul_smul, ← zpow_natCast, apply_zpow_smul_left hπ hπl, hπ, inv_inv, hπc, zpow_natCast,
+    mul_smul]
 
 /-- **A balanced map along a path of translates.** Let `π : S → U → V` be balanced for left
 actions of `H` on `S` and `U`, `π (h • s) u = π s (h⁻¹ • u)`, turn a right action of `G` on `U`

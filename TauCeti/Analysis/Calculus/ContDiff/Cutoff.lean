@@ -23,7 +23,8 @@ containing its closed support (`TauCeti.contDiffOn_smul_of_tsupport_subset`). Ev
 within a set vanishes off the closed support of the function
 (`TauCeti.iteratedFDerivWithin_of_notMem_tsupport`). Similarly, if
 no zero of `φ` lies in the closed support of `χ`, the quotient `χ / φ` is as smooth as `χ` and `φ`
-(`ContDiff.mul_inv_of_forall_notMem_tsupport`).
+(`ContDiff.mul_inv_of_forall_notMem_tsupport`). A real cutoff vanishing near `0` and equal to
+`1` on `(c, ∞)` has `c ≥ 0` (`TauCeti.nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one`).
 
 The cutoff perturbation `x ↦ x + χ x • (f x - x)` is `C^n` when `f` is `C^n` near
 `tsupport χ`. Its derivative error is controlled by the value and derivative errors of `f`.
@@ -98,6 +99,14 @@ theorem _root_.ContDiff.mul_inv_of_forall_notMem_tsupport {𝕜' : Type*} [Norme
     filter_upwards [notMem_tsupport_iff_eventuallyEq.1 (h y hy)] with z hz
     simp [hz]
   · exact hχ.contDiffAt.mul (hφ.contDiffAt.inv hy)
+
+/-- A cutoff vanishing near `0` and equal to `1` on `(c, ∞)` has `c ≥ 0`. -/
+theorem nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one {χ : ℝ → ℝ} {c : ℝ}
+    (hχ₀ : χ =ᶠ[𝓝 0] 0) (hχc : Set.EqOn χ 1 (Set.Ioi c)) : 0 ≤ c := by
+  by_contra h
+  have h₁ := hχc (show (0 : ℝ) ∈ Set.Ioi c from not_le.1 h)
+  rw [hχ₀.eq_of_nhds] at h₁
+  exact zero_ne_one h₁
 
 section Perturbation
 
