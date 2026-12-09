@@ -510,19 +510,15 @@ theorem toBlocks₁₁_mem_unitaryGroup_of_mem_gradedBesselGroup
   ext x y
   have h := sum_star_mul_gradedGram_mul g.property (.inl x) (.inl y)
   -- The string contributes nothing: a string vector of negative grade does not occur in the
-  -- column of `x`, its partner, of positive grade, does not occur in the column of `y`, and the
-  -- middle vector of an odd string is killed by its norm.
+  -- column of `x`, and `J g` has no component along a string vector of grade `≥ 0` in the column
+  -- of `y`.
   have hz : ∑ c : Fin s, star (((g : GL (X ⊕ Fin s) R) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R)
       (.inr c) (.inl x)) * (gradedGram X s N * ((g : GL (X ⊕ Fin s) R) :
         Matrix (X ⊕ Fin s) (X ⊕ Fin s) R)) (.inr c) (.inl y) = 0 := by
     refine Finset.sum_eq_zero fun c _ ↦ ?_
-    rw [gradedGram_mul_apply_inr]
-    rcases lt_trichotomy (gradedGrade X s (.inr c)) 0 with hc | hc | hc
+    rcases lt_or_ge (gradedGrade X s (.inr c)) 0 with hc | hc
     · rw [apply_inr_inl_eq_zero_of_mem_gradedBesselGroup hg x hc, star_zero, zero_mul]
-    · rw [← mul_assoc,
-        star_apply_inr_inl_mul_gradedGram_eq_zero_of_mem_gradedBesselGroup hg x hc.le, zero_mul]
-    · rw [apply_inr_inl_eq_zero_of_mem_gradedBesselGroup hg y
-        (by rw [gradedGrade_inr_rev]; omega), mul_zero, mul_zero]
+    · rw [gradedGram_mul_apply_inr_inl_eq_zero_of_mem_gradedBesselGroup hg y hc, mul_zero]
   rw [Fintype.sum_sum_type, hz, add_zero] at h
   simp only [gradedGram_mul_apply_inl, gradedGram_inl_inl] at h
   simpa [Matrix.mul_apply, Matrix.star_apply, toBlocks₁₁] using h
