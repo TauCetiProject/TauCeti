@@ -254,6 +254,14 @@ theorem finHeisenbergOp_apply (s : n → ℤˣ) (z : n → 𝔸ᶠ[E]) (f : W.sp
     W.finHeisenbergOp s z f = (W.semichar z : ℂ) • W.dataHeisenbergRep s (W.finVec z) f := by
   simp [finHeisenbergOp]
 
+/-- The Heisenberg operator of a finite vector is the inverse semicharacter times the finite
+Heisenberg operator: `ϱ(finVec z) f = semi(z)⁻¹ · ϱ_f(z) f`. -/
+theorem dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp (s : n → ℤˣ) (z : n → 𝔸ᶠ[E])
+    (f : W.spaceOfData s) :
+    W.dataHeisenbergRep s (W.finVec z) f =
+      (((W.semichar z)⁻¹ : Circle) : ℂ) • W.finHeisenbergOp s z f := by
+  rw [finHeisenbergOp_apply, ← Circle.smul_def, ← Circle.smul_def, inv_smul_smul]
+
 /-- A finite Heisenberg operator preserves norms: `‖ϱ_f(z) f‖ = ‖f‖`. -/
 theorem norm_finHeisenbergOp_apply (s : n → ℤˣ) (z : n → 𝔸ᶠ[E]) (f : W.spaceOfData s) :
     ‖W.finHeisenbergOp s z f‖ = ‖f‖ := by

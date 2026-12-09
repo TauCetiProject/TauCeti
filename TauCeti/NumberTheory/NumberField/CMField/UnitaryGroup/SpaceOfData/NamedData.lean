@@ -147,12 +147,8 @@ theorem innerSL_projOn_dataHeisenbergRep_projOn
   have hP (v : W.spaceOfData s) : W.projOn s S (W.projOn s S v) = W.projOn s S v := by
     rw [← projOn_union, Set.union_self]
   -- Move `P^S` across, where it keeps the translate exactly when `e_T z` is integral.
-  have hϱ (v : W.spaceOfData s) : W.dataHeisenbergRep s (W.finVec (projectPlaces T z)) v =
-      (((W.semichar (projectPlaces T z))⁻¹ : Circle) : ℂ) •
-        W.finHeisenbergOp s (projectPlaces T z) v := by
-    rw [finHeisenbergOp_apply, smul_smul, ← Circle.coe_mul, inv_mul_cancel, Circle.coe_one,
-      one_smul]
-  rw [W.localInner_indicator_schrodingerAct_indicator hc z, hϱ, map_smul, ← hP f,
+  rw [W.localInner_indicator_schrodingerAct_indicator hc z,
+    dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp, map_smul, ← hP f,
     innerSL_projOn, hP f, W.projOn_finHeisenbergOp_of_projOn_eq (hP f'),
     projectPlaces_mem_integralBox]
   split_ifs with hz
@@ -192,14 +188,14 @@ theorem innerSL_dataHeisenbergRep_projOn
   have hϱ (v : W.spaceOfData s) : W.dataHeisenbergRep s (W.finVec (projectPlaces T (y + z))) v =
       ((c⁻¹ : Circle) : ℂ) • W.dataHeisenbergRep s (W.finVec (projectPlaces T y))
         (W.dataHeisenbergRep s (W.finVec (projectPlaces T z)) v) := by
-    rw [W.dataHeisenbergRep_finVec_projectPlaces_apply hc, smul_smul, ← Circle.coe_mul,
-      inv_mul_cancel, Circle.coe_one, one_smul]
+    rw [W.dataHeisenbergRep_finVec_projectPlaces_apply hc, ← Circle.smul_def, ← Circle.smul_def,
+      inv_smul_smul]
   have hρ : W.schrodingerAct e (y + z) B =
       ((c⁻¹ : Circle) : ℂ) • W.schrodingerAct e y (W.schrodingerAct e z B) := by
     have h := LinearMap.congr_fun (W.schrodingerAct_mul_schrodingerAct
       (isIdempotentElem_indicatorOne S) hc y z) B
     rw [mul_apply_eq_comp, LinearMap.smul_apply] at h
-    rw [h, smul_smul, ← Circle.coe_mul, inv_mul_cancel, Circle.coe_one, one_smul]
+    rw [h, ← Circle.smul_def, ← Circle.smul_def, inv_smul_smul]
   have hBS : IsSchwartzBruhatAbove S B := isSchwartzBruhatAbove_integralBox S
   rw [hϱ, map_smul, dataHeisenbergRep_eq, ReproducingModel.innerSL_heisenbergRep,
     ← dataHeisenbergRep_eq, hρ, localInner_smul_right,

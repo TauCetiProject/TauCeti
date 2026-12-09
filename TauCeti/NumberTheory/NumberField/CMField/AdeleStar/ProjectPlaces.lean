@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat.Basic
 
 /-!
 # Conjugation and projection onto conjugation-stable sets of places
@@ -78,5 +79,15 @@ theorem projectPlaces_union_preimage_conjPlace_of_mul_star_eq_zero {n : Type*}
     projectPlaces (S ∪ HeightOneSpectrum.conjPlace ⁻¹' S) w =
       (indicatorOne (K := E) S + star (indicatorOne (K := E) S)) • w := by
   rw [projectPlaces_eq_smul, indicatorOne_union_preimage_conjPlace_of_mul_star_eq_zero hc]
+
+/-- If `S` is disjoint from its conjugate, a vector `w` is integral at every place of
+`S ∪ conj S` exactly when every coordinate of `(e_S + conj e_S) w` is integral. -/
+theorem mem_integralBox_union_preimage_conjPlace_iff_of_mul_star_eq_zero {n : Type*} [Finite n]
+    (hc : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0) (w : n → 𝔸ᶠ[E]) :
+    w ∈ integralBox (S ∪ HeightOneSpectrum.conjPlace ⁻¹' S) ↔
+      ∀ i, (indicatorOne (K := E) S + star (indicatorOne (K := E) S)) * w i ∈
+        integralAdeles (𝓞 E) E := by
+  simp only [mem_integralBox_iff, projectPlaces_union_preimage_conjPlace_of_mul_star_eq_zero hc,
+    Pi.smul_apply, smul_eq_mul]
 
 end IsDedekindDomain.FiniteAdeleRing

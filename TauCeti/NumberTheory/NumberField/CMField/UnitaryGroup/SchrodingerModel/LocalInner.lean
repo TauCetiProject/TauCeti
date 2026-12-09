@@ -85,7 +85,7 @@ open scoped Classical in
 /-- Let `S` be disjoint from its conjugate and `z` integral at every place of `S`. On the vectors
 `x` integral outside `S`, the product `conj 1_{B_S}(x) · (ρ(z) 1_{B_S})(x)` is
 `ψ₀(½ e_S z* z) ψ₀((conj e_S z)* e_{S ∪ conj S} x)` if `x ∈ Ôⁿ`, and `0` otherwise. -/
-theorem conj_indicator_mul_schrodingerAct_indicator_of_mem
+private theorem conj_indicator_mul_schrodingerAct_indicator_of_mem
     (hc : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0) {z x : n → 𝔸ᶠ[E]}
     (hz : z ∈ integralBox S) (hx : x ∈ integralBox Sᶜ) :
     conj ((((integralBox (K := E) (ι := n) S).toAddSubgroup : Set (n → 𝔸ᶠ[E])).indicator
@@ -131,10 +131,7 @@ theorem localInner_indicator_schrodingerAct_indicator_of_notMem
   set T := S ∪ conjPlace ⁻¹' S
   set B := ((integralBox (K := E) (ι := n) S).toAddSubgroup : Set (n → 𝔸ᶠ[E])).indicator
     fun _ ↦ (1 : ℂ)
-  have hT : projectPlaces T = fun w : n → 𝔸ᶠ[E] ↦ (e + star e) • w :=
-    funext (projectPlaces_union_preimage_conjPlace_of_mul_star_eq_zero hc)
-  have hmemT (w : n → 𝔸ᶠ[E]) : w ∈ integralBox T ↔ ∀ i, (e + star e) * w i ∈ integralAdeles _ E :=
-    by simp only [mem_integralBox_iff, hT, Pi.smul_apply, smul_eq_mul]
+  have hmemT := mem_integralBox_union_preimage_conjPlace_iff_of_mul_star_eq_zero (n := n) hc
   rw [localInner_def]
   by_cases hzS : z ∈ integralBox S
   · -- On the box the integrand is a character of `Ôⁿ` that is nontrivial, since `conj e_S z`
@@ -187,22 +184,19 @@ theorem localInner_indicator_schrodingerAct_indicator
   set T := S ∪ conjPlace ⁻¹' S
   set B := ((integralBox (K := E) (ι := n) S).toAddSubgroup : Set (n → 𝔸ᶠ[E])).indicator
     fun _ ↦ (1 : ℂ)
-  have hT : projectPlaces T = fun w : n → 𝔸ᶠ[E] ↦ (e + star e) • w :=
-    funext (projectPlaces_union_preimage_conjPlace_of_mul_star_eq_zero hc)
-  have hmemT (w : n → 𝔸ᶠ[E]) : w ∈ integralBox T ↔ ∀ i, (e + star e) * w i ∈ integralAdeles _ E :=
-    by simp only [mem_integralBox_iff, hT, Pi.smul_apply, smul_eq_mul]
   split_ifs with hz
   swap
   · exact W.localInner_indicator_schrodingerAct_indicator_of_notMem hc hz
   · -- The corrected translate of the box is the box.
-    have h := W.semichar_smul_schrodingerAct_indicator_integralBox hc ((hmemT z).1 hz)
+    have h := W.semichar_smul_schrodingerAct_indicator_integralBox hc
+      ((mem_integralBox_union_preimage_conjPlace_iff_of_mul_star_eq_zero hc z).1 hz)
     have hρ : W.schrodingerAct e z B = (((W.semichar ((e + star e) • z))⁻¹ : Circle) : ℂ) • B := by
       calc _ = (((W.semichar ((e + star e) • z))⁻¹ : Circle) : ℂ) •
             ((W.semichar ((e + star e) • z) : ℂ) • W.schrodingerAct e z B) := by
-            rw [smul_smul, ← Circle.coe_mul, inv_mul_cancel, Circle.coe_one, one_smul]
+            rw [← Circle.smul_def, ← Circle.smul_def, inv_smul_smul]
         -- `h` is stated with `indicatorOne S`, which `e` abbreviates
         _ = _ := congrArg _ h
-    rw [hρ, localInner_smul_right, hT]
-    simp [B, measureReal_piIntegralAdeles]
+    rw [hρ, localInner_smul_right, projectPlaces_union_preimage_conjPlace_of_mul_star_eq_zero hc]
+    simp [e, B, measureReal_piIntegralAdeles]
 
 end TauCeti.WeilData
