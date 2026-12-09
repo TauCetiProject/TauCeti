@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian.HarmonicOscil
 public import TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian.Isometry
 public import TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian.Localization
 public import TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian.Noncritical
-import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Basic
 import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Integral
 
 /-!
@@ -96,73 +95,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {n k l : ℕ} [Fact (finrank ℝ V = n)] {ι : Type*} [Fintype ι] [LinearOrder ι]
 
 namespace IsLocalRiemannianIsometry
-
-/-- **Transporting the quadratic form of the Witten Laplacian from an isometric chart.** Let
-`φ : U → M` be an orientation-preserving local Riemannian isometry which is an open embedding, from
-an open subset `U` of a Euclidean space `V` (with its standard metric and the constant orientation
-`oV`), and let `g` be a smooth function on `V` with `f ∘ φ = g` on `U`. If a smooth `k`-form `α` on
-`M`, supported in the image of `φ`, and a smooth `k`-form `β` on `V`, supported in `U`, have the
-same pullback to `U`, then `∫_M ⟨Δ_t^f α, α⟩ vol = ∫_V ⟨Δ_t^g β, β⟩ vol` and
-`∫_M |α|² vol = ∫_V |β|² vol`. -/
-theorem integralTopForm_inner_wittenLaplacian_eq_and_inner_eq_of_mpullback_eq
-    {U : Opens V} {φ : U → M} (hφ : IsLocalRiemannianIsometry 𝓘(ℝ, V) I φ)
-    (hφ' : Topology.IsOpenEmbedding φ) (o : Manifold.Orientation I M (Fin n))
-    (oV : Orientation ℝ V (Fin n))
-    (ho : ∀ x, ((Manifold.Orientation.model (I := 𝓘(ℝ, V)) oV
-      ((Fintype.card_fin n).trans (Fact.out : finrank ℝ V = n).symm)).restrict U)
-        |>.IsOrientationPreservingAt o φ x)
-    {f : C^∞⟮I, M; ℝ⟯} {g : C^∞⟮𝓘(ℝ, V), V; ℝ⟯} (hfg : ∀ y : U, f (φ y) = g y) (t : ℝ)
-    (hkl : k + l = n) {α : SmoothForm I M ℝ k} {β : SmoothForm 𝓘(ℝ, V) V ℝ k}
-    (hαφ : _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) α.val ⊆ range φ)
-    (hβU : _root_.tsupport (α := V [⋀^Fin k]→L[ℝ] ℝ) β.val ⊆ U)
-    (hαβ : SmoothForm.mpullback φ hφ.contMDiff α =
-      SmoothForm.mpullback Subtype.val contMDiff_subtypeVal β) :
-    integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
-        ((wittenLaplacian o f t hkl α).val x) (α.val x) • riemannianVolumeForm o x) =
-      integralTopForm (Manifold.Orientation.model (I := 𝓘(ℝ, V)) oV
-          ((Fintype.card_fin n).trans (Fact.out : finrank ℝ V = n).symm))
-        (fun x ↦ alternatingFormInner (TangentSpace 𝓘(ℝ, V) x) k
-          ((wittenLaplacian (Manifold.Orientation.model (I := 𝓘(ℝ, V)) oV
-            ((Fintype.card_fin n).trans (Fact.out : finrank ℝ V = n).symm)) g t hkl β).val x)
-          (β.val x) • riemannianVolumeForm (Manifold.Orientation.model (I := 𝓘(ℝ, V)) oV
-            ((Fintype.card_fin n).trans (Fact.out : finrank ℝ V = n).symm)) x) ∧
-    integralTopForm o (fun x ↦
-        alternatingFormInner (TangentSpace I x) k (α.val x) (α.val x) •
-          riemannianVolumeForm o x) =
-      integralTopForm (Manifold.Orientation.model (I := 𝓘(ℝ, V)) oV
-          ((Fintype.card_fin n).trans (Fact.out : finrank ℝ V = n).symm))
-        (fun x ↦ alternatingFormInner (TangentSpace 𝓘(ℝ, V) x) k (β.val x) (β.val x) •
-          riemannianVolumeForm (Manifold.Orientation.model (I := 𝓘(ℝ, V)) oV
-            ((Fintype.card_fin n).trans (Fact.out : finrank ℝ V = n).symm)) x) := by
-  set oV' := Manifold.Orientation.model (I := 𝓘(ℝ, V)) oV
-    ((Fintype.card_fin n).trans (Fact.out : finrank ℝ V = n).symm)
-  have hfg' : f.comp ⟨φ, hφ.contMDiff⟩ = g.comp ⟨Subtype.val, contMDiff_subtypeVal⟩ := by
-    ext y
-    exact hfg y
-  -- The top forms `⟨A, α⟩ vol` on `M` are supported in the image of `φ`.
-  have hsupp (A : RoughForm I M ℝ k) :
-      _root_.tsupport (α := E [⋀^Fin n]→L[ℝ] ℝ) (fun x ↦
-        alternatingFormInner (TangentSpace I x) k (A x) (α.val x) • riemannianVolumeForm o x) ⊆
-        range φ := by
-    simp_rw [alternatingFormInner_comm (A _)]
-    exact (RoughForm.tsupport_inner_smul_riemannianVolumeForm_subset o α.val A).trans hαφ
-  -- The top forms `⟨A, β⟩ vol` on `V` are supported in `U`.
-  have hsuppβ (A : RoughForm 𝓘(ℝ, V) V ℝ k) :
-      _root_.tsupport (α := V [⋀^Fin n]→L[ℝ] ℝ) (fun x ↦
-        alternatingFormInner (TangentSpace 𝓘(ℝ, V) x) k (A x) (β.val x) •
-          riemannianVolumeForm oV' x) ⊆ range (Subtype.val : U → V) := by
-    simp_rw [alternatingFormInner_comm (A _)]
-    exact (RoughForm.tsupport_inner_smul_riemannianVolumeForm_subset oV' β.val A).trans
-      fun x hx ↦ ⟨⟨x, hβU hx⟩, rfl⟩
-  have hι := IsLocalRiemannianIsometry.subtype_val (I := 𝓘(ℝ, V)) U
-  have hιo := oV'.isOrientationPreservingAt_restrict U
-  -- Transport both integrals from `M` to `U` along `φ`, and then from `U` to `V`.
-  rw [← hφ.integralTopForm_inner_wittenLaplacian_mpullback hφ' ho f t hkl (hsupp _),
-    ← hφ.integralTopForm_inner_mpullback hφ' ho (hsupp _), hfg',
-    ← SmoothForm.coe_mpullback φ hφ.contMDiff α, hαβ,
-    hι.integralTopForm_inner_wittenLaplacian_mpullback U.isOpenEmbedding' hιo g t hkl (hsuppβ _),
-    SmoothForm.coe_mpullback, hι.integralTopForm_inner_mpullback U.isOpenEmbedding' hιo (hsuppβ _)]
-  exact ⟨rfl, rfl⟩
 
 /-- **The harmonic-oscillator gap in an isometric Morse chart.** Let `φ : U → M` be an
 orientation-preserving local Riemannian isometry which is an open embedding, from an open subset

@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Restriction
 public import TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian.HarmonicOscillator
 public import TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian.Isometry
 import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Basic
-import TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian.Gap
 import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
 import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Integral
 import TauCeti.LinearAlgebra.LinearIndependent.Lemmas
