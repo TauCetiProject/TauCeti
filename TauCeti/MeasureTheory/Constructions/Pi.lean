@@ -147,6 +147,8 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
   preserving for a probability factor;
 * `TauCeti.measurePreserving_update_update` — the two-coordinate refresh is measure
   preserving;
+* `TauCeti.measurable_piecewise_snd_fst` — reading the coordinates in a set `s` from the second
+  component of a pair of points and the others from the first is measurable;
 * `TauCeti.measurePreserving_piecewise` — choosing each coordinate from one of two independent
   samples of a product of probability measures is measure preserving;
 * `TauCeti.aeDisjoint_Icc_update` — the two halves of a box cut along a coordinate hyperplane
@@ -598,6 +600,19 @@ theorem aeDisjoint_Icc_update [∀ i, PartialOrder (α i)] {μ : ∀ i, Measure 
   measure_mono_null (fun x ⟨⟨_, hx₁⟩, ⟨hx₂, _⟩⟩ =>
     le_antisymm (by simpa using hx₁ k) (by simpa using hx₂ k)) (Measure.pi_hyperplane μ k t)
 
+omit [Fintype ι] [DecidableEq ι] in
+/-- Reading the coordinates in `s` from the second component of a pair of points and the others
+from the first, `x ↦ s.piecewise x.2 x.1`, is measurable. -/
+@[fun_prop]
+theorem measurable_piecewise_snd_fst {s : Set ι} [DecidablePred (· ∈ s)] :
+    Measurable fun x : (∀ i, α i) × (∀ i, α i) => s.piecewise x.2 x.1 := by
+  refine Measurable.of_eval fun i => ?_
+  by_cases hi : i ∈ s
+  · simp only [piecewise_eq_of_mem s _ _ hi]
+    fun_prop
+  · simp only [piecewise_eq_of_notMem s _ _ hi]
+    fun_prop
+
 omit [DecidableEq ι] in
 /-- **Choosing each coordinate from one of two independent samples.** If `x⁰` and `x¹` are
 independent samples of a finite product of probability measures, the point `s.piecewise x¹ x⁰`,
@@ -608,14 +623,7 @@ theorem measurePreserving_piecewise (μ : ∀ i, Measure (α i)) [∀ i, IsProba
     (s : Set ι) [DecidablePred (· ∈ s)] :
     MeasurePreserving (fun x : (∀ i, α i) × (∀ i, α i) => s.piecewise x.2 x.1)
       ((Measure.pi μ).prod (Measure.pi μ)) (Measure.pi μ) := by
-  have hm : Measurable fun x : (∀ i, α i) × (∀ i, α i) => s.piecewise x.2 x.1 := by
-    refine Measurable.of_eval fun i => ?_
-    by_cases hi : i ∈ s
-    · simp only [piecewise_eq_of_mem s _ _ hi]
-      fun_prop
-    · simp only [piecewise_eq_of_notMem s _ _ hi]
-      fun_prop
-  refine ⟨hm, (Measure.pi_eq fun A hA => ?_).symm⟩
+  refine ⟨measurable_piecewise_snd_fst, (Measure.pi_eq fun A hA => ?_).symm⟩
   -- A box pulls back to the product of the boxes cut out by `A` on `sᶜ` and on `s`.
   have hpre : (fun x : (∀ i, α i) × (∀ i, α i) => s.piecewise x.2 x.1) ⁻¹' univ.pi A =
       univ.pi (fun i => if i ∈ s then univ else A i) ×ˢ
@@ -624,8 +632,8 @@ theorem measurePreserving_piecewise (μ : ∀ i, Measure (α i)) [∀ i, IsProba
     simp only [mem_preimage, mem_univ_pi, mem_prod]
     rw [← forall_and]
     exact forall_congr' fun i => by by_cases hi : i ∈ s <;> simp [hi]
-  rw [Measure.map_apply hm (.univ_pi hA), hpre, Measure.prod_prod, Measure.pi_pi, Measure.pi_pi,
-    ← Finset.prod_mul_distrib]
+  rw [Measure.map_apply measurable_piecewise_snd_fst (.univ_pi hA), hpre, Measure.prod_prod,
+    Measure.pi_pi, Measure.pi_pi, ← Finset.prod_mul_distrib]
   exact Finset.prod_congr rfl fun i _ => by by_cases hi : i ∈ s <;> simp [hi]
 
 section FinArrow

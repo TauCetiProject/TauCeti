@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.GroupTheory.Index
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 import Mathlib.RingTheory.Valuation.LocalSubring
@@ -41,8 +42,10 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
 * `ValuationSubring.mem_nonunits_comap`: nonunits of a pulled-back valuation subring.
 * `ValuationSubring.pow_mem_iff`, `ValuationSubring.pow_mem_nonunits_iff`: membership in a
   valuation subring and in its nonunits is detected by any nonzero power.
-* `ValuationSubring.valuation_map_eq_one`: units of `O` map to units of every valuation subring
-  whose pullback contains `O`.
+* `Valuation.monotone_iff_valuationSubring`: monotonicity under `v` agrees with monotonicity under
+  `v.valuationSubring.valuation`.
+* `Valuation.mulArchimedean_valueGroup_units_valuationSubring`: `MulArchimedean` on `Γ₀ˣ` transfers
+  to `v.valuationSubring.ValueGroupˣ`.
 * `Valuation.monotone_iff_valuationSubring`: monotonicity of a family of field elements under a
   valuation `v` agrees with monotonicity under the valuation of `v.valuationSubring`.
 * `ValuationSubring.exists_ne_zero_and_div_mem`: among finitely many elements, not all zero, one
@@ -566,6 +569,27 @@ theorem monotone_iff_valuationSubring {K Γ₀ m : Type*} [Field K]
     (Monotone fun i ↦ v (f i)) ↔ Monotone fun i ↦ v.valuationSubring.valuation (f i) :=
   (Valuation.isEquiv_valuation_valuationSubring v).monotone_valuation_comp_map_iff
     (ι := RingHom.id K) (t := f)
+
+/-- If the units of the value group `Γ₀` of `v : Valuation K Γ₀` are multiplicatively Archimedean,
+then so are the units of the value group of `v.valuationSubring`. -/
+theorem mulArchimedean_valueGroup_units_valuationSubring {K Γ₀ : Type*} [Field K]
+    [LinearOrderedCommGroupWithZero Γ₀] [MulArchimedean Γ₀ˣ] (v : Valuation K Γ₀) :
+    MulArchimedean v.valuationSubring.ValueGroupˣ := by
+  refine ⟨fun x y hy ↦ ?_⟩
+  obtain ⟨a, ha⟩ := v.valuationSubring.valuation_surjective x
+  obtain ⟨b, hb⟩ := v.valuationSubring.valuation_surjective y
+  have heqv := Valuation.isEquiv_valuation_valuationSubring v
+  have ha0 : v a ≠ 0 := fun h0 ↦ by
+    have := heqv.eq_zero.mp h0; rw [ha] at this; exact Units.ne_zero x this
+  have hb0 : v b ≠ 0 := fun h0 ↦ by
+    have := heqv.eq_zero.mp h0; rw [hb] at this; exact Units.ne_zero y this
+  have hb1 : (1 : Γ₀ˣ) < Units.mk0 (v b) hb0 := by
+    rw [← Units.val_lt_val, Units.val_one, Units.val_mk0, ← map_one v]
+    exact heqv.lt_iff_lt.mpr (by rw [map_one, hb]; exact Units.val_lt_val.mpr hy)
+  obtain ⟨n, hn⟩ := MulArchimedean.arch (Units.mk0 (v a) ha0) hb1
+  refine ⟨n, Units.val_le_val.mp ?_⟩
+  rw [Units.val_pow_eq_pow_val, ← ha, ← hb, ← map_pow]
+  exact heqv.le_iff_le.mp (by simpa [← Units.val_le_val, map_pow] using hn)
 
 end Valuation
 

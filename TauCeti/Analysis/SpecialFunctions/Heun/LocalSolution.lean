@@ -32,6 +32,7 @@ Heun's equation analytic at `0` with value `1` there when `a ≠ 0` and
 ## Main results
 
 * `TauCeti.mul_heunLocalCoeff_one`, `TauCeti.heunR_mul_heunLocalCoeff_add_two`: the recurrence.
+* `TauCeti.heunLocalCoeff_zero_left_succ`: for `a = 0`, every `cⱼ` with `j ≥ 1` vanishes.
 * `TauCeti.le_radius_heunLocalSeries`, `TauCeti.hasSum_heunLocal`,
   `TauCeti.analyticOnNhd_heunLocal`: the series converges on `‖z‖ < min 1 ‖a‖` and its sum is
   analytic there.
@@ -110,6 +111,13 @@ variable {a q α β γ δ : ℂ}
 /-- The defining formula of `Pⱼ`. -/
 theorem heunP_def (α β : ℂ) (j : ℕ) : heunP α β j = ((j : ℂ) - 1 + α) * ((j : ℂ) - 1 + β) := (rfl)
 
+/-- `Pₙ₊₁ = (n + α)(n + β)`. -/
+theorem heunP_add_one (α β : ℂ) (n : ℕ) :
+    heunP α β (n + 1) = ((n : ℂ) + α) * ((n : ℂ) + β) := by
+  rw [heunP_def]
+  push_cast
+  ring
+
 /-- The defining formula of `Qⱼ`. -/
 theorem heunQ_def (a α β γ δ : ℂ) (j : ℕ) :
     heunQ a α β γ δ j = (j : ℂ) * (((j : ℂ) - 1 + γ) * (1 + a) + a * δ + heunEps α β γ δ) :=
@@ -153,6 +161,18 @@ theorem heunR_mul_heunLocalCoeff_add_two {j : ℕ} (hR : heunR a γ (j + 1) ≠ 
       (heunQ a α β γ δ (j + 1) + q) * heunLocalCoeff a q α β γ δ (j + 1)
         - heunP α β (j + 1) * heunLocalCoeff a q α β γ δ j := by
   rw [heunLocalCoeff_add_two, mul_div_cancel₀ _ hR]
+
+/-- If `cₘ₊₁ = cₘ₊₂ = 0` and `Rₘ₊₁ ≠ 0`, then the recurrence gives `Pₘ₊₁ cₘ = 0`. -/
+theorem heunP_mul_heunLocalCoeff_eq_zero {m : ℕ} (hR : heunR a γ (m + 1) ≠ 0)
+    (h₁ : heunLocalCoeff a q α β γ δ (m + 1) = 0) (h₂ : heunLocalCoeff a q α β γ δ (m + 2) = 0) :
+    heunP α β (m + 1) * heunLocalCoeff a q α β γ δ m = 0 := by
+  simpa [h₁, h₂] using heunR_mul_heunLocalCoeff_add_two (q := q) (δ := δ) (α := α) (β := β) hR
+
+/-- For `a = 0` the coefficients `cⱼ` with `j ≥ 1` are `x / 0 = 0`. -/
+theorem heunLocalCoeff_zero_left_succ (n : ℕ) : heunLocalCoeff 0 q α β γ δ (n + 1) = 0 := by
+  rcases n with _ | n
+  · simp
+  · simp [heunLocalCoeff_add_two, heunR]
 
 /-- `Hl(a, q; α, β, γ, δ; 0) = 1`. -/
 @[simp] theorem heunLocal_zero : heunLocal a q α β γ δ 0 = 1 := by
@@ -224,12 +244,6 @@ private theorem tendsto_neg_heunP_div_heunR_add_inv (a α β γ : ℂ) :
   field_simp
   push_cast
   ring
-
-/-- For `a = 0` the coefficients `cⱼ` with `j ≥ 1` are `x / 0 = 0`. -/
-private theorem heunLocalCoeff_zero_left_succ (n : ℕ) : heunLocalCoeff 0 q α β γ δ (n + 1) = 0 := by
-  rcases n with _ | n
-  · simp
-  · simp [heunLocalCoeff_add_two, heunR]
 
 /-- The majorant step for the recurrence `cₙ₊₂ = Aₙ cₙ₊₁ + Bₙ cₙ` of the coefficients of `Hl`,
 in which, for `a ≠ 0`, `Aₙ + Bₙ → 1` and `Bₙ → -1/a`: for every `r > 1 / min 1 ‖a‖` there is

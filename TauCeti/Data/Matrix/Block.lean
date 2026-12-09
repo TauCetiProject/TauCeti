@@ -26,7 +26,8 @@ The block-diagonal matrix `Matrix.fromBlocks e 0 0 f` is the direct sum of the s
 and `f`. It is idempotent when `e` and `f` are, which is how direct sums of idempotent matrices,
 and hence the addition of algebraic `K₀`, are formed. The direct sum of two matrix representations
 `ρ₁ : R →ₐ[A] Matrix n₁ n₁ A` and `ρ₂ : R →ₐ[A] Matrix n₂ n₂ A` is the block-diagonal
-representation `AlgHom.fromBlocks ρ₁ ρ₂`.
+representation `AlgHom.fromBlocks ρ₁ ρ₂`. Regrouped along `Equiv.sumSumSumComm`, the direct sum of
+two `2 × 2` block matrices is the `2 × 2` block matrix of the direct sums of their blocks.
 
 Idempotent matrices `e` and `f`, possibly of different sizes, are Murray–von Neumann equivalent when
 `e = a * b` and `f = b * a` for rectangular matrices `a` and `b`. After normalizing `a` and `b`, the
@@ -47,7 +48,12 @@ of the blocks of `B` and `C` via `Matrix.toBlocks₁₁_mul`, `Matrix.toBlocks�
 vanishing lower-left block, the upper-left block of the product is the product of the upper-left
 blocks (`Matrix.toBlocks₁₁_mul_of_toBlocks₂₁_eq_zero`). The blocks of the identity matrix are
 the identity and zero (`Matrix.toBlocks₁₁_one` and its companions), and taking a block commutes with
-entrywise maps (`Matrix.toBlocks₁₁_map` and its companions).
+entrywise maps (`Matrix.toBlocks₁₁_map` and its companions). If `A U = B` and `L A = C`, then
+`fromBlocks A B C D` is a lower unitriangular matrix times `fromBlocks A 0 0 (D - C U)` times an
+upper unitriangular matrix (`Matrix.fromBlocks_eq_mul_fromBlocks_zero_mul`). If only `A U = B`,
+then `fromBlocks A B C D` is `fromBlocks A 0 C (D - C U)` times an upper unitriangular matrix
+(`Matrix.fromBlocks_eq_fromBlocks_zero₁₂_mul`). If moreover `A` is symmetric and `C = Bᵀ`, the
+factorization is a congruence (`Matrix.fromBlocks_eq_mul_mul_transpose`).
 
 For an upper two-block matrix, the diagonal blocks of its powers are the powers of the diagonal
 blocks. Its off-diagonal block is the finite convolution of the powers of the two diagonal
@@ -91,8 +97,13 @@ them.
   matrix representations, as an algebra homomorphism.
 * `Matrix.conjTranspose_fromBlocks_mul_fromBlocks_mul_fromBlocks`: congruence by a
   block-diagonal matrix is blockwise congruence.
+* `Matrix.reindex_sumSumSumComm_fromBlocks`: a regrouped direct sum of block matrices is the block
+  matrix of the direct sums of their blocks.
 * `Matrix.diagonal_comp_sumElim`: the diagonal matrix of concatenated entries is block diagonal.
 * `Matrix.fromBlocks_mul_sub_mul`: the four blocks of a difference of products.
+* `Matrix.fromBlocks_eq_fromBlocks_zero₁₂_mul`, `Matrix.fromBlocks_eq_mul_fromBlocks_zero_mul`
+  and `Matrix.fromBlocks_eq_mul_mul_transpose`: elimination through a generalized Schur
+  complement.
 * `Matrix.toCols₁_eq_fromRows_iff`, `Matrix.toCols₂_eq_fromRows_iff`: a block of columns is given
   by its two blocks.
 * `IsIdempotentElem.fromBlocks_zero₁₂_zero₂₁` and `IsStarProjection.fromBlocks_zero₁₂_zero₂₁`:
@@ -100,6 +111,7 @@ them.
   projection. Conversely, by `Matrix.isIdempotentElem_fromBlocks_zero₁₂_zero₂₁_iff` and
   `Matrix.isStarProjection_fromBlocks_zero₁₂_zero₂₁_iff`, so are the diagonal blocks of such a
   direct sum.
+* `IsStarProjection.fromBlocks_one_zero`: the block matrix `diag(1, 0)` is a star projection.
 * `Matrix.fromBlocks_one_sub_mul_self_of_mul_eq` and
   `Matrix.fromBlocks_one_sub_mul_fromBlocks_mul_fromBlocks_one_sub_of_mul_eq`: Murray–von Neumann
   equivalent idempotents are conjugate after stabilization.
@@ -151,6 +163,19 @@ public theorem diagonal_comp_sumElim [DecidableEq m] [DecidableEq n] [Zero R] {�
   ext (i | i) <;> simp
 
 end OrthogonalSum
+
+/-- **Regrouping a direct sum of block matrices.** Reindexed along `Equiv.sumSumSumComm`, which
+regroups `(m₁ ⊕ m₂) ⊕ (p₁ ⊕ p₂)` as `(m₁ ⊕ p₁) ⊕ (m₂ ⊕ p₂)`, the block-diagonal matrix
+`diag([[a₁, b₁], [c₁, d₁]], [[a₂, b₂], [c₂, d₂]])` is the block matrix
+`[[diag(a₁, a₂), diag(b₁, b₂)], [diag(c₁, c₂), diag(d₁, d₂)]]`. -/
+public theorem reindex_sumSumSumComm_fromBlocks {m₁ m₂ n₁ n₂ p₁ p₂ q₁ q₂ R : Type*} [Zero R]
+    (a₁ : Matrix m₁ n₁ R) (b₁ : Matrix m₁ n₂ R) (c₁ : Matrix m₂ n₁ R) (d₁ : Matrix m₂ n₂ R)
+    (a₂ : Matrix p₁ q₁ R) (b₂ : Matrix p₁ q₂ R) (c₂ : Matrix p₂ q₁ R) (d₂ : Matrix p₂ q₂ R) :
+    reindex (Equiv.sumSumSumComm m₁ m₂ p₁ p₂) (Equiv.sumSumSumComm n₁ n₂ q₁ q₂)
+        (fromBlocks (fromBlocks a₁ b₁ c₁ d₁) 0 0 (fromBlocks a₂ b₂ c₂ d₂)) =
+      fromBlocks (fromBlocks a₁ 0 0 a₂) (fromBlocks b₁ 0 0 b₂) (fromBlocks c₁ 0 0 c₂)
+        (fromBlocks d₁ 0 0 d₂) := by
+  ext ((i | i) | (i | i)) ((j | j) | (j | j)) <;> rfl
 
 /-- With fixed off-diagonal blocks, the assembled matrix determines both diagonal blocks. -/
 public theorem fromBlocks₁₁₂₂_injective {m n p q α : Type*}
@@ -510,6 +535,12 @@ public theorem IsStarProjection.fromBlocks_zero₁₂_zero₂₁ {m n α : Type*
     (hp.isSelfAdjoint.isHermitian.fromBlocks Matrix.conjTranspose_zero
       hq.isSelfAdjoint.isHermitian).isSelfAdjoint⟩
 
+/-- The block matrix `diag(1, 0) = Matrix.fromBlocks 1 0 0 0` is a star projection. -/
+public theorem IsStarProjection.fromBlocks_one_zero {m n α : Type*} [Fintype m] [Fintype n]
+    [DecidableEq m] [NonAssocSemiring α] [StarRing α] :
+    IsStarProjection (Matrix.fromBlocks (1 : Matrix m m α) 0 0 (0 : Matrix n n α)) :=
+  (IsStarProjection.one _).fromBlocks_zero₁₂_zero₂₁ (.zero _)
+
 /-- This is the `iff` version of `IsIdempotentElem.fromBlocks_zero₁₂_zero₂₁`. -/
 @[simp]
 public theorem Matrix.isIdempotentElem_fromBlocks_zero₁₂_zero₂₁_iff {m n α : Type*} [Fintype m]
@@ -717,5 +748,50 @@ public theorem fromBlocksOne_apply_castAdd (y : Matrix (Fin M) (Fin n) R)
     simp [hne]
 
 end FromBlocksOne
+
+section SchurFactorization
+
+section OneSided
+
+variable {m n p q R : Type*} [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q] [Ring R]
+
+/-- **Right elimination through a generalized Schur complement.** If `A U = B`, then
+`[[A, B], [C, D]]` is `[[A, 0], [C, D - C U]]` times `[[1, U], [0, 1]]`. Only the column indices
+`p` and `q` are finite. -/
+public theorem fromBlocks_eq_fromBlocks_zero₁₂_mul (A : Matrix m p R) {B : Matrix m q R}
+    (C : Matrix n p R) (D : Matrix n q R) {U : Matrix p q R} (hU : A * U = B) :
+    fromBlocks A B C D = fromBlocks A 0 C (D - C * U) * fromBlocks 1 U 0 1 := by
+  subst hU
+  simp [fromBlocks_multiply]
+
+end OneSided
+
+variable {m n p q R : Type*} [Fintype m] [Fintype n] [Fintype p] [Fintype q]
+  [DecidableEq m] [DecidableEq n] [DecidableEq p] [DecidableEq q]
+
+/-- **Factorization through a generalized Schur complement.** If `A U = B` and `L A = C`, then
+`[[A, B], [C, D]]` is the product of `[[1, 0], [L, 1]]`, `[[A, 0], [0, D - C U]]` and
+`[[1, U], [0, 1]]`. For a square invertible `A`, `L = C ⅟A` and `U = ⅟A B` this is Mathlib's
+`Matrix.fromBlocks_eq_of_invertible₁₁`. -/
+public theorem fromBlocks_eq_mul_fromBlocks_zero_mul [Ring R] (A : Matrix m p R)
+    {B : Matrix m q R} {C : Matrix n p R} (D : Matrix n q R) {L : Matrix n m R}
+    {U : Matrix p q R} (hU : A * U = B) (hL : L * A = C) :
+    fromBlocks A B C D =
+      fromBlocks 1 0 L 1 * fromBlocks A 0 0 (D - C * U) * fromBlocks 1 U 0 1 := by
+  rw [fromBlocks_eq_fromBlocks_zero₁₂_mul A C D hU]
+  subst hL
+  simp [fromBlocks_multiply]
+
+/-- If `A` is symmetric and `A U = B`, then `[[A, B], [Bᵀ, D]]` is the congruence
+`P [[A, 0], [0, D - Bᵀ U]] Pᵀ` with `P = [[1, 0], [Uᵀ, 1]]`. -/
+public theorem fromBlocks_eq_mul_mul_transpose [CommRing R] (A : Matrix m m R)
+    {B : Matrix m n R} (D : Matrix n n R) {U : Matrix m n R} (hA : Aᵀ = A) (hU : A * U = B) :
+    fromBlocks A B Bᵀ D =
+      fromBlocks 1 0 Uᵀ 1 * fromBlocks A 0 0 (D - Bᵀ * U) * (fromBlocks 1 0 Uᵀ 1)ᵀ := by
+  have hL : Uᵀ * A = Bᵀ := by rw [← hU, Matrix.transpose_mul, hA]
+  rw [fromBlocks_transpose, transpose_one, transpose_zero, transpose_one, transpose_transpose,
+    ← fromBlocks_eq_mul_fromBlocks_zero_mul A D hU hL]
+
+end SchurFactorization
 
 end Matrix
