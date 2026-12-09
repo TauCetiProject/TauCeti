@@ -73,8 +73,10 @@ elements the sum `1 + ∑ i ∈ s, (x i)⁻¹` is positive and bounds each recip
 Finally, a nonnegative quantity bounded by `A / t ^ k` with `0 < t` forces `0 ≤ A`, and for
 nonnegative elements in a linearly ordered semifield the bounded-metric gauge `t ↦ t / (1 + t)` is
 nonnegative, strictly below `1`, monotone, subadditive, subhomogeneous under factors `≥ 1`, and
-zero only at `0`. For `0 ≤ w` the truncation `w / (1 + ε w)` lies between `0` and `w` when
-`0 ≤ ε`, and below `1 / ε` when `0 < ε`.
+zero only at `0`; it also reflects the strict order on `[0, ∞)`
+(`TauCeti.div_one_add_lt_div_one_add_iff`) and is comparable to `min 1 t`:
+`min 1 t / 2 ≤ t / (1 + t) ≤ min 1 t`. For `0 ≤ w` the truncation `w / (1 + ε w)` lies between
+`0` and `w` when `0 ≤ ε`, and below `1 / ε` when `0 < ε`.
 Finally, `C x² ≤ F x` with `0 < C` and `x, F ≥ 0` gives `x ≤ F / C`, the last step of an energy
 estimate.
 
@@ -589,6 +591,30 @@ theorem mul_div_one_add_mul_le {α : Type*} [Semifield α] [LinearOrder α]
 theorem div_one_add_eq_zero_iff {α : Type*} [Semifield α] [LinearOrder α] [IsStrictOrderedRing α]
     {t : α} (ht : 0 ≤ t) : t / (1 + t) = 0 ↔ t = 0 :=
   div_eq_zero_iff.trans (or_iff_left (add_pos_of_pos_of_nonneg zero_lt_one ht).ne')
+
+/-- On `[0, ∞)`, the bounded-metric gauge `t ↦ t / (1 + t)` is strictly monotone and reflects
+the strict order. -/
+theorem div_one_add_lt_div_one_add_iff {α : Type*} [Semifield α] [LinearOrder α]
+    [IsStrictOrderedRing α] {a b : α} (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    a / (1 + a) < b / (1 + b) ↔ a < b := by
+  rw [div_lt_div_iff₀ (add_pos_of_pos_of_nonneg zero_lt_one ha)
+    (add_pos_of_pos_of_nonneg zero_lt_one hb)]
+  rw [mul_add, mul_one, mul_add, mul_one, mul_comm b a, add_lt_add_iff_right]
+
+/-- For `0 ≤ t`, the bounded-metric gauge `t / (1 + t)` is at most `min 1 t`. -/
+theorem div_one_add_le_min_one {α : Type*} [Semifield α] [LinearOrder α] [IsStrictOrderedRing α]
+    {t : α} (ht : 0 ≤ t) : t / (1 + t) ≤ min 1 t :=
+  le_min (div_one_add_le_one ht) (div_le_self ht (le_add_of_nonneg_right ht))
+
+/-- For `0 ≤ t`, `min 1 t / 2` is at most the bounded-metric gauge `t / (1 + t)`. -/
+theorem min_one_div_two_le_div_one_add {α : Type*} [Semifield α] [LinearOrder α]
+    [IsStrictOrderedRing α] {t : α} (ht : 0 ≤ t) : min 1 t / 2 ≤ t / (1 + t) := by
+  rw [div_le_div_iff₀ two_pos (add_pos_of_pos_of_nonneg zero_lt_one ht)]
+  rcases le_total t 1 with h | h
+  · rw [min_eq_right h, ← one_add_one_eq_two]
+    exact mul_le_mul_of_nonneg_left (add_le_add le_rfl h) ht
+  · rw [min_eq_left h, one_mul, mul_two]
+    exact add_le_add h le_rfl
 
 /-- An element of `(0, 1)` is never an integer. -/
 theorem ne_intCast_of_mem_Ioo_zero_one {R : Type*} [AddCommGroupWithOne R] [PartialOrder R]

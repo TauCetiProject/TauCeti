@@ -9,8 +9,7 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Matrix.Normed
 public import TauCeti.Geometry.Neuromanifold.MLP.Linear
 import TauCeti.Analysis.Matrix.L2OpNorm
-import TauCeti.Analysis.Matrix.Lipschitz
-import TauCeti.Analysis.Matrix.PosSemidef.L2OpNorm
+import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Normed.Lp.PiLp.Lipschitz
 import TauCeti.Data.Fin.Basic
 import TauCeti.Topology.EMetricSpace.Lipschitz
@@ -143,7 +142,7 @@ theorem lipschitzWith_toLp_realize_prod (A : MLPSpec ℝ L) (θ : A.Parameters)
           EuclideanSpace ℝ (Fin (A.width i.succ)) → EuclideanSpace ℝ (Fin (A.width i.succ))) :=
       LipschitzWith.withLpPiMap fun _ ↦ lipschitzWith_layerActivation hK i
     rw [mul_comm]
-    convert hσ.comp (lipschitzWith_toLp_mulVec_add (θ i).1 (θ i).2) using 1
+    convert hσ.comp (lipschitzWith_l2_opNNNorm_mulVec_add (θ i).1 (θ i).2) using 1
     ext y j
     simp [Pi.map_apply]
   rw [← prod_layerConst, ← Finset.prod_mul_distrib]
@@ -166,7 +165,7 @@ theorem lipschitzWith_toLp_realize_iff_of_activation_eq_id (A : MLPSpec ℝ L)
     rw [realize_def, realize_def]
     exact congrArg _ (A.evalPrefix_eq_mulVec_add_of_activation_eq_id h θ _ (Fin.last L))
   rw [hf]
-  exact lipschitzWith_toLp_mulVec_add_iff
+  exact (l2_opNNNorm_le_iff_lipschitzWith_mulVec_add _ _).symm
 
 end L2
 
@@ -186,7 +185,7 @@ theorem lipschitzWith_realize_prod (A : MLPSpec ℝ L) (θ : A.Parameters)
         A.layerActivation i (((θ i).1 *ᵥ y) j + (θ i).2 j) := by
     rw [mul_comm]
     exact (LipschitzWith.piMap fun _ ↦ lipschitzWith_layerActivation hK i).comp
-      (lipschitzWith_mulVec_add (θ i).1 (θ i).2)
+      (lipschitzWith_linfty_opNNNorm_mulVec_add (θ i).1 (θ i).2)
   rw [← prod_layerConst, ← Finset.prod_mul_distrib]
   exact lipschitzWith_realize_of_layer (E := fun d ↦ Fin d → ℝ)
     (fun d ↦ Equiv.refl (Fin d → ℝ)) A θ hlayer
@@ -204,7 +203,7 @@ theorem lipschitzWith_realize_iff_of_activation_eq_id (A : MLPSpec ℝ L)
     rw [realize_def, realize_def]
     exact A.evalPrefix_eq_mulVec_add_of_activation_eq_id h θ _ (Fin.last L)
   rw [hf]
-  exact lipschitzWith_mulVec_add_iff
+  exact (linfty_opNNNorm_le_iff_lipschitzWith_mulVec_add _ _).symm
 
 end Linfty
 
@@ -216,46 +215,12 @@ section L2
 
 open scoped Matrix.Norms.L2Operator
 
-/-- `W = diag(3, 1)` has `ℓ²` operator norm `3`: `9 • 1 - Wᵀ W = diag(0, 8)` is positive
-semidefinite, while `8 • 1 - Wᵀ W` is not. -/
-example : ‖(diagonal ![3, 1] : Matrix (Fin 2) (Fin 2) ℝ)‖ = 3 ∧
-    ((9 : ℝ) • 1 - (diagonal ![3, 1] : Matrix (Fin 2) (Fin 2) ℝ)ᴴ * diagonal ![3, 1]).PosSemidef ∧
-    ¬ ((8 : ℝ) • 1 - (diagonal ![3, 1] : Matrix (Fin 2) (Fin 2) ℝ)ᴴ *
-      diagonal ![3, 1]).PosSemidef := by
-  have hn : ‖(diagonal ![3, 1] : Matrix (Fin 2) (Fin 2) ℝ)‖ = 3 := by
-    rw [l2_opNorm_diagonal]
-    refine le_antisymm ((pi_norm_le_iff_of_nonneg (by norm_num)).2 fun i ↦ ?_) ?_
-    · fin_cases i <;> norm_num
-    · simpa using norm_le_pi_norm (![3, 1] : Fin 2 → ℝ) 0
-  refine ⟨hn, (l2_opNorm_sq_le_iff_posSemidef _ (by norm_num)).1 (by rw [hn]; norm_num),
-    fun h ↦ ?_⟩
-  have := (l2_opNorm_sq_le_iff_posSemidef _ (by norm_num)).2 h
-  rw [hn] at this
-  norm_num at this
-
-/-- The row `W = [[1, 1]]` has `ℓ²` operator norm `√2`. -/
-example : ‖(replicateRow (Fin 1) ![1, 1] : Matrix (Fin 1) (Fin 2) ℝ)‖ = √2 := by
-  set W : Matrix (Fin 1) (Fin 2) ℝ := replicateRow (Fin 1) ![1, 1] with hW
-  have hWa (a : Fin 2 → ℝ) : W *ᵥ a = fun _ ↦ a 0 + a 1 := by
-    rw [hW, replicateRow_mulVec_eq_const]
-    ext
-    simp [dotProduct, Fin.sum_univ_two]
-  have h2 : ‖W‖ ^ 2 = 2 := by
-    refine le_antisymm ((l2_opNorm_sq_le_iff (by norm_num)).2 fun a ↦ ?_) ?_
-    · simp only [hWa, Real.norm_eq_abs, sq_abs, Finset.univ_unique, Finset.sum_singleton,
-        Fin.sum_univ_two]
-      nlinarith [sq_nonneg (a 0 - a 1)]
-    · have := W.sum_norm_sq_mulVec_le ![1, 1]
-      norm_num [hWa, Fin.sum_univ_two] at this
-      linarith
-  rw [← h2, Real.sqrt_sq (norm_nonneg _)]
-
 /-- In depth one the product constant `‖W₁‖₂` is the least Lipschitz constant. -/
 example (A : MLPSpec ℝ 1) (θ : A.Parameters) (K : ℝ≥0) :
     LipschitzWith K (fun x : EuclideanSpace ℝ (Fin (A.width 0)) ↦
       WithLp.toLp 2 (A.realize θ (WithLp.ofLp x))) ↔ ∏ i, ‖(θ i).1‖₊ ≤ K := by
   simp only [realize_depth_one, Fin.prod_univ_one]
-  exact lipschitzWith_toLp_mulVec_add_iff
+  exact (l2_opNNNorm_le_iff_lipschitzWith_mulVec_add _ _).symm
 
 /-- In depth two with identity activation, the least Lipschitz constant is `‖W₂ W₁‖₂`. For
 `W₂ = W₁ᵀ = Wᵀ` it is `‖Wᵀ W‖₂ = ‖Wᵀ‖₂ ‖W‖₂`, the product constant. -/
@@ -265,26 +230,6 @@ example {n h : Type*} [Fintype n] [Fintype h] [DecidableEq n] [DecidableEq h]
     l2_opNNNorm_conjTranspose]
 
 end L2
-
-section Linfty
-
-open scoped Matrix.Norms.Operator
-
-/-- The row `W = [[1, 1]]` has `ℓ∞` operator norm `2`. -/
-example : ‖(replicateRow (Fin 1) ![1, 1] : Matrix (Fin 1) (Fin 2) ℝ)‖ = 2 := by
-  refine (linfty_opNorm_replicateRow _).trans ?_
-  norm_num [Fin.sum_univ_two]
-
-end Linfty
-
-/-- The ReLU is `1`-Lipschitz. -/
-example : LipschitzWith 1 fun t : ℝ ↦ max 0 t := LipschitzWith.id.const_max 0
-
-/-- The ReLU is not `K`-Lipschitz for any `K < 1`. -/
-example {K : ℝ≥0} (hK : K < 1) : ¬ LipschitzWith K fun t : ℝ ↦ max 0 t := fun h ↦ by
-  have := h.dist_le_mul 1 0
-  norm_num at this
-  exact absurd this (not_le.2 (by exact_mod_cast hK))
 
 end Examples
 
