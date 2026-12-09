@@ -9,6 +9,9 @@ public import TauCeti.MeasureTheory.Integral.Disc
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Analysis.Calculus.TangentCone.Basic
+import TauCeti.Analysis.Calculus.PowerGrowth
+import TauCeti.MeasureTheory.Measure.InterBall
+import TauCeti.Analysis.Complex.ReImTopology
 
 /-!
 # Radial derivative of energy on a punctured disc
@@ -22,7 +25,13 @@ assumed. The formula supplies the boundary density in radial energy-decay argume
 At a boundary puncture `x₀` on the real axis, the energy `∫ ‖∂ₛu‖²` of the closed half-disc
 `{0 ≤ im z} ∩ B_t(x₀)`, with derivatives taken within the closed upper half-plane, has radial
 derivative equal to the integral of its density over the upper half-circle
-(`TauCeti.hasDerivAt_integral_norm_fderivWithin_one_sq_inter_ball`).
+(`TauCeti.hasDerivAt_integral_norm_fderivWithin_one_sq_inter_ball`). For finite energy, the energies
+of small half-discs tend to zero and the radial derivative is finite, so some radius below any
+given one has both small energy and small boundary density
+(`TauCeti.exists_mem_Ioo_integral_norm_fderivWithin_one_sq_lt_and_mul_lt`): this is how the inner
+boundary terms of a Stokes argument on punctured half-discs are removed. The energy of a half-disc
+splits over a smaller half-disc and the half-annulus between them
+(`TauCeti.integral_norm_fderivWithin_one_sq_inter_ball_le_add_upperHalfAnnulus`).
 
 ## References
 
@@ -82,5 +91,65 @@ theorem hasDerivAt_integral_norm_fderivWithin_one_sq_inter_ball {u : ℂ → V} 
   have hH : {z : ℂ | 0 ≤ z.im} = {z | x₀.im ≤ z.im} := by rw [hx₀]
   rw [hH] at hcont henergy ⊢
   simpa only [smul_eq_mul] using henergy.hasDerivAt_integral_inter_ball hcont hr
+
+/-- Let `u` be `C¹` with finite energy on the punctured half-disc `{0 ≤ im z} ∩ B_R(x₀) \ {x₀}`
+about a point `x₀` of the real axis, with derivatives taken within the closed upper half-plane.
+Below every radius `r ∈ (0, R)` there is a radius `a` at which both the half-disc energy and its
+boundary density `a (a ∫₀^π ‖∂ₛu(x₀ + a e^{iθ})‖² dθ)` are below any given `δ > 0`. -/
+theorem exists_mem_Ioo_integral_norm_fderivWithin_one_sq_lt_and_mul_lt {u : ℂ → V} {x₀ : ℂ}
+    {R : ℝ} (hx₀ : x₀.im = 0)
+    (hu : ContDiffOn ℝ 1 u ({z | 0 ≤ z.im} ∩ (ball x₀ R \ {x₀})))
+    (henergy : IntegrableOn (fun z ↦ ‖fderivWithin ℝ u {z | 0 ≤ z.im} z 1‖ ^ 2)
+      ({z | 0 ≤ z.im} ∩ ball x₀ R))
+    {r δ : ℝ} (hr : r ∈ Ioo 0 R) (hδ : 0 < δ) :
+    ∃ a ∈ Ioo 0 r,
+      (∫ z in {z : ℂ | 0 ≤ z.im} ∩ ball x₀ a, ‖fderivWithin ℝ u {z | 0 ≤ z.im} z 1‖ ^ 2) < δ ∧
+      a * (a * ∫ θ in 0..π, ‖fderivWithin ℝ u {z | 0 ≤ z.im} (circleMap x₀ a θ) 1‖ ^ 2) < δ := by
+  set H : Set ℂ := {z | 0 ≤ z.im}
+  have hH : MeasurableSet H := (Complex.isClosed_setOfPred_le_im 0).measurableSet
+  -- The energies of small half-discs tend to zero.
+  obtain ⟨a₁, ha₁, hsmall⟩ := Metric.tendsto_nhds_nhds.1
+    (henergy.tendsto_setIntegral_ball_nhds_zero x₀) δ hδ
+  -- Below `a₁` some radius has small boundary density, since the energy is nonnegative.
+  obtain ⟨a, ha, hah⟩ := exists_mem_Ioo_mul_lt_of_hasDerivAt (lt_min ha₁ hr.1) hδ
+    (fun t ht ↦ hasDerivAt_integral_norm_fderivWithin_one_sq_inter_ball hx₀ hu henergy
+      ⟨ht.1, ht.2.trans (min_lt_of_right_lt hr.2)⟩)
+    fun t _ ↦ setIntegral_nonneg (hH.inter measurableSet_ball) fun _ _ ↦ sq_nonneg _
+  refine ⟨a, ⟨ha.1, ha.2.trans_le (min_le_right _ _)⟩, ?_, hah⟩
+  have h := hsmall (x := a) (by
+    rw [Real.dist_eq, sub_zero, abs_of_pos ha.1]; exact ha.2.trans_le (min_le_left _ _))
+  -- The half-disc of radius `a < R` is the ball of radius `a` within the half-disc of radius `R`.
+  have hset : ball x₀ a ∩ (H ∩ ball x₀ R) = H ∩ ball x₀ a := by
+    rw [inter_left_comm,
+      inter_eq_left.2 (ball_subset_ball (ha.2.trans (min_lt_of_right_lt hr.2)).le)]
+  rw [Real.dist_eq, sub_zero, Measure.restrict_restrict measurableSet_ball, hset] at h
+  exact (le_abs_self _).trans_lt h
+
+/-- For a map of finite energy on the half-disc of radius `R` about a point `x₀` of the real axis,
+and `a ≤ r < R`, the energy of the half-disc of radius `r` is at most that of the half-disc of
+radius `a` plus that of the closed half-annulus between them. -/
+theorem integral_norm_fderivWithin_one_sq_inter_ball_le_add_upperHalfAnnulus {u : ℂ → V}
+    {x₀ : ℂ} {R : ℝ} (henergy : IntegrableOn (fun z ↦ ‖fderivWithin ℝ u {z | 0 ≤ z.im} z 1‖ ^ 2)
+      ({z | 0 ≤ z.im} ∩ ball x₀ R))
+    {a r : ℝ} (har : a ≤ r) (hr : r < R) :
+    (∫ z in {z : ℂ | 0 ≤ z.im} ∩ ball x₀ r, ‖fderivWithin ℝ u {z | 0 ≤ z.im} z 1‖ ^ 2) ≤
+      (∫ z in {z : ℂ | 0 ≤ z.im} ∩ ball x₀ a, ‖fderivWithin ℝ u {z | 0 ≤ z.im} z 1‖ ^ 2) +
+        ∫ z in {z : ℂ | 0 ≤ z.im ∧ a ≤ ‖z - x₀‖ ∧ ‖z - x₀‖ ≤ r},
+          ‖fderivWithin ℝ u {z | 0 ≤ z.im} z 1‖ ^ 2 := by
+  set H : Set ℂ := {z | 0 ≤ z.im}
+  have hH : MeasurableSet H := (Complex.isClosed_setOfPred_le_im 0).measurableSet
+  have hdiff := setIntegral_sdiff (hH.inter measurableSet_ball)
+    (henergy.mono_set (inter_subset_inter_right _ (ball_subset_ball hr.le)))
+    (inter_subset_inter_right _ (ball_subset_ball har))
+  -- The points of the larger half-disc outside the smaller one lie in the half-annulus.
+  have hmono := setIntegral_mono_set (μ := volume)
+    (s := (H ∩ ball x₀ r) \ (H ∩ ball x₀ a))
+    (t := {z : ℂ | 0 ≤ z.im ∧ a ≤ ‖z - x₀‖ ∧ ‖z - x₀‖ ≤ r})
+    (henergy.mono_set fun z hz ↦ ⟨hz.1, mem_ball_iff_norm.2 (hz.2.2.trans_lt hr)⟩)
+    (ae_of_all _ fun _ ↦ sq_nonneg _)
+    (Filter.Eventually.of_forall fun z hz ↦ ⟨hz.1.1,
+      not_lt.1 fun h ↦ hz.2 ⟨hz.1.1, mem_ball_iff_norm.2 h⟩,
+      (mem_ball_iff_norm.1 hz.1.2).le⟩)
+  linarith
 
 end TauCeti
