@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.LevelPrime
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.LevelPrime.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget
-import TauCeti.NumberTheory.RamificationInertia.Splitting
+import TauCeti.NumberTheory.NumberField.SplitsCompletely.Basic
 import TauCeti.RingTheory.DedekindDomain.Factorization
 import TauCeti.RingTheory.RamificationInertia.ConjugateFactors
 
@@ -17,12 +16,12 @@ import TauCeti.RingTheory.RamificationInertia.ConjugateFactors
 
 The selected factor `πN` of the split rational prime `N` generates the product of its selected
 prime ideals, with no repetitions and no conjugate of a selected place. Row congruences
-modulo `(πN)` can therefore be tested in the residue fields of the selected places. The
-auxiliary level factor is coprime to the rational prime `N`.
+modulo `(πN)` can therefore be tested in the residue fields of the selected places. This
+quotient equivalence packages those congruence tests for the Tau Ceti scaling argument.
 
-The arithmetic here is used in `New.Data.scalarFin_scalingGenerator_pow_mem_levelX_iff` in
-`New/UpperBound/Size/ShortColumns.lean` of [lsernau/grh-lean](https://github.com/lsernau/grh-lean)
-(revision `72fead102f663d5c7a407964a13dc0cf9d977207`).
+The placewise scaling argument is motivated by
+`New.Data.scalarFin_scalingGenerator_pow_mem_levelX_iff` in `New/UpperBound/Size/ShortColumns.lean`
+of [lsernau/grh-lean](https://github.com/lsernau/grh-lean) (revision `72fead1`).
 -/
 
 public section
@@ -36,26 +35,16 @@ variable {P : Parameters} {C : ℝ≥0} {x : ℕ} (D : AdmissibleData P C x)
 
 local notation "E" => P.hostField (22 * D.e)
 
-private theorem levelFactor_ne_zero : D.πN ≠ 0 := by
-  intro h
-  have hN : (D.N : 𝓞 E) ≠ 0 := Nat.cast_ne_zero.mpr D.prime_N.ne_zero
-  exact hN (by simpa [h] using D.πN_mul_conj.symm)
-
 /-- The level factor has multiplicity one at each selected place and multiplicity zero at its
 conjugate. In particular, the conjugate is not selected. -/
 theorem intValuation_levelFactor_pair_of_mem {w : HeightOneSpectrum (𝓞 E)}
     (hw : w ∈ D.levelPrimePlaces) :
     w.intValuation D.πN = exp (-1 : ℤ) ∧ w.conjPlace.intValuation D.πN = 1 := by
   let : w.asIdeal.LiesOver (span {(D.N : ℤ)}) := D.liesOver_of_mem_levelPrimePlaces hw
-  have he : w.asIdeal.ramificationIdx ℤ = 1 :=
-    (ramificationIdx_eq_one_and_inertiaDeg_eq_one_of_ncard_primesOver_eq_finrank
-      (span {(D.N : ℤ)}) w.asIdeal (by
-        rw [NumberField.RingOfIntegers.rank]
-        exact D.ncard_primesOver_levelPrime)).1
   have hN : algebraMap ℤ (𝓞 E) (D.N : ℤ) ≠ 0 := by simpa using D.prime_N.ne_zero
-  have h1 : (1 : ℤ) ∉ span {(D.N : ℤ)} := fun h ↦ D.prime_N.not_dvd_one
-    (Int.natCast_dvd_natCast.mp (Ideal.mem_span_singleton.mp h))
-  have h := w.intValuation_factors_of_mul_eq_algebraMap hN h1 he
+  have he := w.asIdeal.ramificationIdx_eq_one_of_ncard_primesOver_int_eq_finrank _
+    D.ncard_primesOver_levelPrime
+  have h := w.intValuation_factors_of_mul_eq_algebraMap hN D.one_notMem_span_levelPrime he
     (by simpa using D.πN_mul_conj)
   rw [w.intValuation_ringOfIntegersComplexConj] at h
   exact h.resolve_right fun hn ↦ (HeightOneSpectrum.intValuation_eq_one_iff.mp hn.1)
@@ -92,15 +81,11 @@ noncomputable def levelFactorQuotientEquiv :
 modulo that place, in its prime-field coordinates. -/
 @[simp] theorem levelFactorQuotientEquiv_mk_apply (a : 𝓞 E) (w : D.levelPrimePlaces) :
     D.levelFactorQuotientEquiv (Ideal.Quotient.mk _ a) w =
-      (D.levelPrimeResidueEquiv w).symm (Ideal.Quotient.mk _ a) := (rfl)
-
-/-- The auxiliary level factor, extended to the host, is coprime to the rational level prime. -/
-theorem isCoprime_levelPrime_auxiliaryFactor : IsCoprime (D.N : 𝓞 E)
-    (algebraMap (𝓞 P.baseField) (𝓞 E) D.πM) := by
-  have h := IsCoprime.map D.coprime_levelPrime_auxiliaryPrimes.isCoprime (Int.castRingHom (𝓞 E))
-  rw [map_natCast, map_natCast, Nat.cast_mul] at h
-  apply h.of_isCoprime_of_dvd_right
-  refine ⟨algebraMap _ _ (ringOfIntegersComplexConj P.baseField D.πM), ?_⟩
-  rw [← map_mul, D.πM_mul_conj, map_mul, map_natCast, map_natCast]
+      (D.levelPrimeResidueEquiv w).symm (Ideal.Quotient.mk _ a) := by
+  simp only [levelFactorQuotientEquiv, quotientEquivPiOfFinsetProdEq, quotientEquivPiOfProdEq,
+    HeightOneSpectrum.quotientEquivPiOfProdEq, RingEquiv.trans_apply, RingEquiv.piCongrRight_apply,
+    Ideal.quotEquivOfEq_mk]
+  -- The unfolded CRT carries a `Pairwise` proof that needs default transparency for rewriting.
+  erw [Ideal.quotientInfRingEquivPiQuotient_mk_apply, Ideal.quotEquivOfEq_mk]
 
 end TauCeti.OneSidedBound.AdmissibleData

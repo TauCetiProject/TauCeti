@@ -154,6 +154,13 @@ theorem AdmissibleData.norm_πM {P : Parameters} {vacuumBound : ℝ≥0} {x : �
   simpa only [Int.cast_mul, Int.cast_natCast] using
     D.πM.intCast_norm_eq_mul_complexConj.trans D.πM_mul_conj
 
+/-- The selected integral level factor is nonzero. -/
+theorem AdmissibleData.levelFactor_ne_zero {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) : D.πN ≠ 0 := by
+  intro h
+  have hN : (D.N : 𝓞 (P.hostField (22 * D.e))) ≠ 0 := Nat.cast_ne_zero.mpr D.prime_N.ne_zero
+  exact hN (by simpa [h] using D.πN_mul_conj.symm)
+
 namespace AdmissibleData
 
 /-- Powers of the initial cutoff up to the separation exponent are bounded by the second cutoff. -/
