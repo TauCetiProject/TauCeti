@@ -102,40 +102,24 @@ section Constant
 
 variable {p : ℕ}
 
-private theorem multipliable_one_add_inv_pow (hp : 1 < p) :
-    Multipliable fun i : ℕ ↦ 1 + (p : ℝ)⁻¹ ^ i := by
-  simpa using multipliable_one_add_mul_pow (RCLike.norm_natCast_inv_lt_one (K := ℝ) hp) 1
-
-/-- `∏_{i ≥ 0} (1 + p^{-i}) = 2 ∏_{i ≥ 1} (1 + p^{-i})`. -/
-private theorem tprod_one_add_inv_pow_eq_two_mul (hp : 1 < p) :
-    ∏' i : ℕ, (1 + (p : ℝ)⁻¹ ^ i) = 2 * ∏' i : ℕ, (1 + (p : ℝ)⁻¹ ^ (i + 1)) := by
-  rw [tprod_eq_zero_mul' (f := fun i : ℕ ↦ 1 + (p : ℝ)⁻¹ ^ i)
-    (multipliable_one_add_pow (RCLike.norm_natCast_inv_lt_one hp))]
-  norm_num
-
-private theorem tprod_one_add_inv_pow_pos (hp : 1 < p) :
-    0 < ∏' i : ℕ, (1 + (p : ℝ)⁻¹ ^ i) := by
-  rw [tprod_one_add_inv_pow_eq_two_mul hp]
-  exact mul_pos two_pos <| (tprod_nonneg fun i ↦ by positivity).lt_of_ne'
-    (tprod_one_add_pow_ne_zero (RCLike.norm_natCast_inv_lt_one hp))
-
 /-- For `p > 1`, `c_p` is the inverse of the convergent product `∏_{i ≥ 0} (1 + p^{-i})`. -/
 theorem poonenRainsConstant_eq_inv_tprod (hp : 1 < p) :
     poonenRainsConstant p = (∏' i : ℕ, (1 + (p : ℝ)⁻¹ ^ i))⁻¹ :=
-  (multipliable_one_add_inv_pow hp).tprod_inv₀ (tprod_one_add_inv_pow_pos hp).ne'
+  have hq := RCLike.norm_natCast_inv_lt_one (K := ℝ) hp
+  (multipliable_one_add_pow' hq).tprod_inv₀ (tprod_one_add_pow_pos hq).ne'
 
 /-- For `p > 1` the Poonen–Rains constant is positive. -/
 theorem poonenRainsConstant_pos (hp : 1 < p) : 0 < poonenRainsConstant p := by
   rw [poonenRainsConstant_eq_inv_tprod hp]
-  exact inv_pos.mpr (tprod_one_add_inv_pow_pos hp)
+  exact inv_pos.mpr (tprod_one_add_pow_pos (RCLike.norm_natCast_inv_lt_one hp))
 
 /-- The alternate product `c_p = (1/2) ∏_{i ≥ 0} (1 - p^{-(2i+1)})`, from Euler's identity
 `∏_{i ≥ 1} (1 + tⁱ) ∏_{i ≥ 0} (1 - t^{2i+1}) = 1`. -/
 theorem poonenRainsConstant_eq_half_mul_tprod (hp : 1 < p) :
     poonenRainsConstant p = 1 / 2 * ∏' i : ℕ, (1 - (p : ℝ)⁻¹ ^ (2 * i + 1)) := by
-  have h := tprod_one_add_pow_mul_tprod_one_sub_pow_odd (RCLike.norm_natCast_inv_lt_one (K := ℝ) hp)
-  rw [poonenRainsConstant_eq_inv_tprod hp, tprod_one_add_inv_pow_eq_two_mul hp,
-    eq_inv_of_mul_eq_one_right h]
+  have hq := RCLike.norm_natCast_inv_lt_one (K := ℝ) hp
+  rw [poonenRainsConstant_eq_inv_tprod hp, tprod_one_add_pow_eq_two_mul hq,
+    eq_inv_of_mul_eq_one_right (tprod_one_add_pow_mul_tprod_one_sub_pow_odd hq)]
   ring
 
 end Constant
@@ -185,8 +169,8 @@ theorem hasSum_poonenRainsWeight_mul_pow_real (hp : 1 < p) (z : ℝ) :
 theorem hasSum_poonenRainsWeight (hp : 1 < p) : HasSum (poonenRainsWeight p) 1 := by
   have h := hasSum_poonenRainsWeight_mul_pow_real hp 1
   simp only [one_pow, mul_one, one_mul] at h
-  rwa [poonenRainsConstant_eq_inv_tprod hp, inv_mul_cancel₀ (tprod_one_add_inv_pow_pos hp).ne']
-    at h
+  rwa [poonenRainsConstant_eq_inv_tprod hp,
+    inv_mul_cancel₀ (tprod_one_add_pow_pos (RCLike.norm_natCast_inv_lt_one hp)).ne'] at h
 
 theorem summable_poonenRainsWeight (hp : 1 < p) : Summable (poonenRainsWeight p) :=
   (hasSum_poonenRainsWeight hp).summable
@@ -242,11 +226,12 @@ theorem hasSum_poonenRainsWeight_mul_pow_mul (hp : 1 < p) (m : ℕ) :
     HasSum (fun d ↦ poonenRainsWeight p d * (p : ℝ) ^ (m * d))
       (∏ i ∈ range m, ((p : ℝ) ^ (i + 1) + 1)) := by
   have hp0 : (p : ℝ)⁻¹ ≠ 0 := inv_ne_zero (by exact_mod_cast (zero_lt_one.trans hp).ne')
-  have hsplit := tprod_one_add_inv_pow_mul_pow (RCLike.norm_natCast_inv_lt_one (K := ℝ) hp) hp0 m
+  have hq := RCLike.norm_natCast_inv_lt_one (K := ℝ) hp
+  have hsplit := tprod_one_add_inv_pow_mul_pow hq hp0 m
   simp only [inv_inv] at hsplit
   have h := hasSum_poonenRainsWeight_mul_pow_real hp ((p : ℝ) ^ m)
   rw [hsplit, poonenRainsConstant_eq_inv_tprod hp, mul_left_comm,
-    inv_mul_cancel₀ (tprod_one_add_inv_pow_pos hp).ne', mul_one] at h
+    inv_mul_cancel₀ (tprod_one_add_pow_pos hq).ne', mul_one] at h
   simpa only [pow_mul] using h
 
 end GeneratingFunction
