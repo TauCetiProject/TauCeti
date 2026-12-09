@@ -112,6 +112,11 @@ theorem adjoin_baseRoot_eq_top : Algebra.adjoin ℚ {P.baseRoot} = ⊤ :=
   exact (Multiquadratic.discr_adjoin_singleton_eq_primeDiscriminant
     (Multiquadratic.isPrimeDiscriminant_oddPrimeDiscriminant P.prime_d P.odd_d) hs).trans hD
 
+
+/-- The absolute value of the discriminant of the quadratic base is `d`. -/
+@[simp] theorem natAbs_discr_baseField : (discr P.baseField).natAbs = P.d := by
+  rw [P.discr_baseField, Int.natAbs_neg, Int.natAbs_natCast]
+
 /-- The host field `ℚ(√-d)(ζ)` inside `ℂ`, with `ζ` of order `q₁(s)`. -/
 def hostField (s : ℕ) : IntermediateField P.baseField ℂ :=
   P.baseField⟮exp (2 * Real.pi * I / (P.q₁ s : ℂ))⟯

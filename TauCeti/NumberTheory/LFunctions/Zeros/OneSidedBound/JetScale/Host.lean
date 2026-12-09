@@ -32,6 +32,18 @@ open NumberField Real Set
 
 namespace TauCeti.OneSidedBound.Parameters
 
+/-- At the separated cutoffs, the root discriminant of the cyclotomic host lies between `x ^ 11`
+and `x ^ 12`. The dyadic subfield gives the lower bound, and the containing rational cyclotomic
+field the upper bound. -/
+theorem rootDiscr_hostField_mem_Icc_of_cutoffs (P : Parameters) {vacuumBound : NNReal}
+    {b x m s : ℕ} (hb : 10 ^ 12 * P.constantBound vacuumBound ≤ log (log (b : ℝ)))
+    (hx : log (b : ℝ) ^ 100 ≤ (x : ℝ)) (hm : x ≤ m ^ 2) (hs : m ^ 22 ≤ 2 ^ s)
+    (hdyadic : (2 : ℝ) ^ s ≤ 2 ^ 22 * (x : ℝ) ^ 11) :
+    rootDiscr (P.hostField s) ∈ Icc ((x : ℝ) ^ 11) ((x : ℝ) ^ 12) :=
+  ⟨P.pow_le_rootDiscr (P.isPrimitiveRoot_hostRoot s) hm hs,
+    P.rootDiscr_le_pow_twelve P.baseField (P.hostField s) P.natAbs_discr_baseField
+      (P.max_pow_four_le_of_cutoffs hb hx) hdyadic⟩
+
 /-- The cutoffs supply the correction budget and the tower gives both host discriminant bounds. -/
 private theorem jetScale_hostField_bounds (P : Parameters) {vacuumBound : NNReal}
     {b x m s : ℕ} (hb : 10 ^ 12 * P.constantBound vacuumBound ≤ log (log (b : ℝ)))
@@ -51,14 +63,9 @@ private theorem jetScale_hostField_bounds (P : Parameters) {vacuumBound : NNReal
   have hlog := log_le_self (log_natCast_nonneg b)
   have hlog₁ : 1 ≤ log (b : ℝ) := by linarith only [h64, hC', hlog]
   have hx₁ : 1 ≤ (x : ℝ) := (one_le_pow₀ hlog₁).trans hx
-  have hpoly := P.max_pow_four_le_of_cutoffs hb hx
-  have hlow : (x : ℝ) ^ 11 ≤ rootDiscr (P.hostField s) :=
-    P.pow_le_rootDiscr (P.isPrimitiveRoot_hostRoot s) hm hs
-  have hdiscr : (discr P.baseField).natAbs = P.d := by
-    rw [P.discr_baseField, Int.natAbs_neg, Int.natAbs_natCast]
+  obtain ⟨hlow, hhigh⟩ := P.rootDiscr_hostField_mem_Icc_of_cutoffs hb hx hm hs hdyadic
   exact ⟨P.abs_jetLogCorrection_add_log_le_log_of_cutoffs hcor hπ hx,
-    (pow_le_pow_right₀ hx₁ (by decide : (10 : ℕ) ≤ 11)).trans hlow,
-    P.rootDiscr_le_pow_twelve P.baseField (P.hostField s) hdiscr hpoly hdyadic⟩
+    (pow_le_pow_right₀ hx₁ (by decide : (10 : ℕ) ≤ 11)).trans hlow, hhigh⟩
 
 /-- At the separated cutoffs, the archimedean scale of the cyclotomic host lies between
 `x⁻¹³` and `1`. The rank and tower inequalities bound the root discriminant. -/

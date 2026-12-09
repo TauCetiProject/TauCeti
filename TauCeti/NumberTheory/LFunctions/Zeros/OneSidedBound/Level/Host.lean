@@ -110,7 +110,7 @@ theorem eventually_exists_auxiliary_prime_pair_and_host_level_prime_with_norms
   obtain ⟨hW, _, _, hbW⟩ := hwindow (log b) hlo' hhi'
   have hdvd : P.q₁ s * P.d ∣ P.q₂ s ^ 2 := (P.q₁_mul_d_dvd_q₂ s).trans (dvd_pow_self _ (by decide))
   have hQ : (discr P.baseField).natAbs ∣ P.q₂ s ^ 2 := by
-    simpa only [P.discr_baseField, Int.natAbs_neg, Int.natAbs_natCast] using
+    simpa only [P.natAbs_discr_baseField] using
       (dvd_mul_left P.d (P.q₁ s)).trans hdvd
   have hwin' (U : ℝ) (hU : U ∈ Icc W (W ^ (A + 7))) :=
     hwin s hs U ⟨(zero_le_one.trans hW).trans hU.1, hU.2⟩

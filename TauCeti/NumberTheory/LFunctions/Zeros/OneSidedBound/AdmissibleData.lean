@@ -208,11 +208,20 @@ theorem chainLength_sq_mem (D : AdmissibleData P vacuumBound x) :
     rw [mul_pow, sq_sqrt (Nat.cast_nonneg x)] at h
     exact_mod_cast h
 
+/-- The cutoff `x` dominates the fourth power of the fixed arithmetic constants. -/
+theorem max_pow_four_le (D : AdmissibleData P vacuumBound x) :
+    (max (10 ^ 12) (max (P.q₀ : ℝ) P.d)) ^ 4 ≤ x :=
+  P.max_pow_four_le_of_cutoffs D.constant_le D.log_b_pow_le
+
+/-- The dyadic tower size `2 ^ (22 e)` is at most `2 ^ 22 * x ^ 11`. -/
+theorem two_pow_le_two_pow_mul_pow (D : AdmissibleData P vacuumBound x) :
+    (2 : ℝ) ^ (22 * D.e) ≤ 2 ^ 22 * (x : ℝ) ^ 11 := by
+  exact_mod_cast (dyadicTower_bounds D.length_mem.1 D.length_mem.2).2
+
 /-- The order `d * q₁` of the containing rational cyclotomic field is at most `x ^ 12`. -/
 theorem d_mul_q₁_le_pow_twelve (D : AdmissibleData P vacuumBound x) :
-    (P.d : ℝ) * P.q₁ (22 * D.e) ≤ (x : ℝ) ^ 12 := by
-  apply P.d_mul_q₁_le_pow_twelve (P.max_pow_four_le_of_cutoffs D.constant_le D.log_b_pow_le)
-  exact_mod_cast (dyadicTower_bounds D.length_mem.1 D.length_mem.2).2
+    (P.d : ℝ) * P.q₁ (22 * D.e) ≤ (x : ℝ) ^ 12 :=
+  P.d_mul_q₁_le_pow_twelve D.max_pow_four_le D.two_pow_le_two_pow_mul_pow
 
 /-- The cyclotomic host has at most `x ^ 12` infinite places. -/
 theorem host_place_count_le (D : AdmissibleData P vacuumBound x) :
