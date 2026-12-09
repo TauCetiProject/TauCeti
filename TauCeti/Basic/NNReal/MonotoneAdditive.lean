@@ -24,17 +24,12 @@ open scoped NNReal
 /-- A monotone additive function `f : ℝ≥0 → ℝ` is linear: `f t = t * f 1`. -/
 theorem Monotone.apply_eq_mul_of_map_add {f : ℝ≥0 → ℝ} (hf : Monotone f)
     (hadd : ∀ s t, f (s + t) = f s + f t) (t : ℝ≥0) : f t = t * f 1 := by
-  have hmul (n : ℕ) (s : ℝ≥0) : f (n * s) = n * f s := by
-    induction n with
-    | zero => simpa using hadd 0 0
-    | succ n ih => rw [Nat.cast_succ, add_one_mul, hadd, ih, Nat.cast_succ, add_one_mul]
-  have h1 : 0 ≤ f 1 := by simpa [show f 0 = 0 by simpa using hadd 0 0] using hf zero_le_one
-  have hfrac (k n : ℕ) (hn : n ≠ 0) : f (k / n) = k / n * f 1 := by
-    have hinv : f (n : ℝ≥0)⁻¹ = f 1 / n := by
-      rw [eq_div_iff (Nat.cast_ne_zero.2 hn), mul_comm, ← hmul,
-        mul_inv_cancel₀ (Nat.cast_ne_zero.2 hn)]
-    rw [div_eq_mul_inv, hmul, hinv]
-    ring
+  have hf0 : f 0 = 0 := by simpa using hadd 0 0
+  have h1 : 0 ≤ f 1 := by simpa [hf0] using hf zero_le_one
+  -- As an additive map, `f` commutes with multiplication by nonnegative rationals.
+  let F : ℝ≥0 →+ ℝ := ⟨⟨f, hf0⟩, hadd⟩
+  have hfrac (k n : ℕ) : f (k / n) = k / n * f 1 := by
+    simpa [F] using map_nnratCast_smul F ℝ≥0 ℝ (k / n) 1
   -- With `k = ⌊n t⌋₊`, `t` lies between `k / n` and `(k + 1) / n`, so `|f t - t f 1| ≤ f 1 / n`.
   have hle (n : ℕ) (hn : n ≠ 0) : |f t - t * f 1| ≤ f 1 / n := by
     have hn' : (0 : ℝ≥0) < n := by positivity
@@ -47,8 +42,8 @@ theorem Monotone.apply_eq_mul_of_map_add {f : ℝ≥0 → ℝ} (hf : Monotone f)
       exact_mod_cast (Nat.lt_floor_add_one _).le
     have hlo := hf hk
     have hhi := hf hk'
-    rw [hfrac k n hn] at hlo
-    rw [hfrac (k + 1) n hn] at hhi
+    rw [hfrac k n] at hlo
+    rw [hfrac (k + 1) n] at hhi
     have hk₁ : (k : ℝ) / n ≤ t := by exact_mod_cast hk
     have hk₂ : (t : ℝ) ≤ (k + 1 : ℕ) / n := by exact_mod_cast hk'
     push_cast at hhi hk₂
