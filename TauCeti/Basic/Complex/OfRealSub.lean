@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Complex.Basic
-import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
 /-!
@@ -19,10 +18,6 @@ and resolvent (Stieltjes) transforms on the real line.
 
 The squared distance from a real point `x` to `z` is `(x - Re z) ^ 2 + (Im z) ^ 2`
 (`Complex.normSq_ofReal_sub`), the denominator of the Poisson kernel of the upper half-plane.
-
-A point of the closed upper half-plane is at least as close to any `w` there as to `conj w`
-(`Complex.normSq_sub_le_normSq_sub_conj`), which compares a boundary value of a function with
-values in the upper half-plane against the conjugate root of a real quadratic.
 -/
 
 public section
@@ -45,12 +40,5 @@ theorem normSq_ofReal_sub (z : ℂ) (x : ℝ) :
     normSq ((x : ℂ) - z) = (x - z.re) ^ 2 + z.im ^ 2 := by
   simp only [normSq_apply, sub_re, ofReal_re, sub_im, ofReal_im, zero_sub]
   ring
-
-/-- A point of the closed upper half-plane is at least as close to a point `w` of the closed upper
-half-plane as to its conjugate: `|z - w|² ≤ |z - conj w|²`. -/
-theorem normSq_sub_le_normSq_sub_conj {z w : ℂ} (hz : 0 ≤ z.im) (hw : 0 ≤ w.im) :
-    normSq (z - w) ≤ normSq (z - (starRingEnd ℂ) w) := by
-  simp only [normSq_apply, sub_re, sub_im, conj_re, conj_im]
-  nlinarith [mul_nonneg hz hw]
 
 end Complex

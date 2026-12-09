@@ -47,6 +47,9 @@ edge because `m(x)` is bounded below by `-(x - (1 + √y)²)⁻¹`.
   upper half-plane.
 * `TauCeti.Probability.resolventTransform_marchenkoPastur_quadratic_eq_zero`: the quadratic
   equation `y * z * (m * m) + (z + y - 1) * m + 1 = 0` off the support of `MP_y`.
+* `TauCeti.Probability.one_sub_sub_mul_resolventTransform_marchenkoPastur_quadratic_eq_zero`: the
+  same equation in the variable `w = 1 - y - y z m(z)` of Ledoit–Péché's shrinkage weight,
+  `w² - (1 - y + z) w + z = 0`.
 * `TauCeti.Probability.eq_resolventTransform_marchenkoPastur_iff`: on the upper half-plane, `m(z)`
   is the unique root of the quadratic equation with positive imaginary part.
 * `TauCeti.Probability.resolventTransform_marchenkoPastur_zero_of_lt_one`,
@@ -194,6 +197,15 @@ theorem resolventTransform_marchenkoPastur_quadratic_eq_zero
       quadratic_eq_zero_of_ne_zero hw (mem_compl_singleton_iff.1 hw0)
   exact tendsto_nhds_unique (hF_cont.tendsto.mono_left nhdsWithin_le_nhds)
     (tendsto_const_nhds.congr' hF_zero.symm)
+
+/-- Off the support of `MP_y`, `w = 1 - y - y z m(z)` satisfies `w² - (1 - y + z) w + z = 0`: the
+quadratic equation of `m` rewritten in the variable of Ledoit–Péché's shrinkage weight. -/
+theorem one_sub_sub_mul_resolventTransform_marchenkoPastur_quadratic_eq_zero
+    (hz : z ∉ ((↑) : ℝ → ℂ) '' (marchenkoPastur y).support) :
+    (1 - y - y * z * resolventTransform (marchenkoPastur y) z) *
+        (1 - y - y * z * resolventTransform (marchenkoPastur y) z) -
+      (1 - y + z) * (1 - y - y * z * resolventTransform (marchenkoPastur y) z) + z = 0 := by
+  linear_combination (y : ℂ) * z * resolventTransform_marchenkoPastur_quadratic_eq_zero hz
 
 /-- When `y < 1`, the origin lies outside the image of `(marchenkoPastur y).support` in `ℂ`. -/
 private lemma zero_notMem_image_support_of_lt_one (hy : y < 1) :
