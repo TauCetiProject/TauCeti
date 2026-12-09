@@ -40,6 +40,10 @@ orthogonal projection onto `(ℝ ∙ e)ᗮ`, which is `1`-Lipschitz
 
 ## Main results
 
+* `TauCeti.inter_preimage_orthogonalProjectionOnto_singleton_eq_image`,
+  `TauCeti.tsum_inter_preimage_orthogonalProjectionOnto_singleton`: the fiber of the orthogonal
+  projection onto `(ℝ ∙ e)ᗮ` over `y` is the line through `y` parallel to `e`, so sums over the
+  points of `A` in a fiber are sums over a line section.
 * `TauCeti.lintegral_encard_lineSection_le`: the integrated number of points of `A` on the lines
   parallel to `e` is at most `μ(B_{n-1}) · Hⁿ⁻¹(A)` for any additive Haar measure `μ` on the
   hyperplane, and
@@ -64,26 +68,43 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 namespace TauCeti
 
+/-- The fiber of `A` over `y` under the orthogonal projection onto `(ℝ ∙ e)ᗮ` is the image of the
+line section `{t | y + t • e ∈ A}` under the parametrization `t ↦ y + t • e` of the line through
+`y` parallel to `e`. -/
+theorem inter_preimage_orthogonalProjectionOnto_singleton_eq_image {e : E} (A : Set E)
+    (y : (ℝ ∙ e)ᗮ) :
+    A ∩ (ℝ ∙ e)ᗮ.orthogonalProjectionOnto ⁻¹' {y} =
+      (fun t : ℝ => (y : E) + t • e) '' {t : ℝ | (y : E) + t • e ∈ A} := by
+  ext x
+  simp only [mem_inter_iff, mem_preimage, mem_singleton_iff,
+    Submodule.orthogonalProjectionOnto_orthogonal_span_singleton_eq_iff, mem_image,
+    mem_ofPred_eq]
+  constructor
+  · rintro ⟨hA, t, rfl⟩
+    exact ⟨t, hA, rfl⟩
+  · rintro ⟨t, ht, rfl⟩
+    exact ⟨ht, t, rfl⟩
+
+/-- A sum over the fiber of `A` over `y` under the orthogonal projection onto `(ℝ ∙ e)ᗮ` is the sum
+over the line section `{t | y + t • e ∈ A}` at the points `y + t • e`. -/
+theorem tsum_inter_preimage_orthogonalProjectionOnto_singleton {α : Type*} [AddCommMonoid α]
+    [TopologicalSpace α] {e : E} (he : e ≠ 0) (A : Set E) (f : E → α) (y : (ℝ ∙ e)ᗮ) :
+    ∑' x : ↥(A ∩ (ℝ ∙ e)ᗮ.orthogonalProjectionOnto ⁻¹' {y}), f x =
+      ∑' t : {t : ℝ | (y : E) + t • e ∈ A}, f ((y : E) + (t : ℝ) • e) := by
+  rw [tsum_congr_set_coe f (inter_preimage_orthogonalProjectionOnto_singleton_eq_image A y),
+    tsum_image f (g := fun t : ℝ => (y : E) + t • e)
+      fun a _ b _ h => smul_left_injective ℝ he (add_left_cancel h)]
+
 /-- The fiber of `A` over `y` under the orthogonal projection onto `(ℝ ∙ e)ᗮ` has as many points
 as the line section `{t | y + t • e ∈ A}`. -/
 private theorem hausdorffMeasure_zero_inter_preimage_eq_encard [MeasurableSpace E] [BorelSpace E]
     {e : E} (he : e ≠ 0) (A : Set E) (y : (ℝ ∙ e)ᗮ) :
     μH[0] (A ∩ (ℝ ∙ e)ᗮ.orthogonalProjectionOnto ⁻¹' {y}) =
       ({t : ℝ | (y : E) + t • e ∈ A}.encard : ℝ≥0∞) := by
-  have himage : A ∩ (ℝ ∙ e)ᗮ.orthogonalProjectionOnto ⁻¹' {y} =
-      (fun t : ℝ => (y : E) + t • e) '' {t : ℝ | (y : E) + t • e ∈ A} := by
-    ext x
-    simp only [mem_inter_iff, mem_preimage, mem_singleton_iff,
-      Submodule.orthogonalProjectionOnto_orthogonal_span_singleton_eq_iff, mem_image,
-      mem_ofPred_eq]
-    constructor
-    · rintro ⟨hA, t, rfl⟩
-      exact ⟨t, hA, rfl⟩
-    · rintro ⟨t, ht, rfl⟩
-      exact ⟨ht, t, rfl⟩
   have hinj : Function.Injective fun t : ℝ => (y : E) + t • e :=
     (add_right_injective _).comp (smul_left_injective ℝ he)
-  rw [himage, hausdorffMeasure_zero_apply, hinj.encard_image]
+  rw [inter_preimage_orthogonalProjectionOnto_singleton_eq_image, hausdorffMeasure_zero_apply,
+    hinj.encard_image]
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
