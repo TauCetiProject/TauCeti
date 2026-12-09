@@ -346,6 +346,15 @@ theorem span_range_periodPoint : Submodule.span ℝ (Set.range x.periodPoint) = 
     let ⟨y, _, hy⟩ := mem_latticeOver.mp hu; ⟨y, hy⟩))
 
 variable (x) in
+include x in
+/-- `V` is finite-dimensional over `ℂ`, as `Q` identifies it with `(E ⊗ ℝ)ⁿ` over `ℝ`. Together with
+`TauCeti.PolarizedPeriodMap.discreteTopology_latticeOver` and
+`TauCeti.PolarizedPeriodMap.isZLattice_latticeOver` this provides the instances under which the
+theory of theta functions for the lattices `Λ_S` applies. -/
+theorem finiteDimensional : FiniteDimensional ℂ V :=
+  haveI := x.periodMap.finiteDimensional
+  Module.Finite.of_restrictScalars_finite ℝ ℂ V
+
 /-- For `S ⊆ T` the lattice `Λ_S` is discrete: it lies in the dual of the period lattice, which is
 discrete as the period lattice spans `V` and the Riemann form of `B` is nondegenerate. -/
 theorem discreteTopology_latticeOver (hS : S ≤ D.dualTorsion) :
@@ -429,7 +438,7 @@ variable (x) in
 theorem mem_latticeOver_lagrangian_of_nsmul_mem {u : V}
     (hu : D.paddedNorm • u ∈ x.periodLattice) : u ∈ x.latticeOver D.lagrangian := by
   obtain ⟨y, hy, hyu⟩ := mem_latticeOver.mp hu
-  have hr : D.paddedNorm ≠ 0 := by linarith [D.three_le_paddedNorm]
+  have hr := D.paddedNorm_ne_zero
   -- `r u = Q y` with `[y]_g = 0`, so `u = Q (r⁻¹ y)` and `r [r⁻¹ y]_g = 0`
   have hry : D.paddedNorm • ((D.paddedNorm : E)⁻¹ • y) = y := by
     rw [← Nat.cast_smul_eq_nsmul E, smul_inv_smul₀ (Nat.cast_ne_zero.mpr hr)]
@@ -446,8 +455,7 @@ variable (x) in
 /-- **Multiplication by `c ∈ E` on `V`**: the continuous complex linear map `Q ∘ c ∘ Q⁻¹`
 (`TauCeti.CMType.IsPeriodMap.scalarAction`), where `c` acts on `(E ⊗ ℝ)ⁿ` as the scalar `c`. -/
 def scalarAction : E →+* V →L[ℂ] V :=
-  haveI := x.periodMap.finiteDimensional
-  haveI := Module.Finite.of_restrictScalars_finite ℝ ℂ V
+  haveI := x.finiteDimensional
   (Module.End.toContinuousLinearMap V).toRingHom.comp x.isPeriodMap.scalarAction
 
 variable (x) in
@@ -666,8 +674,7 @@ variable (x) in
 its own dual for `E_B` (Frobenius' dimension formula). -/
 theorem finrank_thetaSpace_appellHumbertData_lagrangian :
     Module.finrank ℂ (x.appellHumbertData _ le_rfl).thetaSpace = 1 := by
-  have := x.periodMap.finiteDimensional
-  have := Module.Finite.of_restrictScalars_finite ℝ ℂ V
+  have := x.finiteDimensional
   have := x.discreteTopology_latticeOver D.lagrangian_le_dualTorsion
   have := x.isZLattice_latticeOver D.lagrangian_le_dualTorsion
   rw [(x.isPositive_appellHumbertData le_rfl).finrank_thetaSpace_eq_one_iff,

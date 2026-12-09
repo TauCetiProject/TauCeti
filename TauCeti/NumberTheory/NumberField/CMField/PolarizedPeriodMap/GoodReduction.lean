@@ -83,6 +83,7 @@ theorem mem_torsionPoints_periodLattice {u : V} (hu : u ∈ x.latticeOver D.dual
 
 /-- **Theta coordinates have the theta norm of `ϑ`**: at every valuation `v` of `ℂ`, the theta norm
 of `θ_t` in degree `B` for `Λ_0` is that of `ϑ`. -/
+@[simp]
 theorem thetaNorm_thetaCoord (v : Valuation ℂ ℝ≥0) (ϑ : V → ℂ) (t : D.dualTorsion) :
     AppellHumbertData.thetaNorm x.periodLattice v x.form (x.thetaCoord ϑ t) =
       AppellHumbertData.thetaNorm x.periodLattice v x.form ϑ := by
@@ -104,12 +105,10 @@ trivial valuation of `ℂ` with level `r`. -/
 theorem hasGoodReduction_one :
     (x.appellHumbertData x.periodLattice (x.latticeOver_mono bot_le)).HasGoodReduction 1
       D.paddedNorm := by
-  have := x.periodMap.finiteDimensional
-  have := Module.Finite.of_restrictScalars_finite ℝ ℂ V
+  have := x.finiteDimensional
   have := x.discreteTopology_latticeOver bot_le
   have := x.isZLattice_latticeOver bot_le
-  exact (x.isAmpleType_appellHumbertData _).hasGoodReduction_one
-    (by linarith [D.three_le_paddedNorm])
+  exact (x.isAmpleType_appellHumbertData _).hasGoodReduction_one D.one_lt_paddedNorm
 
 variable {x} {ϑ : V → ℂ}
 
@@ -126,8 +125,7 @@ theorem span_thetaCoord_pow_eq_thetaBall {v : Valuation ℂ ℝ≥0}
     Submodule.span v.valuationSubring (Set.range (x.thetaCoord ϑ)) ^ D.paddedNorm ^ j =
       (D.paddedNorm ^ j • x.appellHumbertData x.periodLattice (x.latticeOver_mono bot_le)).thetaBall
         v (x.thetaCoord ϑ c ^ D.paddedNorm ^ j) := by
-  have := x.periodMap.finiteDimensional
-  have := Module.Finite.of_restrictScalars_finite ℝ ℂ V
+  have := x.finiteDimensional
   have := x.discreteTopology_latticeOver bot_le
   have := x.isZLattice_latticeOver bot_le
   have := x.discreteTopology_latticeOver D.lagrangian_le_dualTorsion
@@ -139,8 +137,7 @@ theorem span_thetaCoord_pow_eq_thetaBall {v : Valuation ℂ ℝ≥0}
       (x.appellHumbertData x.periodLattice (x.latticeOver_mono bot_le)).thetaBall v
         (x.thetaCoord ϑ c) := by
     refine le_antisymm (Submodule.span_le.mpr (Set.range_subset_iff.mpr fun t ↦
-      AppellHumbertData.mem_thetaBall.mpr ⟨thetaCoord_mem_thetaSpace hϑ₀ t, by
-        rw [form_appellHumbertData, thetaNorm_thetaCoord, thetaNorm_thetaCoord]⟩)) fun f hf ↦ ?_
+      AppellHumbertData.mem_thetaBall.mpr ⟨thetaCoord_mem_thetaSpace hϑ₀ t, by simp⟩)) fun f hf ↦ ?_
     obtain ⟨N, hN, hNL⟩ := hG.exists_val_eq_one_nsmul_mem
     refine hG.toIsAmpleType.mem_of_mem_thetaBall hN hNL le_rfl rfl hθ hθ
       (AppellHumbertData.mem_thetaBall.mp hf).1 (fun a ha ↦ ?_) hf
@@ -177,8 +174,7 @@ for `Λ_0`, then for every `z ∈ V` some `θ_t (z)` is nonzero. -/
 theorem exists_thetaCoord_apply_ne_zero
     (hϑ : ϑ ∈ (x.appellHumbertData x.periodLattice (x.latticeOver_mono bot_le)).thetaSpace)
     (hϑ0 : ϑ ≠ 0) (z : V) : ∃ t, x.thetaCoord ϑ t z ≠ 0 := by
-  have := x.periodMap.finiteDimensional
-  have := Module.Finite.of_restrictScalars_finite ℝ ℂ V
+  have := x.finiteDimensional
   have := x.discreteTopology_latticeOver bot_le
   have := x.isZLattice_latticeOver bot_le
   -- the `θ_t` span the theta functions for `Λ_0`, among them the theta coordinates `θ'_t` of a
@@ -199,7 +195,7 @@ theorem exists_thetaCoord_apply_ne_zero
   -- some theta function `f` of `r • (B, χ_D)` for `Λ_0` does not vanish at `z`
   have hD := x.isPositive_appellHumbertData (x.latticeOver_mono (bot_le (a := D.lagrangian)))
   obtain ⟨f, hf, hfz⟩ := hD.exists_mem_thetaSpace_nsmul_apply_ne_zero (n := D.paddedNorm)
-    (by linarith [D.three_le_paddedNorm]) z
+    D.one_lt_paddedNorm z
   -- at the trivial valuation `f` lies in the ball of `θ'_0 ^ r`, which is spanned by forms of
   -- degree `r` in the `θ'_t`
   have hθ0 : x.thetaCoord ϑ' 0 ^ D.paddedNorm ≠ 0 :=
@@ -219,7 +215,7 @@ theorem exists_thetaCoord_apply_ne_zero
   rw [Submodule.map_span, ← Set.range_comp] at h_eval
   simp only [Function.comp_def, ev, AlgHom.toLinearMap_apply, Pi.evalAlgHom_apply, h,
     Set.range_const, Submodule.span_singleton_eq_bot.mpr rfl,
-    Submodule.bot_pow (by linarith [D.three_le_paddedNorm] : D.paddedNorm ≠ 0),
+    Submodule.bot_pow D.paddedNorm_ne_zero,
     Submodule.mem_bot] at h_eval
   exact hfz h_eval
 

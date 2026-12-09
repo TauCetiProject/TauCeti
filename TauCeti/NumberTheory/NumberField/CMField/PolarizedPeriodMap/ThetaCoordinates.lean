@@ -323,8 +323,7 @@ theorem span_thetaCoord_eq_thetaSpace
     (hϑ0 : ϑ ≠ 0) :
     Submodule.span ℂ (Set.range (x.thetaCoord ϑ)) =
       (x.appellHumbertData x.periodLattice (x.latticeOver_mono bot_le)).thetaSpace := by
-  have := x.periodMap.finiteDimensional
-  have := Module.Finite.of_restrictScalars_finite ℝ ℂ V
+  have := x.finiteDimensional
   have := x.discreteTopology_latticeOver bot_le
   have := x.isZLattice_latticeOver bot_le
   refine le_antisymm (Submodule.span_le.mpr (Set.range_subset_iff.mpr
@@ -396,8 +395,7 @@ theorem exists_sq_eq_one_and_forall_thetaCoord_apply_neg :
     ∃ ε : ℂ, ε ^ 2 = 1 ∧
       ∀ ϑ ∈ (x.appellHumbertData (x.latticeOver D.lagrangian) le_rfl).thetaSpace,
         ∀ (t : D.dualTorsion) (z : V), x.thetaCoord ϑ t (-z) = ε * x.thetaCoord ϑ (-t) z := by
-  have := x.periodMap.finiteDimensional
-  have := Module.Finite.of_restrictScalars_finite ℝ ℂ V
+  have := x.finiteDimensional
   have := x.discreteTopology_latticeOver D.lagrangian_le_dualTorsion
   have := x.isZLattice_latticeOver D.lagrangian_le_dualTorsion
   -- the sign of the self-dual lattice `Λ_Λ`

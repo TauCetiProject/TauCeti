@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.AppellHumbert.Torsion.NormalGeneration
 import TauCeti.Algebra.Module.ZLattice.BilinFormDual
-import TauCeti.Analysis.Analytic.Uniqueness
-import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
+import TauCeti.Analysis.Complex.NoZeroDivisors
 
 /-!
 # Good reduction at the trivial valuation
@@ -24,6 +23,8 @@ reduction at the trivial valuation (`TauCeti.AppellHumbertData.HasGoodReduction`
 
 ## Main results
 
+* `TauCeti.AppellHumbertData.thetaNorm_one_le_one`: every function has theta norm at most `1` at
+  the trivial valuation.
 * `TauCeti.AppellHumbertData.thetaNorm_one_eq_one`: a nonzero continuous function has theta norm
   `1` at the trivial valuation.
 * `TauCeti.AppellHumbertData.mem_thetaBall_one`: at the trivial valuation, the ball of a nonzero
@@ -55,14 +56,19 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimension
   {L : Submodule ℤ V} [DiscreteTopology L] [IsZLattice ℝ L] {B : V →L[ℝ] V →L[ℂ] ℂ}
   {f g : V → ℂ}
 
+omit [FiniteDimensional ℂ V] [DiscreteTopology L] [IsZLattice ℝ L] in
+/-- At the trivial valuation, every function has theta norm at most `1` in every degree, as its
+sizes are at most `1`. -/
+theorem thetaNorm_one_le_one (B : V →L[ℝ] V →L[ℂ] ℂ) (f : V → ℂ) : thetaNorm L 1 B f ≤ 1 :=
+  thetaNorm_le_iff.mpr fun _ ↦ ENNReal.coe_le_one_iff.mpr
+    (by rw [thetaSize_apply]; exact Valuation.one_apply_le_one _)
+
 /-- At the trivial valuation, a nonzero continuous function has theta norm `1` in every degree. -/
 theorem thetaNorm_one_eq_one (hf : Continuous f) (hf0 : f ≠ 0) : thetaNorm L 1 B f = 1 := by
   obtain ⟨x, hx⟩ : ∃ x : L.torsionPoints, f x ≠ 0 := by
     by_contra! h
     exact hf0 (hf.eq_zero_of_vanishes_on_torsionPoints h)
-  refine le_antisymm (thetaNorm_le_iff.mpr fun _ ↦ ENNReal.coe_le_one_iff.mpr
-    (by rw [thetaSize_apply]; exact Valuation.one_apply_le_one _))
-    ((le_of_eq ?_).trans (thetaSize_le_thetaNorm f x))
+  refine le_antisymm (thetaNorm_one_le_one B f) ((le_of_eq ?_).trans (thetaSize_le_thetaNorm f x))
   rw [thetaSize_apply, Valuation.one_apply_of_ne_zero (mul_ne_zero (Complex.exp_ne_zero _) hx),
     ENNReal.coe_one]
 
@@ -72,8 +78,7 @@ theorem mem_thetaBall_one {D : AppellHumbertData L} (hf : Continuous f) (hf0 : f
     g ∈ D.thetaBall 1 f ↔ g ∈ D.thetaSpace := by
   refine mem_thetaBall.trans ⟨And.left, fun hg ↦ ⟨hg, ?_⟩⟩
   rw [thetaNorm_one_eq_one hf hf0]
-  exact thetaNorm_le_iff.mpr fun _ ↦ ENNReal.coe_le_one_iff.mpr
-    (by rw [thetaSize_apply]; exact Valuation.one_apply_le_one _)
+  exact thetaNorm_one_le_one _ _
 
 /-- At the trivial valuation the theta norm on a full lattice is multiplicative. -/
 theorem hasMultiplicativeThetaNorm_one : HasMultiplicativeThetaNorm L (1 : Valuation ℂ ℝ≥0) := by
@@ -94,14 +99,8 @@ theorem hasMultiplicativeThetaNorm_one : HasMultiplicativeThetaNorm L (1 : Valua
   · simp
   rcases eq_or_ne g 0 with rfl | hg0
   · simp
-  -- `f g ≠ 0`, as entire functions on the connected space `V` have no zero divisors
-  have hfg : f * g ≠ 0 := fun h ↦ by
-    have h_or := AnalyticOnNhd.eqOn_zero_or_eqOn_zero_of_mul_eq_zero
-      (fun _ _ ↦ hf'.differentiableOn.analyticAt_of_finiteDimensional Filter.univ_mem)
-      (fun _ _ ↦ hg'.differentiableOn.analyticAt_of_finiteDimensional Filter.univ_mem)
-      isPreconnected_univ isOpen_univ fun z _ ↦ congrFun h z
-    rw [eqOn_univ, eqOn_univ] at h_or
-    exact h_or.elim hf0 hg0
+  -- `f g ≠ 0`, as entire functions have no zero divisors
+  have hfg : f * g ≠ 0 := fun h ↦ (hf'.eq_zero_or_eq_zero_of_mul_eq_zero hg' h).elim hf0 hg0
   rw [thetaNorm_one_eq_one hf'.continuous hf0, thetaNorm_one_eq_one hg'.continuous hg0,
     thetaNorm_one_eq_one (hf'.mul hg').continuous hfg, one_mul]
 
