@@ -175,48 +175,26 @@ theorem affineMSE_eq (hZ : IsSecondOrderField Z P) (c : ℝ) (w : ι → ℝ) :
 
 omit [IsProbabilityMeasure P] in
 /-- **The mean squared error of a centred field**: for a centred second-order
-field `ε`, `E(ε(x₀) − wᵀε)² = k₀ − 2wᵀ𝐤 + wᵀ𝐊w`. The measure is arbitrary. -/
-theorem affineMSE_zero_eq_of_integral_eq_zero {ε : T → Ω → ℝ} (hε : IsSecondOrderField ε P)
-    (hc : ∀ t, P[ε t] = 0) (w : ι → ℝ) :
+field `ε` under a finite measure, `E(ε(x₀) − wᵀε)² = k₀ − 2wᵀ𝐤 + wᵀ𝐊w`. -/
+theorem affineMSE_zero_eq_of_integral_eq_zero [IsFiniteMeasure P] {ε : T → Ω → ℝ}
+    (hε : IsSecondOrderField ε P) (hc : ∀ t, P[ε t] = 0) (w : ι → ℝ) :
     affineMSE P (fun i ↦ ε (x i)) (ε x₀) 0 w =
       Var[ε x₀; P] - 2 * (w ⬝ᵥ crossCov P ε x x₀) + w ⬝ᵥ obsCov P ε x *ᵥ w := by
-  have hX : MemLp (ε x₀) 2 P := hε.memLp x₀
-  have hY (i : ι) : MemLp (ε (x i)) 2 P := hε.memLp (x i)
+  have hY : ∀ i, MemLp (ε (x i)) 2 P := fun i ↦ hε.memLp (x i)
   have hS : MemLp (fun ω ↦ ∑ i, w i * ε (x i) ω) 2 P :=
     memLp_finsetSum _ fun i _ ↦ (hY i).const_mul (w i)
-  -- for centred variables the variance and the covariances are plain second moments
-  have hcov (g : Ω → ℝ) (hg : P[g] = 0) (i : ι) : cov[ε (x i), g; P] = ∫ ω, ε (x i) ω * g ω ∂P := by
-    simp only [covariance, hc, hg, sub_zero]
-  have hmul (g : Ω → ℝ) (hg : MemLp g 2 P) :
-      ∫ ω, (∑ i, w i * ε (x i) ω) * g ω ∂P = ∑ i, w i * ∫ ω, ε (x i) ω * g ω ∂P := by
-    have hI (i : ι) : Integrable (fun ω ↦ w i * (ε (x i) ω * g ω)) P :=
-      ((hY i).integrable_mul hg).const_mul (w i)
-    simp only [Finset.sum_mul, mul_assoc]
-    rw [integral_finsetSum _ fun i _ ↦ hI i]
-    simp only [integral_const_mul]
-  have hSS : ∫ ω, (∑ i, w i * ε (x i) ω) ^ 2 ∂P = w ⬝ᵥ obsCov P ε x *ᵥ w := by
-    have hI (i j : ι) : Integrable (fun ω ↦ w i * w j * (ε (x i) ω * ε (x j) ω)) P :=
-      ((hY i).integrable_mul (hY j)).const_mul _
-    calc
-      _ = ∫ ω, ∑ i, ∑ j, w i * w j * (ε (x i) ω * ε (x j) ω) ∂P := by
-        congr 1
-        ext ω
-        rw [sq, Finset.sum_mul]
-        simp [Finset.mul_sum, mul_mul_mul_comm]
-      _ = ∑ i, ∑ j, w i * w j * ∫ ω, ε (x i) ω * ε (x j) ω ∂P := by
-        rw [integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ hI i j]
-        simp_rw [integral_finsetSum _ fun j _ ↦ hI _ j, integral_const_mul]
-      _ = _ := by
-        simp [dotProduct, mulVec, hcov _ (hc _), Finset.mul_sum, mul_assoc, mul_comm]
-  have hXX : Integrable (fun ω ↦ ε x₀ ω ^ 2) P := hX.integrable_sq
-  have hSX : Integrable (fun ω ↦ 2 * ((∑ i, w i * ε (x i) ω) * ε x₀ ω)) P :=
-    (hS.integrable_mul hX).const_mul 2
-  have hD : Integrable (fun ω ↦ ε x₀ ω ^ 2 - 2 * ((∑ i, w i * ε (x i) ω) * ε x₀ ω)) P :=
-    hXX.sub hSX
-  rw [affineMSE_def, variance_of_integral_eq_zero hX.aemeasurable (hc x₀), ← hSS]
-  simp only [dotProduct, crossCov_apply, hcov _ (hc x₀), ← hmul _ hX, sub_zero]
-  rw [← integral_const_mul, ← integral_sub hXX hSX, ← integral_add hD hS.integrable_sq]
-  exact integral_congr_ae (.of_forall fun ω ↦ by ring)
+  have hmean : P[fun ω ↦ ε x₀ ω - ∑ i, w i * ε (x i) ω] = 0 := by
+    rw [integral_sub ((hε.memLp x₀).integrable one_le_two) (hS.integrable one_le_two),
+      integral_sum_mul (fun i ↦ (hY i).integrable one_le_two)]
+    simp [hc]
+  rw [affineMSE_def]
+  simp only [sub_zero]
+  rw [← variance_of_integral_eq_zero (X := fun ω ↦ ε x₀ ω - ∑ i, w i * ε (x i) ω)
+      ((hε.memLp x₀).sub hS).aemeasurable hmean,
+    variance_fun_sub (hε.memLp x₀) hS,
+    covariance_fun_sum_right (fun i ↦ (hY i).const_mul (w i)) (hε.memLp x₀),
+    ← dotProduct_obsCov_mulVec hε]
+  simp [covariance_const_mul_left, covariance_comm (ε x₀), dotProduct]
 
 /-- **Completing the square**: if `𝐊v = 𝐤`, the mean squared error of `c + wᵀ𝐙` is
 `(m(x₀) − c − wᵀ𝐦)² + (k₀ − vᵀ𝐤) + (w − v)ᵀ𝐊(w − v)`. -/
