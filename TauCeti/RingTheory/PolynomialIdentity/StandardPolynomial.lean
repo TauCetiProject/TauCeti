@@ -141,6 +141,14 @@ theorem lift_standardPolynomial_eq_columnDet (x : Fin k → A) :
     lift R x (standardPolynomial R k) = Matrix.columnDet (Matrix.of fun i (_ : Fin k) => x i) := by
   simp [lift_standardPolynomial, Matrix.columnDet_apply, Units.smul_def]
 
+/-- A submatrix of the matrix with constant rows `x i` is the matrix with constant rows
+`x (f i)`. -/
+private theorem submatrix_of_const_rows {α l m n o : Type*} (x : m → α) (f : l → m)
+    (g : n → o) :
+    (Matrix.of fun i (_ : o) => x i).submatrix f g = Matrix.of fun i (_ : n) => (x ∘ f) i := by
+  ext
+  simp
+
 /-- **Expansion of the standard polynomial along the first letter.**
 `S_{k+1}(x) = ∑_i (-1)^i x_i S_k(x ∘ i.succAbove)`. -/
 theorem lift_standardPolynomial_succ (x : Fin (k + 1) → A) :
@@ -148,12 +156,7 @@ theorem lift_standardPolynomial_succ (x : Fin (k + 1) → A) :
       ∑ i : Fin (k + 1),
         (-1 : ℤ) ^ (i : ℕ) • (x i * lift R (x ∘ i.succAbove) (standardPolynomial R k)) := by
   rw [lift_standardPolynomial_eq_columnDet, Matrix.columnDet_succ_column_zero]
-  have hsub (f : Fin k → Fin (k + 1)) (g : Fin k → Fin (k + 1)) :
-      (Matrix.of fun i (_ : Fin (k + 1)) => x i).submatrix f g =
-        Matrix.of fun i (_ : Fin k) => (x ∘ f) i := by
-    ext
-    simp
-  simp only [lift_standardPolynomial_eq_columnDet, Matrix.of_apply, hsub]
+  simp only [lift_standardPolynomial_eq_columnDet, Matrix.of_apply, submatrix_of_const_rows]
 
 /-- **Expansion of the standard polynomial along the last letter.**
 `S_{k+1}(x) = ∑_i (-1)^(k-i) S_k(x ∘ i.succAbove) x_i`. -/
@@ -162,19 +165,16 @@ theorem lift_standardPolynomial_succ_last (x : Fin (k + 1) → A) :
       ∑ i : Fin (k + 1),
         (-1 : ℤ) ^ (k - i : ℕ) • (lift R (x ∘ i.succAbove) (standardPolynomial R k) * x i) := by
   rw [lift_standardPolynomial_eq_columnDet, Matrix.columnDet_succ_column_last]
-  have hsub (f : Fin k → Fin (k + 1)) (g : Fin k → Fin (k + 1)) :
-      (Matrix.of fun i (_ : Fin (k + 1)) => x i).submatrix f g =
-        Matrix.of fun i (_ : Fin k) => (x ∘ f) i := by
-    ext
-    simp
-  simp only [lift_standardPolynomial_eq_columnDet, Matrix.of_apply, hsub]
+  simp only [lift_standardPolynomial_eq_columnDet, Matrix.of_apply, submatrix_of_const_rows]
 
 variable (R) in
 /-- The standard polynomial of degree `2` is the commutator `x_0 x_1 - x_1 x_0`. -/
 theorem standardPolynomial_two : standardPolynomial R 2 = ι R 0 * ι R 1 - ι R 1 * ι R 0 := by
-  have h := congr($(lift_comp_ι (AlgHom.id R (FreeAlgebra R (Fin 2)))) (standardPolynomial R 2))
-  rw [AlgHom.coe_id, Function.id_comp, id, lift_standardPolynomial_succ] at h
-  rw [← h]
+  -- Evaluate at the generators themselves, then expand along the first letter.
+  have h : lift R (ι R) = AlgHom.id R (FreeAlgebra R (Fin 2)) := by
+    ext
+    simp
+  rw [← AlgHom.id_apply (R := R) (standardPolynomial R 2), ← h, lift_standardPolynomial_succ]
   simp [Fin.sum_univ_two, sub_eq_add_neg]
 
 end TauCeti
@@ -264,10 +264,13 @@ theorem map_lift_standardPolynomial_eq_zero {M : Type*} [AddCommGroup M] (t : A 
       t (List.ofFn fun i => x (Perm.decomposeFin.symm (0, σ) i)).prod := by
     rw [← hpow _ j, Perm.finRotatePowEquiv_apply, mul_assoc, ← Perm.inv_def, inv_mul_cancel,
       mul_one]
+  -- The `m + 1` signs `(-1) ^ j` alternate and `m + 1` is even, so they sum to zero.
+  have hsign : ∑ j : Fin (m + 1), (-1 : ℤ) ^ (j : ℕ) = 0 := by
+    rw [Fin.sum_univ_eq_sum_range fun j => (-1 : ℤ) ^ j, neg_one_geom_sum]
+    simp [hn]
   simp only [map_zsmul, hw, Perm.sign_finRotatePowEquiv, Units.val_mul, Units.val_pow_eq_pow_val,
-    Units.val_neg, Units.val_one, mul_comm (Perm.sign σ : ℤ), mul_smul, ← Finset.sum_smul,
-    pow_mul, hm.neg_one_pow, Fin.sum_univ_eq_sum_range fun j => (-1 : ℤ) ^ j, neg_one_geom_sum,
-    hn, ite_true, zero_smul]
+    Units.val_neg, Units.val_one, pow_mul, hm.neg_one_pow]
+  rw [← Finset.sum_smul, ← Finset.mul_sum, hsign, mul_zero, zero_smul]
 
 /-- **Standard polynomials of positive even degree are traceless** on square matrices over a
 commutative ring, in every characteristic. -/
