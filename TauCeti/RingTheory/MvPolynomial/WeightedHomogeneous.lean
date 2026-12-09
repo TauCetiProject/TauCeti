@@ -323,6 +323,17 @@ theorem coeff_aeval_C_X_mul_X_pow (w : σ → ℕ) (φ : MvPolynomial σ R) (n :
   simpa only [Polynomial.C_mul_X_pow_eq_monomial, ← Polynomial.single_eq_monomial,
     aeval_X_left_apply] using coeff_aeval_single w (X : σ → MvPolynomial σ R) φ n
 
+/-- A formal scaling identity detects weighted homogeneity over any commutative semiring. -/
+theorem isWeightedHomogeneous_of_aeval_C_X_mul_X_pow_eq {w : σ → ℕ}
+    {φ : MvPolynomial σ R} {n : ℕ}
+    (h : aeval (fun i ↦ Polynomial.C (X i) * Polynomial.X ^ w i) φ =
+      Polynomial.C φ * Polynomial.X ^ n) :
+    φ.IsWeightedHomogeneous w n := by
+  have hcomp := congrArg (fun p => p.coeff n) h
+  rw [coeff_aeval_C_X_mul_X_pow, Polynomial.coeff_C_mul_X_pow] at hcomp
+  simp only [ite_true] at hcomp
+  simpa only [hcomp] using weightedHomogeneousComponent_isWeightedHomogeneous (w := w) n φ
+
 /-- For integer weights `w`, the substitution `X i ↦ x i * T ^ w i` vanishes exactly when every
 weighted homogeneous component of `φ` vanishes at `x`. -/
 theorem aeval_C_mul_T_eq_zero_iff {A : Type*} [CommSemiring A] [Algebra R A] (w : σ → ℤ)
