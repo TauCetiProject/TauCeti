@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.TropicalVertex.Basic
-public import TauCeti.LinearAlgebra.Dual.BaseChange
 
 /-!
 # Integral tangent characters of the tropical vertex Lie algebra
@@ -36,8 +35,7 @@ the integral annihilator of the spatial degree. -/
 def gradingLatticeEquiv [Module.Flat ℤ R] {n : Γ} (hn : n ∈ d.monoid) (hn₀ : n ≠ 0) :
     R ⊗[ℤ] LinearMap.ker (Module.Dual.eval ℤ Λ (ρ n)) ≃ₗ[R] grading (R := R) d ρ n :=
   (tangentCharactersEquiv R (ρ n)).trans
-    ((LinearEquiv.ofEq _ _ (Submodule.ext fun _ ↦
-      mem_tangentCharacters.trans (mem_characters_of_mem d ρ hn hn₀).symm)).trans
+    ((LinearEquiv.ofEq _ _ (characters_of_mem (R := R) d ρ hn hn₀).symm).trans
       (gradingEquiv (R := R) d ρ n))
 
 /-- The lattice description gives the field whose character is the extended integral character. -/

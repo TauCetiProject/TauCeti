@@ -9,8 +9,8 @@ public import Mathlib.Algebra.Lie.Graded
 public import TauCeti.Algebra.DirectSum.Internal
 public import TauCeti.Algebra.MonoidAlgebra.MonomialDerivation
 public import TauCeti.Algebra.PositiveDegrees.Grading
+public import TauCeti.LinearAlgebra.Dual.BaseChange
 import TauCeti.Algebra.Lie.Basic
-import TauCeti.LinearAlgebra.Dual.BaseChange
 
 /-!
 # The tropical vertex Lie algebra
@@ -55,11 +55,16 @@ def characters (R : Type*) [CommSemiring R] (n : Γ) : Submodule R (Λ →+ R) :
 
 variable [CommSemiring R]
 
+/-- In a nonzero allowed degree, the character module is the annihilator of the spatial degree. -/
+theorem characters_of_mem {n : Γ} (hn : n ∈ d.monoid) (hn₀ : n ≠ 0) :
+    characters d ρ R n = tangentCharacters R (ρ n) := by
+  simp [characters, hn, hn₀]
+
 /-- Character membership in an allowed nonzero degree is the tangency condition. -/
 @[simp]
 theorem mem_characters_of_mem {n : Γ} (hn : n ∈ d.monoid) (hn₀ : n ≠ 0) {m : Λ →+ R} :
     m ∈ characters d ρ R n ↔ m (ρ n) = 0 := by
-  simp [characters, hn, hn₀]
+  rw [characters_of_mem d ρ hn hn₀, mem_tangentCharacters]
 
 /-- Outside the nonzero allowed degrees the character module is zero. -/
 theorem characters_eq_bot {n : Γ} (hn : n ∉ d.monoid ∨ n = 0) :

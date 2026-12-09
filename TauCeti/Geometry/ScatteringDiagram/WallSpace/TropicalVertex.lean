@@ -44,6 +44,14 @@ theorem integralCharacter_apply {n : Γ} (hn : n ∈ d.monoid) (hn₀ : n ≠ 0)
     (hm : m (ρ n) = 0) (v : Λ) :
     (integralCharacter d ρ hn hn₀ m hm : characters d ρ R n).val v = (m v : R) := (rfl)
 
+/-- The zero integral normal gives the zero character. -/
+@[simp]
+theorem integralCharacter_zero {n : Γ} (hn : n ∈ d.monoid) (hn₀ : n ≠ 0) :
+    integralCharacter (R := R) d ρ hn hn₀ 0 (by simp) = 0 := by
+  apply Subtype.ext
+  ext v
+  simp
+
 private def wallLine (n : Γ) (m : Λ →+ ℤ) : Submodule R (tropicalVertexLieAlgebra R d ρ) := by
   classical
   exact if h : (n ∈ d.monoid ∧ n ≠ 0) ∧ m (ρ n) = 0 then
@@ -116,22 +124,16 @@ def wallSpaces : DirectedWallSpaces ρ (grading (R := R) d ρ) where
   wall := wallLine d ρ
   wall_le_piece n m := by
     classical
-    unfold wallLine
-    split
-    · rw [Submodule.span_singleton_le_iff_mem]
+    by_cases h : (n ∈ d.monoid ∧ n ≠ 0) ∧ m (ρ n) = 0
+    · rw [wallLine_of_tangent d ρ h.1.1 h.1.2 m h.2, Submodule.span_singleton_le_iff_mem]
       exact single_mem_grading _ _
-    · exact bot_le
+    · simp [wallLine, h]
   zero_normal n := by
     classical
-    unfold wallLine
-    split
-    · rename_i hn
-      have h : (integralCharacter d ρ hn.1.1 hn.1.2 0 hn.2 : characters d ρ R n) = 0 := by
-        apply Subtype.ext
-        ext v
-        simp
-      simp [h]
-    · rfl
+    by_cases h : n ∈ d.monoid ∧ n ≠ 0
+    · rw [wallLine_of_tangent d ρ h.1 h.2 0 (by simp)]
+      simp
+    · simp [wallLine, h]
   nontangent n m hm := by simp [wallLine, hm]
   rescale := wallLine_rescale d ρ
   bracket_mem := lie_mem_wallLine d ρ
