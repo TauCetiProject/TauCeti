@@ -36,6 +36,8 @@ which is how the exact values of equality and disjointness are proved.
   takes the value `!b`, a fooling set with value `b` has at most `χ(f) - 1` pairs.
 * `TauCeti.CommunicationComplexity.card_lt_two_pow_commComplexity_of_isFoolingSet`: in that
   case `|S| < 2 ^ D(f)`.
+* `TauCeti.CommunicationComplexity.commComplexity_eq_add_one_of_isFoolingSet`: if moreover
+  `|X| ≤ 2 ^ n ≤ |S|`, then `D(f) = n + 1`.
 
 ## References
 
@@ -119,9 +121,10 @@ theorem card_add_one_le_partitionNumber_of_isFoolingSet (hS : IsFoolingSet f b S
   obtain ⟨x₀, y₀, hb⟩ := hb
   obtain ⟨P, hcard, hP⟩ := exists_finpartition_card_eq_partitionNumber f
   have hR₀ : P.part (x₀, y₀) ∈ P.parts := P.part_mem.2 (mem_univ _)
-  rw [← hcard, ← Nat.sub_add_cancel (card_pos.2 ⟨_, hR₀⟩), ← card_erase_of_mem hR₀]
-  refine Nat.add_le_add_right (card_le_card_of_injOn P.part (fun q hq => ?_) ?_) 1
-  · -- the part of a pair of `S` is not the part of `(x₀, y₀)`, where `f` takes another value
+  -- the parts of the pairs of `S` are distinct parts other than the part of `(x₀, y₀)`
+  have hle : #S ≤ #(P.parts.erase (P.part (x₀, y₀))) := by
+    refine card_le_card_of_injOn P.part (fun q hq => ?_) (hS.injOn_part hP)
+    -- the part of a pair of `S` is not the part of `(x₀, y₀)`, where `f` takes another value
     refine mem_erase.2 ⟨fun h => ?_, P.part_mem.2 (mem_univ q)⟩
     obtain ⟨-, c, hc⟩ := isMonoRectangle_iff.1 (hP _ hR₀)
     have h₀ := hc _ (P.mem_part (mem_univ (x₀, y₀)))
@@ -129,7 +132,9 @@ theorem card_add_one_le_partitionNumber_of_isFoolingSet (hS : IsFoolingSet f b S
     rw [hS.apply_eq hq] at h₁
     rw [hb, ← h₁] at h₀
     exact Bool.not_ne_self b h₀
-  · exact hS.injOn_part hP
+  rw [card_erase_of_mem hR₀] at hle
+  have hpos := card_pos.2 ⟨_, hR₀⟩
+  omega
 
 end Finite
 
@@ -143,5 +148,16 @@ theorem card_lt_two_pow_commComplexity_of_isFoolingSet [Finite X] [Finite Y] {f 
   have := Fintype.ofFinite Y
   exact (card_add_one_le_partitionNumber_of_isFoolingSet hS hb).trans
     (partitionNumber_le_two_pow_commComplexity f)
+
+/-- If `X` has at most `2 ^ n` elements, `S` is a fooling set of `f` with value `b` of at least
+`2 ^ n` pairs, and `f` also takes the value `!b`, then `D(f) = n + 1`: Alice sends her input and
+Bob the value, and no protocol does better. -/
+theorem commComplexity_eq_add_one_of_isFoolingSet [Fintype X] [Finite Y] {f : X → Y → Bool}
+    {b : Bool} {S : Finset (X × Y)} {n : ℕ} (hX : Fintype.card X ≤ 2 ^ n)
+    (hS : IsFoolingSet f b S) (hcard : 2 ^ n ≤ #S) (hb : ∃ x y, f x y = !b) :
+    commComplexity f = n + 1 :=
+  le_antisymm (commComplexity_le_add_one_of_card_le_two_pow f hX) <|
+    (Nat.pow_lt_pow_iff_right Nat.one_lt_two).1 <|
+      hcard.trans_lt (card_lt_two_pow_commComplexity_of_isFoolingSet hS hb)
 
 end TauCeti.CommunicationComplexity

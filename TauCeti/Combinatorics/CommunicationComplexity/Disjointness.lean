@@ -79,21 +79,26 @@ theorem isFoolingSet_disjointness_compl (n : ℕ) :
     -- at a position `i` with `x i ≠ x' i`, the string with `true` at `i` meets the complement
     -- of the other
     cases hx : x i
-    · exact Or.inr (by simpa using ⟨i, by simpa [hx] using hi, hx⟩)
-    · exact Or.inl (by simpa using ⟨i, hx, by simpa [hx] using hi⟩)
+    · -- `x' i = true` meets `!x i = true`
+      have hx' : x' i = true := Bool.eq_true_of_ne_false fun h => hi (hx.trans h.symm)
+      exact Or.inr <| Bool.ne_true_of_eq_false <|
+        disjointness_eq_false.2 ⟨i, hx', by simp [hx]⟩
+    · -- `x i = true` meets `!x' i = true`
+      have hx' : x' i = false := Bool.eq_false_iff.2 fun h => hi (hx.trans h.symm)
+      exact Or.inl <| Bool.ne_true_of_eq_false <|
+        disjointness_eq_false.2 ⟨i, hx, by simp [hx']⟩
 
 /-- For `n ≥ 1`, the communication complexity of disjointness of `n`-bit strings is `n + 1`. -/
 theorem commComplexity_disjointness {n : ℕ} (hn : n ≠ 0) :
     commComplexity (disjointness n) = n + 1 := by
-  refine le_antisymm (commComplexity_le_add_one_of_card_le_two_pow _ (by simp)) ?_
-  -- disjointness is `false` at the pair of all-`true` strings, which meet at `0`
-  have hne : ∃ x y, disjointness n x y = !true :=
-    ⟨fun _ => true, fun _ => true,
+  refine commComplexity_eq_add_one_of_isFoolingSet (by simp) (isFoolingSet_disjointness_compl n)
+    ?_ ?_
+  · -- the pairs `(x, ¬x)` are distinct for distinct `x`
+    rw [card_image_of_injective _ fun _ _ h => congrArg Prod.fst h]
+    simp
+  · -- disjointness is `false` at the pair of all-`true` strings, which meet at `0`
+    exact ⟨fun _ => true, fun _ => true,
       disjointness_eq_false.2 ⟨⟨0, Nat.pos_of_ne_zero hn⟩, rfl, rfl⟩⟩
-  have h := card_lt_two_pow_commComplexity_of_isFoolingSet (isFoolingSet_disjointness_compl n) hne
-  rw [card_image_of_injective _ fun _ _ h => congrArg Prod.fst h, card_univ, Fintype.card_fun,
-    Fintype.card_bool, Fintype.card_fin] at h
-  exact (Nat.pow_lt_pow_iff_right Nat.one_lt_two).1 h
 
 /-- For `n = 0` there is a single string, disjointness is constantly `true`, and its
 communication complexity is `0`. -/

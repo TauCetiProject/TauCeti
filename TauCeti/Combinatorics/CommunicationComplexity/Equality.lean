@@ -70,14 +70,11 @@ theorem isFoolingSet_equality_diag (n : ℕ) :
 
 /-- For `n ≥ 1`, the communication complexity of equality of `n`-bit strings is `n + 1`. -/
 theorem commComplexity_equality {n : ℕ} (hn : n ≠ 0) : commComplexity (equality n) = n + 1 := by
-  refine le_antisymm (commComplexity_le_add_one_of_card_le_two_pow _ (by simp)) ?_
+  refine commComplexity_eq_add_one_of_isFoolingSet (by simp) (isFoolingSet_equality_diag n)
+    (by simp) ?_
   -- equality is `false` at the constant strings `false` and `true`, which differ at `0`
-  have hne : ∃ x y, equality n x y = !true :=
-    ⟨fun _ => false, fun _ => true, equality_eq_false.2 fun h =>
-      Bool.false_ne_true (congrFun h ⟨0, Nat.pos_of_ne_zero hn⟩)⟩
-  have h := card_lt_two_pow_commComplexity_of_isFoolingSet (isFoolingSet_equality_diag n) hne
-  rw [diag_card, card_univ, Fintype.card_fun, Fintype.card_bool, Fintype.card_fin] at h
-  exact (Nat.pow_lt_pow_iff_right Nat.one_lt_two).1 h
+  exact ⟨fun _ => false, fun _ => true, equality_eq_false.2 fun h =>
+    Bool.false_ne_true (congrFun h ⟨0, Nat.pos_of_ne_zero hn⟩)⟩
 
 /-- For `n = 0` there is a single string, equality is constantly `true`, and its communication
 complexity is `0`. -/
