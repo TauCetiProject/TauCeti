@@ -220,13 +220,16 @@ theorem horizontalForm_mul_ιMulti_succAbove {n : ℕ} (i μ : Fin (n + 1)) :
     horizontalForm R α i * ExteriorAlgebra.ιMulti _ n
         (fun k ↦ KaehlerDifferential.D R _ (X (Sum.inl (μ.succAbove k)))) =
       if i = μ then (-1 : R) ^ (μ : ℕ) • horizontalVolume R α (n + 1) else 0 := by
+  set v : Fin (n + 1) → KaehlerDifferential R (PolynomialJet R (Fin (n + 1)) α) :=
+    fun k ↦ KaehlerDifferential.D R _ (X (Sum.inl k)) with hv
+  rw [horizontalForm_def, horizontalVolume_def, ← hv,
+    show (fun k ↦ KaehlerDifferential.D R _ (X (Sum.inl (μ.succAbove k)))) = v ∘ μ.succAbove
+      from rfl]
   split_ifs with h
   · subst h
     rw [← algebraMap_smul (PolynomialJet R (Fin (n + 1)) α), map_pow, map_neg, map_one]
-    exact ExteriorAlgebra.ι_mul_ιMulti_comp_succAbove (R := PolynomialJet R (Fin (n + 1)) α)
-      (fun k ↦ KaehlerDifferential.D R (PolynomialJet R (Fin (n + 1)) α) (X (Sum.inl k))) i
-  · exact ExteriorAlgebra.ι_mul_ιMulti_comp_succAbove_of_ne (R := PolynomialJet R (Fin (n + 1)) α)
-      (fun k ↦ KaehlerDifferential.D R (PolynomialJet R (Fin (n + 1)) α) (X (Sum.inl k))) h
+    exact ExteriorAlgebra.ι_mul_ιMulti_comp_succAbove v i
+  · exact ExteriorAlgebra.ι_mul_ιMulti_comp_succAbove_of_ne v h
 
 /-! ### Contact forms -/
 

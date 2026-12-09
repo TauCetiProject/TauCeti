@@ -206,12 +206,12 @@ theorem horizontalDiff_currentForm (J : Fin (n + 1) →₀ PolynomialJet R (Fin 
     horizontalDiff R (Fin (n + 1)) α (currentForm J) =
       totalDivergence R (Fin (n + 1)) α J • horizontalVolume R α (n + 1) := by
   rw [horizontalDiff_apply, totalDivergence_eq_sum, Finset.sum_smul]
-  simp only [currentForm, map_sum, totalLieDeriv_smul, totalLieDeriv_ιMulti_D_X_base, smul_zero,
+  simp only [currentForm_def, map_sum, totalLieDeriv_smul, totalLieDeriv_ιMulti_D_X_base, smul_zero,
     add_zero, Finset.mul_sum, mul_smul_comm, horizontalForm_mul_ιMulti_succAbove, smul_ite,
     Finset.sum_ite_eq, Finset.mem_univ, ite_true]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Derivation.map_smul, smul_assoc, smul_comm (totalDeriv i (J i)), smul_smul, ← mul_pow,
-    neg_one_mul, neg_neg, one_pow, one_smul]
+  rw [Derivation.map_smul, smul_assoc, smul_comm (totalDeriv i (J i)), smul_smul]
+  simp [← mul_pow]
 
 /-- **Noether's first theorem for current forms**. If `Θ` is a boundary term of the first
 variation of `L` along `Q` and `pr Q (L) = ∑ᵢ Dᵢ Kⁱ`, the horizontal differential of the
@@ -361,8 +361,8 @@ theorem evolutionaryDeriv_characteristic_eq_totalDivergence {ξ : ι →₀ Poly
 
 /-- **Noether's first theorem for variational symmetries moving the base coordinates**. If
 `pr v (L) + L ∑_μ D_μ ξ^μ = ∑ᵢ Dᵢ Bⁱ` for the generalized vector field
-`v = ∑_μ ξ^μ ∂/∂x^μ + ∑ₐ φᵃ ∂/∂uᵃ` with characteristic `Q`, then a boundary term `Θ` of the first
-variation of `L` along `Q` gives the current `Θ - B + L ξ`, whose total divergence is
+`v = ∑_μ ξ^μ ∂/∂x^μ + ∑ₐ φᵃ ∂/∂uᵃ` with characteristic `Q`, then there is a boundary term `Θ` of
+the first variation of `L` along `Q` such that the current `Θ - B + L ξ` has total divergence
 `-∑ₐ Qᵃ E_a(L)`. -/
 theorem exists_totalDivergence_sub_add_smul_eq_neg_finsum_mul_euler
     {ξ : ι →₀ PolynomialJet R ι α} {φ : α → PolynomialJet R ι α} {L : PolynomialJet R ι α}

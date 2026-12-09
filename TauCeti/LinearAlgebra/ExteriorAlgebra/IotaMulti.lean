@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basic
 import Mathlib.LinearAlgebra.Alternating.Uncurry.Fin
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
 # Wedge products with one factor omitted
@@ -32,11 +33,8 @@ full wedge product of `v`. -/
 theorem ι_mul_ιMulti_comp_succAbove {n : ℕ} (v : Fin (n + 1) → M) (p : Fin (n + 1)) :
     ι R (v p) * ιMulti R n (v ∘ p.succAbove) = (-1 : R) ^ (p : ℕ) • ιMulti R (n + 1) v := by
   have hv : v ∘ p.succAbove = p.removeNth v := funext fun i ↦ (Fin.removeNth_apply p v i).symm
-  have hcons : ι R (v p) * ιMulti R n (v ∘ p.succAbove) =
-      ιMulti R (n + 1) (Matrix.vecCons (v p) (p.removeNth v)) := by
-    rw [ιMulti_succ_apply, Matrix.cons_val_zero, Matrix.tail_cons, hv]
-  rw [hcons, ← AlternatingMap.neg_one_pow_smul_map_insertNth, Fin.insertNth_self_removeNth,
-    ← Int.cast_smul_eq_zsmul R]
+  rw [hv, ι_mul_ιMulti, ← Matrix.vecCons.eq_1, ← AlternatingMap.neg_one_pow_smul_map_insertNth,
+    Fin.insertNth_self_removeNth, ← Int.cast_smul_eq_zsmul R]
   simp
 
 /-- Wedging any factor `v i` other than the omitted one in front of `v ∘ p.succAbove` gives `0`,
@@ -44,10 +42,7 @@ since `v i` already occurs among the remaining factors. -/
 theorem ι_mul_ιMulti_comp_succAbove_of_ne {n : ℕ} (v : Fin (n + 1) → M) {i p : Fin (n + 1)}
     (h : i ≠ p) : ι R (v i) * ιMulti R n (v ∘ p.succAbove) = 0 := by
   obtain ⟨k, rfl⟩ := Fin.exists_succAbove_eq h
-  have hcons : ι R (v (p.succAbove k)) * ιMulti R n (v ∘ p.succAbove) =
-      ιMulti R (n + 1) (Matrix.vecCons (v (p.succAbove k)) (v ∘ p.succAbove)) := by
-    rw [ιMulti_succ_apply, Matrix.cons_val_zero, Matrix.tail_cons]
-  rw [hcons]
+  rw [ι_mul_ιMulti]
   exact ιMulti_eq_zero_of_not_inj fun hinj ↦ Fin.succ_ne_zero k (hinj (by simp)).symm
 
 end ExteriorAlgebra
