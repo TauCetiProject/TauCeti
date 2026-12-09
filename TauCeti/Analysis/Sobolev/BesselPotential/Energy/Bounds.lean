@@ -15,8 +15,6 @@ import TauCeti.Analysis.Sobolev.BesselPotential.Holder
 import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 import TauCeti.Analysis.Sobolev.BesselPotential.Postcomp
 import TauCeti.Analysis.Sobolev.BesselPotential.TameProduct
-import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution
-import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Linfty.Basic
 
 /-!
@@ -29,15 +27,16 @@ Two bounds on the `Hˢ` energies `TauCeti.besselEnergy` of real square-integrabl
   finite-dimensional, `f` has an `L²` gradient and its distributional Laplacian `Δf` lies in `L²`,
   then
   `‖f‖²_{H²} ≤ 2 ‖f‖₂² + 2 (2π)⁻⁴ ‖Δf‖₂²`. On the Fourier side `Δf` is `-(2π‖ξ‖)²` times `f̂`,
-  which is proved from the weak Hessian of `f` given by
-  `TauCeti.HasWeakFDerivOn.exists_hasWeakFDerivOn_of_mem_graph_weakLaplacianLp`.
+  by `TauCeti.HasWeakFDerivOn.laplacian_compLpₗᵢ_complexificationOfRealₗᵢ_eq`, which is proved
+  from the weak Hessian of `f`.
 * **The tame product estimate** (`TauCeti.exists_besselEnergy_le_mul`): for `0 < s` and
   `dim E / 2 < σ` there is a constant `C` with `‖⟪e, f⟫ f‖²_{Hˢ} ≤ C ‖f‖²_{H^σ} ‖f‖²_{Hˢ}` for every
   `e ∈ X` with `‖e‖ ≤ 1`. It combines the Kato–Ponce estimate
   `‖u v‖_{Hˢ} ≤ C (‖u‖_∞ ‖v‖_{Hˢ} + ‖u‖_{Hˢ} ‖v‖_∞)`
   (`TemperedDistribution.exists_norm_toBesselPotentialSpace_smul_le`) with the embedding
   `H^σ ⊆ L^∞` (`BesselPotentialSpace.exists_forall_ae_norm_inclusionLp_le`), applied to the
-  complexifications of `⟪e, f⟫` and `f`.
+  complexifications of `⟪e, f⟫` and `f`; the component `⟪e, f⟫` is controlled by
+  `TemperedDistribution.MemSobolev.exists_component_norm_le`.
 
 These are the estimates of the nonlinear term `u ⊗ u` of the Navier–Stokes equations in `Hˢ`.
 
@@ -75,28 +74,6 @@ theorem eq_zero_of_besselEnergy_eq_zero {s : ℝ} {f : Lp X 2 (volume : Measure 
 
 /-! ### The `H²` energy and the Laplacian -/
 
-/-- On the Fourier side the distributional Laplacian of a real field with an `L²` gradient and an
-`L²` Laplacian `g` is multiplication by `-(2π‖ξ‖)²`. -/
-private theorem laplacian_compLpₗᵢ_complexificationOfRealₗᵢ_eq [FiniteDimensional ℝ X]
-    {f g : Lp X 2 (volume : Measure E)} {D : Lp (E →L[ℝ] X) 2 (volume : Measure E)}
-    (hD : HasWeakFDerivOn volume ⊤ f D) (hfg : (f, g) ∈ (weakLaplacianLp E X 2).graph) :
-    Δ (Lp.toTemperedDistribution ((WithLp.complexificationOfRealₗᵢ X).compLpₗᵢ 2 volume f)) =
-      Lp.toTemperedDistribution ((WithLp.complexificationOfRealₗᵢ X).compLpₗᵢ 2 volume g) := by
-  obtain ⟨V, hV, hVm, htr⟩ := hD.exists_hasWeakFDerivOn_of_mem_graph_weakLaplacianLp .rfl hfg
-  set b := stdOrthonormalBasis ℝ E
-  rw [TemperedDistribution.laplacian_eq_sum b, ← LinearIsometry.toContinuousLinearMap_compLp]
-  simp only [hD.lineDerivOp_toTemperedDistribution_compLp_eq (Lp.memLp D) _, Lp.toLp_coeFn,
-    hV.lineDerivOp_toTemperedDistribution_compLp_eq hVm]
-  simp only [← Lp.toTemperedDistributionCLM_apply]
-  rw [← map_sum]
-  congr 1
-  refine Lp.ext ((coeFn_sum_compLp _ _).trans ?_)
-  filter_upwards [MemLp.coeFn_toLp (E := E →L[ℝ] E →L[ℝ] X) hVm, htr b,
-    (WithLp.complexificationOfRealₗᵢ X).coeFn_compLpₗᵢ g] with x h₄ h₅ h₆
-  rw [h₆, ← h₅, h₄, map_sum]
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply,
-    LinearIsometry.coe_toContinuousLinearMap]
-
 /-- **The `H²` energy from the Laplacian.** If a real field `f ∈ L²` with values in a
 finite-dimensional real Hilbert space has an `L²` gradient and its distributional Laplacian `g`
 lies in `L²`, then `‖f‖²_{H²} ≤ 2 ‖f‖₂² + 2 (2π)⁻⁴ ‖g‖₂²`. -/
@@ -105,7 +82,7 @@ theorem besselEnergy_two_le [FiniteDimensional ℝ X] {f g : Lp X 2 (volume : Me
     (hfg : (f, g) ∈ (weakLaplacianLp E X 2).graph) :
     besselEnergy 2 f ≤ 2 * ‖f‖ₑ ^ 2 + ENNReal.ofReal (2 / (2 * π) ^ 4) * ‖g‖ₑ ^ 2 := by
   have hF := (Lp.laplacian_toTemperedDistribution_eq_iff _ _).1
-    (laplacian_compLpₗᵢ_complexificationOfRealₗᵢ_eq hD hfg)
+    (hD.laplacian_compLpₗᵢ_complexificationOfRealₗᵢ_eq hfg)
   rw [← Lp.besselEnergy_zero_left f, ← Lp.besselEnergy_zero_left g, besselEnergy_def,
     besselEnergy_def, besselEnergy_def, ← lintegral_const_mul' _ _ ENNReal.ofNat_ne_top,
     ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, ← lintegral_add_left' (by fun_prop)]
@@ -135,33 +112,6 @@ theorem besselEnergy_two_le [FiniteDimensional ℝ X] {f g : Lp X 2 (volume : Me
   exact key _
 
 /-! ### The tame product estimate -/
-
-/-- The complexified component `⟪e, f⟫` of a real field `f` whose complexification lies in `Hˢ`
-lies in `Hˢ`, with norm at most that of `f` when `‖e‖ ≤ 1`. -/
-private theorem exists_memSobolev_component {s : ℝ} {f : Lp X 2 (volume : Measure E)}
-    (hf : MemSobolev s 2
-      (Lp.toTemperedDistribution ((WithLp.complexificationOfRealₗᵢ X).compLpₗᵢ 2 volume f)))
-    {e : X} (he : ‖e‖ ≤ 1) :
-    ∃ hu : MemSobolev s 2 (Lp.toTemperedDistribution
-        ((Complex.ofRealCLM ∘L innerSL ℝ e).compLp f : Lp ℂ 2 (volume : Measure E))),
-      ‖hu.toBesselPotentialSpace‖ ≤ ‖hf.toBesselPotentialSpace‖ := by
-  set T := BesselPotentialSpace.postcomp E s 2 (innerSL ℂ (WithLp.complexificationOfRealₗᵢ X e))
-  have hw : (T hf.toBesselPotentialSpace).toDistr = Lp.toTemperedDistribution
-      ((Complex.ofRealCLM ∘L innerSL ℝ e).compLp f : Lp ℂ 2 (volume : Measure E)) :=
-    BesselPotentialSpace.toDistr_postcomp_innerSL_complexificationOfRealₗᵢ
-      (by
-        rw [MemSobolev.toBesselPotentialSpace_toDistr,
-          ← LinearIsometry.toContinuousLinearMap_compLp]) e
-  have hu := hw ▸ (T hf.toBesselPotentialSpace).memSobolev_toDistr
-  refine ⟨hu, ?_⟩
-  have hT : hu.toBesselPotentialSpace = T hf.toBesselPotentialSpace :=
-    BesselPotentialSpace.ext (by rw [MemSobolev.toBesselPotentialSpace_toDistr, hw])
-  rw [hT]
-  calc ‖T hf.toBesselPotentialSpace‖ ≤ ‖T‖ * ‖hf.toBesselPotentialSpace‖ := T.le_opNorm _
-    _ ≤ 1 * ‖hf.toBesselPotentialSpace‖ := by
-        gcongr
-        exact (BesselPotentialSpace.norm_postcomp_innerSL_complexificationOfRealₗᵢ_le e).trans he
-    _ = ‖hf.toBesselPotentialSpace‖ := one_mul _
 
 omit [CompleteSpace X] in
 /-- The complexification of `P = ⟪e, f⟫ f` is the product of the complexified component `⟪e, f⟫`
@@ -214,7 +164,7 @@ private theorem exists_besselEnergy_le_mul_aux {s σ : ℝ} (hs : 0 < s)
   have hM : 0 ≤ M := by positivity
   obtain ⟨g, hg, hgn⟩ := exists_ae_eq_norm_le hM hbd
   obtain ⟨v, hv, hvn⟩ := exists_ae_eq_norm_le hM hubd
-  obtain ⟨hu, hun⟩ := exists_memSobolev_component hvs he
+  obtain ⟨hu, hun⟩ := hvs.exists_component_norm_le he
   -- The Kato–Ponce estimate.
   have hle : ‖(hu.smul_of_ae_eq hs hvs hv hg).toBesselPotentialSpace‖ ≤ 2 * Ct * M * N := by
     refine (hCt hu hvs hv hg).trans ?_
