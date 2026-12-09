@@ -10,12 +10,11 @@ public import TauCeti.RingTheory.MvPolynomial.ZeroLocus
 import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
 import TauCeti.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.LinearAlgebra.Dimension.Finrank
-import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.RingTheory.Finiteness.Descent
 public import Mathlib.RingTheory.Nullstellensatz
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 import Mathlib.RingTheory.Algebraic.Integral
-import Mathlib.Tactic
+import Mathlib.Tactic.TFAE
 
 /-!
 # Zero-dimensional ideals: finite dimension and the set of points
@@ -32,12 +31,10 @@ Whatever the monomial order, the dimension of `A` is the number of standard mono
 
 Since the points of `I` over a field `K` are the `k`-algebra maps `A → K`
 (`Ideal.zeroLocusEquivAlgHom`), a finite-dimensional quotient has at most `finrank k A` points over
-every field extension `K`, by linear independence of characters.
+every field extension `K` (`Ideal.card_zeroLocus_le_finrank`), by linear independence of characters.
 
 ## Main results
 
-* `MvPolynomial.card_zeroLocus_le_finrank`: at most `finrank k (k[X_σ] ⧸ I)` points over `K` for a
-  finite-dimensional quotient.
 * `MvPolynomial.moduleFinite_quotient_iff_forall_isIntegral`: the quotient is finite-dimensional
   exactly when each variable is integral in it.
 * `MvPolynomial.moduleFinite_quotient_iff_finite_zeroLocus`: over an algebraically closed field,
@@ -63,21 +60,6 @@ public section
 open TensorProduct MvPolynomial
 
 namespace MvPolynomial
-
-section Points
-
-variable {k : Type*} [Field k] {σ : Type*} (K : Type*) [Field K] [Algebra k K]
-  {I : Ideal (MvPolynomial σ k)}
-
-/-- A finite-dimensional quotient has at most `finrank k (k[X_σ] ⧸ I)` points over `K`. -/
-theorem card_zeroLocus_le_finrank (I : Ideal (MvPolynomial σ k))
-    [Module.Finite k (MvPolynomial σ k ⧸ I)] :
-    Nat.card (zeroLocus K I) ≤ Module.finrank k (MvPolynomial σ k ⧸ I) :=
-  calc Nat.card ↥(zeroLocus K I) = Nat.card (MvPolynomial σ k ⧸ I →ₐ[k] K) :=
-        Nat.card_congr (Ideal.zeroLocusEquivAlgHom I)
-    _ ≤ Module.finrank k (MvPolynomial σ k ⧸ I) := card_algHom_le_finrank k _ K
-
-end Points
 
 section Integrality
 
