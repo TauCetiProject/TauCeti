@@ -145,6 +145,37 @@ theorem entropy_nonneg {α : Type*} [MeasurableSpace α] (μ : Measure α)
   rw [entropy_def]
   linarith
 
+/-- A measure with a finite positive singleton mass and an infinite singleton mass admits a
+squared observable of negative entropy under the totalized Bochner integral. The infinite atom
+makes the squared observable nonintegrable, so its integral is zero by convention. The atom
+also contributes zero to the integral of the `x log x` transform. -/
+theorem exists_entropy_sq_neg_of_singletons {α : Type*} [MeasurableSpace α]
+    [MeasurableSingletonClass α] (μ : Measure α) {x y : α}
+    (hx : 0 < μ.real {x}) (hy : μ {y} = ⊤) :
+    ∃ f : α → ℝ, μ.entropy (fun z => f z ^ 2) < 0 := by
+  classical
+  have hxy : x ≠ y := by
+    rintro rfl
+    simp [measureReal_def, hy] at hx
+  let f (z : α) : ℝ := if z = y then 1 else if z = x then 1 / 2 else 0
+  refine ⟨f, ?_⟩
+  have hno : ¬ Integrable (fun z => f z ^ 2) μ := by
+    intro hi
+    have hy' := (integrableOn_singleton_iff (x := y) (f := fun z => f z ^ 2)).mp hi.integrableOn
+    simp [f, hy] at hy'
+  have hlog : (fun z => f z ^ 2 * Real.log (f z ^ 2)) =
+      ({x} : Set α).indicator (fun _ => (1 / 2 : ℝ) ^ 2 * Real.log ((1 / 2 : ℝ) ^ 2)) := by
+    funext z
+    by_cases hz : z = y
+    · subst z
+      simp [f, Ne.symm hxy]
+    · by_cases hxz : z = x <;> simp [f, hz, hxz, hxy]
+  rw [μ.entropy_def, hlog, integral_undef hno]
+  have hneg : (1 / 2 : ℝ) ^ 2 * Real.log ((1 / 2 : ℝ) ^ 2) < 0 :=
+    mul_neg_of_pos_of_neg (by norm_num) (Real.log_neg (by norm_num) (by norm_num))
+  simpa only [integral_indicator_const _ (measurableSet_singleton x), smul_eq_mul, zero_mul,
+    sub_zero] using mul_neg_of_pos_of_neg hx hneg
+
 /-- **Equality case of entropy nonnegativity.** Under a probability measure, the entropy of an
 a.e. nonnegative function `g` with `g` and `g log g` integrable vanishes exactly when `g` is
 almost everywhere equal to its mean. -/
@@ -166,5 +197,17 @@ theorem entropy_map {α β : Type*} {mα : MeasurableSpace α} {mβ : Measurable
     {μ : Measure α} {φ : α → β} (hφ : MeasurableEmbedding φ) (g : β → ℝ) :
     entropy (μ.map φ) g = entropy μ (g ∘ φ) := by
   simp only [entropy, hφ.integral_map, Function.comp_apply]
+
+/-- Composing an a.e. measurable function with a measure-preserving map preserves its entropy. -/
+theorem _root_.MeasureTheory.MeasurePreserving.entropy_comp {α β : Type*}
+    [MeasurableSpace α] [MeasurableSpace β] {μ : Measure α} {ν : Measure β}
+    {φ : α → β} (hφ : MeasurePreserving φ μ ν) {g : β → ℝ} (hg : AEMeasurable g ν) :
+    μ.entropy (fun x ↦ g (φ x)) = ν.entropy g := by
+  have hg' : AEMeasurable g (μ.map φ) := hφ.map_eq.symm ▸ hg
+  have hlog : AEMeasurable (fun x ↦ g x * Real.log (g x)) (μ.map φ) :=
+    Real.continuous_mul_log.measurable.comp_aemeasurable hg'
+  rw [← hφ.map_eq, entropy_def, entropy_def,
+    integral_map hφ.measurable.aemeasurable hg'.aestronglyMeasurable,
+    integral_map hφ.measurable.aemeasurable hlog.aestronglyMeasurable]
 
 end MeasureTheory.Measure

@@ -486,14 +486,7 @@ theorem mem_derivedCompleteIdeal_iff_bijective_telescope {f : A} :
   have h := (awayPresentation_shortExact f).forall_singleFunctor_hom_eq_zero_iff M
   rw [awayPresentation_X₃] at h
   rw [mem_derivedCompleteIdeal, h]
-  refine forall_congr' fun n ↦ ?_
-  -- `H⁰(M⟦n⟧)` is `Hⁿ(M)`.
-  let e : (homologyFunctor (ModuleCat.{u} A) 0).obj (M⟦n⟧) ≅
-      (homologyFunctor (ModuleCat.{u} A) n).obj M :=
-    ((homologyFunctor (ModuleCat.{u} A) 0).isoShiftZero ℤ).symm.app _ ≪≫
-      ((homologyFunctor (ModuleCat.{u} A) 0).shiftIso n 0 n (add_zero n)).app M
-  rw [← bijective_telescope_iff_of_linearEquiv e.toLinearEquiv]
-  exact bijective_awayPresentation_f_comp_iff f _
+  exact forall_congr' fun n ↦ bijective_awayPresentation_f_comp_iff f _
 
 /-- **Derived completeness is detected on cohomology** (Stacks, Proposition 15.93.5, Tag 091T).
 An object `M` of `D(A)`, with no boundedness assumption, is derived `I`-complete if and only if

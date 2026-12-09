@@ -52,7 +52,10 @@ period `T > 0` in `s` that depends on `s` is a periodic trajectory of this flow
 `ℝ ⧸ Tℤ` that fix `u` form the reparametrization subgroup of its trajectory
 (`ContinuousMap.coe_mem_reparamSubgroup_translationTrajectory_iff`), cyclic of order `m`
 (`Flow.ClosedOrbit.natCard_reparamSubgroup`). So `u`, read with the period `T`, is the `m`-fold
-cover of `u` read with its least period `T / m`. This is how the closed formal flows of
+cover of `u` read with its least period `T / m`. In terms of the flow, the periods along `(1, 0)`
+at `u` are the periods of `u` in `s` (`TauCeti.mem_periods_translationFlow_fst_iff`), so the
+minimal period of the flow at `u` is a period of `u` in `s`
+(`TauCeti.apply_add_minimalPeriod_translationFlow_fst`). This is how the closed formal flows of
 Floer–Novikov theory, seamed Floer cylinders periodic in `s`, split into simple flows and their
 multiple covers.
 
@@ -77,6 +80,8 @@ stabilizers. Only continuity is used; no equation is involved.
   of a cylinder which is not time-invariant are `(1 / n) ℤ`.
 * `Function.Periodic.exists_periodic_iff_of_tendsto_atBot`: the periods of a cylinder with a
   constant end which is not time-invariant are `{0} × (1 / n) ℤ`.
+* `TauCeti.mem_periods_translationFlow_fst_iff`: the periods along `(1, 0)` are the periods in the
+  first coordinate.
 * `ContinuousMap.forall_translationFlow_apply_eq_iff`: the rest points of the translation in `s`
   are the maps that do not depend on `s`.
 * `ContinuousMap.translationTrajectory`: a map periodic in `s` that depends on `s`, as a periodic
@@ -249,6 +254,31 @@ theorem exists_periodic_iff_of_tendsto_atBot [T2Space X] (h₁ : Periodic u (0, 
   · rwa [← hP, mem_periods_translationFlow, hc₂ c hc₁] at hc₂'
 
 end Function.Periodic
+
+/-! ### Periods in the first coordinate of the plane -/
+
+namespace TauCeti
+
+section FirstCoordinate
+
+variable {Y : Type*} [TopologicalSpace Y] {u : C(ℝ × ℝ, Y)} {c : ℝ}
+
+/-- The periods of the translation flow along `(1, 0)` at a map `u` of the plane are the periods of
+`u` in its first coordinate. -/
+theorem mem_periods_translationFlow_fst_iff :
+    c ∈ (translationFlow ((1, 0) : ℝ × ℝ)).periods u ↔ ∀ s t, u (s + c, t) = u (s, t) := by
+  rw [mem_periods_translationFlow, Periodic, Prod.forall]
+  simp
+
+/-- The minimal period of the translation flow along `(1, 0)` at `u` is a period of `u` in its
+first coordinate. -/
+theorem apply_add_minimalPeriod_translationFlow_fst :
+    ∀ s t, u (s + (translationFlow ((1, 0) : ℝ × ℝ)).minimalPeriod u, t) = u (s, t) :=
+  mem_periods_translationFlow_fst_iff.1 ((Flow.mem_periods _).2 (Flow.apply_minimalPeriod _ u))
+
+end FirstCoordinate
+
+end TauCeti
 
 /-! ### Maps periodic in the first coordinate of the cylinder -/
 

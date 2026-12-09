@@ -6,17 +6,25 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Bicategory.Functor.Prelax
+public import Mathlib.CategoryTheory.Bicategory.Strict.Basic
 
 /-!
-# Mapping 2-isomorphisms with identity and composite prelax functors
+# Mapping 2-isomorphisms with prelax functors
 
 These formulas lift Mathlib's identity and composition formulas for `map₂` to
 `PrelaxFunctor.map₂Iso`. They allow comparison isomorphisms to be mapped without unfolding
 the hom functor or its isomorphism construction.
 
+The transported inverse formula `PrelaxFunctor.map₂_inv_eq_of_hom` recovers inverse preservation
+from hom preservation along equalities of endpoints.
+
 The congruence `PrelaxFunctorStruct.map₂_congr_heq` maps heterogeneously equal 2-morphisms, whose
 endpoints agree only up to equalities of objects and 1-morphisms, to heterogeneously equal
 2-morphisms.
+
+For strict source and target bicategories, `PrelaxFunctor.associator_pasting_eq_iff_heq`
+removes the boundary associators from a pasting equation. The equation is equivalent to
+heterogeneous equality of its two interior paths; that path equality is a separate obligation.
 -/
 
 public section
@@ -45,6 +53,49 @@ theorem comp_map₂Iso (F : PrelaxFunctor B C) (G : PrelaxFunctor C D)
   apply Iso.ext
   simp only [map₂Iso_hom]
   exact PrelaxFunctorStruct.comp_map₂ F.toPrelaxFunctorStruct G.toPrelaxFunctorStruct η.hom
+
+/-- Preservation of an isomorphism's hom, up to endpoint equality transports, determines
+preservation of its inverse with the reversed transports. -/
+theorem map₂_inv_eq_of_hom (F : PrelaxFunctor B C) {a b : B} {f g : a ⟶ b}
+    (i : f ≅ g) {u v : F.obj a ⟶ F.obj b} (j : u ≅ v)
+    (hu : u = F.map f) (hv : F.map g = v)
+    (hhom : F.map₂ i.hom = eqToHom hu.symm ≫ j.hom ≫ eqToHom hv.symm) :
+    F.map₂ i.inv = eqToHom hv ≫ j.inv ≫ eqToHom hu := by
+  subst hu hv
+  simp only [eqToHom_refl, Category.id_comp, Category.comp_id] at hhom ⊢
+  exact congrArg Iso.inv (Iso.ext hhom : F.map₂Iso i = j)
+
+section Strict
+
+open Bicategory
+
+variable [Bicategory.Strict B] [Bicategory.Strict C]
+
+/-- Removing strict associator boundaries reduces a pasting equation to heterogeneous
+equality of its two interior paths. -/
+theorem associator_pasting_eq_iff_heq (F : PrelaxFunctor B C) {a b c d : B}
+    (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d)
+    (rightPath : F.map (f ≫ (g ≫ h)) ⟶ F.map f ≫ (F.map g ≫ F.map h))
+    (leftPath : F.map ((f ≫ g) ≫ h) ⟶ (F.map f ≫ F.map g) ≫ F.map h) :
+    (F.map₂ (α_ f g h).hom ≫ rightPath =
+      leftPath ≫ (α_ (F.map f) (F.map g) (F.map h)).hom) ↔ rightPath ≍ leftPath := by
+  have source := congrArg (fun p : a ⟶ d => F.map p) (Strict.assoc f g h)
+  have target := Strict.assoc (F.map f) (F.map g) (F.map h)
+  have mapped : F.map₂ (α_ f g h).hom = eqToHom source := by
+    rw [Strict.associator_eqToIso, eqToIso.hom, F.map₂_eqToHom]
+  have final : (α_ (F.map f) (F.map g) (F.map h)).hom = eqToHom target := by
+    rw [Strict.associator_eqToIso, eqToIso.hom]
+  rw [mapped, final]
+  constructor
+  · intro equality
+    exact (eqToHom_comp_heq rightPath source).symm.trans
+      ((heq_of_eq equality).trans (comp_eqToHom_heq leftPath target))
+  · intro equality
+    apply eq_of_heq
+    exact (eqToHom_comp_heq rightPath source).trans
+      (equality.trans (comp_eqToHom_heq leftPath target).symm)
+
+end Strict
 
 end CategoryTheory.PrelaxFunctor
 

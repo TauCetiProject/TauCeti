@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Trivialization
 
 /-!
 # Tangent trivializations of product manifolds
@@ -19,9 +20,9 @@ and the trivialization itself act componentwise.
   product of the tangent coordinate changes of the factors.
 * `TauCeti.Manifold.tangentSpaceProdEquiv_symmL_trivializationAt`: the inverse tangent-bundle
   trivialization of a product is the product of those of the factors, and
-  `TauCeti.Manifold.symmL_trivializationAt_prod_model_space` shows that on `M × F` with `F` a
-  normed space it depends on neither `F`-coordinate. Consequently the inverse of an extended
-  product chart differentiates componentwise
+  `TauCeti.Manifold.symmL_trivializationAt_prod_model_space` shows that on `M × G` with `G` a
+  model space with corners it depends on neither `G`-coordinate. Consequently the inverse of an
+  extended product chart differentiates componentwise
   (`TauCeti.Manifold.mfderivWithin_extChartAt_prod_symm_apply`).
 * `TauCeti.Manifold.continuousLinearMapAt_trivializationAt_prod`: the forward tangent
   trivialization also acts factor by factor.
@@ -134,24 +135,31 @@ theorem mfderivWithin_extChartAt_prod_symm_apply [IsManifold I 1 M] [IsManifold 
   exact (tangentSpaceProdEquiv_apply (I := I) (J := J) z _).symm.trans
     (tangentSpaceProdEquiv_symmL_trivializationAt hz' u)
 
-/-- On a product `M × F` with a normed space `F`, the inverse of the canonical tangent-bundle
-trivialization at `p`, over a point `q`, depends neither on the `F`-coordinate of `p` nor on that
-of `q`. Both sides vanish when `q` lies outside the domain of the chart at `p`. -/
-theorem symmL_trivializationAt_prod_model_space [IsManifold I 1 M] {p q : M × F}
-    (s s' : F) (v : E × F) :
-    (trivializationAt (E × F) (TangentSpace (I.prod 𝓘(𝕜, F))) p).symmL 𝕜 q v =
-      (trivializationAt (E × F) (TangentSpace (I.prod 𝓘(𝕜, F))) (p.1, s)).symmL 𝕜 (q.1, s') v := by
-  by_cases hq : q.1 ∈ (chartAt H p.1).source
-  swap
-  · rw [Trivialization.symmL_apply_of_notMem _ (by simpa using hq),
-      Trivialization.symmL_apply_of_notMem _ (by simpa using hq)]
-    rfl
-  have hq₁ : q ∈ (chartAt (ModelProd H F) p).source := by simpa using hq
-  have hq₂ : (q.1, s') ∈ (chartAt (ModelProd H F) (p.1, s)).source := by simpa using hq
-  have h₁ := tangentSpaceProdEquiv_symmL_trivializationAt (I := I) (J := 𝓘(𝕜, F)) hq₁ v
-  have h₂ := tangentSpaceProdEquiv_symmL_trivializationAt (I := I) (J := 𝓘(𝕜, F)) hq₂ v
-  rw [tangentSpaceProdEquiv_apply] at h₁ h₂
-  simp only [TangentBundle.symmL_model_space] at h₁ h₂
-  exact h₁.trans h₂.symm
+/-- On a product `M × G` with a model space with corners `G`, the inverse tangent trivialization
+depends only on the first coordinates of the chart centre and evaluation point. Both sides vanish
+when the evaluation point lies outside the chart source. -/
+theorem symmL_trivializationAt_prod_model_space [IsManifold I 1 M] {p q : M × G}
+    (s s' : G) (v : E × F) :
+    (trivializationAt (E × F) (TangentSpace (I.prod J)) p).symmL 𝕜 q v =
+      (trivializationAt (E × F) (TangentSpace (I.prod J)) (p.1, s)).symmL 𝕜 (q.1, s') v := by
+  classical
+  have hsource (a b : M × G) :
+      b ∈ (chartAt (ModelProd H G) a).source ↔ b.1 ∈ (chartAt H a.1).source := by
+    simp only [prodChartedSpace_chartAt, OpenPartialHomeomorph.prod_source, Set.mem_prod,
+      chartAt_self_eq, OpenPartialHomeomorph.refl_source, Set.mem_univ, and_true]
+  have hcoord (a b : M × G) (hb : b.1 ∈ (chartAt H a.1).source) :
+      tangentCoordChange (I.prod J) a b b =
+        (tangentCoordChange I a.1 b.1 b.1).prodMap (ContinuousLinearMap.id 𝕜 F) := by
+    have ha : b ∈ (extChartAt (I.prod J) a).source := by
+      rw [extChartAt_source]
+      exact (hsource a b).2 hb
+    have hmodel : tangentCoordChange J a.2 b.2 b.2 = ContinuousLinearMap.id 𝕜 F :=
+      tangentBundleCore_coordChange_model_space (I := J) a.2 b.2 b.2
+    rw [tangentCoordChange_prod ⟨ha, mem_extChartAt_source b⟩, hmodel]
+  simp only [symmL_trivializationAt_eq_ite, hsource]
+  split_ifs with hq
+  · exact congrArg (fun L : E × F →L[𝕜] E × F ↦ L v)
+      ((hcoord p q hq).trans (hcoord (p.1, s) (q.1, s') hq).symm)
+  · rfl
 
 end TauCeti.Manifold

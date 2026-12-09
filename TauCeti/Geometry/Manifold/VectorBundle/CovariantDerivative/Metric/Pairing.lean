@@ -116,6 +116,16 @@ theorem norm_le_sqrt_innerCovariantDerivative (σ : Π x : M, V x) (x : M) :
   simpa only [real_inner_self_eq_norm_sq] using
     (cov σ x).opNorm_sq_le_sum_norm_apply_sq_orthonormalBasis b
 
+/-- The squared operator norm of `∇σ` at `x` is at most its squared Hilbert–Schmidt norm
+`⟪∇σ, ∇σ⟫`. -/
+theorem norm_sq_le_innerCovariantDerivative (σ : Π x : M, V x) (x : M) :
+    ‖cov σ x‖ ^ 2 ≤ cov.innerCovariantDerivative σ σ x := by
+  calc ‖cov σ x‖ ^ 2 ≤ √(cov.innerCovariantDerivative σ σ x) ^ 2 := by
+        gcongr
+        exact cov.norm_le_sqrt_innerCovariantDerivative σ x
+    _ = cov.innerCovariantDerivative σ σ x :=
+        Real.sq_sqrt (cov.innerCovariantDerivative_self_nonneg σ x)
+
 /-- The covariant derivative of `σ` in the direction `v` is bounded by the Hilbert–Schmidt norm:
 `‖∇_v σ‖ ≤ √⟪∇σ, ∇σ⟫ ‖v‖`. -/
 theorem norm_apply_le_sqrt_innerCovariantDerivative (σ : Π x : M, V x) (x : M)

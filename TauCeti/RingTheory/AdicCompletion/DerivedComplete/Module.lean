@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Basic
+public import TauCeti.LinearAlgebra.Pi.Telescope
 public import TauCeti.RingTheory.AdicCompletion.Principal
 import Mathlib.Algebra.FiveLemma
 import Mathlib.LinearAlgebra.Finsupp.Span
@@ -39,6 +40,10 @@ it is `I`-adically Hausdorff; Bhatt and Scholze give a derived complete module w
 Hausdorff. Derived completeness is not closed under direct sums: if `f` is a non-zero-divisor and
 not a unit, the free module `⊕_ℕ R` is not derived `f`-complete, although `R` is when it is
 `f`-adically complete.
+
+The telescope map of `f` is the telescope map of the constant sequence `f`
+(`TauCeti.seqTelescope_const`), and its basic properties are special cases of those of
+`TauCeti.seqTelescope`.
 
 ## Main definitions
 
@@ -121,6 +126,11 @@ theorem telescope_apply (f : R) (x : ℕ → M) (n : ℕ) :
     telescope M f x n = x n - f • x (n + 1) :=
   (rfl)
 
+/-- The telescope map of `f` is the telescope map of the constant sequence `f`. -/
+theorem seqTelescope_const (f : R) : seqTelescope M (fun _ ↦ f) = telescope M f := by
+  ext x k
+  simp
+
 /-- The telescope map of `0` is the identity. -/
 @[simp]
 theorem telescope_zero : telescope M (0 : R) = LinearMap.id := by
@@ -130,8 +140,7 @@ theorem telescope_zero : telescope M (0 : R) = LinearMap.id := by
 /-- The telescope map commutes with a linear map applied termwise. -/
 theorem compLeft_comp_telescope (f : R) (g : M →ₗ[R] N) :
     g.compLeft ℕ ∘ₗ telescope M f = telescope N f ∘ₗ g.compLeft ℕ := by
-  ext x n
-  simp
+  simpa only [seqTelescope_const] using compLeft_comp_seqTelescope (fun _ ↦ f) g
 
 /-- Applying a linear map termwise commutes with each term of the telescope map. -/
 theorem telescope_apply_compLeft (f : R) (g : M →ₗ[R] N) (x : ℕ → M) (n : ℕ) :
@@ -160,10 +169,7 @@ theorem telescope_symm_compLeft {f : R} (hM : Function.Bijective (telescope M f)
 linearly equivalent to `M`. -/
 theorem bijective_telescope_iff_of_linearEquiv (e : M ≃ₗ[R] N) (f : R) :
     Bijective (telescope M f) ↔ Bijective (telescope N f) := by
-  have he : Bijective (e.toLinearMap.compLeft ℕ) :=
-    ⟨e.injective.comp_left, e.surjective.comp_left⟩
-  rw [← Bijective.of_comp_iff' he, ← LinearMap.coe_comp, compLeft_comp_telescope,
-    LinearMap.coe_comp, Bijective.of_comp_iff _ he]
+  simpa only [seqTelescope_const] using bijective_seqTelescope_iff_of_linearEquiv e fun _ ↦ f
 
 /-- A sequence `z` with `zₖ - f • zₖ₊₁ = cₖ` is determined by its later terms through the partial
 sums `zₖ = ∑_{j < n} fʲ • cₖ₊ⱼ + fⁿ • zₖ₊ₙ`. -/

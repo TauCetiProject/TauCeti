@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Order.Antidiag.Prod
 public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.Topology.Algebra.InfiniteSum.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
-import TauCeti.Data.Nat.GapFiber
+import TauCeti.Data.Nat.DiffMin
 import TauCeti.Order.Filter.AtTopBot.Finset
 
 /-!
@@ -105,12 +105,6 @@ theorem HasProd.pow_natCard_fiber {α ι κ : Type*} [CommMonoid α] [Topologica
     {g : ι → κ} (hg : ∀ r, (g ⁻¹' {r}).Finite) {F : κ → α} {a : α}
     (ha : HasProd (fun c ↦ F (g c)) a) : HasProd (fun r ↦ F r ^ Nat.card (g ⁻¹' {r})) a := by
   classical
-  -- the fibre `g ⁻¹' {r}` as the subtype `{c // g c = r}` used by `Equiv.sigmaFiberEquiv`
-  let e (r : κ) : g ⁻¹' {r} ≃ {c // g c = r} :=
-    Equiv.subtypeEquivRight fun _ ↦ Set.mem_preimage.trans Set.mem_singleton_iff
-  have (r : κ) : Finite {c // g c = r} := (e r).finite_iff.mp (hg r).to_subtype
-  let (r : κ) : Fintype {c // g c = r} := Fintype.ofFinite _
-  refine ((Equiv.sigmaFiberEquiv g).hasProd_iff.mpr ha).sigma_of_finite.congr_fun fun r ↦ ?_
-  calc F r ^ Nat.card (g ⁻¹' {r}) = ∏ _c : {c // g c = r}, F r := by
-        rw [prod_const, card_univ, ← Nat.card_eq_fintype_card, Nat.card_congr (e r)]
-    _ = _ := prod_congr rfl fun c _ ↦ (congrArg F c.property).symm
+  refine (ha.prod_fiberwise_of_finite g hg).congr_fun fun r ↦ ?_
+  rw [Nat.card_eq_card_finite_toFinset (hg r), ← prod_const]
+  exact prod_congr rfl fun c hc ↦ congrArg F (((hg r).mem_toFinset.mp hc).symm)

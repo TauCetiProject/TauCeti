@@ -62,6 +62,16 @@ subgraph `G.induce s` are the copies in `G` whose vertices lie in `s`.
   by the copies of `F` in `G` with range in `s`.
 * `SimpleGraph.copyCount_induce`: the unlabelled copies of `F` in `G.induce s` are counted by the
   subgraphs of `G` isomorphic to `F` with vertex set in `s`.
+
+On a single finite vertex type, an injective self-map is a permutation, so a copy of `F` in `H` is a
+permutation `σ` with `F ≤ H.comap σ`; when `H` has no more edges than `F`, it is an isomorphism.
+
+* `SimpleGraph.labelledCopyCount_eq_natCard_perm`: the labelled copies of `F` in `H` are counted by
+  the permutations `σ` with `F ≤ H.comap σ`.
+* `SimpleGraph.labelledCopyCount_eq_natCard_iso` and `SimpleGraph.labelledCopyCount_self`: if `H`
+  has at most as many edges as `G`, the labelled copies of `G` in `H` are the isomorphisms
+  `G ≃g H`; in particular those of `G` in itself are its automorphisms.
+* `SimpleGraph.natCard_iso_self_pos`: a graph on a finite vertex type has an automorphism.
 -/
 
 public section
@@ -327,5 +337,54 @@ theorem copyCount_induce (G : SimpleGraph W) (s : Set W) [Fintype s] (F : Simple
         (Equiv.subtypeSubtypeEquivSubtypeInter _ _).symm
 
 end Host
+
+/-! ### Copies on the same vertex type -/
+
+section SameVertices
+
+omit [Fintype W] in
+/-- The labelled copies of a graph `F` in a graph `H` on the same finite vertex type are counted
+by the permutations `σ` of the vertices with `F ≤ H.comap σ`: an injective self-map of a finite
+type is a bijection. -/
+theorem labelledCopyCount_eq_natCard_perm (F H : SimpleGraph V) :
+    H.labelledCopyCount F = Nat.card {σ : Equiv.Perm V // F ≤ H.comap σ} := by
+  rw [labelledCopyCount, Fintype.card_eq_nat_card]
+  exact Nat.card_congr
+    { toFun := fun f => ⟨.ofBijective f (Finite.injective_iff_bijective.1 f.injective),
+        fun _ _ h => f.toHom.map_adj h⟩
+      invFun := fun σ => ⟨⟨σ.val, fun h => σ.property h⟩, σ.val.injective⟩
+      left_inv := fun _ => rfl
+      right_inv := fun _ => Subtype.ext <| Equiv.ext fun _ => rfl }
+
+omit [Fintype W] in
+/-- If a graph `H` on the same finite vertex type as `G` has at most as many edges as `G`, then the
+labelled copies of `G` in `H` are the isomorphisms from `G` to `H`: a copy maps the edges of `G`
+injectively into those of `H`, hence onto them. -/
+theorem labelledCopyCount_eq_natCard_iso {G H : SimpleGraph V}
+    (h : H.edgeSet.ncard ≤ G.edgeSet.ncard) : H.labelledCopyCount G = Nat.card (G ≃g H) := by
+  rw [labelledCopyCount_eq_natCard_perm]
+  -- A permutation `σ` with `G ≤ H.comap σ` has `G = H.comap σ`, as `H.comap σ ≃g H`.
+  have heq {σ : Equiv.Perm V} (hσ : G ≤ H.comap σ) : G = H.comap σ :=
+    edgeSet_inj.1 <| Set.eq_of_subset_of_ncard_le (edgeSet_subset_edgeSet.2 hσ)
+      ((Set.ncard_congr' (Iso.comap σ H).mapEdgeSet).trans_le h)
+  exact Nat.card_congr
+    { toFun := fun σ => ⟨σ.val, fun {a b} => by conv_rhs => rw [heq σ.property, comap_adj]⟩
+      invFun := fun i => ⟨i.toEquiv, fun a b hab => by simpa using i.map_adj_iff.2 hab⟩
+      left_inv := fun _ => rfl
+      right_inv := fun _ => rfl }
+
+omit [Fintype W] in
+/-- The labelled copies of a graph on a finite vertex type in itself are its automorphisms. -/
+@[simp]
+theorem labelledCopyCount_self (G : SimpleGraph V) : G.labelledCopyCount G = Nat.card (G ≃g G) :=
+  labelledCopyCount_eq_natCard_iso le_rfl
+
+omit [Fintype V] [Fintype W] in
+/-- A graph on a finite vertex type has at least one automorphism, the identity. -/
+theorem natCard_iso_self_pos [Finite V] (G : SimpleGraph V) : 0 < Nat.card (G ≃g G) :=
+  have := Fintype.ofFinite V
+  labelledCopyCount_self G ▸ labelledCopyCount_pos.2 .rfl
+
+end SameVertices
 
 end SimpleGraph
