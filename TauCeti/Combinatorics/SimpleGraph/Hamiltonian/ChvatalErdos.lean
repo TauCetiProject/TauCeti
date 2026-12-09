@@ -98,25 +98,33 @@ private theorem false_of_adj_formPerm {L : List V} (hLc : (L ++ L).IsChain G.Adj
   rw [← List.formPerm_eq_of_isRotated (hrot.nodup_iff.2 hL) hrot] at hd'
   refine false_of_perm hL hmax hrot.perm
     (hrot.isChain_append_self_iff.2 hLc).left_of_append (by simp) p hpL (by simpa using had) ?_
-  rw [List.formPerm_concat_apply_last] at hd'
   generalize t ++ s = l at hd' ⊢
   cases l <;> simpa using hd'
 
 omit [Fintype V] in
-/-- **Second crossover.** If two entries `a` and `b` of a longest closed list `L` are
-joined by a walk `p` through vertices outside `L`, then their successors are not adjacent. -/
+/-- **Second crossover.** If an entry `a` of a longest closed list `L` and a vertex `b` are
+joined by a walk `p` through vertices outside `L`, then the successors of `a` and `b` are not
+adjacent. -/
 private theorem false_of_adj_formPerm_formPerm {L : List V} (hLc : (L ++ L).IsChain G.Adj)
     (hL : L.Nodup)
     (hmax : ∀ L' : List V, (L' ++ L').IsChain G.Adj → L'.Nodup → L'.length ≤ L.length)
-    {a b d d' : V} (ha : a ∈ L) (hb : b ∈ L) (p : G.Walk d d')
+    {a b d d' : V} (ha : a ∈ L) (p : G.Walk d d')
     (hpL : ∀ x ∈ p.support, x ∉ L) (had : G.Adj a d) (hd' : G.Adj d' b)
     (hadj : G.Adj (L.formPerm a) (L.formPerm b)) : False := by
   obtain rfl | hab := eq_or_ne a b
   · exact hadj.ne rfl
+  -- If `b` is not on `L`, then it is its own successor, and the first crossover applies.
+  by_cases hb : b ∉ L
+  · rw [List.formPerm_apply_of_notMem hb] at hadj
+    refine false_of_adj_formPerm hLc hL hmax ha (p.concat hd') (fun x hx ↦ ?_) had hadj.symm
+    rw [Walk.support_concat, List.mem_append, List.mem_singleton] at hx
+    rcases hx with hx | rfl
+    exacts [hpL x hx, hb]
   obtain ⟨s, t, rfl⟩ := List.append_of_mem ha
-  obtain ⟨s', t', hst⟩ := List.append_of_mem (show b ∈ t ++ s by
-    simp only [List.mem_append, List.mem_cons] at hb ⊢
-    tauto)
+  have hbts : b ∈ t ++ s := by
+    simp only [List.mem_append, List.mem_cons, not_or, not_and, not_not] at hb ⊢
+    tauto
+  obtain ⟨s', t', hst⟩ := List.append_of_mem hbts
   -- Write the rotation of `L` that ends with `a` as `X ++ Y`, where `X = s' ++ [b]` ends with `b`.
   have hrot : (s' ++ [b] ++ (t' ++ [a])) ~r (s ++ a :: t) := by
     have h := List.isRotated_append (l := t) (l' := s ++ [a])
@@ -143,7 +151,7 @@ private theorem false_of_adj_formPerm_formPerm {L : List V} (hLc : (L ++ L).IsCh
   rcases s' with _ | ⟨x, s'⟩ <;> rcases t' with _ | ⟨y, t'⟩ <;> simpa using hadj
 
 omit [Fintype V] in
-/-- If the successors of the entries of a set `N` of entries of a closed list `L` are pairwise
+/-- If the successors of the entries of a set `N` of entries of a list `L` are pairwise
 nonadjacent, and a vertex `v` outside `L` is adjacent to none of them, then these successors and
 `v` form an independent set of `#N + 1` vertices. -/
 private theorem card_add_one_le_indepNum [Finite V] {L : List V} {N : Finset V} {v : V}
@@ -214,9 +222,9 @@ private theorem mem_of_forall_length_le [Finite V] (hk : G.IsVertexConnected G.i
     exact hA a haN ((hN _).2 ⟨List.formPerm_apply_mem_of_mem ((hN a).1 haN).1, v, hvD, hadj.symm⟩)
   · rintro a haN b hbN - hadj
     obtain ⟨ha, d, hd, had⟩ := (hN a).1 haN
-    obtain ⟨hb, d', hd', hbd'⟩ := (hN b).1 hbN
+    obtain ⟨-, d', hd', hbd'⟩ := (hN b).1 hbN
     obtain ⟨p, hpL⟩ := hpath d hd d' hd'
-    exact false_of_adj_formPerm_formPerm hLc hL hmax ha hb p hpL had hbd'.symm hadj
+    exact false_of_adj_formPerm_formPerm hLc hL hmax ha p hpL had hbd'.symm hadj
 
 /-- **The Chvátal-Erdős theorem.** A graph on at least three vertices whose independence number
 is at most its vertex connectivity is Hamiltonian. The hypothesis `3 ≤ Fintype.card V` is
