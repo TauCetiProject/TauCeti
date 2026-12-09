@@ -42,18 +42,8 @@ def twoAtoms : ProbabilityMeasure ℝ :=
 /-- The mass of a set under `twoAtoms` is half the number of atoms in it. -/
 private theorem measureReal_twoAtoms (s : Set ℝ) :
     (twoAtoms : Measure ℝ).real s = 2⁻¹ * s.indicator 1 0 + 2⁻¹ * s.indicator 1 1 := by
-  by_cases h0 : (0 : ℝ) ∈ s
-  · by_cases h1 : (1 : ℝ) ∈ s
-    · simp only [twoAtoms, measureReal_def, ProbabilityMeasure.toMeasure_convexComb,
-        FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
-        diracProba_toMeasure_apply_of_mem h0, diracProba_toMeasure_apply_of_mem h1, mul_one,
-        ENNReal.inv_two_add_inv_two, indicator_of_mem h0, indicator_of_mem h1, Pi.one_apply,
-        ENNReal.toReal_one]
-      norm_num
-    · simp [twoAtoms, measureReal_def, h0, h1]
-  · by_cases h1 : (1 : ℝ) ∈ s
-    · simp [twoAtoms, measureReal_def, h0, h1]
-    · simp [twoAtoms, measureReal_def, h0, h1]
+  by_cases h0 : (0 : ℝ) ∈ s <;> by_cases h1 : (1 : ℝ) ∈ s <;>
+    simp [twoAtoms, measureReal_def, h0, h1, ENNReal.toReal_add]
 
 -- For equal atoms at `0` and `1`, the radius `1/2` gives concentration `1/2`.
 example : twoAtoms.concentration (1 / 2) = 1 / 2 := by
