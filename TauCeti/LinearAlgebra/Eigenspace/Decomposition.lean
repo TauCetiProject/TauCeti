@@ -153,8 +153,9 @@ private theorem IsSemisimple.hasEigenvector_and_mem_roots [FiniteDimensional K V
   exact hasEigenvalue_iff_isRoot.mp (hasEigenvalue_of_hasEigenvector hev)
 
 /-- For a semisimple endomorphism `F` of a finite-dimensional space, the endomorphism
-`scalarOn F s` acting by the scalar `s μ` on each eigenspace of `F` is a polynomial in `F`. In
-particular each projection onto an eigenspace of `F` along the others is a polynomial in `F`. -/
+`scalarOn F s` is a polynomial in `F`. When the eigenspaces of `F` span, `scalarOn F s` acts by
+the scalar `s μ` on each of them, so in particular each projection onto an eigenspace of `F` along
+the others is a polynomial in `F`. -/
 theorem IsSemisimple.scalarOn_mem_adjoin_singleton [FiniteDimensional K V] {F : End K V}
     (hF : F.IsSemisimple) (s : K → K) : scalarOn F s ∈ Algebra.adjoin K {F} := by
   classical
