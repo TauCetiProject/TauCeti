@@ -13,7 +13,8 @@ public import TauCeti.Analysis.Sobolev.WeakDeriv.Iterated.Local
 
 A Banach-valued function belongs to `W^{k,p}` on every relatively compact open subdomain of `Ω`
 if and only if it and all its weak directional derivatives through order `k` are locally `Lᵖ`
-on `Ω`. The derivatives on the right are single functions defined on the whole domain. Thus the
+on `Ω`. The derivatives on the right are single functions defined on all of `E` that are weak
+derivatives on `Ω`. Thus the
 criterion glues independently chosen derivatives from subdomains; it does not assume their
 compatibility in advance. It applies to every order, every exponent, and arbitrary Borel measures
 on finite-dimensional real normed spaces.
@@ -40,8 +41,10 @@ variable {E X : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {μ : Measure E} {Ω : Opens E} {u : E → X} {p : ℝ≥0∞}
 
 /-- Sobolev membership of order `k` on every relatively compact open subdomain is equivalent
-to local `Lᵖ` membership of the function and global locally `Lᵖ` weak derivatives through order
-`k`. The equivalence includes order zero, empty domains and the exponent infinity. -/
+to local `Lᵖ` membership of the function on `Ω` together with, for each order through `k` and
+each tuple of directions, a single representative defined on `E` that is a weak derivative on `Ω`
+and is locally `Lᵖ` on `Ω`. The equivalence includes order zero, empty domains and the exponent
+infinity. -/
 theorem forall_isCompact_closure_memWkp_iff {k : ℕ} :
     (∀ V : Opens E, IsCompact (closure (V : Set E)) → closure (V : Set E) ⊆ Ω →
       MemWkp k p V u μ) ↔

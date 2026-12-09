@@ -73,9 +73,7 @@ theorem hasWeakIteratedLineDerivOn_iff_locally :
   swap
   · -- Every compactly supported continuous test on an infinite-dimensional domain vanishes.
     refine hasWeakIteratedLineDerivOn_iff_testFunction.2 ⟨inferInstance, hu, hu', fun φ ↦ ?_⟩
-    have hφ : φ = 0 := DFunLike.ext _ _ fun x ↦ congrFun
-      ((φ.hasCompactSupport.eq_zero_or_finiteDimensional ℝ φ.continuous).resolve_right hfd) x
-    simp [hφ]
+    simp [φ.eq_zero_of_not_finiteDimensional hfd]
   let T : 𝓓(Ω, ℝ) →+ F := AddMonoidHom.ofClass (
     (TestFunction.integralAgainstBilinCLM (ContinuousLinearMap.lsmul ℝ ℝ) μ u).comp
       (iteratedLineDerivOpCLM ℝ 𝓓(Ω, ℝ) v) -
@@ -110,8 +108,8 @@ theorem hasWeakIteratedLineDerivOn_iSup_iff {ι : Sort*} (V : ι → Opens E) :
 end Locality
 
 /-- Local iterated weak derivatives along the same directions glue along any open cover.
-The glued derivative agrees almost everywhere with each candidate. The cover may be uncountable
-or empty; no intermediate derivatives are needed. -/
+The glued derivative agrees with each candidate almost everywhere on that candidate's own cover
+member. The cover may be uncountable or empty; no intermediate derivatives are needed. -/
 theorem exists_hasWeakIteratedLineDerivOn_iSup [FiniteDimensional ℝ E] [BorelSpace E]
     [CompleteSpace F] {ι : Type*} (V : ι → Opens E) (w : ι → E → F)
     (h : ∀ i, HasWeakIteratedLineDerivOn μ (V i) u (w i) v) :
