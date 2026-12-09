@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.Second
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import Mathlib.Topology.Instances.Matrix
-import Mathlib.Analysis.Normed.Field.ProperSpace
 import Mathlib.Data.Int.Log
 import Mathlib.Topology.Algebra.Group.Matrix
 import Mathlib.Topology.Algebra.Group.Units
@@ -43,13 +42,12 @@ power `2_∞ ^ N` makes `a 2_∞ ^ N b` a nonzero element `ξ ∈ K` for some `b
 
 ## Main results
 
-* `TauCeti.GlobalNumberFields.coe_ideleNorm_twoInf_zpow`: `|2_∞ ^ k|_𝔸 = (2 ^ d) ^ k`.
-* `TauCeti.GlobalNumberFields.isCompact_closedAdeleBox`: the adeles with absolute value at most
-  `r` at the infinite places and integral at the finite places form a compact set.
 * `TauCeti.GlobalNumberFields.isCompact_setOf_mem_and_le_ideleNorm`: the ideles in a compact set
   of adeles with idele norm at least `c > 0` form a compact set.
 * `Matrix.GeneralLinearGroup.isCompact_setOf_mem_and_le_ideleNorm_det`: the same for invertible
   adelic matrices and the idele norm of the determinant.
+* `Matrix.GeneralLinearGroup.coe_ideleNorm_det_diagGL_twoInf_zpow`:
+  `|det D(x)|_𝔸 = (2 ^ d) ^ ∑ i, x i`.
 * `Matrix.GeneralLinearGroup.exists_isCompact_forall_exists_inv_mul_map_mul_inv_diagGL_mem`:
   reduction theory by dyadic profiles.
 
@@ -76,51 +74,6 @@ open scoped NumberField.AdeleRing NNReal Pointwise
 namespace TauCeti.GlobalNumberFields
 
 variable {K : Type*} [Field K] [NumberField K]
-
-/-- The integral powers of `2_∞` have idele norm `|2_∞ ^ k|_𝔸 = (2 ^ [K : ℚ]) ^ k`. -/
-theorem coe_ideleNorm_twoInf_zpow (k : ℤ) :
-    ((ideleNorm (twoInf K ^ k) : ℝ≥0) : ℝ) = ((2 : ℝ) ^ finrank ℚ K) ^ k := by
-  have h1 : ((ideleNorm (twoInf K) : ℝ≥0) : ℝ) = (2 : ℝ) ^ finrank ℚ K := by
-    have h2 : Algebra.norm ℚ (2 : K) = 2 ^ finrank ℚ K := by
-      simpa using Algebra.norm_natCast (S := K) ℚ 2
-    rw [← mixedEmbedding_norm_eq_ideleNorm (by rw [toFiniteIdele_twoInf]; exact one_mem _),
-      coe_twoInf, ← map_ofNat (algebraMap K (InfiniteAdeleRing K)) 2,
-      ← InfiniteAdeleRing.mixedEmbedding_eq_algebraMap_comp, mixedEmbedding.norm_eq_norm, h2]
-    norm_num
-  rw [map_zpow, Units.val_zpow_eq_zpow_val, NNReal.coe_zpow, h1]
-
-variable (K) in
-/-- The *closed box of radius `r`* of adeles: absolute value at most `r` at every infinite place,
-and integral at every finite place. It contains the open box `adeleBox K r`. -/
-def closedAdeleBox (r : ℝ≥0) : Set 𝔸[K] :=
-  {a | (∀ w, ‖a.1 w‖ ≤ r) ∧ a.2 ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K}
-
-/-- An adele lies in the closed box of radius `r` exactly when its components at the infinite
-places have absolute value at most `r` and its finite part is integral. -/
-theorem mem_closedAdeleBox {r : ℝ≥0} {a : 𝔸[K]} :
-    a ∈ closedAdeleBox K r ↔
-      (∀ w, ‖a.1 w‖ ≤ r) ∧ a.2 ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K :=
-  Iff.rfl
-
-/-- The open box of radius `r` lies in the closed box of radius `r`. -/
-theorem adeleBox_subset_closedAdeleBox (r : ℝ≥0) : adeleBox K r ⊆ closedAdeleBox K r :=
-  fun _ ha ↦ ⟨fun w ↦ ((mem_adeleBox.1 ha).1 w).le, (mem_adeleBox.1 ha).2⟩
-
-variable (K) in
-/-- The closed box of radius `r` of adeles is compact. -/
-theorem isCompact_closedAdeleBox (r : ℝ≥0) : IsCompact (closedAdeleBox K r) := by
-  have hball (w : InfinitePlace K) : IsCompact (Metric.closedBall (0 : w.Completion) r) :=
-    haveI := ProperSpace.of_nontriviallyNormedField_of_weaklyLocallyCompactSpace w.Completion
-    isCompact_closedBall 0 r
-  have hset : closedAdeleBox K r =
-      ((univ.pi fun w : InfinitePlace K ↦ Metric.closedBall (0 : w.Completion) r :
-        Set (InfiniteAdeleRing K)) ×ˢ (FiniteAdeleRing.integralAdeles (𝓞 K) K : Set 𝔸ᶠ[K])) := by
-    -- membership in the product is membership of the two components
-    ext a
-    refine and_congr ?_ Iff.rfl
-    simp
-  rw [hset]
-  exact (isCompact_univ_pi hball).prod FiniteAdeleRing.isCompact_integralAdeles
 
 /-- **Ideles in a compact set of adeles with norm bounded below form a compact set.** For a
 compact set `C` of adeles of a number field and `c > 0`, the ideles `a ∈ C` with `|a|_𝔸 ≥ c` form
@@ -153,8 +106,9 @@ theorem isCompact_setOf_mem_and_le_ideleNorm {C : Set 𝔸[K]} (hC : IsCompact C
   -- with `a t b = ξ`
   have hnorm : ((ideleNorm (GeneralLinearGroup.det (diagGL fun _ : Unit ↦ a * t)) : ℝ≥0) : ℝ) =
       ((ideleNorm a : ℝ≥0) : ℝ) * ((2 : ℝ) ^ d) ^ N := by
-    rw [det_diagGL, Fintype.prod_unique, map_mul, Units.val_mul, NNReal.coe_mul,
-      coe_ideleNorm_twoInf_zpow, zpow_natCast]
+    simp only [t, d, det_diagGL, Fintype.prod_unique, map_mul, Units.val_mul, NNReal.coe_mul,
+      coe_ideleNorm_twoInf_zpow]
+    rw [zpow_natCast]
   obtain ⟨ξ, hξ0, hξ⟩ := Matrix.GeneralLinearGroup.exists_ne_zero_inv_mulVec_mem
     (diagGL fun _ : Unit ↦ a * t) (by
       rw [← NNReal.coe_lt_coe, hnorm, Fintype.card_unit, pow_one, NNReal.coe_mul,
@@ -209,6 +163,13 @@ theorem isCompact_setOf_mem_and_le_ideleNorm_det {M : Set (Matrix ι ι 𝔸[K])
   exact ⟨(A, det A), ⟨hA, ⟨_, hA, (val_det_apply A).symm⟩, hcA⟩,
     Prod.ext rfl (congrArg MulOpposite.op hinv.symm)⟩
 
+/-- The dyadic diagonal matrix `D(x) = diag(2_∞ ^ x i)` has determinant of idele norm
+`|det D(x)|_𝔸 = (2 ^ [K : ℚ]) ^ ∑ i, x i`. -/
+theorem coe_ideleNorm_det_diagGL_twoInf_zpow (x : ι → ℤ) :
+    ((ideleNorm (det (diagGL fun i ↦ twoInf K ^ x i)) : ℝ≥0) : ℝ) =
+      ((2 : ℝ) ^ finrank ℚ K) ^ ∑ i, x i := by
+  rw [det_diagGL, Finset.prod_zpow_eq_zpow_sum, coe_ideleNorm_twoInf_zpow]
+
 /-- **Reduction theory for `GL_n` over the adeles, by dyadic profiles.** For a number field `K`
 and a finite type `ι`, there are a compact set `M ⊆ GL_ι(𝔸_K)` and an integer `c` such that every
 `y ∈ GL_ι(𝔸_K)` has a profile `x ∈ ℤ^ι` and a rational basis `Y ∈ GL_ι(K)` with
@@ -241,7 +202,7 @@ theorem exists_isCompact_forall_exists_inv_mul_map_mul_inv_diagGL_mem :
         ← _root_.zpow_neg, mul_comm]
       simp [Matrix.mul_apply, mulVec, dotProduct, map_apply]
     rw [hentry]
-    refine ⟨fun w ↦ ?_, ?_⟩
+    refine mem_closedAdeleBox.2 ⟨fun w ↦ ?_, ?_⟩
     · rw [norm_fst_twoInf_zpow_mul_apply, _root_.zpow_neg, inv_mul_le_iff₀ (by positivity),
         NNReal.coe_one, mul_one]
       exact (norm_apply_le_frameLength y _ i w).trans (hlen j)
@@ -254,10 +215,8 @@ theorem exists_isCompact_forall_exists_inv_mul_map_mul_inv_diagGL_mem :
     have hdet : ((ideleNorm (det (y⁻¹ * map (algebraMap K 𝔸[K]) Y *
         (diagGL fun i ↦ twoInf K ^ x i)⁻¹)) : ℝ≥0) : ℝ) =
         (((ideleNorm (det y) : ℝ≥0) : ℝ) * ((2 : ℝ) ^ d) ^ ∑ j, x j)⁻¹ := by
-      rw [map_mul, map_mul, map_inv, map_inv, det_diagGL, Finset.prod_zpow_eq_zpow_sum, map_mul,
-        map_mul, hY, mul_one, map_inv, map_inv, Units.val_mul, Units.val_inv_eq_inv_val,
-        Units.val_inv_eq_inv_val, NNReal.coe_mul, NNReal.coe_inv, NNReal.coe_inv,
-        coe_ideleNorm_twoInf_zpow, mul_inv]
+      simp only [d, map_mul, map_inv, hY, mul_one, Units.val_mul, Units.val_inv_eq_inv_val,
+        NNReal.coe_mul, NNReal.coe_inv, coe_ideleNorm_det_diagGL_twoInf_zpow, mul_inv]
     rw [hdet]
     exact inv_anti₀ (by positivity) hvol
   · have h2 : ((2 ^ d : ℕ) : ℝ) ^ ∑ j, x j ≤ C := by
