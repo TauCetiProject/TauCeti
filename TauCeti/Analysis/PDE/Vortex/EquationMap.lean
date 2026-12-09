@@ -520,7 +520,8 @@ theorem sobolevEquation_def (hk : 1 ≤ k) (y : Fin 4 → H^{(k : ℝ) + 1}(ℂ)
 
 /-- **The polarization of the quadratic term.** As a quadratic form, the quadratic term expands as
 `Q(y + v) = Q(y) + (d₁(y) - d₁(0)) v + Q(v)`, where `d₁(y)` is the linearized equation at `x_m + y`:
-the variation of the linearization is the symmetric bilinear form of `Q`. -/
+the variation of the linearization is the polarization `Q(y + v) - Q(y) - Q(v)`, twice the polar
+form of `Q`. -/
 theorem sobolevQuadraticTerm_add (hk : 1 ≤ k) (y v : Fin 4 → H^{(k : ℝ) + 1}(ℂ)) :
     sobolevQuadraticTerm hk (y + v) = sobolevQuadraticTerm hk y +
       (sobolevLinearizedEquation f m hk y v - sobolevLinearizedEquation f m hk 0 v) +
@@ -544,8 +545,9 @@ theorem sobolevQuadraticTerm_add (hk : 1 ≤ k) (y v : Fin 4 → H^{(k : ℝ) + 
       mulCLM_comm hs (v 1) (y 3)]
     abel
 
-/-- The quadratic term has derivative `h ↦ B(y, h) + B(h, y)` at `y`, the difference of the
-linearizations at `x_m + y` and at `x_m`. -/
+/-- The quadratic term `Q` has derivative `d₁(y) - d₁(0)` at `y`, the difference of the
+linearizations at `x_m + y` and at `x_m`; it is the polarization `h ↦ Q(y + h) - Q(y) - Q(h)`
+(`TauCeti.Vortex.sobolevQuadraticTerm_add`). -/
 theorem hasFDerivAt_sobolevQuadraticTerm (hk : 1 ≤ k) (y : Fin 4 → H^{(k : ℝ) + 1}(ℂ)) :
     HasFDerivAt (sobolevQuadraticTerm hk)
       (sobolevLinearizedEquation f m hk y - sobolevLinearizedEquation f m hk 0) y := by
