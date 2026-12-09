@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.MovingVortex
 public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.Residual
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Postcomposition
-import TauCeti.Analysis.Sobolev.Semiclassical.Mixed
 
 /-!
 # The residual of the corrected moving vortices
@@ -92,8 +91,6 @@ and the cutoffs are not treated here.
 
 * `TauCeti.SeibergWitten.normalBaseCouplingDefect`: the defect in the target of the physical section
   carried by a normal base coupling.
-* `TauCeti.SeibergWitten.scaledPairedConnection`: the connection at scale `h` of a paired family,
-  the increment carrying a fast correction.
 
 ## Main results
 
@@ -303,46 +300,6 @@ end UnitScale
 section Scaled
 
 variable {m : ℕ} {σ : ℂ → Fin m → ℂ} {Η : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)} {h : ℝ} {y : V}
-
-variable (e) in
-/-- The **connection at scale `h` of a paired family**: for a family `Η` of paired fields over the
-base, the connection at `y` of the paired family `(w, z) ↦ Η (h w, z)` at `y / h`. On a vector `v`
-it is `Η₀ ⟪e₀, v⟫ - Η₁ ⟪e₁, v⟫` evaluated at `(w(y), z(y) / h)`
-(`scaledPairedConnection_apply`): a connection along the base whose normal profile is dilated to
-size `h`. Added as an increment to the pair of a moving family at scale `h`
-(`scaledFamilyConnection`), it is the correction `h f₁` of the rescaled fields by the paired family
-`f₁ = Η`, written in the physical coordinates. -/
-def scaledPairedConnection (h : ℝ) (Η : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)) (y : V) :
-    V [⋀^Fin 1]→L[ℝ] ℝ :=
-  familyNormalModelConnection e 0 (fun p ↦ Η (h • p.1, p.2)) (h⁻¹ • y)
-
-theorem scaledPairedConnection_def (h : ℝ) (Η : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)) (y : V) :
-    scaledPairedConnection e h Η y =
-      familyNormalModelConnection e 0 (fun p ↦ Η (h • p.1, p.2)) (h⁻¹ • y) :=
-  (rfl)
-
-/-- The connection at scale `h ≠ 0` of a paired family on a vector `v`:
-`Η₀ ⟪e₀, v⟫ - Η₁ ⟪e₁, v⟫` at `(w(y), z(y) / h)`. -/
-@[simp]
-theorem scaledPairedConnection_apply (hh : h ≠ 0) (Η : ℂ × ℂ → EuclideanSpace ℝ (Fin 4))
-    (y v : V) :
-    scaledPairedConnection e h Η y (fun _ ↦ v) =
-      Η (baseCoord e y, h⁻¹ • normalCoord e y) 0 * ⟪e 0, v⟫ -
-        Η (baseCoord e y, h⁻¹ • normalCoord e y) 1 * ⟪e 1, v⟫ := by
-  rw [scaledPairedConnection_def, familyNormalModelConnection_apply, map_smul, map_smul,
-    smul_inv_smul₀ hh]
-  simp
-
-/-- **Blowing up the connection at scale `h` of a paired family.** Pulling it back along
-`z ↦ h • z`, as a connection, gives the connection of the paired family `(w, z) ↦ h Η (h w, z)` at
-the unit scale. -/
-theorem scaledPairedConnection_blowUp (hh : h ≠ 0) :
-    (fun z ↦ h • scaledPairedConnection e h Η (h • z)) =
-      familyNormalModelConnection e 0 (fun p ↦ h • Η (h • p.1, p.2)) := by
-  have hc := familyNormalModelConnection_smul (e := e) h 0 fun p ↦ Η (h • p.1, p.2)
-  rw [smul_zero] at hc
-  funext z
-  rw [scaledPairedConnection_def, inv_smul_smul₀ hh, ← Pi.smul_def, hc, Pi.smul_apply]
 
 variable [Fact (finrank ℝ V = 4)] [FiniteDimensional ℂ W] (hQ : ∀ v, Q v = -‖v‖ ^ 2)
   (hkl : 2 + 2 = finrank ℝ V) (he : e.toBasis.orientation = o) (h₀ : J (e 0) = e 1)
