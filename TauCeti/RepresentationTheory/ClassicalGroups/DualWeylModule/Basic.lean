@@ -69,9 +69,10 @@ lengths of `μ` (`TauCeti.DualWeylModule.bideterminant_mem_dualWeylModule`).
   `TauCeti.DualWeylModule.aeval_add_ite_mul_eq_aeval`: the conditions specialised to any matrix
   over any commutative algebra.
 * `TauCeti.DualWeylModule.mem_dualWeylModule_of_forall_aeval_mul_of_isUpperTriangular`:
-  over a commutative ring `R`, a polynomial satisfying
+  over a commutative semiring `R`, a polynomial satisfying
   `f(Y * B) = (∏ i, B i i ^ d i) * f(Y)` for every upper triangular `B` over every
-  commutative `R`-algebra in the universe of `R` belongs to the dual Weyl module of degrees `d`.
+  commutative `R`-algebra `S` (possibly a semiring) in the universe of `R` belongs to the dual
+  Weyl module of degrees `d`.
 * `TauCeti.DualWeylModule.map_mem_dualWeylModule_iff`: saturation, `∇_R(d) = ∇_S(d) ∩ R[x]` for
   an injective change of coefficients `R → S`.
 * `TauCeti.DualWeylModule.isTorsionFree_quotient_dualWeylModule`: over any commutative ring `R`,

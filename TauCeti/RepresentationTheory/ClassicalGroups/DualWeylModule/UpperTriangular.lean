@@ -18,14 +18,14 @@ matrix `B` exactly when it belongs to the dual Weyl module. Testing commutative 
 the coefficient ring's universe suffices. The diagonal entries need not be units, and the
 coefficient ring can have zero divisors.
 
-The forward implication uses `TauCeti.DualWeylModule.sum_standardBasis_repr_smul` and
-`TauCeti.DualWeylModule.evalVector_mul_of_isUpperTriangular`, built from
-`TauCeti.DualWeylModule.schurMatrix_mulVec_evalVector` and
-`TauCeti.DualWeylModule.schurMatrix_mulVec_evalVector_one_of_blockTriangular`.
-The converse, in `TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Basic`,
-tests generic column scaling and addition, using `MvPolynomial.coeff_aeval_C_X_mul_X_pow`.
-Thus the criterion is an identity of polynomials, even over finite coefficient rings;
-testing only matrices over the coefficient ring would not suffice.
+The forward implication is
+`TauCeti.DualWeylModule.aeval_mul_of_isUpperTriangular`; the converse,
+`TauCeti.DualWeylModule.mem_dualWeylModule_of_forall_aeval_mul_of_isUpperTriangular`, lives in
+`TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Basic`. Because the test algebras
+are arbitrary, the criterion is an identity of polynomials, even over finite coefficient rings;
+testing only matrices over the coefficient ring would not suffice. This is the form in which
+the characterization is used, for instance to recognise a polynomial as a member after
+substituting an inverse-transpose matrix and clearing denominators.
 
 ## References
 
