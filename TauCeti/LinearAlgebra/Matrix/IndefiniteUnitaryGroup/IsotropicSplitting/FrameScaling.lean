@@ -22,12 +22,9 @@ preserves `B` (`TauCeti.IsotropicSplitting.conjTranspose_mul_mul_frameScaling`).
 ## Main results
 
 * `TauCeti.IsotropicSplitting.frameScaling` and `frameScaling_def`: the matrix `diag((t⁻¹)*, t, 1)`.
+* `TauCeti.IsotropicSplitting.frameScaling_mul`: `frameScaling` is multiplicative in `t`.
 * `TauCeti.IsotropicSplitting.conjTranspose_mul_mul_frameScaling`: for `g` preserving `B`, the
   columns `g (l, k, ι) diag((t⁻¹)*, t, 1)` have the Gram matrix `diag((0 1; 1 0), B₀)`.
-* `TauCeti.IsotropicSplitting.conjTranspose_mul_fromBlocks_mul_mul_fromBlocks`: columns with Gram
-  matrix `diag(J, B₀)`, multiplied on the right by `diag(x, 1)` with `xᴴ J x = S`, have the Gram
-  matrix `diag(S, B₀)`.
-* `LieAlgebra.Orthogonal.JD_map`: a ring homomorphism maps `(0 1; 1 0)` to `(0 1; 1 0)`.
 
 ## Attribution
 
@@ -40,12 +37,6 @@ isotropic splitting over any commutative ring with involution.
 public section
 
 open Matrix LieAlgebra.Orthogonal
-
-/-- A ring homomorphism maps the matrix `(0 1; 1 0)` on `l ⊕ l` to the same matrix. -/
-@[simp]
-theorem LieAlgebra.Orthogonal.JD_map {l R S : Type*} [DecidableEq l] [CommRing R] [CommRing S]
-    (f : R →+* S) : (JD l R).map f = JD l S := by
-  simp [JD, fromBlocks_map]
 
 namespace TauCeti.IsotropicSplitting
 
@@ -84,6 +75,12 @@ omit [Fintype n₀] in
 theorem frameScaling_one : frameScaling n₀ (1 : GL p R) = 1 := by
   simp [frameScaling_def]
 
+/-- Scaling by `t u` is scaling by `t` and then by `u`:
+`diag(((t u)⁻¹)*, t u, 1) = diag((t⁻¹)*, t, 1) diag((u⁻¹)*, u, 1)`. -/
+theorem frameScaling_mul (t u : GL p R) :
+    frameScaling n₀ (t * u) = frameScaling n₀ t * frameScaling n₀ u := by
+  simp [frameScaling_def, fromBlocks_multiply, _root_.mul_inv_rev, conjTranspose_mul]
+
 /-- Scaling the columns `(l, k, ι)` by `diag((t⁻¹)*, t, 1)` keeps the Gram matrix
 `diag((0 1; 1 0), B₀)`. -/
 theorem conjTranspose_frameScaling_mul_mul_frameScaling (t : GL p R) (B₀ : Matrix n₀ n₀ R) :
@@ -107,19 +104,5 @@ theorem conjTranspose_mul_mul_frameScaling (D : IsotropicSplitting B B₀ p) {g 
     simp only [conjTranspose_mul, Matrix.mul_assoc]
   rw [h, hg, conjTranspose_fromCols_mul_mul_fromCols,
     conjTranspose_frameScaling_mul_mul_frameScaling]
-
-omit [Fintype p] [DecidableEq p] in
-/-- Columns `F` with the Gram matrix `diag(J, B₀)` for `B`, multiplied on the right by `diag(x, 1)`
-for a matrix `x` with `xᴴ J x = S`, have the Gram matrix `diag(S, B₀)`. -/
-theorem conjTranspose_mul_fromBlocks_mul_mul_fromBlocks {q : Type*} [Fintype q]
-    {F : Matrix n (q ⊕ n₀) R} {J S x : Matrix q q R}
-    (hF : Fᴴ * B * F = fromBlocks J 0 0 B₀) (hx : xᴴ * J * x = S) :
-    (F * fromBlocks x 0 0 (1 : Matrix n₀ n₀ R))ᴴ * B * (F * fromBlocks x 0 0 1) =
-      fromBlocks S 0 0 B₀ := by
-  have h : (F * fromBlocks x 0 0 (1 : Matrix n₀ n₀ R))ᴴ * B * (F * fromBlocks x 0 0 1) =
-      (fromBlocks x 0 0 (1 : Matrix n₀ n₀ R))ᴴ * (Fᴴ * B * F) * fromBlocks x 0 0 1 := by
-    simp only [conjTranspose_mul, Matrix.mul_assoc]
-  rw [h, hF, fromBlocks_conjTranspose]
-  simp [fromBlocks_multiply, hx]
 
 end TauCeti.IsotropicSplitting

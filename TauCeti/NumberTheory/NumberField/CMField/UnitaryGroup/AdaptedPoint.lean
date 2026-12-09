@@ -7,7 +7,10 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.FrameScaling
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.BaseAdapted
+import TauCeti.Algebra.Lie.Orthogonal.Map
 import TauCeti.Analysis.Matrix.Hermitian.Signature.Sign
+import TauCeti.LinearAlgebra.Matrix.Block.Congruence
+import TauCeti.LinearAlgebra.Matrix.Block.Submatrix
 
 /-!
 # Adapted points of an isotropic splitting
@@ -55,37 +58,6 @@ open IsDedekindDomain Matrix NumberField LieAlgebra.Orthogonal
 open scoped NumberField.AdeleRing
 
 namespace TauCeti.IsotropicSplitting
-
-/-! ### Reordering columns -/
-
-section Ring
-
-variable {R : Type*} [CommRing R] [StarRing R] {m k l : Type*} [Fintype m]
-
-/-- Reordering the columns of `M` by `e` reorders the rows and columns of the Gram matrix `Mᴴ B M`
-by `e`. -/
-private theorem conjTranspose_submatrix_mul_mul_submatrix (M : Matrix m k R) (B : Matrix m m R)
-    (e : l → k) : (M.submatrix id e)ᴴ * B * M.submatrix id e = (Mᴴ * B * M).submatrix e e := by
-  rw [submatrix_mul _ _ e id e Function.bijective_id,
-    submatrix_mul _ _ e id id Function.bijective_id, submatrix_id_id, conjTranspose_submatrix]
-
-omit [StarRing R] in
-/-- If the columns of `g ∈ GL_m(R)`, reordered by `e`, are `F diag(x, 1)`, then `g⁻¹ F` is the
-permutation matrix of `e` followed by `diag(x⁻¹, 1)`. -/
-private theorem inv_mul_eq_submatrix_one_mul_fromBlocks [DecidableEq m] {q n₀ : Type*} [Fintype q]
-    [DecidableEq q] [Fintype n₀] [DecidableEq n₀] (g : GL m R) (x : GL q R)
-    {F : Matrix m (q ⊕ n₀) R} {e : q ⊕ n₀ → m}
-    (hg : (g : Matrix m m R).submatrix id e = F * fromBlocks (x : Matrix q q R) 0 0 1) :
-    (↑g⁻¹ : Matrix m m R) * F =
-      (1 : Matrix m m R).submatrix id e * fromBlocks (↑x⁻¹ : Matrix q q R) 0 0 1 := by
-  have hx : fromBlocks (x : Matrix q q R) 0 0 (1 : Matrix n₀ n₀ R) *
-      fromBlocks (↑x⁻¹ : Matrix q q R) 0 0 1 = 1 := by
-    simp [fromBlocks_multiply]
-  rw [← Matrix.mul_one F, ← hx, ← Matrix.mul_assoc F, ← hg, ← Matrix.mul_assoc,
-    ← submatrix_id_id (↑g⁻¹ : Matrix m m R), ← submatrix_mul _ _ id id e Function.bijective_id,
-    Units.inv_mul]
-
-end Ring
 
 /-! ### Adapted points -/
 
@@ -148,6 +120,7 @@ theorem adelicFramesAt_one_one : D.adelicFramesAt 1 1 = adelicFrames V V₀ D :=
   Prod.ext (by simp [-adelicFrames_fst]) (by simp [-adelicFrames_snd])
 
 /-- The point `1` is adapted to `1` exactly when the splitting is base-adapted. -/
+@[simp]
 theorem isAdapted_one_one_iff : D.IsAdapted 1 1 ↔ IsBaseAdapted V V₀ D := by
   rw [isAdapted_iff, adelicFramesAt_one_one, isBaseAdapted_iff]
 
@@ -206,12 +179,12 @@ private theorem exists_val_submatrix_eq {m : Type*} [DecidableEq m] (e : m ≃ n
   have hγ₁ : star (M₁.submatrix id e.symm) *
       diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) * M₁.submatrix id e.symm =
         diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E) := by
-    rw [star_eq_conjTranspose, conjTranspose_submatrix_mul_mul_submatrix, hM₁,
+    rw [star_eq_conjTranspose, conjTranspose_submatrix_id_mul_mul_submatrix_id, hM₁,
       submatrix_diagonal_equiv]
     simp [Function.comp_def]
   have hγ₂ : star (M₂.submatrix id e.symm) * M₂.submatrix id e.symm = 1 := by
     rw [star_eq_conjTranspose, ← Matrix.mul_one (M₂.submatrix id e.symm)ᴴ,
-      conjTranspose_submatrix_mul_mul_submatrix, Matrix.mul_one, hM₂, submatrix_one_equiv]
+      conjTranspose_submatrix_id_mul_mul_submatrix_id, Matrix.mul_one, hM₂, submatrix_one_equiv]
   refine ⟨adelicUnitaryGroup.ofMatrix _ hγ₁ _ hγ₂, ?_, ?_⟩
   · rw [adelicUnitaryGroup.val_fst_ofMatrix, submatrix_submatrix, Function.comp_id,
       e.symm_comp_self, submatrix_id_id]
