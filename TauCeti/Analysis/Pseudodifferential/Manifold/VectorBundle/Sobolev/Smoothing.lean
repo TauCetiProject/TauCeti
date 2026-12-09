@@ -39,16 +39,19 @@ quantization of an asymptotic expansion of its symbol.
 An operator between bundles has order `-∞` exactly when it is properly supported, which every
 operator on a compact manifold is (`TauCeti.IsSectionProperlySupported.of_compactSpace`), and all
 its matrix entries `f ↦ χ₀ ℓ(t'₀ (P (f ψ₀ t₀⁻¹ v)))` in cut-off frames have order `-∞`
-(`TauCeti.mem_sectionSmoothingPseudodifferentialOperators_iff_sectionEntry`). Each entry gains
-every Sobolev order on the scalar Sobolev spaces of the charts of `F`: multiplying a function by
-the smooth section `ψ₀ t₀⁻¹ v` is bounded `H^{-s}(M) → H^{-s}(M; E)`
-(`TauCeti.exists_norm_sectionChartReading_smul_le`), `P` gains `2s` orders, and the frame
-coefficient `χ₀ ℓ(t'₀ ·)` is bounded `H^s(M; F) → H^s(M)`
-(`TauCeti.exists_norm_chartReading_cutoffFrameCoeff_le`). So each entry has order `-∞` by the
-scalar theorem `TauCeti.mem_smoothingPseudodifferentialOperators_of_forall_norm_chartReading_le`.
+(`TauCeti.mem_sectionSmoothingPseudodifferentialOperators_iff_sectionEntry`). The entries inherit
+the Sobolev estimates of `P` on the scalar Sobolev spaces of the charts of `F`
+(`TauCeti.exists_norm_chartReading_sectionEntry_apply_le`): multiplying a function by the smooth
+section `ψ₀ t₀⁻¹ v` is bounded `H^r(M) → H^r(M; E)`
+(`TauCeti.exists_norm_sectionChartReading_smul_le`), and the frame coefficient `χ₀ ℓ(t'₀ ·)` is
+bounded `H^s(M; F) → H^s(M)` (`TauCeti.exists_norm_chartReading_cutoffFrameCoeff_le`). So each
+entry gains every Sobolev order, and has order `-∞` by the scalar theorem
+`TauCeti.mem_smoothingPseudodifferentialOperators_of_forall_norm_chartReading_le`.
 
 ## Main results
 
+* `TauCeti.exists_norm_chartReading_sectionEntry_apply_le`: the matrix entries of an operator
+  bounded `H^r(M; E) → H^s(M; F)` are bounded `H^r(M) → H^s(M)`.
 * `TauCeti.mem_sectionSmoothingPseudodifferentialOperators_of_forall_norm_sectionChartReading_le`:
   an operator between bundles gaining every Sobolev order has order `-∞`.
 * `TauCeti.mem_sectionSmoothingPseudodifferentialOperators_iff_forall_norm_sectionChartReading_le`:
@@ -93,6 +96,46 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   [∀ j, MemTrivializationAtlas (t' j)] {χ : ν → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯}
   {hχ : ∀ j, tsupport (χ j) ⊆ (t' j).baseSet} {b' : Module.Basis μ ℂ W}
 
+/-- **Matrix entries inherit Sobolev estimates.** Let the chart and frame data
+`(e'ⱼ, φⱼ, t'ⱼ, χⱼ, b')` defining the Sobolev norms of `F` form a partition: the chart cutoffs `φⱼ`
+read on `M` add up to `1`, and the frame cutoffs `χⱼ` equal `1` over them. If an operator
+`P : Γ(E) → Γ(F)` satisfies `‖P u‖_{H^s(M; F)} ≤ C ‖u‖_{H^r(M; E)}` in the chart readings for
+every smooth section `u`, where the Sobolev norms of `E` are those of any finite chart and frame
+data, then every matrix entry `f ↦ χ₀ ℓ(t'₀ (P (f ψ₀ t₀⁻¹ v)))` of `P` in cut-off frames satisfies
+`‖A f‖_{H^s(M)} ≤ C' ‖f‖_{H^r(M)}` on the scalar Sobolev spaces of the charts `e'ⱼ`. -/
+theorem exists_norm_chartReading_sectionEntry_apply_le
+    (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
+    (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1) {r s : ℝ}
+    (hP : ∃ C, ∀ u, ‖sectionChartReading he' φ t' χ hχ b' s (P u)‖ ≤
+      C * ‖sectionChartReading he ψ t ρ hρ b r u‖)
+    (t₀ : Trivialization V (π V E)) [MemTrivializationAtlas t₀]
+    (ψ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hψ₀ : tsupport ψ₀ ⊆ t₀.baseSet) (v : V)
+    (t'₀ : Trivialization W (π W F)) [MemTrivializationAtlas t'₀]
+    (χ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ₀ : tsupport χ₀ ⊆ t'₀.baseSet)
+    (ℓ : W →L[ℂ] ℂ) :
+    ∃ C, ∀ f, ‖chartReading he' φ s (sectionEntry t₀ ψ₀ hψ₀ v t'₀ χ₀ hχ₀ ℓ P f)‖ ≤
+      C * ‖chartReading he' φ r f‖ := by
+  set σ := t₀.cutoffFrameSection ψ₀ hψ₀ v
+  obtain ⟨C₁, hC₁⟩ :=
+    exists_norm_chartReading_cutoffFrameCoeff_le (t := t') (b := b') (hc := he') (φ₀ := φ) hφ hχφ
+      t'₀ χ₀ hχ₀ ℓ s
+  obtain ⟨C₂, hC₂⟩ := hP
+  obtain ⟨C₃, hC₃⟩ : ∃ C, ∀ g, ‖sectionChartReading he ψ t ρ hρ b r (g • σ)‖ ≤
+      C * ‖chartReading he' φ r g‖ :=
+    exists_norm_sectionChartReading_smul_le hφ σ r
+  refine ⟨|C₁| * |C₂| * |C₃|, fun f ↦ ?_⟩
+  rw [sectionEntry_apply_eq_cutoffFrameCoeff]
+  calc ‖chartReading he' φ s (t'₀.cutoffFrameCoeff χ₀ hχ₀ ℓ (P (f • σ)))‖
+      ≤ |C₁| * ‖sectionChartReading he' φ t' χ hχ b' s (P (f • σ))‖ :=
+        (hC₁ _).trans (by gcongr; exact le_abs_self _)
+    _ ≤ |C₁| * (|C₂| * ‖sectionChartReading he ψ t ρ hρ b r (f • σ)‖) := by
+        gcongr
+        exact (hC₂ _).trans (by gcongr; exact le_abs_self _)
+    _ ≤ |C₁| * (|C₂| * (|C₃| * ‖chartReading he' φ r f‖)) := by
+        gcongr
+        exact (hC₃ f).trans (by gcongr; exact le_abs_self _)
+    _ = |C₁| * |C₂| * |C₃| * ‖chartReading he' φ r f‖ := by ring
+
 /-- **Operators between bundles gaining every Sobolev order have order `-∞`.** Let the chart and
 frame data `(e'ⱼ, φⱼ, t'ⱼ, χⱼ, b')` defining the Sobolev norms of `F` form a partition: the chart
 cutoffs `φⱼ` read on `M` add up to `1`, so that `M` is compact, and the frame cutoffs `χⱼ` equal
@@ -108,29 +151,10 @@ theorem mem_sectionSmoothingPseudodifferentialOperators_of_forall_norm_sectionCh
     P ∈ sectionSmoothingPseudodifferentialOperators := by
   have := compactSpace_of_forall_sum_cutoffPullback_eq_one he' φ hφ
   -- Every matrix entry gains every order on the scalar Sobolev spaces of the charts `e'ⱼ`.
-  refine mem_sectionSmoothingPseudodifferentialOperators_iff_sectionEntry.2
+  exact mem_sectionSmoothingPseudodifferentialOperators_iff_sectionEntry.2
     ⟨.of_compactSpace P, fun t₀ _ ψ₀ hψ₀ v t'₀ _ χ₀ hχ₀ ℓ ↦
-      mem_smoothingPseudodifferentialOperators_of_forall_norm_chartReading_le hφ fun s ↦ ?_⟩
-  set σ := t₀.cutoffFrameSection ψ₀ hψ₀ v
-  obtain ⟨C₁, hC₁⟩ :=
-    exists_norm_chartReading_cutoffFrameCoeff_le (t := t') (b := b') (hc := he') (φ₀ := φ) hφ hχφ
-      t'₀ χ₀ hχ₀ ℓ s
-  obtain ⟨C₂, hC₂⟩ := hP s
-  obtain ⟨C₃, hC₃⟩ : ∃ C, ∀ g, ‖sectionChartReading he ψ t ρ hρ b (-s) (g • σ)‖ ≤
-      C * ‖chartReading he' φ (-s) g‖ :=
-    exists_norm_sectionChartReading_smul_le hφ σ (-s)
-  refine ⟨|C₁| * |C₂| * |C₃|, fun f ↦ ?_⟩
-  rw [sectionEntry_apply_eq_cutoffFrameCoeff]
-  calc ‖chartReading he' φ s (t'₀.cutoffFrameCoeff χ₀ hχ₀ ℓ (P (f • σ)))‖
-      ≤ |C₁| * ‖sectionChartReading he' φ t' χ hχ b' s (P (f • σ))‖ :=
-        (hC₁ _).trans (by gcongr; exact le_abs_self _)
-    _ ≤ |C₁| * (|C₂| * ‖sectionChartReading he ψ t ρ hρ b (-s) (f • σ)‖) := by
-        gcongr
-        exact (hC₂ _).trans (by gcongr; exact le_abs_self _)
-    _ ≤ |C₁| * (|C₂| * (|C₃| * ‖chartReading he' φ (-s) f‖)) := by
-        gcongr
-        exact (hC₃ f).trans (by gcongr; exact le_abs_self _)
-    _ = |C₁| * |C₂| * |C₃| * ‖chartReading he' φ (-s) f‖ := by ring
+      mem_smoothingPseudodifferentialOperators_of_forall_norm_chartReading_le hφ fun s ↦
+        exists_norm_chartReading_sectionEntry_apply_le hφ hχφ (hP s) t₀ ψ₀ hψ₀ v t'₀ χ₀ hχ₀ ℓ⟩
 
 /-- **The operators of order `-∞` between bundles are the operators gaining every Sobolev
 order.** Let the chart and frame data `(eᵢ, ψᵢ, tᵢ, ρᵢ, b)` of `E` and `(e'ⱼ, φⱼ, t'ⱼ, χⱼ, b')`
