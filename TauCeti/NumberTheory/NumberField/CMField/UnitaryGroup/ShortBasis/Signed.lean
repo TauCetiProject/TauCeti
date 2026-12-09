@@ -9,7 +9,8 @@ public import Mathlib.RingTheory.DedekindDomain.Different
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis
 import TauCeti.NumberTheory.GeometryOfNumbers.Gaussian.LastMinimum
-import TauCeti.NumberTheory.NumberField.Discriminant.TraceDual.Pairing
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RationalDual
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SuccessiveMinima
 
 /-!
 # Covering and short bases for frames of any signs
@@ -66,15 +67,7 @@ theorem le_norm_of_mem_dual_map_traceCoords_lattice
   have hx₀ : x ≠ 0 := by
     rintro rfl
     exact hu₀ (map_zero _)
-  -- `N` carries the trace dual into the Hermitian dual, which lies in `Λ_V`.
-  have hNx : (N : E) • x ∈ V.lattice := V.gramDual_lattice_le <| by
-    rw [V.gramDual_def]
-    refine V.gramForm.smul_mem_dualSubmodule_of_forall_trace_mem (fun z hz ↦ ?_) ?_
-    · rw [LinearMap.BilinForm.mem_dualSubmodule] at hx
-      obtain ⟨k, hk⟩ := Submodule.mem_one.mp (hx z hz)
-      exact ⟨k, by rw [hk, V.traceForm_apply, V.gramForm_apply]⟩
-    · rw [map_natCast, ← map_natCast (algebraMap (𝓞 E) E)]
-      exact FractionalIdeal.mem_coeIdeal_of_mem _ hNd
+  have hNx := V.smul_mem_lattice_of_mem_traceForm_dualSubmodule hNd hx
   rw [Nat.cast_smul_eq_nsmul] at hNx
   have hlen := V.firstMinimum_le_vectorLength hNx (smul_ne_zero hN.ne' hx₀)
   rw [vectorLength_nsmul] at hlen
@@ -96,14 +89,7 @@ theorem successiveMin_map_traceCoords_lattice_le (hN : N ≠ 0)
   have hK : 0 ∈ interior (K : Set (EuclideanSpace ℂ (ι × InfinitePlace E))) :=
     ConvexBody.zero_mem_interior_of_coe_eq_closedBall ConvexBody.coe_closedUnitBall
   have hdim := V.finrank_euclideanSpace_eq_finrank_mul_card
-  have hm : 2 ≤ finrank ℝ (EuclideanSpace ℂ (ι × InfinitePlace E)) := by
-    have hpos := i.pos
-    rw [hdim] at hpos ⊢
-    rw [IsTotallyComplex.finrank E] at hpos ⊢
-    have hc : 0 < Fintype.card ι := Nat.pos_of_mul_pos_left hpos
-    have hw : 0 < InfinitePlace.nrComplexPlaces E :=
-      Nat.pos_of_mul_pos_left (Nat.pos_of_mul_pos_right hpos)
-    nlinarith
+  have hm := V.two_le_finrank_euclideanSpace i.pos
   have hρ : 0 < √2 * V.firstMinimum / N := by
     have := V.firstMinimum_pos
     positivity

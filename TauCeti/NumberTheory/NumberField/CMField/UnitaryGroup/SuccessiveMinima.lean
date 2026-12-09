@@ -16,9 +16,9 @@ import TauCeti.NumberTheory.GeometryOfNumbers.Gaussian.LastMinimum
 Euclidean transference converts the discriminant–index lower bound for the trace dual
 into a length bound for short independent lattice vectors. For a Hermitian space of rank
 `k` over a CM field of degree `d`, a full lattice `L` has last squared minimum at most
-`d * k² * (|disc E|² * q) ^ (1 / d)` in trace coordinates, where `q = [Lᵛ : L ∩ Lᵛ]`,
-provided the Euclidean dimension is at least three. If `Lᵛ ≤ L` (in particular, if `L`
-is self-dual), the last minimum is at most `√d * k` times the root discriminant.
+`d * k² * (|disc E|² * q) ^ (1 / d)` in trace coordinates, where `q = [Lᵛ : L ∩ Lᵛ]`.
+If `Lᵛ ≤ L` (in particular, if `L` is self-dual), the last minimum is at most `√d * k` times
+the root discriminant.
 
 This is the transference step of the short-basis argument, also used in
 `New.Space.exists_short_basis_stdSpace` in `Lib/Adelic/Reduction/FirstMinimumShortBases.lean`
@@ -37,13 +37,24 @@ namespace TauCeti.FramedHermitianSpace
 
 variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
 
+/-- The real dimension `[E : ℚ] · k` of the Euclidean space of a frame of any signs is at least two
+once it is positive, since a CM field has degree at least two. -/
+theorem two_le_finrank_euclideanSpace {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
+    (h : 0 < finrank ℝ (EuclideanSpace ℂ (ι × InfinitePlace E))) :
+    2 ≤ finrank ℝ (EuclideanSpace ℂ (ι × InfinitePlace E)) := by
+  rw [V.finrank_euclideanSpace_eq_finrank_mul_card] at h ⊢
+  have hd : 2 ≤ finrank ℚ E := by
+    have hp : 0 < finrank ℚ E := finrank_pos
+    rw [IsTotallyComplex.finrank E] at hp ⊢
+    omega
+  exact hd.trans (Nat.le_mul_of_pos_right _ (Nat.pos_of_mul_pos_left h))
+
 /-- For a full lattice in a definite Hermitian space over a CM field, every squared Euclidean
 minimum in trace coordinates is at most `[E : ℚ] * k² * (|disc E|² * q) ^ (1 / [E : ℚ])`,
-where `k` is the Hermitian rank and `q = [Lᵛ : L ∩ Lᵛ]`. This uses last-minimum transference in
-real dimension at least three. In the integral case `q = [Lᵛ : L]`. -/
+where `k` is the Hermitian rank and `q = [Lᵛ : L ∩ Lᵛ]`. In the integral case `q = [Lᵛ : L]`. -/
 theorem successiveMin_traceCoords_sq_le_discr_relIndex
     (V : FramedHermitianSpace E (1 : ι → ℤˣ)) (L : Submodule (𝓞 E) (ι → E))
-    [(L.restrictScalars ℤ).IsFullLattice ℚ] (hdim : 3 ≤ finrank ℚ E * Fintype.card ι)
+    [(L.restrictScalars ℤ).IsFullLattice ℚ]
     (i : Fin (finrank ℝ (EuclideanSpace ℂ (ι × InfinitePlace E)))) :
     ZLattice.successiveMin ((L.restrictScalars ℤ).map (V.traceCoords.restrictScalars ℤ))
       (ConvexBody.closedUnitBall _) i ^ 2 ≤
@@ -58,7 +69,7 @@ theorem successiveMin_traceCoords_sq_le_discr_relIndex
   have hd : 0 < d := Nat.cast_pos.mpr (finrank_pos (R := ℚ) (M := E))
   have hq₀ : 0 < q := V.discr_sq_mul_relIndex_gramDual_pos L
   let n := finrank ℝ (EuclideanSpace ℂ (ι × InfinitePlace E))
-  have hn : 3 ≤ n := by simpa only [n, hdimEq] using hdim
+  have hn : 2 ≤ n := V.two_le_finrank_euclideanSpace i.pos
   let K := ConvexBody.closedUnitBall (EuclideanSpace ℂ (ι × InfinitePlace E))
   -- Apply transference after converting the dual's squared length bound to a minimum.
   have hlower : √(d * q ^ (-d⁻¹)) ≤ ZLattice.successiveMin (ZLattice.dual A) K ⟨0, by omega⟩ :=
@@ -70,8 +81,7 @@ theorem successiveMin_traceCoords_sq_le_discr_relIndex
     simpa only [Fin.val_mk, n, Nat.pred_eq_sub_one] using Nat.le_pred_of_lt i.isLt)
   have hm := ZLattice.monotone_successiveMin A
     (ConvexBody.zero_mem_interior_of_coe_eq_closedBall ConvexBody.coe_closedUnitBall) hi
-  have htrans := ZLattice.successiveMin_last_mul_successiveMin_dual_zero_le_finrank A
-    (le_trans (by norm_num) hn)
+  have htrans := ZLattice.successiveMin_last_mul_successiveMin_dual_zero_le_finrank A hn
   have hp := mul_le_mul hm hlower (Real.sqrt_nonneg _) (ZLattice.successiveMin_nonneg A K _)
   have hs : (ZLattice.successiveMin A K i * √(d * q ^ (-d⁻¹))) ^ 2 ≤
       (finrank ℝ (EuclideanSpace ℂ (ι × InfinitePlace E)) : ℝ) ^ 2 :=
@@ -90,16 +100,15 @@ theorem successiveMin_traceCoords_sq_le_discr_relIndex
       ring
 
 /-- If a full lattice contains its Hermitian dual, the squared trace-coordinate minima are
-bounded by `[E : ℚ] * k² * rd(E)²` in real dimension at least three, since `[Lᵛ : L ∩ Lᵛ] = 1`. -/
+bounded by `[E : ℚ] * k² * rd(E)²`, since `[Lᵛ : L ∩ Lᵛ] = 1`. -/
 theorem successiveMin_traceCoords_sq_le_rootDiscr_of_gramDual_le
     (V : FramedHermitianSpace E (1 : ι → ℤˣ)) (L : Submodule (𝓞 E) (ι → E))
     [(L.restrictScalars ℤ).IsFullLattice ℚ] (hdual : V.gramDual L ≤ L)
-    (hdim : 3 ≤ finrank ℚ E * Fintype.card ι)
     (i : Fin (finrank ℝ (EuclideanSpace ℂ (ι × InfinitePlace E)))) :
     ZLattice.successiveMin ((L.restrictScalars ℤ).map (V.traceCoords.restrictScalars ℤ))
       (ConvexBody.closedUnitBall _) i ^ 2 ≤
       (finrank ℚ E : ℝ) * (Fintype.card ι : ℝ) ^ 2 * rootDiscr E ^ 2 := by
-  have h := V.successiveMin_traceCoords_sq_le_discr_relIndex L hdim i
+  have h := V.successiveMin_traceCoords_sq_le_discr_relIndex L i
   have hindex := AddSubgroup.relIndex_eq_one.mpr (Submodule.toAddSubgroup_mono hdual)
   simp only [hindex, Nat.cast_one, mul_one] at h
   have hroot : rootDiscr E ^ 2 = (((discr E).natAbs : ℝ) ^ 2) ^ (finrank ℚ E : ℝ)⁻¹ := by

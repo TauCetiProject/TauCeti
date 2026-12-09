@@ -17,6 +17,10 @@ import TauCeti.NumberTheory.NumberField.Discriminant.TraceDual.Pairing
 /-!
 # Length bounds for the trace dual of a rational Hermitian frame lattice
 
+For a frame of any signs and an integer `N` in the different, `N` carries the trace dual of the
+frame lattice into the frame lattice
+(`TauCeti.FramedHermitianSpace.smul_mem_lattice_of_mem_traceForm_dualSubmodule`).
+
 For a definite frame, nonzero vectors of the Euclidean dual of a lattice in trace coordinates
 are bounded below in two ways.
 
@@ -52,6 +56,20 @@ namespace TauCeti.FramedHermitianSpace
 
 variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
 
+/-- For a frame of any signs, if an integer `N` lies in the different, `N` carries the trace dual
+of `Λ_V` into `Λ_V`: it carries the trace dual into the Hermitian dual, which lies in `Λ_V`. -/
+theorem smul_mem_lattice_of_mem_traceForm_dualSubmodule {s : ι → ℤˣ}
+    (V : FramedHermitianSpace E s) {N : ℕ} (hN : (N : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E)) {x : ι → E}
+    (hx : x ∈ V.traceForm.dualSubmodule (V.lattice.restrictScalars ℤ)) :
+    (N : E) • x ∈ V.lattice := V.gramDual_lattice_le <| by
+  rw [V.gramDual_def]
+  refine V.gramForm.smul_mem_dualSubmodule_of_forall_trace_mem (fun z hz ↦ ?_) ?_
+  · rw [LinearMap.BilinForm.mem_dualSubmodule] at hx
+    obtain ⟨k, hk⟩ := Submodule.mem_one.mp (hx z hz)
+    exact ⟨k, by rw [hk, V.traceForm_apply, V.gramForm_apply]⟩
+  · rw [map_natCast, ← map_natCast (algebraMap (𝓞 E) E)]
+    exact FractionalIdeal.mem_coeIdeal_of_mem _ hN
+
 /-- For a definite frame, if a positive integer `N` lies in the different, every nonzero vector
 whose trace coordinates lie in the dual of the trace-coordinate lattice has squared
 trace-coordinate length at least `1 / N`. -/
@@ -61,19 +79,9 @@ theorem one_le_mul_norm_traceCoords_sq_of_mem_dual
     (hx : W.traceCoords x ∈ ZLattice.dual
       ((W.lattice.restrictScalars ℤ).map (W.traceCoords.restrictScalars ℤ))) :
     1 ≤ (N : ℝ) * ‖W.traceCoords x‖ ^ 2 := by
-  have htrace : ∀ y ∈ W.lattice, Algebra.trace ℚ E (W.gramForm x y) ∈ (algebraMap ℤ ℚ).range := by
-    intro y hy
-    have hd := (W.signedTraceCoords_mem_dual_iff (W.lattice.restrictScalars ℤ) x).mp
-      (by simpa only [signedTraceCoords_one] using hx)
-    rw [LinearMap.BilinForm.mem_dualSubmodule] at hd
-    exact Submodule.mem_one.mp (by simpa only [W.gramForm_apply, W.traceForm_apply] using hd y hy)
-  have hNat : ((complexConj E).restrictScalars ℚ).toRingHom (N : E) ∈
-      (differentIdeal ℤ (𝓞 E) : FractionalIdeal (𝓞 E)⁰ E) :=
-    (FractionalIdeal.mem_coeIdeal _).mpr ⟨(N : 𝓞 E), hN, by simp⟩
-  have hd : (N : E) • x ∈ W.gramDual W.lattice := by
-    rw [gramDual_def]
-    exact W.gramForm.smul_mem_dualSubmodule_of_forall_trace_mem htrace hNat
-  have hNx : (N : E) • x ∈ W.lattice := W.gramDual_lattice_le hd
+  have hNx : (N : E) • x ∈ W.lattice := W.smul_mem_lattice_of_mem_traceForm_dualSubmodule hN
+    ((W.signedTraceCoords_mem_dual_iff (W.lattice.restrictScalars ℤ) x).mp
+      (by simpa only [signedTraceCoords_one] using hx))
   obtain ⟨k, hk⟩ := ZLattice.mem_dual.mp hx (W.traceCoords ((N : E) • x))
     (Submodule.mem_map_of_mem hNx)
   have heq : ⟪W.traceCoords x, W.traceCoords ((N : E) • x)⟫ =
