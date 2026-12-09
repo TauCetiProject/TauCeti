@@ -43,6 +43,7 @@ linear maps used by the semigroup development.
 * `LinearPMap.IsFormalAdjoint.add`: formal adjointness is preserved by sums; in particular a sum
   of symmetric partial linear maps is symmetric.
 * `IsSelfAdjoint.isFormalAdjoint`: a self-adjoint partial linear map is formally self-adjoint.
+* `LinearPMap.isSelfAdjoint_zero`: the zero operator, defined everywhere, is self-adjoint.
 * `LinearPMap.mem_graph_adjoint_iff`: for densely defined `A`, `(x, y)` lies on the graph of `A†`
   exactly when `⟪y, z⟫ = ⟪x, A z⟫` for every `z` in the domain of `A`, and
   `IsSelfAdjoint.mem_graph_iff_forall_inner_eq`: its self-adjoint case.
@@ -148,6 +149,14 @@ theorem _root_.IsSelfAdjoint.isFormalAdjoint [CompleteSpace E] {A : E →ₗ.[�
     (hA : IsSelfAdjoint A) : A.IsFormalAdjoint A := by
   have h := adjoint_isFormalAdjoint hA.dense_domain
   rwa [LinearPMap.isSelfAdjoint_def.mp hA] at h
+
+/-- The zero operator, defined everywhere, is self-adjoint: its adjoint is defined everywhere and
+vanishes. -/
+theorem isSelfAdjoint_zero [CompleteSpace E] : IsSelfAdjoint (0 : E →ₗ.[𝕜] E) := by
+  have h : (0 : E →ₗ.[𝕜] E) = (0 : E →L[𝕜] E).toPMap ⊤ := by
+    ext <;> simp [zero_apply]
+  rw [isSelfAdjoint_def, h, ContinuousLinearMap.toPMap_adjoint_eq_adjoint_toPMap_of_dense _
+    (by simp), ContinuousLinearMap.adjoint.map_zero]
 
 /-- **The graph of the adjoint by duality.** For a densely defined `A`, a pair `(x, y)` lies on
 the graph of the adjoint `A†` exactly when `⟪y, z⟫ = ⟪x, A z⟫` for every `z` in the domain of
