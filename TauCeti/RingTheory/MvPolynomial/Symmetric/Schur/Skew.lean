@@ -270,7 +270,7 @@ theorem skewSchurPoly_add_eq_sum (inner outer : YoungDiagram) :
           monomial (Finsupp.mapDomain (Fin.castAdd e)
               (BoundedSkewSSYT.lowerPart T _ rfl).weight +
             Finsupp.mapDomain (Fin.natAdd d) (BoundedSkewSSYT.upperPart T _ rfl).weight) 1 :=
-        Finset.sum_congr rfl fun T _ => by
+        (skewSchurPoly_eq_sum _ _ _ _).trans <| Finset.sum_congr rfl fun T _ => by
           rw [← BoundedSkewSSYT.weight_eq_mapDomain_lowerPart_add_mapDomain_upperPart]
     _ = ∑ ν ∈ Finset.Icc inner outer, ∑ U : BoundedSkewSSYT d inner ν,
           ∑ V : BoundedSkewSSYT e ν outer,
