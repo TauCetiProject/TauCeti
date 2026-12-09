@@ -56,6 +56,7 @@ do.
   `V_n(p_m) = 0` when `n` does not divide `m`.
 * `TauCeti.SymmetricFunction.verschiebung_one`,
   `TauCeti.SymmetricFunction.verschiebung_verschiebung`: `V_1 = id` and `V_n ∘ V_m = V_(nm)`.
+* `TauCeti.SymmetricFunction.map_verschiebung`: `V_n` commutes with changing the coefficients.
 
 ## References
 
@@ -130,6 +131,15 @@ theorem verschiebung_comp_verschiebung (m : ℕ) :
 theorem verschiebung_verschiebung (m : ℕ) (x : SymmetricFunction R) :
     verschiebung R n (verschiebung R m x) = verschiebung R (n * m) x :=
   DFunLike.congr_fun (verschiebung_comp_verschiebung R n m) x
+
+/-- **The Verschiebung operator commutes with changing the coefficients.** -/
+@[simp]
+theorem map_verschiebung {S : Type*} [CommRing S] (f : R →+* S) (x : SymmetricFunction R) :
+    map f (verschiebung R n x) = verschiebung S n (map f x) := by
+  simp only [verschiebung, AlgHom.comp_apply]
+  rw [SymmetricFunction.map_aeval]
+  simp only [AlgEquiv.coe_toAlgHom, hsymmAlgEquiv_symm_map, apply_ite, map_zero, map_of,
+    stableSymmetricMap_stableHsymm]
 
 /-! ### The power sums -/
 
