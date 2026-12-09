@@ -233,6 +233,17 @@ section PlaneFamily
 variable {X : Type*} [TopologicalSpace X] {q r : Puncture} {L : ℝ} {Λ : Type*}
   [TopologicalSpace Λ] {u : Λ → ℝ × ℝ → X}
 
+/-- A continuous family of maps of the cylinder `ℂ ∖ {c_r}` obtained by capping the end `q` is a
+continuous family of maps of the plumbed four-punctured sphere `ℂ ∖ {0, 1, ψ(1)}`: the family
+version of `TauCeti.Floer.continuousOn_plumbedSphere`. -/
+theorem continuousOn_plumbedSphere_family (q : Puncture) (L : ℝ)
+    (hU : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2)
+      (univ ×ˢ {z | Complex.equivRealProdCLM.symm z ≠ r.endCenter})) :
+    ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2) (univ ×ˢ {z : ℝ × ℝ |
+      (Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1) ∧
+        Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1}) :=
+  hU.mono (prod_mono subset_rfl fun _ hz ↦ Puncture.ne_endCenter hz.1 r)
+
 /-- **The inserted halves of a continuous family of maps** of the capped cylinder `ℂ ∖ {c_r}` are
 continuous jointly in the member and the point of the plane. -/
 theorem continuous_plumbedInsertedMap_family (hq : q ≠ inf) (hr : r ≠ inf) (hrq : r ≠ q)
@@ -278,10 +289,7 @@ theorem exists_continuous_plumbedPlaneCap_family (hq : q ≠ inf) (hr : r ≠ in
       (Continuous fun x : Λ × I × I ↦ e x.1 x.2.1 x.2.2) ∧
       ∀ μ, plumbedPlaneCap (hu μ) hq hr hrq hL =
         FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (e μ)) := by
-  have hS : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2) (univ ×ˢ {z : ℝ × ℝ |
-      (Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1) ∧
-        Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1}) :=
-    hU.mono (prod_mono subset_rfl fun _ hz ↦ Puncture.ne_endCenter hz.1 r)
+  have hS := continuousOn_plumbedSphere_family q L hU
   have hSμ (μ : Λ) := continuousOn_plumbedSphere q L (hu μ)
   have hI := continuous_plumbedInsertedMap_family hq hr hrq hL hU
   -- Each cap is the trivial cap at the image of the pole transported along the end loops.
@@ -592,17 +600,14 @@ theorem glue_plumbedPlaneHomLeft_eq_of_continuous {u : I → ℝ × ℝ → X}
   have hL₂ : (2 : ℝ) < L := by linarith
   -- Every member is continuous on the cylinder and converges along its two ends.
   have hu (μ : I) : ContinuousOn (u μ) {z | Complex.equivRealProdCLM.symm z ≠ one.endCenter} :=
-    hU.comp (continuousOn_const.prodMk continuousOn_id) fun _ hp ↦ ⟨mem_univ _, hp⟩
+    hU.uncurry_left μ (mem_univ _)
   have hγ₁ (μ : I) (t : I) :
       Tendsto (u μ ∘ endChart one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)) :=
     (Hγ₁ μ t).comp (tendsto_const_nhds.prodMk tendsto_id)
   have hγ (μ : I) (t : I) : Tendsto (u μ ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)) :=
     (Hγ μ t).comp (tendsto_const_nhds.prodMk tendsto_id)
   -- The family on the plumbed sphere, and the family of its receiving halves.
-  have hS : ContinuousOn (fun z : I × ℝ × ℝ ↦ u z.1 z.2) (univ ×ˢ {z : ℝ × ℝ |
-      (Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1) ∧
-        Complex.equivRealProdCLM.symm z ≠ zero.plumbingMap L 1}) :=
-    hU.mono (prod_mono subset_rfl fun _ hz ↦ Puncture.ne_endCenter hz.1 one)
+  have hS := continuousOn_plumbedSphere_family zero L hU
   have hR := continuousOn_plumbedReceivingMap_family hS (q := zero) hq hL₂
   have hRμ (μ : I) := continuousOn_plumbedReceivingMap
     (continuousOn_plumbedSphere zero L (hu μ)) hq hL₂
@@ -696,17 +701,14 @@ theorem glue_plumbedPlaneHomRight_eq_of_continuous {u : I → ℝ × ℝ → X}
   have hL₂ : (2 : ℝ) < L := by linarith
   -- Every member is continuous on the cylinder and converges along its two ends.
   have hu (μ : I) : ContinuousOn (u μ) {z | Complex.equivRealProdCLM.symm z ≠ zero.endCenter} :=
-    hU.comp (continuousOn_const.prodMk continuousOn_id) fun _ hp ↦ ⟨mem_univ _, hp⟩
+    hU.uncurry_left μ (mem_univ _)
   have hγ₁ (μ : I) (t : I) :
       Tendsto (u μ ∘ endChart zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)) :=
     (Hγ₁ μ t).comp (tendsto_const_nhds.prodMk tendsto_id)
   have hγ (μ : I) (t : I) : Tendsto (u μ ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)) :=
     (Hγ μ t).comp (tendsto_const_nhds.prodMk tendsto_id)
   -- The family on the plumbed sphere, and the family of its receiving halves.
-  have hS : ContinuousOn (fun z : I × ℝ × ℝ ↦ u z.1 z.2) (univ ×ˢ {z : ℝ × ℝ |
-      (Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1) ∧
-        Complex.equivRealProdCLM.symm z ≠ one.plumbingMap L 1}) :=
-    hU.mono (prod_mono subset_rfl fun _ hz ↦ Puncture.ne_endCenter hz.1 zero)
+  have hS := continuousOn_plumbedSphere_family one L hU
   have hR := continuousOn_plumbedReceivingMap_family hS (q := one) hq hL₂
   have hRμ (μ : I) := continuousOn_plumbedReceivingMap
     (continuousOn_plumbedSphere one L (hu μ)) hq hL₂

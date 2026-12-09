@@ -254,8 +254,10 @@ theorem continuous_endLoopHomotopy_family (p : PSSPlane) {Λ : Type*} [Topologic
       (𝓝 (γ μ t)))
     (Hγ : ∀ μ (t : unitInterval), Tendsto (fun q : Λ × ℝ × ℝ ↦ p.endLoopMap (u q.1) q.2)
       (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ μ t))) :
-    Continuous fun q : Λ × unitInterval × unitInterval ↦ p.endLoopHomotopy (hu q.1) (hγ q.1) q.2 :=
-  continuous_asymptoticLoopHomotopy_family (γ₀ := fun μ ↦ Path.refl (u μ 0)) (γ₁ := γ)
+    Continuous fun q : Λ × unitInterval × unitInterval ↦
+      p.endLoopHomotopy (hu q.1) (hγ q.1) q.2 := by
+  simp only [endLoopHomotopy]
+  exact continuous_asymptoticLoopHomotopy_family (γ₀ := fun μ ↦ Path.refl (u μ 0)) (γ₁ := γ)
     (fun μ ↦ p.continuous_endLoopMap (hu μ))
     (fun μ s ↦ by simpa using (p.periodic_endLoopMap (u μ) s 0).symm)
     (fun μ t ↦ by simpa using p.tendsto_endLoopMap_atBot (hu μ).continuousAt _) hγ
