@@ -391,6 +391,21 @@ theorem segmentCrossingWord_subdivide (ν : C.walls → V →ₗ[ℝ] ℝ) (e : 
     Function.comp_def, C.crossingLetter_subdivide_left ν ht0 hz,
     C.crossingLetter_subdivide_right ν ht1 hz]
 
+private theorem segmentCrossingWord_eq_prod_signedCrossingEvents
+    (ν : C.walls → V →ₗ[ℝ] ℝ) (e : x ⟶ y) :
+    C.segmentCrossingWord ν e =
+      ((segmentCrossingEvents ν e).reverse.map
+        (fun S => (S.toList.map (fun a => FreeGroup.of a.1 ^ a.2)).prod)).prod := by
+  classical
+  rw [C.segmentCrossingWord_def, segmentCrossingEvents_def, C.orderedCrossingTimes_eq_map_snd,
+    ← List.map_reverse, ← List.map_reverse]
+  simp only [List.map_map, Function.comp_def]
+  apply congrArg List.prod
+  refine List.map_congr_left fun a ha => ?_
+  rw [C.signedCrossingEvent_eq_singleton ν e
+    ((C.mem_orderedCrossings e a).mp (List.mem_reverse.mp ha)), C.crossingLetter_eq_zpow]
+  simp
+
 /-- Evaluating a segment word on wall labels that commute along common affine spans gives the
 segment transport. -/
 theorem lift_segmentCrossingWord {G : Type*} [Group G] (ν : C.walls → V →ₗ[ℝ] ℝ)
@@ -399,14 +414,13 @@ theorem lift_segmentCrossingWord {G : Type*} [Group G] (ν : C.walls → V →�
       Commute (label P) (label Q))
     (e : x ⟶ y) :
     FreeGroup.lift label (C.segmentCrossingWord ν e) = segmentPathProduct ν label hcomm e := by
-  rw [segmentCrossingWord_def, segmentPathProduct_def, map_list_prod,
-    C.orderedCrossingTimes_eq_map_snd e]
-  simp only [List.map_reverse, List.map_map, Function.comp_def]
-  congr 2
-  refine List.map_congr_left fun a ha => ?_
-  rw [crossingEventProduct_singleton ν label hcomm e a.2 _
-    (C.signedCrossingEvent_eq_singleton ν e ((C.mem_orderedCrossings e a).mp ha)),
-    crossingLetter_eq_zpow, map_zpow, FreeGroup.lift_apply_of]
+  rw [C.segmentCrossingWord_eq_prod_signedCrossingEvents, segmentPathProduct_def,
+    segmentCrossingEvents_def, ← List.map_reverse]
+  simp only [map_list_prod, List.map_map, Function.comp_def, map_zpow, FreeGroup.lift_apply_of]
+  apply congrArg List.prod
+  exact List.map_congr_left fun t _ =>
+    (crossingEventProduct_eq_prod ν label hcomm e t _
+      (Finset.nodup_toList _) (fun _ => Finset.mem_toList)).symm
 
 end Segment
 
@@ -601,6 +615,20 @@ theorem IsSubdivision.crossingWord_eq {p q : AdmissiblePLPath x y} (hpq : p.IsSu
   | comp _ _ ihp ihq => simp only [crossingWord_comp, ihp, ihq]
   | trans _ _ ihpq ihqr => exact ihqr.trans ihpq
 
+/-- The ordered signed events determine a crossing word. In a complex every event has
+a single signed crossing, including when different walls have the same affine span. -/
+theorem crossingWord_eq_prod_signedCrossingEvents (p : AdmissiblePLPath x y)
+    (ν : C.walls → V →ₗ[ℝ] ℝ) :
+    p.crossingWord ν =
+      ((p.signedCrossingEvents ν).reverse.map
+        (fun S => (S.toList.map (fun a => FreeGroup.of a.1 ^ a.2)).prod)).prod := by
+  classical
+  induction p with
+  | nil => simp
+  | cons p e ih =>
+    simp only [crossingWord_cons, signedCrossingEvents_cons, List.reverse_append,
+      List.map_append, List.prod_append, ih, C.segmentCrossingWord_eq_prod_signedCrossingEvents]
+
 /-- Evaluating the crossing word on wall labels that commute along common affine spans gives
 the wall transport of the path. -/
 theorem lift_crossingWord {G : Type*} [Group G] (p : AdmissiblePLPath x y)
@@ -608,9 +636,8 @@ theorem lift_crossingWord {G : Type*} [Group G] (p : AdmissiblePLPath x y)
     (hcomm : ∀ P Q : C.walls, affineSpan ℝ (P : Set V) = affineSpan ℝ (Q : Set V) →
       Commute (label P) (label Q)) :
     FreeGroup.lift label (p.crossingWord ν) = p.wallPathProduct ν label hcomm := by
-  induction p with
-  | nil => simp
-  | cons p e ih => simp [ih, C.lift_segmentCrossingWord ν label hcomm e]
+  rw [crossingWord_eq_prod_signedCrossingEvents, wallPathProduct_eq_prod_signedCrossingEvents]
+  simp only [map_list_prod, List.map_map, Function.comp_def, map_zpow, FreeGroup.lift_apply_of]
 
 /-- Forgetting the walls absent from a complex with fewer walls maps the crossing word of a
 path by `TauCeti.FinitePolyhedralComplex.wallDeletion`. -/
