@@ -43,8 +43,9 @@ that the identifications respect everything that enters the correction term `d(Y
   (`TauCeti.HeegaardRegionSystem.IsMaslovGrading.towerBottom_stabilize`,
   `TauCeti.HeegaardRegionSystem.IsMaslovGrading.epsilonTowerBottom_stabilize`).
 
-For a rational homology sphere the correction term `d(Y, s)` is `epsilonTowerBottom - 2` for the
-absolute grading on the generators of the spin^c structure `s`. The grading `gr'` here is any
+For a rational homology sphere, on a diagram whose domain counts agree with the holomorphic
+differential, the correction term `d(Y, s)` is `epsilonTowerBottom - 2` for the absolute grading on
+the generators of the spin^c structure `s`. The grading `gr'` here is any
 Maslov grading, and the bottom of a tower shifts with the grading
 (`TauCeti.HeegaardRegionSystem.IsMaslovGrading.epsilonTowerBottom_add_const`), so the statements
 say that stabilization does not change the bottom of the tower once the gradings of the two
@@ -113,7 +114,7 @@ theorem plusHomologyProjection_plusHomologyStabilizeEquiv (c : H.EpsilonClass)
     plusHomologyStabilizeEquiv_mk]
   congr 2
   simp only [stabilizePlusChainEquiv_mk, plusEpsilonProjection_mk,
-    stabilizeChainEquiv_epsilonProjection]
+    ← epsilonProjection_stabilizeChainEquiv]
 
 variable {hd} in
 /-- The identification of `HF⁺` by stabilization carries the summand of each `ε`-class onto the
