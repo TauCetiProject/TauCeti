@@ -76,6 +76,14 @@ theory of operators extended by finitely many constraints
   of the canonical orientation (`TauCeti.IsRealCauchyRiemannOperator.incidenceSign_eq_one_iff`,
   `TauCeti.IsRealCauchyRiemannOperator.incidenceSign_eq_neg_one_iff`), and it does not depend on
   the labelling of the points (`TauCeti.IsRealCauchyRiemannOperator.incidenceSign_comp_equiv`).
+  Nor does it depend on the choices made to realize `D`: the exponent `p`
+  (`TauCeti.IsRealCauchyRiemannOperator.incidenceSign_eq_of_exponent`) and the bundle atlas
+  (`TauCeti.IsRealCauchyRiemannOperator.incidenceSign_eq_of_atlas`). Changing either identifies the
+  kernels and the cokernels of the two realizations, carries one canonical orientation to the
+  other, and keeps the continuous representatives, hence the evaluation at the points; and the
+  complex sign is invariant under such identifications
+  (`Module.Ray.complexAugmentationSign_map_detLineCongrKerCoker`). So the incidence sign is an
+  invariant of the smooth operator `D` and the points.
   When `D` commutes with multiplication by `i`, the incidence orientation map, built from the
   evaluation of sections, which commutes with `i`, respects complex orientations
   (`TauCeti.IsRealCauchyRiemannOperator.`
@@ -107,6 +115,9 @@ theory of operators extended by finitely many constraints
   bijective.
 * `TauCeti.IsRealCauchyRiemannOperator.incidenceSign_comp_equiv`: the incidence sign does not
   depend on the labelling of the points.
+* `TauCeti.IsRealCauchyRiemannOperator.incidenceSign_eq_of_exponent`,
+  `TauCeti.IsRealCauchyRiemannOperator.incidenceSign_eq_of_atlas`: the incidence sign depends
+  neither on the exponent nor on the bundle atlas.
 * `TauCeti.IsRealCauchyRiemannOperator.incidenceSign_of_isComplexLinearOperator`: a
   complex-linear operator has incidence sign `1` wherever its incidence operator is bijective.
 
@@ -589,6 +600,53 @@ theorem incidenceSign_comp_equiv (hp : 1 < p) (hp_top : p ≠ ⊤)
   · rw [hD.incidenceSign_of_not_bijective A hDs hp hp_top hc h,
       hD.incidenceSign_of_not_bijective A hDs hp hp_top hc
         (mt (hD.sobolevLIncidence_comp_equiv_bijective_iff A hDs hc x σ).1 h)]
+
+/-- **The incidence sign does not depend on the exponent.** Let `1 < p, p' < ∞` be exponents at
+which the elements of `W^{1,p}(M, V)` and of `W^{1,p'}(M, V)` have continuous representatives.
+Then the incidence signs of `D` at the points, read from the realizations `D_p` and `D_{p'}`,
+agree. Lowering the exponent identifies the kernels and the cokernels of the two realizations and
+carries the canonical orientation at the larger exponent to that at the smaller one
+(`TauCeti.IsRealCauchyRiemannOperator.map_detLineEquivOfRegularity_canonicalDetLineOrientation`),
+and it keeps the continuous representatives, so it commutes with the evaluation at the points. -/
+theorem incidenceSign_eq_of_exponent {p' : ℝ≥0∞} [Fact (1 ≤ p')] (hp : 1 < p) (hp_top : p ≠ ⊤)
+    (hp' : 1 < p') (hp'_top : p' ≠ ⊤)
+    (hc : SobolevSection.HasContinuousRepresentatives A volume p 1)
+    (hc' : SobolevSection.HasContinuousRepresentatives A volume p' 1) {ι : Type*} [Finite ι]
+    (x : ι → M) :
+    hD.incidenceSign A hDs hp hp_top hc x = hD.incidenceSign A hDs hp' hp'_top hc' x := by
+  wlog hpp' : p ≤ p' generalizing p p'
+  · exact (this hp' hp'_top hp hp_top hc' hc (le_of_not_ge hpp')).symm
+  have := VectorBundle.finiteDimensional_pi ℝ F V x
+  -- The bounds on the exponents enter the statement only through their proofs.
+  rw [Subsingleton.elim hp_top (ne_top_of_le_ne_top hp'_top hpp'),
+    Subsingleton.elim hp' (hp.trans_le hpp'), incidenceSign_def, incidenceSign_def,
+    ← hD.map_detLineEquivOfRegularity_canonicalDetLineOrientation A hDs hp hp'_top hpp',
+    ContinuousLinearMap.IsFredholm.detLineEquivOfRegularity_def]
+  refine Module.Ray.complexAugmentationSign_map_detLineCongrKerCoker _ _ (fun w ↦ ?_) _
+  ext i
+  simp [SobolevSection.toSection_ofExponentLEL hpp' hc']
+
+/-- **The incidence sign does not depend on the atlas.** For two finite bundle atlases `A` and `A'`
+of `V`, for which the elements of `W^{1,p}(M, V)` have continuous representatives, the incidence
+signs of `D` at the points, read from the realizations of `D` on the two atlases, agree. The
+change of atlas conjugates the realizations and carries one canonical orientation to the other
+(`TauCeti.IsRealCauchyRiemannOperator.map_detLineCongr_canonicalDetLineOrientation_atlasEquiv`),
+and it keeps the continuous representatives, so it commutes with the evaluation at the points. -/
+theorem incidenceSign_eq_of_atlas (A' : FiniteBundleAtlas ℂ M F V) (hp : 1 < p) (hp_top : p ≠ ⊤)
+    (hc : SobolevSection.HasContinuousRepresentatives A volume p 1)
+    (hc' : SobolevSection.HasContinuousRepresentatives A' volume p 1) {ι : Type*} [Finite ι]
+    (x : ι → M) :
+    hD.incidenceSign A' hDs hp hp_top hc' x = hD.incidenceSign A hDs hp hp_top hc x := by
+  have := VectorBundle.finiteDimensional_pi ℝ F V x
+  rw [incidenceSign_def, incidenceSign_def,
+    ← hD.map_detLineCongr_canonicalDetLineOrientation_atlasEquiv A hDs (A' := A')
+      SobolevSection.transfersTo_of_contMDiffVectorBundle
+      SobolevSection.transfersTo_of_contMDiffVectorBundle
+      SobolevSection.transfersTo_of_contMDiffVectorBundle
+      SobolevSection.transfersTo_of_contMDiffVectorBundle hp hp_top]
+  refine Module.Ray.complexAugmentationSign_map_detLineCongr _ _ _ (fun w ↦ ?_) _
+  ext i
+  simp [SobolevSection.toSection_changeAtlas hc]
 
 /-- **A complex-linear operator has incidence sign `1`.** If `D` commutes with multiplication by
 `i` and the incidence operator at the points is bijective, the incidence sign is `1`: the
