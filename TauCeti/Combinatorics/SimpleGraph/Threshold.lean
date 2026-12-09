@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.DegreeSum
+public import TauCeti.Combinatorics.SimpleGraph.Degree
 public import Mathlib.Combinatorics.SimpleGraph.Maps
 public import Mathlib.Basic.Real.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -14,12 +14,10 @@ import Mathlib.Order.Interval.Set.IsoIoo
 import Mathlib.Tactic.Linarith
 
 /-!
-# Conjugate degrees and threshold graphs
+# Threshold graphs
 
-The *conjugate degree sequence* of a finite graph is `d*ᵢ = #{x | i ≤ d(x)}`, the conjugate
-partition of the degree sequence. A graph is a *threshold graph* if there are real vertex
-weights `w` and a threshold `t` such that distinct vertices `x` and `y` are adjacent exactly
-when `t < w x + w y`.
+A graph is a *threshold graph* if there are real vertex weights `w` and a threshold `t` such
+that distinct vertices `x` and `y` are adjacent exactly when `t < w x + w y`.
 
 The theorem of Chvátal and Hammer characterises the threshold graphs on a finite vertex set
 without weights: a graph is threshold exactly when every nonempty set of vertices contains a
@@ -29,14 +27,11 @@ vertices one at a time and assigns the weights in the reverse order.
 
 ## Main definitions
 
-* `SimpleGraph.conjDegree G i`: the number of vertices of degree at least `i`.
 * `SimpleGraph.IsThreshold G`: adjacency of distinct vertices is `t < w x + w y` for some
   weights `w` and threshold `t`.
 
 ## Main results
 
-* `SimpleGraph.sum_conjDegree`: the conjugate degrees `d*₁, …, d*ₙ` of a graph on `n` vertices
-  sum to twice the number of edges.
 * `SimpleGraph.isThreshold_iff`: on a finite vertex type, a graph is threshold exactly when
   every nonempty finite set of vertices contains a vertex isolated or dominating in it.
 * `SimpleGraph.isThreshold_induce_iff`, `SimpleGraph.IsThreshold.induce`,
@@ -50,6 +45,10 @@ vertices one at a time and assigns the weights in the reverse order.
 
 ## References
 
+The definition of `SimpleGraph.IsThreshold` and the statement of `SimpleGraph.isThreshold_iff`
+follow B. Braams's [lean-ASGT](https://github.com/bjbraams/lean-ASGT),
+`ASGT/LaplacianSpectra/Bounds.lean`. The proofs here are new.
+
 * V. Chvátal, P. L. Hammer, *Aggregation of inequalities in integer programming*, Annals of
   Discrete Mathematics 1 (1977), 145–162.
 * A. E. Brouwer, W. H. Haemers, *Spectra of Graphs*, Springer, 2012, §3.11.1, p. 53.
@@ -62,53 +61,6 @@ namespace SimpleGraph
 open Finset
 
 variable {V W : Type*} (G : SimpleGraph V)
-
-/-! ### Conjugate degrees -/
-
-section ConjDegree
-
-variable [Fintype V] [DecidableRel G.Adj]
-
-/-- The conjugate degree `d*ᵢ`: the number of vertices of degree at least `i`. -/
-def conjDegree (i : ℕ) : ℕ := #{x | i ≤ G.degree x}
-
-theorem conjDegree_def (i : ℕ) : G.conjDegree i = #{x | i ≤ G.degree x} := (rfl)
-
-@[simp]
-theorem conjDegree_zero : G.conjDegree 0 = Fintype.card V := by
-  simp [conjDegree_def]
-
-/-- The conjugate degree `d*ᵢ` vanishes for `i` at least the number of vertices, since every
-degree is less than the number of vertices. -/
-theorem conjDegree_eq_zero_of_card_le {i : ℕ} (hi : Fintype.card V ≤ i) : G.conjDegree i = 0 := by
-  rw [conjDegree_def, card_eq_zero, filter_eq_empty_iff]
-  exact fun x _ ↦ not_le.2 ((G.degree_lt_card_verts x).trans_le hi)
-
-/-- The conjugate degrees are nonincreasing. -/
-theorem conjDegree_antitone : Antitone G.conjDegree := fun _ _ hij ↦
-  card_le_card (monotone_filter_right _ fun _ _ h ↦ hij.trans h)
-
-/-- A conjugate degree is at most the number of vertices. -/
-theorem conjDegree_le_card (i : ℕ) : G.conjDegree i ≤ Fintype.card V :=
-  card_le_univ _
-
-/-- **The conjugate degrees sum to twice the number of edges**: `∑_{i = 1}^n d*ᵢ = 2m` for a
-graph with `n` vertices and `m` edges. -/
-theorem sum_conjDegree :
-    ∑ i ∈ range (Fintype.card V), G.conjDegree (i + 1) = 2 * #G.edgeFinset := by
-  -- Count the pairs `(x, i)` with `i < d(x)` in two ways.
-  have hx (x : V) : #{i ∈ range (Fintype.card V) | i + 1 ≤ G.degree x} = G.degree x := by
-    have : {i ∈ range (Fintype.card V) | i + 1 ≤ G.degree x} = range (G.degree x) := by
-      ext i
-      have := G.degree_lt_card_verts x
-      simp only [mem_filter, mem_range]
-      omega
-    rw [this, card_range]
-  simp only [conjDegree_def, card_filter]
-  rw [sum_comm, ← G.sum_degrees_eq_twice_card_edges]
-  exact sum_congr rfl fun x _ ↦ by rw [← card_filter, hx]
-
-end ConjDegree
 
 /-! ### Threshold graphs -/
 
