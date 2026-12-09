@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Cokernel
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
-import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 /-!
 # The input-exchange family pre-glued at an input end
