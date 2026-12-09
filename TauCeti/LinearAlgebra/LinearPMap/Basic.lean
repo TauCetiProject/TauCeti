@@ -17,6 +17,8 @@ General lemmas on `LinearPMap` that Mathlib does not provide.
 * `LinearPMap.comp_domain` and `LinearPMap.comp_apply`: the source domain and action of
   admitted semilinear composition.
 
+* `LinearPMap.apply_smul_sub`: a partial semilinear map is semilinear on its domain.
+
 * `LinearPMap.congr_fun`: the value-level part of `LinearPMap.ext_iff`, with the two domain
   memberships as explicit arguments.
 * `LinearPMap.neg_smul` and `LinearPMap.smul_neg`: a negation moves through a scalar multiple.
@@ -52,6 +54,14 @@ with the two domain memberships as explicit arguments. -/
 protected theorem congr_fun {f g : E →ₛₗ.[σ] F} (h : f = g) {x : E} (hf : x ∈ f.domain)
     (hg : x ∈ g.domain) : f ⟨x, hf⟩ = g ⟨x, hg⟩ :=
   (LinearPMap.ext_iff.mp h).2 (x := x) (hf := hf) (hg := hg)
+
+/-- A partial semilinear map is semilinear on its domain: `T (c • x - y) = σ c • T x - T y`
+whenever `x`, `y` and `c • x - y` lie in the domain. -/
+theorem apply_smul_sub (T : E →ₛₗ.[σ] F) (c : R) {x y : E} (hx : x ∈ T.domain)
+    (hy : y ∈ T.domain) (hxy : c • x - y ∈ T.domain) :
+    T ⟨c • x - y, hxy⟩ = σ c • T ⟨x, hx⟩ - T ⟨y, hy⟩ := by
+  have hsub : (⟨c • x - y, hxy⟩ : T.domain) = c • ⟨x, hx⟩ - ⟨y, hy⟩ := Subtype.ext (by simp)
+  rw [hsub, map_sub, map_smulₛₗ]
 
 section Composition
 
