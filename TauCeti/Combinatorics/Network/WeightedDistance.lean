@@ -48,6 +48,8 @@ repeated. No infimum is taken, so no junk value appears in that case.
 * `TauCeti.IsDist.le_walkWeight`: the distance is at most the weight of every walk with the same
   ends.
 * `TauCeti.IsDist.unique`: at most one value is the distance.
+* `TauCeti.isDist_self_iff`: the distance from a vertex to itself exists exactly when the closed
+  walks there have nonnegative weight, and it is then `0`.
 * `TauCeti.IsDist.le_add`: the triangle inequality.
 * `TauCeti.IsShortest.of_comp_left` and `TauCeti.IsShortest.of_comp_right`: the two parts of a
   shortest walk are shortest walks.
@@ -242,6 +244,29 @@ end LE
 theorem IsDist.unique [PartialOrder R] {w : Assignment Q R} {s t : V} {x y : WithTop R}
     (hx : IsDist w s t x) (hy : IsDist w s t y) : x = y :=
   IsLeast.unique hx hy
+
+/-- The distance from a vertex to itself exists exactly when every closed walk there has
+nonnegative weight, and it is then `0`. -/
+theorem isDist_self_iff [PartialOrder R] [AddLeftReflectLE R] {w : Assignment Q R} {s : V}
+    {x : WithTop R} :
+    IsDist w s s x ↔ x = 0 ∧ ∀ c : ArrowWalk Q s s, 0 ≤ walkWeight w c := by
+  constructor
+  · intro hx
+    induction x using WithTop.recTopCoe with
+    | top => exact ((isDist_top_iff.1 hx).false (ArrowWalk.nil s)).elim
+    | coe a =>
+      obtain ⟨p, hp, rfl⟩ := isDist_coe_iff.1 hx
+      have hc (c : ArrowWalk Q s s) : 0 ≤ walkWeight w c :=
+        le_of_add_le_add_left (a := walkWeight w p) <| by
+          simpa only [add_zero, walkWeight_comp] using isShortest_def.1 hp (p.comp c)
+      have hp₀ : walkWeight w p = 0 := le_antisymm
+        (by simpa only [walkWeight_nil] using isShortest_def.1 hp (ArrowWalk.nil s)) (hc p)
+      exact ⟨by rw [hp₀, WithTop.coe_zero], hc⟩
+  · rintro ⟨rfl, hc⟩
+    rw [← WithTop.coe_zero]
+    exact isDist_coe_iff.2 ⟨ArrowWalk.nil s,
+      isShortest_def.2 fun c ↦ by simpa only [walkWeight_nil] using hc c,
+      walkWeight_nil w s⟩
 
 section Preorder
 
