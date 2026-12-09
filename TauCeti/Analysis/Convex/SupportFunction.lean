@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Convex.FenchelMoreau
 public import TauCeti.Analysis.Convex.NormalCone
+public import TauCeti.Analysis.InnerProductSpace.Continuous
 import Mathlib.Algebra.Order.Group.Pointwise.CompleteLattice
 
 /-!
@@ -56,7 +57,10 @@ space satisfies these hypotheses (`TauCeti.fenchelConjugate_innerₗ_supportFunc
   (`Set.realSupportFunction_eq_sSup`); it is invariant under convex hull and closure
   (`Set.realSupportFunction_convexHull`, `Set.realSupportFunction_closure`), is attained on
   nonempty compact sets (`IsCompact.isGreatest_realSupportFunction`), and satisfies the
-  closed-ball estimate `Set.abs_realSupportFunction_sub_le_of_subset_closedBall`.
+  closed-ball estimate `Set.abs_realSupportFunction_sub_le_of_subset_closedBall`, so it is
+  continuous for bounded sets (`Set.continuous_realSupportFunction`). It transforms under
+  linear isometries by `Set.realSupportFunction_image_linearIsometryEquiv`, and the support
+  function of a closed ball is `Set.realSupportFunction_closedBall`.
 
 ## References
 
@@ -435,6 +439,48 @@ theorem abs_realSupportFunction_sub_le_of_subset_closedBall {R : ℝ}
       exact hinner hx (a - b)
     linarith
   exact abs_sub_le_iff.mpr ⟨hsub u v, norm_sub_rev v u ▸ hsub v u⟩
+
+/-- The real support function of a bounded set is continuous: it is Lipschitz with constant the
+radius of a ball about zero containing the set. -/
+theorem continuous_realSupportFunction (hK : Bornology.IsBounded K) :
+    Continuous (realSupportFunction K) := by
+  obtain ⟨R, hR⟩ := hK.subset_closedBall 0
+  have hR' : K ⊆ Metric.closedBall (0 : E) (max R 0) :=
+    hR.trans (Metric.closedBall_subset_closedBall (le_max_left _ _))
+  refine (LipschitzWith.of_dist_le_mul (K := (max R 0).toNNReal) fun u v ↦ ?_).continuous
+  rw [Real.dist_eq, dist_eq_norm, Real.coe_toNNReal _ (le_max_right _ _)]
+  exact abs_realSupportFunction_sub_le_of_subset_closedBall hR' (le_max_right _ _) u v
+
+/-- The real support function of the image of a set under a linear isometric equivalence `f` is
+the support function of the set, read in the direction `f.symm u`. -/
+theorem realSupportFunction_image_linearIsometryEquiv {F : Type*} [SeminormedAddCommGroup F]
+    [InnerProductSpace ℝ F] (f : E ≃ₗᵢ[ℝ] F) (K : Set E) (u : F) :
+    realSupportFunction (f '' K) u = realSupportFunction K (f.symm u) := by
+  simp only [realSupportFunction_eq_sSup, image_image, f.inner_map_eq_flip]
+
+/-- The real support function of the closed ball of center `c` and radius `r ≥ 0` is
+`u ↦ ⟪c, u⟫ + r ‖u‖`. -/
+theorem realSupportFunction_closedBall (c u : E) {r : ℝ} (hr : 0 ≤ r) :
+    realSupportFunction (Metric.closedBall c r) u = ⟪c, u⟫ + r * ‖u‖ := by
+  have hb : BddAbove ((fun x ↦ ⟪x, u⟫) '' Metric.closedBall c r) :=
+    (Metric.isBounded_closedBall.image_inner u).bddAbove
+  refine le_antisymm ((realSupportFunction_le_iff (Metric.nonempty_closedBall.2 hr) hb).2
+    fun x hx ↦ ?_) ?_
+  · -- Cauchy–Schwarz: `⟪x - c, u⟫ ≤ ‖x - c‖ ‖u‖ ≤ r ‖u‖`.
+    have h := real_inner_le_norm (x - c) u
+    rw [inner_sub_left] at h
+    have := mul_le_mul_of_nonneg_right (mem_closedBall_iff_norm.1 hx) (norm_nonneg u)
+    linarith
+  · rcases eq_or_ne ‖u‖ 0 with hu | hu
+    · have h0 : ⟪c, u⟫ = ⟪c, u⟫ + r * ‖u‖ := by rw [hu, mul_zero, add_zero]
+      exact h0 ▸ le_realSupportFunction (Metric.mem_closedBall_self hr) hb
+    · -- The bound is attained at `c + (r / ‖u‖) • u`.
+      have hx : c + (r / ‖u‖) • u ∈ Metric.closedBall c r := by
+        rw [mem_closedBall_iff_norm, add_sub_cancel_left, norm_smul, Real.norm_eq_abs,
+          abs_of_nonneg (div_nonneg hr (norm_nonneg u)), div_mul_cancel₀ _ hu]
+      have h := le_realSupportFunction hx hb
+      have hr' : r / ‖u‖ * ‖u‖ ^ 2 = r * ‖u‖ := by field_simp
+      rwa [inner_add_left, real_inner_smul_left, real_inner_self_eq_norm_sq, hr'] at h
 
 end Set
 

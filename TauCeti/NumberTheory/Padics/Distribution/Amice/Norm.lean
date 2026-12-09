@@ -201,6 +201,11 @@ theorem tendsto_amiceRadius : Tendsto (amiceRadius p) atTop (𝓝 1) := by
       simp [amiceRadius, zero_pow (Nat.pos_iff_ne_zero.mp hh)]
     · exact tendsto_const_nhds.congr fun h ↦ by simp [amiceRadius]
 
+omit hp in
+/-- Every radius below `1` is exceeded by some radius `r_h`. -/
+theorem exists_lt_amiceRadius {r : ℝ} (hr : r < 1) : ∃ h, r < amiceRadius p h :=
+  (tendsto_amiceRadius.eventually (lt_mem_nhds hr)).exists
+
 /-! ### The weights `‖⌊n / pʰ⌋!‖` -/
 
 /-- **Lower weight bound.** `r_hⁿ ≤ ‖⌊n / pʰ⌋!‖`: the weight `r_hⁿ` of the Gauss norm at the

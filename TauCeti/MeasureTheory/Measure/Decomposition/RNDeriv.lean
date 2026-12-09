@@ -48,6 +48,8 @@ A measure `μ` is absolutely continuous with respect to `ν` exactly when the re
 * `MeasureTheory.Measure.integrable_sq_sqrt_toReal_rnDeriv_sub`: `(√(dμ/dκ) - √(dν/dκ))²` is
   `κ`-integrable for finite `μ` and `ν`.
 * `MeasureTheory.Measure.rnDeriv_le_of_le_smul`: `dμ/dν ≤ c` almost everywhere if `μ ≤ c • ν`.
+* `MeasureTheory.Measure.rnDeriv_le_inv_of_smul_le`: `dμ/dν ≤ c⁻¹` almost everywhere if
+  `c • μ ≤ ν`.
 * `MeasureTheory.Measure.exists_eq_withDensity_of_le_smul`: `μ ≤ M • ν` is `f ν` for a measurable
   `f` with values in `[0, M]`.
 * `MeasureTheory.Measure.absolutelyContinuous_iff_ae_rnDeriv_pos`: `μ ≪ ν` if and only if
@@ -57,7 +59,7 @@ A measure `μ` is absolutely continuous with respect to `ν` exactly when the re
 public section
 
 open MeasureTheory
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace MeasureTheory.Measure
 
@@ -107,6 +109,17 @@ theorem rnDeriv_le_of_le_smul {μ ν : Measure α} [SigmaFinite ν] {c : ℝ≥0
   refine ae_le_of_forall_setLIntegral_le_of_sigmaFinite (μ.measurable_rnDeriv ν) fun s _ _ ↦ ?_
   rw [setLIntegral_const, ← smul_eq_mul, ← smul_apply]
   exact (setLIntegral_rnDeriv_le s).trans (h s)
+
+/-- If a σ-finite measure `ν` dominates `c • μ` for a finite nonnegative coefficient `c`,
+then `dμ/dν` is bounded by the extended reciprocal of `c` almost everywhere for `ν`. -/
+theorem rnDeriv_le_inv_of_smul_le {μ ν : Measure α} [SigmaFinite ν] {c : ℝ≥0}
+    (h : (c : ℝ≥0∞) • μ ≤ ν) : μ.rnDeriv ν ≤ᵐ[ν] fun _ ↦ (c : ℝ≥0∞)⁻¹ := by
+  by_cases hc : (c : ℝ≥0∞) = 0
+  · rw [hc, ENNReal.inv_zero]
+    exact ae_of_all _ fun _ ↦ le_top
+  apply rnDeriv_le_of_le_smul
+  simpa only [smul_smul, ENNReal.inv_mul_cancel hc ENNReal.coe_ne_top, one_smul] using
+    smul_le_smul_left (c : ℝ≥0∞)⁻¹ h
 
 /-- A measure with `μ ≤ M • ν`, for a σ-finite `ν` and `0 ≤ M`, is `f ν` for a measurable density
 `f` with `0 ≤ f ≤ M` everywhere. -/

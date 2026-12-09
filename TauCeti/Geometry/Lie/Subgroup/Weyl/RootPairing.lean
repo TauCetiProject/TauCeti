@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.InvariantForm.RootPlane.RootPairing
 public import TauCeti.Geometry.Lie.Subgroup.Weyl.Chamber
 import TauCeti.Geometry.Lie.Subgroup.Weyl.Faithful
 import TauCeti.Geometry.Lie.Subgroup.Weyl.Finite
+import TauCeti.LinearAlgebra.RootSystem.Flip
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 import TauCeti.RepresentationTheory.ReflectingHyperplane.FundamentalDomain
 
@@ -58,7 +59,11 @@ actions on `𝔱*`; on `𝔱` the coweight map of the image of `w` is `ρ(w⁻¹
   (`TauCeti.Lie.IsMaximalTorus.weylGroupMulEquiv_smul`). On the coweight space `𝔱` the coweight
   map of `e w` is `ρ(w⁻¹)` (`TauCeti.Lie.IsMaximalTorus.coweightMap_weylGroupMulEquiv_apply`,
   `TauCeti.Lie.IsMaximalTorus.coweightEquiv_weylGroupMulEquiv`); it is
-  contravariant, as for every automorphism of a root pairing. The isomorphism sends an element
+  contravariant, as for every automorphism of a root pairing. Composed with the isomorphism of
+  the Weyl groups of `P` and of its flip `P^∨` (`RootPairing.weylGroupFlipEquiv`), it gives
+  `W ≃* P^∨.weylGroup` (`TauCeti.Lie.IsMaximalTorus.flipWeylGroupMulEquiv`), under which `w` acts
+  on `𝔱`, the weight space of `P^∨`, by `ρ(w)`
+  (`TauCeti.Lie.IsMaximalTorus.flipWeylGroupMulEquiv_smul`). The isomorphism sends an element
   acting by the coreflection of `γ` to the reflection of `P` in `γ`, and only such elements
   (`TauCeti.Lie.IsMaximalTorus.weylGroupMulEquiv_eq_reflection_iff`).
 * **`W` permutes the roots.** In particular, for every `w` in `W` and every real root `γ`, the form
@@ -74,6 +79,8 @@ regular set of `𝔤`.
 ## Main definitions
 
 * `TauCeti.Lie.IsMaximalTorus.weylGroupMulEquiv`: the isomorphism `N(T) / T ≃* P.weylGroup`.
+* `TauCeti.Lie.IsMaximalTorus.flipWeylGroupMulEquiv`: the isomorphism
+  `N(T) / T ≃* P.flip.weylGroup`, covariant on `𝔱`.
 
 ## Main results
 
@@ -124,27 +131,6 @@ variable {T : Subgroup G} [IsMulCommutative T]
 
 /-! ### The root reflections in the Weyl group -/
 
-omit [CompactSpace G] [IsMulCommutative T] in
-/-- A reflection along a vector `c` with `α_i(c) = 2` that is `B`-orthogonal to `ker α_i` is the
-coreflection of the root pairing in `±α_i`: such a `c` is the coroot of `α_i`. -/
-private theorem coreflection_eq_reflection {i : ι} {γ : ↥(range α ∪ -range α)}
-    (hi : (γ : Dual ℝ _) = α i ∨ (γ : Dual ℝ _) = -α i)
-    {c : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule} (hc : α i c = 2)
-    (hcB : ∀ X, α i X = 0 → B (X : LeftInvariantDerivation I G) c = 0) :
-    ((hD.rootPairing hBs hBp hB hV hα).coreflection γ).toLinearMap =
-      (Module.reflection hc).toLinearMap := by
-  have hBt := B.anisotropic_toQuadraticMap_restrict hBp.anisotropic
-    (lieSubalgebraOfSubgroup (I := I) T).toSubmodule
-  have hcr : B.coroot hBt (α i) = c :=
-    LinearMap.BilinForm.eq_of_apply_eq_of_forall_ker_orthogonal hBp.anisotropic
-      ((LinearMap.BilinForm.apply_coroot (hα i)).trans hc.symm)
-      (fun _ hX ↦ LinearMap.BilinForm.apply_coroot_eq_zero_of_apply_eq_zero hBs hX) hcB
-  refine LinearMap.ext fun X ↦ ?_
-  rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, Module.reflection_apply,
-    RootPairing.coreflection_apply]
-  rcases hi with hi | hi <;>
-    simp [RootPairing.root', IsRootPlaneDecomposition.rootPairing_coroot, hi, hcr]
-
 section Reflection
 
 include hT hBs hBp hB hD hV hα
@@ -164,7 +150,7 @@ theorem IsMaximalTorus.exists_weylAdjointRepresentation_eq_coreflection
     · exact ⟨i, Or.inr (by rw [hi, neg_neg])⟩
   obtain ⟨c, hc, hcB, -, n, hn, -⟩ :=
     hT.exists_weylAdjointRepresentation_eq_reflection hBs hBp hB (hD.isRootPlane i) (hα i) (hV i)
-  exact ⟨n, hn.trans (coreflection_eq_reflection hBs hBp hB hD hV hα hi hc hcB).symm⟩
+  exact ⟨n, hn.trans (hD.coreflection_rootPairing_eq_reflection hBs hBp hB hV hα hi hc hcB).symm⟩
 
 end Reflection
 
@@ -234,7 +220,8 @@ theorem IsMaximalTorus.closure_setOf_weylAdjointRepresentation_eq_coreflection_e
   · -- A reflection along a coroot orthogonal to `ker α_i` is the coreflection of `α_i`.
     rintro w ⟨i, c, hc, hcB, hw⟩
     exact ⟨⟨α i, Or.inl (mem_range_self i)⟩,
-      hw.trans (coreflection_eq_reflection hBs hBp hB hD hV hα (Or.inl rfl) hc hcB).symm⟩
+      hw.trans
+        (hD.coreflection_rootPairing_eq_reflection hBs hBp hB hV hα (Or.inl rfl) hc hcB).symm⟩
 
 end Generation
 
@@ -360,6 +347,31 @@ theorem IsMaximalTorus.coweightEquiv_weylGroupMulEquiv (w : T.normalizerQuotient
           (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) =
       T.weylAdjointRepresentation (I := I) w⁻¹ :=
   LinearMap.ext fun X ↦ by simp
+
+/-- **The Weyl group of a maximal torus is the Weyl group of the coroots.** For a maximal torus
+`T` of a compact connected Lie group, the Weyl group `N(T) / T` is isomorphic to the Weyl group of
+the flipped root pairing, the root pairing of the coroots, whose weight space is `𝔱`. Unlike
+`TauCeti.Lie.IsMaximalTorus.weylGroupMulEquiv`, this isomorphism intertwines the actions on `𝔱`
+covariantly: the image of `w` acts on `𝔱` by `ρ(w)`
+(`TauCeti.Lie.IsMaximalTorus.flipWeylGroupMulEquiv_smul`). -/
+def IsMaximalTorus.flipWeylGroupMulEquiv :
+    T.normalizerQuotient ≃* (hD.rootPairing hBs hBp hB hV hα).flip.weylGroup :=
+  (hT.weylGroupMulEquiv hBs hBp hB hD hV hα).trans (RootPairing.weylGroupFlipEquiv _)
+
+/-- **The Weyl group of the coroots acts on `𝔱` as the Weyl group of the torus.** The element of
+the Weyl group of the flipped root pairing corresponding to `w ∈ N(T) / T` acts on its weight
+space `𝔱` by `ρ(w)`. -/
+@[simp]
+theorem IsMaximalTorus.flipWeylGroupMulEquiv_smul (w : T.normalizerQuotient)
+    (X : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) :
+    hT.flipWeylGroupMulEquiv hBs hBp hB hD hV hα w • X =
+      T.weylAdjointRepresentation (I := I) w X := by
+  rw [flipWeylGroupMulEquiv, MulEquiv.trans_apply, RootPairing.weylGroupFlipEquiv_smul,
+    LinearEquiv.symm_apply_eq]
+  -- The coweight map of the image of `w` in the Weyl group of the root pairing is `ρ(w⁻¹)`.
+  exact (LinearMap.congr_fun (hT.coweightEquiv_weylGroupMulEquiv hBs hBp hB hD hV hα w)
+    (T.weylAdjointRepresentation (I := I) w X)).trans
+      (Representation.inv_self_apply _ w X) |>.symm
 
 /-- **The comparison isomorphism sends root reflections to root reflections.** An element `w` of the
 Weyl group corresponds to the reflection of the root pairing in a real root `γ` exactly when it acts

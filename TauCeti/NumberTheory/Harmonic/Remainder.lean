@@ -45,7 +45,8 @@ the remainder is `-log X - γ` and is bounded by elementary inequalities for the
   `1 / (2n + 2/5) ≤ R₁(n)` for `n ≥ 1`.
 * `TauCeti.harmonic_sub_eulerMascheroniConstant_le_log_div_two`:
   `Hₙ - γ ≤ (1/2) log (n² + n + 1/2)`.
-* `TauCeti.eulerMascheroniConstant_gt_d5`: `0.57721 < γ`.
+* `TauCeti.eulerMascheroniConstant_gt_d5` and `TauCeti.eulerMascheroniConstant_lt_d5`:
+  `0.57721 < γ < 0.57722`.
 * `TauCeti.harmonicRemainder_le`: `R₁(X) ≤ 1 / (2X)` for every real `X > 0`.
 * `TauCeti.abs_harmonicRemainder_le`: `|R₁(X)| ≤ 6 / (11 X)` for every real `X ≥ 1`.
 * `TauCeti.abs_harmonicRemainder_le_eulerMascheroniConstant_div`: `|R₁(X)| ≤ γ / X` for every
@@ -249,6 +250,28 @@ theorem eulerMascheroniConstant_gt_d5 : 0.57721 < eulerMascheroniConstant := by
   rw [hlog] at h
   norm_num at h
   linarith [log_two_lt_d9]
+
+/-- A decimal upper bound for the Euler–Mascheroni constant: `γ < 0.57722`. It follows from
+`1 / (2 · 128 + 2/5) ≤ harmonic 128 - log 128 - γ`. -/
+theorem eulerMascheroniConstant_lt_d5 : eulerMascheroniConstant < 0.57722 := by
+  have h := one_div_two_mul_add_le_harmonic_sub_log_sub_eulerMascheroniConstant
+    (n := 128) (by norm_num)
+  have h128 : ((128 : ℕ) : ℝ) = 2 ^ 7 := by norm_num
+  have hlog : log ((128 : ℕ) : ℝ) = 7 * log 2 := by
+    rw [h128, log_pow]
+    norm_num
+  -- The harmonic number is evaluated exactly in `ℚ`, then cast to `ℝ`.
+  have hq : harmonic 128 <
+      (57722 / 100000 + 1 / (2 * 128 + 2 / 5) + 7 * (6931471803 / 10000000000) : ℚ) := by
+    rw [harmonic]
+    norm_num [Finset.sum_range_succ]
+  have hH : (harmonic 128 : ℝ) <
+      (((57722 / 100000 + 1 / (2 * 128 + 2 / 5) + 7 * (6931471803 / 10000000000) : ℚ)) : ℝ) := by
+    exact_mod_cast hq
+  push_cast at hH
+  rw [hlog] at h
+  norm_num at h
+  linarith [log_two_gt_d9]
 
 /-! ### Bounds at real arguments -/
 

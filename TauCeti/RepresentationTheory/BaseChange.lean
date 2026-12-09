@@ -19,7 +19,7 @@ public import TauCeti.RepresentationTheory.RestrictScalars
 import Mathlib.RingTheory.Flat.Equalizer
 import TauCeti.GroupTheory.GroupAction.Closure
 -- Non-public: the finite-product tensor criterion is used only in the fixed-vector proof.
-import TauCeti.LinearAlgebra.TensorProduct.Pi
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 -- Non-public: bijectivity of the base-changed quotient map (`QuotSMulTop.baseChange_mkQ_bijective`)
 -- is used only to construct `Representation.baseChangeQuotSMulTopEquiv`.
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
@@ -105,6 +105,8 @@ to torsion modules and do not require the coefficient algebra to be flat.
 * `Representation.IntertwiningMap.coe_equivLinearMapAsModule_baseChange`: the module map of a
   base-changed intertwining map `f` is `A ⊗ f`.
 * `Representation.Equiv.baseChange`: base change transports an equivalence of representations.
+* `Representation.baseChangeSelfEquiv`: extension of scalars to the coefficient ring itself is
+  equivalent to the original representation.
 * `LinearMap.isIntertwiningMap_liftBaseChange_iff`: the `A`-linear extension of an `R`-linear map
   intertwines the base-changed representation exactly when the map intertwines on `V`.
 * `Representation.baseChangeQuotSMulTopEquiv`: if `r` maps to `0` in `A`, the base change of `ρ`
@@ -157,6 +159,7 @@ theorem baseChange_apply (ρ : Representation R G V) (g : G) :
   rw [baseChange, MonoidHom.comp_apply]
   rfl
 
+
 /-- Scalar extension commutes with precomposition of a representation. -/
 @[simp]
 theorem baseChange_comp {H : Type*} [Monoid H]
@@ -183,6 +186,23 @@ theorem ker_baseChange {G : Type*} [Group G] (A : Type v) [Semiring A] [Algebra 
   exact Module.Flat.tensorProduct_mk_injective R V A
     (by simpa using LinearMap.congr_fun hg (1 ⊗ₜ v))
 
+/-- **Extension of scalars to the coefficient ring itself is trivial**: `R ⊗[R] V ≃ V`,
+`r ⊗ v ↦ r • v` (Mathlib's `TensorProduct.lid`), is an equivalence of representations. -/
+def baseChangeSelfEquiv (ρ : Representation R G V) : (baseChange R ρ).Equiv ρ :=
+  .mk (_root_.TensorProduct.lid R V) fun g ↦ by ext; simp
+
+/-- The identification `R ⊗[R] V ≃ V` is the scalar multiplication on pure tensors. -/
+@[simp]
+theorem baseChangeSelfEquiv_tmul (ρ : Representation R G V) (r : R) (v : V) :
+    ρ.baseChangeSelfEquiv (r ⊗ₜ v) = r • v :=
+  _root_.TensorProduct.lid_tmul v r
+
+/-- The inverse of the identification `R ⊗[R] V ≃ V` sends `v` to `1 ⊗ v`. -/
+@[simp]
+theorem baseChangeSelfEquiv_symm_apply (ρ : Representation R G V) (v : V) :
+    ρ.baseChangeSelfEquiv.symm v = 1 ⊗ₜ v :=
+  _root_.TensorProduct.lid_symm_apply v
+
 end BaseChange
 
 section AsAlgebraHom
@@ -200,6 +220,15 @@ theorem asAlgebraHom_baseChange_mapAlgHom (ρ : Representation R G V) (a : Monoi
   | zero => simp
   | add a b ha hb => simp only [map_add, ha, hb, LinearMap.baseChange_add]
   | single g c => simp [asAlgebraHom_single, LinearMap.baseChange_smul, algebraMap_smul]
+
+/-- The action of a basis element of the monoid algebra on a pure tensor in a base-changed
+representation: `single g b` sends `c ⊗ v` to `(b * c) ⊗ (ρ g v)`. -/
+theorem asAlgebraHom_baseChange_single_tmul (ρ : Representation R G V) (g : G) (b c : A)
+    (v : V) :
+    (ρ.baseChange A).asAlgebraHom (MonoidAlgebra.single g b) (c ⊗ₜ[R] v) =
+      (b * c) ⊗ₜ[R] (ρ g v) := by
+  rw [asAlgebraHom_single, baseChange_apply, LinearMap.smul_apply,
+    LinearMap.baseChange_tmul, TensorProduct.smul_tmul', smul_eq_mul]
 
 end AsAlgebraHom
 

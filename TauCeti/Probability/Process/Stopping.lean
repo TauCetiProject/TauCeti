@@ -18,7 +18,10 @@ arguments and localizing sequences when augmenting a filtration. Finite suprema 
 the stopping-time property, as does gluing two stopping times along an event measurable in both
 stopping σ-algebras (`MeasureTheory.IsStoppingTime.piecewise`); in particular, restricting a
 stopping time to an event known at that time by setting it to `⊤` outside (`piecewise_top`) yields
-a stopping time.
+a stopping time. For a stopping time with values in `WithTop ℕ`, the events `{τ = t}` and
+`{τ ≤ t}` at a natural time `t` are known at time `t`
+(`MeasureTheory.IsStoppingTime.measurableSet_le_natCast`), and under a probability measure
+`P(τ > t) = 1 - P(τ ≤ t)`.
 
 Stopping preserves path continuity, right continuity at each time, and the càdlàg property globally
 (`IsCadlag.stoppedProcess`), including when the stopping time is infinite. These pathwise facts
@@ -92,6 +95,31 @@ theorem piecewise_top {ι Ω : Type*} [Preorder ι] {mΩ : MeasurableSpace Ω}
     IsStoppingTime ℱ (s.piecewise τ (fun _ ↦ ⊤)) :=
   hτ.piecewise (isStoppingTime_top ℱ) hs
     (hτ.measurableSpace_mono (isStoppingTime_top ℱ) (fun _ ↦ le_top) s hs)
+
+/-- For a stopping time with values in `WithTop ℕ`, the event `{τ = t}` is known at time `t`,
+with `t` cast to `WithTop ℕ` as a natural number. -/
+theorem measurableSet_eq_natCast {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℕ mΩ}
+    {τ : Ω → WithTop ℕ} (hτ : IsStoppingTime ℱ τ) (t : ℕ) :
+    MeasurableSet[ℱ t] {ω | τ ω = t} := by
+  simpa only [Nat.cast_withTop] using hτ.measurableSet_eq t
+
+/-- For a stopping time with values in `WithTop ℕ`, the event `{τ ≤ t}` is known at time `t`,
+with `t` cast to `WithTop ℕ` as a natural number. -/
+theorem measurableSet_le_natCast {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℕ mΩ}
+    {τ : Ω → WithTop ℕ} (hτ : IsStoppingTime ℱ τ) (t : ℕ) :
+    MeasurableSet[ℱ t] {ω | τ ω ≤ t} := by
+  simpa only [Nat.cast_withTop] using hτ.measurableSet_le t
+
+/-- Under a probability measure, the probability that a stopping time with values in `WithTop ℕ`
+has not occurred by time `t` is one minus the probability that it has. -/
+theorem measureReal_setOf_lt_eq_one_sub {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    {ℱ : Filtration ℕ mΩ} {τ : Ω → WithTop ℕ} {μ : Measure Ω} [IsProbabilityMeasure μ]
+    (hτ : IsStoppingTime ℱ τ) (t : ℕ) :
+    μ.real {ω | ↑t < τ ω} = 1 - μ.real {ω | τ ω ≤ t} := by
+  rw [← probReal_compl_eq_one_sub (ℱ.le t _ (hτ.measurableSet_le_natCast t))]
+  congr 1
+  ext ω
+  simp [not_le]
 
 end IsStoppingTime
 

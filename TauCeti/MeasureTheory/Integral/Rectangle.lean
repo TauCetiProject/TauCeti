@@ -39,8 +39,8 @@ a doubly (twisted) periodic map are used.
 * `TauCeti.setIntegral_rect_eq_zero_of_hasDerivAt_fst`,
   `TauCeti.setIntegral_rect_eq_zero_of_hasDerivAt_snd`: a partial derivative of a function with
   equal values on the two opposite sides integrates to zero over the rectangle.
-* `TauCeti.eqOn_zero_of_setIntegral_rect_eq_zero`: a continuous nonnegative function with zero
-  integral over a nondegenerate rectangle vanishes on it.
+* `TauCeti.eqOn_zero_of_setIntegral_rect_eq_zero`: a function continuous and nonnegative on a
+  nondegenerate rectangle, with zero integral over it, vanishes on it.
 * `Continuous.integrableOn_Icc_prod_Icc`: a continuous function is integrable over every closed
   rectangle.
 * `TauCeti.setIntegral_Icc_prod_comp_fst`: a function of the first coordinate integrates over
@@ -153,22 +153,22 @@ theorem setIntegral_rect_eq_zero_of_hasDerivAt_snd {Φ φ : ℝ × ℝ → E}
   rw [setIntegral_rect_eq_setIntegral_sub_of_hasDerivAt_snd hφ hΦ hab]
   simp [hper]
 
-/-- A continuous nonnegative function with zero integral over a nondegenerate rectangle
-`[a₁, b₁] × [a₂, b₂]` vanishes on it. -/
+/-- A function continuous and nonnegative on a nondegenerate rectangle `[a₁, b₁] × [a₂, b₂]`,
+with zero integral over it, vanishes on it. -/
 theorem eqOn_zero_of_setIntegral_rect_eq_zero {f : ℝ × ℝ → ℝ} (h₁ : a₁ < b₁) (h₂ : a₂ < b₂)
-    (hf : Continuous f) (hf0 : 0 ≤ f) (hint : ∫ z in Icc a₁ b₁ ×ˢ Icc a₂ b₂, f z = 0) :
-    EqOn f 0 (Icc a₁ b₁ ×ˢ Icc a₂ b₂) := by
+    (hf : ContinuousOn f (Icc a₁ b₁ ×ˢ Icc a₂ b₂)) (hf0 : ∀ z ∈ Icc a₁ b₁ ×ˢ Icc a₂ b₂, 0 ≤ f z)
+    (hint : ∫ z in Icc a₁ b₁ ×ˢ Icc a₂ b₂, f z = 0) : EqOn f 0 (Icc a₁ b₁ ×ˢ Icc a₂ b₂) := by
   have hR : IsCompact (Icc a₁ b₁ ×ˢ Icc a₂ b₂) := isCompact_Icc.prod isCompact_Icc
-  have hae := (setIntegral_eq_zero_iff_of_nonneg_ae (Filter.Eventually.of_forall hf0)
-    (hf.continuousOn.integrableOn_compact hR)).1 hint
+  have hae := (setIntegral_eq_zero_iff_of_nonneg_ae
+    (ae_restrict_of_forall_mem (measurableSet_Icc.prod measurableSet_Icc) hf0)
+    (hf.integrableOn_compact hR)).1 hint
+  have hsub : Ioo a₁ b₁ ×ˢ Ioo a₂ b₂ ⊆ Icc a₁ b₁ ×ˢ Icc a₂ b₂ :=
+    prod_mono Ioo_subset_Icc_self Ioo_subset_Icc_self
   have hU : EqOn f 0 (Ioo a₁ b₁ ×ˢ Ioo a₂ b₂) :=
-    Measure.eqOn_open_of_ae_eq (ae_restrict_of_ae_restrict_of_subset
-      (prod_mono Ioo_subset_Icc_self Ioo_subset_Icc_self) hae) (isOpen_Ioo.prod isOpen_Ioo)
-      hf.continuousOn continuousOn_const
-  have hcl : closure (Ioo a₁ b₁ ×ˢ Ioo a₂ b₂) = Icc a₁ b₁ ×ˢ Icc a₂ b₂ := by
-    rw [closure_prod_eq, closure_Ioo h₁.ne, closure_Ioo h₂.ne]
-  rw [← hcl]
-  exact hU.of_subset_closure hf.continuousOn continuousOn_const subset_closure subset_rfl
+    Measure.eqOn_open_of_ae_eq (ae_restrict_of_ae_restrict_of_subset hsub hae)
+      (isOpen_Ioo.prod isOpen_Ioo) (hf.mono hsub) continuousOn_const
+  exact hU.of_subset_closure hf continuousOn_const hsub (by
+    rw [closure_prod_eq, closure_Ioo h₁.ne, closure_Ioo h₂.ne])
 
 omit [NormedSpace ℝ E] in
 /-- A continuous function is integrable over every closed rectangle `[a₁, b₁] × [a₂, b₂]`. -/
@@ -467,7 +467,7 @@ theorem eq_zero_of_forall_setIntegral_rect_norm_sq_eq_zero {ξ : ℝ × ℝ → 
   rw [Pi.zero_apply, ← hst, ← norm_eq_zero, ← sq_eq_zero_iff]
   have hR : (0 : ℝ) < |s| + 1 := by positivity
   refine eqOn_zero_of_setIntegral_rect_eq_zero (by linarith) zero_lt_one (by fun_prop)
-    (fun z ↦ sq_nonneg ‖ξ z‖) (h _ hR) ⟨⟨?_, ?_⟩, ?_, ?_⟩
+    (fun z _ ↦ sq_nonneg ‖ξ z‖) (h _ hR) ⟨⟨?_, ?_⟩, ?_, ?_⟩
   · linarith [neg_abs_le s]
   · linarith [le_abs_self s]
   · exact sub_nonneg.2 (Int.floor_le t)

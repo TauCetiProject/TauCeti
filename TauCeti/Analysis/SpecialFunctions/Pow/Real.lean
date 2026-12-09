@@ -99,6 +99,8 @@ for `t ≤ 0`.
 A two-sided real exponential with positive decay rate is little-o of every real power of
 `|x|` outside compact subsets of the real line.
 
+On a seminormed group, the truncated cusp `x ↦ min (‖x‖ ^ a) 1` is bounded by `1`.
+
 A positive real raised to a finitely supported sum of exponents is the product of the powers:
 `a ^ (∑ᶠ i, f i) = ∏ᶠ i, a ^ f i`, the `finsum` form of `Real.rpow_sum_of_pos`.
 
@@ -221,10 +223,14 @@ with the corresponding integral of `q`-th powers.
 * `Real.le_rpow_inv_mul_of_rpow_le`: `x ≤ r ^ r⁻¹ n` when `x ^ r ≤ (r - 1) y ^ r + z ^ r` with
   `1 ≤ r` and `0 ≤ y, z ≤ n`, the step turning an `Lʳ` trace inequality into a linear bound.
 * `Real.quasiconvexOn_rpow_Ioi`: `u ↦ u ^ t` is quasiconvex on `(0, ∞)`.
+* `Real.natCast_mul_rpow_sub_one_div_two_le_sum_pow`:
+  `q * x ^ ((q - 1) / 2) ≤ ∑ j : Fin q, x ^ (j : ℕ)` for `0 ≤ x`.
 * `Finsupp.prod_pow_rpow`: `(μ.prod (c · ^ ·)) ^ a = μ.prod fun i k ↦ (c i ^ a) ^ k` for `c`
   nonnegative on `μ.support`.
 * `TauCeti.continuousOn_rpow_mul_comp_add`: continuity on `(0, ∞)` of
   `t ↦ t ^ q * g (c * t ^ p + φ)` for any continuous `g : ℝ → ℝ`.
+* `TauCeti.abs_min_norm_rpow_one_le_one`: the truncated cusp `x ↦ min (‖x‖ ^ a) 1` is bounded
+  by `1`.
 -/
 
 public section
@@ -606,6 +612,14 @@ theorem mul_rpow_mul_mul_rpow_of_add_eq_one {t x y a b : ℝ} (ht : 0 ≤ t) (ha
   simp only [mul_rpow_of_nonneg_left ht]
   rw [mul_mul_mul_comm, ← rpow_of_add_eq ht one_ne_zero hab, rpow_one]
 
+/-- Normalizing the second base by a positive first base gives the product formula for the
+scalar weighted geometric mean. The identity holds for any real second base and weight. -/
+theorem mul_inv_mul_rpow_eq_rpow_one_sub_mul_rpow (t : ℝ) {a b : ℝ} (ha : 0 < a) :
+    a * (a⁻¹ * b) ^ t = a ^ (1 - t) * b ^ t := by
+  simpa only [mul_one, one_rpow, one_mul, mul_inv_cancel_left₀ ha.ne'] using
+    (mul_rpow_mul_mul_rpow_of_add_eq_one (x := 1) (y := a⁻¹ * b)
+      (a := 1 - t) (b := t) ha.le (sub_add_cancel 1 t)).symm
+
 /-- Two real powers of a nonnegative base, each raised to a further real power, combine into one
 power: `(x ^ y) ^ a (x ^ z) ^ b = x ^ w` for `0 ≤ x` and `y a + z b = w ≠ 0`. -/
 theorem rpow_rpow_mul_rpow_rpow_of_add_eq {x y z a b w : ℝ} (hx : 0 ≤ x) (hw : w ≠ 0)
@@ -842,6 +856,45 @@ theorem quasiconvexOn_rpow_Ioi (t : ℝ) : QuasiconvexOn ℝ (Set.Ioi 0) fun u :
       (convex_Ioi 0)
   · exact (antitoneOn_rpow_Ioi_of_exponent_nonpos ht).quasiconvexOn (convex_Ioi 0)
 
+/-- Lower bound for a geometric sum: `(q : ℝ) * x ^ (((q : ℝ) - 1) / 2) ≤ ∑ j : Fin q, x ^ (j : ℕ)`
+for every `q : ℕ` and `0 ≤ x`. -/
+theorem natCast_mul_rpow_sub_one_div_two_le_sum_pow (x : ℝ) (hx : 0 ≤ x) (q : ℕ) :
+    (q : ℝ) * x ^ (((q : ℝ) - 1) / 2) ≤ ∑ j : Fin q, x ^ (j : ℕ) := by
+  rcases q with _ | q
+  · simp
+  have hq_sub : ((q + 1 : ℕ) : ℝ) - 1 = q := by push_cast; ring
+  rw [hq_sub]
+  rcases hx.eq_or_lt with rfl | hx
+  · rcases eq_or_ne q 0 with rfl | hq0
+    · simp
+    · have hne : (q : ℝ) / 2 ≠ 0 := by positivity
+      rw [zero_rpow hne, mul_zero]
+      exact Finset.sum_nonneg fun _ _ ↦ pow_nonneg le_rfl _
+  have hpair (j : Fin (q + 1)) :
+      2 * x ^ ((q : ℝ) / 2) ≤ x ^ (j : ℕ) + x ^ (j.rev : ℕ) := by
+    have hmul : x ^ ((j : ℝ) / 2) * x ^ ((j.rev : ℝ) / 2) = x ^ ((q : ℝ) / 2) := by
+      rw [← rpow_add hx]
+      congr 1
+      have hcast : (j : ℝ) + (j.rev : ℝ) = q := by
+        rw [← Nat.cast_add, j.add_rev_cast]
+      linarith
+    rw [← hmul, ← mul_assoc]
+    refine (two_mul_le_add_sq _ _).trans_eq ?_
+    simp only [rpow_div_two_sq hx.le, rpow_natCast]
+  have h2sum :
+      2 * (((q + 1 : ℕ) : ℝ) * x ^ ((q : ℝ) / 2)) ≤ 2 * ∑ j : Fin (q + 1), x ^ (j : ℕ) := by
+    calc 2 * (((q + 1 : ℕ) : ℝ) * x ^ ((q : ℝ) / 2))
+        = ∑ _j : Fin (q + 1), 2 * x ^ ((q : ℝ) / 2) := by
+            simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]; ring
+      _ ≤ ∑ j : Fin (q + 1), (x ^ (j : ℕ) + x ^ (j.rev : ℕ)) :=
+          Finset.sum_le_sum fun j _ ↦ hpair j
+      _ = ∑ j : Fin (q + 1), x ^ (j : ℕ) + ∑ j : Fin (q + 1), x ^ (j.rev : ℕ) :=
+          Finset.sum_add_distrib
+      _ = 2 * ∑ j : Fin (q + 1), x ^ (j : ℕ) := by
+          rw [Fintype.sum_bijective Fin.rev Fin.rev_bijective (fun j ↦ x ^ (j.rev : ℕ))
+            (fun j ↦ x ^ (j : ℕ)) (fun _ ↦ rfl), two_mul]
+  linarith
+
 end Real
 
 /-- Real powers `g i ^ f i` with finitely supported exponents `f` have finite multiplicative
@@ -904,5 +957,11 @@ theorem continuousOn_rpow_mul_comp_add {c p q φ : ℝ} {g : ℝ → ℝ} (hg : 
     (hg.comp_continuousOn ((continuousOn_const.mul
       (ContinuousOn.rpow_const continuousOn_id fun _ ht ↦ Or.inl (Set.mem_Ioi.mp ht).ne')).add
       continuousOn_const))
+
+/-- The truncated cusp `min (‖x‖ ^ a) 1` has absolute value at most `1`. -/
+theorem abs_min_norm_rpow_one_le_one {E : Type*} [SeminormedAddCommGroup E] (a : ℝ) (x : E) :
+    |min (‖x‖ ^ a) 1| ≤ 1 := by
+  rw [abs_of_nonneg (le_min (by positivity) zero_le_one)]
+  exact min_le_right _ _
 
 end TauCeti

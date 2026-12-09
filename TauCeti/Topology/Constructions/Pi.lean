@@ -12,6 +12,7 @@ public import Mathlib.Order.Filter.AtTopBot.Finset
 public import Mathlib.Topology.Separation.Hausdorff
 public import Mathlib.Topology.Sets.Opens
 public import TauCeti.Data.Finset.Pi
+public import TauCeti.Data.Finset.Update
 import Mathlib.Basic.Finite.Prod
 import Mathlib.Basic.Finite.Sigma
 
@@ -53,6 +54,8 @@ finitely supported functions are dense in `ι → M`, whatever the index type `�
   `TauCeti.coe_injectiveTupleOpens`: the open set of tuples of pairwise distinct points.
 * `TauCeti.continuous_extend_subtypeVal`: extending functions on a subset along `Subtype.val`,
   with a fixed fallback, is continuous.
+* `TauCeti.continuous_updateFinset_left`: overwriting a function on a finite set by fixed values
+  (`Function.updateFinset`) is continuous.
 * `TauCeti.isEmbedding_cons_apply_zero`: repeating the first entry of a tuple is an embedding.
 * `Continuous.finContractNth`: contracting two adjacent entries of a continuous tuple-valued
   function by a jointly continuous binary operation (`Fin.contractNth`) gives a continuous
@@ -91,6 +94,18 @@ theorem continuous_extend_subtypeVal {ι : Type*} {s : Set ι} (e : ι → X) :
   by_cases hj : j ∈ s
   · exact (continuous_apply _).congr fun g ↦ (extend_val_apply (g := g) (j := e) hj).symm
   · exact continuous_const.congr fun g ↦ (extend_val_apply' (g := g) (j := e) hj).symm
+
+/-- Overwriting a function on a finite set `s` by fixed values `y` is continuous for the product
+topology: each coordinate of `Function.updateFinset x s y` is either constant or a coordinate of
+`x`. -/
+theorem continuous_updateFinset_left {ι : Type*} {π : ι → Type*} [∀ i, TopologicalSpace (π i)]
+    [DecidableEq ι] {s : Finset ι} {y : ∀ i : s, π i} : Continuous (updateFinset · s y) :=
+  continuous_pi fun i ↦ by
+    by_cases hi : i ∈ s
+    · simp only [updateFinset_apply_of_mem hi]
+      exact continuous_const
+    · simp only [updateFinset_apply_of_notMem hi]
+      exact continuous_apply i
 
 /-- In a Hausdorff space, the injective tuples indexed by a finite type form an open subset of the
 product: injectivity asks finitely many pairs of coordinates to differ. -/

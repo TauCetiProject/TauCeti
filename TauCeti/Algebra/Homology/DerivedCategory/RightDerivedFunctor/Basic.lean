@@ -36,7 +36,9 @@ right derived functor: `F.rightDerivedFunctor ≅ F.mapDerivedCategory`
 (`CategoryTheory.Functor.rightDerivedFunctorIsoMapDerivedCategory`); in particular the right derived
 functor of the identity is the identity (`CategoryTheory.Functor.rightDerivedFunctorIdIso`).
 Isomorphic functors have isomorphic right derived functors
-(`CategoryTheory.NatIso.rightDerivedFunctor`).
+(`CategoryTheory.NatIso.rightDerivedFunctor`). The transformation `F.rightDerivedFunctorUnith`
+commutes with the shifts, and on single complexes it gives the comparison
+`F(X)[n] ⟶ RF(X[n])` (`CategoryTheory.Functor.rightDerivedFunctorSingleUnit`).
 
 Mathlib's `CategoryTheory.Functor.rightDerivedFunctorPlus` is the analogous construction on
 bounded below derived categories, using injective resolutions.
@@ -113,6 +115,46 @@ noncomputable instance : F.rightDerivedFunctor.CommShift ℤ :=
 
 instance : F.rightDerivedFunctor.IsTriangulated :=
   inferInstanceAs (kInjectiveReplacement C ⋙ F.mapHomotopyCategory (.up ℤ) ⋙ Qh).IsTriangulated
+
+/-- The comparison `F(K) ⟶ RF(K)` commutes with the shifts. -/
+instance : NatTrans.CommShift F.rightDerivedFunctorUnith ℤ := by
+  let G := F.mapHomotopyCategory (.up ℤ) ⋙ Qh
+  have e : (kInjectiveReplacementAdjunction C).whiskerRightUnit G = G.leftUnitor.inv ≫
+      whiskerRight (kInjectiveReplacementAdjunction C).unit G ≫ (associator _ _ G).hom := by
+    ext K
+    simp
+  -- Expose the whiskered unit while retaining the shift instance on the composite functor
+  -- `G`; unfolding the goal also unfolds the derived functor and changes instance inference.
+  change NatTrans.CommShift ((kInjectiveReplacementAdjunction C).whiskerRightUnit G) ℤ
+  rw [e]
+  infer_instance
+
+/-- The comparison `F(X)[n] ⟶ RF(X[n])` for an object `X` placed in degree `n`: the value of
+`F.rightDerivedFunctorUnith` on the single complex `X[n]`. -/
+def rightDerivedFunctorSingleUnit (n : ℤ) :
+    F ⋙ singleFunctor D n ⟶ singleFunctor C n ⋙ F.rightDerivedFunctor :=
+  whiskerLeft F (singleFunctorIsoCompQ D n).hom ≫
+    whiskerLeft (F ⋙ CochainComplex.singleFunctor D n) (quotientCompQhIso D).inv ≫
+    whiskerRight (whiskerRight (F.mapCochainComplexSingleFunctor n).inv
+      (HomotopyCategory.quotient D (.up ℤ))) Qh ≫
+    whiskerLeft (CochainComplex.singleFunctor C n ⋙ HomotopyCategory.quotient C (.up ℤ))
+      F.rightDerivedFunctorUnith ≫
+    whiskerRight (whiskerLeft (CochainComplex.singleFunctor C n) (quotientCompQhIso C).hom ≫
+      (singleFunctorIsoCompQ C n).inv) F.rightDerivedFunctor
+
+/-- The comparison `F(X)[n] ⟶ RF(X[n])` is induced by the comparison `F(K) ⟶ RF(K)` on the single
+complex `K = X[n]`, through `F(X[n]) ≅ F(X)[n]`. -/
+lemma rightDerivedFunctorSingleUnit_app (n : ℤ) (X : C) :
+    (F.rightDerivedFunctorSingleUnit n).app X =
+      (singleFunctorIsoCompQ D n).hom.app (F.obj X) ≫ (quotientCompQhIso D).inv.app _ ≫
+        Qh.map ((HomotopyCategory.quotient D (.up ℤ)).map
+          ((F.mapCochainComplexSingleFunctor n).inv.app X)) ≫
+        F.rightDerivedFunctorUnith.app ((HomotopyCategory.quotient C (.up ℤ)).obj
+          ((CochainComplex.singleFunctor C n).obj X)) ≫
+        F.rightDerivedFunctor.map ((quotientCompQhIso C).hom.app _ ≫
+          (singleFunctorIsoCompQ C n).inv.app X) := by
+  dsimp only [rightDerivedFunctorSingleUnit, NatTrans.comp_app, whiskerLeft_app, whiskerRight_app]
+  simp only [Functor.comp_obj, Functor.map_comp]
 
 /-- On a K-injective complex, the comparison `F(K) ⟶ RF(K)` is an isomorphism. -/
 instance (K : HomotopyCategory C (.up ℤ)) [CochainComplex.IsKInjective K.as] :

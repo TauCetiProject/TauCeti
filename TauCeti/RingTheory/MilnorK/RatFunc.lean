@@ -9,6 +9,8 @@ public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 public import TauCeti.FieldTheory.RatFunc.LeadingCoeff
 public import TauCeti.RingTheory.MilnorK.Residue
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
+import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Support
+import TauCeti.RingTheory.MilnorK.TotalResidue
 
 /-!
 # The leading-coefficient specialization and the finite residues of `K_*ᴹ(F(t))`
@@ -64,6 +66,8 @@ sequence `0 → K_nᴹ(F) → K_nᴹ(F(t)) → ⊕_π K_{n-1}ᴹ(F[t]/(π)) → 
   `TauCeti.MilnorK.ratFuncResidue_symbol_of_forall_ord_eq_zero`: `∂_π{a₁, …, aₙ, π} = {ā₁, …, āₙ}`,
   and `∂_π` kills the symbols of units at `π`.
 * `TauCeti.MilnorK.ratFuncResidue_mem_degree`: `∂_π` lowers degrees by one.
+* `TauCeti.MilnorK.finite_setOf_ratFuncResidue_ne_zero`: every class of `K_*ᴹ(F(t))` has nonzero
+  residue at only finitely many monic irreducible polynomials.
 
 ## References
 
@@ -316,5 +320,15 @@ theorem ratFuncResidue_symbol_ofFn_append (hi : Irreducible π) {n : ℕ}
 theorem ratFuncResidue_mem_degree (hi : Irreducible π) {n : ℕ} {x : MilnorK (RatFunc F)}
     (hx : x ∈ degree (RatFunc F) (n + 1)) : ratFuncResidue F hi x ∈ degree _ n :=
   map_mem_degree _ (Valuation.milnorResidue_mem_degree _ _ _ hx)
+
+/-- **Finite support of the residues at the finite places of `F(t)`.** Every class of `K_*ᴹ(F(t))`
+has nonzero residue `∂_π` at only finitely many monic irreducible polynomials `π`. -/
+theorem finite_setOf_ratFuncResidue_ne_zero (x : MilnorK (RatFunc F)) :
+    {π : {π : F[X] // π.Monic ∧ Irreducible π} | ratFuncResidue F π.property.2 x ≠ 0}.Finite :=
+  (finite_setOf_milnorResidue_ne_zero (fun π ↦ (adicOfIrreducible π.property.2).valuation)
+    (fun π ↦ RatFunc.polyUnit π.val π.property.2.ne_zero) (fun π ↦ ord_polyUnit_self π.property.2)
+    (fun f ↦ by simpa only [Place.ord_valuation] using
+      finite_setOf_ord_adicOfIrreducible_ne_zero (f : RatFunc F)) x).subset
+    fun π hπ h ↦ hπ (by simp [ratFuncResidue, h])
 
 end TauCeti.MilnorK

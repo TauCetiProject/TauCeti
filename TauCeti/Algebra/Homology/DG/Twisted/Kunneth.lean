@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.DG.Twisted.Coefficients
 public import TauCeti.Algebra.Homology.DG.Twisted.Filtration
 public import TauCeti.Algebra.Homology.DG.Twisted.TrivialAction
 public import TauCeti.Algebra.Homology.ModuleCat.GradedMatrix
@@ -101,6 +102,8 @@ In the namespace `TauCeti.TwistingCocycle`:
   inverse sends `f` to `Σ_x f x ⊗ x`.
 * `ι_twistedCochainComplexHomologyKunnethIso_hom`: on each summand the Künneth isomorphism is the
   homology cross product.
+* `tensorHom_toCochainMap_twistedCochainComplexMatrixTensorIso_hom`: the isomorphism
+  `twistedCochainComplexMatrixTensorIso` is natural in the coefficients.
 
 ## References
 
@@ -800,6 +803,44 @@ theorem twistedCochainComplexMatrixTensorIso_inv_f_twistedCochainComplexXEquiv_s
   rw [hsingle, ← LinearMap.comp_apply, ← ModuleCat.hom_comp, ← HomologicalComplex.comp_f,
     Iso.hom_inv_id, HomologicalComplex.id_f]
   exact ModuleCat.id_apply _ _
+
+/-- **Naturality of `twistedCochainComplexMatrixTensorIso` in the coefficients.** For a morphism
+`φ : M ⟶ N` of DG right modules on both of which every entry of `m` acts by the scalar `c x y`, the
+isomorphisms for `M` and `N` intertwine `φ ⊗ 𝒦_c` with the morphism of twisted complexes induced
+by `φ` (`TauCeti.TwistingCocycle.twistedCochainComplexMap`). -/
+@[reassoc]
+theorem tensorHom_toCochainMap_twistedCochainComplexMatrixTensorIso_hom
+    {M N : DGRightModuleCat.{u, uA, u} h} (φ : M ⟶ N)
+    (hmcM : ∀ x y (α : M), op (m.m x y) • α = c x y • α)
+    (hmcN : ∀ x y (α : N), op (m.m x y) • α = c x y • α) :
+    HomologicalComplex.tensorHom (DGRightModuleCat.toCochainMap φ) (𝟙 𝒦) ≫
+        (twistedCochainComplexMatrixTensorIso N.isDGRightModule m c hc hcc hmcN).hom =
+      (twistedCochainComplexMatrixTensorIso M.isDGRightModule m c hc hcc hmcM).hom ≫
+        m.twistedCochainComplexMap M.isDGRightModule N.isDGRightModule φ := by
+  classical
+  ext n : 1
+  refine mapBifunctor.hom_ext fun p q hpq ↦ ModuleCat.hom_ext <| TensorProduct.ext <|
+    LinearMap.ext fun a ↦ (bK q).ext fun x ↦ ?_
+  refine (twistedCochainComplexXEquiv m.mem_graded m.twisting N.isDGRightModule n).injective
+    (Subtype.ext ?_)
+  rw [HomologicalComplex.comp_f, ι_mapBifunctorMap_assoc, HomologicalComplex.comp_f]
+  simp only [ModuleCat.hom_comp, LinearMap.compr₂ₛₗ_apply, TensorProduct.mk_apply,
+    LinearMap.comp_apply, HomologicalComplex.id_f, MonoidalCategory.whiskerLeft_id,
+    curriedTensor_map_app, curriedTensor_obj_map,
+    twistedCochainComplexXEquiv_twistedCochainComplexMap_f_apply]
+  -- `ιMapBifunctor` of the tensor product functor is `ιTensorObj`, and the whiskering of `φ`
+  -- acts on `a ⊗ x` through `a`: both sides are `Pi.single x (φ a)`.
+  refine Eq.trans
+    (twistedCochainComplexXEquiv_twistedCochainComplexMatrixTensorIso_hom_f_ιTensorObj_tmul_basis
+      N.isDGRightModule m c hc hcc hmcN p q n hpq (((DGRightModuleCat.toCochainMap φ).f p).hom a)
+        x) ?_
+  refine Eq.trans ?_ (congrArg (φ ∘ ·)
+    (twistedCochainComplexXEquiv_twistedCochainComplexMatrixTensorIso_hom_f_ιTensorObj_tmul_basis
+      M.isDGRightModule m c hc hcc hmcM p q n hpq a x).symm)
+  ext y
+  rcases eq_or_ne y x.val with rfl | hy
+  · simp
+  · simp [Pi.single_eq_of_ne hy]
 
 /-- **The Künneth theorem for a twisted complex of a cocycle acting by scalars.** Whenever the
 Künneth map is an isomorphism, for instance over a semisimple ring such as a field, or when the

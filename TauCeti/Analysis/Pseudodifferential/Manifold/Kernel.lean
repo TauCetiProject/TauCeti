@@ -11,7 +11,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Geometry.Manifold.ContMDiff.ChartCutoff
 import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Splitting
-import TauCeti.Geometry.Manifold.Measure.Chart
+import TauCeti.Geometry.Manifold.Measure.Chart.Basic
 
 /-!
 # Operators of order `-∞` have smooth kernels

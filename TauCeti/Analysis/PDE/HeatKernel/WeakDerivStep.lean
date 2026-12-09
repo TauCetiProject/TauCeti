@@ -32,6 +32,7 @@ the complexified datum. Integrating the fourth power of that seminorm in time, t
 
 * `TauCeti.exists_topBaseL_eq_realOperator_heatSemigroup`: at a time `t > 0`, `e^{tΔ} u₀` is the
   field of an element of `H¹` whose weak gradient is bounded by the `\dot H^1` seminorm.
+* `TauCeti.exists_forall_topBaseL_eq_realOperator_heatSemigroup`: the heat flow as a path in `H¹`.
 * `TauCeti.exists_memLp_four_topBaseL_eq_realOperator_heatSemigroup`: the path `t ↦ e^{νtΔ} u₀`
   lies in `L⁴(0, T; H¹)` for every `T`, with the gradient bound `(4ν)^(-1/4) |u₀|_{\dot H^{1/2}}`.
 * `TauCeti.eLpNorm_weakFDeriv_le_of_topBaseL_eq_realOperator_heatSemigroup`,
@@ -41,6 +42,10 @@ the complexified datum. Integrating the fourth power of that seminorm in time, t
 * `TauCeti.eLpNorm_weakFDeriv_le_add_of_topBaseL_eq_realOperator_heatSemigroup`: the gradient of
   the heat flow in `L⁴(0, T; L²)` changes by at most `(4ν)^(-1/4) |v₀ - u₀|_{\dot H^{1/2}}` when
   the datum changes from `u₀` to `v₀`.
+* `TauCeti.eLpNorm_weakFDeriv_le_rpow_mul_of_topBaseL_eq_realOperator_heatSemigroup`: for a datum
+  in `H¹` the gradient of the heat flow has norm at most `T^(1/4) |u₀|_{\dot H^1}` in
+  `L⁴(0, T; L²)`, and `TauCeti.memLp_four_of_eLpNorm_weakFDeriv_ne_top`: a path giving the heat flow
+  lies in `L⁴(0, T; H¹)` as soon as its gradient lies in `L⁴(0, T; L²)`.
 -/
 
 public section
@@ -160,16 +165,13 @@ theorem eLpNorm_weakFDeriv_le_of_topBaseL_eq_realOperator_heatSemigroup (hν : 0
   norm_num [Real.rpow_neg_one] at h ⊢
   exact h
 
-/-- **The heat flow in `L⁴(0, T; H¹)`, with its norm.** Let `ν > 0`, and let `U` be a path in `H¹`
-whose field at every time `t > 0` is the heat flow `e^{νtΔ} u₀` of a vector field `u₀ ∈ L²`. Then
-for every `T` the norm of `U` in `L⁴(0, T; H¹)` is at most
-`T^(1/4) ‖u₀‖₂ + (4ν)^(-1/4) |u₀|_{\dot H^{1/2}}`. -/
-theorem eLpNorm_le_of_topBaseL_eq_realOperator_heatSemigroup (hν : 0 < ν)
+/-- The norm in `L⁴(0, T; H¹)` of a path in `H¹` that gives the heat flow at positive times is at
+most `T^(1/4) ‖u₀‖₂` plus the norm of its gradient in `L⁴(0, T; L²)`. -/
+private theorem eLpNorm_le_add_eLpNorm_weakFDeriv_of_topBaseL_eq
     (hU : ∀ t, 0 < t → topBaseL _ (U t) =
       (heatSemigroup (p := 2) ENNReal.ofNat_ne_top).realOperator (ν * t) u₀) (T : ℝ) :
     eLpNorm U 4 (volume.restrict (Ioo 0 T)) ≤ ENNReal.ofReal T ^ (1 / 4 : ℝ) * ‖u₀‖ₑ +
-      ENNReal.ofReal ((4 * ν) ^ (-(1 / 4) : ℝ)) * Lp.eHomogeneousSobolevNorm
-        ((WithLp.complexificationOfRealₗᵢ E).compLpₗᵢ 2 volume u₀) (1 / 2) := by
+      eLpNorm (fun t ↦ weakFDeriv _ (U t)) 4 (volume.restrict (Ioo 0 T)) := by
   have hle : eLpNorm U 4 (volume.restrict (Ioo 0 T)) ≤
       eLpNorm (fun t ↦ ‖u₀‖ + ‖weakFDeriv _ (U t)‖) 4 (volume.restrict (Ioo 0 T)) :=
     eLpNorm_mono_ae_real (aestronglyMeasurable_of_topBaseL_eq hU T)
@@ -179,9 +181,48 @@ theorem eLpNorm_le_of_topBaseL_eq_realOperator_heatSemigroup (hν : 0 < ν)
   refine hle.trans ((eLpNorm_add_le (f := fun _ ↦ ‖u₀‖) (g := fun t ↦ ‖weakFDeriv _ (U t)‖)
     (by norm_num)).trans ?_)
   rw [eLpNorm_norm _ hDm]
-  refine add_le_add (le_of_eq ?_)
-    (eLpNorm_weakFDeriv_le_of_topBaseL_eq_realOperator_heatSemigroup hν hU T)
+  refine add_le_add (le_of_eq ?_) le_rfl
   simp [eLpNorm_const', Real.volume_Ioo, mul_comm]
+
+/-- **The heat flow in `L⁴(0, T; H¹)`, with its norm.** Let `ν > 0`, and let `U` be a path in `H¹`
+whose field at every time `t > 0` is the heat flow `e^{νtΔ} u₀` of a vector field `u₀ ∈ L²`. Then
+for every `T` the norm of `U` in `L⁴(0, T; H¹)` is at most
+`T^(1/4) ‖u₀‖₂ + (4ν)^(-1/4) |u₀|_{\dot H^{1/2}}`. -/
+theorem eLpNorm_le_of_topBaseL_eq_realOperator_heatSemigroup (hν : 0 < ν)
+    (hU : ∀ t, 0 < t → topBaseL _ (U t) =
+      (heatSemigroup (p := 2) ENNReal.ofNat_ne_top).realOperator (ν * t) u₀) (T : ℝ) :
+    eLpNorm U 4 (volume.restrict (Ioo 0 T)) ≤ ENNReal.ofReal T ^ (1 / 4 : ℝ) * ‖u₀‖ₑ +
+      ENNReal.ofReal ((4 * ν) ^ (-(1 / 4) : ℝ)) * Lp.eHomogeneousSobolevNorm
+        ((WithLp.complexificationOfRealₗᵢ E).compLpₗᵢ 2 volume u₀) (1 / 2) :=
+  (eLpNorm_le_add_eLpNorm_weakFDeriv_of_topBaseL_eq hU T).trans <| add_le_add le_rfl
+    (eLpNorm_weakFDeriv_le_of_topBaseL_eq_realOperator_heatSemigroup hν hU T)
+
+/-- **The gradient of the heat flow of an `H¹` datum in `L⁴(0, T; L²)`.** Let `ν > 0`, and let `U`
+be a path in `H¹` whose field at every time `t > 0` is the heat flow `e^{νtΔ} u₀` of a vector field
+`u₀ ∈ L²`. Then for every `T` the norm of `∇U` in `L⁴(0, T; L²)` is at most
+`T^(1/4) |u₀|_{\dot H^1}`. -/
+theorem eLpNorm_weakFDeriv_le_rpow_mul_of_topBaseL_eq_realOperator_heatSemigroup (hν : 0 < ν)
+    (hU : ∀ t, 0 < t → topBaseL _ (U t) =
+      (heatSemigroup (p := 2) ENNReal.ofNat_ne_top).realOperator (ν * t) u₀) (T : ℝ) :
+    eLpNorm (fun t ↦ weakFDeriv _ (U t)) 4 (volume.restrict (Ioo 0 T)) ≤
+      ENNReal.ofReal T ^ (1 / 4 : ℝ) * Lp.eHomogeneousSobolevNorm
+        ((WithLp.complexificationOfRealₗᵢ E).compLpₗᵢ 2 volume u₀) 1 := by
+  -- At each time the gradient is bounded by the `\dot H^1` seminorm of the heat flow, which the
+  -- heat semigroup does not increase.
+  refine (eLpNorm_le_of_ae_eNorm_bound (aestronglyMeasurable_weakFDeriv_of_topBaseL_eq hU T)
+    ((ae_restrict_mem measurableSet_Ioo).mono fun t ht ↦
+      (enorm_weakFDeriv_le_of_topBaseL_eq hν hU ht.1).trans
+        (eHomogeneousSobolevNorm_heatSemigroup_le _ _ _))).trans_eq ?_
+  simp [Real.volume_Ioo, smul_eq_mul, mul_comm]
+
+/-- A path in `H¹` that gives the heat flow `e^{νtΔ} u₀` at every time `t > 0` lies in
+`L⁴(0, T; H¹)` as soon as its gradient lies in `L⁴(0, T; L²)`. -/
+theorem memLp_four_of_eLpNorm_weakFDeriv_ne_top
+    (hU : ∀ t, 0 < t → topBaseL _ (U t) =
+      (heatSemigroup (p := 2) ENNReal.ofNat_ne_top).realOperator (ν * t) u₀) {T : ℝ}
+    (hDU : eLpNorm (fun t ↦ weakFDeriv _ (U t)) 4 (volume.restrict (Ioo 0 T)) ≠ ∞) :
+    MemLp U 4 (volume.restrict (Ioo 0 T)) :=
+  memLp_iff.2 <| (eLpNorm_le_add_eLpNorm_weakFDeriv_of_topBaseL_eq hU T).trans_lt (by finiteness)
 
 /-- A path in `H¹` that gives the heat flow `e^{νtΔ} u₀` at every time `t > 0`, with
 `|u₀|_{\dot H^{1/2}}` finite, lies in `L⁴(0, T; H¹)` for every `T`. -/
@@ -191,8 +232,8 @@ theorem memLp_four_of_topBaseL_eq_realOperator_heatSemigroup (hν : 0 < ν)
     (hU : ∀ t, 0 < t → topBaseL _ (U t) =
       (heatSemigroup (p := 2) ENNReal.ofNat_ne_top).realOperator (ν * t) u₀) (T : ℝ) :
     MemLp U 4 (volume.restrict (Ioo 0 T)) :=
-  memLp_iff.2 <|
-    (eLpNorm_le_of_topBaseL_eq_realOperator_heatSemigroup hν hU T).trans_lt (by finiteness)
+  memLp_four_of_eLpNorm_weakFDeriv_ne_top hU <| ne_top_of_le_ne_top (by finiteness)
+    (eLpNorm_weakFDeriv_le_of_topBaseL_eq_realOperator_heatSemigroup hν hU T)
 
 /-- The difference of paths in `H¹` that give the heat flows of `u₀` and `v₀` at positive times
 gives the heat flow of `u₀ - v₀`. -/
@@ -235,6 +276,19 @@ theorem eLpNorm_weakFDeriv_le_add_of_topBaseL_eq_realOperator_heatSemigroup (hν
 
 end Path
 
+/-- **The heat flow as a path in `H¹`.** For `ν > 0` and a vector field `u₀ ∈ L²` there is a path
+`U` in `H¹` whose field at every time `t > 0` is the heat flow `e^{νtΔ} u₀`. -/
+theorem exists_forall_topBaseL_eq_realOperator_heatSemigroup {ν : ℝ} (hν : 0 < ν)
+    (u₀ : Lp E 2 (volume : Measure E)) :
+    ∃ U : ℝ → WeakDerivStep volume ⊤ 2
+        (ContinuousLinearMap.id ℝ (Lp E 2 ((volume : Measure E).restrict (⊤ : Opens E)))),
+      ∀ t, 0 < t → topBaseL _ (U t) =
+        (heatSemigroup (p := 2) ENNReal.ofNat_ne_top).realOperator (ν * t) u₀ := by
+  have hex (t : ℝ) := fun ht : 0 < t ↦
+    exists_topBaseL_eq_realOperator_heatSemigroup (mul_pos hν ht) u₀
+  choose! U hU using hex
+  exact ⟨U, fun t ht ↦ (hU t ht).1⟩
+
 /-- **The heat flow in `L⁴(0, T; H¹)`.** Let `ν > 0`, and let `u₀ ∈ L²` be a
 vector field for which `|u₀|_{\dot H^{1/2}}` is finite. Then the heat flow `e^{νtΔ} u₀` is given at
 every time `t > 0` by a path `U` in `H¹`. This path belongs to `L⁴(0, T; H¹)` for every `T`, and the
@@ -252,11 +306,8 @@ theorem exists_memLp_four_topBaseL_eq_realOperator_heatSemigroup {ν : ℝ} (hν
         eLpNorm (fun t ↦ weakFDeriv _ (U t)) 4 (volume.restrict (Ioo 0 T)) ≤
           ENNReal.ofReal ((4 * ν) ^ (-(1 / 4) : ℝ)) * Lp.eHomogeneousSobolevNorm
             ((WithLp.complexificationOfRealₗᵢ E).compLpₗᵢ 2 volume u₀) (1 / 2) := by
-  have hex (t : ℝ) := fun ht : 0 < t ↦
-    exists_topBaseL_eq_realOperator_heatSemigroup (mul_pos hν ht) u₀
-  choose! U hU using hex
-  have hU' (t : ℝ) (ht : 0 < t) := (hU t ht).1
-  exact ⟨U, hU', fun T ↦ ⟨memLp_four_of_topBaseL_eq_realOperator_heatSemigroup hν hu₀ hU' T,
-    eLpNorm_weakFDeriv_le_of_topBaseL_eq_realOperator_heatSemigroup hν hU' T⟩⟩
+  obtain ⟨U, hU⟩ := exists_forall_topBaseL_eq_realOperator_heatSemigroup hν u₀
+  exact ⟨U, hU, fun T ↦ ⟨memLp_four_of_topBaseL_eq_realOperator_heatSemigroup hν hu₀ hU T,
+    eLpNorm_weakFDeriv_le_of_topBaseL_eq_realOperator_heatSemigroup hν hU T⟩⟩
 
 end TauCeti

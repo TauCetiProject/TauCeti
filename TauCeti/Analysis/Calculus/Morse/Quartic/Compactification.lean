@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.Morse.Quartic.Breaking
-public import TauCeti.Topology.Compactification.SeparationMatrix
+public import TauCeti.Topology.Compactification.SeparationMatrix.Stratum
 
 /-!
 # The compactified trajectory spaces of the Euclidean quartic
@@ -49,9 +49,23 @@ map from the closure to the broken trajectories.
   (`TauCeti.quarticBrokenPiece_injective`).
 
 The indices at a finite separation in `E` are the coordinates moving together along one piece
-(`TauCeti.quarticBrokenPiece_eq_of_tendsto`), and the order of the blocks is the order in which the
-pieces are traversed. This file does not formalize the resulting labelling of the strata by the
-chains of critical points from `p` to `q`, nor the corner charts at the strata.
+(`TauCeti.quarticBrokenPiece_eq_of_tendsto`), and the blocks are ordered by the order in which the
+pieces are traversed: a block infinitely far ahead of another has finished moving before the other
+starts.
+
+* **The strata.** The compactification is stratified by these ordered blocks
+  (`TauCeti.separationStratum`), each stratum being homeomorphic to a product of spaces of time
+  shifts modulo translation, one for each block (`TauCeti.separationStratumHomeomorph`). The break
+  points of a broken trajectory depend only on its stratum: in the stratum of `β`, the piece of the
+  moving coordinate `c` runs from the point where the coordinates of the fibres of `β` after that
+  of `c` have moved to the point where all but those of the fibres before it have
+  (`TauCeti.quarticBreakSource_of_mem_separationStratum`,
+  `TauCeti.quarticBreakTarget_of_mem_separationStratum`), and the coordinates moving along it are
+  those of the fibre of `c`
+  (`TauCeti.quarticBreakSource_apply_ne_quarticBreakTarget_apply_iff_of_mem_separationStratum`).
+
+This file does not identify each factor of a stratum with the space of trajectories between the
+two ends of the corresponding piece, nor construct the corner charts at the strata.
 
 ## Main definitions
 
@@ -62,6 +76,9 @@ chains of critical points from `p` to `q`, nor the corner charts at the strata.
 
 * `TauCeti.IsSeparationMatrix.exists_tendstoLocallyUniformly_quarticBrokenPiece`: every point of the
   compactification is a limit of time shifts whose trajectories converge to its pieces.
+* `TauCeti.quarticBreakSource_of_mem_separationStratum`,
+  `TauCeti.quarticBreakTarget_of_mem_separationStratum`: the break points depend only on the
+  stratum.
 
 ## References
 
@@ -133,5 +150,47 @@ theorem IsSeparationMatrix.exists_tendstoLocallyUniformly_quarticBrokenPiece [Fi
       Tendsto (fun n ↦ ((τ n i - τ n j : ℝ) : EReal)) atTop (𝓝 (E i j)) :=
     by simpa only [separationMatrix_apply] using tendsto_pi_nhds.1 (tendsto_pi_nhds.1 hτ i) j
   exact ⟨τ, hτ', fun b ↦ tendstoLocallyUniformly_quarticBrokenPiece hq b fun j ↦ hτ' j b⟩
+
+/-! ### The strata -/
+
+section Stratum
+
+variable {κ : Type*} [LinearOrder κ] {β : {i // p i ≠ q i} → κ}
+  {E : {i // p i ≠ q i} → {i // p i ≠ q i} → EReal}
+
+/-- **The break points depend only on the stratum.** In the stratum of `β`, the piece of the
+moving coordinate `c` starts at the point where the moving coordinates of the fibres of `β` after
+that of `c`, infinitely far ahead of `c`, have moved to `q`. -/
+theorem quarticBreakSource_of_mem_separationStratum (hE : E ∈ separationStratum β)
+    (c : {i // p i ≠ q i}) :
+    quarticBreakSource p q (fun j ↦ E j c) =
+      fun i ↦ if h : p i = q i then p i else if β c < β ⟨i, h⟩ then q i else p i := by
+  funext i
+  by_cases h : p i = q i
+  · simp [quarticBreakSource_apply_of_eq _ h, h]
+  · simp [quarticBreakSource_apply_of_ne _ h, h, apply_eq_top_iff_of_mem_separationStratum hE]
+
+/-- **The break points depend only on the stratum.** In the stratum of `β`, the piece of the
+moving coordinate `c` ends at the point where all the moving coordinates but those of the fibres of
+`β` before that of `c`, infinitely far behind `c`, have moved to `q`. -/
+theorem quarticBreakTarget_of_mem_separationStratum (hE : E ∈ separationStratum β)
+    (c : {i // p i ≠ q i}) :
+    quarticBreakTarget p q (fun j ↦ E j c) =
+      fun i ↦ if h : p i = q i then p i else if β ⟨i, h⟩ < β c then p i else q i := by
+  funext i
+  by_cases h : p i = q i
+  · simp [quarticBreakTarget_apply_of_eq _ h, h]
+  · simp [quarticBreakTarget_apply_of_ne _ h, h, apply_eq_bot_iff_of_mem_separationStratum hE]
+
+/-- In the stratum of `β`, the coordinates moving along the piece of the moving coordinate `c` are
+the moving coordinates of the fibre of `c`. -/
+theorem quarticBreakSource_apply_ne_quarticBreakTarget_apply_iff_of_mem_separationStratum
+    (hE : E ∈ separationStratum β) (c j : {i // p i ≠ q i}) :
+    quarticBreakSource p q (fun j ↦ E j c) j ≠ quarticBreakTarget p q (fun j ↦ E j c) j ↔
+      β j = β c := by
+  rw [quarticBreakSource_apply_ne_quarticBreakTarget_apply_iff,
+    apply_ne_top_and_ne_bot_iff_of_mem_separationStratum hE]
+
+end Stratum
 
 end TauCeti

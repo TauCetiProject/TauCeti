@@ -40,6 +40,8 @@ restrict to open subsets and are compared along homeomorphisms.
 ## Main results
 
 * `TauCeti.isIso_localHomologyMap`: excision along an open embedding.
+* `TauCeti.isIso_localHomologyMap_singleton_of_isOpenEmbedding`: excision at a point along an
+  open embedding.
 * `TauCeti.isZero_localHomology_iff_of_isOpenEmbedding`: excision along an open embedding
   preserves and reflects vanishing of local homology.
 * `TauCeti.isIso_localHomologyMap_singleton_of_isOpenEmbedding_comp`: a map whose composite with
@@ -96,23 +98,11 @@ theorem isIso_localHomologyMap (hj : IsOpenEmbedding j) {S : Set M} {T : Set N}
     (h : j ⁻¹' T = S) (hT : IsClosed T) (hTj : T ⊆ range j) (k : ℕ) :
     IsIso (localHomologyMap R j h.subset k) := by
   rw [localHomologyMap_def]
-  -- The open sets `j(M)` and `N ∖ T` cover `N`; the first lies in the image of `j`, the second in
-  -- the subspace `N ∖ T` of the pair.
-  refine TopPair.isIso_singularHomologyMap_of_open_cover R _
-    (by rw [TopPair.ofSubsetMap_fst]; exact hj.isEmbedding) ?_
-    (fun b : Bool ↦ bif b then range j else Tᶜ)
-    (fun b ↦ by cases b; exacts [hT.isOpen_compl, hj.isOpen_range]) ?_ ?_ k
-  · intro x hx
-    rw [TopPair.range_ofSubset_map, TopPair.ofSubsetMap_fst] at hx
-    rw [TopPair.range_ofSubset_map]
-    exact fun hxS ↦ hx (h.symm.subset hxS)
-  · rw [← union_eq_iUnion]
-    exact eq_univ_of_forall fun y ↦ (em (y ∈ T)).imp (fun hy ↦ hTj hy) id
-  · rintro (_ | _)
-    · exact Or.inl TopPair.range_ofSubset_map.symm.subset
-    · refine Or.inr ?_
-      rw [TopPair.ofSubsetMap_fst]
-      exact subset_rfl
+  refine TopPair.isIso_singularHomologyMap_ofSubsetMap_of_isOpenEmbedding R
+    (f := TopCat.ofHom j) (S := Sᶜ) (T := Tᶜ) hj _ (fun x hx hxS ↦ hx (h.symm.subset hxS))
+    hT.isOpen_compl ?_ k
+  rw [compl_compl]
+  exact hTj
 
 /-- **Vanishing of local homology is invariant under excision along an open embedding.** Under
 the hypotheses of `TauCeti.isIso_localHomologyMap`, `Hₖ(M, M ∖ S)` vanishes if and only if
@@ -122,6 +112,15 @@ theorem isZero_localHomology_iff_of_isOpenEmbedding (hj : IsOpenEmbedding j) {S 
     IsZero (localHomology R S k) ↔ IsZero (localHomology R T k) :=
   have := isIso_localHomologyMap R j hj h hT hTj k
   (asIso (localHomologyMap R j h.subset k)).isZero_iff
+
+/-- **Excision at a point along an open embedding.** An open embedding `j` into a `T₁` space
+with `j a = b` induces an isomorphism `Hₖ(M, M ∖ {a}) ≅ Hₖ(N, N ∖ {b})`. -/
+theorem isIso_localHomologyMap_singleton_of_isOpenEmbedding [T1Space N] (hj : IsOpenEmbedding j)
+    {a : M} {b : N} (hab : j a = b) (h : j ⁻¹' {b} ⊆ {a}) (k : ℕ) :
+    IsIso (localHomologyMap R j h k) := by
+  subst hab
+  exact isIso_localHomologyMap R j hj (by rw [← image_singleton, hj.injective.preimage_image])
+    isClosed_singleton (singleton_subset_iff.2 (mem_range_self a)) k
 
 /-- An open embedding `j : M → N` into a `T₁` space identifies the local homology of `M` at `x`
 with the local homology of `N` at `j x`. -/

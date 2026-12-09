@@ -64,7 +64,9 @@ measurable, including sigma algebras larger than the Borel sigma algebra.
   `TauCeti.Probability.mgf_dotProduct_pi_gaussianReal` specializes it to a linear form under a
   finite product of real Gaussian laws.
 * `TauCeti.Probability.map_dotProduct_pi_gaussianReal` identifies the law of that linear form as
-  the real Gaussian law with the corresponding mean and variance.
+  the real Gaussian law with the corresponding mean and variance. For standard coordinates,
+  `TauCeti.Probability.map_sum_mul_pi_gaussianReal` writes it as the standard real Gaussian law
+  scaled by the Euclidean norm of the coefficients.
 * `TauCeti.Probability.integrable_exp_mul_sum_mul_gaussianReal` says that such a linear
   combination has finite exponential moments of every order, even without independence.
 * `TauCeti.Probability.integral_exp_int_mul_sin_gaussianReal` shows that the sine at frequency
@@ -242,6 +244,20 @@ theorem map_dotProduct_pi_gaussianReal {γ : Type*} [Fintype γ] (y μ : γ → 
   push_cast
   simp only [Real.norm_eq_abs, sq_abs]
   ring_nf
+
+/-- A real linear combination of independent standard real Gaussian coordinates is a standard real
+Gaussian scaled by the Euclidean norm `√(∑ i, ‖a i‖ ^ 2)` of the coefficients. -/
+theorem map_sum_mul_pi_gaussianReal {γ : Type*} [Fintype γ] (a : γ → ℝ) :
+    (Measure.pi fun _ : γ ↦ gaussianReal 0 1).map (fun z ↦ ∑ i, a i * z i) =
+      (gaussianReal 0 1).map (fun z ↦ √(∑ i, ‖a i‖ ^ 2) * z) := by
+  have hsum : 0 ≤ ∑ i, a i ^ 2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
+  have h := map_dotProduct_pi_gaussianReal a (fun _ ↦ 0) fun _ ↦ 1
+  simp only [dotProduct] at h
+  rw [h, gaussianReal_map_const_mul]
+  congr 1
+  · simp
+  · ext
+    simp [Real.sq_sqrt hsum]
 
 /-- The sine at frequency `2π` is orthogonal under the standard Gaussian law to every
 exponential with an integer exponent. -/

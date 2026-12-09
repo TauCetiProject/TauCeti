@@ -122,6 +122,15 @@ def toOverStalkEquiv (z : zeroLocus J) :
         (holomorphicStructureSheaf I X).presheaf.stalkIdeal J z.val :=
   ((closedAnalyticSubspace J).uliftStalkRingEquiv.{u} z).trans (stalkEquiv J z)
 
+/-- The local-model stalk isomorphism is the universe-lift comparison followed by the
+quotient comparison. -/
+theorem toOverStalkEquiv_apply (z : zeroLocus J)
+    (s : (toOver.{u} J).left.presheaf.stalk (ULift.up z)) :
+    toOverStalkEquiv J z s =
+      stalkEquiv J z ((closedAnalyticSubspace J).uliftStalkRingEquiv.{u} z s) := by
+  unfold toOverStalkEquiv
+  rfl
+
 variable {J} in
 /-- The stalk isomorphism of the local model sends the germ of a section at `z` to its class at
 `z`. -/
@@ -238,6 +247,116 @@ def mapOver : toOver.{u} K ⟶ toOver.{u} J :=
 @[simp]
 theorem mapOver_left : (mapOver.{u} hf h).left = LocallyRingedSpace.uliftMap.{u} (map hf h) :=
   (rfl)
+
+end closedAnalyticSubspace
+
+namespace closedAnalyticSubspace
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℂ E H}
+  {X : Type} [TopologicalSpace X] [ChartedSpace H X]
+
+local notation "𝒪" => TopCat.Sheaf.presheaf (C := CommRingCat) (holomorphicStructureSheaf I X)
+
+variable {J K : Ideal ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤))}
+
+/-- The inclusion of closed analytic local models induced by containment of defining ideals. -/
+def inclusion (h : J ≤ K) : toOver.{u} K ⟶ toOver.{u} J :=
+  mapOver contMDiff_id (map_precompTop_id_le h)
+
+/-- The underlying morphism of the inclusion of local models is induced by the ambient identity. -/
+theorem inclusion_left (h : J ≤ K) :
+    (inclusion.{u} h).left = LocallyRingedSpace.uliftMap.{u}
+      (map contMDiff_id (map_precompTop_id_le h)) :=
+  mapOver_left _ _
+
+/-- Containment of a defining ideal in itself induces the identity on the local model. -/
+@[simp]
+theorem inclusion_refl : inclusion.{u} (le_rfl : J ≤ J) = 𝟙 _ := by
+  have hm : map contMDiff_id (map_precompTop_id_le (le_rfl : J ≤ J)) = 𝟙 _ := by
+    apply (cancel_mono (ι J)).mp
+    simp [map_comp_ι]
+  apply Over.OverMorphism.ext
+  rw [inclusion_left, Over.id_left]
+  exact (congrArg (LocallyRingedSpace.uliftMap.{u}) hm).trans LocallyRingedSpace.uliftMap_id
+
+/-- The composite of two local-model inclusions is the inclusion for transitive containment. -/
+@[simp, reassoc (attr := simp)]
+theorem inclusion_comp {L : Ideal ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤))}
+    (hJK : J ≤ K) (hKL : K ≤ L) :
+    inclusion.{u} hKL ≫ inclusion.{u} hJK = inclusion.{u} (hJK.trans hKL) := by
+  have hm : map contMDiff_id (map_precompTop_id_le hKL) ≫
+      map contMDiff_id (map_precompTop_id_le hJK) =
+      map contMDiff_id (map_precompTop_id_le (hJK.trans hKL)) := by
+    apply (cancel_mono (ι J)).mp
+    simp [Category.assoc, map_comp_ι]
+  apply Over.OverMorphism.ext
+  simp only [Over.comp_left, inclusion_left]
+  exact (LocallyRingedSpace.uliftMap_comp.{u} _ _).symm.trans
+      (congrArg (LocallyRingedSpace.uliftMap.{u}) hm)
+
+/-- The inclusion of local models acts by subset inclusion on the zero loci. -/
+@[simp]
+theorem inclusion_base (h : J ≤ K) (z : zeroLocus K) :
+    (inclusion.{u} h).left.base (ULift.up z) =
+      ULift.up (Set.inclusion (zeroLocus_anti_mono h) z) := by
+  rw [inclusion_left]
+  exact (LocallyRingedSpace.uliftMap_base_apply
+    (map contMDiff_id (map_precompTop_id_le h)) z).trans
+      (ULift.ext (Subtype.ext (map_base_apply _ _ z)))
+
+/-- The inclusion of local models is a closed embedding on points. -/
+theorem isClosedEmbedding_inclusion_base (h : J ≤ K) :
+    Topology.IsClosedEmbedding ((inclusion.{u} h).left.base : _ → _) := by
+  have hpoint := Topology.IsClosedEmbedding.inclusion (zeroLocus_anti_mono h)
+    ((isClosed_zeroLocus K).preimage continuous_subtypeVal)
+  have he : ((inclusion.{u} h).left.base : _ → _) =
+      Homeomorph.ulift.symm ∘ Set.inclusion (zeroLocus_anti_mono h) ∘ Homeomorph.ulift := by
+    funext x
+    obtain ⟨z⟩ := x
+    exact inclusion_base h z
+  rw [he]
+  exact Homeomorph.ulift.symm.isClosedEmbedding.comp
+    (hpoint.comp Homeomorph.ulift.isClosedEmbedding)
+
+/-- In the canonical stalk coordinates, the underlying morphism of the inclusion of local models
+sends a class of germs to its class modulo the larger germ ideal. -/
+theorem toOverStalkEquiv_stalkMap_inclusion (h : J ≤ K) (z : zeroLocus K)
+    (s : (toOver.{u} J).left.presheaf.stalk ((inclusion.{u} h).left.base (ULift.up z))) :
+    toOverStalkEquiv K z ((inclusion.{u} h).left.stalkMap (ULift.up z) s) =
+    Ideal.Quotient.factor ((𝒪).stalkIdeal_mono h z.val)
+      (toOverStalkEquiv J (Set.inclusion (zeroLocus_anti_mono h) z)
+        ((toOver.{u} J).left.presheaf.stalkSpecializes (specializes_of_eq (inclusion_base h z).symm)
+          s)) := by
+  let m := map contMDiff_id (map_precompTop_id_le h)
+  let t := (toOver.{u} J).left.presheaf.stalkSpecializes
+    (specializes_of_eq (inclusion_base h z).symm) s
+  have hmap := LocallyRingedSpace.stalkMap_congr_hom _ _ (inclusion_left.{u} h) (ULift.up z)
+  refine (congrArg (toOverStalkEquiv K z) (ConcreteCategory.congr_hom hmap s)).trans ?_
+  refine (toOverStalkEquiv_apply K z _).trans ?_
+  refine (congrArg (stalkEquiv K z)
+    (LocallyRingedSpace.uliftStalkRingEquiv_stalkMap.{u} m z t)).trans ?_
+  refine (stalkEquiv_stalkMap_map_id h z _).trans ?_
+  exact congrArg (Ideal.Quotient.factor ((𝒪).stalkIdeal_mono h z.val))
+    (toOverStalkEquiv_apply J (Set.inclusion (zeroLocus_anti_mono h) z) t).symm
+
+/-- The inclusion of local models is surjective on each of its stalk maps. -/
+theorem inclusion_stalkMap_surjective (h : J ≤ K) (z : (toOver.{u} K).left) :
+    Function.Surjective (((inclusion.{u} h).left.stalkMap z).hom) := by
+  obtain ⟨z⟩ := z
+  intro t
+  let eK := toOverStalkEquiv.{u} K z
+  let eJ := ((toOver.{u} J).left.presheaf.stalkCongr
+    (inseparable_iff_specializes_and.mpr ⟨specializes_of_eq (inclusion_base h z),
+      specializes_of_eq (inclusion_base h z).symm⟩)).commRingCatIsoToRingEquiv.trans
+      (toOverStalkEquiv.{u} J (Set.inclusion (zeroLocus_anti_mono h) z))
+  obtain ⟨g, hg⟩ := Ideal.Quotient.factor_surjective ((𝒪).stalkIdeal_mono h z.val) (eK t)
+  obtain ⟨s, hs⟩ := eJ.surjective g
+  refine ⟨s, eK.injective ?_⟩
+  calc
+    eK _ = Ideal.Quotient.factor ((𝒪).stalkIdeal_mono h z.val) (eJ s) :=
+      toOverStalkEquiv_stalkMap_inclusion h z s
+    _ = eK t := by rw [hs, hg]
 
 end closedAnalyticSubspace
 

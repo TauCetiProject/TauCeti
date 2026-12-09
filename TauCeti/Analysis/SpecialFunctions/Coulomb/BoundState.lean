@@ -33,6 +33,8 @@ DLMF 33.14.9 at `ε = -1/n²`, rescaled by `(-1)^{ℓ+1+n} (2/n³)^{1/2}` (DLMF 
 * `TauCeti.hydrogenRadial`: the hydrogenic radial function `φ_{n,ℓ}`.
 * `TauCeti.hydrogenRadial_eq`: `φ_{n,ℓ} = (-1)^{ℓ+1+n} (2/n³)^{1/2} (A/2)^{1/2} f(-1/n², ℓ; ·)`
   (DLMF 33.14.14).
+* `TauCeti.hydrogenRadial_equation`: the radial equation
+  `φ_{n,ℓ}'' = -(-1/n² + 2/r - ℓ(ℓ + 1)/r²) φ_{n,ℓ}` for `ℓ < n` and `r ≠ 0`.
 * `TauCeti.hydrogenRadial_one_zero`, `TauCeti.hydrogenRadial_two_zero`,
   `TauCeti.hydrogenRadial_two_one`: the states `φ_{1,0}`, `φ_{2,0}` and `φ_{2,1}` in closed form.
 
@@ -139,6 +141,12 @@ theorem hydrogenRadial_def (n ℓ : ℕ) (r : ℝ) :
           Real.exp (-r / n) *
         (laguerre (2 * (ℓ : ℝ) + 1) (n - ℓ - 1)).eval (2 * r / n) := (rfl)
 
+/-- The hydrogenic radial functions vanish at the origin: `φ_{n,ℓ}(0) = 0`, from the factor
+`(2r)^{ℓ+1}`. -/
+@[simp]
+theorem hydrogenRadial_zero (n ℓ : ℕ) : hydrogenRadial n ℓ 0 = 0 := by
+  simp [hydrogenRadial_def]
+
 /-- **The hydrogenic radial functions as Coulomb functions** (DLMF 33.14.14): for `ℓ < n`,
 `φ_{n,ℓ} = (-1)^{ℓ+1+n} (2/n³)^{1/2} s(-1/n², ℓ; ·)` with
 `s(ε, ℓ; r) = (A(ε, ℓ)/2)^{1/2} f(ε, ℓ; r)` of DLMF 33.14.9. -/
@@ -165,6 +173,21 @@ theorem hydrogenRadial_eq {n ℓ : ℕ} (hℓ : ℓ < n) (r : ℝ) :
     hydrogenRadial_def, ← hx2]
   field_simp
   rw [Real.sqrt_sq hx.le]
+
+/-- **The radial equation of the hydrogenic functions**: for `ℓ < n` and `r ≠ 0`,
+`φ_{n,ℓ}''(r) = -(-1/n² + 2/r - ℓ(ℓ + 1)/r²) φ_{n,ℓ}(r)`, the Coulomb equation of
+`TauCeti.coulombEnergyF_equation` at the energy `-1/n²`. -/
+theorem hydrogenRadial_equation {n ℓ : ℕ} (hℓ : ℓ < n) {r : ℝ} (hr : r ≠ 0) :
+    deriv (deriv (hydrogenRadial n ℓ)) r =
+      -(-1 / (n : ℝ) ^ 2 + 2 / r - (ℓ : ℝ) * (ℓ + 1) / r ^ 2) * hydrogenRadial n ℓ r := by
+  have hφ : hydrogenRadial n ℓ = fun r => (-1) ^ (ℓ + 1 + n) * Real.sqrt (2 / (n : ℝ) ^ 3) *
+      Real.sqrt (coulombEnergyA (-1 / (n : ℝ) ^ 2) ℓ / 2) *
+        coulombEnergyF (-1 / (n : ℝ) ^ 2) ℓ r :=
+    funext (hydrogenRadial_eq hℓ)
+  rw [hφ, deriv_const_mul_field', deriv_const_mul_field']
+  linear_combination (-1) ^ (ℓ + 1 + n) * Real.sqrt (2 / (n : ℝ) ^ 3) *
+    Real.sqrt (coulombEnergyA (-1 / (n : ℝ) ^ 2) ℓ / 2) *
+      coulombEnergyF_equation (-1 / (n : ℝ) ^ 2) ℓ hr
 
 /-- The regular Coulomb function at the ground-state energy: `f(-1, 0; r) = 2r e^{-r}`. -/
 theorem coulombEnergyF_neg_one_zero (r : ℝ) : coulombEnergyF (-1) 0 r = 2 * r * Real.exp (-r) := by

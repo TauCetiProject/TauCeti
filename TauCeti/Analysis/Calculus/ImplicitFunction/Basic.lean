@@ -7,12 +7,14 @@ module
 
 public import Mathlib.Analysis.Calculus.ImplicitContDiff
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 public import TauCeti.Geometry.Manifold.LocallyFlat.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.LocallyConvex.HahnBanach
 import Mathlib.Analysis.Normed.Module.FiniteDimension
+import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Smoothness of the complemented-kernel implicit function theorem
@@ -102,6 +104,9 @@ and `h` is as smooth as `f` and `g`.
 * `ContDiffOn.exists_straightening_of_surjective_fderiv`: in finite dimensions, a `C¹` map with
   surjective derivative at `x₀` is `Dθ(x₀) ∘ Ψ` for a `C¹` map `Ψ` whose derivative is invertible
   near `x₀`.
+* `ContDiffOn.exists_openPartialHomeomorph_apply_eq_of_linearIndependent`: in finite dimensions,
+  a `C^m` map to `ℝ^S`, `m ≥ 1`, whose derivative components are linearly independent has its
+  components among the coordinates of a `C^m` chart with values in `ℝⁿ`.
 -/
 
 public section
@@ -867,6 +872,58 @@ theorem exists_straightening_of_surjective_fderiv {s : Set E} {θ : E → E'}
     ContinuousLinearMap.comp_zero, add_zero]
   rw [ContinuousLinearMap.det, ContinuousLinearMap.coe_id, LinearMap.det_id]
   exact one_ne_zero
+
+end ContDiffOn
+
+namespace ContDiffOn
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {S : Type*} [Fintype S] {n : ℕ} {m : ℕ∞ω}
+
+/-- **Normal form of transverse constraints.** Let `F : E → ℝ^S` be `C^m`, `m ≥ 1`, on an open set
+`s` containing `a`, with derivative at `a` given by linearly independent forms `D i`. Then near `a`
+there are coordinates `Θ'` with values in `ℝⁿ`, `n = dim E`, that are `C^m` with `C^m` inverse, in
+which the components of `F` are coordinates: `Θ' v (σ i)` is `F v i` for an injective `σ`. The
+other coordinates of `a` take prescribed values `b j`. -/
+theorem exists_openPartialHomeomorph_apply_eq_of_linearIndependent {F : E → S → ℝ} {s : Set E}
+    (hF : ContDiffOn ℝ m F s) (hs : IsOpen s) {a : E} (ha : a ∈ s) (hm : 1 ≤ m)
+    {D : S → E →L[ℝ] ℝ} (hD : HasFDerivAt F (ContinuousLinearMap.pi D) a)
+    (hli : LinearIndependent ℝ fun i ↦ (D i : Module.Dual ℝ E)) (hn : Module.finrank ℝ E = n)
+    (b : Fin n → ℝ) :
+    ∃ Θ' : OpenPartialHomeomorph E (EuclideanSpace ℝ (Fin n)), a ∈ Θ'.source ∧
+      ContDiffOn ℝ m Θ' Θ'.source ∧ ContDiffOn ℝ m Θ'.symm Θ'.target ∧
+      ∃ σ : S → Fin n, Function.Injective σ ∧ (∀ v ∈ Θ'.source, ∀ i, Θ' v (σ i) = F v i) ∧
+        ∀ j, j ∉ range σ → Θ' a j = b j := by
+  classical
+  obtain ⟨σ, A, hσ, hA⟩ := hli.exists_linearEquiv_pi_apply_eq hn
+  -- The derivative of `F` is surjective, since the `D i` are linearly independent.
+  have hsurj : (fderiv ℝ F a).range = ⊤ := by
+    rw [hD.fderiv, LinearMap.range_eq_top]
+    intro y
+    obtain ⟨v, hv⟩ := hli.pi_surjective y
+    exact ⟨v, by simpa only [← ContinuousLinearMap.coe_pi, ContinuousLinearMap.coe_coe] using hv⟩
+  obtain ⟨Θ, haΘ, -, hΘ, hΘsymm, hFΘ⟩ := hF.exists_openPartialHomeomorph_eqOn_fderiv_comp hs ha
+    hm hsurj ((fderiv ℝ F a).ker_closedComplemented_of_finiteDimensional_range)
+  -- Translate the coordinates outside the image of `σ` so that they are `b` at `a`.
+  let c : Fin n → ℝ := fun j ↦ if j ∈ range σ then 0 else b j - A (Θ a) j
+  let Ψ : E ≃ₜ EuclideanSpace ℝ (Fin n) :=
+    (A.toContinuousLinearEquiv.toHomeomorph.trans (Homeomorph.addRight c)).trans
+      (EuclideanSpace.equiv (Fin n) ℝ).symm.toHomeomorph
+  have hΨ (v : E) (j : Fin n) : Ψ v j = A v j + c j := by simp [Ψ]
+  have hΨc : ContDiff ℝ m Ψ :=
+    (EuclideanSpace.equiv (Fin n) ℝ).symm.contDiff.comp
+      (A.toContinuousLinearEquiv.contDiff.add contDiff_const)
+  have hΨsymm : ContDiff ℝ m Ψ.symm :=
+    A.toContinuousLinearEquiv.symm.contDiff.comp
+      (((EuclideanSpace.equiv (Fin n) ℝ).contDiff).sub contDiff_const)
+  refine ⟨Θ.trans Ψ.toOpenPartialHomeomorph, by simpa using haΘ,
+    by simpa using hΨc.comp_contDiffOn hΘ, ?_, σ, hσ, fun v hv i ↦ ?_, fun j hj ↦ ?_⟩
+  · have h := hΘsymm.comp (s := Ψ.symm ⁻¹' Θ.target) hΨsymm.contDiffOn fun _ hv ↦ hv
+    simpa [OpenPartialHomeomorph.trans_target] using h
+  · have hvΘ : v ∈ Θ.source := by simpa using hv
+    simp [hΨ, c, hA, hFΘ hvΘ, hD.fderiv]
+  · have hcj : c j = b j - A (Θ a) j := ite_eq_right_of_eq_false _ _ (eq_false hj)
+    simp [hΨ, hcj]
 
 end ContDiffOn
 

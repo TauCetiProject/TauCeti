@@ -13,6 +13,7 @@ public import TauCeti.Analysis.PDE.Parabolic.Holder.Iterated.LowOrder
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Iterated.Restriction
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Operator
 import Mathlib.Analysis.Normed.Operator.Prod
+import TauCeti.Analysis.Matrix.Contraction
 
 /-!
 # Second-order parabolic operators on the parabolic Hölder spaces of every order
@@ -656,6 +657,26 @@ theorem euclideanZerothOrderCoeff_sub
       euclideanZerothOrderCoeff c - euclideanZerothOrderCoeff c' :=
   ext fun _ ↦ ContinuousLinearMap.ext fun _ ↦ by
     simp [sub_mul]
+
+/-- The second-order coefficient field of the zero coefficients vanishes. -/
+@[simp]
+theorem euclideanSecondOrderCoeff_zero :
+    euclideanSecondOrderCoeff
+      (0 : ι → ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ ht) = 0 :=
+  ext fun _ ↦ ContinuousLinearMap.ext fun _ ↦ by simp
+
+/-- The first-order coefficient field of the zero coefficients vanishes. -/
+@[simp]
+theorem euclideanFirstOrderCoeff_zero :
+    euclideanFirstOrderCoeff (0 : ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ ht) = 0 :=
+  ext fun _ ↦ ContinuousLinearMap.ext fun _ ↦ by simp
+
+omit [DecidableEq ι] in
+/-- The zeroth-order coefficient field of the zero coefficient vanishes. -/
+@[simp]
+theorem euclideanZerothOrderCoeff_zero :
+    euclideanZerothOrderCoeff (0 : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ ht) = 0 :=
+  ext fun _ ↦ ContinuousLinearMap.ext fun _ ↦ by simp
 
 /-- Reading the second-order coefficient field at a lower order reads its scalar coefficients at
 that order. -/

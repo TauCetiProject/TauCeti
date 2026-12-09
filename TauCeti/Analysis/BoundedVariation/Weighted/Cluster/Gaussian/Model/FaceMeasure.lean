@@ -20,8 +20,8 @@ coordinates `i` and `j`. That hyperplane is the orthogonal complement of the nor
 Hausdorff measure `H^{q−2}` restricts on it to its Lebesgue measure. Hence every closed face has
 positive `H^{q−2}`-measure (`TauCeti.euclideanHausdorffMeasure_vadd_modelInterface_pos`). This is
 the measure-theoretic input for the positivity of the model interface areas
-`A^m_ij(x) = ∫_{x + Σ^m_ij} e^{−W} dH^{q−2}` of the canonical Gaussian model cluster, which is not
-proved in this file.
+`A^m_ij(x) = ∫_{x + Σ^m_ij} e^{−W} dH^{q−2}` of the canonical Gaussian model cluster
+(`TauCeti.modelInterfaceArea_pos`, in the file of the areas).
 
 The piece used is `{z | (z - x)_i = (z - x)_j > (z - x)_k for all k ≠ i, j}`, open in the
 hyperplane and nonempty: it contains the translate by `x` of the simple-tie point of the face

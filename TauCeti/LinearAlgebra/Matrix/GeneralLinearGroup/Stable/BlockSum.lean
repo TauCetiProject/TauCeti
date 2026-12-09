@@ -273,6 +273,15 @@ theorem blockSumGL_one_left (h : GL (Fin n) A) :
       finAddFlip.reindexGL A (stabilizeGL A (Nat.le_add_right n m) h) := by
   rw [← blockSumGL_one_right, reindexGL_finAddFlip_blockSumGL, Prod.swap_prod_mk]
 
+/-- The image in `GL_∞(A)` of the block sum `u ⊞ v = (u ⊞ 1)(1 ⊞ v)` is the product of the images
+of `u` and of `1 ⊞ v`, the stabilization of `v` with its two blocks swapped. -/
+theorem StableGeneralLinearGroup.of_blockSumGL (u : GL (Fin m) A) (v : GL (Fin n) A) :
+    of A (m + n) (blockSumGL A (u, v)) =
+      of A m u *
+        of A (m + n) (finAddFlip.reindexGL A (stabilizeGL A (Nat.le_add_right n m) v)) := by
+  rw [← Prod.fst_mul_snd (u, v), map_mul, map_mul, blockSumGL_one_right, blockSumGL_one_left,
+    of_stabilizeGL]
+
 /-- **Block sums of elementary matrices are elementary.** -/
 theorem blockSumGL_mem_elementarySubgroup {g : GL (Fin m) A} {h : GL (Fin n) A}
     (hg : g ∈ elementarySubgroup (Fin m) A) (hh : h ∈ elementarySubgroup (Fin n) A) :

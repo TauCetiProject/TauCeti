@@ -154,6 +154,64 @@ theorem mapDomainRingHom_moduleFinite_of_finite {R : Type*} [Semiring R] {M N : 
     simp [RingHom.toModule_smul, mapDomain_smul, smul_mul_assoc]⟩
   exact Module.Finite.of_restrictScalars_finite R (MonoidAlgebra R M) (MonoidAlgebra R N)
 
+end TauCeti.MonoidAlgebra
+
+namespace RingHom
+
+/-- **Finiteness along a coefficient map.** For a ring homomorphism `f : R →+* S` between
+semirings and any monoid `G`, if `S` is finitely generated as an `R`-module through `f`,
+then `S[G]` is finitely generated as an `R[G]`-module through the coefficient-extension map
+`MonoidAlgebra.mapRingHom G f`: a finite `R`-spanning set of `S`, placed at the identity of
+`G`, spans `S[G]` over `R[G]`. This is the finiteness input for restriction of scalars on
+`G₀` along a coefficient extension. -/
+theorem moduleFinite_mapRingHom_monoidAlgebra {R S G : Type*} [Semiring R] [Semiring S]
+    [Monoid G] (f : R →+* S) (hf : letI := f.toModule; Module.Finite R S) :
+    letI := (MonoidAlgebra.mapRingHom G f).toModule
+    Module.Finite (MonoidAlgebra R G) (MonoidAlgebra S G) := by
+  let := (MonoidAlgebra.mapRingHom G f).toModule
+  let := f.toModule
+  obtain ⟨t, htfin, ht⟩ := Submodule.fg_def.mp (Module.finite_def.mp hf)
+  refine Module.Finite.of_fg_top (Submodule.fg_def.mpr
+    ⟨MonoidAlgebra.single 1 '' t, htfin.image _, ?_⟩)
+  rw [Submodule.eq_top_iff']
+  intro x
+  induction x using MonoidAlgebra.induction_linear with
+  | zero => exact Submodule.zero_mem _
+  | add x y hx hy => exact Submodule.add_mem _ hx hy
+  | single g b =>
+    have hb : b ∈ Submodule.span R t := by rw [ht]; exact Submodule.mem_top
+    induction hb using Submodule.span_induction with
+    | mem b hb =>
+      have hstep : MonoidAlgebra.single g b
+          = (MonoidAlgebra.single g (1 : R)) • (MonoidAlgebra.single 1 b) := by
+        simp [RingHom.toModule_smul, MonoidAlgebra.mapRingHom_single,
+          MonoidAlgebra.single_mul_single]
+      rw [hstep]
+      exact Submodule.smul_mem _ _ (Submodule.subset_span
+        (Set.mem_image_of_mem _ hb))
+    | zero => simp
+    | add x y _ _ hx hy =>
+      have hstep : MonoidAlgebra.single g (x + y)
+          = MonoidAlgebra.single g x + MonoidAlgebra.single g y :=
+        MonoidAlgebra.single_add g x y
+      rw [hstep]
+      exact Submodule.add_mem _ hx hy
+    | smul r b _ hb =>
+      have hstep : MonoidAlgebra.single g (r • b)
+          = ((MonoidAlgebra.single (1 : G) r : MonoidAlgebra R G)) •
+            (MonoidAlgebra.single g b) := by
+        rw [RingHom.toModule_smul]
+        simp [RingHom.toModule_smul, MonoidAlgebra.mapRingHom_single,
+          MonoidAlgebra.single_mul_single]
+      rw [hstep]
+      exact Submodule.smul_mem _ _ hb
+
+end RingHom
+
+namespace TauCeti.MonoidAlgebra
+
+open _root_.MonoidAlgebra
+
 /-- If the target of a commutative-monoid homomorphism `p : M →* N` is covered by finitely many
 translates of the image of `p`, then `R[N]` is a finite `R[M]`-module along `mapDomainRingHom R p`
 over any commutative semiring `R`. -/

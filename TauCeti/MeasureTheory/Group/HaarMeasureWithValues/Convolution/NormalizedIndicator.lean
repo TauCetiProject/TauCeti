@@ -18,8 +18,9 @@ left and right subgroup invariance, respectively. For nested subgroups the large
 idempotent absorbs the smaller one on either side.
 
 `TauCeti.HeckeAlgebra.normalizedIndicator_eq_smul` expresses the idempotent as a scalar
-multiple of `LocallyConstant.compactOpenIndicator`. The product in `TauCeti.HeckeAlgebra`
-is `TauCeti.HaarMeasureWithValues.convolution`.
+multiple of `LocallyConstant.compactOpenIndicator`, and
+`TauCeti.HeckeAlgebra.integral_normalizedIndicator` says that it has integral one. The product
+in `TauCeti.HeckeAlgebra` is `TauCeti.HaarMeasureWithValues.convolution`.
 `TauCeti.HeckeAlgebra.mem_corner_normalizedIndicator_iff` characterizes membership in
 `Subsemigroup.corner` for this idempotent. The corner `e_U * H * e_U` consists of the
 `U`-bi-invariant functions, which form the finite-level Hecke algebra at `U`.
@@ -90,6 +91,15 @@ theorem normalizedIndicator_eq_smul [T2Space G] {μ : HaarMeasureWithValues A G}
     LocallyConstant.coe_smul, Pi.smul_apply, coe_compactOpenIndicator,
     OpenSubgroup.coe_toCompactOpens]
   exact (Set.smul_indicator_one_apply (U : Set G) (↑h.unit⁻¹ : A) x).symm
+
+/-- The normalized indicator has integral one. -/
+@[simp]
+theorem integral_normalizedIndicator [T2Space G] {μ : HaarMeasureWithValues A G}
+    {U : OpenSubgroup G} {hU : IsCompact (U : Set G)}
+    (h : IsUnit (μ (U.toCompactOpens hU))) :
+    μ.integral (normalizedIndicator μ U hU h).toCompactlySupported = 1 := by
+  rw [normalizedIndicator_eq_smul, toCompactlySupported_smul, map_smul]
+  simp
 
 end Indicator
 

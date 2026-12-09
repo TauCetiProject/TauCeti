@@ -12,6 +12,7 @@ import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
 import TauCeti.Order.Filter.AtTopBot
 import TauCeti.Order.Interval.Finite
 import TauCeti.Topology.ContinuousMap.Ascoli
+import TauCeti.Topology.Sequences.Basic
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -142,7 +143,9 @@ private theorem exists_subseq_isLevelGap (hH : ContDiff ℝ 1 (uncurry H)) (hHpe
     (hσ' : ∀ k, ω.hamiltonianAction H (fun t ↦ u k (σ' k, t)) = b')
     (hσσ' : ∀ k, σ k ≤ σ' k) :
     ∃ φ : ℕ → ℕ, StrictMono φ ∧ IsLevelGap ω H K (u ∘ φ) (σ ∘ φ) (σ' ∘ φ) b b' := by
-  by_cases hgap : Tendsto (fun k ↦ σ' k - σ k) atTop atTop
+  -- The nonnegative shifts `σ' - σ` tend to infinity, or a subsequence of them converges.
+  rcases tendsto_atTop_or_exists_tendsto_subseq (x := fun k ↦ σ' k - σ k)
+    ⟨0, forall_mem_range.2 fun k ↦ sub_nonneg.2 (hσσ' k)⟩ with hgap | ⟨δ, φ, hφ, hδ⟩
   · -- The normalizations drift apart: a neck between them converges to an orbit `x` with action
     -- in `[b, b']`.
     obtain ⟨φ, hφ, τ, x, hxper, hxd, hxK, hτσ, hσ'τ, hux, hle, hge⟩ :=
@@ -155,13 +158,7 @@ private theorem exists_subseq_isLevelGap (hH : ContDiff ℝ 1 (uncurry H)) (hHpe
       ⟨x, ⟨hxper, hxd, hxK⟩, rfl⟩
     exact ⟨φ, hφ, Or.inr ⟨hgap.comp hφ.tendsto_atTop, τ, x, hxper, hxd, hxK,
       ⟨hle.lt_of_ne fun h ↦ hb (h ▸ hxΛ), hge.lt_of_ne fun h ↦ hb' (h ▸ hxΛ)⟩, hτσ, hσ'τ, hux⟩⟩
-  · -- Otherwise the nonnegative shifts `σ' - σ` are frequently bounded, so a subsequence of them
-    -- converges.
-    simp only [tendsto_atTop, not_forall, not_eventually, not_le] at hgap
-    obtain ⟨N, hN⟩ := hgap
-    obtain ⟨δ, -, φ, hφ, hδ⟩ := (isCompact_Icc (a := 0) (b := N)).tendsto_subseq'
-      (x := fun n ↦ σ' n - σ n) (hN.mono fun n hn ↦ ⟨sub_nonneg.2 (hσσ' n), hn.le⟩)
-    exact ⟨φ, hφ, Or.inl ⟨δ, hδ⟩⟩
+  · exact ⟨φ, hφ, Or.inl ⟨δ, hδ⟩⟩
 
 /-- **The levels of a breaking sequence of Floer trajectories.** Let `H` be a `C¹` Hamiltonian,
 `1`-periodic in time, and `K` a compact set. Let `u k` be `C²` solutions of the Floer equation

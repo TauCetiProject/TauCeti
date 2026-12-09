@@ -48,6 +48,8 @@ converges on an annulus `r < |t| < 1` converges on the whole disc `|t| < 1`.
 * `TauCeti.RobbaRing.ofOnOpenDisc_polynomialHom`: a polynomial `P` maps to `P(t)`.
 * `TauCeti.RobbaRing.coe_one_add_monomial_pow_natCast`: the binomial theorem, the coefficient of
   `tⁿ` in `(1 + t) ^ N` is `C(N, n)`.
+* `TauCeti.RobbaRing.isUnit_one_add_monomial`: `1 + t` is a unit, with inverse the geometric
+  series `∑_{n ≥ 0} (-t)ⁿ`.
 -/
 
 public section
@@ -231,6 +233,18 @@ theorem coe_one_add_monomial_pow_natCast (N n : ℕ) :
 theorem coe_one_add_monomial_pow_of_neg (N : ℕ) {n : ℤ} (hn : n < 0) :
     (((1 + monomial 1 1 : RobbaRing R) ^ N : RobbaRing R) : ℤ → R) n = 0 := by
   rw [one_add_monomial_pow, coe_ofOnOpenDisc_of_neg R _ hn]
+
+/-- `1 + t` is the image of the polynomial `1 + X`. -/
+theorem one_add_monomial_eq_ofOnOpenDisc : (1 + monomial 1 1 : RobbaRing R) =
+    ofOnOpenDisc R (PowerSeries.OnOpenDisc.polynomialHom (1 + Polynomial.X)) := by
+  simp
+
+/-- `1 + t` is a unit of the Robba ring: its inverse is the geometric series `∑_{n ≥ 0} (-t)ⁿ`,
+which converges on the open unit disc. -/
+theorem isUnit_one_add_monomial : IsUnit (1 + monomial 1 1 : RobbaRing R) := by
+  rw [one_add_monomial_eq_ofOnOpenDisc]
+  convert (PowerSeries.OnOpenDisc.invOneAddX (R := R))⁻¹.isUnit.map (ofOnOpenDisc R)
+  exact Subtype.ext (by simp)
 
 /-- **The inclusion preserves Gauss norms**: at every radius `ρ`, the Gauss norm of the image of a
 power series `f` is the Gauss norm `PowerSeries.gaussNorm` of `f`. -/

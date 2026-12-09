@@ -154,17 +154,15 @@ theorem exists_cwComplex_homotopyEquiv_real :
   have hp : IsProperMap fun x : ℝ ↦ x ^ 2 := isProperMap_pow two_ne_zero
   have hbdd : BddBelow (range fun x : ℝ ↦ x ^ 2) := ⟨0, by rintro _ ⟨x, rfl⟩; positivity⟩
   have h0 : morseIndex (fun x : ℝ ↦ x ^ 2) 0 = 0 := by simpa using morseIndex_norm_sq (0 : ℝ)
-  obtain ⟨X, _, _, _, ⟨e⟩, hcell⟩ := isMorse_sq_real.exists_cwComplex_homotopyEquiv hp hbdd
-  refine ⟨X, _, ‹_›, ‹_›, e.symm.contractibleSpace, ⟨e⟩, ?_, fun m ↦ ?_⟩
-  · obtain ⟨c⟩ := hcell 0
-    refine ⟨c.trans ((Set.equivOfEq ?_).trans (Equiv.Set.singleton (0 : ℝ)))⟩
+  obtain ⟨X, _, _, _, e, c, -⟩ := isMorse_sq_real.exists_cwComplex_homotopyEquiv hp hbdd
+  refine ⟨X, _, ‹_›, ‹_›, e.contractibleSpace, ⟨e.symm⟩, ?_, fun m ↦ ?_⟩
+  · refine ⟨(c 0).trans ((Set.equivOfEq ?_).trans (Equiv.Set.singleton (0 : ℝ)))⟩
     ext x
     simp +contextual [criticalPoints_sq_real, h0]
-  · obtain ⟨c⟩ := hcell (m + 1)
-    have : IsEmpty {x ∈ criticalPoints 𝓘(ℝ, ℝ) (fun x : ℝ ↦ x ^ 2) |
+  · have : IsEmpty {x ∈ criticalPoints 𝓘(ℝ, ℝ) (fun x : ℝ ↦ x ^ 2) |
         manifoldMorseIndex 𝓘(ℝ, ℝ) (fun x : ℝ ↦ x ^ 2) x = m + 1} :=
       ⟨fun ⟨x, hx, h⟩ ↦ by simp_all [criticalPoints_sq_real]⟩
-    exact c.isEmpty
+    exact (c (m + 1)).isEmpty
 
 /-! ### A countable discrete manifold -/
 
@@ -182,16 +180,14 @@ theorem exists_cwComplex_homotopyEquiv_nat :
   have : IsManifold 𝓘(ℝ, Fin 0 → ℝ) ∞ ℕ := .of_discreteTopology _
   have hp : IsProperMap ((↑) : ℕ → ℝ) := Nat.isClosedEmbedding_coe_real.isProperMap
   have hf : IsMorse 𝓘(ℝ, Fin 0 → ℝ) ((↑) : ℕ → ℝ) := isMorse_of_subsingleton
-  obtain ⟨X, _, _, _, he, hcell⟩ :=
+  obtain ⟨X, _, _, _, e, c, -⟩ :=
     hf.exists_cwComplex_homotopyEquiv hp ⟨0, by rintro _ ⟨k, rfl⟩; exact k.cast_nonneg⟩
-  refine ⟨X, _, ‹_›, ‹_›, he, ?_, fun m ↦ ?_⟩
-  · obtain ⟨c⟩ := hcell 0
-    exact ⟨c.trans ((Set.equivOfEq (by ext; simp)).trans (Equiv.Set.univ ℕ))⟩
-  · obtain ⟨c⟩ := hcell (m + 1)
-    have : IsEmpty {x ∈ criticalPoints 𝓘(ℝ, Fin 0 → ℝ) ((↑) : ℕ → ℝ) |
+  refine ⟨X, _, ‹_›, ‹_›, ⟨e.symm⟩, ?_, fun m ↦ ?_⟩
+  · exact ⟨(c 0).trans ((Set.equivOfEq (by ext; simp)).trans (Equiv.Set.univ ℕ))⟩
+  · have : IsEmpty {x ∈ criticalPoints 𝓘(ℝ, Fin 0 → ℝ) ((↑) : ℕ → ℝ) |
         manifoldMorseIndex 𝓘(ℝ, Fin 0 → ℝ) ((↑) : ℕ → ℝ) x = m + 1} :=
       ⟨fun ⟨x, _, h⟩ ↦ by simp at h⟩
-    exact c.isEmpty
+    exact (c (m + 1)).isEmpty
 
 /-! ### The empty manifold -/
 
@@ -204,8 +200,8 @@ theorem exists_cwComplex_homotopyEquiv_empty :
     ∃ (X : Type) (_ : TopologicalSpace X) (_ : T2Space X) (_ : CWComplex (univ : Set X)),
       IsEmpty X ∧ Nonempty (Empty ≃ₕ X) ∧ ∀ m, IsEmpty (cell (univ : Set X) m) := by
   have hf : IsMorse 𝓘(ℝ, ℝ) (Empty.elim : Empty → ℝ) := isMorse_iff.2 ⟨isEmptyElim, isEmptyElim⟩
-  obtain ⟨X, _, _, _, ⟨e⟩, hcell⟩ :=
+  obtain ⟨X, _, _, _, e, c, -⟩ :=
     hf.exists_cwComplex_homotopyEquiv continuous_of_discreteTopology.isProperMap (by simp)
-  exact ⟨X, _, ‹_›, ‹_›, ⟨fun x ↦ (e.invFun x).elim⟩, ⟨e⟩, fun m ↦ (hcell m).some.isEmpty⟩
+  exact ⟨X, _, ‹_›, ‹_›, ⟨fun x ↦ (e x).elim⟩, ⟨e.symm⟩, fun m ↦ (c m).isEmpty⟩
 
 end TauCeti

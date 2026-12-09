@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Conformal
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.OpensModelSpace
 
 /-!
 # Pullback Riemannian metrics
@@ -139,18 +140,8 @@ bundle of bilinear forms on the tangent spaces of `E`. -/
 theorem contMDiff_const_bilinearForm (c : E →L[ℝ] E →L[ℝ] ℝ) :
     ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) n
       (fun z : E ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
-        (E := fun z : E ↦ TangentSpace 𝓘(ℝ, E) z →L[ℝ] TangentSpace 𝓘(ℝ, E) z →L[ℝ] ℝ) z c) := by
-  -- `c` has the type of the fibres only up to unfolding `TangentSpace`, so the section and the
-  -- bundle chart lemma are applied with explicit arguments rather than by rewriting.
-  refine fun p ↦ (contMDiffAt_section_iff (s := fun _ ↦ c) p
-    (E := fun z : E ↦ TangentSpace 𝓘(ℝ, E) z →L[ℝ] TangentSpace 𝓘(ℝ, E) z →L[ℝ] ℝ)).2 ?_
-  convert contMDiffAt_const (c := c) using 1
-  ext z v w
-  refine (trivializationAt_bilinearForm_apply (I := 𝓘(ℝ, E)) (x₀ := p) (by simp) c v w).trans ?_
-  -- The tangent coordinate changes of `E` are the identity. The two sides then differ only in the
-  -- instances on `TangentSpace 𝓘(ℝ, E) z`, which unfold to those of `E`.
-  simp only [TangentBundle.coordChange_model_space, one_apply_eq_self]
-  with_reducible_and_instances rfl
+        (E := fun z : E ↦ TangentSpace 𝓘(ℝ, E) z →L[ℝ] TangentSpace 𝓘(ℝ, E) z →L[ℝ] ℝ) z c) :=
+  TauCeti.Manifold.contMDiff_section_model_space_iff.2 contDiff_const
 
 /-! ### Pullbacks of bilinear forms -/
 

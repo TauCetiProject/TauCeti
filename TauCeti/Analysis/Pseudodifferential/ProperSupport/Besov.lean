@@ -45,7 +45,10 @@ Conversely, for all `1 ≤ p, q ≤ ∞`, properly supported scalar operators of
 `B^{s + m}_{p,q}` locally to `B^s_{p,q}`
 (`Distribution.memBesov_cutoffTempered_quantizeDistribution`), and even point by point: if `T` is
 `B^s_{p,q}` near `x`, then `Op(a) T` is `B^{s - m}_{p,q}` near `x`
-(`TauCeti.Symbol.isLocallyMemBesovAt_quantizeDistribution`), since `Op(a)` is pseudolocal. The same
+(`TauCeti.Symbol.isLocallyMemBesovAt_quantizeDistribution`), since `Op(a)` is pseudolocal. For a
+system this holds entry by entry: if every component of `T` is `B^s_{p,q}` near `x`, then so is
+every component of `Op(a) T` at the order `s - m`
+(`TauCeti.Symbol.isLocallyMemBesovAt_mapCLM_quantizeDistribution`). The same
 holds for the transpose `φ ↦ T (Re (Op(a) φ))`
 (`TauCeti.Symbol.exists_forall_apply_eq_re_quantizeTestFunctionCLM_and_isLocallyMemBesovAt`),
 which is how operators between bundles over a manifold act on distributional sections.
@@ -62,7 +65,8 @@ For `p = q = ∞` these are the local mapping and regularity theorems on the Hö
 for properly supported elliptic systems of integer order acting on distributions, through the
 local identification `Distribution.isLocallyMemBesovAt_iff_isLocallyCkHolderAt`. Conversely,
 `Op(a)` maps `C^{l,α}` locally to `C^{k,α}`, point by point: if `T` is `C^{l,α}` near `x`, then
-`Op(a) T` is `C^{k,α}` near `x` (`Distribution.isLocallyCkHolderAt_quantizeDistribution`).
+`Op(a) T` is `C^{k,α}` near `x` (`Distribution.isLocallyCkHolderAt_quantizeDistribution`, and
+for systems `Distribution.isLocallyCkHolderAt_mapCLM_quantizeDistribution`).
 
 ## The argument
 
@@ -315,6 +319,24 @@ variable {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteD
   [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
   {T : 𝓓'((⊤ : Opens (CoordinateSpace n)), V)}
 
+/-- **Properly supported systems shift local Besov regularity at each point.** Let `a` be a symbol
+of order `m` with values in `V →L[ℂ] W`, for finite-dimensional complex inner product spaces `V`
+and `W`, whose quantization has kernel supported within distance `R` of the diagonal. If every
+component `ℓ ∘ T` of a `V`-valued distribution `T` is `B^s_{p,q}` near `x`, then every component
+`ℓ ∘ Op(a) T` of `Op(a) T` is `B^{s - m}_{p,q}` near `x`. For `p = q = ∞` this is the order shift
+on the Hölder–Zygmund scale. -/
+theorem Symbol.isLocallyMemBesovAt_mapCLM_quantizeDistribution {a : Symbol n V W m}
+    (ha : a.HasNearDiagonalKernel R)
+    (h : ∀ ℓ : V →L[ℂ] ℂ,
+      (Distribution.mapCLM (ℓ.restrictScalars ℝ) T).IsLocallyMemBesovAt φ s p q x)
+    (ℓ : W →L[ℂ] ℂ) :
+    (Distribution.mapCLM (ℓ.restrictScalars ℝ)
+      (quantizeDistribution ha T)).IsLocallyMemBesovAt φ (s - m) p q x := by
+  -- Each component of `Op(a) T` is a sum of scalar operators applied to components of `T`.
+  rw [mapCLM_quantizeDistribution_eq_sum ha (Module.finBasis ℂ V) ℓ]
+  exact Distribution.IsLocallyMemBesovAt.sum (mem_univ x) fun j _ ↦
+    isLocallyMemBesovAt_quantizeDistribution _ (h _)
+
 /-- **Local Besov regularity for systems elliptic above a radius.** If the matrix-valued symbol `a`
 is elliptic above some radius and `Op(a)` has kernel supported within distance `R` of the diagonal,
 then for a `V`-valued distribution `T` whose components `ℓ ∘ Op(a) T` are all `B^s_{p,q}` near `x`,
@@ -388,6 +410,25 @@ theorem isLocallyCkHolderAt_quantizeDistribution (ha : a.HasNearDiagonalKernel R
     (h : T.IsLocallyCkHolderAt l α x) :
     (quantizeDistribution ha T).IsLocallyCkHolderAt k α x := by
   have hB := Symbol.isLocallyMemBesovAt_quantizeDistribution ha (h.isLocallyMemBesovAt default)
+  rw [← hkl, add_right_comm, add_sub_cancel_right] at hB
+  exact hB.isLocallyCkHolderAt hα0 hα1
+
+/-- **Properly supported systems map `C^{l,α}` locally to `C^{k,α}`.** Let `a` be a symbol of order
+`m` with values in `V →L[ℂ] W`, for finite-dimensional complex inner product spaces `V` and `W`,
+whose quantization has kernel supported within distance `R` of the diagonal, and let `0 < α < 1`
+and `k + m = l` for natural numbers `k` and `l`. If every component `ℓ ∘ T` of a `V`-valued
+distribution `T` is a `C^{l,α}` function near `x`, then every component `ℓ ∘ Op(a) T` of `Op(a) T`
+is a `C^{k,α}` function near `x`. -/
+theorem isLocallyCkHolderAt_mapCLM_quantizeDistribution {V W : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℂ V] [FiniteDimensional ℂ V] [NormedAddCommGroup W] [InnerProductSpace ℂ W]
+    [FiniteDimensional ℂ W] {a : Symbol n V W m} (ha : a.HasNearDiagonalKernel R) {k l : ℕ}
+    {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1) (hkl : (k : ℝ) + m = l)
+    {T : 𝓓'((⊤ : Opens (CoordinateSpace n)), V)} {x : CoordinateSpace n}
+    (h : ∀ ℓ : V →L[ℂ] ℂ, (mapCLM (ℓ.restrictScalars ℝ) T).IsLocallyCkHolderAt l α x)
+    (ℓ : W →L[ℂ] ℂ) :
+    (mapCLM (ℓ.restrictScalars ℝ) (quantizeDistribution ha T)).IsLocallyCkHolderAt k α x := by
+  have hB := Symbol.isLocallyMemBesovAt_mapCLM_quantizeDistribution ha
+    (fun ℓ' ↦ (h ℓ').isLocallyMemBesovAt default) ℓ (p := ∞) (q := ∞)
   rw [← hkl, add_right_comm, add_sub_cancel_right] at hB
   exact hB.isLocallyCkHolderAt hα0 hα1
 
