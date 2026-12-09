@@ -32,8 +32,9 @@ open Matrix
 open scoped ComplexOrder MatrixOrder Matrix.Norms.L2Operator
 
 /-- For positive definite `W`, the polynomial `A (I - W⁻¹ A)^ν` mapping the initial error
-to the residual after `ν` smoothing steps is the sandwich by `L = W^(1/2)` of `X (I - X)^ν`,
-where `X = L⁻¹ A L⁻¹`. The identity does not require `A` to be Hermitian. -/
+`z - x₀` to the residual `b - A xν` after `ν` smoothing steps (where `Az = b`) is the
+sandwich by `L = W^(1/2)` of `X (I - X)^ν`, where `X = L⁻¹ A L⁻¹`.
+The identity does not require `A` to be Hermitian. -/
 theorem Matrix.PosDef.mul_smoother_pow_eq {n 𝕜 : Type*} [Fintype n] [DecidableEq n]
     [RCLike 𝕜] {W : Matrix n n 𝕜} (hW : W.PosDef) (A : Matrix n n 𝕜) (ν : ℕ) :
     A * (1 - W⁻¹ * A) ^ ν =
@@ -41,16 +42,17 @@ theorem Matrix.PosDef.mul_smoother_pow_eq {n 𝕜 : Type*} [Fintype n] [Decidabl
         (1 - (CFC.sqrt W)⁻¹ * A * (CFC.sqrt W)⁻¹) ^ ν) * CFC.sqrt W := by
   set L := CFC.sqrt W
   set X := L⁻¹ * A * L⁻¹ with hX
-  have hL := hW.isUnit_det_sqrt
+  have hL : IsUnit L.det := hW.isUnit_det_sqrt
   have hLX : L * X * L = A := by
-    rw [hX, Matrix.mul_assoc L⁻¹ A L⁻¹, Matrix.mul_nonsing_inv_cancel_left L _ hL,
-      Matrix.nonsing_inv_mul_cancel_right L _ hL]
+    rw [hX, Matrix.mul_assoc L⁻¹ A L⁻¹]
+    simp (disch := assumption)
   have hLW : L * W⁻¹ = L⁻¹ := by
     have hinv : L⁻¹ * L⁻¹ = W⁻¹ := hW.posSemidef.inv_sqrt_mul_inv_sqrt
-    rw [← hinv, Matrix.mul_nonsing_inv_cancel_left L _ hL]
+    rw [← hinv]
+    simp (disch := assumption)
   have hsemi : SemiconjBy L (W⁻¹ * A) X := by
     rw [SemiconjBy, ← Matrix.mul_assoc, hLW]
-    rw [hX, Matrix.nonsing_inv_mul_cancel_right L _ hL]
+    simp (disch := assumption) [hX]
   have hpow := SemiconjBy.pow_right (SemiconjBy.sub_right (SemiconjBy.one_right L) hsemi) ν
   calc
     A * (1 - W⁻¹ * A) ^ ν = (L * X * L) * (1 - W⁻¹ * A) ^ ν :=
@@ -61,8 +63,9 @@ theorem Matrix.PosDef.mul_smoother_pow_eq {n 𝕜 : Type*} [Fintype n] [Decidabl
 
 /-- **Smoothing for symmetric iterations** (Hackbusch, Lemma 11.48): if `W` is positive
 definite, `A` is positive semidefinite and `Γ • W - A` is positive semidefinite, then the
-spectral norm of the polynomial `A (I - W⁻¹ A)^ν` mapping the initial error to the residual
-after `ν` smoothing steps is bounded by `‖W‖ max (η₀(ν), Γ |1 - Γ| ^ ν)`. -/
+spectral norm of the polynomial `A (I - W⁻¹ A)^ν` mapping the initial error `z - x₀` to
+the residual `b - A xν` after `ν` smoothing steps (where `Az = b`) is bounded by
+`‖W‖ max (η₀(ν), Γ |1 - Γ| ^ ν)`. -/
 theorem Matrix.PosDef.norm_mul_smoother_pow_le_of_loewner {n 𝕜 : Type*} [Fintype n]
     [DecidableEq n] [RCLike 𝕜] {A W : Matrix n n 𝕜} (hW : W.PosDef) (hA : A.PosSemidef)
     {Γ : ℝ} (hhi : (Γ • W - A).PosSemidef) (ν : ℕ) :
@@ -76,11 +79,11 @@ theorem Matrix.PosDef.norm_mul_smoother_pow_le_of_loewner {n 𝕜 : Type*} [Fint
   have hWhit : L⁻¹ * W * L⁻¹ = 1 := by
     simpa only [(Matrix.isHermitian_inv_sqrt W).eq] using
       hW.inv_sqrt_mul_mul_conjTranspose_inv_sqrt
-  have hUpper : (Γ • (1 : Matrix n n 𝕜) - X).PosSemidef := by
-    simpa only [hLherm, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul,
-      hWhit] using hhi.mul_mul_conjTranspose_same L⁻¹
+  have hUpper : X ≤ Γ • (1 : Matrix n n 𝕜) := by
+    simpa [Matrix.star_eq_conjTranspose, hLherm, hWhit] using
+      star_right_conjugate_le_conjugate (Matrix.le_iff.2 hhi) L⁻¹
   have hbound := TauCeti.norm_mul_one_sub_pow_le_of_le hX.nonneg
-    (by simpa only [Algebra.algebraMap_eq_smul_one] using Matrix.le_iff.2 hUpper) ν
+    (by simpa only [Algebra.algebraMap_eq_smul_one] using hUpper) ν
   have hfactor : A * (1 - W⁻¹ * A) ^ ν = L * (X * (1 - X) ^ ν) * L :=
     hW.mul_smoother_pow_eq A ν
   have hnorm : ‖L‖ * ‖L‖ = ‖W‖ := by

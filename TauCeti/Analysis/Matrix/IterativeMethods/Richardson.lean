@@ -141,10 +141,12 @@ theorem abs_mul_one_sub_pow_le {x Γ : ℝ} (hx : 0 ≤ x) (hΓ : x ≤ Γ) (ν 
   · rw [abs_of_nonneg (mul_nonneg hx (pow_nonneg (sub_nonneg.2 h) ν))]
     exact (mul_one_sub_pow_le_richardsonEta h ν).trans (le_max_left _ _)
   · have hx1 : 1 ≤ x := le_of_not_ge h
-    simp only [abs_mul, abs_of_nonneg hx, abs_pow, abs_of_nonpos (sub_nonpos.2 hx1),
-      abs_of_nonpos (sub_nonpos.2 (hx1.trans hΓ))]
-    exact (mul_le_mul hΓ (pow_le_pow_left₀ (by linarith) (by linarith) ν)
-      (pow_nonneg (by linarith) ν) (hx.trans hΓ)).trans (le_max_right _ _)
+    have hle : x * (x - 1) ^ ν ≤ Γ * (Γ - 1) ^ ν :=
+      mul_le_mul hΓ (pow_le_pow_left₀ (by linarith) (by linarith) ν)
+        (pow_nonneg (by linarith) ν) (hx.trans hΓ)
+    simpa [abs_of_nonneg hx, abs_of_nonpos (sub_nonpos.2 hx1),
+      abs_of_nonpos (sub_nonpos.2 (hx1.trans hΓ))] using
+      hle.trans (le_max_right (richardsonEta ν) _)
 
 /-- For a nonnegative element bounded above by `Γ • 1` in a real normed star algebra with
 isometric continuous functional calculus, the Richardson polynomial is bounded in norm by
@@ -157,9 +159,9 @@ theorem norm_mul_one_sub_pow_le_of_le {A : Type*} [NormedRing A] [StarRing A] [N
   have ha : IsSelfAdjoint a := IsSelfAdjoint.of_nonneg h0
   have hΓ' := (le_algebraMap_iff_spectrum_le (r := Γ) ha).1 hΓ
   have hcfc := cfc_polynomial (Polynomial.X * (1 - Polynomial.X) ^ ν : Polynomial ℝ) a
-  simp only [Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_sub, Polynomial.eval_one,
-    Polynomial.eval_X, map_mul, map_pow, map_sub, map_one, Polynomial.aeval_X] at hcfc
-  rw [← hcfc]
+  have hpoly : cfc (fun x : ℝ ↦ x * (1 - x) ^ ν) a = a * (1 - a) ^ ν := by
+    simpa using hcfc
+  rw [← hpoly]
   refine norm_cfc_le ((richardsonEta_pos ν).le.trans (le_max_left _ _)) fun x hx ↦ ?_
   rw [Real.norm_eq_abs]
   exact abs_mul_one_sub_pow_le (spectrum_nonneg_of_nonneg h0 hx) (hΓ' x hx) ν
