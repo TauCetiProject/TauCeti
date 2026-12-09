@@ -48,7 +48,7 @@ infinite-dimensional space.
   of `A`.
 * `ContinuousLinearMap.positiveTrace_adjoint_comp_self_eq_comp_adjoint`: `Tr (A† A) = Tr (A A†)`.
 * `ContinuousLinearMap.IsPositive.positiveTrace_add`, `ContinuousLinearMap.positiveTrace_smul`,
-  `ContinuousLinearMap.positiveTrace_mono` and
+  `ContinuousLinearMap.positiveTrace_mono`, `ContinuousLinearMap.positiveTrace_monotone` and
   `ContinuousLinearMap.IsPositive.positiveTrace_eq_zero_iff`: additivity, positive homogeneity,
   monotonicity and faithfulness.
 * `ContinuousLinearMap.nuclearENorm_adjoint_comp_self`: `‖A† A‖₁ = ‖A‖_HS²`, in `ℝ≥0∞`.
@@ -101,12 +101,6 @@ private theorem exists_hilbertBasis_positiveTrace_eq :
   obtain ⟨b, hb⟩ := (exists_hilbertBasis 𝕜 E).choose_spec
   exact ⟨_, b, fun S ↦ by simp only [positiveTrace, hb]⟩
 
-/-- A diagonal entry of a Gram operator is a squared norm. -/
-private theorem ofReal_re_inner_adjoint_comp_self_apply (A : E →L[𝕜] F) (x : E) :
-    ENNReal.ofReal (re ⟪x, (adjoint A ∘L A) x⟫_𝕜) = ‖A x‖ₑ ^ 2 := by
-  rw [comp_apply, adjoint_inner_right, inner_self_eq_norm_sq, ENNReal.ofReal_pow (norm_nonneg _),
-    ofReal_norm]
-
 /-! ### Gram operators and basis independence -/
 
 /-- The **positive trace of a Gram operator** `A† A` is the Hilbert–Schmidt energy of `A`,
@@ -114,7 +108,8 @@ computed in any Hilbert basis of the source. -/
 theorem positiveTrace_adjoint_comp_self (A : E →L[𝕜] F) (b : HilbertBasis ι 𝕜 E) :
     (adjoint A ∘L A).positiveTrace = A.hilbertSchmidtEnergy b := by
   obtain ⟨κ, b₀, hb₀⟩ := exists_hilbertBasis_positiveTrace_eq (𝕜 := 𝕜) (E := E)
-  simp only [hb₀, ofReal_re_inner_adjoint_comp_self_apply, ← hilbertSchmidtEnergy_def,
+  simp only [hb₀, ← apply_norm_sq_eq_inner_adjoint_right, ENNReal.ofReal_pow (norm_nonneg _),
+    ofReal_norm, ← hilbertSchmidtEnergy_def,
     hilbertSchmidtEnergy_indep A b₀ b]
 
 /-- **The trace property of the positive trace**: `Tr (A† A) = Tr (A A†)` for every bounded
@@ -135,8 +130,8 @@ theorem IsPositive.positiveTrace_eq_tsum {T : E →L[𝕜] E} (hT : T.IsPositive
     (b : HilbertBasis ι 𝕜 E) :
     T.positiveTrace = ∑' i, ENNReal.ofReal (re ⟪b i, T (b i)⟫_𝕜) := by
   obtain ⟨S, rfl⟩ := isPositive_iff_exists_eq_adjoint_comp_self.1 hT
-  simp only [positiveTrace_adjoint_comp_self S b, ofReal_re_inner_adjoint_comp_self_apply,
-    hilbertSchmidtEnergy_def]
+  simp only [positiveTrace_adjoint_comp_self S b, ← apply_norm_sq_eq_inner_adjoint_right,
+    ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm, hilbertSchmidtEnergy_def]
 
 /-! ### Additivity, homogeneity, monotonicity and faithfulness -/
 
@@ -167,15 +162,19 @@ theorem positiveTrace_smul (c : ℝ≥0) (T : E →L[𝕜] E) :
   simp only [hb, smul_apply, inner_smul_right, re_ofReal_mul,
     ENNReal.ofReal_mul c.coe_nonneg, ENNReal.ofReal_coe_nnreal, ENNReal.tsum_mul_left]
 
-/-- The positive trace is monotone for the Loewner order. No positivity is needed: each
-truncated diagonal entry is monotone. -/
-theorem positiveTrace_mono : Monotone (positiveTrace : (E →L[𝕜] E) → ℝ≥0∞) := by
-  intro S T hST
+/-- The positive trace is monotone for the Loewner order: `S ≤ T` gives `Tr S ≤ Tr T`. No
+positivity is needed: each truncated diagonal entry is monotone. -/
+theorem positiveTrace_mono {S T : E →L[𝕜] E} (hST : S ≤ T) :
+    S.positiveTrace ≤ T.positiveTrace := by
   obtain ⟨κ, b, hb⟩ := exists_hilbertBasis_positiveTrace_eq (𝕜 := 𝕜) (E := E)
   simp only [hb]
   refine tsum_le_tsum fun i ↦ ENNReal.ofReal_le_ofReal ?_
   have := (le_def.1 hST).re_inner_nonneg_right (b i)
   rwa [sub_apply, inner_sub_right, map_sub, sub_nonneg] at this
+
+/-- The positive trace is a monotone function for the Loewner order. -/
+theorem positiveTrace_monotone : Monotone (positiveTrace : (E →L[𝕜] E) → ℝ≥0∞) :=
+  fun _ _ ↦ positiveTrace_mono
 
 /-- **Faithfulness.** A positive operator has positive trace `0` only if it is `0`. -/
 theorem IsPositive.positiveTrace_eq_zero_iff {T : E →L[𝕜] E} (hT : T.IsPositive) :
