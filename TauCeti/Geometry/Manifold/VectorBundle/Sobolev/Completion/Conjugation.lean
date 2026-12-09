@@ -34,7 +34,8 @@ and whose basis `(b_k)` of the model fibre is real, `conj (b_k) = b_k`.
   preserves the closure of the chart readings, and restricts to a real-linear involution
   `TauCeti.sectionChartSobolevConj` of `H^s(M; ℂ ⊗ E)` which extends the conjugation of smooth
   sections (`TauCeti.sectionChartSobolevConj_toSectionChartSobolevSpace`,
-  `TauCeti.sectionChartSobolevConj_involutive`).
+  `TauCeti.sectionChartSobolevConj_involutive`) and is conjugate-linear over `ℂ`
+  (`TauCeti.sectionChartSobolevConj_smul`).
 * **Operators.** The extension of an operator commuting with conjugation on smooth sections, such
   as the complexification of a real operator (`ContMDiffSection.complexifyLinearMap_conjEquiv`),
   commutes with these involutions
@@ -120,6 +121,14 @@ theorem sectionChartPiConj_sectionChartPiConj (s : ℝ)
   rw [sectionChartPiConj_apply, sectionChartPiConj_apply,
     BesselPotentialSpace.conjPostcomp_conjPostcomp, h, BesselPotentialSpace.postcomp_id,
     ContinuousLinearMap.id_apply]
+
+/-- Componentwise conjugation is conjugate-linear over `ℂ`. -/
+@[simp]
+theorem sectionChartPiConj_smul (s : ℝ) (c : ℂ)
+    (x : PiLp 2 (fun _ : ι × κ ↦ H^{s}(CoordinateSpace n))) :
+    sectionChartPiConj n ι κ s (c • x) = conj c • sectionChartPiConj n ι κ s x := by
+  ext1 ik
+  simp
 
 variable [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
@@ -209,6 +218,17 @@ theorem sectionChartSobolevConj_sectionChartSobolevConj
     (x : sectionChartSobolevSpace he ψ (fun i ↦ (t i).complexification) ρ hρ b s) :
     sectionChartSobolevConj he ψ t ρ hρ b hb s (sectionChartSobolevConj he ψ t ρ hρ b hb s x) = x :=
   Subtype.ext (sectionChartPiConj_sectionChartPiConj s x.val)
+
+/-- Conjugation on `H^s(M; ℂ ⊗ E)` is conjugate-linear for the complex structure of the complex
+subspace `H^s(M; ℂ ⊗ E)`. -/
+@[simp]
+theorem sectionChartSobolevConj_smul (hb : ∀ k, Complexification.conj F (b k) = b k) (s : ℝ)
+    (c : ℂ) (x : sectionChartSobolevSpace he ψ (fun i ↦ (t i).complexification) ρ hρ b s) :
+    sectionChartSobolevConj he ψ t ρ hρ b hb s (c • x) =
+      conj c • sectionChartSobolevConj he ψ t ρ hρ b hb s x :=
+  Subtype.ext <| by
+    rw [coe_sectionChartSobolevConj_apply, Submodule.coe_smul, Submodule.coe_smul,
+      coe_sectionChartSobolevConj_apply, sectionChartPiConj_smul]
 
 /-- Conjugation on `H^s(M; ℂ ⊗ E)` is an involution. -/
 theorem sectionChartSobolevConj_involutive (hb : ∀ k, Complexification.conj F (b k) = b k)
