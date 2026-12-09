@@ -19,7 +19,8 @@ import TauCeti.Combinatorics.Quiver.Vertices
 
 `TauCeti.LatticeQuiver` is the quiver on the points of `ℤ × ℤ` with an arrow from each point to its
 east neighbour `(x + 1, y)` and to its north neighbour `(x, y + 1)`; its paths are the north-east
-lattice paths of enumerative combinatorics. There is at most one arrow between two points.
+lattice paths of enumerative combinatorics. There is at most one arrow between two points, and
+`TauCeti.LatticeQuiver.equivProd` identifies the points of the quiver with those of `ℤ × ℤ`.
 
 Each arrow raises the level `x + y` of a point by one, so a path from `u` to `v` has length equal
 to the difference of their levels (`TauCeti.LatticeQuiver.level_eq_add_length`), and both
@@ -51,6 +52,24 @@ of the quiver are the unit east steps `(x, y) ⟶ (x + 1, y)` and the unit north
 
 namespace LatticeQuiver
 
+/-- The points of the lattice quiver are the points of `ℤ × ℤ`.
+
+This definition is exposed so that its projection lemmas hold by `rfl`. -/
+@[expose]
+def equivProd : LatticeQuiver ≃ ℤ × ℤ where
+  toFun w := (w.x, w.y)
+  invFun w := ⟨w.1, w.2⟩
+
+/-- A point of the lattice quiver corresponds to the pair of its coordinates. -/
+@[simp]
+theorem equivProd_apply (w : LatticeQuiver) : equivProd w = (w.x, w.y) :=
+  rfl
+
+/-- A pair of integers corresponds to the point with those coordinates. -/
+@[simp]
+theorem equivProd_symm_apply (w : ℤ × ℤ) : equivProd.symm w = ⟨w.1, w.2⟩ :=
+  rfl
+
 /-- An arrow `u ⟶ v` is a unit east or north step: `v` is weakly north-east of `u` and its level
 `v.x + v.y` is one more than that of `u`. -/
 instance : Quiver LatticeQuiver where
@@ -60,11 +79,20 @@ instance (u v : LatticeQuiver) : Subsingleton (u ⟶ v) :=
   inferInstanceAs (Subsingleton (PLift _))
 
 /-- There is an arrow `u ⟶ v` exactly when `v` is the east or the north neighbour of `u`. -/
+@[simp]
 theorem nonempty_hom_iff (u v : LatticeQuiver) :
     Nonempty (u ⟶ v) ↔ v.x = u.x + 1 ∧ v.y = u.y ∨ v.x = u.x ∧ v.y = u.y + 1 :=
   ⟨fun ⟨⟨h⟩⟩ ↦ by omega, fun h ↦ ⟨⟨by omega⟩⟩⟩
 
 variable {u v : LatticeQuiver}
+
+/-- An arrow into `v` is an east step from `⟨v.x - 1, v.y⟩` or a north step from
+`⟨v.x, v.y - 1⟩`. -/
+theorem eq_or_eq_of_hom (e : u ⟶ v) : u = ⟨v.x - 1, v.y⟩ ∨ u = ⟨v.x, v.y - 1⟩ := by
+  have := e.down
+  rcases (by omega : u.x = v.x - 1 ∧ u.y = v.y ∨ u.x = v.x ∧ u.y = v.y - 1) with h | h
+  · exact .inl (LatticeQuiver.ext h.1 h.2)
+  · exact .inr (LatticeQuiver.ext h.1 h.2)
 
 /-- The length of a path is the difference of the levels of its endpoints. -/
 theorem level_eq_add_length (p : Path u v) : v.x + v.y = u.x + u.y + p.length := by
@@ -105,15 +133,11 @@ instance (u : LatticeQuiver) : Subsingleton (Path u u) :=
 /-- There are only finitely many paths between two points. -/
 instance (u v : LatticeQuiver) : Finite (Path u v) := by
   have (b : LatticeQuiver) : Finite (Σ c : LatticeQuiver, c ⟶ b) := by
-    refine Finite.of_injective (β := ({(b.x - 1, b.y), (b.x, b.y - 1)} : Set (ℤ × ℤ)))
-      (fun c ↦ ⟨(c.1.x, c.1.y), ?_⟩) fun c d hcd ↦ ?_
-    · have := c.2.down
-      rcases (by omega : c.1.x = b.x - 1 ∧ c.1.y = b.y ∨ c.1.x = b.x ∧ c.1.y = b.y - 1) with h | h
-      · exact .inl (Prod.ext h.1 h.2)
-      · exact .inr (Prod.ext h.1 h.2)
-    · have h := Prod.mk.inj (congrArg Subtype.val hcd)
-      have h : c.1 = d.1 := LatticeQuiver.ext h.1 h.2
-      exact Sigma.ext h (Subsingleton.helim (congrArg (· ⟶ b) h) _ _)
+    refine Finite.of_injective
+      (β := ({⟨b.x - 1, b.y⟩, ⟨b.x, b.y - 1⟩} : Set LatticeQuiver))
+      (fun c ↦ ⟨c.1, eq_or_eq_of_hom c.2⟩) fun c d hcd ↦ ?_
+    have h : c.1 = d.1 := congrArg Subtype.val hcd
+    exact Sigma.ext h (Subsingleton.helim (congrArg (· ⟶ b) h) _ _)
   have := Quiver.finite_boundedPaths (v.x + v.y - (u.x + u.y)).toNat u v
   refine Finite.of_injective (β := Path.BoundedPaths u v (v.x + v.y - (u.x + u.y)).toNat)
     (fun p ↦ ⟨p, ?_⟩) fun p q h ↦ congrArg Subtype.val h
@@ -144,13 +168,10 @@ theorem card_path_eq_add (hne : u ≠ v) :
     · exact congrArg Sum.inr (eq_of_heq (Path.heq_of_cons_eq_cons h))
   · cases p with
     | nil => exact absurd rfl hne
-    | @cons c _ q e =>
-      have := e.down
-      rcases (by omega : c.x = v.x - 1 ∧ c.y = v.y ∨ c.x = v.x ∧ c.y = v.y - 1) with h | h
-      · obtain rfl : c = ⟨v.x - 1, v.y⟩ := LatticeQuiver.ext h.1 h.2
-        exact ⟨.inl q, congrArg q.cons (Subsingleton.elim _ _)⟩
-      · obtain rfl : c = ⟨v.x, v.y - 1⟩ := LatticeQuiver.ext h.1 h.2
-        exact ⟨.inr q, congrArg q.cons (Subsingleton.elim _ _)⟩
+    | cons q e =>
+      rcases eq_or_eq_of_hom e with rfl | rfl
+      · exact ⟨.inl q, congrArg q.cons (Subsingleton.elim _ _)⟩
+      · exact ⟨.inr q, congrArg q.cons (Subsingleton.elim _ _)⟩
 
 /-- **Lattice paths are counted by binomial coefficients.** If `v` lies `h` steps east and `k`
 steps north of `u`, there are `(h + k).choose h` paths from `u` to `v`. -/
@@ -179,6 +200,7 @@ theorem card_path (u v : LatticeQuiver) (h k : ℕ) (hx : v.x = u.x + h) (hy : v
         show h + 1 + k = h + (k + 1) by omega]
 
 /-- There is a path from `u` to `v` exactly when `v` is weakly north-east of `u`. -/
+@[simp]
 theorem nonempty_path_iff : Nonempty (Path u v) ↔ u.x ≤ v.x ∧ u.y ≤ v.y := by
   refine ⟨fun ⟨p⟩ ↦ le_of_path p, fun h ↦ ?_⟩
   have hc := card_path u v (v.x - u.x).toNat (v.y - u.y).toNat (by omega) (by omega)
@@ -224,26 +246,26 @@ of `p`. -/
 theorem _root_.Quiver.Path.toLatticePath_vertex (p : Path u v) (k : ℕ)
     (hk : k < p.vertices.length) (t : Set.Icc (u.x + u.y) (v.x + v.y))
     (ht : (t : ℤ) = u.x + u.y + k) :
-    p.toLatticePath.vertex t = (p.vertices[k].x, p.vertices[k].y) := by
+    p.toLatticePath.vertex t = equivProd p.vertices[k] := by
   obtain rfl : (t - (u.x + u.y)).toNat = k := by omega
   rfl
 
 /-- Every vertex of the lattice path traced by `p` is a vertex of `p`. -/
 theorem _root_.Quiver.Path.exists_mem_vertices_toLatticePath_vertex (p : Path u v)
     (t : Set.Icc (u.x + u.y) (v.x + v.y)) :
-    ∃ w ∈ p.vertices, p.toLatticePath.vertex t = (w.x, w.y) :=
+    ∃ w ∈ p.vertices, p.toLatticePath.vertex t = equivProd w :=
   ⟨_, List.getElem_mem (toNat_sub_lt_length_vertices p t),
     p.toLatticePath_vertex _ (toNat_sub_lt_length_vertices p t) t (by have := t.property.1; omega)⟩
 
 /-- The lattice path traced by `p` starts at the start of `p`. -/
 @[simp] theorem _root_.Quiver.Path.toLatticePath_start (p : Path u v) :
-    p.toLatticePath.start = (u.x, u.y) := by
+    p.toLatticePath.start = equivProd u := by
   rw [← LatticePath.vertex_left _ ⟨le_rfl, p.toLatticePath.le⟩,
     p.toLatticePath_vertex 0 p.length_vertices_pos _ (by simp), Path.getElem_vertices_zero]
 
 /-- The lattice path traced by `p` finishes at the end of `p`. -/
 @[simp] theorem _root_.Quiver.Path.toLatticePath_finish (p : Path u v) :
-    p.toLatticePath.finish = (v.x, v.y) := by
+    p.toLatticePath.finish = equivProd v := by
   have := level_eq_add_length p
   rw [← LatticePath.vertex_right _ ⟨p.toLatticePath.le, le_rfl⟩,
     p.toLatticePath_vertex (p.vertices.length - 1) (by rw [Path.vertices_length]; omega) _
@@ -263,9 +285,7 @@ theorem exists_mem_vertices_of_crossing {u' v' : LatticeQuiver} (p : Path u v) (
     (by simpa using hfinishY)
   obtain ⟨w, hw, hwi⟩ := p.exists_mem_vertices_toLatticePath_vertex i
   obtain ⟨w', hw', hwj⟩ := q.exists_mem_vertices_toLatticePath_vertex j
-  obtain rfl : w = w' := by
-    have := Prod.mk.inj (hwi.symm.trans (h.trans hwj))
-    exact LatticeQuiver.ext this.1 this.2
+  obtain rfl : w = w' := equivProd.injective (hwi.symm.trans (h.trans hwj))
   exact ⟨w, hw, hw'⟩
 
 end LatticeQuiver
