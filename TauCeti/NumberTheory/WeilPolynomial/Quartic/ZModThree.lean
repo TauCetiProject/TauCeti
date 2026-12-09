@@ -81,14 +81,8 @@ theorem map_symmetricQuartic_two_zmod_three_eq_iff {a b : ℤ} {α β : ZMod 3} 
         X ^ 4 + C α * X ^ 3 + C β * X ^ 2 - C α * X + 1 ↔
       (a : ZMod 3) = α ∧ (b : ZMod 3) = β := by
   rw [map_symmetricQuartic_two_zmod_three]
-  constructor
-  · intro h
-    have h₃ := congrArg (fun f : (ZMod 3)[X] ↦ f.coeff 3) h
-    have h₂ := congrArg (fun f : (ZMod 3)[X] ↦ f.coeff 2) h
-    simp only [coeff_add, coeff_sub, coeff_X_pow, coeff_C_mul, coeff_X, coeff_one] at h₃ h₂
-    exact ⟨by simpa using h₃, by simpa using h₂⟩
-  · rintro ⟨rfl, rfl⟩
-    rfl
+  exact (GSp.injective_X_pow_four_add_C_mul_X_pow_three_add_C_mul_X_sq_sub_C_mul_X_add_one.eq_iff
+    (a := ((a : ZMod 3), (b : ZMod 3))) (b := (α, β))).trans Prod.ext_iff
 
 /-- The sixteen pairs `(a, b)` of `setOf_isOrdinaryWeilQuartic_two`, as a finite set. -/
 private def ordinaryWeilQuarticsTwo : Finset (ℤ × ℤ) :=

@@ -154,19 +154,27 @@ theorem setOf_charpoly_multiplier_eq_neg_one :
   · rintro ⟨⟨a, b⟩, rfl⟩
     exact exists_multiplier_eq_neg_one_charpoly_eq a b
 
+/-- The nine polynomials `X⁴ + a X³ + b X² - a X + 1` over `𝔽₃` are distinct: the polynomial
+determines `a` and `b` as its coefficients of `X³` and `X²`. -/
+theorem injective_X_pow_four_add_C_mul_X_pow_three_add_C_mul_X_sq_sub_C_mul_X_add_one :
+    Function.Injective fun ab : ZMod 3 × ZMod 3 ↦
+      X ^ 4 + C ab.1 * X ^ 3 + C ab.2 * X ^ 2 - C ab.1 * X + 1 := by
+  rintro ⟨a, b⟩ ⟨a', b'⟩ h
+  have h₃ := congrArg (fun p : (ZMod 3)[X] ↦ p.coeff 3) h
+  have h₂ := congrArg (fun p : (ZMod 3)[X] ↦ p.coeff 2) h
+  simp only [coeff_add, coeff_sub, coeff_X_pow, coeff_C_mul, coeff_X, coeff_one] at h₃ h₂
+  simp_all
+
 /-- **There are nine characteristic polynomials of similitudes of multiplier `-1` in
 `GSp₄(𝔽₃)`.** -/
 theorem ncard_setOf_charpoly_multiplier_eq_neg_one :
     {f : (ZMod 3)[X] | ∃ M : GSp (Fin 2) (ZMod 3), multiplier (Fin 2) (ZMod 3) M = -1 ∧
       ((M : GL (Fin 2 ⊕ Fin 2) (ZMod 3)) :
           Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) (ZMod 3)).charpoly = f}.ncard = 9 := by
-  rw [setOf_charpoly_multiplier_eq_neg_one, Set.ncard_range_of_injective]
-  · simp
-  · rintro ⟨a, b⟩ ⟨a', b'⟩ h
-    have h₃ := congrArg (fun p : (ZMod 3)[X] ↦ p.coeff 3) h
-    have h₂ := congrArg (fun p : (ZMod 3)[X] ↦ p.coeff 2) h
-    simp only [coeff_add, coeff_sub, coeff_X_pow, coeff_C_mul, coeff_X, coeff_one] at h₃ h₂
-    simp_all
+  rw [setOf_charpoly_multiplier_eq_neg_one,
+    Set.ncard_range_of_injective
+      injective_X_pow_four_add_C_mul_X_pow_three_add_C_mul_X_sq_sub_C_mul_X_add_one]
+  simp
 
 end GSp
 
