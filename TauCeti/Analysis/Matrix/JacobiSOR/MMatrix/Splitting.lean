@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.JacobiSOR.MMatrix
-import TauCeti.LinearAlgebra.Matrix.Diagonal
+public import TauCeti.Analysis.Matrix.JacobiSOR.MMatrix.Basic
 import TauCeti.LinearAlgebra.Matrix.MMatrix
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Comparison
 
@@ -36,9 +35,6 @@ nonsingular M-matrix and `M = [[1, 1], [1, 1]] ≥ A` is singular.
 
 ## Main results
 
-* `Matrix.spectralRadius_map_jacobiMatrix_lt_one_iff`: a real matrix with positive diagonal and
-  nonpositive off-diagonal entries is invertible with entrywise nonnegative inverse if and only
-  if its Jacobi matrix has spectral radius less than one.
 * `Matrix.isUnit_and_inv_nonneg_of_le`: a matrix with nonpositive off-diagonal entries which
   dominates a nonsingular M-matrix entrywise is a nonsingular M-matrix.
 * `Matrix.spectralRadius_inv_mul_sub_lt_one_of_le`: for such `M`, the iteration matrix
@@ -58,62 +54,7 @@ public section
 
 namespace Matrix
 
-section OrderedField
-
-variable {ι K : Type*} [Fintype ι] [DecidableEq ι] [Field K] [LinearOrder K]
-  [IsStrictOrderedRing K] {A M : Matrix ι ι K}
-
-/-- The Jacobi matrix of a matrix with positive diagonal and nonpositive off-diagonal entries is
-entrywise nonnegative. -/
-theorem jacobiMatrix_nonneg (hd : ∀ i, 0 < M i i) (hM : ∀ i j, i ≠ j → M i j ≤ 0) (i j : ι) :
-    0 ≤ jacobiMatrix M i j := by
-  rw [jacobiMatrix_apply (fun i ↦ (hd i).ne'.isUnit), Ring.inverse_eq_inv']
-  rcases eq_or_ne i j with rfl | hij
-  · rw [one_apply_eq, inv_mul_cancel₀ (hd i).ne', sub_self]
-  · rw [one_apply_ne hij, zero_sub, ← mul_neg]
-    exact mul_nonneg (inv_nonneg.2 (hd i).le) (neg_nonneg.2 (hM i j hij))
-
-/-- If `M` dominates `A` entrywise, `A` has positive diagonal and `M` has nonpositive off-diagonal
-entries, then the Jacobi matrix of `M` is entrywise at most that of `A`. -/
-theorem jacobiMatrix_le_jacobiMatrix (hd : ∀ i, 0 < A i i) (hAM : ∀ i j, A i j ≤ M i j)
-    (hM : ∀ i j, i ≠ j → M i j ≤ 0) (i j : ι) : jacobiMatrix M i j ≤ jacobiMatrix A i j := by
-  have hdM (i : ι) : 0 < M i i := (hd i).trans_le (hAM i i)
-  rw [jacobiMatrix_apply (fun i ↦ (hdM i).ne'.isUnit),
-    jacobiMatrix_apply (fun i ↦ (hd i).ne'.isUnit), Ring.inverse_eq_inv']
-  rcases eq_or_ne i j with rfl | hij
-  · rw [one_apply_eq, inv_mul_cancel₀ (hdM i).ne', inv_mul_cancel₀ (hd i).ne']
-  · rw [one_apply_ne hij, zero_sub, zero_sub, ← mul_neg, ← mul_neg]
-    exact mul_le_mul (inv_anti₀ (hd i) (hAM i i)) (neg_le_neg (hAM i j))
-      (neg_nonneg.2 (hM i j hij)) (inv_nonneg.2 (hd i).le)
-
-end OrderedField
-
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {A M : Matrix ι ι ℝ}
-
-/-- A real matrix with positive diagonal and nonpositive off-diagonal entries is invertible with
-entrywise nonnegative inverse (a nonsingular M-matrix) if and only if its Jacobi matrix has
-spectral radius less than one. -/
-theorem spectralRadius_map_jacobiMatrix_lt_one_iff (hd : ∀ i, 0 < A i i)
-    (hA : ∀ i j, i ≠ j → A i j ≤ 0) :
-    spectralRadius ℂ ((jacobiMatrix A).map ((↑) : ℝ → ℂ)) < 1 ↔
-      IsUnit A ∧ ∀ i j, 0 ≤ A⁻¹ i j := by
-  refine ⟨fun h ↦ ?_, fun h ↦ spectralRadius_map_jacobiMatrix_lt_one_of_inv_nonneg hA h.1 h.2⟩
-  have hDu : IsUnit (diagonal A.diag).det := isUnit_det_diagonal_diag fun i ↦ (hd i).ne'.isUnit
-  -- The Jacobi splitting `A = D - (D - A)` is regular, with iteration matrix `jacobiMatrix A`.
-  have hJ : jacobiMatrix A = (diagonal A.diag)⁻¹ * (diagonal A.diag - A) := by
-    rw [← diagonal_diag_mul_jacobiMatrix fun i ↦ (hd i).ne'.isUnit,
-      nonsing_inv_mul_cancel_left _ _ hDu]
-  rw [hJ] at h
-  refine (spectralRadius_inv_mul_lt_one_iff (sub_sub_cancel _ _).symm
-    ((isUnit_iff_isUnit_det _).2 hDu) (fun i j ↦ ?_) (fun i j ↦ ?_)).1 h
-  · rw [inv_diagonal_of_ne_zero (v := A.diag) fun i ↦ (hd i).ne', diagonal_apply]
-    split_ifs with hij
-    · subst hij
-      exact inv_nonneg.2 (hd i).le
-    · exact le_rfl
-  · rcases eq_or_ne i j with rfl | hij
-    · simp
-    · simpa [diagonal_apply_ne _ hij] using hA i j hij
 
 /-- A real matrix `M` with nonpositive off-diagonal entries which dominates entrywise an
 invertible matrix `A` with entrywise nonnegative inverse is itself invertible with entrywise
