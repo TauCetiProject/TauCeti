@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Composite
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tensor
+public import TauCeti.Algebra.HopfAlgebra.Subalgebra
+import Mathlib.RingTheory.Ideal.Quotient.Noetherian
+import Mathlib.RingTheory.Noetherian.Nilpotent
 import Mathlib.RingTheory.TensorProduct.Free
 import TauCeti.Algebra.HopfAlgebra.TensorShear
 import TauCeti.Algebra.TensorProduct.Ideal
@@ -26,7 +29,7 @@ are reduced or of finite type.
 Let `f : H₀ ⟶ H` be a second morphism, the coordinate map of `Q → Q₀`. If the composite
 `G → Q₀` is faithfully flat and the restriction `ker (G → Q₀) → ker (Q → Q₀)` of `G → Q` is
 faithfully flat, then `G → Q` is faithfully flat
-(`TauCeti.CommHopfAlgCat.faithfullyFlat_of_comp_of_kernelCompositeMap`). The restriction to
+(`CommHopfAlgCat.Hom.faithfullyFlat_of_comp_of_kernelCompositeMap`). The restriction to
 kernels is `TauCeti.CommHopfAlgCat.kernelCompositeMap`; conversely it is faithfully flat when
 `G → Q` is (`TauCeti.CommHopfAlgCat.faithfullyFlat_kernelCompositeMap`).
 
@@ -36,14 +39,14 @@ For the proof, faithful flatness of `g` may be tested after the faithfully flat 
 `K ⊗ (H ⧸ H₀⁺H)`. Under these identifications `K ⊗[H₀] g` becomes the base change to `K` of the
 restriction of `g` to kernels. The same square shows that the restriction to kernels is injective
 on coordinate algebras when `g` is and `K` is flat over `H₀`
-(`TauCeti.CommHopfAlgCat.kernelCompositeMap_injective`).
+(`CommHopfAlgCat.Hom.kernelCompositeMap_injective`).
 
 ## Infinitesimal quotients
 
 Let `f : H ⟶ K` be injective and suppose that the augmentation ideal `H⁺` of `H` is nilpotent, so
 that `Spec H` is an infinitesimal group. If the coordinate algebra `K ⧸ H⁺K` of the kernel is free
 over the base ring, in particular over a field, then `K` is free over `H`
-(`TauCeti.CommHopfAlgCat.free_of_injective_of_isNilpotent_augmentation`), and hence faithfully
+(`CommHopfAlgCat.Hom.free_of_injective_of_isNilpotent_augmentation`), and hence faithfully
 flat.
 
 Let `π : K → C = K ⧸ H⁺K` be the quotient map and `v i` lifts to `K` of a basis `c i` of `C`.
@@ -55,9 +58,17 @@ ideal `H⁺K` of `K` is nilpotent and `K ⊗ C` is free over `K`, so by
 becomes `Δ (c i)`, the image of the standard basis vector `1 ⊗ c i` of `C ⊗ C` over `C` under the
 shear automorphism `a ⊗ b ↦ (a ⊗ 1) Δ(b)`.
 
+Infinitesimal quotients arise from Hopf subalgebras that are large enough. Let `A` be a Hopf
+subalgebra of a Noetherian commutative Hopf algebra `H` such that every element of `H` has a
+positive power in `A`. Then the augmentation ideal of the coordinate ring `H ⧸ A⁺H` of the kernel
+of `Spec H → Spec A` is nilpotent
+(`TauCeti.CommHopfAlgCat.isNilpotent_augmentation_quotient_kernelHopfIdeal_hopfSubalgebraι`): an
+element `x` of the augmentation ideal of `H` has a power `x ^ m` in the augmentation ideal `A⁺` of
+`A`, so its class in `H ⧸ A⁺H` is nilpotent.
+
 ## References
 
-* W. C. Waterhouse, *Introduction to Affine Group Schemes* (1979), §14.
+* W. C. Waterhouse, *Introduction to Affine Group Schemes* (1979), §14 and Exercise 14.5.
 * M. Takeuchi, *A correspondence between Hopf ideals and sub-Hopf algebras*, Manuscripta Math.
   **7** (1972), 251–270, Theorem 3.1.
 -/
@@ -149,7 +160,8 @@ private theorem kernelPairTensorEquiv_comp_lTensor :
     simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply,
       Algebra.TensorProduct.includeRight_apply, AlgEquiv.coe_toAlgHom,
       kernelPairMixedEquiv_one_tmul, Algebra.TensorProduct.map_tmul]
-    have hy : IsScalarTower.toAlgHom H₀ H K y = g.hom y := rfl
+    have hy : IsScalarTower.toAlgHom H₀ H K y = g.hom y := by
+      simp [RingHom.algebraMap_toAlgebra]
     rw [AlgHom.id_apply, hy, kernelPairTensorEquiv_tmul, ← Algebra.TensorProduct.one_def, one_mul,
       ← CoalgHomClass.map_comp_comul_apply g.hom y]
     generalize Coalgebra.comul (R := R) y = t
@@ -162,7 +174,7 @@ end Mixed
 
 /-- If `K` is flat over `H₀` and `g : H ⟶ K` is injective, then the restriction of `g` to the
 kernels of the morphisms to `Spec H₀` is injective on coordinate algebras. -/
-theorem kernelCompositeMap_injective (f : H₀ ⟶ H) (g : H ⟶ K)
+theorem _root_.CommHopfAlgCat.Hom.kernelCompositeMap_injective (f : H₀ ⟶ H) (g : H ⟶ K)
     (hfg : (f ≫ g).hom.toAlgHom.toRingHom.Flat) (hg : Function.Injective g.hom) :
     Function.Injective (kernelCompositeMap f g).hom := by
   let := f.hom.toAlgHom.toAlgebra
@@ -195,7 +207,8 @@ theorem kernelCompositeMap_injective (f : H₀ ⟶ H) (g : H ⟶ K)
 /-- A morphism `g : H ⟶ K` of commutative Hopf algebras is faithfully flat as soon as, for some
 morphism `f : H₀ ⟶ H`, the composite `f ≫ g` is faithfully flat and so is the restriction of `g`
 to the kernels of the two morphisms to `Spec H₀`. -/
-theorem faithfullyFlat_of_comp_of_kernelCompositeMap (f : H₀ ⟶ H) (g : H ⟶ K)
+theorem _root_.CommHopfAlgCat.Hom.faithfullyFlat_of_comp_of_kernelCompositeMap (f : H₀ ⟶ H)
+    (g : H ⟶ K)
     (hfg : (f ≫ g).hom.toAlgHom.toRingHom.FaithfullyFlat)
     (hker : (kernelCompositeMap f g).hom.toAlgHom.toRingHom.FaithfullyFlat) :
     g.hom.toAlgHom.toRingHom.FaithfullyFlat := by
@@ -228,15 +241,6 @@ end Devissage
 section Infinitesimal
 
 variable {R : Type u} [CommRing R] {H K : _root_.CommHopfAlgCat.{v} R}
-
-/-- An element of `K ⊗ C` lies in `I (K ⊗ C)` exactly when it dies in `(K ⧸ I) ⊗ C`. -/
-private theorem mem_smul_top_iff_map_mk_eq_zero (I : Ideal K) (C : Type*) [CommRing C]
-    [Algebra R C] (m : K ⊗[R] C) :
-    m ∈ I • (⊤ : Submodule K (K ⊗[R] C)) ↔
-      Algebra.TensorProduct.map (Ideal.Quotient.mkₐ R I) (AlgHom.id R C) m = 0 := by
-  rw [← RingHom.mem_ker, Ideal.ker_tensorProduct_map_quotient_id, Ideal.leftTensorIdeal_def,
-    Ideal.smul_top_eq_map]
-  rfl
 
 section Shear
 
@@ -273,11 +277,8 @@ private theorem map_mk_linearCombination_comul
   | zero => simp
   | add l₁ l₂ h₁ h₂ => simp only [map_add, Finsupp.mapRange_add', h₁, h₂]
   | single i x =>
-    rw [Finsupp.linearCombination_single, Finsupp.mapRange_single,
-      Finsupp.linearCombination_single, Algebra.TensorProduct.basis_apply,
-      TensorProduct.smul_tmul', smul_eq_mul, mul_one, HopfAlgebra.tensorShearMulRight_tmul,
-      Algebra.smul_def, map_mul, map_mk_map_mk_comul, hv]
-    simp
+    simp [Algebra.TensorProduct.basis_apply, TensorProduct.smul_tmul',
+      HopfAlgebra.tensorShearMulRight_tmul, Algebra.smul_def, map_mk_map_mk_comul, hv]
 
 /-- For a nilpotent Hopf ideal `I` of `K`, with quotient map `π : K → K ⧸ I`, and lifts `v i` of
 a basis of `K ⧸ I` over the base ring, the elements `(id ⊗ π) (Δ (v i))` of `K ⊗ (K ⧸ I)` are
@@ -298,7 +299,7 @@ private theorem linearIndependent_map_mk_comul (hI : IsNilpotent I.toIdeal)
       Ideal.Quotient.mk_surjective ((Algebra.TensorProduct.basis (K ⧸ I.toIdeal) c).repr
         ((HopfAlgebra.tensorShearMulRight (R := R)).symm (Algebra.TensorProduct.map
           (Ideal.Quotient.mkₐ R I.toIdeal) (AlgHom.id R (K ⧸ I.toIdeal)) m)))
-    have hm := (mem_smul_top_iff_map_mk_eq_zero I.toIdeal (K ⧸ I.toIdeal) _).mpr <|
+    have hm := (Ideal.mem_smul_top_iff_tensorProduct_map_quotient_id_eq_zero I.toIdeal).mpr <|
       (map_sub _ m _).trans <| sub_eq_zero.mpr <|
         ((map_mk_linearCombination_comul I c v hv l).trans (by
           rw [hl, Module.Basis.linearCombination_repr, AlgEquiv.apply_symm_apply])).symm
@@ -306,7 +307,7 @@ private theorem linearIndependent_map_mk_comul (hI : IsNilpotent I.toIdeal)
       add_sub_cancel _ _⟩
   · have h0 := (HopfAlgebra.tensorShearMulRight (R := R)).injective <|
       (map_mk_linearCombination_comul I c v hv l).symm.trans <|
-        ((mem_smul_top_iff_map_mk_eq_zero I.toIdeal (K ⧸ I.toIdeal) _).mp hl).trans
+        ((Ideal.mem_smul_top_iff_tensorProduct_map_quotient_id_eq_zero I.toIdeal).mp hl).trans
           (map_zero _).symm
     have hi := DFunLike.congr_fun (linearIndependent_iff.mp
       (Algebra.TensorProduct.basis (K ⧸ I.toIdeal) c).linearIndependent _ h0) i
@@ -336,9 +337,9 @@ private theorem span_eq_top_of_mk_eq_basis
       (Ideal.Quotient.mkₐ R (kernelHopfIdeal f).toIdeal).toLinearMap v
       (c.repr (Ideal.Quotient.mk _ x))
     have hc : ⇑(Ideal.Quotient.mkₐ R (kernelHopfIdeal f).toIdeal).toLinearMap ∘ v = c :=
-      funext hv
-    rw [hc, c.linearCombination_repr] at h
-    exact h
+      funext fun i ↦ by
+        rw [Function.comp_apply, AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk, hv]
+    rwa [hc, c.linearCombination_repr, AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk] at h
   have hxy : x - y ∈ (HopfIdeal.augmentation R H).toIdeal • (⊤ : Submodule H K) := by
     rw [Ideal.smul_top_eq_map, Submodule.restrictScalars_mem]
     exact kernelHopfIdeal_toIdeal f ▸ Ideal.Quotient.eq.mp hy.symm
@@ -380,7 +381,7 @@ of commutative Hopf algebras such that the augmentation ideal of `H` is nilpoten
 coordinate algebra `K ⧸ H⁺K` of the kernel of `Spec K → Spec H` is free over the base ring, as it
 is over a field. Then `K` is a free `H`-module: any lifts of a basis of `K ⧸ H⁺K` form a basis of
 `K` over `H`. -/
-theorem free_of_injective_of_isNilpotent_augmentation (f : H ⟶ K)
+theorem _root_.CommHopfAlgCat.Hom.free_of_injective_of_isNilpotent_augmentation (f : H ⟶ K)
     [Module.Free R (K ⧸ (kernelHopfIdeal f).toIdeal)] (hf : Function.Injective f.hom)
     (hH : IsNilpotent (HopfIdeal.augmentation R H).toIdeal) :
     letI := f.hom.toAlgHom.toAlgebra
@@ -394,12 +395,13 @@ theorem free_of_injective_of_isNilpotent_augmentation (f : H ⟶ K)
 /-- An injective morphism `f : H ⟶ K` of commutative Hopf algebras whose source has nilpotent
 augmentation ideal is faithfully flat, provided the coordinate algebra `K ⧸ H⁺K` of its kernel is
 free over the base ring. Over a field the last condition is automatic. -/
-theorem faithfullyFlat_of_injective_of_isNilpotent_augmentation (f : H ⟶ K)
+theorem _root_.CommHopfAlgCat.Hom.faithfullyFlat_of_injective_of_isNilpotent_augmentation
+    (f : H ⟶ K)
     [Module.Free R (K ⧸ (kernelHopfIdeal f).toIdeal)] (hf : Function.Injective f.hom)
     (hH : IsNilpotent (HopfIdeal.augmentation R H).toIdeal) :
     f.hom.toAlgHom.toRingHom.FaithfullyFlat := by
   let := f.hom.toAlgHom.toAlgebra
-  have := free_of_injective_of_isNilpotent_augmentation f hf hH
+  have := f.free_of_injective_of_isNilpotent_augmentation hf hH
   cases subsingleton_or_nontrivial R with
   | inl hR =>
     -- Over the zero ring `H` is zero and has no maximal ideal.
@@ -409,6 +411,32 @@ theorem faithfullyFlat_of_injective_of_isNilpotent_augmentation (f : H ⟶ K)
     have : Nontrivial H := Bialgebra.nontrivial R
     have : Nontrivial K := hf.nontrivial
     exact (inferInstance : Module.FaithfullyFlat H K)
+
+/-- Let `A` be a Hopf subalgebra of a Noetherian commutative Hopf algebra `H` such that every
+element of `H` has a positive power in `A`. Then the kernel of `Spec H → Spec A` is infinitesimal:
+the augmentation ideal of its coordinate ring `H ⧸ A⁺H` is nilpotent. -/
+theorem isNilpotent_augmentation_quotient_kernelHopfIdeal_hopfSubalgebraι {A : Subalgebra R H}
+    [Module.Flat R H] [Module.Flat R A] [IsNoetherianRing H] (hA : A.IsHopfSubalgebra)
+    (h : ∀ x : H, ∃ m ≠ 0, x ^ m ∈ A) :
+    IsNilpotent (HopfIdeal.augmentation R
+      (quotient H (kernelHopfIdeal (hopfSubalgebraι hA)))).toIdeal := by
+  rw [Ideal.FG.isNilpotent_iff_le_nilradical (IsNoetherian.noetherian _)]
+  intro x hx
+  obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective x
+  obtain ⟨m, hm, hym⟩ := h y
+  have hmk : (mkQuotient H (kernelHopfIdeal (hopfSubalgebraι hA))).hom y =
+      Ideal.Quotient.mk _ y := mkQuotient_apply H _ y
+  have hy : Coalgebra.counit (R := R) y = 0 := by
+    have hx' := (HopfIdeal.mem_augmentation R _).mp (HopfIdeal.mem_toIdeal.mp hx)
+    rwa [← hmk, CoalgHomClass.counit_comp_apply] at hx'
+  let : HopfAlgebra R A := hA.hopfAlgebra
+  have hz : Coalgebra.counit (R := R) (⟨y ^ m, hym⟩ : A) = 0 := by
+    rw [hA.counit_apply, ← Bialgebra.counitAlgHom_apply, map_pow, Bialgebra.counitAlgHom_apply,
+      hy, zero_pow hm]
+  refine mem_nilradical.mpr ⟨m, ?_⟩
+  rw [← map_pow]
+  exact Ideal.Quotient.eq_zero_iff_mem.mpr (HopfIdeal.mem_toIdeal.mpr
+    (mem_kernelHopfIdeal_of_mem_augmentation (hopfSubalgebraι hA) hz))
 
 end Infinitesimal
 

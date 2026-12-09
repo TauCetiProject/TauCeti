@@ -10,9 +10,7 @@ import Mathlib.Algebra.CharP.Algebra
 import TauCeti.Algebra.AlgebraicGroup.Frobenius.Image
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.FaithfullyFlat
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
-import TauCeti.RingTheory.Flat.Descent
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
-import TauCeti.RingTheory.TensorProduct.Descent
 
 /-!
 # Faithful flatness of injective morphisms of commutative Hopf algebras
@@ -32,8 +30,9 @@ The proof has four steps.
   (`TauCeti.CommHopfAlgCat.faithfullyFlat_of_forall_finiteType`): a relation in `K` with
   coefficients from `H`, or an equation `1 = ∑ bᵢ f(mᵢ)` with `mᵢ` in a maximal ideal of `H`,
   involves only finitely many elements.
-* Faithful flatness descends from an algebraic closure, so the base field may be taken
-  algebraically closed.
+* Faithful flatness descends from an algebraic closure
+  (`CommHopfAlgCat.Hom.faithfullyFlat_of_faithfullyFlat_baseChangeMap`), so the base field may be
+  taken algebraically closed.
 * If `H` is reduced and of finite type over an algebraically closed field, then `f` is faithfully
   flat by generic freeness and translation (`TauCeti.CommHopfAlgCat.faithfullyFlat_of_dominant`).
   In characteristic zero `H` is always reduced, by Cartier's theorem.
@@ -41,18 +40,17 @@ The proof has four steps.
   (`TauCeti.iterateFrobeniusRange`), which is reduced for large `n`. The composite `H₀ → H → K`
   is faithfully flat by the previous step. The quotient `H ⧸ H₀⁺H` has nilpotent augmentation
   ideal, so `K ⧸ H₀⁺K` is free over it
-  (`TauCeti.CommHopfAlgCat.free_of_injective_of_isNilpotent_augmentation`). These two facts give
-  faithful flatness of `f`
-  (`TauCeti.CommHopfAlgCat.faithfullyFlat_of_comp_of_kernelCompositeMap`).
+  (`CommHopfAlgCat.Hom.free_of_injective_of_isNilpotent_augmentation`). These two facts give
+  faithful flatness of `f` (`CommHopfAlgCat.Hom.faithfullyFlat_of_comp_of_kernelCompositeMap`).
 
 ## Main declarations
 
 * `TauCeti.CommHopfAlgCat.faithfullyFlat_of_forall_finiteType`: faithful flatness is detected on
   finite-type approximations.
-* `TauCeti.CommHopfAlgCat.faithfullyFlat_of_injective`: an injective morphism of commutative Hopf
+* `CommHopfAlgCat.Hom.faithfullyFlat_of_injective`: an injective morphism of commutative Hopf
   algebras over a field is faithfully flat.
-* `TauCeti.CommHopfAlgCat.faithfullyFlat_iff_injective`: a morphism of commutative Hopf algebras
-  over a field is faithfully flat exactly when it is injective.
+* `CommHopfAlgCat.Hom.faithfullyFlat_iff_injective`: a morphism of commutative Hopf algebras over
+  a field is faithfully flat exactly when it is injective.
 
 ## References
 
@@ -112,11 +110,13 @@ private theorem faithfullyFlat_of_injective_of_isReduced_iterateFrobeniusRange [
   have hιf : (hopfSubalgebraι hA ≫ f).hom.toAlgHom.toRingHom.FaithfullyFlat :=
     faithfullyFlat_of_dominant _ (RingHom.denseRange_comap_of_injective _
       (hf.comp (hopfSubalgebraι_injective hA)))
-  exact faithfullyFlat_of_comp_of_kernelCompositeMap (hopfSubalgebraι hA) f hιf
-    (faithfullyFlat_of_injective_of_isNilpotent_augmentation _
-      (kernelCompositeMap_injective _ f hιf.flat hf)
+  -- The restriction of `f` to kernels is injective with infinitesimal source.
+  have hker : (kernelCompositeMap (hopfSubalgebraι hA) f).hom.toAlgHom.toRingHom.FaithfullyFlat :=
+    _root_.CommHopfAlgCat.Hom.faithfullyFlat_of_injective_of_isNilpotent_augmentation _
+      ((hopfSubalgebraι hA).kernelCompositeMap_injective f hιf.flat hf)
       (isNilpotent_augmentation_quotient_kernelHopfIdeal_hopfSubalgebraι hA fun x ↦
-        ⟨p ^ n, (pow_pos (expChar_pos k p) n).ne', pow_mem_iterateFrobeniusRange k n x⟩))
+        ⟨p ^ n, (pow_pos (expChar_pos k p) n).ne', pow_mem_iterateFrobeniusRange k n x⟩)
+  exact (hopfSubalgebraι hA).faithfullyFlat_of_comp_of_kernelCompositeMap f hιf hker
 
 /-- An injective morphism of finite-type commutative Hopf algebras over an algebraically closed
 field is faithfully flat. In characteristic zero the source is reduced by Cartier's theorem; in
@@ -141,30 +141,24 @@ private theorem faithfullyFlat_of_injective_of_isAlgClosed [IsAlgClosed k]
 flat, by descent from an algebraic closure. -/
 private theorem faithfullyFlat_of_injective_of_finiteType [Algebra.FiniteType k H]
     [Algebra.FiniteType k K] (f : H ⟶ K) (hf : Function.Injective f.hom) :
-    f.hom.toAlgHom.toRingHom.FaithfullyFlat := by
-  let L := AlgebraicClosure k
-  have hflatL := faithfullyFlat_of_injective_of_isAlgClosed (baseChangeMap (K := L) f)
-    (baseChangeMap_injective f hf)
-  apply RingHom.FaithfullyFlat.codescendsAlong_faithfullyFlat.of_tensorProduct_map
-    (S := L) f.hom.toAlgHom
-  have hmap : (baseChangeMap (K := L) f).hom.toAlgHom.toRingHom =
-      (Algebra.TensorProduct.map (AlgHom.id k L) f.hom.toAlgHom).toRingHom :=
-    congrArg (fun g ↦ g.toAlgHom.toRingHom) (hom_baseChangeMap (K := L) f)
-  exact hmap ▸ hflatL
+    f.hom.toAlgHom.toRingHom.FaithfullyFlat :=
+  f.faithfullyFlat_of_faithfullyFlat_baseChangeMap <|
+    faithfullyFlat_of_injective_of_isAlgClosed (baseChangeMap (K := AlgebraicClosure k) f)
+      (baseChangeMap_injective f hf)
 
 /-- **An injective morphism of commutative Hopf algebras over a field is faithfully flat.** In
 particular a commutative Hopf algebra over a field is faithfully flat over each of its Hopf
 subalgebras. Neither algebra needs to be reduced or of finite type. Geometrically, a homomorphism
 of affine groups over a field whose coordinate map is injective is faithfully flat. -/
-theorem faithfullyFlat_of_injective (f : H ⟶ K) (hf : Function.Injective f.hom) :
-    f.hom.toAlgHom.toRingHom.FaithfullyFlat :=
+theorem _root_.CommHopfAlgCat.Hom.faithfullyFlat_of_injective (f : H ⟶ K)
+    (hf : Function.Injective f.hom) : f.hom.toAlgHom.toRingHom.FaithfullyFlat :=
   faithfullyFlat_of_forall_finiteType f fun _ _ _ _ _ _ g hi _ hg ↦
     faithfullyFlat_of_injective_of_finiteType g (injective_hom_of_comp_eq hg hf hi)
 
 /-- A morphism of commutative Hopf algebras over a field is faithfully flat exactly when it is
 injective. -/
-theorem faithfullyFlat_iff_injective (f : H ⟶ K) :
+theorem _root_.CommHopfAlgCat.Hom.faithfullyFlat_iff_injective (f : H ⟶ K) :
     f.hom.toAlgHom.toRingHom.FaithfullyFlat ↔ Function.Injective f.hom :=
-  ⟨fun h ↦ h.injective, faithfullyFlat_of_injective f⟩
+  ⟨fun h ↦ h.injective, f.faithfullyFlat_of_injective⟩
 
 end TauCeti.CommHopfAlgCat

@@ -22,7 +22,9 @@ The constructions preserve joins and arbitrary suprema and commute with tensor-p
 maps. Over a commutative ring, tensoring a quotient map has the corresponding tensor ideal
 as its kernel; tensoring two surjective algebra maps, for instance two quotient maps, has the
 sum of the two tensor ideals as its kernel. Quotients of a noncommutative algebra require a
-two-sided ideal.
+two-sided ideal. For commutative `A` and `B`, the kernel of `A ⊗[R] B → (A ⧸ I) ⊗[R] B` is
+also the submodule `I • ⊤` of the `A`-module `A ⊗[R] B`
+(`Ideal.mem_smul_top_iff_tensorProduct_map_quotient_id_eq_zero`).
 
 The kernel formulas use Mathlib's tensor-product right-exactness theorems.
 -/
@@ -197,6 +199,24 @@ theorem ker_tensorProduct_map_quotient_id (I : Ideal A) [I.IsTwoSided] :
       (Quotient.mkₐ_surjective R I)
 
 end Quotient
+
+section SMulTop
+
+variable {R A B : Type*} [CommRing R] [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
+
+/-- For an ideal `I` of a commutative `R`-algebra `A`, an element of `A ⊗[R] B` lies in the
+submodule `I • ⊤` of the `A`-module `A ⊗[R] B` exactly when its image in `(A ⧸ I) ⊗[R] B`
+vanishes. -/
+theorem mem_smul_top_iff_tensorProduct_map_quotient_id_eq_zero (I : Ideal A) {m : A ⊗[R] B} :
+    m ∈ I • (⊤ : Submodule A (A ⊗[R] B)) ↔
+      Algebra.TensorProduct.map (Quotient.mkₐ R I) (AlgHom.id R B) m = 0 := by
+  have h : (Algebra.TensorProduct.includeLeft (R := R) (S := R) (A := A) (B := B)).toRingHom =
+      algebraMap A (A ⊗[R] B) :=
+    RingHom.ext fun a ↦ by simp
+  rw [← RingHom.mem_ker, ker_tensorProduct_map_quotient_id, leftTensorIdeal_def, h,
+    smul_top_eq_map, Submodule.restrictScalars_mem]
+
+end SMulTop
 
 end Ideal
 
