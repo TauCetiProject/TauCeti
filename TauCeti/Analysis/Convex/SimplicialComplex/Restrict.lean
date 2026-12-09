@@ -207,10 +207,10 @@ theorem finite_faces_restrictConvexHull
 
 end Compact
 
-section LinearOrderedField
+section Extreme
 
-variable {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup E]
-  [Module 𝕜 E] {K : SimplicialComplex 𝕜 E} {B : Set E} {s : Finset E} {x : E}
+variable {𝕜 E : Type*} [Ring 𝕜] [PartialOrder 𝕜] [AddCommGroup E] [Module 𝕜 E]
+  {K : SimplicialComplex 𝕜 E} {B : Set E} {s : Finset E} {x : E}
 
 /-- If `B` is an extreme subset of `|K|`, a point of `B` in the convex hull of a face `s` of `K`
 lies in the convex hull of a face of `K.restrict B` contained in `s`. -/
@@ -240,7 +240,7 @@ theorem space_restrict_of_isExtreme (hB : IsExtreme 𝕜 K.space B) (hBc : Conve
   obtain ⟨t, -, ht, hxt⟩ := exists_subset_mem_restrict_faces hB hs hxs hxB
   exact mem_space_iff.2 ⟨t, ht, hxt⟩
 
-end LinearOrderedField
+end Extreme
 
 section Intrinsic
 
