@@ -420,64 +420,6 @@ theorem T_inf_U_eq_bot (i : ι) : D.T ⊓ D.U i = ⊥ :=
 
 /-! ### Normality of `T` in `N` -/
 
-/-- Each element of a reflection coset normalizes `T`, in the form `m T m⁻¹ ⊆ T`. -/
-theorem mul_mul_inv_mem_T {i : ι} {m t : G} (hm : m ∈ D.reflectionCoset i) (ht : t ∈ D.T) :
-    m * t * m⁻¹ ∈ D.T := by
-  obtain ⟨u, hu, hne, x, hx, m₁, hm₁, y, hy, rfl⟩ := D.exists_mem_bruhat i
-  set j := P.reflectionPerm i i
-  -- The conjugate `t⁻¹ m₁ t` lies in `U a * M a * U a` and exchanges `U a` and `U (-a)`.
-  have hconj : t⁻¹ * m₁ * t ∈ D.reflectionCoset i := by
-    refine D.mem_reflectionCoset_of_mem_mul ?_ ?_ ?_
-    · have hu' : t⁻¹ * (x * m₁ * y) * t ∈ (D.U j : Set G) \ {1} := by
-        refine ⟨D.inv_mul_mul_mem_U ht hu, fun h ↦ hne ?_⟩
-        have : x * m₁ * y = t * (t⁻¹ * (x * m₁ * y) * t) * t⁻¹ := by group
-        rw [this, h, mul_one, mul_inv_cancel]
-      have hx' : t⁻¹ * x⁻¹ * t ∈ D.U i := D.inv_mul_mul_mem_U ht (inv_mem hx)
-      have hy' : t⁻¹ * y⁻¹ * t ∈ D.U i := D.inv_mul_mul_mem_U ht (inv_mem hy)
-      have := D.mul_mul_mem_mul hx' hy' (D.bruhat i hu')
-      convert this using 1
-      group
-    · rw [ConjAct.toConjAct_mul, ConjAct.toConjAct_mul, mul_smul, mul_smul,
-        D.conj_smul_U_of_mem_T ht, D.reflection_conjugates i m₁ hm₁ i,
-        D.conj_smul_U_of_mem_T (D.T.inv_mem ht)]
-    · rw [ConjAct.toConjAct_mul, ConjAct.toConjAct_mul, mul_smul, mul_smul,
-        D.conj_smul_U_of_mem_T ht, D.conj_smul_U_neg hm₁, D.conj_smul_U_of_mem_T (D.T.inv_mem ht)]
-  have h₁ : m₁ * t * m₁⁻¹ ∈ D.T := by
-    have := D.T.mul_mem ht (D.mul_inv_mem_T hm₁ hconj)
-    simpa [mul_assoc] using this
-  -- A general element of `M a` is `s m₁` with `s ∈ T`.
-  have hs := D.mul_inv_mem_T hm₁ hm
-  have : m * t * m⁻¹ = (m * m₁⁻¹) * (m₁ * t * m₁⁻¹) * (m * m₁⁻¹)⁻¹ := by group
-  rw [this]
-  exact D.T.mul_mem (D.T.mul_mem hs h₁) (D.T.inv_mem hs)
-
-/-- Each reflection coset is stable under inversion. -/
-theorem inv_mem_reflectionCoset {i : ι} {m : G} (hm : m ∈ D.reflectionCoset i) :
-    m⁻¹ ∈ D.reflectionCoset i := by
-  obtain ⟨u, hu, hne, x, hx, m₁, hm₁, y, hy, rfl⟩ := D.exists_mem_bruhat i
-  set j := P.reflectionPerm i i
-  have hinv : m₁⁻¹ ∈ D.reflectionCoset i := by
-    refine D.mem_reflectionCoset_of_mem_mul ?_ ?_ ?_
-    · have hu' : (x * m₁ * y)⁻¹ ∈ (D.U j : Set G) \ {1} := ⟨inv_mem hu, inv_ne_one.mpr hne⟩
-      have := D.mul_mul_mem_mul hy hx (D.bruhat i hu')
-      convert this using 1
-      group
-    · rw [ConjAct.toConjAct_inv, inv_smul_eq_iff, D.conj_smul_U_neg hm₁]
-    · rw [ConjAct.toConjAct_inv, inv_smul_eq_iff, D.reflection_conjugates i m₁ hm₁ i]
-  -- A general element of `M a` is `s m₁` with `s ∈ T`, and `m₁⁻¹ s⁻¹ m₁ ∈ T`.
-  have hs := D.mul_inv_mem_T hm₁ hm
-  have hconj := D.mul_mul_inv_mem_T hinv (D.T.inv_mem hs)
-  have : m⁻¹ = (m₁⁻¹ * (m * m₁⁻¹)⁻¹ * m₁⁻¹⁻¹) * m₁⁻¹ := by group
-  rw [this]
-  exact D.mul_mem_reflectionCoset hconj hinv
-
-/-- Each element of a reflection coset normalizes `T`. -/
-theorem reflectionCoset_subset_normalizer (i : ι) :
-    D.reflectionCoset i ⊆ Subgroup.normalizer (D.T : Set G) := by
-  intro m hm
-  refine Subgroup.mem_normalizer_iff.mpr fun t ↦ ⟨D.mul_mul_inv_mem_T hm, fun ht ↦ ?_⟩
-  simpa [mul_assoc] using D.mul_mul_inv_mem_T (D.inv_mem_reflectionCoset hm) ht
-
 /-- An element `g` normalizing `T` that conjugates `U a` onto `U b` and `U (-a)` onto `U (-b)`
 conjugates `M a` into `M b`. -/
 theorem mul_mul_inv_mem_reflectionCoset {i j : ι} {g m : G}
@@ -509,6 +451,42 @@ theorem mul_mul_inv_mem_reflectionCoset {i j : ι} {g m : G}
   have : g * m * g⁻¹ = g * (m * m₁⁻¹) * g⁻¹ * (g * m₁ * g⁻¹) := by group
   rw [this]
   exact D.mul_mem_reflectionCoset ht hm₁'
+
+/-- Each element of a reflection coset normalizes `T`, in the form `m T m⁻¹ ⊆ T`. -/
+theorem mul_mul_inv_mem_T {i : ι} {m t : G} (hm : m ∈ D.reflectionCoset i) (ht : t ∈ D.T) :
+    m * t * m⁻¹ ∈ D.T := by
+  -- The conjugate `t⁻¹ m t` also lies in `M a`, so `t⁻¹ m t m⁻¹ ∈ T`.
+  have ht' := D.T.inv_mem ht
+  have hconj := D.mul_mul_inv_mem_reflectionCoset (Subgroup.le_normalizer ht')
+    (D.conj_smul_U_of_mem_T ht') (D.conj_smul_U_of_mem_T ht') hm
+  simpa [mul_assoc] using D.T.mul_mem ht (D.mul_inv_mem_T hm hconj)
+
+/-- Each reflection coset is stable under inversion. -/
+theorem inv_mem_reflectionCoset {i : ι} {m : G} (hm : m ∈ D.reflectionCoset i) :
+    m⁻¹ ∈ D.reflectionCoset i := by
+  obtain ⟨u, hu, hne, x, hx, m₁, hm₁, y, hy, rfl⟩ := D.exists_mem_bruhat i
+  set j := P.reflectionPerm i i
+  have hinv : m₁⁻¹ ∈ D.reflectionCoset i := by
+    refine D.mem_reflectionCoset_of_mem_mul ?_ ?_ ?_
+    · have hu' : (x * m₁ * y)⁻¹ ∈ (D.U j : Set G) \ {1} := ⟨inv_mem hu, inv_ne_one.mpr hne⟩
+      have := D.mul_mul_mem_mul hy hx (D.bruhat i hu')
+      convert this using 1
+      group
+    · rw [ConjAct.toConjAct_inv, inv_smul_eq_iff, D.conj_smul_U_neg hm₁]
+    · rw [ConjAct.toConjAct_inv, inv_smul_eq_iff, D.reflection_conjugates i m₁ hm₁ i]
+  -- A general element of `M a` is `s m₁` with `s ∈ T`, and `m₁⁻¹ s⁻¹ m₁ ∈ T`.
+  have hs := D.mul_inv_mem_T hm₁ hm
+  have hconj := D.mul_mul_inv_mem_T hinv (D.T.inv_mem hs)
+  have : m⁻¹ = (m₁⁻¹ * (m * m₁⁻¹)⁻¹ * m₁⁻¹⁻¹) * m₁⁻¹ := by group
+  rw [this]
+  exact D.mul_mem_reflectionCoset hconj hinv
+
+/-- Each element of a reflection coset normalizes `T`. -/
+theorem reflectionCoset_subset_normalizer (i : ι) :
+    D.reflectionCoset i ⊆ Subgroup.normalizer (D.T : Set G) := by
+  intro m hm
+  refine Subgroup.mem_normalizer_iff.mpr fun t ↦ ⟨D.mul_mul_inv_mem_T hm, fun ht ↦ ?_⟩
+  simpa [mul_assoc] using D.mul_mul_inv_mem_T (D.inv_mem_reflectionCoset hm) ht
 
 theorem weylNormalizer_le_normalizer : D.weylNormalizer ≤ Subgroup.normalizer (D.T : Set G) :=
   weylNormalizer_le_iff.mpr ⟨Subgroup.le_normalizer, D.reflectionCoset_subset_normalizer⟩

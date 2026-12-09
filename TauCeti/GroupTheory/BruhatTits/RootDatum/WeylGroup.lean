@@ -37,7 +37,8 @@ of the root datum and on the apartment.
   `n U a n⁻¹ = U (w a)` for every root `a`.
 * `TauCeti.BruhatTits.RootDatum.conj_smul_U_weylGroupHom`: `n U a n⁻¹ = U (ν(n) a)`.
 * `TauCeti.BruhatTits.RootDatum.conj_smul_reflectionCoset_weylGroupHom`: `n M a n⁻¹ = M (ν(n) a)`.
-* `TauCeti.BruhatTits.RootDatum.weylGroupHom_of_mem_reflectionCoset`: `ν` sends `M a` to `s_a`.
+* `TauCeti.BruhatTits.RootDatum.weylGroupHom_eq_ofIdx_of_mem_reflectionCoset`: `ν` sends `M a`
+  to `s_a`.
 * `TauCeti.BruhatTits.RootDatum.subgroupOf_le_ker_weylGroupHom`: `T` lies in the kernel of `ν`.
 * `TauCeti.BruhatTits.RootDatum.weylGroupHom_surjective`: `ν` is surjective.
 
@@ -163,7 +164,7 @@ theorem conj_smul_reflectionCoset_weylGroupHom (n : D.weylNormalizer) (i : ι) :
   · simpa using D.mul_mul_inv_mem_reflectionCoset_weylGroupHom n⁻¹ hm
 
 /-- An element of `M a` acts on the root subgroups as the reflection `s_a`. -/
-theorem weylGroupHom_of_mem_reflectionCoset {i : ι} (m : D.weylNormalizer)
+theorem weylGroupHom_eq_ofIdx_of_mem_reflectionCoset {i : ι} (m : D.weylNormalizer)
     (hm : (m : G) ∈ D.reflectionCoset i) :
     D.weylGroupHom m = RootPairing.weylGroup.ofIdx P i :=
   D.weylGroupHom_eq_iff.mpr fun j ↦ by
@@ -171,13 +172,13 @@ theorem weylGroupHom_of_mem_reflectionCoset {i : ι} (m : D.weylNormalizer)
     exact D.reflection_conjugates i m hm j
 
 /-- An element of `T` acts trivially on the root subgroups. -/
-theorem weylGroupHom_of_mem_T (t : D.weylNormalizer) (ht : (t : G) ∈ D.T) :
+theorem weylGroupHom_eq_one_of_mem_T (t : D.weylNormalizer) (ht : (t : G) ∈ D.T) :
     D.weylGroupHom t = 1 :=
   D.weylGroupHom_eq_iff.mpr fun i ↦ by simpa using D.conj_smul_U_of_mem_T ht
 
 /-- `T` lies in the kernel of the Weyl homomorphism. -/
 theorem subgroupOf_le_ker_weylGroupHom : D.T.subgroupOf D.weylNormalizer ≤ D.weylGroupHom.ker :=
-  fun t ht ↦ D.weylGroupHom_of_mem_T t (Subgroup.mem_subgroupOf.mp ht)
+  fun t ht ↦ D.weylGroupHom_eq_one_of_mem_T t (Subgroup.mem_subgroupOf.mp ht)
 
 /-- The Weyl homomorphism is surjective: every reflection `s_a` is the image of an element of
 `M a`, and the reflections generate the Weyl group. -/
@@ -187,7 +188,7 @@ theorem weylGroupHom_surjective : Function.Surjective D.weylGroupHom := by
   | mem i =>
     obtain ⟨m, hm⟩ := D.reflectionCoset_nonempty i
     exact ⟨⟨m, D.reflectionCoset_subset_weylNormalizer i hm⟩,
-      D.weylGroupHom_of_mem_reflectionCoset _ hm⟩
+      D.weylGroupHom_eq_ofIdx_of_mem_reflectionCoset _ hm⟩
   | one => exact ⟨1, map_one _⟩
   | mul w v hw hv hw' hv' =>
     obtain ⟨n, hn⟩ := hw'
