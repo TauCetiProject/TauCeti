@@ -71,6 +71,9 @@ this gives a bijection between the `σ`-invariant characters of `A` and the char
 
 * `RingEquiv.exists_cyclicNorm_add_eq`: for `p` prime and `σ ^ p = 1`,
   `Nm (a + b) = Nm a + Nm b + Tr c` for some `c`.
+* `RingEquiv.mem_ker_cyclicRep_applyAsHom_sub_iff`, `RingEquiv.mem_range_cyclicRep_norm_iff`:
+  in the cyclic representation `AddEquiv.cyclicRep` of `σ`, the fixed points of the generator
+  are the fixed subring, and the norms are the transfers.
 * `RingEquiv.mem_transferIdeal_iff`: the transfer ideal is exactly the set of transfers.
 * `RingEquiv.existsUnique_ringHom_mk_cyclicNorm`: the Tate diagonal is the unique ring
   homomorphism `A → A^σ / Tr(A)` sending `a` to the class of `Nm a`.
@@ -158,12 +161,16 @@ theorem cyclicNorm_mul_of_apply_eq {b : A} (hb : σ b = b) (a : A) :
     σ.cyclicNorm p (b * a) = b ^ p * σ.cyclicNorm p a := by
   rw [map_mul, cyclicNorm_of_apply_eq hb]
 
+/-- If `σ ^ p = 1`, the underlying additive automorphism of `σ` has `p`-th iterate the identity,
+so it defines a cyclic representation of `C_p` (`AddEquiv.cyclicRep`). -/
+theorem iterate_toAddEquiv_eq_id (hσ : σ ^ p = 1) : (⇑(σ : A ≃+ A))^[p] = id := by
+  simpa [← RingAut.coe_pow] using congrArg DFunLike.coe hσ
+
 /-- If `σ ^ p = 1`, every transfer is fixed by `σ`. -/
 theorem apply_cyclicTransfer (hσ : σ ^ p = 1) (a : A) :
     σ (σ.cyclicTransfer p a) = σ.cyclicTransfer p a := by
-  have hper : (⇑σ.toAddEquiv)^[p] = id := by
-    simpa [← RingAut.coe_pow] using congrArg DFunLike.coe hσ
-  have h := DFunLike.congr_fun (σ.toAddEquiv.oneSubPow_comp_cyclicNormHom hper) a
+  have h := DFunLike.congr_fun
+    (σ.toAddEquiv.oneSubPow_comp_cyclicNormHom (iterate_toAddEquiv_eq_id hσ)) a
   symm
   simpa [cyclicTransfer, AddEquiv.oneSubPow_apply, sub_eq_zero] using h
 
@@ -184,6 +191,30 @@ theorem cyclicTransfer_mem_eqLocus (hσ : σ ^ p = 1) (a : A) :
 theorem cyclicNorm_mem_eqLocus (hσ : σ ^ p = 1) (a : A) :
     σ.cyclicNorm p a ∈ (σ : A →+* A).eqLocus (RingHom.id A) :=
   RingHom.mem_eqLocus.2 (apply_cyclicNorm hσ a)
+
+section CyclicRep
+
+open CategoryTheory Rep
+
+variable [NeZero p]
+
+/-- The fixed points of the generator of `C_p` in the cyclic representation of `σ` are the fixed
+subring of `σ`. -/
+theorem mem_ker_cyclicRep_applyAsHom_sub_iff (hσ : σ ^ p = 1) (a : A) :
+    a ∈ LinearMap.ker (applyAsHom ((σ : A ≃+ A).cyclicRep (iterate_toAddEquiv_eq_id hσ))
+      (.ofAdd 1) - 𝟙 _).hom.toLinearMap ↔ a ∈ (σ : A →+* A).eqLocus (RingHom.id A) := by
+  rw [AddEquiv.mem_ker_cyclicRep_applyAsHom_sub_iff, RingHom.mem_eqLocus]
+  simp
+
+/-- The image of the norm of the cyclic representation of `σ` consists of the cyclic transfers. -/
+theorem mem_range_cyclicRep_norm_iff (hσ : σ ^ p = 1) (a : A) :
+    a ∈ LinearMap.range
+        ((σ : A ≃+ A).cyclicRep (iterate_toAddEquiv_eq_id hσ)).norm.asHom.hom.toLinearMap ↔
+      ∃ b, σ.cyclicTransfer p b = a := by
+  rw [AddEquiv.mem_range_cyclicRep_norm_iff]
+  simp [cyclicTransfer_apply, RingAut.coe_pow]
+
+end CyclicRep
 
 /-! ### Additivity of the norm modulo transfers -/
 
