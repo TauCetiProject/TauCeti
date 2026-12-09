@@ -22,10 +22,21 @@ four theta functions, with the theta constant `θ₄²(0|τ)` as coefficient (DL
   `θ₃(z + w) θ₃(z - w) θ₄²(0) = θ₄²(z) θ₃²(w) - θ₁²(z) θ₂²(w)`,
   `θ₄(z + w) θ₄(z - w) θ₄²(0) = θ₃²(z) θ₃²(w) - θ₂²(z) θ₂²(w)`,
 
-all at the same `τ`, and the two mixed addition formulas
+all at the same `τ`, together with their second forms (DLMF 20.7.6–20.7.9)
+
+  `θ₁(z + w) θ₁(z - w) θ₄²(0) = θ₁²(z) θ₄²(w) - θ₄²(z) θ₁²(w)`,
+  `θ₂(z + w) θ₂(z - w) θ₄²(0) = θ₂²(z) θ₄²(w) - θ₃²(z) θ₁²(w)`,
+  `θ₃(z + w) θ₃(z - w) θ₄²(0) = θ₃²(z) θ₄²(w) - θ₂²(z) θ₁²(w)`,
+  `θ₄(z + w) θ₄(z - w) θ₄²(0) = θ₄²(z) θ₄²(w) - θ₁²(z) θ₁²(w)`,
+
+and the three mixed addition formulas
 
   `θ₁(z + w) θ₂(z - w) θ₃(0) θ₄(0) = θ₁(z) θ₂(z) θ₃(w) θ₄(w) + θ₃(z) θ₄(z) θ₁(w) θ₂(w)`,
-  `θ₂(z + w) θ₄(z - w) θ₂(0) θ₄(0) = θ₂(z) θ₄(z) θ₂(w) θ₄(w) - θ₁(z) θ₃(z) θ₁(w) θ₃(w)`.
+  `θ₂(z + w) θ₄(z - w) θ₂(0) θ₄(0) = θ₂(z) θ₄(z) θ₂(w) θ₄(w) - θ₁(z) θ₃(z) θ₁(w) θ₃(w)`,
+  `θ₁(z + w) θ₃(z - w) θ₂(0) θ₄(0) = θ₁(z) θ₃(z) θ₂(w) θ₄(w) + θ₂(z) θ₄(z) θ₁(w) θ₃(w)`.
+
+Divided by `θ₄²(z) θ₄²(w)`, the right side of the second form for `θ₄` is the common
+denominator `1 - k² sn²(u) sn²(v)` of the addition theorems of the Jacobian elliptic functions.
 
 The first mixed formula at `w = z` is the duplication formula
 `θ₁(2z) θ₂(0) θ₃(0) θ₄(0) = 2 θ₁(z) θ₂(z) θ₃(z) θ₄(z)` (DLMF 20.7.10). The derivative in `w` at
@@ -39,14 +50,20 @@ All the formulas are instances of Riemann's theta formula
 `θ₃(z + w) θ₃(z - w)` is the instance `(z + w, z - w, 0, 0)`, reduced from four terms to two by
 the quadratic relations and Jacobi's quartic identity; the other three follow from it by the
 translations `z ↦ z + π/2` and `z ↦ z + πτ/2`. The mixed formulas are the instances
-`(z + w + π/2 + πτ/2, z - w + πτ/2, 0, π/2)` and `(z + w + πτ/2 + π, z - w + π/2, πτ/2, π/2)`.
+`(z + w + π/2 + πτ/2, z - w + πτ/2, 0, π/2)`, `(z + w + πτ/2 + π, z - w + π/2, πτ/2, π/2)` and
+`(z + w + π/2 + πτ/2, z - w, πτ/2, π/2)`. The second forms come from the instance at
+`(z + πτ/2, z + πτ/2, w, w)`, translated by `(π/2, π/2)`: exchanging `z` and `w` and subtracting
+isolates the product of the `θ₁`, and the half-period translations carry it to `θ₂`, `θ₃`, `θ₄`
+(Mumford, Ch. I §5).
 
 ## Main results
 
 * `TauCeti.jacobiThetaOne_add_mul_jacobiThetaOne_sub`, …,
-  `TauCeti.jacobiThetaFour_add_mul_jacobiThetaFour_sub`: the four addition formulas.
+  `TauCeti.jacobiThetaFour_add_mul_jacobiThetaFour_sub`: the four addition formulas; the primed
+  versions give their second forms.
 * `TauCeti.jacobiThetaOne_add_mul_jacobiThetaTwo_sub`,
-  `TauCeti.jacobiThetaTwo_add_mul_jacobiThetaFour_sub`: the two mixed addition formulas.
+  `TauCeti.jacobiThetaTwo_add_mul_jacobiThetaFour_sub`,
+  `TauCeti.jacobiThetaOne_add_mul_jacobiThetaThree_sub`: the three mixed addition formulas.
 * `TauCeti.jacobiThetaOne_two_mul_mul_jacobiThetaTwo_zero`, `TauCeti.jacobiThetaOne_two_mul`:
   the duplication formula, as a product and as a quotient.
 * `TauCeti.deriv_jacobiThetaTwo_mul_jacobiThetaFour_sub`:
@@ -167,6 +184,133 @@ theorem jacobiThetaOne_add_mul_jacobiThetaOne_sub (z w τ : ℂ) :
     jacobiThetaOne_add_pi_div_two] at h
   linear_combination h
 
+/-! ### The addition formulas in the second form -/
+
+/-- Riemann's theta formula, with the transformed arguments `a′, b′, c′, d′` given by equations so
+that they can be written in the form the half-period translations apply to. -/
+private theorem two_mul_jacobiThetaThree_mul_eq_sum_of_eq {a b c d a' b' c' d' : ℂ} (τ : ℂ)
+    (ha : a' = (a + b + c + d) / 2) (hb : b' = (a + b - c - d) / 2)
+    (hc : c' = (a - b + c - d) / 2) (hd : d' = (a - b - c + d) / 2) :
+    2 * jacobiThetaThree a τ * jacobiThetaThree b τ * jacobiThetaThree c τ * jacobiThetaThree d τ =
+      jacobiThetaOne a' τ * jacobiThetaOne b' τ * jacobiThetaOne c' τ * jacobiThetaOne d' τ +
+        jacobiThetaTwo a' τ * jacobiThetaTwo b' τ * jacobiThetaTwo c' τ * jacobiThetaTwo d' τ +
+        jacobiThetaThree a' τ * jacobiThetaThree b' τ * jacobiThetaThree c' τ *
+          jacobiThetaThree d' τ +
+        jacobiThetaFour a' τ * jacobiThetaFour b' τ * jacobiThetaFour c' τ *
+          jacobiThetaFour d' τ := by
+  subst ha hb hc hd
+  exact two_mul_jacobiThetaThree_mul_eq_sum a b c d τ
+
+/-- `M(z + w|τ)⁻¹ M(z - w|τ)⁻¹ = M(z|τ)⁻²`. -/
+private theorem inv_thetaMultiplier_add_mul_inv_thetaMultiplier_sub (z w τ : ℂ) :
+    (thetaMultiplier (z + w) τ)⁻¹ * (thetaMultiplier (z - w) τ)⁻¹ =
+      (thetaMultiplier z τ)⁻¹ ^ 2 := by
+  rw [← mul_inv, inv_pow, sq, thetaMultiplier_mul_thetaMultiplier,
+    thetaMultiplier_mul_thetaMultiplier, add_add_sub_cancel]
+
+/-- The multipliers that the half-period translation by `πτ/2` brings to `z + w` and `z - w`
+combine into `M(z|τ)⁻²`: `M(z + w|τ)⁻¹ a · M(z - w|τ)⁻¹ b = M(z|τ)⁻² a b`. -/
+private theorem inv_thetaMultiplier_add_mul_mul_inv_thetaMultiplier_sub_mul (z w τ a b : ℂ) :
+    (thetaMultiplier (z + w) τ)⁻¹ * a * ((thetaMultiplier (z - w) τ)⁻¹ * b) =
+      (thetaMultiplier z τ)⁻¹ ^ 2 * (a * b) := by
+  rw [mul_mul_mul_comm, inv_thetaMultiplier_add_mul_inv_thetaMultiplier_sub]
+
+/-- The previous identity with the factor `i` that `θ₁` and `θ₄` pick up under the translation by
+`πτ/2`: `i M(z + w|τ)⁻¹ a · i M(z - w|τ)⁻¹ b = -M(z|τ)⁻² a b`. -/
+private theorem I_mul_inv_thetaMultiplier_add_mul_mul_I_mul_inv_thetaMultiplier_sub_mul
+    (z w τ a b : ℂ) :
+    I * (thetaMultiplier (z + w) τ)⁻¹ * a * (I * (thetaMultiplier (z - w) τ)⁻¹ * b) =
+      -((thetaMultiplier z τ)⁻¹ ^ 2 * (a * b)) := by
+  rw [← inv_thetaMultiplier_add_mul_mul_inv_thetaMultiplier_sub_mul, ← neg_one_mul, ← I_mul_I]
+  ring
+
+/-- Riemann's formula at `(z + πτ/2, z + πτ/2, w, w)`:
+`2θ₂²(z)θ₃²(w) = θ₃(z + w)θ₃(z - w)θ₂²(0) + θ₂(z + w)θ₂(z - w)θ₃²(0) - θ₁(z + w)θ₁(z - w)θ₄²(0)`.
+-/
+private theorem two_mul_jacobiThetaTwo_sq_mul_jacobiThetaThree_sq (z w τ : ℂ) :
+    2 * jacobiThetaTwo z τ ^ 2 * jacobiThetaThree w τ ^ 2 =
+      jacobiThetaThree (z + w) τ * jacobiThetaThree (z - w) τ * jacobiThetaTwo 0 τ ^ 2 +
+        jacobiThetaTwo (z + w) τ * jacobiThetaTwo (z - w) τ * jacobiThetaThree 0 τ ^ 2 -
+        jacobiThetaOne (z + w) τ * jacobiThetaOne (z - w) τ * jacobiThetaFour 0 τ ^ 2 := by
+  have h := two_mul_jacobiThetaThree_mul_eq_sum_of_eq (a := z + π * τ / 2) (b := z + π * τ / 2)
+    (c := w) (d := w) (a' := z + w + π * τ / 2) (b' := z - w + π * τ / 2) (c' := 0) (d' := 0) τ
+    (by ring) (by ring) (by ring) (by ring)
+  simp only [jacobiThetaOne_zero, jacobiThetaTwo_add_pi_mul_div_two,
+    jacobiThetaThree_add_pi_mul_div_two, jacobiThetaFour_add_pi_mul_div_two,
+    inv_thetaMultiplier_add_mul_mul_inv_thetaMultiplier_sub_mul,
+    I_mul_inv_thetaMultiplier_add_mul_mul_I_mul_inv_thetaMultiplier_sub_mul] at h
+  -- `h` is the claim multiplied by `M(z|τ)⁻²`
+  refine mul_left_cancel₀ (pow_ne_zero 2 (inv_ne_zero (thetaMultiplier_ne_zero z τ))) ?_
+  linear_combination h
+
+/-- The previous identity at `(z + π/2, w + π/2)`:
+`2θ₁²(z)θ₄²(w) = θ₃(z + w)θ₃(z - w)θ₂²(0) - θ₂(z + w)θ₂(z - w)θ₃²(0) + θ₁(z + w)θ₁(z - w)θ₄²(0)`.
+-/
+private theorem two_mul_jacobiThetaOne_sq_mul_jacobiThetaFour_sq (z w τ : ℂ) :
+    2 * jacobiThetaOne z τ ^ 2 * jacobiThetaFour w τ ^ 2 =
+      jacobiThetaThree (z + w) τ * jacobiThetaThree (z - w) τ * jacobiThetaTwo 0 τ ^ 2 -
+        jacobiThetaTwo (z + w) τ * jacobiThetaTwo (z - w) τ * jacobiThetaThree 0 τ ^ 2 +
+        jacobiThetaOne (z + w) τ * jacobiThetaOne (z - w) τ * jacobiThetaFour 0 τ ^ 2 := by
+  have h := two_mul_jacobiThetaTwo_sq_mul_jacobiThetaThree_sq (z + π / 2) (w + π / 2) τ
+  rw [show z + π / 2 + (w + π / 2) = z + w + π by ring,
+    show z + π / 2 - (w + π / 2) = z - w by ring, jacobiThetaTwo_add_pi_div_two,
+    jacobiThetaThree_add_pi_div_two, jacobiThetaOne_add_pi, jacobiThetaTwo_add_pi,
+    jacobiThetaThree_add_pi] at h
+  linear_combination h
+
+/-- **Addition formula for `θ₁`, second form** (DLMF 20.7.6): for all `z`, `w` and `τ`,
+`θ₁(z + w|τ) θ₁(z - w|τ) θ₄²(0|τ) = θ₁²(z|τ) θ₄²(w|τ) - θ₄²(z|τ) θ₁²(w|τ)`. -/
+theorem jacobiThetaOne_add_mul_jacobiThetaOne_sub' (z w τ : ℂ) :
+    jacobiThetaOne (z + w) τ * jacobiThetaOne (z - w) τ * jacobiThetaFour 0 τ ^ 2 =
+      jacobiThetaOne z τ ^ 2 * jacobiThetaFour w τ ^ 2 -
+        jacobiThetaFour z τ ^ 2 * jacobiThetaOne w τ ^ 2 := by
+  have h₁ := two_mul_jacobiThetaOne_sq_mul_jacobiThetaFour_sq z w τ
+  have h₂ := two_mul_jacobiThetaOne_sq_mul_jacobiThetaFour_sq w z τ
+  rw [add_comm w z, ← neg_sub z w, jacobiThetaOne_neg, jacobiThetaTwo_neg,
+    jacobiThetaThree_neg] at h₂
+  linear_combination (h₂ - h₁) / 2
+
+/-- **Addition formula for `θ₂`, second form** (DLMF 20.7.7): for all `z`, `w` and `τ`,
+`θ₂(z + w|τ) θ₂(z - w|τ) θ₄²(0|τ) = θ₂²(z|τ) θ₄²(w|τ) - θ₃²(z|τ) θ₁²(w|τ)`. -/
+theorem jacobiThetaTwo_add_mul_jacobiThetaTwo_sub' (z w τ : ℂ) :
+    jacobiThetaTwo (z + w) τ * jacobiThetaTwo (z - w) τ * jacobiThetaFour 0 τ ^ 2 =
+      jacobiThetaTwo z τ ^ 2 * jacobiThetaFour w τ ^ 2 -
+        jacobiThetaThree z τ ^ 2 * jacobiThetaOne w τ ^ 2 := by
+  have h := jacobiThetaOne_add_mul_jacobiThetaOne_sub' (z + π / 2) w τ
+  rw [show z + π / 2 + w = z + w + π / 2 by ring, show z + π / 2 - w = z - w + π / 2 by ring,
+    jacobiThetaOne_add_pi_div_two, jacobiThetaOne_add_pi_div_two, jacobiThetaOne_add_pi_div_two,
+    jacobiThetaFour_add_pi_div_two] at h
+  linear_combination h
+
+/-- **Addition formula for `θ₄`, second form** (DLMF 20.7.9): for all `z`, `w` and `τ`,
+`θ₄(z + w|τ) θ₄(z - w|τ) θ₄²(0|τ) = θ₄²(z|τ) θ₄²(w|τ) - θ₁²(z|τ) θ₁²(w|τ)`. -/
+theorem jacobiThetaFour_add_mul_jacobiThetaFour_sub' (z w τ : ℂ) :
+    jacobiThetaFour (z + w) τ * jacobiThetaFour (z - w) τ * jacobiThetaFour 0 τ ^ 2 =
+      jacobiThetaFour z τ ^ 2 * jacobiThetaFour w τ ^ 2 -
+        jacobiThetaOne z τ ^ 2 * jacobiThetaOne w τ ^ 2 := by
+  have h := jacobiThetaOne_add_mul_jacobiThetaOne_sub' (z + π * τ / 2) w τ
+  rw [show z + π * τ / 2 + w = z + w + π * τ / 2 by ring,
+    show z + π * τ / 2 - w = z - w + π * τ / 2 by ring, jacobiThetaOne_add_pi_mul_div_two,
+    jacobiThetaOne_add_pi_mul_div_two, jacobiThetaOne_add_pi_mul_div_two,
+    jacobiThetaFour_add_pi_mul_div_two,
+    I_mul_inv_thetaMultiplier_add_mul_mul_I_mul_inv_thetaMultiplier_sub_mul] at h
+  simp only [mul_pow, I_sq] at h
+  -- `h` is the claim multiplied by `-M(z|τ)⁻²`
+  refine mul_left_cancel₀ (pow_ne_zero 2 (inv_ne_zero (thetaMultiplier_ne_zero z τ))) ?_
+  linear_combination -h
+
+/-- **Addition formula for `θ₃`, second form** (DLMF 20.7.8): for all `z`, `w` and `τ`,
+`θ₃(z + w|τ) θ₃(z - w|τ) θ₄²(0|τ) = θ₃²(z|τ) θ₄²(w|τ) - θ₂²(z|τ) θ₁²(w|τ)`. -/
+theorem jacobiThetaThree_add_mul_jacobiThetaThree_sub' (z w τ : ℂ) :
+    jacobiThetaThree (z + w) τ * jacobiThetaThree (z - w) τ * jacobiThetaFour 0 τ ^ 2 =
+      jacobiThetaThree z τ ^ 2 * jacobiThetaFour w τ ^ 2 -
+        jacobiThetaTwo z τ ^ 2 * jacobiThetaOne w τ ^ 2 := by
+  have h := jacobiThetaFour_add_mul_jacobiThetaFour_sub' (z + π / 2) w τ
+  rw [show z + π / 2 + w = z + w + π / 2 by ring, show z + π / 2 - w = z - w + π / 2 by ring,
+    jacobiThetaFour_add_pi_div_two, jacobiThetaFour_add_pi_div_two,
+    jacobiThetaFour_add_pi_div_two, jacobiThetaOne_add_pi_div_two] at h
+  linear_combination h
+
 /-! ### The mixed addition formulas and the duplication formula -/
 
 /-- **Mixed addition formula for `θ₁θ₂`**: for all `z`, `w` and `τ`,
@@ -246,6 +390,38 @@ theorem jacobiThetaTwo_add_mul_jacobiThetaFour_sub (z w τ : ℂ) :
       (jacobiThetaTwo z τ * jacobiThetaFour z τ * jacobiThetaTwo w τ * jacobiThetaFour w τ -
         jacobiThetaOne z τ * jacobiThetaThree z τ * jacobiThetaOne w τ * jacobiThetaThree w τ) *
       I_sq
+
+/-- **Mixed addition formula for `θ₁θ₃`**: for all `z`, `w` and `τ`,
+`θ₁(z + w|τ) θ₃(z - w|τ) θ₂(0|τ) θ₄(0|τ) =
+  θ₁(z|τ) θ₃(z|τ) θ₂(w|τ) θ₄(w|τ) + θ₂(z|τ) θ₄(z|τ) θ₁(w|τ) θ₃(w|τ)`. -/
+theorem jacobiThetaOne_add_mul_jacobiThetaThree_sub (z w τ : ℂ) :
+    jacobiThetaOne (z + w) τ * jacobiThetaThree (z - w) τ * jacobiThetaTwo 0 τ *
+        jacobiThetaFour 0 τ =
+      jacobiThetaOne z τ * jacobiThetaThree z τ * jacobiThetaTwo w τ * jacobiThetaFour w τ +
+        jacobiThetaTwo z τ * jacobiThetaFour z τ * jacobiThetaOne w τ * jacobiThetaThree w τ := by
+  -- Riemann's formula at `(z + w + π/2 + πτ/2, z - w, πτ/2, π/2)`, where the transformed
+  -- variables are `z + π/2 + πτ/2`, `z`, `w + πτ/2` and `w + π/2`
+  have h := two_mul_jacobiThetaThree_mul_eq_sum_of_eq (a := z + w + π / 2 + π * τ / 2)
+    (b := z - w) (c := 0 + π * τ / 2) (d := 0 + π / 2) (a' := z + π / 2 + π * τ / 2) (b' := z)
+    (c' := w + π * τ / 2) (d' := w + π / 2) τ (by ring) (by ring) (by ring) (by ring)
+  simp only [jacobiThetaOne_add_pi_div_two_add_pi_mul_div_two,
+    jacobiThetaTwo_add_pi_div_two_add_pi_mul_div_two,
+    jacobiThetaThree_add_pi_div_two_add_pi_mul_div_two,
+    jacobiThetaFour_add_pi_div_two_add_pi_mul_div_two] at h
+  simp only [jacobiThetaOne_add_pi_mul_div_two, jacobiThetaTwo_add_pi_mul_div_two,
+    jacobiThetaThree_add_pi_mul_div_two, jacobiThetaFour_add_pi_mul_div_two,
+    jacobiThetaOne_add_pi_div_two, jacobiThetaTwo_add_pi_div_two, jacobiThetaThree_add_pi_div_two,
+    jacobiThetaFour_add_pi_div_two] at h
+  have hM : (thetaMultiplier (z + w) τ)⁻¹ * (thetaMultiplier 0 τ)⁻¹ =
+      (thetaMultiplier z τ)⁻¹ * (thetaMultiplier w τ)⁻¹ := by
+    rw [← mul_inv, ← mul_inv, thetaMultiplier_mul_thetaMultiplier_eq_of_add_eq
+      (add_zero (z + w)) τ]
+  -- `h` is twice the claim multiplied by `i M(z|τ)⁻¹ M(w|τ)⁻¹`, written as
+  -- `i M(z + w|τ)⁻¹ M(0|τ)⁻¹` on the left
+  refine mul_left_cancel₀ (a := 2 * I * ((thetaMultiplier z τ)⁻¹ * (thetaMultiplier w τ)⁻¹))
+    (by simp [thetaMultiplier_ne_zero]) ?_
+  conv_lhs => rw [← hM]
+  linear_combination h
 
 /-- **Duplication formula** (DLMF 20.7.10), as a product: for all `z` and `τ`,
 `θ₁(2z|τ) θ₂(0|τ) θ₃(0|τ) θ₄(0|τ) = 2 θ₁(z|τ) θ₂(z|τ) θ₃(z|τ) θ₄(z|τ)`. -/
