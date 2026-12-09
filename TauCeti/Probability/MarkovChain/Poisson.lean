@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovChain.RandomWalk
-public import TauCeti.Probability.Distributions.Poisson.Basic
+public import TauCeti.Probability.Distributions.Poisson.ConvolutionPower
 public import Mathlib.Probability.Independence.Process.HasIndepIncrements.Basic
 
 /-!
@@ -46,15 +46,7 @@ theorem additiveWalk_poissonMeasure_comp (r s : ℝ≥0) :
 /-- The `n`-step kernel of the Poisson random walk has increment law `Poisson(nr)`. -/
 theorem additiveWalk_poissonMeasure_pow (r : ℝ≥0) (n : ℕ) :
     additiveWalk (poissonMeasure r) ^ n = additiveWalk (poissonMeasure (n * r)) := by
-  induction n with
-  | zero =>
-    simp only [pow_zero, Nat.cast_zero, zero_mul, poissonMeasure_zero, additiveWalk_dirac_zero]
-    rfl
-  | succ n ih =>
-    rw [Kernel.pow_add, pow_one, ih, additiveWalk_poissonMeasure_comp]
-    congr 2
-    push_cast
-    ring
+  rw [additiveWalk_pow, poissonMeasure_convolutionPower]
 
 /-- The fixed-grid counts of a nondecreasing process starting at zero with independent
 Poisson increments have the homogeneous Markov-chain path law with transition
