@@ -309,46 +309,44 @@ theorem preglueEnd_comp_positiveEndChart_eventuallyEq (hx : Periodic x 1)
     preglueEnd q x u v R ∘ positiveEndChart q =ᶠ[𝓝 ζ] fun y ↦ v (y - (2 * R, 0)) :=
   preglueEndChart_comp_chart_eventuallyEq (isEndChart_positiveEndChart q) hx hv hR hζ
 
-/-- **The end loops of the pre-glued pair of pants.** Let the loops of `u` in the positive end
-charts of the ends `p ≠ q` converge uniformly to loops `x_p`, and let the loops of `v` converge
-uniformly to `y` as `s → ∞`, with `v` and the loop `x_q` of period one in `t`. Then for `R > 1` the
-loops of the pre-glued pair of pants `w_R = preglueEnd q x_q u v R` converge uniformly to `x_p` on
-each end `p ≠ q` and to `y` on the end `q`. -/
+/-- **The end loops of the pre-glued pair of pants.** Let the loops of `v` converge uniformly to
+`y` as `s → ∞`, with `v` and the loop `x_q` of period one in `t`, and, if `p ≠ q`, let the loops of
+`u` in the positive end chart of the end `p` converge uniformly to a loop `x_p`. Then for `R > 1`
+the loops of the pre-glued pair of pants `w_R = preglueEnd q x_q u v R` in the positive end chart
+of `p` converge uniformly to `x_p` if `p ≠ q` and to `y` if `p = q`. -/
 theorem tendstoUniformlyOn_preglueEnd_positiveEndChart {q : Puncture} {x : Puncture → ℝ → V}
     (hxp : Periodic (x q) 1) {y : ℝ → V} {u v : ℝ × ℝ → V}
-    (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
-    (hux : ∀ p ≠ q, TendstoUniformlyOn (fun s t ↦ u (positiveEndChart p (s, t))) (x p) atTop
+    (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1) {p : Puncture}
+    (hux : p ≠ q → TendstoUniformlyOn (fun s t ↦ u (positiveEndChart p (s, t))) (x p) atTop
       (Icc 0 1))
-    (hvy : TendstoUniformlyOn (fun s t ↦ v (s, t)) y atTop (Icc 0 1)) {R : ℝ} (hR : 1 < R)
-    (p : Puncture) :
+    (hvy : TendstoUniformlyOn (fun s t ↦ v (s, t)) y atTop (Icc 0 1)) {R : ℝ} (hR : 1 < R) :
     TendstoUniformlyOn (fun s t ↦ preglueEnd q (x q) u v R (positiveEndChart p (s, t)))
       (update x q y p) atTop (Icc 0 1) := by
-  revert p
-  refine (forall_update_iff x fun p xp ↦ TendstoUniformlyOn
-    (fun s t ↦ preglueEnd q (x q) u v R (positiveEndChart p (s, t))) xp atTop (Icc 0 1)).2
-    ⟨?_, fun p hpq ↦ ?_⟩
+  rcases eq_or_ne p q with rfl | hpq
   · -- Beyond the height `R + 1` the loops are those of `v` at `s - 2R`.
+    rw [update_self]
     refine (tendstoUniformlyOn_map_iff.1 ((map_sub_atTop_eq (2 * R)).symm ▸ hvy)).congr ?_
     filter_upwards [eventually_ge_atTop (R + 1)] with s hs t _
     exact (preglueEnd_positiveEndChart_of_add_one_le hxp hvp (by linarith) hs t).symm
   · -- On the other ends the loops are those of `u`.
-    refine (hux p hpq).congr ?_
+    rw [update_of_ne hpq]
+    refine (hux hpq).congr ?_
     filter_upwards [eventually_gt_atTop 0] with s hs t _
     exact ((preglueEnd_comp_positiveEndChart_eventuallyEq_of_ne (x := x q) (v := v) hpq
       (ζ := (s, t)) hs hR).eq_of_nhds).symm
 
 /-- **The slice defects of the pre-glued pair of pants.** For families `X_p` of vector fields on
-the ends, let the slice defects of `u ∘ φ'_p` for `X_p` tend uniformly to zero on the ends
-`p ≠ q`, and those of `v` for `X_q` as `s → ∞`, with `v` and the loop `x` of period one in `t`.
-Then for `R > 1` the slice defects of `w_R ∘ φ'_p` for `X_p`, where
-`w_R = preglueEnd q x u v R`, tend uniformly to zero on every end `p`. -/
+the ends, let the slice defects of `v` for `X_q` tend uniformly to zero as `s → ∞`, with `v` and
+the loop `x` of period one in `t`, and, if `p ≠ q`, let those of `u ∘ φ'_p` for `X_p` tend
+uniformly to zero. Then for `R > 1` the slice defects of `w_R ∘ φ'_p` for `X_p`, where
+`w_R = preglueEnd q x u v R`, tend uniformly to zero. -/
 theorem tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart {q : Puncture} {x : ℝ → V}
     (hxp : Periodic x 1) {u v : ℝ × ℝ → V} (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
-    (X : Puncture → ℝ → V → V)
-    (hδ : ∀ p ≠ q, TendstoUniformlyOn (fun s t ↦ sliceDefect (X p) (u ∘ positiveEndChart p)
+    (X : Puncture → ℝ → V → V) {p : Puncture}
+    (hδ : p ≠ q → TendstoUniformlyOn (fun s t ↦ sliceDefect (X p) (u ∘ positiveEndChart p)
       (s, t)) 0 atTop (Icc 0 1))
     (hδv : TendstoUniformlyOn (fun s t ↦ sliceDefect (X q) v (s, t)) 0 atTop (Icc 0 1))
-    {R : ℝ} (hR : 1 < R) (p : Puncture) :
+    {R : ℝ} (hR : 1 < R) :
     TendstoUniformlyOn (fun s t ↦ sliceDefect (X p) (preglueEnd q x u v R ∘ positiveEndChart p)
       (s, t)) 0 atTop (Icc 0 1) := by
   rcases eq_or_ne p q with rfl | hpq
@@ -363,7 +361,7 @@ theorem tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart {q : Puncture
       (contDiff_positiveEndChart p 0).continuous
       (fun ζ hζ ↦ preglueEnd_eventuallyEq_of_ne hpq
         (positiveEndChart_mem_thricePuncturedSphereReal hζ)
-        (by rwa [fst_positiveEndCoord_positiveEndChart]) hR) (hδ p hpq)
+        (by rwa [fst_positiveEndCoord_positiveEndChart]) hR) (hδ hpq)
 
 variable {T₀ : ℝ}
 

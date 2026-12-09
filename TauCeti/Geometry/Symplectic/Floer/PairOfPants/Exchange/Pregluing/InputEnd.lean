@@ -140,55 +140,6 @@ theorem tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart_inf_add {x : 
     (fun _ hζ ↦ preglueEnd_eventuallyEq_add_of_ne_inf hq hc
       (by rwa [fst_positiveEndCoord_positiveEndChart]) hR) hδ
 
-/-- On the input ends, the loops of the map pre-glued at the input end `q` converge to `y` on `q`,
-where it is the translate of `v`, and to those of `u` on the other input end. -/
-private theorem tendstoUniformlyOn_preglueEnd_positiveEndChart_update (hq : q ≠ inf)
-    {x : Puncture → ℝ → V} (hxp : Periodic (x q) 1) {y : ℝ → V}
-    (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
-    (hux : ∀ p, p ≠ inf → p ≠ q →
-      TendstoUniformlyOn (fun s t ↦ u (positiveEndChart p (s, t))) (x p) atTop (Icc 0 1))
-    (hvy : TendstoUniformlyOn (fun s t ↦ v (s, t)) y atTop (Icc 0 1)) (hR : 1 < R)
-    (p : Puncture) (hp : p ≠ inf) :
-    TendstoUniformlyOn (fun s t ↦ preglueEnd q (x q) u v R (positiveEndChart p (s, t)))
-      (update x q y p) atTop (Icc 0 1) := by
-  rcases eq_or_ne p q with rfl | hpq
-  · -- Beyond the height `R + 1` the loops are those of `v` at `s - 2R`.
-    rw [update_self]
-    refine (tendstoUniformlyOn_map_iff.1 ((map_sub_atTop_eq (2 * R)).symm ▸ hvy)).congr ?_
-    filter_upwards [eventually_ge_atTop (R + 1)] with s hs t _
-    exact (preglueEnd_positiveEndChart_of_add_one_le hxp hvp (by linarith) hs t).symm
-  · -- On the other input end the loops are those of `u`.
-    rw [update_of_ne hpq]
-    refine (hux p hp hpq).congr ?_
-    filter_upwards [eventually_gt_atTop 0] with s hs t _
-    exact ((preglueEnd_comp_positiveEndChart_eventuallyEq_of_ne (x := x q) (v := v) hpq
-      (ζ := (s, t)) hs hR).eq_of_nhds).symm
-
-/-- On the input ends, the slice defects of the map pre-glued at the input end `q` tend to zero:
-on `q` they are those of `v`, on the other input end those of `u`. -/
-private theorem tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart_of_ne_inf
-    (hq : q ≠ inf) {x : ℝ → V} (hxp : Periodic x 1) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
-    (X : Puncture → ℝ → V → V)
-    (hδ : ∀ p, p ≠ inf → p ≠ q → TendstoUniformlyOn
-      (fun s t ↦ sliceDefect (X p) (u ∘ positiveEndChart p) (s, t)) 0 atTop (Icc 0 1))
-    (hδv : TendstoUniformlyOn (fun s t ↦ sliceDefect (X q) v (s, t)) 0 atTop (Icc 0 1))
-    (hR : 1 < R) (p : Puncture) (hp : p ≠ inf) :
-    TendstoUniformlyOn (fun s t ↦ sliceDefect (X p) (preglueEnd q x u v R ∘ positiveEndChart p)
-      (s, t)) 0 atTop (Icc 0 1) := by
-  rcases eq_or_ne p q with rfl | hpq
-  · -- Beyond the height `R + 1` the slice defects are those of `v` at `s - 2R`.
-    refine (tendstoUniformlyOn_map_iff.1 ((map_sub_atTop_eq (2 * R)).symm ▸ hδv)).congr ?_
-    filter_upwards [eventually_gt_atTop (R + 1)] with s hs t _
-    have heq := preglueEnd_comp_positiveEndChart_eventuallyEq (q := p) (u := u) hxp hvp
-      (zero_le_one.trans hR.le) (ζ := (s, t)) hs
-    simp only [heq.sliceDefect_eq, sliceDefect_comp_sub_fst, Prod.mk_sub_mk, sub_zero]
-  · -- On the other input end the slice defects are those of `u ∘ φ'_p`.
-    exact tendstoUniformlyOn_sliceDefect_comp_of_eventuallyEq (a := 0)
-      (contDiff_positiveEndChart p 0).continuous
-      (fun ζ hζ ↦ preglueEnd_eventuallyEq_of_ne hpq
-        (positiveEndChart_mem_thricePuncturedSphereReal hζ)
-        (by rwa [fst_positiveEndCoord_positiveEndChart]) hR) (hδ p hp hpq)
-
 end TauCeti.Floer
 
 namespace TauCeti.SymplecticForm
@@ -355,7 +306,8 @@ theorem isComplexLinearMap_perturbedFDeriv_exchangePerturbation_preglueEnd
     (hJeq : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart q ζ) = Je ζ.2)
     {x : ℝ → V} (hx : ContDiff ℝ 1 x) (hxp : Periodic x 1) {u v : ℝ × ℝ → V}
     (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
-    (hF : ∀ p, p ≠ inf → ∀ z ∈ thricePuncturedSphereReal, R₁ ≤ (positiveEndCoord p z).1 →
+    (hF : ∀ p, p ≠ inf → p ≠ q → ∀ z ∈ thricePuncturedSphereReal,
+      R₁ ≤ (positiveEndCoord p z).1 →
       IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z)) (ω.perturbedFDeriv
         (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I)
@@ -394,7 +346,7 @@ theorem isComplexLinearMap_perturbedFDeriv_exchangePerturbation_preglueEnd
           (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I)
           u z : ℝ × ℝ →ₗ[ℝ] V) := by
-    intro p _ z hz hzR
+    intro p hpq z hz hzR
     rcases eq_or_ne p inf with rfl | hp
     · have hT : max R₁ 0 + 1 < (positiveEndCoord inf z).1 := by
         rcases le_total R₁ 0 with h | h
@@ -407,7 +359,7 @@ theorem isComplexLinearMap_perturbedFDeriv_exchangePerturbation_preglueEnd
         (le_max_right R₁ 0) (z := z - (c, 0)) (by rwa [hz'])
       have hFz := hF_inf (z - (c, 0)) ((le_max_left _ _).trans h.le)
       rwa [sub_add_cancel] at hFz
-    · exact hF p hp z hz (by linarith)
+    · exact hF p hp hpq z hz (by linarith)
   refine ⟨fun p hp z hz hzR ↦ ?_, fun z hzR ↦ ?_⟩
   · rcases eq_or_ne p q with rfl | hpq
     · -- On the glued end, beyond the height `R + 2`, `w_R` is the translate of `v`.
@@ -418,7 +370,7 @@ theorem isComplexLinearMap_perturbedFDeriv_exchangePerturbation_preglueEnd
     · -- On the other input end, `w_R` agrees with `u` near `z`.
       have heq := preglueEnd_eventuallyEq_of_ne (x := x) (u := u) (v := v) hpq hz (by linarith) hR
       rw [ω.perturbedFDeriv_congr_of_eventuallyEq _ _ heq, heq.eq_of_nhds]
-      exact hF p hp z hz (by linarith)
+      exact hF p hp hpq z hz (by linarith)
   · -- On the recentred output end, `w_R` agrees with `u` near `z + (c, 0)`.
     have heq := preglueEnd_eventuallyEq_add_of_ne_inf (x := x) (u := u) (v := v) hq hc
       (z := z) (by linarith) hR
@@ -450,7 +402,8 @@ theorem memLp_floerConformalJetCoeff_exchangePerturbation_preglueEnd (ω : Sympl
     (hJeq : ∀ p, p ≠ inf → ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart p ζ) = Je p ζ.2)
     (hJeq_inf : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart inf ζ + (c, 0)) = Je inf ζ.2)
     {u v : ℝ × ℝ → V} (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
-    (hF : ∀ p, p ≠ inf → ∀ z ∈ thricePuncturedSphereReal, R₁ ≤ (positiveEndCoord p z).1 →
+    (hF : ∀ p, p ≠ inf → p ≠ q → ∀ z ∈ thricePuncturedSphereReal,
+      R₁ ≤ (positiveEndCoord p z).1 →
       IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z)) (ω.perturbedFDeriv
         (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I)
@@ -505,12 +458,12 @@ theorem memLp_floerConformalJetCoeff_exchangePerturbation_preglueEnd (ω : Sympl
     (fun z hz ↦ contDiffAt_uncurry_exchangePerturbation hH hHs c hz _ Complex.I)
     (fun z hz ↦ (contDiffOn_preglueEnd (n := 1) hx hxp hu hv hvp hR.le).contDiffAt
       (isOpen_thricePuncturedSphereReal.mem_nhds hz)) hFw hFw_inf
-    (tendstoUniformlyOn_preglueEnd_positiveEndChart_update hq hxp hvp hux hvy hR)
+    (fun p hp ↦ tendstoUniformlyOn_preglueEnd_positiveEndChart hxp hvp (hux p hp) hvy hR)
     (by
       rw [update_of_ne hq.symm]
       exact tendstoUniformlyOn_preglueEnd_positiveEndChart_inf_add hq hc hux_inf hR)
-    (tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart_of_ne_inf hq hxp hvp
-      (fun p t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H p t)) hδ hδv hR)
+    (fun p hp ↦ tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart hxp hvp
+      (fun p t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H p t)) (hδ p hp) hδv hR)
     (tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart_inf_add hq hc _ hδ_inf hR)
   rcases eq_or_ne p q with rfl | hpq
   · rwa [update_self]
@@ -549,7 +502,8 @@ theorem isClosed_range_floerConformalSobolevOperator_exchangePerturbation_preglu
     (hJeq : ∀ p, p ≠ inf → ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart p ζ) = Je p ζ.2)
     (hJeq_inf : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart inf ζ + (c, 0)) = Je inf ζ.2)
     {u v : ℝ × ℝ → V} (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
-    (hF : ∀ p, p ≠ inf → ∀ z ∈ thricePuncturedSphereReal, R₁ ≤ (positiveEndCoord p z).1 →
+    (hF : ∀ p, p ≠ inf → p ≠ q → ∀ z ∈ thricePuncturedSphereReal,
+      R₁ ≤ (positiveEndCoord p z).1 →
       IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z)) (ω.perturbedFDeriv
         (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I)
@@ -593,15 +547,6 @@ theorem isClosed_range_floerConformalSobolevOperator_exchangePerturbation_preglu
     hHd hc₀ hc₁ hq (hJeq q hq) hx₁ hxp hu hF hF_inf hv hvp hvF hR
   have hR₁ {r : ℝ} (hr : max (R₁ + 2) (R + 2) ≤ r) : R₁ ≤ r := by
     linarith [le_max_left (R₁ + 2) (R + 2)]
-  -- The end structures are values of `J` on `S`, hence compatible.
-  have hJec (p : Puncture) (t : ℝ) (y : V) : ω.Compatible (Je p t y) := by
-    rcases eq_or_ne p inf with rfl | hp
-    · have h := hJc _ (positiveEndChart_inf_add_mem_thricePuncturedSphereReal (ζ := (max R₁ 1, t))
-        hc (le_max_right R₁ 1)) y
-      rwa [hJeq_inf (max R₁ 1, t) (le_max_left _ _)] at h
-    · have h := hJc _ (positiveEndChart_mem_thricePuncturedSphereReal (q := p)
-        (z := (max R₁ 1, t)) (zero_lt_one.trans_le (le_max_right R₁ 1))) y
-      rwa [hJeq p hp (max R₁ 1, t) (le_max_left _ _)] at h
   -- The orbits at the ends of `w_R` are those of `u` on the ends other than `q`, and `y` on `q`.
   have hx' : ∀ p t, HasDerivAt (update x q y p)
       (ω.hamiltonianVectorField (positiveEndHamiltonian H p t) (update x q y p t)) t :=
@@ -615,17 +560,18 @@ theorem isClosed_range_floerConformalSobolevOperator_exchangePerturbation_preglu
       (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H p) (hX p) 0 1) (xp 0)).2
       ⟨hndy, hnd⟩
   refine ω.isClosed_range_floerConformalSobolevOperator_exchangePerturbation hH hHs hc₀ hc₁ hX hx'
-    hnd' hJe (fun p t ↦ hJec p t _) (R₁ := max (R₁ + 2) (R + 2))
+    hnd' hJe (fun p t ↦ ω.compatible_of_eq_on_recentered_ends hc hJc hJeq hJeq_inf p t _)
+    (R₁ := max (R₁ + 2) (R + 2))
     (fun p hp ζ hζ ↦ hJeq p hp ζ (hR₁ hζ)) (fun ζ hζ ↦ hJeq_inf ζ (hR₁ hζ))
     (fun z hz ↦ hJ z hz _)
     (fun z hz ↦ (contDiffOn_preglueEnd (n := 1) hx₁ hxp hu hv hvp hR.le).contDiffAt
       (isOpen_thricePuncturedSphereReal.mem_nhds hz)) (fun z hz ↦ hJc z hz _) hFw hFw_inf
-    (tendstoUniformlyOn_preglueEnd_positiveEndChart_update hq hxp hvp hux hvy hR)
+    (fun p hp ↦ tendstoUniformlyOn_preglueEnd_positiveEndChart hxp hvp (hux p hp) hvy hR)
     (by
       rw [update_of_ne hq.symm]
       exact tendstoUniformlyOn_preglueEnd_positiveEndChart_inf_add hq hc hux_inf hR)
-    (tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart_of_ne_inf hq hxp hvp
-      (fun p t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H p t)) hδ hδv hR)
+    (fun p hp ↦ tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart hxp hvp
+      (fun p t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H p t)) (hδ p hp) hδv hR)
     (tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart_inf_add hq hc _ hδ_inf hR)
 
 end ClosedRange
@@ -857,15 +803,16 @@ theorem eventually_surjective_floerConformalSobolevOperator_exchangePerturbation
   have hM := ω.memLp_floerConformalJetCoeff_exchangePerturbation_preglueEnd hH
     (fun p ↦ (hHs p).of_le (by norm_num)) hc₀ hc₁ hq (x := x) (fun p _ ↦ (hxc p).continuousOn)
     (hx₃.of_le (by norm_num)) hxp hyc.continuousOn (fun z hz y ↦ (hJ z hz y).of_le (by norm_num))
-    (fun p ↦ (hJe p).of_le one_le_two) hJeq hJeq_inf (hu.of_le (by norm_num)) hF hF_inf hux
-    hux_inf hδ hδ_inf (hv.of_le (by norm_num)) hvp hvF hvy hδv hR1
+    (fun p ↦ (hJe p).of_le one_le_two) hJeq hJeq_inf (hu.of_le (by norm_num))
+    (fun p hp _ ↦ hF p hp) hF_inf hux hux_inf hδ hδ_inf (hv.of_le (by norm_num)) hvp hvF hvy hδv
+    hR1
   have hperp := hR hM
   -- Its range is closed, so it is onto.
   have hcl := ω.isClosed_range_floerConformalSobolevOperator_exchangePerturbation_preglueEnd hH
     (fun p ↦ (hHs p).of_le (by norm_num)) hc₀ hc₁ hq hX hx hxp hnd hy hndy
     (fun z hz y ↦ (hJ z hz y).of_le (by norm_num)) hJc (fun p ↦ (hJe p).of_le one_le_two) hJeq
-    hJeq_inf (hu.of_le (by norm_num)) hF hF_inf hux hux_inf hδ hδ_inf (hv.of_le (by norm_num)) hvp
-    hvF hvy hδv hR1
+    hJeq_inf (hu.of_le (by norm_num)) (fun p hp _ ↦ hF p hp) hF_inf hux hux_inf hδ hδ_inf
+    (hv.of_le (by norm_num)) hvp hvF hvy hδv hR1
   have := hcl.completeSpace_coe
   exact LinearMap.range_eq_top.1 (Submodule.orthogonal_eq_bot_iff.1 hperp)
 
