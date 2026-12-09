@@ -60,6 +60,8 @@ closed intervals between consecutive points. -/
 private def lineCell (p : ℤ → ℝ) : ℤ ⊕ ℤ → Set ℝ :=
   Sum.elim (fun k => {p k}) fun k => Icc (p k) (p (k + 1))
 
+private theorem lineCell_inl (k : ℤ) : lineCell p (.inl k) = {p k} := rfl
+
 private theorem intrinsicInterior_lineCell (hp : StrictMono p) :
     ∀ i, intrinsicInterior ℝ (lineCell p i) =
       Sum.elim (fun k => {p k}) (fun k => Ioo (p k) (p (k + 1))) i
@@ -146,7 +148,9 @@ private theorem exists_simplicialComplex_real_of_strictMono (hp : StrictMono p)
     (intrinsicFrontier_lineCell_subset hp)
   refine ⟨K, hKs.trans (iUnion_lineCell hp habove hbelow), hKlf, ?_⟩
   rintro _ ⟨k, rfl⟩
-  exact SimplicialComplex.mem_space_restrict_singleton.1 ((hKP (.inl k)).1.symm ▸ rfl)
+  have hk : (K.restrict {p k}).space = {p k} := by simpa only [lineCell_inl] using (hKP (.inl k)).1
+  rw [← SimplicialComplex.mem_space_restrict_singleton, hk]
+  exact mem_singleton _
 
 end Cells
 
@@ -207,8 +211,9 @@ theorem exists_simplicialComplex_space_eq_univ_subset_vertices [FiniteDimensiona
       (fun _ => by simp)
     refine ⟨K, eq_univ_of_forall fun x => ?_, hKlf, fun x _ => ?_⟩
     · simp [hKs, h0 x]
-    · rw [h0 x]
-      exact SimplicialComplex.mem_space_restrict_singleton.1 ((hKP ()).1.symm ▸ rfl)
+    · have h0' : (K.restrict {0}).space = {0} := (hKP ()).1
+      rw [h0 x, ← SimplicialComplex.mem_space_restrict_singleton, h0']
+      exact mem_singleton _
   · -- In dimension one, transport a triangulation of the real line by a linear isomorphism.
     let e : ℝ ≃L[ℝ] E := ContinuousLinearEquiv.ofFinrankEq (by rw [h, Module.finrank_self])
     obtain ⟨K, hKs, hKlf, hKS⟩ := exists_simplicialComplex_real (S := e ⁻¹' S) fun C hC =>
@@ -218,24 +223,8 @@ theorem exists_simplicialComplex_space_eq_univ_subset_vertices [FiniteDimensiona
       ⟨(e : ℝ →L[ℝ] E).toLinearMap.toAffineMap, fun _ _ => rfl⟩
     refine ⟨K', ?_, ?_, fun y hy => ?_⟩
     · rw [SimplicialComplex.space_map, hKs, image_univ_of_surjective e.surjective]
-    · intro y
-      obtain ⟨V, hV, hVfin⟩ := hKlf (e.symm y)
-      refine ⟨e.symm ⁻¹' V, e.symm.continuous.continuousAt.preimage_mem_nhds hV,
-        (hVfin.image fun s : K.faces =>
-          (⟨s.val.image e, SimplicialComplex.image_mem_map_faces s.property⟩ : K'.faces)).subset ?_⟩
-      rintro ⟨t, ht⟩ ⟨z, hzt, hzV⟩
-      obtain ⟨s, hs, hst⟩ := SimplicialComplex.mem_map_faces.1 ht
-      have hst' : s.image e = t := Finset.coe_injective (by rw [Finset.coe_image, hst])
-      subst hst'
-      have himg : e '' convexHull ℝ (s : Set ℝ) = convexHull ℝ (e '' s) :=
-        (e : ℝ →ₗ[ℝ] E).image_convexHull s
-      simp only [Finset.coe_image, ← himg] at hzt
-      obtain ⟨w, hw, rfl⟩ := hzt
-      exact ⟨⟨s, hs⟩, ⟨w, hw, by simpa using hzV⟩, rfl⟩
-    · have hface := SimplicialComplex.image_mem_map_faces (f := e) (hf := e.injective.injOn)
-        (haff := fun _ _ => ⟨(e : ℝ →L[ℝ] E).toLinearMap.toAffineMap, fun _ _ => rfl⟩)
-        (hKS (show e.symm y ∈ e ⁻¹' S by simpa using hy))
-      rw [SimplicialComplex.mem_vertices]
-      simpa only [Finset.image_singleton, e.apply_symm_apply] using hface
+    · exact SimplicialComplex.locallyFinite_map e.toHomeomorph hKlf
+    · rw [SimplicialComplex.vertices_map]
+      exact ⟨e.symm y, hKS (by simpa using hy), e.apply_symm_apply y⟩
 
 end TauCeti

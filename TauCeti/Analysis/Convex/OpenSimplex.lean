@@ -23,9 +23,9 @@ standard simplex `TauCeti.openStdSimplex ℝ ι` under `w ↦ ∑ i, w i • p i
 (`AffineIndependent.intrinsicInterior_convexHull_eq_image_sum_smul`) — and shows that a proper face
 misses it: a point of the open simplex lying in the convex hull of `p '' s` forces `s` to contain
 every index (`AffineIndependent.eq_univ_of_mem_intrinsicInterior_convexHull`). For two distinct
-points the open simplex is the open segment between them (`intrinsicInterior_segment`), so the
-intrinsic interior of a nondegenerate closed interval of `ℝ` is the open interval
-(`intrinsicInterior_Icc`). The centroid of the
+points the open simplex is the open segment between them
+(`TauCeti.intrinsicInterior_segment`), so the intrinsic interior of a nondegenerate closed interval
+of `ℝ` is the open interval (`TauCeti.intrinsicInterior_Icc`). The centroid of the
 family lies in its open simplex (`AffineIndependent.centroid_mem_intrinsicInterior_convexHull`),
 and its continuous affine barycentric coordinates assemble into a global affine map
 `E →ᵃ[ℝ] (ι → ℝ)` mapping the closed and open simplices into the closed and open standard simplices
@@ -56,8 +56,8 @@ space need not be finite-dimensional.
   positive weights, i.e., the image of `TauCeti.openStdSimplex ℝ ι` under `w ↦ ∑ i, w i • p i`.
 * `AffineIndependent.centroid_mem_intrinsicInterior_convexHull`: the centroid of a simplex lies
   in its intrinsic interior.
-* `intrinsicInterior_segment`, `intrinsicInterior_Icc`: the open simplex spanned by two distinct
-  points is the open segment between them.
+* `TauCeti.intrinsicInterior_segment`, `TauCeti.intrinsicInterior_Icc`: the open simplex spanned
+  by two distinct points is the open segment between them.
 * `AffineIndependent.eq_univ_of_mem_intrinsicInterior_convexHull`: a proper face of a simplex
   misses its intrinsic interior.
 * `AffineIndependent.exists_affineMap_barycentricCoord`: global affine barycentric coordinate map
@@ -151,31 +151,6 @@ theorem AffineIndependent.centroid_mem_intrinsicInterior_convexHull [Nonempty ι
     simpa [Finset.centroidWeights_apply] using Fintype.card_pos,
     Finset.univ.sum_centroidWeights_eq_one_of_card_ne_zero ℝ Finset.univ_nonempty.card_pos.ne',
     rfl⟩
-
-omit [Fintype ι] in
-/-- **The open segment is an open simplex.** The intrinsic interior of the segment between two
-distinct points is the open segment between them. -/
-theorem intrinsicInterior_segment {x y : E} (hxy : x ≠ y) :
-    intrinsicInterior ℝ (segment ℝ x y) = openSegment ℝ x y := by
-  have hp : AffineIndependent ℝ ![x, y] := affineIndependent_of_ne ℝ hxy
-  have hr : range ![x, y] = {x, y} := by simp [Matrix.range_cons, Set.pair_comm]
-  ext z
-  rw [← convexHull_pair, ← hr, hp.mem_intrinsicInterior_convexHull_iff]
-  constructor
-  · rintro ⟨w, hw₀, hw₁, rfl⟩
-    refine ⟨w 0, w 1, hw₀ 0, hw₀ 1, by simpa [Fin.sum_univ_two] using hw₁, ?_⟩
-    rw [Finset.affineCombination_eq_linear_combination _ _ _ hw₁]
-    simp [Fin.sum_univ_two]
-  · rintro ⟨a, b, ha, hb, hab, rfl⟩
-    have hw₁ : ∑ i, ![a, b] i = 1 := by simpa [Fin.sum_univ_two] using hab
-    refine ⟨![a, b], fun i => by fin_cases i <;> simpa, hw₁, ?_⟩
-    rw [Finset.affineCombination_eq_linear_combination _ _ _ hw₁]
-    simp [Fin.sum_univ_two]
-
-/-- The intrinsic interior of a nondegenerate closed interval of `ℝ` is the open interval. -/
-theorem intrinsicInterior_Icc {a b : ℝ} (hab : a < b) :
-    intrinsicInterior ℝ (Icc a b) = Ioo a b := by
-  rw [← segment_eq_Icc hab.le, intrinsicInterior_segment hab.ne, openSegment_eq_Ioo hab]
 
 omit [Fintype ι] in
 /-- **A proper face misses the open simplex.** If a point of the intrinsic interior of the convex
@@ -297,5 +272,35 @@ theorem intrinsicInterior_facet_range_toFun_comp_weights (i : ι) :
     convexHull_pi_single_compl_singleton]
   ext y
   simp [and_assoc]
+
+section Segment
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- **The open segment is an open simplex.** The intrinsic interior of the segment between two
+distinct points is the open segment between them. -/
+theorem intrinsicInterior_segment {x y : E} (hxy : x ≠ y) :
+    intrinsicInterior ℝ (segment ℝ x y) = openSegment ℝ x y := by
+  have hp : AffineIndependent ℝ ![x, y] := affineIndependent_of_ne ℝ hxy
+  have hr : range ![x, y] = {x, y} := by simp [Matrix.range_cons, Set.pair_comm]
+  ext z
+  rw [← convexHull_pair, ← hr, hp.mem_intrinsicInterior_convexHull_iff]
+  constructor
+  · rintro ⟨w, hw₀, hw₁, rfl⟩
+    refine ⟨w 0, w 1, hw₀ 0, hw₀ 1, by simpa [Fin.sum_univ_two] using hw₁, ?_⟩
+    rw [Finset.affineCombination_eq_linear_combination _ _ _ hw₁]
+    simp [Fin.sum_univ_two]
+  · rintro ⟨a, b, ha, hb, hab, rfl⟩
+    have hw₁ : ∑ i, ![a, b] i = 1 := by simpa [Fin.sum_univ_two] using hab
+    refine ⟨![a, b], fun i => by fin_cases i <;> simpa, hw₁, ?_⟩
+    rw [Finset.affineCombination_eq_linear_combination _ _ _ hw₁]
+    simp [Fin.sum_univ_two]
+
+/-- The intrinsic interior of a nondegenerate closed interval of `ℝ` is the open interval. -/
+theorem intrinsicInterior_Icc {a b : ℝ} (hab : a < b) :
+    intrinsicInterior ℝ (Icc a b) = Ioo a b := by
+  rw [← segment_eq_Icc hab.le, intrinsicInterior_segment hab.ne, openSegment_eq_Ioo hab]
+
+end Segment
 
 end TauCeti
