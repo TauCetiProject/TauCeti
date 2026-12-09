@@ -54,8 +54,14 @@ summand with ordinary residual roots `α, β` at `p`.
   `c`-eigenspace.
 * `Module.End.FiniteQuotientSystem.isIdempotentElem_nonOrdinaryProjection`,
   `Module.End.FiniteQuotientSystem.mem_range_nonOrdinaryProjection_iff`,
+  `Module.End.FiniteQuotientSystem.mem_ker_nonOrdinaryProjection_iff`,
   `Module.End.FiniteQuotientSystem.bijOn_ker_nonOrdinaryProjection`: it is an idempotent,
-  `T - c` is topologically nilpotent exactly on its range and bijective on its kernel.
+  `T - c` is topologically nilpotent exactly on its range and bijective on its kernel, and a
+  vector lies in its kernel exactly when each residue lies in the kernel of the finite projection.
+* `Module.End.FiniteQuotientSystem.continuous_nonOrdinaryProjection`,
+  `Module.End.FiniteQuotientSystem.isClosed_range_nonOrdinaryProjection`,
+  `Module.End.FiniteQuotientSystem.isClosed_ker_nonOrdinaryProjection`: it is continuous for the
+  inverse-limit topology, with closed range and kernel.
 * `Module.End.FiniteQuotientSystem.map_mkQ_range_nonOrdinaryProjection`: the image of its
   range in `M ⧸ J i` is the maximal generalized `c`-eigenspace there.
 * `Module.End.FiniteQuotientSystem.commute_nonOrdinaryProjection_of_commute`: it commutes
@@ -82,7 +88,7 @@ summand with ordinary residual roots `α, β` at `p`.
 
 public section
 
-open Function LinearMap
+open Function LinearMap Topology
 
 namespace Module.End.FiniteQuotientSystem
 
@@ -185,6 +191,16 @@ theorem ker_nonOrdinaryProjection :
   rw [nonOrdinaryProjection_def,
     ← (isIdempotentElem_ordinaryProjection _).range_eq_ker_one_sub]
 
+/-- A vector lies in the kernel of the projection exactly when each of its residues lies in the
+kernel of the projection of the finite quotient `M ⧸ J i` onto the maximal generalized
+`c`-eigenspace of the endomorphism induced by `T`. -/
+theorem mem_ker_nonOrdinaryProjection_iff {x : M} :
+    x ∈ ker (h.nonOrdinaryProjection c) ↔
+      ∀ i, (Submodule.Quotient.mk x : M ⧸ h.submodule i) ∈
+        ker ((h.mapQ i).maxGenEigenspaceProjection c) := by
+  simp_rw [mem_ker, h.eq_iff_forall_sModEq (y := 0), SModEq.def, mk_nonOrdinaryProjection,
+    Submodule.Quotient.mk_zero]
+
 /-- `T - c` restricts to a bijection of the kernel of the projection. -/
 theorem bijOn_ker_nonOrdinaryProjection :
     Set.BijOn (T - algebraMap R (Module.End R M) c) (ker (h.nonOrdinaryProjection c))
@@ -197,6 +213,29 @@ theorem le_comap_nonOrdinaryProjection (i : ι) :
     h.submodule i ≤ (h.submodule i).comap (h.nonOrdinaryProjection c) := fun x hx ↦ by
   rw [Submodule.mem_comap, ← Submodule.Quotient.mk_eq_zero, mk_nonOrdinaryProjection,
     (Submodule.Quotient.mk_eq_zero _).2 hx, map_zero]
+
+/-- The projection is continuous for the inverse-limit topology. -/
+theorem continuous_nonOrdinaryProjection :
+    Continuous[h.topology, h.topology] (h.nonOrdinaryProjection c) :=
+  h.continuous_of_forall_exists_le_comap h _ fun i ↦ ⟨i, h.le_comap_nonOrdinaryProjection c i⟩
+
+/-- The range of the projection is closed in the inverse-limit topology. -/
+theorem isClosed_range_nonOrdinaryProjection :
+    IsClosed[h.topology] (range (h.nonOrdinaryProjection c) : Set M) := by
+  let _ := h.topology
+  have _ := h.t2Space
+  have hset : (range (h.nonOrdinaryProjection c) : Set M) =
+      {x | h.nonOrdinaryProjection c x = x} :=
+    Set.ext fun _ ↦ (h.isIdempotentElem_nonOrdinaryProjection c).mem_range_iff
+  rw [hset]
+  exact isClosed_eq (h.continuous_nonOrdinaryProjection c) continuous_id
+
+/-- The kernel of the projection is closed in the inverse-limit topology. -/
+theorem isClosed_ker_nonOrdinaryProjection :
+    IsClosed[h.topology] (ker (h.nonOrdinaryProjection c) : Set M) := by
+  let _ := h.topology
+  have _ := h.t2Space
+  exact isClosed_singleton.preimage (h.continuous_nonOrdinaryProjection c)
 
 section Naturality
 
