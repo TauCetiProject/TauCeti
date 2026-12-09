@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.Charpoly.ZModThree
 public import TauCeti.NumberTheory.WeilPolynomial.Quartic.Basic
+import TauCeti.Algebra.Polynomial.Coeff.Basic
 
 /-!
 # The ordinary Weil quartics at `2` modulo `3`

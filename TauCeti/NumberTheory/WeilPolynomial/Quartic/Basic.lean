@@ -32,7 +32,8 @@ when `z + q / z` is a real number in `[-2 √q, 2 √q]`.
 For a prime `p`, `TauCeti.IsOrdinaryWeilQuartic p a b` adds the ordinarity condition `p ∤ b` (the
 `p`-rank is two). Replacing `a` by `-a` substitutes `-X` for `X` (`TauCeti.symmetricQuartic_neg`),
 which is the effect of an unramified quadratic twist on Frobenius polynomials, and preserves
-ordinarity (`TauCeti.isOrdinaryWeilQuartic_neg_iff`). We show that there are only finitely many
+the Weil property (`TauCeti.isWeilPolynomial_symmetricQuartic_neg_iff`) and ordinarity
+(`TauCeti.isOrdinaryWeilQuartic_neg_iff`). We show that there are only finitely many
 Weil quartics for fixed `q`, that the product of the Weil polynomials `X² - t X + p` of two
 ordinary elliptic curves is an ordinary Weil quartic, and we list the sixteen ordinary Weil
 quartics for `p = 2` (`TauCeti.setOf_isOrdinaryWeilQuartic_two`) and count the forty for `p = 3`.
@@ -254,6 +255,14 @@ theorem isWeilPolynomial_symmetricQuartic_iff {q : ℕ} {a b : ℤ} :
   ⟨conditions_of_isWeilPolynomial, fun ⟨h₁, h₂, h₃, h₄⟩ ↦ ⟨monic_symmetricQuartic q a b,
     fun _ hz ↦ norm_eq_sqrt_of_conditions h₁ h₂ h₃ h₄ (mem_aroots.mp hz).2⟩⟩
 
+/-- The Weil quartics are stable under `a ↦ -a`, the twist by the unramified quadratic character
+(see `symmetricQuartic_neg`). -/
+@[simp]
+theorem isWeilPolynomial_symmetricQuartic_neg_iff {q : ℕ} {a b : ℤ} :
+    IsWeilPolynomial q (symmetricQuartic q (-a) b) ↔
+      IsWeilPolynomial q (symmetricQuartic q a b) := by
+  simp only [isWeilPolynomial_symmetricQuartic_iff, neg_sq]
+
 /-- The coefficient `b` of a Weil quartic satisfies `|b| ≤ 6 q`. -/
 theorem abs_le_of_isWeilPolynomial_symmetricQuartic {q : ℕ} {a b : ℤ}
     (h : IsWeilPolynomial q (symmetricQuartic q a b)) : |b| ≤ 6 * q := by
@@ -338,8 +347,9 @@ theorem isOrdinaryWeilQuartic_iff {p : ℕ} {a b : ℤ} :
 character (see `symmetricQuartic_neg`). -/
 @[simp]
 theorem isOrdinaryWeilQuartic_neg_iff {p : ℕ} {a b : ℤ} :
-    IsOrdinaryWeilQuartic p (-a) b ↔ IsOrdinaryWeilQuartic p a b := by
-  simp only [isOrdinaryWeilQuartic_iff, neg_sq]
+    IsOrdinaryWeilQuartic p (-a) b ↔ IsOrdinaryWeilQuartic p a b :=
+  ⟨fun ⟨hp, hW, hb⟩ ↦ ⟨hp, isWeilPolynomial_symmetricQuartic_neg_iff.mp hW, hb⟩,
+    fun ⟨hp, hW, hb⟩ ↦ ⟨hp, isWeilPolynomial_symmetricQuartic_neg_iff.mpr hW, hb⟩⟩
 
 /-- The product `(X² - t₁ X + p) (X² - t₂ X + p)` of the Weil polynomials of two elliptic curves
 over `𝔽_p`, of traces `t₁` and `t₂`, is an ordinary Weil quartic if and only if both curves are
