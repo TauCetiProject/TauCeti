@@ -25,7 +25,7 @@ inverse `c ↦ c • (ℓ v)⁻¹ • v` of `ℓ`.
   inverse of `ℓ`.
 * `ContinuousLinearMap.coe_projKerAlong_apply`: the projection sends `x` to
   `x - (ℓ x / ℓ v) • v`.
-* `ContinuousLinearMap.projKerAlong_apply_self` and `ContinuousLinearMap.projKerAlong_apply_mem`:
+* `ContinuousLinearMap.projKerAlong_apply_self` and `ContinuousLinearMap.projKerAlong_apply_idem`:
   it kills `v` and is the identity on `ker ℓ`.
 -/
 
@@ -63,7 +63,7 @@ theorem projKerAlong_apply_self (ℓ : M →L[𝕜] 𝕜) (v : M) (hℓ : ℓ v 
 
 /-- The projection onto `ker ℓ` along `v` is the identity on `ker ℓ`. -/
 @[simp]
-theorem projKerAlong_apply_mem (ℓ : M →L[𝕜] 𝕜) (v : M) (hℓ : ℓ v ≠ 0)
+theorem projKerAlong_apply_idem (ℓ : M →L[𝕜] 𝕜) (v : M) (hℓ : ℓ v ≠ 0)
     (y : LinearMap.ker (ℓ : M →ₗ[𝕜] 𝕜)) : ℓ.projKerAlong v hℓ y = y :=
   ℓ.projKerOfRightInverse_apply_idem _ _ y
 

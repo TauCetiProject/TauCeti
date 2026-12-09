@@ -360,7 +360,7 @@ private theorem surjective_fderiv_sectionEquation (hℓ : ℓ (V 0 p) ≠ 0)
     exact ℓ.projKerAlong_apply_self _ hℓ
   refine ⟨(0, w'), ?_⟩
   rw [fderiv_sectionEquation_zero_inr hV hP hp hℓ (D := d) (by rwa [hd]),
-    ← ℓ.projKerAlong_apply_mem _ hℓ k, hab', map_add, map_smul, hπv, smul_zero, add_zero]
+    ← ℓ.projKerAlong_apply_idem _ hℓ k, hab', map_add, map_smul, hπv, smul_zero, add_zero]
 
 include hP hp in
 /-- **The return branches near `(0, p)`.** For `(w, x)` near `(0, p)`, the trajectory of `x` under
@@ -429,7 +429,7 @@ private theorem flowOf_eq_of_sectionEquation_eq_zero (hℓ : ℓ (V 0 p) ≠ 0)
     rw [sectionFun_apply, sectionFun_apply] at hlevel
     rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, map_sub, map_sub, hlevel, hy, sub_self,
       sub_zero]
-  have h1 := ℓ.projKerAlong_apply_mem _ hℓ ⟨_, hΔ⟩
+  have h1 := ℓ.projKerAlong_apply_idem _ hℓ ⟨_, hΔ⟩
   rw [h0] at h1
   have h2 : φ (flowOf (V w) τ x) = φ x := by
     rw [hφx]
@@ -667,7 +667,7 @@ private theorem eventually_exists_sectionEquation_eq_zero (hℓ : ℓ (V 0 p) �
     exact hlev
   have hy : sectionPoint (I := I) p (φ x - φ p) = x := by
     rw [sectionPoint_def, add_sub_cancel, φ.left_inv hxsrc]
-  rw [ℓ.projKerAlong_apply_mem _ hℓ ⟨_, hyker⟩] at hNw
+  rw [ℓ.projKerAlong_apply_idem _ hℓ ⟨_, hyker⟩] at hNw
   refine ⟨⟨_, hyker⟩, _, hNw, hdomz, hy.symm, by rw [hy, ht], ?_, by rwa [hy], by rwa [hy]⟩
   rw [sectionEquation_apply, hy, sectionReturn_apply hV, ← ht, hftx, sub_sub, add_sub_cancel,
     sub_self, map_zero]
