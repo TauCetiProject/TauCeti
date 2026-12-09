@@ -29,6 +29,8 @@ On a nonempty space the occurrences can be numbered by an initial segment `{n | 
 for some `κ : ℕ∞` (`MeasureTheory.Measure.IsIntegerValued.exists_eq_sum_ite_dirac`).
 They can also be indexed by the naturals below the total mass
 (`MeasureTheory.Measure.IsIntegerValued.exists_eq_sum_dirac_lt_floor`).
+An integer-valued measure has finitely many atoms in a set of finite mass
+(`MeasureTheory.Measure.IsIntegerValued.finite_inter_positiveSingletons`).
 
 ## References
 
@@ -230,5 +232,22 @@ theorem isIntegerValued_iff_exists_eq_sum_dirac [StandardBorelSpace X] [SigmaFin
   apply IsIntegerValued.sum
   intro n
   cases x n <;> simp
+
+/-- For measurable singletons, an integer-valued measure has finitely many atoms in a set of
+finite mass. -/
+theorem IsIntegerValued.finite_inter_positiveSingletons [MeasurableSingletonClass X]
+    (hμ : μ.IsIntegerValued) {Δ : Set X} (hΔ : μ Δ ≠ ∞) : (Δ ∩ μ.positiveSingletons).Finite := by
+  refine Set.not_infinite.1 fun h ↦ hΔ (top_unique ?_)
+  -- Each atom carries mass at least one.
+  calc ∞ = μ (Δ ∩ μ.positiveSingletons) :=
+        (h.meas_eq_top ⟨1, one_ne_zero, fun a ha ↦
+          hμ.one_le_apply ((mem_positiveSingletons_iff _ _).1 ha.2)⟩).symm
+    _ ≤ μ Δ := measure_mono inter_subset_left
+
+/-- For measurable singletons, the local configuration of an integer-valued measure in a set of
+finite mass consists of the points of the set of positive mass. -/
+theorem IsIntegerValued.mem_localConfig [MeasurableSingletonClass X] (hμ : μ.IsIntegerValued)
+    {Δ : Set X} (hΔ : μ Δ ≠ ∞) {a : X} : a ∈ μ.localConfig Δ ↔ a ∈ Δ ∧ μ {a} ≠ 0 :=
+  Measure.mem_localConfig (hμ.finite_inter_positiveSingletons hΔ)
 
 end MeasureTheory.Measure

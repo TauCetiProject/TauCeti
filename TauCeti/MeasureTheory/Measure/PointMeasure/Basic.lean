@@ -52,6 +52,8 @@ finite measures are additive.
 * `TauCeti.PointMeasure.exists_eq_sum_dirac`: the atomic decomposition of a point measure.
 * `TauCeti.PointMeasure.exists_eq_sum_dirac_lt_count_univ`: the same decomposition for a σ-finite
   point measure on a standard Borel space, indexed by the naturals below its total count.
+* `TauCeti.PointMeasure.finite_inter_positiveSingletons_iff`: on a standard Borel space, a
+  σ-finite point measure has finitely many atoms in a set exactly when it has finite mass there.
 * `TauCeti.PointMeasure.measurable_iff_count`: a family of point measures, with the measurable
   structure inherited from measure evaluation, is measurable exactly when its counts are.
 
@@ -477,6 +479,23 @@ theorem exists_eq_sum_dirac_lt_count_univ [StandardBorelSpace S] (ξ : PointMeas
     ∃ x : {n : ℕ // (n : ℕ∞) < ξ.count univ} → S,
       (ξ : Measure S) = Measure.sum fun i ↦ Measure.dirac (x i) :=
   ξ.isIntegerValued.exists_eq_sum_dirac_lt_floor
+
+/-- On a standard Borel space, a σ-finite point measure has finitely many atoms in a set exactly
+when it has finite mass there. -/
+theorem finite_inter_positiveSingletons_iff [StandardBorelSpace S] (ξ : PointMeasure S)
+    [SigmaFinite (ξ : Measure S)] {Δ : Set S} :
+    (Δ ∩ (ξ : Measure S).positiveSingletons).Finite ↔ (ξ : Measure S) Δ ≠ ∞ := by
+  refine ⟨fun h ↦ ?_, ξ.isIntegerValued.finite_inter_positiveSingletons⟩
+  -- The mass of `ξ` is carried by its atoms, each of finite mass.
+  have hdiff : (ξ : Measure S) (Δ ∩ (ξ : Measure S).positiveSingletonsᶜ) = 0 := by
+    refine measure_mono_null (inter_subset_inter_left _ (subset_univ Δ)) ?_
+    rw [← Measure.diffusePart_apply _ _ MeasurableSet.univ,
+      ξ.isIntegerValued.diffusePart_eq_zero]
+    simp
+  rw [← measure_inter_add_sdiff₀ Δ
+    (Measure.measurableSet_positiveSingletons (ξ : Measure S)).nullMeasurableSet, Set.sdiff_eq,
+    hdiff, add_zero, ← h.coe_toFinset, ← sum_measure_singleton]
+  exact ENNReal.sum_ne_top.2 fun a _ ↦ (isCompact_singleton.measure_lt_top).ne
 
 end PointMeasure
 
