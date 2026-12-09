@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Jin-Cheng Guu
 module
 
 public import Mathlib.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
+public import TauCeti.CategoryTheory.Bicategory.Basic
 public import TauCeti.CategoryTheory.Bicategory.Functor.Prelax
 
 /-!
@@ -22,7 +23,10 @@ In particular, composition of strict 2-functors is associative and has the
 identity strict 2-functor as its two-sided unit, even between weak bicategories.
 
 A prelax lift through a locally faithful strict 2-functor is itself strict when its
-arrow maps preserve identities and composition (`ofComp`).
+arrow maps preserve identities and composition (`ofComp`). In particular, a locally fully
+faithful strict 2-functor with right inverses on objects and `1`-morphisms, whose `1`-morphism
+inverse preserves identities and composition, has a strict section (`sectionOf`); it is a
+two-sided strict inverse when the object and `1`-morphism inverses are two-sided.
 
 The unitors and associator are preserved up to the equality transports supplied by
 strictness, also expressed as heterogeneous equalities.
@@ -310,5 +314,187 @@ def ofComp {A : Type u₃} [Bicategory.{w₃, v₃} A]
     map₂_left_unitor := (coherence_of_comp F hF P G h hi hc).1
     map₂_right_unitor := (coherence_of_comp F hF P G h hi hc).2.1
     map₂_associator := (coherence_of_comp F hF P G h hi hc).2.2 }
+
+private theorem sectionOf_map₂_id (F : StrictPseudofunctor B C)
+    (ff : ∀ a b, (F.mapFunctor a b).FullyFaithful)
+    (invObj : C → B) (invMap : ∀ {a b : C}, (a ⟶ b) → (invObj a ⟶ invObj b))
+    (hobj_right : ∀ a : C, F.obj (invObj a) = a)
+    (hmap_right : ∀ {a b : C} (f : a ⟶ b), HEq (F.map (invMap f)) f)
+    {a b : C} (f : a ⟶ b)
+    (hhom : (f ⟶ f) = (F.map (invMap f) ⟶ F.map (invMap f))) :
+    (ff (invObj a) (invObj b)).preimage (X := invMap f) (Y := invMap f) (cast hhom (𝟙 f)) =
+      𝟙 (invMap f) := by
+  have hid := cast_id_of_heq (hobj_right a).symm (hobj_right b).symm (hmap_right f).symm hhom
+  exact (congrArg ((ff (invObj a) (invObj b)).preimage (X := invMap f) (Y := invMap f))
+    hid).trans ((ff (invObj a) (invObj b)).preimage_id (X := invMap f))
+
+private theorem sectionOf_map₂_comp (F : StrictPseudofunctor B C)
+    (ff : ∀ a b, (F.mapFunctor a b).FullyFaithful)
+    (invObj : C → B) (invMap : ∀ {a b : C}, (a ⟶ b) → (invObj a ⟶ invObj b))
+    (hobj_right : ∀ a : C, F.obj (invObj a) = a)
+    (hmap_right : ∀ {a b : C} (f : a ⟶ b), HEq (F.map (invMap f)) f)
+    {a b : C} {f g h : a ⟶ b} (α : f ⟶ g) (β : g ⟶ h)
+    (hfg : (f ⟶ g) = (F.map (invMap f) ⟶ F.map (invMap g)))
+    (hgh : (g ⟶ h) = (F.map (invMap g) ⟶ F.map (invMap h)))
+    (hfh : (f ⟶ h) = (F.map (invMap f) ⟶ F.map (invMap h))) :
+    (ff (invObj a) (invObj b)).preimage (X := invMap f) (Y := invMap h) (cast hfh (α ≫ β)) =
+      (ff (invObj a) (invObj b)).preimage (X := invMap f) (Y := invMap g) (cast hfg α) ≫
+        (ff (invObj a) (invObj b)).preimage (X := invMap g) (Y := invMap h) (cast hgh β) := by
+  have hcomp := cast_comp_of_heq (hobj_right a).symm (hobj_right b).symm
+    (hmap_right f).symm (hmap_right g).symm (hmap_right h).symm hfg hgh hfh α β
+  exact (congrArg ((ff (invObj a) (invObj b)).preimage (X := invMap f) (Y := invMap h))
+    hcomp).trans ((ff (invObj a) (invObj b)).preimage_comp (X := invMap f)
+      (Y := invMap g) (Z := invMap h) _ _)
+
+private theorem sectionOf_map₂_preimage_heq (F : StrictPseudofunctor B C)
+    (ff : ∀ a b, (F.mapFunctor a b).FullyFaithful)
+    (invObj : C → B) (invMap : ∀ {a b : C}, (a ⟶ b) → (invObj a ⟶ invObj b))
+    {a b : C} {f g : a ⟶ b} (α : f ⟶ g)
+    (hhom : (f ⟶ g) = (F.map (invMap f) ⟶ F.map (invMap g))) :
+    HEq (F.map₂ ((ff (invObj a) (invObj b)).preimage (X := invMap f) (Y := invMap g)
+      (cast hhom α))) α :=
+  (heq_of_eq ((ff (invObj a) (invObj b)).map_preimage (X := invMap f) (Y := invMap g)
+    (cast hhom α))).trans (cast_heq hhom α)
+
+/-- Construct a strict section of a locally fully faithful strict `2`-functor `F` whose object
+and `1`-morphism maps admit right inverses `invObj` and `invMap`, provided `invMap` preserves
+identities and composition. When `invObj` and `invMap` are also left inverses to `F.obj` and
+`F.map`, `F.sectionOf` is a two-sided strict inverse (see `comp_sectionOf_self`).
+The body is exposed because its object, arrow, and `2`-cell maps appear in dependent types. -/
+@[expose]
+def sectionOf (F : StrictPseudofunctor B C) (ff : ∀ a b, (F.mapFunctor a b).FullyFaithful)
+    (invObj : C → B) (invMap : ∀ {a b : C}, (a ⟶ b) → (invObj a ⟶ invObj b))
+    (hobj_right : ∀ a : C, F.obj (invObj a) = a)
+    (hmap_right : ∀ {a b : C} (f : a ⟶ b), HEq (F.map (invMap f)) f)
+    (hmap_id : ∀ c : C, invMap (𝟙 c) = 𝟙 (invObj c))
+    (hmap_comp : ∀ {a b c : C} (f : a ⟶ b) (g : b ⟶ c), invMap (f ≫ g) = invMap f ≫ invMap g) :
+    StrictPseudofunctor C B :=
+  have hhom {a b : C} {f g : a ⟶ b} :
+      (f ⟶ g) = (F.map (invMap f) ⟶ F.map (invMap g)) := by
+    exact hom_type_eq_of_heq (hobj_right a).symm (hobj_right b).symm
+      (hmap_right f).symm (hmap_right g).symm
+  F.ofComp (fun x y ↦ (ff x y).faithful)
+    ({ obj := invObj
+       map := invMap
+       map₂ := fun {a b} {f g} α ↦
+         (ff (invObj a) (invObj b)).preimage (X := invMap f) (Y := invMap g) (cast hhom α)
+       map₂_id := fun f ↦ by
+         exact sectionOf_map₂_id F ff invObj invMap hobj_right hmap_right f hhom
+       map₂_comp := fun α β ↦ by
+         exact sectionOf_map₂_comp F ff invObj invMap hobj_right hmap_right α β hhom hhom hhom } :
+      PrelaxFunctor C B)
+    (id C)
+    (by
+      exact PrelaxFunctor.hext hobj_right hmap_right fun {a b} {f g} α ↦
+        sectionOf_map₂_preimage_heq F ff invObj invMap α hhom)
+    hmap_id
+    hmap_comp
+
+@[simp]
+theorem sectionOf_obj (F : StrictPseudofunctor B C) (ff : ∀ a b, (F.mapFunctor a b).FullyFaithful)
+    (invObj : C → B) (invMap : ∀ {a b : C}, (a ⟶ b) → (invObj a ⟶ invObj b))
+    (hobj_right : ∀ a : C, F.obj (invObj a) = a)
+    (hmap_right : ∀ {a b : C} (f : a ⟶ b), HEq (F.map (invMap f)) f)
+    (hmap_id : ∀ c : C, invMap (𝟙 c) = 𝟙 (invObj c))
+    (hmap_comp : ∀ {a b c : C} (f : a ⟶ b) (g : b ⟶ c), invMap (f ≫ g) = invMap f ≫ invMap g)
+    (c : C) :
+    (F.sectionOf ff invObj invMap hobj_right hmap_right hmap_id hmap_comp).obj c = invObj c :=
+  (rfl)
+
+@[simp]
+theorem sectionOf_map (F : StrictPseudofunctor B C) (ff : ∀ a b, (F.mapFunctor a b).FullyFaithful)
+    (invObj : C → B) (invMap : ∀ {a b : C}, (a ⟶ b) → (invObj a ⟶ invObj b))
+    (hobj_right : ∀ a : C, F.obj (invObj a) = a)
+    (hmap_right : ∀ {a b : C} (f : a ⟶ b), HEq (F.map (invMap f)) f)
+    (hmap_id : ∀ c : C, invMap (𝟙 c) = 𝟙 (invObj c))
+    (hmap_comp : ∀ {a b c : C} (f : a ⟶ b) (g : b ⟶ c), invMap (f ≫ g) = invMap f ≫ invMap g)
+    {a b : C} (f : a ⟶ b) :
+    (F.sectionOf ff invObj invMap hobj_right hmap_right hmap_id hmap_comp).map f = invMap f :=
+  (rfl)
+
+/-- Applying `F.sectionOf` to a `2`-cell computes as the fully faithful preimage after
+transporting endpoints along `hom_type_eq_of_heq`. -/
+theorem sectionOf_map₂ (F : StrictPseudofunctor B C)
+    (ff : ∀ a b, (F.mapFunctor a b).FullyFaithful)
+    (invObj : C → B) (invMap : ∀ {a b : C}, (a ⟶ b) → (invObj a ⟶ invObj b))
+    (hobj_right : ∀ a : C, F.obj (invObj a) = a)
+    (hmap_right : ∀ {a b : C} (f : a ⟶ b), HEq (F.map (invMap f)) f)
+    (hmap_id : ∀ c : C, invMap (𝟙 c) = 𝟙 (invObj c))
+    (hmap_comp : ∀ {a b c : C} (f : a ⟶ b) (g : b ⟶ c), invMap (f ≫ g) = invMap f ≫ invMap g)
+    {a b : C} {f g : a ⟶ b} (α : f ⟶ g) :
+    (F.sectionOf ff invObj invMap hobj_right hmap_right hmap_id hmap_comp).map₂ α =
+      (ff (invObj a) (invObj b)).preimage (X := invMap f) (Y := invMap g)
+        (cast (hom_type_eq_of_heq (hobj_right a).symm (hobj_right b).symm
+          (hmap_right f).symm (hmap_right g).symm) α) := (rfl)
+
+/-- Applying `F` after `F.sectionOf` recovers any `2`-cell up to heterogeneous equality. -/
+theorem map₂_sectionOf_map₂_heq (F : StrictPseudofunctor B C)
+    (ff : ∀ a b, (F.mapFunctor a b).FullyFaithful)
+    (invObj : C → B) (invMap : ∀ {a b : C}, (a ⟶ b) → (invObj a ⟶ invObj b))
+    (hobj_right : ∀ a : C, F.obj (invObj a) = a)
+    (hmap_right : ∀ {a b : C} (f : a ⟶ b), HEq (F.map (invMap f)) f)
+    (hmap_id : ∀ c : C, invMap (𝟙 c) = 𝟙 (invObj c))
+    (hmap_comp : ∀ {a b c : C} (f : a ⟶ b) (g : b ⟶ c), invMap (f ≫ g) = invMap f ≫ invMap g)
+    {a b : C} {f g : a ⟶ b} (α : f ⟶ g) :
+    HEq (F.map₂ ((F.sectionOf ff invObj invMap hobj_right hmap_right hmap_id hmap_comp).map₂ α))
+      α :=
+  sectionOf_map₂_preimage_heq F ff invObj invMap α _
+
+/-- Applying `F.sectionOf` after `F` recovers any `2`-cell up to heterogeneous equality. -/
+theorem sectionOf_map₂_map₂_heq (F : StrictPseudofunctor B C)
+    (ff : ∀ a b, (F.mapFunctor a b).FullyFaithful)
+    (invObj : C → B) (invMap : ∀ {a b : C}, (a ⟶ b) → (invObj a ⟶ invObj b))
+    (hobj_left : ∀ a : B, invObj (F.obj a) = a)
+    (hobj_right : ∀ a : C, F.obj (invObj a) = a)
+    (hmap_left : ∀ {a b : B} (f : a ⟶ b), HEq (invMap (F.map f)) f)
+    (hmap_right : ∀ {a b : C} (f : a ⟶ b), HEq (F.map (invMap f)) f)
+    (hmap_id : ∀ c : C, invMap (𝟙 c) = 𝟙 (invObj c))
+    (hmap_comp : ∀ {a b c : C} (f : a ⟶ b) (g : b ⟶ c), invMap (f ≫ g) = invMap f ≫ invMap g)
+    {a b : B} {f g : a ⟶ b} (α : f ⟶ g) :
+    HEq ((F.sectionOf ff invObj invMap hobj_right hmap_right hmap_id hmap_comp).map₂ (F.map₂ α))
+      α := by
+  let G := F.sectionOf ff invObj invMap hobj_right hmap_right hmap_id hmap_comp
+  have hhom : (G.map (F.map f) ⟶ G.map (F.map g)) = (f ⟶ g) :=
+    hom_type_eq_of_heq (hobj_left a) (hobj_left b) (hmap_left f) (hmap_left g)
+  let α' : f ⟶ g := cast hhom (G.map₂ (F.map₂ α))
+  have hcast : HEq (G.map₂ (F.map₂ α)) α' := (cast_heq _ (G.map₂ (F.map₂ α))).symm
+  have hF : HEq (F.map₂ (G.map₂ (F.map₂ α))) (F.map₂ α') :=
+    F.toPrelaxFunctorStruct.map₂_congr_heq (hobj_left a) (hobj_left b)
+      (hmap_left f) (hmap_left g) hcast
+  have hG := map₂_sectionOf_map₂_heq F ff invObj invMap hobj_right hmap_right hmap_id hmap_comp
+    (F.map₂ α)
+  have heq : α' = α := (ff a b).map_injective (eq_of_heq (hF.symm.trans hG))
+  exact hcast.trans (heq_of_eq heq)
+
+/-- `F.sectionOf` is a strict right inverse to `F`: applying `F` after `F.sectionOf` is the
+identity. -/
+theorem sectionOf_comp_self (F : StrictPseudofunctor B C)
+    (ff : ∀ a b, (F.mapFunctor a b).FullyFaithful)
+    (invObj : C → B) (invMap : ∀ {a b : C}, (a ⟶ b) → (invObj a ⟶ invObj b))
+    (hobj_right : ∀ a : C, F.obj (invObj a) = a)
+    (hmap_right : ∀ {a b : C} (f : a ⟶ b), HEq (F.map (invMap f)) f)
+    (hmap_id : ∀ c : C, invMap (𝟙 c) = 𝟙 (invObj c))
+    (hmap_comp : ∀ {a b c : C} (f : a ⟶ b) (g : b ⟶ c), invMap (f ≫ g) = invMap f ≫ invMap g) :
+    (F.sectionOf ff invObj invMap hobj_right hmap_right hmap_id hmap_comp).comp F = id C := by
+  apply hext hobj_right hmap_right
+  intro a b f g α
+  exact map₂_sectionOf_map₂_heq F ff invObj invMap hobj_right hmap_right hmap_id hmap_comp α
+
+/-- `F.sectionOf` is a strict left inverse to `F` when `invObj` and `invMap` are also left
+inverses to `F.obj` and `F.map`. -/
+theorem comp_sectionOf_self (F : StrictPseudofunctor B C)
+    (ff : ∀ a b, (F.mapFunctor a b).FullyFaithful)
+    (invObj : C → B) (invMap : ∀ {a b : C}, (a ⟶ b) → (invObj a ⟶ invObj b))
+    (hobj_left : ∀ a : B, invObj (F.obj a) = a)
+    (hobj_right : ∀ a : C, F.obj (invObj a) = a)
+    (hmap_left : ∀ {a b : B} (f : a ⟶ b), HEq (invMap (F.map f)) f)
+    (hmap_right : ∀ {a b : C} (f : a ⟶ b), HEq (F.map (invMap f)) f)
+    (hmap_id : ∀ c : C, invMap (𝟙 c) = 𝟙 (invObj c))
+    (hmap_comp : ∀ {a b c : C} (f : a ⟶ b) (g : b ⟶ c), invMap (f ≫ g) = invMap f ≫ invMap g) :
+    F.comp (F.sectionOf ff invObj invMap hobj_right hmap_right hmap_id hmap_comp) = id B := by
+  apply hext hobj_left hmap_left
+  intro a b f g α
+  exact sectionOf_map₂_map₂_heq F ff invObj invMap hobj_left hobj_right hmap_left hmap_right
+    hmap_id hmap_comp α
 
 end CategoryTheory.StrictPseudofunctor

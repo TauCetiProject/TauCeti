@@ -219,6 +219,19 @@ theorem pathEvaluation_map₂ {x y : (implicitDoubleCategory B).HorizontalBicate
     {p q : x ⟶ y} (α : p ⟶ q) :
     (pathEvaluation B).map₂ α = pathCellEquiv p.edge q.edge α.cell := (rfl)
 
+@[simp]
+theorem pathEvaluation_mapId_hom (x : (implicitDoubleCategory B).HorizontalBicategory) :
+    ((pathEvaluation B).mapId x).hom = 𝟙 (𝟙 x.obj) := by
+  rw [StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso, eqToIso.hom]
+  exact eqToHom_refl _ _
+
+@[simp]
+theorem pathEvaluation_mapComp_hom {x y z : (implicitDoubleCategory B).HorizontalBicategory}
+    (p : x ⟶ y) (q : y ⟶ z) :
+    ((pathEvaluation B).mapComp p q).hom = 𝟙 (p.edge.comp q.edge).eval := by
+  rw [StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.hom]
+  exact eqToHom_refl _ _
+
 variable (B) in
 /-- Path evaluation is fully faithful on 2-cells, with the same preimages as horizontal
  evaluation in the original bicategory. -/
