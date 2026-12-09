@@ -601,7 +601,44 @@ of Hodge theory built from them: the kernels, the orthogonal projections onto th
 Green operators. Apart from the kernel statement, these are the abstract transfer lemmas
 `IsSelfAdjoint.map_mem_orthogonal_ker_of_intertwines`,
 `IsSelfAdjoint.starProjection_ker_map_eq_of_intertwines` and
-`LinearPMap.greenOperator_map_of_intertwines` applied to `1 ⊗ ·`, which intertwines `T` with `A`. -/
+`LinearPMap.greenOperator_map_of_intertwines` applied to `1 ⊗ ·`, which intertwines `T` with `A`
+(`TauCeti.oneTmulLp_intertwines_complexifiedRealization`). -/
+
+/-- **`1 ⊗ ·` intertwines `T` with the realization.** Under the hypotheses of
+`TauCeti.mem_graph_iff_mem_graph_complexifiedRealization`, the real-linear isometry `1 ⊗ ·` (after
+transport along `G = g`) sends the domain of `T` into that of the realization `A` of `P_ℂ`, with
+`A (1 ⊗ v) = 1 ⊗ T v`. This is the hypothesis of the abstract transfer lemmas
+`IsSelfAdjoint.map_mem_orthogonal_ker_of_intertwines`,
+`IsSelfAdjoint.starProjection_ker_map_eq_of_intertwines` and
+`LinearPMap.greenOperator_map_of_intertwines`. -/
+theorem oneTmulLp_intertwines_complexifiedRealization
+    {G : ContinuousRiemannianMetric F V} (hG : G = g.toContinuousRiemannianMetric)
+    (hP : complexifyLinearMap P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPe : IsSectionClassicalElliptic m (complexifyLinearMap P))
+    (hPP : ((WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
+        g.toContinuousRiemannianMetric).toLinearMap ∘ₗ P ∘ₗ
+      (WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
+        g.toContinuousRiemannianMetric).symm.toLinearMap).IsFormalAdjoint
+      ((WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
+        g.toContinuousRiemannianMetric).toLinearMap ∘ₗ P ∘ₗ
+      (WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
+        g.toContinuousRiemannianMetric).symm.toLinearMap) μ)
+    {T : LpSection ℝ F (WithFiberMetric G) 2 μ →ₗ.[ℝ]
+      LpSection ℝ F (WithFiberMetric G) 2 μ}
+    (hT : IsSelfAdjoint T)
+    (hTP : ∀ s, (WithFiberMetric.toLp μ 2 G s,
+      WithFiberMetric.toLp μ 2 G (P s)) ∈ T.graph)
+    (v : T.domain) :
+    letI := fun x ↦ g.complexificationNormedAddCommGroup x
+    letI := fun x ↦ g.complexificationInnerProductSpace x
+    letI := g.continuousFiberNorm_complexification
+    ∃ h : (g.oneTmulLp μ 2).comp (WithFiberMetric.lpSectionCongr μ 2 hG).toLinearIsometry v ∈
+        (g.complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ P hm).domain,
+      g.complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ P hm ⟨_, h⟩ =
+        (g.oneTmulLp μ 2).comp (WithFiberMetric.lpSectionCongr μ 2 hG).toLinearIsometry (T v) :=
+  ⟨_, (oneTmulLp_apply_eq_complexifiedRealization hμ g he ψ t ρ hρ b hψ hρψ hm hG hP hPe hPP hT hTP
+    v ((mem_domain_iff_oneTmulLp_mem_domain_complexifiedRealization hμ g he ψ t ρ hρ b hψ hρψ hm hG
+      hP hPe hPP hT hTP).1 v.property)).symm⟩
 
 /-- **The kernel of `T` is the real part of the kernel of the realization.** Under the hypotheses of
 `TauCeti.mem_graph_iff_mem_graph_complexifiedRealization`, a real section `u ∈ L²(V, μ)` lies in the
@@ -660,10 +697,9 @@ theorem oneTmulLp_mem_orthogonal_ker_complexifiedRealization
   hermitian_fibres g F V
   exact hT.map_mem_orthogonal_ker_of_intertwines
     (g.isSelfAdjoint_complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ hm hP hPe hPP).isFormalAdjoint
-    ((g.oneTmulLp μ 2).continuous.comp (WithFiberMetric.lpSectionCongr μ 2 hG).continuous)
-    (fun v ↦ ⟨_, (oneTmulLp_apply_eq_complexifiedRealization hμ g he ψ t ρ hρ b hψ hρψ hm hG hP hPe
-      hPP hT hTP v ((mem_domain_iff_oneTmulLp_mem_domain_complexifiedRealization hμ g he ψ t ρ hρ b
-        hψ hρψ hm hG hP hPe hPP hT hTP).1 v.property)).symm⟩) hu
+    (map_continuous _)
+    (oneTmulLp_intertwines_complexifiedRealization hμ g he ψ t ρ hρ b hψ hρψ hm hG hP hPe hPP hT
+      hTP) hu
 
 /-- **Kernel projections of real sections are computed on real sections.** Under the hypotheses
 of `TauCeti.mem_graph_iff_mem_graph_complexifiedRealization`, if a real section `u ∈ L²(V, μ)`
@@ -696,13 +732,10 @@ theorem starProjection_ker_complexifiedRealization_oneTmulLp_of_mem
         g.oneTmulLp μ 2 (WithFiberMetric.lpSectionCongr μ 2 hG v) := by
   hermitian_fibres g F V
   intro _
-  exact hT.starProjection_ker_map_eq_of_intertwines (J := ((g.oneTmulLp μ 2).toLinearMap ∘ₗ
-      (WithFiberMetric.lpSectionCongr μ 2 hG).toLinearEquiv.toLinearMap).toAddMonoidHom)
+  exact hT.starProjection_ker_map_eq_of_intertwines
     (g.isSelfAdjoint_complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ hm hP hPe hPP).isFormalAdjoint
-    ((g.oneTmulLp μ 2).continuous.comp (WithFiberMetric.lpSectionCongr μ 2 hG).continuous)
-    (fun v ↦ ⟨_, (oneTmulLp_apply_eq_complexifiedRealization hμ g he ψ t ρ hρ b hψ hρψ hm hG hP hPe
-      hPP hT hTP v ((mem_domain_iff_oneTmulLp_mem_domain_complexifiedRealization hμ g he ψ t ρ hρ b
-        hψ hρψ hm hG hP hPe hPP hT hTP).1 v.property)).symm⟩) hv huv
+    (oneTmulLp_intertwines_complexifiedRealization hμ g he ψ t ρ hρ b hψ hρψ hm hG hP hPe hPP hT
+      hTP) hv huv
 
 /-- **The kernel projection of a real section is real.** Under the hypotheses of
 `TauCeti.mem_graph_iff_mem_graph_complexifiedRealization`, the orthogonal projection onto the
@@ -771,11 +804,8 @@ theorem greenOperator_complexifiedRealization_oneTmulLp
         g.oneTmulLp μ 2 (WithFiberMetric.lpSectionCongr μ 2 hG w) := by
   hermitian_fibres g F V
   intro hA hc
-  exact LinearPMap.greenOperator_map_of_intertwines hA hc hT (J := ((g.oneTmulLp μ 2).toLinearMap ∘ₗ
-      (WithFiberMetric.lpSectionCongr μ 2 hG).toLinearEquiv.toLinearMap).toAddMonoidHom)
-    ((g.oneTmulLp μ 2).continuous.comp (WithFiberMetric.lpSectionCongr μ 2 hG).continuous)
-    (fun v ↦ ⟨_, (oneTmulLp_apply_eq_complexifiedRealization hμ g he ψ t ρ hρ b hψ hρψ hm hG hP hPe
-      hPP hT hTP v ((mem_domain_iff_oneTmulLp_mem_domain_complexifiedRealization hμ g he ψ t ρ hρ b
-        hψ hρψ hm hG hP hPe hPP hT hTP).1 v.property)).symm⟩) w hw hf
+  exact LinearPMap.greenOperator_map_of_intertwines hA hc hT
+    (oneTmulLp_intertwines_complexifiedRealization hμ g he ψ t ρ hρ b hψ hρψ hm hG hP hPe hPP hT
+      hTP) w hw hf
 
 end TauCeti

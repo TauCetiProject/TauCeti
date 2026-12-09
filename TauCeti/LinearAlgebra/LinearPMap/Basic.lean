@@ -38,6 +38,8 @@ General lemmas on `LinearPMap` that Mathlib does not provide.
 * `LinearPMap.apply_mem_domain_of_anticommute`, `LinearPMap.apply_apply_eq_neg_apply_apply` and
   `LinearPMap.apply_mem_ker_of_anticommute`: an operator anticommuting with `Γ` has `Γ`-invariant
   domain and kernel, and `D (Γ x) = -Γ (D x)`.
+* `LinearPMap.map_mem_ker_of_intertwines`: a zero-preserving map `J`, possibly between modules
+  over different rings, with `A (J v) = J (T v)` on the domain of `T` sends `ker T` into `ker A`.
 -/
 
 public section
@@ -201,6 +203,16 @@ theorem apply_mem_ker_of_anticommute {G : Type*} [FunLike G E E] [LinearMapClass
     (hx : x ∈ D.ker) : Γ x ∈ D.ker := by
   rw [mem_ker_iff_mem_graph] at hx ⊢
   simpa using hΓ x 0 hx
+
+/-- A zero-preserving map `J`, possibly between modules over different rings, sending the domain of
+`T` into that of `A` with `A (J v) = J (T v)` sends the kernel of `T` into the kernel of `A`. -/
+theorem map_mem_ker_of_intertwines {G : Type*} [FunLike G E F] [ZeroHomClass G E F]
+    {T : E →ₗ.[R] E} {A : F →ₗ.[S] F} {J : G}
+    (hJ : ∀ v : T.domain, ∃ h : J v ∈ A.domain, A ⟨J v, h⟩ = J (T v)) {u : E} (hu : u ∈ T.ker) :
+    J u ∈ A.ker := by
+  obtain ⟨v, rfl, hv⟩ := mem_ker_iff.1 hu
+  obtain ⟨h, hAv⟩ := hJ v
+  exact mem_ker_iff.2 ⟨⟨J v, h⟩, rfl, by rw [hAv, hv, _root_.map_zero]⟩
 
 end LinearPMap
 
