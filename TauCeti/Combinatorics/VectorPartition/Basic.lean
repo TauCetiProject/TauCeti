@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.Polyhedron.Basic
+public import TauCeti.Combinatorics.VectorPartition.Defs
 public import TauCeti.LinearAlgebra.Matrix.NonnegSolution
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Data.Fintype.Pi
@@ -54,8 +55,9 @@ polynomiality of unimodular vector partition functions (De Loera–Sturmfels) is
 
 ## Main definitions
 
-* `Matrix.vectorPartitions A b`: the vector partitions of `b` with parts the columns of `A`.
-* `Matrix.vectorPartitionCount A b`: their number, `0` when there are infinitely many.
+* `Matrix.vectorPartitionCount A b`: the number of the vector partitions
+  `Matrix.vectorPartitions A b` (defined in `TauCeti.Combinatorics.VectorPartition.Defs`), `0`
+  when there are infinitely many.
 * `Matrix.partitionPolyhedron A b`: the real polyhedron `{x | 0 ≤ x ∧ A *ᵥ x = b}`.
 * `Matrix.vectorPartitionsFinset A h b`: the vector partitions of `b` enumerated inside the box
   of side `h ⬝ᵥ b`, for a positive height `h`.
@@ -100,14 +102,6 @@ namespace Matrix
 variable {κ ι : Type*} [Fintype ι]
 
 /-! ### Vector partitions and their count -/
-
-/-- The *vector partitions* of `b` with parts the columns of the integer matrix `A`: the vectors
-`c` of natural numbers with `A *ᵥ c = b`. -/
-def vectorPartitions (A : Matrix κ ι ℤ) (b : κ → ℤ) : Set (ι → ℕ) :=
-  {c | A *ᵥ (fun j => (c j : ℤ)) = b}
-
-@[simp] theorem mem_vectorPartitions {A : Matrix κ ι ℤ} {b : κ → ℤ} {c : ι → ℕ} :
-    c ∈ A.vectorPartitions b ↔ A *ᵥ (fun j => (c j : ℤ)) = b := Iff.rfl
 
 instance [Fintype κ] (A : Matrix κ ι ℤ) (b : κ → ℤ) :
     DecidablePred (· ∈ A.vectorPartitions b) := fun _ =>
@@ -377,7 +371,8 @@ theorem vectorPartitionCount_pos_iff [Fintype κ] [DecidableEq κ] {A : Matrix �
   have := (finite_vectorPartitions hh b).to_subtype
   rw [vectorPartitionCount_def, Nat.card_pos_iff, and_iff_left this, Set.nonempty_coe_sort]
   refine ⟨fun ⟨c, hc⟩ => ⟨_, natCast_mem_partitionPolyhedron_iff.2 hc⟩, fun ⟨x, hx0, hxb⟩ => ?_⟩
-  exact exists_natCast_mulVec_eq_of_nonneg A hA hunit hx0 hxb
+  obtain ⟨c, hc⟩ := exists_natCast_mulVec_eq_of_nonneg A hA hunit hx0 hxb
+  exact ⟨c, mem_vectorPartitions.mpr hc⟩
 
 /-- **Positivity of totally unimodular vector partition functions.** If `A` is totally unimodular
 with a positive height and linearly independent rows, then the vector partition function is
@@ -494,7 +489,7 @@ example :
   refine ⟨?_, ⟨![1 / 2], fun _ => by simp, by ext i; fin_cases i; simp [mulVec]⟩⟩
   have : (!![2] : Matrix (Fin 1) (Fin 1) ℤ).vectorPartitions ![1] = ∅ :=
     Set.eq_empty_of_forall_notMem fun c hc => by
-      have := congrFun hc 0
+      have := congrFun (mem_vectorPartitions.mp hc) 0
       simp [mulVec, dotProduct] at this
       omega
   simp [vectorPartitionCount_def, this]
@@ -505,7 +500,7 @@ example :
 example :
     (0 : Matrix (Fin 0) (Fin 1) ℤ).vectorPartitionCount 0 = 0 := by
   have : (0 : Matrix (Fin 0) (Fin 1) ℤ).vectorPartitions 0 = Set.univ :=
-    Set.eq_univ_of_forall fun c => funext fun i => i.elim0
+    Set.eq_univ_of_forall fun c => mem_vectorPartitions.mpr (funext fun i => i.elim0)
   rw [vectorPartitionCount_def, this, Nat.card_univ]
   exact Nat.card_eq_zero_of_infinite
 

@@ -13,6 +13,7 @@ public import Mathlib.Analysis.Calculus.LogDeriv
 
 import Mathlib.Algebra.Order.ToIntervalMod
 import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
@@ -48,6 +49,8 @@ protected so that opening `Function.Periodic` does not shadow `deriv` and `logDe
   `f (y + c) = f y + d` only near a point `x`: the derivatives at `x + c` and `x` agree.
 * `TauCeti.periodic_deriv_of_apply_add_eq_add`: its one-variable form; for instance the derivative
   of a lift of a degree one circle map is `1`-periodic.
+* `TauCeti.comp_deriv_add_eq`: differentiating a seam identity `P ∘ Φ(t + d) = G(t)` for
+  operator-valued maps gives `P ∘ Φ'(t + d) = G'(t)`.
 * `Function.deriv_add_eq_mul_of_forall_add_eq_mul`: the derivative of a function with a
   multiplier under translation has the same multiplier.
 * `Function.Periodic.deriv`: the derivative of a periodic function is periodic.
@@ -111,6 +114,16 @@ theorem periodic_deriv_of_apply_add_eq_add {𝕜 F : Type*} [NontriviallyNormedF
     [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : 𝕜 → F} {c : 𝕜} {d : F}
     (h : ∀ x, f (x + c) = f x + d) : Function.Periodic (deriv f) c := fun x ↦ by
   simp only [← fderiv_apply_one_eq_deriv, periodic_fderiv_of_apply_add_eq_add h x]
+
+/-- Differentiating a seam identity `P Φ(t + d) = G(t)` gives `P Φ'(t + d) = G'(t)`. -/
+theorem comp_deriv_add_eq {F V : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [NormedAddCommGroup V] [NormedSpace ℝ V] {Φ : ℝ → F →L[ℝ] V} {P : V →L[ℝ] V} {d t : ℝ}
+    {G : ℝ → F →L[ℝ] V} {G' : F →L[ℝ] V} (hΦd : DifferentiableAt ℝ Φ (t + d))
+    (hG : HasDerivAt G G' t) (hseam : ∀ t, P ∘L Φ (t + d) = G t) : P ∘L deriv Φ (t + d) = G' := by
+  have h : HasDerivAt (fun s => P ∘L Φ (s + d)) (P ∘L deriv Φ (t + d)) t := by
+    simpa using (hasDerivAt_const t P).clm_comp (hΦd.hasDerivAt.comp_add_const t d)
+  rw [funext hseam] at h
+  exact h.unique hG
 
 end TauCeti
 

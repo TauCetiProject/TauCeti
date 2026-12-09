@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.L2Form.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.WithFiberMetric
+public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.WithFiberMetric.Lp
 
 /-!
 # Smooth forms are dense in geometric L²
@@ -23,7 +23,10 @@ The class of a compactly supported form is the class of its section of the bundl
 in the fibres carrying the Gram metric through `TauCeti.WithFiberMetric.contMDiffSectionEquiv`
 (`TauCeti.compactlySupportedForms.toL2Form_eq_ofCompactlySupported`). Density then follows from
 density of compactly supported smooth sections in `Lᵖ` sections for `p < ∞`,
-`TauCeti.LpSection.denseRange_ofCompactlySupported`.
+`TauCeti.LpSection.denseRange_ofCompactlySupported`. On a compact manifold every smooth section
+`s` of the bundle of forms is compactly supported, and the class of its form is the class
+`TauCeti.WithFiberMetric.toLp` of `s`
+(`TauCeti.compactlySupportedForms.toL2Form_ofCompactSpace_ofContMDiffSection`).
 -/
 
 public noncomputable section
@@ -96,6 +99,24 @@ theorem denseRange_toL2Form : DenseRange (toL2Form I M k) := by
   refine ⟨⟨α, hα⟩, ?_⟩
   rw [toL2Form_eq_ofCompactlySupported]
   exact congrArg _ (Subtype.ext hs)
+
+end compactlySupportedForms
+
+namespace compactlySupportedForms
+
+variable [IsManifold I ∞ M] [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+  [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] [CompactSpace M]
+
+/-- On a compact manifold, the class in `L²Ωᵏ(M)` of the form of a smooth section `s` of the bundle
+of `k`-forms is the class of `s` in the `L²` sections of the bundle with the Gram metric. -/
+theorem toL2Form_ofCompactSpace_ofContMDiffSection
+    (s : Cₛ^∞⟮I; E [⋀^Fin k]→L[ℝ] ℝ, fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ⟯) :
+    toL2Form I M k (ofCompactSpace I M k (SmoothBundleForm.ofContMDiffSection s)) =
+      WithFiberMetric.toLp (riemannianVolume I M) 2 (formMetric I M k) s := by
+  apply LpSection.ext
+  filter_upwards [coeFn_toL2Form (ofCompactSpace I M k (SmoothBundleForm.ofContMDiffSection s)),
+    WithFiberMetric.coeFn_toLp (riemannianVolume I M) 2 (formMetric I M k) s] with x h₁ h₂
+  rw [h₁, h₂, coe_ofCompactSpace, SmoothBundleForm.coe_ofContMDiffSection]
 
 end compactlySupportedForms
 
