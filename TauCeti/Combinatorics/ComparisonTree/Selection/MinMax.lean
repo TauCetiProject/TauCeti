@@ -502,7 +502,7 @@ def minMaxStep (a b c d : Fin n) : CompTree n (Fin n × Fin n) :=
     (node c a (node d b (leaf (c, b)) (leaf (c, d))) (node d b (leaf (a, b)) (leaf (a, d))))
     (node d a (node c b (leaf (d, b)) (leaf (d, c))) (node c b (leaf (a, b)) (leaf (a, c))))
 
-/-- A step of the paired scan makes three comparisons on every branch. -/
+/-- A step of the paired scan has depth `3`: at most three comparisons on any input. -/
 @[simp]
 theorem depth_minMaxStep (a b c d : Fin n) : (minMaxStep a b c d).depth = 3 := by
   simp [minMaxStep]
@@ -540,7 +540,9 @@ theorem scanMinMax_cons (a b : Fin n) (p : Fin n × Fin n) (ps : List (Fin n × 
       (minMaxStep a b p.1 p.2).bind fun q => scanMinMax q.1 q.2 ps := by
   rw [scanMinMax]
 
-/-- The paired scan makes three comparisons for each pair on every branch. -/
+/-- The paired scan has depth `3 * ps.length`: at most three comparisons for each pair on any
+input. -/
+@[simp]
 theorem depth_scanMinMax (a b : Fin n) (ps : List (Fin n × Fin n)) :
     (scanMinMax a b ps).depth = 3 * ps.length := by
   induction ps generalizing a b with
@@ -549,6 +551,14 @@ theorem depth_scanMinMax (a b : Fin n) (ps : List (Fin n × Fin n)) :
     rw [scanMinMax_cons, depth_bind _ _ fun q : Fin n × Fin n => ih q.1 q.2, depth_minMaxStep,
       List.length_cons]
     omega
+
+/-- One step of the paired scan followed by the scan of `ps` has depth `3 * ps.length + 3`. This
+is the form that `simp` reaches after it rewrites with `scanMinMax_cons`. -/
+@[simp]
+theorem depth_bind_scanMinMax (a b c d : Fin n) (ps : List (Fin n × Fin n)) :
+    ((minMaxStep a b c d).bind fun q => scanMinMax q.1 q.2 ps).depth = 3 * ps.length + 3 := by
+  rw [depth_bind _ _ fun q : Fin n × Fin n => depth_scanMinMax q.1 q.2 ps, depth_minMaxStep,
+    Nat.add_comm]
 
 /-- The first output of the paired scan has a value at most those of `a` and of both items of
 every pair. -/
@@ -615,7 +625,7 @@ theorem solves_min_max_iff {t : CompTree n (Fin n × Fin n)} {A : Set (Equiv.Per
     omega
 
 /-- For `2 k ≤ n` there is a list of `k` pairs of items such that the paired scan of that list
-makes `3 k` comparisons on every branch, and, started with candidates `a` and `b` such that `a`
+has depth `3 k`, and, started with candidates `a` and `b` such that `a`
 has a rank at most that of `b`, returns an item of smallest rank and an item of largest rank
 whenever every item other than `a` and `b` is smaller than `2 k`. -/
 private theorem exists_scanMinMax (k : ℕ) (h : 2 * k ≤ n) :
