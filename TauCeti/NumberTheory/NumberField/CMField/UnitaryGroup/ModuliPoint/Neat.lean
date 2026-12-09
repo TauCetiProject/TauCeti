@@ -25,7 +25,7 @@ a base embedding `φ₀ ∈ Φ`, and `n` a finite index set. Let `(x, J)` be a s
   `φ` and matrix `J` (`TauCeti.IsFrameFor.eq_of_posDef`).
 * At every `φ ∈ Φ`, `φ(y)` scales a positive definite form by `c`: `φ₀(β) J` at `φ₀`, as `φ₀(y)`
   commutes with `J`, and `φ(β)` elsewhere. So every root `r` of the characteristic polynomial of
-  `φ(y)` has `r r̄ = c` (`Matrix.PosDef.mul_star_eq_of_mem_roots`).
+  `φ(y)` has `r * star r = c` (`Matrix.PosDef.mul_star_eq_of_mem_roots`).
 * If `c = 1` and `x⁻¹ y x ≡ 1` modulo `IÔ` for an ideal `I` of `𝓞_E` with
   `N(I) > (2n)^[E:ℚ]`, then `y = 1`: at every embedding in `Φ`, `y` is conjugate to a unitary
   matrix (`Matrix.PosDef.exists_conj_mem_unitaryGroup`), hence also at their complex conjugates
@@ -56,7 +56,7 @@ The uniqueness of the matrix of a frame rests on the fact that a unit `ε` of `�
 * `TauCeti.IsFrameFor.exists_posDef_conjTranspose_map_mul_mul_eq_smul`: at every embedding of
   `Φ` they scale a positive definite form.
 * `TauCeti.IsFrameFor.mul_star_eq_of_mem_roots`: their eigenvalues at the embeddings of `Φ` have
-  `r r̄ = c`.
+  `r * star r = c`.
 * `TauCeti.IsFrameFor.eq_one_of_conj_sub_one_mem_completedIdeal`: an automorphism with `c = 1`
   congruent to `1` modulo an ideal of large norm is `1`.
 * `TauCeti.IsNeatLevel.mono`: a nonzero ideal contained in a neat level is a neat level.
@@ -104,8 +104,8 @@ theorem IsFrameFor.eq_of_posDef {β β' : Matrix n n E} {x : GL n 𝔸ᶠ[E]} (h
   have hadelic : β'.map (algebraMap E 𝔸ᶠ[E]) =
       (zhatUnitsMap E (ε' * ε⁻¹) : 𝔸ᶠ[E]) • β.map (algebraMap E 𝔸ᶠ[E]) := by
     refine hX.star.mul_left_cancel (hX.mul_right_cancel ?_)
-    rw [hε', Matrix.mul_smul, Matrix.smul_mul, hε, smul_smul, ← Units.val_mul, ← map_mul,
-      inv_mul_cancel_right]
+    rw [hε', Matrix.mul_smul, Matrix.smul_mul, hε]
+    simp [smul_smul, ← Units.val_mul, ← map_mul, -coe_zhatUnitsMap]
   rcases isEmpty_or_nonempty n with hn | hn
   · exact Subsingleton.elim _ _
   obtain ⟨i, j, hij⟩ : ∃ i j, β i j ≠ 0 := by
@@ -122,14 +122,13 @@ theorem IsFrameFor.eq_of_posDef {β β' : Matrix n n E} {x : GL n 𝔸ᶠ[E]} (h
   have hβ' (b : E) (hb : β' i j / β i j = b) : β' = b • β := by
     ext k l
     refine FiniteAdeleRing.algebraMap_injective E (RingOfIntegers.not_isField E) ?_
-    rw [hentry, hu, hb, Matrix.smul_apply, smul_eq_mul, map_mul]
+    rw [hentry, hu, hb]
+    simp
   rcases eq_one_or_eq_neg_one_of_zhatUnitsMap_eq_algebraMap hu with hb | hb
   · rw [hβ' 1 hb, one_smul]
   · -- `β' = -β` contradicts the positivity of both
-    have h := hpos'.trace_pos
-    rw [hβ' (-1) hb, neg_one_smul, Matrix.map_neg _ (map_neg φ), Matrix.neg_mul, trace_neg,
-      neg_pos] at h
-    exact absurd hpos.trace_pos (lt_asymm h)
+    exact (lt_asymm (by simpa [hβ' (-1) hb, Matrix.map_neg] using hpos'.trace_pos)
+      hpos.trace_pos).elim
 
 /-- If `φ(y) J φ(y)⁻¹ = J` for an embedding `φ` of the CM field `E`, then
 `φ(yᴴ B y) J = φ(y)ᴴ (φ(B) J) φ(y)` for every `B ∈ Mₙ(E)`. -/
@@ -220,7 +219,7 @@ theorem IsFrameFor.exists_posDef_conjTranspose_map_mul_mul_eq_smul {β : Matrix 
 `φ₀(β) J` and `φ(β)`, `φ ∈ Φ ∖ {φ₀}`, positive definite, and let `y ∈ GL_n(E)` with
 `φ₀(y) J φ₀(y)⁻¹ = J` be such that `(x⁻¹ y x)⁻¹` is a frame for `c·1` with `c > 0` rational.
 Then for every `φ ∈ Φ`, every root `r` of the characteristic polynomial of `φ(y)` has
-`r r̄ = c`. -/
+`r * star r = c`. -/
 theorem IsFrameFor.mul_star_eq_of_mem_roots {β : Matrix n n E} {x : GL n 𝔸ᶠ[E]}
     {J : Matrix n n ℂ} {y : GL n E} {c : ℚ} (hβ : IsFrameFor E β x)
     (h₀ : (β.map (φ₀ : E →+* ℂ) * J).PosDef)

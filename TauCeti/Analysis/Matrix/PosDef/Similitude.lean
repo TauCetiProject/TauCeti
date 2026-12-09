@@ -21,7 +21,7 @@ multiplier `c` is a matrix `Y` with `Yᴴ A Y = c A`.
 
 * An isometry (`c = 1`) is conjugate to a unitary matrix: if `Pᴴ A P = 1`, then `P⁻¹ Y P` is
   unitary.
-* Every eigenvalue `r` of a similitude has `r r̄ = c`: evaluate the form on an eigenvector.
+* Every eigenvalue `r` of a similitude has `r * star r = c`: evaluate the form on an eigenvector.
 
 ## Main results
 
@@ -32,7 +32,7 @@ multiplier `c` is a matrix `Y` with `Yᴴ A Y = c A`.
 * `Matrix.PosDef.exists_conj_mem_unitaryGroup`: an isometry of a positive definite form is
   conjugate to a unitary matrix.
 * `Matrix.PosDef.mul_star_eq_of_mem_roots`: the eigenvalues `r` of a similitude of a positive
-  definite form with multiplier `c` have `r r̄ = c`.
+  definite form with multiplier `c` have `r * star r = c`.
 
 ## References
 
@@ -58,8 +58,9 @@ theorem conjTranspose_mul_mul_mul_eq_of_commute {α : Type*} [Semiring α] [Star
     Yᴴ * B * Y * J = Yᴴ * (B * J) * Y := by
   simp only [Matrix.mul_assoc, h.eq]
 
-/-- If `M` is conjugate to a unitary matrix, then so is its entrywise conjugate `M̄`: if
-`u⁻¹ M u` is unitary, then so is `ū⁻¹ M̄ ū`, the entrywise conjugate of `u⁻¹ M u`. -/
+/-- If `M` is conjugate to a unitary matrix, then so is its entrywise conjugate `M.map star`: if
+`u⁻¹ M u` is unitary, then so is `(u.map star)⁻¹ (M.map star) (u.map star)`, the entrywise
+conjugate of `u⁻¹ M u`. -/
 theorem exists_conj_mem_unitaryGroup_map_star [DecidableEq n] {α : Type*} [CommRing α]
     [StarRing α] {M : Matrix n n α}
     (h : ∃ u : GL n α, (↑u⁻¹ : Matrix n n α) * M * (u : Matrix n n α) ∈ unitaryGroup n α) :
@@ -67,8 +68,8 @@ theorem exists_conj_mem_unitaryGroup_map_star [DecidableEq n] {α : Type*} [Comm
       unitaryGroup n α := by
   obtain ⟨u, hu⟩ := h
   refine ⟨GeneralLinearGroup.map (starRingEnd α) u, ?_⟩
-  -- `ū⁻¹ M̄ ū` is the entrywise conjugate of `u⁻¹ M u`, and entrywise conjugation preserves
-  -- unitarity (`Matrix.map_star_mem_unitaryGroup_iff`)
+  -- `(u.map star)⁻¹ (M.map star) (u.map star)` is the entrywise conjugate of `u⁻¹ M u`, and
+  -- entrywise conjugation preserves unitarity (`Matrix.map_star_mem_unitaryGroup_iff`)
   have hmap : (↑(GeneralLinearGroup.map (starRingEnd α) u)⁻¹ : Matrix n n α) *
       M.map (starRingEnd α) * (GeneralLinearGroup.map (starRingEnd α) u : Matrix n n α) =
         ((↑u⁻¹ : Matrix n n α) * M * (u : Matrix n n α)).map (starRingEnd α) := by
@@ -101,7 +102,7 @@ theorem exists_conj_mem_unitaryGroup (hA : A.PosDef) (hY : Yᴴ * A * Y = A) :
 
 /-- **Eigenvalues of a similitude of a positive definite form**: if `A` is positive definite and
 `Yᴴ A Y = c A` for a scalar `c`, then every root `r` of the characteristic polynomial of `Y` has
-`r r̄ = c`. -/
+`r * star r = c`. -/
 theorem mul_star_eq_of_mem_roots (hA : A.PosDef) {c : 𝕜} (hY : Yᴴ * A * Y = c • A) {r : 𝕜}
     (hr : r ∈ Y.charpoly.roots) : r * star r = c := by
   -- evaluate the form on an eigenvector `u` for `r`
@@ -113,8 +114,9 @@ theorem mul_star_eq_of_mem_roots (hA : A.PosDef) {c : 𝕜} (hY : Yᴴ * A * Y =
   refine mul_right_cancel₀ hq ?_
   calc r * star r * (star u ⬝ᵥ A *ᵥ u)
       = star (Y *ᵥ u) ⬝ᵥ A *ᵥ (Y *ᵥ u) := by
-        rw [hu, star_smul, mulVec_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul,
-          smul_eq_mul, mul_comm r, mul_assoc]
+        rw [hu]
+        simp [mulVec_smul, smul_dotProduct, dotProduct_smul]
+        ring
     _ = star u ⬝ᵥ (Yᴴ * A * Y) *ᵥ u := by
         rw [star_mulVec, ← dotProduct_mulVec, ← mulVec_mulVec, ← mulVec_mulVec]
     _ = c * (star u ⬝ᵥ A *ᵥ u) := by rw [hY, smul_mulVec, dotProduct_smul, smul_eq_mul]

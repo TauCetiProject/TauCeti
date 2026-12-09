@@ -57,12 +57,13 @@ theorem eq_one_or_eq_neg_one_of_zhatUnitsMap_eq_algebraMap {ε : (integralAdeles
     (h : (zhatUnitsMap K ε : FiniteAdeleRing (𝓞 K) K) = algebraMap K _ b) : b = 1 ∨ b = -1 := by
   set T := Algebra.trace ℚ K
   -- the finite adelic character is unchanged by `ε`, so `Tr (b t) ∈ ℤ ↔ Tr t ∈ ℤ`
+  -- `Tr t ∈ ℤ` exactly when `ψ_f` is trivial on the diagonal image of `t`
+  have hchar (t : K) : T t ∈ Set.range ((↑) : ℤ → ℚ) ↔
+      finiteAdeleAddChar K (algebraMap K (FiniteAdeleRing (𝓞 K) K) t) = 1 := by
+    simp [finiteAdeleAddChar_algebraMap, numberFieldTraceChar_apply_eq_one_iff, T,
+      RingHom.mem_range]
   have hb (t : K) : T (b * t) ∈ Set.range ((↑) : ℤ → ℚ) ↔ T t ∈ Set.range ((↑) : ℤ → ℚ) := by
-    have hR (r : ℚ) : r ∈ Set.range ((↑) : ℤ → ℚ) ↔ r ∈ (algebraMap ℤ ℚ).range := by
-      simp [RingHom.mem_range]
-    rw [hR, hR, ← numberFieldTraceChar_apply_eq_one_iff, ← numberFieldTraceChar_apply_eq_one_iff,
-      ← finiteAdeleAddChar_algebraMap, ← finiteAdeleAddChar_algebraMap, map_mul, ← h,
-      finiteAdeleAddChar_zhatUnitsMap_mul_eq_one_iff]
+    rw [hchar, hchar, map_mul, ← h, finiteAdeleAddChar_zhatUnitsMap_mul_eq_one_iff]
   have hT (r : ℚ) (t : K) : T (algebraMap ℚ K r * t) = r * T t := by
     rw [← Algebra.smul_def, LinearMap.map_smul, smul_eq_mul]
   -- `Tr (b ·)` vanishes on the kernel of the trace: every rational multiple `r t` has

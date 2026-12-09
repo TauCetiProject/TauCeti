@@ -266,11 +266,7 @@ theorem isFrameFor_one_of_mem_similitudePrincipalLevel {𝔑 : Ideal (𝓞 E)} {
   obtain ⟨m, hm⟩ := inv_mem_range_of_smul_star_mul_self_eq hG' (smul_star_mul_self_inv_eq h)
   have hc1 : c⁻¹ = 1 := by
     rcases Rat.eq_one_or_neg_one_pair_of_mul_eq_one ⟨k, by simpa using hk⟩ ⟨m, by simpa using hm⟩
-      (mul_inv_cancel₀ (inv_ne_zero hc.ne')) with h1 | h1
-    · exact h1.1
-    · have h0 := inv_pos.2 hc
-      rw [h1.1] at h0
-      norm_num at h0
+      (mul_inv_cancel₀ (inv_ne_zero hc.ne')) with h1 | h1 <;> linarith [inv_pos.2 hc, h1.1]
   refine ⟨ε, ?_⟩
   rwa [inv_eq_one.1 hc1, Rat.cast_one, map_one, one_smul] at h
 
