@@ -218,8 +218,8 @@ variable [IsFiniteMeasure ν]
 theorem im_silversteinMap :
     (silversteinMap ν y z m).im = ‖silversteinMap ν y z m‖ ^ 2 *
       (z.im + y * (m.im * ∫ t, ‖(t : ℂ) / (1 + t * m)‖ ^ 2 ∂ν)) := by
-  rw [silversteinMap_def, neg_im, inv_im, norm_neg, norm_inv, inv_pow, Complex.sq_norm,
-    im_sub_mul_integral_ofReal_div_one_add_ofReal_mul]
+  rw [silversteinMap_def, ← im_sub_mul_integral_ofReal_div_one_add_ofReal_mul]
+  simp [inv_im, Complex.sq_norm]
   ring
 
 /-- For `Im z > 0`, `silversteinMap` sends the upper half-plane into the region

@@ -294,10 +294,8 @@ theorem im_marchenkoPasturCompanion_pos (hz : 0 < z.im) :
     div_pos hz (Complex.normSq_pos.2 fun h ↦ by simp [h] at hz)
   have him : (marchenkoPasturCompanion y z).im =
       y * R.im + (y * μ.real {0} + 1 - y) * (z.im / Complex.normSq z) := by
-    rw [marchenkoPasturCompanion_def, hsplit, RCLike.ofReal_eq_complex_ofReal,
-      ← Complex.ofReal_one, ← Complex.ofReal_sub, Complex.sub_im, Complex.im_ofReal_mul,
-      Complex.im_ofReal_mul, Complex.add_im, Complex.im_ofReal_mul, inv_neg, Complex.neg_im,
-      Complex.inv_im]
+    rw [marchenkoPasturCompanion_def, hsplit]
+    simp [Complex.inv_im]
     ring
   rw [him]
   rcases eq_or_lt_of_le y.coe_nonneg with hy | hy
