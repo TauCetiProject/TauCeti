@@ -57,6 +57,8 @@ products over the places give absolute heights.
   product over all places of `K`; `TauCeti.GlobalNumberFields.finprod_normAbs_eq_one` is its
   degree-normalized form, and `TauCeti.GlobalNumberFields.prod_rpow_mul_finprod_rpow_eq_one`
   splits it into the infinite places and the finite places, with norms in the completions.
+* `TauCeti.GlobalNumberFields.inv_abs_norm_le_prod_normalizedAbsValue_inl`: for an algebraic
+  integer `x` and a finite set `S` of finite places, `|N_{K/ℚ}(x)|⁻¹ ≤ ∏_{v ∈ S} ‖x‖_v`.
 * `TauCeti.GlobalNumberFields.finprod_eq_prod_sum_infinitePlace`: a product over the places
   that is supported on a finite set `S` of finite places and the infinite places is a finite
   product indexed by `S ⊕ InfinitePlace K`.
@@ -225,6 +227,21 @@ theorem finprod_normalizedAbsValue_inl (hx : x ≠ 0) :
     finprod_comp_equiv (FinitePlace.equivHeightOneSpectrum (K := K)).symm
       (f := fun w : FinitePlace K ↦ w x),
     FinitePlace.prod_eq_inv_abs_norm hx]
+
+/-- For an algebraic integer `x` and a finite set `S` of finite places of `K`, the product of the
+normalized absolute values `‖x‖_v` over `S` is at least `|N_{K/ℚ}(x)|⁻¹`, which for `x ≠ 0` is the
+product over all finite places: the factors outside `S` are at most `1`. For `x = 0` the left
+side is `0⁻¹ = 0`. -/
+theorem inv_abs_norm_le_prod_normalizedAbsValue_inl (x : 𝓞 K)
+    (S : Finset (HeightOneSpectrum (𝓞 K))) :
+    ((|Algebra.norm ℚ (algebraMap (𝓞 K) K x)|⁻¹ : ℚ) : ℝ) ≤
+      ∏ v ∈ S, normalizedAbsValue (.inl v) (algebraMap (𝓞 K) K x) := by
+  rcases eq_or_ne (algebraMap (𝓞 K) K x) 0 with hx' | hx'
+  · simp [hx']
+  rw [← finprod_normalizedAbsValue_inl hx']
+  exact Finset.finprod_le_prod_of_le_one₀ S
+    (by simpa only [normalizedAbsValue_inl] using hasFiniteMulSupport_adicAbv hx')
+    (fun v ↦ normalizedAbsValue_nonneg _ _) fun v _ ↦ normalizedAbsValue_inl_algebraMap_le_one v x
 
 /-- **The product formula** for a number field, as a single product over all of its places, finite
 and infinite, of the normalized absolute values. -/

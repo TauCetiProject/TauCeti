@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.Contractible
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Compact
-public import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenEmbedding
-public import TauCeti.AlgebraicTopology.Singular.ReducedRelative
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Model
 public import TauCeti.Topology.Homotopy.StarConvexComplement
 public import Mathlib.Geometry.Manifold.Instances.Real
 import TauCeti.Geometry.Manifold.ModelTransport.Homeomorph
@@ -36,7 +34,7 @@ The argument is Hatcher's, run on the half-space model.
   forward the orientation sheaf of its interior.
 * **Interior pieces.** A compact convex set in the open half-space `f > 0` lies in an open subset
   of `H` which is also open in `E`, so by excision its local homology is computed in `E`, where it
-  vanishes above the dimension (`TauCeti.isZero_localHomology_symm_image_iUnion`).
+  vanishes above the dimension (`TauCeti.isZero_localHomology_subtype_of_isOpen`).
 * **Convex pieces of a chart.** Every compact convex set in `H` is of one of these two kinds, so
   local homology along it vanishes above the dimension
   (`TauCeti.isZero_localHomology_halfSpace_of_convex`). A chart `φ : M → H` transports this to
@@ -87,18 +85,13 @@ theorem isZero_localHomology_halfSpace_of_starConvex (hf : f ≠ 0)
     {K : Set ↥{x : E | 0 ≤ f x}} {p : E} (hK : StarConvex ℝ p (Subtype.val '' K))
     (hp : p ∈ Subtype.val '' K) (hfp : f p = 0) (hKb : Bornology.IsBounded (Subtype.val '' K))
     (k : ℕ) : IsZero (localHomology R K k) := by
-  let P := TopPair.ofSubset (Kᶜ : Set (TopCat.of ↥{x : E | 0 ≤ f x}))
-  have : ContractibleSpace P.fst :=
+  have : ContractibleSpace ↥{x : E | 0 ≤ f x} :=
     (convex_halfSpace_ge f.toLinearMap.isLinear 0).contractibleSpace ⟨0, by simp⟩
   -- The complement of `K` in the subspace `H` is the complement `H ∖ K` taken in `E`.
-  have : ContractibleSpace P.snd :=
-    ((IsEmbedding.subtypeVal.homeomorphImage Kᶜ).trans
+  exact isZero_localHomology_of_contractibleSpace R
+    (((IsEmbedding.subtypeVal.homeomorphImage Kᶜ).trans
       (.setCongr image_val_compl)).contractibleSpace_iff.2
-      (hK.contractibleSpace_halfSpace_diff hp hKb hf hfp)
-  rcases k with _ | k
-  · exact TopPair.isZero_singularHomology_zero P R
-  · exact (isZero_reducedSingularHomologyFunctor_of_contractibleSpace R P.snd k).of_iso
-      (asIso (P.reducedSingularHomologyδ R k))
+      (hK.contractibleSpace_halfSpace_diff hp hKb hf hfp)) k
 
 /-- **The local homology of a half-space at a boundary point vanishes** in every degree. -/
 theorem isZero_localHomology_halfSpace_singleton (hf : f ≠ 0) {x : ↥{x : E | 0 ≤ f x}}
@@ -107,41 +100,6 @@ theorem isZero_localHomology_halfSpace_singleton (hf : f ≠ 0) {x : ↥{x : E |
     (by simp) hx (by simp) k
 
 variable [FiniteDimensional ℝ E] {n : ℕ}
-
-/-- Local homology of the half-space along a compact convex set in the open half-space `f > 0`
-vanishes above the dimension. The open half-space is open both in `H = {x | 0 ≤ f x}` and in `E`,
-so excision computes the local homology in `E`. -/
-private theorem isZero_localHomology_halfSpace_of_pos (hn : finrank ℝ E = n)
-    {K : Set ↥{x : E | 0 ≤ f x}} (hKv : Convex ℝ (Subtype.val '' K)) (hKc : IsCompact K)
-    (hKf : ∀ x ∈ K, 0 < f x) {k : ℕ} (hk : n < k) : IsZero (localHomology R K k) := by
-  let O : Set ↥{x : E | 0 ≤ f x} := {x | 0 < f x}
-  have hO : IsOpen O := isOpen_lt continuous_const (f.continuous.comp continuous_subtypeVal)
-  -- The inclusions of the open half-space into `H` and into `E`.
-  let j : C(O, ↥{x : E | 0 ≤ f x}) := ⟨Subtype.val, continuous_subtypeVal⟩
-  let j' : C(O, E) := ⟨fun z ↦ z.val.val, continuous_subtypeVal.comp continuous_subtypeVal⟩
-  have hj : IsOpenEmbedding j := hO.isOpenEmbedding_subtypeVal
-  have hj' : IsOpenEmbedding j' := by
-    refine ⟨IsEmbedding.subtypeVal.comp IsEmbedding.subtypeVal, ?_⟩
-    have : range j' = {y : E | 0 < f y} := by
-      ext y
-      refine ⟨?_, fun (hy : 0 < f y) ↦ ⟨⟨⟨y, hy.le⟩, hy⟩, rfl⟩⟩
-      rintro ⟨z, rfl⟩
-      exact z.property
-    rw [this]
-    exact isOpen_lt continuous_const f.continuous
-  have hKj : j ⁻¹' K = j' ⁻¹' (Subtype.val '' K) := by
-    ext z
-    exact (Subtype.val_injective.mem_set_image (a := z.val) (s := K)).symm
-  have hKE : IsZero (localHomology R (Subtype.val '' K) k) := by
-    have := isZero_localHomology_symm_image_iUnion R (OpenPartialHomeomorph.refl E) hn
-      (K := fun _ : Unit ↦ Subtype.val '' K) (fun _ ↦ hKv)
-      (fun _ ↦ hKc.image continuous_subtypeVal) (fun _ ↦ subset_univ _) hk
-    simpa [iUnion_const] using this
-  refine (isZero_localHomology_iff_of_isOpenEmbedding R j hj rfl hKc.isClosed
-    (fun x hx ↦ ⟨⟨x, hKf x hx⟩, rfl⟩) k).1 ?_
-  exact (isZero_localHomology_iff_of_isOpenEmbedding R j' hj' hKj.symm
-    (hKc.image continuous_subtypeVal).isClosed (fun y ⟨x, hx, hxy⟩ ↦ ⟨⟨x, hKf x hx⟩, hxy⟩)
-    k).2 hKE
 
 /-- **Local homology of the half-space along a compact convex set vanishes above the
 dimension.** Let `f ≠ 0` be a functional on a real normed space of finite dimension `n`, and let
@@ -157,8 +115,9 @@ theorem isZero_localHomology_halfSpace_of_convex (hf : f ≠ 0) (hn : finrank �
     exact isZero_localHomology_halfSpace_of_starConvex R hf (hKv.starConvex ⟨x, hx, rfl⟩)
       ⟨x, hx, rfl⟩ hfx (hKc.image continuous_subtypeVal).isBounded k
   · simp only [not_exists, not_and] at h
-    exact isZero_localHomology_halfSpace_of_pos R hn hKv hKc
-      (fun x hx ↦ x.property.lt_of_ne' (h x hx)) hk
+    -- `K` lies in the open half-space `f > 0`, which is open in `E`
+    exact isZero_localHomology_subtype_of_isOpen R hn (isOpen_lt continuous_const f.continuous)
+      (fun _ hx ↦ le_of_lt hx) hKv hKc (fun x hx ↦ x.property.lt_of_ne' (h x hx)) hk
 
 variable {M : Type w} [TopologicalSpace M] [T2Space M]
   (φ : OpenPartialHomeomorph M ↥{x : E | 0 ≤ f x})

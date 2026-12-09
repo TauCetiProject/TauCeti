@@ -1,0 +1,246 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple
+public import TauCeti.MeasureTheory.Function.Lp.Indicator
+public import TauCeti.MeasureTheory.Function.Lp.L1AddLinfty
+public import TauCeti.MeasureTheory.Function.Lp.Linfty.Sigma
+import TauCeti.MeasureTheory.Function.Lp.Basic
+
+/-!
+# The Bochner couple `(L^{p₀}(μ; X₀), L^{p₁}(μ; X₁))`
+
+For a compatible couple `(X₀, X₁)` and `1 ≤ p₀, p₁ ≤ ∞`, the Bochner spaces `L^{p₀}(μ; X₀)` and
+`L^{p₁}(μ; X₁)` form a compatible couple, `TauCeti.CompatibleCouple.bochnerCouple`. Its ambient
+space is `L¹ + L^∞` of the Banach sum `X₀ + X₁` (`TauCeti.L1AddLinfty`), into which a function is
+embedded by composing it with `X₀ → X₀ + X₁` or `X₁ → X₀ + X₁`. Using the Banach sum rather than
+the ambient space of `(X₀, X₁)` makes the construction work even when that ambient space is merely
+a Hausdorff topological vector space. Two functions have the same image exactly when their values
+agree almost everywhere in the ambient space of the fibre couple
+(`TauCeti.CompatibleCouple.bochnerCouple_embed₀_eq_embed₁_iff`).
+
+At the infinite exponent the upper endpoint is restricted to the classes of σ-finite support,
+`TauCeti.bochnerUpperEndpoint`, which is all of `L^{p₁}` for `p₁ < ∞`
+(`TauCeti.bochnerUpperEndpoint_eq_top`) and `TauCeti.linftySigma` for `p₁ = ∞`
+(`TauCeti.bochnerUpperEndpoint_top`). This is the support convention for Bochner functions over
+an arbitrary measure: the classes of `L^{p₁}` for `p₁ < ∞`, and the classes of σ-finite support
+for `p₁ = ∞`, are approximated almost everywhere by simple functions supported on sets of finite
+measure. The lower endpoint is not restricted, so for `p₀ = ∞` it also contains classes without
+such an approximation.
+
+Multiplying a vector by the indicator of a set `A` of finite measure,
+`x ↦ 𝟙_A x`, is a map of couples from `(X₀, X₁)` to the Bochner couple. It induces
+`TauCeti.CompatibleCouple.bochnerIndicator : X₀ + X₁ → L^{p₀}(μ; X₀) + L^{p₁}(μ; X₁)`, which lies
+over `u ↦ 𝟙_A u` in `L¹ + L^∞` (`TauCeti.CompatibleCouple.sumSpaceEmbed_bochnerIndicator`).
+These maps build the simple functions with values in an interpolation space of `(X₀, X₁)`.
+
+## References
+
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces*, Volume I,
+  Springer, 2016, Chapter 2 and Appendix C.
+* J. Bergh and J. Löfström, *Interpolation Spaces. An Introduction*, Grundlehren 223,
+  Springer, 1976, §5.1.
+-/
+
+public noncomputable section
+
+open MeasureTheory
+open scoped ENNReal
+
+namespace TauCeti
+
+section UpperEndpoint
+
+variable (𝕜 X : Type*) {α : Type*} {mα : MeasurableSpace α} [NormedField 𝕜]
+  [NormedAddCommGroup X] [NormedSpace 𝕜 X] (p : ℝ≥0∞) (μ : Measure α)
+
+/-- The upper endpoint of the Bochner couple: the classes of `Lᵖ(μ; X)` that, when `p = ∞`, are
+almost everywhere finitely strongly measurable, that is, vanish off a set on which `μ` is
+σ-finite. For `p < ∞` this is all of `Lᵖ(μ; X)` (`TauCeti.bochnerUpperEndpoint_eq_top`), and for
+`p = ∞` it is `TauCeti.linftySigma` (`TauCeti.bochnerUpperEndpoint_top`). -/
+def bochnerUpperEndpoint : Submodule 𝕜 (Lp X p μ) where
+  carrier := {f | p = ∞ → AEFinStronglyMeasurable f μ}
+  zero_mem' _ := (aefinStronglyMeasurable_zero μ).congr (Lp.coeFn_zero X p μ).symm
+  add_mem' hf hg hp := ((hf hp).add (hg hp)).congr (Lp.coeFn_add _ _).symm
+  smul_mem' c _ hf hp := ((hf hp).const_smul c).congr (Lp.coeFn_smul c _).symm
+
+variable {𝕜 X p μ}
+
+@[simp]
+theorem mem_bochnerUpperEndpoint_iff {f : Lp X p μ} :
+    f ∈ bochnerUpperEndpoint 𝕜 X p μ ↔ (p = ∞ → AEFinStronglyMeasurable f μ) :=
+  Iff.rfl
+
+/-- For a finite exponent the upper endpoint of the Bochner couple is all of `Lᵖ`. -/
+theorem bochnerUpperEndpoint_eq_top (hp : p ≠ ∞) : bochnerUpperEndpoint 𝕜 X p μ = ⊤ :=
+  top_unique fun _ _ h => absurd h hp
+
+/-- At the infinite exponent the upper endpoint of the Bochner couple is `TauCeti.linftySigma`. -/
+theorem bochnerUpperEndpoint_top : bochnerUpperEndpoint 𝕜 X ∞ μ = linftySigma 𝕜 X μ := by
+  ext f
+  simp
+
+theorem isClosed_bochnerUpperEndpoint [Fact (1 ≤ p)] :
+    IsClosed (bochnerUpperEndpoint 𝕜 X p μ : Set (Lp X p μ)) := by
+  rcases eq_or_ne p ∞ with rfl | hp
+  · rw [bochnerUpperEndpoint_top]
+    exact isClosed_linftySigma
+  · rw [bochnerUpperEndpoint_eq_top hp, Submodule.top_coe]
+    exact isClosed_univ
+
+instance [CompleteSpace X] [Fact (1 ≤ p)] : CompleteSpace (bochnerUpperEndpoint 𝕜 X p μ) :=
+  isClosed_bochnerUpperEndpoint.isComplete.completeSpace_coe
+
+/-- An indicator class of a set of finite measure lies in the upper endpoint of the Bochner
+couple. -/
+theorem indicatorConstLp_mem_bochnerUpperEndpoint {s : Set α} (hs : MeasurableSet s)
+    (hμs : μ s ≠ ∞) (x : X) : indicatorConstLp p hs hμs x ∈ bochnerUpperEndpoint 𝕜 X p μ := by
+  rintro rfl
+  have : Fact (μ s < ∞) := ⟨hμs.lt_top⟩
+  have h := (mem_linftySigma_iff_exists_sigmaFinite (𝕜 := 𝕜) (f := indicatorConstLp ∞ hs hμs x)).2
+    ⟨s, hs, inferInstance, by
+      filter_upwards [indicatorConstLp_coeFn (p := ∞) (hs := hs) (hμs := hμs) (c := x)] with a ha
+      intro has
+      rw [ha, Set.indicator_of_notMem has]⟩
+  exact (mem_linftySigma_iff (𝕜 := 𝕜)).1 h
+
+variable (𝕜 p) in
+/-- `TauCeti.indicatorConstLpL`, `x ↦ 𝟙_s x`, with values in the upper endpoint of the Bochner
+couple. -/
+def bochnerUpperIndicatorL [Fact (1 ≤ p)] {s : Set α} (hs : MeasurableSet s) (hμs : μ s ≠ ∞) :
+    X →L[𝕜] bochnerUpperEndpoint 𝕜 X p μ :=
+  (indicatorConstLpL 𝕜 p hs hμs).codRestrict _ fun x => by
+    rw [indicatorConstLpL_apply]
+    exact indicatorConstLp_mem_bochnerUpperEndpoint hs hμs x
+
+@[simp]
+theorem coe_bochnerUpperIndicatorL_apply [Fact (1 ≤ p)] {s : Set α} (hs : MeasurableSet s)
+    (hμs : μ s ≠ ∞) (x : X) :
+    (bochnerUpperIndicatorL 𝕜 p hs hμs x : Lp X p μ) = indicatorConstLp p hs hμs x := by
+  simp [bochnerUpperIndicatorL]
+
+end UpperEndpoint
+
+namespace CompatibleCouple
+
+variable {𝕜 X₀ X₁ V : Type*} [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup X₀] [NormedSpace 𝕜 X₀] [NormedAddCommGroup X₁] [NormedSpace 𝕜 X₁]
+  [AddCommGroup V] [Module 𝕜 V] [TopologicalSpace V] [ContinuousAdd V] [T1Space V]
+  {α : Type*} {mα : MeasurableSpace α}
+
+/-- The Bochner couple `(L^{p₀}(μ; X₀), L^{p₁}(μ; X₁))` of a compatible couple `(X₀, X₁)`, for
+`1 ≤ p₀, p₁ ≤ ∞`. Both endpoints are embedded into `L¹ + L^∞` of the Banach sum `X₀ + X₁` by
+composing with the inclusions `X₀ → X₀ + X₁` and `X₁ → X₀ + X₁`; at `p₁ = ∞` the upper endpoint
+is restricted to the classes of σ-finite support (`TauCeti.bochnerUpperEndpoint`). -/
+def bochnerCouple (C : CompatibleCouple 𝕜 X₀ X₁ V) (p₀ p₁ : ℝ≥0∞) [Fact (1 ≤ p₀)]
+    [Fact (1 ≤ p₁)] (μ : Measure α) :
+    CompatibleCouple 𝕜 (Lp X₀ p₀ μ) (bochnerUpperEndpoint 𝕜 X₁ p₁ μ)
+      (L1AddLinfty 𝕜 C.SumSpace μ) where
+  embed₀ := L1AddLinfty.ofLp.comp (C.fstToSum.compLpL p₀ μ)
+  embed₁ := L1AddLinfty.ofLp.comp ((C.sndToSum.compLpL p₁ μ).comp
+    (bochnerUpperEndpoint 𝕜 X₁ p₁ μ).subtypeL)
+  embed₀_injective :=
+    L1AddLinfty.ofLp_injective.comp (C.fstToSum.compLp_injective C.fstToSum_injective)
+  embed₁_injective :=
+    L1AddLinfty.ofLp_injective.comp ((C.sndToSum.compLp_injective C.sndToSum_injective).comp
+      Subtype.val_injective)
+
+variable (C : CompatibleCouple 𝕜 X₀ X₁ V) {p₀ p₁ : ℝ≥0∞} [Fact (1 ≤ p₀)] [Fact (1 ≤ p₁)]
+  {μ : Measure α}
+
+@[simp]
+theorem bochnerCouple_embed₀_apply (f : Lp X₀ p₀ μ) :
+    (C.bochnerCouple p₀ p₁ μ).embed₀ f = L1AddLinfty.ofLp (C.fstToSum.compLp f) :=
+  (rfl)
+
+@[simp]
+theorem bochnerCouple_embed₁_apply (g : bochnerUpperEndpoint 𝕜 X₁ p₁ μ) :
+    (C.bochnerCouple p₀ p₁ μ).embed₁ g = L1AddLinfty.ofLp (C.sndToSum.compLp (g : Lp X₁ p₁ μ)) :=
+  (rfl)
+
+/-- Two functions of the Bochner couple have the same image in `L¹ + L^∞` exactly when their
+values agree almost everywhere in the ambient space of the fibre couple. -/
+theorem bochnerCouple_embed₀_eq_embed₁_iff (f : Lp X₀ p₀ μ)
+    (g : bochnerUpperEndpoint 𝕜 X₁ p₁ μ) :
+    (C.bochnerCouple p₀ p₁ μ).embed₀ f = (C.bochnerCouple p₀ p₁ μ).embed₁ g ↔
+      ∀ᵐ a ∂μ, C.embed₀ (f a) = C.embed₁ ((g : Lp X₁ p₁ μ) a) := by
+  rw [bochnerCouple_embed₀_apply, bochnerCouple_embed₁_apply, L1AddLinfty.ofLp_eq_ofLp_iff]
+  refine Filter.eventually_congr ?_
+  filter_upwards [C.fstToSum.coeFn_compLp f, C.sndToSum.coeFn_compLp (g : Lp X₁ p₁ μ)]
+    with a h₀ h₁
+  rw [h₀, h₁, ← C.sumSpaceEmbed_injective.eq_iff, sumSpaceEmbed_fstToSum,
+    sumSpaceEmbed_sndToSum]
+
+/-- A pair of functions lies in the intersection of the Bochner couple exactly when their values
+agree almost everywhere in the ambient space of the fibre couple. -/
+theorem mem_bochnerCouple_inter_iff {x : Lp X₀ p₀ μ × bochnerUpperEndpoint 𝕜 X₁ p₁ μ} :
+    x ∈ (C.bochnerCouple p₀ p₁ μ).inter ↔
+      ∀ᵐ a ∂μ, C.embed₀ (x.1 a) = C.embed₁ ((x.2 : Lp X₁ p₁ μ) a) := by
+  rw [mem_inter_iff, bochnerCouple_embed₀_eq_embed₁_iff]
+
+/-- The vectors `𝟙_A x₀` and `𝟙_A x₁` represent the same element of the sum of the Bochner couple
+whenever `(x₀, x₁)` lies in the intersection of `(X₀, X₁)`. -/
+private theorem bochnerCouple_fstToSum_indicatorConstLp {A : Set α} (hA : MeasurableSet A)
+    (hμA : μ A ≠ ∞) (x : C.inter) (g : bochnerUpperEndpoint 𝕜 X₁ p₁ μ)
+    (hg : (g : Lp X₁ p₁ μ) = indicatorConstLp p₁ hA hμA (C.interSnd x)) :
+    (C.bochnerCouple p₀ p₁ μ).fstToSum (indicatorConstLp p₀ hA hμA (C.interFst x)) =
+      (C.bochnerCouple p₀ p₁ μ).sndToSum g := by
+  refine sumSpace_ext _ ?_
+  rw [sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum, bochnerCouple_embed₀_eq_embed₁_iff, hg]
+  filter_upwards [indicatorConstLp_coeFn (p := p₀) (hs := hA) (hμs := hμA) (c := C.interFst x),
+    indicatorConstLp_coeFn (p := p₁) (hs := hA) (hμs := hμA) (c := C.interSnd x)] with a h₀ h₁
+  simp only [h₀, h₁]
+  by_cases ha : a ∈ A
+  · simp only [ha, Set.indicator_of_mem]
+    exact C.embed₀_interFst x
+  · simp [ha]
+
+variable (p₀ p₁) in
+/-- Multiplication by the indicator of a set `A` of finite measure, `u ↦ 𝟙_A u`, as a map from the
+sum `X₀ + X₁` to the sum of the Bochner couple `(L^{p₀}(μ; X₀), L^{p₁}(μ; X₁))`. It is induced by
+the map of couples `x ↦ 𝟙_A x` (`bochnerIndicator_fstToSum`, `bochnerIndicator_sndToSum`) and lies
+over `u ↦ 𝟙_A u` in `L¹ + L^∞` (`sumSpaceEmbed_bochnerIndicator`). -/
+def bochnerIndicator {A : Set α} (hA : MeasurableSet A) (hμA : μ A ≠ ∞) :
+    C.SumSpace →L[𝕜] (C.bochnerCouple p₀ p₁ μ).SumSpace :=
+  C.sumLift ((C.bochnerCouple p₀ p₁ μ).fstToSum.comp (indicatorConstLpL 𝕜 p₀ hA hμA))
+    ((C.bochnerCouple p₀ p₁ μ).sndToSum.comp (bochnerUpperIndicatorL 𝕜 p₁ hA hμA))
+    fun x => by
+      rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, indicatorConstLpL_apply]
+      exact C.bochnerCouple_fstToSum_indicatorConstLp hA hμA x _ (by simp)
+
+@[simp]
+theorem bochnerIndicator_fstToSum {A : Set α} (hA : MeasurableSet A) (hμA : μ A ≠ ∞) (x : X₀) :
+    C.bochnerIndicator p₀ p₁ hA hμA (C.fstToSum x) =
+      (C.bochnerCouple p₀ p₁ μ).fstToSum (indicatorConstLp p₀ hA hμA x) := by
+  simp [bochnerIndicator]
+
+@[simp]
+theorem bochnerIndicator_sndToSum {A : Set α} (hA : MeasurableSet A) (hμA : μ A ≠ ∞) (x : X₁) :
+    C.bochnerIndicator p₀ p₁ hA hμA (C.sndToSum x) =
+      (C.bochnerCouple p₀ p₁ μ).sndToSum (bochnerUpperIndicatorL 𝕜 p₁ hA hμA x) := by
+  simp [bochnerIndicator]
+
+/-- `bochnerIndicator` lies over multiplication by the indicator of `A` in `L¹ + L^∞`: the element
+`𝟙_A u` of the sum of the Bochner couple is the function `𝟙_A u` with values in `X₀ + X₁`, taken
+in any `Lq`. -/
+theorem sumSpaceEmbed_bochnerIndicator (q : ℝ≥0∞) [Fact (1 ≤ q)] {A : Set α}
+    (hA : MeasurableSet A) (hμA : μ A ≠ ∞) (u : C.SumSpace) :
+    (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed (C.bochnerIndicator p₀ p₁ hA hμA u) =
+      L1AddLinfty.ofLp (indicatorConstLp q hA hμA u) := by
+  obtain ⟨x₀, x₁, rfl⟩ := C.exists_fstToSum_add_sndToSum_eq u
+  have h (r : ℝ≥0∞) [Fact (1 ≤ r)] (y : C.SumSpace) :
+      (L1AddLinfty.ofLp (indicatorConstLp r hA hμA y) : L1AddLinfty 𝕜 C.SumSpace μ) =
+        L1AddLinfty.ofLp (indicatorConstLp q hA hμA y) :=
+    L1AddLinfty.ofLp_eq_ofLp_iff.2 (indicatorConstLp_coeFn.trans indicatorConstLp_coeFn.symm)
+  simp only [map_add, bochnerIndicator_fstToSum, bochnerIndicator_sndToSum, sumSpaceEmbed_fstToSum,
+    sumSpaceEmbed_sndToSum, bochnerCouple_embed₀_apply, bochnerCouple_embed₁_apply,
+    coe_bochnerUpperIndicatorL_apply, ContinuousLinearMap.compLp_indicatorConstLp, h]
+  rw [← map_add, indicatorConstLp_add]
+
+end CompatibleCouple
+
+end TauCeti
