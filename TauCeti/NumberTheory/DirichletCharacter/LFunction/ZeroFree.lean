@@ -25,7 +25,8 @@ predicate `TauCeti.ZeroFreeRightOf` into nonvanishing of the values of `χ.LFunc
 arbitrary cutoff, with the principal character's pole excepted. It reads the order through
 `DirichletCharacter.meromorphicOrderAt_LFunction_pos_iff`, whose principal case is the simple pole
 `TauCeti.meromorphicOrderAt_LFunctionTrivChar_one`.
-Combined with Mathlib's nonvanishing on `1 ≤ Re(s)`, it gives
+Combined with Mathlib's nonvanishing on `1 ≤ Re(s)` (away from `s = 1` for the principal
+character), it gives
 `DirichletCharacter.zeroFreeRightOf_one_LFunction`: every Dirichlet L-function is zero-free right
 of `1`.
 
