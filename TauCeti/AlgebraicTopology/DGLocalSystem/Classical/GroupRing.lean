@@ -21,9 +21,10 @@ representations of `π₁(X, x)` (`TauCeti.LocalCoefficientSystem.ofRepresentati
 is, the modules over the group ring `R[π₁(X, x)]` (`Rep.equivalenceModuleMonoidAlgebra`). This
 file composes the three equivalences
 (`TauCeti.dgLocalSystemDerivedEquivalenceModuleCat`), and computes the module of a DG local system:
-its homology `H^0(𝓕)` in degree zero, on which `R[π₁(X, x)]` acts through
-`H₀(Ω_x X; R) = R[π₁(X, x)]`
-(`TauCeti.dgLocalSystemDerivedEquivalenceModuleCatObjIso`).
+its homology `H^0(𝓕)` in degree zero, on which `g ∈ π₁(X, x)` acts as the class of `g⁻¹` in
+`H₀(Ω_x X; R) = R[π₁(X, x)]` does from the right
+(`TauCeti.IsDGRightModule.cohomologyRepresentation`,
+`TauCeti.dgLocalSystemDerivedEquivalenceModuleCatObjIso`).
 
 When `X` is aspherical at `x`, the regular DG local system `C_*(Ω_x X; R)`, a right DG module over
 itself, has homology concentrated in degree zero
@@ -95,8 +96,8 @@ theorem dgLocalSystemDerivedEquivalenceModuleCat_functor :
 
 /-- **The module of a DG local system is its homology in degree zero**: for a DG local system `𝓕`
 with homology concentrated in degree zero, the module over `R[π₁(X, x)]` it corresponds to is the
-homology `H^0(𝓕)`, on which `π₁(X, x)` acts through `H₀(Ω_x X; R)`
-(`TauCeti.IsDGRightModule.cohomologyGradingRepresentation`). -/
+homology `H^0(𝓕)`, on which `g ∈ π₁(X, x)` acts as the class of `g⁻¹` in `H₀(Ω_x X; R)` does from
+the right (`TauCeti.IsDGRightModule.cohomologyGradingRepresentation`). -/
 def dgLocalSystemDerivedEquivalenceModuleCatObjIso (M : DGLocalSystem.{w} X x R)
     (hM : HasCohomologyConcentratedInDegreeZero R x
       ((DGRightModuleCat.DerivedCategory.Q _).obj M)) :

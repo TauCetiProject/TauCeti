@@ -56,7 +56,7 @@ theorem monoidAlgebraRingEquivLaurentPolynomial_single (e : G ≃* Multiplicativ
 theorem monoidAlgebraRingEquivLaurentPolynomial_symm_T (e : G ≃* Multiplicative ℤ) (n : ℤ) :
     (monoidAlgebraRingEquivLaurentPolynomial R e).symm (T n) =
       MonoidAlgebra.single (e.symm (.ofAdd n)) 1 := by
-  rw [RingEquiv.symm_apply_eq, monoidAlgebraRingEquivLaurentPolynomial_single,
-    MulEquiv.apply_symm_apply, toAdd_ofAdd, map_one, one_mul]
+  rw [RingEquiv.symm_apply_eq]
+  simp
 
 end TauCeti
