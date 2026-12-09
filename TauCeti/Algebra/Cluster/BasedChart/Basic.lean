@@ -274,6 +274,16 @@ theorem eval_repr_symm (M : BasedChart u Λ B) (c : L →₀ R) :
   rw [← AlgHom.toLinearMap_apply, M.eval_toLinearMap, Module.Basis.constr_apply,
     LinearEquiv.apply_symm_apply]
 
+/-- If two charts agree on all monomials appearing in a finite coefficient family, its
+evaluations in the two charts are equal, even when their forms differ. -/
+theorem eval_repr_symm_eq_of_eqOn {u₂ : Rˣ} {Λ₂ : LinearMap.BilinForm ℤ L}
+    (M : BasedChart u Λ B) (N : BasedChart u₂ Λ₂ B)
+    (p : L →₀ R) (h : ∀ a ∈ p.support, M.monomial a = N.monomial a) :
+    M.eval ((QuantumTorus.basis u Λ).repr.symm p) =
+      N.eval ((QuantumTorus.basis u₂ Λ₂).repr.symm p) := by
+  rw [M.eval_repr_symm, N.eval_repr_symm]
+  exact Finset.sum_congr rfl fun a ha ↦ by simp only [h a ha]
+
 /-- The underlying inverse of a chart monomial, including the diagonal correction
 for a non-alternating form. -/
 theorem val_inv_monomial (M : BasedChart u Λ B) (a : L) :
@@ -448,6 +458,32 @@ theorem reindex_monomial (M : BasedChart u Λ B) (e : L ≃ₗ[ℤ] L')
     (he : ∀ a b, Λ' (e a) (e b) = Λ a b) (a : L') :
     (M.reindex e he).monomial a = M.monomial (e.symm a) :=
   (rfl)
+
+/-- Reindexing a coefficient family and its chart together preserves its evaluation. -/
+theorem eval_reindex_repr_symm (M : BasedChart u Λ B) (e : L ≃ₗ[ℤ] L')
+    (he : ∀ a b, Λ' (e a) (e b) = Λ a b) (p : L →₀ R) :
+    (M.reindex e he).eval
+        ((QuantumTorus.basis u Λ').repr.symm (Finsupp.domLCongr (R := R) e.toEquiv p)) =
+      M.eval ((QuantumTorus.basis u Λ).repr.symm p) := by
+  simp only [eval_repr_symm, ← Finsupp.linearCombination_apply, Finsupp.domLCongr_apply,
+    Finsupp.domCongr_apply, Finsupp.linearCombination_equivMapDomain]
+  congr 2
+  funext a
+  simp
+
+/-- Reindexing the lattice leaves the embedded chart range unchanged. -/
+@[simp]
+theorem eval_range_reindex (M : BasedChart u Λ B) (e : L ≃ₗ[ℤ] L')
+    (he : ∀ a b, Λ' (e a) (e b) = Λ a b) :
+    (M.reindex e he).eval.range = M.eval.range := by
+  let e' := (QuantumTorus.basis u Λ).repr.trans
+    ((Finsupp.domLCongr e.toEquiv).trans (QuantumTorus.basis u Λ').repr.symm)
+  have heval : (M.reindex e he).eval ∘ e' = M.eval := by
+    funext p
+    simpa only [Function.comp_apply, e', LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply]
+      using M.eval_reindex_repr_symm e he ((QuantumTorus.basis u Λ).repr p)
+  apply SetLike.coe_injective
+  exact (e'.surjective.range_comp (M.reindex e he).eval).symm.trans (congrArg Set.range heval)
 
 @[simp]
 theorem reindex_refl (M : BasedChart u Λ B) :

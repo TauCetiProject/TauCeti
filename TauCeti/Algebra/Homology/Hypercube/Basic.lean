@@ -114,6 +114,32 @@ theorem sum_comp_self (hf : ∀ ⦃S T⦄, ¬S ⊆ T → f S T = 0) (hg : ∀ �
   Fintype.sum_eq_single S fun _ hU ↦
     comp_eq_zero_of_not_subset hf hg fun h ↦ hU (h.2.antisymm h.1)
 
+/-- For two families of maps between the vertices that vanish unless `S ⊆ T`, if `f_{S,U}`
+vanishes for every `S ⊆ U ⊂ T`, the sum `∑_U g_{U,T} ∘ f_{S,U}` is the single term
+`g_{T,T} ∘ f_{S,T}`. -/
+theorem sum_comp_eq_self_comp (hf : ∀ ⦃S T⦄, ¬S ⊆ T → f S T = 0)
+    (hg : ∀ ⦃S T⦄, ¬S ⊆ T → g S T = 0) {S T : Finset ι}
+    (h : ∀ ⦃U⦄, S ⊆ U → U ⊂ T → f S U = 0) : ∑ U, g U T ∘ₗ f S U = g T T ∘ₗ f S T :=
+  Fintype.sum_eq_single T fun U hU ↦ by
+    by_cases hUT : U ⊆ T
+    · by_cases hSU : S ⊆ U
+      · rw [h hSU (hUT.ssubset_of_ne hU), LinearMap.comp_zero]
+      · exact comp_eq_zero_of_not_subset hf hg fun h' ↦ hSU h'.1
+    · exact comp_eq_zero_of_not_subset hf hg fun h' ↦ hUT h'.2
+
+/-- For two families of maps between the vertices that vanish unless `S ⊆ T`, if `g_{U,T}`
+vanishes for every `S ⊂ U ⊆ T`, the sum `∑_U g_{U,T} ∘ f_{S,U}` is the single term
+`g_{S,T} ∘ f_{S,S}`. -/
+theorem sum_comp_eq_comp_self (hf : ∀ ⦃S T⦄, ¬S ⊆ T → f S T = 0)
+    (hg : ∀ ⦃S T⦄, ¬S ⊆ T → g S T = 0) {S T : Finset ι}
+    (h : ∀ ⦃U⦄, S ⊂ U → U ⊆ T → g U T = 0) : ∑ U, g U T ∘ₗ f S U = g S T ∘ₗ f S S :=
+  Fintype.sum_eq_single S fun U hU ↦ by
+    by_cases hSU : S ⊆ U
+    · by_cases hUT : U ⊆ T
+      · rw [h (hSU.ssubset_of_ne (Ne.symm hU)) hUT, LinearMap.zero_comp]
+      · exact comp_eq_zero_of_not_subset hf hg fun h' ↦ hUT h'.2
+    · exact comp_eq_zero_of_not_subset hf hg fun h' ↦ hSU h'.1
+
 end Triangular
 
 variable {R C} (H : ChainHypercube R C)

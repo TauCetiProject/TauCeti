@@ -57,6 +57,7 @@ finite field with `q` elements whose point counts are `1 + qⁿ - tₙ`.
   at `x`, which vanishes in degree zero.
 * `PowerSeries.subst_exp_logOf` and `PowerSeries.logOf_subst_exp`: `exp (log f) = f` and
   `log (exp g) = g`.
+* `PowerSeries.logDeriv_subst_exp`: the logarithmic derivative of `exp g` is `g'`.
 * `PowerSeries.subst_exp_inj`: substitution into `exp` is injective on series without constant
   term.
 * `PowerSeries.logOf_mul`: `log (f g) = log f + log g`.
@@ -203,6 +204,12 @@ theorem logOf_subst_exp {g : A⟦X⟧} (hg : constantCoeff g = 0) :
     rw [subst_sub hsub, subst_one]
   rw [logOf_eq, hsub_one, ← subst_comp_subst_apply HasSubst.exp_sub_one hsub,
     subst_log_exp_sub_one, subst_X hsub]
+
+/-- The logarithmic derivative of `exp g` is `g'` when `g` has no constant term. -/
+@[simp]
+theorem logDeriv_subst_exp {g : A⟦X⟧} (hg : constantCoeff g = 0) :
+    logDeriv ((exp A).subst g) = d⁄dX g := by
+  rw [logDeriv, logOf_subst_exp hg]
 
 /-- The formal logarithm is injective on power series with constant coefficient one. -/
 theorem logOf_inj {f g : A⟦X⟧} (hf : constantCoeff f = 1) (hg : constantCoeff g = 1) :
