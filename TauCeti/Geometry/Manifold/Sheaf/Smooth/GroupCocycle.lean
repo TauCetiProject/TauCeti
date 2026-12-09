@@ -11,6 +11,7 @@ public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Coefficients
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 public import TauCeti.Geometry.Manifold.NonabelianCechH1
 public import TauCeti.Topology.Sheaves.Cech.Cocycle.Basic
+import TauCeti.Algebra.Homology.AddCommGrpCat.Basic
 
 /-!
 # Cocycles of an abelian Lie group as Čech cocycles
@@ -42,12 +43,15 @@ exactly when `TauCeti.NonabelianCechH1.toCechHomology` sends them to the same de
 class with coefficients in the `C^n` functions to `G`. For `n = ∞`, forgetting the `ℤ`-module
 structure identifies this cohomology with the Čech cohomology of Mathlib's sheaf
 `smoothSheafCommGroup`, read additively
-(`TauCeti.contMDiffAdditivePresheaf.homologyCechComplexAddEquiv`), compatibly with refinement, so
-the class of a smooth cocycle lands there (`TauCeti.NonabelianCechH1.smoothCechHomologyEquiv`,
-`TauCeti.NonabelianCechH1.smoothCechHomologyEquiv_refine`). For `G` the
-circle, this is the group on which the connecting map of the smooth exponential sequence
-`0 → ℤ → C^∞(-, ℝ) → C^∞(-, Circle) → 0` acts, and the image of the class of the transition
-functions of a circle bundle is its first Chern class, up to the sign convention.
+(`TauCeti.contMDiffAdditivePresheaf.homologyCechComplexAddEquiv`), compatibly with refinement and
+coordinatewise on representatives
+(`TauCeti.contMDiffAdditivePresheaf.homologyCechComplexAddEquiv_homologyπ`), so the class of a
+smooth cocycle lands there (`TauCeti.NonabelianCechH1.smoothCechHomologyEquiv`,
+`TauCeti.NonabelianCechH1.smoothCechHomologyEquiv_mk`,
+`TauCeti.NonabelianCechH1.smoothCechHomologyEquiv_refine`). For `G` the circle, this group is the
+intended domain of a fixed-cover connecting map of the smooth exponential sequence
+`0 → ℤ → C^∞(-, ℝ) → C^∞(-, Circle) → 0`, through which the first Chern class of a circle bundle is
+to be defined from the class of its transition functions; neither is constructed here.
 
 The construction of a global function from a section over an open set, needed to go back from
 Čech cochains to `TauCeti.IsContMDiffGroupCocycle`, extends the section by `1` outside the open
@@ -76,6 +80,11 @@ only constrain the values on the overlaps.
 * `TauCeti.NonabelianCechH1.toCechHomology_refine`: the class map commutes with refinement.
 * `TauCeti.NonabelianCechH1.cechHomologyEquiv_symm_toHomology`: the inverse bijection extends a
   Čech cocycle by `1`.
+* `TauCeti.contMDiffAdditivePresheaf.homologyCechComplexAddEquiv_homologyπ`: the comparison with
+  the Čech cohomology of `smoothSheafCommGroup` sends a class to the class with the same
+  coordinates.
+* `TauCeti.NonabelianCechH1.smoothCechHomologyEquiv_mk`: the class of a smooth cocycle in the Čech
+  cohomology of `smoothSheafCommGroup` is represented by its restrictions to the overlaps.
 * `TauCeti.NonabelianCechH1.smoothCechHomologyEquiv_refine`: the class in the Čech cohomology of
   `smoothSheafCommGroup` commutes with refinement.
 
@@ -110,7 +119,7 @@ variable (IB IG n B G) in
 /-- **The presheaf of `C^n` functions to a commutative Lie group `G`, as `ℤ`-modules.** Its
 sections over an open `W` are the `C^n` functions `W → G` under pointwise multiplication, written
 additively as `Additive C^n⟮IB, W; IG, G⟯`, and its restriction maps restrict functions. -/
-def contMDiffAdditivePresheaf : (Opens (TopCat.of B))ᵒᵖ ⥤ ModuleCat.{u} ℤ where
+@[expose] def contMDiffAdditivePresheaf : (Opens (TopCat.of B))ᵒᵖ ⥤ ModuleCat.{u} ℤ where
   obj W := ModuleCat.of ℤ (Additive C^n⟮IB, (unop W : Opens B); IG, G⟯)
   map h := ModuleCat.ofHom
     (MonoidHom.toAdditive (ContMDiffMap.restrictMonoidHom IB IG G (leOfHom h.unop))).toIntLinearMap
@@ -197,9 +206,8 @@ theorem contMDiffAdditivePresheaf.mem_cocycles₁_iff_eval
   refine forall₃_congr fun i j k ↦ ?_
   rw [contMDiffAdditivePresheaf.ext_iff, Subtype.forall]
   refine forall₂_congr fun b hb ↦ ?_
-  -- restriction is `rfl` on values (`eval_map`), so both sides agree once the sum is evaluated
-  rw [eval_add, eval_sub, eval_zero, div_mul_eq_mul_div, div_eq_one]
-  rfl
+  rw [eval_add, eval_sub, eval_zero, div_mul_eq_mul_div, div_eq_one, eval_map, eval_map, eval_map,
+    inclusion_mk, inclusion_mk, inclusion_mk]
 
 /-- **A `C^n` cocycle of a commutative Lie group is a Čech cocycle.** The restrictions of the
 `c i j` to the overlaps `U i ∩ U j` form a one-cocycle of the presheaf of `C^n` functions to `G`:
@@ -251,9 +259,8 @@ theorem isContMDiffCohomologous_iff_exists_d₀₁_eq
   · rintro ⟨h, hh, hcc'⟩
     refine ⟨fun i ↦ ofContMDiffOn (U i) (h i) (hh i), funext fun i ↦ funext fun j ↦ ?_⟩
     ext x
-    rw [d₀₁_apply, Pi.sub_apply, Pi.sub_apply, eval_sub, eval_sub]
-    -- the restricted sections take the values of `h` and of the cocycles at `x`
-    change h j x / h i x = c i j x / c' i j x
+    rw [d₀₁_apply, Pi.sub_apply, Pi.sub_apply, eval_sub, eval_sub, eval_map, eval_map]
+    simp only [eval_ofContMDiffOn, IsContMDiffGroupCocycle.eval_cechCocycle]
     rw [hcc' i j x x.property, div_eq_div_iff_mul_eq_mul, mul_assoc, mul_inv_cancel_left, mul_comm]
   · rintro ⟨b, hb⟩
     refine ⟨fun i ↦ Function.extend Subtype.val (eval (b i)) 1,
@@ -262,8 +269,9 @@ theorem isContMDiffCohomologous_iff_exists_d₀₁_eq
         eval (hc.cechCocycle.val i j - hc'.cechCocycle.val i j) ⟨x, hx⟩ := by
       rw [hb, Pi.sub_apply, Pi.sub_apply]
     rw [d₀₁_apply, eval_sub, eval_sub, div_eq_div_iff_mul_eq_mul] at h
-    change c' i j x = (Function.extend Subtype.val (eval (b j)) 1 x)⁻¹ * c i j x *
-      Function.extend Subtype.val (eval (b i)) 1 x
+    rw [eval_map, eval_map, IsContMDiffGroupCocycle.eval_cechCocycle,
+      IsContMDiffGroupCocycle.eval_cechCocycle, inclusion_mk, inclusion_mk] at h
+    beta_reduce
     rw [Subtype.val_injective.extend_apply (eval (b j)) 1 ⟨x, hx.2⟩,
       Subtype.val_injective.extend_apply (eval (b i)) 1 ⟨x, hx.1⟩, mul_assoc,
       eq_inv_mul_iff_mul_eq]
@@ -375,9 +383,8 @@ end NonabelianCechH1
 
 Forgetting the `ℤ`-module structure, the presheaf of smooth functions to `G` is the underlying
 presheaf of Mathlib's `smoothSheafCommGroup`, read additively through
-`commGroupAddCommGroupEquivalence`. Its Čech cohomology as an abelian group is therefore that of
-the sheaf of smooth functions to `G`, where the connecting maps of sheaf-theoretic exact sequences
-such as the exponential sequence are evaluated. -/
+`commGroupAddCommGroupEquivalence`. Its Čech cohomology for the family `U`, as an abelian group, is
+therefore the Čech cohomology for `U` of the sheaf of smooth functions to `G`, read additively. -/
 
 section Smooth
 
@@ -433,6 +440,147 @@ theorem contMDiffAdditivePresheaf.homologyCechComplexAddEquiv_homologyMap_cechCo
       V (forget₂ (ModuleCat.{u} ℤ) AddCommGrpCat.{u}) (contMDiffAdditivePresheaf IB IG ∞ B G) φ q
       _).trans (_ ≫= h.symm)) x
 
+/-- The components of `TauCeti.contMDiffAdditivePresheaf.forget₂Iso` are identities. -/
+@[simp]
+theorem contMDiffAdditivePresheaf.forget₂Iso_hom_app (W : (Opens (TopCat.of B))ᵒᵖ) :
+    (contMDiffAdditivePresheaf.forget₂Iso IB IG B G).hom.app W = 𝟙 _ :=
+  (rfl)
+
+/-- The components of the inverse of `TauCeti.contMDiffAdditivePresheaf.forget₂Iso` are
+identities. -/
+@[simp]
+theorem contMDiffAdditivePresheaf.forget₂Iso_inv_app (W : (Opens (TopCat.of B))ᵒᵖ) :
+    (contMDiffAdditivePresheaf.forget₂Iso IB IG B G).inv.app W = 𝟙 _ :=
+  (rfl)
+
+variable (U) in
+/-- On cycles, `TauCeti.contMDiffAdditivePresheaf.homologyCechComplexAddEquiv` is an isomorphism
+`c` of cycles which acts on each coordinate as the identity. -/
+private theorem contMDiffAdditivePresheaf.exists_cycles_homologyCechComplexAddEquiv (q : ℕ) :
+    ∃ c : (forget₂ (ModuleCat.{u} ℤ) AddCommGrpCat.{u}).obj
+        (((cechComplexFunctor U).obj (contMDiffAdditivePresheaf IB IG ∞ B G)).cycles q) ⟶
+      ((cechComplexFunctor U).obj ((smoothSheafCommGroup IB IG B G).obj ⋙
+        commGroupAddCommGroupEquivalence.functor)).cycles q, IsIso c ∧
+    (∀ y, homologyCechComplexAddEquiv U q
+        (((cechComplexFunctor U).obj (contMDiffAdditivePresheaf IB IG ∞ B G)).homologyπ q y) =
+      ((cechComplexFunctor U).obj ((smoothSheafCommGroup IB IG B G).obj ⋙
+        commGroupAddCommGroupEquivalence.functor)).homologyπ q (c y)) ∧
+    ∀ y (a : Fin (q + 1) → ι),
+      Limits.Pi.π (fun a : Fin (q + 1) → ι ↦ ((smoothSheafCommGroup IB IG B G).obj ⋙
+          commGroupAddCommGroupEquivalence.functor).obj (op (∏ᶜ fun j ↦ U (a j)))) a
+          (((cechComplexFunctor U).obj ((smoothSheafCommGroup IB IG B G).obj ⋙
+            commGroupAddCommGroupEquivalence.functor)).iCycles q (c y)) =
+        (forget₂Iso IB IG B G).hom.app _
+          (Limits.Pi.π (fun a : Fin (q + 1) → ι ↦
+              (contMDiffAdditivePresheaf IB IG ∞ B G).obj (op (∏ᶜ fun j ↦ U (a j)))) a
+            (((cechComplexFunctor U).obj (contMDiffAdditivePresheaf IB IG ∞ B G)).iCycles q
+              y)) := by
+  -- the comparison of Čech complexes underlying `homologyCechComplexAddEquiv`
+  let g := (CategoryTheory.cechComplexFunctorMapIso U
+      (forget₂ (ModuleCat.{u} ℤ) AddCommGrpCat.{u})).hom.app
+        (contMDiffAdditivePresheaf IB IG ∞ B G) ≫
+    (cechComplexFunctor U).map (forget₂Iso IB IG B G).hom
+  -- the map on cycles it induces
+  let c := ((((cechComplexFunctor U).obj (contMDiffAdditivePresheaf IB IG ∞ B G)).sc q).mapCyclesIso
+    (forget₂ (ModuleCat.{u} ℤ) AddCommGrpCat.{u})).inv ≫ HomologicalComplex.cyclesMap g q
+  have hπ : (forget₂ (ModuleCat.{u} ℤ) AddCommGrpCat.{u}).map
+      (((cechComplexFunctor U).obj (contMDiffAdditivePresheaf IB IG ∞ B G)).homologyπ q) ≫
+      (CategoryTheory.cechComplexFunctorMapHomologyIso U
+        (forget₂ (ModuleCat.{u} ℤ) AddCommGrpCat.{u})
+        (contMDiffAdditivePresheaf IB IG ∞ B G) q).hom ≫
+      HomologicalComplex.homologyMap ((cechComplexFunctor U).map (forget₂Iso IB IG B G).hom) q =
+        c ≫ ((cechComplexFunctor U).obj ((smoothSheafCommGroup IB IG B G).obj ⋙
+          commGroupAddCommGroupEquivalence.functor)).homologyπ q := by
+    rw [CategoryTheory.cechComplexFunctorMapHomologyIso_hom, Category.assoc,
+      Functor.map_homologyπ_comp_mapHomologicalComplexCompHomologyFunctorIso_inv_app_assoc,
+      HomologicalComplex.homologyπ_naturality_assoc, HomologicalComplex.homologyπ_naturality]
+    simp only [c, g, HomologicalComplex.cyclesMap_comp, Category.assoc]
+  -- `c` is `g` on the underlying chains; the domain of `c` is only defeq to the cycles of the
+  -- mapped complex, so the steps are composed as terms rather than rewrites
+  have hi : c ≫ ((cechComplexFunctor U).obj
+      ((smoothSheafCommGroup IB IG B G).obj ⋙ commGroupAddCommGroupEquivalence.functor)).iCycles q =
+      (forget₂ (ModuleCat.{u} ℤ) AddCommGrpCat.{u}).map
+        (((cechComplexFunctor U).obj (contMDiffAdditivePresheaf IB IG ∞ B G)).iCycles q) ≫ g.f q :=
+    (Category.assoc _ _ _).trans ((_ ≫= HomologicalComplex.cyclesMap_i g q).trans
+      ((Category.assoc _ _ _).symm.trans (Functor.mapCyclesIso_inv_comp_iCycles _ _ _ _ =≫ _)))
+  -- `g` acts on each factor of the Čech terms as the component of `forget₂Iso`
+  have hg (a : Fin (q + 1) → ι) : g.f q ≫
+      Limits.Pi.π (fun a : Fin (q + 1) → ι ↦ ((smoothSheafCommGroup IB IG B G).obj ⋙
+        commGroupAddCommGroupEquivalence.functor).obj (op (∏ᶜ fun j ↦ U (a j)))) a =
+      (forget₂ (ModuleCat.{u} ℤ) AddCommGrpCat.{u}).map (Limits.Pi.π (fun a : Fin (q + 1) → ι ↦
+        (contMDiffAdditivePresheaf IB IG ∞ B G).obj (op (∏ᶜ fun j ↦ U (a j)))) a) ≫
+        (forget₂Iso IB IG B G).hom.app _ :=
+    (Category.assoc _ _ _).trans
+      ((_ ≫= CategoryTheory.cechComplexFunctor_map_f_π U _ (forget₂Iso IB IG B G).hom q a).trans
+        ((Category.assoc _ _ _).symm.trans
+          (CategoryTheory.cechComplexFunctorMapIso_hom_app_f_π U
+            (forget₂ (ModuleCat.{u} ℤ) AddCommGrpCat.{u})
+            (contMDiffAdditivePresheaf IB IG ∞ B G) q a =≫ _)))
+  refine ⟨c, by dsimp only [c, g]; infer_instance,
+    fun y ↦ (ConcreteCategory.congr_hom hπ y).trans (ConcreteCategory.comp_apply _ _ _),
+    fun y a ↦ ConcreteCategory.congr_hom ((Category.assoc _ _ _).symm.trans
+      ((hi =≫ _).trans ((Category.assoc _ _ _).trans (_ ≫= hg a)))) y⟩
+
+variable (U) in
+/-- **`homologyCechComplexAddEquiv` on representatives.** It sends the class of a Čech cycle `y`
+of the presheaf of `ℤ`-modules of smooth functions to the class of the Čech cycle `z` of
+`smoothSheafCommGroup`, read additively, with the same coordinates. -/
+theorem contMDiffAdditivePresheaf.homologyCechComplexAddEquiv_homologyπ (q : ℕ)
+    (y : ((cechComplexFunctor U).obj (contMDiffAdditivePresheaf IB IG ∞ B G)).cycles q)
+    (z : ((cechComplexFunctor U).obj
+      ((smoothSheafCommGroup IB IG B G).obj ⋙ commGroupAddCommGroupEquivalence.functor)).cycles q)
+    (h : ∀ a : Fin (q + 1) → ι,
+      Limits.Pi.π (fun a : Fin (q + 1) → ι ↦ ((smoothSheafCommGroup IB IG B G).obj ⋙
+          commGroupAddCommGroupEquivalence.functor).obj (op (∏ᶜ fun j ↦ U (a j)))) a
+          (((cechComplexFunctor U).obj ((smoothSheafCommGroup IB IG B G).obj ⋙
+            commGroupAddCommGroupEquivalence.functor)).iCycles q z) =
+        (forget₂Iso IB IG B G).hom.app _
+          (Limits.Pi.π (fun a : Fin (q + 1) → ι ↦
+              (contMDiffAdditivePresheaf IB IG ∞ B G).obj (op (∏ᶜ fun j ↦ U (a j)))) a
+            (((cechComplexFunctor U).obj (contMDiffAdditivePresheaf IB IG ∞ B G)).iCycles q y))) :
+    homologyCechComplexAddEquiv U q
+        (((cechComplexFunctor U).obj (contMDiffAdditivePresheaf IB IG ∞ B G)).homologyπ q y) =
+      ((cechComplexFunctor U).obj ((smoothSheafCommGroup IB IG B G).obj ⋙
+        commGroupAddCommGroupEquivalence.functor)).homologyπ q z := by
+  obtain ⟨c, -, hπ, hc⟩ :=
+    exists_cycles_homologyCechComplexAddEquiv (IB := IB) (IG := IG) (G := G) U q
+  rw [hπ y]
+  congr 1
+  exact HomologicalComplex.addCommGrpCat_iCycles_injective _ q <|
+    Limits.Concrete.Pi.map_ext _ (𝟭 _) _ _ fun a ↦ (hc y a).trans (h a).symm
+
+variable (U) in
+/-- **`homologyCechComplexAddEquiv` on the class of a cocycle.** It sends the class of a Čech
+one-cocycle `c` of the presheaf of `ℤ`-modules of smooth functions to the class of any Čech cycle
+`z` of `smoothSheafCommGroup`, read additively, whose coordinate indexed by `a : Fin 2 → ι` is the
+restriction of `c (a 0) (a 1)`. -/
+theorem contMDiffAdditivePresheaf.homologyCechComplexAddEquiv_toHomology
+    (c : cocycles₁ (contMDiffAdditivePresheaf IB IG ∞ B G) U)
+    (z : ((cechComplexFunctor U).obj
+      ((smoothSheafCommGroup IB IG B G).obj ⋙ commGroupAddCommGroupEquivalence.functor)).cycles 1)
+    (hz : ∀ a : Fin 2 → ι,
+      Limits.Pi.π (fun a : Fin 2 → ι ↦ ((smoothSheafCommGroup IB IG B G).obj ⋙
+          commGroupAddCommGroupEquivalence.functor).obj (op (∏ᶜ fun j ↦ U (a j)))) a
+          (((cechComplexFunctor U).obj ((smoothSheafCommGroup IB IG B G).obj ⋙
+            commGroupAddCommGroupEquivalence.functor)).iCycles 1 z) =
+        (forget₂Iso IB IG B G).hom.app _
+          ((contMDiffAdditivePresheaf IB IG ∞ B G).map
+            (homOfLE (le_inf (leOfHom (Limits.Pi.π _ 0)) (leOfHom (Limits.Pi.π _ 1)))).op
+            (c.val (a 0) (a 1)))) :
+    homologyCechComplexAddEquiv U 1 (toHomology _ U c) =
+      ((cechComplexFunctor U).obj ((smoothSheafCommGroup IB IG B G).obj ⋙
+        commGroupAddCommGroupEquivalence.functor)).homologyπ 1 z := by
+  obtain ⟨φ, _, -, hφ⟩ :=
+    exists_cycles_homologyCechComplexAddEquiv (IB := IB) (IG := IG) (G := G) U 1
+  have hy : φ (inv φ z) = z := by
+    rw [← ConcreteCategory.comp_apply, IsIso.inv_hom_id, ConcreteCategory.id_apply]
+  have h (a : Fin 2 → ι) := hφ (inv φ z) a
+  rw [hy] at h
+  rw [toHomology_eq_homologyπ _ U c (inv φ z) fun a ↦ ?_]
+  · exact homologyCechComplexAddEquiv_homologyπ U 1 _ z h
+  · -- the components of `forget₂Iso` are identities
+    exact (h a).symm.trans (hz a)
+
 variable (U) in
 /-- **The transition class in the Čech cohomology of the sheaf of smooth functions.** For a
 commutative Lie group `G`, the nonabelian Čech `H¹` of smooth cocycles on `U` is in bijection with
@@ -459,6 +607,28 @@ theorem NonabelianCechH1.smoothCechHomologyEquiv_symm_apply
     (smoothCechHomologyEquiv U).symm y =
       (cechHomologyEquiv U).symm ((homologyCechComplexAddEquiv U 1).symm y) :=
   (rfl)
+
+/-- **The smooth transition class on representatives.** The class of a smooth cocycle `c` in the
+Čech cohomology of `smoothSheafCommGroup` is the class of any Čech cycle whose coordinate indexed
+by `a : Fin 2 → ι` is the restriction of `c (a 0) (a 1)`. -/
+theorem NonabelianCechH1.smoothCechHomologyEquiv_mk
+    (hc : IsContMDiffGroupCocycle IB IG ∞ (fun i ↦ (U i : Set B)) c)
+    (z : ((cechComplexFunctor U).obj
+      ((smoothSheafCommGroup IB IG B G).obj ⋙ commGroupAddCommGroupEquivalence.functor)).cycles 1)
+    (hz : ∀ a : Fin 2 → ι,
+      Limits.Pi.π (fun a : Fin 2 → ι ↦ ((smoothSheafCommGroup IB IG B G).obj ⋙
+          commGroupAddCommGroupEquivalence.functor).obj (op (∏ᶜ fun j ↦ U (a j)))) a
+          (((cechComplexFunctor U).obj ((smoothSheafCommGroup IB IG B G).obj ⋙
+            commGroupAddCommGroupEquivalence.functor)).iCycles 1 z) =
+        (contMDiffAdditivePresheaf.forget₂Iso IB IG B G).hom.app _
+          ((contMDiffAdditivePresheaf IB IG ∞ B G).map
+            (homOfLE (le_inf (leOfHom (Limits.Pi.π _ 0)) (leOfHom (Limits.Pi.π _ 1)))).op
+            (hc.cechCocycle.val (a 0) (a 1)))) :
+    smoothCechHomologyEquiv U (mk c hc) =
+      ((cechComplexFunctor U).obj ((smoothSheafCommGroup IB IG B G).obj ⋙
+        commGroupAddCommGroupEquivalence.functor)).homologyπ 1 z := by
+  rw [smoothCechHomologyEquiv_apply, toCechHomology_mk]
+  exact homologyCechComplexAddEquiv_toHomology U _ z hz
 
 /-- The base point maps to zero. -/
 @[simp]
