@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Normalization
-public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 public import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
-import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 
 /-!
 # Functoriality of the relative normalization
@@ -45,8 +43,6 @@ part of `f.normalization` over the open image of `f` is the normalization of `Y`
   `f : Y ⟶ J` lies canonically over `J` through `f.fromNormalization`.
 * `AlgebraicGeometry.Scheme.Hom.isDominant_fromNormalization`: relative normalization of a dominant
   morphism is dominant, hence surjective.
-* `AlgebraicGeometry.Scheme.isIso_functionFieldMap_fromNormalization_fromSpecStalk_genericPoint`:
-  the normalization of an integral scheme in its function field is birational.
 
 ## References
 
@@ -176,32 +172,3 @@ instance _root_.AlgebraicGeometry.Scheme.Hom.isDominant_fromNormalization {X Y :
   exact IsDominant.of_comp f.toNormalization f.fromNormalization
 
 end TauCeti
-
-namespace AlgebraicGeometry.Scheme
-
-open CategoryTheory
-
-universe u
-
-/-- **The normalization is birational.** The normalization `Y^ν → Y` of an integral scheme in its
-function field induces an isomorphism `k(Y) ≅ k(Y^ν)` of function fields. -/
-instance isIso_functionFieldMap_fromNormalization_fromSpecStalk_genericPoint (Y : Scheme.{u})
-    [IsIntegral Y] :
-    IsIso (Y.fromSpecStalk (genericPoint Y)).fromNormalization.functionFieldMap := by
-  set f := Y.fromSpecStalk (genericPoint Y)
-  -- `f` factors as `Spec k(Y) ⟶ Y^ν ⟶ Y`, and its pullback of rational functions is an isomorphism.
-  have key (g : Spec Y.functionField ⟶ Y) [IsDominant g] (hg : g = f) :
-      IsIso g.functionFieldMap := by
-    subst hg
-    infer_instance
-  have hcomp := key _ f.toNormalization_fromNormalization
-  rw [Hom.functionFieldMap_comp] at hcomp
-  -- The second factor is a homomorphism of fields, so injective, and surjective by `hcomp`.
-  have : IsIso f.toNormalization.functionFieldMap := by
-    rw [ConcreteCategory.isIso_iff_bijective]
-    refine ⟨f.toNormalization.functionFieldMap.hom.injective, ?_⟩
-    have := (ConcreteCategory.isIso_iff_bijective _).mp hcomp
-    exact Function.Surjective.of_comp this.2
-  exact IsIso.of_isIso_comp_right _ f.toNormalization.functionFieldMap
-
-end AlgebraicGeometry.Scheme

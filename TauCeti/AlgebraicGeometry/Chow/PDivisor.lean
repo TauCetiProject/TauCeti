@@ -7,15 +7,12 @@ module
 
 public import Mathlib.AlgebraicGeometry.Normalization
 public import Mathlib.AlgebraicGeometry.OrderOfVanishing.Basic
+public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 public import TauCeti.AlgebraicGeometry.Normalization.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.Principal
-import TauCeti.AlgebraicGeometry.Birational.TopologicalDegree.Birationality
-import TauCeti.AlgebraicGeometry.Morphisms.CodimensionOne.FiniteType
-import TauCeti.AlgebraicGeometry.Morphisms.Finite.ProjectionFormula
-import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
-import TauCeti.AlgebraicGeometry.Normalization.Finite
 import TauCeti.AlgebraicGeometry.Normalization.Normal
+import TauCeti.AlgebraicGeometry.Normalization.Order
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.ZeroLocus
 
 /-!
@@ -33,8 +30,10 @@ divisor zero but support the node.
 
 A *`P`-divisor* is a triple `(U, U', x)` of nonempty opens covering `M` and a nonzero rational
 function `x`, invertible on `U ∩ U'`, such that the divisor given by `x` on `U` and by `1` on `U'`
-has support exactly `M ∖ U'`; `x` is its *defining function*. Unlike its Cartier divisor, the
-triple remembers `x`, which the intersection of `P`-divisors with rational equivalences uses.
+has support exactly `M ∖ U'`; `x` is its *defining function*. The divisor does not depend on the
+choice of `U`, so `TauCeti.AlgebraicGeometry.PDivisor` stores `U'` and `x` and asks only that some
+such `U` exist. Unlike its Cartier divisor, a `P`-divisor remembers `x`, which the intersection of
+`P`-divisors with rational equivalences uses.
 The basic example is the divisor of zeros of a function `x` regular on `U` whose inverse is regular
 on `U'`, vanishing exactly off `U'`, such as the pullback of the coordinate along a dominant
 morphism `M ⟶ ℙ¹` with `U`, `U'` the preimages of `ℙ¹ ∖ ∞` and `ℙ¹ ∖ 0`.
@@ -60,7 +59,8 @@ morphism `M ⟶ ℙ¹` with `U`, `U'` the preimages of `ℙ¹ ∖ ∞` and `ℙ�
   `M`, or for `x` regular off `V` on `M` locally of finite type over a field, the support is the
   union of the components of the Weil divisor of `D`, the closure of the points off `V` where `x`
   has nonzero order. In the second case the orders of `x` on `M` are sums of nonnegative orders
-  on `M^ν` (`AlgebraicGeometry.Scheme.Hom.finsum_residueDegree_mul_ord_functionFieldMap`).
+  on `M^ν`, so `x` has nonzero order where `ν^* x` does over it
+  (`TauCeti.AlgebraicGeometry.Scheme.ord_ne_zero_iff_exists_ord_fromNormalization_ne_zero`).
 
 ## References
 
@@ -208,51 +208,6 @@ theorem cartierSupport_eq_closure [IsLocallyNoetherian M]
   · rintro ⟨w, rfl, hw0⟩
     exact hw0
 
-/-- Over a field, at a point `q` where `x` is regular, `x` has nonzero order exactly when its
-pullback has nonzero order at some point of the normalization over `q`: by the projection formula
-for the finite birational normalization, the order of `x` at a codimension-one `q` is the sum of
-the nonnegative orders `[κ(w) : κ(q)] ord_w(ν^* x)`, and the normalization preserves codimension
-one. -/
-private theorem ord_ne_zero_iff_exists_ord_fromNormalization_ne_zero [IsLocallyNoetherian M]
-    {k : Type u} [Field k] (s : M ⟶ Spec (.of k)) [LocallyOfFiniteType s] {x : M.functionField}
-    {q : M} (a : M.presheaf.stalk q) (ha : algebraMap _ M.functionField a = x) :
-    M.ord x q ≠ 0 ↔ ∃ w, (M.fromSpecStalk (genericPoint M)).fromNormalization w = q ∧
-      (M.fromSpecStalk (genericPoint M)).normalization.ord
-        ((M.fromSpecStalk (genericPoint M)).fromNormalization.functionFieldMap.hom x) w ≠ 0 := by
-  set ν := (M.fromSpecStalk (genericPoint M)).fromNormalization with hν
-  have : IsSchemeTheoreticallyDominant (M.fromSpecStalk (genericPoint M)) := .of_isDominant _
-  have : IsFinite ν := by
-    open TauCeti.AlgebraicGeometry in
-    exact isFinite_fromNormalization_fromSpecStalk_genericPoint_of_locallyOfFiniteType s
-  have hnonneg (w) (hw : ν w = q) :
-      0 ≤ (M.fromSpecStalk (genericPoint M)).normalization.ord (ν.functionFieldMap.hom x) w := by
-    subst hw
-    rw [← ha, Hom.functionFieldMap_algebraMap_stalk]
-    rcases eq_or_ne (ν.stalkMap w a) 0 with h0 | h0
-    · simp [h0]
-    · exact ord_algebraMap_nonneg h0
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp
-  by_cases hq1 : coheight q = 1
-  · -- The projection formula for `ν`, which has topological degree one.
-    let : Fintype {w // ν w = q} := (ν.finite_preimage_singleton q).fintype
-    have hdeg : ν.toRationalMap.topologicalDegree = 1 := by
-      rw [RationalMap.topologicalDegree_eq_one_iff_isIso, Hom.functionFieldMap_toRationalMap]
-      infer_instance
-    have H := ν.finsum_residueDegree_mul_ord_functionFieldMap hq1 (Units.mk0 x hx)
-    rw [hdeg, Nat.cast_one, one_mul, Units.val_mk0, finsum_eq_sum_of_fintype] at H
-    rw [← H, Ne, Finset.sum_eq_zero_iff_of_nonneg fun (w : {w // ν w = q}) _ ↦
-      mul_nonneg (Nat.cast_nonneg _) (hnonneg w w.property)]
-    simp only [Finset.mem_univ, true_implies, not_forall, mul_eq_zero, Nat.cast_eq_zero,
-      (ν.residueDegree_ne_zero_iff _).mpr (ν.finite_residueField _), false_or, Subtype.exists,
-      exists_prop, ← hν]
-  · rw [ord_eq_zero_of_coheight_neq_one hq1, ne_self_iff_false, false_iff]
-    rintro ⟨w, rfl, hw0⟩
-    have hw1 : coheight w = 1 := by
-      by_contra h
-      exact hw0 (ord_eq_zero_of_coheight_neq_one h _)
-    exact hq1 (ν.coheight_apply_eq_one k s w hw1)
-
 /-- **The support of an effective divisor** (Kresch, Remark 1.2). On an integral scheme locally of
 finite type over a field, if `x` is regular at every point off `V`, the support is the union of the
 components of the Weil divisor: the closure of the points off `V` at which `x` has nonzero order. -/
@@ -263,7 +218,7 @@ theorem cartierSupport_eq_closure_of_forall_exists_algebraMap_eq [IsLocallyNoeth
     M.cartierSupport V x = closure {p | p ∉ V ∧ M.ord x p ≠ 0} :=
   cartierSupport_eq_closure_of_forall_ord_ne_zero_iff fun q hqV ↦
     have ⟨a, ha⟩ := hx q hqV
-    ord_ne_zero_iff_exists_ord_fromNormalization_ne_zero s a ha
+    TauCeti.AlgebraicGeometry.Scheme.ord_ne_zero_iff_exists_ord_fromNormalization_ne_zero s a ha
 
 end AlgebraicGeometry.Scheme
 
@@ -275,22 +230,21 @@ variable (M : Scheme.{u}) [IsIntegral M]
 /-- A **`P`-divisor** on an integral scheme `M` (Kresch, Definition 1.4): nonempty opens `U`, `U'`
 covering `M` and a nonzero rational function `x`, its *defining function*, invertible on `U ∩ U'`,
 such that the Cartier divisor `D` given by `x` on `U` and by `1` on `U'` has support, read on the
-normalization, exactly `M ∖ U'`. Two `P`-divisors with the same Cartier divisor can differ by
-their defining functions. -/
+normalization, exactly `M ∖ U'`. Since `D` does not depend on the choice of `U`, only its existence
+is recorded. Two `P`-divisors with the same Cartier divisor can differ by their defining
+functions. -/
 @[ext]
 structure PDivisor where
-  /-- The open on which the divisor is cut out by the defining function. -/
-  U : M.Opens
   /-- The open on which the divisor is trivial, the complement of its support. -/
   U' : M.Opens
-  nonempty_U : (U : Set M).Nonempty
   nonempty_U' : (U' : Set M).Nonempty
-  sup_eq_top : U ⊔ U' = ⊤
   /-- The defining function. -/
   definingFunction : M.functionFieldˣ
-  /-- The defining function is invertible at every point of `U ∩ U'`. -/
-  exists_isUnit : ∀ p ∈ U ⊓ U', ∃ a : M.presheaf.stalk p, IsUnit a ∧
-    algebraMap _ M.functionField a = definingFunction
+  /-- Some nonempty open `U`, on which the divisor is cut out by the defining function, covers `M`
+  together with `U'`, and the defining function is invertible at every point of `U ∩ U'`. -/
+  exists_open : ∃ U : M.Opens, (U : Set M).Nonempty ∧ U ⊔ U' = ⊤ ∧
+    ∀ p ∈ U ⊓ U', ∃ a : M.presheaf.stalk p, IsUnit a ∧
+      algebraMap _ M.functionField a = definingFunction
   /-- The support of the divisor is the complement of `U'`. -/
   cartierSupport_eq : M.cartierSupport U' definingFunction = (U' : Set M)ᶜ
 
@@ -315,11 +269,6 @@ theorem mem_support_iff {p : M} : p ∈ D.support ↔ p ∉ D.U' := by
 theorem isClosed_support : IsClosed D.support :=
   M.isClosed_cartierSupport _ _
 
-/-- The support of a `P`-divisor lies in the open on which the defining function cuts it out. -/
-theorem support_subset : D.support ⊆ D.U := fun p hp ↦ by
-  have hp' : p ∈ D.U ⊔ D.U' := D.sup_eq_top ▸ trivial
-  exact (Opens.mem_sup.mp hp').resolve_right ((D.mem_support_iff).mp hp)
-
 /-- **The `P`-divisor of zeros of a function** (Kresch, arXiv v2 p. 4). A nonzero rational
 function `x`, regular on `U`, with inverse regular on `U'`, and vanishing at every point off `U'`,
 is the defining function of a `P`-divisor whose support is `M ∖ U'`, its zero locus. For a dominant
@@ -331,13 +280,11 @@ noncomputable def ofZeroLocus (U U' : M.Opens) (hU : (U : Set M).Nonempty)
     (hxU' : ∀ p ∈ U', ∃ b : M.presheaf.stalk p, algebraMap _ M.functionField b = x⁻¹)
     (hx0 : ∀ p ∉ U', ∃ a ∈ maximalIdeal (M.presheaf.stalk p),
       algebraMap _ M.functionField a = x) : PDivisor M where
-  U := U
   U' := U'
-  nonempty_U := hU
   nonempty_U' := hU'
-  sup_eq_top := hsup
   definingFunction := x
-  exists_isUnit p hp := by
+  exists_open := by
+    refine ⟨U, hU, hsup, fun p hp ↦ ?_⟩
     obtain ⟨a, ha⟩ := hxU p (Opens.mem_inf.mp hp).1
     obtain ⟨b, hb⟩ := hxU' p (Opens.mem_inf.mp hp).2
     refine ⟨a, IsUnit.of_mul_eq_one b (FaithfulSMul.algebraMap_injective _ M.functionField ?_), ha⟩
@@ -350,10 +297,6 @@ variable {U U' : M.Opens} {hU : (U : Set M).Nonempty} {hU' : (U' : Set M).Nonemp
   {hxU : ∀ p ∈ U, ∃ a : M.presheaf.stalk p, algebraMap _ M.functionField a = x}
   {hxU' : ∀ p ∈ U', ∃ b : M.presheaf.stalk p, algebraMap _ M.functionField b = x⁻¹}
   {hx0 : ∀ p ∉ U', ∃ a ∈ maximalIdeal (M.presheaf.stalk p), algebraMap _ M.functionField a = x}
-
-@[simp]
-theorem ofZeroLocus_U : (ofZeroLocus U U' hU hU' hsup x hxU hxU' hx0).U = U :=
-  (rfl)
 
 @[simp]
 theorem ofZeroLocus_U' : (ofZeroLocus U U' hU hU' hsup x hxU hxU' hx0).U' = U' :=
