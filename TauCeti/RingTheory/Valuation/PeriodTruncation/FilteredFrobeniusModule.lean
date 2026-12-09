@@ -196,9 +196,13 @@ noncomputable def filteredFrobeniusModuleMap (g : E →+* E') (hg : (v'.comap g)
       filteredFrobeniusModule v' p r hσ hp0' hp1' hr where
   hom := (mapAlgHom p r g hg hgΛ).toLinearMap
   map_fil i x hx := by
-    change mapAlgHom p r g hg hgΛ x ∈ v'.periodFiltration p r i.toNat
+    refine (mem_filteredFrobeniusModule_fil hσ hp0' hp1' hr).2 ?_
+    -- The goal applies `(mapAlgHom ..).toLinearMap` through the module structure of the
+    -- `ModuleCat` carrier, which `AlgHom.toLinearMap_apply` does not match syntactically.
+    change mapAlgHom p r g hg hgΛ x ∈ _
     rw [coe_mapAlgHom]
-    exact periodFiltration_le_comap_map hg i.toNat hx
+    exact periodFiltration_le_comap_map hg i.toNat
+      ((mem_filteredFrobeniusModule_fil hσ hp0 hp1 hr).1 hx)
   hom_phi i x hx := by
     by_cases hi : 0 ≤ i
     · have key (y : v.PeriodTruncation p r) : mapAlgHom p r g hg hgΛ y = map p r g hg y := by
