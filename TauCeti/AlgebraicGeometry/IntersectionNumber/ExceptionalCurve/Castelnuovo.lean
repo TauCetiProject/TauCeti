@@ -96,24 +96,21 @@ private theorem exists_mk_eq_and_sections_of_subsingleton_cohomology_one
   -- The twist `E.sheaf ⊗ M` lies in the class of `L(nE)`, which is generated along `E`.
   let N := D.tensorProduct M
   have hN : LineBundleClass.mk N = LineBundleClass.mk L * (LineBundleClass.mk D)⁻¹ ^ n := by
-    rw [LineBundleClass.mk_tensorProduct, hM, mul_comm, pow_succ, mul_assoc, mul_assoc,
-      inv_mul_cancel, mul_one]
+    rw [LineBundleClass.mk_tensorProduct, hM]
+    simp [pow_succ', mul_left_comm (LineBundleClass.mk L), -LineBundleClass.inv_mk]
   obtain ⟨t, ht⟩ : ∃ t : Γ(N.obj, ⊤), x ∈ N.obj.nonvanishingLocus t := by
     cases n with
     | zero =>
       rw [pow_zero, mul_one, LineBundleClass.mk_eq_mk_iff] at hN
       obtain ⟨φ⟩ := hN
       obtain ⟨s, hs⟩ := hcover x
-      obtain ⟨t, ht⟩ := range_nonvanishingLocus_eq_of_iso φ.symm ⊤ ▸
-        Set.mem_range_self (f := L.obj.nonvanishingLocus) s
-      exact ⟨t, ht ▸ hs⟩
+      exact ⟨φ.symm.hom.app ⊤ s, by rwa [nonvanishingLocus_hom_app]⟩
     | succ m =>
       exact hE.exists_mem_nonvanishingLocus_of_mk_eq e hL (i := m) (by push_cast at hn ⊢; omega)
         hN hx
-  obtain ⟨t', ht'⟩ := range_nonvanishingLocus_eq_of_iso (D.tensorProductObjIso M ≪≫
-      whiskerRightIso (eqToIso hE.isEffectiveCartier.toInvertibleSheaf_obj) M.obj) ⊤ ▸
-    Set.mem_range_self (f := N.obj.nonvanishingLocus) t
-  exact ⟨t', ht' ▸ ht⟩
+  let φ := D.tensorProductObjIso M ≪≫
+    whiskerRightIso (eqToIso hE.isEffectiveCartier.toInvertibleSheaf_obj) M.obj
+  exact ⟨φ.hom.app ⊤ t, by rwa [nonvanishingLocus_hom_app]⟩
 
 /-- **Castelnuovo's contraction from a line bundle.** Let `X` be an integral scheme proper over a
 Noetherian ring `R`, and `E` an exceptional curve of the first kind on `X`, with `e : ℙ¹_κ ≅ E`.
