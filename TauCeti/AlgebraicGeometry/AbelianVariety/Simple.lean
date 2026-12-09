@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Product
 import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
 import TauCeti.AlgebraicGeometry.AbelianVariety.Image
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Dimension
-import TauCeti.AlgebraicGeometry.Morphisms.Flat.Dimension
 import TauCeti.Topology.KrullDimension.Irreducible
 
 /-!
@@ -140,10 +139,9 @@ theorem IsSimple.surjective_of_ne_one (hB : IsSimple B) {f : A ⟶ B} (hf : f �
 /-- A simple abelian variety has dimension at most that of the source of any nonzero
 homomorphism into it. -/
 theorem IsSimple.dim_le_of_ne_one (hB : IsSimple B) {f : A ⟶ B} (hf : f ≠ 1) :
-    B.dim ≤ A.dim := by
+    B.dim ≤ A.dim :=
   have := hB.surjective_of_ne_one hf
-  have := flat_of_surjective f
-  exact (Hom.toSchemeHom f).topologicalKrullDim_le_of_flat_of_surjective
+  dim_le_of_surjective f
 
 /-- A homomorphism into a simple abelian variety whose dimension is at least that of the source
 is an isogeny exactly when it is nonzero. For endomorphisms of a simple abelian variety the

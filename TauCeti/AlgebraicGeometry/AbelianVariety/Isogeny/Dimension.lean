@@ -7,11 +7,13 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.FaithfullyFlat
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Dimension
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Dimension
 
 /-!
-# Surjective homomorphisms of equal-dimensional abelian varieties
+# Surjective homomorphisms of abelian varieties and dimension
 
-A surjective homomorphism between abelian varieties of equal dimension is an isogeny.
+The target of a surjective homomorphism of abelian varieties has dimension at most that of the
+source, and a surjective homomorphism between abelian varieties of equal dimension is an isogeny.
 In particular a surjective endomorphism is an isogeny over any ground field.
 
 ## References
@@ -26,6 +28,13 @@ open CategoryTheory AlgebraicGeometry
 namespace TauCeti.AlgebraicGeometry.AbelianVariety
 
 universe u
+
+/-- The target of a surjective homomorphism of abelian varieties has dimension at most that of
+the source. -/
+theorem dim_le_of_surjective {K : Type u} [Field K] {A B : AbelianVariety K} (f : A ⟶ B)
+    [Surjective (Hom.toSchemeHom f)] : B.dim ≤ A.dim := by
+  have := flat_of_surjective f
+  exact (Hom.toSchemeHom f).topologicalKrullDim_le_of_flat_of_surjective
 
 /-- A surjective homomorphism between abelian varieties of the same dimension is an isogeny. -/
 theorem isIsogeny_of_surjective_of_dim_eq {K : Type u} [Field K] {A B : AbelianVariety K}
