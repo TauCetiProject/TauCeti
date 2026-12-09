@@ -308,8 +308,9 @@ theorem IsPath.nodup_arrows {s t : V} {p : ArrowWalk Q s t} (hp : p.IsPath) : p.
 /-- A path on finitely many vertices has fewer arrows than there are vertices. -/
 theorem IsPath.length_lt_card [Fintype V] {s t : V} {p : ArrowWalk Q s t} (hp : p.IsPath) :
     p.length < Fintype.card V := by
-  simpa only [vertices, length, @Quiver.Path.vertices_length V ⟨Q⟩, Nat.add_one_le_iff] using
-    hp.length_le_card
+  have hcard : p.vertices.length ≤ Fintype.card V := ((isPath_def p).1 hp).length_le_card
+  have hlen : p.vertices.length = p.length + 1 := @Quiver.Path.vertices_length V ⟨Q⟩ _ _ p
+  omega
 
 /-- A directed *cycle*: a closed walk of positive length that visits no vertex twice, apart from
 its common first and last vertex. A loop is a cycle of length one. -/
