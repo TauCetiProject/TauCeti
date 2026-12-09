@@ -26,11 +26,6 @@ laws.
 
 ## Main results
 
-* `TauCeti.toConfig_preimage_setOf_exists_mem`, `TauCeti.measurableSet_setOf_exists_mem_config`:
-  the event `{x | ∃ u ∈ x, u ∈ A}` that some point of a configuration lies in a measurable set `A`
-  is measurable.
-* `TauCeti.pi_preimage_toConfig_eq_zero_of_poissonConfigLaw`: for `μ W ≠ ∞`, the tuple preimages
-  of a null set of `poissonConfigLaw μ W` are null for the products of `μ.restrict W`.
 * `TauCeti.poissonConfigLaw_setOf_exists_mem_eq_zero_iff`: for `μ W ≠ ∞`, this event is null for
   `poissonConfigLaw μ W` exactly when `μ.restrict W A = 0`.
 * `TauCeti.poissonConfigLaw_absolutelyContinuous_of_restrict`,
@@ -56,33 +51,7 @@ namespace TauCeti
 
 variable {S : Type*}
 
-/-- A tuple has an entry in `A` exactly when some point of its configuration lies in `A`. -/
-theorem toConfig_preimage_setOf_exists_mem (n : ℕ) (A : Set S) :
-    toConfig (n := n) ⁻¹' {x : Finset S | ∃ u ∈ x, u ∈ A} = ⋃ i : Fin n, Function.eval i ⁻¹' A := by
-  ext x
-  simp only [mem_preimage, mem_ofPred_eq, mem_toConfig, mem_iUnion, Function.eval]
-  exact ⟨fun ⟨_, ⟨i, hi⟩, hu⟩ ↦ ⟨i, hi ▸ hu⟩, fun ⟨i, hi⟩ ↦ ⟨x i, ⟨i, rfl⟩, hi⟩⟩
-
 variable [MeasurableSpace S]
-
-/-- For a measurable set `A`, the event that some point of a configuration lies in `A` is
-measurable. -/
-theorem measurableSet_setOf_exists_mem_config {A : Set S} (hA : MeasurableSet A) :
-    MeasurableSet {x : Finset S | ∃ u ∈ x, u ∈ A} := by
-  refine measurableSet_configMeasurableSpace_iff.2 fun n ↦ ?_
-  rw [toConfig_preimage_setOf_exists_mem]
-  exact MeasurableSet.iUnion fun i ↦ hA.preimage (measurable_pi_apply i)
-
-/-- On a window of finite measure, the tuple preimages of a null set of the Poisson law are null
-for the product measures. -/
-theorem pi_preimage_toConfig_eq_zero_of_poissonConfigLaw {μ : Measure S} {W : Set S}
-    (hW : μ W ≠ ∞) {s : Set (Finset S)} (h : poissonConfigLaw μ W s = 0) (n : ℕ) :
-    (Measure.pi fun _ : Fin n ↦ μ.restrict W) (toConfig ⁻¹' s) = 0 := by
-  obtain ⟨t, hst, htm, ht⟩ := exists_measurable_superset_of_null h
-  rw [poissonConfigLaw_apply μ W htm, tsum_eq_zero_iff] at ht
-  -- The coefficient `e^{-μ(W)} / n!` of the Poisson sum is not zero.
-  exact measure_mono_null (preimage_mono hst) ((mul_eq_zero.1 (ht n)).resolve_left
-    (ENNReal.div_ne_zero.2 ⟨by simpa using hW, ENNReal.natCast_ne_top _⟩))
 
 /-- If `μ.restrict W A = 0`, then almost no configuration of the Poisson law of `μ` on `W` has a
 point in `A`. -/
