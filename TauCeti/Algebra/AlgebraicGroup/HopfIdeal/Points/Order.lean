@@ -119,13 +119,13 @@ theorem _root_.TauCeti.HopfIdeal.comapOfSurjective_eq_iff_forall_mem_quotientPoi
       ∀ (A : CommAlgCat.{v} R) (g : HopfAlgebra.points (R := R) (H := H) A),
         toConv (g.ofConv.comp (e.hom.hom : H' →ₐ[R] H)) ∈ quotientPointsSubgroup H' I' A ↔
           g ∈ quotientPointsSubgroup H I A := by
-  -- `BialgHom.mapDomain` is precomposition, and `CommHopfAlgCat.of R H` is `H`.
+  -- `BialgHom.mapDomain` is precomposition.
   have key (A : CommAlgCat.{v} R) (g : HopfAlgebra.points (R := R) (H := H) A) :
       toConv (g.ofConv.comp (e.hom.hom : H' →ₐ[R] H)) ∈ quotientPointsSubgroup H'
           (I.comapOfSurjective e.hom.hom (ConcreteCategory.bijective_of_isIso e.hom).2) A ↔
-        g ∈ quotientPointsSubgroup H I A :=
-    BialgHom.mapDomain_apply (A := A) e.hom.hom g ▸
-      BialgHom.mapDomain_mem_quotientPointsSubgroup_comapOfSurjective_iff e.hom.hom _ I A g
+        g ∈ quotientPointsSubgroup H I A := by
+    rw [← BialgHom.mapDomain_apply]
+    exact BialgHom.mapDomain_mem_quotientPointsSubgroup_comapOfSurjective_iff e.hom.hom _ I A g
   refine ⟨fun h ↦ h ▸ key, fun h ↦ HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq fun A ↦ ?_⟩
   ext x
   -- Write `x` as the image `(x ∘ e⁻¹) ∘ e` of a point of `G`.
