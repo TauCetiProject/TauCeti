@@ -15,7 +15,6 @@ public import TauCeti.NumberTheory.LocalField.Padic
 import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.DiscreteValuationRing
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.NumberTheory.Padics.Matrix
 
 /-!
@@ -42,7 +41,7 @@ decompositions of products; they are matched coset by coset in two steps:
   (`HeckeRing.GLn.exists_mem_map_SLnZ_inv_mul_mem_conjAct`).
 
 The last fact is strong approximation for `SL_n`
-(`HeckeRing.GLn.exists_mapGL_inv_mul_mem_ker_toZModPow`), together with two properties of a
+(`PadicInt.exists_mapGL_inv_mul_mem_ker_toZModPow`), together with two properties of a
 conjugate `g GL_n(ℤ_p) g⁻¹`: clearing the denominators of `g` and `g⁻¹` shows that it contains a
 principal congruence subgroup (`HeckeRing.GLn.exists_map_mem_conjAct_of_mem_ker`), and by the
 Cartan decomposition it contains elements of `GL_n(ℤ_p)` of every unit determinant.
@@ -168,29 +167,6 @@ private theorem hasIntEntries_of_isPIntegral {g : GL (Fin n) ℚ}
   exact (mul_left_cancel₀ (pow_ne_zero k (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero))
     h).symm
 
-omit [Fact p.Prime] in
-/-- An element of `GL_n(ℚ)` of positive determinant which, with its inverse, has integer entries
-lies in `SL_n(ℤ)`. -/
-private theorem mem_SLnZ_of_hasIntEntries {g : GL (Fin n) ℚ}
-    (hdet : 0 < (g : Matrix (Fin n) (Fin n) ℚ).det) (hg : HasIntEntries n g)
-    (hg' : HasIntEntries n g⁻¹) : g ∈ SLnZ n := by
-  obtain ⟨A, hA⟩ := (hasIntEntries_iff n).mp hg
-  obtain ⟨B, hB⟩ := (hasIntEntries_iff n).mp hg'
-  have hAB : A.det * B.det = 1 := by
-    have h : (g : Matrix (Fin n) (Fin n) ℚ).det * (↑g⁻¹ : Matrix (Fin n) (Fin n) ℚ).det = 1 := by
-      rw [← det_mul, ← Units.val_mul, mul_inv_cancel, Units.val_one, det_one]
-    rw [hA, hB, ← Int.cast_det, ← Int.cast_det] at h
-    exact_mod_cast h
-  have hA1 : A.det = 1 := by
-    rcases Int.eq_one_or_neg_one_of_mul_eq_one hAB with h | h
-    · exact h
-    · rw [hA, ← Int.cast_det, h] at hdet
-      norm_num at hdet
-  rw [SLnZ_eq_GLnZ_inf_glpos, Subgroup.mem_inf]
-  refine ⟨(mem_GLnZ_iff_hasIntEntries_and_det n).mpr ⟨hg, Or.inl ?_⟩, (mem_glpos g).mpr ?_⟩
-  · rw [hA, ← Int.cast_det, hA1, Int.cast_one]
-  · rwa [GeneralLinearGroup.val_det_apply]
-
 end PIntegral
 
 variable (n p : ℕ) [Fact p.Prime]
@@ -198,14 +174,6 @@ variable (n p : ℕ) [Fact p.Prime]
 section Integrality
 
 variable {n p}
-
-/-- A rational matrix with integer entries has entries in `ℤ_p`. -/
-theorem map_mem_padicIntEntries_of_hasIntEntries {g : GL (Fin n) ℚ} (hg : HasIntEntries n g) :
-    GeneralLinearGroup.map (algebraMap ℚ ℚ_[p]) g ∈ padicIntEntries (Fin n) p := by
-  obtain ⟨A, hA⟩ := (hasIntEntries_iff n).mp hg
-  refine mem_padicIntEntries_iff_norm_le_one.mpr fun i j ↦ ?_
-  rw [GeneralLinearGroup.map_apply, hA, Matrix.map_apply, map_intCast]
-  exact Padic.norm_int_le_one _
 
 /-- A `p`-primary matrix has entries in `ℤ_p`. -/
 theorem map_mem_padicIntEntries_of_mem_pPrimaryInt {γ : GL (Fin n) ℚ}
@@ -241,25 +209,6 @@ end Integrality
 section Approximation
 
 variable {n p}
-
-/-- **Strong approximation for `SL_n`**: every element of `GL_n(ℤ_p)` of determinant one is
-congruent modulo `p^N` to an element of `SL_n(ℤ)`. -/
-theorem exists_mapGL_inv_mul_mem_ker_toZModPow {V : GL (Fin n) ℤ_[p]}
-    (hV : GeneralLinearGroup.det V = 1) (N : ℕ) :
-    ∃ σ : SpecialLinearGroup (Fin n) ℤ, (SpecialLinearGroup.mapGL ℤ_[p] σ)⁻¹ * V ∈
-      (GeneralLinearGroup.map (PadicInt.toZModPow (p := p) N)).ker := by
-  let V' : SpecialLinearGroup (Fin n) (ZMod (p ^ N)) :=
-    ⟨(PadicInt.toZModPow N).mapMatrix (V : Matrix (Fin n) (Fin n) ℤ_[p]), by
-      rw [← RingHom.map_det, ← GeneralLinearGroup.val_det_apply, hV, Units.val_one, map_one]⟩
-  obtain ⟨σ, hσ⟩ := SpecialLinearGroup.map_intCast_zmod_surjective V'
-  have h (i j : Fin n) : (((σ : Matrix (Fin n) (Fin n) ℤ) i j : ℤ) : ZMod (p ^ N)) =
-      PadicInt.toZModPow N ((V : Matrix (Fin n) (Fin n) ℤ_[p]) i j) := by
-    simpa [V'] using congrArg (fun M : SpecialLinearGroup (Fin n) (ZMod (p ^ N)) ↦
-      (M : Matrix (Fin n) (Fin n) (ZMod (p ^ N))) i j) hσ
-  refine ⟨σ, ?_⟩
-  rw [MonoidHom.mem_ker, map_mul, map_inv, inv_mul_eq_one]
-  ext i j
-  simp [GeneralLinearGroup.map_apply, SpecialLinearGroup.mapGL_coe_matrix, h]
 
 /-- **Every conjugate of `GL_n(ℤ_p)` contains a principal congruence subgroup**: for
 `g ∈ GL_n(ℚ_p)` there is `N` such that every element of `GL_n(ℤ_p)` congruent to `1` modulo
@@ -323,7 +272,7 @@ theorem exists_mem_map_SLnZ_inv_mul_mem_conjAct (g : GL (Fin n) ℚ_[p]) {u : GL
   obtain ⟨t, ht⟩ := exists_det_mul_diagGL_eq_one U
   have hdet : GeneralLinearGroup.det (U * (k * diagGL t * k⁻¹)) = 1 := by
     simpa only [map_mul, map_inv, mul_inv_cancel_comm] using ht
-  obtain ⟨σ, hσ⟩ := exists_mapGL_inv_mul_mem_ker_toZModPow hdet N
+  obtain ⟨σ, hσ⟩ := PadicInt.exists_mapGL_inv_mul_mem_ker_toZModPow hdet N
   refine ⟨SpecialLinearGroup.mapGL ℚ_[p] σ, ⟨SpecialLinearGroup.mapGL ℚ σ, coe_mem_SLnZ n σ,
     SpecialLinearGroup.map_mapGL_int _ σ⟩, ?_⟩
   convert mul_mem (hN _ hσ) (inv_mem (hk t)) using 1
@@ -407,7 +356,7 @@ private theorem map_SLnZ_eq_inf :
     exact GLPadicInt.map_mem _
   · rintro _ ⟨hK, g, hg, rfl⟩
     obtain ⟨hdet, h₁, h₂⟩ := mem_posDetPIntegral.mp hg
-    refine ⟨g, mem_SLnZ_of_hasIntEntries hdet
+    refine ⟨g, mem_SLnZ_of_hasIntEntries n hdet
       (hasIntEntries_of_isPIntegral h₁ (glPadicInt_le_padicIntEntries hK))
       (hasIntEntries_of_isPIntegral h₂ ?_), rfl⟩
     rw [map_inv]
@@ -426,8 +375,8 @@ private theorem map_pPrimaryInt_le_map_posDetPIntegral :
   exact ⟨γ, mem_posDetPIntegral_of_mem_pPrimaryInt hγ, rfl⟩
 
 /-- The stabilizer condition for the comparison, `exists_mem_map_SLnZ_inv_mul_mem_conjAct` stated
-with the binders of `HeckeCosetModule.mapSubgroupRingEquiv`, which keeps the elaboration of
-`pPrimaryPadicRingEquiv` fast. -/
+with the binders of `HeckeCosetModule.mapSubgroupRingEquiv`. -/
+-- Stating it separately keeps the elaboration of `pPrimaryPadicRingEquiv` fast.
 private theorem padicComparison_stab
     (g : (pPrimaryInt n p).map (GeneralLinearGroup.map (algebraMap ℚ ℚ_[p])))
     (u : GL (Fin n) ℚ_[p]) (hu : u ∈ GLPadicInt (Fin n) p) :
@@ -438,9 +387,7 @@ private theorem padicComparison_stab
 /-- **The `p`-adic comparison** (Rhodes–Shemanske, §3.1 Proposition 3.2): the Hecke ring of
 `(SL_n(ℤ), Δ_p)` is isomorphic to `H(GL_n(ℤ_p), M_n(ℤ_p) ∩ GL_n(ℚ_p))`, the double coset of a
 `p`-primary `γ` going to the double coset of `γ` in `GL_n(ℚ_p)`
-(`pPrimaryPadicRingEquiv_single`). The multiplicities defining the structure constants are
-matched through the left cosets in each double coset, the lattices `ℤⁿ γ` and their
-`ℤ_p`-completions `ℤ_pⁿ γ`. -/
+(`pPrimaryPadicRingEquiv_single`). -/
 noncomputable def pPrimaryPadicRingEquiv : PPrimaryHeckeRing n p ≃+* PadicIntegralHeckeRing n p :=
   (HeckeCosetModule.mapHomRingEquiv ℤ (map_algebraMap_injective n p)).trans
     (HeckeCosetModule.mapSubgroupRingEquiv ℤ (map_SLnZ_eq_inf n p)
@@ -458,7 +405,8 @@ theorem pPrimaryPadicRingEquiv_single (γ : pPrimaryInt n p) (b : ℤ) :
           map_mem_padicIntEntries_of_mem_pPrimaryInt γ.property⟩) b := by
   rw [pPrimaryPadicRingEquiv, RingEquiv.trans_apply, HeckeCosetModule.mapHomRingEquiv_single,
     HeckeCoset.mapHom_mk, HeckeCosetModule.mapSubgroupRingEquiv_single, HeckeCoset.map_mk]
-  rfl
+  exact congrArg (HeckeCosetModule.single ℤ · b)
+    (HeckeCoset.mk_congr_val (Submonoid.coe_inclusion _ _))
 
 /-- **`pPrimaryPadicRingEquiv` preserves degrees.** -/
 @[simp]

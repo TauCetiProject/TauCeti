@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import TauCeti.NumberTheory.HeckeRing.Associativity
+public import TauCeti.NumberTheory.HeckeRing.GLn.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.NumberTheory.HeckeRing.Map.Submonoid
 public import TauCeti.NumberTheory.HeckeRing.Normalizer
@@ -31,9 +32,9 @@ embeds the first into the second by enlarging the submonoid.
 These are the local counterparts of the global rings `HeckeRing.GLn.IntegralHeckeRing` and
 `HeckeRing.GLn.FullHeckeRing`. Rhodes and Shemanske compare the `p`-primary part of the integral
 Hecke ring of `GL_n` over `ℤ` with the integral local ring, by sending a `p`-primary lattice to its
-`ℤ_p`-completion; that comparison is not made here. The central scalar `p I` lies in `Δ_p` while
-`p⁻¹ I` does not, and its double coset becomes a unit of the rational local ring
-(`HeckeRing.GLn.padicScalarUnit`).
+`ℤ_p`-completion; that comparison is made in `HeckeRing/GLn/Padic/Comparison.lean`. The central
+scalar `p I` lies in `Δ_p` while `p⁻¹ I` does not, and its double coset becomes a unit of the
+rational local ring (`HeckeRing.GLn.padicScalarUnit`).
 
 The heart is that **every element of `GL_n(ℚ_p)` commensurates `GL_n(ℤ_p)`**
 (`HeckeRing.GLn.commensurator_glPadicInt_eq_top`). Since `GL_n(ℤ_p)` is the subgroup
@@ -55,6 +56,8 @@ congruence-subgroup argument for the fraction field of a ring with finite quotie
 
 * `HeckeRing.GLn.mem_padicIntEntries_iff`, `HeckeRing.GLn.mem_padicIntEntries_iff_norm_le_one`:
   membership in `Δ_p` is integrality of the entries.
+* `HeckeRing.GLn.map_mem_padicIntEntries_of_hasIntEntries`: a rational matrix with integer
+  entries lies in `Δ_p`.
 * `HeckeRing.GLn.mem_glPadicInt_iff_mem_padicIntEntries_and_inv_mem`: `g ∈ GL_n(ℤ_p)` exactly
   when `g` and `g⁻¹` lie in `Δ_p`.
 * `HeckeRing.GLn.glPadicInt_eq_integralGL`: `GL_n(ℤ_p)` is the subgroup of integral points
@@ -118,6 +121,15 @@ theorem mem_padicIntEntries_iff_norm_le_one {g : GL ι ℚ_[p]} :
   rintro ⟨A, hA⟩ i j
   rw [← hA]
   exact (A i j).property
+
+variable {n} in
+/-- A rational matrix with integer entries has entries in `ℤ_p`. -/
+theorem map_mem_padicIntEntries_of_hasIntEntries {g : GL (Fin n) ℚ} (hg : HasIntEntries n g) :
+    GeneralLinearGroup.map (algebraMap ℚ ℚ_[p]) g ∈ padicIntEntries (Fin n) p := by
+  obtain ⟨A, hA⟩ := (hasIntEntries_iff n).mp hg
+  refine mem_padicIntEntries_iff_norm_le_one.mpr fun i j ↦ ?_
+  rw [GeneralLinearGroup.map_apply, hA, Matrix.map_apply, map_intCast]
+  exact Padic.norm_int_le_one _
 
 /-- **`GL_n(ℤ_p)` inside `GL_n(ℚ_p)`**: an invertible `p`-adic matrix lies in `GL_n(ℤ_p)`
 exactly when both it and its inverse have entries in `ℤ_p`. -/

@@ -164,8 +164,8 @@ theorem deg_pPrimaryToIntegral (f : PPrimaryHeckeRing n p) :
     induction D using HeckeCoset.induction with
     | h g =>
       rw [pPrimaryToIntegral_single, HeckeCoset.map_mk, LeftCosetModule.deg_single,
-        LeftCosetModule.deg_single, HeckeCoset.degree_mk, HeckeCoset.degree_mk]
-      rfl
+        LeftCosetModule.deg_single, HeckeCoset.degree_mk, HeckeCoset.degree_mk,
+        Submonoid.coe_inclusion]
 
 /-- `pPrimaryToIntegral` sends the basis element of `diag(p^{e₁}, …, p^{eₙ})` to
 `T(p^{e₁}, …, p^{eₙ})`. -/
@@ -174,7 +174,8 @@ theorem pPrimaryToIntegral_single_natDiagGL (e : Fin n → ℕ) :
       ⟨natDiagGL n (primePowDiag n p e), natDiagGL_primePowDiag_mem_pPrimaryInt n p e⟩) 1) =
         diagElem (primePowDiag n p e) := by
   rw [pPrimaryToIntegral_single, HeckeCoset.map_mk, diagElem_def, diagCoset_def]
-  rfl
+  exact congrArg (HeckeCosetModule.single ℤ · 1)
+    (HeckeCoset.mk_congr_val (Submonoid.coe_inclusion _ _))
 
 /-- **The `p`-primary Hecke ring is Shimura's `p`-local subring.** For a prime `p`, the image of
 `pPrimaryToIntegral n p` is `R_p`: the monotone generators `T(p^{e₁}, …, p^{eₙ})` of `R_p` are
@@ -198,7 +199,8 @@ theorem range_pPrimaryToIntegral [Fact p.Prime] :
       refine zsmul_mem ?_ b
       convert diagElem_primePowDiag_mem_pLocalSubring n p e he
       rw [diagElem_def, ← hD]
-      rfl
+      exact congrArg (HeckeCosetModule.single ℤ · 1)
+        (HeckeCoset.mk_congr_val (Submonoid.coe_inclusion _ _))
 
 /-- **The `p`-primary Hecke ring as Shimura's `p`-local subring**: `pPrimaryToIntegral`
 corestricted to its image `R_p`. -/

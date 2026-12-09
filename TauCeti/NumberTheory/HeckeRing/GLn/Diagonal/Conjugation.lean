@@ -26,8 +26,6 @@ The proof uses the positive Smith representatives with respect to `SL_n(ℤ)` ch
 
 ## Main results
 
-* `HeckeRing.GLn.mul_mul_inv_mem_SLnZ`, `HeckeRing.GLn.mul_mul_inv_mem_posDetInt`: conjugation by
-  `GL_n(ℤ)` preserves `SL_n(ℤ)` and `Δ`.
 * `HeckeRing.GLn.mk_mul_mul_inv_of_mem_GLnZ`: `SL_n(ℤ) u γ u⁻¹ SL_n(ℤ) = SL_n(ℤ) γ SL_n(ℤ)` for
   `u ∈ GL_n(ℤ)` and `γ ∈ Δ`.
 
@@ -45,29 +43,11 @@ namespace HeckeRing.GLn
 
 variable {n : ℕ} {u : GL (Fin n) ℚ}
 
-/-- `GL_n(ℤ)` normalizes `SL_n(ℤ)`. -/
-theorem mul_mul_inv_mem_SLnZ (hu : u ∈ GLnZ n) {σ : GL (Fin n) ℚ} (hσ : σ ∈ SLnZ n) :
-    u * σ * u⁻¹ ∈ SLnZ n := by
-  refine mem_SLnZ_of_mem_GLnZ_of_det_eq_one n
-    (mul_mem (mul_mem hu (SLnZ_le_GLnZ n hσ)) (inv_mem hu)) ?_
-  rw [Units.val_mul, Units.val_mul, det_mul, det_mul, det_eq_one_of_mem_SLnZ n hσ, mul_one,
-    ← det_mul, ← Units.val_mul, mul_inv_cancel, Units.val_one, det_one]
-
-/-- Conjugation by `GL_n(ℤ)` preserves Shimura's `Δ`: the conjugate has integer entries and the
-same determinant. -/
-theorem mul_mul_inv_mem_posDetInt (hu : u ∈ GLnZ n) {γ : GL (Fin n) ℚ} (hγ : γ ∈ posDetInt n) :
-    u * γ * u⁻¹ ∈ posDetInt n := by
-  obtain ⟨hint, hdet⟩ := (mem_posDetInt_iff n).mp hγ
-  refine (mem_posDetInt_iff n).mpr ⟨((hasIntEntries_of_mem_GLnZ n hu).mul n hint).mul n
-    (hasIntEntries_of_mem_GLnZ n (inv_mem hu)), ?_⟩
-  rwa [Units.val_mul, Units.val_mul, det_mul, det_mul, mul_right_comm, ← det_mul, ← Units.val_mul,
-    mul_inv_cancel, Units.val_one, det_one, one_mul]
-
 /-- **Invariance under `GL_n(ℤ)`-conjugation**: conjugating `γ ∈ Δ` by `u ∈ GL_n(ℤ)` does not
 change its double coset `SL_n(ℤ) γ SL_n(ℤ)`, also when `det u = -1`. For a diagonal sign matrix
 `u = diag(±1)` this is the invariance under simultaneous sign changes of rows and columns. -/
 theorem mk_mul_mul_inv_of_mem_GLnZ (hu : u ∈ GLnZ n) (γ : posDetInt n) :
-    HeckeCoset.mk (SLnZ n) (SLnZ n) ⟨u * γ * u⁻¹, mul_mul_inv_mem_posDetInt hu γ.property⟩ =
+    HeckeCoset.mk (SLnZ n) (SLnZ n) ⟨u * γ * u⁻¹, mul_mul_inv_mem_posDetInt n hu γ.property⟩ =
       HeckeCoset.mk (SLnZ n) (SLnZ n) γ := by
   obtain ⟨U, hU⟩ := (mem_GLnZ_iff n).mp hu
   obtain ⟨ε, hε⟩ := exists_det_mul_diagGL_eq_one U
@@ -90,13 +70,12 @@ theorem mk_mul_mul_inv_of_mem_GLnZ (hu : u ∈ GLnZ n) (γ : posDetInt n) :
       exact congrArg diagonal (funext fun i ↦ mul_comm _ _))
     rw [hc, mul_inv_cancel_right]
   have hconj (σ : GL (Fin n) ℚ) (hσ : σ ∈ SLnZ n) : s⁻¹ * σ * s ∈ SLnZ n := by
-    simpa only [inv_inv] using mul_mul_inv_mem_SLnZ (inv_mem hs) hσ
+    simpa only [inv_inv] using mul_mul_inv_mem_SLnZ n (inv_mem hs) hσ
   refine HeckeCoset.mk_eq_mk_of_mem (mem_doubleCoset.mpr
     ⟨u * s * (s⁻¹ * σ₁ * s) * σ₁⁻¹, mul_mem (mul_mem hw (hconj σ₁ hσ₁)) (inv_mem hσ₁),
       σ₂⁻¹ * (s⁻¹ * σ₂ * s) * (u * s)⁻¹, mul_mem (mul_mem (inv_mem hσ₂) (hconj σ₂ hσ₂))
         (inv_mem hw), ?_⟩)
-  change u * (γ : GL (Fin n) ℚ) * u⁻¹ = _
-  rw [hγeq]
+  rw [Subtype.coe_mk, hγeq]
   calc u * (σ₁ * natDiagGL n a * σ₂) * u⁻¹ =
       u * σ₁ * (s * natDiagGL n a * s⁻¹) * σ₂ * u⁻¹ := by
         rw [hsD]

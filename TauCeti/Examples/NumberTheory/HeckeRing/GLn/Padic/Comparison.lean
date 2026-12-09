@@ -140,7 +140,7 @@ example (n : ℕ) (ε : Fin n → ℤˣ) (γ : posDetInt n) :
     HeckeCoset.mk (SLnZ n) (SLnZ n)
         ⟨Matrix.GeneralLinearGroup.map (Int.castRingHom ℚ) (diagGL ε) * γ *
             (Matrix.GeneralLinearGroup.map (Int.castRingHom ℚ) (diagGL ε))⁻¹,
-          mul_mul_inv_mem_posDetInt (map_intCast_mem_GLnZ n _) γ.property⟩ =
+          mul_mul_inv_mem_posDetInt n (map_intCast_mem_GLnZ n _) γ.property⟩ =
       HeckeCoset.mk (SLnZ n) (SLnZ n) γ :=
   mk_mul_mul_inv_of_mem_GLnZ (map_intCast_mem_GLnZ n _) γ
 

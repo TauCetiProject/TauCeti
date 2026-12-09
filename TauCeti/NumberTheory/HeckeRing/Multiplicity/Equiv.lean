@@ -42,33 +42,16 @@ namespace DoubleCoset
 
 variable {G K : Type*} [Group G] [Group K]
 
-/-- A group equivalence carries the decomposition quotient of `g` to that of its image. The
-special case of `decompQuotientEquivMapOfInjective` at an isomorphism. -/
-noncomputable def decompQuotientEquivMap (e : G ≃* K) (H₁ H₂ : Subgroup G) (g : G) :
-    DecompQuotient H₁ H₂ g ≃
-      DecompQuotient (H₁.map (e : G →* K)) (H₂.map (e : G →* K)) (e g) :=
-  decompQuotientEquivMapOfInjective (e : G →* K) e.injective H₁ H₂ g
-
-/-- The image of a decomposition class represented by `x` is represented by `e x`. -/
-@[simp] lemma decompQuotientEquivMap_mk (e : G ≃* K) (H₁ H₂ : Subgroup G) (g : G) (x : H₁) :
-    decompQuotientEquivMap e H₁ H₂ g (QuotientGroup.mk x) =
-      QuotientGroup.mk (e.subgroupMap H₁ x) := by
-  unfold decompQuotientEquivMap
-  exact (decompQuotientEquivMapOfInjective_mk _ _ _ _ _ x).trans
-    (congrArg QuotientGroup.mk (Subtype.ext (by simp)))
-
 /-- **Shimura's multiplicity is unchanged along an injective homomorphism** `φ : G →* K`, when all
-of its data are transported, without any finiteness hypothesis.
-
-The decomposition quotients correspond through `φ`
-(`DoubleCoset.decompQuotientEquivMapOfInjective`), and the one-sided count
-`DoubleCoset.multiplicity_eq_card_filter` of the multiplicity is invariant under it: the chosen
-representative of the image class differs from the image of the chosen representative by an
-element conjugating `φ g` into `φ(H₂)`. -/
+of its data are transported, without any finiteness hypothesis. -/
 theorem multiplicity_map_of_injective {φ : G →* K} (hφ : Function.Injective φ)
     (H₁ H₂ H₃ : Subgroup G) (g h d : G) :
     multiplicity (H₁.map φ) (H₂.map φ) (H₃.map φ) (φ g) (φ h) (φ d) =
       multiplicity H₁ H₂ H₃ g h d := by
+  -- The decomposition quotients correspond through `φ`, and the one-sided count
+  -- `multiplicity_eq_card_filter` is invariant under this correspondence: the chosen
+  -- representative of the image class differs from the image of the chosen representative by an
+  -- element conjugating `φ g` into `φ(H₂)`.
   rw [multiplicity_eq_card_filter, multiplicity_eq_card_filter]
   symm
   refine Nat.card_congr (Equiv.subtypeEquiv (decompQuotientEquivMapOfInjective φ hφ H₁ H₂ g)

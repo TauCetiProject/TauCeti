@@ -52,9 +52,7 @@ degree section is instead ported from the AINTLIB `LeanModularForms` project
   in `Γ₁gΓ₂`; finite for a Hecke triple. Its mirror `DecompQuotient Γ₂ Γ₁ g⁻¹` indexes the
   right cosets `Γ₁a`, and is finite too.
 * `DoubleCoset.decompQuotientEquivMapOfInjective`: that quotient transported along an injective
-  homomorphism, with `DoubleCoset.map_subgroupOf_smul` for the subgroup underneath it;
-  `DoubleCoset.decompQuotientEquivMap` (`HeckeRing/Multiplicity/Equiv.lean`) is its special case
-  at an isomorphism.
+  homomorphism, with `DoubleCoset.map_subgroupOf_smul` for the subgroup underneath it.
 * `DoubleCoset.decompQuotientEquivMapOfKerInfLe`: the same transport **without** injectivity,
   under an ambient subgroup `H` containing `Γ₂` and receiving `g⁻¹ Γ₁ g`, and
   `φ.ker ⊓ H ≤ Γ₂`. The target element is supplied by an equation `hd : φ g = d`, so a consumer
