@@ -31,26 +31,17 @@ open Set Filter Topology
 
 namespace TauCeti.WallComplement
 
-variable {V ι : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [Finite ι] {W : ι → Set V}
+variable {V ι : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {W : ι → Set V}
 
-/-- A regular point has a ball disjoint from the singular support and every wall
-that does not contain the point. -/
-theorem exists_ball_avoid_singularSupport [FiniteDimensional ℝ V]
-    (hclosed : ∀ i, IsClosed (W i)) {p : V} (hp : p ∉ singularSupport W) :
-    ∃ r > 0, Metric.ball p r ⊆ (singularSupport W)ᶜ ∧
-      ∀ i, p ∉ W i → Metric.ball p r ⊆ (W i)ᶜ := by
-  let excluded := singularSupport W ∪ ⋃ i ∈ {i | p ∉ W i}, W i
-  have hc : IsClosed excluded :=
-    (isClosed_singularSupport W hclosed).union
-      ((Set.toFinite {i | p ∉ W i}).isClosed_biUnion fun i _ => hclosed i)
-  have he : p ∈ excludedᶜ := by
-    refine fun h => h.elim hp ?_
-    intro h
-    obtain ⟨i, hi, hpi⟩ := Set.mem_iUnion₂.mp h
-    exact hi hpi
-  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp (hc.isOpen_compl.mem_nhds he)
-  exact ⟨r, hr, fun _ hq hs => hball hq (Or.inl hs),
-    fun i hi _ hq hw => hball hq (Or.inr (Set.mem_iUnion₂.mpr ⟨i, hi, hw⟩))⟩
+private theorem mem_of_mem_crossings_of_mem_ball {p : V} {r : ℝ} {x y : WallComplement W}
+    {i : ι} {t : ℝ} (hmiss : p ∉ W i → Metric.ball p r ⊆ (W i)ᶜ)
+    (hx : x.val ∈ Metric.ball p r) (hy : y.val ∈ Metric.ball p r)
+    (ht : (i, t) ∈ crossings x y) : p ∈ W i := by
+  obtain ⟨htI, hi⟩ := (mem_crossings x y i t).mp ht
+  by_contra hp
+  exact hmiss hp ((convex_ball p r).lineMap_mem hx hy htI) hi
+
+variable [Finite ι]
 
 /-- Sufficiently short segments centered at a regular point are admissible in any
 direction transverse to all the walls through the point. They meet exactly those
@@ -62,7 +53,7 @@ theorem eventually_exists_crossings_midpoint [FiniteDimensional ℝ V]
       ∃ (x y : WallComplement W) (_ : x ⟶ y),
         x.val = p - a • v ∧ y.val = p + a • v ∧
           ∀ i t, (i, t) ∈ crossings x y ↔ p ∈ W i ∧ t = (1 / 2 : ℝ) := by
-  obtain ⟨r, hr, hregular, hmiss⟩ := exists_ball_avoid_singularSupport hclosed hp
+  obtain ⟨r, hr, hregular, hmiss⟩ := exists_ball_subset_compl_singularSupport_and_walls hclosed hp
   have hnear : ∀ᶠ a : ℝ in 𝓝 0,
       (p - a • v, p + a • v) ∈ Metric.ball p r ×ˢ Metric.ball p r := by
     have hc : Continuous fun a : ℝ => (p - a • v, p + a • v) := by fun_prop
@@ -84,21 +75,8 @@ theorem eventually_exists_crossings_midpoint [FiniteDimensional ℝ V]
     by_cases hpi : p ∈ W i
     · exact hoff haPos.ne' hpi
     · exact hmiss i hpi haBall.2⟩
-  have hseg {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
-      AffineMap.lineMap x.val y.val t ∈ Metric.ball p r :=
-    (convex_ball p r).lineMap_mem haBall.1 haBall.2 ht
-  have hincident {i : ι} {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1)
-      (hi : AffineMap.lineMap x.val y.val t ∈ W i) : p ∈ W i :=
-    not_not.mp fun hm => hmiss i hm (hseg ht) hi
-  have hdir : y.val - x.val = (2 * a) • v := by
-    dsimp [x, y]
-    module
-  let e : x ⟶ y := ⟨{
-    regular := fun _ ht => hregular (hseg ht)
-    transverse := fun i ⟨t, ht, hi⟩ => by
-      rw [hdir]
-      exact fun h => hv i (hincident ht hi)
-        ((Submodule.smul_mem_iff _ (mul_pos two_pos haPos).ne').mp h) }⟩
+  let e : x ⟶ y := ⟨(convex_ball p r).admissibleSegment_of_disjoint_singularSupport
+    (Set.subset_compl_iff_disjoint_right.mp hregular) haBall.1 haBall.2⟩
   have hmid : AffineMap.lineMap x.val y.val (1 / 2 : ℝ) = p := by
     simpa only [lineMap_one_half, x, y] using midpoint_sub_add (R := ℝ) p (a • v)
   have hmid_cross {i : ι} (hi : p ∈ W i) : (i, (1 / 2 : ℝ)) ∈ crossings x y :=
@@ -106,7 +84,7 @@ theorem eventually_exists_crossings_midpoint [FiniteDimensional ℝ V]
   refine ⟨x, y, e, rfl, rfl, fun i t => ⟨?_, ?_⟩⟩
   · intro ht
     obtain ⟨htI, hi⟩ := (mem_crossings x y i t).mp ht
-    have hpi := hincident htI hi
+    have hpi := mem_of_mem_crossings_of_mem_ball (hmiss i) haBall.1 haBall.2 ht
     exact ⟨hpi, e.down.subsingleton_crossing i ⟨htI, hi⟩
       ((mem_crossings x y i _).mp (hmid_cross hpi))⟩
   · rintro ⟨hi, rfl⟩
@@ -221,16 +199,13 @@ theorem exists_ball_orderedCrossings_eq_singleton (hpP : p ∈ (P : Set V))
       x.val ∈ Metric.ball p r → y.val ∈ Metric.ball p r →
         ∀ {t}, (P, t) ∈ crossings x y → C.orderedCrossings e = [(P, t)] := by
   let := h.finiteDimensional
-  obtain ⟨r, hr, _, hmiss⟩ := exists_ball_avoid_singularSupport
-    (W := fun Q : C.walls => (Q : Set V))
-    (fun Q => (C.isConvexPolyhedron (C.mem_cellsOfCodimension.mp Q.property).1).isClosed) hp
+  obtain ⟨r, hr, _, hmiss⟩ := exists_ball_subset_compl_singularSupport_and_walls C.isClosed_wall hp
   refine ⟨r, hr, fun e hx hy t ht => (C.orderedCrossings_eq_iff e _).mpr ⟨by simp, ?_⟩⟩
   rintro ⟨Q, s⟩
   rw [List.mem_singleton, Prod.mk.injEq]
   refine ⟨fun ⟨hQ, hs⟩ => hQ.symm ▸ hs.symm ▸ ht, fun hs => ?_⟩
   obtain ⟨hsI, hsQ⟩ := (mem_crossings _ _ Q s).mp hs
-  have hpQ : p ∈ (Q : Set V) := not_not.mp fun hm =>
-    hmiss Q hm ((convex_ball p r).lineMap_mem hx hy hsI) hsQ
+  have hpQ := mem_of_mem_crossings_of_mem_ball (hmiss Q) hx hy hs
   obtain rfl := C.eq_of_mem_wall_of_notMem_singularSupport hpQ hpP hp
   exact ⟨rfl, e.down.subsingleton_crossing Q ⟨hsI, hsQ⟩ ((mem_crossings _ _ _ _).mp ht)⟩
 
@@ -245,9 +220,8 @@ theorem eventually_exists_orderedCrossings_midpoint (hpP : p ∈ (P : Set V))
   let := h.finiteDimensional
   have hmem (Q : C.walls) : p ∈ (Q : Set V) ↔ Q = P :=
     ⟨fun hpQ => C.eq_of_mem_wall_of_notMem_singularSupport hpQ hpP hp, fun hQ => hQ ▸ hpP⟩
-  filter_upwards [eventually_exists_crossings_midpoint
-      (fun Q => (C.isConvexPolyhedron (C.mem_cellsOfCodimension.mp Q.property).1).isClosed)
-      hp (fun Q hpQ => (hmem Q).mp hpQ ▸ hv)] with a ha
+  filter_upwards [eventually_exists_crossings_midpoint C.isClosed_wall
+    hp (fun Q hpQ => (hmem Q).mp hpQ ▸ hv)] with a ha
   obtain ⟨x, y, e, hx, hy, hcross⟩ := ha
   refine ⟨x, y, e, hx, hy, (C.orderedCrossings_eq_iff e _).mpr ⟨by simp, ?_⟩⟩
   rintro ⟨Q, s⟩
