@@ -149,13 +149,20 @@ theorem momentTwist_apply (μ : M → Module.Dual ℝ (GroupLieAlgebra I G)) (k 
   (rfl)
 
 omit [TopologicalSpace M] in
+/-- The moment twist of `k` fixes every point `x` at whose moment value `k` vanishes. -/
+theorem momentTwist_apply_of_eq_zero {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
+    {k : StrongDual ℝ E → E} {x : M} (hx : k (LinearMap.toContinuousLinearMap (μ x)) = 0) :
+    momentTwist I G μ k x = x := by
+  rw [momentTwist_apply, hx]
+  -- The zero of `E` is the zero of the Lie algebra `𝔤 = E`.
+  exact (congrArg (· • x) (mulInvariantExp_zero (I := I) (G := G))).trans (one_smul G x)
+
+omit [TopologicalSpace M] in
 /-- The moment twist of the zero map is the identity. -/
 @[simp]
 theorem momentTwist_zero (μ : M → Module.Dual ℝ (GroupLieAlgebra I G)) :
-    momentTwist I G μ 0 = id := by
-  funext x
-  -- The zero of `E` is the zero of the Lie algebra `𝔤 = E`.
-  exact (congrArg (· • x) (mulInvariantExp_zero (I := I) (G := G))).trans (one_smul G x)
+    momentTwist I G μ 0 = id :=
+  funext fun _ ↦ momentTwist_apply_of_eq_zero rfl
 
 omit [FiniteDimensional ℝ E'] [IsManifold I' ∞ M] in
 /-- The moment twist of a map `k` is smooth at `x` when the moment map is smooth at `x` and `k` is

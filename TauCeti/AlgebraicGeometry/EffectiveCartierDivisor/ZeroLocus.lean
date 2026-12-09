@@ -14,6 +14,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Hom.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Dual
 public import TauCeti.AlgebraicGeometry.Modules.Sections
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.FinitePresentation
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Stalk
 import TauCeti.AlgebraicGeometry.LineBundle.Epimorphism
 
 /-!
@@ -27,6 +28,14 @@ class `L⁻¹` (`InvertibleSheaf.mk_toInvertibleSheaf_zeroIdealSheaf`). This con
 works on singular integral schemes; it does not require a Weil divisor theory or regular
 local rings. It supplies effective divisors for the degree and positivity theory of curves.
 
+Conversely, every effective Cartier divisor `D` with `𝒪_X(-D)` of class `L⁻¹` is the zero scheme
+of a section of `L` (`InvertibleSheaf.exists_zeroIdealSheaf_eq`, on any scheme), and two sections
+of `L` on an integral scheme have the same zero scheme exactly when they differ by a global unit
+(`InvertibleSheaf.zeroIdealSheaf_eq_zeroIdealSheaf_iff`). Together with
+`InvertibleSheaf.exists_ne_zero_zeroIdealSheaf_eq_iff`, this identifies the effective Cartier
+divisors in the class of `L` with the nonzero sections of `L` up to global units: the complete
+linear system of `L`, as in Hartshorne, Proposition II.7.7.
+
 More generally, if a map `φ : L₁ ⟶ L₂` of line bundles, twisted by the dual of `L₂` into the
 structure sheaf, has an effective Cartier image ideal `I`, then `L₁ ⊗ L₂^∨ ≅ I` and
 `L₂ ≅ L₁ ⊗ I^∨`.
@@ -35,10 +44,14 @@ structure sheaf, has an effective Cartier image ideal `I`, then `L₁ ⊗ L₂^�
 
 * The Stacks Project, Section 31.14, *Effective Cartier divisors and invertible sheaves*,
   especially Lemma 31.14.10 (Tag 01X0).
+* R. Hartshorne, *Algebraic Geometry*, Proposition II.7.7.
+* The construction of a section cutting out a given divisor follows `exists_zeroDivisor_eq` in
+  [QPainleve (Apache-2.0)][QPainleveZero].
 * The isomorphisms for a twisted line-bundle map are adapted from
   [QPainleve (Apache-2.0)][QPainleve].
 
 [QPainleve]: https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/Modules/Differentials/Canonical.lean
+[QPainleveZero]: https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/CartierDivisor/ZeroDivisor.lean
 -/
 
 public section
@@ -122,32 +135,33 @@ def isoTensorProductDualOfImageIdealSheaf (hI : I.IsEffectiveCartier)
 
 end TwistedToUnit
 
+/-- Every effective Cartier ideal `I` whose ideal sheaf, the line bundle `𝒪_X(-D)` of the divisor
+`D` it cuts out, has class `L⁻¹` is the zero ideal sheaf of a section of `L`. No integrality is
+needed. -/
+theorem exists_zeroIdealSheaf_eq {I : X.IdealSheafData} (hI : I.IsEffectiveCartier)
+    (h : LineBundleClass.mk hI.toInvertibleSheaf = (LineBundleClass.mk L)⁻¹) :
+    ∃ s : Γ(L.obj, ⊤), L.zeroIdealSheaf s = I := by
+  rw [LineBundleClass.inv_mk, LineBundleClass.mk_eq_mk_iff] at h
+  obtain ⟨e⟩ := h
+  have := hI.isInvertible_sheaf
+  -- The dual of `L` is identified with `I`, and hence embedded in `𝒪_X`.
+  let e' : (ihom L.obj).obj (𝟙_ X.Modules) ≅ I.sheaf :=
+    (eqToIso (dual_obj L)).symm ≪≫ e.symm ≪≫ eqToIso hI.toInvertibleSheaf_obj
+  refine ⟨L.evaluationEquiv.symm (e'.hom ≫ I.sheafιUnit), ?_⟩
+  rw [zeroIdealSheaf_def, Equiv.apply_symm_apply,
+    Scheme.Modules.Hom.imageIdealSheaf_comp_iso, Scheme.IdealSheafData.sheafιUnit_def,
+    Scheme.IdealSheafData.imageIdealSheaf_sheafι]
+
 variable [IsIntegral X]
 
 /-- On an integral scheme, evaluation at a nonzero section `s` embeds the dual line bundle in the
 structure sheaf, with image the zero ideal sheaf of `s`. -/
 private theorem exists_mono_imageIdealSheaf_eq_zeroIdealSheaf {s : Γ(L.obj, ⊤)} (hs : s ≠ 0) :
     ∃ φ : (dual L).obj ⟶ 𝟙_ X.Modules, Mono φ ∧ φ.imageIdealSheaf = L.zeroIdealSheaf s := by
-  let φ₀ := (Scheme.Modules.dualHomUnitEquiv L.obj).symm (L.obj.unitHomEquivTop.symm s)
-  have hφ₀ : φ₀ ≠ 0 := by
-    intro hz
-    have hrec := congrArg L.obj.unitHomEquivTop
-      ((Scheme.Modules.dualHomUnitEquiv L.obj).apply_symm_apply (L.obj.unitHomEquivTop.symm s))
-    apply hs
-    calc
-      s = L.obj.unitHomEquivTop (Scheme.Modules.dualHomUnitEquiv L.obj φ₀) :=
-        (hrec.trans (L.obj.unitHomEquivTop.apply_symm_apply s)).symm
-      _ = 0 := by
-        simp only [hz, Scheme.Modules.dualHomUnitEquiv_zero, Scheme.Modules.unitHomEquivTop_zero]
-  have himage : φ₀.imageIdealSheaf = L.zeroIdealSheaf s := by
-    ext U : 2
-    rw [zeroIdealSheaf_ideal]
-    exact Scheme.Modules.Hom.imageIdealSheaf_ideal _ _
-  -- `dual_obj` compares the bundled dual with the internal Hom used by evaluation.
+  have := L.mono_evaluationEquiv hs
   let e : (dual L).obj ≅ (ihom L.obj).obj (𝟙_ X.Modules) := eqToIso (dual_obj L)
-  have hφ : e.hom ≫ φ₀ ≠ 0 := fun hz ↦ hφ₀ ((Limits.comp_eq_zero_iff_of_epi e.hom).mp hz)
-  exact ⟨_, (dual L).mono_of_ne_zero_to_unit _ hφ,
-    (Scheme.Modules.Hom.imageIdealSheaf_comp_iso φ₀ e).trans himage⟩
+  exact ⟨e.hom ≫ L.evaluationEquiv s, mono_comp _ _,
+    (Scheme.Modules.Hom.imageIdealSheaf_comp_iso _ e).trans (L.zeroIdealSheaf_def s).symm⟩
 
 /-- On an integral scheme, the zero scheme of a nonzero section of a line bundle is an effective
 Cartier divisor. -/
@@ -175,6 +189,20 @@ theorem exists_isEffectiveCartier_of_ne_zero (s : Γ(L.obj, ⊤)) (hs : s ≠ 0)
     ∃ (I : X.IdealSheafData) (hI : I.IsEffectiveCartier),
       LineBundleClass.mk hI.toInvertibleSheaf = (LineBundleClass.mk L)⁻¹ :=
   ⟨_, L.isEffectiveCartier_zeroIdealSheaf hs, L.mk_toInvertibleSheaf_zeroIdealSheaf hs⟩
+
+/-- On an integral scheme, the zero schemes of nonzero sections of `L` are exactly the effective
+Cartier divisors `D` with `𝒪_X(-D)` of class `L⁻¹`. -/
+theorem exists_ne_zero_zeroIdealSheaf_eq_iff (I : X.IdealSheafData) :
+    (∃ s ≠ 0, L.zeroIdealSheaf s = I) ↔ ∃ hI : I.IsEffectiveCartier,
+      LineBundleClass.mk hI.toInvertibleSheaf = (LineBundleClass.mk L)⁻¹ := by
+  refine ⟨?_, fun ⟨hI, h⟩ ↦ ?_⟩
+  · rintro ⟨s, hs, rfl⟩
+    exact ⟨L.isEffectiveCartier_zeroIdealSheaf hs, L.mk_toInvertibleSheaf_zeroIdealSheaf hs⟩
+  obtain ⟨s, rfl⟩ := L.exists_zeroIdealSheaf_eq hI h
+  refine ⟨s, fun hs ↦ ?_, rfl⟩
+  rw [hs, zeroIdealSheaf_zero] at hI
+  obtain ⟨x⟩ := (inferInstance : Nonempty X)
+  exact hI.stalkIdeal_ne_bot x (Scheme.IdealSheafData.stalkIdeal_bot x)
 
 end
 

@@ -10,7 +10,7 @@ public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HomologyFuncto
 public import TauCeti.Topology.Separation.Regular
 public import TauCeti.Topology.Sets.Compacts
 public import TauCeti.Topology.Sheaves.Cech.Cofinal
-public import TauCeti.Topology.Sheaves.KSheaf.Cech
+public import TauCeti.Topology.Sheaves.KSheaf.Cech.Basic
 public import TauCeti.Topology.Sheaves.KSheaf.OfPresheaf
 
 /-!

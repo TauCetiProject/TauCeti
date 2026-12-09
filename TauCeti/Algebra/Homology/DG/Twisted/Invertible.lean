@@ -41,7 +41,9 @@ whose chains vanish on pairs of equal index.
 
 Another source is a bijection of the generators. If `e : P ≃ Q` preserves the grading and carries
 the entries of `mP` to those of `mQ`, its permutation matrix is a continuation cocycle from `mP` to
-`mQ` (`TauCeti.ContinuationCocycle.ofEquiv`), inverse to that of `e⁻¹`, and the twisted complexes
+`mQ` (`TauCeti.ContinuationCocycle.ofEquiv`), inverse to that of `e⁻¹`
+(`TauCeti.ContinuationCocycle.ofEquiv_comp_ofEquiv_symm`,
+`TauCeti.ContinuationCocycle.ofEquiv_symm_comp_ofEquiv`), and the twisted complexes
 are isomorphic by `α ⊗ x ↦ α ⊗ e x` (`TauCeti.TwistingCocycle.twistedCochainComplexIsoOfEquiv`).
 
 ## Main definitions
@@ -63,6 +65,9 @@ are isomorphic by `α ⊗ x ↦ α ⊗ e x` (`TauCeti.TwistingCocycle.twistedCoc
   continuation cocycle has homogeneous entries of degrees `ind x - indQ y`.
 * `TauCeti.ContinuationCocycle.comp_inverse`, `TauCeti.ContinuationCocycle.inverse_comp`: the
   composites with the inverse are the Kronecker cocycles.
+* `TauCeti.ContinuationCocycle.ofEquiv_comp_ofEquiv_symm`,
+  `TauCeti.ContinuationCocycle.ofEquiv_symm_comp_ofEquiv`: the permutation-matrix cocycles of a
+  bijection and of its inverse compose to the Kronecker cocycles.
 * `TauCeti.ContinuationCocycle.isUnit_of_eq_one_of_le`: a unitriangular continuation cocycle is
   invertible.
 * `TauCeti.ContinuationCocycle.isUnit_of_nonpos`: over a nonpositively graded algebra, it suffices
@@ -331,6 +336,30 @@ theorem ofEquiv_ν (hd : d 1 = 0) (e : P ≃ Q) (hind : ∀ x, indQ (e x) = ind 
     (ofEquiv hd e hind hm).ν x y = if y = e x then 1 else 0 := by
   rw [← Matrix.of_apply (ofEquiv hd e hind hm).ν, of_ofEquiv_ν, PEquiv.toMatrix_toPEquiv_apply,
     Pi.single_apply]
+
+/-- The continuation cocycles of a bijection and of its inverse compose to the Kronecker cocycle:
+the permutation matrix of `e⁻¹` is the inverse of that of `e`. -/
+@[simp]
+theorem ofEquiv_comp_ofEquiv_symm [DecidableEq P] (e : P ≃ Q) (hind : ∀ x, indQ (e x) = ind x)
+    (hm : ∀ x y, mQ.m (e x) (e y) = mP.m x y) (hind' : ∀ y, ind (e.symm y) = indQ y)
+    (hm' : ∀ x y, mP.m (e.symm x) (e.symm y) = mQ.m x y) :
+    (ofEquiv h.map_one_eq_zero e hind hm).comp h (ofEquiv h.map_one_eq_zero e.symm hind' hm') =
+      refl h.map_one_eq_zero mP :=
+  comp_inverse _ e.symm.toPEquiv.toMatrix
+    (by simp [of_ofEquiv_ν, ← PEquiv.toMatrix_trans, ← Equiv.toPEquiv_trans])
+    (by simp [of_ofEquiv_ν, ← PEquiv.toMatrix_trans, ← Equiv.toPEquiv_trans])
+
+/-- The continuation cocycles of the inverse of a bijection and of the bijection compose to the
+Kronecker cocycle: the permutation matrix of `e⁻¹` is the inverse of that of `e`. -/
+@[simp]
+theorem ofEquiv_symm_comp_ofEquiv [DecidableEq P] (e : P ≃ Q) (hind : ∀ x, indQ (e x) = ind x)
+    (hm : ∀ x y, mQ.m (e x) (e y) = mP.m x y) (hind' : ∀ y, ind (e.symm y) = indQ y)
+    (hm' : ∀ x y, mP.m (e.symm x) (e.symm y) = mQ.m x y) :
+    (ofEquiv h.map_one_eq_zero e.symm hind' hm').comp h (ofEquiv h.map_one_eq_zero e hind hm) =
+      refl h.map_one_eq_zero mQ :=
+  inverse_comp (ofEquiv h.map_one_eq_zero e hind hm) e.symm.toPEquiv.toMatrix
+    (by simp [of_ofEquiv_ν, ← PEquiv.toMatrix_trans, ← Equiv.toPEquiv_trans])
+    (by simp [of_ofEquiv_ν, ← PEquiv.toMatrix_trans, ← Equiv.toPEquiv_trans])
 
 end ContinuationCocycle
 
