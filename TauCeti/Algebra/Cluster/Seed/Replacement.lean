@@ -59,27 +59,26 @@ private theorem replacement_shift (c : CoefficientSystem R R) (hj : j ≠ k)
     simp only [latticeMutation_apply, ite_true, exchangeExponent_apply_eq_zero_add _ _ hl,
       exchangeExponent_apply_eq_zero_add _ _ hl', dividedColumn_mutation_row]
     ring
-  · have hcol : (d.mutation c k).dividedColumn j i = d.dividedColumn j i +
-        (d.polynomial k).degree * (d.dividedColumn k i)⁺ * d.dividedColumn j (row k) := by
-      simp [dividedColumn_mutation, hi, hj, posPart_eq_self.mpr h.le, negPart_eq_zero.mpr h.le]
-    have hpos :
-        ((d.polynomial k).degree : ℤ) * (d.dividedColumn k i)⁺ = (d.exchange.matrix i k)⁺ := by
-      rw [← d.exchangeExponent_degree_apply_of_ne k hi, d.exchangeExponent_apply_of_ne k _ hi,
-        Nat.sub_self, Nat.cast_zero, zero_mul, add_zero]
+  · have hrow := (d.dividedColumn_pos_iff j (row k)).mp h
+    have hcol : (d.mutation c k).dividedColumn j i = d.dividedColumn j i +
+        (d.exchange.matrix i k)⁺ * d.dividedColumn j (row k) := by
+      rw [← mul_right_inj' (d.degree_ne_zero_int j)]
+      have hmut := (d.mutation c k).mul_dividedColumn j i
+      simp only [mutation_polynomial, degree_mutatedPolynomial, mutation_exchange,
+        ExchangeMatrix.mutation_matrix, matrixMutation_apply_of_ne hi hj, posPart_eq_self.mpr
+        hrow.le, negPart_eq_zero.mpr hrow.le, mul_zero, sub_zero] at hmut
+      rw [hmut, mul_add, d.mul_dividedColumn, mul_left_comm, d.mul_dividedColumn]
     simp only [latticeMutation_apply, ite_eq_right hi, neg_neg, one_mul,
       exchangeExponent_apply_eq_zero_add _ _ hl, exchangeExponent_apply_eq_zero_add _ _ hl',
-      dividedColumn_mutation_row, hcol, hpos]
+      dividedColumn_mutation_row, hcol]
     ring
 
 private theorem replacement_shift_apply_second (c : CoefficientSystem R R) (hj : j ≠ k)
     (h : 0 < d.dividedColumn j (row k)) :
     (latticeMutation row d.exchange.matrix k (-1) ((d.mutation c k).exchangeExponent j 0) -
       d.exchangeExponent j 0) (row j) = 0 := by
-  have hz : (d.exchange.matrix (row j) k)⁺ = 0 := by
-    rw [← d.mul_dividedColumn k (row j)]
-    exact posPart_eq_zero.mpr
-      (mul_nonpos_of_nonneg_of_nonpos (d.degree_pos_int k).le
-        ((d.dividedColumn_row_pos_iff j k).mp h).le)
+  have hneg := (d.dividedColumn_row_pos_iff j k).mp h
+  have hz := posPart_eq_zero.mpr ((d.dividedColumn_neg_iff k (row j)).mp hneg).le
   simp [latticeMutation_apply, row.injective.ne hj, hz]
 
 end ExchangeData
