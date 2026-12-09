@@ -13,8 +13,8 @@ import TauCeti.Data.ZMod.MonoidHomEquiv
 # Change of generator of a point of exact order `N`
 
 An automorphism `σ` of `ℤ/Nℤ`, for instance multiplication by a unit `u`, acts on points of exact
-order `N` by replacing the point `P` with `σ(1)P` (`ModuliProblem.gammaOneIndexAction`). For a unit
-this is the diamond action `P ↦ uP` on `[Γ₁(N)]`.
+order `N` by replacing the point `P` with `σ(1)P` (`ModuliProblem.gammaOneGeneratorAction`). For a
+unit this is the diamond action `P ↦ uP` on `[Γ₁(N)]`.
 
 A `[Γ₁(N)]`-structure is the same as a homomorphism `φ : ℤ/Nℤ → E(S)` for which `φ(1)` has exact
 order `N`, through `a ↦ aP` (`ModuliProblem.gammaOneZModHom`). Precomposition with automorphisms
@@ -26,14 +26,14 @@ to `[Γ₁(N)]`.
 
 ## Main definitions
 
-* `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneIndexAction`: the right action of the
+* `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneGeneratorAction`: the right action of the
   automorphisms of `ℤ/Nℤ` on `[Γ₁(N)]` by change of generator.
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneZModHom_indexAction`: the action precomposes
-  the homomorphism `ℤ/Nℤ → E(S)` of a structure with the automorphism.
-* `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneEquiv_gammaOneIndexAction`: the action by `σ`
+* `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneZModHom_gammaOneGeneratorAction`: the action
+  precomposes the homomorphism `ℤ/Nℤ → E(S)` of a structure with the automorphism.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneEquiv_gammaOneGeneratorAction`: the action by `σ`
   replaces the point `P` of a structure by `σ(1)P`.
 
 ## References
@@ -139,33 +139,33 @@ private theorem gammaOneIsoHomLevel_inv_app (X : EllObj B)
 
 variable (B N) in
 /-- **Change of generator** by an automorphism `σ` of `ℤ/Nℤ`: the point `P` of a
-`[Γ₁(N)]`-structure becomes `σ(1)P` (`gammaOneEquiv_gammaOneIndexAction`). This is the action
+`[Γ₁(N)]`-structure becomes `σ(1)P` (`gammaOneEquiv_gammaOneGeneratorAction`). This is the action
 `ModuliProblem.homLevelAction` of automorphisms of `ℤ/Nℤ` on homomorphisms `φ : ℤ/Nℤ → E(S)`
 sending one to a point of exact order `N`, transported to `[Γ₁(N)]` along `a ↦ aP`. A point is
 not a homomorphism, so the condition of `homLevelAction` is placed on the image of one, and its
 invariance is that `σ(1)P` generates the same divisor `[P] + ⋯ + [NP]`. -/
-noncomputable def gammaOneIndexAction :
+noncomputable def gammaOneGeneratorAction :
     (MulAut (Multiplicative (ZMod N)))ᵐᵒᵖ →* Aut (gammaOne B N) :=
   (Aut.autMulEquivOfIso (gammaOneIsoHomLevel B N).symm).toMonoidHom.comp
     (homLevelAction B _ fun _ _ σ h ↦ isOfExactOrder_comp_mulAut σ h)
 
 /-- The change-of-generator action on the homomorphism sending one to the marked point. -/
 @[simp]
-theorem gammaOneZModHom_indexAction
+theorem gammaOneZModHom_gammaOneGeneratorAction
     (σ : (MulAut (Multiplicative (ZMod N)))ᵐᵒᵖ) (X : EllObj B) (c : (gammaOne B N).obj (op X)) :
-    gammaOneZModHom ((gammaOneIndexAction B N σ).asIso.hom.app (op X) c) =
+    gammaOneZModHom ((gammaOneGeneratorAction B N σ).asIso.hom.app (op X) c) =
       (gammaOneZModHom c).comp σ.unop.toMonoidHom := by
-  simp [gammaOneIndexAction, gammaOneIsoHomLevel_inv_app, gammaOneIsoHomLevel_hom_app,
+  simp [gammaOneGeneratorAction, gammaOneIsoHomLevel_inv_app, gammaOneIsoHomLevel_hom_app,
     gammaOneZModHom_gammaOneEquivHomLevel_symm, homLevelEquiv_homLevelAction_hom_app,
     gammaOneHomLevelEquiv_gammaOneEquivHomLevel]
 
 /-- The change-of-generator action by `σ` replaces the point `P` of a structure by `σ(1)P`. -/
 @[simp]
-theorem gammaOneEquiv_gammaOneIndexAction
+theorem gammaOneEquiv_gammaOneGeneratorAction
     (σ : (MulAut (Multiplicative (ZMod N)))ᵐᵒᵖ) (X : EllObj B) (c : (gammaOne B N).obj (op X)) :
-    (gammaOneEquiv X ((gammaOneIndexAction B N σ).asIso.hom.app (op X) c)).val =
+    (gammaOneEquiv X ((gammaOneGeneratorAction B N σ).asIso.hom.app (op X) c)).val =
       gammaOneZModHom c (σ.unop (.ofAdd 1)) := by
-  rw [← gammaOneZModHom_one, gammaOneZModHom_indexAction, MonoidHom.comp_apply,
+  rw [← gammaOneZModHom_one, gammaOneZModHom_gammaOneGeneratorAction, MonoidHom.comp_apply,
     MulEquiv.coe_toMonoidHom]
 
 end TauCeti.AlgebraicGeometry.ModuliProblem

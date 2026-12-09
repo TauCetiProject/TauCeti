@@ -70,7 +70,7 @@ instance (N : ℕ) : IsFinite (gammaOneLevelThreeToLevelOne B N).base := by
   infer_instance
 
 /-- Forgetting the generator between marked parameter schemes is étale at invertible level. -/
-theorem etale_gammaOneLevelThreeToLevelOne (N : ℕ)
+theorem etale_gammaOneLevelThreeToLevelOne_base (N : ℕ)
     (hN : ∀ b : B, (N : B.residueField b) ≠ 0) : Etale (gammaOneLevelThreeToLevelOne B N).base := by
   have : Etale (forgetGammaOneLevelThree B N).base := by
     rw [forgetGammaOneLevelThree_base]

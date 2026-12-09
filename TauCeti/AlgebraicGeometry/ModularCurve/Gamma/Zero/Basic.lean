@@ -25,9 +25,9 @@ the `[Γ₀(N)]`-structures form a moduli problem over `Ell/B` (`ModuliProblem.g
 A point `P` of exact order `N` generates the cyclic subgroup `⟨P⟩ = [P] + ⋯ + [NP]`, and this
 construction commutes with base change. It is therefore a morphism of moduli problems
 `[Γ₁(N)] ⟶ [Γ₀(N)]`, `(E, P) ↦ (E, ⟨P⟩)` (`ModuliProblem.gammaOneToGammaZero`). Replacing `P` by
-`σ(1)P` for an automorphism `σ` of `ℤ/Nℤ` (`ModuliProblem.gammaOneIndexAction`) does not change
+`σ(1)P` for an automorphism `σ` of `ℤ/Nℤ` (`ModuliProblem.gammaOneGeneratorAction`) does not change
 `⟨P⟩`, including at residue characteristics dividing the level
-(`ModuliProblem.gammaOneIndexAction_hom_comp_gammaOneToGammaZero`). Katz and Mazur identify
+(`ModuliProblem.gammaOneGeneratorAction_hom_comp_gammaOneToGammaZero`). Katz and Mazur identify
 `[Γ₀(N)]` with the quotient of `[Γ₁(N)]` by the action `P ↦ uP` of `(ℤ/Nℤ)ˣ` where `N` is
 invertible; this file proves only that the action preserves the subgroup.
 
@@ -47,7 +47,7 @@ invertible; this file proves only that the action preserves the subgroup.
   `[Γ₀(N)]`-structure along an arrow of `Ell/B` is the inverse image of its ideal sheaf.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaZeroEquiv_gammaOneToGammaZero_app`: the image of
   a `[Γ₁(N)]`-structure `P` in `[Γ₀(N)]` is the divisor `[P] + ⋯ + [NP]`.
-* `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneIndexAction_hom_comp_gammaOneToGammaZero`:
+* `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneGeneratorAction_hom_comp_gammaOneToGammaZero`:
   changing the generator does not change the cyclic subgroup.
 
 ## References
@@ -131,14 +131,15 @@ theorem gammaZeroEquiv_gammaOneToGammaZero_app (X : EllObj B) (P : (gammaOne B N
 /-- **Changing the generator preserves the cyclic subgroup**: for an automorphism `σ` of `ℤ/Nℤ`,
 the point `σ(1)P` generates the same subgroup `[P] + ⋯ + [NP]` as `P`
 (`EllipticCurveGeom.multiplesDivisor_map_mulAut_ofAdd_one`). -/
-theorem gammaOneIndexAction_hom_comp_gammaOneToGammaZero [NeZero N]
+theorem gammaOneGeneratorAction_hom_comp_gammaOneToGammaZero [NeZero N]
     (σ : (MulAut (Multiplicative (ZMod N)))ᵐᵒᵖ) :
-    (gammaOneIndexAction B N σ).asIso.hom ≫ gammaOneToGammaZero B N = gammaOneToGammaZero B N := by
+    (gammaOneGeneratorAction B N σ).asIso.hom ≫ gammaOneToGammaZero B N =
+      gammaOneToGammaZero B N := by
   ext ⟨X⟩ c
   apply (gammaZeroEquiv X).injective
   apply Subtype.ext
   simp only [TypeCat.Fun.toFun_apply, NatTrans.comp_app_apply,
-    gammaZeroEquiv_gammaOneToGammaZero_app, gammaOneEquiv_gammaOneIndexAction]
+    gammaZeroEquiv_gammaOneToGammaZero_app, gammaOneEquiv_gammaOneGeneratorAction]
   rw [← gammaOneZModHom_one]
   exact X.curve.multiplesDivisor_map_mulAut_ofAdd_one _ _
 

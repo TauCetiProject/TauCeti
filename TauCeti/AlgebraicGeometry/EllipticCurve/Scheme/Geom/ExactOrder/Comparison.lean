@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.NaiveExactOrde
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.FiniteSubgroup
 import TauCeti.CategoryTheory.Comma.Over.StrictInitial
 import TauCeti.Data.ZMod.MonoidHomEquiv
-import TauCeti.Data.ZMod.FinEquiv
 
 /-!
 # Comparison of naive and Drinfeld exact order
