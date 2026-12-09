@@ -10,6 +10,7 @@ import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.FundamentalDomain
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.MaximalRealSubfield
 import TauCeti.NumberTheory.NumberField.CMField.Different
 import TauCeti.NumberTheory.NumberField.CMField.Trace
+import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.NumberField.Discriminant.Different
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
@@ -202,8 +203,10 @@ theorem exists_isAddFundamentalDomain_selfAdjointAdele {c : E} (hc_int : IsInteg
   have hD : (|discr E⁺| : ℝ) ≠ 0 := by exact_mod_cast abs_ne_zero.mpr (discr_ne_zero E⁺)
   rw [measureReal_def, h_vol, Units.val_mk0, absNorm_dual_one,
     IsTotallyReal.nrComplexPlaces_eq_zero]
-  simp [ENNReal.toReal_mul, Int.norm_eq_abs]
-  field_simp
+  simp only [Rat.cast_inv, Rat.cast_abs, Rat.cast_intCast, pow_zero, one_mul, ENNReal.toReal_mul,
+    inv_nonneg, abs_nonneg, ENNReal.toReal_ofReal, ENNReal.coe_toReal, Real.coe_sqrt, coe_nnNorm,
+    Int.norm_eq_abs]
+  field_simp [hD]
   exact Real.sq_sqrt (abs_nonneg _)
 
 variable (E) in
@@ -262,7 +265,10 @@ theorem selfAdjointAdeleAddChar_selfAdjointAdeleEmbedding (β a : E⁺) :
       (Algebra.trace ℚ E (2⁻¹ * β * a) : ℝ) := by
     rw [← TauCeti.NumberField.InfinitePlace.sum_mult_mul_re_embedding_eq_trace]
     refine Finset.sum_congr rfl fun v _ ↦ ?_
-    simp [IsTotallyComplex.mult_eq, map_ofNat]
+    simp only [IsTotallyComplex.mult_eq, Nat.cast_ofNat, map_mul, map_inv₀, map_ofNat,
+      Complex.mul_re, Complex.inv_re, Complex.re_ofNat, Complex.normSq_ofNat, div_self_mul_self',
+      Complex.inv_im, Complex.im_ofNat, neg_zero, zero_div, im_embedding_maximalRealSubfield,
+      mul_zero, sub_zero, Complex.mul_im, zero_mul, add_zero]
     ring
   rw [selfAdjointAdeleAddChar_apply, coe_selfAdjointAdeleEmbedding_snd, ← map_mul,
     finiteAdeleAddChar_algebraMap, numberFieldTraceChar_apply]

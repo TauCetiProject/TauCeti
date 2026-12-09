@@ -7,18 +7,19 @@ module
 
 public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.Basic
+import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
 
 /-!
 # The Minkowski space of the maximal real subfield
 
-The embedding `Φ_v` at an infinite place `v` of a field `E` is real on its maximal real subfield
-`E⁺`. When `E` is a CM field, `E⁺` is totally real and its infinite places are the restrictions of
-those of `E`, one for each; so the Minkowski space of `E⁺` is, measure-preservingly, the space
-`ℝ^f` of real functions on the infinite places of `E`, with `a ∈ E⁺` going to `v ↦ Re Φ_v(a)`.
+When `E` is a CM field, its maximal real subfield `E⁺` is totally real and its infinite places are
+the restrictions of those of `E`, one for each; so the Minkowski space of `E⁺` is,
+measure-preservingly, the space `ℝ^f` of real functions on the infinite places of `E`, with
+`a ∈ E⁺` going to `v ↦ Re Φ_v(a)`; here `Φ_v(a)` is itself real
+(`NumberField.InfinitePlace.im_embedding_maximalRealSubfield`).
 
 ## Main declarations
 
-* `NumberField.InfinitePlace.im_embedding_maximalRealSubfield`: `Φ_v` is real on `E⁺`.
 * `NumberField.IsCMField.exists_measurePreserving_mixedSpace_maximalRealSubfield`: the Minkowski
   space of `E⁺` is `ℝ^f`, measure-preservingly.
 
@@ -34,13 +35,6 @@ public section
 noncomputable section
 
 open NumberField NumberField.InfinitePlace MeasureTheory
-
-/-- The embedding `Φ_v` at an infinite place `v` of a field `E` is real on the maximal real
-subfield: `Φ_v(a)` has imaginary part `0` for `a ∈ E⁺`. -/
-@[simp]
-theorem NumberField.InfinitePlace.im_embedding_maximalRealSubfield {E : Type*} [Field E]
-    (v : InfinitePlace E) (a : maximalRealSubfield E) : (v.embedding (a : E)).im = 0 :=
-  Complex.conj_eq_iff_im.mp ((mem_maximalRealSubfield_iff _).mp a.property v.embedding)
 
 namespace NumberField.IsCMField
 
