@@ -9,8 +9,8 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.Analysis.Complex.OneAddOfRealMul
 import TauCeti.Analysis.Complex.SlitPlane
-import TauCeti.Basic.Complex.OneAddOfRealMul
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 
 /-!

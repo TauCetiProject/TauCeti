@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.MarchenkoPastur.Companion
+import TauCeti.Analysis.Complex.OneAddOfRealMul
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Basic.Complex.OfRealSub
-import TauCeti.Basic.Complex.OneAddOfRealMul
 import TauCeti.MeasureTheory.Integral.OneAddOfRealMul
 
 /-!
