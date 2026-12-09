@@ -634,9 +634,10 @@ function with value `m`. -/
 lemma cohomologyZeroEquivOfConnectedSpace_apply [ConnectedSpace X] (m : M) :
     cohomologyZeroEquivOfConnectedSpace R X M m =
       (cohomologyZeroIso R X M).inv.hom (LocallyConstant.const X m) := by
-  simp [cohomologyZeroEquivOfConnectedSpace]
-  -- The inverse of `Iso.toLinearEquiv` is the inverse morphism by definition.
-  rfl
+  -- `simp` does not apply `Iso.toLinearEquiv_symm` to this term, so rewrite explicitly.
+  rw [cohomologyZeroEquivOfConnectedSpace, LinearEquiv.trans_apply,
+    LocallyConstant.constLinearEquiv_apply, Iso.toLinearEquiv_symm, Iso.toLinearEquiv_apply,
+    Iso.symm_hom]
 
 /-- The inverse of the isomorphism `M ≃ H⁰(X; M)` of a connected space sends the class of a locally
 constant function to its value at any point. -/
