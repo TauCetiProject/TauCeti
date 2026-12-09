@@ -8,6 +8,7 @@ module
 public import TauCeti.LowDimTopology.Heegaard.AddBasepoint.Summand
 public import TauCeti.LowDimTopology.Heegaard.ConnectedSum.Basic
 public import TauCeti.LowDimTopology.Heegaard.MapRegion.CurveHomology
+public import TauCeti.LowDimTopology.Heegaard.PointStabilization
 
 /-!
 # The connected sum with `S¹ × S²` does not change curve homology or the `ε`-classes
@@ -93,12 +94,9 @@ theorem domainBoundary_mem_arcRelations_sumCircleTimesSphere (D : Region ⊕ Fin
   -- the domain of the connected sum agreeing with `D` away from the lens
   set D' : Region ⊕ Fin 2 → ℤ := Sum.elim (D ∘ Sum.inl) ![D (Sum.inr 0), D (Sum.inr 1)]
   -- the `α`-crescent and the lens: the disc bounded by the new `α`-circle
-  set A : Region ⊕ Fin 3 → ℤ := Pi.single (Sum.inr 0) 1 + Pi.single (Sum.inr 2) 1
-  have hA : (H.addBasepoint r₀).domainBoundary A ∈ (H.addBasepoint r₀).curveCycles := by
-    refine mem_curveCycles_iff.mpr ⟨funext fun q => ?_, funext fun q => ?_⟩ <;>
-      rcases q with q | k <;> try fin_cases k
-    all_goals simp [A, addBasepoint_alphaNext, addBasepoint_betaNext, addBasepoint_alphaLeft,
-      addBasepoint_alphaRight, addBasepoint_betaLeft, addBasepoint_betaRight, Pi.single_apply]
+  set A := (H.addBasepoint r₀).alphaComponentDomain (Sum.inr 2)
+  have hA : (H.addBasepoint r₀).domainBoundary A ∈ (H.addBasepoint r₀).curveCycles :=
+    mem_curveCycles_iff.mpr ⟨by simp [A], by simp [A]⟩
   -- the `α`-crescent is a domain of the connected sum
   have hC : (Pi.single (Sum.inr 0) 1 : Region ⊕ Fin 3 → ℤ) =
       (Pi.single (Sum.inr 0) 1 : Region ⊕ Fin 2 → ℤ) ∘ sumCircleTimesSphereRegion r₀ := by
@@ -111,8 +109,8 @@ theorem domainBoundary_mem_arcRelations_sumCircleTimesSphere (D : Region ⊕ Fin
     rw [← hC]
     funext r
     rcases r with r | k
-    · simp [D', A]
-    · fin_cases k <;> simp [D', A]
+    · simp [D', A, alphaComponentDomain_addBasepoint_lens]
+    · fin_cases k <;> simp [D', A, alphaComponentDomain_addBasepoint_lens]
   have hrel (E : Region ⊕ Fin 2 → ℤ) : (H.addBasepoint r₀).domainBoundary
       (E ∘ sumCircleTimesSphereRegion r₀) ∈ (H.sumCircleTimesSphere r₀).arcRelations := by
     simpa using (H.sumCircleTimesSphere r₀).domainBoundary_mem_arcRelations E
@@ -130,6 +128,19 @@ noncomputable def sumCircleTimesSphereCurveHomologyEquiv :
   ((H.addBasepoint r₀).mapRegionCurveHomologyEquiv _ _
     (H.domainBoundary_mem_arcRelations_sumCircleTimesSphere r₀)).trans
     (H.addBasepointCurveHomologyEquiv r₀).symm
+
+/-- The identification sends the class of a cycle of the connected sum to the class of its
+restriction to the old arcs. -/
+@[simp]
+theorem sumCircleTimesSphereCurveHomologyEquiv_mk (e : (H.sumCircleTimesSphere r₀).arcCycles) :
+    H.sumCircleTimesSphereCurveHomologyEquiv r₀ (CurveHomology.mk _ e) =
+      CurveHomology.mk H
+        ⟨(e.val.1 ∘ Sum.inl, e.val.2 ∘ Sum.inl),
+          H.comp_inl_mem_arcCycles_of_mem_arcCycles_addBasepoint (r₀ := r₀)
+            (by simpa using e.property)⟩ := by
+  rw [sumCircleTimesSphereCurveHomologyEquiv, AddEquiv.trans_apply,
+    coe_mapRegionCurveHomologyEquiv, mapRegionCurveHomologyHom_mk,
+    addBasepointCurveHomologyEquiv_symm_mk]
 
 /-- **The connected sum with `S¹ × S²` transports the classes `ε`**: the identification sends
 `ε((x, i), (y, j))` to `ε(x, y)`, whatever the new points `i` and `j`. -/

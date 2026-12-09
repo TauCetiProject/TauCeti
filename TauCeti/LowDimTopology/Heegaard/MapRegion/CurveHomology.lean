@@ -198,18 +198,15 @@ is a relation of the relabelled one. -/
 theorem mapRegionCurveHomologyHom_injective_iff :
     Injective (H.mapRegionCurveHomologyHom hf b) ↔
       ∀ D, H.domainBoundary D ∈ (H.mapRegion hf b).arcRelations := by
-  rw [injective_iff_map_eq_zero]
   constructor
   · intro h D
-    refine (CurveHomology.mk_eq_zero_iff _).mp <| h (CurveHomology.mk _
-      ⟨H.domainBoundary D, by simpa using H.domainBoundary_mem_arcCycles D⟩) ?_
+    refine (CurveHomology.mk_eq_zero_iff _).mp <| (injective_iff_map_eq_zero _).mp h
+      (CurveHomology.mk _
+        ⟨H.domainBoundary D, by simpa using H.domainBoundary_mem_arcCycles D⟩) ?_
     rw [mapRegionCurveHomologyHom_mk, CurveHomology.mk_eq_zero_iff]
     exact H.domainBoundary_mem_arcRelations D
-  · intro h a ha
-    obtain ⟨c, rfl⟩ := CurveHomology.mk_surjective _ a
-    rw [mapRegionCurveHomologyHom_mk, CurveHomology.mk_eq_zero_iff,
-      ← (H.arcRelations_mapRegion_eq_iff hf b).mpr h] at ha
-    exact (CurveHomology.mk_eq_zero_iff _).mpr ha
+  · exact fun h => CurveHomology.map_injective _ _ _ _ _ fun c _ hc => by
+      rwa [(H.arcRelations_mapRegion_eq_iff hf b).mpr h]
 
 variable {H} in
 /-- **The comparison transports the classes `ε`**: it sends `ε(x, y)` of the relabelled system to
@@ -234,19 +231,21 @@ variable (H hf b) in
 /-- **The identification of curve homology groups.** When the boundary of every domain of the
 original system is a relation of the relabelled one, the two systems have the same cycles and the
 same relations, so the identity of `1`-chains identifies their curve homology groups. -/
-noncomputable def mapRegionCurveHomologyEquiv
+def mapRegionCurveHomologyEquiv
     (h : ∀ D, H.domainBoundary D ∈ (H.mapRegion hf b).arcRelations) :
     (H.mapRegion hf b).CurveHomology ≃+ H.CurveHomology :=
-  AddEquiv.ofBijective (H.mapRegionCurveHomologyHom hf b)
-    ⟨(H.mapRegionCurveHomologyHom_injective_iff hf b).mpr h,
-      H.mapRegionCurveHomologyHom_surjective hf b⟩
+  CurveHomology.mapEquiv (H.mapRegion hf b) H (AddEquiv.refl _) (fun c => by simp)
+    fun c => by rw [(H.arcRelations_mapRegion_eq_iff hf b).mpr h]; rfl
 
 /-- The identification is the comparison map. -/
 @[simp]
 theorem coe_mapRegionCurveHomologyEquiv
     (h : ∀ D, H.domainBoundary D ∈ (H.mapRegion hf b).arcRelations) :
-    ⇑(H.mapRegionCurveHomologyEquiv hf b h) = H.mapRegionCurveHomologyHom hf b :=
-  (rfl)
+    ⇑(H.mapRegionCurveHomologyEquiv hf b h) = H.mapRegionCurveHomologyHom hf b := by
+  funext a
+  obtain ⟨c, rfl⟩ := CurveHomology.mk_surjective _ a
+  rw [mapRegionCurveHomologyEquiv, CurveHomology.mapEquiv_mk, mapRegionCurveHomologyHom_mk]
+  rfl
 
 /-- The identification sends `ε(x, y)` of the relabelled system to `ε(x, y)` of the original
 one. -/
