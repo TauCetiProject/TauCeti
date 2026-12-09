@@ -64,6 +64,14 @@ proof is independent of the source's.
   size.
   `Matrix.SpecialLinearGroup.map_intCast_zmod_prod_surjective` is the two-modulus form for `SL₂`:
   reductions prescribed at coprime `d` and `d'` are realized by one integral matrix.
+* `Matrix.SpecialLinearGroup.chineseRemainder`: the Chinese remainder isomorphism
+  `SL(n, ℤ/dd') ≃* SL(n, ℤ/d) × SL(n, ℤ/d')` for coprime `d` and `d'`, and
+  `Matrix.SpecialLinearGroup.chineseRemainder_map_intCast`: it sends the reduction modulo `d * d'`
+  of an integral matrix to the pair of its reductions.
+  `Matrix.SpecialLinearGroup.fst_chineseRemainder` and
+  `Matrix.SpecialLinearGroup.snd_chineseRemainder` give its two components as reductions modulo
+  `d` and `d'`, and `Matrix.SpecialLinearGroup.chineseRemainder_symm_apply_coe` computes its
+  inverse entrywise.
 * `Matrix.SpecialLinearGroup.mem_ker_map_iff`, `Matrix.SpecialLinearGroup.ker_map_mono`: an
   element of `SL(ι, R)` lies in the kernel of base change along `f : R →+* S` iff it is congruent
   to the identity modulo `RingHom.ker f` entrywise, and these kernels grow with `RingHom.ker f`.
@@ -835,6 +843,51 @@ theorem map_intCast_zmod_surjective {n : Type*} [Fintype n] [DecidableEq n] :
   exact (mapEquiv n (Int.quotientSpanNatEquivZMod d)).surjective.comp
     (Ideal.span {(d : ℤ)}).specialLinearGroup_map_quotientMk_surjective
 
+/-- **The Chinese remainder theorem for special linear groups**: for coprime `d` and `d'`,
+`SL(n, ℤ/dd') ≃* SL(n, ℤ/d) × SL(n, ℤ/d')`, entrywise by `ZMod.chineseRemainder`. -/
+def chineseRemainder (n : Type*) [Fintype n] [DecidableEq n] {d d' : ℕ} (hcop : d.Coprime d') :
+    SpecialLinearGroup n (ZMod (d * d')) ≃*
+      SpecialLinearGroup n (ZMod d) × SpecialLinearGroup n (ZMod d') :=
+  (mapEquiv n (ZMod.chineseRemainder hcop)).trans (prodEquiv n (ZMod d) (ZMod d'))
+
+/-- The Chinese remainder isomorphism sends the reduction modulo `d * d'` of an integral matrix to
+the pair of its reductions modulo `d` and modulo `d'`. -/
+@[simp]
+theorem chineseRemainder_map_intCast {n : Type*} [Fintype n] [DecidableEq n] {d d' : ℕ}
+    (hcop : d.Coprime d') (γ : SpecialLinearGroup n ℤ) :
+    chineseRemainder n hcop (map (Int.castRingHom (ZMod (d * d'))) γ) =
+      (map (Int.castRingHom (ZMod d)) γ, map (Int.castRingHom (ZMod d')) γ) := by
+  ext i j <;> simp [chineseRemainder]
+
+/-- The first component of the Chinese remainder isomorphism is reduction modulo `d`. -/
+@[simp]
+theorem fst_chineseRemainder {n : Type*} [Fintype n] [DecidableEq n] {d d' : ℕ}
+    (hcop : d.Coprime d') (A : SpecialLinearGroup n (ZMod (d * d'))) :
+    (chineseRemainder n hcop A).1 = map (ZMod.castHom (dvd_mul_right d d') (ZMod d)) A := by
+  ext i j
+  simp [chineseRemainder, ZMod.chineseRemainder]
+
+/-- The second component of the Chinese remainder isomorphism is reduction modulo `d'`. -/
+@[simp]
+theorem snd_chineseRemainder {n : Type*} [Fintype n] [DecidableEq n] {d d' : ℕ}
+    (hcop : d.Coprime d') (A : SpecialLinearGroup n (ZMod (d * d'))) :
+    (chineseRemainder n hcop A).2 = map (ZMod.castHom (dvd_mul_left d' d) (ZMod d')) A := by
+  ext i j
+  simp [chineseRemainder, ZMod.chineseRemainder]
+
+/-- The inverse of the Chinese remainder isomorphism glues a pair of matrices entrywise by the
+inverse of `ZMod.chineseRemainder`. -/
+@[simp]
+theorem chineseRemainder_symm_apply_coe {n : Type*} [Fintype n] [DecidableEq n] {d d' : ℕ}
+    (hcop : d.Coprime d') (p : SpecialLinearGroup n (ZMod d) × SpecialLinearGroup n (ZMod d')) :
+    (((chineseRemainder n hcop).symm p : SpecialLinearGroup n (ZMod (d * d'))) :
+        Matrix n n (ZMod (d * d'))) =
+      Matrix.of fun i j ↦ (ZMod.chineseRemainder hcop).symm
+        ((p.1 : Matrix n n (ZMod d)) i j, (p.2 : Matrix n n (ZMod d')) i j) := by
+  -- Each entry unfolds through `mapEquiv` and `prodEquiv` to the right-hand side.
+  ext i j
+  rfl
+
 /-- **Strong approximation for `SL₂` at two coprime moduli**: for coprime `d` and `d'`, the joint
 reduction `SL₂(ℤ) → SL₂(ℤ/dℤ) × SL₂(ℤ/d'ℤ)` is surjective. So a prescribed reduction modulo `d`
 and a prescribed reduction modulo `d'` are realized simultaneously by a single integral matrix. -/
@@ -842,16 +895,15 @@ theorem map_intCast_zmod_prod_surjective {d d' : ℕ} (hcop : d.Coprime d') :
     Function.Surjective
       ((map (Int.castRingHom (ZMod d))).prod (map (Int.castRingHom (ZMod d'))) :
         SL(2, ℤ) →* SL(2, ZMod d) × SL(2, ZMod d')) := by
-  -- `map_intCast_zmod_surjective` is the one-modulus statement, applied here at `d * d'`: by the
-  -- Chinese remainder theorem `SL₂(ℤ/dd'ℤ) ≃* SL₂(ℤ/dℤ × ℤ/d'ℤ) ≃* SL₂(ℤ/dℤ) × SL₂(ℤ/d'ℤ)`, and
-  -- the joint reduction is reduction modulo `d * d'` followed by this equivalence.
-  set E := (mapEquiv (Fin 2) (ZMod.chineseRemainder hcop)).trans
-    (prodEquiv (Fin 2) (ZMod d) (ZMod d'))
-  have h : E.toMonoidHom.comp (map (Int.castRingHom (ZMod (d * d')))) =
+  -- `map_intCast_zmod_surjective` is the one-modulus statement, applied here at `d * d'`: the
+  -- joint reduction is reduction modulo `d * d'` followed by `chineseRemainder`.
+  have h : (chineseRemainder (Fin 2) hcop).toMonoidHom.comp
+      (map (Int.castRingHom (ZMod (d * d')))) =
       (map (Int.castRingHom (ZMod d))).prod (map (Int.castRingHom (ZMod d'))) := by
-    ext γ i j <;> simp [E]
+    ext1 γ
+    exact chineseRemainder_map_intCast hcop γ
   rw [← h, MonoidHom.coe_comp, MulEquiv.coe_toMonoidHom]
-  exact E.surjective.comp map_intCast_zmod_surjective
+  exact (chineseRemainder (Fin 2) hcop).surjective.comp map_intCast_zmod_surjective
 
 /-- **Entrywise kernel test**: `γ ∈ SL(ι, R)` lies in the kernel of base change along a ring
 hom `f : R →+* S` iff it is congruent to the identity modulo `RingHom.ker f` entrywise. -/
