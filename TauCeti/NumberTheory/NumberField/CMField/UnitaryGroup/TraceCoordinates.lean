@@ -82,15 +82,24 @@ theorem trace_gram_self_eq_two_mul_vectorLength_sq (V : FramedHermitianSpace E (
     (Algebra.trace ℚ E (star x ⬝ᵥ V.gram *ᵥ x) : ℝ) = 2 * V.vectorLength x ^ 2 := by
   rw [V.trace_gram_eq_two_mul_inner_archCoords, real_inner_self_eq_norm_sq, vectorLength_def]
 
+/-- The unscaled archimedean coordinates as a rational linear map. -/
+noncomputable def archCoordsLinearMap {s : ι → ℤˣ} (V : FramedHermitianSpace E s) :
+    (ι → E) →ₗ[ℚ] EuclideanSpace ℂ (ι × InfinitePlace E) :=
+  AddMonoidHom.toRatLinearMap
+    { toFun := V.archCoords
+      map_zero' := V.archCoords_zero
+      map_add' := V.archCoords_add }
+
+/-- The rational linear map gives the unscaled coordinates. -/
+@[simp] theorem archCoordsLinearMap_apply {s : ι → ℤˣ} (V : FramedHermitianSpace E s) (x : ι → E) :
+    V.archCoordsLinearMap x = V.archCoords x := (rfl)
+
 variable (V : FramedHermitianSpace E (1 : ι → ℤˣ))
 
 /-- Archimedean coordinates scaled by `√2`, so that their Euclidean inner product equals the
 rational trace of the Hermitian pairing. -/
 noncomputable def traceCoords : (ι → E) →ₗ[ℚ] EuclideanSpace ℂ (ι × InfinitePlace E) :=
-  AddMonoidHom.toRatLinearMap
-    { toFun := fun x ↦ √(2 : ℝ) • V.archCoords x
-      map_zero' := by rw [archCoords_zero, smul_zero]
-      map_add' := fun x y ↦ by rw [archCoords_add, smul_add] }
+  √(2 : ℝ) • V.archCoordsLinearMap
 
 /-- The trace coordinates are the archimedean frame coordinates scaled by `√2`. -/
 theorem traceCoords_apply (x : ι → E) : V.traceCoords x = √(2 : ℝ) • V.archCoords x := (rfl)
@@ -108,44 +117,45 @@ theorem traceCoords_injective : Function.Injective V.traceCoords := by
   rw [traceCoords_apply, traceCoords_apply, real_inner_smul_left, real_inner_smul_right,
     ← mul_assoc, Real.mul_self_sqrt (by norm_num), trace_gram_eq_two_mul_inner_archCoords]
 
-/-- The rational points are dense in the trace coordinates. -/
-theorem denseRange_traceCoords : DenseRange V.traceCoords := by
+/-- The rational points are dense in the unscaled archimedean coordinates. -/
+theorem denseRange_archCoordsLinearMap {s : ι → ℤˣ} (V : FramedHermitianSpace E s) :
+    DenseRange V.archCoordsLinearMap := by
   let A := V.frame.1
-  let F : (ι → InfiniteAdeleRing E) → EuclideanSpace ℂ (ι × InfinitePlace E) :=
-    fun z ↦ √(2 : ℝ) • V.adeleCoords z
-  have hF : Function.Surjective F := by
+  have hsurj : Function.Surjective V.adeleCoords := by
     intro u
     have h (i : ι) (w : InfinitePlace E) : ∃ z : w.Completion,
-        InfinitePlace.Completion.extensionEmbedding w z = (√(2 : ℝ))⁻¹ • u (i, w) :=
+        InfinitePlace.Completion.extensionEmbedding w z = u (i, w) :=
       InfinitePlace.Completion.surjective_extensionEmbedding_of_isComplex
         ((inferInstance : IsTotallyComplex E).isComplex w) _
     choose z hz using h
     refine ⟨(A : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ z, ?_⟩
     ext ⟨i, w⟩
-    simp [F, A, mulVec_mulVec, hz]
-  have hcont : Continuous F := by
+    simp [A, mulVec_mulVec, hz]
+  have hcont : Continuous V.adeleCoords := by
     have h : V.adeleCoords =
         WithLp.toLp 2 ∘ fun z (p : ι × InfinitePlace E) ↦ V.adeleCoords z p := by
       funext z
       exact (WithLp.toLp_ofLp 2 _).symm
-    have hc : Continuous V.adeleCoords := by
-      rw [h]
-      refine (PiLp.continuous_toLp 2 _).comp (continuous_pi fun ⟨i, w⟩ ↦ ?_)
-      simp only [adeleCoords_apply]
-      exact (InfinitePlace.Completion.isometry_extensionEmbedding w).continuous.comp
-        ((continuous_apply w).comp ((continuous_apply i).comp
-          (continuous_const.matrix_mulVec continuous_id)))
-    exact hc.const_smul (√(2 : ℝ))
-  have hcomp : ⇑V.traceCoords = F ∘ Pi.map (fun _ : ι ↦ algebraMap E (InfiniteAdeleRing E)) := by
+    rw [h]
+    refine (PiLp.continuous_toLp 2 _).comp (continuous_pi fun ⟨i, w⟩ ↦ ?_)
+    simp only [adeleCoords_apply]
+    exact (InfinitePlace.Completion.isometry_extensionEmbedding w).continuous.comp
+      ((continuous_apply w).comp ((continuous_apply i).comp
+        (continuous_const.matrix_mulVec continuous_id)))
+  have hcomp : ⇑V.archCoordsLinearMap =
+      V.adeleCoords ∘ Pi.map (fun _ : ι ↦ algebraMap E (InfiniteAdeleRing E)) := by
     funext x
-    rw [Function.comp_apply, V.traceCoords_apply, V.archCoords_eq_adeleCoords]
-    have hx : Pi.map (fun _ : ι ↦ algebraMap E (InfiniteAdeleRing E)) x =
-        algebraMap E (InfiniteAdeleRing E) ∘ x :=
-      funext fun i ↦ by rw [Pi.map_apply, Function.comp_apply]
-    rw [hx]
+    rw [V.archCoordsLinearMap_apply, V.archCoords_eq_adeleCoords]
+    rfl
   rw [hcomp]
-  exact hF.denseRange.comp (DenseRange.piMap fun _ : ι ↦ InfiniteAdeleRing.denseRange_algebraMap E)
-    hcont
+  exact hsurj.denseRange.comp
+    (DenseRange.piMap fun _ : ι ↦ InfiniteAdeleRing.denseRange_algebraMap E) hcont
+
+/-- The rational points are dense in the trace coordinates. -/
+theorem denseRange_traceCoords : DenseRange V.traceCoords := by
+  let e : EuclideanSpace ℂ (ι × InfinitePlace E) ≃ₜ EuclideanSpace ℂ (ι × InfinitePlace E) :=
+    Homeomorph.smulOfNeZero (√(2 : ℝ)) (by positivity)
+  exact e.surjective.denseRange.comp V.denseRange_archCoordsLinearMap e.continuous
 
 /-- The rational bilinear form obtained by taking the trace of the Hermitian pairing. -/
 noncomputable def traceForm : LinearMap.BilinForm ℚ (ι → E) :=

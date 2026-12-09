@@ -39,6 +39,7 @@ coordinates of `ℤ[i]` in the basis `1, i` are described for every quadratic cy
   map `σ` of `ℤ[i]` cubing the fourth roots of unity sends `a + b i` to `a - b i`;
 * `IsPrimitiveRoot.norm_intCast_add_intCast_mul_toInteger_of_four`: the norm of `a + b i` is
   `a² + b²`;
+* `IsPrimitiveRoot.trace_ratCast_add_ratCast_mul_of_four`: the trace of `a + b i` is `2a`;
 * `IsPrimitiveRoot.odd_norm_intCast_add_intCast_mul_toInteger_iff_of_four`: the norm of `a + b i`
   is odd exactly when `a + b` is;
 * `IsPrimitiveRoot.isUnit_intCast_add_intCast_mul_toInteger_iff_of_four`: `a + b i` is a unit
@@ -128,6 +129,21 @@ theorem apply_intCast_add_intCast_mul_toInteger_of_four
   have hsq := hζ.toInteger_isPrimitiveRoot.sq_eq_neg_one
   rw [map_add, map_mul, map_intCast, map_intCast, hσ _ hζ.toInteger_isPrimitiveRoot.pow_eq_one]
   linear_combination ((b : 𝓞 K) * hζ.toInteger) * hsq
+
+/-- The rational trace of `a + b i` in `ℚ(i)` is `2a`. -/
+theorem trace_ratCast_add_ratCast_mul_of_four [CharZero K] [IsCyclotomicExtension {4} ℚ K]
+    (a b : ℚ) : Algebra.trace ℚ K ((a : K) + (b : K) * ζ) = 2 * a := by
+  have : NumberField K := { to_finiteDimensional :=
+    IsCyclotomicExtension.finiteDimensional {4} ℚ K }
+  have htrace : Algebra.trace ℚ K ζ = 0 := by
+    simpa only [hζ.coe_toInteger] using _root_.NumberField.trace_gen_eq_zero
+      (GaussianRationals.minpoly_eq_X_sq_sub_C hζ.minpoly_toInteger_eq_X_sq_add_one)
+  rw [← Rat.smul_def]
+  change Algebra.trace ℚ K (algebraMap ℚ K a + b • ζ) = 2 * a
+  rw [map_add, map_smul, htrace, smul_zero, add_zero, Algebra.trace_algebraMap,
+    IsCyclotomicExtension.Rat.finrank 4 K]
+  change (2 : ℕ) • a = 2 * a
+  rw [two_nsmul, two_mul]
 
 variable [NumberField K] [IsCyclotomicExtension {4} ℚ K]
 

@@ -34,17 +34,6 @@ namespace TauCeti.FramedHermitianSpace
 variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
   (V : FramedHermitianSpace E (1 : ι → ℤˣ))
 
-/-- The unscaled archimedean coordinates as a rational linear map. -/
-noncomputable def archCoordsLinearMap : (ι → E) →ₗ[ℚ] EuclideanSpace ℂ (ι × InfinitePlace E) :=
-  AddMonoidHom.toRatLinearMap
-    { toFun := V.archCoords
-      map_zero' := V.archCoords_zero
-      map_add' := V.archCoords_add }
-
-/-- The rational linear map gives the unscaled coordinates. -/
-@[simp] theorem archCoordsLinearMap_apply (x : ι → E) :
-    V.archCoordsLinearMap x = V.archCoords x := (rfl)
-
 /-- If the Hermitian pairing is integral on `L` and the field contains a primitive fourth
 root of unity, the Euclidean image of `L` in the unscaled coordinates is integral. -/
 theorem isIntegral_map_archCoordsLinearMap {ζ : E} (hζ : IsPrimitiveRoot ζ 4)
@@ -62,7 +51,8 @@ theorem isIntegral_map_archCoordsLinearMap {ζ : E} (hζ : IsPrimitiveRoot ζ 4)
 
 /-- A rationally spanning submodule has full real span in the unscaled archimedean
 coordinates. -/
-theorem span_map_archCoordsLinearMap (L : Submodule ℤ (ι → E))
+theorem span_map_archCoordsLinearMap_eq_top {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
+    (L : Submodule ℤ (ι → E))
     (hL : Submodule.span ℚ (L : Set (ι → E)) = ⊤) :
     Submodule.span ℝ (L.map (V.archCoordsLinearMap.restrictScalars ℤ) :
       Set (EuclideanSpace ℂ (ι × InfinitePlace E))) = ⊤ := by
@@ -75,11 +65,8 @@ theorem span_map_archCoordsLinearMap (L : Submodule ℤ (ι → E))
       exact Submodule.subset_span (Submodule.mem_map_of_mem hx)
     intro x
     exact hle (hL.symm ▸ Submodule.mem_top)
-  have hdense : Dense (S : Set (EuclideanSpace ℂ (ι × InfinitePlace E))) := by
-    apply V.denseRange_traceCoords.mono
-    rintro _ ⟨x, rfl⟩
-    rw [V.traceCoords_apply, ← V.archCoordsLinearMap_apply]
-    exact S.smul_mem _ (hmap x)
+  have hdense : Dense (S : Set (EuclideanSpace ℂ (ι × InfinitePlace E))) :=
+    V.denseRange_archCoordsLinearMap.mono (Set.range_subset_iff.mpr hmap)
   exact SetLike.coe_injective (S.isClosed_of_finiteDimensional.dense_iff.mp hdense)
 
 /-- The unscaled image of a rationally spanning integral Hermitian lattice has a measurable
@@ -89,16 +76,16 @@ theorem exists_isAddFundamentalDomain_archCoords {ζ : E} (hζ : IsPrimitiveRoot
     (hL : ∀ x ∈ L, ∀ y ∈ L, IsIntegral ℤ (star x ⬝ᵥ V.gram *ᵥ y)) :
     ∃ D : Set (EuclideanSpace ℂ (ι × InfinitePlace E)),
       IsAddFundamentalDomain (L.map (V.archCoordsLinearMap.restrictScalars ℤ)) D volume ∧
-      1 ≤ volume D ∧ volume D < ⊤ := by
+      MeasurableSet D ∧ 1 ≤ volume D ∧ volume D < ⊤ := by
   let M := L.map (V.archCoordsLinearMap.restrictScalars ℤ)
   have hM : ZLattice.IsIntegral M := V.isIntegral_map_archCoordsLinearMap hζ hL
   have : DiscreteTopology M := hM.discreteTopology
-  have : IsZLattice ℝ M := ⟨V.span_map_archCoordsLinearMap L hspan⟩
+  have : IsZLattice ℝ M := ⟨V.span_map_archCoordsLinearMap_eq_top L hspan⟩
   let b := Module.Free.chooseBasis ℤ M
   have hD := ZLattice.isAddFundamentalDomain b volume
   have hfinite : volume (ZSpan.fundamentalDomain (b.ofZLatticeBasis ℝ M)) < ⊤ :=
     (ZSpan.fundamentalDomain_isBounded _).measure_lt_top
-  refine ⟨_, hD, ?_, hfinite⟩
+  refine ⟨_, hD, ZSpan.fundamentalDomain_measurableSet _, ?_, hfinite⟩
   have hc : 1 ≤ ZLattice.covolume M := by
     have hd := hM.one_le_det
     rw [ZLattice.det_def] at hd
