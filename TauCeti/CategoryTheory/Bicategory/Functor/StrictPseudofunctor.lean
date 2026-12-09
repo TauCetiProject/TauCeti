@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
+public import TauCeti.CategoryTheory.Bicategory.Functor.Prelax
 
 /-!
 # Forgetful projections, extensionality, unitors and reflection of strictness for strict 2-functors
@@ -68,20 +69,8 @@ theorem hext {F G : StrictPseudofunctor B C}
     (h_obj : ∀ a, F.obj a = G.obj a)
     (h_map : ∀ {a b : B} (f : a ⟶ b), HEq (F.map f) (G.map f))
     (h_map₂ : ∀ {a b : B} {f g : a ⟶ b} (α : f ⟶ g), HEq (F.map₂ α) (G.map₂ α)) :
-    F = G := by
-  apply ext
-  rcases F with ⟨⟨⟨⟨⟨⟨Fo, Fm⟩, F₂⟩, _, _⟩, _, _, _⟩, _, _⟩, _, _⟩
-  rcases G with ⟨⟨⟨⟨⟨⟨Go, Gm⟩, G₂⟩, _, _⟩, _, _, _⟩, _, _⟩, _, _⟩
-  obtain rfl : Fo = Go := funext h_obj
-  have hm : @Fm = @Gm := by
-    funext a b f
-    exact eq_of_heq (h_map f)
-  cases hm
-  have h₂ : @F₂ = @G₂ := by
-    funext a b f g α
-    exact eq_of_heq (h_map₂ α)
-  cases h₂
-  rfl
+    F = G :=
+  ext (PrelaxFunctor.hext h_obj h_map h_map₂)
 
 open Bicategory
 
@@ -163,5 +152,265 @@ theorem strict_of_comp_eq_id (F : StrictPseudofunctor B C) (G : StrictPseudofunc
   apply F.strict_of_injective
   intro a b f g h
   exact eq_of_heq ((hm f).symm.trans ((heq_of_eq (congrArg G.map h)).trans (hm g)))
+
+private theorem heq_whiskerLeft_of_obj_eq {D : Type u₃} [Bicategory.{w₃, v₃} D]
+    {a₁ a₂ b₁ b₂ c₁ c₂ : D} (ha : a₁ = a₂) (hb : b₁ = b₂) (hc : c₁ = c₂)
+    {f₁ : a₁ ⟶ b₁} {f₂ : a₂ ⟶ b₂} (hf : HEq f₁ f₂)
+    {g₁ g₁' : b₁ ⟶ c₁} {g₂ g₂' : b₂ ⟶ c₂} (hg : HEq g₁ g₂) (hg' : HEq g₁' g₂')
+    {η₁ : g₁ ⟶ g₁'} {η₂ : g₂ ⟶ g₂'} (hη : HEq η₁ η₂) :
+    HEq (f₁ ◁ η₁) (f₂ ◁ η₂) := by
+  subst ha hb hc; cases hf; cases hg; cases hg'; cases hη; rfl
+
+private theorem heq_whiskerRight_of_obj_eq {D : Type u₃} [Bicategory.{w₃, v₃} D]
+    {a₁ a₂ b₁ b₂ c₁ c₂ : D} (ha : a₁ = a₂) (hb : b₁ = b₂) (hc : c₁ = c₂)
+    {f₁ f₁' : a₁ ⟶ b₁} {f₂ f₂' : a₂ ⟶ b₂} (hf : HEq f₁ f₂) (hf' : HEq f₁' f₂')
+    {η₁ : f₁ ⟶ f₁'} {η₂ : f₂ ⟶ f₂'} (hη : HEq η₁ η₂)
+    {g₁ : b₁ ⟶ c₁} {g₂ : b₂ ⟶ c₂} (hg : HEq g₁ g₂) :
+    HEq (η₁ ▷ g₁) (η₂ ▷ g₂) := by
+  subst ha hb hc; cases hf; cases hf'; cases hη; cases hg; rfl
+
+private theorem heq_leftUnitor_hom_of_obj_eq {D : Type u₃} [Bicategory.{w₃, v₃} D]
+    {a₁ a₂ b₁ b₂ : D} (ha : a₁ = a₂) (hb : b₁ = b₂)
+    {f₁ : a₁ ⟶ b₁} {f₂ : a₂ ⟶ b₂} (hf : HEq f₁ f₂) :
+    HEq (λ_ f₁).hom (λ_ f₂).hom := by
+  subst ha hb; cases hf; rfl
+
+private theorem heq_rightUnitor_hom_of_obj_eq {D : Type u₃} [Bicategory.{w₃, v₃} D]
+    {a₁ a₂ b₁ b₂ : D} (ha : a₁ = a₂) (hb : b₁ = b₂)
+    {f₁ : a₁ ⟶ b₁} {f₂ : a₂ ⟶ b₂} (hf : HEq f₁ f₂) :
+    HEq (ρ_ f₁).hom (ρ_ f₂).hom := by
+  subst ha hb; cases hf; rfl
+
+private theorem heq_associator_hom_of_obj_eq {D : Type u₃} [Bicategory.{w₃, v₃} D]
+    {a₁ a₂ b₁ b₂ c₁ c₂ d₁ d₂ : D} (ha : a₁ = a₂) (hb : b₁ = b₂) (hc : c₁ = c₂) (hd : d₁ = d₂)
+    {f₁ : a₁ ⟶ b₁} {f₂ : a₂ ⟶ b₂} (hf : HEq f₁ f₂)
+    {g₁ : b₁ ⟶ c₁} {g₂ : b₂ ⟶ c₂} (hg : HEq g₁ g₂)
+    {h₁ : c₁ ⟶ d₁} {h₂ : c₂ ⟶ d₂} (hh : HEq h₁ h₂) :
+    HEq (α_ f₁ g₁ h₁).hom (α_ f₂ g₂ h₂).hom := by
+  subst ha hb hc hd; cases hf; cases hg; cases hh; rfl
+
+private theorem map₂_whisker_left_of_comp {D : Type u₃} [Bicategory.{w₃, v₃} D]
+    (G : PrelaxFunctor B C) (F : StrictPseudofunctor C D) (H : StrictPseudofunctor B D)
+    [∀ x y, (F.mapFunctor x y).Faithful]
+    (hcomp : G.comp F.toPrelaxFunctor = H.toPrelaxFunctor)
+    (hmap_comp : ∀ {a b c : B} (f : a ⟶ b) (g : b ⟶ c), G.map (f ≫ g) = G.map f ≫ G.map g)
+    {a b c : B} (f : a ⟶ b) {g g' : b ⟶ c} (η : g ⟶ g') :
+    G.map₂ (f ◁ η) =
+      eqToHom (hmap_comp f g) ≫ G.map f ◁ G.map₂ η ≫ eqToHom (hmap_comp f g').symm := by
+  apply (F.mapFunctor (G.obj a) (G.obj c)).map_injective
+  dsimp only [PrelaxFunctor.mapFunctor]
+  have hobj : ∀ x, F.obj (G.obj x) = H.obj x := fun x ↦
+    congrArg (fun K : PrelaxFunctor B D ↦ K.obj x) hcomp
+  have hmap : ∀ {x y : B} (k : x ⟶ y), HEq (F.map (G.map k)) (H.map k) := fun k ↦
+    congr_arg_heq (fun K : PrelaxFunctor B D ↦ K.map k) hcomp
+  have hmap₂ : ∀ {x y : B} {u v : x ⟶ y} (σ : u ⟶ v),
+      HEq (F.map₂ (G.map₂ σ)) (H.map₂ σ) := fun σ ↦
+    congr_arg_heq (fun K : PrelaxFunctor B D ↦ K.map₂ σ) hcomp
+  have hl : HEq (F.map₂ (G.map₂ (f ◁ η))) (H.map f ◁ H.map₂ η) := by
+    refine (hmap₂ (f ◁ η)).trans ?_
+    rw [H.map₂_whisker_left, H.mapComp_eq_eqToIso, H.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv]
+    exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
+  have hr : HEq (F.map₂ (eqToHom (hmap_comp f g) ≫
+        G.map f ◁ G.map₂ η ≫ eqToHom (hmap_comp f g').symm)) (H.map f ◁ H.map₂ η) := by
+    rw [F.map₂_comp, F.map₂_comp, PrelaxFunctor.map₂_eqToHom, PrelaxFunctor.map₂_eqToHom,
+      F.map₂_whisker_left, F.mapComp_eq_eqToIso, F.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv]
+    refine (eqToHom_comp_heq _ _).trans ((comp_eqToHom_heq _ _).trans
+      ((eqToHom_comp_heq _ _).trans ((comp_eqToHom_heq _ _).trans ?_)))
+    exact heq_whiskerLeft_of_obj_eq (hobj a) (hobj b) (hobj c)
+      (hmap f) (hmap g) (hmap g') (hmap₂ η)
+  exact eq_of_heq (hl.trans hr.symm)
+
+private theorem map₂_whisker_right_of_comp {D : Type u₃} [Bicategory.{w₃, v₃} D]
+    (G : PrelaxFunctor B C) (F : StrictPseudofunctor C D) (H : StrictPseudofunctor B D)
+    [∀ x y, (F.mapFunctor x y).Faithful]
+    (hcomp : G.comp F.toPrelaxFunctor = H.toPrelaxFunctor)
+    (hmap_comp : ∀ {a b c : B} (f : a ⟶ b) (g : b ⟶ c), G.map (f ≫ g) = G.map f ≫ G.map g)
+    {a b c : B} {f f' : a ⟶ b} (η : f ⟶ f') (g : b ⟶ c) :
+    G.map₂ (η ▷ g) =
+      eqToHom (hmap_comp f g) ≫ G.map₂ η ▷ G.map g ≫ eqToHom (hmap_comp f' g).symm := by
+  apply (F.mapFunctor (G.obj a) (G.obj c)).map_injective
+  dsimp only [PrelaxFunctor.mapFunctor]
+  have hobj : ∀ x, F.obj (G.obj x) = H.obj x := fun x ↦
+    congrArg (fun K : PrelaxFunctor B D ↦ K.obj x) hcomp
+  have hmap : ∀ {x y : B} (k : x ⟶ y), HEq (F.map (G.map k)) (H.map k) := fun k ↦
+    congr_arg_heq (fun K : PrelaxFunctor B D ↦ K.map k) hcomp
+  have hmap₂ : ∀ {x y : B} {u v : x ⟶ y} (σ : u ⟶ v),
+      HEq (F.map₂ (G.map₂ σ)) (H.map₂ σ) := fun σ ↦
+    congr_arg_heq (fun K : PrelaxFunctor B D ↦ K.map₂ σ) hcomp
+  have hl : HEq (F.map₂ (G.map₂ (η ▷ g))) (H.map₂ η ▷ H.map g) := by
+    refine (hmap₂ (η ▷ g)).trans ?_
+    rw [H.map₂_whisker_right, H.mapComp_eq_eqToIso, H.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv]
+    exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
+  have hr : HEq (F.map₂ (eqToHom (hmap_comp f g) ≫
+        G.map₂ η ▷ G.map g ≫ eqToHom (hmap_comp f' g).symm)) (H.map₂ η ▷ H.map g) := by
+    rw [F.map₂_comp, F.map₂_comp, PrelaxFunctor.map₂_eqToHom, PrelaxFunctor.map₂_eqToHom,
+      F.map₂_whisker_right, F.mapComp_eq_eqToIso, F.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv]
+    refine (eqToHom_comp_heq _ _).trans ((comp_eqToHom_heq _ _).trans
+      ((eqToHom_comp_heq _ _).trans ((comp_eqToHom_heq _ _).trans ?_)))
+    exact heq_whiskerRight_of_obj_eq (hobj a) (hobj b) (hobj c)
+      (hmap f) (hmap f') (hmap₂ η) (hmap g)
+  exact eq_of_heq (hl.trans hr.symm)
+
+private theorem map₂_left_unitor_of_comp {D : Type u₃} [Bicategory.{w₃, v₃} D]
+    (G : PrelaxFunctor B C) (F : StrictPseudofunctor C D) (H : StrictPseudofunctor B D)
+    [∀ x y, (F.mapFunctor x y).Faithful]
+    (hcomp : G.comp F.toPrelaxFunctor = H.toPrelaxFunctor)
+    (hmap_id : ∀ a : B, G.map (𝟙 a) = 𝟙 (G.obj a))
+    (hmap_comp : ∀ {a b c : B} (f : a ⟶ b) (g : b ⟶ c), G.map (f ≫ g) = G.map f ≫ G.map g)
+    {a b : B} (f : a ⟶ b) :
+    G.map₂ (λ_ f).hom =
+      eqToHom (by rw [hmap_comp (𝟙 a) f, hmap_id a]) ≫ (λ_ (G.map f)).hom := by
+  apply (F.mapFunctor (G.obj a) (G.obj b)).map_injective
+  dsimp only [PrelaxFunctor.mapFunctor]
+  have hobj : ∀ x, F.obj (G.obj x) = H.obj x := fun x ↦
+    congrArg (fun K : PrelaxFunctor B D ↦ K.obj x) hcomp
+  have hmap : ∀ {x y : B} (k : x ⟶ y), HEq (F.map (G.map k)) (H.map k) := fun k ↦
+    congr_arg_heq (fun K : PrelaxFunctor B D ↦ K.map k) hcomp
+  have hmap₂ : ∀ {x y : B} {u v : x ⟶ y} (σ : u ⟶ v),
+      HEq (F.map₂ (G.map₂ σ)) (H.map₂ σ) := fun σ ↦
+    congr_arg_heq (fun K : PrelaxFunctor B D ↦ K.map₂ σ) hcomp
+  have hl : HEq (F.map₂ (G.map₂ (λ_ f).hom)) (λ_ (H.map f)).hom := by
+    refine (hmap₂ (λ_ f).hom).trans ?_
+    rw [H.map₂_left_unitor]
+    simp only [H.mapComp_eq_eqToIso, H.mapId_eq_eqToIso, eqToIso.hom, eqToHom_whiskerRight]
+    exact (eqToHom_comp_heq _ _).trans (eqToHom_comp_heq _ _)
+  have hr : HEq (F.map₂ (eqToHom ((hmap_comp (𝟙 a) f).trans (congrArg (· ≫ G.map f) (hmap_id a))) ≫
+        (λ_ (G.map f)).hom)) (λ_ (H.map f)).hom := by
+    rw [F.map₂_comp, PrelaxFunctor.map₂_eqToHom, F.map₂_left_unitor]
+    simp only [F.mapComp_eq_eqToIso, F.mapId_eq_eqToIso, eqToIso.hom, eqToHom_whiskerRight,
+      eqToHom_trans_assoc]
+    exact (eqToHom_comp_heq _ _).trans (heq_leftUnitor_hom_of_obj_eq (hobj a) (hobj b) (hmap f))
+  exact eq_of_heq (hl.trans hr.symm)
+
+private theorem map₂_right_unitor_of_comp {D : Type u₃} [Bicategory.{w₃, v₃} D]
+    (G : PrelaxFunctor B C) (F : StrictPseudofunctor C D) (H : StrictPseudofunctor B D)
+    [∀ x y, (F.mapFunctor x y).Faithful]
+    (hcomp : G.comp F.toPrelaxFunctor = H.toPrelaxFunctor)
+    (hmap_id : ∀ a : B, G.map (𝟙 a) = 𝟙 (G.obj a))
+    (hmap_comp : ∀ {a b c : B} (f : a ⟶ b) (g : b ⟶ c), G.map (f ≫ g) = G.map f ≫ G.map g)
+    {a b : B} (f : a ⟶ b) :
+    G.map₂ (ρ_ f).hom =
+      eqToHom (by rw [hmap_comp f (𝟙 b), hmap_id b]) ≫ (ρ_ (G.map f)).hom := by
+  apply (F.mapFunctor (G.obj a) (G.obj b)).map_injective
+  dsimp only [PrelaxFunctor.mapFunctor]
+  have hobj : ∀ x, F.obj (G.obj x) = H.obj x := fun x ↦
+    congrArg (fun K : PrelaxFunctor B D ↦ K.obj x) hcomp
+  have hmap : ∀ {x y : B} (k : x ⟶ y), HEq (F.map (G.map k)) (H.map k) := fun k ↦
+    congr_arg_heq (fun K : PrelaxFunctor B D ↦ K.map k) hcomp
+  have hmap₂ : ∀ {x y : B} {u v : x ⟶ y} (σ : u ⟶ v),
+      HEq (F.map₂ (G.map₂ σ)) (H.map₂ σ) := fun σ ↦
+    congr_arg_heq (fun K : PrelaxFunctor B D ↦ K.map₂ σ) hcomp
+  have hl : HEq (F.map₂ (G.map₂ (ρ_ f).hom)) (ρ_ (H.map f)).hom := by
+    refine (hmap₂ (ρ_ f).hom).trans ?_
+    rw [H.map₂_right_unitor]
+    simp only [H.mapComp_eq_eqToIso, H.mapId_eq_eqToIso, eqToIso.hom, whiskerLeft_eqToHom]
+    exact (eqToHom_comp_heq _ _).trans (eqToHom_comp_heq _ _)
+  have hr : HEq (F.map₂ (eqToHom ((hmap_comp f (𝟙 b)).trans (congrArg (G.map f ≫ ·) (hmap_id b))) ≫
+        (ρ_ (G.map f)).hom)) (ρ_ (H.map f)).hom := by
+    rw [F.map₂_comp, PrelaxFunctor.map₂_eqToHom, F.map₂_right_unitor]
+    simp only [F.mapComp_eq_eqToIso, F.mapId_eq_eqToIso, eqToIso.hom, whiskerLeft_eqToHom,
+      eqToHom_trans_assoc]
+    exact (eqToHom_comp_heq _ _).trans (heq_rightUnitor_hom_of_obj_eq (hobj a) (hobj b) (hmap f))
+  exact eq_of_heq (hl.trans hr.symm)
+
+private theorem map₂_associator_of_comp {D : Type u₃} [Bicategory.{w₃, v₃} D]
+    (G : PrelaxFunctor B C) (F : StrictPseudofunctor C D) (H : StrictPseudofunctor B D)
+    [∀ x y, (F.mapFunctor x y).Faithful]
+    (hcomp : G.comp F.toPrelaxFunctor = H.toPrelaxFunctor)
+    (hmap_comp : ∀ {a b c : B} (f : a ⟶ b) (g : b ⟶ c), G.map (f ≫ g) = G.map f ≫ G.map g)
+    {a b c d : B} (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
+    G.map₂ (α_ f g h).hom = eqToHom (by simp only [hmap_comp]) ≫
+      (α_ (G.map f) (G.map g) (G.map h)).hom ≫ eqToHom (by simp only [hmap_comp]) := by
+  apply (F.mapFunctor (G.obj a) (G.obj d)).map_injective
+  dsimp only [PrelaxFunctor.mapFunctor]
+  have hobj : ∀ x, F.obj (G.obj x) = H.obj x := fun x ↦
+    congrArg (fun K : PrelaxFunctor B D ↦ K.obj x) hcomp
+  have hmap : ∀ {x y : B} (k : x ⟶ y), HEq (F.map (G.map k)) (H.map k) := fun k ↦
+    congr_arg_heq (fun K : PrelaxFunctor B D ↦ K.map k) hcomp
+  have hmap₂ : ∀ {x y : B} {u v : x ⟶ y} (σ : u ⟶ v),
+      HEq (F.map₂ (G.map₂ σ)) (H.map₂ σ) := fun σ ↦
+    congr_arg_heq (fun K : PrelaxFunctor B D ↦ K.map₂ σ) hcomp
+  have hl : HEq (F.map₂ (G.map₂ (α_ f g h).hom)) (α_ (H.map f) (H.map g) (H.map h)).hom := by
+    refine (hmap₂ (α_ f g h).hom).trans ?_
+    rw [H.map₂_associator]
+    simp only [H.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv, eqToHom_whiskerRight,
+      whiskerLeft_eqToHom, eqToHom_trans_assoc, eqToHom_trans]
+    exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
+  have hr : HEq (F.map₂ (eqToHom ((hmap_comp (f ≫ g) h).trans
+          (congrArg (· ≫ G.map h) (hmap_comp f g))) ≫
+        (α_ (G.map f) (G.map g) (G.map h)).hom ≫
+          eqToHom ((congrArg (G.map f ≫ ·) (hmap_comp g h).symm).trans
+            (hmap_comp f (g ≫ h)).symm)))
+      (α_ (H.map f) (H.map g) (H.map h)).hom := by
+    rw [F.map₂_comp, F.map₂_comp, PrelaxFunctor.map₂_eqToHom, PrelaxFunctor.map₂_eqToHom,
+      F.map₂_associator]
+    simp only [F.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv, eqToHom_whiskerRight,
+      whiskerLeft_eqToHom, Category.assoc, eqToHom_trans_assoc, eqToHom_trans]
+    refine (eqToHom_comp_heq _ _).trans ((comp_eqToHom_heq _ _).trans ?_)
+    exact heq_associator_hom_of_obj_eq (hobj a) (hobj b) (hobj c) (hobj d)
+      (hmap f) (hmap g) (hmap h)
+  exact eq_of_heq (hl.trans hr.symm)
+
+/-- Lift a prelax functor `G : PrelaxFunctor B C` preserving identities and composition on
+1-morphisms to a strict 2-functor when its composite with a locally faithful strict 2-functor
+`F : StrictPseudofunctor C D` is the underlying prelax functor of a strict 2-functor `H`. The
+body is exposed because its object, arrow, and 2-cell maps appear in dependent types. -/
+@[expose]
+def ofComp {D : Type u₃} [Bicategory.{w₃, v₃} D]
+    (G : PrelaxFunctor B C) (F : StrictPseudofunctor C D) (H : StrictPseudofunctor B D)
+    [∀ x y, (F.mapFunctor x y).Faithful]
+    (hcomp : G.comp F.toPrelaxFunctor = H.toPrelaxFunctor)
+    (hmap_id : ∀ a : B, G.map (𝟙 a) = 𝟙 (G.obj a))
+    (hmap_comp : ∀ {a b c : B} (f : a ⟶ b) (g : b ⟶ c), G.map (f ≫ g) = G.map f ≫ G.map g) :
+    StrictPseudofunctor B C :=
+  StrictPseudofunctor.mk' {
+    toPrelaxFunctor := G
+    map_id := hmap_id
+    map_comp := hmap_comp
+    map₂_whisker_left := fun f _ _ η ↦ by exact map₂_whisker_left_of_comp G F H hcomp hmap_comp f η
+    map₂_whisker_right := fun η g ↦ by exact map₂_whisker_right_of_comp G F H hcomp hmap_comp η g
+    map₂_left_unitor := fun f ↦ by exact map₂_left_unitor_of_comp G F H hcomp hmap_id hmap_comp f
+    map₂_right_unitor := fun f ↦ by
+      exact map₂_right_unitor_of_comp G F H hcomp hmap_id hmap_comp f
+    map₂_associator := fun f g h ↦ by
+      exact map₂_associator_of_comp G F H hcomp hmap_comp f g h }
+
+theorem ofComp_toPrelaxFunctor {D : Type u₃} [Bicategory.{w₃, v₃} D]
+    (G : PrelaxFunctor B C) (F : StrictPseudofunctor C D) (H : StrictPseudofunctor B D)
+    [∀ x y, (F.mapFunctor x y).Faithful]
+    (hcomp : G.comp F.toPrelaxFunctor = H.toPrelaxFunctor)
+    (hmap_id : ∀ a : B, G.map (𝟙 a) = 𝟙 (G.obj a))
+    (hmap_comp : ∀ {a b c : B} (f : a ⟶ b) (g : b ⟶ c), G.map (f ≫ g) = G.map f ≫ G.map g) :
+    (ofComp G F H hcomp hmap_id hmap_comp).toPrelaxFunctor = G := (rfl)
+
+@[simp]
+theorem ofComp_obj {D : Type u₃} [Bicategory.{w₃, v₃} D]
+    (G : PrelaxFunctor B C) (F : StrictPseudofunctor C D) (H : StrictPseudofunctor B D)
+    [∀ x y, (F.mapFunctor x y).Faithful]
+    (hcomp : G.comp F.toPrelaxFunctor = H.toPrelaxFunctor)
+    (hmap_id : ∀ a : B, G.map (𝟙 a) = 𝟙 (G.obj a))
+    (hmap_comp : ∀ {a b c : B} (f : a ⟶ b) (g : b ⟶ c), G.map (f ≫ g) = G.map f ≫ G.map g)
+    (a : B) :
+    (ofComp G F H hcomp hmap_id hmap_comp).obj a = G.obj a := (rfl)
+
+@[simp]
+theorem ofComp_map {D : Type u₃} [Bicategory.{w₃, v₃} D]
+    (G : PrelaxFunctor B C) (F : StrictPseudofunctor C D) (H : StrictPseudofunctor B D)
+    [∀ x y, (F.mapFunctor x y).Faithful]
+    (hcomp : G.comp F.toPrelaxFunctor = H.toPrelaxFunctor)
+    (hmap_id : ∀ a : B, G.map (𝟙 a) = 𝟙 (G.obj a))
+    (hmap_comp : ∀ {a b c : B} (f : a ⟶ b) (g : b ⟶ c), G.map (f ≫ g) = G.map f ≫ G.map g)
+    {a b : B} (f : a ⟶ b) :
+    (ofComp G F H hcomp hmap_id hmap_comp).map f = G.map f := (rfl)
+
+@[simp]
+theorem ofComp_map₂ {D : Type u₃} [Bicategory.{w₃, v₃} D]
+    (G : PrelaxFunctor B C) (F : StrictPseudofunctor C D) (H : StrictPseudofunctor B D)
+    [∀ x y, (F.mapFunctor x y).Faithful]
+    (hcomp : G.comp F.toPrelaxFunctor = H.toPrelaxFunctor)
+    (hmap_id : ∀ a : B, G.map (𝟙 a) = 𝟙 (G.obj a))
+    (hmap_comp : ∀ {a b c : B} (f : a ⟶ b) (g : b ⟶ c), G.map (f ≫ g) = G.map f ≫ G.map g)
+    {a b : B} {f g : a ⟶ b} (η : f ⟶ g) :
+    (ofComp G F H hcomp hmap_id hmap_comp).map₂ η = G.map₂ η := (rfl)
 
 end CategoryTheory.StrictPseudofunctor

@@ -103,6 +103,16 @@ theorem liftAdjunction_toPath (adj : f ⊣ g) :
     erw [Path.evalComp_toPath, Path.evalCons_cons]
     exact Category.id_comp _
 
+/-- The singleton pseudofunctor acts on specified adjunctions by `Adjunction.toPaths`. -/
+@[simp]
+theorem singleton_mapAdjunction (adj : f ⊣ g) :
+    (singleton B).mapAdjunction adj = adj.toPaths := by
+  ext
+  · simp only [Pseudofunctor.mapAdjunction_unit, singleton_map₂, Adjunction.toPaths_unit]
+    exact (Category.id_comp _).trans (Category.comp_id _)
+  · simp only [Pseudofunctor.mapAdjunction_counit, singleton_map₂, Adjunction.toPaths_counit]
+    exact (Category.id_comp _).trans (Category.comp_id _)
+
 variable (B)
 
 /-- Evaluation of specified path adjunctions is an equivalence on each hom-category.

@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Bicategory.Path.Functor
 public import TauCeti.CategoryTheory.DoubleCategory.Globular.OfBicategory.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Representation.Bicategory
+public import TauCeti.CategoryTheory.DoubleCategory.Representation.Path.Evaluation
 
 /-!
 # Represented globular paths in a bicategory
@@ -215,6 +216,36 @@ theorem pathEvaluation_map₂ {x y : (implicitDoubleCategory B).HorizontalBicate
     {p q : x ⟶ y} (α : p ⟶ q) :
     (pathEvaluation B).map₂ α = pathCellEquiv p.edge q.edge α.cell := (rfl)
 
+variable (B) in
+/-- `pathEvaluation` is locally fully faithful, since horizontal globular path cells are
+exactly 2-cells between evaluated paths in `B`. -/
+def fullyFaithfulPathEvaluation
+    (x y : (implicitDoubleCategory B).HorizontalBicategory) :
+    ((pathEvaluation B).mapFunctor x y).FullyFaithful where
+  preimage {p q} α := ⟨(pathCellEquiv p.edge q.edge).symm α⟩
+  map_preimage {p q} α := (pathCellEquiv p.edge q.edge).apply_symm_apply α
+  preimage_map {p q} α := HorizontalGlobular.hom_ext
+    ((pathCellEquiv p.edge q.edge).symm_apply_apply α.cell)
+
+instance (x y : (implicitDoubleCategory B).HorizontalBicategory) :
+    ((pathEvaluation B).mapFunctor x y).Full :=
+  (fullyFaithfulPathEvaluation B x y).full
+
+instance (x y : (implicitDoubleCategory B).HorizontalBicategory) :
+    ((pathEvaluation B).mapFunctor x y).Faithful :=
+  (fullyFaithfulPathEvaluation B x y).faithful
+
+/-- Evaluating an equality morphism in `(implicitDoubleCategory B).HorizontalBicategory`
+gives the corresponding equality morphism between evaluated paths in `B`. -/
+@[simp]
+theorem pathCellEquiv_eqToHom
+    {a b : (implicitDoubleCategory B).HorizontalBicategory}
+    {p q : a ⟶ b} (hp : p = q) :
+    pathCellEquiv p.edge q.edge (eqToHom hp).cell =
+      eqToHom (congrArg (fun r : a ⟶ b ↦ r.edge.eval) hp) := by
+  subst hp
+  exact pathCellEquiv_vId p.edge
+
 /-- Conjugating a horizontal globular path cell by equality morphisms conjugates its evaluated
 2-cell by the induced equality morphisms. -/
 theorem pathCellEquiv_eqToHom_comp_eqToHom
@@ -340,6 +371,67 @@ theorem horizontalRepresentation_rep (p : Quiver.Path a b) :
     | cons p g =>
       simpa only [HorizontalRepresentation.rep_cons_cons, horizontalRepresentation_mul,
         Quiver.Path.eval_cons_cons] using congrArg (fun k ↦ k ≫ f) ih
+
+variable (B) in
+/-- The horizontal globular path representation satisfies the shared bicategorical
+path-evaluation contract. -/
+theorem horizontalPathEvaluation :
+    (horizontalRepresentation B).PathEvaluation (horizontalEvaluation B) where
+  obj_eq _ := rfl
+  unit_eq _ := rfl
+  mul_eq _ _ := rfl
+  map_unitIso_hom a := heq_of_eq (horizontalRepresentation_unitIso_hom a)
+  map_mulIso_hom f g := heq_of_eq (horizontalRepresentation_mulIso_hom f g)
+  map_hWhiskerRight {a b c p q} α r := by
+    refine heq_of_eq ?_
+    -- Unfold `HorizontalBicategory` whiskering, `eqToHom rfl`, and `HorizontalGlobular.edge`.
+    erw [horizontalEvaluation_map, eqToHom_refl, Category.id_comp, Category.comp_id]
+    exact (pathCellEquiv_whiskerRight (B := B) (a := ⟨a⟩) (b := ⟨b⟩) (c := ⟨c⟩) α ⟨r⟩).trans rfl
+  map_hWhiskerLeft {a b c} p {q r} α := by
+    refine heq_of_eq ?_
+    -- Unfold `HorizontalBicategory` whiskering, `eqToHom rfl`, and `HorizontalGlobular.edge`.
+    erw [horizontalEvaluation_map, eqToHom_refl, Category.id_comp, Category.comp_id]
+    exact (pathCellEquiv_whiskerLeft (B := B) (a := ⟨a⟩) (b := ⟨b⟩) (c := ⟨c⟩) ⟨p⟩ α).trans rfl
+
+/-- Evaluating the recursive horizontal representation isomorphism gives the equality
+isomorphism identifying the evaluated path with its representative. -/
+-- Not `@[simp]`: `horizontalEvaluation_map` unfolds the LHS and `Path.eval_toPath` simplifies
+-- inside `pathCellEquiv`'s `DFunLike` target type.
+theorem horizontalRepresentation_repIso_hom (p : Quiver.Path a b) :
+    (horizontalEvaluation B a b).map ((horizontalRepresentation B).repIso p).hom =
+      eqToHom (horizontalRepresentation_rep p).symm := by
+  exact (horizontalPathEvaluation B).map_repIso_hom p
+
+/-- Evaluating the inverse recursive horizontal comparison gives the opposite equality map. -/
+-- Not `@[simp]`: `horizontalEvaluation_map` unfolds the LHS and `Path.eval_toPath` simplifies
+-- inside `pathCellEquiv`'s `DFunLike` target type.
+theorem horizontalRepresentation_repIso_inv (p : Quiver.Path a b) :
+    (horizontalEvaluation B a b).map ((horizontalRepresentation B).repIso p).inv =
+      eqToHom (horizontalRepresentation_rep p) := by
+  exact (horizontalPathEvaluation B).map_repIso_inv p
+
+/-- Evaluating the recursive left reduction of a length-three horizontal path gives the
+identity 2-cell on its left-associated composite. -/
+theorem horizontalEvaluation_repIso_triple {d : B} (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
+    (horizontalEvaluation B a d).mapIso
+        ((horizontalRepresentation B).repIso ((f.toPath.cons g).cons h)) =
+      Iso.refl ((f ≫ g) ≫ h) := by
+  apply Iso.ext
+  exact ((horizontalPathEvaluation B).map_repIso_hom _).trans (eqToHom_refl _ _)
+
+/-- Evaluating the right-associated reduction of a length-three horizontal path gives the
+ambient associator. -/
+@[simp]
+theorem horizontalEvaluation_rightReductionIso {d : B} (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
+    (horizontalEvaluation B a d).mapIso
+        ((horizontalRepresentation B).rightReductionIso f g h) =
+      α_ f g h := by
+  apply Iso.ext
+  have hr := congrArg Iso.hom ((horizontalPathEvaluation B).map_rightReductionIso f g h)
+  -- Unfold `eqToIso` boundaries from `PathEvaluation.map_rightReductionIso` to `eqToHom rfl`.
+  erw [Iso.trans_hom, Iso.trans_hom, eqToIso.hom, eqToIso.hom, eqToHom_refl, eqToHom_refl,
+    Category.id_comp, Category.comp_id] at hr
+  exact hr
 
 variable (B)
 

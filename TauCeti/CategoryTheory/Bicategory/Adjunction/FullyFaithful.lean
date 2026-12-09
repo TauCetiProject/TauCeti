@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Bicategory.Adjunction.Basic
+public import TauCeti.CategoryTheory.Bicategory.Adjunction.Pseudofunctor
 
 /-!
 # Specified adjunctions along locally fully faithful pseudofunctors
@@ -113,3 +114,53 @@ theorem adjunctionEquiv_symm_apply (adj : F.map f ⊣ F.map g) :
     (F.adjunctionEquiv h).symm adj = F.liftAdjunction h adj := (rfl)
 
 end CategoryTheory.Pseudofunctor
+
+namespace CategoryTheory.StrictPseudofunctor
+
+variable {B : Type u₁} [Bicategory.{w₁, v₁} B] {C : Type u₂} [Bicategory.{w₂, v₂} C]
+
+private theorem liftAdjunction_congr_heq
+    (F : StrictPseudofunctor B C) (hF : ∀ a b, (F.mapFunctor a b).FullyFaithful)
+    {a₁ a₂ b₁ b₂ : B} (ha : a₁ = a₂) (hb : b₁ = b₂)
+    {f₁ : a₁ ⟶ b₁} {f₂ : a₂ ⟶ b₂} {g₁ : b₁ ⟶ a₁} {g₂ : b₂ ⟶ a₂}
+    (hf : HEq f₁ f₂) (hg : HEq g₁ g₂)
+    {adj₁ : F.map f₁ ⊣ F.map g₁} {adj₂ : F.map f₂ ⊣ F.map g₂}
+    (hadj : HEq adj₁ adj₂) :
+    HEq (F.toPseudofunctor.liftAdjunction hF adj₁)
+      (F.toPseudofunctor.liftAdjunction hF adj₂) := by
+  subst ha hb
+  obtain rfl := eq_of_heq hf
+  obtain rfl := eq_of_heq hg
+  cases eq_of_heq hadj
+  rfl
+
+/-- If a locally fully faithful strict 2-functor `F` has a strict two-sided inverse `G`,
+lifting a specified adjunction along `F` is heterogeneously equal to mapping it along `G`. -/
+theorem liftAdjunction_heq_mapAdjunction
+    (F : StrictPseudofunctor B C) (G : StrictPseudofunctor C B)
+    (hF : ∀ a b, (F.mapFunctor a b).FullyFaithful)
+    (hFG : F.comp G = StrictPseudofunctor.id B)
+    (hGF : G.comp F = StrictPseudofunctor.id C)
+    {a b : B} {f : a ⟶ b} {g : b ⟶ a} (adj : F.map f ⊣ F.map g) :
+    HEq (F.toPseudofunctor.liftAdjunction hF adj) (G.mapAdjunction adj) := by
+  have ha : G.obj (F.obj a) = a :=
+    congrArg (fun K : StrictPseudofunctor B B ↦ K.obj a) hFG
+  have hb : G.obj (F.obj b) = b :=
+    congrArg (fun K : StrictPseudofunctor B B ↦ K.obj b) hFG
+  have hf : HEq (G.map (F.map f)) f :=
+    congr_arg_heq (fun K : StrictPseudofunctor B B ↦ K.map f) hFG
+  have hg : HEq (G.map (F.map g)) g :=
+    congr_arg_heq (fun K : StrictPseudofunctor B B ↦ K.map g) hFG
+  have hadj : HEq (F.mapAdjunction (G.mapAdjunction adj)) adj :=
+    (heq_of_eq (StrictPseudofunctor.comp_mapAdjunction G F adj).symm).trans
+      ((congr_arg_heq (fun K : StrictPseudofunctor C C ↦ K.mapAdjunction adj) hGF).trans
+        (heq_of_eq (StrictPseudofunctor.id_mapAdjunction adj)))
+  have hlift : HEq (F.toPseudofunctor.liftAdjunction hF (F.mapAdjunction (G.mapAdjunction adj)))
+      (F.toPseudofunctor.liftAdjunction hF adj) :=
+    liftAdjunction_congr_heq F hF ha hb hf hg hadj
+  have hl : F.toPseudofunctor.liftAdjunction hF (F.mapAdjunction (G.mapAdjunction adj)) =
+      G.mapAdjunction adj :=
+    F.toPseudofunctor.liftAdjunction_mapAdjunction hF (G.mapAdjunction adj)
+  exact hlift.symm.trans (heq_of_eq hl)
+
+end CategoryTheory.StrictPseudofunctor

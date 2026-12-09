@@ -20,7 +20,7 @@ from hom preservation along equalities of endpoints.
 
 The congruence `PrelaxFunctorStruct.map₂_congr_heq` maps heterogeneously equal 2-morphisms, whose
 endpoints agree only up to equalities of objects and 1-morphisms, to heterogeneously equal
-2-morphisms.
+2-morphisms, and `PrelaxFunctor.hext` provides pointwise extensionality for prelax functors.
 
 For strict source and target bicategories, `PrelaxFunctor.associator_pasting_eq_iff_heq`
 removes the boundary associators from a pasting equation. The equation is equivalent to
@@ -96,6 +96,26 @@ theorem associator_pasting_eq_iff_heq (F : PrelaxFunctor B C) {a b c d : B}
       (equality.trans (comp_eqToHom_heq leftPath target).symm)
 
 end Strict
+
+/-- Pointwise extensionality for prelax functors. Heterogeneous equalities allow the object
+and arrow maps to be compared without manually transporting 2-cells. -/
+theorem hext {F G : PrelaxFunctor B C}
+    (h_obj : ∀ a, F.obj a = G.obj a)
+    (h_map : ∀ {a b : B} (f : a ⟶ b), HEq (F.map f) (G.map f))
+    (h_map₂ : ∀ {a b : B} {f g : a ⟶ b} (α : f ⟶ g), HEq (F.map₂ α) (G.map₂ α)) :
+    F = G := by
+  rcases F with ⟨⟨⟨Fo, Fm⟩, F₂⟩, _, _⟩
+  rcases G with ⟨⟨⟨Go, Gm⟩, G₂⟩, _, _⟩
+  obtain rfl : Fo = Go := funext h_obj
+  have hm : @Fm = @Gm := by
+    funext a b f
+    exact eq_of_heq (h_map f)
+  cases hm
+  have h₂ : @F₂ = @G₂ := by
+    funext a b f g α
+    exact eq_of_heq (h_map₂ α)
+  cases h₂
+  rfl
 
 end CategoryTheory.PrelaxFunctor
 

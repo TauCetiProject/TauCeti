@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Bicategory.Path.Map
-public import TauCeti.CategoryTheory.DoubleCategory.Globular.Path
+public import TauCeti.CategoryTheory.DoubleCategory.Globular.Path.Comparison
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.TwoCategory.Represented
 
 /-!
@@ -19,8 +19,10 @@ two-directional `Representation`. Instead, it carries the canonical one-directio
 `F : StrictPseudofunctor B C` to a `RepresentedImplicitTwoFunctor` between these
 canonical presentations.
 
-Restricting to represented generators intertwines `Paths.generatorEvaluation`, and strictly
-invertible strict `2`-functors induce `RepresentedImplicitTwoIso`s.
+Restricting to represented generators intertwines `Paths.generatorEvaluation`, lifting to
+paths intertwines `Paths.pathEvaluation` and the strict inclusions `Paths.pathInclusion` and
+`Paths.generatorInclusion`, and strictly invertible strict `2`-functors induce
+`RepresentedImplicitTwoIso`s.
 
 ## References
 
@@ -287,6 +289,81 @@ theorem representedImplicitTwoFunctor_generatorPseudofunctor_comp_generatorEvalu
     refine hcell.trans (heq_of_eq ?_)
     exact (pathCellEquiv_representedImplicitTwoFunctor_map₂ F α.hom).trans
       (F.mapPaths_map₂_toPath _)
+
+/-- Lifting a strict `2`-functor to globular paths intertwines `Paths.pathEvaluation` with
+`mapPaths`. -/
+theorem representedImplicitTwoFunctor_comp_pathEvaluation (F : StrictPseudofunctor B C) :
+    F.representedImplicitTwoFunctor.toStrictPseudofunctor.comp (Paths.pathEvaluation C) =
+      (Paths.pathEvaluation B).comp F.mapPaths := by
+  apply StrictPseudofunctor.hext
+  · intro a; rfl
+  · intro a b p; rfl
+  · intro a b p q α
+    exact heq_of_eq (pathCellEquiv_representedImplicitTwoFunctor_map₂ F α)
+
+/-- Including strict paths before applying a lifted `2`-functor agrees with mapping paths first
+and including into the target globular path `2`-category. -/
+theorem pathInclusion_comp_representedImplicitTwoFunctor (F : StrictPseudofunctor B C) :
+    (Paths.pathInclusion B).comp F.representedImplicitTwoFunctor.toStrictPseudofunctor =
+      F.mapPaths.comp (Paths.pathInclusion C) := by
+  apply StrictPseudofunctor.hext
+  · intro x; rfl
+  · intro x y p; rfl
+  · intro x y p q α
+    apply heq_of_eq
+    apply (Paths.fullyFaithfulPathEvaluation C ⟨F.obj x.as⟩ ⟨F.obj y.as⟩).map_injective
+    have h : HEq
+        ((F.representedImplicitTwoFunctor.toStrictPseudofunctor.comp
+          (Paths.pathEvaluation C)).map₂ ((Paths.pathInclusion B).map₂ α))
+        (((Paths.pathEvaluation B).comp F.mapPaths).map₂ ((Paths.pathInclusion B).map₂ α)) :=
+      congr_arg_heq (fun K : StrictPseudofunctor
+          (Paths.implicitDoubleCategory B).HorizontalBicategory (Bicategory.Paths C) ↦
+        K.map₂ (a := ⟨x.as⟩) (b := ⟨y.as⟩) (f := ⟨p⟩) (g := ⟨q⟩) ((Paths.pathInclusion B).map₂ α))
+        (representedImplicitTwoFunctor_comp_pathEvaluation F)
+    -- Express both `(mapFunctor _ _).map` images as `(Paths.pathEvaluation C).map₂`.
+    change (F.representedImplicitTwoFunctor.toStrictPseudofunctor.comp
+          (Paths.pathEvaluation C)).map₂ ((Paths.pathInclusion B).map₂ α) =
+      (Paths.pathEvaluation C).map₂ ((Paths.pathInclusion C).map₂ (F.mapPaths.map₂ α))
+    refine (eq_of_heq h).trans ?_
+    -- Compute the RHS of `h` from `(pathEvaluation B).comp F.mapPaths`.
+    change F.mapPaths.map₂ ((Paths.pathEvaluation B).map₂ ((Paths.pathInclusion B).map₂ α)) = _
+    rw [Paths.pathEvaluation_pathInclusion_map₂, Paths.pathEvaluation_pathInclusion_map₂]
+    -- Both sides reduce to `F.mapPaths.map₂ α` with definitionally equal hom instances.
+    rfl
+
+/-- Including `B` into globular generators before applying a lifted generator `2`-functor
+agrees with mapping first and including `C`. -/
+theorem generatorInclusion_comp_representedImplicitTwoFunctor_generatorPseudofunctor
+    (F : StrictPseudofunctor B C) :
+    (Paths.generatorInclusion B).comp
+        F.representedImplicitTwoFunctor.generatorPseudofunctor =
+      F.comp (Paths.generatorInclusion C) := by
+  apply StrictPseudofunctor.hext
+  · intro a; rfl
+  · intro a b f; rfl
+  · intro a b f g α
+    apply heq_of_eq
+    apply (Paths.fullyFaithfulGeneratorEvaluation C ⟨F.obj a⟩ ⟨F.obj b⟩).map_injective
+    have h : HEq
+        ((F.representedImplicitTwoFunctor.generatorPseudofunctor.comp
+          (Paths.generatorEvaluation C)).map₂ ((Paths.generatorInclusion B).map₂ α))
+        (((Paths.generatorEvaluation B).comp F).map₂ ((Paths.generatorInclusion B).map₂ α)) :=
+      congr_arg_heq (fun K : StrictPseudofunctor
+          (Paths.horizontalRepresentation B).GeneratorBicategory C ↦
+        K.map₂ (a := ⟨a⟩) (b := ⟨b⟩) (f := f) (g := g) ((Paths.generatorInclusion B).map₂ α))
+        (representedImplicitTwoFunctor_generatorPseudofunctor_comp_generatorEvaluation F)
+    -- Express `(mapFunctor).map` as `(generatorEvaluation C).map₂` on both sides.
+    change (Paths.generatorEvaluation C).map₂
+        (F.representedImplicitTwoFunctor.generatorPseudofunctor.map₂
+          ((Paths.generatorInclusion B).map₂ α)) =
+      (Paths.generatorEvaluation C).map₂ ((Paths.generatorInclusion C).map₂ (F.map₂ α))
+    refine (eq_of_heq h).trans ?_
+    -- Compute the RHS of `h` as `F.map₂` applied to `(generatorEvaluation B).map₂`.
+    change F.map₂ ((Paths.generatorEvaluation B).map₂ ((Paths.generatorInclusion B).map₂ α)) = _
+    rw [Paths.generatorEvaluation_generatorInclusion_map₂,
+      Paths.generatorEvaluation_generatorInclusion_map₂]
+    -- Both sides reduce to `F.map₂ α`.
+    rfl
 
 /-- Strict two-sided inverse strict `2`-functors induce a represented implicit `2`-isomorphism
 between the canonical globular path presentations. -/
