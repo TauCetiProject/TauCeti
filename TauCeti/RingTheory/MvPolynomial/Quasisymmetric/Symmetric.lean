@@ -54,11 +54,11 @@ open Finsupp MvPolynomial
 variable (σ R : Type*) [Fintype σ] [LinearOrder σ] [CommSemiring R] {n : ℕ}
 
 /-- **The monomial symmetric polynomial in the monomial quasisymmetric polynomials**:
-`m_μ = ∑_α M_α`, the sum over the compositions `α` of `n` whose multiset of parts is that of the
+`m_μ = ∑_α M_α`, the sum over the compositions `α` of `n` whose parts, rearranged, form the
 partition `μ`. -/
 theorem msymm_eq_sum_monomialQuasisymmetric (μ : n.Partition) :
     msymm σ R μ =
-      ∑ α : Composition n with (α.blocks : Multiset ℕ) = μ.parts,
+      ∑ α : Composition n with Nat.Partition.ofComposition n α = μ,
         monomialQuasisymmetric σ R α := by
   classical
   ext t
@@ -70,7 +70,7 @@ theorem msymm_eq_sum_monomialQuasisymmetric (μ : n.Partition) :
       conv_lhs => rw [← Composition.sum_single_ofFinsupp_blocksFun t ht]
       exact coeff_sum_single_monomialQuasisymmetric α _ (OrderEmbedding.strictMono _)
     simp only [hcoeff, Finset.sum_ite_eq', Finset.mem_filter, Finset.mem_univ, true_and,
-      Composition.coe_ofFinsupp_blocks]
+      Nat.Partition.ext_iff, Nat.Partition.ofComposition_parts, Composition.coe_ofFinsupp_blocks]
   · rw [ite_eq_right_iff.mpr fun h => absurd (degree_eq_of_map_support_eq μ h) ht]
     exact (Finset.sum_eq_zero fun α _ =>
       (isHomogeneous_monomialQuasisymmetric α).coeff_eq_zero ht).symm
@@ -81,12 +81,7 @@ theorem hsymm_eq_sum_monomialQuasisymmetric (n : ℕ) :
     hsymm σ R n = ∑ α : Composition n, monomialQuasisymmetric σ R α := by
   classical
   -- Group the compositions of `n` by the partition formed by their parts.
-  let toPartition (α : Composition n) : n.Partition :=
-    ⟨α.blocks, fun hi => α.blocks_pos hi, by rw [Multiset.sum_coe, α.blocks_sum]⟩
-  rw [hsymm_eq_sum_msymm, ← Finset.sum_fiberwise Finset.univ toPartition]
-  refine Finset.sum_congr rfl fun μ _ => ?_
-  rw [msymm_eq_sum_monomialQuasisymmetric]
-  refine Finset.sum_congr (Finset.filter_congr fun α _ => ?_) fun _ _ => rfl
-  exact ⟨fun h => Nat.Partition.ext h, fun h => congrArg Nat.Partition.parts h⟩
+  rw [hsymm_eq_sum_msymm, ← Finset.sum_fiberwise Finset.univ (Nat.Partition.ofComposition n)]
+  simp only [msymm_eq_sum_monomialQuasisymmetric]
 
 end TauCeti
