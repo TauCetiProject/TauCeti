@@ -18,6 +18,8 @@ import TauCeti.Algebra.Group.Center
   as matrices and endomorphisms.
 * `Subalgebra.apply_mem_centralizer_range`: every value of a multiplicative homomorphism from a
   commutative magma into an `R`-algebra lies in the subalgebra centralizer of its range.
+* `Subalgebra.map_centralizer_le_centralizer_image`: an algebra homomorphism maps the centralizer
+  of a set into the centralizer of its image.
 * `Subalgebra.center_tensorProduct_eq_range_of_free`: for a commutative algebra `A` that is free as
   a module, the center of `A ⊗ B` is the range of `id ⊗ (Z(B) ↪ B)`.
 -/
@@ -69,5 +71,12 @@ theorem apply_mem_centralizer_range (R : Type*) {A B F : Type*} [CommSemiring R]
     f a ∈ centralizer R (Set.range f) := by
   rw [← SetLike.mem_coe, coe_centralizer]
   exact Set.apply_mem_centralizer_range f a
+
+/-- An algebra homomorphism maps the centralizer of a set into the centralizer of its image. -/
+theorem map_centralizer_le_centralizer_image {R A B : Type*} [CommSemiring R] [Semiring A]
+    [Semiring B] [Algebra R A] [Algebra R B] (s : Set A) (f : A →ₐ[R] B) :
+    (centralizer R s).map f ≤ centralizer R (f '' s) := by
+  rintro - ⟨a, ha, rfl⟩ - ⟨b, hb, rfl⟩
+  simp only [AlgHom.coe_toRingHom, ← map_mul, ha b hb]
 
 end Subalgebra
