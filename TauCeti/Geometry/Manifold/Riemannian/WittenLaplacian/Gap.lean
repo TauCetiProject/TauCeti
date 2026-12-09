@@ -305,20 +305,15 @@ theorem exists_eventually_forall_mul_integralTopForm_le_integralTopForm_inner_wi
   obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate I isClosed_univ W hWo hW
   have hJ (x : M) : ∑ p, ρ.sqrtNormalized (some p) x ^ 2 +
       ∑ _q : Unit, ρ.sqrtNormalized none x ^ 2 = 1 := by
-    have := ρ.sum_sq_sqrtNormalized_eq_one (mem_univ x)
-    rw [finsum_eq_sum_of_fintype, Fintype.sum_option] at this
-    rw [Finset.sum_const, Finset.card_univ, Fintype.card_unit, one_smul, add_comm]
-    exact this
+    simpa [finsum_eq_sum_of_fintype, Fintype.sum_option, add_comm] using
+      ρ.sum_sq_sqrtNormalized_eq_one (mem_univ x)
   -- On the compact manifold `M` the potential `∑ᵢ |grad Jᵢ|²` is bounded.
   obtain ⟨C, hC⟩ := (isCompact_range (continuous_finsetSum Finset.univ fun i _ ↦
     Manifold.continuous_norm_sq_mgradient
       ((ρ.sqrtNormalized i).contMDiff.of_le (by simp)))).bddAbove
   have hC' (x : M) : ∑ p, ‖Manifold.mgradient I (ρ.sqrtNormalized (some p)) x‖ ^ 2 +
       ∑ _q : Unit, ‖Manifold.mgradient I (ρ.sqrtNormalized none) x‖ ^ 2 ≤ C := by
-    have : ∑ i, ‖Manifold.mgradient I (ρ.sqrtNormalized i) x‖ ^ 2 ≤ C := hC ⟨x, rfl⟩
-    rw [Fintype.sum_option] at this
-    rw [Finset.sum_const, Finset.card_univ, Fintype.card_unit, one_smul, add_comm]
-    exact this
+    simpa [Fintype.sum_option, add_comm] using hC ⟨x, rfl⟩
   refine ⟨C, ?_⟩
   filter_upwards [eventually_forall_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian
     o oV f hkl (J := fun p ↦ ρ.sqrtNormalized (some p)) (K := fun _ : Unit ↦ ρ.sqrtNormalized none)
