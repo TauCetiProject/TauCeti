@@ -171,6 +171,8 @@ theorem kummerU_eq_exp_mul_cpow_mul_whittakerW (a b : ℂ) {z : ℂ} (hz : z ≠
 Here Tricomi's function is `U(0, 2κ, ·) = 1`. -/
 theorem whittakerWLog_sub_half (κ w : ℂ) :
     whittakerWLog κ (κ - 1 / 2) w = cexp (-cexp w / 2) * cexp (κ * w) := by
+  -- Rewriting does not normalize parameter arithmetic: the ring identities expose
+  -- the zero first parameter for kummerULog_zero_left and the prefactor exponent κ.
   rw [whittakerWLog_def, show 1 / 2 + (κ - 1 / 2) - κ = 0 by ring, kummerULog_zero_left, mul_one,
     show 1 / 2 + (κ - 1 / 2) = κ by ring]
 
@@ -178,6 +180,8 @@ theorem whittakerWLog_sub_half (κ w : ℂ) :
 Here Tricomi's function is `U(a, a + 1, e^w) = e^{−aw}` with `a = 1 − 2κ`. -/
 theorem whittakerWLog_half_sub (κ w : ℂ) :
     whittakerWLog κ (1 / 2 - κ) w = cexp (-cexp w / 2) * cexp (κ * w) := by
+  -- kummerULog_add_one requires the second parameter to have the form a + 1;
+  -- the ring identities put the unfolded parameters in this form with a = 1 - 2 * κ.
   rw [whittakerWLog_def, show 1 / 2 + (1 / 2 - κ) - κ = 1 - 2 * κ by ring,
     show 1 + 2 * (1 / 2 - κ) = 1 - 2 * κ + 1 by ring, kummerULog_add_one, mul_assoc,
     ← Complex.exp_add]
@@ -186,6 +190,8 @@ theorem whittakerWLog_half_sub (κ w : ℂ) :
 
 /-- **DLMF 13.18.2**, `μ = κ − ½`: `W_{κ,κ−½}(z) = e^{−z/2} z^κ`, for all `κ` and `z`. -/
 theorem whittakerW_sub_half (κ z : ℂ) : whittakerW κ (κ - 1 / 2) z = cexp (-z / 2) * z ^ κ := by
+  -- Rewriting does not normalize parameter arithmetic: the ring identities expose
+  -- the zero first parameter for kummerU_zero_left and the power exponent κ.
   rw [whittakerW_def, show 1 / 2 + (κ - 1 / 2) - κ = 0 by ring, kummerU_zero_left, mul_one,
     show 1 / 2 + (κ - 1 / 2) = κ by ring]
 

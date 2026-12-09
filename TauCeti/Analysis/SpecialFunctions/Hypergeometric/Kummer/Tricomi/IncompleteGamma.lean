@@ -67,6 +67,8 @@ theorem kummerU_self (a : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
     ha ⟨-n, by rw [Int.cast_neg, Int.cast_natCast, h]⟩
   have he : exp z * exp (-z) = 1 := by rw [← exp_add, add_neg_cancel, exp_zero]
   have hQ := regularizedGammaQ_eq_upperIncompleteGamma_div (1 - a) hz
+  -- The unfolded Tricomi incomplete Gamma has denominator parameter (1 - a) + 1;
+  -- the ring identity puts it in the form 2 - a needed when rewriting with hQ below.
   rw [regularizedGammaQ_def, regularizedGamma_def, tricomiIncompleteGamma_def,
     show 1 - a + 1 = 2 - a by ring, eq_div_iff hG] at hQ
   dsimp only
@@ -82,6 +84,8 @@ theorem kummerU_half_half_sq_of_re_pos {z : ℂ} (hz : 0 < z.re) :
       (Real.sqrt π : ℂ) * exp (z ^ 2) * TauCeti.Complex.erfc z := by
   have hmem : z ^ 2 ∈ slitPlane := by
     simpa only [pow_two] using TauCeti.mul_mem_slitPlane_of_re_pos hz hz
+  -- kummerU_self leaves Gamma parameter 1 - 1 / 2; evaluate it explicitly so
+  -- upperIncompleteGamma_half_sq_eq_erfc matches the parameter 1 / 2.
   rw [kummerU_self _ hmem, show (1 : ℂ) - 1 / 2 = 1 / 2 by norm_num,
     upperIncompleteGamma_half_sq_eq_erfc hz]
   ring

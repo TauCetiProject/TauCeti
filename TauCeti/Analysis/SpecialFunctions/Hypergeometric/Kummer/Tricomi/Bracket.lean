@@ -226,6 +226,8 @@ theorem kummerUBracket_add_one (a w : ℂ) :
     kummerUBracket a (a + 1) w = -(exp (-(a * w)) * sin (π * a) / π) := by
   have hM : regularizedHGFun {0} {1 - a} (exp w) = (Gamma (1 - a))⁻¹ := by
     simp [regularizedHGFun_of_zero_mem]
+  -- Rewriting does not normalize parameter arithmetic: the three ring identities expose
+  -- Γ(0), the parameters of hM, and the exponent -a in the unfolded bracket.
   rw [kummerUBracket_def, show a - (a + 1) + 1 = 0 by ring, show (2 : ℂ) - (a + 1) = 1 - a by ring,
     show (1 : ℂ) - (a + 1) = -a by ring, Gamma_zero, div_zero, zero_sub, hM, neg_mul, mul_div_assoc,
     mul_div_assoc, div_eq_mul_inv (Gamma (1 - a))⁻¹, mul_comm (Gamma (1 - a))⁻¹,
