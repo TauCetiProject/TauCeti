@@ -87,6 +87,33 @@ interval of size `2 * ⌈R / δ⌉₊ + 1` by `Int.card_Icc_neg_natCast_natCast`
 
 public section
 
+namespace Int
+
+/-- A strict cut of the fractional part is the difference of two floors, for a cut in
+`[0, 1]`. The strict inequality includes the correct convention at both endpoints. -/
+theorem floor_sub_floor_sub_eq_ite {R : Type*} [Ring R] [LinearOrder R]
+    [IsOrderedAddMonoid R] [FloorRing R] (x : R) {t : R} (ht : t ∈ Set.Icc 0 1) :
+    ⌊x⌋ - ⌊x - t⌋ = if fract x < t then 1 else 0 := by
+  split_ifs with h
+  · have hfloor : ⌊x - t⌋ = ⌊x⌋ - 1 := by
+      apply floor_eq_iff.mpr
+      push_cast
+      rw [fract] at h
+      constructor
+      · exact (sub_le_sub_right (floor_le x) 1).trans (sub_le_sub_left ht.2 x)
+      · simpa only [sub_add_cancel] using
+          (sub_lt_iff_lt_add').mpr ((sub_lt_iff_lt_add).mp h)
+    omega
+  · have hfloor : ⌊x - t⌋ = ⌊x⌋ := by
+      apply floor_eq_iff.mpr
+      rw [fract] at h
+      constructor
+      · exact (le_sub_iff_add_le).mpr ((le_sub_iff_add_le').mp (le_of_not_gt h))
+      · exact (sub_le_self x ht.1).trans_lt (lt_floor_add_one x)
+    omega
+
+end Int
+
 namespace TauCeti
 
 /-- Shifting an element `c` that is not an integer multiple of `p` by `p d`, with `d : ℤ`, gives
