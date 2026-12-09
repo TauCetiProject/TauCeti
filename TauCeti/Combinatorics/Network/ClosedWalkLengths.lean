@@ -75,8 +75,8 @@ theorem IsCycle.exists_injective_finRotate {a : V} {p : ArrowWalk Q a a} (hp : p
       simp [finRotate_apply, Fin.val_add]
     by_cases ht : t.val + 1 < p.length
     · rw [Nat.mod_eq_of_lt ht] at hr
-      have h := List.isChain_iff_getElem.mp p.isChain_vertices (t.val + 1)
-        (by simp [vertices, length]; omega)
+      have h := List.isChain_iff_getElem.mp (@Quiver.Path.isChain_vertices V ⟨Q⟩ _ _ p)
+        (t.val + 1) (by simp [length]; omega)
       simpa only [c, List.getElem_tail, hr] using h
     · have ht' : t.val + 1 = p.length := by omega
       rw [ht', Nat.mod_self] at hr
@@ -85,8 +85,8 @@ theorem IsCycle.exists_injective_finRotate {a : V} {p : ArrowWalk Q a a} (hp : p
           Quiver.Path.vertices_getLast, ht'] using
           List.getElem_length_sub_one_eq_getLast (by simp [vertices] :
             p.vertices.length - 1 < p.vertices.length)
-      have h := List.isChain_iff_getElem.mp p.isChain_vertices 0
-        (by simp [vertices]; omega)
+      have h := List.isChain_iff_getElem.mp (@Quiver.Path.isChain_vertices V ⟨Q⟩ _ _ p) 0
+        (by simp; omega)
       simpa only [c, List.getElem_tail, hr, ha, vertices,
         Quiver.Path.getElem_vertices_zero, Nat.zero_add] using h
 
