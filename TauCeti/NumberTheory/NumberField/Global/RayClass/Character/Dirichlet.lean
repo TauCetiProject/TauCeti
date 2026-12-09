@@ -438,9 +438,7 @@ theorem mem_range_toDirichletCharacter_iff
 theorem conductor_finitePart_eq_iff_isPrimitive_toDirichletCharacter (ψ : RayClassCharacter 𝔪) :
     ψ.conductor.finitePart = 𝔪.finitePart ↔ ψ.toDirichletCharacter.IsPrimitive := by
   rw [isPrimitive_def, conductor_toDirichletCharacter]
-  exact ⟨fun h ↦ congrArg Ideal.absNorm h, fun h ↦ by
-    rw [← Rat.RingOfIntegers.ideal_span_absNorm_eq_self ψ.conductor.finitePart,
-      ← Rat.RingOfIntegers.ideal_span_absNorm_eq_self 𝔪.finitePart, h]⟩
+  exact ⟨fun h ↦ congrArg Ideal.absNorm h, fun h ↦ Rat.RingOfIntegers.absNorm_injective h⟩
 
 /-- **At a modulus of `ℚ` without the real place, a ray class character is primitive exactly when
 its Dirichlet character is primitive.** -/
