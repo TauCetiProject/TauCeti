@@ -129,8 +129,14 @@ theorem subsingleton_H1_of_commute {k G : Type u} [CommRing k] [Group G] (A : Re
   rw [H1π_eq_zero_iff]
   -- view `A` as a `G`-module through `A.ρ`, so that the cocycle form above applies
   let : DistribMulAction G A := DistribMulAction.compHom A A.ρ
-  obtain ⟨m, hm⟩ := (show IsCocycle₁ (f : G → A) from (mem_cocycles₁_iff _).1 f.property)
-    |>.isCoboundary₁_of_commute hzG hbij
-  exact ⟨m, funext hm⟩
+  have smul_def (g : G) (m : A) : g • m = A.ρ g m := rfl
+  have hc : IsCocycle₁ (f : G → A) := fun g h ↦ by
+    simpa [smul_def] using (mem_cocycles₁_iff (f : G → A)).1 f.property g h
+  have hbij' : Function.Bijective fun m : A ↦ z • m - m := by
+    convert hbij using 1
+    ext m
+    simp [smul_def]
+  obtain ⟨m, hm⟩ := hc.isCoboundary₁_of_commute hzG hbij'
+  exact ⟨m, funext fun g ↦ by simpa [smul_def] using hm g⟩
 
 end groupCohomology
