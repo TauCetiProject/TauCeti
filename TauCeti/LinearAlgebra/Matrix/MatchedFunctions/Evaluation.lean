@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ThetaLift.StandardData.Basic
+public import TauCeti.LinearAlgebra.Matrix.MatchedFunctions.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Complementary
 
 /-!

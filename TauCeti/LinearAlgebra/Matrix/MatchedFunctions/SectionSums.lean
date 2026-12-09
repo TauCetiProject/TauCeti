@@ -7,11 +7,11 @@ module
 
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.GroupTheory.Coset.Defs
-public import TauCeti.LinearAlgebra.Matrix.MatchedFunctions
+public import TauCeti.LinearAlgebra.Matrix.MatchedFunctions.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Complementary
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.WeightedCosetSum
-import TauCeti.LinearAlgebra.Matrix.Submatrix
-import TauCeti.NumberTheory.ThetaLift.StandardData.Section
+import TauCeti.LinearAlgebra.Matrix.MatchedFunctions.Evaluation
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Section sums of matched data
@@ -72,12 +72,14 @@ private theorem finsum_eq_of_normalizations
     simpa only [transpose_map, transpose_mul, transpose_transpose] using congrArg transpose hX
   have hXT : Xᵀ ∈ unimodularFrames O (b ⊕ a) a :=
     mem_unimodularFrames_iff.mpr ⟨Bᵀ, by rw [← transpose_mul, hB, transpose_one]⟩
-  obtain ⟨X', ⟨B', hB'⟩, hX', hrow⟩ :=
+  obtain ⟨X', hX'mem, hX', hrow⟩ :=
     xᵀ.exists_mem_unimodularFrames_and_finsum_eq O hr (fun g ↦ χ g.val.det)
       (fun Z ↦ Φ Zᵀ) hΦ v hXT hv
-  obtain ⟨Y', ⟨L', hL'⟩, hY', hcol⟩ :=
+  obtain ⟨B', hB'⟩ := mem_unimodularFrames_iff.mp hX'mem
+  obtain ⟨Y', hY'mem, hY', hcol⟩ :=
     y.exists_mem_unimodularFrames_and_finsum_eq O hs (fun g ↦ χ g.val.det)
       Ψ hΨ u (mem_unimodularFrames_iff.mpr ⟨L, hL⟩) hY
+  obtain ⟨L', hL'⟩ := mem_unimodularFrames_iff.mp hY'mem
   have hX'' : X'ᵀ.map O.subtype = (r (QuotientGroup.mk v)).valᵀ * x := by
     simpa only [transpose_map, transpose_mul, transpose_transpose] using congrArg transpose hX'
   have hB'' : X'ᵀ * B'ᵀ = 1 := by rw [← transpose_mul, hB', transpose_one]
