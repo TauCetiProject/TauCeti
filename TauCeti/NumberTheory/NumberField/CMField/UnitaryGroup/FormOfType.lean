@@ -72,13 +72,6 @@ variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [De
 
 namespace adelicUnitaryGroup
 
-/-- In `G(s) = G_∞(s) × G_f`, the archimedean and the finite factors commute:
-`(z, 1) (1, a) = (1, a) (z, 1)`. -/
-theorem ofInfinite_mul_ofFinite (z : infiniteAdelicUnitaryGroup E s)
-    (a : finiteAdelicUnitaryGroup E ι) :
-    ofInfinite E s z * ofFinite E s a = ofFinite E s a * ofInfinite E s z :=
-  Subtype.ext <| Prod.ext (by simp) (by simp)
-
 variable [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
 
 /-- **Right convolution over the real points**: for a measure `μ` and a function `k` on
@@ -235,6 +228,35 @@ theorem conj_petersson (F F' : adelicUnitaryGroup E s → ℂ) :
     conj (petersson ν F F') = petersson ν F' F := by
   simp only [petersson_def, ← integral_conj, map_mul, Complex.conj_conj, mul_comm]
 
+/-- The Petersson product is additive in the first argument when both integrands are
+integrable. -/
+theorem petersson_add_left {F₁ F₂ F' : adelicUnitaryGroup E s → ℂ}
+    (h₁ : Integrable (fun g ↦ conj (F₁ g) * F' g) ν)
+    (h₂ : Integrable (fun g ↦ conj (F₂ g) * F' g) ν) :
+    petersson ν (F₁ + F₂) F' = petersson ν F₁ F' + petersson ν F₂ F' := by
+  simp only [petersson_def, Pi.add_apply, map_add, add_mul]
+  exact integral_add h₁ h₂
+
+/-- The Petersson product is additive in the second argument when both integrands are
+integrable. -/
+theorem petersson_add_right {F F₁ F₂ : adelicUnitaryGroup E s → ℂ}
+    (h₁ : Integrable (fun g ↦ conj (F g) * F₁ g) ν)
+    (h₂ : Integrable (fun g ↦ conj (F g) * F₂ g) ν) :
+    petersson ν F (F₁ + F₂) = petersson ν F F₁ + petersson ν F F₂ := by
+  simp only [petersson_def, Pi.add_apply, mul_add]
+  exact integral_add h₁ h₂
+
+/-- The Petersson product is conjugate homogeneous in the first argument:
+`⟨c F, F'⟩ = conj c ⟨F, F'⟩`. -/
+theorem petersson_smul_left (c : ℂ) (F F' : adelicUnitaryGroup E s → ℂ) :
+    petersson ν (c • F) F' = conj c * petersson ν F F' := by
+  simp only [petersson_def, Pi.smul_apply, smul_eq_mul, map_mul, mul_assoc, integral_const_mul]
+
+/-- The Petersson product is homogeneous in the second argument: `⟨F, c F'⟩ = c ⟨F, F'⟩`. -/
+theorem petersson_smul_right (c : ℂ) (F F' : adelicUnitaryGroup E s → ℂ) :
+    petersson ν F (c • F') = c * petersson ν F F' := by
+  simp only [petersson_def, Pi.smul_apply, smul_eq_mul, mul_left_comm _ c, integral_const_mul]
+
 /-- The Petersson product of a function with itself is `∫ ‖F‖²`. -/
 theorem petersson_self (F : adelicUnitaryGroup E s → ℂ) :
     petersson ν F F = ((∫ g, ‖F g‖ ^ 2 ∂ν : ℝ) : ℂ) := by
@@ -258,7 +280,7 @@ variable (V : FramedHermitianSpace E s) [MeasurableSpace (adelicUnitaryGroup E s
 `conj F · F'` of the Petersson product is integrable. -/
 theorem integrable_conj_mul (F F' : V.BoundedAutomorphicFunction) :
     Integrable (fun g ↦ conj (F g) * F' g) ν :=
-  (star F.val * F'.val).integrable ν
+  ((star F.val * F'.val).integrable ν).congr (.of_forall fun g ↦ by simp)
 
 /-- The **Petersson product** on bounded automorphic functions for a finite measure `ν` on
 `G(s)`, as a sesquilinear form: conjugate linear in the first and linear in the second
@@ -267,21 +289,19 @@ def peterssonForm : V.BoundedAutomorphicFunction →ₗ⋆[ℂ] V.BoundedAutomor
   LinearMap.mk₂'ₛₗ (starRingEnd ℂ) (RingHom.id ℂ)
     (fun F F' ↦ adelicUnitaryGroup.petersson ν F F')
     (fun F₁ F₂ F' ↦ by
-      simp only [adelicUnitaryGroup.petersson_def, Submodule.coe_add,
-        FunLike.coe_add, Pi.add_apply, map_add, add_mul]
-      exact integral_add (V.integrable_conj_mul ν F₁ F') (V.integrable_conj_mul ν F₂ F'))
+      rw [Submodule.coe_add, FunLike.coe_add]
+      exact adelicUnitaryGroup.petersson_add_left ν (V.integrable_conj_mul ν F₁ F')
+        (V.integrable_conj_mul ν F₂ F'))
     (fun c F F' ↦ by
-      simp only [adelicUnitaryGroup.petersson_def, Submodule.coe_smul,
-        FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, map_mul, mul_assoc,
-        integral_const_mul])
+      rw [Submodule.coe_smul, FunLike.coe_smul]
+      exact adelicUnitaryGroup.petersson_smul_left ν c _ _)
     (fun F F₁ F₂ ↦ by
-      simp only [adelicUnitaryGroup.petersson_def, Submodule.coe_add,
-        FunLike.coe_add, Pi.add_apply, mul_add]
-      exact integral_add (V.integrable_conj_mul ν F F₁) (V.integrable_conj_mul ν F F₂))
+      rw [Submodule.coe_add, FunLike.coe_add]
+      exact adelicUnitaryGroup.petersson_add_right ν (V.integrable_conj_mul ν F F₁)
+        (V.integrable_conj_mul ν F F₂))
     (fun c F F' ↦ by
-      simp only [adelicUnitaryGroup.petersson_def, Submodule.coe_smul,
-        FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, mul_left_comm _ c,
-        integral_const_mul, RingHom.id_apply])
+      rw [Submodule.coe_smul, FunLike.coe_smul]
+      exact adelicUnitaryGroup.petersson_smul_right ν c _ _)
 
 variable {V ν}
 
