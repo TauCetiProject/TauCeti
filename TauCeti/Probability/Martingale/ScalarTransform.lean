@@ -8,7 +8,10 @@ module
 public import Mathlib.Probability.Martingale.Basic
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.Partition
 import TauCeti.MeasureTheory.MeasurableSpace.Atom
+import TauCeti.MeasureTheory.MeasurableSpace.Finpartition
+import TauCeti.Order.Setoid.Partition.Split
 
 /-!
 # Scalar martingale transforms and one-split refinements
@@ -36,9 +39,10 @@ single atom splits at each step and the multipliers are constant scalars.
 ## Implementation notes
 
 The atoms of each level of the filtration are split into the atoms of the next level one at a
-time. The refined martingale is the average of the terminal value over the part containing a
-point. The predictable multiplier is constant on each atom being split, so its value there is the
-constant multiplier of that step.
+time, along the chains of single splits of `Setoid.IsPartition.exists_isSplit_chain`. The refined
+martingale is the average of the terminal value over the part containing a point
+(`TauCeti.partitionAverage`). The predictable multiplier is constant on each atom being split, so
+its value there is the constant multiplier of that step.
 
 ## References
 
@@ -107,118 +111,14 @@ structure OneSplitPartitions (s : Set Ω) (N : ℕ) (P : ℕ → Finset (Set Ω)
 
 /-! ### Chains of splits between two finite partitions -/
 
-/-- `P` is a finite partition of the whole space into nonempty measurable sets. -/
+/-- Local shorthand: `P` is a partition of the whole space (`Setoid.IsPartition`) into measurable
+sets. -/
 private def IsPartition (P : Finset (Set Ω)) : Prop :=
-  (∀ A ∈ P, MeasurableSet A ∧ A.Nonempty) ∧ ∀ ω, ∃! A, A ∈ P ∧ ω ∈ A
+  (∀ A ∈ P, MeasurableSet A) ∧ Setoid.IsPartition (P : Set (Set Ω))
 
-private theorem IsPartition.eq_of_mem {P : Finset (Set Ω)} (hP : IsPartition P)
-    {A B : Set Ω} {ω : Ω} (hA : A ∈ P) (hB : B ∈ P) (hωA : ω ∈ A) (hωB : ω ∈ B) : A = B :=
-  (hP.2 ω).unique ⟨hA, hωA⟩ ⟨hB, hωB⟩
-
-/-- A partition contained in another partition equals it. -/
-private theorem IsPartition.eq_of_subset {P Q : Finset (Set Ω)} (hP : IsPartition P)
-    (hQ : IsPartition Q) (h : Q ⊆ P) : P = Q := by
-  refine Finset.Subset.antisymm (fun A hA => ?_) h
-  obtain ⟨ω, hω⟩ := (hP.1 A hA).2
-  obtain ⟨B, ⟨hB, hωB⟩, -⟩ := hQ.2 ω
-  rwa [hP.eq_of_mem hA (h hB) hω hωB]
-
-/-- `P'` arises from `P` by splitting its part `S` into two parts and keeping the others. -/
-private def IsSplit (P P' : Finset (Set Ω)) (S : Set Ω) : Prop :=
-  P'.card = P.card + 1 ∧ (∀ A ∈ P', ∃ B ∈ P, A ⊆ B) ∧ S ∈ P ∧ ∀ A ∈ P, A ≠ S → A ∈ P'
-
-/-- Splitting a part `S` of a partition into a nonempty measurable `B ⊆ S` and a nonempty
-`S \ B` gives a partition with one more part. -/
-private theorem IsPartition.split {P : Finset (Set Ω)} (hP : IsPartition P) {S B : Set Ω}
-    (hSP : S ∈ P) (hBm : MeasurableSet B) (hBS : B ⊆ S) (hB : B.Nonempty)
-    (hSB : (S \ B).Nonempty) :
-    IsPartition (insert B (insert (S \ B) (P.erase S))) ∧
-      (insert B (insert (S \ B) (P.erase S))).card = P.card + 1 := by
-  classical
-  obtain ⟨ω, hωB⟩ := hB
-  obtain ⟨x, hxS, hxB⟩ := hSB
-  have hmem {A : Set Ω} : A ∈ insert B (insert (S \ B) (P.erase S)) ↔
-      A = B ∨ A = S \ B ∨ (A ≠ S ∧ A ∈ P) := by
-    simp only [Finset.mem_insert, Finset.mem_erase]
-  -- a point of a part of `P` other than `S` is not in `S`
-  have hout {A : Set Ω} {y : Ω} (hA : A ∈ P) (hAS : A ≠ S) (hyA : y ∈ A) : y ∉ S :=
-    fun hyS => hAS (hP.eq_of_mem hA hSP hyA hyS)
-  refine ⟨⟨fun A hA => ?_, fun y => ?_⟩, ?_⟩
-  · rcases hmem.1 hA with rfl | rfl | ⟨-, hA⟩
-    · exact ⟨hBm, ω, hωB⟩
-    · exact ⟨(hP.1 S hSP).1.diff hBm, x, hxS, hxB⟩
-    · exact hP.1 A hA
-  · obtain ⟨T, ⟨hTP, hyT⟩, -⟩ := hP.2 y
-    by_cases hyS : y ∈ S
-    · by_cases hyB : y ∈ B
-      · refine ⟨B, ⟨hmem.2 (Or.inl rfl), hyB⟩, fun A ⟨hA, hyA⟩ => ?_⟩
-        rcases hmem.1 hA with rfl | rfl | ⟨hAS, hA⟩
-        · rfl
-        · exact absurd hyB hyA.2
-        · exact absurd hyS (hout hA hAS hyA)
-      · refine ⟨S \ B, ⟨hmem.2 (Or.inr (Or.inl rfl)), hyS, hyB⟩, fun A ⟨hA, hyA⟩ => ?_⟩
-        rcases hmem.1 hA with rfl | rfl | ⟨hAS, hA⟩
-        · exact absurd hyA hyB
-        · rfl
-        · exact absurd hyS (hout hA hAS hyA)
-    · have hTS : T ≠ S := fun h => hyS (h ▸ hyT)
-      refine ⟨T, ⟨hmem.2 (Or.inr (Or.inr ⟨hTS, hTP⟩)), hyT⟩, fun A ⟨hA, hyA⟩ => ?_⟩
-      rcases hmem.1 hA with rfl | rfl | ⟨-, hA⟩
-      · exact absurd (hBS hyA) hyS
-      · exact absurd hyA.1 hyS
-      · exact hP.eq_of_mem hA hTP hyA hyT
-  · -- neither piece is a part of `P` other than `S`, and the two pieces differ
-    have hSB : S \ B ∉ P.erase S := fun h =>
-      (Finset.mem_erase.1 h).1 (hP.eq_of_mem (Finset.mem_erase.1 h).2 hSP ⟨hxS, hxB⟩ hxS)
-    have hB : B ∉ insert (S \ B) (P.erase S) := by
-      simp only [Finset.mem_insert, Finset.mem_erase, not_or]
-      exact ⟨fun h => (h ▸ hωB).2 hωB, fun ⟨hne, hBP⟩ => hout hBP hne hωB (hBS hωB)⟩
-    rw [Finset.card_insert_of_notMem hB, Finset.card_insert_of_notMem hSB,
-      Finset.card_erase_add_one hSP]
-
-/-- If a partition `Q` refines a different partition `P`, splitting one part of `P` along a part
-of `Q` gives a partition between the two that has more parts in common with `Q`. -/
-private theorem exists_split {P Q : Finset (Set Ω)} (hP : IsPartition P) (hQ : IsPartition Q)
-    (hQP : ∀ A ∈ Q, ∃ B ∈ P, A ⊆ B) (hne : ¬Q ⊆ P) :
-    ∃ P' S, IsPartition P' ∧ IsSplit P P' S ∧ (∀ A ∈ Q, ∃ B ∈ P', A ⊆ B) ∧
-      (Q \ P').card < (Q \ P).card := by
-  classical
-  obtain ⟨B, hBQ, hBP⟩ := Finset.not_subset.1 hne
-  obtain ⟨hBm, ω, hωB⟩ := hQ.1 B hBQ
-  obtain ⟨S, hSP, hBS⟩ := hQP B hBQ
-  have hBS' : B ≠ S := fun h => hBP (h ▸ hSP)
-  -- `B` is a proper subset of the part `S`, so `S \ B` is a nonempty second piece
-  have hSB : (S \ B).Nonempty := by
-    rw [← Set.ne_empty_iff_nonempty, Ne, Set.sdiff_eq_empty]
-    exact fun hSB => hBS' (hBS.antisymm hSB)
-  have hmem {A : Set Ω} : A ∈ insert B (insert (S \ B) (P.erase S)) ↔
-      A = B ∨ A = S \ B ∨ (A ≠ S ∧ A ∈ P) := by
-    simp only [Finset.mem_insert, Finset.mem_erase]
-  obtain ⟨hP', hcard⟩ := hP.split hSP hBm hBS ⟨ω, hωB⟩ hSB
-  refine ⟨_, S, hP', ⟨hcard, fun A hA => ?_, hSP,
-    fun A hA hAS => hmem.2 (Or.inr (Or.inr ⟨hAS, hA⟩))⟩, fun A hA => ?_, Finset.card_lt_card ?_⟩
-  · rcases hmem.1 hA with rfl | rfl | ⟨-, hA⟩
-    · exact ⟨S, hSP, hBS⟩
-    · exact ⟨S, hSP, Set.sdiff_subset⟩
-    · exact ⟨A, hA, subset_rfl⟩
-  · obtain ⟨T, hTP, hAT⟩ := hQP A hA
-    by_cases hTS : T = S
-    · subst hTS
-      by_cases hAB : A = B
-      · exact ⟨B, hmem.2 (Or.inl rfl), hAB.le⟩
-      · refine ⟨T \ B, hmem.2 (Or.inr (Or.inl rfl)), fun z hz => ⟨hAT hz, fun hzB => hAB ?_⟩⟩
-        exact hQ.eq_of_mem hA hBQ hz hzB
-    · exact ⟨T, hmem.2 (Or.inr (Or.inr ⟨hTS, hTP⟩)), hAT⟩
-  · -- `B` lies in `Q \ P` but not in `Q \ P'`, and a part of `Q` outside `P'` is outside `P`
-    refine (Finset.ssubset_iff_of_subset fun A hA => ?_).2
-      ⟨B, Finset.mem_sdiff.2 ⟨hBQ, hBP⟩, fun h => (Finset.mem_sdiff.1 h).2 (hmem.2 (Or.inl rfl))⟩
-    obtain ⟨hAQ, hAP'⟩ := Finset.mem_sdiff.1 hA
-    refine Finset.mem_sdiff.2 ⟨hAQ, fun hAP => hAP' (hmem.2 (Or.inr (Or.inr ⟨fun hAS => ?_, hAP⟩)))⟩
-    exact hBS' (hQ.eq_of_mem hBQ (hAS ▸ hAQ) hωB (hBS hωB))
-
-/-- A partition `P` is joined to any partition `Q` refining it by a chain of single splits. If
-`u` is constant on the parts of `P`, it is constant on each set being split, with value `a i` at
-step `i`. -/
+/-- A partition `P` is joined to any partition `Q` refining it by a chain of single splits of
+measurable partitions. If `u` is constant on the parts of `P`, it is constant on each set being
+split, with value `a i` at step `i`. -/
 private theorem exists_split_chain [Zero 𝕜] {P Q : Finset (Set Ω)} (hP : IsPartition P)
     (hQ : IsPartition Q) (hQP : ∀ A ∈ Q, ∃ B ∈ P, A ⊆ B) {u : Ω → 𝕜}
     (hu : ∀ A ∈ P, ∀ x ∈ A, ∀ y ∈ A, u x = u y) :
@@ -226,31 +126,19 @@ private theorem exists_split_chain [Zero 𝕜] {P Q : Finset (Set Ω)} (hP : IsP
       (∀ i ≤ L, IsPartition (R i)) ∧ (∀ i < L, IsSplit (R i) (R (i + 1)) (S i)) ∧
       ∀ i < L, a i ∈ range u ∧ ∀ x ∈ S i, u x = a i := by
   classical
-  obtain ⟨d, hd⟩ : ∃ d, (Q \ P).card = d := ⟨_, rfl⟩
-  induction d using Nat.strong_induction_on generalizing P with
-  | _ d ih =>
-  by_cases hsub : Q ⊆ P
-  · exact ⟨0, fun _ => P, fun _ => ∅, fun _ => 0, rfl, hP.eq_of_subset hQ hsub, fun _ _ => hP,
-      fun i hi => absurd hi (Nat.not_lt_zero i), fun i hi => absurd hi (Nat.not_lt_zero i)⟩
-  obtain ⟨P', S₀, hP', hsplit, hQP', hlt⟩ := exists_split hP hQ hQP hsub
-  -- `u` is still constant on the parts of the finer partition `P'`
-  have hu' : ∀ A ∈ P', ∀ x ∈ A, ∀ y ∈ A, u x = u y := fun A hA x hx y hy => by
-    obtain ⟨B, hB, hAB⟩ := hsplit.2.1 A hA
-    exact hu B hB x (hAB hx) y (hAB hy)
-  obtain ⟨L, R, S, a, hR0, hRL, hRpart, hRstep, ha⟩ := ih _ (hd ▸ hlt) hP' hQP' hu' rfl
-  obtain ⟨y, hy⟩ := (hP.1 S₀ hsplit.2.2.1).2
-  refine ⟨L + 1, fun i => if i = 0 then P else R (i - 1),
-    fun i => if i = 0 then S₀ else S (i - 1), fun i => if i = 0 then u y else a (i - 1),
-    by simp, by simpa using hRL, fun i hi => ?_, fun i hi => ?_, fun i hi => ?_⟩
-  · rcases i with _ | i
-    · simpa using hP
-    · simpa using hRpart i (by omega)
-  · rcases i with _ | i
-    · simpa [hR0] using hsplit
-    · simpa using hRstep i (by omega)
-  · rcases i with _ | i
-    · exact ⟨⟨y, rfl⟩, fun x hx => hu S₀ hsplit.2.2.1 x hx y hy⟩
-    · simpa using ha i (by omega)
+  obtain ⟨L, R, S, hR0, hRL, hRpart, hRstep, hRP, hQR⟩ := hP.2.exists_isSplit_chain hQ.2 hQP
+  -- the set split at step `i` is a nonempty part of `R i`, inside a part of `P`
+  have hS (i : ℕ) (hi : i < L) : (S i).Nonempty ∧ ∃ B ∈ P, S i ⊆ B :=
+    ⟨Setoid.nonempty_of_mem_partition (hRpart i hi.le) (hRstep i hi).mem,
+      hRP i hi.le _ (hRstep i hi).mem⟩
+  refine ⟨L, R, S, fun i => if h : i < L then u (hS i h).1.some else 0, hR0, hRL,
+    fun i hi => ⟨fun A hA => ?_, hRpart i hi⟩, hRstep, fun i hi => ?_⟩
+  · -- a part of `R i` is a union of parts of the measurable refinement `Q`
+    exact Finpartition.measurableSet_of_mem_of_le (P := (hRpart i hi).finpartition)
+      (Q := hQ.2.finpartition) hQ.1 (hQR i hi) hA
+  · obtain ⟨B, hB, hSB⟩ := (hS i hi).2
+    simp only [hi, ↓reduceDIte]
+    exact ⟨⟨_, rfl⟩, fun x hx => hu B hB x (hSB hx) _ (hSB (hS i hi).1.some_mem)⟩
 
 /-- Appending a chain of single splits `R'` to a chain `R` that ends where `R'` starts. -/
 private theorem split_chain_append {N L : ℕ} {R R' R'' : ℕ → Finset (Set Ω)}
@@ -316,15 +204,16 @@ private theorem exists_split_chain_stages [Zero 𝕜] (Q : ℕ → Finset (Set �
         rw [hlow _ (htN hkK), hRt k hkK]
       · obtain rfl : k = K + 1 := by omega
         simp [hR'L]
-    · simp only [show k ≤ K by omega, ↓reduceIte] at hki
+    · have hkK' : k ≤ K := by omega
+      simp only [hkK', ↓reduceIte] at hki
       by_cases hkK : k < K
-      · simp only [show k + 1 ≤ K by omega, ↓reduceIte] at hik
+      · have hk1K : k + 1 ≤ K := by omega
+        simp only [hk1K, ↓reduceIte] at hik
         have hiN : i < N := hik.trans_le (htN (by omega))
         simp only [hiN, ↓reduceIte] at hx ⊢
         exact hstage k hkK i hki hik x hx
-      · have hk : k = K := by omega
-        subst hk
-        simp only [show ¬k + 1 ≤ k by omega, ↓reduceIte] at hik
+      · obtain rfl : k = K := by omega
+        simp only [Nat.not_succ_le_self, ↓reduceIte] at hik
         have hiN : ¬i < N := by omega
         simp only [hiN, ↓reduceIte] at hx ⊢
         exact (ha (i - N) (by omega)).2 x hx
@@ -338,17 +227,16 @@ omit [MeasurableSpace Ω] in
 private theorem isPartition_atoms {m G : MeasurableSpace Ω} (hG : G ≤ m)
     (h : {s : Set Ω | MeasurableSet[G] s}.Finite) :
     @IsPartition Ω m (finite_range_measurableAtom h).toFinset := by
-  refine ⟨fun A hA => ?_, fun ω => ⟨@measurableAtom Ω G ω, ⟨?_, mem_measurableAtom_self ω⟩, ?_⟩⟩
+  refine ⟨fun A hA => ?_, ?_⟩
   · obtain ⟨x, rfl⟩ := (Set.Finite.mem_toFinset _).1 hA
-    exact ⟨hG _ (measurableSet_measurableAtom_of_finite h x), x, mem_measurableAtom_self x⟩
-  · exact (Set.Finite.mem_toFinset _).2 ⟨ω, rfl⟩
-  · rintro A ⟨hA, hωA⟩
-    obtain ⟨x, rfl⟩ := (Set.Finite.mem_toFinset _).1 hA
-    exact (measurableAtom_eq_of_mem hωA).symm
+    exact hG _ (measurableSet_measurableAtom_of_finite h x)
+  · rw [Set.Finite.coe_toFinset]
+    exact isPartition_range_measurableAtom
 
 /-- The trivial partition of a nonempty space. -/
 private theorem isPartition_singleton_univ [Nonempty Ω] : IsPartition ({univ} : Finset (Set Ω)) :=
-  ⟨fun _ hA => Finset.mem_singleton.1 hA ▸ ⟨MeasurableSet.univ, univ_nonempty⟩,
+  ⟨fun _ hA => Finset.mem_singleton.1 hA ▸ MeasurableSet.univ,
+    fun h => univ_nonempty.ne_empty (Finset.mem_singleton.1 h).symm,
     fun ω => ⟨univ, ⟨Finset.mem_singleton_self _, mem_univ ω⟩,
       fun _ hA => Finset.mem_singleton.1 hA.1⟩⟩
 
@@ -374,44 +262,9 @@ private theorem exists_atom_partitions {m : MeasurableSpace Ω} {F : Filtration 
 
 end OneSplit
 
-/-! ### Averages over the parts of a partition -/
-
 section Refinement
 
 variable [NormedAddCommGroup E] [NormedSpace ℝ E] {m : MeasurableSpace Ω} {μ : Measure Ω}
-
-/-- The function equal on each part `A ∈ P` to the average of `h` over `A`. -/
-private def partAverage (μ : Measure Ω) (P : Finset (Set Ω)) (h : Ω → E) (ω : Ω) : E :=
-  ∑ A ∈ P, A.indicator (fun _ => ⨍ x in A, h x ∂μ) ω
-
-private theorem partAverage_eq_of_mem {P : Finset (Set Ω)} (hP : IsPartition P) {A : Set Ω}
-    (hA : A ∈ P) {ω : Ω} (hω : ω ∈ A) (h : Ω → E) :
-    partAverage μ P h ω = ⨍ x in A, h x ∂μ := by
-  rw [partAverage, Finset.sum_eq_single A
-    (fun B hB hBA => indicator_of_notMem (fun hωB => hBA (hP.eq_of_mem hB hA hωB hω)) _)
-    (fun hA' => absurd hA hA'), indicator_of_mem hω]
-
-private theorem setIntegral_partAverage [IsFiniteMeasure μ] [CompleteSpace E]
-    {P : Finset (Set Ω)} (hP : IsPartition P) {A : Set Ω} (hA : A ∈ P) (h : Ω → E) :
-    ∫ x in A, partAverage μ P h x ∂μ = ∫ x in A, h x ∂μ := by
-  rw [setIntegral_congr_fun (hP.1 A hA).1 (fun x hx => partAverage_eq_of_mem hP hA hx h),
-    setIntegral_const, measure_smul_setAverage _ (measure_ne_top μ A)]
-
-/-- If `g` is constant on every part of `P` and has the same integral as `h` over each part, then
-the part averages of `h` agree with `g` outside the null parts. -/
-private theorem partAverage_ae_eq [IsFiniteMeasure μ] [CompleteSpace E] {P : Finset (Set Ω)}
-    (hP : IsPartition P) {h g : Ω → E} (hg : ∀ A ∈ P, ∀ x ∈ A, ∀ y ∈ A, g x = g y)
-    (hint : ∀ A ∈ P, ∫ x in A, h x ∂μ = ∫ x in A, g x ∂μ) : partAverage μ P h =ᵐ[μ] g := by
-  classical
-  refine ae_iff.2 (measure_mono_null (fun ω hω => ?_)
-    ((measure_biUnion_null_iff (P.filter fun A => μ A = 0).countable_toSet).2
-      fun A hA => (Finset.mem_filter.1 hA).2))
-  obtain ⟨A, ⟨hA, hωA⟩, -⟩ := hP.2 ω
-  refine mem_iUnion₂.2 ⟨A, Finset.mem_filter.2 ⟨hA, by_contra fun hμA => hω ?_⟩, hωA⟩
-  have hμA' : μ.real A ≠ 0 := by rwa [Ne, measureReal_eq_zero_iff]
-  rw [partAverage_eq_of_mem hP hA hωA, setAverage_eq, hint A hA,
-    setIntegral_congr_fun (hP.1 A hA).1 (fun x hx => hg A hA x hx ω hωA), setIntegral_const,
-    smul_smul, inv_mul_cancel₀ hμA', one_smul]
 
 variable [NormedField 𝕜] [Module 𝕜 E]
 
@@ -466,20 +319,22 @@ private theorem exists_oneSplitPartitions_of_stages [IsFiniteMeasure μ] [Comple
       (fun k hk => hvQ k (by omega))
   have hR0 : R 0 = Q 0 := by simpa [ht0] using hRt 0 (by omega)
   -- the refined process averages the terminal value over the part containing a point
-  set g : ℕ → Ω → E := fun i => partAverage μ (R i) (f n) with hg
+  set g : ℕ → Ω → E := fun i => partitionAverage μ (R i) (f n) with hg
   set w : ℕ → Ω → 𝕜 := fun i ω => if i = 0 then v 0 ω else c (i - 1) with hw
   have hfg (k : ℕ) (hk : k ≤ n) : f k =ᵐ[μ] g (t (k + 1)) := by
     simp only [hg, hRt (k + 1) (by omega)]
-    exact (partAverage_ae_eq (hQ (k + 1) (by omega)) (fun A hA => (hfQ k hk A hA).2)
+    exact (partitionAverage_ae_eq (hQ (k + 1) (by omega)).2 (hQ (k + 1) (by omega)).1
+      (fun A hA => (hfQ k hk A hA).2)
       fun A hA => (hf.setIntegral_eq hk (hfQ k hk A hA).1).symm).symm
   have hfN : f n =ᵐ[μ] g N := htK ▸ hfg n le_rfl
   -- outside the set split at step `i`, the refined process does not change
   have hoff (i : ℕ) (hi : i < N) (ω : Ω) (hω : ω ∉ S i) : g (i + 1) ω = g i ω := by
-    obtain ⟨A, ⟨hA, hωA⟩, -⟩ := (hRpart i hi.le).2 ω
+    obtain ⟨A, ⟨hA, hωA⟩, -⟩ := (hRpart i hi.le).2.2 ω
     have hAS : A ≠ S i := fun h => hω (h ▸ hωA)
     simp only [hg]
-    rw [partAverage_eq_of_mem (hRpart (i + 1) hi) ((hRstep i hi).2.2.2 A hA hAS) hωA,
-      partAverage_eq_of_mem (hRpart i hi.le) hA hωA]
+    rw [partitionAverage_eq_of_mem (hRpart (i + 1) hi).2.pairwiseDisjoint
+        ((hRstep i hi).mem_of_ne A hA hAS) hωA,
+      partitionAverage_eq_of_mem (hRpart i hi.le).2.pairwiseDisjoint hA hωA]
   have hstep (k : ℕ) (hk : k ≤ n) (i : ℕ) (hki : t k ≤ i) (hik : i < t (k + 1)) (ω : Ω) :
       w (i + 1) ω • (g (i + 1) ω - g i ω) = v k ω • (g (i + 1) ω - g i ω) := by
     have hiN : i < N := hik.trans_le (htK ▸ ht (by omega))
@@ -488,25 +343,29 @@ private theorem exists_oneSplitPartitions_of_stages [IsFiniteMeasure μ] [Comple
       rw [hstage k (by omega) i hki hik ω hω]
     · rw [hoff i hiN ω hω, sub_self, smul_zero, smul_zero]
   have htransform := scalarTransform_ae_eq_of_stages ht ht0 (by simp [hw]) hstep hfg
-  refine ⟨N, R, g, w, fun j => t (j + 1), hR0, ⟨fun j hj A hA => ((hRpart j hj).1 A hA).1,
-    fun j hj A hA => ((hRpart j hj).1 A hA).2, fun _ _ _ _ => subset_univ _,
-    fun j hj ω _ => (hRpart j hj).2 ω, fun j hj => (hRstep j hj).1,
-    fun j hj => (hRstep j hj).2.1⟩, fun a b hab => ht (Nat.succ_le_succ (Fin.le_def.1 hab)),
-    by simp [htK], fun j hj A hA => ⟨⟨_, fun ω hω => partAverage_eq_of_mem (hRpart j hj) hA hω _⟩,
-      (setIntegral_partAverage (hRpart j hj) hA _).trans
-        (setIntegral_congr_ae ((hRpart j hj).1 A hA).1 (hfN.mono fun ω hω _ => hω))⟩,
+  refine ⟨N, R, g, w, fun j => t (j + 1), hR0, ⟨fun j hj A hA => (hRpart j hj).1 A hA,
+    fun j hj A hA => Setoid.nonempty_of_mem_partition (hRpart j hj).2 hA,
+    fun _ _ _ _ => subset_univ _, fun j hj ω _ => (hRpart j hj).2.2 ω,
+    fun j hj => (hRstep j hj).card_eq, fun j hj => (hRstep j hj).exists_superset⟩,
+    fun a b hab => ht (Nat.succ_le_succ (Fin.le_def.1 hab)), by simp [htK],
+    fun j hj A hA => ⟨⟨_, fun ω hω =>
+      partitionAverage_eq_of_mem (hRpart j hj).2.pairwiseDisjoint hA hω _⟩,
+      (setIntegral_partitionAverage (hRpart j hj).2.pairwiseDisjoint hA ((hRpart j hj).1 A hA)
+        (measure_ne_top μ A) _).trans
+        (setIntegral_congr_ae ((hRpart j hj).1 A hA) (hfN.mono fun ω hω _ => hω))⟩,
     fun A hA => ?_, fun j hj => ?_, fun j => ⟨hfg j j.is_le, htransform j j.is_le⟩,
     fun hf0 => ?_⟩
   · rw [hR0] at hA
-    obtain ⟨y, hy⟩ := ((hQ 0 (by omega)).1 A hA).2
+    obtain ⟨y, hy⟩ := Setoid.nonempty_of_mem_partition (hQ 0 (by omega)).2 hA
     exact ⟨v 0 y, ⟨0, Nat.zero_le n, y, rfl⟩, fun ω hω => by
       simpa [hw] using hvQ 0 (Nat.zero_le n) A hA ω hω y hy⟩
   · obtain ⟨k, hk, hck⟩ := hrange j hj
     exact ⟨c j, ⟨k, by omega, hck⟩, by funext ω; simp [hw]⟩
   · simp only [hg, hR0]
-    refine partAverage_ae_eq (hQ 0 (by omega)) (fun _ _ _ _ _ _ => rfl) fun A hA => ?_
+    refine partitionAverage_ae_eq (hQ 0 (by omega)).2 (hQ 0 (by omega)).1
+      (fun _ _ _ _ _ _ => rfl) fun A hA => ?_
     rw [← hf.setIntegral_eq (Nat.zero_le n) (hQ0 A hA)]
-    exact setIntegral_congr_ae ((hQ 0 (by omega)).1 A hA).1 (hf0.mono fun ω hω _ => hω)
+    exact setIntegral_congr_ae ((hQ 0 (by omega)).1 A hA) (hf0.mono fun ω hω _ => hω)
 
 omit [NormedSpace ℝ E] [Module 𝕜 E] in
 /-- The partitions passed through by the refinement: the trivial partition if the initial

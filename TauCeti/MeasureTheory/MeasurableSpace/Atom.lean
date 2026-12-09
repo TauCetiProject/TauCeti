@@ -7,17 +7,18 @@ module
 
 public import Mathlib.MeasureTheory.MeasurableSpace.CountablyGenerated
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.Basic
+public import Mathlib.Order.Setoid.Partition
 
 /-!
 # Measurable atoms of finite σ-algebras
 
 The measurable atom `measurableAtom x` of a point is the intersection of all measurable sets
-containing it. Mathlib proves that atoms are measurable in countable and in countably generated
-spaces. This file records the case of a σ-algebra with finitely many measurable sets: its atoms
-are measurable and there are only finitely many of them, so they form a finite measurable
-partition of the space. Atoms shrink when the σ-algebra grows, and a measurable function into a
-space with measurable singletons, or a strongly measurable function into a metrizable space, is
-constant on every atom.
+containing it. The atoms of any σ-algebra partition the space. Mathlib proves that atoms are
+measurable in countable and in countably generated spaces. This file records the case of a
+σ-algebra with finitely many measurable sets: its atoms are measurable and there are only finitely
+many of them, so they form a finite measurable partition of the space. Atoms shrink when the
+σ-algebra grows, and a measurable function into a space with measurable singletons, or a strongly
+measurable function into a metrizable space, is constant on every atom.
 
 These facts identify a level of a filtration by finite σ-algebras with the finite partition of
 its atoms.
@@ -37,6 +38,15 @@ theorem MeasurableSpace.CountablyGenerated.of_finite (h : {s : Set α | Measurab
     CountablyGenerated α :=
   ⟨⟨_, h.countable, generateFrom_measurableSet.symm⟩⟩
 
+namespace TauCeti
+
+/-- The measurable atoms partition the space. -/
+theorem isPartition_range_measurableAtom :
+    Setoid.IsPartition (range (measurableAtom : α → Set α)) :=
+  ⟨fun ⟨x, hx⟩ => (hx ▸ mem_measurableAtom_self x : x ∈ (∅ : Set α)),
+    fun ω => ⟨measurableAtom ω, ⟨⟨ω, rfl⟩, mem_measurableAtom_self ω⟩,
+      fun _ ⟨⟨_, hz⟩, hωA⟩ => hz ▸ (measurableAtom_eq_of_mem (hz ▸ hωA)).symm⟩⟩
+
 /-- In a σ-algebra with finitely many measurable sets, every measurable atom is measurable. -/
 theorem measurableSet_measurableAtom_of_finite (h : {s : Set α | MeasurableSet s}.Finite)
     (x : α) : MeasurableSet (measurableAtom x) :=
@@ -54,6 +64,8 @@ theorem measurableAtom_subset_of_le {m' : MeasurableSpace α} (h : m ≤ m') (x 
   intro y hy
   simp only [measurableAtom, mem_iInter] at hy ⊢
   exact fun s hxs hs => hy s hxs (h s hs)
+
+end TauCeti
 
 /-- A measurable function into a space with measurable singletons is constant on every
 measurable atom. -/
