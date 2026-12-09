@@ -49,9 +49,8 @@ theorem valued_natCast_hostField_eq_exp_neg_one (P : Parameters) {s p : ℕ}
   have hp : p.Prime := w.asIdeal.prime_of_isMaximal_of_liesOver
   -- The quadratic base is unramified at `p`, since `p` does not divide its discriminant `-d`.
   have hcop : (discr P.baseField).natAbs.Coprime p := by
-    rw [P.discr_baseField, Int.natAbs_neg, Int.natAbs_natCast, Nat.coprime_comm,
-      hp.coprime_iff_not_dvd]
-    exact fun h ↦ hd ((Nat.dvd_prime P.prime_d).mp h |>.resolve_left hp.ne_one)
+    simpa only [P.discr_baseField, Int.natAbs_neg, Int.natAbs_natCast] using
+      (Nat.coprime_primes P.prime_d hp).2 hd.symm
   have : Algebra.IsUnramifiedAt ℤ (w.asIdeal.under (𝓞 P.baseField)) :=
     (coprime_natAbs_discr_iff_isUnramifiedIn hp).mp hcop _ inferInstance inferInstance
   -- The cyclotomic step is unramified at `w`, since `w` does not contain the level.
