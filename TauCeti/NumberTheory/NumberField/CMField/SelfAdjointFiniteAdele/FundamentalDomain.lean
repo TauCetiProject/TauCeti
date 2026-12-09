@@ -94,6 +94,11 @@ theorem selfAdjointAdeleEmbedding_mem_selfAdjointFiniteAdeleDual_iff {c : E}
     FractionalIdeal.mem_dual one_ne_zero, FractionalIdeal.mem_dual one_ne_zero]
   simp only [FractionalIdeal.mem_one_iff, forall_exists_index, forall_apply_eq_imp_iff,
     Algebra.traceForm_apply]
+  -- the tower formula `Tr_{E/ℚ}(a y) = Tr_{E⁺/ℚ}(a Tr_{E/E⁺}(y))`, as `a y = a • y` for `a ∈ E⁺`
+  have htr (y : E) :
+      Algebra.trace ℚ E (a * y) = Algebra.trace ℚ E⁺ (a * Algebra.trace E⁺ E y) := by
+    rw [← Algebra.trace_trace (S := E⁺), ← smul_eq_mul (a : E), ← Subfield.smul_def,
+      LinearMap.map_smul, smul_eq_mul]
   constructor
   · -- for `y ∈ 𝓞 E⁺`, `Tr_{E⁺/ℚ}(a y) = Tr_{E/ℚ}(a y c)`, as `c` has relative trace `1`
     intro h y
@@ -103,14 +108,12 @@ theorem selfAdjointAdeleEmbedding_mem_selfAdjointFiniteAdeleDual_iff {c : E}
     have hint : IsIntegral ℤ (algebraMap E⁺ E (y : E⁺) * c) :=
       (y.isIntegral_coe.algebraMap).mul hc_int
     have := h ⟨_, hint⟩
-    rw [RingOfIntegers.map_mk _ hint, ← Algebra.trace_trace (S := E⁺), ← smul_eq_mul (a : E),
-      ← Subfield.smul_def, LinearMap.map_smul, smul_eq_mul] at this
     -- `Tr_{E/E⁺}(y c) = y Tr_{E/E⁺}(c) = y`, as `y c = y • c` for `y ∈ E⁺`
-    simpa [← Algebra.smul_def, hc', mul_comm a] using this
-  · -- for `y ∈ 𝓞 E`, `Tr_{E/ℚ}(a y) = Tr_{E⁺/ℚ}(a Tr_{E/E⁺}(y))`, and `Tr_{E/E⁺}(y) ∈ 𝓞 E⁺`
+    rwa [RingOfIntegers.map_mk _ hint, htr, ← Algebra.smul_def, LinearMap.map_smul, hc',
+      smul_eq_mul, mul_one] at this
+  · -- for `y ∈ 𝓞 E`, `Tr_{E/ℚ}(a y) = Tr_{E⁺/ℚ}(a Tr_{E/E⁺}(y))` with `Tr_{E/E⁺}(y) ∈ 𝓞 E⁺`
     intro h y
-    rw [← Algebra.trace_trace (S := E⁺), ← smul_eq_mul (a : E), ← Subfield.smul_def,
-      LinearMap.map_smul, smul_eq_mul]
+    rw [htr]
     exact h ⟨_, Algebra.isIntegral_trace (L := E⁺) y.isIntegral_coe⟩
 
 /-- **`E⁺ + 𝔡 = 𝔸_f⁺`.** Every self-adjoint finite adele `z` of a CM field lies in the dual
