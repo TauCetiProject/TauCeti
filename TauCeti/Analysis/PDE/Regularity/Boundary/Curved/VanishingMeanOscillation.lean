@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Graph.Patch
 public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 import TauCeti.Analysis.Calculus.GraphFlattening.Volume
 import TauCeti.Analysis.Calculus.MeanValue
@@ -16,8 +15,6 @@ import TauCeti.Analysis.PDE.Regularity.HarmonicReplacement
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
 import TauCeti.Analysis.Sobolev.W1p.Multiplication
 import TauCeti.Analysis.Sobolev.W1p.Shear
-import TauCeti.Data.ENNReal.Mul
-import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 
 /-!
 # The `W^{1,p}` estimate up to a `C¹` boundary for coefficients of small mean oscillation
@@ -44,12 +41,12 @@ portion, `2 < p < ∞`: if `u`, `∇u`, `G ∈ Lᵖ(Ω ∩ B(x₀, ρ))`, then
 (`TauCeti.PDE.exists_eLpNorm_gradient_inter_ball_le_of_setAverage_le_of_graph`), with `C`, `θ` and
 the threshold `δ` depending only on `n`, `p`, `λ`, `Λ` and `K`. It is the curved counterpart of the
 estimate near a flat boundary portion
-`TauCeti.PDE.exists_eLpNorm_gradient_inter_ball_le_of_setAverage_le`. The global `W^{1,p}`
-estimate on a bounded domain with `C¹` boundary, without a priori assumptions, is
-`TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_vmoModulus_le_of_contDiff_graph`, read from
-the theorem of Byun and Wang on Reifenberg-flat domains. The memberships
+`TauCeti.PDE.exists_eLpNorm_gradient_inter_ball_le_of_setAverage_le`. The memberships
 `u`, `∇u ∈ Lᵖ(Ω ∩ B(x₀, ρ))` are a priori assumptions; no norm of `u` itself enters the right-hand
-side.
+side. The global `W^{1,p}` estimate on a bounded domain with `C¹` boundary, without a priori
+assumptions, is
+`TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_vmoModulus_le_of_contDiff_graph`, read from
+the theorem of Byun and Wang on Reifenberg-flat domains.
 
 ## The argument
 

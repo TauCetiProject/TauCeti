@@ -13,7 +13,6 @@ import TauCeti.Analysis.Matrix.EuclideanLin.BoundedMeanOscillation
 import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
 import TauCeti.Data.ENNReal.Holder
-import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
 # The `W^{1,p}` Dirichlet problem below `2` for coefficients of vanishing mean oscillation
