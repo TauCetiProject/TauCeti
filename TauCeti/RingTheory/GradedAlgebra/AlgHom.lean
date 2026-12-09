@@ -24,7 +24,6 @@ monoid, so that graded quotient properties can be checked on homogeneous preimag
 * `GradedAlgHom.isHomogeneous_toLinearMap`: the linear map underlying a graded algebra map is
   homogeneous of degree zero.
 * `GradedAlgHom.exists_mem_eq_of_surjective`: homogeneous elements have homogeneous preimages.
-* `GradedAlgHom.map_piece_eq_of_surjective`: each target piece is the image of its source piece.
 * `GradedAlgHom.map_koszulTwist`: a graded algebra map commutes with the Koszul twists.
 -/
 
@@ -54,16 +53,6 @@ theorem exists_mem_eq_of_surjective (φ : 𝒜 →ₐᵍ[R] ℬ) (hφ : Function
   refine ⟨(DirectSum.decompose 𝒜 a p : A), (DirectSum.decompose 𝒜 a p).property, ?_⟩
   rw [map_directSumDecompose 𝒜 ℬ φ]
   exact DirectSum.decompose_of_mem_same ℬ hb
-
-/-- A surjective graded algebra map maps each graded piece onto the corresponding target piece. -/
-theorem map_piece_eq_of_surjective (φ : 𝒜 →ₐᵍ[R] ℬ) (hφ : Function.Surjective φ) (p : ι) :
-    (𝒜 p).map φ.toAlgHom.toLinearMap = ℬ p := by
-  apply le_antisymm
-  · rintro _ ⟨a, ha, rfl⟩
-    exact φ.map_mem ha
-  · intro b hb
-    obtain ⟨a, ha, rfl⟩ := φ.exists_mem_eq_of_surjective hφ hb
-    exact ⟨a, ha, rfl⟩
 
 end AddMonoid
 
