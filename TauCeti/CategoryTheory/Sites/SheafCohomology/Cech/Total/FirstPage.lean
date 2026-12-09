@@ -252,9 +252,10 @@ lemma isZero_cokernel_presheafStupidFiltration_map_obj_X (X : Cᵒᵖ) {i : ℤ}
       (presheafStupidFiltration_map_comp_presheafStupidFiltrationι P
         (TauCeti.eIntHomOfLE (lt_add_one q).le))
     rw [NatTrans.comp_app, HomologicalComplex.comp_f] at w
-    -- the instance arguments of `IsIso.of_isIso_fac_right` precede `w`, and instance search
-    -- runs on them before `w` determines their morphisms, so `h₂` and `h₁` are passed explicitly
-    exact @IsIso.of_isIso_fac_right _ _ _ _ _ _ _ _ h₂ h₁ w
+    rw [← w] at h₁
+    exact IsIso.of_isIso_comp_right
+      ((((presheafStupidFiltration P).map (TauCeti.eIntHomOfLE (lt_add_one q).le)).app X).f i)
+      (((presheafStupidFiltrationι P (q + 1 : ℤ)).app X).f i)
 
 /-- In the degree `-q-1`, the projection of `σ^{≥ -q-1} P` onto the graded piece
 `σ^{≥ -q-1} P / σ^{≥ -q} P` is an isomorphism, since `σ^{≥ -q} P` vanishes there. -/

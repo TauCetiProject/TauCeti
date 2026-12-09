@@ -109,12 +109,17 @@ omit [HasFiniteProducts C] [HasProducts.{w} A] [HasCoproducts.{0} A] in
 monomorphisms. -/
 instance mono_presheafStupidFiltration_map (P : Cᵒᵖ ⥤ CochainComplex A ℤ) {a b : EInt}
     (f : a ⟶ b) : Mono ((presheafStupidFiltration P).map f) :=
-  have (X : Cᵒᵖ) : Mono (((presheafStupidFiltration P).map f).app X) :=
-    inferInstanceAs (Mono ((CochainComplex.filtrationFunctor _ _).map f))
+  have (X : Cᵒᵖ) : Mono (((presheafStupidFiltration P).map f).app X) := by
+    simp only [Functor.flip_map_app, Functor.comp_obj]
+    -- `stupidFiltrationFunctor_obj` cannot rewrite the object under `.map f`, whose type depends
+    -- on it, so its definitional equality (it holds by `rfl`) is used through `inferInstanceAs`
+    exact inferInstanceAs (Mono ((CochainComplex.filtrationFunctor _ _).map f))
   NatTrans.mono_of_mono_app _
 
-/-- The inclusion `X ↦ (σ^{≥ -n} P(X) ⟶ P(X))` of a piece of the filtration of a presheaf of
-complexes by internal degree into the presheaf. -/
+/-- The inclusion `X ↦ ((presheafStupidFiltration P).obj a).obj X ⟶ P(X)` of the piece at
+`a : EInt` of the filtration of a presheaf of complexes by internal degree into the presheaf: at
+`a = n : ℤ` it is the inclusion `σ^{≥ -n} P(X) ⟶ P(X)`, at `⊥` the zero map and at `⊤` an
+isomorphism. -/
 def presheafStupidFiltrationι (P : Cᵒᵖ ⥤ CochainComplex A ℤ) (a : EInt) :
     (presheafStupidFiltration P).obj a ⟶ P where
   app X := CochainComplex.filtrationFunctorArrow _ (P.obj X).monotone_stupidFiltration a
