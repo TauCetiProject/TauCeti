@@ -24,8 +24,10 @@ Under this isomorphism `y = c • x` exactly when every level of `y` is the corr
 `x` raised to the residue of `c` modulo `p ^ n` (`TauCeti.PreTilt.eq_smul_iff_untilt_iterate`).
 If `A` is a domain and `ε` is a primitive root system, `A` has enough `p`-power roots of unity, so
 its Tate module is free of rank one (`TauCeti.PadicTateTwist.nonempty_linearEquiv`,
-`TauCeti.PadicTateTwist.finrank`). The element `ε` is a generator: `c ↦ c • ε` is a `ℤ_p`-linear
-isomorphism `ℤ_[p] ≃ₗ[ℤ_[p]] TateModule p (Additive Aˣ)`
+`TauCeti.PadicTateTwist.finrank`). The element `ε` is a generator, since its first level is a
+primitive `p`-th root of unity
+(`TauCeti.PadicTateTwist.bijective_toSpanSingleton_of_proj_one_ne_zero`): `c ↦ c • ε` is a
+`ℤ_p`-linear isomorphism `ℤ_[p] ≃ₗ[ℤ_[p]] TateModule p (Additive Aˣ)`
 (`TauCeti.PreTilt.padicIntEquivTateModule`).
 
 ## Main definitions and results
@@ -87,19 +89,21 @@ theorem tateSubgroup.coe_mk (x : PreTilt A p) (hx : x.untilt = 1) :
 `p ^ n`-th root of unity in `A`. -/
 private def toTateModuleLevel (n : ℕ) :
     Additive (tateSubgroup A p) →+ TateModuleLevel p (Additive Aˣ) n :=
+  have : NeZero (p ^ n) := ⟨pow_ne_zero n hp.out.ne_zero⟩
   AddMonoidHom.mk'
-    (fun x ↦ ⟨.ofMul (Units.ofPowEqOne _ _
-      (by rw [untilt_iterate_frobeniusEquiv_symm_pow, mem_tateSubgroup.mp x.toMul.property])
-      (pow_ne_zero n hp.out.ne_zero)), by
-        rw [AddSubgroup.torsionBy.nsmul_iff, ← ofMul_pow, Units.pow_ofPowEqOne, ofMul_one]⟩)
+    (fun x ↦ (PadicTateTwist.levelAddEquivRootsOfUnity n).symm <| .ofMul <| rootsOfUnity.mkOfPowEq
+      (((frobeniusEquiv (PreTilt A p) p).symm^[n]) x.toMul.val.val).untilt
+      (by rw [untilt_iterate_frobeniusEquiv_symm_pow, mem_tateSubgroup.mp x.toMul.property]))
     fun x y ↦ PadicTateTwist.tateModuleLevel_ext <| by
-      simp only [toMul_add, toMul_ofMul, AddSubgroup.coe_add, Units.val_mul,
-        Units.val_ofPowEqOne, Subgroup.coe_mul, iterate_map_mul, map_mul]
+      simp only [PadicTateTwist.coe_levelAddEquivRootsOfUnity_symm, toMul_ofMul,
+        rootsOfUnity.coe_mkOfPowEq, toMul_add, AddSubgroup.coe_add, Units.val_mul,
+        Subgroup.coe_mul, iterate_map_mul, map_mul]
 
 private theorem val_toTateModuleLevel (n : ℕ) (x : Additive (tateSubgroup A p)) :
     ((toTateModuleLevel n x : Additive Aˣ).toMul : A) =
       (((frobeniusEquiv (PreTilt A p) p).symm^[n]) x.toMul.val.val).untilt := by
-  simp only [toTateModuleLevel, AddMonoidHom.mk'_apply, toMul_ofMul, Units.val_ofPowEqOne]
+  simp only [toTateModuleLevel, AddMonoidHom.mk'_apply,
+    PadicTateTwist.coe_levelAddEquivRootsOfUnity_symm, toMul_ofMul, rootsOfUnity.coe_mkOfPowEq]
 
 /-- The levels of a tilt unit untilting to one, as an element of the Tate module of `A`. -/
 private def toTateModule : Additive (tateSubgroup A p) →+ TateModule p (Additive Aˣ) :=
@@ -189,42 +193,20 @@ theorem _root_.PreTilt.IsPrimitiveRootSystem.val_toTateSubgroup (hε : IsPrimiti
 variable (hε : IsPrimitiveRootSystem ε)
 include hε
 
-/-- If `A` is a domain, `c ↦ c • ε` is a bijection from `ℤ_[p]` onto the Tate module of `A`. The
-Tate module is free of rank one (`TauCeti.PadicTateTwist.nonempty_linearEquiv`), and `ε` is a
-generator: otherwise it would lie in `p` times the Tate module, so its first level, a primitive
-`p`-th root of unity, would be one. -/
-private theorem bijective_toSpanSingleton_toTateSubgroup [IsDomain A] :
-    Function.Bijective
-      (LinearMap.toSpanSingleton ℤ_[p] _ (tateModuleEquiv A p hε.toTateSubgroup)) := by
-  have (n : ℕ) : HasEnoughRootsOfUnity A (p ^ n) :=
-    ⟨⟨_, hε.isPrimitiveRoot_untilt_iterate_frobeniusEquiv_symm n⟩, rootsOfUnity.isCyclic _ _⟩
-  obtain ⟨φ⟩ := PadicTateTwist.nonempty_linearEquiv p A
-  set e := tateModuleEquiv A p hε.toTateSubgroup
-  have hu : IsUnit (φ e) := by
-    by_contra h
-    obtain ⟨v, hv⟩ := (PadicInt.norm_lt_one_iff_dvd _).mp
-      (PadicInt.mem_nonunits.mp (mem_nonunits_iff.mpr h))
-    have h1 : TateModule.proj 1 e = 0 := TateModule.proj_eq_zero_iff.mpr
-      ⟨φ.symm v, by rw [pow_one, ← Nat.cast_smul_eq_nsmul ℤ_[p], ← map_smul φ.symm, smul_eq_mul,
-        ← hv, LinearEquiv.symm_apply_apply]⟩
-    have h1' := congrArg (fun z : TateModuleLevel p (Additive Aˣ) 1 ↦ ((z : Additive Aˣ).toMul : A))
-      h1
-    simp only [e, val_proj_tateModuleEquiv, hε.val_toTateSubgroup, Function.iterate_one,
-      ZeroMemClass.coe_zero, toMul_zero, Units.val_one] at h1'
-    exact hε.isPrimitiveRoot_untilt_frobeniusEquiv_symm.ne_one hp.out.one_lt h1'
-  convert φ.symm.bijective.comp (Units.mulRight hu.unit).bijective using 1
-  funext c
-  simp only [LinearMap.toSpanSingleton_apply, Function.comp_apply, Units.mulRight_apply,
-    IsUnit.unit_spec]
-  rw [← smul_eq_mul, map_smul, LinearEquiv.symm_apply_apply]
-
 /-- **The Tate module is free of rank one on a primitive root system.** If `A` is a domain and
 `ε` is a primitive root system, `c ↦ c • ε` is a `ℤ_p`-linear isomorphism from `ℤ_[p]` onto the
 Tate module of `A`. -/
 def padicIntEquivTateModule [IsDomain A] : ℤ_[p] ≃ₗ[ℤ_[p]] TateModule p (Additive Aˣ) :=
+  have (n : ℕ) : HasEnoughRootsOfUnity A (p ^ n) :=
+    ⟨⟨_, hε.isPrimitiveRoot_untilt_iterate_frobeniusEquiv_symm n⟩, rootsOfUnity.isCyclic _ _⟩
   LinearEquiv.ofBijective
     (LinearMap.toSpanSingleton ℤ_[p] _ (tateModuleEquiv A p hε.toTateSubgroup))
-    (bijective_toSpanSingleton_toTateSubgroup hε)
+    -- `ε` generates: its first level is a primitive `p`-th root of unity, hence not one
+    (PadicTateTwist.bijective_toSpanSingleton_of_proj_one_ne_zero fun h ↦
+      hε.isPrimitiveRoot_untilt_frobeniusEquiv_symm.ne_one hp.out.one_lt <| by
+        simpa only [val_proj_tateModuleEquiv, hε.val_toTateSubgroup, Function.iterate_one,
+          ZeroMemClass.coe_zero, toMul_zero, Units.val_one] using
+          congrArg (fun z : TateModuleLevel p (Additive Aˣ) 1 ↦ ((z : Additive Aˣ).toMul : A)) h)
 
 /-- `padicIntEquivTateModule hε` sends `c` to `c • ε`. -/
 theorem padicIntEquivTateModule_apply [IsDomain A] (c : ℤ_[p]) :

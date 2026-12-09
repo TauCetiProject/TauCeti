@@ -330,16 +330,9 @@ theorem dvd_iff_untilt_dvd {ϖ : PreTilt A p} {hdvd : ϖ.untilt ^ p ∣ (p : A)}
       _ = (w (n + 1) * q (n + 1)) ^ p := by rw [← hw_pow n, mul_pow]
       _ = y n := by rw [← hq (n + 1), hy_pow n]
       _ = w n * q n := hq n
-  let g₀ : Perfection (ModP A p) p := ⟨fun n ↦ Ideal.Quotient.mk (span {(p : A)}) (q n),
-    fun n ↦ by
-      dsimp only
-      rw [← map_pow, hq_compat]⟩
-  let g : PreTilt A p := equivPerfection.symm g₀
-  have hg (n : ℕ) : coeff n g = Ideal.Quotient.mk (span {(p : A)}) (q n) := by
-    rw [coeff_equivPerfection_symm]
-    exact Perfection.coeff_mk _ _ n
-  refine ⟨g, ext fun n ↦ ?_⟩
-  rw [map_mul, coeff_eq_mk_untilt_iterate n f, coeff_eq_mk_untilt_iterate n ϖ, hg, ← map_mul]
+  refine ⟨ofRoots q hq_compat, ext fun n ↦ ?_⟩
+  rw [map_mul, coeff_eq_mk_untilt_iterate n f, coeff_eq_mk_untilt_iterate n ϖ, coeff_ofRoots,
+    ← map_mul]
   exact congrArg (Ideal.Quotient.mk (span {(p : A)})) (hq n)
 
 end PreTilt
