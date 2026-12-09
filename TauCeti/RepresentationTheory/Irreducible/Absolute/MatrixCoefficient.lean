@@ -7,6 +7,8 @@ module
 
 public import Mathlib.GroupTheory.Index
 public import TauCeti.RepresentationTheory.Irreducible.Absolute.Independence
+public import Mathlib.RepresentationTheory.Character
+import TauCeti.LinearAlgebra.Trace.Nondegenerate
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
@@ -22,7 +24,9 @@ same space. The monoid algebra maps onto `∏ i, End_k(V_i)`
 coefficients of the different `ρ_i` are linearly independent:
 a family of linear forms `φ_i` with `∑ i, φ_i (ρ_i g) = 0` for every `g` is zero. The space of
 matrix coefficients is therefore a copy of `⨁ i, End_k(V_i)*`, of dimension `∑ i, (dim V_i)²`,
-inside every space of functions on `G` containing them.
+inside every space of functions on `G` containing them. It suffices for that space to contain
+the right translates of the characters: the perfect trace pairing on each endomorphism algebra
+and the surjective monoid-algebra action recover all matrix coefficients from those translates.
 
 Two counts follow, in any characteristic and without assuming `k` algebraically closed.
 
@@ -104,22 +108,39 @@ theorem eq_zero_of_forall_sum_apply_eq_zero_of_isAbsolutelyIrreducible [Fintype 
   rw [Pi.zero_apply, LinearMap.zero_apply, ← hA a, Finset.sum_eq_single j
     (fun i _ hij ↦ by rw [ha, Pi.single_eq_of_ne hij, map_zero]) (by simp), ha, Pi.single_eq_same]
 
-/-- **A space of functions containing the matrix coefficients has dimension at least
+/-- **A space of functions containing the character translates has dimension at least
 `∑ i, (dim V i)²`.** Let `ρ i` be finitely many pairwise inequivalent absolutely irreducible
 representations of a monoid over any field. A finite-dimensional space `W` of functions on the
-monoid containing every matrix coefficient `g ↦ φ (ρ i g)` has dimension at least
+monoid containing every right translate `g ↦ (ρ i).character (g * a)` has dimension at least
 `∑ i, (dim V i)²`. -/
 theorem sum_finrank_sq_le_finrank_of_isAbsolutelyIrreducible [Fintype ι]
     (ρ : ∀ i, Representation k G (V i)) (hρ : ∀ i, (ρ i).IsAbsolutelyIrreducible)
     (h : Pairwise fun i j ↦ IsEmpty ((ρ i).Equiv (ρ j))) (W : Submodule k (G → k))
     [FiniteDimensional k W]
-    (hW : ∀ i (φ : Module.Dual k (Module.End k (V i))), (fun g ↦ φ (ρ i g)) ∈ W) :
+    (hW : ∀ i a, (fun g ↦ (ρ i).character (g * a)) ∈ W) :
     ∑ i, finrank k (V i) ^ 2 ≤ finrank k W := by
   have (i : ι) : FiniteDimensional k (V i) := (hρ i).finiteDimensional
+  have hcoeff (i : ι) (φ : Module.Dual k (Module.End k (V i))) :
+      (fun g ↦ φ (ρ i g)) ∈ W := by
+    let B := (LinearMap.mul k (Module.End k (V i))).compr₂ (LinearMap.trace k (V i))
+    have hB : B.Nondegenerate := LinearMap.nondegenerate_mul_compr₂_trace
+    obtain ⟨T, rfl⟩ := (B.toDual hB).surjective φ
+    obtain ⟨a, rfl⟩ := (hρ i).asAlgebraHom_surjective T
+    have ha (a : MonoidAlgebra k G) :
+        (fun g ↦ LinearMap.trace k (V i) (ρ i g * (ρ i).asAlgebraHom a)) ∈ W := by
+      induction a using MonoidAlgebra.induction_linear with
+      | zero => simpa using W.zero_mem
+      | add a b ha hb =>
+          simpa [mul_add, Pi.add_def] using W.add_mem ha hb
+      | single a r =>
+          simpa [asAlgebraHom_single, mul_smul_comm, ← map_mul, character, Pi.smul_def]
+            using W.smul_mem r (hW i a)
+    simpa only [LinearMap.BilinForm.toDual_def, B, LinearMap.compr₂_apply,
+      LinearMap.mul_apply, LinearMap.trace_mul_comm] using ha a
   -- The matrix coefficient map `(φ i) ↦ (g ↦ ∑ i, φ i (ρ i g))` into `W` is injective.
   let c : (∀ i, Module.Dual k (Module.End k (V i))) →ₗ[k] W :=
     { toFun φ := ⟨fun g ↦ ∑ i, φ i (ρ i g), by
-        simpa only [Finset.sum_fn] using W.sum_mem fun i _ ↦ hW i (φ i)⟩
+        simpa only [Finset.sum_fn] using W.sum_mem fun i _ ↦ hcoeff i (φ i)⟩
       map_add' φ ψ := by ext; simp [Finset.sum_add_distrib]
       map_smul' r φ := by ext; simp [Finset.mul_sum] }
   have hc : Function.Injective c := by
@@ -165,11 +186,11 @@ theorem sum_finrank_sq_le_index_of_isAbsolutelyIrreducible [Fintype ι]
   -- The functions on `G` pulled back from `G ⧸ N`.
   let W := LinearMap.range (LinearMap.funLeft k k (QuotientGroup.mk : G → G ⧸ N))
   calc ∑ i, finrank k (V i) ^ 2 ≤ finrank k W := by
-        refine sum_finrank_sq_le_finrank_of_isAbsolutelyIrreducible ρ hρ h W fun i φ ↦
-          ⟨fun q ↦ φ (ρ i q.out), ?_⟩
+        refine sum_finrank_sq_le_finrank_of_isAbsolutelyIrreducible ρ hρ h W fun i a ↦
+          ⟨fun q ↦ (ρ i).character (q.out * a), ?_⟩
         funext g
         obtain ⟨n, hn⟩ := QuotientGroup.mk_out_eq_mul N g
-        simp [hn, hN i n n.property]
+        simp [character, hn, hN i n n.property, map_mul, mul_assoc]
     _ ≤ finrank k (G ⧸ N → k) := LinearMap.finrank_range_le _
     _ = N.index := by
         rw [Module.finrank_fintype_fun_eq_card, Subgroup.index_eq_card, Nat.card_eq_fintype_card]
