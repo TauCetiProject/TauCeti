@@ -116,61 +116,18 @@ even when the ambient normed space is not complete. -/
 theorem finrank_quotient_range_one_sub_eq_finrank_ker (hK : IsCompactOperator K) :
     finrank 𝕜 (X ⧸ LinearMap.range ((1 - K : X →L[𝕜] X) : X →ₗ[𝕜] X)) =
       finrank 𝕜 (LinearMap.ker ((1 - K : X →L[𝕜] X) : X →ₗ[𝕜] X)) := by
-  let f : X →ₗ[𝕜] X := ((1 - K : X →L[𝕜] X) : X →ₗ[𝕜] X)
   obtain ⟨p, hp, hc⟩ := hK.exists_stable_ker_range_pow_one_sub
-  let S := LinearMap.ker (f ^ p)
-  let R := LinearMap.range (f ^ p)
-  have hcompl : IsCompl S R := hc.isCompl
-  have hR : R ≤ LinearMap.range f := by
-    dsimp only [R]
-    rw [← (hp (p + 1) (Nat.le_succ p)).2, pow_succ', Module.End.mul_eq_comp]
-    exact LinearMap.range_comp_le_range _ _
-  have hker : LinearMap.ker f ≤ S := by
-    dsimp only [S]
-    rw [← (hp (p + 1) (Nat.le_succ p)).1]
-    simpa only [LinearMap.iterateKer_coe, pow_one] using
-      f.iterateKer.monotone (Nat.succ_le_succ (Nat.zero_le p))
-  have : FiniteDimensional 𝕜 S := hK.finiteDimensional_ker_pow_one_sub p
-  have hmaps : ∀ x ∈ S, f x ∈ S := f.mapsTo_ker_pow p
-  let g : S →ₗ[𝕜] S := f.restrict hmaps
-  let q : S →ₗ[𝕜] X ⧸ LinearMap.range f := (LinearMap.range f).mkQ.domRestrict S
-  have hq : Function.Surjective q := by
-    intro z
-    obtain ⟨x, rfl⟩ := (LinearMap.range f).mkQ_surjective z
-    obtain ⟨s, r, hs, hr, hsr⟩ := Submodule.codisjoint_iff_exists_add_eq.mp hcompl.codisjoint x
-    refine ⟨⟨s, hs⟩, ?_⟩
-    exact (Submodule.Quotient.eq _).mpr (by simpa [← hsr] using (LinearMap.range f).neg_mem (hR hr))
-  have hqker : LinearMap.ker q = LinearMap.range g := by
-    ext x
-    constructor
-    · intro hx
-      obtain ⟨y, hy⟩ := (Submodule.Quotient.mk_eq_zero _).mp (LinearMap.mem_ker.mp hx)
-      obtain ⟨s, r, hs, hr, hsr⟩ :=
-        Submodule.codisjoint_iff_exists_add_eq.mp hcompl.codisjoint y
-      have heq : f r = (x : X) - f s := by
-        -- S.subtype x is the underlying vector of x.
-        have hy' : f y = (x : X) := hy
-        rw [← hy', ← hsr, map_add]; abel
-      have hz : f r = 0 := Submodule.disjoint_def.mp hcompl.disjoint (f r)
-        (by rw [heq]; exact S.sub_mem x.property (f.mapsTo_ker_pow p hs))
-        (f.mapsTo_range_pow p hr)
-      exact ⟨⟨s, hs⟩, Subtype.ext (sub_eq_zero.mp (heq.symm.trans hz)).symm⟩
-    · rintro ⟨y, rfl⟩
-      exact LinearMap.mem_ker.mpr (Submodule.Quotient.mk_eq_zero _ |>.mpr ⟨y, rfl⟩)
-  have hdim := q.finrank_range_add_finrank_ker
-  rw [LinearMap.range_eq_top.mpr hq, finrank_top, hqker] at hdim
-  have hgdim := g.finrank_range_add_finrank_ker
-  have hgker : finrank 𝕜 (LinearMap.ker g) = finrank 𝕜 (LinearMap.ker f) := by
-    dsimp only [g]; rw [LinearMap.ker_restrict]
-    exact (Submodule.comapSubtypeEquivOfLe hker).finrank_eq
-  have heq : finrank 𝕜 (X ⧸ LinearMap.range f) = finrank 𝕜 (LinearMap.ker f) := by omega
-  exact heq
+  have := hK.finiteDimensional_ker_pow_one_sub p
+  exact LinearMap.finrank_quotient_range_eq_finrank_ker_of_isCompl_pow
+    ((1 - K : X →L[𝕜] X) : X →ₗ[𝕜] X) hc.isCompl
+    (hp (p + 1) (Nat.le_succ p)).1 (hp (p + 1) (Nat.le_succ p)).2
 
 /-- **Kress's finite-rank modification.** Let `K` be compact, let `β` vanish on the range of
-`1 - K` with a linear right inverse `ρ`, and let `ι` be injective on its kernel. Then every
-`b` is `x - K x + ρ (ι φ)` for some `x` and some fixed point `φ` of `K`. This is the algebraic
-consequence of the stable Riesz splitting used in Kress, *Linear Integral Equations*, 3rd ed.,
-Springer, 2014, proof of Theorem 4.15, pp. 53–55. -/
+`1 - K` with a linear right inverse `ρ`, and let `ι : ker (1 - K) →ₗ W` be injective. Then every
+`b` is `x - K x + ρ (ι φ)` for some `x` and some fixed point `φ` of `K`. The decomposition is
+from Kress, *Linear Integral Equations*, 3rd ed., Springer, 2014, proof of Theorem 4.15,
+pp. 53–55, where it is obtained by a finite-rank modification and Riesz's theorem. The proof
+here uses the stable Riesz splitting and the kernel/cokernel dimension count. -/
 theorem exists_sub_add_eq {W : Type*} [AddCommGroup W] [Module 𝕜 W] (hK : IsCompactOperator K)
     (β : X →ₗ[𝕜] W) (hβ : ∀ x, β (x - K x) = 0) (ρ : W →ₗ[𝕜] X) (hρ : ∀ w, β (ρ w) = w)
     (ι : LinearMap.ker ((1 - K : X →L[𝕜] X) : X →ₗ[𝕜] X) →ₗ[𝕜] W) (hι : Function.Injective ι)

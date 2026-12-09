@@ -303,12 +303,13 @@ theorem _root_.IsCompactOperator.surjective_one_sub_of_injective (hK : IsCompact
   set A : X →ₗ[𝕜] X := ((1 - K : X →L[𝕜] X) : X →ₗ[𝕜] X)
   obtain ⟨p, hp⟩ := hK.exists_range_pow_succ_eq_one_sub
   have hpinj : Function.Injective ⇑(A ^ p) := by
-    rw [FunLike.coe_pow_eq_iterate]
-    exact hinj.iterate p
+    simpa only [FunLike.coe_pow_eq_iterate, A, ContinuousLinearMap.coe_coe] using hinj.iterate p
   intro x
   obtain ⟨y, hy⟩ : (A ^ p) x ∈ LinearMap.range (A ^ (p + 1)) := hp ▸ LinearMap.mem_range_self _ x
   refine ⟨y, hpinj ?_⟩
-  rw [← hy, pow_succ, mul_apply_eq_comp, ContinuousLinearMap.coe_coe]
+  rw [← hy, pow_succ]
+  -- Multiplication of endomorphisms is composition, and A evaluates as the map 1 - K.
+  rfl
 
 end IsCompactOperator
 
