@@ -21,8 +21,6 @@ dense range. On a finite-dimensional domain over a locally compact field, such a
 
 ## Main results
 
-* `Module.Basis.sum_smulRightL_coord`: reconstruct an operator from its values on a finite
-  basis as a sum of rank-one operators.
 * `Finset.exists_norm_apply_le_of_mem_span`: a bound `M` at finitely many generators gives a
   uniform bound `‖T x‖ ≤ C * M * ‖x‖` on their span, without completeness of the field.
 * `ContinuousLinearMap.denseRange_comp`: on operators out of a finite-dimensional space,
@@ -108,23 +106,6 @@ theorem Finset.exists_norm_apply_le_of_mem_span {𝕜 E F : Type*} [NormedField 
         _ ≤ (d⁻¹ * ‖a • y + z‖) * M + C * M * ((1 + d⁻¹ * ‖y‖) * ‖a • y + z‖) := by
           gcongr
         _ = _ := by ring
-
-namespace Module.Basis
-
-/-- An operator is the sum of the rank-one operators given by its values on a finite basis
-and the corresponding coordinate functionals. -/
-theorem sum_smulRightL_coord {𝕜 E F ι : Type*} [NontriviallyNormedField 𝕜]
-    [CompleteSpace 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
-    [NormedAddCommGroup F] [NormedSpace 𝕜 F] [Fintype ι]
-    (b : Basis ι 𝕜 E) (A : E →L[𝕜] F) :
-    ∑ i, StrongDual.smulRightL 𝕜 E F (b.coord i).toContinuousLinearMap (A (b i)) = A := by
-  classical
-  apply ContinuousLinearMap.coe_injective
-  apply b.ext
-  intro i
-  simp [Finsupp.single_apply]
-
-end Module.Basis
 
 namespace ContinuousLinearMap
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.GraphStep.Iterated
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
-import TauCeti.Analysis.Normed.Operator.FiniteDimensional
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Sobolev regularity of a weak Fréchet derivative
@@ -74,7 +74,8 @@ theorem MemWkp.memWkp_of_hasWeakFDerivOn (hu : MemWkp (k + 1) p Ω u μ)
     simp [T, sum_apply]
   have hTD : (fun x => T (fun i => D x (b i))) = D := by
     funext x
-    rw [hT_apply, b.sum_smulRightL_coord]
+    rw [hT_apply]
+    exact b.sum_coord_smulRight (D x)
   have hDi (i) : MemLp (fun x => D x (b i)) p (μ.restrict Ω) := by
     obtain ⟨g, hgp, hg⟩ := hu.exists_hasWeakIteratedLineDerivOn (n := 1) (by omega)
       (fun _ => b i)
