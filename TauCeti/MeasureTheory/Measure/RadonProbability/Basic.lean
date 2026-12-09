@@ -42,7 +42,8 @@ Dirac masses on a `T1` space are Radon, and `x ↦ δ_x` is continuous
 space every Borel probability is Radon (`RadonProbability.homeomorphProbabilityMeasure`).
 Invariance under a continuous map is a closed condition, so the Radon probabilities invariant
 under a family of continuous maps `m • ·` (`[SMul M X] [ContinuousConstSMul M X]`) form a compact
-set (`RadonProbability.isCompact_setOf_forall_map_smul_eq`).
+set (`RadonProbability.isCompact_setOf_forall_map_smul_eq`), and being fixed by every such map is
+Mathlib's `SMulInvariantMeasure` (`RadonProbability.smulInvariantMeasure_toMeasure_iff`).
 
 ## Main definitions
 
@@ -69,6 +70,8 @@ set (`RadonProbability.isCompact_setOf_forall_map_smul_eq`).
   space the Radon probabilities are all Borel probabilities.
 * `TauCeti.RadonProbability.isCompact_setOf_forall_map_smul_eq`: the Radon probabilities
   invariant under a family of continuous maps `m • ·` form a compact set.
+* `TauCeti.RadonProbability.smulInvariantMeasure_toMeasure_iff`: invariance as a fixed point of
+  the pushforwards.
 -/
 
 public section
@@ -432,6 +435,20 @@ theorem isCompact_setOf_forall_map_smul_eq (M : Type*) [SMul M X] [ContinuousCon
       ∀ m : M, map ⟨(m • ·), continuous_const_smul m⟩ μ = μ} := by
   simp only [ofPred_forall]
   exact (isClosed_iInter fun m ↦ isClosed_setOf_map_eq _).isCompact
+
+/-- A Radon probability is invariant under an action of `M` by continuous maps, in the sense of
+`MeasureTheory.SMulInvariantMeasure`, exactly when it is fixed by the pushforward along every
+`m • ·`. -/
+theorem smulInvariantMeasure_toMeasure_iff {M : Type*} [SMul M X] [ContinuousConstSMul M X]
+    {μ : RadonProbability X} :
+    SMulInvariantMeasure M X μ.toMeasure ↔
+      ∀ m : M, map ⟨(m • ·), continuous_const_smul m⟩ μ = μ := by
+  simp only [RadonProbability.ext_iff, toMeasure_map, ContinuousMap.coe_mk]
+  refine ⟨fun h m ↦ Measure.ext fun s hs ↦ ?_, fun h ↦ ⟨fun m s hs ↦ ?_⟩⟩
+  · rw [Measure.map_apply (continuous_const_smul m).measurable hs]
+    exact h.measure_preimage_smul m hs
+  · rw [← Measure.map_apply (continuous_const_smul m).measurable hs]
+    exact congr($(h m) s)
 
 end Compact
 
