@@ -118,10 +118,8 @@ theorem isSemisimpleRing_range_asAlgebraHom_of_nondegenerate (ρ : Representatio
     exact x.property
   · -- pair `x` with the element `ρ g` of the image algebra, then commute the trace
     have hg : ρ g ∈ ρ.asAlgebraHom.range := ⟨MonoidAlgebra.of k G g, asAlgebraHom_of ρ g⟩
-    have hlsmul : Algebra.lsmul k k V (⟨ρ g, hg⟩ * x) = ρ g * x :=
-      LinearMap.ext fun v ↦ by simp [Subalgebra.smul_def]
-    rw [LinearMap.trace_mul_comm, ← hlsmul]
-    exact hx _
+    rw [LinearMap.trace_mul_comm]
+    exact hx ⟨ρ g, hg⟩
 
 /-- **A nondegenerate trace pairing makes a representation semisimple**, in every characteristic:
 if no nonzero `k`-combination `f` of the operators `ρ g` has `tr(f ρ(g)) = 0` for every `g`, then
