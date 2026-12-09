@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import TauCeti.Analysis.SpecialFunctions.Struve.Basic
-import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Remainder
@@ -118,12 +117,9 @@ private theorem isEquivalent_cpow_mul_regularizedHGFun (z x : ℂ) {δ : ℝ} (h
     (tendsto_Gamma_mul_Gamma_mul_regularizedHGFun x hδ))
   simp only [Pi.mul_def, Function.const_apply, mul_one] at h
   refine h.congr_left ?_
-  filter_upwards [eventually_add_mem_slitPlane_cobounded_sector (3 / 2) hδ] with ν hν
-  have hΓ : Gamma (3 / 2) * Gamma (ν + 3 / 2) ≠ 0 := mul_ne_zero
-    (Gamma_ne_zero_of_re_pos (by norm_num))
-    (Gamma_ne_zero (TauCeti.ne_neg_natCast_of_mem_slitPlane hν))
-  generalize Gamma (3 / 2) * Gamma (ν + 3 / 2) = g at hΓ ⊢
-  field_simp
+  filter_upwards [eventually_Gamma_mul_Gamma_add_ne_zero_cobounded_sector
+    (Gamma_ne_zero_of_re_pos (by norm_num : 0 < (3 / 2 : ℂ).re)) (3 / 2) hδ] with ν hΓ
+  rw [← mul_assoc, div_mul_cancel₀ _ hΓ]
 
 /-- **Growth of `𝐇_ν` in the order** (DLMF 11.6.5). For every `z` and `δ > 0`, as `ν → ∞` in the
 sector `|arg ν| ≤ π − δ`,

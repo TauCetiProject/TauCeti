@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Struve.Basic
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import TauCeti.Analysis.Complex.Sector.Bounds
-import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
 import TauCeti.Analysis.SpecialFunctions.Pow.Sector
@@ -166,13 +165,11 @@ theorem tendsto_Gamma_mul_Gamma_mul_regularizedHGFun (x : ℂ) {δ : ℝ} (hδ :
   rcases eq_or_ne x 0 with rfl | hx
   · -- at `x = 0` the factor is `1` as soon as `Γ(ν + 3/2) ≠ 0`
     refine tendsto_const_nhds.congr' ?_
-    filter_upwards [eventually_add_mem_slitPlane_cobounded_sector (3 / 2) hδ] with ν hν
-    have hΓ := Gamma_ne_zero (TauCeti.ne_neg_natCast_of_mem_slitPlane hν)
-    have hΓ₀ : Gamma (3 / 2 : ℂ) ≠ 0 := Gamma_ne_zero_of_re_pos (by norm_num)
+    filter_upwards [eventually_Gamma_mul_Gamma_add_ne_zero_cobounded_sector
+      (Gamma_ne_zero_of_re_pos (by norm_num : 0 < (3 / 2 : ℂ).re)) (3 / 2) hδ] with ν hΓ
     simp only [regularizedHGFun_zero, Multiset.insert_eq_cons, regularizedHGFunCoeff_one_pair,
       Nat.cast_zero, add_zero]
-    generalize Gamma (ν + 3 / 2) = g at hΓ ⊢
-    field_simp
+    rw [← mul_inv, mul_inv_cancel₀ hΓ]
   -- The sector is empty for `δ > π`; otherwise its half-angle has positive sine.
   by_cases hδπ : δ ≤ π
   · have hsin : 0 < Real.sin (δ / 2) :=

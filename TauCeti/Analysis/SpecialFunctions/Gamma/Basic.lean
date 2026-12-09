@@ -14,6 +14,8 @@ public import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Reflection
 import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.Complex.Sector.Bounds
+import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Gamma.LogConvex
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
@@ -83,6 +85,8 @@ These bounds control the growth of hypergeometric coefficients.
   positive real part or nonzero imaginary part avoid `−ℕ`, so `Complex.Gamma` does not vanish off
   the real axis.
 * `Complex.Gamma_natCast_div_two_ne_zero` — `Γ(n/2) ≠ 0` for `n ≠ 0`.
+* `Complex.eventually_Gamma_mul_Gamma_add_ne_zero_cobounded_sector` — a Gamma product
+  `Γ(a) Γ(z + b)` with `Γ(a) ≠ 0` is eventually nonzero in a closed sector avoiding the cut.
 * `Complex.inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add` and
   `Real.inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add` — the pole-free reciprocal identity
   `(Γ s)⁻¹ = s (s + 1) ⋯ (s + n - 1) (Γ(s + n))⁻¹`, valid at every `s`.
@@ -393,6 +397,16 @@ theorem eventually_ne_neg_natCast {s : ℂ} (hs : ∀ m : ℕ, s ≠ -(m : ℂ))
 /-- `Complex.Gamma` does not vanish off the real axis. -/
 theorem Gamma_ne_zero_of_im_ne_zero {z : ℂ} (hz : z.im ≠ 0) : Gamma z ≠ 0 :=
   Gamma_ne_zero fun n hn ↦ hz (by simp [hn])
+
+open Bornology in
+/-- For `Γ(a) ≠ 0` and any fixed shift `b`, the product `Γ(a) Γ(z + b)` is eventually nonzero
+as `z` tends to infinity in a closed sector avoiding the negative real axis. -/
+theorem eventually_Gamma_mul_Gamma_add_ne_zero_cobounded_sector {a : ℂ}
+    (ha : Gamma a ≠ 0) (b : ℂ) {δ : ℝ} (hδ : 0 < δ) :
+    ∀ᶠ z in cobounded ℂ ⊓ 𝓟 {z : ℂ | |arg z| ≤ Real.pi - δ},
+      Gamma a * Gamma (z + b) ≠ 0 := by
+  filter_upwards [eventually_add_mem_slitPlane_cobounded_sector b hδ] with z hz
+  exact mul_ne_zero ha (Gamma_ne_zero (TauCeti.ne_neg_natCast_of_mem_slitPlane hz))
 
 /-- `Γ(n/2) ≠ 0` for every positive integer `n`: the real part `n/2` is positive. -/
 theorem Gamma_natCast_div_two_ne_zero {n : ℕ} (hn : n ≠ 0) : Gamma ((n : ℂ) / 2) ≠ 0 :=
