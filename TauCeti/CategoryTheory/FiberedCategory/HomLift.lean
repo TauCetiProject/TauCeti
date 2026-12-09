@@ -10,12 +10,17 @@ public import Mathlib.CategoryTheory.FiberedCategory.HomLift
 public import Mathlib.CategoryTheory.Opposites
 
 /-!
-# Lifts with fixed endpoints and opposite duality
+# Lifts with fixed endpoints, composite projections, and opposite duality
 
 When a morphism `f` of the base already has the source `p.obj a` and target `p.obj b`, a morphism
 `φ : a ⟶ b` lifts `f` through `p` exactly when `p.map φ = f`. For arbitrary endpoints, `φ` lifts
 `f` exactly when `p.map φ` and `f` are the same arrow of the base, and a morphism into the target
 of a lift `φ` of `f` lifts a composite `g ≫ f` exactly when its image is `g ≫ p.map φ`.
+
+Lifts through a composite projection are lifts of the image through the second functor
+(`isHomLift_precomp_iff`). Postcomposing the projection preserves lifts (`IsHomLift.map_comp`)
+and reflects them when the second functor is faithful and injective on objects
+(`isHomLift_comp_iff`).
 
 For opposite functors, `φ` lifts `f` through `p` iff `φ.op` lifts `f.op` through `p.op`
 (`IsHomLift.op`, `IsHomLift.of_op`, `IsHomLift.op_iff`), and dually `φ.unop` lifts `f.unop`
@@ -50,6 +55,38 @@ lemma isHomLift_comp_iff_map_eq {a b c : 𝒳} {S : 𝒮} {f : p.obj b ⟶ S} {�
   obtain rfl := IsHomLift.codomain_eq p f φ
   obtain rfl := IsHomLift.eq_of_isHomLift p f φ
   exact isHomLift_iff_map_eq
+
+end CategoryTheory.Functor
+
+namespace CategoryTheory.Functor
+
+variable {C D E : Type*} [Category* C] [Category* D] [Category* E]
+
+/-- Lifting through a composite projection is lifting the image through the second functor. -/
+@[simp]
+lemma isHomLift_precomp_iff (p : D ⥤ E) (F : C ⥤ D) {R S : E} {a b : C}
+    (f : R ⟶ S) (φ : a ⟶ b) :
+    (F ⋙ p).IsHomLift f φ ↔ p.IsHomLift f (F.map φ) := by
+  rw [isHomLift_iff_arrow_mk_eq, isHomLift_iff_arrow_mk_eq]
+  rfl
+
+/-- Postcomposing the projection sends a lift of `f` to a lift of its image. -/
+instance IsHomLift.map_comp (p : C ⥤ D) (F : D ⥤ E) {R S : D} {a b : C}
+    (f : R ⟶ S) (φ : a ⟶ b) [p.IsHomLift f φ] :
+    (p ⋙ F).IsHomLift (F.map f) φ := by
+  subst_hom_lift p f φ
+  exact IsHomLift.map φ
+
+/-- A faithful functor injective on objects reflects lifts after postcomposition. -/
+lemma isHomLift_comp_iff (p : C ⥤ D) (F : D ⥤ E) [F.Faithful]
+    (hF : Function.Injective F.obj) {R S : D} {a b : C} (f : R ⟶ S) (φ : a ⟶ b) :
+    (p ⋙ F).IsHomLift (F.map f) φ ↔ p.IsHomLift f φ := by
+  refine ⟨fun h => ?_, fun _ => inferInstance⟩
+  have ha := hF (IsHomLift.domain_eq (p ⋙ F) (F.map f) φ)
+  have hb := hF (IsHomLift.codomain_eq (p ⋙ F) (F.map f) φ)
+  subst R S
+  apply isHomLift_iff_map_eq.mpr
+  exact F.map_injective ((isHomLift_iff_map_eq (p := p ⋙ F)).mp h)
 
 end CategoryTheory.Functor
 
