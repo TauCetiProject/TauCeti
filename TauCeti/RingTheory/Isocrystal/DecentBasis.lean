@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.RingTheory.Valuation.Discrete.Basic
-public import TauCeti.Algebra.Group.Hom.TwistedNorm
+public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.LinearAlgebra.Matrix.SemilinearMap
 public import TauCeti.RingTheory.Isocrystal.NewtonVector
 public import TauCeti.RingTheory.Isocrystal.StandardBlock
@@ -54,6 +54,10 @@ discrete valuation:
 * `LinearMap.HasNewtonSlopes.of_linearEquiv`: Newton slopes are invariant under isomorphisms of
   semilinear maps, such as `σ`-conjugation of the matrix of `Φ`.
 * `LinearMap.HasNewtonSlopes.comp_equiv`: Newton slopes can be reindexed, for instance sorted.
+* `LinearMap.repr_iterate`, `LinearMap.repr_eq_zero_of_iterate_eq`: if `Φ ^ r` is diagonal on a
+  basis `e` with entries `π ^ a i`, it acts on the coordinates by `σ ^ r` followed by
+  multiplication by `π ^ a i`, and a vector with `Φ ^ r x = π ^ c • x` has no coordinate at the
+  `e i` with `a i ≠ c`.
 
 The denominator bound works with the matrix `e.toMatrix (Φ ∘ e)` of `Φ`, whose `r`-fold Frobenius
 norm is diagonal in a decent basis (`LinearMap.twistedNorm_toMatrix_eq_diagonal`, in
@@ -126,7 +130,7 @@ variable {Φ : V →ₛₗ[σ] V} {π : L} {e : Basis ι L V} {r : ℕ} {a : ι 
 
 /-- If `Φ ^ r` is diagonal on `e` with entries `π ^ a i`, then it acts on coordinates by `σ ^ r`
 followed by multiplication by `π ^ a i`. -/
-private theorem repr_iterate [Finite ι] (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) (x : V) (i : ι) :
+theorem repr_iterate [Finite ι] (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) (x : V) (i : ι) :
     e.repr (Φ^[r] x) i = σ^[r] (e.repr x i) * π ^ a i := by
   have := Fintype.ofFinite ι
   conv_lhs => rw [← e.sum_repr x]
@@ -141,7 +145,7 @@ variable {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation L
 /-- A vector with `Φ ^ r x = π ^ c • x` has no coordinate at a basis vector `e i` on which
 `Φ ^ r` acts by a different power `π ^ a i`: in coordinates, `σ ^ r (xᵢ) π ^ a i = π ^ c xᵢ`,
 and the valuations of the two sides differ unless `xᵢ = 0`. -/
-private theorem repr_eq_zero_of_iterate_eq [Finite ι] (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0)
+theorem repr_eq_zero_of_iterate_eq [Finite ι] (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0)
     (hvπ : v π ≠ 1) (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) {c : ℤ} {x : V}
     (hx : Φ^[r] x = π ^ c • x) {i : ι} (hi : a i ≠ c) : e.repr x i = 0 := by
   have h := repr_iterate he x i

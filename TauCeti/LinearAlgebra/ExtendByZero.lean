@@ -13,7 +13,8 @@ import TauCeti.Logic.Function.Extend
 
 Mathlib's `Function.ExtendByZero.linearMap` along an injective index map `e` evaluates at `e i`
 to the `i`-th coordinate. Along `Fin.castSucc` it views `M^N` as the coordinate hyperplane of
-`M^(N + 1)` with vanishing last coordinate, `v ↦ Fin.snoc v 0`, and `Fin.init` inverts it.
+`M^(N + 1)` with vanishing last coordinate, `v ↦ Fin.snoc v 0`; `Fin.init` inverts it, and it
+commutes with forgetting the first coordinate, `Fin.tail`.
 Along any injective index map `e`, restriction `LinearMap.funLeft` along `e` inverts the
 extension by zero.
 Along `Fin.succ` it is the coordinate shift `e_i ↦ e_(i + 1)`, which together with the first
@@ -34,6 +35,11 @@ coordinate. -/
 theorem linearMap_apply_of_injective {ι κ : Type*} {e : ι → κ} (he : Injective e)
     (v : ι → M) (i : ι) : linearMap R M e v (e i) = v i :=
   he.extend_apply v 0 i
+
+/-- Extension by zero along an injective index map is injective. -/
+theorem linearMap_injective {ι κ : Type*} {e : ι → κ} (he : Injective e) :
+    Injective (linearMap R M e) :=
+  extend_injective he (0 : κ → M)
 
 /-- Restricting along an injective index map undoes the extension by zero. -/
 @[simp]
@@ -99,6 +105,14 @@ theorem linearMap_castSucc_apply (v : Fin N → M) :
     linearMap R M Fin.castSucc v = Fin.snoc v 0 := by
   rw [← Fin.snoc_init_self (linearMap R M Fin.castSucc v), init_linearMap_castSucc,
     linearMap_castSucc_last]
+
+/-- Forgetting the first coordinate commutes with the extension by zero along `Fin.castSucc`,
+which appends a zero last coordinate. -/
+theorem tail_linearMap_castSucc (v : Fin (N + 1) → M) :
+    Fin.tail (linearMap R M Fin.castSucc v) = linearMap R M Fin.castSucc (Fin.tail v) := by
+  rw [linearMap_castSucc_apply, linearMap_castSucc_apply]
+  funext i
+  induction i using Fin.lastCases <;> simp [Fin.tail, Fin.succ_castSucc, -Fin.castSucc_succ]
 
 variable {R} in
 /-- Every vector of `R^(N + 1)` is its first coordinate times `e₀` plus the shift of its tail. -/

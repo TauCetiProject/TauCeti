@@ -36,6 +36,9 @@ For a scalar matrix the perturbed determinant is explicit: the **matrix determin
 ring, with no invertibility of `a` (`Matrix.det_smul_one_add_vecMulVec`). It evaluates Mathlib's
 characteristic polynomial of a rank-one matrix, `Matrix.charpoly_vecMulVec`, at `a`. For the
 all-ones matrix `J = vecMulVec 1 1` it gives `det (a • 1 + b • J) = a ^ n + n b a ^ (n - 1)`.
+Consequently a square matrix with Gram matrix `N Nᵀ = m • 1 + ℓ • J`, such as the incidence matrix
+of a symmetric design, has `(det N)² = m ^ n + n ℓ m ^ (n - 1)`
+(`Matrix.det_sq_of_mul_transpose_eq`).
 -/
 
 public section
@@ -109,5 +112,18 @@ theorem det_smul_one_add_vecMulVec (a : R) (u v : ι → R) :
     rw [neg_vecMulVec, sub_neg_eq_add, scalar_apply, smul_one_eq_diagonal]
   rw [hM, ← h]
   simp [neg_dotProduct, smul_eq_mul]
+
+/-- If `N Nᵀ = m • 1 + ℓ • J` for the all-ones matrix `J` on `n = card ι` indices, then
+`(det N)² = m ^ n + n ℓ m ^ (n - 1)`, by the matrix determinant lemma. -/
+theorem det_sq_of_mul_transpose_eq {N : Matrix ι ι R} {m ℓ : R}
+    (hN : N * Nᵀ = m • 1 + ℓ • of fun _ _ ↦ 1) :
+    N.det ^ 2 = m ^ Fintype.card ι + Fintype.card ι * ℓ * m ^ (Fintype.card ι - 1) := by
+  have hJ : ℓ • (of fun _ _ ↦ 1 : Matrix ι ι R) = vecMulVec (fun _ ↦ ℓ) fun _ ↦ 1 := by
+    ext
+    simp [vecMulVec_apply]
+  rw [sq]
+  nth_rewrite 2 [← det_transpose]
+  rw [← det_mul, hN, hJ, det_smul_one_add_vecMulVec]
+  simp [dotProduct, mul_comm]
 
 end Matrix

@@ -38,6 +38,8 @@ squares to zero.
 * `TauCeti.ChainHypercube.ofTotal`: the hypercube whose arrows are the components of a
   square-zero endomorphism of `Π S, C S` that does not decrease the vertex.
 * `TauCeti.ChainHypercube.vertexDifferential`: the direct sum of the vertex differentials.
+* The negative `-H` of a hypercube `H`, with the arrows `-D_{S,T}`
+  (`TauCeti.ChainHypercube.arrow_neg`).
 
 ## Main results
 
@@ -111,6 +113,32 @@ theorem sum_comp_self (hf : ∀ ⦃S T⦄, ¬S ⊆ T → f S T = 0) (hg : ∀ �
     (S : Finset ι) : ∑ U, g U S ∘ₗ f S U = g S S ∘ₗ f S S :=
   Fintype.sum_eq_single S fun _ hU ↦
     comp_eq_zero_of_not_subset hf hg fun h ↦ hU (h.2.antisymm h.1)
+
+/-- For two families of maps between the vertices that vanish unless `S ⊆ T`, if `f_{S,U}`
+vanishes for every `S ⊆ U ⊂ T`, the sum `∑_U g_{U,T} ∘ f_{S,U}` is the single term
+`g_{T,T} ∘ f_{S,T}`. -/
+theorem sum_comp_eq_self_comp (hf : ∀ ⦃S T⦄, ¬S ⊆ T → f S T = 0)
+    (hg : ∀ ⦃S T⦄, ¬S ⊆ T → g S T = 0) {S T : Finset ι}
+    (h : ∀ ⦃U⦄, S ⊆ U → U ⊂ T → f S U = 0) : ∑ U, g U T ∘ₗ f S U = g T T ∘ₗ f S T :=
+  Fintype.sum_eq_single T fun U hU ↦ by
+    by_cases hUT : U ⊆ T
+    · by_cases hSU : S ⊆ U
+      · rw [h hSU (hUT.ssubset_of_ne hU), LinearMap.comp_zero]
+      · exact comp_eq_zero_of_not_subset hf hg fun h' ↦ hSU h'.1
+    · exact comp_eq_zero_of_not_subset hf hg fun h' ↦ hUT h'.2
+
+/-- For two families of maps between the vertices that vanish unless `S ⊆ T`, if `g_{U,T}`
+vanishes for every `S ⊂ U ⊆ T`, the sum `∑_U g_{U,T} ∘ f_{S,U}` is the single term
+`g_{S,T} ∘ f_{S,S}`. -/
+theorem sum_comp_eq_comp_self (hf : ∀ ⦃S T⦄, ¬S ⊆ T → f S T = 0)
+    (hg : ∀ ⦃S T⦄, ¬S ⊆ T → g S T = 0) {S T : Finset ι}
+    (h : ∀ ⦃U⦄, S ⊂ U → U ⊆ T → g U T = 0) : ∑ U, g U T ∘ₗ f S U = g S T ∘ₗ f S S :=
+  Fintype.sum_eq_single S fun U hU ↦ by
+    by_cases hSU : S ⊆ U
+    · by_cases hUT : U ⊆ T
+      · rw [h (hSU.ssubset_of_ne (Ne.symm hU)) hUT, LinearMap.zero_comp]
+      · exact comp_eq_zero_of_not_subset hf hg fun h' ↦ hUT h'.2
+    · exact comp_eq_zero_of_not_subset hf hg fun h' ↦ hSU h'.1
 
 end Triangular
 
@@ -355,3 +383,37 @@ theorem proj_comp_total_sub_vertexDifferential_comp_single_of_ne {R : Type*} [Se
 end ChainHypercube
 
 end TauCeti
+
+/-! ### The negative of a hypercube -/
+
+namespace TauCeti.ChainHypercube
+
+variable {R ι : Type*} [Semiring R] [Fintype ι] {C : Finset ι → Type*} [∀ S, AddCommGroup (C S)]
+  [∀ S, Module R (C S)]
+
+/-- The **negative** of a hypercube has the arrows `-D_{S,T}`. The hypercube relation is
+quadratic in the arrows, so they satisfy it again. Its vertex complexes are those of the
+hypercube with the differentials negated. -/
+instance : Neg (ChainHypercube R C) where
+  neg H :=
+    { arrow S T := -H.arrow S T
+      arrow_eq_zero S T h := by rw [H.arrow_eq_zero h, neg_zero]
+      sum_arrow_comp_arrow_of_subset S T h := by
+        simpa only [LinearMap.neg_comp, LinearMap.comp_neg, neg_neg] using
+          H.sum_arrow_comp_arrow_of_subset h }
+
+@[simp]
+theorem arrow_neg (H : ChainHypercube R C) (S T : Finset ι) : (-H).arrow S T = -H.arrow S T :=
+  (rfl)
+
+/-- The total differential of the negative of a hypercube is the negative of its total
+differential. -/
+@[simp]
+theorem total_neg (H : ChainHypercube R C) : (-H).total = -H.total := by
+  ext x T
+  simp [Finset.sum_neg_distrib]
+
+instance : InvolutiveNeg (ChainHypercube R C) where
+  neg_neg H := ChainHypercube.ext <| funext₂ fun S T ↦ by simp
+
+end TauCeti.ChainHypercube
