@@ -34,6 +34,8 @@ with component `(hᵀ)⁻¹` at `w`, the conjugate of `h` at `conj w` and `1` el
 
 * `TauCeti.finiteAdelicUnitaryGroup.dualOfSplitPlace_mem_similitudePrincipalLevel`:
   `j_w(GL_n(𝒪_w)) ⊆ K(𝔑)` when `𝔑 ⊄ w` and `𝔑 ⊄ conj w`.
+* `TauCeti.finiteAdelicUnitaryGroup.mem_weightSpace_comp_dualOfSplitPlace`: `K(𝔑)`-fixed vectors are
+  fixed by `j_w(GL_n(𝒪_w))`.
 * `TauCeti.finiteAdelicUnitaryGroup.asAlgebraHom_sum_dualOfSplitPlace_apply`: on `K(𝔑)`-fixed
   vectors, `∑_{dim U = j} [j_w(γ_Uᵀ)]` acts as the Hecke operator of `η_j` through `j_w`.
 
@@ -73,6 +75,21 @@ theorem dualOfSplitPlace_mem_similitudePrincipalLevel {𝔑 : Ideal (𝓞 E)} (h
       ((dualOfSplitPlace_mem_sphericalSubgroup_iff hw).2 hh)
   rwa [principalUnitaryLevel_eq_subgroupOf, Subgroup.mem_subgroupOf] at hK
 
+/-- **`K(𝔑)`-fixed vectors are fixed by `j_w(GL_n(𝒪_w))`** when `𝔑 ⊄ w` and `𝔑 ⊄ conj w`: in a
+representation `ρ` of `GL_n(𝔸_f)`, a vector fixed by `K(𝔑)` is fixed by `GL_n(𝒪_w)` acting through
+`j_w`. -/
+theorem mem_weightSpace_comp_dualOfSplitPlace {S V : Type*} [CommSemiring S] [AddCommMonoid V]
+    [Module S V] (ρ : Representation S (GL ι 𝔸ᶠ[E]) V) {𝔑 : Ideal (𝓞 E)}
+    (h𝔑 : ¬ 𝔑 ≤ w.asIdeal) (h𝔑' : ¬ 𝔑 ≤ w.conjPlace.asIdeal) {v : V}
+    (hv : v ∈ Representation.weightSpace (ρ.comp (similitudePrincipalLevel E ι 𝔑).subtype) 1) :
+    v ∈ Representation.weightSpace
+      ((ρ.comp ((finiteAdelicUnitaryGroup E ι).subtype.comp (dualOfSplitPlace E ι w hw))).comp
+        (integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) ι).subtype) 1 := by
+  rw [Representation.mem_weightSpace]
+  intro k
+  simpa using Representation.mem_weightSpace.1 hv
+    ⟨_, dualOfSplitPlace_mem_similitudePrincipalLevel hw h𝔑 h𝔑' k.property⟩
+
 /-- **The Hecke operators of `GL_n(E_w)` on `K(𝔑)`-fixed vectors, through the group ring.** Let
 `𝔑` be contained in neither `w` nor `conj w`, `ϖ` a uniformizer of `𝒪_w` with image `π`, `j ≤ n`,
 `s` the set of `j`-dimensional subspaces `U` of `k_wⁿ`, and for `U ∈ s` let `γ_U ∈ GL_n(E_w)` be
@@ -100,17 +117,8 @@ theorem asAlgebraHom_sum_dualOfSplitPlace_apply {S V : Type*} [CommSemiring S] [
           (dualOfSplitPlace E (Fin n) w hw)))
         (integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) (Fin n))
         (minusculeDiag π n j) v := by
-  -- `j_w(GL_n(𝒪_w)) ⊆ K(𝔑)` fixes `v`
-  have hv' : v ∈ Representation.weightSpace
-      ((ρ.comp ((finiteAdelicUnitaryGroup E (Fin n)).subtype.comp
-        (dualOfSplitPlace E (Fin n) w hw))).comp
-        (integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) (Fin n)).subtype) 1 := by
-    rw [Representation.mem_weightSpace]
-    intro k
-    simpa using Representation.mem_weightSpace.1 hv
-      ⟨_, dualOfSplitPlace_mem_similitudePrincipalLevel hw h𝔑 h𝔑' k.property⟩
-  rw [doubleCosetOperator_minusculeDiag_apply_eq_sum hϖ hπ hj s hs γ hγ _ hv', map_sum,
-    LinearMap.sum_apply]
+  rw [doubleCosetOperator_minusculeDiag_apply_eq_sum hϖ hπ hj s hs γ hγ _
+    (mem_weightSpace_comp_dualOfSplitPlace hw ρ h𝔑 h𝔑' hv), map_sum, LinearMap.sum_apply]
   simp
 
 end TauCeti.finiteAdelicUnitaryGroup
