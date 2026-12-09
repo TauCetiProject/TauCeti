@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Huber.Restricted.GaussNorm
+public import TauCeti.RingTheory.Huber.Restricted.Gauss.Norm
 public import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Basic
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Nullstellensatz
 
@@ -57,7 +57,9 @@ theorem IsTopologicallyFiniteType.exists_surjective_algHom
       Function.Surjective φ := by
   obtain ⟨n, π', hπ⟩ := h.isStrictlyTopologicallyFiniteType.exists_surjective_algHom
   exact ⟨n, π'.comp restrictedMvPowerSeriesCompletionGaussAlgEquiv.symm.toAlgHom,
-    hπ.comp restrictedMvPowerSeriesCompletionGaussAlgEquiv.symm.surjective⟩
+    by
+      rw [AlgHom.coe_comp, AlgEquiv.coe_toAlgHom]
+      exact hπ.comp restrictedMvPowerSeriesCompletionGaussAlgEquiv.symm.surjective⟩
 
 /-- **Wedhorn, Proposition 5.61.** Over a complete nonarchimedean field `K`, the residue field
 `B ⧸ m` of every maximal ideal of a `K`-algebra `B` topologically of finite type is a finite

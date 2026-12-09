@@ -77,6 +77,8 @@ The completed lattice homology is the homology of the completed differential, as
   `TauCeti.PlumbingGraph.completedCovectorDifferential_apply_eq_sum`: the components of the
   completed differential.
 * `TauCeti.PlumbingGraph.completedCovectorDifferential_comp_self`: `∂ ∘ ∂ = 0`.
+* `TauCeti.PlumbingGraph.completedCovectorDifferential_single_mk_empty`: a completed chain
+  supported at a generator `[K, ∅]` with no directions is a cycle.
 * `TauCeti.PlumbingGraph.completedCovectorDifferential_covectorChainToCompleted`: the coefficient
   change is a chain map; `TauCeti.PlumbingGraph.covectorChainToCompleted_injective`: it is
   injective.
@@ -206,6 +208,13 @@ theorem completedCovectorDifferential_single [DecidableEq P.CovectorCube] (C : P
       fun B _ hB => by rw [Pi.single_eq_of_ne hB, mul_zero],
     Pi.single_eq_same, mul_comm]
 
+/-- A completed chain supported at a single generator `[K, ∅]` with no directions is a cycle. -/
+theorem completedCovectorDifferential_single_mk_empty [DecidableEq P.CovectorCube]
+    (K : P.characteristicVectors) (φ : PowerSeries (ZMod 2)) :
+    P.completedCovectorDifferential (Pi.single ⟨K, ∅⟩ φ) = 0 := by
+  funext D
+  simp
+
 /-- **The completed differential squares to zero.** -/
 theorem completedCovectorDifferential_comp_self :
     P.completedCovectorDifferential ∘ₗ P.completedCovectorDifferential = 0 := by
@@ -262,6 +271,13 @@ omit [DecidableEq V] [Fintype V] in
 theorem covectorChainToCompleted_apply (x : P.CovectorChain) (C : P.CovectorCube) :
     P.covectorChainToCompleted x C = (x C : PowerSeries (ZMod 2)) :=
   (rfl)
+
+omit [DecidableEq V] [Fintype V] in
+/-- The coefficient change reads the coefficients of a finitely supported chain as power series,
+as an identity of functions. -/
+theorem covectorChainToCompleted_eq_coe (x : P.CovectorChain) :
+    P.covectorChainToCompleted x = fun C => (x C : PowerSeries (ZMod 2)) :=
+  funext (P.covectorChainToCompleted_apply x)
 
 omit [DecidableEq V] [Fintype V] in
 /-- The coefficient change sends the chain `a [C]` to the completed chain supported at `C` with

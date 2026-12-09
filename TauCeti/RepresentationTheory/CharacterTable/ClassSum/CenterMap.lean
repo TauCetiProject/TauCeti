@@ -45,6 +45,8 @@ those of `R[G]`.
 * `TauCeti.existsUnique_algHom_centerMapRingHom`: for finite `G`, an `R`-algebra homomorphism
   `Z(R[G]) → R` extends uniquely along the map on centres to an `S`-algebra homomorphism
   `Z(S[G]) → S`.
+* `TauCeti.span_range_centerMapRingHom`: for finite `G`, the images of `Z(R[G])` span `Z(S[G])`
+  over `S`.
 -/
 
 public section
@@ -150,5 +152,16 @@ theorem existsUnique_algHom_centerMapRingHom (f : R →+* S)
   exact existsUnique_algHom_comp_eq_of_basis f (centerMapRingHom G f)
     (centerMapRingHom_algebraMap G f) classSumBasis classSumBasis (fun C => by
       rw [classSumBasis_apply, classSumBasis_apply, centerMapRingHom_classSumCenter]) φ
+
+/-- The images of the central elements of `R[G]` span the centre of `S[G]` over `S`: they contain
+the class sums. -/
+theorem span_range_centerMapRingHom (f : R →+* S) :
+    Submodule.span S (Set.range (centerMapRingHom G f)) = ⊤ := by
+  classical
+  have := Fintype.ofFinite G
+  rw [eq_top_iff, ← (classSumBasis (k := S) (G := G)).span_eq, Submodule.span_le]
+  rintro _ ⟨C, rfl⟩
+  exact Submodule.subset_span
+    ⟨classSumCenter C, by rw [classSumBasis_apply, centerMapRingHom_classSumCenter]⟩
 
 end TauCeti

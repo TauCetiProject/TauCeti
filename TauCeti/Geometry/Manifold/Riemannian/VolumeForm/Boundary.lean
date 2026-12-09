@@ -143,7 +143,7 @@ theorem boundaryRestriction_interior_riemannianVolumeForm
   let _ := o.fact_finrank_tangentSpace (x : M)
   let _ := (boundaryOrientation o).fact_finrank_tangentSpace x
   ext v
-  rw [boundaryRestriction_apply, RoughForm.interior_apply, ContinuousAlternatingMap.smul_apply,
+  rw [boundaryRestriction_apply, RoughForm.interior_apply, _root_.smul_apply,
     smul_eq_mul, riemannianVolumeForm_apply, riemannianVolumeForm_apply,
     orientationAt_boundaryOrientation]
   exact volumeForm_cons_mfderiv_subtypeVal_boundary x (o.orientationAt (x : M)) (X (x : M)) v

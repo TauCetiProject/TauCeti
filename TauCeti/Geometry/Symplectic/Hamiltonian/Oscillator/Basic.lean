@@ -16,7 +16,10 @@ public import Mathlib.Analysis.Calculus.FDeriv.Pow
 `TauCeti.oscillatorEvolution` is the evolution of the Hamiltonian `(q² + p²) / 2` on the
 standard symplectic plane. It is smooth jointly in time and initial point, satisfies the flow
 law, is inverted by reversing time, and preserves the standard symplectic form. Its velocity
-is `(p, -q)`, the Hamiltonian vector field of the oscillator energy.
+is `(p, -q)`, the Hamiltonian vector field of the oscillator energy. As a family of linear maps
+it is `R(t) = cos t · 1 + sin t · A` (`TauCeti.oscillatorEvolution_eq_cos_smul_add_sin_smul`)
+and solves the variational equation `R' = A R` for its generator `A = [[0, 1], [-1, 0]]`
+(`TauCeti.hasDerivAt_oscillatorEvolution_comp`).
 
 More generally, `TauCeti.oscillatorHamiltonian m ν` is the energy `p² / (2m) + m ν² q² / 2` of a
 harmonic oscillator of mass `m` and angular frequency `ν`, and
@@ -51,6 +54,12 @@ theorem oscillatorEvolution_apply (t : ℝ) (x : ℝ × ℝ) :
 theorem oscillatorEvolution_zero (x : ℝ × ℝ) : oscillatorEvolution 0 x = x := by
   simp [oscillatorEvolution_apply]
 
+/-- Evolution for a quarter period is the quarter turn `(q, p) ↦ (p, -q)`. -/
+@[simp]
+theorem oscillatorEvolution_pi_div_two_apply (x : ℝ × ℝ) :
+    oscillatorEvolution (Real.pi / 2) x = (x.2, -x.1) := by
+  simp [oscillatorEvolution_apply]
+
 /-- Evolution for successive times is evolution for their sum. -/
 theorem oscillatorEvolution_add (s t : ℝ) (x : ℝ × ℝ) :
     oscillatorEvolution (s + t) x = oscillatorEvolution s (oscillatorEvolution t x) := by
@@ -80,6 +89,24 @@ theorem hasDerivAt_oscillatorEvolution (t : ℝ) (x : ℝ × ℝ) :
       ((Real.hasDerivAt_sin t).mul_const x.2))
       ((((Real.hasDerivAt_sin t).neg).mul_const x.1).add
         ((Real.hasDerivAt_cos t).mul_const x.2))
+
+/-- The evolution is `R(t) = cos t · 1 + sin t · A` for the generator `A = [[0, 1], [-1, 0]]`,
+`A (q, p) = (p, -q)`. -/
+theorem oscillatorEvolution_eq_cos_smul_add_sin_smul (t : ℝ) :
+    oscillatorEvolution t = Real.cos t • ContinuousLinearMap.id ℝ (ℝ × ℝ) +
+      Real.sin t • (snd ℝ ℝ ℝ).prod (-fst ℝ ℝ ℝ) := by
+  ext <;> simp [oscillatorEvolution_apply, add_comm]
+
+/-- **The variational equation of the oscillator.** As a family of linear maps, the evolution
+`R(t)` solves `R' = A R` for its generator `A = [[0, 1], [-1, 0]]`. -/
+theorem hasDerivAt_oscillatorEvolution_comp (t : ℝ) :
+    HasDerivAt oscillatorEvolution (((snd ℝ ℝ ℝ).prod (-fst ℝ ℝ ℝ)).comp (oscillatorEvolution t))
+      t := by
+  have h := ((Real.hasDerivAt_cos t).smul_const (ContinuousLinearMap.id ℝ (ℝ × ℝ))).add
+    ((Real.hasDerivAt_sin t).smul_const ((snd ℝ ℝ ℝ).prod (-fst ℝ ℝ ℝ)))
+  refine (h.congr_of_eventuallyEq
+    (Filter.Eventually.of_forall oscillatorEvolution_eq_cos_smul_add_sin_smul)).congr_deriv
+      (ContinuousLinearMap.ext fun x ↦ Prod.ext ?_ ?_) <;> simp [oscillatorEvolution_apply]
 
 /-- Hamilton's vector field of the oscillator energy is `(p, -q)`. -/
 theorem stdSymplecticForm_hamiltonianVectorField_oscillator (x : ℝ × ℝ) :
@@ -150,6 +177,13 @@ theorem hasFDerivAt_oscillatorHamiltonian (m ν : ℝ) (x : ℝ × ℝ) :
   rw [hH]
   refine h.congr_fderiv ?_
   ext <;> simp <;> ring
+
+/-- The oscillator energy is smooth. -/
+theorem contDiff_oscillatorHamiltonian {n : WithTop ℕ∞} (m ν : ℝ) :
+    ContDiff ℝ n (oscillatorHamiltonian m ν) := by
+  rw [show oscillatorHamiltonian m ν = fun x : ℝ × ℝ ↦ x.2 ^ 2 / (2 * m) + m * ν ^ 2 * x.1 ^ 2 / 2
+    from funext (oscillatorHamiltonian_apply m ν)]
+  fun_prop
 
 /-- **Hamilton's equations** of the harmonic oscillator: `q' = p / m`, `p' = -m ν² q`. -/
 theorem stdSymplecticForm_hamiltonianVectorField_oscillatorHamiltonian (m ν : ℝ) (x : ℝ × ℝ) :

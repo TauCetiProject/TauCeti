@@ -935,6 +935,14 @@ theorem projModelPointsEquiv_projModelPoint {P : Fin 3 → K}
   rw [projModelPointsEquiv, Equiv.trans_apply, Equiv.trans_apply, h, AddEquiv.toEquiv_eq_coe,
     AddEquiv.coe_toEquiv, Projective.Point.toAffineAddEquiv_apply, Projective.Point.toAffineLift_eq]
 
+/-- The section with affine coordinates `(x, y)` corresponds to the affine point `(x, y)`. -/
+@[simp]
+theorem projModelPointsEquiv_projModelAffinePoint {x y : K}
+    (h : W.toAffine.Nonsingular x y) :
+    W.projModelPointsEquiv ⟨W.projModelAffinePoint h.1, by simp⟩ = .some x y h := by
+  simp only [projModelAffinePoint_def, projModelPointsEquiv_projModelPoint]
+  exact Projective.Point.toAffine_some ((Projective.nonsingular_some _ _).mpr h)
+
 end Field
 
 end WeierstrassCurve

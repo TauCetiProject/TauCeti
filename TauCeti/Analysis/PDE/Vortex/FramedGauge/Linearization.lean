@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Vortex.FramedGauge.Basic
 public import TauCeti.Analysis.PDE.Vortex.Gauge.Fixed
+import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Analysis.Complex.Circle.Basic
 
 /-!
@@ -20,7 +21,9 @@ row is multiplied by the gauge.
 The linear action, its algebraic and regularity laws, its pointwise norm and vanishing laws,
 and its section-coordinate Leibniz rules are constructed in `FramedGauge.Basic`. This file
 proves covariance of the infinitesimal gauge action, the gauge-fixing row, the full gauge-fixed
-linearization and its formal adjoint, at arbitrary fields. The differential identities require
+linearization and its formal adjoint, at arbitrary fields; in particular a smooth gauge carries
+the gauge-fixed kernel at `x` into the kernel at the transformed field
+(`TauCeti.Vortex.gaugeLinearAction_mem_gaugeFixedKernel`). The differential identities require
 the gauge and the variation's two section coordinates to be differentiable at the point;
 there is no regularity or vortex-equation assumption on the background. They therefore apply
 to changes of end trivialization without requiring a globally framed gauge. Pointwise norms
@@ -98,6 +101,21 @@ theorem gaugeFixedOperator_gaugeTransform {u : ℂ → Circle} {z : ℂ}
   · linear_combination (x z 2 * y z 2 + x z 3 * y z 3) * hn
   · ring
   · ring
+
+/-- **The gauge-fixed kernel is gauge covariant.** For a smooth gauge `u`, the linear gauge
+action of `u` carries the kernel of `L_x` into the kernel of `L_{u · x}`. -/
+theorem gaugeLinearAction_mem_gaugeFixedKernel {u : ℂ → Circle}
+    {x y : ℂ → EuclideanSpace ℝ (Fin 4)} (hu : ContDiff ℝ 2 fun z ↦ (u z : ℂ))
+    (hy : y ∈ gaugeFixedKernel x) :
+    gaugeLinearAction u y ∈ gaugeFixedKernel (gaugeTransform u x) := by
+  obtain ⟨hy, hy₂, hyk⟩ := mem_gaugeFixedKernel.1 hy
+  have hc := contDiff_gaugeLinearAction hu hy
+  refine mem_gaugeFixedKernel.2 ⟨hc, hy₂.of_le hc.continuous.aestronglyMeasurable
+    (Filter.Eventually.of_forall fun z ↦ (norm_gaugeLinearAction u y z).le), fun z ↦ ?_⟩
+  rw [gaugeFixedOperator_gaugeTransform (hu.differentiable (by simp) z) x
+    (((contDiff_piLp _).1 hy 2).differentiable (by simp) z)
+    (((contDiff_piLp _).1 hy 3).differentiable (by simp) z),
+    gaugeLinearAction_apply_eq_gaugeFrame, hyk z, map_zero]
 
 /-- Gauge covariance of the formal adjoint for the same coefficient metrics. -/
 theorem gaugeFixedAdjoint_gaugeTransform {u : ℂ → Circle} {z : ℂ}

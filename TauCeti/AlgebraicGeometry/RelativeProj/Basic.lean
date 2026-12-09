@@ -242,6 +242,22 @@ instance _root_.CategoryTheory.CommMon.isOpenImmersion_colimit_ι_relativeProjGl
     (U : X.AffineZariskiSite) : IsOpenImmersion (colimit.ι A.relativeProjGluingData.functor U) :=
   A.isOpenImmersion_relativeProjCover_f U
 
+/-- Over an open `W` of the colimit, the transition map of the charts of a relative `Proj` sends
+the preimage of `W` in the chart over `U` into the preimage of `W` in the chart over `V`. -/
+theorem colimit_ι_preimage_subset_comap_preimage
+    {U V : X.AffineZariskiSite} (i : U ⟶ V)
+    (W : (colimit A.relativeProjGluingData.functor).Opens) :
+    (colimit.ι A.relativeProjGluingData.functor U ⁻¹ᵁ W).carrier ⊆
+      ProjectiveSpectrum.comap _
+        (A.irrelevant_le_map_restrictGradedSections_toOpensFunctor i) ⁻¹'
+          (colimit.ι A.relativeProjGluingData.functor V ⁻¹ᵁ W).carrier := by
+  intro z hz
+  have h : colimit.ι A.relativeProjGluingData.functor V
+      (A.relativeProjGluingData.functor.map i z) =
+      colimit.ι A.relativeProjGluingData.functor U z := by
+    rw [← Scheme.Hom.comp_apply, colimit.w]
+  exact (congrArg (· ∈ W) h).mpr hz
+
 /-- The chart of the relative `Proj` over an affine open `U` is `Proj (⨁ n, Γ(Aₙ, U))`. -/
 theorem relativeProjCover_X (U : X.AffineZariskiSite) :
     A.relativeProjCover.X U = Proj (A.gradedSectionsGrading U.toOpens) :=
@@ -280,6 +296,17 @@ theorem isPullback_relativeProjCover (U : X.AffineZariskiSite) :
     IsPullback (Proj.toSpecCoeff (A.gradedSectionsGrading U.toOpens) ≫ U.property.isoSpec.inv)
       (A.relativeProjCover.f U) U.toOpens.ι A.relativeProjToBase :=
   A.relativeProjGluingData.isPullback_natTrans_ι_toBase U
+
+/-- Over an affine open `U`, a morphism property that respects isomorphisms holds for the
+restricted relative `Proj` projection exactly when it holds for the chart's coefficient
+projection. -/
+theorem relativeProjToBase_morphismRestrict_iff (P : MorphismProperty Scheme.{u})
+    [P.RespectsIso] {U : X.Opens} (hU : IsAffineOpen U) :
+    P (A.relativeProjToBase ∣_ U) ↔ P (Proj.toSpecCoeff (A.gradedSectionsGrading U)) := by
+  have h := A.isPullback_relativeProjCover ⟨U, hU⟩
+  have h' := isPullback_morphismRestrict A.relativeProjToBase U
+  rw [← P.cancel_left_of_respectsIso (h.isoIsPullback _ _ h').hom,
+    h.isoIsPullback_hom_fst _ _ h', P.cancel_right_of_respectsIso]
 
 /-- Over an affine open `U` of `X`, the relative `Proj` is `Proj (⨁ n, Γ(Aₙ, U))`, as the base
 change of its structure morphism along `U.property.fromSpec : Spec Γ(X, U) ⟶ X`. -/

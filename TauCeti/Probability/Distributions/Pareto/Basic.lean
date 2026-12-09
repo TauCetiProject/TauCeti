@@ -41,6 +41,8 @@ bases are positive, so Mathlib's improper-integral criterion for real powers app
   powers.
 * `TauCeti.Probability.integral_id_paretoMeasure` and
   `TauCeti.Probability.variance_id_paretoMeasure` compute the mean and variance.
+* `TauCeti.Probability.integrable_sq_paretoMeasure_iff` gives the sharp second-moment
+  threshold.
 * `TauCeti.Probability.cdf_paretoMeasure_eq` computes the cdf.
 * `TauCeti.Probability.integrableExpSet_id_paretoMeasure` identifies the exponential-moment
   domain as `Set.Iic 0`.
@@ -48,6 +50,7 @@ bases are positive, so Mathlib's improper-integral criterion for real powers app
   `ProbabilityTheory.HasLaw.integral_rpow_paretoMeasure`,
   `ProbabilityTheory.HasLaw.integrable_pow_paretoMeasure_iff`,
   `ProbabilityTheory.HasLaw.integral_pow_paretoMeasure`,
+  `ProbabilityTheory.HasLaw.integrable_sq_paretoMeasure_iff`,
   `ProbabilityTheory.HasLaw.integrable_paretoMeasure_iff`,
   `ProbabilityTheory.HasLaw.integral_paretoMeasure`,
   `ProbabilityTheory.HasLaw.variance_paretoMeasure`,
@@ -204,10 +207,15 @@ theorem not_integrable_id_paretoMeasure (ht : 0 < t) (hr : 0 < r) (h : r ≤ 1) 
   rw [integrable_id_paretoMeasure_iff ht hr]
   exact not_lt.mpr h
 
+/-- The second raw moment of a Pareto law is finite exactly when the shape exceeds `2`. -/
+theorem integrable_sq_paretoMeasure_iff (ht : 0 < t) (hr : 0 < r) :
+    Integrable (fun x : ℝ => x ^ 2) (paretoMeasure t r) ↔ 2 < r := by
+  simpa only [Nat.cast_ofNat] using integrable_pow_paretoMeasure_iff ht hr 2
+
 /-- At or below shape `2`, the second raw moment of a nondegenerate Pareto law diverges. -/
 theorem not_integrable_sq_paretoMeasure (ht : 0 < t) (hr : 0 < r) (h : r ≤ 2) :
     ¬ Integrable (fun x : ℝ => x ^ 2) (paretoMeasure t r) := by
-  rw [integrable_pow_paretoMeasure_iff ht hr 2]
+  rw [integrable_sq_paretoMeasure_iff ht hr]
   exact not_lt.mpr h
 
 /-- The variance of a Pareto law is `r * t² / ((r - 1)² * (r - 2))` when `2 < r`. -/
@@ -331,6 +339,12 @@ theorem integrable_pow_paretoMeasure_iff (hX : HasLaw X (paretoMeasure t r) P)
     Integrable (fun ω ↦ X ω ^ n) P ↔ (n : ℝ) < r := by
   simpa only [Real.rpow_natCast] using
     hX.integrable_rpow_paretoMeasure_iff ht hr (n : ℝ)
+
+/-- A Pareto random variable has a finite second raw moment exactly when the shape exceeds `2`. -/
+theorem integrable_sq_paretoMeasure_iff (hX : HasLaw X (paretoMeasure t r) P)
+    (ht : 0 < t) (hr : 0 < r) :
+    Integrable (fun ω ↦ X ω ^ 2) P ↔ 2 < r := by
+  simpa only [Nat.cast_ofNat] using hX.integrable_pow_paretoMeasure_iff ht hr 2
 
 /-- The natural moments of a Pareto random variable below the shape parameter. -/
 theorem integral_pow_paretoMeasure (hX : HasLaw X (paretoMeasure t r) P)

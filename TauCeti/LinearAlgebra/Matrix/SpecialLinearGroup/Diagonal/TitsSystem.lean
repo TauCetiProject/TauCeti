@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.TitsSystem.Comap
+public import TauCeti.GroupTheory.TitsSystem.TypeA
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.TitsSystem
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Normalizer
 
@@ -37,6 +38,10 @@ larger: over `𝔽₃` the diagonal torus of `SL₂` is the centre `{±1}`, whos
 * `TauCeti.slTitsSystemWeylGroupMulEquivPerm`: its Weyl group is the symmetric group on the
   coordinates.
 * `TauCeti.slTitsSystem_simple`: its simple reflections are the adjacent transpositions.
+* `TauCeti.slTitsSystem_subgroupB_inf_subgroupN`: its `B ∩ N` is the diagonal torus.
+* `TauCeti.normalCore_slTitsSystem_subgroupB`: the normal core of its `B` is the preimage of the
+  normal core of the upper-triangular subgroup of `GLₙ₊₁(k)`.
+* `TauCeti.isIrreducible_slTitsSystem`: its Weyl group is irreducible.
 
 ## References
 
@@ -147,6 +152,29 @@ theorem slTitsSystem_simple :
   have h := (glTitsSystem k n).comap_simple _ (exists_toGL_mul_mem_inf k n)
   rw [glTitsSystem_simple_eq_preimage, ← Set.preimage_comp] at h
   exact h
+
+/-- In the standard `SLₙ₊₁` Tits system, `B ∩ N` is the diagonal torus of `SLₙ₊₁(k)`: a monomial
+matrix that is upper triangular is diagonal. -/
+theorem slTitsSystem_subgroupB_inf_subgroupN :
+    (slTitsSystem k n).subgroupB ⊓ (slTitsSystem k n).subgroupN =
+      SpecialLinearGroup.diagonalTorus k (n + 1) := by
+  ext g
+  rw [slTitsSystem_subgroupB, slTitsSystem_subgroupN, ← Subgroup.comap_inf,
+    UpperTriangularGroup.inf_normalizer_diagonalTorus_eq, Subgroup.mem_comap,
+    SpecialLinearGroup.mem_diagonalTorus_iff_toGL_mem]
+
+/-- The normal core `⋂ g B g⁻¹` of the `B` subgroup of the standard `SLₙ₊₁` Tits system is the
+preimage of the normal core of the upper-triangular subgroup of `GLₙ₊₁(k)`. -/
+theorem normalCore_slTitsSystem_subgroupB :
+    (slTitsSystem k n).subgroupB.normalCore =
+      (upperTriangularGroup (Fin (n + 1)) k).normalCore.comap SpecialLinearGroup.toGL := by
+  rw [slTitsSystem, TitsSystem.normalCore_comap_subgroupB, glTitsSystem_subgroupB]
+
+/-- **The Weyl group of the standard `SLₙ₊₁` Tits system is irreducible**: it is the symmetric
+group on the coordinates, with the adjacent transpositions as simple reflections. -/
+theorem isIrreducible_slTitsSystem : (slTitsSystem k n).IsIrreducible :=
+  (slTitsSystem k n).isIrreducible_of_simple_eq_preimage_range_swap
+    (slTitsSystemWeylGroupMulEquivPerm k n) (slTitsSystem_simple k n)
 
 end
 

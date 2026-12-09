@@ -26,18 +26,21 @@ file works out the Marsden–Weinstein–Meyer reduction of `T*ℝ³` at a nonze
 `ℓ ≠ 0`: a value that is not fixed by the coadjoint action, so that the stabilizer `G_c` is a
 proper subgroup and the level is not coisotropic.
 
-* **The stabilizer.** Since the angular momentum is equivariant, `q ⨯₃ p ↦ g (q ⨯₃ p)`
-  (`TauCeti.CotangentBundle.cotangentAngularMomentum_smul`), the stabilizer of `c = μ(q, p)` is
-  the group of rotations about the axis `q ⨯₃ p`
-  (`mem_stabilizer_coadjointRepresentation_momentMap_specialOrthogonalGroup_iff`). Its Lie
-  algebra `𝔤_c` is the line of infinitesimal rotations about `ℓ`
+* **The stabilizer and the orbit.** The coadjoint action of `SO(3)` is the rotation of `ℝ³`,
+  `Ad*_g ν_m = ν_(g m)` (`TauCeti.coadjointRepresentation_specialOrthogonalThreeDualEquiv`), so
+  the stabilizer `G_c` of `c = μ(q, p) = ν_(q ⨯₃ p)` is the group of rotations about the axis
+  `q ⨯₃ p` (`mem_stabilizer_coadjointRepresentation_momentMap_specialOrthogonalGroup_iff`), and
+  the coadjoint orbit `O` of `c` is the sphere of radius `|q ⨯₃ p|`
+  (`range_coadjointRepresentation_momentMap_specialOrthogonalGroup`). The Lie algebra `𝔤_c` of
+  `G_c` is the line of infinitesimal rotations about `ℓ`
   (`TauCeti.finrank_lieAnnihilator_specialOrthogonalThreeDualEquiv`).
 * **Freeness and regularity.** A rotation fixing `(q, p)` with `q ⨯₃ p ≠ 0` fixes `q`, `q ⨯₃ p`
   and their cross product, a basis of `ℝ³`, so it is the identity
   (`stabilizer_specialOrthogonalGroup_eq_bot`). Hence every nonzero value is a regular value
-  (`differential_surjective_momentMap_specialOrthogonalGroup`), and `G_c` acts freely on the level
-  `Z = μ⁻¹(c)` (`isCancelSMul_levelSubMulAction_specialOrthogonalGroup`); `SO(3)` is compact, so it
-  acts properly.
+  (`differential_surjective_momentMap_specialOrthogonalGroup`,
+  `forall_differential_surjective_momentMap_specialOrthogonalGroup`), and `G_c` acts freely on
+  the level `Z = μ⁻¹(c)` (`isCancelSMul_levelSubMulAction_specialOrthogonalGroup`); `SO(3)` is
+  compact, so it acts properly.
 * **The level.** The tangent space `T_z Z = ker dμ_z` of the level has dimension `6 - 3 = 3`
   (`finrank_ker_differential_momentMap_specialOrthogonalGroup`), and so does its symplectic
   complement `(T_z Z)^ω = 𝔤 · z`, the orbit tangent space
@@ -99,9 +102,20 @@ theorem mem_stabilizer_coadjointRepresentation_momentMap_specialOrthogonalGroup_
       (g : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ
           cotangentAngularMomentum (modelSpaceDiffeomorph (Fin 3 → ℝ) z) =
         cotangentAngularMomentum (modelSpaceDiffeomorph (Fin 3 → ℝ) z) := by
-  rw [Representation.mem_stabilizer, ← momentMap_smul, momentMap_specialOrthogonalGroup_eq,
-    momentMap_specialOrthogonalGroup_eq, specialOrthogonalThreeDualEquiv.injective.eq_iff,
-    cotangentAngularMomentum_smul]
+  rw [momentMap_specialOrthogonalGroup_eq,
+    mem_stabilizer_coadjointRepresentation_specialOrthogonalThreeDualEquiv_iff]
+
+/-- **The coadjoint orbit of a value `c = μ(q, p)` is the sphere of radius `|q ⨯₃ p|`**: the
+orbit `O = {Ad*_g c | g ∈ SO(3)}` consists of the functionals `ν_v` with
+`v ⬝ᵥ v = (q ⨯₃ p) ⬝ᵥ (q ⨯₃ p)`. It is a single point exactly when the angular momentum vanishes,
+and a two-sphere otherwise. -/
+theorem range_coadjointRepresentation_momentMap_specialOrthogonalGroup (z : T*ℝ³) :
+    Set.range (fun g ↦ Lie.coadjointRepresentation ℝ I₃ SO₃ g (momentMap I₃ SO₃ z)) =
+      specialOrthogonalThreeDualEquiv '' {v | v ⬝ᵥ v =
+        cotangentAngularMomentum (modelSpaceDiffeomorph (Fin 3 → ℝ) z) ⬝ᵥ
+          cotangentAngularMomentum (modelSpaceDiffeomorph (Fin 3 → ℝ) z)} := by
+  rw [momentMap_specialOrthogonalGroup_eq,
+    range_coadjointRepresentation_specialOrthogonalThreeDualEquiv]
 
 /-- **The rotations act freely at nonzero angular momentum**: a rotation fixing a covector `p` at
 `q` with `q ⨯₃ p ≠ 0` fixes `q`, `q ⨯₃ p` and their cross product, a basis of `ℝ³`, so it is the
@@ -180,6 +194,13 @@ theorem differential_surjective_momentMap_specialOrthogonalGroup {z : T*ℝ³}
   h.toIsMomentMap.differential_surjective_of_stabilizer_eq_bot (nondegenerate_bilinFormAt z)
     (stabilizer_specialOrthogonalGroup_eq_bot (cotangentAngularMomentum_ne_zero hz))
 
+/-- **A nonzero value `c` of the moment map is a regular value**: the differential of the moment
+map is onto at every point of the level `μ⁻¹(c)`. -/
+theorem forall_differential_surjective_momentMap_specialOrthogonalGroup
+    {c : Module.Dual ℝ 𝔰𝔬₃} (hc : c ≠ 0) :
+    ∀ z, momentMap I₃ SO₃ z = c → Function.Surjective (h.differential z) := fun _ hz ↦
+  differential_surjective_momentMap_specialOrthogonalGroup h (by rwa [hz])
+
 /-- **The stabilizer `G_c` of a nonzero value `c` acts freely on the level `μ⁻¹(c)`.** -/
 theorem isCancelSMul_levelSubMulAction_specialOrthogonalGroup
     {c : Module.Dual ℝ 𝔰𝔬₃} (hc : c ≠ 0) :
@@ -243,7 +264,7 @@ theorem finrank_quotientModelSpace_specialOrthogonalGroup {c : Module.Dual ℝ �
   have := isCancelSMul_levelSubMulAction_specialOrthogonalGroup h hc
   have hz : momentMap I₃ SO₃ z = c := h.mem_levelSubMulAction.1 z.property
   have hsum := h.finrank_quotientModelSpace_add_finrank_add_finrank_lieAnnihilator
-    (fun _ hx ↦ differential_surjective_momentMap_specialOrthogonalGroup h (by rwa [hx])) hn d
+    (forall_differential_surjective_momentMap_specialOrthogonalGroup h hc) hn d
     isSymplectic_symplecticForm.isNondegenerate z
   rw [← hz, momentMap_specialOrthogonalGroup_eq,
     finrank_lieAnnihilator_specialOrthogonalThreeDualEquiv

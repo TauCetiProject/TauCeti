@@ -8,7 +8,7 @@ module
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.RingTheory.Noetherian.Basic
-public import TauCeti.Algebra.Coalgebra.Comodule.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Hom
 
 /-!
 # Subcomodules
@@ -28,6 +28,8 @@ groups.
 
 * `TauCeti.Subcomodule`: a submodule stable under the coaction.
 * `TauCeti.Subcomodule.toSubmodule`: the underlying submodule.
+* `TauCeti.Subcomodule.toSubmoduleEquiv`: the linear equivalence between a subcomodule and its
+  underlying submodule.
 * `TauCeti.Subcomodule.finite`: subcomodules of noetherian modules are finite.
 * `TauCeti.Subcomodule.instModuleFinite`: the same finiteness for the subtype of a subcomodule.
 * `TauCeti.Subcomodule.ext` and `TauCeti.Subcomodule.coact_mem`: subcomodules are determined by
@@ -60,6 +62,8 @@ groups.
   `TauCeti.Comodule.Hom.range_le_iff`: the underlying submodule, membership and order
   characterisation of the range.
 * `TauCeti.Comodule.Hom.range_finite`: ranges of morphisms out of finite modules are finite.
+* `TauCeti.Comodule.Hom.range_eq_top_of_ne_zero`: a nonzero morphism into a simple comodule has
+  full range.
 * The instance `AddSubgroupClass (Subcomodule R C M) M` over a commutative ring and an additive
   group `M`: the subtype of a subcomodule is an additive group.
 
@@ -134,6 +138,26 @@ theorem mem_toSubmodule {N : Subcomodule R C M} {m : M} : m ∈ N.toSubmodule �
   Iff.rfl
 
 theorem toSubmodule_carrier (N : Subcomodule R C M) : N.toSubmodule = N.carrier :=
+  rfl
+
+/-- The tautological linear equivalence between a subcomodule and the subtype of its underlying
+submodule. -/
+def toSubmoduleEquiv (N : Subcomodule R C M) : N ≃ₗ[R] N.toSubmodule where
+  toFun x := ⟨x, x.property⟩
+  invFun x := ⟨x, x.property⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+@[simp]
+theorem coe_toSubmoduleEquiv_apply (N : Subcomodule R C M) (x : N) :
+    ((N.toSubmoduleEquiv x : N.toSubmodule) : M) = x := by
+  rfl
+
+@[simp]
+theorem coe_toSubmoduleEquiv_symm_apply (N : Subcomodule R C M) (x : N.toSubmodule) :
+    ((N.toSubmoduleEquiv.symm x : N) : M) = x := by
   rfl
 
 /-- A subcomodule of a noetherian module is finitely generated as an `R`-module. -/
@@ -375,7 +399,7 @@ source subcomodule belongs to `B`. -/
 theorem map_le_iff {A : Subcomodule R C M} {f : Comodule.Hom R C M N} {B : Subcomodule R C N} :
     A.map f ≤ B ↔ ∀ ⦃m⦄, m ∈ A → f m ∈ B := by
   rw [← toSubmodule_le_toSubmodule, map_toSubmodule, Submodule.map_le_iff_le_comap]
-  simp only [IsConcreteLE.le_iff, Submodule.mem_comap, mem_toSubmodule,
+  simp only [IsMemLE.le_iff_mem_imp_mem, Submodule.mem_comap, mem_toSubmodule,
     Comodule.Hom.coe_toLinearMap]
 
 /-- The image construction is monotone in the source subcomodule. -/
@@ -450,6 +474,13 @@ theorem range_le_iff {f : Hom R C M N} {P : Subcomodule R C N} :
   rw [range]
   simpa using
     (Subcomodule.map_le_iff (A := (⊤ : Subcomodule R C M)) (f := f) (B := P))
+
+/-- A nonzero comodule morphism into a simple comodule has full range: its range is a nonzero
+subcomodule of the target. No flatness or projectivity of the coalgebra is needed. -/
+theorem range_eq_top_of_ne_zero [IsSimpleOrder (Subcomodule R C N)] {f : Hom R C M N}
+    (hf : f ≠ 0) : range (R := R) (C := C) f = ⊤ :=
+  (eq_bot_or_eq_top _).resolve_left fun h ↦
+    hf <| ext fun m ↦ Subcomodule.mem_bot.mp (h ▸ mem_range_self f m)
 
 end Hom
 

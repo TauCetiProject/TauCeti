@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Contour.Argument.Principle
 public import TauCeti.Analysis.Contour.Residue.SimplePole
+import TauCeti.Analysis.Meromorphic.Basic
 
 /-!
 # The residue of the logarithmic derivative is the meromorphic order
@@ -29,6 +30,9 @@ analytic tail `logDeriv g` contributes no residue, so only the simple-pole princ
 
 * `TauCeti.Contour.residue_logDeriv_eq_meromorphicOrderAt` — `residue (logDeriv f) z₀ = n` when
   `meromorphicOrderAt f z₀ = n`: the residue of `f'/f` is the order of `f` at `z₀`.
+* `TauCeti.Contour.sum_mul_residue_logDeriv` — summed over a finite `S` with weights vanishing at
+  the points of `S` outside `U`, the residues of `f'/f` give the order count: the step from a
+  residue theorem for `logDeriv f` to an argument principle.
 * `MeromorphicAt.isBigO_logDeriv_sub_order_div` — subtracting `n / (z - z₀)` leaves a bounded
   remainder near `z₀`, for every finite integer order `n`.
 
@@ -73,7 +77,28 @@ theorem residue_logDeriv_eq_meromorphicOrderAt {f : ℂ → ℂ} {z₀ : ℂ} {n
   rw [residue_congr_nhdsNE hgerm,
     show (fun z => (n : ℂ) * (z - z₀)⁻¹ + logDeriv g z)
         = (fun z => (n : ℂ) * (z - z₀)⁻¹) + logDeriv g from rfl,
-    residue_add hA hB, residue_const_mul_sub_inv, residue_eq_zero_of_analyticAt hlogg_an, add_zero]
+    residue_add hA.eventually_differentiableAt hB.eventually_differentiableAt,
+    residue_const_mul_sub_inv,
+    residue_eq_zero_of_analyticAt hlogg_an, add_zero]
+
+/-- **The residues of the logarithmic derivative count the orders.** Let `f` be meromorphic of
+order `ord s` at each point `s` of a finite `S` lying in `U`, and let the weights `w` vanish at the
+points of `S` outside `U`. Then
+
+`∑_{s ∈ S} w s · Res_s (f'/f) = ∑_{s ∈ S} w s · ord s`.
+
+With the winding numbers of a curve or a cycle null-homologous in `U` as the weights, this turns
+the residue sum of a residue theorem for `logDeriv f` into the order count of the argument
+principle. -/
+theorem sum_mul_residue_logDeriv {f : ℂ → ℂ} {S : Finset ℂ} {U : Set ℂ} {ord : ℂ → ℤ}
+    {w : ℂ → ℂ} (hmero : ∀ s ∈ S, s ∈ U → MeromorphicAt f s)
+    (hord : ∀ s ∈ S, s ∈ U → meromorphicOrderAt f s = (ord s : WithTop ℤ))
+    (hw : ∀ s ∈ S, s ∉ U → w s = 0) :
+    ∑ s ∈ S, w s * residue (logDeriv f) s = ∑ s ∈ S, w s * (ord s : ℂ) :=
+  Finset.sum_congr rfl fun s hs ↦ by
+    by_cases hsU : s ∈ U
+    · rw [residue_logDeriv_eq_meromorphicOrderAt (hmero s hs hsU) (hord s hs hsU)]
+    · rw [hw s hs hsU, zero_mul, zero_mul]
 
 end TauCeti.Contour
 

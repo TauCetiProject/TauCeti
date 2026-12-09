@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.PDE.Vortex.VacuumOperator.Basic
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
+import TauCeti.Analysis.Calculus.ParametricFDeriv
 import TauCeti.LinearAlgebra.Complex.Module
 
 /-!
@@ -31,7 +33,8 @@ Where `∂bar_a α = 0`, the covariant derivative is complex linear,
 `d_a α (v) = v · d_a α (1)` (`covariantDerivative_eq_mul_of_equation_eq_zero`), so
 `|d_a α (v)| = |v| |d_a α (1)|` (`norm_covariantDerivative_eq_mul_of_equation_eq_zero`), and it
 controls the gradient of `|α|²` through `(∂_s |α|²)² + (∂_t |α|²)² = 4 |α|² |d_a α (1)|²`
-(`fderiv_normSq_apply_one_sq_add_apply_I_sq`), so `|d_a α (1)| ≤ |∇ |α|²|` where `|α|² ≥ 1 / 2`
+(`fderiv_normSq_apply_one_sq_add_apply_I_sq`), so `4 |α|² |d_a α (1)|² ≤ 2 |∇ |α|²|²`
+(`mul_sq_norm_covariantDerivative_one_le`) and `|d_a α (1)| ≤ |∇ |α|²|` where `|α|² ≥ 1 / 2`
 (`norm_covariantDerivative_one_le_norm_fderiv_normSq`).
 With the curvature equation, this linearity gives the energy density of a solution as
 `(65 / 64) (1 - |α|²)² + 2 |d_a α (1)|²` (`energyDensity_eq_of_equation_eq_zero`), so bounds on
@@ -46,6 +49,11 @@ degree two under real weights (`quadraticTerm_fun_smul`), and `hasDerivAt_equati
 charge-one infinitesimal gauge action `gaugeDirection x f`, the off-shell composition is
 `(0, -f * (equation x)₂, f * (equation x)₁)`. Consequently it vanishes at every
 solution, giving the differential-complex identity without a gauge-fixing assumption.
+For a family of fields `F_q` depending on a parameter, the section of the velocity
+`w ↦ ∂_v F_p (w)` is the velocity of the sections (`sectionValue_fderiv`), and if the family is
+jointly `C²` and solves the equation near `p`, its velocity solves the linearized equation
+(`linearizedEquation_fderiv_eq_zero`), by swapping the parameter and spatial derivatives
+(`TauCeti.fderiv_fderiv_slice_piLp_apply_comm`).
 The vacuum is `(0, 0, 1/2, 0)`; its linearization agrees with the last three rows of
 `vacuumOperator`. This is a smooth differential expression; no completed field space,
 Fredholm property or quotient construction is asserted.
@@ -420,6 +428,11 @@ theorem contDiffAt_sectionValue_of_contDiffAt {x : ℂ → EuclideanSpace ℝ (F
   rw [h]
   exact contDiffAt_const.mul ((hi 2).add ((hi 3).mul contDiffAt_const))
 
+/-- The section of a `C^n` field is `C^n`. -/
+theorem contDiff_sectionValue_of_contDiff {x : ℂ → EuclideanSpace ℝ (Fin 4)} {n : WithTop ℕ∞}
+    (hx : ContDiff ℝ n x) : ContDiff ℝ n (sectionValue x) :=
+  contDiff_iff_contDiffAt.2 fun _ ↦ contDiffAt_sectionValue_of_contDiffAt hx.contDiffAt
+
 /-- The derivative of the section `α = 2 (p + i q)` in terms of those of its real coordinates. -/
 theorem fderiv_sectionValue_apply {x : ℂ → EuclideanSpace ℝ (Fin 4)} {z : ℂ}
     (hp : DifferentiableAt ℝ (fun w ↦ x w 2) z) (hq : DifferentiableAt ℝ (fun w ↦ x w 3) z)
@@ -433,6 +446,26 @@ theorem fderiv_sectionValue_apply {x : ℂ → EuclideanSpace ℝ (Fin 4)} {z : 
   simp only [Fin.isValue, smul_add, add_apply, smul_apply, ContinuousLinearMap.comp_apply,
     ofRealCLM_apply, smul_eq_mul]
   ring
+
+/-- **The section of the velocity of a family of fields is the velocity of its sections.** If the
+fields `F_q` are differentiable in the parameter at `p` at the point `z`, then the section of the
+velocity `w ↦ ∂_v F_p (w)` at `z` is the derivative of `q ↦ α_q (z)` at `p` in the direction `v`. -/
+theorem sectionValue_fderiv {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+    {F : P → ℂ → EuclideanSpace ℝ (Fin 4)} {p : P} {z : ℂ}
+    (hF : DifferentiableAt ℝ (fun q ↦ F q z) p) (v : P) :
+    sectionValue (fun w ↦ fderiv ℝ (fun q ↦ F q w) p v) z =
+      fderiv ℝ (fun q ↦ sectionValue (F q) z) p v := by
+  -- The section, as a real-linear map of the field value.
+  let S : EuclideanSpace ℝ (Fin 4) →L[ℝ] ℂ :=
+    (2 : ℝ) • ((EuclideanSpace.proj 2 : EuclideanSpace ℝ (Fin 4) →L[ℝ] ℝ).smulRight (1 : ℂ) +
+      (EuclideanSpace.proj 3 : EuclideanSpace ℝ (Fin 4) →L[ℝ] ℝ).smulRight I)
+  have hS (y : EuclideanSpace ℝ (Fin 4)) : S y = 2 * ((y 2 : ℂ) + (y 3 : ℂ) * I) := by
+    simp [S, Complex.real_smul]
+    ring
+  rw [show (fun q ↦ sectionValue (F q) z) = ⇑S ∘ fun q ↦ F q z from
+      funext fun q ↦ by simp [hS, sectionValue_apply],
+    (S.hasFDerivAt.comp p hF.hasFDerivAt).fderiv, ContinuousLinearMap.comp_apply, hS,
+    sectionValue_apply]
 
 /-- Where the section is nonzero, its modulus `|α| = √|α|²` is differentiable, with derivative
 `d |α|² / (2 |α|)`. -/
@@ -806,15 +839,15 @@ theorem fderiv_normSq_apply_one_sq_add_apply_I_sq {x : ℂ → EuclideanSpace �
       x z 2 * (fderiv ℝ (fun w ↦ x w 3) z 1 + x z 0 * x z 2))) *
     (x z 2 * h₂ - x z 3 * h₁)
 
-/-- Where the holomorphicity rows `∂bar_a α = 0` hold and `|α|² ≥ 1 / 2`, the covariant derivative
-is bounded by the gradient of `|α|²`: `|d_a α (1)| ≤ |∇ |α|²|`. -/
-theorem norm_covariantDerivative_one_le_norm_fderiv_normSq {x : ℂ → EuclideanSpace ℝ (Fin 4)}
-    {z : ℂ} (hp : DifferentiableAt ℝ (fun w ↦ x w 2) z)
-    (hq : DifferentiableAt ℝ (fun w ↦ x w 3) z) (h₁ : equation x z 1 = 0)
-    (h₂ : equation x z 2 = 0) (hhalf : 1 / 2 ≤ 4 * (x z 2 ^ 2 + x z 3 ^ 2)) :
-    ‖covariantDerivative x z 1‖ ≤ ‖fderiv ℝ (fun w ↦ 4 * (x w 2 ^ 2 + x w 3 ^ 2)) z‖ := by
+/-- Where the holomorphicity rows `∂bar_a α = 0` hold, the covariant derivative is controlled by
+the gradient of `|α|²`: `4 |α|² |d_a α (1)|² ≤ 2 |∇ |α|²|²`. -/
+theorem mul_sq_norm_covariantDerivative_one_le {x : ℂ → EuclideanSpace ℝ (Fin 4)} {z : ℂ}
+    (hp : DifferentiableAt ℝ (fun w ↦ x w 2) z) (hq : DifferentiableAt ℝ (fun w ↦ x w 3) z)
+    (h₁ : equation x z 1 = 0) (h₂ : equation x z 2 = 0) :
+    4 * (4 * (x z 2 ^ 2 + x z 3 ^ 2)) * ‖covariantDerivative x z 1‖ ^ 2 ≤
+      2 * ‖fderiv ℝ (fun w ↦ 4 * (x w 2 ^ 2 + x w 3 ^ 2)) z‖ ^ 2 := by
   set f := fderiv ℝ (fun w ↦ 4 * (x w 2 ^ 2 + x w 3 ^ 2)) z
-  have hid := fderiv_normSq_apply_one_sq_add_apply_I_sq hp hq h₁ h₂
+  rw [← fderiv_normSq_apply_one_sq_add_apply_I_sq hp hq h₁ h₂]
   -- Both coordinate derivatives are bounded by the operator norm.
   have hf₁ : f 1 ^ 2 ≤ ‖f‖ ^ 2 := by
     have h := f.le_opNorm 1
@@ -824,8 +857,19 @@ theorem norm_covariantDerivative_one_le_norm_fderiv_normSq {x : ℂ → Euclidea
     have h := f.le_opNorm I
     rw [norm_I, mul_one, Real.norm_eq_abs] at h
     exact sq_le_sq' (neg_le_of_abs_le h) (le_of_abs_le h)
+  linarith
+
+/-- Where the holomorphicity rows `∂bar_a α = 0` hold and `|α|² ≥ 1 / 2`, the covariant derivative
+is bounded by the gradient of `|α|²`: `|d_a α (1)| ≤ |∇ |α|²|`. -/
+theorem norm_covariantDerivative_one_le_norm_fderiv_normSq {x : ℂ → EuclideanSpace ℝ (Fin 4)}
+    {z : ℂ} (hp : DifferentiableAt ℝ (fun w ↦ x w 2) z)
+    (hq : DifferentiableAt ℝ (fun w ↦ x w 3) z) (h₁ : equation x z 1 = 0)
+    (h₂ : equation x z 2 = 0) (hhalf : 1 / 2 ≤ 4 * (x z 2 ^ 2 + x z 3 ^ 2)) :
+    ‖covariantDerivative x z 1‖ ≤ ‖fderiv ℝ (fun w ↦ 4 * (x w 2 ^ 2 + x w 3 ^ 2)) z‖ := by
+  have h := mul_sq_norm_covariantDerivative_one_le hp hq h₁ h₂
   -- So `2 |d_a α (1)|² ≤ 4 |α|² |d_a α (1)|² ≤ 2 |∇ |α|²|²`.
-  have hsq : ‖covariantDerivative x z 1‖ ^ 2 ≤ ‖f‖ ^ 2 := by
+  have hsq : ‖covariantDerivative x z 1‖ ^ 2 ≤
+      ‖fderiv ℝ (fun w ↦ 4 * (x w 2 ^ 2 + x w 3 ^ 2)) z‖ ^ 2 := by
     nlinarith [sq_nonneg ‖covariantDerivative x z 1‖]
   exact (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).mp hsq
 
@@ -995,6 +1039,13 @@ theorem gaugeDirection_smul (x : ℂ → EuclideanSpace ℝ (Fin 4)) (f : ℂ �
   ext i
   fin_cases i <;> simp [fderiv_const_smul_field] <;> ring
 
+/-- The infinitesimal gauge action preserves subtraction of phases differentiable at the point. -/
+theorem gaugeDirection_sub (x : ℂ → EuclideanSpace ℝ (Fin 4)) {f g : ℂ → ℝ} {z : ℂ}
+    (hf : DifferentiableAt ℝ f z) (hg : DifferentiableAt ℝ g z) :
+    gaugeDirection x (f - g) z = gaugeDirection x f z - gaugeDirection x g z := by
+  ext i
+  fin_cases i <;> simp [fderiv_sub hf hg] <;> ring
+
 /-- The infinitesimal gauge action of a `C^(n+1)` phase at a `Cⁿ` field is `Cⁿ`. -/
 theorem contDiff_gaugeDirection {x : ℂ → EuclideanSpace ℝ (Fin 4)} {f : ℂ → ℝ}
     {n : WithTop ℕ∞} (hx : ContDiff ℝ n x) (hf : ContDiff ℝ (n + 1) f) :
@@ -1021,6 +1072,11 @@ theorem gaugeDirection_zero (x : ℂ → EuclideanSpace ℝ (Fin 4)) : gaugeDire
 theorem vacuumField_apply (z : ℂ) : vacuumField z = !₂[0, 0, 1 / 2, 0] := by
   rfl
 
+/-- The section of the vacuum field is the constant `1`. -/
+@[simp]
+theorem sectionValue_vacuumField (z : ℂ) : sectionValue vacuumField z = 1 := by
+  simp [sectionValue_apply]
+
 /-- The vacuum field is constant. -/
 theorem vacuumField_eq_const : vacuumField = fun _ ↦ vacuumField 0 :=
   funext fun z ↦ by rw [vacuumField_apply, vacuumField_apply]
@@ -1029,6 +1085,12 @@ theorem vacuumField_eq_const : vacuumField = fun _ ↦ vacuumField 0 :=
 theorem contDiff_vacuumField {n : WithTop ℕ∞} : ContDiff ℝ n vacuumField := by
   rw [vacuumField_eq_const]
   exact contDiff_const
+
+/-- The coordinates of the vacuum, a constant field, have bounded derivatives of every order. -/
+theorem exists_norm_iteratedFDeriv_vacuumField_apply_le (i : Fin 4) (n : ℕ) :
+    ∃ C, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ vacuumField z i) z‖ ≤ C := by
+  rw [vacuumField_eq_const]
+  exact ⟨_, norm_iteratedFDeriv_const_le n (vacuumField 0 i)⟩
 
 /-- The zero phase acts as the identity. -/
 @[simp]
@@ -1182,6 +1244,64 @@ theorem linearizedEquation_gaugeDirection_eq_zero {x : ℂ → EuclideanSpace �
   rw [linearizedEquation_gaugeDirection hp hq hf, hsol]
   ext i
   fin_cases i <;> simp
+
+/-! ### The velocity of a family of vortices solves the linearized equation -/
+
+section Linearization
+
+variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+  {F : P → ℂ → EuclideanSpace ℝ (Fin 4)} {p : P} {z : ℂ}
+
+/-- **The velocity of a family of vortices solves the linearized equation.** Let `F` be a family of
+plane fields, jointly `C²` in the parameter and the point near `(p, z)`, solving the vortex
+equation at `z` for all parameters near `p`. Then for every direction `v` the velocity
+`w ↦ ∂_v F_p (w)` satisfies the linearized vortex equation `d₁ ∂_v F_p = 0` of `F_p` at `z`. -/
+theorem linearizedEquation_fderiv_eq_zero (hF : ContDiffAt ℝ 2 (Function.uncurry F) (p, z))
+    (hsol : ∀ᶠ q in 𝓝 p, equation (F q) z = 0) (v : P) :
+    linearizedEquation (F p) (fun w ↦ fderiv ℝ (fun q ↦ F q w) p v) z = 0 := by
+  -- Each component of `q ↦ equation (F q) z` vanishes near `p`, so its derivative vanishes.
+  have hzero (k : Fin 3) {g : P → ℝ} {L : P →L[ℝ] ℝ} (hL : HasFDerivAt g L p)
+      (hg : ∀ q, g q = equation (F q) z k) : L v = 0 := by
+    have h : g =ᶠ[𝓝 p] fun _ ↦ 0 := hsol.mono fun q hq ↦ by simp [hg, hq]
+    rw [← hL.fderiv, h.fderiv_eq, fderiv_const_apply, zero_apply]
+  -- The coordinates of `F` are jointly `C²`, so differentiable in each variable.
+  have hG (i : Fin 4) :
+      ContDiffAt ℝ (minSmoothness ℝ 2) (fun pq : P × ℂ ↦ F pq.1 pq.2 i) (p, z) := by
+    rw [minSmoothness_of_isRCLikeNormedField]
+    exact (EuclideanSpace.proj i : EuclideanSpace ℝ (Fin 4) →L[ℝ] ℝ).contDiff.contDiffAt.comp _ hF
+  have hslice : DifferentiableAt ℝ (fun q ↦ F q z) p :=
+    (hF.differentiableAt two_ne_zero).hasFDerivAt_slice_fst.differentiableAt
+  have hc (i : Fin 4) : HasFDerivAt (fun q ↦ F q z i) (fderiv ℝ (fun q ↦ F q z i) p) p :=
+    ((hG i).differentiableAt (by simp)).hasFDerivAt_slice_fst.differentiableAt.hasFDerivAt
+  have hd (i : Fin 4) (e : ℂ) :=
+    ((TauCeti.hasFDerivAt_spatialFDeriv (hG i)).clm_apply (hasFDerivAt_const e p)).differentiableAt
+      |>.hasFDerivAt
+  have hdd (i : Fin 4) (e : ℂ) : fderiv ℝ (fun q ↦ fderiv ℝ (fun w ↦ F q w i) z e) p v =
+      fderiv ℝ (fun w ↦ fderiv ℝ (fun q ↦ F q w) p v i) z e :=
+    TauCeti.fderiv_fderiv_slice_piLp_apply_comm (F := Function.uncurry F)
+      (by rwa [minSmoothness_of_isRCLikeNormedField]) i v e
+  have hcc (i : Fin 4) := hslice.fderiv_piLp_apply i v
+  ext k
+  fin_cases k
+  · have h := hzero 0 (((hd 0 I).sub (hd 1 1)).add
+      ((((hc 2).pow 2).add ((hc 3).pow 2)).const_mul (1 / 2) |>.sub_const (1 / 8)))
+      fun q ↦ by rw [equation_apply_zero]; simp only [Pi.add_apply, Pi.sub_apply]; ring
+    simp only [add_apply, sub_apply, smul_apply, smul_eq_mul, nsmul_eq_mul, hdd, hcc] at h
+    norm_num at h
+    simp
+    linear_combination h
+  · have h := hzero 1 ((((hd 2 1).sub (hd 3 I)).sub ((hc 0).mul (hc 3))).sub ((hc 1).mul (hc 2)))
+      fun q ↦ by rw [equation_apply_one]; simp only [Pi.sub_apply, Pi.mul_apply]
+    simp only [add_apply, sub_apply, smul_apply, smul_eq_mul, hdd, hcc] at h
+    simp
+    linear_combination h
+  · have h := hzero 2 ((((hd 3 1).add (hd 2 I)).add ((hc 0).mul (hc 2))).sub ((hc 1).mul (hc 3)))
+      fun q ↦ by rw [equation_apply_two]; simp only [Pi.add_apply, Pi.sub_apply, Pi.mul_apply]
+    simp only [add_apply, sub_apply, smul_apply, smul_eq_mul, hdd, hcc] at h
+    simp
+    linear_combination h
+
+end Linearization
 
 /-- The vacuum solves the nonlinear vortex equation. -/
 @[simp]

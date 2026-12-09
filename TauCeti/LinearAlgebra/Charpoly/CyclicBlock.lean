@@ -36,13 +36,20 @@ Without the equal-rank hypothesis the identity holds after multiplying both side
 in the same way as `LinearMap.X_pow_finrank_mul_charpoly_comp_comm`. All statements hold over an
 arbitrary commutative ring.
 
+For `f = 2` and a product `M₁ × M₂`, the endomorphism `(v₁, v₂) ↦ (B v₂, C v₁)` with block matrix
+`[[0, B], [C, 0]]` has characteristic polynomial `det (X ^ 2 - B C)`, up to powers of `X`
+(`LinearMap.X_pow_finrank_mul_charpoly_prod_comp_snd_comp_fst`).
+
 ## Main results
 
 * `Matrix.X_pow_mul_charpoly_eq_X_pow_mul_expand`: the matrix form, for `M` mapping the block
   `b ⁻¹' {j}` into `b ⁻¹' {j + 1}`.
+* `Matrix.X_pow_mul_charpoly_fromBlocks_zero₁₁_zero₂₂`: the two-block matrix form.
 * `LinearMap.X_pow_mul_charpoly_eq_X_pow_mul_expand`: the form for an internal direct sum.
 * `LinearMap.charpoly_eq_expand_charpoly_restrict_pow`: the equal-rank form.
 * `LinearMap.charpoly_restrict_pow_eq`: independence of the starting summand.
+* `LinearMap.X_pow_finrank_mul_charpoly_prod_comp_snd_comp_fst`,
+  `LinearMap.charpoly_prod_comp_snd_comp_fst`: the two-block form on a product.
 * `Matrix.expand_charpoly`: substituting `X ^ k` into `charpoly M` gives `det (X ^ k - M)`.
 -/
 
@@ -74,8 +81,9 @@ variable [CommRing R] {f : ℕ} {M : Matrix ι ι R} {b : ι → ZMod f}
 strictly block triangular for the order of the residues `b r - a`. -/
 private lemma charpoly_toSquareBlockProp_ne [NeZero f] (hM : ∀ r c, b r ≠ b c + 1 → M r c = 0)
     (a : ZMod f) :
-    (M.toSquareBlockProp fun r ↦ b r ≠ a).charpoly = X ^ Fintype.card {r // b r ≠ a} := by
-  set N := M.toSquareBlockProp fun r ↦ b r ≠ a
+    (M.toBlock (fun r ↦ b r ≠ a) (fun r ↦ b r ≠ a)).charpoly =
+      X ^ Fintype.card {r // b r ≠ a} := by
+  set N := M.toBlock (fun r ↦ b r ≠ a) (fun r ↦ b r ≠ a)
   let β : {r // b r ≠ a} → ℕᵒᵈ := fun r ↦ OrderDual.toDual (b r - a).val
   -- an entry of `N` is nonzero only if its row is one step after its column along the cycle
   have hN : ∀ r c, N r c ≠ 0 → (b c - a).val < (b r - a).val := by
@@ -96,7 +104,7 @@ private lemma charpoly_toSquareBlockProp_ne [NeZero f] (hM : ∀ r c, b r ≠ b 
     ext r c
     by_contra h
     exact (hN r c h).ne (by simpa [β] using (r.property.trans c.property.symm).symm)
-  simp_rw [hβ.charpoly, hzero, charpoly_zero, Finset.prod_pow_eq_pow_sum]
+  simp_rw [hβ.charpoly_eq, hzero, charpoly_zero, Finset.prod_pow_eq_pow_sum]
   congr 1
   rw [← Finset.card_univ, Finset.card_eq_sum_card_image β]
   exact Finset.sum_congr rfl fun k _ ↦ by rw [Fintype.card_subtype]
@@ -126,13 +134,13 @@ private lemma det_cyclicColumnOp [NeZero f] (hM : ∀ r c, b r ≠ b c + 1 → M
     simp
   rw [twoBlockTriangular_det' W (b · = a) fun r hr c hc ↦ by
     simp [W, cyclicColumnOp, hc, one_apply_ne (fun h : r = c ↦ hc (h ▸ hr))]]
-  have h1 : W.toSquareBlockProp (fun r ↦ ¬b r = a) = 1 := by
+  have h1 : W.toBlock (fun r ↦ ¬b r = a) (fun r ↦ ¬b r = a) = 1 := by
     ext r c : 1
-    simp [W, cyclicColumnOp, toSquareBlockProp_def, c.property, Matrix.one_apply, Subtype.ext_iff]
+    simp [W, cyclicColumnOp, c.property, Matrix.one_apply, Subtype.ext_iff]
   -- on the block at `a`, only the term `X ^ (f - 1)` of the sum survives
-  have h2 : W.toSquareBlockProp (b · = a) = scalar _ (X ^ (f - 1) : R[X]) := by
+  have h2 : W.toBlock (b · = a) (b · = a) = scalar _ (X ^ (f - 1) : R[X]) := by
     ext r c : 1
-    simp only [W, cyclicColumnOp, toSquareBlockProp_def, of_apply, c.property, ite_true,
+    simp only [W, cyclicColumnOp, toBlock_apply, of_apply, c.property, ite_true,
       Matrix.sum_apply, hxy]
     rw [Finset.sum_eq_single (f - 1)]
     · simp [Matrix.one_apply, diagonal_apply, Subtype.ext_iff]
@@ -171,13 +179,13 @@ private lemma det_charmatrix_mul_cyclicColumnOp [NeZero f]
       ext r c : 1
       by_cases h : r = c
       · subst h
-        simp [toSquareBlockProp_def, r.property]
-      · simp [toSquareBlockProp_def, c.property, charmatrix_apply_ne _ _ _ h,
+        simp [r.property]
+      · simp [c.property, charmatrix_apply_ne _ _ _ h,
           charmatrix_apply_ne _ _ _ (Subtype.coe_injective.ne h)]
     · rw [expand_charpoly]
       congr 1
       ext r c : 1
-      simp [toSquareBlockProp_def, toSquareBlock_def, c.property, hx, hy, diagonal_apply,
+      simp [toSquareBlock_def, c.property, hx, hy, diagonal_apply,
         Subtype.ext_iff]
   · have hrc : r ≠ c := fun h ↦ hr (h ▸ hc)
     have hf : (M ^ f) r c = 0 :=
@@ -194,6 +202,43 @@ theorem X_pow_mul_charpoly_eq_X_pow_mul_expand [NeZero f]
       X ^ Fintype.card {r // b r ≠ a} * expand R f ((M ^ f).toSquareBlock b a).charpoly := by
   rw [mul_comm, charpoly, ← det_cyclicColumnOp hM a, ← det_mul,
     det_charmatrix_mul_cyclicColumnOp hM a]
+
+/-- **Two-block characteristic polynomial.** The characteristic polynomial of `[[0, B], [C, 0]]`
+is that of `B * C` with `X ^ 2` substituted for `X`, up to powers of `X` accounting for the block
+sizes. -/
+theorem X_pow_mul_charpoly_fromBlocks_zero₁₁_zero₂₂ {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (B : Matrix ι κ R) (C : Matrix κ ι R) :
+    X ^ Fintype.card ι * (fromBlocks 0 B C 0).charpoly =
+      X ^ Fintype.card κ * expand R 2 (B * C).charpoly := by
+  let A := fromBlocks 0 B C 0
+  let b : ι ⊕ κ → ZMod 2 := Sum.elim 0 1
+  have hM : ∀ r c, b r ≠ b c + 1 → A r c = 0 := by
+    -- On each diagonal block, `fromBlocks` reduces through `Matrix.of` to the zero entry.
+    -- Off the diagonal, `Sum.elim` reduces `b` to `0` and `1`; in `ZMod 2`, both
+    -- `0 = 1 + 1` and `1 = 0 + 1` hold definitionally, contradicting `h`.
+    rintro (p | l) (q | m) h
+    · rfl
+    · exact (h rfl).elim
+    · exact (h rfl).elim
+    · rfl
+  let e : ι ≃ {r // b r = 0} := Equiv.ofBijective (fun p ↦ ⟨.inl p, rfl⟩)
+    ⟨fun p p' h ↦ Sum.inl_injective (congrArg Subtype.val h), by
+      rintro ⟨p | l, h⟩
+      exacts [⟨p, rfl⟩, absurd h one_ne_zero]⟩
+  -- `e p` is `.inl p` by the definition of `e`.
+  have he (p : ι) : (e p : ι ⊕ κ) = .inl p := rfl
+  have hP : Fintype.card {r // b r = 0} = Fintype.card ι := (Fintype.card_congr e).symm
+  have hL : Fintype.card {r // b r ≠ 0} = Fintype.card κ := by
+    rw [Fintype.card_subtype_compl, hP, Fintype.card_sum, Nat.add_sub_cancel_left]
+  have hA2 : A ^ 2 = fromBlocks (B * C) 0 0 (C * B) := by
+    simp [A, sq, fromBlocks_multiply]
+  have hblock : ((A ^ 2).toSquareBlock b 0).charpoly = (B * C).charpoly := by
+    rw [← charpoly_reindex e.symm]
+    congr 1
+    ext p p'
+    simp [hA2, he, toSquareBlock_def]
+  simpa only [hP, hL, hblock, Nat.reduceSub, one_mul] using
+    X_pow_mul_charpoly_eq_X_pow_mul_expand (f := 2) hM 0
 
 end Matrix
 
@@ -250,7 +295,7 @@ theorem X_pow_mul_charpoly_eq_X_pow_mul_expand [NeZero f] (hV : DirectSum.IsInte
     congr 1
     ext p q
     simp only [Matrix.reindex_apply, Matrix.submatrix_apply, Matrix.toSquareBlock_def,
-      Matrix.of_apply, toMatrix_apply, B, hV.collectedBasis_coe]
+      toMatrix_apply, B, hV.collectedBasis_coe]
     -- `(Equiv.sigmaSubtype a).symm p` unfolds to the index `⟨⟨a, p⟩, rfl⟩`
     exact (hV.collectedBasis_repr_of_mem v (mapsTo_pow_self hF a (v a q).property)).trans
       (congr_arg (fun x ↦ (v a).repr x p) (Subtype.ext (coe_restrict_apply _ _).symm))
@@ -291,6 +336,65 @@ theorem charpoly_restrict_pow_eq [NeZero f] (hV : DirectSum.IsInternal V)
     rw [← charpoly_eq_expand_charpoly_restrict_pow hV hF hrank i,
       ← charpoly_eq_expand_charpoly_restrict_pow hV hF hrank j]
 
+section Prod
+
+variable {R M₁ M₂ : Type*} [CommRing R] [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂]
+  [Module R M₂]
+
+/-- The two factors of `M₁ × M₂`, indexed by `ZMod 2`, form an internal direct sum. -/
+private lemma isInternal_range_inl_inr :
+    DirectSum.IsInternal (![range (inl R M₁ M₂), range (inr R M₁ M₂)] : ZMod 2 → _) :=
+  (DirectSum.isInternal_submodule_iff_isCompl _ (i := 0) (j := 1) (by decide)
+    (Set.ext fun i ↦ by fin_cases i <;> simp)).mpr isCompl_range_inl_inr
+
+variable [Module.Free R M₁] [Module.Finite R M₁] [Module.Free R M₂] [Module.Finite R M₂]
+
+/-- **Two-block determinant.** The endomorphism `(v₁, v₂) ↦ (B v₂, C v₁)` of `M₁ × M₂`, with block
+matrix `[[0, B], [C, 0]]`, has characteristic polynomial that of `B ∘ C` with `X ^ 2` substituted
+for `X`, up to powers of `X` accounting for the ranks:
+`det (X - [[0, B], [C, 0]]) * X ^ rank M₁ = det (X ^ 2 - B C) * X ^ rank M₂`. -/
+theorem X_pow_finrank_mul_charpoly_prod_comp_snd_comp_fst (B : M₂ →ₗ[R] M₁) (C : M₁ →ₗ[R] M₂) :
+    X ^ finrank R M₁ * ((B ∘ₗ snd R M₁ M₂).prod (C ∘ₗ fst R M₁ M₂)).charpoly =
+      X ^ finrank R M₂ * expand R 2 (B ∘ₗ C).charpoly := by
+  nontriviality R
+  set F := (B ∘ₗ snd R M₁ M₂).prod (C ∘ₗ fst R M₁ M₂)
+  -- the two factors, indexed by `ZMod 2`, which `F` exchanges
+  let V : ZMod 2 → Submodule R (M₁ × M₂) := ![range (inl R M₁ M₂), range (inr R M₁ M₂)]
+  let e₁ : M₁ ≃ₗ[R] V 0 := LinearEquiv.ofInjective _ inl_injective
+  let e₂ : M₂ ≃ₗ[R] V 1 := LinearEquiv.ofInjective _ inr_injective
+  have : ∀ i, Module.Free R (V i) := fun i ↦ by
+    fin_cases i
+    exacts [.of_equiv e₁, .of_equiv e₂]
+  have : ∀ i, Module.Finite R (V i) := fun i ↦ by
+    fin_cases i
+    exacts [.equiv e₁, .equiv e₂]
+  have hF : ∀ i, MapsTo F (V i) (V (i + 1)) := fun i ↦ by
+    fin_cases i <;> rintro _ ⟨v, rfl⟩
+    exacts [⟨C v, by simp [F]⟩, ⟨B v, by simp [F]⟩]
+  -- on the first factor, `F ^ 2` is `B ∘ C`
+  have hrestrict : ((F ^ 2).restrict (mapsTo_pow_self hF 0)).charpoly = (B ∘ₗ C).charpoly := by
+    rw [← LinearEquiv.charpoly_conj e₁ (B ∘ₗ C)]
+    congr 1
+    refine LinearMap.ext fun x ↦ ?_
+    obtain ⟨v, rfl⟩ := e₁.surjective x
+    rw [LinearEquiv.conj_apply_apply, e₁.symm_apply_apply]
+    have he₁ : ∀ v, (e₁ v : M₁ × M₂) = inl R M₁ M₂ v := fun v ↦ LinearEquiv.ofInjective_apply _ v
+    ext <;> simp [F, he₁, sq]
+  have h := X_pow_mul_charpoly_eq_X_pow_mul_expand isInternal_range_inl_inr hF 0
+  rw [hrestrict, ← e₁.finrank_eq, Module.finrank_prod] at h
+  simpa using h
+
+/-- **Two-block determinant**, equal-rank case: the endomorphism `(v₁, v₂) ↦ (B v₂, C v₁)` of
+`M₁ × M₂` has characteristic polynomial that of `B ∘ C` with `X ^ 2` substituted for `X`. -/
+theorem charpoly_prod_comp_snd_comp_fst (h : finrank R M₁ = finrank R M₂) (B : M₂ →ₗ[R] M₁)
+    (C : M₁ →ₗ[R] M₂) :
+    ((B ∘ₗ snd R M₁ M₂).prod (C ∘ₗ fst R M₁ M₂)).charpoly = expand R 2 (B ∘ₗ C).charpoly := by
+  have := X_pow_finrank_mul_charpoly_prod_comp_snd_comp_fst B C
+  rw [h] at this
+  exact (isRegular_X_pow _).left.eq_iff.mp this
+
+end Prod
+
 end LinearMap
 
 open Matrix in
@@ -305,7 +409,7 @@ example : (!![0, 1; 1, 0] : Matrix (Fin 2) (Fin 2) ℤ).charpoly = X ^ 2 - 1 := 
   have hsq : (!![0, 1; 1, 0] : Matrix (Fin 2) (Fin 2) ℤ) ^ 2 = 1 := by decide
   have hb : (1 : Matrix (Fin 2) (Fin 2) ℤ).toSquareBlock (fun r ↦ ((r : ℕ) : ZMod 2)) 0 = 1 := by
     ext r c
-    simp [toSquareBlock_def, Matrix.one_apply, Subtype.ext_iff]
+    simp [Matrix.one_apply, Subtype.ext_iff]
   have h1 : Fintype.card {r : Fin 2 // ((r : ℕ) : ZMod 2) = 0} = 1 := by decide
   have h2 : Fintype.card {r : Fin 2 // ((r : ℕ) : ZMod 2) ≠ 0} = 1 := by decide
   rw [hsq, hb, charpoly_one, h1, h2] at h

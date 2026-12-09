@@ -58,6 +58,9 @@ its principal symbol is `∑ᵢ χᵢ(x)² s(x, ξ) = s(x, ξ)`
   symbol of the chart quantization `Op_e(a)` localized by `φ` and `ψ` is
   `φ(e x) ψ(e x) σ(a)(e x, η)` on the chart source, at the chart frequency `η` of the covector, and
   `0` off it.
+* `OpenPartialHomeomorph.contDiffOn_mul_chartCotangentSymbol`: the localized chart reading
+  `ρ(y) s_p(e⁻¹ y, ⟪η, ·⟫ ∘ de)` of a family whose chart reading is jointly smooth in the parameter
+  is jointly smooth at all nonzero frequencies.
 * `OpenPartialHomeomorph.classicalPrincipalSymbol_chartQuantization_ofHomogeneous`: for the
   cut-off term `a` of a smooth homogeneous function `s` read in the chart and localized by `ρ`,
   this is `φ ψ ρ s`, with the cutoffs read on `M`.
@@ -71,11 +74,11 @@ its principal symbol is `∑ᵢ χᵢ(x)² s(x, ξ) = s(x, ξ)`
 * `TauCeti.classicalPrincipalSymbolLinearMap_surjective`: on a σ-compact manifold, the principal
   symbol map onto the smooth positively homogeneous functions of degree `m` on the cotangent bundle
   is surjective.
+* `TauCeti.exists_mem_classicalPseudodifferentialOperators_classicalPrincipalSymbol_pos`: on a
+  σ-compact manifold there are operators of every real order with real positive principal symbol,
+  the symmetric patched quantizations of `‖η‖ ^ m`.
 * `TauCeti.classicalPrincipalSymbol_mulLeft_comp_comp_mulLeft`: localizing an operator by chart
   cutoffs `φ` and `ψ` multiplies its principal symbol by `φ ψ`.
-* `TauCeti.sub_locallyFiniteSum_mulLeft_comp_comp_mulLeft_mem_classicalPseudodifferentialOperators`:
-  the symmetric localization `∑ᵢ χᵢ P χᵢ` by chart cutoffs whose squares sum to `1` differs from
-  `P` by an operator of order `m - 1`.
 
 ## References
 
@@ -149,29 +152,50 @@ theorem classicalPrincipalSymbol_chartQuantization_of_notMem
 
 /-! ### Smooth homogeneous functions read in a chart -/
 
+omit he [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+/-- **Localized chart readings of smooth families.** Let `p ↦ s p` be a family of functions on the
+cotangent bundle, indexed by a real normed space, whose reading
+`(p, y, η) ↦ s_p(e⁻¹ y, ⟪η, ·⟫ ∘ de)` in the chart `e` (`TauCeti.chartCotangentSymbol`) is jointly
+smooth on the parameters times the chart target times the nonzero frequencies. For a cutoff `ρ`
+with compact support in the chart target, the localized reading
+`(p, y, η) ↦ ρ(y) s_p(e⁻¹ y, ⟪η, ·⟫ ∘ de)` is then jointly smooth at all nonzero frequencies, the
+cutoff extending it by `0` off the chart target. -/
+theorem contDiffOn_mul_chartCotangentSymbol (ρ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) {P : Type*}
+    [NormedAddCommGroup P] [NormedSpace ℝ P]
+    {s : P → (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℂ}
+    (hs : ContDiffOn ℝ ∞
+      (fun q : P × CoordinateSpace n × CoordinateSpace n ↦ chartCotangentSymbol (s q.1) e q.2)
+      (univ ×ˢ (e.target ×ˢ {η | η ≠ 0}))) :
+    ContDiffOn ℝ ∞ (fun q : P × CoordinateSpace n × CoordinateSpace n ↦
+      (ρ q.2.1 : ℂ) * chartCotangentSymbol (s q.1) e q.2) {q | q.2.2 ≠ 0} := by
+  rintro ⟨p, y, η⟩ (hη : η ≠ 0)
+  refine ContDiffAt.contDiffWithinAt ?_
+  by_cases hy : y ∈ e.target
+  · -- On the chart target, the reading is jointly smooth, and so is its product with `ρ`.
+    have hsA := hs.contDiffAt ((isOpen_univ.prod (e.open_target.prod isOpen_compl_singleton))
+      |>.mem_nhds (x := (p, y, η)) ⟨mem_univ p, hy, hη⟩)
+    exact (Complex.ofRealCLM.contDiff.comp
+      (ρ.contDiff.comp (contDiff_fst.comp contDiff_snd))).contDiffAt.mul hsA
+  · -- Off the chart target, `ρ` vanishes near `y`.
+    have hρ : ρ =ᶠ[𝓝 y] 0 :=
+      notMem_tsupport_iff_eventuallyEq.1 fun h ↦ hy (ρ.tsupport_subset h)
+    refine (contDiffAt_const (c := (0 : ℂ))).congr_of_eventuallyEq ?_
+    filter_upwards [continuous_snd.fst.continuousAt.eventually hρ] with q hq
+    simp [hq]
+
 omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- The function `(y, η) ↦ ρ(y) s(e⁻¹ y, ⟪η, ·⟫ ∘ de)` is smooth away from the zero frequency. -/
 private theorem contDiffOn_chartHomogeneousSymbol (ρ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
     {s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℂ}
     (hs : s ∈ homogeneousCotangentSymbols n M m) :
     ContDiffOn ℝ ∞ (fun p : CoordinateSpace n × CoordinateSpace n ↦
-      ((ρ p.1 : ℂ) * s (e.symm p.1)
-        ((innerSL ℝ p.2).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm p.1)))) •
-          ContinuousLinearMap.id ℂ ℂ) {p | p.2 ≠ 0} := by
-  rintro ⟨y, η⟩ hη
-  refine ContDiffAt.contDiffWithinAt ?_
-  by_cases hy : y ∈ e.target
-  · -- On the chart target, `s` read in the chart is smooth.
-    have hsA := ((mem_homogeneousCotangentSymbols_iff.1 hs).2.2 e he).contDiffAt
-      ((e.open_target.prod isOpen_compl_singleton).mem_nhds ⟨hy, hη⟩)
-    exact ((Complex.ofRealCLM.contDiff.comp (ρ.contDiff.comp contDiff_fst)).contDiffAt.mul
-      hsA).smul contDiffAt_const
-  · -- Off the chart target, `ρ` vanishes near `y`.
-    have hρ : ρ =ᶠ[𝓝 y] 0 :=
-      notMem_tsupport_iff_eventuallyEq.1 fun h ↦ hy (ρ.tsupport_subset h)
-    refine (contDiffAt_const (c := (0 : ℂ →L[ℂ] ℂ))).congr_of_eventuallyEq ?_
-    filter_upwards [continuous_fst.continuousAt.eventually hρ] with p hp
-    exact ContinuousLinearMap.ext_ring (by simp [hp])
+      ((ρ p.1 : ℂ) * chartCotangentSymbol s e p) • ContinuousLinearMap.id ℂ ℂ) {p | p.2 ≠ 0} := by
+  -- The constant family `s`, indexed by `ℝ`, read at the parameter `0`.
+  have h := contDiffOn_mul_chartCotangentSymbol ρ (P := ℝ) (s := fun _ ↦ s)
+    (((mem_homogeneousCotangentSymbols_iff.1 hs).2.2 e he).comp contDiff_snd.contDiffOn
+      fun q hq ↦ hq.2)
+  exact (h.comp ((contDiff_const (c := (0 : ℝ))).prodMk contDiff_id).contDiffOn
+    fun p hp ↦ hp).smul contDiffOn_const
 
 omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- **A smooth homogeneous function on the cotangent bundle read in a chart.** For a smooth
@@ -182,17 +206,16 @@ def chartHomogeneousSymbol (ρ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
     {s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℂ}
     (hs : s ∈ homogeneousCotangentSymbols n M m) :
     HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) ℂ ℂ m where
-  coefficient p := ((ρ p.1 : ℂ) * s (e.symm p.1)
-    ((innerSL ℝ p.2).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm p.1)))) •
-      ContinuousLinearMap.id ℂ ℂ
-  zero_covector y := by simp [(mem_homogeneousCotangentSymbols_iff.1 hs).1]
+  coefficient p := ((ρ p.1 : ℂ) * chartCotangentSymbol s e p) • ContinuousLinearMap.id ℂ ℂ
+  zero_covector y := by
+    simp [chartCotangentSymbol_apply, (mem_homogeneousCotangentSymbols_iff.1 hs).1]
   contDiffOn_coefficient := contDiffOn_chartHomogeneousSymbol he ρ hs
   homogeneous y η t ht := by
     have hη : innerSL ℝ (t • η) = t • innerSL ℝ η := by
       ext v
       simp
     refine ContinuousLinearMap.ext_ring ?_
-    simp only [hη, ContinuousLinearMap.smul_comp,
+    simp only [chartCotangentSymbol_apply, hη, ContinuousLinearMap.smul_comp,
       (mem_homogeneousCotangentSymbols_iff.1 hs).2.1 _ _ t ht, FunLike.coe_smul, Pi.smul_apply,
       ContinuousLinearMap.id_apply, Complex.real_smul, smul_eq_mul]
     ring
@@ -203,9 +226,7 @@ theorem chartHomogeneousSymbol_coefficient (ρ : 𝓓(⟨e.target, e.open_target
     {s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℂ}
     (hs : s ∈ homogeneousCotangentSymbols n M m) (y η : CoordinateSpace n) :
     (e.chartHomogeneousSymbol he ρ hs).coefficient (y, η) =
-      ((ρ y : ℂ) * s (e.symm y)
-        ((innerSL ℝ η).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm y)))) •
-          ContinuousLinearMap.id ℂ ℂ :=
+      ((ρ y : ℂ) * chartCotangentSymbol s e (y, η)) • ContinuousLinearMap.id ℂ ℂ :=
   (rfl)
 
 /-- **The principal symbol of a quantized homogeneous function.** The chart quantization, localized
@@ -223,7 +244,8 @@ theorem classicalPrincipalSymbol_chartQuantization_ofHomogeneous
         ℂ) * s x ξ := by
   by_cases hx : x ∈ e.source
   · rw [classicalPrincipalSymbol_chartQuantization he _ _ _ hx,
-      ClassicalSymbol.principal_ofHomogeneous, chartHomogeneousSymbol_coefficient, e.left_inv hx,
+      ClassicalSymbol.principal_ofHomogeneous, chartHomogeneousSymbol_coefficient,
+      chartCotangentSymbol_apply, e.left_inv hx,
       innerSL_toDual_symm_comp_inverse_mvfderiv
         (IsManifold.maximalAtlas_subset_of_le (by simp) he) hx]
     simp [cutoffPullback_one_apply_of_mem he _ hx, mul_assoc]
@@ -267,13 +289,13 @@ def principalSymbolQuantization :
     refine Finset.sum_congr rfl fun i _ ↦ (c i).chartQuantization_eq_add (hc i) _ _ ?_
     funext ⟨y, η⟩
     refine ContinuousLinearMap.ext_ring ?_
-    simp [mul_add]
+    simp [chartCotangentSymbol_apply, mul_add]
   map_smul' a s := by
     rw [RingHom.id_apply, Finset.smul_sum]
     refine Finset.sum_congr rfl fun i _ ↦ (c i).chartQuantization_eq_smul (hc i) _ _ a ?_
     funext ⟨y, η⟩
     refine ContinuousLinearMap.ext_ring ?_
-    simp [mul_left_comm]
+    simp [chartCotangentSymbol_apply, mul_left_comm]
 
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- Unfolding `TauCeti.principalSymbolQuantization`. -/
@@ -363,10 +385,9 @@ private theorem finsum_cutoffPullback_sq_mul {ι : Type*}
     (hsq : ∀ y, ∑ᶠ i, (e i).cutoffPullback (he i) (χ i) 1 y ^ 2 = 1) (x : M) (z : ℂ) :
     ∑ᶠ i, (((e i).cutoffPullback (he i) (χ i) 1 x ^ 2 : ℝ) : ℂ) * z = z := by
   -- Only the finitely many charts whose cutoff supports contain `x` contribute.
-  have hfin := hS.point_finite x
+  have hfin := finite_support_cutoffPullback he hS x
   have hr : Function.support (fun i ↦ (e i).cutoffPullback (he i) (χ i) 1 x) ⊆ hfin.toFinset :=
-    fun i hi ↦ hfin.mem_toFinset.2 <|
-      ((e i).tsupport_cutoffPullback_one (he i) (χ i)).subset (subset_tsupport _ hi)
+    fun i hi ↦ hfin.mem_toFinset.2 hi
   have hsq' := hsq x
   rw [finsum_eq_sum_of_support_subset _ fun i hi ↦ hr (by simpa using hi)] at hsq'
   rw [finsum_eq_sum_of_support_subset _ fun i hi ↦ hr fun h ↦ hi (by simp [h]),
@@ -412,6 +433,59 @@ theorem classicalPrincipalSymbolLinearMap_surjective [SigmaCompactSpace M] :
   rw [classicalPrincipalSymbol_patchedQuantization, finsum_congr hterm,
     finsum_cutoffPullback_sq_mul he hχ hsq]
 
+open scoped ComplexOrder in
+/-- **Operators of every order with positive principal symbol.** On a σ-compact manifold, for every
+real `m` there is a classical pseudodifferential operator of order `m` whose principal symbol is
+real and positive at every nonzero covector. It is the symmetric patched quantization
+`∑ᵢ χᵢ Op(‖η‖ ^ m) χᵢ` over chart cutoffs `χᵢ` whose squares sum to `1`, with principal symbol
+`∑ᵢ χᵢ(x)² ‖ηᵢ‖ ^ m`, where `ηᵢ` is the frequency of `ξ` in the `i`-th chart. -/
+theorem exists_mem_classicalPseudodifferentialOperators_classicalPrincipalSymbol_pos
+    [SigmaCompactSpace M] (m : ℝ) :
+    ∃ P ∈ classicalPseudodifferentialOperators (n := n) (M := M) m,
+      ∀ x (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
+        0 < classicalPrincipalSymbol m P x ξ := by
+  obtain ⟨ι, c, χ, hχ, hsq⟩ :=
+    exists_locallyFinite_finsum_sq_cutoffPullback_eq_one (E := CoordinateSpace n) (M := M)
+  set e := fun i ↦ chartAt (CoordinateSpace n) (c i)
+  have he (i : ι) : e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M :=
+    IsManifold.chart_mem_maximalAtlas (c i)
+  have hS : LocallyFinite fun i ↦ (e i).symm '' (tsupport (χ i) ∪ tsupport (χ i)) := by
+    simpa only [union_self] using hχ
+  set a : ι → ClassicalSymbol n ℂ ℂ m := fun _ ↦ ClassicalSymbol.ofHomogeneous default
+    (HomogeneousSymbol.normRpow (CoordinateSpace n) (CoordinateSpace n) ℂ m)
+  refine ⟨patchedQuantization he χ χ a hS,
+    patchedQuantization_mem_classicalPseudodifferentialOperators he χ χ a hS, fun y ξ hξ ↦ ?_⟩
+  -- The cutoff `χᵢ` read on `M`, and the frequency of `ξ` in the `i`-th chart.
+  set r := fun i ↦ (e i).cutoffPullback (he i) (χ i) 1 y
+  set η := fun i ↦ (InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
+    (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) y).inverse)
+  -- Over the chart source the frequency of `ξ ≠ 0` is nonzero.
+  have hη {i : ι} (hy : y ∈ (e i).source) : η i ≠ 0 :=
+    toDual_symm_comp_inverse_mvfderiv_ne_zero
+      (IsManifold.maximalAtlas_subset_of_le (by simp) (he i)) hy hξ
+  -- Each chart contributes `χᵢ(eᵢ y)² ‖ηᵢ‖ ^ m`, or `0` when `y` is outside its source.
+  have hterm (i : ι) : classicalPrincipalSymbol m ((e i).chartQuantization (he i) (χ i) (χ i)
+      (a i)) y ξ = ((r i ^ 2 * ‖η i‖ ^ m : ℝ) : ℂ) := by
+    by_cases hy : y ∈ (e i).source
+    · rw [OpenPartialHomeomorph.classicalPrincipalSymbol_chartQuantization (he i) _ _ _ hy]
+      simp [a, r, η, hη hy, OpenPartialHomeomorph.cutoffPullback_one_apply_of_mem (he i) _ hy, sq]
+    · simp [r, OpenPartialHomeomorph.cutoffPullback_apply_of_notMem (he i) _ _ hy,
+        OpenPartialHomeomorph.classicalPrincipalSymbol_chartQuantization_of_notMem (he i) _ _ _ hy]
+  rw [classicalPrincipalSymbol_patchedQuantization, finsum_congr hterm]
+  -- Some cutoff `χᵢ` is nonzero at `y`, since their squares sum to `1`; then `y` lies in the
+  -- source of the `i`-th chart and its term is positive.
+  obtain ⟨i, hi⟩ : ∃ i, r i ≠ 0 := by
+    by_contra! h
+    simpa [r, h] using hsq y
+  have hy : y ∈ (e i).source := by
+    by_contra hy
+    exact hi (OpenPartialHomeomorph.cutoffPullback_apply_of_notMem (he i) _ _ hy)
+  refine finsum_pos (fun j ↦ Complex.zero_le_real.2 (by positivity))
+    ⟨i, Complex.zero_lt_real.2 (mul_pos (pow_pos (abs_pos.2 hi) 2 |>.trans_eq (sq_abs _))
+      (Real.rpow_pos_of_pos (norm_pos_iff.2 (hη hy)) m))⟩ ?_
+  -- Only the charts whose cutoff supports contain `y` contribute.
+  exact (finite_support_cutoffPullback he hχ y).subset fun j hj h ↦ hj (by simp [r, h])
+
 /-! ### Symmetric localization -/
 
 /-- **The principal symbol of a localized operator.** For cutoffs `φ` and `ψ` in a chart `e`, read
@@ -452,67 +526,5 @@ theorem classicalPrincipalSymbol_mulLeft_comp_comp_mulLeft
   · rw [e.classicalPrincipalSymbol_chartQuantization_of_notMem he θ θ a hx,
       e.complexCutoffPullback_apply_of_notMem he _ _ hx]
     simp
-
-section SquarePartition
-
-variable {ι : Type*} {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
-  {he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
-  {χ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
-  {P : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
-    C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
-  {hQ : ∀ f, LocallyFinite fun i ↦ Function.support
-    ((LinearMap.mulLeft ℂ ((e i).complexCutoffPullback (he i) (χ i) 1) ∘ₗ P ∘ₗ
-      LinearMap.mulLeft ℂ ((e i).complexCutoffPullback (he i) (χ i) 1)) f)}
-
-/-- **Symmetric localization by a square partition.** Let `χᵢ` be cutoffs in charts `eᵢ` whose
-chart preimages form a locally finite family and whose squares, read on `M`, add up to `1`. Then
-every classical pseudodifferential operator `P` of order `m` differs from its symmetric
-localization `∑ᵢ χᵢ P χᵢ` by an operator of order `m - 1`, so both have the same principal symbol.
-Each `χᵢ P χᵢ` is the chart quantization of the symbol of the compression of `P` by `χᵢ`
-(`OpenPartialHomeomorph.chartQuantization_eq_mulLeft_comp_comp_mulLeft`); for the ordinary
-localization `∑ᵢ ρᵢ P χᵢ` by a finite partition of unity `ρᵢ`, with `χᵢ = 1` near the support of
-`ρᵢ`, the difference has order `-∞` instead
-(`TauCeti.sub_sum_chartQuantization_mem_smoothingPseudodifferentialOperators`). -/
-theorem sub_locallyFiniteSum_mulLeft_comp_comp_mulLeft_mem_classicalPseudodifferentialOperators
-    (hP : P ∈ classicalPseudodifferentialOperators m)
-    (hS : LocallyFinite fun i ↦ (e i).symm '' tsupport (χ i))
-    (hsq : ∀ y, ∑ᶠ i, (e i).cutoffPullback (he i) (χ i) 1 y ^ 2 = 1) :
-    P - ContMDiffMap.locallyFiniteSum (fun i ↦
-        LinearMap.mulLeft ℂ ((e i).complexCutoffPullback (he i) (χ i) 1) ∘ₗ P ∘ₗ
-          LinearMap.mulLeft ℂ ((e i).complexCutoffPullback (he i) (χ i) 1)) hQ ∈
-      classicalPseudodifferentialOperators (m - 1) := by
-  set c := fun i ↦ (e i).complexCutoffPullback (he i) (χ i) 1
-  have hc (i : ι) : tsupport (c i) ⊆ (e i).symm '' tsupport (χ i) :=
-    (e i).tsupport_complexCutoffPullback_subset (he i) _ _
-  have hPi (i : ι) : LinearMap.mulLeft ℂ (c i) ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ (c i) ∈
-      classicalPseudodifferentialOperators m :=
-    mulLeft_comp_mem_classicalPseudodifferentialOperators
-      (comp_mulLeft_mem_classicalPseudodifferentialOperators hP _) _
-  have hsupp (i : ι) (f) : tsupport ((LinearMap.mulLeft ℂ (c i) ∘ₗ P ∘ₗ
-      LinearMap.mulLeft ℂ (c i)) f) ⊆ (e i).symm '' tsupport (χ i) := by
-    rw [LinearMap.comp_apply, LinearMap.mulLeft_apply, ContMDiffMap.coe_mul]
-    exact tsupport_mul_subset_left.trans (hc i)
-  -- A function vanishing near the support of `χᵢ` is killed by the right factor `χᵢ`.
-  have hloc (i : ι) (f) (hf : ∀ᶠ y in 𝓝ˢ ((e i).symm '' tsupport (χ i)), f y = 0) :
-      (LinearMap.mulLeft ℂ (c i) ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ (c i)) f = 0 := by
-    have h0 : LinearMap.mulLeft ℂ (c i) f = 0 := by
-      ext y
-      by_cases hy : c i y = 0
-      · simp [hy]
-      · simp [hf.self_of_nhdsSet y (hc i (subset_tsupport _ hy))]
-    simp [h0]
-  have hQm := locallyFiniteSum_mem_classicalPseudodifferentialOperators (hP := hQ) hS
-    (fun i ↦ (e i).isCompact_symm_image_tsupport (χ i)) hPi hsupp hloc
-  -- The principal symbol of `∑ᵢ χᵢ P χᵢ` is `∑ᵢ χᵢ(x)² σ_m(P)(x, ξ) = σ_m(P)(x, ξ)`.
-  refine sub_mem_classicalPseudodifferentialOperators_of_classicalPrincipalSymbol_eq hP hQm
-    fun x ξ ↦ ?_
-  rw [classicalPrincipalSymbol_locallyFiniteSum hS hsupp hPi hQm]
-  refine (Eq.trans (finsum_congr fun i ↦ ?_) (finsum_cutoffPullback_sq_mul he hS hsq x _)).symm
-  rw [classicalPrincipalSymbol_mulLeft_comp_comp_mulLeft (he i) _ _ hP,
-    OpenPartialHomeomorph.complexCutoffPullback_one_apply]
-  push_cast
-  ring
-
-end SquarePartition
 
 end TauCeti

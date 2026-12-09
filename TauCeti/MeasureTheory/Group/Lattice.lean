@@ -44,6 +44,8 @@ formula (`QuotientGroup.lintegral_eq_lintegral_automorphize`), and `G ⧸ Γ` is
   is finite.
 * `Subgroup.IsLattice.of_isHaarMeasure`, `Subgroup.IsUniformLattice.of_isHaarMeasure`: being a
   (uniform) lattice does not depend on the Haar measure.
+* `Subgroup.covolume_op_eq_covolume`: for an inversion invariant measure, the left and right
+  actions of a countable subgroup have the same covolume.
 * `Subgroup.isLattice_of_isFundamentalDomain_measure_lt_top`: for an inversion invariant Haar
   measure, a discrete subgroup whose left action has a fundamental domain of finite measure is a
   lattice.
@@ -113,6 +115,17 @@ theorem _root_.MeasureTheory.IsFundamentalDomain.preimage_inv_op [MeasurableInv 
   · exact ⟨⟨γ.val.unop⁻¹, inv_mem (mem_op.mp γ.property)⟩, by ext; simp⟩
   · simp [Subgroup.smul_def, mul_inv_rev]
 
+/-- For an inversion invariant measure, the left and right actions of a countable subgroup with a
+fundamental domain have the same covolume: inversion exchanges their fundamental domains. -/
+theorem covolume_op_eq_covolume [MeasurableMul G] [MeasurableInv G] {Γ : Subgroup G}
+    [Countable Γ] {μ : Measure G} [μ.IsMulLeftInvariant] [μ.IsInvInvariant]
+    (h : HasFundamentalDomain Γ G μ) : covolume Γ.op G μ = covolume Γ G μ := by
+  obtain ⟨s, hs⟩ := h.ExistsIsFundamentalDomain
+  have : Countable Γ.op := (equivOp Γ).symm.injective.countable
+  -- a left invariant measure that is invariant under inversion is right invariant
+  have : μ.IsMulRightInvariant := μ.inv_eq_self ▸ inferInstance
+  rw [hs.preimage_inv_op.covolume_eq_volume, Measure.measure_preimage_inv, hs.covolume_eq_volume]
+
 variable [TopologicalSpace G] {Γ : Subgroup G} {μ : Measure G}
 
 /-- A lattice in a hereditarily Lindelöf (for instance second countable) group is countable. -/
@@ -127,7 +140,7 @@ theorem IsLattice.hasFundamentalDomain (h : Γ.IsLattice μ) : HasFundamentalDom
 /-- The quotient of `G` by a uniform lattice is compact. -/
 theorem IsUniformLattice.compactSpace (h : Γ.IsUniformLattice μ) : CompactSpace (G ⧸ Γ) :=
   have ⟨_, hK, hKΓ⟩ := h.exists_isCompact_mul_eq_univ
-  ⟨QuotientGroup.image_mk_eq_univ_iff.mpr hKΓ ▸ hK.image QuotientGroup.continuous_mk⟩
+  QuotientGroup.compactSpace_of_isCompact_mul_eq_univ hK hKΓ
 
 variable [IsTopologicalGroup G]
 
@@ -219,8 +232,8 @@ theorem isUniformLattice_iff_discreteTopology_and_compactSpace [IsTopologicalGro
   -- `K * Γ = G` says the right `Γ`-translates of `K` cover `G`
   have hcov : s ⊆ ⋃ γ : Γ.op, γ • K := fun x _ ↦ by
     obtain ⟨k, hk, γ, hγ, rfl⟩ : x ∈ K * (Γ : Set G) := hKΓ ▸ mem_univ x
-    refine mem_iUnion.mpr ⟨⟨MulOpposite.op γ, Subgroup.mem_op.mpr hγ⟩, k, hk, ?_⟩
-    simp only [Subgroup.mk_smul, op_smul_eq_mul]
+    -- `⟨op γ, _⟩ • k = k * γ` is `rfl`, as are `Subgroup.mk_smul` and `op_smul_eq_mul`
+    exact mem_iUnion.mpr ⟨⟨MulOpposite.op γ, Subgroup.mem_op.mpr hγ⟩, k, hk, rfl⟩
   exact ⟨⟨inferInstance, inferInstance, hd, s, hs,
     (hs.measure_le_of_subset_iUnion_smul hcov).trans_lt hK.measure_lt_top⟩, K, hK, hKΓ⟩
 

@@ -13,6 +13,7 @@ public import Mathlib.Analysis.Calculus.LogDeriv
 
 import Mathlib.Algebra.Order.ToIntervalMod
 import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
@@ -42,8 +43,16 @@ protected so that opening `Function.Periodic` does not shadow `deriv` and `logDe
   periodic.
 * `TauCeti.periodic_fderiv_of_apply_add_eq_add`: the Fréchet derivative of a function with
   `f (x + c) = f x + d` is `c`-periodic.
+* `TauCeti.fderiv_add_fst_of_apply_add_eq_add`: its form on a product, for a translation of the
+  first coordinate.
+* `TauCeti.fderiv_add_eq_of_eventually_apply_add_eq_add`: its local form, for `f` satisfying
+  `f (y + c) = f y + d` only near a point `x`: the derivatives at `x + c` and `x` agree.
 * `TauCeti.periodic_deriv_of_apply_add_eq_add`: its one-variable form; for instance the derivative
   of a lift of a degree one circle map is `1`-periodic.
+* `TauCeti.comp_deriv_add_eq`: differentiating a seam identity `P ∘ Φ(t + d) = G(t)` for
+  operator-valued maps gives `P ∘ Φ'(t + d) = G'(t)`.
+* `Function.deriv_add_eq_mul_of_forall_add_eq_mul`: the derivative of a function with a
+  multiplier under translation has the same multiplier.
 * `Function.Periodic.deriv`: the derivative of a periodic function is periodic.
 * `Function.Periodic.iteratedDeriv`: the iterated derivatives of a periodic function are
   periodic.
@@ -77,6 +86,27 @@ theorem periodic_fderiv_of_apply_add_eq_add {𝕜 E F : Type*} [NontriviallyNorm
     Function.Periodic (fderiv 𝕜 f) c := fun x ↦ by
   rw [← fderiv_comp_add_right, funext h, fderiv_add_const]
 
+/-- If `f (y + c) = f y + d` for all `y` near `x`, the Fréchet derivative of `f` at `x + c` is its
+derivative at `x`. This is the local form of `TauCeti.periodic_fderiv_of_apply_add_eq_add`, for a
+map commuting with translations only on an open set, such as a collar of the strip. -/
+theorem fderiv_add_eq_of_eventually_apply_add_eq_add {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {f : E → F} {c x : E} {d : F} (h : ∀ᶠ y in nhds x, f (y + c) = f y + d) :
+    fderiv 𝕜 f (x + c) = fderiv 𝕜 f x := by
+  rw [← fderiv_comp_add_right,
+    Filter.EventuallyEq.fderiv_eq (h : (fun y ↦ f (y + c)) =ᶠ[nhds x] fun y ↦ f y + d),
+    fderiv_add_const]
+
+/-- A map on a product with `f (p + (c, 0)) = f p + d`, such as a map of the strip commuting with
+the deck translations, has a Fréchet derivative of period `c` in the first coordinate. This is
+`TauCeti.periodic_fderiv_of_apply_add_eq_add` for the translation `(c, 0)`. -/
+theorem fderiv_add_fst_of_apply_add_eq_add {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [NormedAddCommGroup G] [NormedSpace 𝕜 G] {f : E × F → G} {c : E} {d : G}
+    (h : ∀ p, f (p + (c, 0)) = f p + d) (x : E) (y : F) :
+    fderiv 𝕜 f (x + c, y) = fderiv 𝕜 f (x, y) := by
+  simpa using periodic_fderiv_of_apply_add_eq_add (𝕜 := 𝕜) h (x, y)
+
 /-- The derivative of a function with `f (x + c) = f x + d`, such as a lift of a degree one circle
 map (`c = d = 1`), is `c`-periodic. This is the one-variable form of
 `TauCeti.periodic_fderiv_of_apply_add_eq_add`; for `d = 0` it is `Function.Periodic.deriv`. -/
@@ -85,9 +115,26 @@ theorem periodic_deriv_of_apply_add_eq_add {𝕜 F : Type*} [NontriviallyNormedF
     (h : ∀ x, f (x + c) = f x + d) : Function.Periodic (deriv f) c := fun x ↦ by
   simp only [← fderiv_apply_one_eq_deriv, periodic_fderiv_of_apply_add_eq_add h x]
 
+/-- Differentiating a seam identity `P Φ(t + d) = G(t)` gives `P Φ'(t + d) = G'(t)`. -/
+theorem comp_deriv_add_eq {F V : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [NormedAddCommGroup V] [NormedSpace ℝ V] {Φ : ℝ → F →L[ℝ] V} {P : V →L[ℝ] V} {d t : ℝ}
+    {G : ℝ → F →L[ℝ] V} {G' : F →L[ℝ] V} (hΦd : DifferentiableAt ℝ Φ (t + d))
+    (hG : HasDerivAt G G' t) (hseam : ∀ t, P ∘L Φ (t + d) = G t) : P ∘L deriv Φ (t + d) = G' := by
+  have h : HasDerivAt (fun s => P ∘L Φ (s + d)) (P ∘L deriv Φ (t + d)) t := by
+    simpa using (hasDerivAt_const t P).clm_comp (hΦd.hasDerivAt.comp_add_const t d)
+  rw [funext hseam] at h
+  exact h.unique hG
+
 end TauCeti
 
 namespace Function
+
+/-- If `u(x + T) = ρ u(x)` for all `x`, then also `u'(x + T) = ρ u'(x)`. -/
+theorem deriv_add_eq_mul_of_forall_add_eq_mul {T : ℝ} {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAlgebra ℝ 𝕜] {u : ℝ → 𝕜} {ρ : 𝕜} (h : ∀ x, u (x + T) = ρ * u x) (x : ℝ) :
+    deriv u (x + T) = ρ * deriv u x := by
+  simpa only [deriv_comp_add_const, deriv_const_mul_field'] using
+    congrArg (fun f ↦ deriv f x) (funext h)
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 

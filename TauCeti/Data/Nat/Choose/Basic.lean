@@ -23,7 +23,8 @@ import Mathlib.Tactic.Ring
 
 This file records arithmetic identities involving natural-number binomial coefficients.
 
-Besides four identities and a parity formula for the second binomial coefficient, the sum
+Besides four identities and a parity formula for the second binomial coefficient, the
+difference `C(n + 3, 3) - C(n + 1, 3) = (n + 1)²` of third binomial coefficients, the sum
 `2ⁿ - 2` of the inner binomial coefficients `C(n, i)`, `0 < i < n`, and the sum `2ⁿ` of all of
 them over the antidiagonal, it develops Vandermonde's convolution
 `∑ i, C(A, i) * C(B, r - i) = C(A + B, r)` in the shape taken by factorial moments of a law
@@ -38,6 +39,7 @@ the summation index. The weighted sum is again a single binomial coefficient,
 * `Nat.mul_add_succ_self_div_two_eq_succ_choose_two_add`:
   `p * (q + (p + 1)) / 2 = C(p + 1, 2) + p * q / 2`.
 * `Nat.add_choose_two`: the second binomial coefficient of a sum, with its cross term.
+* `Nat.add_three_choose_three`: `C(n + 3, 3) = C(n + 1, 3) + (n + 1)²`.
 * `Nat.two_mul_choose_two_add_mul`: `2 C(a, 2) + ab = a(a + b - 1)`, and its form
   `Nat.two_mul_choose_two_add_mul_sub`: `2 C(i, 2) + i (n - i) = (n - 1) i` for `i ≤ n`.
 * `Nat.add_choose_two_add_choose_two`: `C(m + i, 2) + C(i, 2) = (m + i - 1) i + C(m, 2)`.
@@ -59,10 +61,14 @@ the summation index. The weighted sum is again a single binomial coefficient,
   falling factorial of the summation index.
 * `Nat.add_choose_mul_choose_mul_choose`: choosing `r` of `i` objects and `s` of `j` objects
   factors through choosing `r + s` of all `i + j` objects.
+* `Nat.add_choose_mul_mul_eq_mul_pred_mul_choose`: marking one element in each block of a partition.
 * `Nat.add_ascFactorial_mul_multichoose`: a rising factorial absorbed into a multiset
   coefficient, `(r + k)⁽ᵐ⁾ * multichoose r k = r⁽ᵐ⁾ * multichoose (r + m) k`.
+* `Nat.multichoose_mul_factorial_mul_factorial`: `(n + 1) multichoose k · n! · k! = (n + k)!`.
 * `Nat.mem_filter_range_not_dvd_choose`: among `k ≤ n`, the condition `p ∤ n choose k` alone
   decides membership, since `n choose k = 0` for `k > n`.
+* `Nat.add_one_mul_choose_succ_add_sub_mul_choose`: the weighted Pascal identity
+  `(j + 1) * C(m + 1, n + 1) + (n - j) * C(m, n + 1) = (j + 1 + (m - n)) * C(m, n)` for `j ≤ n`.
 
 ## References
 
@@ -111,6 +117,21 @@ theorem add_choose_two (m n : ℕ) : (m + n).choose 2 = m.choose 2 + n.choose 2 
       have h2 : (n + 1).choose 2 = n.choose 1 + n.choose 2 := choose_succ_succ n 1
       rw [h1, h2, ih, choose_one_right, choose_one_right]
       ring
+
+/-- `C(r + 1, 2) = C(r, 2) + r`. -/
+theorem succ_choose_two (r : ℕ) : (r + 1).choose 2 = r.choose 2 + r := by
+  simpa using add_choose_two r 1
+
+/-- Raising the upper index of `C(·, 3)` by two adds a square:
+`C(n + 3, 3) = C(n + 1, 3) + (n + 1)²`, that is `C(n + 3, 3) - C(n + 1, 3) = (n + 1)²`. -/
+theorem add_three_choose_three (n : ℕ) : (n + 3).choose 3 = (n + 1).choose 3 + (n + 1) ^ 2 := by
+  have h₃ := choose_succ_succ' (n + 2) 2
+  have h₂ := choose_succ_succ' (n + 1) 2
+  have h₁ := choose_succ_succ' (n + 1) 1
+  have h := add_one_mul_choose_eq n 1
+  simp only [add_assoc, Nat.reduceAdd, choose_one_right] at h₃ h₂ h₁ h
+  rw [h₃, h₂, h₁]
+  nlinarith [h]
 
 /-- Twice `C(a, 2)`, plus `ab`, is `a(a + b - 1)`, with truncated subtraction. -/
 theorem two_mul_choose_two_add_mul (a b : ℕ) : 2 * a.choose 2 + a * b = a * (a + b - 1) := by
@@ -245,6 +266,12 @@ theorem add_ascFactorial_mul_multichoose (r m k : ℕ) :
     _ = k ! * (r.ascFactorial m * (r + m).multichoose k) := by
       rw [ascFactorial_eq_factorial_mul_choose' (r + m) k, multichoose_eq]; ring
 
+/-- Multichoose numbers with factorials cleared: `(n + 1) multichoose k · n! · k! = (n + k)!`. -/
+theorem multichoose_mul_factorial_mul_factorial (n k : ℕ) :
+    (n + 1).multichoose k * (n ! * k !) = (n + k)! := by
+  rw [multichoose_eq, show n + 1 + k - 1 = n + k by omega, ← mul_assoc]
+  exact add_choose_mul_factorial_mul_factorial _ _
+
 /-- **Vandermonde's convolution weighted by a falling factorial of the summation index.**
 
 Weighting the `i`th summand of `∑ i, C(A, i) * C(B, r - i) = C(A + B, r)` by `(i)ₘ` multiplies
@@ -300,6 +327,23 @@ theorem add_choose_mul_choose_mul_choose {i j r s : ℕ} (hs : s ≤ j) :
     choose_mul hs, ← mul_assoc, choose_mul (le_add_right r s),
     Nat.add_sub_cancel_left, Nat.sub_sub]
 
+/-- Marking one member of an `a`-element subset and one member of its `b`-element complement
+gives the same count as first choosing the two marked elements in order, then choosing the
+remaining `a - 1` members of the subset. -/
+theorem add_choose_mul_mul_eq_mul_pred_mul_choose {a b : ℕ} (ha : 0 < a) :
+    (a + b).choose a * (a * b) =
+      ((a + b) * (a + b - 1)) * (a + b - 2).choose (a - 1) := by
+  have h := add_choose_mul_choose_mul_choose (i := b) (j := a) (r := 1) (s := 1)
+    (Nat.one_le_iff_ne_zero.mpr ha.ne')
+  rw [Nat.add_comm b a, ← choose_symm_add (a := a) (b := b)] at h
+  simp only [choose_one_right] at h
+  have htwo : (a + b).choose 2 * 2 = (a + b) * (a + b - 1) := by
+    simpa [Nat.mul_comm 2] using two_mul_choose_two_add_mul (a + b) 0
+  calc
+    _ = (a + b).choose a * b * a := by ring
+    _ = ((a + b).choose 2 * 2) * (a + b - 2).choose (a - 1) := h
+    _ = _ := by rw [htwo]
+
 /-- Membership in the set of `k ≤ n` with `p ∤ n choose k` only depends on the divisibility:
 `n choose k = 0` is divisible by `p` for `k > n`. -/
 theorem mem_filter_range_not_dvd_choose {p n k : ℕ} :
@@ -307,5 +351,20 @@ theorem mem_filter_range_not_dvd_choose {p n k : ℕ} :
   refine ⟨fun h ↦ (mem_filter.mp h).2, fun h ↦ mem_filter.mpr ⟨mem_range.mpr ?_, h⟩⟩
   by_contra! hk
   exact h (by simp [choose_eq_zero_of_lt (lt_of_succ_le hk)])
+
+/-- Weighted Pascal identity combining `(m + 1).choose (n + 1)` and `m.choose (n + 1)` into
+`m.choose n` when `j ≤ n`. -/
+theorem add_one_mul_choose_succ_add_sub_mul_choose {m n j : ℕ} (hjn : j ≤ n) :
+    (j + 1) * (m + 1).choose (n + 1) + (n - j) * m.choose (n + 1) =
+      (j + 1 + (m - n)) * m.choose n := by
+  rw [choose_succ_succ']
+  have hsub : j + 1 + (n - j) = n + 1 := by omega
+  calc
+    (j + 1) * (m.choose n + m.choose (n + 1)) + (n - j) * m.choose (n + 1)
+        = (j + 1) * m.choose n + (j + 1 + (n - j)) * m.choose (n + 1) := by ring
+    _ = (j + 1) * m.choose n + (n + 1) * m.choose (n + 1) := by rw [hsub]
+    _ = (j + 1) * m.choose n + (m - n) * m.choose n := by
+      rw [mul_comm (n + 1), choose_succ_right_eq, mul_comm (m.choose n)]
+    _ = (j + 1 + (m - n)) * m.choose n := by ring
 
 end Nat

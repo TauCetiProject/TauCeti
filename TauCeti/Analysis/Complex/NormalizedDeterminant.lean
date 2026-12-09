@@ -36,6 +36,8 @@ loop of determinants.
   inverts the normalized determinant.
 * `ContinuousLinearEquiv.normalizedDet_prodCongr`: the normalized determinant of `A × B` is the
   product of those of `A` and `B`.
+* `ContinuousLinearEquiv.normalizedDet_eq_pow_finrank_of_apply_eq_smul`: multiplication by a
+  scalar `z` of the unit circle has normalized determinant `z ^ dim E`.
 * `ContinuousLinearEquiv.normalizedDet_eq_pow_mul_pow_of_apply_tmul`: the normalized determinant
   of `A₁ ⊗ A₂` on the projective tensor product is
   `normalizedDet A₁ ^ dim E₂ * normalizedDet A₂ ^ dim E₁`.
@@ -145,6 +147,17 @@ theorem normalizedDet_prodCongr {E' : Type*} [NormedAddCommGroup E'] [NormedSpac
   ext1
   simp only [coe_normalizedDet, Circle.coe_mul, hdet, norm_mul, Complex.ofReal_mul]
   ring
+
+/-- An automorphism acting as multiplication by a scalar `z` of the unit circle has normalized
+determinant `z ^ dim E`. In infinite dimension both sides are `1`, since then the determinant is `1`
+and the rank is `0`. -/
+theorem normalizedDet_eq_pow_finrank_of_apply_eq_smul {A : E ≃L[ℂ] E} {z : Circle}
+    (h : ∀ v, A v = (z : ℂ) • v) :
+    A.normalizedDet = z ^ Module.finrank ℂ E := by
+  have hA : (A.toLinearEquiv : E →ₗ[ℂ] E) = (z : ℂ) • LinearMap.id :=
+    LinearMap.ext fun v ↦ h v
+  ext1
+  simp [coe_normalizedDet, hA, LinearMap.det_smul]
 
 section TensorProduct
 

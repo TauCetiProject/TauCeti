@@ -223,6 +223,11 @@ theorem generatorChain_apply [DecidableEq Point] (g : D.Generator) (q : Point) :
   simp only [generatorChain, Set.indicator_apply, Set.mem_range, point_apply, exists_point_iff,
     Pi.one_apply]
 
+/-- Every coefficient of the `0`-chain of a generator is `0` or `1`. -/
+theorem generatorChain_eq_zero_or_eq_one (g : D.Generator) (q : Point) :
+    D.generatorChain g q = 0 ∨ D.generatorChain g q = 1 :=
+  Set.indicator_eq_zero_or_self _ _ _
+
 /-- The `0`-chain of a generator is the sum of the unit chains at its intersection points. -/
 theorem generatorChain_eq_sum_single [DecidableEq Point] (g : D.Generator) :
     D.generatorChain g = ∑ i, Pi.single (D.point g i) 1 := by
@@ -305,6 +310,13 @@ theorem betaPoint_injective : Function.Injective D.betaPoint := by
   refine Generator.ext D fun i ↦ ?_
   have hi := congrFun h (σ i)
   rwa [betaPoint, betaPoint, Equiv.symm_apply_apply] at hi
+
+/-- The `0`-chain of a generator is the sum of the unit chains at its points on the
+`β`-curves. -/
+theorem generatorChain_eq_sum_single_betaPoint [DecidableEq Point] (g : D.Generator) :
+    D.generatorChain g = ∑ j, Pi.single (D.betaPoint g j) 1 := by
+  rw [D.generatorChain_eq_sum_single, ← Equiv.sum_comp g.1.symm]
+  simp only [betaPoint, point_apply]
 
 /-- Construct a generator from one intersection point on each `β`-curve, provided that the
 `α`-curves of these points are all different and exhaust the `α`-curves. -/

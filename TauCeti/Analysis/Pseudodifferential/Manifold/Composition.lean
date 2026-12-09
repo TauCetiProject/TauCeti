@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Pseudodifferential.Composition.Classical
 public import TauCeti.Analysis.Pseudodifferential.Manifold.PrincipalSymbol
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Smoothing
+import TauCeti.Algebra.Module.LinearMap.Basic
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
-import TauCeti.Analysis.Pseudodifferential.Composition.Classical
+import TauCeti.Analysis.Pseudodifferential.Composition.Quantization
 import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
 import TauCeti.Geometry.Manifold.IsManifold.MaximalAtlas
 
@@ -102,6 +104,9 @@ and `ψ`, for `χ` equal to `1` on the support of `ψ`.
 * `TauCeti.comp_mem_smoothingPseudodifferentialOperators_of_left`,
   `TauCeti.comp_mem_smoothingPseudodifferentialOperators_of_right`: the operators of order `-∞`
   form a two-sided ideal in the classical pseudodifferential operators of all orders.
+* `TauCeti.mulLeft_comp_comp_mulLeft_sub_comp_mem_smoothingPseudodifferentialOperators`: for
+  cutoffs `χ = 1` near the support of `φ` and `χ₂ = 1` on the support of `χ`, the compressions
+  `φ P Q ψ` and `(φ P χ₂) (χ Q ψ)` differ by an operator of order `-∞`.
 * `TauCeti.pow_mem_classicalPseudodifferentialOperators`: the `k`-th power of a classical
   pseudodifferential operator of order `m` is classical of order `k m`.
 * `TauCeti.comp_mem_classicalPseudodifferentialOperators_of_local_left` and
@@ -446,6 +451,47 @@ theorem comp_mem_smoothingPseudodifferentialOperators_of_right
     comp_mem_classicalPseudodifferentialOperators hQ
       (mem_smoothingPseudodifferentialOperators_iff.1 hP (m' - m))
 
+/-- **Localizing a composition.** Let `χ` be equal to `1` near the support of `φ` and `χ₂` equal to
+`1` on the support of `χ`, all read on `M` through the chart. Then `φ P Q ψ` and
+`(φ P χ₂) (χ Q ψ)` differ by an operator of order `-∞`: their difference is `φ P (1 - χ) Q ψ`, and
+`φ P (1 - χ)` has order `-∞` by pseudolocality. -/
+theorem mulLeft_comp_comp_mulLeft_sub_comp_mem_smoothingPseudodifferentialOperators
+    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    {he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
+    (hP : P ∈ classicalPseudodifferentialOperators m')
+    (hQ : Q ∈ classicalPseudodifferentialOperators m) {φ ψ χ χ₂ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
+    (hχφ : ∀ᶠ y in 𝓝ˢ (tsupport φ), χ y = 1) (hχ₂χ : ∀ y ∈ tsupport χ, χ₂ y = 1) :
+    LinearMap.mulLeft ℂ (e.complexCutoffPullback he φ 1) ∘ₗ (P ∘ₗ Q) ∘ₗ
+        LinearMap.mulLeft ℂ (e.complexCutoffPullback he ψ 1) -
+      (LinearMap.mulLeft ℂ (e.complexCutoffPullback he φ 1) ∘ₗ P ∘ₗ
+          LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ₂ 1)) ∘ₗ
+        (LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ 1) ∘ₗ Q ∘ₗ
+          LinearMap.mulLeft ℂ (e.complexCutoffPullback he ψ 1)) ∈
+      smoothingPseudodifferentialOperators := by
+  set X := e.complexCutoffPullback he χ 1
+  -- Since `χ₂ χ = χ`, the difference is `φ P (1 - χ) Q ψ`.
+  have hX (R : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+      LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ₂ 1) ∘ₗ LinearMap.mulLeft ℂ X ∘ₗ R =
+        LinearMap.mulLeft ℂ X ∘ₗ R := by
+    rw [← LinearMap.comp_assoc, ← LinearMap.mulLeft_mul, mul_comm,
+      e.complexCutoffPullback_one_mul_complexCutoffPullback_one_of_tsupport_subset he hχ₂χ]
+  set Φ := e.complexCutoffPullback he φ 1
+  set Ψ := e.complexCutoffPullback he ψ 1
+  have hsplit : LinearMap.mulLeft ℂ Φ ∘ₗ (P ∘ₗ Q) ∘ₗ LinearMap.mulLeft ℂ Ψ =
+      (LinearMap.mulLeft ℂ Φ ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ₂ 1)) ∘ₗ
+          (LinearMap.mulLeft ℂ X ∘ₗ Q ∘ₗ LinearMap.mulLeft ℂ Ψ) +
+        (LinearMap.mulLeft ℂ Φ ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ (1 - X)) ∘ₗ
+          (Q ∘ₗ LinearMap.mulLeft ℂ Ψ) := by
+    simp only [LinearMap.comp_assoc]
+    rw [LinearMap.comp_eq_comp_mulLeft_comp_add_comp_mulLeft_one_sub_comp P _ X, LinearMap.comp_add]
+    simp only [hX]
+  rw [hsplit, add_sub_cancel_left]
+  exact comp_mem_smoothingPseudodifferentialOperators_of_left
+    (mulLeft_comp_comp_mulLeft_mem_smoothingPseudodifferentialOperators hP
+      (e.disjoint_tsupport_complexCutoffPullback_one_sub he hχφ))
+    (comp_mulLeft_mem_classicalPseudodifferentialOperators hQ _)
+
 end General
 
 /-! ### Principal symbols of compositions -/
@@ -502,7 +548,7 @@ omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 and `b` are the symbols of the compressions of `P` by `φ`, `χ₂` and of `Q` by `χ`, `ψ`, then `a # b`
 is the symbol of the compression of `P ∘ X Q` by `φ` and `ψ`: the factor `X` keeps the output of
 `Q` inside the chart, where it is read off by `Op(b)`. -/
-private theorem quantizeSchwartzValue_sharp_eq_complexChartCompression_comp_mulLeft_comp
+theorem quantizeSchwartzValue_sharp_eq_complexChartCompression_comp_mulLeft_comp
     {e : OpenPartialHomeomorph M (CoordinateSpace n)}
     (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
     {φ ψ χ χ₂ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hχ₂ : ∀ y ∈ tsupport χ, χ₂ y = 1)
@@ -565,13 +611,9 @@ private theorem classicalPrincipalSymbol_comp_mulLeft_one_sub_comp_eq_zero
         e.complexChartCompression he φ φ
           ((LinearMap.mulLeft ℂ Θ ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ (1 - X)) ∘ₗ Q)
           (ContMDiffMap.ofContDiff u (u.smooth ⊤)) y := by
-    rw [hc, OpenPartialHomeomorph.complexChartCompression_apply,
-      OpenPartialHomeomorph.complexChartCompression_apply]
-    by_cases hy : φ y = 0
-    · simp [hy]
-    have hyt : y ∈ e.target := φ.tsupport_subset (subset_tsupport _ hy)
-    simp [Θ, e.complexCutoffPullback_apply_of_mem he _ _ (e.map_target hyt), e.right_inv hyt,
-      hθφ y (subset_tsupport _ hy)]
+    rw [hc]
+    simp only [Θ, LinearMap.comp_assoc,
+      OpenPartialHomeomorph.complexChartCompression_mulLeft_comp_of_eq_one he hθφ]
   have h₁ := coefficient_principal_apply_eq_classicalPrincipalSymbol hPXQ he φ φ hc hx ξ
   have h₂ := coefficient_principal_apply_eq_classicalPrincipalSymbol
     (classicalPseudodifferentialOperators_le 1 (by simp) hS) he φ φ hc' hx ξ
@@ -604,16 +646,11 @@ theorem classicalPrincipalSymbol_comp (hP : P ∈ classicalPseudodifferentialOpe
   set X := e.complexCutoffPullback he χ 1
   have hPXQ := comp_mem_classicalPseudodifferentialOperators hP
     (mulLeft_comp_mem_classicalPseudodifferentialOperators hQ X)
-  have hsplit : P ∘ₗ Q = P ∘ₗ LinearMap.mulLeft ℂ X ∘ₗ Q +
-      P ∘ₗ LinearMap.mulLeft ℂ (1 - X) ∘ₗ Q := by
-    have hid : LinearMap.mulLeft ℂ X + LinearMap.mulLeft ℂ (1 - X) = LinearMap.id := by
-      ext f q
-      simp [sub_mul]
-    rw [← LinearMap.comp_add, ← LinearMap.add_comp, hid, LinearMap.id_comp]
   -- `P X Q` is seen in the chart, as `Op(a # b)` for the chart symbols `a` of `P` and `b` of `Q`.
   obtain ⟨a, ha⟩ := (mem_classicalPseudodifferentialOperators_iff.1 hP).2 e he φ χ₂
   obtain ⟨b, hb⟩ := (mem_classicalPseudodifferentialOperators_iff.1 hQ).2 e he χ φ
-  rw [hsplit, classicalPrincipalSymbol_add hPXQ (comp_mem_classicalPseudodifferentialOperators hP
+  rw [LinearMap.comp_eq_comp_mulLeft_comp_add_comp_mulLeft_one_sub_comp P Q X,
+    classicalPrincipalSymbol_add hPXQ (comp_mem_classicalPseudodifferentialOperators hP
       (mulLeft_comp_mem_classicalPseudodifferentialOperators hQ (1 - X))),
     classicalPrincipalSymbol_eq_mul_of_eq_sharp hPXQ hP hQ he hχφ hχ₂ _ ha hb
       (quantizeSchwartzValue_sharp_eq_complexChartCompression_comp_mulLeft_comp he hχ₂ ha hb) hx

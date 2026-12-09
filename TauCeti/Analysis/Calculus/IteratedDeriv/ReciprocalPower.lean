@@ -16,7 +16,8 @@ import Mathlib.Data.Nat.Choose.Basic
 
 The normalized iterated derivatives of a shifted reciprocal power are binomial coefficients
 scaled by powers of the displacement from the singularity. The normalization uses the variable
-`t = z - s` for a Taylor expansion about `z`.
+`t = z - s` for a Taylor expansion about `z`. For the simple-pole case `j = 0`, see
+`TauCeti.iteratedDeriv_const_div_sub`.
 -/
 
 public section

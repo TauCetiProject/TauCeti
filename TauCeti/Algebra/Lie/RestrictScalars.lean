@@ -5,6 +5,9 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.Algebra.Lie.BaseChange
+public import Mathlib.Algebra.Lie.Nilpotent
+public import Mathlib.Algebra.Module.LinearMap.Rat
 public import Mathlib.Algebra.Lie.Quotient
 public import Mathlib.Algebra.Module.Submodule.RestrictScalars
 
@@ -18,6 +21,10 @@ an `S`-Lie algebra remains an ideal for a compatible `R`-Lie algebra structure.
 The quotient by the restricted ideal is canonically isomorphic to the scalar
 restriction of the original quotient. Lie homomorphisms also restrict scalars,
 and the quotient comparison commutes with the canonical quotient maps.
+`RestrictScalars.lieHom` transports a Lie homomorphism to the `RestrictScalars` types
+with their Lie algebra structures from `Mathlib.Algebra.Lie.BaseChange`.
+The restricted carrier inherits Lie ring nilpotence, and `RestrictScalars.ratLieEquiv`
+identifies the two carriers as Lie algebras whenever both have rational Lie algebra structures.
 
 The quotient comparison refines Mathlib's
 `Submodule.Quotient.restrictScalarsEquiv` by retaining the Lie bracket.
@@ -153,6 +160,72 @@ theorem restrictScalars_comp (g : L' →ₗ⁅S⁆ L'') (f : L →ₗ⁅S⁆ L')
   rfl
 
 end LieHom
+
+namespace RestrictScalars
+
+/-- The restricted carrier is nilpotent as a Lie ring whenever the original Lie ring is. -/
+instance instIsNilpotent (R S L : Type*) [LieRing L] [LieRing.IsNilpotent L] :
+    LieRing.IsNilpotent (RestrictScalars R S L) :=
+  inferInstanceAs (LieRing.IsNilpotent L)
+
+/-- The carrier identification is a rational Lie equivalence for any rational Lie algebra
+structures on the original and restricted carriers. -/
+def ratLieEquiv (R S L : Type*) [LieRing L] [LieAlgebra ℚ L]
+    [LieAlgebra ℚ (RestrictScalars R S L)] : L ≃ₗ⁅ℚ⁆ RestrictScalars R S L where
+  toLieHom :=
+    { toLinearMap := (addEquiv R S L).symm.toAddMonoidHom.toRatLinearMap
+      -- Mathlib gives the restricted carrier the original Lie bracket.
+      map_lie' := fun {_ _} => rfl }
+  invFun := addEquiv R S L
+  left_inv := (addEquiv R S L).apply_symm_apply
+  right_inv := (addEquiv R S L).symm_apply_apply
+
+/-- The rational Lie equivalence uses the additive identification with the restricted carrier. -/
+@[simp]
+theorem ratLieEquiv_apply (R S L : Type*) [LieRing L] [LieAlgebra ℚ L]
+    [LieAlgebra ℚ (RestrictScalars R S L)] (x : L) :
+    ratLieEquiv R S L x = (addEquiv R S L).symm x := (rfl)
+
+/-- The inverse rational Lie equivalence uses the additive identification with the original
+carrier. -/
+@[simp]
+theorem ratLieEquiv_symm_apply (R S L : Type*) [LieRing L] [LieAlgebra ℚ L]
+    [LieAlgebra ℚ (RestrictScalars R S L)] (x : RestrictScalars R S L) :
+    (ratLieEquiv R S L).symm x = addEquiv R S L x := (rfl)
+
+variable {S L L' : Type*} [CommRing S] [LieRing L] [LieRing L']
+  [LieAlgebra S L] [LieAlgebra S L'] (R : Type*) [CommRing R] [Algebra R S]
+
+/-- The `R`-linear Lie homomorphism induced by an `S`-linear Lie homomorphism.
+Unlike `LieHom.restrictScalars`, this acts on the `RestrictScalars` carriers. -/
+def lieHom (f : L →ₗ⁅S⁆ L') : RestrictScalars R S L →ₗ⁅R⁆ RestrictScalars R S L' where
+  toFun x := (RestrictScalars.addEquiv R S L').symm (f (RestrictScalars.addEquiv R S L x))
+  map_add' x y := f.map_add x y
+  map_smul' r x := f.map_smul (algebraMap R S r) x
+  map_lie' {x y} := f.map_lie x y
+
+/-- On elements, `RestrictScalars.lieHom` applies the original map between the carrier
+identifications. -/
+@[simp]
+theorem lieHom_apply (f : L →ₗ⁅S⁆ L') (x : RestrictScalars R S L) :
+    lieHom R f x = (addEquiv R S L').symm (f (addEquiv R S L x)) :=
+  (rfl)
+
+/-- Transport to restricted carriers preserves the identity Lie homomorphism. -/
+@[simp]
+theorem lieHom_id : lieHom R (LieHom.id : L →ₗ⁅S⁆ L) = (LieHom.id : _ →ₗ⁅R⁆ _) := by
+  ext x
+  simp only [lieHom_apply, LieHom.id_apply, AddEquiv.symm_apply_apply]
+
+/-- Transport to restricted carriers preserves composition of Lie homomorphisms. -/
+@[simp]
+theorem lieHom_comp {L'' : Type*} [LieRing L''] [LieAlgebra S L'']
+    (g : L' →ₗ⁅S⁆ L'') (f : L →ₗ⁅S⁆ L') :
+    lieHom R (g.comp f) = (lieHom R g).comp (lieHom R f) := by
+  ext x
+  simp only [lieHom_apply, LieHom.comp_apply, AddEquiv.apply_symm_apply]
+
+end RestrictScalars
 
 namespace LieIdeal
 

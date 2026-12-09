@@ -23,8 +23,8 @@ with `X ×_S Y ×_S Z` written as `X ×_S (Y ×_S Z)`. It is Tau Ceti's graph cl
 `TauCeti.AlgebraicGeometry.graphClosure` of `(f_U, (g ∘ f)_U) : U → Y ×_S Z`, so the graph
 closure API applies to it.
 
-For `X` locally Noetherian and integral, `W_{f,g}` is integral: instance search finds this
-through the graph closure, from `AlgebraicGeometry.Scheme.Hom.isIntegral_image`. For `X` reduced,
+For `X` integral, `W_{f,g}` is integral: instance search finds this through the graph closure,
+from `AlgebraicGeometry.Scheme.Hom.isIntegral_image`. For `X` reduced,
 restricting `(ι_U, f_U, (g ∘ f)_U)` to a dense open `V ⊆ U` gives the graph of the restriction of
 `compositeLift` to `V` (`TauCeti.AlgebraicGeometry.homOfLE_comp_opensGraph`), which has the same
 kernel, hence the same scheme-theoretic image `W_{f,g}`
@@ -308,7 +308,7 @@ theorem ker_graphLift_le_map_tripleToXY :
       (compositeLift sX sY sZ f g) (compositeLift_comp sX sY sZ f g)).ker.map
       (tripleToXY sX sY sZ) := by
   rw [Scheme.IdealSheafData.map_ker]
-  exact ker_graphLift_le f (dense_compositeDomain f g)
+  exact ker_graphLift_le f f.toPartialMap f.toRationalMap_toPartialMap
     ((compositeDomain_le_domain f g).trans_eq f.toPartialMap_domain.symm) _ _
     (by simp) (by simp [compositeToY_eq])
 
@@ -319,7 +319,7 @@ theorem ker_graphLift_le_map_tripleToXZ :
       (compositeLift sX sY sZ f g) (compositeLift_comp sX sY sZ f g)).ker.map
       (tripleToXZ sX sY sZ) := by
   rw [Scheme.IdealSheafData.map_ker]
-  exact ker_graphLift_le (f.comp g) (dense_compositeDomain f g)
+  exact ker_graphLift_le (f.comp g) (f.comp g).toPartialMap (f.comp g).toRationalMap_toPartialMap
     ((compositeDomain_le_domain_comp f g).trans_eq (f.comp g).toPartialMap_domain.symm) _ _
     (by simp) (by simp [compositeToZ_eq])
 
@@ -430,9 +430,9 @@ theorem ker_graphLift_le_map_tripleToYZ :
       (compositeLift sX sY sZ f g) (compositeLift_comp sX sY sZ f g)).ker.map
       (tripleToYZ sX sY sZ) := by
   rw [Scheme.IdealSheafData.map_ker]
-  exact Hom.ker_le_ker_of_homOfLE_comp_eq (dense_compositeDomainYZ f g)
-    (compositeDomainYZ_le_compositeDomain f g) _ _ _
-    (homOfLE_opensGraph_tripleToYZ sX sY sZ f g)
+  have := Opens.isSchemeTheoreticallyDominant_homOfLE (fun x _ ↦ dense_compositeDomainYZ f g x)
+    (compositeDomainYZ_le_compositeDomain f g)
+  exact Hom.ker_le_ker_of_comp_eq _ _ _ _ (homOfLE_opensGraph_tripleToYZ sX sY sZ f g)
 
 /-- The morphism `(q_X, q_Y) : W_{f,g} → Γ_f`. -/
 def compositeCorrespondenceToGraphXY : compositeCorrespondence sX sY sZ f g ⟶ graph f :=

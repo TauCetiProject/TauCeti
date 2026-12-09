@@ -8,6 +8,9 @@ module
 public import Mathlib.MeasureTheory.Function.JacobianOneDim
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.Darboux
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 
 /-!
 # Change of variables on an interval with a nonvanishing derivative
@@ -25,11 +28,24 @@ between them, then `f` maps `(t₁, t₂)` onto `(a, b)`, and the integral of `g
 the integral of `|f'| • g ∘ f` over `(t₁, t₂)`
 (`intervalIntegral.integral_eq_integral_Ioo_abs_deriv_smul_of_ne_zero`). This is the step
 `dt = dx / |x'|` of the time quadratures of one-dimensional motions.
+
+Two explicit substitutions in lower integrals over intervals are recorded as well: `s = ρ²` turns
+a radial integral against `ρ dρ` over `(0, √c)` into half an integral over `(0, c)`
+(`MeasureTheory.setLIntegral_Ioo_ofReal_mul_comp_sq`), and the decreasing affine substitution
+`s = (c - a t) / b` exchanges `(0, c / a)` and `(0, c / b)` at the cost of the factor `b / a`
+(`MeasureTheory.setLIntegral_Ioo_comp_sub_mul_div`). These are the radial steps of computing areas
+in polar coordinates.
+
+The substitution `t = cos θ` on `[0, 1]` is also provided for functions into any real normed
+space by `intervalIntegral.integral_zero_one_eq_integral_sin_smul_comp_cos`. It is adapted from
+`integral_unit_eq_integral_cos` in `DLMF/Struve/Poisson.lean` of lean-DLMF
+(<https://github.com/bjbraams/lean-DLMF>).
 -/
 
 public section
 
 open Set
+open scoped ENNReal
 
 namespace MeasureTheory
 
@@ -51,6 +67,61 @@ theorem integral_image_eq_integral_abs_deriv_smul_of_ne_zero (hs : Convex ℝ s)
     · exact (strictMonoOn_of_hasDerivWithinAt_pos hs hc hi
         fun x hx ↦ hpos x (interior_subset hx)).injOn
   exact integral_image_eq_integral_abs_deriv_smul hs.ordConnected.measurableSet hf' hinj g
+
+/-- **The substitution `s = ρ²` in a radial integral against `ρ dρ`.** For any `J : ℝ → [0, ∞]`,
+`∫_0^√c J(ρ²) ρ dρ = (1 / 2) ∫_0^c J(s) ds`. -/
+theorem setLIntegral_Ioo_ofReal_mul_comp_sq (c : ℝ) (J : ℝ → ℝ≥0∞) :
+    ∫⁻ ρ in Ioo 0 √c, ENNReal.ofReal ρ * J (ρ ^ 2) = 2⁻¹ * ∫⁻ s in Ioo 0 c, J s := by
+  have himage : (fun ρ : ℝ ↦ ρ ^ 2) '' Ioo 0 √c = Ioo 0 c := by
+    ext s
+    constructor
+    · rintro ⟨ρ, ⟨hρ, hρc⟩, rfl⟩
+      exact ⟨by positivity, (Real.lt_sqrt hρ.le).1 hρc⟩
+    · rintro ⟨hs, hsc⟩
+      exact ⟨√s, ⟨Real.sqrt_pos.2 hs, Real.sqrt_lt_sqrt hs.le hsc⟩, Real.sq_sqrt hs.le⟩
+  have hinj : InjOn (fun ρ : ℝ ↦ ρ ^ 2) (Ioo 0 √c) := fun x hx y hy hxy ↦
+    (pow_left_inj₀ hx.1.le hy.1.le two_ne_zero).1 hxy
+  rw [← himage, lintegral_image_eq_lintegral_abs_deriv_mul measurableSet_Ioo
+    (fun ρ _ ↦ (hasDerivAt_pow 2 ρ).hasDerivWithinAt) hinj, ← lintegral_const_mul' _ _
+    (ENNReal.inv_ne_top.2 two_ne_zero)]
+  refine setLIntegral_congr_fun measurableSet_Ioo fun ρ hρ ↦ ?_
+  have hderiv : ENNReal.ofReal |(2 : ℕ) * ρ ^ (2 - 1)| = 2 * ENNReal.ofReal ρ := by
+    simp [abs_of_pos hρ.1, ENNReal.ofReal_mul]
+  rw [hderiv, mul_assoc, ENNReal.inv_mul_cancel_left two_ne_zero ENNReal.ofNat_ne_top]
+
+/-- **The affine substitution `s = (c - a t) / b`**, which maps `(0, c / a)` onto `(0, c / b)`
+reversing orientation: for `a, b > 0` and any `J : ℝ → [0, ∞]`,
+`∫_0^(c/a) J((c - a t) / b) dt = (b / a) ∫_0^(c/b) J(s) ds`. -/
+theorem setLIntegral_Ioo_comp_sub_mul_div {a b c : ℝ} (ha : 0 < a) (hb : 0 < b) (J : ℝ → ℝ≥0∞) :
+    ∫⁻ t in Ioo 0 (c / a), J ((c - a * t) / b) =
+      ENNReal.ofReal (b / a) * ∫⁻ s in Ioo 0 (c / b), J s := by
+  have himage : (fun s : ℝ ↦ (c - b * s) / a) '' Ioo 0 (c / b) = Ioo 0 (c / a) := by
+    ext t
+    constructor
+    · rintro ⟨s, ⟨hs, hsc⟩, rfl⟩
+      rw [lt_div_iff₀ hb] at hsc
+      refine ⟨div_pos (by linarith) ha, div_lt_div_of_pos_right (by nlinarith) ha⟩
+    · rintro ⟨ht, htc⟩
+      rw [lt_div_iff₀ ha] at htc
+      refine ⟨(c - a * t) / b, ⟨div_pos (by linarith) hb, div_lt_div_of_pos_right
+        (by nlinarith) hb⟩, ?_⟩
+      field_simp
+      ring
+  have hinj : InjOn (fun s : ℝ ↦ (c - b * s) / a) (Ioo 0 (c / b)) := fun x _ y _ hxy ↦ by
+    simp only at hxy
+    field_simp at hxy
+    nlinarith
+  have hderiv : ∀ s, HasDerivAt (fun s : ℝ ↦ (c - b * s) / a) (-b / a) s := fun s ↦ by
+    simpa using (((hasDerivAt_id s).const_mul b).const_sub c).div_const a
+  rw [← himage, lintegral_image_eq_lintegral_abs_deriv_mul measurableSet_Ioo
+    (fun s _ ↦ (hderiv s).hasDerivWithinAt) hinj, ← lintegral_const_mul' _ _
+    ENNReal.ofReal_ne_top]
+  refine setLIntegral_congr_fun measurableSet_Ioo fun s _ ↦ ?_
+  congr 1
+  · rw [neg_div, abs_neg, abs_of_pos (div_pos hb ha)]
+  · congr 1
+    field_simp
+    ring
 
 end MeasureTheory
 
@@ -82,5 +153,20 @@ theorem integral_eq_integral_Ioo_abs_deriv_smul_of_ne_zero (ht : t₁ ≤ t₂)
       exact (h₁.trans h₂).le
   rw [integral_of_le hab, integral_Ioc_eq_integral_Ioo, ← himage,
     integral_image_eq_integral_abs_deriv_smul_of_ne_zero (convex_Ioo t₁ t₂) hf' hf'0 g]
+
+/-- The substitution `t = cos θ` on `[0, 1]`: `∫₀¹ g(t) dt = ∫₀^{π/2} sin θ g(cos θ) dθ`. -/
+theorem integral_zero_one_eq_integral_sin_smul_comp_cos (g : ℝ → F) :
+    ∫ t in (0 : ℝ)..1, g t = ∫ θ in (0 : ℝ)..Real.pi / 2, Real.sin θ • g (Real.cos θ) := by
+  have h := integral_deriv_smul_comp_of_deriv_nonpos (f := Real.cos)
+    (f' := fun θ => -Real.sin θ) (g := g) (a := 0) (b := Real.pi / 2)
+    Real.continuous_cos.continuousOn (fun θ _ => Real.hasDerivAt_cos θ) (fun θ hθ => by
+      simp only [min_eq_left (by positivity : (0 : ℝ) ≤ Real.pi / 2),
+        max_eq_right (by positivity : (0 : ℝ) ≤ Real.pi / 2)] at hθ
+      exact neg_nonpos.2 (Real.sin_pos_of_pos_of_lt_pi hθ.1
+        (by linarith [hθ.2, Real.pi_pos])).le)
+  simp only [Function.comp_apply, Real.cos_zero, Real.cos_pi_div_two, neg_smul,
+    integral_neg] at h
+  rw [integral_symm 0 1] at h
+  exact neg_injective h.symm
 
 end intervalIntegral

@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Annulus.PoincareBirkhoffLift
-import Mathlib.Topology.MetricSpace.Thickening
+import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.Calculus.ContDiff.Periodization
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.DomRestrict
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Sobolev.Trace.Reflection.Seeley
+import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
 # Collars of diffeomorphisms of the closed strip
@@ -37,7 +38,7 @@ The construction has three steps.
   extends the displacement `f - id`, which has period one in `x` on `S`, to a `Cⁿ` map on the
   plane, and periodizing in `x` (`TauCeti.exists_contDiff_eqOn_prod_univ_of_periodic`) makes the
   extension periodic everywhere. So the extension `Φ = id + u` of `f` commutes with the deck
-  translation on the whole plane.
+  translation on the whole plane (`TauCeti.exists_contDiff_add_eqOn_univ_prod_Icc`).
 * *Invertible differential.* Differentiating `g ∘ f = id` and `f ∘ g = id` within `S`, which has
   unique derivatives (`HasFDerivWithinAt.isInvertible_of_invOn`), shows that the differential of
   `Φ` is invertible at every point of `S`. Invertibility is an open condition, so it holds on a
@@ -58,6 +59,9 @@ hypothesis on which the strict annulus fixed-point theorem is to be stated.
 
 ## Main results
 
+* `TauCeti.exists_contDiff_add_eqOn_univ_prod_Icc`: a map smooth on the strip and commuting with
+  the deck translation there extends to a smooth map of the plane commuting with every deck
+  translation.
 * `TauCeti.exists_openPartialHomeomorph_eqOn_univ_prod_Icc`: the collar extension of a
   diffeomorphism of the closed strip commuting with the deck translation.
 * `TauCeti.exists_isPoincareBirkhoffLift_eqOn_univ_prod_Icc`: the collar extension of a twist map
@@ -101,18 +105,11 @@ private theorem Ioo_neg_min_one_subset_Icc (ε : ℝ) :
 private theorem mem_thickening_Icc_prod_Icc {a b δ : ℝ} (hδ : 0 < δ) {q : ℝ × ℝ}
     (hq₁ : q.1 ∈ Icc a b) (hq₂ : q.2 ∈ Ioo (-δ) (1 + δ)) :
     q ∈ Metric.thickening δ (Icc a b ×ˢ Icc (0 : ℝ) 1) := by
-  refine Metric.mem_thickening_iff.2 ⟨(q.1, max 0 (min q.2 1)),
-    ⟨hq₁, le_max_left _ _, max_le zero_le_one (min_le_right _ _)⟩, ?_⟩
-  simp only [Prod.dist_eq, dist_self, Real.dist_eq]
-  refine max_lt hδ (abs_sub_lt_iff.2 ⟨?_, ?_⟩) <;> simp only [max_def, min_def] <;> split_ifs <;>
-    linarith [hq₂.1, hq₂.2]
-
-/-- Translating `p` by `-⌊p.1⌋` in `x` moves its first coordinate into `[0, 1]`. -/
-private theorem fst_add_neg_floor_mem (p : ℝ × ℝ) :
-    (p + (((-⌊p.1⌋ : ℤ) : ℝ), 0)).1 ∈ Icc (0 : ℝ) 1 := by
-  refine ⟨?_, ?_⟩
-  · simp [← sub_eq_add_neg]
-  · simpa [← sub_eq_add_neg] using (Int.fract_lt_one p.1).le
+  obtain ⟨z, hz, hqz⟩ := Metric.mem_thickening_iff.1
+    (by rwa [Real.thickening_Icc hδ zero_le_one, zero_sub] : q.2 ∈ Metric.thickening δ (Icc 0 1))
+  refine Metric.mem_thickening_iff.2 ⟨(q.1, z), ⟨hq₁, hz⟩, ?_⟩
+  rw [Prod.dist_eq, dist_self]
+  exact max_lt hδ hqz
 
 /-- Translating `p` by `-⌊p.1⌋` in `x` moves it into `[0, 1] × [-1, 2]` when `p.2 ∈ [-1, 2]`. -/
 private theorem add_neg_floor_mem {p : ℝ × ℝ} (hp : p.2 ∈ Icc (-1 : ℝ) 2) :
@@ -123,7 +120,7 @@ private theorem add_neg_floor_mem {p : ℝ × ℝ} (hp : p.2 ∈ Icc (-1 : ℝ) 
 
 /-- A map `Cⁿ` on the strip `ℝ × [0, 1]` and commuting with the deck translation there agrees on
 the strip with `p ↦ p + u p` for a `Cⁿ` map `u` of period one in `x` on the whole plane. -/
-private theorem exists_contDiff_add_eqOn {n : ℕ∞} {f : ℝ × ℝ → ℝ × ℝ}
+theorem exists_contDiff_add_eqOn_univ_prod_Icc {n : ℕ∞} {f : ℝ × ℝ → ℝ × ℝ}
     (hf : ContDiffOn ℝ n f (univ ×ˢ Icc 0 1))
     (hdeck : ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, f (p + (1, 0)) = f p + (1, 0)) :
     ∃ u : ℝ × ℝ → ℝ × ℝ, ContDiff ℝ n u ∧ EqOn (fun p ↦ p + u p) f (univ ×ˢ Icc 0 1) ∧
@@ -158,14 +155,13 @@ private theorem exists_band_isInvertible_fderiv (hΦ : ContDiff ℝ 1 Φ)
     (hper : ∀ (p : ℝ × ℝ) (k : ℤ), Φ (p + ((k : ℝ), 0)) = Φ p + ((k : ℝ), 0))
     (hinv : ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, (fderiv ℝ Φ p).IsInvertible) :
     ∃ ε > 0, ∀ p : ℝ × ℝ, p.2 ∈ Ioo (-ε) (1 + ε) → (fderiv ℝ Φ p).IsInvertible := by
-  obtain ⟨δ, hδ, hsub⟩ := (isCompact_Icc.prod isCompact_Icc :
-      IsCompact (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1)).exists_thickening_subset_open
+  obtain ⟨δ, hδ, hsub⟩ := isCompact_Icc.exists_univ_prod_thickening_subset_open
     (ContinuousLinearMap.isOpen_setOfPred_isInvertible.preimage
-      (hΦ.continuous_fderiv one_ne_zero)) fun p hp ↦ hinv p ⟨mem_univ _, hp.2⟩
-  refine ⟨δ, hδ, fun p hp ↦ ?_⟩
-  have h : (fderiv ℝ Φ (p + (((-⌊p.1⌋ : ℤ) : ℝ), 0))).IsInvertible :=
-    hsub (mem_thickening_Icc_prod_Icc hδ (fst_add_neg_floor_mem p) (by simpa using hp))
-  rwa [periodic_fderiv_of_apply_add_eq_add (fun q ↦ hper q _) p] at h
+      (hΦ.continuous_fderiv one_ne_zero)) (fun x y k h ↦ by
+        rwa [mem_preimage, fderiv_add_fst_of_apply_add_eq_add (fun q ↦ hper q k)])
+    hinv
+  exact ⟨δ, hδ, fun p hp ↦
+    hsub ⟨mem_univ _, by rwa [Real.thickening_Icc hδ zero_le_one, zero_sub]⟩⟩
 
 /-- A continuous map commuting with the deck translation moves the points of the band
 `ℝ × [-1, 2]` a bounded distance. -/
@@ -247,7 +243,7 @@ theorem exists_openPartialHomeomorph_eqOn_univ_prod_Icc {n : ℕ∞} (hn : 1 ≤
       ContDiffOn ℝ n F F.source ∧ ContDiffOn ℝ n F.symm F.target ∧
       EqOn F f (univ ×ˢ Icc 0 1) ∧ EqOn F.symm g (univ ×ˢ Icc 0 1) ∧
       ∀ p ∈ F.source, F (p + (1, 0)) = F p + (1, 0) := by
-  obtain ⟨u, hu, huf, huper⟩ := exists_contDiff_add_eqOn hf hdeck
+  obtain ⟨u, hu, huf, huper⟩ := exists_contDiff_add_eqOn_univ_prod_Icc hf hdeck
   set Φ : ℝ × ℝ → ℝ × ℝ := fun p ↦ p + u p with hΦdef
   have hΦ : ContDiff ℝ n Φ := contDiff_id.add hu
   have hΦ₁ : ContDiff ℝ 1 Φ := hΦ.of_le (by exact_mod_cast hn)

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Fourier.AddCircle
 public import TauCeti.MeasureTheory.Measure.WithDensity
 public import TauCeti.Topology.Algebra.InfiniteSum.Automorphize
+public import TauCeti.Topology.Instances.AddCircle.Flow
 
 import TauCeti.Algebra.Group.ZMultiples
 
@@ -16,7 +17,11 @@ import TauCeti.Algebra.Group.ZMultiples
 
 Reading an additive-circle point in the chart `[a, a + T)` sends circle volume to
 restricted Lebesgue measure. For a law with density relative to normalized Haar measure,
-the real chart density is the lifted density divided by the period `T`.
+the real chart density is the lifted density divided by the period `T`. Composing the covering
+map with the chart `[b, b + T)` shows that reduction modulo `T` into `[b, b + T)` sends Lebesgue
+measure on any interval `(a, a + T]` to Lebesgue measure on `[b, b + T)`
+(`TauCeti.measurePreserving_toIcoMod_restrict_Ioc`); for `T = 1` and `b = 0` this is the
+fractional part (`TauCeti.measurePreserving_fract_restrict_Ioc`).
 
 These identities allow cdfs and quantiles of circular laws to be computed in a fixed
 angle chart, with an explicit choice at the seam. Covering `ℝ` by translates of one chart also
@@ -34,7 +39,9 @@ half line (`AddCircle.lintegral_comp_norm_le`).
 
 Mathlib's translation action of `ℝ` on `AddCircle T`, `t +ᵥ x = t + x` (`AddCircle.vadd_eq_add`),
 is jointly measurable and preserves every additively left-invariant measure, such as circle
-volume and the normalized Haar measure (`AddCircle.instVAddInvariantMeasureReal`). For the
+volume and the normalized Haar measure (`AddCircle.instVAddInvariantMeasureReal`). Likewise every
+time-`t` map of the translation flow `x ↦ x + [t]` preserves every additively right-invariant
+measure (`AddCircle.measurePreserving_translationFlow`). For the
 normalized Haar measure, the Fourier mode `fourier n` has integral `1` for `n = 0` and `0`
 otherwise (`AddCircle.integral_fourier_haarAddCircle`).
 -/
@@ -66,6 +73,13 @@ instance instVAddInvariantMeasureReal {T : ℝ} {μ : Measure (AddCircle T)}
   ⟨fun t s _ ↦ by
     simpa only [AddCircle.vadd_eq_add] using measure_preimage_add μ (t : AddCircle T) s⟩
 
+/-- Every time-`t` map of the translation flow of `AddCircle T` preserves every additively
+right-invariant measure, such as circle volume and the normalized Haar measure. -/
+theorem measurePreserving_translationFlow {T : ℝ} (μ : Measure (AddCircle T))
+    [μ.IsAddRightInvariant] (t : ℝ) : MeasurePreserving (translationFlow T t) μ μ := by
+  rw [translationFlow_eq_add_right]
+  exact measurePreserving_add_right μ _
+
 variable {T : ℝ} [hT : Fact (0 < T)]
 
 /-- The integral of the Fourier mode `fourier n` for the normalized Haar measure is `1` for
@@ -90,6 +104,31 @@ theorem map_coe_equivIco_volume (a : ℝ) :
   apply Measure.map_congr
   filter_upwards [ae_restrict_mem measurableSet_Ico] with x hx
   exact equivIco_coe_of_mem hx
+
+/-- **Reduction modulo `T` is measure preserving** from any half-open interval `(a, a + T]` of
+length `T`, with Lebesgue measure, onto `[b, b + T)`: it factors through the covering map
+`ℝ → AddCircle T`, which sends `(a, a + T]` to circle volume, followed by the chart
+`[b, b + T)`. -/
+theorem _root_.TauCeti.measurePreserving_toIcoMod_restrict_Ioc (a b : ℝ) :
+    MeasurePreserving (toIcoMod hT.out b) (volume.restrict (Ioc a (a + T)))
+      (volume.restrict (Ico b (b + T))) := by
+  have hg : Measurable fun θ : AddCircle T ↦ (equivIco T b θ : ℝ) :=
+    measurable_subtypeVal.comp (measurableEquivIco T b).measurable
+  have hmod : toIcoMod hT.out b =
+      (fun θ : AddCircle T ↦ (equivIco T b θ : ℝ)) ∘ ((↑) : ℝ → AddCircle T) :=
+    rfl
+  refine ⟨hmod ▸ hg.comp AddCircle.measurable_mk', ?_⟩
+  rw [hmod, ← Measure.map_map hg AddCircle.measurable_mk',
+    (AddCircle.measurePreserving_mk T a).map_eq, map_coe_equivIco_volume]
+
+/-- **The fractional part is measure preserving** from any half-open interval `(a, a + 1]` of
+length one, with Lebesgue measure, onto `[0, 1)`: the case `T = 1`, `b = 0` of
+`TauCeti.measurePreserving_toIcoMod_restrict_Ioc`. -/
+theorem _root_.TauCeti.measurePreserving_fract_restrict_Ioc (a : ℝ) :
+    MeasurePreserving Int.fract (volume.restrict (Ioc a (a + 1))) (volume.restrict (Ico 0 1)) := by
+  have : Fact ((0 : ℝ) < 1) := ⟨one_pos⟩
+  have h := TauCeti.measurePreserving_toIcoMod_restrict_Ioc (T := 1) a 0
+  rwa [zero_add, funext (toIcoMod_zero_one (α := ℝ))] at h
 
 /-- A set of the additive circle is null exactly when its preimage in `ℝ` is null. -/
 theorem volume_preimage_coe_eq_zero_iff {s : Set (AddCircle T)} :

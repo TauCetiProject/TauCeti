@@ -40,6 +40,12 @@ globs = ["TauCeti.*"]
 leanOptions = { weak.linter.mathlibStandardSet = true, weak.linter.unusedVariables.analyzeTactics = true, weak.linter.style.longFile = 1500, weak.linter.style.longFileDefValue = 1500, weak.linter.style.header = true, warningAsError = true }
 
 
+# Human-owned: Verso docstring roles that `TauCeti/` modules import, because meta code may not live
+# there. `{forward}` refers to a declaration later in the same module; the trusted audit checks it.
+[[lean_lib]]
+name = "DocRoles"
+roots = ["scripts.DocRoles"]
+
 # Human-owned governance: the axiom-allowlist audit (`lake exe axioms`). Inspects the
 # built `TauCeti` environment and rejects any axiom outside the standard allowlist
 # (catches sorry, native_decide, and home-rolled axioms). Run in CI after the build.
