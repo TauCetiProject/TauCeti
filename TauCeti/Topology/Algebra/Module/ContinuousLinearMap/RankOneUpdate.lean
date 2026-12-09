@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
+import Mathlib.Tactic.Module
+import Mathlib.Tactic.NoncommRing
 
 /-!
 # Invertibility of a rank-one update of a continuous linear map
@@ -40,7 +42,7 @@ variable {𝕜 E F : Type*} [DivisionRing 𝕜] [TopologicalSpace 𝕜]
 
 /-- **Sherman–Morrison criterion for the identity.** The rank-one perturbation
 `x ↦ x + φ x • w` of the identity is invertible if and only if `1 + φ w ≠ 0`; its inverse is then
-`x ↦ x - (1 + φ w)⁻¹ • φ x • w`. -/
+`x ↦ x - φ x • (1 + φ w)⁻¹ • w`. -/
 theorem isInvertible_id_add_smulRight_iff (φ : E →L[𝕜] 𝕜) (w : E) :
     (ContinuousLinearMap.id 𝕜 E + φ.smulRight w).IsInvertible ↔ 1 + φ w ≠ 0 := by
   refine ⟨fun h h0 ↦ ?_, fun h ↦ ?_⟩
@@ -54,23 +56,24 @@ theorem isInvertible_id_add_smulRight_iff (φ : E →L[𝕜] 𝕜) (w : E) :
     rw [hw0, map_zero, add_zero] at h0
     exact one_ne_zero h0
   · -- The inverse is `x ↦ x - φ x • c • w` with `c = (1 + φ w)⁻¹`.
-    have hc₁ : (1 + φ w)⁻¹ * (1 + φ w) = 1 := inv_mul_cancel₀ h
-    have hc₂ : 1 - φ w * (1 + φ w)⁻¹ = (1 + φ w)⁻¹ :=
-      sub_eq_iff_eq_add.2 (by rw [← one_add_mul, mul_inv_cancel₀ h])
     refine IsInvertible.of_inverse
       (g := ContinuousLinearMap.id 𝕜 E - φ.smulRight ((1 + φ w)⁻¹ • w)) ?_ ?_
     · ext x
-      have hx : φ x * (1 + φ w)⁻¹ + φ x * (1 + φ w)⁻¹ * φ w = φ x := by
-        rw [mul_assoc, ← mul_add, ← mul_one_add, hc₁, mul_one]
       simp only [coe_comp, Function.comp_apply, _root_.add_apply, _root_.sub_apply, id_apply,
         smulRight_apply, map_sub, map_smul, smul_smul]
-      rw [smul_add, smul_smul, ← add_smul, hx, add_sub_cancel_right]
+      match_scalars
+      · rfl
+      · calc
+          _ = φ x * (1 - (1 + φ w)⁻¹ * (1 + φ w)) := by noncomm_ring
+          _ = 0 := by simp [h]
     · ext x
-      have hx : φ x - φ x * (φ w * (1 + φ w)⁻¹) = φ x * (1 + φ w)⁻¹ := by
-        rw [← mul_one_sub, hc₂]
       simp only [coe_comp, Function.comp_apply, _root_.add_apply, _root_.sub_apply, id_apply,
         smulRight_apply, map_add, map_smul, smul_smul]
-      rw [smul_sub, smul_smul, ← sub_smul, hx, sub_add_cancel]
+      match_scalars
+      · rfl
+      · calc
+          _ = φ x * (1 - (1 + φ w) * (1 + φ w)⁻¹) := by noncomm_ring
+          _ = 0 := by simp [h]
 
 /-- **Sherman–Morrison criterion.** For an invertible continuous linear map `B`, the rank-one
 update `x ↦ B x + φ x • u` is invertible if and only if `1 + φ (B⁻¹ u) ≠ 0`. -/

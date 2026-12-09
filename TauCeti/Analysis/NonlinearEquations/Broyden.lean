@@ -91,7 +91,7 @@ theorem broydenUpdate_zero (B : E →L[𝕜] F) (y : F) : broydenUpdate B 0 y = 
 
 /-- If `B` already satisfies the secant equation, Broyden's update is `B`. -/
 @[simp]
-theorem broydenUpdate_apply_self_right (B : E →L[𝕜] F) (s : E) : broydenUpdate B s (B s) = B := by
+theorem broydenUpdate_eq_self (B : E →L[𝕜] F) (s : E) : broydenUpdate B s (B s) = B := by
   rw [broydenUpdate_def, sub_self, rankOneDivNormSq_zero_left, add_zero]
 
 /-- **The secant equation**: `B₊ s = y` for a nonzero step `s`. -/
@@ -139,8 +139,9 @@ theorem isInvertible_broydenUpdate_iff {B : E →L[𝕜] F} (hB : B.IsInvertible
       smul_comm]
   have hval : 1 + innerSL 𝕜 s (B.inverse (((‖s‖ : 𝕜) ^ 2)⁻¹ • (y - B s))) =
       ((‖s‖ : 𝕜) ^ 2)⁻¹ * inner 𝕜 s (B.inverse y) := by
-    rw [map_smul, map_sub, hB.inverse_apply_self, innerSL_apply_apply, inner_smul_right,
-      inner_sub_right, inner_self_eq_norm_sq_to_K, mul_sub, inv_mul_cancel₀ hc]
+    simp only [map_smul, map_sub, hB.inverse_apply_self, innerSL_apply_apply,
+      inner_self_eq_norm_sq_to_K, smul_eq_mul]
+    field_simp [RCLike.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr hs)]
     ring
   rw [hupd, hB.add_smulRight_iff, hval, mul_ne_zero_iff, and_iff_right (inv_ne_zero hc)]
 
@@ -165,6 +166,7 @@ theorem broydenStep_fst (f : E → F) (p : E × (E →L[𝕜] F)) :
 
 /-- The new map of a step of Broyden's method is Broyden's update of `B` for the step
 `s = -B⁻¹ (f x)` and the difference `f (x + s) - f x`. -/
+@[simp]
 theorem broydenStep_snd (f : E → F) (p : E × (E →L[𝕜] F)) :
     (broydenStep f p).2 =
       broydenUpdate p.2 (-p.2.inverse (f p.1)) (f (p.1 - p.2.inverse (f p.1)) - f p.1) := by
