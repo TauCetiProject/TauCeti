@@ -47,9 +47,10 @@ comparison. -/
 noncomputable def truncatedBCHRestrictScalarsEquiv (k : ℕ) :
     BCHGroup (d.truncatedLie ℒᵣ k) ≃* BCHGroup (d.truncatedLie ℒ k) := by
   let e := d.truncatedRestrictScalarsEquiv (R := R) ℒ k
+  have h : ⇑e.toLieHom.toRatLieHom = ⇑e.toLieHom := funext e.toLieHom.toRatLieHom_apply
   refine BCHGroup.mapEquiv (LieEquiv.ofBijective e.toLieHom.toRatLieHom ?_)
-  simpa only [Function.Bijective, Function.Injective, Function.Surjective, LieHom.toRatLieHom_apply]
-    using e.bijective
+  rw [h]
+  exact e.bijective
 
 /-- The logarithm of the finite comparison is the Lie quotient comparison. -/
 @[simp]
@@ -63,6 +64,24 @@ theorem log_truncatedBCHRestrictScalarsEquiv (k : ℕ) (x : BCHGroup (d.truncate
 theorem truncatedBCHRestrictScalarsEquiv_exp (k : ℕ) (x : d.truncatedLie ℒᵣ k) :
     d.truncatedBCHRestrictScalarsEquiv ℒ k (BCHGroup.exp x) =
       BCHGroup.exp (d.truncatedRestrictScalarsEquiv (R := R) ℒ k x) := by
+  apply BCHGroup.log.injective
+  simp
+
+/-- The logarithm of the inverse finite comparison uses the inverse Lie quotient comparison. -/
+@[simp]
+theorem log_truncatedBCHRestrictScalarsEquiv_symm (k : ℕ) (x : BCHGroup (d.truncatedLie ℒ k)) :
+    BCHGroup.log ((d.truncatedBCHRestrictScalarsEquiv (R := R) ℒ k).symm x) =
+      (d.truncatedRestrictScalarsEquiv (R := R) ℒ k).symm (BCHGroup.log x) := by
+  apply (d.truncatedRestrictScalarsEquiv (R := R) ℒ k).injective
+  simpa only [LieEquiv.coe_toLieHom, LieEquiv.apply_symm_apply, MulEquiv.apply_symm_apply] using
+    (d.log_truncatedBCHRestrictScalarsEquiv ℒ k
+      ((d.truncatedBCHRestrictScalarsEquiv (R := R) ℒ k).symm x)).symm
+
+/-- The inverse finite comparison preserves exponentials via the inverse Lie quotient comparison. -/
+@[simp]
+theorem truncatedBCHRestrictScalarsEquiv_symm_exp (k : ℕ) (x : d.truncatedLie ℒ k) :
+    (d.truncatedBCHRestrictScalarsEquiv (R := R) ℒ k).symm (BCHGroup.exp x) =
+      BCHGroup.exp ((d.truncatedRestrictScalarsEquiv (R := R) ℒ k).symm x) := by
   apply BCHGroup.log.injective
   simp
 

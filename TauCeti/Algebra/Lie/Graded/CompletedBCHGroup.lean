@@ -129,19 +129,13 @@ private theorem commutatorElement_eq_one {k l m : ℕ} (hk : k ≤ m) (hl : l �
     (ha : BCHGroup.truncationMap d ℒ hk a = 1) (hb : BCHGroup.truncationMap d ℒ hl b = 1) :
     ⁅a, b⁆ = 1 := by
   rw [← MonoidHom.mem_ker, BCHGroup.ker_truncationMap] at ha hb
-  have hlie := (d.lie_ker_truncationMap_eq_bot ℒ hk hl hm).le
-  rw [LieSubmodule.lie_le_iff] at hlie
   have h : ⁅(d.truncationMap ℒ hk).ker.restrictScalars ℚ,
-      (d.truncationMap ℒ hl).ker.restrictScalars ℚ⁆ ≤ ⊥ := by
-    rw [LieSubmodule.lie_le_iff]
-    intro x hx y hy
-    simp only [LieSubmodule.mem_restrictScalars] at hx hy
-    simpa only [LieSubmodule.mem_bot] using hlie x hx y hy
+      (d.truncationMap ℒ hl).ker.restrictScalars ℚ⁆ = ⊥ := by
+    simpa only [LieSubmodule.lie_eq_bot_iff, LieSubmodule.mem_restrictScalars] using
+      d.lie_ker_truncationMap_eq_bot ℒ hk hl hm
   have hab := LieIdeal.commutator_bchSubgroup_le _ _ (Subgroup.commutator_mem_commutator ha hb)
-  rw [LieSubalgebra.mem_bchSubgroup, LieIdeal.mem_toLieSubalgebra] at hab
-  have hz := h hab
-  rw [LieSubmodule.mem_bot] at hz
-  rw [← BCHGroup.exp_log ⁅a, b⁆, hz, BCHGroup.exp_zero]
+  rw [LieSubalgebra.mem_bchSubgroup, LieIdeal.mem_toLieSubalgebra, h, LieSubmodule.mem_bot] at hab
+  rw [← BCHGroup.exp_log ⁅a, b⁆, hab, BCHGroup.exp_zero]
 
 /-- Commutators add degrees in the filtration of the completed BCH group:
 `⁅F^a G, F^b G⁆ ≤ F^(a+b) G`. -/
