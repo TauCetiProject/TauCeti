@@ -63,16 +63,6 @@ that use neither of the two mutable coordinates. -/
 noncomputable def pairCoefficientAlgebra (s : Seed c row u B) (i j : K) : Subalgebra R B :=
   s.chart.subalgebra (pairDegree (row i) (row j) 1 1).ker
 
-/-- The coefficient algebra is the span of the monomials with both coordinate exponents zero. -/
-theorem mem_pairCoefficientAlgebra_iff (s : Seed c row u B) (i j : K) {b : B} :
-    b ∈ s.pairCoefficientAlgebra i j ↔ b ∈ Submodule.span R
-      ((fun a ↦ (s.chart.monomial a : B)) '' {a | a (row i) = 0 ∧ a (row j) = 0}) := by
-  have hker : ((pairDegree (row i) (row j) 1 1).ker : Set (I →₀ ℤ)) =
-      {a | a (row i) = 0 ∧ a (row j) = 0} := by
-    ext a
-    simp [pairDegree_apply]
-  rw [pairCoefficientAlgebra, BasedChart.mem_subalgebra_iff, hker]
-
 /-- The pair coefficient algebra is the chart subalgebra on the pair lattice. -/
 theorem pairCoefficientAlgebra_eq_subalgebra_pairLattice (s : Seed c row u B) (i j : K) :
     s.pairCoefficientAlgebra i j = s.chart.subalgebra (pairLattice (row i) (row j)) := by
@@ -80,6 +70,16 @@ theorem pairCoefficientAlgebra_eq_subalgebra_pairLattice (s : Seed c row u B) (i
     ext a
     simp [pairDegree_apply, mem_pairLattice]
   rw [pairCoefficientAlgebra, hker]
+
+/-- The coefficient algebra is the span of the monomials with both coordinate exponents zero. -/
+theorem mem_pairCoefficientAlgebra_iff (s : Seed c row u B) (i j : K) {b : B} :
+    b ∈ s.pairCoefficientAlgebra i j ↔ b ∈ Submodule.span R
+      ((fun a ↦ (s.chart.monomial a : B)) '' {a | a (row i) = 0 ∧ a (row j) = 0}) := by
+  rw [pairCoefficientAlgebra_eq_subalgebra_pairLattice, BasedChart.mem_subalgebra_iff]
+  have hlattice : (pairLattice (row i) (row j) : Set (I →₀ ℤ)) =
+      {a | a (row i) = 0 ∧ a (row j) = 0} :=
+    Set.ext fun _ ↦ mem_pairLattice
+  rw [hlattice]
 
 /-- A normalized monomial belongs to the coefficient algebra if both distinguished exponents
 are zero. -/

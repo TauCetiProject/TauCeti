@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Cluster.Seed.UpperBound
 public import TauCeti.Algebra.Cluster.Seed.Word
 
 import Mathlib.Algebra.Ring.Hom.InjSurj
+import Mathlib.LinearAlgebra.Prod
 import TauCeti.Algebra.Cluster.BasedChart.Divisibility
 import TauCeti.Algebra.Cluster.BasedChart.Specialization
 import TauCeti.Algebra.Cluster.ExchangeMatrix.Factorization
@@ -134,12 +135,14 @@ private theorem exchangePowerMonomial_mem_pairCoefficientAlgebra_units (s : Seed
 
 private noncomputable def pairDividedColumnMap (s : Seed c row u B)
     (hzero : s.state.exchange.matrix (row i) j = 0) :
-    ℤ × ℤ →+ (pairLattice (row i) (row j)).toIntSubmodule where
-  toFun p := ⟨p.1 • s.state.dividedColumnVector i + p.2 • s.state.dividedColumnVector j,
-    add_mem (zsmul_mem (dividedColumn_pair_mem_pairLattice s hzero).1 _)
-      (zsmul_mem (dividedColumn_pair_mem_pairLattice s hzero).2 _)⟩
-  map_zero' := Subtype.ext (by simp)
-  map_add' p q := Subtype.ext (by simp [add_smul]; module)
+    ℤ × ℤ →+ (pairLattice (row i) (row j)).toIntSubmodule :=
+  let f := (LinearMap.id (R := ℤ)).smulRight (s.state.dividedColumnVector i)
+  let g := (LinearMap.id (R := ℤ)).smulRight (s.state.dividedColumnVector j)
+  (LinearMap.codRestrict _ (f.coprod g) fun p ↦ by
+    simpa only [f, g, LinearMap.coprod_apply, LinearMap.smulRight_apply, LinearMap.id_apply,
+      AddSubgroup.mem_toIntSubmodule] using
+      add_mem (zsmul_mem (dividedColumn_pair_mem_pairLattice s hzero).1 p.1)
+        (zsmul_mem (dividedColumn_pair_mem_pairLattice s hzero).2 p.2)).toAddMonoidHom
 
 private theorem pairExchangeFactor_comm_pairCoefficientAlgebra (s : Seed c row u B)
     (hne : i ≠ j) (hk : k = i ∨ k = j) (n : ℕ) {c₀ : B}
@@ -175,7 +178,7 @@ private theorem pairDividedColumnMap_form_eq_zero (s : Seed c row u B)
     (b : (pairLattice (row i) (row j)).toIntSubmodule) :
     u ^ (s.form (pairDividedColumnMap s hzero a : I →₀ ℤ) (b : I →₀ ℤ)) = 1 := by
   have hb := mem_pairLattice.mp ((AddSubgroup.mem_toIntSubmodule _ _).mp b.property)
-  simp [pairDividedColumnMap, map_add,
+  simp [pairDividedColumnMap, LinearMap.smulRight_apply, map_add,
     s.form_dividedColumnVector_eq_zero i hb.1, s.form_dividedColumnVector_eq_zero j hb.2]
 
 private theorem mul_inv_exchangePowerMonomial_mul_pairExchangePow (s : Seed c row u B)
@@ -233,10 +236,10 @@ private theorem pairExchangePow_divisibility_of_linearIndependent (s : Seed c ro
     (Or.inl rfl) r hx.1
   have hPi : laurentEval (s.chart.monomial (φ (1, 0) : I →₀ ℤ))
       (s.exchangePowerPolynomial i r).toLaurent = s.exchangePowerFactor i r := by
-    simp [φ, pairDividedColumnMap, exchangePowerFactor_def]
+    simp [φ, pairDividedColumnMap, LinearMap.smulRight_apply, exchangePowerFactor_def]
   have hPj : laurentEval (s.chart.monomial (φ (0, 1) : I →₀ ℤ))
       (s.exchangePowerPolynomial j l).toLaurent = s.exchangePowerFactor j l := by
-    simp [φ, pairDividedColumnMap, exchangePowerFactor_def]
+    simp [φ, pairDividedColumnMap, LinearMap.smulRight_apply, exchangePowerFactor_def]
   rw [hPj, hPi] at hinter
   have hmem : (x : B) ∈ Set.range fun a : s.chart.subalgebra N ↦
       (a : B) * (s.exchangePowerFactor j l * s.exchangePowerFactor i r) :=
@@ -456,8 +459,7 @@ theorem existsUnique_laurentExpansion (s : Seed c row u D)
       s.chart.eval p = (t.chart.monomial (Finsupp.single i 1) : D) := by
   have hmem := ht.coordinate_mem_chartAlgebra i
   rw [chartAlgebra_univ_eq_range] at hmem
-  obtain ⟨p, hp⟩ := (AlgHom.mem_range _).mp hmem
-  exact ⟨p, hp, fun q hq ↦ s.chart.eval_injective (hq.trans hp.symm)⟩
+  exact s.chart.eval_injective.existsUnique_of_mem_range hmem
 
 end DivisionRing
 

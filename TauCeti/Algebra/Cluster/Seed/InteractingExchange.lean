@@ -198,22 +198,18 @@ private theorem exists_mul_coordinate_eq_coordinate_mul (s : Seed c row u B) (k 
 
 private noncomputable def pairCoefficientAlgebraUnit (s : Seed c row u B) (i j : K)
     (r : Rˣ) {a : I →₀ ℤ} (ha : a ∈ pairLattice (row i) (row j)) :
-    ((s.pairCoefficientAlgebra i j).toSubring)ˣ where
-  val := ⟨(r : R) • (s.chart.monomial a : B), (s.pairCoefficientAlgebra i j).smul_mem
-    (s.pairCoefficientAlgebra_eq_subalgebra_pairLattice i j ▸
-      s.chart.monomial_mem_subalgebra ha) _⟩
-  inv := ⟨((r⁻¹ : Rˣ) : R) • (((s.chart.monomial a)⁻¹ : Bˣ) : B),
-    (s.pairCoefficientAlgebra i j).smul_mem (by
-      rw [s.chart.monomial_inv s.isAlt, s.pairCoefficientAlgebra_eq_subalgebra_pairLattice]
-      exact s.chart.monomial_mem_subalgebra (neg_mem ha)) _⟩
-  val_inv := Subtype.ext <| by
-    simp only [Subring.coe_mul, Subring.coe_one, Algebra.smul_def]
-    rw [mul_assoc, ← mul_assoc (s.chart.monomial a : B), ← Algebra.commutes, mul_assoc,
-      Units.mul_inv, mul_one, ← map_mul, Units.mul_inv, map_one]
-  inv_val := Subtype.ext <| by
-    simp only [Subring.coe_mul, Subring.coe_one, Algebra.smul_def]
-    rw [mul_assoc, ← mul_assoc _ (algebraMap R B _), ← Algebra.commutes, mul_assoc,
-      Units.inv_mul, mul_one, ← map_mul, Units.inv_mul, map_one]
+    ((s.pairCoefficientAlgebra i j).toSubring)ˣ := by
+  let C := (s.pairCoefficientAlgebra i j).toSubmonoid
+  refine C.unitsEquivUnitsType
+    ⟨Units.map (algebraMap R B).toMonoidHom r * s.chart.monomial a, mul_mem ?_ ?_⟩
+  · rw [Submonoid.mem_units_iff, Units.coe_map, Units.coe_map_inv]
+    exact ⟨(s.pairCoefficientAlgebra i j).algebraMap_mem _,
+      (s.pairCoefficientAlgebra i j).algebraMap_mem _⟩
+  · rw [Submonoid.mem_units_iff, s.chart.monomial_inv s.isAlt]
+    change (s.chart.monomial a : B) ∈ s.pairCoefficientAlgebra i j ∧
+      (s.chart.monomial (-a) : B) ∈ s.pairCoefficientAlgebra i j
+    rw [pairCoefficientAlgebra_eq_subalgebra_pairLattice]
+    exact ⟨s.chart.monomial_mem_subalgebra ha, s.chart.monomial_mem_subalgebra (neg_mem ha)⟩
 
 private theorem sum_inv_mul_coordinate_mul_exchangeTerm_mem_closure
     (s : Seed c row u B) (hp : 0 < s.state.exchange.matrix (row i) j) :
@@ -283,8 +279,11 @@ private theorem coordinate_mul_exchangeElement_mem_unitConstantTerms_of_matrix_r
   let lead := pairCoefficientAlgebraUnit s i j u_coeff hlead_exp
   have hlead_eq : (x : B) * (c.toScalar ((s.state.polynomial i).coeff r) •
       (s.chart.monomial (s.state.exchangeExponent i r) : B)) = ((lead : C) : B) := by
-    simp only [lead, pairCoefficientAlgebraUnit, u_coeff, mul_smul_comm, s.chart.val_monomial_mul,
-      smul_smul, Units.val_mul, IsUnit.unit_spec, x, r]
+    change _ = (↑(Units.map (algebraMap R B).toMonoidHom u_coeff *
+      s.chart.monomial (single (row i) 1 + s.state.exchangeExponent i r)) : B)
+    simp only [u_coeff, mul_smul_comm, s.chart.val_monomial_mul, smul_smul, Units.val_mul,
+      Units.coe_map, IsUnit.unit_spec, x, r]
+    exact Algebra.smul_def _ _
   rw [hlead_eq]
   exact C.coe_unit_add_mul_mem_unitConstantTerms hz lead
     (sum_inv_mul_coordinate_mul_exchangeTerm_mem_closure s hp)
