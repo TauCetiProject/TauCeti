@@ -53,6 +53,8 @@ with the native degree spaces.
   corrections `ζ t`, multiplied by the variables of the earlier types, have no monomial dividing
   `∏_j X j`, the coefficients of `F` times their product at the monomials dividing `∏_j X j`
   vanish, except the top one, which is the constant term of `F * ∏_t Γ t`.
+* `MvPolynomial.restrictSupport_inter`: `restrictSupport` on an intersection of exponent sets equals
+  the intersection of the corresponding `restrictSupport` submodules.
 
 ## Provenance
 
@@ -269,6 +271,13 @@ theorem coeff_mul_prod_add_eq_ite {R : Type*} [CommRing R] [Fintype σ] [Decidab
   · simp [hed, constantCoeff_eq]
   · have hde : ¬d ≤ e := fun h ↦ hed (le_antisymm he h)
     simp [hed, hde]
+
+/-- The restricted-support submodule of an intersection of exponent sets is the intersection of the
+corresponding restricted-support submodules. -/
+theorem restrictSupport_inter (s t : Set (σ →₀ ℕ)) :
+    restrictSupport R (s ∩ t) = restrictSupport R s ⊓ restrictSupport R t :=
+  Submodule.ext fun p ↦ by
+    simp only [Submodule.mem_inf, mem_restrictSupport_iff, Set.subset_inter_iff]
 
 /-! ### Examples -/
 

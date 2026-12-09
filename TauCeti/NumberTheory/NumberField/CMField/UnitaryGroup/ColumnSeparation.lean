@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum.Sum
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum.OrthogonalSum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLevel
-import TauCeti.Analysis.Normed.Lp.PiLp.Basic
-import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ModEq
 
 /-!
@@ -89,26 +87,6 @@ private theorem modEq_finite_col_translate (V : FramedHermitianSpace E s)
     simpa only [Matrix.one_apply, hi, ite_true, ite_false, Subalgebra.coe_one, Subalgebra.coe_zero]
       using h
 
-/-- A scaled nonzero lattice vector in the sum with the standard line has length at least
-`R` times the first minimum of the smaller space when `R` bounds the scalar at every place. -/
-private theorem mul_firstMinimum_le_vectorLength_sum_standard (V : FramedHermitianSpace E s)
-    {v : ι ⊕ Unit → E} (hv : v ∈ (V.sum (standard E Unit)).lattice) (hv₀ : v ≠ 0)
-    (a : E) {R : ℝ} (hR : ∀ w : InfinitePlace E, R ≤ w a) :
-    R * V.firstMinimum ≤ (V.sum (standard E Unit)).vectorLength (a • v) := by
-  let Z := V.sum (standard E Unit)
-  by_cases h : 0 ≤ R
-  · have hmin := V.firstMinimum_le_vectorLength_sum_standard hv hv₀
-    refine (mul_le_mul_of_nonneg_left hmin h).trans ?_
-    rw [vectorLength_def, vectorLength_def, ← norm_smul_of_nonneg h]
-    apply PiLp.norm_mono
-    rintro ⟨i, w⟩
-    simpa only [PiLp.smul_apply, norm_smul, Real.norm_of_nonneg h, archCoords_smul_apply,
-      norm_mul, InfinitePlace.Completion.norm_extensionEmbedding,
-      InfiniteAdeleRing.norm_algebraMap_apply] using
-      mul_le_mul_of_nonneg_right (hR w) (norm_nonneg (Z.archCoords v (i, w)))
-  · exact (mul_nonpos_of_nonpos_of_nonneg (le_of_not_ge h) V.firstMinimum_pos.le).trans
-      (Z.vectorLength_nonneg _)
-
 /-- At a principal level, different rational last columns in the orthogonal sum with the
 standard line are separated in the frame translated by `x ⊕ 1`. The separation is at least
 `R` times the smaller space's truncated first minimum, where `R` bounds the infinite-place
@@ -138,7 +116,7 @@ theorem le_norm_archCoords_sub_of_mem_principalUnitaryLevel (V : FramedHermitian
       simpa [ha, not_le.mpr h] using hR w
     have ha' : (a : E) ≠ 0 := (map_ne_zero_iff _ (RingOfIntegers.coe_injective)).2 ha
     let v := (a : E)⁻¹ • (y - y')
-    have hv : a.val • v = y - y' := by simp [v, smul_smul, ha']
+    have hv : (a : E) • v = y - y' := by simp [v, smul_smul, ha']
     have hv₀ : v ≠ 0 := fun hzero ↦ hne (sub_eq_zero.mp (by simpa [hzero] using hv.symm))
     have hvL : v ∈ Zx.lattice := by
       rw [mem_lattice_iff]
@@ -157,11 +135,13 @@ theorem le_norm_archCoords_sub_of_mem_principalUnitaryLevel (V : FramedHermitian
         simp [v]
       simpa only [hmap, Matrix.mulVec_smul, Matrix.mulVec_sub, Pi.smul_apply, Pi.sub_apply,
         smul_eq_mul] using hd
-    have hframe : (MulOpposite.op (l (x, 1)) • Z) =
-        (MulOpposite.op x • V).sum (standard E Unit) := by
-      simp [Z, l, V.sum_smul]
-    rw [← archCoords_sub, ← vectorLength_def, ← hv, hframe]
-    exact mul_firstMinimum_le_vectorLength_sum_standard _ (hframe ▸ hvL) hv₀ _ hR
+    have hframe : Zx = (MulOpposite.op x • V).sum (standard E Unit) := by
+      simp [Zx, Z, l, V.sum_smul]
+    have hmin : Zx.firstMinimum = (MulOpposite.op x • V).firstMinimum := by
+      rw [hframe, firstMinimum_sum, firstMinimum_standard, min_eq_left (firstMinimum_le_one _)]
+    rw [← archCoords_sub, ← vectorLength_def, ← hv, ← hmin]
+    exact (mul_le_mul_of_nonneg_left (Zx.firstMinimum_le_vectorLength hvL hv₀) h.le).trans
+      (Zx.mul_vectorLength_le_vectorLength_smul _ v hR)
   · exact (mul_nonpos_of_nonpos_of_nonneg (le_of_not_gt h) (firstMinimum_pos _).le).trans
       (norm_nonneg _)
 

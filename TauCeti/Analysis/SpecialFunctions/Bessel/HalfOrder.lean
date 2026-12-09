@@ -7,13 +7,15 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.ComplexI
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Y
-import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Algebra.CharZero.IntCast
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.TwoDivPi
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.SquareArgument
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi
 
 /-!
-# Bessel functions of order `±1/2`
+# Bessel functions of order `±1/2`, and `Y` at half-odd orders
 
 At the orders `±1/2` the Bessel functions are elementary (DLMF 10.16.1, 10.39.1): off the
 negative real axis (`arg z ≠ π`, which includes `z = 0`, where both sides are `0` with the
@@ -28,8 +30,11 @@ The `₀F₁` series at the parameters `1/2` and `3/2` are `cosh` and `sinh`
 the forms with the denominator `√π (z/2)^{1/2}` on all of `ℂ`; off the negative real axis the
 prefactor is `(2/(πz))^{1/2}` by `Complex.two_div_pi_mul_cpow_one_half`. Since `±1/2` is not an
 integer, `Y_{±1/2}` is the quotient DLMF 10.2.3, with `cos(±π/2) = 0` and `sin(±π/2) = ±1`, so
-`Y_{1/2} = −J_{−1/2}` and `Y_{−1/2} = J_{1/2}` on all of `ℂ`. The order `1/2` of `I` is
-`Complex.besselI_one_half`.
+`Y_{1/2} = −J_{−1/2}` and `Y_{−1/2} = J_{1/2}` on all of `ℂ`. More generally, at the
+half-odd orders `m + 1/2` with `m ∈ ℤ`, `cos((m + 1/2)π) = 0` and `sin((m + 1/2)π) = (−1)ᵐ`
+give `Y_{m+1/2} = (−1)^{m+1} J_{−m−1/2}`; for `n ∈ ℕ` this reads
+`Y_{n+1/2} = (−1)^{n+1} J_{−n−1/2}` and `Y_{−n−1/2} = (−1)ⁿ J_{n+1/2}`, which relate the
+spherical Bessel functions to `J` and `Y`. The order `1/2` of `I` is `Complex.besselI_one_half`.
 
 ## Main results
 
@@ -38,6 +43,10 @@ integer, `Y_{±1/2}` is the quotient DLMF 10.2.3, with `cos(±π/2) = 0` and `si
 * `Complex.besselY_one_half_eq_neg_besselJ`, `Complex.besselY_one_half`: `Y_{1/2} = −J_{−1/2}`;
 * `Complex.besselY_neg_one_half_eq_besselJ`, `Complex.besselY_neg_one_half`:
   `Y_{−1/2} = J_{1/2}`;
+* `Complex.besselY_intCast_add_one_half_eq_besselJ`: `Y_{m+1/2} = (−1)^{m+1} J_{−m−1/2}` for
+  `m ∈ ℤ`;
+* `Complex.besselY_natCast_add_one_half_eq_besselJ`,
+  `Complex.besselY_neg_natCast_add_one_half_eq_besselJ`: `Y_{±(n+1/2)}` through `J_{∓(n+1/2)}`;
 * `Complex.besselI_neg_one_half_eq_cosh_div`, `Complex.besselI_neg_one_half`,
   `Real.besselI_neg_one_half`: `I_{−1/2}`.
 
@@ -112,28 +121,40 @@ theorem besselJ_neg_one_half {z : ℂ} (hz : z.arg ≠ π) :
   rw [two_div_pi_mul_cpow_one_half hz,
     besselJ_neg_one_half_eq_cos_div, div_eq_mul_one_div, mul_comm]
 
+/-- At every complex argument, `Y_{m+1/2}(z) = (−1)^{m+1} J_{−m−1/2}(z)` for an integer `m`:
+in the quotient DLMF 10.2.3, `cos((m + 1/2)π) = 0` and `sin((m + 1/2)π) = (−1)ᵐ`. -/
+theorem besselY_intCast_add_one_half_eq_besselJ (m : ℤ) (z : ℂ) :
+    besselY (m + 1 / 2) z = (-1) ^ (m + 1) * besselJ (-(m + 1 / 2)) z := by
+  rw [besselY_eq_div_sin (mem_integerComplement_iff.mpr (not_exists.mpr fun k h =>
+      TauCeti.intCast_add_one_half_ne_intCast m k h.symm)),
+    cos_intCast_add_one_half_mul_pi, sin_intCast_add_one_half_mul_pi,
+    div_eq_iff (zpow_ne_zero _ (by norm_num)), zpow_add_one₀ (by norm_num)]
+  linear_combination besselJ (-(m + 1 / 2)) z * TauCeti.neg_one_zpow_mul_neg_one_zpow (β := ℂ) m
+
+/-- At every complex argument, `Y_{n+1/2}(z) = (−1)^{n+1} J_{−n−1/2}(z)` for a natural number `n`,
+the case `m = n` of `Complex.besselY_intCast_add_one_half_eq_besselJ`. -/
+theorem besselY_natCast_add_one_half_eq_besselJ (n : ℕ) (z : ℂ) :
+    besselY (n + 1 / 2) z = (-1) ^ (n + 1) * besselJ (-(n + 1 / 2)) z := by
+  exact_mod_cast besselY_intCast_add_one_half_eq_besselJ n z
+
+/-- At every complex argument, `Y_{−n−1/2}(z) = (−1)ⁿ J_{n+1/2}(z)` for a natural number `n`,
+the case `m = −n − 1` of `Complex.besselY_intCast_add_one_half_eq_besselJ`. -/
+theorem besselY_neg_natCast_add_one_half_eq_besselJ (n : ℕ) (z : ℂ) :
+    besselY (-(n + 1 / 2)) z = (-1) ^ n * besselJ (n + 1 / 2) z := by
+  have h := besselY_intCast_add_one_half_eq_besselJ (-n - 1) z
+  rw [sub_add_cancel, zpow_neg, zpow_natCast, ← inv_pow, inv_neg_one] at h
+  push_cast at h
+  convert h using 3 <;> ring
+
 /-- At every complex argument, `Y_{1/2}(z) = −J_{−1/2}(z)`: in the quotient DLMF 10.2.3,
 `cos(π/2) = 0` and `sin(π/2) = 1`. -/
 theorem besselY_one_half_eq_neg_besselJ (z : ℂ) : besselY (1 / 2) z = -besselJ (-(1 / 2)) z := by
-  have hc : cos ((1 / 2 : ℂ) * π) = 0 := by rw [one_div_mul_eq_div, cos_pi_div_two]
-  have hs : sin ((1 / 2 : ℂ) * π) = 1 := by rw [one_div_mul_eq_div, sin_pi_div_two]
-  have hn : ∀ n : ℤ, (1 / 2 : ℂ) ≠ n := fun n h => TauCeti.ne_intCast_of_mem_Ioo_zero_one
-    (δ := (1 / 2 : ℝ)) ⟨by norm_num, by norm_num⟩ n (by simpa using congrArg re h)
-  rw [besselY_eq_div_sin hn, hc, hs]
-  ring
+  simpa using besselY_natCast_add_one_half_eq_besselJ 0 z
 
 /-- At every complex argument, `Y_{−1/2}(z) = J_{1/2}(z)`: in the quotient DLMF 10.2.3,
 `cos(−π/2) = 0` and `sin(−π/2) = −1`. -/
 theorem besselY_neg_one_half_eq_besselJ (z : ℂ) : besselY (-(1 / 2)) z = besselJ (1 / 2) z := by
-  have hc : cos (-(1 / 2 : ℂ) * π) = 0 := by
-    rw [neg_mul, cos_neg, one_div_mul_eq_div, cos_pi_div_two]
-  have hs : sin (-(1 / 2 : ℂ) * π) = -1 := by
-    rw [neg_mul, sin_neg, one_div_mul_eq_div, sin_pi_div_two]
-  have hn : ∀ n : ℤ, -(1 / 2 : ℂ) ≠ n := fun n h => TauCeti.ne_intCast_of_mem_Ioo_zero_one
-    (δ := (1 / 2 : ℝ)) ⟨by norm_num, by norm_num⟩ (-n)
-    (by simpa using congrArg (fun w => -re w) h)
-  rw [besselY_eq_div_sin hn, hc, hs, neg_neg]
-  ring
+  simpa using besselY_neg_natCast_add_one_half_eq_besselJ 0 z
 
 /-- Off the negative real axis, `Y_{1/2}(z) = −(2/(πz))^{1/2} cos z`, with the principal power
 (DLMF 10.16.1). -/

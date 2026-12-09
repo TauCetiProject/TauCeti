@@ -49,6 +49,8 @@ finite measures are additive.
 * `TauCeti.PointMeasure.coe_count`: the count is the mass.
 * `TauCeti.PointMeasure.isSimple_dirac_add_dirac_iff`: `δ_a + δ_b` is simple exactly when
   `a ≠ b`.
+* `TauCeti.PointMeasure.factorialCountMoment_const`: with every index assigned to one window,
+  the factorial count moment is a single falling factorial of its count.
 * `TauCeti.PointMeasure.exists_eq_sum_dirac`: the atomic decomposition of a point measure.
 * `TauCeti.PointMeasure.exists_eq_sum_dirac_lt_count_univ`: the same decomposition for a σ-finite
   point measure on a standard Borel space, indexed by the naturals below its total count.
@@ -403,6 +405,16 @@ theorem factorialCountMoment_of_unique [Unique ι] (ξ : PointMeasure S) (B : κ
       Finset.card_eq_zero.2 <| Finset.filter_eq_empty_iff.2 fun i _ hi ↦
         hj (hi ▸ congrArg c (Unique.eq_default i))
     rw [this, Nat.descFactorial_zero, Nat.cast_one]
+
+/-- With every index assigned to one window `B j` the factorial count moment is the falling
+factorial `ξ(B j)^{(n)}`, where `n` is the number of indices. -/
+@[simp]
+theorem factorialCountMoment_const (ξ : PointMeasure S) (B : κ → Set S) (j : κ) :
+    ξ.factorialCountMoment B (fun _ : ι ↦ j) =
+      (ξ.count (B j)).toNat.descFactorial (Fintype.card ι) := by
+  rw [factorialCountMoment_def, Fintype.prod_eq_single j fun j' hj' ↦ ?_]
+  · simp
+  · simp [Ne.symm hj']
 
 /-- The factorial count moment vanishes when the disjoint windows together hold fewer points,
 counted with multiplicity, than there are indices: some window `B j` then holds fewer points than

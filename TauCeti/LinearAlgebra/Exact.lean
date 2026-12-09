@@ -49,11 +49,13 @@ neighbours), the exact sequence
 resulting dimension counts `LinearMap.finrank_ker_comp_of_surjective` and
 `LinearMap.finrank_ker_eq_of_surjective_prod`, the dimension
 `dim X + dim Y - dim T` of the transverse fibre product `{(ξ, η) | α ξ = β η}` of `α : X → T` and
-`β : Y → T` (`LinearMap.finrank_ker_coprod_neg_add`), the dimension of the homology of a complex of
+`β : Y → T` (`LinearMap.finrank_ker_coprod_neg_add`, and `LinearMap.finrank_ker_coprod_neg` in
+terms of given dimensions), the dimension of the homology of a complex of
 finite-dimensional vector spaces in terms of the two cokernels
 (`LinearMap.finrank_map_mkQ_ker_add_finrank`), and the vanishing of the alternating sum of
-dimensions along a long exact sequence of finite-dimensional vector spaces of the shape produced by
-a homology theory,
+ranks along a long exact sequence of finitely generated modules over a noetherian ring with the
+rank-nullity property, such as finite-dimensional vector spaces or finitely generated abelian
+groups, of the shape produced by a homology theory,
 
 ```text
 ⋯ ⟶ Aₙ ⟶ Bₙ ⟶ Cₙ ⟶ Aₙ₋₁ ⟶ ⋯ ⟶ A₀ ⟶ B₀ ⟶ C₀ ⟶ 0,
@@ -554,21 +556,25 @@ section LongExact
 
 open Module
 
-variable {k : Type*} [DivisionRing k] {A B C : ℕ → Type*}
+universe w
+
+variable {k : Type*} [Ring k] [IsNoetherianRing k] [StrongRankCondition k]
+  [HasRankNullity.{w} k] {A B C : ℕ → Type w}
   [∀ n, AddCommGroup (A n)] [∀ n, Module k (A n)]
   [∀ n, AddCommGroup (B n)] [∀ n, Module k (B n)]
   [∀ n, AddCommGroup (C n)] [∀ n, Module k (C n)]
   {f : ∀ n, A n →ₗ[k] B n} {g : ∀ n, B n →ₗ[k] C n} {δ : ∀ n, C (n + 1) →ₗ[k] A n}
 
-/-- The terms of a long exact sequence `⋯ ⟶ Aₙ ⟶ Bₙ ⟶ Cₙ ⟶ Aₙ₋₁ ⟶ ⋯ ⟶ C₀ ⟶ 0` of vector
-spaces satisfy the truncated Euler relation: the alternating sum through degree `n` of
-`dim Aᵢ - dim Bᵢ + dim Cᵢ` is, up to the sign `(-1)ⁿ`, the dimension of the image of the
+/-- The terms of a long exact sequence `⋯ ⟶ Aₙ ⟶ Bₙ ⟶ Cₙ ⟶ Aₙ₋₁ ⟶ ⋯ ⟶ C₀ ⟶ 0` of modules
+over a noetherian ring with the rank-nullity property, such as a division ring or `ℤ`, satisfy
+the truncated Euler relation: the alternating sum through degree `n` of
+`rank Aᵢ - rank Bᵢ + rank Cᵢ` is, up to the sign `(-1)ⁿ`, the rank of the image of the
 connecting map `Cₙ₊₁ ⟶ Aₙ` that the truncation cuts off. Only the terms `Aᵢ` and `Cᵢ` through
-degree `n` need be finite-dimensional. -/
+degree `n` need be finitely generated. -/
 theorem sum_range_neg_one_pow_finrank_eq_of_exact (hfg : ∀ n, Function.Exact (f n) (g n))
     (hgδ : ∀ n, Function.Exact (g (n + 1)) (δ n)) (hδf : ∀ n, Function.Exact (δ n) (f n))
-    (hg : Function.Surjective (g 0)) (n : ℕ) (hA : ∀ i ≤ n, FiniteDimensional k (A i))
-    (hC : ∀ i ≤ n, FiniteDimensional k (C i)) :
+    (hg : Function.Surjective (g 0)) (n : ℕ) (hA : ∀ i ≤ n, Module.Finite k (A i))
+    (hC : ∀ i ≤ n, Module.Finite k (C i)) :
     ∑ i ∈ Finset.range (n + 1),
         (-1 : ℤ) ^ i * (finrank k (A i) - finrank k (B i) + finrank k (C i)) =
       (-1) ^ n * finrank k (LinearMap.range (δ n)) := by
@@ -603,11 +609,11 @@ theorem sum_range_neg_one_pow_finrank_eq_of_exact (hfg : ∀ n, Function.Exact (
     ring
 
 /-- **The Euler characteristic of a long exact sequence vanishes.**  For a long exact sequence
-`⋯ ⟶ Aₙ ⟶ Bₙ ⟶ Cₙ ⟶ Aₙ₋₁ ⟶ ⋯ ⟶ C₀ ⟶ 0` of finite-dimensional vector spaces in which only
-finitely many `Aₙ` are nonzero, the alternating sum of `dim Aₙ - dim Bₙ + dim Cₙ` vanishes; its
-summands vanish in all large degrees. -/
-theorem finsum_neg_one_pow_finrank_eq_zero_of_exact [∀ n, FiniteDimensional k (A n)]
-    [∀ n, FiniteDimensional k (C n)] (hfg : ∀ n, Function.Exact (f n) (g n))
+`⋯ ⟶ Aₙ ⟶ Bₙ ⟶ Cₙ ⟶ Aₙ₋₁ ⟶ ⋯ ⟶ C₀ ⟶ 0` of finitely generated modules over a noetherian ring
+with the rank-nullity property in which only finitely many `Aₙ` have nonzero rank, the alternating
+sum of `rank Aₙ - rank Bₙ + rank Cₙ` vanishes; its summands vanish in all large degrees. -/
+theorem finsum_neg_one_pow_finrank_eq_zero_of_exact [∀ n, Module.Finite k (A n)]
+    [∀ n, Module.Finite k (C n)] (hfg : ∀ n, Function.Exact (f n) (g n))
     (hgδ : ∀ n, Function.Exact (g (n + 1)) (δ n)) (hδf : ∀ n, Function.Exact (δ n) (f n))
     (hg : Function.Surjective (g 0)) (hA : (Function.support fun n ↦ finrank k (A n)).Finite) :
     ∑ᶠ n, (-1 : ℤ) ^ n * (finrank k (A n) - finrank k (B n) + finrank k (C n)) = 0 := by
@@ -844,6 +850,18 @@ theorem finrank_ker_coprod_neg_add {k X Y T : Type*} [DivisionRing k]
   have h' := (exact_subtype_ker_map _).finrank_eq_add (Submodule.injective_subtype _) h
   rw [finrank_prod] at h'
   exact h'.symm
+
+/-- `LinearMap.finrank_ker_coprod_neg_add` in terms of given dimensions: for transverse
+`α : X → T` and `β : Y → T` with `dim X = x`, `dim Y = y`, `dim T = t` and `q + t = x + y`, the
+fibre product `{(ξ, η) | α ξ = β η}` has dimension `q`. -/
+theorem finrank_ker_coprod_neg {k X Y T : Type*} [DivisionRing k]
+    [AddCommGroup X] [Module k X] [AddCommGroup Y] [Module k Y] [AddCommGroup T] [Module k T]
+    [FiniteDimensional k X] [FiniteDimensional k Y] {α : X →ₗ[k] T} {β : Y →ₗ[k] T}
+    {x y t q : ℕ} (h : Function.Surjective (α.coprod (-β))) (hx : finrank k X = x)
+    (hy : finrank k Y = y) (ht : finrank k T = t) (hq : q + t = x + y) :
+    finrank k (ker (α.coprod (-β))) = q := by
+  have := finrank_ker_coprod_neg_add h
+  omega
 
 /-- If `f : M → N` is onto, the kernel of `g ∘ f` has dimension `dim ker f + dim ker g`, by the
 short exact sequence `0 → ker f → ker (g ∘ f) → ker g → 0`. -/

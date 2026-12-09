@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
-public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ArchimedeanCoordinates
+import Mathlib.NumberTheory.NumberField.House
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
@@ -16,7 +16,9 @@ import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 # The first minimum of a framed hermitian space
 
 The archimedean coordinates of a rational vector in a framed hermitian space give its
-Euclidean length. There are finitely many lattice vectors of bounded length. Consequently
+Euclidean length (`TauCeti.FramedHermitianSpace.vectorLength`, in
+`TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ArchimedeanCoordinates`). There are
+finitely many lattice vectors of bounded length. Consequently
 the first minimum, truncated at one, is positive and is attained whenever it is less than
 one. Its reciprocal on moved spaces defines the height used to measure growth on adelic
 unitary groups.
@@ -45,182 +47,6 @@ namespace TauCeti.FramedHermitianSpace
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {ι : Type*} [Fintype ι] [DecidableEq ι] {s : ι → ℤˣ}
   (V : FramedHermitianSpace E s)
-
-/-- The coordinates of an infinite adelic vector in the inverse archimedean frame, read in `ℂ`
-at each infinite place, with the Euclidean norm on all coordinates together. -/
-def adeleCoords (z : ι → InfiniteAdeleRing E) : EuclideanSpace ℂ (ι × InfinitePlace E) :=
-  WithLp.toLp 2 fun p ↦ InfinitePlace.Completion.extensionEmbedding p.2
-    (((↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ z) p.1 p.2)
-
-/-- A single coordinate of an infinite adelic vector in the inverse frame. -/
-@[simp]
-theorem adeleCoords_apply (z : ι → InfiniteAdeleRing E) (i : ι) (w : InfinitePlace E) :
-    V.adeleCoords z (i, w) = InfinitePlace.Completion.extensionEmbedding w
-      (((↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ z) i w) :=
-  (rfl)
-
-/-- The coordinates of a rational vector in the inverse archimedean frame: the adelic
-coordinates of its diagonal image. -/
-def archCoords (y : ι → E) : EuclideanSpace ℂ (ι × InfinitePlace E) :=
-  V.adeleCoords (algebraMap E (InfiniteAdeleRing E) ∘ y)
-
-/-- The archimedean coordinates of a rational vector are the adelic coordinates of its image. -/
-theorem archCoords_eq_adeleCoords (y : ι → E) :
-    V.archCoords y = V.adeleCoords (algebraMap E (InfiniteAdeleRing E) ∘ y) :=
-  (rfl)
-
-/-- A single archimedean coordinate in the inverse frame. -/
-@[simp]
-theorem archCoords_apply (y : ι → E) (i : ι) (w : InfinitePlace E) :
-    V.archCoords y (i, w) = InfinitePlace.Completion.extensionEmbedding w
-      (((↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ
-        (algebraMap E (InfiniteAdeleRing E) ∘ y)) i w) :=
-  (rfl)
-
-/-- The archimedean coordinates of a rational vector at a single infinite place `w`. -/
-def archCoordsAt (w : InfinitePlace E) (y : ι → E) : EuclideanSpace ℂ ι :=
-  WithLp.toLp 2 fun i ↦ V.archCoords y (i, w)
-
-/-- A single coordinate of `V.archCoordsAt w y`. -/
-@[simp]
-theorem archCoordsAt_apply (w : InfinitePlace E) (y : ι → E) (i : ι) :
-    V.archCoordsAt w y i = V.archCoords y (i, w) :=
-  (rfl)
-
-/-- The zero vector has zero archimedean coordinates. -/
-@[simp]
-theorem archCoords_zero : V.archCoords 0 = 0 := by
-  have h : algebraMap E (InfiniteAdeleRing E) ∘ (0 : ι → E) = 0 := by
-    ext _
-    exact map_zero _
-  ext ⟨i, w⟩
-  rw [archCoords_apply, h, mulVec_zero]
-  exact map_zero _
-
-/-- The archimedean coordinates are additive. -/
-@[simp]
-theorem archCoords_add (y z : ι → E) : V.archCoords (y + z) = V.archCoords y + V.archCoords z := by
-  have h : algebraMap E (InfiniteAdeleRing E) ∘ (y + z) =
-      algebraMap E (InfiniteAdeleRing E) ∘ y + algebraMap E (InfiniteAdeleRing E) ∘ z := by
-    ext i
-    exact map_add _ _ _
-  ext ⟨i, w⟩
-  simp only [PiLp.add_apply, archCoords_apply, h, mulVec_add, Pi.add_apply,
-    InfiniteAdeleRing.add_apply, map_add]
-
-/-- Negating a vector negates its archimedean coordinates. -/
-@[simp]
-theorem archCoords_neg (y : ι → E) : V.archCoords (-y) = -V.archCoords y := by
-  apply eq_neg_of_add_eq_zero_left
-  rw [← archCoords_add, neg_add_cancel, archCoords_zero]
-
-/-- Subtraction of rational vectors becomes subtraction in the inverse frame. -/
-@[simp]
-theorem archCoords_sub (y z : ι → E) : V.archCoords (y - z) = V.archCoords y - V.archCoords z := by
-  simp only [sub_eq_add_neg, archCoords_add, archCoords_neg]
-
-/-- Scaling a rational vector scales each archimedean coordinate by the image of the scalar
-at that place. -/
-theorem archCoords_smul_apply (a : E) (y : ι → E) (i : ι) (w : InfinitePlace E) :
-    V.archCoords (a • y) (i, w) =
-      InfinitePlace.Completion.extensionEmbedding w (algebraMap E (InfiniteAdeleRing E) a w) *
-        V.archCoords y (i, w) := by
-  have hy : algebraMap E (InfiniteAdeleRing E) ∘ (a • y) =
-      algebraMap E (InfiniteAdeleRing E) a • (algebraMap E (InfiniteAdeleRing E) ∘ y) := by
-    funext j
-    exact map_mul _ _ _
-  simp only [archCoords_apply, hy, Matrix.mulVec_smul, Pi.smul_apply, smul_eq_mul,
-    InfiniteAdeleRing.mul_apply, map_mul]
-/-- The zero vector has zero local archimedean coordinates. -/
-@[simp]
-theorem archCoordsAt_zero (w : InfinitePlace E) : V.archCoordsAt w 0 = 0 := by
-  ext i
-  simp [archCoordsAt_apply]
-
-/-- The local archimedean coordinates at an infinite place `w` are additive. -/
-@[simp]
-theorem archCoordsAt_add (w : InfinitePlace E) (y z : ι → E) :
-    V.archCoordsAt w (y + z) = V.archCoordsAt w y + V.archCoordsAt w z := by
-  ext i
-  simp [archCoordsAt_apply]
-
-/-- Negating a vector negates its local archimedean coordinates. -/
-@[simp]
-theorem archCoordsAt_neg (w : InfinitePlace E) (y : ι → E) :
-    V.archCoordsAt w (-y) = -V.archCoordsAt w y := by
-  ext i
-  simp [archCoordsAt_apply]
-
-/-- The archimedean coordinates determine the rational vector. -/
-theorem archCoords_injective : Function.Injective V.archCoords := by
-  intro y z h
-  have hcoords :
-      (↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ
-          (algebraMap E (InfiniteAdeleRing E) ∘ y) =
-        (↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ
-          (algebraMap E (InfiniteAdeleRing E) ∘ z) := by
-    funext i w
-    apply (InfinitePlace.Completion.extensionEmbedding w).injective
-    simpa only [archCoords_apply] using
-      congrArg (fun a : EuclideanSpace ℂ (ι × InfinitePlace E) ↦ a (i, w)) h
-  have heq := mulVec_injective_of_isUnit V.frame.1⁻¹.isUnit hcoords
-  obtain ⟨w⟩ := (inferInstance : Nonempty (InfinitePlace E))
-  funext i
-  exact (algebraMap E w.Completion).injective (congrArg (fun a ↦ a i w) heq)
-
-/-- The Euclidean length of a rational vector in the inverse archimedean frame. -/
-def vectorLength (y : ι → E) : ℝ := ‖V.archCoords y‖
-
-/-- The length is the norm of all archimedean coordinates together. -/
-theorem vectorLength_def (y : ι → E) : V.vectorLength y = ‖V.archCoords y‖ :=
-  (rfl)
-
-/-- The zero vector has length zero. -/
-@[simp]
-theorem vectorLength_zero : V.vectorLength 0 = 0 := by
-  rw [vectorLength_def, archCoords_zero, norm_zero]
-
-/-- Lengths are nonnegative. -/
-theorem vectorLength_nonneg (y : ι → E) : 0 ≤ V.vectorLength y := norm_nonneg _
-
-/-- Only the zero vector has length zero. -/
-@[simp]
-theorem vectorLength_eq_zero_iff {y : ι → E} : V.vectorLength y = 0 ↔ y = 0 := by
-  rw [vectorLength_def, norm_eq_zero, ← V.archCoords_zero, V.archCoords_injective.eq_iff]
-
-/-- Negation preserves length. -/
-@[simp]
-theorem vectorLength_neg (y : ι → E) : V.vectorLength (-y) = V.vectorLength y := by
-  rw [vectorLength_def, archCoords_neg, norm_neg, vectorLength_def]
-
-/-- Every nonzero rational vector has positive length. -/
-theorem vectorLength_pos {y : ι → E} (hy : y ≠ 0) : 0 < V.vectorLength y :=
-  lt_of_le_of_ne (V.vectorLength_nonneg y) (Ne.symm (V.vectorLength_eq_zero_iff.not.2 hy))
-
-/-- Length satisfies the triangle inequality. -/
-theorem vectorLength_add_le (y z : ι → E) :
-    V.vectorLength (y + z) ≤ V.vectorLength y + V.vectorLength z := by
-  rw [vectorLength_def, archCoords_add]
-  exact norm_add_le _ _
-
-/-- Each local coordinate is bounded by the Euclidean length. -/
-theorem norm_inv_frame_mulVec_apply_le_vectorLength (y : ι → E) (i : ι) (w : InfinitePlace E) :
-    ‖((↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ
-      (algebraMap E (InfiniteAdeleRing E) ∘ y)) i w‖ ≤ V.vectorLength y := by
-  have hnorm := (InfinitePlace.Completion.isometry_extensionEmbedding w).norm_map_of_map_zero
-    (map_zero _) (((↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ
-      (algebraMap E (InfiniteAdeleRing E) ∘ y)) i w)
-  rw [← hnorm, vectorLength_def, ← archCoords_apply]
-  exact PiLp.norm_apply_le (V.archCoords y) (i, w)
-
-/-- The local Euclidean norm at a single infinite place is bounded by the total length. -/
-theorem norm_archCoordsAt_le_vectorLength (w : InfinitePlace E) (y : ι → E) :
-    ‖V.archCoordsAt w y‖ ≤ V.vectorLength y := by
-  have hsq : ‖V.archCoordsAt w y‖ ^ 2 ≤ V.vectorLength y ^ 2 := by
-    rw [vectorLength_def, PiLp.norm_sq_eq_of_L2, PiLp.norm_sq_eq_of_L2, Fintype.sum_prod_type_right]
-    exact Finset.single_le_sum (f := fun v : InfinitePlace E ↦ ∑ i : ι, ‖V.archCoords y (i, v)‖ ^ 2)
-      (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) (Finset.mem_univ w)
-  exact le_of_sq_le_sq hsq (V.vectorLength_nonneg y)
 
 /-- A rational lattice has only finitely many vectors of length at most a given bound. -/
 theorem finite_setOf_mem_lattice_vectorLength_le (R : ℝ) :
@@ -343,6 +169,27 @@ theorem firstMinimum_eq_one_iff : V.firstMinimum = 1 ↔
   rw [le_antisymm_iff, and_iff_right V.firstMinimum_le_one, V.le_firstMinimum_iff,
     and_iff_right le_rfl]
 
+/-- The standard framed space has truncated first minimum one: a nonzero integral coordinate
+has absolute value at least one at some infinite place. -/
+@[simp]
+theorem firstMinimum_standard : (standard E ι).firstMinimum = 1 := by
+  refine (firstMinimum_eq_one_iff _).2 fun y hy hy₀ ↦ ?_
+  obtain ⟨i, hi⟩ : ∃ i, y i ≠ 0 := by
+    by_contra! h
+    exact hy₀ (funext h)
+  obtain ⟨z, hz⟩ := mem_lattice_standard_iff.mp hy i
+  rw [← RingOfIntegers.coe_eq_algebraMap] at hz
+  have hz₀ : z ≠ 0 := fun hzero ↦ hi (by simpa [hzero] using hz.symm)
+  obtain ⟨σ, hσ⟩ := NumberField.exists_conjugate_one_le_norm hz₀
+  let w := InfinitePlace.mk σ
+  have hw : 1 ≤ w (y i) := by
+    rw [← hz, InfinitePlace.apply]
+    exact hσ
+  refine hw.trans ?_
+  simpa only [frame_standard, Prod.fst_one, inv_one, Units.val_one, one_mulVec,
+    Function.comp_apply, InfiniteAdeleRing.norm_algebraMap_apply] using
+    (standard E ι).norm_inv_frame_mulVec_apply_le_vectorLength y i w
+
 /-- A lattice vector shorter than the first minimum must be zero; zero is always shorter. -/
 @[simp]
 theorem vectorLength_lt_firstMinimum_iff {y : ι → E} (hy : y ∈ V.lattice) :
@@ -384,6 +231,17 @@ theorem one_le_height (g : adelicUnitaryGroup E s) : 1 ≤ V.height g := by
 theorem inv_height (g : adelicUnitaryGroup E s) :
     (V.height g)⁻¹ = (MulOpposite.op g • V).firstMinimum := by
   rw [height_def, inv_inv]
+
+/-- The reciprocal of the larger of two heights, in spaces possibly of different dimensions, is
+the smaller of the two moved first minima. With `inv_height`, this lets `simp` read reciprocal
+heights as first minima also after rewriting a height to such a maximum. -/
+@[simp]
+theorem inv_max_height {κ : Type*} [Fintype κ] [DecidableEq κ] {s' : κ → ℤˣ}
+    (V' : FramedHermitianSpace E s') (g : adelicUnitaryGroup E s) (g' : adelicUnitaryGroup E s') :
+    (max (V.height g) (V'.height g'))⁻¹ =
+      min (MulOpposite.op g • V).firstMinimum (MulOpposite.op g' • V').firstMinimum := by
+  rw [← inv_height, ← inv_height]
+  exact antitoneOn_inv_pos.map_max (height_pos _ _) (height_pos _ _)
 
 /-- An upper height bound is a lower first-minimum bound. -/
 theorem height_le_iff (g : adelicUnitaryGroup E s) {R : ℝ} (hR : 0 < R) :
@@ -456,23 +314,6 @@ private theorem vectorLength_le_entryNormSum_mul (h : adelicUnitaryGroup E s) (y
         congr 1
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         exact Finset.sum_comm
-
--- Not `@[simp]`: `simp` rewrites `N • y` to `↑N * y` on `ι → E` first (`nsmul_eq_mul`).
-/-- Scaling a vector by a natural number scales its archimedean coordinates. -/
-theorem archCoords_nsmul (N : ℕ) (y : ι → E) : V.archCoords (N • y) = N • V.archCoords y :=
-  map_nsmul (AddMonoidHom.mk' V.archCoords V.archCoords_add) N y
-
--- Not `@[simp]`, for the same reason as `archCoords_nsmul`.
-/-- Scaling a vector by a natural number scales its local archimedean coordinates. -/
-theorem archCoordsAt_nsmul (w : InfinitePlace E) (N : ℕ) (y : ι → E) :
-    V.archCoordsAt w (N • y) = N • V.archCoordsAt w y :=
-  map_nsmul (AddMonoidHom.mk' (V.archCoordsAt w) (V.archCoordsAt_add w)) N y
-
--- Not `@[simp]`, for the same reason as `archCoords_nsmul`.
-/-- Scaling a vector by a natural number scales its length. -/
-theorem vectorLength_nsmul (N : ℕ) (y : ι → E) : V.vectorLength (N • y) = N * V.vectorLength y := by
-  rw [vectorLength_def, archCoords_nsmul, ← Nat.cast_smul_eq_nsmul ℝ, norm_smul, Real.norm_natCast,
-    vectorLength_def]
 
 /-- **Comparison of first minima under translation.** For a compact set `S` of `G(s)` there is a
 constant `C > 0` with `λ(V) ≤ C·λ(V·h)` for every `h ∈ S` and every space `V`. -/
