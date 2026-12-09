@@ -92,21 +92,6 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologic
   [NormedAddCommGroup F] [NormedSpace ℝ F]
   {ω : SmoothTwoForm I M} {Ks Kt : ℝ × ℝ → M → ℝ} {u : ℝ × ℝ → M} {z : ℝ × ℝ} {e : M → F}
 
-/-- **The energy density of a Floer solution is `ω(a, J a)`.** If `u` solves the Floer equation
-`(du - X_K)^{0,1} = 0` at `z` for a structure `J` on `T_(u z) M`, then the Floer energy density
-of `u` at `z` is `ω(a, J a)` for `a = ∂ₛu - X_{K_s}`, since `∂ₜu - X_{K_t} = J a`. -/
-theorem IsNondegenerate.floerEnergyDensity_eq_symplecticFormAt (hω : ω.IsNondegenerate)
-    {J : AlmostComplexStructure (TangentSpace I (u z))}
-    (h : IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
-      (ω.perturbedMFDeriv Ks Kt u z).toLinearMap) :
-    ω.floerEnergyDensity Ks Kt u z = hω.symplecticFormAt (u z)
-      (ω.perturbedMFDeriv Ks Kt u z stdComplexLineReal)
-      (J (ω.perturbedMFDeriv Ks Kt u z stdComplexLineReal)) := by
-  have him : ω.perturbedMFDeriv Ks Kt u z stdComplexLineImag =
-      J (ω.perturbedMFDeriv Ks Kt u z stdComplexLineReal) := by
-    simpa only [ContinuousLinearMap.coe_coe] using h.apply_stdComplexLineImag
-  rw [floerEnergyDensity_def, him, IsNondegenerate.symplecticFormAt_apply]
-
 /-- **The energy density bounds the derivative, measured through `e`.** Let `u` solve the Floer
 equation `(du - X_K)^{0,1} = 0` at `z` for a structure `J` on `T_(u z) M` which is uniformly tame
 with respect to `e : M → F`, `c ‖d e v‖² ≤ ω(v, J v)` with `c > 0`, and let the pushforwards
