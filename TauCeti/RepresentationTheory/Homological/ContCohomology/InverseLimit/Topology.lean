@@ -12,9 +12,9 @@ import TauCeti.RepresentationTheory.Homological.ContCohomology.CompactDiscrete
 /-!
 # The topology on continuous cohomology of an inverse limit
 
-For a tower of discrete coefficients with surjective transitions, the kernels of the
-finite-level maps form a neighbourhood basis at zero in the positive-degree continuous
-cohomology of the coefficient limit. Indeed, a class that vanishes at one level has a cocycle
+For a compact group and a tower of discrete coefficients with surjective transitions, the kernels
+of the finite-level maps form a neighbourhood basis at zero in continuous cohomology of the
+coefficient limit. Indeed, a class that vanishes at one level has a cocycle
 representative vanishing at that level: lift a cochain witnessing that its reduction is a
 coboundary, and subtract the differential of the lift.
 -/
@@ -79,47 +79,47 @@ private theorem cochainProjection_surjective
   exact h.symm.trans (congrArg (T.limπ m) hz |>.trans hy)
 
 /-- The kernels of the finite-level coefficient maps form a neighbourhood basis at zero
-in positive-degree continuous cohomology of a surjective tower of discrete representations. -/
+in continuous cohomology of a compact group with coefficients in the limit of a surjective tower
+of discrete representations. -/
 theorem hasBasis_nhds_zero_coeffMap_ker [CompactSpace G]
     [∀ i, DiscreteTopology (X.obj i).V]
     (hX : ∀ i, Continuous fun p : G × (X.obj i).V ↦ (X.obj i).ρ p.1 p.2)
     (hπ : ∀ i : ℕ, Function.Surjective (X.map (homOfLE (Nat.le_succ i)).op).hom)
     (n : ℕ) :
-    (𝓝 (0 : continuousCohomology (n + 1) (limit X))).HasBasis (fun _ : ℕ ↦ True)
-      (fun m ↦ {x | coeffMap (limit.π X (op m)) (n + 1) x = 0}) := by
+    (𝓝 (0 : continuousCohomology n (limit X))).HasBasis (fun _ : ℕ ↦ True)
+      (fun m ↦ {x | coeffMap (limit.π X (op m)) n x = 0}) := by
   refine ⟨fun s ↦ ⟨fun hs ↦ ?_, ?_⟩⟩
-  · let C := (homogeneousCochains (limit X)).sc (n + 1)
+  · let C := (homogeneousCochains (limit X)).sc n
     have hs' : C.homologyπ.hom ⁻¹' s ∈ 𝓝 (0 : C.cycles) :=
       C.homologyπ.hom.continuous.continuousAt.preimage_mem_nhds
         (by simpa only [_root_.map_zero C.homologyπ.hom] using hs)
     rw [C.isInducing_iCycles.nhds_eq_comap, _root_.map_zero C.iCycles.hom, Filter.mem_comap] at hs'
     obtain ⟨U, hU, hsub⟩ := hs'
-    obtain ⟨m, hm⟩ := exists_cochainProjection_eq_zero_subset X (n + 1) hU
+    obtain ⟨m, hm⟩ := exists_cochainProjection_eq_zero_subset X n hU
     refine ⟨m, trivial, fun x hx ↦ ?_⟩
-    let f := (HomologicalComplex.shortComplexFunctor _ _ (n + 1)).map (cochainProjection X m)
+    let f := (HomologicalComplex.shortComplexFunctor _ _ n).map (cochainProjection X m)
     have hf : Function.Surjective f.τ₁.hom := by
       dsimp only [f, HomologicalComplex.shortComplexFunctor,
         HomologicalComplex.shortComplexFunctor']
-      have hprev (k : ℕ) (hk : k = n) : Function.Surjective ((cochainProjection X m).f k).hom :=
-        hk ▸ cochainProjection_surjective X hX hπ m n
-      exact hprev _ (CochainComplex.prev_nat_succ n)
-    have hcoeff : ShortComplex.homologyMap f = coeffMap (limit.π X (op m)) (n + 1) := by
+      exact cochainProjection_surjective X hX hπ m _
+    have hcoeff : ShortComplex.homologyMap f = coeffMap (limit.π X (op m)) n := by
       rw [coeffMap_def]
+      -- At the identity group homomorphism, the cochain map is the coefficient projection.
       rfl
     have hx' : (ShortComplex.homologyMap f).hom x = 0 := by
       rw [hcoeff]
       exact hx
     obtain ⟨z, hz, hz₀⟩ := ShortComplex.exists_cycle_of_homologyMap_eq_zero f hf hx'
-    have hmap : (cochainProjection X m).f (n + 1) (C.iCycles.hom z) = 0 := by
+    have hmap : (cochainProjection X m).f n (C.iCycles.hom z) = 0 := by
       have h := congrArg (fun g ↦ TopModuleCat.Hom.hom g z) (ShortComplex.cyclesMap_i f)
       exact h.symm.trans (by
         rw [TopModuleCat.hom_comp, ContinuousLinearMap.comp_apply, hz₀, _root_.map_zero])
     rw [← hz]
     exact hsub (hm hmap)
   · rintro ⟨m, -, hm⟩
-    have := discreteTopology_continuousCohomology (X.obj (op m)) (n + 1)
-    let f := (coeffMap (limit.π X (op m)) (n + 1)).hom
-    have hzero : ({0} : Set (continuousCohomology (n + 1) (X.obj (op m)))) ∈ 𝓝 (f 0) := by
+    have := discreteTopology_continuousCohomology (X.obj (op m)) n
+    let f := (coeffMap (limit.π X (op m)) n).hom
+    have hzero : ({0} : Set (continuousCohomology n (X.obj (op m)))) ∈ 𝓝 (f 0) := by
       rw [_root_.map_zero f]
       exact (isOpen_discrete _).mem_nhds rfl
     exact Filter.mem_of_superset (f.continuous.continuousAt.preimage_mem_nhds hzero) hm
