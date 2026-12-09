@@ -305,17 +305,6 @@ theorem projected_unitSectionConnection_apply_apply_self_eq_zero (hcov : cov.IsM
     cov.phaseForm_unitSectionConnection J u (norm_apply_self_eq_one hJ hJJ hu₁ x)]
   simp
 
-omit [FiniteDimensional ℝ F] [VectorBundle ℝ F V] [ContMDiffVectorBundle 1 F V I]
-  [IsContMDiffRiemannianBundle I 1 F V] in
-/-- The twist `∇' + b ⊗ J` of the adapted connection still commutes with `J` on `u` at `x` when
-`∇ (J u) = J ∇u` there. -/
-private theorem addOneForm_unitSectionConnection_apply_apply_self (b : SmoothForm I M ℝ 1)
-    (hcomm : ∀ v, cov (fun y ↦ J y (u y)) x v = J x (cov u x v)) (v : TangentSpace I x) :
-    (cov.unitSectionConnection J u).addOneForm (smulRightOneForm b J) (fun y ↦ J y (u y)) x v =
-      J x ((cov.unitSectionConnection J u).addOneForm (smulRightOneForm b J) u x v) := by
-  rw [addOneForm_smulRightOneForm_apply, addOneForm_smulRightOneForm_apply,
-    cov.unitSectionConnection_apply_comm J u (hcomm v), map_add, map_smul]
-
 /-- **The twisted adapted connection on a unit section.** Let `∇'` be the connection adapted to a
 section `u` of unit vectors of a metric connection `∇`, and `∇'' = ∇' + b ⊗ J` its twist by a real
 one-form `b`. Then the projected connection of `∇''` on the line `ℂ u` has `∇''ᴾ_v u = b(v) J u`. -/
@@ -350,7 +339,8 @@ theorem projected_addOneForm_unitSectionConnection_apply_apply_self
       -b.val x ![v] • u x := by
   rw [projected_apply_apply_self_of_apply_eq_inner_smul_add
     ((hcov.unitSectionConnection J u hJ).addOneForm_smulRightOneForm b hJ) hJ hJJ hu₁ hP hPd hu
-    hJu (addOneForm_unitSectionConnection_apply_apply_self b hcomm),
+    hJu (fun w ↦ (cov.unitSectionConnection J u).addOneForm_smulRightOneForm_apply_comm b J
+      (cov.unitSectionConnection_apply_comm J u (hcomm w))),
     cov.phaseForm_addOneForm_smulRightOneForm_unitSectionConnection J u b
       (norm_apply_self_eq_one hJ hJJ hu₁ x)]
 
@@ -379,7 +369,8 @@ theorem projected_addOneForm_unitSectionConnection_smul_add_smul_apply
         (mvfderiv I g x v + f x * b.val x ![v]) • J x (u x) := by
   rw [projected_smul_add_smul_apply_of_apply_eq_inner_smul_add
     ((hcov.unitSectionConnection J u hJ).addOneForm_smulRightOneForm b hJ) hJ hJJ hu₁ hP hPd hu
-    hJu (addOneForm_unitSectionConnection_apply_apply_self b hcomm) hf hg,
+    hJu (fun w ↦ (cov.unitSectionConnection J u).addOneForm_smulRightOneForm_apply_comm b J
+      (cov.unitSectionConnection_apply_comm J u (hcomm w))) hf hg,
     cov.phaseForm_addOneForm_smulRightOneForm_unitSectionConnection J u b
       (norm_apply_self_eq_one hJ hJJ hu₁ x)]
 
