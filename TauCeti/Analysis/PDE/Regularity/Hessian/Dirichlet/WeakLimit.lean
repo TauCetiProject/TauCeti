@@ -53,9 +53,9 @@ after passing to a subsequence they converge almost everywhere; lower-order coef
 merely bounded need not, and only have weak-* limits. On a bounded `Ω` a compact embedding
 (Rellich) upgrades the convergence of the values `uₙ` to convergence in norm, which is what the
 weak-* form of the closure step needs. The theorems give a weak limit solving the homogeneous
-problem with limit coefficients. That this contradicts uniqueness for that problem is not part of
-this file: a weak limit of normalized solutions can vanish, and excluding this needs the estimate
-with the compact error `‖u‖_{Lᵖ}`. The argument is completed in
+problem with limit coefficients, which vanishes by uniqueness for that problem. The contradiction
+then comes from the estimate with the compact error `‖u‖_{Lᵖ}` together with the norm convergence
+of the values, and is derived in
 `TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.VanishingMeanOscillation`.
 
 ## The argument
@@ -166,6 +166,74 @@ private theorem setIntegral_traceCLM_comp_add_inner_add_mul (v : Wkp mu Omega p 
       ⟪b x, iteratedGradient 0 (lowerOrder 1 v) x⟫_ℝ) S (mu.restrict (Omega : Set E)) := i₁.add i₂
   rw [integral_add j i₃, integral_add i₁ i₂]
 
+/-- The closure step, given the convergence of the zero-order term: with `Aₙ`, `bₙ` as in
+`TauCeti.PDE.ae_traceCLM_comp_add_inner_add_mul_eq_of_tendsto_toWeakSpace`, bounded measurable
+`cₙ`, `c`, and `∫_S cₙ uₙ → ∫_S c u` on every set `S` of finite measure, the equation passes to the
+limit. -/
+private theorem ae_traceCLM_comp_add_inner_add_mul_eq_of_tendsto_setIntegral_mul (hp : 1 < p)
+    {u : ℕ → Wkp mu Omega p 2} {u₀ : Wkp mu Omega p 2}
+    (hu : Tendsto (fun n ↦ toWeakSpace ℝ _ (u n)) atTop (𝓝 (toWeakSpace ℝ _ u₀)))
+    {A : ℕ → E → E →L[ℝ] E} {A₀ : E → E →L[ℝ] E}
+    (hA : ∀ n, AEStronglyMeasurable (A n) (mu.restrict (Omega : Set E))) {Λ : ℝ}
+    (hAΛ : ∀ n, ∀ᵐ x ∂mu.restrict (Omega : Set E), ‖A n x‖ ≤ Λ)
+    (hAlim : ∀ᵐ x ∂mu.restrict (Omega : Set E), Tendsto (fun n ↦ A n x) atTop (𝓝 (A₀ x)))
+    {b : ℕ → E → E} {b₀ : E → E}
+    (hb : ∀ n, AEStronglyMeasurable (b n) (mu.restrict (Omega : Set E))) {β : ℝ}
+    (hbβ : ∀ n, ∀ᵐ x ∂mu.restrict (Omega : Set E), ‖b n x‖ ≤ β)
+    (hblim : ∀ᵐ x ∂mu.restrict (Omega : Set E), Tendsto (fun n ↦ b n x) atTop (𝓝 (b₀ x)))
+    {c : ℕ → E → ℝ} {c₀ : E → ℝ}
+    (hc : ∀ n, AEStronglyMeasurable (c n) (mu.restrict (Omega : Set E))) {κ : ℝ}
+    (hcκ : ∀ n, ∀ᵐ x ∂mu.restrict (Omega : Set E), ‖c n x‖ ≤ κ)
+    (hc₀ : AEStronglyMeasurable c₀ (mu.restrict (Omega : Set E)))
+    (hc₀κ : ∀ᵐ x ∂mu.restrict (Omega : Set E), ‖c₀ x‖ ≤ κ)
+    (hclim : ∀ S, MeasurableSet S → mu.restrict (Omega : Set E) S < ∞ →
+      Tendsto (fun n ↦ ∫ x in S, c n x * value 2 (u n) x ∂mu.restrict (Omega : Set E)) atTop
+        (𝓝 (∫ x in S, c₀ x * value 2 u₀ x ∂mu.restrict (Omega : Set E))))
+    {f : ℕ → Lp ℝ p (mu.restrict (Omega : Set E))} {f₀ : Lp ℝ p (mu.restrict (Omega : Set E))}
+    (hf : Tendsto (fun n ↦ toWeakSpace ℝ _ (f n)) atTop (𝓝 (toWeakSpace ℝ _ f₀)))
+    (heq : ∀ n, ∀ᵐ x ∂mu.restrict (Omega : Set E),
+      traceCLM ℝ E (A n x ∘L iteratedGradient 1 (u n) x) +
+        ⟪b n x, iteratedGradient 0 (lowerOrder 1 (u n)) x⟫_ℝ + c n x * value 2 (u n) x = f n x) :
+    ∀ᵐ x ∂mu.restrict (Omega : Set E),
+      traceCLM ℝ E (A₀ x ∘L iteratedGradient 1 u₀ x) +
+        ⟪b₀ x, iteratedGradient 0 (lowerOrder 1 u₀) x⟫_ℝ + c₀ x * value 2 u₀ x = f₀ x := by
+  -- The limit coefficients `A`, `b` are measurable and satisfy the same bounds.
+  obtain ⟨hA₀, hA₀Λ⟩ := aestronglyMeasurable_and_ae_norm_le_of_tendsto_ae hA hAΛ hAlim
+  obtain ⟨hb₀, hb₀β⟩ := aestronglyMeasurable_and_ae_norm_le_of_tendsto_ae hb hbβ hblim
+  refine ae_eq_of_forall_setIntegral_eq_of_sigmaFinite
+    (fun s _ hs ↦ by
+      obtain ⟨i₁, i₂, i₃⟩ :=
+        integrableOn_traceCLM_comp_and_inner_and_mul u₀ hA₀ hA₀Λ hb₀ hb₀β hc₀ hc₀κ hs.ne
+      exact (i₁.add i₂).add i₃)
+    (fun s _ hs ↦ have := isFiniteMeasure_restrict.2 hs.ne
+      ((Lp.memLp f₀).restrict s).integrable Fact.out) fun S hS hS' ↦ ?_
+  -- The principal and first-order terms are bounded bilinear expressions in a coefficient and a
+  -- component of `uₙ`, whose integrals over `S` converge.
+  obtain ⟨hH, hG, -⟩ := tendsto_toWeakSpace_iteratedGradient_and_value hu
+  have h₁ :=
+    ContinuousLinearMap.tendsto_setIntegral_apply_apply_of_ae_tendsto_of_tendsto_toWeakSpace
+      ((ContinuousLinearMap.compL ℝ (E →L[ℝ] E) (E →L[ℝ] E) ℝ (traceCLM ℝ E)) ∘L
+        ContinuousLinearMap.compL ℝ E E E) hp hA hAΛ hAlim hH hS'.ne
+  have h₂ : Tendsto (fun n ↦ ∫ x in S, ⟪b n x, iteratedGradient 0 (lowerOrder 1 (u n)) x⟫_ℝ
+      ∂mu.restrict (Omega : Set E)) atTop
+      (𝓝 (∫ x in S, ⟪b₀ x, iteratedGradient 0 (lowerOrder 1 u₀) x⟫_ℝ
+        ∂mu.restrict (Omega : Set E))) :=
+    ContinuousLinearMap.tendsto_setIntegral_apply_apply_of_ae_tendsto_of_tendsto_toWeakSpace
+      (innerSL ℝ) hp hb hbβ hblim hG hS'.ne
+  -- The data converge in the same way, with the constant coefficient `1`.
+  have hF :=
+    ContinuousLinearMap.tendsto_setIntegral_apply_apply_of_ae_tendsto_of_tendsto_toWeakSpace
+      (ContinuousLinearMap.mul ℝ ℝ) hp (M := fun _ _ ↦ 1) (fun _ ↦ aestronglyMeasurable_const)
+      (C := 1) (fun _ ↦ ae_of_all _ fun _ ↦ by simp) (ae_of_all _ fun _ ↦ tendsto_const_nhds) hf
+      hS'.ne
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.compL_apply,
+    ContinuousLinearMap.mul_apply', one_mul] at h₁ hF
+  rw [setIntegral_traceCLM_comp_add_inner_add_mul u₀ hA₀ hA₀Λ hb₀ hb₀β hc₀ hc₀κ hS'.ne]
+  refine tendsto_nhds_unique ((h₁.add h₂).add (hclim S hS hS')) (hF.congr fun n ↦ ?_)
+  rw [← setIntegral_traceCLM_comp_add_inner_add_mul (u n) (hA n) (hAΛ n) (hb n) (hbβ n) (hc n)
+    (hcκ n) hS'.ne]
+  exact integral_congr_ae ((ae_restrict_of_ae (heq n)).mono fun x hx ↦ hx.symm)
+
 /-- **Strong solutions pass to weak limits.** Let `1 < p ≤ ∞`. Let
 `uₙ → u` weakly in `W^{2,p}(Ω)` and `fₙ → f` weakly in `Lᵖ(Ω)`, and let the coefficients `Aₙ`, `bₙ`,
 `cₙ` be measurable, bounded uniformly in `n` and convergent almost everywhere in `Ω` to `A`, `b`,
@@ -196,46 +264,15 @@ theorem ae_traceCLM_comp_add_inner_add_mul_eq_of_tendsto_toWeakSpace (hp : 1 < p
         ⟪b₀ x, iteratedGradient 0 (lowerOrder 1 u₀) x⟫_ℝ + c₀ x * value 2 u₀ x = f₀ x := by
   have hcκ' (n : ℕ) : ∀ᵐ x ∂mu.restrict (Omega : Set E), ‖c n x‖ ≤ κ :=
     (hcκ n).mono fun x hx ↦ by rwa [Real.norm_eq_abs]
-  -- The limit coefficients are measurable and satisfy the same bounds.
-  obtain ⟨hA₀, hA₀Λ⟩ := aestronglyMeasurable_and_ae_norm_le_of_tendsto_ae hA hAΛ hAlim
-  obtain ⟨hb₀, hb₀β⟩ := aestronglyMeasurable_and_ae_norm_le_of_tendsto_ae hb hbβ hblim
+  -- The limit coefficient `c` is measurable and satisfies the same bound, and the zero-order term
+  -- converges as the other two do.
   obtain ⟨hc₀, hc₀κ⟩ := aestronglyMeasurable_and_ae_norm_le_of_tendsto_ae hc hcκ' hclim
-  refine ae_eq_of_forall_setIntegral_eq_of_sigmaFinite
-    (fun s _ hs ↦ by
-      obtain ⟨i₁, i₂, i₃⟩ :=
-        integrableOn_traceCLM_comp_and_inner_and_mul u₀ hA₀ hA₀Λ hb₀ hb₀β hc₀ hc₀κ hs.ne
-      exact (i₁.add i₂).add i₃)
-    (fun s _ hs ↦ have := isFiniteMeasure_restrict.2 hs.ne
-      ((Lp.memLp f₀).restrict s).integrable Fact.out) fun S _ hS ↦ ?_
-  -- Each term is a bounded bilinear expression in a coefficient and a component of `uₙ`, whose
-  -- integral over `S` converges.
-  obtain ⟨hH, hG, hV⟩ := tendsto_toWeakSpace_iteratedGradient_and_value hu
-  have h₁ :=
-    ContinuousLinearMap.tendsto_setIntegral_apply_apply_of_ae_tendsto_of_tendsto_toWeakSpace
-      ((ContinuousLinearMap.compL ℝ (E →L[ℝ] E) (E →L[ℝ] E) ℝ (traceCLM ℝ E)) ∘L
-        ContinuousLinearMap.compL ℝ E E E) hp hA hAΛ hAlim hH hS.ne
-  have h₂ : Tendsto (fun n ↦ ∫ x in S, ⟪b n x, iteratedGradient 0 (lowerOrder 1 (u n)) x⟫_ℝ
-      ∂mu.restrict (Omega : Set E)) atTop
-      (𝓝 (∫ x in S, ⟪b₀ x, iteratedGradient 0 (lowerOrder 1 u₀) x⟫_ℝ
-        ∂mu.restrict (Omega : Set E))) :=
-    ContinuousLinearMap.tendsto_setIntegral_apply_apply_of_ae_tendsto_of_tendsto_toWeakSpace
-      (innerSL ℝ) hp hb hbβ hblim hG hS.ne
-  have h₃ :=
+  have hV := (tendsto_toWeakSpace_iteratedGradient_and_value hu).2.2
+  refine ae_traceCLM_comp_add_inner_add_mul_eq_of_tendsto_setIntegral_mul hp hu hA hAΛ hAlim hb hbβ
+    hblim hc hcκ' hc₀ hc₀κ (fun S _ hS ↦ ?_) hf heq
+  simpa only [ContinuousLinearMap.mul_apply'] using
     ContinuousLinearMap.tendsto_setIntegral_apply_apply_of_ae_tendsto_of_tendsto_toWeakSpace
       (ContinuousLinearMap.mul ℝ ℝ) hp hc hcκ' hclim hV hS.ne
-  -- The data converge in the same way, with the constant coefficient `1`.
-  have hF :=
-    ContinuousLinearMap.tendsto_setIntegral_apply_apply_of_ae_tendsto_of_tendsto_toWeakSpace
-      (ContinuousLinearMap.mul ℝ ℝ) hp (M := fun _ _ ↦ 1) (fun _ ↦ aestronglyMeasurable_const)
-      (C := 1) (fun _ ↦ ae_of_all _ fun _ ↦ by simp) (ae_of_all _ fun _ ↦ tendsto_const_nhds) hf
-      hS.ne
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.compL_apply,
-    ContinuousLinearMap.mul_apply', one_mul] at h₁ h₃ hF
-  rw [setIntegral_traceCLM_comp_add_inner_add_mul u₀ hA₀ hA₀Λ hb₀ hb₀β hc₀ hc₀κ hS.ne]
-  refine tendsto_nhds_unique ((h₁.add h₂).add h₃) (hF.congr fun n ↦ ?_)
-  rw [← setIntegral_traceCLM_comp_add_inner_add_mul (u n) (hA n) (hAΛ n) (hb n) (hbβ n) (hc n)
-    (hcκ' n) hS.ne]
-  exact integral_congr_ae ((ae_restrict_of_ae (heq n)).mono fun x hx ↦ hx.symm)
 
 /-- **Strong solutions pass to limits with weak-* convergent zero-order coefficients.** Let
 `1 < p ≤ ∞`. Let `uₙ → u` weakly in `W^{2,p}(Ω)`, with values `uₙ → u` in norm in `Lᵖ(Ω)`, and
@@ -275,47 +312,14 @@ theorem ae_traceCLM_comp_add_inner_add_mul_eq_of_tendsto_toWeakSpace_of_tendsto_
   have hnorm {d : E → ℝ} (hd : ∀ᵐ x ∂mu.restrict (Omega : Set E), |d x| ≤ κ) :
       ∀ᵐ x ∂mu.restrict (Omega : Set E), ‖d x‖ ≤ κ :=
     hd.mono fun x hx ↦ by rwa [Real.norm_eq_abs]
-  -- The limit coefficients `A`, `b` are measurable and satisfy the same bounds.
-  obtain ⟨hA₀, hA₀Λ⟩ := aestronglyMeasurable_and_ae_norm_le_of_tendsto_ae hA hAΛ hAlim
-  obtain ⟨hb₀, hb₀β⟩ := aestronglyMeasurable_and_ae_norm_le_of_tendsto_ae hb hbβ hblim
-  refine ae_eq_of_forall_setIntegral_eq_of_sigmaFinite
-    (fun s _ hs ↦ by
-      obtain ⟨i₁, i₂, i₃⟩ := integrableOn_traceCLM_comp_and_inner_and_mul u₀ hA₀ hA₀Λ hb₀ hb₀β hc₀
-        (hnorm hc₀κ) hs.ne
-      exact (i₁.add i₂).add i₃)
-    (fun s _ hs ↦ have := isFiniteMeasure_restrict.2 hs.ne
-      ((Lp.memLp f₀).restrict s).integrable Fact.out) fun S hS hS' ↦ ?_
-  -- The principal and first-order terms, and the data, converge as for
-  -- `TauCeti.PDE.ae_traceCLM_comp_add_inner_add_mul_eq_of_tendsto_toWeakSpace`.
-  obtain ⟨hH, hG, -⟩ := tendsto_toWeakSpace_iteratedGradient_and_value hu
-  have h₁ :=
-    ContinuousLinearMap.tendsto_setIntegral_apply_apply_of_ae_tendsto_of_tendsto_toWeakSpace
-      ((ContinuousLinearMap.compL ℝ (E →L[ℝ] E) (E →L[ℝ] E) ℝ (traceCLM ℝ E)) ∘L
-        ContinuousLinearMap.compL ℝ E E E) hp hA hAΛ hAlim hH hS'.ne
-  have h₂ : Tendsto (fun n ↦ ∫ x in S, ⟪b n x, iteratedGradient 0 (lowerOrder 1 (u n)) x⟫_ℝ
-      ∂mu.restrict (Omega : Set E)) atTop
-      (𝓝 (∫ x in S, ⟪b₀ x, iteratedGradient 0 (lowerOrder 1 u₀) x⟫_ℝ
-        ∂mu.restrict (Omega : Set E))) :=
-    ContinuousLinearMap.tendsto_setIntegral_apply_apply_of_ae_tendsto_of_tendsto_toWeakSpace
-      (innerSL ℝ) hp hb hbβ hblim hG hS'.ne
-  have hF :=
-    ContinuousLinearMap.tendsto_setIntegral_apply_apply_of_ae_tendsto_of_tendsto_toWeakSpace
-      (ContinuousLinearMap.mul ℝ ℝ) hp (M := fun _ _ ↦ 1) (fun _ ↦ aestronglyMeasurable_const)
-      (C := 1) (fun _ ↦ ae_of_all _ fun _ ↦ by simp) (ae_of_all _ fun _ ↦ tendsto_const_nhds) hf
-      hS'.ne
   -- The zero-order term converges since `cₙ → c` weak-* and the values converge in norm.
-  have h₃ := Lp.tendsto_setIntegral_mul_of_tendsto_eLpNorm_sub (p := ∞) (q := 1)
+  refine ae_traceCLM_comp_add_inner_add_mul_eq_of_tendsto_setIntegral_mul hp hu hA hAΛ hAlim hb hbβ
+    hblim hc (fun n ↦ hnorm (hcκ n)) hc₀ (hnorm hc₀κ) (fun S hS hS' ↦ ?_) hf heq
+  exact Lp.tendsto_setIntegral_mul_of_tendsto_eLpNorm_sub (p := ∞) (q := 1)
     (C := κ.toNNReal) (fun n ↦ by
       rw [eLpNorm_exponent_top (hc n)]
       exact eLpNormEssSup_le_of_ae_bound (hnorm (hcκ n))) hclim hp.le (fun n ↦ Lp.memLp _)
     (Lp.memLp _) ((Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).1 hval) hS hS'.ne
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.compL_apply,
-    ContinuousLinearMap.mul_apply', one_mul] at h₁ hF
-  rw [setIntegral_traceCLM_comp_add_inner_add_mul u₀ hA₀ hA₀Λ hb₀ hb₀β hc₀ (hnorm hc₀κ) hS'.ne]
-  refine tendsto_nhds_unique ((h₁.add h₂).add h₃) (hF.congr fun n ↦ ?_)
-  rw [← setIntegral_traceCLM_comp_add_inner_add_mul (u n) (hA n) (hAΛ n) (hb n) (hbβ n) (hc n)
-    (hnorm (hcκ n)) hS'.ne]
-  exact integral_congr_ae ((ae_restrict_of_ae (heq n)).mono fun x hx ↦ hx.symm)
 
 /-- **Weak limits keep zero boundary values.** If `uₙ → u` weakly in `W^{2,p}(Ω)` and
 `uₙ ∈ W^{1,p}_0(Ω)` for every `n`, then `u ∈ W^{1,p}_0(Ω)`: the space `W^{1,p}_0(Ω)` is closed and

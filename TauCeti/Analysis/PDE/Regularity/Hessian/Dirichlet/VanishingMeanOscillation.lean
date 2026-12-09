@@ -685,8 +685,7 @@ private theorem ae_traceCLM_comp_add_mul_smul_eq {Omega : Opens E} {A : E → E 
     rw [← iteratedGradientL_apply, map_smul, iteratedGradientL_apply]
   filter_upwards [heq, h ▸ Lp.coeFn_smul a (iteratedGradient 1 u), value_smul_ae 2 a u,
     Lp.coeFn_smul a f] with x hx h₁ h₂ h₃
-  rw [h₁, h₂, h₃, Pi.smul_apply, Pi.smul_apply, Pi.smul_apply, ContinuousLinearMap.comp_smul,
-    map_smul, ← hx, smul_eq_mul, smul_eq_mul, smul_eq_mul]
+  simp only [h₁, h₂, h₃, Pi.smul_apply, (A x).comp_smul, map_smul, smul_eq_mul, ← hx]
   ring
 
 /-- **The a priori estimate for the Dirichlet problem, uniformly in the VMO modulus**
@@ -746,8 +745,9 @@ theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_forall_vm
     exact Submodule.smul_mem _ _ (hu0 k)
   have hg0 : Tendsto g atTop (𝓝 0) := by
     refine squeeze_zero_norm (fun k => ?_) tendsto_one_div_add_atTop_nhds_zero_nat
-    rw [hg, norm_smul, norm_inv, norm_norm, inv_mul_le_iff₀ (hpos k), mul_one_div,
-      le_div_iff₀ (by positivity)]
+    have := hpos k
+    rw [hg, norm_smul, norm_inv, norm_norm]
+    field_simp
     linarith [hlt k]
   have hveq (k : ℕ) : ∀ᵐ x ∂volume.restrict (Omega : Set E),
       traceCLM ℝ E (A k x ∘L iteratedGradient 1 (v k) x) + c k x * value 2 (v k) x = g k x := by
