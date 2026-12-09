@@ -8,27 +8,22 @@ module
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Unipotent.FreeEntries
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Unipotent.Haar
 public import TauCeti.MeasureTheory.Measure.Haar.Unimodular
+public import TauCeti.Topology.Algebra.Group.Units
+public import TauCeti.Topology.MetricSpace.Polish.Matrix
 
 /-!
 # The measure `μ_U` on the unipotent Bessel group `U`
 
 Let `U = TauCeti.besselU ϱ (middleGram N)` be the group of complex isometries of the split form of
-`diag(1_κ, -N)` that are block upper unitriangular for the levels, for `N` real and nonzero. Its
-free entries (`Matrix.besselUFreeEntries`) are injective and onto on `U`
-(`TauCeti.injective_besselUFreeEntries`, `TauCeti.surjective_besselUFreeEntries`), and continuous on
-the Polish space `U`, so they are a measurable equivalence
-`TauCeti.besselUFreeEntriesMeasurableEquiv` from `U` onto `TauCeti.BesselUFreeCoords ϱ κ`. The
-measure `μ_U = TauCeti.besselUVolume ϱ κ N` is the pull-back of Lebesgue measure along the free
-entries, and the free entries carry it to Lebesgue measure.
+`diag(1_κ, -N)` that are block upper unitriangular for the levels. It is a Polish space for every
+`N` (`TauCeti.polishSpace_besselU`). The measure `μ_U = TauCeti.besselUVolume ϱ κ N` is the
+pull-back of Lebesgue measure on `TauCeti.BesselUFreeCoords ϱ κ` along the free entries
+(`Matrix.besselUFreeEntries`); it is σ-finite for every `N`, and right invariant for `N ≠ 0`.
 
-Right translation by `g ∈ U` acts on the free entries by the affine map `c ↦ L_g c + c(g)`
-(`TauCeti.besselUFreeEntries_mul`), which preserves Lebesgue measure, so `μ_U` is right
-invariant; this holds for every `N ≠ 0`, as it only uses that the free entries are injective. As
-every Haar measure `ν` on `U` is right invariant
-(`TauCeti.isMulRightInvariant_of_isHaarMeasure_besselU`), `μ_U = d • ν` for some `d ∈ [0, ∞]`
-(`MeasureTheory.Measure.exists_eq_smul_of_isMulRightInvariant`), with `d ≠ 0` as `μ_U` is not zero
-and `d ≠ ∞` as `μ_U` is finite on the compact neighbourhoods of `1`, whose images under the free
-entries are compact. So `μ_U` is a Haar measure on `U`, and the results of
+For `N` real and nonzero the free entries are a measurable equivalence
+`TauCeti.besselUFreeEntriesMeasurableEquiv` from `U` onto `TauCeti.BesselUFreeCoords ϱ κ`, carrying
+`μ_U` to Lebesgue measure, and `μ_U` is a Haar measure on `U`, a positive finite multiple of every
+Haar measure on `U`. So the results of
 `TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Unipotent.Haar` apply to it.
 
 ## Main definitions
@@ -39,6 +34,7 @@ entries are compact. So `μ_U` is a Haar measure on `U`, and the results of
 
 ## Main results
 
+* `TauCeti.polishSpace_besselU`: `U` is a Polish space.
 * `TauCeti.measurePreserving_besselUFreeEntriesMeasurableEquiv`: the free entries carry `μ_U` to
   Lebesgue measure.
 * `TauCeti.isMulRightInvariant_besselUVolume`: `μ_U` is right invariant, for every `N ≠ 0`.
@@ -103,14 +99,13 @@ entries. -/
 instance sigmaFinite_besselUVolume : SigmaFinite (besselUVolume ϱ κ N) :=
   SigmaFinite.comap _ continuous_besselUFreeEntries_besselU.measurable.nullMeasurable
 
-variable [NeZero N]
-
-/-- The unipotent Bessel group `U` of the split form of `diag(1_κ, -N)`, for `N ≠ 0`, is a Polish
-space, being closed in the matrices. -/
+/-- The unipotent Bessel group `U` of the split form of `diag(1_κ, -N)` is a Polish space, being
+closed in the unitary group of that form, which is closed in the Polish group `GL`. -/
 instance polishSpace_besselU : PolishSpace (besselU ϱ (middleGram (κ := κ) N)) :=
-  ((unitaryGroupOf.isClosedEmbedding_val
-    (isUnit_splitGram ϱ (isUnit_middleGram (κ := κ) (NeZero.ne N).isUnit))).comp
-      (isClosed_besselU (middleGram (κ := κ) N)).isClosedEmbedding_subtypeVal).polishSpace
+  ((isClosed_unitaryGroupOf _).isClosedEmbedding_subtypeVal.comp
+    (isClosed_besselU (middleGram (κ := κ) N)).isClosedEmbedding_subtypeVal).polishSpace
+
+variable [NeZero N]
 
 /-- **The free entries are a measurable equivalence from the unipotent Bessel group `U` onto
 `TauCeti.BesselUFreeCoords ϱ κ`**, for the split form of `diag(1_κ, -N)` with `N` real and
