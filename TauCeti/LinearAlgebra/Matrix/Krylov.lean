@@ -23,7 +23,8 @@ is how polynomial bounds on the spectrum turn into error bounds for these method
 
 The Krylov spaces increase with `k` and stop growing as soon as they fail to grow once: if
 `K_(m+1)(A, r) = K_m(A, r)`, then `K_k(A, r) = K_m(A, r)` for every `k ≥ m`, and this space is
-invariant under `A` (`Matrix.krylov_eq_of_krylov_succ_eq`). Over a field, writing `g` for the
+invariant under `A` (`Matrix.krylov_eq_of_krylov_succ_eq`,
+`Matrix.mulVec_mem_krylov_of_krylov_succ_eq`). Over a field, writing `g` for the
 *grade* of `r`, the dimension of `K_n(A, r)` where `n` is the size of `A`, it follows that
 `K_k(A, r)` has dimension `min k g` (`Matrix.finrank_krylov`): the vectors `A ^ i r` with `i < k`
 are linearly independent exactly when `k ≤ g`. For invertible `A` the solution `A⁻¹ r` of
@@ -79,6 +80,10 @@ variable {A r}
 theorem pow_mulVec_mem_krylov {i k : ℕ} (hi : i < k) : (A ^ i) *ᵥ r ∈ krylov A r k :=
   subset_span ⟨⟨i, hi⟩, rfl⟩
 
+/-- `r` lies in `K_k(A, r)` for `0 < k`. -/
+theorem self_mem_krylov {k : ℕ} (hk : 0 < k) : r ∈ krylov A r k := by
+  simpa using pow_mulVec_mem_krylov (A := A) (r := r) hk
+
 /-- `K_k(A, r)` lies in a submodule exactly when `A ^ i r` does for every `i < k`. -/
 theorem krylov_le_iff {k : ℕ} {p : Submodule R (ι → R)} :
     krylov A r k ≤ p ↔ ∀ i < k, (A ^ i) *ᵥ r ∈ p := by
@@ -124,7 +129,9 @@ theorem mem_krylov_iff {k : ℕ} {v : ι → R} :
   have h : krylov A r k = (span R (Set.range fun i : Fin k ↦ A ^ (i : ℕ))).map
       (LinearMap.applyₗ r ∘ₗ (toLin' : Matrix ι ι R ≃ₗ[R] _).toLinearMap) := by
     rw [map_span, ← Set.range_comp, krylov_def]
-    congr 1
+    refine congrArg (fun f ↦ span R (Set.range f)) (funext fun i ↦ ?_)
+    simp only [Function.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearMap.applyₗ_apply_apply, toLin'_apply', mulVecLin_apply]
   rw [h, mem_map]
   constructor
   · rintro ⟨M, hM, rfl⟩
@@ -163,7 +170,7 @@ theorem krylov_eq_of_krylov_succ_eq {m : ℕ} (h : krylov A r (m + 1) = krylov A
     (hk : m ≤ k) : krylov A r k = krylov A r m := by
   have hpow (i : ℕ) : (A ^ i) *ᵥ r ∈ krylov A r m := by
     induction i with
-    | zero => simpa [← h] using pow_mulVec_mem_krylov (A := A) (r := r) (Nat.succ_pos m)
+    | zero => simpa [← h] using self_mem_krylov (A := A) (r := r) (Nat.succ_pos m)
     | succ i ih =>
       rw [pow_succ', ← mulVec_mulVec]
       exact mulVec_mem_krylov_of_krylov_succ_eq h ih
@@ -283,9 +290,8 @@ theorem inv_mulVec_mem_krylov (hA : IsUnit A) {k : ℕ}
     A.mulVecLin.restrict fun _ hv ↦ mulVec_mem_krylov_of_finrank_le hk hv
   have hf : Function.Injective f := fun v w hvw ↦
     Subtype.ext (mulVec_injective_iff_isUnit.2 hA (congrArg Subtype.val hvw))
-  have hr : r ∈ krylov A r k := by
-    rw [← krylov_succ_eq_of_finrank_le hk]
-    simpa using pow_mulVec_mem_krylov (A := A) (r := r) (Nat.succ_pos k)
+  have hr : r ∈ krylov A r k :=
+    krylov_succ_eq_of_finrank_le hk ▸ self_mem_krylov (Nat.succ_pos k)
   obtain ⟨w, hw⟩ := LinearMap.injective_iff_surjective.1 hf ⟨r, hr⟩
   have hAw : A *ᵥ (w : ι → K) = r := congrArg Subtype.val hw
   have hw' : A⁻¹ *ᵥ (A *ᵥ (w : ι → K)) = w := by
