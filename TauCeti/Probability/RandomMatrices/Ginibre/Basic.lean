@@ -18,10 +18,12 @@ public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Moments
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Product
 public import TauCeti.Probability.Distributions.Gaussian.Product
 public import TauCeti.Probability.Distributions.MatrixNormal.Basic
+public import TauCeti.Probability.Distributions.Wishart.Inverse.Basic
 public import TauCeti.Probability.Distributions.Wishart.Moments
 public import TauCeti.Probability.Independence.Matrix
 
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.MixedMoments
+import TauCeti.Probability.Distributions.Wishart.Agreement
 
 /-!
 # Ginibre matrices and Gaussian Gram matrices
@@ -52,6 +54,8 @@ which we reuse instead of redefining.
 * `TauCeti.Probability.map_wishartGram_columns_ginibreReal`: the Gram sum of the columns of a
   real Ginibre matrix has the Wishart law, and `TauCeti.Probability.coe_wishartGram_columns`
   identifies that Gram sum with `X Xᵀ`.
+* `TauCeti.Probability.inverseWishartMeasure_eq_map_ginibreReal`: for `m ≤ n`, the inverse of that
+  Gram sum has the inverse-Wishart law.
 * `TauCeti.Probability.gaussianGramReal_eq_map_ginibreReal`: the real Gaussian Gram law is the
   pushforward of the real Ginibre law under `X ↦ X * Xᵀ`.
 * `TauCeti.Probability.map_apply_ginibreComplex` and
@@ -183,6 +187,24 @@ theorem map_wishartGram_columns_ginibreReal (m n : ℕ) :
       wishartGramMeasure n (1 : Matrix (Fin m) (Fin m) ℝ) := by
   rw [wishartGramMeasure_eq_map_pi, ← map_columns_ginibreReal,
     Measure.map_map measurable_wishartGram (by fun_prop)]
+  rfl
+
+/-- The inverse of the Gram sum of the columns of a matrix is measurable in the matrix. -/
+theorem measurable_symmetricInv_wishartGram_columns {m n : ℕ} :
+    Measurable fun X : Matrix (Fin m) (Fin n) ℝ ↦
+      symmetricInv (wishartGram fun j ↦ WithLp.toLp 2 fun i ↦ X i j) :=
+  measurable_symmetricInv.comp measurable_wishartGram_columns
+
+/-- For `m ≤ n`, the inverse of the Gram sum of the columns of a real Ginibre `m × n` matrix has
+the inverse-Wishart law of identity scale. -/
+theorem inverseWishartMeasure_eq_map_ginibreReal {m n : ℕ} (hmn : m ≤ n) :
+    inverseWishartMeasure n (1 : Matrix (Fin m) (Fin m) ℝ) =
+      (ginibreReal m n).map fun X ↦
+        symmetricInv (wishartGram fun j ↦ WithLp.toLp 2 fun i ↦ X i j) := by
+  rw [inverseWishartMeasure_def, inv_one,
+    ← wishartGramMeasure_eq_nonsingularWishartMeasure Matrix.PosDef.one hmn,
+    ← map_wishartGram_columns_ginibreReal,
+    Measure.map_map measurable_symmetricInv measurable_wishartGram_columns]
   rfl
 
 /-- The real Gaussian Gram law is the pushforward of the real Ginibre law under

@@ -11,7 +11,6 @@ import Mathlib.Probability.Moments.Variance
 import TauCeti.Analysis.Matrix.CovariancePseudoInverse
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.L2OpNorm
-import TauCeti.Probability.Distributions.Wishart.Agreement
 import TauCeti.Probability.RandomMatrices.Ginibre.Rank
 import TauCeti.Probability.Distributions.Wishart.Inverse.Moments
 
@@ -62,34 +61,6 @@ open scoped Matrix
 namespace TauCeti.Probability
 
 variable {k l : ℕ}
-
-/-- The inverse of the Gram sum of the columns of a matrix is measurable in the matrix. -/
-private theorem measurable_symmetricInv_wishartGram_columns :
-    Measurable fun X : Matrix (Fin k) (Fin l) ℝ ↦
-      symmetricInv (wishartGram fun j ↦ WithLp.toLp 2 fun i ↦ X i j) :=
-  measurable_symmetricInv.comp measurable_wishartGram_columns
-
-/-- The inverse of the Gram sum of the columns of a real Ginibre matrix has the inverse-Wishart
-law of identity scale. -/
-private theorem inverseWishartMeasure_eq_map_ginibreReal (hkl : k ≤ l) :
-    inverseWishartMeasure l (1 : Matrix (Fin k) (Fin k) ℝ) =
-      (ginibreReal k l).map fun X ↦
-        symmetricInv (wishartGram fun j ↦ WithLp.toLp 2 fun i ↦ X i j) := by
-  rw [inverseWishartMeasure_def, inv_one,
-    ← wishartGramMeasure_eq_nonsingularWishartMeasure Matrix.PosDef.one hkl,
-    ← map_wishartGram_columns_ginibreReal,
-    Measure.map_map measurable_symmetricInv measurable_wishartGram_columns]
-  rfl
-
-/-- The trace, as a continuous linear functional on the symmetric matrices. -/
-private def symmetricTrace (k : ℕ) :
-    selfAdjoint.submodule ℝ (Matrix (Fin k) (Fin k) ℝ) →L[ℝ] ℝ :=
-  LinearMap.toContinuousLinearMap
-    ((Matrix.traceLinearMap (Fin k) ℝ ℝ).comp (selfAdjoint.submodule ℝ _).subtype)
-
-private theorem symmetricTrace_apply (B : selfAdjoint.submodule ℝ (Matrix (Fin k) (Fin k) ℝ)) :
-    symmetricTrace k B = (B : Matrix (Fin k) (Fin k) ℝ).trace :=
-  rfl
 
 private theorem symmetricTrace_symmetricInv_wishartGram_columns (X : Matrix (Fin k) (Fin l) ℝ) :
     symmetricTrace k (symmetricInv (wishartGram fun j ↦ WithLp.toLp 2 fun i ↦ X i j)) =
