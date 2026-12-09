@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors, Xiangmiao Yin. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors, Xiangmiao Yin
+Authors: The Tau Ceti contributors
 -/
 module
 
@@ -35,6 +35,11 @@ positive powers of any `n > 1` are strictly increasing.
 * `Nat.strictMono_totient_pow_succ`: `φ(n ^ (k + 1))` strictly increases with `k` for `n > 1`.
 * `Nat.Coprime.mul_div_totient_mul`: for coprime `m` and `n`,
   `m n / φ(m n) = (m / φ(m)) (n / φ(n))`.
+
+## Provenance
+
+The lemmas counting residues coprime to a divisor adapt the totient count in Xiangmiao Yin’s
+[count of Cox representatives](https://github.com/SmwYin/XYin/blob/4a4dad60387ca9cda6ce6cf258a42a3438fc7d6e/XYin/PhD/Cox/CoxMatrices/Cardinality.lean#L1-L257).
 -/
 
 public section

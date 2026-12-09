@@ -39,7 +39,8 @@ identified in the completion, which is Hausdorff.
   properties and continuous (semi)linear maps out of `E ⊗_B F` are determined on the algebraic
   tensor product, respectively on the elementary tensors.
 * `TauCeti.InteriorTensorProduct.liftCLM`: the universal property of the completion, extending a
-  continuous (semi)linear map on `Pre E φ` to `E ⊗_B F`.
+  continuous (semi)linear map on `Pre E φ` to `E ⊗_B F`, without changing its operator norm
+  (`norm_liftCLM`).
 * `TauCeti.InteriorTensorProduct.mapCLM`: a continuous linear map `Pre E φ →L[ℂ] Pre E' ψ`
   extended to `E ⊗_B F →L[ℂ] E' ⊗_B' F'`.
 * `TauCeti.InteriorTensorProduct.unitaryOfInner`: an inner-product-preserving linear map with
@@ -426,6 +427,12 @@ theorem liftCLM_unique (f : Pre E φ →SL[σ] G) (g : InteriorTensorProduct E �
   f.fromCompletion_unique g fun t ↦ (h t.toTensor).symm
 
 end Lift
+
+/-- `TauCeti.InteriorTensorProduct.liftCLM` preserves the operator norm. -/
+@[simp] theorem norm_liftCLM {𝕜 G : Type*} [NontriviallyNormedField 𝕜] {σ : ℂ →+* 𝕜}
+    [NormedAddCommGroup G] [NormedSpace 𝕜 G] [CompleteSpace G] (f : Pre E φ →SL[σ] G) :
+    ‖liftCLM f‖ = ‖f‖ :=
+  f.norm_fromCompletion
 
 section Map
 

@@ -106,6 +106,11 @@ For `x ≥ 0`, `a > 0`, and either `x ≥ 1` or `⌊y⌋₊ < a`, the sum of roo
 for `x ≥ 1`, while for `⌊y⌋₊ < a` the sum is empty. In particular, taking `y = Real.logb b x`
 with `1 < b` satisfies `⌊y⌋₊ = 0 < a` automatically when `0 ≤ x < 1`.
 
+For `0 < δ ≤ 1 / 2`, `δ ≤ ε / 2` and `θ ≤ 1`, `1 - ε ≤ (1 + δ)⁻¹ ^ θ` and
+`((1 - δ) ^ θ)⁻¹ ≤ 1 + ε`. This turns a two-sided relative bound `(1 - δ) A ≤ B ≤ (1 + δ) A`
+between positive quantities into a relative bound of size `ε` between their powers of exponent
+`θ ≤ 1`, such as the negative powers of comparable operators.
+
 For `0 ≤ x` and `0 < ε ≤ 1`, `log (x + 1) ≤ x ^ ε / ε`. Unlike Mathlib's `Real.log_le_rpow_div`
 for `log x`, the shifted logarithm is dominated by the power of `x` itself, so a coefficient bound
 `log (n + 1)` becomes a power bound `n ^ ε / ε` at every `n ≥ 0`. Applying `Real.log_le_rpow_div`
@@ -155,6 +160,8 @@ both for `0 ≤ log x` and for the case `p = 0`, where the statement reduces to 
 * `Real.natCast_rpow_le_max_one_rpow`: `n ^ p ≤ max 1 (x ^ p)` for a natural number `n ≤ x` and
   every real `p`.
 * `Real.log_add_one_le_rpow_div`: `log (x + 1) ≤ x ^ ε / ε` for `0 ≤ x` and `0 < ε ≤ 1`.
+* `Real.one_sub_le_inv_rpow_and_inv_rpow_le`: `1 - ε ≤ (1 + δ)⁻¹ ^ θ` and
+  `((1 - δ) ^ θ)⁻¹ ≤ 1 + ε` for `0 < δ ≤ 1 / 2`, `δ ≤ ε / 2` and `θ ≤ 1`.
 * `Real.antitoneOn_rpow_inv_log_div_log`: `t ^ (1 / log z) / log t` is antitone on `(1, z]`.
 * `TauCeti.log_rpow_le_div_rpow_mul_rpow` and `TauCeti.log_pow_le_div_pow_mul_rpow`:
   `(log x) ^ p ≤ (p / ε) ^ p * x ^ ε` for `1 ≤ x`, `0 < ε` and a real `p ≥ 0` or a natural `p`.
@@ -600,6 +607,28 @@ theorem antitoneOn_rpow_inv_log_div_log (z : ℝ) :
     _ = Real.exp (1 - Real.log s / Real.log t) * (Real.log s / Real.log t) * Real.log t := by
         field_simp
     _ ≤ Real.log t := mul_le_of_le_one_left hb.le h3
+
+/-- **Relative closeness of the powers of `1 ± δ`.** For `0 < δ ≤ 1 / 2`, `δ ≤ ε / 2` and
+`θ ≤ 1`, `1 - ε ≤ (1 + δ)⁻¹ ^ θ` and `((1 - δ) ^ θ)⁻¹ ≤ 1 + ε`: a two-sided relative bound of
+size `δ` survives a power of exponent at most `1` as a two-sided relative bound of size `ε`. -/
+theorem one_sub_le_inv_rpow_and_inv_rpow_le {δ ε θ : ℝ} (hδ : 0 < δ) (hδ2 : δ ≤ 1 / 2)
+    (hδε : δ ≤ ε / 2) (hθ : θ ≤ 1) :
+    1 - ε ≤ (1 + δ)⁻¹ ^ θ ∧ ((1 - δ) ^ θ)⁻¹ ≤ 1 + ε := by
+  have hδ1 : 0 < 1 - δ := by linarith
+  constructor
+  · calc 1 - ε ≤ (1 + δ)⁻¹ := by
+          rw [inv_eq_one_div, le_div_iff₀ (by positivity)]
+          nlinarith
+      _ = (1 + δ)⁻¹ ^ (1 : ℝ) := (Real.rpow_one _).symm
+      _ ≤ _ := Real.rpow_le_rpow_of_exponent_ge (by positivity)
+          (inv_le_one_of_one_le₀ (by linarith)) hθ
+  · calc ((1 - δ) ^ θ)⁻¹ ≤ (1 - δ)⁻¹ := by
+          refine inv_anti₀ hδ1 ?_
+          calc 1 - δ = (1 - δ) ^ (1 : ℝ) := (Real.rpow_one _).symm
+            _ ≤ _ := Real.rpow_le_rpow_of_exponent_ge hδ1 (by linarith) hθ
+      _ ≤ 1 + ε := by
+          rw [inv_eq_one_div, div_le_iff₀ hδ1]
+          nlinarith
 
 end Real
 

@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Charpoly.BaseChange
 public import TauCeti.NumberTheory.WeilNumber.Basic
 public import TauCeti.LinearAlgebra.Charpoly.Roots
+public import TauCeti.LinearAlgebra.Charpoly.TensorProduct
 
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
@@ -37,6 +38,9 @@ complement needed. So `F` is pure of weight `n` exactly when its restriction to 
 subspace and the endomorphism induced on the quotient both are; more generally purity is
 preserved and reflected along short exact sequences, which need not split, and the pure
 endomorphisms of weight `n` are closed under subobjects, quotients, extensions and direct sums.
+Since the characteristic roots of `F ⊗ G` are the products of those of `F` and `G`, weights add
+under tensor products. The determinant of a pure endomorphism of weight `n` of a space of
+dimension `d` is a Weil number of weight `d * n`.
 
 ## Main definitions
 
@@ -60,6 +64,10 @@ endomorphisms of weight `n` are closed under subobjects, quotients, extensions a
 * `TauCeti.isPure_iff_of_exact`, `TauCeti.isPure_iff_restrict_and_mapQ`: purity along a short
   exact sequence, and on an invariant subspace and its quotient.
 * `TauCeti.isPure_prodMap_iff`: a direct sum is pure exactly when both summands are.
+* `TauCeti.IsPure.tensorProduct`: a tensor product of pure endomorphisms of weights `n` and `m` is
+  pure of weight `n + m`.
+* `TauCeti.IsPure.isWeilNumber_det`: the determinant of a pure endomorphism of weight `n` of a
+  space of dimension `d` is a Weil number of weight `d * n`.
 
 The file closes with examples: a Jordan block `[[q, 1], [0, q]]` is pure of weight `2` without
 being semisimple, the matrix `[[0, -q], [1, 0]]` is pure of weight `1` although it has no
@@ -69,7 +77,7 @@ eigenvalue in `ℚ`, and `diag(1, q)` is pure of no weight.
 
 * P. Deligne, *La conjecture de Weil. I*, Publ. Math. IHÉS 43 (1974), §2, (2.6).
 * P. Deligne, *La conjecture de Weil. II*, Publ. Math. IHÉS 52 (1980), §1.2, (1.2.1),
-  Variante (1.2.4) and Stabilités (1.2.5)(i).
+  Variante (1.2.4) and Stabilités (1.2.5)(i)–(ii).
 -/
 
 public section
@@ -208,6 +216,32 @@ theorem isPure_prodMap_iff : IsPure q n (F₁.prodMap F₂) ↔ IsPure q n F₁ 
   isPure_iff_of_charpoly_eq_mul (LinearMap.charpoly_prodMap F₁ F₂)
 
 end Extension
+
+/-! ### Tensor products -/
+
+/-- If `F` is pure of weight `n` and `G` of weight `m`, relative to the same `q`, then `F ⊗ G` is
+pure of weight `n + m`: its characteristic roots are the products of those of `F` and `G`. -/
+theorem IsPure.tensorProduct {W : Type*} [AddCommGroup W] [Module K W] [FiniteDimensional K W]
+    {G : End K W} (hF : IsPure q n F) (hG : IsPure q m G) :
+    IsPure q (n + m) (TensorProduct.map F G) := by
+  intro γ hγ
+  rw [LinearMap.aroots_charpoly_tensorProduct (IsAlgClosed.splits _) (IsAlgClosed.splits _),
+    Multiset.mem_map] at hγ
+  obtain ⟨⟨α, β⟩, hαβ, rfl⟩ := hγ
+  rw [Multiset.mem_product] at hαβ
+  exact (hF α hαβ.1).mul (hG β hαβ.2)
+
+/-! ### Determinants -/
+
+/-- If `F` is pure of weight `n` relative to `q > 1`, then its determinant is a Weil `q`-number of
+weight `dim V * n`, being the product of the `dim V` characteristic roots of `F`. The hypothesis
+`1 < q` is only needed for the zero space, where the determinant is `1`. -/
+theorem IsPure.isWeilNumber_det (hF : IsPure q n F) (hq : 1 < q) :
+    IsWeilNumber q (finrank K V * n) (LinearMap.det F) := by
+  rw [← isWeilNumber_map_iff (algebraMap K (AlgebraicClosure K)),
+    LinearMap.algebraMap_det_eq_prod_aroots_charpoly _ (IsAlgClosed.splits _),
+    ← F.card_aroots_charpoly (AlgebraicClosure K)]
+  exact IsWeilNumber.multiset_prod hq hF
 
 /-! ### Examples -/
 

@@ -53,7 +53,8 @@ Littlewood–Paley series.
 Postcomposition with an isometry keeps the constant and the exponent, and postcomposition with a
 `K`-Lipschitz map keeps the exponent and multiplies the constant by `K`; precomposition with a
 `K`-Lipschitz map keeps the exponent `r` and multiplies the constant by `K ^ r`. A function bounded
-by `M` is Hölder of exponent zero with constant `2 M`.
+by `M` is Hölder of exponent zero with constant `2 M`. A function that is Hölder on the closure of a
+bounded set is bounded there by its bound on the frontier plus its constant times `(diam s) ^ r`.
 
 Finally, on a metric space the infimum defining Mathlib's extended Hölder seminorm `eHolderNorm r f`
 is attained, so the seminorm is the best constant in the Hölder inequality. Equivalently, it is the
@@ -92,7 +93,9 @@ every compact subset of an open subset of a locally compact space is continuous 
   distance less than `δ > 0`, with values within distance `D` of each other, is `γ`-Hölder for
   `γ ≤ β`, with constant `K δ^(β - γ) + D δ^(-γ)`.
 * `LipschitzOnWith.holderOnWith_of_norm_le`: a bounded `L`-Lipschitz function with norm bound
-  `M` is Hölder of any exponent at most one with constant `L + 2 M`.
+  `M` is Hölder of any exponent at most one with constant `L + 2 M`;
+  `TauCeti.holderWith_of_norm_le_of_norm_sub_le` is the same bound for a function on a subset of
+  a seminormed group, with real constants and the Lipschitz bound stated with norms.
 * `LocallyLipschitzOn.exists_holderOnWith_of_isCompact`: a function locally Lipschitz on `s` is
   Hölder of any exponent at most one on each compact subset of `s`.
 * `HolderOnWith.of_dist_lt_of_dist_le`: a function satisfying a Hölder bound with constant `K`
@@ -147,6 +150,8 @@ every compact subset of an open subset of a locally compact space is continuous 
   every point of `k` has a neighbourhood `T` with `f` Hölder on `T ∩ s`, then `f` is Hölder on `s`;
   the points of `k` need not lie in `s`, so Hölder bounds up to the frontier of an open set with
   compact closure patch to a Hölder bound on the set.
+* `IsCompact.exists_holderOnWith_of_eventuallyEq`: a function that is constant near each point of
+  a compact set `K` is Hölder of every exponent on `K`.
 * `le_mul_edist_rpow_iff`: between distinct points, a bound by a multiple of `edist x y ^ r` is a
   bound on the difference quotient.
 * `eHolderNorm_le_iff`: `eHolderNorm r f ≤ C` if and only if the Hölder inequality holds with the
@@ -384,6 +389,24 @@ theorem HolderOnWith.dist_le_mul_rpow_of_mem_ball {X Y : Type*} [PseudoMetricSpa
   hf.dist_le_of_le hx (Metric.mem_ball_self (dist_nonneg.trans_lt (Metric.mem_ball.1 hx)))
     (Metric.mem_ball.1 hx).le
 
+/-- A function that is Hölder continuous with constant `C` and exponent `r` on the closure of a
+bounded set `s` with nonempty frontier, and bounded in norm by `K` on the frontier, is bounded by
+`K + C (diam s) ^ r` on the closure: every point of the closure is within `diam s` of a frontier
+point. -/
+theorem HolderOnWith.norm_le_add_mul_diam_rpow {X Y : Type*} [PseudoMetricSpace X]
+    [SeminormedAddCommGroup Y] {C r : ℝ≥0} {f : X → Y} {s : Set X} {K : ℝ}
+    (hf : HolderOnWith C r f (closure s)) (hs : Bornology.IsBounded s)
+    (hne : (frontier s).Nonempty) (hK : ∀ z ∈ frontier s, ‖f z‖ ≤ K) {x : X}
+    (hx : x ∈ closure s) : ‖f x‖ ≤ K + C * Metric.diam s ^ (r : ℝ) := by
+  obtain ⟨z, hz⟩ := hne
+  have hzc := frontier_subset_closure hz
+  have hxz : dist x z ^ (r : ℝ) ≤ Metric.diam s ^ (r : ℝ) :=
+    Real.rpow_le_rpow dist_nonneg ((Metric.dist_le_diam_of_mem hs.closure hx hzc).trans_eq
+      (Metric.diam_closure s)) r.coe_nonneg
+  have hfxz := hf.dist_le hx hzc
+  rw [dist_eq_norm] at hfxz
+  nlinarith [norm_le_norm_add_norm_sub' (f x) (f z), hK z hz, C.coe_nonneg]
+
 /-- A bounded Lipschitz map is Hölder for every exponent at most one, without a bounded-domain
 assumption. The scale-one estimate uses the Lipschitz constant plus twice the value bound. -/
 theorem LipschitzOnWith.holderOnWith_of_norm_le {X F : Type*}
@@ -398,6 +421,22 @@ theorem LipschitzOnWith.holderOnWith_of_norm_le {X F : Type*}
   simpa using HolderOnWith.of_le_of_dist_le (K := L) (β := 1)
     (fun x hx y hy _ => by simpa using h.dist_le_mul x hx y hy) hdiam hα
     (by norm_num : (0 : ℝ≥0) < 1)
+
+namespace TauCeti
+
+/-- A function on a subset of a seminormed group, bounded by `M` and with
+`‖φ z - φ w‖ ≤ L ‖z - w‖`, is Hölder for every exponent at most one with constant `L + 2 M`. -/
+theorem holderWith_of_norm_le_of_norm_sub_le {V E : Type*} [SeminormedAddCommGroup V]
+    [SeminormedAddCommGroup E] {s : Set V} {φ : s → E} {L M : ℝ} {α : ℝ≥0} (hα : α ≤ 1)
+    (hM : ∀ z, ‖φ z‖ ≤ M) (hL : ∀ z w, ‖φ z - φ w‖ ≤ L * ‖(z : V) - w‖) :
+    HolderWith (L.toNNReal + 2 * M.toNNReal) α φ := by
+  have hLip : LipschitzWith L.toNNReal φ := LipschitzWith.of_dist_le_mul fun z w ↦ by
+    rw [dist_eq_norm, Subtype.dist_eq, dist_eq_norm]
+    exact (hL z w).trans (by gcongr; exact Real.le_coe_toNNReal L)
+  exact holderOnWith_univ.mp (hLip.lipschitzOnWith.holderOnWith_of_norm_le
+    (fun z _ ↦ (hM z).trans (Real.le_coe_toNNReal M)) hα)
+
+end TauCeti
 
 /-- A function locally Lipschitz on `s` is `α`-Hölder on each compact subset of `s`, for every
 `α ≤ 1`. -/
@@ -809,6 +848,16 @@ theorem IsCompact.exists_holderOnWith_of_forall_mem_nhds_inter {X Y : Type*}
   refine ((hball z (htk z hzt)).dist_le ⟨hz (mem_ball_self hδ), hx⟩ ⟨hyz, hy⟩).trans ?_
   gcongr
   exact_mod_cast Finset.single_le_sum (fun _ _ => zero_le) hzt
+
+/-- A function that is constant near each point of a compact set `K` is `α`-Hölder on `K` for every
+exponent `α`, with no upper bound on `α`. Compare
+`LocallyLipschitzOn.exists_holderOnWith_of_isCompact`, which needs `α ≤ 1`. -/
+theorem IsCompact.exists_holderOnWith_of_eventuallyEq {X Y : Type*} [PseudoMetricSpace X]
+    [PseudoMetricSpace Y] {K : Set X} {f : X → Y} (hK : IsCompact K)
+    (hf : ∀ x ∈ K, f =ᶠ[𝓝 x] fun _ ↦ f x) (α : ℝ≥0) : ∃ C, HolderOnWith C α f K :=
+  -- Near each point `x`, `f` is `0`-Hölder on the level set of `f x`.
+  hK.exists_holderOnWith_of_forall_mem_nhds_inter subset_rfl fun x hx ↦
+    ⟨_, hf x hx, 0, fun y hy z hz ↦ by simp [hy.1.out, hz.1.out]⟩
 
 namespace TauCeti
 

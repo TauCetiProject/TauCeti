@@ -755,22 +755,13 @@ private lemma eq_propagator_of_isHillSolution (hQ : Continuous Q) (lam : ℂ) {w
       propagator (fun r : ℝ ↦ lam • hillA + hillB Q r) x 0 (w 0, deriv w 0) := by
   set P : ℝ → (ℂ × ℂ) →L[ℂ] (ℂ × ℂ) := fun r ↦ lam • hillA + hillB Q r
   have hPc : Continuous P := continuous_const.add (continuous_hillB hQ)
-  have hP : IntegrableOn P (Icc (min 0 x) (max 0 x)) := hPc.continuousOn.integrableOn_Icc
-  have hY : ContinuousOn (fun t ↦ (w t, deriv w t)) (Icc (min 0 x) (max 0 x)) :=
-    (hw.continuous.prodMk hw.continuous_deriv).continuousOn
-  refine eq_propagator_apply hP ⟨min_le_left _ _, le_max_left _ _⟩
-    ⟨min_le_right _ _, le_max_right _ _⟩ hY fun r _ ↦ ?_
-  have hd : ∀ t ∈ uIcc 0 r,
-      HasDerivAt (fun s ↦ (w s, deriv w s)) (P t (w t, deriv w t)) t := by
-    intro t _
-    refine ((hw.hasDerivAt t).prodMk (hw.hasDerivAt_deriv t)).congr_deriv ?_
-    ext
-    · simp [P, hillA_apply, hillB_apply]
-    · simp [P, hillA_apply, hillB_apply, add_mul]; ring
-  have hI : IntervalIntegrable (fun t ↦ P t (w t, deriv w t)) volume 0 r :=
-    (hPc.clm_apply (hw.continuous.prodMk hw.continuous_deriv)).intervalIntegrable 0 r
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd hI]
-  abel
+  refine eq_propagator_apply_of_hasDerivAt (x := fun t ↦ (w t, deriv w t))
+    hPc.continuousOn.integrableOn_Icc
+    ⟨min_le_left _ _, le_max_left _ _⟩ ⟨min_le_right _ _, le_max_right _ _⟩ fun t _ ↦ ?_
+  refine ((hw.hasDerivAt t).prodMk (hw.hasDerivAt_deriv t)).congr_deriv ?_
+  ext
+  · simp [P, hillA_apply, hillB_apply]
+  · simp [P, hillA_apply, hillB_apply, add_mul]; ring
 
 private lemma differentiable_propagator_hill (hQ : Continuous Q) (x : ℝ) :
     Differentiable ℂ

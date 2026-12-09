@@ -14,6 +14,9 @@ General lemmas on `LinearPMap` that Mathlib does not provide.
 
 ## Main results
 
+* `LinearPMap.comp_domain` and `LinearPMap.comp_apply`: the source domain and action of
+  admitted semilinear composition.
+
 * `LinearPMap.congr_fun`: the value-level part of `LinearPMap.ext_iff`, with the two domain
   memberships as explicit arguments.
 * `LinearPMap.neg_smul` and `LinearPMap.smul_neg`: a negation moves through a scalar multiple.
@@ -32,6 +35,9 @@ General lemmas on `LinearPMap` that Mathlib does not provide.
   `(x, y)` lies in the graph.
 * `LinearPMap.mem_graph_add_iff`: the graph of a sum `f + g`, defined on the intersection of the
   domains.
+* `LinearPMap.apply_mem_domain_of_anticommute`, `LinearPMap.apply_apply_eq_neg_apply_apply` and
+  `LinearPMap.apply_mem_ker_of_anticommute`: an operator anticommuting with `Γ` has `Γ`-invariant
+  domain and kernel, and `D (Γ x) = -Γ (D x)`.
 -/
 
 public section
@@ -46,6 +52,26 @@ with the two domain memberships as explicit arguments. -/
 protected theorem congr_fun {f g : E →ₛₗ.[σ] F} (h : f = g) {x : E} (hf : x ∈ f.domain)
     (hg : x ∈ g.domain) : f ⟨x, hf⟩ = g ⟨x, hg⟩ :=
   (LinearPMap.ext_iff.mp h).2 (x := x) (hf := hf) (hg := hg)
+
+section Composition
+
+variable {T G : Type*} [Ring T] [AddCommGroup G] [Module T G]
+  {τ : S →+* T} {ρ : R →+* T} [RingHomCompTriple σ τ ρ]
+
+/-- Composition with a map admitting every intermediate value preserves the source domain. -/
+@[simp] theorem comp_domain (g : F →ₛₗ.[τ] G) (f : E →ₛₗ.[σ] F)
+    (H : ∀ x : f.domain, f x ∈ g.domain) :
+    (g.comp f H : E →ₛₗ.[ρ] G).domain = f.domain :=
+  (rfl)
+
+/-- Composition applies the first map to the admitted value of the second map. -/
+@[simp] theorem comp_apply (g : F →ₛₗ.[τ] G) (f : E →ₛₗ.[σ] F)
+    (H : ∀ x : f.domain, f x ∈ g.domain)
+    (x : (g.comp f H : E →ₛₗ.[ρ] G).domain) :
+    (g.comp f H : E →ₛₗ.[ρ] G) x = g ⟨f x, H x⟩ :=
+  (rfl)
+
+end Composition
 
 /-- Negating the scalar negates the scalar multiple of a partial linear map (`LinearPMap` is not a
 module, so this is not an instance of `neg_smul`). -/
@@ -153,6 +179,28 @@ theorem mem_graph_add_iff {M : Type*} [AddCommGroup M] [Module R M] (f g : E →
     exact ⟨_, _, ⟨hx.1, rfl⟩, ⟨hx.2, rfl⟩, (add_apply f g ⟨x, hx⟩).symm⟩
   · rintro ⟨_, _, ⟨hf, rfl⟩, ⟨hg, rfl⟩, rfl⟩
     exact ⟨⟨hf, hg⟩, add_apply f g ⟨x, _⟩⟩
+
+/-- An operator `D` anticommuting with `Γ`, in the sense that `(Γ x, -Γ y)` lies on the graph of
+`D` whenever `(x, y)` does, has `Γ`-invariant domain. -/
+theorem apply_mem_domain_of_anticommute {G : Type*} [FunLike G E E] {D : E →ₗ.[R] E} {Γ : G}
+    (hΓ : ∀ x y, (x, y) ∈ D.graph → (Γ x, -Γ y) ∈ D.graph) {x : E} (hx : x ∈ D.domain) :
+    Γ x ∈ D.domain :=
+  mem_domain_of_mem_graph (hΓ x (D ⟨x, hx⟩) (D.mem_graph ⟨x, hx⟩))
+
+/-- An operator `D` anticommuting with `Γ`, in the sense that `(Γ x, -Γ y)` lies on the graph of
+`D` whenever `(x, y)` does, satisfies `D (Γ x) = -Γ (D x)` on its domain. -/
+theorem apply_apply_eq_neg_apply_apply {G : Type*} [FunLike G E E]
+    {D : E →ₗ.[R] E} {Γ : G} (hΓ : ∀ x y, (x, y) ∈ D.graph → (Γ x, -Γ y) ∈ D.graph)
+    (x : D.domain) : D ⟨Γ x, apply_mem_domain_of_anticommute hΓ x.property⟩ = -Γ (D x) :=
+  ((image_iff _).2 (hΓ x (D x) (D.mem_graph x))).symm
+
+/-- An operator `D` anticommuting with `Γ`, in the sense that `(Γ x, -Γ y)` lies on the graph of
+`D` whenever `(x, y)` does, has `Γ`-invariant kernel. -/
+theorem apply_mem_ker_of_anticommute {G : Type*} [FunLike G E E] [LinearMapClass G R E E]
+    {D : E →ₗ.[R] E} {Γ : G} (hΓ : ∀ x y, (x, y) ∈ D.graph → (Γ x, -Γ y) ∈ D.graph) {x : E}
+    (hx : x ∈ D.ker) : Γ x ∈ D.ker := by
+  rw [mem_ker_iff_mem_graph] at hx ⊢
+  simpa using hΓ x 0 hx
 
 end LinearPMap
 

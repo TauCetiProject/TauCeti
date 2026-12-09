@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.CyclicCategory.Basic
+public import TauCeti.AlgebraicTopology.CyclicCategory.Factorization
+public import Mathlib.SetTheory.Cardinal.Finite
 
 /-!
 # Checks for Connes' cyclic category
@@ -15,12 +16,14 @@ Checks for `TauCeti.CyclicCategory`:
 * the cyclic operator `τ_n` of `[n]` has order `n + 1`; for `n = 0` it is the identity;
 * in the paracyclic category `τ_n` has infinite order;
 * the constant simplicial object at `c`, with `t_n = id`, is the underlying simplicial object of
-  the constant cyclic object at `c`.
+  the constant cyclic object at `c`;
+* unique factorisation: `τ_n` is `τ_n ^ 1 ≫ 𝟙` in `Λ_∞`, `Λ([0], [0])` is trivial, and
+  `|Λ([m], [n])| = (m + 1) |Δ([m], [n])|`.
 -/
 
 public section
 
-open CategoryTheory
+open CategoryTheory Simplicial
 
 namespace TauCeti.Examples.CyclicCategory
 
@@ -53,5 +56,23 @@ example (n : ℕ) :
     ((Functor.const _).obj c : TauCeti.ConnesCyclicObject C).map
       (TauCeti.CyclicCategory.τ n).op = 𝟙 c :=
   rfl
+
+/-- In `Λ_∞`, the factorisation of the cyclic operator `τ_n` is `τ_n ^ 1 ≫ 𝟙`. -/
+example (n : ℕ) :
+    TauCeti.ParacyclicCategory.homEquiv n n (TauCeti.ParacyclicCategory.τ n) = (1, 𝟙 ⦋n⦌) := by
+  rw [← Equiv.eq_symm_apply, TauCeti.ParacyclicCategory.homEquiv_symm_apply,
+    TauCeti.ParacyclicCategory.ofSimplex_id, Category.comp_id,
+    TauCeti.ParacyclicCategory.τZPow_one]
+
+/-- `Λ([0], [0])` is trivial: the only endomorphism of `[0]` is the identity. -/
+example : Subsingleton (TauCeti.CyclicCategory.mk 0 ⟶ TauCeti.CyclicCategory.mk 0) := by
+  -- Mathlib's `Unique (ZMod 1)` instance; `0 + 1` reduces to the literal `1`.
+  have : Subsingleton (ZMod (0 + 1)) := inferInstanceAs (Subsingleton (ZMod 1))
+  exact (TauCeti.CyclicCategory.homEquiv 0 0).subsingleton
+
+/-- `Λ([m], [n])` has `m + 1` times as many morphisms as `Δ([m], [n])`. -/
+example (m n : ℕ) : Nat.card (TauCeti.CyclicCategory.mk m ⟶ TauCeti.CyclicCategory.mk n) =
+    (m + 1) * Nat.card (⦋m⦌ ⟶ ⦋n⦌) := by
+  rw [Nat.card_congr (TauCeti.CyclicCategory.homEquiv m n), Nat.card_prod, Nat.card_zmod]
 
 end TauCeti.Examples.CyclicCategory

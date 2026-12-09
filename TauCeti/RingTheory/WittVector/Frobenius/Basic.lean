@@ -23,7 +23,9 @@ Let `R` be a ring of characteristic `p`. The Witt-vector Frobenius `φ` of `𝕎
 Witt coordinate to its `p`-th power, so its fixed points are the Witt vectors whose coordinates are
 all fixed by the `p`-power map. It sends the Teichmüller representative `[r]` to
 `[r ^ p] = [r] ^ p`, and when `R` is perfect its inverse sends `[r]` to `[r ^ (1 / p)]` and `φ` is
-a Frobenius lift: `φ x ≡ x ^ p` modulo `p`.
+a Frobenius lift: `φ x ≡ x ^ p` modulo `p`. Even when `R` merely has surjective
+Frobenius (without assuming perfection), `φ` is surjective on `𝕎 R` and the kernel of the zeroth
+Witt coordinate is `p 𝕎 R`.
 Consequently `φ` carries the ideal `(p, [ϖ])` into itself, and `φ⁻¹`
 carries it into its radical, so both are continuous for the `(p, [ϖ])`-adic topology. For a perfect
 ring of integers `𝒪_F` this is the continuity of Frobenius on `A_inf = W(𝒪_F)`, which lets
@@ -52,6 +54,9 @@ inverse of `V`, a frame in the sense of displays.
   `φ⁻¹ (φ x) = x` and `φ (φ⁻¹ x) = x` for perfect `R`, with `φ` written as `WittVector.frobenius`.
 * `WittVector.verschiebung_eq_frobeniusEquiv_symm_mul` : `V x = φ⁻¹ x * p` for perfect `R`.
 * `WittVector.mem_span_p_iff_exists_verschiebung` : `p 𝕎 R = V (𝕎 R)` for perfect `R`.
+* `WittVector.frobenius_surjective`, `WittVector.coeff_zero_eq_zero_iff_p_dvd` :
+  for a characteristic-`p` ring with surjective Frobenius, `φ` is surjective and `x.coeff 0 = 0`
+  if and only if `p ∣ x`.
 * `TauCeti.WittVector.frobeniusMod` : Witt Frobenius induced on `W(R)/p^n`, for any commutative
   ring, with its value on representatives given by `TauCeti.WittVector.frobeniusMod_mk`.
 * `TauCeti.WittVector.mk_eq_mk_iff_forall_coeff_eq` : over a perfect ring of characteristic `p`,
@@ -158,6 +163,23 @@ theorem iterate_frobenius_iterate_verschiebung {p : ℕ} [Fact p.Prime] {R : Typ
       frobenius_verschiebung, map_pow, map_natCast]
     ring
 
+/-- The product of two Verschiebung images satisfies `V(x) * V(y) = p * V(x * y)`. -/
+theorem verschiebung_mul_verschiebung {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R]
+    (x y : WittVector p R) :
+    verschiebung x * verschiebung y = (p : WittVector p R) * verschiebung (x * y) := by
+  rw [← verschiebung_mul_frobenius, frobenius_verschiebung, ← mul_assoc, ← nsmul_eq_mul',
+    map_nsmul, nsmul_eq_mul]
+
+/-- Powers of a Verschiebung image satisfy `V(y)^(n + 1) = p^n * V(y^(n + 1))`. -/
+theorem verschiebung_pow_succ {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R]
+    (y : WittVector p R) (n : ℕ) :
+    verschiebung y ^ (n + 1) = (p : WittVector p R) ^ n * verschiebung (y ^ (n + 1)) := by
+  induction n with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ, ih, mul_assoc, verschiebung_mul_verschiebung, ← pow_succ]
+    ring
+
 variable {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R] [CharP R p]
 
 /-- In characteristic `p`, the Witt-vector Frobenius sends a Teichmüller representative `[r]` to
@@ -179,6 +201,16 @@ theorem frobeniusEquiv_symm_teichmuller [PerfectRing R p] (r : R) :
     (frobeniusEquiv p R).symm (teichmuller p r) =
       teichmuller p ((_root_.frobeniusEquiv R p).symm r) := by
   simp [frobeniusEquiv_symm_apply, map_teichmuller]
+
+/-- In characteristic `p`, the `k`-th iterate of `WittVector.frobenius` sends a Teichmüller
+representative `[r]` to `[r] ^ p ^ k`. -/
+@[simp]
+theorem iterate_frobenius_teichmuller (r : R) (k : ℕ) :
+    (frobenius (p := p) (R := R)^[k]) (teichmuller p r) = teichmuller p r ^ p ^ k := by
+  induction k with
+  | zero => simp
+  | succ n ih =>
+    rw [Function.iterate_succ_apply', ih, map_pow, frobenius_teichmuller, ← pow_mul, ← pow_succ']
 
 -- The next two lemmas are not `@[simp]`: simp first rewrites `(frobeniusEquiv p R).symm` to
 -- `map (_root_.frobeniusEquiv R p).symm` by `WittVector.frobeniusEquiv_symm_apply`.
@@ -242,6 +274,42 @@ theorem frobeniusAlgHom_apply {p : ℕ} [Fact p.Prime] {R K : Type*} [CommRing R
   rfl
 
 end AlgHom
+
+/-- If Frobenius on a characteristic-`p` ring `A` is surjective, then the Witt-vector Frobenius
+`WittVector.frobenius : W(A) →+* W(A)` is surjective. -/
+theorem frobenius_surjective (p : ℕ) [Fact p.Prime] {A : Type*} [CommRing A] [CharP A p]
+    (hfrob : Function.Surjective (_root_.frobenius A p)) :
+    Function.Surjective (frobenius : WittVector p A →+* WittVector p A) := by
+  rw [frobenius_eq_map_frobenius]
+  exact WittVector.map_surjective _ hfrob
+
+/-- Over a characteristic-`p` ring `A` with surjective Frobenius, a Witt vector `x : W(A)` has
+zeroth coordinate `0` if and only if `p ∣ x`. -/
+theorem coeff_zero_eq_zero_iff_p_dvd (p : ℕ) [Fact p.Prime] {A : Type*} [CommRing A] [CharP A p]
+    (hfrob : Function.Surjective (_root_.frobenius A p)) (x : WittVector p A) :
+    x.coeff 0 = 0 ↔ (p : WittVector p A) ∣ x := by
+  refine ⟨fun hx ↦ ?_, fun ⟨y, hy⟩ ↦ ?_⟩
+  · obtain ⟨y, hy⟩ := frobenius_surjective p hfrob (x.shift 1)
+    refine ⟨y, ?_⟩
+    rw [mul_comm (p : WittVector p A), ← verschiebung_frobenius, hy]
+    simpa using eq_iterate_verschiebung (x := x) (n := 1) (by simp [hx])
+  · subst hy
+    rw [mul_comm (p : WittVector p A)]
+    exact mul_charP_coeff_zero y
+
+/-- In characteristic `p` with surjective Frobenius, if the zeroth Witt coordinate of `w : 𝕎 A`
+divides `s : A`, then `[s] ∈ (p, w)` in `𝕎 A`. -/
+theorem teichmuller_mem_span_natCast_of_coeff_zero_dvd {p : ℕ} [Fact p.Prime] {A : Type*}
+    [CommRing A] [CharP A p] (hfrob : Function.Surjective (_root_.frobenius A p))
+    {w : WittVector p A} {s : A} (h : w.coeff 0 ∣ s) :
+    teichmuller p s ∈ Ideal.span {(p : WittVector p A), w} := by
+  obtain ⟨c, rfl⟩ := h
+  have hzero : (teichmuller p (w.coeff 0 * c) - w * teichmuller p c).coeff 0 = 0 := by
+    rw [← constantCoeff_apply]
+    simp [map_sub, map_mul, constantCoeff_apply]
+  obtain ⟨q, hq⟩ := (coeff_zero_eq_zero_iff_p_dvd p hfrob _).mp hzero
+  refine Ideal.mem_span_pair.mpr ⟨q, teichmuller p c, ?_⟩
+  linear_combination -hq
 
 end WittVector
 

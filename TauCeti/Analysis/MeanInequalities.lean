@@ -105,7 +105,6 @@ inequality of arithmetic and geometric means.
 * `ENNReal.sum_rpow_le_rpow_card_rpow_mul_sum`: conversely, for `0 < ρ ≤ 1`,
   `∑ i ∈ s, x i ^ ρ ≤ (#s ^ (1 / ρ - 1) * ∑ i ∈ s, x i) ^ ρ`.
 * `ENNReal.tsum_sum_mul_le_of_card_le`: Cauchy–Schwarz for a banded double sum in `ℝ≥0∞`.
-* `Real.Lq_le_Lp_of_nonneg`: the same for finite sums of nonnegative reals.
 * `Real.Lp_le_mul_Lp_of_nonneg`: termwise domination `0 ≤ f i ≤ c * g i` bounds the finite
   `ℓᵖ` expression of `f` by `c` times that of `g`.
 * `Real.Lp_const_of_nonneg`: the finite `ℓᵖ` expression of a constant `t ≥ 0` over `s` is
@@ -116,6 +115,8 @@ inequality of arithmetic and geometric means.
 * `Real.prod_le_sqrt_sum_sq_div_sqrt_card_pow`: AM-GM comparing a product of nonnegative
   numbers with their root mean square, `∏ i ∈ s, σ i ≤ (√(∑ i ∈ s, σ i ^ 2) / √#s) ^ #s`, and
   its equality case `Real.prod_eq_sqrt_sum_sq_div_sqrt_card_pow_iff` (all `σ i` agree).
+* `Real.prod_le_sum_div_card_pow`: AM-GM with natural powers,
+  `∏ i ∈ s, a i ≤ ((∑ i ∈ s, a i) / #s) ^ #s` for nonnegative `a i`.
 * `Multiset.esymm_div_choose_rpow_le_rpow`,
   `Multiset.esymm_div_choose_rpow_le_rpow_of_nonneg`: Maclaurin's inequalities in root form, on
   the cone `σ_1, …, σ_l > 0` and for nonnegative reals.
@@ -573,28 +574,6 @@ end ENNReal
 
 namespace Real
 
-/-- The `ℓᵖ` norms of a finite nonnegative real family decrease as the exponent grows: for
-`0 < p ≤ q`, `(∑ i ∈ s, f i ^ q) ^ (1 / q) ≤ (∑ i ∈ s, f i ^ p) ^ (1 / p)`. -/
-theorem Lq_le_Lp_of_nonneg {ι : Type*} (s : Finset ι) {f : ι → ℝ} (hf : ∀ i ∈ s, 0 ≤ f i)
-    {p q : ℝ} (hp : 0 < p) (hpq : p ≤ q) :
-    (∑ i ∈ s, f i ^ q) ^ (1 / q) ≤ (∑ i ∈ s, f i ^ p) ^ (1 / p) := by
-  have hq : 0 < q := hp.trans_le hpq
-  -- Transport the unconditional `ℝ≥0∞` inequality along `ENNReal.ofReal`.
-  have hofReal {r : ℝ} (hr : 0 < r) :
-      ENNReal.ofReal ((∑ i ∈ s, f i ^ r) ^ (1 / r)) =
-        (∑' i : s, ENNReal.ofReal (f i) ^ r) ^ (1 / r) := by
-    rw [← ENNReal.ofReal_rpow_of_nonneg (Finset.sum_nonneg fun i hi ↦
-        rpow_nonneg (hf i hi) r) (one_div_nonneg.2 hr.le), tsum_fintype,
-      ENNReal.ofReal_sum_of_nonneg fun i hi ↦ rpow_nonneg (hf i hi) r]
-    congr 1
-    rw [← Finset.sum_coe_sort s]
-    exact Finset.sum_congr rfl fun i _ ↦ (ENNReal.ofReal_rpow_of_nonneg
-        (hf i i.property) hr.le).symm
-  have h := ENNReal.Lq_le_Lp_tsum (fun i : s ↦ ENNReal.ofReal (f i)) hp hpq
-  rw [← hofReal hq, ← hofReal hp] at h
-  exact (ENNReal.ofReal_le_ofReal_iff (rpow_nonneg (Finset.sum_nonneg fun i hi ↦
-    rpow_nonneg (hf i hi) p) _)).1 h
-
 /-- For `0 < p ≤ q`, the finite `ℓᵖ` expression of a nonnegative family is at most
 `#s ^ (1 / p - 1 / q)` times its `ℓ^q` expression, by weighted Hölder. -/
 theorem Lp_le_card_rpow_mul_Lq_of_nonneg {ι : Type*} (s : Finset ι) {f : ι → ℝ}
@@ -727,6 +706,20 @@ theorem prod_eq_sqrt_sum_sq_div_sqrt_card_pow_iff {ι : Type*} (s : Finset ι) (
   rw [hroot, hamgm]
   exact forall₂_congr fun j hj ↦ forall₂_congr fun k hk ↦
     pow_left_inj₀ (hσ j hj) (hσ k hk) two_ne_zero
+
+/-- **Arithmetic and geometric means** for nonnegative numbers, with natural powers:
+`∏ i ∈ s, a i ≤ ((∑ i ∈ s, a i) / #s) ^ #s`. -/
+theorem prod_le_sum_div_card_pow {ι : Type*} (s : Finset ι) (a : ι → ℝ)
+    (ha : ∀ i ∈ s, 0 ≤ a i) : ∏ i ∈ s, a i ≤ ((∑ i ∈ s, a i) / s.card) ^ s.card := by
+  have h1 := prod_le_sqrt_sum_sq_div_sqrt_card_pow s (fun i ↦ √(a i)) fun _ _ ↦ sqrt_nonneg _
+  calc ∏ i ∈ s, a i = (∏ i ∈ s, √(a i)) ^ 2 := by
+        rw [← Finset.prod_pow]
+        exact Finset.prod_congr rfl fun i hi ↦ (sq_sqrt (ha i hi)).symm
+    _ ≤ ((√(∑ i ∈ s, √(a i) ^ 2) / √(s.card : ℝ)) ^ s.card) ^ 2 :=
+        pow_le_pow_left₀ (Finset.prod_nonneg fun _ _ ↦ sqrt_nonneg _) h1 2
+    _ = ((∑ i ∈ s, a i) / s.card) ^ s.card := by
+        rw [Finset.sum_congr rfl fun i hi ↦ sq_sqrt (ha i hi), ← pow_mul, mul_comm, pow_mul,
+          div_pow, sq_sqrt (Finset.sum_nonneg ha), sq_sqrt (Nat.cast_nonneg _)]
 
 end Real
 

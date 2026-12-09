@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Basic
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Topology
 import TauCeti.Analysis.Calculus.IteratedFDeriv.SpatialJets
+import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol.Cutoff
 
 /-!
 # Integrals of compact parameter families of symbols

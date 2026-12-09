@@ -25,10 +25,9 @@ of the pieces, the sections of `S₁` must stay away from the neck, far out on t
   vanish beyond a common height `T` on each of the three ends: where the longitudinal positive end
   coordinate (`TauCeti.Floer.positiveEndCoord`) of some end exceeds `T`. The stabilized operator
   has a bounded linear right inverse
-  (`ContinuousLinearMap.IsFredholm.exists_isTopCompl_forall_ae_eq_zero_pairOfPants`). The parts of
-  `S` beyond the height `n` on some end decrease to the empty set, since a point of `S` has finite
-  end coordinates, so this is an instance of the general
-  `ContinuousLinearMap.IsFredholm.exists_isTopCompl_forall_ae_eq_zero_of_antitone`.
+  (`ContinuousLinearMap.IsFredholm.exists_isTopCompl_forall_ae_eq_zero_pairOfPants`). This is the
+  general `ContinuousLinearMap.IsFredholm.exists_isTopCompl_forall_ae_eq_zero_of_measurable` for
+  the largest of the three longitudinal end coordinates.
 * **Gluing Fredholm pieces into an end.** Let `D` be a first-order operator on the pair of pants
   and `D_N` one on the cylinder `ℝ × S¹`, Fredholm from `W^{1,2}` to `L²`, with ends matching at the
   end `q`. Stabilizers `S₁` of `D` of bounded support and `S₂` of `D_N` vanishing for `|s|` large
@@ -78,27 +77,13 @@ theorem IsFredholm.exists_isTopCompl_forall_ae_eq_zero_pairOfPants
         ∀ q, T < (positiveEndCoord q z).1 → η z = 0) ∧
       ∃ Q : Lp W p (volume.restrict thricePuncturedSphereReal) →L[ℝ] E × S₁,
         (D.coprod S₁.subtypeL).comp Q = ContinuousLinearMap.id ℝ _ := by
-  -- The parts of `S` beyond the height `n` on some end.
-  set s : ℕ → Set (ℝ × ℝ) :=
-    fun n ↦ thricePuncturedSphereReal ∩ ⋃ q, {z | (n : ℝ) < (positiveEndCoord q z).1}
-  have hs (n : ℕ) : MeasurableSet (s n) :=
-    isOpen_thricePuncturedSphereReal.measurableSet.inter (MeasurableSet.iUnion fun q ↦
-      measurableSet_lt measurable_const (measurable_positiveEndCoord q).fst)
-  have hanti : Antitone s := fun m n hmn ↦ inter_subset_inter_right _ (iUnion_mono fun _ ↦
-    ofPred_subset_ofPred.2 fun _ ↦ (Nat.cast_le.2 hmn).trans_lt)
-  -- A point of `S` lies below some height on every end.
-  have hempty : ⋂ n, s n = ∅ := by
-    refine eq_empty_of_forall_notMem fun z hz ↦ ?_
-    obtain ⟨b, hb⟩ := (finite_range fun q ↦ (positiveEndCoord q z).1).bddAbove
-    obtain ⟨n, hn⟩ := exists_nat_ge b
-    obtain ⟨-, hz⟩ := mem_iInter.1 hz n
-    obtain ⟨q, hq⟩ := mem_iUnion.1 hz
-    exact (lt_irrefl _) ((hn.trans_lt hq).trans_le (hb (mem_range_self q)))
-  obtain ⟨S₁, hS, hfin, ⟨n, hn⟩, Q, hQ⟩ :=
-    hD.exists_isTopCompl_forall_ae_eq_zero_of_antitone hs hanti hempty hp
-  refine ⟨S₁, hS, hfin, ⟨n, fun η hη ↦ ?_⟩, Q, hQ⟩
-  filter_upwards [hn η hη, ae_restrict_mem isOpen_thricePuncturedSphereReal.measurableSet] with
-    z hz hzS q hq using hz ⟨hzS, mem_iUnion.2 ⟨q, hq⟩⟩
+  -- The height of a point is the largest of its longitudinal coordinates on the three ends.
+  obtain ⟨S₁, hS, hfin, ⟨T, hT⟩, Q, hQ⟩ := hD.exists_isTopCompl_forall_ae_eq_zero_of_measurable
+    (Finset.measurable_sup' ⟨Puncture.zero, Finset.mem_univ _⟩ fun q _ ↦
+      (measurable_positiveEndCoord q).fst) hp
+  refine ⟨S₁, hS, hfin, ⟨T, fun η hη ↦ ?_⟩, Q, hQ⟩
+  filter_upwards [hT η hη] with z hz q hq using
+    hz (hq.trans_le (Finset.le_sup' (fun q z ↦ (positiveEndCoord q z).1) (Finset.mem_univ q) z))
 
 end ContinuousLinearMap
 
@@ -127,15 +112,16 @@ first-order operator `D'` on `S` whose coefficient field `M'` is bounded by `B`,
 `M` where the height `s` on the end `q` is below `R`, and, read along `φ'_q`, is within `δ` of the
 translate `N(s - 2R, t)` where `s ≥ R`, almost everywhere, the stabilized operator
 `(ξ, σ₁, σ₂) ↦ D' ξ + j_R (σ₁, σ₂)` with the glued stabilizer
-`j_R (σ₁, σ₂) = σ₁ + σ₂(· - 2R, ·)` (`TauCeti.Floer.endGluedStabilizer`) has a bounded linear
-right inverse of norm at most `C`. -/
+`j_R (σ₁, σ₂) = σ₁ + σ₂(· - 2R, ·)` (`TauCeti.ConformalBandChart.endGluedStabilizer`) has a
+bounded linear right inverse of norm at most `C`. -/
 theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing_of_isFredholm
     (q : Puncture) {M : ℝ × ℝ → V × V × V →L[ℝ] W}
     (hM : MemLp M ∞ (volume.restrict thricePuncturedSphereReal))
     {N : ℝ × ℝ → V × V × V →L[ℝ] W} (hN : MemLp N ∞ stripMeasure)
     {G : ℝ → V × V × V →L[ℝ] W}
     (hMG : TendstoUniformlyOn (fun s t ↦ (M (positiveEndChart q (s, t))).comp
-      (endTransferCoeff q (fun _ ↦ 1) (s, t))) G atTop (Icc 0 1))
+      ((positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) (s, t))) G atTop
+        (Icc 0 1))
     (hNG : TendstoUniformlyOn (Function.curry N) G atBot (Icc 0 1))
     (hD : ((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M).comp
       (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).IsFredholm)
@@ -163,13 +149,14 @@ theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing_of_isF
           (∀ᵐ z ∂(volume.restrict thricePuncturedSphereReal),
             (positiveEndCoord q z).1 < R → ‖M' z - M z‖ ≤ δ) →
           (∀ᵐ ζ ∂stripMeasure, R ≤ ζ.1 →
-            ‖(M' (positiveEndChart q ζ)).comp (endTransferCoeff q (fun _ ↦ 1) ζ) -
+            ‖(M' (positiveEndChart q ζ)).comp
+                ((positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) ζ) -
               N (ζ.1 - 2 * R, ζ.2)‖ ≤ δ) →
           ∃ Q : Lp W 2 (volume.restrict thricePuncturedSphereReal) →L[ℝ]
               ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight × (S₁ × S₂),
             (((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
               (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod
-                (endGluedStabilizer q S₁.subtypeL S₂.subtypeL R)).comp Q =
+                ((positiveEndBandChart q).endGluedStabilizer S₁.subtypeL S₂.subtypeL R)).comp Q =
               ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C := by
   obtain ⟨S₁, hc₁, hS₁, ⟨T₁, hT₁⟩, Q₁, hQ₁⟩ :=
     hD.exists_isTopCompl_forall_ae_eq_zero_pairOfPants ENNReal.ofNat_ne_top

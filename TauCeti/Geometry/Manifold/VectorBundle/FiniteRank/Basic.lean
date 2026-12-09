@@ -270,7 +270,7 @@ theorem contMDiffOn_inChartCoordinates_of_contMDiff_totalSpaceMap (f : A ⟶ D)
   -- `f.totalSpaceMap` and reading the image in chart `j`.
   have hcol (k : Fin A.rank) : ContMDiffOn I 𝓘(𝕜, Fin D.rank → 𝕜) n
       (fun x ↦ A.core.inChartCoordinates D.core i j x (f.fiberMap x) (Pi.single k 1)) U := by
-    have hs := (A.core.localTriv i).contMDiffOn_section_symm (IB := I) (n := n) hU
+    have hs := (A.core.localTriv i).contMDiffOn_section_symm (IB := I) (n := n) (U := U)
       inter_subset_left (contMDiffOn_const (c := Pi.single k (1 : 𝕜)))
     have hfs : ContMDiffOn I (I.prod 𝓘(𝕜, Fin D.rank → 𝕜)) n
         (fun x ↦ TotalSpace.mk' (Fin D.rank → 𝕜) (E := D.core.Fiber) x

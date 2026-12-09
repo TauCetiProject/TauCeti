@@ -18,6 +18,7 @@ public import Mathlib.Topology.Sets.Opens
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Topology.Algebra.Module.Determinant
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.Deriv.Abs
@@ -89,6 +90,8 @@ open set `U` and mapping it into an open set `V`, with an inverse `Ψ` different
 * `HasFDerivWithinAt.isInvertible_of_invOn`, `HasFDerivWithinAt.eq_inverse_of_invOn`: maps between
   sets with unique derivatives, inverse to each other and differentiable within those sets, have
   invertible derivatives, and the derivative of the inverse is the inverse of the derivative.
+* `HasFDerivWithinAt.isInvertible_of_eqOn_comp`: if `f ∘ g = h` on a set with unique derivatives
+  and `h` has invertible derivative, then so does `g`, between spaces of equal finite dimension.
 * `TauCeti.differentiableAt_of_det_fderiv_ne_zero`: in finite dimension, a map of a space to itself
   is differentiable wherever its totalized derivative has nonzero determinant.
 * `TauCeti.exists_openPartialHomeomorph_comp_affine`: an open partial homeomorphism that is `C^n`
@@ -100,6 +103,8 @@ open set `U` and mapping it into an open set `V`, with an inverse `Ψ` different
 * `Equiv.det_fderiv_symm_mul_det_fderiv`: for a bijection `φ` differentiable at `φ⁻¹ y` with its
   inverse differentiable at `y`, the Jacobian determinants are reciprocal,
   `det Dφ⁻¹(y) · det Dφ(φ⁻¹ y) = 1`, so `det Dφ⁻¹(y) ≠ 0` (`Equiv.det_fderiv_symm_ne_zero`).
+* `ContinuousLinearEquiv.comp_right_fderiv_apply`, `LinearIsometryEquiv.comp_right_fderiv_apply`:
+  `D(f ∘ e)(x) v = Df(e x) (e v)` for a continuous linear or linear isometry equivalence `e`.
 * `ContinuousLinearEquiv.image_vanishingFDeriv_comp`: precomposition by a continuous linear
   equivalence preserves the image of the vanishing-derivative locus.
 * `ContinuousLinearEquiv.det_fderiv_symm_comp_comp`: conjugation by a continuous linear
@@ -458,6 +463,24 @@ theorem _root_.HasFDerivWithinAt.eq_inverse_of_invOn {f : E → F} {g : F → E}
   (hA.isInvertible_of_invOn hB hfs hgt hinv hs ht hy).eq_inverse_of_comp_eq_id_left
     (hA.comp_eq_id_of_leftInvOn hB hfs hinv.1 hs hy)
 
+/-- **Right factors of invertible derivatives.** Let `g` map `s` into `t`, and let `f ∘ g` agree
+with `h` on `s`. If `g` has derivative `A` within `s` at `y ∈ s`, `f` has derivative `B` within `t`
+at `g y`, `h` has invertible derivative `C` within `s` at `y`, and derivatives within `s` at `y` are
+unique, then `B ∘ A = C`, so `A` is injective. Hence `A` is invertible when its codomain is
+finite-dimensional of the same `finrank` as its domain. -/
+theorem _root_.HasFDerivWithinAt.isInvertible_of_eqOn_comp [CompleteSpace 𝕜]
+    [FiniteDimensional 𝕜 F] {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+    {f : F → G} {g : E → F} {h : E → G} {A : E →L[𝕜] F} {B : F →L[𝕜] G} {C : E →L[𝕜] G}
+    {s : Set E} {t : Set F} {y : E} (hA : HasFDerivWithinAt g A s y)
+    (hB : HasFDerivWithinAt f B t (g y)) (hC : HasFDerivWithinAt h C s y) (hgs : MapsTo g s t)
+    (heq : EqOn (f ∘ g) h s) (hs : UniqueDiffWithinAt 𝕜 s y) (hy : y ∈ s)
+    (hCinv : C.IsInvertible) (hdim : Module.finrank 𝕜 E = Module.finrank 𝕜 F) :
+    A.IsInvertible := by
+  have hcomp : B ∘L A = C := hs.eq (hB.comp y hA hgs) (hC.congr (fun _ hz ↦ heq hz) (heq hy))
+  refine (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq hdim).2 fun v w hvw ↦ ?_
+  apply hCinv.injective
+  rw [← hcomp, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, hvw]
+
 /-- A map of a finite-dimensional space to itself is differentiable wherever the determinant of
 its totalized derivative does not vanish: where the map is not differentiable its derivative is
 `0`, whose determinant is `0` in positive dimension. -/
@@ -549,6 +572,22 @@ theorem det_fderiv_symm_ne_zero {y : E} (hφ : DifferentiableAt 𝕜 φ (φ.symm
   left_ne_zero_of_mul_eq_one (φ.det_fderiv_symm_mul_det_fderiv hφ hψ)
 
 end Equiv
+
+/-- The derivative of `f ∘ e` for a continuous linear equivalence `e`, applied to a vector `v`, is
+the derivative of `f` at `e x` applied to `e v`. No differentiability hypothesis is needed. -/
+theorem ContinuousLinearEquiv.comp_right_fderiv_apply {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E F G : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G] (e : E ≃L[𝕜] F) (f : F → G)
+    (x v : E) : fderiv 𝕜 (f ∘ e) x v = fderiv 𝕜 f (e x) (e v) := by
+  rw [e.comp_right_fderiv, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
+
+/-- The derivative of `f ∘ e` for a linear isometry equivalence `e`, applied to a vector `v`, is
+the derivative of `f` at `e x` applied to `e v`. No differentiability hypothesis is needed. -/
+theorem LinearIsometryEquiv.comp_right_fderiv_apply {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E F G : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G] (e : E ≃ₗᵢ[𝕜] F) (f : F → G)
+    (x v : E) : fderiv 𝕜 (f ∘ e) x v = fderiv 𝕜 f (e x) (e v) :=
+  e.toContinuousLinearEquiv.comp_right_fderiv_apply f x v
 
 /-- Precomposition by a continuous linear equivalence preserves the image of the locus where
 the totalized Fréchet derivative vanishes. No differentiability hypothesis is needed. -/

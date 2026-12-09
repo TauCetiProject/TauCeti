@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Module.ZLattice.Complex
 public import TauCeti.Topology.Algebra.Module.Submodule
 import Mathlib.Tactic.FinCases
 import Mathlib.Topology.Algebra.Module.Cardinality
+import TauCeti.LinearAlgebra.Complex.Determinant
 
 /-!
 # Period pairs and removable singularities along a period lattice
@@ -24,8 +25,8 @@ a period pair `L`:
 
 * `PeriodPair.countable_lattice`, `PeriodPair.eventually_notMem_lattice`: the lattice is countable
   and avoided by a punctured neighbourhood of every point;
-* `PeriodPair.eq_of_eqOn_compl_lattice`: continuous functions that agree off the lattice are
-  equal;
+* `PeriodPair.eq_of_eqOn_compl_lattice`, `PeriodPair.eq_of_eqOn_add_notMem_lattice`: continuous
+  functions that agree off the lattice, or off a translate of it, are equal;
 * `PeriodPair.differentiable_of_periodic`: a lattice-periodic function that is differentiable at
   `0` and off the lattice is entire.
 
@@ -47,12 +48,19 @@ generally, every `N`-torsion
 point is congruent to one of the `N²` points `(a ω₁ + b ω₂) / N` with `a, b : Fin N`
 (`PeriodPair.exists_fin_sub_mem_of_natCast_mul_mem`).
 
+A nonzero real number `x` and a non-real `w` form the period pair `PeriodPair.ofReal x w`, whose
+lattice is `ℤ x ⊕ ℤ w` (`PeriodPair.lattice_ofReal`).
+
 The complex conjugate of a period pair `(ω₁, ω₂)` is the period pair `(conj ω₁, conj ω₂)`
 (`PeriodPair.instInvolutiveStar`), whose lattice is the complex conjugate `conj Λ` of the
 lattice `Λ` (`PeriodPair.mem_lattice_star_iff`) and has the same covolume
 (`PeriodPair.covolume_lattice_star`). Reindexing the absolutely convergent lattice sums along
 `l ↦ conj l` gives `G_k(conj Λ) = conj G_k(Λ)` (`PeriodPair.G_star`), so
-`g₂(conj Λ) = conj g₂(Λ)` and `g₃(conj Λ) = conj g₃(Λ)`.
+`g₂(conj Λ) = conj g₂(Λ)` and `g₃(conj Λ) = conj g₃(Λ)`; the same reindexing gives
+`℘_{conj Λ}(conj z) = conj ℘_Λ(z)` (`PeriodPair.weierstrassP_star`). Complex conjugation
+preserves the lattice as soon as it maps `ω₁` and `ω₂` into it
+(`PeriodPair.conj_mem_lattice_of_conj_mem`), and then `℘` commutes with it:
+`℘(conj z) = conj ℘(z)` (`PeriodPair.weierstrassP_conj`).
 
 ## Provenance
 
@@ -118,6 +126,11 @@ lemma eventually_notMem_lattice (l₀ : ℂ) : ∀ᶠ u in 𝓝[≠] l₀, u ∉
 lemma eq_of_eqOn_compl_lattice {f g : ℂ → ℂ} (hf : Continuous f) (hg : Continuous g)
     (h : Set.EqOn f g (L.lattice : Set ℂ)ᶜ) : f = g :=
   hf.ext_on (L.countable_lattice.dense_compl ℝ) hg h
+
+/-- Two continuous functions that agree off the translate `Λ - t` of the lattice are equal. -/
+lemma eq_of_eqOn_add_notMem_lattice (t : ℂ) {f g : ℂ → ℂ} (hf : Continuous f)
+    (hg : Continuous g) (h : Set.EqOn f g {w | w + t ∉ L.lattice}) : f = g :=
+  hf.ext_on ((L.countable_lattice.preimage (add_left_injective t)).dense_compl ℝ) hg h
 
 /-- A function that is periodic under every lattice vector, differentiable at `0` and
 differentiable off the lattice is differentiable everywhere. -/
@@ -265,6 +278,24 @@ theorem exists_fin_sub_mem_of_natCast_mul_mem {N : ℕ} (hN : N ≠ 0)
   field_simp [hNc]
   linear_combination hmn - L.ω₁ * ha - L.ω₂ * hb
 
+/-! ### Period pairs with a real period -/
+
+/-- The period pair `(x, w)` of a nonzero real number `x` and a non-real complex number `w`. -/
+def ofReal (x : ℝ) (w : ℂ) (hx : x ≠ 0) (hw : w.im ≠ 0) : PeriodPair where
+  ω₁ := x
+  ω₂ := w
+  indep := TauCeti.linearIndependent_pair_iff_im_conj_mul_ne_zero.mpr (by simp [hx, hw])
+
+@[simp] lemma ofReal_ω₁ (x : ℝ) (w : ℂ) (hx : x ≠ 0) (hw : w.im ≠ 0) :
+    (ofReal x w hx hw).ω₁ = x := (rfl)
+
+@[simp] lemma ofReal_ω₂ (x : ℝ) (w : ℂ) (hx : x ≠ 0) (hw : w.im ≠ 0) :
+    (ofReal x w hx hw).ω₂ = w := (rfl)
+
+/-- The lattice of `PeriodPair.ofReal x w` is `ℤ x ⊕ ℤ w`. -/
+lemma lattice_ofReal (x : ℝ) (w : ℂ) (hx : x ≠ 0) (hw : w.im ≠ 0) :
+    (ofReal x w hx hw).lattice = Submodule.span ℤ {(x : ℂ), w} := (rfl)
+
 /-! ### Complex conjugation -/
 
 /-- The **complex conjugate** `(conj ω₁, conj ω₂)` of a period pair. Its lattice is the complex
@@ -291,6 +322,13 @@ variable {L} in
   rw [← Complex.conj_conj z, ← h]
   simp
 
+variable {L} in
+/-- If complex conjugation maps `ω₁` and `ω₂` into the lattice, it preserves the lattice. -/
+theorem conj_mem_lattice_of_conj_mem (h₁ : conj L.ω₁ ∈ L.lattice) (h₂ : conj L.ω₂ ∈ L.lattice)
+    {z : ℂ} (hz : z ∈ L.lattice) : conj z ∈ L.lattice := by
+  obtain ⟨m, n, rfl⟩ := mem_lattice.mp hz
+  simpa [← zsmul_eq_mul] using add_mem (zsmul_mem h₁ m) (zsmul_mem h₂ n)
+
 /-- The lattice of the conjugate period pair has the same covolume: a conjugate basis spans the
 same area with the opposite orientation. -/
 @[simp] lemma covolume_lattice_star :
@@ -298,14 +336,23 @@ same area with the opposite orientation. -/
   rw [covolume_lattice, covolume_lattice, ← abs_neg, ← Complex.conj_im, map_mul]
   simp
 
+/-- Complex conjugation gives an equivalence `L.lattice ≃ (star L).lattice`. -/
+def latticeStarEquiv : L.lattice ≃ (star L).lattice :=
+  Complex.conjAe.toEquiv.subtypeEquiv fun z ↦ by simp [mem_lattice_star_iff]
+
+@[simp]
+theorem coe_latticeStarEquiv (l : L.lattice) :
+    (L.latticeStarEquiv l : ℂ) = conj (l : ℂ) := by rfl
+
+@[simp]
+theorem coe_latticeStarEquiv_symm (l : (star L).lattice) :
+    (L.latticeStarEquiv.symm l : ℂ) = conj (l : ℂ) := by rfl
+
 /-- The lattice sums of the conjugate lattice are the conjugates of the lattice sums:
 `G_k(conj Λ) = conj G_k(Λ)`. -/
 @[simp] lemma G_star (n : ℕ) : (star L).G n = conj (L.G n) := by
-  -- Reindex the sum over `conj Λ` by `l ↦ conj l` from `Λ`.
-  let e : L.lattice ≃ (star L).lattice :=
-    Complex.conjAe.toEquiv.subtypeEquiv fun z ↦ by simp [mem_lattice_star_iff]
-  rw [G, G, ← e.tsum_eq, Complex.conj_tsum]
-  simp [e]
+  rw [G, G, ← L.latticeStarEquiv.tsum_eq, Complex.conj_tsum]
+  simp
 
 /-- The invariant `g₂` of the conjugate lattice is the conjugate of `g₂`. -/
 @[simp] lemma g₂_star : (star L).g₂ = conj L.g₂ := by
@@ -314,5 +361,27 @@ same area with the opposite orientation. -/
 /-- The invariant `g₃` of the conjugate lattice is the conjugate of `g₃`. -/
 @[simp] lemma g₃_star : (star L).g₃ = conj L.g₃ := by
   simp [g₃, G_star, map_ofNat]
+
+/-- The Weierstrass function of the conjugate lattice is conjugate to that of the lattice:
+`℘_{conj Λ}(conj z) = conj ℘_Λ(z)`. -/
+@[simp] lemma weierstrassP_star (z : ℂ) : ℘[star L] (conj z) = conj (℘[L] z) := by
+  rw [weierstrassP, weierstrassP, ← L.latticeStarEquiv.tsum_eq, Complex.conj_tsum]
+  simp
+
+/-- **`℘` of a conjugation-stable lattice commutes with complex conjugation**:
+`℘(conj z) = conj ℘(z)`. -/
+theorem weierstrassP_conj (h : ∀ z ∈ L.lattice, conj z ∈ L.lattice) (z : ℂ) :
+    ℘[L] (conj z) = conj (℘[L] z) := by
+  have hstar : (star L).lattice = L.lattice := by
+    ext w
+    rw [mem_lattice_star_iff]
+    exact ⟨fun hw ↦ by simpa using h _ hw, h w⟩
+  rw [← weierstrassP_star, weierstrassP, weierstrassP, hstar]
+
+/-- `℘` commutes with complex conjugation as soon as conjugation maps `ω₁` and `ω₂` into the
+lattice. -/
+theorem weierstrassP_conj_of_conj_mem (h₁ : conj L.ω₁ ∈ L.lattice) (h₂ : conj L.ω₂ ∈ L.lattice)
+    (z : ℂ) : ℘[L] (conj z) = conj (℘[L] z) :=
+  L.weierstrassP_conj (fun _ ↦ conj_mem_lattice_of_conj_mem h₁ h₂) z
 
 end PeriodPair

@@ -50,6 +50,9 @@ invertible affine map `x ↦ c + A x` pushes it to its multiple by `|det A|⁻¹
 
 A function bounded by `K s ^ μ` on the closed ball of radius `s r` about the origin and vanishing
 off it has `∫ ‖f‖ ≤ K rⁿ |B(0, 1)| s ^ (μ + n)`, since that ball has measure `(s r)ⁿ |B(0, 1)|`.
+A bounded set closed under passing to vectors of smaller norm lies between the open and closed
+balls about `0` whose radius is the supremum of its norms, so it is almost everywhere that open
+ball.
 
 For a continuous linear equivalence `L` and a scale `t`, the rescaled coordinate
 `t⁻¹ • L (y - x)` turns integrals of functions of it into integrals over the target scaled by
@@ -185,9 +188,15 @@ gives a set of measure one.
 * `TauCeti.integral_norm_le_mul_rpow_add_of_eq_zero_off_closedBall`: a function bounded by
   `K s ^ μ` on the closed ball of radius `s r` about the origin and vanishing off it has
   `∫ ‖f‖ ≤ K rⁿ |B(0, 1)| s ^ (μ + n)` in dimension `n`.
+* `TauCeti.mem_superlevel_of_norm_le`: the superlevel sets of a radially decreasing weight are
+  closed under passing to vectors of smaller norm.
+* `TauCeti.bddAbove_norm_image_of_measure_ne_top`: a set of finite measure closed under passing to
+  vectors of smaller norm is bounded.
+* `TauCeti.exists_ae_eq_ball_zero`: a bounded set closed under passing to vectors of smaller norm
+  is almost everywhere an open ball about `0`.
 * `TauCeti.integral_comp_rescale_eq`: integrals of functions of the rescaled coordinate are the
   target integrals scaled by `c |t|ⁿ`, when the equivalence carries the measure to `c` times a
-  Haar measure of the target.
+  Haar measure of the target, and `TauCeti.integral_comp_apply_sub_eq`, its unscaled case `t = 1`.
 * `TauCeti.addHaar_inv_measureReal_rpow_smul_eq_one`: rescaling a set `s` of positive finite
   measure by `(μ.real s ^ (n : ℝ)⁻¹)⁻¹` gives measure one in positive dimension `n`.
 -/
@@ -1157,6 +1166,57 @@ theorem integral_norm_le_mul_rpow_add_of_eq_zero_off_closedBall {X E : Type*}
     mul_pow]
   ring
 
+open scoped ENNReal in
+/-- The superlevel sets `{y | t ≤ ρ ‖y‖}` of a radially decreasing weight are closed under passing
+to vectors of smaller norm. -/
+theorem mem_superlevel_of_norm_le {E : Type*} [SeminormedAddGroup E] {ρ : ℝ → ℝ≥0∞}
+    (hρ : AntitoneOn ρ (Set.Ici 0)) (t : ℝ) :
+    ∀ y ∈ {y : E | ENNReal.ofReal t ≤ ρ ‖y‖}, ∀ z, ‖z‖ ≤ ‖y‖ →
+      z ∈ {y : E | ENNReal.ofReal t ≤ ρ ‖y‖} := fun y hy z hzy =>
+  le_trans hy (hρ (Set.mem_Ici.2 (norm_nonneg z)) (Set.mem_Ici.2 (norm_nonneg y)) hzy)
+
+open scoped ENNReal in
+/-- For an additive Haar measure, a set of finite measure that is closed under passing to vectors
+of smaller norm has bounded norms: otherwise it is the whole space. -/
+theorem bddAbove_norm_image_of_measure_ne_top {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
+    [μ.IsAddHaarMeasure] {A : Set E} (hA : ∀ y ∈ A, ∀ z, ‖z‖ ≤ ‖y‖ → z ∈ A) (hμA : μ A ≠ ∞) :
+    BddAbove (norm '' A) := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · exact ⟨0, Set.forall_mem_image.2 fun y _ => by simp [Subsingleton.elim y 0]⟩
+  by_contra hnb
+  -- An unbounded such set is the whole space, which has infinite measure.
+  have huniv : A = Set.univ := Set.eq_univ_of_forall fun z => by
+    obtain ⟨_, ⟨y, hy, rfl⟩, hlt⟩ := not_bddAbove_iff.1 hnb ‖z‖
+    exact hA y hy z hlt.le
+  exact hμA (by rw [huniv, measure_univ_of_isAddLeftInvariant])
+
+/-- For an additive Haar measure, a set that is closed under passing to vectors of smaller norm
+and has bounded norms is almost everywhere equal to an open ball about `0`. -/
+theorem exists_ae_eq_ball_zero {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
+    [μ.IsAddHaarMeasure] {A : Set E} (hA : ∀ y ∈ A, ∀ z, ‖z‖ ≤ ‖y‖ → z ∈ A)
+    (hAb : BddAbove (norm '' A)) : ∃ r : ℝ, A =ᵐ[μ] ball (0 : E) r := by
+  rcases A.eq_empty_or_nonempty with rfl | hne
+  · exact ⟨0, by simp⟩
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · -- On the zero space every nonempty set is the whole space, which is `B(0, 1)`.
+    have hball : ball (0 : E) 1 = Set.univ :=
+      Set.eq_univ_of_forall fun y => by simp [Subsingleton.elim y 0]
+    exact ⟨1, by rw [hne.eq_univ, hball]⟩
+  -- Otherwise `A` lies between the open and closed balls of radius `sSup ‖A‖`, and spheres are
+  -- null.
+  set R := sSup (norm '' A)
+  have hball : ball (0 : E) R ⊆ A := fun z hz => by
+    obtain ⟨_, ⟨y, hy, rfl⟩, hzy⟩ :=
+      exists_lt_of_lt_csSup (hne.image _) (mem_ball_zero_iff.1 hz)
+    exact hA y hy z hzy.le
+  have hclosed : A ⊆ closedBall (0 : E) R := fun y hy =>
+    mem_closedBall_zero_iff.2 (le_csSup hAb (Set.mem_image_of_mem _ hy))
+  refine ⟨R, (ae_eq_of_subset_of_measure_ge hball ?_ measurableSet_ball.nullMeasurableSet
+    ((measure_mono hclosed).trans_lt measure_closedBall_lt_top).ne).symm⟩
+  exact (measure_mono hclosed).trans (Measure.addHaar_closedBall_eq_addHaar_ball μ 0 R).le
+
 section Rescale
 
 variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
@@ -1182,6 +1242,15 @@ theorem integral_comp_rescale_eq [FiniteDimensional ℝ F] [MeasurableSpace E] [
           integral_sub_right_eq_self (fun z ↦ k (t⁻¹ • z)), NNReal.smul_def]
     _ = ((c : ℝ) * |t| ^ finrank ℝ F) • ∫ z, k z ∂ν := by
         rw [Measure.integral_comp_inv_smul, smul_smul, abs_pow]
+
+/-- The unscaled case `t = 1` of `integral_comp_rescale_eq`: integrals of functions of the
+coordinate `L (y - x)` are integrals over the target scaled by `c`, when `L` carries the measure
+`μ` to `c` times a Haar measure `ν` of the target. -/
+theorem integral_comp_apply_sub_eq [FiniteDimensional ℝ F] [MeasurableSpace E] [BorelSpace E]
+    [MeasurableSpace F] [BorelSpace F] {μ : Measure E} {ν : Measure F} [ν.IsAddHaarMeasure]
+    {c : NNReal} (L : E ≃L[ℝ] F) (hmap : Measure.map L μ = c • ν) (x : E) (k : F → G) :
+    ∫ y, k (L (y - x)) ∂μ = (c : ℝ) • ∫ z, k z ∂ν := by
+  simpa using integral_comp_rescale_eq (t := 1) L hmap x rfl k
 
 open scoped Pointwise in
 /-- Rescaling a set `s` of positive finite measure by the inverse of the `n`-th root of its

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.Regularity.Interior.DivMatrixGradient
 public import TauCeti.Analysis.Sobolev.W1p.Multiplication
 public import TauCeti.Analysis.Sobolev.Wkp.Basic
 import TauCeti.Analysis.Normed.Operator.Holder
+import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
 import TauCeti.Analysis.Sobolev.W1p.IntegrationByParts
 import TauCeti.Analysis.Sobolev.Wkp.BoundedMultiplication

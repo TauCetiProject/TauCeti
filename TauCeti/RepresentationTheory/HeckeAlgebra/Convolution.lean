@@ -213,6 +213,62 @@ theorem toCompactlySupported_injective :
       (toCompactlySupported U hU f' : LocallyConstant G A) x := by rw [h]
   rwa [toCompactlySupported_apply, toCompactlySupported_apply] at hx
 
+omit [T2Space G] [ContinuousConstSMul G G] in
+/-- The Hecke function of a bi-invariant test function: a test function invariant under
+translation by `U` on both sides is a Hecke function at level `U`, since its support meets
+only finitely many cosets of `U`. -/
+noncomputable def ofBiInvariant (F : LocallyConstant.compactlySupported A G A)
+    (hL : ∀ g ∈ U, ∀ x, (F : LocallyConstant G A) (g * x) = (F : LocallyConstant G A) x)
+    (hR : ∀ g ∈ U, ∀ x, (F : LocallyConstant G A) (x * g) = (F : LocallyConstant G A) x) :
+    (U : Subgroup G).HeckeFunctionAlgebra A :=
+  ⟨fun x ↦ (F : LocallyConstant G A) x, by
+    rw [Subgroup.isHeckeFunction_iff]
+    refine ⟨?_, fun g k hk ↦ ⟨hL k hk g, hR k hk g⟩⟩
+    refine ((LocallyConstant.mem_compactlySupported.1 F.property).isCompact.image
+      QuotientGroup.continuous_mk).finite_of_discrete.subset ?_
+    rintro q hq
+    exact ⟨q.out, subset_tsupport _ (by simpa using hq), Quotient.out_eq q⟩⟩
+
+omit [T2Space G] [ContinuousConstSMul G G] in
+/-- The Hecke function of a bi-invariant test function takes the values of that test function. -/
+@[simp]
+theorem ofBiInvariant_apply (F : LocallyConstant.compactlySupported A G A)
+    (hL : ∀ g ∈ U, ∀ x, (F : LocallyConstant G A) (g * x) = (F : LocallyConstant G A) x)
+    (hR : ∀ g ∈ U, ∀ x, (F : LocallyConstant G A) (x * g) = (F : LocallyConstant G A) x)
+    (x : G) : ofBiInvariant U F hL hR x = (F : LocallyConstant G A) x := by
+  simp only [ofBiInvariant, coe_mk]
+
+omit [T2Space G] [ContinuousConstSMul G G] in
+/-- The test function of the Hecke function of a bi-invariant test function is that test
+function. -/
+@[simp]
+theorem toCompactlySupported_ofBiInvariant (F : LocallyConstant.compactlySupported A G A)
+    (hL : ∀ g ∈ U, ∀ x, (F : LocallyConstant G A) (g * x) = (F : LocallyConstant G A) x)
+    (hR : ∀ g ∈ U, ∀ x, (F : LocallyConstant G A) (x * g) = (F : LocallyConstant G A) x) :
+    toCompactlySupported U hU (ofBiInvariant U F hL hR) = F := by
+  ext x
+  rw [toCompactlySupported_apply, ofBiInvariant_apply]
+
+omit [T2Space G] [ContinuousConstSMul G G] in
+/-- **The range of `toCompactlySupported` is the bi-invariant test functions.** A test function
+is the test function of a Hecke function at the compact open level `U` if and only if it is
+invariant under translation by `U` on both sides. -/
+theorem mem_range_toCompactlySupported_iff (F : LocallyConstant.compactlySupported A G A) :
+    F ∈ Set.range (fun f : (U : Subgroup G).HeckeFunctionAlgebra A ↦
+        toCompactlySupported U hU f) ↔
+      (∀ g ∈ U, ∀ x, (F : LocallyConstant G A) (g * x) = (F : LocallyConstant G A) x) ∧
+        ∀ g ∈ U, ∀ x, (F : LocallyConstant G A) (x * g) = (F : LocallyConstant G A) x := by
+  constructor
+  · rintro ⟨f, rfl⟩
+    exact ⟨fun g hg x ↦ by
+        rw [toCompactlySupported_apply, toCompactlySupported_apply]
+        exact f.isHeckeFunction.mul_left x hg,
+      fun g hg x ↦ by
+        rw [toCompactlySupported_apply, toCompactlySupported_apply]
+        exact f.isHeckeFunction.mul_right x hg⟩
+  · rintro ⟨hL, hR⟩
+    exact ⟨ofBiInvariant U F hL hR, toCompactlySupported_ofBiInvariant U hU F hL hR⟩
+
 omit [ContinuousConstSMul G G] in
 /-- The test function of the unit Hecke function is the indicator of `U`. -/
 theorem toCompactlySupported_one :

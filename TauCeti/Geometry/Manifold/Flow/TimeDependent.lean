@@ -58,9 +58,10 @@ and the chain rule, invariant-subspace propagation, and regularity of the linear
 * `TauCeti.mem_timeDependentFlowDomain_of_forall_hasMFDerivAt` and
   `TauCeti.timeDependentFlowOf_eq_of_hasMFDerivAt`: every global solution stays in the domain, and
   every solution on an open interval is a curve of the flow.
-* `TauCeti.contMDiffOn_of_contMDiff_of_hasMFDerivAt_timeDependent` and
-  `TauCeti.contMDiff_of_contMDiff_of_forall_hasMFDerivAt_timeDependent`: solutions of the
-  equation for a `C^n` field are `C^n`.
+* `TauCeti.isMIntegralCurve_timeDependentSuspensionField`: a global solution, lifted through its
+  clock, is an integral curve of the suspension.
+* `TauCeti.contMDiffOn_of_contMDiff_of_hasMFDerivAt_timeDependent`: solutions of the equation on an
+  open interval for a `C^n` field are `C^n` there.
 * `TauCeti.mem_timeDependentFlowDomain_of_forall_mem_uIcc_eq_zero` and
   `TauCeti.timeDependentFlowOf_eq_self_of_forall_mem_uIcc_eq_zero`: a point where the field vanishes
   between two times stays in the domain and is fixed by the time map between them.
@@ -223,6 +224,18 @@ private theorem isMIntegralCurveOn_lift {γ : ℝ → M} {a b : ℝ}
     IsMIntegralCurveOn (fun r ↦ (s + r, γ (s + r))) (timeDependentSuspensionField X)
       (Ioo (a - s) (b - s)) := fun r hr ↦
   (hasMFDerivAt_lift (hγ _ ⟨by linarith [hr.1], by linarith [hr.2]⟩)).hasMFDerivWithinAt
+
+/-- A curve `γ` solving the time-dependent equation `γ' t = X t (γ t)` at all times lifts, through
+its clock, to the integral curve `t ↦ (t, γ t)` of the suspension of `X`. -/
+theorem isMIntegralCurve_timeDependentSuspensionField {γ : ℝ → M}
+    (hγ : ∀ t, HasMFDerivAt 𝓘(ℝ, ℝ) I γ t ((1 : ℝ →L[ℝ] ℝ).smulRight (X t (γ t)))) :
+    IsMIntegralCurve (fun t ↦ (t, γ t)) (timeDependentSuspensionField X) := fun t ↦ by
+  have h := hasMFDerivAt_lift (s := 0) (τ := t) (by rw [zero_add]; exact hγ t)
+  -- `simp` cannot remove the clock shift `0 + r` inside `h`: the derivative's type is the tangent
+  -- space at the curve's value, so rewriting under the binder is ill-typed. Rewrite the whole
+  -- curve at once instead.
+  rwa [zero_add, show (fun r : ℝ ↦ (0 + r, γ (0 + r))) = fun r ↦ (r, γ r) from
+    funext fun r ↦ by rw [zero_add]] at h
 
 /-- A solution `γ` of the time-dependent equation on an open interval containing `s` and `t` stays
 in the domain of the time-dependent flow: `((s, t), γ s)` lies in it. -/
@@ -637,21 +650,6 @@ theorem contMDiffOn_of_contMDiff_of_hasMFDerivAt_timeDependent [CompleteSpace E]
       ((contMDiff_const.prodMk contMDiff_id).prodMk contMDiff_const).contMDiffOn
       fun u hu ↦ mem_timeDependentFlowDomain_of_hasMFDerivAt hγ ht hu
   exact (hflow.congr fun u hu ↦ (timeDependentFlowOf_eq_of_hasMFDerivAt hX₁ hγ ht hu).symm) t ht
-
-/-- **Global solutions of a `C^n` time-dependent equation are `C^n`.** On a complete normed model
-space, a curve `γ` with `γ' u = X u (γ u)` at all times is `C^n` when the time-dependent field `X`
-is jointly `C^n`, `1 ≤ n`. This applies in particular to the periodic solutions of `X`
-(`TauCeti.periodicSolutions`). -/
-theorem contMDiff_of_contMDiff_of_forall_hasMFDerivAt_timeDependent [CompleteSpace E] [T2Space M]
-    [BoundarylessManifold I M] [IsManifold I 1 M] {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I n M]
-    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent n
-      (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
-    {γ : ℝ → M}
-    (hγ : ∀ u, HasMFDerivAt 𝓘(ℝ, ℝ) I γ u ((1 : ℝ →L[ℝ] ℝ).smulRight (X u (γ u)))) :
-    ContMDiff 𝓘(ℝ, ℝ) I n γ := fun t ↦
-  (contMDiffOn_of_contMDiff_of_hasMFDerivAt_timeDependent hn hX (a := t - 1) (b := t + 1)
-    fun u _ ↦ hγ u).contMDiffAt
-    (Ioo_mem_nhds (by linarith) (by linarith))
 
 /-- In finite dimensions, for a jointly `C¹` time-dependent field, a compact set `T` of times and
 an open set `U ⊆ ℝ × M`, the points `x` whose trajectory from time `s` is defined at every time

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.Radical
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
-public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
+public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Reflection
 import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Restrict
 import Mathlib.LinearAlgebra.Eigenspace.Zero

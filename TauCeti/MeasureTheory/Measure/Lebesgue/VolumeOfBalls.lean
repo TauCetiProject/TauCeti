@@ -22,9 +22,10 @@ radius `r` in a one-dimensional space has volume `2 * r` (in particular, balls a
 of radius `r` in `EuclideanSpace ℝ (Fin 1)` have volume `2 * r`), that a ball of radius `r` in a
 two-dimensional space has real volume `π * r ^ 2`, that a ball of radius `r` in
 `EuclideanSpace ℝ (Fin 3)` has real volume `r ^ 3 * (π * 4 / 3)`, that a ball of radius `r` in
-`ℝ × ℝ`, a square of side `2 * r` for the sup norm, has real volume `(2 * r) ^ 2`, and that a disc
+`ℝ × ℝ`, a square of side `2 * r` for the sup norm, has real volume `(2 * r) ^ 2`, that a disc
 of radius `r` in `ℂ` has real volume `π * r ^ 2`, so that a constant `c` on it has `L²` norm
-`‖c‖ₑ r √π`.
+`‖c‖ₑ r √π` and a part `r₁ ≤ |w - a| ≤ r₂` of an annulus with `r₂ ≤ R` has real volume at most
+`π * R ^ 2`, and that a closed unit disc in `ℂ` has volume `π`.
 -/
 
 public section
@@ -152,6 +153,31 @@ open MeasureTheory Metric Real
 /-- A disc of radius `r ≥ 0` in `ℂ` has real volume `π * r ^ 2`. -/
 theorem volume_real_ball (a : ℂ) {r : ℝ} (hr : 0 ≤ r) : volume.real (ball a r) = π * r ^ 2 := by
   simp [Measure.real, Complex.volume_ball, ENNReal.toReal_ofReal hr, mul_comm]
+
+/-- A closed disc of radius `r ≥ 0` in `ℂ` has real volume `π * r ^ 2`. -/
+theorem volume_real_closedBall (a : ℂ) {r : ℝ} (hr : 0 ≤ r) :
+    volume.real (closedBall a r) = π * r ^ 2 := by
+  simp [Measure.real, Complex.volume_closedBall, ENNReal.toReal_ofReal hr, mul_comm]
+
+/-- A part `r₁ ≤ |w - a| ≤ r₂` of an annulus in `ℂ` with `r₂ ≤ R` has real volume at most
+`π * R ^ 2`. -/
+theorem volume_real_setOf_le_norm_sub_le_le (a : ℂ) {r₁ r₂ R : ℝ} (hR : r₂ ≤ R) :
+    volume.real {w : ℂ | r₁ ≤ ‖w - a‖ ∧ ‖w - a‖ ≤ r₂} ≤ π * R ^ 2 := by
+  rcases lt_or_ge R 0 with hR0 | hR0
+  · -- For `R < 0` the set is empty.
+    have hempty : {w : ℂ | r₁ ≤ ‖w - a‖ ∧ ‖w - a‖ ≤ r₂} = ∅ :=
+      Set.eq_empty_iff_forall_notMem.2 fun w hw ↦ by linarith [hw.2, norm_nonneg (w - a)]
+    rw [hempty, measureReal_empty]
+    positivity
+  refine (measureReal_mono (fun w hw ↦ ?_) (measure_closedBall_lt_top (x := a)).ne).trans
+    (volume_real_closedBall a hR0).le
+  rw [mem_closedBall, dist_eq_norm]
+  exact hw.2.trans hR
+
+/-- A closed unit disc in `ℂ` has volume `π`. -/
+theorem volume_closedBall_one (z : ℂ) : volume (closedBall z 1) = ENNReal.ofReal π := by
+  rw [Complex.volume_closedBall, ENNReal.ofReal_one, one_pow, one_mul, ← ENNReal.ofReal_coe_nnreal,
+    NNReal.coe_real_pi]
 
 /-- The `L²` norm of a constant `c` on the closed disc of radius `R` in `ℂ` is `‖c‖ₑ R √π`, the
 square root of the disc area `π R²` times `‖c‖ₑ`. For `R < 0` the disc is empty and both sides

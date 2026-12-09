@@ -48,6 +48,8 @@ spectra under adding edges rest on this decomposition.
   satisfying `p` is the number of neighbours of `v` satisfying `p`.
 * `SimpleGraph.one_dotProduct_mulVec_adjMatrix_eq_two_mul_card_edgeFinset`: the adjacency
   quadratic form at the all-ones vector counts each edge twice.
+* `SimpleGraph.one_dotProduct_mulVec_adjMatrix`: the entries of `A x` sum to
+  `∑ v, deg v * x v`.
 * `SimpleGraph.adjMatrix_apply_nonneg`, `SimpleGraph.adjMatrix_apply_pos_iff`: the entries of
   the adjacency matrix are nonnegative, and positive exactly at the edges.
 * `SimpleGraph.adjMatrix_sq_apply`: the `(v, w)` entry of `A²` is the number of common neighbours
@@ -58,6 +60,8 @@ spectra under adding edges rest on this decomposition.
   (`SimpleGraph.IsRegularOfDegree.adjMatrix_sub_smul_one_mul_of_one`).
 * `Matrix.of_one_mul_of_one`: the product of two all-ones matrices is `n J`, where `n` is the
   inner dimension.
+* `SimpleGraph.submatrix_adjMatrix_induce`: a principal submatrix of the adjacency matrix is the
+  adjacency matrix of the induced graph.
 * `SimpleGraph.det_submatrix_adjMatrix_fin_two`, `SimpleGraph.det_submatrix_adjMatrix_fin_three`:
   the minors of the adjacency matrix along a family of two or three vertices.
 * `SimpleGraph.det_submatrix_adjMatrix_of_card_eq_one`,
@@ -149,6 +153,15 @@ theorem one_dotProduct_mulVec_adjMatrix_eq_two_mul_card_edgeFinset
     _ = 2 * (#G.edgeFinset : R) := by
       rw [G.dart_card_eq_twice_card_edges, Nat.cast_mul, Nat.cast_ofNat]
 
+open Finset in
+variable (G) in
+/-- The entries of `A x` sum to the sum of the entries of `x` weighted by the degrees:
+`𝟙 ⬝ᵥ A x = ∑ v, deg v * x v`. -/
+theorem one_dotProduct_mulVec_adjMatrix [Fintype V] [NonAssocSemiring R] (x : V → R) :
+    (1 : V → R) ⬝ᵥ (G.adjMatrix R *ᵥ x) = ∑ v, (G.degree v : R) * x v := by
+  rw [dotProduct_mulVec_adjMatrix, sum_comm]
+  simp [← sum_filter, adj_comm, ← neighborFinset_eq_filter, nsmul_eq_mul]
+
 /-- The entries of the adjacency matrix are nonnegative in any order in which `0 ≤ 1`. -/
 theorem adjMatrix_apply_nonneg [Zero R] [One R] [Preorder R] [ZeroLEOneClass R] (v w : V) :
     0 ≤ G.adjMatrix R v w := by
@@ -205,6 +218,13 @@ theorem _root_.Matrix.of_one_mul_of_one {l m n : Type*} [Fintype m] [NonAssocSem
   simp [Matrix.mul_apply]
 
 /-! ### Small minors -/
+
+/-- A principal submatrix of the adjacency matrix, on the rows and columns of a set `s` of
+vertices, is the adjacency matrix of the graph induced on `s`. -/
+@[simp]
+theorem submatrix_adjMatrix_induce [Zero R] [One R] (s : Set V) [DecidableRel (G.induce s).Adj] :
+    (G.adjMatrix R).submatrix ((↑) : s → V) (↑) = (G.induce s).adjMatrix R :=
+  (Embedding.induce s).submatrix_adjMatrix R
 
 section Minors
 

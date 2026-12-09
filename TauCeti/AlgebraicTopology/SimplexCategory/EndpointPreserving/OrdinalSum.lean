@@ -128,10 +128,43 @@ noncomputable def ordinalSum : BotPreserving × AugmentedSimplexCategory ⥤ Bot
 lemma ordinalSum_obj (X : BotPreserving) (A : AugmentedSimplexCategory) :
     (ordinalSum.obj (X, A)).obj = ordinalSumRightObj X.obj A := (rfl)
 
+/-- The dimension of a right ordinal sum adds the cardinality of the augmented factor. -/
+lemma len_ordinalSum_obj (X : BotPreserving) (A : AugmentedSimplexCategory) :
+    (ordinalSum.obj (X, A)).obj.len = X.obj.len + A.card :=
+  len_ordinalSumRightObj X.obj A
+
+/-- A vertex index in a bottom-preserving right ordinal sum is strictly less than
+`X.obj.len + A.card + 1`. -/
+lemma val_lt_of_ordinalSum_obj {X : BotPreserving} {A : AugmentedSimplexCategory}
+    (i : Fin ((ordinalSum.obj (X, A)).obj.len + 1)) :
+    i.val < X.obj.len + A.card + 1 :=
+  val_lt_of_ordinalSumRightObj i
+
 @[simp]
 lemma ordinalSum_map_hom {X Y : BotPreserving} {A B : AugmentedSimplexCategory}
     (p : (X, A) ⟶ (Y, B)) :
     (ordinalSum.map p).hom = ordinalSumRight.map (p.1.hom ×ₘ p.2) := (rfl)
+
+/-- On vertices in the bottom-preserving block, `BotPreserving.ordinalSum.map` evaluates
+the first factor for any morphism of augmented ordinals. -/
+lemma ordinalSum_map_toOrderHom_val_of_le {X Y : BotPreserving}
+    {A B : AugmentedSimplexCategory} (f : X ⟶ Y) (g : A ⟶ B)
+    (i : Fin ((ordinalSum.obj (X, A)).obj.len + 1)) (hi : i.val ≤ X.obj.len) :
+    ((ordinalSum.map (X := (X, A)) (Y := (Y, B)) (f ×ₘ g)).hom.toOrderHom i).val =
+      (f.hom.toOrderHom ⟨i.val, by omega⟩).val := by
+  rw [ordinalSum_map_hom]
+  exact ordinalSumRight_map_toOrderHom_val_of_le f.hom g i hi
+
+/-- On vertices strictly after the bottom-preserving block, `BotPreserving.ordinalSum.map`
+evaluates the shifted augmented-ordinal map. -/
+lemma ordinalSum_map_toOrderHom_val_of_lt {X Y : BotPreserving}
+    {A B : AugmentedSimplexCategory} (f : X ⟶ Y) (g : A ⟶ B)
+    (i : Fin ((ordinalSum.obj (X, A)).obj.len + 1)) (hi : X.obj.len < i.val) :
+    ((ordinalSum.map (X := (X, A)) (Y := (Y, B)) (f ×ₘ g)).hom.toOrderHom i).val =
+      Y.obj.len + 1 + (_root_.AugmentedSimplexCategory.toOrderHom g
+        ⟨i.val - (X.obj.len + 1), by have := val_lt_of_ordinalSum_obj i; omega⟩).val := by
+  rw [ordinalSum_map_hom]
+  exact ordinalSumRight_map_toOrderHom_val_of_lt f.hom g i hi
 
 @[simp]
 lemma ordinalSum_star (X : BotPreserving) : ordinalSum.obj (X, .star) = X := by
@@ -172,6 +205,39 @@ lemma ordinalSum_obj (X : TopPreserving) (A : AugmentedSimplexCategory) :
 lemma ordinalSum_map_hom {X Y : TopPreserving} {A B : AugmentedSimplexCategory}
     (p : (A, X) ⟶ (B, Y)) :
     (ordinalSum.map p).hom = ordinalSumLeft.map (p.1 ×ₘ p.2.hom) := (rfl)
+
+/-- The dimension of a left ordinal sum adds the cardinality of the augmented factor. -/
+lemma len_ordinalSum_obj (A : AugmentedSimplexCategory) (X : TopPreserving) :
+    (ordinalSum.obj (A, X)).obj.len = A.card + X.obj.len :=
+  len_ordinalSumLeftObj X.obj A
+
+/-- A vertex index in a top-preserving left ordinal sum is strictly less than
+`A.card + X.obj.len + 1`. -/
+lemma val_lt_of_ordinalSum_obj {A : AugmentedSimplexCategory} {X : TopPreserving}
+    (i : Fin ((ordinalSum.obj (A, X)).obj.len + 1)) :
+    i.val < A.card + X.obj.len + 1 :=
+  val_lt_of_ordinalSumLeftObj i
+
+/-- On vertices strictly before the top-preserving block, `TopPreserving.ordinalSum.map`
+evaluates the augmented-ordinal map. -/
+lemma ordinalSum_map_toOrderHom_val_of_lt {A B : AugmentedSimplexCategory}
+    {X Y : TopPreserving} (f : A ⟶ B) (g : X ⟶ Y)
+    (i : Fin ((ordinalSum.obj (A, X)).obj.len + 1)) (hi : i.val < A.card) :
+    ((ordinalSum.map (X := (A, X)) (Y := (B, Y)) (f ×ₘ g)).hom.toOrderHom i).val =
+      (_root_.AugmentedSimplexCategory.toOrderHom f ⟨i.val, hi⟩).val := by
+  rw [ordinalSum_map_hom]
+  exact ordinalSumLeft_map_toOrderHom_val_of_lt f g.hom i hi
+
+/-- On vertices in the top-preserving block, `TopPreserving.ordinalSum.map` evaluates the
+shifted second factor for any morphism of augmented ordinals. -/
+lemma ordinalSum_map_toOrderHom_val_of_ge {A B : AugmentedSimplexCategory}
+    {X Y : TopPreserving} (f : A ⟶ B) (g : X ⟶ Y)
+    (i : Fin ((ordinalSum.obj (A, X)).obj.len + 1)) (hi : A.card ≤ i.val) :
+    ((ordinalSum.map (X := (A, X)) (Y := (B, Y)) (f ×ₘ g)).hom.toOrderHom i).val =
+      B.card + (g.hom.toOrderHom
+        ⟨i.val - A.card, by have := val_lt_of_ordinalSum_obj i; omega⟩).val := by
+  rw [ordinalSum_map_hom]
+  exact ordinalSumLeft_map_toOrderHom_val_of_ge f g.hom i hi
 
 /-- Including top-preserving ordinal sum into `AugmentedSimplexCategory` gives the
 augmented tensor product of maps, up to the object boundary identifications. -/

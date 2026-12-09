@@ -36,6 +36,10 @@ ambient monoid. The nonnegative half is `TauCeti.mul_pow_mul_eq_pow_succ_mul_pow
 * `Units.val_inv_mul_mul_inv_mul_eq_one`: if `(a : M) = z` and `l ^ 2 * z = b`, then
   `(l * a)⁻¹ * l⁻¹ * b = 1`.
 * `Units.smul_mul_inv_smul`: `(c • a) * (c⁻¹ • b) = a * b` for a unit `c`.
+* `Units.mul_unit_mul_eq_iff_mul_inv_mul_eq`: in a Dedekind-finite monoid, for any unit `K : Mˣ`,
+  `B * K * A = K ↔ A * K⁻¹ * B = K⁻¹`.
+* `Units.val_zpow_eq_pow_toNat`: for a nonnegative integer exponent `a`, `((u ^ a : Mˣ) : M)`
+  equals `(u : M) ^ a.toNat`.
 * `IsUnit.mul_zpow_neg_natCast_succ_mul`: negative product powers give inverse monomials.
 -/
 
@@ -106,6 +110,27 @@ theorem smul_mul_inv_smul {M α : Type*} [Monoid M] [Mul α] [MulAction M α]
     [IsScalarTower M α α] [SMulCommClass M α α] (c : Mˣ) (a b : α) :
     (c • a) * (c⁻¹ • b) = a * b := by
   rw [Units.smul_def, Units.smul_def, smul_mul_smul_comm, Units.mul_inv, one_smul]
+
+/-- In a Dedekind-finite monoid, `B * K * A = K` holds if and only if `A * K⁻¹ * B = K⁻¹`,
+for any unit `K : Mˣ`. -/
+theorem mul_unit_mul_eq_iff_mul_inv_mul_eq {M : Type*} [Monoid M] [IsDedekindFiniteMonoid M]
+    (K : Mˣ) {A B : M} : B * (K : M) * A = K ↔ A * (↑K⁻¹ : M) * B = ↑K⁻¹ := by
+  constructor <;> intro h
+  · have h1 : A * (↑K⁻¹ * B * K) = 1 := _root_.mul_eq_one_comm.mp <| by
+      rw [mul_assoc, mul_assoc, ← mul_assoc B, h, Units.inv_mul]
+    calc A * ↑K⁻¹ * B = A * (↑K⁻¹ * B * K) * ↑K⁻¹ := by
+          simp only [mul_assoc, Units.mul_inv, mul_one]
+      _ = ↑K⁻¹ := by rw [h1, one_mul]
+  · have h1 : B * (K * A * ↑K⁻¹) = 1 := _root_.mul_eq_one_comm.mp <| by
+      rw [mul_assoc, mul_assoc, ← mul_assoc A, h, Units.mul_inv]
+    calc B * K * A = B * (K * A * ↑K⁻¹) * K := by simp only [mul_assoc, Units.inv_mul, mul_one]
+      _ = K := by rw [h1, one_mul]
+
+/-- For a nonnegative integer exponent, the coercion of an integer power of a unit equals the
+corresponding natural-number power of its underlying element. -/
+theorem val_zpow_eq_pow_toNat {M : Type*} [Monoid M] (u : Mˣ) {a : ℤ} (ha : 0 ≤ a) :
+    ((u ^ a : Mˣ) : M) = (u : M) ^ a.toNat := by
+  simpa only [← zpow_natCast, Int.toNat_of_nonneg ha] using Units.val_pow_eq_pow_val u a.toNat
 
 end Units
 

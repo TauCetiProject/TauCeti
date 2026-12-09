@@ -8,7 +8,10 @@ module
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 
 /-!
-# Maps between closed subschemes on sections
+# Maps of closed subschemes
+
+The range of the composite `V(I) ⟶ X ⟶ Y` is the image of the support of `I`
+(`range_subschemeι_comp`).
 
 Let `f : X ⟶ Y` be a morphism of schemes, and let `I` and `J` be ideal sheaves on `X` and `Y` with
 `J ≤ I.map f`, so that `f` restricts to the morphism `subschemeMap I J f H : V(I) ⟶ V(J)` of
@@ -35,6 +38,12 @@ open CategoryTheory Limits
 universe u
 
 namespace AlgebraicGeometry.Scheme.IdealSheafData
+
+/-- The range of the inclusion of the closed subscheme cut out by `I` followed by `f`
+is the image of the support of `I` under `f`. -/
+theorem range_subschemeι_comp {X Y : Scheme.{u}} (I : X.IdealSheafData) (f : X ⟶ Y) :
+    Set.range (I.subschemeι ≫ f) = f '' I.support := by
+  rw [Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp, I.range_subschemeι]
 
 /-- Transport along an equality of ideal sheaves commutes with the closed immersions of their
 subschemes. -/

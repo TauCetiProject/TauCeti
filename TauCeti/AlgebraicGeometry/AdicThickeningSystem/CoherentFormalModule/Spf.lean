@@ -60,6 +60,10 @@ ideal, this describes the coherent formal modules on `Spf Â`.
 * `CoherentFormalModule.sectionsTower` is full and faithful.
 * `CoherentFormalModule.mono_of_injective_limMap`: a morphism of coherent formal modules on
   `spf I` whose limit of global sections is injective is a monomorphism.
+* `CoherentFormalModule.mono_of_forall_exists_transitionOfLE_eq_zero`: a morphism of coherent
+  formal modules on `spf I` with pro-zero levelwise kernels of global sections is a monomorphism.
+* `CoherentFormalModule.transitionOfLE_pullbackSections`: pulling back global sections along
+  `spf J ⟶ spf I` commutes with the transitions of the towers of global sections.
 * `CoherentFormalModule.finiteSectionsTower` is an equivalence when `R` is noetherian.
 
 ## References
@@ -243,6 +247,82 @@ theorem mono_of_injective_limMap {M N : CoherentFormalModule (spf I)} (f : M ⟶
   rw [← LinearMap.comp_apply, ← ModuleTower.limMap_comp, ← Functor.map_comp, hg,
     Functor.map_zero, ModuleTower.limMap_zero, ModuleTower.limMap_zero, LinearMap.zero_apply,
     LinearMap.zero_apply, map_zero]
+
+/-- **A morphism of coherent formal modules on `spf I` with pro-zero kernels is a monomorphism.**
+If for every `n` there is `m ≥ n` such that every global section of `M m` killed by `f` restricts to
+zero on the `n`-th level, then `f` is a monomorphism, although its levels need not be. -/
+theorem mono_of_forall_exists_transitionOfLE_eq_zero {M N : CoherentFormalModule (spf I)}
+    (f : M ⟶ N) (hf : ∀ n, ∃ m, ∃ h : n ≤ m, ∀ x, ((sectionsTower I).map f).app (op m) x = 0 →
+      ((sectionsTower I).obj M).transitionOfLE h x = 0) : Mono f := by
+  refine mono_of_injective_limMap I f ((injective_iff_map_eq_zero _).mpr fun y hy ↦ ?_)
+  ext n : 1
+  obtain ⟨m, h, hm⟩ := hf n
+  have hym : ((sectionsTower I).map f).app (op m) (((sectionsTower I).obj M).limπ m y) = 0 := by
+    simpa using congr(((sectionsTower I).obj N).limπ m $hy)
+  rw [← ModuleTower.transitionOfLE_comp_limπ _ h, LinearMap.comp_apply, hm _ hym, map_zero]
+
+/-! ### Pulling back global sections along morphisms of formal spectra -/
+
+section PullbackSections
+
+variable {I} {S : Type u} [CommRing S] {J : Ideal S}
+
+/-- Pulling back global sections along a morphism `g : spf J ⟶ spf I` commutes with the
+transitions of the towers of global sections. -/
+theorem transition_pullbackSections (g : spf J ⟶ spf I) (M : CoherentFormalModule (spf I))
+    (n : ℕ) (x : ((sectionsTower I).obj M).obj (op (n + 1))) :
+    ((sectionsTower J).obj ((pullback g).obj M)).transition n
+      ((g.app (n + 1)).pullbackSections (M.obj (n + 1)) ⊤ x) =
+      (g.app n).pullbackSections (M.obj n) ⊤ (((sectionsTower I).obj M).transition n x) := by
+  refine (sectionsTower_obj_transition_apply J _ n _).trans (Eq.trans ?_
+    (congrArg _ (sectionsTower_obj_transition_apply I M n x).symm))
+  -- The global sections functor evaluates at `⊤`. The levels of `spf` are affine schemes only
+  -- after unfolding, so these evaluations are matched with `erw`.
+  erw [moduleSpecΓFunctor_map_apply,
+    moduleSpecΓFunctor_map_apply
+      ((Scheme.Modules.pullbackPushforwardAdjunction ((spf J).ι n)).unit.app _),
+    moduleSpecΓFunctor_map_apply (M.transitionIso n).hom,
+    moduleSpecΓFunctor_map_apply
+      ((Scheme.Modules.pullbackPushforwardAdjunction ((spf I).ι n)).unit.app _)]
+  exact transitionIso_pullbackSections g M n x
+
+/-- Pulling back global sections along `g : spf J ⟶ spf I` commutes with the composite
+transitions of the towers of global sections. -/
+theorem transitionOfLE_pullbackSections (g : spf J ⟶ spf I)
+    (M : CoherentFormalModule (spf I)) {n m : ℕ} (h : n ≤ m)
+    (x : ((sectionsTower I).obj M).obj (op m)) :
+    ((sectionsTower J).obj ((pullback g).obj M)).transitionOfLE h
+      ((g.app m).pullbackSections (M.obj m) ⊤ x) =
+      (g.app n).pullbackSections (M.obj n) ⊤ (((sectionsTower I).obj M).transitionOfLE h x) := by
+  induction m, h using Nat.le_induction with
+  | base => rw [ModuleTower.transitionOfLE_refl, ModuleTower.transitionOfLE_refl]; rfl
+  | succ m h ih =>
+    exact ((ModuleTower.transitionOfLE_transition _ h _).symm.trans
+      (congrArg _ (transition_pullbackSections g M m x))).trans
+        ((ih _).trans (congrArg _ (ModuleTower.transitionOfLE_transition _ h x)))
+
+/-- Pulling back global sections along `g : spf J ⟶ spf I` is natural in the coherent formal
+module. -/
+theorem map_pullbackSections (g : spf J ⟶ spf I) {M N : CoherentFormalModule (spf I)}
+    (f : M ⟶ N) (n : ℕ) (x : ((sectionsTower I).obj M).obj (op n)) :
+    ((sectionsTower J).map ((pullback g).map f)).app (op n)
+      ((g.app n).pullbackSections (M.obj n) ⊤ x) =
+      (g.app n).pullbackSections (N.obj n) ⊤ (((sectionsTower I).map f).app (op n) x) := by
+  rw [sectionsTower_map_app, sectionsTower_map_app]
+  -- As in `transition_pullbackSections`: the global sections functor evaluates at `⊤`, and the
+  -- levels of `spf` are affine schemes only after unfolding, so these evaluations need `erw`.
+  erw [moduleSpecΓFunctor_map_apply, moduleSpecΓFunctor_map_apply (f.app n)]
+  exact Scheme.Hom.pullbackSections_naturality (g.app n) (M.obj n) ⊤ (f.app n) x
+
+/-- Pulling back global sections along an isomorphism `g : spf J ⟶ spf I` is injective. -/
+theorem pullbackSections_injective (g : spf J ⟶ spf I) [IsIso g]
+    (M : CoherentFormalModule (spf I)) (n : ℕ) :
+    Function.Injective ((g.app n).pullbackSections (M.obj n) ⊤) := by
+  have : IsIso (g.app n) := (AdicThickeningSystem.isIso_iff_forall_isIso_app g).mp inferInstance n
+  exact (Scheme.Hom.bijective_pullbackSections_of_le_opensRange _ _ _
+    (by simp [Scheme.Hom.opensRange_of_isIso])).1
+
+end PullbackSections
 
 /-- The tower of global sections of a coherent formal module on `spf I`, as an `I`-adic system with
 finite first term (`isFiniteAdicSystem_sectionsTower_obj`). It is fully faithful. -/

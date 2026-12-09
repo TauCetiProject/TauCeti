@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.RegularLocalRing.RegularAlgebraMap.Basic
 
 import Mathlib.RingTheory.TensorProduct.Finite
-import TauCeti.RingTheory.LocalRing.ResidueField.Fiber
+import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
 import TauCeti.RingTheory.Localization.LocalizationLocalization
 
 /-!

@@ -9,8 +9,10 @@ public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.GroupTheory.Subgroup.Centralizer
 public import Mathlib.GroupTheory.Subgroup.Simple
 public import TauCeti.GroupTheory.NormalSubgroup.Socle
-import TauCeti.GroupTheory.Automorphism.Outer
+import TauCeti.GroupTheory.Automorphism.Outer.Basic
 import TauCeti.GroupTheory.DerivedCentralQuotient
+import TauCeti.GroupTheory.GroupAction.ConjAct
+import TauCeti.GroupTheory.Subgroup.Centralizer
 
 /-!
 # Almost simple groups
@@ -29,6 +31,15 @@ when its socle is a nonabelian simple group with trivial centralizer
 (`TauCeti.IsAlmostSimple.nontrivial`), and a nonabelian simple group is almost simple
 (`IsSimpleGroup.isAlmostSimple_of_not_isMulCommutative`).
 
+The socle `T` of an almost simple group `G` controls its normal structure, with no finiteness
+hypothesis: every nontrivial normal subgroup of `G` contains `T`
+(`TauCeti.IsAlmostSimple.socle_le_of_normal`), so `T` is the only minimal normal subgroup of `G`
+(`TauCeti.IsAlmostSimple.isMinimalNormal_iff`). Every subgroup of `G` containing `T` is almost
+simple (`TauCeti.IsAlmostSimple.to_subgroup`), with socle `T`
+(`TauCeti.IsAlmostSimple.socle_subgroup`). Conjugation embeds `G` in `MulAut T`
+(`TauCeti.IsAlmostSimple.conjNormal_injective`), carrying `T` onto the inner automorphisms of `T`
+(`MulAut.map_conjNormal_self_eq_range_conj`).
+
 ## Main definitions
 
 * `TauCeti.IsAlmostSimple G`: `G` has a nonabelian simple normal subgroup with trivial centralizer.
@@ -39,6 +50,13 @@ when its socle is a nonabelian simple group with trivial centralizer
   nonabelian simple group `S`, with image containing the inner automorphisms of `S`.
 * `TauCeti.isAlmostSimple_iff_socle`: `G` is almost simple exactly when its socle is a nonabelian
   simple group with trivial centralizer.
+* `TauCeti.IsAlmostSimple.socle_le_of_normal`: every nontrivial normal subgroup of an almost
+  simple group contains its socle.
+* `TauCeti.IsAlmostSimple.isMinimalNormal_iff`: the socle is the only minimal normal subgroup.
+* `TauCeti.IsAlmostSimple.to_subgroup`, `TauCeti.IsAlmostSimple.socle_subgroup`: a subgroup
+  containing the socle is almost simple, with the same socle.
+* `TauCeti.IsAlmostSimple.conjNormal_injective`: conjugation embeds an almost simple group in the
+  automorphism group of its socle.
 -/
 
 public section
@@ -100,13 +118,8 @@ theorem isAlmostSimple_iff :
   constructor
   · rintro ⟨S, _, hsimple, hcomm, hcent⟩
     refine ⟨S, inferInstance, hsimple, hcomm, MulAut.conjNormal, ?_, ?_⟩
-    · -- An element acting trivially on `S` by conjugation centralizes `S`.
-      refine (injective_iff_map_eq_one _).2 fun g hg ↦ mem_bot.1 (hcent ▸ ?_)
-      refine mem_centralizer_iff.2 fun s hs ↦ (mul_inv_eq_iff_eq_mul.1 ?_).symm
-      simpa [MulAut.conjNormal_apply] using
-        congr_arg (fun φ : MulAut S ↦ (φ ⟨s, SetLike.mem_coe.1 hs⟩ : G)) hg
-    · rintro _ ⟨s, rfl⟩
-      exact ⟨s, MulAut.conjNormal_val⟩
+    · exact (MonoidHom.ker_eq_bot_iff _).1 ((MulAut.ker_conjNormal S).trans hcent)
+    · exact (MulAut.map_conjNormal_self_eq_range_conj S).symm.le.trans (map_le_range _ _)
   · rintro ⟨S, _, _, hcomm, f, hf, hle⟩
     have hZ := IsSimpleGroup.center_eq_bot_of_not_isMulCommutative hcomm
     -- The preimage `T` of the inner automorphisms is the required simple normal subgroup.
@@ -130,5 +143,62 @@ theorem isAlmostSimple_iff :
       rw [hT]
       exact mem_comap.2 (SetLike.mem_coe.1 hψ)
     rw [← map_mul, ← map_mul, mem_centralizer_iff.1 hg t (SetLike.mem_coe.2 ht)]
+
+namespace IsAlmostSimple
+
+/-- The socle of an almost simple group is a simple group. -/
+theorem isSimpleGroup_socle (h : IsAlmostSimple G) : IsSimpleGroup (socle G) :=
+  (isAlmostSimple_iff_socle.1 h).1
+
+/-- The socle of an almost simple group is not commutative. -/
+theorem not_isMulCommutative_socle (h : IsAlmostSimple G) : ¬IsMulCommutative (socle G) :=
+  (isAlmostSimple_iff_socle.1 h).2.1
+
+/-- The socle of an almost simple group has trivial centralizer. -/
+theorem centralizer_socle_eq_bot (h : IsAlmostSimple G) : centralizer (socle G : Set G) = ⊥ :=
+  (isAlmostSimple_iff_socle.1 h).2.2
+
+/-- The socle of an almost simple group is a minimal normal subgroup. -/
+theorem isMinimalNormal_socle (h : IsAlmostSimple G) : (socle G).IsMinimalNormal :=
+  have := h.isSimpleGroup_socle
+  isMinimalNormal_of_isSimpleGroup _
+
+/-- **Every nontrivial normal subgroup of an almost simple group contains its socle.** -/
+theorem socle_le_of_normal (h : IsAlmostSimple G) {M : Subgroup G} (hM : M.Normal)
+    (hM' : M ≠ ⊥) : socle G ≤ M :=
+  h.isMinimalNormal_socle.le_of_centralizer_le (h.centralizer_socle_eq_bot ▸ bot_le) hM hM'
+
+/-- **The socle of an almost simple group is its only minimal normal subgroup.** -/
+theorem isMinimalNormal_iff (h : IsAlmostSimple G) {M : Subgroup G} :
+    M.IsMinimalNormal ↔ M = socle G :=
+  ⟨h.isMinimalNormal_socle.eq_of_centralizer_le (h.centralizer_socle_eq_bot ▸ bot_le),
+    fun hM ↦ hM ▸ h.isMinimalNormal_socle⟩
+
+/-- **Conjugation embeds an almost simple group in the automorphism group of its socle.** -/
+theorem conjNormal_injective (h : IsAlmostSimple G) :
+    Function.Injective (MulAut.conjNormal : G →* MulAut (socle G)) :=
+  (MonoidHom.ker_eq_bot_iff _).1 ((MulAut.ker_conjNormal _).trans h.centralizer_socle_eq_bot)
+
+/-- In a subgroup `H` containing the socle of an almost simple group `G`, the socle of `G` has
+trivial centralizer. -/
+private theorem centralizer_subgroupOf_socle_eq_bot (h : IsAlmostSimple G) {H : Subgroup G}
+    (hH : socle G ≤ H) : centralizer ((socle G).subgroupOf H : Set H) = ⊥ := by
+  rw [centralizer_subgroupOf_of_le hH, h.centralizer_socle_eq_bot, bot_subgroupOf]
+
+/-- **A subgroup of an almost simple group `G` containing the socle of `G` has the same socle.** -/
+theorem socle_subgroup (h : IsAlmostSimple G) {H : Subgroup G} (hH : socle G ≤ H) :
+    socle H = (socle G).subgroupOf H :=
+  have := (subgroupOfEquivOfLe hH).isSimpleGroup_congr.2 h.isSimpleGroup_socle
+  socle_eq_of_centralizer_eq_bot (h.centralizer_subgroupOf_socle_eq_bot hH)
+
+/-- **A subgroup of an almost simple group containing its socle is almost simple.** -/
+theorem to_subgroup (h : IsAlmostSimple G) {H : Subgroup G} (hH : socle G ≤ H) :
+    IsAlmostSimple H :=
+  isAlmostSimple_def.2 ⟨(socle G).subgroupOf H, inferInstance,
+    (subgroupOfEquivOfLe hH).isSimpleGroup_congr.2 h.isSimpleGroup_socle,
+    fun hc ↦ h.not_isMulCommutative_socle ((subgroupOfEquivOfLe hH).isMulCommutative.1 hc),
+    h.centralizer_subgroupOf_socle_eq_bot hH⟩
+
+end IsAlmostSimple
 
 end TauCeti

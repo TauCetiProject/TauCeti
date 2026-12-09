@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.BaseChange
+public import TauCeti.LinearAlgebra.QuadraticForm.SpecialOrthogonal.Orbit
 public import TauCeti.LinearAlgebra.QuadraticForm.Witt.TotallyIsotropic
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.Dual.Lemmas
@@ -62,12 +63,18 @@ the Gram matrix of Jiang–Zhang.
   `TauCeti.OrthogonalBesselDatum.add_wittIndex_formClass_restrict_besselSpace_add_one_eq_iff`:
   in a regular space of Witt index `r`, the Witt index `b` of the Bessel space satisfies
   `ℓ + b = r` when the anisotropic part of `V` represents `Q w`, and `ℓ + b + 1 = r` otherwise.
+* `TauCeti.OrthogonalBesselDatum.exists_specialOrthogonal_apply_w_eq`: when `2ℓ + 2 ≤ d`, any
+  vector of the middle space with the same value as `w` is the image of `w` under a special
+  orthogonal transformation fixing every `eᵢ` and `e₋ᵢ`.
+* `TauCeti.OrthogonalBesselDatum.exists_specialOrthogonal_apply_w_eq_add_smul`: the normal form
+  of the anisotropic vector. If the middle space contains a hyperbolic pair `x, y`, with
+  `B x y = 1`, then such a transformation carries `w` to `y_κ = x + (κ / 2) y`, where `κ = Q w`.
 
 ## References
 
 * D. Jiang, L. Zhang, *Arthur parameters and cuspidal automorphic modules of classical groups*,
-  Ann. of Math. 191 (2020), §2.1 (the basis (2.1) and Gram matrix (2.2)) and §2.4 (the Bessel
-  subgroup (2.13)–(2.14) and its Witt index, Proposition 2.5).
+  Ann. of Math. 191 (2020), §2.1 (the basis (2.1) and Gram matrix (2.2)) and §2.4 (the normal
+  form is Lemma 2.4; the Bessel subgroup (2.13)–(2.14) and its Witt index, Proposition 2.5).
 * T. Y. Lam, *Introduction to Quadratic Forms over Fields* (2005), Chapter I, §4.
 -/
 
@@ -684,6 +691,68 @@ theorem add_wittIndex_formClass_restrict_besselSpace_add_one_eq_iff :
   omega
 
 end WittIndex
+
+/-! ### Normal form of the anisotropic vector -/
+
+section NormalForm
+
+variable {K : Type u} {V : Type v} [Field K] [Invertible (2 : K)] [AddCommGroup V] [Module K V]
+  {Q : QuadraticForm K V} {ℓ : ℕ} (D : OrthogonalBesselDatum Q ℓ)
+
+/-- The vectors `eᵢ` and `e₋ᵢ` of a Bessel datum are orthogonal to its middle space. -/
+private theorem mem_orthogonal_middleSpace {v : V} (hv : v ∈ Set.range D.e ∪ Set.range D.f) :
+    v ∈ LinearMap.BilinForm.orthogonal Q.polarBilin D.middleSpace := fun u hu ↦ by
+  have h : associated Q v u = 0 := by
+    rcases hv with ⟨i, rfl⟩ | ⟨i, rfl⟩
+    exacts [(D.mem_middleSpace_iff.mp hu).1 i, (D.mem_middleSpace_iff.mp hu).2 i]
+  rw [polarBilin_apply_apply, polar_comm, polar_eq_two_nsmul_associated, h, smul_zero]
+
+/-- **Transitivity on anisotropic vectors of the middle space.** If the middle space of a Bessel
+datum in a regular space of dimension `d ≥ 2ℓ + 2` contains a vector `w'` with `Q w' = Q w`, then
+a special orthogonal transformation fixing every `eᵢ` and `e₋ᵢ` carries `w` to `w'`. In particular
+it fixes the isotropic flag and carries the datum to the one with anisotropic vector `w'`. -/
+theorem exists_specialOrthogonal_apply_w_eq (hQ : Q.Nondegenerate)
+    (hd : 2 * ℓ + 2 ≤ finrank K V) {w' : V} (hw' : w' ∈ D.middleSpace) (hQw' : Q w' = Q D.w) :
+    ∃ g : QuadraticMap.specialOrthogonalGroup Q, (∀ i, (g : V ≃ₗ[K] V) (D.e i) = D.e i) ∧
+      (∀ i, (g : V ≃ₗ[K] V) (D.f i) = D.f i) ∧ (g : V ≃ₗ[K] V) D.w = w' := by
+  have : FiniteDimensional K V := Module.finite_of_finrank_pos (by omega)
+  obtain ⟨g, hgw, hg⟩ := QuadraticMap.exists_specialOrthogonal_map_eq_of_nondegenerate_restrict Q
+    (D.nondegenerate_restrict_middleSpace hQ) (by have := D.finrank_middleSpace; omega)
+    D.w_mem_middleSpace hw' hQw'.symm (hQw' ▸ D.apply_w_ne_zero)
+  exact ⟨g, fun i ↦ hg _ (D.mem_orthogonal_middleSpace (.inl ⟨i, rfl⟩)),
+    fun i ↦ hg _ (D.mem_orthogonal_middleSpace (.inr ⟨i, rfl⟩)), hgw⟩
+
+/-- **Normal form of the anisotropic vector** (Jiang–Zhang, Lemma 2.4). Let `x, y` be a hyperbolic
+pair in the middle space of a Bessel datum, normalized by `B x y = 1`, and let `κ = Q w`. Then a
+special orthogonal transformation fixing every `eᵢ` and `e₋ᵢ` carries `w` to `y_κ = x + (κ / 2) y`,
+the vector of the hyperbolic plane `⟨x, y⟩` with `Q y_κ = κ`. No square root of `κ` is needed, and
+the ambient space need be neither regular nor finite-dimensional. When `ℓ` equals the Witt index
+of a regular space the middle space is anisotropic, so it contains no such pair. -/
+theorem exists_specialOrthogonal_apply_w_eq_add_smul {x y : V}
+    (hx : x ∈ D.middleSpace) (hy : y ∈ D.middleSpace) (hQx : Q x = 0) (hQy : Q y = 0)
+    (hxy : associated Q x y = 1) :
+    ∃ g : QuadraticMap.specialOrthogonalGroup Q, (∀ i, (g : V ≃ₗ[K] V) (D.e i) = D.e i) ∧
+      (∀ i, (g : V ≃ₗ[K] V) (D.f i) = D.f i) ∧
+        (g : V ≃ₗ[K] V) D.w = x + (Q D.w / 2) • y := by
+  have hQ' : Q (x + (Q D.w / 2) • y) = Q D.w := by
+    simp only [QuadraticMap.map_add Q, QuadraticMap.map_smul, polar_eq_two_nsmul_associated,
+      map_smul, smul_eq_mul, hQx, hQy, hxy]
+    simpa using mul_div_cancel₀ (Q D.w) (two_ne_zero' K)
+  -- `x - (κ / 2) y` is orthogonal to `y_κ` and has value `-κ`, so the reflection pair applies.
+  obtain ⟨g, hgw, hg⟩ := QuadraticMap.exists_specialOrthogonal_map_eq_of_isOrtho Q
+    D.w_mem_middleSpace (D.middleSpace.add_mem hx (D.middleSpace.smul_mem _ hy))
+    (z := x - (Q D.w / 2) • y) (D.middleSpace.sub_mem hx (D.middleSpace.smul_mem _ hy))
+    (associated_isOrtho.mp (by
+      simp [associated_eq_self_apply, associated_isSymm (S := K) Q y x, hQx, hQy, hxy]))
+    (by
+      simp only [sub_eq_add_neg, ← neg_smul, QuadraticMap.map_add Q, QuadraticMap.map_smul,
+        polar_eq_two_nsmul_associated, map_smul, smul_eq_mul, hQx, hQy, hxy]
+      simpa [mul_div_cancel₀ (Q D.w) (two_ne_zero' K)] using D.apply_w_ne_zero)
+    hQ'.symm (by rw [hQ']; exact D.apply_w_ne_zero)
+  exact ⟨g, fun i ↦ hg _ (D.mem_orthogonal_middleSpace (.inl ⟨i, rfl⟩)),
+    fun i ↦ hg _ (D.mem_orthogonal_middleSpace (.inr ⟨i, rfl⟩)), hgw⟩
+
+end NormalForm
 
 end OrthogonalBesselDatum
 

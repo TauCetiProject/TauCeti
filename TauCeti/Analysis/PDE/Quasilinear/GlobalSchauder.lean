@@ -279,8 +279,8 @@ theorem exists_holderOnWith_gradient_closure_of_forall_energyFormH1_quasilinear_
       ∃ C : ℝ≥0, HolderOnWith C β g (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) :=
   exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodule_of_quasilinear_eq hΩ hbdry hA hAx
     hAs hG hq2 hf (u := u) (g := 0) (w := 0) (K₁ := 0) (Dg := 0) (Kg := 0) (by simp)
-    (by rw [W1p.value_zero]; exact Lp.coeFn_zero ..) (LipschitzWith.const 0).lipschitzOnWith
-    (by rw [W1p.gradient_zero]; exact Lp.coeFn_zero ..)
+    (by rw [map_zero]; exact Lp.coeFn_zero ..) (LipschitzWith.const 0).lipschitzOnWith
+    (by rw [map_zero]; exact Lp.coeFn_zero ..)
     (fun _ _ _ _ => by simp) hu hβ hβ1 hβα hβq
 
 /-- **Existence of weak solutions that are `C^{1,β}` up to the boundary.** Under the hypotheses of

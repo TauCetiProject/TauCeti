@@ -14,6 +14,9 @@ import TauCeti.Algebra.Star.Basic
 /-!
 # Conjugating the entries of a matrix
 
+An entrywise star homomorphism and square submatrices commute with the star of square matrices, and
+the star of a square block matrix is computed block by block.
+
 Over a commutative star ring, conjugating the entries of a matrix is mapping it through the ring
 homomorphism `starRingEnd`, so lemmas about ring homomorphisms apply to it. The entries of an
 integral matrix are fixed by conjugation, so over any star ring its conjugate transpose is its
@@ -25,6 +28,9 @@ weights `d` by `d ∘ e`.
 
 ## Main results
 
+* `Matrix.star_map`: `(star M).map f = star (M.map f)` for an entrywise star homomorphism `f`.
+* `Matrix.star_fromBlocks`: `star (fromBlocks A B C D) = fromBlocks (star A) Cᴴ Bᴴ (star D)`.
+* `Matrix.star_submatrix`: `star (M.submatrix e e) = (star M).submatrix e e`.
 * `Matrix.map_star_eq_map_starRingEnd`: `M.map star = M.map (starRingEnd α)`.
 * `Matrix.conjTranspose_map_mul_mul`: a star-preserving ring map preserves matrix pairings.
 * `Matrix.transpose_map_starRingEnd`: `(M.map (starRingEnd α))ᵀ = Mᴴ`.
@@ -55,6 +61,8 @@ weights `d` by `d ∘ e`.
   `Matrix.IsHermitian.conjTranspose_mul_mul_eq_one_of_eq_one`, and
   `Matrix.IsHermitian.conjTranspose_mul_mul_eq_zero_of_eq_zero`: conjugate transpose swaps the outer
   factors of a hermitian pairing `Xᴴ * A * Y`.
+* `Matrix.IsHermitian.diagonal_diag`: over a star additive monoid, the diagonal part
+  `diagonal A.diag` of a hermitian matrix `A` is hermitian.
 -/
 
 public section
@@ -76,6 +84,26 @@ theorem conjTranspose_smul_one_of_starMul {R n : Type*} [MulZeroOneClass R] [Sta
     (c • (1 : Matrix n n R))ᴴ = star c • (1 : Matrix n n R) := by
   ext i j
   by_cases h : i = j <;> simp [conjTranspose_apply, h, eq_comm, TauCeti.star_zero_of_starMul]
+
+/-- **An entrywise star homomorphism commutes with the star of square matrices**: the `star` form
+of `Matrix.conjTranspose_map`. -/
+theorem star_map {n α β F : Type*} [Star α] [Star β] [FunLike F α β] [StarHomClass F α β] (f : F)
+    (M : Matrix n n α) : (star M).map f = star (M.map f) :=
+  conjTranspose_map f (map_star f)
+
+/-- **The star of a square block matrix**: the `star` form of `Matrix.fromBlocks_conjTranspose`.
+The off-diagonal blocks may be rectangular, so they are conjugate transposed. -/
+theorem star_fromBlocks {n m α : Type*} [Star α] (A : Matrix n n α) (B : Matrix n m α)
+    (C : Matrix m n α) (D : Matrix m m α) :
+    star (fromBlocks A B C D) = fromBlocks (star A) Cᴴ Bᴴ (star D) :=
+  fromBlocks_conjTranspose A B C D
+
+/-- **A square submatrix of the star is the star of the submatrix**: the `star` form of
+`Matrix.conjTranspose_submatrix` for square submatrices of a square matrix. -/
+@[simp]
+theorem star_submatrix {l m α : Type*} [Star α] (M : Matrix m m α) (e : l → m) :
+    star (M.submatrix e e) = (star M).submatrix e e :=
+  conjTranspose_submatrix M e e
 
 variable {l m α : Type*} [CommSemiring α] [StarRing α]
 
@@ -227,5 +255,13 @@ theorem IsHermitian.conjTranspose_mul_mul_eq_zero_of_eq_zero {n m₁ m₂ R : Ty
     [Semiring R] [StarRing R] {A : Matrix n n R} (hA : A.IsHermitian) {X : Matrix n m₁ R}
     {Y : Matrix n m₂ R} (h : Xᴴ * A * Y = 0) : Yᴴ * A * X = 0 := by
   rw [← conjTranspose_zero, ← h, hA.conjTranspose_mul_mul]
+
+/-- The diagonal part `diagonal A.diag` of a hermitian matrix `A` is hermitian. -/
+@[simp]
+theorem IsHermitian.diagonal_diag {n α : Type*} [DecidableEq n] [AddMonoid α] [StarAddMonoid α]
+    {A : Matrix n n α} (hA : A.IsHermitian) : (diagonal A.diag).IsHermitian :=
+  isHermitian_diagonal_iff.2 fun i ↦ by
+    rw [isSelfAdjoint_iff, diag_apply]
+    exact hA.apply i i
 
 end Matrix

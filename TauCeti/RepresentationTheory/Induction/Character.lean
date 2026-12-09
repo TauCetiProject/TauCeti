@@ -62,11 +62,6 @@ variable {k : Type u} {G : Type v} [Field k] [Group G] {S : Subgroup G}
 
 private abbrev RightCosets (S : Subgroup G) := Quotient (QuotientGroup.rightRel S)
 
-/-- A character is a class function, so `Function.indTerm` applies to it. -/
-private theorem character_mem_classFunction {V : Type u} [AddCommGroup V] [Module k V]
-    (ρ : Representation k S V) : ρ.character ∈ ClassFunction k S :=
-  ClassFunction.mem_iff.mpr ρ.char_conj
-
 open scoped Classical in
 /-- The trace of the induced action, computed on the right-coset model. -/
 private theorem trace_ind_eq_sum_rightCosets [S.FiniteIndex] [Fintype (RightCosets S)]
@@ -158,7 +153,7 @@ theorem character_indFDRep_sum_quotient {k : Type u} {G : Type v} [Field k] [Gro
         LinearMap.trace k (Rep.ind S.subtype A') ((Rep.ind S.subtype A').ρ g) := by
     rw [hindCharacter, Representation.character]
   rw [hcharacter, Rep.trace_ind_eq_sum_terms A' g,
-    S.sum_rightCosets_indTerm_eq_indClassFun (Rep.character_mem_classFunction A'.ρ) g,
+    S.sum_rightCosets_indTerm_eq_indClassFun (ClassFunction.mem_iff.mpr A'.ρ.char_conj) g,
     Subgroup.indClassFun_apply]
   apply Finset.sum_congr rfl
   intro t _
@@ -272,5 +267,18 @@ theorem _root_.FDRep.center_le_of_character_eq_indClassFun [IsAlgClosed k] [Char
   exact dite_eq_right (fun hz' => h (ht ▸ hz'))
 
 end Center
+
+/-- Induction of class functions preserves the `Z`-span of characters. -/
+theorem _root_.Subgroup.indClassFun_mem_span_character {k Z G : Type*} [Field k] [CommSemiring Z]
+    [Algebra Z k] [Group G] (S : Subgroup G) [S.FiniteIndex] {f : S → k}
+    (hf : f ∈ Submodule.span Z (Set.range (FDRep.character : FDRep k S → S → k))) :
+    S.indClassFun f ∈ Submodule.span Z (Set.range (FDRep.character : FDRep k G → G → k)) := by
+  induction hf using Submodule.span_induction with
+  | mem g hg =>
+    obtain ⟨V, rfl⟩ := hg
+    exact Submodule.subset_span ⟨indFDRep V, (S.indClassFun_ofFDRep_character V).symm⟩
+  | zero => rw [S.indClassFun_zero]; exact zero_mem _
+  | add x y _ _ hx hy => rw [S.indClassFun_add]; exact add_mem hx hy
+  | smul t x _ hx => rw [S.indClassFun_smul]; exact Submodule.smul_mem _ t hx
 
 end TauCeti

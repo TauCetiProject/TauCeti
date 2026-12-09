@@ -479,11 +479,8 @@ The identity combines them without division, which is the integral step needed i
 * `TauCeti.Ring.mul_weighted_choose_add_mul_choose`: a scalar-weighted Pascal identity.
 * `TauCeti.Ring.choose_mul_add_one_eq`: the analogue `(r choose k) (r + 1) =
   (r + 1 choose k) (r + 1 - k)` of `Nat.choose_mul_succ_eq`.
-* `TauCeti.Ring.add_one_nsmul_choose_add_one` and `TauCeti.Ring.add_one_nsmul_multichoose_add_one`:
-  the product recursions `(k + 1) (r choose (k + 1)) = (r choose k) (r - k)` and
+* `TauCeti.Ring.add_one_nsmul_multichoose_add_one`: the product recursion
   `(k + 1) (r multichoose (k + 1)) = (r multichoose k) (r + k)`.
-* `TauCeti.Ring.add_one_nsmul_choose_add_one_add_one`: the absorption identity
-  `(k + 1) (r + 1 choose (k + 1)) = (r + 1) (r choose k)`.
 * `TauCeti.Ring.multichoose_eq_inv_factorial_mul_eval_ascPochhammer`: expression of
   `Ring.multichoose x n` as `(n!)⁻¹ * (ascPochhammer R n).eval x` over a characteristic-zero
   division semiring, and its analogue
@@ -491,6 +488,8 @@ The identity combines them without division, which is the integral step needed i
   characteristic-zero field.
 * `TauCeti.Ring.factorial_mul_choose_mul_neg_one_pow`: the upper-negation form
   `n! (x choose n) (-1)ⁿ = (ascPochhammer R n).eval (-x)` in a binomial ring.
+* `TauCeti.Ring.eval_choose_of_eval_eq_intCast`: evaluating a polynomial at a point where it takes
+  an integer value `w` carries its binomial coefficients to those of `w`.
 
 ## References
 
@@ -524,12 +523,12 @@ theorem mul_weighted_choose_add_mul_choose (r c : R) (k : ℕ) :
         (r + c) * _root_.Ring.choose (r - 1) k =
       c * _root_.Ring.choose r (k + 1) +
         (k + 1) • _root_.Ring.choose r (k + 1) := by
-  have hmul :
-      (k + 1) • _root_.Ring.choose r (k + 1) =
-        r * _root_.Ring.choose (r - 1) k := by
-    simpa [Nat.choose_one_right] using
-      _root_.Ring.choose_smul_choose r (n := k + 1) (k := 1) (by omega)
-  rw [add_mul, ← hmul]
+  have hmul : r * _root_.Ring.choose (r - 1) k =
+      (k + 1) • _root_.Ring.choose r (k + 1) := by
+    simpa only [Nat.choose_one_right, _root_.Ring.choose_one_right, Nat.cast_one,
+      Nat.add_sub_cancel] using
+      (_root_.Ring.choose_smul_choose r (n := k + 1) (k := 1) (by omega)).symm
+  rw [add_mul, hmul]
   have hpascal : _root_.Ring.choose r (k + 1) =
       _root_.Ring.choose (r - 1) k + _root_.Ring.choose (r - 1) (k + 1) := by
     simpa only [sub_add_cancel] using _root_.Ring.choose_succ_succ (r - 1) k
@@ -553,28 +552,6 @@ theorem choose_mul_add_one_eq (r : R) (k : ℕ) :
     Polynomial.smeval_X, Polynomial.smeval_one, npow_one, npow_zero, ← Polynomial.C_eq_natCast,
     Polynomial.smeval_C] at h
   simpa using h.symm
-
-/-- The product recursion for binomial coefficients:
-
-```text
-(k + 1) (r choose (k + 1)) = (r choose k) (r - k).
-```
--/
-theorem add_one_nsmul_choose_add_one (r : R) (k : ℕ) :
-    (k + 1) • _root_.Ring.choose r (k + 1) = _root_.Ring.choose r k * (r - k) := by
-  simpa [Nat.choose_succ_self_right] using
-    _root_.Ring.choose_smul_choose r (n := k + 1) (k := k) (Nat.le_succ k)
-
-/-- The absorption identity for generalized binomial coefficients:
-
-```text
-(k + 1) (r + 1 choose (k + 1)) = (r + 1) (r choose k).
-```
--/
-theorem add_one_nsmul_choose_add_one_add_one (r : R) (k : ℕ) :
-    (k + 1) • _root_.Ring.choose (r + 1) (k + 1) = (r + 1) * _root_.Ring.choose r k := by
-  simpa [Nat.choose_one_right] using
-    _root_.Ring.choose_smul_choose (r + 1) (n := k + 1) (k := 1) (by omega)
 
 end WeightedPascal
 
@@ -630,6 +607,14 @@ theorem factorial_mul_choose_mul_neg_one_pow {R : Type*} [CommRing R] [BinomialR
   rw [nsmul_eq_mul, ← Polynomial.aeval_eq_smeval, Polynomial.aeval_def, ← Polynomial.eval_map,
     descPochhammer_map] at h
   rw [ascPochhammer_eval_neg_eq_descPochhammer, ← h, mul_comm]
+
+/-- Evaluating a polynomial at a point where it takes an integer value `w` commutes with binomial
+coefficients: `(P choose k)(x) = (w choose k)`. -/
+theorem eval_choose_of_eval_eq_intCast {R : Type*} [CommRing R] [BinomialRing R]
+    [BinomialRing (Polynomial R)] {P : Polynomial R} {x : R} {w : ℤ} (h : P.eval x = w) (k : ℕ) :
+    (_root_.Ring.choose P k).eval x = (_root_.Ring.choose w k : ℤ) := by
+  rw [← Polynomial.coe_evalRingHom, _root_.Ring.map_choose, Polynomial.coe_evalRingHom, h,
+    ← eq_intCast (Int.castRingHom R) (_root_.Ring.choose w k), _root_.Ring.map_choose, eq_intCast]
 
 /-- The multiset coefficients of one half are the normalized central binomial coefficients:
 `(1/2 multichoose n) = (2n choose n) / 4 ^ n`, because
