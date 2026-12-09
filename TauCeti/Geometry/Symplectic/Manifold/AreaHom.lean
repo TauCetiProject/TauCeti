@@ -30,6 +30,8 @@ by the pointwise positivity of `σ(v, J v)`.
 
 ## Main results
 
+* `TauCeti.areaHom_mapFundamentalClass_eq_integralTopForm`: the area of a curve class `u_*[C]` is
+  `∫_C u^* σ`.
 * `TauCeti.areaHom_mapFundamentalClass_pos`: nonconstant pseudoholomorphic curves have positive
   area.
 
@@ -64,6 +66,25 @@ def areaHom (σ : closedForms I X 2) : secondHomology X →+ ℝ :=
 theorem areaHom_apply (σ : closedForms I X 2) (A : secondHomology X) :
     areaHom σ A = -closedFormHomologyPeriod σ ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom A) :=
   (rfl)
+
+/-- **The area of a curve class is the integral of the form.** For a smooth map `u` from a compact
+connected Riemann surface `C`, the area of the class `u_*[C]` of the complex orientation is
+`∫_C u^* σ`, over `C` with its complex orientation. -/
+theorem areaHom_mapFundamentalClass_eq_integralTopForm (σ : closedForms I X 2) {C : Type}
+    [TopologicalSpace C] [T2Space C] [ChartedSpace ℂ C] [IsManifold 𝓘(ℂ) ∞ C] [CompactSpace C]
+    [ConnectedSpace C] {u : C → X} (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u) :
+    areaHom σ ((complexHomologicalOrientation C).mapFundamentalClass
+      Complex.finrank_real_complex ⟨u, hu.continuous⟩) =
+      integralTopForm ((complexManifoldOrientation ℂ C).reindex
+        (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
+        (mpullback 𝓘(ℝ, ℂ) I u σ.val.val) := by
+  rw [areaHom_apply, ← neg_neg (integralTopForm _ _),
+    ← closedFormHomologyPeriod_singularHomologyMap_intFundamentalClass_eq_neg_integralTopForm
+      Complex.finrank_real_complex _ hu σ, uliftIntHomologyIso_hom,
+    complexHomologicalOrientation_def,
+    ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map]
+  exact congrArg _
+    (congrArg _ (HomologicalOrientation.map_uliftIntIso_mapFundamentalClass _ _ _))
 
 open SmoothAlmostComplexStructure in
 /-- **Nonconstant pseudoholomorphic curves have positive area.** If the closed two-form `σ` tames
