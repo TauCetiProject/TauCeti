@@ -30,7 +30,12 @@ The number-field statements proved here are: membership in `LiesOver` only needs
 nonunit condition on the integers of `K` (`ValuationSubring.liesOver_iff`); a place of
 `Ω` lies over at most one `v` (`ValuationSubring.LiesOver.unique`); on `K`, the valuation
 of a place over `v` is equivalent to the `v`-adic valuation (`ValuationSubring.LiesOver.isEquiv`),
-so `A ∩ K` is the valuation ring of `v`; every `v` has a
+so `A ∩ K` is the valuation ring of `v`: an element of `K` lies in `A`, is a unit of `A`, or
+lies in the maximal ideal of `A` exactly when it does so at `v`
+(`ValuationSubring.LiesOver.algebraMap_mem_iff`,
+`ValuationSubring.LiesOver.valuation_algebraMap_eq_one_iff`,
+`ValuationSubring.LiesOver.algebraMap_mem_nonunits_iff`), and its uniformisers are those of `v`
+(`ValuationSubring.LiesOver.irreducible_iff`); every `v` has a
 place of `Ω` above it (`IsDedekindDomain.HeightOneSpectrum.exists_liesOver`); a
 valuation subring whose valuation is nontrivial on `K` lies over some `v`
 (`ValuationSubring.exists_liesOver`); translating a place by an automorphism fixing `K`
@@ -104,6 +109,34 @@ theorem LiesOver.isEquiv [NumberField K] (h : A.LiesOver v) :
     valuationSubring_valuation]
   -- Both are centred at `v`, and `𝓞 K` localized at `v` is a valuation ring.
   exact h.comap.eq v.isCenteredAt_valuationSubring
+
+/-- **Integrality at a place over `v`.** If `A` lies over `v`, an element of `K` lies in `A`
+exactly when it is integral at `v`, that is `v x ≤ 1`. -/
+theorem LiesOver.algebraMap_mem_iff [NumberField K] (h : A.LiesOver v) (x : K) :
+    algebraMap K Ω x ∈ A ↔ v.valuation K x ≤ 1 := by
+  rw [← A.valuation_le_one_iff]
+  exact h.isEquiv.le_one_iff_le_one
+
+/-- **Units at a place over `v`.** If `A` lies over `v`, an element of `K` is a unit of `A`,
+that is has valuation `1`, exactly when it is a unit at `v`. -/
+theorem LiesOver.valuation_algebraMap_eq_one_iff [NumberField K] (h : A.LiesOver v) (x : K) :
+    A.valuation (algebraMap K Ω x) = 1 ↔ v.valuation K x = 1 :=
+  h.isEquiv.eq_one_iff_eq_one
+
+/-- **The maximal ideal at a place over `v`.** If `A` lies over `v`, an element of `K` is a
+nonunit of `A`, that is lies in the maximal ideal of `A`, exactly when `v x < 1`. -/
+theorem LiesOver.algebraMap_mem_nonunits_iff [NumberField K] (h : A.LiesOver v) (x : K) :
+    algebraMap K Ω x ∈ A.nonunits ↔ v.valuation K x < 1 := by
+  rw [A.mem_nonunits_iff]
+  exact h.isEquiv.lt_one_iff_lt_one
+
+/-- **Uniformisers at a place over `v`.** If `A` lies over `v`, an element `π` of `A ∩ K` is a
+uniformiser (an irreducible element) of the discrete valuation ring `A ∩ K` exactly when it is a
+uniformiser at `v`, that is `v π = exp (-1)`. -/
+theorem LiesOver.irreducible_iff [NumberField K] (h : A.LiesOver v) {π : K}
+    (hπ : π ∈ A.comap (algebraMap K Ω)) :
+    Irreducible (⟨π, hπ⟩ : A.comap (algebraMap K Ω)) ↔ v.valuation K π = WithZero.exp (-1) :=
+  v.irreducible_iff_valuation_eq_exp_neg_one_of_eq (h.comap.eq v.isCenteredAt_valuationSubring) _
 
 /-- **A valuation subring nontrivial on `K` lies over some prime of `K`**: the centre of its
 valuation on `𝓞 K` is a nonzero prime, bundled as a `HeightOneSpectrum`. -/
