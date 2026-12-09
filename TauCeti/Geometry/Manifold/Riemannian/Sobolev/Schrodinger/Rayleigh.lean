@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Schrodinger
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Rellich
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.Analysis.InnerProductSpace.Variational.Rayleigh
+import TauCeti.Analysis.Variational.QuadraticEnergy
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedForm.Basic
 
 /-!
@@ -16,7 +17,9 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedForm.Basic
 
 For a bounded real potential, the Dirichlet and potential forms on `H¹` have a lowest weak
 eigenvalue relative to the `L²` norm. Adding a positive mass shift makes the form coercive.
-Rellich compactness gives an eigenfunction attaining the optimal Rayleigh bound.
+Rellich compactness gives an eigenfunction attaining the optimal Rayleigh bound. Conversely, every
+element of `H¹` attaining a lower Rayleigh bound is a weak eigenfunction
+(`TauCeti.Manifold.SobolevH1.dirichletForm_add_potentialForm_eq_mul_inner_of_eq`).
 -/
 
 public section
@@ -70,7 +73,7 @@ theorem exists_lowest_weakSchrodingerEigenpair [I.Boundaryless] [Nonempty M]
     let u : C^∞⟮I, M; ℝ⟯ := 1
     have hu : toLp (ofSmooth u) = 0 := by rw [h, zero_apply]
     rw [toLp_ofSmooth] at hu
-    have hzero : (u : C(M, ℝ)) = 0 :=
+    have hzero : ContinuousMap.ofClass u = 0 :=
       ContinuousMap.toLp_injective (p := 2) (𝕜 := ℝ) (riemannianVolume I M)
         (hu.trans (map_zero _).symm)
     exact one_ne_zero (congrArg (· (Classical.arbitrary M)) hzero)
@@ -85,5 +88,32 @@ theorem exists_lowest_weakSchrodingerEigenpair [I.Boundaryless] [Nonempty M]
     rw [hB_apply, real_inner_self_eq_norm_sq] at h
     rw [sub_mul]
     linarith
+
+/-- **Rayleigh minimizers are weak Schrödinger eigenfunctions.** If `μ ‖w‖²_{L²} ≤ D(w, w) +
+P_V(w, w)` for every `w ∈ H¹(M)` and `w` attains this bound, then
+`D(w, v) + P_V(w, v) = μ ⟪w, v⟫_{L²}` for every `v ∈ H¹(M)`. -/
+theorem dirichletForm_add_potentialForm_eq_mul_inner_of_eq
+    (V : Lp ℝ ∞ (riemannianVolume I M)) {μ : ℝ}
+    (hμ : ∀ w : SobolevH1 I M, μ * ‖toLp w‖ ^ 2 ≤ dirichletForm w w + potentialForm V w w)
+    {w : SobolevH1 I M} (hw : dirichletForm w w + potentialForm V w w = μ * ‖toLp w‖ ^ 2)
+    (v : SobolevH1 I M) :
+    dirichletForm w v + potentialForm V w v = μ * ⟪toLp w, toLp v⟫_ℝ := by
+  -- `w` minimizes the energy of the symmetric form `D + P_V - μ ⟪·, ·⟫_{L²}`, which is
+  -- nonnegative and vanishes at `w`.
+  set a := toLp.shiftedForm (dirichletForm + potentialForm V) (-μ)
+  have hsymm (u u' : SobolevH1 I M) :
+      (dirichletForm + potentialForm V : SobolevH1 I M →L[ℝ] SobolevH1 I M →L[ℝ] ℝ) u u' =
+        star ((dirichletForm + potentialForm V : SobolevH1 I M →L[ℝ] _ →L[ℝ] ℝ) u' u) := by
+    simp only [add_apply, dirichletForm_comm u u', potentialForm_comm V u u', star_trivial]
+  have hmin (u : SobolevH1 I M) (_ : u ∈ (⊤ : Submodule ℝ (SobolevH1 I M))) :
+      a.quadraticEnergy 0 w ≤ a.quadraticEnergy 0 (w + u) := by
+    simp only [a, ContinuousLinearMap.quadraticEnergy_apply,
+      ContinuousLinearMap.re_shiftedForm_self, add_apply, zero_apply, map_zero, RCLike.re_to_real]
+    linarith [hμ (w + u)]
+  have h := ContinuousLinearMap.apply_eq_of_forall_le_quadraticEnergy_add 0
+    (ContinuousLinearMap.shiftedForm_eq_star toLp hsymm (-μ)) hmin (Submodule.mem_top (x := v))
+  simp only [ContinuousLinearMap.shiftedForm_apply] at h
+  simp at h
+  linear_combination h
 
 end TauCeti.Manifold.SobolevH1

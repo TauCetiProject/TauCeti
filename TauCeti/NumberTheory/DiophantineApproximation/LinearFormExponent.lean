@@ -709,6 +709,17 @@ theorem mahlerExponent_one_add_one (ξ : ℝ) : mahlerExponent 1 ξ + 1 = irrati
     simp
   rw [mahlerExponent_def, this, linearFormExponent_one_add]
 
+/-- A real number has infinite Mahler exponent in degree one exactly when it is `Liouville`. -/
+@[simp]
+theorem mahlerExponent_one_eq_top_iff (ξ : ℝ) : mahlerExponent 1 ξ = ⊤ ↔ Liouville ξ := by
+  simpa only [← mahlerExponent_one_add_one ξ, ENNReal.add_eq_top, ENNReal.one_ne_top, or_false]
+    using irrationalityExponent_eq_top_iff ξ
+
+/-- A `Liouville` number has infinite Mahler exponent in every positive degree. -/
+theorem _root_.Liouville.mahlerExponent_eq_top {ξ : ℝ} (h : Liouville ξ) {n : ℕ} (hn : 1 ≤ n) :
+    mahlerExponent n ξ = ⊤ :=
+  top_unique ((mahlerExponent_one_eq_top_iff ξ).2 h ▸ mahlerExponent_mono ξ hn)
+
 /-- **Dirichlet's lower bound for Mahler's exponent.** If `ξ` is not algebraic of degree at
 most `n`, then `w_n(ξ) ≥ n`. -/
 theorem natCast_le_mahlerExponent {n : ℕ} {ξ : ℝ}

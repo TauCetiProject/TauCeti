@@ -48,6 +48,8 @@ derivative, so its gradient energy is all divergence.
   `∫ tr (∇u ∘ ∇v) dμ = ∫ (tr ∇u) (tr ∇v) dμ`.
 * `TauCeti.HasWeakFDerivOn.integral_sq_hilbertSchmidtNorm_eq_sub_adjoint_div_two_add_trace_sq`:
   `∫ ‖∇u‖_HS² dμ = ½ ∫ ‖∇u - (∇u)†‖_HS² dμ + ∫ (tr ∇u)² dμ`.
+* `TauCeti.HasWeakFDerivOn.integral_sq_hilbertSchmidtNorm_eq_integral_trace_sq_of_ae_adjoint_eq`:
+  for a field with self-adjoint derivative, such as a gradient, `∫ ‖∇u‖_HS² dμ = ∫ (tr ∇u)² dμ`.
 * `TauCeti.IsSolenoidalOn.integral_sq_hilbertSchmidtNorm_eq_sub_adjoint_div_two`: for a solenoidal
   field, `∫ ‖∇u‖_HS² dμ = ½ ∫ ‖∇u - (∇u)†‖_HS² dμ`.
 * `TauCeti.IsSolenoidalOn.lpNorm_two_le_mul_lpNorm_sub_adjoint`: for a solenoidal field, the `L²`
@@ -150,6 +152,19 @@ theorem HasWeakFDerivOn.integral_sq_hilbertSchmidtNorm_eq_sub_adjoint_div_two_ad
   simp only [← sq]
   ring
 
+/-- **The gradient energy of a curl-free field is the energy of its divergence.** For
+`u ∈ L²(E; E)` with a weak derivative `U ∈ L²` on the whole space that is self-adjoint almost
+everywhere, and an additive Haar measure `μ`, `∫ ‖U‖_HS² dμ = ∫ (tr U)² dμ`. This is the case of a
+gradient field `u = ∇φ`, whose derivative is the Hessian of `φ`. -/
+theorem HasWeakFDerivOn.integral_sq_hilbertSchmidtNorm_eq_integral_trace_sq_of_ae_adjoint_eq
+    (hu : HasWeakFDerivOn μ ⊤ u U) (hu₂ : MemLp u 2 μ) (hU₂ : MemLp U 2 μ)
+    (hsymm : ∀ᵐ x ∂μ, adjoint (U x) = U x) :
+    ∫ x, (U x).hilbertSchmidtNorm ^ 2 ∂μ = ∫ x, LinearMap.trace ℝ E (U x).toLinearMap ^ 2 ∂μ := by
+  have h0 : ∫ x, (U x - adjoint (U x)).hilbertSchmidtNorm ^ 2 ∂μ = 0 :=
+    integral_eq_zero_of_ae <| by filter_upwards [hsymm] with x hx; simp [hx]
+  rw [hu.integral_sq_hilbertSchmidtNorm_eq_sub_adjoint_div_two_add_trace_sq hu₂ hU₂, h0, zero_div,
+    zero_add]
+
 /-- **The gradient energy of a solenoidal field is half the squared `L²` norm of its vorticity
 tensor `U - U†`.** For a solenoidal `u ∈ L²(E; E)` with a weak derivative `U ∈ L²` on the whole
 space and an additive Haar measure `μ`, `∫ ‖U‖_HS² dμ = ½ ∫ ‖U - U†‖_HS² dμ`, that is,
@@ -176,11 +191,6 @@ theorem IsSolenoidalOn.lpNorm_two_le_mul_lpNorm_sub_adjoint (hdiv : IsSolenoidal
   have hopHS (A : E →L[ℝ] E) : ‖A‖ ≤ A.hilbertSchmidtNorm :=
     A.norm_le_hilbertSchmidtNorm (stdOrthonormalBasis ℝ E).toHilbertBasis
       (A.hilbertSchmidtEnergy_ne_top _)
-  have hHSop (A : E →L[ℝ] E) : A.hilbertSchmidtNorm ^ 2 ≤ Module.finrank ℝ E * ‖A‖ ^ 2 := by
-    have h := A.hilbertSchmidtNorm_comp_le_left_of_finiteDimensional (ContinuousLinearMap.id ℝ E)
-    rw [A.comp_id, hilbertSchmidtNorm_id] at h
-    refine (pow_le_pow_left₀ A.hilbertSchmidtNorm_nonneg h 2).trans_eq ?_
-    rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _), mul_comm]
   refine le_of_sq_le_sq ?_ (mul_nonneg (Real.sqrt_nonneg _) lpNorm_nonneg)
   rw [mul_pow, Real.sq_sqrt (by positivity), ← Lp.norm_eq_lpNorm_of_ae_eq hU₂.coeFn_toLp,
     ← Lp.norm_eq_lpNorm_of_ae_eq hΩ.coeFn_toLp, hU₂.norm_toLp_sq, hΩ.norm_toLp_sq]
@@ -192,7 +202,7 @@ theorem IsSolenoidalOn.lpNorm_two_le_mul_lpNorm_sub_adjoint (hdiv : IsSolenoidal
     _ ≤ (∫ x, Module.finrank ℝ E * ‖U x - adjoint (U x)‖ ^ 2 ∂μ) / 2 := by
         gcongr ?_ / 2
         exact integral_mono hΩ.hilbertSchmidtNorm.integrable_sq
-          (hΩ.norm.integrable_sq.const_mul _) fun x ↦ hHSop _
+          (hΩ.norm.integrable_sq.const_mul _) fun x ↦ sq_hilbertSchmidtNorm_le_finrank_mul_sq_norm _
     _ = Module.finrank ℝ E / 2 * ∫ x, ‖U x - adjoint (U x)‖ ^ 2 ∂μ := by
         rw [integral_const_mul]
         ring

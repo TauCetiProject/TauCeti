@@ -44,6 +44,7 @@ there for an abstract presentation of `E / H` rather than for a fixed model.
 * The centre of `G` acts on `E ×_G A` through the labels (`TauCeti.BalancedProduct.center_smul_mk`).
   Along a path of labels whose steps are carried to central translates by `l`, the classes of the
   endpoints differ by a power of `l` (`TauCeti.BalancedProduct.mk_inv_prod_ofFn_smul`).
+* `TauCeti.BalancedProduct.projContinuousMap`: the projection `⟦e, a⟧ ↦ q e` as a continuous map.
 * `TauCeti.BalancedProduct.orbitProj`: the projection `⟦e, a⟧ ↦ ⟦a⟧` onto the orbit space of `A`.
 * `TauCeti.isQuotientCoveringMap_quotientMk_of_smul_disjoint`: an action with locally pairwise
   disjoint translates presents its orbit space as a quotient covering map.
@@ -331,6 +332,23 @@ variable (A) in
 /-- The descended projection is continuous when `q` is. -/
 theorem continuous_proj (hqc : Continuous q) : Continuous (proj A hq) :=
   (hqc.comp continuous_fst).quotient_lift _
+
+variable (A) in
+/-- The descended projection `E ×_G A → X` as a continuous map, when `q` is continuous. It is the
+base map along which bundles over `X` pull back to the balanced product. -/
+def projContinuousMap (hqc : Continuous q) : C(BalancedProduct G E A, X) :=
+  ⟨proj A hq, continuous_proj A hq hqc⟩
+
+variable (A) in
+/-- As a function, the continuous projection `E ×_G A → X` is `TauCeti.BalancedProduct.proj`. -/
+theorem coe_projContinuousMap (hqc : Continuous q) : ⇑(projContinuousMap A hq hqc) = proj A hq :=
+  (rfl)
+
+/-- The continuous projection `E ×_G A → X` sends the class of `(e, a)` to `q e`. -/
+@[simp]
+theorem projContinuousMap_mk (hqc : Continuous q) (e : E) (a : A) :
+    projContinuousMap A hq hqc (mk G e a) = q e :=
+  (rfl)
 
 variable (A) in
 /-- The class map onto the balanced product is a quotient covering map for the diagonal action,

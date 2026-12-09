@@ -81,6 +81,8 @@ defined from it.
 * `ZLattice.mem_dual_of_mem_orthogonal_span`: a vector orthogonal to `L` lies in `L^∨`.
 * `ZLattice.dual_dual`: the dual of the dual of a discrete lattice in a finite-dimensional space is
   the lattice itself.
+* `ZLattice.exists_mem_dual_inner_ne_zero`: the dual of a discrete lattice in a finite-dimensional
+  space separates points: every nonzero vector pairs nontrivially with some vector of `L^∨`.
 * `ZLattice.span_eq_top_of_finite_quotient_smul_submoduleOf_dual`: a lattice in a
   finite-dimensional space with finite quotient `L^∨ ⧸ (cL ∩ L^∨)`, for some real `c`, spans the
   space.
@@ -369,7 +371,8 @@ theorem dual_comap (L : Submodule ℤ E) (e : F ≃ₗᵢ[ℝ] E) :
     dual (ZLattice.comap ℝ L e.toLinearEquiv.toLinearMap) =
       ZLattice.comap ℝ (dual L) e.toLinearEquiv.toLinearMap := by
   ext x
-  simp only [mem_comap, mem_dual, LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv]
+  simp only [mem_comap, mem_dual, LinearEquiv.coe_toLinearMap,
+      LinearIsometryEquiv.coe_toLinearEquiv]
   refine ⟨fun h z hz ↦ ?_, fun h y hy ↦ e.inner_map_map x y ▸ h _ hy⟩
   obtain ⟨m, hm⟩ := h (e.symm z) (by rwa [e.apply_symm_apply])
   exact ⟨m, by rwa [← e.inner_map_map, e.apply_symm_apply] at hm⟩
@@ -403,7 +406,8 @@ theorem dual_comap_continuousLinearEquiv [CompleteSpace E] [CompleteSpace F] (L 
     dual (ZLattice.comap ℝ L e.toLinearMap) =
       ZLattice.comap ℝ (dual L) (ContinuousLinearMap.adjoint (e.symm : E →L[ℝ] F)).toLinearMap := by
   ext x
-  simp only [mem_comap, mem_dual, LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv,
+  simp only [mem_comap, mem_dual, LinearEquiv.coe_toLinearMap,
+      ContinuousLinearEquiv.coe_toLinearEquiv,
     ContinuousLinearMap.coe_coe]
   refine ⟨fun h y hy ↦ ?_, fun h z hz ↦ ?_⟩
   · obtain ⟨m, hm⟩ := h (e.symm y) (by simpa using hy)
@@ -488,6 +492,18 @@ theorem dual_dual : dual (dual L) = L := by
     obtain ⟨m, hm⟩ := hy z hz
     exact ⟨m, by simpa using hm⟩
   simpa using (ZLattice.mem_comap ℝ L K.subtype).mp hyL
+
+omit [IsZLattice ℝ L] in
+/-- **The dual of a discrete lattice separates points.** For a discrete lattice `L` in a
+finite-dimensional space, full or not, every nonzero vector has nonzero inner product with some
+vector of `L^∨`. -/
+theorem exists_mem_dual_inner_ne_zero {x : E} (hx : x ≠ 0) : ∃ y ∈ dual L, ⟪y, x⟫ ≠ 0 := by
+  by_contra! h
+  have hmem (r : ℝ) : r • x ∈ L := by
+    rw [← dual_dual L, mem_dual]
+    exact fun y hy ↦ ⟨0, by rw [real_inner_smul_left, real_inner_comm, h y hy]; simp⟩
+  have hc : Continuous fun r : ℝ ↦ (⟨r • x, hmem r⟩ : L) := by fun_prop
+  exact hx (by simpa using congrArg Subtype.val (hc.isConst_of_preconnectedSpace 1 0))
 
 end FiniteDimensional
 

@@ -18,7 +18,7 @@ import TauCeti.AlgebraicTopology.FundamentalGroup.BasepointChange
 import TauCeti.AlgebraicTopology.FundamentalGroup.HomotopyEquiv
 import TauCeti.AlgebraicTopology.FundamentalGroup.VanKampen.Basic
 import TauCeti.Topology.Homotopy.DeformationRetract
-import TauCeti.Topology.Homotopy.HomotopyEquiv
+import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 
 /-!
 # The fundamental group of a manifold with a Heegaard splitting

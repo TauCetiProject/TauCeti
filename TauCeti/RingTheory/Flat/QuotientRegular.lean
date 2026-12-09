@@ -152,7 +152,7 @@ theorem quotient_span_singleton_iff_forall_lTensor_mulLeft_injective [Flat R B] 
     intro I _
     let e := (ULift.moduleEquiv : ULift.{w} (R ⧸ I) ≃ₗ[R] (R ⧸ I)).rTensor B
     rw [← EquivLike.injective_comp e]
-    simpa only [e, ← LinearEquiv.coe_coe, ← LinearMap.coe_comp, LinearEquiv.coe_rTensor,
+    simpa only [e, ← LinearEquiv.coe_toLinearMap, ← LinearMap.coe_comp, LinearEquiv.coe_rTensor,
       LinearMap.lTensor_comp_rTensor, LinearMap.rTensor_comp_lTensor] using
       e.injective.comp (h (ULift.{w} (R ⧸ I)))
 

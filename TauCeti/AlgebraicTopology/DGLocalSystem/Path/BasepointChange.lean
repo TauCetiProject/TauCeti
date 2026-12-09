@@ -81,6 +81,8 @@ computation over a zero-cell in Brown's model of the chains on the based path sp
   quasi-isomorphisms.
 * `TauCeti.exists_tensorPathChainAct_tensorPathChainPoint`: the composite of `m ↦ m ⊗ [δ]` and
   `m ⊗ c ↦ m · ρ(c)` is homotopic to the identity.
+* `TauCeti.isHomotopyEquivTmul_pathChainPoint`: tensoring with the point chain of a Moore path is a
+  homotopy equivalence.
 * `TauCeti.isQuasiIso_tensorBimoduleMap_pathChainBimodule_iff`,
   `TauCeti.DGLocalSystem.isQuasiIso_basepointChange_map_iff`: along a path, basepoint change
   preserves and reflects quasi-isomorphisms.
@@ -486,6 +488,20 @@ theorem exists_tensorPathChainAct_tensorPathChainPoint :
   rw [tensorPathChainPoint_apply, tensorPathChainAct_tmul, hh, MulOpposite.op_add, add_smul,
     op_one, one_smul, M.isDGRightModule.op_map_smul_eq_add h m, add_assoc]
   simp only [LinearMap.comp_apply, DistribSMul.toLinearMap_apply]
+
+variable (M) in
+/-- **Tensoring with the point chain of a Moore path is a homotopy equivalence**: for a Moore path
+`δ` from `a` to `b`, the map `M → M ⊗ C_*(P_{a→b} B)`, `m ↦ m ⊗ [δ]`, has the homotopy inverse
+`m ⊗ c ↦ m · ρ(c)` (`TauCeti.tensorPathChainPoint_tensorPathChainAct`,
+`TauCeti.exists_tensorPathChainAct_tensorPathChainPoint`). -/
+theorem isHomotopyEquivTmul_pathChainPoint :
+    IsHomotopyEquivTmul M (pathChainBimodule B a b R) (pathChainPoint R δ) := by
+  obtain ⟨K, hK⟩ := exists_tensorPathChainAct_tensorPathChainPoint M δ
+  refine isHomotopyEquivTmul_iff.2 ⟨tensorPathChainAct M δ,
+    fun _ _ ht ↦ tensorPathChainAct_mem δ ht, differential_tensorPathChainAct δ,
+    ⟨K, fun m ↦ ?_⟩, tensorPathChainHomotopy M δ, fun t ↦ ?_⟩
+  · rw [← hK, tensorPathChainPoint_apply]
+  · rw [← tensorPathChainPoint_tensorPathChainAct, tensorPathChainPoint_apply]
 
 /-- **Changing the basepoint reflects quasi-isomorphisms.** If a Moore path joins `a` to `b`, a
 morphism `f : M → N` of DG local systems at `a` is a quasi-isomorphism as soon as

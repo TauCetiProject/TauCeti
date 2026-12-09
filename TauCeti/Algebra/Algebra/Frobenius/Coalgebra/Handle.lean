@@ -164,7 +164,7 @@ instance instIsCocomm : Coalgebra.IsCocomm R A where
           ε.traceTensorEquiv t (y ⊗ₜ[R] x) := by
       induction t using TensorProduct.inductionOn <;> simp_all [mul_comm]
     have htrace := ε.traceTensorEquiv_comul_of_isFrobenius ‹_› rfl ‹_› a
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, hcomm, htrace, mul_comm y x]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hcomm, htrace, mul_comm y x]
 
 end CommSemiring
 

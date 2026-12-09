@@ -167,7 +167,7 @@ lemma singularHomology₀Section_comp_singularHomologyComplSingletonIsoOfChart_h
     exact congrArg Subtype.val (hg'.trans
       (TopPair.ofSubsetMap_fst_apply (X := TopCat.of φ.source) (Y := TopCat.of φ.target)
         (B := Subtype.val ⁻¹' {x}ᶜ) (B' := Subtype.val ⁻¹' {φ x}ᶜ)
-        (TopCat.ofHom φ.toHomeomorphSourceTarget) _ ⟨x, hx⟩))
+        (TopCat.ofHom φ.toHomeomorphSourceTarget.toContinuousMap) _ ⟨x, hx⟩))
   calc
     _ = (a ≫ TopPair.singularHomologyMap f R 0) ≫
         (singularHomologyComplSingletonIsoOfChart R φ hx 0).hom := by
@@ -488,8 +488,7 @@ lemma singularHomologyComplSingletonIsoOfFinrankEq_hom {n : ℕ} (h : finrank �
     (singularHomologyComplSingletonIsoOfFinrankEq R φ hx h).hom =
       (singularHomologyComplSingletonIso R φ hx n).hom ≫
         (reducedSingularHomologyFunctor R n).map
-          (TopCat.ofHom (sphereHomeomorphTopCatSphere.{w} h :
-            C(sphere (0 : E) 1, TopCat.sphere.{w} n))) ≫
+          (TopCat.ofHom (sphereHomeomorphTopCatSphere.{w} h).toContinuousMap) ≫
           (reducedSingularHomologyTopCatSphereIso R n).hom :=
   (rfl)
 
@@ -502,8 +501,7 @@ lemma singularHomologyComplSingletonIsoOfFinrankEq_inv {n : ℕ} (h : finrank �
     (singularHomologyComplSingletonIsoOfFinrankEq R φ hx h).inv =
       (reducedSingularHomologyTopCatSphereIso R n).inv ≫
         (reducedSingularHomologyFunctor R n).map
-          (TopCat.ofHom ((sphereHomeomorphTopCatSphere.{w} h).symm :
-            C(TopCat.sphere.{w} n, sphere (0 : E) 1))) ≫
+          (TopCat.ofHom (sphereHomeomorphTopCatSphere.{w} h).symm.toContinuousMap) ≫
           (singularHomologyComplSingletonIso R φ hx n).inv := by
   simp [singularHomologyComplSingletonIsoOfFinrankEq]
   -- `simp` leaves two coercions of the inverse homeomorphism to a continuous map.
@@ -628,8 +626,8 @@ theorem isIso_singularHomologyMap_compl_of_chart (hx : x ∈ φ.source) (hK : St
   have h : Set.MapsTo φ.toHomeomorphSourceTarget (Subtype.val ⁻¹' (φ.symm '' K)ᶜ : Set φ.source)
       (Subtype.val ⁻¹' {φ x}ᶜ) := fun z hz ↦ (hy z).1 (φ.mapsTo_id_compl_symm_image hx hxK hz)
   exact (TopPair.ofSubsetMap_comp (𝟙 (TopCat.of φ.source))
-    (TopCat.ofHom (φ.toHomeomorphSourceTarget : C(φ.source, φ.target))) _ _ h).symm.trans
-      (TopPair.ofSubsetMap_comp (TopCat.ofHom (φ.toHomeomorphSourceTarget : C(φ.source, φ.target)))
+    (TopCat.ofHom φ.toHomeomorphSourceTarget.toContinuousMap) _ _ h).symm.trans
+      (TopPair.ofSubsetMap_comp (TopCat.ofHom φ.toHomeomorphSourceTarget.toContinuousMap)
         (𝟙 (TopCat.of φ.target)) _ _ h)
 
 /-- **Local homology along a closed bounded star-convex set vanishes outside the dimension**:

@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Local.FirstOrder
+import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Sobolev.WeakDeriv.ChainRule
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
-# The chain rule for continuous members of the first-order local Sobolev class
+# Postcomposition in the first-order local Sobolev class
 
 Let `E` be a finite-dimensional real normed space with an additive Haar measure `μ`, `Ω ⊆ E` open,
 and `u` a continuous member of `W^{1,p}_loc(Ω; F)` (`TauCeti.MemW1pLoc`). If `g : F → G` is `C¹`
@@ -23,26 +25,33 @@ condition on the derivative is `TauCeti.MemLpLoc.continuousOn_clm_comp`. The dom
 composition `x ↦ g(x, u x)` follows by composing with the graph map
 (`TauCeti.MemW1pLoc.contDiffOn_comp_graph`).
 
-Continuity of `u` is a hypothesis: without it the composition can leave the class, as recorded in
-`TauCeti.Analysis.Sobolev.WeakDeriv.ChainRule`.
+Without continuity of `u`, the composition can leave the class, as recorded in
+`TauCeti.Analysis.Sobolev.WeakDeriv.ChainRule`. A global bound on `Dg` suffices instead
+(`TauCeti.MemW1pLoc.contDiff_comp_of_bounded_fderiv`): it makes `g` Lipschitz, so
+`TauCeti.HasWeakFDerivOn.contDiff_comp_of_lipschitzWith` gives the same weak derivative formula,
+and the bound also controls its local `Lᵖ` norm.
 
 ## Main declarations
 
 * `TauCeti.MemW1pLoc.contDiffOn_comp`: continuous members compose with maps `C¹` on an open set
   containing their image.
 * `TauCeti.MemW1pLoc.contDiff_comp`: the same for globally `C¹` maps.
+* `TauCeti.MemW1pLoc.contDiff_comp_of_bounded_fderiv`: arbitrary members compose with globally
+  `C¹` maps with uniformly bounded derivative.
 * `TauCeti.MemW1pLoc.contDiffOn_comp_graph`: the domain-dependent composition `x ↦ g(x, u x)`.
 
 ## References
 
 * D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, second edition,
   Appendix B.1 (composition in local Sobolev spaces).
+* W. Arendt and M. Kreuter, *Mapping theorems for Sobolev spaces of vector-valued functions*,
+  Studia Math. 240 (2018), Theorem 4.2 (composition with Lipschitz maps).
 -/
 
 public section
 
 open MeasureTheory Set TopologicalSpace
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -67,6 +76,34 @@ theorem MemW1pLoc.contDiffOn_comp {g : F → G} {W : Set F} (hu : MemW1pLoc p Ω
 theorem MemW1pLoc.contDiff_comp {g : F → G} (hu : MemW1pLoc p Ω u μ) (huc : ContinuousOn u Ω)
     (hg : ContDiff ℝ 1 g) : MemW1pLoc p Ω (fun x ↦ g (u x)) μ :=
   hu.contDiffOn_comp huc isOpen_univ hg.contDiffOn (mapsTo_univ _ _)
+
+/-- A globally `C¹` map with uniformly bounded Fréchet derivative preserves `W^{1,p}_loc`
+under postcomposition, even without continuity of `u`. For any weak derivative `Du` of `u`,
+the weak derivative of `g ∘ u` is `x ↦ Dg(u x) ∘ Du x` by
+`HasWeakFDerivOn.contDiff_comp_of_lipschitzWith`, and is unique almost everywhere. -/
+theorem MemW1pLoc.contDiff_comp_of_bounded_fderiv {g : F → G} (hu : MemW1pLoc p Ω u μ)
+    (hg : ContDiff ℝ 1 g) {M : ℝ≥0} (hM : ∀ y, ‖fderiv ℝ g y‖₊ ≤ M) :
+    MemW1pLoc p Ω (fun x ↦ g (u x)) μ := by
+  obtain ⟨Du, hDu, hDup⟩ := hu.exists_hasWeakFDerivOn
+  have hgLip : LipschitzWith M g := lipschitzWith_of_nnNorm_fderiv_le
+    (hg.differentiable (by simp)) hM
+  have hWeak : HasWeakFDerivOn μ Ω (fun x ↦ g (u x))
+      (fun x ↦ (fderiv ℝ g (u x)).comp (Du x)) :=
+    hDu.contDiff_comp_of_lipschitzWith hg hgLip
+  have hValue : MemLpLoc p Ω (fun x ↦ g (u x)) μ := by
+    refine memLpLoc_iff.2 fun K hK hKc ↦ ?_
+    have : IsFiniteMeasure (μ.restrict K) := isFiniteMeasure_restrict.2 hKc.measure_lt_top.ne
+    exact hgLip.comp_memLp_of_isFiniteMeasure (memLpLoc_iff.1 hu.memLpLoc K hK hKc)
+  have hDeriv : MemLpLoc p Ω (fun x ↦ (fderiv ℝ g (u x)).comp (Du x)) μ := by
+    refine memLpLoc_iff.2 fun K hK hKc ↦ ?_
+    have hMeas : AEStronglyMeasurable (fun x ↦ (fderiv ℝ g (u x)).comp (Du x))
+        (μ.restrict K) :=
+      (hWeak.locallyIntegrableOn_deriv.integrableOn_compact_subset hK hKc).aestronglyMeasurable
+    refine (memLpLoc_iff.1 hDup K hK hKc).of_le_mul (c := (M : ℝ)) hMeas
+      (.of_forall fun x ↦ ?_)
+    exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
+      (mul_le_mul_of_nonneg_right (hM (u x)) (norm_nonneg _))
+  exact memW1pLoc_iff.2 ⟨hValue, _, hWeak, hDeriv⟩
 
 variable [NormedAddCommGroup H] [NormedSpace ℝ H] [CompleteSpace H] in
 omit [CompleteSpace G] in

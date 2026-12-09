@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Simple
 public import Mathlib.CategoryTheory.Subobject.Limits
 public import Mathlib.Order.CompactlyGenerated.Basic
 
+import Mathlib.CategoryTheory.Category.GaloisConnection
 import TauCeti.CategoryTheory.Abelian.Subobject.Modular
 import TauCeti.CategoryTheory.Simple.Basic
 import TauCeti.CategoryTheory.Subobject.IndependentCoproduct

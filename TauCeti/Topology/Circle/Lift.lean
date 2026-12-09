@@ -112,10 +112,10 @@ end ContinuousMap
 
 /-- **Homeomorphisms of the circle have degree `±1`**, as `deg f · deg f⁻¹ = deg id = 1`. -/
 theorem Homeomorph.circleDegree_eq_one_or_eq_neg_one (f : Circle ≃ₜ Circle) :
-    (f : C(Circle, Circle)).circleDegree = 1 ∨ (f : C(Circle, Circle)).circleDegree = -1 := by
-  have h : (f : C(Circle, Circle)).comp (f.symm : C(Circle, Circle)) = ContinuousMap.id Circle :=
+    f.toContinuousMap.circleDegree = 1 ∨ f.toContinuousMap.circleDegree = -1 := by
+  have h : f.toContinuousMap.comp f.symm.toContinuousMap = ContinuousMap.id Circle :=
     ContinuousMap.ext fun z ↦ f.apply_symm_apply z
-  have := ContinuousMap.circleDegree_comp (f : C(Circle, Circle)) f.symm
+  have := ContinuousMap.circleDegree_comp f.toContinuousMap f.symm.toContinuousMap
   rw [h, ContinuousMap.circleDegree_id] at this
   exact Int.eq_one_or_neg_one_of_mul_eq_one this.symm
 
@@ -126,25 +126,25 @@ namespace Circle
 noncomputable def homeomorphDegree : (Circle ≃ₜ Circle) →* ℤˣ where
   toFun f := (Int.isUnit_iff.2 (Homeomorph.circleDegree_eq_one_or_eq_neg_one f)).unit
   map_one' := Units.ext <| by
-    have h : ((1 : Circle ≃ₜ Circle) : C(Circle, Circle)) = ContinuousMap.id Circle :=
+    have h : (1 : Circle ≃ₜ Circle).toContinuousMap = ContinuousMap.id Circle :=
       ContinuousMap.ext Homeomorph.one_apply
     simp only [IsUnit.unit_spec, h, ContinuousMap.circleDegree_id, Units.val_one]
   map_mul' f g := Units.ext <| by
-    have h : ((f * g : Circle ≃ₜ Circle) : C(Circle, Circle)) =
-        (f : C(Circle, Circle)).comp g :=
+    have h : (f * g : Circle ≃ₜ Circle).toContinuousMap =
+        f.toContinuousMap.comp g.toContinuousMap :=
       ContinuousMap.ext (Homeomorph.mul_apply f g)
     simp only [IsUnit.unit_spec, h, ContinuousMap.circleDegree_comp, Units.val_mul]
 
 @[simp]
 theorem coe_homeomorphDegree (f : Circle ≃ₜ Circle) :
-    (homeomorphDegree f : ℤ) = (f : C(Circle, Circle)).circleDegree :=
+    (homeomorphDegree f : ℤ) = f.toContinuousMap.circleDegree :=
   IsUnit.unit_spec _
 
 open AddCircle in
 /-- **Lifts of degree-one homeomorphisms of the circle are strictly increasing.** This is
 `AddCircle.strictMono_or_strictAnti_of_lift`, transported along `AddCircle.homeomorphCircle'`;
 its orientation-reversing case is excluded by the degree. -/
-theorem strictMono_lift {f : Circle ≃ₜ Circle} (hd : (f : C(Circle, Circle)).circleDegree = 1)
+theorem strictMono_lift {f : Circle ≃ₜ Circle} (hd : f.toContinuousMap.circleDegree = 1)
     {F : ℝ → ℝ} (hF : Continuous F) (hFf : ∀ θ, exp (F θ) = f (exp θ)) : StrictMono F := by
   have : Fact (0 < 2 * π) := ⟨two_pi_pos⟩
   have hφ : ∀ θ : ℝ, homeomorphCircle'.trans (f.trans homeomorphCircle'.symm) θ = F θ :=

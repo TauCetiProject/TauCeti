@@ -26,7 +26,10 @@ coordinate vectors:
 In coordinates `εᵢ` moves the coefficient of `s` to `insert i s` and `ιᵢ` moves the coefficient of
 `s` to `s.erase i`, each with the shuffle sign `TauCeti.ExteriorAlgebra.basisEraseSign` that moves
 `i` to the front (`Module.Basis.exteriorCreation_apply`, `Module.Basis.exteriorContraction_apply`).
-They satisfy the canonical anticommutation relation `εᵢ ιⱼ + ιⱼ εᵢ = δᵢⱼ`
+So they depend only on the index type of the basis, not on the basis itself
+(`Module.Basis.exteriorCreation_eq_exteriorCreation`,
+`Module.Basis.exteriorContraction_eq_exteriorContraction`).
+The operators satisfy the canonical anticommutation relation `εᵢ ιⱼ + ιⱼ εᵢ = δᵢⱼ`
 (`Module.Basis.exteriorCreation_mul_exteriorContraction_add_swap`), creations anticommute among
 themselves (`Module.Basis.exteriorCreation_mul_exteriorCreation_add_swap`), so a double sum
 `∑ⱼ ∑ᵢ εⱼ εᵢ Xⱼᵢ` with symmetric coefficients vanishes
@@ -146,6 +149,18 @@ theorem exteriorContraction_apply (i : I) (φ : Finset I → R) (s : Finset I) :
         simp [this]
       · rfl
     · simp
+
+/-- **Exterior creation in coordinates does not depend on the basis**: it only moves coefficients
+between index sets, with shuffle signs (`Module.Basis.exteriorCreation_apply`). -/
+theorem exteriorCreation_eq_exteriorCreation {M' : Type*} [AddCommGroup M'] [Module R M']
+    (b' : Module.Basis I R M') (i : I) : b.exteriorCreation i = b'.exteriorCreation i :=
+  LinearMap.ext fun φ ↦ funext fun s ↦ by simp only [exteriorCreation_apply]
+
+/-- **Exterior contraction in coordinates does not depend on the basis**: it only moves
+coefficients between index sets, with shuffle signs (`Module.Basis.exteriorContraction_apply`). -/
+theorem exteriorContraction_eq_exteriorContraction {M' : Type*} [AddCommGroup M'] [Module R M']
+    (b' : Module.Basis I R M') (i : I) : b.exteriorContraction i = b'.exteriorContraction i :=
+  LinearMap.ext fun φ ↦ funext fun s ↦ by simp only [exteriorContraction_apply]
 
 /-- **The canonical anticommutation relation**: `εᵢ ιⱼ + ιⱼ εᵢ` is the identity when `i = j` and
 zero otherwise. -/

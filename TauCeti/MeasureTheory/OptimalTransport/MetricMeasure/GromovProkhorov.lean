@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 public import TauCeti.MeasureTheory.Measure.LevyProkhorovMetric
-public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.TransportationDistance
+public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.TransportationDistance.Basic
 
 /-!
 # The Gromov–Prokhorov distance

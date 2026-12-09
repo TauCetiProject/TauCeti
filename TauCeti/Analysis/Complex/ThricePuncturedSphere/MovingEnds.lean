@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Support
 public import TauCeti.Analysis.Complex.ThricePuncturedSphere.End.Coordinate
 public import TauCeti.Analysis.Complex.RealChart
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
+import Mathlib.MeasureTheory.Measure.WithDensity
+import TauCeti.Topology.Separation.Basic
 
 /-!
 # The truncation of a sphere with moving input ends
@@ -58,8 +62,15 @@ In the namespace `TauCeti.ThricePuncturedSphere`:
   center of an input end is reached by its end lift at the end coordinate.
 * `norm_equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_sub`: in real coordinates, the
   distance to the center along an input end.
+* `exists_forall_comp_realChart_add_mul_cylindricalEndLift_eventuallyEq_zero` gives a height beyond
+  which a field supported away from the input center vanishes locally in its chart.
+* `closedBall_sdiff_iUnion_ball_eq_puncturedSphereTruncation`: `Σ_R` is a closed disc with open
+  discs around the centers removed.
 * `isCompact_preimage_puncturedSphereTruncation`, `preimage_puncturedSphereTruncation_subset`: in
   real coordinates `Σ_R` is compact and avoids the centers.
+* `iUnion_preimage_puncturedSphereTruncation`: in real coordinates the `Σ_R` exhaust the sphere
+  minus its punctures, and `tendsto_setLIntegral_puncturedSphereTruncation`: so the lower
+  Lebesgue integrals over them converge to the integral over the sphere minus its punctures.
 -/
 
 public section
@@ -95,6 +106,15 @@ theorem mem_puncturedSphereTruncation {w : ℂ} :
     w ∈ puncturedSphereTruncation c a R ↔
       (∀ i, ‖a i‖ * Real.exp (-(2 * π * R)) / 2 ≤ ‖w - c i‖) ∧ ‖w‖ ≤ 2 * Real.exp (2 * π * R) :=
   Iff.rfl
+
+/-- The truncation `Σ_R` of a sphere with moving input ends is the disc `‖w‖ ≤ 2 exp (2πR)` with
+the holes `‖w - c i‖ < ‖a i‖ exp (-2πR) / 2` removed. -/
+theorem closedBall_sdiff_iUnion_ball_eq_puncturedSphereTruncation (R : ℝ) :
+    Metric.closedBall (0 : ℂ) (2 * Real.exp (2 * π * R)) \
+        ⋃ i, Metric.ball (c i) (‖a i‖ * Real.exp (-(2 * π * R)) / 2) =
+      puncturedSphereTruncation c a R := by
+  ext w
+  simp [mem_puncturedSphereTruncation, dist_eq_norm, and_comm]
 
 /-- The truncation of a sphere with moving input ends is compact. -/
 theorem isCompact_puncturedSphereTruncation (c a : ι → ℂ) (R : ℝ) :
@@ -154,7 +174,7 @@ at distance `‖a‖ exp (-2πs) / 2` from the center. -/
 theorem norm_add_mul_cylindricalEndLift_sub (c a z : ℂ) :
     ‖c + a * zero.cylindricalEndLift z - c‖ = ‖a‖ * Real.exp (-(2 * π * z.re)) / 2 := by
   have h := norm_cylindricalEndLift_sub_endCenter zero z
-  rw [endCenter_zero, sub_zero, endScale_zero] at h
+  rw [endRadius_def, endCenter_zero, sub_zero, endScale_zero] at h
   rw [add_sub_cancel_left, norm_mul, h]
   norm_num
   ring
@@ -214,7 +234,7 @@ theorem cylindricalEndLift_inf_mem_puncturedSphereTruncation
     (h₂ : z.re ≤ -1) :
     inf.cylindricalEndLift z ∈ puncturedSphereTruncation c a R := by
   have hd := norm_cylindricalEndLift_sub_endCenter inf z
-  rw [endCenter_inf, sub_zero, endScale_inf, Complex.norm_ofNat] at hd
+  rw [endRadius_def, endCenter_inf, sub_zero, endScale_inf, Complex.norm_ofNat] at hd
   have hπ := Real.pi_pos
   have hlow : 2 * Real.exp (2 * π) ≤ ‖inf.cylindricalEndLift z‖ :=
     two_mul_exp_le_norm_cylindricalEndLift_inf (R := 1) (by linarith) |>.trans_eq' (by ring_nf)
@@ -321,6 +341,32 @@ theorem norm_equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_sub (c a
   rw [equivRealProdCLM_symm_realChart, norm_add_mul_cylindricalEndLift_sub,
     Complex.equivRealProdCLM_symm_apply_re]
 
+/-- A field that vanishes near the center of an input chart vanishes locally throughout the
+chart beyond some height, since the chart approaches the center exponentially. -/
+theorem exists_forall_comp_realChart_add_mul_cylindricalEndLift_eventuallyEq_zero
+    {W : Type*} [Zero W]
+    {f : ℝ × ℝ → W} {c : ℂ} (a : ℂ) (hc : Complex.equivRealProdCLM c ∉ tsupport f) :
+    ∃ N, ∀ ζ : ℝ × ℝ, N < ζ.1 →
+      f ∘ realChart (fun z ↦ c + a * zero.cylindricalEndLift z) =ᶠ[𝓝 ζ] 0 := by
+  have hzero := Complex.equivRealProdCLM.continuous.continuousAt.preimage_mem_nhds
+    (notMem_tsupport_iff_eventuallyEq.mp hc)
+  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp hzero
+  have hexp : Tendsto (fun s : ℝ ↦ Real.exp (-(2 * π * s))) atTop (𝓝 0) :=
+    Real.tendsto_exp_atBot.comp (tendsto_neg_atTop_atBot.comp
+      (tendsto_id.const_mul_atTop (show 0 < 2 * π by positivity)))
+  have hdist : Tendsto (fun s : ℝ ↦ ‖a‖ * Real.exp (-(2 * π * s)) / 2) atTop (𝓝 0) := by
+    simpa using (hexp.const_mul ‖a‖).div_const 2
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (hdist.eventually_lt_const hr)
+  refine ⟨N, fun ζ hζ ↦ ?_⟩
+  filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hζ] with w hw
+  let z := realChart (fun z ↦ c + a * zero.cylindricalEndLift z) w
+  have hz : Complex.equivRealProdCLM.symm z ∈ Metric.ball c r := by
+    rw [Metric.mem_ball, dist_eq_norm,
+      norm_equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_sub]
+    exact hN _ hw.le
+  simpa only [mem_preimage, mem_ofPred_eq, ContinuousLinearEquiv.apply_symm_apply,
+    Function.comp_apply, Pi.zero_apply, z] using hball hz
+
 /-- The truncation of a sphere with moving input ends is compact in real coordinates. -/
 theorem isCompact_preimage_puncturedSphereTruncation (c a : ι → ℂ) (R : ℝ) :
     IsCompact (Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R) :=
@@ -332,6 +378,31 @@ theorem preimage_puncturedSphereTruncation_subset (ha : ∀ i, a i ≠ 0) (R : �
     Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R ⊆
       {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} :=
   fun _ hz i ↦ ne_of_mem_puncturedSphereTruncation (ha i) hz
+
+/-- For finitely many input ends with nonzero scales, the truncations `Σ_R` read in real
+coordinates exhaust the sphere minus its punctures: the points of the plane other than the centers
+of the input ends. -/
+theorem iUnion_preimage_puncturedSphereTruncation [Finite ι] (ha : ∀ i, a i ≠ 0) :
+    ⋃ R : ℝ, Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R =
+      {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} := by
+  rw [← preimage_iUnion, iUnion_puncturedSphereTruncation ha, preimage_ofPred_eq]
+
+/-- **Integrals over the truncations of a sphere with moving input ends.** In the real coordinates,
+for finitely many input ends with nonzero scales and any measure `μ`, the lower Lebesgue integrals
+of a function `f : ℝ × ℝ → ℝ≥0∞` over the truncations `Σ_R` tend to its integral over the sphere
+minus its punctures, the points of the plane other than the centers, as `R → ∞`. -/
+theorem tendsto_setLIntegral_puncturedSphereTruncation [Finite ι] (ha : ∀ i, a i ≠ 0)
+    (μ : MeasureTheory.Measure (ℝ × ℝ)) (f : ℝ × ℝ → ENNReal) :
+    Tendsto
+      (fun R ↦ ∫⁻ z in Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R, f z ∂μ)
+      atTop (𝓝 (∫⁻ z in {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}, f z ∂μ)) := by
+  have h := MeasureTheory.tendsto_measure_iUnion_atTop (μ := μ.withDensity f)
+    (s := fun R ↦ Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R)
+    fun _ _ hR ↦ preimage_mono (puncturedSphereTruncation_mono hR)
+  rw [iUnion_preimage_puncturedSphereTruncation ha, MeasureTheory.withDensity_apply f
+    (isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous).measurableSet] at h
+  exact h.congr fun R ↦ MeasureTheory.withDensity_apply f
+    (isCompact_preimage_puncturedSphereTruncation c a R).isClosed.measurableSet
 
 /-- If the discs `‖w - c i‖ < ‖a i‖ / 2` are pairwise disjoint, then a point with `s > 0` of the
 chart `ψ_i = realChart (z ↦ c i + a i φ₀(z))` of an input end with nonzero scale is not the

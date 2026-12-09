@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Coinduced.Integral.At
-public import TauCeti.RepresentationTheory.Coinduced.Level
+public import Mathlib.GroupTheory.DoubleCoset
 
 /-!
 # Integrality tests on double coset representatives
@@ -29,23 +29,6 @@ namespace Representation
 
 variable {k G H W : Type*} [CommSemiring k] [Group H] [AddCommMonoid W] [Module k W]
   {K : Subgroup H} {χ : K →* k}
-
-/-- After transporting values back by the ambient coefficient action, a left translate by an
-inducing element has no effect, and a right translate by `u` acts through `χ(u)` times the inverse
-of `a⁻¹ u a`. The same formula works at every base point `a`. -/
-theorem coind_transport_mul_mul [Monoid G] (σ : Representation k H W)
-    {j : G →* H} {τ : Representation k G W} (hσ : σ.comp j = τ)
-    {f : coindV j τ} (hf : f ∈ weightSpace ((coind j τ).comp K.subtype) χ)
-    (a x : H) (g : G) (u : K) :
-    σ ((j g * x * u) * a)⁻¹ (f.val (j g * x * u)) =
-      χ u • σ (a⁻¹ * (u : H)⁻¹ * a) (σ (x * a)⁻¹ (f.val x)) := by
-  have hleft := (mem_coindV j τ f.val).mp f.property g x
-  have hτ : τ g = σ (j g) := (congrArg (fun ρ : Representation k G W ↦ ρ g) hσ).symm
-  have hgroup : ((j g * x * u) * a)⁻¹ * j g =
-      (a⁻¹ * (u : H)⁻¹ * a) * (x * a)⁻¹ := by group
-  simp only [mem_weightSpace_coind_comp_subtype_iff.mp hf u (j g * x), hleft, hτ, map_smul]
-  simpa only [map_mul, mul_apply_eq_comp] using
-    congrArg (fun y : H ↦ χ u • σ y (f.val x)) hgroup
 
 /-- Integrality of a form of character level can be checked at one representative per double
 coset. It suffices that the character times the inverse conjugated level action preserve the

@@ -46,17 +46,17 @@ namespace ToeplitzOppositeShifts
 
 /-- The continuous matrix symbol `diag(z, conj z)` in period-one Fourier coordinates. -/
 def matrixSymbol : C(UnitAddCircle, Matrix (Fin 2) (Fin 2) ℂ) :=
-  ⟨fun t => Matrix.diagonal (fun i => fourier (![1, -1] i) t), by fun_prop⟩
+  ⟨fun t => Matrix.diagonal (fun i => AddCircle.fourier (![1, -1] i) t), by fun_prop⟩
 
 /-- Evaluation of the continuous diagonal symbol. -/
 theorem matrixSymbol_apply (t : UnitAddCircle) :
-    matrixSymbol t = Matrix.diagonal (fun i => fourier (![1, -1] i) t) := (rfl)
+    matrixSymbol t = Matrix.diagonal (fun i => AddCircle.fourier (![1, -1] i) t) := (rfl)
 
 /-- The determinant of the opposite-shift symbol is identically one. -/
 @[simp] theorem det_matrixSymbol (t : UnitAddCircle) : (matrixSymbol t).det = 1 := by
   rw [matrixSymbol_apply, Matrix.det_diagonal, Fin.prod_univ_two]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-  rw [← fourier_add]
+  rw [← AddCircle.fourier_add]
   simp
 
 /-- The determinant of the opposite-shift symbol is nonzero at every point. -/
@@ -88,10 +88,10 @@ theorem symbol_def :
 /-- The opposite-shift symbol is diagonal, with Fourier modes indexed by its two rows. -/
 theorem blockSymbolEntry_eq (i j : Fin 2) :
     blockSymbolEntry 2 i j symbol =
-      if i = j then fourierLp (T := 1) ∞ (![1, -1] i) else 0 := by
+      if i = j then AddCircle.fourierLp (T := 1) ∞ (![1, -1] i) else 0 := by
   rw [symbol_def, blockSymbolEntry_toLp_matrix]
   have h : (⟨fun t => matrixSymbol t i j, by fun_prop⟩ : C(UnitAddCircle, ℂ)) =
-      if i = j then fourier (![1, -1] i) else 0 := by
+      if i = j then AddCircle.fourier (![1, -1] i) else 0 := by
     by_cases hij : i = j
     · subst j
       rw [ite_eq_left rfl]
@@ -102,11 +102,11 @@ theorem blockSymbolEntry_eq (i j : Fin 2) :
       simp only [ContinuousMap.coe_mk, ContinuousMap.zero_apply, matrixSymbol_apply,
         Matrix.diagonal_apply_ne _ hij]
   rw [h]
-  split_ifs <;> simp [fourierLp]
+  split_ifs <;> simp
 
 /-- Coordinatewise, the opposite-shift block operator applies the corresponding scalar shift. -/
 theorem blockToeplitz_apply_apply (f : BlockHardySpace 2) (i : Fin 2) :
-    blockToeplitz 2 symbol f i = toeplitz (fourierLp (T := 1) ∞ (![1, -1] i)) (f i) := by
+    blockToeplitz 2 symbol f i = toeplitz (AddCircle.fourierLp (T := 1) ∞ (![1, -1] i)) (f i) := by
   rw [blockToeplitz_apply_of_row_offDiagonal_eq_zero]
   · simp [blockSymbolEntry_eq]
   · intro j hji
@@ -116,8 +116,8 @@ theorem blockToeplitz_apply_apply (f : BlockHardySpace 2) (i : Fin 2) :
 theorem blockToeplitz_eq_conjContinuousAlgEquiv_prodMap :
     blockToeplitz 2 symbol = ((PiLp.continuousLinearEquiv 2 ℂ (fun _ : Fin 2 => HardySpace)).trans
       (ContinuousLinearEquiv.finTwoArrow ℂ HardySpace)).symm.conjContinuousAlgEquiv
-        ((toeplitz (fourierLp (T := 1) ∞ 1)).prodMap
-          (toeplitz (fourierLp (T := 1) ∞ (-1)))) := by
+        ((toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)).prodMap
+          (toeplitz (AddCircle.fourierLp (T := 1) ∞ (-1)))) := by
   ext f i
   fin_cases i <;>
     simp [ContinuousLinearEquiv.conjContinuousAlgEquiv_apply, blockToeplitz_apply_apply]
