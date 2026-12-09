@@ -24,16 +24,19 @@ the crystalline period `t = log[ε]` under `toAMax` is congruent to `μ = [ε] -
 map, the period is a nonzerodivisor of `B⁺_max`.
 
 Since `μ = ξ φ⁻¹(μ) = p (ξ / p) φ⁻¹(μ)`, the congruence gives the factorization
-`t = (ξ / p) (p φ⁻¹(μ) + (ξ / p) w)` in `A_max`. Cancelling the nonzerodivisor `ξ / p`, reducing the
-residual factor `p φ⁻¹(μ) + (ξ / p) w` modulo `p` and then applying Fontaine's map shows that it is
-nonzero, hence that `t` is nonzero. Since `ξ / p` is a nonzerodivisor, the same factorization
-reduces the question whether `t` is a nonzerodivisor of `B⁺_max` to the residual factor `u`, whose
-image `p θ(φ⁻¹(μ))` under `θ` is a nonzerodivisor of `A[1/p]`; such an element is a nonzerodivisor
-of `B⁺_max` by `BMaxPlus.mem_nonZeroDivisors_of_theta_mem_nonZeroDivisors`.
+`t = (ξ / p) (p φ⁻¹(μ) + (ξ / p) w)` in `A_max` (`exists_toAMax_cyclotomicLogarithm_eq_xiDivP_mul`).
+Cancelling the nonzerodivisor `ξ / p`, reducing the residual factor `p φ⁻¹(μ) + (ξ / p) w` modulo
+`p` and then applying Fontaine's map shows that it is nonzero, hence that `t` is nonzero. Since
+`ξ / p` is a nonzerodivisor, the same factorization reduces the question whether `t` is a
+nonzerodivisor of `B⁺_max` to the residual factor `u`, whose image `p θ(φ⁻¹(μ))` under `θ` is a
+nonzerodivisor of `A[1/p]`; such an element is a nonzerodivisor of `B⁺_max` by
+`BMaxPlus.mem_nonZeroDivisors_of_theta_mem_nonZeroDivisors`.
 
 ## Main results
 
 * `TauCeti.Perfectoid.exists_toAMax_cyclotomicLogarithm_eq`: `t = μ + (ξ / p)² w` in `A_max`.
+* `TauCeti.Perfectoid.exists_toAMax_cyclotomicLogarithm_eq_xiDivP_mul`: the factorization
+  `t = (ξ / p) (p φ⁻¹(μ) + (ξ / p) w)` in `A_max`.
 * `TauCeti.Perfectoid.toAMax_cyclotomicLogarithm_ne_zero`,
   `TauCeti.Perfectoid.toBMaxPlus_cyclotomicLogarithm_ne_zero`: `t ≠ 0` in `A_max` and `B⁺_max`.
 * `TauCeti.Perfectoid.toBMaxPlus_cyclotomicLogarithm_mem_nonZeroDivisors`: `t` is a nonzerodivisor
@@ -141,6 +144,17 @@ theorem exists_toAMax_cyclotomicLogarithm_eq (ε : S) :
   convert this using 1
   ring
 
+/-- The image in `A_max` of the crystalline period `t = log[ε]` factors as
+`t = (ξ / p) (p φ⁻¹(μ) + (ξ / p) w)`, by `exists_toAMax_cyclotomicLogarithm_eq` and
+`μ = ξ φ⁻¹(μ) = p (ξ / p) φ⁻¹(μ)`. -/
+theorem exists_toAMax_cyclotomicLogarithm_eq_xiDivP_mul (ε : S) :
+    ∃ w : AMax p ε, toAMax p ε (cyclotomicLogarithm p ε) = AMax.xiDivP p ε *
+      (p * algebraMap W (AMax p ε) ((frobeniusEquiv p S).symm (mu p ε)) + AMax.xiDivP p ε * w) := by
+  obtain ⟨w, hw⟩ := exists_toAMax_cyclotomicLogarithm_eq p ε
+  refine ⟨w, ?_⟩
+  conv_lhs => rw [hw, mu_eq_xi_mul_frobeniusEquiv_symm, map_mul, ← AMax.natCast_mul_xiDivP]
+  ring
+
 section Tilt
 
 variable {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)] [IsAdicComplete (Ideal.span {(p : A)}) A]
@@ -154,7 +168,7 @@ theorem toAMax_cyclotomicLogarithm_ne_zero (ε : PreTilt A p)
     (hθ : WittVector.fontaineTheta A p (xi p ε) = 0)
     (hε : PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt A p) p).symm ε) ≠ 1) :
     toAMax p ε (cyclotomicLogarithm p ε) ≠ 0 := by
-  obtain ⟨w, hw⟩ := exists_toAMax_cyclotomicLogarithm_eq p ε
+  obtain ⟨w, hw⟩ := exists_toAMax_cyclotomicLogarithm_eq_xiDivP_mul p ε
   set τ := algebraMap (WittVector p (PreTilt A p)) (AMax p ε)
     ((frobeniusEquiv p (PreTilt A p)).symm (mu p ε))
   set X := AMax.xiDivP p ε
@@ -162,8 +176,7 @@ theorem toAMax_cyclotomicLogarithm_ne_zero (ε : PreTilt A p)
   -- `t = (ξ / p) (p τ + (ξ / p) w)`, and `ξ / p` is regular
   have h₁ : (p : AMax p ε) * τ + X * w = 0 := by
     refine (mem_nonZeroDivisors_iff_left.mp (AMax.xiDivP_mem_nonZeroDivisors p ε hξ)) _ ?_
-    rw [← h0, hw, mu_eq_xi_mul_frobeniusEquiv_symm, map_mul, ← AMax.natCast_mul_xiDivP]
-    ring
+    rw [← h0, hw]
   -- modulo `p`, `(ξ / p) w` vanishes, so `w = p w'`
   obtain ⟨w', rfl⟩ : (p : AMax p ε) ∣ w := by
     rw [AMax.natCast_dvd_iff_reductionModP_eq_zero p ε hξ]
@@ -201,7 +214,7 @@ theorem toBMaxPlus_cyclotomicLogarithm_mem_nonZeroDivisors [IsDomain A] (ε : Pr
   have hθ : WittVector.fontaineTheta A p (xi p ε) = 0 := by
     rw [← RingHom.mem_ker, hker]
     exact Ideal.mem_span_singleton_self _
-  obtain ⟨w, hw⟩ := exists_toAMax_cyclotomicLogarithm_eq p ε
+  obtain ⟨w, hw⟩ := exists_toAMax_cyclotomicLogarithm_eq_xiDivP_mul p ε
   set τ := algebraMap (WittVector p (PreTilt A p)) (AMax p ε)
     ((frobeniusEquiv p (PreTilt A p)).symm (mu p ε))
   set X := AMax.xiDivP p ε
@@ -209,10 +222,7 @@ theorem toBMaxPlus_cyclotomicLogarithm_mem_nonZeroDivisors [IsDomain A] (ε : Pr
   -- `t = (ξ / p) u`, and `ξ / p` is regular
   have ht : toBMaxPlus p ε (algebraMap _ _ (cyclotomicLogarithm p ε)) =
       algebraMap (AMax p ε) (BMaxPlus p ε) X * u := by
-    rw [toBMaxPlus_algebraMap, hw, mu_eq_xi_mul_frobeniusEquiv_symm, map_mul,
-      ← AMax.natCast_mul_xiDivP, ← map_mul]
-    congr 1
-    ring
+    rw [toBMaxPlus_algebraMap, hw, map_mul]
   rw [ht]
   refine mul_mem (IsLocalization.nonZeroDivisors_le_comap (Submonoid.powers (p : AMax p ε)) _
     (AMax.xiDivP_mem_nonZeroDivisors p ε hξ))
