@@ -33,12 +33,29 @@ open Set
 
 namespace TauCeti
 
-variable {V ι : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+variable {V ι : Type*}
+
+/-- View an off-wall point in a region as a representative of one of its chambers. -/
+def WallComplement.toRegion {W : ι → Set V} {U : Set V}
+    (x : WallComplement W) (hx : x.val ∈ U) : ↥(U \ ⋃ i, W i) :=
+  ⟨x.val, hx, fun h => (not_exists.mpr x.notMem) (mem_iUnion.mp h)⟩
+
+/-- Passing to the wall complement of a region preserves the ambient point. -/
+@[simp]
+theorem WallComplement.toRegion_val {W : ι → Set V} {U : Set V}
+    (x : WallComplement W) (hx : x.val ∈ U) : (x.toRegion hx).val = x.val := (rfl)
+
+variable [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-- The chambers in a region, with adjacency at regular common closure points in that region. -/
 def chamberAdjacencyGraph (W : ι → Set V) (U : Set V) :
     SimpleGraph (ConnectedComponents ↥(U \ ⋃ i, W i)) :=
   componentAdjacencyGraph (U \ ⋃ i, W i) (U \ singularSupport W)
+
+/-- The chamber graph is the component adjacency graph with regular witnesses in the region. -/
+theorem chamberAdjacencyGraph_def (W : ι → Set V) (U : Set V) :
+    chamberAdjacencyGraph W U = componentAdjacencyGraph (U \ ⋃ i, W i)
+      (U \ singularSupport W) := (rfl)
 
 /-- Two distinct chambers are adjacent exactly when their closures share a point of the region
 outside the singular support. -/
@@ -46,8 +63,8 @@ outside the singular support. -/
 theorem chamberAdjacencyGraph_adj {W : ι → Set V} {U : Set V}
     {C D : ConnectedComponents ↥(U \ ⋃ i, W i)} :
     (chamberAdjacencyGraph W U).Adj C D ↔ C ≠ D ∧
-      ∃ x ∈ U \ singularSupport W, x ∈ closure C.carrierIn ∧ x ∈ closure D.carrierIn :=
-  componentAdjacencyGraph_adj
+      ∃ x ∈ U \ singularSupport W, x ∈ closure C.carrierIn ∧ x ∈ closure D.carrierIn := by
+  rw [chamberAdjacencyGraph_def, componentAdjacencyGraph_adj]
 
 end TauCeti
 
@@ -59,16 +76,15 @@ variable {V ι : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   {W : ι → Set V} {U : Set V}
 
 /-- The endpoint chambers of an admissible segment in a convex region are joined by
-an adjacency walk. The walls meeting the segment may be crossed simultaneously. -/
-theorem chamberAdjacencyGraph_reachable_of_admissibleSegment [Finite ι] (hU : Convex ℝ U)
-    {x y : ↥(U \ ⋃ i, W i)}
-    (e : WallComplement.AdmissibleSegment
-      ⟨x.val, fun i hi => x.property.2 (mem_iUnion_of_mem i hi)⟩
-      ⟨y.val, fun i hi => y.property.2 (mem_iUnion_of_mem i hi)⟩) :
+an adjacency walk. Crossings occur at finitely many regular points, and coplanar walls
+can be crossed at the same point. -/
+theorem reachable_chamberAdjacencyGraph_of_admissibleSegment [Finite ι] (hU : Convex ℝ U)
+    {x y : WallComplement W} (hx : x.val ∈ U) (hy : y.val ∈ U)
+    (e : WallComplement.AdmissibleSegment x y) :
     (chamberAdjacencyGraph W U).Reachable
-      (ConnectedComponents.mk x) (ConnectedComponents.mk y) := by
+      (ConnectedComponents.mk (x.toRegion hx)) (ConnectedComponents.mk (y.toRegion hy)) := by
   have hseg (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) :
-      AffineMap.lineMap x.val y.val t ∈ U := hU.lineMap_mem x.property.1 y.property.1 ht
+      AffineMap.lineMap x.val y.val t ∈ U := hU.lineMap_mem hx hy ht
   have hfin : {t ∈ Icc (0 : ℝ) 1 |
       AffineMap.lineMap x.val y.val t ∉ U \ ⋃ i, W i}.Finite := by
     refine (e.finite_crossings.image Prod.snd).subset ?_
@@ -82,42 +98,69 @@ theorem chamberAdjacencyGraph_reachable_of_admissibleSegment [Finite ι] (hU : C
     (s := U \ ⋃ i, W i) (R := U \ singularSupport W)
     (f := AffineMap.lineMap x.val y.val) AffineMap.lineMap_continuous.continuousOn
     (zero_le_one : (0 : ℝ) ≤ 1)
-    (by simpa only [AffineMap.lineMap_apply_zero] using x.property)
-    (by simpa only [AffineMap.lineMap_apply_one] using y.property)
+    (by simpa only [AffineMap.lineMap_apply_zero, WallComplement.toRegion_val] using
+      (x.toRegion hx).property)
+    (by simpa only [AffineMap.lineMap_apply_one, WallComplement.toRegion_val] using
+      (y.toRegion hy).property)
     hfin (fun t ht _ => ⟨hseg t ht, e.regular t ht⟩)
-  simpa only [chamberAdjacencyGraph, AffineMap.lineMap_apply_zero,
-    AffineMap.lineMap_apply_one] using hwalk
+  simpa only [chamberAdjacencyGraph_def, AffineMap.lineMap_apply_zero,
+    AffineMap.lineMap_apply_one, WallComplement.toRegion] using hwalk
+
+end Convex
+
+namespace TauCeti.AdmissiblePLPath
+
+variable {V ι : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+  {W : ι → Set V} {U : Set V} {x y : WallComplement W}
+
+/-- An admissible polygonal path with vertices in a convex region joins its endpoint
+chambers by an adjacency walk. -/
+theorem reachable_chamberAdjacencyGraph [Finite ι] (p : AdmissiblePLPath x y)
+    (hU : Convex ℝ U) (hp : ∀ z ∈ p.vertices, z.val ∈ U) :
+    (chamberAdjacencyGraph W U).Reachable
+      (ConnectedComponents.mk (x.toRegion (hp x p.start_mem_vertices)))
+      (ConnectedComponents.mk (y.toRegion (hp y p.end_mem_vertices))) := by
+  induction p with
+  | nil => exact .rfl
+  | @cons u v p e ih =>
+    have hprefix (z) (hz : z ∈ p.vertices) : z.val ∈ U :=
+      hp z ((Quiver.Path.mem_vertices_cons p e).mpr (Or.inl hz))
+    exact (ih hprefix).trans (hU.reachable_chamberAdjacencyGraph_of_admissibleSegment
+      (hprefix u p.end_mem_vertices) (hp v (p.cons e).end_mem_vertices) e.down)
+
+end TauCeti.AdmissiblePLPath
+
+namespace Convex
+
+open TauCeti
+
+variable {V ι : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+  {W : ι → Set V} {U : Set V}
 
 /-- The chambers of an open convex region cut by finitely many codimension-one polyhedra
 are pairwise joined by walks in the chamber adjacency graph. -/
-theorem chamberAdjacencyGraph_preconnected [Finite ι] (hU : Convex ℝ U) (hopen : IsOpen U)
+theorem preconnected_chamberAdjacencyGraph [Finite ι] (hU : Convex ℝ U) (hopen : IsOpen U)
     (hpoly : ∀ i, IsConvexPolyhedron (W i))
     (hdim : ∀ i, Module.finrank ℝ (affineSpan ℝ (W i)).direction + 1 = Module.finrank ℝ V) :
     (chamberAdjacencyGraph W U).Preconnected := by
   intro C D
   obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe C
   obtain ⟨y, rfl⟩ := ConnectedComponents.surjective_coe D
-  let a : WallComplement W := ⟨x.val, fun i hi => x.property.2 (mem_iUnion_of_mem i hi)⟩
-  let b : WallComplement W := ⟨y.val, fun i hi => y.property.2 (mem_iUnion_of_mem i hi)⟩
-  obtain ⟨z, hz, hzoff, htrans, hreg⟩ :=
-    exists_mem_open_two_transverse_lineMaps W hpoly hdim a.notMem b.notMem hopen
-      ⟨x.val, x.property.1⟩
-  let c : WallComplement W := ⟨z, hzoff⟩
-  let p : ↥(U \ ⋃ i, W i) := ⟨z, hz, by simpa only [mem_iUnion, not_exists] using hzoff⟩
-  have e : WallComplement.AdmissibleSegment a c :=
-    ⟨fun i _ => (htrans i).1, fun t _ => (hreg t).1⟩
-  have f : WallComplement.AdmissibleSegment b c :=
-    ⟨fun i _ => (htrans i).2, fun t _ => (hreg t).2⟩
-  exact (hU.chamberAdjacencyGraph_reachable_of_admissibleSegment (x := x) (y := p) e).trans
-    (hU.chamberAdjacencyGraph_reachable_of_admissibleSegment (x := y) (y := p) f).symm
+  let point (z : ↥(U \ ⋃ i, W i)) : WallComplement W :=
+    ⟨z.val, fun i hi => z.property.2 (mem_iUnion_of_mem i hi)⟩
+  have hpoint (z : ↥(U \ ⋃ i, W i)) (hz : (point z).val ∈ U) :
+      (point z).toRegion hz = z := Subtype.ext (WallComplement.toRegion_val _ _)
+  obtain ⟨p, _, hp⟩ := AdmissiblePLPath.exists_length_eq_two_vertices_mem_of_isOpen
+    hpoly hdim hopen (x := point x) (y := point y) x.property.1 y.property.1
+  simpa only [hpoint] using AdmissiblePLPath.reachable_chamberAdjacencyGraph p hU hp
 
 /-- A nonempty open convex region cut by finitely many codimension-one polyhedra
 has a connected chamber adjacency graph. -/
-theorem chamberAdjacencyGraph_connected [Finite ι] (hU : Convex ℝ U) (hopen : IsOpen U)
+theorem connected_chamberAdjacencyGraph [Finite ι] (hU : Convex ℝ U) (hopen : IsOpen U)
     (hne : U.Nonempty) (hpoly : ∀ i, IsConvexPolyhedron (W i))
     (hdim : ∀ i, Module.finrank ℝ (affineSpan ℝ (W i)).direction + 1 = Module.finrank ℝ V) :
     (chamberAdjacencyGraph W U).Connected := by
-  use hU.chamberAdjacencyGraph_preconnected hopen hpoly hdim
+  use hU.preconnected_chamberAdjacencyGraph hopen hpoly hdim
   suffices (U \ ⋃ i, W i).Nonempty by
     obtain ⟨x, hx⟩ := this
     exact ⟨ConnectedComponents.mk ⟨x, hx⟩⟩
@@ -134,7 +177,7 @@ theorem chamberAdjacencyGraph_connected [Finite ι] (hU : Convex ℝ U) (hopen :
   exact hgeneric i (subset_affineSpan ℝ _ hi)
 
 /-- Connectivity only requires finiteness of the walls meeting the open convex region. -/
-theorem chamberAdjacencyGraph_connected_of_finite (hU : Convex ℝ U) (hopen : IsOpen U)
+theorem connected_chamberAdjacencyGraph_of_finite (hU : Convex ℝ U) (hopen : IsOpen U)
     (hne : U.Nonempty) (hfin : {i | (W i ∩ U).Nonempty}.Finite)
     (hpoly : ∀ i, IsConvexPolyhedron (W i))
     (hdim : ∀ i, Module.finrank ℝ (affineSpan ℝ (W i)).direction + 1 = Module.finrank ℝ V) :
@@ -147,9 +190,9 @@ theorem chamberAdjacencyGraph_connected_of_finite (hU : Convex ℝ U) (hopen : I
     simp only [iUnion_inter, W', S, iUnion_subtype, mem_ofPred_eq, iUnion_nonempty_self]
   have hreg : U \ singularSupport W' = U \ singularSupport W :=
     sdiff_singularSupport_subtype W U (fun i => (hpoly i).isClosed)
-  have hconn := hU.chamberAdjacencyGraph_connected hopen hne
+  have hconn := hU.connected_chamberAdjacencyGraph hopen hne
     (W := W') (fun i => hpoly i) (fun i => hdim i)
-  unfold chamberAdjacencyGraph at hconn ⊢
+  rw [chamberAdjacencyGraph_def] at hconn ⊢
   rwa [hcomp, hreg] at hconn
 
 end Convex
@@ -162,13 +205,13 @@ variable {V ι : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {W : ι → S
 
 /-- Near any point of a locally finite family of codimension-one polyhedra, the chambers
 in every sufficiently small positive-radius ball have connected adjacency graph. -/
-theorem exists_chamberAdjacencyGraph_ball_connected (hloc : LocallyFinite W)
+theorem exists_connected_chamberAdjacencyGraph_ball (hloc : LocallyFinite W)
     (hpoly : ∀ i, IsConvexPolyhedron (W i))
     (hdim : ∀ i, Module.finrank ℝ (affineSpan ℝ (W i)).direction + 1 = Module.finrank ℝ V)
     (x : V) :
     ∃ ε > 0, ∀ r ∈ Ioc 0 ε, (chamberAdjacencyGraph W (Metric.ball x r)).Connected := by
   obtain ⟨ε, hε, hfin⟩ := hloc.exists_mem_basis (Metric.nhds_basis_ball (x := x))
-  refine ⟨ε, hε, fun r hr => (convex_ball x r).chamberAdjacencyGraph_connected_of_finite
+  refine ⟨ε, hε, fun r hr => (convex_ball x r).connected_chamberAdjacencyGraph_of_finite
     Metric.isOpen_ball (Metric.nonempty_ball.mpr hr.1) ?_ hpoly hdim⟩
   exact hfin.subset fun i hi => hi.mono (inter_subset_inter_right _ (Metric.ball_subset_ball hr.2))
 
