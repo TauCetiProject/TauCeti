@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Topology.Order.IntermediateValue
 import Mathlib.Topology.Order.Compact
+import Mathlib.Topology.Order.MonotoneConvergence
 import TauCeti.Topology.Order.ProjIcc
 import TauCeti.Topology.Separation.InvFunOn
 
@@ -54,6 +55,10 @@ A continuous function with values in `Icc l u` near `a⁺` that tends neither to
 `a⁺` takes values in a fixed subinterval `Icc c d`, with `l < c` and `d < u`, arbitrarily close to
 `a`, `ContinuousOn.exists_frequently_mem_Icc_of_not_tendsto`. For instance, the proportion of a set
 in small balls takes intermediate values at arbitrarily small radii unless it tends to `0` or `1`.
+
+A continuous strictly monotone function on a preconnected linearly ordered space without end
+points, with limits `a` and `b` at its two ends, has range the open interval between them,
+`StrictMono.range_eq_Ioo_of_tendsto` and `StrictAnti.range_eq_Ioo_of_tendsto`.
 
 A function continuous and strictly monotone on a neighbourhood `s` of `x` maps it onto a
 neighbourhood of `f x`, `StrictMonoOn.image_mem_nhds`. On `[a, b]`, the inverse
@@ -315,6 +320,26 @@ theorem StrictMonoOn.image_mem_nhds [ConditionallyCompleteLinearOrder X] [OrderT
   exact Filter.mem_of_superset (Icc_mem_nhds (hf (hab ⟨le_rfl, (hax.trans hxb).le⟩) hx hax)
     (hf hx (hab ⟨(hax.trans hxb).le, le_rfl⟩) hxb))
     ((intermediate_value_Icc (hax.trans hxb).le (hcont.mono hab)).trans (image_mono hab))
+
+/-- A continuous strictly increasing function on a preconnected linearly ordered space without
+end points, with limits `a` at `-∞` and `b` at `+∞`, has range the open interval `(a, b)`. -/
+theorem StrictMono.range_eq_Ioo_of_tendsto [LinearOrder X] [PreconnectedSpace X] [Nonempty X]
+    [NoMinOrder X] [NoMaxOrder X] {f : X → α} (hf : StrictMono f) (hfc : Continuous f) {a b : α}
+    (ha : Tendsto f atBot (𝓝 a)) (hb : Tendsto f atTop (𝓝 b)) : range f = Ioo a b := by
+  refine Subset.antisymm (range_subset_iff.2 fun x ↦ ⟨hf.lt_of_tendsto ha x, hf.gt_of_tendsto hb x⟩)
+    fun c hc ↦ mem_range_of_exists_le_of_exists_ge hfc ?_ ?_
+  · exact (ha.eventually (Iio_mem_nhds hc.1)).exists.imp fun _ h ↦ le_of_lt h
+  · exact (hb.eventually (Ioi_mem_nhds hc.2)).exists.imp fun _ h ↦ le_of_lt h
+
+/-- A continuous strictly decreasing function on a preconnected linearly ordered space without
+end points, with limits `a` at `-∞` and `b` at `+∞`, has range the open interval `(b, a)`. -/
+theorem StrictAnti.range_eq_Ioo_of_tendsto [LinearOrder X] [PreconnectedSpace X] [Nonempty X]
+    [NoMinOrder X] [NoMaxOrder X] {f : X → α} (hf : StrictAnti f) (hfc : Continuous f) {a b : α}
+    (ha : Tendsto f atBot (𝓝 a)) (hb : Tendsto f atTop (𝓝 b)) : range f = Ioo b a := by
+  refine Subset.antisymm (range_subset_iff.2 fun x ↦ ⟨hf.lt_of_tendsto hb x, hf.gt_of_tendsto ha x⟩)
+    fun c hc ↦ mem_range_of_exists_le_of_exists_ge hfc ?_ ?_
+  · exact (hb.eventually (Iio_mem_nhds hc.1)).exists.imp fun _ h ↦ le_of_lt h
+  · exact (ha.eventually (Ioi_mem_nhds hc.2)).exists.imp fun _ h ↦ le_of_lt h
 
 /-- A function `f` with `f (x + c) = -f x` for all `x`, with values in an ordered additive group,
 vanishes somewhere on `[[a, a + c]]` if it is continuous there. -/
