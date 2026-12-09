@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Point
 public import TauCeti.AlgebraicGeometry.LineBundle.Cube.Pullback
 import TauCeti.Data.Int.MulPred
 
@@ -28,10 +29,15 @@ same identity with `m` and `m′` exchanged. Their product and quotient give `(m
 `(m / m′) ^ n = 1`, hence `m ^ (2 n²) = 1`. No division by two in the Picard group is used, so the
 general exponent is `2 n²` rather than `n²`.
 
-When `G[n]` is finite over a field, as for an abelian variety and `n ≠ 0`, it is the spectrum of
-a semilocal ring, its Picard group is trivial and the bounds say nothing. Their content is over
-bases with nontrivial Picard group. There the normalization along the unit section is needed: the
-pullback of a class `d` on `S` has trivial cube class and restricts to `G[1] = S` as `d`.
+The bounds concern classes in the Picard group of `G[n]` (or of `T`). When `G[n]` is finite over a
+field, as for an abelian variety and `n ≠ 0`, it is the spectrum of a semilocal ring, its Picard
+group is trivial and the bounds say nothing. Over other bases `G[n]` can have nontrivial Picard
+group, even when that of `S` is trivial: for `G = μ_p` over `Spec ℤ`, `G[p] = G` is the spectrum
+of `ℤ[t]/(tᵖ − 1)`, whose Picard group maps onto the class group of `ℤ[ζ_p]`, nontrivial for
+`p = 23`.
+
+The normalization along the unit section cannot be dropped: the pullback of a class `d` on `S` has
+trivial cube class and restricts to `G[1] = S` as `d`, which need not be torsion.
 
 ## Main results
 
@@ -44,7 +50,7 @@ pullback of a class `d` on `S` has trivial cube class and restricts to `G[1] = S
   antisymmetric classes.
 * `LineBundleClass.pullback_pullback_fst_zpow_two_mul_sq_eq_one` and its symmetric and
   antisymmetric versions: the same bounds for the restriction of `c` to the scheme-theoretic
-  `n`-torsion `G[n]`.
+  `n`-torsion `G[n]`, applied to the universal torsion point `TauCeti.GroupScheme.torsionPoint`.
 
 ## References
 
@@ -152,45 +158,31 @@ end Point
 
 section Kernel
 
-variable (G) in
-/-- The inclusion of the scheme-theoretic `n`-torsion `G[n]`, the fibre product of `[n] = 𝟙 ^ n`
-with the unit section, as a point of `G` over `S`. -/
-private noncomputable def torsionPoint (n : ℤ) :
-    Over.mk (Limits.pullback.snd ((𝟙 G ^ n).left) η[G].left) ⟶ G :=
-  Over.homMk (Limits.pullback.fst _ _) <| by
-    have h₁ := Over.w (𝟙 G ^ n)
-    have h₂ := Over.w η[G]
-    simp only [Over.tensorUnit_hom] at h₂
-    simp only [Over.mk_hom]
-    rw [← h₁, ← Category.assoc, Limits.pullback.condition, Category.assoc, h₂]
-    exact Category.comp_id _
-
-private lemma torsionPoint_zpow (n : ℤ) : torsionPoint G n ^ n = 1 := by
-  rw [← Category.comp_id (torsionPoint G n), ← GrpObj.comp_zpow, Hom.one_def]
-  apply Over.OverMorphism.ext
-  simp only [torsionPoint, Over.comp_left, Over.homMk_left, Over.toUnit_left, Over.mk_hom]
-  exact Limits.pullback.condition
-
 /-- A class with trivial cube, trivial along the unit section, restricts to the scheme-theoretic
 `n`-torsion `G[n]` as a class whose `2 n²`-th power is trivial. -/
 theorem pullback_pullback_fst_zpow_two_mul_sq_eq_one (hc : cubeClass c = 1)
     (hunit : pullback η[G].left c = 1) (n : ℤ) :
-    pullback (Limits.pullback.fst ((𝟙 G ^ n).left) η[G].left) c ^ (2 * n ^ 2) = 1 :=
-  pullback_zpow_two_mul_sq_eq_one_of_zpow_eq_one hc hunit (torsionPoint_zpow n)
+    pullback (Limits.pullback.fst ((𝟙 G ^ n).left) η[G].left) c ^ (2 * n ^ 2) = 1 := by
+  rw [← GroupScheme.torsionPoint_left]
+  exact pullback_zpow_two_mul_sq_eq_one_of_zpow_eq_one hc hunit (GroupScheme.torsionPoint_zpow G n)
 
 /-- A symmetric class with trivial cube, trivial along the unit section, restricts to the
 scheme-theoretic `n`-torsion `G[n]` as a class whose `n²`-th power is trivial. -/
 theorem pullback_pullback_fst_zpow_sq_eq_one_of_symmetric (hc : cubeClass c = 1)
     (hunit : pullback η[G].left c = 1) (hsym : pullback ι[G].left c = c) (n : ℤ) :
-    pullback (Limits.pullback.fst ((𝟙 G ^ n).left) η[G].left) c ^ (n ^ 2) = 1 :=
-  pullback_zpow_sq_eq_one_of_zpow_eq_one_of_symmetric hc hunit hsym (torsionPoint_zpow n)
+    pullback (Limits.pullback.fst ((𝟙 G ^ n).left) η[G].left) c ^ (n ^ 2) = 1 := by
+  rw [← GroupScheme.torsionPoint_left]
+  exact pullback_zpow_sq_eq_one_of_zpow_eq_one_of_symmetric hc hunit hsym
+    (GroupScheme.torsionPoint_zpow G n)
 
 /-- An antisymmetric class with trivial cube, trivial along the unit section, restricts to the
 scheme-theoretic `n`-torsion `G[n]` as a class whose `n`-th power is trivial. -/
 theorem pullback_pullback_fst_zpow_eq_one_of_antisymmetric (hc : cubeClass c = 1)
     (hunit : pullback η[G].left c = 1) (hanti : pullback ι[G].left c = c⁻¹) (n : ℤ) :
-    pullback (Limits.pullback.fst ((𝟙 G ^ n).left) η[G].left) c ^ n = 1 :=
-  pullback_zpow_eq_one_of_zpow_eq_one_of_antisymmetric hc hunit hanti (torsionPoint_zpow n)
+    pullback (Limits.pullback.fst ((𝟙 G ^ n).left) η[G].left) c ^ n = 1 := by
+  rw [← GroupScheme.torsionPoint_left]
+  exact pullback_zpow_eq_one_of_zpow_eq_one_of_antisymmetric hc hunit hanti
+    (GroupScheme.torsionPoint_zpow G n)
 
 end Kernel
 
