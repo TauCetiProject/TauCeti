@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Continuation.Index
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Index
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.TrajectoryIndex
 import TauCeti.Algebra.Order.Field.Basic
-import TauCeti.Geometry.Symplectic.Floer.Continuation.SemiFredholm
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.Catenation
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Parametrix
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Orbit
 
@@ -98,146 +98,6 @@ namespace TauCeti.SymplecticForm
 
 open Floer ThricePuncturedSphere ThricePuncturedSphere.Puncture
 
-/-! ### Maps whose ends are orbits -/
-
-section Orbit
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-
-/-- **A one-periodic orbit is a Floer cylinder.** For a loop `x` with `x'(t) = X_{H_t}(x(t))`, the
-stationary map `(s, t) ↦ x(t)` solves the Floer equation `∂s v + J (∂t v - X_{H_t}(v)) = 0` of the
-cylindrical datum `H_t dt`, for every family of endomorphisms `J`. -/
-theorem floerOperator_comp_snd_eq_zero (ω : SymplecticForm V) (J : ℝ × ℝ → V → V →L[ℝ] V)
-    {H : ℝ → V → ℝ} {x : ℝ → V} (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
-    (z : ℝ × ℝ) :
-    ω.floerOperator J (fun _ _ ↦ 0) (fun p ↦ H p.2) (fun ζ ↦ x ζ.2) z = 0 := by
-  have hd : HasFDerivAt (fun ζ : ℝ × ℝ ↦ x ζ.2) _ z :=
-    (hx z.2).hasFDerivAt.comp z (hasFDerivAt_snd (p := z))
-  simp [floerOperator_def, hd.fderiv, stdComplexLineReal, stdComplexLineImag,
-    hamiltonianVectorField_const]
-
-/-- **A pair of pants whose end is an orbit solves the Floer equation there.** Let `(J, K_s, K_t)`
-be Floer data on `S = ℂ ∖ {0, 1}` which beyond the height `T ≥ 2` of the end `q` are the structures
-`J_q(t)`, read in the positive end chart `φ'_q`, and the pair-of-pants perturbation of period-one
-Hamiltonians `H`. If `u ∘ φ'_q` is a one-periodic orbit `x` of the end Hamiltonian `H'_q` beyond
-the height `T`, then `u` solves the Floer equation at every point of `S` beyond that height where it
-is differentiable. -/
-theorem isComplexLinearMap_perturbedFDeriv_of_comp_positiveEndChart_eq (ω : SymplecticForm V)
-    {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
-    (hHd : ∀ q t, Differentiable ℝ (H q t)) {q : Puncture}
-    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V} {T : ℝ}
-    (hT : 2 ≤ T) (hJeq : ∀ ζ : ℝ × ℝ, T ≤ ζ.1 → J (positiveEndChart q ζ) = Je ζ.2)
-    {Ks Kt : ℝ × ℝ → V → ℝ}
-    (hK : ∀ z ∈ thricePuncturedSphereReal, T ≤ (positiveEndCoord q z).1 →
-      Ks z = (fun x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1) ∧
-        Kt z = fun x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x I)
-    {x : ℝ → V}
-    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (x t)) t)
-    {u : ℝ × ℝ → V} (hux : ∀ ζ : ℝ × ℝ, T ≤ ζ.1 → u (positiveEndChart q ζ) = x ζ.2)
-    {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) (hzT : T < (positiveEndCoord q z).1)
-    (hu : DifferentiableAt ℝ u z) :
-    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
-      (ω.perturbedFDeriv Ks Kt u z : ℝ × ℝ →ₗ[ℝ] V) := by
-  set ζ := positiveEndCoord q z
-  have hz' : positiveEndChart q ζ = z :=
-    positiveEndChart_positiveEndCoord_of_pos_fst_positiveEndCoord (by linarith)
-  -- Near `ζ`, the end of `u` read in the end chart is the stationary cylinder over `x`.
-  have heq : u ∘ positiveEndChart q =ᶠ[𝓝 ζ] fun y ↦ (fun w : ℝ × ℝ ↦ x w.2) (y - (0, 0)) := by
-    filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hzT] with y hy
-    simp [hux y hy.le]
-  have hcyl := ω.isComplexLinearMap_perturbedFDeriv_of_eventuallyEq_comp_sub Je
-    (positiveEndHamiltonian H q)
-    (floerOperator_comp_snd_eq_zero ω (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) hx _)
-    heq
-  -- The half-cylinder equation of the end is the Floer equation of the pair of pants.
-  have hpants := (isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_iff (ω := ω)
-    (K := pairOfPantsPerturbation H) (T₀ := 2)
-    (fun _ _ y hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm hw y) hH hHd
-    (by linarith) (by rwa [hz'])).1 hcyl
-  obtain ⟨hKs, hKt⟩ := hK z hz hzT.le
-  rw [comp_apply, hz', ← hJeq ζ hzT.le, hz'] at hpants
-  rwa [ω.perturbedFDeriv_congr (Ks' := fun z x ↦
-    pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1) (Kt' := fun z x ↦
-    pairOfPantsPerturbation H (equivRealProdCLM.symm z) x I) _ hKs hKt]
-
-/-- The smooth transition takes the same value at `s` and at the clamp of `s` to `[0, 1]`. -/
-private theorem smoothTransition_max_min (s : ℝ) :
-    smoothTransition (max 0 (min s 1)) = smoothTransition s := by
-  rcases le_total s 0 with h | h
-  · rw [smoothTransition.zero_of_nonpos h, smoothTransition.zero_of_nonpos
-      (max_le le_rfl ((min_le_left _ _).trans h))]
-  rcases le_total 1 s with h' | h'
-  · rw [smoothTransition.one_of_one_le h', min_eq_right h', max_eq_right zero_le_one,
-      smoothTransition.one_of_one_le le_rfl]
-  · rw [min_eq_left h', max_eq_right h]
-
-/-- **The continuation cylinder between two loops has bounded coefficients.** For a constant
-structure `J₀`, period-one jointly `C²` Hamiltonians `H₀`, `H₁` and `C¹` loops `x₀`, `x₁` of
-period one, the coefficient field on jets of the linearized Floer operator of the continuation
-datum `H_{(s, t)} dt` from `H₀` to `H₁` along the interpolating cylinder from `x₀` to `x₁` is
-bounded on the whole cylinder: it is continuous, of period one in `t`, and constant in `s` off
-`[0, 1]`. -/
-theorem exists_forall_norm_floerJetCoeff_continuationHomotopy_loopInterpolation_le
-    (ω : SymplecticForm V) (J₀ : V →L[ℝ] V) {H₀ H₁ : ℝ → V → ℝ} (hH₀ : Periodic H₀ 1)
-    (hH₁ : Periodic H₁ 1) (hH₀s : ContDiff ℝ 2 (uncurry H₀)) (hH₁s : ContDiff ℝ 2 (uncurry H₁))
-    {x₀ x₁ : ℝ → V} (hx₀ : ContDiff ℝ 1 x₀) (hx₁ : ContDiff ℝ 1 x₁) (hx₀p : Periodic x₀ 1)
-    (hx₁p : Periodic x₁ 1) :
-    ∃ B, ∀ ζ, ‖ω.floerJetCoeff (fun _ _ ↦ J₀) (fun _ _ ↦ 0) (continuationHomotopy H₀ H₁)
-      (loopInterpolation x₀ x₁) ζ‖ ≤ B := by
-  have hc : Continuous (ω.floerJetCoeff (fun _ _ ↦ J₀) (fun _ _ ↦ 0)
-      (continuationHomotopy H₀ H₁) (loopInterpolation x₀ x₁)) :=
-    ω.continuous_floerJetCoeff (fun _ ↦ contDiffAt_const) (fun _ ↦ contDiffAt_const)
-      (fun _ ↦ (contDiff_uncurry_continuationHomotopy hH₀s hH₁s).contDiffAt)
-      (contDiff_loopInterpolation hx₀ hx₁)
-  obtain ⟨B, hB⟩ := (isCompact_Icc.prod isCompact_Icc :
-    IsCompact (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1)).exists_bound_of_continuousOn hc.continuousOn
-  refine ⟨B, fun ⟨s, t⟩ ↦ ?_⟩
-  -- The coefficient at `(s, t)` is the one at the clamp of `s` and the fractional part of `t`.
-  have hper {f : ℝ → V → ℝ} (hf : Periodic f 1) : f (Int.fract t) = f t := by
-    have h := hf.sub_int_mul_eq (x := t) ⌊t⌋
-    rwa [mul_one, Int.self_sub_floor] at h
-  have hperx {x : ℝ → V} (hx : Periodic x 1) : x (Int.fract t) = x t := by
-    have h := hx.sub_int_mul_eq (x := t) ⌊t⌋
-    rwa [mul_one, Int.self_sub_floor] at h
-  have heq := ω.floerJetCoeff_const_congr J₀ (z := (s, t)) (z' := (max 0 (min s 1), Int.fract t))
-    (Ks := fun _ _ ↦ 0) (Ks' := fun _ _ ↦ 0) (Kt := continuationHomotopy H₀ H₁)
-    (Kt' := continuationHomotopy H₀ H₁) (u := loopInterpolation x₀ x₁)
-    (u' := loopInterpolation x₀ x₁) rfl
-    (funext fun y ↦ by
-      simp only [continuationHomotopy_def, smoothTransition_max_min, hper hH₀, hper hH₁])
-    (by simp only [loopInterpolation_apply, smoothSegmentPath_def, smoothTransition_max_min,
-      hperx hx₀p, hperx hx₁p])
-  rw [heq]
-  exact hB _ ⟨⟨le_max_left _ _, max_le zero_le_one (min_le_right _ _)⟩,
-    ⟨Int.fract_nonneg t, (Int.fract_lt_one t).le⟩⟩
-
-omit [FiniteDimensional ℝ V] in
-/-- A map of `ℝ × ℝ` which beyond the height `T` is the stationary cylinder over a solution `x`
-of `x' = X(t, x)` has loops converging uniformly to `x`, with slice defects tending uniformly to
-zero, as `s → ∞`. -/
-private theorem tendstoUniformlyOn_and_sliceDefect_of_forall_le_eq {X : ℝ → V → V} {x : ℝ → V}
-    (hx : ∀ t, HasDerivAt x (X t (x t)) t) {u : ℝ × ℝ → V} {T : ℝ}
-    (hu : ∀ ζ : ℝ × ℝ, T ≤ ζ.1 → u ζ = x ζ.2) :
-    TendstoUniformlyOn (fun s t ↦ u (s, t)) x atTop (Icc 0 1) ∧
-      TendstoUniformlyOn (fun s t ↦ sliceDefect X u (s, t)) 0 atTop (Icc 0 1) := by
-  have h := tendstoUniformly_and_sliceDefect_of_eventuallyEq (u := u) hx
-    ((eventually_gt_atTop T).mono fun s hs t ↦ by
-      filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds
-        (show T < (s, t).1 from hs)] with w hw
-      exact hu w hw.le)
-  exact ⟨h.1.tendstoUniformlyOn, h.2.tendstoUniformlyOn⟩
-
-/-- The time-dependent Hamiltonian flow only depends on the Hamiltonian, not on the Lipschitz bound
-used to construct it. -/
-private theorem timeDependentHamiltonianFlow_eq_of_eq (ω : SymplecticForm V) {A B : ℝ → V → ℝ}
-    (e : A = B) {K K' : ℝ≥0} (hA : LipschitzWith K (ω.timeDependentHamiltonianSuspension A))
-    (hB : LipschitzWith K' (ω.timeDependentHamiltonianSuspension B)) :
-    ω.timeDependentHamiltonianFlow A hA = ω.timeDependentHamiltonianFlow B hB := by
-  subst e
-  exact ω.timeDependentHamiltonianFlow_congr A hA hB
-
-end Orbit
-
 /-! ### Changing the Hamiltonian at one end -/
 
 section Index
@@ -274,11 +134,11 @@ private theorem pairOfPants_end_of_comp_positiveEndChart_eq {H : Puncture → �
         (u ∘ positiveEndChart q) (s, t)) 0 atTop (Icc 0 1)) := by
   have hHd : ∀ q t, Differentiable ℝ (H q t) := fun q t ↦
     ((hHs q).differentiable two_ne_zero).comp (differentiable_const t |>.prodMk differentiable_id)
-  refine ⟨fun q z hz hzT ↦ ?_, fun q ↦ (tendstoUniformlyOn_and_sliceDefect_of_forall_le_eq
-    (hx q) (u := u ∘ positiveEndChart q) (hux q)).1, fun q ↦
-    (tendstoUniformlyOn_and_sliceDefect_of_forall_le_eq (hx q) (hux q)).2⟩
-  exact (imInnerSymplecticForm F).isComplexLinearMap_perturbedFDeriv_of_comp_positiveEndChart_eq
-    (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
+  refine ⟨fun q z hz hzT ↦ ?_, fun q ↦ (tendstoUniformly_and_sliceDefect_of_forall_le_eq
+    (hx q) (u := u ∘ positiveEndChart q) (hux q)).1.tendstoUniformlyOn, fun q ↦
+    (tendstoUniformly_and_sliceDefect_of_forall_le_eq (hx q) (hux q)).2.tendstoUniformlyOn⟩
+  exact isComplexLinearMap_perturbedFDeriv_of_comp_positiveEndChart_eq
+    (ω := imInnerSymplecticForm F) (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
     (Je := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) hH hHd hT (fun _ _ ↦ rfl)
     (hK q) (hx q) (hux q) hz (by linarith)
     ((hu.differentiableOn one_ne_zero z hz).differentiableAt
@@ -336,53 +196,6 @@ private theorem isFredholm_and_memLp_of_comp_positiveEndChart_eq {H : Puncture �
     (fun z hz ↦ contDiffAt_uncurry_pairOfPantsPerturbation hH hHs₂ hz (u z) 1)
     (fun z hz ↦ contDiffAt_uncurry_pairOfPantsPerturbation hH hHs₂ hz (u z) I) hu₁ hF hux' hδ⟩
 
-/-- **The continuation operator along the interpolating cylinder.** Let `F` be a
-finite-dimensional complex inner product space with `ω = Im ⟪·, ·⟫`, let `H₋`, `H₊` be period-one,
-jointly `C³` Hamiltonians with globally Lipschitz vector fields, and `x₋`, `x₊` nondegenerate
-one-periodic orbits of them. The realization `W^{1,2}(ℝ × S¹, F) → L²(ℝ × S¹, F)` of the
-linearized Floer operator of the continuation datum `H_{(s, t)} dt` from `H₋` to `H₊`, with the
-structure `i`, along the interpolating cylinder `x₋(t) + β(s) (x₊(t) - x₋(t))` is Fredholm, of
-index `CZ(H₊, x₊) - CZ(H₋, x₋)`. The cylinder need not solve the Floer equation. -/
-theorem isFredholm_and_index_floerSobolevOperator_continuationHomotopy_loopInterpolation
-    {Hm Hp : ℝ → F → ℝ} {Km Kp : ℝ≥0}
-    (hXm : LipschitzWith Km ((imInnerSymplecticForm F).timeDependentHamiltonianSuspension Hm))
-    (hHm : ContDiff ℝ 3 (uncurry Hm)) (hHmper : Periodic Hm 1) {xm : ℝ → F}
-    (hxm : ∀ t, HasDerivAt xm ((imInnerSymplecticForm F).hamiltonianVectorField (Hm t) (xm t)) t)
-    (hxmper : Periodic xm 1)
-    (hndm : IsNondegenerateFixedPt 𝓘(ℝ, F)
-      ((imInnerSymplecticForm F).timeDependentHamiltonianFlow Hm hXm 0 1) (xm 0))
-    (hXp : LipschitzWith Kp ((imInnerSymplecticForm F).timeDependentHamiltonianSuspension Hp))
-    (hHp : ContDiff ℝ 3 (uncurry Hp)) (hHpper : Periodic Hp 1) {xp : ℝ → F}
-    (hxp : ∀ t, HasDerivAt xp ((imInnerSymplecticForm F).hamiltonianVectorField (Hp t) (xp t)) t)
-    (hxpper : Periodic xp 1)
-    (hndp : IsNondegenerateFixedPt 𝓘(ℝ, F)
-      ((imInnerSymplecticForm F).timeDependentHamiltonianFlow Hp hXp 0 1) (xp 0)) :
-    ((imInnerSymplecticForm F).floerSobolevOperator 2
-      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (continuationHomotopy Hm Hp) (loopInterpolation xm xp)).IsFredholm ∧
-    (((imInnerSymplecticForm F).floerSobolevOperator 2
-      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (continuationHomotopy Hm Hp) (loopInterpolation xm xp)).index : ℝ) =
-      (imInnerSymplecticForm F).orbitConleyZehnderIndex (hHp.of_le (by norm_num))
-          (continuous_iff_continuousAt.2 fun t ↦ (hxp t).continuousAt) -
-        (imInnerSymplecticForm F).orbitConleyZehnderIndex (hHm.of_le (by norm_num))
-          (continuous_iff_continuousAt.2 fun t ↦ (hxm t).continuousAt) := by
-  have hHm₂ : ContDiff ℝ 2 (uncurry Hm) := hHm.of_le (by norm_num)
-  have hHp₂ : ContDiff ℝ 2 (uncurry Hp) := hHp.of_le (by norm_num)
-  have hcyl := isCylindricalNearEnds_continuationHomotopy_ofComplexModule hHm₂ hHp₂
-    (loopInterpolation xm xp)
-  have hv := contDiff_loopInterpolation
-    (contDiff_one_of_hasDerivAt_hamiltonianVectorField _ (hHm₂.of_le one_le_two) hxm)
-    (contDiff_one_of_hasDerivAt_hamiltonianVectorField _ (hHp₂.of_le one_le_two) hxp)
-  obtain ⟨⟨hvxm, hδm⟩, ⟨hvxp, hδp⟩⟩ := tendstoUniformlyOn_loopInterpolation hxm hxp
-  exact ⟨isFredholm_floerSobolevOperator_of_cylindrical _ imInnerSymplecticForm_apply hcyl
-    hv.continuous hXm hHm hHmper hxm hxmper hndm hvxm hXp hHp hHpper hxp hxpper hndp hvxp
-    (p := 2) le_rfl ENNReal.ofNat_ne_top,
-    index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub _ imInnerSymplecticForm_apply hcyl
-    contDiff_const contDiff_const (contDiff_uncurry_continuationHomotopy hHm₂ hHp₂)
-    (fun _ _ ↦ imInnerSymplecticForm_compatible) hv hXm hHm hHmper hxm hxmper hndm hvxm hδm hXp
-    hHp hHpper hxp hxpper hndp hvxp hδp⟩
-
 /-- **The end data after changing one end.** If `G` and `H` agree off the end `q`, the orbits
 `x_p` of the end Hamiltonians `G'_p`, with `x_q` replaced by an orbit `y` of `H'_q`, are orbits of
 the end Hamiltonians `H'_p`, nondegenerate when the `x_p` and `y` are. -/
@@ -422,7 +235,7 @@ private theorem update_endData {G H : Puncture → ℝ → F → ℝ} {q : Punct
   · simpa using hyp
   · simpa [update_of_ne hpq] using hxp p
   · simpa using hndy
-  · rw [update_of_ne hpq, timeDependentHamiltonianFlow_eq_of_eq _ (hGH' p hpq).symm (hXH p)
+  · rw [update_of_ne hpq, timeDependentHamiltonianFlow_congr _ (hGH' p hpq).symm (hXH p)
       (hXG p)]
     exact hndx p
 
@@ -576,7 +389,8 @@ theorem exists_isFredholm_and_index_floerConformalSobolevOperator_update_eq
   have hvx : ∀ ζ : ℝ × ℝ, ζ.1 ≤ 0 → loopInterpolation (x q) y ζ = x q ζ.2 :=
     fun ⟨_, t⟩ hs ↦ loopInterpolation_of_nonpos _ _ hs t
   obtain ⟨hDv, hindv⟩ :=
-    isFredholm_and_index_floerSobolevOperator_continuationHomotopy_loopInterpolation (hXG q) hG'
+    isFredholm_and_index_floerSobolevOperator_continuationHomotopy_loopInterpolation _
+      imInnerSymplecticForm_apply (hXG q) hG'
       (periodic_positiveEndHamiltonian (hG q)) (hx q) (hxp q) (hndx q) (hXH q) hH'
       (periodic_positiveEndHamiltonian (hH q)) hy hyp hndy
   obtain ⟨Bv, hvB⟩ := exists_forall_norm_floerJetCoeff_continuationHomotopy_loopInterpolation_le
@@ -675,11 +489,11 @@ private theorem piecewise_endData {c : Puncture → ℝ} (hc' : ∀ q (k : ℤ),
   · simpa only [Finset.piecewise_eq_of_mem _ _ _ hp] using hyp p
   · simp only [Finset.piecewise_eq_of_notMem _ _ _ hp]
     exact fun _ ↦ rfl
-  · rw [timeDependentHamiltonianFlow_eq_of_eq _
+  · rw [timeDependentHamiltonianFlow_congr _
       ((positiveEndHamiltonian_piecewise _ _ _ _).trans (Finset.piecewise_eq_of_mem _ _ _ hp))
       (hXs p) (hX p), Finset.piecewise_eq_of_mem _ _ _ hp]
     exact hnd p
-  · rw [timeDependentHamiltonianFlow_eq_of_eq _
+  · rw [timeDependentHamiltonianFlow_congr _
       ((positiveEndHamiltonian_piecewise _ _ _ _).trans (Finset.piecewise_eq_of_notMem _ _ _ hp))
       (hXs p)
       (lipschitzWith_timeDependentHamiltonianSuspension_positiveEndHamiltonian_div_two_mul_norm_sq
@@ -755,7 +569,7 @@ private theorem exists_isFredholm_and_index_piecewise {c : Puncture → ℝ}
     obtain ⟨w, hw, T', hT', hwx, hFw, hindw⟩ :=
       exists_isFredholm_and_index_floerConformalSobolevOperator_update_eq hGH hGp hHp hGs hHs' hXG
         hXH hxG hxGp hndG (y := y q) (by rw [hHq]; exact hy q) (hyp q)
-        (by rw [timeDependentHamiltonianFlow_eq_of_eq _ hHq (hXH q) (hX q)]; exact hnd q) hu hT hux
+        (by rw [timeDependentHamiltonianFlow_congr _ hHq (hXH q) (hX q)]; exact hnd q) hu hT hux
     refine ⟨w, hw, T', hT.trans hT', fun p ζ hζ ↦ by rw [Finset.piecewise_insert]; exact hwx p ζ hζ,
       hFw, ?_⟩
     rw [hindw, hind, Finset.sum_insert hq,
