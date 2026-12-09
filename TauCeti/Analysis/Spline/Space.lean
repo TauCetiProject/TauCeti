@@ -216,6 +216,17 @@ theorem sub_eq_mul_splineSpaceEquiv_snd (hmult : ∀ i, mult i ≤ n + 1)
   conv_lhs => rw [← (splineSpaceEquiv hmult).symm_apply_apply s, coe_splineSpaceEquiv_symm,
     jumpSum_succ_sub_castSucc]
 
+/-- The `i`-th entry of the second component of `splineSpaceEquiv` is the jump of the spline at
+the interior breakpoint `x (i + 1)` divided by `(X - x (i + 1)) ^ (n + 1 - mult i)`. -/
+@[simp]
+theorem coe_splineSpaceEquiv_snd (hmult : ∀ i, mult i ≤ n + 1) (s : splineSpace n K x mult)
+    (i : Fin K) :
+    ((splineSpaceEquiv hmult s).2 i : R[X]) =
+      ((s : Fin (K + 1) → R[X]) i.succ - (s : Fin (K + 1) → R[X]) i.castSucc) /ₘ
+        (X - C (x i.succ.castSucc)) ^ (n + 1 - mult i) := by
+  rw [sub_eq_mul_splineSpaceEquiv_snd hmult s i,
+    mul_divByMonic_cancel_left _ ((monic_X_sub_C _).pow _)]
+
 /-- **Dimension of a spline space.** The splines of degree `n` with multiplicities
 `mult i ≤ n + 1` at the `K` interior breakpoints form a space of dimension
 `n + 1 + ∑ i, mult i`: the first piece contributes `n + 1` coefficients and each interior
