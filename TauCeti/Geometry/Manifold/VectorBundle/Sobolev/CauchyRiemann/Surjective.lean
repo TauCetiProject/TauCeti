@@ -49,7 +49,7 @@ open SmoothAlmostComplexStructure
 namespace IsRealCauchyRiemannOperator
 
 variable {M : Type} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ) ∞ M] [T2Space M]
-  [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
+  [MeasurableSpace M] [BorelSpace M]
   {L : M → Type} [TopologicalSpace (TotalSpace ℂ L)] [∀ x, AddCommGroup (L x)]
   [∀ x, Module ℝ (L x)] [∀ x, Module ℂ (L x)] [∀ x, IsScalarTower ℝ ℂ (L x)]
   [∀ x, TopologicalSpace (L x)] [∀ x, IsTopologicalAddGroup (L x)] [∀ x, ContinuousSMul ℝ (L x)]
