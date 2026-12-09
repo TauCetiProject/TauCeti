@@ -13,7 +13,6 @@ public import Mathlib.AlgebraicTopology.SimplicialSet.PiZero
 public import TauCeti.AlgebraicTopology.SimplicialSet.CompStruct
 public import TauCeti.AlgebraicTopology.SimplicialSet.Op
 public import TauCeti.CategoryTheory.Core
-import Mathlib.AlgebraicTopology.SimplicialSet.HornColimits
 import Mathlib.AlgebraicTopology.SimplicialSet.KanComplex.FundamentalGroupoid
 
 /-!
