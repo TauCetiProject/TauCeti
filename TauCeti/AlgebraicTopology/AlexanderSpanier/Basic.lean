@@ -50,7 +50,11 @@ coboundary `(x₀, x₁) ↦ ψ(x₁) - ψ(x₀)` is locally zero exactly when `
 (`TauCeti.AlexanderSpanier.cohomologyMap_zero_comp_cohomologyZeroIso_hom`, and
 `TauCeti.AlexanderSpanier.cohomologyMap_cohomologyZeroIso_inv_apply` for the class of a locally
 constant function). In particular `H⁰(X; M)` is nontrivial for a nonempty space and nontrivial
-coefficients (`TauCeti.AlexanderSpanier.nontrivial_cohomology_zero`). Locally constant
+coefficients (`TauCeti.AlexanderSpanier.nontrivial_cohomology_zero`), and for a nonempty
+preconnected space it is `M`, the classes of the constant functions
+(`TauCeti.AlexanderSpanier.cohomologyZeroEquivOfPreconnectedSpace`); so every continuous map out of
+a preconnected space is surjective on `H⁰`
+(`TauCeti.AlexanderSpanier.cohomologyMap_zero_surjective_of_preconnectedSpace`). Locally constant
 functions are constant on connected components, whereas the degree-zero singular cohomology
 consists of the functions constant on path components.
 
@@ -605,6 +609,44 @@ instance nontrivial_cohomology_zero [Nonempty X] [Nontrivial M] :
     refine ⟨⟨LocallyConstant.const X m, 0, fun h ↦ hm ?_⟩⟩
     simpa using LocallyConstant.congr_fun h (Classical.arbitrary X)
   exact (cohomologyZeroIso R X M).toLinearEquiv.symm.injective.nontrivial
+
+/-- **Degree-zero cohomology of a connected space.** On a nonempty preconnected space every locally
+constant function is constant, so `m ↦ [m]`, the class of the constant function with value `m`, is
+an isomorphism `M ≃ H⁰(X; M)`. -/
+def cohomologyZeroEquivOfPreconnectedSpace [PreconnectedSpace X] [Nonempty X] :
+    M ≃ₗ[R] cohomology R X M 0 :=
+  (LinearEquiv.ofBijective (LocallyConstant.constₗ R)
+    ⟨fun m m' h ↦ by simpa using LocallyConstant.congr_fun h (Classical.arbitrary X),
+      fun ψ ↦ ⟨ψ (Classical.arbitrary X), (ψ.eq_const _).symm⟩⟩).trans
+    (cohomologyZeroIso R X M).toLinearEquiv.symm
+
+/-- The isomorphism `M ≃ H⁰(X; M)` of a nonempty preconnected space sends `m` to the class of the
+constant function with value `m`. -/
+@[simp]
+lemma cohomologyZeroEquivOfPreconnectedSpace_apply [PreconnectedSpace X] [Nonempty X] (m : M) :
+    cohomologyZeroEquivOfPreconnectedSpace R X M m =
+      (cohomologyZeroIso R X M).inv.hom (LocallyConstant.const X m) :=
+  (rfl)
+
+variable {R X M} in
+/-- **Degree-zero classes on a preconnected space are pulled back.** For a continuous map
+`f : Y → X` out of a preconnected space, `f^* : H⁰(X; M) → H⁰(Y; M)` is surjective: every class on
+`Y` is the class of a constant function, which is the pullback of the same constant function on
+`X`. -/
+theorem cohomologyMap_zero_surjective_of_preconnectedSpace {Y : Type u} [TopologicalSpace Y]
+    [PreconnectedSpace Y] (f : C(Y, X)) : Function.Surjective (cohomologyMap R M f 0).hom := by
+  intro c
+  cases isEmpty_or_nonempty Y with
+  | inl _ =>
+    -- On the empty space the only locally constant function is zero.
+    obtain ⟨ψ, rfl⟩ := (cohomologyZeroIso R Y M).toLinearEquiv.symm.surjective c
+    obtain rfl : ψ = 0 := LocallyConstant.ext isEmptyElim
+    exact ⟨0, by simp⟩
+  | inr _ =>
+    obtain ⟨m, rfl⟩ := (cohomologyZeroEquivOfPreconnectedSpace R Y M).surjective c
+    refine ⟨(cohomologyZeroIso R X M).inv.hom (LocallyConstant.const X m), ?_⟩
+    rw [cohomologyMap_cohomologyZeroIso_inv_apply, cohomologyZeroEquivOfPreconnectedSpace_apply]
+    congr 1
 
 end DegreeZero
 
