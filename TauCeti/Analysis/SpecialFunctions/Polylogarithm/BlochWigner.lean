@@ -535,11 +535,9 @@ theorem hasFDerivAt_blochWigner {z : ℂ} (h₀ : z ≠ 0) (h₁ : z ≠ 1) :
     field_simp
     ring
   refine h.congr_fderiv (ContinuousLinearMap.ext fun v ↦ ?_)
-  simp only [neg_apply, ContinuousLinearMap.coe_comp, Function.comp_apply,
-    ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.toSpanSingleton_apply,
-    FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul,
-    Complex.imCLM_apply]
-  rw [mul_comm v, ← mul_assoc, hc, neg_mul, Complex.neg_im, neg_neg]
+  have hv := congrArg Complex.im (congrArg (v * ·) hc)
+  simp at hv ⊢
+  linear_combination -hv
 
 /-- **The chain rule for the Bloch–Wigner function**: if `f : E → ℂ` has real differential `f'`
 at `x` and `f x ∉ {0, 1}`, the value possibly on the cut `(1, ∞)`, then `D ∘ f` has real
