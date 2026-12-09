@@ -40,9 +40,11 @@ their number `formCount S₀ L`, which is at most `card ι · s` when the forms 
 This is the contradiction of the penultimate-minimum theorem (Bombieri–Gubler, Theorem 7.5.13,
 Steps IV–VI). Given a chain, choose a large `D` and the multidegree `d h = ⌈D / log Q h⌉`, so that
 `D ≤ d h log Q h ≤ D + log Q h` and `d (h + 1) ≤ σ d h`. Siegel's lemma, the generalized Roth lemma
-and Evertse's grid lemma give a polynomial `R` of small height with coefficients in the band
-`|∑ h, J (h, i) / d h - (m + 1) / card ι| ≤ 2 (m + 1) (card ι - 1) η` at every place, not vanishing
-at a point built from bases of the `V(Q h)` drawn from the domains
+and Evertse's grid lemma give a polynomial `R` of small height whose monomial support, in the
+coordinates given by the forms `L v`, lies in the band
+`|∑ h, J (h, i) / d h - (m + 1) / card ι| ≤ 2 (m + 1) (card ι - 1) η` at every infinite place and
+every place of `S₀`, and which does not vanish at a point built from bases of the `V(Q h)` drawn
+from the domains
 (`TauCeti.NumberField.exists_isMultiHomogeneous_eval_sum_intCast_mul_ne_zero`). The product formula
 then bounds the value of `R` there
 (`TauCeti.NumberField.exists_forall_zero_le_logHeight_add`), and the bound is negative for large
