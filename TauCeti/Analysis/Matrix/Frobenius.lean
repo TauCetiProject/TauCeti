@@ -82,7 +82,8 @@ and the inner product together.
   `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC.)
 * `Matrix.frobenius_norm_mul_le` and `Matrix.frobenius_norm_conjTranspose_mul_diagonal_mul_self_le`
   — submultiplicativity of the Frobenius norm for rectangular matrices over any non-unital
-  seminormed ring, and the resulting sign-twisted Gram bound `‖Cᴴ * diagonal δ * C‖ ≤ ‖C‖ ^ 2`.
+  seminormed ring, and the bound `‖Cᴴ * diagonal d * C‖ ≤ ‖C‖ ^ 2` when left multiplication by
+  each `d i` is norm nonincreasing.
 * `Matrix.UnitaryGroup.frobenius_inner_conj` and `Matrix.UnitaryGroup.frobenius_real_inner_conj` —
   conjugation preserves the scalar and real inner products, and
   `Matrix.UnitaryGroup.frobenius_norm_conj` — it preserves the norm.
@@ -636,16 +637,15 @@ theorem frobenius_norm_mul_le {K k : Type*} [Fintype k] [NonUnitalSeminormedRing
   rw [Finset.sum_comm (f := fun j r ↦ ‖Q r j‖ ^ 2), ← frobenius_norm_sq_eq_sum_norm_sq,
     ← frobenius_norm_sq_eq_sum_norm_sq]
 
-/-- For a rectangular matrix `C : Matrix m n K` over a seminormed ring with `[StarAddMonoid K]`
-and `[NormedStarGroup K]` and a sign vector `δ : m → ℤˣ`, the Frobenius norm of the sign-twisted
-Gram matrix `Cᴴ * diagonal (fun i ↦ (δ i : K)) * C` is at most `‖C‖ ^ 2`. -/
+/-- If left multiplication by each diagonal coefficient is norm nonincreasing, then the
+Frobenius norm of `Cᴴ * diagonal d * C` is at most the squared Frobenius norm of `C`. -/
 theorem frobenius_norm_conjTranspose_mul_diagonal_mul_self_le {K : Type*} [DecidableEq m]
-    [SeminormedRing K] [StarAddMonoid K] [NormedStarGroup K]
-    (δ : m → ℤˣ) (C : Matrix m n K) :
-    ‖Cᴴ * Matrix.diagonal (fun i ↦ (δ i : K)) * C‖ ≤ ‖C‖ ^ 2 := by
-  have h_diag : ‖Matrix.diagonal (fun i ↦ (δ i : K)) * C‖ ≤ ‖C‖ :=
+    [NonUnitalSeminormedRing K] [StarAddMonoid K] [NormedStarGroup K]
+    {d : m → K} (hd : ∀ i x, ‖d i * x‖ ≤ ‖x‖) (C : Matrix m n K) :
+    ‖Cᴴ * Matrix.diagonal d * C‖ ≤ ‖C‖ ^ 2 := by
+  have h_diag : ‖Matrix.diagonal d * C‖ ≤ ‖C‖ :=
     frobenius_norm_le_of_norm_le fun i j ↦ by
-      rcases Int.units_eq_one_or (δ i) with h | h <;> simp [h]
+      simpa only [diagonal_mul] using hd i (C i j)
   rw [Matrix.mul_assoc]
   exact (frobenius_norm_mul_le _ _).trans <| by
     rw [frobenius_norm_conjTranspose, sq]
