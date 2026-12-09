@@ -45,6 +45,7 @@ algebraic modular forms.
 * `Representation.isInvariantSesqForm_coindPairing`: the pairing is invariant under right
   translation by `G`.
 * `Representation.isSymm_coindPairing`: the pairing is hermitian when `B` is.
+* `Representation.re_coindPairing_self_pos`: the pairing is positive definite when `B` is.
 
 ## References
 
@@ -186,5 +187,37 @@ theorem isSymm_coindPairing (hK : HasFiniteType φ.range K) (hB : IsInvariantSes
       rw [Function.comp_apply, starAddEquiv_apply, ← starRingEnd_apply, hBs.eq])
 
 end Pairing
+
+section Positive
+
+variable {𝕜 H G W : Type*} [RCLike 𝕜] [Group H] [Group G] [AddCommMonoid W] [Module 𝕜 W]
+  {φ : H →* G} {σ : Representation 𝕜 H W} {B : W →ₗ⋆[𝕜] W →ₗ[𝕜] 𝕜} [TopologicalSpace G]
+  [IsTopologicalGroup G] {K : Subgroup G} (S : Subrepresentation (coind φ σ))
+  (hS : S ≤ (coind φ σ).smoothVectors)
+
+/-- **The pairing is positive definite when `B` is**: if `re (B w w) > 0` for every `w ≠ 0`, then
+`re ⟨f, f⟩_B > 0` for every `f ≠ 0`. -/
+theorem re_coindPairing_self_pos (hK : HasFiniteType φ.range K) (hB : IsInvariantSesqForm σ B)
+    (hBpos : ∀ w, w ≠ 0 → 0 < RCLike.re (B w w)) {f : S.toSubmodule} (hf : f ≠ 0) :
+    0 < RCLike.re (coindPairing B S hS hK hB f f) := by
+  have hopen := isOpen_rightTranslationStabilizer_apply_coindV (B := B) (hS f.property)
+    (hS f.property)
+  -- The real part commutes with the class integral.
+  rw [coindPairing_apply, map_classIntegral hK (RCLike.re : 𝕜 →+ ℝ)
+    (fun _ hγ g ↦ hB.apply_coindV_mul _ _ hγ g) hopen]
+  obtain ⟨g₀, hg₀⟩ : ∃ g, (f : coindV φ σ).val g ≠ 0 := by
+    by_contra! h0
+    exact hf (Subtype.ext (Subtype.ext (funext h0)))
+  have h_nonneg (w : W) : 0 ≤ RCLike.re (B w w) := by
+    obtain rfl | hw := eq_or_ne w 0
+    · simp
+    · exact (hBpos w hw).le
+  refine classIntegral_pos hK (fun _ hγ g ↦ ?_) (Subgroup.isOpen_mono (fun u hu ↦ ?_) hopen)
+    (fun g ↦ h_nonneg _) (hBpos _ hg₀)
+  · simp only [Function.comp_apply, hB.apply_coindV_mul _ _ hγ g]
+  · exact mem_rightTranslationStabilizer.2 fun g ↦ by
+      simp only [Function.comp_apply, mem_rightTranslationStabilizer.1 hu g]
+
+end Positive
 
 end Representation

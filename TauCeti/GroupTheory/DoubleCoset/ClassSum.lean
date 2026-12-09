@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Rat
+public import Mathlib.Algebra.Order.Module.Defs
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.GroupTheory.DoubleCoset.Mass
 import TauCeti.Algebra.Module.Rat
@@ -680,6 +681,38 @@ theorem classIntegral_comp_mul_right (hK : HasFiniteType Γ K) {f : G → W}
       (fun k hk g ↦ mem_rightTranslationStabilizer.1 (Subgroup.mem_inf.1 hk).1 g) b hbM,
     classIntegral_eq_inv_relIndex_smul_doubleCosetClassSum hl hJK inf_le_left, h_index,
     inv_natCast_mul_smul_nsmul Subgroup.relIndex_ne_zero]
+
+/-- **The class integral is positive** on a nonnegative function with values in an ordered
+`ℚ`-module, left invariant under `Γ` with open stabiliser, that is positive somewhere, for `(Γ, K)`
+of finite type. -/
+theorem classIntegral_pos [PartialOrder W] [IsOrderedCancelAddMonoid W] [PosSMulStrictMono ℚ W]
+    (hK : HasFiniteType Γ K) {f : G → W}
+    (hl : ∀ γ ∈ Γ, ∀ g, f (γ * g) = f g) (hf : IsOpen (rightTranslationStabilizer f : Set G))
+    (h_nonneg : ∀ g, 0 ≤ f g) {g₀ : G} (h_pos : 0 < f g₀) : 0 < classIntegral Γ K f := by
+  -- Compute at the open level `J = Stab f ∩ K`, a finite sum of nonnegative terms.
+  set J := rightTranslationStabilizer f ⊓ K
+  have hJK : J ≤ K := inf_le_right
+  have : J.IsFiniteRelIndex K :=
+    Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact (hf.inter hK.isOpen) hK.isCompact
+  have := hK.finite_doubleCoset
+  have := finite_doubleCoset_of_le (Γ := Γ) hJK
+  have := Fintype.ofFinite (DoubleCoset.Quotient (Γ : Set G) J)
+  have hr (k) (hk : k ∈ J) (g : G) : f (g * k) = f g :=
+    mem_rightTranslationStabilizer.1 (Subgroup.mem_inf.1 hk).1 g
+  -- Every stabiliser `Γ ∩ g J g⁻¹` lies in `Γ ∩ g K g⁻¹`, so it is finite.
+  have h_card (g : G) : (0 : ℚ) < (Nat.card (mackeySubgroup g J Γ) : ℚ)⁻¹ := by
+    have := hK.finite_mackeySubgroup g
+    have : Finite (mackeySubgroup g J Γ) :=
+      Finite.of_injective _ (Subgroup.inclusion_injective (mackeySubgroup_mono_left hJK))
+    exact inv_pos.2 (Nat.cast_pos.2 Nat.card_pos)
+  rw [classIntegral_eq_inv_relIndex_smul_doubleCosetClassSum hl hJK inf_le_left,
+    doubleCosetClassSum_def, finsum_eq_sum_of_fintype]
+  refine smul_pos (inv_pos.2 (Nat.cast_pos.2 (Nat.pos_of_ne_zero Subgroup.relIndex_ne_zero)))
+    (Finset.sum_pos' (fun q _ ↦ smul_nonneg (h_card _).le (h_nonneg _))
+      ⟨DoubleCoset.mk Γ J g₀, Finset.mem_univ _, smul_pos (h_card _) ?_⟩)
+  -- The representative of the class of `g₀` is `γ g₀ k`, where `f` takes the value `f g₀`.
+  obtain ⟨γ, hγ, k, hk, h⟩ := DoubleCoset.mk_out_eq_mul Γ J g₀
+  rwa [h, hr k hk, hl γ hγ]
 
 end ClassIntegral
 
