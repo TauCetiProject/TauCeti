@@ -11,10 +11,16 @@ public import Mathlib.Probability.Kernel.Posterior
 /-!
 # Posterior kernels at atoms and under invariance
 
-Bayes' formula determines the posterior mass of each parameter atom at every observation
-of positive marginal mass. Neither the parameter space nor the observation space needs to
-be countable. In particular, the formula evaluates reverse transition probabilities of a
-Markov chain at atoms of its marginal law.
+Bayes' formula determines the posterior at every observation `x` of positive marginal mass: it is
+the prior weighted by the likelihood `ω ↦ κ ω {x}` and normalized by the marginal mass of `{x}`
+(`ProbabilityTheory.posterior_apply_of_ne_zero`). Neither the parameter space nor the observation
+space needs to be countable. So, on a discrete observation space, a posterior is identified at
+every observation of positive probability, rather than only almost everywhere, once the weighted
+prior is recognized as a multiple of a probability measure
+(`ProbabilityTheory.posterior_apply_eq_of_withDensity_eq_smul`); this is how conjugate updates
+for discrete data are computed. Evaluated at a parameter atom, the formula gives reverse
+transition probabilities of a Markov chain at atoms of its marginal law
+(`ProbabilityTheory.posterior_apply_singleton_eq_div`).
 
 The proof uses Mathlib's joint-law identity `compProd_posterior_eq_map_swap`.
 For a finite kernel preserving a finite measure, `Kernel.Invariant.compProd_posterior_eq_map_swap`
@@ -34,6 +40,36 @@ variable {Ω X : Type*} [MeasurableSpace Ω] [MeasurableSpace X]
   [StandardBorelSpace Ω] [Nonempty Ω]
   {κ : Kernel Ω X} [IsFiniteKernel κ] {μ : Measure Ω} [IsFiniteMeasure μ]
 
+/-- **Bayes' formula at an atom of the observation.** At an observation `x` of nonzero
+marginal mass, the posterior is the prior weighted by the likelihood `ω ↦ κ ω {x}`, divided by
+the marginal mass of `{x}`. At a zero-mass observation the joint-law identity does not determine
+the posterior, so that case is excluded. -/
+theorem posterior_apply_of_ne_zero [MeasurableSingletonClass X] {x : X}
+    (hx : (κ ∘ₘ μ) {x} ≠ 0) :
+    (κ†μ) x = ((κ ∘ₘ μ) {x})⁻¹ • μ.withDensity fun ω ↦ κ ω {x} := by
+  ext s hs
+  have h := congrArg (fun ν : Measure (X × Ω) ↦ ν ({x} ×ˢ s))
+    (compProd_posterior_eq_map_swap (κ := κ) (μ := μ))
+  simp only [Measure.map_apply measurable_swap ((measurableSet_singleton x).prod hs),
+    Set.preimage_swap_prod, Measure.compProd_apply_prod (measurableSet_singleton x) hs,
+    Measure.compProd_apply_prod hs (measurableSet_singleton x), lintegral_singleton] at h
+  rw [smul_apply, smul_eq_mul, withDensity_apply _ hs, ← h, mul_comm, mul_assoc,
+    ENNReal.mul_inv_cancel hx (measure_ne_top _ _), mul_one]
+
+/-- **Conjugate updates at an atom.** If the prior weighted by the likelihood of the observation
+`x` is a nonzero multiple of a probability measure `ν`, then the posterior at `x` is `ν`. The
+multiple is then the marginal mass of `{x}`. -/
+theorem posterior_apply_eq_of_withDensity_eq_smul [MeasurableSingletonClass X] {x : X}
+    {ν : Measure Ω} [IsProbabilityMeasure ν] {c : ℝ≥0∞} (hc : c ≠ 0)
+    (h : (μ.withDensity fun ω ↦ κ ω {x}) = c • ν) :
+    (κ†μ) x = ν := by
+  have hmass : (κ ∘ₘ μ) {x} = c := by
+    rw [Measure.bind_apply (measurableSet_singleton x) κ.aemeasurable, ← setLIntegral_univ,
+      ← withDensity_apply _ MeasurableSet.univ, h, smul_apply, measure_univ, smul_eq_mul,
+      mul_one]
+  rw [posterior_apply_of_ne_zero (hmass ▸ hc), h, hmass, smul_smul,
+    ENNReal.inv_mul_cancel hc (hmass ▸ measure_ne_top _ _), one_smul]
+
 /-- **Bayes' formula at atoms.** At an observation with nonzero marginal mass, the posterior
 mass of a parameter atom is its joint mass with the observation divided by the marginal mass.
 At a zero-mass observation the joint-law identity does not determine the posterior, so that
@@ -41,14 +77,9 @@ case is excluded. -/
 theorem posterior_apply_singleton_eq_div [MeasurableSingletonClass X] {x : X}
     (hx : (κ ∘ₘ μ) {x} ≠ 0) (ω : Ω) :
     (κ†μ) x {ω} = μ {ω} * κ ω {x} / (κ ∘ₘ μ) {x} := by
-  apply (ENNReal.eq_div_iff hx (measure_ne_top _ _)).2
-  have h := congrArg (fun ν : Measure (X × Ω) ↦ ν ({x} ×ˢ {ω}))
-    (compProd_posterior_eq_map_swap (κ := κ) (μ := μ))
-  simpa only [Measure.map_apply measurable_swap
-    ((measurableSet_singleton x).prod (measurableSet_singleton ω)), Set.preimage_swap_prod,
-    Measure.compProd_apply_prod (measurableSet_singleton x) (measurableSet_singleton ω),
-    Measure.compProd_apply_prod (measurableSet_singleton ω) (measurableSet_singleton x),
-    lintegral_singleton, mul_comm] using h
+  rw [posterior_apply_of_ne_zero hx, smul_apply, smul_eq_mul,
+    withDensity_apply _ (measurableSet_singleton ω), lintegral_singleton, ENNReal.div_eq_inv_mul,
+    mul_comm (κ ω {x})]
 
 end ProbabilityTheory
 

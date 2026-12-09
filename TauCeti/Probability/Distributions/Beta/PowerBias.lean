@@ -20,6 +20,10 @@ constant.
 * `TauCeti.Probability.powerBias_betaMeasure_of_le` — for `q ≤ -a` the power bias is zero.
 * `TauCeti.Probability.isProbabilityMeasure_powerBias_betaMeasure_iff` — the power bias is a
   probability measure exactly when `q > -a`.
+* `TauCeti.Probability.withDensity_rpow_mul_one_sub_rpow_betaMeasure` — without normalizing,
+  weighting `Beta(a, b)` by `x ^ q * (1 - x) ^ r` gives `B(a + q, b + r) / B(a, b)` times
+  `Beta(a + q, b + r)`. With natural `q` and `r` this is a beta prior times a binomial
+  likelihood.
 
 The range of `q` is exactly the range on which `x ^ q` is integrable, so on it the power-biased law
 is a probability measure. The identity is an instance of
@@ -73,5 +77,29 @@ theorem isProbabilityMeasure_powerBias_betaMeasure_iff {a b q : ℝ} (ha : 0 < a
   · simpa [powerBias_betaMeasure_of_le ha hb hq] using hprob.measure_univ
   · rw [powerBias_betaMeasure ha hb hq]
     exact isProbabilityMeasureBeta (by linarith) hb
+
+/-- Weighting the beta law of shapes `a` and `b` by `x ^ q * (1 - x) ^ r` gives the beta law of
+shapes `a + q` and `b + r`, scaled by the quotient `B(a + q, b + r) / B(a, b)` of beta functions. -/
+theorem withDensity_rpow_mul_one_sub_rpow_betaMeasure {a b q r : ℝ} (hq : 0 < a + q)
+    (hr : 0 < b + r) :
+    ((betaMeasure a b).withDensity fun x ↦ ENNReal.ofReal (x ^ q * (1 - x) ^ r)) =
+      ENNReal.ofReal (beta (a + q) (b + r) / beta a b) • betaMeasure (a + q) (b + r) := by
+  rw [betaMeasure_eq_withDensity_ofReal, betaMeasure_eq_withDensity_ofReal,
+    ← withDensity_mul _ (measurable_betaPDFReal a b).ennreal_ofReal (by fun_prop),
+    ← withDensity_smul _ (measurable_betaPDFReal _ _).ennreal_ofReal]
+  congr 1
+  funext x
+  simp only [Pi.mul_apply, Pi.smul_apply, smul_eq_mul]
+  by_cases hx : 0 < x ∧ x < 1
+  · have h1x : 0 < 1 - x := sub_pos.2 hx.2
+    rw [← ENNReal.ofReal_mul' (mul_nonneg (rpow_nonneg hx.1.le q) (rpow_nonneg h1x.le r)),
+      ← ENNReal.ofReal_mul' (betaPDFReal_nonneg hq hr x)]
+    congr 1
+    have hB := (beta_pos hq hr).ne'
+    rw [betaPDFReal, ite_eq_left hx, betaPDFReal, ite_eq_left hx,
+      show a + q - 1 = a - 1 + q by ring, show b + r - 1 = b - 1 + r by ring, rpow_add hx.1,
+      rpow_add h1x]
+    field_simp
+  · simp [betaPDFReal, hx]
 
 end TauCeti.Probability
