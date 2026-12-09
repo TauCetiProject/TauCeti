@@ -726,6 +726,15 @@ theorem inv_apply_of_eq_infty (hf : f x = ∞) : f⁻¹ x = ((0 : ℂ) : OnePoin
   filter_upwards [f.eventually_ne_infty x, nhdsWithin_le_nhds hne0] with y hy hy0
   rw [inv_apply hy hy0, finitePart_def, ← inv_invChart, inv_inv]
 
+/-- **The inverse has a pole exactly at the zeros.** For a nonzero meromorphic function `f`, the
+function `f⁻¹` has a pole at `x` exactly when `f` vanishes at `x`. -/
+theorem inv_apply_eq_infty_iff (hf : f ≠ 0) : f⁻¹ x = ∞ ↔ f x = ((0 : ℂ) : OnePoint ℂ) := by
+  refine ⟨fun h ↦ by simpa using inv_apply_of_eq_infty h, fun h ↦ by_contra fun hinf ↦ ?_⟩
+  obtain ⟨a, ha⟩ := OnePoint.ne_infty_iff_exists.mp hinf
+  have h1 := mul_apply_of_eq_coe h ha.symm
+  rw [mul_inv_cancel₀ hf, coe_one] at h1
+  simp at h1
+
 /-! ### Finiteness of zeros, and constancy -/
 
 section Compact
