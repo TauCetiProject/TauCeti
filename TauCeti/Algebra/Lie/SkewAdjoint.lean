@@ -257,7 +257,7 @@ theorem lieInvariant_polarBilin (hB : B.lieInvariant L) :
     LinearMap.BilinForm.lieInvariant L
       (QuadraticMap.polarBilin (LinearMap.BilinMap.toQuadraticMap B)) := by
   rw [LinearMap.BilinMap.polarBilin_toQuadraticMap]
-  exact lieInvariant_add hB (lieInvariant_flip hB)
+  exact lieInvariant_add hB (LinearMap.BilinForm.lieInvariant_flip hB)
 
 end Invariant
 
