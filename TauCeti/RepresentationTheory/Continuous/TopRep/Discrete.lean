@@ -51,6 +51,9 @@ theorem discreteTopRep_V (A : Rep.{w} R G) : (discreteTopRep R G A).V = A.V :=
 @[simp]
 theorem discreteTopRep_ρ_apply (A : Rep.{w} R G) (g : G) (a : A.V) :
     (discreteTopRep R G A).ρ g a = A.ρ g a :=
+  -- The action of `G` on `A.V` in the body of `discreteTopRep` is `DistribMulAction.compHom`, for
+  -- which `g • a` is `A.ρ g a` by definition (`Module.End.smul_def`), and in `ofDiscreteModule`
+  -- the operator of `g` is `a ↦ g • a` by definition (`ofDiscreteModule_ρ_apply_apply`).
   (rfl)
 
 /-- Discrete topology is part of the output of `discreteTopRep`. -/
