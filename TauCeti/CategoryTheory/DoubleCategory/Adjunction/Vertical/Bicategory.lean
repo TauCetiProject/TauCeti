@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Bicategory.Functor.Pseudofunctor
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Vertical.Pasting
 public import TauCeti.CategoryTheory.DoubleCategory.Representation.Bicategory
 
@@ -303,85 +302,6 @@ instance (a b : (verticalRepresentation B).GeneratorBicategory) :
 
 variable {B}
 
-private theorem verticalPreimage_whiskerLeft {a b c : Co (Adj B)} (f : a ⟶ b) {g g' : b ⟶ c}
-    (α : g ⟶ g') :
-    (fullyFaithfulVerticalGeneratorEvaluation B ⟨a.unco.obj⟩ ⟨c.unco.obj⟩).preimage
-      (X := Opposite.unop (f ≫ g)) (Y := Opposite.unop (f ≫ g')) (f ◁ α) =
-      @CategoryTheory.Bicategory.whiskerLeft (verticalRepresentation B).GeneratorBicategory
-        _ ⟨a.unco.obj⟩ ⟨b.unco.obj⟩ ⟨c.unco.obj⟩
-        (Opposite.unop f) (Opposite.unop g) (Opposite.unop g')
-        ((fullyFaithfulVerticalGeneratorEvaluation B ⟨b.unco.obj⟩ ⟨c.unco.obj⟩).preimage
-          (X := Opposite.unop g) (Y := Opposite.unop g') α) := by
-  have hp := Pseudofunctor.preimage_whiskerLeft
-    (verticalGeneratorEvaluation B).toPseudofunctor (fullyFaithfulVerticalGeneratorEvaluation B)
-    (a := ⟨a.unco.obj⟩) (b := ⟨b.unco.obj⟩) (c := ⟨c.unco.obj⟩)
-    (Opposite.unop f) (g := (Opposite.unop g)) (g' := Opposite.unop g') α
-  simp only [verticalGeneratorEvaluation_mapComp, Iso.refl_hom, Iso.refl_inv] at hp
-  erw [Category.id_comp, Category.comp_id] at hp
-  exact hp
-
-private theorem verticalPreimage_whiskerRight {a b c : Co (Adj B)}
-    {f f' : a ⟶ b} (α : f ⟶ f') (g : b ⟶ c) :
-    (fullyFaithfulVerticalGeneratorEvaluation B ⟨a.unco.obj⟩ ⟨c.unco.obj⟩).preimage
-      (X := Opposite.unop (f ≫ g)) (Y := Opposite.unop (f' ≫ g)) (α ▷ g) =
-      @CategoryTheory.Bicategory.whiskerRight (verticalRepresentation B).GeneratorBicategory
-        _ ⟨a.unco.obj⟩ ⟨b.unco.obj⟩ ⟨c.unco.obj⟩ (Opposite.unop f) (Opposite.unop f')
-        ((fullyFaithfulVerticalGeneratorEvaluation B ⟨a.unco.obj⟩ ⟨b.unco.obj⟩).preimage
-          (X := Opposite.unop f) (Y := Opposite.unop f') α) (Opposite.unop g) := by
-  have hp := Pseudofunctor.preimage_whiskerRight
-    (verticalGeneratorEvaluation B).toPseudofunctor (fullyFaithfulVerticalGeneratorEvaluation B)
-    (a := ⟨a.unco.obj⟩) (b := ⟨b.unco.obj⟩) (c := ⟨c.unco.obj⟩)
-    (f := (Opposite.unop f)) (f' := Opposite.unop f') α (Opposite.unop g)
-  simp only [verticalGeneratorEvaluation_mapComp, Iso.refl_hom, Iso.refl_inv] at hp
-  erw [Category.id_comp, Category.comp_id] at hp
-  exact hp
-
-private theorem verticalPreimage_leftUnitor {a b : Co (Adj B)} (f : a ⟶ b) :
-    (fullyFaithfulVerticalGeneratorEvaluation B ⟨a.unco.obj⟩ ⟨b.unco.obj⟩).preimage
-      (X := 𝟙 (⟨a.unco.obj⟩ : Adj B) ≫ Opposite.unop f)
-      (Y := Opposite.unop f) (λ_ f).hom =
-        (@CategoryTheory.Bicategory.leftUnitor (verticalRepresentation B).GeneratorBicategory
-          _ ⟨a.unco.obj⟩ ⟨b.unco.obj⟩ (Opposite.unop f)).hom := by
-  have hp := Pseudofunctor.preimage_leftUnitor
-    (verticalGeneratorEvaluation B).toPseudofunctor (fullyFaithfulVerticalGeneratorEvaluation B)
-    (a := ⟨a.unco.obj⟩) (b := ⟨b.unco.obj⟩)
-    (Opposite.unop f)
-  simp only [verticalGeneratorEvaluation_mapComp, verticalGeneratorEvaluation_mapId,
-    Iso.refl_hom] at hp
-  erw [id_whiskerRight, Category.id_comp, Category.id_comp] at hp
-  exact hp
-
-private theorem verticalPreimage_rightUnitor {a b : Co (Adj B)} (f : a ⟶ b) :
-    (fullyFaithfulVerticalGeneratorEvaluation B ⟨a.unco.obj⟩ ⟨b.unco.obj⟩).preimage
-      (X := Opposite.unop (f ≫ 𝟙 b)) (Y := Opposite.unop f) (ρ_ f).hom =
-        (@CategoryTheory.Bicategory.rightUnitor (verticalRepresentation B).GeneratorBicategory
-          _ ⟨a.unco.obj⟩ ⟨b.unco.obj⟩ (Opposite.unop f)).hom := by
-  have hp := Pseudofunctor.preimage_rightUnitor
-    (verticalGeneratorEvaluation B).toPseudofunctor (fullyFaithfulVerticalGeneratorEvaluation B)
-    (a := ⟨a.unco.obj⟩) (b := ⟨b.unco.obj⟩)
-    (Opposite.unop f)
-  simp only [verticalGeneratorEvaluation_mapComp, verticalGeneratorEvaluation_mapId,
-    Iso.refl_hom] at hp
-  erw [whiskerLeft_id, Category.id_comp, Category.id_comp] at hp
-  exact hp
-
-/-- The associator in the 2-cell dual lifts to the vertical generator associator. -/
-private theorem verticalPreimage_associator {a b c d : Co (Adj B)}
-    (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
-    (fullyFaithfulVerticalGeneratorEvaluation B ⟨a.unco.obj⟩ ⟨d.unco.obj⟩).preimage
-      (X := Opposite.unop ((f ≫ g) ≫ h)) (Y := Opposite.unop (f ≫ g ≫ h)) (α_ f g h).hom =
-        (@CategoryTheory.Bicategory.associator (verticalRepresentation B).GeneratorBicategory
-          _ ⟨a.unco.obj⟩ ⟨b.unco.obj⟩ ⟨c.unco.obj⟩ ⟨d.unco.obj⟩
-          (Opposite.unop f) (Opposite.unop g) (Opposite.unop h)).hom := by
-  have hp := Pseudofunctor.preimage_associator
-    (verticalGeneratorEvaluation B).toPseudofunctor (fullyFaithfulVerticalGeneratorEvaluation B)
-    (a := ⟨a.unco.obj⟩) (b := ⟨b.unco.obj⟩) (c := ⟨c.unco.obj⟩) (d := ⟨d.unco.obj⟩)
-    (Opposite.unop f) (Opposite.unop g) (Opposite.unop h)
-  simp only [verticalGeneratorEvaluation_mapComp, Iso.refl_hom, Iso.refl_inv] at hp
-  erw [id_whiskerRight, whiskerLeft_id,
-    Category.id_comp, Category.id_comp, Category.comp_id, Category.comp_id] at hp
-  exact hp
-
 /-- Vertical singleton evaluation sends the generator associator to the associator in the
 2-cell dual of specified adjunctions. -/
 theorem verticalEvaluation_map_associator_hom {a b c d : B}
@@ -392,13 +312,75 @@ theorem verticalEvaluation_map_associator_hom {a b c d : B}
       (@CategoryTheory.Bicategory.associator (Co (Adj B)) _
         (Co.co ⟨a⟩) (Co.co ⟨b⟩) (Co.co ⟨c⟩) (Co.co ⟨d⟩)
         (Opposite.op F₁) (Opposite.op F₂) (Opposite.op F₃)).hom := by
-  have hp := verticalPreimage_associator (B := B)
-    (a := Co.co (⟨a⟩ : Adj B)) (b := Co.co (⟨b⟩ : Adj B))
-    (c := Co.co (⟨c⟩ : Adj B)) (d := Co.co (⟨d⟩ : Adj B))
-    (Opposite.op F₁) (Opposite.op F₂) (Opposite.op F₃)
-  have ha := congrArg ((verticalGeneratorEvaluation B).mapFunctor ⟨a⟩ ⟨d⟩).map hp
-  erw [Functor.FullyFaithful.map_preimage] at ha
-  exact ha.symm
+  have ha := ((verticalGeneratorEvaluation B).map₂_associator_hom_heq
+      (a := ⟨a⟩) (b := ⟨b⟩) (c := ⟨c⟩) (d := ⟨d⟩) F₁ F₂ F₃).trans
+    (Bicategory.associator_hom_heq rfl rfl rfl rfl
+      (heq_of_eq (verticalGeneratorEvaluation_map (B := B) (a := ⟨a⟩) (b := ⟨b⟩) F₁))
+      (heq_of_eq (verticalGeneratorEvaluation_map (B := B) (a := ⟨b⟩) (b := ⟨c⟩) F₂))
+      (heq_of_eq (verticalGeneratorEvaluation_map (B := B) (a := ⟨c⟩) (b := ⟨d⟩) F₃)))
+  exact (verticalGeneratorEvaluation_map₂ B _).symm.trans (eq_of_heq ha)
+
+/-- Vertical singleton evaluation sends the generator left unitor to the left unitor in the
+2-cell dual of specified adjunctions. -/
+theorem verticalEvaluation_map_leftUnitor_hom {a b : B} (F : Adj.Hom a b) :
+    (verticalEvaluation B a b).map
+        (@CategoryTheory.Bicategory.leftUnitor (verticalRepresentation B).GeneratorBicategory
+          _ ⟨a⟩ ⟨b⟩ F).hom.hom =
+      (@CategoryTheory.Bicategory.leftUnitor (Co (Adj B)) _
+        (Co.co ⟨a⟩) (Co.co ⟨b⟩) (Opposite.op F)).hom := by
+  have ha := ((verticalGeneratorEvaluation B).map₂_leftUnitor_hom_heq
+      (a := ⟨a⟩) (b := ⟨b⟩) F).trans
+    (Bicategory.leftUnitor_hom_heq rfl rfl
+      (heq_of_eq (verticalGeneratorEvaluation_map (B := B) (a := ⟨a⟩) (b := ⟨b⟩) F)))
+  exact (verticalGeneratorEvaluation_map₂ B _).symm.trans (eq_of_heq ha)
+
+/-- Vertical singleton evaluation sends the generator right unitor to the right unitor in the
+2-cell dual of specified adjunctions. -/
+theorem verticalEvaluation_map_rightUnitor_hom {a b : B} (F : Adj.Hom a b) :
+    (verticalEvaluation B a b).map
+        (@CategoryTheory.Bicategory.rightUnitor (verticalRepresentation B).GeneratorBicategory
+          _ ⟨a⟩ ⟨b⟩ F).hom.hom =
+      (@CategoryTheory.Bicategory.rightUnitor (Co (Adj B)) _
+        (Co.co ⟨a⟩) (Co.co ⟨b⟩) (Opposite.op F)).hom := by
+  have ha := ((verticalGeneratorEvaluation B).map₂_rightUnitor_hom_heq
+      (a := ⟨a⟩) (b := ⟨b⟩) F).trans
+    (Bicategory.rightUnitor_hom_heq rfl rfl
+      (heq_of_eq (verticalGeneratorEvaluation_map (B := B) (a := ⟨a⟩) (b := ⟨b⟩) F)))
+  exact (verticalGeneratorEvaluation_map₂ B _).symm.trans (eq_of_heq ha)
+
+/-- The reversed left component of the vertical left unitor cell of `L(B)` on a specified
+adjunction `F` is `(λ_ F.l).inv`. -/
+theorem verticalCellEquiv_verticalLeftUnitor_hom {a b : B} (F : Adj.Hom a b) :
+    verticalCellEquiv
+        (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _
+          (𝟙 (⟨a⟩ : Adj B) ≫ F : (⟨a⟩ : Adj B) ⟶ ⟨b⟩))
+        (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F)
+        (((leftAdjointDoubleCategory B).transpose.singletonFunctor a b).map
+          (@CategoryTheory.Bicategory.leftUnitor
+            (verticalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ F).hom).cell =
+      (λ_ F.l).inv := by
+  have hτ := congrArg (fun σ ↦ σ.unop.τl) (verticalEvaluation_map_leftUnitor_hom F)
+  -- `singletonFunctor`, `verticalEvaluation`, and `Co` wrap endpoints semireducibly.
+  erw [verticalEvaluation_map_τl, VerticalGlobular.homEquiv_apply,
+    Co.unop_leftUnitor_hom, Adj.leftUnitor_inv_τl] at hτ
+  exact hτ
+
+/-- The reversed left component of the vertical right unitor cell of `L(B)` on a specified
+adjunction `F` is `(ρ_ F.l).inv`. -/
+theorem verticalCellEquiv_verticalRightUnitor_hom {a b : B} (F : Adj.Hom a b) :
+    verticalCellEquiv
+        (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _
+          (F ≫ 𝟙 (⟨b⟩ : Adj B) : (⟨a⟩ : Adj B) ⟶ ⟨b⟩))
+        (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F)
+        (((leftAdjointDoubleCategory B).transpose.singletonFunctor a b).map
+          (@CategoryTheory.Bicategory.rightUnitor
+            (verticalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ F).hom).cell =
+      (ρ_ F.l).inv := by
+  have hτ := congrArg (fun σ ↦ σ.unop.τl) (verticalEvaluation_map_rightUnitor_hom F)
+  -- `singletonFunctor`, `verticalEvaluation`, and `Co` wrap endpoints semireducibly.
+  erw [verticalEvaluation_map_τl, VerticalGlobular.homEquiv_apply,
+    Co.unop_rightUnitor_hom, Adj.rightUnitor_inv_τl] at hτ
+  exact hτ
 
 variable (B)
 
@@ -407,35 +389,9 @@ The object and arrow maps compute in dependent cell types. -/
 @[expose]
 def verticalGeneratorInclusion : StrictPseudofunctor (Co (Adj B))
     (verticalRepresentation B).GeneratorBicategory :=
-  StrictPseudofunctor.mk' {
-    obj a := ⟨a.unco.obj⟩
-    map f := Opposite.unop f
-    map₂ {a b} {f g} α :=
-      (fullyFaithfulVerticalGeneratorEvaluation B ⟨a.unco.obj⟩ ⟨b.unco.obj⟩).preimage
-        (X := Opposite.unop f) (Y := Opposite.unop g) α
-    map₂_id {a b} f :=
-      (fullyFaithfulVerticalGeneratorEvaluation B ⟨a.unco.obj⟩ ⟨b.unco.obj⟩).preimage_id
-        (X := Opposite.unop f)
-    map₂_comp {a b} {f g h} α β :=
-      (fullyFaithfulVerticalGeneratorEvaluation B ⟨a.unco.obj⟩ ⟨b.unco.obj⟩).preimage_comp
-        (X := Opposite.unop f) (Y := Opposite.unop g) (Z := Opposite.unop h) α β
-    map_id _ := rfl
-    map_comp _ _ := rfl
-    map₂_whisker_left f _ _ α := by
-      erw [Category.id_comp, Category.comp_id]
-      exact verticalPreimage_whiskerLeft f α
-    map₂_whisker_right α g := by
-      erw [Category.id_comp, Category.comp_id]
-      exact verticalPreimage_whiskerRight α g
-    map₂_left_unitor f := by
-      erw [Category.id_comp]
-      exact verticalPreimage_leftUnitor f
-    map₂_right_unitor f := by
-      erw [Category.id_comp]
-      exact verticalPreimage_rightUnitor f
-    map₂_associator f g h := by
-      erw [Category.id_comp, Category.comp_id]
-      exact verticalPreimage_associator f g h }
+  (verticalGeneratorEvaluation B).sectionOf (fullyFaithfulVerticalGeneratorEvaluation B)
+    (fun a ↦ ⟨a.unco.obj⟩) (fun f ↦ Opposite.unop f)
+    (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ rfl) (fun _ _ ↦ rfl)
 
 @[simp]
 theorem verticalGeneratorInclusion_obj (a : Co (Adj B)) :
@@ -444,6 +400,16 @@ theorem verticalGeneratorInclusion_obj (a : Co (Adj B)) :
 @[simp]
 theorem verticalGeneratorInclusion_map {a b : Co (Adj B)} (f : a ⟶ b) :
     (verticalGeneratorInclusion B).map f = Opposite.unop f := (rfl)
+
+/-- Removing the inserted singleton boundaries recovers the original 2-cell. -/
+-- The evaluation formula is the simp normal form; use cancellation explicitly.
+theorem verticalGeneratorEvaluation_verticalGeneratorInclusion_map₂
+    {a b : Co (Adj B)} {f g : a ⟶ b} (α : f ⟶ g) :
+    (verticalGeneratorEvaluation B).map₂ ((verticalGeneratorInclusion B).map₂ α) = α :=
+  eq_of_heq (StrictPseudofunctor.map₂_sectionOf_map₂_heq (verticalGeneratorEvaluation B)
+    (fullyFaithfulVerticalGeneratorEvaluation B) (fun a ↦ ⟨a.unco.obj⟩)
+    (fun f ↦ Opposite.unop f) (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ rfl)
+    (fun _ _ ↦ rfl) α)
 
 /-- Insertion reinstates the horizontal unitors around the reversed left component. -/
 @[simp]
@@ -457,48 +423,39 @@ theorem verticalGeneratorInclusion_map₂_cell
   apply (verticalCellEquiv _ _).injective
   erw [Equiv.apply_symm_apply]
   have h := congrArg (fun σ ↦ σ.unop.τl)
-    ((fullyFaithfulVerticalGeneratorEvaluation B ⟨a.unco.obj⟩ ⟨b.unco.obj⟩).map_preimage
-      (X := Opposite.unop f) (Y := Opposite.unop g) α)
-  dsimp only [PrelaxFunctor.mapFunctor] at h
+    (verticalGeneratorEvaluation_verticalGeneratorInclusion_map₂ B α)
   erw [verticalGeneratorEvaluation_map₂, verticalEvaluation_map_τl,
     VerticalGlobular.homEquiv_apply] at h
   exact h
-
-/-- Removing the inserted singleton boundaries recovers the original 2-cell. -/
--- The evaluation formula is the simp normal form; use cancellation explicitly.
-theorem verticalGeneratorEvaluation_verticalGeneratorInclusion_map₂
-    {a b : Co (Adj B)} {f g : a ⟶ b} (α : f ⟶ g) :
-    (verticalGeneratorEvaluation B).map₂ ((verticalGeneratorInclusion B).map₂ α) = α :=
-  (fullyFaithfulVerticalGeneratorEvaluation B ⟨a.unco.obj⟩ ⟨b.unco.obj⟩).map_preimage
-    (X := Opposite.unop f) (Y := Opposite.unop g) α
 
 /-- Reinsert the singleton boundaries of an evaluated globular square. -/
 -- The evaluation formula is the simp normal form; use cancellation explicitly.
 theorem verticalGeneratorInclusion_verticalGeneratorEvaluation_map₂
     {a b : (verticalRepresentation B).GeneratorBicategory} {f g : a ⟶ b} (α : f ⟶ g) :
     (verticalGeneratorInclusion B).map₂ ((verticalGeneratorEvaluation B).map₂ α) = α :=
-  (fullyFaithfulVerticalGeneratorEvaluation B a b).preimage_map α
+  eq_of_heq (StrictPseudofunctor.sectionOf_map₂_map₂_heq (verticalGeneratorEvaluation B)
+    (fullyFaithfulVerticalGeneratorEvaluation B) (fun a ↦ ⟨a.unco.obj⟩)
+    (fun f ↦ Opposite.unop f) (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ HEq.rfl)
+    (fun _ ↦ HEq.rfl) (fun _ ↦ rfl) (fun _ _ ↦ rfl) α)
 
 /-- Evaluation after insertion is the identity, including all comparison data. -/
 @[simp]
 theorem verticalGeneratorInclusion_comp_verticalGeneratorEvaluation :
     (verticalGeneratorInclusion B).comp (verticalGeneratorEvaluation B) =
-      StrictPseudofunctor.id (Co (Adj B)) := by
-  apply StrictPseudofunctor.hext
-  · intro a; rfl
-  · intro a b f; rfl
-  · intro a b f g α
-    exact heq_of_eq (verticalGeneratorEvaluation_verticalGeneratorInclusion_map₂ B α)
+      StrictPseudofunctor.id (Co (Adj B)) :=
+  StrictPseudofunctor.sectionOf_comp_self (verticalGeneratorEvaluation B)
+    (fullyFaithfulVerticalGeneratorEvaluation B) (fun a ↦ ⟨a.unco.obj⟩)
+    (fun f ↦ Opposite.unop f) (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ rfl)
+    (fun _ _ ↦ rfl)
 
 /-- Insertion after evaluation recovers the full vertical generator bicategory. -/
 @[simp]
 theorem verticalGeneratorEvaluation_comp_verticalGeneratorInclusion :
     (verticalGeneratorEvaluation B).comp (verticalGeneratorInclusion B) =
-      StrictPseudofunctor.id (verticalRepresentation B).GeneratorBicategory := by
-  apply StrictPseudofunctor.hext
-  · intro a; rfl
-  · intro a b f; rfl
-  · intro a b f g α
-    exact heq_of_eq ((fullyFaithfulVerticalGeneratorEvaluation B a b).preimage_map α)
+      StrictPseudofunctor.id (verticalRepresentation B).GeneratorBicategory :=
+  StrictPseudofunctor.comp_sectionOf_self (verticalGeneratorEvaluation B)
+    (fullyFaithfulVerticalGeneratorEvaluation B) (fun a ↦ ⟨a.unco.obj⟩)
+    (fun f ↦ Opposite.unop f) (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ HEq.rfl)
+    (fun _ ↦ HEq.rfl) (fun _ ↦ rfl) (fun _ _ ↦ rfl)
 
 end TauCeti.Bicategory.leftAdjointDoubleCategory

@@ -14,6 +14,10 @@ A nonempty closed walk of nonnegative weight contains a simple cycle of nonnegat
 The weights may take values in an ordered additive monoid, including the extended real numbers
 with an absorbing bottom element. Subtracting a proposed mean from each arc then makes this
 an extraction principle for cycles of at least that mean.
+
+Conversely, a closed walk is a cycle or splits into two shorter closed walks whose weights add up
+to its weight, so a weight is conservative exactly when every cycle has nonnegative weight
+(`TauCeti.isConservative_iff_forall_isCycle`).
 -/
 
 public section
@@ -59,3 +63,26 @@ theorem exists_isPath_cons_walkWeight_nonneg (w : Assignment Q R) {a : V}
         (List.Sublist.refl s.arrows)).append (List.Sublist.refl _)
 
 end TauCeti.ArrowWalk
+
+namespace TauCeti
+
+variable {V R : Type*} {Q : V → V → Type*} [AddCommMonoid R] [Preorder R] [AddLeftMono R]
+
+/-- A weight is conservative, every closed walk having nonnegative weight, exactly when every
+directed cycle has nonnegative weight. -/
+theorem isConservative_iff_forall_isCycle {w : Assignment Q R} :
+    IsConservative w ↔ ∀ ⦃v : V⦄ (c : ArrowWalk Q v v), c.IsCycle → 0 ≤ walkWeight w c := by
+  refine ⟨fun hw v c _ ↦ isConservative_def.1 hw c, fun h ↦ isConservative_def.2 fun v c ↦ ?_⟩
+  induction c using ArrowWalk.closed_induction with
+  | nil a => exact (walkWeight_nil w a).ge
+  | cycle p e hpath => exact h _ (hpath.isCycle_cons e)
+  | split q r s e _ ihr iht =>
+    -- Removing the closed subwalk `r` leaves a closed walk; the weights of the two add up.
+    have hsplit : walkWeight w ((q.comp (r.comp s)).cons e) =
+        walkWeight w r + walkWeight w ((q.comp s).cons e) := by
+      simp only [walkWeight_cons, walkWeight_comp]
+      ac_rfl
+    rw [hsplit]
+    exact add_nonneg ihr iht
+
+end TauCeti

@@ -55,12 +55,6 @@ def hostEmbedding (u : (ZMod (P.q₁ s))ˣ) : P.hostField s →ₐ[P.baseField] 
   (P.hostField s).val.comp
     ((autEquivPow (P.hostField s) (P.irreducible_cyclotomic_baseField s)).symm u).toAlgHom
 
-/-- The embedding for a label is the fixed inclusion after the automorphism with that label. -/
-theorem hostEmbedding_apply (u : (ZMod (P.q₁ s))ˣ) (x : P.hostField s) :
-    P.hostEmbedding s u x =
-      ((autEquivPow (P.hostField s) (P.irreducible_cyclotomic_baseField s)).symm u x : ℂ) :=
-  (rfl)
-
 /-- The labels parametrize all complex embeddings over the fixed quadratic base. -/
 theorem hostEmbedding_bijective : Function.Bijective (P.hostEmbedding s) :=
   ((autEquivPow (P.hostField s) (P.irreducible_cyclotomic_baseField s)).symm.toEquiv.trans
@@ -70,6 +64,7 @@ theorem hostEmbedding_bijective : Function.Bijective (P.hostEmbedding s) :=
 @[simp] theorem mk_hostEmbedding (u : (ZMod (P.q₁ s))ˣ) :
     InfinitePlace.mk (P.hostEmbedding s u) = (P.hostPlaceEquiv s).symm u := by
   rw [hostPlaceEquiv, InfinitePlace.equivUnitsZMod_symm_apply_mk, hostEmbedding]
+  -- both sides are the place of the inclusion after the same automorphism
   rfl
 
 /-- The reference inclusion is the embedding for the unit label `1`. -/
@@ -84,6 +79,7 @@ theorem hostEmbedding_bijective : Function.Bijective (P.hostEmbedding s) :=
   simp only [hostEmbedding, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
     autEquivPow_apply_of_pow_eq_one _ (P.irreducible_cyclotomic_baseField s) _
       (P.isPrimitiveRoot_hostRoot s).pow_eq_one, MulEquiv.apply_symm_apply, map_pow]
+  -- the inclusion of the intermediate field into `ℂ` is the coercion
   rfl
 
 /-- The sum over the chosen complex place representatives is the relative trace to the

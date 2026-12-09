@@ -41,6 +41,9 @@ edge measure for an invariant finite `π`, `Kernel.Invariant.compProd_prod_compl
 * `Kernel.bottleneckRatioOf_le_one`: for a Markov kernel, `Φ(A) ≤ 1`.
 * `Kernel.one_sub_mul_bottleneckRatioOf_sub_measureReal_le_tvToStationary`: on a finite state
   space, for an invariant probability measure and `π(A) > 0`, `1 - t Φ(A) - π(A) ≤ d(t)`.
+* `Kernel.ceil_sub_div_le_mixingTime_of_bottleneckRatioOf_le`: on a finite state space, for an
+  invariant probability measure and a set `A` with `0 < π(A) ≤ 1/2` and `Φ(A) ≤ b`,
+  `⌈(1/2 - ε)/b⌉₊ ≤ t_mix(ε)`.
 * `Kernel.ceil_sub_div_bottleneckRatio_le_mixingTime` and
   `Kernel.ceil_one_div_four_mul_bottleneckRatio_le_mixingTime`: on a finite state space, for an
   invariant probability measure, `⌈(1/2 - ε)/Φ⋆⌉₊ ≤ t_mix(ε)`, and in particular
@@ -237,6 +240,24 @@ theorem ceil_sub_div_bottleneckRatio_le_mixingTime (hπ : κ.Invariant π) (ε :
   · have ht₀' : (0 : ℝ) < t := Nat.cast_pos.mpr ht₀
     rw [← div_le_iff₀' ht₀']
     exact (le_bottleneckRatio_iff hne).2 fun A hA h₀ h₁ ↦ (div_le_iff₀' ht₀').2 (key A hA h₀ h₁)
+
+/-- **A set of small bottleneck ratio slows mixing.** On a finite state space, for an invariant
+probability measure `π` and a set `A` with `0 < π(A) ≤ 1/2` whose bottleneck ratio is at most
+`b`, the mixing time `t_mix(ε)` is at least `(1/2 - ε)/b`. Unlike
+`Kernel.ceil_sub_div_bottleneckRatio_le_mixingTime`, this bound does not go through `Φ⋆`, so it
+is not trivial when `Φ⋆ = 0` but `b > 0`. -/
+theorem ceil_sub_div_le_mixingTime_of_bottleneckRatioOf_le (hπ : κ.Invariant π)
+    (h₀ : 0 < π.real A) (h₁ : π.real A ≤ 1 / 2) {b : ℝ} (hb : κ.bottleneckRatioOf π A ≤ b)
+    (ε : ℝ) : (⌈(1 / 2 - ε) / b⌉₊ : ℕ∞) ≤ κ.mixingTime π ε := by
+  rcases eq_or_ne (κ.mixingTime π ε) ⊤ with h | h
+  · simp [h]
+  obtain ⟨t, ht⟩ := ENat.ne_top_iff_exists.mp h
+  rw [← ht, Nat.cast_le, Nat.ceil_le]
+  have hd : κ.tvToStationary π t ≤ ε := mixingTime_le_iff.mp ht.ge
+  have hA := one_sub_mul_bottleneckRatioOf_sub_measureReal_le_tvToStationary hπ h₀ t
+  have hbt : (t : ℝ) * κ.bottleneckRatioOf π A ≤ t * b :=
+    mul_le_mul_of_nonneg_left hb (Nat.cast_nonneg t)
+  exact div_le_of_le_mul₀ (bottleneckRatioOf_nonneg.trans hb) (Nat.cast_nonneg t) (by linarith)
 
 /-- **Bottlenecks slow mixing.** On a finite state space, for an invariant probability measure,
 the mixing time `t_mix(1/4)` is at least `1/(4 Φ⋆)`. When `Φ⋆ = 0`, which is also its value when

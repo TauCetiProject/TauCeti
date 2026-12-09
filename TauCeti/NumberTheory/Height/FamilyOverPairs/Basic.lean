@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.NumberTheory.Padics.Complex
 import Mathlib.Analysis.SpecialFunctions.Log.Base
+import TauCeti.NumberTheory.Padics.Basic
 
 /-!
 # Heights of families of complex numbers over all places
@@ -128,6 +129,21 @@ theorem mem_integers {ι : PrimePadicIso} {z : ℂ} : z ∈ ι.integers ↔ ‖�
   rw [integers, Valuation.mem_integer_iff, Valuation.comap_apply, ← PadicAlgCl.valuation_coe,
     NNReal.coe_le_one]
   simp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom]
+
+/-- Multiplication by `p ^ n` absorbs an excess `C ≤ n` in the exponent of a prime-adic
+norm bound. -/
+theorem norm_iso_natCast_pow_mul_le (ι : PrimePadicIso) {z : ℂ} {B C : ℝ} {n : ℕ}
+    (hn : C ≤ n) (hz : ‖ι.iso z‖ ≤ (ι.prime : ℝ) ^ (B + C)) :
+    ‖ι.iso ((ι.prime : ℂ) ^ n * z)‖ ≤ (ι.prime : ℝ) ^ B := by
+  have hp : (1 : ℝ) < ι.prime := by exact_mod_cast ι.fact_prime.out.one_lt
+  calc
+    _ = ‖ι.iso z‖ / (ι.prime : ℝ) ^ n := by
+      simp only [map_mul, map_pow, map_natCast, norm_mul, norm_pow,
+        TauCeti.norm_natCast_p (p := ι.prime) (K := PadicAlgCl ι.prime), inv_pow, div_eq_inv_mul]
+    _ ≤ (ι.prime : ℝ) ^ B := by
+      apply (div_le_iff₀ (pow_pos (zero_lt_one.trans hp) _)).mpr
+      rw [← Real.rpow_natCast, ← Real.rpow_add (zero_lt_one.trans hp)]
+      exact hz.trans (Real.rpow_le_rpow_of_exponent_le hp.le (add_le_add_right hn B))
 
 /-- A scalar is integral at the conjugate embedding exactly when its conjugate is integral at the
 original embedding. -/
