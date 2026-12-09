@@ -45,6 +45,7 @@ namespace CategoryTheory.Bicategory.Opposite
 variable {B : Type u} [Bicategory.{w, v} B]
 
 /-- Two 2-morphisms in `Bᵒᵖ` are equal when their underlying 2-morphisms in `B` are equal. -/
+@[ext]
 theorem hom₂_ext {a b : Bᵒᵖ} {f g : a ⟶ b} {η θ : f ⟶ g} (h : η.unop2 = θ.unop2) : η = θ := by
   cases η
   cases θ
@@ -161,10 +162,8 @@ theorem opEquiv_symm_apply {a b : B} {f : a ⟶ b} {g : b ⟶ a}
 @[simp]
 theorem op_id (a : B) : (Adjunction.id a).op = Adjunction.id (Opposite.op a) := by
   ext
-  · apply Bicategory.Opposite.hom₂_ext
-    simp [Adjunction.id, Bicategory.unitors_inv_equal]
-  · apply Bicategory.Opposite.hom₂_ext
-    simp [Adjunction.id, Bicategory.unitors_equal]
+  · simp [Adjunction.id, Bicategory.unitors_inv_equal]
+  · simp [Adjunction.id, Bicategory.unitors_equal]
 
 /-- The identity adjunction in the 1-cell opposite recovers the original identity adjunction. -/
 @[simp]
