@@ -61,6 +61,8 @@ This development adapts the left-module construction in
   outside one degree is its piece in that degree.
 * `TauCeti.IsDGRightModule.cohomologyAction_apply_mem_cohomologyGrading`: the action of `H(A)` on
   `H(M)` adds degrees.
+* `TauCeti.IsDGRightModule.injective_cohomologyAction_of_isUnit`: a unit of `H(A)` acts
+  injectively on `H(M)`.
 * `TauCeti.IsDGRightModule.mem_range_of_cohomologyGrading_eq_bot`: a homogeneous cycle of a degree
   in which the cohomology vanishes is a boundary.
 
@@ -357,6 +359,11 @@ theorem sum_cohomologyAction_mk_quotientMk (hM : IsDGRightModule h ℳ dM) {κ :
   simp only [cohomologyAction_mk_quotientMk]
   simp only [← Submodule.mkQ_apply, ← map_sum]
   exact congrArg _ (Subtype.ext (by simp [IsDGAlgebra.cycles_op_smul_def]))
+
+/-- A unit of the cohomology algebra acts injectively on module cohomology. -/
+theorem injective_cohomologyAction_of_isUnit (hM : IsDGRightModule h ℳ dM) {a : h.Cohomology}
+    (ha : IsUnit a) : Function.Injective (hM.cohomologyAction a).unop :=
+  (Module.End.isUnit_iff _ |>.1 (ha.map hM.cohomologyAction).unop).injective
 
 end Action
 
