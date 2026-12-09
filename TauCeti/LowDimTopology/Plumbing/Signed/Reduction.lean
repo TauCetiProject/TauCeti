@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.SquareZero.Bockstein
+public import TauCeti.Algebra.Homology.SquareZero.BocksteinTor
 public import TauCeti.LowDimTopology.Plumbing.Differential
-public import TauCeti.RingTheory.Regular.Tor
-import Mathlib.RingTheory.Polynomial.Basic
-import Mathlib.RingTheory.ZMod
+import TauCeti.Algebra.Polynomial.Map.ZMod
 import TauCeti.LinearAlgebra.Finsupp.MapRange
 
 /-!
@@ -18,11 +16,11 @@ import TauCeti.LinearAlgebra.Finsupp.MapRange
 The oriented lattice complex of a plumbing graph with linearly ordered vertices
 (`TauCeti.PlumbingGraph.signedLatticeDifferential`) over `ℤ[U]` reduces modulo two to the
 characteristic-two lattice complex over `𝔽₂[U]` (`TauCeti.PlumbingGraph.latticeDifferential`):
-reducing every coefficient modulo two is a chain map, by
-`TauCeti.PlumbingGraph.signedLatticeDifferential_mapRange` and
-`TauCeti.PlumbingGraph.signedLatticeDifferential_zmod_two`. This file computes what this reduction
-does to homology. The reduction of chains is onto, its kernel is the set of even chains, and `2`
-acts injectively on the integral chains, so there is a short exact sequence of complexes
+reducing every coefficient modulo two is a chain map
+(`TauCeti.PlumbingGraph.mapRange_linearMap_comp_signedLatticeDifferential`). This file computes
+what this reduction does to homology. The reduction of chains is onto, its kernel is the set of
+even chains, and `2` acts injectively on the integral chains, so there is a short exact sequence
+of complexes
 
 `0 → C(ℤ[U]) --2--> C(ℤ[U]) --> C(𝔽₂[U]) → 0`,
 
@@ -65,6 +63,8 @@ identifies these quotients with `TauCeti.PlumbingGraph.signedLatticeHomology` an
 
 ## Main results
 
+* `TauCeti.PlumbingGraph.mapRange_linearMap_comp_signedLatticeDifferential`: reducing the
+  coefficients modulo two is a chain map.
 * `TauCeti.PlumbingGraph.latticeBockstein_homologyπ`: the Bockstein map on classes.
 * `TauCeti.PlumbingGraph.exact_two_smul_latticeHomologyReduction`,
   `TauCeti.PlumbingGraph.exact_latticeHomologyReduction_latticeBockstein` and
@@ -90,35 +90,13 @@ namespace TauCeti
 
 namespace PlumbingGraph
 
-variable {V : Type*}
+variable {V : Type*} [LinearOrder V] [Fintype V]
 
 /-! ### Reducing integral chains modulo two -/
 
-/-- Multiplication by `2` on `ℤ[U]` is injective. -/
-private theorem isSMulRegular_two_intPolynomial : IsSMulRegular ℤ[X] (2 : ℤ[X]) :=
-  (isRegular_iff_ne_zero.mpr two_ne_zero).left.isSMulRegular
-
-/-- Reducing the coefficients of integral chains modulo two is onto. -/
-private theorem mapRange_reduction_surjective :
-    Function.Surjective (Finsupp.mapRange.linearMap
-      (mapRingHom (Int.castRingHom (ZMod 2))).toSemilinearMap :
-        (PlumbingCube V →₀ ℤ[X]) → PlumbingCube V →₀ (ZMod 2)[X]) :=
-  Finsupp.mapRange_surjective _ (map_zero _) (map_surjective _ ZMod.intCast_surjective)
-
-/-- An integral chain reduces to zero modulo two exactly when it is twice an integral chain. -/
-private theorem exact_two_smul_mapRange_reduction :
-    Function.Exact ((2 : ℤ[X]) • · : (PlumbingCube V →₀ ℤ[X]) → PlumbingCube V →₀ ℤ[X])
-      (Finsupp.mapRange.linearMap (mapRingHom (Int.castRingHom (ZMod 2))).toSemilinearMap) := by
-  have hker : RingHom.ker (mapRingHom (Int.castRingHom (ZMod 2))) = Ideal.span {(2 : ℤ[X])} := by
-    rw [ker_mapRingHom, ZMod.ker_intCastRingHom, Ideal.map_span, Set.image_singleton,
-      Nat.cast_ofNat, C_ofNat]
-  exact Finsupp.exact_smul_mapRange_of_ker_eq_span_singleton hker
-
-variable [LinearOrder V] [Fintype V]
-
 /-- Reducing the coefficients modulo two is a chain map from the oriented lattice complex over
 `ℤ[U]` to the characteristic-two lattice complex. -/
-private theorem mapRange_reduction_comp_signedLatticeDifferential (P : PlumbingGraph V)
+theorem mapRange_linearMap_comp_signedLatticeDifferential (P : PlumbingGraph V)
     (k : P.characteristicVectors) :
     Finsupp.mapRange.linearMap (mapRingHom (Int.castRingHom (ZMod 2))).toSemilinearMap ∘ₛₗ
         P.signedLatticeDifferential ℤ k =
@@ -140,7 +118,7 @@ noncomputable def latticeHomologyReduction :
   LinearMap.homologyMap
     (Finsupp.mapRange.linearMap (mapRingHom (Int.castRingHom (ZMod 2))).toSemilinearMap)
     (P.signedLatticeDifferential_comp_self ℤ k) (P.latticeDifferential_comp_self k)
-    (mapRange_reduction_comp_signedLatticeDifferential P k)
+    (P.mapRange_linearMap_comp_signedLatticeDifferential k)
 
 /-- The reduction modulo two on homology sends the class of an integral cycle to the class of its
 reduction. -/
@@ -161,9 +139,10 @@ noncomputable def latticeBockstein :
     (P.latticeDifferential k).homology (P.latticeDifferential_comp_self k) →+
       (P.signedLatticeDifferential ℤ k).homology (P.signedLatticeDifferential_comp_self ℤ k) :=
   LinearMap.bockstein (P.signedLatticeDifferential_comp_self ℤ k)
-    (P.latticeDifferential_comp_self k) isSMulRegular_two_intPolynomial.finsupp
-    mapRange_reduction_surjective exact_two_smul_mapRange_reduction
-    (mapRange_reduction_comp_signedLatticeDifferential P k)
+    (P.latticeDifferential_comp_self k) (IsSMulRegular.of_ne_zero two_ne_zero)
+    (Finsupp.mapRange_surjective _ (map_zero _) (map_surjective _ ZMod.intCast_surjective))
+    (Finsupp.exact_smul_mapRange_of_ker_eq_span_singleton (ker_mapRingHom_intCastRingHom_zmod 2))
+    (P.mapRange_linearMap_comp_signedLatticeDifferential k)
 
 /-- **The Bockstein map on classes.** If the integral chains `a` and `b` satisfy `∂ b = 2 a`, the
 Bockstein of the class of the reduction of `b` is the class of `a`. -/
@@ -193,8 +172,9 @@ theorem exact_two_smul_latticeHomologyReduction :
         (P.signedLatticeDifferential ℤ k).homology (P.signedLatticeDifferential_comp_self ℤ k) →
           (P.signedLatticeDifferential ℤ k).homology (P.signedLatticeDifferential_comp_self ℤ k))
       (P.latticeHomologyReduction k) :=
-  LinearMap.exact_smul_homologyMap _ _ isSMulRegular_two_intPolynomial.finsupp
-    mapRange_reduction_surjective exact_two_smul_mapRange_reduction _
+  LinearMap.exact_smul_homologyMap _ _ (IsSMulRegular.of_ne_zero two_ne_zero)
+    (Finsupp.mapRange_surjective _ (map_zero _) (map_surjective _ ZMod.intCast_surjective))
+    (Finsupp.exact_smul_mapRange_of_ker_eq_span_singleton (ker_mapRingHom_intCastRingHom_zmod 2)) _
 
 /-- **Exactness at the characteristic-two homology.** A characteristic-two class is the reduction
 of an integral class exactly when its Bockstein vanishes. -/
@@ -227,8 +207,9 @@ theorem latticeHomologyReduction_surjective_iff :
       IsSMulRegular
         ((P.signedLatticeDifferential ℤ k).homology (P.signedLatticeDifferential_comp_self ℤ k))
         (2 : ℤ[X]) :=
-  LinearMap.homologyMap_surjective_iff_isSMulRegular _ _ isSMulRegular_two_intPolynomial.finsupp
-    mapRange_reduction_surjective exact_two_smul_mapRange_reduction _
+  LinearMap.homologyMap_surjective_iff_isSMulRegular _ _ (IsSMulRegular.of_ne_zero two_ne_zero)
+    (Finsupp.mapRange_surjective _ (map_zero _) (map_surjective _ ZMod.intCast_surjective))
+    (Finsupp.exact_smul_mapRange_of_ker_eq_span_singleton (ker_mapRingHom_intCastRingHom_zmod 2)) _
 
 end PlumbingGraph
 
@@ -243,20 +224,13 @@ open CategoryTheory
 
 variable {V : Type} [LinearOrder V] [Fintype V] (P : PlumbingGraph V) (k : P.characteristicVectors)
 
-/-- The identification `ModuleCat.torOneQuotientSpanSingletonIso` of
-`Tor₁^{ℤ[U]}(H_ℤ, ℤ[U] ⧸ (2))` with the `2`-torsion of the integral lattice homology `H_ℤ`. -/
-private noncomputable def latticeTorOneEquiv :=
-  (ModuleCat.torOneQuotientSpanSingletonIso isSMulRegular_two_intPolynomial
-    (ModuleCat.of ℤ[X]
-      ((P.signedLatticeDifferential ℤ k).homology
-        (P.signedLatticeDifferential_comp_self ℤ k)))).toLinearEquiv
-
 /-- **The derived reduction modulo two.** The map from the characteristic-two lattice homology to
 `Tor₁^{ℤ[U]}(H_ℤ, ℤ[U] ⧸ (2))`, where `H_ℤ` is the homology of the oriented lattice complex over
 `ℤ[U]` and `ℤ[U] ⧸ (2) = 𝔽₂[U]`: the Bockstein map `latticeBockstein`, whose values are the
 `2`-torsion of `H_ℤ`, followed by the identification of that torsion with `Tor₁`
-(`ModuleCat.torOneQuotientSpanSingletonIso`). It is onto (`latticeTorOneMap_surjective`), and its
-kernel is the image of `H_ℤ` (`exact_latticeHomologyReduction_latticeTorOneMap`). -/
+(`ModuleCat.torOneQuotientSpanSingletonIso`). It is `LinearMap.bocksteinTorOneMap` for this
+reduction. It is onto (`latticeTorOneMap_surjective`), and its kernel is the image of `H_ℤ`
+(`exact_latticeHomologyReduction_latticeTorOneMap`). -/
 noncomputable def latticeTorOneMap :
     (P.latticeDifferential k).homology (P.latticeDifferential_comp_self k) →+
       ((Tor (ModuleCat.{0} ℤ[X]) 1).obj
@@ -264,10 +238,12 @@ noncomputable def latticeTorOneMap :
           ((P.signedLatticeDifferential ℤ k).homology
             (P.signedLatticeDifferential_comp_self ℤ k)))).obj
         (ModuleCat.of ℤ[X] (ℤ[X] ⧸ Ideal.span {(2 : ℤ[X])})) :=
-  (P.latticeTorOneEquiv k).symm.toAddMonoidHom.comp
-    ((P.latticeBockstein k).codRestrict (Submodule.torsionBy _ _ _) fun x ↦
-      Submodule.mem_torsionBy_iff _ _ |>.mpr <|
-        (P.exact_latticeBockstein_two_smul k _).mpr ⟨x, rfl⟩)
+  LinearMap.bocksteinTorOneMap (P.signedLatticeDifferential_comp_self ℤ k)
+    (P.latticeDifferential_comp_self k) (IsSMulRegular.of_ne_zero two_ne_zero)
+    (IsSMulRegular.of_ne_zero two_ne_zero)
+    (Finsupp.mapRange_surjective _ (map_zero _) (map_surjective _ ZMod.intCast_surjective))
+    (Finsupp.exact_smul_mapRange_of_ker_eq_span_singleton (ker_mapRingHom_intCastRingHom_zmod 2))
+    (P.mapRange_linearMap_comp_signedLatticeDifferential k)
 
 /-- The identification of `Tor₁` with the `2`-torsion of the integral lattice homology
 (`ModuleCat.torOneQuotientSpanSingletonIso`) sends the `Tor₁` class of a characteristic-two class
@@ -275,33 +251,25 @@ to its Bockstein. -/
 @[simp]
 theorem coe_torOneQuotientSpanSingletonIso_latticeTorOneMap
     (x : (P.latticeDifferential k).homology (P.latticeDifferential_comp_self k)) :
-    ((ModuleCat.torOneQuotientSpanSingletonIso
-        (isRegular_iff_ne_zero.mpr two_ne_zero).left.isSMulRegular
+    ((ModuleCat.torOneQuotientSpanSingletonIso (IsSMulRegular.of_ne_zero two_ne_zero)
         (ModuleCat.of ℤ[X]
           ((P.signedLatticeDifferential ℤ k).homology
             (P.signedLatticeDifferential_comp_self ℤ k)))).toLinearEquiv
         (P.latticeTorOneMap k x) :
           (P.signedLatticeDifferential ℤ k).homology (P.signedLatticeDifferential_comp_self ℤ k)) =
-      P.latticeBockstein k x := by
-  simp [latticeTorOneMap, latticeTorOneEquiv]
+      P.latticeBockstein k x :=
+  LinearMap.coe_torOneQuotientSpanSingletonIso_bocksteinTorOneMap _ _ _ _ _ _ _ x
 
 /-- The map from the characteristic-two lattice homology to `Tor₁^{ℤ[U]}(H_ℤ, ℤ[U] ⧸ (2))` is
 onto. -/
-theorem latticeTorOneMap_surjective : Function.Surjective (P.latticeTorOneMap k) := by
-  intro y
-  obtain ⟨x, hx⟩ := (P.exact_latticeBockstein_two_smul k _).mp
-    ((Submodule.mem_torsionBy_iff _ _).mp (P.latticeTorOneEquiv k y).property)
-  exact ⟨x, (P.latticeTorOneEquiv k).injective
-    (Subtype.ext ((P.coe_torOneQuotientSpanSingletonIso_latticeTorOneMap k x).trans hx))⟩
+theorem latticeTorOneMap_surjective : Function.Surjective (P.latticeTorOneMap k) :=
+  LinearMap.bocksteinTorOneMap_surjective _ _ _ _ _ _ _
 
 /-- **Exactness at the characteristic-two homology, through `Tor₁`.** A characteristic-two class is
 the reduction of an integral class exactly when its `Tor₁` class vanishes. -/
 theorem exact_latticeHomologyReduction_latticeTorOneMap :
-    Function.Exact (P.latticeHomologyReduction k) (P.latticeTorOneMap k) := by
-  intro x
-  rw [← P.exact_latticeHomologyReduction_latticeBockstein k x,
-    ← coe_torOneQuotientSpanSingletonIso_latticeTorOneMap, ZeroMemClass.coe_eq_zero,
-    LinearEquiv.map_eq_zero_iff]
+    Function.Exact (P.latticeHomologyReduction k) (P.latticeTorOneMap k) :=
+  LinearMap.exact_homologyMap_bocksteinTorOneMap _ _ _ _ _ _ _
 
 end PlumbingGraph
 
