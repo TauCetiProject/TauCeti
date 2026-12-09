@@ -392,8 +392,9 @@ variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSp
   [CompleteSpace E] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
 
 /-- Conjugation by a linear isometric equivalence of Hilbert spaces is an order embedding for the
-Loewner order. Over `ℂ` this is an instance of `map_le_map_iff`, since the operators then form a
-`StarOrderedRing`; this statement covers every `RCLike` field, real scalars included. -/
+Loewner order. Over `ℂ` or `ℝ` this is an instance of `map_le_map_iff`, since the operators then
+form a `StarOrderedRing`; for a general `RCLike` field no such instance is synthesized (it needs an
+`Algebra ℝ (E →L[𝕜] E)` structure), and this statement covers that case. -/
 @[simp]
 theorem conjStarAlgEquiv_le_conjStarAlgEquiv_iff (e : E ≃ₗᵢ[𝕜] F) {A B : E →L[𝕜] E} :
     e.conjStarAlgEquiv A ≤ e.conjStarAlgEquiv B ↔ A ≤ B := by
