@@ -35,9 +35,9 @@ namespace TauCeti
 
 variable {ι J 𝕜 : Type*} [Fintype ι] [LinearOrder ι] [Fintype J] [RCLike 𝕜]
 
-/-- The diagonal Weyl kernel on the columns of `A` is bounded by the product of their squared
-Euclidean norms, with multiplicities given by the leading-minor weight. -/
-theorem norm_eval_leadingMinorProd_gram_le (m : ι → ℕ) (A : Matrix J ι 𝕜) :
+/-- The norm of `leadingMinorProd 𝕜 m` evaluated on the Gram matrix `Aᴴ * A` is bounded by
+the product of the squared Euclidean column norms, with exponents `leadingMinorWeight m j`. -/
+theorem norm_eval_leadingMinorProd_conjTranspose_mul_self_le (m : ι → ℕ) (A : Matrix J ι 𝕜) :
     ‖eval (fun ij ↦ (Aᴴ * A) ij.1 ij.2) (leadingMinorProd 𝕜 m)‖ ≤
       ∏ j, (∑ i, ‖A i j‖ ^ 2) ^ leadingMinorWeight m j := by
   classical
@@ -57,25 +57,16 @@ theorem norm_eval_leadingMinorProd_gram_le (m : ι → ℕ) (A : Matrix J ι �
       rw [← ofReal_re_det_gram, RCLike.norm_of_nonneg (re_det_gram_nonneg v)]
       simpa only [v, EuclideanSpace.norm_sq_eq, WithLp.ofLp_toLp, c] using
         (re_det_gram_le_prod_norm_sq (𝕜 := 𝕜) v)
-    _ = _ := by
-      -- Transpose the incidence product: a column j contributes once in each minor a ≥ j.
-      calc
-        _ = ∏ a : ι, ∏ j with j ≤ a, c j ^ m a := by
-          refine prod_congr rfl fun a _ ↦ ?_
-          rw [← prod_pow]
-          simpa only [Finset.subtype_univ] using
-            (prod_subtype_eq_prod_filter (s := univ) (p := (· ≤ a)) (fun j ↦ c j ^ m a))
-        _ = ∏ j : ι, ∏ a with j ≤ a, c j ^ m a :=
-          Finset.prod_comm' (by simp)
-        _ = _ := by
-          simp only [prod_pow_eq_pow_sum, leadingMinorWeight_def]
-          rfl
+    _ = ∏ a : ι, (∏ j with j ≤ a, c j) ^ m a := by
+      refine prod_congr rfl fun a _ ↦ ?_
+      rw [← prod_subtype_eq_prod_filter, subtype_univ]
+    _ = _ := prod_prod_le_pow_eq_prod_pow_leadingMinorWeight c m
 
-/-- Archimedean bound for the diagonal kernel on the transformed columns `Y * Z`, with the
-additional squared determinant of `D`. Here `Y` and `D` have entry norms at most `R`, `Z` has
-entry norms at most `1`, and the rank is at most `R`. The exponent counts one full determinant
-and the total weight of the leading-minor product. -/
-theorem norm_det_sq_mul_norm_eval_leadingMinorProd_gram_mul_le (m : ι → ℕ)
+/-- A bound on `‖D.det‖ ^ 2` times the norm of `leadingMinorProd 𝕜 m` evaluated on the Gram
+matrix `(Y * Z)ᴴ * (Y * Z)`. The entry norms of `Y` and `D` and the matrix size are at most `R`,
+and the entry norms of `Z` are at most `1`. The exponent counts one full determinant and the
+total weight of the leading-minor product. -/
+theorem norm_det_sq_mul_norm_eval_leadingMinorProd_conjTranspose_mul_self_le (m : ι → ℕ)
     (D Y Z : Matrix ι ι 𝕜) {R : ℝ} (hR : (Fintype.card ι : ℝ) ≤ R)
     (hD : ∀ i j, ‖D i j‖ ≤ R) (hY : ∀ i j, ‖Y i j‖ ≤ R) (hZ : ∀ i j, ‖Z i j‖ ≤ 1) :
     ‖D.det‖ ^ 2 * ‖eval (fun ij ↦ ((Y * Z)ᴴ * (Y * Z)) ij.1 ij.2)
@@ -106,7 +97,8 @@ theorem norm_det_sq_mul_norm_eval_leadingMinorProd_gram_mul_le (m : ι → ℕ)
       _ = _ := by simp
     calc
       _ ≤ (R ^ 6) ^ Fintype.card ι * ∏ j, (R ^ 6) ^ leadingMinorWeight m j := by
-        refine mul_le_mul hd ((norm_eval_leadingMinorProd_gram_le m (Y * Z)).trans ?_)
+        refine mul_le_mul hd
+          ((norm_eval_leadingMinorProd_conjTranspose_mul_self_le m (Y * Z)).trans ?_)
           (norm_nonneg _) (by positivity)
         exact prod_le_prod₀ (fun _ _ ↦ by positivity) fun j _ ↦ by gcongr; exact hcol j
       _ = _ := by rw [prod_pow_eq_pow_sum, ← pow_add, ← pow_mul]
