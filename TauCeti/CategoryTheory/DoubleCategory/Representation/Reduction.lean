@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Representation.Path
+public import TauCeti.CategoryTheory.DoubleCategory.Representation.Concatenation
 
 /-!
 # Reducing the four boundaries of a cell
@@ -393,6 +394,101 @@ theorem reduceCellEquiv_symm_right_cons_cons {a b c d e g : O}
   -- Singleton notation in the comparison computes to the same path boundaries.
   rfl
 
+/-- Reducing a horizontal pasting agrees with pasting the reduced squares horizontally
+after adjusting both outer boundaries by `repCompIso`, without strictness. -/
+theorem reduceCellEquiv_hComp_repCompIso {a b c d e f : O}
+    {p : @Quiver.Path O H a b} {q : @Quiver.Path O H b c}
+    {r : @Quiver.Path O H d e} {t : @Quiver.Path O H e f}
+    {l : @Quiver.Path O V a d} {m : @Quiver.Path O V b e} {n : @Quiver.Path O V c f}
+    (α : D.Cell p r l m) (β : D.Cell q t m n) :
+    D.changeBottom ((D.singletonFunctor d f).mapIso (R.horizontal.repCompIso ⟨r⟩ ⟨t⟩))
+        (D.changeTop ((D.singletonFunctor a c).mapIso (R.horizontal.repCompIso ⟨p⟩ ⟨q⟩))
+          (R.reduceCellEquiv (@Quiver.Path.comp O H a b c p q)
+            (@Quiver.Path.comp O H d e f r t) l n (D.hComp α β))) =
+      R.hComp (R.reduceCellEquiv p r l m α) (R.reduceCellEquiv q t m n β) := by
+  rw [reduceCellEquiv_apply, reduceCellEquiv_apply, reduceCellEquiv_apply, hComp_def]
+  rw [D.changeLeft_hComp, D.changeRight_hComp,
+    ← D.changeBottom_changeTop ((D.singletonFunctor a c).mapIso (R.horizontal.repCompIso ⟨p⟩ ⟨q⟩))
+      (R.horizontal.repIso (@Quiver.Path.comp O H _ _ _ r t)),
+    R.horizontal.changeTop_repIso_comp_repCompIso,
+    D.changeBottom_changeTop (R.horizontal.mulIso (R.horizontal.rep p) (R.horizontal.rep q)),
+    D.changeBottom_changeTop (R.horizontal.mulIso (R.horizontal.rep p) (R.horizontal.rep q)),
+    R.horizontal.changeBottom_repIso_comp_repCompIso]
+  simp only [D.changeBottom_changeTop, D.hComp_changeBottom_changeBottom,
+    D.hComp_changeTop_changeTop, ← D.changeBottom_trans, ← D.changeTop_trans]
+  congr 2
+  conv_rhs =>
+    rw [D.changeRight_changeLeft, ← D.changeLeft_hComp, ← D.changeRight_hComp,
+      D.hComp_changeRight_changeLeft]
+  rw [D.changeRight_hComp, D.changeLeft_hComp]
+
+/-- Reducing a vertical pasting agrees with pasting the reduced squares vertically
+after adjusting both outer vertical boundaries by `repCompIso`, without strictness. -/
+theorem reduceCellEquiv_vComp_repCompIso {a b c d e f : O}
+    {p : @Quiver.Path O H a b} {q : @Quiver.Path O H c d} {r : @Quiver.Path O H e f}
+    {l : @Quiver.Path O V a c} {m : @Quiver.Path O V b d}
+    {n : @Quiver.Path O V c e} {t : @Quiver.Path O V d f}
+    (α : D.Cell p q l m) (β : D.Cell q r n t) :
+    D.changeRight ((D.transpose.singletonFunctor b f).mapIso (R.vertical.repCompIso ⟨m⟩ ⟨t⟩))
+        (D.changeLeft ((D.transpose.singletonFunctor a e).mapIso (R.vertical.repCompIso ⟨l⟩ ⟨n⟩))
+          (R.reduceCellEquiv p r (@Quiver.Path.comp O V a c e l n)
+            (@Quiver.Path.comp O V b d f m t) (D.vComp α β))) =
+      R.vComp (R.reduceCellEquiv p q l m α) (R.reduceCellEquiv q r n t β) := by
+  have h := R.transpose.reduceCellEquiv_hComp_repCompIso α β
+  erw [R.reduceCellEquiv_transpose, R.reduceCellEquiv_transpose,
+    R.reduceCellEquiv_transpose, R.transpose_hComp] at h
+  erw [D.changeLeft_eq_transpose_changeTop, D.changeRight_eq_transpose_changeBottom]
+  exact h
+
+open scoped Bicategory in
+/-- Without strictness, reassociating horizontal represented square pasting conjugates the
+top and bottom boundaries by the singleton images of the induced associator. -/
+theorem hComp_assoc_associator {a b c d e f g k : O}
+    {p : @Quiver.Hom O H a b} {q : @Quiver.Hom O H b c} {r : @Quiver.Hom O H c d}
+    {p' : @Quiver.Hom O H e f} {q' : @Quiver.Hom O H f g} {r' : @Quiver.Hom O H g k}
+    {l : @Quiver.Hom O V a e} {m : @Quiver.Hom O V b f}
+    {n : @Quiver.Hom O V c g} {t : @Quiver.Hom O V d k}
+    (α : D.Square p p' l m) (β : D.Square q q' m n) (γ : D.Square r r' n t) :
+    D.changeBottom ((D.singletonFunctor e k).mapIso
+          (@Bicategory.associator R.horizontal.GeneratorBicategory _ ⟨e⟩ ⟨f⟩ ⟨g⟩ ⟨k⟩ p' q' r'))
+        (D.changeTop ((D.singletonFunctor a d).mapIso
+            (@Bicategory.associator R.horizontal.GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ p q r))
+          (R.hComp (R.hComp α β) γ)) =
+      R.hComp α (R.hComp β γ) := by
+  erw [hComp_def, hComp_def, hComp_def, hComp_def]
+  erw [D.hComp_changeBottom_left, D.hComp_changeTop_left,
+    D.hComp_changeBottom_right, D.hComp_changeTop_right]
+  repeat erw [← D.changeBottom_changeTop]
+  erw [← D.changeTop_trans, ← D.changeTop_trans, ← D.changeBottom_trans, ← D.changeBottom_trans]
+  erw [R.horizontal.hCompIso_mulIso_assoc, R.horizontal.hCompIso_mulIso_assoc]
+  erw [D.changeTop_trans, D.changeTop_trans, D.changeBottom_trans, D.changeBottom_trans]
+  conv_lhs =>
+    erw [D.changeBottom_changeTop (R.horizontal.mulIso p (R.horizontal.mul q r)),
+      D.changeBottom_changeTop (D.hCompIso (Iso.refl _) (R.horizontal.mulIso q r))]
+  congr 4
+  rw [D.changeTop_eqToIso, D.changeBottom_eqToIso, D.hComp_assoc]
+  exact eq_of_heq ((Cell.cast_heq ..).trans (Cell.cast_heq ..))
+
+open scoped Bicategory in
+/-- Without strictness, reassociating vertical represented square pasting conjugates the
+left and right boundaries by the singleton images of the induced vertical associator. -/
+theorem vComp_assoc_associator {a b c d e f g k : O}
+    {p : @Quiver.Hom O H a e} {p' : @Quiver.Hom O H b f}
+    {q' : @Quiver.Hom O H c g} {r' : @Quiver.Hom O H d k}
+    {l : @Quiver.Hom O V a b} {m : @Quiver.Hom O V b c} {n : @Quiver.Hom O V c d}
+    {l' : @Quiver.Hom O V e f} {m' : @Quiver.Hom O V f g} {n' : @Quiver.Hom O V g k}
+    (α : D.Square p p' l l') (β : D.Square p' q' m m') (γ : D.Square q' r' n n') :
+    D.changeRight ((D.transpose.singletonFunctor e k).mapIso
+          (@Bicategory.associator R.vertical.GeneratorBicategory _ ⟨e⟩ ⟨f⟩ ⟨g⟩ ⟨k⟩ l' m' n'))
+        (D.changeLeft ((D.transpose.singletonFunctor a d).mapIso
+            (@Bicategory.associator R.vertical.GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ l m n))
+          (R.vComp (R.vComp α β) γ)) =
+      R.vComp α (R.vComp β γ) := by
+  have h := R.transpose.hComp_assoc_associator α β γ
+  erw [R.transpose_hComp, R.transpose_hComp, R.transpose_hComp, R.transpose_hComp] at h
+  erw [D.changeLeft_eq_transpose_changeTop, D.changeRight_eq_transpose_changeBottom]
+  exact h
+
 variable [Bicategory.Strict R.horizontal.GeneratorBicategory]
   [Bicategory.Strict R.vertical.GeneratorBicategory]
 
@@ -409,21 +505,12 @@ theorem reduceCellEquiv_hComp {a b c d e f : O}
       (R.hComp (R.reduceCellEquiv p r l m α) (R.reduceCellEquiv q t m n β)).cast
         (congrArg (@Quiver.Hom.toPath O H a c) (R.horizontal.rep_comp p q).symm)
         (congrArg (@Quiver.Hom.toPath O H d f) (R.horizontal.rep_comp r t).symm) rfl rfl := by
-  -- Reduce the exterior boundaries using coherence of recursive concatenation.
-  rw [reduceCellEquiv_apply, reduceCellEquiv_apply, reduceCellEquiv_apply, hComp_def]
-  rw [D.changeLeft_hComp, D.changeRight_hComp]
-  rw [R.horizontal.changeTop_repIso_comp, D.changeBottom_cast,
-    D.changeBottom_changeTop, R.horizontal.changeBottom_repIso_comp, D.changeTop_cast]
-  simp only [Cell.cast_cast]
-  congr 1
-  simp only [D.changeBottom_changeTop, D.hComp_changeBottom_changeBottom,
-    D.hComp_changeTop_changeTop, ← D.changeBottom_trans, ← D.changeTop_trans]
-  congr 2
-  -- Move the exterior vertical comparisons out and cancel the shared middle comparison.
-  conv_rhs =>
-    rw [D.changeRight_changeLeft, ← D.changeLeft_hComp, ← D.changeRight_hComp,
-      D.hComp_changeRight_changeLeft]
-  rw [D.changeRight_hComp, D.changeLeft_hComp]
+  have h := R.reduceCellEquiv_hComp_repCompIso α β
+  rw [R.horizontal.repCompIso_eq_eqToIso, R.horizontal.repCompIso_eq_eqToIso,
+    eqToIso_map, eqToIso_map, D.changeTop_eqToIso, D.changeBottom_cast,
+    D.changeBottom_eqToIso, Cell.cast_cast] at h
+  apply eq_of_heq
+  exact (Cell.cast_heq _ _ _ _ _).symm.trans ((heq_of_eq h).trans (Cell.cast_heq _ _ _ _ _).symm)
 
 omit [Bicategory.Strict R.horizontal.GeneratorBicategory] in
 /-- Vertical reduction is compatible with pasting, by the horizontal law in the

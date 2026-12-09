@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Coherence
+public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Concatenation
 public import TauCeti.Examples.CategoryTheory.Bicategory.Free
 
 /-!
@@ -24,6 +25,8 @@ assuming `CategoryTheory.Bicategory.Strict`.
   adjunction composition is strictly associative.
 * Triple horizontal pasting associativity and `2 × 2` middle-four interchange grids in the
   free loop bicategory.
+* Arbitrary-path concatenation comparisons `repCompIso` (horizontally and vertically) and
+  non-strict four-sided pasting reduction under taking mates in the free loop bicategory.
 -/
 
 public section
@@ -294,6 +297,84 @@ theorem freeLoop_grid_mates
     (matesDoubleIso FreeLoop).hom.map_vComp, (matesDoubleIso FreeLoop).hom.map_vComp]
   -- Mates fixes all path boundaries, so the functor-law casts are reflexive.
   rfl
+
+/-- Associativity of the horizontal concatenation comparison `repCompIso` holds for non-strict
+composite `loop` paths in `R(FreeLoop)`. -/
+theorem freeLoop_horizontalRepCompIso_assoc :
+    let R := rightAdjointDoubleCategory.horizontalRepresentation FreeLoop
+    let p : (rightAdjointDoubleCategory FreeLoop).HorizontalGlobular point point :=
+      ⟨loop.toPath.cons loop⟩
+    let q : (rightAdjointDoubleCategory FreeLoop).HorizontalGlobular point point :=
+      ⟨loop.toPath⟩
+    R.repCompIso ⟨p.edge.comp q.edge⟩ q ≪≫
+        CategoryTheory.Bicategory.whiskerRightIso (B := R.GeneratorBicategory)
+          (a := ⟨point⟩) (b := ⟨point⟩) (c := ⟨point⟩) (R.repCompIso p q) (R.rep q.edge) ≪≫
+        (@CategoryTheory.Bicategory.associator R.GeneratorBicategory _
+          ⟨point⟩ ⟨point⟩ ⟨point⟩ ⟨point⟩ (R.rep p.edge) (R.rep q.edge) (R.rep q.edge)) =
+      @eqToIso ((rightAdjointDoubleCategory FreeLoop).HorizontalGenerator point point) _ _ _
+          (congrArg R.rep (Quiver.Path.comp_assoc p.edge q.edge q.edge)) ≪≫
+        R.repCompIso p ⟨q.edge.comp q.edge⟩ ≪≫
+        CategoryTheory.Bicategory.whiskerLeftIso (B := R.GeneratorBicategory)
+          (a := ⟨point⟩) (b := ⟨point⟩) (c := ⟨point⟩) (R.rep p.edge) (R.repCompIso q q) := by
+  intro R p q
+  exact R.repCompIso_assoc p q q
+
+/-- Vertical globular evaluation sends `repCompIso` of non-strict length-two and singleton
+`idAdj` paths in `R(FreeLoop)` to the reversed opposite of `Path.evalAdjunctionComp`. -/
+theorem freeLoop_verticalRepCompIso_eval :
+    let p : @Quiver.Path FreeLoop (adjunctionQuiver FreeLoop) point point :=
+      @Quiver.Path.cons FreeLoop (adjunctionQuiver FreeLoop) _ _ _
+        (@Quiver.Hom.toPath FreeLoop (adjunctionQuiver FreeLoop) _ _ idAdj) idAdj
+    let q : @Quiver.Path FreeLoop (adjunctionQuiver FreeLoop) point point :=
+      @Quiver.Hom.toPath FreeLoop (adjunctionQuiver FreeLoop) _ _ idAdj
+    (rightAdjointDoubleCategory.verticalEvaluation FreeLoop point point).map
+        (((rightAdjointDoubleCategory.verticalRepresentation FreeLoop).repCompIso
+          ⟨p⟩ ⟨q⟩).hom.hom) =
+      eqToHom (congrArg
+          (Opposite.op : ((⟨point⟩ : Adj FreeLoop) ⟶ ⟨point⟩) → _)
+          (rightAdjointDoubleCategory.verticalRepresentation_rep FreeLoop
+            (@Quiver.Path.comp FreeLoop (adjunctionQuiver FreeLoop) _ _ _ p q))) ≫
+        (Quiver.Path.evalAdjunctionComp p q).symm.op.hom ≫
+        eqToHom (congrArg
+          (Opposite.op : ((⟨point⟩ : Adj FreeLoop) ⟶ ⟨point⟩) → _)
+          (congrArg₂ (· ≫ ·)
+            (rightAdjointDoubleCategory.verticalRepresentation_rep FreeLoop p).symm
+            (rightAdjointDoubleCategory.verticalRepresentation_rep FreeLoop q).symm)) :=
+  rightAdjointDoubleCategory.verticalEvaluation_repCompIso_hom _ _
+
+/-- Non-strict horizontal pasting of reduced `FreeLoop` squares commutes with taking mates via
+`repCompIso` on composite horizontal boundaries. -/
+theorem freeLoop_reduceCellEquiv_hComp_mates
+    (α β : (leftAdjointDoubleCategory FreeLoop).Cell
+      (loop.toPath.cons loop) (loop.toPath.cons loop)
+      (@Quiver.Hom.toPath FreeLoop (adjunctionQuiver FreeLoop) _ _ idAdj)
+      (@Quiver.Hom.toPath FreeLoop (adjunctionQuiver FreeLoop) _ _ idAdj)) :
+    (rightAdjointDoubleCategory FreeLoop).changeBottom
+        (((rightAdjointDoubleCategory FreeLoop).singletonFunctor point point).mapIso
+          ((rightAdjointDoubleCategory.horizontalRepresentation FreeLoop).repCompIso
+            ⟨loop.toPath.cons loop⟩ ⟨loop.toPath.cons loop⟩))
+        ((rightAdjointDoubleCategory FreeLoop).changeTop
+          (((rightAdjointDoubleCategory FreeLoop).singletonFunctor point point).mapIso
+            ((rightAdjointDoubleCategory.horizontalRepresentation FreeLoop).repCompIso
+              ⟨loop.toPath.cons loop⟩ ⟨loop.toPath.cons loop⟩))
+          ((rightAdjointDoubleCategory.representation FreeLoop).reduceCellEquiv
+            ((loop.toPath.cons loop).comp (loop.toPath.cons loop))
+            ((loop.toPath.cons loop).comp (loop.toPath.cons loop))
+            (@Quiver.Hom.toPath FreeLoop (adjunctionQuiver FreeLoop) _ _ idAdj)
+            (@Quiver.Hom.toPath FreeLoop (adjunctionQuiver FreeLoop) _ _ idAdj)
+            ((matesDoubleIso FreeLoop).hom.map ((leftAdjointDoubleCategory FreeLoop).hComp α β)))) =
+      (rightAdjointDoubleCategory.representation FreeLoop).hComp
+        ((rightAdjointDoubleCategory.representation FreeLoop).reduceCellEquiv
+          (loop.toPath.cons loop) (loop.toPath.cons loop)
+          (@Quiver.Hom.toPath FreeLoop (adjunctionQuiver FreeLoop) _ _ idAdj)
+          (@Quiver.Hom.toPath FreeLoop (adjunctionQuiver FreeLoop) _ _ idAdj)
+          ((matesDoubleIso FreeLoop).hom.map α))
+        ((rightAdjointDoubleCategory.representation FreeLoop).reduceCellEquiv
+          (loop.toPath.cons loop) (loop.toPath.cons loop)
+          (@Quiver.Hom.toPath FreeLoop (adjunctionQuiver FreeLoop) _ _ idAdj)
+          (@Quiver.Hom.toPath FreeLoop (adjunctionQuiver FreeLoop) _ _ idAdj)
+          ((matesDoubleIso FreeLoop).hom.map β)) :=
+  rightAdjointDoubleCategory.mates_map_reduceCellEquiv_hComp α β
 
 end FreeLoopChecks
 
