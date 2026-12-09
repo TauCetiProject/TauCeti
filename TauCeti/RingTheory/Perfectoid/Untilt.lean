@@ -40,13 +40,14 @@ same holds without the nonzerodivisor hypothesis, and the sharp map induces
   power of the sum of the sharps of the `p ^ n`-th roots of `x` and `y`.
 * `PreTilt.isUnit_untilt_iff`: `x` is a unit exactly when `x.untilt` is.
 * `PreTilt.ofRoots f hf`: the tilt element whose `p ^ n`-th root untilts to `f n`, for a
-  compatible sequence `f (n + 1) ^ p = f n` in `A` (`PreTilt.untilt_iterate_ofRoots`).
+  compatible sequence `f (n + 1) ^ p = f n` in `A` (`PreTilt.untilt_iterate_ofRoots`). Every
+  tilt element is `ofRoots` of the untilts of its `p`-power roots
+  (`PreTilt.ofRoots_untilt_iterate`).
 * `PreTilt.untilt_surjective`: the untilt is onto when every element of `A` has a `p`-th root.
 * `PreTilt.coeff_eq_mk_untilt_iterate`, `PreTilt.untilt_iterate_frobeniusEquiv_symm_succ_pow`:
   the `n`-th `ModP A p` coordinate of `x : PreTilt A p` is the reduction modulo `p` of
   `untilt ((frobeniusEquiv.symm^[n]) x)`, whose `p`-th powers step along the root tower. Hence
-  `x` is determined by these untilts (`PreTilt.ext_untilt_iterate`), and they are `p ^ n`-th roots
-  of unity when `x.untilt = 1` (`PreTilt.untilt_iterate_pow_eq_one`).
+  `x` is determined by these untilts (`PreTilt.ext_untilt_iterate`).
 * `PreTilt.untilt_eq_one_of_geom_sum_eq_zero`: if `ζ = (ε ^ (1 / p))♯` satisfies
   `∑_{j < p} ζ ^ j = 0`, then `ε♯ = 1`.
 * `PreTilt.mem_nonZeroDivisors_of_untilt`: `ϖ` is a nonzerodivisor of `PreTilt A p` whenever
@@ -81,6 +82,7 @@ theorem untilt_zpow_eq_one (ε : (PreTilt A p)ˣ) (hε : (ε : PreTilt A p).unti
 
 /-- A tilt element is a unit exactly when its untilt is: both are detected by the zeroth
 coordinate modulo `p`. -/
+@[simp]
 theorem isUnit_untilt_iff {x : PreTilt A p} : IsUnit x.untilt ↔ IsUnit x :=
   ⟨fun h ↦ isUnit_of_map_unit (coeff 0) x (mk_untilt_eq_coeff_zero x ▸ h.map _),
     fun h ↦ h.map untilt⟩
@@ -108,12 +110,6 @@ theorem untilt_iterate_frobeniusEquiv_symm_succ_pow (x : PreTilt A p) (n : ℕ) 
     untilt (((frobeniusEquiv (PreTilt A p) p).symm^[n + 1]) x) ^ p =
       untilt (((frobeniusEquiv (PreTilt A p) p).symm^[n]) x) := by
   rw [← map_pow, Function.iterate_succ_apply', frobeniusEquiv_symm_pow_p]
-
-/-- The untilt of the `p ^ n`-th root of an element untilting to one is a `p ^ n`-th root of
-unity. -/
-theorem untilt_iterate_pow_eq_one {x : PreTilt A p} (hx : x.untilt = 1) (n : ℕ) :
-    (((frobeniusEquiv (PreTilt A p) p).symm^[n]) x).untilt ^ p ^ n = 1 := by
-  rw [untilt_iterate_frobeniusEquiv_symm_pow, hx]
 
 /-- If `ζ = (ε ^ (1 / p))♯` satisfies `∑_{j < p} ζ ^ j = 0`, then `ε♯ = ζ ^ p = 1`. -/
 theorem untilt_eq_one_of_geom_sum_eq_zero {ε : PreTilt A p}
@@ -195,6 +191,13 @@ theorem untilt_ofRoots (f : ℕ → A) (hf : ∀ n, f (n + 1) ^ p = f n) : (ofRo
 theorem untilt_iterate_ofRoots (f : ℕ → A) (hf : ∀ n, f (n + 1) ^ p = f n) (n : ℕ) :
     (((frobeniusEquiv (PreTilt A p) p).symm^[n]) (ofRoots f hf)).untilt = f n := by
   rw [iterate_frobeniusEquiv_symm_ofRoots, untilt_ofRoots, zero_add]
+
+/-- A tilt element is `ofRoots` of the untilts of its `p`-power roots. -/
+@[simp]
+theorem ofRoots_untilt_iterate (x : PreTilt A p) :
+    ofRoots (fun n ↦ (((frobeniusEquiv (PreTilt A p) p).symm^[n]) x).untilt)
+      (untilt_iterate_frobeniusEquiv_symm_succ_pow x) = x :=
+  ext_untilt_iterate fun n ↦ untilt_iterate_ofRoots _ _ n
 
 end ofRoots
 
