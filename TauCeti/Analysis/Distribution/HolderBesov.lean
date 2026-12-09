@@ -44,12 +44,13 @@ and the two are not compared here.
 * `TauCeti.IsHolderBesov.mono`: `𝒞^α ⊆ 𝒞^β` for `β ≤ α`.
 * `TauCeti.isHolderBesov_delta_iff`: the Dirac mass at a point of `ℝ^m` belongs to `𝒞^α` exactly
   when `α ≤ -m`.
-* `TauCeti.isHolderBesov_ofFun_of_abs_le`: a bounded function belongs to `𝒞^α` for every `α ≤ 0`.
+* `TauCeti.isHolderBesov_ofFun_of_abs_le`: a locally bounded function belongs to `𝒞^α`
+  for every `α ≤ 0`.
 * `TauCeti.IsRescaled.integral_eq`: rescaling at a positive scale preserves the integral.
 * `TauCeti.IsRescaled.abs_integral_mul_le`: `|∫ g φ^l_x| ≤ B vol(B₁)` if `|g| ≤ B` on the closed
   ball of radius `l` around `x`.
-* `TauCeti.IsRescaled.abs_integral_sub_mul_le`,
-  `TauCeti.exists_forall_abs_integral_sub_mul_le_of_holderOnWith`: a locally `α`-Hölder function
+* `TauCeti.IsRescaled.abs_integral_mul_sub_le`,
+  `TauCeti.exists_forall_abs_integral_mul_sub_le_of_holderOnWith`: a locally `α`-Hölder function
   `f` satisfies the scaling bound `|∫ (f - f x) φ^l_x| ≤ C l^α`, locally uniformly in `x`.
 
 ## References
@@ -90,10 +91,7 @@ theorem testBall_anti (m : ℕ) : Antitone (testBall m) :=
 @[simp]
 theorem zero_mem_testBall (m r : ℕ) :
     (0 : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin m))), ℝ)) ∈ testBall m r := by
-  have h0 : ⇑(0 : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin m))), ℝ)) = 0 := rfl
-  refine mem_testBall_iff.2 ⟨?_, fun k _ y ↦ ?_⟩
-  · simp [h0]
-  · simp [h0]
+  refine mem_testBall_iff.2 ⟨?_, fun k _ y ↦ ?_⟩ <;> simp [FunLike.coe_zero]
 
 /-- A test function in a class `𝓑_r` is bounded by `1`. -/
 theorem abs_apply_le_one_of_mem_testBall (hφ : φ ∈ testBall m r)
@@ -153,6 +151,22 @@ theorem IsRescaled.eq {ψ' : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin m))), �
     (h : IsRescaled φ ψ x l) (h' : IsRescaled φ ψ' x l) : ψ = ψ' :=
   TestFunction.ext fun y ↦ (h y).trans (h' y).symm
 
+/-- The zero test function is a rescaling of itself at every centre and scale. -/
+@[simp]
+theorem isRescaled_zero (x : EuclideanSpace ℝ (Fin m)) (l : ℝ) :
+    IsRescaled 0 0 x l := fun y ↦ by simp
+
+/-- Rescaling commutes with addition of test functions. -/
+theorem IsRescaled.add {φ' ψ' : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin m))), ℝ)}
+    (h : IsRescaled φ ψ x l) (h' : IsRescaled φ' ψ' x l) :
+    IsRescaled (φ + φ') (ψ + ψ') x l := fun y ↦ by
+  simp only [add_apply, h y, h' y, mul_add]
+
+/-- Rescaling commutes with scalar multiplication of test functions. -/
+theorem IsRescaled.smul (h : IsRescaled φ ψ x l) (c : ℝ) :
+    IsRescaled (c • φ) (c • ψ) x l := fun y ↦ by
+  simp only [smul_apply, smul_eq_mul, h y, mul_left_comm]
+
 /-- Every test function is its own rescaling around `0` at scale `1`. -/
 theorem isRescaled_zero_one (φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin m))), ℝ)) :
     IsRescaled φ φ 0 1 := fun y ↦ by simp
@@ -164,9 +178,7 @@ theorem exists_isRescaled (φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin m))),
   rcases eq_or_ne l 0 with rfl | hl
   · rcases Nat.eq_zero_or_pos m with rfl | hm
     · exact ⟨φ, fun y ↦ by simp [Subsingleton.elim y 0]⟩
-    · exact ⟨0, fun y ↦ by
-        rw [Real.zero_rpow (neg_ne_zero.2 (Nat.cast_ne_zero.2 hm.ne')), zero_mul]
-        rfl⟩
+    · exact ⟨0, fun y ↦ by simp [Real.rpow_neg_natCast, hm.ne']⟩
   have htop {f : EuclideanSpace ℝ (Fin m) → EuclideanSpace ℝ (Fin m)} :
       MapsTo f ((⊤ : Opens (EuclideanSpace ℝ (Fin m))) : Set (EuclideanSpace ℝ (Fin m)))
         ((⊤ : Opens (EuclideanSpace ℝ (Fin m))) : Set (EuclideanSpace ℝ (Fin m))) :=
@@ -188,7 +200,7 @@ theorem IsRescaled.apply_eq_zero (h : IsRescaled φ ψ x l) (hφ : φ ∈ testBa
   rcases hl.eq_or_lt with rfl | hl
   · rcases Nat.eq_zero_or_pos m with rfl | hm
     · exact absurd hy (by simp [Subsingleton.elim y x])
-    · rw [h y, Real.zero_rpow (neg_ne_zero.2 (Nat.cast_ne_zero.2 hm.ne')), zero_mul]
+    · simp [h y, Real.rpow_neg_natCast, hm.ne']
   rw [h y, apply_eq_zero_of_mem_testBall hφ, mul_zero]
   rw [norm_smul, norm_inv, Real.norm_of_nonneg hl.le, ← dist_eq_norm]
   exact (lt_inv_mul_iff₀ hl).2 (by simpa using hy)
@@ -199,8 +211,8 @@ theorem IsRescaled.integral_eq (h : IsRescaled φ ψ x l) (hl : 0 < l) :
   simp_rw [h _]
   rw [integral_const_mul, integral_sub_right_eq_self (fun y ↦ φ (l⁻¹ • y)) x,
     Measure.integral_comp_inv_smul volume (fun y ↦ φ y) l, finrank_euclideanSpace_fin,
-    smul_eq_mul, abs_of_pos (pow_pos hl m), ← mul_assoc, Real.rpow_neg hl.le, Real.rpow_natCast,
-    inv_mul_cancel₀ (pow_ne_zero m hl.ne'), one_mul]
+    smul_eq_mul]
+  simp [abs_of_pos (pow_pos hl m), Real.rpow_neg_natCast, hl.ne']
 
 /-- If `|g| ≤ B` on the closed ball of radius `l ≥ 0` around `x`, then the integral of `g`
 against a rescaling `φ^l_x` of a test function `φ` in a class `𝓑_r` is at most `B` times the
@@ -213,11 +225,7 @@ theorem IsRescaled.abs_integral_mul_le (h : IsRescaled φ ψ x l) (hφ : φ ∈ 
     rw [h.apply_eq_zero hφ hl (by simpa using hy), zero_mul]
   have hB : 0 ≤ B := (abs_nonneg _).trans (hg x (mem_closedBall_self hl))
   have hpow : l ^ (-(m : ℝ)) * l ^ m ≤ 1 := by
-    rcases hl.eq_or_lt with rfl | hl'
-    · rcases Nat.eq_zero_or_pos m with rfl | hm
-      · simp
-      · simp [Real.zero_rpow (neg_ne_zero.2 (Nat.cast_ne_zero.2 hm.ne'))]
-    · rw [Real.rpow_neg hl'.le, Real.rpow_natCast, inv_mul_cancel₀ (pow_ne_zero m hl'.ne')]
+    simpa using Real.le_rpow_add hl (-(m : ℝ)) m
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero hsupp, ← Real.norm_eq_abs]
   calc ‖∫ y in closedBall x l, ψ y * g y‖
       ≤ l ^ (-(m : ℝ)) * B * volume.real (closedBall x l) :=
@@ -235,7 +243,7 @@ theorem IsRescaled.abs_integral_mul_le (h : IsRescaled φ ψ x l) (hφ : φ ∈ 
 /-- **Hölder functions satisfy the scaling bound.** If `f` is `α`-Hölder with constant `H` on
 the closed ball of radius `l ≥ 0` around `x`, then
 `|∫ φ^l_x (y) (f y - f x) dy| ≤ H vol(B₁) l ^ α` for every `φ` in a class `𝓑_r`. -/
-theorem IsRescaled.abs_integral_sub_mul_le (h : IsRescaled φ ψ x l) (hφ : φ ∈ testBall m r)
+theorem IsRescaled.abs_integral_mul_sub_le (h : IsRescaled φ ψ x l) (hφ : φ ∈ testBall m r)
     (hl : 0 ≤ l) {f : EuclideanSpace ℝ (Fin m) → ℝ} {H α : ℝ≥0}
     (hf : HolderOnWith H α f (closedBall x l)) :
     |∫ y, ψ y * (f y - f x)| ≤
@@ -250,7 +258,7 @@ theorem IsRescaled.abs_integral_sub_mul_le (h : IsRescaled φ ψ x l) (hφ : φ 
 `α`-Hölder on every compact subset of `ℝ^m`, then for every compact `K` there is a constant `C`
 with `|∫ φ^l_x (y) (f y - f x) dy| ≤ C l ^ α` for all `x ∈ K`, all scales `l ∈ (0, 1]` and all
 `φ` in a class `𝓑_r`. -/
-theorem exists_forall_abs_integral_sub_mul_le_of_holderOnWith
+theorem exists_forall_abs_integral_mul_sub_le_of_holderOnWith
     {f : EuclideanSpace ℝ (Fin m) → ℝ} {α : ℝ≥0}
     (hf : ∀ K : Set (EuclideanSpace ℝ (Fin m)), IsCompact K → ∃ H : ℝ≥0, HolderOnWith H α f K)
     {K : Set (EuclideanSpace ℝ (Fin m))} (hK : IsCompact K) (r : ℕ) :
@@ -259,7 +267,7 @@ theorem exists_forall_abs_integral_sub_mul_le_of_holderOnWith
         |∫ y, ψ y * (f y - f x)| ≤ C * l ^ (α : ℝ) := by
   obtain ⟨H, hH⟩ := hf (cthickening 1 K) hK.cthickening
   refine ⟨H * volume.real (closedBall (0 : EuclideanSpace ℝ (Fin m)) 1),
-    fun x hx l hl φ hφ ψ hψ ↦ hψ.abs_integral_sub_mul_le hφ hl.1.le (hH.mono ?_)⟩
+    fun x hx l hl φ hφ ψ hψ ↦ hψ.abs_integral_mul_sub_le hφ hl.1.le (hH.mono ?_)⟩
   exact (closedBall_subset_closedBall hl.2).trans (closedBall_subset_cthickening hx 1)
 
 /-! ### The Hölder–Besov spaces -/
@@ -303,6 +311,40 @@ theorem isHolderBesov_zero (α : ℝ) :
     IsHolderBesov α (0 : 𝓓'((⊤ : Opens (EuclideanSpace ℝ (Fin m))), ℝ)) :=
   fun _ _ ↦ ⟨0, fun _ _ _ _ _ _ _ _ ↦ by simp⟩
 
+/-- The sum of two distributions with the same Hölder–Besov regularity has that regularity. -/
+theorem IsHolderBesov.add {η : 𝓓'((⊤ : Opens (EuclideanSpace ℝ (Fin m))), ℝ)}
+    (hξ : IsHolderBesov α ξ) (hη : IsHolderBesov α η) : IsHolderBesov α (ξ + η) := by
+  intro K hK
+  obtain ⟨C, hC⟩ := hξ K hK
+  obtain ⟨D, hD⟩ := hη K hK
+  refine ⟨C + D, fun x hx l hl φ hφ ψ hψ ↦ ?_⟩
+  calc |(ξ + η) ψ| ≤ |ξ ψ| + |η ψ| := by simpa using abs_add_le (ξ ψ) (η ψ)
+    _ ≤ C * l ^ α + D * l ^ α := add_le_add (hC x hx l hl φ hφ ψ hψ) (hD x hx l hl φ hφ ψ hψ)
+    _ = (C + D) * l ^ α := (add_mul C D _).symm
+
+/-- Scalar multiplication preserves Hölder–Besov regularity. -/
+theorem IsHolderBesov.smul (hξ : IsHolderBesov α ξ) (c : ℝ) :
+    IsHolderBesov α (c • ξ) := by
+  intro K hK
+  obtain ⟨C, hC⟩ := hξ K hK
+  refine ⟨|c| * C, fun x hx l hl φ hφ ψ hψ ↦ ?_⟩
+  simpa [abs_mul, mul_assoc] using
+    mul_le_mul_of_nonneg_left (hC x hx l hl φ hφ ψ hψ) (abs_nonneg c)
+
+/-- Negation preserves Hölder–Besov regularity. -/
+theorem IsHolderBesov.neg (hξ : IsHolderBesov α ξ) : IsHolderBesov α (-ξ) := by
+  simpa using hξ.smul (-1)
+
+/-- A distribution and its negative have the same Hölder–Besov regularity. -/
+@[simp]
+theorem isHolderBesov_neg_iff : IsHolderBesov α (-ξ) ↔ IsHolderBesov α ξ :=
+  ⟨fun h ↦ by simpa using h.neg, IsHolderBesov.neg⟩
+
+/-- Subtraction preserves Hölder–Besov regularity. -/
+theorem IsHolderBesov.sub {η : 𝓓'((⊤ : Opens (EuclideanSpace ℝ (Fin m))), ℝ)}
+    (hξ : IsHolderBesov α ξ) (hη : IsHolderBesov α η) : IsHolderBesov α (ξ - η) := by
+  simpa [sub_eq_add_neg] using hξ.add hη.neg
+
 /-- The Dirac mass at a point of `ℝ^m` belongs to the Hölder–Besov space `𝒞^(-m)`:
 `δ_a(φ^l_x) = l ^ (-m) φ(l⁻¹ (a - x))` is bounded by `l ^ (-m)`. -/
 theorem isHolderBesov_delta (a : EuclideanSpace ℝ (Fin m)) :
@@ -312,23 +354,29 @@ theorem isHolderBesov_delta (a : EuclideanSpace ℝ (Fin m)) :
     rw [Distribution.delta_apply, one_mul]
     exact hψ.abs_apply_le hφ hl.1.le a⟩
 
-/-- A bounded function defines a distribution in every Hölder–Besov space of regularity
-`α ≤ 0`. No measurability is assumed: the distribution of a function that is not locally
+/-- A function bounded on every compact set defines a distribution in every Hölder–Besov space of
+regularity `α ≤ 0`. No measurability is assumed: the distribution of a function that is not locally
 integrable is zero. -/
-theorem isHolderBesov_ofFun_of_abs_le {g : EuclideanSpace ℝ (Fin m) → ℝ} {B : ℝ}
-    (hg : ∀ y, |g y| ≤ B) (hα : α ≤ 0) :
+theorem isHolderBesov_ofFun_of_abs_le {g : EuclideanSpace ℝ (Fin m) → ℝ}
+    (hg : ∀ K : Set (EuclideanSpace ℝ (Fin m)), IsCompact K → ∃ B, ∀ y ∈ K, |g y| ≤ B)
+    (hα : α ≤ 0) :
     IsHolderBesov α (Distribution.ofFun ⊤ g volume ⊤) := by
-  refine fun _ _ ↦ ⟨B * volume.real (closedBall (0 : EuclideanSpace ℝ (Fin m)) 1),
-    fun x _ l hl φ hφ ψ hψ ↦ ?_⟩
-  have hB : 0 ≤ B * volume.real (closedBall (0 : EuclideanSpace ℝ (Fin m)) 1) :=
-    mul_nonneg ((abs_nonneg _).trans (hg 0)) measureReal_nonneg
+  intro K hK
+  obtain ⟨B, hB⟩ := hg (cthickening 1 K) hK.cthickening
+  refine ⟨max B 0 * volume.real (closedBall (0 : EuclideanSpace ℝ (Fin m)) 1),
+    fun x hx l hl φ hφ ψ hψ ↦ ?_⟩
+  have hB0 : 0 ≤ max B 0 * volume.real (closedBall (0 : EuclideanSpace ℝ (Fin m)) 1) :=
+    mul_nonneg (le_max_right B 0) measureReal_nonneg
+  have hg' (y) (hy : y ∈ closedBall x l) : |g y| ≤ max B 0 :=
+    (hB y ((closedBall_subset_closedBall hl.2).trans
+      (closedBall_subset_cthickening hx 1) hy)).trans (le_max_left B 0)
   have h1 : 1 ≤ l ^ α := Real.one_le_rpow_of_pos_of_le_one_of_nonpos hl.1 hl.2 hα
   rw [Distribution.ofFun_apply_eq_ite]
   split_ifs
   · simp only [smul_eq_mul]
-    exact (hψ.abs_integral_mul_le hφ hl.1.le fun y _ ↦ hg y).trans (le_mul_of_one_le_right hB h1)
+    exact (hψ.abs_integral_mul_le hφ hl.1.le hg').trans (le_mul_of_one_le_right hB0 h1)
   · rw [abs_zero]
-    exact mul_nonneg hB (Real.rpow_nonneg hl.1.le α)
+    exact mul_nonneg hB0 (Real.rpow_nonneg hl.1.le α)
 
 /-- The Dirac mass at a point of `ℝ^m` belongs to the Hölder–Besov space `𝒞^α` exactly when
 `α ≤ -m`. -/
@@ -353,7 +401,7 @@ theorem isHolderBesov_delta_iff (a : EuclideanSpace ℝ (Fin m)) :
     (mul_pos (Real.rpow_pos_of_pos hl _) hφ0)] at hle
   refine hlt.not_ge ?_
   calc φ 0 = l ^ (-(m : ℝ)) * φ 0 * l ^ (m : ℝ) := by
-        rw [mul_right_comm, ← Real.rpow_add hl, neg_add_cancel, Real.rpow_zero, one_mul]
+        simp [Real.rpow_neg_natCast, Real.rpow_natCast, mul_right_comm, hl.ne']
     _ ≤ C * l ^ α * l ^ (m : ℝ) := by gcongr
     _ = C * l ^ (α + m) := by rw [mul_assoc, ← Real.rpow_add hl]
 
