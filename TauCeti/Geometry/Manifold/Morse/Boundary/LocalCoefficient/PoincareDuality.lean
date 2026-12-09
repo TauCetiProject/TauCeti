@@ -15,10 +15,11 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.TwistedDual
 Let `f` be a Morse function on a compact boundaryless manifold `M` of dimension `n`, `X` a
 Morse–Smale pseudo-gradient adapted to `f` with orientation data `𝔬` for its unstable manifolds,
 and `L` a local coefficient system of modules over a commutative ring `S` on `M`. The Morse
-complex of `f` with coefficients in `L` (`TauCeti.IsAdaptedPseudoGradient.twistedMorseComplex`) is
-written in the cohomological grading `C^{-k} = C_k`, under the hypothesis `hsq` that its boundary
-squares to zero. Its dual `Hom_S(C_*(f; L), S)` (`CochainComplex.linearDual`) has the forms on
-`C_i(f; L)` in degree `i`; its cohomology is the Morse cohomology of `f` with coefficients in `L`.
+complex of `f` with coefficients in `L`
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.twistedMorseComplex`) is written in the
+cohomological grading `C^{-k} = C_k`. Its dual `Hom_S(C_*(f; L), S)` (`CochainComplex.linearDual`)
+has the forms on `C_i(f; L)` in degree `i`; its cohomology is the Morse cohomology of `f` with
+coefficients in `L`.
 This file identifies it with the Morse homology of `-f`, the Morse-theoretic form of Poincaré
 duality with local coefficients.
 
@@ -34,9 +35,6 @@ local system `N` with identifications `e q` of its fibres at the critical points
 fibres of `L`, under which the boundary of `-f` with coefficients in `N` is the transpose of the
 boundary of `f` with coefficients in `L` up to the sign `(-1) ^ ind_f p`:
 
-* **`∂² = 0` for `-f`.** The boundary of `-f` with coefficients in `N` then squares to zero
-  whenever the boundary of `f` with coefficients in `L` does
-  (`twistedMorseBoundary_neg_comp_twistedMorseBoundary_neg_eq_zero_of_dual`).
 * **Forms as chains of `-f`.** A form `α` on the chains of `f` of index `i` gives the chain of
   `-f` whose value at `q` corresponds under `e q` to the restriction of `α` to the fibre of `L` at
   `q` (`twistedMorseDualToNegChain`). It is supported on the critical points of index `n - i` for
@@ -64,8 +62,6 @@ category.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `twistedMorseBoundary_neg_comp_twistedMorseBoundary_neg_eq_zero_of_dual`: `∂² = 0` passes to the
-  transposed boundary of `-f`.
 * `twistedMorseDualToNegChain`: a form on the chains of `f` of index `i` read as a chain of `-f`.
 * `twistedMorseLinearDualHom`: the degreewise maps from the dual complex to the Morse complex of
   `-f`; `isIso_twistedMorseLinearDualHom`: they are isomorphisms in complementary degrees.
@@ -208,33 +204,11 @@ private theorem chainPairing_zero_left
     chainPairing e 0 x = 0 :=
   finsum_eq_zero_of_forall_eq_zero fun q ↦ LinearMap.congr_fun (map_zero (e q)) _
 
-include htr in
-/-- **`∂² = 0` passes to a transposed boundary of `-f`.** If, under identifications `e` of the
-fibres of `N` at the critical points with the dual fibres of `L`, the boundary of `-f` with
-coefficients in `N` is the transpose of the boundary of `f` with coefficients in `L` up to the sign
-`(-1) ^ ind_f p`, then it squares to zero whenever the boundary of `f` does. -/
-theorem twistedMorseBoundary_neg_comp_twistedMorseBoundary_neg_eq_zero_of_dual
-    (hsq : hX.twistedMorseBoundary 𝔬 L hf ∘ₗ hX.twistedMorseBoundary 𝔬 L hf = 0) :
-    (hX.neg hf).twistedMorseBoundary 𝔬' N hf.neg ∘ₗ
-      (hX.neg hf).twistedMorseBoundary 𝔬' N hf.neg = 0 := by
-  classical
-  refine LinearMap.ext fun c ↦ chainPairing_ext hf e fun x ↦ ?_
-  rw [LinearMap.comp_apply, chainPairing_twistedMorseBoundary_neg hf e htr,
-    chainPairing_twistedMorseBoundary_neg hf e htr]
-  -- The parity sign anticommutes with the boundary and squares to one.
-  have hσ : (fun p : criticalPoints 𝓘(ℝ, E) f ↦ (-1 : ℤ) ^ manifoldMorseIndex 𝓘(ℝ, E) f p •
-      hX.twistedMorseBoundary 𝔬 L hf
-        (fun p ↦ (-1 : ℤ) ^ manifoldMorseIndex 𝓘(ℝ, E) f p • x p) p) =
-      -hX.twistedMorseBoundary 𝔬 L hf x := by
-    funext p
-    simp [twistedMorseBoundary_neg_one_pow_smul, smul_smul, ← pow_add]
-  rw [hσ, map_neg, ← LinearMap.comp_apply, hsq, LinearMap.zero_apply, neg_zero,
-    chainPairing_zero_right, LinearMap.zero_apply, chainPairing_zero_left]
-
 section DualChain
 
-variable (hsq : hX.twistedMorseBoundary 𝔬 L hf ∘ₗ hX.twistedMorseBoundary 𝔬 L hf = 0)
+variable (hMS : hX.IsMorseSmale)
 
+variable (𝔬) in
 open scoped Classical in
 /-- **A form on the chains of `f` of index `i` read as a chain of `-f`.** The value at a critical
 point `q` of the chain associated with a form `α` on the term of degree `-i` of the Morse complex of
@@ -242,10 +216,10 @@ point `q` of the chain associated with a form `α` on the term of degree `-i` of
 element of the fibre of `N` at `q` corresponding under `e q` to the restriction of `α` to the fibre
 of `L` at `q`. It vanishes unless `q` has index `i` for `f`. -/
 noncomputable def twistedMorseDualToNegChain (i : ℤ) :
-    Dual S ((hX.twistedMorseComplex 𝔬 L hf hsq).X (-i)) →ₗ[S]
+    Dual S ((hMS.twistedMorseComplex hf 𝔬 L).X (-i)) →ₗ[S]
       ((q : criticalPoints 𝓘(ℝ, E) (-f)) → N.obj (FundamentalGroupoid.mk (q : M))) :=
   LinearMap.pi fun q ↦ (e q).symm.toLinearMap ∘ₗ
-    (twistedMorseComplexOfChains hsq (-i) ∘ₗ
+    (hMS.twistedMorseComplexOfChains hf 𝔬 L (-i) ∘ₗ
       LinearMap.single S (fun p : criticalPoints 𝓘(ℝ, E) f ↦ L.obj (FundamentalGroupoid.mk (p : M)))
         (Set.equivOfEq criticalPoints_neg q)).dualMap
 
@@ -253,10 +227,10 @@ noncomputable def twistedMorseDualToNegChain (i : ℤ) :
 `a ↦ α (a)` on the fibre of `L` at `q`, where `a` is read as a chain supported at `q`. -/
 @[simp]
 theorem apply_twistedMorseDualToNegChain_apply [DecidableEq (criticalPoints 𝓘(ℝ, E) f)] (i : ℤ)
-    (α : Dual S ((hX.twistedMorseComplex 𝔬 L hf hsq).X (-i))) (q : criticalPoints 𝓘(ℝ, E) (-f))
+    (α : Dual S ((hMS.twistedMorseComplex hf 𝔬 L).X (-i))) (q : criticalPoints 𝓘(ℝ, E) (-f))
     (a : L.obj (FundamentalGroupoid.mk (q : M))) :
-    e q (twistedMorseDualToNegChain hf e hsq i α q) a =
-      α (twistedMorseComplexOfChains hsq (-i)
+    e q (twistedMorseDualToNegChain 𝔬 hf e hMS i α q) a =
+      α (hMS.twistedMorseComplexOfChains hf 𝔬 L (-i)
         (Pi.single (Set.equivOfEq criticalPoints_neg q) a)) := by
   -- `twistedMorseDualToNegChain` uses the classical `DecidableEq` instance.
   obtain rfl : ‹DecidableEq (criticalPoints 𝓘(ℝ, E) f)› =
@@ -272,10 +246,10 @@ theorem apply_twistedMorseDualToNegChain_apply [DecidableEq (criticalPoints 𝓘
 /-- Pairing the chain of `-f` associated with a form `α` with a chain `x` of `f` evaluates `α` on
 the part of `x` of index `i`. -/
 private theorem chainPairing_twistedMorseDualToNegChain (i : ℤ)
-    (α : Dual S ((hX.twistedMorseComplex 𝔬 L hf hsq).X (-i)))
+    (α : Dual S ((hMS.twistedMorseComplex hf 𝔬 L).X (-i)))
     (x : (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) :
-    chainPairing e (twistedMorseDualToNegChain hf e hsq i α) x =
-      α (twistedMorseComplexOfChains hsq (-i) x) := by
+    chainPairing e (twistedMorseDualToNegChain 𝔬 hf e hMS i α) x =
+      α (hMS.twistedMorseComplexOfChains hf 𝔬 L (-i) x) := by
   classical
   have := hf.finite_criticalPoints.to_subtype
   have := hf.neg.finite_criticalPoints.to_subtype
@@ -283,9 +257,9 @@ private theorem chainPairing_twistedMorseDualToNegChain (i : ℤ)
   have := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) (-f))
   rw [chainPairing, finsum_eq_sum_of_fintype]
   refine (Finset.sum_congr rfl fun q _ ↦
-    apply_twistedMorseDualToNegChain_apply hf e hsq i α q _).trans ?_
+    apply_twistedMorseDualToNegChain_apply hf e hMS i α q _).trans ?_
   rw [← map_sum, ← map_sum]
-  refine congrArg (α ∘ twistedMorseComplexOfChains hsq (-i)) ((Fintype.sum_equiv
+  refine congrArg (α ∘ hMS.twistedMorseComplexOfChains hf 𝔬 L (-i)) ((Fintype.sum_equiv
     (Set.equivOfEq criticalPoints_neg) _ (fun p ↦ Pi.single p (x p)) fun q ↦ rfl).trans ?_)
   exact LinearMap.sum_single_apply _ x
 
@@ -306,14 +280,14 @@ private theorem morseIndex_eq_iff_neg_eq {i j : ℤ} (hij : i + -(finrank ℝ E 
 /-- The chain of `-f` associated with a form on the chains of `f` of index `i` is supported on the
 critical points of index `-j = n - i` for `-f`, where `i + (-n) = j`. -/
 theorem twistedMorseDualToNegChain_mem {i j : ℤ} (hij : i + -(finrank ℝ E : ℤ) = j)
-    (α : Dual S ((hX.twistedMorseComplex 𝔬 L hf hsq).X (-i))) :
-    twistedMorseDualToNegChain hf e hsq i α ∈ twistedMorseGrading (-f) N j := by
+    (α : Dual S ((hMS.twistedMorseComplex hf 𝔬 L).X (-i))) :
+    twistedMorseDualToNegChain 𝔬 hf e hMS i α ∈ twistedMorseGrading (-f) N j := by
   classical
   refine mem_twistedMorseGrading_iff.2 fun q hq ↦
     (e q).injective (LinearMap.ext fun a ↦ ?_)
-  refine (apply_twistedMorseDualToNegChain_apply hf e hsq i α q a).trans ?_
+  refine (apply_twistedMorseDualToNegChain_apply hf e hMS i α q a).trans ?_
   rw [map_zero, LinearMap.zero_apply]
-  exact (congrArg α (twistedMorseComplexOfChains_single_of_ne
+  exact (congrArg α (hMS.twistedMorseComplexOfChains_single_of_ne
     (mt (morseIndex_eq_iff_neg_eq hf hij q).1 hq) a)).trans (map_zero α)
 
 include htr in
@@ -322,33 +296,33 @@ of `-f` (`twistedMorseDualToNegChain`) carries the differential `α ↦ (-1) ^ (
 dual complex, from forms on the chains of index `i` to forms on the chains of index `i + 1`, to the
 boundary of `-f` with coefficients in `N`. -/
 theorem twistedMorseBoundary_neg_twistedMorseDualToNegChain (i : ℤ)
-    (α : Dual S ((hX.twistedMorseComplex 𝔬 L hf hsq).X (-i))) :
-    (hX.neg hf).twistedMorseBoundary 𝔬' N hf.neg (twistedMorseDualToNegChain hf e hsq i α) =
-      twistedMorseDualToNegChain hf e hsq (i + 1)
+    (α : Dual S ((hMS.twistedMorseComplex hf 𝔬 L).X (-i))) :
+    (hX.neg hf).twistedMorseBoundary 𝔬' N hf.neg (twistedMorseDualToNegChain 𝔬 hf e hMS i α) =
+      twistedMorseDualToNegChain 𝔬 hf e hMS (i + 1)
         ((i + 1).negOnePow •
-          α ∘ₗ ((hX.twistedMorseComplex 𝔬 L hf hsq).d (-(i + 1)) (-i)).hom) := by
+          α ∘ₗ ((hMS.twistedMorseComplex hf 𝔬 L).d (-(i + 1)) (-i)).hom) := by
   classical
   refine chainPairing_ext hf e fun x ↦ ?_
   rw [chainPairing_twistedMorseBoundary_neg hf e htr, chainPairing_twistedMorseDualToNegChain,
     chainPairing_twistedMorseDualToNegChain, Units.smul_def, LinearMap.smul_apply,
-    LinearMap.comp_apply, twistedMorseComplex_d_twistedMorseComplexOfChains (by ring)]
+    LinearMap.comp_apply, hMS.twistedMorseComplex_d_twistedMorseComplexOfChains (by ring)]
   -- The parity sign anticommutes with the boundary, and is `(-1) ^ i` in degree `-i`.
   have hσ : hX.twistedMorseBoundary 𝔬 L hf
       (fun p ↦ (-1 : ℤ) ^ manifoldMorseIndex 𝓘(ℝ, E) f p • x p) =
       -fun p : criticalPoints 𝓘(ℝ, E) f ↦
         (-1 : ℤ) ^ manifoldMorseIndex 𝓘(ℝ, E) f p • hX.twistedMorseBoundary 𝔬 L hf x p :=
     funext fun p ↦ twistedMorseBoundary_neg_one_pow_smul hf x p
-  rw [hσ, map_neg, twistedMorseComplexOfChains_neg_one_pow_smul, map_neg]
+  rw [hσ, map_neg, hMS.twistedMorseComplexOfChains_neg_one_pow_smul, map_neg]
   -- Both sides carry the sign `-(-1) ^ i`: the boundary contributes `-1` and the parity sign in
   -- degree `-i` contributes `(-1) ^ (-i) = (-1) ^ i`, while `(-1) ^ (i + 1) = -(-1) ^ i`.
   simp [Units.smul_def, Int.negOnePow_succ, Int.negOnePow_neg]
 
 /-- Reading forms on the chains of `f` of index `i` as chains of `-f` is injective. -/
 theorem twistedMorseDualToNegChain_injective (i : ℤ) :
-    Function.Injective (twistedMorseDualToNegChain hf e hsq i) := by
+    Function.Injective (twistedMorseDualToNegChain 𝔬 hf e hMS i) := by
   intro α β h
   refine LinearMap.ext fun y ↦ ?_
-  rw [← twistedMorseComplexOfChains_toChains (n := -i) y,
+  rw [← hMS.twistedMorseComplexOfChains_toChains (n := -i) y,
     ← chainPairing_twistedMorseDualToNegChain, ← chainPairing_twistedMorseDualToNegChain, h]
 
 /-- **Every chain of `-f` of index `n - i` comes from a form on the chains of `f` of index `i`**,
@@ -356,21 +330,22 @@ where `i + (-n) = j`. -/
 theorem exists_twistedMorseDualToNegChain_eq {i j : ℤ} (hij : i + -(finrank ℝ E : ℤ) = j)
     {c : (q : criticalPoints 𝓘(ℝ, E) (-f)) → N.obj (FundamentalGroupoid.mk (q : M))}
     (hc : c ∈ twistedMorseGrading (-f) N j) :
-    ∃ α, twistedMorseDualToNegChain hf e hsq i α = c := by
+    ∃ α, twistedMorseDualToNegChain 𝔬 hf e hMS i α = c := by
   classical
   have := hf.neg.finite_criticalPoints.to_subtype
   have := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) (-f))
   -- The form pairing a chain of degree `-i` with `c`.
   refine ⟨∑ q, (e q (c q)) ∘ₗ (LinearMap.proj (Set.equivOfEq criticalPoints_neg q) ∘ₗ
-    twistedMorseComplexToChains hsq (-i)), chainPairing_ext hf e fun x ↦ ?_⟩
+    hMS.twistedMorseComplexToChains hf 𝔬 L (-i)), chainPairing_ext hf e fun x ↦ ?_⟩
   rw [chainPairing_twistedMorseDualToNegChain, LinearMap.sum_apply, chainPairing,
     finsum_eq_sum_of_fintype]
   refine Finset.sum_congr rfl fun q _ ↦ ?_
   by_cases hq : (manifoldMorseIndex 𝓘(ℝ, E) (-f) q : ℤ) = -j
   · have h : (LinearMap.proj (Set.equivOfEq criticalPoints_neg q) ∘ₗ
-        twistedMorseComplexToChains hsq (-i)) (twistedMorseComplexOfChains hsq (-i) x) =
+        hMS.twistedMorseComplexToChains hf 𝔬 L (-i))
+          (hMS.twistedMorseComplexOfChains hf 𝔬 L (-i) x) =
           x (Set.equivOfEq criticalPoints_neg q) := by
-      rw [LinearMap.comp_apply, twistedMorseComplexToChains_ofChains, LinearMap.proj_apply,
+      rw [LinearMap.comp_apply, hMS.twistedMorseComplexToChains_ofChains, LinearMap.proj_apply,
         homogeneousComponent_twistedMorseGrading_apply]
       simp only [(morseIndex_eq_iff_neg_eq hf hij q).2 hq, ↓reduceIte]
     exact congrArg (e q (c q)) h
@@ -383,30 +358,30 @@ end DualChain
 
 section Complex
 
-variable (hsq : hX.twistedMorseBoundary 𝔬 L hf ∘ₗ hX.twistedMorseBoundary 𝔬 L hf = 0)
-  (hsq' : (hX.neg hf).twistedMorseBoundary 𝔬' N hf.neg ∘ₗ
-    (hX.neg hf).twistedMorseBoundary 𝔬' N hf.neg = 0)
+variable (hMS : hX.IsMorseSmale)
 
 /-- A form on the chains of `f` of index `i`, an element of the term of degree `i` of the dual
 complex, is read as a chain of `-f` of cohomological degree `j`, for `i + (-n) = j`. -/
 private theorem twistedMorseDualToNegChain_comp_mem {i j : ℤ} (hij : i + -(finrank ℝ E : ℤ) = j)
-    (α : (CochainComplex.linearDual S (hX.twistedMorseComplex 𝔬 L hf hsq)).X i) :
-    (twistedMorseDualToNegChain hf e hsq i ∘ₗ
+    (α : (CochainComplex.linearDual S (hMS.twistedMorseComplex hf 𝔬 L)).X i) :
+    (twistedMorseDualToNegChain 𝔬 hf e hMS i ∘ₗ
       (CochainComplex.linearDualXEquiv _ (neg_add_cancel i)).toLinearMap) α ∈
         twistedMorseGrading (-f) N j :=
-  twistedMorseDualToNegChain_mem hf e hsq hij _
+  twistedMorseDualToNegChain_mem hf e hMS hij _
 
+variable (𝔬 𝔬') in
 /-- **Forms on the chains of `f` as chains of `-f`, degreewise.** The map from the term of degree
 `i` of the dual of the Morse complex of `f` with coefficients in `L` to the term of degree `j` of
 the Morse complex of `-f` with coefficients in `N`: when `i + (-n) = j` it is
 `twistedMorseDualToNegChain`, whose values are supported on the critical points of index
 `n - i = -j` for `-f`; otherwise it is zero. -/
 noncomputable def twistedMorseLinearDualHom (i j : ℤ) :
-    (CochainComplex.linearDual S (hX.twistedMorseComplex 𝔬 L hf hsq)).X i ⟶
-      ((hX.neg hf).twistedMorseComplex 𝔬' N hf.neg hsq').X j :=
-  twistedMorseComplexHomOfMem hf.neg hsq' (fun i ↦ twistedMorseDualToNegChain hf e hsq i ∘ₗ
+    (CochainComplex.linearDual S (hMS.twistedMorseComplex hf 𝔬 L)).X i ⟶
+      ((hMS.neg hf).twistedMorseComplex hf.neg 𝔬' N).X j :=
+  (hMS.neg hf).twistedMorseComplexHomOfMem hf.neg 𝔬'
+    (fun i ↦ twistedMorseDualToNegChain 𝔬 hf e hMS i ∘ₗ
       (CochainComplex.linearDualXEquiv _ (neg_add_cancel i)).toLinearMap)
-    (twistedMorseDualToNegChain_comp_mem hf e hsq) i j
+    (twistedMorseDualToNegChain_comp_mem hf e hMS) i j
 
 /-- When `i + (-n) = j`, the degreewise map `twistedMorseLinearDualHom` is
 `twistedMorseDualToNegChain`, read through `CochainComplex.linearDualXEquiv` and
@@ -414,21 +389,21 @@ noncomputable def twistedMorseLinearDualHom (i j : ℤ) :
 @[simp]
 theorem twistedMorseComplexXEquiv_twistedMorseLinearDualHom {i j : ℤ}
     (hij : i + -(finrank ℝ E : ℤ) = j)
-    (α : (CochainComplex.linearDual S (hX.twistedMorseComplex 𝔬 L hf hsq)).X i) :
-    (twistedMorseComplexXEquiv hf.neg hsq' j
+    (α : (CochainComplex.linearDual S (hMS.twistedMorseComplex hf 𝔬 L)).X i) :
+    ((hMS.neg hf).twistedMorseComplexXEquiv hf.neg 𝔬' N j
         (dsimp% only [CochainComplex.linearHomComplex_X]
-          (twistedMorseLinearDualHom hf e hsq hsq' i j).hom α) :
+          (twistedMorseLinearDualHom 𝔬 hf 𝔬' e hMS i j).hom α) :
         (q : criticalPoints 𝓘(ℝ, E) (-f)) → N.obj (FundamentalGroupoid.mk (q : M))) =
-      twistedMorseDualToNegChain hf e hsq i
+      twistedMorseDualToNegChain 𝔬 hf e hMS i
         (CochainComplex.linearDualXEquiv _ (neg_add_cancel i) α) :=
-  twistedMorseComplexXEquiv_twistedMorseComplexHomOfMem hf.neg hsq' _
-    (twistedMorseDualToNegChain_comp_mem hf e hsq) hij α
+  (hMS.neg hf).twistedMorseComplexXEquiv_twistedMorseComplexHomOfMem hf.neg _
+    (twistedMorseDualToNegChain_comp_mem hf e hMS) hij α
 
 /-- Outside the degrees `i + (-n) = j`, the degreewise map `twistedMorseLinearDualHom` is zero. -/
 theorem twistedMorseLinearDualHom_eq_zero {i j : ℤ} (hij : i + -(finrank ℝ E : ℤ) ≠ j) :
-    twistedMorseLinearDualHom hf e hsq hsq' i j = 0 :=
-  twistedMorseComplexHomOfMem_eq_zero hf.neg hsq' _
-    (twistedMorseDualToNegChain_comp_mem hf e hsq) hij
+    twistedMorseLinearDualHom 𝔬 hf 𝔬' e hMS i j = 0 :=
+  (hMS.neg hf).twistedMorseComplexHomOfMem_eq_zero hf.neg _
+    (twistedMorseDualToNegChain_comp_mem hf e hMS) hij
 
 include htr in
 /-- **Reading forms on the chains of `f` as chains of `-f` commutes with the differentials.** The
@@ -437,11 +412,12 @@ complex of `f` with coefficients in `L` with the differential of the Morse compl
 coefficients in `N`. -/
 theorem linearDual_d_comp_twistedMorseLinearDualHom {i i' j j' : ℤ} (hi : i + 1 = i')
     (hj : j + 1 = j') :
-    (CochainComplex.linearDual S (hX.twistedMorseComplex 𝔬 L hf hsq)).d i i' ≫
-        twistedMorseLinearDualHom hf e hsq hsq' i' j' =
-      twistedMorseLinearDualHom hf e hsq hsq' i j ≫
-        ((hX.neg hf).twistedMorseComplex 𝔬' N hf.neg hsq').d j j' :=
-  d_comp_twistedMorseComplexHomOfMem hf.neg hsq' _ (twistedMorseDualToNegChain_comp_mem hf e hsq)
+    (CochainComplex.linearDual S (hMS.twistedMorseComplex hf 𝔬 L)).d i i' ≫
+        twistedMorseLinearDualHom 𝔬 hf 𝔬' e hMS i' j' =
+      twistedMorseLinearDualHom 𝔬 hf 𝔬' e hMS i j ≫
+        ((hMS.neg hf).twistedMorseComplex hf.neg 𝔬' N).d j j' :=
+  (hMS.neg hf).d_comp_twistedMorseComplexHomOfMem hf.neg _
+    (twistedMorseDualToNegChain_comp_mem hf e hMS)
     (fun i α ↦ by
       rw [LinearMap.comp_apply, LinearMap.comp_apply,
         twistedMorseBoundary_neg_twistedMorseDualToNegChain hf e htr]
@@ -454,12 +430,13 @@ theorem linearDual_d_comp_twistedMorseLinearDualHom {i i' j j' : ℤ} (hi : i + 
 /-- **Forms on the chains of `f` and chains of `-f` agree in complementary degrees.** When
 `i + (-n) = j`, the degreewise map `twistedMorseLinearDualHom` is an isomorphism. -/
 theorem isIso_twistedMorseLinearDualHom {i j : ℤ} (hij : i + -(finrank ℝ E : ℤ) = j) :
-    IsIso (twistedMorseLinearDualHom hf e hsq hsq' i j) :=
-  isIso_twistedMorseComplexHomOfMem hf.neg hsq' _ (twistedMorseDualToNegChain_comp_mem hf e hsq)
-    (fun i ↦ (twistedMorseDualToNegChain_injective hf e hsq i).comp
+    IsIso (twistedMorseLinearDualHom 𝔬 hf 𝔬' e hMS i j) :=
+  (hMS.neg hf).isIso_twistedMorseComplexHomOfMem hf.neg _
+    (twistedMorseDualToNegChain_comp_mem hf e hMS)
+    (fun i ↦ (twistedMorseDualToNegChain_injective hf e hMS i).comp
       (CochainComplex.linearDualXEquiv _ (neg_add_cancel i)).injective)
     (fun hij c hc ↦ by
-      obtain ⟨α, hα⟩ := exists_twistedMorseDualToNegChain_eq hf e hsq hij hc
+      obtain ⟨α, hα⟩ := exists_twistedMorseDualToNegChain_eq hf e hMS hij hc
       exact ⟨(CochainComplex.linearDualXEquiv _ (neg_add_cancel _)).symm α, by
         rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, hα]⟩)
     hij
@@ -470,31 +447,29 @@ coefficients in `N` is the transpose of the boundary of `f` with coefficients in
 `(-1) ^ ind_f p`, then for `i + k = n` the cohomology in degree `i` of the dual
 `Hom_S(C_*(f; L), S)` of the Morse complex of `f` with coefficients in `L` is isomorphic to the
 Morse homology of `-f` with coefficients in `N` in degree `k`, the cohomology of its Morse complex
-in degree `-k`. This is conditional on the hypothesis `hsq` that the boundary of `f` with
-coefficients in `L` squares to zero; that of `-f` then squares to zero too
-(`twistedMorseBoundary_neg_comp_twistedMorseBoundary_neg_eq_zero_of_dual`). -/
+in degree `-k`. -/
 noncomputable def twistedMorseCohomologyEquivNegHomology {i k : ℤ}
     (hik : i + k = finrank ℝ E) :
-    (CochainComplex.linearDual S (hX.twistedMorseComplex 𝔬 L hf hsq)).homology i ≃ₗ[S]
-      ((hX.neg hf).twistedMorseComplex 𝔬' N hf.neg hsq').homology (-k) :=
-  (CochainComplex.homologyIsoOfOffsetInt _ _ (twistedMorseLinearDualHom hf e hsq hsq')
-    (linearDual_d_comp_twistedMorseLinearDualHom hf e htr hsq hsq')
-    (fun _ _ ↦ isIso_twistedMorseLinearDualHom hf e hsq hsq') (by omega)).toLinearEquiv
+    (CochainComplex.linearDual S (hMS.twistedMorseComplex hf 𝔬 L)).homology i ≃ₗ[S]
+      ((hMS.neg hf).twistedMorseComplex hf.neg 𝔬' N).homology (-k) :=
+  (CochainComplex.homologyIsoOfOffsetInt _ _ (twistedMorseLinearDualHom 𝔬 hf 𝔬' e hMS)
+    (linearDual_d_comp_twistedMorseLinearDualHom hf e htr hMS)
+    (fun _ _ ↦ isIso_twistedMorseLinearDualHom hf e hMS) (by omega)).toLinearEquiv
 
 /-- **Poincaré duality for a transposed boundary on classes.** For `i + k = n`, the identification
 `twistedMorseCohomologyEquivNegHomology` sends the class of a cocycle `α` of the dual complex to the
 class of the cycle of `-f` read off from `α` by `twistedMorseLinearDualHom`. -/
 theorem twistedMorseCohomologyEquivNegHomology_homologyπ {i k : ℤ}
     (hik : i + k = finrank ℝ E)
-    (x : (CochainComplex.linearDual S (hX.twistedMorseComplex 𝔬 L hf hsq)).cycles i) :
-    twistedMorseCohomologyEquivNegHomology hf e htr hsq hsq' hik
-        ((CochainComplex.linearDual S (hX.twistedMorseComplex 𝔬 L hf hsq)).homologyπ i x) =
-      ((hX.neg hf).twistedMorseComplex 𝔬' N hf.neg hsq').homologyπ (-k)
-        (((hX.neg hf).twistedMorseComplex 𝔬' N hf.neg hsq').liftCycles
-          ((CochainComplex.linearDual S (hX.twistedMorseComplex 𝔬 L hf hsq)).iCycles i ≫
-            twistedMorseLinearDualHom hf e hsq hsq' i (-k))
+    (x : (CochainComplex.linearDual S (hMS.twistedMorseComplex hf 𝔬 L)).cycles i) :
+    twistedMorseCohomologyEquivNegHomology hf e htr hMS hik
+        ((CochainComplex.linearDual S (hMS.twistedMorseComplex hf 𝔬 L)).homologyπ i x) =
+      ((hMS.neg hf).twistedMorseComplex hf.neg 𝔬' N).homologyπ (-k)
+        (((hMS.neg hf).twistedMorseComplex hf.neg 𝔬' N).liftCycles
+          ((CochainComplex.linearDual S (hMS.twistedMorseComplex hf 𝔬 L)).iCycles i ≫
+            twistedMorseLinearDualHom 𝔬 hf 𝔬' e hMS i (-k))
           (-k + 1) (by simp)
-          (by rw [Category.assoc, ← linearDual_d_comp_twistedMorseLinearDualHom hf e htr hsq hsq'
+          (by rw [Category.assoc, ← linearDual_d_comp_twistedMorseLinearDualHom hf e htr hMS
             rfl rfl, HomologicalComplex.iCycles_d_assoc, zero_comp]) x) := by
   rw [twistedMorseCohomologyEquivNegHomology, Iso.toLinearEquiv_apply,
     ← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply]
@@ -509,44 +484,28 @@ end Transpose
 
 section Oriented
 
-variable (hsq : hX.twistedMorseBoundary 𝔬 L hf ∘ₗ hX.twistedMorseBoundary 𝔬 L hf = 0)
-  (oM : Manifold.Orientation 𝓘(ℝ, E) M (Fin (finrank ℝ E))) (hMS : hX.IsMorseSmale)
-
-include hsq hMS in
-/-- **`∂² = 0` for `-f` with coefficients in the dual system.** On a manifold oriented by `oM`, if
-the boundary of `f` with coefficients in `L` squares to zero, so does the boundary of `-f`, for the
-dual orientation data `𝔬.dual hX hf oM`, with coefficients in `L^∨`. -/
-theorem IsMorseSmale.twistedMorseBoundary_neg_comp_twistedMorseBoundary_neg_eq_zero_dual :
-    (hX.neg hf).twistedMorseBoundary (𝔬.dual hX hf oM) L.dual hf.neg ∘ₗ
-      (hX.neg hf).twistedMorseBoundary (𝔬.dual hX hf oM) L.dual hf.neg = 0 :=
-  twistedMorseBoundary_neg_comp_twistedMorseBoundary_neg_eq_zero_of_dual hf
-    (fun _ ↦ LinearEquiv.refl S _) (hMS.twistedMorseBoundary_dual_apply 𝔬 hf oM L) hsq
+variable (oM : Manifold.Orientation 𝓘(ℝ, E) M (Fin (finrank ℝ E))) (hMS : hX.IsMorseSmale)
 
 /-- **Poincaré duality with local coefficients on an oriented manifold.** On a compact manifold of
 dimension `n` oriented by `oM`, for `i + k = n`, the Morse cohomology of `f` with coefficients in
 `L`, the cohomology of `Hom_S(C_*(f; L), S)`, in degree `i` is isomorphic to the Morse homology of
 `-f`, for the pseudo-gradient `-X` and the dual orientation data `𝔬.dual hX hf oM`, with
-coefficients in the dual system `L^∨` in degree `k`. This is conditional on the hypothesis `hsq`
-that the boundary of `f` with coefficients in `L` squares to zero. -/
+coefficients in the dual system `L^∨` in degree `k`. -/
 noncomputable def IsMorseSmale.twistedMorseCohomologyEquivNegDualHomology {i k : ℤ}
     (hik : i + k = finrank ℝ E) :
-    (CochainComplex.linearDual S (hX.twistedMorseComplex 𝔬 L hf hsq)).homology i ≃ₗ[S]
-      ((hX.neg hf).twistedMorseComplex (𝔬.dual hX hf oM) L.dual hf.neg
-        (hMS.twistedMorseBoundary_neg_comp_twistedMorseBoundary_neg_eq_zero_dual hf hsq
-          oM)).homology (-k) :=
+    (CochainComplex.linearDual S (hMS.twistedMorseComplex hf 𝔬 L)).homology i ≃ₗ[S]
+      ((hMS.neg hf).twistedMorseComplex hf.neg (𝔬.dual hX hf oM) L.dual).homology (-k) :=
   twistedMorseCohomologyEquivNegHomology hf (fun _ ↦ LinearEquiv.refl S _)
-    (hMS.twistedMorseBoundary_dual_apply 𝔬 hf oM L) hsq _ hik
+    (hMS.twistedMorseBoundary_dual_apply 𝔬 hf oM L) hMS hik
 
 /-- Poincaré duality on an oriented manifold is `twistedMorseCohomologyEquivNegHomology` for the
 identity identifications of the fibres of `L^∨`; it is computed on classes by
 `twistedMorseCohomologyEquivNegHomology_homologyπ`. -/
 theorem IsMorseSmale.twistedMorseCohomologyEquivNegDualHomology_def {i k : ℤ}
     (hik : i + k = finrank ℝ E) :
-    hMS.twistedMorseCohomologyEquivNegDualHomology hf hsq oM hik =
+    hMS.twistedMorseCohomologyEquivNegDualHomology hf oM hik =
       twistedMorseCohomologyEquivNegHomology hf (fun _ ↦ LinearEquiv.refl S _)
-        (hMS.twistedMorseBoundary_dual_apply 𝔬 hf oM L) hsq
-        (hMS.twistedMorseBoundary_neg_comp_twistedMorseBoundary_neg_eq_zero_dual hf hsq oM)
-        hik := by
+        (hMS.twistedMorseBoundary_dual_apply 𝔬 hf oM L) hMS hik := by
   rw [IsMorseSmale.twistedMorseCohomologyEquivNegDualHomology]
 
 end Oriented
@@ -557,55 +516,37 @@ section Nonorientable
 
 open MonoidalCategory
 
-variable (hsq : hX.twistedMorseBoundary 𝔬 L hf ∘ₗ hX.twistedMorseBoundary 𝔬 L hf = 0)
-  (o' : ∀ p : criticalPoints 𝓘(ℝ, E) (-f),
+variable (o' : ∀ p : criticalPoints 𝓘(ℝ, E) (-f),
     Orientation ℝ ({i // ((𝔬.chart (Set.equivOfEq criticalPoints_neg p)).neg
       (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
         (Set.equivOfEq criticalPoints_neg p).property)).weight i < 0} → ℝ)
       (Fin (manifoldMorseIndex 𝓘(ℝ, E) (-f) p)))
   (hMS : hX.IsMorseSmale)
 
-include hsq hMS in
-/-- **`∂² = 0` for `-f` with coefficients in `L^∨ ⊗ o(TM)`.** If the boundary of `f` with
-coefficients in `L` squares to zero, so does the boundary of `-f`, for the orientation data
-`𝔬.neg hf o'`, with coefficients in `L^∨ ⊗ o(TM)`. No orientation of `M` is assumed. -/
-theorem IsMorseSmale.twistedMorseBoundary_neg_comp_twistedMorseBoundary_neg_eq_zero_dualTensorSign :
-    (hX.neg hf).twistedMorseBoundary (𝔬.neg hf o')
-        (L.dual ⊗ VectorBundleOrientationCover.signLocalSystem E
-          (TangentSpace 𝓘(ℝ, E) : M → Type _) S (Fintype.card_fin (finrank ℝ E))) hf.neg ∘ₗ
-      (hX.neg hf).twistedMorseBoundary (𝔬.neg hf o')
-        (L.dual ⊗ VectorBundleOrientationCover.signLocalSystem E
-          (TangentSpace 𝓘(ℝ, E) : M → Type _) S (Fintype.card_fin (finrank ℝ E))) hf.neg = 0 :=
-  twistedMorseBoundary_neg_comp_twistedMorseBoundary_neg_eq_zero_of_dual hf _
-    (hMS.tensorSignLocalSystemFiberEquiv_twistedMorseBoundary_neg_dual_apply 𝔬 hf o' L) hsq
-
 /-- **Poincaré duality with local coefficients.** On a compact manifold of dimension `n`, not
 assumed orientable, for `i + k = n`, the Morse cohomology of `f` with coefficients in `L`, the
 cohomology of `Hom_S(C_*(f; L), S)`, in degree `i` is isomorphic to the Morse homology of `-f`, for
 the pseudo-gradient `-X` and the orientation data `𝔬.neg hf o'`, with coefficients in
-`L^∨ ⊗ o(TM)` in degree `k`. This is conditional on the hypothesis `hsq` that the boundary of `f`
-with coefficients in `L` squares to zero. -/
+`L^∨ ⊗ o(TM)` in degree `k`. -/
 noncomputable def IsMorseSmale.twistedMorseCohomologyEquivNegDualTensorSignHomology {i k : ℤ}
     (hik : i + k = finrank ℝ E) :
-    (CochainComplex.linearDual S (hX.twistedMorseComplex 𝔬 L hf hsq)).homology i ≃ₗ[S]
-      ((hX.neg hf).twistedMorseComplex (𝔬.neg hf o')
+    (CochainComplex.linearDual S (hMS.twistedMorseComplex hf 𝔬 L)).homology i ≃ₗ[S]
+      ((hMS.neg hf).twistedMorseComplex hf.neg (𝔬.neg hf o')
         (L.dual ⊗ VectorBundleOrientationCover.signLocalSystem E
-          (TangentSpace 𝓘(ℝ, E) : M → Type _) S (Fintype.card_fin (finrank ℝ E))) hf.neg
-        (hMS.twistedMorseBoundary_neg_comp_twistedMorseBoundary_neg_eq_zero_dualTensorSign hf hsq
-          o')).homology (-k) :=
+          (TangentSpace 𝓘(ℝ, E) : M → Type _) S (Fintype.card_fin (finrank ℝ E)))).homology
+        (-k) :=
   twistedMorseCohomologyEquivNegHomology hf _
-    (hMS.tensorSignLocalSystemFiberEquiv_twistedMorseBoundary_neg_dual_apply 𝔬 hf o' L) hsq _ hik
+    (hMS.tensorSignLocalSystemFiberEquiv_twistedMorseBoundary_neg_dual_apply 𝔬 hf o' L) hMS hik
 
 /-- Poincaré duality with coefficients in `L^∨ ⊗ o(TM)` is `twistedMorseCohomologyEquivNegHomology`
 for the fibre identifications `tensorSignLocalSystemFiberEquiv` of `L^∨ ⊗ o(TM)` with `L^∨` at the
 critical points; it is computed on classes by `twistedMorseCohomologyEquivNegHomology_homologyπ`. -/
 theorem IsMorseSmale.twistedMorseCohomologyEquivNegDualTensorSignHomology_def {i k : ℤ}
     (hik : i + k = finrank ℝ E) :
-    hMS.twistedMorseCohomologyEquivNegDualTensorSignHomology hf hsq o' hik =
+    hMS.twistedMorseCohomologyEquivNegDualTensorSignHomology hf o' hik =
       twistedMorseCohomologyEquivNegHomology hf _
-        (hMS.tensorSignLocalSystemFiberEquiv_twistedMorseBoundary_neg_dual_apply 𝔬 hf o' L) hsq
-        (hMS.twistedMorseBoundary_neg_comp_twistedMorseBoundary_neg_eq_zero_dualTensorSign hf hsq
-          o') hik := by
+        (hMS.tensorSignLocalSystemFiberEquiv_twistedMorseBoundary_neg_dual_apply 𝔬 hf o' L) hMS
+        hik := by
   rw [IsMorseSmale.twistedMorseCohomologyEquivNegDualTensorSignHomology]
 
 end Nonorientable
