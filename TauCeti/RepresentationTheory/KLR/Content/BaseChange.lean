@@ -12,8 +12,8 @@ public import TauCeti.RingTheory.Idempotents.Corner.BaseChange
 /-!
 # Scalar extension of fixed-content quiver Hecke algebras
 
-Coefficient change preserves each content idempotent. The scalar-extension equivalence
-for the all-sequence algebra therefore restricts to
+For finite colour sets, coefficient change preserves each content idempotent. The
+scalar-extension equivalence for the all-sequence algebra therefore restricts to
 `k' ⊗[k] R(ν; P) ≃ₐ[k'] R(ν; P')`, where `P'` is the coefficient change of `P`.
 The construction uses scalar extension of idempotent corners, so it holds over arbitrary
 commutative rings, without flatness or assumptions on the parameters.
@@ -48,16 +48,40 @@ theorem map_contentIdempotent (f : k →+* k') (hP : P.map f = P') (ν : I →�
 
 variable [Algebra k k'] (hP : P.map (algebraMap k k') = P')
 
-/-- Scalar extension commutes with the fixed-content algebra `R(ν)`, over arbitrary
-commutative rings and for all parameters. -/
+/-- Scalar extension commutes with the fixed-content algebra `R(ν)` for finite colour sets,
+over arbitrary commutative rings and for all parameters. -/
 def contentBaseChangeAlgEquiv (ν : I →₀ ℕ) :
     k' ⊗[k] (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Corner ≃ₐ[k']
       (isIdempotentElem_contentIdempotent (P := P') (n := n) ν).Corner :=
   ((isIdempotentElem_contentIdempotent ν).baseChangeCornerAlgEquiv k').trans
     (IsIdempotentElem.cornerAlgEquiv _ _ (baseChangeAlgEquiv hP) (by simp))
 
-/-- The fixed-content comparison on pure tensors agrees with ambient coefficient change. -/
+/-- In the ambient algebra, the fixed-content comparison tensors the corner inclusion and
+then applies the ambient scalar-extension equivalence. -/
 @[simp]
+theorem val_contentBaseChangeAlgEquiv_apply (ν : I →₀ ℕ)
+    (x : k' ⊗[k] (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Corner) :
+    (contentBaseChangeAlgEquiv hP ν x).val =
+      baseChangeAlgEquiv hP
+        ((isIdempotentElem_contentIdempotent ν).cornerValLinearMap (R := k).baseChange k' x) := by
+  simp only [contentBaseChangeAlgEquiv, AlgEquiv.trans_apply,
+    IsIdempotentElem.val_cornerAlgEquiv_apply,
+    IsIdempotentElem.val_baseChangeCornerAlgEquiv_apply]
+
+/-- The inverse fixed-content comparison applies the ambient inverse and then tensors
+compression onto the original corner. -/
+@[simp]
+theorem contentBaseChangeAlgEquiv_symm_apply (ν : I →₀ ℕ)
+    (x : (isIdempotentElem_contentIdempotent (P := P') (n := n) ν).Corner) :
+    (contentBaseChangeAlgEquiv hP ν).symm x =
+      (isIdempotentElem_contentIdempotent ν).compressLinearMap (R := k).baseChange k'
+        ((baseChangeAlgEquiv hP).symm x.val) := by
+  simp only [contentBaseChangeAlgEquiv, AlgEquiv.symm_trans_apply,
+    IsIdempotentElem.baseChangeCornerAlgEquiv_symm_apply,
+    IsIdempotentElem.val_cornerAlgEquiv_symm_apply]
+
+/-- The fixed-content comparison on pure tensors agrees with ambient coefficient change. -/
+@[simp 1100]
 theorem val_contentBaseChangeAlgEquiv_tmul (ν : I →₀ ℕ) (a : k')
     (z : (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Corner) :
     (contentBaseChangeAlgEquiv hP ν (a ⊗ₜ[k] z)).val =
@@ -81,7 +105,7 @@ theorem contentBaseChangeAlgEquiv_tmul_compress (ν : I →₀ ℕ) (a : k')
 
 /-- The inverse comparison sends the compression of the coefficient image of `z` to one
 tensored with the compression of `z`. -/
-@[simp]
+@[simp 1100]
 theorem contentBaseChangeAlgEquiv_symm_compress_map (ν : I →₀ ℕ)
     (z : QuiverHeckeAlgebra P n) :
     (contentBaseChangeAlgEquiv hP ν).symm

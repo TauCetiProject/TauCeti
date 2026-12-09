@@ -496,13 +496,19 @@ theorem val_cornerMap (f : A →ₙ+* B) (h : f e = e') (x : he.Corner) :
     (he.cornerMap he' f h x).val = f x.val :=
   (rfl)
 
+/-- Restricting a nonunital homomorphism to corners commutes with compression. -/
+@[simp]
+theorem cornerMap_compress (f : A →ₙ+* B) (h : f e = e') (x : A) :
+    he.cornerMap he' f h (he.compress x) = he'.compress (f x) :=
+  Subtype.ext <| by rw [val_cornerMap, val_compress, val_compress, map_mul, map_mul, h]
+
 /-- A surjective homomorphism is surjective on every idempotent corner. -/
 theorem cornerMap_surjective (f : A →ₙ+* B) (h : f e = e') (hf : Function.Surjective f) :
     Function.Surjective (he.cornerMap he' f h) := by
   intro y
   obtain ⟨x, hx⟩ := hf y.val
-  refine ⟨he.compress x, Subtype.ext ?_⟩
-  simp [val_compress, hx, h, he'.mul_corner_val, he'.corner_val_mul]
+  refine ⟨he.compress x, ?_⟩
+  rw [cornerMap_compress, hx, he'.compress_val]
 
 /-- A ring equivalence `f` with `f e = e'` restricts to an equivalence between the corners
 `eAe ≃+* e'Be'`. -/
@@ -572,14 +578,13 @@ theorem val_cornerAlgEquiv_symm_apply (f : A ≃ₐ[R] B) (h : f e = e') (y : he
 @[simp]
 theorem cornerAlgHom_compress (f : A →ₐ[R] B) (h : f e = e') (x : A) :
     he.cornerAlgHom he' f h (he.compress x) = he'.compress (f x) :=
-  Subtype.ext <| by rw [val_cornerAlgHom_apply, val_compress, val_compress, map_mul, map_mul, h]
+  he.cornerMap_compress he' (f : A →+* B).toNonUnitalRingHom h x
 
 /-- Restricting an algebra equivalence to corners commutes with compression. -/
 @[simp]
 theorem cornerAlgEquiv_compress (f : A ≃ₐ[R] B) (h : f e = e') (x : A) :
     he.cornerAlgEquiv he' f h (he.compress x) = he'.compress (f x) :=
-  Subtype.ext <| by
-    rw [val_cornerAlgEquiv_apply, val_compress, val_compress, map_mul, map_mul, h]
+  he.cornerAlgHom_compress he' f.toAlgHom h x
 
 end AlgMap
 
