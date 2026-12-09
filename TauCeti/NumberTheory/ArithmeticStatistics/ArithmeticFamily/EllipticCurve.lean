@@ -52,6 +52,8 @@ same counts at rescaled cutoffs.
 * `TauCeti.EllipticFamily.Carrier.four_mul_invI_pow_three_sub_invJ_sq` and
   `TauCeti.EllipticFamily.Carrier.sixteen_mul_four_mul_invI_pow_three_sub_invJ_sq`: the
   discriminant identities `4I³ - J² = -27(4A³ + 27B²)` and `16(4I³ - J²) = 27 Δ_E`.
+* `TauCeti.BinaryQuartic.four_mul_pairHeight_neg_three_mul_neg_twentySeven_mul`:
+  `4 H(-3A, -27B) = 27 max (4|A|³, 27B²)` for real `A`, `B`.
 * `TauCeti.EllipticFamily.Carrier.twentySeven_mul_height_eq_four_mul_heightPrime`:
   `27 H(E) = 4 H'(E)`, and `TauCeti.EllipticFamily.count_familyPrime`: the count with `H' ≤ X` is
   the count with `H ≤ 4X/27`.
@@ -233,6 +235,17 @@ noncomputable def heightPrime : ℝ :=
 /-- `Carrier.heightPrime`, unfolded. -/
 theorem heightPrime_def : E.heightPrime = BinaryQuartic.pairHeight E.invI E.invJ :=
   (rfl)
+
+/-- **The height of the invariants of a short Weierstrass equation.** The curve
+`y² = x³ + Ax + B` has invariants `(I, J) = (-3A, -27B)`, and `4 H(-3A, -27B)` is `27` times its
+height `max (4|A|³, 27B²)`. -/
+theorem _root_.TauCeti.BinaryQuartic.four_mul_pairHeight_neg_three_mul_neg_twentySeven_mul
+    (A B : ℝ) :
+    4 * BinaryQuartic.pairHeight (-3 * A) (-27 * B) = 27 * max (4 * |A| ^ 3) (27 * B ^ 2) := by
+  rw [BinaryQuartic.pairHeight_def, mul_max_of_nonneg _ _ (by norm_num),
+    mul_max_of_nonneg _ _ (by norm_num), abs_mul, abs_neg,
+    abs_of_nonneg (zero_le_three : (0 : ℝ) ≤ 3)]
+  congr 1 <;> ring
 
 /-- **The invariant height is a constant multiple of the height**: `27 H(E) = 4 H'(E)`. -/
 theorem twentySeven_mul_height_eq_four_mul_heightPrime :

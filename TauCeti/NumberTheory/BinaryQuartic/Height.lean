@@ -17,8 +17,7 @@ Bhargava and Shankar order integral binary quartic forms, and through them ellip
 (`TauCeti.BinaryQuartic.invI`, `TauCeti.BinaryQuartic.invJ`). The two terms have the same weight:
 under `(I, J) ↦ (t²I, t³J)`, the scaling of the invariants of `t f`, the height is multiplied by
 `t⁶`. The factor `1/4` on `J²` is a normalisation on which the constants of their counting
-theorems depend. On `y² = x³ + Ax + B`, whose invariants are `(-3A, -27B)`, it makes
-`4 H(-3A, -27B) = 27 max (4|A|³, 27B²)`, a constant multiple of the usual height of the curve.
+theorems depend.
 
 The height is defined for real `I`, `J`. On integer pairs `4 H` is the natural number
 `max (4|I|³, J²)`, and only finitely many integer pairs have bounded height.
@@ -36,8 +35,6 @@ The height is defined for real `I`, `J`. On integer pairs `4 H` is the natural n
   `|I| ≤ X^(1/3)` and `|J| ≤ 2 √X`.
 * `TauCeti.BinaryQuartic.four_mul_pairHeight_intCast`: `4 H(I, J) = max (4|I|³, J²)` on integers.
 * `TauCeti.BinaryQuartic.instNorthcottPairHeight`: the height is Northcott on `ℤ × ℤ`.
-* `TauCeti.BinaryQuartic.four_mul_pairHeight_neg_three_mul_neg_twentySeven_mul`:
-  `4 H(-3A, -27B) = 27 max (4|A|³, 27B²)`.
 
 ## References
 
@@ -133,15 +130,6 @@ instance instNorthcottPairHeight :
       (Nat.le_self_pow two_ne_zero _).trans <| (le_max_right _ _).trans hmax
     simp only [Set.mem_prod, Set.mem_Icc]
     omega
-
-/-- **The height of the invariants of a short Weierstrass equation.** The curve
-`y² = x³ + Ax + B` has invariants `(I, J) = (-3A, -27B)`, and `4 H(-3A, -27B)` is `27` times its
-height `max (4|A|³, 27B²)`. -/
-theorem four_mul_pairHeight_neg_three_mul_neg_twentySeven_mul (A B : ℝ) :
-    4 * pairHeight (-3 * A) (-27 * B) = 27 * max (4 * |A| ^ 3) (27 * B ^ 2) := by
-  rw [pairHeight_def, mul_max_of_nonneg _ _ (by norm_num), mul_max_of_nonneg _ _ (by norm_num),
-    abs_mul, abs_neg, abs_of_nonneg (zero_le_three : (0 : ℝ) ≤ 3)]
-  congr 1 <;> ring
 
 example : pairHeight 1 2 = 1 := by norm_num [pairHeight_def]
 
