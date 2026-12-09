@@ -50,7 +50,8 @@ Deligne group and is not imposed here.
   injective and `P` is nontrivial.
 * `TauCeti.WildInertialParameter.ofSection_smul`: restriction of sections commutes with
   conjugation by the kernel of `π`.
-* `TauCeti.WildInertialParameter.toCrossedCocycle_smul`: conjugation by `inl h` is gauge by `h`.
+* `TauCeti.WildInertialParameter.toCrossedCocycle_inl_smul`: conjugation by `inl h` is gauge by
+  `h`.
 * `TauCeti.WildInertialParameter.range_toCrossedCocycle`: the first coordinates of wild inertial
   parameters are the restrictions along `i` of crossed cocycles on `W`.
 
@@ -137,7 +138,7 @@ theorem comp_toMonoidHom (ρ : WildInertialParameter π i) : π.comp ρ.toMonoid
   rw [← hρ, ← MonoidHom.comp_assoc, hφ, MonoidHom.id_comp]
 
 @[simp]
-theorem apply_apply (ρ : WildInertialParameter π i) (p : P) : π (ρ p) = i p :=
+theorem comp_toMonoidHom_apply (ρ : WildInertialParameter π i) (p : P) : π (ρ p) = i p :=
   DFunLike.congr_fun ρ.comp_toMonoidHom p
 
 /-- A wild inertial parameter is the trivial homomorphism exactly when `i` is. -/
@@ -165,6 +166,11 @@ theorem ofSection_apply (φ : W →* L) (hφ : π.comp φ = MonoidHom.id W) (p :
     ofSection (i := i) φ hφ p = φ (i p) :=
   (rfl)
 
+@[simp]
+theorem toMonoidHom_ofSection (φ : W →* L) (hφ : π.comp φ = MonoidHom.id W) :
+    (ofSection (i := i) φ hφ).toMonoidHom = φ.comp i :=
+  (rfl)
+
 /-- Every wild inertial parameter is the restriction of a section of `π`. -/
 theorem exists_eq_ofSection (ρ : WildInertialParameter π i) :
     ∃ (φ : W →* L) (hφ : π.comp φ = MonoidHom.id W), ofSection φ hφ = ρ := by
@@ -184,6 +190,11 @@ instance : SMul π.ker (WildInertialParameter π i) where
 @[simp]
 theorem smul_apply (x : π.ker) (ρ : WildInertialParameter π i) (p : P) :
     (x • ρ) p = x * ρ p * (x : L)⁻¹ :=
+  (rfl)
+
+@[simp]
+theorem toMonoidHom_smul (x : π.ker) (ρ : WildInertialParameter π i) :
+    (x • ρ).toMonoidHom = (MulAut.conj (x : L)).toMonoidHom.comp ρ.toMonoidHom :=
   (rfl)
 
 /-- The kernel of `π` acts on wild inertial parameters by conjugation. -/
@@ -219,7 +230,7 @@ theorem toCrossedCocycle_apply (ρ : WildInertialParameter (rightHom : H ⋊[α]
 @[simp]
 theorem right_apply (ρ : WildInertialParameter (rightHom : H ⋊[α] W →* W) i) (p : P) :
     (ρ p).right = i p :=
-  ρ.apply_apply p
+  ρ.comp_toMonoidHom_apply p
 
 /-- The lift of `i` attached to the first coordinate of a wild inertial parameter is the
 parameter itself. -/
@@ -268,7 +279,8 @@ theorem range_toCrossedCocycle :
 /-- Conjugation by `SemidirectProduct.inl h` acts on first coordinates as gauge by `h`:
 `p ↦ h * (ρ p).left * (α (i p) h)⁻¹`. -/
 @[simp]
-theorem toCrossedCocycle_smul (h : H) (ρ : WildInertialParameter (rightHom : H ⋊[α] W →* W) i) :
+theorem toCrossedCocycle_inl_smul (h : H)
+    (ρ : WildInertialParameter (rightHom : H ⋊[α] W →* W) i) :
     ((⟨inl h, MonoidHom.mem_ker.mpr (rightHom_inl h)⟩ : (rightHom : H ⋊[α] W →* W).ker) •
       ρ).toCrossedCocycle = h • ρ.toCrossedCocycle :=
   CrossedCocycle.ext fun p ↦ by simp [mul_assoc]
