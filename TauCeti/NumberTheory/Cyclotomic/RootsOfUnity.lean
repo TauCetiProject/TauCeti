@@ -6,16 +6,26 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Cyclotomic.Basic
+public import Mathlib.NumberTheory.NumberField.Basic
 
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
+import TauCeti.NumberTheory.Cyclotomic.Irreducible
 
 /-!
-# Orders of roots of unity in rational cyclotomic extensions
+# Orders of roots of unity in cyclotomic extensions of number fields
 
 Over `ℚ`, a cyclotomic field of even positive level contains a root of unity exactly when
 its order divides the level (`IsPrimitiveRoot.mem_iff_dvd_of_isCyclotomicExtension_even`).
 If the order is `np` for a prime `p`, a proper subfield containing a primitive `n`-th root
 has no roots of unity of order not dividing `n`.
+
+Over a number field `K`, the degree `[K : ℚ]` bounds the new roots of unity in an `n`-th
+cyclotomic extension `F / K`: a primitive `m`-th root in `F` forces
+`φ(lcm(n, m)) ≤ φ(n) [K : ℚ]` (`IsPrimitiveRoot.totient_lcm_le_totient_mul_finrank`), so
+`φ(m) ≤ [K : ℚ]` when `m` and `n` are coprime
+(`IsPrimitiveRoot.totient_le_finrank_of_coprime`). For instance, adjoining to a quadratic field
+the roots of unity of an order prime to `5` never produces a primitive fifth root, as
+`φ(5) = 4 > 2`.
 
 See Washington, *Introduction to Cyclotomic Fields*, Chapter 2.
 -/
@@ -79,5 +89,40 @@ theorem dvd_of_finrank_lt_totient_mul_prime {E F : Type*} [Field E] [CharZero E]
   · have hle := hζ.lcm_totient_le_finrank hz
       (cyclotomic.irreducible_rat (Nat.lcm_pos (Nat.pos_of_ne_zero hn0) (Nat.pos_of_ne_zero hm)))
     exact False.elim (hdeg.not_ge (hk ▸ hle))
+
+/-- Let `F / K` be an `n`-th cyclotomic extension of a number field. If `F` contains a primitive
+`m`-th root of unity, then `φ(lcm(n, m)) ≤ φ(n) [K : ℚ]`. -/
+theorem totient_lcm_le_totient_mul_finrank {K F : Type*} [Field K] [NumberField K] [Field F]
+    [Algebra K F] {n m : ℕ} [IsCyclotomicExtension {n} K F] {ζ : F}
+    (hζ : IsPrimitiveRoot ζ m) : (n.lcm m).totient ≤ n.totient * finrank ℚ K := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  rcases eq_or_ne m 0 with rfl | hm
+  · simp
+  have : NeZero n := ⟨hn⟩
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
+  have : FiniteDimensional K F := IsCyclotomicExtension.finiteDimensional {n} K F
+  have : FiniteDimensional ℚ F := FiniteDimensional.trans ℚ K F
+  -- `F` contains a primitive `lcm(n, m)`-th root of unity, and `[F : K] ≤ φ(n)`.
+  calc (n.lcm m).totient ≤ finrank ℚ F :=
+        (IsCyclotomicExtension.zeta_spec n K F).lcm_totient_le_finrank hζ
+          (cyclotomic.irreducible_rat (Nat.lcm_pos (Nat.pos_of_ne_zero hn) (Nat.pos_of_ne_zero hm)))
+    _ = finrank ℚ K * finrank K F := (finrank_mul_finrank ℚ K F).symm
+    _ ≤ finrank ℚ K * n.totient :=
+        Nat.mul_le_mul_left _ (IsCyclotomicExtension.finrank_le_totient K F)
+    _ = n.totient * finrank ℚ K := mul_comm _ _
+
+/-- Let `F / K` be an `n`-th cyclotomic extension of a number field. If `F` contains a primitive
+`m`-th root of unity with `m` prime to `n`, then `φ(m) ≤ [K : ℚ]`. In particular `F` contains no
+primitive `m`-th root of unity once `[K : ℚ] < φ(m)`. -/
+theorem totient_le_finrank_of_coprime {K F : Type*} [Field K] [NumberField K] [Field F]
+    [Algebra K F] {n m : ℕ} [IsCyclotomicExtension {n} K F] {ζ : F}
+    (hζ : IsPrimitiveRoot ζ m) (hmn : m.Coprime n) : m.totient ≤ finrank ℚ K := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · rw [(Nat.coprime_zero_right m).mp hmn, Nat.totient_one]
+    exact finrank_pos
+  have h := hζ.totient_lcm_le_totient_mul_finrank (K := K) (n := n)
+  rw [hmn.symm.lcm_eq_mul, Nat.totient_mul hmn.symm] at h
+  exact Nat.le_of_mul_le_mul_left h (Nat.totient_pos.mpr (Nat.pos_of_ne_zero hn))
 
 end IsPrimitiveRoot

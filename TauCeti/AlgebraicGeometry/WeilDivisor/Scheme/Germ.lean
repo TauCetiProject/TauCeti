@@ -23,8 +23,8 @@ at every codimension-one point.
 
 ## Main declarations
 
-* `SchemeWeilDivisor.finite_setOf_ord_lt`: the codimension-one points at which a nonzero rational
-  function violates the bound imposed by `D` are finite in number;
+* `SchemeWeilDivisor.finite_setOf_ord_lt`: the codimension-one points at which a rational function
+  violates the bound imposed by `D` are finite in number;
 * `SchemeWeilDivisor.exists_map_mem_sections_of_forall_specializes` and
   `SchemeWeilDivisor.exists_map_mem_sections_iff`: the germ criterion, that a section of `𝒦_X`
   becomes a section of `𝒪_X(D)` near `x` exactly when its rational function is zero or satisfies
@@ -77,12 +77,14 @@ section Noetherian
 variable [IsNoetherian X]
 
 omit [∀ x : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (x : X))] in
-/-- The codimension-one points at which a nonzero rational function violates the order bound
-imposed by `D` form a finite set: away from the support of `D` and from the finitely many points
-where the function has nonzero order, that bound reads `0 ≤ 0`. -/
-lemma finite_setOf_ord_lt (D : SchemeWeilDivisor X) {f : X.functionField} (hf : f ≠ 0) :
+/-- The codimension-one points at which a rational function violates the order bound imposed by
+`D` form a finite set: away from the support of `D` and from the finitely many points where the
+function has nonzero order, that bound reads `0 ≤ 0`. The zero function has order `0` everywhere. -/
+lemma finite_setOf_ord_lt (D : SchemeWeilDivisor X) (f : X.functionField) :
     {y : CodimensionOnePoint X | X.ord f y < -WeilDivisor.coeff D y}.Finite := by
   have hfin : (Function.support fun y : CodimensionOnePoint X ↦ X.ord f y).Finite := by
+    rcases eq_or_ne f 0 with rfl | hf
+    · simp
     simpa using finite_support_orderAt (X := X) (Additive.ofMul (Units.mk0 f hf))
   refine ((D.support.finite_toSet).union hfin).subset fun y hy ↦ ?_
   by_contra hcon
@@ -112,7 +114,7 @@ theorem exists_map_mem_sections_of_forall_specializes (D : SchemeWeilDivisor X)
   let B : Set (CodimensionOnePoint X) := {y | X.ord f y < -WeilDivisor.coeff D y}
   have hmemB : ∀ y : CodimensionOnePoint X, y ∈ B ↔ X.ord f y < -WeilDivisor.coeff D y :=
     fun _ ↦ Iff.rfl
-  have hBfin : B.Finite := finite_setOf_ord_lt D hf0
+  have hBfin : B.Finite := finite_setOf_ord_lt D f
   have hZ : IsClosed (⋃ y ∈ B, closure {(y : X)}) :=
     hBfin.isClosed_biUnion fun _ _ ↦ isClosed_closure
   have hxZ : x ∉ ⋃ y ∈ B, closure {(y : X)} := by

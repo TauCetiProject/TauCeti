@@ -30,6 +30,7 @@ terms are handled explicitly, since `Λ(n) ≤ log n`.
 * `Real.sum_Ioc_log_div_sq_le`: for `1 ≤ N` and every `M`,
   `∑_{N < n ≤ M} log n / n² ≤ (1 + log N) / N`.
 * `Real.summable_log_div_sq`: the series `∑ log n / n²` converges.
+* `Real.summable_log_add_one_div_sq`: the series `∑ log (n + 1) / n²` converges.
 * `Real.tsum_log_div_sq_of_lt_le`: for `1 ≤ N`, `∑_{n > N} log n / n² ≤ (1 + log N) / N`.
 -/
 
@@ -131,6 +132,22 @@ theorem summable_log_div_sq : Summable fun n : ℕ ↦ log n / (n : ℝ) ^ 2 := 
     split_ifs <;> positivity
   refine (summable_nat_add_iff 2).mp (((summable_nat_add_iff 2).mpr h1).congr fun n ↦ ?_)
   simp [show 1 < n + 2 by omega]
+
+/-- The series `∑ log (n + 1) / n²` converges. -/
+theorem summable_log_add_one_div_sq : Summable fun n : ℕ ↦ log (n + 1) / (n : ℝ) ^ 2 := by
+  -- For `n ≥ 2`, `n + 1 ≤ n ^ 2` gives `log (n + 1) ≤ 2 log n`.
+  refine (summable_nat_add_iff 2).mp (.of_nonneg_of_le (fun n ↦ ?_) (fun n ↦ ?_)
+    (((summable_nat_add_iff 2).mpr summable_log_div_sq).mul_left 2))
+  · have : 0 ≤ log (((n + 2 : ℕ) : ℝ) + 1) :=
+      log_nonneg (le_add_of_nonneg_left (Nat.cast_nonneg _))
+    positivity
+  · have hn : (2 : ℝ) ≤ ((n + 2 : ℕ) : ℝ) := by exact_mod_cast Nat.le_add_left 2 n
+    have hlog : log (((n + 2 : ℕ) : ℝ) + 1) ≤ 2 * log ((n + 2 : ℕ) : ℝ) := by
+      rw [← Nat.cast_ofNat (R := ℝ), ← log_pow]
+      exact log_le_log (by positivity) (by nlinarith)
+    calc log (((n + 2 : ℕ) : ℝ) + 1) / ((n + 2 : ℕ) : ℝ) ^ 2
+        ≤ 2 * log ((n + 2 : ℕ) : ℝ) / ((n + 2 : ℕ) : ℝ) ^ 2 := by gcongr
+      _ = 2 * (log ((n + 2 : ℕ) : ℝ) / ((n + 2 : ℕ) : ℝ) ^ 2) := by ring
 
 /-- For `1 ≤ N`, `∑_{n > N} log n / n² ≤ (1 + log N) / N`. -/
 theorem tsum_log_div_sq_of_lt_le {N : ℕ} (hN : 1 ≤ N) :

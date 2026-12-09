@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Fibers
-public import TauCeti.AlgebraicGeometry.Sites.Etale.CoverAction
+public import TauCeti.AlgebraicGeometry.Sites.Etale.Cover.Action
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 
 /-!

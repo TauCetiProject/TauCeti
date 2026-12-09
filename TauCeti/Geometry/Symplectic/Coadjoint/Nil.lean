@@ -337,7 +337,7 @@ theorem coadjointRepresentation_comp_lieAlgebraEquiv (p : Nil) (ν : Dual ℝ (h
   refine LinearMap.ext fun v ↦ ?_
   simp only [Lie.coadjointRepresentation_apply, LinearMap.comp_apply,
     HeisenbergGroup.coadjointRepresentation_apply_apply, ← map_inv]
-  rw [← Lie.adjointRepresentation_apply, LinearEquiv.coe_coe, LieEquiv.coe_toLinearEquiv,
+  rw [← Lie.adjointRepresentation_apply, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv,
     lieAlgebraEquiv_adjointRepresentation]
 
 /-! ### Coadjoint orbits -/

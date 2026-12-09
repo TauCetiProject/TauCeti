@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Scheme.LocalDimension
 public import TauCeti.Topology.PureDimension
-import TauCeti.AlgebraicGeometry.Scheme.StalkSpecializes
+import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 import TauCeti.Topology.Sober
 
 /-!

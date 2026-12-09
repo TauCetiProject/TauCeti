@@ -10,6 +10,7 @@ public import Mathlib.Topology.Instances.AddCircle.Real
 public import TauCeti.AlgebraicTopology.AlexanderSpanier.Cup.Length
 import Mathlib.Topology.Covering.FundamentalGroupCircle
 import TauCeti.Topology.Circle.AddCircle
+import TauCeti.Topology.Instances.AddCircle.Arc
 
 /-!
 # The angle class of a map to the circle
@@ -47,6 +48,14 @@ nonzero class of positive degree, such as the angle class of a map to the circle
 to `ℝ`, with a continuous function strictly decreasing along its nonconstant orbits, has at least
 two rest points.
 
+Conversely, the circle is the union of the two compact contractible arcs `[0, p/2]` and
+`[p/2, p]`, so every product of two classes of positive degree vanishes
+(`TauCeti.AlexanderSpanier.cupLength_add_one_le_of_contractibleSpace`). Hence the circle has cup
+length at most one with any coefficients (`TauCeti.AlexanderSpanier.cupLength_addCircle_le_one`),
+and exactly one with real coefficients (`TauCeti.AlexanderSpanier.cupLength_addCircle`). So the
+bound for flows on the circle is two rest points, which the gradient flow of a height function
+attains.
+
 ## Main definitions
 
 * `TauCeti.AlexanderSpanier.angleCochain f`: the angle cocycle of a map `f` to `AddCircle p`,
@@ -62,8 +71,13 @@ two rest points.
 * `TauCeti.AlexanderSpanier.angleClass_eq_zero_iff`: `[f] = 0` exactly when `f` has a continuous
   lift to `ℝ`.
 * `TauCeti.AlexanderSpanier.angleClass_id_ne_zero`: the angle class of the circle is nonzero.
+* `TauCeti.AlexanderSpanier.angleClass_ne_zero_of_comp_eq_id`: so is the angle class of every map
+  to the circle with a continuous section.
 * `TauCeti.AlexanderSpanier.nontrivial_cohomology_one_addCircle`: `H¹(ℝ / pℤ; ℝ) ≠ 0`.
 * `TauCeti.AlexanderSpanier.one_le_cupLength_addCircle`: the circle has cup length at least one.
+* `TauCeti.AlexanderSpanier.cupLength_addCircle_le_one`,
+  `TauCeti.AlexanderSpanier.cupLength_addCircle`: it has cup length at most one, and exactly one
+  with real coefficients.
 
 ## References
 
@@ -78,7 +92,7 @@ noncomputable section
 
 open CategoryTheory Filter HomologicalComplex Set Topology
 
-universe w u
+universe w u v
 
 namespace TauCeti.AlexanderSpanier
 
@@ -326,6 +340,15 @@ theorem angleClass_id_ne_zero : angleClass R (ContinuousMap.id (AddCircle p)) �
     (g.comp (AddCircle.zsmulLoop p 0 1).toContinuousMap) (funext fun t ↦ hg _)
   simp [AddCircle.windingNumber_zsmulLoop] at h
 
+/-- **A map to the circle with a continuous section has nonzero angle class.** If
+`f : X → ℝ / pℤ` has a continuous right inverse `s`, for instance when `f` is a retraction of `X`
+onto an embedded circle, then `[f] ≠ 0` in `H¹(X; ℝ)`: pulling `[f]` back along `s` gives the
+nonzero class of the identity of the circle. -/
+theorem angleClass_ne_zero_of_comp_eq_id {X : Type} [TopologicalSpace X] {f : C(X, AddCircle p)}
+    {s : C(AddCircle p, X)} (h : f.comp s = ContinuousMap.id (AddCircle p)) :
+    angleClass R f ≠ 0 := fun hf ↦ angleClass_id_ne_zero R <| by
+  rw [← h, ← cohomologyMap_angleClass, hf, map_zero]
+
 /-- **The first Alexander–Spanier cohomology of the circle is nonzero**: `H¹(ℝ / pℤ; ℝ) ≠ 0`. -/
 theorem nontrivial_cohomology_one_addCircle : Nontrivial (cohomology R (AddCircle p) ℝ 1) :=
   ⟨⟨_, 0, angleClass_id_ne_zero R⟩⟩
@@ -334,5 +357,37 @@ theorem nontrivial_cohomology_one_addCircle : Nontrivial (cohomology R (AddCircl
 theorem one_le_cupLength_addCircle (R : Type w) [CommRing R] [Algebra R ℝ] :
     1 ≤ cupLength R (AddCircle p) ℝ :=
   one_le_cupLength_of_ne_zero one_ne_zero (angleClass_id_ne_zero R)
+
+/-- **The circle has cup length at most one**, with coefficients in any algebra `Λ`: it is the
+union of the two compact contractible arcs `[0, p/2]` and `[p/2, p]`, so every product of two
+classes of positive degree vanishes. -/
+theorem cupLength_addCircle_le_one (R : Type w) [CommRing R] (Λ : Type v) [Ring Λ] [Algebra R Λ] :
+    cupLength R (AddCircle p) Λ ≤ 1 := by
+  have hp0 := hp.out
+  have hc₀ := TauCeti.AddCircle.contractibleSpace_range_coe_Icc (p := p) (a := 0) (b := p / 2)
+    (by positivity) (by linarith)
+  have hc₁ := TauCeti.AddCircle.contractibleSpace_range_coe_Icc (p := p) (a := p / 2) (b := p)
+    (by linarith) (by linarith)
+  let K : Fin 2 → Set (AddCircle p) :=
+    ![range fun x : Icc 0 (p / 2) ↦ ((x : ℝ) : AddCircle p),
+      range fun x : Icc (p / 2) p ↦ ((x : ℝ) : AddCircle p)]
+  -- Every point of the circle has a representative in `[0, p)`, which lies in one of the arcs.
+  have hKX : ⋃ i, K i = univ := by
+    refine eq_univ_of_forall fun y ↦ mem_iUnion.2 ?_
+    obtain ⟨t, ht, rfl⟩ : ∃ t ∈ Ico 0 p, (t : AddCircle p) = y :=
+      ⟨_, by simpa using (AddCircle.equivIco p 0 y).property, AddCircle.coe_equivIco⟩
+    rcases le_total t (p / 2) with h | h
+    · exact ⟨0, ⟨t, ht.1, h⟩, rfl⟩
+    · exact ⟨1, ⟨t, h, ht.2.le⟩, rfl⟩
+  have h := cupLength_add_one_le_of_contractibleSpace (R := R) (Λ := Λ) two_ne_zero
+    (K := K) (Fin.forall_fin_two.2 ⟨isCompact_range (by fun_prop), isCompact_range (by fun_prop)⟩)
+    (Fin.forall_fin_two.2 ⟨hc₀, hc₁⟩) hKX
+  rw [Nat.cast_ofNat, ← one_add_one_eq_two] at h
+  exact (ENat.add_le_add_iff_right ENat.one_ne_top).1 h
+
+/-- **The circle has cup length one** in real Alexander–Spanier cohomology. -/
+theorem cupLength_addCircle (R : Type w) [CommRing R] [Algebra R ℝ] :
+    cupLength R (AddCircle p) ℝ = 1 :=
+  le_antisymm (cupLength_addCircle_le_one R ℝ) (one_le_cupLength_addCircle R)
 
 end TauCeti.AlexanderSpanier

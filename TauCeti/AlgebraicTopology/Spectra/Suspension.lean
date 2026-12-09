@@ -78,7 +78,7 @@ lemma suspensionLevelIso_hom_dayStructureMap (K : PointedSSet.{0}) (p q : ℕ) :
   simp only [Iso.hom_inv_id_assoc, suspensionLevelIso_hom,
     SymmetricSequence.tensorFreeZeroι_def, Mod.dayStructureMap_def, freeMod_smul]
   have hday :=
-    DayFunctor.associator_hom_whiskerLeft_comp_rightUnitor_action
+    DayFunctor.associator_hom_whiskerLeft_comp_rightUnitor_comp_whiskerRight_natTrans_app
       SymmetricSequence.sphere SymmetricSequence.sphere ((SymmetricSequence.free 0).obj K)
       (MonObj.mul (X := SymmetricSequence.sphere)) (SymmetricSequence.freeι 0 K)
       (FiniteBijection.mk p) (FiniteBijection.mk q)

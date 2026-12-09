@@ -210,10 +210,6 @@ private theorem complexTensorProductEquivProd_comm_rTensor (v : ℂ ⊗[ℝ] ℂ
 
 end Complex
 
-private theorem algebraMap_monoidAlgebra (s : ℂ) :
-    algebraMap ℂ (MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ))) s = MonoidAlgebra.single 1 s := by
-  simp [MonoidAlgebra.coe_algebraMap]
-
 /-- **The Hodge components of the tautological representation.** A vector `v` of `ℂ ⊗[ℝ] ℂ` lies
 in `V^{p,q}` exactly when the first component of its splitting vanishes unless
 `(p, q) = (-1, 0)`, and the second vanishes unless `(p, q) = (0, -1)`. -/
@@ -230,7 +226,8 @@ theorem mem_hodgeComponent_tautologicalComodule_iff {p q : ℤ} {v : ℂ ⊗[ℝ
     Algebra.TensorProduct.comm_smul_left, map_mul]
   rw [complexTensorProductEquivProd_comm_rTensor,
     complexTensorProductEquivProd_pointsMulEquiv_splittingPoint, complexTensorProductEquivProd_tmul]
-  simp only [Prod.mk_mul_mk, Prod.mk.injEq, map_one, one_smul, algebraMap_monoidAlgebra,
+  simp only [Prod.mk_mul_mk, Prod.mk.injEq, map_one, one_smul, MonoidAlgebra.coe_algebraMap,
+    Function.comp_apply, Algebra.algebraMap_self, RingHom.id_apply,
     MonoidAlgebra.single_mul_single, one_mul, mul_one, MonoidAlgebra.single_inj, and_true,
     and_self, EmbeddingLike.apply_eq_iff_eq, ne_eq]
   constructor

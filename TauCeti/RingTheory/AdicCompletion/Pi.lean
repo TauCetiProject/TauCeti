@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Divisibility.Prod
 public import Mathlib.RingTheory.AdicCompletion.Functoriality
+public import TauCeti.LinearAlgebra.Pi.Blocks
 import TauCeti.LinearAlgebra.SModEq.Basic
 
 /-!
@@ -39,6 +40,9 @@ element or a Cauchy sequence of `A j` may be placed in the `j`-th coordinate.
   products.
 * `AdicCompletion.map_inl_map_fst_add_map_inr_map_snd`: an element of the completion of a binary
   product `M × N` is the sum of the images of its completed components.
+* `AdicCompletion.pi_comp_map_ofBlocks`: under `AdicCompletion.pi`, the completion of a map between
+  finite products assembled from blocks (`LinearMap.ofBlocks`) is assembled from the completed
+  blocks.
 * `TauCeti.exists_forall_sub_mem_pow`: an `I`-adically Cauchy sequence of coordinate families over
   a precomplete ring, with consecutive terms congruent modulo `I ^ m`, has a limit. Its proof reads
   `I`-adic congruence in the ring as membership of the difference with
@@ -46,7 +50,7 @@ element or a Cauchy sequence of `A j` may be placed in the `j`-th coordinate.
 * `TauCeti.exists_forall_pow_dvd_sub`: the special case of a principal ideal `(π)`, stated with
   divisibility by `π ^ m`.
 * `TauCeti.eq_zero_of_forall_pow_dvd`: over a Hausdorff ring, a coordinate family divisible by every
-  power of `π` vanishes.
+  power of `π` vanishes; `IsHausdorff.eq_zero_of_forall_pow_dvd` is the case of a single element.
 * `TauCeti.sModEq_span_singleton_pow_iff`: congruence modulo `(π) ^ n` is divisibility by `π ^ n`.
 * `TauCeti.sModEq_span_singleton_pow_pi_iff`: in a product of rings, congruence modulo `(π) ^ n`
   is coordinatewise congruence modulo `(π i) ^ n`.
@@ -123,6 +127,21 @@ theorem AdicCompletion.map_inl_map_fst_add_map_inr_map_snd {M N : Type*} [AddCom
   rw [map_comp_apply, map_comp_apply, ← LinearMap.add_apply, ← map_add, h, map_id,
     LinearMap.id_apply]
 
+/-- **Completion of a map assembled from blocks.** For a map `LinearMap.ofBlocks f` between finite
+products assembled from blocks `f i j : φ i → ψ j`, the comparison `AdicCompletion.pi` of the
+completion of a product with the product of the completions carries the completion of the map to
+the map assembled from the completed blocks `AdicCompletion.map I (f i j)`. -/
+theorem AdicCompletion.pi_comp_map_ofBlocks {ι κ : Type*} [Fintype ι] {φ : ι → Type*}
+    {ψ : κ → Type*} [∀ i, AddCommGroup (φ i)] [∀ i, Module R (φ i)] [∀ j, AddCommGroup (ψ j)]
+    [∀ j, Module R (ψ j)] (f : ∀ i j, φ i →ₗ[R] ψ j) :
+    pi I ψ ∘ₗ map I (LinearMap.ofBlocks f) =
+      LinearMap.ofBlocks (fun i j ↦ map I (f i j)) ∘ₗ pi I φ := by
+  refine LinearMap.ext fun x ↦ funext fun j ↦ ?_
+  -- The `j`-th block row of `LinearMap.ofBlocks f` is `∑ i, f i j ∘ₗ proj i`.
+  have hj : LinearMap.proj j ∘ₗ LinearMap.ofBlocks f = ∑ i, f i j ∘ₗ LinearMap.proj i :=
+    LinearMap.ext fun y ↦ by simp
+  simp [pi, map_comp_apply, hj, LinearMap.sum_apply]
+
 namespace TauCeti
 
 /-- **Limits of coordinate families modulo powers of an ideal.** Over an `I`-adically precomplete
@@ -156,6 +175,11 @@ theorem eq_zero_of_forall_pow_dvd (π : R) [IsHausdorff (Ideal.span {π}) R] {x 
   IsHausdorff.haus (I := Ideal.span {π}) inferInstance x fun m ↦ by
     rw [SModEq.zero, mem_span_singleton_pow_smul_top_iff]
     exact hx m
+
+/-- Over a `π`-adically Hausdorff ring, an element divisible by every power of `π` vanishes. -/
+theorem _root_.IsHausdorff.eq_zero_of_forall_pow_dvd (π : R) [IsHausdorff (Ideal.span {π}) R]
+    {x : R} (hx : ∀ m, π ^ m ∣ x) : x = 0 :=
+  congrFun (TauCeti.eq_zero_of_forall_pow_dvd (ι := Unit) π (x := fun _ ↦ x) fun m _ ↦ hx m) ()
 
 end TauCeti
 

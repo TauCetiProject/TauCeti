@@ -13,7 +13,7 @@ import Mathlib.Analysis.Normed.Operator.Prod
 import Mathlib.Topology.Instances.Real.Lemmas
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
-import TauCeti.MeasureTheory.Function.LpSeminorm.Support
+import TauCeti.Analysis.Sobolev.Strip.Basic
 
 /-!
 # Pre-gluing Floer cylinders broken at an orbit
@@ -45,7 +45,8 @@ which needs the error `F(w_R)` to be small. This file proves that it is.
   (`TauCeti.Floer.differentiableAt_preglue`), and of period one in `t` when they are
   (`TauCeti.Floer.periodic_preglue`). Its distance from `x` and the distance of its derivative from
   that of the stationary cylinder are controlled by those of `u` and `v`
-  (`TauCeti.Floer.norm_preglue_sub_le`, `TauCeti.Floer.norm_fderiv_preglue_sub_le`); for the
+  (`TauCeti.Floer.norm_preglue_sub_le`, `TauCeti.Floer.norm_fderiv_preglue_sub_le`), which bounds
+  the derivative of `w_R` (`TauCeti.Floer.norm_fderiv_preglue_le`); for the
   `t`-derivative no derivative of the cutoff enters
   (`TauCeti.Floer.norm_fderiv_preglue_apply_sub_le`), so bounds on the `t`-derivatives of `x`, `u`
   and `v` bound that of `w_R` uniformly in `R` (`TauCeti.Floer.norm_fderiv_preglue_apply_le`); in
@@ -74,9 +75,11 @@ which needs the error `F(w_R)` to be small. This file proves that it is.
 * **The error in `Lᵖ`.** Since the error of two solutions is supported in the neck, which has
   area `2`, its `Lᵖ` norm on `ℝ × [0, 1]` is also `O(e^{-κ R})`, uniformly in `1 ≤ p ≤ ∞`
   (`TauCeti.SymplecticForm.`
-  `exists_eventually_eLpNorm_floerOperator_preglue_le_of_floerOperator_eq_zero`). This is the
-  form of the error that the Newton iteration in `W^{1,p}` consumes. The error is measurable
-  because the Floer operator of a continuous map is
+  `exists_eventually_eLpNorm_floerOperator_preglue_le_of_floerOperator_eq_zero`); in particular
+  the error lies in `Lᵖ` (`TauCeti.SymplecticForm.`
+  `exists_eventually_memLp_and_eLpNorm_floerOperator_preglue_le_of_floerOperator_eq_zero`).
+  This is the form of the error that the Newton iteration in `W^{1,p}` consumes. The error is
+  measurable because the Floer operator of a continuous map is
   (`TauCeti.SymplecticForm.aestronglyMeasurable_floerOperator`).
 
 Estimates are stated on the fundamental domain `t ∈ [0, 1]` of the cylinder, so they assume no
@@ -215,6 +218,24 @@ theorem preglue_sub (x : ℝ → V) (u v : ℝ × ℝ → V) (R : ℝ) (z : ℝ 
       pregluingCutoff (-z.1) • (v (z - (R, 0)) - x z.2) := by
   rw [preglue]
   abel
+
+/-- Two pre-glued cylinders through the same loop agree at `z` when their first maps agree at the
+point `z + (R, 0)` that the pre-gluing reads. -/
+theorem preglue_congr_left {u' : ℝ × ℝ → V} (h : u (z + (R, 0)) = u' (z + (R, 0))) :
+    preglue x u v R z = preglue x u' v R z := by
+  rw [preglue, preglue, h]
+
+/-- Where both translated pieces are the stationary cylinder over `x`, so is the pre-glued map:
+if `u(s + R, t) = x(t)` and `v(s - R, t) = x(t)`, then `w_R(s, t) = x(t)`. -/
+theorem preglue_eq_of_eq (hu : u (z + (R, 0)) = x z.2) (hv : v (z - (R, 0)) = x z.2) :
+    preglue x u v R z = x z.2 := by
+  rw [← sub_eq_zero, preglue_sub, hu, hv]
+  simp
+
+/-- The pre-glued map at `z` reads `u` only at the translate `z + (R, 0)`. -/
+theorem preglue_apply_eq_of_apply_eq {u' : ℝ × ℝ → V} (h : u (z + (R, 0)) = u' (z + (R, 0))) :
+    preglue x u v R z = preglue x u' v R z := by
+  rw [preglue, preglue, h]
 
 /-- For `s ≤ -1` the pre-glued map is the translate `u(s + R, t)`. -/
 theorem preglue_of_le_neg_one (hz : z.1 ≤ -1) : preglue x u v R z = u (z + (R, 0)) := by
@@ -366,6 +387,28 @@ theorem norm_fderiv_preglue_sub_le {x' : V} (hx : HasDerivAt x x' z.2)
   simp only [abs_neg]
   ring
 
+/-- **A bound on the derivative of the pre-glued map.** If the derivative `(σ, τ) ↦ τ x'` of the
+stationary cylinder is at most `D`, the derivatives of `u` at `(s + R, t)` and of `v` at
+`(s - R, t)` are at most `Bu` and `Bv`, and the cutoff terms of `norm_fderiv_preglue_sub_le` are at
+most `E₁` and `E₂`, then the derivative of the pre-glued map at `(s, t)` is at most
+`D + (E₁ + (Bu + D)) + (E₂ + (Bv + D))`. -/
+theorem norm_fderiv_preglue_le {x' : V} (hx : HasDerivAt x x' z.2)
+    (hu : DifferentiableAt ℝ u (z + (R, 0))) (hv : DifferentiableAt ℝ v (z - (R, 0)))
+    {D Bu Bv E₁ E₂ : ℝ} (hD : ‖(snd ℝ ℝ ℝ).smulRight x'‖ ≤ D)
+    (hBu : ‖fderiv ℝ u (z + (R, 0))‖ ≤ Bu) (hBv : ‖fderiv ℝ v (z - (R, 0))‖ ≤ Bv)
+    (hE₁ : |deriv pregluingCutoff z.1| * ‖u (z + (R, 0)) - x z.2‖ ≤ E₁)
+    (hE₂ : |deriv pregluingCutoff (-z.1)| * ‖v (z - (R, 0)) - x z.2‖ ≤ E₂) :
+    ‖fderiv ℝ (preglue x u v R) z‖ ≤ D + (E₁ + (Bu + D)) + (E₂ + (Bv + D)) := by
+  have h := norm_fderiv_preglue_sub_le hx hu hv
+  calc ‖fderiv ℝ (preglue x u v R) z‖ ≤ ‖(snd ℝ ℝ ℝ).smulRight x'‖ +
+        ‖fderiv ℝ (preglue x u v R) z - (snd ℝ ℝ ℝ).smulRight x'‖ :=
+        norm_le_norm_add_norm_sub' _ _
+    _ ≤ D + (E₁ + (Bu + D) + (E₂ + (Bv + D))) := by
+        gcongr
+        exact h.trans (add_le_add (add_le_add hE₁ ((norm_sub_le _ _).trans (add_le_add hBu hD)))
+          (add_le_add hE₂ ((norm_sub_le _ _).trans (add_le_add hBv hD))))
+    _ = D + (E₁ + (Bu + D)) + (E₂ + (Bv + D)) := by ring
+
 /-- **The `t`-derivative of the pre-glued map.** Measured against the derivative `x'(t)` of the
 loop, the `t`-derivative of the pre-glued map is bounded by the corresponding distances of the
 `t`-derivatives of `u` at `(s + R, t)` and of `v` at `(s - R, t)`. Unlike the full derivative
@@ -397,6 +440,76 @@ theorem norm_fderiv_preglue_apply_le {x' : V} {B Bx : ℝ} (hx : HasDerivAt x x'
   have h₂ := norm_sub_le (fderiv ℝ u (z + (R, 0)) (0, 1)) x'
   have h₃ := norm_sub_le (fderiv ℝ v (z - (R, 0)) (0, 1)) x'
   linarith
+
+/-- **The derivative of the pre-glued map beyond `-1`, uniformly in `R`.** Let `u` be
+differentiable on the half-cylinder `s > 0` with derivative at most `Bu` there, and `v`
+differentiable with derivative at most `Bv`, and let `x` be a loop with derivative `X`. Suppose
+that `u` converges to `x` in `C¹` as `s → ∞`, and `v` to `x` in `C⁰` as `s → -∞`, at an exponential
+rate, uniformly for `t ∈ [0, 1]`. Then for every large `R` the derivative of the pre-glued map
+`preglue x u v R` at `ζ - (R, 0)` is bounded independently of `R`, for every `ζ` with
+`ζ.1 ≥ R - 1` and `ζ.2 ∈ [0, 1]`: at such points the pre-glued map only reads `u` on `s ≥ R - 1`,
+where its derivative is bounded, and the cutoff derivative only meets `u` and `v` on the neck,
+where they are near `x`. -/
+theorem exists_eventually_forall_norm_fderiv_preglue_le {X : ℝ → V}
+    (hx : ∀ t, HasDerivAt x (X t) t) (hu : ∀ ζ : ℝ × ℝ, 0 < ζ.1 → DifferentiableAt ℝ u ζ)
+    (hv : Differentiable ℝ v) {Bu Bv C κ : ℝ} (hκ : 0 ≤ κ)
+    (huB : ∀ ζ : ℝ × ℝ, 0 < ζ.1 → ‖fderiv ℝ u ζ‖ ≤ Bu) (hvB : ∀ z, ‖fderiv ℝ v z‖ ≤ Bv)
+    (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖u (s, t) - x t‖ ≤ C * Real.exp (-(κ * s)))
+    (hdux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ u (s, t) - (snd ℝ ℝ ℝ).smulRight (X t)‖ ≤ C * Real.exp (-(κ * s)))
+    (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * Real.exp (κ * s)) :
+    ∃ D', ∀ᶠ R in atTop, ∀ ζ : ℝ × ℝ, R - 1 ≤ ζ.1 → ζ.2 ∈ Icc (0 : ℝ) 1 →
+      ‖fderiv ℝ (preglue x u v R) (ζ - (R, 0))‖ ≤ D' := by
+  obtain ⟨Bc, hBc⟩ := exists_abs_deriv_pregluingCutoff_le
+  obtain ⟨s₁, hs₁⟩ := eventually_atTop.1 (hux.and (hdux.and (eventually_ge_atTop 1)))
+  obtain ⟨s₂, hs₂⟩ := eventually_atBot.1 hvx
+  -- The exponential bounds are at most `|C|` where their exponent is nonpositive.
+  have hCe {a : ℝ} (ha : a ≤ 0) : C * Real.exp a ≤ |C| :=
+    (mul_le_mul_of_nonneg_right (le_abs_self C) (Real.exp_pos a).le).trans
+      (mul_le_of_le_one_right (abs_nonneg C) (Real.exp_le_one_iff.2 ha))
+  -- The derivative `X` of the loop is bounded on `[0, 1]`, by the convergence of `u` at the
+  -- height `s₁`.
+  set D := Bu + |C|
+  have hs₁1 : 1 ≤ s₁ := (hs₁ s₁ le_rfl).2.2
+  have hX (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : ‖(snd ℝ ℝ ℝ).smulRight (X t)‖ ≤ D := by
+    obtain ⟨-, hd, -⟩ := hs₁ s₁ le_rfl
+    calc ‖(snd ℝ ℝ ℝ).smulRight (X t)‖ ≤ ‖fderiv ℝ u (s₁, t)‖ +
+          ‖fderiv ℝ u (s₁, t) - (snd ℝ ℝ ℝ).smulRight (X t)‖ :=
+          norm_le_norm_add_norm_sub _ _
+      _ ≤ D := add_le_add (huB (s₁, t) (by simp only; linarith))
+          ((hd t ht).trans (hCe (by nlinarith)))
+  set Bc' := max Bc 0
+  refine ⟨D + (Bc' * |C| + (Bu + D)) + (Bc' * |C| + (Bv + D)), ?_⟩
+  filter_upwards [eventually_ge_atTop (s₁ + 1), eventually_ge_atTop (1 - s₂)]
+    with R hRs₁ hRs₂ ζ hζ₁ hζ₂
+  set z' := ζ - ((R, 0) : ℝ × ℝ)
+  have hz'u : z' + (R, 0) = ζ := sub_add_cancel _ _
+  have hz'v : z' - (R, 0) = (ζ.1 - 2 * R, ζ.2) := by
+    ext
+    · simp only [z', Prod.fst_sub]
+      ring
+    · simp [z']
+  have hz'2 : z'.2 = ζ.2 := by simp [z']
+  have hζ0 : 0 < ζ.1 := by linarith
+  refine norm_fderiv_preglue_le (hx z'.2) (by rw [hz'u]; exact hu ζ hζ0) (hv _)
+    (by rw [hz'2]; exact hX ζ.2 hζ₂) (by rw [hz'u]; exact huB ζ hζ0) (hvB _) ?_ ?_
+  -- The cutoff terms are bounded: beyond the height `R - 1` the map `u` is near `x`, and `v` is
+  -- near `x` on the neck, off which the cutoff is constant.
+  · rw [hz'u, hz'2]
+    exact mul_le_mul ((hBc _).trans (le_max_left _ _)) (((hs₁ ζ.1 (by linarith)).1 ζ.2 hζ₂).trans
+      (hCe (by nlinarith [(hs₁ ζ.1 (by linarith)).2.2]))) (norm_nonneg _)
+      (le_max_right _ _)
+  · rw [hz'v, hz'2]
+    by_cases hn : 1 < |-z'.1|
+    · rw [deriv_pregluingCutoff_of_one_lt_abs hn, abs_zero, zero_mul]
+      positivity
+    · have hle : ζ.1 ≤ R + 1 := by
+        have := (abs_le.1 (not_lt.1 hn)).1
+        simp only [z', Prod.fst_sub] at this
+        linarith
+      exact mul_le_mul ((hBc _).trans (le_max_left _ _))
+        ((hs₂ (ζ.1 - 2 * R) (by linarith) ζ.2 hζ₂).trans (hCe (by nlinarith)))
+        (norm_nonneg _) (le_max_right _ _)
 
 end Floer
 
@@ -757,30 +870,53 @@ theorem exists_eventually_eLpNorm_floerOperator_preglue_le_of_floerOperator_eq_z
     · rw [indicator_of_notMem hzN]
       exact ω.floerOperator_preglue_eq_zero J H x R (fun _ ↦ huF _ (by simpa [S] using hz))
         (fun _ ↦ hvF _ (by simpa [S] using hz)) fun h ↦ hzN ⟨h, hz.2⟩
-  have hvol : volume.restrict S N = 2 := by
-    rw [Measure.restrict_apply hN, inter_eq_left.2 (prod_mono (subset_univ _) le_rfl),
-      Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Icc, Real.volume_Icc]
-    norm_num
   have hpos : 0 ≤ C' * Real.exp (-(κ * R)) :=
     (norm_nonneg _).trans (hR (0, 0) ⟨⟨by norm_num, by norm_num⟩, by norm_num, by norm_num⟩)
-  -- The exponent `1 / p` is at most `1`, so `2 ^ (1 / p) ≤ 2`.
-  have hexp : p.toReal⁻¹ ≤ 1 := by
-    rcases eq_or_ne p ⊤ with rfl | hpt
-    · simp
-    exact inv_le_one_of_one_le₀ (by simpa using ENNReal.toReal_mono hpt hp)
   rw [eLpNorm_congr_ae hFN]
-  calc eLpNorm (N.indicator F) p (volume.restrict S) ≤
-        volume.restrict S N ^ p.toReal⁻¹ * ENNReal.ofReal (C' * Real.exp (-(κ * R))) := by
-        refine eLpNorm_le_of_ae_bound_of_support_subset (hFm.indicator hN)
-          support_indicator_subset (Eventually.of_forall fun z ↦ ?_)
-        rw [norm_indicator_eq_indicator_norm]
-        exact indicator_le' hR (fun _ _ ↦ hpos) z
-    _ ≤ 2 * ENNReal.ofReal (C' * Real.exp (-(κ * R))) := by
-        rw [hvol]
-        gcongr
-        simpa using ENNReal.rpow_le_rpow_of_exponent_le (x := 2) (by norm_num) hexp
-    _ = ENNReal.ofReal (2 * C' * Real.exp (-(κ * R))) := by
-        conv_rhs => rw [mul_assoc, ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
+  refine (StripSobolev.eLpNorm_le_of_ae_bound_of_ae_eq_zero_off_window (a := 0)
+    (c := C' * Real.exp (-(κ * R))) hp (hFm.indicator hN) ?_ (.of_forall fun z ↦ ?_)).trans_eq ?_
+  · rw [zero_sub, zero_add]
+    exact .of_forall fun _ hz ↦ indicator_of_notMem hz _
+  · rw [norm_indicator_eq_indicator_norm]
+    exact indicator_le' hR (fun _ _ ↦ hpos) z
+  · conv_rhs => rw [mul_assoc, ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
+
+/-- **The pre-gluing error lies in `Lᵖ`.** Under the hypotheses of `TauCeti.SymplecticForm.`
+`exists_eventually_eLpNorm_floerOperator_preglue_le_of_floerOperator_eq_zero`, for every large
+gluing parameter `R` and every `1 ≤ p ≤ ∞` the Floer operator of the pre-glued map `w_R` lies in
+`Lᵖ` of the strip `ℝ × [0, 1]`, with `‖F(w_R)‖_{Lᵖ} ≤ C' e^{-κ R}`. -/
+theorem exists_eventually_memLp_and_eLpNorm_floerOperator_preglue_le_of_floerOperator_eq_zero
+    (ω : SymplecticForm V)
+    {J : ℝ → V → V →L[ℝ] V} {H : ℝ → V → ℝ} {x : ℝ → V} {u v : ℝ × ℝ → V} {C κ : ℝ}
+    (hH : ContDiff ℝ 2 (uncurry H)) (hJ : Continuous (uncurry J))
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hκ : 0 < κ)
+    (huc : Continuous u) (hvc : Continuous v)
+    (hud : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, DifferentiableAt ℝ u (s, t))
+    (hu : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖u (s, t) - x t‖ ≤ C * Real.exp (-(κ * s)))
+    (hdu : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ u (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
+        C * Real.exp (-(κ * s)))
+    (hvd : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, DifferentiableAt ℝ v (s, t))
+    (hv : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * Real.exp (κ * s))
+    (hdv : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
+        C * Real.exp (κ * s))
+    (huF : ∀ z ∈ univ ×ˢ Icc (0 : ℝ) 1,
+      ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u z = 0)
+    (hvF : ∀ z ∈ univ ×ˢ Icc (0 : ℝ) 1,
+      ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v z = 0) :
+    ∃ C', ∀ᶠ R in atTop, ∀ p : ℝ≥0∞, 1 ≤ p →
+      MemLp (ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) (preglue x u v R)) p
+          (volume.restrict (univ ×ˢ Icc (0 : ℝ) 1)) ∧
+        (eLpNorm (ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
+          (preglue x u v R)) p (volume.restrict (univ ×ˢ Icc (0 : ℝ) 1))).toReal ≤
+        C' * Real.exp (-(κ * R)) := by
+  obtain ⟨C', hC'⟩ := ω.exists_eventually_eLpNorm_floerOperator_preglue_le_of_floerOperator_eq_zero
+    hH hJ hx hκ huc hvc hud hu hdu hvd hv hdv huF hvF
+  refine ⟨max C' 0, hC'.mono fun R hR p hp ↦ ?_⟩
+  have hle := (hR p hp).trans (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right
+    (le_max_left C' 0) (Real.exp_pos _).le))
+  exact ⟨hle.trans_lt ENNReal.ofReal_lt_top, ENNReal.toReal_le_of_le_ofReal (by positivity) hle⟩
 
 end SymplecticForm
 

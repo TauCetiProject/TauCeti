@@ -29,10 +29,19 @@ polynomials attached to its columns, `YoungDiagram.det_hsymmInt_eq_det_esymmInt`
 any finite alphabet.  For a one-column shape the identity is `TauCeti.schurPoly_ones`,
 `s_{(1ⁿ)} = e_n`.
 
+The determinant form holds for a pair of diagrams `μ` (`inner`) and `λ` (`outer`) as well:
+`det (h_{λᵢ - μⱼ - i + j})_{i, j < m} = det (e_{λ'ᵢ - μ'ⱼ - i + j})_{i, j < n}` whenever both fit
+in the box with `m` rows and `n` columns, `YoungDiagram.det_skew_hsymmInt_eq_det_skew_esymmInt`.
+For `μ ≤ λ` the two sides are the determinants of the skew Jacobi--Trudi identity and of its dual
+for the skew shape `λ / μ` (Macdonald (I.5.4), (I.5.5)), so this identity is the step from one to
+the other.  The straight case is `μ = ⊥`.
+
 ## The proof
 
-The route is Macdonald's (I.2.9).  Let `μ` fit in the box with `m` rows and `n` columns, and put
-`K = m + n`.
+The route is Macdonald's (I.2.9).  We describe it for one diagram `μ`; for a pair, the rows of the
+minor of `H` are shuffled by `inner` and its columns by `outer`, and the sign of each shuffle
+cancels the signs it contributes to the complementary minor of `E`.  Let `μ` fit in the box with
+`m` rows and `n` columns, and put `K = m + n`.
 
 * The Toeplitz matrices `H = (h_{j - i})` and `E = ((-1)^{j - i} e_{j - i})` of size `K` are
   inverse to each other (`TauCeti.hsymmToeplitz_mul_esymmToeplitz`) and have determinant `1`.
@@ -53,6 +62,8 @@ The route is Macdonald's (I.2.9).  Let `μ` fit in the box with `m` rows and `n`
 
 ## Main results
 
+* `YoungDiagram.det_skew_hsymmInt_eq_det_skew_esymmInt`: for `μ` and `λ` inside the `m × n`
+  box, `det (h_{λᵢ - μⱼ - i + j})_{i, j < m} = det (e_{λ'ᵢ - μ'ⱼ - i + j})_{i, j < n}`.
 * `YoungDiagram.det_hsymmInt_eq_det_esymmInt`: for `μ` inside the `m × n` box,
   `det (h_{μᵢ - i + j})_{i, j < m} = det (e_{μ'ᵢ - i + j})_{i, j < n}`.
 * `TauCeti.diagramSchurPoly_eq_det_esymmInt`: **the dual Jacobi--Trudi identity** for the Schur
@@ -63,7 +74,7 @@ The route is Macdonald's (I.2.9).  Let `μ` fit in the box with `m` rows and `n`
 ## References
 
 * [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter I,
-  (1.7), (2.9), (3.5).
+  (1.7), (2.9), (3.5), (5.4), (5.5).
 * R. P. Stanley, *Enumerative Combinatorics, Vol. 2*, Corollary 7.16.2.
 -/
 
@@ -77,91 +88,122 @@ open TauCeti MvPolynomial Finset
 
 variable {R : Type*} [CommRing R] {σ : Type*} [Fintype σ] [DecidableEq σ]
 
-/-- The minor of the complete-symmetric Toeplitz matrix `H` on the first `m` rows and the shuffled
-first `m` columns is the Jacobi--Trudi matrix, reversed and transposed. Here `e` splits
-`Fin (m + n)` as `Fin n ⊕ Fin m`, so that the `Fin m` part is the first `m` indices. -/
-private theorem submatrix_hsymmToeplitz_boxShufflePerm (μ : YoungDiagram) {m n : ℕ}
-    (hm : μ.colLen 0 ≤ m) (hn : μ.rowLen 0 ≤ n) (e : Fin n ⊕ Fin m ≃ Fin (m + n))
+/-- The box shuffle of `μ` sends the index `q < m`, the image of `q` under the splitting `e` of
+`Fin (m + n)` as `Fin n ⊕ Fin m`, to `μ_{m-1-q} + q`. -/
+private theorem boxShufflePerm_comp_inr (μ : YoungDiagram) {m n : ℕ} (hm : μ.colLen 0 ≤ m)
+    (hn : μ.rowLen 0 ≤ n) (e : Fin n ⊕ Fin m ≃ Fin (m + n))
+    (he : e = (Equiv.sumComm (Fin n) (Fin m)).trans finSumFinEquiv) (q : Fin m) :
+    (((boxShufflePerm hm hn ∘ e ∘ Sum.inr) q : Fin (m + n)) : ℕ) = μ.rowLen (m - (q + 1)) + q := by
+  simp [he, boxShufflePerm_apply_val, boxShuffle_def]
+
+/-- The box shuffle of `μ` sends the index `m + j`, the image of `j < n` under the splitting `e`
+of `Fin (m + n)` as `Fin n ⊕ Fin m`, to `m + j - μ'ⱼ`. -/
+private theorem boxShufflePerm_comp_inl (μ : YoungDiagram) {m n : ℕ} (hm : μ.colLen 0 ≤ m)
+    (hn : μ.rowLen 0 ≤ n) (e : Fin n ⊕ Fin m ≃ Fin (m + n))
+    (he : e = (Equiv.sumComm (Fin n) (Fin m)).trans finSumFinEquiv) (j : Fin n) :
+    (((boxShufflePerm hm hn ∘ e ∘ Sum.inl) j : Fin (m + n)) : ℕ) = m + j - μ.colLen j := by
+  simp [he, boxShufflePerm_apply_val, boxShuffle_def]
+
+/-- The minor of the complete-symmetric Toeplitz matrix `H` on the first `m` rows shuffled by
+`inner` and the first `m` columns shuffled by `outer` is the skew Jacobi--Trudi matrix, reversed
+and transposed. Here `e` splits `Fin (m + n)` as `Fin n ⊕ Fin m`, so that the `Fin m` part is the
+first `m` indices. -/
+private theorem submatrix_hsymmToeplitz_boxShufflePerm (inner outer : YoungDiagram) {m n : ℕ}
+    (him : inner.colLen 0 ≤ m) (hin : inner.rowLen 0 ≤ n) (hom : outer.colLen 0 ≤ m)
+    (hon : outer.rowLen 0 ≤ n) (e : Fin n ⊕ Fin m ≃ Fin (m + n))
     (he : e = (Equiv.sumComm (Fin n) (Fin m)).trans finSumFinEquiv) :
-    (hsymmToeplitz σ R (m + n)).submatrix (⇑(1 : Equiv.Perm (Fin (m + n))) ∘ ⇑e ∘ Sum.inr)
-      (⇑(boxShufflePerm hm hn) ∘ ⇑e ∘ Sum.inr) = ((Matrix.of fun i j : Fin m =>
-        hsymmInt σ R ((μ.rowLen i : ℤ) - (i : ℕ) + (j : ℕ))).submatrix Fin.revPerm
-          Fin.revPerm).transpose := by
-  subst he
+    (hsymmToeplitz σ R (m + n)).submatrix (⇑(boxShufflePerm him hin) ∘ ⇑e ∘ Sum.inr)
+      (⇑(boxShufflePerm hom hon) ∘ ⇑e ∘ Sum.inr) = ((Matrix.of fun i j : Fin m =>
+        hsymmInt σ R ((outer.rowLen i : ℤ) - inner.rowLen j - (i : ℕ) + (j : ℕ))).submatrix
+          Fin.revPerm Fin.revPerm).transpose := by
   refine Matrix.ext fun p q ↦ ?_
-  simp only [Matrix.of_apply, Matrix.submatrix_apply, Matrix.transpose_apply,
-    Function.comp_apply, Equiv.trans_apply, Equiv.sumComm_apply, Sum.swap_inr,
-    finSumFinEquiv_apply_left, Equiv.Perm.coe_one, id_eq, hsymmToeplitz_apply,
-    boxShufflePerm_apply_val, Fin.val_castAdd, boxShuffle_def, q.isLt, ↓reduceIte,
-    Fin.revPerm_apply, Fin.val_rev]
+  rw [Matrix.submatrix_apply, hsymmToeplitz_apply, boxShufflePerm_comp_inr inner him hin e he,
+    boxShufflePerm_comp_inr outer hom hon e he]
+  simp only [Matrix.transpose_apply, Matrix.submatrix_apply, Matrix.of_apply, Fin.revPerm_apply,
+    Fin.val_rev]
   congr 1
   omega
 
 omit [DecidableEq σ] in
 /-- The complementary minor of the elementary-symmetric Toeplitz matrix `E`, stripped of its
-signs, is the dual Jacobi--Trudi matrix, and the row signs `(-1)^{m + j - μ'ⱼ}` and the column
-signs `(-1)^{m + j}` leave `(-1)^{∑ μ'ⱼ}`. -/
-private theorem complementary_minor_boxShufflePerm (μ : YoungDiagram) {m n : ℕ}
-    (hm : μ.colLen 0 ≤ m) (hn : μ.rowLen 0 ≤ n) (e : Fin n ⊕ Fin m ≃ Fin (m + n))
+signs, is the dual skew Jacobi--Trudi matrix, and the row signs `(-1)^{m + j - outer'ⱼ}` and the
+column signs `(-1)^{m + k - inner'ₖ}` leave `(-1)^{|outer| + |inner|}`. -/
+private theorem complementary_minor_boxShufflePerm (inner outer : YoungDiagram) {m n : ℕ}
+    (him : inner.colLen 0 ≤ m) (hin : inner.rowLen 0 ≤ n) (hom : outer.colLen 0 ≤ m)
+    (hon : outer.rowLen 0 ≤ n) (e : Fin n ⊕ Fin m ≃ Fin (m + n))
     (he : e = (Equiv.sumComm (Fin n) (Fin m)).trans finSumFinEquiv) :
     (Matrix.of fun j k : Fin n => esymmInt σ R
-      ((((e ∘ Sum.inl) k : Fin (m + n)) : ℤ) - ((boxShufflePerm hm hn ∘ e ∘ Sum.inl) j : ℕ))) =
-      Matrix.of (fun i j : Fin n => esymmInt σ R ((μ.colLen i : ℤ) - (i : ℕ) + (j : ℕ))) ∧
-    (∏ j : Fin n, (-1 : MvPolynomial σ R) ^ (((boxShufflePerm hm hn ∘ e ∘ Sum.inl) j :
-      Fin (m + n)) : ℕ)) * ∏ k : Fin n, (-1 : MvPolynomial σ R) ^ (((e ∘ Sum.inl) k :
-      Fin (m + n)) : ℕ) = (-1) ^ μ.card := by
-  have hcol : ∀ j, μ.colLen j ≤ m := fun j ↦ (μ.colLen_anti 0 j j.zero_le).trans hm
-  have hrow : ∀ j : Fin n, (((boxShufflePerm hm hn ∘ e ∘ Sum.inl) j : Fin (m + n)) : ℕ) =
-      m + j - μ.colLen j := by
-    intro j
-    simp only [he, Function.comp_apply, Equiv.trans_apply, Equiv.sumComm_apply, Sum.swap_inl,
-      finSumFinEquiv_apply_right, boxShufflePerm_apply_val, Fin.val_natAdd, boxShuffle_def,
-      show ¬(m + (j : ℕ) < m) by omega, ↓reduceIte, Nat.add_sub_cancel_left]
-  have hcolIdx : ∀ k : Fin n, (((e ∘ Sum.inl) k : Fin (m + n)) : ℕ) = m + k := by
-    intro k
-    simp [he]
+      ((((boxShufflePerm him hin ∘ e ∘ Sum.inl) k : Fin (m + n)) : ℤ) -
+        ((boxShufflePerm hom hon ∘ e ∘ Sum.inl) j : ℕ))) =
+      Matrix.of (fun i j : Fin n =>
+        esymmInt σ R ((outer.colLen i : ℤ) - inner.colLen j - (i : ℕ) + (j : ℕ))) ∧
+    (∏ j : Fin n, (-1 : MvPolynomial σ R) ^ (((boxShufflePerm hom hon ∘ e ∘ Sum.inl) j :
+      Fin (m + n)) : ℕ)) * ∏ k : Fin n, (-1 : MvPolynomial σ R) ^
+        (((boxShufflePerm him hin ∘ e ∘ Sum.inl) k : Fin (m + n)) : ℕ) =
+      (-1) ^ (outer.card + inner.card) := by
+  have hcol {μ : YoungDiagram} (hm : μ.colLen 0 ≤ m) (j : ℕ) : μ.colLen j ≤ m :=
+    (μ.colLen_anti 0 j j.zero_le).trans hm
   refine ⟨Matrix.ext fun j k ↦ ?_, ?_⟩
-  · simp only [Matrix.of_apply]
-    rw [hrow, hcolIdx]
+  · rw [Matrix.of_apply, Matrix.of_apply, boxShufflePerm_comp_inl inner him hin e he,
+      boxShufflePerm_comp_inl outer hom hon e he]
     congr 1
-    have := hcol j
+    have := hcol him k
+    have := hcol hom j
     omega
-  have hcard : ∑ j : Fin n, μ.colLen j = μ.card := by
-    rw [Fin.sum_univ_eq_sum_range (fun j ↦ μ.colLen j), ← μ.card_transpose,
-      YoungDiagram.card_eq_sum_range_rowLen μ.transpose (N := n)
-        (by rw [YoungDiagram.colLen_transpose]; exact hn)]
-    simp only [YoungDiagram.rowLen_transpose]
-  rw [← hcard, ← prod_pow_eq_pow_sum, ← prod_mul_distrib]
+  rw [← YoungDiagram.sum_colLen_eq_card outer hon, ← YoungDiagram.sum_colLen_eq_card inner hin,
+    ← sum_add_distrib, ← prod_pow_eq_pow_sum, ← prod_mul_distrib]
   refine prod_congr rfl fun j _ ↦ ?_
-  rw [hrow, hcolIdx, ← pow_add,
-    show m + j - μ.colLen j + (m + j) = μ.colLen j + 2 * (m + j - μ.colLen j) by
-      have := hcol j
-      omega,
-    neg_one_pow_add_two_mul]
+  rw [boxShufflePerm_comp_inl inner him hin e he, boxShufflePerm_comp_inl outer hom hon e he,
+    ← pow_add, neg_one_pow_eq_pow_mod_two, neg_one_pow_eq_pow_mod_two (n := _ + _)]
+  have := hcol him j
+  have := hcol hom j
+  congr 1
+  omega
+
+/-- **The skew `h`-determinant of the rows equals the skew `e`-determinant of the columns.**  For
+Young diagrams `inner` and `outer` with at most `m` rows and at most `n` columns,
+`det (h_{λᵢ - μⱼ - i + j})_{i, j < m} = det (e_{λ'ᵢ - μ'ⱼ - i + j})_{i, j < n}`, where `λ` is
+`outer`, `μ` is `inner`, `λᵢ`, `μⱼ` are the row lengths, `λ'ᵢ`, `μ'ⱼ` the column lengths, and
+`h_k = e_k = 0` for `k < 0`.  No containment `inner ≤ outer` is assumed.  For `inner ≤ outer` the
+left side is the skew Jacobi--Trudi determinant of the skew shape `outer / inner`, so this is the
+passage from the skew Jacobi--Trudi identity to its dual form. -/
+theorem det_skew_hsymmInt_eq_det_skew_esymmInt (inner outer : YoungDiagram) {m n : ℕ}
+    (him : inner.colLen 0 ≤ m) (hin : inner.rowLen 0 ≤ n) (hom : outer.colLen 0 ≤ m)
+    (hon : outer.rowLen 0 ≤ n) :
+    (Matrix.of fun i j : Fin m =>
+      hsymmInt σ R ((outer.rowLen i : ℤ) - inner.rowLen j - (i : ℕ) + (j : ℕ))).det =
+      (Matrix.of fun i j : Fin n =>
+        esymmInt σ R ((outer.colLen i : ℤ) - inner.colLen j - (i : ℕ) + (j : ℕ))).det := by
+  -- Split `Fin (m + n)` as `Fin n ⊕ Fin m`, so that the `Fin m` part is the first `m` indices.
+  set e := (Equiv.sumComm (Fin n) (Fin m)).trans finSumFinEquiv with he
+  obtain ⟨hE, hsigns⟩ :=
+    complementary_minor_boxShufflePerm (σ := σ) (R := R) inner outer him hin hom hon e he
+  -- Jacobi's complementary-minor identity for the two Toeplitz matrices relates the two minors.
+  have key := det_submatrix_hsymmToeplitz σ R (m + n) e (boxShufflePerm hom hon)
+    (boxShufflePerm him hin)
+  rw [submatrix_hsymmToeplitz_boxShufflePerm inner outer him hin hom hon e he,
+    det_submatrix_esymmToeplitz, hE, Matrix.det_transpose, Matrix.det_submatrix_equiv_self,
+    sign_boxShufflePerm, sign_boxShufflePerm] at key
+  rw [key, mul_right_comm _ (Matrix.det _), hsigns]
+  -- Both signs are `(-1)^{|outer| + |inner|}`, and they cancel.
+  have hsq : ((-1 : MvPolynomial σ R) ^ (outer.card + inner.card)) ^ 2 = 1 := by
+    rw [← pow_mul, (even_two.mul_left _).neg_one_pow]
+  push_cast
+  linear_combination (Matrix.of fun i j : Fin n =>
+    esymmInt σ R ((outer.colLen i : ℤ) - inner.colLen j - (i : ℕ) + (j : ℕ))).det * hsq
 
 /-- **The `h`-determinant of the rows equals the `e`-determinant of the columns.**  For a Young
 diagram `μ` with at most `m` rows and at most `n` columns,
 `det (h_{μᵢ - i + j})_{i, j < m} = det (e_{μ'ᵢ - i + j})_{i, j < n}`, where `μᵢ` and `μ'ᵢ` are the
 row and column lengths, and `h_k = e_k = 0` for `k < 0`.  By the Jacobi--Trudi identity the left
 side is the Schur polynomial `s_μ`, so this is the dual Jacobi--Trudi identity in determinant
-form. -/
+form.  It is the case `inner = ⊥` of `YoungDiagram.det_skew_hsymmInt_eq_det_skew_esymmInt`. -/
 theorem det_hsymmInt_eq_det_esymmInt (μ : YoungDiagram) {m n : ℕ} (hm : μ.colLen 0 ≤ m)
     (hn : μ.rowLen 0 ≤ n) :
     (Matrix.of fun i j : Fin m => hsymmInt σ R ((μ.rowLen i : ℤ) - (i : ℕ) + (j : ℕ))).det =
       (Matrix.of fun i j : Fin n => esymmInt σ R ((μ.colLen i : ℤ) - (i : ℕ) + (j : ℕ))).det := by
-  set τ := boxShufflePerm hm hn
-  -- Split `Fin (m + n)` as `Fin n ⊕ Fin m`, so that the `Fin m` part is the first `m` indices.
-  set e := (Equiv.sumComm (Fin n) (Fin m)).trans finSumFinEquiv with he
-  obtain ⟨hE, hsigns⟩ := complementary_minor_boxShufflePerm (σ := σ) (R := R) μ hm hn e he
-  -- Jacobi's complementary-minor identity for the two Toeplitz matrices relates the two minors.
-  have key := det_submatrix_hsymmToeplitz σ R (m + n) e τ 1
-  rw [submatrix_hsymmToeplitz_boxShufflePerm μ hm hn e he, det_submatrix_esymmToeplitz,
-    Equiv.Perm.coe_one, Function.id_comp, hE,
-    Matrix.det_transpose, Matrix.det_submatrix_equiv_self, sign_boxShufflePerm,
-    Equiv.Perm.sign_one] at key
-  rw [key, mul_right_comm _ (Matrix.det _), hsigns]
-  push_cast
-  simp
+  simpa using det_skew_hsymmInt_eq_det_skew_esymmInt (σ := σ) (R := R) ⊥ μ (by simp) (by simp)
+    hm hn
 
 end YoungDiagram
 

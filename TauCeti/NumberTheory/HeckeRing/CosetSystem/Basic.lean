@@ -50,6 +50,8 @@ left-invariant measure (`TauCeti.NumberTheory.HeckeRing.CosetSystem.Volume`).
 * `Subgroup.isCosetSystem_iff`: the disjoint-union characterization.
 * `Subgroup.isCosetSystem_iff_injective_and_range_eq`: the characterization by the classes in
   `G ⧸ K`.
+* `Subgroup.IsCosetSystem.finite_support_indicator`: a finite coset system bounds the support
+  of a double coset indicator on the left coset quotient.
 * `Subgroup.isCosetSystem_congr`, `Subgroup.IsCosetSystem.mul_right`: changing representatives
   within their cosets; `Subgroup.isCosetSystem_comp_equiv_iff`: reindexing;
   `Subgroup.isCosetSystem_congr_of_mem`: changing the representative `g` of the double coset.
@@ -234,6 +236,16 @@ theorem finite_iff (h : IsCosetSystem H K g reps) :
     Finite ι ↔ (QuotientGroup.mk '' doubleCoset g H K : Set (G ⧸ K)).Finite := by
   rw [Set.finite_coe_iff.symm]
   exact h.equivCosets.finite_iff
+
+/-- Restricting a function `f` to a double coset with a finite coset system `reps` gives
+finite support on the left coset quotient, evaluated at `Quotient.out`. -/
+theorem finite_support_indicator [Finite ι] (h : IsCosetSystem H K g reps)
+    {M : Type*} [Zero M] (f : G → M) :
+    (Function.support fun q : G ⧸ K ↦ (doubleCoset g H K).indicator f q.out).Finite := by
+  have hfinite : (QuotientGroup.mk '' doubleCoset g H K : Set (G ⧸ K)).Finite :=
+    h.finite_iff.mp inferInstance
+  exact hfinite.subset fun q hq ↦
+    ⟨q.out, Set.mem_of_indicator_ne_zero hq, QuotientGroup.out_eq' q⟩
 
 end IsCosetSystem
 

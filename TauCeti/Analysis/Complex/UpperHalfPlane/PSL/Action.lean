@@ -43,6 +43,8 @@ Mathlib's `GL(2, ℝ)`-invariance).
   mapping to `ℝ`) on `(ℍ, volume)`.
 * `UpperHalfPlane.psl2zToPSL2R_smul` and `UpperHalfPlane.sl2zToPSL2R_smul` — the integral
   actions factor through the `PSL(2, ℝ)`-action along `psl2zToPSL2R` and `sl2zToPSL2R`.
+* `Subgroup.exists_upperHalfPlane_notMem_orbit` — every orbit of a countable subgroup of
+  `PSL(2, ℝ)` misses a point of the upper half-plane.
 * `Subgroup.orbitRel_map_sl2zToPSL2R_iff` — the orbits of the image in `PSL(2, ℝ)` of a
   subgroup `Γ ≤ SL(2, ℤ)` are the orbits of `Γ`.
 * `Matrix.GLPos.toPSL_smul` — the det-normalized projective representative
@@ -50,6 +52,8 @@ Mathlib's `GL(2, ℝ)`-invariance).
 * `TauCeti.UpperHalfPlane.pslS_smul` — `TauCeti.pslS` (the `PSL(2, ℝ)` image of
   `ModularGroup.S`) acts on `ℍ` as `ModularGroup.S` does; `re_pslS_smul` gives its effect on
   the real part, up to the `normSq` factor.
+* `TauCeti.UpperHalfPlane.exists_psl_smul_eq_iff_mem_range`: an element of `PGL(2, ℝ)` acts on
+  `ℍ` as an element of `PSL(2, ℝ)` exactly when it lies in the image of `toPGL`.
 
 Ported from the AINTLIB `LeanModularForms` project
 (`LeanModularForms/Modularforms/PSL2Action.lean`); the AINTLIB Jacobian computation of
@@ -78,11 +82,12 @@ namespace UpperHalfPlane
 
 variable {R : Type*} [CommRing R] [Algebra R ℝ]
 
-instance : MeasurableConstSMul SL(2, R) ℍ where
-  measurable_const_smul g := by
+/-- Each special linear transformation acts continuously on the upper half-plane. -/
+instance : ContinuousConstSMul SL(2, R) ℍ where
+  continuous_const_smul g := by
     -- the `SL(2, R)`-action on `ℍ` is `MulAction.compHom` along `mapGL ℝ`
     simp only [MulAction.compHom_smul_def]
-    exact (continuous_const_smul (mapGL ℝ g)).measurable
+    exact continuous_const_smul (mapGL ℝ g)
 
 /-- `SL(2, R)` preserves the invariant measure on `ℍ` for any coefficients mapping to `ℝ`;
 the action factors through `GL(2, ℝ)`, whose invariance is Mathlib's. -/
@@ -197,6 +202,19 @@ theorem psl2zToPSL2R_smul (g : PSL(2, ℤ)) (τ : ℍ) : psl2zToPSL2R g • τ =
 theorem sl2zToPSL2R_smul (g : SL(2, ℤ)) (τ : ℍ) : sl2zToPSL2R g • τ = g • τ := by
   rw [← psl2zToPSL2R_mk, psl2zToPSL2R_smul, pslMk_smul]
 
+/-- The orbit of a point under a countable subgroup misses a point of the upper half-plane. -/
+theorem _root_.Subgroup.exists_upperHalfPlane_notMem_orbit
+    (Γ : Subgroup PSL(2, ℝ)) [Countable Γ] (w : ℍ) :
+    ∃ z : ℍ, z ∉ MulAction.orbit Γ w := by
+  by_contra! hall
+  have hcount : (Set.univ : Set ℍ).Countable :=
+    (Set.countable_range fun g : Γ ↦ g • w).mono fun z _ ↦ hall z
+  -- the horizontal line `t ↦ t + I` embeds the uncountable `ℝ` into the upper half-plane
+  have hinj : Function.Injective fun t : ℝ ↦ (⟨t + Complex.I, by simp⟩ : ℍ) := fun s t hst ↦ by
+    simpa using congrArg (fun z : ℍ ↦ (z : ℂ).re) hst
+  have : Countable ℍ := Set.countable_univ_iff.mp hcount
+  exact not_countable (α := ℝ) hinj.countable
+
 /-- **Orbits of the effective image of `Γ`** are the orbits of `Γ` itself: two points are related
 exactly when an element of `Γ` carries one to the other. -/
 theorem _root_.Subgroup.orbitRel_map_sl2zToPSL2R_iff (Γ : Subgroup SL(2, ℤ)) {z w : ℍ} :
@@ -243,5 +261,16 @@ and divides it by `normSq w`: `((g * pslS)⁻¹ • z).re = -w.re / normSq w`. -
 theorem re_mul_pslS_inv_smul (g : PSL(2, ℝ)) (z : ℍ) :
     ((g * pslS)⁻¹ • z : ℍ).re = -(g⁻¹ • z : ℍ).re / Complex.normSq ((g⁻¹ • z : ℍ) : ℂ) := by
   rw [mul_inv_rev, pslS_inv, mul_smul, re_pslS_smul]
+
+/-- The action of `c : PGL(2, ℝ)` on `ℍ` is the action of an element of `PSL(2, ℝ)` exactly when
+`c` lies in the image of `PSL(2, ℝ)`, the action of `PGL(2, ℝ)` being faithful. -/
+theorem exists_psl_smul_eq_iff_mem_range (c : PGL(2, ℝ)) :
+    (∃ q : PSL(2, ℝ), ∀ z : ℍ, q • z = c • z) ↔
+      c ∈ (Matrix.ProjectiveSpecialLinearGroup.toPGL (n := Fin 2) (R := ℝ)).range := by
+  constructor
+  · rintro ⟨q, hq⟩
+    exact ⟨q, eq_of_smul_eq_smul fun z : ℍ ↦ by rw [toPGL_smul, hq]⟩
+  · rintro ⟨q, rfl⟩
+    exact ⟨q, fun z ↦ (toPGL_smul q z).symm⟩
 
 end TauCeti.UpperHalfPlane

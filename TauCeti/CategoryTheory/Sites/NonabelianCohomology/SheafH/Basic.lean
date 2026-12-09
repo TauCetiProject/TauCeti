@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Algebra.Homology.Ext.Basic
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Abelian.Basic
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Abelian.Connecting
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Map
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.LongExactSequence
+import TauCeti.Algebra.Homology.ShortComplex.Injective
 
 /-!
 # Torsor classes of an abelian sheaf and sheaf cohomology
@@ -28,6 +30,11 @@ only if they differ by a global section of `I`, which by exactness of `H⁰(I) �
 the condition for them to have the same image under `δ`. The compatibility with an arbitrary
 short exact sequence follows by comparing it with the injective one.
 
+The bijection is a group isomorphism: the contracted product of torsors, which makes the torsor
+classes a commutative monoid, corresponds to the sum in `H¹(F)`. Indeed the connecting map of
+torsors of lifts sends sums of global sections of `Q` to contracted products
+(`CategoryTheory.Sheaf.NonabelianH1.connecting_mul`), and `δ` is additive.
+
 ## Main declarations
 
 * `CategoryTheory.Sheaf.H.zeroMulEquivSections F`: `H⁰(F)` is the group of global sections of
@@ -42,6 +49,10 @@ short exact sequence follows by comparing it with the injective one.
   it is a map of pointed sets.
 * `CategoryTheory.Sheaf.NonabelianH1.equivSheafH_map`: extending the structure group of a torsor
   along a morphism of abelian sheaves corresponds to the induced map on `H¹`.
+* `CategoryTheory.Sheaf.NonabelianH1.equivSheafH_mul`: the contracted product of torsors
+  corresponds to the sum in `H¹`.
+* `CategoryTheory.Sheaf.NonabelianH1.mulEquivSheafH F`: the bijection as an isomorphism of
+  commutative monoids from the torsor classes to `H¹(F)` written multiplicatively.
 
 ## References
 
@@ -278,10 +289,10 @@ theorem equivSheafH_map {F G : Sheaf J AddCommGrpCat.{w}} (f : F ⟶ G)
     (x : NonabelianH1 ((abelianSheafToGrpSheaf J).obj F)) :
     equivSheafH G (map ((abelianSheafToGrpSheaf J).map f) x) =
       H.map f 1 (equivSheafH F x) := by
-  let φ := TauCeti.injectiveCokernelSequenceMap f
-  have hφ : φ.τ₁ = f := TauCeti.injectiveCokernelSequenceMap_τ₁ f
   have hF := TauCeti.injectiveCokernelSequence_shortExact F
   have hG := TauCeti.injectiveCokernelSequence_shortExact G
+  let φ := hF.homOfInjective (T := TauCeti.injectiveCokernelSequence G) f
+  have hφ : φ.τ₁ = f := hF.homOfInjective_τ₁ (T := TauCeti.injectiveCokernelSequence G) f
   -- Every torsor is a torsor of lifts for the chosen injective embedding. Extend `f` to a
   -- morphism of these short exact sequences and compare their connecting maps.
   obtain ⟨q, rfl⟩ := surjective_connecting hF x
@@ -308,6 +319,55 @@ theorem equivSheafH_symm_map {F G : Sheaf J AddCommGrpCat.{w}} (f : F ⟶ G) (x 
   simp
 
 end Naturality
+
+section Mul
+
+variable [HasWeakSheafify J (Type w)] [J.WEqualsLocallyBijective (Type w)]
+
+/-- The comparison between torsor classes and `H¹` sends the contracted product of torsors to the
+sum of their classes. -/
+@[simp]
+theorem equivSheafH_mul (F : Sheaf J AddCommGrpCat.{w})
+    (x y : NonabelianH1 ((abelianSheafToGrpSheaf J).obj F)) :
+    equivSheafH F (x * y) = equivSheafH F x + equivSheafH F y := by
+  have hS := TauCeti.injectiveCokernelSequence_shortExact F
+  -- Every torsor is a torsor of lifts for the chosen injective embedding, and the connecting maps
+  -- of torsors and of cohomology are both homomorphisms.
+  obtain ⟨q, rfl⟩ := surjective_connecting hS x
+  obtain ⟨q', rfl⟩ := surjective_connecting hS y
+  rw [← connecting_mul hS.isGroupExtension (fun _ _ _ ↦ mul_comm _ _), ← map_mul, ← ofAdd_add,
+    equivSheafH_connecting hS, equivSheafH_connecting hS, equivSheafH_connecting hS]
+  simp
+
+/-- The inverse comparison from `H¹` to torsor classes sends a sum to the contracted product of
+the torsors. -/
+@[simp]
+theorem equivSheafH_symm_add (F : Sheaf J AddCommGrpCat.{w}) (z z' : H F 1) :
+    (equivSheafH F).symm (z + z') = (equivSheafH F).symm z * (equivSheafH F).symm z' :=
+  (equivSheafH F).symm_apply_eq.2 (by simp)
+
+/-- The bijection `equivSheafH` between torsor classes and `H¹` as an isomorphism of commutative
+monoids, from the torsor classes under the contracted product to `H¹(F)` written
+multiplicatively. -/
+def mulEquivSheafH (F : Sheaf J AddCommGrpCat.{w}) :
+    NonabelianH1 ((abelianSheafToGrpSheaf J).obj F) ≃* Multiplicative (H F 1) where
+  toEquiv := (equivSheafH F).trans Multiplicative.ofAdd
+  map_mul' x y := by simp
+
+/-- `mulEquivSheafH` is `equivSheafH`, with values written multiplicatively. -/
+@[simp]
+lemma mulEquivSheafH_apply (F : Sheaf J AddCommGrpCat.{w})
+    (x : NonabelianH1 ((abelianSheafToGrpSheaf J).obj F)) :
+    mulEquivSheafH F x = .ofAdd (equivSheafH F x) :=
+  (rfl)
+
+/-- The inverse of `mulEquivSheafH` is the inverse of `equivSheafH`. -/
+@[simp]
+lemma mulEquivSheafH_symm_apply (F : Sheaf J AddCommGrpCat.{w}) (z : Multiplicative (H F 1)) :
+    (mulEquivSheafH F).symm z = (equivSheafH F).symm z.toAdd :=
+  (rfl)
+
+end Mul
 
 end NonabelianH1
 

@@ -18,6 +18,7 @@ and the diagonal map `j = diag(1/(n + 1))`, `(j u)ₙ = uₙ / (n + 1)`.
 
 * `TauCeti.Examples.HarmonicDiagonal.j_apply`, `TauCeti.Examples.HarmonicDiagonal.j_single`: how
   `j` acts on coordinates and on multiples of `eₙ`.
+* `TauCeti.Examples.HarmonicDiagonal.sub_j_apply`: the coordinates `n uₙ / (n + 1)` of `u - j u`.
 * `TauCeti.Examples.HarmonicDiagonal.isCompactOperator_j`: `j` is compact, as its coefficients
   tend to `0`.
 * `TauCeti.Examples.HarmonicDiagonal.injective_j`, `TauCeti.Examples.HarmonicDiagonal.denseRange_j`:
@@ -54,6 +55,13 @@ def j : L2 𝕜 →L[𝕜] L2 𝕜 := lp.diagonalCLM (lp.ofAntitone 𝕜 antiton
 @[simp]
 theorem j_apply (u : L2 𝕜) (n : ℕ) : j 𝕜 u n = u n / (n + 1) := by
   simp [j, lp.ofAntitone_apply, div_eq_inv_mul]
+
+/-- The coordinates of `u - j u` are `uₙ - uₙ / (n + 1) = n (uₙ / (n + 1))`. -/
+theorem sub_j_apply (u : L2 𝕜) (n : ℕ) : (u - j 𝕜 u) n = n * (u n / (n + 1)) := by
+  have hn : (n : 𝕜) + 1 ≠ 0 := by exact_mod_cast n.succ_ne_zero
+  rw [lp.coeFn_sub, Pi.sub_apply, j_apply]
+  field_simp
+  ring
 
 /-- `j` maps `a eₙ` to `(a / (n + 1)) eₙ`. -/
 @[simp]

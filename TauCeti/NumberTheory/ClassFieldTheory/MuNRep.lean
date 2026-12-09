@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.ZMod.Injective
 public import TauCeti.FieldTheory.GaloisCohomology.DiscreteGalRep
-public import TauCeti.FieldTheory.GaloisCohomology.Kummer
+public import TauCeti.FieldTheory.GaloisCohomology.Kummer.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.TrivialFp
 public import TauCeti.RingTheory.RootsOfUnity.ZMod
 
@@ -464,15 +464,14 @@ theorem muNRepCohomologyEquivTrivialFp_one_apply {ζ : F} (hζ : IsPrimitiveRoot
       (trivialFp n (Field.absoluteGaloisGroup F)).explicitH1AddEquivContinuousCohomologyOfDiscrete
         (explicitMap1 (Field.absoluteGaloisGroup F) (muNRep n F).V
           (Field.absoluteGaloisGroup F) (trivialFp n (Field.absoluteGaloisGroup F)).V
-          (ContinuousMulEquiv.refl (Field.absoluteGaloisGroup F) :
-            Field.absoluteGaloisGroup F →ₜ* Field.absoluteGaloisGroup F)
+          (ContinuousMulEquiv.refl (Field.absoluteGaloisGroup F)).toContinuousMonoidHom
           (muNRepEquivTrivialFp n F hζ).toAddMonoidHom continuous_of_discreteTopology
           (muNRepEquivTrivialFp_smul n F hζ)
           ((muNRep n F).explicitH1AddEquivContinuousCohomologyOfDiscrete.symm x)) := by
   obtain ⟨y, rfl⟩ := (muNRep n F).explicitH1AddEquivContinuousCohomologyOfDiscrete.surjective x
   rw [AddEquiv.symm_apply_apply, muNRepCohomologyEquivTrivialFp_apply,
     TauCeti.ContinuousCohomology.coeffMap_def]
-  exact TopRep.explicitH1AddEquivContinuousCohomologyOfDiscrete_map _ _ _ _ _ (fun _ ↦ rfl) _ y
+  exact TopRep.explicitH1AddEquivContinuousCohomologyOfDiscrete_map _ _ _ _ _ (fun _ ↦ rfl) y
 
 /-- In degree two, the coefficient transport is the pullback of explicit cocycles along the
 coefficient identification `muNRepEquivTrivialFp` of the chosen primitive root. -/
@@ -482,15 +481,14 @@ theorem muNRepCohomologyEquivTrivialFp_two_apply {ζ : F} (hζ : IsPrimitiveRoot
       (trivialFp n (Field.absoluteGaloisGroup F)).explicitH2AddEquivContinuousCohomologyOfDiscrete
         (explicitMap2 (Field.absoluteGaloisGroup F) (muNRep n F).V
           (Field.absoluteGaloisGroup F) (trivialFp n (Field.absoluteGaloisGroup F)).V
-          (ContinuousMulEquiv.refl (Field.absoluteGaloisGroup F) :
-            Field.absoluteGaloisGroup F →ₜ* Field.absoluteGaloisGroup F)
+          (ContinuousMulEquiv.refl (Field.absoluteGaloisGroup F)).toContinuousMonoidHom
           (muNRepEquivTrivialFp n F hζ).toAddMonoidHom continuous_of_discreteTopology
           (muNRepEquivTrivialFp_smul n F hζ)
           ((muNRep n F).explicitH2AddEquivContinuousCohomologyOfDiscrete.symm x)) := by
   obtain ⟨y, rfl⟩ := (muNRep n F).explicitH2AddEquivContinuousCohomologyOfDiscrete.surjective x
   rw [AddEquiv.symm_apply_apply, muNRepCohomologyEquivTrivialFp_apply,
     TauCeti.ContinuousCohomology.coeffMap_def]
-  exact TopRep.explicitH2AddEquivContinuousCohomologyOfDiscrete_map _ _ _ _ _ (fun _ ↦ rfl) _ y
+  exact TopRep.explicitH2AddEquivContinuousCohomologyOfDiscrete_map _ _ _ _ _ (fun _ ↦ rfl) y
 
 /-- Given a primitive `n`th root of unity in `F`, the Kummer isomorphism identifies the
 `n`th-power classes with `H¹(G_F, ℤ/n)` for the trivial action. The coefficient identification

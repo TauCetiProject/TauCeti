@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DeRham.MappingTorus.FiberPeriod
 public import TauCeti.Geometry.Manifold.DeRham.Wedge
 public import TauCeti.Geometry.Manifold.DifferentialForm.AddCircle
+public import TauCeti.Geometry.Manifold.SmoothSingular.Torus
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.AddCircle
 
 /-!
@@ -41,23 +42,25 @@ namespace TauCeti.Examples.SeamedArea
 /-- The torus `T² = ℝ² / ℤ²`. -/
 abbrev T2 : Type := UnitAddCircle × UnitAddCircle
 
-/-- The area form `dx ∧ dy` of the torus, the wedge of the time forms of the two circles. -/
+/-- The area form `dx ∧ dy` of the torus, the wedge of the time forms of the two circles
+(`AddCircle.wedgeTimeForm`). -/
 def areaForm : SmoothTwoForm (𝓘(ℝ).prod 𝓘(ℝ)) T2 :=
-  SmoothForm.wedge (SmoothForm.mpullback Prod.fst contMDiff_fst (AddCircle.timeForm 1))
-    (SmoothForm.mpullback Prod.snd contMDiff_snd (AddCircle.timeForm 1))
+  (AddCircle.wedgeTimeForm 1 1).val
+
+/-- The area form `dx ∧ dy` evaluates on two tangent vectors of the torus as their determinant. -/
+@[simp]
+theorem areaForm_apply (x : T2) (v : Fin 2 → TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) x) :
+    areaForm.val x v = (v 0).1 * (v 1).2 - (v 1).1 * (v 0).2 := by
+  have hv : v = ![v 0, v 1] := by
+    funext i
+    fin_cases i <;> rfl
+  conv_lhs => rw [hv, areaForm, AddCircle.coe_wedgeTimeForm]
+  exact (SmoothBundleForm.eval₂_apply _ _ _ _).symm.trans
+    (AddCircle.eval₂_wedge_timeForm 1 1 x (v 0) (v 1))
 
 /-- The area form of the torus is closed. -/
 theorem isClosed_areaForm : areaForm.IsClosed :=
-  SmoothForm.mem_closedForms_iff_isClosed.1 (SmoothForm.wedge_mem_closedForms
-    ((AddCircle.isClosed_timeForm 1).mpullback _ _).mem_closedForms
-    ((AddCircle.isClosed_timeForm 1).mpullback _ _).mem_closedForms)
-
-/-- The identity of the torus preserves its area form. -/
-theorem mpullback_refl_areaForm :
-    SmoothForm.mpullback (Diffeomorph.refl (𝓘(ℝ).prod 𝓘(ℝ)) T2 ∞)
-      (Diffeomorph.refl (𝓘(ℝ).prod 𝓘(ℝ)) T2 ∞).contMDiff areaForm = areaForm :=
-  -- The identity diffeomorphism is the identity map, whose pullback is the identity.
-  LinearMap.congr_fun SmoothForm.mpullback_id areaForm
+  SmoothForm.mem_closedForms_iff_isClosed.1 (AddCircle.wedgeTimeForm 1 1).property
 
 /-- The loop of seamed paths `s ↦ (t ↦ ([t], [s]))` of the identity of the torus: each path runs
 once around the first circle, at the height `[s]` in the second. -/
@@ -80,7 +83,7 @@ the identity of `T²` and its area form `dx ∧ dy`, the loop of seamed paths `�
 mapping torus `T² × S¹`, which projects onto `T²` by the identity in the orientation `dt ∧ ds`. Its
 area transgression is `∫_{T²} dx ∧ dy = 1`. -/
 theorem areaTransgression_horizontalLoop :
-    SmoothMappingTorus.areaTransgression mpullback_refl_areaForm isClosed_areaForm
+    SmoothMappingTorus.areaTransgression (SmoothForm.mpullback_refl areaForm) isClosed_areaForm
       (ContinuousMap.singularHomologyMap ℤ 2
         ((SeamedPath.sectionFamily _ horizontalLoop).comp ContinuousMap.prodSwap)
         (addCircleProdFundamentalClass 1 1)) = 1 := by
@@ -103,7 +106,7 @@ theorem areaTransgression_horizontalLoop :
       mfderiv 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ).prod 𝓘(ℝ)) u z (0, 1)] = -1 := by
     -- `areaForm` is the wedge of the time forms, so the integrand is `eval₂_wedge_timeForm` at
     -- `(0, 1)` and `(1, 0)`.
-    rw [hv, hv, Prod.swap_prod_mk, Prod.swap_prod_mk, areaForm]
+    rw [hv, hv, Prod.swap_prod_mk, Prod.swap_prod_mk, areaForm, AddCircle.coe_wedgeTimeForm]
     exact (SmoothBundleForm.eval₂_apply _ (u z) (0, 1) (1, 0)).symm.trans
       ((AddCircle.eval₂_wedge_timeForm 1 1 (u z) _ _).trans (by norm_num))
   rw [SmoothMappingTorus.areaTransgression_singularHomologyMap_sectionFamily _ _ hu

@@ -28,14 +28,14 @@ For `h : ℕ`, the residue classes `a ∈ ZMod (p ^ h)` cut `ℤ_p` into the dis
 * `PadicInt.fst_discHomeomorph_symm`: the disc of `x` is its residue class modulo `pʰ`.
 * `PadicInt.natCast_val_toZModPow_add_mul_snd_discHomeomorph_symm`: `x` is the natural
   representative of its residue class plus `pʰ` times its disc coordinate.
+* `PadicInt.isUnit_natCast_val_toZModPow`: the natural representative of the residue class of a
+  unit modulo `pʰ`, `h ≠ 0`, is a unit.
 * `PadicInt.discHomeomorph_symm_natCast_val_add_mul`: the inverse decomposition of `a.val + pʰ w`
   is `(a, w)`.
 * `PadicInt.discHomeomorph_symm_cast_add_mul`: the same statement in simp normal form.
 * `PadicInt.natCast_eq_natCast_val_add_mul`: a natural number is the natural representative of its
   class modulo `pʰ` plus `pʰ` times a quotient.
 * `PadicInt.discHomeomorph_add`: carry decomposition of `x + y` in level-`h` disc coordinates.
-* `PadicInt.natCast_val_eq_add`: the centre of a disc of level `h + 1` is the centre of the disc
-  of level `h` containing it plus a multiple of `pʰ`.
 -/
 
 public section
@@ -96,6 +96,16 @@ theorem natCast_val_toZModPow_add_mul_snd_discHomeomorph_symm (h : ℕ) (x : ℤ
   conv_rhs => rw [← (discHomeomorph p h).apply_symm_apply x]
   rw [discHomeomorph_apply, fst_discHomeomorph_symm]
 
+/-- For `h ≠ 0`, the natural representative of the residue class modulo `pʰ` of a unit of `ℤ_p` is
+again a unit: it differs from the unit by the non-unit `pʰ w`. -/
+theorem isUnit_natCast_val_toZModPow {h : ℕ} (hh : h ≠ 0) (x : ℤ_[p]ˣ) :
+    IsUnit ((toZModPow h (x : ℤ_[p])).val : ℤ_[p]) := by
+  have hx := natCast_val_toZModPow_add_mul_snd_discHomeomorph_symm h (x : ℤ_[p])
+  -- In the local ring `ℤ_p`, the unit `x = a + pʰ w` has a unit summand; `pʰ w` is not a unit
+  -- because `p ∣ pʰ` for `h ≠ 0`, so the representative `a` is.
+  refine (IsLocalRing.isUnit_or_isUnit_of_isUnit_add (by rw [hx]; exact x.isUnit)).resolve_right ?_
+  exact not_isUnit_iff.mpr ((norm_lt_one_iff_dvd _).mpr ((dvd_pow_self _ hh).mul_right _))
+
 /-- The inverse disc decomposition of `a.val + pʰ w` is `(a, w)`. -/
 theorem discHomeomorph_symm_natCast_val_add_mul (h : ℕ) (a : ZMod (p ^ h)) (w : ℤ_[p]) :
     (discHomeomorph p h).symm ((a.val : ℤ_[p]) + (p : ℤ_[p]) ^ h * w) = (a, w) :=
@@ -130,13 +140,5 @@ theorem discHomeomorph_add (h : ℕ) (a b : ZMod (p ^ h)) (u v : ℤ_[p]) :
       ((a + b).val : ℤ_[p]) + (p : ℤ_[p]) ^ h * (((a.val + b.val) / p ^ h : ℕ) : ℤ_[p]) := by
     exact_mod_cast hnat
   linear_combination hcast
-
-/-- The centre `a'.val` of a disc of level `h + 1` is `a + pʰ b`, where `a` is the centre of the
-disc of level `h` containing it and `b = ⌊a'.val / pʰ⌋`. -/
-theorem natCast_val_eq_add {h : ℕ} (a' : ZMod (p ^ (h + 1))) :
-    (a'.val : ℤ_[p]) = (((a'.val : ZMod (p ^ h)).val : ℕ) : ℤ_[p]) +
-      (p : ℤ_[p]) ^ h * ((a'.val / p ^ h : ℕ) : ℤ_[p]) := by
-  rw [ZMod.val_natCast]
-  exact_mod_cast (Nat.mod_add_div a'.val (p ^ h)).symm
 
 end PadicInt
