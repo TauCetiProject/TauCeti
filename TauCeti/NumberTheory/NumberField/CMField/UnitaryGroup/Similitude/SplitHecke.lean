@@ -26,9 +26,9 @@ with component `(hᵀ)⁻¹` at `w`, the conjugate of `h` at `conj w` and `1` el
 * Hence the `K(𝔑)`-fixed vectors of a representation `ρ` of `GL_n(𝔸_f)` are fixed by
   `j_w(GL_n(𝒪_w))`, and on them the Hecke operator `[GL_n(𝒪_w) η_j GL_n(𝒪_w)]` of `GL_n(E_w)`,
   `η_j = diag(ϖ_w 1_j, 1_{n - j})`, acting through `j_w`, is the action of the element
-  `∑_{dim U = j} [j_w(γ_Uᵀ)]` of the group ring `S[GL_n(𝔸_f)]` over a coefficient semiring `S`,
-  where `γ_U ∈ GL_n(E_w)` is the image of an integral matrix `A` with `A B = ϖ_w 1` for an
-  integral `B`, whose reduction has kernel `U ⊆ k_wⁿ`.
+  `∑_{dim U = j} [j_w(γ_Uᵀ)]` of the group ring `S[GL_n(𝔸_f)]` over a commutative coefficient
+  semiring `S`, for `0 ≤ j ≤ n`, where `γ_U ∈ GL_n(E_w)` is the image of an integral matrix `A`
+  with `A B = ϖ_w 1` for an integral `B`, whose reduction has kernel `U ⊆ k_wⁿ`.
 
 ## Main results
 
@@ -78,8 +78,9 @@ theorem dualOfSplitPlace_mem_similitudePrincipalLevel {𝔑 : Ideal (𝓞 E)} (h
 `s` the set of `j`-dimensional subspaces `U` of `k_wⁿ`, and for `U ∈ s` let `γ_U ∈ GL_n(E_w)` be
 the image of an integral matrix `A` with `A B = ϖ 1` for an integral `B`, such that the reduction
 of `A` has kernel `U`. On a `K(𝔑)`-fixed vector `v` of a representation `ρ` of `GL_n(𝔸_f)` over a
-coefficient semiring `S`, the element `∑_{U ∈ s} [j_w(γ_Uᵀ)]` of the group ring acts as the Hecke
-operator `[GL_n(𝒪_w) η_j GL_n(𝒪_w)]` of `η_j = diag(π 1_j, 1_{n - j})` for `ρ ∘ j_w`. -/
+commutative coefficient semiring `S`, the element `∑_{U ∈ s} [j_w(γ_Uᵀ)]` of the group ring acts
+as the Hecke operator `[GL_n(𝒪_w) η_j GL_n(𝒪_w)]` of `η_j = diag(π 1_j, 1_{n - j})` for
+`ρ ∘ j_w`. -/
 theorem asAlgebraHom_sum_dualOfSplitPlace_apply {S V : Type*} [CommSemiring S] [AddCommMonoid V]
     [Module S V] {n : ℕ} (ρ : Representation S (GL (Fin n) 𝔸ᶠ[E]) V) {𝔑 : Ideal (𝓞 E)}
     (h𝔑 : ¬ 𝔑 ≤ w.asIdeal) (h𝔑' : ¬ 𝔑 ≤ w.conjPlace.asIdeal) {v : V}

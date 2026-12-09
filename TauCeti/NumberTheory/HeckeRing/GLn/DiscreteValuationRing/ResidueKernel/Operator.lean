@@ -25,8 +25,8 @@ reduction has kernel `U`, with `A B = ϖ 1` for an integral `B`; such a `γ_U` e
 `K₀ η_j K₀` and swaps left and right cosets
 (`HeckeRing.GLn.transpose_mem_doubleCoset_minusculeDiag_iff`,
 `HeckeRing.GLn.transpose_inv_mul_transpose_mem_integralGL_iff`), the cosets `γ_Uᵀ K₀` are the left
-cosets making up `K₀ η_j K₀`. Hence, on the `K₀`-invariant vectors `v` of a
-representation `ρ` of `GL_n(K)`, the double coset operator `[K₀ η_j K₀]`
+cosets making up `K₀ η_j K₀`. Hence, on the `K₀`-invariant vectors `v` of a representation `ρ`
+of `GL_n(K)` over a commutative coefficient semiring, the double coset operator `[K₀ η_j K₀]`
 (`Representation.doubleCosetOperator`) is `v ↦ ∑_U ρ(γ_Uᵀ) v`.
 
 ## Main results
@@ -55,11 +55,11 @@ namespace HeckeRing.GLn
 variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] {K : Type*} [Field K]
   [Algebra R K] {ϖ : R} {π : Kˣ} {n : ℕ}
 
-/-- **`[K₀ η_j K₀]` as a sum over subspaces.** Let `s` be the finite set of `j`-dimensional
-subspaces `U` of `kⁿ`, and for `U ∈ s` let `γ_U ∈ GL_n(K)` be the image of an integral matrix `A`
-with `A B = ϖ 1` for an integral `B` and with `ker Ā = U`. On a `K₀`-invariant vector `v` of a
-representation `ρ` of `GL_n(K)` over a coefficient semiring `S`, the double coset operator of
-`K₀ η_j K₀` is `v ↦ ∑_{U ∈ s} ρ(γ_Uᵀ) v`. -/
+/-- **`[K₀ η_j K₀]` as a sum over subspaces.** Let `j ≤ n`, let `s` be the finite set of
+`j`-dimensional subspaces `U` of `kⁿ`, and for `U ∈ s` let `γ_U ∈ GL_n(K)` be the image of an
+integral matrix `A` with `A B = ϖ 1` for an integral `B` and with `ker Ā = U`. On a `K₀`-invariant
+vector `v` of a representation `ρ` of `GL_n(K)` over a commutative coefficient semiring `S`, the
+double coset operator of `K₀ η_j K₀` is `v ↦ ∑_{U ∈ s} ρ(γ_Uᵀ) v`. -/
 theorem doubleCosetOperator_minusculeDiag_apply_eq_sum {S V : Type*} [CommSemiring S]
     [AddCommMonoid V] [Module S V] (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) {j : ℕ}
     (hj : j ≤ n) (s : Finset (Submodule (ResidueField R) (Fin n → ResidueField R)))
