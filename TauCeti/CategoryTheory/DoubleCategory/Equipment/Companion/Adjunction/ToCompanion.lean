@@ -77,6 +77,13 @@ private theorem unlop_lopAdjunction_counit {a b : D} {l : Loose a b} {r : Loose 
   -- `Cell.unlop (Cell.lop x)` reduces definitionally to `x`.
   rfl
 
+private theorem lopAdjunction_injective {a b : D} {l : Loose a b} {r : Loose b a}
+    {adj₁ adj₂ : Bicategory.Adjunction (B := LooseBicat D) (a := ⟨a⟩) (b := ⟨b⟩) l r}
+    (h : lopAdjunction adj₁ = lopAdjunction adj₂) : adj₁ = adj₂ := by
+  ext
+  · rw [← unlop_lopAdjunction_unit adj₁, ← unlop_lopAdjunction_unit adj₂, h]
+  · rw [← unlop_lopAdjunction_counit adj₁, ← unlop_lopAdjunction_counit adj₂, h]
+
 private abbrev lopCompanion {a b : D} {f : a ⟶ b} (G : Conjoint f) :
     Companion (LooseOp.lopHom f) where
   loose := LooseOp.lopLoose G.loose
@@ -226,42 +233,14 @@ theorem toCompanion_adjunction {a b : D} {f : a ⟶ b} (F : Companion f) (G : Co
 theorem adjunction_toCompanion {a b : D} {f : a ⟶ b} (G : Conjoint f) {l : Loose a b}
     (adj : Bicategory.Adjunction (B := LooseBicat D) (a := ⟨a⟩) (b := ⟨b⟩) l G.loose) :
     (G.toCompanion adj).adjunction G = adj := by
+  apply lopAdjunction_injective
   have hround := Companion.adjunction_toConjoint (lopCompanion G) (lopAdjunction adj)
   have hdual := adjunction_looseOp (G.toCompanion adj) G
   have heq : (lopCompanion G).toConjoint (lopAdjunction adj) =
       lopConjoint (G.toCompanion adj) := by
     rw [toCompanion_eq_dualToCompanion, dualToCompanion, lopConjoint_unlopConjoint]
-  have h_unit : ∀ {H₁ H₂ : Conjoint (LooseOp.lopHom f)}, H₁ = H₂ →
-      HEq ((lopCompanion G).adjunction H₁).unit.unlop
-        ((lopCompanion G).adjunction H₂).unit.unlop := by
-    rintro H₁ _ rfl
-    rfl
-  have h_counit : ∀ {H₁ H₂ : Conjoint (LooseOp.lopHom f)}, H₁ = H₂ →
-      HEq ((lopCompanion G).adjunction H₁).counit.unlop
-        ((lopCompanion G).adjunction H₂).counit.unlop := by
-    rintro H₁ _ rfl
-    rfl
-  ext
-  · have hu₁ := congrArg (fun (A : Bicategory.Adjunction (B := LooseBicat (LooseOp D))
-        (a := ⟨LooseOp.lop a⟩) (b := ⟨LooseOp.lop b⟩)
-        (lopCompanion G).loose (LooseOp.lopLoose l)) =>
-      A.unit.unlop) hdual
-    have hu₃ := congrArg (fun (A : Bicategory.Adjunction (B := LooseBicat (LooseOp D))
-        (a := ⟨LooseOp.lop a⟩) (b := ⟨LooseOp.lop b⟩)
-        (lopCompanion G).loose (LooseOp.lopLoose l)) =>
-      A.unit.unlop) hround
-    rw [unlop_lopAdjunction_unit] at hu₁ hu₃
-    exact eq_of_heq ((heq_of_eq hu₁).symm.trans ((h_unit heq.symm).trans (heq_of_eq hu₃)))
-  · have hc₁ := congrArg (fun (A : Bicategory.Adjunction (B := LooseBicat (LooseOp D))
-        (a := ⟨LooseOp.lop a⟩) (b := ⟨LooseOp.lop b⟩)
-        (lopCompanion G).loose (LooseOp.lopLoose l)) =>
-      A.counit.unlop) hdual
-    have hc₃ := congrArg (fun (A : Bicategory.Adjunction (B := LooseBicat (LooseOp D))
-        (a := ⟨LooseOp.lop a⟩) (b := ⟨LooseOp.lop b⟩)
-        (lopCompanion G).loose (LooseOp.lopLoose l)) =>
-      A.counit.unlop) hround
-    rw [unlop_lopAdjunction_counit] at hc₁ hc₃
-    exact eq_of_heq ((heq_of_eq hc₁).symm.trans ((h_counit heq.symm).trans (heq_of_eq hc₃)))
+  exact eq_of_heq ((heq_of_eq hdual).symm.trans
+    ((congr_arg_heq (lopCompanion G).adjunction heq.symm).trans (heq_of_eq hround)))
 
 end Conjoint
 
