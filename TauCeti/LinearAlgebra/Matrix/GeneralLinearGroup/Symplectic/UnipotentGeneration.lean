@@ -144,18 +144,15 @@ noncomputable def lowerUnipotent (C : Matrix (Fin m) (Fin m) R) (hC : C.IsSymm) 
     ((GLSymplectic.mulEquivSymplecticGroup (Fin m) R).symm
       ⟨Matrix.fromBlocks 1 0 C 1, SymplecticGroup.fromBlocks_lower_mem hC.eq⟩)
 
-/-- In sum coordinates, `upperUnipotent B` is the block matrix `[1 B; 0 1]`. -/
+/-- In sum coordinates, `upperUnipotent B` is `TauCeti.GLSymplectic.upperUnipotent B`, the block
+matrix `[1 B; 0 1]`. -/
 @[simp]
 theorem coe_mulEquivGLSymplectic_upperUnipotent (B : Matrix (Fin m) (Fin m) R)
     (hB : B.IsSymm) :
     Equiv.reindexGL finSumFinEquiv.symm R
         ((upperUnipotent B hB : GLSymplecticFin m R) : GL (Fin (m + m)) R) =
-      GLSymplectic.ofSymplecticGroup (Fin m) R
-        ⟨Matrix.fromBlocks 1 B 0 1, SymplecticGroup.fromBlocks_upper_mem hB.eq⟩ := by
-  rw [← coe_mulEquivGLSymplectic]
-  apply Matrix.GeneralLinearGroup.ext
-  intro i j
-  simp [upperUnipotent, GLSymplectic.coe_ofSymplecticGroup]
+      (GLSymplectic.upperUnipotent B hB : GL (Fin m ⊕ Fin m) R) := by
+  rw [← coe_mulEquivGLSymplectic, upperUnipotent, MulEquiv.apply_symm_apply]
 
 /-- In sum coordinates, `lowerUnipotent C` is the block matrix `[1 0; C 1]`. -/
 @[simp]
@@ -189,7 +186,7 @@ theorem upperUnipotent_apply (B : Matrix (Fin m) (Fin m) R) (hB : B.IsSymm)
     (fun M : GL (Fin m ⊕ Fin m) R => (M : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) R) i j)
     (coe_mulEquivGLSymplectic_upperUnipotent B hB)
   simpa only [Equiv.coe_reindexGL, Equiv.symm_symm, Matrix.submatrix_apply,
-    GLSymplectic.coe_ofSymplecticGroup] using h
+    GLSymplectic.coe_upperUnipotent] using h
 
 /-- The entries of a lower unipotent are the entries of the block matrix `[1 0; C 1]`. -/
 @[simp]
@@ -556,7 +553,7 @@ theorem toBlocks₁₁_upperUnipotent_mul (g : GLSymplecticFin m R) (X : Matrix 
     simpa only [Subgroup.coe_mul, Matrix.GeneralLinearGroup.coe_mul, M] using h
   rw [hcoe]
   simp only [coe_mulEquivGLSymplectic, coe_mulEquivGLSymplectic_upperUnipotent,
-    GLSymplectic.coe_ofSymplecticGroup]
+    GLSymplectic.coe_upperUnipotent]
   rw [← M.fromBlocks_toBlocks, Matrix.fromBlocks_multiply]
   simp only [Matrix.one_mul, Matrix.zero_mul, zero_add, Matrix.toBlocks_fromBlocks₁₁]
   simp only [M, coe_mulEquivGLSymplectic]

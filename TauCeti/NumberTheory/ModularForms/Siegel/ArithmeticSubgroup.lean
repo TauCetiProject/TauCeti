@@ -70,9 +70,11 @@ for `N ≥ 1`, exactly when `N ≤ 2`.
   `TauCeti.GLSymplectic.strictPeriods_map_Gamma1`,
   `TauCeti.GLSymplectic.strictPeriods_map_Gamma0`: the translation groups of `Γ_g`,
   `Γ(f)`, `Γ_g(N)`, `Γ₁(f)` and `Γ₀(f)`.
-* `TauCeti.GLSymplectic.mem_map_Gamma_iff_dvd_two_of_coe_eq_neg_one` and
-  `TauCeti.GLSymplectic.mem_map_Gamma0_of_coe_eq_neg_one`: `-1 ∈ Γ_g(N)` exactly when `N ∣ 2`,
-  and `-1 ∈ Γ₀(f)` for every `f`, in particular `-1 ∈ Γ₀^{(g)}(N)`.
+* `TauCeti.GLSymplectic.mem_map_Gamma_iff_two_eq_zero_of_coe_eq_neg_one`,
+  `TauCeti.GLSymplectic.mem_map_Gamma_iff_dvd_two_of_coe_eq_neg_one` and
+  `TauCeti.GLSymplectic.mem_map_Gamma0_of_coe_eq_neg_one`: `-1 ∈ Γ(f)` exactly when `f` kills
+  `2`, so `-1 ∈ Γ_g(N)` exactly when `N ∣ 2`, and `-1 ∈ Γ₀(f)` for every `f`, in particular
+  `-1 ∈ Γ₀^{(g)}(N)`.
 
 ## References
 
@@ -305,13 +307,19 @@ private theorem eq_map_neg_one {γ : GLSymplectic l ℝ} (hγ : (γ : GL (l ⊕ 
     ext i j
     simp [hγ, Matrix.one_apply, apply_ite]
 
+/-- `-1` lies in the image of `Γ(f)` in `Sp_{2g}(ℝ)` exactly when `f` kills `2`. -/
+theorem mem_map_Gamma_iff_two_eq_zero_of_coe_eq_neg_one [Nonempty l] {S : Type*} [CommRing S]
+    {f : ℤ →+* S} {γ : GLSymplectic l ℝ} (hγ : (γ : GL (l ⊕ l) ℝ) = -1) :
+    γ ∈ (Gamma l f).map (map l (Int.castRingHom ℝ)) ↔ (2 : S) = 0 := by
+  rw [eq_map_neg_one hγ, Subgroup.mem_map_iff_mem (map_injective Int.cast_injective),
+    mem_Gamma_iff_two_eq_zero_of_coe_eq_neg_one rfl]
+
 /-- `-1` lies in the image of `Γ_g(N)` in `Sp_{2g}(ℝ)` exactly when `N ∣ 2`, that is, for `N ≥ 1`,
 when `N ≤ 2`. -/
 theorem mem_map_Gamma_iff_dvd_two_of_coe_eq_neg_one [Nonempty l] {N : ℕ}
     {γ : GLSymplectic l ℝ} (hγ : (γ : GL (l ⊕ l) ℝ) = -1) :
     γ ∈ (Gamma l (Int.castRingHom (ZMod N))).map (map l (Int.castRingHom ℝ)) ↔ N ∣ 2 := by
-  rw [eq_map_neg_one hγ, Subgroup.mem_map_iff_mem (map_injective Int.cast_injective),
-    mem_Gamma_iff_two_eq_zero_of_coe_eq_neg_one rfl]
+  rw [mem_map_Gamma_iff_two_eq_zero_of_coe_eq_neg_one hγ]
   simpa using ZMod.natCast_eq_zero_iff 2 N
 
 /-- `-1` lies in the image of `Γ₀(f)` in `Sp_{2g}(ℝ)` for every ring morphism `f` out of `ℤ`; in
