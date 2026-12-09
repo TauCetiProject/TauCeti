@@ -179,8 +179,8 @@ private theorem exists_negPow_add_one_eq_sub_of_sectionChartSobolevExtension_com
   have hy : sectionChartSobolevToLpSection μ he₁ φ₁ t₁ ρ₁ hρ₁ b₁ hμ hφ₁ hρ₁φ₁ zero_le_two
       (sectionChartSobolevInclusion he₁ φ₁ t₁ ρ₁ hρ₁ b₁ h2 (T' (J f))) =
         sectionChartSobolevToLpSection μ he₁ φ₁ t₁ ρ₁ hρ₁ b₁ hμ hφ₁ hρ₁φ₁ (by linarith)
-          (T' (J f)) :=
-    sectionChartSobolevToLpSection_sectionChartSobolevInclusion _ _ _ _ _ _ _ _ _ _ _ _
+          (T' (J f)) := by
+    rw [sectionChartSobolevToLpSection_sectionChartSobolevInclusion]
   have hx := hy ▸ sectionChartSobolevToLpSection_mem_domain_sectionChartSobolevRealization hμ he₁
     φ₁ t₁ ρ₁ hρ₁ b₁ hφ₁ hρ₁φ₁ he₁ φ₁ t₁ ρ₁ hρ₁ b₁ hφ₁ hρ₁φ₁ Q zero_le_two
       (sectionChartSobolevInclusion he₁ φ₁ t₁ ρ₁ hρ₁ b₁ h2 (T' (J f)))
@@ -331,8 +331,7 @@ theorem exists_negPow_add_one_sectionChartSobolevRealization_eq_sectionChartSobo
   choose c' hc' hc'ψ hprin hsharp using fun i ↦
     ClassicalSymbol.exists_coefficient_ofDifferentialSymbol_sharp_eq_add (hb' i) (hk' i) (hell i)
       (hK i) (ψ i).contDiff (ψ i).hasCompactSupport (hKψ i) (c i) (hcK i)
-  -- The `c'ᵢ` have order `a - ((2 : ℕ) : ℝ)`, which is `a - 2` by definition: the numeral
-  -- `(2 : ℝ)` unfolds to `Nat.cast 2` (`Nat.cast_ofNat` is proved by `rfl`).
+      (μ' := a - 2) (by push_cast; ring)
   refine ⟨c', hc', hc'ψ, hprin, fun s ↦ ?_⟩
   -- The smoothing symbols `dᵢ = p'ᵢ # c'ᵢ - cᵢ`, as symbols of order `a - 2 s`.
   choose d hd hcd using fun i ↦ hsharp i (a - s * 2)

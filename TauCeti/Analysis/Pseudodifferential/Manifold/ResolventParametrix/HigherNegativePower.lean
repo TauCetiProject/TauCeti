@@ -216,8 +216,7 @@ theorem exists_negPow_add_one_chartSobolevRealization_eq_chartSobolevQuantizatio
   choose c' hc' hc'ψ hprin hsharp using fun i ↦
     ClassicalSymbol.exists_coefficient_ofDifferentialSymbol_sharp_eq_add (hb' i) (hk' i) (hell i)
       (hK i) (ψ i).contDiff (ψ i).hasCompactSupport (hKψ i) (c i) (hcK i)
-  -- The `c'ᵢ` have order `a - ((2 : ℕ) : ℝ)`, which is `a - 2` by definition: the numeral
-  -- `(2 : ℝ)` unfolds to `Nat.cast 2` (`Nat.cast_ofNat` is proved by `rfl`).
+      (μ' := a - 2) (by push_cast; ring)
   refine ⟨c', hc', hc'ψ, hprin, fun s ↦ ?_⟩
   obtain ⟨S, hS⟩ := hS s
   -- The smoothing symbols `dᵢ = p'ᵢ # c'ᵢ - cᵢ`, as symbols of order `a - 2 s`.

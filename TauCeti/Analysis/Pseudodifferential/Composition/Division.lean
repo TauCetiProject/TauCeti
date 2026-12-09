@@ -128,17 +128,18 @@ theorem exists_isSmoothing_sharp_sub (a : ClassicalSymbol n V W m)
 differential operator of order at most `m` on `ℝⁿ` whose principal symbol is invertible at every
 nonzero frequency, `c` a classical symbol of order `μ` vanishing at the positions outside a closed
 set `K`, and `ψ` a compactly supported smooth function with `ψ = 1` on `K`. Then there is a
-classical symbol `b` of order `μ - m`, vanishing at the positions outside the support of `ψ`, with
-principal symbol `p_m⁻¹ ∘ c_μ`, such that for every order `ν` the composition `p # b` is `c` plus a
-symbol of order `ν` with compact spatial support. -/
+classical symbol `b` of order `μ' = μ - m`, vanishing at the positions outside the support of
+`ψ`, with principal symbol `p_m⁻¹ ∘ c_μ`, such that for every order `ν` the composition `p # b` is
+`c` plus a symbol of order `ν` with compact spatial support. -/
 theorem exists_coefficient_ofDifferentialSymbol_sharp_eq_add {κ : Type*} {m : ℕ} {k : κ → ℕ}
     {s : Finset κ} {v : ∀ α, Fin (k α) → CoordinateSpace n}
     {b : κ → CoordinateSpace n → V →L[ℂ] W} (hb : ∀ α ∈ s, ContDiff ℝ ∞ (b α))
     (hk : ∀ α ∈ s, k α ≤ m) (hell : (ofDifferentialSymbol m s v b hb hk).principal.IsElliptic)
     {K : Set (CoordinateSpace n)} (hK : IsClosed K) {ψ : CoordinateSpace n → ℝ}
     (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ) (hKψ : ∀ x ∈ K, ψ x = 1)
-    (c : ClassicalSymbol n U W μ) (hcK : ∀ x ∉ K, ∀ ξ, c.toSymbol.coefficient (x, ξ) = 0) :
-    ∃ (b' : ClassicalSymbol n U V (μ - m)) (hb' : b'.toSymbol.HasCompactSpatialSupport),
+    (c : ClassicalSymbol n U W μ) (hcK : ∀ x ∉ K, ∀ ξ, c.toSymbol.coefficient (x, ξ) = 0)
+    {μ' : ℝ} (hμ' : μ' = μ - m) :
+    ∃ (b' : ClassicalSymbol n U V μ') (hb' : b'.toSymbol.HasCompactSpatialSupport),
       (∀ x ∉ tsupport ψ, ∀ ξ, b'.toSymbol.coefficient (x, ξ) = 0) ∧
       (∀ x ξ, b'.principal.coefficient (x, ξ) =
         ((ofDifferentialSymbol m s v b hb hk).principal.coefficient (x, ξ)).inverse ∘L
@@ -146,6 +147,7 @@ theorem exists_coefficient_ofDifferentialSymbol_sharp_eq_add {κ : Type*} {m : �
       ∀ ν : ℝ, ∃ (d : Symbol n U W ν) (_ : d.HasCompactSpatialSupport), ∀ p,
         ((ofDifferentialSymbol m s v b hb hk).toSymbol.sharp b'.toSymbol hb').coefficient p =
           c.toSymbol.coefficient p + d.coefficient p := by
+  subst hμ'
   have htsupp : tsupport (Complex.ofRealCLM ∘ ψ) = tsupport ψ := by
     simp only [tsupport]
     congr 1
