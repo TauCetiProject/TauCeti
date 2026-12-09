@@ -49,6 +49,9 @@ scaling identity (`MvPolynomial.isHomogeneous_of_forall_eval_smul`).
 * `TauCeti.exists_forall_eval_eq_of_slices`: interpolation in one new variable.
 * `TauCeti.exists_forall_eval_eq_of_update`: a function that is polynomial of degree at most `d` in
   each variable separately is a polynomial function.
+* `TauCeti.exists_totalDegree_le_forall_eval_eq_of_update_of_smul`: a function that is separately
+  polynomial and polynomial of degree at most `d` on lines through the origin is a polynomial
+  function of total degree at most `d`.
 * `TauCeti.exists_totalDegree_le_forall_eval_eq_of_line`: a function that is polynomial of degree
   at most `d` on every line is a polynomial function of total degree at most `d`.
 * `TauCeti.exists_isHomogeneous_forall_eval_eq_of_line`: the homogeneous version, where no bound is
@@ -159,26 +162,41 @@ theorem exists_forall_eval_eq_of_update [Finite ι] [DecidableEq ι] (f : (ι �
     intro _ f _
     exact ⟨C (f default), fun y => by rw [eval_C, Subsingleton.elim y default]⟩
 
+/-- **Separately polynomial functions of bounded degree through the origin.** Over an infinite
+field, let `f` be a function on `ι → K`, for a finite type `ι`, that is a polynomial of degree at
+most `e` in each variable when the others are fixed. If its restriction `t ↦ f (t • v)` to every
+line through the origin is a polynomial of degree at most `d`, then `f` is the evaluation map of a
+multivariate polynomial of total degree at most `d`. -/
+theorem exists_totalDegree_le_forall_eval_eq_of_update_of_smul [Infinite K] [Finite ι]
+    [DecidableEq ι] (f : (ι → K) → K) (d e : ℕ)
+    (h : ∀ (i : ι) (y : ι → K), ∃ p : K[X], p.natDegree ≤ e ∧
+      ∀ t, p.eval t = f (Function.update y i t))
+    (h₀ : ∀ v : ι → K, ∃ p : K[X], p.natDegree ≤ d ∧ ∀ t, p.eval t = f (t • v)) :
+    ∃ P : MvPolynomial ι K, P.totalDegree ≤ d ∧ ∀ y, eval y P = f y := by
+  obtain ⟨P, hP⟩ := exists_forall_eval_eq_of_update f e h
+  refine ⟨P, P.totalDegree_le_of_forall_natDegree_aeval_C_mul_X_le fun v => ?_, hP⟩
+  obtain ⟨p, hp, hpe⟩ := h₀ v
+  -- `p` is the restriction of `P` to the line through `0` and `v`.
+  have hpP : p = aeval (fun i ↦ Polynomial.C (v i) * Polynomial.X) P :=
+    Polynomial.funext fun t => by rw [hpe, eval_aeval_C_mul_X, hP]
+  exact hpP ▸ hp
+
 /-- **Functions polynomial of bounded degree on lines are polynomial**, a bounded-degree version of
 Milne's Lemma 10.12. Over an infinite field, a function on `ι → K`, for a finite type `ι`, whose
 restriction `t ↦ f (t • v + w)` to every line is a polynomial of degree at most `d` is the
-evaluation map of a multivariate polynomial of total degree at most `d`. -/
+evaluation map of a multivariate polynomial of total degree at most `d`. This is
+`TauCeti.exists_totalDegree_le_forall_eval_eq_of_update_of_smul` with both bounds equal to `d`. -/
 theorem exists_totalDegree_le_forall_eval_eq_of_line [Infinite K] [Finite ι] (f : (ι → K) → K)
     (d : ℕ) (h : ∀ v w : ι → K, ∃ p : K[X], p.natDegree ≤ d ∧ ∀ t, p.eval t = f (t • v + w)) :
     ∃ P : MvPolynomial ι K, P.totalDegree ≤ d ∧ ∀ y, eval y P = f y := by
   classical
-  obtain ⟨P, hP⟩ := exists_forall_eval_eq_of_update f d fun i y => by
-    obtain ⟨p, hp, hpe⟩ := h (Pi.single i 1) (Function.update y i 0)
-    refine ⟨p, hp, fun t => ?_⟩
-    have hsplit := (LinearMap.id : (ι → K) →ₗ[K] ι → K).apply_update_eq_add_smul y i t
-    rw [LinearMap.id_apply, LinearMap.id_apply, LinearMap.id_apply, RingHom.id_apply] at hsplit
-    rw [hpe, hsplit, add_comm]
-  refine ⟨P, P.totalDegree_le_of_forall_natDegree_aeval_C_mul_X_le fun v => ?_, hP⟩
-  obtain ⟨p, hp, hpe⟩ := h v 0
-  -- `p` is the restriction of `P` to the line through `0` and `v`.
-  have hpP : p = aeval (fun i ↦ Polynomial.C (v i) * Polynomial.X) P :=
-    Polynomial.funext fun t => by rw [hpe, add_zero, eval_aeval_C_mul_X, hP]
-  exact hpP ▸ hp
+  refine exists_totalDegree_le_forall_eval_eq_of_update_of_smul f d d (fun i y => ?_)
+    fun v => by simpa only [add_zero] using h v 0
+  obtain ⟨p, hp, hpe⟩ := h (Pi.single i 1) (Function.update y i 0)
+  refine ⟨p, hp, fun t => ?_⟩
+  have hsplit := (LinearMap.id : (ι → K) →ₗ[K] ι → K).apply_update_eq_add_smul y i t
+  rw [LinearMap.id_apply, LinearMap.id_apply, LinearMap.id_apply, RingHom.id_apply] at hsplit
+  rw [hpe, hsplit, add_comm]
 
 /-- If `f (c • y) = c ^ d * f y` for all `y` and all `c` in an infinite set `S`, then a polynomial
 `q` giving the restriction `t ↦ f (t • v + w)` of `f` to a line has degree at most `d`, provided the
