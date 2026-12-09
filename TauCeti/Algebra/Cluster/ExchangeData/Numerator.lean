@@ -91,6 +91,37 @@ theorem exchangeExponent_add_single_nonneg [Finite I] (d : ExchangeData 𝕂 row
   · simpa only [Finsupp.add_apply, Finsupp.single_eq_of_ne hi, add_zero] using
       d.exchangeExponent_nonneg_of_ne k l hi
 
+/-- Successive exchange exponents are spaced by the divided column. -/
+theorem exchangeExponent_eq_add_smul_dividedColumnVector [Finite I] (d : ExchangeData 𝕂 row)
+    (k : K) {l : ℕ} (hl : l ≤ (d.polynomial k).degree) :
+    d.exchangeExponent k l = d.exchangeExponent k 0 + (l : ℤ) • d.dividedColumnVector k := by
+  ext i
+  by_cases hi : i = row k
+  · subst i
+    simp
+  · simp only [Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, dividedColumnVector_apply,
+      exchangeExponent_apply_of_ne d k _ hi, Nat.cast_sub hl, Nat.sub_zero, Nat.cast_zero, zero_mul,
+      zero_add]
+    have h := posPart_sub_negPart (d.dividedColumn k i)
+    linear_combination (l : ℤ) * h
+
+/-- The constant-term monomial, after restoring the old coordinate, is supported on the
+divided column. -/
+theorem support_exchangeExponent_zero_add_single_subset [Finite I]
+    (d : ExchangeData 𝕂 row) (k : K) :
+    (d.exchangeExponent k 0 + Finsupp.single (row k) 1).support ⊆
+      (d.dividedColumnVector k).support := by
+  classical
+  intro i hi
+  rw [Finsupp.mem_support_iff] at hi ⊢
+  intro hβ
+  apply hi
+  by_cases h : i = row k
+  · subst i
+    simp
+  · simp [Finsupp.single_eq_of_ne h, exchangeExponent_apply_of_ne d k 0 h,
+      d.dividedColumnVector_apply k i ▸ hβ]
+
 /-- When column `k` has a nonzero entry, the formal Laurent exponents `d.exchangeExponent k l` for
 `0 ≤ l ≤ r_k` are pairwise distinct. -/
 theorem injOn_exchangeExponent_of_matrix_ne_zero [Finite I] (d : ExchangeData 𝕂 row)

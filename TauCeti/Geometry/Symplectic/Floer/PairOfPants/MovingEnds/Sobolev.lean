@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Chart
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.SemiFredholm
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Complex.RealChart
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
@@ -782,7 +783,7 @@ theorem memLp_floerConformalJetCoeff_of_movingEnds (ω : SymplecticForm V)
   choose B hB using fun i ↦ ω.exists_eventually_norm_floerJetCoeff_le (hHs i) (hJe i) (hx i)
     (v := u ∘ realChart fun z ↦ c i + a i * zero.cylindricalEndLift z) (hux i) (hδ i)
   obtain ⟨Bo, hBo⟩ := ω.exists_eventually_norm_floerJetCoeff_le (H := fun t y ↦ -Hout (-t) y)
-    (hHouts.comp (contDiff_fst.neg.prodMk contDiff_snd)).neg hJout hxout
+    hHouts.uncurry_neg_comp_neg hJout hxout
     (v := u ∘ positiveEndChart inf) huxout hδout
   obtain ⟨T, hT⟩ := eventually_atTop.1
     (((eventually_all.2 hB).and hBo).and (eventually_ge_atTop 2))
