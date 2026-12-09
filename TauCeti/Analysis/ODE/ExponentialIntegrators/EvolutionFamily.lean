@@ -226,18 +226,14 @@ theorem IsEvolutionFamily.eq_apply_add_sum (hU : IsEvolutionFamily U) {t : ℕ �
     (ht : MonotoneOn t (Iic n)) (e : ℕ → E) :
     e n = U (t n) (t 0) (e 0) + ∑ k ∈ Finset.range n,
       U (t n) (t (k + 1)) (e (k + 1) - U (t (k + 1)) (t k) (e k)) := by
-  induction n with
-  | zero => simp [hU.apply_self_apply]
-  | succ n ih =>
-    have hle : ∀ {i j}, i ≤ j → j ≤ n + 1 → t i ≤ t j := fun hij hj ↦
-      ht (mem_Iic.2 (hij.trans hj)) (mem_Iic.2 hj) hij
-    have hprop : U (t (n + 1)) (t n) (e n) = U (t (n + 1)) (t 0) (e 0) + ∑ k ∈ Finset.range n,
-        U (t (n + 1)) (t (k + 1)) (e (k + 1) - U (t (k + 1)) (t k) (e k)) := by
-      conv_lhs => rw [ih (ht.mono (Iic_subset_Iic.2 n.le_succ))]
-      rw [map_add, map_sum, hU.comp_apply (hle (Nat.zero_le n) n.le_succ) (hle n.le_succ le_rfl)]
-      refine congrArg _ (Finset.sum_congr rfl fun k hk ↦ hU.comp_apply
-        (hle (Finset.mem_range.1 hk) n.le_succ) (hle n.le_succ le_rfl) _)
-    rw [Finset.sum_range_succ, hU.apply_self_apply, ← add_assoc, ← hprop, add_sub_cancel]
+  have hle : ∀ {i}, i ≤ n → t i ≤ t n := fun hi ↦ ht (mem_Iic.2 hi) (mem_Iic.2 le_rfl) hi
+  have hk : ∀ k ∈ Finset.range n, U (t n) (t (k + 1)) (e (k + 1) - U (t (k + 1)) (t k) (e k)) =
+      U (t n) (t (k + 1)) (e (k + 1)) - U (t n) (t k) (e k) := fun k hk ↦ by
+    have hkn := Finset.mem_range.1 hk
+    rw [map_sub, hU.comp_apply (ht (mem_Iic.2 (by omega)) (mem_Iic.2 hkn) k.le_succ) (hle hkn)]
+  rw [Finset.sum_congr rfl hk, Finset.sum_range_sub (fun k ↦ U (t n) (t k) (e k)),
+    hU.apply_self_apply]
+  abel
 
 /-- An evolution family can be moved inside a variation-of-constants integral: for
 `s ≤ t ≤ T`, `U T t (∫ r in s..t, b r • U t r (f r)) = ∫ r in s..t, b r • U T r (f r)`. -/
