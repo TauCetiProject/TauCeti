@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.BorelSpace
 public import TauCeti.Topology.Algebra.Star.SelfAdjoint
+import TauCeti.NumberTheory.NumberField.CMField.AddChar
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.Topology.Algebra.Group.CharacterAnnihilator
@@ -42,6 +43,8 @@ density of a function at a norm of the standard hermitian form (`TauCeti.normDen
 * `TauCeti.selfAdjointFiniteAdeleDual`: the dual lattice `𝔡`, with
   `TauCeti.mem_selfAdjointFiniteAdeleDual_iff_mem_finiteAdelicIdeal`,
   `TauCeti.isOpen_selfAdjointFiniteAdeleDual` and `TauCeti.isCompact_selfAdjointFiniteAdeleDual`.
+* `TauCeti.finiteAdeleAddChar_inv_two_smul_mul_eq_one`: if `Ô` has an element of trace one,
+  `ψ_f(b s / 2) = 1` for `b ∈ 𝔡` and every self-adjoint `s ∈ Ô`.
 * `TauCeti.selfAdjointFiniteAdeleHaar`: the Haar measure of `𝔸_f⁺` with `vol(𝔡) = 1`
   (`TauCeti.selfAdjointFiniteAdeleHaar_selfAdjointFiniteAdeleDual`), characterised among the
   Haar measures by this normalisation
@@ -98,6 +101,31 @@ theorem coe_selfAdjointFiniteAdeleDual :
         (Units.mk0 (FractionalIdeal.dual ℤ ℚ 1) (FractionalIdeal.dual_ne_zero ℤ ℚ one_ne_zero)) :
           Set 𝔸ᶠ[E]) :=
   Set.ext fun _ ↦ mem_selfAdjointFiniteAdeleDual_iff_mem_finiteAdelicIdeal
+
+/-- If the integral finite adeles `Ô` of a CM field contain an element `τ` with
+`τ + star τ = 1`, then `ψ_f(b s / 2) = 1` for every `b` in the dual lattice
+`𝔡 = {b ∈ 𝔸_f⁺ : ψ_f(bÔ) = 1}` and every self-adjoint `s ∈ Ô`. -/
+theorem finiteAdeleAddChar_inv_two_smul_mul_eq_one
+    (hτ : ∃ τ ∈ integralAdeles (𝓞 E) E, τ + star τ = 1)
+    {b : selfAdjoint 𝔸ᶠ[E]} (hb : b ∈ selfAdjointFiniteAdeleDual E)
+    {s : 𝔸ᶠ[E]} (hs : s ∈ integralAdeles (𝓞 E) E) (hss : IsSelfAdjoint s) :
+    finiteAdeleAddChar E ((2 : E)⁻¹ • ((b : 𝔸ᶠ[E]) * s)) = 1 := by
+  obtain ⟨τ, hτO, hτ1⟩ := hτ
+  -- `b s / 2 = a + star a` with `a = b τ s / 2`, so `ψ_f(b s / 2) = ψ_f(a)² = ψ_f(b (τ s))`
+  set a : 𝔸ᶠ[E] := (2 : E)⁻¹ • ((b : 𝔸ᶠ[E]) * (τ * s))
+  have hstar : star a = (2 : E)⁻¹ • ((b : 𝔸ᶠ[E]) * (star τ * s)) := by
+    simp only [a, star_smul, star_mul, b.property.star_eq, hss.star_eq, star_inv₀, star_ofNat]
+    congr 1
+    ring
+  have hsplit : (2 : E)⁻¹ • ((b : 𝔸ᶠ[E]) * s) = a + star a := by
+    rw [hstar, ← smul_add]
+    congr 1
+    linear_combination (-((b : 𝔸ᶠ[E]) * s)) * hτ1
+  have hdouble : a + a = (b : 𝔸ᶠ[E]) * (τ * s) := by
+    simp only [a]
+    module
+  rw [hsplit, AddChar.map_add_eq_mul, finiteAdeleAddChar_star, ← AddChar.map_add_eq_mul, hdouble]
+  exact mem_selfAdjointFiniteAdeleDual_iff.mp hb _ (mul_mem hτO hs)
 
 variable (E)
 

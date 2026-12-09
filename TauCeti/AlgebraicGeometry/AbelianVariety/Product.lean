@@ -20,7 +20,10 @@ the fibre product over the base field, equipped with the componentwise group law
 and pairing operation exhibit this construction as the categorical binary product in
 `AbelianVariety K`. The dimension of a product is the sum of the dimensions of its factors
 (`TauCeti.AlgebraicGeometry.AbelianVariety.dim_prod`), since a product of smooth schemes of
-relative dimensions `m` and `n` is smooth of relative dimension `m + n`.
+relative dimensions `m` and `n` is smooth of relative dimension `m + n`. Accordingly the tangent
+space of a product at the identity has the sum of the dimensions of the tangent spaces of the
+factors (`TauCeti.AlgebraicGeometry.AbelianVariety.finrank_tangentSpace_prod`), and the trivial
+abelian variety has zero tangent space.
 
 The automorphism `prod.shearMulRight` of the self-product sends `(x, y)` to `(x, x + y)`,
 with inverse `(x, z) ↦ (x, z - x)`. It uses `prod.lift` and the pointwise group law on
@@ -113,6 +116,21 @@ lemma dim_prod (A B : AbelianVariety K) : (prod A B).dim = A.dim + B.dim := by
     (pullback.snd A.toOver.hom B.toOver.hom ≫ B.toOver.hom)
     (n := Module.finrank K A.TangentSpace + Module.finrank K B.TangentSpace)]
   norm_cast
+
+/-- The tangent space of a product has the sum of the dimensions of the factors. -/
+@[simp]
+lemma finrank_tangentSpace_prod (A B : AbelianVariety K) :
+    Module.finrank K (prod A B).TangentSpace =
+      Module.finrank K A.TangentSpace + Module.finrank K B.TangentSpace := by
+  have h := finrank_tangentSpace_eq_dim (prod A B)
+  rw [dim_prod, ← finrank_tangentSpace_eq_dim A, ← finrank_tangentSpace_eq_dim B] at h
+  exact_mod_cast h
+
+/-- The trivial abelian variety has zero tangent space, since it has dimension `0`. -/
+instance subsingleton_tangentSpace_trivial : Subsingleton (trivial K).TangentSpace := by
+  have h := finrank_tangentSpace_eq_dim (trivial K)
+  rw [dim_trivial] at h
+  exact Module.finrank_zero_iff.mp (by exact_mod_cast h)
 
 /-- The unit section of a product is the componentwise unit section. -/
 @[simp]
