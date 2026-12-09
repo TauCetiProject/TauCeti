@@ -42,21 +42,34 @@ namespace TauCeti.Examples.Runge
 
 open Complex Finset
 
+/-- The interpolation error of Runge's function at the `n + 1` equally spaced points of `[-1, 1]`
+is `ω(x) · (-x / (x² + 1 / 25) / c) / 5`, where `ω` is the node polynomial, once `ω(i / 5)` is
+known to be `c i` for a real `c`. -/
+private theorem rungeFunction_sub_eval_interpolate_equispacedNode_of_prod_eq {n : ℕ} (hn : n ≠ 0)
+    {c : ℝ} (hW : ∏ j ∈ range (n + 1), (I / 5 - (equispacedNode n j : ℂ)) = (c : ℂ) * I)
+    (x : ℝ) :
+    rungeFunction x - (Lagrange.interpolate (range (n + 1)) (equispacedNode n)
+      fun j ↦ rungeFunction (equispacedNode n j)).eval x =
+      (∏ j ∈ range (n + 1), (x - equispacedNode n j)) * (-x / (x ^ 2 + 1 / 25) / c) / 5 := by
+  rw [rungeFunction_sub_eval_interpolate (equispacedNode_injective hn).injOn,
+    Lagrange.eval_nodal, Lagrange.eval_nodal, hW]
+  congr 2
+  simp [Complex.inv_im, Complex.normSq_apply]
+  ring
+
 /-- The interpolation error of Runge's function at the `9` equally spaced points of `[-1, 1]`,
 evaluated at `7 / 8`, is exactly `10658935546875 / 12103242907648 ≈ 0.8807`. -/
 theorem rungeFunction_sub_eval_interpolate_equispacedNode_eight :
     rungeFunction (7 / 8) - (Lagrange.interpolate (range 9) (equispacedNode 8)
       fun j ↦ rungeFunction (equispacedNode 8 j)).eval (7 / 8) =
       10658935546875 / 12103242907648 := by
-  rw [rungeFunction_sub_eval_interpolate (equispacedNode_injective (by norm_num)).injOn,
-    Lagrange.eval_nodal, Lagrange.eval_nodal]
   have hW : ∏ j ∈ range 9, (I / 5 - (equispacedNode 8 j : ℂ)) =
       ((3725137 / 1000000000 : ℝ) : ℂ) * I := by
     simp only [prod_range_succ, prod_range_zero, equispacedNode_def]
     apply Complex.ext <;> norm_num
-  rw [hW]
-  simp only [prod_range_succ, prod_range_zero, equispacedNode_def, inv_im, normSq_apply, mul_im,
-    mul_re, sub_re, sub_im, ofReal_re, ofReal_im, I_re, I_im, div_ofNat_re, div_ofNat_im]
+  refine (rungeFunction_sub_eval_interpolate_equispacedNode_of_prod_eq (n := 8) (by norm_num)
+    hW _).trans ?_
+  simp only [prod_range_succ, prod_range_zero, equispacedNode_def]
   norm_num
 
 /-- The interpolation error of Runge's function at the `17` equally spaced points of `[-1, 1]`,
@@ -66,15 +79,13 @@ theorem rungeFunction_sub_eval_interpolate_equispacedNode_sixteen :
     rungeFunction (15 / 16) - (Lagrange.interpolate (range 17) (equispacedNode 16)
       fun j ↦ rungeFunction (equispacedNode 16 j)).eval (15 / 16) =
       1713299500215053558349609375 / 167684535262828577312210944 := by
-  rw [rungeFunction_sub_eval_interpolate (equispacedNode_injective (by norm_num)).injOn,
-    Lagrange.eval_nodal, Lagrange.eval_nodal]
   have hW : ∏ j ∈ range 17, (I / 5 - (equispacedNode 16 j : ℂ)) =
       ((85094646438078017 / 6553600000000000000000 : ℝ) : ℂ) * I := by
     simp only [prod_range_succ, prod_range_zero, equispacedNode_def]
     apply Complex.ext <;> norm_num
-  rw [hW]
-  simp only [prod_range_succ, prod_range_zero, equispacedNode_def, inv_im, normSq_apply, mul_im,
-    mul_re, sub_re, sub_im, ofReal_re, ofReal_im, I_re, I_im, div_ofNat_re, div_ofNat_im]
+  refine (rungeFunction_sub_eval_interpolate_equispacedNode_of_prod_eq (n := 16) (by norm_num)
+    hW _).trans ?_
+  simp only [prod_range_succ, prod_range_zero, equispacedNode_def]
   norm_num
 
 /-- At the `17` equally spaced points of `[-1, 1]` the interpolant of Runge's function misses it
@@ -99,30 +110,37 @@ private theorem le_sinh_mul_arsinh_one_div_five (k : ℕ) :
   rw [Real.sinh_eq, Real.exp_neg, Real.exp_natCast_mul]
   gcongr
 
+/-- The Chebyshev bound with `ρ` replaced by `6099 / 5000`: on `[-1, 1]` the interpolant of
+Runge's function at the `n + 1` Chebyshev points errs by at most
+`2 / (ρ ^ (n + 1) - ρ ^ -(n + 1))`. -/
+private theorem abs_rungeFunction_sub_interpolate_chebyshevRoot_le_two_div (n : ℕ) {x : ℝ}
+    (hx : x ∈ Set.Icc (-1 : ℝ) 1) :
+    |rungeFunction x - (Lagrange.interpolate (range (n + 1)) (chebyshevRoot (n + 1))
+      fun i ↦ rungeFunction (chebyshevRoot (n + 1) i)).eval x| ≤
+      2 / ((6099 / 5000 : ℝ) ^ (n + 1) - ((6099 / 5000 : ℝ) ^ (n + 1))⁻¹) := by
+  refine (abs_rungeFunction_sub_interpolate_chebyshevRoot_le n hx).trans ?_
+  have h := le_sinh_mul_arsinh_one_div_five (n + 1)
+  push_cast at h
+  have h1 : 1 < (6099 / 5000 : ℝ) ^ (n + 1) := one_lt_pow₀ (by norm_num) n.succ_ne_zero
+  have hpos : 0 < ((6099 / 5000 : ℝ) ^ (n + 1) - ((6099 / 5000 : ℝ) ^ (n + 1))⁻¹) / 2 := by
+    have := inv_lt_one_of_one_lt₀ h1
+    linarith
+  exact (one_div_le_one_div_of_le hpos h).trans_eq (one_div_div _ _)
+
 /-- On `[-1, 1]` the interpolant of Runge's function at the `9` Chebyshev points errs by at most
 `7 / 20`. -/
 theorem abs_rungeFunction_sub_interpolate_chebyshevRoot_nine_le {x : ℝ}
     (hx : x ∈ Set.Icc (-1 : ℝ) 1) :
     |rungeFunction x - (Lagrange.interpolate (range 9) (chebyshevRoot 9)
-      fun i ↦ rungeFunction (chebyshevRoot 9 i)).eval x| ≤ 7 / 20 := by
-  refine (abs_rungeFunction_sub_interpolate_chebyshevRoot_le 8 hx).trans ?_
-  rw [one_div]
-  refine inv_le_of_inv_le₀ (by norm_num) ?_
-  have h := le_sinh_mul_arsinh_one_div_five 9
-  norm_num at h ⊢
-  linarith
+      fun i ↦ rungeFunction (chebyshevRoot 9 i)).eval x| ≤ 7 / 20 :=
+  (abs_rungeFunction_sub_interpolate_chebyshevRoot_le_two_div 8 hx).trans (by norm_num)
 
 /-- On `[-1, 1]` the interpolant of Runge's function at the `17` Chebyshev points errs by at most
 `7 / 100`. -/
 theorem abs_rungeFunction_sub_interpolate_chebyshevRoot_seventeen_le {x : ℝ}
     (hx : x ∈ Set.Icc (-1 : ℝ) 1) :
     |rungeFunction x - (Lagrange.interpolate (range 17) (chebyshevRoot 17)
-      fun i ↦ rungeFunction (chebyshevRoot 17 i)).eval x| ≤ 7 / 100 := by
-  refine (abs_rungeFunction_sub_interpolate_chebyshevRoot_le 16 hx).trans ?_
-  rw [one_div]
-  refine inv_le_of_inv_le₀ (by norm_num) ?_
-  have h := le_sinh_mul_arsinh_one_div_five 17
-  norm_num at h ⊢
-  linarith
+      fun i ↦ rungeFunction (chebyshevRoot 17 i)).eval x| ≤ 7 / 100 :=
+  (abs_rungeFunction_sub_interpolate_chebyshevRoot_le_two_div 16 hx).trans (by norm_num)
 
 end TauCeti.Examples.Runge
