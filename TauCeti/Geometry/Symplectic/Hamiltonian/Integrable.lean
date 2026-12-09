@@ -233,16 +233,6 @@ theorem IsNondegenerate.isFirstIntegral_iff_forall_isMIntegralCurveOn [FiniteDim
         ∀ t₀ ∈ Set.Ioo a b, ∀ t ∈ Set.Ioo a b, g (γ t) = g (γ t₀) :=
   isFirstIntegral_iff_forall_isMIntegralCurveOn_of_isInvertible hσ.isInvertible_flat hf hg
 
-omit [IsManifold I ∞ M] in
-/-- A subspace on which the vector-valued derivative of a scalar function vanishes lies in the
-kernel of its manifold derivative: the two differ by the identification of the tangent space of
-the scalars with the scalars. -/
-private theorem le_ker_mfderiv_of_le_ker_mvfderiv {y : M} {K : Submodule ℝ (TangentSpace I y)}
-    {f : M → ℝ} (hK : K ≤ (mvfderiv I f y).ker) : K ≤ (mfderiv I 𝓘(ℝ) f y).ker := fun v hv ↦ by
-  have h0 : mvfderiv I f y v = 0 := LinearMap.mem_ker.1 (hK hv)
-  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
-    mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply, h0, map_zero]
-
 /-! ### Completely integrable systems -/
 
 variable {ι : Type*} [Fintype ι] {F : M → ι → ℝ} {x : M}
@@ -337,7 +327,7 @@ theorem exists_eventuallyEq_comp (hx : IsRegularPoint I 𝓘(ℝ, ι → ℝ) F 
     ∃ ψ : (ι → ℝ) → ℝ, ContDiffAt ℝ n ψ (F x) ∧ f =ᶠ[𝓝 x] ψ ∘ F := by
   refine hx.exists_eventuallyEq_comp_of_ker_mfderiv_le ((h.contMDiff x).of_le hn') hf hn ?_
   filter_upwards [h.isOpen_setOf_isRegularPoint.mem_nhds hx, hfF] with y hy hyf
-  exact le_ker_mfderiv_of_le_ker_mvfderiv ((h.ker_mfderiv_le_ker_iff hσ hy f).2 hyf)
+  simpa only [TauCeti.ker_mvfderiv] using (h.ker_mfderiv_le_ker_iff hσ hy f).2 hyf
 
 /-- **Functions in involution with an integrable system are functions of its integrals on sets
 with connected fibres.** On a boundaryless manifold, let `U` be an open set of regular points of
@@ -351,8 +341,9 @@ theorem exists_eqOn_comp {U : Set M} (hU : IsOpen U)
     (hconn : ∀ c, IsPreconnected (U ∩ F ⁻¹' {c})) :
     ∃ ψ : (ι → ℝ) → ℝ, Set.EqOn f (ψ ∘ F) U ∧ ∀ y ∈ U, ContDiffAt ℝ n ψ (F y) :=
   exists_eqOn_comp_of_ker_mfderiv_le hU hreg ((h.contMDiff.of_le hn').contMDiffOn) hf hn
-    (fun y hy ↦ le_ker_mfderiv_of_le_ker_mvfderiv
-      ((h.ker_mfderiv_le_ker_iff hσ (hreg y hy) f).2 (hfF y hy))) hconn
+    (fun y hy ↦ by
+      simpa only [TauCeti.ker_mvfderiv] using
+        (h.ker_mfderiv_le_ker_iff hσ (hreg y hy) f).2 (hfF y hy)) hconn
 
 end Boundaryless
 
