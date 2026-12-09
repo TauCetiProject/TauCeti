@@ -122,6 +122,20 @@ theorem inductionMate_whiskerRight_evaluation {Y A B : C} (g : Y ⊗ B ⟶ A) :
       rw [← whisker_exchange]; monoidal
     _ = _ := by rw [ExactPairing.evaluation_coevaluation'']; monoidal
 
+/-- Inserting the coevaluation of `A` and applying the mate of `g : Y ⊗ B ⟶ A` to `Aᘁ ⊗ Y` is
+inserting the coevaluation of `B` and applying `g`. -/
+theorem coevaluation_whiskerRight_comp_whiskerLeft_inductionMate {Y A B : C}
+    (g : Y ⊗ B ⟶ A) :
+    η_ A Aᘁ ▷ Y ≫ (α_ _ _ _).hom ≫ A ◁ inductionMate k Y g =
+      (λ_ Y).hom ≫ (ρ_ Y).inv ≫ Y ◁ η_ B Bᘁ ≫ (α_ _ _ _).inv ≫ g ▷ Bᘁ := by
+  -- `inductionMate` is defined as `(tensorLeftHomEquiv ..).symm ∘ tensorRightHomEquiv ..`.
+  have h : tensorLeftHomEquiv Y A Aᘁ Bᘁ (inductionMate k Y g) =
+      tensorRightHomEquiv Y B Bᘁ A g := by
+    simp only [inductionMate, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
+      tensorRightHomLinearEquiv_apply, tensorLeftHomLinearEquiv_symm_apply, Equiv.apply_symm_apply]
+  simp only [tensorLeftHomEquiv, tensorRightHomEquiv, Equiv.coe_fn_mk] at h
+  rw [← cancel_epi (λ_ Y).inv, Iso.inv_hom_id_assoc, h]
+
 /-- The mate of a composite `(Y ⊗ Z) ⊗ R ⟶ Y ⊗ T ⟶ S` is the composite of the mates. -/
 theorem inductionMate_tensor {Y Z S T R : C} (g : Y ⊗ T ⟶ S) (g' : Z ⊗ R ⟶ T) :
     inductionMate k (Y ⊗ Z) ((α_ Y Z R).hom ≫ Y ◁ g' ≫ g) =
