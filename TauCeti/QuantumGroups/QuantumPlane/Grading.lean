@@ -9,8 +9,7 @@ public import TauCeti.QuantumGroups.QuantumPlane.Basic
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 
 import Mathlib.Data.Finset.NatAntidiagonal
-import Mathlib.LinearAlgebra.Basis.Basic
-import Mathlib.Tactic
+import TauCeti.Algebra.DirectSum.Internal
 
 /-!
 # The total-degree grading of the quantum plane
@@ -21,6 +20,10 @@ span a homogeneous submodule. Its degree-`n` basis is indexed by `Fin (n + 1)`, 
 
 The finite indexing uses the native equivalence between the natural antidiagonal and
 `Fin (n + 1)`. No invertibility or nontriviality assumption is needed for these constructions.
+
+`mem_homogeneousSubmodule_iff` characterizes a component by its monomial coefficients.
+`decompose_basis` computes the direct-sum decomposition of a monomial; the two generators
+belong to degree one by `x_mem_homogeneousSubmodule` and `y_mem_homogeneousSubmodule`.
 -/
 
 public noncomputable section
@@ -35,6 +38,22 @@ variable {R : Type*} [CommSemiring R] (q : R)
 def homogeneousSubmodule (n : ℕ) : Submodule R (QuantumPlane q) :=
   Submodule.span R (Set.range fun p : Finset.antidiagonal n => basis q p)
 
+/-- The homogeneous component is the span of the fiber of the total-degree map. -/
+theorem homogeneousSubmodule_eq_span (n : ℕ) :
+    homogeneousSubmodule q n =
+      Submodule.span R (basis q '' {p : ℕ × ℕ | p.1 + p.2 = n}) := by
+  unfold homogeneousSubmodule
+  congr 1
+  rw [Set.range_comp, Subtype.range_coe_subtype]
+  simp only [Finset.mem_antidiagonal]
+
+/-- Homogeneity means that every nonzero monomial coefficient has the given degree. -/
+theorem mem_homogeneousSubmodule_iff (n : ℕ) (a : QuantumPlane q) :
+    a ∈ homogeneousSubmodule q n ↔
+      ∀ p, (basis q).repr a p ≠ 0 → p.1 + p.2 = n := by
+  rw [homogeneousSubmodule_eq_span, Module.Basis.mem_span_image]
+  simp only [Set.subset_def, Finset.mem_coe, Finsupp.mem_support_iff, Set.mem_setOf_eq]
+
 /-- A monomial belongs to the homogeneous component indexed by its total degree. -/
 theorem basis_mem_homogeneousSubmodule (j k : ℕ) :
     basis q (j, k) ∈ homogeneousSubmodule q (j + k) :=
@@ -42,16 +61,20 @@ theorem basis_mem_homogeneousSubmodule (j k : ℕ) :
 
 /-- The degree-`n` monomial basis, indexed by the exponent of `y`. -/
 def homogeneousBasis (n : ℕ) : Module.Basis (Fin (n + 1)) R (homogeneousSubmodule q n) :=
-  (Module.Basis.span ((basis q).linearIndependent.comp
-    (fun p : Finset.antidiagonal n => (p : ℕ × ℕ)) Subtype.val_injective)).reindex
-      (Finset.Nat.antidiagonalEquivFin n)
+  (((basis q).spanImageFiber (fun p => p.1 + p.2) n).reindex
+    ((Equiv.subtypeEquivRight fun p => Finset.mem_antidiagonal.symm).trans
+      (Finset.Nat.antidiagonalEquivFin n))).map
+    (LinearEquiv.ofEq _ _ (homogeneousSubmodule_eq_span q n).symm)
 
 /-- The `j`th homogeneous basis vector is the ordered monomial `y^j x^(n - j)`. -/
 @[simp]
 theorem coe_homogeneousBasis (n : ℕ) (j : Fin (n + 1)) :
     (homogeneousBasis q n j : QuantumPlane q) = y q ^ (j : ℕ) * x q ^ (n - j) := by
-  unfold homogeneousBasis homogeneousSubmodule
-  rw [Module.Basis.reindex_apply, Module.Basis.coe_span_apply]
+  -- The native antidiagonal equivalence sends `j` back to `(j, n - j)`.
+  simp only [homogeneousBasis, Module.Basis.map_apply, Module.Basis.reindex_apply,
+    LinearEquiv.ofEq_apply, Module.Basis.spanImageFiber_apply, Equiv.trans_symm,
+    Equiv.trans_apply, Equiv.subtypeEquivRight_symm_apply,
+    Finset.Nat.antidiagonalEquivFin_symm_apply]
   exact basis_apply q (j : ℕ) (n - j)
 
 /-- Multiplication of homogeneous elements adds their total degrees. -/
@@ -85,58 +108,6 @@ theorem mul_mem_homogeneousSubmodule {n m : ℕ} {a b : QuantumPlane q}
     rw [smul_mul_assoc]
     exact (homogeneousSubmodule q _).smul_mem r ha
 
-private def homogeneousDecompose :
-    QuantumPlane q →ₗ[R] ⨁ n : ℕ, homogeneousSubmodule q n :=
-  (basis q).constr R fun p => DirectSum.of (fun n => homogeneousSubmodule q n)
-    (p.1 + p.2) ⟨basis q p, basis_mem_homogeneousSubmodule q p.1 p.2⟩
-
-private theorem homogeneousDecompose_basis (j k : ℕ) :
-    homogeneousDecompose q (basis q (j, k)) =
-      DirectSum.of (fun n => homogeneousSubmodule q n) (j + k)
-        ⟨basis q (j, k), basis_mem_homogeneousSubmodule q j k⟩ :=
-  (basis q).constr_basis R _ (j, k)
-
-private theorem homogeneousDecompose_comp_subtype (n : ℕ) :
-    (homogeneousDecompose q).comp (homogeneousSubmodule q n).subtype =
-      DirectSum.lof R ℕ (fun n => homogeneousSubmodule q n) n := by
-  apply (homogeneousBasis q n).ext
-  intro j
-  have hj : (j : ℕ) + (n - j) = n := Nat.add_sub_of_le (Nat.le_of_lt_succ j.isLt)
-  have hb : (homogeneousBasis q n j : QuantumPlane q) = basis q (j, n - j) :=
-    (coe_homogeneousBasis q n j).trans (basis_apply q (j : ℕ) (n - j)).symm
-  rw [LinearMap.comp_apply]
-  change homogeneousDecompose q (homogeneousBasis q n j : QuantumPlane q) =
-    DirectSum.of (fun n => homogeneousSubmodule q n) n (homogeneousBasis q n j)
-  rw [hb, homogeneousDecompose_basis]
-  have hof (s : ℕ) (v : homogeneousSubmodule q s) (hs : s = n)
-      (hv : (v : QuantumPlane q) = homogeneousBasis q n j) :
-      DirectSum.of (fun n => homogeneousSubmodule q n) s v =
-        DirectSum.of (fun n => homogeneousSubmodule q n) n (homogeneousBasis q n j) := by
-    subst s
-    exact congrArg (DirectSum.of (fun n => homogeneousSubmodule q n) n) (Subtype.ext hv)
-  exact hof _ _ hj hb.symm
-
-private theorem homogeneousDecompose_leftInverse :
-    (DirectSum.coeLinearMap (homogeneousSubmodule q)).comp (homogeneousDecompose q) =
-      LinearMap.id := by
-  apply (basis q).ext
-  rintro ⟨j, k⟩
-  simp only [LinearMap.comp_apply, homogeneousDecompose_basis, DirectSum.coeLinearMap_of,
-    LinearMap.id_apply]
-
-private theorem homogeneousDecompose_rightInverse :
-    (homogeneousDecompose q).comp (DirectSum.coeLinearMap (homogeneousSubmodule q)) =
-      LinearMap.id := by
-  apply DirectSum.linearMap_ext
-  intro n
-  apply LinearMap.ext
-  intro x
-  have h := DFunLike.congr_fun (homogeneousDecompose_comp_subtype q n) x
-  change homogeneousDecompose q (x : QuantumPlane q) =
-    DirectSum.lof R ℕ (fun n => homogeneousSubmodule q n) n x at h
-  simpa only [LinearMap.comp_apply, DirectSum.coeLinearMap_lof, LinearMap.id_apply] using
-    h
-
 /-- The quantum plane is graded by total degree, with finite monomial bases in each degree. -/
 instance instGradedAlgebra : GradedAlgebra (homogeneousSubmodule q) where
   one_mem := by
@@ -144,10 +115,26 @@ instance instGradedAlgebra : GradedAlgebra (homogeneousSubmodule q) where
   mul_mem := by
     intro n m a b ha hb
     exact mul_mem_homogeneousSubmodule q ha hb
-  toDecomposition := DirectSum.Decomposition.ofLinearMap (homogeneousSubmodule q)
-    ((basis q).constr R fun p => DirectSum.of (fun n => homogeneousSubmodule q n)
-      (p.1 + p.2) ⟨basis q p, basis_mem_homogeneousSubmodule q p.1 p.2⟩)
-    (by exact homogeneousDecompose_leftInverse q)
-    (by exact homogeneousDecompose_rightInverse q)
+  toDecomposition := (by
+    simp_rw [homogeneousSubmodule_eq_span]
+    exact (basis q).isInternal_span_image_fiber fun p => p.1 + p.2).chooseDecomposition
+
+/-- The decomposition places an ordered monomial in its total-degree summand. -/
+@[simp]
+theorem decompose_basis (j k : ℕ) :
+    DirectSum.decompose (homogeneousSubmodule q) (basis q (j, k)) =
+      DirectSum.of (homogeneousSubmodule q) (j + k)
+        ⟨basis q (j, k), basis_mem_homogeneousSubmodule q j k⟩ :=
+  DirectSum.decompose_of_mem _ (basis_mem_homogeneousSubmodule q j k)
+
+/-- The generator `x` is homogeneous of degree one. -/
+theorem x_mem_homogeneousSubmodule : x q ∈ homogeneousSubmodule q 1 := by
+  rw [x_eq_basis]
+  exact basis_mem_homogeneousSubmodule q 0 1
+
+/-- The generator `y` is homogeneous of degree one. -/
+theorem y_mem_homogeneousSubmodule : y q ∈ homogeneousSubmodule q 1 := by
+  rw [y_eq_basis]
+  exact basis_mem_homogeneousSubmodule q 1 0
 
 end TauCeti.QuantumPlane
