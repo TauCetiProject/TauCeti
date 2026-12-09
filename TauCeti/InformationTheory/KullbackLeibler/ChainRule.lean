@@ -12,8 +12,6 @@ public import Mathlib.Probability.Kernel.RadonNikodym
 
 import Mathlib.Probability.Kernel.Composition.AbsolutelyContinuous
 import Mathlib.Probability.Kernel.Composition.RadonNikodym
-import TauCeti.MeasureTheory.Group.Convolution.Translation
-import TauCeti.Probability.MarkovChain.RandomWalk
 
 /-!
 # The conditional chain rule for relative entropy
@@ -58,9 +56,7 @@ hypothesis on the measurable spaces.
   exactly when `κ a = η a` for `μ`-almost every `a`.
 * `TauCeti.klDiv_comp_le_lintegral`: the relative entropy of a mixture `κ ∘ₘ μ` against a fixed
   finite measure is at most the average of the relative entropies of its components, by data
-  processing along the second projection; in particular
-  (`TauCeti.klDiv_conv_le_lintegral`) the relative entropy of a convolution `μ ∗ ν` is at most the
-  average over `x ∼ μ` of the relative entropies of the translates `ν.map (x + ·)`.
+  processing along the second projection.
 * `TauCeti.klDiv_eq_klDiv_fst_add_lintegral_condKernel` and `TauCeti.klDiv_eq_klDiv_fst_iff`: the
   same two statements for finite measures on `α × Ω`, through their conditional kernels.
 * `TauCeti.klDiv_prod_prod_eq_add` and `TauCeti.klDiv_prod_prod`: tensorization of relative
@@ -178,19 +174,6 @@ theorem klDiv_comp_le_lintegral [IsProbabilityMeasure μ] [IsFiniteKernel κ] (�
   have hν : (μ ⊗ₘ Kernel.const α ν).snd = ν := by simp
   have h := klDiv_map_le (μ ⊗ₘ κ) (μ ⊗ₘ Kernel.const α ν) measurable_snd
   rwa [← Measure.snd, ← Measure.snd, hν, Measure.snd_compProd, klDiv_compProd_right] at h
-
-/-- **Convexity of relative entropy along translates.** The convolution `μ ∗ ν` is the mixture of
-the translates `ν.map (x + ·)` over `x ∼ μ`, so its relative entropy against a fixed finite
-measure `ρ` is at most the average of the relative entropies of those translates. -/
-theorem klDiv_conv_le_lintegral {M : Type*} [MeasurableSpace M] [AddMonoid M] [MeasurableAdd₂ M]
-    [MeasurableSpace.CountablyGenerated M] (μ ν ρ : Measure M) [IsProbabilityMeasure μ]
-    [IsFiniteMeasure ν] [IsFiniteMeasure ρ] :
-    klDiv (μ ∗ ν) ρ ≤ ∫⁻ x, klDiv (ν.map (x + ·)) ρ ∂μ := by
-  have hκμ : Measure.additiveWalk ν ∘ₘ μ = μ ∗ ν := by
-    rw [funext (Measure.additiveWalk_apply ν)]
-    simpa only [id_eq, Measure.map_id] using Measure.bind_map_add_eq_conv μ ν measurable_id
-  simpa only [hκμ, Measure.additiveWalk_apply] using
-    klDiv_comp_le_lintegral (κ := Measure.additiveWalk ν) (μ := μ) ρ
 
 end CompProd
 

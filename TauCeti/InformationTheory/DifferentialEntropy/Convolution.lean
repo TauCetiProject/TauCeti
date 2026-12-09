@@ -10,8 +10,9 @@ public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.MeasureTheory.Group.Convolution
 import Mathlib.MeasureTheory.Group.IntegralConvolution
+import TauCeti.Data.EReal.Operations
 import TauCeti.InformationTheory.DifferentialEntropy.Gaussian
-import TauCeti.InformationTheory.KullbackLeibler.ChainRule
+import TauCeti.InformationTheory.KullbackLeibler.Convolution
 import TauCeti.MeasureTheory.Group.Convolution.Integrable
 
 /-!
@@ -82,14 +83,6 @@ private theorem klDiv_map_add_multivariateGaussian_zero_one [DecidableEq ι]
       (measurePreserving_add_left volume x) ν
   rw [klDiv_multivariateGaussian_zero_one hm, he, integral_map (by fun_prop) (by fun_prop)]
 
-/-- An extended nonnegative real whose image in `EReal` is a real number `t` is
-`ENNReal.ofReal t`, and `t` is nonnegative. -/
-private theorem nonneg_and_eq_ofReal_of_coe_eq {x : ENNReal} {t : ℝ} (h : (x : EReal) = t) :
-    0 ≤ t ∧ x = ENNReal.ofReal t := by
-  have ht : 0 ≤ t := by exact_mod_cast h ▸ EReal.coe_ennreal_nonneg x
-  refine ⟨ht, ?_⟩
-  rw [← EReal.coe_ennreal_eq_coe_ennreal_iff, h, EReal.coe_ennreal_ofReal, max_eq_left ht]
-
 /-- **Adding an independent summand does not decrease the differential entropy.** For
 probability measures `μ` and `ν` with finite second moments, `h(ν) ≤ h(μ ∗ ν)` in `EReal`
 (Polyanskiy–Wu, Theorem 2.7 (b) and (c); Madiman–Melbourne–Xu, Theorem 2.1). -/
@@ -107,8 +100,8 @@ theorem differentialEntropy_le_conv_right [IsProbabilityMeasure μ] [IsProbabili
   | coe a =>
   set c : ℝ := Fintype.card ι * Real.log (2 * π)
   -- The divergence of each translate of `ν` from `N(0, 1)`.
-  have hk (x : EuclideanSpace ℝ ι) := nonneg_and_eq_ofReal_of_coe_eq
-    (t := (c + ∫ y, ‖x + y‖ ^ 2 ∂ν) / 2 - a)
+  have hk (x : EuclideanSpace ℝ ι) :=
+    (EReal.coe_ennreal_eq_coe_iff (t := (c + ∫ y, ‖x + y‖ ^ 2 ∂ν) / 2 - a)).1
     (by rw [klDiv_map_add_multivariateGaussian_zero_one hν x, hdν, EReal.coe_sub])
   -- The quadratic terms of the translates average to that of `μ ∗ ν`.
   have hconv := Measure.memLp_id_conv hμ hν
@@ -138,7 +131,7 @@ theorem differentialEntropy_le_conv_right [IsProbabilityMeasure μ] [IsProbabili
   | top => exact le_top
   | coe e =>
     rw [← EReal.coe_sub] at h
-    rw [(nonneg_and_eq_ofReal_of_coe_eq h).2,
+    rw [(EReal.coe_ennreal_eq_coe_iff.1 h).2,
       ENNReal.ofReal_le_ofReal_iff (hI ▸ integral_nonneg fun x ↦ (hk x).1)] at hdp
     exact EReal.coe_le_coe_iff.2 (by linarith)
 
