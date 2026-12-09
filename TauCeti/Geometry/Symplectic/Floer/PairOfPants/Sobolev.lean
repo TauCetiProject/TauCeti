@@ -393,7 +393,7 @@ theorem positiveEndChartScale_inf_mul_sqrt_cylindricalWeight (ζ : ℝ × ℝ) :
   rw [positiveEndChartScale_mul_sqrt_cylindricalWeight, endCenter_inf, sub_zero,
     normSqMulCylindricalWeight_equivRealProdCLM_symm, Complex.normSq_eq_norm_sq]
 
-/-- Far out, `|Z|² ρ(Z)` is `1 + |(1 - Z⁻¹)⁻¹|²`, a continuous function of `Z⁻¹` near `0`. -/
+/-- For `Z ≠ 0`, `|Z|² ρ(Z)` is `1 + |(1 - Z⁻¹)⁻¹|²`, a continuous function of `Z⁻¹` near `0`. -/
 theorem normSqMulCylindricalWeight_eq_one_add {Z : ℂ} (hZ : Z ≠ 0) :
     normSqMulCylindricalWeight Z = 1 + ‖(1 - Z⁻¹)⁻¹‖ ^ 2 := by
   rcases eq_or_ne Z 1 with rfl | hZ1
