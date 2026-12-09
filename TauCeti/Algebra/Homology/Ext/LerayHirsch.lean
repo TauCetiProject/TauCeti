@@ -170,9 +170,18 @@ noncomputable def lerayHirschDegPrecomp (d : I → ℕ) {X Y : C} (α : X ⟶ Y)
       ⨁ p : LerayHirschIndex d n, Ext.{w} X L p.val.snd :=
   DirectSum.map fun p ↦ (Ext.mk₀ α).precomp L (zero_add p.val.snd)
 
+/-- Pull-back along `α` sends the class `x ∈ Extᵐ(Y, L)` in the summand `(i, m)` to the class
+`Ext.mk₀ α` composed with `x` in the same summand. -/
+@[simp]
+lemma lerayHirschDegPrecomp_of (d : I → ℕ) {X Y : C} (α : X ⟶ Y) (n : ℕ)
+    (p : LerayHirschIndex d n) (x : Ext.{w} Y L p.val.snd) :
+    lerayHirschDegPrecomp d α n (of _ p x) = of _ p ((Ext.mk₀ α).comp x (zero_add _)) :=
+  DirectSum.map_of _ _ _
+
 omit [DecidableEq I] in
 /-- The summand `(i, m)` of the pull-back of `a` along `α` is the pull-back of the summand `(i, m)`
 of `a`. -/
+@[simp]
 lemma lerayHirschDegPrecomp_apply (d : I → ℕ) {X Y : C} (α : X ⟶ Y) (n : ℕ)
     (a : ⨁ p : LerayHirschIndex d n, Ext.{w} Y L p.val.snd) (p : LerayHirschIndex d n) :
     lerayHirschDegPrecomp d α n a p = (Ext.mk₀ α).comp (a p) (zero_add _) :=
@@ -182,7 +191,7 @@ omit [DecidableEq I] in
 private lemma degPrecomp_eq_zero_iff {X Y : C} (α : X ⟶ Y) (n : ℕ)
     (a : ⨁ p : LerayHirschIndex d n, Ext.{w} Y L p.val.snd) :
     lerayHirschDegPrecomp d α n a = 0 ↔ ∀ p, (Ext.mk₀ α).comp (a p) (zero_add _) = 0 := by
-  simp [DirectSum.ext_iff, lerayHirschDegPrecomp_apply]
+  simp [DirectSum.ext_iff]
 
 omit [DecidableEq I] in
 private lemma mem_range_degPrecomp_iff {X Y : C} (α : X ⟶ Y) (n : ℕ)
@@ -202,9 +211,8 @@ lemma lerayHirschDeg_lerayHirschDegPrecomp {X Y : C} (α : X ⟶ Y) (n : ℕ)
   | zero => simp
   | add a b ha hb => simp [ha, hb, Ext.comp_add]
   | of p x =>
-    rw [lerayHirschDegPrecomp, DirectSum.map_of, lerayHirschDeg_of, lerayHirschDeg_of,
-      Ext.bilinearComp_apply_apply, Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀,
-      Ext.comp_assoc _ _ _ (zero_add _) p.property (by lia)]
+    rw [lerayHirschDegPrecomp_of, lerayHirschDeg_of, lerayHirschDeg_of, Ext.mapExactFunctor_comp,
+      Ext.mapExactFunctor_mk₀, Ext.comp_assoc _ _ _ (zero_add _) p.property (by lia)]
 
 /-- The connecting maps `Extᵐ(X₁, L) ⟶ Extᵐ⁺¹(X₃, L)` of a short exact sequence
 `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0`, from the summands of total degree `n` of the source of the degree-`n` part
@@ -221,6 +229,7 @@ noncomputable def lerayHirschDegConnecting {S : ShortComplex C} (hS : S.ShortExa
 
 /-- On the summand `(i, m)`, the connecting map is the product with the extension class of the
 short exact sequence, landing in the summand `(i, m + 1)`. -/
+@[simp]
 lemma lerayHirschDegConnecting_of {S : ShortComplex C} (hS : S.ShortExact) (n : ℕ)
     (p : LerayHirschIndex d n) (x : Ext.{w} S.X₁ L p.val.snd) :
     lerayHirschDegConnecting hS d n (of _ p x) =
@@ -429,6 +438,7 @@ private lemma lerayHirschRegroup_apply (S : C) (y : ⨁ _ : I, TotalExt.{w} S L)
 
 /-- The regrouping sends the class `x ∈ Extᵐ(S, L)` in the copy of `i` to the summand `(i, m)` of
 total degree `m + dᵢ`. -/
+@[simp]
 lemma lerayHirschRegroup_of_of (S : C) (i : I) (m : ℕ) (x : Ext.{w} S L m) :
     lerayHirschRegroup d S (of _ i (of _ m x)) = of _ (m + d i) (of _ ⟨⟨i, m⟩, rfl⟩ x) := by
   let e := Equiv.sigmaFiberEquiv fun q : (_ : I) × ℕ ↦ q.snd + d q.fst
@@ -449,7 +459,7 @@ lemma lerayHirsch_eq_map_lerayHirschDeg (S : C) :
     lerayHirsch Φ (fun i ↦ of _ (d i) (θ i)) S =
       (DirectSum.map (lerayHirschDeg Φ θ S)).comp (lerayHirschRegroup d S).toAddMonoidHom := by
   ext i m x
-  simp [lerayHirschRegroup_of_of, lerayHirschDeg]
+  simp [lerayHirschDeg]
 
 /-- The degree-`n` component of the Leray–Hirsch map on `y` is its degree-`n` part on the summands
 of `y` of total degree `n`. -/
