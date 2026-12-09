@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Basic
 public import Mathlib.AlgebraicGeometry.EllipticCurve.NormalForms
 public import TauCeti.FieldTheory.FunctionField.Elliptic.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Map
+import TauCeti.AlgebraicGeometry.EllipticCurve.PoleRelation
 
 /-!
 # The Weierstrass equation of an elliptic function field
@@ -29,7 +30,10 @@ coordinate changes of this equation.
 
 The relation is recorded as the affine equation of a Weierstrass curve `W` over `k`, evaluated in
 `F` along the base change `W.baseChange F`, so that Mathlib's Weierstrass-curve API (variable
-changes, the discriminant) applies to it.
+changes, the discriminant) applies to it. The curve is
+`TauCeti.AlgebraicGeometry.weierstrassCurveOfPoleRelation` of the coefficients of the relation,
+and its equation is `TauCeti.AlgebraicGeometry.weierstrassCurveOfPoleRelation_toAffine_equation`,
+the algebra shared with the construction of Weierstrass equations from sections of a line bundle.
 
 The Weierstrass place `P` is the unique pole of `x`. Away from characteristic two,
 `2y + a₁x + a₃` has pole divisor `3P`; in the normal form with `a₁ = a₃ = 0`, its orders,
@@ -360,11 +364,11 @@ theorem exists_isWeierstrassCoordinates_of_genus_eq_one (hF : IsFunctionField k 
   -- The relation `y² = c₀ + c₁x + c₂y + c₃x² + c₄xy + c₅x³` in `L(6P)`, with `c₅ ≠ 0`.
   obtain ⟨c, hc5, hrel⟩ :=
     exists_sq_eq_sum_smul_of_genus_eq_one hF hex hg hP hx0 hxP' hxQ hy0 hyP' hyQ
-  simp only [Fin.sum_univ_six, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
-    Algebra.smul_def, mul_one] at hrel
+  rw [← AlgebraicGeometry.weierstrassWeightedMonomials_one_left] at hrel
+  simp only [Algebra.smul_def] at hrel
   -- Rescale `x` and `y` by `c₅` to make `y²` and `x³` monic.
   have hc5' : algebraMap k F (c 5) ≠ 0 := (map_ne_zero _).mpr hc5
-  refine ⟨⟨-c 4, c 3, -(c 5 * c 2), c 5 * c 1, c 5 ^ 2 * c 0⟩, algebraMap k F (c 5) * x,
+  refine ⟨AlgebraicGeometry.weierstrassCurveOfPoleRelation c, algebraMap k F (c 5) * x,
     algebraMap k F (c 5) * y, ?_, fun Q hQ ↦ ?_, ?_, fun Q hQ ↦ ?_, ?_⟩
   · rw [P.ord_mul hc5' hx0, P.ord_algebraMap, hxP', zero_add]
   · rw [Q.ord_mul hc5' hx0, Q.ord_algebraMap, zero_add]
@@ -372,9 +376,8 @@ theorem exists_isWeierstrassCoordinates_of_genus_eq_one (hF : IsFunctionField k 
   · rw [P.ord_mul hc5' hy0, P.ord_algebraMap, hyP', zero_add]
   · rw [Q.ord_mul hc5' hy0, Q.ord_algebraMap, zero_add]
     exact hyQ Q hQ
-  · rw [Affine.equation_iff]
-    simp only [baseChange, map_a₁, map_a₂, map_a₃, map_a₄, map_a₆, map_neg, map_mul, map_pow]
-    linear_combination -(algebraMap k F (c 5)) ^ 2 * hrel
+  · exact AlgebraicGeometry.weierstrassCurveOfPoleRelation_toAffine_equation c (algebraMap k F) x y
+      hrel.symm
 
 end Place
 
