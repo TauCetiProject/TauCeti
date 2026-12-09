@@ -474,12 +474,9 @@ private theorem subdivisionCarrier_of_mem_support_subdivision_map {n : ℕ}
     (hd : d ∈ (subdivision R (subdivisionBarycenter K) n
       (map R (lastVertexMap K) n (single c 1))).support) :
     subdivisionCarrier K c.val d.val.val := by
-  classical
-  rw [← (map R (lastVertexMap K) n (single c 1)).sum_single, Finsupp.sum, map_sum] at hd
-  obtain ⟨e, he, hd⟩ := Finsupp.mem_support_finsetSum _ hd
-  rw [← smul_single_one, map_smul] at hd
+  obtain ⟨e, he, hd⟩ := exists_mem_support_of_mem_support_subdivision hd
   intro w hw
-  obtain ⟨τ, hτ, rfl⟩ := exists_le_eq_of_mem_support_subdivision e (Finsupp.support_smul hd) hw
+  obtain ⟨τ, hτ, rfl⟩ := exists_le_eq_of_mem_support_subdivision e hd hw
   -- The face `τ` lies in the image of `c` under the last-vertex map, which lies in the largest
   -- face of `K` in `c`.
   intro x hx

@@ -544,12 +544,8 @@ theorem support_orderedIteratedBarycentricSubdivisionRealizationHomeomorph_subse
   | succ r ih =>
     -- The cell `d` occurs in `Sd e` for a cell `e` of `Sd^r c`.
     rw [OrderedSimplicialChain.iteratedSubdivision_succ_apply] at hd
-    set z := OrderedSimplicialChain.iteratedSubdivision K R n r (Finsupp.single c 1)
-    rw [← z.sum_single, Finsupp.sum, map_sum] at hd
-    obtain ⟨e, he, hd⟩ := Finsupp.mem_support_finsetSum _ hd
-    rw [← Finsupp.smul_single_one, map_smul] at hd
+    obtain ⟨e, he, hd⟩ := OrderedSimplicialChain.exists_mem_support_of_mem_support_subdivision hd
     rw [orderedIteratedBarycentricSubdivisionRealizationHomeomorph_succ_apply]
-    exact ih he (support_orderedBarycentricSubdivisionRealizationHomeomorph_subset _ e
-      (Finsupp.support_smul hd) hx)
+    exact ih he (support_orderedBarycentricSubdivisionRealizationHomeomorph_subset _ e hd hx)
 
 end AbstractSimplicialComplex
