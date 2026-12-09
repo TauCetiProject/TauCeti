@@ -9,7 +9,7 @@ public import TauCeti.Analysis.HeisenbergModel.Fock.PolynomialVector
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.Analysis.Analytic.Uniqueness
-import TauCeti.Analysis.LaplaceTransform.ComplexMoments
+import TauCeti.Analysis.Analytic.ExponentialIntegral
 
 /-!
 # Taylor coefficients of the Fock Gaussian integral along a line
@@ -57,7 +57,16 @@ theorem hasFPowerSeriesOnBall_integral_cexp_gaussian [DecidableEq ι] (v : ι �
         exact Finset.sum_le_sum fun i _ ↦
           mul_le_mul_of_nonneg_left (norm_le_pi_norm w i) (norm_nonneg _)
       _ = C₀ * ‖w‖ := (Finset.sum_mul ..).symm
-  have hseries (r : ℝ≥0) (hr : 0 < r) := by
+  have hcoeff (n : ℕ) (w : ι → ℂ) :
+      L w ^ n / n.factorial * (gaussian ι w * f w) =
+        (polyVector 1 ((∑ i, C (v i) * X i) ^ n) w * f w) / n.factorial := by
+    rw [polyVector_apply, map_pow, map_sum]
+    simp only [map_mul, eval_C, eval_X, holomorphicCoord_apply, Pi.one_apply, ite_true, L]
+    ring
+  have hseries (r : ℝ≥0) (hr : 0 < r) :
+      HasFPowerSeriesOnBall (fun z : ℂ ↦ ∫ w, Complex.exp (z * L w) * gaussian ι w * f w ∂measure ι)
+        (.ofScalars ℂ fun n ↦ (∫ w, polyVector 1 ((∑ i, C (v i) * X i) ^ n) w * f w ∂measure ι) /
+          n.factorial) 0 r := by
     have hint : Integrable
         (fun w ↦ (Real.exp ((r : ℝ) * ‖L w‖) : ℂ) * (gaussian ι w * f w)) (measure ι) := by
       have hc : Continuous fun w ↦ (Real.exp ((r : ℝ) * ‖L w‖) : ℂ) * gaussian ι w :=
@@ -71,14 +80,8 @@ theorem hasFPowerSeriesOnBall_integral_cexp_gaussian [DecidableEq ι] (v : ι �
       gcongr
       · exact hLnorm w
       · exact_mod_cast hw
-    exact hasFPowerSeriesOnBall_integral_cexp_mul hL.aestronglyMeasurable hr hint
-  have hcoeff (n : ℕ) (w : ι → ℂ) :
-      L w ^ n / n.factorial * (gaussian ι w * f w) =
-        (polyVector 1 ((∑ i, C (v i) * X i) ^ n) w * f w) / n.factorial := by
-    rw [polyVector_apply, map_pow, map_sum]
-    simp only [map_mul, eval_C, eval_X, holomorphicCoord_apply, Pi.one_apply, ite_true, L]
-    ring
-  simp_rw [← mul_assoc (Complex.exp _) (gaussian ι _), hcoeff, integral_div] at hseries
+    simpa only [← mul_assoc (Complex.exp _) (gaussian ι _), hcoeff, integral_div] using
+      hasFPowerSeriesOnBall_integral_cexp_mul hL.aestronglyMeasurable hr hint
   refine ⟨ENNReal.eq_top_of_forall_nnreal_le (fun r ↦ ?_) |>.ge, by simp, ?_⟩
   · exact (ENNReal.coe_le_coe.mpr (le_add_of_nonneg_right zero_le_one)).trans
       (hseries (r + 1) (by positivity)).r_le
