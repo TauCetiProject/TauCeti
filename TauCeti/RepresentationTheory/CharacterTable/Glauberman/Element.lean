@@ -6,14 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Cyclic.Sign
+import TauCeti.Algebra.Group.Subgroup.ZPowers
 
 /-!
 # The canonical extension at one acting element
 
-Let a finite group `S` act on a finite group `Γ` with coprime orders. For an invariant
-irreducible character `χ` and its canonical extension `ψ` to `Γ ⋊ S`, Glauberman's Corollary 4
-says that, for each `a : S`, the function `t ↦ ψ (inr a * inl t)` on `C_Γ(a)` is a signed
-irreducible character. The acting group need not be cyclic or solvable. Here `C_Γ(a)` is
+Let a group `S` act on a finite group `Γ`. For an invariant irreducible character `χ` and its
+canonical extension `ψ` to `Γ ⋊ S`, Glauberman's Corollary 4 says that, for each `a : S` of
+finite order coprime to `|Γ|`, the function `t ↦ ψ (inr a * inl t)` on `C_Γ(a)` is a signed
+irreducible character. The acting group need not be finite, cyclic or solvable. Here `C_Γ(a)` is
 `FixedPoints.subgroup (Subgroup.zpowers a) Γ`, whose membership means `a • t = t`.
 
 This elementwise form of the cyclic sign theorem allows comparison of values on different
@@ -39,30 +40,38 @@ open SemidirectProduct Subgroup
 namespace TauCeti
 
 variable {k Γ S : Type*} [Field k] [IsAlgClosed k] [CharZero k] [Group Γ] [Group S]
-  [MulDistribMulAction S Γ] [Finite Γ] [Finite S] {χ : Γ → k}
+  [MulDistribMulAction S Γ] [Finite Γ] {χ : Γ → k}
   {ψ : Γ ⋊[MulDistribMulAction.toMulAut S Γ] S → k}
 
 /-- **Glauberman's sign at one acting element** (Glauberman 1968, Corollary 4).
 For any `a : S`, the canonical extension on `a C_Γ(a)` is a signed irreducible character of
-`C_Γ(a)`, assuming only that `|Γ|` is coprime to `|⟨a⟩|`. No cyclicity or solvability of
-`S` is required. -/
+`C_Γ(a)`, assuming only that `a` has finite order coprime to `|Γ|`. No finiteness,
+cyclicity or solvability of `S` is required. -/
 theorem IsCanonicalExtension.exists_sign_mul_irreducibleCharacter_zpowers
-    (a : S) (hcop : (Nat.card Γ).Coprime (Nat.card (zpowers a)))
+    (a : S) [Finite (zpowers a)] (hcop : (Nat.card Γ).Coprime (Nat.card (zpowers a)))
     (hχ : χ ∈ irreducibleCharacters k Γ)
     (hψ : IsCanonicalExtension (MulDistribMulAction.toMulAut S Γ) χ ψ) :
     ∃ (ε : ℤˣ) (β : FixedPoints.subgroup (zpowers a) Γ → k),
       β ∈ irreducibleCharacters k _ ∧
         ∀ t : FixedPoints.subgroup (zpowers a) Γ,
           ψ (inr a * inl (t : Γ)) = ((ε : ℤ) : k) * β t := by
-  have hres := hψ.comp_map (zpowers a).subtype hχ
-  -- The restricted action's homomorphism is the composite with the subgroup inclusion.
+  -- Restricting the action to `⟨a⟩` agrees with the bundled action of the subgroup.
+  have hφ : (MulDistribMulAction.toMulAut S Γ).comp (zpowers a).subtype =
+      MulDistribMulAction.toMulAut (zpowers a) Γ := by
+    ext s t
+    simp [Subgroup.smul_def]
   have hres' : IsCanonicalExtension (MulDistribMulAction.toMulAut (zpowers a) Γ) χ
       (ψ ∘ SemidirectProduct.map (MonoidHom.id Γ) (zpowers a).subtype
-        (fun _ => (MonoidHom.id_comp _).trans (MonoidHom.comp_id _).symm)) := hres
-  have hgen : zpowers (⟨a, mem_zpowers a⟩ : zpowers a) = ⊤ := by
-    apply Subgroup.map_injective (zpowers a).subtype_injective
-    simp
-  obtain ⟨ε, β, hβ, h⟩ := hres'.exists_sign_mul_irreducibleCharacter hcop hχ hgen
+        (fun s => by rw [← hφ]; rfl)) := by
+    -- Transport `comp_map` along `hφ`; the compatibility proof of the map depends on the action.
+    have key : ∀ (φ : zpowers a →* MulAut Γ), (MulDistribMulAction.toMulAut S Γ).comp
+        (zpowers a).subtype = φ → ∀ hc, IsCanonicalExtension φ χ
+          (ψ ∘ SemidirectProduct.map (MonoidHom.id Γ) (zpowers a).subtype hc) := by
+      rintro φ rfl _
+      exact hψ.comp_map (zpowers a).subtype hχ
+    exact key _ hφ _
+  obtain ⟨ε, β, hβ, h⟩ :=
+    hres'.exists_sign_mul_irreducibleCharacter hcop hχ (zpowers_mk_self_eq_top a)
   -- The semidirect-product map includes both coordinates into the original product.
   refine ⟨ε, β, hβ, fun t => ?_⟩
   simpa only [Function.comp_apply, map_mul, SemidirectProduct.map_inl,
@@ -71,7 +80,7 @@ theorem IsCanonicalExtension.exists_sign_mul_irreducibleCharacter_zpowers
 /-- The canonical extension of an invariant irreducible character does not vanish at an
 acting element whose order is coprime to `|Γ|`. -/
 theorem IsCanonicalExtension.apply_inr_ne_zero
-    (a : S) (hcop : (Nat.card Γ).Coprime (Nat.card (zpowers a)))
+    (a : S) [Finite (zpowers a)] (hcop : (Nat.card Γ).Coprime (Nat.card (zpowers a)))
     (hχ : χ ∈ irreducibleCharacters k Γ)
     (hψ : IsCanonicalExtension (MulDistribMulAction.toMulAut S Γ) χ ψ) :
     ψ (inr a) ≠ 0 := by
