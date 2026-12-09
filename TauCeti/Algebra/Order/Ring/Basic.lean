@@ -32,6 +32,9 @@ In a linearly ordered semiring, clipping two nonnegative elements `x`, `y` at `1
 lower bound `1 ≤ a x + y` when `a = 0` or `1 ≤ a`. This caps a dual certificate of a covering
 linear programme at `1` without losing feasibility.
 
+A piecewise lower bound for `P`, using either `h ≤ P` at small `h` or `κ * h ≤ P`
+at large `h`, preserves a common lower bound after taking the minimum with `Hmax`.
+
 In a linearly ordered commutative semiring with `ExistsAddOfLE`, `MulPosStrictMono` and
 `AddLeftReflectLE` (the assumptions of Mathlib's `two_mul_le_add_sq`, whose `AddLeftMono` follows
 from the others), equality holds in the AM-GM inequality `2 * a * b ≤ a ^ 2 + b ^ 2` only for
@@ -54,6 +57,8 @@ faces of a Morse box, where `n` is the dimension.
 * `TauCeti.natCast_mul_nonneg`: `0 ≤ (n : α) * b` when `0 < n → 0 ≤ b`.
 * `TauCeti.le_mul_min_add_min`: `c ≤ a min(x, c) + min(y, c)` from `c ≤ a x + y` for
   `c, x, y ≥ 0` and `a = 0 ∨ 1 ≤ a`.
+* `TauCeti.le_min_of_le_of_mul_le`: a piecewise lower bound for `P`
+  preserves `m ≤ min Hmax P`.
 * `TauCeti.mul_sq_lt_sq_of_mul_add_one_le`: `n s² < ε²` from `s (n + 1) ≤ ε` for `n, s ≥ 0` and
   `ε > 0`.
 * `TauCeti.max_mul_max_lt_of_mul_lt`: `max a 0 * max b 0 < c` from `0 < c` and `a * b < c`, and
@@ -63,6 +68,17 @@ faces of a Morse box, where `n` is the dimension.
 public section
 
 namespace TauCeti
+
+/-- A multiplicative lower bound and a nonshrinking condition preserve the lower bound `m`
+after taking the minimum with `Hmax`. -/
+theorem le_min_of_le_of_mul_le {R : Type*} [Semiring R] [LinearOrder R] [IsOrderedRing R]
+    {m h P Hmax κ δg : R} (hκ : 0 ≤ κ) (hmH : m ≤ Hmax)
+    (hmh : m ≤ h) (hmκδg : m ≤ κ * δg) (hlower : κ * h ≤ P)
+    (hnonshrink : h ≤ δg → h ≤ P) : m ≤ min Hmax P := by
+  apply le_min hmH
+  rcases le_or_gt h δg with hh | hh
+  · exact hmh.trans (hnonshrink hh)
+  · exact hmκδg.trans ((mul_le_mul_of_nonneg_left hh.le hκ).trans hlower)
 
 /-- Nonzero rescaling preserves the group power with exponent `-1` for positive values and `1`
 for negative values, provided negative rescaling inverts the group element. -/

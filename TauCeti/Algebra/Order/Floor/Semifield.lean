@@ -31,6 +31,10 @@ jet conditions on an integer interval of radius `B`.
 Rounding a dyadic rescaling down, `⌊a * 2 ^ k⌋₊ + 1 ≤ (⌊a⌋₊ + 1) * 2 ^ max k 0` for every
 integer `k`, which bounds counts of points in dyadic dilates of a box.
 
+A sequence in an ordered field, bounded by an endpoint and advancing by at least a fixed
+positive amount unless its next value reaches the endpoint, attains that endpoint within
+an explicit ceiling bound.
+
 For closed intervals `[0, W]` subdivided into `n > 0` equal cells of step `W / n`, clamping the
 floor index `⌊x / (W / n)⌋₊` at `n - 1` keeps the right endpoint `W` inside the last cell while
 preserving `[k * (W / n), (k + 1) * (W / n)]` for all `x ∈ [0, W]`. Similarly, `max 1 ⌈t⌉₊` gives
@@ -46,6 +50,9 @@ lying under a line above a block lower polygon.
 ## Main results
 
 * `TauCeti.natFloor_natCast_add_inv_two`: `⌊N + 1/2⌋₊ = N`.
+* `TauCeti.exists_le_eq_of_forall_lt_imp_eq_or_add_le`: a sequence bounded by `T` that advances
+  by at least a fixed `m > 0` unless its next value equals `T` reaches `T` within
+  `⌈(T - t 0) / m⌉₊ + 1` steps.
 * `TauCeti.le_ceil_div_mul`: `t ≤ ⌈t / τ⌉₊ * τ` for `τ > 0`.
 * `TauCeti.ceil_div_mul_lt_add`: `⌈t / τ⌉₊ * τ < t + τ` for `t ≥ 0` and `τ > 0`.
 * `TauCeti.natCast_ceil_div_sub_ceil_div_lt`: `⌈t / τ⌉₊ - ⌈s / τ⌉₊ < (t - s) / τ + 1`.
@@ -362,5 +369,33 @@ theorem natFloor_one_div_add_div_le {δ c : K} (hδ : 0 < δ) (hδ' : δ ≤ 1 /
   exact le_of_mul_le_mul_right hmul (by positivity)
 
 end Field
+
+/-- A sequence bounded above by `T`, whose preterminal steps reach `T` or advance by
+at least `m > 0`, attains `T` within `⌈(T - t 0) / m⌉₊ + 1` steps. -/
+theorem exists_le_eq_of_forall_lt_imp_eq_or_add_le {R : Type*} [Field R] [LinearOrder R]
+    [IsStrictOrderedRing R] [FloorSemiring R] {t : ℕ → R} {T m : R} (hm : 0 < m)
+    (hbound : ∀ k, t k ≤ T)
+    (hprogress : ∀ k, t k < T → t (k + 1) = T ∨ t k + m ≤ t (k + 1)) :
+    ∃ k ≤ ⌈(T - t 0) / m⌉₊ + 1, t k = T := by
+  let N := ⌈(T - t 0) / m⌉₊ + 1
+  by_contra! hne
+  have hstep (k : ℕ) (hk : k < N) : t k + m ≤ t (k + 1) :=
+    (hprogress k (lt_of_le_of_ne (hbound k) (hne k hk.le))).resolve_left
+      (hne (k + 1) (Nat.succ_le_iff.mpr hk))
+  have hlower (k : ℕ) (hk : k ≤ N) : t 0 + (k : R) * m ≤ t k := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      have hl := ih (Nat.le_of_succ_le hk)
+      have hs := hstep k (Nat.lt_of_succ_le hk)
+      push_cast
+      linarith
+  have hN : (T - t 0) / m < (N : R) := by
+    have := Nat.le_ceil ((T - t 0) / m)
+    dsimp [N]
+    push_cast
+    linarith
+  have hmul := (div_lt_iff₀ hm).mp hN
+  linarith [hlower N le_rfl, hbound N]
 
 end TauCeti
