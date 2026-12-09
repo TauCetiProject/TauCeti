@@ -44,6 +44,10 @@ give explicit `𝔤𝔩₂(ℂ)`-modules, such as the discrete series of `GL₂(
   components of its vectors. As `H_c` acts on `v_ℓ` by the distinct scalars `ℓ`, applying
   `H_c - ℓ` to a vector removes its `ℓ`-component, and an induction on the size of the support
   finishes.
+* `TauCeti.CompactWeightModule.weightVector_add_two_mul_mem`,
+  `TauCeti.CompactWeightModule.weightVector_sub_two_mul_mem`: a Lie submodule containing `v_ℓ`
+  contains the weight vectors reached from `v_ℓ` by raising or lowering through nonzero
+  coefficients.
 * `TauCeti.CompactWeightModule.one_lie_lieSubmodule`: the central scalar of every Lie submodule of
   `TauCeti.CompactWeightModule k μ` is `μ`.
 * `TauCeti.CompactWeightModule.gl2Casimir_lieSubmodule`: the Casimir operator of every Lie
@@ -386,6 +390,52 @@ theorem weightVector_mem_of_mem
     {v : CompactWeightModule k μ} (hv : v ∈ N) {ℓ : ℤ} (hℓ : equivFinsupp k μ v ℓ ≠ 0) :
     weightVector k μ ℓ ∈ N :=
   (N.toSubmodule.smul_mem_iff hℓ).mp (smul_weightVector_mem hv ℓ)
+
+/-! ### Raising and lowering inside a Lie submodule -/
+
+/-- **Raising inside a Lie submodule**: if `k + ℓ ≠ 0`, so that `X_c v_ℓ` is a nonzero multiple of
+`v_{ℓ + 2}`, a Lie submodule containing `v_ℓ` contains `v_{ℓ + 2}`. -/
+theorem weightVector_add_two_mem
+    {N : LieSubmodule ℂ (Matrix (Fin 2) (Fin 2) ℂ) (CompactWeightModule k μ)} {ℓ : ℤ}
+    (hk : k + ℓ ≠ 0) (h : weightVector k μ ℓ ∈ N) : weightVector k μ (ℓ + 2) ∈ N := by
+  have h' := N.lie_mem (x := compactCartanX) h
+  rw [lie_compactCartanX_weightVector] at h'
+  exact (N.toSubmodule.smul_mem_iff (div_ne_zero hk two_ne_zero)).mp h'
+
+/-- **Lowering inside a Lie submodule**: if `k - ℓ ≠ 0`, so that `Y_c v_ℓ` is a nonzero multiple
+of `v_{ℓ - 2}`, a Lie submodule containing `v_ℓ` contains `v_{ℓ - 2}`. -/
+theorem weightVector_sub_two_mem
+    {N : LieSubmodule ℂ (Matrix (Fin 2) (Fin 2) ℂ) (CompactWeightModule k μ)} {ℓ : ℤ}
+    (hk : k - ℓ ≠ 0) (h : weightVector k μ ℓ ∈ N) : weightVector k μ (ℓ - 2) ∈ N := by
+  have h' := N.lie_mem (x := compactCartanY) h
+  rw [lie_compactCartanY_weightVector] at h'
+  exact (N.toSubmodule.smul_mem_iff (div_ne_zero hk two_ne_zero)).mp h'
+
+/-- **Raising `t` times inside a Lie submodule**: if `k + ℓ + 2s ≠ 0` for every `s < t`, a Lie
+submodule containing `v_ℓ` contains `v_{ℓ + 2t}`. -/
+theorem weightVector_add_two_mul_mem
+    {N : LieSubmodule ℂ (Matrix (Fin 2) (Fin 2) ℂ) (CompactWeightModule k μ)} {ℓ : ℤ} {t : ℕ}
+    (hk : ∀ s < t, k + ((ℓ + 2 * s : ℤ) : ℂ) ≠ 0) (h : weightVector k μ ℓ ∈ N) :
+    weightVector k μ (ℓ + 2 * t) ∈ N := by
+  induction t with
+  | zero => simpa using h
+  | succ t ih =>
+    have := weightVector_add_two_mem (hk t t.lt_succ_self)
+      (ih fun s hs ↦ hk s (Nat.lt_succ_of_lt hs))
+    rwa [show ℓ + 2 * (t : ℤ) + 2 = ℓ + 2 * ((t + 1 : ℕ) : ℤ) by push_cast; ring] at this
+
+/-- **Lowering `t` times inside a Lie submodule**: if `k - (ℓ - 2s) ≠ 0` for every `s < t`, a Lie
+submodule containing `v_ℓ` contains `v_{ℓ - 2t}`. -/
+theorem weightVector_sub_two_mul_mem
+    {N : LieSubmodule ℂ (Matrix (Fin 2) (Fin 2) ℂ) (CompactWeightModule k μ)} {ℓ : ℤ} {t : ℕ}
+    (hk : ∀ s < t, k - ((ℓ - 2 * s : ℤ) : ℂ) ≠ 0) (h : weightVector k μ ℓ ∈ N) :
+    weightVector k μ (ℓ - 2 * t) ∈ N := by
+  induction t with
+  | zero => simpa using h
+  | succ t ih =>
+    have := weightVector_sub_two_mem (hk t t.lt_succ_self)
+      (ih fun s hs ↦ hk s (Nat.lt_succ_of_lt hs))
+    rwa [show ℓ - 2 * (t : ℤ) - 2 = ℓ - 2 * ((t + 1 : ℕ) : ℤ) by push_cast; ring] at this
 
 end CompactWeightModule
 
