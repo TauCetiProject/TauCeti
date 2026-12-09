@@ -96,6 +96,8 @@ homology.
 * `const_mem_contractiblePeriodicSolutions_hamiltonianVectorField_smul` (in
   `TauCeti.SmoothTwoForm.IsNondegenerate`): for `s ≠ 0`, the constant loop at a critical point
   of `F` is a contractible `1`-periodic orbit of `s F`.
+* `SmoothTwoForm.IsNondegenerate.pos_of_isMIntegralCurve_hamiltonianVectorField`: a nonconstant
+  orbit of a nonnegative Hamiltonian `F` lies where `F` is positive, hence in the support of `F`.
 
 ## References
 
@@ -395,6 +397,33 @@ theorem const_mem_contractiblePeriodicSolutions_hamiltonianVectorField_smul
   mem_contractiblePeriodicSolutions.2 ⟨mem_periodicSolutions_const_iff.2
     ⟨(h.isMIntegralCurve_const_hamiltonianVectorField_smul_iff hs).2 hx, fun _ ↦ rfl⟩,
     ContinuousMap.const _ x, ⟨x, ContinuousMap.Homotopic.refl _⟩, fun _ ↦ rfl⟩
+
+/-- **Nonconstant orbits of a nonnegative Hamiltonian lie where it is positive.** Let `σ` be a
+nondegenerate two-form on a boundaryless manifold modelled on a finite-dimensional space, and
+`F ≥ 0` a `C¹` function. A nonconstant integral curve of `X_F` lies in the set where `F` is
+positive. In particular it lies in the support of `F`. -/
+theorem pos_of_isMIntegralCurve_hamiltonianVectorField (h : σ.IsNondegenerate) {F : M → ℝ}
+    (hF : ContMDiff I 𝓘(ℝ) 1 F) (hF0 : ∀ x, 0 ≤ F x) {γ : ℝ → M}
+    (hγ : IsMIntegralCurve γ (σ.hamiltonianVectorField F)) (hne : ∃ t, γ t ≠ γ 0) (t : ℝ) :
+    0 < F (γ t) := by
+  refine (hF0 _).lt_of_ne' fun hz ↦ ?_
+  obtain ⟨t₁, ht₁⟩ := hne
+  -- By conservation of energy `F` vanishes along `γ`, so every point of `γ` is a minimum of `F`,
+  -- hence a critical point, where `X_F` vanishes.
+  have hzero (s : ℝ) : σ.hamiltonianVectorField F (γ s) = 0 := by
+    have hlev : F (γ s) = 0 := by
+      rw [(h.isHamiltonianVectorField_hamiltonianVectorField F).apply_eq_of_isMIntegralCurve hγ
+        (fun _ ↦ hF.mdifferentiableAt one_ne_zero) t s, hz]
+    exact h.hamiltonianVectorField_eq_zero_iff.2 <| mem_criticalPoints.1 <|
+      (isMinOn_univ_iff.2 fun y ↦ hlev ▸ hF0 y).mem_criticalPoints
+        BoundarylessManifold.isInteriorPoint
+  -- So `γ` and the constant curve at `γ 0` are integral curves of the zero field.
+  have hγ0 : IsMIntegralCurve γ (fun x ↦ (0 : TangentSpace I x)) :=
+    (isMIntegralCurve_congr_vectorField hzero).1 hγ
+  have hc := isMIntegralCurve_Ioo_eq_of_contMDiff_boundaryless (t₀ := 0)
+    (Bundle.contMDiff_zeroSection ℝ (TangentSpace I : M → Type _)) hγ0
+    (isMIntegralCurve_const (x := γ 0) rfl) rfl
+  exact ht₁ (congrFun hc t₁)
 
 end SmoothTwoForm.IsNondegenerate
 
