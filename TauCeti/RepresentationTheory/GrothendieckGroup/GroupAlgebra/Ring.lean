@@ -125,7 +125,7 @@ theorem fdRepK0RingEquiv_of (V : FDRep k G) :
 
 /-- The class of a bundled representation agrees under `Representation.asModuleFG` and under
 `TauCeti.fdRepK0RingEquiv`. -/
-theorem exactK0_of_asModuleFG_eq_fdRep {F M W : Type u} [Field F] [Group M] [Finite M]
+theorem exactK0_of_asModuleFG_eq_fdRep {F M W : Type u} [Field F] [Monoid M] [Finite M]
     [AddCommGroup W] [Module F W] [FiniteDimensional F W] (ρ : Representation F M W) :
     (ExactK0.of (Representation.asModuleFG ρ) : ExactK0 (finiteModulesExactStructure F[M])) =
       fdRepK0RingEquiv F M (ExactK0.of (FDRep.of ρ)) := by
