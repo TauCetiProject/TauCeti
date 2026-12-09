@@ -79,6 +79,8 @@ the image of `K_*ᴹ(F)`, `∂_π(x y) = res_π(x) ∂_π(y)`, with `res_π(x)` 
   residue at only finitely many monic irreducible polynomials.
 * `TauCeti.MilnorK.ratFuncResidue_ofUnit`, `TauCeti.MilnorK.ratFuncInftyResidue_ofUnit`: in degree
   one the residues are the orders, `∂_π{f} = ord_π f` and `∂_∞{f} = -deg f`.
+* `TauCeti.MilnorK.ratFuncInftyResidue_ofUnit_mul_ofUnit`: in degree two `∂_∞` is the tame symbol
+  at infinity, read through the degrees and leading coefficients.
 * `TauCeti.MilnorK.ratFuncResidue_map_C_mul`, `TauCeti.MilnorK.ratFuncInftyResidue_map_C_mul`,
   `TauCeti.MilnorK.ratFuncInftyResidue_map_C`: the residues are linear over `K_*ᴹ(F)`, and `∂_∞`
   kills the image of `K_*ᴹ(F)`.
@@ -412,6 +414,33 @@ theorem ratFuncInftyResidue_mem_degree {n : ℕ} {x : MilnorK (RatFunc F)}
 theorem ratFuncInftyResidue_ofUnit (f : (RatFunc F)ˣ) :
     ratFuncInftyResidue F (ofUnit f) = -((f : RatFunc F).intDegree : MilnorK F) := by
   simp [ratFuncInftyResidue, Place.ord_valuation, ord_infty]
+
+/-- **The residue at infinity in degree two** is the tame symbol at infinity, read through the
+leading coefficients: `∂_∞{f, g} = {(-1) ^ (deg f deg g) lc(f) ^ (-deg g) lc(g) ^ (deg f)}`, where
+`deg` is `RatFunc.intDegree` and `lc` is `RatFunc.leadingCoeffHom`. -/
+theorem ratFuncInftyResidue_ofUnit_mul_ofUnit (f g : (RatFunc F)ˣ) :
+    ratFuncInftyResidue F (ofUnit f * ofUnit g) =
+      ofUnit ((-1) ^ ((f : RatFunc F).intDegree * (g : RatFunc F).intDegree) *
+        Units.map (RatFunc.leadingCoeffHom (K := F) : RatFunc F →* F) f ^
+          (-(g : RatFunc F).intDegree) *
+        Units.map (RatFunc.leadingCoeffHom (K := F) : RatFunc F →* F) g ^
+          (f : RatFunc F).intDegree) := by
+  -- The tame symbol at infinity is the reduced unit part of the tame unit, of order zero.
+  have htame : (infty F).valuation.tameSymbol f g =
+      (infty F).valuation.unitPartResidue _ (ord_infty_inv_mk0_X F)
+        ((infty F).valuation.tameUnit f g) := by
+    rw [Valuation.tameSymbol_def,
+      Valuation.unitPartResidue_of_ord_eq_zero _ _ _ (Valuation.ord_tameUnit _ f g)]
+  simp only [ratFuncInftyResidue, AddMonoidHom.coe_comp, Function.comp_apply,
+    Valuation.milnorResidue_ofUnit_mul_ofUnit, RingHom.toAddMonoidHom_eq_coe,
+    AddMonoidHom.coe_ofClass, map_ofUnit]
+  congr 1
+  ext
+  have hneg : RatFunc.leadingCoeffHom (-1 : RatFunc F) = -1 := by
+    simpa using RatFunc.leadingCoeffHom_C (K := F) (-1)
+  rw [Units.coe_map, MonoidHom.coe_ofClass, htame, inftyResidueFieldToConst_unitPartResidue,
+    Valuation.tameUnit_def]
+  simp [Place.ord_valuation, ord_infty, Units.val_zpow_eq_zpow_val, map_zpow₀, hneg]
 
 /-- A nonzero constant has order zero at infinity. -/
 private theorem ord_infty_C (c : Fˣ) : (infty F).valuation.ord (RatFunc.C (c : F)) = 0 := by
