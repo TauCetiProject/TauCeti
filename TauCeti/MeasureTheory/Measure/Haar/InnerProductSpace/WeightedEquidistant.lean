@@ -12,12 +12,13 @@ import Mathlib.Geometry.Euclidean.PerpBisector
 /-!
 # Weighted equidistant sets are null
 
-Let `V` be a finite-dimensional real inner product space, let `u ≠ v` be two points of `V`, and
-let `a` and `b` be real numbers that are not both zero. The set
-`{y | b * dist y u ^ 2 = a * dist y v ^ 2}` is null for every additive Haar measure on `V`.
+Let `V` be a nontrivial finite-dimensional real inner product space, let `u` and `v` be points
+of `V`, and let `a` and `b` be real numbers with `a ≠ b`, or with `a = b ≠ 0` and `u ≠ v`. The set
+`{y | b * dist y u ^ 2 = a * dist y v ^ 2}` is null for every additive Haar measure on `V`. In the
+other cases the set is all of `V`.
 
-* If `a = b`, then `a ≠ 0` and the set is the perpendicular bisector of `u` and `v`, a proper
-  affine subspace.
+* If `a = b`, then `a ≠ 0` and `u ≠ v`, and the set is the perpendicular bisector of `u` and `v`,
+  a proper affine subspace.
 * If `a ≠ b`, then the set is contained in a sphere about the point
   `m = (b - a)⁻¹ • (b • u - a • v)`: for each point `y` of the set, `dist y m ^ 2` is the constant
   `(a * ‖m - v‖ ^ 2 - b * ‖m - u‖ ^ 2) / (b - a)`. The sphere can have radius zero.
@@ -28,8 +29,8 @@ from two points has this form, with the two heights as weights.
 ## Main statements
 
 * `MeasureTheory.Measure.addHaar_setOfPred_mul_dist_sq_eq_mul_dist_sq`: the set
-  `{y | b * dist y u ^ 2 = a * dist y v ^ 2}` is null for every additive Haar measure, when
-  `u ≠ v` and `a ≠ 0 ∨ b ≠ 0`.
+  `{y | b * dist y u ^ 2 = a * dist y v ^ 2}` is null for every additive Haar measure on a
+  nontrivial space, when `a ≠ b ∨ a ≠ 0 ∧ u ≠ v`.
 -/
 
 public section
@@ -42,17 +43,16 @@ namespace MeasureTheory.Measure
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V]
 
-/-- **Weighted equidistant sets are null.** For distinct points `u` and `v` of a
-finite-dimensional real inner product space and real weights `a` and `b` that are not both zero,
-the set `{y | b * dist y u ^ 2 = a * dist y v ^ 2}` is null for every additive Haar measure. It is
-a hyperplane if `a = b`, and it is contained in a sphere if `a ≠ b`. -/
-theorem addHaar_setOfPred_mul_dist_sq_eq_mul_dist_sq (μ : Measure V) [μ.IsAddHaarMeasure]
-    {u v : V} (huv : u ≠ v) {a b : ℝ} (hab : a ≠ 0 ∨ b ≠ 0) :
+/-- **Weighted equidistant sets are null.** For points `u` and `v` of a nontrivial
+finite-dimensional real inner product space and real weights `a` and `b` with `a ≠ b`, or with
+`a ≠ 0` and `u ≠ v`, the set `{y | b * dist y u ^ 2 = a * dist y v ^ 2}` is null for every additive
+Haar measure. It is a hyperplane if `a = b`, and it is contained in a sphere if `a ≠ b`. -/
+theorem addHaar_setOfPred_mul_dist_sq_eq_mul_dist_sq [Nontrivial V] (μ : Measure V)
+    [μ.IsAddHaarMeasure] {u v : V} {a b : ℝ} (h : a ≠ b ∨ a ≠ 0 ∧ u ≠ v) :
     μ {y | b * dist y u ^ 2 = a * dist y v ^ 2} = 0 := by
-  have : Nontrivial V := nontrivial_of_ne u v huv
   rcases eq_or_ne a b with rfl | hne
   · -- Equal weights: the set is the perpendicular bisector of `u` and `v`.
-    have ha : a ≠ 0 := hab.elim id id
+    obtain ⟨ha, huv⟩ := h.resolve_left (not_not.2 rfl)
     refine measure_mono_null (fun y hy ↦ ?_)
       (addHaar_affineSubspace μ (AffineSubspace.perpBisector u v) (by simpa using huv))
     rw [SetLike.mem_coe, AffineSubspace.mem_perpBisector_iff_dist_eq]

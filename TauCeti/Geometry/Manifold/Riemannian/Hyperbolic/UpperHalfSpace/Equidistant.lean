@@ -36,8 +36,8 @@ volume too. This is the counterpart in every dimension of
 
 ## References
 
-* J. Ratcliffe, *Foundations of Hyperbolic Manifolds*, Springer GTM 149 (fundamental polyhedra
-  and Dirichlet domains).
+* Ratcliffe, *Foundations of Hyperbolic Manifolds*, GTM 149, for fundamental polyhedra and
+  Dirichlet domains.
 -/
 
 public section
@@ -79,6 +79,6 @@ theorem volume_setOfPred_dist_eq_dist {p q : UpperHalfSpace E} (hpq : p ≠ q) :
     exact dist_eq_dist_iff_height_mul_dist_sq_eq x
   rw [h]
   exact volume_preimage_coe_null (Measure.addHaar_setOfPred_mul_dist_sq_eq_mul_dist_sq volume
-    (coe_injective.ne hpq) (Or.inl (height_pos p).ne'))
+    (Or.inr ⟨(height_pos p).ne', coe_injective.ne hpq⟩))
 
 end TauCeti.UpperHalfSpace

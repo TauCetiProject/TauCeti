@@ -39,8 +39,8 @@ The file follows its `PSL(2, ℝ)` counterpart for Fuchsian groups,
 
 ## References
 
-* J. Ratcliffe, *Foundations of Hyperbolic Manifolds*, Springer GTM 149 (fundamental polyhedra
-  and Dirichlet domains).
+* Ratcliffe, *Foundations of Hyperbolic Manifolds*, GTM 149, for fundamental polyhedra and
+  Dirichlet domains.
 -/
 
 public section
