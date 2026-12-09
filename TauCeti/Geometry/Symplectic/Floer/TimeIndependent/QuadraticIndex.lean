@@ -54,7 +54,8 @@ shifting `c` by `2π k`: reading `∂s + i ∂t - c(s)` in the loop of frames `t
 * `TauCeti.SymplecticForm.index_floerSobolevOperator_div_two_mul_norm_sq`: the index of the
   linearized Floer operator between the origins of `(c₋ / 2) ‖y‖²` and `(c₊ / 2) ‖y‖²` is
   `2 n (⌊c₋ / 2π⌋ - ⌊c₊ / 2π⌋)`.
-* `TauCeti.CylinderSobolev.index_scalarCauchyRiemannOperator`: the index of `∂s + i ∂t - c(s)`.
+* `TauCeti.CylinderSobolev.index_scalarCauchyRiemannOperator`: the index of `∂s + i ∂t - c(s)`,
+  which is Fredholm (`TauCeti.CylinderSobolev.isFredholm_scalarCauchyRiemannOperator`).
 
 ## References
 
@@ -314,6 +315,38 @@ theorem index_scalarCauchyRiemannOperator {c : ℝ → ℝ} (hc : ContDiff ℝ 2
     (fun _ _ ↦ imInnerSymplecticForm_compatible) contDiff_const
     (tendstoUniformlyOn_const _ _ _)
     (SymplecticForm.tendstoUniformlyOn_sliceDefect_const_zero _ _)
+    (tendstoUniformlyOn_const _ _ _)
+    (SymplecticForm.tendstoUniformlyOn_sliceDefect_const_zero _ _)
+
+/-- **`∂s + i ∂t - c(s)` is Fredholm.** Let `F` be a finite-dimensional complex inner product space,
+and let `c` be a `C²` real coefficient equal to `c₋` near `-∞` and to `c₊` near `+∞`, with
+`c₋, c₊ ∉ 2π ℤ`. Then the operator `∂s + i ∂t - c(s)` from `W^{1,2}(ℝ × S¹, F)` to
+`L²(ℝ × S¹, F)` is Fredholm, of the index `index_scalarCauchyRiemannOperator`. -/
+theorem isFredholm_scalarCauchyRiemannOperator {c : ℝ → ℝ} (hc : ContDiff ℝ 2 c) {cm cp : ℝ}
+    (hcm : ∀ᶠ s in atBot, c s = cm) (hcp : ∀ᶠ s in atTop, c s = cp)
+    (hcm' : ∀ k : ℤ, cm ≠ 2 * π * k) (hcp' : ∀ k : ℤ, cp ≠ 2 * π * k) :
+    (scalarCauchyRiemannOperator F c).IsFredholm := by
+  obtain ⟨a, ha⟩ := eventually_atBot.1 hcm
+  obtain ⟨b, hb⟩ := eventually_atTop.1 hcp
+  have hcyl := SymplecticForm.isCylindricalNearEnds_div_two_mul_norm_sq (F := F) hc
+    (R := max (-a) b) (fun s hs ↦ ha s (by linarith [le_max_left (-a) b]))
+    (fun s hs ↦ hb s ((le_max_right _ _).trans hs)) fun _ ↦ 0
+  have hXm := lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (G := F) (cm / 2)
+  have hXp := lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (G := F) (cp / 2)
+  rw [← floerSobolevOperator_div_two_mul_norm_sq c fun _ ↦ 0]
+  exact SymplecticForm.isFredholm_floerSobolevOperator_of_cylindrical_of_compatible _
+    imInnerSymplecticForm_apply hcyl contDiff_const contDiff_const
+    (contDiff_uncurry_div_two_mul_norm_sq ℂ (c := fun z : ℝ × ℝ ↦ c z.1)
+      (hc.comp contDiff_fst))
+    (fun _ _ ↦ imInnerSymplecticForm_compatible) contDiff_const
+    hXm ((contDiff_div_two_mul_norm_sq ℂ cm).comp contDiff_snd) (fun _ ↦ rfl)
+    (SymplecticForm.hasDerivAt_const_zero_div_two_mul_norm_sq cm) (fun _ ↦ rfl)
+    (SymplecticForm.isNondegenerateFixedPt_div_two_mul_norm_sq hcm' hXm)
+    (tendstoUniformlyOn_const _ _ _)
+    (SymplecticForm.tendstoUniformlyOn_sliceDefect_const_zero _ _)
+    hXp ((contDiff_div_two_mul_norm_sq ℂ cp).comp contDiff_snd) (fun _ ↦ rfl)
+    (SymplecticForm.hasDerivAt_const_zero_div_two_mul_norm_sq cp) (fun _ ↦ rfl)
+    (SymplecticForm.isNondegenerateFixedPt_div_two_mul_norm_sq hcp' hXp)
     (tendstoUniformlyOn_const _ _ _)
     (SymplecticForm.tendstoUniformlyOn_sliceDefect_const_zero _ _)
 
