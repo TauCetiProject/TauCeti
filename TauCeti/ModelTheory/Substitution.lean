@@ -48,8 +48,10 @@ system along `g`.
 * `FirstOrder.Language.BoundedFormula.inl_mem_freeVarFinset_toFormula`: opening the bound
   positions keeps the free variables, as the left summand.
 * `FirstOrder.Language.LHom.onBoundedFormula_relabel`,
-  `FirstOrder.Language.LHom.onFormula_toFormula` and
-  `FirstOrder.Language.LHom.onBoundedFormula_subst`: a language map commutes with relabelling,
+  `FirstOrder.Language.LHom.onFormula_relabel`,
+  `FirstOrder.Language.LHom.onFormula_toFormula`,
+  `FirstOrder.Language.LHom.onBoundedFormula_subst` and
+  `FirstOrder.Language.LHom.onFormula_subst`: a language map commutes with relabelling,
   opening the bound positions and substitution.
 * `FirstOrder.Language.LHom.freeVarFinset_onBoundedFormula` and
   `FirstOrder.Language.LHom.freeVarFinset_onFormula`: a language map keeps the free variables.
@@ -311,6 +313,12 @@ theorem onBoundedFormula_relabel {m : ℕ} (f : α → β ⊕ Fin m) {k : ℕ}
       onBoundedFormulaInf_relabel, onBoundedFormulaInf_toInf,
       TauCeti.BoundedFormulaInf.relabel_toInf])
 
+/-- A language map commutes with relabelling the free variables of a formula. -/
+@[simp]
+theorem onFormula_relabel (f : α → β) (φ : L.Formula α) :
+    g.onFormula (φ.relabel f) = (g.onFormula φ).relabel f :=
+  onBoundedFormula_relabel g _ φ
+
 /-- A language map commutes with turning the bound positions of a formula into free variables. -/
 @[simp]
 theorem onFormula_toFormula {k : ℕ} (φ : L.BoundedFormula α k) :
@@ -329,6 +337,13 @@ theorem onBoundedFormula_subst {k : ℕ} (φ : L.BoundedFormula α k) (f : α �
     rw [← onBoundedFormulaInf_toInf, ← TauCeti.BoundedFormulaInf.subst_toInf,
       onBoundedFormulaInf_subst, onBoundedFormulaInf_toInf,
       TauCeti.BoundedFormulaInf.subst_toInf])
+
+/-- A language map commutes with substitution of terms for the free variables of a formula,
+acting on the substituted terms. -/
+@[simp]
+theorem onFormula_subst (φ : L.Formula α) (f : α → L.Term β) :
+    g.onFormula (φ.subst f) = (g.onFormula φ).subst fun a => g.onTerm (f a) :=
+  onBoundedFormula_subst g φ f
 
 /-- A language map preserves the free variables of a bounded formula. -/
 @[simp]

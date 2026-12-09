@@ -355,8 +355,7 @@ variable {L L' : Language} {α : Type*} {k : ℕ} (g : L →ᴸ L')
 @[simp]
 theorem onFormula_inst (φ : L.BoundedFormula α k) (ts : Fin k → L.Term α) :
     g.onFormula (φ.inst ts) = (g.onBoundedFormula φ).inst fun i => g.onTerm (ts i) := by
-  rw [BoundedFormula.inst_def, BoundedFormula.inst_def, onFormula, onBoundedFormula_subst,
-    ← onFormula, onFormula_toFormula]
+  rw [BoundedFormula.inst_def, BoundedFormula.inst_def, onFormula_subst, onFormula_toFormula]
   congr 1
   funext x
   cases x <;> rfl
