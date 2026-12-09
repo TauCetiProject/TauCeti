@@ -52,8 +52,7 @@ divisors, since `μ_Δ` takes values in `Δ`
 (`TauCeti.Toric.DelzantQuotient.reducedMomentMap_mem_facetPolyhedron`).
 Then `W = M_Δ`, and the map `H^{2r}(M_Δ, M_Δ) ⟶ H^{2r}(M_Δ)` vanishes
 (`TopPair.singularCohomologyπ_ofSubset_univ`). For two facets this reads `D_j ⌣ D_k = 0` when the
-facets `j` and `k` do not meet in `Δ`
-(`TauCeti.Toric.IsDelzant.singularCup_facetClass_facetClass_eq_zero`).
+facets `j` and `k` do not meet in `Δ`.
 
 The comparison of the facet presentation ring with the cohomology ring of `M_Δ`, which needs the
 cohomology ring with integral coefficients and the additive computation of
@@ -70,8 +69,6 @@ cohomology ring with integral coefficients and the additive computation of
   cohomology of `M_Δ` relative to the complement of the facet divisor.
 * `TauCeti.Toric.IsDelzant.singularCohomologyMap_facetClass_eq_zero`: `D_j` restricts to zero off
   the facet divisor.
-* `TauCeti.Toric.IsDelzant.singularCup_facetClass_facetClass_eq_zero`: `D_j ⌣ D_k = 0` for facets
-  that do not meet.
 * `TauCeti.Toric.IsDelzant.facetMonomial_eq_zero_of_isNonface`: the Stanley–Reisner relations.
 
 ## References
@@ -247,7 +244,9 @@ theorem facetMonomial_mem_range_singularCohomologyπ
 /-- **The Stanley–Reisner relations.** If the facets of a list `[j₁, …, j_r]` include a nonface
 `s`, a set of facets on all of which no point of the Delzant polytope `Δ` lies, then the product
 `D_{j₁} ⌣ ⋯ ⌣ D_{j_r}` of their facet classes vanishes in `H^{2r}(M_Δ; ℤ)`. In particular
-`∏_{j ∈ s} D_j = 0`, taking for the list any enumeration of `s`. -/
+`∏_{j ∈ s} D_j = 0`, taking for the list any enumeration of `s`. For two facets `j` and `k` that do
+not meet, the list `[j, k]` gives `D_j ⌣ (D_k ⌣ 1) = 0`, which is `D_j ⌣ D_k = 0` by the right unit
+law `TopCat.singularCup_constSingularCocycle_right`. -/
 theorem facetMonomial_eq_zero_of_isNonface {s : Finset ι} (hs : IsNonface i u c s) {l : List ι}
     (hl : ∀ j ∈ s, j ∈ l) : hΔ.facetMonomial hi l = 0 := by
   have hβ := surjective_linearCombination_real hi.span_range_eq_top hΔ.surjective_linearCombination
@@ -257,28 +256,6 @@ theorem facetMonomial_eq_zero_of_isNonface {s : Finset ι} (hs : IsNonface i u c
   refine eq_univ_of_forall fun x ↦ ?_
   obtain ⟨j, hj, hne⟩ := exists_reducedMomentMap_apply_ne_of_isNonface hβ hs x
   exact ⟨j, hl j hj, hne⟩
-
-/-- **Disjoint facets.** If the facets `j` and `k` of the Delzant polytope `Δ` do not meet, then
-the product `D_j ⌣ D_k` of their facet classes vanishes in `H⁴(M_Δ; ℤ)`. -/
-theorem singularCup_facetClass_facetClass_eq_zero [DecidableEq ι] {j k : ι}
-    (hjk : IsNonface i u c {j, k}) :
-    (TopCat.of (DelzantQuotient i u c)).singularCup ℤ (ModuleCat.uliftTensorSelfIso ℤ).inv
-      (ModuleCat.uliftTensorSelfIso ℤ).hom 2 2 4 rfl (hΔ.facetClass hi j)
-        (hΔ.facetClass hi k) = 0 := by
-  have hβ := surjective_linearCombination_real hi.span_range_eq_top hΔ.surjective_linearCombination
-  have h := TopCat.singularCup_mem_range_singularCohomologyπ ℤ (p := 2) (q := 2) (n := 4)
-    (ModuleCat.uliftTensorSelfIso ℤ).inv (ModuleCat.uliftTensorSelfIso ℤ).hom
-    ((isOpen_setOf_reducedMomentMap_apply_ne hβ j).preimage continuous_subtypeVal)
-    ((isOpen_setOf_reducedMomentMap_apply_ne hβ k).preimage continuous_subtypeVal)
-    rfl (hΔ.facetClass_mem_range_singularCohomologyπ hi hβ j)
-    (hΔ.facetClass_mem_range_singularCohomologyπ hi hβ k)
-  refine TopPair.eq_zero_of_mem_range_singularCohomologyπ ?_ h
-  -- Every point of `M_Δ` lies off one of the two facet divisors.
-  refine eq_univ_of_forall fun x ↦ ?_
-  obtain ⟨l, hl, hne⟩ := exists_reducedMomentMap_apply_ne_of_isNonface hβ hjk x
-  rcases Finset.mem_insert.1 hl with rfl | hl
-  · exact Or.inl hne
-  · exact Or.inr (Finset.mem_singleton.1 hl ▸ hne)
 
 end IsDelzant
 
