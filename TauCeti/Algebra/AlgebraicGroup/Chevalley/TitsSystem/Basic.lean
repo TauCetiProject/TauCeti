@@ -295,6 +295,12 @@ theorem titsSubgroupNMulEquiv_titsSimpleRep (i : Fin t.rank) :
 noncomputable def titsSimpleReflection (i : Fin t.rank) : (D.titsSystem K).WeylGroup :=
   QuotientGroup.mk (D.titsSimpleRep K i)
 
+/-- The `i`-th simple reflection is the class of the pinned representative
+`D.titsSimpleRep K i`. -/
+theorem titsSimpleReflection_def (i : Fin t.rank) :
+    D.titsSimpleReflection K i = QuotientGroup.mk (D.titsSimpleRep K i) :=
+  (rfl)
+
 /-- The simple reflections of `D.titsSystem K` are the classes `D.titsSimpleReflection K i`. -/
 @[simp]
 theorem titsSystem_simple :
