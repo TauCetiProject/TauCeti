@@ -253,16 +253,29 @@ section Multidegree
 
 variable {I : Type*}
 
+/-- Lists of letters with multidegree `ν`, counting each letter separately. -/
+abbrev MultidegreeWords (ν : I →₀ ℕ) :=
+  {w : List I // (w.map fun i => Finsupp.single i 1).sum = ν}
+
+instance (ν : I →₀ ℕ) : Finite (MultidegreeWords ν) :=
+  (Finsupp.linearIndependent_single_one ℕ I).finite_setOf_sum_map_eq ν
+
 variable (R : Type*) {A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+
+/-- The multidegree word span is spanned by the products indexed by `MultidegreeWords`. -/
+theorem wordSpan_single_eq_span_range (e : I → A) (ν : I →₀ ℕ) :
+    wordSpan R e (fun i => Finsupp.single i 1) ν =
+      Submodule.span R (Set.range fun w : MultidegreeWords ν => (w.val.map e).prod) := by
+  rw [wordSpan_def]
+  exact congrArg (Submodule.span R)
+    (Set.image_eq_range (fun w : List I => (w.map e).prod)
+      {w | (w.map fun i => Finsupp.single i 1).sum = ν})
 
 /-- For the multidegree grading, each word span is finitely generated. -/
 theorem finite_wordSpan_single (e : I → A) (ν : I →₀ ℕ) :
     Module.Finite R (wordSpan R e (fun i => Finsupp.single i 1) ν) := by
-  rw [wordSpan_def]
-  have hfin := (Finsupp.linearIndependent_single_one ℕ I).finite_setOf_sum_map_eq ν
-  refine Module.Finite.span_of_finite R ((hfin.image fun l => (l.map e).prod).subset ?_)
-  rintro _ ⟨l, hl, rfl⟩
-  exact ⟨l, hl, rfl⟩
+  rw [wordSpan_single_eq_span_range]
+  exact Module.Finite.span_of_finite R (Set.finite_range _)
 
 /-- For the multidegree grading, the word span of degree `0` is the line `R ∙ 1`. -/
 theorem wordSpan_single_zero (e : I → A) :
