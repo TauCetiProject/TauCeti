@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
-public import TauCeti.Analysis.BoundedVariation
+public import TauCeti.Analysis.BoundedVariation.IntervalIntegral
 public import TauCeti.NumberTheory.DiophantineApproximation.ContinuedFractions.Convergents
 import TauCeti.Algebra.BigOperators.ModEq
 import TauCeti.Topology.EMetricSpace.BoundedVariation
