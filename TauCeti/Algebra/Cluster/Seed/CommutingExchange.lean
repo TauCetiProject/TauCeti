@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.Seed.Laurent
+public import TauCeti.Algebra.Cluster.Seed.Gauge
+public import TauCeti.Algebra.Cluster.Seed.Opposite
 
 import TauCeti.Algebra.Cluster.Seed.Homogeneous
 import TauCeti.RingTheory.Ideal.Operations
@@ -71,6 +73,14 @@ theorem mem_pairCoefficientAlgebra_iff (s : Seed c row u B) (i j : K) {b : B} :
     simp [pairDegree_apply]
   rw [pairCoefficientAlgebra, BasedChart.mem_subalgebra_iff, hker]
 
+/-- The pair coefficient algebra is the chart subalgebra on the pair lattice. -/
+theorem pairCoefficientAlgebra_eq_subalgebra_pairLattice (s : Seed c row u B) (i j : K) :
+    s.pairCoefficientAlgebra i j = s.chart.subalgebra (pairLattice (row i) (row j)) := by
+  have hker : (pairDegree (row i) (row j) 1 1).ker = pairLattice (row i) (row j) := by
+    ext a
+    simp [pairDegree_apply, mem_pairLattice]
+  rw [pairCoefficientAlgebra, hker]
+
 /-- A normalized monomial belongs to the coefficient algebra if both distinguished exponents
 are zero. -/
 theorem monomial_mem_pairCoefficientAlgebra (s : Seed c row u B) {a : I →₀ ℤ}
@@ -103,6 +113,17 @@ theorem pairCoefficientAlgebra_comm (s : Seed c row u B) (i j : K) :
     s.pairCoefficientAlgebra i j = s.pairCoefficientAlgebra j i := by
   ext b
   simp only [mem_pairCoefficientAlgebra_iff, and_comm]
+
+/-- Passing to the opposite algebra transports the pair coefficient algebra. -/
+@[simp]
+theorem pairCoefficientAlgebra_op (s : Seed c row u B) (i j : K) :
+    s.op.pairCoefficientAlgebra i j = (s.pairCoefficientAlgebra i j).op := by
+  have hop (A : Set B) : MulOpposite.unop ⁻¹' A = MulOpposite.op '' A :=
+    (MulOpposite.opEquiv.image_eq_preimage_symm A).symm
+  rw [pairCoefficientAlgebra_eq_subalgebra_pairLattice,
+    pairCoefficientAlgebra_eq_subalgebra_pairLattice, BasedChart.subalgebra_eq_adjoin,
+    BasedChart.subalgebra_eq_adjoin, Subalgebra.op_adjoin, hop, Set.image_image]
+  simp only [op_monomial, Units.coe_opEquiv_symm, MulOpposite.unop_op]
 
 variable [DecidableEq K]
 
@@ -362,6 +383,62 @@ theorem pairExchangeAlgebra_comm (s : Seed c row u B) (i j : K) :
       s.exchangeElement_mem_pairExchangeAlgebra l k (Or.inr rfl),
       s.exchangeElement_mem_pairExchangeAlgebra l k (Or.inl rfl)⟩
   exact le_antisymm (swap_le i j) (swap_le j i)
+
+omit [DecidableEq K] in
+/-- Passing to the opposite algebra transports the two-exchange algebra. -/
+@[simp]
+theorem pairExchangeAlgebra_op (s : Seed c row u B) (i j : K) :
+    s.op.pairExchangeAlgebra i j = (s.pairExchangeAlgebra i j).op := by
+  have hop (A : Set B) : MulOpposite.unop ⁻¹' A = MulOpposite.op '' A :=
+    (MulOpposite.opEquiv.image_eq_preimage_symm A).symm
+  rw [pairExchangeAlgebra_def, pairExchangeAlgebra_def, Subalgebra.op_adjoin,
+    pairCoefficientAlgebra_op, hop]
+  congr 1
+  rw [Set.image_union, Set.image_insert_eq, Set.image_insert_eq, Set.image_insert_eq,
+    Set.image_singleton, ← hop]
+  simp only [op_monomial, exchangeElement_op, Units.coe_opEquiv_symm, MulOpposite.unop_op]
+  rfl
+
+omit [DecidableEq K] in
+private theorem GaugeEquivalent.pairExchangeAlgebra_le
+    {𝕂' : Type*} [CommMonoidWithZero 𝕂'] {c' : CoefficientSystem 𝕂' R}
+    {s : Seed c row u B} {t : Seed c' row u B} (h : GaugeEquivalent s t) (i j : K) :
+    t.pairExchangeAlgebra i j ≤ s.pairExchangeAlgebra i j := by
+  obtain ⟨χ, _, hM, _⟩ := h.exists_rescaling
+  have hsmul (a : I →₀ ℤ) :
+      (t.chart.monomial a : B) =
+        ((χ (Multiplicative.ofAdd a) : Rˣ) : R) • (s.chart.monomial a : B) := by
+    rw [hM, Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, ← Algebra.smul_def]
+  refine (t.pairExchangeAlgebra_le_iff i j _).2 ⟨?_, ?_, ?_, ?_, ?_⟩
+  · rw [pairCoefficientAlgebra_eq_subalgebra_pairLattice, BasedChart.subalgebra_eq_adjoin,
+      Algebra.adjoin_le_iff]
+    rintro _ ⟨a, ha, rfl⟩
+    dsimp only
+    rw [hsmul]
+    exact (s.pairExchangeAlgebra i j).smul_mem
+      (s.pairCoefficientAlgebra_le_pairExchangeAlgebra i j
+        (s.pairCoefficientAlgebra_eq_subalgebra_pairLattice i j ▸
+          s.chart.monomial_mem_subalgebra ha)) _
+  · rw [hsmul]
+    exact (s.pairExchangeAlgebra i j).smul_mem
+      (s.coordinate_mem_pairExchangeAlgebra i j (Or.inl rfl)) _
+  · rw [hsmul]
+    exact (s.pairExchangeAlgebra i j).smul_mem
+      (s.coordinate_mem_pairExchangeAlgebra i j (Or.inr rfl)) _
+  · obtain ⟨d, hd⟩ := h.exists_exchangeElement_eq_smul i
+    exact hd ▸ (s.pairExchangeAlgebra i j).smul_mem
+      (s.exchangeElement_mem_pairExchangeAlgebra i j (Or.inl rfl)) _
+  · obtain ⟨d, hd⟩ := h.exists_exchangeElement_eq_smul j
+    exact hd ▸ (s.pairExchangeAlgebra i j).smul_mem
+      (s.exchangeElement_mem_pairExchangeAlgebra i j (Or.inr rfl)) _
+
+omit [DecidableEq K] in
+/-- Gauge-equivalent seeds have the same two-exchange algebra for every pair of directions. -/
+theorem GaugeEquivalent.pairExchangeAlgebra_eq
+    {𝕂' : Type*} [CommMonoidWithZero 𝕂'] {c' : CoefficientSystem 𝕂' R}
+    {s : Seed c row u B} {t : Seed c' row u B} (h : GaugeEquivalent s t) (i j : K) :
+    t.pairExchangeAlgebra i j = s.pairExchangeAlgebra i j :=
+  le_antisymm (h.pairExchangeAlgebra_le i j) (h.symm.pairExchangeAlgebra_le i j)
 
 private theorem exists_pairCoefficient_mul_exchange_pow_right (h : s.IsMutation j v)
     (hne : i ≠ j) {f : B} {m n : ℤ}

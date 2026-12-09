@@ -16,6 +16,7 @@ import TauCeti.Algebra.Cluster.ExchangeMatrix.Factorization
 import TauCeti.Algebra.Cluster.Seed.CentralPrincipalExtension
 import TauCeti.Algebra.Cluster.Seed.PolynomialExchange
 import TauCeti.Algebra.Cluster.Seed.Specialization
+import TauCeti.Algebra.Module.Submodule.Lattice
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
 
 /-!
@@ -180,8 +181,7 @@ private theorem pairDividedColumnMap_form_eq_zero (s : Seed c row u B)
     (hzero : s.state.exchange.matrix (row i) j = 0) (a : ℤ × ℤ)
     (b : (pairLattice (row i) (row j)).toIntSubmodule) :
     u ^ (s.form (pairDividedColumnMap s hzero a : I →₀ ℤ) (b : I →₀ ℤ)) = 1 := by
-  have hb := mem_pairLattice.mp ((Set.ext_iff.mp (pairLattice (row i) (row j)).coe_toIntSubmodule
-    b).mp b.property)
+  have hb := mem_pairLattice.mp ((AddSubgroup.mem_toIntSubmodule _ _).mp b.property)
   simp [pairDividedColumnMap, map_add,
     s.form_dividedColumnVector_eq_zero i hb.1, s.form_dividedColumnVector_eq_zero j hb.2]
 
@@ -194,17 +194,24 @@ private theorem mul_inv_exchangePowerMonomial_mul_pairExchangePow (s : Seed c ro
       ((s.pairExchangePow hne hzero (Or.inr rfl) l : B) *
         (s.pairExchangePow hne hzero (Or.inl rfl) r : B)) =
       e * (s.exchangePowerFactor j l * s.exchangePowerFactor i r) := by
-  simp only [pairExchangePow_eq_exchangePowerFactor_mul, mul_assoc]
-  have hMi2_Pj := (pairExchangeFactor_comm_pairCoefficientAlgebra s hne (Or.inr rfl) l hMi).symm
-  have hMj2_Pj := (pairExchangeFactor_comm_pairCoefficientAlgebra s hne (Or.inr rfl) l hMj).symm
-  have hMi2_Pi := (pairExchangeFactor_comm_pairCoefficientAlgebra s hne (Or.inl rfl) r hMi).symm
-  rw [← mul_assoc (((s.exchangePowerMonomial j l)⁻¹ : Bˣ) : B) (s.exchangePowerFactor j l),
-    hMj2_Pj, mul_assoc (s.exchangePowerFactor j l),
-    ← mul_assoc (((s.exchangePowerMonomial j l)⁻¹ : Bˣ) : B), Units.inv_mul, one_mul,
-    ← mul_assoc (((s.exchangePowerMonomial i r)⁻¹ : Bˣ) : B) (s.exchangePowerFactor j l),
-    hMi2_Pj, mul_assoc (s.exchangePowerFactor j l),
-    ← mul_assoc (((s.exchangePowerMonomial i r)⁻¹ : Bˣ) : B) (s.exchangePowerFactor i r),
-    hMi2_Pi, mul_assoc (s.exchangePowerFactor i r), Units.inv_mul, mul_one]
+  set mi := s.exchangePowerMonomial i r
+  set mj := s.exchangePowerMonomial j l
+  set Pi := s.exchangePowerFactor i r
+  set Pj := s.exchangePowerFactor j l
+  have hcancel {a : Bˣ} {p : B} (h : p * ((a⁻¹ : Bˣ) : B) = ((a⁻¹ : Bˣ) : B) * p) :
+      ((a⁻¹ : Bˣ) : B) * (p * (a : B)) = p := by
+    rw [← mul_assoc, ← h, mul_assoc, Units.inv_mul, mul_one]
+  have hMi_Pj := pairExchangeFactor_comm_pairCoefficientAlgebra s hne (Or.inr rfl) l hMi
+  have hMj_Pj := pairExchangeFactor_comm_pairCoefficientAlgebra s hne (Or.inr rfl) l hMj
+  have hMi_Pi := pairExchangeFactor_comm_pairCoefficientAlgebra s hne (Or.inl rfl) r hMi
+  rw [pairExchangePow_eq_exchangePowerFactor_mul, pairExchangePow_eq_exchangePowerFactor_mul]
+  calc e * (((mi⁻¹ : Bˣ) : B) * ((mj⁻¹ : Bˣ) : B)) * ((Pj * (mj : B)) * (Pi * (mi : B)))
+      = e * (((mi⁻¹ : Bˣ) : B) * ((((mj⁻¹ : Bˣ) : B) * (Pj * (mj : B))) * (Pi * (mi : B)))) := by
+        simp only [mul_assoc]
+    _ = e * (((mi⁻¹ : Bˣ) : B) * (Pj * (Pi * (mi : B)))) := by rw [hcancel hMj_Pj]
+    _ = e * ((((mi⁻¹ : Bˣ) : B) * Pj) * (Pi * (mi : B))) := by simp only [mul_assoc]
+    _ = e * (Pj * (((mi⁻¹ : Bˣ) : B) * (Pi * (mi : B)))) := by rw [← hMi_Pj, mul_assoc]
+    _ = e * (Pj * Pi) := by rw [hcancel hMi_Pi]
 
 private theorem pairExchangePow_divisibility_of_linearIndependent (s : Seed c row u B)
     (hne : i ≠ j) (hzero : s.state.exchange.matrix (row i) j = 0)
@@ -237,7 +244,11 @@ private theorem pairExchangePow_divisibility_of_linearIndependent (s : Seed c ro
   have hPj : laurentEval (s.chart.monomial (φ (0, 1) : I →₀ ℤ))
       (s.exchangePowerPolynomial j l).toLaurent = s.exchangePowerFactor j l := by
     simp [φ, pairDividedColumnMap, exchangePowerFactor_def]
-  obtain ⟨e, he⟩ := by rw [hPj, hPi] at hinter; exact hinter ▸ Set.mem_inter hxf hxg
+  rw [hPj, hPi] at hinter
+  have hmem : (x : B) ∈ Set.range fun a : s.chart.subalgebra N ↦
+      (a : B) * (s.exchangePowerFactor j l * s.exchangePowerFactor i r) :=
+    hinter ▸ Set.mem_inter hxf hxg
+  obtain ⟨e, he⟩ := hmem
   have hMi2 := Submonoid.inv_val_mem_of_mem_units _
     (exchangePowerMonomial_mem_pairCoefficientAlgebra_units s hne hzero (Or.inl rfl) r)
   have hMj2 := Submonoid.inv_val_mem_of_mem_units _
@@ -255,25 +266,30 @@ variable [DecidableEq K]
 /-- For two commuting directions whose exchange columns are rationally independent, the
 initial chart and its two adjacent charts intersect in the two-exchange algebra. -/
 theorem chartAlgebra_inf_inf_eq_pairExchangeAlgebra_of_commuting_linearIndependent
-    (hi : s.IsMutation i t) (hj : s.IsMutation j v) (hne : i ≠ j)
+    (hi : s.IsMutation i t) (hj : s.IsMutation j v)
     (hzero : s.state.exchange.matrix (row i) j = 0)
     (hind : LinearIndependent ℤ
       ![fun a ↦ s.state.exchange.matrix a i, fun a ↦ s.state.exchange.matrix a j]) :
     s.chartAlgebra Set.univ ⊓ t.chartAlgebra Set.univ ⊓ v.chartAlgebra Set.univ =
-      s.pairExchangeAlgebra i j :=
-  chartAlgebra_inf_inf_eq_pairExchangeAlgebra_of_commuting hi hj hne hzero
+      s.pairExchangeAlgebra i j := by
+  have hne : i ≠ j := fun h ↦ by
+    subst h
+    exact absurd (hind.injective.ne (by decide : (0 : Fin 2) ≠ 1)) (by simp)
+  exact chartAlgebra_inf_inf_eq_pairExchangeAlgebra_of_commuting hi hj hne hzero
     fun r l _ _ ↦ pairExchangePow_divisibility_of_linearIndependent s hne hzero hind r l
 
 /-- The three-chart inclusion for commuting directions with independent exchange columns. -/
 theorem IsMutation.chartAlgebra_inf_inf_le_of_commuting_linearIndependent
-    (hi : s.IsMutation i t) (hj : s.IsMutation j v) (hj' : t.IsMutation j w) (hne : i ≠ j)
+    (hi : s.IsMutation i t) (hj : s.IsMutation j v) (hj' : t.IsMutation j w)
     (hzero : s.state.exchange.matrix (row i) j = 0)
     (hind : LinearIndependent ℤ
       ![fun a ↦ s.state.exchange.matrix a i, fun a ↦ s.state.exchange.matrix a j]) :
     s.chartAlgebra Set.univ ⊓ t.chartAlgebra Set.univ ⊓ v.chartAlgebra Set.univ ≤
       w.chartAlgebra Set.univ := by
-  rw [chartAlgebra_inf_inf_eq_pairExchangeAlgebra_of_commuting_linearIndependent
-    hi hj hne hzero hind]
+  have hne : i ≠ j := fun h ↦ by
+    subst h
+    exact absurd (hind.injective.ne (by decide : (0 : Fin 2) ≠ 1)) (by simp)
+  rw [chartAlgebra_inf_inf_eq_pairExchangeAlgebra_of_commuting_linearIndependent hi hj hzero hind]
   exact hi.pairExchangeAlgebra_le_chartAlgebra_of_commuting hj' hne hzero
 
 end Decidable
@@ -282,40 +298,22 @@ end CommutingIndependent
 
 section DivisionRing
 
-private theorem linearIndependent_int_pair_of_col {I K : Type*} {B : Matrix I K ℤ} {i j : K}
-    (hrank : LinearIndependent ℚ (B.map (Int.castRingHom ℚ)).col) (hne : i ≠ j) :
-    LinearIndependent ℤ ![fun a ↦ B a i, fun a ↦ B a j] := by
-  classical
-  have hinj : Function.Injective ![i, j] := by
-    intro a b h
-    fin_cases a <;> fin_cases b <;> simp_all
-  have h2 := hrank.comp ![i, j] hinj
-  rw [Fintype.linearIndependent_iff] at h2 ⊢
-  intro g hg m
-  have hq : ∑ n : Fin 2, (g n : ℚ) • ((B.map (Int.castRingHom ℚ)).col ∘ ![i, j]) n = 0 := by
-    ext x
-    have hx :
-        ((∑ n : Fin 2, g n • ![fun a ↦ B a i, fun a ↦ B a j] n) x : ℚ) = ((0 : I → ℤ) x : ℚ) :=
-      congrArg (Int.cast : ℤ → ℚ) (congrFun hg x)
-    push_cast at hx
-    simpa [Fin.sum_univ_two, Matrix.col_apply] using hx
-  exact Int.cast_eq_zero.mp (h2 (fun n ↦ (g n : ℚ)) hq m)
-
 variable {𝕂 R I K D : Type*} [CommMonoidWithZero 𝕂] [CommRing R] [Fintype I]
   [DecidableEq I] [DecidableEq K] [DivisionRing D] [Algebra R D]
   {c : CoefficientSystem 𝕂 R} {row : K ↪ I} {u : Rˣ}
   {s t v w : Seed c row u D} {i j : K}
 
-/-- The three-chart inclusion for any two distinct directions whose exchange columns are
-rationally independent over a division ring. -/
+/-- The three-chart inclusion for two directions over a division ring, assuming their exchange
+columns are linearly independent when they commute. -/
 theorem IsMutation.chartAlgebra_inf_inf_le_of_linearIndependent
-    (hi : s.IsMutation i t) (hj : s.IsMutation j v) (hj' : t.IsMutation j w) (hne : i ≠ j)
-    (hind : LinearIndependent ℤ
-      ![fun a ↦ s.state.exchange.matrix a i, fun a ↦ s.state.exchange.matrix a j]) :
+    (hi : s.IsMutation i t) (hj : s.IsMutation j v) (hj' : t.IsMutation j w)
+    (hind : s.state.exchange.matrix (row i) j = 0 →
+      LinearIndependent ℤ
+        ![fun a ↦ s.state.exchange.matrix a i, fun a ↦ s.state.exchange.matrix a j]) :
     s.chartAlgebra Set.univ ⊓ t.chartAlgebra Set.univ ⊓ v.chartAlgebra Set.univ ≤
       w.chartAlgebra Set.univ := by
   by_cases hzero : s.state.exchange.matrix (row i) j = 0
-  · exact hi.chartAlgebra_inf_inf_le_of_commuting_linearIndependent hj hj' hne hzero hind
+  · exact hi.chartAlgebra_inf_inf_le_of_commuting_linearIndependent hj hj' hzero (hind hzero)
   · exact hi.chartAlgebra_inf_inf_le_of_matrix_row_ne_zero hj hj' hzero
 
 private theorem isTotal_admissible_linearIndependent :
@@ -329,23 +327,43 @@ private theorem isTotal_admissible_linearIndependent :
       linearIndependent_col_matrixMutation_iff row _ k (a.state.exchange.matrix_row_self k)]
     exact ha.2
 
+private theorem local_chartAlgebra_inf_inf_le_of_fullRank
+    (a : {t : Seed c row u D | t.Admissible ∧
+      LinearIndependent ℚ (t.state.exchange.matrix.map (Int.castRingHom ℚ)).col})
+    (k l : K) (hkl : k ≠ l) :
+    a.val.chartAlgebra Set.univ ⊓
+        (isTotal_admissible_linearIndependent.mutation a k).val.chartAlgebra Set.univ ⊓
+        (isTotal_admissible_linearIndependent.mutation a l).val.chartAlgebra Set.univ ≤
+      (isTotal_admissible_linearIndependent.mutation
+        (isTotal_admissible_linearIndependent.mutation a k) l).val.chartAlgebra Set.univ := by
+  refine (isTotal_admissible_linearIndependent.isMutation_mutation a
+    k).chartAlgebra_inf_inf_le_of_linearIndependent
+    (isTotal_admissible_linearIndependent.isMutation_mutation a l)
+    (isTotal_admissible_linearIndependent.isMutation_mutation
+      (isTotal_admissible_linearIndependent.mutation a k) l) fun _ ↦ ?_
+  have hinj : Function.Injective ![k, l] := fun m n h ↦ by
+    fin_cases m <;> fin_cases n <;> simp_all
+  have hli := (a.property.2.comp ![k, l] hinj).restrict_scalars' ℤ
+  have hcomp :
+      LinearMap.compLeft (Int.castAddHom ℚ).toIntLinearMap I ∘
+          ![fun x ↦ a.val.state.exchange.matrix x k, fun x ↦ a.val.state.exchange.matrix x l] =
+        (a.val.state.exchange.matrix.map (Int.castRingHom ℚ)).col ∘ ![k, l] := by
+    ext m x
+    fin_cases m <;> simp [Matrix.col_apply]
+  exact (hcomp ▸ hli).of_comp (LinearMap.compLeft (Int.castAddHom ℚ).toIntLinearMap I)
+
 /-- **Upper-bound invariance**: under full column rank, the upper bound with all frozen
 coordinates inverted is invariant across all reachable seeds. -/
 theorem upperBound_eq_of_reachable (s : Seed c row u D) (hs : s.Admissible)
     (hrank : LinearIndependent ℚ (s.state.exchange.matrix.map (Int.castRingHom ℚ)).col)
     {t : Seed c row u D} (ht : s.Reachable t) :
     t.upperBound Set.univ = s.upperBound Set.univ := by
-  let S : Set (Seed c row u D) := {t | t.Admissible ∧
-    LinearIndependent ℚ (t.state.exchange.matrix.map (Int.castRingHom ℚ)).col}
-  let hS : IsTotal S := isTotal_admissible_linearIndependent
-  obtain ⟨w, hw⟩ := (hS.reachable_iff ⟨s, hs, hrank⟩ t).mp ht
+  obtain ⟨w, hw⟩ := (isTotal_admissible_linearIndependent.reachable_iff ⟨s, hs, hrank⟩ t).mp ht
   rw [← hw, IsTotal.mutationWord_eq_foldl]
-  exact upperBound_foldl_eq_of_local (fun a : S ↦ a.val) (fun k a ↦ hS.mutation a k)
-    (fun k a ↦ hS.isMutation_mutation a k) Set.univ (fun a k l hkl ↦
-      (hS.isMutation_mutation a k).chartAlgebra_inf_inf_le_of_linearIndependent
-        (hS.isMutation_mutation a l) (hS.isMutation_mutation (hS.mutation a k) l) hkl
-        (linearIndependent_int_pair_of_col a.property.2 hkl))
-    ⟨s, hs, hrank⟩ w
+  exact upperBound_foldl_eq_of_local Subtype.val
+    (fun k a ↦ isTotal_admissible_linearIndependent.mutation a k)
+    (fun k a ↦ isTotal_admissible_linearIndependent.isMutation_mutation a k) Set.univ
+    local_chartAlgebra_inf_inf_le_of_fullRank ⟨s, hs, hrank⟩ w
 
 /-- Under full column rank, the initial upper bound with all frozen coordinates inverted equals
 the intersection of all reachable chart algebras. -/
@@ -353,22 +371,17 @@ theorem upperBound_eq_iInf_reachable (s : Seed c row u D) (hs : s.Admissible)
     (hrank : LinearIndependent ℚ (s.state.exchange.matrix.map (Int.castRingHom ℚ)).col) :
     s.upperBound Set.univ =
       ⨅ (t : Seed c row u D) (_ : s.Reachable t), t.chartAlgebra Set.univ := by
-  let S : Set (Seed c row u D) := {t | t.Admissible ∧
-    LinearIndependent ℚ (t.state.exchange.matrix.map (Int.castRingHom ℚ)).col}
-  let hS : IsTotal S := isTotal_admissible_linearIndependent
-  have hfold := upperBound_eq_iInf_chartAlgebra_foldl_of_local (fun a : S ↦ a.val)
-    (fun k a ↦ hS.mutation a k) (fun k a ↦ hS.isMutation_mutation a k) Set.univ
-    (fun a k l hkl ↦
-      (hS.isMutation_mutation a k).chartAlgebra_inf_inf_le_of_linearIndependent
-        (hS.isMutation_mutation a l) (hS.isMutation_mutation (hS.mutation a k) l) hkl
-        (linearIndependent_int_pair_of_col a.property.2 hkl))
-    ⟨s, hs, hrank⟩
+  have hfold := upperBound_eq_iInf_chartAlgebra_foldl_of_local Subtype.val
+    (fun k a ↦ isTotal_admissible_linearIndependent.mutation a k)
+    (fun k a ↦ isTotal_admissible_linearIndependent.isMutation_mutation a k) Set.univ
+    local_chartAlgebra_inf_inf_le_of_fullRank ⟨s, hs, hrank⟩
   rw [hfold]
   simp only [← IsTotal.mutationWord_eq_foldl]
   refine le_antisymm (le_iInf₂ fun t ht ↦ ?_) (le_iInf fun w ↦ ?_)
-  · obtain ⟨w, rfl⟩ := (hS.reachable_iff ⟨s, hs, hrank⟩ t).mp ht
+  · obtain ⟨w, rfl⟩ := (isTotal_admissible_linearIndependent.reachable_iff ⟨s, hs, hrank⟩ t).mp ht
     exact iInf_le _ w
-  · exact iInf₂_le _ ((hS.reachable_iff ⟨s, hs, hrank⟩ _).mpr ⟨w, rfl⟩)
+  · exact iInf₂_le _
+      ((isTotal_admissible_linearIndependent.reachable_iff ⟨s, hs, hrank⟩ _).mpr ⟨w, rfl⟩)
 
 private theorem coordinate_mem_chartAlgebra_of_linearIndependent (s : Seed c row u D)
     (hs : s.Admissible)

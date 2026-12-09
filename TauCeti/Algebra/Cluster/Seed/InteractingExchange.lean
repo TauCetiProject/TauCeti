@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Algebra.Cluster.Seed.CommutingExchange
 
-import TauCeti.Algebra.Cluster.Seed.Gauge
 import TauCeti.Algebra.Cluster.Seed.Homogeneous
-import TauCeti.Algebra.Cluster.Seed.Opposite
 import TauCeti.Algebra.Cluster.Seed.Replacement
 import TauCeti.Algebra.Cluster.TwoExchange
 
@@ -45,23 +43,6 @@ public section
 namespace TauCeti.Seed
 
 open Finsupp
-
-section Semiring
-
-variable {𝕂 R I K B : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Fintype I]
-  [DecidableEq I] [Semiring B] [Algebra R B] {c : CoefficientSystem 𝕂 R} {row : K ↪ I} {u : Rˣ}
-
-/-- The pair coefficient algebra is the chart subalgebra on the pair lattice. -/
-theorem pairCoefficientAlgebra_eq_subalgebra_pairLattice (s : Seed c row u B) (i j : K) :
-    s.pairCoefficientAlgebra i j = s.chart.subalgebra (pairLattice (row i) (row j)) := by
-  have hset : {a : I →₀ ℤ | a (row i) = 0 ∧ a (row j) = 0} =
-      (pairLattice (row i) (row j) : Set (I →₀ ℤ)) := by
-    ext a
-    simp [mem_pairLattice]
-  ext b
-  rw [mem_pairCoefficientAlgebra_iff, BasedChart.mem_subalgebra_iff, hset]
-
-end Semiring
 
 section Ring
 
@@ -139,62 +120,25 @@ private theorem mem_closure_of_mem_grade_nonneg
   · rw [Algebra.smul_def]
     exact L.mul_mem (algebraMap_mem_closure_of_pairCoefficientAlgebra_le s k l hCL r) hxL
 
-private theorem mem_closure_of_mem_adjacent_grade_neg [DecidableEq K]
-    (h : s.IsMutation k t) (hkl : k ≠ l) {L : Subring B}
-    (hCL : (s.pairCoefficientAlgebra k l).toSubring ≤ L)
-    (hy : s.exchangeElement k ∈ L)
-    (hz : (s.chart.monomial (single (row l) 1) : B) ∈ L)
-    (hzinv : (((s.chart.monomial (single (row l) 1))⁻¹ : Bˣ) : B) ∈ L)
-    {m : ℤ} (hm : m < 0) {b : B}
-    (hb : b ∈ t.chart.grade (-Finsupp.applyAddHom (row k)) m) :
-    b ∈ L := by
-  rw [BasedChart.grade_def] at hb
-  refine Submodule.span_induction ?_ (L.zero_mem) (fun _ _ _ _ ↦ L.add_mem)
-    (fun r x _ hxL ↦ ?_) hb
-  · rintro _ ⟨a, ha : -(a (row k)) = m, rfl⟩
-    dsimp only
-    let a₀ := a.erase (row k)
-    have hsplit : ((-m).toNat : ℤ) • single (row k) 1 + a₀ = a := by
-      have hak : a (row k) = -m := by omega
-      rw [Int.toNat_of_nonneg (by omega), ← hak]
-      simp [a₀, Finsupp.smul_single, ← Finsupp.update_eq_erase_add_single, add_comm]
-    have hmul := t.chart.val_monomial_mul (((-m).toNat : ℤ) • single (row k) 1) a₀
-    rw [hsplit, ← t.chart.monomial_zpow t.isAlt, zpow_natCast, Units.val_pow_eq_pow_val,
-      h.coordinate_eq, h.monomial_eq_of_apply_eq_zero Finsupp.erase_same] at hmul
-    refine mem_closure_of_unit_smul_mem s k l hCL
-      (u ^ (t.form (((-m).toNat : ℤ) • single (row k) 1) a₀)) ?_
-    rw [← hmul]
-    exact L.mul_mem (L.pow_mem hy _)
-      (monomial_mem_closure_of_apply_eq_zero s hkl hCL hz hzinv Finsupp.erase_same)
-  · rw [Algebra.smul_def]
-    exact L.mul_mem (algebraMap_mem_closure_of_pairCoefficientAlgebra_le s k l hCL r) hxL
-
-private theorem one_exchange_inf_le [DecidableEq K] (h : s.IsMutation k t) (hkl : k ≠ l) :
-    let C := (s.pairCoefficientAlgebra k l).toSubring
-    let x := (s.chart.monomial (single (row k) 1) : B)
-    let z := (s.chart.monomial (single (row l) 1) : B)
-    let zinv := (((s.chart.monomial (single (row l) 1))⁻¹ : Bˣ) : B)
-    let P := Subring.closure (insert x (insert z (C : Set B)))
-    let S := Subring.closure (insert (s.exchangeElement k) (P : Set B))
+private theorem one_exchange_inf_le [DecidableEq K] (h : s.IsMutation k t) (hkl : k ≠ l)
+    {P : Subring B}
+    (hCP : (s.pairCoefficientAlgebra k l).toSubring ≤ P)
+    (hxP : (s.chart.monomial (single (row k) 1) : B) ∈ P)
+    (hzP : (s.chart.monomial (single (row l) 1) : B) ∈ P) :
     (s.chartAlgebra Set.univ ⊓ t.chartAlgebra Set.univ).toSubring ≤
-      Subring.closure (insert zinv (S : Set B)) := by
-  dsimp only
-  set C := (s.pairCoefficientAlgebra k l).toSubring
-  set x := (s.chart.monomial (single (row k) 1) : B)
-  set z := (s.chart.monomial (single (row l) 1) : B)
-  set zinv := (((s.chart.monomial (single (row l) 1))⁻¹ : Bˣ) : B)
-  set P := Subring.closure (insert x (insert z (C : Set B)))
-  set S := Subring.closure (insert (s.exchangeElement k) (P : Set B))
-  set L := Subring.closure (insert zinv (S : Set B))
+      Subring.closure (insert (((s.chart.monomial (single (row l) 1))⁻¹ : Bˣ) : B)
+        (Subring.closure (insert (s.exchangeElement k) (P : Set B)) : Set B)) := by
+  set L := Subring.closure (insert (((s.chart.monomial (single (row l) 1))⁻¹ : Bˣ) : B)
+    (Subring.closure (insert (s.exchangeElement k) (P : Set B)) : Set B))
   have hPL : P ≤ L := fun _ ha ↦ Subring.subset_closure
     (Set.mem_insert_of_mem _ (Subring.subset_closure (Set.mem_insert_of_mem _ ha)))
-  have hCL : C ≤ L := fun _ ha ↦
-    hPL (Subring.subset_closure (Set.mem_insert_of_mem _ (Set.mem_insert_of_mem _ ha)))
-  have hxL : x ∈ L := hPL (Subring.subset_closure (Set.mem_insert _ _))
-  have hzL : z ∈ L := hPL (Subring.subset_closure (Set.mem_insert_of_mem _ (Set.mem_insert _ _)))
+  have hCL : (s.pairCoefficientAlgebra k l).toSubring ≤ L := hCP.trans hPL
+  have hxL : (s.chart.monomial (single (row k) 1) : B) ∈ L := hPL hxP
+  have hzL : (s.chart.monomial (single (row l) 1) : B) ∈ L := hPL hzP
   have hyL : s.exchangeElement k ∈ L :=
     Subring.subset_closure (Set.mem_insert_of_mem _ (Subring.subset_closure (Set.mem_insert _ _)))
-  have hzinvL : zinv ∈ L := Subring.subset_closure (Set.mem_insert _ _)
+  have hzinvL : (((s.chart.monomial (single (row l) 1))⁻¹ : Bˣ) : B) ∈ L :=
+    Subring.subset_closure (Set.mem_insert _ _)
   intro b hb
   obtain ⟨hbs, hbt⟩ := Algebra.mem_inf.mp hb
   rw [chartAlgebra_univ_eq_range] at hbs hbt
@@ -211,7 +155,14 @@ private theorem one_exchange_inf_le [DecidableEq K] (h : s.IsMutation k t) (hkl 
   refine L.sum_mem fun m _ ↦ ?_
   by_cases hm : 0 ≤ m
   · exact mem_closure_of_mem_grade_nonneg s hkl hCL hxL hzL hzinvL hm (hf m)
-  · exact mem_closure_of_mem_adjacent_grade_neg h hkl hCL hyL hzL hzinvL (not_le.mp hm) (htf m)
+  · have htm : f m ∈ t.chart.grade (Finsupp.applyAddHom (row k)) (-m) := by
+      simpa only [BasedChart.grade_def, AddMonoidHom.neg_apply, neg_eq_iff_eq_neg] using htf m
+    exact mem_closure_of_mem_grade_nonneg t hkl (h.pairCoefficientAlgebra_eq l ▸ hCL)
+      (h.coordinate_eq.symm ▸ hyL)
+      (h.coordinate_eq_of_ne _ (row.injective.ne hkl.symm) ▸ hzL)
+      (congrArg (fun x : Bˣ ↦ ((x⁻¹ : Bˣ) : B))
+        (h.coordinate_eq_of_ne (row l) (row.injective.ne hkl.symm)) ▸ hzinvL)
+      (by omega) htm
 
 private theorem pairHalfspace_toSubring_le_closure (s : Seed c row u B) {k l : K} (hkl : k ≠ l) :
     (s.chart.subalgebra (pairHalfspace (row k) (row l))).toSubring ≤
@@ -245,21 +196,6 @@ private theorem exchangeElement_mul_coordinate_mem_closure_of_matrix_row_pos
     positivity
   simpa [mem_pairHalfspace, row.injective.ne hji.symm] using hnonneg
 
-private theorem exists_mul_eq_mul_of_mem_closure {H : Subring B} (sSet : Set B) (z : B)
-    (hs : ∀ g ∈ sSet, ∃ b ∈ H, g * z = z * b) :
-    ∀ a ∈ Subring.closure sSet, ∃ b ∈ H, a * z = z * b := by
-  let R₀ : Subring B :=
-    { carrier := {a | ∃ b ∈ H, a * z = z * b}
-      zero_mem' := ⟨0, H.zero_mem, by simp⟩
-      one_mem' := ⟨1, H.one_mem, by simp⟩
-      add_mem' := fun ⟨b₁, hb₁, h₁⟩ ⟨b₂, hb₂, h₂⟩ ↦
-        ⟨b₁ + b₂, H.add_mem hb₁ hb₂, by rw [add_mul, h₁, h₂, mul_add]⟩
-      neg_mem' := fun ⟨b, hb, h⟩ ↦ ⟨-b, H.neg_mem hb, by rw [neg_mul, h, mul_neg]⟩
-      mul_mem' := fun ⟨b₁, hb₁, h₁⟩ ⟨b₂, hb₂, h₂⟩ ↦
-        ⟨b₁ * b₂, H.mul_mem hb₁ hb₂, by rw [mul_assoc, h₂, ← mul_assoc, h₁, mul_assoc]⟩ }
-  have hle : Subring.closure sSet ≤ R₀ := Subring.closure_le.mpr hs
-  exact fun a ha ↦ hle ha
-
 private theorem exists_mul_coordinate_eq_coordinate_mul (s : Seed c row u B) (k l : K) :
     ∀ a ∈ (s.pairCoefficientAlgebra k l).toSubring,
       ∃ b ∈ (s.pairCoefficientAlgebra k l).toSubring,
@@ -283,15 +219,13 @@ private noncomputable def pairCoefficientAlgebraUnit (s : Seed c row u B) (i j :
       rw [s.chart.monomial_inv s.isAlt, s.pairCoefficientAlgebra_eq_subalgebra_pairLattice]
       exact s.chart.monomial_mem_subalgebra (neg_mem ha)) _⟩
   val_inv := Subtype.ext <| by
-    simp only [Subring.coe_mul, Algebra.smul_def]
+    simp only [Subring.coe_mul, Subring.coe_one, Algebra.smul_def]
     rw [mul_assoc, ← mul_assoc (s.chart.monomial a : B), ← Algebra.commutes, mul_assoc,
       Units.mul_inv, mul_one, ← map_mul, Units.mul_inv, map_one]
-    rfl
   inv_val := Subtype.ext <| by
-    simp only [Subring.coe_mul, Algebra.smul_def]
+    simp only [Subring.coe_mul, Subring.coe_one, Algebra.smul_def]
     rw [mul_assoc, ← mul_assoc _ (algebraMap R B _), ← Algebra.commutes, mul_assoc,
       Units.inv_mul, mul_one, ← map_mul, Units.inv_mul, map_one]
-    rfl
 
 private theorem sum_inv_mul_coordinate_mul_exchangeTerm_mem_closure
     (s : Seed c row u B) (hp : 0 < s.state.exchange.matrix (row i) j) :
@@ -377,7 +311,8 @@ private theorem isConj_pairSubring_P (s : Seed c row u B) (i j : K) :
   set P := Subring.closure (insert (x : B) (insert (z : B) (C : Set B)))
   have hCP : C ≤ P := fun _ ha ↦
     Subring.subset_closure (Set.mem_insert_of_mem _ (Set.mem_insert_of_mem _ ha))
-  refine ⟨exists_mul_eq_mul_of_mem_closure _ _ ?_, exists_mul_eq_mul_of_mem_closure _ _ ?_⟩
+  refine ⟨fun _ ha ↦ TauCeti.Subring.exists_mul_eq_mul_of_mem_closure ?_ ha,
+    fun _ ha ↦ TauCeti.Subring.exists_mul_eq_mul_of_mem_closure ?_ ha⟩
   · rintro _ (rfl | rfl | ha)
     · refine ⟨((u ^ (2 * s.form (single (row i) 1) (single (row j) 1)) : Rˣ) : R) • (x : B),
         ?_, ?_⟩
@@ -413,7 +348,8 @@ private theorem isConj_pairSubring_extension (s : Seed c row u B)
   dsimp only
   set S := Subring.closure (insert y (P : Set B))
   have hPS : P ≤ S := fun _ ha ↦ Subring.subset_closure (Set.mem_insert_of_mem _ ha)
-  refine exists_mul_eq_mul_of_mem_closure _ _ ?_
+  intro _ ha
+  refine TauCeti.Subring.exists_mul_eq_mul_of_mem_closure ?_ ha
   rintro a (rfl | ha)
   · obtain ⟨r, hr⟩ := hmul
     refine ⟨r • a, ?_, by rw [hr, mul_smul_comm]⟩
@@ -489,55 +425,13 @@ theorem chartAlgebra_inf_inf_eq_pairExchangeAlgebra_of_matrix_row_pos [Decidable
     (isConj_pairSubring_extension s P hCP _ hzP (exists_smul_exchangeElement_mul_coordinate hi hne))
     (isConj_pairSubring_extension s P hCP _ hxP
       (exists_smul_exchangeElement_mul_coordinate hj hne.symm))
-  have h1 := one_exchange_inf_le hi hne
-  have h2 := one_exchange_inf_le hj hne.symm
-  dsimp only at h1 h2
-  rw [show Subring.closure (insert (s.exchangeElement j) (Subring.closure (insert (z : B)
-      (insert (x : B) ((s.pairCoefficientAlgebra j i).toSubring : Set B))) : Set B)) =
-      Subring.closure (insert (s.exchangeElement j) (P : Set B)) by
-    simp only [P, C, s.pairCoefficientAlgebra_comm j i, Set.insert_comm (z : B) (x : B)]] at h2
+  have hxP' : (x : B) ∈ P := Subring.subset_closure (Set.mem_insert _ _)
+  have hzP' : (z : B) ∈ P := Subring.subset_closure (Set.mem_insert_of_mem _ (Set.mem_insert _ _))
+  have h1 := one_exchange_inf_le hi hne hCP hxP' hzP'
+  have h2 := one_exchange_inf_le hj hne.symm (s.pairCoefficientAlgebra_comm j i ▸ hCP) hzP' hxP'
   intro b hb
   exact pairExchange_sup_le_pairExchangeAlgebra s i j
     (hring ▸ ⟨h1 ⟨hb.1.1, hb.1.2⟩, h2 ⟨hb.1.1, hb.2⟩⟩)
-
-private theorem pairCoefficientAlgebra_op (s : Seed c row u B) (i j : K) :
-    s.op.pairCoefficientAlgebra i j = (s.pairCoefficientAlgebra i j).op := by
-  rw [pairCoefficientAlgebra_eq_subalgebra_pairLattice,
-    pairCoefficientAlgebra_eq_subalgebra_pairLattice, BasedChart.subalgebra_eq_adjoin,
-    BasedChart.subalgebra_eq_adjoin, Subalgebra.op_adjoin]
-  congr 1
-  ext b
-  simp only [Set.mem_preimage, Set.mem_image, SetLike.mem_coe]
-  constructor
-  · rintro ⟨a, ha, rfl⟩
-    exact ⟨a, ha, by simp⟩
-  · rintro ⟨a, ha, h⟩
-    refine ⟨a, ha, ?_⟩
-    apply MulOpposite.unop_injective
-    simpa using h
-
-private theorem pairExchangeAlgebra_op (s : Seed c row u B) (i j : K) :
-    s.op.pairExchangeAlgebra i j = (s.pairExchangeAlgebra i j).op := by
-  rw [pairExchangeAlgebra_def, pairExchangeAlgebra_def, Subalgebra.op_adjoin,
-    pairCoefficientAlgebra_op]
-  congr 1
-  ext b
-  simp only [Set.mem_preimage, Set.mem_union, SetLike.mem_coe, Set.mem_insert_iff,
-    Set.mem_singleton_iff, op_monomial, exchangeElement_op, Units.coe_opEquiv_symm,
-    MulOpposite.unop_op]
-  constructor
-  · rintro (h | rfl | rfl | rfl | rfl)
-    · exact Or.inl h
-    · simp
-    · simp
-    · simp
-    · simp
-  · rintro (h | h | h | h | h)
-    · exact Or.inl h
-    · exact Or.inr (Or.inl (MulOpposite.unop_injective (by simpa using h)))
-    · exact Or.inr (Or.inr (Or.inl (MulOpposite.unop_injective (by simpa using h))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inl (MulOpposite.unop_injective (by simpa using h)))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (MulOpposite.unop_injective (by simpa using h)))))
 
 /-- When the matrix entry at `(row i, j)` is negative, the intersection of the initial chart
 and its two adjacent charts in directions `i` and `j` is the two-exchange algebra. -/
@@ -564,46 +458,6 @@ theorem chartAlgebra_inf_inf_eq_pairExchangeAlgebra_of_matrix_row_ne_zero [Decid
   · exact chartAlgebra_inf_inf_eq_pairExchangeAlgebra_of_matrix_row_pos hi hj hp
 
 end Ring
-
-section Gauge
-
-variable {𝕂 𝕂' R I K B : Type*} [CommMonoidWithZero 𝕂] [CommMonoidWithZero 𝕂']
-  [CommSemiring R] [Fintype I] [DecidableEq I] [Semiring B] [Algebra R B]
-  {c : CoefficientSystem 𝕂 R} {c' : CoefficientSystem 𝕂' R} {row : K ↪ I} {u : Rˣ}
-
-private theorem GaugeEquivalent.pairExchangeAlgebra_le
-    {s : Seed c row u B} {t : Seed c' row u B} (h : GaugeEquivalent s t) (i j : K) :
-    t.pairExchangeAlgebra i j ≤ s.pairExchangeAlgebra i j := by
-  obtain ⟨χ, _, hM, _⟩ := h.exists_rescaling
-  refine (t.pairExchangeAlgebra_le_iff i j _).2 ⟨?_, ?_, ?_, ?_, ?_⟩
-  · rw [pairCoefficientAlgebra_eq_subalgebra_pairLattice, BasedChart.subalgebra_eq_adjoin,
-      Algebra.adjoin_le_iff]
-    rintro _ ⟨a, ha, rfl⟩
-    dsimp only
-    rw [hM, Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, ← Algebra.smul_def]
-    exact (s.pairExchangeAlgebra i j).smul_mem
-      (s.pairCoefficientAlgebra_le_pairExchangeAlgebra i j
-        (s.pairCoefficientAlgebra_eq_subalgebra_pairLattice i j ▸
-          s.chart.monomial_mem_subalgebra ha)) _
-  · rw [hM, Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, ← Algebra.smul_def]
-    exact (s.pairExchangeAlgebra i j).smul_mem
-      (s.coordinate_mem_pairExchangeAlgebra i j (Or.inl rfl)) _
-  · rw [hM, Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, ← Algebra.smul_def]
-    exact (s.pairExchangeAlgebra i j).smul_mem
-      (s.coordinate_mem_pairExchangeAlgebra i j (Or.inr rfl)) _
-  · obtain ⟨d, hd⟩ := h.exists_exchangeElement_eq_smul i
-    exact hd ▸ (s.pairExchangeAlgebra i j).smul_mem
-      (s.exchangeElement_mem_pairExchangeAlgebra i j (Or.inl rfl)) _
-  · obtain ⟨d, hd⟩ := h.exists_exchangeElement_eq_smul j
-    exact hd ▸ (s.pairExchangeAlgebra i j).smul_mem
-      (s.exchangeElement_mem_pairExchangeAlgebra i j (Or.inr rfl)) _
-
-private theorem GaugeEquivalent.pairExchangeAlgebra_eq
-    {s : Seed c row u B} {t : Seed c' row u B} (h : GaugeEquivalent s t) (i j : K) :
-    t.pairExchangeAlgebra i j = s.pairExchangeAlgebra i j :=
-  le_antisymm (h.pairExchangeAlgebra_le i j) (h.symm.pairExchangeAlgebra_le i j)
-
-end Gauge
 
 section DivisionRing
 
