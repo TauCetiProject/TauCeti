@@ -400,6 +400,66 @@ theorem verticalEvaluation_map_associator_hom {a b c d : B}
   erw [Functor.FullyFaithful.map_preimage] at ha
   exact ha.symm
 
+/-- Vertical singleton evaluation sends the generator left unitor to the left unitor in the
+2-cell dual of specified adjunctions. -/
+theorem verticalEvaluation_map_leftUnitor_hom {a b : B} (F : Adj.Hom a b) :
+    (verticalEvaluation B a b).map
+        (@CategoryTheory.Bicategory.leftUnitor (verticalRepresentation B).GeneratorBicategory
+          _ ⟨a⟩ ⟨b⟩ F).hom.hom =
+      (@CategoryTheory.Bicategory.leftUnitor (Co (Adj B)) _
+        (Co.co ⟨a⟩) (Co.co ⟨b⟩) (Opposite.op F)).hom := by
+  have hp := verticalPreimage_leftUnitor (B := B)
+    (a := Co.co (⟨a⟩ : Adj B)) (b := Co.co (⟨b⟩ : Adj B)) (Opposite.op F)
+  have ha := congrArg ((verticalGeneratorEvaluation B).mapFunctor ⟨a⟩ ⟨b⟩).map hp
+  erw [Functor.FullyFaithful.map_preimage] at ha
+  exact ha.symm
+
+/-- Vertical singleton evaluation sends the generator right unitor to the right unitor in the
+2-cell dual of specified adjunctions. -/
+theorem verticalEvaluation_map_rightUnitor_hom {a b : B} (F : Adj.Hom a b) :
+    (verticalEvaluation B a b).map
+        (@CategoryTheory.Bicategory.rightUnitor (verticalRepresentation B).GeneratorBicategory
+          _ ⟨a⟩ ⟨b⟩ F).hom.hom =
+      (@CategoryTheory.Bicategory.rightUnitor (Co (Adj B)) _
+        (Co.co ⟨a⟩) (Co.co ⟨b⟩) (Opposite.op F)).hom := by
+  have hp := verticalPreimage_rightUnitor (B := B)
+    (a := Co.co (⟨a⟩ : Adj B)) (b := Co.co (⟨b⟩ : Adj B)) (Opposite.op F)
+  have ha := congrArg ((verticalGeneratorEvaluation B).mapFunctor ⟨a⟩ ⟨b⟩).map hp
+  erw [Functor.FullyFaithful.map_preimage] at ha
+  exact ha.symm
+
+/-- The reversed left component of the vertical left unitor cell of `L(B)` on a specified
+adjunction `F` is `(λ_ F.l).inv`. -/
+theorem verticalCellEquiv_verticalLeftUnitor_hom {a b : B} (F : Adj.Hom a b) :
+    verticalCellEquiv
+        (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _
+          (𝟙 (⟨a⟩ : Adj B) ≫ F : (⟨a⟩ : Adj B) ⟶ ⟨b⟩))
+        (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F)
+        (((leftAdjointDoubleCategory B).transpose.singletonFunctor a b).map
+          (@CategoryTheory.Bicategory.leftUnitor
+            (verticalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ F).hom).cell =
+      (λ_ F.l).inv := by
+  have hτ := congrArg (fun σ ↦ σ.unop.τl) (verticalEvaluation_map_leftUnitor_hom F)
+  erw [verticalEvaluation_map_τl,
+    VerticalGlobular.homEquiv_apply, Co.unop_leftUnitor_hom, Adj.leftUnitor_inv_τl] at hτ
+  exact hτ
+
+/-- The reversed left component of the vertical right unitor cell of `L(B)` on a specified
+adjunction `F` is `(ρ_ F.l).inv`. -/
+theorem verticalCellEquiv_verticalRightUnitor_hom {a b : B} (F : Adj.Hom a b) :
+    verticalCellEquiv
+        (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _
+          (F ≫ 𝟙 (⟨b⟩ : Adj B) : (⟨a⟩ : Adj B) ⟶ ⟨b⟩))
+        (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F)
+        (((leftAdjointDoubleCategory B).transpose.singletonFunctor a b).map
+          (@CategoryTheory.Bicategory.rightUnitor
+            (verticalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ F).hom).cell =
+      (ρ_ F.l).inv := by
+  have hτ := congrArg (fun σ ↦ σ.unop.τl) (verticalEvaluation_map_rightUnitor_hom F)
+  erw [verticalEvaluation_map_τl,
+    VerticalGlobular.homEquiv_apply, Co.unop_rightUnitor_hom, Adj.rightUnitor_inv_τl] at hτ
+  exact hτ
+
 variable (B)
 
 /-- Insert a specified adjunction and reversed conjugate pair as a singleton vertical square.

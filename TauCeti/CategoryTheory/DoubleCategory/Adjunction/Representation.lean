@@ -17,8 +17,9 @@ public import TauCeti.CategoryTheory.DoubleCategory.Implicit.CellEquiv
 The left-adjoint and right-adjoint path double categories have the same chosen composites:
 horizontal composition in the ambient bicategory, and composition of specified adjunctions
 vertically. The comparison cells for the right-adjoint structure are the mates of those for
-the left-adjoint structure, with the horizontal comparisons given explicitly by unitors via
-`mateEquiv_adjunction_id`. Mapping globular isomorphisms gives their inverses as well as
+the left-adjoint structure, with both the horizontal and vertical comparisons given explicitly by
+unitors (via `mateEquiv_adjunction_id` horizontally and reversed right-adjoint composites
+vertically). Mapping globular isomorphisms gives their inverses as well as
 their forward cells, including for the nullary comparisons between empty paths and singleton
 identity generators.
 
@@ -253,6 +254,84 @@ theorem verticalRepresentation_mulIso_inv {a b c : B} (f : Adj.Hom a b) (g : Adj
     ((verticalRepresentation B).mulIso f g).inv.cell =
       (matesDoubleIso B).hom.map
         ((leftAdjointDoubleCategory.verticalRepresentation B).mulIso f g).inv.cell := (rfl)
+
+/-- The chosen nullary vertical comparison evaluates to the identity conjugate pair on `𝟙 a`. -/
+@[simp]
+theorem verticalEvaluation_unitIso_hom (a : B) :
+    (verticalEvaluation B a a).map ((verticalRepresentation B).unitIso a).hom =
+      𝟙 (Opposite.op (Adj.Hom.mk (Adjunction.id a)) : ((⟨a⟩ : Adj B) ⟶ ⟨a⟩)ᵒᵖ) :=
+  (verticalEvaluation_mates_map
+    ((leftAdjointDoubleCategory.verticalRepresentation B).unitIso a).hom).trans
+    (leftAdjointDoubleCategory.verticalRepresentation_unitIso_hom B a)
+
+/-- The inverse nullary vertical comparison evaluates to the identity conjugate pair on `𝟙 a`. -/
+@[simp]
+theorem verticalEvaluation_unitIso_inv (a : B) :
+    (verticalEvaluation B a a).map ((verticalRepresentation B).unitIso a).inv =
+      𝟙 (Opposite.op (Adj.Hom.mk (Adjunction.id a)) : ((⟨a⟩ : Adj B) ⟶ ⟨a⟩)ᵒᵖ) :=
+  (verticalEvaluation_mates_map
+    ((leftAdjointDoubleCategory.verticalRepresentation B).unitIso a).inv).trans
+    (leftAdjointDoubleCategory.verticalRepresentation_unitIso_inv B a)
+
+/-- The chosen binary vertical comparison evaluates to the identity conjugate pair on the
+specified composite adjunction, whose right adjoint has reversed factor order `g.r ≫ f.r`. -/
+@[simp]
+theorem verticalEvaluation_mulIso_hom {a b c : B} (f : Adj.Hom a b) (g : Adj.Hom b c) :
+    (verticalEvaluation B a c).map ((verticalRepresentation B).mulIso f g).hom =
+      𝟙 (Opposite.op (Adj.Hom.mk (f.adj.comp g.adj)) : ((⟨a⟩ : Adj B) ⟶ ⟨c⟩)ᵒᵖ) :=
+  (verticalEvaluation_mates_map
+    ((leftAdjointDoubleCategory.verticalRepresentation B).mulIso f g).hom).trans
+    (leftAdjointDoubleCategory.verticalRepresentation_mulIso_hom B f g)
+
+/-- The inverse binary vertical comparison evaluates to the identity of the same composite. -/
+@[simp]
+theorem verticalEvaluation_mulIso_inv {a b c : B} (f : Adj.Hom a b) (g : Adj.Hom b c) :
+    (verticalEvaluation B a c).map ((verticalRepresentation B).mulIso f g).inv =
+      𝟙 (Opposite.op (Adj.Hom.mk (f.adj.comp g.adj)) : ((⟨a⟩ : Adj B) ⟶ ⟨c⟩)ᵒᵖ) :=
+  (verticalEvaluation_mates_map
+    ((leftAdjointDoubleCategory.verticalRepresentation B).mulIso f g).inv).trans
+    (leftAdjointDoubleCategory.verticalRepresentation_mulIso_inv B f g)
+
+/-- The underlying cell of the chosen nullary vertical comparison in `rightAdjointDoubleCategory`
+is `(ρ_ (𝟙 a)).hom ≫ (λ_ (𝟙 a)).inv`. -/
+theorem verticalRepresentation_unitIso_hom_cell (a : B) :
+    ((verticalRepresentation B).unitIso a).hom.cell =
+      (ρ_ (𝟙 a)).hom ≫ (λ_ (𝟙 a)).inv :=
+  (verticalGlobular_cell ((verticalRepresentation B).unitIso a).hom).trans
+    ((congrArg (fun σ ↦ (ρ_ (𝟙 a)).hom ≫ σ.unop.τr ≫ (λ_ (𝟙 a)).inv)
+      (verticalEvaluation_unitIso_hom B a)).trans
+      (congrArg ((ρ_ (𝟙 a)).hom ≫ ·) (Category.id_comp _)))
+
+/-- The underlying cell of the inverse nullary vertical comparison in `rightAdjointDoubleCategory`
+is `(ρ_ (𝟙 a)).hom ≫ (λ_ (𝟙 a)).inv`. -/
+theorem verticalRepresentation_unitIso_inv_cell (a : B) :
+    ((verticalRepresentation B).unitIso a).inv.cell =
+      (ρ_ (𝟙 a)).hom ≫ (λ_ (𝟙 a)).inv :=
+  (verticalGlobular_cell ((verticalRepresentation B).unitIso a).inv).trans
+    ((congrArg (fun σ ↦ (ρ_ (𝟙 a)).hom ≫ σ.unop.τr ≫ (λ_ (𝟙 a)).inv)
+      (verticalEvaluation_unitIso_inv B a)).trans
+      (congrArg ((ρ_ (𝟙 a)).hom ≫ ·) (Category.id_comp _)))
+
+/-- The underlying cell of the chosen binary vertical comparison in `rightAdjointDoubleCategory`
+is `(ρ_ (g.r ≫ f.r)).hom ≫ (λ_ (g.r ≫ f.r)).inv`, exhibiting the reversed composite right
+adjoint. -/
+theorem verticalRepresentation_mulIso_hom_cell {a b c : B} (f : Adj.Hom a b) (g : Adj.Hom b c) :
+    ((verticalRepresentation B).mulIso f g).hom.cell =
+      (ρ_ (g.r ≫ f.r)).hom ≫ (λ_ (g.r ≫ f.r)).inv :=
+  (verticalGlobular_cell ((verticalRepresentation B).mulIso f g).hom).trans
+    ((congrArg (fun σ ↦ (ρ_ (g.r ≫ f.r)).hom ≫ σ.unop.τr ≫ (λ_ (g.r ≫ f.r)).inv)
+      (verticalEvaluation_mulIso_hom B f g)).trans
+      (congrArg ((ρ_ (g.r ≫ f.r)).hom ≫ ·) (Category.id_comp _)))
+
+/-- The underlying cell of the inverse binary vertical comparison in `rightAdjointDoubleCategory`
+is `(ρ_ (g.r ≫ f.r)).hom ≫ (λ_ (g.r ≫ f.r)).inv`. -/
+theorem verticalRepresentation_mulIso_inv_cell {a b c : B} (f : Adj.Hom a b) (g : Adj.Hom b c) :
+    ((verticalRepresentation B).mulIso f g).inv.cell =
+      (ρ_ (g.r ≫ f.r)).hom ≫ (λ_ (g.r ≫ f.r)).inv :=
+  (verticalGlobular_cell ((verticalRepresentation B).mulIso f g).inv).trans
+    ((congrArg (fun σ ↦ (ρ_ (g.r ≫ f.r)).hom ≫ σ.unop.τr ≫ (λ_ (g.r ≫ f.r)).inv)
+      (verticalEvaluation_mulIso_inv B f g)).trans
+      (congrArg ((ρ_ (g.r ≫ f.r)).hom ≫ ·) (Category.id_comp _)))
 
 /-- Mates preserves the chosen horizontal composites and their comparison cells. -/
 theorem mates_preservesHorizontalRepresentation :

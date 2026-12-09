@@ -162,6 +162,62 @@ theorem verticalRepresentation_repIso_inv
     Iso.ext (verticalRepresentation_repIso_hom l)
   exact congrArg Iso.inv h
 
+/-- Under `verticalCellEquiv`, the forward recursive vertical comparison is the equality
+transport on left adjoints. -/
+theorem verticalCellEquiv_verticalRepresentation_repIso_hom
+    (r : @Path B (adjunctionQuiver B) a b) :
+    verticalCellEquiv r
+        (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ ((verticalRepresentation B).rep r))
+        ((verticalRepresentation B).repIso r).hom.cell =
+      eqToHom (by
+        rw [Path.evalAdjunction_toPath]
+        exact congrArg Adj.Hom.l (verticalRepresentation_rep B r)) :=
+  verticalCellEquiv_eq_eqToHom_of_verticalEvaluation_map_eq B _
+    (by simpa only [Path.evalAdjunction_toPath] using verticalRepresentation_rep B r)
+    (verticalRepresentation_repIso_hom r)
+
+/-- Under `verticalCellEquiv`, the inverse recursive vertical comparison is the opposite
+equality transport on left adjoints. -/
+theorem verticalCellEquiv_verticalRepresentation_repIso_inv
+    (l : @Path B (adjunctionQuiver B) a b) :
+    verticalCellEquiv
+        (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ ((verticalRepresentation B).rep l)) l
+        ((verticalRepresentation B).repIso l).inv.cell =
+      eqToHom (by
+        rw [Path.evalAdjunction_toPath]
+        exact congrArg Adj.Hom.l (verticalRepresentation_rep B l).symm) :=
+  verticalCellEquiv_eq_eqToHom_of_verticalEvaluation_map_eq B _
+    (by simpa only [Path.evalAdjunction_toPath] using (verticalRepresentation_rep B l).symm)
+    (verticalRepresentation_repIso_inv l)
+
+/-- Under `cellEquiv`, the forward recursive vertical comparison is the equality transport on
+left adjoints flanked by horizontal unitors. -/
+theorem cellEquiv_verticalRepresentation_repIso_hom
+    (r : @Path B (adjunctionQuiver B) a b) :
+    cellEquiv Path.nil Path.nil r
+        (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ ((verticalRepresentation B).rep r))
+        ((verticalRepresentation B).repIso r).hom.cell =
+      (λ_ ((verticalRepresentation B).rep r).l).hom ≫
+        eqToHom (congrArg Adj.Hom.l (verticalRepresentation_rep B r)) ≫
+        (ρ_ r.evalAdjunction.l).inv := by
+  rw [← (verticalCellEquiv _ _).symm_apply_apply ((verticalRepresentation B).repIso r).hom.cell,
+    cellEquiv_verticalCellEquiv_symm, verticalCellEquiv_verticalRepresentation_repIso_hom]
+  rfl
+
+/-- Under `cellEquiv`, the inverse recursive vertical comparison is the opposite equality
+transport on left adjoints flanked by horizontal unitors. -/
+theorem cellEquiv_verticalRepresentation_repIso_inv
+    (l : @Path B (adjunctionQuiver B) a b) :
+    cellEquiv Path.nil Path.nil
+        (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ ((verticalRepresentation B).rep l)) l
+        ((verticalRepresentation B).repIso l).inv.cell =
+      (λ_ l.evalAdjunction.l).hom ≫
+        eqToHom (congrArg Adj.Hom.l (verticalRepresentation_rep B l).symm) ≫
+        (ρ_ ((verticalRepresentation B).rep l).l).inv := by
+  rw [← (verticalCellEquiv _ _).symm_apply_apply ((verticalRepresentation B).repIso l).inv.cell,
+    cellEquiv_verticalCellEquiv_symm, verticalCellEquiv_verticalRepresentation_repIso_inv]
+  rfl
+
 /-- Vertical globular evaluation preserves right whiskering, with the specified
 adjunction path comparisons at the source and target. -/
 theorem verticalEvaluation_hWhiskerRight
@@ -258,6 +314,76 @@ theorem verticalEvaluation_vComp
   erw [Category.assoc, Category.assoc, whisker_exchange_assoc]
   -- The transpose cell carrier and Prod.mkHom projections reduce definitionally
   -- to the original right-adjoint squares α.cell and β.cell.
+  rfl
+
+/-- Right-adjoint vertical globular evaluation preserves right whiskering, with the
+specified-adjunction path comparisons at both ends. -/
+theorem verticalEvaluation_hWhiskerRight
+    {l r : (rightAdjointDoubleCategory B).VerticalGlobular a b}
+    (β : l ⟶ r) (p : (rightAdjointDoubleCategory B).VerticalGlobular b c) :
+    ((verticalEvaluation B a c).map
+        (((rightAdjointDoubleCategory B).transpose.hWhiskerRight p.edge).map β)).unop =
+      (Path.evalAdjunctionComp r.edge p.edge).hom ≫
+        ((verticalEvaluation B a b).map β).unop ▷ p.edge.evalAdjunction ≫
+          (Path.evalAdjunctionComp l.edge p.edge).inv := by
+  let α : (⟨l.edge⟩ : (leftAdjointDoubleCategory B).VerticalGlobular a b) ⟶ ⟨r.edge⟩ :=
+    ((matesDoubleIso B).inv.verticalGlobularFunctor a b).map β
+  let p' : (leftAdjointDoubleCategory B).VerticalGlobular b c := ⟨p.edge⟩
+  have hα : (matesDoubleIso B).hom.transpose.map α.cell ≍ β.cell :=
+    heq_of_eq (mates_map_inv_map β.cell)
+  have hβ : ((matesDoubleIso B).hom.verticalGlobularFunctor a b).map α = β := by
+    apply HorizontalGlobular.hom_ext
+    exact mates_map_inv_map β.cell
+  have hm : ((matesDoubleIso B).hom.verticalGlobularFunctor a c).map
+        (((leftAdjointDoubleCategory B).transpose.hWhiskerRight p'.edge).map α) =
+      ((rightAdjointDoubleCategory B).transpose.hWhiskerRight p.edge).map β := by
+    apply HorizontalGlobular.hom_ext
+    apply eq_of_heq
+    -- `(matesDoubleIso B).hom` fixes objects and vertical paths up to semireducible unfolding.
+    erw [StrictDoubleFunctor.verticalGlobularFunctor_map_cell]
+    exact (DoubleCategoryStruct.Cell.cast_heq ..).trans
+      ((matesDoubleIso B).hom.transpose.map_hWhiskerRight_cell_heq
+        p'.edge α β rfl rfl rfl hα)
+  rw [← hm]
+  -- `(matesDoubleIso B).hom` fixes objects definitionally (`transportIso` is not reducible).
+  erw [verticalEvaluation_mates_map]
+  refine (leftAdjointDoubleCategory.verticalEvaluation_hWhiskerRight α p').trans ?_
+  erw [← verticalEvaluation_mates_map, hβ]
+  rfl
+
+/-- Right-adjoint vertical globular evaluation preserves left whiskering, with the
+specified-adjunction path comparisons at both ends. -/
+theorem verticalEvaluation_hWhiskerLeft
+    (p : (rightAdjointDoubleCategory B).VerticalGlobular a b)
+    {l r : (rightAdjointDoubleCategory B).VerticalGlobular b c} (β : l ⟶ r) :
+    ((verticalEvaluation B a c).map
+        (((rightAdjointDoubleCategory B).transpose.hWhiskerLeft p.edge).map β)).unop =
+      (Path.evalAdjunctionComp p.edge r.edge).hom ≫
+        p.edge.evalAdjunction ◁ ((verticalEvaluation B b c).map β).unop ≫
+          (Path.evalAdjunctionComp p.edge l.edge).inv := by
+  let α : (⟨l.edge⟩ : (leftAdjointDoubleCategory B).VerticalGlobular b c) ⟶ ⟨r.edge⟩ :=
+    ((matesDoubleIso B).inv.verticalGlobularFunctor b c).map β
+  let p' : (leftAdjointDoubleCategory B).VerticalGlobular a b := ⟨p.edge⟩
+  have hα : (matesDoubleIso B).hom.transpose.map α.cell ≍ β.cell :=
+    heq_of_eq (mates_map_inv_map β.cell)
+  have hβ : ((matesDoubleIso B).hom.verticalGlobularFunctor b c).map α = β := by
+    apply HorizontalGlobular.hom_ext
+    exact mates_map_inv_map β.cell
+  have hm : ((matesDoubleIso B).hom.verticalGlobularFunctor a c).map
+        (((leftAdjointDoubleCategory B).transpose.hWhiskerLeft p'.edge).map α) =
+      ((rightAdjointDoubleCategory B).transpose.hWhiskerLeft p.edge).map β := by
+    apply HorizontalGlobular.hom_ext
+    apply eq_of_heq
+    -- `(matesDoubleIso B).hom` fixes objects and vertical paths up to semireducible unfolding.
+    erw [StrictDoubleFunctor.verticalGlobularFunctor_map_cell]
+    exact (DoubleCategoryStruct.Cell.cast_heq ..).trans
+      ((matesDoubleIso B).hom.transpose.map_hWhiskerLeft_cell_heq
+        p'.edge α β rfl rfl rfl hα)
+  rw [← hm]
+  -- `(matesDoubleIso B).hom` fixes objects definitionally (`transportIso` is not reducible).
+  erw [verticalEvaluation_mates_map]
+  refine (leftAdjointDoubleCategory.verticalEvaluation_hWhiskerLeft p' α).trans ?_
+  erw [← verticalEvaluation_mates_map, hβ]
   rfl
 
 end TauCeti.Bicategory.rightAdjointDoubleCategory
