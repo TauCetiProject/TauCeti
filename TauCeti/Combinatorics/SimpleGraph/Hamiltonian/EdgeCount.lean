@@ -8,15 +8,18 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.Hamiltonian.Extremal
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.Data.Nat.Choose.Cast
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import TauCeti.Combinatorics.SimpleGraph.Degree
 import TauCeti.Combinatorics.SimpleGraph.Hamiltonian.Basic
+import TauCeti.Data.Nat.Choose.Basic
 
 /-!
 # Edge counts of non-Hamiltonian graphs
 
-A non-Hamiltonian graph on `n ≥ 3` vertices has at most `binom(n - 1, 2) + 1` edges, so a graph
-on `n ≥ 3` vertices with at least `binom(n - 1, 2) + 2` edges is Hamiltonian (Ore, 1961). The
+A non-Hamiltonian graph on `n` vertices has at most `binom(n - 1, 2) + 1` edges, so a graph
+on `n` vertices with at least `binom(n - 1, 2) + 2` edges is Hamiltonian (Ore, 1961). The
 bound is attained exactly by Chvátal's graph `C(1, n)`, a complete graph on `n - 1` vertices with
 a pendant edge, and, for `n = 5`, by `C(2, 5)` (Bondy, 1972).
 
@@ -26,20 +29,27 @@ bounded, vertex by vertex under a bijection, by those of some `C(m, n)` with `1 
 `2 * m < n`, so by the degree-sum formula it has at most as many edges as `C(m, n)`. The graph
 `C(m, n)` has `binom(n - 1, 2) + 1 - binom(m - 1, 2) - (m - 1) * (n - 2 * m - 1)` edges, which is
 largest exactly for `m = 1` and, when `n = 5`, also for `m = 2`. In the case of equality the
-degrees agree with those of `C(m, n)`, and `C(m, n)` is determined by its degrees.
+degrees agree with those of `C(m, n)`, and `C(m, n)` is determined by its degrees. Graphs on
+fewer than three vertices have at most `binom(n, 2) ≤ binom(n - 1, 2) + 1` edges, so the edge
+bound and the sufficient condition need no lower bound on `n`.
 
 ## Main results
 
 * `TauCeti.card_edgeFinset_chvatalGraph`: `C(m, n)` has
   `binom(m, 2) + m * (n - m) + binom(n - 2 * m, 2)` edges when `m ≤ n`.
 * `TauCeti.card_edgeFinset_chvatalGraph_add`: for `1 ≤ m` and `2 * m < n`, `C(m, n)` has
-  `binom(n - 1, 2) + 1 - binom(m - 1, 2) - (m - 1) * (n - 2 * m - 1)` edges.
+  `binom(n - 1, 2) + 1 - binom(m - 1, 2) - (m - 1) * (n - 2 * m - 1)` edges;
+  `TauCeti.card_edgeFinset_chvatalGraph_of_two_mul_lt` gives the closed form
+  `binom(n - m, 2) + m * m`.
+* `TauCeti.card_edgeFinset_chvatalGraph_le`, `TauCeti.card_edgeFinset_chvatalGraph_eq_iff`: for
+  `1 ≤ m` and `2 * m < n`, `C(m, n)` has at most `binom(n - 1, 2) + 1` edges, with equality
+  exactly for `m = 1` and for `m = 2`, `n = 5`.
 * `TauCeti.eq_chvatalGraph_of_forall_degree_eq`: a graph on `Fin n` with the degrees of `C(m, n)`
   at every vertex is `C(m, n)`; `SimpleGraph.nonempty_iso_chvatalGraph_of_forall_degree_eq` is the
   form for a graph whose degrees match those of `C(m, n)` under a bijection.
-* `SimpleGraph.card_edgeFinset_le_of_not_isHamiltonian`: a non-Hamiltonian graph on `n ≥ 3`
+* `SimpleGraph.card_edgeFinset_le_of_not_isHamiltonian`: a non-Hamiltonian graph on `n`
   vertices has at most `binom(n - 1, 2) + 1` edges.
-* `SimpleGraph.isHamiltonian_of_choose_add_two_le_card_edgeFinset`: a graph on `n ≥ 3` vertices
+* `SimpleGraph.isHamiltonian_of_choose_add_two_le_card_edgeFinset`: a graph on `n` vertices
   with at least `binom(n - 1, 2) + 2` edges is Hamiltonian.
 * `SimpleGraph.not_isHamiltonian_iff_of_card_edgeFinset_eq`: a graph on `n ≥ 3` vertices with
   exactly `binom(n - 1, 2) + 1` edges is non-Hamiltonian if and only if it is isomorphic to
@@ -129,6 +139,55 @@ theorem card_edgeFinset_chvatalGraph_add (hm : 1 ≤ m) (hmn : 2 * m < n) :
   push_cast [Nat.cast_choose_two]
   ring
 
+/-- The edge count of Chvátal's graph in closed form: for `2 * m < n`, the last `n - m` vertices
+of `C(m, n)` form a clique, and the first `m` vertices each have `m` neighbours in that clique. -/
+@[simp]
+theorem card_edgeFinset_chvatalGraph_of_two_mul_lt (hmn : 2 * m < n) :
+    #(chvatalGraph m n).edgeFinset = (n - m).choose 2 + m * m := by
+  have hm : m ≤ n := by omega
+  -- Relative to degree `n - m - 1`, the first block has a deficit of `n - 2 * m - 1`
+  -- per vertex and the last block has a surplus of `m` per vertex.
+  have hsum : (∑ i : Fin n, (chvatalGraph m n).degree i) + m * (n - 2 * m - 1) =
+      n * (n - m - 1) + m * m := by
+    calc
+      _ = ∑ i : Fin n, ((chvatalGraph m n).degree i +
+          if (i : ℕ) < m then n - 2 * m - 1 else 0) := by
+        simp [sum_add_distrib, sum_ite, Fin.card_filter_val_lt, Nat.min_eq_right hm]
+      _ = ∑ i : Fin n, ((n - m - 1) + if n ≤ (i : ℕ) + m then m else 0) := by
+        apply sum_congr rfl
+        intro i _
+        rw [chvatalGraph_degree]
+        split_ifs <;> omega
+      _ = _ := by
+        simp [sum_add_distrib, sum_ite, Fin.card_filter_le_val_add, Nat.min_eq_right hm]
+  rw [SimpleGraph.sum_degrees_eq_twice_card_edges] at hsum
+  -- These cancellation equations let nlinarith expand the truncated subtractions in hsum.
+  have h₁ : n - m + m = n := by omega
+  have h₂ : n - m - 1 + 1 = n - m := by omega
+  have h₃ : n - 2 * m - 1 + 2 * m + 1 = n := by omega
+  nlinarith [Nat.two_mul_choose_two (n - m)]
+
+/-- No Chvátal extremal graph has more than `binom(n - 1, 2) + 1` edges. -/
+theorem card_edgeFinset_chvatalGraph_le (hm : 1 ≤ m) (hmn : 2 * m < n) :
+    #(chvatalGraph m n).edgeFinset ≤ (n - 1).choose 2 + 1 := by
+  have := card_edgeFinset_chvatalGraph_add hm hmn
+  omega
+
+/-- The largest Chvátal extremal graphs are `C(1, n)` and the exceptional graph `C(2, 5)`. -/
+theorem card_edgeFinset_chvatalGraph_eq_iff (hm : 1 ≤ m) (hmn : 2 * m < n) :
+    #(chvatalGraph m n).edgeFinset = (n - 1).choose 2 + 1 ↔ m = 1 ∨ m = 2 ∧ n = 5 := by
+  have hC := card_edgeFinset_chvatalGraph_add hm hmn
+  constructor
+  · intro he
+    have h₁ : (m - 1).choose 2 = 0 := by omega
+    have h₂ : (m - 1) * (n - 2 * m - 1) = 0 := by omega
+    rw [Nat.choose_eq_zero_iff] at h₁
+    rcases Nat.mul_eq_zero.mp h₂ with h₂ | h₂ <;> omega
+  · intro h
+    have h₁ : (m - 1).choose 2 = 0 := Nat.choose_eq_zero_of_lt (by omega)
+    have h₂ : (m - 1) * (n - 2 * m - 1) = 0 := by rcases h with rfl | ⟨rfl, rfl⟩ <;> simp
+    omega
+
 /-- The neighbourhoods in a graph on `Fin n` with the degrees of `C(m, n)` are those of
 `C(m, n)`: every other vertex for the last `m` vertices, the last `m` vertices for the first `m`
 vertices, and the vertices from `m` on for the others. -/
@@ -200,21 +259,23 @@ theorem nonempty_iso_chvatalGraph_of_forall_degree_eq {m n : ℕ} (e : V ≃ Fin
 
 variable [DecidableEq V]
 
-/-- **Edge count of non-Hamiltonian graphs.** A non-Hamiltonian graph on `n ≥ 3` vertices has at
+/-- **Edge count of non-Hamiltonian graphs.** A non-Hamiltonian graph on `n` vertices has at
 most `binom(n - 1, 2) + 1` edges. -/
-theorem card_edgeFinset_le_of_not_isHamiltonian (hn : 3 ≤ Fintype.card V)
-    (hG : ¬G.IsHamiltonian) : #G.edgeFinset ≤ (Fintype.card V - 1).choose 2 + 1 := by
-  obtain ⟨m, hm, hmn, e, he⟩ := exists_chvatalGraph_degree_majorizes hn hG
-  have := card_edgeFinset_le_of_degree_le e he
-  have := card_edgeFinset_chvatalGraph_add hm hmn
-  omega
+theorem card_edgeFinset_le_of_not_isHamiltonian (hG : ¬G.IsHamiltonian) :
+    #G.edgeFinset ≤ (Fintype.card V - 1).choose 2 + 1 := by
+  by_cases hn : 3 ≤ Fintype.card V
+  · obtain ⟨m, hm, hmn, e, he⟩ := exists_chvatalGraph_degree_majorizes hn hG
+    exact (card_edgeFinset_le_of_degree_le e he).trans (card_edgeFinset_chvatalGraph_le hm hmn)
+  · -- On fewer than three vertices, `binom(n, 2) ≤ binom(n - 1, 2) + 1`.
+    refine G.card_edgeFinset_le_card_choose_two.trans ?_
+    interval_cases Fintype.card V <;> decide
 
-/-- **Ore's edge-count theorem.** A graph on `n ≥ 3` vertices with at least
-`binom(n - 1, 2) + 2` edges is Hamiltonian. -/
-theorem isHamiltonian_of_choose_add_two_le_card_edgeFinset (hn : 3 ≤ Fintype.card V)
+/-- **Ore's edge-count theorem.** A graph on `n` vertices with at least `binom(n - 1, 2) + 2` edges
+is Hamiltonian. The hypothesis already excludes graphs on fewer than three vertices. -/
+theorem isHamiltonian_of_choose_add_two_le_card_edgeFinset
     (hG : (Fintype.card V - 1).choose 2 + 2 ≤ #G.edgeFinset) : G.IsHamiltonian := by
   by_contra h
-  have := card_edgeFinset_le_of_not_isHamiltonian hn h
+  have := card_edgeFinset_le_of_not_isHamiltonian h
   omega
 
 /-- **The extremal non-Hamiltonian graphs.** A graph on `n ≥ 3` vertices with exactly
