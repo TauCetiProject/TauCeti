@@ -451,6 +451,13 @@ end TauCeti
 
 namespace Complex
 
+/-- The size of the imaginary part of `μ (x - t)` for real `t ≤ x`. -/
+theorem abs_im_mul_ofReal_sub (μ : ℂ) {x t : ℝ} (h : t ≤ x) :
+    |(μ * ((x : ℂ) - t)).im| = (x - t) * |μ.im| := by
+  rw [← Complex.ofReal_sub, Complex.im_mul_ofReal, abs_mul, abs_of_nonneg (sub_nonneg.mpr h),
+    mul_comm]
+
+
 open ComplexConjugate
 
 /-- A nonzero complex number divided by its conjugate has norm one. -/

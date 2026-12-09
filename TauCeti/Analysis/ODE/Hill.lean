@@ -22,6 +22,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.ODE.Gronwall.Integrable
 import TauCeti.Analysis.ODE.Propagator
@@ -29,6 +30,7 @@ import TauCeti.Analysis.ODE.Propagator.Holomorphic.Basic
 import TauCeti.Analysis.ODE.SecondOrder.Linear
 import TauCeti.Analysis.ODE.Wronskian
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.ExponentialBound
 
 /-!
 # Hill's equation on the real line
@@ -70,7 +72,8 @@ assumed where needed:
   (`TauCeti.IsHillSolution.eq_cos_add_sin_div_sub_integral`,
   `TauCeti.IsHillSolution.deriv_eq_neg_sin_add_cos_sub_integral`) and the uniform exponential growth
   bounds for `|λ| ≥ 1` (`TauCeti.norm_hillWI_le`, `TauCeti.norm_hillWII_le_div`,
-  `TauCeti.norm_hillWII_le`);
+  `TauCeti.norm_hillWII_le`), and the cosine comparisons
+  (`TauCeti.norm_hillWI_sub_cos_le`, `TauCeti.norm_deriv_hillWII_sub_cos_le`);
 * explicit formulas when `Q = 0`, including `w_I(π, -1) = cosh π`
   (`TauCeti.hillWI_zero_potential`, `TauCeti.hillWII_zero_potential`,
   `TauCeti.hillWI_zero_potential_neg_one_pi`).
@@ -78,7 +81,7 @@ assumed where needed:
 ## References
 
 * E. T. Whittaker, G. N. Watson, *A Course of Modern Analysis*, 4th ed., §19.12.
-* B. M. Levitan, I. S. Sargsjan, *Sturm–Liouville and Dirac Operators*, §1.4, §2.6.
+* B. M. Levitan, I. S. Sargsjan, *Sturm–Liouville and Dirac Operators*, Lemma 1.2.2, §1.4, §2.6.
 * NIST Digital Library of Mathematical Functions, §28.29, <https://dlmf.nist.gov/28.29>.
 -/
 
@@ -1061,6 +1064,79 @@ theorem norm_hillWII_le (hQ : Continuous Q) (X : ℝ) :
   have hsqn : ‖Complex.sqrt lam‖ ^ 2 = ‖lam‖ := by rw [← norm_pow, Complex.sq_sqrt]
   have hμ_ge : 1 ≤ ‖Complex.sqrt lam‖ := by nlinarith [norm_nonneg (Complex.sqrt lam)]
   exact div_le_self (mul_nonneg hC0 (Real.exp_pos _).le) hμ_ge
+
+/-- **Comparison of `w_I` with the cosine.** For continuous `Q` and any `X : ℝ` there is `C ≥ 0`
+such that `‖w_I(x, λ) - cos(√λ x)‖ ≤ C e^{x|Im √λ|}/|√λ|` for all `λ` with `|λ| ≥ 1` and all
+`x` with `0 ≤ x ≤ X`. -/
+theorem norm_hillWI_sub_cos_le (hQ : Continuous Q) (X : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ lam : ℂ, 1 ≤ ‖lam‖ → ∀ x : ℝ, 0 ≤ x → x ≤ X →
+      ‖hillWI Q lam x - Complex.cos (Complex.sqrt lam * x)‖ ≤
+        C * Real.exp (x * |(Complex.sqrt lam).im|) / ‖Complex.sqrt lam‖ := by
+  obtain ⟨M, hM⟩ := (isCompact_Icc (a := 0) (b := X)).exists_bound_of_continuousOn hQ.continuousOn
+  obtain ⟨C₁, hC₁0, hC₁⟩ := norm_hillWI_le hQ X
+  refine ⟨|X| * (|M| * C₁), by positivity, fun lam hlam x hx0 hxX ↦ ?_⟩
+  have hμ0 : Complex.sqrt lam ≠ 0 :=
+    Complex.sqrt_eq_zero_iff.not.mpr (norm_pos_iff.mp (zero_lt_one.trans_le hlam))
+  have hvoc := (isHillSolution_hillWI Q lam).eq_cos_add_sin_div_sub_integral hμ0
+    (Complex.sq_sqrt lam) x
+  rw [hillWI_zero hQ, deriv_hillWI_zero, one_mul, zero_mul, add_zero] at hvoc
+  have hint := norm_integral_mul_mul_le_of_exp_bounds (Q := Q) (w := hillWI Q lam)
+    (k := fun t ↦ Complex.sin (Complex.sqrt lam * (x - t)) / Complex.sqrt lam) (M := |M|)
+    (A := C₁) (B := ‖Complex.sqrt lam‖⁻¹) (s := |(Complex.sqrt lam).im|) hx0
+    (fun t ht ↦ (hM t ⟨ht.1, ht.2.trans hxX⟩).trans (le_abs_self M))
+    (fun t ht ↦ by
+      simpa only [abs_of_nonneg ht.1] using
+        hC₁ lam hlam t ((abs_of_nonneg ht.1).trans_le (ht.2.trans hxX)))
+    (fun t ht ↦ by
+      rw [norm_div, div_eq_inv_mul]
+      gcongr
+      exact (Complex.norm_sin_le_exp_abs_im _).trans_eq (by
+        rw [Complex.abs_im_mul_ofReal_sub _ ht.2]))
+  rw [hvoc, sub_sub_cancel_left, norm_neg]
+  calc ‖∫ t in (0 : ℝ)..x, Q t * hillWI Q lam t *
+        (Complex.sin (Complex.sqrt lam * (x - t)) / Complex.sqrt lam)‖
+      ≤ x * (|M| * C₁ * ‖Complex.sqrt lam‖⁻¹ * Real.exp (x * |(Complex.sqrt lam).im|)) := hint
+    _ ≤ |X| * (|M| * C₁ * ‖Complex.sqrt lam‖⁻¹ * Real.exp (x * |(Complex.sqrt lam).im|)) := by
+        gcongr
+        exact hxX.trans (le_abs_self X)
+    _ = |X| * (|M| * C₁) * Real.exp (x * |(Complex.sqrt lam).im|) / ‖Complex.sqrt lam‖ := by
+        ring
+
+/-- **Comparison of `w_II′` with the cosine.** For continuous `Q` and any `X : ℝ` there is
+`C ≥ 0` such that `‖w_II′(x, λ) - cos(√λ x)‖ ≤ C e^{x|Im √λ|}/|√λ|` for all `λ` with `|λ| ≥ 1`
+and all `x` with `0 ≤ x ≤ X`. -/
+theorem norm_deriv_hillWII_sub_cos_le (hQ : Continuous Q) (X : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ lam : ℂ, 1 ≤ ‖lam‖ → ∀ x : ℝ, 0 ≤ x → x ≤ X →
+      ‖deriv (hillWII Q lam) x - Complex.cos (Complex.sqrt lam * x)‖ ≤
+        C * Real.exp (x * |(Complex.sqrt lam).im|) / ‖Complex.sqrt lam‖ := by
+  obtain ⟨M, hM⟩ := (isCompact_Icc (a := 0) (b := X)).exists_bound_of_continuousOn hQ.continuousOn
+  obtain ⟨C₂, hC₂0, hC₂⟩ := norm_hillWII_le_div hQ X
+  refine ⟨|X| * (|M| * C₂), by positivity, fun lam hlam x hx0 hxX ↦ ?_⟩
+  have hvoc := (isHillSolution_hillWII Q lam).deriv_eq_neg_sin_add_cos_sub_integral
+    (Complex.sq_sqrt lam) x
+  rw [hillWII_zero, deriv_hillWII_zero hQ, neg_zero, zero_mul, zero_mul, zero_add, one_mul]
+    at hvoc
+  have hint := norm_integral_mul_mul_le_of_exp_bounds (Q := Q) (w := hillWII Q lam)
+    (k := fun t ↦ Complex.cos (Complex.sqrt lam * (x - t))) (M := |M|)
+    (A := C₂ / ‖Complex.sqrt lam‖) (B := 1) (s := |(Complex.sqrt lam).im|) hx0
+    (fun t ht ↦ (hM t ⟨ht.1, ht.2.trans hxX⟩).trans (le_abs_self M))
+    (fun t ht ↦ (hC₂ lam hlam t ((abs_of_nonneg ht.1).trans_le (ht.2.trans hxX))).trans_eq (by
+      rw [abs_of_nonneg ht.1]
+      ring))
+    (fun t ht ↦ by
+      rw [one_mul]
+      exact (Complex.norm_cos_le_exp_abs_im _).trans_eq (by
+        rw [Complex.abs_im_mul_ofReal_sub _ ht.2]))
+  rw [hvoc, sub_sub_cancel_left, norm_neg]
+  calc ‖∫ t in (0 : ℝ)..x, Q t * hillWII Q lam t * Complex.cos (Complex.sqrt lam * (x - t))‖
+      ≤ x * (|M| * (C₂ / ‖Complex.sqrt lam‖) * 1 *
+          Real.exp (x * |(Complex.sqrt lam).im|)) := hint
+    _ ≤ |X| * (|M| * (C₂ / ‖Complex.sqrt lam‖) * 1 *
+          Real.exp (x * |(Complex.sqrt lam).im|)) := by
+        gcongr
+        exact hxX.trans (le_abs_self X)
+    _ = |X| * (|M| * C₂) * Real.exp (x * |(Complex.sqrt lam).im|) / ‖Complex.sqrt lam‖ := by
+        ring
 
 end GrowthBound
 
