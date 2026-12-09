@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteVacuum
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Haar
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Haar.PiIntegralAdeles
 import TauCeti.NumberTheory.NumberField.Countable
 
 /-!
@@ -47,9 +47,7 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W 
 normalized by `Ô`, which gives `Ôⁿ` mass one. -/
 instance isVacuum_finiteVectorMeasure :
     (W.finiteDatum n).IsVacuum (finiteVectorMeasure (𝓞 E) E n) (W.finiteVacuum n) :=
-  W.isVacuum_finiteVacuum (by
-    rw [coe_piIntegralAdeles]
-    exact finiteVectorMeasure_integral (𝓞 E) E n)
+  W.isVacuum_finiteVacuum (finiteVectorMeasure_piIntegralAdeles _ _ _)
 
 omit [DecidableEq n] in
 /-- An additive map `B : 𝔸_f^n → 𝔸_f^{n₁}` with `B(x)* B(x) = −x* x` that carries exactly the

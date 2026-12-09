@@ -208,6 +208,17 @@ theorem realVec_apply (y : InfinitePlace E × n → ℂ) : W.realVec y = (W.real
 theorem finVec_apply (z : n → 𝔸ᶠ[E]) : W.finVec z = (0, W.α • z) := by
   simp [finVec]
 
+/-- The finite vector of `z` is the adelic vector with real coordinate `0` and finite
+coordinate `z`. -/
+theorem finVec_eq_coordEquiv (z : n → 𝔸ᶠ[E]) : W.finVec z = W.coordEquiv (0, z) := by
+  simp [finVec_apply]
+
+/-- The real vector of `y` is the adelic vector with real coordinate `y` and finite
+coordinate `0`. -/
+theorem realVec_eq_coordEquiv (y : InfinitePlace E × n → ℂ) :
+    W.realVec y = W.coordEquiv (y, 0) := by
+  simp [realVec_apply]
+
 @[simp]
 theorem realVec_zero : W.realVec (0 : InfinitePlace E × n → ℂ) = 0 := by
   simp [realVec]
