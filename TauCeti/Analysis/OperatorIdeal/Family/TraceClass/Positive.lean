@@ -28,7 +28,7 @@ positive trace is finite, and then the positive trace is both the trace norm `�
 `Tr T`. Applied to the modulus `|T| = √(T† T)` this gives the classical characterization: a
 bounded operator `T : E → F` is trace class exactly when `Tr |T| < ∞`, and `Tr |T| = ‖T‖₁`.
 Behind it is the identity `‖A† A‖₁ = ‖A‖_HS²` between the trace norm of a Gram operator and the
-Hilbert–Schmidt energy.
+Hilbert–Schmidt energy, `ContinuousLinearMap.nuclearENorm_adjoint_comp_self`.
 
 On a positive operator that is not trace class the positive trace is `∞`, while
 `ContinuousLinearMap.trace` takes its junk value `0`; this is what makes the positive trace the
@@ -52,7 +52,6 @@ infinite-dimensional space.
   `ContinuousLinearMap.positiveTrace_mono`, `ContinuousLinearMap.positiveTrace_monotone` and
   `ContinuousLinearMap.IsPositive.positiveTrace_eq_zero_iff`: additivity, positive homogeneity,
   monotonicity and faithfulness.
-* `ContinuousLinearMap.nuclearENorm_adjoint_comp_self`: `‖A† A‖₁ = ‖A‖_HS²`, in `ℝ≥0∞`.
 * `ContinuousLinearMap.IsPositive.positiveTrace_eq_nuclearENorm` and
   `ContinuousLinearMap.IsPositive.mem_traceClass_iff_positiveTrace_ne_top`: a positive operator is
   trace class exactly when its positive trace is finite, and the positive trace is its trace norm.
@@ -109,8 +108,7 @@ computed in any Hilbert basis of the source. -/
 theorem positiveTrace_adjoint_comp_self (A : E →L[𝕜] F) (b : HilbertBasis ι 𝕜 E) :
     (adjoint A ∘L A).positiveTrace = A.hilbertSchmidtEnergy b := by
   obtain ⟨κ, b₀, hb₀⟩ := exists_hilbertBasis_positiveTrace_eq (𝕜 := 𝕜) (E := E)
-  simp only [hb₀, ← apply_norm_sq_eq_inner_adjoint_right, ENNReal.ofReal_pow (norm_nonneg _),
-    ofReal_norm, ← hilbertSchmidtEnergy_def,
+  simp only [hb₀, ofReal_re_inner_adjoint_comp_self_apply, ← hilbertSchmidtEnergy_def,
     hilbertSchmidtEnergy_indep A b₀ b]
 
 /-- **The trace property of the positive trace**: `Tr (A† A) = Tr (A A†)` for every bounded
@@ -131,8 +129,8 @@ theorem IsPositive.positiveTrace_eq_tsum {T : E →L[𝕜] E} (hT : T.IsPositive
     (b : HilbertBasis ι 𝕜 E) :
     T.positiveTrace = ∑' i, ENNReal.ofReal (re ⟪b i, T (b i)⟫_𝕜) := by
   obtain ⟨S, rfl⟩ := isPositive_iff_exists_eq_adjoint_comp_self.1 hT
-  simp only [positiveTrace_adjoint_comp_self S b, ← apply_norm_sq_eq_inner_adjoint_right,
-    ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm, hilbertSchmidtEnergy_def]
+  simp only [positiveTrace_adjoint_comp_self S b, ofReal_re_inner_adjoint_comp_self_apply,
+    hilbertSchmidtEnergy_def]
 
 /-! ### Additivity, homogeneity, monotonicity and faithfulness -/
 
@@ -145,7 +143,8 @@ theorem positiveTrace_zero : (0 : E →L[𝕜] E).positiveTrace = 0 := by
 dimension, which is infinite exactly for an infinite-dimensional space. -/
 theorem positiveTrace_one (b : HilbertBasis ι 𝕜 E) :
     (1 : E →L[𝕜] E).positiveTrace = ENat.card ι := by
-  simpa [one_def] using positiveTrace_adjoint_comp_self (1 : E →L[𝕜] E) b
+  have h := positiveTrace_adjoint_comp_self (ContinuousLinearMap.id 𝕜 E) b
+  rwa [adjoint_id, id_comp, hilbertSchmidtEnergy_id] at h
 
 /-- The positive trace is additive on positive operators. -/
 theorem IsPositive.positiveTrace_add {S T : E →L[𝕜] E} (hS : S.IsPositive) (hT : T.IsPositive) :
@@ -190,30 +189,6 @@ theorem IsPositive.positiveTrace_eq_zero_iff {T : E →L[𝕜] E} (hT : T.IsPosi
   simp [show S = 0 by simpa using hS]
 
 /-! ### The trace class -/
-
-/-- **The trace norm of a Gram operator** is the Hilbert–Schmidt energy: `‖A† A‖₁ = ‖A‖_HS²`, as
-an identity in `ℝ≥0∞` with no finiteness hypothesis. -/
-theorem nuclearENorm_adjoint_comp_self (A : E →L[𝕜] F) (b : HilbertBasis ι 𝕜 E) :
-    (adjoint A ∘L A).nuclearENorm = A.hilbertSchmidtEnergy b := by
-  obtain ⟨_, c, -⟩ := exists_hilbertBasis 𝕜 F
-  refine le_antisymm ?_ ?_
-  · -- `‖A† A‖₁ ≤ E_c(A†)^(1/2) E_b(A)^(1/2) = E_b(A)`.
-    refine (nuclearENorm_comp_le (adjoint A) A b c).trans_eq ?_
-    rw [hilbertSchmidtEnergy_adjoint A b c, ← ENNReal.rpow_add_of_nonneg _ _ (by norm_num)
-      (by norm_num)]
-    norm_num
-  · -- For trace-class `A† A`, `E_b(A) = ∑ ‖A bᵢ‖² = re Tr (A† A) ≤ ‖Tr (A† A)‖ ≤ ‖A† A‖₁`.
-    by_cases hA : adjoint A ∘L A ∈ ((traceClass 𝕜).operatorGauge E E).finiteSubmodule
-    · have hsum : HasSum (fun i ↦ ‖A (b i)‖ ^ 2) (re (adjoint A ∘L A).trace) := by
-        simpa [adjoint_inner_right, inner_self_eq_norm_sq] using
-          RCLike.hasSum_re _ (hasSum_inner_apply_trace b hA)
-      rw [hilbertSchmidtEnergy_def]
-      simp_rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
-      rw [← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) hsum.summable, hsum.tsum_eq]
-      exact (ENNReal.ofReal_le_ofReal (re_le_norm _)).trans
-        ((ofReal_norm _).trans_le (enorm_trace_le _))
-    · rw [not_ne_iff.1 ((mem_finiteSubmodule_traceClass_iff_nuclearENorm_ne_top _).not.1 hA)]
-      exact le_top
 
 /-- **The positive trace is the trace norm** on positive operators: `Tr T = ‖T‖₁` in `ℝ≥0∞`. -/
 theorem IsPositive.positiveTrace_eq_nuclearENorm {T : E →L[𝕜] E} (hT : T.IsPositive) :
