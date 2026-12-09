@@ -8,6 +8,9 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedTheta.Basic
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedCoordinates
 public import TauCeti.Analysis.Analytic.TaylorSeries
+public import TauCeti.RingTheory.PowerSeries.Log.Basic
+import TauCeti.Analysis.Calculus.LogDeriv.TaylorSeries
+import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.LogDeriv
 import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.Calculus.LogDeriv
@@ -33,6 +36,14 @@ At the basepoint `0`:
 * `PeriodPair.coeff_one_taylorSeries_logDeriv_translatedTheta`: for `t ∉ L.lattice`, the
   coefficient of `X` in the Taylor series of `θ' / θ` at `0` is `-℘(t) - s₂`.
 
+For the formal negative logarithm `g = -logOf Θ` of the Taylor series `Θ` of `θ` at `0`, which
+has constant coefficient one because `θ(0) = 1`:
+* `PeriodPair.derivative_derivative_neg_logOf_taylorSeries_translatedTheta`: for `t ∉ L.lattice`,
+  `g'' = C (℘(t) + s₂) + taylorSeries (L.translatedX t) 0`, so `g''(0) = ℘(t) + s₂`.
+* `PeriodPair.derivative_derivative_neg_logOf_map_taylorSeries_translatedTheta`: the same identity
+  with coefficients read through any ring homomorphism from `ℂ` to a `ℚ`-algebra, such as an
+  embedding of `ℂ` into `ℂ_p`.
+
 ## Provenance
 
 Adapted and generalized from `New.CMLattice.derivative_derivative_negLogTheta` and
@@ -41,6 +52,7 @@ Adapted and generalized from `New.CMLattice.derivative_derivative_negLogTheta` a
 Anthropic, PBC), generalized from `CMLattice d` to any `PeriodPair`, any `t ∉ L.lattice`, and any
 pair of evaluation points; the basepoint and Taylor-series statements at `0` likewise hold for
 every `PeriodPair`, and the half-period vanishing for every `t` with `2 * t ∈ L.lattice`.
+The formal-logarithm statements are adapted from TauCetiProject/TauCeti#50982 by sqrt-of-2.
 -/
 
 public section
@@ -129,5 +141,34 @@ theorem coeff_one_taylorSeries_logDeriv_translatedTheta {t : ℂ} (ht : t ∉ L.
   have h := congrArg (PowerSeries.coeff 0) (L.derivative_taylorSeries_logDeriv_translatedTheta ht)
   simpa [PowerSeries.coeff_derivative, PowerSeries.coeff_zero_eq_constantCoeff,
     TauCeti.constantCoeff_taylorSeries, L.translatedX_zero] using h
+
+/-- For `t ∉ Λ`, the formal negative logarithm `g = -logOf Θ` of the Taylor series `Θ` at `0` of
+`L.translatedTheta t` satisfies `g'' = C (℘(t) + s₂) + taylorSeries (L.translatedX t) 0`. -/
+theorem derivative_derivative_neg_logOf_taylorSeries_translatedTheta {t : ℂ}
+    (ht : t ∉ L.lattice) :
+    PowerSeries.derivative (PowerSeries.derivative
+        (-PowerSeries.logOf (TauCeti.taylorSeries (L.translatedTheta t) 0))) =
+      PowerSeries.C (℘[L] t + L.sigmaCorrection) + TauCeti.taylorSeries (L.translatedX t) 0 := by
+  have hθ : AnalyticAt ℂ (L.translatedTheta t) 0 :=
+    (L.differentiable_translatedTheta t).analyticAt 0
+  rw [map_neg, map_neg, ← PowerSeries.logDeriv_def,
+    ← hθ.taylorSeries_logDeriv (L.translatedTheta_zero ht),
+    L.derivative_taylorSeries_logDeriv_translatedTheta ht]
+  simp only [map_add, map_sub, map_neg]
+  ring
+
+/-- The identity `g'' = C (℘(t) + s₂) + taylorSeries (L.translatedX t) 0` for `g = -logOf Θ`,
+with the coefficients of `Θ` read through a ring homomorphism `ι` from `ℂ` to a `ℚ`-algebra. -/
+theorem derivative_derivative_neg_logOf_map_taylorSeries_translatedTheta {B : Type*}
+    [CommRing B] [Algebra ℚ B] (ι : ℂ →+* B) {t : ℂ} (ht : t ∉ L.lattice) :
+    PowerSeries.derivative (PowerSeries.derivative
+        (-PowerSeries.logOf ((TauCeti.taylorSeries (L.translatedTheta t) 0).map ι))) =
+      PowerSeries.C (ι (℘[L] t + L.sigmaCorrection)) +
+        (TauCeti.taylorSeries (L.translatedX t) 0).map ι := by
+  have h₁ : PowerSeries.constantCoeff (TauCeti.taylorSeries (L.translatedTheta t) 0) = 1 := by
+    rw [TauCeti.constantCoeff_taylorSeries, L.translatedTheta_zero ht]
+  rw [← PowerSeries.map_logOf ι h₁, ← map_neg, PowerSeries.derivative_map,
+    PowerSeries.derivative_map, L.derivative_derivative_neg_logOf_taylorSeries_translatedTheta ht,
+    map_add, PowerSeries.map_C]
 
 end PeriodPair
