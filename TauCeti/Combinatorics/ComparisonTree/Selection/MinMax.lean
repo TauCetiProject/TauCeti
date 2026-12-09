@@ -46,10 +46,10 @@ The tree keeps a candidate for the smallest item and a candidate for the largest
 of items it compares the two items, then the smaller one with the first candidate and the larger one
 with the second candidate (`minMaxStep`), so it makes three comparisons for each pair
 (`scanMinMax`). For odd `n = 2k + 1` the last item is the start value of both candidates, and `k`
-pairs follow, which is `3k` comparisons. For even `n = 2k + 2` one comparison of the first two items
+pairs follow, which is `3k` comparisons. For even `n = 2k + 2` one comparison of the last two items
 gives the first candidates, and `k` pairs follow, which is `3k + 1` comparisons. These are the
-comparisons of the route of the roadmap (compare `⌊n/2⌋` disjoint pairs, then scan the smaller items
-and the larger items) in another order.
+comparisons of the usual method (compare `⌊n/2⌋` disjoint pairs, then scan the smaller items and the
+larger items) in another order.
 
 ## References
 
@@ -595,90 +595,82 @@ private theorem forall_le_eval_scanMinMax {β : Type*} [LinearOrder β] (x : Fin
   · obtain rfl | rfl | ⟨p, hp, rfl | rfl⟩ := hcover e
     exacts [hab.trans hb, hb, (hps' p hp).1, (hps' p hp).2]
 
-/-- A tree whose first output is an item of smallest rank and whose second output is an item of
-largest rank on every ranking finds both extremal items. -/
-theorem solves_min_max_of_forall_le {t : CompTree n (Fin n × Fin n)}
-    (hfst : ∀ (σ : Equiv.Perm (Fin n)) (e : Fin n), σ (t.eval ⇑σ).1 ≤ σ e)
-    (hsnd : ∀ (σ : Equiv.Perm (Fin n)) (e : Fin n), σ e ≤ σ (t.eval ⇑σ).2) :
-    t.Solves Set.univ fun σ p => (σ p.1 : ℕ) = 0 ∧ (σ p.2 : ℕ) + 1 = n := by
+/-- A tree solves the problem of finding an item of rank `0` and an item of rank `n - 1` on the
+rankings of `A` if and only if, on every ranking of `A`, its first output has a rank at most that
+of every item and its second output has a rank at least that of every item. -/
+theorem solves_min_max_iff {t : CompTree n (Fin n × Fin n)} {A : Set (Equiv.Perm (Fin n))} :
+    (t.Solves A fun σ p => (σ p.1 : ℕ) = 0 ∧ (σ p.2 : ℕ) + 1 = n) ↔
+      ∀ σ ∈ A, (∀ e, σ (t.eval ⇑σ).1 ≤ σ e) ∧ ∀ e, σ e ≤ σ (t.eval ⇑σ).2 := by
   rw [solves_iff]
-  intro σ _
-  have hpos : 0 < n := (t.eval ⇑σ).1.pos
-  have h0 := Fin.le_def.mp (hfst σ (σ.symm ⟨0, hpos⟩))
-  have h1 := Fin.le_def.mp (hsnd σ (σ.symm ⟨n - 1, by omega⟩))
-  simp only [Equiv.apply_symm_apply] at h0 h1
-  omega
+  refine forall₂_congr fun σ _ => ⟨fun h => ⟨fun e => ?_, fun e => ?_⟩, fun h => ?_⟩
+  · rw [Fin.le_def, h.1]
+    exact Nat.zero_le _
+  · have := (σ e).isLt
+    rw [Fin.le_def]
+    omega
+  · have hpos : 0 < n := (t.eval ⇑σ).1.pos
+    have h0 := Fin.le_def.mp (h.1 (σ.symm ⟨0, hpos⟩))
+    have h1 := Fin.le_def.mp (h.2 (σ.symm ⟨n - 1, by omega⟩))
+    simp only [Equiv.apply_symm_apply] at h0 h1
+    omega
 
-/-- The pairs `(off + 2 i, off + 2 i + 1)` of items for `i < k`. -/
-private def pairs (n off k : ℕ) (h : off + 2 * k ≤ n) : List (Fin n × Fin n) :=
-  (List.finRange k).map fun i : Fin k => (⟨off + 2 * i, by have := i.isLt; omega⟩,
-    ⟨off + 2 * i + 1, by have := i.isLt; omega⟩)
+/-- For `2 k ≤ n` there is a list of `k` pairs of items such that the paired scan of that list
+makes `3 k` comparisons on every branch, and, started with candidates `a` and `b` such that `a`
+has a rank at most that of `b`, returns an item of smallest rank and an item of largest rank
+whenever every item other than `a` and `b` is smaller than `2 k`. -/
+private theorem exists_scanMinMax (k : ℕ) (h : 2 * k ≤ n) :
+    ∃ ps : List (Fin n × Fin n), (∀ a b, (scanMinMax a b ps).depth = 3 * k) ∧
+      ∀ (σ : Equiv.Perm (Fin n)) {a b : Fin n}, σ a ≤ σ b →
+        (∀ e : Fin n, e = a ∨ e = b ∨ (e : ℕ) < 2 * k) →
+        (∀ e, σ ((scanMinMax a b ps).eval ⇑σ).1 ≤ σ e) ∧
+          ∀ e, σ e ≤ σ ((scanMinMax a b ps).eval ⇑σ).2 := by
+  refine ⟨(List.finRange k).map fun i : Fin k => (⟨2 * i, by have := i.isLt; omega⟩,
+    ⟨2 * i + 1, by have := i.isLt; omega⟩), fun a b => ?_, fun σ a b hab hcover => ?_⟩
+  · rw [depth_scanMinMax, List.length_map, List.length_finRange]
+  refine forall_le_eval_scanMinMax (⇑σ) hab fun e => ?_
+  rcases hcover e with he | he | he
+  · exact Or.inl he
+  · exact Or.inr (Or.inl he)
+  · refine Or.inr (Or.inr ⟨_, List.mem_map_of_mem (List.mem_finRange ⟨e / 2, by omega⟩), ?_⟩)
+    simp only [Fin.ext_iff]
+    omega
 
-private theorem length_pairs (n off k : ℕ) (h : off + 2 * k ≤ n) :
-    (pairs n off k h).length = k := by
-  simp [pairs]
-
-/-- Every item `e` with `off ≤ e < off + 2 k` lies in one of the pairs. -/
-private theorem exists_mem_pairs {n off k : ℕ} (h : off + 2 * k ≤ n) (e : Fin n)
-    (h₁ : off ≤ e) (h₂ : (e : ℕ) < off + 2 * k) :
-    ∃ p ∈ pairs n off k h, e = p.1 ∨ e = p.2 := by
-  refine ⟨_, List.mem_map_of_mem (List.mem_finRange ⟨(e - off) / 2, by omega⟩), ?_⟩
-  simp only [Fin.ext_iff]
-  omega
-
-/-- For an odd number `2 k + 1` of items, the paired scan of the first `2 k` items in `k` pairs,
-with the last item as both candidates, finds both extremal items with `3 k` comparisons. -/
+/-- For an odd number `2 k + 1` of items, some comparison tree of depth at most `3 k` finds an
+item of rank `0` and an item of rank `2 k` on every ranking. -/
 private theorem exists_solves_min_max_odd (k : ℕ) :
     ∃ t : CompTree (2 * k + 1) (Fin (2 * k + 1) × Fin (2 * k + 1)),
       (t.Solves Set.univ fun σ p => (σ p.1 : ℕ) = 0 ∧ (σ p.2 : ℕ) + 1 = 2 * k + 1) ∧
         t.depth ≤ 3 * k := by
-  have h : 0 + 2 * k ≤ 2 * k + 1 := by omega
-  let u : Fin (2 * k + 1) := Fin.last _
-  have hcover (e : Fin (2 * k + 1)) :
-      e = u ∨ e = u ∨ ∃ p ∈ pairs _ 0 k h, e = p.1 ∨ e = p.2 := by
-    rcases e.le_last.eq_or_lt with he | he
-    · exact Or.inl he
-    · rw [Fin.lt_def, Fin.val_last] at he
-      exact Or.inr (Or.inr (exists_mem_pairs h e (Nat.zero_le _) (by omega)))
-  refine ⟨scanMinMax u u (pairs _ 0 k h), solves_min_max_of_forall_le
-    (fun σ => (forall_le_eval_scanMinMax (⇑σ) le_rfl hcover).1)
-    (fun σ => (forall_le_eval_scanMinMax (⇑σ) le_rfl hcover).2), ?_⟩
-  have hd := depth_scanMinMax u u (pairs _ 0 k h)
-  rw [length_pairs] at hd
-  exact hd.le
+  obtain ⟨ps, hd, hspec⟩ := exists_scanMinMax (n := 2 * k + 1) k (by omega)
+  refine ⟨scanMinMax (Fin.last (2 * k)) (Fin.last (2 * k)) ps,
+    solves_min_max_iff.2 fun σ _ => hspec σ le_rfl fun e => ?_, (hd _ _).le⟩
+  rcases e.le_last.eq_or_lt with he | he
+  · exact Or.inl he
+  · rw [Fin.lt_def, Fin.val_last] at he
+    exact Or.inr (Or.inr he)
 
-/-- For an even number `2 k + 2` of items, one comparison of the first two items gives the two
-candidates, and the paired scan of the other `2 k` items in `k` pairs finds both extremal items
-with `3 k + 1` comparisons in all. -/
+/-- For an even number `2 k + 2` of items, some comparison tree of depth at most `3 k + 1` finds
+an item of rank `0` and an item of rank `2 k + 1` on every ranking. -/
 private theorem exists_solves_min_max_even (k : ℕ) :
     ∃ t : CompTree (2 * k + 2) (Fin (2 * k + 2) × Fin (2 * k + 2)),
       (t.Solves Set.univ fun σ p => (σ p.1 : ℕ) = 0 ∧ (σ p.2 : ℕ) + 1 = 2 * k + 2) ∧
         t.depth ≤ 3 * k + 1 := by
-  have h : 2 + 2 * k ≤ 2 * k + 2 := by omega
-  let i₀ : Fin (2 * k + 2) := ⟨0, by omega⟩
-  let i₁ : Fin (2 * k + 2) := ⟨1, by omega⟩
-  let ps := pairs _ 2 k h
-  have hcover (e : Fin (2 * k + 2)) : e = i₀ ∨ e = i₁ ∨ ∃ p ∈ ps, e = p.1 ∨ e = p.2 := by
-    by_cases he : (e : ℕ) < 2
-    · obtain h0 | h1 : (e : ℕ) = 0 ∨ (e : ℕ) = 1 := by omega
-      · exact Or.inl (Fin.ext (by simp [i₀, h0]))
-      · exact Or.inr (Or.inl (Fin.ext (by simp [i₁, h1])))
-    · exact Or.inr (Or.inr (exists_mem_pairs h e (by omega) (by have := e.isLt; omega)))
-  have hswap (e : Fin (2 * k + 2)) : e = i₁ ∨ e = i₀ ∨ ∃ p ∈ ps, e = p.1 ∨ e = p.2 := by
+  obtain ⟨ps, hd, hspec⟩ := exists_scanMinMax (n := 2 * k + 2) k (by omega)
+  have hcover (e : Fin (2 * k + 2)) :
+      e = (Fin.last (2 * k)).castSucc ∨ e = Fin.last (2 * k + 1) ∨ (e : ℕ) < 2 * k := by
+    have := e.isLt
+    simp only [Fin.ext_iff, Fin.val_castSucc, Fin.val_last]
+    omega
+  refine ⟨node (Fin.last (2 * k)).castSucc (Fin.last (2 * k + 1))
+    (scanMinMax (Fin.last (2 * k)).castSucc (Fin.last (2 * k + 1)) ps)
+    (scanMinMax (Fin.last (2 * k + 1)) (Fin.last (2 * k)).castSucc ps),
+    solves_min_max_iff.2 fun σ _ => ?_, by simp only [depth_node, hd, max_self, le_refl]⟩
+  rw [eval_node]
+  split_ifs with hlt
+  · exact hspec σ hlt.le hcover
+  · refine hspec σ (not_lt.mp hlt) fun e => ?_
     rcases hcover e with he | he | he
     exacts [Or.inr (Or.inl he), Or.inl he, Or.inr (Or.inr he)]
-  let t := node i₀ i₁ (scanMinMax i₀ i₁ ps) (scanMinMax i₁ i₀ ps)
-  have hspec (σ : Equiv.Perm (Fin (2 * k + 2))) :
-      (∀ e, σ (t.eval ⇑σ).1 ≤ σ e) ∧ ∀ e, σ e ≤ σ (t.eval ⇑σ).2 := by
-    simp only [t, eval_node]
-    split_ifs with h01
-    · exact forall_le_eval_scanMinMax (⇑σ) h01.le hcover
-    · exact forall_le_eval_scanMinMax (⇑σ) (not_lt.mp h01) hswap
-  refine ⟨t, solves_min_max_of_forall_le (fun σ => (hspec σ).1) (fun σ => (hspec σ).2), ?_⟩
-  have h₀ := depth_scanMinMax i₀ i₁ ps
-  have h₁ := depth_scanMinMax i₁ i₀ ps
-  rw [length_pairs] at h₀ h₁
-  simp only [t, depth_node, h₀, h₁, max_self, le_refl]
 
 /-- The upper bound for finding both extremal items: for `n ≥ 1` some comparison tree of depth at
 most `⌈3n/2⌉ - 2` finds an item of rank `0` and an item of rank `n - 1` on every ranking. -/
