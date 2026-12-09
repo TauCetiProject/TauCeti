@@ -30,8 +30,10 @@ Since the `k` largest parts of the conjugate of `μ` sum to `∑ᵢ min k μᵢ`
 (`Nat.Partition.sum_take_sort_conjugate_parts`), the conjugate of `μ` dominates `ν` exactly when
 the `k` largest parts of `ν` sum to at most `∑ᵢ min k μᵢ` for every `k`
 (`Nat.Partition.conjugate_dominates_iff`), the condition of the Gale–Ryser theorem.
-Counting columns also identifies the conjugate of the shape `(n + 1, 1)` as `(2, 1ⁿ)`
-(`TauCeti.Nat.Partition.conjugate_parts_singletonSecondRow`).
+Counting columns also identifies the conjugates of the two extreme shapes
+(`TauCeti.Nat.Partition.conjugate_ones`, `TauCeti.Nat.Partition.conjugate_indiscrete`) and of the
+shape `(n + 1, 1)` as `(2, 1ⁿ)` (`TauCeti.Nat.Partition.conjugate_parts_singletonSecondRow`,
+`Nat.Partition.conjugate_parts_eq_cons_two_replicate_one_iff`).
 
 The reversal theorem supplies the order duality behind the row/column symmetry of Specht
 modules and permutation modules.
@@ -183,6 +185,10 @@ theorem YoungDiagram.ofPartition_conjugate {n : ℕ} (μ : n.Partition) :
 
 namespace Nat.Partition
 
+/-- Conjugation of partitions is injective. -/
+theorem conjugate_injective {n : ℕ} : Function.Injective (conjugate (n := n)) :=
+  Function.Involutive.injective conjugate_conjugate
+
 /-- The parts of the conjugate partition are the row lengths of the transposed diagram. -/
 @[simp]
 theorem conjugate_parts {n : ℕ} (μ : n.Partition) :
@@ -316,6 +322,18 @@ end Nat.Partition
 
 namespace TauCeti.Nat.Partition
 
+/-- The conjugate of `(1ⁿ)` is the one-row partition `(n)`. -/
+@[simp]
+theorem conjugate_ones (n : ℕ) : (ones n).conjugate = _root_.Nat.Partition.indiscrete n :=
+  (_root_.Nat.Partition.card_parts_le_one_iff _).mp <| by
+    rw [_root_.Nat.Partition.card_conjugate_parts, ones_parts, Multiset.sup_le]
+    exact fun _ hb => (Multiset.eq_of_mem_replicate hb).le
+
+/-- The conjugate of the one-row partition `(n)` is `(1ⁿ)`. -/
+@[simp]
+theorem conjugate_indiscrete (n : ℕ) : (_root_.Nat.Partition.indiscrete n).conjugate = ones n := by
+  rw [← conjugate_ones, _root_.Nat.Partition.conjugate_conjugate]
+
 /-- **The conjugate of the shape `(n + 1, 1)` is `(2, 1ⁿ)`**: the first column of `(n + 1, 1)` has
 two cells and each of the next `n` columns has one. -/
 theorem conjugate_parts_singletonSecondRow (n : ℕ) :
@@ -343,5 +361,18 @@ theorem conjugate_singletonSecondRow_one :
   ext1
   rw [conjugate_parts_singletonSecondRow, singletonSecondRow_parts]
   rfl
+
+/-- A partition of `n` has conjugate `(2, 1ⁿ⁻²)` if and only if its parts are `{n - 1, 1}`. Both
+sides are false for `n < 2`. -/
+theorem _root_.Nat.Partition.conjugate_parts_eq_cons_two_replicate_one_iff {n : ℕ}
+    (μ : n.Partition) :
+    μ.conjugate.parts = 2 ::ₘ Multiset.replicate (n - 2) 1 ↔ μ.parts = {n - 1, 1} := by
+  match n with
+  | 0 => simp [_root_.Nat.Partition.partition_zero_parts]
+  | 1 => simp [_root_.Nat.Partition.partition_one_parts]
+  | m + 2 =>
+    rw [Nat.add_sub_cancel, Nat.add_sub_cancel (m + 1) 1, ← singletonSecondRow_parts,
+      ← conjugate_parts_singletonSecondRow, ← _root_.Nat.Partition.ext_iff,
+      ← _root_.Nat.Partition.ext_iff, _root_.Nat.Partition.conjugate_injective.eq_iff]
 
 end TauCeti.Nat.Partition

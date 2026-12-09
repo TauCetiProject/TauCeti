@@ -26,8 +26,9 @@ least `n` (`Nat.Partition.le_sum_pow_parts`). Two partitions, even of different 
 same parts exactly when their positive-part counts agree (`Nat.Partition.parts_eq_iff_count_succ`);
 zero never occurs as a part, so filtering the parts by positivity keeps them all
 (`Nat.Partition.filter_pos_parts`), a partition has no parts only when partitioning zero
-(`Nat.Partition.parts_eq_zero_iff`), and it has at most one part only when it is the coarsest
-partition (`Nat.Partition.card_parts_le_one_iff`). Finally, `Nat.Partition.sum_sort_parts` and
+(`Nat.Partition.parts_eq_zero_iff`), it has at most one part only when it is the coarsest
+partition (`Nat.Partition.card_parts_le_one_iff`), and every part equals one only when it is the
+finest partition (`Nat.Partition.eq_ones_iff`). Finally, `Nat.Partition.sum_sort_parts` and
 `Nat.Partition.sort_parts_injective` say that the decreasingly sorted parts of a partition of `n`
 sum to `n` and determine the partition, and `Nat.Partition.map_add_one_map_sub_one_parts` says that
 lowering every part by one and raising it back recovers the parts.
@@ -149,6 +150,19 @@ theorem card_parts_le_one_iff {n : ℕ} (p : n.Partition) :
     Multiset.card_eq_one.mp (hle.antisymm (Multiset.card_pos.mpr (p.parts_ne_zero hn)))
   have hsum : a = n := by rw [← p.parts_sum, ha, Multiset.sum_singleton]
   rw [ha, indiscrete_parts hn, hsum]
+
+/-- A partition of `n` is the finest partition `(1ⁿ)` if and only if every part equals `1`. -/
+theorem eq_ones_iff {n : ℕ} (p : n.Partition) :
+    p = TauCeti.Nat.Partition.ones n ↔ ∀ x ∈ p.parts, x = 1 := by
+  refine ⟨fun h x hx => ?_, fun h => Nat.Partition.ext ?_⟩
+  · rw [h, TauCeti.Nat.Partition.ones_parts] at hx
+    exact Multiset.eq_of_mem_replicate hx
+  · have hrep := Multiset.eq_replicate_card.mpr h
+    have hcard : p.parts.card = n := by
+      have hsum := p.parts_sum
+      rw [hrep] at hsum
+      simpa using hsum
+    rw [hrep, hcard, TauCeti.Nat.Partition.ones_parts]
 
 /-- For every positive exponent `k`, the sum of the `k`-th powers of the parts of a partition of
 `n` is at least `n`. -/

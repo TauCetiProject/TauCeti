@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Tangent.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Orbit
 public import TauCeti.Algebra.Lie.GeneralLinear.NilpotentOrbit
 import TauCeti.Algebra.Lie.AdjointAction.Regular
+import TauCeti.Combinatorics.Enumerative.Partition.ColumnSquares
 
 /-!
 # Dimensions of nilpotent centralizers and orbits in `SLₙ`
@@ -125,8 +126,8 @@ theorem topologicalKrullDim_range_projectiveOrbitMap_add_sum_sq_conjugate_parts
   norm_cast
   by_cases hn : n = 0
   · subst n
-    have hparts := (Nat.Partition.sum_sq_conjugate_parts_eq_self_iff _).mpr
-      (jordanPartition_cotangentDualLieEquivSl_zero x hx)
+    have hparts := (Nat.Partition.sum_pow_conjugate_parts_eq_self_iff _
+      (by decide : 2 ≠ 1)).mpr (jordanPartition_cotangentDualLieEquivSl_zero x hx)
     simpa [Module.finrank_eq_zero_of_subsingleton] using hparts
   · simpa only [Fintype.card_fin] using finrank_range_ad_sl_add_sum_sq_conjugate_parts
       (by simpa using hn) (cotangentDualLieEquivSl n x) hx
