@@ -15,6 +15,7 @@ import TauCeti.RepresentationTheory.Coinduced.Invariants
 import TauCeti.RepresentationTheory.Induction.Mackey.Topology
 import TauCeti.RepresentationTheory.Smooth.Averaging
 import TauCeti.RepresentationTheory.Smooth.Induction.Invariants
+import TauCeti.Topology.Algebra.Group.ContinuousAut.CompactOpenSubgroup
 
 /-!
 # Exactness of smooth and compact induction
@@ -177,19 +178,23 @@ theorem exists_mem_compactInduction_forall_apply_eq [IsSmooth σ] (φ : σ.Inter
     · simpa [x, h] using hy q
   have hx0 q (h : x q ≠ 0) : F.val (c q) ≠ 0 := fun h0 ↦ h (by simp [x, h0])
   have hS := τ.finite_of_isCompact_coindSupport K.isOpen hc hFK hFc
-  -- An open subgroup `K' ≤ K`, normal in `K`, whose conjugates `c q K' (c q)⁻¹` meet
+  -- A compact open subgroup `K' ≤ K`, normalized by `K`, whose conjugates `c q K' (c q)⁻¹` meet
   -- `H` in the stabilizers of the lifts `x q`.
   choose W hW1 hWx using fun q ↦ exists_mem_nhds_one_forall_apply_eq (σ := σ) (x q) (c q)
-  obtain ⟨K', -, hK'K, hK'n, hK'W⟩ :=
-    OpenSubgroup.exists_isCompact_le_normal_of_mem_nhds_one_of_nonarchimedeanGroup hKc
-      ((Filter.biInter_mem hS).2 fun q _ ↦ hW1 q)
-  obtain ⟨F', hF'K', hF'⟩ := σ.exists_mem_invariants_coind_forall_apply_eq hK'K hK'n hc x
+  obtain ⟨L, hLW⟩ := NonarchimedeanGroup.is_nonarchimedean _
+    ((Filter.biInter_mem hS).2 fun q _ ↦ hW1 q)
+  obtain ⟨K', hK'L, hK'K, hK'c⟩ := (⟨K, hKc⟩ : CompactOpenSubgroup G).exists_le_conj_smul_eq L
+  have hK'K' : K'.toSubgroup ≤ K := (CompactOpenSubgroup.toSubgroup_le _ _).2 hK'K
+  have hK'n : (K'.toSubgroup.subgroupOf K).Normal :=
+    (Subgroup.normal_subgroupOf_iff_le_normalizer hK'K').2 fun k hk ↦
+      ContinuousAut.conj_smul_compactOpenSubgroup_eq_self_iff_mem_normalizer.1 (hK'c k hk)
+  obtain ⟨F', hF'K', hF'⟩ := σ.exists_mem_invariants_coind_forall_apply_eq hK'K' hK'n hc x
     fun q h hh ↦ by
       by_cases hq : x q = 0
       · simp [hq]
-      exact hWx q h (Set.mem_iInter₂.1 (hK'W hh) q (hx0 q hq))
+      exact hWx q h (Set.mem_iInter₂.1 (hLW (hK'L hh)) q (hx0 q hq))
   have hF's : F' ∈ (σ.coind H.subtype).smoothVectors :=
-    invariants_le_toSubmodule_smoothVectors K'.isOpen hF'K'
+    invariants_le_toSubmodule_smoothVectors K'.toOpenSubgroup.isOpen hF'K'
   refine ⟨F', mem_compactInduction_iff.2 ⟨hF's, ?_⟩, fun g ↦ ?_⟩
   · -- The support of `F'` lies in the support of `F`, which is compact modulo `H`.
     refine hFc.of_isClosed_subset (isClosed_coindSupport_of_mem_smoothVectors hF's) ?_
@@ -225,6 +230,33 @@ universe u v w
 
 variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
 
+/-- Let `Φ` be a functor on smooth representations of a subgroup `H` whose values are spaces of
+coinduced functions on `G`, embedded by `ι` and acted on by postcomposition. Then `Φ` sends an
+exact sequence `X₁ → X₂ → X₃` to an exact sequence as soon as every function in `Φ X₂` with values
+in the image of `X₁ → X₂` is the postcomposition of a function in `Φ X₁`. -/
+private theorem exact_map_of_lift [SeparatelyContinuousMul G] {H : Subgroup G}
+    {Φ : SmoothRep.{max v w} A H ⥤ SmoothRep.{max v w} A G} [Φ.PreservesZeroMorphisms]
+    (ι : ∀ X, (Φ.obj X).obj →ₗ[A] X.obj.ρ.coindV H.subtype) (hι : ∀ X, Function.Injective (ι X))
+    (hΦ : ∀ {X Y} (f : X ⟶ Y) F g, (ι Y ((Φ.map f).hom.hom F)).val g = f.hom.hom ((ι X F).val g))
+    {S : ShortComplex (SmoothRep.{max v w} A H)} (hS : S.Exact)
+    (hlift : ∀ F, (∀ g, (ι S.X₂ F).val g ∈ LinearMap.range S.f.hom.hom.toLinearMap) →
+      ∃ F', ∀ g, S.f.hom.hom ((ι S.X₁ F').val g) = (ι S.X₂ F).val g) :
+    (S.map Φ).Exact := by
+  rw [exact_iff_function_exact] at hS ⊢
+  intro F
+  constructor
+  · intro hF
+    obtain ⟨F', e⟩ := hlift F fun g ↦ by
+      refine (hS _).1 ?_
+      have := congrArg (fun f ↦ (ι S.X₃ f).val g) hF
+      simpa [hΦ] using this
+    exact ⟨F', hι _ <| Subtype.ext <| funext fun g ↦ by simpa [hΦ] using e g⟩
+  · rintro ⟨F', rfl⟩
+    refine hι _ <| Subtype.ext <| funext fun g ↦ ?_
+    simp only [ShortComplex.map_f, ShortComplex.map_g, map_zero]
+    rw [hΦ, hΦ]
+    exact (hS _).2 ⟨_, rfl⟩
+
 section Induction
 
 variable [SeparatelyContinuousMul G] (A) (H : Subgroup G)
@@ -244,22 +276,11 @@ private theorem exact_map_indFunctor_of_lift {S : ShortComplex (SmoothRep.{max v
       (∀ g, F.val g ∈ LinearMap.range S.f.hom.hom.toLinearMap) →
         ∃ F' ∈ (S.X₁.obj.ρ.coind H.subtype).smoothVectors,
           ∀ g, S.f.hom.hom (F'.val g) = F.val g) :
-    (S.map (indFunctor A H)).Exact := by
-  rw [exact_iff_function_exact] at hS ⊢
-  intro F
-  constructor
-  · intro hF
-    obtain ⟨F', hF', e⟩ := hlift F.val F.property fun g ↦ by
-      refine (hS (F.val.val g)).1 ?_
-      have := congrArg (fun f : ((indFunctor A H).obj S.X₃).obj ↦ f.val.val g) hF
-      simpa [indFunctor_map_hom_hom_apply_val_val] using this
-    exact ⟨⟨F', hF'⟩, indFunctor_obj_ext fun g ↦ by
-      simpa [indFunctor_map_hom_hom_apply_val_val] using e g⟩
-  · rintro ⟨F', rfl⟩
-    refine indFunctor_obj_ext fun g ↦ ?_
-    simp only [ShortComplex.map_f, ShortComplex.map_g]
-    rw [indFunctor_map_hom_hom_apply_val_val, indFunctor_map_hom_hom_apply_val_val]
-    exact (hS _).2 ⟨_, rfl⟩
+    (S.map (indFunctor A H)).Exact :=
+  exact_map_of_lift (Φ := indFunctor A H) (fun _ ↦ Submodule.subtype _)
+    (fun _ ↦ Subtype.val_injective) indFunctor_map_hom_hom_apply_val_val hS fun F hF ↦
+      let ⟨F', hF', e⟩ := hlift F.val F.property hF
+      ⟨⟨F', hF'⟩, e⟩
 
 variable [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G]
 
@@ -305,23 +326,12 @@ variable [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G] {H : Subgroup G}
 /-- **Compact induction is exact**: for any subgroup `H` of a locally profinite group, compact
 induction sends exact sequences of smooth representations of `H` to exact sequences. -/
 theorem exact_map_cIndFunctor {S : ShortComplex (SmoothRep.{max v w} A H)} (hS : S.Exact) :
-    (S.map (cIndFunctor A H)).Exact := by
-  rw [exact_iff_function_exact] at hS ⊢
-  intro F
-  constructor
-  · intro hF
-    obtain ⟨F', hF', e⟩ := Representation.exists_mem_compactInduction_forall_apply_eq
-      S.f.hom.hom F.property fun g ↦ by
-        refine (hS (F.val.val g)).1 ?_
-        have := congrArg (fun f : ((cIndFunctor A H).obj S.X₃).obj ↦ f.val.val g) hF
-        simpa [cIndFunctor_map_hom_hom_apply_val_val] using this
-    exact ⟨⟨F', hF'⟩, cIndFunctor_obj_ext fun g ↦ by
-      simpa [cIndFunctor_map_hom_hom_apply_val_val] using e g⟩
-  · rintro ⟨F', rfl⟩
-    refine cIndFunctor_obj_ext fun g ↦ ?_
-    simp only [ShortComplex.map_f, ShortComplex.map_g]
-    rw [cIndFunctor_map_hom_hom_apply_val_val, cIndFunctor_map_hom_hom_apply_val_val]
-    exact (hS _).2 ⟨_, rfl⟩
+    (S.map (cIndFunctor A H)).Exact :=
+  exact_map_of_lift (Φ := cIndFunctor A H) (fun _ ↦ Submodule.subtype _)
+    (fun _ ↦ Subtype.val_injective) cIndFunctor_map_hom_hom_apply_val_val hS fun F hF ↦
+      let ⟨F', hF', e⟩ := Representation.exists_mem_compactInduction_forall_apply_eq
+        S.f.hom.hom F.property hF
+      ⟨⟨F', hF'⟩, e⟩
 
 /-- **Compact induction preserves homology** from any subgroup of a locally profinite group. -/
 instance preservesHomology_cIndFunctor : (cIndFunctor.{u, v, w} A H).PreservesHomology := by
