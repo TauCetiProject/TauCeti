@@ -482,6 +482,33 @@ section Boundary
 
 open _root_.LinearMap
 
+variable {X' Y' : Type*} [AddCommGroup X'] [Module K X'] [AddCommGroup Y'] [Module K Y']
+  [FiniteDimensional K X'] [FiniteDimensional K Y'] {α' : X' →ₗ[K] T} {β' : Y' →ₗ[K] T}
+
+/-- Both boundary formulas, read in the exterior algebra of `X × Y`. Let `j : X' × Y' → X × Y` be
+a map over the identity of `T` carrying the fibre product `Q' = X' ×_T Y'` by `i` onto a hyperplane
+of `Q = X ×_T Y`, and let `v ∈ Q` lie outside it. Then the subspace-first isomorphism of
+`0 → Q → X × Y → T → 0` takes the outward-first image along `v` of the fibre-product image of `w`
+to `(-1) ^ (dim Y' · dim T)` times `v ∧ j w`. -/
+private theorem coe_detLineShortExactEquiv_rTensor_detLineFiberProductEquiv
+    (hQ : Function.Surjective (α.coprod (-β))) (hQ' : Function.Surjective (α'.coprod (-β')))
+    {i : ker (α'.coprod (-β')) →ₗ[K] ker (α.coprod (-β))} {j : X' × Y' →ₗ[K] X × Y}
+    (hi : Function.Injective i) {v : ker (α.coprod (-β))} (hv : v ∉ range i)
+    (hdim : finrank K (ker (α'.coprod (-β'))) + 1 = finrank K (ker (α.coprod (-β))))
+    (hgi : (ker (α.coprod (-β))).subtype ∘ₗ i = j ∘ₗ (ker (α'.coprod (-β'))).subtype)
+    (hhj : α.coprod (-β) ∘ₗ j = α'.coprod (-β')) (w : detLine K X' ⊗[K] detLine K Y') :
+    (detLineShortExactEquiv (Submodule.injective_subtype _) (exact_subtype_ker_map _) hQ
+        (LinearEquiv.rTensor (detLine K T) (detLineTransverseEquiv hi hv hdim)
+          (detLineFiberProductEquiv hQ' w)) : ExteriorAlgebra K (X × Y)) =
+      (-1 : K) ^ (finrank K Y' * finrank K T) •
+        (ExteriorAlgebra.ι K (v : X × Y) *
+          ExteriorAlgebra.map j (detLineProdEquiv K X' Y' w : ExteriorAlgebra K (X' × Y'))) := by
+  rw [coe_detLineShortExactEquiv_rTensor_detLineTransverseEquiv (Submodule.injective_subtype _)
+      (exact_subtype_ker_map _) hQ (Submodule.injective_subtype _) (exact_subtype_ker_map _) hQ'
+      hi hv hdim hgi hhj,
+    detLineShortExactEquiv_detLineFiberProductEquiv, Submodule.coe_smul, map_smul, mul_smul_comm,
+    Submodule.subtype_apply]
+
 /-- In the exterior algebra of `X × Y`, a vector `(ξ, η)` times the image of `x ⊗ y` in
 `det (X × Y)`, for `x` the image of an element of `det p` along a subspace `p` of `X`, is `ξ ∧ x`
 times `y`: the component `η` is killed by `y`, which has top degree. -/
@@ -504,10 +531,8 @@ private theorem ι_mul_map_detLineProdEquiv_left {p : Submodule K X} (ξ : X × 
       ((inl K X Y).exteriorAlgebra_map_mem_exteriorPower
         (p.subtype.exteriorAlgebra_map_mem_exteriorPower x.property))
     -- and is then killed by `y`, which has top degree in `Y`.
-    have hvan : ExteriorAlgebra.map (inr K X Y) (ExteriorAlgebra.ι K ξ.2) *
-        ExteriorAlgebra.map (inr K X Y) (y : ExteriorAlgebra K Y) = 0 := by
-      rw [← map_mul, ι_mul_coe_detLine_eq_zero, map_zero]
-    rw [← mul_assoc, hcomm, smul_mul_assoc, mul_assoc, hvan, mul_zero, smul_zero]
+    rw [← mul_assoc, hcomm, smul_mul_assoc, mul_assoc, map_ι_mul_map_coe_detLine_eq_zero, mul_zero,
+      smul_zero]
 
 /-- **The boundary of a fibre product along the first factor.** Let `p` be a hyperplane in `X`,
 with `α ∘ p.subtype` transverse to `β`, and let `v` be a vector of the fibre product
@@ -539,18 +564,13 @@ theorem rTensor_detLineTransverseEquiv_detLineFiberProductEquiv_left {p : Submod
     ext <;> simp
   refine ((detLineFiberProductEquiv_eq_iff _ _ _).2 (Subtype.ext ?_)).symm
   -- Read both sides in the exterior algebra of `X × Y`, through the inclusion `p × Y → X × Y`.
-  have key := coe_detLineShortExactEquiv_rTensor_detLineTransverseEquiv
-    (Submodule.injective_subtype _) (exact_subtype_ker_map _) (surjective_coprod_of_comp_left h)
-    (Submodule.injective_subtype _) (exact_subtype_ker_map _) h
-    (fiberProductInclusionLeft_injective (α := α) (β := β) p)
-    (mt mem_range_fiberProductInclusionLeft.1 hv₁)
-    (finrank_ker_comp_subtype_coprod_neg_add_one h hp) hgi hhj (detLineFiberProductEquiv h w)
-  rw [key, detLineShortExactEquiv_detLineFiberProductEquiv, Submodule.coe_smul, map_smul,
-    mul_smul_comm, Submodule.coe_smul, Submodule.subtype_apply]
+  rw [coe_detLineShortExactEquiv_rTensor_detLineFiberProductEquiv
+      (surjective_coprod_of_comp_left h) h (fiberProductInclusionLeft_injective (α := α) (β := β) p)
+      (mt mem_range_fiberProductInclusionLeft.1 hv₁)
+      (finrank_ker_comp_subtype_coprod_neg_add_one h hp) hgi hhj, Submodule.coe_smul]
   -- The component of `v` in `Y` drops out; both sides carry the same sign.
   rw [ι_mul_map_detLineProdEquiv_left]
   congr 1
-  clear key
   induction w using TensorProduct.inductionOn with
   | add w w' hw hw' => simp only [map_add, Submodule.coe_add, mul_add, hw, hw']
   | tmul x y =>
@@ -577,16 +597,14 @@ private theorem ι_mul_map_detLineProdEquiv_right {p : Submodule K Y} {ξ : X ×
       coe_detLineProdEquiv_tmul_eq_mul, coe_detLineTransverseEquiv, map_mul,
       ExteriorAlgebra.map_id, AlgHom.id_apply, ExteriorAlgebra.ι_prod_eq_map_inl_add_map_inr,
       add_mul, ← mul_assoc]
-    -- The component `ξ.1` is killed by `x`, which has top degree in `X`.
-    have hvan : ExteriorAlgebra.map (inl K X Y) (ExteriorAlgebra.ι K ξ.1) *
-        ExteriorAlgebra.map (inl K X Y) (x : ExteriorAlgebra K X) = 0 := by
-      rw [← map_mul, ι_mul_coe_detLine_eq_zero, map_zero]
     -- The component `ξ.2` moves past `x` at the sign `(-1) ^ dim X`.
     have hcomm := ExteriorAlgebra.mul_eq_neg_one_pow_smul_mul_of_mem
       ((inr K X Y).exteriorAlgebra_map_mem_exteriorPower
         (ExteriorAlgebra.ι_mem_exteriorPower_one ξ.2))
       ((inl K X Y).exteriorAlgebra_map_mem_exteriorPower x.property)
-    rw [hvan, zero_mul, zero_add, ← mul_assoc, hcomm, smul_mul_assoc, mul_one, mul_assoc]
+    -- The component `ξ.1` is killed by `x`, which has top degree in `X`.
+    rw [map_ι_mul_map_coe_detLine_eq_zero, zero_mul, zero_add, ← mul_assoc, hcomm, smul_mul_assoc,
+      mul_one, mul_assoc]
 
 /-- **The boundary of a fibre product along the second factor.** Let `p` be a hyperplane in `Y`,
 with `α` transverse to `β ∘ p.subtype`, and let `v` be a vector of the fibre product
@@ -621,14 +639,11 @@ theorem rTensor_detLineTransverseEquiv_detLineFiberProductEquiv_right {p : Submo
   rw [← map_smul]
   refine ((detLineFiberProductEquiv_eq_iff _ _ _).2 (Subtype.ext ?_)).symm
   -- Read both sides in the exterior algebra of `X × Y`, through the inclusion `X × p → X × Y`.
-  rw [coe_detLineShortExactEquiv_rTensor_detLineTransverseEquiv (Submodule.injective_subtype _)
-      (exact_subtype_ker_map _) (surjective_coprod_neg_of_comp_right h)
-      (Submodule.injective_subtype _) (exact_subtype_ker_map _) h
+  rw [coe_detLineShortExactEquiv_rTensor_detLineFiberProductEquiv
+      (surjective_coprod_neg_of_comp_right h) h
       (fiberProductInclusionRight_injective (α := α) (β := β) p)
       (mt mem_range_fiberProductInclusionRight.1 hv₂)
-      (finrank_ker_coprod_neg_comp_subtype_add_one h hp) hgi hhj,
-    detLineShortExactEquiv_detLineFiberProductEquiv, Submodule.coe_smul, map_smul, mul_smul_comm,
-    Submodule.coe_smul, Submodule.subtype_apply]
+      (finrank_ker_coprod_neg_comp_subtype_add_one h hp) hgi hhj, Submodule.coe_smul]
   -- Move the outward vector past `det X`, at the sign `(-1) ^ dim X`, and collect the signs.
   rw [ι_mul_map_detLineProdEquiv_right (ξ := (v : X × Y)) (by rwa [Submodule.range_subtype]) hp,
     map_smul, Submodule.coe_smul, smul_smul, smul_smul, ← pow_add, ← pow_add]

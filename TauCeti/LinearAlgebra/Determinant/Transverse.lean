@@ -143,8 +143,7 @@ theorem detLineTransverseEquiv_congr (hf : Function.Injective f) (hv : v ∉ Lin
   ext a
   -- `v' ∧ f a = v ∧ f a + f (w ∧ a)`, and `w ∧ a = 0` since `a` has top degree.
   rw [coe_detLineTransverseEquiv, coe_detLineTransverseEquiv, show v' = v + f w by rw [hw]; abel,
-    map_add, add_mul, ← ExteriorAlgebra.map_apply_ι, ← map_mul, ι_mul_coe_detLine_eq_zero, map_zero,
-    add_zero]
+    map_add, add_mul, ← ExteriorAlgebra.map_apply_ι, map_ι_mul_map_coe_detLine_eq_zero, add_zero]
 
 /-- **`TauCeti.detLineTransverseEquiv` is linear in `v`:** replacing `v` by `c • v` multiplies it
 by `c`. -/
