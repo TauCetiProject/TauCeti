@@ -80,6 +80,7 @@ theorem reducedLapMatrix_apply (q : V) (x y : {x // x ≠ q}) :
 (Kirchhoff's matrix-tree theorem). -/
 theorem det_reducedLapMatrix (q : V) : (G.reducedLapMatrix q).det = G.numSpanningTrees := by
   rw [reducedLapMatrix]
+  -- the matrix-tree theorem writes `Subtype.val` in the eta-expanded form `fun x => x.val`
   exact G.det_submatrix_lapMatrix_eq_numSpanningTrees ℤ q
 
 /-- The image of the Laplacian over `ℤ` lies in the lattice of vectors with coordinate sum `0`. -/
@@ -133,6 +134,14 @@ noncomputable def criticalGroupEquivReduced (q : V) :
       (({x // x ≠ q} → ℤ) ⧸ LinearMap.range (G.reducedLapMatrix q).mulVecLin) :=
   Submodule.Quotient.equiv _ _ (sumZeroLatticeEquiv q)
     (G.map_sumZeroLatticeEquiv_comap_range_lapMatrix q)
+
+/-- `criticalGroupEquivReduced q` sends the class of `z` to the class of its restriction to
+`V ∖ {q}`. -/
+@[simp]
+theorem criticalGroupEquivReduced_mk (q : V) (z : sumZeroLattice V) :
+    G.criticalGroupEquivReduced q (Submodule.Quotient.mk z) =
+      Submodule.Quotient.mk (sumZeroLatticeEquiv q z) := by
+  simp [criticalGroupEquivReduced]
 
 /-- **The reduced-Laplacian presentation** of the critical group:
 `K(G) ≅ ℤ^{V ∖ {q}} / L[V ∖ {q}] ℤ^{V ∖ {q}}` for every vertex `q`. -/
@@ -191,6 +200,14 @@ noncomputable def Iso.criticalGroupEquiv (e : G ≃g H) :
   Submodule.Quotient.equiv _ _
     (permutationCodeEquiv e.toEquiv (map_funCongrLeft_sumZeroLattice e.toEquiv))
     e.map_permutationCodeEquiv_comap_range_lapMatrix
+
+/-- `e.criticalGroupEquiv` sends the class of `z` to the class of `z ∘ e.symm`. -/
+@[simp]
+theorem Iso.criticalGroupEquiv_mk (e : G ≃g H) (z : sumZeroLattice V) :
+    e.criticalGroupEquiv (Submodule.Quotient.mk z) =
+      Submodule.Quotient.mk (permutationCodeEquiv e.toEquiv
+        (map_funCongrLeft_sumZeroLattice e.toEquiv) z) := by
+  simp [criticalGroupEquiv]
 
 end Iso
 
