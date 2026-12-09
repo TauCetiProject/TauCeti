@@ -12,6 +12,8 @@ public import TauCeti.LinearAlgebra.SymplecticGroup
 -- matrix coercion.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 public import Mathlib.LinearAlgebra.Matrix.Nondegenerate
+-- `GLSymplectic.upperUnipotent` is built from `Matrix.upperBlockGL`, which its compiled body uses.
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
@@ -213,17 +215,19 @@ theorem coe_symJ : ((symJ l R : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) 
 variable {l R} in
 /-- The **upper unipotent** element `n(B) = (1 B; 0 1)` of the symplectic group, for a symmetric
 block `B`; for real `B` it acts on the Siegel upper half space as the translation `Ω ↦ Ω + B`.
-This is the `l ⊕ l`-indexed counterpart of `TauCeti.GLSymplecticFin.upperUnipotent`. -/
+It is the block unipotent matrix `Matrix.upperBlockGL B`, which is symplectic because `B` is
+symmetric. This is the `l ⊕ l`-indexed counterpart of `TauCeti.GLSymplecticFin.upperUnipotent`. -/
 def upperUnipotent (B : Matrix l l R) (hB : B.IsSymm) : GLSymplectic l R :=
-  ⟨ofSymplecticGroup l R ⟨fromBlocks 1 B 0 1, SymplecticGroup.fromBlocks_upper_mem hB⟩,
-    ofSymplecticGroup_mem l R _⟩
+  ⟨upperBlockGL B, by
+    rw [mem_iff_mem_symplecticGroup, coe_upperBlockGL]
+    exact SymplecticGroup.fromBlocks_upper_mem hB⟩
 
 variable {l R} in
 /-- The underlying matrix of `upperUnipotent B` is `(1 B; 0 1)`. -/
 @[simp]
 theorem coe_upperUnipotent (B : Matrix l l R) (hB : B.IsSymm) :
     ((upperUnipotent B hB : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) = fromBlocks 1 B 0 1 :=
-  coe_ofSymplecticGroup l R _
+  coe_upperBlockGL B
 
 variable {l R} in
 /-- Equality of upper unipotent elements is equivalent to equality of their symmetric blocks. -/
@@ -239,26 +243,22 @@ variable {l R} in
 /-- Upper unipotent elements turn addition of symmetric blocks into multiplication. -/
 @[simp]
 theorem upperUnipotent_add {B C : Matrix l l R} (hB : B.IsSymm) (hC : C.IsSymm) :
-    upperUnipotent (B + C) (hB.add hC) = upperUnipotent B hB * upperUnipotent C hC := by
-  refine Subtype.ext (Units.ext ?_)
-  simp [fromBlocks_multiply, add_comm]
+    upperUnipotent (B + C) (hB.add hC) = upperUnipotent B hB * upperUnipotent C hC :=
+  Subtype.ext (upperBlockGL_add B C)
 
 variable {l R} in
 /-- The upper unipotent element of the zero block is the identity. -/
 @[simp]
-theorem upperUnipotent_zero : upperUnipotent (0 : Matrix l l R) isSymm_zero = 1 := by
-  refine Subtype.ext (Units.ext ?_)
-  rw [coe_upperUnipotent, Subgroup.coe_one, Units.val_one, fromBlocks_one]
+theorem upperUnipotent_zero : upperUnipotent (0 : Matrix l l R) isSymm_zero = 1 :=
+  Subtype.ext upperBlockGL_zero
 
 variable {l R} in
 /-- The inverse of an upper unipotent element is the upper unipotent element of the negated
 block. -/
 @[simp]
 theorem inv_upperUnipotent {B : Matrix l l R} (hB : B.IsSymm) :
-    (upperUnipotent B hB)⁻¹ = upperUnipotent (-B) hB.neg := by
-  refine inv_eq_of_mul_eq_one_right ?_
-  rw [← upperUnipotent_add]
-  simp
+    (upperUnipotent B hB)⁻¹ = upperUnipotent (-B) hB.neg :=
+  Subtype.ext (upperBlockGL_inv B)
 
 section Map
 

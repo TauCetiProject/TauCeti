@@ -72,7 +72,7 @@ for `N ≥ 1`, exactly when `N ≤ 2`.
   `Γ(f)`, `Γ_g(N)`, `Γ₁(f)` and `Γ₀(f)`.
 * `TauCeti.GLSymplectic.mem_map_Gamma_iff_dvd_two_of_coe_eq_neg_one` and
   `TauCeti.GLSymplectic.mem_map_Gamma0_of_coe_eq_neg_one`: `-1 ∈ Γ_g(N)` exactly when `N ∣ 2`,
-  and `-1 ∈ Γ₀^{(g)}(N)` always.
+  and `-1 ∈ Γ₀(f)` for every `f`, in particular `-1 ∈ Γ₀^{(g)}(N)`.
 
 ## References
 
@@ -103,7 +103,7 @@ def siegelModularGroup : Subgroup (GLSymplectic l ℝ) :=
   (map l (Int.castRingHom ℝ)).range
 
 variable (l) in
-/-- The Siegel modular group is the range of the reduction morphism `Sp_{2g}(ℤ) → Sp_{2g}(ℝ)`. -/
+/-- The Siegel modular group is the range of the inclusion `Sp_{2g}(ℤ) → Sp_{2g}(ℝ)`. -/
 theorem siegelModularGroup_eq_range :
     siegelModularGroup l = (map l (Int.castRingHom ℝ)).range := by
   rw [siegelModularGroup]
@@ -314,10 +314,11 @@ theorem mem_map_Gamma_iff_dvd_two_of_coe_eq_neg_one [Nonempty l] {N : ℕ}
     mem_Gamma_iff_two_eq_zero_of_coe_eq_neg_one rfl]
   simpa using ZMod.natCast_eq_zero_iff 2 N
 
-/-- `-1` lies in the image of `Γ₀^{(g)}(N)` in `Sp_{2g}(ℝ)` for every `N`. -/
-theorem mem_map_Gamma0_of_coe_eq_neg_one [Nonempty l] {N : ℕ} {γ : GLSymplectic l ℝ}
-    (hγ : (γ : GL (l ⊕ l) ℝ) = -1) :
-    γ ∈ (Gamma0 l (Int.castRingHom (ZMod N))).map (map l (Int.castRingHom ℝ)) := by
+/-- `-1` lies in the image of `Γ₀(f)` in `Sp_{2g}(ℝ)` for every ring morphism `f` out of `ℤ`; in
+particular `-1 ∈ Γ₀^{(g)}(N)` for every `N`. -/
+theorem mem_map_Gamma0_of_coe_eq_neg_one [Nonempty l] {S : Type*} [CommRing S] {f : ℤ →+* S}
+    {γ : GLSymplectic l ℝ} (hγ : (γ : GL (l ⊕ l) ℝ) = -1) :
+    γ ∈ (Gamma0 l f).map (map l (Int.castRingHom ℝ)) := by
   rw [eq_map_neg_one hγ]
   exact Subgroup.mem_map_of_mem _ (mem_Gamma0_of_coe_eq_neg_one rfl)
 
