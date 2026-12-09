@@ -111,11 +111,11 @@ variable (χ : InfiniteTypeAHeckeAlgebra R q →ₐ[R] R) {a : R}
 private def rightEigen (x : InfiniteTypeAHeckeAlgebra R q) :
     Subalgebra R (InfiniteTypeAHeckeAlgebra R q) where
   carrier := {y | x * y = χ y • x}
-  mul_mem' {y y'} (hy : x * y = χ y • x) (hy' : x * y' = χ y' • x) := by
-    change x * (y * y') = χ (y * y') • x
+  mul_mem' {y y'} hy hy' := by
+    rw [Set.mem_ofPred_eq] at hy hy' ⊢
     rw [map_mul, ← mul_assoc, hy, smul_mul_assoc, hy', smul_smul]
-  add_mem' {y y'} (hy : x * y = χ y • x) (hy' : x * y' = χ y' • x) := by
-    change x * (y + y') = χ (y + y') • x
+  add_mem' {y y'} hy hy' := by
+    rw [Set.mem_ofPred_eq] at hy hy' ⊢
     rw [map_add, mul_add, hy, hy', add_smul]
   algebraMap_mem' r := by
     simp only [Set.mem_ofPred_eq, AlgHom.commutes, Algebra.algebraMap_self, RingHom.id_apply]
