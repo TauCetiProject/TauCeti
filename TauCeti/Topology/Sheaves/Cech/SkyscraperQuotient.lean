@@ -96,6 +96,18 @@ theorem skyscraperConnecting_def (hS : (ShortComplex.mk f g w).ShortExact) :
       (cechCohomologyZeroIso (skyscraperSheaf p M)).hom ≫ hS.cechCohomologyδ 0).hom :=
   (rfl)
 
+omit [HasSheafify (Opens.grothendieckTopology X) (ModuleCat.{u} R)] [CompactSpace X]
+  [NormalSpace X] [(Opens.grothendieckTopology X).WEqualsLocallyBijective (ModuleCat.{u} R)] in
+/-- The degree-zero identification `H⁰(X, F) ≅ F(X)` is natural along `g`, once the global
+sections of `M_p` are read as `M`. -/
+private theorem cechCohomologyZeroIso_hom_comp_map_skyscraper :
+    (cechCohomologyZeroIso F₂).hom ≫ (cechCohomology X (ModuleCat.{u} R) 0).map g.hom =
+      (g.hom.app (Opposite.op ⊤) ≫ (skyscraperSheafGlobalSectionsIso p M).hom) ≫
+        ((skyscraperSheafGlobalSectionsIso p M).symm ≪≫
+          cechCohomologyZeroIso (skyscraperSheaf p M)).hom := by
+  rw [Iso.trans_hom, Iso.symm_hom, Category.assoc, Iso.hom_inv_id_assoc,
+    cechCohomologyZeroIso_hom_naturality]
+
 /-- An element of `M` is the image of a global section of `F₂` exactly when its obstruction in
 `H¹(X, F₁)` vanishes. -/
 theorem exact_skyscraperConnecting (hS : (ShortComplex.mk f g w).ShortExact) :
@@ -107,12 +119,8 @@ theorem exact_skyscraperConnecting (hS : (ShortComplex.mk f g w).ShortExact) :
     (e₂ := ((skyscraperSheafGlobalSectionsIso p M).symm ≪≫
       cechCohomologyZeroIso (skyscraperSheaf p M)).toLinearEquiv)
     (e₃ := LinearEquiv.refl R _) ?_ (by rfl)).mp he
-  -- The square is the naturality of the degree-zero identification along `g`.
-  change ((cechCohomologyZeroIso F₂).hom ≫ (cechCohomology X (ModuleCat.{u} R) 0).map g.hom).hom =
-    ((g.hom.app (Opposite.op ⊤) ≫ (skyscraperSheafGlobalSectionsIso p M).hom) ≫
-      (skyscraperSheafGlobalSectionsIso p M).inv ≫
-        (cechCohomologyZeroIso (skyscraperSheaf p M)).hom).hom
-  rw [Category.assoc, Iso.hom_inv_id_assoc, cechCohomologyZeroIso_hom_naturality]
+  rw [Iso.toLinearMap_toLinearEquiv, Iso.toLinearMap_toLinearEquiv, ← ModuleCat.hom_comp,
+    ← ModuleCat.hom_comp, cechCohomologyZeroIso_hom_comp_map_skyscraper]
 
 /-- The kernel of `H¹(X, F₁) → H¹(X, F₂)` consists exactly of the obstructions of elements of
 `M`. -/
