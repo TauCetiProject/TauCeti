@@ -1,0 +1,60 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+import TauCeti.Analysis.Matrix.ComponentwiseBackwardError
+import Mathlib.LinearAlgebra.Matrix.Notation
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.NormNum
+
+/-!
+# Checks for the componentwise backward error
+
+* With no rows the least `ε` is `0`.
+* A row with zero denominator and nonzero residual makes the set of admissible `ε` empty, so the
+  hypothesis `hzero` of `Matrix.isLeast_componentwise_backwardError` is needed.
+* For `A = 1`, `y = (1, 1)`, `b = (2, 1)`, `E = |A|` and `f = |b|` the least `ε` is `1/3`.
+-/
+
+open Matrix
+
+-- With no rows the conditions are empty and the least `ε` is `0`.
+example {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] (A : Matrix (Fin 0) n 𝕜) (y : n → 𝕜)
+    (b : Fin 0 → 𝕜) (E : Matrix (Fin 0) n ℝ) (f : Fin 0 → ℝ) :
+    IsLeast {ε : ℝ | 0 ≤ ε ∧ ∃ (ΔA : Matrix (Fin 0) n 𝕜) (Δb : Fin 0 → 𝕜),
+      (∀ i j, ‖ΔA i j‖ ≤ ε * E i j) ∧ (∀ i, ‖Δb i‖ ≤ ε * f i) ∧ (A + ΔA) *ᵥ y = b + Δb} 0 := by
+  have h := isLeast_componentwise_backwardError A y b E f (fun i => i.elim0) (fun i => i.elim0)
+    (fun i => i.elim0)
+  rwa [Real.iSup_of_isEmpty] at h
+
+-- `A = 0`, `y = 0`, `b = 1`, `E = 0`, `f = 0`: the only row has denominator `0` and residual `1`,
+-- and no admissible perturbation exists.
+example : {ε : ℝ | 0 ≤ ε ∧ ∃ (ΔA : Matrix (Fin 1) (Fin 1) ℝ) (Δb : Fin 1 → ℝ),
+    (∀ i j, ‖ΔA i j‖ ≤ ε * (0 : Matrix (Fin 1) (Fin 1) ℝ) i j) ∧
+    (∀ i, ‖Δb i‖ ≤ ε * (0 : Fin 1 → ℝ) i) ∧
+    ((0 : Matrix (Fin 1) (Fin 1) ℝ) + ΔA) *ᵥ 0 = 1 + Δb} = ∅ := by
+  refine Set.eq_empty_of_forall_notMem fun ε ⟨_, ΔA, Δb, hΔA, hΔb, h⟩ => ?_
+  have := norm_sub_mulVec_apply_le (hΔA 0) (hΔb 0) (congrFun h 0)
+  norm_num at this
+
+-- `A = 1`, `y = (1, 1)`, `b = (2, 1)`, `E = |A|`, `f = |b|`: the residual is `(1, 0)`, the
+-- denominators are `(3, 2)`, and the least `ε` is `1/3`.
+example : IsLeast {ε : ℝ | 0 ≤ ε ∧ ∃ (ΔA : Matrix (Fin 2) (Fin 2) ℝ) (Δb : Fin 2 → ℝ),
+    (∀ i j, ‖ΔA i j‖ ≤ ε * !![1, 0; 0, 1] i j) ∧ (∀ i, ‖Δb i‖ ≤ ε * ![2, 1] i) ∧
+    ((1 : Matrix (Fin 2) (Fin 2) ℝ) + ΔA) *ᵥ ![1, 1] = ![2, 1] + Δb} (1 / 3) := by
+  have hE : ∀ i j, (0 : ℝ) ≤ !![1, 0; 0, 1] i j := fun i j => by
+    fin_cases i <;> fin_cases j <;> norm_num
+  have hf : ∀ i, (0 : ℝ) ≤ ![2, 1] i := fun i => by fin_cases i <;> norm_num
+  have h := isLeast_componentwise_backwardError 1 ![(1 : ℝ), 1] ![2, 1] !![1, 0; 0, 1] ![2, 1]
+    hE hf (fun i hi => by fin_cases i <;> norm_num [Fin.sum_univ_two] at hi)
+  convert h using 1
+  have hval : ∀ i : Fin 2, ‖(![(2 : ℝ), 1] - (1 : Matrix (Fin 2) (Fin 2) ℝ) *ᵥ ![1, 1]) i‖ /
+      (∑ j, !![(1 : ℝ), 0; 0, 1] i j * ‖![(1 : ℝ), 1] j‖ + ![(2 : ℝ), 1] i) =
+      ![1 / 3, 0] i := fun i => by
+    fin_cases i <;> norm_num [Fin.sum_univ_two]
+  simp only [hval]
+  refine le_antisymm (le_ciSup (f := ![(1 / 3 : ℝ), 0]) (Set.finite_range _).bddAbove 0) ?_
+  exact Real.iSup_le (fun i => by fin_cases i <;> norm_num) (by norm_num)
