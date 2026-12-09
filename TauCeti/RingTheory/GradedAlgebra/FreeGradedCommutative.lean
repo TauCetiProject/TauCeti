@@ -64,7 +64,9 @@ and `e²` to `v` in the graded-commutative algebra `𝔽₂[u, v]/(u²)`, `|u| =
   squares to zero and already occurs.
 * `TauCeti.standardMonomial_mul_standardMonomial`: the full Koszul product formula;
   `TauCeti.standardMonomial_mul_standardMonomial_eq_zero`: common square-zero generators
-  force the product to vanish. The free-algebra specialization covers common odd generators.
+  force the product to vanish.
+* `TauCeti.IsFreeGradedCommutative.standardMonomial_mul_standardMonomial_eq_zero`: when `2` is
+  invertible, a shared odd generator makes the product vanish.
 * `TauCeti.standardMonomial_mem`: standard monomials in homogeneous elements are homogeneous.
 * `TauCeti.IsFreeGradedCommutative.span_standardMonomial_eq`: `Aᵖ` is spanned by the standard
   monomials of degree `p`; hence `Aᵖ = 0` for `p < 0`
@@ -443,7 +445,8 @@ private theorem add_single_mem_exponentVector (f : ExponentVector deg) {i : ι}
   · simpa using not_and_not_right.1 h hj
   · simpa [single_apply, hji.symm] using f.property j hj
 
-/-- When two standard monomials share an odd-degree generator, their product vanishes. -/
+/-- When `2` is invertible in `K`, two standard monomials sharing an odd-degree generator
+have zero product. -/
 theorem standardMonomial_mul_standardMonomial_eq_zero
     (hx : IsFreeGradedCommutative 𝒜 x deg) {i : ι} (hi : Odd (deg i))
     {f g : ι →₀ ℕ} (hf : f i ≠ 0) (hg : g i ≠ 0) :
