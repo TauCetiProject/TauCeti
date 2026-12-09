@@ -588,8 +588,8 @@ end Exponent
 
 omit [FiniteDimensional ℝ V] in
 /-- The data `D(s - R, t)` of `v` translated by `-R` are, on `s < 0` and for large `R`, the
-cylindrical data `(J_t, 0, H_t)` when `D` is for large `-s`. -/
-private theorem eventually_forall_lt_zero_comp_sub_eq
+cylindrical data `(J_t, 0, H_t)` when `D` is cylindrical for large `-s`. -/
+theorem eventually_forall_lt_zero_comp_sub_eq
     (hdv : ∀ᶠ s in atBot, ∀ t, Jv (s, t) = J t ∧ Ksv (s, t) = 0 ∧ Ktv (s, t) = H t) :
     ∀ᶠ R in atTop, ∀ z : ℝ × ℝ, z.1 < 0 →
       Jv (z - (R, 0)) = J (z + (R, 0)).2 ∧ Ksv (z - (R, 0)) = 0 ∧
