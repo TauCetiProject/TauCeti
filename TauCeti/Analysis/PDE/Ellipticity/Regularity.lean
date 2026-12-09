@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Topology.MetricSpace.Lipschitz
 import TauCeti.Analysis.Normed.Field.Lipschitz
+import TauCeti.Analysis.Normed.Operator.Holder
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -32,6 +33,8 @@ conormal pairings `y ↦ matrixBilinearForm (a y) η (∇ ψ y)`.
 * `TauCeti.PDE.holderOnWith_matrixBilinearForm_of_forall` and
   `TauCeti.PDE.exists_holderOnWith_matrixBilinearForm_of_contDiffOn`: Hölder entries give Hölder
   bilinear forms, and `C¹` entries give bilinear forms that are Hölder on compact sets.
+* `TauCeti.PDE.holderOnWith_apply_apply_of_matrixBilinearForm`: conversely, the entries of a
+  coefficient field with Hölder bilinear forms are Hölder with the same constant.
 * `TauCeti.PDE.lipschitzWith_matrixBilinearForm_of_forall`,
   `TauCeti.PDE.locallyLipschitzOn_matrixBilinearForm_of_forall`, and
   `TauCeti.PDE.locallyLipschitzOn_matrixBilinearForm_of_contDiffOn`: Lipschitz and `C¹` entries
@@ -107,6 +110,18 @@ theorem holderOnWith_matrixBilinearForm_of_forall {X : Type*} [PseudoMetricSpace
   rw [Matrix.sub_apply, ← Real.dist_eq]
   exact (ha i j).dist_le hx hy
 
+/-- The entries `x ↦ a(x)ᵢⱼ` of a coefficient field that is `α`-Hölder on `s` with constant `K` as
+a bilinear form are `α`-Hölder on `s` with constant `K`. -/
+theorem holderOnWith_apply_apply_of_matrixBilinearForm {X : Type*} [PseudoEMetricSpace X]
+    {a : X → Matrix n n ℝ} {s : Set X} {K α : ℝ≥0}
+    (hK : HolderOnWith K α (fun x => matrixBilinearForm (a x)) s) (i j : n) :
+    HolderOnWith K α (fun x => a x i j) s := by
+  classical
+  -- The entry is the form evaluated at the unit vectors `eᵢ` and `eⱼ`.
+  have he : ∀ k : n, ‖EuclideanSpace.single k (1 : ℝ)‖ ≤ 1 := fun k => by simp
+  simpa only [matrixBilinearForm_apply, PiLp.ofLp_single, mulVec_single_one, single_one_dotProduct,
+    col_apply] using (hK.clm_apply_of_norm_le_one (he i)).clm_apply_of_norm_le_one (he j)
+
 /-- **Lipschitz entries give a Lipschitz bilinear form.** If every entry of a coefficient field `a`
 is Lipschitz with constant `L i j`, then `x ↦ (η, ξ ↦ ηᵀ a(x) ξ)` is Lipschitz in the operator
 norm, with constant `∑ᵢⱼ L i j`. -/
@@ -171,11 +186,8 @@ form are `K`-Lipschitz on `s`. -/
 theorem lipschitzOnWith_apply_apply_of_matrixBilinearForm {X : Type*} [PseudoEMetricSpace X]
     {a : X → Matrix n n ℝ} {s : Set X} {K : ℝ≥0}
     (hK : LipschitzOnWith K (fun x => matrixBilinearForm (a x)) s) (i j : n) :
-    LipschitzOnWith K (fun x => a x i j) s := by
-  classical
-  simpa only [matrixBilinearForm_apply, PiLp.ofLp_single, mulVec_single_one, single_one_dotProduct,
-    col_apply, PiLp.nnNorm_single, nnNorm_one, mul_one] using
-    lipschitzOnWith_matrixBilinearForm_apply_apply hK (EuclideanSpace.single i 1) (.single j 1)
+    LipschitzOnWith K (fun x => a x i j) s :=
+  holderOnWith_one.1 (holderOnWith_apply_apply_of_matrixBilinearForm (holderOnWith_one.2 hK) i j)
 
 /-- If `a` is uniformly elliptic on `s` with lower constant `λ` and `x ↦ a(x)` is `K`-Lipschitz on
 `s` as a bilinear form, then for `w ≠ 0` the reciprocal `x ↦ a(x)(w, w)⁻¹` is
