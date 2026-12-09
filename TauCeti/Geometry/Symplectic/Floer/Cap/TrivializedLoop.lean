@@ -35,14 +35,15 @@ This file identifies the propagator of the loop of an orbit read in `χ` with th
 the Conley–Zehnder index of the capped orbit is defined, and hence the index of the propagator with
 the index of the capped orbit.
 
-* **The path read in the frame is the propagator of the trivialized loop.** The path
+* **The path read in the frame is the propagator of the trivialized loop.** This step, in
+  `TauCeti.Geometry.Symplectic.Manifold.ConleyZehnder`, involves no cap: the path
   `t ↦ χ(t)⁻¹ ∘ Φ(t) ∘ χ(0)` read in `χ` (`TauCeti.SmoothTwoForm.framePath`) is `Ψ(t)⁻¹ Ψ(0)`, which
   is the propagator of `ζ' = S(t) ζ`
-  (`TauCeti.SmoothTwoForm.framePath_apply_eq_dysonSeriesLeft_trivializedCoeff_apply`, from
-  `TauCeti.dysonSeriesLeft_trivializedCoeff_apply`). So the Conley–Zehnder index of `Φ` read in
-  `χ` (`TauCeti.SmoothTwoForm.frameConleyZehnderIndex`) is the Conley–Zehnder index of that
-  propagator
+  (`TauCeti.SmoothTwoForm.framePath_apply_eq_dysonSeriesLeft_trivializedCoeff_apply`), so the
+  Conley–Zehnder index of `Φ` read in `χ` (`TauCeti.SmoothTwoForm.frameConleyZehnderIndex`) is the
+  Conley–Zehnder index of that propagator
   (`TauCeti.SmoothTwoForm.frameConleyZehnderIndex_eq_conleyZehnderIndex_of_eq_dysonSeriesLeft`).
+  This file carries it to capped loops and capped orbits.
 * **Capped loops.** If `χ` is the restriction to `γ` of a symplectic frame over a smooth based cap
   `u` of `γ` that is constant on the three other edges of the square, the index of `Φ` along the
   capped loop `(γ, u)` (`TauCeti.Floer.IsSmoothBasedCap.conleyZehnderIndex`) is the
@@ -77,59 +78,6 @@ open Bundle Set AlgebraicTopology HomotopyGroup
 -- not opened, and smoothness `∞` is written out.
 open scoped Manifold Topology.Homotopy
 
-namespace TauCeti.SmoothTwoForm
-
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] {σ : SmoothTwoForm I M}
-  {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
-  {γ : unitInterval → M} {χ : ∀ t, W ≃L[ℝ] TangentSpace I (γ t)}
-  {Φ : ∀ t, TangentSpace I (γ 0) ≃L[ℝ] TangentSpace I (γ t)} {Ψ : ℝ → W →L[ℝ] E}
-
-/-- **The path read in a frame relative to `Φ` is the propagator of the trivialized loop.** Let
-`Φ(t) : T_(γ 0) M ≃ T_(γ t) M` be a family of linear maps along `γ` with `Φ(0) = 1`, and let
-`χ(t) = Φ(t) ∘ Ψ(t)` be a frame along `γ` written relative to `Φ`, for a `C¹` family `Ψ` of
-invertible maps `W → T_(γ 0) M`. Then the path `χ(t)⁻¹ ∘ Φ(t) ∘ χ(0)` read in `χ` is the
-propagator of `ζ' = S(t) ζ` for the trivialized coefficient `S(t) = -Ψ(t)⁻¹ Ψ'(t)`. -/
-theorem framePath_apply_eq_dysonSeriesLeft_trivializedCoeff_apply [CompleteSpace W]
-    (hχ : Continuous fun q : unitInterval × W ↦ (⟨γ q.1, χ q.1 q.2⟩ : TangentBundle I M))
-    (hΦ : Continuous fun q : unitInterval × TangentSpace I (γ 0) ↦
-      (⟨γ q.1, Φ q.1 q.2⟩ : TangentBundle I M))
-    (hΦ₀ : ∀ v, Φ 0 v = v) (hΨ : ContDiff ℝ 1 Ψ) (hΨi : ∀ t, (Ψ t).IsInvertible)
-    (hχΨ : ∀ (t : unitInterval) v, χ t v = Φ t (Ψ t v)) (t : unitInterval) (v : W) :
-    framePath hχ hΦ t v = dysonSeriesLeft (trivializedCoeff Ψ fun _ ↦ 0) t v := by
-  -- The propagator of `ξ' = 0` is the identity, so the right side is `Ψ(t)⁻¹ (Ψ(0) v)`.
-  rw [dysonSeriesLeft_trivializedCoeff_apply hΨ hΨi continuous_const, framePath_apply]
-  simp only [dysonSeriesLeft_const, smul_zero, NormedSpace.exp_zero, one_apply_eq_self]
-  -- Both sides are carried by `χ(t)` to `Φ(t) (Ψ(0) v)`.
-  apply (χ t).injective
-  rw [ContinuousLinearEquiv.apply_symm_apply, hχΨ t, (hΨi t).self_apply_inverse, hχΨ 0]
-  -- `Φ(0) = 1`; the vectors `Ψ(0) v` live in `T_(γ 0) M = E`, so the step is a term.
-  exact congrArg (Φ t) ((hΦ₀ _).trans (congrArg (fun r : ℝ ↦ Ψ r v) Set.Icc.coe_zero))
-
-/-- **The index in a frame relative to `Φ` is the index of the trivialized loop.** Under the
-hypotheses of `TauCeti.SmoothTwoForm.framePath_apply_eq_dysonSeriesLeft_trivializedCoeff_apply`,
-for a symplectic frame `χ` with model `(W, ω₀)` and a family `Φ` preserving `σ`, the
-Conley–Zehnder index of `Φ` read in `χ` is the Conley–Zehnder index of any path `Ψ'` of linear
-symplectic maps of `(W, ω₀)` that agrees on `[0, 1]` with the propagator of `ζ' = S(t) ζ` for the
-trivialized coefficient `S(t) = -Ψ(t)⁻¹ Ψ'(t)`. -/
-theorem frameConleyZehnderIndex_eq_conleyZehnderIndex_of_eq_dysonSeriesLeft
-    [FiniteDimensional ℝ W] {ω₀ : SymplecticForm W} (hχ : IsSymplecticFrame σ ω₀ γ χ)
-    (hΦ : Continuous fun q : unitInterval × TangentSpace I (γ 0) ↦
-      (⟨γ q.1, Φ q.1 q.2⟩ : TangentBundle I M))
-    (hΦσ : ∀ t u v, σ.eval₂ (γ t) (Φ t u) (Φ t v) = σ.eval₂ (γ 0) u v) (hΦ₀ : ∀ v, Φ 0 v = v)
-    (hΨ : ContDiff ℝ 1 Ψ) (hΨi : ∀ t, (Ψ t).IsInvertible)
-    (hχΨ : ∀ (t : unitInterval) v, χ t v = Φ t (Ψ t v)) {A B : W →L[ℝ] W} (Ψ' : Path A B)
-    (hΨ' : ∀ t u v, ω₀ (Ψ' t u) (Ψ' t v) = ω₀ u v)
-    (hΨ'Ψ : ∀ t : unitInterval, Ψ' t = dysonSeriesLeft (trivializedCoeff Ψ fun _ ↦ 0) t) :
-    frameConleyZehnderIndex ω₀ hχ hΦ hΦσ = ω₀.conleyZehnderIndex Ψ' hΨ' := by
-  rw [frameConleyZehnderIndex_def]
-  exact ω₀.conleyZehnderIndex_congr _ _ _ fun t ↦ ContinuousLinearMap.ext fun v ↦
-    (framePath_apply_eq_dysonSeriesLeft_trivializedCoeff_apply hχ.continuous hΦ hΦ₀ hΨ hΨi hχΨ t
-      v).trans (by rw [hΨ'Ψ])
-
-end TauCeti.SmoothTwoForm
-
 namespace TauCeti.Floer
 
 open SmoothTwoForm
@@ -146,7 +94,7 @@ edges `s = 1`, `t = 0`, `t = 1` of the unit square, and `Φ` a family of linear 
 preserving `σ` with `Φ(0) = 1`, such as the linearized flow along a periodic orbit. If along `γ`
 the frame is written relative to `Φ` as `χ(0, t) = Φ(t) ∘ Ψ(t)`, for a `C¹` family `Ψ` of invertible
 maps, then the Conley–Zehnder index of `Φ` along the capped loop `(γ, u)` is the Conley–Zehnder
-index of any path `Ψ'` of linear symplectic maps that agrees on `[0, 1]` with the propagator of
+index of any path `P` of linear symplectic maps that agrees on `[0, 1]` with the propagator of
 `ζ' = S(t) ζ` for the trivialized coefficient `S(t) = -Ψ(t)⁻¹ Ψ'(t)`. -/
 theorem IsSmoothBasedCap.conleyZehnderIndex_eq_conleyZehnderIndex_of_eq_dysonSeriesLeft
     {x : M} {γ : Ω M x} {u : ℝ × ℝ → M} (h : σ.IsNondegenerate) (hu : IsSmoothBasedCap I γ u)
@@ -158,13 +106,13 @@ theorem IsSmoothBasedCap.conleyZehnderIndex_eq_conleyZehnderIndex_of_eq_dysonSer
       (⟨γ q.1, Φ q.1 q.2⟩ : TangentBundle I M))
     (hΦσ : ∀ t u v, σ.eval₂ (γ t) (Φ t u) (Φ t v) = σ.eval₂ (γ 0) u v) (hΦ₀ : ∀ v, Φ 0 v = v)
     (hΨ : ContDiff ℝ 1 Ψ) (hΨi : ∀ t, (Ψ t).IsInvertible)
-    (hχΨ : ∀ (t : unitInterval) v, χ (0, t) v = Φ t (Ψ t v)) {A B : W →L[ℝ] W} (Ψ' : Path A B)
-    (hΨ' : ∀ t u v, ω₀ (Ψ' t u) (Ψ' t v) = ω₀ u v)
-    (hΨ'Ψ : ∀ t : unitInterval, Ψ' t = dysonSeriesLeft (trivializedCoeff Ψ fun _ ↦ 0) t) :
-    hu.conleyZehnderIndex h hΦ hΦσ = ω₀.conleyZehnderIndex Ψ' hΨ' := by
+    (hχΨ : ∀ (t : unitInterval) v, χ (0, t) v = Φ t (Ψ t v)) {A B : W →L[ℝ] W} (P : Path A B)
+    (hP : ∀ t u v, ω₀ (P t u) (P t v) = ω₀ u v)
+    (hPΨ : ∀ t : unitInterval, P t = dysonSeriesLeft (trivializedCoeff Ψ fun _ ↦ 0) t) :
+    hu.conleyZehnderIndex h hΦ hΦσ = ω₀.conleyZehnderIndex P hP := by
   rw [hu.conleyZehnderIndex_eq h hχ hχ₀ hΦ hΦσ]
   exact frameConleyZehnderIndex_eq_conleyZehnderIndex_of_eq_dysonSeriesLeft _ hΦ hΦσ hΦ₀ hΨ hΨi
-    hχΨ Ψ' hΨ' hΨ'Ψ
+    hχΨ P hP hPΨ
 
 namespace CappedOrbit
 
@@ -175,7 +123,7 @@ symplectic frame along `u` with model `(W, ω₀)`, constant on the three edges 
 `t = 1` of the unit square, written along the orbit relative to the linearized flow as
 `χ(0, t) = dφ_{0,t}(x 0) ∘ Ψ(t)` for a `C¹` family `Ψ` of invertible maps. Then the
 Conley–Zehnder index of the capped orbit `x` with the cap class of `u` is the Conley–Zehnder index
-of any path `Ψ'` of linear symplectic maps that agrees on `[0, 1]` with the propagator of the
+of any path `P` of linear symplectic maps that agrees on `[0, 1]` with the propagator of the
 trivialized loop `S(t) = -Ψ(t)⁻¹ Ψ'(t)`. At the stationary cylinder over `x`, the linearized
 Floer operator read in such a frame, when it is unitary, is `∂s + i (∂t - S(t))`
 (`floerLinearization_mfderiv_timeDependentFlowOf_comp_apply_eq_stationaryJetCoeff` in the namespace
@@ -199,15 +147,15 @@ theorem conleyZehnderIndex_mk_homotopyClass_eq_conleyZehnderIndex_of_eq_dysonSer
     (hΨ : ContDiff ℝ 1 Ψ) (hΨi : ∀ t, (Ψ t).IsInvertible)
     (hχΨ : ∀ (t : unitInterval) v,
       χ (0, t) v = mfderiv I I (timeDependentFlowOf X 0 t) (x.val 0) (Ψ t v))
-    {A B : W →L[ℝ] W} (Ψ' : Path A B) (hΨ' : ∀ t u v, ω₀ (Ψ' t u) (Ψ' t v) = ω₀ u v)
-    (hΨ'Ψ : ∀ t : unitInterval, Ψ' t = dysonSeriesLeft (trivializedCoeff Ψ fun _ ↦ 0) t) :
+    {A B : W →L[ℝ] W} (P : Path A B) (hP : ∀ t u v, ω₀ (P t u) (P t v) = ω₀ u v)
+    (hPΨ : ∀ t : unitInterval, P t = dysonSeriesLeft (trivializedCoeff Ψ fun _ ↦ 0) t) :
     conleyZehnderIndex hX hσ hXH hHam hc
         ⟨x, OrbitCapClass.toSphericalCapClass.symm (SphericalCapClass.mk ω c hu.homotopyClass)⟩ =
-      ω₀.conleyZehnderIndex Ψ' hΨ' := by
+      ω₀.conleyZehnderIndex P hP := by
   rw [conleyZehnderIndex_mk_homotopyClass]
   exact hu.conleyZehnderIndex_eq_conleyZehnderIndex_of_eq_dysonSeriesLeft hσ.isNondegenerate hχ hχ₀
     _ _ (orbitLinearizedFlow_zero _ x) hΨ hΨi
-    (fun t v ↦ (hχΨ t v).trans (orbitLinearizedFlow_apply _ x t (Ψ t v)).symm) Ψ' hΨ' hΨ'Ψ
+    (fun t v ↦ (hχΨ t v).trans (orbitLinearizedFlow_apply _ x t (Ψ t v)).symm) P hP hPΨ
 
 end CappedOrbit
 
