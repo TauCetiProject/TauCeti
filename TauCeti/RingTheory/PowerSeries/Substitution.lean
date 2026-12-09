@@ -101,6 +101,8 @@ of a completed group algebra attached to two topological generators.
 * `PowerSeries.coeff_succ_subst_X_mul`: the `(n + 1)`-st coefficient of `f (X * M)` is
   `[X^n](M * g (X * M))`, where `g` is the shift of `f`.
 * `PowerSeries.X_pow_dvd_subst`: substitution preserves divisibility by `X ^ n`.
+* `PowerSeries.dvd_subst_sub_C_constantCoeff`: `f (a)` is congruent to the constant coefficient
+  of `f` modulo `a`; in particular `a ∣ f (a)` when `f (0) = 0`.
 * `PowerSeries.jetSubstAlgHom`: substitution of a zero-constant series descends to finite jets.
 * `PowerSeries.jetSubstAlgHom_comp`: composition of these maps is substitution by the composite
   series.
@@ -486,6 +488,21 @@ theorem X_pow_dvd_subst {a : S⟦X⟧} (ha : constantCoeff a = 0) {n : ℕ} {f :
   obtain ⟨g, rfl⟩ := hf
   rw [subst_mul ha', subst_pow ha', subst_X ha']
   exact (pow_dvd_pow_of_dvd (X_dvd_iff.mpr ha) n).mul_right _
+
+/-- Modulo the substituted series `a`, the substitution `f (a)` is the constant coefficient
+of `f`. -/
+theorem dvd_subst_sub_C_constantCoeff {a : S⟦X⟧} (ha : HasSubst a) (f : R⟦X⟧) :
+    a ∣ f.subst a - C (algebraMap R S (constantCoeff f)) := by
+  obtain ⟨g, hg⟩ : X ∣ f - C (constantCoeff f) := X_dvd_iff.mpr (by simp)
+  have hC : C (algebraMap R S (constantCoeff f)) = substAlgHom ha (C (constantCoeff f)) := by
+    simpa [algebraMap_apply] using ((substAlgHom ha).commutes (constantCoeff f)).symm
+  rw [hC, ← coe_substAlgHom ha, ← map_sub, hg, map_mul, substAlgHom_X]
+  exact dvd_mul_right _ _
+
+/-- A series `a` divides `f (a)` when `f` has zero constant coefficient. -/
+theorem dvd_subst_of_constantCoeff_eq_zero {a : S⟦X⟧} (ha : HasSubst a) {f : R⟦X⟧}
+    (hf : constantCoeff f = 0) : a ∣ f.subst a := by
+  simpa [hf] using dvd_subst_sub_C_constantCoeff ha f
 
 open scoped Polynomial
 

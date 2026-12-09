@@ -21,6 +21,8 @@ primes. A single positive rational factor removes the guaranteed gains after los
 the level prime included in the product to allow loss even there. The sum of logarithms of
 these primes bounds the cost of rounding the net gains to integers. At the level prime the
 net gain is just the negative of the loss, and the full allowed loss needs no rounding.
+The direction weights lie between `1` and `x * b`, so the totals of the local prime sums at
+the cutoff `x * b` are the totals without cutoff (`localPrimeSumTotal_eq_sum_localPrimeSum`).
 
 The normalization follows `New.Data.gain`, `New.Data.invGainFactor` and its estimates in
 [lsernau/grh-lean, `New/Reduction/ShortAndEnough.lean`][short-proof]. The level-prime case
@@ -73,6 +75,23 @@ theorem primeGain_eq_zero_of_notMem_smallNonsplitPrimes {p : Nat.Primes}
   exact chainPrimeGain_eq_zero_of_notMem_smallNonsplitPrimes P.d hp D.x₁_pos
     (Nat.cast_nonneg _) (fun τ ↦ (D.cast_cutoffWeight_mem_Icc τ).1)
     (fun τ ↦ (D.cast_cutoffWeight_mem_Icc τ).2)
+
+/-- On the datum, the totals `S_p` of the local prime sums at the cutoff `x * b` need no cutoff:
+every direction weight is at most `x * b` and at least `1`, as `x₁` divides `x * b`. -/
+theorem localPrimeSumTotal_eq_sum_localPrimeSum (p : ℕ) :
+    let next : ℕ → (ZMod (P.q₁ (22 * D.e)))ˣ → (ZMod (P.q₁ (22 * D.e)))ˣ :=
+      fun n τ ↦ P.placeOfInt (22 * D.e) (-(n : ℤ)) * τ
+    localPrimeSumTotal P.d (x * D.b) (fun τ ↦ (D.cutoffWeight τ : ℝ)) next p =
+      ∑ σ, localPrimeSum P.d p
+        (fun n ↦ max ((D.cutoffWeight σ : ℝ) / n - D.cutoffWeight (next n σ)) 0) := by
+  intro next
+  have hpos : 0 < x * D.b := Nat.mul_pos D.x_pos D.b_pos
+  have hone (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) : (1 : ℝ) ≤ D.cutoffWeight τ :=
+    Nat.one_le_cast.2 ((Nat.div_pos (Nat.le_of_dvd hpos D.x₁_dvd_mul_b) D.x₁_pos).trans_le
+      (D.cutoffWeight_mem_Icc τ).1)
+  refine OneSidedBound.localPrimeSumTotal_eq_sum_localPrimeSum P.d (fun _ ↦ Nat.cast_nonneg _)
+    (fun σ τ ↦ ((div_le_one (by positivity)).2 ?_).trans (hone τ)) p
+  exact (D.cast_cutoffWeight_mem_Icc σ).2.trans (le_add_of_nonneg_right zero_le_one)
 
 /-- The rational scalar removing the rounded net gain, allowing loss at the level prime
 as well as below the second cutoff. -/
