@@ -74,19 +74,11 @@ theorem conductorExponent_ofNormOne_eq_zero
     apply Units.ext
     rw [IdeleGroup.val_ofAdicCompletion_apply, IdeleGroup.coe_ofFiniteIdele,
       coe_unitsOfAdicCompletion_apply]
-  have hconj : Units.map
-      (finiteAdeleGaloisAction (maximalRealSubfield E) E (complexConj E) : _ →* _) a =
-        star a := by
-    apply Units.ext
-    have heq := finiteAdeleGaloisAction_apply (maximalRealSubfield E) E (complexConj E)
-      (a : FiniteAdeleRing (𝓞 E) E)
-    simpa only [Units.coe_map, MonoidHom.coe_ofClass, ← finiteAdeleConj_def,
-      finiteAdeleConj_apply, Units.coe_star] using heq
   -- At infinity the local idele and its conjugate are both trivial.
   have hz : (ideleDivConj (IdeleGroup.ofAdicCompletion (𝓞 E) E v u)).val =
       IdeleGroup.ofFiniteIdele (𝓞 E) E z := by
-    rw [hlocal, coe_ideleDivConj_apply, ← ofFiniteIdele_map_finiteAdeleGaloisAction, hconj,
-      ← map_div]
+    rw [hlocal, coe_ideleDivConj_apply, ← ofFiniteIdele_map_finiteAdeleGaloisAction,
+      units_map_finiteAdeleGaloisAction_complexConj, ← map_div]
   have hred (w : HeightOneSpectrum (𝓞 E)) (hw : w ∈ Q) :
       w.integralUnitsReduction z = 1 := by
     have hwv : w ≠ v := fun h ↦ hv (h ▸ hw)

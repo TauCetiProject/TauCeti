@@ -85,8 +85,11 @@ is its own transform, so `γ(s, ω, ψ) = L(1 - s, ω⁻¹) / L(s, ω)` with
 * `TauCeti.TateZeta.gammaFactor_of_unramified`: the unramified computation on `re s + r < 1`,
   from `AddChar.fourierIntegral_indicator_integer`.
 
-Entire functions agreeing with the zeta integrals and with `γ` on their half-planes, the input to
-the meromorphic continuation, are in `TauCeti.NumberTheory.LocalField.TateZeta.Continuation`.
+The continuations are in `TauCeti.NumberTheory.LocalField.TateZeta.Continuation`. For ramified
+`ω`, the zeta integrals and `γ` agree on their half-planes with entire functions. For unramified
+`ω` they need not: `z(s, 1; 1_𝒪)` is `ν(𝒪[K]ˣ) (1 - q ^ (-s))⁻¹`, with a pole at `s = 0`. There
+`L(s, ω)⁻¹ z(s, ω; f)` and `L(1 - s, ω⁻¹)⁻¹ γ(s, ω, ψ)` agree with entire functions. For every
+`ω`, the zeta integrals and `γ` agree on their half-planes with meromorphic functions.
 
 ## References
 
