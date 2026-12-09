@@ -58,7 +58,9 @@ The pairing follows `New.smoothPairing`, `New.smoothPairing_apply`,
 `src/Lib/Adelic/AutomorphicForms/SmoothAlgebraicForms.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), there stated for
 algebraic modular forms on a definite unitary group; here it is stated for smooth vectors of any
-coinduced representation.
+coinduced representation. The positivity `re_coindPairing_self_pos` follows the positivity step of
+`New.Space.exists_isUnitary_formTranslation` in
+`src/Lib/Adelic/AutomorphicForms/HeckeEigenforms.lean` of the same repository.
 -/
 
 public section

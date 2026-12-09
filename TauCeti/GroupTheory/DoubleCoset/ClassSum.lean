@@ -79,7 +79,8 @@ Anthropic PBC), `src/Lib/Adelic/Hecke/Basic.lean` (`New.classSum`, `New.classAut
 `New.classSum_eq_finsum_of_rep`) and `src/Lib/Adelic/Hecke/ClassSums.lean` (`New.HasFiniteType`,
 `New.classIntegral`, `New.classSum_eq_relIndex_smul`,
 `New.classIntegral_eq_classSum_mul`, `New.classIntegral_sum`, `New.classIntegral_add`,
-`New.classIntegral_map_mul_right`, `New.classSum_ite_card_classAut`, `New.classSum_card_orbit`);
+`New.classIntegral_map_mul_right`, `New.classSum_pos`, `New.classSum_ite_card_classAut`,
+`New.classSum_card_orbit`);
 the proofs here go through the weighted orbit sums of `TauCeti/GroupTheory/DoubleCoset/Mass.lean`,
 and `TauCeti.doubleCosetClassSum_ncard_orbit_inter` is generalized here to purely algebraic `ℚ`
 class sums without topology or finiteness of `Γ \ G / K`.
@@ -685,7 +686,7 @@ theorem classIntegral_comp_mul_right (hK : HasFiniteType Γ K) {f : G → W}
 /-- **The class integral is positive** on a nonnegative function with values in an ordered
 `ℚ`-module, left invariant under `Γ` with open stabiliser, that is positive somewhere, for `(Γ, K)`
 of finite type. -/
-theorem classIntegral_pos [PartialOrder W] [IsOrderedCancelAddMonoid W] [PosSMulStrictMono ℚ W]
+theorem classIntegral_pos [PartialOrder W] [IsOrderedAddMonoid W] [PosSMulStrictMono ℚ W]
     (hK : HasFiniteType Γ K) {f : G → W}
     (hl : ∀ γ ∈ Γ, ∀ g, f (γ * g) = f g) (hf : IsOpen (rightTranslationStabilizer f : Set G))
     (h_nonneg : ∀ g, 0 ≤ f g) {g₀ : G} (h_pos : 0 < f g₀) : 0 < classIntegral Γ K f := by
