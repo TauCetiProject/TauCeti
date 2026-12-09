@@ -22,8 +22,8 @@ This file develops the basic properties of linear maps into `M`, endomorphisms o
   acts pointwise on `M`. In particular, `Module.End R M` is derived `I`-complete.
 * For every `f ∈ I` and every endomorphism `W : Module.End R M`, the operator `1 - f • W` is
   bijective (`TauCeti.IsDerivedComplete.bijective_one_sub_smul`). This only uses that the telescope
-  map of `f` is bijective (`Function.Bijective.one_sub_smul`), which sends the orbit
-  `n ↦ (W ^ n) x` to the orbit of `(1 - f • W) x`.
+  map of `f` is bijective (`Function.Bijective.bijective_one_sub_smul_of_seqTelescope`), which
+  sends the orbit `n ↦ (W ^ n) x` to the orbit of `(1 - f • W) x`.
 * For any (not necessarily commutative) `R`-algebra `A` that is derived `I`-complete as an
   `R`-module, applying bijectivity to left and right multiplication shows that `1 - f • a` and
   `1 + f • a` are units of `A` for all `f ∈ I` and `a : A`
@@ -103,7 +103,7 @@ theorem linearMap {N : Type*} [AddCommMonoid N] [Module R N] (hM : IsDerivedComp
 `f ∈ I`, then `1 - f • W` is bijective for every `R`-linear endomorphism `W` of `M`. -/
 theorem bijective_one_sub_smul (hM : IsDerivedComplete I M) {f : R} (hf : f ∈ I)
     (W : Module.End R M) : Bijective (1 - f • W : Module.End R M) := by
-  refine Bijective.one_sub_smul ?_ W
+  refine Bijective.bijective_one_sub_smul_of_seqTelescope ?_ W
   rw [seqTelescope_const]
   exact hM.bijective hf
 

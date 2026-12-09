@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Intervals
 public import Mathlib.LinearAlgebra.Pi
+import TauCeti.Algebra.Ring.Commute
 
 /-!
 # Weighted shifts and telescope maps of sequences
@@ -26,10 +27,10 @@ If the telescope map is injective and every `aₖ` acts surjectively, then `M = 
 (`TauCeti.subsingleton_of_injective_seqTelescope`): this is Nakayama's lemma for the tower.
 
 If the telescope map of a constant sequence `f` is bijective on `M`, then `1 - f • W` is bijective
-for every endomorphism `W` of `M` (`Function.Bijective.one_sub_smul`): the telescope map sends the
-orbit `n ↦ Wⁿ x` to the orbit of `(1 - f • W) x`. Applied to endomorphisms of `ℕ → M`, this
-shows that the elements `f` whose constant telescope map is bijective on `M` are closed under
-multiples `r * f` and sums `f + g`.
+for every endomorphism `W` of `M` (`Function.Bijective.bijective_one_sub_smul_of_seqTelescope`):
+the telescope map sends the orbit `n ↦ Wⁿ x` to the orbit of `(1 - f • W) x`. Applied to
+endomorphisms of `ℕ → M`, this shows that the elements `f` whose constant telescope map is
+bijective on `M` are closed under multiples `r * f` and sums `f + g`.
 
 ## Main definitions
 
@@ -43,8 +44,9 @@ multiples `r * f` and sums `f + g`.
   invariant under linear equivalences.
 * `TauCeti.subsingleton_of_injective_seqTelescope`: a module with injective telescope map on which
   every `aₖ` acts surjectively is zero.
-* `Function.Bijective.one_sub_smul`: if the telescope map of the constant sequence `f` is bijective
-  on `M`, then `1 - f • W` is bijective for every `W : Module.End R M`.
+* `Function.Bijective.bijective_one_sub_smul_of_seqTelescope`: if the telescope map of the
+  constant sequence `f` is bijective on `M`, then `1 - f • W` is bijective for every
+  `W : Module.End R M`.
 * `TauCeti.bijective_seqTelescope_pi`: the telescope map is bijective on a product of modules on
   each of which it is bijective.
 * `Function.Bijective.seqTelescope_const_mul`, `Function.Bijective.seqTelescope_const_add`:
@@ -56,8 +58,9 @@ multiples `r * f` and sums `f + g`.
 * `src/Lib/PadicComparison/Crystalline/DividedPowerEnvelope.lean`
   (`New.Variety.IsCompleteTorsionFree.bijective_one_sub_smul`) in
   <https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207>,
-  Apache 2.0, Copyright 2026 Anthropic, PBC. The proof of `Function.Bijective.one_sub_smul` is
-  adapted from this lemma, with the telescope map in place of derived completeness.
+  Apache 2.0, Copyright 2026 Anthropic, PBC. The proof of
+  `Function.Bijective.bijective_one_sub_smul_of_seqTelescope` is adapted from this lemma, with the
+  telescope map in place of derived completeness.
 -/
 
 public section
@@ -148,8 +151,9 @@ theorem subsingleton_of_injective_seqTelescope {a : ℕ → R} (h : Injective (s
 /-- **Neumann invertibility from a bijective telescope.** If the telescope map
 `(xₖ) ↦ (xₖ - f • xₖ₊₁)` is bijective on `M`, then `1 - f • W` is bijective for every `R`-linear
 endomorphism `W` of `M`. -/
-theorem _root_.Function.Bijective.one_sub_smul {f : R} (h : Bijective (seqTelescope M fun _ ↦ f))
-    (W : Module.End R M) : Bijective (1 - f • W : Module.End R M) := by
+theorem _root_.Function.Bijective.bijective_one_sub_smul_of_seqTelescope {f : R}
+    (h : Bijective (seqTelescope M fun _ ↦ f)) (W : Module.End R M) :
+    Bijective (1 - f • W : Module.End R M) := by
   -- The telescope map sends the orbit `n ↦ Wⁿ x` to the orbit of `(1 - f • W) x`.
   have horbit (x : M) : seqTelescope M (fun _ ↦ f) (fun n ↦ (W ^ n) x) =
       fun n ↦ (W ^ n) ((1 - f • W) x) := funext fun n ↦ by
@@ -165,11 +169,16 @@ theorem _root_.Function.Bijective.one_sub_smul {f : R} (h : Bijective (seqTelesc
       calc seqTelescope M (fun _ ↦ f) ((1 - f • W).compLeft ℕ u)
           = (1 - f • W).compLeft ℕ (seqTelescope M (fun _ ↦ f) u) :=
             (LinearMap.congr_fun (compLeft_comp_seqTelescope _ (1 - f • W)) u).symm
-        _ = fun n ↦ ((1 - f • W) * W ^ n) y := by rw [hu]; rfl
+        _ = fun n ↦ ((1 - f • W) * W ^ n) y := by
+            rw [hu]
+            funext n
+            simp only [LinearMap.compLeft_apply, comp_apply, mul_apply_eq_comp]
         _ = fun n ↦ (W ^ n * (1 - f • W)) y := funext fun n ↦ by
-            rw [((Commute.one_left _).sub_left ((Commute.self_pow W n).smul_left f)).eq]
+            rw [((Commute.self_pow W n).one_sub_smul_left f).eq]
         _ = _ := (horbit y).symm
-    exact ⟨u 0, congrFun hφu 0⟩
+    exact ⟨u 0, by
+      simpa only [LinearMap.compLeft_apply, comp_apply, pow_zero, one_apply_eq_self] using
+        congrFun hφu 0⟩
 
 /-- The telescope map of `a` is bijective on a product of modules on each of which it is
 bijective: up to swapping the two indices, it is the product of the telescope maps of the
@@ -194,7 +203,7 @@ theorem _root_.Function.Bijective.seqTelescope_const_mul {f : R}
     ext x n
     simp [smul_smul, mul_comm]
   rw [hW]
-  exact (bijective_seqTelescope_pi fun _ : ℕ ↦ h).one_sub_smul _
+  exact (bijective_seqTelescope_pi fun _ : ℕ ↦ h).bijective_one_sub_smul_of_seqTelescope _
 
 /-- If the telescope maps `(xₖ) ↦ (xₖ - f • xₖ₊₁)` and `(xₖ) ↦ (xₖ - g • xₖ₊₁)` are bijective on
 `M`, then so is the telescope map `(xₖ) ↦ (xₖ - (f + g) • xₖ₊₁)`. -/
@@ -214,7 +223,8 @@ theorem _root_.Function.Bijective.seqTelescope_const_add {f g : R}
       _ = T.toLinearMap * 1 - g • (T.toLinearMap * T.symm.toLinearMap * S) := by simp [hTT]
       _ = _ := by rw [mul_sub, mul_smul_comm, mul_assoc]
   rw [hT]
-  exact T.bijective.comp ((bijective_seqTelescope_pi fun _ : ℕ ↦ hg).one_sub_smul _)
+  exact T.bijective.comp
+    ((bijective_seqTelescope_pi fun _ : ℕ ↦ hg).bijective_one_sub_smul_of_seqTelescope _)
 
 end SeqTelescope
 
