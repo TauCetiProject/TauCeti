@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
-public import Mathlib.Analysis.Normed.Algebra.Basic
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
@@ -31,7 +30,7 @@ The derivative transfer is the convolution step in `New.exists_derivative_kernel
 public section
 
 open Filter MeasureTheory Set
-open scoped BoundedContinuousFunction
+open scoped BoundedContinuousFunction Topology
 
 namespace BoundedContinuousFunction
 
@@ -43,18 +42,17 @@ variable {G 𝕜 E : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G
 
 /-- Along a continuous path of right translates, the convolution with a bounded continuous
 function differentiates by replacing the kernel with its derivative. Both the kernel and its
-continuous derivative are integrable. The result uses the same derivative kernel at every point
-of the path, translated by that point. -/
-theorem hasDerivAt_mulConvolution_right_translate [SFinite μ]
+continuous derivative are integrable. The derivative identity for the kernel only needs to
+hold on a common neighborhood of `t` for all starting points `z`. -/
+theorem hasDerivAt_convolution_right_translate [SFinite μ]
     (F : G →ᵇ E) {k k' : G → 𝕜} (hk : Integrable k μ) (hk' : Integrable k' μ)
-    (hc' : Continuous k') {γ : ℝ → G} (hγ : Continuous γ)
-    (hd : ∀ z t, HasDerivAt (fun s : ℝ ↦ k (z * γ s)) (k' (z * γ t)) t)
-    (x : G) (t : ℝ) :
+    (hc' : Continuous k') {γ : ℝ → G} (hγ : Continuous γ) {t : ℝ}
+    (hd : ∀ᶠ u in 𝓝 t, ∀ z, HasDerivAt (fun s : ℝ ↦ k (z * γ s)) (k' (z * γ u)) u)
+    (x : G) :
     HasDerivAt (fun s : ℝ ↦ ∫ y, k (y⁻¹ * (x * γ s)) • F y ∂μ)
       (∫ y, k' (y⁻¹ * (x * γ t)) • F y ∂μ) t := by
   by_cases hE : CompleteSpace E
-  swap
-  · simpa only [integral_of_not_completeSpace hE] using hasDerivAt_const t (0 : E)
+  case neg => simpa only [integral_of_not_completeSpace hE] using hasDerivAt_const t (0 : E)
   let A (j : G → 𝕜) (s : ℝ) (y : G) := j (y⁻¹ * (x * γ s)) • F y
   have hmp (s : ℝ) : MeasurePreserving (fun y : G ↦ y⁻¹ * (x * γ s)) μ μ := by
     simpa only [mul_inv_rev, inv_inv] using Measure.measurePreserving_mul_right_inv μ (x * γ s)⁻¹
@@ -74,9 +72,11 @@ theorem hasDerivAt_mulConvolution_right_translate [SFinite μ]
       (Eventually.of_forall fun y ↦ F.norm_coe_le_norm (x * γ s * y⁻¹))).aestronglyMeasurable)
       (fun s ↦ Eventually.of_forall fun y ↦ hbound (k' y) (x * γ s * y⁻¹))
       (hk'.norm.mul_const _) (Eventually.of_forall fun y ↦ by fun_prop)
-  -- Integrate the pointwise fundamental theorem; the section norms have a uniform L¹ bound.
-  have hFTC (s : ℝ) : (∫ u in t..s, ∫ y, A k' u y ∂μ) =
+  -- Integrate the pointwise fundamental theorem on intervals staying in the neighborhood.
+  have hFTC : ∀ᶠ s in 𝓝 t, (∫ u in t..s, ∫ y, A k' u y ∂μ) =
       (∫ y, A k s y ∂μ) - ∫ y, A k t y ∂μ := by
+    obtain ⟨a, b, ht, hab⟩ := mem_nhds_iff_exists_Ioo_subset.mp hd
+    filter_upwards [Ioo_mem_nhds ht.1 ht.2] with s hs
     let ν := volume.restrict (uIoc t s)
     have : IsFiniteMeasure ν := isFiniteMeasure_restrict.mpr measure_Ioc_lt_top.ne
     have hm : Continuous (Function.uncurry (A k')) := by unfold Function.uncurry A; fun_prop
@@ -85,36 +85,36 @@ theorem hasDerivAt_mulConvolution_right_translate [SFinite μ]
       refine (integrable_prod_iff hmeas).2 ⟨Eventually.of_forall (hint k' hk'), ?_⟩
       refine (integrable_const (∫ y, ‖k' y‖ * ‖F‖ ∂μ)).mono'
         hmeas.norm.integral_prod_right' (Eventually.of_forall fun u ↦ ?_)
-      rw [Real.norm_of_nonneg (integral_nonneg fun _ ↦ norm_nonneg _)]
-      calc
-        (∫ y, ‖A k' u y‖ ∂μ) ≤ ∫ y, ‖k' (y⁻¹ * (x * γ u))‖ * ‖F‖ ∂μ :=
-          integral_mono (hint k' hk' u).norm
-            ((hmp u).integrable_comp_of_integrable (hk'.norm.mul_const _)) fun y ↦ hbound _ y
-        _ = ∫ y, ‖k' y‖ * ‖F‖ ∂μ :=
-          (hmp u).integral_comp
-            ((MeasurableEquiv.inv G).trans (MeasurableEquiv.mulRight (x * γ u))).measurableEmbedding
-            (fun y ↦ ‖k' y‖ * ‖F‖)
+      rw [Real.norm_of_nonneg (integral_nonneg fun _ ↦ norm_nonneg _),
+        ← (hmp u).integral_comp' (f := (MeasurableEquiv.inv G).trans
+          (MeasurableEquiv.mulRight (x * γ u)))
+          (fun y ↦ ‖k' y‖ * ‖F‖)]
+      exact integral_mono (hint k' hk' u).norm
+        ((hmp u).integrable_comp_of_integrable (hk'.norm.mul_const _)) fun y ↦ hbound _ y
     rw [intervalIntegral_integral_swap hprod, ← integral_sub (hint k hk s) (hint k hk t)]
     refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
     apply intervalIntegral.integral_eq_sub_of_hasDerivAt
-    · intro u _
-      simpa only [A, ← mul_assoc] using (hd (y⁻¹ * x) u).smul_const (F y)
+    · intro u hu
+      simpa only [A, ← mul_assoc] using
+        (hab (ordConnected_Ioo.uIcc_subset ht hs hu) (y⁻¹ * x)).smul_const (F y)
     · exact (by unfold A; fun_prop : Continuous fun u ↦ A k' u y).intervalIntegrable t s
-  simpa only [hFTC, hasDerivAt_sub_const_iff, A] using intervalIntegral.integral_hasDerivAt_right
-    (hcont.intervalIntegrable t t) (hcont.stronglyMeasurableAtFilter _ _) hcont.continuousAt
+  have hderiv := intervalIntegral.integral_hasDerivAt_right (hcont.intervalIntegrable t t)
+    (hcont.stronglyMeasurableAtFilter _ _) hcont.continuousAt
+  exact (hasDerivAt_sub_const_iff _).1 (hderiv.congr_of_eventuallyEq (EventuallyEq.symm hFTC))
 
 /-- The right derivative of a kernel reproduced by convolution with `F` is still reproduced by
-that same convolution. In particular, this applies to successive derivatives of a bounded
-idempotent kernel, with the undifferentiated kernel on the left. -/
-theorem mulConvolution_rightDeriv_eq [SFinite μ] (F : G →ᵇ 𝕜)
+that same convolution. It suffices that the kernel derivative identity holds near a single
+parameter `t`. In particular, this applies to successive derivatives of a bounded idempotent
+kernel, with the undifferentiated kernel on the left. -/
+theorem convolution_rightDeriv_eq [SFinite μ] (F : G →ᵇ 𝕜)
     {k k' : G → 𝕜} (hk : Integrable k μ) (hk' : Integrable k' μ) (hc' : Continuous k')
-    {γ : ℝ → G} (hγ : Continuous γ)
-    (hd : ∀ z t, HasDerivAt (fun s : ℝ ↦ k (z * γ s)) (k' (z * γ t)) t)
+    {γ : ℝ → G} (hγ : Continuous γ) {t : ℝ}
+    (hd : ∀ᶠ u in 𝓝 t, ∀ z, HasDerivAt (fun s : ℝ ↦ k (z * γ s)) (k' (z * γ u)) u)
     (h : ∀ x, ∫ y, F y * k (y⁻¹ * x) ∂μ = k x) (x : G) :
     ∫ y, F y * k' (y⁻¹ * x) ∂μ = k' x := by
-  let z := x * (γ 0)⁻¹
-  have hconv := F.hasDerivAt_mulConvolution_right_translate hk hk' hc' hγ hd z 0
+  let z := x * (γ t)⁻¹
+  have hconv := F.hasDerivAt_convolution_right_translate hk hk' hc' hγ hd z
   simp only [smul_eq_mul, mul_comm _ (F _), h] at hconv
-  simpa [z, mul_assoc] using hconv.unique (hd z 0)
+  simpa [z, mul_assoc] using hconv.unique (hd.self_of_nhds z)
 
 end BoundedContinuousFunction
