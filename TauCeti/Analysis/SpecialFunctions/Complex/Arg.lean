@@ -136,8 +136,9 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
   polar-lexicographic strict total order `Complex.polarLt` on `ℂ`.
 * `HasDerivAt.hasFDerivAt_arg`: the real derivative of `arg ∘ f` on the slit plane is the
   imaginary part of the logarithmic derivative of `f`.
-* `Complex.imMulCLM`, `Complex.hasFDerivAt_arg`: the real derivative of the argument at
-  `z ∈ slitPlane` is the form `v ↦ Im (v / z)`.
+* `Complex.imMulCLM`, `Complex.hasFDerivAt_arg`, `Complex.fderiv_arg`,
+  `Complex.iteratedFDeriv_one_arg`: the real derivative of the argument at `z ∈ slitPlane` is the
+  form `v ↦ Im (v / z)`.
 * `ContDiff.contDiffAt_comp_arg`: a smooth `2π`-periodic function of the argument is smooth away
   from the origin.
 * `TauCeti.image_polar_rectangle_eq_slitPlane_inter`,
@@ -837,7 +838,7 @@ noncomputable def imMulCLM : ℂ →L[ℝ] ℂ →L[ℝ] ℝ :=
 @[simp] theorem imMulCLM_apply (c v : ℂ) : imMulCLM c v = (v * c).im := by
   simp [imMulCLM, mul_comm]
 
-theorem norm_imMulCLM_apply_le (c : ℂ) : ‖imMulCLM c‖ ≤ ‖c‖ :=
+theorem opNorm_imMulCLM_apply_le (c : ℂ) : ‖imMulCLM c‖ ≤ ‖c‖ :=
   ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg c) fun v ↦ by
     rw [imMulCLM_apply, Real.norm_eq_abs, mul_comm ‖c‖, ← norm_mul]
     exact abs_im_le_norm _
@@ -847,6 +848,17 @@ theorem hasFDerivAt_arg {z : ℂ} (hz : z ∈ slitPlane) : HasFDerivAt arg (imMu
   refine ((hasDerivAt_id z).hasFDerivAt_arg hz).congr_fderiv ?_
   ext v
   simp [div_eq_mul_inv]
+
+/-- The real derivative of the argument at a point `z` of the slit plane is `v ↦ Im (v / z)`. -/
+theorem fderiv_arg {z : ℂ} (hz : z ∈ slitPlane) : fderiv ℝ arg z = imMulCLM z⁻¹ :=
+  (hasFDerivAt_arg hz).fderiv
+
+/-- The first iterated derivative of the argument at a point `z` of the slit plane is the form
+`v ↦ Im (v / z)`, as a one-variable multilinear map. -/
+theorem iteratedFDeriv_one_arg {z : ℂ} (hz : z ∈ slitPlane) :
+    iteratedFDeriv ℝ 1 arg z = (continuousMultilinearCurryFin1 ℝ ℂ ℝ).symm (imMulCLM z⁻¹) := by
+  ext m
+  simp [fderiv_arg hz]
 
 end Complex
 

@@ -46,12 +46,6 @@ open scoped NNReal Real
 
 namespace TauCeti
 
-/-- The first iterated derivative of the argument at a point of the slit plane. -/
-private theorem iteratedFDeriv_one_arg {z : ℂ} (hz : z ∈ slitPlane) :
-    iteratedFDeriv ℝ 1 arg z = (continuousMultilinearCurryFin1 ℝ ℂ ℝ).symm (imMulCLM z⁻¹) := by
-  ext m
-  simp [(hasFDerivAt_arg hz).fderiv]
-
 /-- **The angle function is `C^{1,α}`.** For every `α ≤ 1` and every open set `Ω` of the slit
 plane outside the closed unit disc, the argument lies in `C^{1,α}(Ω)`. Its gradient is the
 restriction to `Ω` of the field `z ↦ (v ↦ Im (v / z))` on `{1 < ‖z‖}`, which is bounded by `1`
@@ -74,13 +68,13 @@ theorem exists_ckHolderSpaceOn_one_eq_arg {Ω : Opens ℂ} {α : ℝ≥0} (hα :
     · exact ⟨π, fun z ↦ by simpa using abs_arg_le_pi (z : ℂ)⟩
     · exact ⟨1, fun z ↦ by
         rw [hD, LinearIsometryEquiv.norm_map]
-        exact (norm_imMulCLM_apply_le _).trans (hinv z)⟩
+        exact (opNorm_imMulCLM_apply_le _).trans (hinv z)⟩
   -- The gradient field is `1`-Lipschitz and takes values in the closed unit ball, so it is
   -- `α`-Hölder by interpolation.
   have hdist : ∀ z w : Ω, dist (iteratedFDeriv ℝ 1 arg z) (iteratedFDeriv ℝ 1 arg w) ≤
       ‖(z : ℂ)⁻¹ - (w : ℂ)⁻¹‖ := fun z w ↦ by
     rw [hD, hD, LinearIsometryEquiv.dist_map, dist_eq_norm, ← map_sub]
-    exact norm_imMulCLM_apply_le _
+    exact opNorm_imMulCLM_apply_le _
   have hlip : HolderOnWith 1 1 (fun z : Ω ↦ iteratedFDeriv ℝ 1 arg z) univ := by
     refine holderOnWith_one.2 (LipschitzWith.of_dist_le_mul fun z w ↦ ?_).lipschitzOnWith
     refine (hdist z w).trans ?_
