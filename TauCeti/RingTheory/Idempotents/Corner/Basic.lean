@@ -568,6 +568,19 @@ theorem val_cornerAlgEquiv_symm_apply (f : A ≃ₐ[R] B) (h : f e = e') (y : he
     ((he.cornerAlgEquiv he' f h).symm y).val = f.symm y.val :=
   (rfl)
 
+/-- Restricting an algebra homomorphism to corners commutes with compression. -/
+@[simp]
+theorem cornerAlgHom_compress (f : A →ₐ[R] B) (h : f e = e') (x : A) :
+    he.cornerAlgHom he' f h (he.compress x) = he'.compress (f x) :=
+  Subtype.ext <| by rw [val_cornerAlgHom_apply, val_compress, val_compress, map_mul, map_mul, h]
+
+/-- Restricting an algebra equivalence to corners commutes with compression. -/
+@[simp]
+theorem cornerAlgEquiv_compress (f : A ≃ₐ[R] B) (h : f e = e') (x : A) :
+    he.cornerAlgEquiv he' f h (he.compress x) = he'.compress (f x) :=
+  Subtype.ext <| by
+    rw [val_cornerAlgEquiv_apply, val_compress, val_compress, map_mul, map_mul, h]
+
 end AlgMap
 
 section Pi
@@ -657,6 +670,14 @@ def compressLinearMap : A →ₗ[R] he.Corner where
 @[simp]
 theorem compressLinearMap_apply (a : A) :
     he.compressLinearMap (R := R) a = he.compress a := (rfl)
+
+/-- Compression is a retraction of the inclusion of the corner. -/
+@[simp]
+theorem compressLinearMap_comp_cornerValLinearMap :
+    he.compressLinearMap (R := R) ∘ₗ he.cornerValLinearMap = LinearMap.id :=
+  LinearMap.ext fun a ↦ by
+    rw [LinearMap.comp_apply, cornerValLinearMap_apply, compressLinearMap_apply, compress_val,
+      LinearMap.id_apply]
 
 /-- **The corner of a Noetherian algebra is Noetherian**: if `A` is a Noetherian `R`-module, so is
 `eAe`, a submodule of `A`. In particular the corner of a finite-dimensional algebra is

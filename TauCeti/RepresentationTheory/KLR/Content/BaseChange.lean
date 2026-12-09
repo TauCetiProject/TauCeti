@@ -19,9 +19,9 @@ The construction uses scalar extension of idempotent corners, so it holds over a
 commutative rings, without flatness or assumptions on the parameters.
 
 `QuiverHeckeAlgebra.contentBaseChangeAlgEquiv` is characterized on pure tensors by the
-ambient coefficient map. Its inverse sends a compressed coefficient image to its tensor
-with one. These formulas also apply to compressed dots and crossings, and to the
-zero corner when the content has the wrong height.
+ambient coefficient map. Its inverse sends the compression of the coefficient image of `z`
+to one tensored with the compression of `z`. These formulas also apply to compressed dots
+and crossings, and to the zero corner when the content has the wrong height.
 
 ## References
 
@@ -67,17 +67,20 @@ theorem val_contentBaseChangeAlgEquiv_tmul (ν : I →₀ ℕ) (a : k')
     IsIdempotentElem.val_baseChangeCornerAlgEquiv_tmul, baseChangeAlgEquiv_tmul]
 
 /-- Compressing an ambient element commutes with the fixed-content comparison. -/
+@[simp]
 theorem contentBaseChangeAlgEquiv_tmul_compress (ν : I →₀ ℕ) (a : k')
     (z : QuiverHeckeAlgebra P n) :
     contentBaseChangeAlgEquiv hP ν
         (a ⊗ₜ[k] (isIdempotentElem_contentIdempotent ν).compress z) =
       a • (isIdempotentElem_contentIdempotent ν).compress
         (map (algebraMap k k') hP z) := by
-  apply Subtype.ext
-  simp only [val_contentBaseChangeAlgEquiv_tmul, IsIdempotentElem.Corner.val_smul,
-    IsIdempotentElem.val_compress, map_mul, map_contentIdempotent]
+  rw [contentBaseChangeAlgEquiv, AlgEquiv.trans_apply,
+    IsIdempotentElem.baseChangeCornerAlgEquiv_tmul_compress,
+    IsIdempotentElem.cornerAlgEquiv_compress, baseChangeAlgEquiv_tmul,
+    IsIdempotentElem.compress_smul]
 
-/-- The inverse comparison recovers the pure tensor of a compressed coefficient image. -/
+/-- The inverse comparison sends the compression of the coefficient image of `z` to one
+tensored with the compression of `z`. -/
 @[simp]
 theorem contentBaseChangeAlgEquiv_symm_compress_map (ν : I →₀ ℕ)
     (z : QuiverHeckeAlgebra P n) :

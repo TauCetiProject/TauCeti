@@ -59,17 +59,20 @@ theorem val_contentBaseChangeAlgEquiv_tmul (ν : I →₀ ℕ) (a : k')
     IsIdempotentElem.val_baseChangeCornerAlgEquiv_tmul, baseChangeAlgEquiv_tmul]
 
 /-- Compression commutes with scalar extension of a cyclotomic block. -/
+@[simp]
 theorem contentBaseChangeAlgEquiv_tmul_compress (ν : I →₀ ℕ) (a : k')
     (z : CyclotomicQuiverHeckeAlgebra P n Λ) :
     contentBaseChangeAlgEquiv hP ν
         (a ⊗ₜ[k] (isIdempotentElem_mkAlgHom_contentIdempotent ν).compress z) =
       a • (isIdempotentElem_mkAlgHom_contentIdempotent ν).compress
         (map (algebraMap k k') hP z) := by
-  apply Subtype.ext
-  simp only [val_contentBaseChangeAlgEquiv_tmul, IsIdempotentElem.Corner.val_smul,
-    IsIdempotentElem.val_compress, map_mul, map_mkAlgHom, QuiverHeckeAlgebra.map_contentIdempotent]
+  rw [contentBaseChangeAlgEquiv, AlgEquiv.trans_apply,
+    IsIdempotentElem.baseChangeCornerAlgEquiv_tmul_compress,
+    IsIdempotentElem.cornerAlgEquiv_compress, baseChangeAlgEquiv_tmul,
+    IsIdempotentElem.compress_smul]
 
-/-- The inverse comparison recovers the tensor of a compressed cyclotomic coefficient image. -/
+/-- The inverse comparison sends the compression of the coefficient image of a cyclotomic
+element `z` to one tensored with the compression of `z`. -/
 @[simp]
 theorem contentBaseChangeAlgEquiv_symm_compress_map (ν : I →₀ ℕ)
     (z : CyclotomicQuiverHeckeAlgebra P n Λ) :
