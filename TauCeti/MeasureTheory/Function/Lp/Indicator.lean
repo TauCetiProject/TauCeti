@@ -85,9 +85,10 @@ supporting sets.
   pairwise disjoint sets sum in operator norm to the indicator map of their union.
 * `MeasureTheory.MemLp.toLp_indicator_eq_indicatorConstLp`: the cut-off to `s` of a function that is
   a.e. equal to a constant `c` on `s` is the indicator class of `c`.
-* `TauCeti.integral_comp_sum_indicatorConstLp`, `TauCeti.norm_sum_indicatorConstLp`: the
-  integral of `φ` along, and the `Lᵖ` norm (`0 < p < ∞`) of, a sum of indicator classes of
-  pairwise disjoint sets, with the `L¹` case `TauCeti.norm_sum_indicatorConstLp_one`;
+* `TauCeti.integral_comp_sum_indicatorConstLp`, `TauCeti.norm_sum_indicatorConstLp`,
+  `TauCeti.eNorm_sum_indicatorConstLp`: the integral of `φ` along, and the `Lᵖ` norm and extended
+  norm (`0 < p < ∞`) of, a sum of indicator classes of pairwise disjoint sets, with the `L¹` case
+  `TauCeti.norm_sum_indicatorConstLp_one`;
   `TauCeti.norm_sum_indicatorConstLp_le` bounds the `Lᵖ` norm of such a sum.
 * `TauCeti.linearIndependent_indicatorConstLp`,
   `TauCeti.not_finiteDimensional_Lp_of_pairwise_disjoint`: indicator classes of disjoint sets of
@@ -372,6 +373,22 @@ theorem norm_sum_indicatorConstLp (hp₀ : p ≠ 0) (hp : p ≠ ∞) (hs : ∀ i
   rw [Lp.norm_def, (Lp.memLp _).eLpNorm_eq_integral_rpow_norm hp₀ hp, h,
     ENNReal.toReal_ofReal (Real.rpow_nonneg (Finset.sum_nonneg fun _ _ ↦ by positivity) _),
     one_div]
+
+/-- For `0 < p < ∞`, the extended `Lᵖ` norm of a sum of indicator classes of pairwise disjoint sets
+of finite measure is `(∑ i, μ(s i) * ‖c i‖ₑ ^ p) ^ (1 / p)`. -/
+theorem eNorm_sum_indicatorConstLp (hp₀ : p ≠ 0) (hp : p ≠ ∞) (hs : ∀ i, MeasurableSet (s i))
+    (hμs : ∀ i, μ (s i) ≠ ∞) (hd : Pairwise (Function.onFun Disjoint s)) (c : ι → E) :
+    ‖∑ i, indicatorConstLp p (hs i) (hμs i) (c i)‖ₑ =
+      (∑ i, μ (s i) * ‖c i‖ₑ ^ p.toReal) ^ (1 / p.toReal) := by
+  have hp' : 0 < p.toReal := ENNReal.toReal_pos hp₀ hp
+  rw [Lp.eNorm_def, ← ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top _), ← Lp.norm_def,
+    norm_sum_indicatorConstLp hp₀ hp hs hμs hd,
+    ← ENNReal.ofReal_rpow_of_nonneg (Finset.sum_nonneg fun i _ ↦ by positivity) (by positivity),
+    ENNReal.ofReal_sum_of_nonneg fun i _ ↦ by positivity]
+  congr 1
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [ENNReal.ofReal_mul measureReal_nonneg, ofReal_measureReal (hμs i),
+    ← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp'.le, ofReal_norm]
 
 /-- The `L¹` norm of a sum of indicator classes of pairwise disjoint sets of finite measure is the
 sum of the norms of the constants, weighted by the measures of the sets. -/
