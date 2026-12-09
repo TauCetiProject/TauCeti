@@ -63,7 +63,8 @@ private theorem innerConjCoeff_naturality {X Y : Rep k G} (f : X ⟶ Y) :
     f ≫ innerConjCoeff g φ hφ Y = innerConjCoeff g φ hφ X ≫ resMap φ f := by
   ext a
   simp only [Rep.hom_comp, Representation.IntertwiningMap.comp_toLinearMap,
-    LinearMap.coe_comp, Function.comp_apply, resMap_hom_toLinearMap]
+    LinearMap.coe_comp, Representation.IntertwiningMap.coe_toLinearMap,
+    Function.comp_apply, resMap_hom_toLinearMap]
   rw [innerConjCoeff_hom_apply, innerConjCoeff_hom_apply]
   exact hom_comm_apply f g⁻¹ a
 
