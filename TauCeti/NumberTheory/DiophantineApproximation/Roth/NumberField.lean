@@ -30,9 +30,9 @@ Bombieri–Gubler, Theorem 6.4.1) says that for `κ > 2` only finitely many `β 
 with `H = mulHeight₁` the relative height (`NumberField.finite_setOf_prod_min_one_le`). This is
 the book's statement raised to the power `[K : ℚ]`.
 
-It is the case of constant targets of a statement about chains of solutions. Fix `ε > 0`, a side
-`1 / N` of the approximation classes, a number `m ≥ 1` of variables and a ratio `M`, related to
-`κ`, to the number `|S|` of places and to `[F : K]` by
+It is the case of constant targets of a statement about chains of solutions. Fix `κ > 0`,
+`0 < ε ≤ 1 / 7`, a side `1 / N` of the approximation classes with `N > 0`, a number `m ≥ 1` of
+variables and a ratio `M`, related to `κ`, to the number `|S|` of places and to `[F : K]` by
 
 * `1 + ε < (1 / 2 - 7 ε / 2) (1 - ε) (1 - |S| / N) κ`,
 * `[F : K] |S| exp (-6 m ε²) ≤ 1 / 2`, and
@@ -117,17 +117,6 @@ private theorem exists_auxiliary (α : AbsoluteValue K ℝ → F) {m : ℕ} (hm 
   exact ⟨P, hP0, hPd, hPi, hPh.trans (div_mul_sum_sum_le hr (simplexVolume_nonneg _ _)
     (simplexVolume_le_one _ _) hrV (by positivity) _ (fun _ ↦ zero_le_logHeight₁ _) d)⟩
 
-omit [NumberField F] in
-/-- In one approximation class `c` of side `1 / N`, a solution `β` of Roth's inequality with
-exponent `κ` has every local approximation factor at a place `a` at most `H(β) ^ (-(κ c a / N))`. -/
-private theorem approxFactor_le_mulHeight₁_rpow (α : AbsoluteValue K ℝ → F) (N : ℕ) {κ : ℝ}
-    {β : K} (hβ : ∏ a, approxFactor Sinf Sfin w α β a ≤ mulHeight₁ β ^ (-κ)) (a : Sinf ⊕ Sfin) :
-    approxFactor Sinf Sfin w α β a ≤
-      mulHeight₁ β ^ (-(κ * approxClass Sinf Sfin w α N β a / N)) := by
-  refine (approxFactor_le_rpow_approxClass_div w α N β a).trans ?_
-  rw [mul_div_assoc, ← neg_mul, rpow_mul (mulHeight₁_pos β).le]
-  exact rpow_le_rpow (prod_nonneg fun b _ ↦ approxFactor_nonneg w α β b) hβ (by positivity)
-
 /-- For an `(L, M)`-independent sequence `β` with `0 < L` and `2 ≤ M`, the partial degrees
 `⌊D / h(β j)⌋₊` of its first `m` terms sum to at most `2 D / L`. -/
 private theorem sum_floor_div_logHeight₁_le {m : ℕ} {L M D : ℝ} (hL : 0 < L) (hM : 2 ≤ M)
@@ -137,14 +126,15 @@ private theorem sum_floor_div_logHeight₁_le {m : ℕ} {L M D : ℝ} (hL : 0 < 
     (sum_range_floor_div_le_two_mul_div hD hL hM hβ.le_logHeight₁_zero
       fun j _ ↦ hβ.mul_logHeight₁_le j)
 
-/-- **Roth's lemma along a chain.** Let `β` be `(L, M)`-independent, with `σ M ≥ 2` for
-`σ = (5 ε / 4) ^ 2 ^ (m - 1)`, and let `h j = h(β j) ≤ ε D` for `j < m`. If `P ≠ 0` has partial
-degrees at most `d j = ⌊D / h j⌋₊` and height at most `C ∑ j, d j`, and
-`L ≥ 2 σ⁻¹ (2 C + 4 m [K : ℚ])`, then the index of `P` at `(β 0, …, β (m - 1))` with the weights
+/-- **Roth's lemma along a chain.** Let `β` be `(L, M)`-independent, with `M ≥ 2` and `σ M ≥ 2`
+for `σ = (5 ε / 4) ^ 2 ^ (m - 1)`, and let `h j = h(β j) ≤ ε D` for `j < m`. If `P ≠ 0` has
+partial degrees at most `d j = ⌊D / h j⌋₊` and height at most `C ∑ j, d j`, and
+`L ≥ σ⁻¹ (5 C / 2 + 5 m [K : ℚ])`, then the index of `P` at `(β 0, …, β (m - 1))` with the weights
 `d` is at most `5 m ε / 2`. -/
 private theorem weightedIndex_le_of_isHeightIndependent {m : ℕ} [NeZero m] {ε : ℝ}
     (hε₀ : 0 < ε) (hε : ε ≤ 1 / 5) {M L C : ℝ} (hM : 2 ≤ (5 * ε / 4) ^ 2 ^ (m - 1) * M)
-    (hL : 2 * ((5 * ε / 4) ^ 2 ^ (m - 1))⁻¹ * (2 * C + 4 * m * finrank ℚ K) ≤ L) (hC : 0 ≤ C)
+    (hM₂ : 2 ≤ M) (hL : ((5 * ε / 4) ^ 2 ^ (m - 1))⁻¹ * (5 * C / 2 + 5 * m * finrank ℚ K) ≤ L)
+    (hC : 0 ≤ C)
     {β : ℕ → K} (hβ : IsHeightIndependent L M β) {D : ℝ}
     (hD : ∀ i : Fin m, logHeight₁ (β i) ≤ ε * D) {P : MvPolynomial (Fin m) K} (hP : P ≠ 0)
     (hPd : ∀ j : Fin m, P.degreeOf j ≤ ⌊D / logHeight₁ (β j)⌋₊)
@@ -152,11 +142,9 @@ private theorem weightedIndex_le_of_isHeightIndependent {m : ℕ} [NeZero m] {ε
     weightedIndex (fun j : Fin m ↦ ⌊D / logHeight₁ (β j)⌋₊) (fun j ↦ β j) P ≤
       ENNReal.ofReal (5 * m * ε / 2) := by
   set σ := (5 * ε / 4) ^ 2 ^ (m - 1)
-  set h : ℕ → ℝ := fun k ↦ logHeight₁ (β k)
   have hσ₀ : 0 < σ := by positivity
   have hσ : σ ≤ 5 * ε / 4 :=
     pow_le_of_le_one (by positivity) (by linarith) (pow_ne_zero _ two_ne_zero)
-  have hM₂ : 2 ≤ M := by nlinarith
   have hdK : (1 : ℝ) ≤ finrank ℚ K := Nat.one_le_cast.2 finrank_pos
   have hm : (1 : ℝ) ≤ m := Nat.one_le_cast.2 (Nat.pos_of_neZero m)
   have hL₀ : 0 < L := lt_of_lt_of_le (by positivity) hL
@@ -164,28 +152,16 @@ private theorem weightedIndex_le_of_isHeightIndependent {m : ℕ} [NeZero m] {ε
     hβ.mul_logHeight₁_le
   have hD₀ : 0 < D := pos_of_mul_pos_right ((hpos ((0 : Fin m) : ℕ)).trans_le (hD 0)) hε₀.le
   have hfl (i : Fin m) := floor_div_bounds hε (hpos i) hD₀ (hD i)
-  have hsum := sum_floor_div_logHeight₁_le (m := m) hL₀ hM₂ hD₀.le hβ
-  have hd₀ : (⌊D / h 0⌋₊ : ℝ) ≤ D / L :=
-    (Nat.floor_le (div_nonneg hD₀.le (hpos 0).le)).trans
-      (div_le_div_of_nonneg_left hD₀.le hL₀ hβ.le_logHeight₁_zero)
   have hR := weightedIndex_le_of_logHeight_le (K := K) hP (fun i ↦ (hfl i).2.1) hPd hσ₀
     (by linarith) (fun i j hij ↦ by
       simp only [hij]
       exact (floor_div_lt_mul_floor_div hσ₀ hM (hpos i) (hβ.mul_logHeight₁_le i)
         (by linarith [(hfl i).1])).le)
-    (fun i ↦ β i) (fun i ↦ ?_)
-  · rwa [two_mul_mul_rpow_inv_two_pow hε₀.le, Fintype.card_fin] at hR
-  -- `σ⁻¹ (h(P) + 4 m d 0 [K : ℚ]) ≤ σ⁻¹ (2 C + 4 m [K : ℚ]) D / L ≤ D / 2 ≤ d i h i`.
-  have hd0 : (⌊D / h ((0 : Fin m) : ℕ)⌋₊ : ℝ) ≤ D / L := by simpa using hd₀
-  calc σ⁻¹ * (P.logHeight + 4 * m * ⌊D / h ((0 : Fin m) : ℕ)⌋₊ * finrank ℚ K)
-      ≤ σ⁻¹ * (C * (2 * D / L) + 4 * m * (D / L) * finrank ℚ K) := by
-        gcongr
-        exact hPh.trans (mul_le_mul_of_nonneg_left hsum hC)
-    _ = σ⁻¹ * (2 * C + 4 * m * finrank ℚ K) * (D / L) := by ring
-    _ ≤ L / 2 * (D / L) := by gcongr; linarith
-    _ = (1 / 2) * D := by field_simp
-    _ ≤ (1 - ε) * D := by gcongr; linarith
-    _ ≤ _ := (hfl i).2.2.2
+    (fun i ↦ β i) (fun i ↦ (inv_mul_add_lt_floor_div_mul (h := fun k ↦ logHeight₁ (β k)) hσ₀ hL₀
+      hM₂ hβ.le_logHeight₁_zero (fun j _ ↦ hβ.mul_logHeight₁_le j) hC (Nat.cast_nonneg _) hL
+      (hpos i) (hfl i).1 (hPh.trans_eq (by rw [Fin.sum_univ_eq_sum_range
+        (fun k ↦ (⌊D / logHeight₁ (β k)⌋₊ : ℝ)) m]))).le)
+  rwa [two_mul_mul_rpow_inv_two_pow hε₀.le, Fintype.card_fin] at hR
 
 /-- **The key inequality along a chain in one approximation class.** Let `β` be a sequence of
 solutions of Roth's inequality with exponent `κ > 0` in one approximation class of side `1 / N`,
@@ -217,8 +193,8 @@ private theorem mul_mul_le_of_approxClass_eq
   -- (6.9): every local factor of `β j` at `a` is at most `H(β j) ^ (-(κ c a / N))`.
   have hθ (j : Fin m) (a : Sinf ⊕ Sfin) :
       approxFactor Sinf Sfin w α (β j) a ≤ mulHeight₁ (β j) ^ (-(κ * c a / N)) := by
-    rw [← hcl j]
-    exact approxFactor_le_mulHeight₁_rpow α N (hβ j) a
+    rw [← hcl j, mul_div_assoc, ← neg_mul, rpow_mul (mulHeight₁_pos _).le]
+    exact approxFactor_le_mulHeight₁_rpow_rpow_approxClass_div w α N (hβ j) a
   -- (6.10): the exponents add up to more than `(1 - |S| / N) κ`.
   have hsum := one_sub_card_div_lt_sum_approxClass_div w α hN
     ((hβ 0).trans_lt (rpow_lt_one_of_one_lt_of_neg hH (neg_neg_of_pos hκ)))
@@ -265,14 +241,12 @@ theorem exists_forall_not_isHeightIndependent
     nlinarith [le_max_right (w (sPlaceAbsValue Sinf Sfin a) (α (sPlaceAbsValue Sinf Sfin a))) 1]))
   -- `L` is large enough for Roth's lemma and makes the error terms of the key inequality small.
   set C₂ := C₁ + finrank ℚ K * log 2 + 2 * Cw + 2 * finrank ℚ K
-  refine ⟨max (2 * ((5 * ε / 4) ^ 2 ^ (m - 1))⁻¹ * (2 * C₁ + 4 * m * finrank ℚ K)) (2 * C₂ / ε),
-    fun β hβ hcl hind ↦ ?_⟩
-  set L := max (2 * ((5 * ε / 4) ^ 2 ^ (m - 1))⁻¹ * (2 * C₁ + 4 * m * finrank ℚ K)) (2 * C₂ / ε)
+  set L := max (((5 * ε / 4) ^ 2 ^ (m - 1))⁻¹ * (5 * C₁ / 2 + 5 * m * finrank ℚ K)) (2 * C₂ / ε)
+  refine ⟨L, fun β hβ hcl hind ↦ ?_⟩
   have hL₀ : 0 < L := lt_of_lt_of_le (by positivity) (le_max_left _ _)
   have hM₂ : 2 ≤ M := by
-    have hσ₁ : (5 * ε / 4) ^ 2 ^ (m - 1) ≤ 1 := pow_le_one₀ (by positivity) (by linarith)
-    have hM₀ : 0 < M := pos_of_mul_pos_right (two_pos.trans_le hM) (by positivity)
-    nlinarith [mul_le_mul_of_nonneg_right hσ₁ hM₀.le]
+    nlinarith [pow_le_one₀ (n := 2 ^ (m - 1)) (by positivity : (0 : ℝ) ≤ 5 * ε / 4) (by linarith),
+      (by positivity : (0 : ℝ) < (5 * ε / 4) ^ 2 ^ (m - 1))]
   obtain ⟨hpos, hmono⟩ := forall_pos_and_monotone_of_mul_le (by linarith) hL₀
     hind.le_logHeight₁_zero hind.mul_logHeight₁_le
   -- The partial degrees `d j = ⌊D / h(β j)⌋₊` and the auxiliary polynomial.
@@ -281,25 +255,30 @@ theorem exists_forall_not_isHeightIndependent
   obtain ⟨P, hP0, hPd, hPi, hPh⟩ := hD₀ _ fun j ↦ (hD j j.isLt).2
   have hkey := mul_mul_le_of_approxClass_eq hwInf hwFin α hκ hε₀.le hε hN hβ hcl
     ((log_pos_iff (mulHeight₁_pos _).le).1 (by simpa [← logHeight₁_eq_log_mulHeight₁] using hpos 0))
-    hPd hPi (weightedIndex_le_of_isHeightIndependent hε₀ (by linarith) hM (le_max_left _ _) hC₁
-      hind (fun i ↦ (hD i i.isLt).1) hP0 hPd hPh)
+    hPd hPi (weightedIndex_le_of_isHeightIndependent hε₀ (by linarith) hM hM₂ (le_max_left _ _)
+      hC₁ hind (fun i ↦ (hD i i.isLt).1) hP0 hPd hPh)
     (by nlinarith) fun j ↦ (hfl j).2.2.2
-  -- The error terms are at most `ε D`, against a main term above `(1 + ε) m D`.
+  -- The error terms are at most `ε m D`, against a main term above `(1 + ε) m D`.
   set sd := ∑ j : Fin m, (⌊D / logHeight₁ (β j)⌋₊ : ℝ)
-  have hsd : C₂ * sd ≤ ε * D := by
+  have hsd : C₂ * sd ≤ ε * (m * D) := by
     calc C₂ * sd ≤ C₂ * (2 * D / L) := mul_le_mul_of_nonneg_left
           (sum_floor_div_logHeight₁_le hL₀ hM₂ hD₀'.le hind) (by positivity)
       _ = 2 * C₂ / ε * (ε * D) / L := by field_simp
       _ ≤ L * (ε * D) / L := by gcongr; exact le_max_right _ _
       _ = ε * D := by field_simp
-  have hdh : ∑ j : Fin m, (⌊D / logHeight₁ (β j)⌋₊ : ℝ) * logHeight₁ (β j) ≤ m * D := by
-    simpa using sum_le_sum (s := univ) fun j _ ↦ (hfl j).2.2.1
-  have hlog : ∑ j : Fin m, log ((⌊D / logHeight₁ (β j)⌋₊ : ℝ) + 1) ≤ sd :=
-    sum_le_sum fun j _ ↦ (log_le_sub_one_of_pos (by positivity)).trans (by linarith)
-  have hm₁ : (1 : ℝ) ≤ m := Nat.one_le_cast.2 hm
-  have hmain := mul_lt_mul_of_pos_right hκε (by positivity : (0 : ℝ) < m * D)
-  nlinarith [mul_le_mul_of_nonneg_left hlog (by positivity : (0 : ℝ) ≤ 2 * finrank ℚ K),
-    mul_le_mul_of_nonneg_left hm₁ (by positivity : (0 : ℝ) ≤ ε * D)]
+      _ ≤ ε * (m * D) := by gcongr; exact le_mul_of_one_le_left hD₀'.le (Nat.one_le_cast.2 hm)
+  refine lt_irrefl ((1 + ε) * (m * D)) ?_
+  calc (1 + ε) * (m * D)
+      < (1 / 2 - 7 * ε / 2) * (1 - ε) * ((1 - (#Sinf + #Sfin : ℝ) / N) * κ) * (m * D) :=
+        mul_lt_mul_of_pos_right hκε (by positivity)
+    _ = (1 / 2 - 7 * ε / 2) * m * ((1 - ε) * D) * ((1 - (#Sinf + #Sfin : ℝ) / N) * κ) := by ring
+    _ ≤ C₁ * sd + finrank ℚ K * sd * log 2 + m * D + 2 * (Cw * sd) + 2 * finrank ℚ K * sd :=
+        hkey.trans (by
+          gcongr
+          · simpa using sum_le_sum (s := univ) fun j _ ↦ (hfl j).2.2.1
+          · exact sum_le_sum fun j _ ↦ (log_le_sub_one_of_pos (by positivity)).trans (by linarith))
+    _ = m * D + C₂ * sd := by ring
+    _ ≤ (1 + ε) * (m * D) := by linarith
 
 /-- **Roth's theorem over a number field** (Roth 1955; Ridout 1958; Lang; Bombieri–Gubler,
 Theorem 6.4.1). Let `F` be a finite extension of the number field `K`, let `Sinf` and `Sfin` be

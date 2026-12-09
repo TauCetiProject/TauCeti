@@ -76,7 +76,8 @@ is the number of places.
   and a corner of the simplex when it is one (`NumberField.approxClass_of_exists_algebraMap_eq`).
 * `NumberField.approxFactor_le_rpow_approxClass_div` and
   `NumberField.one_sub_card_div_lt_sum_approxClass_div`: (6.9) and (6.10) for approximation
-  classes.
+  classes, with `NumberField.approxFactor_le_mulHeight₁_rpow_rpow_approxClass_div`: (6.9) for a
+  solution of Roth's inequality.
 * `NumberField.ncard_image_approxClass_le`: at most `(N + |S|).choose |S|` classes occur.
 
 ## References
@@ -440,6 +441,16 @@ theorem approxFactor_le_rpow_approxClass_div (N : ℕ) (β : K) (a : Sinf ⊕ Sf
     approxFactor Sinf Sfin w α β a ≤
       (∏ b, approxFactor Sinf Sfin w α β b) ^ ((approxClass Sinf Sfin w α N β a : ℝ) / N) :=
   TauCeti.le_rpow_profileClass_div N (approxFactor_nonneg w α β) (approxFactor_le_one w α β) a
+
+/-- **(6.9) for a solution of Roth's inequality**: if the product of the local approximation
+factors of `β` is at most `H(β) ^ (-κ)`, then every local factor at `a` is at most
+`(H(β) ^ (-κ)) ^ (c a / N)`, where `c` is the approximation class of `β` at side `1 / N`. -/
+theorem approxFactor_le_mulHeight₁_rpow_rpow_approxClass_div (N : ℕ) {κ : ℝ} {β : K}
+    (hβ : ∏ b, approxFactor Sinf Sfin w α β b ≤ Height.mulHeight₁ β ^ (-κ)) (a : Sinf ⊕ Sfin) :
+    approxFactor Sinf Sfin w α β a ≤
+      (Height.mulHeight₁ β ^ (-κ)) ^ ((approxClass Sinf Sfin w α N β a : ℝ) / N) :=
+  (approxFactor_le_rpow_approxClass_div w α N β a).trans
+    (rpow_le_rpow (prod_nonneg fun b _ ↦ approxFactor_nonneg w α β b) hβ (by positivity))
 
 /-- **Bombieri–Gubler (6.10) for an approximation class**: for `0 < N`, if the product of the
 local approximation factors of `β` is less than `1`, then its approximation class sums to more

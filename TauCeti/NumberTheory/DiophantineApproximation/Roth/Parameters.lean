@@ -28,8 +28,8 @@ proofs of Roth's theorem over `ℚ` and over a number field.
 
 * `TauCeti.sum_range_floor_div_le_two_mul_div`: if `M ≥ 2`, then `∑_{k < n} r k ≤ 2 D / L`.
 * `TauCeti.floor_div_lt_mul_floor_div`: if `σ M ≥ 2`, then `r (k + 1) < σ r k`.
-* `TauCeti.inv_mul_add_lt_floor_div_mul`: if `L ≥ σ⁻¹ (5 C₁ / 2 + 5 n)` and a height `H` is
-  at most `C₁ ∑_{j < n} r j`, then `σ⁻¹ (H + 4 n r 0) < r k h k`.
+* `TauCeti.inv_mul_add_lt_floor_div_mul`: if `e ≥ 0`, `L ≥ σ⁻¹ (5 C₁ / 2 + 5 n e)` and a height
+  `H` is at most `C₁ ∑_{j < n} r j`, then `σ⁻¹ (H + 4 n r 0 e) < r k h k`.
 * `TauCeti.floor_div_bounds`: for `0 < x ≤ ε D` and `ε ≤ 1 / 5`, `5 x ≤ D`, `⌊D / x⌋₊ > 0` and
   `(1 - ε) D ≤ ⌊D / x⌋₊ * x ≤ D`.
 * `TauCeti.two_mul_mul_rpow_inv_two_pow`: `2 n σ ^ (1 / 2 ^ (n - 1)) = 5 n ε / 2` for
@@ -93,13 +93,14 @@ theorem floor_div_lt_mul_floor_div {x y D M σ : ℝ} (hσ : 0 < σ) (hσM : 2 �
         linarith [Nat.lt_floor_add_one (D / x)]
 
 /-- The height condition of Roth's index estimate for the degree bounds `r j = ⌊D / h j⌋₊`.
-Let `h` start at `h 0 ≥ L ≥ σ⁻¹ (5 C₁ / 2 + 5 n)` and grow by a factor `M ≥ 2` along its first
-`n` terms. If `5 h k ≤ D` and `H ≤ C₁ ∑_{j < n} r j`, then `σ⁻¹ (H + 4 n r 0) < r k h k`. -/
-theorem inv_mul_add_lt_floor_div_mul {n k : ℕ} {h : ℕ → ℝ} {D L M σ C₁ H : ℝ} (hσ : 0 < σ)
+Let `e ≥ 0` (the degree `[K : ℚ]` of the ground field, in the application), and let `h` start at
+`h 0 ≥ L ≥ σ⁻¹ (5 C₁ / 2 + 5 n e)` and grow by a factor `M ≥ 2` along its first `n` terms. If
+`5 h k ≤ D` and `H ≤ C₁ ∑_{j < n} r j`, then `σ⁻¹ (H + 4 n r 0 e) < r k h k`. -/
+theorem inv_mul_add_lt_floor_div_mul {n k : ℕ} {h : ℕ → ℝ} {D L M σ C₁ H e : ℝ} (hσ : 0 < σ)
     (hL : 0 < L) (hM : 2 ≤ M) (h₀ : L ≤ h 0) (hh : ∀ j, j + 1 < n → M * h j ≤ h (j + 1))
-    (hC₁ : 0 ≤ C₁) (hLC : σ⁻¹ * (5 * C₁ / 2 + 5 * n) ≤ L) (hk : 0 < h k) (hD : 5 * h k ≤ D)
-    (hH : H ≤ C₁ * ∑ j ∈ range n, (⌊D / h j⌋₊ : ℝ)) :
-    σ⁻¹ * (H + 4 * n * ⌊D / h 0⌋₊) < ⌊D / h k⌋₊ * h k := by
+    (hC₁ : 0 ≤ C₁) (he : 0 ≤ e) (hLC : σ⁻¹ * (5 * C₁ / 2 + 5 * n * e) ≤ L) (hk : 0 < h k)
+    (hD : 5 * h k ≤ D) (hH : H ≤ C₁ * ∑ j ∈ range n, (⌊D / h j⌋₊ : ℝ)) :
+    σ⁻¹ * (H + 4 * n * ⌊D / h 0⌋₊ * e) < ⌊D / h k⌋₊ * h k := by
   have hD₀ : 0 ≤ D := by linarith
   have hsum := sum_range_floor_div_le_two_mul_div hD₀ hL hM h₀ hh
   have hr₀ : (⌊D / h 0⌋₊ : ℝ) ≤ D / L :=
@@ -109,12 +110,12 @@ theorem inv_mul_add_lt_floor_div_mul {n k : ℕ} {h : ℕ → ℝ} {D L M σ C�
     have hlt := Nat.lt_floor_add_one (D / h k)
     have hmul : D / h k * h k = D := div_mul_cancel₀ D hk.ne'
     nlinarith
-  have hσL : 5 * C₁ / 2 + 5 * n ≤ σ * L := by rwa [inv_mul_le_iff₀ hσ] at hLC
+  have hσL : 5 * C₁ / 2 + 5 * n * e ≤ σ * L := by rwa [inv_mul_le_iff₀ hσ] at hLC
   rw [inv_mul_lt_iff₀ hσ]
-  calc H + 4 * n * ⌊D / h 0⌋₊ ≤ C₁ * (2 * D / L) + 4 * n * (D / L) := by
+  calc H + 4 * n * ⌊D / h 0⌋₊ * e ≤ C₁ * (2 * D / L) + 4 * n * (D / L) * e := by
         gcongr
         exact hH.trans (mul_le_mul_of_nonneg_left hsum hC₁)
-    _ = 4 / 5 * (5 * C₁ / 2 + 5 * n) * (D / L) := by ring
+    _ = 4 / 5 * (5 * C₁ / 2 + 5 * n * e) * (D / L) := by ring
     _ ≤ 4 / 5 * (σ * L) * (D / L) := by gcongr
     _ = σ * (4 / 5 * D) := by field_simp
     _ < σ * (⌊D / h k⌋₊ * h k) := mul_lt_mul_of_pos_left (by linarith) hσ
@@ -157,7 +158,7 @@ theorem exists_pos_forall_le_mul_and_le_floor_div {h : ℕ → ℝ} (hpos : ∀ 
     exact mul_le_mul (le_max_right _ _) (hmono (by omega)) (hpos i).le hE.le
 
 /-- The height bound of Roth's auxiliary polynomial at `|A|` points, linear in the partial degrees:
-if `r ≥ 1`, `0 ≤ V ≤ 1` and `r |A| V ≤ 1 / 2`, then
+if `r ≥ 1`, `0 ≤ V ≤ 1`, `r |A| V ≤ 1 / 2`, `0 ≤ b + δ` and `0 ≤ g a` for every `a`, then
 `r / (1 - r ∑ a, V) ∑ a, ∑ j, V (g a / r + b + δ) d j ≤ (2 ∑ a, g a + b + δ) ∑ j, d j`. -/
 theorem div_mul_sum_sum_le {A ι : Type*} [Fintype A] [Fintype ι] {r V b δ : ℝ}
     (hr : 1 ≤ r) (hV₀ : 0 ≤ V) (hV₁ : V ≤ 1) (hrV : r * Fintype.card A * V ≤ 1 / 2)

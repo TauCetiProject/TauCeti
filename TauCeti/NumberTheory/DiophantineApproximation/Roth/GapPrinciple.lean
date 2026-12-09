@@ -130,15 +130,11 @@ private theorem max_approxFactor_le {N : ℕ} {κ : ℝ} (hκ : 0 ≤ κ) {β β
     (hle : mulHeight₁ β ≤ mulHeight₁ β') (a : Sinf ⊕ Sfin) :
     max (approxFactor Sinf Sfin w α β a) (approxFactor Sinf Sfin w α β' a) ≤
       (mulHeight₁ β ^ (-κ)) ^ ((approxClass Sinf Sfin w α N β a : ℝ) / N) := by
-  have hexp : 0 ≤ (approxClass Sinf Sfin w α N β a : ℝ) / N := by positivity
-  have h₀ (γ : K) : 0 ≤ ∏ b, approxFactor Sinf Sfin w α γ b :=
-    prod_nonneg fun b _ ↦ approxFactor_nonneg w α γ b
-  refine max_le ?_ ?_
-  · exact (approxFactor_le_rpow_approxClass_div w α N β a).trans (rpow_le_rpow (h₀ β) hβ hexp)
-  · refine (approxFactor_le_rpow_approxClass_div w α N β' a).trans ?_
-    rw [← hclass]
-    refine (rpow_le_rpow (h₀ β') hβ' hexp).trans (rpow_le_rpow (by positivity) ?_ hexp)
-    exact rpow_le_rpow_of_nonpos (mulHeight₁_pos β) hle (neg_nonpos.mpr hκ)
+  refine max_le (approxFactor_le_mulHeight₁_rpow_rpow_approxClass_div w α N hβ a) ?_
+  refine (approxFactor_le_mulHeight₁_rpow_rpow_approxClass_div w α N hβ' a).trans ?_
+  rw [← hclass]
+  exact rpow_le_rpow (by positivity)
+    (rpow_le_rpow_of_nonpos (mulHeight₁_pos β) hle (neg_nonpos.mpr hκ)) (by positivity)
 
 /-- The product over the places of the bounds of `max_approxFactor_le` is at most
 `H(β) ^ (-(1 - |S| / N) κ)`, by (6.10). -/
