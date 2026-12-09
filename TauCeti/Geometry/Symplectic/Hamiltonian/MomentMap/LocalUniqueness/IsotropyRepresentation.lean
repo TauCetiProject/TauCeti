@@ -42,7 +42,7 @@ gives the symplectomorphism. The weights are pinned down by three properties of 
   (`TauCeti.SmoothTwoForm.HamiltonianTorusData.localCone_eq_of_convexHull_range_eventuallyEq`), so
   on `𝔤_x` every weight of either family is a nonnegative combination of the weights of the other.
 * **The lattice.** The action is effective, so an element of `K` is determined by its characters
-  (`TauCeti.SmoothTwoForm.IsMomentMap.eq_of_forall_apply_eq`). Hence `ξ ∈ 𝔤_x` has `exp ξ = 1`
+  (`TauCeti.eq_of_forall_apply_eq_of_tangentRepresentation`). Hence `ξ ∈ 𝔤_x` has `exp ξ = 1`
   exactly when every `β_k(ξ)` lies in `2πℤ`, and the two families have the same integral points.
   The same argument shows that each family separates the points of `𝔤_x`.
 * **The count.** At most `dim 𝔤_x` characters are nontrivial. The orbit tangent space, of dimension
@@ -228,7 +228,7 @@ private theorem exists_weightChart_linearData (h : σ.HamiltonianTorusData μ) (
       ContinuousLinearMap.mvfderiv_comp_apply _ hchart] at h1
     exact (hLv _).trans (h1.trans (congrArg _ (hLv v).symm))
   exact ⟨n, χ, β, L, hn, hχ, hL, hequivL,
-    fun g hg ↦ IsMomentMap.eq_of_forall_apply_eq (I := I) (fun g _ ↦ hd g)
+    fun g hg ↦ eq_of_forall_apply_eq_of_tangentRepresentation (I := I) (fun g _ ↦ hd g)
       (tangentRepresentation_map_stdDarbouxBasis (fun g _ ↦ hd g) L hequivL) (g' := 1)
       (by simpa using hg),
     card_le_finrank_isotropy_of_continuousLinearEquiv h hσ hdim L hL hequivL, hcone⟩

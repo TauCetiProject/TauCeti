@@ -61,10 +61,11 @@ This is the subtorus part of the face and isotropy dictionary of a symplectic to
 
 ## Main results
 
-All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
+* `TauCeti.eq_of_forall_apply_eq_of_tangentRepresentation`: under an effective action, elements
+  of `G_x` with the same characters in a weight decomposition of `T_x M` are equal.
 
-* `eq_of_forall_apply_eq`: under an effective action, elements of `G_x` with the same characters
-  in a weight decomposition of `T_x M` are equal.
+The remaining declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
+
 * `card_le_finrank_isotropy`: in a weight decomposition of `(T_x M, σ_x)` for `G_x`, at most
   `dim 𝔤_x` characters are nontrivial.
 * `exists_mem_isotropy_mulInvariantExp_eq_of_mem_stabilizer`: every element of `G_x` is `exp ξ`
@@ -91,10 +92,6 @@ open scoped ContDiff Manifold
 
 namespace TauCeti
 
-namespace SmoothTwoForm
-
-namespace IsMomentMap
-
 /-! ### The weights of the isotropy representation -/
 
 section Toric
@@ -118,8 +115,8 @@ include I in
 and effectively on a connected manifold, and let the differentials `dg_x` of the stabilizer of `x`
 rotate every plane `span(qⱼ, pⱼ)` of a basis of `T_x M` by a character `χⱼ`. Two elements of the
 stabilizer with the same characters are equal. -/
-theorem eq_of_forall_apply_eq [FaithfulSMul G M] [SigmaCompactSpace M] {x : M}
-    (hd : ∀ g ∈ MulAction.stabilizer G x, MDifferentiableAt I' I' (fun y : M ↦ g • y) x)
+theorem eq_of_forall_apply_eq_of_tangentRepresentation [FaithfulSMul G M] [SigmaCompactSpace M]
+    {x : M} (hd : ∀ g ∈ MulAction.stabilizer G x, MDifferentiableAt I' I' (fun y : M ↦ g • y) x)
     {n : ℕ} {b : Basis (Fin n × Fin 2) ℝ E'} {χ : Fin n → MulAction.stabilizer G x →ₜ* Circle}
     (hrot : ∀ g k, (tangentRepresentation hd g : E' →L[ℝ] E') (b (k, 0)) =
       (χ k g : ℂ).re • b (k, 0) + (χ k g : ℂ).im • b (k, 1) ∧
@@ -140,6 +137,10 @@ theorem eq_of_forall_apply_eq [FaithfulSMul G M] [SigmaCompactSpace M] {x : M}
   rw [tangentRepresentation_apply, ContinuousLinearMap.one_def] at h1
   have := eq_one_of_mfderiv_eq_id I' I (p := x) (g'⁻¹ * g).property h1
   exact (inv_mul_eq_one.1 (Subtype.ext this)).symm
+
+namespace SmoothTwoForm
+
+namespace IsMomentMap
 
 omit [IsTopologicalGroup G] [CompactSpace G] [T2Space M] in
 /-- **At most `dim 𝔤_x` weights are nontrivial.** On a symplectic toric manifold, let the
@@ -209,8 +210,8 @@ private theorem exists_mulInvariantExp_eq_of_card_le [CompleteSpace E] [Complete
   have hinj : Function.Injective α := by
     refine (injective_iff_map_eq_zero α).2 fun ξ hξ ↦ Subtype.ext ?_
     refine forall_mulInvariantExp_smul_eq_one_iff (I := I) (G := G).1 fun t ↦ congrArg Subtype.val
-      (eq_of_forall_apply_eq (I := I) hd hrot (g := ⟨_, hS _ (t • ξ).property⟩) (g' := 1)
-        fun k ↦ ?_)
+      (eq_of_forall_apply_eq_of_tangentRepresentation (I := I) hd hrot
+        (g := ⟨_, hS _ (t • ξ).property⟩) (g' := 1) fun k ↦ ?_)
     rw [map_one]
     by_cases hk : k ∈ s
     · rw [hℓ, map_smul, show ℓ k ξ = 0 from congrFun hξ ⟨k, hk⟩, smul_zero, Circle.exp_zero]
@@ -223,8 +224,9 @@ private theorem exists_mulInvariantExp_eq_of_card_le [CompleteSpace E] [Complete
       (by rw [Module.finrank_fintype_fun_eq_card, Fintype.card_coe]; exact le_antisymm hle hcard)).1
         hinj
   obtain ⟨ξ, hξ⟩ := hsurj fun k ↦ Complex.arg (χ k g)
-  refine ⟨(ξ : E), ξ.property, congrArg Subtype.val (eq_of_forall_apply_eq (I := I) hd hrot
-    (g := ⟨_, hS ξ ξ.property⟩) (g' := g) fun k ↦ ?_)⟩
+  refine ⟨(ξ : E), ξ.property, congrArg Subtype.val
+    (eq_of_forall_apply_eq_of_tangentRepresentation (I := I) hd hrot
+      (g := ⟨_, hS ξ ξ.property⟩) (g' := g) fun k ↦ ?_)⟩
   by_cases hk : k ∈ s
   · rw [hℓ, show ℓ k ξ = Complex.arg (χ k g) from congrFun hξ ⟨k, hk⟩, Circle.exp_arg]
   · rw [hs k hk, hs k hk]
@@ -327,10 +329,10 @@ theorem stabilizer_eq_of_map_smul [FaithfulSMul G M]
   rw [← isotropy_fundamental_eq_of_map_smul hφ hφy hinj] at hξ
   simpa using mulInvariantExp_smul_mem_stabilizer ⟨ξ, hξ⟩ 1
 
-end Toric
-
 end IsMomentMap
 
 end SmoothTwoForm
+
+end Toric
 
 end TauCeti
