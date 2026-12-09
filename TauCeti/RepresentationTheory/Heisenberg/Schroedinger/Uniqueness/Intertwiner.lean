@@ -22,9 +22,10 @@ consequences of uniqueness for the automorphisms of `H(W)` that fix its centre.
   intertwining maps between them form a line
   (`LinearMap.HasCharacterReflexiveSubgroups.finrank_intertwiningMap_eq_one`).
 * For a continuous automorphism `φ` of `H(W)` fixing the centre, the twist `ρ ∘ φ` is again such a
-  representation, so the operators `A` with `A ρ(h) = ρ(φ h) A` form a line, and its nonzero
-  elements are invertible, since the twist is irreducible
-  (`MulEquiv.isIrreducible_comp_equiv_iff`, `Representation.IsIrreducible.bijective_or_eq_zero`).
+  representation, so it is isomorphic to `ρ`
+  (`LinearMap.HasCharacterReflexiveSubgroups.nonempty_equiv_comp_of_isIrreducible`) and the
+  operators `A` with `A ρ(h) = ρ(φ h) A` form a line
+  (`LinearMap.HasCharacterReflexiveSubgroups.finrank_intertwiningMap_comp_eq_one`).
 * For a monoid `G` acting on `H(W)` by such automorphisms, choosing one nonzero operator `A g`
   for each `g`, with `A 1 = 1`, gives a projective representation of `G`:
   `A g₁ A g₂ = α(g₁, g₂) A(g₁ g₂)` for a normalized factor set `α`
@@ -35,7 +36,8 @@ consequences of uniqueness for the automorphisms of `H(W)` that fix its centre.
 
 Over a nonarchimedean local field these apply to the symplectic group of `V × V`, acting on the
 Heisenberg group through `LinearMap.BilinForm.isometryGroupToMulAut`
-(`LinearMap.BilinForm.Nondegenerate.finrank_intertwiningMap_isometryGroupToMulAut_eq_one` and
+(`LinearMap.BilinForm.Nondegenerate.nonempty_equiv_comp_isometryGroupToMulAut`,
+`LinearMap.BilinForm.Nondegenerate.finrank_intertwiningMap_isometryGroupToMulAut_eq_one` and
 `LinearMap.BilinForm.Nondegenerate.exists_isProjectiveRep_isometryGroup`). This is Weil's
 projective action of the symplectic group on the Schrödinger model; its factor set is the scalar
 ambiguity that the metaplectic cover removes.
@@ -108,9 +110,7 @@ theorem HasCharacterReflexiveSubgroups.finrank_intertwiningMap_eq_one [T1Space X
       (e.symm.toIntertwiningMap.comp T)
     refine ⟨c, IntertwiningMap.ext (LinearMap.ext fun ξ ↦ ?_)⟩
     have hξ : e.symm (T ξ) = c • ξ := congr($hc ξ)
-    rw [IntertwiningMap.toLinearMap_smul, LinearMap.smul_apply, IntertwiningMap.toLinearMap_apply,
-      IntertwiningMap.toLinearMap_apply, ← map_smul, ← hξ]
-    exact e.apply_symm_apply (T ξ)
+    simp [← map_smul, ← hξ]
 
 /-- Schur's lemma for the Heisenberg group, in the form of operators commuting with `ρ`. -/
 private theorem HasCharacterReflexiveSubgroups.exists_eq_algebraMap_of_commute
@@ -125,9 +125,26 @@ private theorem HasCharacterReflexiveSubgroups.exists_eq_algebraMap_of_commute
     ⟨f, fun h ↦ (hf h).eq⟩
   exact ⟨c, by rw [Module.algebraMap_end_eq_smul_id]; exact hc⟩
 
+omit [CharZero k] [IsTopologicalAddGroup X] [IsTopologicalAddGroup Y] in
 /-- The twist of `ρ` by a continuous automorphism of the Heisenberg group fixing its centre is
-isomorphic to `ρ`. -/
-private theorem HasCharacterReflexiveSubgroups.nonempty_equiv_comp [T1Space X]
+again irreducible and smooth, with central character `ψ`. -/
+private theorem isIrreducible_isSmooth_apply_inl_comp
+    (ρ : Representation k
+      (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension E)
+    [ρ.IsIrreducible] [ρ.IsSmooth]
+    (hρ : ∀ (t : R) (ξ : E), ρ (FactorSet.inl _ (ofAdd t)) ξ = ψ t • ξ)
+    (φ : MulAut (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension)
+    (hφ : Continuous φ) (hφinl : ∀ t, φ (FactorSet.inl _ t) = FactorSet.inl _ t) :
+    IsIrreducible (ρ.comp φ.toMonoidHom) ∧ IsSmooth (ρ.comp φ.toMonoidHom) ∧
+      ∀ (t : R) (ξ : E), ρ.comp φ.toMonoidHom (FactorSet.inl _ (ofAdd t)) ξ = ψ t • ξ :=
+  ⟨(φ.isIrreducible_comp_equiv_iff ρ).2 inferInstance, IsSmooth.comp (φ := φ.toMonoidHom) hφ,
+    fun t ξ ↦ by simp [hφinl, hρ]⟩
+
+/-- **The twist of `ρ` by a centre-fixing automorphism is isomorphic to `ρ`.** Under the
+hypotheses of the smooth Stone–von Neumann theorem, for a continuous automorphism `φ` of the
+Heisenberg group fixing its centre, there is an equivalence from `ρ` to `ρ ∘ φ`, that is, a linear
+automorphism `A` of `E` with `A ρ(h) = ρ(φ h) A`. -/
+theorem HasCharacterReflexiveSubgroups.nonempty_equiv_comp_of_isIrreducible [T1Space X]
     (hψ : IsLocallyConstant ψ) (hB : ∀ y, Continuous fun u ↦ B u y)
     (hrefl : B.HasCharacterReflexiveSubgroups ψ)
     (ρ : Representation k
@@ -137,10 +154,25 @@ private theorem HasCharacterReflexiveSubgroups.nonempty_equiv_comp [T1Space X]
     (φ : MulAut (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension)
     (hφ : Continuous φ) (hφinl : ∀ t, φ (FactorSet.inl _ t) = FactorSet.inl _ t) :
     Nonempty (ρ.Equiv (ρ.comp φ.toMonoidHom)) := by
-  have : Representation.IsIrreducible (ρ.comp φ.toMonoidHom) :=
-    (φ.isIrreducible_comp_equiv_iff ρ).2 inferInstance
-  have : Representation.IsSmooth (ρ.comp φ.toMonoidHom) := IsSmooth.comp (φ := φ.toMonoidHom) hφ
-  exact hrefl.nonempty_equiv_of_isIrreducible hψ hB ρ _ hρ fun t ξ ↦ by simp [hφinl, hρ]
+  obtain ⟨_, _, hρφ⟩ := isIrreducible_isSmooth_apply_inl_comp ρ hρ φ hφ hφinl
+  exact hrefl.nonempty_equiv_of_isIrreducible hψ hB ρ _ hρ hρφ
+
+/-- **The intertwiners from `ρ` to its twist by a centre-fixing automorphism form a line.** Under
+the hypotheses of the smooth Stone–von Neumann theorem, for a continuous automorphism `φ` of the
+Heisenberg group fixing its centre, the operators `A` with `A ρ(h) = ρ(φ h) A` form a
+one-dimensional `k`-vector space. -/
+theorem HasCharacterReflexiveSubgroups.finrank_intertwiningMap_comp_eq_one [T1Space X]
+    (hψ : IsLocallyConstant ψ) (hB : ∀ y, Continuous fun u ↦ B u y)
+    (hrefl : B.HasCharacterReflexiveSubgroups ψ)
+    (ρ : Representation k
+      (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension E)
+    [ρ.IsIrreducible] [ρ.IsSmooth]
+    (hρ : ∀ (t : R) (ξ : E), ρ (FactorSet.inl _ (ofAdd t)) ξ = ψ t • ξ)
+    (φ : MulAut (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension)
+    (hφ : Continuous φ) (hφinl : ∀ t, φ (FactorSet.inl _ t) = FactorSet.inl _ t) :
+    Module.finrank k (IntertwiningMap ρ (ρ.comp φ.toMonoidHom)) = 1 := by
+  obtain ⟨_, _, hρφ⟩ := isIrreducible_isSmooth_apply_inl_comp ρ hρ φ hφ hφinl
+  exact hrefl.finrank_intertwiningMap_eq_one hψ hB ρ _ hρ hρφ
 
 /-- **Weil's projective action on a smooth model with central character `ψ`.** Under the
 hypotheses of the smooth Stone–von Neumann theorem, let a monoid `G` act on the Heisenberg group
@@ -162,7 +194,7 @@ theorem HasCharacterReflexiveSubgroups.exists_isProjectiveRep [T1Space X]
       ∀ g h ξ, A g (ρ h ξ) = ρ (a g h) (A g ξ) :=
   have := Representation.IsIrreducible.nontrivial ‹ρ.IsIrreducible›
   exists_isProjectiveRep_of_nonempty_equiv (hrefl.exists_eq_algebraMap_of_commute ρ hρ)
-    fun g ↦ hrefl.nonempty_equiv_comp hψ hB ρ hρ (a g) (ha g) (hainl g)
+    fun g ↦ hrefl.nonempty_equiv_comp_of_isIrreducible hψ hB ρ hρ (a g) (ha g) (hainl g)
 
 /-- **Uniqueness of Weil's projective action up to scalars.** Under the hypotheses of the smooth
 Stone–von Neumann theorem, two projective representations `A` and `A'` of `G` on `E` with
@@ -197,13 +229,40 @@ variable {K V k E : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [Field k] [CharZero k]
   [AddCommGroup E] [Module k E] {B : LinearMap.BilinForm K V} {ψ : AddChar K k}
 
+omit [Invertible (2 : K)] [CharZero k] in
+/-- Over a nonarchimedean local field, a nondegenerate form `B` and a nontrivial locally constant
+character `ψ` satisfy the hypotheses of the smooth Stone–von Neumann theorem. -/
+private theorem BilinForm.Nondegenerate.hasCharacterReflexiveSubgroups_and_continuous
+    (hB : B.Nondegenerate) (hψ : IsLocallyConstant ψ) (h1 : ψ ≠ 1) :
+    B.HasCharacterReflexiveSubgroups ψ ∧ ∀ y, Continuous fun u ↦ B u y :=
+  ⟨hB.hasCharacterReflexiveSubgroups ((hψ.isOpen_fiber 1).mem_nhds ψ.map_zero_eq_one) h1,
+    fun y ↦ IsModuleTopology.continuous_of_linearMap (B.flip y)⟩
+
+/-- **The smooth Schrödinger model is isomorphic to its symplectic twists.** Let `B` be a
+nondegenerate bilinear form on a finite-dimensional vector space `V` over a nonarchimedean local
+field `K` with `2` invertible, `ψ` a nontrivial locally constant character of `K` with values in a
+field of characteristic zero, and `ρ` an irreducible smooth representation of the Heisenberg group
+of `V × V` with central character `ψ`. For every isometry `g` of the symplectic form
+`½ (B x y' - B x' y)`, there is a linear automorphism `A` of `E` with `A ρ(h) = ρ(g h) A`. -/
+theorem BilinForm.Nondegenerate.nonempty_equiv_comp_isometryGroupToMulAut
+    (hB : B.Nondegenerate) (hψ : IsLocallyConstant ψ) (h1 : ψ ≠ 1)
+    (ρ : Representation k
+      (⅟(2 : K) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension E)
+    [ρ.IsIrreducible] [ρ.IsSmooth]
+    (hρ : ∀ (t : K) (ξ : E), ρ (FactorSet.inl _ (ofAdd t)) ξ = ψ t • ξ)
+    (g : LinearMap.isometryGroup (⅟(2 : K) • (B.polarizedForm - B.polarizedForm.flip))) :
+    Nonempty (ρ.Equiv (ρ.comp (BilinForm.isometryGroupToMulAut _ g).toMonoidHom)) := by
+  have : IsTopologicalAddGroup V := IsModuleTopology.isTopologicalAddGroup K V
+  have : T2Space V := TauCeti.ModuleTopology.t2Space (Module.finBasis K V)
+  obtain ⟨hrefl, hB'⟩ := hB.hasCharacterReflexiveSubgroups_and_continuous hψ h1
+  exact hrefl.nonempty_equiv_comp_of_isIrreducible hψ hB' ρ hρ _
+    (BilinForm.continuous_isometryGroupToMulAut _ g) (BilinForm.isometryGroupToMulAut_inl _ g)
+
 /-- **The intertwiners from the smooth Schrödinger model to its symplectic twist form a line.**
-Let `B` be a nondegenerate bilinear form on a finite-dimensional vector space `V` over a
-nonarchimedean local field `K` with `2` invertible, `ψ` a nontrivial locally constant character of
-`K` with values in a field of characteristic zero, and `ρ` an irreducible smooth representation of
-the Heisenberg group of `V × V` with central character `ψ`. For every isometry `g` of the symplectic
-form `½ (B x y' - B x' y)`, the operators `A` with `A ρ(h) = ρ(g h) A` form a one-dimensional
-`k`-vector space. -/
+Under the hypotheses of
+`LinearMap.BilinForm.Nondegenerate.nonempty_equiv_comp_isometryGroupToMulAut`, for every isometry
+`g` of the symplectic form `½ (B x y' - B x' y)`, the operators `A` with `A ρ(h) = ρ(g h) A` form a
+one-dimensional `k`-vector space. -/
 theorem BilinForm.Nondegenerate.finrank_intertwiningMap_isometryGroupToMulAut_eq_one
     (hB : B.Nondegenerate) (hψ : IsLocallyConstant ψ) (h1 : ψ ≠ 1)
     (ρ : Representation k
@@ -215,20 +274,12 @@ theorem BilinForm.Nondegenerate.finrank_intertwiningMap_isometryGroupToMulAut_eq
       (IntertwiningMap ρ (ρ.comp (BilinForm.isometryGroupToMulAut _ g).toMonoidHom)) = 1 := by
   have : IsTopologicalAddGroup V := IsModuleTopology.isTopologicalAddGroup K V
   have : T2Space V := TauCeti.ModuleTopology.t2Space (Module.finBasis K V)
-  have hrefl :=
-    hB.hasCharacterReflexiveSubgroups ((hψ.isOpen_fiber 1).mem_nhds ψ.map_zero_eq_one) h1
-  have hB' (y : V) : Continuous fun u ↦ B u y := IsModuleTopology.continuous_of_linearMap (B.flip y)
-  have :
-      Representation.IsIrreducible (ρ.comp (BilinForm.isometryGroupToMulAut _ g).toMonoidHom) :=
-    ((BilinForm.isometryGroupToMulAut _ g).isIrreducible_comp_equiv_iff ρ).2 inferInstance
-  have : Representation.IsSmooth (ρ.comp (BilinForm.isometryGroupToMulAut _ g).toMonoidHom) :=
-    IsSmooth.comp (φ := (BilinForm.isometryGroupToMulAut _ g).toMonoidHom)
-      (BilinForm.continuous_isometryGroupToMulAut _ g)
-  exact hrefl.finrank_intertwiningMap_eq_one hψ hB' ρ _ hρ fun t ξ ↦ by
-    rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, BilinForm.isometryGroupToMulAut_inl, hρ]
+  obtain ⟨hrefl, hB'⟩ := hB.hasCharacterReflexiveSubgroups_and_continuous hψ h1
+  exact hrefl.finrank_intertwiningMap_comp_eq_one hψ hB' ρ hρ _
+    (BilinForm.continuous_isometryGroupToMulAut _ g) (BilinForm.isometryGroupToMulAut_inl _ g)
 
 /-- **Weil's projective action of the symplectic group on a smooth model.** Under the hypotheses of
-`LinearMap.BilinForm.Nondegenerate.finrank_intertwiningMap_isometryGroupToMulAut_eq_one`, there
+`LinearMap.BilinForm.Nondegenerate.nonempty_equiv_comp_isometryGroupToMulAut`, there
 is a projective representation `A` of the isometry group of the symplectic form
 `½ (B x y' - B x' y)` on `E` with `A g ρ(h) = ρ(g h) A g` for every isometry `g` and every `h` in
 the Heisenberg group. -/
@@ -243,10 +294,9 @@ theorem BilinForm.Nondegenerate.exists_isProjectiveRep_isometryGroup
       ∀ g h ξ, A g (ρ h ξ) = ρ (BilinForm.isometryGroupToMulAut _ g h) (A g ξ) := by
   have : IsTopologicalAddGroup V := IsModuleTopology.isTopologicalAddGroup K V
   have : T2Space V := TauCeti.ModuleTopology.t2Space (Module.finBasis K V)
-  exact (hB.hasCharacterReflexiveSubgroups ((hψ.isOpen_fiber 1).mem_nhds ψ.map_zero_eq_one)
-    h1).exists_isProjectiveRep hψ (fun y ↦ IsModuleTopology.continuous_of_linearMap (B.flip y))
-    (BilinForm.isometryGroupToMulAut _) (BilinForm.continuous_isometryGroupToMulAut _)
-    (BilinForm.isometryGroupToMulAut_inl _) ρ hρ
+  obtain ⟨hrefl, hB'⟩ := hB.hasCharacterReflexiveSubgroups_and_continuous hψ h1
+  exact hrefl.exists_isProjectiveRep hψ hB' (BilinForm.isometryGroupToMulAut _)
+    (BilinForm.continuous_isometryGroupToMulAut _) (BilinForm.isometryGroupToMulAut_inl _) ρ hρ
 
 end LocalField
 
