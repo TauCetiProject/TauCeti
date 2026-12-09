@@ -26,8 +26,7 @@ The inclusion principle states that rounding never loses a value. If the roundin
 `rd x ≤ x ≤ ru x`, and `f '' S ⊆ φ f S` for all `f` and `S`, then the natural interval extension
 `e.enclosure X` lies in the rounded evaluation; since the range of `e` over the box lies in the
 natural extension, the rounded evaluation encloses the range. The directed roundings of a
-floating-point format are faithful, also on overflow, where the rounded evaluation becomes an
-unbounded set.
+floating-point format are faithful, also on overflow, so the inclusion principle still holds.
 
 ## Main definitions
 
@@ -163,7 +162,7 @@ theorem eval_mem_roundedEnclosure (hrd : ∀ x : ℝ, rd x ≤ (x : EReal))
 /-- **Floating-point inclusion principle.** For the directed roundings `rd`, `ru` of a
 floating-point format and enclosures `φ f S ⊇ f '' S` of the unary functions, the range of an
 expression over a box lies in its natural interval extension, which lies in its rounded
-evaluation. On overflow the rounded evaluation is unbounded and the inclusions still hold. -/
+evaluation. The inclusions hold also on overflow. -/
 theorem image_subset_enclosure_subset_roundedEnclosure (F : FloatingPointFormat)
     {rd ru : ℝ → EReal} (hd : F.IsRounding .down rd) (hu : F.IsRounding .up ru)
     (φ : (ℝ → ℝ) → Set ℝ → Set ℝ) (hφ : ∀ f S, f '' S ⊆ φ f S) (e : IntervalExpr ι)
