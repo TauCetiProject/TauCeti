@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Index
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 
@@ -13,7 +14,8 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 
 Entrywise reduction identifies the general linear group over a quotient by a product
 of coprime ideals with the product of the two general linear groups. This lets one
-compute the index of a level with different conditions at the two factors.
+compute the index of a level with identity reduction at the first factor and an
+arbitrary subgroup condition at the second.
 -/
 
 public section
@@ -48,3 +50,39 @@ theorem natCard_quotient_mul :
   (Nat.card_congr (quotientMulEquivProd n hIJ).toEquiv).trans (Nat.card_prod _ _)
 
 end Matrix.GeneralLinearGroup
+
+namespace Subgroup
+
+open Matrix Matrix.GeneralLinearGroup
+
+variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n] {J : Ideal R}
+
+/-- The subgroup of `GLₙ(R / (IJ))` reducing to the identity modulo `I` and into `H` modulo `J`. -/
+def comapWithPrincipalLevel (H : Subgroup (GL n (R ⧸ J))) (I : Ideal R) :
+    Subgroup (GL n (R ⧸ I * J)) :=
+  (GeneralLinearGroup.map (Ideal.Quotient.factor Ideal.mul_le_left)).ker ⊓
+    H.comap (GeneralLinearGroup.map (Ideal.Quotient.factor Ideal.mul_le_right))
+
+/-- Membership in the mixed level is tested by the two reductions separately. -/
+@[simp] theorem mem_comapWithPrincipalLevel_iff (H : Subgroup (GL n (R ⧸ J))) (I : Ideal R)
+    (g : GL n (R ⧸ I * J)) :
+    g ∈ H.comapWithPrincipalLevel I ↔
+      GeneralLinearGroup.map (Ideal.Quotient.factor Ideal.mul_le_left) g = 1 ∧
+        GeneralLinearGroup.map (Ideal.Quotient.factor Ideal.mul_le_right) g ∈ H := by
+  simp only [comapWithPrincipalLevel, Subgroup.mem_inf, MonoidHom.mem_ker, Subgroup.mem_comap]
+
+/-- At coprime moduli the mixed level has index the order of the general linear group
+modulo `I` times the index of `H` in the general linear group modulo `J`. -/
+theorem index_comapWithPrincipalLevel (H : Subgroup (GL n (R ⧸ J))) {I : Ideal R}
+    (hIJ : IsCoprime I J) :
+    (H.comapWithPrincipalLevel I).index = Nat.card (GL n (R ⧸ I)) * H.index := by
+  let e := quotientMulEquivProd n hIJ
+  let K := (⊥ : Subgroup (GL n (R ⧸ I))).prod H
+  have h : K.comap e.toMonoidHom = H.comapWithPrincipalLevel I := by
+    ext g
+    simp only [K, e, Subgroup.mem_comap, MulEquiv.coe_toMonoidHom, Subgroup.mem_prod,
+      Subgroup.mem_bot, quotientMulEquivProd_apply_fst, quotientMulEquivProd_apply_snd,
+      mem_comapWithPrincipalLevel_iff]
+  rw [← h, K.index_comap_of_surjective e.surjective, Subgroup.index_prod, Subgroup.index_bot]
+
+end Subgroup
