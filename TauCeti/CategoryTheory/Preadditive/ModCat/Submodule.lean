@@ -16,6 +16,8 @@ import Mathlib.Algebra.Homology.ShortComplex.Ab
 import Mathlib.CategoryTheory.Preadditive.Biproducts
 import Mathlib.Order.Bounds.OrderIso
 import TauCeti.CategoryTheory.Abelian.Subobject
+import TauCeti.CategoryTheory.Abelian.Subobject.Coatom
+import TauCeti.CategoryTheory.Preadditive.ModCat.Proj
 import TauCeti.CategoryTheory.Subobject.Limits
 
 /-!
@@ -77,6 +79,12 @@ module has a maximal proper subobject.
   finitely generated module is coatomic.
 * `TauCeti.ModCat.exists_isCoatom_of_isFinitelyGeneratedFunctor`: a nonzero finitely generated
   module has a maximal proper subobject.
+* `TauCeti.ModCat.Submodule.simple_cokernel_ι_of_isCoatom`: the quotient by a maximal submodule
+  is simple.
+* `TauCeti.ModCat.isFinitelyPresentedFunctor_cokernel_imageSubobject_arrow`: the quotient of a
+  finitely presented module by the image of a finitely generated one is finitely presented; in
+  particular every cyclic right module `Hom(X, -) ⧸ I` with `I` finitely generated is finitely
+  presented (`TauCeti.ModCat.isFinitelyPresentedFunctor_cokernel_coyonedaSpan_arrow`).
 
 ## References
 
@@ -352,9 +360,13 @@ theorem ι_comp_hom_app_apply {G : ModCat.{w} C} (p : F ⟶ G) (X : Cᵒᵖ)
   exact (ConcreteCategory.comp_apply _ _ x).trans
     (congrArg (p.hom.app X) (S.ι_hom_app_apply X x))
 
+/-- The inclusion of a submodule is injective at each object. -/
+theorem ι_hom_app_injective (X : Cᵒᵖ) : Function.Injective (S.ι.hom.app X).hom :=
+  fun _ _ h ↦ Subtype.ext h
+
 instance : Mono S.ι := by
   have (X : Cᵒᵖ) : Mono (S.ι.hom.app X) :=
-    ConcreteCategory.mono_of_injective _ fun _ _ h ↦ Subtype.ext h
+    ConcreteCategory.mono_of_injective _ (S.ι_hom_app_injective X)
   have : Mono S.ι.hom := NatTrans.mono_of_mono_app _
   exact (additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι.mono_of_mono_map this
 
@@ -436,6 +448,28 @@ theorem range_comp_ι_eq_iff {A : ModCat.{w} C} (p : A ⟶ S.toModCat) :
     obtain ⟨a, ha⟩ := (mem_range p).1 hy'
     exact (mem_range (p ≫ S.ι)).2 ⟨a, (hf Z a).trans (congrArg Subtype.val ha)⟩
 
+/-- The map onto the range of a morphism `φ` is epic, since `φ` hits every element of its range. -/
+instance epi_lift_range {A : ModCat.{w} C} (φ : A ⟶ F) : Epi ((range φ).lift φ le_rfl) :=
+  ((range φ).range_comp_ι_eq_iff _).1 (by rw [lift_ι])
+
+/-- The quotient of `F` by the range of a morphism `φ : A ⟶ F` is the cokernel of `φ`. -/
+noncomputable def cokernelRangeIso {A : ModCat.{w} C} (φ : A ⟶ F) :
+    cokernel (range φ).ι ≅ cokernel φ :=
+  (cokernelEpiComp (range φ).ι ((range φ).lift φ le_rfl)).symm ≪≫
+    cokernelIsoOfEq ((range φ).lift_ι φ le_rfl)
+
+/-- `cokernelRangeIso` is compatible with the two cokernel projections. -/
+@[reassoc (attr := simp)]
+theorem π_cokernelRangeIso_hom {A : ModCat.{w} C} (φ : A ⟶ F) :
+    cokernel.π (range φ).ι ≫ (cokernelRangeIso φ).hom = cokernel.π φ := by
+  simp [cokernelRangeIso]
+
+/-- The inverse of `cokernelRangeIso` is compatible with the two cokernel projections. -/
+@[reassoc (attr := simp)]
+theorem π_cokernelRangeIso_inv {A : ModCat.{w} C} (φ : A ⟶ F) :
+    cokernel.π φ ≫ (cokernelRangeIso φ).inv = cokernel.π (range φ).ι := by
+  rw [Iso.comp_inv_eq, π_cokernelRangeIso_hom]
+
 /-- A subobject `P` of `F` lies below the subobject of a submodule `S` exactly when the image of
 `P` lies in `S`. -/
 theorem le_mk_ι_iff (P : Subobject F) : P ≤ Subobject.mk S.ι ↔ range P.arrow ≤ S := by
@@ -456,7 +490,6 @@ theorem mk_range_ι_eq_imageSubobject {A : ModCat.{w} C} (p : A ⟶ F) :
     Subobject.mk (range p).ι = imageSubobject p := by
   let e := (range p).lift p le_rfl
   have h : e ≫ (range p).ι = p := (range p).lift_ι p le_rfl
-  have : Epi e := ((range p).range_comp_ι_eq_iff e).1 (by rw [h])
   have := strongEpi_of_epi e
   exact Subobject.mk_eq_imageSubobject_of_mono e _ h
 
@@ -528,6 +561,25 @@ theorem isAtomic_of_forall_exists_simple
   rw [orderIsoSubobject_symm_apply, ← le_mk_ι_iff]
   exact Subobject.mk_le_mk_of_comm S.arrow rfl
 
+/-- The quotient of `F` by a submodule `N` is zero exactly when `N` is all of `F`. -/
+@[simp]
+theorem isZero_cokernel_ι_iff {N : Submodule F} : IsZero (cokernel N.ι) ↔ N = ⊤ := by
+  refine ⟨fun h ↦ ?_, fun hN ↦ ?_⟩
+  · rw [← N.range_ι, range_eq_top_iff]
+    exact Preadditive.epi_of_isZero_cokernel N.ι h
+  · have : Epi N.ι := (range_eq_top_iff _).1 (by rw [N.range_ι, hN])
+    exact isZero_cokernel_of_epi N.ι
+
+/-- A map into `F` whose range lies in a submodule `N` vanishes in the quotient of `F` by `N`. -/
+theorem comp_cokernel_π_eq_zero_of_range_le {A : ModCat.{w} C} {N : Submodule F} {f : A ⟶ F}
+    (h : range f ≤ N) : f ≫ cokernel.π N.ι = 0 := by
+  rw [← N.lift_ι f h, Category.assoc, cokernel.condition, comp_zero]
+
+/-- **The quotient by a maximal submodule is simple.** -/
+theorem simple_cokernel_ι_of_isCoatom {N : Submodule F} (hN : IsCoatom N) :
+    Simple (cokernel N.ι) :=
+  simple_cokernel_of_isCoatom N.ι ((OrderIso.isCoatom_iff (orderIsoSubobject F) N).2 hN)
+
 /-- For a colimiting cofan, the range of a map from its vertex is the supremum of the ranges of
 its composites with the injections. -/
 theorem range_cofan {ι : Type*} {B : ι → ModCat.{w} C} {c : Cofan B}
@@ -576,6 +628,21 @@ theorem cokernel_π_app_eq_zero_iff {X : Cᵒᵖ} (x : F.obj.obj X) :
   rw [hex x, Set.mem_range, ← mem_range, range_ι]
 
 end Submodule
+
+/-- An epimorphism of modules is surjective at every object. -/
+theorem surjective_hom_app_of_epi {E F : ModCat.{w} C} (p : E ⟶ F) [Epi p] (X : Cᵒᵖ) :
+    Function.Surjective (p.hom.app X) := fun y ↦ by
+  have hy : y ∈ (Submodule.range p).carrier X := by
+    rw [(Submodule.range_eq_top_iff p).2 inferInstance]
+    exact Submodule.mem_top y
+  exact (Submodule.mem_range p).1 hy
+
+/-- An exact sequence of modules is exact at every object. -/
+theorem _root_.CategoryTheory.ShortComplex.Exact.modCat_function_exact_app
+    {S : ShortComplex (ModCat.{w} C)} (hS : S.Exact) (X : Cᵒᵖ) :
+    Function.Exact (S.f.hom.app X) (S.g.hom.app X) :=
+  (ShortComplex.ab_exact_iff_function_exact _).1 (hS.map
+    ((additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι ⋙ (evaluation Cᵒᵖ AddCommGrpCat.{w}).obj X))
 
 /-- An element of an evaluated module coproduct is zero if all its projections are zero. -/
 theorem eq_zero_of_sigma_π_app_eq_zero {ι : Type*} [DecidableEq ι]
@@ -712,6 +779,26 @@ theorem coyonedaSpan_eq {X : C} {n : ℕ} {Y : Fin n → C} (β : ∀ j, X ⟶ Y
     coyonedaSpan β = yonedaSpan (C := Cᵒᵖ) (Y := fun j ↦ op (Y j)) (fun j ↦ (β j).op) :=
   (rfl)
 
+/-- The quotient of a finitely presented module by the image of a finitely generated module is
+finitely presented. -/
+theorem isFinitelyPresentedFunctor_cokernel_imageSubobject_arrow {U V : ModCat.{v} C}
+    (f : U ⟶ V) (hU : IsFinitelyGeneratedFunctor U.obj) (hV : IsFinitelyPresentedFunctor V.obj) :
+    IsFinitelyPresentedFunctor (cokernel (imageSubobject f).arrow).obj := by
+  obtain ⟨P, hP, p, _⟩ := isFinitelyGeneratedFunctor_iff_exists_epi_finiteFree.1 hU
+  exact isFinitelyPresentedFunctor_of_isColimit_cokernelCofork (colimit.isColimit _)
+    (isFinitelyGeneratedFunctor_iff_exists_epi_finiteFree.2
+      ⟨P, hP, p ≫ factorThruImageSubobject f, inferInstance⟩) hV
+
+/-- A cyclic right module `Hom(X, -) ⧸ I`, with `I` a finitely generated right ideal, is finitely
+presented. -/
+theorem isFinitelyPresentedFunctor_cokernel_coyonedaSpan_arrow {X : C} {m : ℕ} {Y : Fin m → C}
+    (β : ∀ j, X ⟶ Y j) : IsFinitelyPresentedFunctor (cokernel (coyonedaSpan β).arrow).obj := by
+  rw [coyonedaSpan_eq, yonedaSpan_eq]
+  exact isFinitelyPresentedFunctor_cokernel_imageSubobject_arrow _
+    (isFinitelyGeneratedFunctor_iff_exists_epi_finiteFree.2
+      ⟨_, isFiniteFree_biproduct_yoneda _, 𝟙 _, inferInstance⟩)
+    (isFinitelyPresentedFunctor_of_isFiniteFree (isFiniteFree_yoneda_obj (op X)))
+
 /-- A map from a representable factors through the span exactly when its representing morphism
 is a sum of composites through the generators. -/
 theorem factors_yonedaSpan_iff {X Z : C} {n : ℕ} {Y : Fin n → C} (β : ∀ j, Y j ⟶ X)
@@ -841,13 +928,18 @@ theorem isCompactElement_top [Finite J] (p : (∐ fun j ↦ preadditiveYoneda.ob
   rw [← (range_eq_top_iff q).2 this]
   exact isCompactElement_range_sigma_preadditiveYoneda q
 
+/-- The whole module is compact in the submodule lattice of a finitely generated module. -/
+theorem isCompactElement_top_of_isFinitelyGeneratedFunctor
+    (hM : IsFinitelyGeneratedFunctor M.obj) : IsCompactElement (⊤ : Submodule M) := by
+  obtain ⟨n, Y, p, hp⟩ := isFinitelyGeneratedFunctor_def.1 hM
+  exact isCompactElement_top p
+
 /-- **The submodule lattice of a finitely generated module is coatomic**: `⊤` is compact
 (`Submodule.isCompactElement_top`), so Zorn's lemma applies through
 `CompleteLattice.coatomic_of_top_compact`. -/
 theorem isCoatomic_of_isFinitelyGeneratedFunctor (hM : IsFinitelyGeneratedFunctor M.obj) :
-    IsCoatomic (Submodule M) := by
-  obtain ⟨n, Y, p, hp⟩ := isFinitelyGeneratedFunctor_def.1 hM
-  exact CompleteLattice.coatomic_of_top_compact (isCompactElement_top p)
+    IsCoatomic (Submodule M) :=
+  CompleteLattice.coatomic_of_top_compact (isCompactElement_top_of_isFinitelyGeneratedFunctor hM)
 
 end Submodule
 

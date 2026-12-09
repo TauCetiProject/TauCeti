@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.SimplicialComplex.Glue
+public import TauCeti.NumericalAnalysis.FiniteElement.Cell
 public import Mathlib.Analysis.Convex.Topology
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
@@ -132,6 +133,13 @@ theorem isCompact_domain : IsCompact M.domain := by
 
 theorem isClosed_domain : IsClosed M.domain := M.isCompact_domain.isClosed
 
+/-- A function continuous on each closed cell is continuous on the mesh region. -/
+theorem continuousOn_domain {Y : Type*} [TopologicalSpace Y] {f : EuclideanSpace ℝ (Fin d) → Y}
+    (hf : ∀ i, ContinuousOn f (M.cell i).closedInterior) : ContinuousOn f M.domain := by
+  rw [domain]
+  exact (locallyFinite_of_finite _).continuousOn_iUnion
+    (fun i => (M.cell i).isClosed_closedInterior) hf
+
 /-- The open domain of a mesh, excluding its exterior boundary. -/
 noncomputable def domainOpens : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin d)) :=
   ⟨interior M.domain, isOpen_interior⟩
@@ -140,10 +148,21 @@ noncomputable def domainOpens : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin 
 theorem coe_domainOpens :
     (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))) = interior M.domain := (rfl)
 
+/-- The open domain lies in the closed mesh region. -/
+theorem domainOpens_subset_domain :
+    (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))) ⊆ M.domain := by
+  rw [coe_domainOpens]
+  exact interior_subset
+
 theorem interior_closedInterior_subset_domainOpens (i : Fin M.numCells) :
     interior (M.cell i).closedInterior ⊆ M.domainOpens := by
   rw [coe_domainOpens]
   exact interior_mono (M.closedInterior_subset_domain i)
+
+/-- The open cell of each cell of a mesh lies in the open mesh domain. -/
+theorem cellOpen_le_domainOpens (i : Fin M.numCells) : (M.cell i).cellOpen ≤ M.domainOpens := by
+  rw [← SetLike.coe_subset_coe, Affine.Simplex.coe_cellOpen]
+  exact M.interior_closedInterior_subset_domainOpens i
 
 /-- The closed mesh region is the closure of its open domain. -/
 theorem closure_domainOpens :

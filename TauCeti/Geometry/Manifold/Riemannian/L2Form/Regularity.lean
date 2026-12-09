@@ -7,66 +7,58 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialOperator.BundleTest.Forms
 public import TauCeti.Geometry.Manifold.DifferentialOperator.LocalRegularity
-public import TauCeti.Geometry.Manifold.Measure.Chart
+public import TauCeti.Geometry.Manifold.Measure.Chart.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.L2Form.HodgeDecomposition
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartCutoffs
 import TauCeti.Analysis.Distribution.OfFun
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
+import TauCeti.Analysis.Sobolev.BesselPotential.NormEquivalence.Local
+import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.ContMDiff.LocalRepresentative
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.Geometry.Manifold.VectorBundle.Section.SobolevWaveFrontSet.SingularSupport
 import TauCeti.Topology.FiberBundle.Separation
 
 /-!
-# Elliptic regularity of `L²` harmonic forms
+# `L²` forms as distributions, and their smoothness
 
-Let `M` be an oriented Riemannian manifold without boundary, modelled on `ℝⁿ`, with a smooth
-metric, of dimension `m = k + 2 + l`. The `L²` harmonic space `ℋᵏ⁺¹`
-(`TauCeti.L2Form.harmonicSpace`) consists of the square-integrable `(k + 1)`-forms that are weakly
-closed and weakly coclosed. This file proves **Weyl's lemma** for them: such a form is `H^s` near
-every point, for every real `s`, and hence agrees almost everywhere with a smooth form. On a
-compact manifold, `ℋᵏ⁺¹` therefore consists of the classes of the smooth harmonic forms.
-
-An `L²` `k`-form `u` acts on the test forms, the compactly supported smooth `k`-forms
+Let `M` be a Riemannian manifold without boundary, modelled on `ℝⁿ`, with a smooth metric. An
+`L²` `k`-form `u` acts on the test forms, the compactly supported smooth `k`-forms
 (`TauCeti.BundleTest` of the bundle of `k`-forms, read as forms by
 `TauCeti.BundleTest.toCompactlySupportedForms`), through the metric:
 
 `β ↦ ⟪u, β⟫ = ∫ ⟨u x, β x⟩ d(vol_g)` (`TauCeti.L2Form.testPairing`).
 
-This is a continuous functional for the test topology. In a smooth chart `c`, in which the
-Riemannian volume reads as `w(y) dy`, the pairing with a test form extended through `c` and a
-frame `t` is `∫_{c.target} w(y) ⟪u(c⁻¹ y), t⁻¹ φ(y)⟫ dy`
+This is a continuous functional for the test topology, so the local regularity theory of
+distributional sections applies to `L²` forms; this file relates it to the forms themselves. It is
+the input of the elliptic regularity of the Hodge Laplacian on `L²` forms in
+`TauCeti.Geometry.Manifold.Riemannian.L2Form.Laplacian.Regularity`.
+
+In a smooth chart `c`, in which the Riemannian volume reads as `w(y) dy`, the pairing with a test
+form extended through `c` and a frame `t` is `∫_{c.target} w(y) ⟪u(c⁻¹ y), t⁻¹ φ(y)⟫ dy`
 (`TauCeti.L2Form.testPairing_chartTestCLM`). Since `u` is square integrable, this integrand is
 locally integrable on the chart target, so on the tests supported in a fixed compact set the
 pairing is a finite sum, over chart cutoffs, of integrals of chart localizations against locally
-integrable functions, each continuous.
+integrable functions, each continuous. The components of `testPairing u` along a basis `(bᵢ)` of
+the model fibre are the functions `y ↦ w(y) ⟪u(c⁻¹ y), t⁻¹ bᵢ⟫`, which are square integrable near
+every point of the chart target, so `testPairing u` is `H⁰` near every point
+(`TauCeti.L2Form.isLocallySobolevAt_zero_testPairing`).
 
-If `u` lies in `ℋᵏ⁺¹`, it is orthogonal to the Hodge Laplacians `Δ β = d d* β + d* d β` of all
-compactly supported smooth forms (`TauCeti.L2Form.inner_toL2Form_hodgeLaplacian_eq_zero`), so the
-transpose of the Hodge Laplacian annihilates the functional `testPairing u`
-(`TauCeti.L2Form.localOperatorDualCLM_hodgeLaplacianSection_testPairing_eq_zero`). The Hodge
-Laplacian is of Laplace type, hence elliptic, and interior elliptic regularity for elliptic
-differential operators between bundles
-(`TauCeti.IsSectionEllipticAt.isLocallySobolevAt_of_localOperatorDualCLM`) gains two orders:
-`testPairing u` is `H^(s + 2)` wherever `0` is `H^s`, that is everywhere
-(`TauCeti.L2Form.isLocallySobolevAt_testPairing_of_mem_harmonicSpace`).
-
-A functional on test forms that is `H^s` near every point for every `s` has empty singular support
-(`TauCeti.BundleTest.notMem_singularSupport_iff_eventually_forall_isLocallySobolevAt`), and an `L²`
-form whose functional `testPairing u` is smooth near `x` agrees almost everywhere near `x` with a
-smooth form
-(`TauCeti.L2Form.exists_contMDiffOn_ae_eq_of_notMem_singularSupport_testPairing`). Indeed, in a
-chart `c` and a frame `t` of the bundle of forms, the components of `testPairing u` along a basis
-`(bᵢ)` of the model fibre are the functions `y ↦ w(y) ⟪u(c⁻¹ y), t⁻¹ bᵢ⟫`. Where these are smooth,
-so are the coordinates of `u` in the frame: they are obtained by inverting the weighted Gram
-matrix `w(y) ⟪t⁻¹ bᵢ, t⁻¹ bⱼ⟫` of the frame, which is smooth and invertible. Local smooth
-representatives glue to a global one (`TauCeti.exists_contMDiff_ae_eq_of_locally`), so an `L²`
-form whose functional has empty singular support is a smooth form
-(`TauCeti.L2Form.exists_smoothForm_ae_eq_of_singularSupport_testPairing_eq_empty`). On a compact
-manifold every smooth form is compactly supported, and a compactly supported smooth form lies in
-`ℋᵏ⁺¹` exactly when it is harmonic
-(`TauCeti.L2Form.toL2Form_mem_harmonicSpace_iff_mem_harmonicForms`).
+An `L²` form whose functional `testPairing u` is smooth near `x` agrees almost everywhere near `x`
+with a smooth form
+(`TauCeti.L2Form.exists_contMDiffOn_ae_eq_of_notMem_singularSupport_testPairing`): where the
+components above are smooth, so are the coordinates of `u` in the frame, obtained by
+inverting the weighted Gram matrix `w(y) ⟪t⁻¹ bᵢ, t⁻¹ bⱼ⟫` of the frame, which is smooth and
+invertible. Local smooth representatives glue to a global one
+(`TauCeti.exists_contMDiff_ae_eq_of_locally`), so an `L²` form whose functional has empty singular
+support is a smooth form
+(`TauCeti.L2Form.exists_smoothForm_ae_eq_of_singularSupport_testPairing_eq_empty`). Conversely,
+where `u` agrees almost everywhere with a smooth form, these components are smooth, so
+`testPairing u` is smooth there (`TauCeti.L2Form.notMem_singularSupport_testPairing_of_ae_eq`,
+`TauCeti.L2Form.singularSupport_testPairing_eq_empty_iff`). On a compact manifold every smooth
+form is compactly supported, so the `L²` forms agreeing almost everywhere with a smooth form are
+the classes of the smooth forms (`TauCeti.L2Form.exists_smoothForm_ae_eq_iff_mem_range_toL2Form`).
 
 ## Main definitions
 
@@ -75,31 +67,30 @@ manifold every smooth form is compactly supported, and a compactly supported smo
 ## Main results
 
 * `TauCeti.L2Form.testPairing_apply`, `TauCeti.L2Form.testPairing_eq_inner`: its values.
-* `TauCeti.L2Form.testPairing_add`, `TauCeti.L2Form.testPairing_smul`: it is linear in the form.
+* `TauCeti.L2Form.testPairing_add`, `TauCeti.L2Form.testPairing_zero`,
+  `TauCeti.L2Form.testPairing_smul`: it is linear in the form.
 * `TauCeti.L2Form.testPairing_injective`: an `L²` form is determined by its pairing with test
   forms.
 * `TauCeti.L2Form.testPairing_chartTestCLM`: its values on tests extended through a chart.
-* `TauCeti.L2Form.localOperatorDualCLM_hodgeLaplacianSection_testPairing_eq_zero`: an `L²`
-  harmonic form is a distributional solution of `Δ u = 0`.
-* `TauCeti.L2Form.isLocallySobolevAt_testPairing_of_mem_harmonicSpace`: **Weyl's lemma**, an `L²`
-  harmonic form is `H^s` near every point, for every real `s`.
+* `TauCeti.L2Form.isLocallySobolevAt_zero_testPairing`: the pairing with an `L²` form is `H⁰` near
+  every point.
 * `TauCeti.L2Form.exists_contMDiffOn_ae_eq_of_notMem_singularSupport_testPairing`,
   `TauCeti.L2Form.exists_smoothForm_ae_eq_of_singularSupport_testPairing_eq_empty`: an `L²` form
   whose pairing with test forms is smooth near a point, or everywhere, agrees almost everywhere
   with a smooth form there.
-* `TauCeti.L2Form.exists_smoothForm_ae_eq_of_mem_harmonicSpace`: an `L²` harmonic form agrees
-  almost everywhere with a smooth form.
-* `TauCeti.L2Form.mem_harmonicSpace_iff_exists_mem_harmonicForms`: on a compact manifold, the
-  `L²` harmonic forms are the classes of the smooth harmonic forms.
+* `TauCeti.L2Form.notMem_singularSupport_testPairing_of_ae_eq`,
+  `TauCeti.L2Form.singularSupport_testPairing_eq_empty_iff`: conversely, the pairing with an `L²`
+  form that agrees almost everywhere with a smooth form near a point, or everywhere, is smooth
+  there.
+* `TauCeti.L2Form.exists_smoothForm_ae_eq_iff_mem_range_toL2Form`: on a compact manifold, the
+  `L²` forms agreeing almost everywhere with a smooth form are the classes of the smooth forms.
 
 ## References
 
-* H. Weyl, *The method of orthogonal projection in potential theory*, Duke Math. J. 7 (1940),
-  411–444 (harmonic forms in `L²` are smooth).
-* K. Kodaira, *Harmonic fields in Riemannian manifolds (generalized potential theory)*, Ann. of
-  Math. 50 (1949), 587–665.
 * F. W. Warner, *Foundations of Differentiable Manifolds and Lie Groups*, Graduate Texts in
   Mathematics 94, Springer (1983), §§6.5–6.8 (elliptic regularity and the Hodge theorem).
+* L. Hörmander, *The Analysis of Linear Partial Differential Operators I*, second edition,
+  Springer, 1990, §§2.2 and 6.3 (the singular support and distributions on manifolds).
 -/
 
 public section
@@ -371,6 +362,12 @@ theorem testPairing_add (v : L2Form 𝓘(ℝ, CoordinateSpace n) M k) :
   ext β
   simp only [add_apply, testPairing_eq_inner, inner_add_left]
 
+/-- The pairing of the zero `L²` form with test forms vanishes. -/
+@[simp]
+theorem testPairing_zero : testPairing (0 : L2Form 𝓘(ℝ, CoordinateSpace n) M k) = 0 := by
+  ext β
+  simp only [testPairing_eq_inner, inner_zero_left, zero_apply]
+
 /-- The pairing with test forms is homogeneous in the `L²` form. -/
 theorem testPairing_smul (a : ℝ) : testPairing (a • u) = a • testPairing u := by
   ext β
@@ -527,25 +524,38 @@ private theorem chartPairing_eq_chartGram {y : CoordinateSpace n} (hy : y ∈ c.
   simp
 
 omit [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M] [T2Space M] in
+include hcs in
+/-- The pointwise inner product of a section `α` of the bundle of `k`-forms, smooth on an open set
+`s` containing the chart source, with the frame `t` along `v` is smooth on the chart target. -/
+private theorem contDiffOn_inner_chartFrame {s : Set M} (hs : IsOpen s) (hcs' : c.source ⊆ s)
+    (hst : s ⊆ t.baseSet)
+    {α : (z : M) → TangentSpace 𝓘(ℝ, CoordinateSpace n) z [⋀^Fin k]→L[ℝ] ℝ}
+    (hα : ContMDiffOn 𝓘(ℝ, CoordinateSpace n) (𝓘(ℝ, CoordinateSpace n).prod
+      𝓘(ℝ, CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)) ∞
+      (fun z ↦ TotalSpace.mk' (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) z (α z)) s)
+    (v : CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) :
+    ContDiffOn ℝ ∞ (fun y ↦ ⟪WithFiberMetric.toWithFiberMetric
+      (formMetric 𝓘(ℝ, CoordinateSpace n) M k) (c.symm y) (α (c.symm y)), chartFrame t c y v⟫_ℝ)
+      c.target := by
+  intro y hy
+  have hz : c.symm y ∈ s := hcs' (c.map_target hy)
+  simp_rw [chartFrame, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+    WithFiberMetric.inner_toWithFiberMetric, formMetric_inner]
+  exact ((ContMDiffAt.alternatingFormInner_bundle (hα.contMDiffAt (hs.mem_nhds hz))
+    ((t.contMDiffOn_section_symmL subset_rfl (contMDiffOn_const (c := v))).contMDiffAt
+      (t.open_baseSet.mem_nhds (hst hz)))).comp_contMDiffWithinAt y (hcs y hy)).contDiffWithinAt
+
+omit [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M] [T2Space M] in
 include hcs hct in
 /-- The weighted Gram form is smooth on the chart target. -/
 private theorem contDiffOn_chartGram (hwc : ContDiffOn ℝ ∞ w c.target) :
     ContDiffOn ℝ ∞ (chartGram t c w) c.target := by
   refine contDiffOn_clm_apply.2 fun p ↦ contDiffOn_pi.2 fun i ↦ ?_
-  simp_rw [chartGram_apply, chartFrame, ContinuousLinearMap.comp_apply,
-    ContinuousLinearEquiv.coe_coe, WithFiberMetric.inner_toWithFiberMetric, formMetric_inner]
-  refine hwc.mul fun y hy ↦ ?_
-  have hz : c.symm y ∈ t.baseSet := hct (c.map_target hy)
-  have hs (p : CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) :
-      ContMDiffAt 𝓘(ℝ, CoordinateSpace n) (𝓘(ℝ, CoordinateSpace n).prod
-        𝓘(ℝ, CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)) ∞
-        (fun z ↦ TotalSpace.mk' (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
-          (E := fun z : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) z [⋀^Fin k]→L[ℝ] ℝ) z
-          (t.symmL ℝ z p)) (c.symm y) :=
-    ((t.contMDiffOn_section_symm t.open_baseSet subset_rfl contMDiffOn_const).congr
-      fun z hz ↦ by rw [t.symmL_apply hz]).contMDiffAt (t.open_baseSet.mem_nhds hz)
-  exact ((ContMDiffAt.alternatingFormInner_bundle (hs p) (hs _)).comp_contMDiffWithinAt y
-    (hcs y hy)).contDiffWithinAt
+  simp_rw [chartGram_apply]
+  refine hwc.mul ((contDiffOn_inner_chartFrame hcs t.open_baseSet hct subset_rfl
+    (t.contMDiffOn_section_symmL subset_rfl (contMDiffOn_const (c := p)))
+      (Module.finBasis ℝ (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) i)).congr fun y _ ↦ ?_)
+  simp [chartFrame]
 
 omit [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M] [T2Space M] in
 include hct hw0 in
@@ -646,9 +656,8 @@ private theorem exists_contMDiffOn_ae_eq_of_forall_notMem_singularSupport
   have hWo : IsOpen W := c.isOpen_inter_preimage hU'o
   have hWs : W ⊆ t.baseSet := inter_subset_left.trans hct
   refine ⟨W, hWo, ⟨hx, c.map_source hx, mem_iInter.2 hxU⟩, fun z ↦ t.symmL ℝ z (A (c z)), ?_, ?_⟩
-  · exact (t.contMDiffOn_section_symm hWo hWs (hA.contMDiffOn.comp (hc.mono inter_subset_left)
-      fun z hz ↦ hz.2)).congr fun z hz ↦ by
-        simp only [Function.comp_apply, t.symmL_apply (R := ℝ) (hWs hz)]
+  · exact t.contMDiffOn_section_symmL hWs (hA.contMDiffOn.comp (hc.mono inter_subset_left)
+      fun z hz ↦ hz.2)
   · -- Transport the identity from the chart target to `W`, through the chart reading of the volume.
     have h1 : ∀ᵐ y ∂((riemannianVolume 𝓘(ℝ, CoordinateSpace n) M).restrict c.source).map c,
         y ∈ U' → u (c.symm y) = WithFiberMetric.toWithFiberMetric _ (c.symm y)
@@ -662,7 +671,119 @@ private theorem exists_contMDiffOn_ae_eq_of_forall_notMem_singularSupport
     have hz' := hz hzW.1 hzW.2
     rwa [c.left_inv hzW.1] at hz'
 
+omit [T2Space M] in
+include hμ hw hw0 in
+/-- Almost-everywhere equality with a section passes to the weighted chart pairing. -/
+private theorem chartPairing_ae_eq_of_ae_eq {s : Set M} (hcs' : c.source ⊆ s)
+    {α : (z : M) → TangentSpace 𝓘(ℝ, CoordinateSpace n) z [⋀^Fin k]→L[ℝ] ℝ}
+    (hae : ∀ᵐ z ∂(riemannianVolume 𝓘(ℝ, CoordinateSpace n) M).restrict s,
+      u z = WithFiberMetric.toWithFiberMetric _ z (α z))
+    (v : CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) :
+    chartPairing u t c w v =ᵐ[volume.restrict c.target] fun y ↦
+      w y * ⟪WithFiberMetric.toWithFiberMetric
+        (formMetric 𝓘(ℝ, CoordinateSpace n) M k) (c.symm y) (α (c.symm y)),
+          chartFrame t c y v⟫_ℝ := by
+  have hsrc := ae_restrict_of_ae_restrict_of_subset hcs' hae
+  have hmap : ∀ᵐ y ∂((riemannianVolume 𝓘(ℝ, CoordinateSpace n) M).restrict c.source).map c,
+      u (c.symm y) = WithFiberMetric.toWithFiberMetric _ (c.symm y) (α (c.symm y)) := by
+    rw [c.map_restrict_source_eq_map_comap,
+      c.isOpenEmbedding_restrict.measurableEmbedding.ae_map_iff]
+    rw [← map_comap_subtypeVal c.open_source.measurableSet,
+      (MeasurableEmbedding.subtypeVal c.open_source.measurableSet).ae_map_iff] at hsrc
+    filter_upwards [hsrc] with z hz
+    rw [Set.domRestrict_apply, c.left_inv z.property]
+    exact hz
+  rw [hμ] at hmap
+  have hpos : ∀ᵐ y ∂volume.restrict c.target, ENNReal.ofReal (w y) ≠ 0 :=
+    (ae_restrict_mem c.open_target.measurableSet).mono fun y hy ↦
+      (ENNReal.ofReal_pos.2 (hw0 y hy)).ne'
+  filter_upwards [(withDensity_absolutelyContinuous' hw.ennreal_ofReal hpos).ae_le hmap] with y hy
+  simp only [chartPairing, chartFrame, ContinuousLinearMap.comp_apply,
+    ContinuousLinearEquiv.coe_coe, hy]
+
+include hct hμ hw hw0 in
+/-- If `u` agrees almost everywhere with a section `α` of the bundle of `k`-forms on a set
+`s` containing the chart source, the component along `v` of the pairing with `u`, in the chart `c`
+and the frame `t`, is integration against `y ↦ w(y) ⟪α(c⁻¹ y), t⁻¹ v⟫`. -/
+private theorem chartComponent_testPairing_apply_of_ae_eq {s : Set M}
+    (hcs' : c.source ⊆ s) {α : (z : M) → TangentSpace 𝓘(ℝ, CoordinateSpace n) z [⋀^Fin k]→L[ℝ] ℝ}
+    (hae : ∀ᵐ z ∂(riemannianVolume 𝓘(ℝ, CoordinateSpace n) M).restrict s,
+      u z = WithFiberMetric.toWithFiberMetric _ z (α z))
+    (v : CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) (φ : 𝓓(⟨c.target, c.open_target⟩, ℝ)) :
+    t.chartComponent c hc hct (testPairing u) v φ =
+      ∫ y, φ y • ((w y * ⟪WithFiberMetric.toWithFiberMetric
+        (formMetric 𝓘(ℝ, CoordinateSpace n) M k) (c.symm y) (α (c.symm y)),
+          chartFrame t c y v⟫_ℝ : ℝ) : ℂ) := by
+  have hP := Complex.ofRealCLM.locallyIntegrableOn_comp
+    (locallyIntegrableOn_chartPairing u hc hct hμ hw hw0 v)
+  rw [chartComponent_testPairing u hc hct hμ hw hw0, Distribution.ofFun_apply hP]
+  refine integral_congr_ae ?_
+  filter_upwards [(ae_restrict_iff' c.open_target.measurableSet).1
+    (chartPairing_ae_eq_of_ae_eq u (t := t) hμ hw hw0 hcs' hae v)] with y hy
+  by_cases hyt : y ∈ c.target
+  · rw [hy hyt]
+  · simp [image_eq_zero_of_notMem_tsupport fun h ↦ hyt (φ.tsupport_subset h)]
+
+include hc hcs hct hμ hw hw0 in
+/-- On every compact subset of the chart target, the chart reading of the pairing with `u` is
+square integrable: it is bounded by `w(y) ‖u(c⁻¹ y)‖` times the length of the frame vector along
+`v`, and `w(y) ‖u(c⁻¹ y)‖²` is the reading of the integrable function `‖u‖²` in the chart. -/
+private theorem memLp_chartPairing (hwc : ContinuousOn w c.target)
+    {K : Set (CoordinateSpace n)} (hK : IsCompact K) (hKt : K ⊆ c.target)
+    (v : CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) :
+    MemLp (chartPairing u t c w v) 2 (volume.restrict K) := by
+  -- On `K`, the density and the squared length of the frame vector along `v` are bounded.
+  have hf := contDiffOn_inner_chartFrame hcs t.open_baseSet hct subset_rfl
+    (t.contMDiffOn_section_symmL subset_rfl (contMDiffOn_const (c := v))) v
+  obtain ⟨W, hW⟩ := (hK.bddAbove_image (hwc.mono hKt)).exists_ge 0
+  obtain ⟨B, hB⟩ := (hK.bddAbove_image (hf.continuousOn.mono hKt)).exists_ge 0
+  have hmeas : AEStronglyMeasurable (chartPairing u t c w v) (volume.restrict K) :=
+    (integrableOn_chartPairing u hc hct hμ hw hw0 hK hKt v).aestronglyMeasurable
+  have hint : IntegrableOn (fun y ↦ w y • ⟪u (c.symm y), u (c.symm y)⟫_ℝ) K :=
+    (c.integrableOn_target_smul_comp_symm hμ hw (fun y hy ↦ (hw0 y hy).le)
+      (LpSection.integrable_inner u u).integrableOn).mono_set hKt
+  refine (memLp_two_iff_integrable_sq hmeas).2 <|
+    (hint.const_mul (W * B)).mono' (hmeas.pow 2) ?_
+  filter_upwards [ae_restrict_mem hK.measurableSet] with y hy
+  have hwy := (hw0 y (hKt hy)).le
+  have hWy : w y ≤ W := hW.2 _ ⟨y, hy, rfl⟩
+  set a := u (c.symm y)
+  set b := chartFrame t c y v
+  have hBy : ⟪b, b⟫_ℝ ≤ B := hB.2 _ ⟨y, hy, by simp [b, chartFrame]⟩
+  have h₁ : ⟪a, b⟫_ℝ * ⟪a, b⟫_ℝ ≤ ⟪a, a⟫_ℝ * B :=
+    (real_inner_mul_inner_self_le a b).trans
+      (mul_le_mul_of_nonneg_left hBy real_inner_self_nonneg)
+  have h₂ : w y * w y ≤ W * w y := mul_le_mul_of_nonneg_right hWy hwy
+  have hab : chartPairing u t c w v y = w y * ⟪a, b⟫_ℝ := by simp [chartPairing, a, b, chartFrame]
+  rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _), hab, smul_eq_mul]
+  calc (w y * ⟪a, b⟫_ℝ) ^ 2 = w y * w y * (⟪a, b⟫_ℝ * ⟪a, b⟫_ℝ) := by ring
+    _ ≤ W * w y * (⟪a, a⟫_ℝ * B) :=
+      mul_le_mul h₂ h₁ (mul_self_nonneg _) (mul_nonneg (hwy.trans hWy) hwy)
+    _ = W * B * (w y * ⟪a, a⟫_ℝ) := by ring
+
 end Smooth
+
+/-- Around every point `x` of an open set `s` there is a chart of the maximal atlas, with source
+inside `s` and inside the base set of the trivialization at `x` of the bundle of `k`-forms, in
+which the Riemannian volume reads as a smooth positive density `w`. -/
+private theorem exists_chart_map_restrict_source_eq_withDensity {s : Set M} (hs : IsOpen s)
+    {x : M} (hx : x ∈ s) :
+    ∃ c : OpenPartialHomeomorph M (CoordinateSpace n),
+      c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M ∧ x ∈ c.source ∧ c.source ⊆ s ∧
+      c.source ⊆ (trivializationAt (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
+        (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)
+          x).baseSet ∧
+      ∃ w : CoordinateSpace n → ℝ, ContDiffOn ℝ ∞ w c.target ∧ (∀ y ∈ c.target, 0 < w y) ∧
+        ((riemannianVolume 𝓘(ℝ, CoordinateSpace n) M).restrict c.source).map c =
+          (volume.restrict c.target).withDensity fun y ↦ ENNReal.ofReal (w y) := by
+  set t := trivializationAt (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
+    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x) x
+  obtain ⟨c, he, hxc, hcU⟩ :=
+    OpenPartialHomeomorph.exists_mem_maximalAtlas_source_subset (I := 𝓘(ℝ, CoordinateSpace n))
+      (n := ∞) (t.open_baseSet.inter hs) ⟨FiberBundle.mem_baseSet_trivializationAt' x, hx⟩
+  obtain ⟨w, hwc, hw0, hμ⟩ :=
+    hasSmoothPositiveDensity_riemannianVolume.exists_map_restrict_source_eq_withDensity he
+  exact ⟨c, he, hxc, hcU.trans inter_subset_right, hcU.trans inter_subset_left, w, hwc, hw0, hμ⟩
 
 /-- **Local smoothness of an `L²` form.** Near a point outside the singular support of the
 functional `β ↦ ⟪u, β⟫` on test forms, the `L²` form `u` agrees almost everywhere with a smooth
@@ -676,24 +797,45 @@ theorem exists_contMDiffOn_ae_eq_of_notMem_singularSupport_testPairing {x : M}
       ∀ᵐ z ∂(riemannianVolume 𝓘(ℝ, CoordinateSpace n) M).restrict U,
         u z = WithFiberMetric.toWithFiberMetric _ z (α z) := by
   -- Read `u` in a chart of the maximal atlas over the base set of the trivialization at `x`.
-  set t := trivializationAt (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
-    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x) x
-  set c := (chartAt (CoordinateSpace n) x).restr t.baseSet
-  have he : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M :=
-    restr_mem_maximalAtlas _ (IsManifold.chart_mem_maximalAtlas x) t.open_baseSet
-  have hcsrc : c.source = (chartAt (CoordinateSpace n) x).source ∩ t.baseSet :=
-    (chartAt (CoordinateSpace n) x).restr_source' _ t.open_baseSet
-  have hct : c.source ⊆ t.baseSet := hcsrc ▸ inter_subset_right
-  have hxc : x ∈ c.source :=
-    hcsrc ▸ ⟨mem_chart_source _ x, FiberBundle.mem_baseSet_trivializationAt' x⟩
+  obtain ⟨c, he, hxc, -, hct, w, hwc, hw0, hμ⟩ :=
+    exists_chart_map_restrict_source_eq_withDensity (n := n) (M := M) (k := k) isOpen_univ
+      (mem_univ x)
   have hc := contMDiffOn_of_mem_maximalAtlas he
   have hcs := contMDiffOn_symm_of_mem_maximalAtlas he
-  obtain ⟨w, hwc, hw0, hμ⟩ :=
-    hasSmoothPositiveDensity_riemannianVolume.exists_map_restrict_source_eq_withDensity he
   obtain ⟨U, hUo, hxU, α, hα, hae⟩ := exists_contMDiffOn_ae_eq_of_forall_notMem_singularSupport u
     hc hcs hct hμ (hwc.continuousOn.aemeasurable c.open_target.measurableSet) hw0 hwc hxc
     ((BundleTest.notMem_singularSupport_iff _ hc hcs hct hxc).1 hx)
   exact ⟨U, hUo.mem_nhds hxU, α, hα, hae⟩
+
+/-- **An `L²` form that is smooth near a point is smooth there as a distribution.** If near `x`
+the `L²` form `u` agrees almost everywhere with a smooth section `α` of the bundle of `k`-forms,
+then `x` lies outside the singular support of the functional `β ↦ ⟪u, β⟫` on test forms. This is
+the converse of
+`TauCeti.L2Form.exists_contMDiffOn_ae_eq_of_notMem_singularSupport_testPairing`. -/
+theorem notMem_singularSupport_testPairing_of_ae_eq {x : M} {U : Set M} (hU : U ∈ 𝓝 x)
+    {α : (z : M) → TangentSpace 𝓘(ℝ, CoordinateSpace n) z [⋀^Fin k]→L[ℝ] ℝ}
+    (hα : ContMDiffOn 𝓘(ℝ, CoordinateSpace n) (𝓘(ℝ, CoordinateSpace n).prod
+      𝓘(ℝ, CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)) ∞
+      (fun z ↦ TotalSpace.mk' (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) z (α z)) U)
+    (hae : ∀ᵐ z ∂(riemannianVolume 𝓘(ℝ, CoordinateSpace n) M).restrict U,
+      u z = WithFiberMetric.toWithFiberMetric _ z (α z)) :
+    x ∉ BundleTest.singularSupport 𝓘(ℝ, CoordinateSpace n) (testPairing u) := by
+  -- Read `u` in a chart of the maximal atlas with source inside the interior of `U` and the base
+  -- set of the trivialization at `x`.
+  obtain ⟨c, he, hxc, hcU, hct, w, hwc, hw0, hμ⟩ := exists_chart_map_restrict_source_eq_withDensity
+    (n := n) (k := k) isOpen_interior (mem_interior_iff_mem_nhds.2 hU)
+  have hc := contMDiffOn_of_mem_maximalAtlas he
+  have hcs := contMDiffOn_symm_of_mem_maximalAtlas he
+  have hw : AEMeasurable w (volume.restrict c.target) :=
+    hwc.continuousOn.aemeasurable c.open_target.measurableSet
+  -- Each component is integration against a function smooth on the chart target.
+  refine (BundleTest.notMem_singularSupport_iff _ hc hcs hct hxc).2 fun v ↦
+    (Distribution.notMem_singularSupport_iff (c.map_source hxc)).2 ⟨c.target, c.open_target,
+      c.map_source hxc, _, Complex.ofRealCLM.contDiff.comp_contDiffOn (hwc.mul
+        (contDiffOn_inner_chartFrame hcs c.open_source subset_rfl hct
+          (hα.mono (hcU.trans interior_subset)) v)),
+      fun φ _ ↦ chartComponent_testPairing_apply_of_ae_eq u hc hct hμ hw hw0
+        (hcU.trans interior_subset) hae v φ⟩
 
 /-- **An `L²` form that is smooth as a distribution is a smooth form.** On a manifold modelled on
 `ℝⁿ` with a smooth Riemannian metric, if the functional `β ↦ ⟪u, β⟫` on test forms has empty
@@ -733,73 +875,68 @@ theorem exists_smoothForm_ae_eq_of_singularSupport_testPairing_eq_empty
   rw [← hαG, TotalSpace.mk_inj] at hz
   rw [← hz, ContinuousLinearEquiv.apply_symm_apply]
 
-section Harmonic
+/-- **An `L²` form is smooth exactly when it is smooth as a distribution.** On a manifold modelled
+on `ℝⁿ` with a smooth Riemannian metric, the functional `β ↦ ⟪u, β⟫` on test forms has empty
+singular support exactly when the `L²` form `u` agrees almost everywhere with a smooth `k`-form. -/
+theorem singularSupport_testPairing_eq_empty_iff :
+    BundleTest.singularSupport 𝓘(ℝ, CoordinateSpace n) (testPairing u) = ∅ ↔
+      ∃ α : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k,
+        ∀ᵐ x ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M,
+          u x = WithFiberMetric.toWithFiberMetric _ x (α.val x) :=
+  ⟨exists_smoothForm_ae_eq_of_singularSupport_testPairing_eq_empty u, fun ⟨α, hα⟩ ↦
+    Set.eq_empty_of_forall_notMem fun _ ↦ notMem_singularSupport_testPairing_of_ae_eq u
+      Filter.univ_mem α.contMDiff.contMDiffOn (by rwa [Measure.restrict_univ])⟩
 
-variable {m l : ℕ} (o : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) M (Fin m))
-
-/-- An `L²` form in the harmonic space is annihilated, as a functional on test forms, by the
-transpose of the Hodge Laplacian: `⟪u, Δ β⟫ = 0` for every test form `β`. -/
-theorem localOperatorDualCLM_hodgeLaplacianSection_testPairing_eq_zero (hkl : k + 1 + 1 + l = m)
-    (hkl' : k + 1 + (l + 1) = m) {u : L2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1)}
-    (hu : u ∈ harmonicSpace o hkl) :
-    BundleTest.localOperatorDualCLM (hodgeLaplacianSection o hkl')
-        (fun _ _ ↦ differentialOperators_section_apply_eq_zero_of_eventuallyEq
-          (hodgeLaplacianSection_mem_differentialOperators_two o hkl')) (testPairing u) = 0 := by
-  ext β
-  rw [BundleTest.localOperatorDualCLM_apply, testPairing_eq_inner,
-    BundleTest.toCompactlySupportedForms_localOperatorCLM_hodgeLaplacianSection,
-    inner_toL2Form_hodgeLaplacian_eq_zero o hkl hkl' hu, zero_apply]
-
-/-- **Weyl's lemma for `L²` harmonic forms.** On an oriented Riemannian manifold without boundary,
-an `L²` form `u` that is weakly closed and weakly coclosed is `H^s` near every point, for every real
-`s`, as a distribution: the functional `β ↦ ⟪u, β⟫` on test forms has empty `H^s` singular support.
--/
-theorem isLocallySobolevAt_testPairing_of_mem_harmonicSpace (hkl : k + 1 + 1 + l = m)
-    {u : L2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1)} (hu : u ∈ harmonicSpace o hkl) (s : ℝ)
-    (x : M) : BundleTest.IsLocallySobolevAt s (testPairing u) x := by
-  have hkl' : k + 1 + (l + 1) = m := by omega
-  have h := (isSectionElliptic_iff.1 (isSectionLaplaceType_hodgeLaplacianSection o
-    hkl').isSectionElliptic x).isLocallySobolevAt_of_localOperatorDualCLM
-    (hodgeLaplacianSection_mem_differentialOperators_two o hkl') (s := s - 2)
-    (by rw [localOperatorDualCLM_hodgeLaplacianSection_testPairing_eq_zero o hkl hkl' hu]
-        exact BundleTest.isLocallySobolevAt_zero _ x)
+/-- **`L²` forms are locally `H⁰`.** On a manifold modelled on `ℝⁿ` with a smooth Riemannian
+metric, the functional `β ↦ ⟪u, β⟫` on test forms of an `L²` form `u` is `H⁰` near every point. In
+a chart, its components are the products of `u` with the chart density and a smooth frame, which
+are square integrable near every point of the chart target. -/
+theorem isLocallySobolevAt_zero_testPairing (x : M) :
+    BundleTest.IsLocallySobolevAt 0 (testPairing u) x := by
+  -- Read `u` in a chart of the maximal atlas over the base set of the trivialization at `x`.
+  obtain ⟨c, he, hxc, -, hct, w, hwc, hw0, hμ⟩ :=
+    exists_chart_map_restrict_source_eq_withDensity (n := n) (M := M) (k := k) isOpen_univ
+      (mem_univ x)
+  have hc := contMDiffOn_of_mem_maximalAtlas he
+  have hcs := contMDiffOn_symm_of_mem_maximalAtlas he
+  have hw : AEMeasurable w (volume.restrict c.target) :=
+    hwc.continuousOn.aemeasurable c.open_target.measurableSet
+  refine (BundleTest.isLocallySobolevAt_iff _ hc hcs hct hxc).2 fun v ↦ ?_
+  rw [chartComponent_testPairing u hc hct hμ hw hw0 v]
+  -- On an open ball `U` around `c x` whose closure lies in the chart target, the chart reading
+  -- of `u` is square integrable, hence `W^{0,2}`.
+  obtain ⟨r, hr, hrt⟩ := Metric.isOpen_iff.1 c.open_target (c x) (c.map_source hxc)
+  have hKt : Metric.closedBall (c x) (r / 2) ⊆ c.target :=
+    (Metric.closedBall_subset_ball (half_lt_self hr)).trans hrt
+  have hL2 := (memLp_chartPairing u hc hcs hct hμ hw hw0 hwc.continuousOn
+    (isCompact_closedBall _ _) hKt v).mono_measure
+      (Measure.restrict_mono Metric.ball_subset_closedBall le_rfl)
+  have h := (Distribution.isLocallySobolevAt_ofFun_iff_exists_wkp
+    (Ω := ⟨c.target, c.open_target⟩) 0
+    (locallyIntegrableOn_chartPairing u hc hct hμ hw hw0 v)).2
+    ⟨⟨Metric.ball (c x) (r / 2), Metric.isOpen_ball⟩, Metric.mem_ball_self (half_pos hr),
+      Metric.ball_subset_closedBall.trans hKt, hL2.toLp _, by
+        rw [TauCeti.Wkp.value_zero]
+        exact hL2.coeFn_toLp⟩
   simpa using h
 
-/-- **`L²` harmonic forms are smooth.** On an oriented Riemannian manifold without boundary, an
-`L²` form that is weakly closed and weakly coclosed agrees almost everywhere with a smooth form. -/
-theorem exists_smoothForm_ae_eq_of_mem_harmonicSpace (hkl : k + 1 + 1 + l = m)
-    {u : L2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1)} (hu : u ∈ harmonicSpace o hkl) :
-    ∃ α : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1),
-      ∀ᵐ x ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M,
-        u x = WithFiberMetric.toWithFiberMetric _ x (α.val x) :=
-  exists_smoothForm_ae_eq_of_singularSupport_testPairing_eq_empty u <|
-    Set.eq_empty_of_forall_notMem fun _ ↦
-      BundleTest.notMem_singularSupport_iff_eventually_forall_isLocallySobolevAt.2 <|
-        Filter.Eventually.of_forall fun y s ↦
-          isLocallySobolevAt_testPairing_of_mem_harmonicSpace o hkl hu s y
-
-/-- **The `L²` harmonic forms of a closed manifold are the harmonic forms.** On a compact oriented
-Riemannian manifold without boundary, an `L²` form is weakly closed and weakly coclosed exactly
-when it is the class of a smooth harmonic form. -/
-theorem mem_harmonicSpace_iff_exists_mem_harmonicForms [CompactSpace M] (hkl : k + 1 + 1 + l = m)
-    {l' : ℕ} (hkl' : k + 1 + l' = m) {u : L2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1)} :
-    u ∈ harmonicSpace o hkl ↔
-      ∃ α : compactlySupportedForms 𝓘(ℝ, CoordinateSpace n) M (k + 1),
-        (α : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) ∈ harmonicForms o hkl' ∧
-          compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1) α = u := by
-  refine ⟨fun hu ↦ ?_, fun ⟨α, hα, hαu⟩ ↦
-    hαu ▸ (toL2Form_mem_harmonicSpace_iff_mem_harmonicForms o hkl hkl' α).2 hα⟩
-  obtain ⟨α, hα⟩ := exists_smoothForm_ae_eq_of_mem_harmonicSpace o hkl hu
-  have hαc : α ∈ compactlySupportedForms 𝓘(ℝ, CoordinateSpace n) M (k + 1) := by
-    simp [compactlySupportedForms_eq_top]
-  have heq : compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1) ⟨α, hαc⟩ = u :=
-    (LpSection.ext_iff _ _).2 <| by
-      filter_upwards [compactlySupportedForms.coeFn_toL2Form ⟨α, hαc⟩, hα] with x h₁ h₂
-      rw [h₁, h₂]
-  exact ⟨⟨α, hαc⟩, (toL2Form_mem_harmonicSpace_iff_mem_harmonicForms o hkl hkl' _).1 (heq ▸ hu),
-    heq⟩
-
-end Harmonic
+omit [T2Space M] in
+/-- On a compact manifold, an `L²` form agrees almost everywhere with a smooth form exactly when it
+is the class of a smooth form. -/
+theorem exists_smoothForm_ae_eq_iff_mem_range_toL2Form [CompactSpace M] :
+    (∃ α : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k,
+        ∀ᵐ x ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M,
+          u x = WithFiberMetric.toWithFiberMetric _ x (α.val x)) ↔
+      u ∈ LinearMap.range (compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M k) := by
+  constructor
+  · rintro ⟨α, hα⟩
+    have hαc : α ∈ compactlySupportedForms 𝓘(ℝ, CoordinateSpace n) M k := by
+      simp [compactlySupportedForms_eq_top]
+    refine ⟨⟨α, hαc⟩, (LpSection.ext_iff _ _).2 ?_⟩
+    filter_upwards [compactlySupportedForms.coeFn_toL2Form ⟨α, hαc⟩, hα] with x h₁ h₂
+    rw [h₁, h₂]
+  · rintro ⟨α, rfl⟩
+    exact ⟨α.val, compactlySupportedForms.coeFn_toL2Form α⟩
 
 end L2Form
 

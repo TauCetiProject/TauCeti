@@ -11,10 +11,10 @@ public import Mathlib.Basic.Finite.Sum
 public import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
 public import Mathlib.Combinatorics.SimpleGraph.Matching
 public import Mathlib.Combinatorics.SimpleGraph.Sum
+public import TauCeti.Combinatorics.SimpleGraph.Matching.Basic
 
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Combinatorics.SimpleGraph.Matching.Basic
 import TauCeti.Combinatorics.SimpleGraph.Subgraph
 import TauCeti.Combinatorics.SimpleGraph.Sum
 
@@ -48,6 +48,8 @@ relative of the characteristic polynomial of the adjacency matrix, and for fores
   `j ≡ n (mod 2)` occur.
 * `SimpleGraph.monic_matchingPolynomial`, `SimpleGraph.natDegree_matchingPolynomial`: `μ(G)` is
   monic of degree `n`.
+* `SimpleGraph.natTrailingDegree_matchingPolynomial`: the least power in `μ(G)` is `t^(n - 2ν)`,
+  where `ν` is the matching number, stated as `natTrailingDegree μ(G) + 2ν = n` in `ℕ∞`.
 * `SimpleGraph.coeff_matchingPolynomial_card_sub_one`,
   `SimpleGraph.coeff_matchingPolynomial_card_sub_two`: on a nonempty vertex type the coefficient
   of `x^(n - 1)` is `0` and that of `x^(n - 2)` is minus the number of edges.
@@ -75,6 +77,10 @@ relative of the characteristic polynomial of the adjacency matrix, and for fores
 * C. D. Godsil, *Algebraic matching theory*, Electron. J. Combin. 2 (1995), #R8, §§1–2.
 * A. W. Marcus, D. A. Spielman, N. Srivastava, *Interlacing families I: bipartite Ramanujan
   graphs of all degrees*, Ann. of Math. 182 (2015), §3.
+
+The trailing degree is adapted from lean-ASGT, <https://github.com/bjbraams/lean-ASGT>,
+file `ASGT/GraphPolynomials/Matching.lean` (`natTrailingDegree_matchingPolynomial`), where
+the matching number is a natural number defined through finsets of edges.
 -/
 
 public section
@@ -234,6 +240,51 @@ theorem natDegree_matchingPolynomial [Finite V] (G : SimpleGraph V) :
 /-- The matching polynomial is monic. -/
 theorem monic_matchingPolynomial [Finite V] (G : SimpleGraph V) : G.matchingPolynomial.Monic := by
   rw [Monic, leadingCoeff, natDegree_matchingPolynomial, coeff_matchingPolynomial_card]
+
+/-- There is no matching with more edges than the matching number. -/
+theorem matchingCount_eq_zero_of_matchingNum_lt {G : SimpleGraph V} (h : G.matchingNum < k) :
+    G.matchingCount k = 0 := by
+  have hempty : {M : G.Subgraph | M.IsMatching ∧ M.edgeSet.ncard = k} = ∅ :=
+    Set.eq_empty_of_forall_notMem fun M ⟨hM, hk⟩ ↦
+      (hk ▸ hM.ncard_edgeSet_le_matchingNum).not_gt h
+  rw [matchingCount_def, hempty, Set.ncard_empty]
+
+/-- On a finite vertex type there is a matching whose number of edges is the matching number. -/
+theorem matchingCount_toNat_matchingNum_ne_zero {G : SimpleGraph V} [Finite V] :
+    G.matchingCount G.matchingNum.toNat ≠ 0 := by
+  obtain ⟨M, hM, he⟩ := G.matchingNum_exists matchingNum_ne_top_of_finite
+  rw [matchingCount_def]
+  exact Set.ncard_ne_zero_of_mem (a := M) ⟨hM, by rw [Set.ncard_def, he]⟩
+
+/-- **The lowest term of the matching polynomial.** The least power of `t` occurring in the
+matching polynomial of a graph on `n` vertices is `t^(n - 2ν)`, where `ν` is the matching number;
+stated in `ℕ∞` without subtraction. -/
+theorem natTrailingDegree_matchingPolynomial [Finite V] (G : SimpleGraph V) :
+    (G.matchingPolynomial.natTrailingDegree : ℕ∞) + 2 * G.matchingNum = Nat.card V := by
+  set ν := G.matchingNum.toNat
+  have hν : G.matchingNum = ν := (ENat.natCast_toNat matchingNum_ne_top_of_finite).symm
+  have h2ν : 2 * ν ≤ Nat.card V := by
+    have h := G.two_mul_matchingNum_le_card
+    rw [hν, ENat.card_eq_coe_natCard] at h
+    exact_mod_cast h
+  suffices G.matchingPolynomial.natTrailingDegree = Nat.card V - 2 * ν by
+    rw [this, hν]
+    norm_cast
+    omega
+  refine le_antisymm (natTrailingDegree_le_of_ne_zero ?_)
+    (le_natTrailingDegree G.monic_matchingPolynomial.ne_zero fun j hj ↦ ?_)
+  · rw [G.coeff_matchingPolynomial_card_sub_two_mul h2ν]
+    simpa using matchingCount_toNat_matchingNum_ne_zero
+  -- Below `t^(n - 2ν)` only the powers `t^(n - 2k)` with `k > ν` have the parity of `n`.
+  rcases Nat.even_or_odd (Nat.card V + j) with ⟨m, hm⟩ | hodd
+  · obtain ⟨k, hk, rfl⟩ : ∃ k, 2 * k ≤ Nat.card V ∧ j = Nat.card V - 2 * k :=
+      ⟨(Nat.card V - j) / 2, by omega, by omega⟩
+    have hνk : G.matchingNum < k := by
+      rw [hν]
+      exact_mod_cast (by omega : ν < k)
+    rw [G.coeff_matchingPolynomial_card_sub_two_mul hk,
+      matchingCount_eq_zero_of_matchingNum_lt hνk, Nat.cast_zero, mul_zero]
+  · exact G.coeff_matchingPolynomial_eq_zero_of_odd hodd
 
 /-- On a nonempty vertex type the coefficient of `x^(n - 1)` vanishes. -/
 theorem coeff_matchingPolynomial_card_sub_one [Finite V] [Nonempty V] (G : SimpleGraph V) :

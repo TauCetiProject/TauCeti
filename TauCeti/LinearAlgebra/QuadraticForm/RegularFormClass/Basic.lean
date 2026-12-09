@@ -63,10 +63,20 @@ rank is additive.
 * `TauCeti.presentedForm_tail_isRepresentedBy`: the tail of a diagonal presentation is
   represented by the full form.
 * `TauCeti.formClass_prod`: the class of an orthogonal product is the sum of the classes.
+* `QuadraticForm.formClass_restrict_add_formClass_restrict_orthogonal`: a regular subspace
+  splits the class of a regular space as its own class plus the class of its orthogonal
+  complement.
+* `QuadraticForm.formClass_eq_mk_rankOne_add`: a vector of nonzero value splits off its line
+  `⟨Q v⟩`.
 * `TauCeti.RegularFormClass.mk_succ_eq_mk_rankOne_add`: the class of a presentation of positive
   rank is the rank-one class of its first weight plus the class of the remaining weights.
 * `TauCeti.RegularFormClass.mk_rankOne_inv`: `⟨a⁻¹⟩ ≅ ⟨a⟩`.
 * `TauCeti.RegularFormClass.mk_const`: the form `⟨a, …, a⟩` of rank `n` is `n • ⟨a⟩`.
+* `TauCeti.RegularFormClass.mk_snoc_const`: the form `⟨a, …, a, b⟩` with `n` copies of `a` is
+  `n • ⟨a⟩ + ⟨b⟩`.
+* `TauCeti.RegularFormClass.mk_binary`: the binary form `⟨a, b⟩` is `⟨a⟩ + ⟨b⟩`.
+* `TauCeti.RegularFormClass.mem_unitValueSet_of_mk_add_mk_eq`: if `⟨a⟩ + ⟨b⟩ = ⟨c⟩ + ⟨d⟩`, then
+  `⟨c, d⟩` represents `a`.
 * `TauCeti.RegularFormClass.induction_on_rankOne`: every class is a sum of rank-one classes.
 * `TauCeti.RegularFormClass.exists_eq_add_mk_rankOne` and
   `TauCeti.RegularFormClass.exists_eq_mk_binary_add`: a class of positive rank splits off a line,
@@ -617,6 +627,34 @@ theorem RegularFormClass.mk_const (n : ℕ) (a : Kˣ) :
       (RegularFormPresentation.ext rfl fun i => i.elim0)
   | succ n ih => rw [RegularFormClass.mk_succ_eq_mk_rankOne_add, ih, succ_nsmul']
 
+/-- The diagonal form `⟨a, …, a, b⟩` with `n` copies of `a` is `n • ⟨a⟩ + ⟨b⟩`. -/
+theorem RegularFormClass.mk_snoc_const (n : ℕ) (a b : Kˣ) :
+    Quotient.mk (regularFormSetoid K) ⟨n + 1, Fin.snoc (fun _ : Fin n => a) b⟩ =
+      n • Quotient.mk (regularFormSetoid K) ⟨1, fun _ => a⟩ +
+        Quotient.mk (regularFormSetoid K) ⟨1, fun _ => b⟩ := by
+  rw [RegularFormClass.mk_succ, ← RegularFormClass.mk_const]
+  simp only [Fin.init_snoc, Fin.snoc_last]
+
+/-- The binary diagonal form `⟨a, b⟩` is the orthogonal sum of the lines `⟨a⟩` and `⟨b⟩`. -/
+theorem RegularFormClass.mk_binary (a b : Kˣ) :
+    Quotient.mk (regularFormSetoid K) ⟨2, ![a, b]⟩ =
+      Quotient.mk (regularFormSetoid K) ⟨1, fun _ => a⟩ +
+        Quotient.mk (regularFormSetoid K) ⟨1, fun _ => b⟩ := by
+  rw [RegularFormClass.mk_succ_eq_mk_rankOne_add]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_succ, Matrix.cons_val_fin_one]
+
+/-- If `⟨a⟩ + ⟨b⟩ = ⟨c⟩ + ⟨d⟩`, then the binary form `⟨c, d⟩` represents `a`. -/
+theorem RegularFormClass.mem_unitValueSet_of_mk_add_mk_eq {a b c d : Kˣ}
+    (h : Quotient.mk (regularFormSetoid K) ⟨1, fun _ => a⟩ +
+        Quotient.mk (regularFormSetoid K) ⟨1, fun _ => b⟩ =
+      Quotient.mk (regularFormSetoid K) ⟨1, fun _ => c⟩ +
+        Quotient.mk (regularFormSetoid K) ⟨1, fun _ => d⟩) :
+    a ∈ unitValueSet (weightedSumSquares K ![(c : K), d]) := by
+  rw [← mk_binary, ← mk_binary, mk_eq_mk_iff, presentedForm_two, presentedForm_two] at h
+  have hval := h.unitValueSet_eq
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at hval
+  exact hval ▸ mem_unitValueSet_binary_left a (b : K)
+
 /-- Every isometry class of regular forms is built from the zero class by adjoining rank-one
 classes one at a time. This is the induction principle behind every statement proved by
 diagonalizing and working one weight at a time. -/
@@ -660,14 +698,7 @@ theorem RegularFormClass.exists_eq_mk_binary_add {x : RegularFormClass K} (hx : 
     obtain ⟨n, w⟩ := p
     obtain ⟨n, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by simp at hx; omega⟩
     refine ⟨w 0, w 1, Quotient.mk _ ⟨n, fun i => w i.succ.succ⟩, by simp, ?_⟩
-    have h2 : (Quotient.mk (regularFormSetoid K) ⟨2, ![w 0, w 1]⟩ : RegularFormClass K) =
-        Quotient.mk _ ⟨1, fun _ => w 0⟩ + Quotient.mk _ ⟨1, fun _ => w 1⟩ := by
-      rw [mk_succ_eq_mk_rankOne_add]
-      congr 3
-      funext i
-      fin_cases i
-      rfl
-    rw [h2, add_assoc, mk_succ_eq_mk_rankOne_add w,
+    rw [mk_binary, add_assoc, mk_succ_eq_mk_rankOne_add w,
       mk_succ_eq_mk_rankOne_add (fun i : Fin (n + 1) => w i.succ)]
     rfl
 
@@ -754,5 +785,40 @@ theorem formClass_prod (Q : QuadraticForm K V) (hQ : Q.Nondegenerate) (R : Quadr
   obtain ⟨q, hq⟩ := exists_presentedForm_equivalent R hR
   rw [formClass_mk Q hQ p hp, formClass_mk R hR q hq, RegularFormClass.mk_add_mk,
     formClass_mk _ _ _ ((hp.prod hq).trans (equivalent_presentedForm_append_prod p q).symm)]
+
+/-- **Orthogonal splitting.** A regular subspace `U` of a regular space splits the class of the
+space as the class of `U` plus the class of its orthogonal complement. -/
+theorem _root_.QuadraticForm.formClass_restrict_add_formClass_restrict_orthogonal
+    (Q : QuadraticForm K V) (hQ : Q.Nondegenerate) {U : Submodule K V}
+    (hU : (Q.restrict U).Nondegenerate) :
+    formClass (Q.restrict U) hU + formClass (Q.restrict
+      (LinearMap.BilinForm.orthogonal Q.polarBilin U)) (hQ.nondegenerate_restrict_orthogonal hU) =
+      formClass Q hQ := by
+  rw [← formClass_prod, formClass_eq_iff]
+  exact ⟨IsometryEquiv.prodRestrictOrthogonal Q U hU.isCompl_orthogonal⟩
+
+omit [FiniteDimensional K V] in
+/-- The line spanned by a vector `v` with `Q v ≠ 0` has the rank-one class `⟨Q v⟩`. -/
+theorem _root_.QuadraticForm.formClass_restrict_span_singleton (Q : QuadraticForm K V) {v : V}
+    (hv : Q v ≠ 0) :
+    formClass (Q.restrict (K ∙ v)) (nondegenerate_restrict_span_singleton (.of_ne_zero hv)) =
+      Quotient.mk (regularFormSetoid K) ⟨1, fun _ => Units.mk0 (Q v) hv⟩ := by
+  refine formClass_mk _ _ _ ⟨IsometryEquiv.symm
+    { toLinearEquiv := (LinearEquiv.funUnique (Fin 1) K K).trans
+        (LinearEquiv.toSpanNonzeroSingleton K V v fun h ↦ hv (by rw [h, map_zero]))
+      map_app' := fun x ↦ ?_ }⟩
+  rw [presentedForm_apply]
+  simp [QuadraticMap.map_smul, mul_comm]
+
+/-- **Splitting off a line.** A vector `v` with `Q v ≠ 0` splits the class of a regular form as
+the line `⟨Q v⟩` plus the class of the orthogonal complement of `v`. -/
+theorem _root_.QuadraticForm.formClass_eq_mk_rankOne_add (Q : QuadraticForm K V)
+    (hQ : Q.Nondegenerate) {v : V} (hv : Q v ≠ 0) :
+    formClass Q hQ = Quotient.mk (regularFormSetoid K) ⟨1, fun _ => Units.mk0 (Q v) hv⟩ +
+      formClass (Q.restrict (LinearMap.BilinForm.orthogonal Q.polarBilin (K ∙ v)))
+        (hQ.nondegenerate_restrict_orthogonal
+          (nondegenerate_restrict_span_singleton (.of_ne_zero hv))) := by
+  rw [← formClass_restrict_span_singleton Q hv,
+    formClass_restrict_add_formClass_restrict_orthogonal]
 
 end TauCeti

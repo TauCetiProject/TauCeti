@@ -32,6 +32,11 @@ character also sums to zero against any dilation or translation, since it is non
 * `TauCeti.sum_sq_quadraticChar_mul_quadraticChar_add`: `∑ᵤ (χ(u) χ(u + c))² = q - 2` for
   `c ≠ 0`.
 * `TauCeti.sum_quadraticChar_sub_sq`: `∑ₜ χ(c - t²) = -χ(-1)` for `c ≠ 0`.
+* `TauCeti.quadraticChar_sub_comm`: when `-1` is a square, `χ(a - b) = χ(b - a)`.
+* `TauCeti.two_mul_ite_quadraticChar_eq_one`: the indicator of `χ(a) = 1` is
+  `(1 + χ(a) - [a = 0]) / 2`.
+* `TauCeti.FiniteField.isSquare_neg_one_iff_natCard`: `-1` is a square in a finite field with `q`
+  elements exactly when `q ≢ 3 (mod 4)`.
 * `TauCeti.quadraticChar_ringHomComp_ne_one`: `χ` read in a nontrivial ring of characteristic
   other than `2` is not the trivial character.
 -/
@@ -138,6 +143,21 @@ theorem sum_quadraticChar_sub_sq (hF : ringChar F ≠ 2) {c : F} (hc : c ≠ 0) 
   rw [h, sum_quadraticChar_mul_sub hF c]
   simp [hc]
 
+/-- When `-1` is a square, the quadratic character takes the same value at `a - b` and `b - a`. -/
+theorem quadraticChar_sub_comm (h : IsSquare (-1 : F)) (a b : F) :
+    quadraticChar F (a - b) = quadraticChar F (b - a) := by
+  rw [MulChar.apply_sub_eq_apply_neg_one_mul_apply_sub,
+    (quadraticChar_one_iff_isSquare (neg_ne_zero.mpr one_ne_zero)).mpr h, one_mul]
+
+/-- The indicator of `χ(a) = 1` is `(1 + χ(a) - [a = 0]) / 2`, since `χ` takes the values `±1` away
+from `0`. -/
+theorem two_mul_ite_quadraticChar_eq_one (a : F) :
+    2 * (if quadraticChar F a = 1 then 1 else 0 : ℤ) =
+      1 + quadraticChar F a - if a = 0 then 1 else 0 := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp
+  · rcases quadraticChar_dichotomy ha with h | h <;> simp [h, ha]
+
 /-- In odd characteristic, the quadratic character read in a nontrivial ring `R` of
 characteristic other than `2` is not the trivial character. -/
 theorem quadraticChar_ringHomComp_ne_one {R : Type*} [CommRing R] [Nontrivial R]
@@ -147,5 +167,12 @@ theorem quadraticChar_ringHomComp_ne_one {R : Type*} [CommRing R] [Nontrivial R]
   refine MulChar.ne_one_iff.mpr ⟨a, ?_⟩
   rw [MulChar.ringHomComp_apply, ha, map_neg, map_one]
   exact mt neg_one_eq_one_iff.mp hR
+
+/-- In a finite field with `q` elements, `-1` is a square exactly when `q ≢ 3 (mod 4)`. This is
+Mathlib's `FiniteField.isSquare_neg_one_iff` stated with `Nat.card`. -/
+theorem FiniteField.isSquare_neg_one_iff_natCard {K : Type*} [Field K] [Finite K] :
+    IsSquare (-1 : K) ↔ Nat.card K % 4 ≠ 3 := by
+  have := Fintype.ofFinite K
+  rw [FiniteField.isSquare_neg_one_iff, Nat.card_eq_fintype_card]
 
 end TauCeti

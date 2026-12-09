@@ -46,6 +46,8 @@ global functions of the base change.
   restriction `f ⁻¹ᵁ U ⟶ U` of `f` has image the part of `T` over the range of `f`.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_morphismRestrict_homOfLE`: for opens `V ≤ U`, `f ∣_ V`
   is the pullback of `f ∣_ U` along the inclusion `V ⟶ U`.
+* `AlgebraicGeometry.Scheme.Hom.isPullback_pullback_fst_preimage`: the preimage of an open `U` of
+  the source of `f` under `X ×_Y T ⟶ X` is the base change of `U` along `T ⟶ Y`.
 * `AlgebraicGeometry.Scheme.Hom.exists_dense_open_of_comp_iso`: a property respecting isomorphisms
   that holds for the restriction of `f ≫ e.hom` over a dense open, for an isomorphism `e`, holds for
   the restriction of `f` over a dense open.
@@ -201,6 +203,15 @@ theorem Scheme.Hom.isPullback_morphismRestrict_homOfLE {U V : Y.Opens} (hVU : V 
     (isPullback_morphismRestrict f U)).flip
   rw [Scheme.homOfLE_ι, Scheme.homOfLE_ι]
   exact isPullback_morphismRestrict f V
+
+/-- The preimage of an open `U` of `X` under the first projection `pr : X ×_Y T ⟶ X` is the base
+change of `U` along `t : T ⟶ Y`: the square with `pr ∣_ U`, the inclusion of `pr⁻¹(U)` followed by
+the second projection, the inclusion of `U` followed by `f`, and `t` is a pullback square. -/
+theorem Scheme.Hom.isPullback_pullback_fst_preimage (U : X.Opens) {T : Scheme.{u}}
+    (t : T ⟶ Y) :
+    IsPullback (Limits.pullback.fst f t ∣_ U)
+      ((Limits.pullback.fst f t ⁻¹ᵁ U).ι ≫ Limits.pullback.snd f t) (U.ι ≫ f) t :=
+  (isPullback_morphismRestrict _ U).paste_vert (.of_hasPullback f t)
 
 /-- A property respecting isomorphisms that holds for the restriction of `f ≫ e.hom` over a
 dense open, for an isomorphism of targets `e`, holds for the restriction of `f` over the preimage

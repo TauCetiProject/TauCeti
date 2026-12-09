@@ -9,9 +9,10 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Action
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Continuation
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CappedOrbit
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Asymptotic
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Identity
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
-import TauCeti.Geometry.Symplectic.Floer.Manifold
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Identity
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Identity.Manifold
 
 /-!
 # The energy of pairs of pants with continuation necks
@@ -84,8 +85,11 @@ For a solution of the Floer equation with tamed almost complex structures the ri
 without the curvature term is at least `-∑ q, (B_q + D_q)`, on every such truncation and, letting
 `R → ∞`, for the asymptotic loops `x_q` of the ends
 (`IsNondegenerate.neg_sum_le_integral_add_sum_of_pairOfPantsContinuationPerturbation`, in the
-namespace `SmoothTwoForm`). Since the energy density is nonnegative, a solution whose topological
-energy is at most `A` has energy at most `A + ∑ q, (B_q + D_q)` over every part of `S`
+namespace `SmoothTwoForm`). For such a solution the energy density is nonnegative, so it is
+integrable over `S` as soon as the end loops converge and the area density is integrable
+(`IsNondegenerate.integrableOn_floerEnergyDensity_pairOfPantsContinuationPerturbation`, in the
+namespace `SmoothTwoForm`): these bounds assume no finiteness of the energy. So a solution whose
+topological energy is at most `A` has energy at most `A + ∑ q, (B_q + D_q)` over every part of `S`
 (`IsNondegenerate.setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le`, in the
 namespace `SmoothTwoForm`), the energy bound that compactness of the family consumes.
 
@@ -129,6 +133,9 @@ in the namespace `SmoothTwoForm.IsNondegenerate`).
 * `IsNondegenerate.abs_integral_floerEnergyDensity_pairOfPantsContinuationPerturbation_sub_le`,
   in the namespace `SmoothTwoForm`, and its truncated version: the energy differs from its
   topological part by at most `∑ q, (B_q + D_q)`, for a manifold target.
+* `IsNondegenerate.integrableOn_floerEnergyDensity_pairOfPantsContinuationPerturbation`, in the
+  namespace `SmoothTwoForm`: a Floer solution with converging end loops and integrable area density
+  has finite energy, for a manifold target, whatever the neck positions.
 * `SmoothTwoForm.IsNondegenerate.neg_sum_le_integral_add_sum_of_pairOfPantsContinuationPerturbation`
   and its truncated version: the lower bound on the topological energy of a Floer solution, for a
   manifold target, uniform in the neck positions.
@@ -799,14 +806,69 @@ theorem abs_integral_floerEnergyDensity_pairOfPantsContinuationPerturbation_sub_
   exact abs_setIntegral_hamiltonianCurvature_pairOfPantsContinuationPerturbation_le ω hG hH hGs hHs
     hGB hHB hD L u _
 
+/-- **A Floer pair of pants with continuation necks has finite energy, for a manifold target.**
+Let `K` be the perturbation with continuation necks at the positions `L_q` from period-one `C¹`
+Hamiltonians `G_q` to bounded `H_q` on a finite-dimensional manifold with a nondegenerate two-form.
+Let `u` be `C¹` on `S`, with loops `t ↦ u(φ_q(±R + i t))` converging pointwise to loops `x_q` as
+`R → ∞` and with integrable symplectic area density, and let `u` solve the Floer equation
+`(du - X_K)^{0,1} = 0` on `S` for almost complex structures `J z` on the tangent spaces
+`T_{u(z)} M` tamed by the two-form. Then the Floer energy density of `u` is integrable over `S`,
+whatever the neck positions, so the energy identity
+`SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_pairOfPantsContinuationPerturbation`
+applies to `u` with no integrability hypothesis on its energy density. -/
+theorem integrableOn_floerEnergyDensity_pairOfPantsContinuationPerturbation
+    (hω : ω.IsNondegenerate) (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
+    (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (G q)))
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
+    {B : Puncture → ℝ} (hHB : ∀ q t x, |H q t x| ≤ B q) {u : ℝ × ℝ → M}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) {x : Puncture → ℝ → M}
+    (hx : ∀ q t, Tendsto (fun R : ℝ ↦ u (Complex.equivRealProdCLM
+      (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x q t)))
+    (hA : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal)
+    {J : ∀ z, AlmostComplexStructure (TangentSpace I (u z))}
+    (hJ : ∀ z ∈ thricePuncturedSphereReal, (hω.symplecticFormAt (u z)).Tames (J z))
+    (hfloer : ∀ z ∈ thricePuncturedSphereReal,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+        (ω.perturbedMFDeriv
+          (fun z x ↦
+            pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦
+            pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x
+              Complex.I)
+          u z).toLinearMap) :
+    IntegrableOn (ω.floerEnergyDensity
+      (fun z x ↦ pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦
+        pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x Complex.I)
+      u) thricePuncturedSphereReal := by
+  -- The complement of `S` is null, and the energy density is nonnegative on `S`, so the energy
+  -- identity for data cylindrical on the ends bounds its integral.
+  have hS : volume.restrict thricePuncturedSphereReal = volume :=
+    Measure.restrict_eq_self_of_ae_mem ae_mem_thricePuncturedSphereReal
+  have hR := integrableOn_hamiltonianCurvature_pairOfPantsContinuationPerturbation ω hG hH hGs hHs
+    L hu.continuousOn
+  rw [IntegrableOn, hS] at hA hR ⊢
+  refine hω.integrable_floerEnergyDensity_of_eq_smul_endAngularForm
+    (K := pairOfPantsContinuationPerturbation G H L)
+    (contMDiffAt_pairOfPantsContinuationPerturbation_prod hG hH hGs hHs L)
+    (fun _ _ x hw ↦ pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_le hw x) hH hu
+    (fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)) hA hR
+    (h := fun q ↦ ∫ t in (0 : ℝ)..1, H q t (x q t)) fun q ↦ ?_
+  simpa only [endChart_apply, Complex.equivRealProdCLM_symm_apply] using
+    tendsto_intervalIntegral_endLoop (fun q ↦ (hHs q).continuous) hHB hu.continuousOn (hx q)
+
 /-- **The topological energy of a pair of pants with continuation necks is bounded below, for a
 manifold target.** Let `u` solve the Floer equation `(du - X_K)^{0,1} = 0` on `S` for almost
 complex structures `J z` on the tangent spaces `T_{u(z)} M` tamed by the two-form, under the
 hypotheses of
-`SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_pairOfPantsContinuationPerturbation`,
-with `|G_q|, |H_q| ≤ B_q` and `|H_q - G_q| ≤ D_q`. Since its energy is nonnegative, its symplectic
-area plus the Hamiltonian terms of the outer Hamiltonians at the asymptotic orbits is at least
-`-∑ q, (B_q + D_q)`, for all neck positions. -/
+`SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_pairOfPantsContinuationPerturbation`
+other than the integrability of its energy density, which follows
+(`IsNondegenerate.integrableOn_floerEnergyDensity_pairOfPantsContinuationPerturbation`, in the
+namespace `SmoothTwoForm`), with `|G_q|, |H_q| ≤ B_q` and `|H_q - G_q| ≤ D_q`. Since its energy
+is nonnegative, its symplectic area plus the Hamiltonian terms of the outer Hamiltonians at the
+asymptotic orbits is at least `-∑ q, (B_q + D_q)`, for all neck positions. -/
 theorem neg_sum_le_integral_add_sum_of_pairOfPantsContinuationPerturbation
     (hω : ω.IsNondegenerate) (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
     (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (G q)))
@@ -816,11 +878,6 @@ theorem neg_sum_le_integral_add_sum_of_pairOfPantsContinuationPerturbation
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) {x : Puncture → ℝ → M}
     (hx : ∀ q t, Tendsto (fun R : ℝ ↦ u (Complex.equivRealProdCLM
       (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x q t)))
-    (hE : IntegrableOn (ω.floerEnergyDensity
-      (fun z x ↦ pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦
-        pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x Complex.I)
-      u) thricePuncturedSphereReal)
     (hA : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal)
@@ -840,6 +897,8 @@ theorem neg_sum_le_integral_add_sum_of_pairOfPantsContinuationPerturbation
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
             (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
         ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t) := by
+  have hE := hω.integrableOn_floerEnergyDensity_pairOfPantsContinuationPerturbation hG hH hGs hHs
+    hHB hu hx hA hJ hfloer
   have hpos := setIntegral_nonneg (μ := volume) isOpen_thricePuncturedSphereReal.measurableSet
     fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)
   have hC := (abs_le.1 (abs_setIntegral_hamiltonianCurvature_pairOfPantsContinuationPerturbation_le
@@ -851,11 +910,12 @@ theorem neg_sum_le_integral_add_sum_of_pairOfPantsContinuationPerturbation
 /-- **A solution of bounded topological energy has bounded energy over every part of `S`, on the
 pair of pants with continuation necks, for a manifold target.** Let `u` solve the Floer equation on
 `S` for almost complex structures tamed by the two-form, under the hypotheses of
-`SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_pairOfPantsContinuationPerturbation`,
-with `|G_q|, |H_q| ≤ B_q`, `|H_q - G_q| ≤ D_q`, and symplectic area plus the Hamiltonian terms of
-the outer Hamiltonians at the asymptotic orbits at most `A`. Then over every subset `Ω ⊆ S` the
-energy is at most `A + ∑ q, (B_q + D_q)`, whatever the neck positions; this is the energy bound
-that compactness of the family consumes. -/
+`SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_pairOfPantsContinuationPerturbation`
+other than the integrability of its energy density, with `|G_q|, |H_q| ≤ B_q`,
+`|H_q - G_q| ≤ D_q`, and symplectic area plus the Hamiltonian terms of the outer Hamiltonians at
+the asymptotic orbits at most `A`. Then over every subset `Ω ⊆ S` the energy is at most
+`A + ∑ q, (B_q + D_q)`, whatever the neck positions; this is the energy bound that compactness of
+the family consumes, with no finiteness of the energy assumed. -/
 theorem setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le
     (hω : ω.IsNondegenerate) (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
     (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (G q)))
@@ -865,11 +925,6 @@ theorem setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) {x : Puncture → ℝ → M}
     (hx : ∀ q t, Tendsto (fun R : ℝ ↦ u (Complex.equivRealProdCLM
       (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x q t)))
-    (hE : IntegrableOn (ω.floerEnergyDensity
-      (fun z x ↦ pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦
-        pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x Complex.I)
-      u) thricePuncturedSphereReal)
     (hA : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal)
@@ -896,6 +951,8 @@ theorem setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le
           pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x Complex.I)
         u z ≤
       A + ∑ q, (B q + D q) := by
+  have hE := hω.integrableOn_floerEnergyDensity_pairOfPantsContinuationPerturbation hG hH hGs hHs
+    hHB hu hx hA hJ hfloer
   have habs := hω.abs_integral_floerEnergyDensity_pairOfPantsContinuationPerturbation_sub_le hG hH
     hGs hHs hGB hHB hD hu hx hE hA
   refine (hω.setIntegral_floerEnergyDensity_mono_set hΩ

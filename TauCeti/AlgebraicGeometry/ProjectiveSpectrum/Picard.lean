@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Hyperplane
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.TensorProduct
 import TauCeti.AlgebraicGeometry.CartierDivisor.Excision
-import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.GenericPoint
 import TauCeti.AlgebraicGeometry.LineBundle.Affine.Picard
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Smooth
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.GlobalSections
@@ -150,34 +149,16 @@ private theorem exists_zpow_eq (hV : 2 ≤ Module.finrank k V) (a : LineBundleCl
   let I := hyperplaneIdeal k (b i)
   have := isIntegral_subscheme_hyperplaneIdeal k (b.ne_zero i) hspan
   have hI := isEffectiveCartier_hyperplaneIdeal k (b.ne_zero i)
-  -- The hyperplane `I` is the prime divisor `η`; it is the only one outside the chart `D₊(b i)`.
-  let η : CodimensionOnePoint ℙ :=
-    ⟨I.subschemeι (genericPoint I.subscheme), hI.coheight_subschemeι_genericPoint⟩
-  have hmem (x : CodimensionOnePoint ℙ) :
-      (x : ℙ) ∉ Set.range (basicOpen 𝒮 (ιₖ (b i))).ι ↔ x = η := by
-    rw [Scheme.Opens.range_ι, ← Set.mem_compl_iff, ← coe_support_hyperplaneIdeal]
-    exact (hI.mem_support_iff_eq_subschemeι_genericPoint x.property).trans
-      ⟨fun h ↦ Subtype.ext h, fun h ↦ congrArg Subtype.val h⟩
-  have hset : {primeDivisorClass x | (x : CodimensionOnePoint ℙ)
-      (_ : (x : ℙ) ∉ Set.range (basicOpen 𝒮 (ιₖ (b i))).ι)} = {primeDivisorClass η} := by
-    ext c
-    constructor
-    · rintro ⟨x, hx, rfl⟩
-      rw [(hmem x).mp hx]
-      exact Set.mem_singleton _
-    · intro hc
-      exact ⟨η, (hmem η).mpr rfl, (Set.mem_singleton_iff.mp hc).symm⟩
-  -- The class of the prime divisor `η` is the inverse of the class `[𝒪(-1)]` of its ideal.
-  have hc : primeDivisorClass η = mk ⟨twistingSheaf 𝒮 1, inferInstance⟩ := by
-    rw [primeDivisorClass_def, mk_toInvertibleSheaf_congr _ hI
-      I.vanishingIdeal_closure_subschemeι_genericPoint,
-      mk_toInvertibleSheaf_hyperplaneIdeal (b.ne_zero i),
-      lineBundleClass_twistingSheaf_eq_zpow k V (-1), zpow_neg_one, inv_inv]
+  have hU : I.support.compl = basicOpen 𝒮 (ιₖ (b i)) := by
+    apply SetLike.coe_injective
+    rw [TopologicalSpace.Closeds.coe_compl, coe_support_hyperplaneIdeal, compl_compl]
   have := subsingleton_lineBundleClass_basicOpen b i
-  have h : pullback (basicOpen 𝒮 (ιₖ (b i))).ι a = 1 := Subsingleton.elim _ _
-  rw [pullback_eq_one_iff_mem_closure_of_isOpenImmersion, hset, hc,
-    ← Subgroup.zpowers_eq_closure, Subgroup.mem_zpowers_iff] at h
-  exact h
+  have h : pullback (Scheme.Opens.ι (TopologicalSpace.Closeds.compl I.support)) a = 1 := by
+    rw [hU]
+    exact Subsingleton.elim _ _
+  obtain ⟨n, hn⟩ := (hI.pullback_compl_eq_one_iff a).mp h
+  refine ⟨n, ?_⟩
+  rwa [inv_mk_toInvertibleSheaf_hyperplaneIdeal (b.ne_zero i)] at hn
 
 /-- For `V` of dimension at least two, `m ↦ [𝒪(1)]^m` is a bijection from `ℤ` onto `Pic ℙ(V)`. -/
 private theorem bijective_zpowersHom (hV : 2 ≤ Module.finrank k V) :

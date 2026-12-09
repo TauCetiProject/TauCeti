@@ -68,6 +68,10 @@ The reflected data are stated through the pointwise hypotheses `K∨_s w x = -K_
 * `TauCeti.SmoothTwoForm.lintegral_floerEnergyDensity_comp_neg`,
   `TauCeti.SmoothTwoForm.setLIntegral_floerEnergyDensity_comp_neg_univ_prod_Icc`: the reflection
   preserves the energy.
+* `TauCeti.SmoothTwoForm.integrableOn_floerEnergyDensity_comp_neg_univ_prod_Ico_iff`,
+  `TauCeti.SmoothTwoForm.setIntegral_floerEnergyDensity_comp_neg_univ_prod_Ico`: the same for the
+  Bochner integral over the strip `ℝ × [0, 1)`, in which the energy bounds of compactness are
+  stated.
 
 ## References
 
@@ -189,5 +193,67 @@ theorem setLIntegral_floerEnergyDensity_comp_neg_univ_prod_Icc (ω : SmoothTwoFo
   rw [hu1, hKs1, hKt1, ← htr] at h
   nth_rw 1 [hneg]
   rw [ω.lintegral_floerEnergyDensity_comp_neg u _ hs ht, h]
+
+/-- On the strip `ℝ × [0, 1)`, the energy density of the reflected cylinder is that of `u` read
+along the affine involution `w ↦ -w + (0, 1)`, which carries the strip onto `ℝ × (0, 1]`: the
+reflection followed by the translation by one period in `t`, which fixes the map and the data. -/
+private theorem floerEnergyDensity_comp_neg_eq_comp_neg_add (ω : SmoothTwoForm I M)
+    (u : ℝ × ℝ → M) (hs : ∀ w x, Ks' w x = -Ks (-w) x) (ht : ∀ w x, Kt' w x = -Kt (-w) x)
+    (hu : ∀ s t, u (s, t + 1) = u (s, t)) (hKs : ∀ s t, Ks (s, t + 1) = Ks (s, t))
+    (hKt : ∀ s t, Kt (s, t + 1) = Kt (s, t)) :
+    ω.floerEnergyDensity Ks' Kt' (fun w ↦ u (-w)) =
+      ω.floerEnergyDensity Ks Kt u ∘ fun w ↦ -w + ((0 : ℝ), (1 : ℝ)) := by
+  funext ⟨s, t⟩
+  rw [ω.floerEnergyDensity_comp_neg u _ hs ht, comp_apply]
+  simpa using (ω.floerEnergyDensity_add_one_of_periodic hKs hKt hu (-s) (-t)).symm
+
+/-- The affine involution `w ↦ -w + (0, 1)` preserves Lebesgue measure, is a measurable
+embedding, and carries the strip `ℝ × [0, 1)` onto `ℝ × (0, 1]`, which agrees with the strip up to
+a null set. -/
+private theorem measurePreserving_neg_add_and_preimage_univ_prod_Ioc :
+    MeasurePreserving (fun w : ℝ × ℝ ↦ -w + ((0 : ℝ), (1 : ℝ))) volume volume ∧
+      MeasurableEmbedding (fun w : ℝ × ℝ ↦ -w + ((0 : ℝ), (1 : ℝ))) ∧
+      (fun w : ℝ × ℝ ↦ -w + ((0 : ℝ), (1 : ℝ))) ⁻¹' ((univ : Set ℝ) ×ˢ Ioc 0 1) =
+        (univ : Set ℝ) ×ˢ Ico 0 1 ∧
+      ((univ : Set ℝ) ×ˢ Ioc (0 : ℝ) 1 : Set (ℝ × ℝ)) =ᵐ[volume] (univ : Set ℝ) ×ˢ Ico 0 1 := by
+  have : (volume : Measure (ℝ × ℝ)).IsAddHaarMeasure := Measure.prod.instIsAddHaarMeasure _ _
+  have htr : MeasurePreserving (· + ((0 : ℝ), (1 : ℝ))) volume volume :=
+    (measurePreserving_add_right volume 0).prod (measurePreserving_add_right volume 1)
+  refine ⟨htr.comp (Measure.measurePreserving_neg volume),
+    ((Homeomorph.neg (ℝ × ℝ)).trans (Homeomorph.addRight ((0 : ℝ), (1 : ℝ)))).measurableEmbedding,
+    ?_, Measure.set_prod_ae_eq .rfl Ico_ae_eq_Ioc.symm⟩
+  ext ⟨s, t⟩
+  simp only [mem_preimage, Prod.neg_mk, Prod.mk_add_mk, add_zero, mem_prod, mem_univ, mem_Ioc,
+    mem_Ico, true_and]
+  constructor <;> rintro ⟨h₁, h₂⟩ <;> constructor <;> linarith
+
+/-- **The reflected cylinder has integrable energy density exactly when the cylinder does.** If the
+map `u` and the data `K` have period one in `t`, then the energy density of the reflected map
+`w ↦ u (-w)` for the reflected data is integrable over the strip `ℝ × [0, 1)` exactly when the
+energy density of `u` for `K` is. -/
+theorem integrableOn_floerEnergyDensity_comp_neg_univ_prod_Ico_iff (ω : SmoothTwoForm I M)
+    (u : ℝ × ℝ → M) (hs : ∀ w x, Ks' w x = -Ks (-w) x) (ht : ∀ w x, Kt' w x = -Kt (-w) x)
+    (hu : ∀ s t, u (s, t + 1) = u (s, t)) (hKs : ∀ s t, Ks (s, t + 1) = Ks (s, t))
+    (hKt : ∀ s t, Kt (s, t + 1) = Kt (s, t)) :
+    IntegrableOn (ω.floerEnergyDensity Ks' Kt' (fun w ↦ u (-w))) (univ ×ˢ Ico 0 1) ↔
+      IntegrableOn (ω.floerEnergyDensity Ks Kt u) (univ ×ˢ Ico 0 1) := by
+  obtain ⟨hg, hemb, hpre, hae⟩ := measurePreserving_neg_add_and_preimage_univ_prod_Ioc
+  rw [floerEnergyDensity_comp_neg_eq_comp_neg_add ω u hs ht hu hKs hKt]
+  conv_lhs => rw [← hpre, hg.integrableOn_comp_preimage hemb]
+  exact ⟨fun h ↦ h.congr_set_ae hae.symm, fun h ↦ h.congr_set_ae hae⟩
+
+/-- **The reflected cylinder has the same energy, as a Bochner integral.** If the map `u` and the
+data `K` have period one in `t`, then the energy of the reflected map `w ↦ u (-w)` for the
+reflected data over the strip `ℝ × [0, 1)` is the energy of `u` for `K` over the same strip. -/
+theorem setIntegral_floerEnergyDensity_comp_neg_univ_prod_Ico (ω : SmoothTwoForm I M)
+    (u : ℝ × ℝ → M) (hs : ∀ w x, Ks' w x = -Ks (-w) x) (ht : ∀ w x, Kt' w x = -Kt (-w) x)
+    (hu : ∀ s t, u (s, t + 1) = u (s, t)) (hKs : ∀ s t, Ks (s, t + 1) = Ks (s, t))
+    (hKt : ∀ s t, Kt (s, t + 1) = Kt (s, t)) :
+    ∫ z in univ ×ˢ Ico 0 1, ω.floerEnergyDensity Ks' Kt' (fun w ↦ u (-w)) z =
+      ∫ z in univ ×ˢ Ico 0 1, ω.floerEnergyDensity Ks Kt u z := by
+  obtain ⟨hg, hemb, hpre, hae⟩ := measurePreserving_neg_add_and_preimage_univ_prod_Ioc
+  rw [floerEnergyDensity_comp_neg_eq_comp_neg_add ω u hs ht hu hKs hKt]
+  conv_lhs => rw [← hpre]
+  exact (hg.setIntegral_preimage_emb hemb _ _).trans (setIntegral_congr_set hae)
 
 end TauCeti.SmoothTwoForm

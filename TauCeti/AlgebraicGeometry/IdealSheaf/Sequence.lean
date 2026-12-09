@@ -3,17 +3,19 @@ Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
+/- Copyright (c) 2026 The QPainleve contributors. All rights reserved. -/
 module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Module
 public import TauCeti.AlgebraicGeometry.Modules.Sheaf
 public import TauCeti.AlgebraicGeometry.Modules.Unit
-public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Kernels
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiSeparated
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackFree
+public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.FiniteType
+public import Mathlib.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
 
 /-!
@@ -47,6 +49,8 @@ subscheme `V(I)`. Since `ι` is affine, `ι_* 𝒪_{V(I)}` is quasi-coherent, an
   pullback of functions along the inclusion `V(J) ⟶ V(I)`
   (`Scheme.IdealSheafData.pushforwardSubschemeMap_app`).
 * `Scheme.IdealSheafData.isQuasicoherent_sheaf`: the ideal sheaf `I` is quasi-coherent.
+* `Scheme.IdealSheafData.isFiniteType_sheaf`: on a locally Noetherian scheme, `I` is of finite
+  type.
 
 ## References
 
@@ -54,6 +58,9 @@ subscheme `V(I)`. Since `ι` is affine, `ι_* 𝒪_{V(I)}` is quasi-coherent, an
   `Y` is the kernel of `𝒪_X ⟶ i_* 𝒪_Y`, which is surjective (Proposition II.5.9).
 * The section formula `Scheme.IdealSheafData.pushforwardSubschemeMap_app` is adapted from
   [QPainleve's quotients of ideal sheaves](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/IdealSheaf/Quotient.lean)
+  (Apache-2.0).
+* The instance `Scheme.IdealSheafData.isFiniteType_sheaf` is adapted from
+  [QPainleve's finite-type ideal sheaves](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/IdealSheaf/FiniteType.lean)
   (Apache-2.0).
 -/
 
@@ -237,6 +244,18 @@ instance isQuasicoherent_sheaf : I.sheaf.IsQuasicoherent := by
   exact (SheafOfModules.isQuasicoherent X.ringCatSheaf).prop_of_iso
     (IsLimit.conePointUniqueUpToIso (kernelIsKernel _) I.isLimitKernelForkSheafι)
     (Scheme.Modules.isQuasicoherent_kernel (N := I.pushforwardSubscheme) I.toPushforwardSubscheme)
+
+/-- On a locally Noetherian scheme an ideal sheaf is of finite type: over an affine open `U` its
+sections form an ideal of the Noetherian ring `Γ(X, U)`. -/
+instance isFiniteType_sheaf [IsLocallyNoetherian X] : I.sheaf.IsFiniteType :=
+  Scheme.Modules.isFiniteType_of_finite_sections I.sheaf fun U hU ↦ by
+    have := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
+    -- The sections of `𝒪_X` over `U` are the ring `Γ(X, U)` itself, as a module over itself.
+    have : _root_.IsNoetherian Γ(X, U)
+        ((Scheme.Modules.sectionsFunctor U).obj (SheafOfModules.unit X.ringCatSheaf)) :=
+      inferInstanceAs (IsNoetherianRing Γ(X, U))
+    exact Module.Finite.of_injective
+      ((Scheme.Modules.sectionsFunctor U).map I.sheafι).hom (I.sheafι_app_injective U)
 
 end
 

@@ -5,16 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Nat.Prime.Basic
 public import Mathlib.GroupTheory.QuotientGroup.Defs
+public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.RingTheory.Valuation.Basic
+import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.Data.Fintype.Sort
+import Mathlib.Data.Int.GCD
 import TauCeti.Algebra.Ring.GeomSum
 
 /-!
 # Elementary bounds for valuations
 
-Three elementary consequences of the ultrametric inequality `v (x + y) ≤ max (v x) (v y)`: it
-persists after raising both sides to a power, every natural number has value at most `1`, and
+Elementary consequences of the ultrametric inequality `v (x + y) ≤ max (v x) (v y)`: it
+persists after raising both sides to a power, every integer has value at most `1`, two coprime
+natural numbers cannot both have value less than `1`, and
 when `v x ≠ v y` the corresponding inequality for `x - y` is an equality,
 `v (x - y) = max (v x) (v y)`. The closed ball `{x | v x ≤ γ}` is also recorded as the
 underlying set of Mathlib's additive subgroup `Valuation.leAddSubgroup`, and two elements of an
@@ -23,13 +28,19 @@ additive subgroup have the same class modulo it exactly when their difference li
 ## Main results
 
 * `Valuation.map_add_pow_le_max`: `v (x + y) ^ n ≤ max (v x ^ n) (v y ^ n)`.
-* `Valuation.map_natCast_le_one`: `v n ≤ 1` for every natural number `n`.
+* `Valuation.map_natCast_le_one`, `Valuation.map_intCast_le_one`: `v n ≤ 1` for every natural
+  number and every integer `n`.
+* `Valuation.map_natCast_eq_one_of_coprime`: if `v n < 1`, every natural number coprime to `n` has
+  value `1`; hence `v n ≤ v ℓ` for every prime `ℓ`
+  (`Valuation.map_natCast_le_map_natCast_of_prime`).
 * `Valuation.map_sub_of_distinct_val`: when `v x ≠ v y`, `v (x - y) = max (v x) (v y)`.
 * `Valuation.coe_leAddSubgroup`: the subgroup `v.leAddSubgroup γ` is the set `{x | v x ≤ γ}`.
 * `Valuation.quotientMk_eq_iff_map_sub_le`, `Valuation.quotientMk_eq_zero_iff_map_le`: classes
   modulo `v.leAddSubgroup γ` in an additive subgroup `S` agree exactly when `v (a - b) ≤ γ`.
 * `Valuation.map_mul_mul_inv_le`: if `v a ≤ v b`, then `v (a * c * b⁻¹) ≤ v c`.
 * `Valuation.map_eq_one_of_pow_eq_one`: a root of unity of nonzero order has valuation `1`.
+* `Valuation.map_sub_one_pow_le_of_pow_eq_one`: a `p ^ n`-th root of unity `ζ`, `p` prime, has
+  `v (ζ - 1) ^ p ^ n ≤ v p`.
 
 The elements `x` with `v (x - 1) < 1`, those congruent to `1` modulo the maximal ideal of the
 valuation, have valuation `1` and are closed under products, inverses, quotients and powers. Two
@@ -46,6 +57,19 @@ equal (in particular, one is congruent to `1` only if it is `1`):
   `m`-th roots of unity with `v m = 1` and `v (x - y) < 1` are equal.
 * `Valuation.exists_monotone_mul`: for any `t : m → Rˣ` over a finite linear order `m`, there
   exists `d : m → Rˣ` such that both `i ↦ v (d i)` and `i ↦ v ((d * t) i)` are monotone.
+* `Valuation.map_pow_apply_of_forall_map_eq`, `Valuation.map_prod_range_pow_apply`: a
+  valuation-preserving ring endomorphism preserves `v` on every iterate `σ ^ l` and sends
+  `∏ l < p, (σ ^ l) x` to `v x ^ p`.
+* `Valuation.IsEquiv.monotone_valuation_comp_map_iff`,
+  `Valuation.IsEquiv.strictMono_valuation_comp_map_iff`: invariance of monotonicity and strict
+  monotonicity of valuation sequences under equivalent valuations.
+
+## Provenance
+
+`Valuation.map_sub_one_pow_le_of_pow_eq_one` is adapted from the lemma of the same name in
+`grh/src/Lib/Shimura/GoodReduction/MultiplicativeNorm.lean` of grh-lean
+(https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC),
+stated there for valuations `ℂ → ℝ≥0`.
 -/
 
 public section
@@ -61,6 +85,35 @@ theorem map_add_pow_le_max (x y : R) (n : ℕ) : v (x + y) ^ n ≤ max (v x ^ n)
 /-- Every natural number has value at most `1`. -/
 theorem map_natCast_le_one (n : ℕ) : v (n : R) ≤ 1 := by
   simpa using v.map_sum_le (s := Finset.range n) (f := fun _ ↦ 1) fun _ _ ↦ v.map_one.le
+
+/-- Every integer has value at most `1`. -/
+theorem map_intCast_le_one (n : ℤ) : v (n : R) ≤ 1 := by
+  obtain ⟨k, rfl | rfl⟩ := n.eq_nat_or_neg <;> simp [v.map_natCast_le_one]
+
+/-- A natural number coprime to a natural number of value less than `1` has value `1`. -/
+theorem map_natCast_eq_one_of_coprime {m n : ℕ} (h : m.Coprime n) (hn : v (n : R) < 1) :
+    v (m : R) = 1 := by
+  refine (v.map_natCast_le_one m).antisymm (not_lt.mp fun hm ↦ ?_)
+  -- Bézout's identity `1 = m * a + n * b` in `ℤ`, read in `R`.
+  have hbez : (1 : R) = m * (m.gcdA n : R) + n * (m.gcdB n : R) := by
+    exact_mod_cast congrArg (Int.cast : ℤ → R) (h ▸ Nat.gcd_eq_gcd_ab m n)
+  have hlt : v ((m : R) * (m.gcdA n : R) + n * (m.gcdB n : R)) < 1 :=
+    v.map_add_lt
+      (by rw [map_mul]; exact (mul_le_of_le_one_right' (v.map_intCast_le_one _)).trans_lt hm)
+      (by rw [map_mul]; exact (mul_le_of_le_one_right' (v.map_intCast_le_one _)).trans_lt hn)
+  rw [← hbez, map_one] at hlt
+  exact hlt.false
+
+/-- A natural number `n` of value less than `1` has value at most that of every prime `ℓ`:
+either `ℓ ∣ n`, or `ℓ` is coprime to `n` and has value `1`. -/
+theorem map_natCast_le_map_natCast_of_prime {ℓ n : ℕ} (hℓ : ℓ.Prime) (hn : v (n : R) < 1) :
+    v (n : R) ≤ v (ℓ : R) := by
+  by_cases hdvd : ℓ ∣ n
+  · obtain ⟨k, rfl⟩ := hdvd
+    rw [Nat.cast_mul, map_mul]
+    exact mul_le_of_le_one_right' (v.map_natCast_le_one k)
+  · rw [v.map_natCast_eq_one_of_coprime ((Nat.Prime.coprime_iff_not_dvd hℓ).mpr hdvd) hn]
+    exact hn.le
 
 /-- When `x` and `y` have distinct valuations, `v (x - y) = max (v x) (v y)`. -/
 theorem map_sub_of_distinct_val {x y : R} (h : v x ≠ v y) : v (x - y) = max (v x) (v y) := by
@@ -102,6 +155,25 @@ theorem map_mul_mul_inv_le {K Γ₀ : Type*} [DivisionRing K] [LinearOrderedComm
 /-- A root of unity of nonzero order has valuation `1`. -/
 theorem map_eq_one_of_pow_eq_one {z : R} {n : ℕ} (hn : n ≠ 0) (hz : z ^ n = 1) : v z = 1 :=
   (pow_eq_one_iff_of_nonneg zero_le hn).mp (by rw [← map_pow, hz, map_one])
+
+/-- A `p ^ n`-th root of unity `ζ`, for a prime `p`, satisfies `v (ζ - 1) ^ p ^ n ≤ v p`. In
+particular, if `v p < 1` then `v (ζ - 1) < 1`, so `ζ` is congruent to `1` modulo the maximal
+ideal of the valuation ring. -/
+theorem map_sub_one_pow_le_of_pow_eq_one {p n : ℕ} (hp : p.Prime) {ζ : R} (hζ : ζ ^ p ^ n = 1) :
+    v (ζ - 1) ^ p ^ n ≤ v p := by
+  have hζ1 : v (ζ - 1) ≤ 1 := (v.map_sub ζ 1).trans
+    (by rw [v.map_eq_one_of_pow_eq_one (pow_ne_zero n hp.ne_zero) hζ, v.map_one, max_self])
+  -- the binomial theorem gives `ζ ^ p ^ n = 1 + (ζ - 1) ^ p ^ n + p * r` with `v r ≤ 1`
+  have hbin := (Commute.one_left (ζ - 1)).add_pow_prime_pow_eq' hp n
+  rw [add_sub_cancel, hζ, one_pow] at hbin
+  set r := ∑ k ∈ Finset.Ioo 0 (p ^ n), 1 ^ k * (ζ - 1) ^ (p ^ n - k) * ((p ^ n).choose k / p : ℕ)
+  have hr : v r ≤ 1 := v.map_sum_le fun k _ ↦ by
+    rw [v.map_mul, v.map_mul, one_pow, v.map_one, one_mul, v.map_pow]
+    exact mul_le_one' (pow_le_one' hζ1 _) (v.map_natCast_le_one _)
+  have hsum : (ζ - 1) ^ p ^ n + p * r = 0 := by
+    rw [← add_right_inj (1 : R), ← add_assoc, ← hbin, add_zero]
+  rw [← v.map_pow, eq_neg_of_add_eq_zero_left hsum, v.map_neg, v.map_mul]
+  exact mul_le_of_le_one_right' hr
 
 /-- An element congruent to `1` modulo the maximal ideal of `v` has valuation `1`. -/
 theorem map_eq_one_of_sub_one_lt_one {x : R} (hx : v (x - 1) < 1) : v x = 1 := by
@@ -159,6 +231,24 @@ theorem eq_of_pow_eq_one_of_sub_lt_one {R : Type*} [CommRing R] [NoZeroDivisors 
     _ = (x * y ^ (m - 1)) * y := (mul_assoc _ _ _).symm
     _ = y := by rw [h1, one_mul]
 
+/-- A valuation-preserving ring endomorphism preserves `v` on every iterate `σ ^ l`. -/
+theorem map_pow_apply_of_forall_map_eq {σ : R →+* R} (hv : ∀ x : R, v (σ x) = v x)
+    (l : ℕ) (x : R) : v ((σ ^ l) x) = v x := by
+  rw [RingHom.coe_pow]
+  induction l with
+  | zero => rfl
+  | succ l ih => rw [Function.iterate_succ_apply', hv, ih]
+
+/-- For a valuation-preserving ring endomorphism `σ : R →+* R` of a commutative ring, the
+valuation of the `p`-fold norm product `∏ l < p, (σ ^ l) x` is `v x ^ p`. -/
+theorem map_prod_range_pow_apply {R Γ₀ : Type*} [CommRing R]
+    [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation R Γ₀) {σ : R →+* R}
+    (hv : ∀ x : R, v (σ x) = v x) (p : ℕ) (x : R) :
+    v (∏ l ∈ Finset.range p, (σ ^ l) x) = v x ^ p := by
+  rw [map_prod,
+    Finset.prod_congr rfl fun l _ ↦ v.map_pow_apply_of_forall_map_eq hv l x,
+    Finset.prod_const, Finset.card_range]
+
 end Valuation
 
 namespace Valuation
@@ -207,5 +297,27 @@ theorem exists_monotone_mul {R Γ₀ m : Type*} [Ring R] [LinearOrderedCommGroup
       _ = v ((u ^ (e j : ℕ) * t j : Rˣ) : R) := by simp
 
 end Valuation
+
+namespace Valuation.IsEquiv
+
+variable {R S Γ₀ Γ₀' m : Type*} [Ring R] [Ring S]
+  [LinearOrderedCommMonoidWithZero Γ₀] [LinearOrderedCommMonoidWithZero Γ₀'] [Preorder m]
+  {v : Valuation R Γ₀} {w : Valuation S Γ₀'} {ι : R →+* S}
+
+/-- Under `ι : R →+* S` with `(w.comap ι).IsEquiv v`, `i ↦ w (ι (t i))` is monotone
+iff `i ↦ v (t i)` is monotone. -/
+theorem monotone_valuation_comp_map_iff (hι : (w.comap ι).IsEquiv v) {t : m → R} :
+    (Monotone fun i ↦ w (ι (t i))) ↔ Monotone fun i ↦ v (t i) := by
+  refine forall₂_congr fun i j ↦ imp_congr_right fun _ ↦ ?_
+  simpa only [Valuation.comap_apply] using hι (t i) (t j)
+
+/-- Under `ι : R →+* S` with `(w.comap ι).IsEquiv v`, `i ↦ w (ι (t i))` is strictly increasing
+iff `i ↦ v (t i)` is strictly increasing. -/
+theorem strictMono_valuation_comp_map_iff (hι : (w.comap ι).IsEquiv v) {t : m → R} :
+    (StrictMono fun i ↦ w (ι (t i))) ↔ StrictMono fun i ↦ v (t i) := by
+  refine forall₂_congr fun i j ↦ imp_congr_right fun _ ↦ ?_
+  simpa only [Valuation.comap_apply] using hι.lt_iff_lt (x := t i) (y := t j)
+
+end Valuation.IsEquiv
 
 end

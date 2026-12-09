@@ -73,6 +73,8 @@ follows from the tensor product of eigenbases.
   the Brauer character of a tensor product is the product at every element of order dividing `m`.
 * `Representation.brauerCharacter_eq_of_dvd`: compatibility with a change of `m` to a multiple and
   of `τ` to an isomorphism that agrees with it on the `m`-th roots of unity.
+* `Representation.brauerCharacter_eq_map`: changing the target ring of `τ` along a ring
+  homomorphism maps the Brauer character.
 * `Representation.brauerCharacter_baseChange`: when `k` contains a primitive `m`-th root of
   unity, invariance under scalar extension to `k'` with an isomorphism `τ'` compatible with `τ`, at
   every element of order dividing `m`.
@@ -405,6 +407,25 @@ theorem brauerCharacter_eq_of_dvd {m' : ℕ} [NeZero m']
         (orderOf_dvd_iff_pow_eq_one.1 ((orderOf_map_dvd ρ g).trans hgm)) (isRoot_of_mem_roots hx)))
   · rw [brauerCharacter_of_not_coprime p τ' ρ hg, brauerCharacter_of_not_coprime p τ ρ hg]
 
+/-- **Change of the target ring.** Let `f : L →+* L'` be a ring homomorphism and `τ'` an
+isomorphism into the `m`-th roots of unity of `L'` that is `τ` followed by `f`. Then the Brauer
+character for `τ'` is `f` of the Brauer character for `τ`. -/
+theorem brauerCharacter_eq_map {L' : Type*} [CommRing L'] (f : L →+* L')
+    (τ' : rootsOfUnity m k ≃* rootsOfUnity m L')
+    (hτ : ∀ ζ : rootsOfUnity m k, ((τ' ζ : L'ˣ) : L') = f ((τ ζ : Lˣ) : L)) (g : G) :
+    ρ.brauerCharacter p τ' g = f (ρ.brauerCharacter p τ g) := by
+  by_cases hg : p.Coprime (orderOf g)
+  · rw [brauerCharacter_of_coprime p τ' ρ hg, brauerCharacter_of_coprime p τ ρ hg,
+      map_multiset_sum, Multiset.map_map]
+    refine congrArg Multiset.sum (Multiset.map_congr rfl fun x _ ↦ ?_)
+    by_cases hx : x ^ m = 1
+    · rw [Function.comp_apply, rootsOfUnityLift_of_pow_eq_one τ' hx,
+        rootsOfUnityLift_of_pow_eq_one τ hx, hτ]
+    · rw [Function.comp_apply, rootsOfUnityLift_of_pow_ne_one τ' hx,
+        rootsOfUnityLift_of_pow_ne_one τ hx, map_zero]
+  · rw [brauerCharacter_of_not_coprime p τ' ρ hg, brauerCharacter_of_not_coprime p τ ρ hg,
+      map_zero]
+
 /-- **Invariance under scalar extension.** Let `k'` be a field extension of `k` and `τ'` an
 isomorphism for `k'` that agrees with `τ` on the `m`-th roots of unity of `k`. If `k` contains a
 primitive `m`-th root of unity, then at every element whose order divides `m`, the Brauer
@@ -423,6 +444,17 @@ theorem brauerCharacter_baseChange [HasEnoughRootsOfUnity k m] (k' : Type*) [Fie
     rw [roots_prod_X_sub_C_map, Multiset.map_map]
     exact Finset.sum_congr rfl fun i _ ↦ hτ _ (hd i)
   · rw [brauerCharacter_of_not_coprime p τ' _ hg, brauerCharacter_of_not_coprime p τ ρ hg]
+
+/-- **Scalar extension without roots of unity.** Let `k'` be a field extension of `k` and `σ'` a
+representation over `k'` whose characteristic polynomial at `g` is that of `ρ g` mapped to `k'`.
+Then the Brauer character of `k' ⊗[k] V` at `g` is that of `σ'`, for every `τ'`; `k` need not
+contain any root of unity. -/
+theorem brauerCharacter_baseChange_eq_of_charpoly (k' : Type*) [Field k'] [Algebra k k']
+    {W' : Type*} [AddCommGroup W'] [Module k' W'] [FiniteDimensional k' W']
+    (σ' : Representation k' G W') (τ' : rootsOfUnity m k' ≃* rootsOfUnity m L) {g : G}
+    (h : (σ' g).charpoly = (ρ g).charpoly.map (algebraMap k k')) :
+    (ρ.baseChange k').brauerCharacter p τ' g = σ'.brauerCharacter p τ' g := by
+  simp only [brauerCharacter, baseChange_apply, LinearMap.charpoly_baseChange, h]
 
 /-- **Tensor products.** If `k` contains a primitive `m`-th root of unity, then at every element
 whose order divides `m`, the Brauer character of `ρ ⊗ σ` is the product of those of `ρ` and

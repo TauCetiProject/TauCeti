@@ -26,6 +26,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.SpecialFunctions.Log.InvLog
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # Integrability of logarithms
@@ -281,13 +282,8 @@ integrable. -/
 theorem locallyIntegrable_log_norm_sub {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
     [μ.IsAddHaarMeasure] (z : E) :
-    LocallyIntegrable (fun w : E ↦ Real.log ‖z - w‖) μ := by
-  -- The kernel is `log ‖·‖` composed with the measure-preserving reflection `w ↦ z - w`.
-  have hmap : μ.map (Homeomorph.subLeft z) = μ := (μ.measurePreserving_sub_left z).map_eq
-  have hloc : LocallyIntegrable (fun x : E ↦ Real.log ‖x‖) (μ.map (Homeomorph.subLeft z)) := by
-    rw [hmap]
-    exact locallyIntegrable_log_norm
-  exact (locallyIntegrable_map_homeomorph _).1 hloc
+    LocallyIntegrable (fun w : E ↦ Real.log ‖z - w‖) μ :=
+  locallyIntegrable_log_norm.comp_sub_left z
 
 /-- Every natural power `t ↦ (log t) ^ k` of the real logarithm is interval integrable on every
 interval. For `k = 1` this is Mathlib's `intervalIntegrable_log'`. -/

@@ -437,6 +437,16 @@ theorem apply_rectangleTrans {N : Type*} (f : M → N) (u₁ u₂ : ℝ × ℝ �
   · rw [curveConcat_of_lt h, curveConcat_of_lt h, Function.comp_apply]
 
 omit [TopologicalSpace M] in
+/-- A map depending only on the second coordinate, concatenated with itself, is unchanged. -/
+@[simp]
+theorem rectangleTrans_comp_snd (g : ℝ → M) (z : ℝ × ℝ) :
+    rectangleTrans (g ∘ Prod.snd) (g ∘ Prod.snd) z = g z.2 := by
+  rw [rectangleTrans]
+  rcases le_or_gt z.1 2⁻¹ with h | h
+  · rw [curveConcat_of_le h, Function.comp_apply]
+  · rw [curveConcat_of_lt h, Function.comp_apply]
+
+omit [TopologicalSpace M] in
 /-- The concatenation of two maps with values in a set `A` has values in `A`. -/
 theorem rectangleTrans_mem {u₁ u₂ : ℝ × ℝ → M} {A : Set M} (h₁ : ∀ z, u₁ z ∈ A)
     (h₂ : ∀ z, u₂ z ∈ A) (z : ℝ × ℝ) : rectangleTrans u₁ u₂ z ∈ A := by
@@ -468,6 +478,35 @@ theorem rectangleTrans_eq_right {u₁ u₂ : ℝ × ℝ → M} (h : ∀ t, u₁ 
     (fun r hr ↦ by rw [Real.smoothTransition.one_of_one_le hr])
     (fun r hr ↦ by rw [Real.smoothTransition.zero_of_nonpos hr, h]) hz]
   rfl
+
+omit [TopologicalSpace M] in
+/-- **The concatenation reparametrizes the concatenation of paths.** For `s ∈ [0, 1]` and
+`c = Path.transReparam id id s`, the concatenation at `(s, t)` is `u₁ (2 c, t)` if `c ≤ 1/2` and
+`u₂ (2 c - 1, t)` otherwise: the curve `s ↦ rectangleTrans u₁ u₂ (s, t)` on `[0, 1]` is the
+concatenation `Path.trans` of `s ↦ u₁ (s, t)` and `s ↦ u₂ (s, t)`, reparametrized by
+`Path.transReparam id id`. -/
+theorem rectangleTrans_apply_eq_ite {u₁ u₂ : ℝ × ℝ → M} (h : ∀ t, u₁ (1, t) = u₂ (0, t))
+    (s : unitInterval) (t : ℝ) :
+    rectangleTrans u₁ u₂ (s, t) = if (Path.transReparam id id s : ℝ) ≤ 1 / 2 then
+      u₁ (2 * Path.transReparam id id s, t) else u₂ (2 * Path.transReparam id id s - 1, t) := by
+  have hβ₀ := Real.smoothTransition.nonneg (3 * (s : ℝ) - 2)
+  have hβ₁ := Real.smoothTransition.le_one (3 * (s : ℝ))
+  rcases le_or_gt (s : ℝ) (1 / 2) with hs | hs
+  · -- First half: `u₁`.
+    rw [Path.coe_transReparam_of_le hs, id, ite_eq_left (by linarith),
+      rectangleTrans_eq_left h (by simp only; linarith)]
+    simp only [Function.comp_apply, Prod.map_apply, id_eq]
+    congr 2
+    ring
+  · rw [Path.coe_transReparam_of_lt hs, id, rectangleTrans_eq_right h (by simp only; linarith)]
+    simp only [Function.comp_apply, Prod.map_apply, id_eq]
+    split_ifs with hc
+    · -- Second half, while the concatenation rests at the common edge.
+      have hz : Real.smoothTransition (3 * (s : ℝ) - 2) = 0 := by linarith
+      rw [hz, ← h]
+      norm_num
+    · congr 2
+      ring
 
 /-- The concatenation of two `C^n` maps sharing an edge is `C^n`. -/
 theorem contMDiff_rectangleTrans {n : ℕ∞} {u₁ u₂ : ℝ × ℝ → M}

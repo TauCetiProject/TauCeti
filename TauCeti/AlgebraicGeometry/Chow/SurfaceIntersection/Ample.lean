@@ -11,7 +11,7 @@ import TauCeti.AlgebraicGeometry.CartierDivisor.Effective.Ample
 import TauCeti.AlgebraicGeometry.Chow.DivisorClass
 import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Restriction
 import TauCeti.AlgebraicGeometry.Chow.TopDimension
-import TauCeti.AlgebraicGeometry.Curves.Degree.Ample
+import TauCeti.AlgebraicGeometry.IntersectionNumber.Ample
 
 /-!
 # Ample classes meet curves positively on surfaces
@@ -64,14 +64,8 @@ theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_pos_of_isAmple
     {I : X.IdealSheafData} (hI : I.IsEffectiveCartier) [IsIntegral I.subscheme]
     (hdim : topologicalKrullDim I.subscheme = 1) {a : LineBundleClass X} (ha : a.IsAmple) :
     0 < classIntersectionNumber k X (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ a := by
-  have : Nontrivial I.subscheme := nontrivial_of_topologicalKrullDim_pos (by rw [hdim]; decide)
-  have : I.subscheme.IsProjectiveOver k :=
-    Scheme.IsProjectiveOver.of_isClosedImmersion k I.subschemeι
-  have : RelativeDimensionLE 1 (I.subscheme ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_field _).mpr hdim.le
-  rw [classIntersectionNumber_inv_mk_toInvertibleSheaf k I hI hdim.le,
-    LineBundleClass.intersectionNumber_def]
-  exact (ha.pullback I.subschemeι).eulerDegree_pos k
+  rw [classIntersectionNumber_inv_mk_toInvertibleSheaf k I hI hdim.le]
+  exact ha.intersectionNumber_pos I.subschemeι hdim
 
 variable [IsIntegral X] [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
 

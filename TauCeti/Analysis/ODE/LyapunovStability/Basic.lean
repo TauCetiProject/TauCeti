@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.ODE.Basic
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
+import TauCeti.Analysis.ODE.ExistUnique
 import Mathlib.Analysis.ODE.Transform
 import Mathlib.Analysis.SpecialFunctions.Exp
 
@@ -17,9 +19,14 @@ import Mathlib.Analysis.SpecialFunctions.Exp
 `x′ = f x` from a prescribed initial point on nonnegative time.
 Restarting a forward solution at a nonnegative time gives a forward solution
 from the point reached at that time. Every complete integral curve with the prescribed initial
-value belongs to the forward-solution set. `TauCeti.IsLyapunovStable` requires existence
-and uniform closeness of forward solutions from sufficiently close initial points.
-`TauCeti.isLyapunovStable_iff` characterizes this predicate.
+value belongs to the forward-solution set. When `f` is Lipschitz near each point of one of them,
+in particular when it is continuously differentiable there, two forward solutions from the same
+point agree at all nonnegative times (`TauCeti.eqOn_of_mem_forwardSolutions_of_lipschitzOnWith`,
+`TauCeti.eqOn_of_mem_forwardSolutions_of_contDiffAt`). `TauCeti.IsLyapunovStable` requires
+existence and uniform closeness of forward solutions from sufficiently close initial points.
+`TauCeti.isLyapunovStable_iff` characterizes this predicate, and
+`TauCeti.not_isLyapunovStable_iff` characterizes its failure by nearby initial points
+with no forward solution or a solution reaching a fixed distance at a positive time.
 `TauCeti.IsLyapunovStable.eq_of_mem_forwardSolutions` shows that forward solutions from a
 stable point are constant, and `TauCeti.IsLyapunovStable.eq_zero` shows it is an equilibrium.
 `TauCeti.IsAsymptoticallyStable` and `TauCeti.IsGloballyAsymptoticallyStable` add convergence
@@ -72,6 +79,30 @@ theorem mem_forwardSolutions_of_isIntegralCurve (hγ : IsIntegralCurve γ (fun _
     (h₀ : γ 0 = x) : γ ∈ forwardSolutions f x :=
   mem_forwardSolutions_iff.mpr ⟨h₀, hγ.isIntegralCurveOn _⟩
 
+/-- Two forward solutions of `x′ = f x` from the same point agree at every nonnegative time,
+provided `f` is Lipschitz on a neighbourhood of each point the first one passes through then.
+Their values at negative times are unconstrained. -/
+theorem eqOn_of_mem_forwardSolutions_of_lipschitzOnWith {δ : ℝ → E}
+    (hγ : γ ∈ forwardSolutions f x) (hδ : δ ∈ forwardSolutions f x)
+    (hf : ∀ t ≥ 0, ∃ K, ∃ U ∈ 𝓝 (γ t), LipschitzOnWith K f U) :
+    Set.EqOn γ δ (Set.Ici 0) := by
+  obtain ⟨hγ₀, hγc⟩ := mem_forwardSolutions_iff.mp hγ
+  obtain ⟨hδ₀, hδc⟩ := mem_forwardSolutions_iff.mp hδ
+  refine isPreconnected_Ici.ode_eqOn (V := fun p ↦ f p.2) (fun t ht ↦ ?_) Set.self_mem_Ici
+    (hγ₀.trans hδ₀.symm) hγc hδc
+  obtain ⟨K, U, hU, hK⟩ := hf t (Set.mem_Ici.mp ht)
+  exact ⟨K, Set.univ ×ˢ U, prod_mem_nhds Filter.univ_mem hU, fun _ ↦ hK.mono fun _ hy ↦ hy.2⟩
+
+/-- Two forward solutions of `x′ = f x` from the same point agree at every nonnegative time,
+provided `f` is continuously differentiable at each point the first one passes through then;
+in particular for a `C¹` field. -/
+theorem eqOn_of_mem_forwardSolutions_of_contDiffAt {δ : ℝ → E}
+    (hγ : γ ∈ forwardSolutions f x) (hδ : δ ∈ forwardSolutions f x)
+    (hf : ∀ t ≥ 0, ContDiffAt ℝ 1 f (γ t)) :
+    Set.EqOn γ δ (Set.Ici 0) :=
+  eqOn_of_mem_forwardSolutions_of_lipschitzOnWith hγ hδ fun t ht ↦
+    (hf t ht).exists_lipschitzOnWith
+
 /-- A point `x₀` is Lyapunov stable for `f` if, for every `ε > 0`, all sufficiently close
 initial points admit forward solutions and every such solution stays within distance
 `ε` of `x₀` at all nonnegative times. See Teschl, *Ordinary Differential Equations and
@@ -89,6 +120,39 @@ theorem isLyapunovStable_iff :
       (forwardSolutions f y).Nonempty ∧
         ∀ γ ∈ forwardSolutions f y, ∀ t ≥ 0, dist (γ t) x < ε :=
   Iff.rfl
+
+-- Keep this out of the simp set so simplification does not expand instability into quantifiers.
+/-- Failure of `IsLyapunovStable f x` means there is a fixed positive radius `ε`
+such that arbitrarily close initial points admit no forward solution or admit one
+reaching distance at least `ε` from `x` at a positive time. See Sontag,
+*Mathematical Control Theory*, Definition 5.8.6. -/
+theorem not_isLyapunovStable_iff :
+    ¬ IsLyapunovStable f x ↔ ∃ ε > 0, ∀ δ > 0, ∃ y, dist y x < δ ∧
+      (forwardSolutions f y = ∅ ∨
+        ∃ γ ∈ forwardSolutions f y, ∃ t > 0, ε ≤ dist (γ t) x) := by
+  rw [isLyapunovStable_iff]
+  constructor
+  · intro h
+    push +distrib Not at h
+    obtain ⟨ε, hε, hescape⟩ := h
+    refine ⟨ε, hε, fun δ hδ ↦ ?_⟩
+    -- Starting inside the escape radius rules out escape at time zero.
+    have hmin : 0 < min δ ε := lt_min hδ hε
+    obtain ⟨y, hy, hfailure⟩ := (hescape (min δ ε)).resolve_left (not_le_of_gt hmin)
+    refine ⟨y, hy.trans_le (min_le_left _ _), ?_⟩
+    rcases hfailure with hnone | ⟨γ, hγ, t, ht, hfar⟩
+    · exact .inl hnone
+    · have ht_pos : 0 < t := by
+        rcases ht.eq_or_lt with rfl | ht_pos
+        · rw [(mem_forwardSolutions_iff.mp hγ).1] at hfar
+          exact (not_lt_of_ge hfar (hy.trans_le (min_le_right _ _))).elim
+        · exact ht_pos
+      exact .inr ⟨γ, hγ, t, ht_pos, hfar⟩
+  · rintro ⟨ε, hε, hescape⟩ hstable
+    obtain ⟨δ, hδ, hclose⟩ := hstable ε hε
+    obtain ⟨y, hy, hnone | ⟨γ, hγ, t, ht, hfar⟩⟩ := hescape δ hδ
+    · exact Set.not_nonempty_iff_eq_empty.mpr hnone (hclose y hy).1
+    · exact not_lt_of_ge hfar ((hclose y hy).2 γ hγ t ht.le)
 
 /-- Every forward solution from a Lyapunov stable point `x` equals `x` at each
 nonnegative time. -/

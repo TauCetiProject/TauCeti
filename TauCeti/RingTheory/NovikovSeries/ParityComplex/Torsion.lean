@@ -37,7 +37,9 @@ It is the torsion class of the parity matrix as a graded matrix (`TauCeti.graded
 `TauCeti.NovikovSeries.parityComplexTorsionClass_eq_gradedMatrixTorsionClass`). If the parity
 matrix of `D'` is obtained from that of `D` by rescaling each generator `i` by a signed deck
 monomial `±e^(s i)` of `K`, with degrees of the same parities, `D'` and `D` have the same class
-(`TauCeti.NovikovSeries.parityComplexTorsionClass_eq_of_parityMatrix_apply_eq`).
+(`TauCeti.NovikovSeries.parityComplexTorsionClass_eq_of_parityMatrix_apply_eq`): such a rescaling is
+the conjugation of the parity matrix by units of trivial class
+(`TauCeti.NovikovSeries.exists_units_parityMatrix_eq_mul_mul`).
 This class does not change under
 
 * the enumeration of the generators of each parity
@@ -64,7 +66,9 @@ the generators of degree `ψ g - 1` by `e^(-k₀)`, and in each residue field of
 torsion by a power of the image of `e^(k₀)`, with an exponent computed in that residue field
 (`TauCeti.NovikovSeries.exists_mk_parityComplexTorsion_add_ker`). This follows from the effect on
 the torsion of a two-periodic complex of rescaling the sources of one differential
-(`HomologicalComplex.exists_parityTorsion_eq_inv_prod_mul_of_toMatrix_eq_mul_diagonal`).
+(`HomologicalComplex.exists_parityTorsion_eq_inv_prod_mul_of_toMatrix_eq_mul_diagonal`), applied
+in each residue field to the rescaling of
+`TauCeti.NovikovSeries.exists_toMatrix_matrixBaseChange_parityComplex_add_ker`.
 
 Shifting the degrees of all generators by an odd integer exchanges the even and odd generators,
 and replaces the class by its componentwise inverse, which inverts each nonzero field component and
@@ -89,6 +93,12 @@ parity torsions vanish in the same residue fields of `Q`
 components where the complexes are acyclic
 (`TauCeti.NovikovSeries.parityComplexTorsion_mul_eq_of_homotopyEquiv`).
 
+The parity torsion is natural in ring homomorphisms `Θ` of the Novikov rings on `ker ψ` that carry
+one parity matrix entrywise to another
+(`TauCeti.NovikovSeries.map_parityComplexTorsion_of_parityMatrix_eq`): a map of reduced Artinian
+algebras compatible with `Θ` sends the one parity torsion to the other, since the two parity
+complexes have the same bases of generators.
+
 ## Main definitions
 
 * `TauCeti.NovikovSeries.parityComplexTorsion`: the componentwise torsion of the parity complex.
@@ -110,6 +120,8 @@ components where the complexes are acyclic
   `TauCeti.NovikovSeries.parityComplexTorsionClass_neg_generator`: independence of the sign of `g`.
 * `TauCeti.NovikovSeries.exists_mk_parityComplexTorsion_add_ker`: replacing `g` by `g + k₀`
   multiplies each residue component of the torsion by a power of the image of `e^(k₀)`.
+* `TauCeti.NovikovSeries.exists_toMatrix_matrixBaseChange_parityComplex_add_ker`: in each residue
+  field, replacing `g` by `g + k₀` rescales the sources of the odd-to-even differential by units.
 * `TauCeti.NovikovSeries.parityComplexTorsionClass_shift_of_even`,
   `TauCeti.NovikovSeries.parityComplexTorsionClass_shift_of_odd`: the class under a shift of the
   degrees.
@@ -124,6 +136,8 @@ components where the complexes are acyclic
   `TauCeti.NovikovSeries.parityComplexTorsion_mul_eq_of_homotopyEquiv`: homotopy equivalent parity
   complexes have parity torsions vanishing in the same components, and products with them are
   determined by the acyclic components.
+* `TauCeti.NovikovSeries.map_parityComplexTorsion_of_parityMatrix_eq`: naturality of the parity
+  torsion in ring homomorphisms carrying one parity matrix to another.
 
 ## References
 
@@ -244,17 +258,20 @@ end LiftChange
 
 section Rescaling
 
-/-- **Rescaling by signed deck monomials.** If the degrees `deg'` and `deg` have the same parities
-and the parity matrix of `D'` is obtained from that of `D` by rescaling each generator `i` by the
-signed deck monomial `ε i e^(s i)`, then `D'` and `D` have the same parity torsion class. -/
-theorem parityComplexTorsionClass_eq_of_parityMatrix_apply_eq {g' : H} {deg' : ι → ℤ}
-    {D' : Matrix ι ι (NovikovSeries R H N)} {hg' : ∀ h, ψ g' ∣ ψ h}
-    {hD' : ∀ i k, D' i k ∈ gradeBy R N ψ (deg' i + 1 - deg' k)} {hDD' : D' * D' = 0}
-    (hdeg : ∀ i, (deg' i : ZMod 2) = deg i) (ε : ι → ℤˣ) (s : ι → ψ.ker)
+omit [Fintype ι] [IsArtinianRing Q] [IsReduced Q] in
+/-- **Signed deck monomials as units.** If the parity matrix of `D'` is obtained from that of `D` by
+rescaling each generator `i` by the signed deck monomial `ε i e^(s i)` of `ker ψ`, then it is the
+conjugate of the parity matrix of `D` by units of the Novikov series on `ker ψ` whose images in `Q`
+have trivial classes modulo signed deck monomials. -/
+theorem exists_units_parityMatrix_eq_mul_mul {g' : H} {deg' : ι → ℤ}
+    {D' : Matrix ι ι (NovikovSeries R H N)} (ε : ι → ℤˣ) (s : ι → ψ.ker)
     (hP : ∀ i k, parityMatrix ψ g' deg' D' i k = ((ε i * ε k : ℤˣ) : ℤ) •
       (single (s i) 1 * parityMatrix ψ g deg D i k * single (-s k) 1)) :
-    parityComplexTorsionClass ψ g' deg' D' hg' hψ hD' hDD' Q =
-      parityComplexTorsionClass ψ g deg D hg hψ hD hDD Q := by
+    ∃ u : ι → (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype))ˣ,
+      (∀ i k, parityMatrix ψ g' deg' D' i k = u i * parityMatrix ψ g deg D i k * ↑(u k)⁻¹) ∧
+      ∀ i, (TauCeti.TorsionClass.mk _
+        (algebraMap (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) Q (u i)) :
+        TorsionClass R (N.comp ψ.ker.subtype) Q) = 1 := by
   -- The signed deck monomial `ε i e^(s i)` as a unit of the Novikov series on `ker ψ`.
   let u (i : ι) : (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype))ˣ :=
     Units.map (Int.castRingHom _).toMonoidHom (ε i) *
@@ -267,9 +284,7 @@ theorem parityComplexTorsionClass_eq_of_parityMatrix_apply_eq {g' : H} {deg' : �
     -- The sign squares to `1`, and the monomials `e^(s i)` and `e^(-s i)` are inverse.
     Units.inv_eq_of_mul_eq_one_right <| by
       simp [hu, mul_mul_mul_comm, single_mul_single, ← Int.cast_mul, Int.isUnit_mul_self]
-  rw [parityComplexTorsionClass_eq_gradedMatrixTorsionClass,
-    parityComplexTorsionClass_eq_gradedMatrixTorsionClass]
-  refine gradedMatrixTorsionClass_eq_of_apply_eq_mul_mul hdeg u (fun i k ↦ ?_) fun i ↦ ?_
+  refine ⟨u, fun i k ↦ ?_, fun i ↦ ?_⟩
   · rw [hP, hu, hu', zsmul_eq_mul, Units.val_mul, Int.cast_mul]
     ring
   · rw [hu, _root_.map_mul, _root_.map_mul,
@@ -278,6 +293,22 @@ theorem parityComplexTorsionClass_eq_of_parityMatrix_apply_eq {g' : H} {deg' : �
     simpa using TauCeti.TorsionClass.mk_monomial
       (AddMonoidAlgebra.deckUnitsHom R ((algebraMap _ Q).comp ofAddMonoidAlgebra))
       (Multiplicative.ofAdd (s i))
+
+/-- **Rescaling by signed deck monomials.** If the degrees `deg'` and `deg` have the same parities
+and the parity matrix of `D'` is obtained from that of `D` by rescaling each generator `i` by the
+signed deck monomial `ε i e^(s i)`, then `D'` and `D` have the same parity torsion class. -/
+theorem parityComplexTorsionClass_eq_of_parityMatrix_apply_eq {g' : H} {deg' : ι → ℤ}
+    {D' : Matrix ι ι (NovikovSeries R H N)} {hg' : ∀ h, ψ g' ∣ ψ h}
+    {hD' : ∀ i k, D' i k ∈ gradeBy R N ψ (deg' i + 1 - deg' k)} {hDD' : D' * D' = 0}
+    (hdeg : ∀ i, (deg' i : ZMod 2) = deg i) (ε : ι → ℤˣ) (s : ι → ψ.ker)
+    (hP : ∀ i k, parityMatrix ψ g' deg' D' i k = ((ε i * ε k : ℤˣ) : ℤ) •
+      (single (s i) 1 * parityMatrix ψ g deg D i k * single (-s k) 1)) :
+    parityComplexTorsionClass ψ g' deg' D' hg' hψ hD' hDD' Q =
+      parityComplexTorsionClass ψ g deg D hg hψ hD hDD Q := by
+  obtain ⟨u, hu, hm⟩ := exists_units_parityMatrix_eq_mul_mul ψ Q ε s hP
+  rw [parityComplexTorsionClass_eq_gradedMatrixTorsionClass,
+    parityComplexTorsionClass_eq_gradedMatrixTorsionClass]
+  exact gradedMatrixTorsionClass_eq_of_apply_eq_mul_mul hdeg u hu hm
 
 /-- **Independence of the orientations.** Reversing the orientations of the generators `i` with
 `ε i = -1` does not change the parity torsion class. -/
@@ -347,6 +378,68 @@ private theorem toMatrix_matrixBaseChange_parityComplex_add_ker
   simp only [Matrix.map_apply, toMatrix_gradedMatrixComplex_d_reindex_apply (κ := fun _ ↦ Fin _) σ,
     parityMatrix_add_ker_of_mem_Ico hg hD hdeg, _root_.map_mul]
 
+omit [IsArtinianRing Q] [IsReduced Q] in
+/-- **Changing the generator `g` by an element of `ker ψ`, in a residue field.** When the degrees
+lie in `[0, ψ g)`, replacing `g` by `g + k₀`, with `k₀ ∈ ker ψ`, keeps the matrix of the
+even-to-odd differential of the coordinate base change of the parity complex to a residue field
+`Q ⧸ m` of `Q`, and rescales the sources of its odd-to-even differential by units `w j` such that
+the inverse of the product of the `w j` over any finite set of indices is a power of the image of
+`e^(k₀)`. -/
+theorem exists_toMatrix_matrixBaseChange_parityComplex_add_ker
+    (hdeg : ∀ i, deg i ∈ Set.Ico 0 (ψ g)) (k₀ : ψ.ker) (hg' : ∀ h, ψ (g + k₀) ∣ ψ h)
+    (m : MaximalSpectrum Q) :
+    ∃ w : Fin (Fintype.card {i // ((deg i : ℤ) : ZMod 2) = 1}) → (Q ⧸ m.asIdeal)ˣ,
+      LinearMap.toMatrix (matrixBaseChangeBasis _ _ _ 0) (matrixBaseChangeBasis _ _ _ 1)
+          (((parityComplex ψ (g + k₀) deg D hg' hψ hD hDD).matrixBaseChange
+            (fun a ↦ (gradedMatrixComplexBasis _ _ _ _ a).reindex (Fintype.equivFin _))
+            ((Ideal.Quotient.mk m.asIdeal).comp (algebraMap _ Q))).d 0 1).hom =
+        LinearMap.toMatrix (matrixBaseChangeBasis _ _ _ 0) (matrixBaseChangeBasis _ _ _ 1)
+          (((parityComplex ψ g deg D hg hψ hD hDD).matrixBaseChange
+            (fun a ↦ (gradedMatrixComplexBasis _ _ _ _ a).reindex (Fintype.equivFin _))
+            ((Ideal.Quotient.mk m.asIdeal).comp (algebraMap _ Q))).d 0 1).hom ∧
+      LinearMap.toMatrix (matrixBaseChangeBasis _ _ _ 1) (matrixBaseChangeBasis _ _ _ 0)
+          (((parityComplex ψ (g + k₀) deg D hg' hψ hD hDD).matrixBaseChange
+            (fun a ↦ (gradedMatrixComplexBasis _ _ _ _ a).reindex (Fintype.equivFin _))
+            ((Ideal.Quotient.mk m.asIdeal).comp (algebraMap _ Q))).d 1 0).hom =
+        LinearMap.toMatrix (matrixBaseChangeBasis _ _ _ 1) (matrixBaseChangeBasis _ _ _ 0)
+          (((parityComplex ψ g deg D hg hψ hD hDD).matrixBaseChange
+            (fun a ↦ (gradedMatrixComplexBasis _ _ _ _ a).reindex (Fintype.equivFin _))
+            ((Ideal.Quotient.mk m.asIdeal).comp (algebraMap _ Q))).d 1 0).hom *
+          Matrix.diagonal (fun j ↦ (w j : Q ⧸ m.asIdeal)) ∧
+      ∀ J : Finset _, ∃ r : ℕ, (∏ j ∈ J, (w j : Q ⧸ m.asIdeal))⁻¹ =
+        Ideal.Quotient.mk m.asIdeal (algebraMap (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) Q
+          (single k₀ 1)) ^ r := by
+  classical
+  set φ := (Ideal.Quotient.mk m.asIdeal).comp
+    (algebraMap (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) Q)
+  -- The image `u` of `e^(-k₀)` in the residue field, a unit with inverse the image of `e^(k₀)`.
+  have hu : φ (single (-k₀) 1) * φ (single k₀ 1) = 1 := by
+    rw [← _root_.map_mul, single_mul_single, neg_add_cancel, mul_one, single_zero_one,
+      _root_.map_one]
+  let u : (Q ⧸ m.asIdeal)ˣ := ⟨φ (single (-k₀) 1), φ (single k₀ 1), hu, by rw [mul_comm, hu]⟩
+  let σ (a : ZMod 2) := Fintype.equivFin {i // ((deg i : ℤ) : ZMod 2) = a}
+  -- An even generator does not have the odd degree `ψ g - 1`.
+  have heven (i : {i // ((deg i : ℤ) : ZMod 2) = 0}) : deg (i : ι) ≠ ψ g - 1 := fun h ↦ by
+    have hi := i.property
+    rw [h, Int.cast_sub, (ZMod.intCast_eq_zero_iff_even).2 (hψ g), Int.cast_one] at hi
+    exact absurd hi (by decide)
+  refine ⟨fun j ↦ if deg ((σ 1).symm j : ι) = ψ g - 1 then u else 1, ?_, ?_, fun J ↦ ?_⟩
+  · -- The even rows of the parity matrix do not change.
+    ext r s
+    rw [toMatrix_matrixBaseChange_parityComplex_add_ker ψ hg hψ hD hDD hdeg k₀ hg']
+    simp only [heven, ↓reduceIte, _root_.map_one, one_mul]
+  · -- The odd rows of degree `ψ g - 1` are multiplied by `e^(-k₀)`.
+    ext r s
+    rw [toMatrix_matrixBaseChange_parityComplex_add_ker ψ hg hψ hD hDD hdeg k₀ hg',
+      Matrix.mul_diagonal, mul_comm]
+    simp only [u, σ, apply_ite Units.val, apply_ite φ, Units.val_one, _root_.map_one]
+  -- The product of the `w j` over `J` is the power of `u` counting the generators of degree
+  -- `ψ g - 1` in `J`, and the inverse of `u` is the image of `e^(k₀)`.
+  refine ⟨(J.filter fun j ↦ deg ((σ 1).symm j : ι) = ψ g - 1).card, ?_⟩
+  simp only [apply_ite Units.val, Units.val_one, Finset.prod_ite, Finset.prod_const, one_pow,
+    mul_one]
+  rw [← inv_pow, inv_eq_of_mul_eq_one_right hu, RingHom.comp_apply]
+
 /-- **Changing the generator `g` by an element of `ker ψ`.** Let the degrees of the generators lie
 in the fundamental interval `[0, ψ g)`. Replacing `g` by `g + k₀`, with `k₀ ∈ ker ψ`, multiplies the
 rows of the parity matrix at the generators of degree `ψ g - 1` by the deck monomial `e^(-k₀)`
@@ -359,48 +452,15 @@ theorem exists_mk_parityComplexTorsion_add_ker (hdeg : ∀ i, deg i ∈ Set.Ico 
       Ideal.Quotient.mk m.asIdeal (algebraMap (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) Q
         (single k₀ 1)) ^ r *
         Ideal.Quotient.mk m.asIdeal (parityComplexTorsion ψ g deg D hg hψ hD hDD Q) := by
-  classical
-  set φ := (Ideal.Quotient.mk m.asIdeal).comp
-    (algebraMap (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) Q)
-  -- The image `u` of `e^(-k₀)` in the residue field, a unit with inverse the image of `e^(k₀)`.
-  have hu : φ (single (-k₀) 1) * φ (single k₀ 1) = 1 := by
-    rw [← _root_.map_mul, single_mul_single, neg_add_cancel, mul_one, single_zero_one,
-      _root_.map_one]
-  let u : (Q ⧸ m.asIdeal)ˣ := ⟨φ (single (-k₀) 1), φ (single k₀ 1), hu, by rw [mul_comm, hu]⟩
-  let σ (a : ZMod 2) := Fintype.equivFin {i // ((deg i : ℤ) : ZMod 2) = a}
-  let w : Fin (Fintype.card {i // ((deg i : ℤ) : ZMod 2) = 1}) → (Q ⧸ m.asIdeal)ˣ :=
-    fun j ↦ if deg ((σ 1).symm j : ι) = ψ g - 1 then u else 1
-  -- An even generator does not have the odd degree `ψ g - 1`.
-  have heven (i : {i // ((deg i : ℤ) : ZMod 2) = 0}) : deg (i : ι) ≠ ψ g - 1 := fun h ↦ by
-    have hi := i.property
-    rw [h, Int.cast_sub, (ZMod.intCast_eq_zero_iff_even).2 (hψ g), Int.cast_one] at hi
-    exact absurd hi (by decide)
-  refine (HomologicalComplex.exists_parityTorsion_eq_inv_prod_mul_of_toMatrix_eq_mul_diagonal
-    (w := w) (C := (parityComplex ψ g deg D hg hψ hD hDD).matrixBaseChange
-      (fun a ↦ (gradedMatrixComplexBasis _ _ _ _ a).reindex (σ a)) φ)
-    (D := (parityComplex ψ (g + k₀) deg D hg' hψ hD hDD).matrixBaseChange
-      (fun a ↦ (gradedMatrixComplexBasis _ _ _ _ a).reindex (σ a)) φ)
-    (c := HomologicalComplex.matrixBaseChangeBasis _ _ φ)
-    (e := HomologicalComplex.matrixBaseChangeBasis _ _ φ) ?_ ?_).elim fun J hJ ↦ ?_
-  · -- The even rows of the parity matrix do not change.
-    ext r s
-    rw [toMatrix_matrixBaseChange_parityComplex_add_ker ψ hg hψ hD hDD hdeg k₀ hg']
-    simp only [heven, ↓reduceIte, _root_.map_one, one_mul]
-  · -- The odd rows of degree `ψ g - 1` are multiplied by `e^(-k₀)`.
-    ext r s
-    rw [toMatrix_matrixBaseChange_parityComplex_add_ker ψ hg hψ hD hDD hdeg k₀ hg',
-      Matrix.mul_diagonal, mul_comm]
-    simp only [w, u, apply_ite Units.val, apply_ite φ, Units.val_one, _root_.map_one]
-  refine ⟨(J.filter fun j ↦ deg ((σ 1).symm j : ι) = ψ g - 1).card, ?_⟩
+  obtain ⟨w, h₀₁, h₁₀, hw⟩ :=
+    exists_toMatrix_matrixBaseChange_parityComplex_add_ker ψ hg hψ hD hDD Q hdeg k₀ hg' m
+  obtain ⟨J, hJ⟩ :=
+    HomologicalComplex.exists_parityTorsion_eq_inv_prod_mul_of_toMatrix_eq_mul_diagonal h₀₁ h₁₀
+  obtain ⟨r, hr⟩ := hw J
+  refine ⟨r, ?_⟩
   rw [parityComplexTorsion_def, parityComplexTorsion_def,
     HomologicalComplex.mk_componentwiseParityTorsion,
-    HomologicalComplex.mk_componentwiseParityTorsion, hJ]
-  congr 1
-  -- The product of the `w j` over `J` is the power of `u` counting the generators of degree
-  -- `ψ g - 1` in `J`, and the inverse of `u` is the image of `e^(k₀)`.
-  simp only [w, apply_ite Units.val, Units.val_one, Finset.prod_ite, Finset.prod_const, one_pow,
-    mul_one]
-  rw [← inv_pow, inv_eq_of_mul_eq_one_right hu, RingHom.comp_apply]
+    HomologicalComplex.mk_componentwiseParityTorsion, hJ, hr]
 
 end Generator
 
@@ -654,5 +714,37 @@ theorem parityComplexTorsion_mul_eq_of_homotopyEquiv
   componentwiseParityTorsion_mul_eq_of_homotopyEquiv _ h hζ
 
 end HomotopyEquiv
+
+section Naturality
+
+/-! ### Naturality in the Novikov ring -/
+
+variable {Q} {S : Type*} [CommRing S] {N' : H →+ ℝ} {D' : Matrix ι ι (NovikovSeries S H N')}
+  {hD' : ∀ i k, D' i k ∈ gradeBy S N' ψ (deg i + 1 - deg k)} {hDD' : D' * D' = 0}
+  {Q' : Type*} [CommRing Q'] [IsArtinianRing Q'] [IsReduced Q']
+  [Algebra (NovikovSeries S ψ.ker (N'.comp ψ.ker.subtype)) Q']
+
+/-- **Naturality of the parity torsion.** Let `Θ : Nov(R, K, N|K) →+* Nov(S, K, N'|K)` be a ring
+homomorphism carrying the parity matrix of `D` entrywise to the parity matrix of `D'`, for the same
+generators and degrees. Then a ring homomorphism `φ : Q →+* Q'` between reduced Artinian algebras
+over the two rings, compatible with `Θ`, sends the parity torsion of `D` to the parity torsion of
+`D'`. -/
+theorem map_parityComplexTorsion_of_parityMatrix_eq
+    (Θ : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype) →+*
+      NovikovSeries S ψ.ker (N'.comp ψ.ker.subtype))
+    (hΘ : parityMatrix ψ g deg D' = (parityMatrix ψ g deg D).map Θ) (φ : Q →+* Q')
+    (hφ : φ.comp (algebraMap (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) Q) =
+      (algebraMap (NovikovSeries S ψ.ker (N'.comp ψ.ker.subtype)) Q').comp Θ) :
+    φ (parityComplexTorsion ψ g deg D hg hψ hD hDD Q) =
+      parityComplexTorsion ψ g deg D' hg hψ hD' hDD' Q' := by
+  rw [parityComplexTorsion_def, parityComplexTorsion_def, map_componentwiseParityTorsion, hφ]
+  -- In the same bases of generators, the differentials of the parity complex of `D'` are those of
+  -- the parity complex of `D` with `Θ` applied to their entries.
+  refine (componentwiseParityTorsion_eq_of_toMatrix_eq _ (fun a b ↦ ?_) _).symm
+  refine Matrix.ext fun r s ↦ ?_
+  rw [toMatrix_gradedMatrixComplex_d_reindex_apply (fun a ↦ Fintype.equivFin _), map_apply,
+    toMatrix_gradedMatrixComplex_d_reindex_apply (fun a ↦ Fintype.equivFin _), hΘ, map_apply]
+
+end Naturality
 
 end TauCeti.NovikovSeries

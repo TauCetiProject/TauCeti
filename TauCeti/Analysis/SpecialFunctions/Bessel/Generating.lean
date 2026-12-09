@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.SpecialFunctions.Bessel.ComplexI
 public import TauCeti.Analysis.SpecialFunctions.Bessel.J
 public import TauCeti.Analysis.SpecialFunctions.Exp.Laurent
 import TauCeti.Analysis.Complex.Laurent.Expansion
 import TauCeti.Data.Int.SubNatNatFiber
 
 /-!
-# The Bessel generating function, Jacobi–Anger expansions, and Neumann addition theorem
+# The Bessel generating functions, Jacobi–Anger expansions, and Neumann addition theorem
 
 For `t ≠ 0` and every complex `z`, the Bessel functions of integer order are the Laurent
 coefficients of `e^{z(t − t⁻¹)/2}`:
@@ -28,15 +29,24 @@ Jacobi–Anger expansions `e^{iz sin θ} = ∑ₘ e^{imθ} J_m(z)` and
 * `cos(z cos θ) = J₀(z) + 2 ∑_{k ≥ 1} (−1)ᵏ cos 2kθ J_{2k}(z)`  (DLMF 10.12.3),
 * `sin(z cos θ) = 2 ∑_{k ≥ 0} (−1)ᵏ cos (2k + 1)θ J_{2k+1}(z)`  (DLMF 10.12.3),
 
-for all complex `z` and `θ`. At `θ = 0` the first gives `1 = J₀(z) + 2 ∑_{k ≥ 1} J_{2k}(z)`
-(DLMF 10.12.4).
+for all complex `z` and `θ`. At `θ = 0` they give `1 = J₀(z) + 2 ∑_{k ≥ 1} J_{2k}(z)`,
+`cos z = J₀(z) + 2 ∑_{k ≥ 1} (−1)ᵏ J_{2k}(z)` and `sin z = 2 ∑_{k ≥ 0} (−1)ᵏ J_{2k+1}(z)`
+(DLMF 10.12.4–10.12.6).
+
+Since `I_n(z) = (−i)ⁿ J_n(iz)` for every integer `n`, the same expansions hold for the modified
+Bessel functions of integer order: `∑_{m ∈ ℤ} tᵐ I_m(z) = e^{z(t + t⁻¹)/2}` (DLMF 10.35.1), the
+expansions of `e^{z cos θ}` and `e^{z sin θ}` (DLMF 10.35.2–10.35.3), with their even and odd parts
+`cosh` and `sinh`, and their values at `θ = 0` (DLMF 10.35.4–10.35.6), such as
+`e^{±z} = I₀(z) + 2 ∑_{k ≥ 1} (±1)ᵏ I_k(z)`.
 
 The generating function also yields Neumann’s addition theorem (DLMF 10.23.2):
 `J_n(x + y) = ∑_{k ∈ ℤ} J_{n-k}(x) J_k(y)` for complex `x` and `y` and integer `n`.
 
 ## Main results
 
-* `Complex.hasSum_besselJ_generating`: the generating function (DLMF 10.12.1).
+* `Complex.hasSum_besselJ_generating`: the generating function (DLMF 10.12.1), and
+  `Complex.hasSum_besselJ_generating_fiber`, its Laurent coefficients as sums over the pairs of
+  indices of the product of two exponential series.
 * `Complex.summable_norm_besselJ_int`: `∑_{m ∈ ℤ} ‖J_m(z)‖ < ∞`.
 * `Complex.besselJ_int_eq_expLaurentCoeff`: `J_n(z)` is
   `TauCeti.expLaurentCoeff (z / 2) (-z / 2) n`.
@@ -46,6 +56,19 @@ The generating function also yields Neumann’s addition theorem (DLMF 10.23.2):
 * `Complex.hasSum_cos_mul_besselJ_even`, `Complex.hasSum_sin_mul_besselJ_odd`: DLMF 10.12.2.
 * `Complex.hasSum_neg_one_pow_mul_cos_mul_besselJ_even`,
   `Complex.hasSum_neg_one_pow_mul_cos_mul_besselJ_odd`: DLMF 10.12.3.
+* `Complex.hasSum_besselJ_even`, `Complex.hasSum_neg_one_pow_mul_besselJ_even`,
+  `Complex.hasSum_neg_one_pow_mul_besselJ_odd`: DLMF 10.12.4–10.12.6.
+* `Complex.hasSum_besselI_generating`: the generating function of `I_m` (DLMF 10.35.1).
+* `Complex.hasSum_cos_mul_besselI`: `e^{z cos θ} = I₀(z) + 2 ∑_{k ≥ 1} cos kθ I_k(z)`
+  (DLMF 10.35.2), with its even and odd parts `Complex.hasSum_cos_mul_besselI_even` and
+  `Complex.hasSum_cos_mul_besselI_odd`.
+* `Complex.hasSum_neg_one_pow_mul_sin_mul_besselI_odd_add_neg_one_pow_mul_cos_mul_besselI_even`:
+  the expansion of `e^{z sin θ}` (DLMF 10.35.3), with its even and odd parts
+  `Complex.hasSum_neg_one_pow_mul_cos_mul_besselI_even` and
+  `Complex.hasSum_neg_one_pow_mul_sin_mul_besselI_odd`.
+* `Complex.hasSum_neg_one_pow_mul_besselI_even`, `Complex.hasSum_besselI_succ`,
+  `Complex.hasSum_neg_one_pow_mul_besselI_succ`, `Complex.hasSum_besselI_even`,
+  `Complex.hasSum_besselI_odd`: DLMF 10.35.4–10.35.6.
 
 ## Implementation notes
 
@@ -55,6 +78,10 @@ times the power series of `J_n(z)` (`Complex.hasSum_besselJ_natCast`), and the n
 from the same diagonal sum at `(−z, t⁻¹)` with `J_{−n}(z) = J_n(−z)`
 (`Complex.besselJ_neg_comm`). The cosine and sine series fold a bilateral series with even or odd
 coefficients by one argument for both parities.
+
+The expansions of `I_n` are those of `J_n` at `iz`, through
+`Complex.besselI_int_eq_neg_I_zpow_mul_besselJ_I_mul`; the expansion of `e^{z cos θ}` interleaves
+its odd and even parts.
 
 Neumann’s addition theorem uses uniqueness of Laurent coefficients to identify `J_n(z)` with
 `TauCeti.expLaurentCoeff (z / 2) (-z / 2) n`, then applies
@@ -68,7 +95,8 @@ and `hasSum_besselJ_int_cos_sin`, `hasSum_besselJ_cos` and `hasSum_besselJ_sin` 
 
 ## References
 
-* NIST *Digital Library of Mathematical Functions*, §10.12, <https://dlmf.nist.gov/10.12>.
+* NIST *Digital Library of Mathematical Functions*, §§10.12 and 10.35,
+  <https://dlmf.nist.gov/10.12>, <https://dlmf.nist.gov/10.35>.
 * G. N. Watson, *A Treatise on the Theory of Bessel Functions*, 2nd ed., Cambridge University
   Press, 1944, §§2.1–2.22.
 -/
@@ -96,6 +124,31 @@ private theorem hasSum_diagonal (z : ℂ) {t : ℂ} (ht : t ≠ 0) (n : ℕ) :
   field_simp
   ring
 
+/-- The terms of the product of the exponential series of `zt/2` and `−z/(2t)` whose indices
+differ by `m ∈ ℤ` sum to `tᵐ J_m(z)`: this is the `m`-th Laurent coefficient of the generating
+function `e^{z(t − t⁻¹)/2}`. -/
+theorem hasSum_besselJ_generating_fiber (z : ℂ) {t : ℂ} (ht : t ≠ 0) (m : ℤ) :
+    HasSum (fun p : ((fun p : ℕ × ℕ => (p.1 : ℤ) - p.2) ⁻¹' {m}) =>
+      (z / 2 * t) ^ p.val.1 / p.val.1 ! * ((-(z / 2) * t⁻¹) ^ p.val.2 / p.val.2 !))
+      (t ^ m * besselJ m z) := by
+  rw [← (Int.subNatNatFiberEquiv m).hasSum_iff]
+  obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg m
+  · simp only [Function.comp_def, Int.subNatNatFiberEquiv_apply, Int.toNat_natCast,
+      Int.toNat_neg_natCast, add_zero, Int.cast_natCast, zpow_natCast]
+    exact hasSum_diagonal z ht n
+  · -- The diagonal `p.2 − p.1 = n` is the diagonal `n` at `(−z, t⁻¹)`, which exchanges the two
+    -- exponential series; `J_n(−z) = J_{−n}(z)` (`Complex.besselJ_neg_comm`) moves the sign to the
+    -- order.
+    have h := hasSum_diagonal (-z) (inv_ne_zero ht) n
+    have hx' : -(-z / 2) * t⁻¹⁻¹ = z / 2 * t := by rw [inv_inv]; ring
+    have hy' : -z / 2 * t⁻¹ = -(z / 2) * t⁻¹ := by ring
+    rw [hx', hy'] at h
+    rw [Int.cast_neg, besselJ_neg_comm]
+    simp only [Function.comp_def, Int.subNatNatFiberEquiv_apply, Int.toNat_natCast,
+      Int.toNat_neg_natCast, neg_neg, add_zero, Int.cast_natCast, zpow_neg, zpow_natCast,
+      ← inv_pow]
+    simpa only [mul_comm ((z / 2 * t) ^ _ / _)] using h
+
 /-- The generating function of the Bessel functions of integer order (DLMF 10.12.1): for every
 complex `z` and `t ≠ 0`, `∑_{m ∈ ℤ} tᵐ J_m(z) = e^{z(t − t⁻¹)/2}`, with absolute convergence. -/
 theorem hasSum_besselJ_generating (z : ℂ) {t : ℂ} (ht : t ≠ 0) :
@@ -110,23 +163,7 @@ theorem hasSum_besselJ_generating (z : ℂ) {t : ℂ} (ht : t ≠ 0) :
     |>.tsum_fiberwise fun p : ℕ × ℕ => (p.1 : ℤ) - p.2
   have hxy : x + y = z / 2 * (t - t⁻¹) := by ring
   rw [← exp_add, hxy] at hf
-  refine hf.congr_fun fun m => ?_
-  rw [← (Int.subNatNatFiberEquiv m).tsum_eq]
-  obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg m
-  · simp only [Int.subNatNatFiberEquiv_apply, Int.toNat_natCast, Int.toNat_neg_natCast, add_zero]
-    rw [(hasSum_diagonal z ht n).tsum_eq, Int.cast_natCast, zpow_natCast]
-  · -- The diagonal `p.2 − p.1 = n` is the diagonal `n` at `(−z, t⁻¹)`, which exchanges `x` and
-    -- `y`; `J_n(−z) = J_{−n}(z)` (`Complex.besselJ_neg_comm`) moves the sign to the order.
-    have h := hasSum_diagonal (-z) (inv_ne_zero ht) n
-    have hx' : -(-z / 2) * t⁻¹⁻¹ = x := by rw [inv_inv]; ring
-    have hy' : -z / 2 * t⁻¹ = y := by ring
-    rw [hx', hy'] at h
-    simp only [Int.subNatNatFiberEquiv_apply, Int.toNat_natCast, Int.toNat_neg_natCast, neg_neg,
-      add_zero]
-    simp_rw [mul_comm (x ^ _ / _)]
-    -- `J_{−n}(z) = J_n(−z)`, then normalize the powers and casts.
-    rw [h.tsum_eq, Int.cast_neg, besselJ_neg_comm]
-    simp only [inv_pow, zpow_neg, zpow_natCast, Int.cast_natCast]
+  exact hf.congr_fun fun m => (hasSum_besselJ_generating_fiber z ht m).tsum_eq.symm
 
 /-- The Bessel functions of integer order are absolutely summable: `∑_{m ∈ ℤ} ‖J_m(z)‖ < ∞`. -/
 theorem summable_norm_besselJ_int (z : ℂ) : Summable fun m : ℤ => ‖besselJ m z‖ :=
@@ -319,5 +356,175 @@ theorem hasSum_neg_one_pow_mul_cos_mul_besselJ_odd (z θ : ℂ) :
   -- `(2k + 1)(π/2 - θ) = (π/2 - (2k + 1)θ) + kπ`, and `sin` is `π`-antiperiodic.
   have harg : (2 * k + 1) * (π / 2 - θ) = π / 2 - (2 * k + 1) * θ + (k : ℂ) * π := by ring
   rw [harg, sin_antiperiodic.add_nat_mul_eq, sin_pi_div_two_sub]
+
+/-- DLMF 10.12.4, the Jacobi–Anger cosine series in `sin θ` at `θ = 0`:
+`1 = J₀(z) + 2 ∑_{k ≥ 1} J_{2k}(z)`. -/
+theorem hasSum_besselJ_even (z : ℂ) :
+    HasSum (fun k : ℕ => 2 * besselJ (2 * k + 2) z) (1 - besselJ 0 z) := by
+  simpa using hasSum_cos_mul_besselJ_even z 0
+
+/-- DLMF 10.12.5, the Jacobi–Anger cosine series in `cos θ` at `θ = 0`:
+`cos z = J₀(z) + 2 ∑_{k ≥ 1} (−1)ᵏ J_{2k}(z)`. -/
+theorem hasSum_neg_one_pow_mul_besselJ_even (z : ℂ) :
+    HasSum (fun k : ℕ => 2 * ((-1) ^ (k + 1) * besselJ (2 * k + 2) z)) (cos z - besselJ 0 z) := by
+  simpa using hasSum_neg_one_pow_mul_cos_mul_besselJ_even z 0
+
+/-- DLMF 10.12.6, the Jacobi–Anger sine series in `cos θ` at `θ = 0`:
+`sin z = 2 ∑_{k ≥ 0} (−1)ᵏ J_{2k+1}(z)`. -/
+theorem hasSum_neg_one_pow_mul_besselJ_odd (z : ℂ) :
+    HasSum (fun k : ℕ => 2 * ((-1) ^ k * besselJ (2 * k + 1) z)) (sin z) := by
+  simpa using hasSum_neg_one_pow_mul_cos_mul_besselJ_odd z 0
+
+/-! ### The modified Bessel functions of integer order -/
+
+/-- The generating function of the modified Bessel functions of integer order (DLMF 10.35.1): for
+every complex `z` and `t ≠ 0`, `∑_{m ∈ ℤ} tᵐ I_m(z) = e^{z(t + t⁻¹)/2}`. -/
+theorem hasSum_besselI_generating (z : ℂ) {t : ℂ} (ht : t ≠ 0) :
+    HasSum (fun m : ℤ => t ^ m * besselI m z) (cexp (z / 2 * (t + t⁻¹))) := by
+  -- `I_m(z) = (−i)ᵐ J_m(iz)`, so this is the generating function of `J_m` at `(iz, −it)`.
+  have h := hasSum_besselJ_generating (I * z) (mul_ne_zero (neg_ne_zero.2 I_ne_zero) ht)
+  have harg : I * z / 2 * (-I * t - (-I * t)⁻¹) = z / 2 * (t + t⁻¹) := by
+    rw [mul_inv, inv_neg, inv_I, neg_neg]
+    linear_combination (-(z / 2) * (t + t⁻¹)) * I_sq
+  rw [harg] at h
+  refine h.congr_fun fun m => ?_
+  rw [besselI_int_eq_neg_I_zpow_mul_besselJ_I_mul, mul_zpow]
+  ring
+
+/-- `I_{2k}(z) = (−1)ᵏ J_{2k}(iz)`. -/
+private theorem besselI_two_mul (k : ℕ) (z : ℂ) :
+    besselI (2 * k) z = (-1) ^ k * besselJ (2 * k) (I * z) := by
+  simpa [zpow_mul] using besselI_int_eq_neg_I_zpow_mul_besselJ_I_mul (2 * k) z
+
+/-- `I_{2k+1}(z) = −i (−1)ᵏ J_{2k+1}(iz)`. -/
+private theorem besselI_two_mul_add_one (k : ℕ) (z : ℂ) :
+    besselI (2 * k + 1) z = -I * ((-1) ^ k * besselJ (2 * k + 1) (I * z)) := by
+  have h := besselI_int_eq_neg_I_zpow_mul_besselJ_I_mul (2 * k + 1) z
+  simp [zpow_add_one₀, zpow_mul] at h
+  linear_combination h
+
+/-- `I₀(z) = J₀(iz)`. -/
+private theorem besselI_zero_eq_besselJ_I_mul (z : ℂ) : besselI 0 z = besselJ 0 (I * z) := by
+  simpa using besselI_int_eq_neg_I_zpow_mul_besselJ_I_mul 0 z
+
+/-- The even part of the expansion of `e^{z cos θ}` (DLMF 10.35.2):
+`cosh(z cos θ) = I₀(z) + 2 ∑_{k ≥ 1} cos 2kθ I_{2k}(z)`. -/
+theorem hasSum_cos_mul_besselI_even (z θ : ℂ) :
+    HasSum (fun k : ℕ => 2 * (cos ((2 * k + 2) * θ) * besselI (2 * k + 2) z))
+      (cosh (z * cos θ) - besselI 0 z) := by
+  have h := hasSum_neg_one_pow_mul_cos_mul_besselJ_even (I * z) θ
+  rw [show I * z * cos θ = z * cos θ * I by ring, cos_mul_I] at h
+  rw [besselI_zero_eq_besselJ_I_mul]
+  refine h.congr_fun fun k => ?_
+  have hk := besselI_two_mul (k + 1) z
+  push_cast at hk
+  rw [show (2 : ℂ) * k + 2 = 2 * (k + 1) by ring, hk]
+  ring
+
+/-- The odd part of the expansion of `e^{z cos θ}` (DLMF 10.35.2):
+`sinh(z cos θ) = 2 ∑_{k ≥ 0} cos (2k + 1)θ I_{2k+1}(z)`. -/
+theorem hasSum_cos_mul_besselI_odd (z θ : ℂ) :
+    HasSum (fun k : ℕ => 2 * (cos ((2 * k + 1) * θ) * besselI (2 * k + 1) z))
+      (sinh (z * cos θ)) := by
+  have h := (hasSum_neg_one_pow_mul_cos_mul_besselJ_odd (I * z) θ).mul_left (-I)
+  have hv : -I * (sinh (z * cos θ) * I) = sinh (z * cos θ) := by
+    linear_combination -sinh (z * cos θ) * I_sq
+  rw [show I * z * cos θ = z * cos θ * I by ring, sin_mul_I, hv] at h
+  refine h.congr_fun fun k => ?_
+  rw [besselI_two_mul_add_one]
+  ring
+
+/-- The expansion of `e^{z cos θ}` in the modified Bessel functions (DLMF 10.35.2):
+`e^{z cos θ} = I₀(z) + 2 ∑_{k ≥ 1} cos kθ I_k(z)`, for all complex `z` and `θ`. -/
+theorem hasSum_cos_mul_besselI (z θ : ℂ) :
+    HasSum (fun k : ℕ => 2 * (cos ((k + 1) * θ) * besselI (k + 1) z))
+      (cexp (z * cos θ) - besselI 0 z) := by
+  -- The terms of odd order `2k + 1` sum to `sinh(z cos θ)`, those of even order `2k + 2` to
+  -- `cosh(z cos θ) − I₀(z)`.
+  have h := HasSum.even_add_odd
+    (f := fun k : ℕ => 2 * (cos ((k + 1) * θ) * besselI (k + 1) z))
+    ((hasSum_cos_mul_besselI_odd z θ).congr_fun fun k => by push_cast; rfl)
+    ((hasSum_cos_mul_besselI_even z θ).congr_fun fun k => by
+      rw [show ((2 * k + 1 : ℕ) : ℂ) + 1 = 2 * k + 2 by push_cast; ring])
+  rwa [← cosh_add_sinh, add_sub_right_comm, add_comm]
+
+/-- The cosine series of `cosh(z sin θ)` (DLMF 10.35.3):
+`cosh(z sin θ) = I₀(z) + 2 ∑_{k ≥ 1} (−1)ᵏ cos 2kθ I_{2k}(z)`. -/
+theorem hasSum_neg_one_pow_mul_cos_mul_besselI_even (z θ : ℂ) :
+    HasSum (fun k : ℕ => 2 * ((-1) ^ (k + 1) * cos ((2 * k + 2) * θ) * besselI (2 * k + 2) z))
+      (cosh (z * sin θ) - besselI 0 z) := by
+  have h := hasSum_cos_mul_besselJ_even (I * z) θ
+  rw [show I * z * sin θ = z * sin θ * I by ring, cos_mul_I] at h
+  rw [besselI_zero_eq_besselJ_I_mul]
+  refine h.congr_fun fun k => ?_
+  have hk := besselI_two_mul (k + 1) z
+  push_cast at hk
+  have hs : (-1 : ℂ) ^ (k + 1) * (-1) ^ (k + 1) = 1 := by rw [← mul_pow]; norm_num
+  rw [show (2 : ℂ) * k + 2 = 2 * (k + 1) by ring, hk]
+  linear_combination 2 * cos (2 * (k + 1) * θ) * besselJ (2 * (k + 1)) (I * z) * hs
+
+/-- The sine series of `sinh(z sin θ)` (DLMF 10.35.3):
+`sinh(z sin θ) = 2 ∑_{k ≥ 0} (−1)ᵏ sin (2k + 1)θ I_{2k+1}(z)`. -/
+theorem hasSum_neg_one_pow_mul_sin_mul_besselI_odd (z θ : ℂ) :
+    HasSum (fun k : ℕ => 2 * ((-1) ^ k * sin ((2 * k + 1) * θ) * besselI (2 * k + 1) z))
+      (sinh (z * sin θ)) := by
+  have h := (hasSum_sin_mul_besselJ_odd (I * z) θ).mul_left (-I)
+  have hv : -I * (sinh (z * sin θ) * I) = sinh (z * sin θ) := by
+    linear_combination -sinh (z * sin θ) * I_sq
+  rw [show I * z * sin θ = z * sin θ * I by ring, sin_mul_I, hv] at h
+  refine h.congr_fun fun k => ?_
+  have hs : (-1 : ℂ) ^ k * (-1) ^ k = 1 := by rw [← mul_pow]; norm_num
+  rw [besselI_two_mul_add_one]
+  linear_combination -I * (2 * (sin ((2 * k + 1) * θ) * besselJ (2 * k + 1) (I * z))) * hs
+
+/-- The expansion of `e^{z sin θ}` in the modified Bessel functions (DLMF 10.35.3):
+`e^{z sin θ} = I₀(z) + 2 ∑_{k ≥ 0} (−1)ᵏ sin (2k + 1)θ I_{2k+1}(z)
++ 2 ∑_{k ≥ 1} (−1)ᵏ cos 2kθ I_{2k}(z)`, for all complex `z` and `θ`. -/
+theorem hasSum_neg_one_pow_mul_sin_mul_besselI_odd_add_neg_one_pow_mul_cos_mul_besselI_even
+    (z θ : ℂ) :
+    HasSum (fun k : ℕ => 2 * ((-1) ^ k * sin ((2 * k + 1) * θ) * besselI (2 * k + 1) z) +
+      2 * ((-1) ^ (k + 1) * cos ((2 * k + 2) * θ) * besselI (2 * k + 2) z))
+      (cexp (z * sin θ) - besselI 0 z) := by
+  rw [← cosh_add_sinh, add_sub_right_comm, add_comm]
+  exact (hasSum_neg_one_pow_mul_sin_mul_besselI_odd z θ).add
+    (hasSum_neg_one_pow_mul_cos_mul_besselI_even z θ)
+
+/-- DLMF 10.35.4, the cosine series of `cosh(z sin θ)` at `θ = 0`:
+`1 = I₀(z) + 2 ∑_{k ≥ 1} (−1)ᵏ I_{2k}(z)`. -/
+theorem hasSum_neg_one_pow_mul_besselI_even (z : ℂ) :
+    HasSum (fun k : ℕ => 2 * ((-1) ^ (k + 1) * besselI (2 * k + 2) z)) (1 - besselI 0 z) := by
+  simpa using hasSum_neg_one_pow_mul_cos_mul_besselI_even z 0
+
+/-- DLMF 10.35.5 with the upper sign, the expansion of `e^{z cos θ}` at `θ = 0`:
+`e^z = I₀(z) + 2 ∑_{k ≥ 1} I_k(z)`. -/
+theorem hasSum_besselI_succ (z : ℂ) :
+    HasSum (fun k : ℕ => 2 * besselI (k + 1) z) (cexp z - besselI 0 z) := by
+  simpa using hasSum_cos_mul_besselI z 0
+
+/-- DLMF 10.35.5 with the lower sign: `e^{−z} = I₀(z) + 2 ∑_{k ≥ 1} (−1)ᵏ I_k(z)`. -/
+theorem hasSum_neg_one_pow_mul_besselI_succ (z : ℂ) :
+    HasSum (fun k : ℕ => 2 * ((-1) ^ (k + 1) * besselI (k + 1) z)) (cexp (-z) - besselI 0 z) := by
+  -- `I_n(−z) = (−1)ⁿ I_n(z)`.
+  have h := hasSum_besselI_succ (-z)
+  have h₀ := besselI_int_neg 0 z
+  push_cast at h₀
+  rw [h₀, zpow_zero, one_mul] at h
+  refine h.congr_fun fun k => ?_
+  have hk := besselI_int_neg (k + 1) z
+  push_cast at hk
+  rw [hk]
+  norm_cast
+
+/-- DLMF 10.35.6, the even part of the expansion of `e^{z cos θ}` at `θ = 0`:
+`cosh z = I₀(z) + 2 ∑_{k ≥ 1} I_{2k}(z)`. -/
+theorem hasSum_besselI_even (z : ℂ) :
+    HasSum (fun k : ℕ => 2 * besselI (2 * k + 2) z) (cosh z - besselI 0 z) := by
+  simpa using hasSum_cos_mul_besselI_even z 0
+
+/-- DLMF 10.35.6, the odd part of the expansion of `e^{z cos θ}` at `θ = 0`:
+`sinh z = 2 ∑_{k ≥ 0} I_{2k+1}(z)`. -/
+theorem hasSum_besselI_odd (z : ℂ) :
+    HasSum (fun k : ℕ => 2 * besselI (2 * k + 1) z) (sinh z) := by
+  simpa using hasSum_cos_mul_besselI_odd z 0
 
 end Complex

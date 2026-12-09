@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
+public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
+import TauCeti.LinearAlgebra.TensorProduct.Separation
 
 /-!
 # Base change of bilinear maps along algebra maps
@@ -34,6 +36,13 @@ complexification `ℂ ⊗[ℝ] M` of a real bilinear map with values in a comple
   `B` is the multiplication of `S ⊗[R] B`.
 * `LinearMap.BilinMap.liftBaseChange`: the `A`-bilinear extension of an `R`-bilinear map with
   values in an `A`-module, characterized by `LinearMap.BilinMap.eq_liftBaseChange_iff`.
+* `LinearMap.liftBaseChange_tensorMap`: an `F`-algebra endomorphism `φ` of `B` and `F`-linear
+  endomorphisms intertwined by `Φ` induce tensor maps intertwined by the scalar extension of `Φ`.
+* `LinearMap.liftBaseChange_baseChange_adjoint`: adjoint endomorphisms under an `F`-bilinear map
+  remain adjoint after scalar extension to `B`.
+* `LinearMap.eq_zero_of_forall_liftBaseChange_one_tmul_eq_zero`: over a commutative semiring `F`
+  with `Module.Projective F B`, the `B`-bilinear scalar extension of a left-nondegenerate
+  `F`-bilinear map is left-nondegenerate on `B ⊗[F] V₁` even when tested only against `1 ⊗ₜ[F] v₂`.
 -/
 
 public section
@@ -144,5 +153,70 @@ theorem BilinMap.eq_liftBaseChange_iff {B : BilinMap A (A ⊗[R] M) N} {C : Bili
   simp [h]
 
 end LiftBaseChange
+
+
+section ScalarExtension
+
+variable {F B V₁ V₂ V₃ : Type*} [CommSemiring F] [CommSemiring B] [Algebra F B]
+  [AddCommMonoid V₁] [Module F V₁] [AddCommMonoid V₂] [Module F V₂]
+  [AddCommMonoid V₃] [Module F V₃]
+
+/-- If `f₁`, `f₂`, `f₃` are intertwined by an `F`-bilinear map `Φ : V₁ →ₗ[F] V₂ →ₗ[F] V₃` and
+`φ : B →ₐ[F] B` is an `F`-algebra endomorphism, then `φ ⊗ f₁`, `φ ⊗ f₂`, and `φ ⊗ f₃` are
+intertwined by the `B`-bilinear scalar extension
+`(LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B`. -/
+theorem liftBaseChange_tensorMap (Φ : V₁ →ₗ[F] V₂ →ₗ[F] V₃) (φ : B →ₐ[F] B)
+    (f₁ : Module.End F V₁) (f₂ : Module.End F V₂) (f₃ : Module.End F V₃)
+    (hf : ∀ v₁ v₂, Φ (f₁ v₁) (f₂ v₂) = f₃ (Φ v₁ v₂)) (u : B ⊗[F] V₁) (v : B ⊗[F] V₂) :
+    (LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B
+        (TensorProduct.map φ.toLinearMap f₁ u) (TensorProduct.map φ.toLinearMap f₂ v) =
+      TensorProduct.map φ.toLinearMap f₃
+        ((LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B u v) := by
+  induction u using TensorProduct.inductionOn with
+  | tmul b₁ v₁ =>
+    induction v using TensorProduct.inductionOn with
+    | tmul b₂ v₂ =>
+      simp [smul_tmul', hf]
+    | add _ _ hv₁ hv₂ => simp only [map_add, hv₁, hv₂]
+  | add _ _ hu₁ hu₂ => simp only [map_add, LinearMap.add_apply, hu₁, hu₂]
+
+/-- If `f₁ : Module.End F V₁` and `f₂ : Module.End F V₂` are adjoint under an `F`-bilinear map
+`Φ : V₁ →ₗ[F] V₂ →ₗ[F] V₃`, then `f₁.baseChange B` and `f₂.baseChange B` are adjoint under the
+`B`-bilinear scalar extension `(LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B`. -/
+theorem liftBaseChange_baseChange_adjoint (Φ : V₁ →ₗ[F] V₂ →ₗ[F] V₃)
+    (f₁ : Module.End F V₁) (f₂ : Module.End F V₂)
+    (hf : ∀ v₁ v₂, Φ (f₁ v₁) v₂ = Φ v₁ (f₂ v₂)) (u : B ⊗[F] V₁) (v : B ⊗[F] V₂) :
+    (LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B (f₁.baseChange B u) v =
+      (LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B u (f₂.baseChange B v) := by
+  induction u using TensorProduct.inductionOn with
+  | tmul b₁ v₁ =>
+    induction v using TensorProduct.inductionOn with
+    | tmul b₂ v₂ =>
+      simp [smul_tmul', hf]
+    | add _ _ hv₁ hv₂ => simp only [map_add, hv₁, hv₂]
+  | add _ _ hu₁ hu₂ => simp only [map_add, LinearMap.add_apply, hu₁, hu₂]
+
+/-- Over a commutative semiring `F` with `B` projective over `F`, the `B`-bilinear scalar extension
+of a left-nondegenerate `F`-bilinear map `Φ : V₁ →ₗ[F] V₂ →ₗ[F] V₃` is left-nondegenerate on
+`B ⊗[F] V₁`, even when tested only against elements of the form `1 ⊗ₜ[F] v₂`. -/
+theorem eq_zero_of_forall_liftBaseChange_one_tmul_eq_zero [Module.Projective F B]
+    (Φ : V₁ →ₗ[F] V₂ →ₗ[F] V₃) (hΦ : ∀ v₁, (∀ v₂, Φ v₁ v₂ = 0) → v₁ = 0) {x : B ⊗[F] V₁}
+    (hx : ∀ v₂ : V₂, (LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B x (1 ⊗ₜ[F] v₂) = 0) :
+    x = 0 := by
+  apply (TensorProduct.comm F B V₁).injective
+  rw [map_zero]
+  refine TauCeti.tensor_eq_zero_of_forall_rTensor_eq_zero (fun v₂ ↦ Φ.flip v₂) hΦ _ fun v₂ ↦ ?_
+  have hcomm (z : B ⊗[F] V₁) :
+      (Φ.flip v₂).rTensor B (TensorProduct.comm F B V₁ z) =
+        TensorProduct.comm F B V₃
+          ((LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B z (1 ⊗ₜ[F] v₂)) := by
+    induction z using TensorProduct.inductionOn with
+    | tmul a v₁ =>
+      simp [smul_tmul']
+    | add z₁ z₂ hz₁ hz₂ =>
+      simp only [map_add, LinearMap.add_apply, hz₁, hz₂]
+  rw [hcomm x, hx v₂, map_zero]
+
+end ScalarExtension
 
 end LinearMap

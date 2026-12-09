@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
-public import TauCeti.CategoryTheory.FiberedCategory.CartesianFunctor
+public import TauCeti.CategoryTheory.FiberedCategory.Cartesian.Functor
 
 /-!
 # The pseudofunctor of a cleavage
@@ -38,6 +38,8 @@ is equivalent to `F.obj ⟨op S⟩` through `Fiber.inducedFunctor (CoGrothendiec
 
 * `CategoryTheory.Functor.Cleavage.pseudofunctor`: the pseudofunctor `𝒮ᵒᵖ ⥤ Cat` of fibres and
   pullback functors determined by a cleavage of a fibred functor.
+* `CategoryTheory.Functor.Cleavage.pullbackCommSqIso`: the comparison of composite pullbacks
+  attached to a commutative square, obtained from the pseudofunctor.
 * `CategoryTheory.Functor.Cleavage.pseudofunctorStrongTrans`: the strong transformation between
   the pseudofunctors of two cleavages, with identity components and naturality isomorphisms given
   by `Cleavage.pullbackIso`.
@@ -83,6 +85,73 @@ noncomputable def pseudofunctor : LocallyDiscrete 𝒮ᵒᵖ ⥤ᵖ Cat.{v₂, u
     (fun _ _ a ↦ L.pullbackComp'_hom_app_map_pullbackId_hom_app _ _ a)
     (fun _ _ a ↦ L.pullbackComp'_hom_app_pullbackId_hom_app _ _ a)
 
+/-- The flexible composition comparison of the pseudofunctor is the chosen pullback
+composition isomorphism, on components. -/
+@[simp]
+lemma pseudofunctor_mapComp'_hom_toNatTrans_app {R S T : LocallyDiscrete 𝒮ᵒᵖ}
+    (f : R ⟶ S) (g : S ⟶ T) (fg : R ⟶ T) (h : f ≫ g = fg)
+    (a : Fiber p R.as.unop) :
+    (L.pseudofunctor.mapComp' f g fg h).hom.toNatTrans.app a =
+      (L.pullbackComp' g.as.unop f.as.unop fg.as.unop (by cases h; rfl)).hom.app a := by
+  subst h
+  rw [Pseudofunctor.mapComp'_eq_mapComp]
+  -- The constructor stores this component; the Cat wrappers and LocallyDiscrete.as reduce.
+  rfl
+
+/-- The inverse flexible composition comparison of the pseudofunctor, on components. -/
+@[simp]
+lemma pseudofunctor_mapComp'_inv_toNatTrans_app {R S T : LocallyDiscrete 𝒮ᵒᵖ}
+    (f : R ⟶ S) (g : S ⟶ T) (fg : R ⟶ T) (h : f ≫ g = fg)
+    (a : Fiber p R.as.unop) :
+    (L.pseudofunctor.mapComp' f g fg h).inv.toNatTrans.app a =
+      (L.pullbackComp' g.as.unop f.as.unop fg.as.unop (by cases h; rfl)).inv.app a := by
+  subst h
+  rw [Pseudofunctor.mapComp'_eq_mapComp]
+  -- The constructor stores this component; the Cat wrappers and LocallyDiscrete.as reduce.
+  rfl
+
+section CommSqIso
+
+variable {R' R S' S : 𝒮} {h : R' ⟶ R} {f : R' ⟶ S'} {q : R ⟶ S} {u : S' ⟶ S}
+  (sq : CommSq h f q u)
+
+/-- For a commutative square `h ≫ q = f ≫ u`, the canonical isomorphism
+`L.pullback q ⋙ L.pullback h ≅ L.pullback u ⋙ L.pullback f`. -/
+noncomputable def pullbackCommSqIso :
+    L.pullback q ⋙ L.pullback h ≅ L.pullback u ⋙ L.pullback f :=
+  Cat.Hom.toNatIso (L.pseudofunctor.isoMapOfCommSq sq.op.flip.toLoc)
+
+/-- The square comparison component factors through the chosen comparison for the common
+composite `f ≫ u`. -/
+lemma pullbackCommSqIso_hom_app (a : Fiber p S) :
+    (L.pullbackCommSqIso sq).hom.app a =
+      (L.pullbackComp' h q (f ≫ u) sq.w).inv.app a ≫
+        (L.pullbackComp' f u (f ≫ u) rfl).hom.app a := by
+  -- Reduce the Cat endpoints once, to express the component in the chosen fibre functors.
+  dsimp only [pullbackCommSqIso, Cat.Hom.toNatIso]
+  erw [Pseudofunctor.isoMapOfCommSq_eq _ _ (f ≫ u).op.toLoc
+    (congrArg (fun k ↦ k.op.toLoc) sq.w)]
+  dsimp only [Iso.trans_hom, Iso.symm_hom, Cat.Hom.toNatTrans_comp]
+  erw [NatTrans.comp_app, pseudofunctor_mapComp'_inv_toNatTrans_app,
+    pseudofunctor_mapComp'_hom_toNatTrans_app]
+  simp only [Quiver.Hom.toLoc, Quiver.Hom.unop_op]
+  rfl
+
+@[reassoc (attr := simp)]
+lemma pullbackCommSqIso_hom_app_fac (a : Fiber p S) :
+    fiberInclusion.map ((L.pullbackCommSqIso sq).hom.app a) ≫ L.hom f (L.obj u a) ≫ L.hom u a =
+      L.hom h (L.obj q a) ≫ L.hom q a := by
+  simp [pullbackCommSqIso_hom_app]
+
+@[reassoc (attr := simp)]
+lemma pullbackCommSqIso_inv_app_fac (a : Fiber p S) :
+    fiberInclusion.map ((L.pullbackCommSqIso sq).inv.app a) ≫ L.hom h (L.obj q a) ≫ L.hom q a =
+      L.hom f (L.obj u a) ≫ L.hom u a := by
+  exact (Iso.inv_comp_eq (fiberInclusion.mapIso ((L.pullbackCommSqIso sq).app a))).2
+    (L.pullbackCommSqIso_hom_app_fac sq a).symm
+
+end CommSqIso
+
 variable (L' : p.Cleavage)
 
 /-- The strong transformation between the pseudofunctors of two cleavages `L` and `L'`. Its
@@ -104,6 +173,13 @@ noncomputable def pseudofunctorStrongTrans :
   naturality_comp f g :=
     Cat.rightUnitor_trans_leftUnitor_symm_naturality_comp _ _ _ _ _
       (L.pullbackIso_hom_app_pullbackComp'_hom_app L' g.as.unop f.as.unop _ _)
+
+/-- The components of the comparison strong transformation between the pseudofunctors of two
+cleavages are equivalences, indeed identities. -/
+instance isEquivalence_pseudofunctorStrongTrans_app (S : LocallyDiscrete 𝒮ᵒᵖ) :
+    ((L.pseudofunctorStrongTrans L').app S).toFunctor.IsEquivalence := by
+  rw [pseudofunctorStrongTrans_app, Cat.Hom.id_toFunctor]
+  exact Equivalence.refl.isEquivalence_functor
 
 section equivalence
 
@@ -276,6 +352,14 @@ lemma pseudofunctorStrongTrans_naturality {S T : LocallyDiscrete 𝒮ᵒᵖ} (f 
     (F.pseudofunctorStrongTrans L L').naturality f =
       Cat.Hom.isoMk (F.fiberFunctorPullbackIso L L' f.as.unop).symm :=
   (rfl)
+
+/-- When the functors on fibres of a cartesian functor are equivalences, so are the components of
+the induced strong transformation between the pseudofunctors of cleavages. -/
+lemma isEquivalence_pseudofunctorStrongTrans_app (L : 𝒳.p.Cleavage) (L' : 𝒴.p.Cleavage)
+    (h : ∀ S, (F.fiberFunctor S).IsEquivalence) (U : 𝒮) :
+    ((F.pseudofunctorStrongTrans L L').app (.mk (op U))).toFunctor.IsEquivalence := by
+  rw [pseudofunctorStrongTrans_app, Functor.toCatHom_toFunctor]
+  exact h U
 
 end BasedFunctor
 

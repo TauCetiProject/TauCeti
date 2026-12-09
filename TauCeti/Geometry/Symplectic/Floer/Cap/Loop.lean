@@ -94,6 +94,10 @@ cap classes of actual loops.
   null-homotopic loop form a torsor under the spherical period group.
 * `TauCeti.Floer.SphericalCapClass.glue`: gluing a homotopy of loops to cap classes, a bijection
   `TauCeti.Floer.SphericalCapClass.glueEquiv`.
+* `TauCeti.Floer.SphericalCapClass.congrLoop`: the cap classes of two loops with the same values
+  and propositionally equal base points are identified; the identification is transitive
+  (`TauCeti.Floer.SphericalCapClass.congrLoop_trans`) and commutes with reflection
+  (`TauCeti.Floer.SphericalCapClass.reflect_congrLoop`).
 * `TauCeti.Floer.SphericalCapClass.lift`: the descent of a function on raw caps obeying a recapping
   law.
 
@@ -104,6 +108,8 @@ cap classes of actual loops.
   loops commutes with gluing spheres and preserves differences of caps.
 * `TauCeti.Floer.SphericalCapClass.mk_eq_mk_iff`: two raw caps have the same class exactly when
   the sphere by which they differ has zero area and zero first Chern number.
+* `TauCeti.Floer.RawCap.bijective_of_vadd`, `TauCeti.Floer.SphericalCapClass.bijective_of_vsub`:
+  maps of raw caps and of cap classes compatible with the torsor structures are bijections.
 * `TauCeti.Floer.SphericalCapClass.ofHomotopyGroup_vadd_mk`,
   `TauCeti.Floer.SphericalCapClass.mk_vsub_mk`: the torsor structure on cap classes is computed on
   raw caps.
@@ -124,6 +130,8 @@ cap classes of actual loops.
   turns gluing a homotopy of loops into gluing the homotopy of reversed loops.
 * `TauCeti.Floer.RawCap.reflect_bijective`, `TauCeti.Floer.SphericalCapClass.reflect_bijective`:
   reflection is a bijection onto the caps of the reversed loop.
+* `TauCeti.Floer.RawCap.reflect_reflect`, `TauCeti.Floer.SphericalCapClass.reflect_reflect`:
+  reflection is an involution, up to `Path.symm_symm`.
 * `TauCeti.Floer.SphericalCapClass.productClass_glue₂_mk`: the product class of actual caps is the
   class of the sphere by which the output cap differs from the glued cap.
 * `TauCeti.Floer.SphericalCapClass.existsUnique_zsmul_vadd_eq`: when a nonzero class `σ` generates
@@ -207,6 +215,27 @@ instance instAddTorsor [Nonempty (RawCap γ)] : AddTorsor (Additive (π_ 2 X x))
     rw [vadd_def, vsub_def, toMul_ofMul, MulEquiv.symm_apply_apply, ← End.smul_right, sdiv_smul]
   vadd_vsub' a D := by
     rw [vadd_def, vsub_def, ← End.smul_right, smul_sdiv, MulEquiv.apply_symm_apply, ofMul_toMul]
+
+/-- **An equivariant map of raw caps is a bijection.** A map `f` from the raw caps of `γ` to those
+of a loop `γ'` that moves glued spheres along a bijection `φ` of the second homotopy groups is a
+bijection, provided `γ` has a raw cap whenever `γ'` does. -/
+theorem bijective_of_vadd {Y : Type*} [TopologicalSpace Y] {y : Y} {γ' : Ω Y y}
+    {f : RawCap γ → RawCap γ'} {φ : Additive (π_ 2 X x) → Additive (π_ 2 Y y)}
+    (hφ : Function.Bijective φ) (hf : ∀ a D, f (a +ᵥ D) = φ a +ᵥ f D)
+    (hne : Nonempty (RawCap γ') → Nonempty (RawCap γ)) : Function.Bijective f := by
+  refine ⟨fun D D' h => ?_, fun D' => ?_⟩
+  · have : Nonempty (RawCap γ) := ⟨D⟩
+    have : Nonempty (RawCap γ') := ⟨f D⟩
+    -- `φ` sends the difference `D -ᵥ D'` to `f D -ᵥ f D' = 0`, and `0` to `0`
+    have hvsub (D₁ D₂ : RawCap γ) : φ (D₁ -ᵥ D₂) = f D₁ -ᵥ f D₂ := by
+      rw [← vadd_vsub (φ (D₁ -ᵥ D₂)) (f D₂), ← hf, vsub_vadd]
+    refine eq_of_vsub_eq_zero (hφ.1 ?_)
+    rw [hvsub, h, vsub_self, ← vsub_self D', hvsub, vsub_self]
+  · obtain ⟨D₀⟩ := hne ⟨D'⟩
+    have : Nonempty (RawCap γ) := ⟨D₀⟩
+    have : Nonempty (RawCap γ') := ⟨D'⟩
+    obtain ⟨a, ha⟩ := hφ.2 (D' -ᵥ f D₀)
+    exact ⟨a +ᵥ D₀, by rw [hf, ha, vsub_vadd]⟩
 
 /-- **If `π₂(X, x)` is trivial, a loop has at most one raw cap**: two discs bounding it differ by a
 sphere, which is null-homotopic. This holds on aspherical spaces such as tori. -/
@@ -323,18 +352,27 @@ theorem reflect_comp (p : (⟨γ₁⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨γ
   Functor.map_comp _ _ _
 
 /-- Reflection is a bijection from the raw caps of `γ` to those of the reversed loop `γ.symm`. -/
-theorem reflect_bijective : Function.Bijective (reflect : RawCap γ → RawCap γ.symm) := by
-  refine ⟨fun D' D h => ?_, fun E => ?_⟩
-  · have : Nonempty (RawCap γ) := ⟨D⟩
-    have : Nonempty (RawCap γ.symm) := ⟨reflect D⟩
-    rw [← vsub_eq_zero_iff_eq, ← neg_eq_zero, ← reflect_vsub_reflect, h, vsub_self]
-  · -- `γ` is null-homotopic, as its reverse is.
-    obtain ⟨D⟩ : Nonempty (RawCap γ) := nonempty_iff.2 <| by
-      simpa using (nonempty_iff.1 ⟨E⟩).symm₂
-    exact ⟨-(E -ᵥ reflect D) +ᵥ D, by
-      have : Nonempty (RawCap γ) := ⟨D⟩
-      have : Nonempty (RawCap γ.symm) := ⟨E⟩
-      rw [reflect_vadd, neg_neg, vsub_vadd]⟩
+theorem reflect_bijective : Function.Bijective (reflect : RawCap γ → RawCap γ.symm) :=
+  -- a raw cap of `γ.symm` reflects to a raw cap of `γ.symm.symm = γ`
+  bijective_of_vadd (Equiv.neg _).bijective reflect_vadd fun ⟨D'⟩ ↦ by
+    rw [← Path.symm_symm γ]
+    exact ⟨reflect D'⟩
+
+/-- **Reflection is an involution.** Reflecting a raw cap twice gives back the raw cap, read as a
+raw cap of `γ.symm.symm`, which is `γ` only up to `Path.symm_symm`. -/
+@[simp]
+theorem reflect_reflect (D : RawCap γ) :
+    reflect (reflect D) = eqToHom (congrArg FundamentalGroupoid.mk (Path.symm_symm γ)) ≫ D := by
+  obtain ⟨P, rfl⟩ := Path.Homotopic.Quotient.mk_surjective D
+  -- Composing with `eqToHom` along an equality of loops is casting the disc.
+  have hcast : ∀ {γ' : Ω X x} (h : γ' = γ) (D : RawCap γ),
+      eqToHom (congrArg FundamentalGroupoid.mk h) ≫ D = Path.Homotopic.Quotient.cast D h rfl := by
+    rintro _ rfl D
+    rw [eqToHom_refl, Category.id_comp, Path.Homotopic.Quotient.cast_rfl_rfl]
+  rw [reflect_mk, reflect_mk, hcast (Path.symm_symm γ), ← Path.Homotopic.Quotient.mk_cast]
+  -- Every loop of the disc is reversed twice.
+  exact congrArg _ (Path.ext (funext fun s ↦ by
+    simp only [Path.cast_coe, Path.map_coe, Function.comp_apply, Path.symm_symm]))
 
 end RawCap
 
@@ -412,6 +450,20 @@ protected theorem vsub_eq_zero_iff_eq {q' q : SphericalCapClass ω c γ} : q' -�
   induction q using induction_on with
   | h D => rw [mk_vsub_mk, mk_eq_mk_iff, PeriodGroup.ext_iff, map_zero, map_zero,
       SphericalPeriodGroup.area_ofHomotopyGroup, SphericalPeriodGroup.chern_ofHomotopyGroup]
+
+/-- **A map of cap classes covering a surjection of raw caps is a bijection** when it changes the
+class by which two cap classes differ by a map `φ` of the period group vanishing only at zero. -/
+theorem bijective_of_vsub {y : X} {γ' : Ω X y} {f : RawCap γ → RawCap γ'}
+    {F : SphericalCapClass ω c γ → SphericalCapClass ω c γ'}
+    (hF : ∀ D, F (mk ω c D) = mk ω c (f D)) (hf : Function.Surjective f)
+    {φ : SphericalPeriodGroup ω c → SphericalPeriodGroup ω c} (hφ : ∀ B, φ B = 0 → B = 0)
+    (hvsub : ∀ q' q, F q' -ᵥ F q = φ (q' -ᵥ q)) : Function.Bijective F := by
+  refine ⟨fun q q' h => ?_, fun q' => ?_⟩
+  · rw [← SphericalCapClass.vsub_eq_zero_iff_eq]
+    exact hφ _ (by rw [← hvsub, h, SphericalCapClass.vsub_eq_zero_iff_eq])
+  · induction q' using induction_on with | h D' =>
+    obtain ⟨D, rfl⟩ := hf D'
+    exact ⟨mk ω c D, hF D⟩
 
 variable {A : Type*} [AddMonoid A]
 
@@ -528,14 +580,64 @@ theorem reflect_glue (p : (⟨γ₁⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨γ
 /-- Reflection is a bijection from the cap classes of `γ` to those of the reversed loop
 `γ.symm`. -/
 theorem reflect_bijective :
-    Function.Bijective (reflect : SphericalCapClass ω c γ → SphericalCapClass ω c γ.symm) := by
-  refine ⟨fun q' q h => ?_, fun q => ?_⟩
-  · rw [← SphericalCapClass.vsub_eq_zero_iff_eq, ← neg_eq_zero, ← reflect_vsub_reflect, h,
-      SphericalCapClass.vsub_eq_zero_iff_eq]
-  · induction q using induction_on with
-    | h E =>
-      obtain ⟨D, rfl⟩ := RawCap.reflect_bijective.2 E
-      exact ⟨mk ω c D, reflect_mk D⟩
+    Function.Bijective (reflect : SphericalCapClass ω c γ → SphericalCapClass ω c γ.symm) :=
+  bijective_of_vsub reflect_mk RawCap.reflect_bijective.2 (φ := Neg.neg) (fun _ ↦ neg_eq_zero.1)
+    reflect_vsub_reflect
+
+/-- **Reflection of cap classes is an involution.** Reflecting a cap class twice gives back the cap
+class, read as a cap class of `γ.symm.symm`, which is `γ` only up to `Path.symm_symm`. -/
+@[simp]
+theorem reflect_reflect (q : SphericalCapClass ω c γ) :
+    reflect (reflect q) =
+      glue (eqToHom (congrArg FundamentalGroupoid.mk (Path.symm_symm γ))) q := by
+  induction q using induction_on with
+  | h D => rw [reflect_mk, reflect_mk, glue_mk, RawCap.reflect_reflect]
+
+/-- **Cap classes of equal loops.** A loop `γ'` based at `x'` with the same values as a loop `γ`
+based at `x` has the same cap classes: the identification of
+`TauCeti.Floer.SphericalCapClass ω c γ` with `TauCeti.Floer.SphericalCapClass ω c γ'`. The base
+points are only propositionally equal, as for the loop of the reflected orbit and the reversed loop
+of an orbit, so the two loops have different types. -/
+def congrLoop {x' : X} (hx : x = x') {γ' : Ω X x'} (hγ : ∀ t, γ t = γ' t) :
+    SphericalCapClass ω c γ ≃ SphericalCapClass ω c γ' :=
+  Equiv.cast (by
+    subst hx
+    rw [Path.ext (funext hγ)])
+
+/-- Along the identity of loops, `TauCeti.Floer.SphericalCapClass.congrLoop` is the identity. -/
+@[simp]
+theorem congrLoop_refl (hγ : ∀ t, γ t = γ t) (q : SphericalCapClass ω c γ) :
+    congrLoop rfl hγ q = q :=
+  cast_eq rfl q
+
+/-- Identifying the cap classes of equal loops twice is identifying them once. -/
+@[simp]
+theorem congrLoop_trans {x' x'' : X} (hx : x = x') (hx' : x' = x'') {γ' : Ω X x'} {γ'' : Ω X x''}
+    (hγ : ∀ t, γ t = γ' t) (hγ' : ∀ t, γ' t = γ'' t) (q : SphericalCapClass ω c γ) :
+    congrLoop hx' hγ' (congrLoop hx hγ q) =
+      congrLoop (hx.trans hx') (fun t ↦ (hγ t).trans (hγ' t)) q := by
+  subst hx hx'
+  obtain rfl : γ = γ' := Path.ext (funext hγ)
+  obtain rfl : γ = γ'' := Path.ext (funext hγ')
+  rw [congrLoop_refl, congrLoop_refl]
+
+/-- Gluing the identity homotopy of equal loops is identifying their cap classes. -/
+theorem glue_eqToHom (h : γ₁ = γ₂) (q : SphericalCapClass ω c γ₂) :
+    glue (eqToHom (congrArg FundamentalGroupoid.mk h)) q =
+      congrLoop rfl (fun t ↦ congrFun (congrArg DFunLike.coe h.symm) t) q := by
+  subst h
+  rw [eqToHom_refl, glue_id, congrLoop_refl]
+
+/-- **Reflection commutes with identifying the cap classes of equal loops.** -/
+theorem reflect_congrLoop {x' : X} (hx : x = x') {γ' : Ω X x'} (hγ : ∀ t, γ t = γ' t)
+    (q : SphericalCapClass ω c γ) :
+    reflect (congrLoop hx hγ q) =
+      congrLoop hx (fun t ↦ by simp only [Path.symm_apply, Function.comp_apply, hγ])
+        (reflect q) := by
+  subst hx
+  obtain rfl : γ = γ' := Path.ext (funext hγ)
+  rw [congrLoop_refl]
+  exact (congrLoop_refl _ _).symm
 
 variable [PathConnectedSpace X]
 
@@ -627,6 +729,16 @@ theorem reflect_vadd (g : SphericalPeriodGroup ω c) (q : SphericalCapClass ω c
   induction q using induction_on with
   | h D => rw [ofHomotopyGroup_vadd_mk, reflect_mk, reflect_mk, ← map_neg,
       ofHomotopyGroup_vadd_mk, RawCap.reflect_vadd]
+
+/-- Identifying the cap classes of equal loops (`TauCeti.Floer.SphericalCapClass.congrLoop`)
+commutes with recapping. -/
+@[simp]
+theorem congrLoop_vadd {x' : X} (hx : x = x') {γ' : Ω X x'} (hγ : ∀ t, γ t = γ' t)
+    (g : SphericalPeriodGroup ω c) (q : SphericalCapClass ω c γ) :
+    congrLoop hx hγ (g +ᵥ q) = g +ᵥ congrLoop hx hγ q := by
+  subst hx
+  obtain rfl : γ = γ' := Path.ext (funext hγ)
+  rw [congrLoop_refl, congrLoop_refl]
 
 /-- The class `A = D₀ + u − D₁ − D₂` of a pair of pants `u` relative to caps `D₁`, `D₂` of its
 inputs and `D₀` of its output is the class of the sphere `D₀ -ᵥ RawCap.glue₂ u D₁ D₂` by which

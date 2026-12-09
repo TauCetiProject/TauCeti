@@ -119,19 +119,8 @@ variable {L} (s : SpinStructure F V n)
 fibre the orientation induced by `s`. -/
 @[simp]
 theorem fiberOrientation_twist (o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n)) (x : X) :
-    (s.twist L).fiberOrientation o x = s.fiberOrientation o x := by
-  obtain ⟨z⟩ := (s.fiberProd C₂ L).nonempty_P x
-  set p := FiberProd.fst (P := s.P) (Q := L) z
-  have hf : (s.twist L).toFrame
-      ⟨x, Extend.inl (realCliffordSpinMulSign n) (continuous_realCliffordSpinMulSign n)
-        (P := (s.fiberProd C₂ L).P) (FiberProd.mk p (FiberProd.snd (P := s.P) (Q := L) z))⟩ =
-      s.toFrame ⟨x, p⟩ :=
-    toFrame_twist_inl s _ _ _ _ _ x p _
-  have h := (s.twist L).toOrientationCover_toFrame o
-    ⟨x, Extend.inl (realCliffordSpinMulSign n) (continuous_realCliffordSpinMulSign n)
-      (P := (s.fiberProd C₂ L).P) (FiberProd.mk p (FiberProd.snd (P := s.P) (Q := L) z))⟩
-  rw [hf, s.toOrientationCover_toFrame, VectorBundleOrientationCover.mk_eq_mk_iff] at h
-  exact h.symm
+    (s.twist L).fiberOrientation o x = s.fiberOrientation o x :=
+  OrthonormalFrameLift.fiberOrientation_twist s _ _ _ _ _ det_spinToSpecialOrthogonal_pos o x
 
 /-- **Twisting preserves the orientation**: the twist of `s` by `L` induces the orientation of `V`
 induced by `s`. -/

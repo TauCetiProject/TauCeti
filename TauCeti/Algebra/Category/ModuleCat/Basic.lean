@@ -18,9 +18,20 @@ A submodule whose only element is zero is a zero object of `ModuleCat R`
 An endomorphism that an isomorphism intertwines with an endomorphism acting by a scalar acts by
 the same scalar (`ModuleCat.apply_eq_smul_of_iso`).
 
+A linear map `g`, read as a morphism `eqToHom h ≫ ofHom g ≫ eqToHom h'` between objects equal to
+its source and target, is injective or surjective exactly when `g` is
+(`ModuleCat.hom_eqToHom_comp_ofHom_comp_eqToHom_injective_iff`,
+`ModuleCat.hom_eqToHom_comp_ofHom_comp_eqToHom_surjective_iff`).
+
 Whiskering `ModuleCat.smulNatTrans S` with a functor `Φ : C ⥤ ModuleCat S` defines the natural
 `S`-action `CategoryTheory.Functor.moduleScalarAction Φ` on the underlying abelian-group functor
 `Φ ⋙ forget₂ (ModuleCat S) AddCommGrpCat`.
+
+The underlying abelian-group functor of a module-valued coefficient functor `Φ` is
+`CategoryTheory.Functor.moduleCoeff Φ`, and a map `β` of coefficient functors induces the
+coefficient map `CategoryTheory.Functor.moduleCoeffMap β`, whose components are the underlying
+additive maps of the components of `β` (`moduleCoeffMap_app`, `moduleCoeffMap_app_apply`) and
+which commutes with the scalar actions (`whiskerLeft_moduleScalarAction_comp_moduleCoeffMap`).
 -/
 
 public section
@@ -52,6 +63,24 @@ theorem apply_eq_smul_of_iso {R : Type u} [Ring R] {M N : ModuleCat.{v} R} (e : 
     _ = e.inv (g (e.hom z)) := by rw [hnat, comp_apply]
     _ = r • z := by rw [hg, map_smul, e.hom_inv_id_apply]
 
+/-- A linear map, read as a morphism of `ModuleCat` between objects equal to its source and
+target, is injective exactly when the linear map is injective. -/
+theorem hom_eqToHom_comp_ofHom_comp_eqToHom_injective_iff {R : Type u} [Ring R]
+    {A B : ModuleCat.{v} R} {V W : Type v} [AddCommGroup V] [Module R V] [AddCommGroup W]
+    [Module R W] (h : A = of R V) (h' : of R W = B) (g : V →ₗ[R] W) :
+    Function.Injective (eqToHom h ≫ ofHom g ≫ eqToHom h').hom ↔ Function.Injective g := by
+  subst h h'
+  simp
+
+/-- A linear map, read as a morphism of `ModuleCat` between objects equal to its source and
+target, is surjective exactly when the linear map is surjective. -/
+theorem hom_eqToHom_comp_ofHom_comp_eqToHom_surjective_iff {R : Type u} [Ring R]
+    {A B : ModuleCat.{v} R} {V W : Type v} [AddCommGroup V] [Module R V] [AddCommGroup W]
+    [Module R W] (h : A = of R V) (h' : of R W = B) (g : V →ₗ[R] W) :
+    Function.Surjective (eqToHom h ≫ ofHom g ≫ eqToHom h').hom ↔ Function.Surjective g := by
+  subst h h'
+  simp
+
 end ModuleCat
 
 namespace CategoryTheory.Functor
@@ -74,5 +103,58 @@ def moduleScalarAction {C : Type u} [Category.{v} C] {S : Type*} [Ring S]
 theorem moduleScalarAction_app {C : Type u} [Category.{v} C] {S : Type*} [Ring S]
     (Φ : C ⥤ ModuleCat.{w} S) (s : S) (c : C) :
     (moduleScalarAction Φ s).asHom.app c = ((Φ.obj c).smul s).asHom := by rfl
+
+/-- Evaluation of `moduleScalarAction` on an element is the scalar multiplication. -/
+theorem moduleScalarAction_app_apply {C : Type u} [Category.{v} C] {S : Type*} [Ring S]
+    (Φ : C ⥤ ModuleCat.{w} S) (s : S) (c : C) (x : Φ.obj c) :
+    ((moduleScalarAction Φ s).asHom.app c) x = s • x := by
+  rw [moduleScalarAction_app]
+  rfl
+
+universe u' v'
+
+/-- The functor of abelian groups underlying a functor `Φ : C ⥤ ModuleCat S` of module-valued
+coefficients. -/
+abbrev moduleCoeff {C : Type u} [Category.{v} C] {S : Type*} [Ring S]
+    (Φ : C ⥤ ModuleCat.{w} S) : C ⥤ AddCommGrpCat.{w} :=
+  Φ ⋙ forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w}
+
+/-- The map of abelian-group-valued coefficient functors induced by a map `β : φ ⋙ Φ ⟶ Φ'`
+of module-valued coefficient functors. -/
+abbrev moduleCoeffMap {C : Type u} [Category.{v} C] {C' : Type u'} [Category.{v'} C']
+    {S : Type*} [Ring S] {Φ : C ⥤ ModuleCat.{w} S} {Φ' : C' ⥤ ModuleCat.{w} S}
+    {φ : C' ⥤ C} (β : φ ⋙ Φ ⟶ Φ') :
+    φ ⋙ moduleCoeff Φ ⟶ moduleCoeff Φ' :=
+  Functor.whiskerRight β (forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w})
+
+/-- The components of the coefficient map induced by `β` are the underlying additive maps
+of the components of `β`. -/
+@[simp]
+lemma moduleCoeffMap_app {C : Type u} [Category.{v} C] {C' : Type u'} [Category.{v'} C']
+    {S : Type*} [Ring S] {Φ : C ⥤ ModuleCat.{w} S} {Φ' : C' ⥤ ModuleCat.{w} S}
+    {φ : C' ⥤ C} (β : φ ⋙ Φ ⟶ Φ') (A : C') :
+    (moduleCoeffMap β).app A =
+      (forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w}).map (β.app A) :=
+  rfl
+
+/-- The coefficient map induced by `β`, applied to an element, is the component of `β`
+applied to that element. -/
+@[simp]
+lemma moduleCoeffMap_app_apply {C : Type u} [Category.{v} C] {C' : Type u'} [Category.{v'} C']
+    {S : Type*} [Ring S] {Φ : C ⥤ ModuleCat.{w} S} {Φ' : C' ⥤ ModuleCat.{w} S}
+    {φ : C' ⥤ C} (β : φ ⋙ Φ ⟶ Φ') (A : C') (x : (φ ⋙ moduleCoeff Φ).obj A) :
+    (moduleCoeffMap β).app A x = (β.app A).hom x :=
+  rfl
+
+/-- The coefficient map induced by `β` commutes with the scalar endomorphisms: `β` is a map
+of module-valued functors, so each of its components is `S`-linear. -/
+lemma whiskerLeft_moduleScalarAction_comp_moduleCoeffMap {C : Type u} [Category.{v} C]
+    {C' : Type u'}
+    [Category.{v'} C'] {S : Type*} [Ring S] {Φ : C ⥤ ModuleCat.{w} S}
+    {Φ' : C' ⥤ ModuleCat.{w} S} {φ : C' ⥤ C} (β : φ ⋙ Φ ⟶ Φ') {a : S} :
+    φ.whiskerLeft (moduleScalarAction Φ a).asHom ≫ moduleCoeffMap β =
+      moduleCoeffMap β ≫ (moduleScalarAction Φ' a).asHom := by
+  exact CategoryTheory.NatTrans.ext
+    (funext fun A => (ModuleCat.smul_naturality (β.app A) a).symm)
 
 end CategoryTheory.Functor

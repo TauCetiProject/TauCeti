@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 public import Mathlib.RingTheory.Regular.RegularSequence
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
+import Mathlib.RingTheory.KrullDimension.Regular
 
 /-!
 # Systems of parameters of a local ring
@@ -32,6 +33,8 @@ a power of `𝔪` lies in `(x₁, …, x_d)`, a module `M` satisfies `(x₁, …
   the maximal ideal.
 * `TauCeti.IsSystemOfParameters.of_length_le_of_radical_ofList_eq`: by Krull’s height theorem,
   the upper bound on the length suffices when the radical is the maximal ideal.
+* `TauCeti.IsSystemOfParameters.map_ringEquiv`: systems of parameters are transported along ring
+  isomorphisms.
 * `TauCeti.IsSystemOfParameters.quotient`: the images of the tail give a system of parameters in
   the quotient by the first entry.
 * `TauCeti.IsSystemOfParameters.exists_pow_le`: over a Noetherian local ring a power of the
@@ -39,9 +42,13 @@ a power of `𝔪` lies in `(x₁, …, x_d)`, a module `M` satisfies `(x₁, …
 * `TauCeti.IsSystemOfParameters.smul_top_eq_top_iff`: for every module `M`,
   `(x₁, …, x_d) M = M` if and only if `𝔪 M = M`.
 * `TauCeti.exists_isSystemOfParameters`: a Noetherian local ring has a system of parameters.
+* `RingTheory.Sequence.IsRegular.exists_isSystemOfParameters_append`: an `R`-regular sequence is
+  the beginning of a system of parameters.
 * `TauCeti.isSystemOfParameters_nil_iff` and
   `TauCeti.IsSystemOfParameters.eq_nil_of_ringKrullDim_eq_zero`: the empty list is a system of
   parameters exactly in dimension zero, where it is the only one.
+* `TauCeti.exists_radical_span_singleton_eq_maximalIdeal_of_ringKrullDim_le_one`: in dimension at
+  most one the maximal ideal is the radical of a principal ideal.
 
 ## References
 
@@ -133,6 +140,18 @@ theorem quotient [IsNoetherianRing R] {x : R} {xs : List R}
     exact ENat.WithBot.add_le_add_one_right_iff.mp hdim
   exact ⟨hlocal, of_length_le_of_radical_ofList_eq hlower hrad⟩
 
+/-- The image of a system of parameters under an isomorphism of local rings is a system of
+parameters. -/
+theorem map_ringEquiv {S : Type*} [CommRing S] [IsLocalRing S] (e : R ≃+* S)
+    (h : IsSystemOfParameters R xs) : IsSystemOfParameters S (xs.map e) where
+  length_eq := by rw [List.length_map, h.length_eq, ringKrullDim_eq_of_ringEquiv e]
+  radical_ofList_eq := by
+    have hker : RingHom.ker (e : R →+* S) ≤ ofList xs := by
+      rw [RingHom.ker_coe_equiv]
+      exact bot_le
+    rw [← RingHom.coe_coe e, ← map_ofList, ← map_radical_of_surjective e.surjective hker,
+      h.radical_ofList_eq, map_maximalIdeal_of_surjective (e : R →+* S) e.surjective]
+
 /-- A permutation of a system of parameters is a system of parameters. -/
 theorem perm (h : IsSystemOfParameters R xs) {ys : List R} (hp : xs.Perm ys) :
     IsSystemOfParameters R ys := by
@@ -200,4 +219,57 @@ theorem exists_isSystemOfParameters [IsNoetherianRing R] :
     have hpm : p ≤ maximalIdeal R := le_maximalIdeal hp.ne_top
     exact (hmin.2 ⟨hp, hsp⟩ hpm) hx
 
+/-- A Noetherian local ring of Krull dimension at most one has a principal ideal whose radical is
+the maximal ideal. -/
+theorem exists_radical_span_singleton_eq_maximalIdeal_of_ringKrullDim_le_one [IsNoetherianRing R]
+    (h : ringKrullDim R ≤ 1) : ∃ a : R, (span {a}).radical = maximalIdeal R := by
+  -- A system of parameters has at most one entry.
+  obtain ⟨xs, hxs⟩ := exists_isSystemOfParameters R
+  have hle : xs.length ≤ 1 := by exact_mod_cast hxs.length_eq.le.trans h
+  match xs, hxs, hle with
+  | [], hxs, _ => exact ⟨0, by simpa [ofList] using hxs.radical_ofList_eq⟩
+  | [a], hxs, _ => exact ⟨a, by simpa [ofList] using hxs.radical_ofList_eq⟩
+  | _ :: _ :: _, _, hle => simp at hle
+
 end TauCeti
+
+namespace RingTheory.Sequence.IsRegular
+
+open IsLocalRing Ideal TauCeti
+
+variable {R : Type*} [CommRing R] [IsLocalRing R]
+
+/-- **Regular sequences extend to systems of parameters.** In a Noetherian local ring, an
+`R`-regular sequence `r₁, …, rₖ` is the beginning of a system of parameters
+`r₁, …, rₖ, z₁, …, z_{d-k}`: lift a system of parameters of `R ⧸ (r₁, …, rₖ)`, which has dimension
+`dim R - k`. -/
+theorem exists_isSystemOfParameters_append [IsNoetherianRing R] {rs : List R}
+    (hrs : IsRegular R rs) : ∃ zs : List R, IsSystemOfParameters R (rs ++ zs) := by
+  set I := ofList rs
+  have hI : I ≤ maximalIdeal R := le_maximalIdeal fun h ↦ hrs.top_ne_smul (by simp [I, h])
+  let f : R →+* R ⧸ I := Ideal.Quotient.mk I
+  have hf : Function.Surjective f := Ideal.Quotient.mk_surjective
+  have : Nontrivial (R ⧸ I) := Ideal.Quotient.nontrivial_iff.mpr
+    (ne_top_of_le_ne_top (maximalIdeal.isMaximal R).ne_top hI)
+  have : IsLocalRing (R ⧸ I) := IsLocalRing.of_surjective' f hf
+  -- Lift a system of parameters `zs'` of `R ⧸ I` along a section `g` of the quotient map.
+  obtain ⟨zs', hzs'⟩ := exists_isSystemOfParameters (R ⧸ I)
+  let g := Function.surjInv hf
+  have hmap : (zs'.map g).map f = zs' := by
+    rw [List.map_map]
+    exact List.map_id'' (Function.surjInv_eq hf) zs'
+  refine ⟨zs'.map g, IsSystemOfParameters.of_length_le_of_radical_ofList_eq ?_ ?_⟩
+  · rw [← ringKrullDim_add_length_eq_ringKrullDim_of_isRegular rs hrs, ← hzs'.length_eq]
+    simp [add_comm]
+  · -- The ideal `I + (zs)` is the preimage of `(zs')`, whose radical is the maximal ideal.
+    rw [ofList_append]
+    have hJ : (I ⊔ ofList (zs'.map g)).map f = ofList zs' := by
+      rw [Ideal.map_sup, map_quotient_self, bot_sup_eq, map_ofList, hmap]
+    have hker : RingHom.ker f ≤ I ⊔ ofList (zs'.map g) := by
+      rw [Ideal.mk_ker]
+      exact le_sup_left
+    rw [← sup_eq_left.2 hker, ← comap_map_of_surjective' f hf, ← comap_radical, hJ,
+      hzs'.radical_ofList_eq]
+    exact eq_maximalIdeal (comap_isMaximal_of_surjective f hf)
+
+end RingTheory.Sequence.IsRegular

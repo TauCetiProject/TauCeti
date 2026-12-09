@@ -38,7 +38,7 @@ determine each other.
   of one variable II*, Lecture Notes in Math. 349 (1973), §8.4.1, p. 568.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -107,11 +107,11 @@ abbrev ofHom (f : WeilDeligneParameter.Hom X.param Y.param) : X ⟶ Y :=
 
 @[simp]
 theorem hom_id : (𝟙 X : X ⟶ X).hom = .id X.param :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem hom_comp (f : X ⟶ Y) (g : Y ⟶ Z) : (f ≫ g).hom = g.hom.comp f.hom :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem hom_ofHom (f : WeilDeligneParameter.Hom X.param Y.param) : (ofHom f).hom = f :=
@@ -123,12 +123,12 @@ theorem ofHom_hom (f : X ⟶ Y) : ofHom f.hom = f :=
 
 @[simp]
 theorem ofHom_id : ofHom (.id X.param) = 𝟙 X :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem ofHom_comp (f : WeilDeligneParameter.Hom X.param Y.param)
     (g : WeilDeligneParameter.Hom Y.param Z.param) : ofHom (g.comp f) = ofHom f ≫ ofHom g :=
-  rfl
+  (rfl)
 
 /-- Categorical morphisms are equal if their underlying morphisms of parameters agree. -/
 @[ext]
@@ -157,13 +157,13 @@ def isoMk (e : X ≃ₗ[E] Y) (hr : ∀ w x, e (X.param.r w x) = Y.param.r w (e 
 @[simp]
 theorem isoMk_hom_hom_apply (e : X ≃ₗ[E] Y) (hr : ∀ w x, e (X.param.r w x) = Y.param.r w (e x))
     (hN : ∀ x, e (X.param.N x) = Y.param.N (e x)) (x : X) : (isoMk e hr hN).hom.hom x = e x :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem isoMk_inv_hom_apply (e : X ≃ₗ[E] Y) (hr : ∀ w x, e (X.param.r w x) = Y.param.r w (e x))
     (hN : ∀ x, e (X.param.N x) = Y.param.N (e x)) (y : Y) :
     (isoMk e hr hN).inv.hom y = e.symm y :=
-  rfl
+  (rfl)
 
 /-! ### The forgetful functor to vector spaces -/
 
@@ -176,13 +176,13 @@ instance hasForgetToModuleCat :
 @[simp]
 theorem forget₂_obj (X : WeilDeligneCat.{u} E W deg q) :
     (forget₂ (WeilDeligneCat.{u} E W deg q) (ModuleCat.{u} E)).obj X = ModuleCat.of E X :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem forget₂_map (f : X ⟶ Y) :
     (forget₂ (WeilDeligneCat.{u} E W deg q) (ModuleCat.{u} E)).map f =
       ModuleCat.ofHom f.hom.toLinearMap :=
-  rfl
+  (rfl)
 
 /-! ### Additive structure -/
 
@@ -191,27 +191,27 @@ instance : AddCommGroup (X ⟶ Y) :=
 
 @[simp]
 theorem hom_zero : (0 : X ⟶ Y).hom = 0 :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem hom_add (f g : X ⟶ Y) : (f + g).hom = f.hom + g.hom :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem hom_neg (f : X ⟶ Y) : (-f).hom = -f.hom :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem hom_sub (f g : X ⟶ Y) : (f - g).hom = f.hom - g.hom :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem hom_nsmul (n : ℕ) (f : X ⟶ Y) : (n • f).hom = n • f.hom :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem hom_zsmul (n : ℤ) (f : X ⟶ Y) : (n • f).hom = n • f.hom :=
-  rfl
+  (rfl)
 
 instance : Preadditive (WeilDeligneCat.{u} E W deg q) where
   add_comp _ _ _ f f' g := hom_ext (WeilDeligneParameter.Hom.comp_add g.hom f.hom f'.hom)
@@ -273,7 +273,7 @@ theorem CategoryTheory.Iso.toWeilDeligneParameterIso_symm_apply
   -- `Iso.symm` is not exposed, so rewrite with its public lemma before unfolding this file's
   -- definitions by `rfl`.
   rw [TauCeti.WeilDeligneParameter.Iso.symm_apply]
-  rfl
+  (rfl)
 
 @[simp]
 theorem CategoryTheory.Iso.toWeilDeligneParameterIso_toWeilDeligneCatIso
@@ -292,4 +292,4 @@ theorem TauCeti.WeilDeligneParameter.Iso.toWeilDeligneCatIso_toWeilDeligneParame
   -- `Iso.toHom` is not exposed, so rewrite with its public lemma before unfolding this file's
   -- definitions by `rfl`.
   rw [WeilDeligneParameter.Iso.coe_toLinearEquiv f, ← WeilDeligneParameter.Iso.coe_toHom f]
-  rfl
+  (rfl)

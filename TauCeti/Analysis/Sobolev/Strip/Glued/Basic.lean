@@ -10,9 +10,9 @@ public import TauCeti.Analysis.Sobolev.Strip.Cutoff
 public import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 public import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 import Mathlib.Analysis.Normed.Operator.Prod
-import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Normed.Operator.Surjective
+import TauCeti.MeasureTheory.Function.Lp.Operator.IndicatorTail
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 
 /-!
@@ -156,11 +156,21 @@ variable [IsTranslationInvariant S]
 
 /-- **Translation commutes with first-order operators.** Translating `D_M f` by `a` in the `s`
 direction gives the operator of the translated coefficient field `M (· + a, ·)` applied to the
-translate of `f`. -/
-theorem translateLp_jetOperator {M : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M ∞ stripMeasure)
-    (a : ℝ) (f : Lp (V × V × V) p stripMeasure) :
+translate of `f`; for a coefficient field that is not essentially bounded both operators are `0`. -/
+theorem translateLp_jetOperator {M : ℝ × ℝ → V × V × V →L[ℝ] W} (a : ℝ)
+    (f : Lp (V × V × V) p stripMeasure) :
     translateLp a (jetOperator p stripMeasure M f) =
       jetOperator p stripMeasure (fun z ↦ M (z + (a, 0))) (translateLp a f) := by
+  by_cases hM : MemLp M ∞ stripMeasure
+  swap
+  · -- Neither coefficient field is essentially bounded: both operators are `0`.
+    have hMa : ¬ MemLp (fun z ↦ M (z + (a, 0))) ∞ stripMeasure := fun h ↦ hM <| by
+      convert h.comp_measurePreserving (measurePreserving_add_strip (-a)) using 1
+      funext z
+      simp only [Function.comp_apply, add_assoc, Prod.mk_add_mk, neg_add_cancel, add_zero]
+      exact congrArg M (Prod.ext (by simp) (by simp))
+    rw [jetOperator_of_not_memLp hM, jetOperator_of_not_memLp hMa]
+    simp
   have hMa : MemLp (fun z ↦ M (z + (a, 0))) ∞ stripMeasure :=
     hM.comp_measurePreserving (measurePreserving_add_strip a)
   refine Lp.ext ?_
@@ -177,7 +187,7 @@ stabilized operator `(ξ, σ) ↦ D_M ξ + ι σ` on `jetClosure p S × U` has a
 inverse `Q`, then so does the stabilized operator `(ξ, σ) ↦ D_{M(· + a, ·)} ξ + (ι σ)(· + a, ·)` of
 the translated data, with norm at most `‖Q‖`: it is `Q` conjugated by the translations by `a`. -/
 theorem exists_rightInverse_coprod_jetOperator_comp_add {U : Type*} [NormedAddCommGroup U]
-    [NormedSpace ℝ U] {M : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M ∞ stripMeasure)
+    [NormedSpace ℝ U] {M : ℝ × ℝ → V × V × V →L[ℝ] W}
     {ι : U →L[ℝ] Lp W p stripMeasure} {Q : Lp W p stripMeasure →L[ℝ] jetClosure p S × U}
     (hQ : (((jetOperator p stripMeasure M).comp (jetClosure p S).subtypeL).coprod ι).comp Q =
       ContinuousLinearMap.id ℝ _) (a : ℝ) :
@@ -196,7 +206,7 @@ theorem exists_rightInverse_coprod_jetOperator_comp_add {U : Type*} [NormedAddCo
     simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coprod_apply,
       ContinuousLinearMap.coe_prodMap', Prod.map_fst, Prod.map_snd, ContinuousLinearEquiv.coe_coe,
       LinearIsometryEquiv.coe_toContinuousLinearEquiv, Submodule.subtypeL_apply, coe_translate,
-      ContinuousLinearMap.id_apply, ← translateLp_jetOperator hM, ← map_add, h,
+      ContinuousLinearMap.id_apply, ← translateLp_jetOperator, ← map_add, h,
       translateLp_translateLp, add_neg_cancel, translateLp_zero]
   · refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg Q) fun η ↦ ?_
     have h := Q.le_opNorm (translateLp (-a) η)
@@ -212,14 +222,14 @@ linear right inverse `Q` on `W^{1,p}`, then so does the operator of the translat
 field `M (· + a, ·)`, with norm at most `‖Q‖`: it is `Q` conjugated by the translation by `a`.
 This is the case of the zero stabilizer in `exists_rightInverse_coprod_jetOperator_comp_add`. -/
 theorem exists_rightInverse_jetOperator_comp_add {M : ℝ × ℝ → V × V × V →L[ℝ] W}
-    (hM : MemLp M ∞ stripMeasure) {Q : Lp W p stripMeasure →L[ℝ] jetClosure p S}
+    {Q : Lp W p stripMeasure →L[ℝ] jetClosure p S}
     (hQ : ((jetOperator p stripMeasure M).comp (jetClosure p S).subtypeL).comp Q =
       ContinuousLinearMap.id ℝ _) (a : ℝ) :
     ∃ Q' : Lp W p stripMeasure →L[ℝ] jetClosure p S,
       ((jetOperator p stripMeasure (fun z ↦ M (z + (a, 0)))).comp
         (jetClosure p S).subtypeL).comp Q' =
         ContinuousLinearMap.id ℝ _ ∧ ‖Q'‖ ≤ ‖Q‖ := by
-  obtain ⟨Q', hQ', hQ'n⟩ := exists_rightInverse_coprod_jetOperator_comp_add hM
+  obtain ⟨Q', hQ', hQ'n⟩ := exists_rightInverse_coprod_jetOperator_comp_add
     (ι := (0 : Unit →L[ℝ] Lp W p stripMeasure)) (Q := Q.prod 0)
     (by rw [ContinuousLinearMap.coprod_zero_comp_prod_zero, hQ]) a
   refine ⟨(ContinuousLinearMap.fst ℝ _ _).comp Q', ?_, Q'.opNorm_fst_comp_le.trans
@@ -345,6 +355,33 @@ theorem uncurry_gluedCoeff_of_nonneg (M₁ M₂ : ℝ × ℝ → V × V × V →
   congr 1
   simp
 
+/-- The glued coefficient field is `M₁` translated by `R` on `s < 0` plus `M₂` translated by `-R`
+on `s ≥ 0`. -/
+theorem uncurry_gluedCoeff_eq_indicator_add_indicator {X : Type*} [AddZeroClass X]
+    (M₁ M₂ : ℝ × ℝ → X) (R : ℝ) :
+    Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R) =
+      {z : ℝ × ℝ | z.1 < 0}.indicator (fun z ↦ M₁ (z + (R, 0))) +
+        {z : ℝ × ℝ | z.1 < 0}ᶜ.indicator (fun z ↦ M₂ (z + (-R, 0))) := by
+  funext ⟨s, t⟩
+  by_cases hs : s < 0
+  · rw [Function.uncurry_apply_pair, gluedCoeff_of_neg _ _ _ hs]
+    simp [hs]
+  · rw [Function.uncurry_apply_pair, gluedCoeff_of_nonneg _ _ _ (not_lt.1 hs)]
+    simp [hs, sub_eq_add_neg]
+
+/-- The glued coefficient field of almost everywhere strongly measurable coefficient fields is
+almost everywhere strongly measurable. -/
+theorem aestronglyMeasurable_uncurry_gluedCoeff {M₁ M₂ : ℝ × ℝ → V × V × V →L[ℝ] W}
+    (hM₁ : AEStronglyMeasurable M₁ stripMeasure) (hM₂ : AEStronglyMeasurable M₂ stripMeasure)
+    (R : ℝ) :
+    AEStronglyMeasurable (Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R))
+      stripMeasure := by
+  have hH : MeasurableSet {z : ℝ × ℝ | z.1 < 0} :=
+    measurableSet_lt measurable_fst measurable_const
+  rw [uncurry_gluedCoeff_eq_indicator_add_indicator]
+  exact ((hM₁.comp_measurePreserving (measurePreserving_add_strip R)).indicator hH).add
+    ((hM₂.comp_measurePreserving (measurePreserving_add_strip (-R))).indicator hH.compl)
+
 /-- The glued coefficient field is essentially bounded, by the sum of the bounds of the pieces. -/
 theorem memLp_uncurry_gluedCoeff {M₁ M₂ : ℝ × ℝ → V × V × V →L[ℝ] W}
     (hM₁ : MemLp M₁ ∞ stripMeasure) (hM₂ : MemLp M₂ ∞ stripMeasure) (R : ℝ) :
@@ -353,18 +390,8 @@ theorem memLp_uncurry_gluedCoeff {M₁ M₂ : ℝ × ℝ → V × V × V →L[�
       ∀ᵐ z ∂stripMeasure,
         ‖Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R) z‖ ≤
           lpNorm M₁ ∞ stripMeasure + lpNorm M₂ ∞ stripMeasure := by
-  set H : Set (ℝ × ℝ) := {z | z.1 < 0}
-  have hH : MeasurableSet H := measurableSet_lt measurable_fst measurable_const
-  have heq : Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R) =
-      H.indicator (fun z ↦ M₁ (z + (R, 0))) + Hᶜ.indicator (fun z ↦ M₂ (z + (-R, 0))) := by
-    funext z
-    by_cases hz : z.1 < 0
-    · simp [H, hz, uncurry_gluedCoeff_of_neg M₁ M₂ R hz]
-    · simp [H, hz, uncurry_gluedCoeff_of_nonneg M₁ M₂ R (not_lt.1 hz)]
-  have hN₁ := hM₁.comp_measurePreserving (measurePreserving_add_strip R)
-  have hN₂ := hM₂.comp_measurePreserving (measurePreserving_add_strip (-R))
-  refine ⟨heq ▸ (hN₁.indicator hH.nullMeasurableSet).add
-    (hN₂.indicator hH.compl.nullMeasurableSet), ?_⟩
+  refine (fun hb ↦ ⟨memLp_top_of_bound (aestronglyMeasurable_uncurry_gluedCoeff
+    hM₁.aestronglyMeasurable hM₂.aestronglyMeasurable R) _ hb, hb⟩) ?_
   filter_upwards [(measurePreserving_add_strip R).quasiMeasurePreserving.ae
       (ae_le_lpNorm_exponent_top hM₁),
     (measurePreserving_add_strip (-R)).quasiMeasurePreserving.ae
@@ -664,14 +691,15 @@ theorem ae_translateLp_eq_zero_of_lt_neg_sub {U : Type*} [NormedAddCommGroup U]
   rw [h₁]
   exact h₂ (by rw [Prod.fst_add]; linarith)
 
-/-- If the sections `ι σ` vanish for `s > T` and the sections `ι' σ'` for `s > T'`, then the sums
-`(ι + ι') (σ, σ') = ι σ + ι' σ'` vanish for `s > max T T'`. -/
-theorem ae_coprod_apply_eq_zero_of_max_lt {U U' : Type*} [NormedAddCommGroup U] [NormedSpace ℝ U]
-    [NormedAddCommGroup U'] [NormedSpace ℝ U'] {ι : U →L[ℝ] Lp W p stripMeasure}
-    {ι' : U' →L[ℝ] Lp W p stripMeasure} {T T' : ℝ}
-    (hι : ∀ σ, ∀ᵐ z ∂stripMeasure, T < z.1 → ι σ z = 0)
-    (hι' : ∀ σ, ∀ᵐ z ∂stripMeasure, T' < z.1 → ι' σ z = 0) (σ : U × U') :
-    ∀ᵐ z ∂stripMeasure, max T T' < z.1 → ι.coprod ι' σ z = 0 := by
+/-- If the sections `ι σ` vanish where a coordinate `f` exceeds `T` and the sections `ι' σ'` where
+it exceeds `T'`, then the sums `(ι + ι') (σ, σ') = ι σ + ι' σ'` vanish where `f > max T T'`. Over
+the strip, `f` is the coordinate `s`; at an end of a surface it is the cylindrical coordinate. -/
+theorem ae_coprod_apply_eq_zero_of_max_lt {α U U' : Type*} [MeasurableSpace α] {μ : Measure α}
+    [NormedAddCommGroup U] [NormedSpace ℝ U] [NormedAddCommGroup U'] [NormedSpace ℝ U']
+    {ι : U →L[ℝ] Lp W p μ} {ι' : U' →L[ℝ] Lp W p μ} {f : α → ℝ} {T T' : ℝ}
+    (hι : ∀ σ, ∀ᵐ z ∂μ, T < f z → ι σ z = 0)
+    (hι' : ∀ σ, ∀ᵐ z ∂μ, T' < f z → ι' σ z = 0) (σ : U × U') :
+    ∀ᵐ z ∂μ, max T T' < f z → ι.coprod ι' σ z = 0 := by
   filter_upwards [hι σ.1, hι' σ.2, Lp.coeFn_add (ι σ.1) (ι' σ.2)] with z h h' hadd hz
   rw [ContinuousLinearMap.coprod_apply, hadd, Pi.add_apply, h ((le_max_left T T').trans_lt hz),
     h' ((le_max_right T T').trans_lt hz), add_zero]
@@ -719,21 +747,10 @@ theorem eventually_forall_norm_indicatorMultiplication_le {E : Type*} [NormedAdd
         (measurableSet_le measurable_const measurable_fst) f‖ ≤ θ * ‖f‖) ∧
       ∀ᶠ R in atTop, ∀ f ∈ K, ‖Lp.indicatorMultiplication ℝ p (s := {z : ℝ × ℝ | z.1 ≤ -R})
         (measurableSet_le measurable_fst measurable_const) f‖ ≤ θ * ‖f‖ := by
-  -- The cut-offs to a decreasing family of sets with empty intersection, as operators on `K`,
-  -- tend to zero in operator norm.
-  have key {s : ℝ → Set (ℝ × ℝ)} (hs : ∀ R, MeasurableSet (s R)) (hanti : Antitone s)
-      (hempty : ⋂ R, s R = ∅) : ∀ᶠ R in atTop, ∀ f ∈ K,
-        ‖Lp.indicatorMultiplication ℝ p (hs R) f‖ ≤ θ * ‖f‖ := by
-    let T (R : ℝ) : K →L[ℝ] Lp E p stripMeasure :=
-      (Lp.indicatorMultiplication ℝ p (hs R)).comp K.subtypeL
-    have hT : Tendsto (fun R ↦ ‖T R‖) atTop (𝓝 0) :=
-      ContinuousLinearMap.tendsto_opNorm_zero_of_forall_tendsto_zero fun f ↦
-        tendsto_zero_iff_norm_tendsto_zero.2
-          (Lp.tendsto_norm_indicatorMultiplication hp hs hanti hempty _)
-    filter_upwards [hT.eventually (ge_mem_nhds hθ)] with R hR f hf
-    exact ((T R).le_opNorm ⟨f, hf⟩).trans (mul_le_mul_of_nonneg_right hR (norm_nonneg _))
-  refine ⟨key _ (fun _ _ hab _ h ↦ by simp only [mem_ofPred_eq] at h ⊢; linarith) ?_,
-    key _ (fun _ _ hab _ h ↦ by simp only [mem_ofPred_eq] at h ⊢; linarith) ?_⟩
+  refine ⟨Lp.eventually_forall_norm_indicatorMultiplication_le_mul hp K _
+      (fun _ _ hab _ h ↦ by simp only [mem_ofPred_eq] at h ⊢; linarith) ?_ hθ,
+    Lp.eventually_forall_norm_indicatorMultiplication_le_mul hp K _
+      (fun _ _ hab _ h ↦ by simp only [mem_ofPred_eq] at h ⊢; linarith) ?_ hθ⟩
   · refine eq_empty_of_forall_notMem fun z hz ↦ ?_
     have := mem_iInter.1 hz (z.1 + 1)
     simp only [mem_ofPred_eq] at this
@@ -813,8 +830,8 @@ theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff
   simp only [ge_iff_le, max_le_iff] at hR
   obtain ⟨⟨⟨hRT₁, hRT₂⟩, hRT⟩, hR1, hR2L, hRL⟩ := hR
   have hRpos : 0 < R := by linarith
-  obtain ⟨Q₁', hQ₁', hQ₁'n⟩ := exists_rightInverse_coprod_jetOperator_comp_add hM₁ hQ₁ R
-  obtain ⟨Q₂', hQ₂', hQ₂'n⟩ := exists_rightInverse_coprod_jetOperator_comp_add hM₂ hQ₂ (-R)
+  obtain ⟨Q₁', hQ₁', hQ₁'n⟩ := exists_rightInverse_coprod_jetOperator_comp_add hQ₁ R
+  obtain ⟨Q₂', hQ₂', hQ₂'n⟩ := exists_rightInverse_coprod_jetOperator_comp_add hQ₂ (-R)
   obtain ⟨hG, hGB⟩ := memLp_uncurry_gluedCoeff hM₁ hM₂ R
   have hcut : 2 / R * L ≤ 1 := by rw [div_mul_eq_mul_div, div_le_one hRpos]; linarith
   obtain ⟨Q₀, hQ₀n, hE⟩ := exists_splicedInverse hG

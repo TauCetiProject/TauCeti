@@ -14,7 +14,7 @@ import TauCeti.Analysis.PDE.Incompressible.BiotSavart.Planar
 import TauCeti.Analysis.PDE.Incompressible.VolumePreservation
 import TauCeti.Analysis.SpecialFunctions.Log.PosLog
 import TauCeti.Dynamics.Flow.LogLipschitz
-import TauCeti.MeasureTheory.Function.EssSup
+import TauCeti.MeasureTheory.Function.EssSup.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.PosLog
 
@@ -40,7 +40,11 @@ At a single time, two vorticities carried from `ω₀` by area-preserving maps `
 velocities whose difference along the two families of positions, in the mean weighted by `|ω₀|`,
 is at most `14 (A + M) (A + 1) ℓ(D)`, where `D = ∫ |ω₀ x| ‖φ₁ x - φ₂ x‖ dx`
 (`Orientation.lintegral_enorm_mul_edist_convolution_biotSavartKernel_le`). This stability estimate
-drives the uniqueness argument below.
+drives the uniqueness argument below. Its uniform counterpart: if `φ₁` and `φ₂` lie within `δ` of
+each other everywhere, then the two velocities differ by at most `26 (A + M) ℓ(δ)` at every point
+(`Orientation.norm_convolution_biotSavartKernel_sub_le_of_dist_le`). This drives the construction
+of Yudovich's solutions by Picard iteration
+(`TauCeti.Analysis.PDE.Incompressible.Yudovich.Existence`).
 
 ## The argument
 
@@ -86,7 +90,7 @@ public section
 
 noncomputable section
 
-open ContinuousLinearMap Function MeasureTheory Set Real
+open ContinuousLinearMap Function MeasureTheory Metric Set Real
 open scoped Convolution ENNReal
 
 attribute [local instance] FiniteDimensional.of_fact_finrank_eq_two
@@ -291,6 +295,189 @@ theorem lintegral_enorm_mul_edist_convolution_biotSavartKernel_le (hφ₁ : Meas
         rw [← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul zero_le_two, ← ENNReal.ofReal_mul
           (by positivity)]
         ring_nf
+
+/-- The norm of the Biot–Savart kernel has integral `R` over the ball of radius `R` about its
+pole, as a lower integral. -/
+private lemma lintegral_indicator_ball_enorm_biotSavartKernel (p : E) {R : ℝ} (hR : 0 ≤ R) :
+    ∫⁻ z, (ball p R).indicator (fun z ↦ ‖o.biotSavartKernel (p - z)‖ₑ) z = ENNReal.ofReal R := by
+  rw [lintegral_indicator measurableSet_ball,
+    ← ofReal_integral_norm_eq_lintegral_eNorm (o.integrableOn_biotSavartKernel_sub_ball p R),
+    o.integral_norm_biotSavartKernel_sub_ball p hR]
+
+/-- Integrated against the weight `|ω₀|` carried by an area-preserving map `φ` to a vorticity
+bounded by `M`, the kernel `‖K (p - ·)‖` on the ball of radius `R` about `p` contributes at most
+`M R`. -/
+private lemma lintegral_enorm_mul_indicator_ball_le {ω : E → ℝ} {φ : E → E}
+    (hφ : MeasurePreserving φ) (hM : ∀ᵐ z, ‖ω z‖ ≤ M) (h : ω ∘ φ =ᵐ[volume] ω₀) (p : E)
+    {R : ℝ} (hR : 0 ≤ R) :
+    ∫⁻ x, ‖ω₀ x‖ₑ * (ball p R).indicator (fun z ↦ ‖o.biotSavartKernel (p - z)‖ₑ) (φ x) ≤
+      ENNReal.ofReal (M * R) := by
+  have hM' : ∀ᵐ x, ‖ω₀ x‖ₑ ≤ ENNReal.ofReal M := by
+    filter_upwards [hφ.quasiMeasurePreserving.ae hM, h] with x hx hx'
+    rw [← hx', comp_apply, ← ofReal_norm]
+    exact ENNReal.ofReal_le_ofReal hx
+  have hg : Measurable fun z ↦ (ball p R).indicator (fun z ↦ ‖o.biotSavartKernel (p - z)‖ₑ) z :=
+    (by fun_prop : Measurable fun z ↦ ‖o.biotSavartKernel (p - z)‖ₑ).indicator measurableSet_ball
+  calc _ ≤ ∫⁻ x, ENNReal.ofReal M *
+          (ball p R).indicator (fun z ↦ ‖o.biotSavartKernel (p - z)‖ₑ) (φ x) :=
+        lintegral_mono_ae (hM'.mono fun x hx ↦ by gcongr)
+    _ = ENNReal.ofReal M * ENNReal.ofReal R := by
+        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, hφ.lintegral_comp hg,
+          o.lintegral_indicator_ball_enorm_biotSavartKernel p hR]
+    _ = ENNReal.ofReal (M * R) := (ENNReal.ofReal_mul (nonneg_of_ae_abs_le hM)).symm
+
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- A pointwise bound for the kernel at two positions `z` and `z'` at distance at most `δ > 0`.
+Near the pole, where `z` lies within `2δ` of `p`, both kernels are kept, and `z'` lies within
+`3δ` of `p`. Away from it the difference is at most three times that of the kernels centred at
+`p` and at a fixed point `p - d` with `‖d‖ = δ`. -/
+private lemma enorm_biotSavartKernel_sub_le_indicator {p z z' d : E} {δ : ℝ} (hδ : 0 < δ)
+    (hd : ‖d‖ = δ) (hzz' : dist z z' ≤ δ) :
+    ‖o.biotSavartKernel (p - z) - o.biotSavartKernel (p - z')‖ₑ ≤
+      (ball p (2 * δ)).indicator (fun z ↦ ‖o.biotSavartKernel (p - z)‖ₑ) z +
+        (ball p (3 * δ)).indicator (fun z ↦ ‖o.biotSavartKernel (p - z)‖ₑ) z' +
+        3 * ‖o.biotSavartKernel (z - p) - o.biotSavartKernel (z - (p - d))‖ₑ := by
+  by_cases hz : z ∈ ball p (2 * δ)
+  · have hz' : z' ∈ ball p (3 * δ) := by
+      rw [mem_ball] at hz ⊢
+      linarith [dist_triangle z' z p, dist_comm z z']
+    rw [indicator_of_mem hz, indicator_of_mem hz']
+    exact eNorm_sub_le.trans le_self_add
+  · rw [indicator_of_notMem hz, zero_add]
+    refine le_add_left ?_
+    -- Away from the pole, compare with the kernels centred at `p` and at `p - d`.
+    set a := p - z
+    have ha : 2 * δ ≤ ‖a‖ := by
+      rw [mem_ball, not_lt, dist_comm, dist_eq_norm] at hz
+      exact hz
+    have hab : ‖a - (p - z')‖ ≤ δ := by
+      rw [sub_sub_sub_cancel_left, ← dist_eq_norm, dist_comm]
+      exact hzz'
+    have ha0 : 0 < ‖a‖ := by linarith
+    have had : ‖a - d‖ ≤ 3 / 2 * ‖a‖ := by linarith [norm_sub_le a d]
+    have had0 : 0 < ‖a - d‖ := by linarith [norm_sub_norm_le a d]
+    have h1 := o.norm_biotSavartKernel_sub_le (a := a) (b := p - z') (by linarith)
+    have h2 := o.norm_biotSavartKernel_sub_biotSavartKernel (norm_pos_iff.1 ha0)
+      (norm_pos_iff.1 had0)
+    rw [sub_sub_cancel, hd] at h2
+    have h3 : ‖o.biotSavartKernel (z - p) - o.biotSavartKernel (z - (p - d))‖ =
+        ‖o.biotSavartKernel a - o.biotSavartKernel (a - d)‖ := by
+      have e₁ : z - p = -a := (neg_sub p z).symm
+      have e₂ : z - (p - d) = -(a - d) := by simp only [a]; abel
+      rw [e₁, e₂, o.biotSavartKernel_neg, o.biotSavartKernel_neg, ← norm_neg]
+      congr 1
+      abel
+    have hreal : ‖o.biotSavartKernel a - o.biotSavartKernel (p - z')‖ ≤
+        3 * ‖o.biotSavartKernel (z - p) - o.biotSavartKernel (z - (p - d))‖ := by
+      rw [h3, h2]
+      refine h1.trans ?_
+      rw [div_le_iff₀ (by positivity)]
+      calc ‖a - (p - z')‖ ≤ δ := hab
+        _ = 3 * (δ / (2 * π * (‖a‖ * ‖a - d‖))) * (2 * π * (‖a‖ * ‖a - d‖)) / 3 := by
+          field_simp
+        _ ≤ 3 * (δ / (2 * π * (‖a‖ * ‖a - d‖))) * (π * ‖a‖ ^ 2) := by
+          rw [div_le_iff₀ three_pos]
+          have : 0 ≤ 3 * (δ / (2 * π * (‖a‖ * ‖a - d‖))) := by positivity
+          nlinarith [mul_le_mul_of_nonneg_left had (by positivity : 0 ≤ 2 * π * ‖a‖)]
+    rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_ofNat 3, ← ENNReal.ofReal_mul three_pos.le]
+    exact ENNReal.ofReal_le_ofReal hreal
+
+/-- The arithmetic that collects the three contributions to the kernel difference at displaced
+positions: `M (2 δ) + M (3 δ) + 3 · 7 (A + M) ℓ(δ) ≤ 26 (A + M) ℓ(δ)`, since `δ ≤ ℓ(δ)`. -/
+private lemma ofReal_add_add_mul_le (hA : 0 ≤ A) (hM : 0 ≤ M) {δ : ℝ} (hδ : 0 ≤ δ) :
+    ENNReal.ofReal (M * (2 * δ)) + ENNReal.ofReal (M * (3 * δ)) +
+        3 * ENNReal.ofReal (7 * (A + M) * (δ * (1 + log⁺ δ⁻¹))) ≤
+      ENNReal.ofReal (26 * (A + M) * (δ * (1 + log⁺ δ⁻¹))) := by
+  have hℓ : δ ≤ δ * (1 + log⁺ δ⁻¹) :=
+    le_mul_of_one_le_right hδ (le_add_of_nonneg_right posLog_nonneg)
+  have hX : 0 ≤ 7 * (A + M) * (δ * (1 + log⁺ δ⁻¹)) :=
+    mul_nonneg (by linarith) (mul_one_add_posLog_inv_nonneg hδ)
+  rw [← ENNReal.ofReal_ofNat 3, ← ENNReal.ofReal_mul three_pos.le,
+    ← ENNReal.ofReal_add (by positivity) (by positivity),
+    ← ENNReal.ofReal_add (by positivity) (by positivity)]
+  refine ENNReal.ofReal_le_ofReal ?_
+  nlinarith [mul_le_mul_of_nonneg_left hℓ hM, mul_nonneg hA (mul_one_add_posLog_inv_nonneg hδ)]
+
+/-- **The kernels at displaced positions.** Let `φ₁` and `φ₂` be area-preserving maps carrying
+`ω₀` to vorticities `ω₁` and `ω₂` bounded by `M`, with `∫ |ω₁| ≤ A`, and let them move no
+particle apart by more than `δ`: `dist (φ₁ x) (φ₂ x) ≤ δ` for every `x`. Then at every point `p`,
+`∫ |ω₀ x| ‖K (p - φ₁ x) - K (p - φ₂ x)‖ dx ≤ 26 (A + M) ℓ(δ)`, with `ℓ(r) = r (1 + log⁺ r⁻¹)`. -/
+theorem lintegral_enorm_mul_enorm_biotSavartKernel_sub_le_of_dist_le
+    (hφ₁ : MeasurePreserving φ₁) (hφ₂ : MeasurePreserving φ₂) (hω₁ : Integrable ω₁)
+    (hA₁ : ∫ z, ‖ω₁ z‖ ≤ A) (hM₁ : ∀ᵐ z, ‖ω₁ z‖ ≤ M) (hM₂ : ∀ᵐ z, ‖ω₂ z‖ ≤ M)
+    (h₁ : ω₁ ∘ φ₁ =ᵐ[volume] ω₀) (h₂ : ω₂ ∘ φ₂ =ᵐ[volume] ω₀)
+    {δ : ℝ} (hδ : ∀ x, dist (φ₁ x) (φ₂ x) ≤ δ) (p : E) :
+    ∫⁻ x, ‖ω₀ x‖ₑ * ‖o.biotSavartKernel (p - φ₁ x) - o.biotSavartKernel (p - φ₂ x)‖ₑ ≤
+      ENNReal.ofReal (26 * (A + M) * (δ * (1 + log⁺ δ⁻¹))) := by
+  have hδ₀ : 0 ≤ δ := dist_nonneg.trans (hδ 0)
+  rcases hδ₀.eq_or_lt with rfl | hδ₀
+  · -- The two maps agree, and so do the kernels.
+    refine le_of_eq_of_le (lintegral_eq_zero_of_ae_eq_zero (.of_forall fun x ↦ ?_)) zero_le
+    simp [dist_le_zero.1 (hδ x)]
+  have := Module.nontrivial_of_finrank_eq_succ (Fact.out : Module.finrank ℝ E = 2)
+  obtain ⟨d, hd⟩ := exists_norm_eq E hδ₀.le
+  have hA0 : 0 ≤ A := (integral_nonneg fun _ ↦ norm_nonneg _).trans hA₁
+  have hm₁ := hφ₁.measurable
+  have hω₀ : AEMeasurable fun x ↦ ‖ω₀ x‖ₑ :=
+    ((hω₁.aestronglyMeasurable.comp_measurePreserving hφ₁).congr h₁).eNorm
+  set T : E → ℝ≥0∞ := fun z ↦ ‖o.biotSavartKernel (z - p) - o.biotSavartKernel (z - (p - d))‖ₑ
+  have hT : Measurable T := by fun_prop
+  -- The far part, in Eulerian coordinates for `ω₁`.
+  have h3 : ∫⁻ x, ‖ω₀ x‖ₑ * T (φ₁ x) ≤
+      ENNReal.ofReal (7 * (A + M) * (δ * (1 + log⁺ δ⁻¹))) := by
+    have hg : AEMeasurable fun z ↦ ‖ω₁ z‖ₑ * T z :=
+      hω₁.aestronglyMeasurable.eNorm.mul hT.aemeasurable
+    rw [lintegral_congr_ae (h₁.mono fun x hx ↦ by rw [← hx, Function.comp_apply]),
+      hφ₁.lintegral_comp' (f := fun z ↦ ‖ω₁ z‖ₑ * T z) hg]
+    simpa [hd] using o.lintegral_enorm_mul_enorm_biotSavartKernel_sub_le hω₁ hA₁ hM₁ p (p - d)
+  calc _ ≤ ∫⁻ x, (‖ω₀ x‖ₑ * (ball p (2 * δ)).indicator
+          (fun z ↦ ‖o.biotSavartKernel (p - z)‖ₑ) (φ₁ x) +
+        ‖ω₀ x‖ₑ * (ball p (3 * δ)).indicator (fun z ↦ ‖o.biotSavartKernel (p - z)‖ₑ) (φ₂ x) +
+        3 * (‖ω₀ x‖ₑ * T (φ₁ x))) := lintegral_mono fun x ↦ by
+          rw [mul_left_comm, ← mul_add, ← mul_add]
+          gcongr
+          exact o.enorm_biotSavartKernel_sub_le_indicator hδ₀ hd (hδ x)
+    _ = (∫⁻ x, ‖ω₀ x‖ₑ * (ball p (2 * δ)).indicator
+          (fun z ↦ ‖o.biotSavartKernel (p - z)‖ₑ) (φ₁ x)) +
+        (∫⁻ x, ‖ω₀ x‖ₑ * (ball p (3 * δ)).indicator
+          (fun z ↦ ‖o.biotSavartKernel (p - z)‖ₑ) (φ₂ x)) +
+        3 * ∫⁻ x, ‖ω₀ x‖ₑ * T (φ₁ x) := by
+      have h₁m : AEMeasurable fun x ↦ ‖ω₀ x‖ₑ *
+          (ball p (2 * δ)).indicator (fun z ↦ ‖o.biotSavartKernel (p - z)‖ₑ) (φ₁ x) :=
+        hω₀.mul ((((by fun_prop : Measurable fun z ↦ ‖o.biotSavartKernel (p - z)‖ₑ).indicator
+          measurableSet_ball).comp hm₁).aemeasurable)
+      have h₃m : AEMeasurable fun x ↦ 3 * (‖ω₀ x‖ₑ * T (φ₁ x)) :=
+        (hω₀.mul (hT.comp hm₁).aemeasurable).const_mul 3
+      rw [lintegral_add_right' _ h₃m, lintegral_add_left' h₁m,
+        lintegral_const_mul' _ _ ENNReal.ofNat_ne_top]
+    _ ≤ ENNReal.ofReal (M * (2 * δ)) + ENNReal.ofReal (M * (3 * δ)) +
+        3 * ENNReal.ofReal (7 * (A + M) * (δ * (1 + log⁺ δ⁻¹))) := by
+      gcongr
+      · exact o.lintegral_enorm_mul_indicator_ball_le hφ₁ hM₁ h₁ p (by positivity)
+      · exact o.lintegral_enorm_mul_indicator_ball_le hφ₂ hM₂ h₂ p (by positivity)
+    _ ≤ ENNReal.ofReal (26 * (A + M) * (δ * (1 + log⁺ δ⁻¹))) :=
+      ofReal_add_add_mul_le hA0 (nonneg_of_ae_abs_le hM₁) hδ₀.le
+
+/-- **The uniform stability estimate.** Let `φ₁` and `φ₂` be area-preserving maps carrying `ω₀` to
+vorticities `ω₁` and `ω₂` bounded in `L¹ ∩ L^∞`, with `∫ |ω₁| ≤ A` and `|ωᵢ| ≤ M`, and let them
+move no particle apart by more than `δ`: `dist (φ₁ x) (φ₂ x) ≤ δ` for every `x`. Then the
+velocities `uᵢ = ωᵢ ⋆ K` differ at every point by at most `26 (A + M) ℓ(δ)`, with
+`ℓ(r) = r (1 + log⁺ r⁻¹)`. -/
+theorem norm_convolution_biotSavartKernel_sub_le_of_dist_le (hφ₁ : MeasurePreserving φ₁)
+    (hφ₂ : MeasurePreserving φ₂) (hω₁ : Integrable ω₁) (hω₂ : Integrable ω₂)
+    (hA₁ : ∫ z, ‖ω₁ z‖ ≤ A) (hM₁ : ∀ᵐ z, ‖ω₁ z‖ ≤ M) (hM₂ : ∀ᵐ z, ‖ω₂ z‖ ≤ M)
+    (h₁ : ω₁ ∘ φ₁ =ᵐ[volume] ω₀) (h₂ : ω₂ ∘ φ₂ =ᵐ[volume] ω₀) {δ : ℝ}
+    (hδ : ∀ x, dist (φ₁ x) (φ₂ x) ≤ δ) (p : E) :
+    ‖(ω₁ ⋆[lsmul ℝ ℝ] o.biotSavartKernel) p - (ω₂ ⋆[lsmul ℝ ℝ] o.biotSavartKernel) p‖ ≤
+      26 * (A + M) * (δ * (1 + log⁺ δ⁻¹)) := by
+  have h := (o.enorm_convolution_biotSavartKernel_sub_le hφ₁ hφ₂ hω₁ hω₂ hM₁ hM₂ h₁ h₂ p).trans
+    (o.lintegral_enorm_mul_enorm_biotSavartKernel_sub_le_of_dist_le hφ₁ hφ₂ hω₁ hA₁ hM₁ hM₂ h₁ h₂
+      hδ p)
+  have hA0 : 0 ≤ A := (integral_nonneg fun _ ↦ norm_nonneg _).trans hA₁
+  have hM0 : 0 ≤ M := nonneg_of_ae_abs_le hM₁
+  rwa [← ofReal_norm, ENNReal.ofReal_le_ofReal_iff (mul_nonneg (by positivity)
+    (mul_one_add_posLog_inv_nonneg (dist_nonneg.trans (hδ 0))))] at h
 
 /-- If the mean distance of the two families of positions vanishes, the two velocities agree. -/
 private lemma convolution_biotSavartKernel_eq_of_integral_eq_zero (hφ₁ : MeasurePreserving φ₁)

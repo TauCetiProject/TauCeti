@@ -39,7 +39,7 @@ whose coefficients of positive degree vanish (`LocallyAnalytic.derivative_ofStag
 
 The transpose derivative of distributions is in
 `TauCeti.NumberTheory.Padics.Distribution.Derivative`, and the Leibniz rules for multiplication by
-the coordinate are in `TauCeti.NumberTheory.Padics.Distribution.MulCoord`.
+the coordinate are in `TauCeti.NumberTheory.Padics.Distribution.Mul.Coord`.
 
 ## Main definitions
 
