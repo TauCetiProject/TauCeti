@@ -87,7 +87,9 @@ count has the properties listed.
   `TauCeti.HeegaardRegionSystem.mapRange_aeval_X_fullDifferential` and
   `TauCeti.HeegaardRegionSystem.mapRange_constantCoeff_fullDifferential`: the same on chains.
 * `TauCeti.HeegaardRegionSystem.mapRange_aeval_fullDifferential`: specializing the variables of
-  chains intertwines the full differential with its specialization;
+  chains intertwines the full differential with its specialization, which therefore squares to
+  zero when the full differential does
+  (`TauCeti.HeegaardRegionSystem.aevalFullDifferential_comp_self_eq_zero`);
   `TauCeti.HeegaardRegionSystem.aevalFullDifferential_X` and
   `TauCeti.HeegaardRegionSystem.aevalFullDifferential_zero` recover the minus and hat
   differentials.
@@ -344,6 +346,19 @@ theorem mapRange_aeval_fullDifferential (g : Basepoint → S)
       H.aevalFullDifferential χ g (Finsupp.mapRange (aeval g) (map_zero _) c) := by
   ext y
   rw [mapRange_fullDifferential_apply, aevalFullDifferential_apply]
+
+/-- **Specializations of a square-zero full differential square to zero.** -/
+theorem aevalFullDifferential_comp_self_eq_zero (g : Basepoint → S)
+    (h : H.fullDifferential χ ∘ₗ H.fullDifferential χ = 0) :
+    H.aevalFullDifferential χ g ∘ₗ H.aevalFullDifferential χ g = 0 := by
+  refine Finsupp.lhom_ext' fun x => LinearMap.ext_ring ?_
+  have hx : Finsupp.single x (1 : S) =
+      Finsupp.mapRange (aeval g) (map_zero _)
+        (Finsupp.single x (1 : MvPolynomial Basepoint (ZMod 2))) := by
+    rw [Finsupp.mapRange_single, map_one]
+  rw [LinearMap.comp_apply, Finsupp.lsingle_apply, LinearMap.comp_apply, hx,
+    ← mapRange_aeval_fullDifferential, ← mapRange_aeval_fullDifferential, ← LinearMap.comp_apply,
+    h, LinearMap.zero_apply, Finsupp.mapRange_zero, LinearMap.zero_comp, LinearMap.zero_apply]
 
 /-- Setting every variable to `U` in the full differential gives the minus differential. -/
 @[simp]
