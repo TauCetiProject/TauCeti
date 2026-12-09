@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.RootEvaluation
 public import TauCeti.RingTheory.Polynomial.Gauss.Valuation.Basic
-import Mathlib.Algebra.Polynomial.BigOperators
 import TauCeti.Algebra.Polynomial.Degree.Operations
 
 /-!
@@ -107,9 +106,9 @@ theorem pow_le_gaussValuation_clearedEulerProduct {R ι Γ₀ : Type*} [CommRing
   simp only [coeff_two_mul_card_clearedEulerProduct, map_prod, Valuation.map_neg] at h
   exact (le_mul_of_one_le_left' (Finset.one_le_prod ha)).trans h
 
-/-- The Euler-factor norm relation at all `n`th roots of unity is equivalent to a congruence
-of polynomials modulo `(1 + X)^n - 1`. The power of `1 + X` in the congruence represents the
-inverse of the denominators that were cleared, and needs no inverse in the coefficient ring. -/
+/-- For `f : R →+* K` injective into a field with a primitive `n`th root of unity, `n > 0`, the
+Euler-factor norm relation at the `n`th roots of unity is a congruence modulo `(1 + X)^n - 1`;
+the power of `1 + X` stands for the inverses of the cleared denominators. -/
 theorem one_add_X_pow_sub_one_dvd_sub_mul_mul_clearedEulerProduct_iff
     {R K ι : Type*} [CommRing R] [Field K] (f : R →+* K) (hf : Function.Injective f)
     {n : ℕ} (hn : 0 < n) {ζ : K} (hζ : IsPrimitiveRoot ζ n)

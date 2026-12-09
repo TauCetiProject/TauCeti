@@ -10,9 +10,9 @@ public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 /-!
 # Testing polynomial divisibility by roots of unity
 
-If a domain contains a primitive `n`th root, evaluation at its `n`th roots of unity detects
-polynomial divisibility by `X ^ n - 1`, even for coefficients in a smaller ring (monicity lets
-the divisibility descend along an injective coefficient map). The shifted test generalizes
+If a domain contains a primitive `n`th root, `n > 0`, evaluation at its `n`th roots of unity
+detects divisibility by `X ^ n - 1`, even for coefficients in a smaller ring (monicity lets the
+divisibility descend along an injective coefficient map). The shifted test generalizes
 `New.Selmer.one_add_X_pow_sub_one_dvd` in `New/Congruences/Selmer/StickelbergerLine.lean` of
 grh-lean (https://github.com/lsernau/grh-lean, at commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
@@ -24,8 +24,8 @@ public section
 
 namespace Polynomial
 
-/-- Over a coefficient ring embedded in a domain containing a primitive `n`th root of unity,
-vanishing at the `n`th roots of unity is equivalent to divisibility by `X ^ n - 1`.
+/-- Over a coefficient ring embedded in a domain containing a primitive `n`th root of unity, with
+`n > 0`, vanishing at the `n`th roots of unity is equivalent to divisibility by `X ^ n - 1`.
 The quotient has coefficients in the original ring. -/
 theorem X_pow_sub_one_dvd_iff_forall_eval₂_eq_zero {R K : Type*}
     [CommRing R] [CommRing K] [IsDomain K] (P : R[X])
@@ -50,8 +50,8 @@ theorem X_pow_sub_one_dvd_iff_forall_eval₂_eq_zero {R K : Type*}
       exact h a ((mem_nthRootsFinset hn 1).mp (Finset.mem_def.mpr ha))
     exact (Multiset.prod_X_sub_C_dvd_iff_le_roots hmap s.val).mpr hs
 
-/-- Divisibility by `(1 + X) ^ n - 1` is equivalent to vanishing at `z - 1` for every `n`th root
-of unity `z`. -/
+/-- Under the hypotheses of `X_pow_sub_one_dvd_iff_forall_eval₂_eq_zero`, divisibility by
+`(1 + X) ^ n - 1` is equivalent to vanishing at `z - 1` for every `n`th root of unity `z`. -/
 theorem one_add_X_pow_sub_one_dvd_iff_forall_eval₂_sub_one_eq_zero
     {R K : Type*} [CommRing R] [CommRing K] [IsDomain K] (P : R[X])
     (f : R →+* K) (hf : Function.Injective f)
