@@ -24,9 +24,15 @@ The intended consumer is the theory of strongly continuous semigroups, where `D(
 infinitesimal generator `A` is the space of vectors whose orbit is `n` times continuously
 differentiable, and where the density of every `D(Aⁿ)` is the standard regularisation statement.
 
+The iterate action `Aⁿ : D(Aⁿ) →ₗ E` records the actual value on its natural domain.
+Its two recursion identities and domain-extension criterion relate successive iterates.
+
 ## Main declarations
 
 * `LinearPMap.domainPow`: the submodule `D(Aⁿ)`, written `A.domainPow n`.
+* `LinearPMap.domainPowAction`: the iterate action on its natural domain.
+* `LinearPMap.domainPowAction_succ_eq_apply`: `Aⁿ⁺¹ x = A (Aⁿ x)`.
+* `LinearPMap.domainPowAction_mem_domain_iff`: the next iterate's admission criterion.
 * `LinearPMap.mem_domainPow_succ`: the recursive membership criterion defining it.
 * `LinearPMap.domainPow_antitone`: `D(Aⁿ)` decreases with `n`.
 * `LinearPMap.apply_mem_domainPow`: `A` maps `D(Aⁿ⁺¹)` into `D(Aⁿ)`.
@@ -87,6 +93,49 @@ theorem domainPow_succ_le_domain (A : E →ₗ.[R] E) (n : ℕ) : domainPow A (n
 theorem apply_mem_domainPow {A : E →ₗ.[R] E} {n : ℕ} {x : E} (hx : x ∈ domainPow A (n + 1)) :
     A ⟨x, domainPow_succ_le_domain A n hx⟩ ∈ domainPow A n :=
   (mem_domainPow_succ.mp hx).choose_spec
+
+/-- The original `n` successive actions on the existing natural domain `D(Aⁿ)`. -/
+@[expose] def domainPowAction (A : E →ₗ.[R] E) : (n : ℕ) → A.domainPow n →ₗ[R] E
+  | 0 => (A.domainPow 0).subtype
+  | n + 1 => (A.domainPowAction n).comp <|
+      (A.toFun.comp (Submodule.inclusion (A.domainPow_succ_le_domain n))).codRestrict
+        (A.domainPow n) (fun x => apply_mem_domainPow x.property)
+
+@[simp]
+theorem domainPowAction_zero (A : E →ₗ.[R] E) (x : A.domainPow 0) :
+    A.domainPowAction 0 x = (x : E) := rfl
+
+/-- The iterate identity `Aⁿ⁺¹ x = Aⁿ (A x)` holds on `D(Aⁿ⁺¹)`. -/
+theorem domainPowAction_succ (A : E →ₗ.[R] E) (n : ℕ) (x : A.domainPow (n + 1)) :
+    A.domainPowAction (n + 1) x = A.domainPowAction n
+      ⟨A ⟨x, A.domainPow_succ_le_domain n x.property⟩,
+        apply_mem_domainPow x.property⟩ := rfl
+
+/-- A natural iterate can be extended exactly when its last value is in the original domain. -/
+theorem domainPowAction_mem_domain_iff (A : E →ₗ.[R] E) (n : ℕ) (x : A.domainPow n) :
+    A.domainPowAction n x ∈ A.domain ↔ (x : E) ∈ A.domainPow (n + 1) := by
+  induction n with
+  | zero =>
+    change (x : E) ∈ A.domain ↔ (x : E) ∈ A.domainPow 1
+    rw [domainPow_one]
+  | succ n ih =>
+    rw [domainPowAction_succ, ih]
+    exact ⟨fun h => mem_domainPow_succ.mpr
+      ⟨A.domainPow_succ_le_domain n x.property, h⟩,
+      fun h => apply_mem_domainPow h⟩
+
+/-- The iterate identity `Aⁿ⁺¹ x = A (Aⁿ x)` holds on `D(Aⁿ⁺¹)`. -/
+theorem domainPowAction_succ_eq_apply (A : E →ₗ.[R] E) (n : ℕ)
+    (x : A.domainPow (n + 1)) :
+    A.domainPowAction (n + 1) x = A
+      ⟨A.domainPowAction n ⟨x, A.domainPow_succ_le n x.property⟩,
+        (A.domainPowAction_mem_domain_iff n _).mpr x.property⟩ := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    simpa only [domainPowAction_succ] using ih
+      ⟨A ⟨x, A.domainPow_succ_le_domain (n + 1) x.property⟩,
+        apply_mem_domainPow x.property⟩
 
 end LinearPMap
 

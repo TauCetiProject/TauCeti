@@ -28,6 +28,9 @@ the graph of the restriction contains the whole graph,
 `LinearPMap.IsClosed.hasCore_iff_graph_subset_closure`. A closed partial map is also
 its own closure, `LinearPMap.IsClosed.closure_eq`.
 
+The theorem `LinearPMap.HasCore.mono` states that enlarging a core inside the original domain
+keeps it a core.
+
 ## Provenance
 
 Adapted from the graph-limit argument in the Apache-2.0 DKPS formalization
@@ -120,5 +123,39 @@ theorem IsClosed.hasCore_iff_graph_subset_closure {A : E →ₗ.[R] F} (hA : A.I
   rw [← hT.graph_closure_eq_closure_graph]
   refine le_antisymm (Submodule.topologicalClosure_minimal _ (le_graph_of_le domRestrict_le) hA) ?_
   rwa [← SetLike.coe_subset_coe, Submodule.topologicalClosure_coe]
+
+/-- Any intermediate submodule between a core and the original domain is a core.
+This also respects Mathlib's fallback closure for nonclosable partial maps. -/
+theorem HasCore.mono {A : E →ₗ.[R] F} {S₀ S : Submodule R E}
+    (h₀ : A.HasCore S₀) (h₀S : S₀ ≤ S) (hS : S ≤ A.domain) : A.HasCore S := by
+  have hrest : A.domRestrict S₀ ≤ A.domRestrict S := by
+    refine ⟨inf_le_inf h₀S le_rfl, fun x y hxy => ?_⟩
+    have hx : A.domRestrict S₀ x = A ⟨x, x.property.2⟩ := domRestrict_apply rfl
+    have hy : A.domRestrict S y = A ⟨x, x.property.2⟩ := domRestrict_apply hxy.symm
+    exact hx.trans hy.symm
+  refine ⟨hS, ?_⟩
+  by_cases hA : A.IsClosable
+  · have hA₀ : (A.domRestrict S₀).IsClosable := hA.leIsClosable domRestrict_le
+    have hA₁ : (A.domRestrict S).IsClosable := hA.leIsClosable domRestrict_le
+    have hclosed : A.IsClosed := h₀.closure_eq ▸ hA₀.closure_isClosed
+    refine le_antisymm ?_ ?_
+    · calc
+        (A.domRestrict S).closure ≤ A.closure := hA.closure_mono domRestrict_le
+        _ = A := hclosed.closure_eq
+    · calc
+        A = (A.domRestrict S₀).closure := h₀.closure_eq.symm
+        _ ≤ (A.domRestrict S).closure := hA₁.closure_mono hrest
+  · have h₀not : ¬ (A.domRestrict S₀).IsClosable := by
+      intro h
+      have hclosed : A.IsClosed := h₀.closure_eq ▸ h.closure_isClosed
+      exact hA hclosed.isClosable
+    have h₀eq : A.domRestrict S₀ = A := (closure_def' h₀not).symm.trans h₀.closure_eq
+    have hSeq : A.domRestrict S = A := le_antisymm domRestrict_le (by
+      calc
+        A = A.domRestrict S₀ := h₀eq.symm
+        _ ≤ A.domRestrict S := hrest)
+    calc
+      (A.domRestrict S).closure = A.closure := congrArg closure hSeq
+      _ = A := closure_def' hA
 
 end LinearPMap
