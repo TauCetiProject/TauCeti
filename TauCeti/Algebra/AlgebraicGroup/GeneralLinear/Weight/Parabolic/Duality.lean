@@ -27,10 +27,16 @@ homogeneous quotients `GLₙ₊₁/P_J ≅ GLₙ₊₁/P_{J*}`, and of any schem
 Classically this is the duality of partial flag varieties sending a flag of subspaces of `Rⁿ⁺¹` to
 the flag of their annihilators in the dual space.
 
-The isomorphism is not `GLₙ₊₁`-equivariant unless `J* = J`. For `n = 2` the labels `{0}` and `{1}`
-give the projective plane of planes and the projective plane of lines in `k³`: they are
-isomorphic schemes, but over an algebraically closed field no `GL₃`-equivariant isomorphism
-relates them (`TauCeti.GeneralLinear.nonempty_iso_and_not_exists_isModHom_iso_projectivePlanes`).
+More generally, `θ` carries the weight parabolic `P_w` onto `P_{w'}` whenever `w'` compares at
+`i` and `j` as `w` compares at `n - j` and `n - i`.
+
+The duality isomorphism intertwines left translation by `g` with left translation by `θ(g)`.
+Over an algebraically closed field, schemes representing `GLₙ₊₁/P_J` and `GLₙ₊₁/P_{J*}` are
+`GLₙ₊₁`-equivariantly isomorphic only when `J* = J`
+(`TauCeti.GeneralLinear.exists_iso_isModHom_iff_eq_standardWeight`). For `n = 2` the labels `{0}`
+and `{1}` give the projective plane of planes and the projective plane of lines in `k³`: they are
+isomorphic schemes, but no `GL₃`-equivariant isomorphism relates them
+(`TauCeti.GeneralLinear.nonempty_iso_and_not_exists_isModHom_iso_projectivePlanes`).
 
 ## Main declarations
 
@@ -38,9 +44,12 @@ All declarations below are in the `TauCeti.GeneralLinear` namespace.
 
 * `reverseInverseTransposeCoordinateIso`: the coordinate automorphism of `θ`.
 * `pointsMulEquiv_toConv_comp_reverseInverseTransposeCoordinateIso`: `θ` on matrices.
+* `comapOfSurjective_reverseInverseTransposeCoordinateIso_weightParabolicDefiningHopfIdeal`: `θ`
+  carries `P_w` onto `P_{w'}` for weights compared in reverse order.
 * `comapOfSurjective_reverseInverseTransposeCoordinateIso_standardWeight`: `θ` carries `P_J`
   onto `P_{J*}`.
-* `fppfHomogeneousQuotientStandardWeightRevIso`: the isomorphism `GLₙ₊₁/P_J ≅ GLₙ₊₁/P_{J*}`.
+* `fppfHomogeneousQuotientWeightRevIso`: the isomorphism `GLₙ₊₁/P_w ≅ GLₙ₊₁/P_{w'}`, in
+  particular `GLₙ₊₁/P_J ≅ GLₙ₊₁/P_{J*}`.
 * `nonempty_iso_of_standardWeight_map_revPerm`: schemes representing `GLₙ₊₁/P_J` and
   `GLₙ₊₁/P_{J*}` are isomorphic over `Spec R`.
 * `nonempty_iso_and_not_exists_isModHom_iso_projectivePlanes`: the two projective planes of
@@ -109,21 +118,29 @@ theorem coe_pointsMulEquiv_toConv_comp_reverseInverseTransposeCoordinateIso_appl
     Matrix.submatrix_apply, Fin.revPerm_symm, Fin.revPerm_apply, Fin.revPerm_apply,
     Matrix.GeneralLinearGroup.coe_inverseTranspose, Matrix.transpose_apply]
 
-/-- **Reversing a label reverses the standard weight.** The weights of the reversed label
-`J* = {n - 1 - j | j ∈ J}` compare at `i` and `j` as the weights of `J` compare at `n - j` and
-`n - i`. -/
-theorem standardWeight_map_revPerm_lt_iff (J : Finset (Fin n)) (i j : Fin (n + 1)) :
-    standardWeight (J.map Fin.revPerm.toEmbedding) i <
-        standardWeight (J.map Fin.revPerm.toEmbedding) j ↔
-      standardWeight J j.rev < standardWeight J i.rev := by
-  rw [standardWeight_lt_iff, standardWeight_lt_iff]
-  simp only [Finset.mem_map_equiv, Fin.revPerm_symm, Fin.revPerm_apply, Fin.val_rev]
+variable (R) in
+/-- **The reversed inverse transpose on weight parabolics.** Let `w` and `w'` be weights on the
+coordinates of `Rⁿ⁺¹` such that `w'` compares at `i` and `j` as `w` compares at `n - j` and
+`n - i`, for example `w' i = -w (n - i)`. The inverse image of the weight parabolic of `w` under
+the coordinate automorphism of `g ↦ w₀ (g⁻¹)ᵀ w₀⁻¹` is the weight parabolic of `w'`. -/
+theorem comapOfSurjective_reverseInverseTransposeCoordinateIso_weightParabolicDefiningHopfIdeal
+    {w w' : Fin (n + 1) → ℤ} (hw : ∀ i j, w' i < w' j ↔ w j.rev < w i.rev) :
+    (weightParabolicDefiningHopfIdeal R w).comapOfSurjective
+        (reverseInverseTransposeCoordinateIso R n).hom.hom
+        (ConcreteCategory.bijective_of_isIso (reverseInverseTransposeCoordinateIso R n).hom).2 =
+      weightParabolicDefiningHopfIdeal R w' := by
+  rw [HopfIdeal.comapOfSurjective_eq_iff_forall_mem_quotientPointsSubgroup]
+  intro A g
+  rw [← pointsMulEquiv_mem_weightParabolicPoints_iff,
+    ← pointsMulEquiv_mem_weightParabolicPoints_iff, mem_weightParabolicPoints_iff,
+    ← inv_mem_iff, mem_weightParabolicPoints_iff]
+  simp only [coe_pointsMulEquiv_toConv_comp_reverseInverseTransposeCoordinateIso_apply, hw]
+  -- Both conditions say that the inverse matrix is block triangular; reindex along `Fin.rev`.
   constructor
-  · rintro ⟨a, hja, hai, haJ⟩
-    exact ⟨a.rev, by rw [Fin.val_rev]; omega, by rw [Fin.val_rev]; omega, haJ⟩
-  · rintro ⟨b, hib, hbj, hbJ⟩
-    refine ⟨b.rev, by rw [Fin.val_rev]; omega, by rw [Fin.val_rev]; omega, ?_⟩
-    rwa [Fin.rev_rev]
+  · intro h a b hab
+    simpa using h b.rev a.rev (by simpa using hab)
+  · intro h i j hij
+    exact h _ _ hij
 
 variable (R) in
 /-- **The reversed inverse transpose carries `P_J` onto `P_{J*}`.** The inverse image of the
@@ -134,48 +151,43 @@ theorem comapOfSurjective_reverseInverseTransposeCoordinateIso_standardWeight
     (weightParabolicDefiningHopfIdeal R (standardWeight J)).comapOfSurjective
         (reverseInverseTransposeCoordinateIso R n).hom.hom
         (ConcreteCategory.bijective_of_isIso (reverseInverseTransposeCoordinateIso R n).hom).2 =
-      weightParabolicDefiningHopfIdeal R (standardWeight (J.map Fin.revPerm.toEmbedding)) := by
-  rw [HopfIdeal.comapOfSurjective_eq_iff_forall_mem_quotientPointsSubgroup]
-  intro A g
-  rw [← pointsMulEquiv_mem_weightParabolicPoints_iff,
-    ← pointsMulEquiv_mem_weightParabolicPoints_iff, mem_weightParabolicPoints_iff,
-    ← inv_mem_iff, mem_weightParabolicPoints_iff]
-  simp only [coe_pointsMulEquiv_toConv_comp_reverseInverseTransposeCoordinateIso_apply,
-    standardWeight_map_revPerm_lt_iff]
-  -- Both conditions say that the inverse matrix is block triangular; reindex along `Fin.rev`.
-  constructor
-  · intro h a b hab
-    simpa using h b.rev a.rev (by simpa using hab)
-  · intro h i j hij
-    exact h _ _ hij
+      weightParabolicDefiningHopfIdeal R (standardWeight (J.map Fin.revPerm.toEmbedding)) :=
+  comapOfSurjective_reverseInverseTransposeCoordinateIso_weightParabolicDefiningHopfIdeal R
+    (standardWeight_map_revPerm_lt_iff J)
 
 variable (R) in
-/-- **Duality of partial flag varieties.** The automorphism `g ↦ w₀ (g⁻¹)ᵀ w₀⁻¹` of `GLₙ₊₁` induces
-an isomorphism of fppf homogeneous quotients `GLₙ₊₁/P_J ≅ GLₙ₊₁/P_{J*}`, where
-`J* = {n - 1 - j | j ∈ J}`. It sends the class of `g` to the class of `w₀ (g⁻¹)ᵀ w₀⁻¹`. -/
-noncomputable def fppfHomogeneousQuotientStandardWeightRevIso (J : Finset (Fin n)) :
+/-- **Duality of weight parabolic quotients.** For weights `w` and `w'` with `w'` comparing at
+`i` and `j` as `w` compares at `n - j` and `n - i`, the automorphism `g ↦ w₀ (g⁻¹)ᵀ w₀⁻¹` of
+`GLₙ₊₁` induces an isomorphism of fppf homogeneous quotients `GLₙ₊₁/P_w ≅ GLₙ₊₁/P_{w'}`. It sends
+the class of `g` to the class of `w₀ (g⁻¹)ᵀ w₀⁻¹`. For standard weights, with
+`hw := standardWeight_map_revPerm_lt_iff J`, this is the duality `GLₙ₊₁/P_J ≅ GLₙ₊₁/P_{J*}` of
+partial flag varieties. -/
+noncomputable def fppfHomogeneousQuotientWeightRevIso {w w' : Fin (n + 1) → ℤ}
+    (hw : ∀ i j, w' i < w' j ↔ w j.rev < w i.rev) :
     fppfHomogeneousQuotient (coordinateHopfAlgebra R (n + 1))
-        (weightParabolicDefiningHopfIdeal R (standardWeight J)) ≅
+        (weightParabolicDefiningHopfIdeal R w) ≅
       fppfHomogeneousQuotient (coordinateHopfAlgebra R (n + 1))
-        (weightParabolicDefiningHopfIdeal R (standardWeight (J.map Fin.revPerm.toEmbedding))) :=
+        (weightParabolicDefiningHopfIdeal R w') :=
   fppfHomogeneousQuotientCongr (reverseInverseTransposeCoordinateIso R n) _ _
-    (comapOfSurjective_reverseInverseTransposeCoordinateIso_standardWeight R J)
+    (comapOfSurjective_reverseInverseTransposeCoordinateIso_weightParabolicDefiningHopfIdeal R hw)
 
 /-- The duality isomorphism is the isomorphism of homogeneous quotients induced by the reversed
 inverse transpose. -/
-theorem fppfHomogeneousQuotientStandardWeightRevIso_def (J : Finset (Fin n)) :
-    fppfHomogeneousQuotientStandardWeightRevIso R J =
+theorem fppfHomogeneousQuotientWeightRevIso_def {w w' : Fin (n + 1) → ℤ}
+    (hw : ∀ i j, w' i < w' j ↔ w j.rev < w i.rev) :
+    fppfHomogeneousQuotientWeightRevIso R hw =
       fppfHomogeneousQuotientCongr (reverseInverseTransposeCoordinateIso R n) _ _
-        (comapOfSurjective_reverseInverseTransposeCoordinateIso_standardWeight R J) :=
+        (comapOfSurjective_reverseInverseTransposeCoordinateIso_weightParabolicDefiningHopfIdeal R
+          hw) :=
   (rfl)
 
 /-- The duality isomorphism sends the class of an `A`-point `g` of `GLₙ₊₁` to the class of
 `w₀ (g⁻¹)ᵀ w₀⁻¹`. -/
 @[simp]
-theorem fppfHomogeneousQuotientStandardWeightRevIso_hom_app_projection (J : Finset (Fin n))
-    (A : ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ)
+theorem fppfHomogeneousQuotientWeightRevIso_hom_app_projection {w w' : Fin (n + 1) → ℤ}
+    (hw : ∀ i j, w' i < w' j ↔ w j.rev < w i.rev) (A : ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ)
     (g : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R (n + 1)) A.unop.unop) :
-    dsimp% (fppfHomogeneousQuotientStandardWeightRevIso R J).hom.hom.app A
+    dsimp% (fppfHomogeneousQuotientWeightRevIso R hw).hom.hom.app A
         ((fppfHomogeneousQuotientProjection _ _).app A (ULift.up g)) =
       (fppfHomogeneousQuotientProjection _ _).app A
         (ULift.up (toConv (g.ofConv.comp ((reverseInverseTransposeCoordinateIso R n).hom.hom :

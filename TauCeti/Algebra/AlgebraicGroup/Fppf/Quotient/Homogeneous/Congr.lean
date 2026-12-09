@@ -6,17 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Basic
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 
 /-!
-# Homogeneous quotients along an isomorphism of affine groups
+# Homogeneous quotients along morphisms of affine groups
 
-Let `e : H' ≅ H` be an isomorphism of commutative Hopf algebras over a commutative ring `R`. It
-is the coordinate map of an isomorphism `φ : G ≅ G'` of affine groups, `G = Spec H` and
-`G' = Spec H'`, sending an `A`-point `g : H →ₐ[R] A` to `g ∘ e`. If `φ` carries the closed
-subgroup `N ⊆ G` cut out by `I` onto the closed subgroup `N' ⊆ G'` cut out by `I'`, that is,
-if `I'` is the inverse image of `I` under `e`, then `φ` descends to an isomorphism of fppf
-homogeneous quotients
+Let `f : H' ⟶ H` be the coordinate map of a morphism `φ : G ⟶ G'` of affine groups over a
+commutative ring `R`, `G = Spec H` and `G' = Spec H'`, sending an `A`-point `g : H →ₐ[R] A` to
+`g ∘ f`. If `f` maps the Hopf ideal `I'` into `I`, then `φ` carries the closed subgroup `N ⊆ G` cut
+out by `I` into the closed subgroup `N' ⊆ G'` cut out by `I'`, and descends to a morphism of fppf
+homogeneous quotients `G/N ⟶ G'/N'`, `gN ↦ φ(g)N'`. These morphisms are functorial in `f`.
+
+Now let `e : H' ≅ H` be an isomorphism of commutative Hopf algebras, the coordinate map of an
+isomorphism `φ : G ≅ G'` of affine groups. If `φ` carries `N` onto `N'`, that is, if `I'` is the
+inverse image of `I` under `e`, then `φ` descends to an isomorphism of fppf homogeneous quotients
 
 ```text
 G/N ≅ G'/N',    gN ↦ φ(g)N'.
@@ -32,13 +34,13 @@ No finiteness, smoothness, reducedness or normality hypothesis is needed, and `R
 
 ## Main declarations
 
+* `CommHopfAlgCat.fppfHomogeneousQuotientMapOfHom`: the morphism `G/N ⟶ G'/N'` induced by a
+  morphism of groups, with its value on classes, uniqueness, identity and composition laws.
 * `CommHopfAlgCat.fppfHomogeneousQuotientCongr`: the isomorphism `G/N ≅ G'/N'`.
 * `CommHopfAlgCat.fppfHomogeneousQuotientCongr_hom_app_projection`: it sends the class of `g` to
   the class of `φ(g)`.
 * `CommHopfAlgCat.fppfHomogeneousQuotientCongr_hom_eq_iff`: it is the unique morphism with this
   property.
-* `TauCeti.HopfIdeal.comapOfSurjective_eq_iff_forall_mem_quotientPointsSubgroup`: the hypothesis
-  that `e` carries `N` onto `N'`, tested on points.
 
 ## References
 
@@ -53,55 +55,22 @@ namespace CommHopfAlgCat
 
 open TauCeti TauCeti.CommHopfAlgCat TauCeti.CategoryTheory
 
-universe u v
+universe u
 
 noncomputable section
 
-section Points
+variable {R : Type u} [CommRing R] {H H' H'' : _root_.CommHopfAlgCat.{u} R}
 
-variable {R : Type u} [CommRing R] {H H' : _root_.CommHopfAlgCat.{v} R}
+section MapOfHom
 
-/-- **Inverse images along an isomorphism, on points.** For an isomorphism `e : H' ≅ H` of
-commutative Hopf algebras, `I'` is the inverse image of `I` under `e` exactly when, over every
-value algebra, a point `g` of `G = Spec H` lies in the closed subgroup cut out by `I` if and only
-if its image `g ∘ e` lies in the closed subgroup cut out by `I'`. This is the form in which the
-hypothesis of `CommHopfAlgCat.fppfHomogeneousQuotientCongr` is checked on matrices. -/
-theorem _root_.TauCeti.HopfIdeal.comapOfSurjective_eq_iff_forall_mem_quotientPointsSubgroup
-    (e : H' ≅ H) (I : HopfIdeal R H) (I' : HopfIdeal R H') :
-    I.comapOfSurjective e.hom.hom (ConcreteCategory.bijective_of_isIso e.hom).2 = I' ↔
-      ∀ (A : CommAlgCat.{v} R) (g : HopfAlgebra.points (R := R) (H := H) A),
-        WithConv.toConv (g.ofConv.comp (e.hom.hom : H' →ₐ[R] H)) ∈
-            quotientPointsSubgroup H' I' A ↔
-          g ∈ quotientPointsSubgroup H I A := by
-  have key (A : CommAlgCat.{v} R) (g : HopfAlgebra.points (R := R) (H := H) A) :
-      WithConv.toConv (g.ofConv.comp (e.hom.hom : H' →ₐ[R] H)) ∈
-          quotientPointsSubgroup H'
-            (I.comapOfSurjective e.hom.hom (ConcreteCategory.bijective_of_isIso e.hom).2) A ↔
-        g ∈ quotientPointsSubgroup H I A := by
-    rw [mem_quotientPointsSubgroup_iff, mem_quotientPointsSubgroup_iff]
-    refine ⟨fun hg y hy ↦ ?_, fun hg x hx ↦ hg _ (HopfIdeal.mem_comapOfSurjective.mp hx)⟩
-    have hy' : e.inv.hom y ∈
-        I.comapOfSurjective e.hom.hom (ConcreteCategory.bijective_of_isIso e.hom).2 := by
-      rwa [HopfIdeal.mem_comapOfSurjective, ← ConcreteCategory.comp_apply, e.inv_hom_id,
-        ConcreteCategory.id_apply]
-    simpa using hg _ hy'
-  refine ⟨fun h ↦ h ▸ key, fun h ↦ HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq fun A ↦ ?_⟩
-  ext x
-  -- Write `x` as the image `(x ∘ e⁻¹) ∘ e` of a point of `G`.
-  have hx : x = WithConv.toConv
-      ((x.ofConv.comp (e.inv.hom : H →ₐ[R] H')).comp (e.hom.hom : H' →ₐ[R] H)) := by
-    ext y
-    simp
-  rw [hx, key, ← h]
+variable {I : HopfIdeal R H} {I' : HopfIdeal R H'} {I'' : HopfIdeal R H''}
 
-end Points
-
-variable {R : Type u} [CommRing R] {H H' : _root_.CommHopfAlgCat.{u} R}
-
-/-- The morphism `G/N ⟶ G'/N'`, `gN ↦ (g ∘ f)N'`, induced by a coordinate morphism `f : H' ⟶ H`
-mapping `I'` into `I`. -/
-private def congrHom (f : H' ⟶ H) {I : HopfIdeal R H} {I' : HopfIdeal R H'}
-    (hf : ∀ x ∈ I', f.hom x ∈ I) :
+/-- **Homogeneous quotients along a morphism of groups.** Let `f : H' ⟶ H` be the coordinate
+map of a morphism `φ : G ⟶ G'` of affine groups, `G = Spec H` and `G' = Spec H'`, mapping `I'`
+into `I`, so that `φ` carries the closed subgroup `N` cut out by `I` into the closed subgroup `N'`
+cut out by `I'`. This is the induced morphism `G/N ⟶ G'/N'` of fppf homogeneous quotients,
+`gN ↦ φ(g)N'`, where `φ(g) = g ∘ f`. -/
+def fppfHomogeneousQuotientMapOfHom (f : H' ⟶ H) (hf : ∀ x ∈ I', f.hom x ∈ I) :
     fppfHomogeneousQuotient H I ⟶ fppfHomogeneousQuotient H' I' :=
   cosetSheaf.map.{u + 1} (CommAlgCat.fppfTopology R)
     (Functor.whiskerLeft (unopUnop (CommAlgCat.{u} R)) (CommHopfAlgCat.Hom.mapPointsFunctor f))
@@ -109,10 +78,14 @@ private def congrHom (f : H' ⟶ H) {I : HopfIdeal R H} {I' : HopfIdeal R H'}
       (Hom.mapPointsFunctor_app_apply_apply f A.unop.unop g x).trans
         ((mem_quotientPointsSubgroup_iff H I A.unop.unop g).mp hg _ (hf x hx))
 
-private theorem congrHom_app_projection (f : H' ⟶ H) {I : HopfIdeal R H}
-    {I' : HopfIdeal R H'} (hf : ∀ x ∈ I', f.hom x ∈ I) (A : ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ)
+/-- **The induced morphism on classes.** It sends the class of an `A`-point `g` of `G` to the
+class of its image `φ(g) = g ∘ f`. -/
+@[simp]
+theorem fppfHomogeneousQuotientMapOfHom_app_projection (f : H' ⟶ H)
+    (hf : ∀ x ∈ I', f.hom x ∈ I) (A : ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ)
     (g : HopfAlgebra.points (R := R) (H := H) A.unop.unop) :
-    (congrHom f hf).hom.app A ((fppfHomogeneousQuotientProjection H I).app A (ULift.up g)) =
+    dsimp% (fppfHomogeneousQuotientMapOfHom f hf).hom.app A
+        ((fppfHomogeneousQuotientProjection H I).app A (ULift.up g)) =
       (fppfHomogeneousQuotientProjection H' I').app A
         (ULift.up (WithConv.toConv (g.ofConv.comp (f.hom : H' →ₐ[R] H)))) :=
   (cosetSheaf.map_app_π_app.{u + 1} (CommAlgCat.fppfTopology R)
@@ -120,22 +93,42 @@ private theorem congrHom_app_projection (f : H' ⟶ H) {I : HopfIdeal R H}
       g).trans (congrArg (fun y ↦ (fppfHomogeneousQuotientProjection H' I').app A (ULift.up y))
         (Hom.mapPointsFunctor_app_apply f A.unop.unop g))
 
-/-- Two coordinate morphisms that compose to the identity induce mutually inverse morphisms of
-homogeneous quotients. -/
-private theorem congrHom_comp_congrHom {f : H' ⟶ H} {f' : H ⟶ H'} (hff' : f' ≫ f = 𝟙 H)
-    {I : HopfIdeal R H} {I' : HopfIdeal R H'} (hf : ∀ x ∈ I', f.hom x ∈ I)
-    (hf' : ∀ x ∈ I, f'.hom x ∈ I') :
-    congrHom f hf ≫ congrHom f' hf' = 𝟙 (fppfHomogeneousQuotient H I) := by
+/-- **Uniqueness.** A morphism `G/N ⟶ G'/N'` is the morphism induced by `φ` exactly when it sends
+the class of every point `g` of `G` to the class of `φ(g)`. -/
+theorem fppfHomogeneousQuotientMapOfHom_eq_iff (f : H' ⟶ H) (hf : ∀ x ∈ I', f.hom x ∈ I)
+    (F : fppfHomogeneousQuotient H I ⟶ fppfHomogeneousQuotient H' I') :
+    F = fppfHomogeneousQuotientMapOfHom f hf ↔
+      ∀ (A : ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ) (g : HopfAlgebra.points (R := R) (H := H) A.unop.unop),
+        F.hom.app A ((fppfHomogeneousQuotientProjection H I).app A (ULift.up g)) =
+          (fppfHomogeneousQuotientProjection H' I').app A
+            (ULift.up (WithConv.toConv (g.ofConv.comp (f.hom : H' →ₐ[R] H)))) := by
+  refine ⟨fun hF A g ↦ by rw [hF]; exact fppfHomogeneousQuotientMapOfHom_app_projection .., ?_⟩
+  intro hF
   apply fppfHomogeneousQuotient_hom_ext
-  rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.id_hom,
-    Category.comp_id]
   ext A ⟨(g : HopfAlgebra.points (R := R) (H := H) A.unop.unop)⟩
-  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, TypeCat.Fun.toFun_apply]
-  rw [congrHom_app_projection, congrHom_app_projection, WithConv.ofConv_toConv,
-    AlgHom.comp_assoc]
-  have hcomp : ((f.hom : H' →ₐ[R] H).comp (f'.hom : H →ₐ[R] H')) = AlgHom.id R H :=
-    AlgHom.ext fun x ↦ by simpa using ConcreteCategory.congr_hom hff' x
-  rw [hcomp, AlgHom.comp_id, WithConv.toConv_ofConv]
+  exact (hF A g).trans (fppfHomogeneousQuotientMapOfHom_app_projection f hf A g).symm
+
+/-- The identity of the coordinate algebra induces the identity of the homogeneous quotient. -/
+@[simp]
+theorem fppfHomogeneousQuotientMapOfHom_id (hf : ∀ x ∈ I, (𝟙 H : H ⟶ H).hom x ∈ I) :
+    fppfHomogeneousQuotientMapOfHom (𝟙 H) hf = 𝟙 (fppfHomogeneousQuotient H I) := by
+  refine ((fppfHomogeneousQuotientMapOfHom_eq_iff _ hf _).mpr fun A g ↦ ?_).symm
+  simp
+
+/-- Induced morphisms of homogeneous quotients compose along composites of coordinate
+morphisms. -/
+@[reassoc (attr := simp)]
+theorem fppfHomogeneousQuotientMapOfHom_comp (f : H' ⟶ H) (hf : ∀ x ∈ I', f.hom x ∈ I)
+    (f' : H'' ⟶ H') (hf' : ∀ x ∈ I'', f'.hom x ∈ I') :
+    fppfHomogeneousQuotientMapOfHom f hf ≫ fppfHomogeneousQuotientMapOfHom f' hf' =
+      fppfHomogeneousQuotientMapOfHom (f' ≫ f) fun x hx ↦ hf _ (hf' x hx) := by
+  refine (fppfHomogeneousQuotientMapOfHom_eq_iff _ _ _).mpr fun A g ↦ ?_
+  rw [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app, ConcreteCategory.comp_apply,
+    fppfHomogeneousQuotientMapOfHom_app_projection, fppfHomogeneousQuotientMapOfHom_app_projection,
+    WithConv.ofConv_toConv, AlgHom.comp_assoc, _root_.CommHopfAlgCat.hom_comp,
+    BialgHom.comp_toAlgHom]
+
+end MapOfHom
 
 variable (e : H' ≅ H) (I : HopfIdeal R H) (I' : HopfIdeal R H')
   (h : I.comapOfSurjective e.hom.hom (ConcreteCategory.bijective_of_isIso e.hom).2 = I')
@@ -161,10 +154,10 @@ under `e`, so that `φ` carries the closed subgroup `N` cut out by `I` onto the 
 `N'` cut out by `I'`. This is the isomorphism `G/N ≅ G'/N'` of fppf homogeneous quotients
 sending `gN` to `φ(g)N'`. -/
 def fppfHomogeneousQuotientCongr : fppfHomogeneousQuotient H I ≅ fppfHomogeneousQuotient H' I' where
-  hom := congrHom e.hom (hom_mem_of_mem e I I' h)
-  inv := congrHom e.inv (inv_mem_of_mem e I I' h)
-  hom_inv_id := congrHom_comp_congrHom e.inv_hom_id _ _
-  inv_hom_id := congrHom_comp_congrHom e.hom_inv_id _ _
+  hom := fppfHomogeneousQuotientMapOfHom e.hom (hom_mem_of_mem e I I' h)
+  inv := fppfHomogeneousQuotientMapOfHom e.inv (inv_mem_of_mem e I I' h)
+  hom_inv_id := by simp
+  inv_hom_id := by simp
 
 /-- **The isomorphism on classes.** It sends the class of an `A`-point `g` of `G` to the class
 of its image `φ(g) = g ∘ e`. -/
@@ -175,7 +168,7 @@ theorem fppfHomogeneousQuotientCongr_hom_app_projection (A : ((CommAlgCat.{u} R)
         ((fppfHomogeneousQuotientProjection H I).app A (ULift.up g)) =
       (fppfHomogeneousQuotientProjection H' I').app A
         (ULift.up (WithConv.toConv (g.ofConv.comp (e.hom.hom : H' →ₐ[R] H)))) :=
-  congrHom_app_projection _ (hom_mem_of_mem e I I' h) A g
+  fppfHomogeneousQuotientMapOfHom_app_projection _ (hom_mem_of_mem e I I' h) A g
 
 /-- The inverse isomorphism sends the class of an `A`-point `g'` of `G'` to the class of
 `φ⁻¹(g') = g' ∘ e⁻¹`. -/
@@ -186,7 +179,7 @@ theorem fppfHomogeneousQuotientCongr_inv_app_projection (A : ((CommAlgCat.{u} R)
         ((fppfHomogeneousQuotientProjection H' I').app A (ULift.up g)) =
       (fppfHomogeneousQuotientProjection H I).app A
         (ULift.up (WithConv.toConv (g.ofConv.comp (e.inv.hom : H →ₐ[R] H')))) :=
-  congrHom_app_projection _ (inv_mem_of_mem e I I' h) A g
+  fppfHomogeneousQuotientMapOfHom_app_projection _ (inv_mem_of_mem e I I' h) A g
 
 /-- **Uniqueness.** A morphism `G/N ⟶ G'/N'` is the isomorphism induced by `φ` exactly when it
 sends the class of every point `g` of `G` to the class of `φ(g)`. -/
@@ -196,12 +189,8 @@ theorem fppfHomogeneousQuotientCongr_hom_eq_iff
       ∀ (A : ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ) (g : HopfAlgebra.points (R := R) (H := H) A.unop.unop),
         f.hom.app A ((fppfHomogeneousQuotientProjection H I).app A (ULift.up g)) =
           (fppfHomogeneousQuotientProjection H' I').app A
-            (ULift.up (WithConv.toConv (g.ofConv.comp (e.hom.hom : H' →ₐ[R] H)))) := by
-  refine ⟨fun hf A g ↦ by rw [hf]; exact fppfHomogeneousQuotientCongr_hom_app_projection .., ?_⟩
-  intro hf
-  apply fppfHomogeneousQuotient_hom_ext
-  ext A ⟨(g : HopfAlgebra.points (R := R) (H := H) A.unop.unop)⟩
-  exact (hf A g).trans (fppfHomogeneousQuotientCongr_hom_app_projection e I I' h A g).symm
+            (ULift.up (WithConv.toConv (g.ofConv.comp (e.hom.hom : H' →ₐ[R] H)))) :=
+  fppfHomogeneousQuotientMapOfHom_eq_iff _ (hom_mem_of_mem e I I' h) f
 
 end
 

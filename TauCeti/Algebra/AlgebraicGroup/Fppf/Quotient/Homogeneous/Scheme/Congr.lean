@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Congr
-public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Map
+public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Basic
 
 /-!
 # Representing schemes along an isomorphism of affine groups
@@ -26,7 +26,9 @@ that are not isomorphisms of homogeneous spaces, such as the two projective plan
 ## Main declarations
 
 * `CommHopfAlgCat.representedQuotientCongr`: the isomorphism `X ≅ Y`.
-* `CommHopfAlgCat.comp_representedQuotientCongr_hom`: its value on points.
+* `CommHopfAlgCat.comp_representedQuotientCongr_hom` and
+  `CommHopfAlgCat.comp_representedQuotientCongr_inv`: its value and that of its inverse on
+  points.
 
 ## References
 
@@ -54,18 +56,12 @@ variable {R : Type u} [CommRing R] {H H' : _root_.CommHopfAlgCat.{u} R}
 
 /-- **Representing schemes along an isomorphism of groups.** If `X` represents `G/N`, `Y`
 represents `G'/N'`, and the coordinate isomorphism `e` carries `N` onto `N'`, this is the
-isomorphism `X ≅ Y` over `Spec R` inducing `gN ↦ φ(g)N'` on points. -/
+isomorphism `X ≅ Y` over `Spec R` inducing `gN ↦ φ(g)N'` on points. Through
+`CommHopfAlgCat.fppfHomogeneousQuotientCongr`, `X` also represents `G'/N'`, so this is the
+canonical isomorphism `CommHopfAlgCat.representedQuotientIso` of two schemes representing
+`G'/N'`. -/
 def representedQuotientCongr : X ≅ Y :=
-  (CommAlgCat.fullyFaithfulPointsSheafFunctor R).preimageIso
-    (eX.symm ≪≫ fppfHomogeneousQuotientCongr e I I' h ≪≫ eY)
-
-/-- On sheaves of points, the isomorphism of representing schemes is the isomorphism of
-homogeneous quotients transported along the representing isomorphisms. -/
-@[simp]
-theorem pointsSheafFunctor_mapIso_representedQuotientCongr :
-    (CommAlgCat.pointsSheafFunctor R).mapIso (representedQuotientCongr e I I' h eX eY) =
-      eX.symm ≪≫ fppfHomogeneousQuotientCongr e I I' h ≪≫ eY :=
-  Iso.ext ((CommAlgCat.fullyFaithfulPointsSheafFunctor R).map_preimage _)
+  representedQuotientIso H' I' ((fppfHomogeneousQuotientCongr e I I' h).symm ≪≫ eX) eY
 
 /-- **The isomorphism of representing schemes on points.** For every value algebra `A` and every
 `g ∈ G(A)`, it sends the `A`-point of `X` representing `gN` to the `A`-point of `Y` representing
@@ -77,23 +73,29 @@ theorem comp_representedQuotientCongr_hom (A : ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ)
         (representedQuotientCongr e I I' h eX eY).hom =
       (eY.hom.hom.app A ((fppfHomogeneousQuotientProjection H' I').app A
         (ULift.up (WithConv.toConv (g.ofConv.comp (e.hom.hom : H' →ₐ[R] H)))))).down := by
-  have hmap : (CommAlgCat.pointsSheafFunctor R).map (representedQuotientCongr e I I' h eX eY).hom =
-      eX.inv ≫ (fppfHomogeneousQuotientCongr e I I' h).hom ≫ eY.hom :=
-    (CommAlgCat.fullyFaithfulPointsSheafFunctor R).map_preimage _
-  -- Postcomposition with a morphism of schemes is the induced map on sheaves of points.
-  calc _ = (((CommAlgCat.pointsSheafFunctor R).map (representedQuotientCongr e I I' h eX eY).hom
-        ).hom.app A (eX.hom.hom.app A
-          ((fppfHomogeneousQuotientProjection H I).app A (ULift.up g)))).down := (rfl)
-    _ = _ := by
-      have hinv := congrArg (fun α ↦ α.hom.app A
-        ((fppfHomogeneousQuotientProjection H I).app A (ULift.up g))) eX.hom_inv_id
-      simp only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
-        ConcreteCategory.comp_apply, ObjectProperty.FullSubcategory.id_hom, NatTrans.id_app,
-        ConcreteCategory.id_apply] at hinv
-      rw [hmap]
-      simp only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
-        ConcreteCategory.comp_apply]
-      rw [hinv, fppfHomogeneousQuotientCongr_hom_app_projection]
+  have hg : WithConv.toConv (((g.ofConv.comp (e.hom.hom : H' →ₐ[R] H)).comp
+      (e.inv.hom : H →ₐ[R] H'))) = g := by
+    ext x
+    simp
+  rw [representedQuotientCongr, representedQuotientIso_hom,
+    ← comp_fppfHomogeneousQuotientSchemeMap H' le_rfl
+      ((fppfHomogeneousQuotientCongr e I I' h).symm ≪≫ eX) eY]
+  simp [hg]
+
+/-- **The inverse isomorphism of representing schemes on points.** For every value algebra `A`
+and every `g' ∈ G'(A)`, it sends the `A`-point of `Y` representing `g'N'` to the `A`-point of `X`
+representing `φ⁻¹(g')N`, where `φ⁻¹(g') = g' ∘ e⁻¹`. -/
+@[reassoc (attr := simp)]
+theorem comp_representedQuotientCongr_inv (A : ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ)
+    (g : HopfAlgebra.points (R := R) (H := H') A.unop.unop) :
+    dsimp% (eY.hom.hom.app A ((fppfHomogeneousQuotientProjection H' I').app A (ULift.up g))).down ≫
+        (representedQuotientCongr e I I' h eX eY).inv =
+      (eX.hom.hom.app A ((fppfHomogeneousQuotientProjection H I).app A
+        (ULift.up (WithConv.toConv (g.ofConv.comp (e.inv.hom : H →ₐ[R] H')))))).down := by
+  rw [representedQuotientCongr, representedQuotientIso_inv,
+    comp_fppfHomogeneousQuotientSchemeMap H' le_rfl eY
+      ((fppfHomogeneousQuotientCongr e I I' h).symm ≪≫ eX)]
+  simp
 
 end
 

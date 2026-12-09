@@ -28,6 +28,8 @@ on all value algebras recovers the ideal inclusion, including infinitesimal stru
   subgroup inclusion on all value algebras.
 * `HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq`: recover ideal equality from point
   subgroup equality on all value algebras.
+* `HopfIdeal.comapOfSurjective_eq_iff_forall_mem_quotientPointsSubgroup`: the inverse image of a
+  Hopf ideal along an isomorphism, tested on points.
 * `CommHopfAlgCat.quotientPointsSubgroup_sup` and `CommHopfAlgCat.quotientPointsSubgroup_iSup`:
   the point subgroup cut out by a join or indexed supremum of Hopf ideals is the intersection of
   the point subgroups cut out by the joinands.
@@ -96,6 +98,32 @@ theorem _root_.TauCeti.HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq
   exact le_antisymm
     ((I.le_iff_forall_quotientPointsSubgroup_le J).mpr fun A ↦ (h A).ge)
     ((J.le_iff_forall_quotientPointsSubgroup_le I).mpr fun A ↦ (h A).le)
+
+/-- **Inverse images along an isomorphism, on points.** For an isomorphism `e : H' ≅ H` of
+commutative Hopf algebras, `I'` is the inverse image of `I` under `e` exactly when, over every
+value algebra, a point `g` of `G = Spec H` lies in the closed subgroup cut out by `I` if and only
+if its image `g ∘ e` lies in the closed subgroup cut out by `I'`. -/
+theorem _root_.TauCeti.HopfIdeal.comapOfSurjective_eq_iff_forall_mem_quotientPointsSubgroup
+    {H H' : _root_.CommHopfAlgCat.{v} R} (e : H' ≅ H) (I : HopfIdeal R H) (I' : HopfIdeal R H') :
+    I.comapOfSurjective e.hom.hom (ConcreteCategory.bijective_of_isIso e.hom).2 = I' ↔
+      ∀ (A : CommAlgCat.{v} R) (g : HopfAlgebra.points (R := R) (H := H) A),
+        toConv (g.ofConv.comp (e.hom.hom : H' →ₐ[R] H)) ∈ quotientPointsSubgroup H' I' A ↔
+          g ∈ quotientPointsSubgroup H I A := by
+  -- `BialgHom.mapDomain` is precomposition, and `CommHopfAlgCat.of R H` is `H`.
+  have key (A : CommAlgCat.{v} R) (g : HopfAlgebra.points (R := R) (H := H) A) :
+      toConv (g.ofConv.comp (e.hom.hom : H' →ₐ[R] H)) ∈ quotientPointsSubgroup H'
+          (I.comapOfSurjective e.hom.hom (ConcreteCategory.bijective_of_isIso e.hom).2) A ↔
+        g ∈ quotientPointsSubgroup H I A :=
+    BialgHom.mapDomain_apply (A := A) e.hom.hom g ▸
+      BialgHom.mapDomain_mem_quotientPointsSubgroup_comapOfSurjective_iff e.hom.hom _ I A g
+  refine ⟨fun h ↦ h ▸ key, fun h ↦ HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq fun A ↦ ?_⟩
+  ext x
+  -- Write `x` as the image `(x ∘ e⁻¹) ∘ e` of a point of `G`.
+  have hx : x =
+      toConv ((x.ofConv.comp (e.inv.hom : H →ₐ[R] H')).comp (e.hom.hom : H' →ₐ[R] H)) := by
+    ext y
+    simp
+  rw [hx, key, ← h]
 
 /-- Rewriting form of `quotientPointsSubgroup_le_of_le` as a membership implication. -/
 theorem mem_quotientPointsSubgroup_of_le (H : _root_.CommHopfAlgCat.{v} R)
