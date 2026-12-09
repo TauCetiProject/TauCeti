@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Basic
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 
 /-!
 # Homogeneous quotients along morphisms of affine groups
@@ -36,11 +37,16 @@ No finiteness, smoothness, reducedness or normality hypothesis is needed, and `R
 
 * `CommHopfAlgCat.fppfHomogeneousQuotientMapOfHom`: the morphism `G/N ⟶ G'/N'` induced by a
   morphism of groups, with its value on classes, uniqueness, identity and composition laws.
+* `CommHopfAlgCat.fppfHomogeneousQuotientTranslation_hom_comp_mapOfHom`: it turns translation by
+  `g` into translation by `φ(g)`.
 * `CommHopfAlgCat.fppfHomogeneousQuotientCongr`: the isomorphism `G/N ≅ G'/N'`.
 * `CommHopfAlgCat.fppfHomogeneousQuotientCongr_hom_app_projection`: it sends the class of `g` to
   the class of `φ(g)`.
 * `CommHopfAlgCat.fppfHomogeneousQuotientCongr_hom_eq_iff`: it is the unique morphism with this
   property.
+* `CommHopfAlgCat.fppfHomogeneousQuotientCongr_refl`,
+  `CommHopfAlgCat.fppfHomogeneousQuotientCongr_symm` and
+  `CommHopfAlgCat.fppfHomogeneousQuotientCongr_trans`: identity, inverse and composition laws.
 
 ## References
 
@@ -123,30 +129,34 @@ theorem fppfHomogeneousQuotientMapOfHom_comp (f : H' ⟶ H) (hf : ∀ x ∈ I', 
     fppfHomogeneousQuotientMapOfHom f hf ≫ fppfHomogeneousQuotientMapOfHom f' hf' =
       fppfHomogeneousQuotientMapOfHom (f' ≫ f) fun x hx ↦ hf _ (hf' x hx) := by
   refine (fppfHomogeneousQuotientMapOfHom_eq_iff _ _ _).mpr fun A g ↦ ?_
-  rw [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app, ConcreteCategory.comp_apply,
-    fppfHomogeneousQuotientMapOfHom_app_projection, fppfHomogeneousQuotientMapOfHom_app_projection,
-    WithConv.ofConv_toConv, AlgHom.comp_assoc, _root_.CommHopfAlgCat.hom_comp,
-    BialgHom.comp_toAlgHom]
+  simp [AlgHom.comp_assoc]
+
+/-- **Translation along a morphism of groups.** The morphism `G/N ⟶ G'/N'` induced by `φ` turns
+left translation by an `R`-point `g` of `G` into left translation by `φ(g) = g ∘ f`. -/
+@[reassoc]
+theorem fppfHomogeneousQuotientTranslation_hom_comp_mapOfHom (f : H' ⟶ H)
+    (hf : ∀ x ∈ I', f.hom x ∈ I)
+    (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) :
+    (fppfHomogeneousQuotientTranslation H I g).hom ≫ fppfHomogeneousQuotientMapOfHom f hf =
+      fppfHomogeneousQuotientMapOfHom f hf ≫
+        (fppfHomogeneousQuotientTranslation H' I'
+          (WithConv.toConv (g.ofConv.comp (f.hom : H' →ₐ[R] H)))).hom := by
+  apply fppfHomogeneousQuotient_hom_ext
+  ext A ⟨(x : HopfAlgebra.points (R := R) (H := H) A.unop.unop)⟩
+  simp only [Functor.comp_obj, unopUnop_obj, uliftFunctor_obj,
+    ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app, TypeCat.Fun.toFun_apply,
+    CategoryTheory.comp_apply, fppfHomogeneousQuotientTranslation_hom_app_projection,
+    fppfHomogeneousQuotientMapOfHom_app_projection]
+  -- Precomposition with `f` is a group homomorphism on points commuting with extension.
+  congr 2
+  rw [← BialgHom.mapDomain_apply f.hom, map_mul, BialgHom.mapDomain_apply,
+    BialgHom.mapDomain_apply, HopfAlgebra.extendPoint_apply, HopfAlgebra.extendPoint_apply,
+    WithConv.ofConv_toConv, AlgHom.comp_assoc]
 
 end MapOfHom
 
 variable (e : H' ≅ H) (I : HopfIdeal R H) (I' : HopfIdeal R H')
   (h : I.comapOfSurjective e.hom.hom (ConcreteCategory.bijective_of_isIso e.hom).2 = I')
-
-include h in
-/-- The forward compatibility: `e` maps `I'` into `I`. -/
-private theorem hom_mem_of_mem : ∀ x ∈ I', e.hom.hom x ∈ I := by
-  subst h
-  exact fun _ hx ↦ HopfIdeal.mem_comapOfSurjective.mp hx
-
-include h in
-/-- The backward compatibility: the inverse of `e` maps `I` into `I'`. -/
-private theorem inv_mem_of_mem : ∀ x ∈ I, e.inv.hom x ∈ I' := by
-  subst h
-  intro x hx
-  rw [HopfIdeal.mem_comapOfSurjective, ← ConcreteCategory.comp_apply, e.inv_hom_id,
-    ConcreteCategory.id_apply]
-  exact hx
 
 /-- **Homogeneous quotients along an isomorphism of groups.** Let `e : H' ≅ H` be the coordinate
 map of an isomorphism `φ : G ≅ G'` of affine groups, and let `I'` be the inverse image of `I`
@@ -154,8 +164,10 @@ under `e`, so that `φ` carries the closed subgroup `N` cut out by `I` onto the 
 `N'` cut out by `I'`. This is the isomorphism `G/N ≅ G'/N'` of fppf homogeneous quotients
 sending `gN` to `φ(g)N'`. -/
 def fppfHomogeneousQuotientCongr : fppfHomogeneousQuotient H I ≅ fppfHomogeneousQuotient H' I' where
-  hom := fppfHomogeneousQuotientMapOfHom e.hom (hom_mem_of_mem e I I' h)
-  inv := fppfHomogeneousQuotientMapOfHom e.inv (inv_mem_of_mem e I I' h)
+  hom := fppfHomogeneousQuotientMapOfHom e.hom fun _ hx ↦
+    HopfIdeal.mem_comapOfSurjective.mp (h.ge hx)
+  inv := fppfHomogeneousQuotientMapOfHom e.inv fun _ hx ↦
+    h.le ((HopfIdeal.inv_mem_comapOfSurjective_iff e).mpr hx)
   hom_inv_id := by simp
   inv_hom_id := by simp
 
@@ -168,7 +180,8 @@ theorem fppfHomogeneousQuotientCongr_hom_app_projection (A : ((CommAlgCat.{u} R)
         ((fppfHomogeneousQuotientProjection H I).app A (ULift.up g)) =
       (fppfHomogeneousQuotientProjection H' I').app A
         (ULift.up (WithConv.toConv (g.ofConv.comp (e.hom.hom : H' →ₐ[R] H)))) :=
-  fppfHomogeneousQuotientMapOfHom_app_projection _ (hom_mem_of_mem e I I' h) A g
+  fppfHomogeneousQuotientMapOfHom_app_projection _
+    (fun _ hx ↦ HopfIdeal.mem_comapOfSurjective.mp (h.ge hx)) A g
 
 /-- The inverse isomorphism sends the class of an `A`-point `g'` of `G'` to the class of
 `φ⁻¹(g') = g' ∘ e⁻¹`. -/
@@ -179,7 +192,8 @@ theorem fppfHomogeneousQuotientCongr_inv_app_projection (A : ((CommAlgCat.{u} R)
         ((fppfHomogeneousQuotientProjection H' I').app A (ULift.up g)) =
       (fppfHomogeneousQuotientProjection H I).app A
         (ULift.up (WithConv.toConv (g.ofConv.comp (e.inv.hom : H →ₐ[R] H')))) :=
-  fppfHomogeneousQuotientMapOfHom_app_projection _ (inv_mem_of_mem e I I' h) A g
+  fppfHomogeneousQuotientMapOfHom_app_projection _
+    (fun _ hx ↦ h.le ((HopfIdeal.inv_mem_comapOfSurjective_iff e).mpr hx)) A g
 
 /-- **Uniqueness.** A morphism `G/N ⟶ G'/N'` is the isomorphism induced by `φ` exactly when it
 sends the class of every point `g` of `G` to the class of `φ(g)`. -/
@@ -190,7 +204,50 @@ theorem fppfHomogeneousQuotientCongr_hom_eq_iff
         f.hom.app A ((fppfHomogeneousQuotientProjection H I).app A (ULift.up g)) =
           (fppfHomogeneousQuotientProjection H' I').app A
             (ULift.up (WithConv.toConv (g.ofConv.comp (e.hom.hom : H' →ₐ[R] H)))) :=
-  fppfHomogeneousQuotientMapOfHom_eq_iff _ (hom_mem_of_mem e I I' h) f
+  fppfHomogeneousQuotientMapOfHom_eq_iff _
+    (fun _ hx ↦ HopfIdeal.mem_comapOfSurjective.mp (h.ge hx)) f
+
+/-- **Translation along an isomorphism of groups.** The isomorphism `G/N ≅ G'/N'` turns left
+translation by an `R`-point `g` of `G` into left translation by `φ(g) = g ∘ e`. -/
+@[reassoc]
+theorem fppfHomogeneousQuotientTranslation_hom_comp_congr_hom
+    (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) :
+    (fppfHomogeneousQuotientTranslation H I g).hom ≫ (fppfHomogeneousQuotientCongr e I I' h).hom =
+      (fppfHomogeneousQuotientCongr e I I' h).hom ≫
+        (fppfHomogeneousQuotientTranslation H' I'
+          (WithConv.toConv (g.ofConv.comp (e.hom.hom : H' →ₐ[R] H)))).hom :=
+  fppfHomogeneousQuotientTranslation_hom_comp_mapOfHom _
+    (fun _ hx ↦ HopfIdeal.mem_comapOfSurjective.mp (h.ge hx)) g
+
+/-- The identity of the coordinate algebra induces the identity isomorphism of the homogeneous
+quotient. -/
+@[simp]
+theorem fppfHomogeneousQuotientCongr_refl
+    (h : I.comapOfSurjective (Iso.refl H).hom.hom
+      (ConcreteCategory.bijective_of_isIso (Iso.refl H).hom).2 = I) :
+    fppfHomogeneousQuotientCongr (Iso.refl H) I I h = Iso.refl _ :=
+  Iso.ext <| fppfHomogeneousQuotientMapOfHom_id
+    (fun _ hx ↦ HopfIdeal.mem_comapOfSurjective.mp (h.ge hx))
+
+/-- The inverse of the isomorphism induced by `e` is the isomorphism induced by `e⁻¹`. -/
+theorem fppfHomogeneousQuotientCongr_symm
+    (h' : I'.comapOfSurjective e.symm.hom.hom
+      (ConcreteCategory.bijective_of_isIso e.symm.hom).2 = I) :
+    (fppfHomogeneousQuotientCongr e I I' h).symm = fppfHomogeneousQuotientCongr e.symm I' I h' := by
+  unfold fppfHomogeneousQuotientCongr
+  rfl
+
+/-- Isomorphisms of homogeneous quotients compose along composites of coordinate isomorphisms. -/
+theorem fppfHomogeneousQuotientCongr_trans {H'' : _root_.CommHopfAlgCat.{u} R} (e' : H'' ≅ H')
+    (I'' : HopfIdeal R H'')
+    (h' : I'.comapOfSurjective e'.hom.hom (ConcreteCategory.bijective_of_isIso e'.hom).2 = I'')
+    (h'' : I.comapOfSurjective (e' ≪≫ e).hom.hom
+      (ConcreteCategory.bijective_of_isIso (e' ≪≫ e).hom).2 = I'') :
+    fppfHomogeneousQuotientCongr e I I' h ≪≫ fppfHomogeneousQuotientCongr e' I' I'' h' =
+      fppfHomogeneousQuotientCongr (e' ≪≫ e) I I'' h'' :=
+  Iso.ext <| fppfHomogeneousQuotientMapOfHom_comp _
+    (fun _ hx ↦ HopfIdeal.mem_comapOfSurjective.mp (h.ge hx)) _
+    fun _ hx ↦ HopfIdeal.mem_comapOfSurjective.mp (h'.ge hx)
 
 end
 

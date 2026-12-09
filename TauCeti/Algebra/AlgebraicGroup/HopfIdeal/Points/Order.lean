@@ -28,8 +28,9 @@ on all value algebras recovers the ideal inclusion, including infinitesimal stru
   subgroup inclusion on all value algebras.
 * `HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq`: recover ideal equality from point
   subgroup equality on all value algebras.
-* `HopfIdeal.comapOfSurjective_eq_iff_forall_mem_quotientPointsSubgroup`: the inverse image of a
-  Hopf ideal along an isomorphism, tested on points.
+* `HopfIdeal.inv_mem_comapOfSurjective_iff` and
+  `HopfIdeal.comapOfSurjective_eq_iff_forall_mem_quotientPointsSubgroup`: the inverse image of a
+  Hopf ideal along an isomorphism, on elements and tested on points.
 * `CommHopfAlgCat.quotientPointsSubgroup_sup` and `CommHopfAlgCat.quotientPointsSubgroup_iSup`:
   the point subgroup cut out by a join or indexed supremum of Hopf ideals is the intersection of
   the point subgroups cut out by the joinands.
@@ -98,6 +99,15 @@ theorem _root_.TauCeti.HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq
   exact le_antisymm
     ((I.le_iff_forall_quotientPointsSubgroup_le J).mpr fun A ↦ (h A).ge)
     ((J.le_iff_forall_quotientPointsSubgroup_le I).mpr fun A ↦ (h A).le)
+
+/-- **Inverse images along an isomorphism.** For an isomorphism `e : H' ≅ H` of commutative Hopf
+algebras, `e⁻¹ x` lies in the inverse image of `I` under `e` exactly when `x` lies in `I`. -/
+theorem _root_.TauCeti.HopfIdeal.inv_mem_comapOfSurjective_iff
+    {H H' : _root_.CommHopfAlgCat.{v} R} (e : H' ≅ H) {I : HopfIdeal R H} {x : H} :
+    e.inv.hom x ∈ I.comapOfSurjective e.hom.hom (ConcreteCategory.bijective_of_isIso e.hom).2 ↔
+      x ∈ I := by
+  rw [HopfIdeal.mem_comapOfSurjective]
+  exact iff_of_eq (congrArg (· ∈ I) (e.inv_hom_id_apply x))
 
 /-- **Inverse images along an isomorphism, on points.** For an isomorphism `e : H' ≅ H` of
 commutative Hopf algebras, `I'` is the inverse image of `I` under `e` exactly when, over every

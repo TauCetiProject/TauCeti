@@ -29,6 +29,8 @@ that are not isomorphisms of homogeneous spaces, such as the two projective plan
 * `CommHopfAlgCat.comp_representedQuotientCongr_hom` and
   `CommHopfAlgCat.comp_representedQuotientCongr_inv`: its value and that of its inverse on
   points.
+* `CommHopfAlgCat.representedQuotientTranslation_hom_comp_representedQuotientCongr_hom`: it turns
+  translation by `g` into translation by `φ(g)`.
 
 ## References
 
@@ -96,6 +98,19 @@ theorem comp_representedQuotientCongr_inv (A : ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ)
     comp_fppfHomogeneousQuotientSchemeMap H' le_rfl eY
       ((fppfHomogeneousQuotientCongr e I I' h).symm ≪≫ eX)]
   simp
+
+/-- **Translation along an isomorphism of groups.** The isomorphism `X ≅ Y` turns left translation
+by an `R`-point `g` of `G` on `X` into left translation by `φ(g) = g ∘ e` on `Y`. -/
+@[reassoc]
+theorem representedQuotientTranslation_hom_comp_representedQuotientCongr_hom
+    (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) :
+    (representedQuotientTranslation H I eX g).hom ≫ (representedQuotientCongr e I I' h eX eY).hom =
+      (representedQuotientCongr e I I' h eX eY).hom ≫
+        (representedQuotientTranslation H' I' eY
+          (WithConv.toConv (g.ofConv.comp (e.hom.hom : H' →ₐ[R] H)))).hom := by
+  apply (CommAlgCat.pointsSheafFunctor R).map_injective
+  simp [representedQuotientCongr, pointsSheafFunctor_map_fppfHomogeneousQuotientSchemeMap,
+    fppfHomogeneousQuotientTranslation_hom_comp_congr_hom_assoc]
 
 end
 
