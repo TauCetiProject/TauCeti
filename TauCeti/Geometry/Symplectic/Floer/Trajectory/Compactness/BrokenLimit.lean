@@ -201,6 +201,43 @@ private def IsLevelLimit (κ E₀ : ℝ) (w : ℕ → ℝ × ℝ → M) (Z : Fin
     TendstoUniformly (fun s t ↦ e (v (s, t))) (e ∘ γe) atTop ∧
     ∀ t, Tendsto (fun s ↦ v (s, t)) atTop (𝓝 (γe t))
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [NormedSpace ℝ F]
+  [FiniteDimensional ℝ F] in
+/-- If a chain of orbits `γ` ending at a `1`-periodic orbit `x₁` runs through the end orbits of
+levels `v i`, `γ i.castSucc = γs i` and `γ i.succ = γe i`, then all its orbits are `1`-periodic and
+each `v i` is a level between `γ i.castSucc` and `γ i.succ`, as in `IsLevelLimit` but without
+repeating that its end orbits are `1`-periodic. -/
+private theorem forall_mem_periodicSolutions_and_levels_of_isLevelLimit {κ E₀ : ℝ} {m : ℕ}
+    {w : Fin m → ℕ → ℝ × ℝ → M} {Z : Fin m → Finset (ℝ × ℝ)} {v : Fin m → ℝ × ℝ → M}
+    {γs γe : Fin m → ℝ → M} (hv : ∀ i, IsLevelLimit ω H J e κ E₀ (w i) (Z i) (v i) (γs i) (γe i))
+    {x₁ : ℝ → M} (hx₁ : x₁ ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1)
+    {γ : Fin (m + 1) → ℝ → M} (hγm : γ (Fin.last m) = x₁)
+    (hγ : ∀ i, γ i.castSucc = γs i ∧ γ i.succ = γe i) :
+    (∀ j, γ j ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1) ∧
+      ∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ ≤ E₀ ∧
+        ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
+        (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+        TendstoLocallyUniformlyOn (fun n ↦ e ∘ w i n) (e ∘ v i) atTop
+          {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
+        (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
+          IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y.2 (v i y))
+            (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (v i) y).toLinearMap) ∧
+        IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (v i)) (univ ×ˢ Ico 0 1) ∧
+        ∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (v i) y ≤ E₀ ∧
+        TendstoUniformly (fun s t ↦ e (v i (s, t))) (e ∘ γ i.castSucc) atBot ∧
+        (∀ t, Tendsto (fun s ↦ v i (s, t)) atBot (𝓝 (γ i.castSucc t))) ∧
+        TendstoUniformly (fun s t ↦ e (v i (s, t))) (e ∘ γ i.succ) atTop ∧
+        ∀ t, Tendsto (fun s ↦ v i (s, t)) atTop (𝓝 (γ i.succ t)) := by
+  refine ⟨fun j ↦ ?_, fun i ↦ ?_⟩
+  · induction j using Fin.lastCases with
+    | last => exact hγm ▸ hx₁
+    | cast i =>
+      obtain ⟨-, -, -, -, -, -, -, -, hγs, -⟩ := hv i
+      exact (hγ i).1 ▸ hγs
+  · obtain ⟨hZ, hcard, hvC1, hvper, hconv, hvfl, hvint, hvE, -, hUs, hps, -, hUe, hpe⟩ := hv i
+    rw [(hγ i).1, (hγ i).2]
+    exact ⟨hZ, hcard, hvC1, hvper, hconv, hvfl, hvint, hvE, hUs, hps, hUe, hpe⟩
+
 /-- **Floer cylinders read at finitely many heights converge to levels between orbits.** Let `ω` be
 a nondegenerate two-form on a compact boundaryless manifold `M`, let `H` be a `C⁴` Hamiltonian of
 period one in time all of whose `1`-periodic orbits are nondegenerate, and let `J_t(x)` be almost
@@ -390,8 +427,8 @@ theorem exists_pos_forall_exists_strictMono_levels_of_floer (hω : ω.IsNondegen
   -- The levels at the heights, along a further subsequence `ψ`.
   obtain ⟨ψ, hψ, Z, v, γs, γe, hv⟩ := hlevels (u := fun n ↦ u (φ n)) (fun _ ↦ hu _)
     (fun _ ↦ hper _) (fun _ ↦ hfl _) (fun _ ↦ hint _) (fun _ ↦ hE _) fun (i : Fin m) n ↦ σ i n
-  simp only [forall_and] at hv
-  obtain ⟨hZ, hcard, hvC1, hvper, hconv, hvfl, hvint, hvE, hγs, hUs, hps, hγe, hUe, hpe⟩ := hv
+  -- The fields that build the chain; `hv` itself is kept for the conclusion.
+  choose _ _ _ _ hconv _ _ _ hγs hUs _ hγe hUe _ using fun i ↦ hv i
   -- The levels converge at `t = 0` far out along both ends, away from the bubbling points, so the
   -- matching of the heights joins them into a chain from `x₀` to `x₁`.
   have hatTop (i : Fin m) := eventually_tendsto_of_tendstoLocallyUniformlyOn (hconv i)
@@ -408,14 +445,8 @@ theorem exists_pos_forall_exists_strictMono_levels_of_floer (hω : ω.IsNondegen
       ((hUs _).tendsto_at 0)
   refine ⟨φ ∘ ψ, hφ.comp hψ, m, fun i n ↦ σ i (ψ n),
     fun i j hij ↦ (hσ i j hij j.isLt).comp hψ.tendsto_atTop, fun i n ↦ hheavy i i.isLt (ψ n),
-    ⟨D, fun n s hs ↦ hlight (ψ n) s fun i hi ↦ hs ⟨i, hi⟩⟩, γ, Z, v, hγ0, hγm, fun j ↦ ?_,
-    fun i ↦ ?_⟩
-  · induction j using Fin.lastCases with
-    | last => exact hγm ▸ hx₁
-    | cast i => exact (hγ i).1 ▸ hγs i
-  · rw [(hγ i).1, (hγ i).2]
-    exact ⟨hZ i, hcard i, hvC1 i, hvper i, hconv i, hvfl i, hvint i, hvE i, hUs i, hps i, hUe i,
-      hpe i⟩
+    ⟨D, fun n s hs ↦ hlight (ψ n) s fun i hi ↦ hs ⟨i, hi⟩⟩, γ, Z, v, hγ0, hγm,
+    forall_mem_periodicSolutions_and_levels_of_isLevelLimit hv hx₁ hγm hγ⟩
 
 /-! ### Along the end of Floer half-cylinders -/
 
@@ -625,8 +656,8 @@ theorem exists_pos_forall_exists_strictMono_levels_of_floer_Ioi (hω : ω.IsNond
   obtain ⟨ψ, hψ, Z, v, γs, γe, hv⟩ := hlevels (u := fun n ↦ u (φ n)) hab (fun _ ↦ hu _)
     (fun _ ↦ hper _) (fun _ ↦ hfl _) (fun _ ↦ hint _) (fun _ ↦ hE _)
     (fun (i : Fin m) n ↦ σ i n) fun i ↦ htop i i.isLt
-  simp only [forall_and] at hv
-  obtain ⟨hZ, hcard, hvC1, hvper, hconv, hvfl, hvint, hvE, hγs, hUs, hps, hγe, hUe, hpe⟩ := hv
+  -- The fields that build the chain; `hv` itself is kept for the conclusion.
+  choose _ _ _ _ hconv _ _ _ hγs hUs _ hγe hUe _ using fun i ↦ hv i
   -- The levels converge at `t = 0` far out along both ends, away from the bubbling points.
   have hatTop (i : Fin m) := eventually_tendsto_of_tendstoLocallyUniformlyOn (hconv i)
     (l := atTop) fun a ↦ eventually_ne_atTop a
@@ -643,22 +674,17 @@ theorem exists_pos_forall_exists_strictMono_levels_of_floer_Ioi (hω : ω.IsNond
       exact hlast (by omega) (hatTop ⟨m - 1, hi⟩) (hγe _) ((hUe _).tendsto_at 0))
     fun i h ↦ hnext i h (hatTop i) (hatBot ⟨i + 1, h⟩) (hγe i) (hγs _) ((hUe i).tendsto_at 0)
       ((hUs _).tendsto_at 0)
+  obtain ⟨hγper, hlev⟩ := forall_mem_periodicSolutions_and_levels_of_isLevelLimit hv hx₁ hγm hγ
   refine ⟨φ ∘ ψ, hφ.comp hψ, m, fun i n ↦ σ i (ψ n),
     fun i j hij ↦ (hσ i j hij j.isLt).comp hψ.tendsto_atTop,
     fun i ↦ (htop i i.isLt).comp hψ.tendsto_atTop, fun i n ↦ hb i i.isLt (ψ n),
     fun i n ↦ hheavy i i.isLt (ψ n), ⟨D, fun n s hs hs' ↦ hlight (ψ n) s hs fun i hi ↦ hs' ⟨i, hi⟩⟩,
-    γ, Z, v, hγm, fun j ↦ ?_, fun i ↦ ?_, fun χ hχ g hg x hx hgx ↦ ?_⟩
-  · induction j using Fin.lastCases with
-    | last => exact hγm ▸ hx₁
-    | cast i => exact (hγ i).1 ▸ hγs i
-  · rw [(hγ i).1, (hγ i).2]
-    exact ⟨hZ i, hcard i, hvC1 i, hvper i, hconv i, hvfl i, hvint i, hvE i, hUs i, hps i, hUe i,
-      hpe i⟩
-  · -- The base limit `g` along `χ` ends where the lowest level starts.
-    obtain ⟨h0, hpos⟩ := (hmatch (hψ.comp hχ)).2.1 hg hx hgx
-    rcases Nat.eq_zero_or_pos m with hm | hm
-    · exact hγ0.trans ((dite_eq_right (by omega)).trans (h0 hm).symm)
-    · exact hγ0.trans ((dite_eq_left hm).trans (hpos hm ((hatBot ⟨0, hm⟩).mono fun s hs ↦
-        hs.comp hχ.tendsto_atTop) (hγs _) ((hUs _).tendsto_at 0)))
+    γ, Z, v, hγm, hγper, hlev, fun χ hχ g hg x hx hgx ↦ ?_⟩
+  -- The base limit `g` along `χ` ends where the lowest level starts.
+  obtain ⟨h0, hpos⟩ := (hmatch (hψ.comp hχ)).2.1 hg hx hgx
+  rcases Nat.eq_zero_or_pos m with hm | hm
+  · exact hγ0.trans ((dite_eq_right (by omega)).trans (h0 hm).symm)
+  · exact hγ0.trans ((dite_eq_left hm).trans (hpos hm ((hatBot ⟨0, hm⟩).mono fun s hs ↦
+      hs.comp hχ.tendsto_atTop) (hγs _) ((hUs _).tendsto_at 0)))
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
