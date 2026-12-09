@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.LinearAlgebra.End.ProfiniteOrdinaryProjection
+import TauCeti.LinearAlgebra.End.Profinite.OrdinaryProjection
 import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!
