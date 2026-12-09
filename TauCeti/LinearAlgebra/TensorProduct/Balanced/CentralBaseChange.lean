@@ -211,8 +211,6 @@ local instance : Module k U := Module.restrictScalars k K U
 /-- Restriction of scalars gives compatible ground and extended scalar actions. -/
 local instance : IsScalarTower k K U := IsScalarTower.restrictScalars k K U
 
--- The unit map is adapted from the unpublished DGAInfinity §11.1 formalisation by
--- The Tau Ceti contributors, stage 16 (Git tree `48934a6c2c08c688bf40cd4f61901666ab87a326`).
 /-- The unit map extends both factors of a balanced tensor by the unit of `K`. -/
 def baseChange : T →ₗ[k] U := by
   let f := ((mk K B : (K ⊗[k] M) →ₗ[K] (K ⊗[k] N) →ₗ[K] U).restrictScalars₁₂ k k).compl₁₂

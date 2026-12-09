@@ -22,12 +22,6 @@ register `TauCeti.CentralBaseChange.module` as a local instance for the left act
 For the regular bimodule `V = S`, use
 `attribute [local instance high] TauCeti.CentralBaseChange.module` so tensor notation
 selects the transported action consistently with the comparison maps.
-
-## Source
-
-Adapted from the unpublished DGAInfinity §11.1 formalisation by The Tau Ceti
-contributors, stage 16 (`16-extended-quadratic-presentation.patch`, Git tree
-`48934a6c2c08c688bf40cd4f61901666ab87a326`).
 -/
 
 public section
