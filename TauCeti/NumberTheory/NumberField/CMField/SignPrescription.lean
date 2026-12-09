@@ -18,7 +18,7 @@ import TauCeti.Data.SignType.Parity
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Kummer.Index
 import TauCeti.NumberTheory.NumberField.CMField.Extension
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
-import TauCeti.NumberTheory.NumberField.Global.Adeles.FiniteExtension
+import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisDescent
 import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteIdeal
 import TauCeti.NumberTheory.NumberField.Global.Ideles.IdealExtension
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
