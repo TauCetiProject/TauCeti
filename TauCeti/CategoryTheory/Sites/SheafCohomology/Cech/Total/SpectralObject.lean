@@ -46,6 +46,9 @@ is the pagewise filtered colimit of the fixed-family spectral sequences.
 
 * `TauCeti.CategoryTheory.presheafStupidFiltration P`: the filtration of a presheaf of complexes
   by internal degree.
+* `TauCeti.CategoryTheory.presheafStupidFiltrationι P a`: the inclusion of a piece of that
+  filtration into `P`, an isomorphism in the degrees `≥ -a`
+  (`TauCeti.CategoryTheory.isIso_presheafStupidFiltrationι_app_f`).
 * `TauCeti.CategoryTheory.cechTotalSpectralObject Φ U`: the spectral object of the total Čech
   complexes of the diagram `Φ` on the family `U`.
 * `TauCeti.CategoryTheory.cechTotalSpectralObjectDiagram Φ E hE`: the diagram of these spectral
@@ -100,6 +103,52 @@ lemma isZero_presheafStupidFiltration_obj_bot (P : Cᵒᵖ ⥤ CochainComplex A 
     IsZero ((presheafStupidFiltration P).obj ⊥) :=
   Functor.isZero _ fun X ↦
     CochainComplex.isZero_filtrationFunctor_obj_bot _ (P.obj X).monotone_stupidFiltration
+
+omit [HasFiniteProducts C] [HasProducts.{w} A] [HasCoproducts.{0} A] in
+/-- The transition maps of the filtration of a presheaf of complexes by internal degree are
+monomorphisms. -/
+instance mono_presheafStupidFiltration_map (P : Cᵒᵖ ⥤ CochainComplex A ℤ) {a b : EInt}
+    (f : a ⟶ b) : Mono ((presheafStupidFiltration P).map f) :=
+  have (X : Cᵒᵖ) : Mono (((presheafStupidFiltration P).map f).app X) :=
+    inferInstanceAs (Mono ((CochainComplex.filtrationFunctor _ _).map f))
+  NatTrans.mono_of_mono_app _
+
+/-- The inclusion `X ↦ (σ^{≥ -n} P(X) ⟶ P(X))` of a piece of the filtration of a presheaf of
+complexes by internal degree into the presheaf. -/
+def presheafStupidFiltrationι (P : Cᵒᵖ ⥤ CochainComplex A ℤ) (a : EInt) :
+    (presheafStupidFiltration P).obj a ⟶ P where
+  app X := CochainComplex.filtrationFunctorArrow _ (P.obj X).monotone_stupidFiltration a
+  naturality _ _ g := by
+    rw [Functor.flip_obj_map, Functor.comp_map, CochainComplex.stupidFiltrationFunctor_map]
+    exact (CochainComplex.filtrationFunctorMap_app_comp (P.map g) _ a).trans
+      (Category.assoc _ _ _).symm
+
+omit [HasFiniteProducts C] [HasProducts.{w} A] [HasCoproducts.{0} A] in
+@[simp]
+lemma presheafStupidFiltrationι_app (P : Cᵒᵖ ⥤ CochainComplex A ℤ) (a : EInt) (X : Cᵒᵖ) :
+    (presheafStupidFiltrationι P a).app X =
+      CochainComplex.filtrationFunctorArrow _ (P.obj X).monotone_stupidFiltration a :=
+  (rfl)
+
+omit [HasFiniteProducts C] [HasProducts.{w} A] [HasCoproducts.{0} A] in
+/-- The inclusions of the pieces of the filtration by internal degree commute with its transition
+maps. -/
+@[reassoc (attr := simp)]
+lemma presheafStupidFiltration_map_comp_presheafStupidFiltrationι
+    (P : Cᵒᵖ ⥤ CochainComplex A ℤ) {a b : EInt} (f : a ⟶ b) :
+    (presheafStupidFiltration P).map f ≫ presheafStupidFiltrationι P b =
+      presheafStupidFiltrationι P a := by
+  ext X : 2
+  exact CochainComplex.filtrationFunctor_map_comp_arrow _ _ f
+
+omit [HasFiniteProducts C] [HasProducts.{w} A] [HasCoproducts.{0} A] in
+/-- In the degrees `i ≥ -n`, the inclusion of `σ^{≥ -n} P(X)` into `P(X)` is an isomorphism. -/
+lemma isIso_presheafStupidFiltrationι_app_f (P : Cᵒᵖ ⥤ CochainComplex A ℤ) (X : Cᵒᵖ)
+    {n i : ℤ} (hi : -n ≤ i) : IsIso (((presheafStupidFiltrationι P n).app X).f i) := by
+  rw [presheafStupidFiltrationι_app, CochainComplex.filtrationFunctorArrow_coe,
+    HomologicalComplex.comp_f]
+  exact IsIso.comp_isIso' ((HomologicalComplex.eval A _ i).map_isIso (eqToHom _))
+    (CochainComplex.isIso_stupidFiltration_arrow_f (K := P.obj X) hi)
 
 /-! ### Spectral objects -/
 
