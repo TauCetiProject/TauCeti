@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Sobolev.GraphStep.Iterated
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
-import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Sobolev regularity of a weak Fréchet derivative
@@ -66,34 +65,32 @@ theorem MemWkp.memWkp_of_hasWeakFDerivOn (hu : MemWkp (k + 1) p Ω u μ)
   classical
   have := hD.completeSpace
   let b := Module.finBasis ℝ E
-  let T : (Fin (Module.finrank ℝ E) → X) →L[ℝ] E →L[ℝ] X :=
-    ∑ i, (StrongDual.smulRightL ℝ E X (b.coord i).toContinuousLinearMap).comp
-      (ContinuousLinearMap.proj i)
-  have hT_apply (f : Fin (Module.finrank ℝ E) → X) :
-      T f = ∑ i, StrongDual.smulRightL ℝ E X (b.coord i).toContinuousLinearMap (f i) := by
-    simp [T, sum_apply]
-  have hTD : (fun x => T (fun i => D x (b i))) = D := by
-    funext x
-    rw [hT_apply]
-    exact b.sum_coord_smulRight (D x)
-  have hDi (i) : MemLp (fun x => D x (b i)) p (μ.restrict Ω) := by
-    obtain ⟨g, hgp, hg⟩ := hu.exists_hasWeakIteratedLineDerivOn (n := 1) (by omega)
-      (fun _ => b i)
-    exact hgp.ae_eq (((hasWeakIteratedLineDerivOn_one_iff _).1 hg).ae_eq
-      (hasWeakFDerivOn_iff.1 hD (b i)))
-  have hDp : MemLp D p (μ.restrict Ω) := by
-    rw [← hTD]
-    exact (memLp_pi_iff.2 hDi).continuousLinearMap_comp T
-  refine memWkp_iff.2 ⟨hDp, fun n hn v => ?_⟩
-  choose g hgp hg using fun i =>
-    hu.exists_hasWeakIteratedLineDerivOn (Nat.succ_le_succ hn) (Fin.cons (b i) v)
-  have hi (i) := (hg i).of_cons (hasWeakFDerivOn_iff.1 hD (b i))
-  have hT : HasWeakIteratedLineDerivOn μ Ω (fun x => T (fun i => D x (b i)))
-      (fun x => T (fun i => g i x)) v := by
+  let Φ : (E →L[ℝ] X) ≃L[ℝ] (Fin (Module.finrank ℝ E) → X) :=
+    (b.equivFunL.arrowCongr (.refl ℝ X)).trans (ContinuousLinearEquiv.piRing _)
+  have hΦ (A : E →L[ℝ] X) : Φ A = fun i => A (b i) := by
+    funext i
+    simp only [Φ, ContinuousLinearEquiv.trans_apply]
+    exact congrArg A (Basis.equivFun_symm_single b i)
+  have hΦ_symm (f : Fin (Module.finrank ℝ E) → X) :
+      Φ.symm f = ∑ i, StrongDual.smulRightL ℝ E X (b.coord i).toContinuousLinearMap (f i) := by
+    refine Φ.symm_apply_eq.2 ?_
+    funext i
+    simp [hΦ, sum_apply, Finsupp.single_apply]
+  have hΦ_symm_D (x) : Φ.symm (fun i => D x (b i)) = D x := by
+    rw [← hΦ, Φ.symm_apply_apply]
+  have hD_iter (n) (hn : n ≤ k) (v : Fin n → E) :
+      ∃ G : E → E →L[ℝ] X, MemLp G p (μ.restrict Ω) ∧ HasWeakIteratedLineDerivOn μ Ω D G v := by
+    choose g hgp hg using fun i =>
+      hu.exists_hasWeakIteratedLineDerivOn (Nat.succ_le_succ hn) (Fin.cons (b i) v)
     have h := HasWeakIteratedLineDerivOn.sum Finset.univ fun i _ =>
-      (hi i).clm_comp (StrongDual.smulRightL ℝ E X (b.coord i).toContinuousLinearMap)
-    simpa only [hT_apply] using h
-  exact ⟨_, (memLp_pi_iff.2 hgp).continuousLinearMap_comp T, hTD ▸ hT⟩
+      ((hg i).of_cons (hasWeakFDerivOn_iff.1 hD (b i))).clm_comp
+        (StrongDual.smulRightL ℝ E X (b.coord i).toContinuousLinearMap)
+    let T : (Fin (Module.finrank ℝ E) → X) →L[ℝ] E →L[ℝ] X := Φ.symm
+    refine ⟨fun x => T fun i => g i x, (memLp_pi_iff.2 hgp).continuousLinearMap_comp T, ?_⟩
+    simpa only [T, ContinuousLinearEquiv.coe_coe, ← hΦ_symm, hΦ_symm_D] using h
+  obtain ⟨G, hGp, hG⟩ := hD_iter 0 k.zero_le Fin.elim0
+  exact memWkp_iff.2
+    ⟨hGp.ae_eq ((hasWeakIteratedLineDerivOn_fin_zero_iff _).1 hG).2.2, hD_iter⟩
 
 /-- For a fixed weak Fréchet derivative `D`, the global Sobolev condition of order `k+1`
 is exactly the `Lᵖ` condition on the function and the Sobolev condition of order `k` on `D`. -/
