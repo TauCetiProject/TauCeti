@@ -184,15 +184,14 @@ contained in `(α, β]` with probability at most `β - α`. -/
 private theorem measureReal_setOf_cdf_inner_mem_le {u : E} (hu : ‖u‖ = 1) {S : Set ℝ}
     {α β : ℝ} (hS : S ⊆ Ioc α β) (hαβ : α ≤ β) :
     (stdGaussian E).real {z | cdf (gaussianReal 0 1) ⟪z, u⟫ ∈ S} ≤ β - α := by
-  have : NullSingletonClass (gaussianReal 0 1) := nullSingletonClass_gaussianReal one_ne_zero
-  have hΦ : Measurable (cdf (gaussianReal 0 1)) := (cdf (gaussianReal 0 1)).mono.measurable
+  have hΦ : Measurable fun z : E => cdf (gaussianReal 0 1) ⟪z, u⟫ :=
+    (cdf (gaussianReal 0 1)).mono.measurable.comp (by fun_prop)
   calc (stdGaussian E).real {z | cdf (gaussianReal 0 1) ⟪z, u⟫ ∈ S}
-      ≤ (stdGaussian E).real ((cdf (gaussianReal 0 1) ∘ fun z => ⟪z, u⟫) ⁻¹' Ioc α β) :=
+      ≤ (stdGaussian E).real ((fun z => cdf (gaussianReal 0 1) ⟪z, u⟫) ⁻¹' Ioc α β) :=
         measureReal_mono fun _ hz => hS hz
     _ = (volume.restrict (Icc (0 : ℝ) 1)).real (Ioc α β) := by
-        rw [← map_measureReal_apply (hΦ.comp (by fun_prop)) measurableSet_Ioc,
-          ← Measure.map_map hΦ (by fun_prop), map_inner_stdGaussian_of_norm_eq_one hu,
-          Measure.cdf_map_eq_volume_restrict]
+        rw [← map_measureReal_apply hΦ measurableSet_Ioc,
+          map_cdf_inner_stdGaussian_of_norm_eq_one hu]
     _ ≤ volume.real (Ioc α β) :=
         ENNReal.toReal_mono measure_Ioc_lt_top.ne (Measure.restrict_apply_le _ _)
     _ = β - α := Real.volume_real_Ioc_of_le hαβ
@@ -239,14 +238,15 @@ private theorem slabClassifier_add_smul_add_smul {σ : ℝ} (hσ : σ ≠ 0) {pA
 /-- **The slab classifier.** Let `u` be a unit vector, `pA, pB > 0` with `pA + pB ≤ 1`, and
 suppose there are at least `2 + ⌈(1 - pA - pB) / pB⌉₊` classes. Then for any two classes
 `A ≠ B` there is a measurable classifier whose class probabilities under Gaussian noise of scale
-`σ ≠ 0` are at most `pB` at `x` for every class other than `A`, and are
-`Φ (Φ⁻¹ pA - s / σ)` for `A` and `Φ (Φ⁻¹ pB + s / σ)` for `B` at every point `x + s • u`. In
-particular they are `pA` and `pB` at `x`. -/
+`σ ≠ 0` are `pA` for `A` and `pB` for `B` at `x`, are at most `pB` at `x` for every class other
+than `A`, and are `Φ (Φ⁻¹ pA - s / σ)` for `A` and `Φ (Φ⁻¹ pB + s / σ)` for `B` at every point
+`x + s • u`. -/
 theorem exists_classifier_classProb_add_smul [Fintype ι] [MeasurableSpace ι] {σ : ℝ}
     (hσ : σ ≠ 0) {pA pB : ℝ} (hpA : 0 < pA) (hpB : 0 < pB) (hsum : pA + pB ≤ 1)
     (hk : 2 + ⌈(1 - pA - pB) / pB⌉₊ ≤ Fintype.card ι) {A B : ι} (hAB : A ≠ B) (x : E) {u : E}
     (hu : ‖u‖ = 1) :
-    ∃ C : E → ι, Measurable C ∧ (∀ c, c ≠ A → classProb σ C c x ≤ pB) ∧ ∀ s : ℝ,
+    ∃ C : E → ι, Measurable C ∧ classProb σ C A x = pA ∧ classProb σ C B x = pB ∧
+      (∀ c, c ≠ A → classProb σ C c x ≤ pB) ∧ ∀ s : ℝ,
       classProb σ C A (x + s • u) =
           cdf (gaussianReal 0 1) ((gaussianReal 0 1).quantile pA - s / σ) ∧
         classProb σ C B (x + s • u) =
@@ -269,17 +269,20 @@ theorem exists_classifier_classProb_add_smul [Fintype ι] [MeasurableSpace ι] {
       cdf (gaussianReal 0 1) ((gaussianReal 0 1).quantile pB + s / σ) := fun s => by
     simp_rw [hprob, levelClass_eq_right_iff hpB hAB he hsum]
     exact measureReal_setOf_one_sub_lt_cdf_inner_add hu hpB' _
+  -- At `s = 0` these are `pA` and `pB`.
+  have hA0 := hA 0
+  have hB0 := hB 0
+  rw [zero_smul, add_zero, zero_div, sub_zero, cdf_quantile_gaussianReal 0 one_ne_zero hpA']
+    at hA0
+  rw [zero_smul, add_zero, zero_div, add_zero, cdf_quantile_gaussianReal 0 one_ne_zero hpB']
+    at hB0
   refine ⟨slabClassifier σ pA pB A B e x u,
     measurable_levelClass.comp ((cdf (gaussianReal 0 1)).mono.measurable.comp (by fun_prop)),
-    fun c hcA => ?_, fun s => ⟨hA s, hB s⟩⟩
+    hA0, hB0, fun c hcA => ?_, fun s => ⟨hA s, hB s⟩⟩
   have hx := hprob c 0
   rw [zero_smul, add_zero] at hx
   by_cases hcB : c = B
-  · subst hcB
-    have := hB 0
-    rw [zero_smul, add_zero, zero_div, add_zero,
-      cdf_quantile_gaussianReal 0 one_ne_zero hpB'] at this
-    exact this.le
+  · exact hcB ▸ hB0.le
   -- A slab class occupies one piece of the slab, which has probability `pB`.
   obtain ⟨α, hα⟩ := exists_setOf_levelClass_eq_subset hpB hinj hcA hcB
   simp_rw [hx, zero_div, add_zero]
@@ -317,15 +320,11 @@ theorem exists_classifier_not_certified [Nontrivial E] [Fintype ι] [MeasurableS
       exact ⟨u, hu, by simp⟩
     · exact ⟨‖δ‖⁻¹ • δ, norm_smul_inv_norm hδ0,
         (smul_inv_smul₀ (norm_ne_zero_iff.2 hδ0) δ).symm⟩
-  obtain ⟨C, hC, hc, hs⟩ :=
+  obtain ⟨C, hC, hA, hB, hc, hs⟩ :=
     exists_classifier_classProb_add_smul hσ.ne' hpA hpB hsum hk hAB x hu
-  have h0 := hs 0
-  simp only [zero_smul, add_zero, zero_div, sub_zero] at h0
-  refine ⟨C, hC, ?_, ?_, hc, ?_⟩
-  · rw [h0.1, cdf_quantile_gaussianReal 0 one_ne_zero ⟨hpA, by linarith⟩]
-  · rw [h0.2, cdf_quantile_gaussianReal 0 one_ne_zero ⟨hpB, by linarith⟩]
-  · rw [hδu, (hs _).1, (hs _).2]
-    exact cdf_sub_div_lt_cdf_add_div hσ hδ
+  refine ⟨C, hC, hA, hB, hc, ?_⟩
+  rw [hδu, (hs _).1, (hs _).2]
+  exact cdf_sub_div_lt_cdf_add_div hσ hδ
 
 /-- **Cohen's radius is the exact certified radius of some classifier.** Let
 `0 < pB ≤ pA` with `pA + pB ≤ 1`, and suppose there are at least
@@ -343,13 +342,9 @@ theorem exists_classifier_isGreatest_smoothCertified [Nontrivial E] [Fintype ι]
   have hpA' : pA ∈ Ioo 0 1 := ⟨hpB.trans_le hBA, by linarith⟩
   have hpB' : pB ∈ Ioo 0 1 := ⟨hpB, by linarith⟩
   obtain ⟨u, hu⟩ := exists_norm_eq E zero_le_one
-  obtain ⟨C, hC, hc, hs⟩ :=
+  obtain ⟨C, hC, hA, hB, hc, hs⟩ :=
     exists_classifier_classProb_add_smul hσ.ne' hpA'.1 hpB hsum hk hAB x hu
-  have h0 := hs 0
-  simp only [zero_smul, add_zero, zero_div, sub_zero] at h0
-  rw [cdf_quantile_gaussianReal 0 one_ne_zero hpA',
-    cdf_quantile_gaussianReal 0 one_ne_zero hpB'] at h0
-  refine ⟨C, hC, h0.1, h0.2, hc, smoothCertified_of_bounds hσ.le hC hpA' hpB' h0.1.ge hc,
+  refine ⟨C, hC, hA, hB, hc, smoothCertified_of_bounds hσ.le hC hpA' hpB' hA.ge hc,
     fun R hR => ?_⟩
   set R₀ := σ / 2 * ((gaussianReal 0 1).quantile pA - (gaussianReal 0 1).quantile pB) with hR₀def
   -- Since `pB ≤ pA`, Cohen's radius is nonnegative.

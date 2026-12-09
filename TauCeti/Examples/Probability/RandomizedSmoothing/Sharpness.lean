@@ -35,19 +35,15 @@ example {σ : ℝ} (hσ : 0 < σ) (x : E) {u : E} (hu : ‖u‖ = 1) :
       SmoothCertified σ C x 0 (σ * (gaussianReal 0 1).quantile (3 / 4)) ∧
       ∀ s : ℝ, σ * (gaussianReal 0 1).quantile (3 / 4) < s →
         classProb σ C 0 (x + s • u) < classProb σ C 1 (x + s • u) := by
-  obtain ⟨C, hC, -, hs⟩ := exists_classifier_classProb_add_smul (ι := Fin 2) hσ.ne'
+  obtain ⟨C, hC, hA, hB, -, hs⟩ := exists_classifier_classProb_add_smul (ι := Fin 2) hσ.ne'
     (pA := 3 / 4) (pB := 1 / 4) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
     (A := 0) (B := 1) (by decide) x hu
   have hq : (gaussianReal 0 1).quantile (1 / 4) = -(gaussianReal 0 1).quantile (3 / 4) := by
     rw [show (1 / 4 : ℝ) = 1 - 3 / 4 by norm_num,
       quantile_gaussianReal_one_sub 0 1 ⟨by norm_num, by norm_num⟩]
     ring
-  have h0 := hs 0
-  simp only [zero_smul, add_zero, zero_div, sub_zero] at h0
-  rw [cdf_quantile_gaussianReal 0 one_ne_zero ⟨by norm_num, by norm_num⟩,
-    cdf_quantile_gaussianReal 0 one_ne_zero ⟨by norm_num, by norm_num⟩] at h0
-  refine ⟨C, hC, h0.1, h0.2,
-    smoothCertified_of_lower_bound hσ.le hC ⟨by norm_num, by norm_num⟩ h0.1.ge, fun s hs' => ?_⟩
+  refine ⟨C, hC, hA, hB,
+    smoothCertified_of_lower_bound hσ.le hC ⟨by norm_num, by norm_num⟩ hA.ge, fun s hs' => ?_⟩
   rw [(hs s).1, (hs s).2, hq]
   refine strictMono_cdf_gaussianReal 0 one_ne_zero ?_
   have : (gaussianReal 0 1).quantile (3 / 4) < s / σ := by
