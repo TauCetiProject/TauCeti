@@ -12,6 +12,8 @@ public import Mathlib.CategoryTheory.Functor.Currying
 # Extensionality, composition, underlying lax functors, and pullbacks for pseudofunctors
 
 Composition is associative on the full pseudofunctor data (`Pseudofunctor.comp_assoc`).
+The identity pseudofunctor is a two-sided unit (`Pseudofunctor.id_comp`, `Pseudofunctor.comp_id`),
+including both comparison isomorphisms.
 
 The composition comparison is natural in the pair of composable 1-morphisms
 (`Pseudofunctor.mapCompNatIso`). We bundle it as a natural isomorphism between composing then
@@ -100,6 +102,36 @@ theorem id_toLax : (id B).toLax = LaxFunctor.id B := (rfl)
 @[simp]
 theorem comp_toLax {D : Type u₃} [Bicategory.{w₃, v₃} D] (F : B ⥤ᵖ C) (G : C ⥤ᵖ D) :
     (F.comp G).toLax = F.toLax.comp G.toLax := (rfl)
+
+/-- Identity is a left unit, including both comparison isomorphisms. -/
+@[simp]
+theorem id_comp (F : B ⥤ᵖ C) : (Pseudofunctor.id B).comp F = F := by
+  apply Pseudofunctor.hext
+  · rfl
+  -- The pinned Mathlib has no comp_mapComp_hom. Retain the typed identity carriers.
+  all_goals
+    intros
+    apply heq_of_eq
+    apply Iso.ext
+    first
+    | change F.map₂ (𝟙 (𝟙 _)) ≫ (F.mapId _).hom = (F.mapId _).hom
+    | change F.map₂ (𝟙 (_ ≫ _)) ≫ (F.mapComp _ _).hom = (F.mapComp _ _).hom
+    simp only [PrelaxFunctor.map₂_id, Category.id_comp]
+
+/-- Identity is a right unit, including both comparison isomorphisms. -/
+@[simp]
+theorem comp_id (F : B ⥤ᵖ C) : F.comp (Pseudofunctor.id C) = F := by
+  apply Pseudofunctor.hext
+  · rfl
+  -- Identity-record carriers must reduce together with the native iso-hom projections.
+  all_goals
+    intros
+    apply heq_of_eq
+    apply Iso.ext
+    dsimp only [Pseudofunctor.comp, Pseudofunctor.id, PrelaxFunctor.id,
+      PrelaxFunctorStruct.id, Prefunctor.id, Iso.trans_hom,
+      PrelaxFunctor.map₂Iso_hom, Iso.refl_hom]
+    exact Category.comp_id _
 
 variable (F : B ⥤ᵖ C)
 
