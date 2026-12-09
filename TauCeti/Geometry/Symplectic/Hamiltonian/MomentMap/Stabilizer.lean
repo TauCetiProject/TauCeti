@@ -63,6 +63,8 @@ This is the subtorus part of the face and isotropy dictionary of a symplectic to
 
 All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
 
+* `card_le_finrank_isotropy`: in a weight decomposition of `(T_x M, σ_x)` for `G_x`, at most
+  `dim 𝔤_x` characters are nontrivial.
 * `exists_mem_isotropy_mulInvariantExp_eq_of_mem_stabilizer`: every element of `G_x` is `exp ξ`
   for some `ξ ∈ 𝔤_x`.
 * `coe_stabilizer_eq_image_mulInvariantExp`: `G_x = exp(𝔤_x)`.
@@ -142,7 +144,7 @@ omit [IsTopologicalGroup G] [CompactSpace G] [T2Space M] in
 differentials `dg_x` of the stabilizer of `x` rotate every plane `span(qⱼ, pⱼ)` of a Darboux basis
 of `(T_x M, σ_x)` by a character `χⱼ`. If every `χⱼ`, `j ∈ s`, is nontrivial, then
 `|s| ≤ dim 𝔤_x`. -/
-private theorem card_le_finrank_isotropy
+theorem card_le_finrank_isotropy
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsSymplectic)
     (hdim : finrank ℝ E' ≤ 2 * finrank ℝ E) {x : M}
     (hd : ∀ g ∈ MulAction.stabilizer G x, MDifferentiableAt I' I' (fun y : M ↦ g • y) x)
