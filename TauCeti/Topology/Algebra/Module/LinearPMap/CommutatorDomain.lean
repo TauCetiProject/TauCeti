@@ -33,9 +33,10 @@ When the domain of `A` is dense in a Hausdorff space the extension is unique, an
 `LinearPMap.commutator A T` is that extension, set to `0` outside the domain. It is additive, kills
 the scalars, and satisfies the Leibniz rule `δ(S T) = δ(S) T + S δ(T)`
 (`LinearPMap.commutator_mul`); for an invertible `T` in its domain whose inverse is too,
-`δ(T⁻¹) = -T⁻¹ δ(T) T⁻¹` (`LinearPMap.commutator_units_inv`). For a closed operator `A` the
-derivation is closed: the graph of `δ_A` is closed in the product of the operator topologies
-(`LinearPMap.isClosed_setOf_commutator`). Closedness gives the Neumann series step of
+`δ(T⁻¹) = -T⁻¹ δ(T) T⁻¹` (`LinearPMap.commutator_units_inv`). For a closed, densely defined
+operator `A` on a Hausdorff space the derivation is closed: the graph of `δ_A` is closed in the
+product of the operator topologies (`LinearPMap.isClosed_setOf_commutator`). For a closed, densely
+defined operator `A` on a Banach space, closedness gives the Neumann series step of
 inverse-closedness: if `T` lies in the domain and `‖T‖ < 1`, then so does `(1 - T)⁻¹ = ∑ Tⁿ`
 (`LinearPMap.tsum_pow_mem_commutatorDomain`), since `‖δ_A(Tⁿ⁺¹)‖ ≤ (n + 1) ‖T‖ⁿ ‖δ_A T‖`
 (`LinearPMap.norm_commutator_pow_succ_le`). For self-adjoint operators on Hilbert spaces the
@@ -297,6 +298,8 @@ theorem mem_iterCommutatorDomain_iff (hA : Dense (A.domain : Set E)) {k : ℕ} {
     · exact h₀
     · exact h j (by omega)
 
+/-- For densely defined `A`, `T` lies in the smooth domain of `δ_A` exactly when every iterate
+`δ_A^j(T)` lies in the domain of `δ_A`. -/
 theorem mem_smoothCommutatorDomain_iff_forall_iterate (hA : Dense (A.domain : Set E))
     {T : E →L[𝕜] E} :
     T ∈ A.smoothCommutatorDomain ↔ ∀ j, A.commutator^[j] T ∈ A.commutatorDomain := by
