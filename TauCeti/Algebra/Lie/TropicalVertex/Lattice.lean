@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.TropicalVertex.Basic
+public import TauCeti.LinearAlgebra.Dual.BaseChange
 
 /-!
 # Integral tangent characters of the tropical vertex Lie algebra

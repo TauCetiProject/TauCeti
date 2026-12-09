@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Lie.Graded
 public import TauCeti.Algebra.DirectSum.Internal
 public import TauCeti.Algebra.MonoidAlgebra.MonomialDerivation
 public import TauCeti.Algebra.PositiveDegrees.Grading
-public import TauCeti.LinearAlgebra.Dual.BaseChange
+public import TauCeti.LinearAlgebra.Dual.Basic
 import TauCeti.Algebra.Lie.Basic
 
 /-!

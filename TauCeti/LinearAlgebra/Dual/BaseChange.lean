@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import Mathlib.RingTheory.Flat.Basic
+public import TauCeti.LinearAlgebra.Dual.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Tower
 import Mathlib.LinearAlgebra.Contraction
@@ -401,18 +402,6 @@ theorem ext_baseChangeEvaluation_one_tmul [Module.Projective R A]
 end TauCeti.Module.Dual
 
 namespace TauCeti
-
-variable {Λ : Type*} [AddCommMonoid Λ] in
-/-- The submodule of additive characters annihilating the given vector. -/
-def tangentCharacters (R : Type*) [CommSemiring R] (v : Λ) : Submodule R (Λ →+ R) :=
-  LinearMap.ker ((LinearMap.applyₗ' R (R := ℕ) v).comp (addMonoidHomLequivNat R).toLinearMap)
-
-variable {Λ : Type*} [AddCommMonoid Λ] in
-/-- A character is tangent precisely when it vanishes on the specified vector. -/
-@[simp]
-theorem mem_tangentCharacters {R : Type*} [CommSemiring R] {v : Λ} {m : Λ →+ R} :
-    m ∈ tangentCharacters R v ↔ m v = 0 := by
-  simp [tangentCharacters, LinearMap.mem_ker, AddMonoidHom.coe_toNatLinearMap]
 
 open TauCeti.Module.Dual (baseChangeAddMonoidHomEquiv)
 
