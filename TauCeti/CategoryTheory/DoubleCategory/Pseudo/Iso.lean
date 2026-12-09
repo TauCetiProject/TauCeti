@@ -315,20 +315,28 @@ theorem inv_vcomp_eq_iff {a b c d e e' : D} {m : Loose a b} {n : Loose c d} {p :
       hf hg (Category.id_comp f) (Category.id_comp g) hf' hg']
     simp
 
-/-- Naturality of inverses follows from naturality of the forward globular isomorphisms,
-including when the intervening cells have nonidentity tight frames. -/
-theorem inv_naturality {a b c d : D} {m m' : Loose a b} {n n' : Loose c d}
-    (φ : GlobularIso m m') (ψ : GlobularIso n n') {f : a ⟶ c} {g : b ⟶ d}
-    (X : Cell m n f g) (Y : Cell m' n' f g)
-    (h : vcomp X ψ.hom (Category.comp_id f) (Category.comp_id g) =
-      vcomp φ.hom Y (Category.id_comp f) (Category.id_comp g)) :
-    vcomp Y ψ.inv (Category.comp_id f) (Category.comp_id g) =
-      vcomp φ.inv X (Category.id_comp f) (Category.id_comp g) := by
-  rw [eq_comm, φ.inv_vcomp_eq_iff (hf := Category.id_comp f) (hg := Category.id_comp g)
-    (hf' := Category.id_comp f) (hg' := Category.id_comp g),
-    ← PseudoDoubleCategory.vcomp_assoc (f₁₂ := f) (g₁₂ := g),
-    ψ.eq_vcomp_inv_iff (hf := Category.comp_id f) (hg := Category.comp_id g)
-      (hf' := Category.comp_id f) (hg' := Category.comp_id g)]
+/-- Naturality of inverses follows from naturality of the forward invertible cells, with
+explicitly supplied composite boundary equalities. -/
+theorem inv_naturality {a b c d a' b' c' d' : D}
+    {m : Loose a b} {n : Loose c d} {m' : Loose a' b'} {n' : Loose c' d'}
+    {e₁ : a ≅ a'} {e₂ : b ≅ b'} {e₃ : c ≅ c'} {e₄ : d ≅ d'}
+    (φ : CellIso m m' e₁ e₂) (ψ : CellIso n n' e₃ e₄)
+    {u : a ⟶ c} {v : b ⟶ d} {u' : a' ⟶ c'} {v' : b' ⟶ d'}
+    {fu : a ⟶ c'} {gv : b ⟶ d'} {fu' : a' ⟶ c} {gv' : b' ⟶ d}
+    (X : Cell m n u v) (Y : Cell m' n' u' v')
+    {hf₁ : u ≫ e₃.hom = fu} {hg₁ : v ≫ e₄.hom = gv}
+    {hf₂ : e₁.hom ≫ u' = fu} {hg₂ : e₂.hom ≫ v' = gv}
+    (h : vcomp X ψ.hom hf₁ hg₁ = vcomp φ.hom Y hf₂ hg₂)
+    (hf₁' : u' ≫ e₃.inv = fu') (hg₁' : v' ≫ e₄.inv = gv')
+    (hf₂' : e₁.inv ≫ u = fu') (hg₂' : e₂.inv ≫ v = gv') :
+    vcomp Y ψ.inv hf₁' hg₁' = vcomp φ.inv X hf₂' hg₂' := by
+  have hL : e₁.hom ≫ fu' = u := by rw [← hf₂', Iso.hom_inv_id_assoc]
+  have hR : e₂.hom ≫ gv' = v := by rw [← hg₂', Iso.hom_inv_id_assoc]
+  have hfu : fu ≫ e₃.inv = u := by rw [← hf₁, Category.assoc, Iso.hom_inv_id, Category.comp_id]
+  have hgv : gv ≫ e₄.inv = v := by rw [← hg₁, Category.assoc, Iso.hom_inv_id, Category.comp_id]
+  rw [eq_comm, φ.inv_vcomp_eq_iff (hf := hL) (hg := hR) (hf' := hf₂') (hg' := hg₂'),
+    ← PseudoDoubleCategory.vcomp_assoc φ.hom Y ψ.inv hf₂ hg₂ hf₁' hg₁' hfu hgv hL hR,
+    ψ.eq_vcomp_inv_iff (hf := hf₁) (hg := hg₁) (hf' := hfu) (hg' := hgv)]
   exact h
 
 /-- The identity globular isomorphism on a loose arrow. -/
@@ -429,6 +437,18 @@ theorem unitCell_inv {a c : D} (e : a ≅ c) :
     (CellIso.unitCell e).inv = PseudoDoubleCategoryStruct.unitCell e.inv := (rfl)
 
 end CellIso
+
+/-- Naturality of inverses follows from naturality of the forward globular isomorphisms,
+including when the intervening cells have nonidentity tight frames. -/
+theorem GlobularIso.inv_naturality {a b c d : D} {m m' : Loose a b} {n n' : Loose c d}
+    (φ : GlobularIso m m') (ψ : GlobularIso n n') {f : a ⟶ c} {g : b ⟶ d}
+    (X : Cell m n f g) (Y : Cell m' n' f g)
+    (h : vcomp X ψ.hom (Category.comp_id f) (Category.comp_id g) =
+      vcomp φ.hom Y (Category.id_comp f) (Category.id_comp g)) :
+    vcomp Y ψ.inv (Category.comp_id f) (Category.comp_id g) =
+      vcomp φ.inv X (Category.id_comp f) (Category.id_comp g) :=
+  CellIso.inv_naturality φ ψ X Y h
+    (Category.comp_id f) (Category.comp_id g) (Category.id_comp f) (Category.id_comp g)
 
 namespace PseudoDoubleCategory
 
@@ -611,35 +631,9 @@ theorem invCell_naturality {a b c d a' b' c' d' : D}
     (h : vcomp X ψ hf₁ hg₁ = vcomp φ Y hf₂ hg₂)
     (hf₁' : u' ≫ inv f₂ = fu') (hg₁' : v' ≫ inv g₂ = gv')
     (hf₂' : inv f₁ ≫ u = fu') (hg₂' : inv g₁ ≫ v = gv') :
-    vcomp Y (invCell ψ) hf₁' hg₁' = vcomp (invCell φ) X hf₂' hg₂' := by
-  have hL : f₁ ≫ fu' = u := by rw [← hf₂', IsIso.hom_inv_id_assoc]
-  have hR : g₁ ≫ gv' = v := by rw [← hg₂', IsIso.hom_inv_id_assoc]
-  refine IsIsoCell.vcomp_cancel_left φ hL hR ?_
-  have hfu : fu ≫ inv f₂ = u := by rw [← hf₁, Category.assoc, IsIso.hom_inv_id, Category.comp_id]
-  have hgv : gv ≫ inv g₂ = v := by rw [← hg₁, Category.assoc, IsIso.hom_inv_id, Category.comp_id]
-  calc
-    vcomp φ (vcomp Y (invCell ψ) hf₁' hg₁') hL hR
-        = vcomp (vcomp φ Y hf₂ hg₂) (invCell ψ) hfu hgv :=
-      (PseudoDoubleCategory.vcomp_assoc φ Y (invCell ψ) hf₂ hg₂ hf₁' hg₁' hfu hgv hL hR).symm
-    _ = vcomp (vcomp X ψ hf₁ hg₁) (invCell ψ) hfu hgv := by rw [h]
-    _ = vcomp X (vcomp ψ (invCell ψ) (f'' := 𝟙 c) (g'' := 𝟙 d)
-          (IsIso.hom_inv_id f₂) (IsIso.hom_inv_id g₂))
-          (Category.comp_id u) (Category.comp_id v) :=
-      PseudoDoubleCategory.vcomp_assoc X ψ (invCell ψ) hf₁ hg₁
-        (IsIso.hom_inv_id f₂) (IsIso.hom_inv_id g₂) hfu hgv
-        (Category.comp_id u) (Category.comp_id v)
-    _ = X := by
-      rw [vcomp_invCell ψ (IsIso.hom_inv_id f₂) (IsIso.hom_inv_id g₂),
-        PseudoDoubleCategory.vcomp_id]
-    _ = vcomp (vcomp φ (invCell φ) (f'' := 𝟙 a) (g'' := 𝟙 b)
-          (IsIso.hom_inv_id f₁) (IsIso.hom_inv_id g₁)) X
-          (Category.id_comp u) (Category.id_comp v) := by
-      rw [vcomp_invCell φ (IsIso.hom_inv_id f₁) (IsIso.hom_inv_id g₁),
-        PseudoDoubleCategory.id_vcomp]
-    _ = vcomp φ (vcomp (invCell φ) X hf₂' hg₂') hL hR :=
-      PseudoDoubleCategory.vcomp_assoc φ (invCell φ) X
-        (IsIso.hom_inv_id f₁) (IsIso.hom_inv_id g₁) hf₂' hg₂'
-        (Category.id_comp u) (Category.id_comp v) hL hR
+    vcomp Y (invCell ψ) hf₁' hg₁' = vcomp (invCell φ) X hf₂' hg₂' :=
+  CellIso.inv_naturality (IsIsoCell.toCellIso φ) (IsIsoCell.toCellIso ψ) X Y h
+    hf₁' hg₁' hf₂' hg₂'
 
 /-! ### Inverse naturality and unit-cell identities -/
 
@@ -650,7 +644,7 @@ theorem leftUnitorInv_naturality {a b c d : D} {m : Loose a b} {n : Loose c d}
     {f : a ⟶ c} {g : b ⟶ d} (α : Cell m n f g) :
     vcomp α (leftUnitorInv n) (Category.comp_id f) (Category.comp_id g) =
       vcomp (leftUnitorInv m) (hcomp (unitCell f) α) (Category.id_comp f) (Category.id_comp g) :=
-  CellIso.inv_naturality (leftUnitorIso m) (leftUnitorIso n) _ _
+  GlobularIso.inv_naturality (leftUnitorIso m) (leftUnitorIso n) _ _
     (PseudoDoubleCategory.leftUnitor_naturality α)
 
 /-- Naturality of `rightUnitorInv` against an arbitrary cell. -/
@@ -659,7 +653,7 @@ theorem rightUnitorInv_naturality {a b c d : D} {m : Loose a b} {n : Loose c d}
     vcomp α (rightUnitorInv n) (Category.comp_id f) (Category.comp_id g) =
       vcomp (rightUnitorInv m) (hcomp α (unitCell g))
         (Category.id_comp f) (Category.id_comp g) :=
-  CellIso.inv_naturality (rightUnitorIso m) (rightUnitorIso n) _ _
+  GlobularIso.inv_naturality (rightUnitorIso m) (rightUnitorIso n) _ _
     (PseudoDoubleCategory.rightUnitor_naturality α)
 
 /-- Naturality of `associatorInv` against arbitrary cells. -/
@@ -673,7 +667,7 @@ theorem associatorInv_naturality {a b c d a' b' c' d' : D}
         (Category.comp_id f) (Category.comp_id k) =
       vcomp (associatorInv m m' m'') (hcomp (hcomp α β) γ)
         (Category.id_comp f) (Category.id_comp k) :=
-  CellIso.inv_naturality (associatorIso m m' m'') (associatorIso n n' n'') _ _
+  GlobularIso.inv_naturality (associatorIso m m' m'') (associatorIso n n' n'') _ _
     (PseudoDoubleCategory.associator_naturality α β γ)
 
 /-- Reassociate tight composition when the third cell is globular. -/

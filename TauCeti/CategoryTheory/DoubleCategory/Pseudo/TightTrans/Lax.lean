@@ -16,6 +16,10 @@ A lax tight transformation `τ : LaxTightTrans F G` between lax double functors
 double functors that commutes with the unit and composition comparison cells `mapUnit` and
 `mapComp`.
 
+The module furnishes `LaxDoubleFunctor D E` with a category structure, whiskering and horizontal
+composition satisfying interchange and strict 2-category coherence, a faithful forgetful functor
+`LaxTightTrans.forgetToPrelax` to prelax double functors, and componentwise isomorphism criteria.
+
 ## Main declarations
 
 * `TauCeti.LaxTightTrans`: lax tight transformations, extensionality (`ext`, `ext_toPrelax`),
@@ -23,6 +27,8 @@ double functors that commutes with the unit and composition comparison cells `ma
 * `TauCeti.LaxTightTrans.whiskerLeft`, `TauCeti.LaxTightTrans.whiskerRight`, and
   `TauCeti.LaxTightTrans.hcomp`: whiskering and horizontal composition satisfying interchange
   (`hcomp_comp`) and strict 2-categorical coherence laws.
+* `TauCeti.LaxTightTrans.forgetToPrelax`: the faithful forgetful functor to
+  `PrelaxDoubleFunctor D E`.
 * `TauCeti.LaxTightTrans.isIso_iff` and `TauCeti.LaxTightTrans.isoOfComponents`: a lax tight
   transformation is an isomorphism iff all tight components are isomorphisms and all loose
   component cells are invertible.
@@ -155,8 +161,7 @@ theorem eqToHom_toPrelaxTightTrans {F G : LaxDoubleFunctor D E} (h : F = G) :
 /-! ### Whiskering and horizontal composition -/
 
 /-- Left whiskering of a lax tight transformation by a lax double functor. -/
--- Exposed so `toPrelaxTightTrans` computes definitionally.
-@[expose] def whiskerLeft (F : LaxDoubleFunctor D E) {G H : LaxDoubleFunctor E K}
+def whiskerLeft (F : LaxDoubleFunctor D E) {G H : LaxDoubleFunctor E K}
     (τ : G ⟶ H) : F.comp G ⟶ F.comp H where
   __ := PrelaxTightTrans.whiskerLeft F.toPrelaxDoubleFunctor τ.toPrelaxTightTrans
   mapUnit_compat a := by
@@ -184,8 +189,7 @@ theorem whiskerLeft_toPrelaxTightTrans (F : LaxDoubleFunctor D E) {G H : LaxDoub
   (rfl)
 
 /-- Right whiskering of a lax tight transformation by a lax double functor. -/
--- Exposed so `toPrelaxTightTrans` computes definitionally.
-@[expose] def whiskerRight {F G : LaxDoubleFunctor D E} (τ : F ⟶ G)
+def whiskerRight {F G : LaxDoubleFunctor D E} (τ : F ⟶ G)
     (H : LaxDoubleFunctor E K) : F.comp H ⟶ G.comp H where
   __ := PrelaxTightTrans.whiskerRight τ.toPrelaxTightTrans H.toPrelaxDoubleFunctor
   mapUnit_compat a := by
@@ -216,8 +220,7 @@ theorem whiskerRight_toPrelaxTightTrans {F G : LaxDoubleFunctor D E} (τ : F ⟶
   (rfl)
 
 /-- Horizontal composition of lax tight transformations. -/
--- Exposed so `toPrelaxTightTrans` computes definitionally.
-@[expose] def hcomp {F G : LaxDoubleFunctor D E} {H K' : LaxDoubleFunctor E K}
+def hcomp {F G : LaxDoubleFunctor D E} {H K' : LaxDoubleFunctor E K}
     (τ : F ⟶ G) (σ : H ⟶ K') : F.comp H ⟶ G.comp K' :=
   whiskerRight τ H ≫ whiskerLeft G σ
 
@@ -260,10 +263,6 @@ theorem whisker_exchange {F G : LaxDoubleFunctor D E} {H K' : LaxDoubleFunctor E
     (τ : F ⟶ G) (σ : H ⟶ K') :
     whiskerRight τ H ≫ whiskerLeft G σ = whiskerLeft F σ ≫ whiskerRight τ K' :=
   ext_toPrelax (PrelaxTightTrans.whisker_exchange _ _)
-
-theorem id_hcomp_id (F : LaxDoubleFunctor D E) (G : LaxDoubleFunctor E K) :
-    hcomp (𝟙 F) (𝟙 G) = 𝟙 (F.comp G) := by
-  simp [hcomp_def]
 
 @[simp]
 theorem hcomp_id {F G : LaxDoubleFunctor D E} (H : LaxDoubleFunctor E K)
@@ -335,8 +334,7 @@ theorem whiskerLeft_comp_assoc (F : LaxDoubleFunctor D E) (G : LaxDoubleFunctor 
 /-! ### Isomorphisms -/
 
 /-- Construct the inverse lax tight transformation from invertible tight and loose components. -/
--- Exposed so `toPrelaxTightTrans` reduces definitionally in `isoOfComponents`.
-@[expose] noncomputable def invOfComponents {F G : LaxDoubleFunctor D E} (τ : F ⟶ G)
+noncomputable def invOfComponents {F G : LaxDoubleFunctor D E} (τ : F ⟶ G)
     [∀ a : D, IsIso (τ.app a)] [∀ {a b : D} (m : Loose a b), IsIsoCell (τ.appLoose m)] :
     G ⟶ F where
   __ := PrelaxTightTrans.invOfComponents τ.toPrelaxTightTrans
@@ -397,13 +395,28 @@ theorem isIso_of_components {F G : LaxDoubleFunctor D E} (τ : F ⟶ G)
   (isoOfComponents τ).isIso_hom
 
 variable (D E) in
-private def forgetToPrelax :
+/-- The forgetful functor from lax double functors and lax tight transformations to prelax double
+functors and prelax tight transformations. -/
+@[expose] def forgetToPrelax :
     LaxDoubleFunctor.{u₁, v₁, w₁, x₁, u₂, v₂, w₂, x₂} D E ⥤
       PrelaxDoubleFunctor.{u₁, v₁, w₁, x₁, u₂, v₂, w₂, x₂} D E where
   obj F := F.toPrelaxDoubleFunctor
   map τ := τ.toPrelaxTightTrans
   map_id _ := rfl
   map_comp _ _ := rfl
+
+@[simp]
+theorem forgetToPrelax_obj (F : LaxDoubleFunctor D E) :
+    (forgetToPrelax D E).obj F = F.toPrelaxDoubleFunctor :=
+  (rfl)
+
+@[simp]
+theorem forgetToPrelax_map {F G : LaxDoubleFunctor D E} (τ : F ⟶ G) :
+    (forgetToPrelax D E).map τ = τ.toPrelaxTightTrans :=
+  (rfl)
+
+instance : (forgetToPrelax D E).Faithful :=
+  ⟨fun h => ext_toPrelax h⟩
 
 instance isIso_toPrelaxTightTrans {F G : LaxDoubleFunctor D E} (τ : F ⟶ G) [IsIso τ] :
     @IsIso (PrelaxDoubleFunctor D E) _ _ _ τ.toPrelaxTightTrans :=

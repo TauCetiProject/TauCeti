@@ -13,15 +13,17 @@ public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.TightTrans.Oplax
 # Tight transformations of pseudo double functors
 
 A tight transformation between pseudo double functors `F G : PseudoDoubleFunctor D E` is a lax
-tight transformation between their underlying lax double functors `F.toLax` and `G.toLax`. Because
-the comparison cells of pseudo double functors are globular isomorphisms, tight transformations
-between `F.toLax` and `G.toLax` are canonically equivalent to oplax tight transformations between
-`F.toOplax` and `G.toOplax` (`PseudoDoubleFunctor.tightTransEquivOplax`).
+tight transformation between their underlying lax double functors `F.toLax` and `G.toLax`. The
+forgetful functor `PseudoDoubleFunctor.toLaxFunctor` is fully faithful, so categorical operations
+and isomorphisms transfer directly from the lax setting. Because the comparison cells of pseudo
+double functors are globular isomorphisms, `PseudoDoubleFunctor.tightTransEquivOplax` lets users
+switch freely between lax and oplax tight transformations (`OplaxTightTrans F.toOplax G.toOplax`).
 
 ## Main declarations
 
-* `TauCeti.PseudoDoubleFunctor.category`: the category structure on `PseudoDoubleFunctor D E`
-  whose morphisms are tight transformations.
+* `TauCeti.PseudoDoubleFunctor.category`, `TauCeti.PseudoDoubleFunctor.toLaxFunctor`, and
+  `TauCeti.PseudoDoubleFunctor.fullyFaithfulToLaxFunctor`: the category structure on
+  `PseudoDoubleFunctor D E` and its fully faithful embedding into `LaxDoubleFunctor D E`.
 * `TauCeti.PseudoDoubleFunctor.tightTransEquivOplax`: the equivalence between lax and oplax tight
   transformations between pseudo double functors.
 * `TauCeti.PseudoDoubleFunctor.whiskerLeft`, `TauCeti.PseudoDoubleFunctor.whiskerRight`, and
@@ -89,33 +91,63 @@ theorem eqToHom_toPrelaxTightTrans {F G : PseudoDoubleFunctor D E} (h : F = G) :
   subst h
   rfl
 
+variable (D E) in
+/-- The forgetful functor embedding pseudo double functors into lax double functors as the identity
+on tight transformations. -/
+@[expose, implicit_reducible] def toLaxFunctor :
+    PseudoDoubleFunctor.{u₁, v₁, w₁, x₁, u₂, v₂, w₂, x₂} D E ⥤
+      LaxDoubleFunctor.{u₁, v₁, w₁, x₁, u₂, v₂, w₂, x₂} D E where
+  obj F := F.toLax
+  map τ := τ
+  map_id _ := rfl
+  map_comp _ _ := rfl
+
+@[simp]
+theorem toLaxFunctor_obj (F : PseudoDoubleFunctor D E) :
+    (toLaxFunctor D E).obj F = F.toLax :=
+  (rfl)
+
+@[simp]
+theorem toLaxFunctor_map {F G : PseudoDoubleFunctor D E} (τ : F ⟶ G) :
+    (toLaxFunctor D E).map τ = τ :=
+  (rfl)
+
+variable (D E) in
+/-- `toLaxFunctor` is fully faithful, with identity preimage on morphisms. -/
+@[expose] def fullyFaithfulToLaxFunctor : (toLaxFunctor D E).FullyFaithful where
+  preimage τ := τ
+
+instance : (toLaxFunctor D E).Full :=
+  (fullyFaithfulToLaxFunctor D E).full
+
+instance : (toLaxFunctor D E).Faithful :=
+  (fullyFaithfulToLaxFunctor D E).faithful
+
 /-! ### Equivalence with oplax tight transformations -/
 
 /-- View a tight transformation between pseudo double functors as an oplax tight transformation
 between their underlying oplax double functors. -/
--- Exposed so `toPrelaxTightTrans` reduces definitionally.
-@[expose] def tightTransToOplax {F G : PseudoDoubleFunctor D E} (τ : F ⟶ G) :
+def tightTransToOplax {F G : PseudoDoubleFunctor D E} (τ : F ⟶ G) :
     OplaxTightTrans F.toOplax G.toOplax where
   __ := τ.toPrelaxTightTrans
   mapUnit_compat a :=
-    (F.mapUnit a).inv_naturality (G.mapUnit a) (unitCell (τ.app a)) (τ.appLoose (looseId a))
-      (τ.mapUnit_compat a).symm
+    GlobularIso.inv_naturality (F.mapUnit a) (G.mapUnit a) (unitCell (τ.app a))
+      (τ.appLoose (looseId a)) (τ.mapUnit_compat a).symm
   mapComp_compat m n :=
-    (F.mapComp m n).inv_naturality (G.mapComp m n)
+    GlobularIso.inv_naturality (F.mapComp m n) (G.mapComp m n)
       (PseudoDoubleCategoryStruct.hcomp (τ.appLoose m) (τ.appLoose n)) (τ.appLoose (m ⊙ n))
       (τ.mapComp_compat m n).symm
 
 /-- View an oplax tight transformation between underlying oplax double functors of pseudo double
 functors as a tight transformation between pseudo double functors. -/
--- Exposed so `toPrelaxTightTrans` reduces definitionally.
-@[expose] def tightTransOfOplax {F G : PseudoDoubleFunctor D E}
+def tightTransOfOplax {F G : PseudoDoubleFunctor D E}
     (τ : OplaxTightTrans F.toOplax G.toOplax) : F ⟶ G where
   __ := τ.toPrelaxTightTrans
   mapUnit_compat a := by
     have hm := τ.mapUnit_compat a
     dsimp only [toOplax] at hm
     rw [← CellIso.symm_hom (F.mapUnit a), ← CellIso.symm_hom (G.mapUnit a)] at hm
-    have h := ((F.mapUnit a).symm.inv_naturality (G.mapUnit a).symm
+    have h := (GlobularIso.inv_naturality (F.mapUnit a).symm (G.mapUnit a).symm
       (τ.appLoose (looseId a) :
         Cell (F.mapLoose (looseId a)) (G.mapLoose (looseId a)) (τ.app a) (τ.app a))
       (unitCell (τ.app a)) hm).symm
@@ -125,7 +157,7 @@ functors as a tight transformation between pseudo double functors. -/
     have hm := τ.mapComp_compat m n
     dsimp only [toOplax] at hm
     rw [← CellIso.symm_hom (F.mapComp m n), ← CellIso.symm_hom (G.mapComp m n)] at hm
-    have h := ((F.mapComp m n).symm.inv_naturality (G.mapComp m n).symm
+    have h := (GlobularIso.inv_naturality (F.mapComp m n).symm (G.mapComp m n).symm
       (τ.appLoose (m ⊙ n) :
         Cell (F.mapLoose (m ⊙ n)) (G.mapLoose (m ⊙ n)) (τ.app _) (τ.app _))
       (PseudoDoubleCategoryStruct.hcomp (τ.appLoose m) (τ.appLoose n)) hm).symm
@@ -177,19 +209,9 @@ theorem tightTransToOplax_comp {F G H : PseudoDoubleFunctor D E} (τ : F ⟶ G) 
 
 /-! ### Whiskering and horizontal composition -/
 
-private theorem eqToHom_conj_toPrelax {F F' G G' : PrelaxDoubleFunctor D E}
-    (hF : F = F') (hG : G' = G) (τ : F' ⟶ G') (σ : F ⟶ G)
-    (happ : ∀ a, HEq (τ.app a) (σ.app a))
-    (hloose : ∀ {a b} (m : Loose a b), HEq (τ.appLoose m) (σ.appLoose m)) :
-    eqToHom hF ≫ τ ≫ eqToHom hG = σ := by
-  subst hF hG
-  simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
-  exact PrelaxTightTrans.ext' (fun a => eq_of_heq (happ a)) hloose
-
 /-- Left whiskering of a tight transformation by a pseudo double functor, obtained by transporting
 lax left whiskering along `comp_toLax`. -/
--- Exposed so `whiskerLeft_eq_lax` holds definitionally.
-@[expose] def whiskerLeft (F : PseudoDoubleFunctor D E) {G H : PseudoDoubleFunctor E K}
+def whiskerLeft (F : PseudoDoubleFunctor D E) {G H : PseudoDoubleFunctor E K}
     (τ : G ⟶ H) : F.comp G ⟶ F.comp H :=
   (eqToHom (comp_toLax F G) ≫ LaxTightTrans.whiskerLeft F.toLax τ ≫
     eqToHom (comp_toLax F H).symm : (F.comp G).toLax ⟶ (F.comp H).toLax)
@@ -201,7 +223,7 @@ theorem whiskerLeft_eq_lax (F : PseudoDoubleFunctor D E) {G H : PseudoDoubleFunc
     (whiskerLeft F τ : (F.comp G).toLax ⟶ (F.comp H).toLax) =
       eqToHom (comp_toLax F G) ≫ LaxTightTrans.whiskerLeft F.toLax τ ≫
         eqToHom (comp_toLax F H).symm :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem whiskerLeft_toPrelaxTightTrans (F : PseudoDoubleFunctor D E) {G H : PseudoDoubleFunctor E K}
@@ -211,7 +233,7 @@ theorem whiskerLeft_toPrelaxTightTrans (F : PseudoDoubleFunctor D E) {G H : Pseu
   rw [whiskerLeft_eq_lax]
   simp only [LaxTightTrans.comp_toPrelaxTightTrans, LaxTightTrans.eqToHom_toPrelaxTightTrans,
     LaxTightTrans.whiskerLeft_toPrelaxTightTrans]
-  exact eqToHom_conj_toPrelax _ _ _ _ (fun _ => HEq.rfl) (fun _ => HEq.rfl)
+  exact PrelaxTightTrans.eqToHom_comp_comp_eqToHom _ _ (fun _ => HEq.rfl) (fun _ => HEq.rfl)
 
 /-- Viewing a left-whiskered pseudo tight transformation as an oplax tight transformation
 agrees with oplax left whiskering after transporting along `comp_toOplax`. -/
@@ -226,12 +248,12 @@ theorem tightTransToOplax_whiskerLeft (F : PseudoDoubleFunctor D E)
   rw [tightTransToOplax_toPrelaxTightTrans, whiskerLeft_toPrelaxTightTrans]
   simp only [OplaxTightTrans.comp_toPrelaxTightTrans, OplaxTightTrans.eqToHom_toPrelaxTightTrans,
     OplaxTightTrans.whiskerLeft_toPrelaxTightTrans, tightTransToOplax_toPrelaxTightTrans]
-  exact (eqToHom_conj_toPrelax _ _ _ _ (fun _ => HEq.rfl) (fun _ => HEq.rfl)).symm
+  exact (PrelaxTightTrans.eqToHom_comp_comp_eqToHom _ _ (fun _ => HEq.rfl)
+    (fun _ => HEq.rfl)).symm
 
 /-- Right whiskering of a tight transformation by a pseudo double functor, obtained by transporting
 lax right whiskering along `comp_toLax`. -/
--- Exposed so `whiskerRight_eq_lax` holds definitionally.
-@[expose] def whiskerRight {F G : PseudoDoubleFunctor D E} (τ : F ⟶ G)
+def whiskerRight {F G : PseudoDoubleFunctor D E} (τ : F ⟶ G)
     (H : PseudoDoubleFunctor E K) : F.comp H ⟶ G.comp H :=
   (eqToHom (comp_toLax F H) ≫ LaxTightTrans.whiskerRight τ H.toLax ≫
     eqToHom (comp_toLax G H).symm : (F.comp H).toLax ⟶ (G.comp H).toLax)
@@ -243,7 +265,7 @@ theorem whiskerRight_eq_lax {F G : PseudoDoubleFunctor D E} (τ : F ⟶ G)
     (whiskerRight τ H : (F.comp H).toLax ⟶ (G.comp H).toLax) =
       eqToHom (comp_toLax F H) ≫ LaxTightTrans.whiskerRight τ H.toLax ≫
         eqToHom (comp_toLax G H).symm :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem whiskerRight_toPrelaxTightTrans {F G : PseudoDoubleFunctor D E} (τ : F ⟶ G)
@@ -253,7 +275,7 @@ theorem whiskerRight_toPrelaxTightTrans {F G : PseudoDoubleFunctor D E} (τ : F 
   rw [whiskerRight_eq_lax]
   simp only [LaxTightTrans.comp_toPrelaxTightTrans, LaxTightTrans.eqToHom_toPrelaxTightTrans,
     LaxTightTrans.whiskerRight_toPrelaxTightTrans]
-  exact eqToHom_conj_toPrelax _ _ _ _ (fun _ => HEq.rfl) (fun _ => HEq.rfl)
+  exact PrelaxTightTrans.eqToHom_comp_comp_eqToHom _ _ (fun _ => HEq.rfl) (fun _ => HEq.rfl)
 
 /-- Viewing a right-whiskered pseudo tight transformation as an oplax tight transformation
 agrees with oplax right whiskering after transporting along `comp_toOplax`. -/
@@ -268,7 +290,8 @@ theorem tightTransToOplax_whiskerRight {F G : PseudoDoubleFunctor D E} (τ : F �
   rw [tightTransToOplax_toPrelaxTightTrans, whiskerRight_toPrelaxTightTrans]
   simp only [OplaxTightTrans.comp_toPrelaxTightTrans, OplaxTightTrans.eqToHom_toPrelaxTightTrans,
     OplaxTightTrans.whiskerRight_toPrelaxTightTrans, tightTransToOplax_toPrelaxTightTrans]
-  exact (eqToHom_conj_toPrelax _ _ _ _ (fun _ => HEq.rfl) (fun _ => HEq.rfl)).symm
+  exact (PrelaxTightTrans.eqToHom_comp_comp_eqToHom _ _ (fun _ => HEq.rfl)
+    (fun _ => HEq.rfl)).symm
 
 /-- Horizontal composition of tight transformations between pseudo double functors. -/
 def hcomp {F G : PseudoDoubleFunctor D E} {H K' : PseudoDoubleFunctor E K}
@@ -296,12 +319,9 @@ theorem hcomp_eq_lax {F G : PseudoDoubleFunctor D E} {H K' : PseudoDoubleFunctor
     (hcomp τ σ : (F.comp H).toLax ⟶ (G.comp K').toLax) =
       eqToHom (comp_toLax F H) ≫ LaxTightTrans.hcomp τ σ ≫
         eqToHom (comp_toLax G K').symm := by
-  rw [hcomp_def]
-  -- Category (PseudoDoubleFunctor D K) defines Hom and comp as LaxTightTrans and
-  -- LaxTightTrans.comp.
-  change @CategoryStruct.comp (LaxDoubleFunctor D K) _ (F.comp H).toLax (G.comp H).toLax
-      (G.comp K').toLax (whiskerRight τ H) (whiskerLeft G σ) = _
-  rw [whiskerRight_eq_lax, whiskerLeft_eq_lax, LaxTightTrans.hcomp_def]
+  rw [← toLaxFunctor_map (hcomp τ σ), hcomp_def, (toLaxFunctor D K).map_comp,
+    toLaxFunctor_map, toLaxFunctor_map, whiskerRight_eq_lax, whiskerLeft_eq_lax,
+    LaxTightTrans.hcomp_def]
   simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
 
 /-- Viewing a horizontally composed pseudo tight transformation as an oplax tight transformation
@@ -356,10 +376,6 @@ theorem whisker_exchange {F G : PseudoDoubleFunctor D E} {H K' : PseudoDoubleFun
   simp only [comp_toPrelaxTightTrans, whiskerRight_toPrelaxTightTrans,
     whiskerLeft_toPrelaxTightTrans]
   exact PrelaxTightTrans.whisker_exchange τ.toPrelaxTightTrans σ.toPrelaxTightTrans
-
-theorem id_hcomp_id (F : PseudoDoubleFunctor D E) (G : PseudoDoubleFunctor E K) :
-    hcomp (𝟙 F) (𝟙 G) = 𝟙 (F.comp G) := by
-  simp [hcomp_def]
 
 @[simp]
 theorem hcomp_id {F G : PseudoDoubleFunctor D E} (H : PseudoDoubleFunctor E K)
@@ -438,45 +454,38 @@ theorem whiskerLeft_comp_assoc (F : PseudoDoubleFunctor D E) (G : PseudoDoubleFu
 loose components are invertible. -/
 noncomputable def isoOfComponents {F G : PseudoDoubleFunctor D E} (τ : F ⟶ G)
     [∀ a : D, IsIso (τ.app a)] [∀ {a b : D} (m : Loose a b), IsIsoCell (τ.appLoose m)] :
-    F ≅ G where
-  hom := τ
-  inv := LaxTightTrans.invOfComponents τ
-  hom_inv_id := by
-    have h := (LaxTightTrans.isoOfComponents τ).hom_inv_id
-    rwa [LaxTightTrans.isoOfComponents_hom, LaxTightTrans.isoOfComponents_inv] at h
-  inv_hom_id := by
-    have h := (LaxTightTrans.isoOfComponents τ).inv_hom_id
-    rwa [LaxTightTrans.isoOfComponents_hom, LaxTightTrans.isoOfComponents_inv] at h
+    F ≅ G :=
+  let e : F.toLax ≅ G.toLax := LaxTightTrans.isoOfComponents τ
+  (fullyFaithfulToLaxFunctor D E).preimageIso e
 
 @[simp]
 theorem isoOfComponents_hom {F G : PseudoDoubleFunctor D E} (τ : F ⟶ G)
     [∀ a : D, IsIso (τ.app a)] [∀ {a b : D} (m : Loose a b), IsIsoCell (τ.appLoose m)] :
-    (isoOfComponents τ).hom = τ :=
-  (rfl)
+    (isoOfComponents τ).hom = τ := by
+  dsimp only [isoOfComponents]
+  rw [Functor.FullyFaithful.preimageIso_hom]
+  exact LaxTightTrans.isoOfComponents_hom τ
 
 @[simp]
 theorem isoOfComponents_inv {F G : PseudoDoubleFunctor D E} (τ : F ⟶ G)
     [∀ a : D, IsIso (τ.app a)] [∀ {a b : D} (m : Loose a b), IsIsoCell (τ.appLoose m)] :
-    (isoOfComponents τ).inv = LaxTightTrans.invOfComponents τ :=
-  (rfl)
+    (isoOfComponents τ).inv = LaxTightTrans.invOfComponents τ := by
+  dsimp only [isoOfComponents]
+  rw [Functor.FullyFaithful.preimageIso_inv]
+  exact LaxTightTrans.isoOfComponents_inv τ
 
 /-- A tight transformation between pseudo double functors whose tight and loose components are
 invertible is an isomorphism. -/
 theorem isIso_of_components {F G : PseudoDoubleFunctor D E} (τ : F ⟶ G)
     [∀ a : D, IsIso (τ.app a)] [∀ {a b : D} (m : Loose a b), IsIsoCell (τ.appLoose m)] :
-    IsIso τ :=
-  (isoOfComponents τ).isIso_hom
+    IsIso τ := by
+  simpa using (isoOfComponents τ).isIso_hom
 
 /-- A tight transformation between pseudo double functors is an isomorphism iff it is an
 isomorphism as a lax tight transformation between their underlying lax double functors. -/
 theorem isIso_iff_isIso_lax {F G : PseudoDoubleFunctor D E} (τ : F ⟶ G) :
     IsIso τ ↔ @IsIso (LaxDoubleFunctor D E) _ F.toLax G.toLax τ :=
-  ⟨fun h => ⟨⟨(@CategoryTheory.inv (PseudoDoubleFunctor D E) _ F G τ h),
-      (@IsIso.hom_inv_id (PseudoDoubleFunctor D E) _ F G τ h),
-      (@IsIso.inv_hom_id (PseudoDoubleFunctor D E) _ F G τ h)⟩⟩,
-    fun h => ⟨⟨(@CategoryTheory.inv (LaxDoubleFunctor D E) _ F.toLax G.toLax τ h),
-      (@IsIso.hom_inv_id (LaxDoubleFunctor D E) _ F.toLax G.toLax τ h),
-      (@IsIso.inv_hom_id (LaxDoubleFunctor D E) _ F.toLax G.toLax τ h)⟩⟩⟩
+  (isIso_iff_of_reflects_iso τ (toLaxFunctor D E)).symm
 
 /-- A tight transformation between pseudo double functors is an isomorphism iff its underlying
 prelax tight transformation is an isomorphism. -/

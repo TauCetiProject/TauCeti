@@ -339,6 +339,8 @@ theorem id_toPrelaxFunctor : (id D).toPrelaxFunctor = PrelaxFunctor.id (LooseBic
   funext a b m n α
   exact id_mapGlobular α
 
+/-- Passage to loose-arrow functors preserves the identity double functor strictly by equality,
+not merely up to natural isomorphism. -/
 @[simp]
 theorem id_mapLooseArrow : (id D).mapLooseArrow = 𝟭 (LooseArrow.{u₁, v₁, w₁, x₁} D) :=
   rfl
@@ -389,6 +391,8 @@ theorem comp_toPrelaxFunctor (F : PrelaxDoubleFunctor D E) (G : PrelaxDoubleFunc
   funext a b m n α
   exact comp_mapGlobular F G α
 
+/-- Passage to loose-arrow functors preserves composition of prelax double functors strictly by
+equality, not merely up to natural isomorphism. -/
 @[simp]
 theorem comp_mapLooseArrow (F : PrelaxDoubleFunctor D E) (G : PrelaxDoubleFunctor E K) :
     (F.comp G).mapLooseArrow = F.mapLooseArrow ⋙ G.mapLooseArrow :=
