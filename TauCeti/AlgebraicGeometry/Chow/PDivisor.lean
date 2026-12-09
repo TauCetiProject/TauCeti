@@ -10,11 +10,12 @@ public import Mathlib.AlgebraicGeometry.OrderOfVanishing.Basic
 public import TauCeti.AlgebraicGeometry.Normalization.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.Principal
+import TauCeti.AlgebraicGeometry.Birational.TopologicalDegree.Birationality
 import TauCeti.AlgebraicGeometry.Morphisms.CodimensionOne.FiniteType
+import TauCeti.AlgebraicGeometry.Morphisms.Finite.ProjectionFormula
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Normalization.Finite
 import TauCeti.AlgebraicGeometry.Normalization.Normal
-import TauCeti.AlgebraicGeometry.OrderOfVanishing.Norm
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.ZeroLocus
 
 /-!
@@ -59,12 +60,13 @@ morphism `M ⟶ ℙ¹` with `U`, `U'` the preimages of `ℙ¹ ∖ ∞` and `ℙ�
   `M`, or for `x` regular off `V` on `M` locally of finite type over a field, the support is the
   union of the components of the Weil divisor of `D`, the closure of the points off `V` where `x`
   has nonzero order. In the second case the orders of `x` on `M` are sums of nonnegative orders
-  on `M^ν` (`AlgebraicGeometry.Scheme.Hom.ord_norm_eq_finsum_of_isAffineOpen`).
+  on `M^ν` (`AlgebraicGeometry.Scheme.Hom.finsum_residueDegree_mul_ord_functionFieldMap`).
 
 ## References
 
 * A. Kresch, *Canonical rational equivalence of intersections of divisors*, Invent. Math. 136
-  (1999), 483–496, Definition 1.1, Remark 1.2 and Definition 1.4, and the example on p. 4.
+  (1999), 483–496, arXiv:alg-geom/9710011: Definition 1.1, Remark 1.2 and Definition 1.4, and the
+  example on p. 4 of arXiv v2 (page numbers here refer to that version).
 -/
 
 public section
@@ -138,8 +140,8 @@ theorem cartierSupport_top (x : M.functionField) : M.cartierSupport ⊤ x = ∅ 
 
 /-- **The support of a divisor of zeros.** Let `x` be a nonzero rational function whose inverse is
 regular on `V` and which is regular and vanishes at every point off `V`. Then the support of the
-divisor given by `x` off `V` and `1` on `V` is all of `M ∖ V` (Kresch, p. 4, for the fibre over `0`
-of a dominant morphism to `ℙ¹`). -/
+divisor given by `x` off `V` and `1` on `V` is all of `M ∖ V` (Kresch, arXiv v2 p. 4, for the
+fibre over `0` of a dominant morphism to `ℙ¹`). -/
 theorem cartierSupport_eq_compl_of_mem_maximalIdeal {V : M.Opens} {x : M.functionField}
     (hx : x ≠ 0)
     (hxV : ∀ p ∈ V, ∃ b : M.presheaf.stalk p, algebraMap _ M.functionField b = x⁻¹)
@@ -151,7 +153,8 @@ theorem cartierSupport_eq_compl_of_mem_maximalIdeal {V : M.Opens} {x : M.functio
   obtain ⟨w, rfl⟩ := ν.surjective p
   obtain ⟨a, ha, hax⟩ := hxVc (ν w) hp
   -- The pullback of `x` is a nonzero germ at `w` in the maximal ideal, since `ν` is local.
-  have hb : ν.stalkMap w a ∈ maximalIdeal _ := fun hu ↦ ha (isUnit_of_map_unit _ _ hu)
+  have hb : ν.stalkMap w a ∈ maximalIdeal _ :=
+    (mem_maximalIdeal _).mpr fun hu ↦ (mem_maximalIdeal _).mp ha (isUnit_of_map_unit _ _ hu)
   have hy : ν.functionFieldMap.hom x =
       algebraMap _ (M.fromSpecStalk (genericPoint M)).normalization.functionField
         (ν.stalkMap w a) := by
@@ -171,6 +174,24 @@ theorem cartierSupport_eq_compl_of_mem_maximalIdeal {V : M.Opens} {x : M.functio
   rw [← Scheme.Hom.functionFieldMap_algebraMap_stalk, hc, map_inv₀, ord_inv] at hc'
   omega
 
+/-- If, at every point `q` off `V`, the rational function `x` has nonzero order exactly when its
+pullback has nonzero order at some point of the normalization over `q`, then the support is the
+closure of the points off `V` at which `x` has nonzero order. -/
+private theorem cartierSupport_eq_closure_of_forall_ord_ne_zero_iff [IsLocallyNoetherian M]
+    {V : M.Opens} {x : M.functionField}
+    (h : ∀ q ∉ V, M.ord x q ≠ 0 ↔ ∃ w, (M.fromSpecStalk (genericPoint M)).fromNormalization w = q ∧
+      (M.fromSpecStalk (genericPoint M)).normalization.ord
+        ((M.fromSpecStalk (genericPoint M)).fromNormalization.functionFieldMap.hom x) w ≠ 0) :
+    M.cartierSupport V x = closure {p | p ∉ V ∧ M.ord x p ≠ 0} := by
+  ext p
+  rw [mem_cartierSupport_iff, TauCeti.AlgebraicGeometry.Scheme.mem_closure_setOf_ord_ne_zero_iff]
+  constructor
+  · rintro ⟨w, hwV, hw0, hwp⟩
+    exact ⟨_, hwV, (h _ hwV).mpr ⟨w, rfl, hw0⟩, hwp⟩
+  · rintro ⟨q, hqV, hq0, hqp⟩
+    obtain ⟨w, rfl, hw0⟩ := (h q hqV).mp hq0
+    exact ⟨w, hqV, hw0, hqp⟩
+
 /-- On a normal scheme, which is its own normalization, the support is the union of the
 components of the Weil divisor: the closure of the points off `V` at which `x` has nonzero order
 (Kresch, Remark 1.2). -/
@@ -178,37 +199,20 @@ theorem cartierSupport_eq_closure [IsLocallyNoetherian M]
     [TauCeti.AlgebraicGeometry.IsNormalScheme M] (V : M.Opens) (x : M.functionField) :
     M.cartierSupport V x = closure {p | p ∉ V ∧ M.ord x p ≠ 0} := by
   set ν := (M.fromSpecStalk (genericPoint M)).fromNormalization
-  ext p
-  rw [mem_cartierSupport_iff, TauCeti.AlgebraicGeometry.Scheme.mem_closure_setOf_ord_ne_zero_iff]
+  refine cartierSupport_eq_closure_of_forall_ord_ne_zero_iff fun q _ ↦ ?_
   simp only [TauCeti.AlgebraicGeometry.Scheme.ord_functionFieldMap]
   constructor
-  · rintro ⟨w, hwV, hw0, hwp⟩
-    exact ⟨ν w, hwV, hw0, hwp⟩
-  · rintro ⟨q, hqV, hq0, hqp⟩
+  · intro hq0
     obtain ⟨w, rfl⟩ := ν.surjective q
-    exact ⟨w, hqV, hq0, hqp⟩
-
-omit [IsLocallyNoetherian (M.fromSpecStalk (genericPoint M)).normalization] in
-/-- The normalization of an integral scheme is birational, so the norm of the pullback of a
-rational function is that function. -/
-private theorem norm_functionFieldMap_fromNormalization (x : M.functionField) :
-    letI := (M.fromSpecStalk (genericPoint M)).fromNormalization.functionFieldMap.hom.toAlgebra
-    Algebra.norm M.functionField
-      ((M.fromSpecStalk (genericPoint M)).fromNormalization.functionFieldMap.hom x) = x := by
-  let _ := (M.fromSpecStalk (genericPoint M)).fromNormalization.functionFieldMap.hom.toAlgebra
-  have hbij : Function.Bijective (algebraMap M.functionField
-      (M.fromSpecStalk (genericPoint M)).normalization.functionField) :=
-    (ConcreteCategory.isIso_iff_bijective _).mp inferInstance
-  have h1 : Module.finrank M.functionField
-      (M.fromSpecStalk (genericPoint M)).normalization.functionField = 1 := by
-    rw [← (AlgEquiv.ofBijective (Algebra.ofId _ _) hbij).toLinearEquiv.finrank_eq,
-      Module.finrank_self]
-  exact (Algebra.norm_algebraMap x).trans (by rw [h1, pow_one])
+    exact ⟨w, rfl, hq0⟩
+  · rintro ⟨w, rfl, hw0⟩
+    exact hw0
 
 /-- Over a field, at a point `q` where `x` is regular, `x` has nonzero order exactly when its
-pullback has nonzero order at some point of the normalization over `q`: the order of `x` at a
-codimension-one `q` is the sum of the nonnegative orders `[κ(w) : κ(q)] ord_w(ν^* x)`, and the
-normalization preserves codimension one. -/
+pullback has nonzero order at some point of the normalization over `q`: by the projection formula
+for the finite birational normalization, the order of `x` at a codimension-one `q` is the sum of
+the nonnegative orders `[κ(w) : κ(q)] ord_w(ν^* x)`, and the normalization preserves codimension
+one. -/
 private theorem ord_ne_zero_iff_exists_ord_fromNormalization_ne_zero [IsLocallyNoetherian M]
     {k : Type u} [Field k] (s : M ⟶ Spec (.of k)) [LocallyOfFiniteType s] {x : M.functionField}
     {q : M} (a : M.presheaf.stalk q) (ha : algebraMap _ M.functionField a = x) :
@@ -227,21 +231,21 @@ private theorem ord_ne_zero_iff_exists_ord_fromNormalization_ne_zero [IsLocallyN
     rcases eq_or_ne (ν.stalkMap w a) 0 with h0 | h0
     · simp [h0]
     · exact ord_algebraMap_nonneg h0
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
   by_cases hq1 : coheight q = 1
-  · obtain ⟨_, ⟨V₀, hV₀, rfl⟩, hqV₀, -⟩ :=
-      M.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ q) isOpen_univ
-    have hfin : (ν.appLE V₀ (ν ⁻¹ᵁ V₀) le_rfl).hom.Finite := by
-      rw [Hom.appLE_eq_app]
-      exact ν.finite_app V₀ hV₀
-    have H := Hom.ord_norm_eq_finsum_of_isAffineOpen ν hV₀ (hV₀.preimage ν) hfin hqV₀ hq1
-      (ν.functionFieldMap.hom x)
-    rw [norm_functionFieldMap_fromNormalization] at H
-    rw [H, finsum_mem_eq_finite_toFinset_sum _ (ν.finite_preimage_singleton q), Ne,
-      Finset.sum_eq_zero_iff_of_nonneg fun w hw ↦ mul_nonneg
-        (hnonneg w (by simpa using hw)) (Nat.cast_nonneg _)]
-    simp only [Set.Finite.mem_toFinset, Set.mem_preimage, Set.mem_singleton_iff, not_forall,
-      mul_eq_zero, Nat.cast_eq_zero, (ν.residueDegree_ne_zero_iff _).mpr
-        (ν.finite_residueField _), or_false, exists_prop, ne_eq, ← hν]
+  · -- The projection formula for `ν`, which has topological degree one.
+    let : Fintype {w // ν w = q} := (ν.finite_preimage_singleton q).fintype
+    have hdeg : ν.toRationalMap.topologicalDegree = 1 := by
+      rw [RationalMap.topologicalDegree_eq_one_iff_isIso, Hom.functionFieldMap_toRationalMap]
+      infer_instance
+    have H := ν.finsum_residueDegree_mul_ord_functionFieldMap hq1 (Units.mk0 x hx)
+    rw [hdeg, Nat.cast_one, one_mul, Units.val_mk0, finsum_eq_sum_of_fintype] at H
+    rw [← H, Ne, Finset.sum_eq_zero_iff_of_nonneg fun (w : {w // ν w = q}) _ ↦
+      mul_nonneg (Nat.cast_nonneg _) (hnonneg w w.property)]
+    simp only [Finset.mem_univ, true_implies, not_forall, mul_eq_zero, Nat.cast_eq_zero,
+      (ν.residueDegree_ne_zero_iff _).mpr (ν.finite_residueField _), false_or, Subtype.exists,
+      exists_prop, ← hν]
   · rw [ord_eq_zero_of_coheight_neq_one hq1, ne_self_iff_false, false_iff]
     rintro ⟨w, rfl, hw0⟩
     have hw1 : coheight w = 1 := by
@@ -256,19 +260,10 @@ theorem cartierSupport_eq_closure_of_forall_exists_algebraMap_eq [IsLocallyNoeth
     {k : Type u} [Field k] (s : M ⟶ Spec (.of k)) [LocallyOfFiniteType s] {V : M.Opens}
     {x : M.functionField}
     (hx : ∀ p ∉ V, ∃ a : M.presheaf.stalk p, algebraMap _ M.functionField a = x) :
-    M.cartierSupport V x = closure {p | p ∉ V ∧ M.ord x p ≠ 0} := by
-  ext p
-  rw [mem_cartierSupport_iff, TauCeti.AlgebraicGeometry.Scheme.mem_closure_setOf_ord_ne_zero_iff]
-  constructor
-  · rintro ⟨w, hwV, hw0, hwp⟩
-    obtain ⟨a, ha⟩ := hx _ hwV
-    exact ⟨_, hwV, (ord_ne_zero_iff_exists_ord_fromNormalization_ne_zero s a ha).mpr
-      ⟨w, rfl, hw0⟩, hwp⟩
-  · rintro ⟨q, hqV, hq0, hqp⟩
-    obtain ⟨a, ha⟩ := hx q hqV
-    obtain ⟨w, rfl, hw0⟩ :=
-      (ord_ne_zero_iff_exists_ord_fromNormalization_ne_zero s a ha).mp hq0
-    exact ⟨w, hqV, hw0, hqp⟩
+    M.cartierSupport V x = closure {p | p ∉ V ∧ M.ord x p ≠ 0} :=
+  cartierSupport_eq_closure_of_forall_ord_ne_zero_iff fun q hqV ↦
+    have ⟨a, ha⟩ := hx q hqV
+    ord_ne_zero_iff_exists_ord_fromNormalization_ne_zero s a ha
 
 end AlgebraicGeometry.Scheme
 
@@ -325,9 +320,9 @@ theorem support_subset : D.support ⊆ D.U := fun p hp ↦ by
   have hp' : p ∈ D.U ⊔ D.U' := D.sup_eq_top ▸ trivial
   exact (Opens.mem_sup.mp hp').resolve_right ((D.mem_support_iff).mp hp)
 
-/-- **The `P`-divisor of zeros of a function** (Kresch, p. 4). A nonzero rational function `x`,
-regular on `U`, with inverse regular on `U'`, and vanishing at every point off `U'`, is the
-defining function of a `P`-divisor whose support is `M ∖ U'`, its zero locus. For a dominant
+/-- **The `P`-divisor of zeros of a function** (Kresch, arXiv v2 p. 4). A nonzero rational
+function `x`, regular on `U`, with inverse regular on `U'`, and vanishing at every point off `U'`,
+is the defining function of a `P`-divisor whose support is `M ∖ U'`, its zero locus. For a dominant
 morphism `M ⟶ ℙ¹`, the pullback of the coordinate on the preimages of `ℙ¹ ∖ ∞` and `ℙ¹ ∖ 0` is an
 example, with support the fibre over `0`. -/
 noncomputable def ofZeroLocus (U U' : M.Opens) (hU : (U : Set M).Nonempty)
