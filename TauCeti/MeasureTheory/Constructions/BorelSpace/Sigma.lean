@@ -35,8 +35,7 @@ theorem borel_sigma [Countable ι] [∀ i, TopologicalSpace (X i)] :
   apply le_antisymm
   · exact le_iInf fun i => (continuous_sigmaMk (i := i)).measurable.le_map
   · intro s hs
-    have hs' : ∀ i, MeasurableSet (Sigma.mk i ⁻¹' s) := by
-      simpa only [MeasurableSpace.measurableSet_iInf, MeasurableSpace.map_def] using hs
+    have hs' := (@measurableSet_sigma_iff ι X (fun i => borel (X i)) s).mp hs
     rw [← Set.univ_sigma_preimage_mk s, Set.sigma_eq_biUnion]
     simp only [Set.mem_univ, iUnion_true]
     exact MeasurableSet.iUnion fun i =>
@@ -50,6 +49,9 @@ instance Sigma.borelSpace [Countable ι] [∀ i, TopologicalSpace (X i)]
     [∀ i, MeasurableSpace (X i)] [∀ i, BorelSpace (X i)] : BorelSpace (Σ i, X i) where
   measurable_eq := by
     rw [TauCeti.borel_sigma]
-    dsimp only [Sigma.instMeasurableSpace]
-    simp only [BorelSpace.measurable_eq]
+    apply MeasurableSpace.ext
+    intro s
+    rw [TauCeti.measurableSet_sigma_iff]
+    simp only [MeasurableSpace.measurableSet_iInf, MeasurableSpace.map_def]
+    exact forall_congr' fun i => by rw [← BorelSpace.measurable_eq (α := X i)]
 
