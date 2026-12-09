@@ -888,13 +888,12 @@ theorem exists_tendsto_sum_homogeneousLittlewoodPaleyBlock_of_summable {u : 𝓢
     rw [← _root_.sum_apply, sum_homogeneousLittlewoodPaleyBlock_Ioc φ hb, _root_.sub_apply]
   -- The low-frequency blocks `P₋ₖ u` sum to `w`, so the partial sums `∑_{a < j ≤ 0} Pⱼ u`
   -- converge to `w` as `a → -∞`.
-  have hlow : HasSum (fun k : ℕ ↦ homogeneousLittlewoodPaleyBlock F φ (-k) u) (w : 𝓢'(E, F)) := by
-    simpa only [Function.comp_def, Lp.toTemperedDistributionCLM_apply, hg] using
+  have hlow : HasSum (fun k : ℕ ↦ homogeneousLittlewoodPaleyBlock F φ (0 - k) u)
+      (w : 𝓢'(E, F)) := by
+    simpa only [Function.comp_def, Lp.toTemperedDistributionCLM_apply, zero_sub, hg] using
       hw.map (Lp.toTemperedDistributionCLM F volume ∞)
         (Lp.toTemperedDistributionCLM F volume ∞).continuous
-  have hlim := Filter.Tendsto.sum_Ioc_prod_atBot_atTop
-    ((TauCeti.tendsto_sum_Ioc_atBot_iff (c := 0)).2
-      (by simpa only [zero_sub] using hlow.tendsto_sum_nat)) hhigh
+  have hlim := hlow.tendsto_sum_Ioc_atBot.sum_Ioc_prod_atBot_atTop hhigh
   exact ⟨_, hlim, isVanishingOn_fourier_sub_of_tendsto_sum_homogeneousLittlewoodPaleyBlock φ hlim⟩
 
 end Lp

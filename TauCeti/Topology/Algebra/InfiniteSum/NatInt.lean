@@ -62,9 +62,12 @@ over `ℕ` to ordinary ones.
   `Multipliable.tprod_int_eq_prod_zmod_tprod`, `Summable.tsum_int_eq_sum_zmod_tsum`: the
   corollaries for a single multipliable (summable) family in a complete uniform group.
 * `TauCeti.tendsto_prod_Ioc_atBot_iff`, `TauCeti.tendsto_sum_Ioc_atBot_iff`,
-  `TauCeti.tendsto_prod_Ioc_atTop_iff`, `TauCeti.tendsto_sum_Ioc_atTop_iff`: the partial products
+  `TauCeti.tendsto_prod_Ioc_atTop_iff`, `TauCeti.tendsto_sum_Ioc_atTop_iff`,
+  `HasProd.tendsto_prod_Ioc_atBot`, `HasSum.tendsto_sum_Ioc_atBot`,
+  `HasProd.tendsto_prod_Ioc_atTop`, `HasSum.tendsto_sum_Ioc_atTop`: the partial products
   (sums) over `Ioc a c` as `a → -∞`, respectively `Ioc c b` as `b → ∞`, converge to `w` if and only
-  if the partial products (sums) over `k < n` of `f (c - k)`, respectively `f (c + k + 1)`, do.
+  if the partial products (sums) over `k < n` of `f (c - k)`, respectively `f (c + k + 1)`, do,
+  with corollaries for unconditionally convergent products (sums).
 * `Filter.Tendsto.prod_Ioc_prod_atBot_atTop`, `Filter.Tendsto.sum_Ioc_prod_atBot_atTop`: in any
   locally finite linear order, if the partial products (sums) over `Ioc a c` and `Ioc c b`
   converge, then so do the two-sided partial products (sums) over `Ioc a b` as `a → -∞` and
@@ -297,6 +300,28 @@ theorem TauCeti.tendsto_prod_Ioc_atTop_iff {M : Type*} [CommMonoid M] [Topologic
   rw [← (OrderIso.addLeft c).map_atTop, ← Nat.map_cast_int_atTop, Filter.map_map,
     tendsto_map'_iff]
   simp only [Function.comp_def, OrderIso.addLeft_apply, Finset.prod_Ioc_add_eq_prod_range]
+
+/-- **Partial products over left-infinite integer intervals from an infinite product.** If
+`∏ₖ f (c - k)` converges to `w` over `k ∈ ℕ`, then the partial products `∏_{a < j ≤ c} f j`
+converge to `w` as `a → -∞`. -/
+@[to_additive /-- **Partial sums over left-infinite integer intervals from an infinite sum.** If
+`∑ₖ f (c - k)` converges to `w` over `k ∈ ℕ`, then the partial sums `∑_{a < j ≤ c} f j` converge
+to `w` as `a → -∞`. -/]
+theorem HasProd.tendsto_prod_Ioc_atBot {M : Type*} [CommMonoid M] [TopologicalSpace M]
+    {f : ℤ → M} {c : ℤ} {w : M} (hf : HasProd (fun k : ℕ ↦ f (c - k)) w) :
+    Tendsto (fun a : ℤ ↦ ∏ j ∈ Finset.Ioc a c, f j) atBot (𝓝 w) :=
+  TauCeti.tendsto_prod_Ioc_atBot_iff.2 hf.tendsto_prod_nat
+
+/-- **Partial products over right-infinite integer intervals from an infinite product.** If
+`∏ₖ f (c + k + 1)` converges to `w` over `k ∈ ℕ`, then the partial products `∏_{c < j ≤ b} f j`
+converge to `w` as `b → ∞`. -/
+@[to_additive /-- **Partial sums over right-infinite integer intervals from an infinite sum.** If
+`∑ₖ f (c + k + 1)` converges to `w` over `k ∈ ℕ`, then the partial sums `∑_{c < j ≤ b} f j`
+converge to `w` as `b → ∞`. -/]
+theorem HasProd.tendsto_prod_Ioc_atTop {M : Type*} [CommMonoid M] [TopologicalSpace M]
+    {f : ℤ → M} {c : ℤ} {w : M} (hf : HasProd (fun k : ℕ ↦ f (c + k + 1)) w) :
+    Tendsto (fun b : ℤ ↦ ∏ j ∈ Finset.Ioc c b, f j) atTop (𝓝 w) :=
+  TauCeti.tendsto_prod_Ioc_atTop_iff.2 hf.tendsto_prod_nat
 
 /-- **Two-sided partial products over a locally finite linear order.** If the partial products
 `∏_{a < j ≤ c} f j` converge to `v` as `a → -∞` and the partial products `∏_{c < j ≤ b} f j`
