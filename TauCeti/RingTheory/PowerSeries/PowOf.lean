@@ -43,7 +43,7 @@ except `powOf_zero`.
   `f ^ (-a) f ^ a = 1` and `f ^ (a b) = (f ^ a) ^ b`.
 * `PowerSeries.one_powOf`, `PowerSeries.mul_powOf`: `1 ^ a = 1` and `(f g) ^ a = f ^ a g ^ a`.
 * `PowerSeries.derivative_powOf`: `f D(f ^ a) = a f ^ a D f`.
-* `PowerSeries.subst_powOf`: `(f ^ a) (g) = (f (g)) ^ a` for `g` without constant term.
+* `PowerSeries.subst_powOf`: `(f ^ a) (g) = (f (g)) ^ a` for substitutable `g`.
 * `PowerSeries.map_powOf`: powers commute with ring homomorphisms between `ℚ`-algebras.
 * `PowerSeries.coeff_powOf_one_add_X`: Newton's binomial series, the coefficients of
   `(1 + X) ^ a` written with `descPochhammer`.
@@ -161,13 +161,12 @@ theorem derivative_powOf {f : A⟦X⟧} (hf : constantCoeff f = 1) (a : A) :
     logDeriv_def, logOf_powOf hf, Derivation.map_smul, smul_eq_C_mul, smul_eq_C_mul]
   ring
 
-/-- Powers commute with substitution of a series `g` without constant term:
-`(f ^ a) (g) = (f (g)) ^ a`. -/
-theorem subst_powOf {f g : A⟦X⟧} (hf : constantCoeff f = 1) (hg : constantCoeff g = 0) (a : A) :
+/-- Powers commute with substitution of a substitutable series `g` (for instance one without
+constant term): `(f ^ a) (g) = (f (g)) ^ a`. -/
+theorem subst_powOf {f g : A⟦X⟧} (hf : constantCoeff f = 1) (hg : HasSubst g) (a : A) :
     (powOf f a).subst g = powOf (f.subst g) a := by
-  have hsub : HasSubst g := .of_constantCoeff_zero' hg
-  rw [powOf_def, powOf_def, subst_comp_subst_apply (hasSubst_smul_logOf hf a) hsub,
-    subst_smul hsub, logOf_subst hf hg]
+  rw [powOf_def, powOf_def, subst_comp_subst_apply (hasSubst_smul_logOf hf a) hg,
+    subst_smul hg, logOf_subst hf hg]
 
 /-- Powers commute with ring homomorphisms between `ℚ`-algebras. -/
 theorem map_powOf {B : Type*} [CommRing B] [Algebra ℚ B] (φ : A →+* B) {f : A⟦X⟧}

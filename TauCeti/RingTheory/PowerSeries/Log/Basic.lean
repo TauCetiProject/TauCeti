@@ -283,12 +283,11 @@ theorem logOf_expand (p : ℕ) (hp : p ≠ 0) {f : A⟦X⟧} (hf : constantCoeff
   rw [logOf_eq, logOf_eq, ← (by rw [map_sub, map_one] : expand p hp (f - 1) = expand p hp f - 1)]
   exact (PowerSeries.expand_subst p hp hsub (log A)).symm
 
-/-- The formal logarithm commutes with substitution of a series `g` without constant term:
-`log (f (g)) = (log f) (g)` when `f` has constant coefficient one. -/
-theorem logOf_subst {f g : A⟦X⟧} (hf : constantCoeff f = 1) (hg : constantCoeff g = 0) :
+/-- The formal logarithm commutes with substitution of a substitutable series `g` (for instance
+one without constant term): `log (f (g)) = (log f) (g)` when `f` has constant coefficient one. -/
+theorem logOf_subst {f g : A⟦X⟧} (hf : constantCoeff f = 1) (hg : HasSubst g) :
     logOf (f.subst g) = (logOf f).subst g := by
-  have hsub : HasSubst g := HasSubst.of_constantCoeff_zero' hg
-  rw [logOf_eq, logOf_eq, subst_comp_subst_apply (HasSubst.sub_one hf) hsub, subst_sub hsub,
+  rw [logOf_eq, logOf_eq, subst_comp_subst_apply (HasSubst.sub_one hf) hg, subst_sub hg,
     subst_one]
 
 /-- The formal logarithm commutes with ring homomorphisms between `ℚ`-algebras, on power series
