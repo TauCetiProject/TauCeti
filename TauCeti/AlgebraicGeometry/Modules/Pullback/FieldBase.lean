@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
-import Mathlib.AlgebraicGeometry.Properties
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 import Mathlib.RingTheory.TensorProduct.Free
-import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 
 /-!
 # Global sections of modules pulled back from a field
@@ -106,47 +105,6 @@ private lemma repr_presheaf_map {ι : Type u} (e : Module.Basis ι Γ(Spec (.of 
   rw [Scheme.Modules.map_smul, hE']
   exact congrArg _ (presheaf_map_pullbackSectionsLE b N ⊤ V le_top i (e j))
 
-/-- A family of functions on the affine opens of a scheme which is compatible with restriction
-glues to a global function. -/
-private lemma exists_presheaf_map_eq (F : ∀ V : B.Opens, IsAffineOpen V → Γ(B, V))
-    (hF : ∀ (V V' : B.Opens) (hV : IsAffineOpen V) (hV' : IsAffineOpen V') (i : V' ⟶ V),
-      B.presheaf.map i.op (F V hV) = F V' hV') :
-    ∃ G : Γ(B, ⊤), ∀ (V : B.Opens) (hV : IsAffineOpen V),
-      B.presheaf.map (homOfLE le_top).op G = F V hV := by
-  -- The affine opens contained in an open cover it.
-  have hcov (W : B.Opens) :
-      W ≤ ⨆ V : {V : B.Opens // IsAffineOpen V ∧ V ≤ W}, (V : B.Opens) := by
-    intro x hx
-    obtain ⟨V, hV, hxV, hVW⟩ := exists_isAffineOpen_mem_and_subset hx
-    exact Opens.mem_iSup.mpr ⟨⟨V, hV, hVW⟩, hxV⟩
-  let U (W : B.Opens) (V : {V : B.Opens // IsAffineOpen V ∧ V ≤ W}) : B.Opens := V.val
-  -- Two of the functions agree on an intersection, since they agree on its affine opens.
-  have hcomp : TopCat.Presheaf.IsCompatible B.presheaf (U ⊤) fun V ↦ F V V.prop.1 := by
-    intro V₁ V₂
-    refine TopCat.Sheaf.eq_of_locally_eq' B.sheaf (U (U ⊤ V₁ ⊓ U ⊤ V₂)) _
-      (fun V ↦ homOfLE V.prop.2) (hcov _) _ _ fun V ↦ ?_
-    -- The sheaf `B.sheaf` has underlying presheaf `B.presheaf`, but only up to unfolding.
-    change B.presheaf.map _ (B.presheaf.map _ _) = B.presheaf.map _ (B.presheaf.map _ _)
-    rw [← CommRingCat.comp_apply, ← CommRingCat.comp_apply, ← Functor.map_comp,
-      ← Functor.map_comp, ← op_comp, ← op_comp]
-    exact (hF _ _ V₁.prop.1 V.prop.1 _).trans (hF _ _ V₂.prop.1 V.prop.1 _).symm
-  obtain ⟨G, hG, -⟩ := TopCat.Sheaf.existsUnique_gluing' B.sheaf (U ⊤) ⊤
-    (fun _ ↦ homOfLE le_top) (hcov ⊤) _ hcomp
-  exact ⟨G, fun V hV ↦ hG ⟨V, hV, le_top⟩⟩
-
-/-- Sections of a module over an open `W` are determined by their restrictions to the nonempty
-affine opens contained in `W`. -/
-private lemma eq_of_forall_isAffineOpen {F : B.Modules} {W : B.Opens} {t t' : Γ(F, W)}
-    (h : ∀ (V : B.Opens) (hVW : V ≤ W), IsAffineOpen V → (V : Set B).Nonempty →
-      F.presheaf.map (homOfLE hVW).op t = F.presheaf.map (homOfLE hVW).op t') :
-    t = t' := by
-  refine TopCat.Sheaf.eq_of_locally_eq' ⟨F.presheaf, isSheaf _⟩
-    (fun V : {V : B.Opens // IsAffineOpen V ∧ V ≤ W ∧ (V : Set B).Nonempty} ↦ (V : B.Opens)) _
-    (fun V ↦ homOfLE V.prop.2.1) (fun x hx ↦ ?_) _ _
-    fun V ↦ h V V.prop.2.1 V.prop.1 V.prop.2.2
-  obtain ⟨V, hV, hxV, hVW⟩ := exists_isAffineOpen_mem_and_subset hx
-  exact Opens.mem_iSup.mpr ⟨⟨V, hV, hVW, x, hxV⟩, hxV⟩
-
 include b in
 /-- **Global sections of a module pulled back from a field.** Let `b : B ⟶ Spec K` be a scheme
 over a field `K` whose global functions are the constants, `b^♯ : Γ(Spec K, ⊤) → Γ(B, ⊤)` being
@@ -171,14 +129,15 @@ theorem pullbackSections_surjective_of_appTop_surjective (hb : Function.Surjecti
       ← repr_presheaf_map b N e i _ (hE V hV) _ (hE V' hV'), ← ConcreteCategory.comp_apply,
       ← Functor.map_comp]
     rfl
-  choose G hG using fun j ↦ exists_presheaf_map_eq (fun V hV ↦ c V hV j)
-    fun V V' hV hV' i ↦ hc V V' hV hV' i j
+  choose G hG using fun j ↦ (B.existsUnique_gluing_affineOpens (fun V ↦ c V V.prop j)
+    fun V V' h ↦ hc V V' V.prop V'.prop (homOfLE h) j).exists
   choose a ha using fun j ↦ hb (G j)
   have hca (V : B.Opens) (hV : IsAffineOpen V) (j) : c V hV j = b.appLE ⊤ V le_top (a j) := by
-    rw [← hG j V hV, ← ha j]
+    rw [← hG j ⟨V, hV⟩, ← ha j]
     rfl
   rcases isEmpty_or_nonempty B with hB | hB
-  · exact ⟨0, eq_of_forall_isAffineOpen fun V _ _ ⟨y, _⟩ ↦ (IsEmpty.false y).elim⟩
+  · have : IsEmpty (b ⁻¹ᵁ ⊤) := ⟨fun x ↦ IsEmpty.false x.val⟩
+    exact ⟨0, section_ext_of_isEmpty _ _⟩
   -- Only finitely many constants are nonzero: they inject into the functions on a nonempty
   -- affine open.
   obtain ⟨x⟩ := hB
@@ -188,8 +147,8 @@ theorem pullbackSections_surjective_of_appTop_surjective (hb : Function.Surjecti
     rw [Finset.mem_coe, Finsupp.mem_support_iff, hca]
     exact fun h ↦ hj ((b.appLE ⊤ V₀ le_top).hom.injective (h.trans (map_zero _).symm))
   let a' := Finsupp.ofSupportFinite a hfin
-  -- Sections of `b^* N` are determined by their restrictions to the nonempty affine opens.
-  refine ⟨Finsupp.linearCombination _ e a', eq_of_forall_isAffineOpen fun V _ hV _ ↦ ?_⟩
+  -- Sections of `b^* N` are determined by their restrictions to the affine opens.
+  refine ⟨Finsupp.linearCombination _ e a', sections_ext_of_isAffineOpen fun V hV _ ↦ ?_⟩
   change res V _ = res V s
   -- Over `V`, both sides are combinations of the pulled-back basis with the coefficients `aⱼ`.
   have hcV : c V hV = Finsupp.mapRange (b.appLE ⊤ V le_top) (map_zero _) a' :=
