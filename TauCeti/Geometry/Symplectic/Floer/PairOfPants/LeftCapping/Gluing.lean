@@ -65,11 +65,6 @@ of the gluing theorems at an end of the pair of pants
 `TauCeti.Floer.exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq`) and at the end of a
 PSS plane (`TauCeti.Floer.PSSPlane.exists_forall_ge_exists_rightInverse_jetOperator_endGluing`).
 
-## Main definitions
-
-* `TauCeti.Floer.cappedFarEndTransfer`: the transfer along the chart of the capped surface with
-  the end cutoff at the height `1`, from `W^{1,2}` of the cylinder to `W^{1,2}_0(ℂ ∖ {1})`.
-
 ## Main results
 
 * `TauCeti.Floer.exists_forall_ge_exists_rightInverse_coprod_jetOperator_cappedEndGluing`: the
@@ -101,94 +96,6 @@ open scoped ENNReal
 namespace TauCeti.Floer
 
 open StripSobolev
-
-/-! ### The transfer with the end cutoff -/
-
-section Transfer
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-
-/-- The jet coefficients of the transfers along the chart of the capped surface with the end
-cutoffs of the end at `1` at the heights `T ≥ 1` are bounded, uniformly in `T`. -/
-theorem exists_forall_norm_transferCoeff_cappedBandChart_endCutoff_le :
-    ∃ τ : ℝ, 0 ≤ τ ∧ ∀ T, 1 ≤ T → ∀ ζ,
-      ‖cappedBandChart.transferCoeff (V := V) cappedCylindricalWeight (endCutoff one T) ζ‖ ≤
-        τ := by
-  obtain ⟨B, hB0, hB⟩ := exists_endCutoff_bound one
-  refine ⟨8 * π + 2 * π * B + 2, by positivity, fun T hT ζ ↦ ?_⟩
-  obtain ⟨-, -, hd⟩ :=
-    hB T hT _ (equivRealProdCLM_symm_positiveEndChart_ne_endCenter one ζ)
-  have hβ : |endCutoff one T (positiveEndChart one ζ)| ≤ 1 :=
-    abs_le.2 ⟨by linarith [endCutoff_nonneg one T (positiveEndChart one ζ)],
-      endCutoff_le_one one T _⟩
-  -- The value term: `r √ρ ≤ 8π` and `|β| ≤ 1`.
-  have h₁ : cappedBandChart.scale ζ *
-      (√(cappedCylindricalWeight (positiveEndChart one ζ)) *
-        |endCutoff one T (positiveEndChart one ζ)|) ≤ 8 * π := by
-    have hrρ := cappedBandChart_scale_mul_sqrt_le ζ
-    rw [cappedBandChart_chart] at hrρ
-    rw [← mul_assoc]
-    nlinarith [abs_nonneg (endCutoff one T (positiveEndChart one ζ)),
-      mul_nonneg (cappedBandChart.scale_pos ζ).le
-        (Real.sqrt_nonneg (cappedCylindricalWeight (positiveEndChart one ζ)))]
-  -- The derivative term: `r ‖dβ‖ = 2π |w - 1| ‖dβ‖`.
-  have h₂ : cappedBandChart.scale ζ *
-      ‖fderiv ℝ (endCutoff one T) (positiveEndChart one ζ)‖ ≤ 2 * π * B := by
-    rw [cappedBandChart_scale, positiveEndChartScale_apply, mul_assoc]
-    exact mul_le_mul_of_nonneg_left hd (by positivity)
-  refine (cappedBandChart.norm_transferCoeff_le _ _ ζ).trans ?_
-  rw [cappedBandChart_chart]
-  linarith
-
-/-- The jet coefficient of the transfer along the chart of the capped surface with the end cutoff
-of the end at `1` at a height `T ≥ 1` is essentially bounded. -/
-theorem memLp_transferCoeff_cappedBandChart_endCutoff {T : ℝ} (hT : 1 ≤ T) :
-    MemLp (cappedBandChart.transferCoeff (V := V) cappedCylindricalWeight (endCutoff one T)) ∞
-      stripMeasure := by
-  obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_cappedBandChart_endCutoff_le (V := V)
-  have hκ : Continuous fun ζ ↦
-      √(cappedCylindricalWeight (cappedBandChart.chart ζ)) *
-        endCutoff one T (cappedBandChart.chart ζ) := by
-    refine (Real.continuous_sqrt.comp ?_).mul
-      ((contDiff_endCutoff one T (n := 0)).continuous.comp cappedBandChart.continuous_chart)
-    exact isWeight_cappedCylindricalWeight.continuousOn.comp_continuous
-      cappedBandChart.continuous_chart fun ζ ↦ mem_cappedDomain.1 (cappedBandChart_chart_mem ζ)
-  exact memLp_top_of_bound
-    (cappedBandChart.continuous_transferCoeff (contDiff_endCutoff one T) hκ).aestronglyMeasurable
-    τ (ae_of_all _ (hτ T hT))
-
-/-- Beyond the height `T + 1` of the end at `1`, where the end cutoff at the height `T` is `1` to
-first order, the transfer along the chart of the capped surface with it has the jet coefficient of
-the transfer with the cutoff `1`. -/
-theorem transferCoeff_cappedBandChart_endCutoff_of_add_one_le {T : ℝ} {ζ : ℝ × ℝ}
-    (hζ : T + 1 ≤ ζ.1) :
-    cappedBandChart.transferCoeff (V := V) cappedCylindricalWeight (endCutoff one T) ζ =
-      cappedBandChart.transferCoeff cappedCylindricalWeight (fun _ ↦ 1) ζ :=
-  cappedBandChart.transferCoeff_eq_of_eq_one
-    (by rw [cappedBandChart_chart]; exact endCutoff_positiveEndChart_eq_one one hζ)
-    (by rw [cappedBandChart_chart]; exact fderiv_endCutoff_positiveEndChart_eq_zero one (.inr hζ))
-
-/-- **The far-end transfer of the capped surface.** The transfer along the chart `φ'_1` of the
-capped surface with the end cutoff of the end at `1` at the height `1`, which vanishes below the
-height `0` and is `1` beyond the height `2`, as a bounded operator from `W^{1,2}` of the cylinder
-to `W^{1,2}_0(ℂ ∖ {1})` for the cylindrical weight of the capped surface
-(`TauCeti.ConformalBandChart.transferH1`). -/
-def cappedFarEndTransfer :
-    CylinderSobolev.H1 V →L[ℝ] ConformalSobolev.H1 V cappedDomain cappedCylindricalWeight :=
-  cappedBandChart.transferH1 contDiffAt_comp_cappedBandChart_bandCoord (contDiff_endCutoff one 1)
-    (fun _ _ hz ↦ ne_cappedBandChart_center_iff.1 hz)
-    (memLp_transferCoeff_cappedBandChart_endCutoff le_rfl)
-
-/-- As an `L²` jet, the far-end transfer of the capped surface is the transfer along its chart with
-the end cutoff at the height `1`. -/
-@[simp]
-theorem coe_cappedFarEndTransfer (x : CylinderSobolev.H1 V) :
-    (cappedFarEndTransfer x : Lp (V × V × V) 2 (volume.restrict cappedDomain)) =
-      cappedBandChart.transfer cappedCylindricalWeight (endCutoff one 1)
-        (x : Lp (V × V × V) 2 stripMeasure) :=
-  ConformalBandChart.coe_transferH1 _ _ _ _ _ x
-
-end Transfer
 
 /-! ### Gluing at the input end -/
 
