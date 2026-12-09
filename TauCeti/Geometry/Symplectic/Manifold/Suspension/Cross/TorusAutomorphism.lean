@@ -25,9 +25,9 @@ Write `[γ₀] ∈ H₁(Y_φ; ℤ)` for the class of the closed orbit of period 
 map `c ↦ -[ℝ / ℤ] × c` (`TauCeti.SmoothMappingTorus.circleCrossHom`), which sends the class of a
 closed orbit to the class of its orbit torus. The count of each class of `H₁(Y_φ; ℤ)` is the
 coefficient there of the orbit zeta function
-(`TauCeti.SmoothMappingTorus.`
-`intCast_configurationCount_range_orbitTorus_circleCrossHom_eq_coeff_orbitZeta`), and for a linear
-map that coefficient is known (`TauCeti.SmoothMappingTorus.coeff_orbitZeta_of_coe_eq_smul`). So:
+(`TauCeti.SmoothMappingTorus.intCast_configurationCount_circleCrossHom_eq_coeff_orbitZeta`), and
+for a linear map that coefficient is known
+(`TauCeti.SmoothMappingTorus.coeff_orbitZeta_of_coe_eq_smul`). So:
 
 * for `k ≥ 1` and every torsion label `c`, `Gr(χ (k [γ₀] - j c)) = [tᵏ] ζ_A / |det (1 - A)|`,
   where `ζ_A = exp (∑_{n ≥ 1} det (1 - Aⁿ) tⁿ / n)`
@@ -125,8 +125,8 @@ private theorem intCast_configurationCount_circleCrossHom_eq_coeff_orbitZeta_of_
   have hφN (N : ℕ) : IsNondegenerateUpToPeriod (ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ)) φ N :=
     hφ ▸ (AddCircle.isNondegenerateUpToPeriod_generalLinearGroup_smul_iff p A N).2
       fun k hk _ ↦ hA k hk
-  exact intCast_configurationCount_range_orbitTorus_circleCrossHom_eq_coeff_orbitZeta hxd hφN hd
-    hmin horb hJ hpos hfin (by simp) hσn hw ℚ c
+  exact intCast_configurationCount_circleCrossHom_eq_coeff_orbitZeta hxd hφN hd hmin horb hJ hpos
+    hfin (by simp) hσn hw ℚ c
 
 include hxd hd hmin hrep hJ hpos hfin hσn hw in
 /-- **The orbit-torus counts of the suspension of a linear torus automorphism.** Let `A ∈ GL(2, ℤ)`
@@ -180,8 +180,7 @@ theorem configurationCount_range_orbitTorus_eq_zero_of_coe_eq_smul
     rw [coeff_orbitZeta_closedOrbitHomologyClass_eq_zero_of_coe_eq_smul hφ hxd hd ℚ
       fun c k hck ↦ hB c k (congrArg _ hck)] at hh
     exact_mod_cast hh
-  · exact configurationCount_range_orbitTorus_eq_zero_of_notMem_range_circleCrossHom hxd hd hJ w
-      hBχ
+  · exact configurationCount_eq_zero_of_notMem_range_circleCrossHom hxd hd hmin hJ hBχ
 
 include hxd hd hmin hrep hJ hpos hfin hσn hw in
 /-- **The orbit-torus counts of the suspension of Arnold's cat map.** Let `φ` be the cat map
