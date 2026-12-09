@@ -21,7 +21,7 @@ import TauCeti.NumberTheory.NumberField.UnitaryCongruence
 # Frames with positive matrices and their automorphisms
 
 Let `E` be a CM field, `𝔸_f` its finite adeles, `Ô` the integral ones and `n` a finite index set.
-A frame `x ∈ GL_n(𝔸_f)` for `β ∈ Mₙ(E)` (`TauCeti.IsFrameFor`) has `x* x = ε β` for a unit `ε` of
+A frame `x ∈ GL_n(𝔸_f)` for `β ∈ Mₙ(E)` (`TauCeti.IsFrameFor`) has `x* β x = ε·1` for a unit `ε` of
 `Ô_ℚ`.
 
 * A frame determines the matrix it is a frame for among the `β` with `φ(β) J` positive definite,
