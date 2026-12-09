@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Host.Field
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.JetScale
 
 import Mathlib.Analysis.Real.Pi.Bounds
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RootDiscr
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Host.RootDiscr
 
 /-!
 # The archimedean scale at the separated cutoffs
@@ -18,8 +18,7 @@ import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RootDiscr
 `Parameters.jetScale_hostField_mem_Icc` bounds the archimedean scale of the cyclotomic host.
 `Parameters.log_M_div_jetScale_hostField_mem_Icc` bounds the resulting logarithmic coefficient
 in the size of theta derivatives. They use the generic `Parameters.jetScale` estimates and the
-root-discriminant bounds `Parameters.pow_le_rootDiscr` and
-`Parameters.rootDiscr_le_pow_twelve`.
+root-discriminant interval `Parameters.rootDiscr_hostField_mem_Icc_of_cutoffs`.
 
 The bounds follow `New.Data.bigOmega_le_one` and `New.Data.log_M_div_bigOmega_mem_Icc` in
 `New/Reduction/Data/Sizes.lean` of lsernau/grh-lean at `72fead1`
@@ -31,18 +30,6 @@ public section
 open NumberField Real Set
 
 namespace TauCeti.OneSidedBound.Parameters
-
-/-- At the separated cutoffs, the root discriminant of the cyclotomic host lies between `x ^ 11`
-and `x ^ 12`. The dyadic subfield gives the lower bound, and the containing rational cyclotomic
-field the upper bound. -/
-theorem rootDiscr_hostField_mem_Icc_of_cutoffs (P : Parameters) {vacuumBound : NNReal}
-    {b x m s : ℕ} (hb : 10 ^ 12 * P.constantBound vacuumBound ≤ log (log (b : ℝ)))
-    (hx : log (b : ℝ) ^ 100 ≤ (x : ℝ)) (hm : x ≤ m ^ 2) (hs : m ^ 22 ≤ 2 ^ s)
-    (hdyadic : (2 : ℝ) ^ s ≤ 2 ^ 22 * (x : ℝ) ^ 11) :
-    rootDiscr (P.hostField s) ∈ Icc ((x : ℝ) ^ 11) ((x : ℝ) ^ 12) :=
-  ⟨P.pow_le_rootDiscr (P.isPrimitiveRoot_hostRoot s) hm hs,
-    P.rootDiscr_le_pow_twelve P.baseField (P.hostField s) P.natAbs_discr_baseField
-      (P.max_pow_four_le_of_cutoffs hb hx) hdyadic⟩
 
 /-- The cutoffs supply the correction budget and the tower gives both host discriminant bounds. -/
 private theorem jetScale_hostField_bounds (P : Parameters) {vacuumBound : NNReal}

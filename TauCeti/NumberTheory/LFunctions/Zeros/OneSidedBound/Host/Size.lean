@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.ClassNumber
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.CyclotomicClassNumber
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.JetScale.Host
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Host.RootDiscr
 
 /-!
 # The root discriminant and class number of the host at admissible data
