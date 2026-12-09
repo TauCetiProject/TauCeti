@@ -274,6 +274,13 @@ theorem norm_iSupAbs_sub_iSupAbs_le {x y : κ → BoundedFn ι}
   exact ⟨by linarith [key x y hy h i],
     by linarith [key y x hx (fun k ↦ norm_sub_rev (x k) (y k) ▸ h k) i]⟩
 
+/-- A family of bounded real functions with totally bounded range has bounded norms. -/
+theorem bddAbove_range_norm_of_totallyBounded {x : κ → BoundedFn ι}
+    (hx : TotallyBounded (range x)) : BddAbove (range fun k ↦ ‖x k‖) := by
+  change BddAbove (range (norm ∘ x))
+  rw [range_comp]
+  exact hx.isBounded.bddAbove_norm
+
 /-- On finite families, the coordinatewise supremum of absolute values is `1`-Lipschitz for the
 supremum norm of the family. -/
 theorem lipschitzWith_iSupAbs [Fintype κ] :
@@ -291,8 +298,7 @@ theorem tendsto_iSupAbs_finset_of_totallyBounded {x : κ → BoundedFn ι}
     (hx : TotallyBounded (range x)) :
     Tendsto (fun s : Finset κ ↦ iSupAbs fun k : s ↦ x k) atTop (𝓝 (iSupAbs x)) := by
   classical
-  have hb : BddAbove (range fun k ↦ ‖x k‖) := by
-    simpa only [← range_comp, Function.comp_def] using hx.isBounded.bddAbove_norm
+  have hb := bddAbove_range_norm_of_totallyBounded hx
   refine Metric.tendsto_atTop.2 fun ε hε ↦ ?_
   obtain ⟨t, hts, htf, hcover⟩ := Metric.finite_approx_of_totallyBounded hx (ε / 2) (half_pos hε)
   choose k hk using fun (y : t) ↦ hts y.property
