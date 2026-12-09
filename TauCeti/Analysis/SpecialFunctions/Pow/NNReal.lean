@@ -76,7 +76,10 @@ the corresponding bound in the limit of the `Lᵖ` seminorms. This is a case of 
 Dually, `ε⁻¹ ^ d → ∞` as `ε → 0⁺` for `d > 0`, so a finite constant factor in a power-law bound
 `c * ε⁻¹ ^ d` is absorbed by any larger exponent `d'`, as in box-counting estimates.
 A nonnegative real power, being monotone and continuous on `ℝ≥0∞`, commutes with lower limits
-along any nontrivial filter.
+along any nontrivial filter. A product of powers `a ^ r * b ^ s` with `0 < r` and `0 ≤ s` tends to
+`0` when `a → 0` and `b` is eventually bounded by a finite constant. Its geometric-mean case
+`r + s = 1` is the last step of density arguments in interpolation, where one endpoint error
+vanishes and the other stays bounded.
 
 A real power of `ENNReal.ofReal (a * r)` with `0 ≤ a` splits as `ofReal a ^ d * ofReal r ^ d`
 for every exponent `d`, since neither factor is `∞`. This rescales the gauge `(2 r) ^ d` of
@@ -178,6 +181,8 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 * `ENNReal.tendsto_const_mul_rpow_one_div_atTop`: `M * c ^ (1 / p) → M` as `p → ∞` for
   `c ∉ {0, ∞}` and any `M : ℝ≥0∞`.
 * `ENNReal.liminf_rpow`: `(liminf u) ^ q = liminf (u ^ q)` for `0 ≤ q` along a nontrivial filter.
+* `ENNReal.tendsto_rpow_mul_rpow_of_tendsto_zero`: `a ^ r * b ^ s → 0` when `a → 0`, `b` is
+  eventually at most a finite `c`, `0 < r` and `0 ≤ s`.
 * `ENNReal.tendsto_inv_rpow_nhdsGT_zero`: `ε⁻¹ ^ d → ∞` as `ε → 0⁺` in `ℝ≥0`, for `d > 0`.
 * `ENNReal.eventually_mul_inv_rpow_le`: `c * ε⁻¹ ^ d ≤ ε⁻¹ ^ d'` for small `ε > 0`, for finite `c`
   and `d < d'`.
@@ -194,6 +199,8 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 * `ENNReal.rpow_one_sub_inv_mul_le_add_rpow`: `x ^ (1 - 1 / r) * y ≤ x + y ^ r` for `r ≥ 1`.
 * `ENNReal.enorm_rpow_le_two_rpow_mul_add_of_norm_le_add`: `‖a‖ ≤ ‖b‖ + ‖c‖` gives
   `‖a‖ₑ ^ q ≤ 2 ^ (q - 1) * (‖b‖ₑ ^ q + ‖c‖ₑ ^ q)` for `q ≥ 1`.
+* `ENNReal.rpow_add_le_two_rpow_max_sub_one_mul_rpow_add_rpow`:
+  `(x + y) ^ q ≤ 2 ^ (max q 1 - 1) * (x ^ q + y ^ q)` for every `q ≥ 0`.
 * `ENNReal.rpow_le_rpow_tsum_rpow_div`: `a j ^ p ≤ (∑' i, a i ^ r) ^ (p / r)` for `0 < r` and
   `0 ≤ p`.
 * `NNReal.rpow_neg_mem_Icc_iff`: an interval of negative powers is equivalent to an interval
@@ -598,6 +605,20 @@ theorem liminf_rpow {ι : Type*} {l : Filter ι} [l.NeBot] (u : ι → ℝ≥0�
     Filter.liminf u l ^ q = Filter.liminf (fun i ↦ u i ^ q) l :=
   (monotone_rpow_of_nonneg hq).map_liminf_of_continuousAt u continuous_rpow_const.continuousAt
 
+/-- A product of powers `a ^ r * b ^ s` with `0 < r` and `0 ≤ s` tends to `0` when `a` tends to
+`0` and `b` is eventually bounded by a finite constant. The weights need not sum to `1`; the
+geometric-mean case is `r + s = 1`. -/
+theorem tendsto_rpow_mul_rpow_of_tendsto_zero {ι : Type*} {l : Filter ι} {a b : ι → ℝ≥0∞}
+    {c : ℝ≥0∞} {r s : ℝ} (ha : Filter.Tendsto a l (𝓝 0)) (hb : ∀ᶠ i in l, b i ≤ c)
+    (hc : c ≠ ∞) (hr : 0 < r) (hs : 0 ≤ s) :
+    Filter.Tendsto (fun i ↦ a i ^ r * b i ^ s) l (𝓝 0) := by
+  have h0 := ((continuous_rpow_const (y := r)).tendsto 0).comp ha
+  rw [zero_rpow_of_pos hr] at h0
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+    (by simpa using Tendsto.mul_const h0 (.inr (rpow_ne_top_of_nonneg hs hc)))
+    (.of_forall fun _ ↦ zero_le) (hb.mono fun i hi ↦ ?_)
+  exact mul_le_mul' le_rfl (rpow_le_rpow hi hs)
+
 /-- As `ε → 0⁺` in `ℝ≥0`, `ε⁻¹ ^ d → ∞` for every positive exponent `d`. -/
 theorem tendsto_inv_rpow_nhdsGT_zero {d : ℝ} (hd : 0 < d) :
     Filter.Tendsto (fun ε : ℝ≥0 ↦ (ε : ℝ≥0∞)⁻¹ ^ d) (𝓝[>] 0) (𝓝 ∞) := by
@@ -761,6 +782,17 @@ theorem enorm_rpow_le_two_rpow_mul_add_of_norm_le_add {E G H : Type*} [Seminorme
       using ENNReal.ofReal_le_ofReal h
   exact (ENNReal.rpow_le_rpow h' (by linarith)).trans
     (ENNReal.rpow_add_le_mul_rpow_add_rpow _ _ hq)
+
+/-- The power mean inequality `(x + y) ^ q ≤ 2 ^ (max q 1 - 1) * (x ^ q + y ^ q)` for every
+`q ≥ 0`: the constant is `2 ^ (q - 1)` for `q ≥ 1` by convexity, and `1` for `q ≤ 1` by
+subadditivity of `t ↦ t ^ q`. -/
+theorem rpow_add_le_two_rpow_max_sub_one_mul_rpow_add_rpow (x y : ℝ≥0∞) {q : ℝ} (hq : 0 ≤ q) :
+    (x + y) ^ q ≤ 2 ^ (max q 1 - 1) * (x ^ q + y ^ q) := by
+  rcases le_total 1 q with h | h
+  · rw [max_eq_left h]
+    exact rpow_add_le_mul_rpow_add_rpow _ _ h
+  · rw [max_eq_right h, sub_self, rpow_zero, one_mul]
+    exact rpow_add_le_add_rpow _ _ hq h
 
 /-- For `0 < r` and `0 ≤ p`, the `p`-th power of each term of a family `a` in `ℝ≥0∞` is at most
 the `p`-th power `(∑' i, a i ^ r) ^ (p / r)` of the `ℓʳ` norm of the family. -/

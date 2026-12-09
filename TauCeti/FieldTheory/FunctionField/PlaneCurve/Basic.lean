@@ -87,7 +87,11 @@ theorem finiteDimensional_and_isSeparable_of_aeval_pderiv_one_ne_zero
   have hq' : aeval y (derivative q) ≠ 0 := by
     rwa [derivative_map, Bivariate.aeval_map_eq_aeval_equivMvPolynomial, RatFunc.algebraMap_X,
       ← Bivariate.pderiv_one_equivMvPolynomial, AlgEquiv.apply_symm_apply]
-  exact finiteDimensional_and_isSeparable_of_aeval_derivative_ne_zero hgen hq hq'
+  have hsep := isSeparable_of_aeval_derivative_ne_zero hq hq'
+  have := IntermediateField.adjoin.finiteDimensional hsep.isIntegral
+  exact ⟨((IntermediateField.equivOfEq hgen).trans
+    IntermediateField.topEquiv).toLinearEquiv.finiteDimensional,
+    algebra_isSeparable_of_aeval_derivative_ne_zero hgen hq hq'⟩
 
 end RatFunc
 
