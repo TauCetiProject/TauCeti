@@ -34,6 +34,10 @@ to `r + k`. Euler's Gamma integral then gives exactly the negative-binomial mass
 * `TauCeti.Probability.mixedPoissonMeasure_map_toNNReal_gammaMeasure` — the same identity for the
   mixed Poisson law `TauCeti.Probability.mixedPoissonMeasure`, whose mixing measure lives on the
   rates `ℝ≥0`; the Gamma law is carried there by `Real.toNNReal`.
+* `TauCeti.Probability.withDensity_pi_poissonMeasure_singleton_gammaMeasure` — weighting a Gamma
+  law by the probability of independent Poisson counts `k` of the common rate gives an explicit
+  multiple of the Gamma law with shape shifted by `∑ i, k i` and rate by the number of counts.
+  This is the unnormalized posterior of the Gamma–Poisson model.
 * `Real.gammaKernel_mul_exp_mul_pow_div_factorial` — the pointwise algebra it runs on: at every
   point, `c ^ r / Γ r * x ^ (r - 1) * exp (-(c * x))` times `exp (-x) * x ^ k / k !`
   collects into `c ^ r / (Γ r * k !) * (x ^ (r + k - 1) * exp (-((c + 1) * x)))`. The identity is
@@ -242,6 +246,49 @@ theorem mixedPoissonMeasure_map_toNNReal_gammaMeasure {r p : ℝ} (hr : 0 < r) (
       negativeBinomialMeasure r p := by
   rw [mixedPoissonMeasure_def, Measure.bind_map (by fun_prop) (by fun_prop)]
   exact bind_gammaMeasure_poissonMeasure hr hp hp1
+
+/-- **A Gamma law weighted by a Poisson likelihood.** Weighting the Gamma law of shape `a` and
+rate `c` by the probability that independent Poisson counts of common rate `x`, indexed by a
+finite type `ι`, take the values `k` gives a multiple of the Gamma law of shape `a + ∑ i, k i` and
+rate `c + card ι`. The multiple, which is the integral of that probability against the Gamma law,
+is `c ^ a * Γ(a + ∑ i, k i) / (Γ(a) * (c + card ι) ^ (a + ∑ i, k i) * ∏ i, (k i)!)`.
+
+Only the updated shape and rate need to be positive. -/
+theorem withDensity_pi_poissonMeasure_singleton_gammaMeasure {ι : Type*} [Fintype ι] {a c : ℝ}
+    (k : ι → ℕ) (ha : 0 < a + ∑ i, (k i : ℝ)) (hc : 0 < c + Fintype.card ι) :
+    (gammaMeasure a c).withDensity
+        (fun x ↦ Measure.pi (fun _ : ι ↦ poissonMeasure x.toNNReal) {k}) =
+      ENNReal.ofReal (c ^ a * Real.Gamma (a + ∑ i, (k i : ℝ)) /
+          (Real.Gamma a * (c + Fintype.card ι) ^ (a + ∑ i, (k i : ℝ)) *
+            ∏ i, ((k i).factorial : ℝ))) •
+        gammaMeasure (a + ∑ i, (k i : ℝ)) (c + Fintype.card ι) := by
+  -- The likelihood of `k` at the rate `x` is a product of Poisson masses.
+  have hlik : (fun x : ℝ ↦ Measure.pi (fun _ : ι ↦ poissonMeasure x.toNNReal) {k}) =
+      fun x ↦ ENNReal.ofReal
+        (∏ i, (Real.exp (-(x.toNNReal : ℝ)) * (x.toNNReal : ℝ) ^ k i / (k i).factorial)) := by
+    funext x
+    rw [Measure.pi_singleton, ENNReal.ofReal_prod_of_nonneg (fun i _ ↦ by positivity)]
+    simp only [poissonMeasure_singleton]
+  rw [hlik, gammaMeasure_eq_withDensity_ofReal, gammaMeasure_eq_withDensity_ofReal,
+    ← withDensity_mul _ (measurable_gammaPDFReal a c).ennreal_ofReal (by fun_prop),
+    ← withDensity_smul _ (measurable_gammaPDFReal _ _).ennreal_ofReal]
+  congr 1
+  funext x
+  simp only [Pi.mul_apply, Pi.smul_apply, smul_eq_mul]
+  rcases lt_or_ge x 0 with hx | hx
+  · simp [gammaPDFReal, not_le.2 hx]
+  -- On the positive half-line the two densities differ by the stated constant.
+  rw [Real.coe_toNNReal x hx, ← ENNReal.ofReal_mul' (by positivity),
+    ← ENNReal.ofReal_mul' (gammaPDFReal_nonneg ha hc x), gammaPDFReal_of_nonneg hx,
+    gammaPDFReal_of_nonneg hx]
+  congr 1
+  have h := Real.gammaKernel_mul_prod_exp_mul_pow_div_factorial c a (fun _ ↦ 1) k x
+  simp only [one_mul, one_pow, Finset.prod_const_one, mul_one, Finset.sum_const,
+    Finset.card_univ, nsmul_eq_mul] at h
+  rw [h]
+  have := (Real.Gamma_pos_of_pos ha).ne'
+  have := (Real.rpow_pos_of_pos hc (a + ∑ i, (k i : ℝ))).ne'
+  field_simp
 
 end Probability
 
