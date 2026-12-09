@@ -11,6 +11,8 @@ public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Rooting
 public import TauCeti.RepresentationTheory.KLR.Parameters.Homogeneous
 public import TauCeti.RepresentationTheory.KLR.Parameters.Rescale
 
+import TauCeti.Algebra.Group.PowMonoidHom
+
 /-!
 # Rescaling classes of quiver Hecke parameters
 
@@ -34,6 +36,13 @@ argument still works when the diagram can be rooted so that every child `j` of `
 Every finite-type diagram can be rooted this way (`TauCeti.IsFiniteType.exists_isRooting`), and a
 rooting leaves homogeneous families no lower coefficients, so in finite type all homogeneous
 families are rescalings of one another, over any commutative ring.
+
+On a single edge the dot scale factors `μ j ^ (-a j i) / μ i ^ (-a i j)` are exactly the `g`-th
+powers of units, `g = gcd(-a i j, -a j i)`, by Bézout's identity. So for two colours, families
+without lower coefficients are rescalings of one another exactly when their leading ratios differ by
+a `g`-th power. Lower coefficients carry further invariants: suitable monomials in `s i j ^ (p q)`,
+`t i j` and `t j i`, such as `(s i j ^ (1 1)) ^ 2 / (t i j t j i)` for `A₁^(1)`, are unchanged by
+rescaling.
 
 A rescaling of the parameters corresponds to rescaling the dots and crossings of the quiver Hecke
 algebra, so these are the parameter families whose algebras are identified by such a change of
@@ -66,6 +75,12 @@ generators. Everything holds over an arbitrary commutative ring.
   child joined simply to its parent, multiple edges allowed.
 * `TauCeti.KLR.Parameters.exists_rescale_eq_of_isFiniteType`: **in finite type, any two homogeneous
   families are rescalings of one another.**
+* `TauCeti.KLR.Parameters.exists_pow_div_pow_eq_iff`: the dot scale factors on an edge are the
+  `gcd(-a i j, -a j i)`-th powers of units.
+* `TauCeti.KLR.Parameters.exists_rescale_ofUnits_eq_iff_of_forall_eq_or_eq`: for two colours,
+  families without lower coefficients are rescalings of one another exactly when their leading
+  ratios differ by such a power.
+* `TauCeti.KLR.Parameters.rescale_s_pow_mul_inv`: rescaling invariants from lower coefficients.
 
 ## References
 
@@ -133,6 +148,19 @@ theorem leadingRatio_rescale (P : Parameters A k) (μ : I → kˣ) (κ : ∀ i j
   simp only [ofMul_mul, ofMul_div, ofMul_inv]
   abel
 
+/-- Symmetric scaling preserves leading ratios: the common scale factor cancels. -/
+@[simp]
+theorem leadingRatio_scale (P : Parameters A k) (c : Sym2 I → kˣ)
+    {i j : I} (h : i ≠ j) :
+    (P.scale c).leadingRatio i j h = P.leadingRatio i j h := by
+  simp [leadingRatio_def, Sym2.eq_swap]
+
+/-- Brundan's primed parameters have the same leading ratios as the original family. -/
+@[simp]
+theorem leadingRatio_primed (P : Parameters A k) {i j : I} (h : i ≠ j) :
+    P.primed.leadingRatio i j h = P.leadingRatio i j h := by
+  simp [leadingRatio_def, div_eq_mul_inv, mul_comm]
+
 /-! ### Families without lower coefficients -/
 
 /-- **Families without lower coefficients are rescalings of one another exactly when their leading
@@ -187,6 +215,21 @@ def ratioClass (P : Parameters A k) : (diagramGraph A.cartan).FirstCohomology k�
 
 theorem ratioClass_def (P : Parameters A k) :
     P.ratioClass = FirstCohomology.mk _ _ P.ratioCochain := (rfl)
+
+/-- Symmetric scaling preserves the cohomology class of the leading ratios. -/
+@[simp]
+theorem ratioClass_scale (P : Parameters A k) (c : Sym2 I → kˣ) :
+    (P.scale c).ratioClass = P.ratioClass := by
+  rw [ratioClass_def, ratioClass_def]
+  congr 1
+  exact Subtype.ext (funext fun d ↦ by simp only [ratioCochain_apply, leadingRatio_scale])
+
+/-- Brundan's primed parameters have the same cohomology class of leading ratios. -/
+@[simp]
+theorem ratioClass_primed (P : Parameters A k) : P.primed.ratioClass = P.ratioClass := by
+  rw [ratioClass_def, ratioClass_def]
+  congr 1
+  exact Subtype.ext (funext fun d ↦ by simp only [ratioCochain_apply, leadingRatio_primed])
 
 /-- Change of coefficient ring maps the class of the leading ratios along the induced map of unit
 groups. -/
@@ -343,5 +386,91 @@ theorem exists_rescale_eq_of_isFiniteType (hF : IsFiniteType A.cartan) {P P' : P
     (hP : P.IsHomogeneous) (hP' : P'.IsHomogeneous) : ∃ μ κ, P.rescale μ κ = P' :=
   have ⟨_, hroot⟩ := hF.exists_isRooting
   exists_rescale_eq_of_isRooting hroot hP hP'
+
+/-! ### A single edge -/
+
+/-- **The dot scale factors on an edge are exactly the `g`-th powers of units**, for
+`g = gcd(-a i j, -a j i)`: by Bézout's identity every factor `μ j ^ (-a j i) / μ i ^ (-a i j)` is a
+`g`-th power, and every `g`-th power is such a factor. For `i = j` both sides say `u = 1`. -/
+theorem exists_pow_div_pow_eq_iff (i j : I) (u : kˣ) :
+    (∃ μ : I → kˣ, μ j ^ edgeDegree A j i / μ i ^ edgeDegree A i j = u) ↔
+      u ∈ (powMonoidHom ((edgeDegree A i j).gcd (edgeDegree A j i)) : kˣ →* kˣ).range := by
+  rw [← TauCeti.range_powMonoidHom_sup_range_powMonoidHom, sup_comm, Subgroup.mem_sup]
+  constructor
+  · rintro ⟨μ, rfl⟩
+    exact ⟨_, ⟨μ j, rfl⟩, _, ⟨(μ i)⁻¹, rfl⟩, by simp [div_eq_mul_inv]⟩
+  · rintro ⟨_, ⟨x, rfl⟩, _, ⟨y, rfl⟩, rfl⟩
+    classical
+    by_cases h : i = j
+    · subst h
+      exact ⟨1, by simp [edgeDegree_def]⟩
+    · exact ⟨fun l ↦ if l = j then x else y⁻¹, by simp [h, div_eq_mul_inv]⟩
+
+/-- **Rescaling moves the leading ratio of a pair of colours by a `g`-th power of a unit**, for
+`g = gcd(-a i j, -a j i)`, whatever the lower coefficients. -/
+theorem leadingRatio_rescale_div_mem (P : Parameters A k) (μ : I → kˣ)
+    (κ : ∀ i j : I, i ≠ j → kˣ) {i j : I} (h : i ≠ j) :
+    (P.rescale μ κ).leadingRatio i j h / P.leadingRatio i j h ∈
+      (powMonoidHom ((edgeDegree A i j).gcd (edgeDegree A j i)) : kˣ →* kˣ).range := by
+  rw [leadingRatio_rescale, mul_div_cancel_left]
+  exact (exists_pow_div_pow_eq_iff i j _).mp ⟨μ, rfl⟩
+
+/-- **For two colours, families without lower coefficients are rescalings of one another exactly
+when their leading ratios differ by a `g`-th power of a unit**, `g = gcd(-a i j, -a j i)`. For
+`(a i j, a j i) = (-2, -3)` every unit is such a power; for `a i j = a j i = -2` only the squares
+are, a proper subgroup of `ℚˣ` but not of `ℂˣ`. -/
+theorem exists_rescale_ofUnits_eq_iff_of_forall_eq_or_eq {i j : I} (h : i ≠ j)
+    (hI : ∀ l, l = i ∨ l = j) (t t' : ∀ i j : I, i ≠ j → kˣ) (ht ht') :
+    (∃ μ κ, (ofUnits t ht : Parameters A k).rescale μ κ = ofUnits t' ht') ↔
+      (ofUnits t' ht' : Parameters A k).leadingRatio i j h /
+          (ofUnits t ht : Parameters A k).leadingRatio i j h ∈
+        (powMonoidHom ((edgeDegree A i j).gcd (edgeDegree A j i)) : kˣ →* kˣ).range := by
+  set P : Parameters A k := ofUnits t ht
+  set P' : Parameters A k := ofUnits t' ht'
+  refine ⟨fun ⟨μ, κ, hμκ⟩ ↦ by rw [← hμκ]; exact leadingRatio_rescale_div_mem P μ κ h,
+    fun hu ↦ ?_⟩
+  obtain ⟨μ, hμ⟩ := (exists_pow_div_pow_eq_iff i j _).mpr hu
+  have hij : P'.leadingRatio i j h =
+      P.leadingRatio i j h * (μ j ^ edgeDegree A j i / μ i ^ edgeDegree A i j) := by
+    rw [hμ, mul_div_cancel]
+  refine (exists_rescale_ofUnits_eq_iff t t' ht ht').mpr ⟨μ, fun a b hab ↦ ?_⟩
+  -- With two colours, every ordered pair of distinct colours is `(i, j)` or `(j, i)`.
+  rcases hI a with rfl | rfl <;> rcases hI b with rfl | rfl
+  · exact absurd rfl hab
+  · exact hij
+  · rw [P'.leadingRatio_symm h, P.leadingRatio_symm h, hij, mul_inv, inv_div]
+  · exact absurd rfl hab
+
+/-- **Lower coefficients give further rescaling invariants.** For natural numbers `m = m₁ + m₂`
+with `m p = m₁ (-a i j)` and `m q = m₂ (-a j i)`, the element
+`(s i j ^ (p q)) ^ m / (t i j ^ m₁ t j i ^ m₂)` is unchanged by rescaling. For a homogeneous
+coefficient (`p dᵢ + q dⱼ = -dᵢ a i j`) one may take `m = (-a i j)(-a j i)`, `m₁ = p (-a j i)` and
+`m₂ = q (-a i j)`. For `A₁^(1)`, with `a i j = a j i = -2` and `p = q = 1`, the exponents `m = 2`,
+`m₁ = m₂ = 1` give the invariant `(s i j ^ (1 1)) ^ 2 / (t i j t j i)`. -/
+theorem rescale_s_pow_mul_inv (P : Parameters A k) (μ : I → kˣ) (κ : ∀ i j : I, i ≠ j → kˣ)
+    {i j : I} (h : i ≠ j) (p : Fin (edgeDegree A i j)) (q : Fin (edgeDegree A j i))
+    {m m₁ m₂ : ℕ} (hm : m = m₁ + m₂) (hp : m * p = m₁ * edgeDegree A i j)
+    (hq : m * q = m₂ * edgeDegree A j i) :
+    (P.rescale μ κ).s i j h p q ^ m *
+        (((P.rescale μ κ).t i j h ^ m₁ * (P.rescale μ κ).t j i h.symm ^ m₂)⁻¹ : kˣ) =
+      P.s i j h p q ^ m * ((P.t i j h ^ m₁ * P.t j i h.symm ^ m₂)⁻¹ : kˣ) := by
+  -- Both the numerator and the denominator are multiplied by the same unit `U`.
+  subst hm
+  set U : kˣ := (κ i j h * κ j i h.symm) ^ (m₁ + m₂) * (μ i)⁻¹ ^ (m₁ * edgeDegree A i j) *
+    (μ j)⁻¹ ^ (m₂ * edgeDegree A j i)
+  have hs : (P.rescale μ κ).s i j h p q ^ (m₁ + m₂) = U * P.s i j h p q ^ (m₁ + m₂) := by
+    simp only [rescale_s, U, Units.val_mul, Units.val_pow_eq_pow_val, ← hp, ← hq]
+    ring
+  have ht : (P.rescale μ κ).t i j h ^ m₁ * (P.rescale μ κ).t j i h.symm ^ m₂ =
+      U * (P.t i j h ^ m₁ * P.t j i h.symm ^ m₂) := by
+    ext
+    simp only [rescale_t, U, Units.val_mul, Units.val_pow_eq_pow_val]
+    ring
+  clear_value U
+  rw [hs, ht, mul_inv_rev, Units.val_mul]
+  calc
+    _ = (P.s i j h p q ^ (m₁ + m₂) *
+        ((P.t i j h ^ m₁ * P.t j i h.symm ^ m₂)⁻¹ : kˣ)) * (U * ↑U⁻¹) := by ring
+    _ = _ := by rw [U.mul_inv, mul_one]
 
 end TauCeti.KLR.Parameters
