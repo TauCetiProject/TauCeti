@@ -92,7 +92,7 @@ theorem isContactFormAt_mpullback_iff {f : M → N} {x : M} {α : RoughForm J N 
     ext i
     fin_cases i <;> rfl
   have hzero : mpullback I J f α x = 0 ↔ α (f x) = 0 := by
-    simpa only [mpullback_zero, Pi.zero_apply] using
+    simpa only [map_zero, Pi.zero_apply] using
       (mpullback_apply_eq_mpullback_apply_iff («ω» := α) (η := 0) hdf.2)
   constructor
   · intro h
@@ -170,6 +170,26 @@ theorem mpullback_mextDerivₗ_eq_zero_of_isHorizontalMap {f : M → N}
     mpullback f hf (mextDerivₗ J 1 α) = 0 := by
   rw [← mextDerivₗ_mpullback, (isHorizontalMap_kerDistribution_iff_mpullback_eq_zero α hf).1 hfα,
     map_zero]
+
+omit [IsManifold I 2 M] in
+/-- A map horizontal for the kernel of a one-form `α` sends tangent vectors into the kernel of
+`α`. -/
+theorem apply_mfderiv_of_isHorizontalMap {f : M → N} {α : SmoothForm J N ℝ 1}
+    (hfα : IsHorizontalMap I α.kerDistribution f) (x : M) (v : TangentSpace I x) :
+    α.val (f x) ![mfderiv I J f x v] = 0 :=
+  mem_kerDistribution.1 (hfα.mfderiv_mem x v)
+
+/-- The tangent images of a smooth map horizontal for the kernel of a one-form `α` are isotropic
+for `dα`. -/
+theorem mextDeriv_mfderiv_mfderiv_of_isHorizontalMap {f : M → N} {α : SmoothForm J N ℝ 1}
+    (hf : ContMDiff I J ∞ f) (hfα : IsHorizontalMap I α.kerDistribution f) (x : M)
+    (v w : TangentSpace I x) :
+    mextDeriv α.val (f x) ![mfderiv I J f x v, mfderiv I J f x w] = 0 := by
+  have h := congrArg (fun φ : SmoothForm I M ℝ 2 ↦ φ.val x ![v, w])
+    (mpullback_mextDerivₗ_eq_zero_of_isHorizontalMap hf hfα)
+  simp only [coe_mpullback, TauCeti.mpullback_apply_pair, mextDerivₗ_apply] at h
+  rw [h]
+  simp
 
 /-- Pullback by a smooth map with bijective differentials preserves contactness. -/
 theorem IsContactForm.mpullback {α : SmoothForm J N ℝ 1} (hα : α.IsContactForm)

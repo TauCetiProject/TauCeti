@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
-public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Analysis.Normed.Operator.Mul
 public import Mathlib.Topology.Algebra.Module.Complement
@@ -376,6 +376,26 @@ theorem continuous_complexAntilinearPart :
 
 end Normed
 
+open Complex in
+open scoped ComplexConjugate in
+/-- For a compatible real and Hermitian metric, the `(0,1)` part of the real covector
+`⟪g, ·⟫_ℝ` is the conjugate-linear covector `w ↦ ½ ⟪w,g⟫_ℂ`. -/
+theorem complexAntilinearPart_ofRealCLM_comp_innerSL_apply
+    {T : Type*} [NormedAddCommGroup T] [InnerProductSpace ℂ T]
+    [InnerProductSpace ℝ T] [IsScalarTower ℝ ℂ T]
+    (hmetric : ∀ v w : T, (inner ℂ v w).re = inner ℝ v w) (g w : T) :
+    (Complex.ofRealCLM.comp (innerSL ℝ g)).complexAntilinearPart w =
+      (2 : ℂ)⁻¹ * inner ℂ w g := by
+  have hc : (inner ℝ g w : ℂ) + I * (inner ℝ g (I • w) : ℂ) = inner ℂ w g := by
+    rw [← hmetric, ← hmetric, inner_smul_right]
+    calc
+      _ = conj (inner ℂ g w) := by
+        apply Complex.ext <;> simp [-inner_conj_symm]
+      _ = inner ℂ w g := inner_conj_symm w g
+  rw [ContinuousLinearMap.complexAntilinearPart_apply]
+  simp only [ContinuousLinearMap.comp_apply, Complex.ofRealCLM_apply, innerSL_apply_apply,
+    smul_eq_mul, hc, ← Complex.coe_smul, Complex.ofReal_inv, Complex.ofReal_ofNat]
+
 /-! ### The complex-linear part of a linear symplectic map -/
 
 section Symplectic
@@ -441,13 +461,18 @@ theorem coe_toLinearEquiv_complexLinearPartEquiv (Ψ : V →L[ℝ] V)
     ((Ψ.complexLinearPartEquiv hΨ).toLinearEquiv : V →ₗ[ℂ] V) = Ψ.complexLinearPart :=
   (rfl)
 
+omit [FiniteDimensional ℂ V] in
 /-- The complex-linear part of a real-linear endomorphism preserving `Im ⟪·, ·⟫` has nonzero
-determinant. -/
+determinant. In infinite dimension this holds by Mathlib's convention that the determinant is
+`1` there. -/
 theorem det_complexLinearPart_ne_zero {Ψ : V →L[ℝ] V}
     (hΨ : ∀ x y, (⟪Ψ x, Ψ y⟫_ℂ).im = (⟪x, y⟫_ℂ).im) :
     LinearMap.det (Ψ.complexLinearPart : V →ₗ[ℂ] V) ≠ 0 := by
-  rw [← coe_toLinearEquiv_complexLinearPartEquiv Ψ hΨ]
-  exact (Ψ.complexLinearPartEquiv hΨ).toLinearEquiv.isUnit_det'.ne_zero
+  by_cases h : FiniteDimensional ℂ V
+  · rw [← coe_toLinearEquiv_complexLinearPartEquiv Ψ hΨ]
+    exact (Ψ.complexLinearPartEquiv hΨ).toLinearEquiv.isUnit_det'.ne_zero
+  · rw [LinearMap.det_eq_one_of_not_module_finite (R := ℂ) h]
+    exact one_ne_zero
 
 /-- The automorphism `ContinuousLinearMap.complexLinearPartEquiv` acts as the complex-linear
 part. -/

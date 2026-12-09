@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.FubiniStudy
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.Moebius
+public import TauCeti.Geometry.Manifold.Instances.OnePoint.PSLAction
 public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.SpecialUnitary
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
@@ -25,11 +26,16 @@ Fubini–Study form `ω_FS` (`OnePoint.fubiniStudyForm`): for `A ∈ SL(2, ℂ)`
 elements of the projective special unitary group `PSU(2)`, the range of
 `Matrix.specialUnitaryGroup.toPSL`
 (`OnePoint.mpullback_smul_fubiniStudyForm_eq_self_iff_mem_range_toPSL`). Classically `PSU(2)` is
-the rotation group of the round sphere; the comparison with the round metric is not made here.
+the rotation group of the round sphere; the comparison with the round metric is
+`OnePoint.forall_eval₂_fubiniStudyForm_mfderiv_smul_I_mul_iff_mem_range_toPSL`, in
+`TauCeti.Geometry.Manifold.Instances.OnePoint.Isometry`.
 More generally, the transformation of `M ∈ GL(2, ℂ)` preserves `ω_FS` exactly when `Mᴴ M` is a
 real scalar matrix, that is, when `M` is a nonzero multiple of a unitary matrix
 (`OnePoint.mpullback_smul_fubiniStudyForm_eq_self_iff_exists_star_mul_self_eq_scalar`), since `M`
-is a matrix of `SL(2, ℂ)` times a scalar matrix, which acts trivially.
+is a matrix of `SL(2, ℂ)` times a scalar matrix, which acts trivially. In terms of the
+diffeomorphisms of the Riemann sphere, for `a ≠ 0` the Möbius transformations preserving the
+area form `a • ω_FS` are exactly those of `PSU(2)`
+(`OnePoint.smul_mem_diffeomorphStabilizer_smul_fubiniStudyForm_iff`).
 
 In the affine coordinate the transformation of `A = !![a, b; c, d]` has derivative
 `det A / (c * z + d) ^ 2` (`OnePoint.mfderiv_smul_coe_apply`). Writing `ρ(z) = 1 / (π (1 + |z|²)²)`
@@ -51,6 +57,8 @@ are equal (`TauCeti.SmoothBundleForm.eq_of_forall_mem_dense`).
 * `OnePoint.mpullback_smul_fubiniStudyForm_eq_self_iff_exists_star_mul_self_eq_scalar`: an
   element `M` of `GL(2, ℂ)` preserves the Fubini–Study form exactly when `Mᴴ M` is a real scalar
   matrix.
+* `OnePoint.smul_mem_diffeomorphStabilizer_smul_fubiniStudyForm_iff`: for `a ≠ 0`, the Möbius
+  diffeomorphisms preserving `a • ω_FS` are those of `PSU(2)`.
 
 ## References
 
@@ -203,3 +211,29 @@ theorem mpullback_smul_fubiniStudyForm_eq_self_iff_exists_star_mul_self_eq_scala
     simp only [Pi.smul_def, smul_eq_mul]
 
 end OnePoint
+
+/-! ### The stabilizer of a scaled Fubini–Study form
+
+These are stated outside `namespace OnePoint`, whose point at infinity `∞` would make the
+smoothness exponent `∞` of `Diffeomorph.smul` ambiguous. -/
+
+/-- A Möbius transformation of `PSU(2)` preserves `a • ω_FS`, whatever `a`. -/
+theorem OnePoint.smul_mem_diffeomorphStabilizer_smul_fubiniStudyForm (a : ℝ) {g : PSL(2, ℂ)}
+    (hg : g ∈ Matrix.specialUnitaryGroup.toPSL.range) :
+    Diffeomorph.smul 𝓘(ℝ, Matrix.SpecialLinearGroup.Model (Fin 2) ℂ) 𝓘(ℝ, ℂ) ∞ g ∈
+      SmoothForm.diffeomorphStabilizer (a • OnePoint.fubiniStudyForm) := by
+  rw [SmoothForm.mem_diffeomorphStabilizer, _root_.map_smul]
+  exact congrArg (a • ·)
+    ((OnePoint.mpullback_smul_fubiniStudyForm_eq_self_iff_mem_range_toPSL g).2 hg)
+
+/-- **The Möbius stabilizer of a scaled Fubini–Study form is `PSU(2)`.** For `a ≠ 0`, the Möbius
+transformation of `g ∈ PSL(2, ℂ)` preserves the area form `a • ω_FS` exactly when `g` lies in
+`PSU(2)`. -/
+theorem OnePoint.smul_mem_diffeomorphStabilizer_smul_fubiniStudyForm_iff {a : ℝ} (ha : a ≠ 0)
+    (g : PSL(2, ℂ)) :
+    Diffeomorph.smul 𝓘(ℝ, Matrix.SpecialLinearGroup.Model (Fin 2) ℂ) 𝓘(ℝ, ℂ) ∞ g ∈
+        SmoothForm.diffeomorphStabilizer (a • OnePoint.fubiniStudyForm) ↔
+      g ∈ Matrix.specialUnitaryGroup.toPSL.range := by
+  rw [SmoothForm.mem_diffeomorphStabilizer, _root_.map_smul,
+    ← OnePoint.mpullback_smul_fubiniStudyForm_eq_self_iff_mem_range_toPSL]
+  exact (smul_right_injective _ ha).eq_iff

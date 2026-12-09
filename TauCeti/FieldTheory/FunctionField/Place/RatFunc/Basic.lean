@@ -69,6 +69,9 @@ becomes the bijection `TauCeti.Place.ratFuncEquiv`.
 * `TauCeti.Place.infinite_setOf_degree_eq_one_ratFunc` and
   `TauCeti.Place.infinite_setOf_degree_eq_one_adjoin`: over an infinite field, `k(x)` has
   infinitely many rational places, also when realized as `k⟮x⟯` for a transcendental `x`.
+* `TauCeti.Place.encard_setOf_degree_eq_one_ratFunc` and
+  `TauCeti.Place.encard_setOf_degree_eq_one_adjoin`: `k(x)` has exactly `#k + 1` rational places,
+  also when realized as `k⟮x⟯` for a transcendental `x`.
 
 That `k` is the exact field of constants of `k(x)` — Proposition 1.2.1(d) — is
 `TauCeti.algebraicClosure_ratFunc`.
@@ -553,16 +556,25 @@ theorem infinite_setOf_degree_eq_one_ratFunc [Infinite k] :
     {P : Place k (RatFunc k) | P.degree = 1}.Infinite :=
   Set.infinite_coe_iff.mp (Infinite.of_injective _ (ratFuncDegreeOneEquiv k).injective)
 
+/-- **`k(x)` has `#k + 1` rational places**, one for each point of `ℙ¹(k)`
+(`TauCeti.Place.ratFuncDegreeOneEquiv`); both sides are `⊤` when `k` is infinite. -/
+theorem encard_setOf_degree_eq_one_ratFunc :
+    {P : Place k (RatFunc k) | P.degree = 1}.encard = ENat.card k + 1 := by
+  refine (ENat.card_congr (ratFuncDegreeOneEquiv k).symm).trans ?_
+  -- The universe of the `PUnit` summand is otherwise left undetermined; take it to be `Unit`.
+  rw [ENat.card_congr (Equiv.optionEquivSumPUnit.{0} k), ENat.card_sum]
+  simp
+
 variable {k} in
-/-- For `x` transcendental over `k`, transport along `k⟮x⟯ ≃ₐ[k] RatFunc k` is an injective map
+/-- For `x` transcendental over `k`, transport along `k⟮x⟯ ≃ₐ[k] RatFunc k` is a bijection
 from the places of `k(x)` to those of `k⟮x⟯` preserving degrees. -/
-private theorem exists_injective_degree_eq_adjoin {F : Type*} [Field F] [Algebra k F] {x : F}
+private theorem exists_equiv_degree_eq_adjoin {F : Type*} [Field F] [Algebra k F] {x : F}
     (hx : Transcendental k x) :
-    ∃ τ : Place k (RatFunc k) → Place k (IntermediateField.adjoin k {x}),
-      Function.Injective τ ∧ ∀ P, (τ P).degree = P.degree :=
+    ∃ τ : Place k (RatFunc k) ≃ Place k (IntermediateField.adjoin k {x}),
+      ∀ P, (τ P).degree = P.degree :=
   let e := RatFunc.algEquivOfTranscendental x hx
-  let τ := equivOfRingEquiv (RingEquiv.refl k) e.toRingEquiv fun c ↦ e.commutes c
-  ⟨τ, τ.injective, degree_equivOfRingEquiv _ _ _⟩
+  ⟨equivOfRingEquiv (RingEquiv.refl k) e.toRingEquiv fun c ↦ e.commutes c,
+    degree_equivOfRingEquiv _ _ _⟩
 
 variable {k} in
 /-- **Every rational function field `k(x)` has a rational place**, also when realized as `k⟮x⟯` for
@@ -570,7 +582,7 @@ variable {k} in
 `k⟮x⟯ ≃ₐ[k] RatFunc k`. -/
 theorem exists_degree_eq_one_adjoin {F : Type*} [Field F] [Algebra k F] {x : F}
     (hx : Transcendental k x) : ∃ P : Place k (IntermediateField.adjoin k {x}), P.degree = 1 := by
-  obtain ⟨τ, -, hτ⟩ := exists_injective_degree_eq_adjoin hx
+  obtain ⟨τ, hτ⟩ := exists_equiv_degree_eq_adjoin hx
   exact ⟨τ (infty k), (hτ _).trans (degree_infty k)⟩
 
 variable {k} in
@@ -580,10 +592,21 @@ transport along this isomorphism preserves degrees. -/
 theorem infinite_setOf_degree_eq_one_adjoin [Infinite k] {F : Type*} [Field F] [Algebra k F]
     {x : F} (hx : Transcendental k x) :
     {P : Place k (IntermediateField.adjoin k {x}) | P.degree = 1}.Infinite := by
-  obtain ⟨τ, hτi, hτ⟩ := exists_injective_degree_eq_adjoin hx
-  refine ((infinite_setOf_degree_eq_one_ratFunc k).image hτi.injOn).mono ?_
+  obtain ⟨τ, hτ⟩ := exists_equiv_degree_eq_adjoin hx
+  refine ((infinite_setOf_degree_eq_one_ratFunc k).image τ.injective.injOn).mono ?_
   rintro _ ⟨P, hP, rfl⟩
   exact (hτ P).trans hP
+
+variable {k} in
+/-- **Every rational function field `k(x)` has `#k + 1` rational places**, also when realized as
+`k⟮x⟯` for `x` transcendental over `k` in any extension field: transport along
+`k⟮x⟯ ≃ₐ[k] RatFunc k` preserves degrees. Both sides are `⊤` when `k` is infinite. -/
+theorem encard_setOf_degree_eq_one_adjoin {F : Type*} [Field F] [Algebra k F] {x : F}
+    (hx : Transcendental k x) :
+    {P : Place k (IntermediateField.adjoin k {x}) | P.degree = 1}.encard = ENat.card k + 1 := by
+  obtain ⟨τ, hτ⟩ := exists_equiv_degree_eq_adjoin hx
+  rw [← encard_setOf_degree_eq_one_ratFunc k]
+  exact (Set.encard_congr (τ.subtypeEquiv fun P ↦ by simp [hτ])).symm
 
 end Place
 

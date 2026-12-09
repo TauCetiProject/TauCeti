@@ -23,7 +23,7 @@ that `Ω[k(X)⁄k]` is free of rank one over `k(X)` with basis `d X`, and in par
 
 * `TauCeti.kaehlerBasisRatFunc_apply`: evaluating `kaehlerBasisRatFunc` gives
   `D k (RatFunc k) RatFunc.X`.
-* `RatFunc.D_X_ne_zero`: `D k (RatFunc k) RatFunc.X ≠ 0`.
+* `TauCeti.RatFunc.D_X_ne_zero`: `D k (RatFunc k) RatFunc.X ≠ 0`.
 -/
 
 public section
@@ -56,7 +56,7 @@ theorem kaehlerBasisRatFunc_apply (i : Unit) :
 
 /-- The differential of the variable of a rational function field is nonzero. -/
 @[simp]
-theorem _root_.RatFunc.D_X_ne_zero : D k (RatFunc k) RatFunc.X ≠ 0 := by
+theorem RatFunc.D_X_ne_zero : D k (RatFunc k) RatFunc.X ≠ 0 := by
   simpa only [kaehlerBasisRatFunc_apply] using (kaehlerBasisRatFunc k).ne_zero ()
 
 end TauCeti

@@ -5,19 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.LeadingMinor.Basic
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
+import TauCeti.Analysis.Matrix.GramFactorization
 import TauCeti.Analysis.Matrix.Normed
 
 /-!
 # Hadamard bounds for leading-minor products on Gram matrices
 
 A leading-minor product evaluated on a Gram matrix is a product of Gram determinants of initial
-segments of the columns. Its absolute value is bounded by the product of squared column norms,
-each raised to its weight in the leading-minor product. This controls the diagonal of the Weyl
-evaluation kernel (the product of leading minors of the matrix of pairings). The bound remains
-valid when the columns are dependent. We also give the bound after applying a matrix to the
-columns and multiplying by a squared determinant, as needed for short Weyl coefficients.
+segments of the vector family. Its absolute value is bounded by the product of squared vector
+norms, each raised to its weight in the leading-minor product. The bound also applies to the
+columns of a matrix, whether or not they are independent. This controls the diagonal of the Weyl
+evaluation kernel (the product of leading minors of the matrix of pairings). We also give the
+bound after applying a matrix to the columns and multiplying by a squared determinant, as needed
+for short Weyl coefficients.
 
 The latter application is the Gram-minor estimate behind
 `New.weylNormSq_det_smul_weylRep_mulVec_weylEval_le` in [grh-lean][short-columns].
@@ -29,38 +32,40 @@ Here the estimate is obtained directly by Hadamard's inequality.
 public section
 
 open Finset Matrix MvPolynomial
-open scoped InnerProductSpace
 
 namespace TauCeti
 
-variable {ι J 𝕜 : Type*} [Fintype ι] [LinearOrder ι] [Fintype J] [RCLike 𝕜]
+variable {ι 𝕜 : Type*} [Fintype ι] [LinearOrder ι] [RCLike 𝕜]
 
-/-- The norm of `leadingMinorProd 𝕜 m` evaluated on the Gram matrix `Aᴴ * A` is bounded by
-the product of the squared Euclidean column norms, with exponents `leadingMinorWeight m j`. -/
-theorem norm_eval_leadingMinorProd_conjTranspose_mul_self_le (m : ι → ℕ) (A : Matrix J ι 𝕜) :
-    ‖eval (fun ij ↦ (Aᴴ * A) ij.1 ij.2) (leadingMinorProd 𝕜 m)‖ ≤
-      ∏ j, (∑ i, ‖A i j‖ ^ 2) ^ leadingMinorWeight m j := by
+/-- The norm of `leadingMinorProd 𝕜 m` evaluated on `gram 𝕜 v` is bounded by the product of
+squared norms of the vectors `v j`, with exponents `leadingMinorWeight m j`. -/
+theorem norm_eval_leadingMinorProd_gram_le {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] (m : ι → ℕ) (v : ι → E) :
+    ‖eval (fun ij ↦ gram 𝕜 v ij.1 ij.2) (leadingMinorProd 𝕜 m)‖ ≤
+      ∏ j, (‖v j‖ ^ 2) ^ leadingMinorWeight m j := by
   classical
-  let c (j : ι) := ∑ i, ‖A i j‖ ^ 2
   simp only [← aeval_eq_eval, leadingMinorProd_def, map_prod, map_pow, aeval_mvPolynomialMinor,
     norm_prod, norm_pow]
   calc
-    _ ≤ ∏ a : ι, (∏ j : {j // j ≤ a}, c j) ^ m a := by
+    _ ≤ ∏ a : ι, (∏ j : {j // j ≤ a}, ‖v j‖ ^ 2) ^ m a := by
       refine prod_le_prod₀ (fun _ _ ↦ by positivity) fun a _ ↦ ?_
-      let v (j : {j // j ≤ a}) : EuclideanSpace 𝕜 J := WithLp.toLp 2 fun i ↦ A i j
-      have hg : (Aᴴ * A).submatrix (fun j : {j // j ≤ a} ↦ j.val) Subtype.val = gram 𝕜 v := by
-        ext j k
-        simp [v, Matrix.mul_apply, EuclideanSpace.inner_toLp_toLp, dotProduct, RCLike.star_def,
-          mul_comm]
-      rw [hg]
+      rw [submatrix_gram]
       gcongr
-      rw [← ofReal_re_det_gram, RCLike.norm_of_nonneg (re_det_gram_nonneg v)]
-      simpa only [v, EuclideanSpace.norm_sq_eq, WithLp.ofLp_toLp, c] using
-        (re_det_gram_le_prod_norm_sq (𝕜 := 𝕜) v)
-    _ = ∏ a : ι, (∏ j with j ≤ a, c j) ^ m a := by
+      rw [← ofReal_re_det_gram, RCLike.norm_of_nonneg (re_det_gram_nonneg _)]
+      exact re_det_gram_le_prod_norm_sq (𝕜 := 𝕜) (v ∘ Subtype.val)
+    _ = ∏ a : ι, (∏ j with j ≤ a, ‖v j‖ ^ 2) ^ m a := by
       refine prod_congr rfl fun a _ ↦ ?_
       rw [← prod_subtype_eq_prod_filter, subtype_univ]
-    _ = _ := prod_prod_le_pow_eq_prod_pow_leadingMinorWeight c m
+    _ = _ := prod_prod_le_pow_eq_prod_pow_leadingMinorWeight (fun j ↦ ‖v j‖ ^ 2) m
+
+/-- The norm of `leadingMinorProd 𝕜 m` evaluated on the Gram matrix `Aᴴ * A` is bounded by
+the product of the squared Euclidean column norms, with exponents `leadingMinorWeight m j`. -/
+theorem norm_eval_leadingMinorProd_conjTranspose_mul_self_le {J : Type*} [Fintype J]
+    (m : ι → ℕ) (A : Matrix J ι 𝕜) :
+    ‖eval (fun ij ↦ (Aᴴ * A) ij.1 ij.2) (leadingMinorProd 𝕜 m)‖ ≤
+      ∏ j, (∑ i, ‖A i j‖ ^ 2) ^ leadingMinorWeight m j := by
+  simpa only [conjTranspose_mul_self_eq_gram, EuclideanSpace.norm_sq_eq, WithLp.ofLp_toLp]
+    using norm_eval_leadingMinorProd_gram_le m (fun j ↦ WithLp.toLp 2 fun i ↦ A i j)
 
 /-- A bound on `‖D.det‖ ^ 2` times the norm of `leadingMinorProd 𝕜 m` evaluated on the Gram
 matrix `(Y * Z)ᴴ * (Y * Z)`. The entry norms of `Y` and `D` and the matrix size are at most `R`,
@@ -90,11 +95,9 @@ theorem norm_det_sq_mul_norm_eval_leadingMinorProd_conjTranspose_mul_self_le (m 
       _ ≤ R * R ^ 2 := by simp only [sum_const, card_univ, nsmul_eq_mul]; gcongr
       _ = R ^ 3 := by ring
       _ ≤ R ^ 6 := pow_le_pow_right₀ h₁ (by decide)
-    have hd : ‖D.det‖ ^ 2 ≤ (R ^ 6) ^ Fintype.card ι := calc
-      _ ≤ (∏ i, ‖WithLp.toLp 2 (D i)‖) ^ 2 := by gcongr; exact D.norm_det_le_prod_norm_toLp
-      _ = ∏ i, ‖WithLp.toLp 2 (D i)‖ ^ 2 := by rw [prod_pow]
-      _ ≤ ∏ _i : ι, R ^ 6 := prod_le_prod₀ (fun _ _ ↦ by positivity) fun i _ ↦ hrow i
-      _ = _ := by simp
+    have hd : ‖D.det‖ ^ 2 ≤ (R ^ 6) ^ Fintype.card ι := by
+      simpa only [det_gram_toLp_eq_norm_det_sq, ← RCLike.ofReal_pow, RCLike.ofReal_re] using
+        re_det_gram_le_pow (𝕜 := 𝕜) (v := fun i ↦ WithLp.toLp 2 (D i)) hrow
     calc
       _ ≤ (R ^ 6) ^ Fintype.card ι * ∏ j, (R ^ 6) ^ leadingMinorWeight m j := by
         refine mul_le_mul hd

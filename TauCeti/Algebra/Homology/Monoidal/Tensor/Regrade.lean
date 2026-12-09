@@ -83,7 +83,9 @@ the regraded product in cochain degree `0`; on the right it introduces the sign 
 ## Main results
 
 * `ChainComplex.ι_regradeTensorHom_f`, `ChainComplex.ι_regradeTensorIso_inv_f`: the components of
-  the isomorphism, whose `hom` is `ChainComplex.regradeTensorHom`, and of its inverse on summands.
+  the isomorphism, whose `hom` is `ChainComplex.regradeTensorHom`, and of its inverse on summands,
+  also read from the summands of `K ⊗ L` in an arbitrary degree
+  (`ChainComplex.ιTensorObj_restrictionXIso_inv_comp_regradeTensorIso_inv_f`).
 * `ChainComplex.regradeTensorHom_naturality`, `ChainComplex.regradeTensorIso_inv_naturality`: the
   comparison is natural in both complexes.
 * `ChainComplex.regradeTensorHom_associativity`: the comparison is compatible with the associators
@@ -332,6 +334,21 @@ lemma ι_regradeTensorIso_inv_f (p q k : ℤ) (h : p + q = n₁ + n₂ - k) :
     ιTensorObj K L p q (n₁ + n₂ - k) h ≫ (regradeTensorIso n₁ n₂ K L).inv.f k =
       regradeTensorInvSummand n₁ n₂ K L p q k h :=
   ι_regradeTensorInvF n₁ n₂ K L p q k h
+
+/-- On the summand `K_p ⊗ L_q` of `K ⊗ L` in degree `j`, the identification with the regrading of
+`K ⊗ L` by `n₁ + n₂` in degree `k`, for `n₁ + n₂ - k = j`, followed by the inverse of
+`ChainComplex.regradeTensorIso` is `ChainComplex.regradeTensorInvSummand`. -/
+@[reassoc]
+lemma ιTensorObj_restrictionXIso_inv_comp_regradeTensorIso_inv_f {p q j k : ℤ} (hpq : p + q = j)
+    (hj : (embeddingUpIntDownIntSub (n₁ + n₂)).f k = j) :
+    ιTensorObj K L p q j hpq ≫
+        ((tensorObj K L).restrictionXIso (embeddingUpIntDownIntSub (n₁ + n₂)) hj).inv ≫
+        (regradeTensorIso n₁ n₂ K L).inv.f k =
+      regradeTensorInvSummand n₁ n₂ K L p q k (by simp at hj; omega) := by
+  subst hj
+  simp only [restrictionXIso, eqToIso_refl, Iso.refl_inv]
+  -- the terms of the regrading are those of `K ⊗ L`, so the identification is an identity
+  exact (_ ≫= Category.id_comp _).trans (ι_regradeTensorIso_inv_f n₁ n₂ K L p q k _)
 
 variable {n₁ n₂ K L} in
 private lemma regradeTensorSummand_naturality {K₂ L₂ : ChainComplex C ℤ} [K₂.HasTensor L₂]

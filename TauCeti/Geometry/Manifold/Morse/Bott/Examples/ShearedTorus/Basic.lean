@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.Bott.Complex
+public import TauCeti.Geometry.Manifold.Morse.Bott.Bundle.Basic
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Data.ZMod.Defs
 import TauCeti.Data.ZMod.FinEquiv
@@ -63,7 +63,9 @@ identity `∂ P + P ∂ = (R_A)_* - id` holds on these cellular chains
 `k ≢ 0 (mod n)` (`TauCeti.circlePolygonRotation_eq_id_iff`). The cellular cycles are the chains
 with constant edge coefficients (`TauCeti.circlePolygonBoundary_eq_zero_iff`), and for `n > 0` the
 boundaries are the vertex chains whose coefficients sum to zero
-(`TauCeti.mem_range_circlePolygonBoundary_iff`).
+(`TauCeti.mem_range_circlePolygonBoundary_iff`). So the cell coefficient
+(`TauCeti.circlePolygonCellCoeff`), the sum of the vertex coefficients in degree `0` and the
+coefficient of the edge `e₀` in degree `1`, vanishes on a cycle exactly when it is a boundary.
 
 Only the algebraic models are constructed here: identifying them with the Bott complex of geometric
 chains or currents of the sheared metric needs its trajectory spaces and endpoint pushforwards,
@@ -78,6 +80,8 @@ which this file does not use.
   the Bott chain complex of a graded model and the isomorphism `Φ` between two of them.
 * `TauCeti.circlePolygonBoundary`, `TauCeti.circlePolygonRotation`, `TauCeti.circlePolygonPrism`:
   the cellular boundary of the `n`-gon circle, the rotation by `k` steps and its prism operator.
+* `TauCeti.circlePolygonCellCoeff`: the cell coefficient of a cellular chain of the `n`-gon
+  circle.
 * `TauCeti.BottChainData.shearedTorusPolygonComplex`,
   `TauCeti.BottChainData.symmetricTorusPolygonComplex`: the cellular Bott complexes of the sheared
   and of the symmetric torus.
@@ -120,38 +124,35 @@ circle to the minimum circle. The components are the minimum circle `C₀ = 0`, 
 rank `0`, and the maximum circle `C₁ = 1`, of rank `1`, both of dimension `1` and identified with
 the circle of the coordinate `φ`, so that both carry the chains `N` with boundary `boundary`. The
 only pushforward is `P_{C₁C₀} = -F`, a chain map; its sign `(-1)^g` with `g = 1` makes the signed
-correspondence `F`. For the sheared metric `F = (R_A)_* - id`, and for the symmetric one `F = 0`. -/
-def shearedTorus : BottChainData R (Fin 2) fun _ ↦ N where
-  rank C := C
-  dim _ := 1
-  boundary _ := boundary
-  boundary_comp_boundary _ := hboundary
-  pushforward C D := if C = 1 ∧ D = 0 then -F else 0
-  boundary_comp_pushforward C D := by
-    have h (E : Fin 2) :
-        (if E = 1 ∧ D = 0 then -F else 0) ∘ₗ (if C = 1 ∧ E = 0 then -F else 0) = 0 := by
-      fin_cases C <;> fin_cases E <;> fin_cases D <;> simp
-    simp only [h, smul_zero, Finset.sum_const_zero, add_zero]
-    fin_cases C <;> fin_cases D <;> simp [bottDegreeShift_def, hF]
+correspondence `F`. For the sheared metric `F = (R_A)_* - id`, and for the symmetric one `F = 0`.
+The torus is the trivial circle bundle over the circle of `θ`, so these are the Bott data
+`TauCeti.BottChainData.morseBundle` of `cos θ` pulled back to it, with the transport `-F` from
+`C₁` to `C₀`. -/
+def shearedTorus : BottChainData R (Fin 2) fun _ ↦ N :=
+  morseBundle (fun C ↦ (C : ℕ)) 1 (fun _ ↦ boundary) (fun _ ↦ hboundary)
+    (fun C D ↦ if C = 1 ∧ D = 0 then -F else 0)
+    (fun C D h ↦ by fin_cases C <;> fin_cases D <;> simp_all)
+    (fun C D ↦ by fin_cases C <;> fin_cases D <;> simp [hF])
+    (fun C D ↦ by fin_cases C <;> fin_cases D <;> simp)
 
 @[simp]
 theorem shearedTorus_rank :
     (shearedTorus boundary hboundary F hF).rank = fun C : Fin 2 ↦ (C : ℕ) :=
-  (rfl)
+  morseBundle_rank ..
 
 @[simp]
 theorem shearedTorus_dim : (shearedTorus boundary hboundary F hF).dim = fun _ ↦ 1 :=
-  (rfl)
+  morseBundle_dim ..
 
 @[simp]
 theorem shearedTorus_boundary (C : Fin 2) :
     (shearedTorus boundary hboundary F hF).boundary C = boundary :=
-  (rfl)
+  congrFun (morseBundle_boundary ..) C
 
 @[simp]
 theorem shearedTorus_pushforward (C D : Fin 2) :
     (shearedTorus boundary hboundary F hF).pushforward C D = if C = 1 ∧ D = 0 then -F else 0 :=
-  (rfl)
+  congrFun₂ (morseBundle_pushforward ..) C D
 
 /-- **The trajectory correspondence of the model**: the signed correspondence from the maximum
 circle to the minimum circle is `F`. -/
@@ -183,15 +184,7 @@ theorem differential_shearedTorus_apply_one (x : Fin 2 → N) :
 theorem shearedTorus_zero :
     shearedTorus boundary hboundary 0 (by simp) =
       ofBoundary (fun C : Fin 2 ↦ (C : ℕ)) (fun _ ↦ 1) (fun _ ↦ boundary) fun _ ↦ hboundary := by
-  have key (B : BottChainData R (Fin 2) fun _ ↦ N) (hr : B.rank = fun C : Fin 2 ↦ (C : ℕ))
-      (hd : B.dim = fun _ ↦ 1) (hb : B.boundary = fun _ ↦ boundary)
-      (hp : B.pushforward = fun _ _ ↦ 0) : shearedTorus boundary hboundary 0 (by simp) = B := by
-    obtain ⟨r, d, b, _, p, _⟩ := B
-    simp only at hr hd hb hp
-    subst hr hd hb hp
-    simp [shearedTorus]
-  exact key _ (ofBoundary_rank ..) (ofBoundary_dim ..) (ofBoundary_boundary ..)
-    (funext fun _ ↦ funext fun _ ↦ ofBoundary_pushforward ..)
+  ext <;> simp
 
 end Data
 
@@ -313,6 +306,14 @@ theorem shearedTorus_pushforward_mem (hFS : ∀ j, ∀ x ∈ S j, F x ∈ S j) (
   fin_cases C <;> fin_cases D <;>
     simp [bottDegreeShift_def, (S j).neg_mem (hFS j x hx)]
 
+variable {boundary} in
+/-- The boundaries of the model lower the chain degree by one, as `chainComplex` requires, when
+`boundary` does. -/
+theorem shearedTorus_boundary_mem (hboundaryS : ∀ j, ∀ x ∈ S j, boundary x ∈ S (j - 1))
+    (C : Fin 2) (j : ℤ) (x : N) (hx : x ∈ S j) :
+    (shearedTorus boundary hboundary F hF).boundary C x ∈ S (j - 1) := by
+  simpa only [shearedTorus_boundary] using hboundaryS j x hx
+
 variable (S)
 variable (hboundaryS : ∀ j, ∀ x ∈ S j, boundary x ∈ S (j - 1)) (hFS : ∀ j, ∀ x ∈ S j, F x ∈ S j)
   (hGS : ∀ j, ∀ x ∈ S j, G x ∈ S j)
@@ -322,7 +323,7 @@ lowers the degree by one and `F` preserves it. Its term of degree `k` is the mod
 total degree `k` (`TauCeti.BottChainData.shearedTorusComplex_X`). -/
 @[expose] noncomputable def shearedTorusComplex : ChainComplex (ModuleCat R) ℤ :=
   (shearedTorus boundary hboundary F hF).chainComplex (S := fun _ ↦ S)
-    (fun _ j x hx ↦ by simpa only [shearedTorus_boundary] using hboundaryS j x hx)
+    (shearedTorus_boundary_mem hboundary F hF hboundaryS)
     (shearedTorus_pushforward_mem hboundary hF hFS)
 
 /-- The term of degree `k` of the Bott complex of the model is the module of chains of total
@@ -357,7 +358,7 @@ noncomputable def shearedTorusComplexIso (hP : boundary ∘ₗ P + P ∘ₗ boun
         simpa using hPS _ _ h
       rw [Submodule.map_equiv_eq_comap_symm, Submodule.mem_comap,
         mem_totalDegree_shearedTorus_iff, mem_totalDegree_shearedTorus_iff]
-      simp only [LinearEquiv.coe_coe, shearedTorusShear_symm_apply_zero,
+      simp only [LinearEquiv.coe_toLinearMap, shearedTorusShear_symm_apply_zero,
         shearedTorusShear_symm_apply_one]
       constructor
       · rintro ⟨h0, h1⟩
@@ -528,6 +529,31 @@ theorem mem_range_circlePolygonBoundary_iff [NeZero n] {x : (ZMod n → R) × (Z
         push_cast
         ring
       rw [h, ZMod.val_natCast_of_lt (by omega), add_sub_cancel_left]
+
+variable (R n) in
+/-- **The cell coefficient of a cellular chain of the circle with `n` vertices**: for `i = 0` the
+sum of its vertex coefficients, and for `i = 1` the coefficient of the edge `e₀`. On the cycles of
+degree `i` it vanishes exactly on the boundaries (`TauCeti.circlePolygonBoundary_eq_zero_iff`,
+`TauCeti.mem_range_circlePolygonBoundary_iff`), so it identifies the cellular homology `Hᵢ = R` of
+the circle (`TauCeti.BottChainData.shearedTorusPolygonComponentHomologyEquiv`). -/
+def circlePolygonCellCoeff [NeZero n] (i : Fin 2) : (ZMod n → R) × (ZMod n → R) →ₗ[R] R :=
+  ![(∑ v : ZMod n, LinearMap.proj (R := R) (φ := fun _ ↦ R) v) ∘ₗ
+      LinearMap.fst R (ZMod n → R) (ZMod n → R),
+    LinearMap.proj (R := R) (φ := fun _ : ZMod n ↦ R) 0 ∘ₗ
+      LinearMap.snd R (ZMod n → R) (ZMod n → R)] i
+
+/-- The vertex coefficient of a cellular chain of the circle is the sum of its vertex
+coefficients. -/
+@[simp]
+theorem circlePolygonCellCoeff_zero [NeZero n] (x : (ZMod n → R) × (ZMod n → R)) :
+    circlePolygonCellCoeff R n 0 x = ∑ v, x.1 v := by
+  simp [circlePolygonCellCoeff]
+
+/-- The edge coefficient of a cellular chain of the circle is the coefficient of the edge `e₀`. -/
+@[simp]
+theorem circlePolygonCellCoeff_one [NeZero n] (x : (ZMod n → R) × (ZMod n → R)) :
+    circlePolygonCellCoeff R n 1 x = x.2 0 := by
+  simp [circlePolygonCellCoeff]
 
 /-- The cellular boundary lowers the degree by one. -/
 theorem circlePolygonBoundary_mem_sphereCellGrading {j : ℤ} {x : (ZMod n → R) × (ZMod n → R)}

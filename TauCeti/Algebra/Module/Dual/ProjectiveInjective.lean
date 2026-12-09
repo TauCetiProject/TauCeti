@@ -82,7 +82,7 @@ theorem moduleInjective_of_dual_projective [Small.{t} k] [Module.Injective k E]
       map_smul' := fun a q ↦ by
         ext i x
         simp only [LinearMap.coe_comp, LinearMap.coe_restrictScalars, Finsupp.lsingle_apply,
-          LinearEquiv.coe_coe, MulOpposite.coe_opLinearEquiv, Function.comp_apply,
+          LinearEquiv.coe_toLinearMap, MulOpposite.coe_opLinearEquiv, Function.comp_apply,
           RingHom.id_apply, Pi.smul_apply, he, hsmul]
         rw [← f.map_smul, Finsupp.smul_single, smul_eq_mul, ← MulOpposite.op_mul] }
   let r : (N → A →ₗ[k] E) →ₗ[A] Q :=

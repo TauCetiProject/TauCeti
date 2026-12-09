@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.UniversalCover.LensSpace.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.ModelGeometry.Basic
 public import TauCeti.Geometry.Manifold.SMulGroupoid
+import TauCeti.GroupTheory.GroupAction.Free
 
 /-!
 # Geometric structures modelled on Thurston's eight geometries
@@ -129,7 +130,7 @@ variable (G) in
 /-- Each model space has a geometric structure modelled on its own geometry. -/
 theorem hasGeometricStructure_space : HasGeometricStructure G.Space G :=
   have : IsCancelSMul (⊥ : Subgroup (Isom G.model G.Space)) G.Space :=
-    isCancelSMul_iff_eq_one_of_smul_eq.2 fun γ _ _ ↦ Subsingleton.elim γ 1
+    MulAction.isCancelSMul_of_subsingleton
   hasGeometricStructure_of_isQuotientMap ⊥ .id fun x y ↦ by
     rw [MulAction.orbitRel_apply]
     refine ⟨fun (h : x = y) ↦ h ▸ MulAction.mem_orbit_self x, ?_⟩

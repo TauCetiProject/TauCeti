@@ -9,12 +9,14 @@ public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.FDeriv.Analytic
 public import Mathlib.Analysis.Matrix.Normed
+public import TauCeti.Analysis.Normed.Module.Alternating.TopDegree
 public import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 public import TauCeti.Topology.Algebra.Module.Trace
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Analysis.Calculus.ContDiff.CPolynomial
 import Mathlib.Analysis.Calculus.ContDiff.Comp
+import Mathlib.Analysis.Calculus.Deriv.Abs
 import Mathlib.Analysis.Calculus.Deriv.Mul
 
 /-!
@@ -46,8 +48,14 @@ The normed structure on matrices is Mathlib's `L∞` operator norm, available th
 * `ContinuousLinearMap.contDiff_det`: the determinant of a continuous linear endomorphism
   of a normed space is smooth over a complete field (it is the constant `1` in infinite
   dimension).
+* `ContinuousLinearMap.contDiff_coordDet`: the determinant `ContinuousLinearMap.coordDet` of an
+  operator between finite-dimensional spaces of equal rank is smooth in the operator.
 * `ContinuousLinearMap.hasFDerivAt_det_one`, `ContinuousLinearMap.hasFDerivAt_det_of_comp_eq_one`:
   Jacobi's formula for the determinant of continuous endomorphisms of a finite-dimensional space.
+* `ContDiff.det_fderiv`: the Jacobian determinant of a smooth family of maps is smooth, with one
+  derivative fewer.
+* `ContDiff.mul_abs_det`: `f(w) |det D(w)|` is smooth when `D(w)` is invertible on the support
+  of `f`.
 * `Matrix.differentiable_det`: the determinant is differentiable at every matrix.
 * `Matrix.fderiv_det_eq_sum_updateRow`: its differential is the sum of row replacements.
 * `Matrix.fderiv_det_comp_eq_sum_updateRow`: the row-replacement chain rule for `det ∘ A`.
@@ -243,6 +251,17 @@ theorem contDiff_det {r : ℕ∞ω} :
   convert h using 2 with f
   exact (det_toMatrixCLM _ f).symm
 
+omit [FiniteDimensional 𝕜 E] in
+/-- The coordinate determinant `ContinuousLinearMap.coordDet` of operators `F₁ → F'` is a
+polynomial in their matrix entries, hence smooth. -/
+theorem contDiff_coordDet {F₁ F' : Type*} [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁]
+    [FiniteDimensional 𝕜 F₁] [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] [FiniteDimensional 𝕜 F']
+    {r : ℕ∞ω} (h : Module.finrank 𝕜 F₁ = Module.finrank 𝕜 F') :
+    ContDiff 𝕜 r fun A : F₁ →L[𝕜] F' ↦ A.coordDet h := by
+  simp_rw [coordDet_eq_continuousDet]
+  exact (Module.finBasis 𝕜 F').continuousDet.toContinuousMultilinearMap.contDiff.comp
+    (pi fun j ↦ apply 𝕜 F' (Module.finBasis 𝕜 F₁ (Fin.cast h.symm j))).contDiff
+
 /-- **Jacobi's formula at the identity.** The derivative of `f ↦ det f` at `1` is the trace. -/
 theorem hasFDerivAt_det_one :
     HasFDerivAt (fun f : E →L[𝕜] E ↦ LinearMap.det (f : E →ₗ[𝕜] E)) (TauCeti.traceCLM 𝕜 E) 1 := by
@@ -284,3 +303,29 @@ theorem hasFDerivAt_det_of_comp_eq_one {A B : E →L[𝕜] E} (hAB : A ∘L B = 
     simp
 
 end ContinuousLinearMap
+
+/-- The Jacobian determinant `x ↦ det D(f x)(g x)` of a family of maps `f x` of a normed space,
+jointly `C^m` in the parameter and the point and evaluated along a `C^n` map `g` with
+`n + 1 ≤ m`, is `C^n`. -/
+protected theorem ContDiff.det_fderiv {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [CompleteSpace 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] {f : F → E → E} {g : F → E} {m n : WithTop ℕ∞}
+    (hf : ContDiff 𝕜 m (Function.uncurry f)) (hg : ContDiff 𝕜 n g) (hnm : n + 1 ≤ m) :
+    ContDiff 𝕜 n fun x ↦ LinearMap.det (fderiv 𝕜 (f x) (g x) : E →ₗ[𝕜] E) :=
+  ContinuousLinearMap.contDiff_det.comp (hf.fderiv hg hnm)
+
+/-- The product `f(w) |det D(w)|` of a smooth function `f` with the absolute determinant of a smooth
+family `D` of endomorphisms of a real normed space is smooth if `D(w)` is invertible on the support
+of `f`: near the support the determinant does not vanish, and away from it the product is `0`. -/
+theorem ContDiff.mul_abs_det {X F : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {n : ℕ∞} {f : X → ℝ} {D : X → F →L[ℝ] F}
+    (hf : ContDiff ℝ n f) (hD : ContDiff ℝ n D) (hfD : ∀ w ∈ tsupport f, IsUnit (D w)) :
+    ContDiff ℝ n fun w ↦ f w * |LinearMap.det (D w : F →ₗ[ℝ] F)| := by
+  refine contDiff_iff_contDiffAt.2 fun w ↦ ?_
+  by_cases hw : w ∈ tsupport f
+  · have hdet : LinearMap.det (D w : F →ₗ[ℝ] F) ≠ 0 :=
+      (LinearMap.isUnit_det _ ((hfD w hw).map ContinuousLinearMap.toLinearMapRingHom)).ne_zero
+    exact hf.contDiffAt.mul ((ContinuousLinearMap.contDiff_det.comp hD).contDiffAt.abs hdet)
+  · refine contDiffAt_const (c := (0 : ℝ)).congr_of_eventuallyEq ?_
+    filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hw] with y hy
+    simp [hy]

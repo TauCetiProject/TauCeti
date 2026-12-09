@@ -38,6 +38,8 @@ This file supplements Mathlib's `IsInvariant` predicate and `Flow` API from
   identity.
 * `Flow.tendstoUniformly_nhds`: on a compact uniform space, the time-`r` maps converge uniformly
   to the time-`s` map as `r → s`.
+* `Flow.exists_nhds_isOpen_mapsTo`: near any time, a fixed nonempty open set flows into a given
+  nonempty open set.
 * `Flow.continuousVAdd`: the action `ϕ.toAddAction` of a flow is jointly continuous.
 * `Flow.map_nsmul`: the time-`(k • t)` map is the `k`-th iterate of the time-`t` map.
 * `Flow.coe_toHomeomorph`, `Flow.coe_toHomeomorph_symm`: the homeomorphism `ϕ.toHomeomorph t` is
@@ -163,6 +165,21 @@ theorem tendstoUniformly_nhds {X : Type*} [UniformSpace X] [CompactSpace X] [Add
   ContinuousMap.tendsto_iff_tendstoUniformly.1
     ((ContinuousMap.curry ⟨_, ϕ.cont'⟩).continuous.tendsto s)
 
+open scoped Topology in
+/-- **Flowing an open set into `V` near a time `r`.** For a point `v` of an open set `V` and a time
+`r`, there are a neighbourhood `I` of `r` and a nonempty open set `W` that the time-`s` map sends
+into `V` for every `s ∈ I`. -/
+theorem exists_nhds_isOpen_mapsTo [AddGroup τ] (ϕ : Flow τ α) {V : Set α} (hV : IsOpen V) {v : α}
+    (hv : v ∈ V) (r : τ) :
+    ∃ I ∈ 𝓝 r, ∃ W : Set α, IsOpen W ∧ W.Nonempty ∧ ∀ s ∈ I, Set.MapsTo (ϕ s) W V := by
+  have hc : ContinuousAt (fun p : τ × α ↦ ϕ p.1 p.2) (r, ϕ (-r) v) :=
+    (ϕ.continuous continuous_fst continuous_snd).continuousAt
+  have hmem : (fun p : τ × α ↦ ϕ p.1 p.2) ⁻¹' V ∈ 𝓝 (r, ϕ (-r) v) :=
+    hc.preimage_mem_nhds (hV.mem_nhds (by rwa [map_apply_map_neg]))
+  obtain ⟨I, hI, W, hW, hIW⟩ := mem_nhds_prod_iff.1 hmem
+  obtain ⟨W', hW'W, hW'o, hW'mem⟩ := mem_nhds_iff.1 hW
+  exact ⟨I, hI, W', hW'o, ⟨_, hW'mem⟩, fun s hs w hw ↦ hIW (Set.mk_mem_prod hs (hW'W hw))⟩
+
 /-- The action `ϕ.toAddAction` of a flow is jointly continuous, since `t +ᵥ x` is `ϕ t x` by
 definition of `Flow.toAddAction`. -/
 theorem continuousVAdd [AddMonoid τ] (ϕ : Flow τ α) :
@@ -208,6 +225,12 @@ theorem timeChange_apply [NonUnitalNonAssocSemiring τ] [ContinuousMul τ] (ϕ :
 theorem coe_reverse_apply [SubtractionCommMonoid τ] [ContinuousNeg τ] (ϕ : Flow τ α) (t : τ) :
     ϕ.reverse t = ϕ (-t) :=
   (rfl)
+
+/-- The reversed flow, as a function of time, is `t ↦ ϕ (-t)`. Unlike `coe_reverse_apply`, this
+rewrites the coerced flow as a whole, so `rw` can use it under a binder over the time. -/
+theorem coe_reverse [SubtractionCommMonoid τ] [ContinuousNeg τ] (ϕ : Flow τ α) :
+    ⇑ϕ.reverse = fun t ↦ ϕ (-t) :=
+  funext ϕ.coe_reverse_apply
 
 /-- The reversed flow is the time change by `-1`. -/
 theorem reverse_eq_timeChange_neg_one [Ring τ] [IsTopologicalRing τ] (ϕ : Flow τ α) :

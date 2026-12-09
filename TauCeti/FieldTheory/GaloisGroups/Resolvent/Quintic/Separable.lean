@@ -9,7 +9,6 @@ public import Mathlib.FieldTheory.PolynomialGaloisGroup
 public import TauCeti.FieldTheory.GaloisGroups.Resolvent.Quintic.Orbit
 
 import TauCeti.Algebra.MvPolynomial.Rename
-import TauCeti.Algebra.Polynomial.SpecificDegree
 import TauCeti.Data.ZMod.Periodic
 import TauCeti.FieldTheory.GaloisGroups.Orbits
 import TauCeti.FieldTheory.GaloisGroups.Resolvent.Quintic.Solvable
@@ -245,7 +244,7 @@ variable {F : Type*} [Field F] {f : F[X]}
 polynomial has degree divisible by the characteristic. -/
 private theorem separable_of_five_ne_zero (h5 : (5 : F) ≠ 0) (hirr : Irreducible f)
     (hdeg : f.natDegree = 5) : f.Separable :=
-  Polynomial.Irreducible.separable_of_natDegree_cast_ne_zero hirr (by rw [hdeg]; exact_mod_cast h5)
+  hirr.separable_of_natCast_natDegree_ne_zero (by rw [hdeg]; exact_mod_cast h5)
 
 /-- The splitting field setup shared by the separation and factorization proofs: the roots of a
 monic irreducible quintic, numbered so that a Galois automorphism rotates them, at which the

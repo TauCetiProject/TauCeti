@@ -120,6 +120,20 @@ theorem insertVertex_apply_finRotate_succ_self :
     poly.insertVertex i c (finRotate (n + 1) i.succ) = poly (finRotate n i) := by
   rw [Fin.finRotate_succ_eq_succ_succAbove, insertVertex_apply_succAbove]
 
+/-- Inserting a vertex into an edge `poly i → poly (i + 1)` keeps all edges nondegenerate, as long
+as the new vertex differs from both endpoints. -/
+theorem hasNondegenerateEdges_insertVertex (hp : poly.HasNondegenerateEdges)
+    (hac : poly i ≠ c) (hcb : c ≠ poly (finRotate n i)) :
+    (poly.insertVertex i c).HasNondegenerateEdges := fun j ↦ by
+  rcases Fin.eq_succ_or_eq_castSucc_or_eq_succAbove i j with rfl | rfl | ⟨k, hk, rfl⟩
+  · rw [insertVertex_apply_succ_self, insertVertex_apply_finRotate_succ_self]
+    exact hcb
+  · rw [Fin.finRotate_castSucc, insertVertex_apply_castSucc_self, insertVertex_apply_succ_self]
+    exact hac
+  · rw [Fin.finRotate_succ_succAbove_of_ne hk, insertVertex_apply_succAbove,
+      insertVertex_apply_succAbove]
+    exact hp k
+
 /-- The vertices of `poly.insertVertex i c` by position: vertex `j` of `poly` for `j ≤ i`, then
 `c` at position `i + 1`, then vertex `j - 1` of `poly` at every later position `j`. -/
 theorem insertVertex_apply (j : Fin (n + 1)) :
@@ -177,6 +191,12 @@ theorem edgePath_insertVertex_succ_self :
 theorem edgePath_add (k : Fin n) (r c : R) : poly.edgePath R k (r + c) =
     c • (poly (finRotate n k) -ᵥ poly k) +ᵥ poly.edgePath R k r := by
   simp only [edgePath, AffineMap.lineMap_apply, vadd_vadd, ← add_smul, add_comm]
+
+/-- In a module, edge `k` of a polygon starts at vertex `k` and moves along the edge vector to
+the next vertex. -/
+theorem edgePath_apply (poly : Polygon V n) (k : Fin n) (t : R) :
+    poly.edgePath R k t = poly k + t • (poly (finRotate n k) - poly k) := by
+  rw [edgePath, AffineMap.lineMap_apply_module', add_comm]
 
 end EdgePath
 

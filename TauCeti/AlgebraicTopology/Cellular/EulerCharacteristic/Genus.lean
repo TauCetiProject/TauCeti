@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Surface.Bas
 public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Torus
 public import TauCeti.AlgebraicTopology.Singular.SurfaceGenus
 
+import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Duality.Coefficients
+
 /-!
 # The topological genus
 
@@ -29,10 +31,13 @@ connected homologically oriented surface `M`, the native computation `χ(M) = 2 
 `χ(M) ≤ 2` and identifies `genus M` with half the first rational Betti number, rounded down
 (`TauCeti.HomologicalOrientation.genus_eq_surfaceGenus`); so `χ(M) = 2 - 2 · genus M` holds if and
 only if `b₁(M)` is even
-(`TauCeti.HomologicalOrientation.eulerChar_eq_two_sub_two_mul_genus_iff_even_finrank`). Evenness
-of `b₁` is not asserted here; for compact connected Riemann surfaces it is
-`TauCeti.RiemannSurface.even_finrank_singularHomology_one`, proved from
-`χ = 2 - 2 · genus`.
+(`TauCeti.HomologicalOrientation.eulerChar_eq_two_sub_two_mul_genus_iff_even_finrank`). By
+Poincaré duality over `ℚ` the cup pairing on `H¹(M; ℚ)` is nondegenerate, and it is alternating
+since the degree is odd, so `b₁(M)` is even
+(`TauCeti.HomologicalOrientation.even_finrank_singularHomology_of_odd`). Hence every closed
+connected homologically oriented surface has `χ(M) = 2 - 2 · genus M`
+(`TauCeti.HomologicalOrientation.eulerChar_eq_two_sub_two_mul_genus`) and `b₁(M) = 2 · genus M`
+(`TauCeti.HomologicalOrientation.two_mul_genus_eq_finrank_singularHomology_one`).
 
 ## Main definitions
 
@@ -50,6 +55,10 @@ of `b₁` is not asserted here; for compact connected Riemann surfaces it is
   oriented surface, `genus` agrees with `TauCeti.surfaceGenus`, half the first Betti number.
 * `TauCeti.HomologicalOrientation.eulerChar_eq_two_sub_two_mul_genus_iff_even_finrank`: on such a
   surface, `χ = 2 - 2 · genus` holds if and only if the first Betti number is even.
+* `TauCeti.HomologicalOrientation.eulerChar_eq_two_sub_two_mul_genus`: a closed connected
+  homologically oriented surface has `χ = 2 - 2 · genus`.
+* `TauCeti.HomologicalOrientation.two_mul_genus_eq_finrank_singularHomology_one`: its first Betti
+  number is twice its genus.
 
 ## Checks
 
@@ -61,10 +70,9 @@ of `b₁` is not asserted here; for compact connected Riemann surfaces it is
   `TauCeti.RiemannSurface.eulerChar_realProjectiveSpace_two_ne_two_sub_two_mul_genus`: the real
   projective plane has `χ = 1` and genus `0`, and `χ = 2 - 2 · genus` fails, since `χ(RP²) = 1` is
   odd.
+* `TauCeti.RiemannSurface.genus_onePoint_complex`: the Riemann sphere has genus `0`.
 
-The Riemann sphere and the level-one modular curve have genus `0`: see
-`TauCeti.RiemannSurface.genus_onePoint_complex` and
-`TauCeti.ModularGroup.genus_compactifiedQuotient`.
+The level-one modular curve has genus `0`: see `TauCeti.ModularGroup.genus_compactifiedQuotient`.
 
 ## References
 
@@ -165,6 +173,11 @@ theorem eulerChar_realProjectiveSpace_two_ne_two_sub_two_mul_genus :
   rw [eulerChar_realProjectiveSpace, genus_realProjectiveSpace_two]
   decide
 
+/-- **The Riemann sphere has genus `0`**: its Euler characteristic is `2`. -/
+@[simp]
+theorem genus_onePoint_complex : genus (OnePoint ℂ) = 0 :=
+  genus_eq_of_eulerChar_eq (by rw [eulerChar_onePoint, Complex.finrank_real_complex]; norm_num)
+
 end Checks
 
 end RiemannSurface
@@ -186,10 +199,10 @@ theorem genus_eq_surfaceGenus : genus M = surfaceGenus M := by
   rw [genus_def, o.eulerChar_eq_two_sub_finrank_singularHomology_one hn, surfaceGenus_def]
   omega
 
-/-- **The Euler number of a closed oriented surface.** On a compact connected homologically
-oriented surface of finite CW type, `χ(M) = 2 - 2 · genus M` holds if and only if the first
-rational Betti number is even. Evenness itself is not asserted here; for compact connected Riemann
-surfaces it is `TauCeti.RiemannSurface.even_finrank_singularHomology_one`. -/
+/-- **The Euler number of a closed oriented surface and the parity of `b₁`.** On a compact
+connected homologically oriented surface of finite CW type, `χ(M) = 2 - 2 · genus M` holds if and
+only if the first rational Betti number is even. Both hold, by Poincaré duality: see
+`TauCeti.HomologicalOrientation.eulerChar_eq_two_sub_two_mul_genus`. -/
 theorem eulerChar_eq_two_sub_two_mul_genus_iff_even_finrank :
     eulerChar M = 2 - 2 * genus M ↔ Even (finrank ℚ
       (((singularHomologyFunctor (ModuleCat.{0} ℚ) 1).obj (ModuleCat.of ℚ ℚ)).obj
@@ -197,6 +210,25 @@ theorem eulerChar_eq_two_sub_two_mul_genus_iff_even_finrank :
   rw [o.genus_eq_surfaceGenus hn, o.eulerChar_eq_two_sub_finrank_singularHomology_one hn,
     surfaceGenus_def, Nat.even_iff]
   omega
+
+/-- **The Euler number of a closed oriented surface.** A compact connected homologically oriented
+surface of finite CW type has `χ(M) = 2 - 2 · genus M`: its first rational Betti number is even by
+Poincaré duality. -/
+theorem eulerChar_eq_two_sub_two_mul_genus : eulerChar M = 2 - 2 * genus M :=
+  -- The coefficients `𝟙_ (ModuleCat ℚ)` of the duality statement are `ModuleCat.of ℚ ℚ` by
+  -- definition of the monoidal structure of `ModuleCat ℚ`.
+  (o.eulerChar_eq_two_sub_two_mul_genus_iff_even_finrank hn).2
+    (o.even_finrank_singularHomology_of_odd hn ℚ two_ne_zero odd_one rfl)
+
+/-- **The first Betti number of a closed oriented surface is twice its genus.** A compact
+connected homologically oriented surface of finite CW type has `dim H₁(M; ℚ) = 2 · genus M`. -/
+theorem two_mul_genus_eq_finrank_singularHomology_one :
+    2 * genus M = finrank ℚ (((singularHomologyFunctor (ModuleCat.{0} ℚ) 1).obj
+      (ModuleCat.of ℚ ℚ)).obj (TopCat.of M)) := by
+  rw [o.genus_eq_surfaceGenus hn, surfaceGenus_def]
+  -- As above, `𝟙_ (ModuleCat ℚ)` is `ModuleCat.of ℚ ℚ` by definition.
+  exact Nat.two_mul_div_two_of_even
+    (o.even_finrank_singularHomology_of_odd hn ℚ two_ne_zero odd_one rfl)
 
 end HomologicalOrientation
 

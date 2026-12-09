@@ -25,6 +25,8 @@ other.
 
 * `TauCeti.pow_factorial_div_factorial_eq`: in a compatible system, `y m ^ (m! / n!) = y n` for
   `n ≤ m`.
+* `TauCeti.pow_succ_factorial_div_succ_factorial_eq`, `TauCeti.pow_succ_factorial_eq`: the same
+  for systems shifted by one, with `y (n + 1) ^ (n + 2) = y n`, so that `y n ^ (n + 1)! = y 0`.
 * `TauCeti.factorialRoots_succ_pow`: `factorialRoots x` is a compatible system.
 -/
 
@@ -44,6 +46,21 @@ theorem pow_factorial_div_factorial_eq {y : ℕ → M} (hy : ∀ n, y (n + 1) ^ 
   | base => rw [Nat.div_self (factorial_pos n), pow_one]
   | succ m hnm ih =>
     rw [factorial_succ, Nat.mul_div_assoc _ (factorial_dvd_factorial hnm), pow_mul, hy, ih]
+
+/-- The shifted form of `TauCeti.pow_factorial_div_factorial_eq`: in a system with
+`y (n + 1) ^ (n + 2) = y n` in a monoid, so that `y n` plays the role of an `(n + 1)!`-th root of
+`y 0`, `y n` is the `((m + 1)! / (n + 1)!)`-th power of `y m` for `n ≤ m`. -/
+theorem pow_succ_factorial_div_succ_factorial_eq {y : ℕ → M}
+    (hy : ∀ n, y (n + 1) ^ (n + 2) = y n) {n m : ℕ} (hnm : n ≤ m) :
+    y m ^ ((m + 1)! / (n + 1)!) = y n :=
+  pow_factorial_div_factorial_eq (y := fun k => y (k - 1))
+    (fun k => by cases k with | zero => simp | succ k => simpa using hy k) (Nat.succ_le_succ hnm)
+
+/-- In a system with `y 0 = x` and `y (n + 1) ^ (n + 2) = y n` in a monoid, every `y n` is an
+`(n + 1)!`-th root of `x`. -/
+theorem pow_succ_factorial_eq {y : ℕ → M} {x : M} (h0 : y 0 = x)
+    (hy : ∀ n, y (n + 1) ^ (n + 2) = y n) (n : ℕ) : y n ^ (n + 1)! = x := by
+  simpa [h0] using pow_succ_factorial_div_succ_factorial_eq hy (Nat.zero_le n)
 
 /-- The compatible system of factorial roots of `x` in an `ℕ`-rootable monoid, obtained by taking
 roots one after the other: `factorialRoots x 0 = x`, and `factorialRoots x (n + 1)` is the chosen

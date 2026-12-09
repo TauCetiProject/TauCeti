@@ -312,7 +312,7 @@ private theorem totalChains_toProdLinear (p q n : ℕ) (h : p + q = n)
     refine TensorProduct.ext <| Finsupp.lhom_ext' fun a ↦ LinearMap.ext_ring <|
       Finsupp.lhom_ext' fun b ↦ LinearMap.ext_ring ?_
     simp only [totalChains, LinearMap.compr₂ₛₗ_apply, TensorProduct.mk_apply, LinearMap.coe_comp,
-      LinearEquiv.coe_coe, Function.comp_apply, Finsupp.lsingle_apply,
+      LinearEquiv.coe_toLinearMap, Function.comp_apply, Finsupp.lsingle_apply,
       toProdLinear_single_tmul_single, mul_one, Finsupp.lmapDomain_apply, Finsupp.mapDomain_single,
       TensorProduct.map_tmul]
     exact morseChainProdEquiv_single (R := R) a.val b.val 1
@@ -325,7 +325,7 @@ private theorem totalChains_d (n : ℕ) (w : ℐ[n + 1] →₀ R) :
           TensorProduct.map ε (hY.signedMorseBoundary 𝔬' hg R))
         (totalChains hX hY R (n + 1) w) := by
   refine (congrArg (totalChains hX hY R n) (signedMorseComplex_d_apply _ n w)).trans ?_
-  simp only [totalChains, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  simp only [totalChains, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
     Finsupp.lmapDomain_apply]
   exact (congrArg _ (mapDomain_signedMorseBoundaryAt _ w)).trans
     (LinearMap.congr_fun (hXs.morseChainProdEquiv_comp_signedMorseBoundary hf hg 𝔬 𝔬' hYs R) _)

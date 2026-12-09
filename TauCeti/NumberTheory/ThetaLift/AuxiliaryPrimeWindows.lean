@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
-import TauCeti.Analysis.SpecialFunctions.Exp.StretchedDecay
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Logarithmic prime windows for cyclic hosts
@@ -18,8 +19,12 @@ make the primes larger than the polynomial thresholds for the wild-kernel estima
 while keeping their product below the exponential threshold of that estimate.
 The same upper bounds control the conductor after adjoining a dyadic layer.
 
+A pair chosen at a search scale `Y` serves at every scale `x ∈ [Y, Y^J]`: the lower
+logarithmic bounds lose a factor of `J` in the exponent, but the upper bounds do not.
+
 The prime-window scales come from Levent Alpöge's `UpperTheory.Top.GChi` in
-[`Development/AutomorphicArithmetic/CharacterBoxes/Supply.lean`][supply].
+[`Development/AutomorphicArithmetic/CharacterBoxes/Supply.lean`][supply], and their transfer
+across a power window from his `UpperTheory.Top.VWin`.
 
 [supply]: https://github.com/leanprover-community/riemann-hypothesis/blob/40e56bab026552e089d7afcfeff08d2defb9c005/src/Development/AutomorphicArithmetic/CharacterBoxes/Supply.lean
 -/
@@ -30,18 +35,6 @@ open Filter Real
 open scoped Topology
 
 namespace TauCeti
-
-private theorem eventually_auxiliary_prime_windows_log_budget {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ Y : ℝ in atTop, Y ^ (ε / 5) * (1 + log Y ^ 2) ≤ Y ^ (ε / 4) := by
-  have h := (isLittleO_log_rpow_rpow_atTop (2 : ℝ) (by positivity : 0 < ε / 20)).bound
-    (show 0 < (1 / 2 : ℝ) by norm_num)
-  filter_upwards [eventually_ge_atTop (1 : ℝ), h,
-    (tendsto_rpow_atTop (by positivity : 0 < ε / 20)).eventually_ge_atTop 2] with Y hY hlog hpow
-  simp only [Real.rpow_two, Real.norm_eq_abs, abs_of_nonneg (sq_nonneg (log Y)),
-    abs_of_nonneg (rpow_nonneg (by positivity : 0 ≤ Y) _)] at hlog
-  calc
-    _ ≤ Y ^ (ε / 5) * Y ^ (ε / 20) := by gcongr; linarith
-    _ = _ := by rw [← Real.rpow_add (by positivity : 0 < Y)]; congr 1; ring
 
 private theorem eventually_auxiliary_prime_windows_log_lower {ε J : ℝ} (hε : 0 < ε) (hJ : 0 < J) :
     ∀ᶠ x : ℝ in atTop, ∀ Y ≥ x ^ (1 / J),
@@ -55,12 +48,8 @@ private theorem eventually_auxiliary_prime_windows_log_lower {ε J : ℝ} (hε :
   have hx₀ : 0 < x := by positivity
   have hY₀ : 0 ≤ Y := (rpow_nonneg hx₀.le _).trans hY
   have hscale : x ^ (ε / (5 * J)) ≤ Y ^ (ε / 5) := by
-    calc
-      _ = (x ^ (1 / J)) ^ (ε / 5) := by
-        rw [← Real.rpow_mul hx₀.le]
-        congr 1
-        ring
-      _ ≤ _ := rpow_le_rpow (rpow_nonneg hx₀.le _) hY (by positivity)
+    rw [← div_div]
+    exact rpow_div_le_rpow_of_rpow_one_div_le hx₀.le hY (by positivity)
   have hsplit : x ^ (ε / (5 * J)) = x ^ (ε / (6 * J)) * x ^ (ε / (30 * J)) := by
     rw [← Real.rpow_add hx₀]
     congr 1
@@ -76,35 +65,6 @@ private theorem eventually_auxiliary_prime_windows_log_lower {ε J : ℝ} (hε :
     refine (mul_le_mul_of_nonneg_right hscale (by norm_num)).trans ?_
     exact mul_le_mul_of_nonneg_left (by nlinarith) (rpow_nonneg hY₀ _)
 
-private theorem eventually_auxiliary_prime_windows_lt_min {ε J : ℝ} (hε : 0 < ε) (hJ : 0 < J)
-    (r C : ℝ) : ∀ᶠ x : ℝ in atTop, ∀ q d : ℕ,
-      x ^ (ε / (6 * J)) ≤ log (q : ℝ) → x ^ (ε / (6 * J)) ≤ log (d : ℝ) →
-      2 * x ^ r + C < min (q : ℝ) (d : ℝ) := by
-  let a := ε / (6 * J)
-  let R := max r 0
-  let B := 3 + |C|
-  have hB : 0 < B := by dsimp [B]; positivity
-  have h := (isLittleO_exp_neg_mul_rpow_rpow_atTop one_pos (by positivity : 0 < a) (-R)).bound
-    (one_div_pos.mpr hB)
-  filter_upwards [eventually_ge_atTop (1 : ℝ), h] with x hx hsmall q d hq hd
-  have hx₀ : 0 < x := by positivity
-  have hcompare : B * x ^ R ≤ exp (x ^ a) := by
-    apply (div_le_div_iff_of_pos_left zero_lt_one (exp_pos _) (by positivity)).mp
-    rw [Real.norm_of_nonneg (exp_pos _).le, Real.norm_of_nonneg (rpow_nonneg hx₀.le _)] at hsmall
-    simpa only [neg_mul, one_mul, exp_neg, Real.rpow_neg hx₀.le,
-      inv_eq_one_div, one_div_mul_one_div] using hsmall
-  have hpoly : 2 * x ^ r + C < B * x ^ R := by
-    have hR := one_le_rpow hx (show 0 ≤ R from le_max_right ..)
-    have hr := rpow_le_rpow_of_exponent_le hx (show r ≤ R from le_max_left ..)
-    dsimp only [B]
-    nlinarith [le_abs_self C, mul_nonneg (abs_nonneg C) (sub_nonneg.mpr hR)]
-  have hexp (n : ℕ) (hn : x ^ a ≤ log (n : ℝ)) : exp (x ^ a) ≤ n := by
-    have hpos : 0 < (n : ℝ) := (Nat.cast_nonneg n).lt_of_ne' fun he ↦ by
-      rw [he, log_zero] at hn
-      exact (rpow_pos_of_pos hx₀ _).not_ge hn
-    simpa only [exp_log hpos] using Real.exp_le_exp.mpr hn
-  exact hpoly.trans_le (hcompare.trans (le_min (hexp q hq) (hexp d hd)))
-
 /-- Uniform bounds for the two auxiliary-prime windows. If `Y ≥ x^(1/J)`, then both primes
 exceed `2 * x^r + C` and their logarithms satisfy the two lower bounds needed for the host.
 The sum of the logarithms is at most `Y^(ε/4)`. When also `Y ≤ x`, the second logarithm is at
@@ -118,11 +78,13 @@ theorem eventually_auxiliary_prime_window_bounds {ε J : ℝ} (hε : 0 < ε) (hJ
       log (q : ℝ) + log (d : ℝ) ≤ Y ^ (ε / 4) ∧
       (Y ≤ x → log (d : ℝ) ≤ x ^ (ε / 4) ∧
         log (q : ℝ) + log (d : ℝ) ≤ x ^ (ε / 5) * (1 + log x ^ 2)) := by
-  obtain ⟨z, hz⟩ := eventually_atTop.mp (eventually_auxiliary_prime_windows_log_budget hε)
+  obtain ⟨z, hz⟩ := eventually_atTop.mp
+    (eventually_rpow_mul_one_add_log_sq_le_rpow (ε / 5) (δ := ε / 20) (by positivity))
+  rw [show ε / 5 + ε / 20 = ε / 4 by ring] at hz
   have hYt : Tendsto (fun x : ℝ ↦ x ^ (1 / J)) atTop atTop := tendsto_rpow_atTop (by positivity)
   filter_upwards [hYt.eventually_ge_atTop (max 1 z), eventually_ge_atTop (1 : ℝ),
     eventually_auxiliary_prime_windows_log_lower hε hJ,
-    eventually_auxiliary_prime_windows_lt_min hε hJ r C]
+    eventually_forall_natCast_gt_of_rpow_le_log (a := ε / (6 * J)) (by positivity) 2 r C]
     with x hxz hx hlo hpoly Y hY q d hq hd
   have hY₁ : 1 ≤ Y := (le_max_left ..).trans (hxz.trans hY)
   obtain ⟨hqlo, hdlo⟩ := hlo Y hY
@@ -134,11 +96,87 @@ theorem eventually_auxiliary_prime_window_bounds {ε J : ℝ} (hε : 0 < ε) (hJ
   have hupper : log (q : ℝ) + log (d : ℝ) ≤ Y ^ (ε / 5) * (1 + log Y ^ 2) := by
     linarith only [hq.2, hd.2]
   have hsum := hupper.trans (hz Y ((le_max_right ..).trans (hxz.trans hY)))
-  refine ⟨hpoly q d hq' hdq, hq', hd', hsum, fun hYx ↦ ⟨?_, ?_⟩⟩
+  refine ⟨lt_min (hpoly q hq') (hpoly d hdq), hq', hd', hsum, fun hYx ↦ ⟨?_, ?_⟩⟩
   · exact (le_add_of_nonneg_left (log_natCast_nonneg q)).trans
       (hsum.trans (rpow_le_rpow (by positivity) hYx (by positivity)))
   · have hlog := Real.log_le_log (by positivity : 0 < Y) hYx
     exact hupper.trans (by gcongr; exact log_nonneg hY₁)
+
+/-- The selected prime windows at the search scale `Y` give the common splitting cutoff and the
+logarithmic size bounds at every scale `x ∈ [Y, Y^J]`. The threshold is chosen before the
+primes and the scale `x`. Primality is not used. -/
+theorem eventually_auxiliary_prime_bounds_on_power_window {ε : ℝ} (hε : 0 < ε) (J : ℝ) :
+    ∀ᶠ Y : ℝ in atTop, ∀ x ∈ Set.Icc Y (Y ^ J), ∀ q d : ℕ,
+      log (q : ℝ) ∈ Set.Icc (Y ^ (ε / 5) / 2) (Y ^ (ε / 5)) →
+      log (d : ℝ) ∈ Set.Icc (Y ^ (ε / 5) * log Y ^ 2 / 2) (Y ^ (ε / 5) * log Y ^ 2) →
+      max 12 (x ^ (ε / (5 * J))) ≤ Y ^ (ε / 5) ∧
+        x ^ (ε / (6 * J)) ≤ log (q : ℝ) ∧
+        x ^ (19 * ε / (100 * J)) ≤ log (q : ℝ) ∧ log (q : ℝ) ≤ x ^ (ε / 5 + ε / 100) ∧
+        x ^ (ε / (5 * J)) ≤ log (d : ℝ) ∧ log (d : ℝ) ≤ x ^ (ε / 5 + ε / 100) := by
+  filter_upwards [eventually_gt_atTop 1,
+    (tendsto_rpow_atTop (by positivity : 0 < ε / 5)).eventually_ge_atTop 12,
+    eventually_const_mul_rpow_le_rpow (by linarith : 19 * ε / 100 < ε / 5) 2,
+    eventually_rpow_mul_one_add_log_sq_le_rpow (ε / 5) (δ := ε / 100) (by positivity),
+    eventually_forall_mem_Icc_rpow_of_forall_ge_rpow_one_div fun hJ ↦
+      eventually_auxiliary_prime_window_bounds hε hJ 0 0] with
+    Y hY hB hgap hbudget hwin x hx q d hq hd
+  have hY₀ := zero_lt_one.trans hY
+  have hx₀ : 0 ≤ x := hY₀.le.trans hx.1
+  obtain ⟨-, hxY⟩ := pos_and_rpow_one_div_le_of_mem_Icc_rpow hY hx
+  obtain ⟨-, hq', hd', -, -⟩ := hwin x hx q d hq hd
+  have hcut : x ^ (ε / (5 * J)) ≤ Y ^ (ε / 5) := by
+    rw [← div_div]
+    exact rpow_div_le_rpow_of_rpow_one_div_le hx₀ hxY (by positivity)
+  have hq19 : x ^ (19 * ε / (100 * J)) ≤ log (q : ℝ) := by
+    rw [← div_div]
+    exact (rpow_div_le_rpow_of_rpow_one_div_le hx₀ hxY (by positivity)).trans
+      (by linarith only [hgap, hq.1])
+  have hsum : log (q : ℝ) + log (d : ℝ) ≤ x ^ (ε / 5 + ε / 100) := calc
+    _ ≤ Y ^ (ε / 5) * (1 + log Y ^ 2) := by rw [mul_add, mul_one]; exact add_le_add hq.2 hd.2
+    _ ≤ Y ^ (ε / 5 + ε / 100) := hbudget
+    _ ≤ _ := rpow_le_rpow hY₀.le hx.1 (by positivity)
+  exact ⟨max_le hB hcut, hq', hq19, by linarith only [hsum, log_natCast_nonneg d], hd',
+    by linarith only [hsum, log_natCast_nonneg q]⟩
+
+/-- Throughout the power window `[Y, Y^J]`, at sufficiently large search scales, the second
+prime is at least `x²`, and its logarithm costs at most `d / (2 * x)` and at most `x^(ε/4)`. -/
+theorem eventually_auxiliary_prime_second_large_on_power_window {ε : ℝ} (hε : 0 < ε) (J : ℝ) :
+    ∀ᶠ Y : ℝ in atTop, ∀ x ∈ Set.Icc Y (Y ^ J), ∀ d : ℕ,
+      log (d : ℝ) ∈ Set.Icc (Y ^ (ε / 5) * log Y ^ 2 / 2) (Y ^ (ε / 5) * log Y ^ 2) →
+      x ^ 2 ≤ d ∧ 2 * x ≤ d / log (d : ℝ) ∧ log (d : ℝ) ≤ x ^ (ε / 4) := by
+  filter_upwards [eventually_gt_atTop 1,
+    eventually_rpow_mul_one_add_log_sq_le_rpow (ε / 5) (δ := ε / 20) (by positivity),
+    eventually_forall_mem_Icc_rpow_of_forall_ge_rpow_one_div (P := fun x Y ↦
+      x ^ (ε / (5 * J)) ≤ Y ^ (ε / 5) * log Y ^ 2 / 2 ∧
+        ∀ n : ℕ, x ^ (ε / (5 * J)) ≤ log (n : ℝ) → 2 * x ^ (2 + ε / 4) + 0 < n) fun hJ ↦ by
+      filter_upwards [eventually_auxiliary_prime_windows_log_lower hε hJ,
+        eventually_forall_natCast_gt_of_rpow_le_log (a := ε / (5 * J)) (by positivity) 2
+          (2 + ε / 4) 0]
+        with x hlo hlt Y hY
+      exact ⟨(hlo Y hY).2, hlt⟩] with Y hY hbudget hwin x hx d hd
+  have hY₀ := zero_lt_one.trans hY
+  have hx₁ := hY.le.trans hx.1
+  have hx₀ := zero_lt_one.trans_le hx₁
+  obtain ⟨hlo, hlt⟩ := hwin x hx
+  have hdx := hlo.trans hd.1
+  have hdpos : 0 < log (d : ℝ) := (rpow_pos_of_pos hx₀ _).trans_le hdx
+  have hlog : log (d : ℝ) ≤ x ^ (ε / 4) := calc
+    _ ≤ Y ^ (ε / 5) * (1 + log Y ^ 2) := by
+      nlinarith only [hd.2, rpow_nonneg hY₀.le (ε / 5)]
+    _ ≤ Y ^ (ε / 5 + ε / 20) := hbudget
+    _ = Y ^ (ε / 4) := by congr 1; ring
+    _ ≤ _ := rpow_le_rpow hY₀.le hx.1 (by positivity)
+  have hlarge := (hlt d hdx).le
+  rw [add_zero] at hlarge
+  refine ⟨?_, (le_div_iff₀ hdpos).mpr ?_, hlog⟩
+  · rw [← rpow_two]
+    exact (rpow_le_rpow_of_exponent_le hx₁ (by linarith only [hε])).trans
+      ((le_mul_of_one_le_left (rpow_nonneg hx₀.le _) (by norm_num)).trans hlarge)
+  · calc
+      2 * x * log (d : ℝ) ≤ 2 * x * x ^ (ε / 4) := by gcongr
+      _ = 2 * x ^ (1 + ε / 4) := by rw [rpow_add hx₀, rpow_one, mul_assoc]
+      _ ≤ 2 * x ^ (2 + ε / 4) := by gcongr; linarith
+      _ ≤ _ := hlarge
 
 /-- A conductor dividing the positive modulus `lcm D f * q * d`, where `f` is fixed and the
 layer level `D` is polynomially bounded in `x`, lies beneath the thin-scale conductor cutoff.

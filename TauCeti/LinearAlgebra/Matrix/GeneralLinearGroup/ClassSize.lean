@@ -7,7 +7,7 @@ module
 
 -- `ConjClasses`, `GL`, `Matrix.trace`, `Matrix.det` and `Matrix.scalar` occur in the statements
 -- below, and `TauCeti.conjClassesGLFinTwoEquiv` indexes the classes counted in the last one.
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ConjugacyClasses
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugacy.Classes
 -- Non-public: the three non-central normal forms and the sizes of their classes are used only in
 -- proofs.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NormalForm
