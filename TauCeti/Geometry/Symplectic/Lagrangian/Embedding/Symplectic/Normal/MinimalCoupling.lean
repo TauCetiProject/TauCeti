@@ -90,10 +90,9 @@ variable {E V H G Q M : Type*}
 
 section Model
 
-variable [T2Space Q] (i : SmoothEmbedding I J ∞ Q M) (hi : hθ.HasSymplecticTangentImages I i)
+variable (i : SmoothEmbedding I J ∞ Q M) (hi : hθ.HasSymplecticTangentImages I i)
   (hn : (∞ : ℕ∞ω) ≠ 0) (hr : finrank ℝ V = finrank ℝ E + r)
 
-omit [T2Space Q] in
 /-- The splitting of `T_(i q) M` into tangential part and symplectic projection, read as a tangent
 vector at the zero vector over `q` of `TQ^θ`, is smooth along `Q`: it is the differential of the
 zero section on the tangential part plus the vertical lift of the symplectic projection. -/
@@ -124,7 +123,7 @@ private theorem contMDiff_zeroSectionTangentEquiv_symm_prod :
           (mfderiv I (I.prod 𝓘(ℝ, Fin r → ℝ)) (zeroSection (Fin r → ℝ) W) p.proj
             (symplecticTangentialPart θ i p.proj p.snd))) :=
     ((contMDiff_zeroSection (n := ∞) ℝ W).contMDiff_tangentMap (m := ∞) (by simp)).comp
-      (contMDiff_symplecticTangentialPart i hi hn hm hm)
+      (contMDiff_symplecticTangentialPart i hi hm hm)
   have h₂ : ContMDiff (I.prod 𝓘(ℝ, V)) ((I.prod 𝓘(ℝ, Fin r → ℝ)).prod 𝓘(ℝ, E × (Fin r → ℝ))) ∞
       (fun p : TotalSpace V ((i : Q → M) *ᵖ (TangentSpace J)) ↦
         TotalSpace.mk' (E × (Fin r → ℝ)) (E := TangentSpace (I.prod 𝓘(ℝ, Fin r → ℝ)))
@@ -140,7 +139,7 @@ private theorem contMDiff_zeroSectionTangentEquiv_symm_prod :
 tangential part and symplectic projection carries every minimal coupling form `ω_∇` of `i^* θ`
 to `θ`: along the zero section `ω_∇` is `i^* θ` on the base components plus the fibre form on the
 fibre components, and the two summands of `T_(i q) M` are `θ`-orthogonal. -/
-private theorem eval₂_minimalCouplingForm_zeroSectionTangentEquiv_symm_prod :
+private theorem eval₂_minimalCouplingForm_zeroSectionTangentEquiv_symm_prod [T2Space Q] :
     letI := i.symplecticNormalFiberBundle hi hn (m := ∞) ENat.coe_top_add_one.le
       ENat.coe_top_add_one.le hr
     letI := i.symplecticNormalVectorBundle hi hn (m := ∞) ENat.coe_top_add_one.le
@@ -200,6 +199,7 @@ theorem exists_diffeomorph_opens_minimalCouplingForm [I.Boundaryless] [J.Boundar
       ENat.coe_top_add_one.le hr
     haveI := i.symplecticNormalContMDiffVectorBundle hi hn (m := ∞) ENat.coe_top_add_one.le
       ENat.coe_top_add_one.le hr
+    haveI : T2Space Q := i.isEmbedding.t2Space
     ∀ (cov : CovariantDerivative I (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn)
       [CovariantDerivative.ContMDiffCovariantDerivative cov ∞],
       ∃ (U₀ : Opens M) (U₁ : Opens (TotalSpace (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn))
@@ -223,6 +223,7 @@ theorem exists_diffeomorph_opens_minimalCouplingForm [I.Boundaryless] [J.Boundar
   let := i.symplecticNormalFiberBundle hi hn hm hm hr
   let := i.symplecticNormalVectorBundle hi hn hm hm hr
   have := i.symplecticNormalContMDiffVectorBundle hi hn hm hm hr
+  have : T2Space Q := i.isEmbedding.t2Space
   have : SecondCountableTopology Q := i.isEmbedding.secondCountableTopology
   set W : Q → Type _ := fun q ↦ i.symplecticNormalSpace hθ q hn
   have hg : ContMDiff I (I.prod 𝓘(ℝ, Fin r → ℝ)) ∞ (zeroSection (Fin r → ℝ) W) :=

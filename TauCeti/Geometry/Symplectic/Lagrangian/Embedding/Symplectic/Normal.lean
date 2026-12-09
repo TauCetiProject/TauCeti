@@ -523,10 +523,11 @@ tangential part of an ambient tangent vector is a `C^m` map from the pulled-back
 bundle to the tangent bundle of the submanifold, for `m + 1 ≤ n` and `m + 1 ≤ ∞` (so `m` is
 finite or `∞`, not analytic). -/
 theorem contMDiff_symplecticTangentialPart (f : SmoothEmbedding I J n M N)
-    (h : hσ.HasSymplecticTangentImages I f) (hn : n ≠ 0) (hm : m + 1 ≤ n) (hm' : m + 1 ≤ ∞) :
+    (h : hσ.HasSymplecticTangentImages I f) (hm : m + 1 ≤ n) (hm' : m + 1 ≤ ∞) :
     ContMDiff (I.prod 𝓘(ℝ, V)) (I.prod 𝓘(ℝ, E)) m
       (fun p : TotalSpace V ((f : M → N) *ᵖ (TangentSpace J)) ↦
         (⟨p.proj, symplecticTangentialPart σ f p.proj p.snd⟩ : TangentBundle I M)) := by
+  have hn : n ≠ 0 := by rintro rfl; simp at hm
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
   have : IsManifold J 1 N := .of_le (n := ∞) (by simp)
   have : IsManifold I (m + 1) M := .of_le hm'
