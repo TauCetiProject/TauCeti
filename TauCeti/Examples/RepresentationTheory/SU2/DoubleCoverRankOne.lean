@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Examples.RepresentationTheory.SU2.RankOne
-public import TauCeti.Geometry.Lie.Subgroup.Torus.Root.Isogeny
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.DoubleCover
 import TauCeti.Geometry.Lie.AutomaticSmoothness
 import TauCeti.Geometry.Lie.Covering
@@ -44,7 +43,7 @@ an invariant form `B'` on the Lie algebra of `SO(3)`.
   and a rank-one homomorphism need not be injective.
 * The element `diag(i, -i) = diag(e^{iπ/2}, e^{-iπ/2})` of `SU(2)` conjugates `E₁₂` to `-E₁₂`
   (`TauCeti.Examples.SpecialUnitaryTwo.torusExp_pi_div_two_mul_single_zero_one_mul_inv`); it is
-  not central (`TauCeti.SU2.torusExp_pi_div_two_not_mem_center`), so it lies in the kernel of no
+  not central (`TauCeti.SU2.torusExp_pi_div_two_notMem_center`), so it lies in the kernel of no
   rank-one homomorphism
   (`TauCeti.Examples.SpecialUnitaryTwo.apply_torusExp_pi_div_two_ne_one`).
 
@@ -123,11 +122,10 @@ def nativeToSO3 : ContMDiffMonoidMorphism 𝓘(ℝ, SU2.lieAlgebra.toSubmodule) 
 
 @[simp]
 theorem nativeToSO3_apply (g : GLSpecialUnitary (Fin 2) ℂ) : nativeToSO3 g = toSO3 (ε g) := by
-  rw [nativeToSO3, ContinuousMonoidHom.coe_toContMDiffMonoidMorphism, ContinuousMonoidHom.coe_mk,
-    MonoidHom.coe_comp, Function.comp_apply, MonoidHom.coe_ofClass]
+  simp [nativeToSO3]
 
 /-- The differential of the double cover is bijective, since it is a covering map. -/
-theorem bijective_lieMap_nativeToSO3 : Function.Bijective (lieMap nativeToSO3) := by
+theorem lieMap_nativeToSO3_bijective : Function.Bijective (lieMap nativeToSO3) := by
   refine nativeToSO3.isLocalHomeomorph_iff_lieMap_bijective.1 ?_
   rw [show ⇑nativeToSO3 = toSO3 ∘ ε from funext nativeToSO3_apply]
   exact isCoveringMap_toSO3.isLocalHomeomorph.comp (ε).toHomeomorph.isLocalHomeomorph
@@ -145,8 +143,8 @@ theorem lieExp_smul_lieMap_nativeToSO3_torusGenerator (t : ℝ) :
     lieExp (t • lieMap nativeToSO3 SU2.torusGenerator) =
       rotationTorusHom (Circle.exp (2 * t)) := by
   rw [← map_smul, ← map_lieExp, lieExp_smul_torusGenerator, nativeToSO3_apply,
-    ContinuousMulEquiv.apply_symm_apply, torusExp_def, toSO3_torusHom, ← Circle.exp_nsmul,
-    nsmul_eq_mul, Nat.cast_ofNat]
+    ContinuousMulEquiv.apply_symm_apply, torusExp_def, toSO3_torusHom]
+  simp [← Circle.exp_nsmul]
 
 /-! ### The root data of `SO(3)` -/
 
@@ -154,7 +152,7 @@ theorem lieExp_smul_lieMap_nativeToSO3_torusGenerator (t : ℝ) :
 diagonal torus of `SU(2)` to the Lie algebra of the circle of rotations about `e₃`. -/
 def rotationTorusLieEquiv : 𝔱 ≃ₗ[ℝ] 𝔱' :=
   (LinearEquiv.ofEq _ _ (by rw [comap_nativeToSO3_range_rotationTorusHom])).trans
-    (lieSubalgebraOfSubgroupComapEquiv nativeToSO3 bijective_lieMap_nativeToSO3
+    (lieSubalgebraOfSubgroupComapEquiv nativeToSO3 lieMap_nativeToSO3_bijective
       isClosed_range_rotationTorusHom)
 
 @[simp]
@@ -165,7 +163,7 @@ theorem coe_rotationTorusLieEquiv_apply (X : 𝔱) :
 
 /-- The differential of the double cover, as an isomorphism of Lie algebras. -/
 def nativeToSO3LieEquiv : 𝔤 ≃ₗ⁅ℝ⁆ 𝔰𝔬₃ :=
-  LieEquiv.ofBijective (lieMap nativeToSO3) bijective_lieMap_nativeToSO3
+  LieEquiv.ofBijective (lieMap nativeToSO3) lieMap_nativeToSO3_bijective
 
 @[simp]
 theorem nativeToSO3LieEquiv_apply (X : 𝔤) : nativeToSO3LieEquiv X = lieMap nativeToSO3 X :=
@@ -219,7 +217,7 @@ theorem isRankOneMorphism_nativeToSO3 :
       (lieMap nativeToSO3 (SU2.nativeLieEquiv.symm (suTwoEquiv (Pi.single 0 1))))
       (lieMap nativeToSO3 (SU2.nativeLieEquiv.symm (suTwoEquiv (Pi.single 1 1)))) nativeToSO3 :=
   isRankOneMorphism_id.map nativeToSO3 (lieMap nativeToSO3).toLinearMap
-    bijective_lieMap_nativeToSO3.1
+    lieMap_nativeToSO3_bijective.1
     (fun X ↦ by rw [lieMap_id, LieHom.coe_toLinearMap, one_apply_eq_self])
     rotationTorusLieEquiv (fun X ↦ coe_rotationTorusLieEquiv_apply X)
     (fun X Y ↦ by
@@ -268,13 +266,11 @@ theorem ker_nativeToSO3_comp_eq_center :
 /-- **A rank-one homomorphism need not be injective**: the double cover `SU(2) → SO(3)` sends `-1`
 to `1`. -/
 theorem not_injective_nativeToSO3 : ¬Function.Injective nativeToSO3 := fun h ↦ by
-  have h₁ : (ε).symm (torusExp Real.pi) = 1 := h (by
-    rw [nativeToSO3_apply, nativeToSO3_apply, ContinuousMulEquiv.apply_symm_apply, map_one,
-      map_one, ← MonoidHom.mem_ker, ker_toSO3, mem_center_iff, coe_torusExp_pi]
-    exact Or.inr rfl)
-  have h₂ := congrArg (fun g ↦ ((ε g : SU2) : Matrix (Fin 2) (Fin 2) ℂ)) h₁
-  simp only [ContinuousMulEquiv.apply_symm_apply, coe_torusExp_pi, map_one] at h₂
-  exact absurd (congrFun (congrFun h₂ 0) 0) (by norm_num)
+  have hmem : torusExp Real.pi ∈ (nativeToSO3.toMonoidHom.comp (ε).symm.toMonoidHom).ker :=
+    ker_nativeToSO3_comp_eq_center ▸ mem_center_iff.2 (Or.inr coe_torusExp_pi)
+  have h₁ : torusExp Real.pi = 1 := (ε).symm.injective (h (by simpa using MonoidHom.mem_ker.1 hmem))
+  have h₂ := congrFun (congrFun (congrArg (fun g : SU2 ↦ (g : Matrix (Fin 2) (Fin 2) ℂ)) h₁) 0) 0
+  norm_num [coe_torusExp_pi] at h₂
 
 /-! ### The element `diag(i, -i)`
 
@@ -300,6 +296,6 @@ theorem apply_torusExp_pi_div_two_ne_one {E H G : Type*} [NormedAddCommGroup E] 
     {φ : ContMDiffMonoidMorphism 𝓘(ℝ, SU2.lieAlgebra.toSubmodule) I ∞
       (GLSpecialUnitary (Fin 2) ℂ) G}
     (hφ : IsRankOneMorphism B t α u w φ) : φ ((ε).symm (torusExp (Real.pi / 2))) ≠ 1 :=
-  fun h ↦ torusExp_pi_div_two_not_mem_center (hφ.ker_le_center h)
+  fun h ↦ torusExp_pi_div_two_notMem_center (hφ.ker_le_center h)
 
 end TauCeti.Examples.SpecialUnitaryTwo

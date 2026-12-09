@@ -457,7 +457,7 @@ theorem toSO3_torusExp_eq_one_iff {θ : ℝ} : toSO3 (torusExp θ) = 1 ↔ ∃ n
 
 /-- The torus element `diag (i, -i) = torusExp (π / 2)` is not central, since its image in
 `SO(3)`, the rotation by `π`, is not the identity. -/
-theorem torusExp_pi_div_two_not_mem_center : torusExp (Real.pi / 2) ∉ Subgroup.center SU2 := by
+theorem torusExp_pi_div_two_notMem_center : torusExp (Real.pi / 2) ∉ Subgroup.center SU2 := by
   intro hmem
   obtain ⟨n, hn⟩ := toSO3_torusExp_eq_one_iff.mp (MonoidHom.mem_ker.mp (ker_toSO3 ▸ hmem))
   -- `π / 2 = n π` forces `2 n = 1`, impossible in `ℤ`.
@@ -470,7 +470,7 @@ theorem torusExp_pi_div_two_not_mem_center : torusExp (Real.pi / 2) ∉ Subgroup
 /-- `SU(2)` is not commutative: its centre is not the whole group, since the torus element
 `diag (i, -i)` is not central. -/
 theorem center_ne_top : Subgroup.center SU2 ≠ ⊤ := fun h ↦
-  torusExp_pi_div_two_not_mem_center (h ▸ Subgroup.mem_top _)
+  torusExp_pi_div_two_notMem_center (h ▸ Subgroup.mem_top _)
 
 /-- The fixed rotation of coordinates `x ↦ (x₁, -x₂, -x₀)` carrying the Pauli coordinates to the
 coordinates of `TauCeti.realCliffordThreeZeroPureQuaternionEquiv`. -/
