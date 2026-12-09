@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.LSeries.Deriv
 public import TauCeti.Analysis.Sobolev.Poincare.SeparatedSampling
-import Mathlib.Analysis.Complex.RealDeriv
+import TauCeti.NumberTheory.LSeries.Deriv
 
 /-!
 # Dirichlet polynomials at separated ordinates
@@ -23,20 +23,6 @@ public section
 open Complex MeasureTheory Set
 
 namespace LSeries
-
-/-- The derivative of a finite Dirichlet sum along `z + it` is `-I` times the sum with each
-coefficient multiplied by the logarithm of its index. The index zero contributes nothing. -/
-theorem hasDerivAt_sum_term_vertical (s : Finset ℕ) (f : ℕ → ℂ) (z : ℂ) (t : ℝ) :
-    HasDerivAt (fun u : ℝ ↦ ∑ n ∈ s, term f (z + u * I) n)
-      (-I * ∑ n ∈ s, term (logMul f) (z + t * I) n) t := by
-  have hz : HasDerivAt (fun w : ℂ ↦ z + w * I) I (t : ℂ) := by
-    simpa using ((hasDerivAt_id' (t : ℂ)).mul_const I).const_add z
-  have ht (n : ℕ) : HasDerivAt (fun u : ℝ ↦ term f (z + u * I) n)
-      (-I * term (logMul f) (z + t * I) n) t := by
-    simpa only [Function.comp_apply, mul_comm I, neg_mul] using
-      (((hasDerivAt_term f n (z + t * I)).comp (t : ℂ) hz).comp_ofReal)
-  simpa only [Finset.mul_sum, Finset.sum_fn] using
-    HasDerivAt.sum (fun n (_ : n ∈ s) ↦ ht n)
 
 /-- A discrete mean-square bound for a Dirichlet polynomial on a vertical segment. The
 continuous means use the same polynomial and its logarithmically weighted version, with the

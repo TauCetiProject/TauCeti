@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.ContDiff
 import Mathlib.MeasureTheory.Measure.Support
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.DerivIntegrable
 
 /-!
 # Poincaré estimates with transverse linear boundary conditions
@@ -29,9 +30,10 @@ Cauchy–Schwarz. It uses Mathlib's
 `TauCeti.eNorm_sub_sq_le_lintegral_eNorm_deriv_sq`. Averaging that displacement bound over the
 interval also bounds the value of a path at any time by its value and speed energies, with no
 boundary condition and in any real normed space
-(`TauCeti.ofReal_mul_eNorm_sq_le_lintegral_eNorm_sq_add_lintegral_eNorm_deriv_sq`). The additional
-endpoint estimate comes from the bounded-below property of the injective subtraction map on the
-product of the subspaces.
+(`TauCeti.ofReal_mul_eNorm_sq_le_lintegral_eNorm_sq_add_lintegral_eNorm_deriv_sq`, or
+`TauCeti.mul_norm_sq_le_integral_norm_sq_add_integral_norm_deriv_sq` for real-valued energies).
+The additional endpoint estimate comes from the bounded-below property of the injective
+subtraction map on the product of the subspaces.
 -/
 
 public section
@@ -88,6 +90,27 @@ theorem ofReal_mul_eNorm_sq_le_lintegral_eNorm_sq_add_lintegral_eNorm_deriv_sq {
         rw [lintegral_add_right _ measurable_const, lintegral_const_mul' _ _ (by simp),
           setLIntegral_const, Real.volume_Icc]
         ring
+
+/-- On `[a, b]`, the squared norm of a `C¹` curve at any time, multiplied by the interval
+length, is bounded by twice its value energy plus `2 * (b - a) ^ 2` times its speed energy. -/
+theorem mul_norm_sq_le_integral_norm_sq_add_integral_norm_deriv_sq {v : ℝ → V}
+    {a b t : ℝ} (hv : ContDiffOn ℝ 1 v (Icc a b)) (ht : t ∈ Icc a b) :
+    (b - a) * ‖v t‖ ^ 2 ≤ 2 * (∫ u in Icc a b, ‖v u‖ ^ 2) +
+      2 * (b - a) ^ 2 * (∫ u in Icc a b, ‖deriv v u‖ ^ 2) := by
+  have hlen : 0 ≤ b - a := sub_nonneg.mpr (ht.1.trans ht.2)
+  have hv₀ := (hv.continuousOn.norm.pow 2).integrableOn_Icc (μ := volume)
+  have hv₁ := hv.integrableOn_Icc_comp_deriv le_rfl (continuous_norm.pow 2)
+  have hconv {w : ℝ → V} (hw : IntegrableOn (fun u ↦ ‖w u‖ ^ 2) (Icc a b)) :
+      (∫⁻ u in Icc a b, ‖w u‖ₑ ^ 2) = ENNReal.ofReal (∫ u in Icc a b, ‖w u‖ ^ 2) := by
+    simpa only [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm] using
+      (ofReal_integral_eq_lintegral_ofReal hw (.of_forall fun _ ↦ sq_nonneg _)).symm
+  have h := ofReal_mul_eNorm_sq_le_lintegral_eNorm_sq_add_lintegral_eNorm_deriv_sq hv ht
+  rw [hconv hv₀, hconv hv₁] at h
+  have hreal := ENNReal.toReal_mono (by finiteness) h
+  rw [ENNReal.toReal_add (by finiteness) (by finiteness)] at hreal
+  simpa only [ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_ofNat,
+    ENNReal.toReal_ofReal hlen, toReal_eNorm,
+    ENNReal.toReal_ofReal (integral_nonneg fun _ ↦ sq_nonneg _)] using hreal
 
 /-- On a closed interval, the squared displacement of a continuously differentiable path is
 bounded by the interval length times its squared-speed integral. -/

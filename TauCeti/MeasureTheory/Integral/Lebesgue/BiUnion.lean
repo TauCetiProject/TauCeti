@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+public import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 
 /-!
@@ -15,7 +16,9 @@ The Lebesgue integral over the union of finitely many sets is at most the sum of
 the sets, without any disjointness or measurability assumption. This is the finite form of
 `MeasureTheory.lintegral_iUnion_le`, and the subadditive counterpart of
 `MeasureTheory.lintegral_biUnion_finset`. It is how a local estimate on finitely many open sets
-covering a compact space becomes a global one.
+covering a compact space becomes a global one. In the other direction, the sum of integrals
+of a nonnegative function over disjoint right intervals at separated points is bounded by the
+integral over the enclosing interval.
 
 The same subadditivity bounds an integral by a weighted countable cover. Let `(S i)` be a countable
 family of sets with weights `w i`, and suppose almost every point `x` of a set `s` lies in some
@@ -67,3 +70,43 @@ theorem setLIntegral_le_tsum_of_ae_exists_mul_measure_le {ι : Type*} [Countable
           fun _ hx ↦ hx.2
 
 end TauCeti
+
+namespace Finset
+
+open MeasureTheory
+open scoped ENNReal
+
+/-- The right intervals of width `δ` at separated points in `[a, b]` have total
+nonnegative integral at most that of `[a, b + δ]`. -/
+theorem sum_lintegral_Ioc_add_le {ι : Type*} (s : Finset ι) (x : ι → ℝ)
+    {a b δ : ℝ} (hx : ∀ i ∈ s, x i ∈ Set.Icc a b)
+    (hsep : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → δ ≤ |x i - x j|) (g : ℝ → ℝ≥0∞) {μ : Measure ℝ} :
+    ∑ i ∈ s, ∫⁻ t in Set.Ioc (x i) (x i + δ), g t ∂μ ≤ ∫⁻ t in Set.Icc a (b + δ), g t ∂μ := by
+  have hd : (↑s : Set ι).PairwiseDisjoint (fun i ↦ Set.Ioc (x i) (x i + δ)) := by
+    intro i hi j hj hij
+    rcases le_abs.mp (hsep i hi j hj hij) with h | h
+    · exact (Set.Ioc_disjoint_Ioc_of_le (by linarith)).symm
+    · exact Set.Ioc_disjoint_Ioc_of_le (by linarith)
+  rw [← lintegral_biUnion_finset hd (fun _ _ ↦ measurableSet_Ioc)]
+  exact lintegral_mono_set (Set.iUnion₂_subset fun i hi ↦
+    Set.Ioc_subset_Icc_self.trans (Set.Icc_subset_Icc (hx i hi).1 (add_le_add_left (hx i hi).2 δ)))
+
+/-- The real integrals of a nonnegative integrable function over the right intervals at separated
+points in `[a, b]` sum to at most its integral over `[a, b + δ]`. Nonnegativity and
+integrability are only required on the latter interval. -/
+theorem sum_integral_Ioc_add_le_of_nonneg {ι : Type*} (s : Finset ι) (x : ι → ℝ)
+    {a b δ : ℝ} (hx : ∀ i ∈ s, x i ∈ Set.Icc a b)
+    (hsep : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → δ ≤ |x i - x j|)
+    {g : ℝ → ℝ} {μ : Measure ℝ} (hg : IntegrableOn g (Set.Icc a (b + δ)) μ)
+    (hg₀ : 0 ≤ᵐ[μ.restrict (Set.Icc a (b + δ))] g) :
+    ∑ i ∈ s, ∫ t in Set.Ioc (x i) (x i + δ), g t ∂μ ≤ ∫ t in Set.Icc a (b + δ), g t ∂μ := by
+  have hsub (i) (hi : i ∈ s) : Set.Ioc (x i) (x i + δ) ⊆ Set.Icc a (b + δ) :=
+    Set.Ioc_subset_Icc_self.trans (Set.Icc_subset_Icc (hx i hi).1 (add_le_add_left (hx i hi).2 δ))
+  have hnonneg (i) (hi : i ∈ s) := ae_restrict_of_ae_restrict_of_subset (hsub i hi) hg₀
+  apply (ENNReal.ofReal_le_ofReal_iff (integral_nonneg_of_ae hg₀)).mp
+  rw [ENNReal.ofReal_sum_of_nonneg (fun i hi ↦ integral_nonneg_of_ae (hnonneg i hi)),
+    ofReal_integral_eq_lintegral_ofReal hg hg₀]
+  refine (le_of_eq (sum_congr rfl fun i hi ↦ ?_)).trans (s.sum_lintegral_Ioc_add_le x hx hsep _)
+  exact ofReal_integral_eq_lintegral_ofReal (hg.mono_set (hsub i hi)) (hnonneg i hi)
+
+end Finset
