@@ -107,7 +107,7 @@ theorem dotProduct_ne_zero_of_rootMultiplicity_eq_one {K n : Type*} [Field K] [F
     (Module.End.isCompl_range_sub_smul_one_of_rootMultiplicity_le_one hμ hxA).sup_eq_top
   refine hw0 (dotProduct_eq_zero w fun v => ?_)
   obtain ⟨_, ⟨z, rfl⟩, _, hy, rfl⟩ :=
-    Submodule.mem_sup.1 (htop ▸ Submodule.mem_top : v ∈ _ ⊔ _)
+    Submodule.mem_sup.1 (Submodule.eq_top_iff'.1 htop v)
   obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hy
   rw [LinearMap.sub_apply, LinearMap.smul_apply, one_apply_eq_self, mulVecLin_apply,
     dotProduct_add, dotProduct_sub, dotProduct_mulVec, hw, dotProduct_smul, dotProduct_smul,
