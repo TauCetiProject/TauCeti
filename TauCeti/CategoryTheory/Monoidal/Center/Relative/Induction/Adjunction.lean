@@ -279,7 +279,12 @@ private theorem coevaluation_comp_inductionTerm_comp_counitSummand {S R : C} (u 
       ((μ F Sᘁ S ≫ F.map (Center.inductionMate k S (S ◁ u.hom ≫ (ρ_ S).hom))) ≫
         F.map ((u.inv)ᘁ) ≫ η F) ▷ F.obj Sᘁ = (ρ_ _).hom ≫ (λ_ _).inv := by
     rw [Category.assoc, ← F.map_comp_assoc, inductionMate_comp_rightAdjointMate]
-    simpa using @ExactPairing.coevaluation_evaluation D _ _ _ _ (F.mapExactPairing S Sᘁ)
+    -- The zigzag identity of the image pairing `(F S, F Sᘁ)`, with its coevaluation and
+    -- evaluation unfolded to the comparisons of `F`.
+    let := F.mapExactPairing S Sᘁ
+    have h := ExactPairing.coevaluation_evaluation (F.obj S) (F.obj Sᘁ)
+    rw [Functor.mapExactPairing_coevaluation, Functor.mapExactPairing_evaluation] at h
+    simpa using h
   calc
     _ = 𝟙 _ ⊗≫ (F.obj S ⊗ V ⊗ F.obj Sᘁ) ◁ (ε F ≫ F.map (η_ S Sᘁ) ≫ δ F S Sᘁ) ⊗≫
           (F.map ((ρ_ S).inv ≫ S ◁ u.inv) ≫ δ F S R) ▷ V ▷ F.obj Sᘁ ▷ F.obj S ▷ F.obj Sᘁ ⊗≫
@@ -507,6 +512,9 @@ theorem forgetInductionAdjunction_counit_app (V : D) :
           F.obj (SimpleClasses.classOf (𝟙_ C)).reprᘁ ≫
         η F ▷ V ▷ F.obj (SimpleClasses.classOf (𝟙_ C)).reprᘁ ≫ (α_ _ _ _).hom ≫ (λ_ _).hom ≫
         V ◁ F.map (((SimpleClasses.classOfReprIso (𝟙_ C)).inv)ᘁ) ≫ V ◁ η F ≫ (ρ_ V).hom := by
+  -- The counit is by definition the private `counitF V`; `change` states that unfolding. Unfolding
+  -- `forgetInductionAdjunction` with `dsimp` instead leaves the two sides equal only up to
+  -- definitional unfolding of the objects, which `simp only` does not close.
   change counitF V = _
   simp only [counitF, counitSummand, comp_whiskerRight, whiskerRight_tensor,
     MonoidalCategory.whiskerLeft_comp, Category.assoc]
