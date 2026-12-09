@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Basic
 import TauCeti.Analysis.InnerProductSpace.Conjugation
+import TauCeti.LinearAlgebra.CliffordAlgebra.OrthonormalBasis
 
 /-!
 # The quaternionic structure of a Hermitian Clifford module in dimension four
@@ -20,8 +21,9 @@ of a `Spinᶜ` structure on a four-manifold. This file constructs a **quaternion
 `j (j w) = -w` and `j (c(v) w) = c(v) (j w)`
 (`CliffordAlgebra.exists_quaternionicStructure_map_ι_comm`,
 `CliffordAlgebra.quaternionicStructure`).
-On the half-spinors `ℂ² = ℍ` it is multiplication by the quaternion `j`. It is the input of charge
-conjugation of spinors `ψ ↦ j ψ`, which carries the Seiberg–Witten equations of a `Spinᶜ`
+On the half-spinors `ℂ² ≅ ℍ`, right multiplication by the quaternion `j` is such a structure; the
+one chosen here is unique only up to a unit scalar on each irreducible summand. It is the input of
+charge conjugation of spinors `ψ ↦ j ψ`, which carries the Seiberg–Witten equations of a `Spinᶜ`
 structure to those of its conjugate: the model half-spinor map
 `Orientation.HalfSpinModel.conjEquiv`, the bundle map
 `TauCeti.SpinCStructure.halfSpinorBundleChargeConjEquiv` and its involutivity modulo `-1`
@@ -50,8 +52,9 @@ to `(σ x₄, σ x₃, -σ x₂, -σ x₁)`.
 * `CliffordAlgebra.exists_quaternionicStructure_map_ι_comm`: a Hermitian Clifford module of a
   Euclidean four-space has a quaternionic structure commuting with Clifford multiplication.
 * `CliffordAlgebra.quaternionicStructure`: such a quaternionic structure, with
-  `CliffordAlgebra.quaternionicStructure_quaternionicStructure` and
-  `CliffordAlgebra.quaternionicStructure_map_ι`.
+  `CliffordAlgebra.quaternionicStructure_quaternionicStructure`,
+  `CliffordAlgebra.quaternionicStructure_symm_apply`, `CliffordAlgebra.quaternionicStructure_map_ι`
+  and its extension `CliffordAlgebra.quaternionicStructure_map` to all of the Clifford algebra.
 
 ## References
 
@@ -160,7 +163,7 @@ private theorem qConj_mem (w : W) : qConj c hsq hlt w ∈ qEigenspace c := by
 
 private theorem norm_qConj (w : W) : ‖qConj c hsq hlt w‖ = ‖qProj c w‖ := by
   rw [qConj_apply, Submodule.norm_coe, LinearIsometryEquiv.norm_map]
-  rfl
+  exact (Submodule.norm_coe _).symm
 
 /-- `s` only sees the projection: if `P x = a P y` then `s x = conj a • s y`. -/
 private theorem qConj_eq_smul {x y : W} {a : ℂ} (h : qProj c x = a • qProj c y) :
@@ -373,22 +376,12 @@ theorem exists_quaternionicStructure_map_ι_comm :
   have : FiniteDimensional ℝ V := .of_fact_finrank_eq_succ 3
   let e : OrthonormalBasis (Fin 4) ℝ V := (stdOrthonormalBasis ℝ V).reindex (finCongr Fact.out)
   obtain ⟨j, hjj, hj⟩ := exists_quaternionicStructure_comm (c := fun k ↦ ρ (ι Q (e k)))
-    (fun k ↦ by
-      rw [← map_mul ρ, ι_sq_scalar, AlgHom.commutes, hQ, e.norm_eq_one]
-      ext w
-      simp)
-    (fun k l hkl ↦ by
-      have h : Q.IsOrtho (e k) (e l) := by
-        rw [QuadraticMap.isOrtho_def, hQ, hQ, hQ, norm_add_sq_real, e.orthonormal.2 hkl]
-        ring
-      rw [← map_mul ρ, ← map_mul ρ, ι_mul_ι_comm_of_isOrtho h, map_neg])
+    (fun k ↦ LinearMap.ext (e.map_ι_apply_map_ι_apply hQ ρ k))
+    (fun k l hkl ↦ LinearMap.ext (e.map_ι_apply_map_ι_apply_comm hQ ρ hkl))
     (fun k ↦ hρ (e k))
   refine ⟨j, hjj, fun v w ↦ ?_⟩
-  have hv : ρ (ι Q v) = ∑ k, e.repr v k • ρ (ι Q (e k)) := by
-    conv_lhs => rw [← e.sum_repr v]
-    simp [map_sum, map_smul]
-  simp only [hv, LinearMap.sum_apply, LinearMap.smul_apply, map_sum,
-    map_real_smul j j.continuous, hj]
+  rw [e.map_ι_apply_eq_sum ρ v w, e.map_ι_apply_eq_sum ρ v (j w)]
+  simp only [map_sum, map_real_smul j j.continuous, hj]
 
 /-- A quaternionic structure of the Hermitian Clifford module `W` commuting with Clifford
 multiplication, chosen by `exists_quaternionicStructure_map_ι_comm`. -/
@@ -401,9 +394,26 @@ theorem quaternionicStructure_quaternionicStructure (w : W) :
     quaternionicStructure hQ ρ hρ (quaternionicStructure hQ ρ hρ w) = -w :=
   (exists_quaternionicStructure_map_ι_comm hQ ρ hρ).choose_spec.1 w
 
+/-- The inverse of the quaternionic structure is its negative. -/
+@[simp]
+theorem quaternionicStructure_symm_apply (w : W) :
+    (quaternionicStructure hQ ρ hρ).symm w = -quaternionicStructure hQ ρ hρ w :=
+  (LinearIsometryEquiv.symm_apply_eq _).2 (by simp)
+
 /-- The quaternionic structure commutes with Clifford multiplication. -/
 theorem quaternionicStructure_map_ι (v : V) (w : W) :
     quaternionicStructure hQ ρ hρ (ρ (ι Q v) w) = ρ (ι Q v) (quaternionicStructure hQ ρ hρ w) :=
   (exists_quaternionicStructure_map_ι_comm hQ ρ hρ).choose_spec.2 v w
+
+/-- The quaternionic structure commutes with the action of every element of the Clifford
+algebra. -/
+theorem quaternionicStructure_map (x : CliffordAlgebra Q) (w : W) :
+    quaternionicStructure hQ ρ hρ (ρ x w) = ρ x (quaternionicStructure hQ ρ hρ w) := by
+  set j := quaternionicStructure hQ ρ hρ
+  induction x using CliffordAlgebra.induction generalizing w with
+  | algebraMap r => simp [Algebra.algebraMap_eq_smul_one, map_real_smul j j.continuous]
+  | ι v => exact quaternionicStructure_map_ι hQ ρ hρ v w
+  | mul x y hx hy => rw [map_mul, mul_apply_eq_comp, mul_apply_eq_comp, hx, hy]
+  | add x y hx hy => rw [map_add, LinearMap.add_apply, LinearMap.add_apply, map_add, hx, hy]
 
 end CliffordAlgebra
