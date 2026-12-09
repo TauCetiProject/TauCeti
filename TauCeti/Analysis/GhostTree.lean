@@ -9,6 +9,7 @@ public import TauCeti.Analysis.MarkCollision
 public import TauCeti.Order.NestedOrDisjoint
 import TauCeti.Order.Filter.AtTopBot
 import TauCeti.Topology.EMetricSpace.Bounded
+import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
 # The ghost tree of colliding marked points
@@ -60,6 +61,8 @@ limit value
 
 * `TauCeti.exists_strictMono_tendsto_inv_diam_smul_sub`: marks rescaled by their diameter
   converge, along a subsequence, to a configuration of diameter one.
+* `TauCeti.IsGhostTree.exists_tendsto_diam_eq_one`: the limit configuration of every cluster has
+  diameter one.
 * `TauCeti.IsGhostTree.tendsto_diam_div_diam_of_ssubset`: smaller clusters live at infinitely
   smaller scales.
 * `TauCeti.exists_strictMono_isGhostTree`: pairwise distinct marks have a ghost tree along a
@@ -117,6 +120,28 @@ theorem comp_strictMono (h : IsGhostTree w 𝒞) {φ : ℕ → ℕ} (hφ : Stric
     obtain ⟨ζ, hlim, h1, hiff⟩ := h.exists_tendsto S hS
     exact ⟨ζ, fun k hk l hl ↦ (hlim k hk l hl).comp hφ.tendsto_atTop, h1, hiff⟩
 
+/-- **The limit configuration of a cluster has diameter one.** Every cluster `S` of a ghost tree has
+a limit configuration `ζ` as in `TauCeti.IsGhostTree.exists_tendsto` with
+`diam {ζ k | k ∈ S} = 1`. -/
+theorem exists_tendsto_diam_eq_one (h : IsGhostTree w 𝒞) {S : Finset κ} (hS : S ∈ 𝒞) :
+    ∃ ζ : κ → E,
+      (∀ k ∈ S, ∀ l ∈ S, Tendsto (fun n ↦ (diam ((w · n) '' S))⁻¹ • (w k n - w l n)) atTop
+        (𝓝 (ζ k - ζ l))) ∧
+      diam (ζ '' S) = 1 ∧
+      ∀ k ∈ S, ∀ l ∈ S, (ζ k = ζ l ↔ k = l ∨ ∃ T ∈ 𝒞, T ⊂ S ∧ k ∈ T ∧ l ∈ T) := by
+  obtain ⟨ζ, hlim, ⟨a, ha, b, hb, hab⟩, hiff⟩ := h.exists_tendsto S hS
+  refine ⟨ζ, hlim, le_antisymm (diam_le_of_forall_dist_le zero_le_one ?_) ?_, hiff⟩
+  · -- Each rescaled difference has norm at most one, and so does its limit.
+    rintro _ ⟨k, hk, rfl⟩ _ ⟨l, hl, rfl⟩
+    rw [dist_eq_norm]
+    refine le_of_tendsto' (hlim k hk l hl).norm fun n ↦ ?_
+    rw [norm_smul, norm_inv, Real.norm_of_nonneg diam_nonneg, ← dist_eq_norm]
+    exact inv_mul_le_one_of_le₀ (dist_le_diam_of_mem (S.finite_toSet.image _).isBounded
+      (mem_image_of_mem _ hk) (mem_image_of_mem _ hl)) diam_nonneg
+  · rw [← hab, ← dist_eq_norm]
+    exact dist_le_diam_of_mem (S.finite_toSet.image _).isBounded (mem_image_of_mem _ ha)
+      (mem_image_of_mem _ hb)
+
 /-- **Smaller clusters live at infinitely smaller scales.** For clusters `T ⊂ S` of a ghost tree,
 the ratio of the diameters of `T` and of `S` tends to `0`. -/
 theorem tendsto_diam_div_diam_of_ssubset (h : IsGhostTree w 𝒞) {S T : Finset κ} (hS : S ∈ 𝒞)
@@ -154,25 +179,24 @@ theorem tendsto_diam_div_diam_of_ssubset (h : IsGhostTree w 𝒞) {S T : Finset 
 
 end IsGhostTree
 
-/-- **One level of the ghost tree.** Let the marks `w k n`, `k ∈ S`, of a proper space be pairwise
-distinct for every `n`, with at least two marks. Along a subsequence, the differences of the marks
+/-- **One level of the ghost tree.** Let `w k n`, `k ∈ S`, be marks in a proper space, two of
+which, `a` and `b`, are distinct for every `n`. Along a subsequence, the differences of the marks
 divided by the diameter of `{w k n | k ∈ S}` converge to the differences of a configuration `ζ`
 with two points at distance one. Unlike the rescaling by the spread about a chosen mark of
 `TauCeti.exists_strictMono_tendsto_smul_sub`, the diameter needs no centre, and the marks need not
 converge. -/
 theorem exists_strictMono_tendsto_inv_diam_smul_sub [ProperSpace E] {w : κ → ℕ → E}
-    {S : Finset κ} (hw : ∀ n, InjOn (w · n) S) (hS : 1 < #S) :
+    {S : Finset κ} {a b : κ} (ha : a ∈ S) (hb : b ∈ S) (hab : ∀ n, w a n ≠ w b n) :
     ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ ζ : κ → E,
       (∀ k ∈ S, ∀ l ∈ S, Tendsto
         (fun n ↦ (diam ((w · (φ n)) '' S))⁻¹ • (w k (φ n) - w l (φ n))) atTop
           (𝓝 (ζ k - ζ l))) ∧
       ∃ k ∈ S, ∃ l ∈ S, ‖ζ k - ζ l‖ = 1 := by
   classical
-  obtain ⟨a, ha, b, hb, hab⟩ := Finset.one_lt_card.1 hS
   set d : ℕ → ℝ := fun n ↦ diam ((w · n) '' S)
   have hbdd (n : ℕ) : Bornology.IsBounded ((w · n) '' S) := (S.finite_toSet.image _).isBounded
   have hd (n : ℕ) : 0 < d n := diam_pos ⟨w a n, mem_image_of_mem _ ha, w b n,
-    mem_image_of_mem _ hb, fun h ↦ hab (hw n ha hb h)⟩ (hbdd n)
+    mem_image_of_mem _ hb, hab n⟩ (hbdd n)
   -- The marks rescaled at the mark `a` by the diameter lie in the closed unit ball.
   set y : ℕ → S → E := fun n k ↦ (d n)⁻¹ • (w k n - w a n)
   have hy (n : ℕ) : y n ∈ Set.pi univ fun _ ↦ closedBall (0 : E) 1 := fun k _ ↦ by
@@ -319,7 +343,9 @@ theorem exists_strictMono_isGhostTree [ProperSpace E] {w : κ → ℕ → E} {S 
   by_cases hS : 1 < #S
   swap
   · exact ⟨id, strictMono_id, ∅, isGhostTree_empty _, by simp, fun h ↦ absurd h hS⟩
-  obtain ⟨φ, hφ, ζ, hlim, h1⟩ := exists_strictMono_tendsto_inv_diam_smul_sub hw hS
+  obtain ⟨a, ha, b, hb, hab⟩ := Finset.one_lt_card.1 hS
+  obtain ⟨φ, hφ, ζ, hlim, h1⟩ :=
+    exists_strictMono_tendsto_inv_diam_smul_sub ha hb fun n h ↦ hab (hw n ha hb h)
   set 𝒦 := (S.image (levelClass S ζ)).filter (1 < #·)
   have h𝒦 : ∀ C ∈ 𝒦, ∃ a ∈ S, C = levelClass S ζ a := fun C hC ↦ by
     obtain ⟨a, ha, rfl⟩ := Finset.mem_image.1 (Finset.mem_filter.1 hC).1
@@ -376,19 +402,8 @@ theorem exists_strictMono_isGhostTree [ProperSpace E] {u : ℕ → E → X} {S :
           (fun n w ↦ u (φ n) (z c (φ n) + diam ((z · (φ n)) '' T) • w)) (fun _ ↦ v z₀) atTop := by
   obtain ⟨φ, hφ, 𝒞, h𝒞, hsub, hmem⟩ := TauCeti.exists_strictMono_isGhostTree hinj
   refine ⟨φ, hφ, 𝒞, h𝒞, hsub, hmem, fun T hT ↦ ?_⟩
-  -- The diameter of a cluster is at most the sum of the distances between its marks.
-  have hdiam : Tendsto (fun n ↦ diam ((z · n) '' T)) atTop (𝓝 0) := by
-    have hsum : Tendsto (fun n ↦ ∑ k ∈ T, ∑ l ∈ T, dist (z k n) (z l n)) atTop (𝓝 0) := by
-      simpa using tendsto_finsetSum T fun k hk ↦ tendsto_finsetSum T fun l hl ↦
-        (hz k (hsub T hT hk)).dist (hz l (hsub T hT hl))
-    refine squeeze_zero (fun _ ↦ diam_nonneg) (fun n ↦ ?_) hsum
-    refine diam_le_of_forall_dist_le
-      (Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ dist_nonneg) ?_
-    rintro _ ⟨k, hk, rfl⟩ _ ⟨l, hl, rfl⟩
-    exact (Finset.single_le_sum (f := fun l ↦ dist (z k n) (z l n))
-      (fun l _ ↦ dist_nonneg) hl).trans
-      (Finset.single_le_sum (f := fun k ↦ ∑ l ∈ T, dist (z k n) (z l n))
-        (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ dist_nonneg) hk)
+  have hdiam : Tendsto (fun n ↦ diam ((z · n) '' T)) atTop (𝓝 0) :=
+    tendsto_diam_image_finset_of_tendsto fun k hk ↦ hz k (hsub T hT hk)
   refine ⟨hdiam.comp hφ.tendsto_atTop, fun c hc ↦ ?_⟩
   exact (hu.comp_tendsto hφ.tendsto_atTop).tendstoLocallyUniformly_comp_add_smul hU hv
     ((hz c (hsub T hT hc)).comp hφ.tendsto_atTop) (hdiam.comp hφ.tendsto_atTop)
