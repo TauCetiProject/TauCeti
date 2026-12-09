@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
 public import TauCeti.FieldTheory.Galois.IsometricAction
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
-public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup
+public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 public import TauCeti.Topology.Algebra.UniformMulAction
 
 import TauCeti.Topology.Algebra.Valued.NormedValued

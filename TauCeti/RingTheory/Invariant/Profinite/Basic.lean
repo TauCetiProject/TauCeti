@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Invariant.Galois
 public import Mathlib.RingTheory.Invariant.Profinite
 public import TauCeti.Topology.Algebra.GroupAction.Inertia
+public import TauCeti.Topology.Algebra.MulAction.Discrete
 
 /-!
 # Decomposition groups and residue extensions for profinite actions
@@ -72,17 +73,17 @@ variable {S : Type*} [TopologicalSpace S] [DiscreteTopology S]
 discrete topology, then the stabilizer of any ideal `Q` of `S` is closed in `G`. -/
 theorem Ideal.isClosed_stabilizer [Semiring S] [MulSemiringAction G S] [ContinuousSMul G S]
     (Q : Ideal S) : IsClosed (stabilizer G Q : Set G) := by
-  have : (stabilizer G Q : Set G) = ⋂ x : S, (· • x) ⁻¹' {y | y ∈ Q ↔ x ∈ Q} := by
+  have : (stabilizer G Q : Set G) = stabilizer G (Q : Set S) := by
     ext g
-    simp only [SetLike.mem_coe, mem_stabilizer_iff, Set.mem_iInter, Set.mem_preimage,
-      Set.mem_ofPred_eq]
+    rw [SetLike.mem_coe, SetLike.mem_coe, mem_stabilizer_set, mem_stabilizer_iff]
     refine ⟨fun h x ↦ ?_, fun h ↦ ?_⟩
     · nth_rewrite 1 [← h]
       exact Ideal.smul_mem_pointwise_smul_iff
     · ext y
-      rw [Ideal.mem_pointwise_smul_iff_inv_smul_mem, ← h, smul_inv_smul]
+      rw [Ideal.mem_pointwise_smul_iff_inv_smul_mem]
+      simpa using (h (g⁻¹ • y)).symm
   rw [this]
-  exact isClosed_iInter fun _ ↦ (isClosed_discrete _).preimage (continuous_id.smul continuous_const)
+  exact MulAction.isClosed_stabilizer_set _
 
 instance Ideal.compactSpace_stabilizer [CompactSpace G] [Semiring S] [MulSemiringAction G S]
     [ContinuousSMul G S] (Q : Ideal S) : CompactSpace (stabilizer G Q) :=

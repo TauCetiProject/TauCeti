@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Pointwise.Stabilizer
 public import Mathlib.Topology.Algebra.MulAction
 
 /-!
@@ -23,6 +24,8 @@ field containing it, such as a fraction field.
 
 * `TauCeti.continuousSMul_of_discreteTopology`: scalar actions between discrete spaces are
   continuous.
+* `MulAction.isClosed_stabilizer_set`: set stabilizers of a continuous action on a discrete space
+  are closed.
 * `Function.Injective.continuousSMul_of_discreteTopology`: a continuous action on a discrete
   space is continuous on a discrete space mapping injectively and equivariantly into it, and
   `Function.Injective.elim_continuousSMul_discreteTopology` applies results about such discrete
@@ -73,3 +76,20 @@ theorem Function.Injective.elim_continuousSMul_discreteTopology (hf : Function.I
   exact h
 
 end Injective
+
+section Stabilizer
+
+open scoped Pointwise
+
+/-- **Set stabilizers of a discrete continuous action are closed.** If `G` acts continuously on a
+space `X` with the discrete topology, the stabilizer of any set `s ⊆ X` is closed in `G`: it is
+the intersection over `x` of the preimages of `{y | y ∈ s ↔ x ∈ s}` under the orbit maps. -/
+theorem MulAction.isClosed_stabilizer_set {G X : Type*} [Group G] [MulAction G X]
+    [TopologicalSpace G] [TopologicalSpace X] [DiscreteTopology X] [ContinuousSMul G X]
+    (s : Set X) : IsClosed (MulAction.stabilizer G s : Set G) := by
+  have : (MulAction.stabilizer G s : Set G) = ⋂ x : X, (· • x) ⁻¹' {y | y ∈ s ↔ x ∈ s} :=
+    Set.ext fun g ↦ by simpa using MulAction.mem_stabilizer_set (a := g) (s := s)
+  rw [this]
+  exact isClosed_iInter fun _ ↦ (isClosed_discrete _).preimage (by fun_prop)
+
+end Stabilizer

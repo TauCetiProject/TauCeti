@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Pointwise.Stabilizer
 public import Mathlib.Algebra.Ring.GeomSum
-public import Mathlib.Topology.Algebra.MulAction
 public import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -35,13 +34,13 @@ subgroup of it
 (`ValuationSubring.normal_inertiaGroup_subgroupOf_decompositionGroup`), and both
 groups conjugate under translation of the place
 (`ValuationSubring.decompositionGroup_smul`,
-`ValuationSubring.inertiaGroup_smul`). Frobenius elements are carried along ring maps
-`f : Ω →+* Ω'` equivariant along `φ : Γ →* Γ'` to the pulled-back place
-(`ValuationSubring.IsFrob.comap`, `ValuationSubring.comap_decompositionGroup_le`,
-`ValuationSubring.comap_inertiaGroup_le`), and for a
-topological `Γ` acting continuously on the discrete `Ω` the decomposition and inertia groups are
-closed (`ValuationSubring.isClosed_decompositionGroup`,
-`ValuationSubring.isClosed_inertiaGroup`).
+`ValuationSubring.inertiaGroup_smul`). If a ring map `f : Ω →+* Ω'` intertwines `σ ∈ Γ` with
+`τ ∈ Γ'` and `τ` is a Frobenius element for `q` at a place `A'` of `Ω'`, then `σ` is one at the
+pulled-back place `A'.comap f` (`ValuationSubring.IsFrob.comap`,
+`ValuationSubring.mem_decompositionGroup_comap`); for `f` equivariant along a group homomorphism
+`φ : Γ →* Γ'` this gives the subgroup inclusions `ValuationSubring.comap_decompositionGroup_le`
+and `ValuationSubring.comap_inertiaGroup_le`. Closedness of these groups for a topological `Γ`
+is in `TauCeti/RingTheory/Valuation/Ramification/DecompositionGroup/Topology.lean`.
 
 Mathlib's `ValuationSubring.decompositionSubgroup` and `ValuationSubring.inertiaSubgroup`
 are stated only for the automorphism group `L ≃ₐ[K] L` of a single field extension; the
@@ -62,10 +61,8 @@ acting group `Γ`, with the decomposition-group membership carried throughout.
 The definitions and statements follow `New.decompGroup`, `New.inertiaGroup`, `New.IsFrob`,
 `New.mem_decompGroup_iff`, `New.decompGroup.map`, `New.IsFrob.conj`, `New.IsFrob.mul_iff`,
 `New.IsFrob.inv_mul_mem_inertiaGroup` and `New.IsFrob.map` in
-`grh/src/Lib/ClassField/Places/GaloisDefs.lean`, and `New.isClosed_decompGroup` and
-`New.isClosed_inertiaGroup` in `grh/src/Lib/ClassField/Places/DecompositionCyclotomic.lean`, of
-grh-lean (https://github.com/lsernau/grh-lean, commit
-`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
+`grh/src/Lib/ClassField/Places/GaloisDefs.lean` of grh-lean
+(https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -294,71 +291,51 @@ theorem inertiaGroup_smul (g : Γ) :
 /-- An element lies in the decomposition group of `A` exactly when its action preserves
 membership in `A` in both directions. -/
 theorem mem_decompositionGroup_iff_forall {σ : Γ} :
-    σ ∈ A.decompositionGroup Γ ↔ ∀ x : Ω, σ • x ∈ A ↔ x ∈ A :=
-  SetLike.ext'_iff.trans MulAction.mem_stabilizer_set
+    σ ∈ A.decompositionGroup Γ ↔ ∀ x : Ω, σ • x ∈ A ↔ x ∈ A := by
+  rw [mem_decompositionGroup_iff, ← SetLike.coe_set_eq, coe_pointwise_smul,
+    ← MulAction.mem_stabilizer_iff, MulAction.mem_stabilizer_set]
+  rfl
 
 section Comap
 
 variable {Γ} {Ω' Γ' : Type*} [Field Ω'] [Group Γ'] [MulSemiringAction Γ' Ω'] {f : Ω →+* Ω'}
 
-/-- Decomposition groups along equivariant ring maps: if `f : Ω →+* Ω'` is equivariant along
-`φ : Γ →* Γ'`, the preimage under `φ` of the decomposition group of a place `A'` of `Ω'` lies in
-the decomposition group of the pulled-back place `A'.comap f`. -/
-theorem comap_decompositionGroup_le {φ : Γ →* Γ'} (hf : ∀ (σ : Γ) (x : Ω), f (σ • x) = φ σ • f x)
-    (A' : ValuationSubring Ω') :
-    (A'.decompositionGroup Γ').comap φ ≤ (A'.comap f).decompositionGroup Γ :=
-  fun σ h ↦ (mem_decompositionGroup_iff_forall Γ _).2 fun x ↦ by
+/-- **Decomposition groups along an intertwining pair.** If `f : Ω →+* Ω'` intertwines `σ ∈ Γ`
+with `τ ∈ Γ'`, that is `f (σ • x) = τ • f x` for all `x`, and `τ` lies in the decomposition group
+of a place `A'` of `Ω'`, then `σ` lies in the decomposition group of the pulled-back place
+`A'.comap f`. -/
+theorem mem_decompositionGroup_comap {σ : Γ} {τ : Γ'} (hf : ∀ x : Ω, f (σ • x) = τ • f x)
+    {A' : ValuationSubring Ω'} (h : τ ∈ A'.decompositionGroup Γ') :
+    σ ∈ (A'.comap f).decompositionGroup Γ :=
+  (mem_decompositionGroup_iff_forall Γ _).2 fun x ↦ by
     rw [mem_comap, mem_comap, hf]
     exact (mem_decompositionGroup_iff_forall Γ' A').1 h (f x)
 
-/-- **Frobenius elements along equivariant ring maps.** Let `f : Ω →+* Ω'` be equivariant
-along `φ : Γ → Γ'`. If `φ σ` is a Frobenius element for `q` at a place `A'` of `Ω'`, then `σ`
-is a Frobenius element for `q` at the pulled-back place `A'.comap f` of `Ω`. -/
-theorem IsFrob.comap {φ : Γ → Γ'} (hf : ∀ (σ : Γ) (x : Ω), f (σ • x) = φ σ • f x)
-    {A' : ValuationSubring Ω'} {q : ℕ} {σ : Γ} (h : A'.IsFrob Γ' q (φ σ)) :
-    (A'.comap f).IsFrob Γ q σ := by
-  refine ⟨(mem_decompositionGroup_iff_forall Γ _).2 fun x ↦ ?_, fun x hx ↦ ?_⟩
-  · rw [mem_comap, mem_comap, hf]
-    exact (mem_decompositionGroup_iff_forall Γ' A').1 h.1 (f x)
-  · rw [mem_nonunits_comap, map_sub, hf, map_pow]
-    exact h.2 _ (mem_comap.1 hx)
+/-- **Frobenius elements along an intertwining pair.** If `f : Ω →+* Ω'` intertwines `σ ∈ Γ`
+with `τ ∈ Γ'` and `τ` is a Frobenius element for `q` at a place `A'` of `Ω'`, then `σ` is a
+Frobenius element for `q` at the pulled-back place `A'.comap f`. -/
+theorem IsFrob.comap {σ : Γ} {τ : Γ'} (hf : ∀ x : Ω, f (σ • x) = τ • f x)
+    {A' : ValuationSubring Ω'} {q : ℕ} (h : A'.IsFrob Γ' q τ) : (A'.comap f).IsFrob Γ q σ := by
+  refine ⟨mem_decompositionGroup_comap hf h.1, fun x hx ↦ ?_⟩
+  rw [mem_nonunits_comap, map_sub, hf, map_pow]
+  exact h.2 _ (mem_comap.1 hx)
 
-/-- Inertia groups along equivariant ring maps: the preimage under `φ` of the inertia group of
-a place `A'` of `Ω'` lies in the inertia group of the pulled-back place `A'.comap f`. -/
+/-- Decomposition groups along equivariant ring maps: if `f : Ω →+* Ω'` is equivariant along a
+group homomorphism `φ : Γ →* Γ'`, the preimage under `φ` of the decomposition group of a place
+`A'` of `Ω'` lies in the decomposition group of the pulled-back place `A'.comap f`. -/
+theorem comap_decompositionGroup_le {φ : Γ →* Γ'} (hf : ∀ (σ : Γ) (x : Ω), f (σ • x) = φ σ • f x)
+    (A' : ValuationSubring Ω') :
+    (A'.decompositionGroup Γ').comap φ ≤ (A'.comap f).decompositionGroup Γ :=
+  fun σ h ↦ mem_decompositionGroup_comap (hf σ) (Subgroup.mem_comap.1 h)
+
+/-- Inertia groups along equivariant ring maps: if `f : Ω →+* Ω'` is equivariant along a group
+homomorphism `φ : Γ →* Γ'`, the preimage under `φ` of the inertia group of a place `A'` of `Ω'`
+lies in the inertia group of the pulled-back place `A'.comap f`. -/
 theorem comap_inertiaGroup_le {φ : Γ →* Γ'} (hf : ∀ (σ : Γ) (x : Ω), f (σ • x) = φ σ • f x)
     (A' : ValuationSubring Ω') : (A'.inertiaGroup Γ').comap φ ≤ (A'.comap f).inertiaGroup Γ :=
-  fun _ h ↦ IsFrob.comap hf h
+  fun σ h ↦ (mem_inertiaGroup_iff Γ _).2
+    (IsFrob.comap (hf σ) ((mem_inertiaGroup_iff Γ' A').1 (Subgroup.mem_comap.1 h)))
 
 end Comap
-
-/-! ### Closedness -/
-
-section Topology
-
-variable [TopologicalSpace Γ] [TopologicalSpace Ω] [DiscreteTopology Ω] [ContinuousSMul Γ Ω]
-
-/-- **The decomposition group is closed** when `Γ` acts continuously on the discrete `Ω`
-(for a topological group, equivalently with open stabilisers,
-`continuousSMul_iff_stabilizer_isOpen`). -/
-instance isClosed_decompositionGroup : IsClosed (A.decompositionGroup Γ : Set Γ) := by
-  have : (A.decompositionGroup Γ : Set Γ) =
-      ⋂ x : Ω, (fun σ : Γ ↦ σ • x) ⁻¹' {y | y ∈ A ↔ x ∈ A} :=
-    Set.ext fun σ ↦ by simpa using mem_decompositionGroup_iff_forall Γ A
-  rw [this]
-  exact isClosed_iInter fun x ↦ (isClosed_discrete _).preimage (by fun_prop)
-
-/-- **The inertia group is closed** when `Γ` acts continuously on the discrete `Ω`
-(for a topological group, equivalently with open stabilisers,
-`continuousSMul_iff_stabilizer_isOpen`). -/
-instance isClosed_inertiaGroup : IsClosed (A.inertiaGroup Γ : Set Γ) := by
-  have : (A.inertiaGroup Γ : Set Γ) = (A.decompositionGroup Γ : Set Γ) ∩
-      ⋂ x ∈ A, (fun σ : Γ ↦ σ • x) ⁻¹' {y | y - x ∈ A.nonunits} := by
-    ext σ
-    simp [isFrob_iff]
-  rw [this]
-  exact (isClosed_decompositionGroup Γ A).inter (isClosed_biInter fun x _ ↦
-    (isClosed_discrete _).preimage (by fun_prop))
-
-end Topology
 
 end ValuationSubring
