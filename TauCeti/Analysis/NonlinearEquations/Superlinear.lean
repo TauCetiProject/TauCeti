@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
+public import TauCeti.Analysis.Asymptotics.Iterate
 public import TauCeti.Analysis.Calculus.Newton
 import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
 # Superlinear convergence of Newton's method
@@ -28,13 +27,11 @@ bounded near `x⋆` because inversion of continuous linear maps is continuous at
 of a Banach space. Only the domain needs to be complete.
 
 The passage from the estimate for the map to the convergence of its iterates is a statement about
-an arbitrary self-map `g` with `g x - x⋆ = o(x - x⋆)`.
+an arbitrary self-map `g` with `g x - x⋆ = o(x - x⋆)`, proved in
+`TauCeti.Analysis.Asymptotics.Iterate`.
 
 ## Main results
 
-* `TauCeti.exists_forall_iterate_mem_ball_of_isLittleO`: if `g x - x⋆ = o(x - x⋆)` as `x → x⋆`,
-  the iterates of `g` from every point of some ball about `x⋆` stay in the ball, converge to
-  `x⋆`, and do so superlinearly.
 * `TauCeti.newtonMap_sub_isLittleO_of_isInvertible`, `TauCeti.newtonMap_sub_isLittleO`: the Newton
   map is superlinear at a nondegenerate zero.
 * `TauCeti.newtonSeq_superlinear_of_isInvertible`, `TauCeti.newtonSeq_superlinear`: local
@@ -51,43 +48,6 @@ public section
 open Filter Metric Asymptotics Topology
 
 namespace TauCeti
-
-section Iterate
-
-variable {E : Type*} [SeminormedAddCommGroup E]
-
-/-- **Local convergence of a superlinear iteration.** If `g x - x⋆ = o(x - x⋆)` as `x → x⋆`, then
-there is a ball about `x⋆` that the iterates of `g` never leave, in which they converge to `x⋆`,
-and the convergence is superlinear: `g^[k + 1] x₀ - x⋆ = o(g^[k] x₀ - x⋆)` as `k → ∞`. -/
-theorem exists_forall_iterate_mem_ball_of_isLittleO {g : E → E} {xStar : E}
-    (hg : (fun x ↦ g x - xStar) =o[𝓝 xStar] fun x ↦ x - xStar) :
-    ∃ δ > 0, ∀ x₀ ∈ ball xStar δ, (∀ k, g^[k] x₀ ∈ ball xStar δ) ∧
-      Tendsto (fun k ↦ g^[k] x₀) atTop (𝓝 xStar) ∧
-      (fun k ↦ g^[k + 1] x₀ - xStar) =o[atTop] fun k ↦ g^[k] x₀ - xStar := by
-  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff_ball.1 (hg.def (half_pos one_pos))
-  refine ⟨δ, hδ, fun x₀ hx₀ ↦ ?_⟩
-  have hmem (k : ℕ) : g^[k] x₀ ∈ ball xStar δ := by
-    induction k with
-    | zero => exact hx₀
-    | succ k ih =>
-      rw [Function.iterate_succ_apply', mem_ball_iff_norm]
-      linarith [hball _ ih, mem_ball_iff_norm.1 ih, norm_nonneg (g^[k] x₀ - xStar)]
-  have hbound (k : ℕ) : ‖g^[k] x₀ - xStar‖ ≤ (1 / 2) ^ k * ‖x₀ - xStar‖ := by
-    induction k with
-    | zero => rw [Function.iterate_zero_apply, pow_zero, one_mul]
-    | succ k ih =>
-      rw [Function.iterate_succ_apply', pow_succ]
-      linarith [hball _ (hmem k)]
-  have htend : Tendsto (fun k ↦ g^[k] x₀) atTop (𝓝 xStar) := by
-    rw [tendsto_iff_norm_sub_tendsto_zero]
-    refine squeeze_zero (fun _ ↦ norm_nonneg _) hbound ?_
-    have hpow : Tendsto (fun k : ℕ ↦ (1 / 2 : ℝ) ^ k) atTop (𝓝 0) :=
-      tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
-    simpa only [zero_mul] using hpow.mul_const ‖x₀ - xStar‖
-  refine ⟨hmem, htend, ?_⟩
-  simpa only [Function.iterate_succ_apply', Function.comp_def] using hg.comp_tendsto htend
-
-end Iterate
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F]
