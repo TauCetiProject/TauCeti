@@ -543,15 +543,8 @@ theorem mates_horizontalGlobularFunctor_mapIso_repCompIso {a b c : B}
           (⟨f.toPath⟩ : (rightAdjointDoubleCategory B).HorizontalGlobular a c))
           (congrArg₂ (· ≫ ·)
             ((mates_preservesHorizontalRepresentation B).map_rep p).symm
-            ((mates_preservesHorizontalRepresentation B).map_rep q).symm)) := by
-  apply Iso.ext
-  apply HorizontalGlobular.hom_ext
-  simp only [Functor.mapIso_hom, inducedFunctor_map, Iso.trans_hom, eqToIso.hom,
-    HorizontalGlobular.eqToHom_comp_eqToHom_cell,
-    StrictDoubleFunctor.horizontalGlobularFunctor_map_cell]
-  exact eq_of_heq ((DoubleCategoryStruct.Cell.cast_heq ..).trans
-    ((mates_map_horizontalRepresentation_repCompIso_hom_heq p q).trans
-      (DoubleCategoryStruct.Cell.cast_heq ..).symm))
+            ((mates_preservesHorizontalRepresentation B).map_rep q).symm)) :=
+  (mates_preservesHorizontalRepresentation B).map_repCompIso p q
 
 /-- Taking mates sends the inverse horizontal `repCompIso` cell of arbitrary paths to the
 inverse right-adjoint `repCompIso` cell, up to the equality of representatives. -/
@@ -590,16 +583,8 @@ theorem mates_verticalGlobularFunctor_mapIso_repCompIso {a b c : B}
             (rightAdjointDoubleCategory B).VerticalGlobular a c))
           (congrArg₂ (verticalRepresentation B).mul
             ((mates_preservesVerticalRepresentation B).map_rep p).symm
-            ((mates_preservesVerticalRepresentation B).map_rep q).symm)) := by
-  apply Iso.ext
-  apply HorizontalGlobular.hom_ext
-  simp only [Functor.mapIso_hom, inducedFunctor_map, Iso.trans_hom, eqToIso.hom]
-  dsimp only [StrictDoubleCategory.VerticalGlobular]
-  rw [HorizontalGlobular.eqToHom_comp_eqToHom_cell,
-    StrictDoubleFunctor.verticalGlobularFunctor_map_cell]
-  exact eq_of_heq ((DoubleCategoryStruct.Cell.cast_heq ..).trans
-    ((mates_map_verticalRepresentation_repCompIso_hom_heq p q).trans
-      (DoubleCategoryStruct.Cell.cast_heq ..).symm))
+            ((mates_preservesVerticalRepresentation B).map_rep q).symm)) :=
+  (mates_preservesVerticalRepresentation B).map_repCompIso p q
 
 /-- Taking mates sends the inverse vertical `repCompIso` cell of arbitrary adjunction paths
 to the inverse right-adjoint `repCompIso` cell, up to the equality of representatives. -/

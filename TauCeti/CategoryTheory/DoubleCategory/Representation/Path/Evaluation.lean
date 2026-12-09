@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DoubleCategory.Representation.Bicategory
 public import TauCeti.CategoryTheory.DoubleCategory.Representation.Concatenation
 public import TauCeti.CategoryTheory.Bicategory.Path.Strict
 

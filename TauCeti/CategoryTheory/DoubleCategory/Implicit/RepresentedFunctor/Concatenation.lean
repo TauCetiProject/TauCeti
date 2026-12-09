@@ -12,8 +12,8 @@ public import TauCeti.CategoryTheory.DoubleCategory.Representation.Concatenation
 # Preservation of path-concatenation comparisons
 
 An implicit double functor preserving chosen horizontal nullary and binary generator composites
-together with their comparisons preserves the recursive path-concatenation comparison cells
-`repCompIso` up to heterogeneous equality.
+together with their comparisons preserves the recursive path-concatenation comparison isomorphisms
+and cells `repCompIso` up to endpoint transports and heterogeneous equality.
 
 ## References
 
@@ -99,38 +99,42 @@ theorem map_repCompIso_hom_heq {a b c : O₁}
     (by simp [hF.map_rep, hF.map_mul]) (hF.map_hComp_repIso_hom_heq p q) hmul
 
 include hF in
+/-- Preservation of the path-concatenation comparison `repCompIso` as an isomorphism in the
+horizontal globular category, flanked by the endpoint transports identifying the mapped
+representing generators. -/
+theorem map_repCompIso {a b c : O₁}
+    (p : @Quiver.Path O₁ H₁ a b) (q : @Quiver.Path O₁ H₁ b c) :
+    (F.toStrictDoubleFunctor.horizontalGlobularFunctor a c).mapIso
+        ((D₁.singletonFunctor a c).mapIso (R₁.repCompIso ⟨p⟩ ⟨q⟩)) =
+      eqToIso (congrArg HorizontalGlobular.mk
+          ((F.hMap_toPath (R₁.rep (@Quiver.Path.comp O₁ H₁ a b c p q))).trans
+            ((congrArg (@Quiver.Hom.toPath O₂ H₂ _ _)
+                (hF.map_rep (@Quiver.Path.comp O₁ H₁ a b c p q))).trans
+              (congrArg (fun r ↦ @Quiver.Hom.toPath O₂ H₂ _ _ (R₂.rep r))
+                (F.hMap_comp p q))))) ≪≫
+        (D₂.singletonFunctor (F.obj a) (F.obj c)).mapIso
+          (R₂.repCompIso ⟨F.hMap p⟩ ⟨F.hMap q⟩) ≪≫
+        eqToIso (congrArg HorizontalGlobular.mk
+          ((F.hMap_toPath (R₁.mul (R₁.rep p) (R₁.rep q))).trans
+            (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _)
+              ((hF.map_mul (R₁.rep p) (R₁.rep q)).trans
+                (congrArg₂ R₂.mul (hF.map_rep p) (hF.map_rep q))))).symm) := by
+  apply Iso.ext
+  apply HorizontalGlobular.hom_ext
+  simp only [Functor.mapIso_hom, inducedFunctor_map, Iso.trans_hom, eqToIso.hom,
+    HorizontalGlobular.eqToHom_comp_eqToHom_cell,
+    StrictDoubleFunctor.horizontalGlobularFunctor_map_cell]
+  exact eq_of_heq ((Cell.cast_heq ..).trans
+    ((hF.map_repCompIso_hom_heq p q).trans (Cell.cast_heq ..).symm))
+
+include hF in
 /-- An implicit double functor preserving a horizontal representation preserves the inverse
 path-concatenation comparison cell `repCompIso` up to heterogeneous equality. -/
 theorem map_repCompIso_inv_heq {a b c : O₁}
     (p : @Quiver.Path O₁ H₁ a b) (q : @Quiver.Path O₁ H₁ b c) :
     F.map (R₁.repCompIso ⟨p⟩ ⟨q⟩).inv.hom.cell ≍
       (R₂.repCompIso ⟨F.hMap p⟩ ⟨F.hMap q⟩).inv.hom.cell := by
-  have hdom : F.hMap (@Quiver.Hom.toPath O₁ H₁ a c
-        (R₁.rep (@Quiver.Path.comp O₁ H₁ a b c p q))) =
-      @Quiver.Hom.toPath O₂ H₂ (F.obj a) (F.obj c)
-        (R₂.rep (@Quiver.Path.comp O₂ H₂ (F.obj a) (F.obj b) (F.obj c)
-          (F.hMap p) (F.hMap q))) := by
-    rw [F.hMap_toPath, hF.map_rep]
-    exact congrArg (fun r ↦ @Quiver.Hom.toPath O₂ H₂ _ _ (R₂.rep r)) (F.hMap_comp p q)
-  have hcod : @Quiver.Hom.toPath O₂ H₂ (F.obj a) (F.obj c)
-        (R₂.mul (R₂.rep (F.hMap p)) (R₂.rep (F.hMap q))) =
-      F.hMap (@Quiver.Hom.toPath O₁ H₁ a c
-        (R₁.mul (R₁.rep p) (R₁.rep q))) := by
-    rw [F.hMap_toPath, hF.map_mul, hF.map_rep, hF.map_rep]
-  have hiso : (F.toStrictDoubleFunctor.horizontalGlobularFunctor a c).mapIso
-        ((D₁.singletonFunctor a c).mapIso (R₁.repCompIso ⟨p⟩ ⟨q⟩)) =
-      eqToIso (congrArg HorizontalGlobular.mk hdom) ≪≫
-        (D₂.singletonFunctor (F.obj a) (F.obj c)).mapIso
-          (R₂.repCompIso ⟨F.hMap p⟩ ⟨F.hMap q⟩) ≪≫
-        eqToIso (congrArg HorizontalGlobular.mk hcod) := by
-    apply Iso.ext
-    apply HorizontalGlobular.hom_ext
-    simp only [Functor.mapIso_hom, inducedFunctor_map, Iso.trans_hom, eqToIso.hom,
-      HorizontalGlobular.eqToHom_comp_eqToHom_cell,
-      StrictDoubleFunctor.horizontalGlobularFunctor_map_cell]
-    exact eq_of_heq ((Cell.cast_heq ..).trans
-      ((hF.map_repCompIso_hom_heq p q).trans (Cell.cast_heq ..).symm))
-  have h := congrArg (fun e ↦ e.inv.cell) hiso
+  have h := congrArg (fun e ↦ e.inv.cell) (hF.map_repCompIso p q)
   simp only [Functor.mapIso_inv, inducedFunctor_map, Iso.trans_inv, eqToIso.inv,
     Category.assoc, HorizontalGlobular.eqToHom_comp_eqToHom_cell,
     StrictDoubleFunctor.horizontalGlobularFunctor_map_cell] at h
