@@ -367,8 +367,8 @@ private theorem bijective_projectionPairing_compl₁₂ {χ ψ : Character σ n}
 variable (n ϖ) in
 /-- **The characterwise duality.** For a polystable block in at least one variable and `n > 0`,
 the projection pairing of the summands of opposite characters is perfect: every linear
-functional on the summand of `-χ` is `y ↦ projectionTrace n ϖ (x y)` for exactly one `x` in the
-summand of `χ`. -/
+functional on the summand of `-χ` is `y ↦ projectionPairing n ϖ x y`, the projection trace of
+the product `x * y` taken in the root stage, for exactly one `x` in the summand of `χ`. -/
 instance (χ : Character σ n) : (characterPairing n ϖ χ).IsPerfPair where
   bijective_left := bijective_projectionPairing_compl₁₂ (add_neg_cancel χ)
   bijective_right := by
