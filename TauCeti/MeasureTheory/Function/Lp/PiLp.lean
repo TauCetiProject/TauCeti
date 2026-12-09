@@ -23,7 +23,9 @@ on the fibres), together with `MeasureTheory.Lp.piLpSingleLI`,
 It also bounds the norm of an `L∞` class of `PiLp 2`-valued functions by `√(card ι)` times a bound
 on its coordinates (`MeasureTheory.Lp.norm_le_sqrt_card_mul_of_ae_norm_apply_le`), and shows that a
 `PiLp`-valued function whose coordinates are essentially bounded is in `L∞`
-(`MeasureTheory.memLp_top_of_exists_ae_norm_apply_le`).
+(`MeasureTheory.memLp_top_of_exists_ae_norm_apply_le`). Coordinatewise bounds `c i` on the
+`Lᵖ` norms of a finite family bound the `Lᵖ` norm of the `PiLp p`-valued function it assembles by
+the `ℓᵖ` norm of `c` (`MeasureTheory.eLpNorm_toLp_le_of_eLpNorm_apply_le`).
 -/
 
 public noncomputable section
@@ -203,5 +205,23 @@ theorem memLp_top_of_exists_ae_norm_apply_le {α ι : Type*} [MeasurableSpace α
     (hbound : ∀ i, ∃ C, ∀ᵐ x ∂μ, ‖f x i‖ ≤ C) : MemLp f ∞ μ :=
   memLp_piLp_iff.2 fun i ↦ (hbound i).elim fun C hC ↦
     memLp_top_of_bound ((PiLp.continuous_apply p E i).comp_aestronglyMeasurable hf) C hC
+
+/-- If each coordinate `f i` of a finite family has `Lᵖ` norm at most `c i ≥ 0`, then the
+`PiLp p`-valued function `x ↦ (f i x)ᵢ` has `Lᵖ` norm at most the `ℓᵖ` norm of `c`. -/
+theorem eLpNorm_toLp_le_of_eLpNorm_apply_le {α ι : Type*} [MeasurableSpace α] [Fintype ι]
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] {E : ι → Type*} [∀ i, NormedAddCommGroup (E i)]
+    [∀ i, NormedSpace ℝ (E i)] {μ : Measure α} {f : ∀ i, α → E i} {c : ι → ℝ} (hc : ∀ i, 0 ≤ c i)
+    (hfc : ∀ i, eLpNorm (f i) p μ ≤ ENNReal.ofReal (c i)) :
+    eLpNorm (fun x ↦ WithLp.toLp p fun i ↦ f i x) p μ ≤ ENNReal.ofReal ‖WithLp.toLp p c‖ := by
+  have hm (i : ι) : MemLp (f i) p μ := (hfc i).trans_lt ENNReal.ofReal_lt_top
+  let w : PiLp p (fun i ↦ Lp (E i) p μ) := WithLp.toLp p fun i ↦ (hm i).toLp (f i)
+  have he : (Lp.piLpEquiv p ℝ E μ).symm w =ᵐ[μ] fun x ↦ WithLp.toLp p fun i ↦ f i x := by
+    filter_upwards [Lp.coeFn_piLpEquiv_symm (𝕜 := ℝ) w,
+      ae_all_iff.mpr fun i ↦ (hm i).coeFn_toLp] with x hx hx'
+    exact hx.trans (PiLp.ext hx')
+  rw [← eLpNorm_congr_ae he, ← Lp.eNorm_def, ← ofReal_norm, LinearIsometryEquiv.norm_map]
+  refine ENNReal.ofReal_le_ofReal (PiLp.norm_mono fun i ↦ ?_)
+  simpa only [w, PiLp.toLp_apply, Lp.norm_toLp, Real.norm_of_nonneg (hc i)] using
+    ENNReal.toReal_le_of_le_ofReal (hc i) (hfc i)
 
 end MeasureTheory

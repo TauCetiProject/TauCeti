@@ -19,7 +19,7 @@ Its intersection consists of the families whose coordinates lie in `X₀ ∩ X�
 (`TauCeti.CompatibleCouple.mem_piLp_inter_iff`).
 
 The coordinate inclusions of the intersections are `interSingle`, characterized by
-`interSingle_fst` and `interSingle_snd`.
+`interSingle_fst` and `interSingle_snd`; they preserve norms (`norm_interSingle`).
 
 Its sum space is the finite product of copies of `X₀ + X₁`: the coordinate inclusions
 `TauCeti.CompatibleCouple.sumSingle` and projections `TauCeti.CompatibleCouple.sumProj` of the sum
@@ -106,6 +106,12 @@ theorem interSingle_fst [DecidableEq ι] (k : ι) (x : C.inter) :
 theorem interSingle_snd [DecidableEq ι] (k : ι) (x : C.inter) :
     (C.interSingle q₀ q₁ k x).val.2 = PiLp.single q₁ k (C.interSnd x) := by
   simp [interSingle]
+
+/-- The coordinate inclusion of the intersections preserves norms. -/
+theorem norm_interSingle [DecidableEq ι] (k : ι) (x : C.inter) :
+    ‖C.interSingle q₀ q₁ k x‖ = ‖x‖ := by
+  rw [norm_inter, norm_inter, interSingle_fst, interSingle_snd, PiLp.norm_single,
+    PiLp.norm_single, interFst_apply, interSnd_apply]
 
 omit [Fintype ι] [Fact (1 ≤ q₀)] [Fact (1 ≤ q₁)] in
 /-- The family `(C.embed₀ (Pi.single k x j))_j` is `Pi.single k (C.embed₀ x)`. -/

@@ -441,6 +441,16 @@ theorem le_secondMean {c : ℝ≥0∞}
     c ≤ C.secondMean θ p₀ p₁ x :=
   le_iInf₂ h
 
+/-- A strict upper bound on the second mean is attained by a single mean representation. -/
+theorem exists_isMeanRepresentation_max_lt_of_secondMean_lt {c : ℝ≥0∞}
+    (h : C.secondMean θ p₀ p₁ x < c) :
+    ∃ u, C.IsMeanRepresentation u x ∧
+      max (C.meanENormFst θ p₀ u) (C.meanENormSnd θ p₁ u) < c := by
+  rw [secondMean_def] at h
+  obtain ⟨u, hu⟩ := iInf_lt_iff.1 h
+  obtain ⟨hu, hlt⟩ := iInf_lt_iff.1 hu
+  exact ⟨u, hu, hlt⟩
+
 @[simp]
 theorem secondMean_zero : C.secondMean θ p₀ p₁ 0 = 0 :=
   nonpos_iff_eq_zero.1 ((secondMean_le IsMeanRepresentation.zero).trans_eq (by simp))
@@ -722,9 +732,7 @@ theorem exists_secondMean_sub_fstToSum_interFst_lt [CompleteSpace X₀] [Complet
     (hθ : θ ∈ Ioo 0 1) (hp₀ : 1 ≤ p₀) (hp₁ : 1 ≤ p₁) (hp : p₀ ≠ ⊤ ∨ p₁ ≠ ⊤)
     (hx : C.secondMean θ p₀ p₁ x < ⊤) {ε : ℝ≥0∞} (hε : 0 < ε) :
     ∃ v : C.inter, C.secondMean θ p₀ p₁ (x - C.fstToSum (C.interFst v)) < ε := by
-  rw [secondMean_def] at hx
-  obtain ⟨u, hu⟩ := iInf_lt_iff.1 hx
-  obtain ⟨hu, hfin⟩ := iInf_lt_iff.1 hu
+  obtain ⟨u, hu, hfin⟩ := exists_isMeanRepresentation_max_lt_of_secondMean_lt hx
   have h₀ : C.meanENormFst θ p₀ u < ⊤ := (le_max_left _ _).trans_lt hfin
   have h₁ : C.meanENormSnd θ p₁ u < ⊤ := (le_max_right _ _).trans_lt hfin
   obtain ⟨n, hn⟩ := ((hu.tendsto_secondMean_sub_setIntegral_Icc hθ (one_pos.trans_le hp₀).ne'

@@ -18,6 +18,17 @@ family is bounded by the ℓᵖ norm of the coordinate second means, where
 for interpolation of finite sums. Independent dilations of the coordinate representations
 balance their two endpoint norms with the required powers of the coordinate sizes.
 
+The proof reuses the following formal results.
+
+* `MeasureTheory.eLpNorm_toLp_le_of_eLpNorm_apply_le`, proved with the coordinate isometry
+  `MeasureTheory.Lp.piLpEquiv`, assembles the coordinate endpoint bounds into one bound on the
+  finite sum.
+* `TauCeti.CompatibleCouple.meanENormFst_comp_mul_left` and
+  `TauCeti.CompatibleCouple.meanENormSnd_comp_mul_left` compute how a dilation rescales the two
+  endpoint norms of each coordinate representation.
+* `PiLp.norm_toLp_mul_div_rpow` normalizes the dilated coordinate bounds, so that both endpoint
+  bounds equal the `ℓᵖ` norm of the coordinate bounds.
+
 ## References
 
 * J.-L. Lions and J. Peetre, *Sur une classe d'espaces d'interpolation*, Chapter I.
@@ -36,7 +47,7 @@ variable {𝕜 X₀ X₁ V ι : Type*} [NormedField 𝕜]
   [NormedAddCommGroup X₀] [NormedSpace 𝕜 X₀] [NormedAddCommGroup X₁] [NormedSpace 𝕜 X₁]
   [AddCommGroup V] [Module 𝕜 V] [TopologicalSpace V]
   [NormedAlgebra ℝ 𝕜] [NormedSpace ℝ X₀] [IsScalarTower ℝ 𝕜 X₀]
-  [NormedSpace ℝ X₁] [IsScalarTower ℝ 𝕜 X₁] [ContinuousAdd V] [T2Space V]
+  [NormedSpace ℝ X₁] [IsScalarTower ℝ 𝕜 X₁] [ContinuousAdd V] [T1Space V]
   [CompleteSpace X₀] [CompleteSpace X₁]
   [Fintype ι] [DecidableEq ι]
   {C : CompatibleCouple 𝕜 X₀ X₁ V} {p₀ p₁ : ℝ≥0∞}
@@ -70,7 +81,7 @@ theorem IsMeanRepresentation.sum_interSingle {u : ι → ℝ → C.inter} {x : �
       ((C.sumSingle p₀ p₁ i).restrictScalars ℝ).integral_comp_comm (hu i).integrable
 
 omit [NormedAlgebra ℝ 𝕜] [NormedSpace ℝ X₀] [IsScalarTower ℝ 𝕜 X₀]
-  [NormedSpace ℝ X₁] [IsScalarTower ℝ 𝕜 X₁] [ContinuousAdd V] [T2Space V]
+  [NormedSpace ℝ X₁] [IsScalarTower ℝ 𝕜 X₁] [ContinuousAdd V] [T1Space V]
   [CompleteSpace X₀] [CompleteSpace X₁] in
 private theorem weighted_sum_interSingle_le {Y : Type*} [NormedAddCommGroup Y]
     [NormedSpace 𝕜 Y]
@@ -83,46 +94,26 @@ private theorem weighted_sum_interSingle_le {Y : Type*} [NormedAddCommGroup Y]
     (h : ∀ i, eLpNorm (fun t ↦ t ^ r * ‖L (u i t)‖) q multHaar ≤ ENNReal.ofReal (a i)) :
     eLpNorm (fun t ↦ t ^ r * ‖P (∑ i, C.interSingle p₀ p₁ i (u i t))‖) q multHaar ≤
       ENNReal.ofReal ‖WithLp.toLp q a‖ := by
-  have bound (q : ℝ≥0∞) [Fact (1 ≤ q)] (f : ι → ℝ → ℝ) (c : ι → ℝ)
-      (hc : ∀ i, 0 ≤ c i)
-      (hfc : ∀ i, eLpNorm (f i) q multHaar ≤ ENNReal.ofReal (c i)) :
-      eLpNorm (fun t ↦ WithLp.toLp q fun i ↦ f i t) q multHaar ≤
-        ENNReal.ofReal ‖WithLp.toLp q c‖ := by
-    have hm (i : ι) : MemLp (f i) q multHaar :=
-      (hfc i).trans_lt ENNReal.ofReal_lt_top
-    let w := WithLp.toLp q fun i ↦ (hm i).toLp (f i)
-    let e := Lp.piLpEquiv q ℝ (fun _ : ι ↦ ℝ) multHaar
-    have he : e.symm w =ᵐ[multHaar] fun t ↦ WithLp.toLp q fun i ↦ f i t := by
-      filter_upwards [Lp.coeFn_piLpEquiv_symm (𝕜 := ℝ) w,
-        ae_all_iff.mpr fun i ↦ (hm i).coeFn_toLp] with t ht ht'
-      exact ht.trans (PiLp.ext ht')
-    rw [← eLpNorm_congr_ae he, ← Lp.eNorm_def, ← ofReal_norm]
-    apply ENNReal.ofReal_le_ofReal
-    rw [e.symm.norm_map]
-    apply PiLp.norm_mono
-    intro i
-    simp only [w, Lp.norm_toLp, Real.norm_of_nonneg (hc i)]
-    simpa only [ENNReal.toReal_ofReal (hc i)] using
-      (ENNReal.toReal_le_toReal (hm i).eLpNorm_ne_top ENNReal.ofReal_ne_top).2 (hfc i)
-  have hm : MemLp (fun t ↦ WithLp.toLp q (fun i ↦ t ^ r * ‖L (u i t)‖)) q multHaar :=
-    MemLp.of_eval_piLp fun i ↦ memLp_iff.mpr ((h i).trans_lt ENNReal.ofReal_lt_top)
   have hs : AEStronglyMeasurable (fun t ↦ t ^ r *
       ‖P (∑ i, C.interSingle p₀ p₁ i (u i t))‖) multHaar :=
     (measurable_id.pow_const r).aestronglyMeasurable.mul
       (P.continuous.comp_aestronglyMeasurable (Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
         (C.interSingle p₀ p₁ i).continuous.comp_aestronglyMeasurable (hu i))).norm
-  refine (eLpNorm_congr_norm_ae hs hm.aestronglyMeasurable ?_).le.trans
-    (bound q (fun i t ↦ t ^ r * ‖L (u i t)‖) a ha h)
+  refine (eLpNorm_mono_ae hs ?_).trans
+    (eLpNorm_toLp_le_of_eLpNorm_apply_le (f := fun i t ↦ t ^ r * ‖L (u i t)‖) ha h)
   filter_upwards [ae_pos_multHaar] with t ht
-  rw [hP, Real.norm_of_nonneg (mul_nonneg (Real.rpow_nonneg ht.le _) (norm_nonneg _))]
+  have hr : 0 ≤ t ^ r := Real.rpow_nonneg ht.le _
+  rw [hP, Real.norm_of_nonneg (mul_nonneg hr (norm_nonneg _))]
+  apply le_of_eq
   calc t ^ r * ‖WithLp.toLp q (fun i ↦ L (u i t))‖ =
       ‖t ^ r • WithLp.toLp q (fun i ↦ ‖L (u i t)‖)‖ := by
-        rw [norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg ht.le _)]
+        rw [norm_smul, Real.norm_of_nonneg hr]
         exact congrArg (t ^ r * ·) (PiLp.norm_norm (WithLp.toLp q (fun i ↦ L (u i t)))).symm
-       _ = _ := by congr 1
+    _ = ‖WithLp.toLp q (fun i ↦ t ^ r * ‖L (u i t)‖)‖ := by
+        simp only [← WithLp.toLp_smul, Pi.smul_def, smul_eq_mul]
 
 omit [NormedAlgebra ℝ 𝕜] [NormedSpace ℝ X₀] [IsScalarTower ℝ 𝕜 X₀]
-  [NormedSpace ℝ X₁] [IsScalarTower ℝ 𝕜 X₁] [ContinuousAdd V] [T2Space V]
+  [NormedSpace ℝ X₁] [IsScalarTower ℝ 𝕜 X₁] [ContinuousAdd V] [T1Space V]
   [CompleteSpace X₀] [CompleteSpace X₁] in
 private theorem meanENorms_sum_interSingle_le {θ : ℝ} {u : ι → ℝ → C.inter}
     (hu : ∀ i, AEStronglyMeasurable (u i) multHaar) {a b : ι → ℝ}
@@ -153,7 +144,7 @@ private theorem meanENorms_sum_interSingle_le {θ : ℝ} {u : ι → ℝ → C.i
 
 omit [DecidableEq ι] [NormedAlgebra ℝ 𝕜] [NormedSpace ℝ X₀]
   [IsScalarTower ℝ 𝕜 X₀] [NormedSpace ℝ X₁] [IsScalarTower ℝ 𝕜 X₁]
-  [ContinuousAdd V] [T2Space V] [CompleteSpace X₀] [CompleteSpace X₁]
+  [ContinuousAdd V] [T1Space V] [CompleteSpace X₀] [CompleteSpace X₁]
   [Fact (1 ≤ p₀)] [Fact (1 ≤ p₁)] in
 private theorem meanENorms_dilate_le {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ⊤)
     {θ : ℝ} (hθp : (p⁻¹).toReal = (1 - θ) * (p₀⁻¹).toReal + θ * (p₁⁻¹).toReal)
@@ -211,14 +202,7 @@ private theorem secondMean_sum_sumSingle_le_of_lt {p : ℝ≥0∞} [Fact (1 ≤ 
     PiLp.norm_pos_of_norm_apply_pos (i := Classical.arbitrary ι) (by
       simpa only [PiLp.toLp_apply, Real.norm_of_nonneg (ha0 _).le] using
         ha0 (Classical.arbitrary ι))
-  have hex (i : ι) : ∃ u, C.IsMeanRepresentation u (x i) ∧
-      max (C.meanENormFst θ p₀ u) (C.meanENormSnd θ p₁ u) < ENNReal.ofReal (a i) := by
-    have hi := ha i
-    rw [secondMean_def] at hi
-    obtain ⟨v, hv⟩ := iInf_lt_iff.mp hi
-    obtain ⟨hv, hb⟩ := iInf_lt_iff.mp hv
-    exact ⟨v, hv, hb⟩
-  choose u hu hb using hex
+  choose u hu hb using fun i ↦ exists_isMeanRepresentation_max_lt_of_secondMean_lt (ha i)
   let N := ‖WithLp.toLp p a‖
   obtain ⟨hc, h₀, h₁⟩ := meanENorms_dilate_le hp hθp ha0
     (fun i ↦ (le_max_left _ _).trans (hb i).le) (fun i ↦ (le_max_right _ _).trans (hb i).le) hN
