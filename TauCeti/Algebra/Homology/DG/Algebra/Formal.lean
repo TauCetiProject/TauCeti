@@ -34,7 +34,7 @@ variable {R : Type r} [CommRing R] {A B : Type u} [Ring A] [Algebra R A]
 
 /-- Formality by a span of strict quasi-isomorphisms from a graded-commutative DG algebra,
 following Deligne–Griffiths–Morgan–Sullivan, Section4, and Hess, Definition2.1. -/
-def IsFormal (hA : IsDGAlgebra 𝒜 dA) : Prop :=
+def IsStrictCommFormal (hA : IsDGAlgebra 𝒜 dA) : Prop :=
   ∃ M : DGAlgCat.{u} R,
     (∀ {p q : ℤ} {a b : M}, a ∈ M.grading p → b ∈ M.grading q →
       a * b = (p * q).negOnePow • (b * a)) ∧
@@ -43,20 +43,20 @@ def IsFormal (hA : IsDGAlgebra 𝒜 dA) : Prop :=
       Function.Bijective f.cohomologyMap ∧ Function.Bijective g.cohomologyMap
 
 /-- The strict graded-commutative span characterization of formality. -/
-theorem isFormal_def (hA : IsDGAlgebra 𝒜 dA) :
-    hA.IsFormal ↔ ∃ M : DGAlgCat.{u} R,
+theorem isStrictCommFormal_def (hA : IsDGAlgebra 𝒜 dA) :
+    hA.IsStrictCommFormal ↔ ∃ M : DGAlgCat.{u} R,
       (∀ {p q : ℤ} {a b : M}, a ∈ M.grading p → b ∈ M.grading q →
         a * b = (p * q).negOnePow • (b * a)) ∧
       ∃ f : DGAlgHom M.isDGAlgebra hA,
       ∃ g : DGAlgHom M.isDGAlgebra (isDGAlgebra_zero hA.cohomologyGrading),
         Function.Bijective f.cohomologyMap ∧ Function.Bijective g.cohomologyMap := by
-  simp only [IsFormal]
+  simp only [IsStrictCommFormal]
 
-/-- A quasi-isomorphism carries a formal DG algebra to a formal DG algebra. -/
-theorem IsFormal.map {hA : IsDGAlgebra 𝒜 dA} {hB : IsDGAlgebra ℬ dB}
-    (h : hA.IsFormal) (f : DGAlgHom hA hB) (hf : Function.Bijective f.cohomologyMap) :
-    hB.IsFormal := by
-  rw [isFormal_def] at h ⊢
+/-- A quasi-isomorphism preserves strict commutative span formality. -/
+theorem IsStrictCommFormal.map {hA : IsDGAlgebra 𝒜 dA} {hB : IsDGAlgebra ℬ dB}
+    (h : hA.IsStrictCommFormal) (f : DGAlgHom hA hB) (hf : Function.Bijective f.cohomologyMap) :
+    hB.IsStrictCommFormal := by
+  rw [isStrictCommFormal_def] at h ⊢
   obtain ⟨M, hM, a, b, ha, hb⟩ := h
   let fH := f.cohomologyDGAlgHom
   have hfH : Function.Bijective fH := by
@@ -67,11 +67,11 @@ theorem IsFormal.map {hA : IsDGAlgebra 𝒜 dA} {hB : IsDGAlgebra ℬ dB}
   · rw [DGAlgHom.cohomologyMap_comp]
     exact (fH.bijective_cohomologyMap_of_bijective hfH).comp hb
 
-/-- A graded-commutative algebra with zero differential is formal. -/
-theorem isFormal_zero (hcomm : ∀ {p q : ℤ} {a b : A}, a ∈ 𝒜 p → b ∈ 𝒜 q →
-    a * b = (p * q).negOnePow • (b * a)) : (isDGAlgebra_zero 𝒜).IsFormal := by
+/-- A graded-commutative algebra with zero differential is strict commutative span formal. -/
+theorem isStrictCommFormal_zero (hcomm : ∀ {p q : ℤ} {a b : A}, a ∈ 𝒜 p → b ∈ 𝒜 q →
+    a * b = (p * q).negOnePow • (b * a)) : (isDGAlgebra_zero 𝒜).IsStrictCommFormal := by
   let g := dgAlgHomCohomologyOfZero 𝒜
-  rw [isFormal_def]
+  rw [isStrictCommFormal_def]
   refine ⟨DGAlgCat.of R (isDGAlgebra_zero 𝒜), hcomm, DGAlgHom.id _, g, ?_, ?_⟩
   · rw [DGAlgHom.cohomologyMap_id]
     exact Function.bijective_id

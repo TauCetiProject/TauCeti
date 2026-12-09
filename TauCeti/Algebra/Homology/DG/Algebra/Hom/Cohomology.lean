@@ -290,6 +290,34 @@ theorem cohomologyMap_eq_of_homotopy (f g : DGAlgHom hA hB) (s : A →ₗ[R] B)
 
 end DGAlgHom
 
+section ZeroDifferential
+
+variable (𝒜)
+
+/-- The canonical identification of a zero-differential algebra with its cohomology,
+as a morphism of differential graded algebras with zero differential. -/
+noncomputable def dgAlgHomCohomologyOfZero : DGAlgHom (isDGAlgebra_zero 𝒜)
+    (isDGAlgebra_zero (isDGAlgebra_zero 𝒜).cohomologyGrading) where
+  toAlgHom := (algEquivCohomologyOfZero 𝒜).toAlgHom
+  map_mem := by
+    intro p a ha
+    rw [← map_algEquivCohomologyOfZero_eq_cohomologyGrading 𝒜 p]
+    exact Submodule.mem_map.2 ⟨a, ha, rfl⟩
+  map_d' _ := (map_zero (algEquivCohomologyOfZero 𝒜).toAlgHom).symm
+
+/-- The canonical DG morphism evaluates by the canonical algebra equivalence. -/
+@[simp]
+theorem dgAlgHomCohomologyOfZero_apply (a : A) :
+    dgAlgHomCohomologyOfZero 𝒜 a = algEquivCohomologyOfZero 𝒜 a := by
+  simp [dgAlgHomCohomologyOfZero]
+
+/-- The underlying function of the canonical DG morphism is the algebra equivalence. -/
+theorem coe_dgAlgHomCohomologyOfZero :
+    ⇑(dgAlgHomCohomologyOfZero 𝒜) = ⇑(algEquivCohomologyOfZero 𝒜) :=
+  funext (dgAlgHomCohomologyOfZero_apply 𝒜)
+
+end ZeroDifferential
+
 /-- The canonical zero-differential DG morphism induces a bijection on cohomology. -/
 theorem bijective_cohomologyMap_dgAlgHomCohomologyOfZero :
     Function.Bijective (dgAlgHomCohomologyOfZero 𝒜).cohomologyMap := by
