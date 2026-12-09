@@ -21,7 +21,7 @@ and maps `c` to an associate
 every relative automorphism of `E/K` when `β` comes from `K` and `c` generates the relative
 different, so all the vectors `z · σ(x)`, for `z` integral and `σ` relative, lie in
 the lattice once `x` does
-(`AlgEquiv.inv_finiteWeilIdele_mul_algebraMap_mul_galois_mem_integralAdeles`).
+(`AlgEquiv.inv_finiteWeilIdele_mul_algebraMap_mul_map_mem_integralAdeles`).
 
 These are the Galois orbits of the trace-dual frame vectors in `New.Parameters.isTightFrame_orbit`
 and `New.Parameters.exists_isTightFrame_coprime` of
@@ -73,7 +73,7 @@ variable {K : Type*} [Field K] [NumberField K] [Algebra K E]
 the Weil lattice of `β` from `K` and `c`: the integer multiples of `σ(x)` lie in the lattice
 whenever `x` does. Taking `z` a power of a root of unity gives the Galois orbits of a cyclotomic
 tight frame. -/
-theorem inv_finiteWeilIdele_mul_algebraMap_mul_galois_mem_integralAdeles
+theorem inv_finiteWeilIdele_mul_algebraMap_mul_map_mem_integralAdeles
     (σ : E ≃ₐ[K] E) (β : 𝓞 K) {c : 𝓞 E} (hc : c ≠ 0)
     (hcDiff : differentIdeal (𝓞 K) (𝓞 E) = Ideal.span {c}) {x : E}
     (hx : (↑((finiteWeilIdele E (algebraMap (𝓞 K) (𝓞 E) β) hc)⁻¹) : 𝔸ᶠ[E]) *
