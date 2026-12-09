@@ -43,6 +43,8 @@ by pre-composition.
   in `CommHopfAlgCat` is `BialgHom.id`.
 * `TauCeti.CommHopfAlgCat.injective_hom_of_comp_eq`: in a commutative square `g ≫ j = i ≫ f`
   with `f` and `i` injective, `g` is injective.
+* `TauCeti.CommHopfAlgCat.toAlgHom_comp_eq_id_of_comp_eq_id`: a retraction `f ≫ g = 𝟙 H` gives a
+  retraction of the underlying algebra morphisms.
 * `CommHopfAlgCat.autToAlgEquiv`: the group homomorphism `Aut H →* (H ≃ₐ[R] H)`.
 
 ## See also
@@ -148,6 +150,12 @@ theorem injective_hom_of_comp_eq {H K P Q : _root_.CommHopfAlgCat.{v} R} {f : H 
     exact hf.comp hi
   rw [BialgHom.coe_comp] at hcomp
   exact hcomp.of_comp
+
+/-- If `f ≫ g = 𝟙 H` in `CommHopfAlgCat R`, then the underlying algebra morphism of `g` is a
+retraction of that of `f`. -/
+theorem toAlgHom_comp_eq_id_of_comp_eq_id {H K : _root_.CommHopfAlgCat.{v} R} {f : H ⟶ K}
+    {g : K ⟶ H} (h : f ≫ g = 𝟙 H) : g.hom.toAlgHom.comp f.hom.toAlgHom = AlgHom.id R H :=
+  AlgHom.ext fun x ↦ congrArg (fun φ : H ⟶ H ↦ φ.hom x) h
 
 /-- Viewing a Hopf-algebra automorphism `e : Aut H` as an `R`-algebra equivalence `H ≃ₐ[R] H` is a
 group homomorphism. -/
