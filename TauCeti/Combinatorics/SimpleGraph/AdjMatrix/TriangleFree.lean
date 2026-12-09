@@ -9,8 +9,8 @@ public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Algebra.Order.Star.Real
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.PerronFrobenius
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
-import TauCeti.LinearAlgebra.Eigenspace.Matrix
 
 /-!
 # The largest eigenvalue of a triangle-free graph
@@ -73,11 +73,9 @@ theorem CliqueFree.adjMatrix_mulVec_dotProduct_adjMatrix_mulVec_le {R : Type*} [
 /-- **Nosal's bound.** A triangle-free graph with `m` edges has `θ₁ ≤ √m`. -/
 theorem CliqueFree.largestEigenvalue_le_sqrt [Nonempty V] (hG : G.CliqueFree 3) :
     largestEigenvalue G ≤ √(G.edgeFinset.card) := by
-  obtain ⟨x, hx0, hx⟩ := mem_spectrum_iff_exists_mulVec_eq_smul.1
-    (G.adjEigenvalues_mem_spectrum ⟨0, Fintype.card_pos⟩)
-  rw [← largestEigenvalue_def] at hx
+  obtain ⟨x, -, hx0, hx⟩ := G.exists_nonneg_mulVec_eq_largestEigenvalue_smul
   have h := hG.adjMatrix_mulVec_dotProduct_adjMatrix_mulVec_le x
-  rw [hx, smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul, ← mul_assoc, ← sq] at h
+  simp only [hx, smul_dotProduct, dotProduct_smul, smul_eq_mul, ← mul_assoc, ← sq] at h
   have hpos : 0 < x ⬝ᵥ x := by
     simpa only [star_trivial] using (dotProduct_self_star_pos_iff (v := x)).2 hx0
   rw [Real.le_sqrt G.largestEigenvalue_nonneg (Nat.cast_nonneg _)]
