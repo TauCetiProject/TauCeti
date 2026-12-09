@@ -129,19 +129,16 @@ theorem IsMetricCompatible.sum_apply_chartDualFrame_cancel {W : Type*} [AddCommG
   simp only [← hFdef, ← hDdef, map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply]
 
 omit [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] in
-/-- Near `x`, the metric trace of a field of continuous bilinear maps equals the finite sum of
-sections obtained by pairing it with the chart-local frame and its metric-dual frame. -/
-private theorem eventually_metricTrace_toLinearMap₁₂_eq_sum_chartDualFrame
+/-- Near `x`, the metric trace of a field `b` of `N`-valued bilinear maps on the tangent spaces is
+the sum `∑ᵢ b(Fᵢ, Dᵢ)` over the chart frame at `x` and its metric-dual frame. -/
+private theorem metricTrace_eventuallyEq_sum_chartDualFrame
     {N : M → Type*} [∀ y, AddCommGroup (N y)] [∀ y, Module ℝ (N y)]
-    [∀ y, TopologicalSpace (N y)] [∀ y, IsTopologicalAddGroup (N y)]
-    [∀ y, ContinuousSMul ℝ (N y)]
-    (B : Π y : M, TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] N y) (x : M) :
-    ∀ᶠ y in 𝓝 x,
-      LinearMap.BilinMap.metricTrace (ContinuousLinearMap.toLinearMap₁₂ (B y)) =
-        (∑ i, fun y ↦ B y (chartLocalFrame (I := I) x i y) (chartDualFrame (I := I) x i y)) y :=
-  (eventually_metricTrace_eq_sum_chartDualFrame x (mem_chart_source H x)
-    (fun y ↦ ContinuousLinearMap.toLinearMap₁₂ (B y))).mono fun y hy ↦ by
-      simp only [hy, ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply, Finset.sum_apply]
+    (b : Π y : M, LinearMap.BilinMap ℝ (TangentSpace I y) (N y)) (x : M) :
+    ∀ᶠ y in 𝓝 x, LinearMap.BilinMap.metricTrace (b y) =
+      (∑ i, fun y ↦ b y (chartLocalFrame (I := I) x i y) (chartDualFrame (I := I) x i y) :
+        Π y : M, N y) y :=
+  (eventually_metricTrace_eq_sum_chartDualFrame x (mem_chart_source H x) b).mono
+    fun y hy ↦ by simp only [hy, Finset.sum_apply]
 
 /-- **Covariant differentiation commutes with the metric trace.** For a connection compatible
 with the metric and a field of bilinear forms `b` pairing sections differentiable at `x` to
@@ -172,8 +169,9 @@ theorem IsMetricCompatible.mvfderiv_metricTrace
   -- At `x`, the metric trace of `∇b` is `∑ᵢ (∇b)(Fᵢ, Dᵢ)`.
   have htr : (fun y ↦ LinearMap.BilinMap.metricTrace (ContinuousLinearMap.toLinearMap₁₂ (b y)))
       =ᶠ[𝓝 x] fun y ↦ ∑ i, b y (chartLocalFrame (I := I) x i y) (chartDualFrame (I := I) x i y) :=
-    (eventually_metricTrace_toLinearMap₁₂_eq_sum_chartDualFrame b x).mono fun y hy ↦ by
-      simpa only [Finset.sum_apply] using hy
+    (metricTrace_eventuallyEq_sum_chartDualFrame
+      (fun y ↦ ContinuousLinearMap.toLinearMap₁₂ (b y)) x).mono fun y hy ↦ by
+        simpa only [Finset.sum_apply, ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply] using hy
   rw [htr.mvfderiv_eq,
     TauCeti.mvfderiv_fun_sum fun i _ ↦ hb (hF i) (hD i), sum_apply,
     metricTrace_eq_sum_chartDualFrame x (mem_chart_source H x), sum_apply]
@@ -207,19 +205,6 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)]
   [∀ x, ContinuousSMul ℝ (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
   {B : Π y : M, TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] V y} {x : M}
-
-omit [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
-  [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)]
-  [∀ x, ContinuousSMul ℝ (V x)] in
-/-- Near `x`, the metric trace of a field `b` of `V`-valued bilinear maps on the tangent spaces is
-the sum `∑ᵢ b(Fᵢ, Dᵢ)` over the chart frame at `x` and its metric-dual frame. -/
-private theorem metricTrace_eventuallyEq_sum_chartDualFrame
-    (b : Π y : M, LinearMap.BilinMap ℝ (TangentSpace I y) (V y)) (x : M) :
-    ∀ᶠ y in 𝓝 x, LinearMap.BilinMap.metricTrace (b y) =
-      (∑ i, fun y ↦ b y (chartLocalFrame (I := I) x i y) (chartDualFrame (I := I) x i y) :
-        Π y : M, V y) y :=
-  (eventually_metricTrace_eq_sum_chartDualFrame x (mem_chart_source H x) b).mono
-    fun y hy ↦ by simp only [hy, Finset.sum_apply]
 
 omit [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] in
 /-- If a field `b` of `V`-valued bilinear maps on the tangent spaces pairs vector fields
