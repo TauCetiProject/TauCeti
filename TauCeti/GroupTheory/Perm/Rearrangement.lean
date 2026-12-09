@@ -69,6 +69,11 @@ private theorem sum_card_filter_eq_card (s : Fin n → β) (P : β → Prop) [De
   rw [sum_card_fiberwise_eq_card_filter]
   exact congrArg card (filter_congr fun i _ ↦ by simp)
 
+/-- Precomposing with a permutation does not change the number of positions satisfying `P`. -/
+private theorem card_filter_comp_perm {ι : Type*} [Fintype ι] (e : Perm ι) (P : ι → Prop)
+    [DecidablePred P] : #{i | P (e i)} = #{i | P i} := by
+  simpa only [card_filter] using Equiv.sum_comp e fun i ↦ if P i then 1 else 0
+
 /-- The word left on the positions `1, …, n` after moving the letter at `p` to the front. It is the
 word `s` with one occurrence of the letter `s p` removed. -/
 private abbrev removeAt (s : Fin (n + 1) → β) (p : Fin (n + 1)) : Fin n → β :=
@@ -79,10 +84,8 @@ omit [LinearOrder β] in
 private theorem card_filter_removeAt_add (s : Fin (n + 1) → β) (p : Fin (n + 1)) (Q : β → Prop)
     [DecidablePred Q] :
     #{i | Q (removeAt s p i)} + (if Q (s p) then 1 else 0) = #{i | Q (s i)} := by
-  have h : #{i | Q (s i)} = #{i | Q (s (swap 0 p i))} :=
-    card_nbij' (swap 0 p) (swap 0 p) (fun i hi ↦ by simpa using hi) (fun i hi ↦ by simpa using hi)
-      (fun i _ ↦ swap_apply_self 0 p i) fun i _ ↦ swap_apply_self 0 p i
-  rw [h, Fin.card_filter_univ_succ', swap_apply_left, add_comm]
+  rw [← card_filter_comp_perm (swap 0 p) fun i ↦ Q (s i), Fin.card_filter_univ_succ',
+    swap_apply_left, add_comm]
   simp [removeAt]
 
 /-- Moving the letter at `p` to the front and permuting the other letters by `e` adds the
@@ -108,8 +111,7 @@ private theorem card_inversions_comp_decomposeFin_symm (s : Fin (n + 1) → β) 
         rw [Fin.card_filter_univ_succ']
         simp [removeAt, Perm.decomposeFin_symm_apply_succ]
     _ = #{x | removeAt s p x < s p} :=
-        card_nbij' e e.symm (fun x hx ↦ by simpa using hx) (fun x hx ↦ by simpa using hx)
-          (fun x _ ↦ e.symm_apply_apply x) fun x _ ↦ e.apply_symm_apply x
+        card_filter_comp_perm e fun x ↦ removeAt s p x < s p
     _ = #{i | s i < s p} := h
 
 /-- Removing the letter at `p` divides the product of the q-factorials of the multiplicities by
