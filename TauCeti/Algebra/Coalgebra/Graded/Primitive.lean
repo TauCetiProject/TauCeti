@@ -10,7 +10,8 @@ public import TauCeti.Algebra.Module.GradedModule.TensorProduct.Basic
 
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.RingTheory.Flat.Basic
-import TauCeti.Algebra.DirectSum.Component
+import TauCeti.Algebra.Coalgebra.Basic
+import TauCeti.Algebra.DirectSum.Supported
 
 /-!
 # Primitive elements in kernels of graded coalgebra maps
@@ -28,37 +29,9 @@ The argument uses the reduced coproduct, as in
 public section
 
 open scoped TensorProduct
-open Coalgebra DirectSum TauCeti
+open Coalgebra TauCeti
 
 namespace CoalgHom
-
-section Counit
-
-variable {R A : Type*} [CommRing R] [AddCommGroup A] [Module R A] [Coalgebra R A]
-
-private theorem map_comul_sub_counit (g x : A) (hx : counit (R := R) x = 0) :
-    let p : A →ₗ[R] A := LinearMap.id - counit.smulRight g
-    TensorProduct.map p p (comul x) = comul x - g ⊗ₜ[R] x - x ⊗ₜ[R] g := by
-  dsimp only
-  let η : R →ₗ[R] A := (LinearMap.id : R →ₗ[R] R).smulRight g
-  set q : A →ₗ[R] A := counit.smulRight g with hq
-  have hη : q = η ∘ₗ counit := LinearMap.ext fun _ => rfl
-  have hleft : q.rTensor A (comul x) = g ⊗ₜ[R] x := by
-    rw [hη, LinearMap.rTensor_comp, LinearMap.comp_apply, rTensor_counit_comul,
-      LinearMap.rTensor_tmul]
-    simp [η]
-  have hright : q.lTensor A (comul x) = x ⊗ₜ[R] g := by
-    rw [hη, LinearMap.lTensor_comp, LinearMap.comp_apply, lTensor_counit_comul,
-      LinearMap.lTensor_tmul]
-    simp [η]
-  have hqx : q x = 0 := by simp [hq, hx]
-  rw [← LinearMap.lTensor_comp_rTensor]
-  simp only [LinearMap.comp_apply, LinearMap.rTensor_sub, LinearMap.lTensor_sub,
-    LinearMap.rTensor_id, LinearMap.lTensor_id, LinearMap.sub_apply, LinearMap.id_apply,
-    hleft, map_sub, hright, LinearMap.lTensor_tmul, hqx, TensorProduct.tmul_zero, sub_zero]
-  abel
-
-end Counit
 
 section Graded
 
@@ -69,12 +42,12 @@ private theorem map_comul_mem_range_mapIncl
     (G : InternalGrading K A ι) (height : ι →+ ℕ) (hheight : ∀ i, height i = 0 → i = 0)
     {g x : A} (hg : counit (R := K) g = 1) (hzero : G.piece 0 = K ∙ g) {d : ι}
     (hd : 0 < height d) (hΔ : comul (R := K) x ∈ (G.tensorProduct G).piece d) :
-    let L := ⨆ i : {i // height i < height d}, G.piece i
-    let p : A →ₗ[K] A := LinearMap.id - counit.smulRight g
-    TensorProduct.map p p (comul x) ∈ LinearMap.range (TensorProduct.mapIncl L L) := by
-  dsimp only
-  let L : Submodule K A := ⨆ i : {i // height i < height d}, G.piece i
-  let p : A →ₗ[K] A := LinearMap.id - counit.smulRight g
+    TensorProduct.map (LinearMap.id - (counit (R := K)).smulRight g)
+        (LinearMap.id - counit.smulRight g) (comul x) ∈
+      LinearMap.range (TensorProduct.mapIncl (⨆ i : {i // height i < height d}, G.piece i)
+        (⨆ i : {i // height i < height d}, G.piece i)) := by
+  set L : Submodule K A := ⨆ i : {i // height i < height d}, G.piece i
+  set p : A →ₗ[K] A := LinearMap.id - counit.smulRight g
   have hgL : g ∈ L := by
     apply Submodule.mem_iSup_of_mem ⟨0, by simpa using hd⟩
     rw [hzero]
@@ -113,34 +86,19 @@ theorem isSkewPrimitiveElem_of_eq_zero_of_lt_height
   classical
   let L : Submodule K A := ⨆ i : {i // height i < height d}, G.piece i
   have hinj : Function.Injective (f.toLinearMap ∘ₗ L.subtype) := by
-    apply LinearMap.ker_eq_bot.mp
-    rw [LinearMap.ker_eq_bot']
-    intro y hy
-    apply Subtype.ext
-    have hfy : f y.val = 0 := hy
-    rw [Submodule.coe_zero, ← sum_support_decompose G.piece y.val]
-    refine Finset.sum_eq_zero fun i _ => ?_
-    by_cases hi : height i < height d
-    · refine hmin i hi _ (decompose G.piece y.val i).property ?_
-      have hmap (j : ι) (a : A) (ha : a ∈ G.piece j) : f a ∈ H.piece j := by
-        simpa only [add_zero, coe_toLinearMap] using hf.map_mem ha
-      have hproj := DirectSum.map_decompose_shift G.piece H.piece f.toLinearMap.toAddMonoidHom
-        id Function.injective_id hmap i y.val
-      simpa only [LinearMap.toAddMonoidHom_coe, coe_toLinearMap, id_eq, hfy, decompose_zero,
-        DirectSum.zero_apply, Submodule.coe_zero] using hproj
-    · have hL : L ≤ LinearMap.ker (homogeneousProj G.piece i) := by
-        refine iSup_le fun j a ha => LinearMap.mem_ker.2 ?_
-        exact homogeneousProj_apply_of_mem_ne G.piece ha (by
-          intro hji
-          exact hi (hji ▸ j.property))
-      simpa only [homogeneousProj_apply, Submodule.coe_zero] using congrArg
-        (fun z : G.piece i => (z : A)) (LinearMap.mem_ker.mp (hL y.property))
+    refine f.toLinearMap.injective_comp_subtype_iSup_of_injOn
+      (ℳ := G.piece) (𝒩 := H.piece) (S := {i | height i < height d})
+      (fun i a ha => by simpa only [add_zero] using hf.map_mem ha) ?_
+    intro i hi a ha b hb hab
+    apply sub_eq_zero.mp
+    apply hmin i hi _ (sub_mem ha hb)
+    simpa only [map_sub, sub_eq_zero, coe_toLinearMap] using hab
   have hεx : counit (R := K) x = 0 := by
     rw [← CoalgHomClass.counit_comp_apply f, hx, map_zero]
   have hred : comul x - g ⊗ₜ[K] x - x ⊗ₜ[K] g ∈
       LinearMap.range (TensorProduct.mapIncl L L) := by
-    rw [← map_comul_sub_counit g x hεx]
-    exact map_comul_mem_range_mapIncl G height hheight hg hzero hd hΔ
+    simpa only [L, map_comul_sub_counit, hεx, zero_smul, add_zero] using
+      map_comul_mem_range_mapIncl G height hheight hg hzero hd hΔ
   obtain ⟨z, hz⟩ := hred
   have hz0 : z = 0 := by
     apply TensorProduct.map_injective_of_flat_flat _ _ hinj hinj
