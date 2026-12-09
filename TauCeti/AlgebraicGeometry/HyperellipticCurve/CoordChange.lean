@@ -35,6 +35,7 @@ in the opposite order, so the Möbius part is a homomorphism to `GL₂(R)ᵐᵒ�
 * `CoordChange.map`: applying a ring homomorphism to a change of coordinates.
 * `CoordChange.toGL`: the Möbius part, a homomorphism to `(GL (Fin 2) R)ᵐᵒᵖ`.
 * `CoordChange.scalar`: the central scalar triples `(λ, λ ^ (g + 1), 0)`.
+* `CoordChange.rescale`: the rescaling `x = x' / u`, `y = y' / u` by a unit `u`.
 * `Model.involution`: the hyperelliptic involution `(1, -1, -h)` of a model.
 * `Model.transform`: the substitution formula for an arbitrary matrix, scalar and shear.
 * The left action `γ • W` of `CoordChange R g` on `Model R g`.
@@ -266,6 +267,27 @@ theorem scalar_mem_center (l : Rˣ) :
   · simp only [mul_t, scalar_M, scalar_t, scalar_e]
     rw [Matrix.GeneralLinearGroup.coe_scalar, homogSubst_scalar _ γ.natDegree_t_le]
     simp
+
+/-! ### Rescaling -/
+
+/-- The **rescaling** `([[1, 0], [0, u]], u ^ g, 0)` by a unit `u`, the change of coordinates
+`x = x' / u`, `y = y' / u`. -/
+noncomputable def rescale (u : Rˣ) : CoordChange R g :=
+  ⟨Matrix.GeneralLinearGroup.mk'' !![1, 0; 0, (u : R)] (by simp [Matrix.det_fin_two]), u ^ g, 0,
+    by simp⟩
+
+@[simp]
+theorem coe_rescale_M (u : Rˣ) :
+    ((rescale u : CoordChange R g).M : Matrix (Fin 2) (Fin 2) R) = !![1, 0; 0, (u : R)] :=
+  (rfl)
+
+@[simp]
+theorem rescale_e (u : Rˣ) : (rescale u : CoordChange R g).e = u ^ g :=
+  (rfl)
+
+@[simp]
+theorem rescale_t (u : Rˣ) : (rescale u : CoordChange R g).t = 0 :=
+  (rfl)
 
 end CoordChange
 

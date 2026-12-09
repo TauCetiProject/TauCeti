@@ -35,6 +35,8 @@ models. In genus one it is, up to an explicit rescaling of `x` and `y` by `D`, t
 * `TauCeti.HyperellipticCurve.Model.quadraticTwist`: the model `(D f - n h², t h)`.
 * `TauCeti.HyperellipticCurve.Model.quadraticTwistCoordChange`: the change of coordinates
   `(1, t - 2θ, -θ h)` carrying the twist back to the model, for a root `θ` of `T² - tT + n`.
+* `TauCeti.HyperellipticCurve.CoordChange.quadraticTwist`: the change of coordinates `(M, e, t s)`
+  obtained from `(M, e, s)`, which moves twists as `(M, e, s)` moves models.
 
 ## Main results
 
@@ -159,8 +161,9 @@ theorem Δ_quadraticTwist :
   have ht : φ (MvPolynomial.X 0) = t := MvPolynomial.eval₂Hom_X' _ _ _
   have hn : φ (MvPolynomial.X 1) = n := MvPolynomial.eval₂Hom_X' _ _ _
   have h := congrArg φ (Δ_quadraticTwist_of_charZero W₀ (MvPolynomial.X 0) (MvPolynomial.X 1))
-  rwa [← map_Δ, map_quadraticTwist, hW, ht, hn, map_mul, map_pow, map_sub, map_mul, map_pow,
-    map_ofNat, ht, hn, ← map_Δ, hW] at h
+  rw [← map_Δ, map_quadraticTwist] at h
+  simp only [map_mul, map_pow, map_sub, map_ofNat, ← map_Δ, hW, ht, hn] at h
+  exact h
 
 /-- **The quadratic twist is smooth** exactly when the discriminant `t² - 4n` of the quadratic
 algebra is a unit and the model is smooth. -/
@@ -172,25 +175,51 @@ end Model
 
 /-! ### Changes of coordinates -/
 
+namespace CoordChange
+
+variable {R : Type*} [CommRing R] {g : ℕ}
+
+/-- The change of coordinates `(M, e, t s)` obtained from `γ = (M, e, s)` by scaling its shear
+by `t`. It moves the twist by `(t, n)` of a model as `γ` moves the model
+(`Model.quadraticTwist_smul`). -/
+noncomputable def quadraticTwist (γ : CoordChange R g) (t : R) : CoordChange R g :=
+  ⟨γ.M, γ.e, C t * γ.t, (natDegree_C_mul_le _ _).trans γ.natDegree_t_le⟩
+
+variable (γ : CoordChange R g) (t : R)
+
+@[simp]
+theorem quadraticTwist_M : (γ.quadraticTwist t).M = γ.M :=
+  (rfl)
+
+@[simp]
+theorem quadraticTwist_e : (γ.quadraticTwist t).e = γ.e :=
+  (rfl)
+
+@[simp]
+theorem quadraticTwist_t : (γ.quadraticTwist t).t = C t * γ.t :=
+  (rfl)
+
+end CoordChange
+
 namespace Model
 
 variable {R : Type*} [CommRing R] {g : ℕ}
 
 /-- **Twisting commutes with changes of coordinates.** The twist of `γ • W` by `(t, n)` is the
-twist of `W` moved by the change of coordinates `(M, e, t s)` for `γ = (M, e, s)`. Hence the
-twists of isomorphic models are isomorphic. -/
+twist of `W` moved by the change of coordinates `CoordChange.quadraticTwist γ t`, which is
+`(M, e, t s)` for `γ = (M, e, s)`. Hence the twists of isomorphic models are isomorphic. -/
 theorem quadraticTwist_smul (γ : CoordChange R g) (W : Model R g) (t n : R) :
-    (γ • W).quadraticTwist t n =
-      (⟨γ.M, γ.e, C t * γ.t, (natDegree_C_mul_le _ _).trans γ.natDegree_t_le⟩ :
-        CoordChange R g) • W.quadraticTwist t n := by
+    (γ • W).quadraticTwist t n = γ.quadraticTwist t • W.quadraticTwist t n := by
   have hsq : (W.h ^ 2).homogSubst (2 * g + 2) γ.M = (W.h.homogSubst (g + 1) γ.M) ^ 2 := by
     rw [← mul_add_one 2 g, sq_homogSubst _ W.natDegree_h_le]
   ext : 1
   · simp only [quadraticTwist_f, quadraticTwist_h, CoordChange.smul_f, CoordChange.smul_h,
+      CoordChange.quadraticTwist_M, CoordChange.quadraticTwist_e, CoordChange.quadraticTwist_t,
       sub_homogSubst, C_mul_homogSubst, hsq]
     simp only [map_sub, map_mul, map_pow, map_ofNat]
     ring
-  · simp only [quadraticTwist_h, CoordChange.smul_h, C_mul_homogSubst]
+  · simp only [quadraticTwist_h, CoordChange.smul_h, CoordChange.quadraticTwist_M,
+      CoordChange.quadraticTwist_e, CoordChange.quadraticTwist_t, C_mul_homogSubst]
     ring
 
 /-- The change of coordinates `(1, t - 2θ, -θ h)`, which substitutes `y = (t - 2θ) y' - θ h(x)`.
@@ -284,28 +313,25 @@ variable {R : Type*} [CommRing R]
 
 /-- **The quadratic twist of a Weierstrass curve as a genus-one model.** When `D = t² - 4n` is a
 unit, the model of `WeierstrassCurve.quadraticTwistOf t n` is the quadratic twist of the model of
-`E`, rescaled by the change of coordinates `([[1, 0], [0, D]], D, 0)`, that is `x = x' / D`,
-`y = y' / D`. -/
+`E`, moved by the rescaling `CoordChange.rescale D = ([[1, 0], [0, D]], D, 0)`, that is
+`x = x' / D`, `y = y' / D`. -/
 theorem ofWeierstrass_quadraticTwistOf (E : WeierstrassCurve R) (t n : R)
     (hD : IsUnit (t ^ 2 - 4 * n)) :
     ofWeierstrass (E.quadraticTwistOf t n) =
-      (⟨Matrix.GeneralLinearGroup.mk'' !![1, 0; 0, t ^ 2 - 4 * n]
-          (by simpa [Matrix.det_fin_two] using hD), hD.unit, 0, by simp⟩ : CoordChange R 1) •
-        (ofWeierstrass E).quadraticTwist t n := by
+      CoordChange.rescale (g := 1) hD.unit • (ofWeierstrass E).quadraticTwist t n := by
   have hu : (hD.unit : R) = t ^ 2 - 4 * n := hD.unit_spec
   generalize hD.unit = u at hu ⊢
-  -- Up to the scalar `D`, the matrix `[[1, 0], [0, D]]` is `[[D⁻¹, 0], [0, 1]]`, which substitutes
-  -- `x = D⁻¹ x'`.
-  have hM : (!![1, 0; 0, t ^ 2 - 4 * n] : Matrix (Fin 2) (Fin 2) R) =
+  -- Up to the scalar `u`, the matrix `[[1, 0], [0, u]]` is `[[u⁻¹, 0], [0, 1]]`, which substitutes
+  -- `x = u⁻¹ x'`.
+  have hM : (!![1, 0; 0, (u : R)] : Matrix (Fin 2) (Fin 2) R) =
       (u : R) • !![((u⁻¹ : Rˣ) : R), 0; 0, 1] := by
-    rw [← hu]
     ext i j
     fin_cases i <;> fin_cases j <;> simp
   have hv : C (u : R) * C ((u⁻¹ : Rˣ) : R) = 1 := by
     rw [← C_mul, Units.mul_inv, C_1]
   ext : 1
-  · simp only [CoordChange.smul_f, Matrix.GeneralLinearGroup.val_mk'']
-    rw [hM, homogSubst_smul_matrix, homogSubst_smul_matrix,
+  · rw [CoordChange.smul_f, CoordChange.coe_rescale_M, CoordChange.rescale_e,
+      CoordChange.rescale_t, pow_one, hM, homogSubst_smul_matrix, homogSubst_smul_matrix,
       homogSubst_eq_comp _ ((ofWeierstrass E).quadraticTwist t n).natDegree_f_le,
       homogSubst_eq_comp _ ((ofWeierstrass E).quadraticTwist t n).natDegree_h_le]
     simp only [quadraticTwist_f, quadraticTwist_h, ofWeierstrass_f, ofWeierstrass_h,
@@ -316,12 +342,16 @@ theorem ofWeierstrass_quadraticTwistOf (E : WeierstrassCurve R) (t n : R)
       map_ofNat, map_zero, add_zero, smul_eq_C_mul, zero_pow two_ne_zero, mul_zero, sub_zero]
     set U := C (u : R)
     set V := C ((u⁻¹ : Rˣ) : R)
+    -- After the substitution, the coefficient of `X ^ (3 - k)` on the right is
+    -- `c_k (U V) ^ (5 - k)` for the coefficient `c_k` on the left. Since `U V = 1`, each
+    -- difference `c_k ((U V) ^ m - 1)` is `c_k (1 + U V + ⋯ + (U V) ^ (m - 1)) (U V - 1)`, and
+    -- these geometric sums are the coefficients of `hv` below.
     linear_combination (-(X ^ 3 * (1 + U * V + (U * V) ^ 2 + (U * V) ^ 3 + (U * V) ^ 4) +
       (C E.a₂ * U - C n * C E.a₁ ^ 2) * X ^ 2 * (1 + U * V + (U * V) ^ 2 + (U * V) ^ 3) +
       (C E.a₄ * U ^ 2 - 2 * C n * C E.a₁ * C E.a₃ * U) * X * (1 + U * V + (U * V) ^ 2) +
       (C E.a₆ * U ^ 3 - C n * C E.a₃ ^ 2 * U ^ 2) * (1 + U * V))) * hv
-  · simp only [CoordChange.smul_h, Matrix.GeneralLinearGroup.val_mk'']
-    rw [hM, homogSubst_smul_matrix,
+  · rw [CoordChange.smul_h, CoordChange.coe_rescale_M, CoordChange.rescale_e,
+      CoordChange.rescale_t, pow_one, hM, homogSubst_smul_matrix,
       homogSubst_eq_comp _ ((ofWeierstrass E).quadraticTwist t n).natDegree_h_le]
     simp only [quadraticTwist_h, ofWeierstrass_h, WeierstrassCurve.a₁_quadraticTwistOf,
       WeierstrassCurve.a₃_quadraticTwistOf]
@@ -330,6 +360,7 @@ theorem ofWeierstrass_quadraticTwistOf (E : WeierstrassCurve R) (t n : R)
       smul_eq_C_mul, mul_zero, zero_add]
     set U := C (u : R)
     set V := C ((u⁻¹ : Rˣ) : R)
+    -- As above, with `(U V) ^ 2 - 1 = (1 + U V) (U V - 1)` and `U V - 1`.
     linear_combination (-(C t * C E.a₁ * X * (1 + U * V) + C t * C E.a₃ * U)) * hv
 
 end Model
