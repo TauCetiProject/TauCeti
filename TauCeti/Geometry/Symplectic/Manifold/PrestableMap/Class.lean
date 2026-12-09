@@ -71,6 +71,8 @@ fundamental class of that quotient are not treated here.
   the normalization.
 * `TauCeti.singularHomologyFunctor_map_normalizationClass`: naturality in the target.
 * `TauCeti.normalizationClass_const`: constant maps have class `0`.
+* `TauCeti.mapFundamentalClass_comp_sigmaMk_eq_zero`: a component on which the map is constant has
+  class `0`.
 * `TauCeti.normalizationClass_eq_zero_of_forall_exists_eq`: maps constant on every component have
   class `0`.
 * `TauCeti.map_uliftIntIso_normalizationClass_mem_sphericalClasses`: maps from curves with
@@ -152,18 +154,27 @@ theorem normalizationClass_const (x : X) :
     normalizationClass (ContinuousMap.const (Σ i, C i) x) = 0 := by
   rw [normalizationClass_def, HomologicalOrientation.mapFundamentalClass_const _ _ two_ne_zero]
 
+omit [Finite ι] in
+/-- **A component on which a map is constant has class zero**: if `u` is constant on the
+component `C i`, then `u ∘ ι_i` is a constant map, which factors through a point. -/
+theorem mapFundamentalClass_comp_sigmaMk_eq_zero (u : C((Σ i, C i), X)) {i : ι} {x : X}
+    (hu : ∀ z, u ⟨i, z⟩ = x) :
+    (complexHomologicalOrientation (C i)).mapFundamentalClass Complex.finrank_real_complex
+      (u.comp ⟨Sigma.mk i, continuous_sigmaMk⟩) = 0 := by
+  rw [show u.comp ⟨Sigma.mk i, continuous_sigmaMk⟩ = ContinuousMap.const (C i) x from
+      ContinuousMap.ext hu,
+    HomologicalOrientation.mapFundamentalClass_const _ _ two_ne_zero]
+
 /-- **Maps constant on every component have class zero**: the class is the sum of the classes of
-the components (`TauCeti.normalizationClass_eq_sum`), and each of them is the class of a constant
-map. -/
+the components (`TauCeti.normalizationClass_eq_sum`), each of which vanishes
+(`TauCeti.mapFundamentalClass_comp_sigmaMk_eq_zero`). -/
 theorem normalizationClass_eq_zero_of_forall_exists_eq (u : C((Σ i, C i), X))
     (hu : ∀ i, ∃ x, ∀ z, u ⟨i, z⟩ = x) : normalizationClass u = 0 := by
   cases nonempty_fintype ι
   rw [normalizationClass_eq_sum]
   refine Finset.sum_eq_zero fun i _ ↦ ?_
   obtain ⟨x, hx⟩ := hu i
-  rw [show u.comp ⟨Sigma.mk i, continuous_sigmaMk⟩ = ContinuousMap.const (C i) x from
-      ContinuousMap.ext hx,
-    HomologicalOrientation.mapFundamentalClass_const _ _ two_ne_zero]
+  exact mapFundamentalClass_comp_sigmaMk_eq_zero u hx
 
 /-- **Maps from curves with simply connected components have spherical classes.** If every
 component `C i` is simply connected, as a compact Riemann surface of genus zero is, then the class
