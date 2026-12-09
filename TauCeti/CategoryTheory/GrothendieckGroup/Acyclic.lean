@@ -26,7 +26,7 @@ the result applies to exact Grothendieck classes and to invariants valued in Lau
   for specified acyclicity data.
 * `TauCeti.ExactK0.AdditiveInvariant.finiteEulerSum_eq_zero_of_acyclic`: Euler cancellation over
   any finite set containing the support of an acyclic complex.
-* `TauCeti.ExactK0.sum_negOnePow_of_eq_zero_of_acyclic`: the identity in exact `K₀`.
+* `TauCeti.ExactK0.sum_negOnePow_of_X_eq_zero_of_acyclic`: the identity in exact `K₀`.
 
 ## References
 
@@ -105,7 +105,7 @@ variable [EssentiallySmall.{w} C]
 
 /-- The alternating sum of the classes of a bounded acyclic complex is zero in exact `K₀`.
 This applies to a finite exact sequence spliced from conflations of any exact structure. -/
-theorem sum_negOnePow_of_eq_zero_of_acyclic (hK : E.acyclic K) {s : Finset ℤ}
+theorem sum_negOnePow_of_X_eq_zero_of_acyclic (hK : E.acyclic K) {s : Finset ℤ}
     (hs : ∀ n, n ∉ s → IsZero (K.X n)) :
     ∑ n ∈ s, (n.negOnePow : ℤ) • (of (K.X n) : ExactK0.{w} E) = 0 := by
   let v : AdditiveInvariant E (ExactK0.{w} E) :=
