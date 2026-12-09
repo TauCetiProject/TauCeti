@@ -44,6 +44,8 @@ some automorphism of an `n`-th cyclotomic extension of `F` inverts the `n`-th ro
 * `TauCeti.cyclotomicCharacter_eq_neg_one_of_isConj`,
   `TauCeti.localCyclotomicCharacter_eq_neg_one_of_isConj`: complex conjugation has `p`-adic
   cyclotomic character `-1`.
+* `TauCeti.localModularCyclotomicCharacter_eq_neg_one_of_isConj`: complex conjugation has
+  cyclotomic character `-1` mod every `N`.
 
 ## Reference
 
@@ -154,5 +156,21 @@ theorem localCyclotomicCharacter_eq_neg_one_of_isConj {F : Type*} [Field F]
   have : NeZero (p : AlgebraicClosure F) := ⟨Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero⟩
   rw [localCyclotomicCharacter_apply]
   exact cyclotomicCharacter_eq_neg_one_of_isConj p hσ
+
+/-- **Complex conjugation in `G_F` has cyclotomic character `-1` mod `N`.** For an embedding
+`ι : F^alg →+* ℂ` and its conjugation `σ ∈ G_F`, `χ_N(σ) = -1`. -/
+theorem localModularCyclotomicCharacter_eq_neg_one_of_isConj {F : Type*} [Field F] (N : ℕ)
+    [NeZero (N : F)] {ι : AlgebraicClosure F →+* ℂ} {σ : Field.absoluteGaloisGroup F}
+    (hσ : IsConj ι σ) :
+    localModularCyclotomicCharacter F N σ = -1 := by
+  obtain ⟨n, rfl⟩ : ∃ n, N = n + 1 := Nat.exists_eq_add_one.2 (NeZero.pos_of_neZero_natCast F)
+  refine Units.ext (localModularCyclotomicCharacter_unique F _ σ fun ζ hζ ↦ ?_).symm
+  have hζN : (ζ : AlgebraicClosure F) ^ (n + 1) = 1 := by
+    rw [← Units.val_pow_eq_pow_val, (mem_rootsOfUnity _ ζ).mp hζ, Units.val_one]
+  have hinv : (ζ : AlgebraicClosure F) ^ ((-1 : (ZMod (n + 1))ˣ) : ZMod (n + 1)).val =
+      (ζ : AlgebraicClosure F)⁻¹ := by
+    rw [Units.val_neg, Units.val_one, ZMod.val_neg_one, ← mul_eq_one_iff_eq_inv₀ ζ.ne_zero,
+      ← pow_succ, hζN]
+  exact (hσ.apply_eq_inv_of_pow_eq_one n.succ_ne_zero hζN).trans hinv.symm
 
 end TauCeti

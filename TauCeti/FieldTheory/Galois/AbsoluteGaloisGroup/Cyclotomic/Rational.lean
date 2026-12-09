@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Profinite
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Surjectivity
 public import TauCeti.NumberTheory.Cyclotomic.Surjectivity
+public import Mathlib.NumberTheory.NumberField.Cyclotomic.Galois
 public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.GroupTheory.Index.Basic
@@ -22,7 +23,8 @@ unity. Irreducibility of cyclotomic polynomials over `ℚ` supplies the finite-l
 surjectivity; compactness of the absolute Galois group supplies a single automorphism realizing
 all `p`-power levels, or all positive levels at once.
 For each positive integer `N`, this makes the cyclotomic character mod `N` of `G_ℚ`,
-`localModularCyclotomicCharacter ℚ N`, surjective onto `(ℤ/N)ˣ`.
+`localModularCyclotomicCharacter ℚ N`, surjective onto `(ℤ/N)ˣ`; on an `N`-th cyclotomic field it
+is Mathlib's isomorphism `IsCyclotomicExtension.Rat.galEquivZMod` (`galEquivZMod_restrictNormal`).
 The `p`-adic statements cover both `localCyclotomicCharacter` on the absolute Galois group
 and Mathlib's `cyclotomicCharacter` on ring automorphisms of `AlgebraicClosure ℚ`.
 
@@ -57,6 +59,27 @@ theorem surjective_localModularCyclotomicCharacter_rat (N : ℕ) [NeZero N] :
     Function.Surjective (localModularCyclotomicCharacter ℚ N) :=
   surjective_localModularCyclotomicCharacter_of_irreducible
     (Polynomial.cyclotomic.irreducible_rat (NeZero.pos N))
+
+/-- **The cyclotomic character mod `N` is Mathlib's `galEquivZMod`.** For an `N`-th cyclotomic
+field `L` embedded in `AlgebraicClosure ℚ`, the cyclotomic character mod `N` of `σ ∈ G_ℚ` is the
+image under `IsCyclotomicExtension.Rat.galEquivZMod` of the restriction of `σ` to `L`. -/
+theorem galEquivZMod_restrictNormal (N : ℕ) [NeZero N] (L : Type*) [Field L] [NumberField L]
+    [IsCyclotomicExtension {N} ℚ L] [Algebra L (AlgebraicClosure ℚ)] [Normal ℚ L]
+    (σ : Field.absoluteGaloisGroup ℚ) :
+    IsCyclotomicExtension.Rat.galEquivZMod N L (σ.restrictNormal L) =
+      localModularCyclotomicCharacter ℚ N σ := by
+  obtain ⟨z, hz⟩ := IsCyclotomicExtension.exists_isPrimitiveRoot ℚ (B := L) (Set.mem_singleton N)
+    (NeZero.ne N)
+  have hz' := hz.map_of_injective (algebraMap L (AlgebraicClosure ℚ)).injective
+  refine Units.ext (localModularCyclotomicCharacter_unique ℚ N σ fun t ht ↦ ?_)
+  have htN : (t : AlgebraicClosure ℚ) ^ N = 1 := by
+    rw [← Units.val_pow_eq_pow_val, (mem_rootsOfUnity N t).mp ht, Units.val_one]
+  obtain ⟨i, -, hi⟩ := hz'.eq_pow_of_pow_eq_one htN
+  have hzi : (z ^ i) ^ N = 1 := by rw [← pow_mul, mul_comm, pow_mul, hz.pow_eq_one, one_pow]
+  have hσ := (AlgEquiv.restrictNormal_commutes σ L (z ^ i)).symm
+  rw [IsCyclotomicExtension.Rat.galEquivZMod_apply_of_pow_eq N L _ hzi] at hσ
+  rw [← hi, ← map_pow]
+  exact hσ.trans (map_pow _ _ _)
 
 /-- The `p`-adic cyclotomic character of `G_ℚ` is surjective for every prime `p`, including
 `p = 2`. -/
