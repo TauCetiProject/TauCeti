@@ -26,6 +26,15 @@ results in `Topology.VectorBundle.Bilinear`.
 * `ContMDiffNondegenerateMetricFamily.isOpen_setOf_isStrictlyConvexAt`: joint openness.
 * `IsCompact.isOpen_setOf_metricFamily_isStrictlyConvexOn`: uniform openness on a compact subset.
 * `ContMDiffNondegenerateMetricFamily.eventually_isStrictlyConvexBoundary`: compact stability.
+
+## References
+
+* G. P. Paternain, M. Salo, G. Uhlmann, *Geometric Inverse Problems, with Emphasis on Two
+  Dimensions*, Cambridge University Press (2023), Chapter 3, Section 3.3: stability of strict
+  convexity under small metric perturbations (the passage cited in roadmap Section 2.3).
+* G. Uhlmann, A. Vasy, *The inverse problem for the local geodesic ray transform*,
+  Inventiones Mathematicae 205 (2016), Section 1, the remark following the main local inversion
+  theorem on stability under sufficiently small metric perturbations.
 -/
 
 public noncomputable section

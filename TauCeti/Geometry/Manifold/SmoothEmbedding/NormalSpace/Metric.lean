@@ -49,27 +49,6 @@ public noncomputable section
 open Bundle Manifold Set
 open scoped Bundle ContDiff InnerProductSpace Manifold Topology
 
-private theorem contMDiffOn_bilinear_id_of_localFrame
-    {EB HB B F : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
-    [TopologicalSpace HB] {I : ModelWithCorners ℝ EB HB}
-    [TopologicalSpace B] [ChartedSpace HB B]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-    {W : B → Type*} [TopologicalSpace (TotalSpace F W)]
-    [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)]
-    [FiberBundle F W] [VectorBundle ℝ F W]
-    {m : ℕ∞ω} [ContMDiffVectorBundle m F W I]
-    {ι : Type*} (b : Module.Basis ι ℝ F)
-    {e : Trivialization F (TotalSpace.proj : TotalSpace F W → B)}
-    [MemTrivializationAtlas e] {u : Set B} (hu : u ⊆ e.baseSet)
-    {A : ∀ y : B, W y →L[ℝ] W y →L[ℝ] ℝ}
-    (hA : ∀ i j : ι, ContMDiffOn I 𝓘(ℝ) m
-      (fun y ↦ A y (e.localFrame b i y) (e.localFrame b j y)) u) :
-    ContMDiffOn I (I.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) m
-      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ)
-        (E := fun x ↦ W x →L[ℝ] W x →L[ℝ] ℝ) y (A y)) u := by
-  exact TauCeti.Manifold.contMDiffOn_bilinear_of_localFrame b (f := id)
-    contMDiffOn_id (fun _ hy ↦ hu hy) hA
-
 namespace TauCeti.SmoothEmbedding
 
 variable {E V P H G M N : Type*}
@@ -182,9 +161,9 @@ def normalContMDiffRiemannianMetric (f : SmoothEmbedding I J n M N)
   let A : ∀ y : M, f.isImmersion.NormalSpace y hn →L[ℝ]
       f.isImmersion.NormalSpace y hn →L[ℝ] ℝ := (f.normalRiemannianMetric hn).inner
   -- Test the bilinear field on two copies of a local normal frame.
-  have hform := contMDiffOn_bilinear_id_of_localFrame (I := I) (m := m) b
-    (e := e) subset_rfl
-    (A := A) (fun i j ↦ contMDiffOn_normalMetric_localFrame f hn hm hdim x i j)
+  have hform := TauCeti.Manifold.contMDiffOn_bilinear_of_localFrame b (f := id)
+    (e := e) (A := A) contMDiffOn_id (fun _ hy ↦ hy)
+    (fun i j ↦ contMDiffOn_normalMetric_localFrame f hn hm hdim x i j)
   exact hform.contMDiffAt (e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt _ _ x))
 
 /-- The smooth normal metric has the same inner products as the fibrewise normal metric. -/
