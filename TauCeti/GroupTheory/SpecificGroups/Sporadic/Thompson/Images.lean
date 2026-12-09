@@ -37,8 +37,8 @@ generators `Th.a` and `Th.b` of the model. Nothing about that computation is use
 The images lie in the model. The involutions `imageC`, `imageD`, `imageE` and the two further
 involutions `imageS * imageD` and `imageD * imageE * imageC * imageD * imageC * imageE * imageD *
 imageU` are conjugates of `Th.a`, written here as words in `Th.a` and `Th.b` (`Th.imageC_eq`,
-`Th.imageD_eq`, `Th.imageE_eq`, `Th.imageS_mul_imageD_eq`, and a private lemma for the last, whose
-solved form is `Th.imageU_eq`); these words were found by computer, by a search through the
+`Th.imageD_eq`, `Th.imageE_eq`, and private lemmas for the last two, whose solved forms are
+`Th.imageS_eq` and `Th.imageU_eq`); these words were found by computer, by a search through the
 conjugates of the two involutions concerned. The images of `s` and `u` are quotients of these, and
 those of `a` and `t` are words in the others.
 
@@ -54,8 +54,8 @@ No relator is checked in this file, and no order of the model is asserted.
   `TauCeti.Sporadic.Th.imageU`: the images of the generators `a, c, d, e, s, t, u`.
 * `TauCeti.Sporadic.Th.b_eq`: the second generator of the model as a word in the images.
 * `TauCeti.Sporadic.Th.imageC_eq`, `TauCeti.Sporadic.Th.imageD_eq`, `TauCeti.Sporadic.Th.imageE_eq`,
-  `TauCeti.Sporadic.Th.imageS_mul_imageD_eq`, `TauCeti.Sporadic.Th.imageU_eq`: images as words in
-  the generators of the model.
+  `TauCeti.Sporadic.Th.imageS_eq`, `TauCeti.Sporadic.Th.imageU_eq`: images as words in the
+  generators of the model.
 * `TauCeti.Sporadic.Th.imageA_mem`, …, `TauCeti.Sporadic.Th.imageU_mem`: the images lie in the
   model.
 
@@ -1070,7 +1070,7 @@ theorem imageE_eq :
 
 /-- The product of the images of `s` and `d`, an involution by the relator `(sd)²`, as a word of
 119 letters in the generators of the model: a conjugate of the first generator. -/
-theorem imageS_mul_imageD_eq :
+private theorem imageS_mul_imageD_eq :
     imageS * imageD = b⁻¹ * a * b⁻¹ * a * b * a * b * a * b⁻¹ * a * b * a * b * a * b⁻¹ * a *
       b * a * b * a * b * a * b * a * b * a * b * a * b * a * b⁻¹ * a * b * a * b * a * b⁻¹ *
       a * b * a * b * a * b * a * b * a * b * a * b * a * b * a * b * a * b⁻¹ * a * b⁻¹ * a *
@@ -1080,6 +1080,20 @@ theorem imageS_mul_imageD_eq :
       b⁻¹ * a * b⁻¹ * a * b * a * b := by
   simp only [imageS_def, imageD_def, a_def, b_def, ← map_inv, ← map_mul]
   exact congrArg _ (by decide +kernel)
+
+/-- The image of `s` as a word in the image of `d` and the generators of the model: a word of 119
+letters in the generators of the model that is a conjugate of the first generator, times the
+inverse of the image of `d`. With `imageD_eq` this writes the image of `s` in the generators of
+the model. -/
+theorem imageS_eq :
+    imageS = (b⁻¹ * a * b⁻¹ * a * b * a * b * a * b⁻¹ * a * b * a * b * a * b⁻¹ * a *
+      b * a * b * a * b * a * b * a * b * a * b * a * b * a * b⁻¹ * a * b * a * b * a * b⁻¹ *
+      a * b * a * b * a * b * a * b * a * b * a * b * a * b * a * b * a * b⁻¹ * a * b⁻¹ * a *
+      b⁻¹ * a * b * a * b * a * b * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a *
+      b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b * a * b⁻¹ * a * b⁻¹ * a * b * a * b⁻¹ * a * b⁻¹ * a *
+      b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b * a * b⁻¹ * a * b⁻¹ * a * b * a *
+      b⁻¹ * a * b⁻¹ * a * b * a * b) * imageD⁻¹ := by
+  rw [← imageS_mul_imageD_eq, mul_inv_cancel_right]
 
 /-- The product of the involution `d e c d c e d` at the images, which inverts the image of `u`,
 with the image of `u`: an involution, as a word of 119 letters in the generators of the

@@ -301,6 +301,14 @@ theorem coe_presentationHomRestrict (x : SporadicName.Th.Group) :
     (presentationHomRestrict x : GL (Fin 248) (ZMod 2)) = presentationHom x :=
   (rfl)
 
+/-- The restricted homomorphism sends each generator of the presented group to its chosen image,
+as an element of the model. -/
+@[simp]
+theorem presentationHomRestrict_of (i : Fin SporadicName.Th.presentation.generatorCount) :
+    presentationHomRestrict (PresentedGroup.of i) =
+      ⟨presentationImage i, presentationImage_mem i⟩ :=
+  Subtype.ext (presentationHom_of i)
+
 /-- The homomorphism `presentationHomRestrict` from the presented group to the model is
 surjective. -/
 theorem presentationHomRestrict_surjective : Function.Surjective presentationHomRestrict := by
