@@ -473,21 +473,13 @@ theorem isIso_iff_isIso_toLooseArrowNatTrans (τ : F ⟶ G) :
 
 @[simp]
 theorem inv_app (τ : F ⟶ G) [IsIso τ] (a : D) :
-    (inv τ).app a = inv (τ.app a) := by
-  have h := LaxTightTrans.inv_app ((PseudoDoubleFunctor.forgetToLax D E).map τ) a
-  rw [← (PseudoDoubleFunctor.forgetToLax D E).map_inv τ] at h
-  exact h
+    (inv τ).app a = inv (τ.app a) :=
+  PrelaxTightTrans.map_inv_app (PseudoDoubleFunctor.forgetToPrelax D E) τ a
 
 @[simp]
 theorem inv_appLoose_cast (τ : F ⟶ G) [IsIso τ] {a b : D} (m : Loose a b) :
-    ((inv τ).appLoose m).cast (inv_app τ a) (inv_app τ b) = invCell (τ.appLoose m) := by
-  have h := (PseudoDoubleFunctor.forgetToPrelax D E).map_inv τ
-  have hc := congrArg (Cell.cast ·
-      (PrelaxTightTrans.inv_app ((PseudoDoubleFunctor.forgetToPrelax D E).map τ) a)
-      (PrelaxTightTrans.inv_app ((PseudoDoubleFunctor.forgetToPrelax D E).map τ) b))
-    (PrelaxTightTrans.congr_appLoose h m)
-  rw [Cell.cast_cast, PrelaxTightTrans.inv_appLoose_cast] at hc
-  exact hc
+    ((inv τ).appLoose m).cast (inv_app τ a) (inv_app τ b) = invCell (τ.appLoose m) :=
+  PrelaxTightTrans.map_inv_appLoose_cast (PseudoDoubleFunctor.forgetToPrelax D E) τ m
 
 end Iso
 

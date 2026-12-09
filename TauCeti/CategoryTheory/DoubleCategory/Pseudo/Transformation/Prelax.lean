@@ -497,6 +497,23 @@ end PrelaxTightTrans
 
 namespace PrelaxDoubleFunctor
 
+section
+
+variable {D : Type u₁} [Category.{v₁} D] [PseudoDoubleCategory.{u₁, v₁, w₁, x₁} D]
+  {E : Type u₂} [Category.{v₂} E] [PseudoDoubleCategory.{u₂, v₂, w₂, x₂} E]
+
+@[simp]
+theorem id_toLooseArrowNatTrans (F : PrelaxDoubleFunctor D E) :
+    (𝟙 F : F ⟶ F).toLooseArrowNatTrans = 𝟙 F.mapLooseArrow :=
+  PrelaxTightTrans.toLooseArrowNatTrans_id F
+
+@[simp]
+theorem comp_toLooseArrowNatTrans {F G H : PrelaxDoubleFunctor D E} (τ : F ⟶ G) (σ : G ⟶ H) :
+    (τ ≫ σ).toLooseArrowNatTrans = τ.toLooseArrowNatTrans ≫ σ.toLooseArrowNatTrans :=
+  PrelaxTightTrans.toLooseArrowNatTrans_vcomp τ σ
+
+end
+
 section Functors
 
 variable (D : Type u₁) [Category.{v₁} D] [PseudoDoubleCategory.{u₁, v₁, w₁, x₁} D]
@@ -671,6 +688,37 @@ variable {D : Type u₁} [Category.{v₁} D] [PseudoDoubleCategory.{u₁, v₁, 
 
 instance : (PrelaxDoubleFunctor.toLooseArrowFunctor D E).ReflectsIsomorphisms where
   reflects τ h := (isIso_iff_isIso_toLooseArrowNatTrans τ).mpr h
+
+/-- A morphism `τ` whose image under `Φ : 𝒜 ⥤ PrelaxDoubleFunctor D E` is an isomorphism is itself
+an isomorphism whenever pointwise invertibility of `(Φ.map τ).app` and `(Φ.map τ).appLoose`
+suffices. -/
+theorem isIso_of_isIso_map {𝒜 : Type u₀} [Category.{v₀} 𝒜]
+    (Φ : 𝒜 ⥤ PrelaxDoubleFunctor.{u₁, v₁, w₁, x₁, u₂, v₂, w₂, x₂} D E)
+    {X Y : 𝒜} (τ : X ⟶ Y) [IsIso (Φ.map τ)]
+    (h : (∀ a : D, IsIso ((Φ.map τ).app a)) →
+      (∀ {a b : D} (m : Loose a b), IsIsoCell ((Φ.map τ).appLoose m)) → IsIso τ) :
+    IsIso τ :=
+  h (fun a => isIso_app (Φ.map τ) a) (fun m => isIsoCell_appLoose (Φ.map τ) m)
+
+/-- For any functor `Φ : 𝒜 ⥤ PrelaxDoubleFunctor D E` and isomorphism `τ` in `𝒜`, the tight
+component of `Φ.map (inv τ)` is the inverse of the tight component of `Φ.map τ`. -/
+theorem map_inv_app {𝒜 : Type u₀} [Category.{v₀} 𝒜]
+    (Φ : 𝒜 ⥤ PrelaxDoubleFunctor.{u₁, v₁, w₁, x₁, u₂, v₂, w₂, x₂} D E)
+    {X Y : 𝒜} (τ : X ⟶ Y) [IsIso τ] (a : D) :
+    (Φ.map (inv τ)).app a = inv ((Φ.map τ).app a) := by
+  rw [Φ.map_inv, inv_app]
+
+/-- For any functor `Φ : 𝒜 ⥤ PrelaxDoubleFunctor D E` and isomorphism `τ` in `𝒜`, the loose
+component of `Φ.map (inv τ)` casts to the inverse cell of the loose component of `Φ.map τ`. -/
+theorem map_inv_appLoose_cast {𝒜 : Type u₀} [Category.{v₀} 𝒜]
+    (Φ : 𝒜 ⥤ PrelaxDoubleFunctor.{u₁, v₁, w₁, x₁, u₂, v₂, w₂, x₂} D E)
+    {X Y : 𝒜} (τ : X ⟶ Y) [IsIso τ] {a b : D} (m : Loose a b) :
+    ((Φ.map (inv τ)).appLoose m).cast (map_inv_app Φ τ a) (map_inv_app Φ τ b) =
+      invCell ((Φ.map τ).appLoose m) := by
+  have hc := congrArg (Cell.cast · (inv_app (Φ.map τ) a) (inv_app (Φ.map τ) b))
+    (congr_appLoose (Φ.map_inv τ) m)
+  rw [Cell.cast_cast, inv_appLoose_cast] at hc
+  exact hc
 
 end
 

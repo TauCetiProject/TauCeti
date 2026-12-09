@@ -437,16 +437,31 @@ theorem isIso_of_components (τ : F ⟶ G)
     IsIso τ :=
   ⟨⟨τ.invOfComponents, vcomp_invOfComponents τ, invOfComponents_vcomp τ⟩⟩
 
+end Iso
+
+section
+
+variable {D : Type u₁} [Category.{v₁} D] [PseudoDoubleCategory.{u₁, v₁, w₁, x₁} D]
+  {E : Type u₂} [Category.{v₂} E] [PseudoDoubleCategory.{u₂, v₂, w₂, x₂} E]
+
+instance : (OplaxDoubleFunctor.forgetToPrelax D E).ReflectsIsomorphisms where
+  reflects τ _ :=
+    PrelaxTightTrans.isIso_of_isIso_map (OplaxDoubleFunctor.forgetToPrelax D E) τ
+      fun ha hm => @isIso_of_components D _ _ E _ _ _ _ τ ha hm
+
+end
+
+section Iso
+
+variable {D : Type u₁} [Category.{v₁} D] [PseudoDoubleCategory.{u₁, v₁, w₁, x₁} D]
+  {E : Type u₂} [Category.{v₂} E] [PseudoDoubleCategory.{u₂, v₂, w₂, x₂} E]
+  {F G : OplaxDoubleFunctor.{u₁, v₁, w₁, x₁, u₂, v₂, w₂, x₂} D E}
+
 /-- An oplax tight transformation is an isomorphism iff its image under the forgetful functor to
 prelax double functors is an isomorphism. -/
 theorem isIso_iff_isIso_forgetToPrelax (τ : F ⟶ G) :
-    IsIso τ ↔ IsIso ((OplaxDoubleFunctor.forgetToPrelax D E).map τ) := by
-  refine ⟨fun _ => (OplaxDoubleFunctor.forgetToPrelax D E).map_isIso τ, fun _ => ?_⟩
-  have _ : ∀ a : D, IsIso (τ.app a) := fun a =>
-    PrelaxTightTrans.isIso_app ((OplaxDoubleFunctor.forgetToPrelax D E).map τ) a
-  have _ : ∀ {a b : D} (m : Loose a b), IsIsoCell (τ.appLoose m) := fun {a b} m =>
-    PrelaxTightTrans.isIsoCell_appLoose ((OplaxDoubleFunctor.forgetToPrelax D E).map τ) m
-  exact isIso_of_components τ
+    IsIso τ ↔ IsIso ((OplaxDoubleFunctor.forgetToPrelax D E).map τ) :=
+  (isIso_iff_of_reflects_iso τ (OplaxDoubleFunctor.forgetToPrelax D E)).symm
 
 /-- An oplax tight transformation is an isomorphism iff all its tight components are isomorphisms
 and all its loose component cells are invertible. -/
@@ -467,33 +482,15 @@ theorem isIso_iff_isIso_toLooseArrowNatTrans (τ : F ⟶ G) :
 
 @[simp]
 theorem inv_app (τ : F ⟶ G) [IsIso τ] (a : D) :
-    (inv τ).app a = inv (τ.app a) := by
-  have h := PrelaxTightTrans.inv_app ((OplaxDoubleFunctor.forgetToPrelax D E).map τ) a
-  rw [← (OplaxDoubleFunctor.forgetToPrelax D E).map_inv τ] at h
-  exact h
+    (inv τ).app a = inv (τ.app a) :=
+  PrelaxTightTrans.map_inv_app (OplaxDoubleFunctor.forgetToPrelax D E) τ a
 
 @[simp]
 theorem inv_appLoose_cast (τ : F ⟶ G) [IsIso τ] {a b : D} (m : Loose a b) :
-    ((inv τ).appLoose m).cast (inv_app τ a) (inv_app τ b) = invCell (τ.appLoose m) := by
-  have h := (OplaxDoubleFunctor.forgetToPrelax D E).map_inv τ
-  have hc := congrArg (Cell.cast ·
-      (PrelaxTightTrans.inv_app ((OplaxDoubleFunctor.forgetToPrelax D E).map τ) a)
-      (PrelaxTightTrans.inv_app ((OplaxDoubleFunctor.forgetToPrelax D E).map τ) b))
-    (PrelaxTightTrans.congr_appLoose h m)
-  rw [Cell.cast_cast, PrelaxTightTrans.inv_appLoose_cast] at hc
-  exact hc
+    ((inv τ).appLoose m).cast (inv_app τ a) (inv_app τ b) = invCell (τ.appLoose m) :=
+  PrelaxTightTrans.map_inv_appLoose_cast (OplaxDoubleFunctor.forgetToPrelax D E) τ m
 
 end Iso
-
-section
-
-variable {D : Type u₁} [Category.{v₁} D] [PseudoDoubleCategory.{u₁, v₁, w₁, x₁} D]
-  {E : Type u₂} [Category.{v₂} E] [PseudoDoubleCategory.{u₂, v₂, w₂, x₂} E]
-
-instance : (OplaxDoubleFunctor.forgetToPrelax D E).ReflectsIsomorphisms where
-  reflects τ _ := (isIso_iff_isIso_forgetToPrelax τ).mpr inferInstance
-
-end
 
 end OplaxTightTrans
 
