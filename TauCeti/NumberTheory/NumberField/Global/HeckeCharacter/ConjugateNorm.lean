@@ -10,19 +10,18 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.CMField
 import TauCeti.NumberTheory.NumberField.Global.Ideles.PrincipalPower
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Topology
 
 /-!
 # Absolute values of conjugate CM Hecke character values
 
 For an algebraic character of the finite ideles of a CM field, a constant sum of exponents at
 conjugate embeddings determines the absolute value of every Galois conjugate of its values.
-This follows by pairing conjugate embeddings on principal ideles and using a finite-index
-subgroup of the finite ideles. In weight zero the conjugate values all have norm one, as needed
-for finite-place multipliers in estimates of conjugate theta kernels.
+This follows by pairing conjugate embeddings on principal ideles and passing to a principal
+power of each idele (`MonoidHom.exists_pow_eq_apply_unitEmbedding_of_isOpen_ker`). In weight zero
+the conjugate values all have norm one, as needed for finite-place multipliers in estimates of
+conjugate theta kernels.
 
-The conjugate-pair and finite-index arguments follow
-`New.AlgHeckeChar.norm_map_eq_sqrt_finIdeleAbs_zpow` and `New.AlgHeckeChar.exists_pow_eq_prod` in
+The conjugate-pair argument follows `New.AlgHeckeChar.norm_map_eq_sqrt_finIdeleAbs_zpow` in
 [grh-lean’s algebraic-value theory at `72fead1`](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/ClassField/HeckeCharacter/AlgebraicValues.lean).
 The normalization is that of A. Weil, *On a certain type of characters of the idèle-class group
 of an algebraic number-field* (1956), on characters of type `A₀`.

@@ -25,7 +25,7 @@ which is finite by `NumberField.finiteIndex_of_isOpen_of_totallyPositiveUnits_le
 * `NumberField.exists_pow_div_unitEmbedding_mem_of_isOpen`: for an open subgroup `U`, some
   `N ≥ 1` has `y ^ N / γ ∈ U` for every finite idele `y` and some `γ ∈ Kˣ`.
 * `MonoidHom.exists_pow_eq_apply_unitEmbedding_of_isOpen_ker`: for a homomorphism `θ` with open
-  kernel, `γ` can be chosen with `y ^ N / γ` integral and `θ y ^ N = θ γ`.
+  kernel, `γ` can be chosen with `y ^ N / γ` an integral unit and `θ y ^ N = θ γ`.
 
 ## Provenance
 

@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.UnitCompatibility
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Away
 
-import Mathlib.FieldTheory.AlgebraicClosure
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.PrincipalFinite
 
 /-!

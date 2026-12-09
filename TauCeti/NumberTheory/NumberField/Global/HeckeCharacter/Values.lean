@@ -47,8 +47,8 @@ variable {K : Type*} [Field K] [NumberField K]
 
 /-- **Powers of algebraic Hecke character values.** Let `θ` be a character of the finite ideles
 with open kernel and values `θ(γ) = ∏_τ τ(γ)^{-n_τ}` on principal finite ideles. Then one
-`N ≥ 1` has, for every finite idele `y`, some `γ ∈ Kˣ` with `y ^ N / γ` integral and
-`θ(y) ^ N = ∏_τ τ(γ)^{-n_τ}`. -/
+`N ≥ 1` has, for every finite idele `y`, some `γ ∈ Kˣ` with `y ^ N / γ` a unit at every finite
+place and `θ(y) ^ N = ∏_τ τ(γ)^{-n_τ}`. -/
 theorem exists_pow_eq_prod_of_isOpen_ker (θ : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂˣ)
     (hopen : IsOpen (θ.ker : Set (FiniteAdeleRing (𝓞 K) K)ˣ)) {n : AlgebraicInfinityType K}
     (hθ : ∀ a : Kˣ, (θ (unitEmbedding (𝓞 K) K a) : ℂ) = ∏ τ : K →+* ℂ, τ (a : K) ^ (-n τ)) :
