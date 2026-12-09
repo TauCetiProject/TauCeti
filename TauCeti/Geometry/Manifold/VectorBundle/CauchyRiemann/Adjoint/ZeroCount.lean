@@ -51,7 +51,8 @@ constant factor. That zero count is stated for bundles with model fibre `ℂ`, w
   (`TauCeti.FiniteBundleAtlas.isSubbundleFrameOn_zeroOneFrame`), read through the same change of
   model fibre (`Bundle.Trivialization.transModelFiber`). The frame form reads as `w ↦ conj w • b`
   for a fixed `b ≠ 0`, so that a `(0,1)`-form reads as `b⁻¹ r`; these trivializations are complex
-  linear and so carry the complex orientation to the standard orientation of `ℂ`.
+  linear and so carry the complex orientation to the standard orientation of `ℂ`
+  (`TauCeti.VectorBundleOrientation.mapOrientation_reindex_complex_eq_orientation`).
 
 ## Main results
 
@@ -162,14 +163,6 @@ section Chart
 
 variable [RiemannianBundle L] (A : FiniteBundleAtlas ℂ M ℂ L)
 
-omit [∀ x, ContinuousSMul ℂ (L x)] [ContMDiffVectorBundle ∞ ℂ L 𝓘(ℝ, ℂ)] [RiemannianBundle L] in
-/-- The image of chart `i` is read from the base set of the trivialization of one-forms. -/
-private theorem image_subset_target_inter_preimage_baseSet_tangentHom (i : Fin A.n) :
-    (A.image i : Set ℂ) ⊆
-      (A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.tangentHom.triv i).baseSet := by
-  simpa only [image_tangentHom, chart_tangentHom] using
-    A.tangentHom.image_subset_target_inter_preimage_baseSet i
-
 /-- The trivialization of `Λ^{0,1} ⊗ L` given by the chart frame form `zeroOneFrame A i k₀`. -/
 private def frameTriv (i : Fin A.n) : Trivialization Model (π Model (Fib L)) :=
   (A.isSubbundleFrameOn_zeroOneFrame i (finrank_self ℂ) (ι := Idx) k₀).trivialization
@@ -212,21 +205,6 @@ private local instance instIsLinearRealChartTriv (i : Fin A.n) : (chartTriv A i)
     exact ⟨h.map_add, fun r v ↦ by
       simpa only [algebraMap_smul] using h.map_smul (algebraMap ℝ ℂ r) v⟩
 
-/-- The trivialization `chartTriv A i` reads the complex orientation of `Λ^{0,1} ⊗ L` as the
-standard orientation of `ℂ`. -/
-private theorem mapOrientation_chartTriv (i : Fin A.n) {x : M} (hx : x ∈ (chartTriv A i).baseSet)
-    (h : 2 * finrank ℂ ℂ = 2) :
-    (chartTriv A i).mapOrientation (Fin 2) hx
-        (VectorBundleOrientation.reindex (finCongr h)
-          (VectorBundleOrientation.complex ℂ (Fib L)) x) =
-      Complex.orientation := by
-  let f := ((chartTriv A i).linearEquivAt ℂ x hx).symm
-  have he : (chartTriv A i).linearEquivAt ℝ x hx = (f.restrictScalars ℝ).symm :=
-    LinearEquiv.ext fun v ↦ by simp [f, Trivialization.linearEquivAt_apply]
-  rw [Trivialization.mapOrientation_apply,
-    ← VectorBundleOrientation.map_orientation_eq_reindex_complex h f, he, ← Orientation.map_symm,
-    Equiv.symm_apply_apply]
-
 /-- **The reading of a `(0,1)`-form in `chartTriv A i`** at the point read at `y` in chart `i` is
 `b₀⁻¹` times the value at `1` of its reading in chart `i`. -/
 private theorem chartTriv_apply_snd_eq {η : Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] L x}
@@ -234,7 +212,7 @@ private theorem chartTriv_apply_snd_eq {η : Π x : M, TangentSpace 𝓘(ℝ, �
     {y : ℂ} (hy : y ∈ A.image i) :
     (chartTriv A i ⟨(A.chart i).symm y, ⟨η ((A.chart i).symm y), hη _⟩⟩).2 =
       b₀⁻¹ * A.tangentHom.coord i η y 1 := by
-  have hx := (image_subset_target_inter_preimage_baseSet_tangentHom A i hy).2
+  have hx := (A.image_subset_target_inter_preimage_baseSet_tangentHom i hy).2
   set c := (frameTriv A i ⟨(A.chart i).symm y, ⟨η ((A.chart i).symm y), hη _⟩⟩).2 default
   have hc := coe_eq_frameTriv_smul A i hx ⟨η ((A.chart i).symm y), hη _⟩
   -- The reading of `η` at `y` is that of the form `c • zeroOneFrame A i k₀`, which agrees with `η`
@@ -321,7 +299,7 @@ private theorem exists_eventually_chartBound_le [T2Space M] (A : FiniteBundleAtl
     (i : Fin A.n)
     {y : ℂ} (hy : y ∈ A.image i) : ∃ B, ∀ᶠ w in 𝓝 y, chartBound hD cov A i w ≤ B := by
   have : IsManifold 𝓘(ℝ, ℂ) ∞ M := IsManifold.restrictScalars ℝ ‹_›
-  have hsub := image_subset_target_inter_preimage_baseSet_tangentHom A i
+  have hsub := A.image_subset_target_inter_preimage_baseSet_tangentHom i
   have hC : ContinuousOn (chartBound hD cov A i) (A.image i) :=
     (((A.contDiffOn_chartConformalFactor i).continuousOn.mono fun z hz ↦ (hsub hz).1).mul
       ((A.contDiffOn_chartZeroOneZeroOrder i hD cov hDs hJ hV).continuousOn.mono
@@ -351,6 +329,7 @@ theorem ncard_le_neg_evalFundamentalClass_add_eulerChar_of_mem_kerFormalAdjoint
   have hs : Continuous fun x ↦ TotalSpace.mk' ℂ x (⟨η x, hmem x⟩ : Fib L x) :=
     isInducing_fib.continuous_iff.2
       ((isEmbedding_totalSpace_subbundle (ℂ →L[ℝ] ℂ) Model _).continuous_iff.2 hηs.continuous)
+  have : ∀ z, (chartTriv A (idx z)).IsLinear ℂ := fun z ↦ instIsLinearChartTriv A (idx z)
   have : ∀ z, (chartTriv A (idx z)).IsLinear ℝ := fun z ↦ instIsLinearRealChartTriv A (idx z)
   rw [← evalFundamentalClass_complexEulerClass_fib, ← hs0, complexEulerClass_def]
   exact
@@ -359,7 +338,8 @@ theorem ncard_le_neg_evalFundamentalClass_add_eulerChar_of_mem_kerFormalAdjoint
     (fun _ ↦ Complex.orientation) (fun z _ ↦ A.dom_subset_chart_source _ (hidx z))
     (fun z ↦ A.image (idx z)) (fun z ↦ chartBound hD cov A (idx z)) (hs0 ▸ hZ)
     (fun z _ ↦ (chartTriv_baseSet A _).symm ▸ A.tangentHom.dom_subset_baseSet _ (hidx z))
-    (fun z _ ↦ Eventually.of_forall fun x hx ↦ mapOrientation_chartTriv A _ hx _)
+    (fun z _ ↦ Eventually.of_forall fun x hx ↦
+      VectorBundleOrientation.mapOrientation_reindex_complex_eq_orientation _ _ hx)
     (fun z _ ↦ localHomologyMap_complexHomologicalOrientation_of_mem_maximalAtlas
       (IsManifold.chart_mem_maximalAtlas (n := 1) _) (A.dom_subset_chart_source _ (hidx z)))
     (fun z _ ↦ (A.image _).isOpen) (fun z _ ↦ A.mem_image.2 ⟨z, hidx z, rfl⟩)

@@ -208,12 +208,9 @@ theorem isSubbundleFrameOn_zeroOneFrame [∀ x, ContinuousSMul ℂ (V x)]
     let v : (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V) x := ⟨_, hmem⟩
     have hv : v ≠ 0 := fun h ↦ A.zeroOneFrame_ne_zero i k hx (congrArg Subtype.val h)
     -- The fibre has complex dimension one, so the nonzero vector `v` spans it.
-    have hrank : finrank ℂ ((ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V) x) = 0 + 1 := by
+    have htop : Submodule.span ℂ {v} = ⊤ := (finrank_eq_one_iff_of_ne_zero v hv).1 (by
       rw [(ofComplexManifold ℂ M).finrank_zeroOneFormSubmodule (F := F), hF]
-      simp [Complex.finrank_real_complex]
-    have := Module.finite_of_finrank_eq_succ hrank
-    have htop : Submodule.span ℂ {v} = ⊤ :=
-      Submodule.eq_top_of_finrank_eq (by rw [finrank_span_singleton hv, hrank])
+      simp [Complex.finrank_real_complex])
     calc Submodule.span ℂ (range fun _ : ι ↦ A.zeroOneFrame i k x)
         = (Submodule.span ℂ {v}).map
             ((ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V) x).subtype := by
