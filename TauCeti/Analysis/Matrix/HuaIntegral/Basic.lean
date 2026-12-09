@@ -252,10 +252,7 @@ theorem lintegral_norm_det_add_conjTranspose_mul_inv_pow_le_of_card_eq_zero_or_s
     (∫⁻ A : ι → κ → ℂ,
       ENNReal.ofReal (‖(G + (S * of A * T + c)ᴴ * (S * of A * T + c)).det‖⁻¹ ^ (r + card ι))) ≤
       ENNReal.ofReal (‖S.det‖⁻¹ ^ (2 * card κ) * (‖T.det‖⁻¹ ^ (2 * card ι) * ‖G.det‖⁻¹ ^ r)) := by
-  have h_ratio : π ^ card κ / ((card κ).factorial : ℝ) ≤ 1 :=
-    (div_le_one (by positivity)).2 (Real.pi_pow_le_factorial_of_eq_zero_or_seven_le hκ)
-  have h_factor : (π ^ card κ / ((card κ).factorial : ℝ)) ^ card ι ≤ 1 :=
-    pow_le_one₀ (by positivity) h_ratio
+  have h_factor := Real.pi_pow_div_factorial_pow_le_one_of_eq_zero_or_seven_le hκ (card ι)
   calc
     _ ≤ ENNReal.ofReal ((π ^ card κ / (card κ).factorial) ^ card ι *
           (‖S.det‖⁻¹ ^ (2 * card κ) * (‖T.det‖⁻¹ ^ (2 * card ι) * ‖G.det‖⁻¹ ^ r))) :=
