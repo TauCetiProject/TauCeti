@@ -168,6 +168,8 @@ theorem hComp_assoc_associator {a b c d e f g k : O}
       (@Quiver.Hom.toPath O H _ _ (R.horizontal.mul p' (R.horizontal.mul q' r'))) :=
     (D.singletonFunctor e k).mapIso
       (@Bicategory.associator R.horizontal.GeneratorBicategory _ ⟨e⟩ ⟨f⟩ ⟨g⟩ ⟨k⟩ p' q' r')
+  -- Fold the local abbreviations `eTop`/`eBot` and normalize `Bicategory.homCategory` to
+  -- `InducedCategory.instCategory` so `simp only [hComp_def]` matches.
   change D.changeBottom eBot (D.changeTop eTop (R.hComp (R.hComp α β) γ)) = _
   simp only [hComp_def]
   rw [D.hComp_changeBottom_left, D.hComp_changeTop_left,

@@ -134,6 +134,43 @@ theorem whiskerRight_cell {f g : a ⟶ b} (α : f ⟶ g) (h : b ⟶ c) :
     (α ▷ h).cell = D.hComp α.cell (D.vId h.edge) :=
   (rfl)
 
+/-- Left whiskering by the globular wrapper of `edgeId` agrees with left whiskering by `𝟙`. -/
+theorem whiskerLeft_mk_edgeId {a b : O} {p q : (⟨a⟩ : D.HorizontalBicategory) ⟶ ⟨b⟩}
+    (α : p ⟶ q) :
+    (HorizontalGlobular.mk (edgeId H a) : (⟨a⟩ : D.HorizontalBicategory) ⟶ ⟨a⟩) ◁ α =
+      𝟙 (⟨a⟩ : D.HorizontalBicategory) ◁ α := by
+  apply HorizontalGlobular.hom_ext
+  simp only [whiskerLeft_cell, id_edge]
+
+/-- Right whiskering by the globular wrapper of `edgeId` agrees with right whiskering by `𝟙`. -/
+theorem whiskerRight_mk_edgeId {a b : O} {p q : (⟨a⟩ : D.HorizontalBicategory) ⟶ ⟨b⟩}
+    (α : p ⟶ q) :
+    α ▷ (HorizontalGlobular.mk (edgeId H b) : (⟨b⟩ : D.HorizontalBicategory) ⟶ ⟨b⟩) =
+      α ▷ 𝟙 (⟨b⟩ : D.HorizontalBicategory) := by
+  apply HorizontalGlobular.hom_ext
+  simp only [whiskerRight_cell, id_edge]
+
+/-- Left whiskering by the globular wrapper of `edgeComp` agrees with left whiskering by the
+bicategory composite `⟨p⟩ ≫ ⟨q⟩`. -/
+theorem whiskerLeft_mk_edgeComp {a b c d : O} (p : Edge H a b) (q : Edge H b c)
+    {r r' : (⟨c⟩ : D.HorizontalBicategory) ⟶ ⟨d⟩} (α : r ⟶ r') :
+    (HorizontalGlobular.mk (edgeComp H p q) : (⟨a⟩ : D.HorizontalBicategory) ⟶ ⟨c⟩) ◁ α =
+      ((HorizontalGlobular.mk p : (⟨a⟩ : D.HorizontalBicategory) ⟶ ⟨b⟩) ≫
+        HorizontalGlobular.mk q) ◁ α := by
+  apply HorizontalGlobular.hom_ext
+  simp only [whiskerLeft_cell, comp_edge]
+
+/-- Right whiskering by the globular wrapper of `edgeComp` agrees with right whiskering by the
+bicategory composite `⟨q⟩ ≫ ⟨r⟩`. -/
+theorem whiskerRight_mk_edgeComp {a b c d : O}
+    {p p' : (⟨a⟩ : D.HorizontalBicategory) ⟶ ⟨b⟩} (α : p ⟶ p')
+    (q : Edge H b c) (r : Edge H c d) :
+    α ▷ (HorizontalGlobular.mk (edgeComp H q r) : (⟨b⟩ : D.HorizontalBicategory) ⟶ ⟨d⟩) =
+      α ▷ ((HorizontalGlobular.mk q : (⟨b⟩ : D.HorizontalBicategory) ⟶ ⟨c⟩) ≫
+        HorizontalGlobular.mk r) := by
+  apply HorizontalGlobular.hom_ext
+  simp only [whiskerRight_cell, comp_edge]
+
 /-- Horizontal pasting of globular cells is horizontal composition in the associated
 bicategory. -/
 @[simp]

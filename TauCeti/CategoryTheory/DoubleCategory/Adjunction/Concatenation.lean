@@ -164,7 +164,8 @@ theorem verticalEvaluation_repCompIso_hom {a b c : B}
   simp only [Iso.refl_hom, Category.id_comp, eqToHom_unop, eqToHom_whiskerRight,
     whiskerLeft_eqToHom, eqToHom_trans_assoc, Category.assoc]
   erw [unop_comp, unop_comp, eqToHom_unop, eqToHom_unop, Category.assoc]
-  -- `(e.symm).op.hom.unop` reduces definitionally to `e.inv`.
+  simp only [Iso.op_hom, Iso.symm_hom, Quiver.Hom.unop_op]
+  -- Unfold `f`/`g` and align `eqToHom` proofs across `eqToHom_trans_assoc` vs `eqToHom_unop`.
   rfl
 
 /-- Isomorphism form of `verticalEvaluation_repCompIso_hom`. -/
@@ -228,18 +229,6 @@ theorem mates_map_horizontalRepCompIso_inv_heq {a b c : B}
   (heq_of_eq ((representedMatesDoubleIso B).hom.horizontal.map_repCompIso_inv_cell ⟨p⟩ ⟨q⟩)).trans
     (DoubleCategoryStruct.Cell.cast_heq ..)
 
-private theorem evaluation_map_eq_of_comm {C₁ C₂ E : Type*} [Category* C₁] [Category* C₂]
-    [Category* E] {F : C₁ ⥤ C₂} {E₁ : C₁ ⥤ E} {E₂ : C₂ ⥤ E} (hcomm : F ⋙ E₂ = E₁)
-    {x₁ y₁ : C₁} {x₂ y₂ : C₂} {u v : E} {α₁ : x₁ ⟶ y₁} {α₂ : x₂ ⟶ y₂} {φ : u ⟶ v}
-    {hl₁ : E₁.obj x₁ = u} {hr₁ : v = E₁.obj y₁}
-    (hE₁ : E₁.map α₁ = eqToHom hl₁ ≫ φ ≫ eqToHom hr₁)
-    (hx : F.obj x₁ = x₂) (hy : F.obj y₁ = y₂) (hα : F.map α₁ ≍ α₂)
-    {hl₂ : E₂.obj x₂ = u} {hr₂ : v = E₂.obj y₂} :
-    E₂.map α₂ = eqToHom hl₂ ≫ φ ≫ eqToHom hr₂ := by
-  subst hcomm hx hy
-  obtain rfl := eq_of_heq hα
-  exact hE₁
-
 /-- Right-adjoint horizontal evaluation sends `repCompIso` of arbitrary paths to `Path.evalComp`,
 derived from the left-adjoint theorem via mates. -/
 theorem horizontalEvaluation_repCompIso_hom {a b c : B}
@@ -273,7 +262,8 @@ theorem horizontalEvaluation_repCompIso_hom {a b c : B}
             (congrArg₂ (horizontalRepresentation B).mul
               ((representedMatesDoubleIso B).hom.hGenerator_rep p)
               ((representedMatesDoubleIso B).hom.hGenerator_rep q)))))
-  refine evaluation_map_eq_of_comm (mates_horizontalEvaluation B a c)
+  refine (horizontalEvaluation B a c).map_eq_eqToHom_conjugate_of_comp_eq
+    (mates_horizontalEvaluation B a c)
     (leftAdjointDoubleCategory.horizontalEvaluation_repCompIso_hom p q) hl hr
     (HorizontalGlobular.hom_heq hl hr ?_)
   rw [StrictDoubleFunctor.horizontalGlobularFunctor_map_cell]
@@ -360,7 +350,8 @@ theorem verticalEvaluation_repCompIso_hom {a b c : B}
           (congrArg₂ (verticalRepresentation B).mul
             ((representedMatesDoubleIso B).hom.vGenerator_rep p)
             ((representedMatesDoubleIso B).hom.vGenerator_rep q)))))
-  refine evaluation_map_eq_of_comm (mates_verticalEvaluation B a c)
+  refine (verticalEvaluation B a c).map_eq_eqToHom_conjugate_of_comp_eq
+    (mates_verticalEvaluation B a c)
     (leftAdjointDoubleCategory.verticalEvaluation_repCompIso_hom p q) hl hr
     (HorizontalGlobular.hom_heq hl hr ?_)
   rw [StrictDoubleFunctor.verticalGlobularFunctor_map_cell]

@@ -133,15 +133,19 @@ theorem hCompIso_mulIso_assoc {a b c d : O} (f : @Quiver.Hom O H a b)
           (@CategoryTheory.Bicategory.associator R.GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g k) =
       eqToIso (congrArg HorizontalGlobular.mk (Category.assoc (self := pathCategory O H) _ _ _)) ≪≫
         D.hCompIso (Iso.refl _) (R.mulIso g k) ≪≫ R.mulIso f (R.mul g k) := by
-  erw [R.singletonFunctor_mapIso_associator f g k, R.repIso_triple f g k,
-    D.hCompIso_refl_right, D.hCompIso_refl_left]
   apply Iso.ext
-  erw [Iso.trans_hom, Iso.trans_hom, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, Iso.trans_inv,
-    Functor.mapIso_hom, Functor.mapIso_inv, rightReductionIso_hom, eqToIso.hom, eqToHom_refl,
-    Category.id_comp, Category.assoc, Iso.hom_inv_id_assoc, ← Functor.map_comp_assoc,
-    Iso.hom_inv_id, (D.hWhiskerRight k.toPath).map_id, Category.id_comp]
-  -- `Functor.mapIso_hom` and `Iso.trans_hom` match the remaining `hWhiskerLeft` composite.
-  rfl
+  have hα := congrArg Iso.hom (R.singletonFunctor_mapIso_associator f g k)
+  have h3 := congrArg Iso.inv (R.repIso_triple f g k)
+  have hr := congrArg Iso.inv (D.hCompIso_refl_right (R.mulIso f g) k.toPath)
+  have hl := congrArg Iso.hom (D.hCompIso_refl_left f.toPath (R.mulIso g k))
+  simp only [Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom, rightReductionIso_hom,
+    eqToIso.hom] at hα hl ⊢
+  erw [← hl] at hα
+  erw [Iso.trans_inv, ← hr] at h3
+  erw [hα, h3, eqToHom_refl, Category.id_comp, Category.assoc,
+    Iso.hom_inv_id_assoc, Iso.hom_inv_id_assoc]
+  apply HorizontalGlobular.hom_ext
+  erw [HorizontalGlobular.comp_cell]
 
 end HorizontalRepresentation
 

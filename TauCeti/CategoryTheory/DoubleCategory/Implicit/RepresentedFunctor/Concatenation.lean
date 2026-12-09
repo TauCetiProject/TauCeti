@@ -112,7 +112,7 @@ private theorem map_repIso_hComp_aux {a b c : O₁}
   have hcomp_eq := (NatIso.naturality_2
     (F.toStrictDoubleFunctor.horizontalCompComparison a b c)
     (Iso.prod (R₁.repIso p.edge) (R₁.repIso q.edge)).hom).symm
-  simp only [Functor.comp_map, Functor.prod_map,
+  simp only [Functor.comp_map, Functor.prod_map, Iso.prod_hom,
     StrictDoubleFunctor.horizontalCompComparison_hom_app,
     StrictDoubleFunctor.horizontalCompComparison_inv_app] at hcomp_eq
   erw [hcomp, Functor.mapIso_hom, hcomp_eq]
@@ -127,7 +127,7 @@ private theorem map_repIso_hComp_aux {a b c : O₁}
   dsimp only at hmeq
   erw [eqToHom_trans_assoc, eqToHom_trans_assoc, ← Category.assoc, ← hmeq, Category.assoc,
     eqToHom_trans]
-  -- Both sides agree by proof irrelevance on path equalities.
+  -- `eqToHom` path proofs agree by proof irrelevance.
   rfl
 
 include hF in
@@ -151,27 +151,28 @@ theorem map_repCompIso {a b c : O₁}
   simp only [Functor.comp_map,
     ImplicitDoubleFunctor.horizontalGeneratorComparison_hom_app,
     ImplicitDoubleFunctor.horizontalGeneratorComparison_inv_app] at heq
-  erw [Functor.mapIso_hom, Functor.mapIso_hom, heq]
+  erw [Functor.mapIso_hom, Functor.mapIso_hom, Functor.mapIso_hom, heq]
+  simp only [Iso.trans_hom, eqToIso.hom]
   have hR₁ : (D₁.singletonFunctor a c).map (R₁.repCompIso p q).hom =
       (R₁.repIso (@Quiver.Path.comp O₁ H₁ _ _ _ p.edge q.edge)).inv ≫
         (D₁.hCompIso (R₁.repIso p.edge) (R₁.repIso q.edge)).hom ≫
         (R₁.mulIso (R₁.rep p.edge) (R₁.rep q.edge)).hom :=
     R₁.repCompIso_hom_hom p q
-  erw [hR₁, Functor.map_comp, Functor.map_comp, hF.map_repIso_inv,
-    Category.assoc, Category.assoc, Category.assoc,
-    map_repIso_hComp_aux_assoc hF p q, Category.assoc,
-    eqToHom_iso_inv_naturality_assoc
-      (fun x : @Quiver.Path O₂ H₂ (F.obj a) (F.obj c) ↦ R₂.repIso x) (F.hMap_comp p.edge q.edge),
-    eqToHom_trans_assoc, eqToHom_trans_assoc]
   have hR₂ : (D₂.singletonFunctor (F.obj a) (F.obj c)).map
       (R₂.repCompIso ⟨F.hMap p.edge⟩ ⟨F.hMap q.edge⟩).hom =
       (R₂.repIso (edgeComp (pathCategory O₂ H₂) (F.hMap p.edge) (F.hMap q.edge))).inv ≫
         (D₂.hCompIso (R₂.repIso (F.hMap p.edge)) (R₂.repIso (F.hMap q.edge))).hom ≫
         (R₂.mulIso (R₂.rep (F.hMap p.edge)) (R₂.rep (F.hMap q.edge))).hom :=
     R₂.repCompIso_hom_hom ⟨F.hMap p.edge⟩ ⟨F.hMap q.edge⟩
-  erw [Functor.mapIso_hom, Iso.trans_hom, Iso.trans_hom, Functor.map_comp,
-    Functor.map_comp, eqToIso.hom, eqToIso.hom, eqToHom_map, eqToHom_map, hR₂,
-    Category.assoc, Category.assoc, Category.assoc, Category.assoc, eqToHom_trans]
+  erw [hR₁, Functor.map_comp, Functor.map_comp, Functor.map_comp, Functor.map_comp,
+    eqToHom_map, eqToHom_map, hR₂, hF.map_repIso_inv,
+    Category.assoc, Category.assoc, Category.assoc,
+    map_repIso_hComp_aux_assoc hF p q, Category.assoc,
+    eqToHom_iso_inv_naturality_assoc
+      (fun x : @Quiver.Path O₂ H₂ (F.obj a) (F.obj c) ↦ R₂.repIso x)
+      (F.hMap_comp p.edge q.edge),
+    eqToHom_trans_assoc, eqToHom_trans_assoc, Category.assoc, Category.assoc, Category.assoc,
+    Category.assoc, eqToHom_trans]
 
 include hF in
 /-- Mapping the forward `repCompIso` cell agrees with `repCompIso` of the mapped paths

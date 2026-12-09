@@ -46,6 +46,9 @@ and avoid exposing the definitional equality of the objects being transported.
   applying the functor and transporting directly along the composed equalities.
 * `CategoryTheory.Functor.map_inv_of_mapIso_eq_eqToIso_trans`: extracting an inverse morphism
   equality from a conjugated `mapIso` equality.
+* `CategoryTheory.Functor.map_eq_eqToHom_conjugate_of_comp_eq`: transferring an
+  `eqToHom`-conjugated morphism formula along a commuting functor triangle and a heterogeneous
+  identification.
 * `CategoryTheory.Functor.map_comp_eqToHom_of_isThin`: on a thin category, the images under a
   functor of two morphisms between equal endpoints agree up to the transports along those
   equalities.
@@ -210,6 +213,20 @@ theorem map_inv_of_mapIso_eq_eqToIso_trans {C D : Type*} [Category* C] [Category
     F.map e.inv = eqToHom h2.symm ≫ m.inv ≫ eqToHom h1.symm := by
   simpa only [Functor.mapIso_inv, Iso.trans_inv, eqToIso.inv, Category.assoc] using
     congrArg Iso.inv h
+
+/-- Transfer an `eqToHom`-conjugated formula for `G₁.map α₁` along a commuting functor triangle
+`F ⋙ G₂ = G₁` and a heterogeneous identification `F.map α₁ ≍ α₂`. -/
+theorem map_eq_eqToHom_conjugate_of_comp_eq {C₁ C₂ E : Type*} [Category* C₁] [Category* C₂]
+    [Category* E] (G₂ : C₂ ⥤ E) {F : C₁ ⥤ C₂} {G₁ : C₁ ⥤ E} (hcomm : F ⋙ G₂ = G₁)
+    {x₁ y₁ : C₁} {x₂ y₂ : C₂} {u v : E} {α₁ : x₁ ⟶ y₁} {α₂ : x₂ ⟶ y₂} {φ : u ⟶ v}
+    {hl₁ : G₁.obj x₁ = u} {hr₁ : v = G₁.obj y₁}
+    (hG₁ : G₁.map α₁ = eqToHom hl₁ ≫ φ ≫ eqToHom hr₁)
+    (hx : F.obj x₁ = x₂) (hy : F.obj y₁ = y₂) (hα : F.map α₁ ≍ α₂)
+    {hl₂ : G₂.obj x₂ = u} {hr₂ : v = G₂.obj y₂} :
+    G₂.map α₂ = eqToHom hl₂ ≫ φ ≫ eqToHom hr₂ := by
+  subst hcomm hx hy
+  obtain rfl := eq_of_heq hα
+  exact hG₁
 
 /-- On a thin category, such as a preorder, the images under a functor `F` of two morphisms
 `f : X ⟶ Y` and `g : X' ⟶ Y'` between equal endpoints agree up to the transports along those
