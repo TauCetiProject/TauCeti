@@ -17,6 +17,7 @@ import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 
 /-!
@@ -65,8 +66,9 @@ fundamental-theorem results to curves.
 * `AbsolutelyContinuousOnInterval.clm_apply_eq_add_intervalIntegral`: the fundamental theorem
   of calculus for `Φ v`, with `v` absolutely continuous and `Φ` a `C¹` path of operators from a
   real normed space to a real Banach space: `Φ t (v t) = Φ a (v a) + ∫ s in a..t, Φ' v + Φ v'`.
-* `IntervalIntegrable.integral_mul_pow_integral`: for a real `g` with primitive `G` based at `c`,
-  `∫ s in c..d, g s * G s ^ k = G d ^ (k + 1) / (k + 1)`;
+* `IntervalIntegrable.integral_mul_pow_integral`, `IntervalIntegrable.integral_mul_rpow_integral`:
+  for a real `g` with primitive `G` based at `c`,
+  `∫ s in c..d, g s * G s ^ k = G d ^ (k + 1) / (k + 1)`, also for real exponents `k ≥ 0`;
   `IntervalIntegrable.abs_integral_mul_abs_pow_integral` is its form with `|G|` for nonnegative `g`.
 * `TauCeti.abs_integral_norm_mul_abs_pow`: with `Λ s = ∫ r in t₀..s, ‖M r‖`,
   `|∫ s in t₀..t, ‖M s‖ * |Λ s| ^ n| = |Λ t| ^ (n + 1) / (n + 1)`, and
@@ -448,6 +450,32 @@ theorem IntervalIntegrable.integral_mul_pow_integral {g : ℝ → ℝ} {c d : �
   have h := hpow.integral_deriv_eq_sub
   rw [intervalIntegral.integral_congr_ae hderiv, intervalIntegral.integral_const_mul] at h
   simp only [G, intervalIntegral.integral_same, zero_pow k.succ_ne_zero, sub_zero] at h
+  rw [← h]
+  field_simp
+
+/-- For `g` interval integrable on `c..d`, with primitive `G s = ∫ u in c..s, g u`, and a real
+exponent `q ≥ 0`, the integral of `g * G ^ q` over `c..d` is `G d ^ (q + 1) / (q + 1)`: the real
+power `x ↦ x ^ (q + 1)` is `C¹` because `q + 1 ≥ 1`, with derivative `(q + 1) x ^ q`. This is the
+real-exponent form of `IntervalIntegrable.integral_mul_pow_integral`. -/
+theorem IntervalIntegrable.integral_mul_rpow_integral {g : ℝ → ℝ} {c d : ℝ}
+    (hg : IntervalIntegrable g volume c d) {q : ℝ} (hq : 0 ≤ q) :
+    ∫ s in c..d, g s * (∫ u in c..s, g u) ^ q = (∫ u in c..d, g u) ^ (q + 1) / (q + 1) := by
+  set G : ℝ → ℝ := fun s ↦ ∫ u in c..s, g u
+  have hq1 : (1 : ℝ) ≤ q + 1 := by linarith
+  have hpow : AbsolutelyContinuousOnInterval (fun s ↦ G s ^ (q + 1)) c d :=
+    (hg.absolutelyContinuousOnInterval_intervalIntegral left_mem_uIcc).comp_of_contDiffAt
+      (φ := fun x : ℝ ↦ x ^ (q + 1)) fun _ _ ↦
+        (Real.contDiff_rpow_const_of_le (n := 1) (by exact_mod_cast hq1)).contDiffAt
+  have hderiv : ∀ᵐ s, s ∈ uIoc c d →
+      deriv (fun s ↦ G s ^ (q + 1)) s = (q + 1) * (g s * G s ^ q) := by
+    filter_upwards [hg.ae_hasDerivAt_integral] with s hs hsI
+    rw [((hs (uIoc_subset_uIcc hsI) c left_mem_uIcc).rpow_const (Or.inr hq1)).deriv,
+      add_sub_cancel_right]
+    ring
+  have h := hpow.integral_deriv_eq_sub
+  rw [intervalIntegral.integral_congr_ae hderiv, intervalIntegral.integral_const_mul] at h
+  simp only [G, intervalIntegral.integral_same,
+    Real.zero_rpow (by linarith : q + 1 ≠ 0), sub_zero] at h
   rw [← h]
   field_simp
 
