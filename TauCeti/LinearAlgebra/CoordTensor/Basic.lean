@@ -74,8 +74,9 @@ restriction of `Nat.unaryCast r`, and it is monotone under restriction.
 * `TauCeti.CoordTensor.tensorRank_le_card`, `TauCeti.CoordTensor.tensorRank_le_prod_dim`: a
   decomposition indexed by a finite type bounds the tensor rank by its cardinality, and with at
   least one party the tensor rank is at most the number of index tuples.
-* `TauCeti.CoordTensor.tensorRank_le_of_restrictLE`: the tensor rank is monotone under
-  restriction.
+* `TauCeti.CoordTensor.tensorRank_le_of_restrictLE`,
+  `TauCeti.CoordTensor.tensorRank_eq_of_antisymmRel`: the tensor rank is monotone under
+  restriction, so equivalent tensors have the same tensor rank.
 
 ## References
 
@@ -506,6 +507,11 @@ theorem tensorRank_le_of_restrictLE [DecidableEq ι] {s t : CoordTensor F ι}
   · simp only [tensorRank_def, hasDecomposition_iff_of_restrictLE_of_isEmpty h, le_refl]
   · exact tensorRank_le_iff.2 (restrictLE_unaryCast_iff.1
       (h.trans (restrictLE_unaryCast_iff.2 (tensorRank_le_iff.1 le_rfl))))
+
+/-- Equivalent tensors, restrictions of each other, have the same tensor rank. -/
+theorem tensorRank_eq_of_antisymmRel [DecidableEq ι] {s t : CoordTensor F ι}
+    (h : AntisymmRel restrictLE s t) : s.tensorRank = t.tensorRank :=
+  (tensorRank_le_of_restrictLE h.1).antisymm (tensorRank_le_of_restrictLE h.2)
 
 end Rank
 

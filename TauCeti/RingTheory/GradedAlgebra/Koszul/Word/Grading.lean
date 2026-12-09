@@ -113,7 +113,7 @@ def IsRightKoszul.quadraticCoverGrading (h : G.IsRightKoszul) :
   G.map h.quadraticCoverEquiv.symm.toLinearEquiv
 
 /-- A class has degree `p` in the quadratic cover exactly when its evaluation has degree `p`. -/
-theorem IsRightKoszul.mem_quadraticCoverGrading_piece_iff (h : G.IsRightKoszul) (p : ℤ)
+@[simp] theorem IsRightKoszul.mem_quadraticCoverGrading_piece_iff (h : G.IsRightKoszul) (p : ℤ)
     (x : G.quadraticCover) :
     x ∈ h.quadraticCoverGrading.piece p ↔ G.quadraticCoverEval x ∈ G.piece p := by
   simpa only [quadraticCoverGrading, AlgEquiv.toLinearEquiv_symm, LinearEquiv.symm_symm,

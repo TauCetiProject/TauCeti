@@ -90,6 +90,8 @@ private theorem next_baseLinear {p : ℤ} {g : G.piece p →ₗ[k] Q}
     rw [he, hc, RelativeQuadraticAlgebra.ι_smul, mul_assoc, hc]
   | ha x y hx hy => simp only [map_add, smul_add, hx, hy, mul_add]
 
+-- For ℤ, Nat.cast_succ holds by rfl. Thus the recursion and the homogeneous lift equations
+-- use G.piece ↑(n + 1) and G.piece (↑n + 1) interchangeably.
 private structure Adjacent (n : ℕ) where
   lower : G.piece (n : ℤ) →ₗ[k] Q
   upper : G.piece ((n : ℤ) + 1) →ₗ[k] Q
@@ -179,11 +181,17 @@ def IsRightKoszul.quadraticWordLift (h : G.IsRightKoszul)
       adjacent_succ_upper G h n (G.firstLetterTmul v a)
 
 /-- Each homogeneous lift intertwines the left action of the possibly noncentral base. -/
-theorem IsRightKoszul.quadraticWordLift_base (h : G.IsRightKoszul)
+@[simp] theorem IsRightKoszul.quadraticWordLift_base (h : G.IsRightKoszul)
     (n : ℕ) (s : S₀) (a : G.piece (n : ℤ)) :
-    h.quadraticWordLift n (s • a) = G.quadraticCoverBase s * h.quadraticWordLift n a := by
+    DFunLike.coe (F := no_index (_)) (h.quadraticWordLift n) (s • a) =
+      G.quadraticCoverBase s * h.quadraticWordLift n a := by
   cases n with
-  | zero => exact G.quadraticCoverBase.map_mul s a
+  | zero =>
+    rw [h.quadraticWordLift_zero]
+    -- The scalar action still uses the cast-zero index. Expose S₀ so smul_eq_mul matches
+    -- the base ring's action on itself.
+    change G.quadraticCoverBase (s • (a : S₀)) = G.quadraticCoverBase s * G.quadraticCoverBase a
+    rw [smul_eq_mul, map_mul]
   | succ n =>
     simpa only [quadraticWordLift, adjacent_succ_lower] using (adjacent G h n).upper_base s a
 

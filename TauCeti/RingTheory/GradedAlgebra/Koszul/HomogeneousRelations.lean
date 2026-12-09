@@ -101,13 +101,6 @@ theorem firstLetterInclusion_appendQuadraticSuffix {p : ℤ} (a : G.piece p)
       G.smul_firstLetterTensor]
   | ha x y hx hy => simp only [map_add, smul_add, hx, hy]
 
-private theorem inclusion_mem_ker_iff (p : ℤ) (w : G.firstLetterStrand p) :
-    G.firstLetterInclusion p w ∈ LinearMap.ker G.firstPresentationMap.hom ↔
-      G.firstLetterMul p w = 0 := by
-  rw [LinearMap.mem_ker, rightPositiveIdealModule.ext_iff, G.firstPresentationMap_inclusion]
-  simpa only [Submodule.coe_zero, MulOpposite.unop_zero] using
-    (Submodule.coe_eq_zero (x := G.firstLetterMul p w))
-
 /-- All homogeneous first-letter syzygies are the ground-linear span of actual degree-two
 relations followed by homogeneous suffixes of the required degree. -/
 theorem IsRightKoszul.ker_firstLetterMul_eq_span_appendQuadraticSuffix
@@ -121,7 +114,8 @@ theorem IsRightKoszul.ker_firstLetterMul_eq_span_appendQuadraticSuffix
     w ∈ G.degreeTwoRelations ∧ G.appendQuadraticSuffix a w = z}
   have hL := h.isGeneratedInDegree_two_kernelObj_firstPresentationMap
   refine le_antisymm (fun z hz => ?_) (Submodule.span_le.2 ?_)
-  · let t : L := ⟨G.firstLetterInclusion _ z, (inclusion_mem_ker_iff G _ z).2 hz⟩
+  · let t : L := ⟨G.firstLetterInclusion _ z,
+      (G.firstLetterInclusion_mem_ker_firstPresentationMap_iff _ z).2 (LinearMap.mem_ker.mp hz)⟩
     have ht : t ∈ L.grading.piece (p + 2) := by
       apply (mem_ker_piece _ _).2
       rw [← one_add_one_eq_two, ← add_assoc, G.firstLetterModule_piece]
@@ -135,7 +129,7 @@ theorem IsRightKoszul.ker_firstLetterMul_eq_span_appendQuadraticSuffix
       rw [← one_add_one_eq_two, G.firstLetterModule_piece] at hl'
       obtain ⟨w, hw⟩ := hl'
       have hr : w ∈ G.degreeTwoRelations := (G.mem_degreeTwoRelations_iff w).2
-        ((inclusion_mem_ker_iff G 1 w).1 (hw ▸ l.prop))
+        ((G.firstLetterInclusion_mem_ker_firstPresentationMap_iff 1 w).1 (hw ▸ l.prop))
       have ha : op a.val = b := op_unop b
       rw [Submodule.coe_smul, ← ha, ← hw, ← G.firstLetterInclusion_appendQuadraticSuffix,
         G.firstLetterProjection_inclusion]
@@ -143,9 +137,10 @@ theorem IsRightKoszul.ker_firstLetterMul_eq_span_appendQuadraticSuffix
     · rw [Submodule.coe_add, map_add]
       exact U.add_mem hx hy
   · rintro _ ⟨w, a, hw, rfl⟩
-    apply (inclusion_mem_ker_iff G _ _).1
+    apply LinearMap.mem_ker.mpr
+    apply (G.firstLetterInclusion_mem_ker_firstPresentationMap_iff _ _).1
     rw [G.firstLetterInclusion_appendQuadraticSuffix]
-    exact Submodule.smul_mem _ _ ((inclusion_mem_ker_iff G 1 w).2
+    exact Submodule.smul_mem _ _ ((G.firstLetterInclusion_mem_ker_firstPresentationMap_iff 1 w).2
       ((G.mem_degreeTwoRelations_iff w).1 hw))
 
 end TauCeti.InternalGrading

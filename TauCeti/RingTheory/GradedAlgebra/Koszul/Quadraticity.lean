@@ -9,6 +9,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Word.Lift
+import TauCeti.Algebra.DirectSum.HomogeneousExtend
 
 /-!
 # A nonnegatively graded right Koszul algebra is quadratic
@@ -56,48 +57,29 @@ private theorem intLift_ofNat (n : ℕ) :
     intLift G h (n : ℤ) = h.quadraticWordLift n := rfl
 
 private def wordLift : A →ₗ[k] Q :=
-  (DirectSum.toModule k ℤ Q (intLift G h)).comp
-    (DirectSum.decomposeLinearEquiv G.piece).toLinearMap
+  DirectSum.homogeneousExtend G.piece (intLift G h)
 
 private theorem wordLift_piece (n : ℕ) (a : G.piece (n : ℤ)) :
     wordLift G h a.val = h.quadraticWordLift n a := by
-  simp only [wordLift, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    DirectSum.decomposeLinearEquiv_apply_coe,
-    DirectSum.toModule_lof, intLift_ofNat]
+  simp only [wordLift, DirectSum.homogeneousExtend_coe, intLift_ofNat]
 
 private theorem wordLift_one : wordLift G h 1 = 1 := by
   have he := wordLift_piece G h 0 (1 : S₀)
   rw [h.quadraticWordLift_zero] at he
   exact he.trans G.quadraticCoverBase.map_one
 
-omit [GradedAlgebra G.piece] in
-private theorem induction_on_nonneg (hneg : ∀ p < 0, G.piece p = ⊥)
-    {P : A → Prop}
-    (homogeneous : ∀ (n : ℕ) (a : G.piece (n : ℤ)), P a.val)
-    (add : ∀ a b, P a → P b → P (a + b)) (a : A) : P a := by
-  have zero : P 0 := homogeneous 0 0
-  induction a using DirectSum.Decomposition.inductionOn G.piece with
-  | zero => exact zero
-  | add x y hx hy => exact add x y hx hy
-  | @homogeneous p a =>
-    cases p with
-    | ofNat n => exact homogeneous n a
-    | negSucc n =>
-      have ha : a.val = 0 :=
-        (Submodule.eq_bot_iff _).1 (hneg _ (Int.negSucc_lt_zero _)) _ a.prop
-      simpa only [ha] using zero
-
 private theorem wordLift_base (s : S₀) (a : A) :
     wordLift G h (s.val * a) = G.quadraticCoverBase s * wordLift G h a := by
-  induction a using induction_on_nonneg G h.piece_eq_bot_of_neg with
+  induction a using G.induction_on_nonneg h.piece_eq_bot_of_neg with
   | add x y hx hy => simp only [mul_add, map_add, hx, hy]
   | homogeneous n a =>
+    rw [← G.coe_pieceLeftModule_smul s a]
     exact (wordLift_piece G h n (s • a)).trans ((h.quadraticWordLift_base n s a).trans
       (congrArg (G.quadraticCoverBase s * ·) (wordLift_piece G h n a).symm))
 
 private theorem wordLift_letter (v : V₁) (a : A) :
     wordLift G h (v.val * a) = G.quadraticCoverGenerator v * wordLift G h a := by
-  induction a using induction_on_nonneg G h.piece_eq_bot_of_neg with
+  induction a using G.induction_on_nonneg h.piece_eq_bot_of_neg with
   | add x y hx hy => simp only [mul_add, map_add, hx, hy]
   | homogeneous n a =>
     rw [← G.firstLetterMul_tmul v a]
@@ -198,7 +180,8 @@ def IsRightKoszul.quadraticCoverEquiv : G.quadraticCover ≃ₐ[k] A :=
   rw [← wordLift_piece G h, ← ht, wordLift_tensor, G.quadraticCoverEval_mk, ht]
 
 /-- The recursive word lift is the inverse canonical equivalence on a homogeneous piece. -/
-theorem IsRightKoszul.quadraticWordLift_eq_symm (n : ℕ) (a : G.piece (n : ℤ)) :
+theorem IsRightKoszul.quadraticWordLift_eq_quadraticCoverEquiv_symm
+    (n : ℕ) (a : G.piece (n : ℤ)) :
     h.quadraticWordLift n a = h.quadraticCoverEquiv.symm a.val := by
   apply h.quadraticCoverEquiv.injective
   exact (h.quadraticCoverEval_quadraticWordLift n a).trans
