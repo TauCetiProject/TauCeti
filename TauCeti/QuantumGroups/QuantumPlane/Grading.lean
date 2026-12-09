@@ -7,9 +7,9 @@ module
 
 public import TauCeti.QuantumGroups.QuantumPlane.Basic
 public import Mathlib.RingTheory.GradedAlgebra.Basic
+public import TauCeti.Algebra.DirectSum.Internal
 
 import Mathlib.Data.Finset.NatAntidiagonal
-import TauCeti.Algebra.DirectSum.Internal
 
 /-!
 # The total-degree grading of the quantum plane
