@@ -412,6 +412,20 @@ theorem homEquiv_symm_apply_toLinearMap
     ((homEquiv D D').symm g).toLinearMap = g.toLinearMap :=
   (rfl)
 
+variable (D) in
+/-- `TauCeti.DisplayFrame.Display.homEquiv` sends the identity of a display to the identity of its
+window. -/
+@[simp]
+theorem homEquiv_id : homEquiv D D (𝟙 D) = RelativeDisplayFrame.Window.Hom.id D.toWindow :=
+  RelativeDisplayFrame.Window.Hom.ext fun _ ↦ by simp
+
+/-- `TauCeti.DisplayFrame.Display.homEquiv` sends a composite of displays to the composite of the
+window homomorphisms. -/
+@[simp]
+theorem homEquiv_comp (f : D ⟶ D') (g : D' ⟶ D'') :
+    homEquiv D D'' (f ≫ g) = (homEquiv D' D'' g).comp (homEquiv D D' f) :=
+  RelativeDisplayFrame.Window.Hom.ext fun _ ↦ by simp
+
 variable (F) in
 /-- The forgetful functor `(M, M₁, Ψ) ↦ (M, M₁)` from displays to normal pairs. -/
 @[expose, simps]
