@@ -188,7 +188,7 @@ theorem Flat.tensorProduct_of_flat (A : Type*) [AddCommMonoid A] [Module R A] [M
     | tmul a m => simp
     | add x y hx hy => simp only [add_tmul, map_add, hx, hy]
   rw [h]
-  simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, LinearMap.coe_restrictScalars,
+  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, LinearMap.coe_restrictScalars,
     EquivLike.comp_injective, EquivLike.injective_comp]
   apply Flat.lTensor_preserves_injective_linearMap
   rw [AlgebraTensorModule.coe_lTensor]
@@ -222,7 +222,7 @@ theorem Flat.rTensor_rTensor_injective {N P : Type*} [AddCommMonoid N] [Module R
       ((f.rTensor M).rTensor F) ∘ₗ (rightComm R N F M).toLinearMap := by
     ext; simp
   refine .of_comp (f := rightComm R P F M) ?_
-  rw [← LinearEquiv.coe_coe, ← coe_comp, h]
+  rw [← LinearEquiv.coe_toLinearMap, ← coe_comp, h]
   exact (Flat.rTensor_preserves_injective_linearMap _ hf).comp (rightComm R N F M).injective
 
 /-- Let `f : N →ₗ[R] P` be injective and `ψ : M →ₗ[R] F` be a map to a flat module. An element of

@@ -65,7 +65,8 @@ theorem exists_mul_eq_mul_diagonal_of_isRoot_charpoly {F : Type*} [Field F] (M :
   · exact ⟨1, Subsingleton.elim _ _⟩
   set f := Matrix.toLin' M
   have hev (i : ι) : Module.End.HasEigenvalue f (x i) := by
-    rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, Matrix.charpoly_toLin']
+    rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, show f = M.mulVecLin from M.toLin'_apply',
+      Matrix.charpoly_mulVecLin]
     exact hM i
   choose v hv using fun i ↦ (hev i).exists_hasEigenvector
   have hli : LinearIndependent F v := Module.End.eigenvectors_linearIndependent' f x hx v hv

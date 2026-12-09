@@ -9,8 +9,10 @@ public import Mathlib.Algebra.Polynomial.Reverse
 public import Mathlib.Topology.Algebra.Module.Complement
 public import TauCeti.Analysis.Normed.Operator.RingOpNorm.SpectralProjection
 public import TauCeti.Analysis.Normed.Operator.RowCompact.Idempotent
+public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Diagonal
 import Mathlib.Algebra.Polynomial.Div
 import Mathlib.Algebra.Polynomial.Smeval
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Intertwining
@@ -42,7 +44,9 @@ second (`ContinuousLinearMap.IsSpectralProjection.equivKer`). Such a projection 
 `ContinuousLinearMap.IsRieszColemanProjection.eq_zero_of_one`,
 `ContinuousLinearMap.isRieszColemanProjection_one_zero`), and scaling `Q` by a unit of `R` leaves
 the predicate unchanged (`ContinuousLinearMap.IsRieszColemanProjection.C_mul`,
-`ContinuousLinearMap.isRieszColemanProjection_C_mul_iff`).
+`ContinuousLinearMap.isRieszColemanProjection_C_mul_iff`). Over a domain, a divisor of `Q` of the
+same degree therefore has the same Riesz–Coleman projection
+(`ContinuousLinearMap.IsRieszColemanProjection.eq_of_dvd_of_natDegree_le`).
 
 When the leading coefficient of `Q` is a unit, the constant term of `Q*` is `Q.leadingCoeff`, so
 dividing `Q* - Q*(0)` by `X` expresses `E = u * ((-lc(Q)⁻¹) • (Q*.divX)(u) * E)`, and
@@ -57,6 +61,11 @@ dividing `Q* - Q*(0)` by `X` expresses `E = u * ((-lc(Q)⁻¹) • (Q*.divX)(u) 
   (`ContinuousLinearMap.IsRieszColemanProjection.finite_ker_aeval_reverse`,
   `ContinuousLinearMap.IsRieszColemanProjection.projective_ker_aeval_reverse`), without assuming
   `R` Noetherian or reduced;
+* on a model space, the range of a Riesz–Coleman projection of a diagonal operator `diag (d i)`
+  consists of the families `x` with `x i * Q*(d i) = 0`
+  (`ContinuousLinearMap.IsRieszColemanProjection.mem_range_iff_of_diagonalCLM`); over a ring without
+  zero divisors it is spanned by the unit vectors at the indices where `Q*(d i) = 0`, when there
+  are finitely many (`ContinuousLinearMap.IsRieszColemanProjection.range_eq_span_of_diagonalCLM`);
 * Riesz–Coleman projections compress along continuous linear retracts `r ∘ i = id`, and when
   `lc(Q)` is a unit the extension `i ∘ E ∘ r` recovers the ambient projection on `N` and `i`, `r`
   identify `range E` with `range E'`
@@ -100,7 +109,7 @@ transport Riesz–Coleman projections
 public section
 
 open Polynomial
-open scoped ZeroAtInfty NNReal TauCeti.RingOpNorm
+open scoped ZeroAtInfty NNReal TauCeti.RingOpNorm BoundedContinuousFunction
 
 namespace ContinuousLinearMap
 
@@ -188,18 +197,14 @@ theorem commute_aeval (hE : IsRieszColemanProjection u Q E) (P : R[X]) :
 
 /-- Every polynomial in `u` preserves `ker E`. -/
 theorem mapsTo_ker_aeval (hE : IsRieszColemanProjection u Q E) (P : R[X]) :
-    Set.MapsTo (Polynomial.aeval u P) E.ker E.ker := by
-  intro x hx
-  have hx' : E x = 0 := LinearMap.mem_ker.mp hx
-  apply LinearMap.mem_ker.mpr
-  simpa only [coe_coe, mul_apply_eq_comp, hx', map_zero] using
-    congr($((hE.commute_aeval P).eq.symm) x)
+    Set.MapsTo (Polynomial.aeval u P) E.ker E.ker := fun _ ↦
+  SemiconjBy.apply_eq_zero (hE.commute_aeval P)
 
 /-- Every polynomial in `u` preserves `range E`. -/
 theorem mapsTo_range_aeval (hE : IsRieszColemanProjection u Q E) (P : R[X]) :
     Set.MapsTo (Polynomial.aeval u P) E.range E.range := by
   rw [LinearMap.coe_range, coe_coe]
-  exact Function.Semiconj.mapsTo_range fun x ↦ congr($((hE.commute_aeval P).eq.symm) x)
+  exact Function.Semiconj.mapsTo_range (hE.commute_aeval P).symm.apply_apply
 
 /-- Scaling `Q` by a unit scalar preserves Riesz–Coleman projections. -/
 theorem C_mul (hE : IsRieszColemanProjection u Q E) {c : R} (hc : IsUnit c) :
@@ -233,6 +238,18 @@ theorem isRieszColemanProjection_C_mul_iff {u E : M →L[R] M} {Q : R[X]} {c : R
 namespace IsRieszColemanProjection
 
 variable {u E : M →L[R] M} {Q : R[X]}
+
+/-- **A divisor of full degree has the same Riesz–Coleman projection.** Over a domain, if the
+leading coefficient of `Q` is a unit and `g ∣ Q` has degree at least that of `Q`, then `Q` is a
+unit scalar multiple of `g`, so every Riesz–Coleman projection of `u` for `g` is the one for
+`Q`. -/
+theorem eq_of_dvd_of_natDegree_le [IsDomain R] {g : R[X]} {E' : M →L[R] M}
+    (hE : IsRieszColemanProjection u Q E) (hE' : IsRieszColemanProjection u g E')
+    (hQ : IsUnit Q.leadingCoeff) (hgQ : g ∣ Q) (hdeg : Q.natDegree ≤ g.natDegree) : E' = E := by
+  obtain ⟨c, rfl⟩ := associated_of_dvd_of_natDegree_le_of_leadingCoeff hgQ hdeg hQ.dvd
+  obtain ⟨a, ha, hca⟩ := Polynomial.isUnit_iff.mp c.isUnit
+  rw [← hca, mul_comm, isRieszColemanProjection_C_mul_iff ha] at hE
+  exact hE'.toIsSpectralProjection.unique hE.toIsSpectralProjection
 
 /-- **Monotonicity in the polynomial.** If the leading coefficient of `Q` is a unit and `Q ∣ Q'`,
 then the range `ker Q*(u)` of a Riesz–Coleman projection of `u` for `Q` lies in the range
@@ -542,5 +559,39 @@ theorem projective_ker_aeval_reverse (hE : IsRieszColemanProjection u Q E)
 end IsRieszColemanProjection
 
 end RowCompact
+
+section Diagonal
+
+variable {I R : Type*} [TopologicalSpace I] [DiscreteTopology I] [SeminormedCommRing R]
+  [TauCeti.NormedRing.IsTate R] {d : I →ᵇ R} {Q : R[X]} {E : C₀(I, R) →L[R] C₀(I, R)}
+
+namespace IsRieszColemanProjection
+
+open ZeroAtInftyContinuousMap
+
+/-- The range `ker Q*(u)` of a Riesz–Coleman projection of the diagonal operator `u = diag (d i)`
+consists of the families `x` with `x i * Q*(d i) = 0` for every `i`. -/
+theorem mem_range_iff_of_diagonalCLM (hE : IsRieszColemanProjection (diagonalCLM d) Q E)
+    {x : C₀(I, R)} : x ∈ E.range ↔ ∀ i, x i * Q.reverse.eval (d i) = 0 := by
+  rw [hE.toIsSpectralProjection.range_eq_ker_spectral, LinearMap.mem_ker, coe_coe,
+    ZeroAtInftyContinuousMap.ext_iff]
+  simp
+
+/-- **Riesz–Coleman summands of diagonal operators.** Over a ring without zero divisors, if only
+finitely many diagonal entries `d i` are roots of `Q*`, the range `ker Q*(u)` of a Riesz–Coleman
+projection of `u = diag (d i)` is spanned by the unit vectors `single i 1` at these indices. -/
+theorem range_eq_span_of_diagonalCLM [NoZeroDivisors R] [DecidableEq I]
+    (hE : IsRieszColemanProjection (diagonalCLM d) Q E)
+    (hfin : {i | Q.reverse.IsRoot (d i)}.Finite) :
+    E.range = Submodule.span R
+      ((fun i ↦ ZeroAtInftyContinuousMap.single i (1 : R)) '' {i | Q.reverse.IsRoot (d i)}) := by
+  ext x
+  rw [hE.mem_range_iff_of_diagonalCLM, mem_span_image_single_one_iff hfin]
+  simp only [mul_eq_zero, Set.mem_ofPred_eq, IsRoot.def]
+  exact ⟨fun h i hi ↦ (h i).resolve_right hi, fun h i ↦ or_iff_not_imp_right.2 (h i)⟩
+
+end IsRieszColemanProjection
+
+end Diagonal
 
 end ContinuousLinearMap

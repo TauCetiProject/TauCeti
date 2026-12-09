@@ -74,7 +74,7 @@ the base point `x`, then the induced maps of Moore loop spaces are homotopic rel
 constant loop `1`, through the loops `F_t ∘ γ` for a homotopy `F` from `f` to `g`. -/
 theorem homotopicRel_map {f g : C(X, Y)} (h : f.HomotopicRel g {x}) (hf : f x = y)
     (hg : g x = y) :
-    (map f hf : C(MooreLoopSpace X x, MooreLoopSpace Y y)).HomotopicRel (map g hg) {1} := by
+    (map f hf).toContinuousMap.HomotopicRel (map g hg).toContinuousMap {1} := by
   obtain ⟨F⟩ := h
   have hF (t : I) : F.curry t x = y := (F.eq_fst t rfl).trans hf
   refine ⟨⟨⟨⟨fun p ↦ map (F.curry p.1) (hF p.1) p.2, ?_⟩, ?_, ?_⟩, ?_⟩⟩
@@ -98,18 +98,18 @@ relative to the constant loop `1`. -/
 theorem homotopicRel_comp_map_id {Z : Type*} [TopologicalSpace Z] {z : Z} {s : C(X, Z)}
     {r : C(Z, X)} (h : (r.comp s).HomotopicRel (ContinuousMap.id X) {x}) (hs : s x = z)
     (hr : r z = x) :
-    ((map r hr : C(MooreLoopSpace Z z, MooreLoopSpace X x)).comp (map s hs)).HomotopicRel
+    ((map r hr).toContinuousMap.comp (map s hs).toContinuousMap).HomotopicRel
       (ContinuousMap.id _) {1} := by
   have hrs : r.comp s x = x := by rw [ContinuousMap.comp_apply, hs, hr]
   -- `Ω r ∘ Ω s = Ω (r ∘ s)` and `Ω id = id`, as continuous maps: after `map_comp` and `map_id`,
   -- `rfl` closes the goals since coercing to continuous maps commutes with `comp` and `id`
   -- by definition.
-  have hcomp : (map r hr : C(MooreLoopSpace Z z, MooreLoopSpace X x)).comp (map s hs) =
-      (map (r.comp s) hrs : C(MooreLoopSpace X x, MooreLoopSpace X x)) := by
+  have hcomp : (map r hr).toContinuousMap.comp (map s hs).toContinuousMap =
+      (map (r.comp s) hrs).toContinuousMap := by
     rw [map_comp r s hr hs]
     rfl
-  have hid : (map (ContinuousMap.id X) (ContinuousMap.id_apply x) :
-      C(MooreLoopSpace X x, MooreLoopSpace X x)) = ContinuousMap.id _ := by
+  have hid : (map (ContinuousMap.id X) (ContinuousMap.id_apply x)).toContinuousMap =
+      ContinuousMap.id _ := by
     rw [map_id]
     rfl
   simpa only [hcomp, hid] using homotopicRel_map h hrs (ContinuousMap.id_apply x)
@@ -137,12 +137,11 @@ that length to zero. -/
 theorem homotopicRel_id_const_one
     (h : (ContinuousMap.id X).HomotopicRel (ContinuousMap.const X x) {x}) :
     (ContinuousMap.id (MooreLoopSpace X x)).HomotopicRel (ContinuousMap.const _ 1) {1} := by
-  have hid : (map (ContinuousMap.id X) (ContinuousMap.id_apply x) :
-      C(MooreLoopSpace X x, MooreLoopSpace X x)) = ContinuousMap.id _ := by
+  have hid : (map (ContinuousMap.id X) (ContinuousMap.id_apply x)).toContinuousMap =
+      ContinuousMap.id _ := by
     rw [map_id]
     rfl
-  have hconst : (map (ContinuousMap.const X x) (ContinuousMap.const_apply x x) :
-      C(MooreLoopSpace X x, MooreLoopSpace X x)) =
+  have hconst : (map (ContinuousMap.const X x) (ContinuousMap.const_apply x x)).toContinuousMap =
       ⟨fun γ ↦ constOfLength x γ.length, by fun_prop⟩ :=
     ContinuousMap.ext (map_const_apply _)
   have h₁ := homotopicRel_map h (ContinuousMap.id_apply x) (ContinuousMap.const_apply x x)

@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.CStarAlgebra.Ideal
 public import TauCeti.Analysis.CStarAlgebra.Module.Action
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable
+public import TauCeti.Analysis.CStarAlgebra.Module.Unitary
 import TauCeti.Analysis.Normed.Operator.Dense
 
 /-!
@@ -43,10 +45,15 @@ bimodules.
 * `TauCeti.AdjointableMap.comp_mem_compactOperator_left`,
   `TauCeti.AdjointableMap.comp_mem_compactOperator_right`, and
   `TauCeti.AdjointableMap.adjoint_mem_compactOperator_iff`: `K_A` absorbs composition with
-  adjointable operators on both sides and is closed under adjoints.
+  adjointable operators on both sides and is closed under adjoints; conjugation by a module
+  unitary preserves it (`TauCeti.CStarModuleUnitary.conjStarAlgEquiv_mem_compactOperator_iff`).
 * `TauCeti.AdjointableMap.compactOperatorIdeal A E`: `K_A(E)` as a closed two-sided ideal of
   `AdjointableMap A E E`. For complete `E` it is therefore a nonunital C⋆-algebra, by
   `TwoSidedIdeal.nonUnitalCStarAlgebra` in `TauCeti.Analysis.CStarAlgebra.Ideal`.
+* `TauCeti.AdjointableMap.rankOneIdeal A x y`: `θ_{x,y}` as an element of `K_A(E)`, with
+  `star_rankOneIdeal`, `rankOneIdeal_mul_rankOneIdeal`, the continuous linear map
+  `rankOneIdealLeft` (`x ↦ θ_{x,y}`), and `continuousLinearMap_ext_compactOperatorIdeal`:
+  continuous linear maps on `K_A(E)` agreeing on every `θ_{x,y}` are equal.
 * `TauCeti.AdjointableMap.eq_of_forall_compactOperator_apply_eq`,
   `TauCeti.AdjointableMap.eq_of_forall_comp_compactOperator_eq`, and
   `TauCeti.AdjointableMap.eq_of_forall_compactOperator_comp_eq`: module-compact operators separate
@@ -256,6 +263,11 @@ theorem compactOperator_def :
 theorem rankOne_mem_compactOperator (x : F) (y : E) : rankOne A x y ∈ compactOperator A E F :=
   Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨x, y, rfl⟩)
 
+/-- The linear span of the rank-one operators lies in `K_A(E, F)`. -/
+theorem span_rankOne_le_compactOperator :
+    Submodule.span ℂ {T | ∃ (x : F) (y : E), rankOne A x y = T} ≤ compactOperator A E F :=
+  Submodule.le_topologicalClosure _
+
 theorem isClosed_compactOperator : IsClosed (compactOperator A E F : Set (AdjointableMap A E F)) :=
   Submodule.isClosed_topologicalClosure _
 
@@ -407,7 +419,81 @@ instance isClosed_compactOperatorIdeal :
   rw [coe_compactOperatorIdeal]
   exact isClosed_compactOperator
 
+
 end Compact
+
+/-! ### Rank-one operators as elements of `K_A(E)` -/
+
+section RankOneIdeal
+
+variable (A) in
+/-- The rank-one operator `θ_{x,y}` as an element of the ideal `K_A(E)`. -/
+noncomputable def rankOneIdeal (x y : E) : compactOperatorIdeal A E :=
+  ⟨rankOne A x y, mem_compactOperatorIdeal.mpr (rankOne_mem_compactOperator x y)⟩
+
+@[simp]
+theorem coe_rankOneIdeal (x y : E) :
+    (rankOneIdeal A x y : AdjointableMap A E E) = rankOne A x y :=
+  (rfl)
+
+/-- The product law `θ_{x,y} θ_{u,v} = θ_{⟪y, u⟫_A • x, v}` in `K_A(E)`. -/
+theorem rankOneIdeal_mul_rankOneIdeal (x y u v : E) :
+    rankOneIdeal A x y * rankOneIdeal A u v = rankOneIdeal A (inner A y u • x) v :=
+  Subtype.ext (rankOne_mul_rankOne x y u v)
+
+variable [CompleteSpace E]
+
+@[simp]
+theorem star_rankOneIdeal (x y : E) : star (rankOneIdeal A x y) = rankOneIdeal A y x :=
+  Subtype.ext <| (TwoSidedIdeal.coe_star _ _).trans (star_rankOne x y)
+
+variable (A) in
+/-- For fixed `y`, the continuous linear map `x ↦ θ_{x,y}` into `K_A(E)`. -/
+noncomputable def rankOneIdealLeft (y : E) : E →L[ℂ] compactOperatorIdeal A E :=
+  LinearMap.mkContinuous
+    { toFun x := rankOneIdeal A x y
+      map_add' x x' := Subtype.ext (rankOne_add_left x x' y)
+      map_smul' c x := Subtype.ext (rankOne_smul_left c x y) }
+    ‖y‖ fun x ↦ (norm_rankOne_le x y).trans_eq (mul_comm _ _)
+
+@[simp]
+theorem rankOneIdealLeft_apply (x y : E) : rankOneIdealLeft A y x = rankOneIdeal A x y :=
+  (rfl)
+
+/-- Continuous linear maps on `K_A(E)` that agree on every rank-one operator `θ_{x,y}` are equal,
+since the rank-one operators span a dense subspace of `K_A(E)`. -/
+theorem continuousLinearMap_ext_compactOperatorIdeal {M : Type*} [AddCommGroup M] [Module ℂ M]
+    [TopologicalSpace M] [T2Space M] {φ ψ : compactOperatorIdeal A E →L[ℂ] M}
+    (h : ∀ x y : E, φ (rankOneIdeal A x y) = ψ (rankOneIdeal A x y)) : φ = ψ := by
+  have hmem {S : AdjointableMap A E E}
+      (hS : S ∈ Submodule.span ℂ {T | ∃ (x : E) (y : E), rankOne A x y = T}) :
+      S ∈ compactOperatorIdeal A E :=
+    mem_compactOperatorIdeal.mpr (span_rankOne_le_compactOperator hS)
+  -- `φ` and `ψ` agree on the span of the rank-one operators, whose elements are finite sums
+  -- of rank-one operators
+  have hspan {S : AdjointableMap A E E}
+      (hS : S ∈ Submodule.span ℂ {T | ∃ (x : E) (y : E), rankOne A x y = T}) :
+      φ ⟨S, hmem hS⟩ = ψ ⟨S, hmem hS⟩ := by
+    obtain ⟨n, x, y, rfl⟩ := mem_span_rankOne_iff.mp hS
+    have hsum : (⟨_, hmem hS⟩ : compactOperatorIdeal A E) = ∑ i, rankOneIdeal A (x i) (y i) :=
+      Subtype.ext <| by simp
+    -- `map_sum` is applied to the underlying linear maps: synthesizing `AddMonoidHomClass` for
+    -- continuous linear maps on the ideal subtype times out
+    rw [hsum, ← φ.coe_coe, ← ψ.coe_coe, map_sum, map_sum]
+    simp only [ContinuousLinearMap.coe_coe, h]
+  -- and hence on every module-compact operator, by density of the span
+  ext T
+  have hT : (T : AdjointableMap A E E) ∈
+      closure (Submodule.span ℂ {T | ∃ (x : E) (y : E), rankOne A x y = T} : Set _) := by
+    rw [← Submodule.topologicalClosure_coe, ← compactOperator_def]
+    exact mem_compactOperatorIdeal.mp T.property
+  obtain ⟨S, hS, hST⟩ := mem_closure_iff_seq_limit.mp hT
+  have hlim : Tendsto (fun n ↦ (⟨S n, hmem (hS n)⟩ : compactOperatorIdeal A E)) atTop (𝓝 T) :=
+    tendsto_subtype_rng.mpr hST
+  exact (isClosed_eq φ.continuous ψ.continuous).mem_of_tendsto hlim
+    (Eventually.of_forall fun n ↦ hspan (hS n))
+
+end RankOneIdeal
 
 /-! ### Strong-to-norm convergence on composition with module-compact operators -/
 
@@ -481,5 +567,31 @@ theorem tendsto_compactOperator_comp_of_eventually_norm_le
 end StrongToNorm
 
 end AdjointableMap
+
+namespace CStarModuleUnitary
+
+variable {A E F : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
+  [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul A E] [CStarModule A E]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
+
+/-- Conjugation by a module unitary maps module-compact operators to module-compact operators. -/
+theorem conjStarAlgEquiv_mem_compactOperator (U : CStarModuleUnitary A E F)
+    {T : AdjointableMap A E E} (hT : T ∈ AdjointableMap.compactOperator A E E) :
+    U.conjStarAlgEquiv T ∈ AdjointableMap.compactOperator A F F := by
+  rw [conjStarAlgEquiv_apply]
+  exact AdjointableMap.comp_mem_compactOperator_right
+    (AdjointableMap.comp_mem_compactOperator_left _ hT) _
+
+/-- An adjointable operator is module-compact exactly when its conjugate by a module unitary is. -/
+@[simp]
+theorem conjStarAlgEquiv_mem_compactOperator_iff (U : CStarModuleUnitary A E F)
+    {T : AdjointableMap A E E} :
+    U.conjStarAlgEquiv T ∈ AdjointableMap.compactOperator A F F ↔
+      T ∈ AdjointableMap.compactOperator A E E := by
+  refine ⟨fun h ↦ ?_, U.conjStarAlgEquiv_mem_compactOperator⟩
+  simpa only [← conjStarAlgEquiv_symm, StarAlgEquiv.symm_apply_apply] using
+    U.symm.conjStarAlgEquiv_mem_compactOperator h
+
+end CStarModuleUnitary
 
 end TauCeti

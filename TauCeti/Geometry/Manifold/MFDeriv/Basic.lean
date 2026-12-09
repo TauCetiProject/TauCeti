@@ -46,6 +46,8 @@ manifold-derivative API and the derivatives of extended charts.
 * `TauCeti.injective_mfderiv_comp`: if `df_x` and `dg_(f x)` are injective, so is `d(g ∘ f)_x`.
 * `TauCeti.range_mfderiv_comp`: the range of `d(g ∘ f)_x` is the image under `dg_(f x)` of the
   range of `df_x`.
+* `TauCeti.mfderiv_comp_eq_zero_iff_of_injective`: if `dg_(f x)` is injective, `d(g ∘ f)_x`
+  vanishes exactly when `df_x` does.
 * `TauCeti.mfderiv_ne_zero_of_injective`: an injective differential out of a manifold with a
   nontrivial model space is nonzero.
 * `TauCeti.injective_mfderiv_of_eventuallyEq_comp_extChartAt`: a map agreeing near `x` with
@@ -277,6 +279,17 @@ theorem range_mfderiv_comp {f : M → N} {g : N → P}
         (mfderiv J K g (f x) : TangentSpace J (f x) →ₗ[𝕜] TangentSpace K (g (f x))) := by
   rw [mfderiv_comp x hg hf]
   exact LinearMap.range_comp _ _
+
+/-- If `g` has injective differential at `f x` and `f` is differentiable at `x`, then `g ∘ f` and
+`f` have the same critical points: `d(g ∘ f)_x = dg_(f x) ∘ df_x` vanishes exactly when `df_x`
+does. -/
+theorem mfderiv_comp_eq_zero_iff_of_injective {f : M → N} {g : N → P}
+    (hg : Function.Injective (mfderiv J K g (f x))) (hf : MDifferentiableAt I J f x) :
+    mfderiv I K (g ∘ f) x = 0 ↔ mfderiv I J f x = 0 := by
+  rw [mfderiv_comp x (mdifferentiableAt_of_mfderiv_injective hg) hf]
+  refine ⟨fun h ↦ ContinuousLinearMap.ext fun v ↦ hg ?_, fun h ↦ ?_⟩
+  · simpa using congr($h v)
+  · rw [h, ContinuousLinearMap.comp_zero]
 
 end Comp
 

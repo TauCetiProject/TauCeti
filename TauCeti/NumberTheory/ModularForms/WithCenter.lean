@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.ModularForms.ArithmeticSubgroups
 public import TauCeti.GroupTheory.Index.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 public import TauCeti.NumberTheory.Modular
@@ -30,6 +31,7 @@ disjoint. This needs no more about `Γ` than the membership description above, s
 
 * `Subgroup.mem_withCenter_iff_exists_eq_or_eq_neg`: membership in `Γ·{±I}` is being `±` an
   element of `Γ`.
+* `Subgroup.withCenter_eq_adjoinNegOne`: `Γ·{±I}` is Mathlib's `Subgroup.adjoinNegOne Γ`.
 * `Subgroup.inf_withCenter_eq_of_le`: for `Γ' ≤ Γ` with `-I ∈ Γ → -I ∈ Γ'`, the part of
   `Γ'·{±I}` inside `Γ` is `Γ'`.
 * `ModularGroup.pairwise_disjoint_smul_fdo_out_withCenter`: the translates of `𝒟ᵒ` indexed by
@@ -61,6 +63,20 @@ theorem _root_.Subgroup.mem_withCenter_iff_exists_eq_or_eq_neg {γ : SL(2, ℤ)}
     · exact Subgroup.mem_withCenter_iff.mpr ⟨_, hγ', -1,
         Matrix.SpecialLinearGroup.mem_center_iff_eq_one_or_eq_neg_one.mpr (Or.inr rfl),
         mul_neg_one _⟩
+
+/-- For `Γ ≤ SL(2, ℤ)`, adjoining the centre is Mathlib's `Subgroup.adjoinNegOne`: both add to
+`Γ` exactly the negatives of its elements. -/
+theorem _root_.Subgroup.withCenter_eq_adjoinNegOne (Γ : Subgroup SL(2, ℤ)) :
+    Γ.withCenter = Γ.adjoinNegOne := by
+  ext γ
+  rw [Subgroup.mem_withCenter_iff_exists_eq_or_eq_neg, Subgroup.mem_adjoinNegOne_iff]
+  refine ⟨?_, ?_⟩
+  · rintro ⟨γ', hγ', rfl | rfl⟩
+    · exact Or.inl hγ'
+    · exact Or.inr (by simpa using hγ')
+  · rintro (h | h)
+    · exact ⟨γ, h, Or.inl rfl⟩
+    · exact ⟨-γ, h, Or.inr (neg_neg γ).symm⟩
 
 /-- **Adjoining `±I` to a subgroup adds nothing back inside a larger group that it does not
 already contain.** For `Γ' ≤ Γ` with `-I ∈ Γ → -I ∈ Γ'`, an element of `Γ` lying in `Γ'·{±I}`

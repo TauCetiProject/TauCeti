@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Basic
 
@@ -90,6 +91,42 @@ theorem leftTranslation_inv (x : 𝟙_ C ⟶ G) : (leftTranslation x).inv = (lef
 theorem comp_leftTranslation_hom {Y : C} (f : Y ⟶ G) (x : 𝟙_ C ⟶ G) :
     f ≫ (leftTranslation x).hom = (toUnit Y ≫ x) * f := by
   simp [leftTranslation_hom, MonObj.comp_mul]
+
+/-- Right translation by a global point acts by multiplication by the corresponding
+constant point. -/
+@[reassoc (attr := simp↓)]
+theorem comp_mulRight_hom {Y : C} (a : Y ⟶ G) (b : 𝟙_ C ⟶ G) :
+    a ≫ (GrpObj.mulRight b).hom = a * (toUnit Y ≫ b) := by
+  simp [GrpObj.mulRight_hom, comp_lift_assoc, Hom.mul_def]
+
+/-- Left translation of a global point by another agrees with right translation of the latter
+by the former. -/
+theorem comp_leftTranslation_hom_eq_comp_mulRight (a b : 𝟙_ C ⟶ G) :
+    b ≫ (leftTranslation a).hom = a ≫ (GrpObj.mulRight b).hom := by
+  simp only [comp_leftTranslation_hom, comp_mulRight_hom, toUnit_unit, Category.id_comp]
+
+/-- Left translation by the identity point is the identity morphism. -/
+@[simp]
+theorem leftTranslation_one_hom : (leftTranslation (1 : 𝟙_ C ⟶ G)).hom = 𝟙 G := by
+  simp [leftTranslation_hom, MonObj.comp_one]
+
+/-- Translating first by `x` and then by `y` is translation by `y * x`. -/
+@[reassoc]
+theorem leftTranslation_hom_comp_leftTranslation_hom (x y : 𝟙_ C ⟶ G) :
+    (leftTranslation x).hom ≫ (leftTranslation y).hom = (leftTranslation (y * x)).hom := by
+  rw [comp_leftTranslation_hom]
+  simp [leftTranslation_hom, MonObj.comp_mul, _root_.mul_assoc]
+
+/-- The power of left translation by a point is left translation by the corresponding power. -/
+theorem leftTranslation_hom_pow (x : 𝟙_ C ⟶ G) (n : ℕ) :
+    End.of (leftTranslation x).hom ^ n = End.of (leftTranslation (x ^ n)).hom := by
+  induction n with
+  | zero =>
+    apply End.ext
+    rw [pow_zero, End.one_asHom, pow_zero, leftTranslation_one_hom]
+  | succ n ih =>
+    apply End.ext
+    rw [pow_succ, ih, End.mul_asHom, leftTranslation_hom_comp_leftTranslation_hom, pow_succ]
 
 /-- A homomorphism of group objects `i : H ⟶ G` intertwines translation by a point `x` of `H` with
 translation by its image `x ≫ i`. -/

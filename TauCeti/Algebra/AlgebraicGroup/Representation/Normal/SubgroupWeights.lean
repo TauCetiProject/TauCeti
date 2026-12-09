@@ -11,7 +11,6 @@ public import TauCeti.Algebra.Bialgebra.GroupLike.Map
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Comul
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Space
-public import TauCeti.Algebra.Coalgebra.Subcomodule.PointSeparation
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 
 /-!
@@ -39,6 +38,8 @@ kernel `N`.
 ## Main declarations
 
 * `TauCeti.HopfIdeal.weightSpace`: the weight space of a character of the closed subgroup.
+* `TauCeti.HopfIdeal.weightSpace_le_weightSpace_mapGroupLike`: a weight vector of a character of
+  the ambient group is a weight vector of its restriction to the subgroup.
 * `TauCeti.HopfIdeal.basePointsRepresentation_mem_weightSpace`: normalizing points permute the
   weight spaces.
 * `TauCeti.HopfIdeal.IsNormal.map_basePointsRepresentation_weightSpace`: a rational point maps
@@ -135,6 +136,15 @@ theorem endOfPoint_comp_mkₐ_tmul_of_mem_weightSpace {A : Type*} [CommSemiring 
     LinearMap.comp_apply, h]
   simp [TensorProduct.smul_tmul']
 
+/-- **Restriction of a character to a closed subgroup.** If `G` acts on `v` through the character
+`c`, then the closed subgroup cut out by `I` acts on `v` through the restriction of `c`, the image
+of `c` in `H ⧸ I`. -/
+theorem weightSpace_le_weightSpace_mapGroupLike (I : HopfIdeal R H) (c : GroupLike R H) :
+    c.weightSpace (M := V) ≤
+      I.weightSpace V ((Bialgebra.Quotient.mkBialgHom I.toIdeal).mapGroupLike c) := by
+  intro v hv
+  simp [GroupLike.mem_weightSpace.mp hv]
+
 /-- **Normalizing points permute weight spaces.** If a rational point `g` normalizes the closed
 subgroup `N` cut out by `I`, then acting by `g` carries the `χ`-weight space of `N` into the weight
 space of the conjugate character `n ↦ χ (g⁻¹ n g)`. -/
@@ -230,19 +240,15 @@ subgroup `N` of a reduced affine group of finite type over an algebraically clos
 of the weight spaces of `N` in a representation `V` is a subcomodule of `V`. -/
 noncomputable def IsNormal.iSupWeightSpaceSubcomodule {I : HopfIdeal k H} (hI : I.IsNormal) :
     Subcomodule k H V :=
-  Subcomodule.ofEndOfPointStable (K := k) (⨆ χ, I.weightSpace V χ) fun g m hm ↦ by
-    have h := hI.basePointsRepresentation_mem_iSup_weightSpace (toConv g) hm
-    rw [Comodule.basePointsRepresentation_apply, ofConv_toConv] at h
-    rw [← (TensorProduct.lid k V).symm_apply_apply (Comodule.endOfPoint V g (1 ⊗ₜ[k] m)),
-      TensorProduct.lid_symm_apply]
-    exact Submodule.tmul_mem_baseChange_of_mem _ h
+  Subcomodule.ofBasePointsStable (⨆ χ, I.weightSpace V χ) fun g _ hm ↦
+    hI.basePointsRepresentation_mem_iSup_weightSpace g hm
 
 /-- The subrepresentation spanned by the weight spaces of a normal subgroup has the expected
 underlying subspace. -/
 @[simp]
 theorem IsNormal.iSupWeightSpaceSubcomodule_toSubmodule {I : HopfIdeal k H} (hI : I.IsNormal) :
     (hI.iSupWeightSpaceSubcomodule V).toSubmodule = ⨆ χ, I.weightSpace V χ :=
-  Subcomodule.ofEndOfPointStable_toSubmodule _ _
+  Subcomodule.ofBasePointsStable_toSubmodule _ _
 
 /-- The weight-sum subrepresentation is spanned by its own subgroup weight spaces. -/
 -- Simplify the sum before restricting its individual weight spaces to the subrepresentation.

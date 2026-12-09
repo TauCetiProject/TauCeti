@@ -162,6 +162,17 @@ theorem covariantDerivative_clm_apply {A : Π x : M, V x →L[𝕜] W x} {s : Π
     covW (fun y ↦ A y (s y)) x v = covV.hom covW A x v (s x) + A x (covV s x v) := by
   rw [hom_apply covV covW hA hs v, sub_add_cancel]
 
+/-- **A parallel homomorphism commutes with covariant differentiation.** If the homomorphism `A`
+is parallel at `x`, then `∇_v (A s) = A (∇_v s)` for every section `s` differentiable at `x`. -/
+theorem covariantDerivative_clm_apply_of_hom_eq_zero {A : Π x : M, V x →L[𝕜] W x}
+    {s : Π x : M, V x} {x : M}
+    (hA : MDiffAt
+      (fun y ↦ TotalSpace.mk' (F →L[𝕜] G) (E := fun z ↦ V z →L[𝕜] W z) y (A y)) x)
+    (hs : MDiffAt (T% s) x) (hpar : covV.hom covW A x = 0) (v : TangentSpace I x) :
+    covW (fun y ↦ A y (s y)) x v = A x (covV s x v) := by
+  rw [covariantDerivative_clm_apply covV covW hA hs v, hpar]
+  simp
+
 /-- Evaluate the induced Hom connection on a fibre vector using its local extension. -/
 theorem hom_apply_eq_extend {A : Π x : M, V x →L[𝕜] W x} {x : M}
     (hA : MDiffAt
@@ -191,6 +202,18 @@ theorem hom_eq_of_apply {A : Π x : M, V x →L[𝕜] W x} {x : M}
   simpa using (hD (extend F u) (mdifferentiableAt_extend ..) v).trans
     (hom_apply covV covW hA (mdifferentiableAt_extend I F u) v).symm
 
+/-- The induced Hom connection commutes with negation: `∇(-A) = -∇A`. -/
+@[simp] theorem hom_neg (A : Π x : M, V x →L[𝕜] W x) (x : M) :
+    covV.hom covW (-A) x = -covV.hom covW A x := by
+  by_cases hA : MDiffAt
+      (fun y ↦ TotalSpace.mk' (F →L[𝕜] G) (E := fun z ↦ V z →L[𝕜] W z) y (A y)) x
+  · exact (covV.hom covW).isCovariantDerivativeOnUniv.neg hA
+  · have hA' : ¬ MDiffAt
+        (fun y ↦ TotalSpace.mk' (F →L[𝕜] G) (E := fun z ↦ V z →L[𝕜] W z) y ((-A) y)) x :=
+      fun h ↦ hA (by simpa using mdifferentiableAt_neg_section h)
+    simp [hom_eq_zero_of_not_mdifferentiableAt covV covW hA,
+      hom_eq_zero_of_not_mdifferentiableAt covV covW hA']
+
 /-- The identity endomorphism is parallel for the induced endomorphism connection. -/
 @[simp] theorem hom_id (x : M) :
     covV.hom covV (fun y ↦ ContinuousLinearMap.id 𝕜 (V y)) x = 0 := by
@@ -199,6 +222,31 @@ theorem hom_eq_of_apply {A : Π x : M, V x →L[𝕜] W x} {x : M}
     (E := fun z ↦ V z →L[𝕜] V z) y (ContinuousLinearMap.id 𝕜 (V y))) x
   · simpa using hom_apply covV covV hA (mdifferentiableAt_extend I F u) v
   · simp [hom_eq_zero_of_not_mdifferentiableAt covV covV hA]
+
+/-- The covariant derivative of the complementary endomorphism field `1 - P` is `-∇P`. -/
+@[simp] theorem hom_one_sub (P : Π x : M, V x →L[𝕜] V x) (x : M) :
+    covV.hom covV (1 - P) x = -covV.hom covV P x := by
+  have h1 : MDiffAt (fun y ↦ TotalSpace.mk' (F →L[𝕜] F) (E := fun z ↦ V z →L[𝕜] V z) y
+      ((1 : Π x : M, V x →L[𝕜] V x) y)) x :=
+    (TauCeti.contMDiff_id_endomorphism (n := 1)).mdifferentiableAt one_ne_zero
+  by_cases hP : MDiffAt
+      (fun y ↦ TotalSpace.mk' (F →L[𝕜] F) (E := fun z ↦ V z →L[𝕜] V z) y (P y)) x
+  · rw [(covV.hom covV).isCovariantDerivativeOnUniv.sub h1 hP]
+    simp [Pi.one_def, ContinuousLinearMap.one_def]
+  · have hQ : ¬ MDiffAt (fun y ↦ TotalSpace.mk' (F →L[𝕜] F) (E := fun z ↦ V z →L[𝕜] V z) y
+        ((1 - P) y)) x := fun hQ ↦ hP (by simpa using mdifferentiableAt_sub_section h1 hQ)
+    simp [hom_eq_zero_of_not_mdifferentiableAt covV covV hP,
+      hom_eq_zero_of_not_mdifferentiableAt covV covV hQ]
+
+/-- The second covariant derivative of the complementary endomorphism field `1 - P` is
+`-∇∇P`, for any connection `covT` on the tangent bundle. -/
+@[simp] theorem hom_hom_one_sub [FiniteDimensional 𝕜 E]
+    [ContMDiffVectorBundle 1 E (TangentSpace I : M → Type _) I]
+    (covT : CovariantDerivative I E (TangentSpace I : M → Type _))
+    (P : Π x : M, V x →L[𝕜] V x) (x : M) :
+    covT.hom (covV.hom covV) (covV.hom covV (1 - P)) x =
+      -covT.hom (covV.hom covV) (covV.hom covV P) x := by
+  rw [show covV.hom covV (1 - P) = -covV.hom covV P from funext (hom_one_sub covV P), hom_neg]
 
 section Difference
 

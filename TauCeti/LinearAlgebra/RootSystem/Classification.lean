@@ -255,44 +255,45 @@ private lemma rowSum_cartanMatrix_B_last {n : ℕ} (hn : 2 ≤ n) :
         rw [Finset.sum_add_distrib, sum_range_ite, sum_range_ite]
         split_ifs <;> omega
 
-/-- The branch node of a type `D` diagram, at Bourbaki index `n - 3`, has three neighbours. -/
+/-- The branch node of a type `D` diagram, at index `2` (Mathlib puts the fork first), has three
+neighbours. -/
 private lemma rowSum_cartanMatrix_D_branch {n : ℕ} (hn : 4 ≤ n) :
-    rowSum (CartanMatrix.D n) ⟨n - 3, by omega⟩ = -1 := by
-  have key : ∀ j : Fin n, CartanMatrix.D n ⟨n - 3, by omega⟩ j
-      = (if (j : ℕ) = n - 4 then (-1 : ℤ) else 0) + (if (j : ℕ) = n - 3 then 2 else 0)
-        + (if (j : ℕ) = n - 2 then -1 else 0) + (if (j : ℕ) = n - 1 then -1 else 0) := by
+    rowSum (CartanMatrix.D n) ⟨2, by omega⟩ = -1 := by
+  have key : ∀ j : Fin n, CartanMatrix.D n ⟨2, by omega⟩ j
+      = (if (j : ℕ) = 0 then (-1 : ℤ) else 0) + (if (j : ℕ) = 1 then -1 else 0)
+        + (if (j : ℕ) = 2 then 2 else 0) + (if (j : ℕ) = 3 then -1 else 0) := by
     intro j
     have := j.isLt
-    simp only [CartanMatrix.D, Matrix.of_apply, Fin.ext_iff]
+    simp only [CartanMatrix.D, Matrix.of_apply, Fin.ext_iff, true_and]
     split_ifs <;> omega
-  calc rowSum (CartanMatrix.D n) ⟨n - 3, by omega⟩
-      = ∑ j ∈ Finset.range n, ((if j = n - 4 then (-1 : ℤ) else 0)
-          + (if j = n - 3 then 2 else 0) + (if j = n - 2 then -1 else 0)
-          + (if j = n - 1 then -1 else 0)) := by
-        rw [← Fin.sum_univ_eq_sum_range (fun j ↦ (if j = n - 4 then (-1 : ℤ) else 0)
-          + (if j = n - 3 then 2 else 0) + (if j = n - 2 then -1 else 0)
-          + (if j = n - 1 then -1 else 0)) n]
+  calc rowSum (CartanMatrix.D n) ⟨2, by omega⟩
+      = ∑ j ∈ Finset.range n, ((if j = 0 then (-1 : ℤ) else 0)
+          + (if j = 1 then -1 else 0) + (if j = 2 then 2 else 0)
+          + (if j = 3 then -1 else 0)) := by
+        rw [← Fin.sum_univ_eq_sum_range (fun j ↦ (if j = 0 then (-1 : ℤ) else 0)
+          + (if j = 1 then -1 else 0) + (if j = 2 then 2 else 0)
+          + (if j = 3 then -1 else 0)) n]
         exact Finset.sum_congr rfl fun j _ ↦ key j
     _ = -1 := by
         rw [Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.sum_add_distrib,
           sum_range_ite, sum_range_ite, sum_range_ite, sum_range_ite]
         split_ifs <;> omega
 
-/-- The two nodes of the fork of a type `D` diagram, at Bourbaki indices `n - 2` and `n - 1`, are
-leaves: each meets only the branch node. -/
-private lemma rowSum_cartanMatrix_D_fork {n m : ℕ} (hn : 4 ≤ n) (hm : n - 2 ≤ m) (hmn : m < n) :
+/-- The two nodes of the fork of a type `D` diagram, at indices `0` and `1`, are leaves: each
+meets only the branch node. -/
+private lemma rowSum_cartanMatrix_D_fork {n m : ℕ} (hn : 4 ≤ n) (hm : m < 2) (hmn : m < n) :
     rowSum (CartanMatrix.D n) ⟨m, hmn⟩ = 1 := by
   have key : ∀ j : Fin n, CartanMatrix.D n ⟨m, hmn⟩ j
-      = (if (j : ℕ) = n - 3 then (-1 : ℤ) else 0) + (if (j : ℕ) = m then 2 else 0) := by
+      = (if (j : ℕ) = 2 then (-1 : ℤ) else 0) + (if (j : ℕ) = m then 2 else 0) := by
     intro j
     have := j.isLt
     simp only [CartanMatrix.D, Matrix.of_apply, Fin.ext_iff]
     split_ifs <;> omega
   calc rowSum (CartanMatrix.D n) ⟨m, hmn⟩
       = ∑ j ∈ Finset.range n,
-          ((if j = n - 3 then (-1 : ℤ) else 0) + (if j = m then 2 else 0)) := by
+          ((if j = 2 then (-1 : ℤ) else 0) + (if j = m then 2 else 0)) := by
         rw [← Fin.sum_univ_eq_sum_range
-          (fun j ↦ (if j = n - 3 then (-1 : ℤ) else 0) + (if j = m then 2 else 0)) n]
+          (fun j ↦ (if j = 2 then (-1 : ℤ) else 0) + (if j = m then 2 else 0)) n]
         exact Finset.sum_congr rfl fun j _ ↦ key j
     _ = 1 := by
         rw [Finset.sum_add_distrib, sum_range_ite, sum_range_ite]
@@ -339,10 +340,10 @@ private lemma cartanMatrix_B_apply_last {n : ℕ} (hn : 2 ≤ n) :
   simp only [CartanMatrix.B, Matrix.of_apply, Fin.ext_iff]
   split_ifs <;> omega
 
-/-- The two edges of the fork of a type `D` diagram leave its branch node `n - 3`. -/
-private lemma cartanMatrix_D_apply_fork {n m : ℕ} (hn : 4 ≤ n) (hm : n - 2 ≤ m) (hmn : m < n) :
-    CartanMatrix.D n ⟨n - 3, by omega⟩ ⟨m, hmn⟩ = -1 := by
-  simp only [CartanMatrix.D, Matrix.of_apply, Fin.ext_iff]
+/-- The two edges of the fork of a type `D` diagram leave its branch node `2`. -/
+private lemma cartanMatrix_D_apply_fork {n m : ℕ} (hn : 4 ≤ n) (hm : m < 2) (hmn : m < n) :
+    CartanMatrix.D n ⟨2, by omega⟩ ⟨m, hmn⟩ = -1 := by
+  simp only [CartanMatrix.D, Matrix.of_apply, Fin.ext_iff, true_and]
   split_ifs <;> omega
 
 private lemma hasLeafDoubleEdge_B {n : ℕ} (hn : 2 ≤ n) : HasLeafDoubleEdge (B n).cartanMatrix := by
@@ -353,28 +354,28 @@ private lemma hasLeafDoubleEdge_B {n : ℕ} (hn : 2 ≤ n) : HasLeafDoubleEdge (
     exact ⟨Finset.mem_univ _, cartanMatrix_B_apply_last hn⟩
 
 private lemma hasRowSumNegOne_D {n : ℕ} (hn : 4 ≤ n) : HasRowSumNegOne (D n).cartanMatrix :=
-  ⟨⟨n - 3, by rw [rank_D]; omega⟩, by rw [cartanMatrix_D]; exact rowSum_cartanMatrix_D_branch hn⟩
+  ⟨⟨2, by rw [rank_D]; omega⟩, by rw [cartanMatrix_D]; exact rowSum_cartanMatrix_D_branch hn⟩
 
 private lemma hasBranchWithTwoLeaves_D {n : ℕ} (hn : 4 ≤ n) :
     HasBranchWithTwoLeaves (D n).cartanMatrix := by
   suffices h : HasBranchWithTwoLeaves (CartanMatrix.D n) by rwa [← cartanMatrix_D] at h
-  refine ⟨⟨n - 3, by omega⟩, rowSum_cartanMatrix_D_branch hn, ?_⟩
+  refine ⟨⟨2, by omega⟩, rowSum_cartanMatrix_D_branch hn, ?_⟩
   -- The two nodes of the fork are two leaves adjacent to the branch node.
-  have hsub : ({⟨n - 2, by omega⟩, ⟨n - 1, by omega⟩} : Finset (Fin n)) ⊆
+  have hsub : ({⟨0, by omega⟩, ⟨1, by omega⟩} : Finset (Fin n)) ⊆
       {j ∈ (Finset.univ : Finset (Fin n)) |
-        CartanMatrix.D n ⟨n - 3, by omega⟩ j ≠ 0 ∧ rowSum (CartanMatrix.D n) j = 1} := by
+        CartanMatrix.D n ⟨2, by omega⟩ j ≠ 0 ∧ rowSum (CartanMatrix.D n) j = 1} := by
     intro j hj
     rw [Finset.mem_insert, Finset.mem_singleton] at hj
     refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_, ?_⟩
     · rcases hj with rfl | rfl
-      · rw [cartanMatrix_D_apply_fork hn le_rfl (by omega)]
+      · rw [cartanMatrix_D_apply_fork hn (by omega) (by omega)]
         norm_num
       · rw [cartanMatrix_D_apply_fork hn (by omega) (by omega)]
         norm_num
     · rcases hj with rfl | rfl
-      · exact rowSum_cartanMatrix_D_fork hn le_rfl (by omega)
       · exact rowSum_cartanMatrix_D_fork hn (by omega) (by omega)
-  calc (2 : ℕ) = ({⟨n - 2, by omega⟩, ⟨n - 1, by omega⟩} : Finset (Fin n)).card := by
+      · exact rowSum_cartanMatrix_D_fork hn (by omega) (by omega)
+  calc (2 : ℕ) = ({⟨0, by omega⟩, ⟨1, by omega⟩} : Finset (Fin n)).card := by
         rw [Finset.card_insert_of_notMem (by simp only [Finset.mem_singleton, Fin.ext_iff]; omega),
           Finset.card_singleton]
     _ ≤ _ := Finset.card_le_card hsub

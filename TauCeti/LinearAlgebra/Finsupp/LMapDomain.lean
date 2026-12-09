@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Finsupp.Defs
+public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 import Mathlib.Data.Finsupp.NeLocus
 import Mathlib.Order.Preorder.Finite
 
@@ -15,7 +16,9 @@ import Mathlib.Order.Preorder.Finite
 An index map `s : α → β` induces `Finsupp.lmapDomain M R s : (α →₀ M) →ₗ[R] (β →₀ M)`, sending the
 coefficient at `a` to `s a` (summed on fibres). This file records that the powers of the
 endomorphism `Finsupp.lmapDomain M R f` induced by `f : α → α` are induced by the iterates of
-`f`, together with injectivity results over a commutative semiring `R`.
+`f`, together with injectivity results over a commutative semiring `R`. Over a ring,
+subtracting a transposition of the coordinates gives a multiple of the corresponding basis
+difference.
 
 * For an injective inflationary shift `s : α → α` (`∀ a, a ≤ s a`) and `a + b = 1`, the
   combination `a • id + b • lmapDomain M R s` is injective when `M` is additively cancellative.
@@ -133,5 +136,23 @@ theorem smul_lmapDomain_comp_add_smul_lmapDomain_comp_injective
   (smul_lmapDomain_comp_add_smul_lmapDomain_comp_injective_iff hs₀ hs₁ hdisj).2 fun v w h ↦ by
     rw [← one_smul R v, ← one_smul R w, ← hab, add_smul, add_smul,
       hf₀ (congrArg Prod.fst h), hf₁ (congrArg Prod.snd h)]
+
+/-- Subtracting the transposition of two coordinates gives a multiple of the corresponding
+basis difference. -/
+theorem sub_lmapDomain_swap_mem_span {R σ : Type*} [Ring R] [DecidableEq σ]
+    (m : σ →₀ R) (i j : σ) :
+    m - lmapDomain R R (Equiv.swap i j) m ∈
+      R ∙ (Finsupp.basisSingleOne (R := R) i - Finsupp.basisSingleOne (R := R) j) := by
+  by_cases h : i = j
+  · subst j
+    simp
+  refine Submodule.mem_span_singleton.2 ⟨m i - m j, ?_⟩
+  ext l
+  rcases eq_or_ne l i with rfl | hi
+  · simp [lmapDomain_apply, mapDomain_equiv_apply, h]
+  rcases eq_or_ne l j with rfl | hj
+  · simp [lmapDomain_apply, mapDomain_equiv_apply, Ne.symm h]
+  · simp [lmapDomain_apply, mapDomain_equiv_apply, hi, hj,
+      Equiv.swap_apply_of_ne_of_ne]
 
 end Finsupp

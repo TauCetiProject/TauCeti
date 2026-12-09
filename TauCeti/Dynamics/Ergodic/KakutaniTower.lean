@@ -46,6 +46,10 @@ is `S`: `inducedMap (kakutaniTowerMap S h) kakutaniTowerBase (y, 0) = (S y, 0)`
   `TauCeti.measurePreserving_kakutaniTowerMap_normalizedMeasure`.
 * `TauCeti.kakutaniTowerMeasure_univ`,
   `TauCeti.isProbabilityMeasure_kakutaniTowerNormalizedMeasure`.
+* `TauCeti.kakutaniTowerNormalizedMeasure_eq_inv_smul`: the normalized tower measure is the tower
+  measure divided by its total mass.
+* `TauCeti.kakutaniTowerNormalizedMeasure_smul`: the normalized tower measure is unchanged by
+  scaling the base measure by a constant `c ≠ 0, ∞`.
 -/
 
 public section
@@ -175,6 +179,18 @@ theorem measurable_kakutaniTowerMap (hS : Measurable S) (hh : Measurable fun y �
     (measurable_fst.prodMk (measurable_snd.add_const 1))
     ((hS.comp measurable_fst).prodMk measurable_const)
 
+/-- A property holding `ν`-almost everywhere on the base holds almost everywhere on the tower. -/
+theorem ae_kakutaniTowerMeasure_of_ae {ν : Measure Y} {P : Y → Prop} (hP : ∀ᵐ y ∂ν, P y) :
+    ∀ᵐ p ∂kakutaniTowerMeasure ν h, P p.1 := by
+  rw [kakutaniTowerMeasure_def]
+  exact ae_restrict_of_ae (Measure.quasiMeasurePreserving_fst.ae hP)
+
+/-- Almost every point for the tower measure lies in the tower. -/
+theorem ae_mem_kakutaniTowerSet (ν : Measure Y) (hh : Measurable fun y ↦ (h y : ℕ)) :
+    ∀ᵐ p ∂kakutaniTowerMeasure ν h, p ∈ kakutaniTowerSet h := by
+  rw [kakutaniTowerMeasure_def]
+  exact ae_restrict_mem (measurableSet_kakutaniTowerSet hh)
+
 variable {ν : Measure Y} [SFinite ν]
 
 /-- **The tower measure level by level.** The tower measure of a measurable set `E` is the sum
@@ -267,6 +283,24 @@ theorem kakutaniTowerNormalizedMeasure_def (ν : Measure Y) (h : Y → ℕ+) :
       ProbabilityTheory.cond (ν.prod Measure.count) (kakutaniTowerSet h) :=
   (rfl)
 
+/-- The normalized tower measure is the tower measure scaled by the inverse of its total mass. -/
+theorem kakutaniTowerNormalizedMeasure_eq_inv_smul (ν : Measure Y) (h : Y → ℕ+) :
+    kakutaniTowerNormalizedMeasure ν h =
+      (kakutaniTowerMeasure ν h univ)⁻¹ • kakutaniTowerMeasure ν h := by
+  rw [kakutaniTowerNormalizedMeasure_def, ProbabilityTheory.cond, kakutaniTowerMeasure_def,
+    Measure.restrict_apply_univ]
+
+/-- The normalized tower measure does not change when the base measure is multiplied by a
+constant `c ≠ 0, ∞`. -/
+theorem kakutaniTowerNormalizedMeasure_smul (ν : Measure Y) (h : Y → ℕ+) {c : ℝ≥0∞}
+    (hc₀ : c ≠ 0) (hc : c ≠ ∞) :
+    kakutaniTowerNormalizedMeasure (c • ν) h = kakutaniTowerNormalizedMeasure ν h := by
+  rw [kakutaniTowerNormalizedMeasure_eq_inv_smul, kakutaniTowerNormalizedMeasure_eq_inv_smul,
+    kakutaniTowerMeasure_def, kakutaniTowerMeasure_def, Measure.prod_smul_left,
+    Measure.restrict_smul, smul_apply, smul_smul, smul_eq_mul,
+    ENNReal.mul_inv (.inl hc₀) (.inl hc), mul_comm c⁻¹, mul_assoc, ENNReal.inv_mul_cancel hc₀ hc,
+    mul_one]
+
 /-- If the total mass `∫⁻ y, h y ∂ν` of the tower is finite and nonzero, the normalized tower
 measure is a probability measure. -/
 theorem isProbabilityMeasure_kakutaniTowerNormalizedMeasure (hh : Measurable fun y ↦ (h y : ℕ))
@@ -281,7 +315,7 @@ theorem measurePreserving_kakutaniTowerMap_normalizedMeasure (hS : MeasurePreser
     (hh : Measurable fun y ↦ (h y : ℕ)) :
     MeasurePreserving (kakutaniTowerMap S h) (kakutaniTowerNormalizedMeasure ν h)
       (kakutaniTowerNormalizedMeasure ν h) := by
-  rw [kakutaniTowerNormalizedMeasure_def, ProbabilityTheory.cond, ← kakutaniTowerMeasure_def]
+  rw [kakutaniTowerNormalizedMeasure_eq_inv_smul]
   exact (measurePreserving_kakutaniTowerMap hS hh).smul_measure _
 
 end TauCeti

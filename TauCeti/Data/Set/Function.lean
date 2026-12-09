@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Set.Function
+import Mathlib.Data.Sym.Sym2
 
 /-!
 # Injectivity on a union, involutions and invariant sets of injective maps
@@ -23,7 +24,11 @@ public import Mathlib.Data.Set.Function
   and only if it is injective on that preimage and `t` is contained in its range.
 * `Set.BijOn.preimage_eq_of_injective`: an injective map carrying `s` bijectively onto `t` has
   `f ⁻¹' t = s`.
+* `Set.BijOn.insert_exchange`: exchanging a point of the domain of a bijection for another point
+  with the same image keeps a bijection.
 * `Set.EqOn.eq_of_notMem`: functions that agree on `s` and both vanish off `s` are equal.
+* `Set.exists_subset_one_side_of_involutive`: chooses a one-sided section above a set `S ⊆ range f`
+  disjoint from the fixed points of an involution `conj`.
 * `Function.Injective.mapsTo_of_eq_self`: an injective self-map fixing every point outside a
   set `K` maps `K` into itself.
 * `Function.Injective.apply_mem_iff_of_eq_self`: such a map preserves membership in every set
@@ -94,6 +99,23 @@ theorem BijOn.preimage_eq_of_injective {t : Set β} (h : BijOn f s t)
     (hf : Function.Injective f) : f ⁻¹' t = s := by
   rw [← h.image_eq, preimage_image_eq _ hf]
 
+-- `Insert.insert`, since `insert` would resolve to `Set.BijOn.insert` in this namespace.
+/-- Exchanging the point `a` of a domain `insert a s` of a bijection for a point `b` with the same
+image keeps a bijection onto the same set. -/
+theorem BijOn.insert_exchange {t : Set β} {a b : α} (h : BijOn f (Insert.insert a s) t)
+    (ha : a ∉ s) (hf : f b = f a) : BijOn f (Insert.insert b s) t := by
+  have hb : b ∉ s := fun hb ↦ ha (h.injOn (mem_insert_of_mem a hb) (mem_insert a s) hf ▸ hb)
+  refine ⟨?_, ?_, fun y hy => ?_⟩
+  · rintro x (rfl | hx)
+    · exact hf ▸ h.mapsTo (mem_insert a s)
+    · exact h.mapsTo (mem_insert_of_mem a hx)
+  · rw [injOn_insert hb, hf]
+    exact (injOn_insert ha).mp h.injOn
+  · obtain ⟨x, hx, rfl⟩ := h.surjOn hy
+    rcases hx with rfl | hx
+    · exact ⟨b, mem_insert b s, hf⟩
+    · exact ⟨x, mem_insert_of_mem b hx, rfl⟩
+
 /-- Functions that agree on `s` and both vanish off `s` are equal. -/
 theorem EqOn.eq_of_notMem [Zero β] {g : α → β} (hfg : EqOn f g s) (hf : ∀ x ∉ s, f x = 0)
     (hg : ∀ x ∉ s, g x = 0) : f = g :=
@@ -101,6 +123,37 @@ theorem EqOn.eq_of_notMem [Zero β] {g : α → β} (hfg : EqOn f g s) (hf : ∀
     by_cases hx : x ∈ s
     · exact hfg hx
     · rw [hf x hx, hg x hx]
+
+/-- Given a map `f : α → β`, an involution `conj : β → β`, and a set `S ⊆ range f` disjoint from
+the fixed points of `conj`, there exists `V : Set α` choosing exactly one preimage above each
+conjugate pair `{w, conj w}` (`w ∈ S`). -/
+theorem exists_subset_one_side_of_involutive {S : Set β} (hf : S ⊆ range f) {conj : β → β}
+    (hconj : Function.Involutive conj) (hS : ∀ w ∈ S, conj w ≠ w) :
+    ∃ V : Set α, (∀ u ∈ V, f u ∈ S) ∧ InjOn f V ∧
+      (∀ w ∈ f '' V, conj w ∉ f '' V) ∧ S ∪ conj '' S = f '' V ∪ conj '' (f '' V) := by
+  let pair : α → Sym2 β := fun u ↦ s(f u, conj (f u))
+  obtain ⟨V, hV, hbij⟩ := exists_subset_bijOn (f ⁻¹' S) pair
+  have hcover : ∀ w ∈ S, ∃ v ∈ V, f v = w ∨ f v = conj w := fun w hw ↦ by
+    obtain ⟨u, rfl⟩ := hf hw
+    obtain ⟨v, hv, hp⟩ := hbij.surjOn (mem_image_of_mem pair hw)
+    rcases Sym2.eq_iff.mp hp with ⟨h1, _⟩ | ⟨h1, _⟩
+    · exact ⟨v, hv, .inl h1⟩
+    · exact ⟨v, hv, .inr h1⟩
+  have hinj : InjOn f V := InjOn.of_comp (g := fun w : β ↦ s(w, conj w)) hbij.injOn
+  refine ⟨V, fun _ hu ↦ hV hu, hinj, ?_, subset_antisymm ?_ ?_⟩
+  · rintro _ ⟨u, hu, rfl⟩ ⟨v, hv, hvu⟩
+    have hp : pair v = pair u := by simp only [pair, hvu, hconj (f u), Sym2.eq_swap]
+    exact hS (f u) (hV hu) (hvu.symm.trans (congrArg f (hbij.injOn hv hu hp)))
+  · rintro w (hw | ⟨w', hw', rfl⟩)
+    · obtain ⟨v, hv, h1 | h2⟩ := hcover w hw
+      · exact .inl ⟨v, hv, h1⟩
+      · exact .inr ⟨f v, ⟨v, hv, rfl⟩, by rw [h2, hconj]⟩
+    · obtain ⟨v, hv, h1 | h2⟩ := hcover w' hw'
+      · exact .inr ⟨f v, ⟨v, hv, rfl⟩, h1 ▸ rfl⟩
+      · exact .inl ⟨v, hv, h2⟩
+  · rintro w (⟨v, hv, rfl⟩ | ⟨_, ⟨v, hv, rfl⟩, rfl⟩)
+    · exact .inl (hV hv)
+    · exact .inr ⟨f v, hV hv, rfl⟩
 
 end Set
 

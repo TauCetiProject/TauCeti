@@ -94,13 +94,8 @@ theorem mul_tsum_div_natCard_algEquiv_eq_of_inertiaDegree_eq {f : ℕ} (hf : f �
       ∑' E : R_U, w (E.val.restrictScalars K) /
         Nat.card (E.val ≃ₐ[unramifiedExtension K (SeparableClosure K) f] E.val) := by
   let U := unramifiedExtension K (SeparableClosure K) f
-  have hRK_le : ∀ M ∈ R_K, U ≤ M := by
-    intro M hM
-    have hMdeg : M.inertiaDegree = f := hS_deg M (hRK_sub hM)
-    have : Module.Finite K M := by
-      by_contra h
-      exact hf (hMdeg.symm.trans (M.inertiaDegree_eq_zero_iff.2 h))
-    simpa [U, hMdeg] using M.unramifiedExtension_inertiaDegree_le
+  have hRK_le : ∀ M ∈ R_K, U ≤ M := fun M hM ↦
+    M.unramifiedExtension_le_of_inertiaDegree_eq hf (hS_deg M (hRK_sub hM))
   have hmul := mul_tsum_div_natCard_algEquiv_eq_of_le hS_iso hRK_le hRK_sub hRK hRU_sub hRU w hw
   rwa [natCard_algEquiv_unramifiedExtension hf] at hmul
 

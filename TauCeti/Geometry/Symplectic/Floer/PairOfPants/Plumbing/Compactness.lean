@@ -11,8 +11,9 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Action
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Energy
 import TauCeti.Geometry.Symplectic.Floer.Compactness.Bubbling
+import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
+import TauCeti.Geometry.Symplectic.Floer.Compactness.EnergyDensity
 import TauCeti.Geometry.Symplectic.Floer.Compactness.Exhaustion
-import TauCeti.Geometry.Symplectic.Floer.Compactness.Exhaustion.Closed
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Manifold
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
@@ -115,34 +116,41 @@ the receiving pair of pants for `J`, the limit `v'` on `Ω' \ Z'` that of the in
 `J'`, and in every chart of `M` the derivatives of the coordinate expressions converge locally
 uniformly
 (`exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset_plumbedPerturbation`). On
-each piece the data no longer depend on `Lₖ`, so the elliptic `C¹` convergence theorem for fixed
-data (`IsNondegenerate.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn` in the
+each piece the data no longer depend on `Lₖ`: on `S_R` a solution `u` for the plumbed perturbation
+solves the Floer equation of the receiving pair of pants, and `u ∘ ψ_L` that of the inserted one
+(`contMDiffOn_and_isComplexLinearMap_of_plumbedPerturbation` and
+`contMDiffOn_and_isComplexLinearMap_comp_realChart_plumbingMap` in the namespace
+`TauCeti.SmoothTwoForm`). So the elliptic `C¹` convergence theorem for fixed data
+(`IsNondegenerate.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn` in the
 namespace `TauCeti.SmoothTwoForm`) applies, with the bounds on the energy densities off the
 bubbling points. A limit must be a Floer solution before the theorems on the convergence of its
 ends to periodic orbits and on the removal of its punctures can be applied to it.
 
 These theorems also need the limit to have finite energy. Along a further subsequence no energy is
-created in the limit on either piece
+created in the limit by the two pieces together
 (`exists_pos_forall_tendsto_setIntegral_and_setIntegral_add_sum_le_plumbedPerturbation`): the
 energy density of `v` is integrable over `Ω \ Z`, every bubbling point `z ∈ Z` carries a mass
 `m z ≥ δ`, to which the energies of the solutions over small discs about `z` converge once the
-energy of `v` over the punctured disc is removed, and `∫_{Ω \ Z} ρ(v) + ∑_{z ∈ Z} m z ≤ E`; the same
-holds for `v'` on `Ω' \ Z'`. Where the maps converge in `C¹` their energy densities converge
-locally uniformly, so this is the energy accounting for converging densities
-(`TauCeti.exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_of_concentration`),
-applied to each piece with the bound `E` on the energy of a solution. A bound on the energies of
-the two pieces together is not treated here.
+energy of `v` over the punctured disc is removed, the same holds for `v'` on `Ω' \ Z'` with masses
+`m'`, and
 
-When `Lₖ → ∞`, the theorem for solutions on
-exhausting domains in a closed manifold
-(`IsNondegenerate.exists_tendstoLocallyUniformlyOn_comp_subseq_off_discrete` in the namespace
-`TauCeti.SmoothTwoForm`) applies on each whole piece, as for a vector space target, and gives the
-convergence of `uₖ` on `S` and of `uₖ ∘ ψ_{Lₖ}` on `S` off sets of bubbling points meeting every
-compact subset of `S` in finitely many points
-(`exists_tendstoLocallyUniformlyOn_comp_subseq_off_discrete_plumbedPerturbation`). These limits
-are the candidates for the two pieces of a broken-product limit of the associativity family; that
-they solve the Floer equation on the whole pieces, extend over the bubbling points and come with
-bubbles and broken cylinders is not treated here.
+`∫_{Ω \ Z} ρ(v) + ∑_{z ∈ Z} m z + ∫_{Ω' \ Z'} ρ'(v') + ∑_{z ∈ Z'} m' z ≤ E`.
+
+For `Lₖ ≥ 2R + 2` the window `Ω` and the image `ψ_{Lₖ}(Ω')` of the other window are disjoint in
+`Σ_{Lₖ}`, so the energies of a solution over the two windows are together at most `E`
+(`setIntegral_floerEnergyDensity_add_setIntegral_comp_realChart_plumbingMap_le` in the namespace
+`TauCeti.SmoothTwoForm`).
+Where the maps converge in `C¹` their energy densities converge locally uniformly, so this is the
+energy accounting for finitely many sequences of converging densities with a joint bound
+(`TauCeti.exists_strictMono_forall_tendsto_setIntegral_ball_and_sum_setIntegral_add_sum_le`),
+in its `_of_concentration` form giving masses at least `δ` at the bubbling points.
+
+The restrictions of a solution to the two pieces, with their Floer equations and energy bounds,
+are `contMDiffOn_and_isComplexLinearMap_and_integral_le_of_plumbedPerturbation` (receiving piece)
+and `contMDiffOn_and_isComplexLinearMap_and_integral_le_comp_realChart_plumbingMap` (inserted
+piece), in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`. When `Lₖ → ∞`, convergence on
+the whole of both pieces in a closed manifold is in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Compactness.Global`.
 
 ## References
 
@@ -175,30 +183,6 @@ private theorem TauCeti.ThricePuncturedSphere.Puncture.preimage_truncation_subse
     fun w hw ↦ ?_⟩
   simp only [mem_ofPred_eq, equivRealProdCLM_symm_realChart]
   exact plumbingMap_mem_plumbedSphere_of_mem_truncation hq hL (truncation_mono hRL hw)
-
-/-- As `Lₖ → ∞`, the interiors `Uₖ` of the truncations `S_{(Lₖ - 2)/2}`, read in real coordinates,
-exhaust `S`: they are open subsets of the truncations, hence of `S`, they eventually contain every
-compact subset of `S`, and `2 * ((Lₖ - 2) / 2) + 2 ≤ Lₖ`. -/
-private theorem TauCeti.ThricePuncturedSphere.exhaustion_interior_truncation
-    {L : ℕ → ℝ} (hL : Tendsto L atTop atTop) :
-    (∀ k, IsOpen (Complex.equivRealProdCLM.symm ⁻¹' interior (truncation ((L k - 2) / 2)))) ∧
-      (∀ k, Complex.equivRealProdCLM.symm ⁻¹' interior (truncation ((L k - 2) / 2)) ⊆
-        Complex.equivRealProdCLM.symm ⁻¹' truncation ((L k - 2) / 2)) ∧
-      (∀ k, Complex.equivRealProdCLM.symm ⁻¹' interior (truncation ((L k - 2) / 2)) ⊆
-        Floer.thricePuncturedSphereReal) ∧
-      (∀ C, IsCompact C → C ⊆ Floer.thricePuncturedSphereReal → ∀ᶠ k in atTop,
-        C ⊆ Complex.equivRealProdCLM.symm ⁻¹' interior (truncation ((L k - 2) / 2))) ∧
-      ∀ k, 2 * ((L k - 2) / 2) + 2 ≤ L k := by
-  refine ⟨fun _ ↦ isOpen_interior.preimage Complex.equivRealProdCLM.symm.continuous,
-    fun _ ↦ preimage_mono interior_subset,
-    fun _ ↦ (preimage_mono interior_subset).trans
-      (Floer.preimage_truncation_subset_thricePuncturedSphereReal _),
-    fun C hC hCS ↦ ?_, fun _ ↦ by linarith⟩
-  obtain ⟨R, hR⟩ := exists_subset_interior_truncation
-    (hC.image Complex.equivRealProdCLM.symm.continuous) (image_subset_iff.2 hCS)
-  filter_upwards [hL.eventually_ge_atTop (2 * R + 2)] with k hk
-  exact (image_subset_iff.1 hR).trans
-    (preimage_mono (interior_mono (truncation_mono (by linarith))))
 
 namespace TauCeti.SymplecticForm
 
@@ -554,17 +538,90 @@ private theorem preimage_truncation_max_subset_plumbedSphere (hq : q ≠ inf) {R
   exact ⟨preimage_mono (truncation_mono (le_max_left R 0)),
     preimage_truncation_subset_plumbedSphere hq hL (max_le (by linarith) (by linarith))⟩
 
-omit [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] in
-/-- **The receiving piece.** Let `u` be a `C³` solution of the Floer equation of the plumbed
-perturbation on the four-punctured sphere `Σ_L`, `L > 4`, with Floer energy at most `E`. On an
-open subset `Ω` of the truncation `S_R` of the receiving pair of pants, `L ≥ 2R + 2`, it is a `C³`
-solution of the Floer equation of the receiving pair of pants, with integrable energy density
-and energy at most `E` over `Ω`. -/
-private theorem floer_restrict_receiving (hω : ω.IsNondegenerate) (hq : q ≠ inf)
+omit [FiniteDimensional ℝ E] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] in
+/-- **The receiving piece.** Let `L > 4` and `2R + 2 ≤ L`. A `Cⁿ` solution `u` of the Floer
+equation of the plumbed perturbation on the four-punctured sphere `Σ_L`, for structures `Jk`, is
+on every subset `Ω` of the truncation `S_R` of the receiving pair of pants a `Cⁿ` solution of the
+Floer equation of the receiving pair of pants for `Jk`: on `S_R` the two perturbations agree. -/
+theorem _root_.TauCeti.SmoothTwoForm.contMDiffOn_and_isComplexLinearMap_of_plumbedPerturbation
+    (ω : SmoothTwoForm I M) (hq : q ≠ inf) (hab : Hb q = Ha inf) {R L : ℝ} (hL : 4 < L)
+    (hLR : 2 * R + 2 ≤ L) {Ω : Set (ℝ × ℝ)}
+    (hΩT : Ω ⊆ Complex.equivRealProdCLM.symm ⁻¹' truncation R) {n : WithTop ℕ∞} {u : ℝ × ℝ → M}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u {z | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
+      Complex.equivRealProdCLM.symm z ≠ 1) ∧ Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1})
+    {Jk : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hfl : ∀ z ∈ {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
+      Complex.equivRealProdCLM.symm z ≠ 1) ∧ Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1},
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jk z (u z)) (ω.perturbedMFDeriv
+        (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x Complex.I)
+        u z).toLinearMap) :
+    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u Ω ∧
+      ∀ z ∈ Ω, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jk z (u z))
+        (ω.perturbedMFDeriv
+          (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x Complex.I)
+          u z).toLinearMap := by
+  -- The truncation `S_{max R 0}` lies in `Σ_L`.
+  obtain ⟨hTT₀, hTP, -⟩ := preimage_truncation_max_subset_plumbedSphere hq hL hLR
+  -- On `S_R` the plumbed datum is the datum of the receiving pair of pants.
+  exact ⟨hu.mono fun z hz ↦ hTP (hTT₀ (hΩT hz)), fun z hz ↦
+    ω.perturbedMFDeriv_plumbedPerturbation_of_mem_truncation hq hab (L := L) (by linarith) u
+      (hΩT hz) ▸ hfl z (hTP (hTT₀ (hΩT hz)))⟩
+
+omit [FiniteDimensional ℝ E] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] in
+/-- **The inserted piece.** Let `L > 4` and `2R + 2 ≤ L`. If `u` is a `Cⁿ` solution, `n ≠ 0`, of
+the Floer equation of the plumbed perturbation on the four-punctured sphere `Σ_L`, for structures
+`Jk`, then on every subset `Ω'` of the truncation `S_R` of the inserted pair of pants the map
+`u ∘ ψ_L` is a `Cⁿ` solution of the Floer equation of the inserted pair of pants for the
+structures `Jk ∘ ψ_L`, since the plumbing map `ψ_L` is holomorphic. -/
+theorem _root_.TauCeti.SmoothTwoForm.contMDiffOn_and_isComplexLinearMap_comp_realChart_plumbingMap
+    (ω : SmoothTwoForm I M) (hq : q ≠ inf) (hHa : ∀ r, Periodic (Ha r) 1)
     (hHb : ∀ r, Periodic (Hb r) 1)
+    (hHas : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Ha r)))
+    (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Hb r))) (hab : Hb q = Ha inf)
+    {R L : ℝ} (hL : 4 < L) (hLR : 2 * R + 2 ≤ L) {Ω' : Set (ℝ × ℝ)}
+    (hΩ'T : Ω' ⊆ Complex.equivRealProdCLM.symm ⁻¹' truncation R) {n : WithTop ℕ∞} (hn : n ≠ 0)
+    {u : ℝ × ℝ → M}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u {z | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
+      Complex.equivRealProdCLM.symm z ≠ 1) ∧ Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1})
+    {Jk : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hfl : ∀ z ∈ {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
+      Complex.equivRealProdCLM.symm z ≠ 1) ∧ Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1},
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jk z (u z)) (ω.perturbedMFDeriv
+        (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x Complex.I)
+        u z).toLinearMap) :
+    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n (u ∘ realChart (q.plumbingMap L)) Ω' ∧
+      ∀ w ∈ Ω', IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (Jk (realChart (q.plumbingMap L) w) (u (realChart (q.plumbingMap L) w)))
+        (ω.perturbedMFDeriv
+          (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x Complex.I)
+          (u ∘ realChart (q.plumbingMap L)) w).toLinearMap := by
+  -- The plumbing chart carries the truncation `S_{max R 0}` into `Σ_L`.
+  obtain ⟨hTT₀, -, hψP⟩ := preimage_truncation_max_subset_plumbedSphere hq hL hLR
+  exact ⟨hu.comp (contDiff_realChart_plumbingMap q L).contMDiff.contMDiffOn
+    fun w hw ↦ hψP (hTT₀ (hΩ'T hw)), fun w hw ↦
+    ω.isComplexLinearMap_perturbedMFDeriv_comp_realChart_plumbingMap hq hHa hHb hHas hHbs hab hL
+      (mem_thricePuncturedSphereReal_iff.1
+        (preimage_truncation_subset_thricePuncturedSphereReal R (hΩ'T hw)))
+      (by linarith [(mem_truncation.1 (hΩ'T hw)).2.2 inf])
+      ((hu.contMDiffAt ((isOpen_plumbedSphere q L).mem_nhds
+        (hψP (hTT₀ (hΩ'T hw))))).mdifferentiableAt hn)
+      (hfl _ (hψP (hTT₀ (hΩ'T hw))))⟩
+
+omit [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] in
+/-- **The receiving piece.** Let `u` be a `Cⁿ` solution, `n ≥ 1`, of the Floer equation of the
+plumbed perturbation on the four-punctured sphere `Σ_L`, `L > 4`, with Floer energy at most `E`. On
+an open subset `Ω` of the truncation `S_R` of the receiving pair of pants, `L ≥ 2R + 2`, it is a
+`Cⁿ` solution of the Floer equation of the receiving pair of pants, with integrable energy density
+and energy at most `E` over `Ω`. -/
+theorem contMDiffOn_and_isComplexLinearMap_and_integral_le_of_plumbedPerturbation
+    (hω : ω.IsNondegenerate) (hq : q ≠ inf) (hHb : ∀ r, Periodic (Hb r) 1)
     (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (Hb r))) (hab : Hb q = Ha inf)
-    {R L : ℝ} (hL : 4 < L) (hLR : 2 * R + 2 ≤ L) {u : ℝ × ℝ → M}
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u {z | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
+    {R L : ℝ} (hL : 4 < L) (hLR : 2 * R + 2 ≤ L) {n : WithTop ℕ∞} (hn : 1 ≤ n) {u : ℝ × ℝ → M}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u {z | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
       Complex.equivRealProdCLM.symm z ≠ 1) ∧ Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1})
     {Jk : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     (hfl : ∀ z ∈ {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
@@ -578,7 +635,7 @@ private theorem floer_restrict_receiving (hω : ω.IsNondegenerate) (hq : q ≠ 
       (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x Complex.I)
       u z) ≤ E) {Ω : Set (ℝ × ℝ)} (hΩ : IsOpen Ω)
     (hΩT : Ω ⊆ Complex.equivRealProdCLM.symm ⁻¹' truncation R) :
-    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u Ω ∧
+    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u Ω ∧
       (∀ z ∈ Ω, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jk z (u z))
         (ω.perturbedMFDeriv
           (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x 1)
@@ -592,32 +649,30 @@ private theorem floer_restrict_receiving (hω : ω.IsNondegenerate) (hq : q ≠ 
         (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x Complex.I)
         u z ≤ E := by
-  -- The truncation `S_{max R 0}` lies in `Σ_L`.
   obtain ⟨hTT₀, hTP, -⟩ := preimage_truncation_max_subset_plumbedSphere hq hL hLR
-  -- On `S_R` the plumbed datum is the datum of the receiving pair of pants.
-  exact ⟨hu.mono fun z hz ↦ hTP (hTT₀ (hΩT hz)), fun z hz ↦
-    ω.perturbedMFDeriv_plumbedPerturbation_of_mem_truncation hq hab (L := L) (by linarith) u
-      (hΩT hz) ▸
-      hfl z (hTP (hTT₀ (hΩT hz))),
+  obtain ⟨hub, hflb⟩ := ω.contMDiffOn_and_isComplexLinearMap_of_plumbedPerturbation hq hab hL hLR
+    hΩT hu hfl
+  exact ⟨hub, hflb,
     (hω.integrableOn_floerEnergyDensity_pairOfPantsPerturbation_truncationAt hHb
       (fun r ↦ (hHbs r).of_le (by norm_num)) (fun _ ↦ le_max_right R 0)
-      (isOpen_plumbedSphere q L) (by rwa [truncationAt_const]) (hu.of_le (by norm_num))).mono_set
+      (isOpen_plumbedSphere q L) (by rwa [truncationAt_const]) (hu.of_le hn)).mono_set
       (by rw [truncationAt_const]; exact hΩT.trans hTT₀),
     ω.setIntegral_floerEnergyDensity_pairOfPantsPerturbation_le hq hab (L := L) (by linarith)
       hΩ.measurableSet hΩT hE⟩
 
 omit [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] in
-/-- **The inserted piece.** Let `u` be a `C³` solution of the Floer equation of the plumbed
-perturbation on the four-punctured sphere `Σ_L`, `L > 4`, with Floer energy at most `E`. On an
-open subset `Ω'` of the truncation `S_R` of the inserted pair of pants, `L ≥ 2R + 2`, the map
-`u ∘ ψ_L` is a `C³` solution of the Floer equation of the inserted pair of pants, for the
+/-- **The inserted piece.** Let `u` be a `Cⁿ` solution, `n ≥ 1`, of the Floer equation of the
+plumbed perturbation on the four-punctured sphere `Σ_L`, `L > 4`, with Floer energy at most `E`. On
+an open subset `Ω'` of the truncation `S_R` of the inserted pair of pants, `L ≥ 2R + 2`, the map
+`u ∘ ψ_L` is a `Cⁿ` solution of the Floer equation of the inserted pair of pants, for the
 structures `Jk ∘ ψ_L`, with integrable energy density and energy at most `E` over `Ω'`. -/
-private theorem floer_comp_plumbingMap_inserted (hω : ω.IsNondegenerate) (hq : q ≠ inf)
-    (hHa : ∀ r, Periodic (Ha r) 1) (hHb : ∀ r, Periodic (Hb r) 1)
+theorem contMDiffOn_and_isComplexLinearMap_and_integral_le_comp_realChart_plumbingMap
+    (hω : ω.IsNondegenerate) (hq : q ≠ inf) (hHa : ∀ r, Periodic (Ha r) 1)
+    (hHb : ∀ r, Periodic (Hb r) 1)
     (hHas : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (Ha r)))
     (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (Hb r))) (hab : Hb q = Ha inf)
-    {R L : ℝ} (hL : 4 < L) (hLR : 2 * R + 2 ≤ L) {u : ℝ × ℝ → M}
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u {z | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
+    {R L : ℝ} (hL : 4 < L) (hLR : 2 * R + 2 ≤ L) {n : WithTop ℕ∞} (hn : 1 ≤ n) {u : ℝ × ℝ → M}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u {z | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
       Complex.equivRealProdCLM.symm z ≠ 1) ∧ Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1})
     {Jk : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     (hfl : ∀ z ∈ {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
@@ -631,7 +686,7 @@ private theorem floer_comp_plumbingMap_inserted (hω : ω.IsNondegenerate) (hq :
       (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x Complex.I)
       u z) ≤ E) {Ω' : Set (ℝ × ℝ)} (hΩ' : IsOpen Ω')
     (hΩ'T : Ω' ⊆ Complex.equivRealProdCLM.symm ⁻¹' truncation R) :
-    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (u ∘ realChart (q.plumbingMap L)) Ω' ∧
+    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n (u ∘ realChart (q.plumbingMap L)) Ω' ∧
       (∀ w ∈ Ω', IsComplexLinearMap (AlmostComplexStructure.product ℝ)
         (Jk (realChart (q.plumbingMap L) w) (u (realChart (q.plumbingMap L) w)))
         (ω.perturbedMFDeriv
@@ -648,25 +703,20 @@ private theorem floer_comp_plumbingMap_inserted (hω : ω.IsNondegenerate) (hq :
         (u ∘ realChart (q.plumbingMap L)) w ≤ E := by
   -- The plumbing chart carries the truncation `S_{max R 0}` into `Σ_L`.
   obtain ⟨hTT₀, -, hψP⟩ := preimage_truncation_max_subset_plumbedSphere hq hL hLR
-  have hψ : ContDiff ℝ 3 (realChart (q.plumbingMap L)) := contDiff_realChart_plumbingMap q L
+  have hψ : ContDiff ℝ n (realChart (q.plumbingMap L)) := contDiff_realChart_plumbingMap q L
   have hua := hu.comp hψ.contMDiff.contMDiffOn (mapsTo_preimage _ _)
-  refine ⟨hua.mono fun w hw ↦ hψP (hTT₀ (hΩ'T hw)), fun w hw ↦
-    ω.isComplexLinearMap_perturbedMFDeriv_comp_realChart_plumbingMap hq hHa hHb
-      (fun r ↦ (hHas r).of_le (by norm_num)) (fun r ↦ (hHbs r).of_le (by norm_num)) hab hL
-      (mem_thricePuncturedSphereReal_iff.1
-        (preimage_truncation_subset_thricePuncturedSphereReal R (hΩ'T hw)))
-      (by linarith [(mem_truncation.1 (hΩ'T hw)).2.2 inf])
-      (((hu.contMDiffAt ((isOpen_plumbedSphere q L).mem_nhds
-        (hψP (hTT₀ (hΩ'T hw))))).mdifferentiableAt (by norm_num)))
-      (hfl _ (hψP (hTT₀ (hΩ'T hw)))),
+  obtain ⟨hua', hfla⟩ := ω.contMDiffOn_and_isComplexLinearMap_comp_realChart_plumbingMap hq hHa hHb
+    (fun r ↦ (hHas r).of_le (by norm_num)) (fun r ↦ (hHbs r).of_le (by norm_num)) hab hL hLR hΩ'T
+    (one_pos.trans_le hn).ne' hu hfl
+  refine ⟨hua', hfla,
     (hω.integrableOn_floerEnergyDensity_pairOfPantsPerturbation_truncationAt hHa
       (fun r ↦ (hHas r).of_le (by norm_num)) (fun _ ↦ le_max_right R 0)
       ((isOpen_plumbedSphere q L).preimage hψ.continuous) (by rwa [truncationAt_const])
-      (hua.of_le (by norm_num))).mono_set (by rw [truncationAt_const]; exact hΩ'T.trans hTT₀), ?_⟩
+      (hua.of_le hn)).mono_set (by rw [truncationAt_const]; exact hΩ'T.trans hTT₀), ?_⟩
   -- The energy of `u ∘ ψ_L` over `Ω'` is the energy of `u` over `ψ_L(Ω')`.
   rw [← ω.integral_floerEnergyDensity_plumbedPerturbation_inserted hq hHa hHb
     (fun r ↦ (hHas r).of_le (by norm_num)) (fun r ↦ (hHbs r).of_le (by norm_num)) hab hL
-    (hu.of_le (by norm_num)) hΩ'.measurableSet fun w hw ↦
+    (hu.of_le hn) hΩ'.measurableSet fun w hw ↦
       ⟨preimage_truncation_subset_thricePuncturedSphereReal R (hΩ'T hw), by
         linarith [(mem_truncation.1 (hΩ'T hw)).2.2 inf]⟩]
   exact setIntegral_le_of_lintegral_ofReal_le hE _
@@ -764,10 +814,12 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_plumbedPer
   refine ⟨min δ δ', lt_min hδ hδ', fun Ω Ω' L u Jk E hΩ hΩT hΩ' hΩ'T hL4 hLR hu hfl hJΩ hJΩ' hE
     huK huK' ↦ ?_⟩
   -- Restricted to each piece, the solutions solve the Floer equation of that pair of pants.
-  have hb (k : ℕ) := floer_restrict_receiving hω hq hHb hHbs hab (hL4 k) (hLR k) (hu k) (hfl k)
-    (hE k) hΩ hΩT
-  have ha (k : ℕ) := floer_comp_plumbingMap_inserted hω hq hHa hHb hHas hHbs hab (hL4 k) (hLR k)
-    (hu k) (hfl k) (hE k) hΩ' hΩ'T
+  have hb (k : ℕ) :=
+    hω.contMDiffOn_and_isComplexLinearMap_and_integral_le_of_plumbedPerturbation hq hHb hHbs hab
+      (hL4 k) (hLR k) (by norm_num) (hu k) (hfl k) (hE k) hΩ hΩT
+  have ha (k : ℕ) :=
+    hω.contMDiffOn_and_isComplexLinearMap_and_integral_le_comp_realChart_plumbingMap hq hHa hHb
+      hHas hHbs hab (hL4 k) (hLR k) (by norm_num) (hu k) (hfl k) (hE k) hΩ' hΩ'T
   -- Compactness on the receiving pair of pants, then on the inserted one along the subsequence.
   obtain ⟨σ, Z, v, hσ, hZΩ, hZE, -, -, hvc, hvK, hlim, hpt⟩ := hconv hΩ hΩT (fun k ↦ (hb k).1)
     (fun k z hz ↦ hJΩ k z hz ▸ (hb k).2.1 z hz) huK (fun k ↦ (hb k).2.2.1) fun k ↦ (hb k).2.2.2
@@ -906,10 +958,12 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_plumb
   refine ⟨min δ δ', lt_min hδ hδ', fun Ω Ω' L u Jk E hΩ hΩT hΩ' hΩ'T hL4 hLR hu hfl hJΩ hJΩ' hE ↦
     ?_⟩
   -- Restricted to each piece, the solutions solve the Floer equation of that pair of pants.
-  have hb (k : ℕ) := floer_restrict_receiving hω hq hHb hHbs hab (hL4 k) (hLR k) (hu k) (hfl k)
-    (hE k) hΩ hΩT
-  have ha (k : ℕ) := floer_comp_plumbingMap_inserted hω hq hHa hHb hHas hHbs hab (hL4 k) (hLR k)
-    (hu k) (hfl k) (hE k) hΩ' hΩ'T
+  have hb (k : ℕ) :=
+    hω.contMDiffOn_and_isComplexLinearMap_and_integral_le_of_plumbedPerturbation hq hHb hHbs hab
+      (hL4 k) (hLR k) (by norm_num) (hu k) (hfl k) (hE k) hΩ hΩT
+  have ha (k : ℕ) :=
+    hω.contMDiffOn_and_isComplexLinearMap_and_integral_le_comp_realChart_plumbingMap hq hHa hHb
+      hHas hHbs hab (hL4 k) (hLR k) (by norm_num) (hu k) (hfl k) (hE k) hΩ' hΩ'T
   -- Compactness on the receiving pair of pants, then on the inserted one along the subsequence.
   obtain ⟨σ, hσ, Z, hZΩ, hZE, hZ, hbd, v, hvc, hlim, hpt⟩ := hconv hΩ hΩT (fun k ↦ (hb k).1)
     (fun k z hz ↦ hJΩ k z hz ▸ (hb k).2.1 z hz) (fun k ↦ (hb k).2.2.1) fun k ↦ (hb k).2.2.2
@@ -1062,8 +1116,9 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset_plu
     (fun x _ ↦ (he x).continuousAt.continuousWithinAt) he_inj.injOn (fun z hz ↦ hJt z (hST hz))
     (fun n ↦ (hu (σ n)).mono fun z hz ↦ (hP (σ n)).2.1 ((hP (σ n)).1 (hST hz)))
     (fun _ ↦ mapsTo_univ _ _)
-    (fun n z hz ↦ hJΩ (σ n) z hz.1 ▸ (floer_restrict_receiving hω hq hHb hHbs hab (hL4 (σ n))
-      (hLR (σ n)) (hu3 (σ n)) (hfl (σ n)) (hE (σ n)) hΩ hΩT).2.1 z hz.1)
+    (fun n z hz ↦ hJΩ (σ n) z hz.1 ▸
+      (hω.contMDiffOn_and_isComplexLinearMap_and_integral_le_of_plumbedPerturbation hq hHb hHbs hab
+        (hL4 (σ n)) (hLR (σ n)) (by norm_num) (hu3 (σ n)) (hfl (σ n)) (hE (σ n)) hΩ hΩT).2.1 z hz.1)
     hbd hvc (mapsTo_univ _ _) hlim hpt
   -- On the inserted pair of pants, the limit of the `uₖ ∘ ψ_{Lₖ}`.
   obtain ⟨hvC1', hdconv', hvfl'⟩ :=
@@ -1076,8 +1131,10 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset_plu
       fun w hw ↦ (hP (σ n)).2.2 ((hP (σ n)).1 (hST' hw)))
     (fun _ ↦ mapsTo_univ _ _)
     (fun n w hw ↦ by
-      have h := (floer_comp_plumbingMap_inserted hω hq hHa hHb hHas hHbs hab (hL4 (σ n))
-        (hLR (σ n)) (hu3 (σ n)) (hfl (σ n)) (hE (σ n)) hΩ' hΩ'T).2.1 w hw.1
+      have h :=
+        (hω.contMDiffOn_and_isComplexLinearMap_and_integral_le_comp_realChart_plumbingMap hq hHa
+          hHb hHas hHbs hab (hL4 (σ n)) (hLR (σ n)) (by norm_num) (hu3 (σ n)) (hfl (σ n))
+          (hE (σ n)) hΩ' hΩ'T).2.1 w hw.1
       rwa [hJΩ' (σ n) w hw.1] at h)
     hbd' hvc' (mapsTo_univ _ _) hlim' hpt'
   exact ⟨σ, Z, Z', v, v', hσ, hZΩ, hZE, hZΩ', hZE', hZ, hZ', hvC1, hlim, hpt,
@@ -1100,12 +1157,14 @@ such that moreover:
 * the energy density of `v` for the receiving pair of pants is integrable over `Ω \ Z`, and every
   `z ∈ Z` carries a mass `m z ≥ δ`: for every small `ε > 0` the energy of `u_{σ n}` over the disc
   `B_ε(z)` converges to `m z` plus the energy of `v` over the punctured disc;
-* `∫_{Ω \ Z} ρ(v) + ∑_{z ∈ Z} m z ≤ E`;
 * the same holds on the inserted pair of pants, for `v'`, the maps `u_{σ n} ∘ ψ_{L_{σ n}}` and
-  masses `m'` at the points of `Z'`.
+  masses `m'` at the points of `Z'`;
+* the energies of `v` off `Z` and of `v'` off `Z'`, together with all the masses, are at most `E`:
+  `∫_{Ω \ Z} ρ(v) + ∑_{z ∈ Z} m z + ∫_{Ω' \ Z'} ρ'(v') + ∑_{z ∈ Z'} m' z ≤ E`, for the energy
+  densities `ρ` and `ρ'` of the receiving and the inserted pair of pants.
 
-So no energy is created in the limit on either piece, and each limit has finite energy off its
-bubbling points. -/
+So no energy is created in the limit by the two pieces together, and each limit has finite energy
+off its bubbling points. In particular `#Z * δ + #Z' * δ ≤ E`. -/
 theorem exists_pos_forall_tendsto_setIntegral_and_setIntegral_add_sum_le_plumbedPerturbation
     (hω : ω.IsNondegenerate) (hq : q ≠ inf) (hHa : ∀ r, Periodic (Ha r) 1)
     (hHb : ∀ r, Periodic (Hb r) 1)
@@ -1191,10 +1250,6 @@ theorem exists_pos_forall_tendsto_setIntegral_and_setIntegral_add_sum_le_plumbed
             (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x 1)
             (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x Complex.I)
             v y))) ∧
-        (∫ y in Ω \ ↑Z, ω.floerEnergyDensity
-          (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x Complex.I)
-          v y) + ∑ z ∈ Z, m z ≤ E ∧
         -- The inserted pair of pants.
         (∀ z ∈ Z', ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε ∩ Ω', ω.floerEnergyDensity
           (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x 1)
@@ -1226,10 +1281,15 @@ theorem exists_pos_forall_tendsto_setIntegral_and_setIntegral_add_sum_le_plumbed
             (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x 1)
             (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x Complex.I)
             v' y))) ∧
-        (∫ y in Ω' \ ↑Z', ω.floerEnergyDensity
-          (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x Complex.I)
-          v' y) + ∑ z ∈ Z', m' z ≤ E := by
+        -- The two pieces together.
+        (∫ y in Ω \ ↑Z, ω.floerEnergyDensity
+          (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x Complex.I)
+          v y) + ∑ z ∈ Z, m z +
+          ((∫ y in Ω' \ ↑Z', ω.floerEnergyDensity
+            (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x Complex.I)
+            v' y) + ∑ z ∈ Z', m' z) ≤ E := by
   obtain ⟨δ, hδ, h1⟩ :=
     hω.exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset_plumbedPerturbation hq
       hHa hHb hHas hHbs hab R hJ hJ' hJt hJ't he he_inj hc hJc hJ'c hBb hBa
@@ -1239,165 +1299,75 @@ theorem exists_pos_forall_tendsto_setIntegral_and_setIntegral_add_sum_le_plumbed
   have hu3 (k : ℕ) := (hu k).of_le (m := 3) (by norm_cast)
   -- On each piece the solutions solve the Floer equation of that pair of pants, with integrable
   -- energy densities and energy at most `E`.
-  have hb (k : ℕ) := floer_restrict_receiving hω hq hHb hHbs hab (hL4 k) (hLR k) (hu3 k) (hfl k)
-    (hE k) hΩ hΩT
-  have ha (k : ℕ) := floer_comp_plumbingMap_inserted hω hq hHa hHb hHas hHbs hab (hL4 k) (hLR k)
-    (hu3 k) (hfl k) (hE k) hΩ' hΩ'T
+  have hb (k : ℕ) :=
+    hω.contMDiffOn_and_isComplexLinearMap_and_integral_le_of_plumbedPerturbation hq hHb hHbs hab
+      (hL4 k) (hLR k) (by norm_num) (hu3 k) (hfl k) (hE k) hΩ hΩT
+  have ha (k : ℕ) :=
+    hω.contMDiffOn_and_isComplexLinearMap_and_integral_le_comp_realChart_plumbingMap hq hHa hHb
+      hHas hHbs hab (hL4 k) (hLR k) (by norm_num) (hu3 k) (hfl k) (hE k) hΩ' hΩ'T
   have hTS := preimage_truncation_subset_thricePuncturedSphereReal R
-  -- The data of each piece do not depend on a parameter: take it in `Unit`.
-  have hX {H : Puncture → ℝ → M → ℝ} (hH : ∀ r, Periodic (H r) 1)
-      (hHs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H r))) (w : ℂ) (α : M)
-      (_ : α ∈ univ) :=
-    continuousOn_hamiltonianVectorFieldInChartAt_uncurry_const (R := Unit)
-      (T := (univ ×ˢ thricePuncturedSphereReal) ×ˢ (extChartAt I α).target)
-      (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hH hHs w
-        α).continuousOn fun _ hq ↦ ⟨hq.1.2, hq.2⟩
-  have hΩW {Ω : Set (ℝ × ℝ)} (hΩT : Ω ⊆ equivRealProdCLM.symm ⁻¹' truncation R)
-      {Z : Finset (ℝ × ℝ)} (z : ℝ × ℝ) (hz : z ∈ Ω \ ↑Z) : _ ∈ 𝓝 ((), z) :=
-    prod_mem_nhds univ_mem (isOpen_thricePuncturedSphereReal.mem_nhds (hTS (hΩT hz.1)))
-  -- On the receiving pair of pants the energy densities converge off `Z`, so the bubbling points
-  -- carry masses accounting for the energy, along a subsequence `ψ`.
-  obtain ⟨ψ, m, hψ, hint, hconcψ, hδm, hm, hmE⟩ :=
-    hω.exists_strictMono_tendsto_setIntegral_floerEnergyDensity_ball_and_setIntegral_add_sum_le
-      (J := fun _ ↦ J) isCompact_univ (hX hHb hHbs 1) (hX hHb hHbs Complex.I)
-      (fun x _ ↦ (he x).continuousAt.continuousWithinAt) he_inj.injOn hΩ hZΩ tendsto_const_nhds
-      (hΩW hΩT) (fun _ y hy ↦ hJt y (hΩT hy))
-      (fun n ↦ (hb (σ n)).1.mdifferentiableOn (by norm_num)) (fun _ ↦ mapsTo_univ _ _)
-      (fun n y hy ↦ hJΩ (σ n) y hy ▸ (hb (σ n)).2.1 y hy) (fun n ↦ (hb (σ n)).2.2.1)
-      (fun n ↦ (hb (σ n)).2.2.2) hZ hv (mapsTo_univ _ _) hlim fun α _ ↦ hdconv α
-  -- On the inserted pair of pants the same, along `σ ∘ ψ` and a further subsequence `ψ'`.
-  obtain ⟨ψ', m', hψ', hint', hconcψ', hδm', hm', hmE'⟩ :=
-    hω.exists_strictMono_tendsto_setIntegral_floerEnergyDensity_ball_and_setIntegral_add_sum_le
-      (J := fun _ ↦ J') isCompact_univ (hX hHa hHas 1) (hX hHa hHas Complex.I)
-      (fun x _ ↦ (he x).continuousAt.continuousWithinAt) he_inj.injOn hΩ' hZΩ' tendsto_const_nhds
-      (hΩW hΩ'T) (fun _ w hw ↦ hJ't w (hΩ'T hw))
-      (fun n ↦ (ha (σ (ψ n))).1.mdifferentiableOn (by norm_num)) (fun _ ↦ mapsTo_univ _ _)
-      (fun n w hw ↦ hJΩ' (σ (ψ n)) w hw ▸ (ha (σ (ψ n))).2.1 w hw)
-      (fun n ↦ (ha (σ (ψ n))).2.2.1) (fun n ↦ (ha (σ (ψ n))).2.2.2)
-      (fun z hz ε hε ↦ hψ.tendsto_atTop.eventually (hZ' z hz ε hε)) hv' (mapsTo_univ _ _)
-      (hlim'.comp_tendsto hψ.tendsto_atTop) fun α _ ↦ (hdconv' α).comp_tendsto hψ.tendsto_atTop
-  refine ⟨σ ∘ ψ ∘ ψ', Z, Z', v, v', m, m', hσ.comp (hψ.comp hψ'), hZΩ, hZΩ',
-    fun z hz ε hε ↦ hψ'.tendsto_atTop.eventually (hconcψ z hz ε hε), hv,
-    hlim.comp_tendsto (hψ.comp hψ').tendsto_atTop,
-    fun y hy ↦ (hpt y hy).comp (hψ.comp hψ').tendsto_atTop,
-    fun α ↦ (hdconv α).comp_tendsto (hψ.comp hψ').tendsto_atTop, hvfl, hint, hδm,
-    fun z hz ↦ (hm z hz).mono fun _ h ↦ h.comp hψ'.tendsto_atTop, hmE, hconcψ', hv',
-    hlim'.comp_tendsto (hψ.comp hψ').tendsto_atTop,
-    fun y hy ↦ (hpt' y hy).comp (hψ.comp hψ').tendsto_atTop,
-    fun α ↦ (hdconv' α).comp_tendsto (hψ.comp hψ').tendsto_atTop, hvfl', hint', hδm', hm',
-    hmE'⟩
-
-/-- **Floer solutions on plumbed four-punctured spheres in a closed manifold converge on both whole
-pieces.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, let `Ha`, `Hb` be
-period-one `C³` Hamiltonians on `M` with `Hb q = Ha ∞`, `q ≠ ∞`, and let `J`, `J'` be structures
-on the tangent spaces of `M` over the receiving and the inserted pair of pants `S`, `C²` read in
-the chart at every point of `M` and tamed by `ω` over `S`. Let `e : M → F` be injective and
-differentiable, such as the Whitney embedding, and over each compact subset of `S` let `J` and `J'`
-be uniformly tame with respect to `e` and the pushforwards through `e` of the Hamiltonian vector
-fields of the components of both pair-of-pants perturbations be bounded. Let `uₖ` be `C³`
-solutions of the Floer equation of the plumbed perturbation on the four-punctured spheres
-`Σ_{Lₖ}`, with `Lₖ > 4` and `Lₖ → ∞`, for structures `Jₖ` which agree with `J` on the truncation
-`S_{(Lₖ - 2)/2}` and with `J' ∘ ψ_{Lₖ}⁻¹` on its image under the plumbing map `ψ_{Lₖ}`, as the
-plumbed structure does, and with Floer energy at most `E`. Then there are a subsequence `σ`, sets
-`Z, Z' ⊆ S` meeting every compact subset of `S` in finitely many points, and maps `v`, `v'`,
-continuous on `S \ Z` and `S \ Z'`, such that along `σ` the maps `uₖ` converge to `v` on `S \ Z`,
-and the maps `uₖ ∘ ψ_{Lₖ}` on the inserted pair of pants converge to `v'` on `S \ Z'`, locally
-uniformly after applying `e` and pointwise in `M`. No condition is put on the images of the
-solutions. -/
-theorem exists_tendstoLocallyUniformlyOn_comp_subseq_off_discrete_plumbedPerturbation
-    (hω : ω.IsNondegenerate) (hq : q ≠ inf) (hHa : ∀ r, Periodic (Ha r) 1)
-    (hHb : ∀ r, Periodic (Hb r) 1)
-    (hHas : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (Ha r)))
-    (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (Hb r))) (hab : Hb q = Ha inf)
-    {J J' : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJ : ∀ α, ContDiffOn ℝ 2 (almostComplexInChartAt I α J)
-      (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
-    (hJ' : ∀ α, ContDiffOn ℝ 2 (almostComplexInChartAt I α J')
-      (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
-    (hJt : ∀ z ∈ thricePuncturedSphereReal, ∀ x, (hω.symplecticFormAt x).Tames (J z x))
-    (hJ't : ∀ z ∈ thricePuncturedSphereReal, ∀ x, (hω.symplecticFormAt x).Tames (J' z x))
-    {e : M → F} (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e)
-    (hJc : ∀ C, IsCompact C → C ⊆ thricePuncturedSphereReal → ∃ c > 0, ∀ z ∈ C, ∀ x v,
-      c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J z x v))
-    (hJ'c : ∀ C, IsCompact C → C ⊆ thricePuncturedSphereReal → ∃ c > 0, ∀ z ∈ C, ∀ x v,
-      c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J' z x v))
-    (hBb : ∀ C, IsCompact C → C ⊆ thricePuncturedSphereReal → ∃ B, ∀ z ∈ C, ∀ x,
-      ‖mvfderiv I e x (ω.hamiltonianVectorField
-        (fun y ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) y 1) x)‖ ≤ B ∧
-      ‖mvfderiv I e x (ω.hamiltonianVectorField
-        (fun y ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) y Complex.I) x)‖ ≤
-        B)
-    (hBa : ∀ C, IsCompact C → C ⊆ thricePuncturedSphereReal → ∃ B, ∀ z ∈ C, ∀ x,
-      ‖mvfderiv I e x (ω.hamiltonianVectorField
-        (fun y ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) y 1) x)‖ ≤ B ∧
-      ‖mvfderiv I e x (ω.hamiltonianVectorField
-        (fun y ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) y Complex.I) x)‖ ≤
-        B)
-    {L : ℕ → ℝ} {u : ℕ → ℝ × ℝ → M}
-    {Jk : ℕ → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {E : ℝ≥0}
-    (hL4 : ∀ k, 4 < L k) (hL : Tendsto L atTop atTop)
-    (hu : ∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (u k) {z | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
-      Complex.equivRealProdCLM.symm z ≠ 1) ∧
-      Complex.equivRealProdCLM.symm z ≠ q.plumbingMap (L k) 1})
-    (hfl : ∀ k, ∀ z ∈ {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
-      Complex.equivRealProdCLM.symm z ≠ 1) ∧
-      Complex.equivRealProdCLM.symm z ≠ q.plumbingMap (L k) 1},
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jk k z (u k z)) (ω.perturbedMFDeriv
-        (fun z x ↦ plumbedPerturbation Ha Hb q (L k) (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ plumbedPerturbation Ha Hb q (L k) (Complex.equivRealProdCLM.symm z) x
-          Complex.I)
-        (u k) z).toLinearMap)
-    (hJΩ : ∀ k, ∀ z ∈ Complex.equivRealProdCLM.symm ⁻¹' truncation ((L k - 2) / 2),
-      Jk k z = J z)
-    (hJΩ' : ∀ k, ∀ w ∈ Complex.equivRealProdCLM.symm ⁻¹' truncation ((L k - 2) / 2),
-      Jk k (realChart (q.plumbingMap (L k)) w) = J' w)
-    (hE : ∀ k, ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity
-        (fun z x ↦ plumbedPerturbation Ha Hb q (L k) (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ plumbedPerturbation Ha Hb q (L k) (Complex.equivRealProdCLM.symm z) x
-          Complex.I)
-        (u k) z) ≤ E) :
-    ∃ (σ : ℕ → ℕ) (Z Z' : Set (ℝ × ℝ)) (v v' : ℝ × ℝ → M), StrictMono σ ∧
-      Z ⊆ thricePuncturedSphereReal ∧
-      (∀ C, IsCompact C → C ⊆ thricePuncturedSphereReal → (Z ∩ C).Finite) ∧
-      Z' ⊆ thricePuncturedSphereReal ∧
-      (∀ C, IsCompact C → C ⊆ thricePuncturedSphereReal → (Z' ∩ C).Finite) ∧
-      ContinuousOn v (thricePuncturedSphereReal \ Z) ∧
-      TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (σ n)) (e ∘ v) atTop
-        (thricePuncturedSphereReal \ Z) ∧
-      (∀ y ∈ thricePuncturedSphereReal \ Z, Tendsto (fun n ↦ u (σ n) y) atTop (𝓝 (v y))) ∧
-      ContinuousOn v' (thricePuncturedSphereReal \ Z') ∧
-      TendstoLocallyUniformlyOn (fun n ↦ e ∘ (u (σ n) ∘ realChart (q.plumbingMap (L (σ n)))))
-        (e ∘ v') atTop (thricePuncturedSphereReal \ Z') ∧
-      ∀ y ∈ thricePuncturedSphereReal \ Z',
-        Tendsto (fun n ↦ u (σ n) (realChart (q.plumbingMap (L (σ n))) y)) atTop (𝓝 (v' y)) := by
-  -- The pieces are exhausted by the interiors of the truncations `S_{(Lₖ - 2)/2}`.
-  obtain ⟨hU, hUT, hUS, hUC, hLR⟩ := exhaustion_interior_truncation hL
-  -- Restricted to each piece, the solutions solve the Floer equation of that pair of pants.
-  have hb (k : ℕ) := floer_restrict_receiving hω hq hHb hHbs hab (hL4 k) (hLR k) (hu k) (hfl k)
-    (hE k) (hU k) (hUT k)
-  have ha (k : ℕ) := floer_comp_plumbingMap_inserted hω hq hHa hHb hHas hHbs hab (hL4 k) (hLR k)
-    (hu k) (hfl k) (hE k) (hU k) (hUT k)
-  -- Compactness on the receiving pair of pants, then on the inserted one along the subsequence.
-  obtain ⟨σ, Z, v, hσ, hZS, hZC, -, -, hvc, hlim, hpt⟩ :=
-    hω.exists_tendstoLocallyUniformlyOn_comp_subseq_off_discrete he he_inj
-      isOpen_thricePuncturedSphereReal hJ
-      (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hHb hHbs 1)
-      (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hHb hHbs Complex.I)
-      hJt hJc hBb hU hUS hUC (fun k ↦ (hb k).1)
-      (fun k z hz ↦ hJΩ k z (hUT k hz) ▸ (hb k).2.1 z hz) (fun k ↦ (hb k).2.2.1)
-      fun k ↦ (hb k).2.2.2
-  obtain ⟨σ', Z', v', hσ', hZS', hZC', -, -, hvc', hlim', hpt'⟩ :=
-    hω.exists_tendstoLocallyUniformlyOn_comp_subseq_off_discrete he he_inj
-      isOpen_thricePuncturedSphereReal hJ'
-      (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hHa hHas 1)
-      (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hHa hHas Complex.I)
-      hJ't hJ'c hBa (fun n ↦ hU (σ n)) (fun n ↦ hUS (σ n))
-      (fun C hC hCS ↦ hσ.tendsto_atTop.eventually (hUC C hC hCS)) (fun n ↦ (ha (σ n)).1)
-      (fun n w hw ↦ hJΩ' (σ n) w (hUT (σ n) hw) ▸ (ha (σ n)).2.1 w hw)
-      (fun n ↦ (ha (σ n)).2.2.1) fun n ↦ (ha (σ n)).2.2.2
-  refine ⟨σ ∘ σ', Z, Z', v, v', hσ.comp hσ', hZS, hZC, hZS', hZC', hvc,
-    hlim.comp_tendsto hσ'.tendsto_atTop, fun y hy ↦ (hpt y hy).comp hσ'.tendsto_atTop, hvc',
-    hlim', hpt'⟩
+  -- The energy densities of the solutions and of the limits on the two pieces, indexed by `Bool`:
+  -- `true` for the receiving pair of pants and `false` for the inserted one, read through the
+  -- plumbing chart `ψ_{Lₖ}`.
+  let P (w : ℝ × ℝ → M) := ω.floerEnergyDensity
+    (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x 1)
+    (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x Complex.I) w
+  let P' (w : ℝ × ℝ → M) := ω.floerEnergyDensity
+    (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x 1)
+    (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x Complex.I) w
+  have hHas1 (r : Puncture) : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Ha r)) :=
+    (hHas r).of_le (by norm_num)
+  have hHbs1 (r : Puncture) : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Hb r)) :=
+    (hHbs r).of_le (by norm_num)
+  have hec : Continuous e := MDifferentiable.continuous he
+  -- The energy accounting for the two pieces together. Its hypotheses are checked piece by piece:
+  -- nonnegativity from the Floer equations, integrability from the energy of the solutions, the
+  -- joint bound from the disjointness of the two windows in the four-punctured sphere, and
+  -- convergence of the densities from the `C¹` convergence.
+  obtain ⟨ψ, m, hψ, hint, hconcψ, hδm, hm, hsum⟩ := (
+  exists_strictMono_forall_tendsto_setIntegral_ball_and_sum_setIntegral_add_sum_le_of_concentration
+      (μ := volume) (E := (E : ℝ)) (W := fun b : Bool ↦ bif b then Ω else Ω')
+      (Z := fun b : Bool ↦ bif b then Z else Z')
+      (e := fun (b : Bool) n ↦
+        bif b then P (u (σ n)) else P' (u (σ n) ∘ realChart (q.plumbingMap (L (σ n)))))
+      (f := fun b : Bool ↦ bif b then P v else P' v')
+      (by rintro (_ | _); exacts [hΩ', hΩ]) (by rintro (_ | _); exacts [hZΩ', hZΩ])
+      (by
+        rintro (_ | _) n y hy
+        · exact floerEnergyDensity_nonneg hω (hJ't y (hΩ'T hy) _)
+            (hJΩ' (σ n) y hy ▸ (ha (σ n)).2.1 y hy)
+        · exact floerEnergyDensity_nonneg hω (hJt y (hΩT hy) _)
+            (hJΩ (σ n) y hy ▸ (hb (σ n)).2.1 y hy))
+      (by rintro (_ | _) n; exacts [(ha (σ n)).2.2.1, (hb (σ n)).2.2.1])
+      (fun n ↦ by
+        rw [Fintype.sum_bool]
+        exact ω.setIntegral_floerEnergyDensity_add_setIntegral_comp_realChart_plumbingMap_le hq
+          hHa hHb hHas1 hHbs1 hab (hL4 _) (by linarith [hLR (σ n)])
+          ((hu3 _).of_le (by norm_num)) (hE _) hΩ.measurableSet hΩT hΩ'.measurableSet hΩ'T)
+      (by
+        rintro (_ | _)
+        · exact hω.tendstoLocallyUniformlyOn_floerEnergyDensity_of_contMDiffAt
+            (fun z hz x ↦ contMDiffAt_uncurry_pairOfPantsPerturbation hHa hHas1 hz x 1)
+            (fun z hz x ↦ contMDiffAt_uncurry_pairOfPantsPerturbation hHa hHas1 hz x Complex.I)
+            hec he_inj
+            (hΩ'.sdiff Z'.finite_toSet.isClosed) (sdiff_subset.trans (hΩ'T.trans hTS))
+            (fun n ↦ ((ha (σ n)).1.mdifferentiableOn (by norm_num)).mono sdiff_subset) hv' hlim'
+            hdconv'
+        · exact hω.tendstoLocallyUniformlyOn_floerEnergyDensity_of_contMDiffAt
+            (fun z hz x ↦ contMDiffAt_uncurry_pairOfPantsPerturbation hHb hHbs1 hz x 1)
+            (fun z hz x ↦ contMDiffAt_uncurry_pairOfPantsPerturbation hHb hHbs1 hz x Complex.I)
+            hec he_inj
+            (hΩ.sdiff Z.finite_toSet.isClosed) (sdiff_subset.trans (hΩT.trans hTS))
+            (fun n ↦ ((hb (σ n)).1.mdifferentiableOn (by norm_num)).mono sdiff_subset) hv hlim
+            hdconv)
+      (by rintro (_ | _); exacts [hZ', hZ]))
+  rw [Fintype.sum_bool] at hsum
+  have hψt := hψ.tendsto_atTop
+  exact ⟨σ ∘ ψ, Z, Z', v, v', m true, m false, hσ.comp hψ, hZΩ, hZΩ', hconcψ true, hv,
+    hlim.comp_tendsto hψt, fun y hy ↦ (hpt y hy).comp hψt, fun α ↦ (hdconv α).comp_tendsto hψt,
+    hvfl, hint true, hδm true, hm true, hconcψ false, hv', hlim'.comp_tendsto hψt,
+    fun y hy ↦ (hpt' y hy).comp hψt, fun α ↦ (hdconv' α).comp_tendsto hψt, hvfl', hint false,
+    hδm false, hm false, hsum⟩
 
 end Closed
 

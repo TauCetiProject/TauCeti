@@ -32,10 +32,9 @@ variable {α β : Type*} [DecidableEq α] [DecidableEq β]
   {s : Finset α} {t : Finset β}
 
 private theorem toLeft_mem_link_of_mem_join {ρ : Finset (α ⊕ β)}
-    (hρ : ρ ∈ join K L) (hρst : ρ ∪ s.disjSum t ∈ join K L)
+    (hρst : ρ ∪ s.disjSum t ∈ join K L)
     (hdis : Disjoint ρ (s.disjSum t)) :
     ρ.toLeft = ∅ ∨ ρ.toLeft ∈ link K s := by
-  have hρparts := mem_join_iff.mp hρ
   have hρstparts := mem_join_iff.mp hρst
   by_cases hleft : ρ.toLeft = ∅
   · exact Or.inl hleft
@@ -45,14 +44,13 @@ private theorem toLeft_mem_link_of_mem_join {ρ : Finset (α ⊕ β)}
       rw [Finset.toLeft_union, Finset.toLeft_disjSum] at h
       exact h.resolve_left <| Finset.ne_empty_iff_nonempty.mpr <|
         (Finset.ne_empty_iff_nonempty.mp hleft).mono subset_union_left
-    exact mem_link.mpr ⟨hρparts.2.1.resolve_left hleft,
+    exact mem_link_nonempty.mpr ⟨Finset.ne_empty_iff_nonempty.mp hleft,
       (Finset.disjoint_disjSum_iff.mp hdis).1, hleftUnion⟩
 
 private theorem toRight_mem_link_of_mem_join {ρ : Finset (α ⊕ β)}
-    (hρ : ρ ∈ join K L) (hρst : ρ ∪ s.disjSum t ∈ join K L)
+    (hρst : ρ ∪ s.disjSum t ∈ join K L)
     (hdis : Disjoint ρ (s.disjSum t)) :
     ρ.toRight = ∅ ∨ ρ.toRight ∈ link L t := by
-  have hρparts := mem_join_iff.mp hρ
   have hρstparts := mem_join_iff.mp hρst
   by_cases hright : ρ.toRight = ∅
   · exact Or.inl hright
@@ -62,7 +60,7 @@ private theorem toRight_mem_link_of_mem_join {ρ : Finset (α ⊕ β)}
       rw [Finset.toRight_union, Finset.toRight_disjSum] at h
       exact h.resolve_left <| Finset.ne_empty_iff_nonempty.mpr <|
         (Finset.ne_empty_iff_nonempty.mp hright).mono subset_union_left
-    exact mem_link.mpr ⟨hρparts.2.2.resolve_left hright,
+    exact mem_link_nonempty.mpr ⟨Finset.ne_empty_iff_nonempty.mp hright,
       (Finset.disjoint_disjSum_iff.mp hdis).2, hrightUnion⟩
 
 private theorem toLeft_union_mem_of_mem_link {ρ : Finset (α ⊕ β)}
@@ -97,8 +95,8 @@ theorem link_join (hs : s = ∅ ∨ s ∈ K) (ht : t = ∅ ∨ t ∈ L) :
     rcases mem_link.mp hmem with ⟨hρ, hdis, hρst⟩
     apply mem_join_iff.mpr
     refine ⟨(mem_join_iff.mp hρ).1, ?_, ?_⟩
-    · exact toLeft_mem_link_of_mem_join hρ hρst hdis
-    · exact toRight_mem_link_of_mem_join hρ hρst hdis
+    · exact toLeft_mem_link_of_mem_join hρst hdis
+    · exact toRight_mem_link_of_mem_join hρst hdis
   · intro hmem
     rcases mem_join_iff.mp hmem with ⟨hρne, hleft, hright⟩
     have hρ : ρ ∈ join K L := mem_join_iff.mpr ⟨hρne,

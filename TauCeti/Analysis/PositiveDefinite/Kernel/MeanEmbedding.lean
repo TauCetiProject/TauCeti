@@ -60,6 +60,10 @@ Gibbs kernels `exp (-c / ε)` are required to be positive definite and universal
   `⟪Φ x, m μ - m ν⟫` is `∫ k x y dμ - ∫ k x y dν`.
 * `Matrix.PosSemidef.integrable_kolmogorovFeature`: on a compact space the feature map of a
   continuous kernel is integrable for every finite measure.
+* `Matrix.PosSemidef.integrable_kolmogorovFeature_iff`: an a.e. strongly measurable feature map
+  is integrable exactly when `x ↦ √(re (k x x))` is.
+* `Matrix.PosSemidef.integrable_kolmogorovFeature_of_le`: on a second-countable space the feature
+  map of a continuous kernel with bounded diagonal is integrable for every finite measure.
 * `TauCeti.IsUniversalKernel.ext_of_forall_integral_eq`: on a compact metrizable space, finite
   Borel measures with the same integrals of the sections of a universal kernel are equal.
 * `Matrix.PosSemidef.kernelMeanEmbedding_inj`: for a continuous universal positive-definite kernel
@@ -131,12 +135,35 @@ theorem integrable_kolmogorovFeature {𝕜 : Type*} [RCLike 𝕜] [TopologicalSp
     Integrable hk.kolmogorovFeature μ :=
   ContinuousMap.integrable ⟨_, hk.continuous_kolmogorovFeature hkc⟩ μ
 
+/-- **Integrability criterion for the feature map.** An almost everywhere strongly measurable
+feature map is integrable exactly when the square root of the diagonal of the kernel is, since
+`‖Φ x‖ = √(re (k x x))`. For an unbounded kernel this reduces the integrability of `Φ` to a moment
+condition on `μ`. -/
+theorem integrable_kolmogorovFeature_iff {𝕜 : Type*} [RCLike 𝕜] {k : X → X → 𝕜}
+    (hk : Matrix.PosSemidef k) {μ : Measure X}
+    (hΦ : AEStronglyMeasurable hk.kolmogorovFeature μ) :
+    Integrable hk.kolmogorovFeature μ ↔ Integrable (fun x ↦ √(RCLike.re (k x x))) μ := by
+  rw [← integrable_norm_iff hΦ]
+  simp only [norm_kolmogorovFeature]
+
+/-- On a second-countable space, the canonical feature map of a jointly continuous
+positive-definite kernel whose diagonal is bounded above, `re (k x x) ≤ C`, is integrable for every
+finite measure: it is continuous, hence strongly measurable, and bounded in norm by `√C`. -/
+theorem integrable_kolmogorovFeature_of_le {𝕜 : Type*} [RCLike 𝕜] [TopologicalSpace X]
+    [SecondCountableTopology X] [OpensMeasurableSpace X] {k : X → X → 𝕜}
+    (hk : Matrix.PosSemidef k) (hkc : Continuous (uncurry k)) {C : ℝ}
+    (hC : ∀ x, RCLike.re (k x x) ≤ C) (μ : Measure X) [IsFiniteMeasure μ] :
+    Integrable hk.kolmogorovFeature μ :=
+  .of_bound (hk.continuous_kolmogorovFeature hkc).aestronglyMeasurable √C <|
+    .of_forall fun x ↦ (hk.norm_kolmogorovFeature x).trans_le (Real.sqrt_le_sqrt (hC x))
+
 variable {k : X → X → ℝ}
 
 /-- The *kernel mean embedding* of a measure `μ` for a real positive-definite kernel `k`: the
 Bochner integral `∫ Φ dμ` of the canonical feature map `Φ` in the Kolmogorov space of `k`. It is
-meaningful when `Φ` is `μ`-integrable, for example for a continuous kernel on a compact space and a
-finite measure (`Matrix.PosSemidef.integrable_kolmogorovFeature`). -/
+meaningful when `Φ` is `μ`-integrable, for example for a continuous kernel and a finite measure on a
+compact space (`Matrix.PosSemidef.integrable_kolmogorovFeature`), or on a second-countable space
+when the kernel has bounded diagonal (`Matrix.PosSemidef.integrable_kolmogorovFeature_of_le`). -/
 def kernelMeanEmbedding (hk : Matrix.PosSemidef k) (μ : Measure X) : KolmogorovSpace hk :=
   ∫ x, hk.kolmogorovFeature x ∂μ
 

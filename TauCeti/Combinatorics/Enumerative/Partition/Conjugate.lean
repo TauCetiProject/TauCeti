@@ -17,13 +17,21 @@ transposing its Young diagram, and proves that conjugation is an involution
 (`Nat.Partition.conjugate_conjugate`).  This file records the parts and the Young diagram of the
 conjugate, and proves that conjugation reverses the dominance order. The parts of the conjugate
 are the column lengths of the original partition, so conjugation exchanges the number of parts with
-the largest part (`Nat.Partition.card_conjugate_parts`, `Nat.Partition.sup_conjugate_parts`), and
+the largest part (`Nat.Partition.card_conjugate_parts`, `Nat.Partition.sup_conjugate_parts`); in
+particular as many partitions of `n` have `j` parts as have largest part `j`
+(`Nat.Partition.card_filter_card_parts_eq_card_filter_sup_eq`), and
 `Nat.Partition.sum_map_conjugate_parts` turns a sum over them into a sum over columns, where
-column `k` counts the parts larger than `k`.
+column `k` counts the parts larger than `k`. Dually, row `i` of the Young diagram of `μ` has one
+cell for each part of the conjugate larger than `i`
+(`Nat.Partition.card_filter_lt_rowLen_conjugate`).
 Consequently dominance can be read off column by column: `μ` dominates `ν` exactly when, for every
 `k`, the first `k` columns of the Young diagram of `μ` hold at most as many boxes as those of `ν`
 (`Nat.Partition.dominates_iff_forall_sum_map_min_le`); for partitions given by finite families of
 parts the column counts are `∑ j, min k (μ j)` (`Nat.Partition.ofSums_dominates_ofSums_iff`).
+Since the `k` largest parts of the conjugate of `μ` sum to `∑ᵢ min k μᵢ`
+(`Nat.Partition.sum_take_sort_conjugate_parts`), the conjugate of `μ` dominates `ν` exactly when
+the `k` largest parts of `ν` sum to at most `∑ᵢ min k μᵢ` for every `k`
+(`Nat.Partition.conjugate_dominates_iff`), the condition of the Gale–Ryser theorem.
 Counting columns also identifies the conjugate of the shape `(n + 1, 1)` as `(2, 1ⁿ)`
 (`TauCeti.Nat.Partition.conjugate_parts_singletonSecondRow`).
 
@@ -202,12 +210,35 @@ theorem card_conjugate_parts {n : ℕ} (μ : n.Partition) :
   rw [← YoungDiagram.colLen_zero_ofPartition, YoungDiagram.ofPartition_conjugate,
     YoungDiagram.colLen_transpose, YoungDiagram.rowLen_zero_ofPartition]
 
+open Finset in
+/-- Row `i` of the Young diagram of `μ` has one cell for each row of the diagram of the conjugate
+of `μ` longer than `i`. -/
+theorem card_filter_lt_rowLen_conjugate {n : ℕ} (μ : n.Partition) (i : ℕ) :
+    #{j : Fin μ.conjugate.parts.card | i < (YoungDiagram.ofPartition μ.conjugate).rowLen j} =
+      (YoungDiagram.ofPartition μ).rowLen i := by
+  simp only [YoungDiagram.ofPartition_conjugate, YoungDiagram.rowLen_transpose,
+    ← YoungDiagram.mem_iff_lt_colLen, YoungDiagram.mem_iff_lt_rowLen, Fin.card_filter_val_lt,
+    min_eq_right_iff, card_conjugate_parts, ← YoungDiagram.rowLen_zero_ofPartition]
+  exact YoungDiagram.rowLen_anti _ _ _ (Nat.zero_le _)
+
 /-- **The largest part of the conjugate partition is the number of parts of the original**: it is
 the length of the first column of the Young diagram. -/
 theorem sup_conjugate_parts {n : ℕ} (μ : n.Partition) :
     μ.conjugate.parts.sup = Multiset.card μ.parts := by
   rw [← YoungDiagram.rowLen_zero_ofPartition, YoungDiagram.ofPartition_conjugate,
     YoungDiagram.rowLen_transpose, YoungDiagram.colLen_zero_ofPartition]
+
+open Finset in
+/-- **Conjugation exchanges the number of parts with the largest part**: as many partitions of `n`
+have exactly `j` parts as have largest part `j`. -/
+theorem card_filter_card_parts_eq_card_filter_sup_eq (n j : ℕ) :
+    #{ν : n.Partition | Multiset.card ν.parts = j} = #{ν : n.Partition | ν.parts.sup = j} := by
+  refine card_nbij' conjugate conjugate (fun ν hν ↦ ?_) (fun ν hν ↦ ?_)
+    (fun ν _ ↦ conjugate_conjugate ν) (fun ν _ ↦ conjugate_conjugate ν)
+  · simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hν ⊢
+    rw [sup_conjugate_parts, hν]
+  · simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hν ⊢
+    rw [card_conjugate_parts, hν]
 
 /-- **The parts of the conjugate partition are the column lengths.** A sum over the parts of the
 conjugate of `μ` is the sum over columns `k`, where column `k` has one cell for each part of `μ`
@@ -256,20 +287,30 @@ theorem conjugate_dominates_conjugate_iff {n : ℕ} {μ ν : n.Partition} :
     μ.conjugate.Dominates ν.conjugate ↔ ν.Dominates μ :=
   ⟨fun h => by simpa using h.conjugate, fun h => h.conjugate⟩
 
+/-- The `k` largest parts of the conjugate of `μ` sum to `∑ᵢ min k μᵢ`: both sides count the boxes
+in the first `k` columns of the Young diagram of `μ`. -/
+theorem sum_take_sort_conjugate_parts {n : ℕ} (μ : n.Partition) (k : ℕ) :
+    ((μ.conjugate.parts.sort (· ≥ ·)).take k).sum = (μ.parts.map (min k)).sum := by
+  rw [conjugate_parts_sort, TauCeti.sum_take_transpose_rowLens,
+    YoungDiagram.rowLens_ofPartition_eq_sort_parts, ← Multiset.sum_coe, ← Multiset.map_coe,
+    Multiset.sort_eq]
+
+/-- **The Gale–Ryser condition.** The conjugate of `μ` dominates `ν` exactly when, for every `k`,
+the `k` largest parts of `ν` sum to at most `∑ᵢ min k μᵢ`, the number of boxes in the first `k`
+columns of the Young diagram of `μ`. -/
+theorem conjugate_dominates_iff {n : ℕ} {μ ν : n.Partition} :
+    μ.conjugate.Dominates ν ↔
+      ∀ k, ((ν.parts.sort (· ≥ ·)).take k).sum ≤ (μ.parts.map (min k)).sum := by
+  simp only [dominates_iff, sum_take_sort_conjugate_parts]
+
 /-- Dominance compared column by column: `μ` dominates `ν` exactly when, for every `k`, the first
 `k` columns of the Young diagram of `μ` hold at most as many boxes as those of `ν`. These boxes
 number `∑ᵢ min k λᵢ` over the parts `λᵢ`. For the Jordan type of a nilpotent endomorphism this
 sum is the dimension of the kernel of its `k`-th power. -/
 theorem dominates_iff_forall_sum_map_min_le {n : ℕ} {μ ν : n.Partition} :
     μ.Dominates ν ↔ ∀ k, (μ.parts.map (min k)).sum ≤ (ν.parts.map (min k)).sum := by
-  have hsort (ξ : n.Partition) (k : ℕ) :
-      ((ξ.parts.sort (· ≥ ·)).map (min k)).sum = (ξ.parts.map (min k)).sum := by
-    rw [← Multiset.sum_coe, ← Multiset.map_coe, Multiset.sort_eq]
-  rw [← conjugate_dominates_conjugate_iff, dominates_iff]
-  refine forall_congr' fun k => ?_
-  rw [conjugate_parts_sort, conjugate_parts_sort, TauCeti.sum_take_transpose_rowLens,
-    TauCeti.sum_take_transpose_rowLens, YoungDiagram.rowLens_ofPartition_eq_sort_parts,
-    YoungDiagram.rowLens_ofPartition_eq_sort_parts, hsort, hsort]
+  rw [← conjugate_dominates_conjugate_iff, conjugate_dominates_iff]
+  simp only [sum_take_sort_conjugate_parts]
 
 /-- Dominance of partitions given by finite families of parts, compared column by column. For
 families `μ` and `ν` of natural numbers with the same total `n`, the partition of `n` whose parts

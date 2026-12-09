@@ -40,8 +40,6 @@ defines the same spaces as using finitely generated ideal sheaves.
 * `TauCeti.IsComplexAnalyticSpace`: the local-model condition on locally ringed spaces over
   `Spec (ULift ℂ)`.
 * `TauCeti.ComplexAnalyticSpace`: the category of complex analytic spaces in universe `u`.
-* `TauCeti.ComplexAnalyticSpace.ofClosedAnalyticSubspace J hJ`: the local model cut out by a
-  finitely generated ideal `J`, as a complex analytic space.
 * `TauCeti.closedAnalyticSubspace.mapOver hf h`: the morphism of local models induced by an
   analytic map (`TauCeti.closedAnalyticSubspace.map`), as a morphism over `Spec (ULift ℂ)`.
 
@@ -58,9 +56,10 @@ defines the same spaces as using finitely generated ideal sheaves.
 * `TauCeti.isComplexAnalyticSpace_iff`: the local-model condition, unfolded.
 * `TauCeti.isComplexAnalyticSpace_iff_exists_isOpenImmersion`: the local-model condition through
   open immersions of local models over `Spec (ULift ℂ)`.
+* `TauCeti.isComplexAnalyticSpace_iff_forall_exists_isOpenImmersion`: the local-model condition
+  is local, through open immersions of complex analytic spaces over `Spec (ULift ℂ)`.
 * `TauCeti.closedAnalyticSubspace.uliftMap_comp_toOver_hom`: a morphism of closed analytic
   subspaces preserving constant functions lies over `Spec (ULift ℂ)`.
-* `TauCeti.isComplexAnalyticSpace_toOver`: each local model is a complex analytic space.
 
 ## References
 
@@ -119,6 +118,15 @@ def toOverStalkEquiv (z : zeroLocus J) :
       (holomorphicStructureSheaf I X).presheaf.stalk z.val ⧸
         (holomorphicStructureSheaf I X).presheaf.stalkIdeal J z.val :=
   ((closedAnalyticSubspace J).uliftStalkRingEquiv.{u} z).trans (stalkEquiv J z)
+
+/-- The local-model stalk isomorphism is the universe-lift comparison followed by the
+quotient comparison. -/
+theorem toOverStalkEquiv_apply (z : zeroLocus J)
+    (s : (toOver.{u} J).left.presheaf.stalk (ULift.up z)) :
+    toOverStalkEquiv J z s =
+      stalkEquiv J z ((closedAnalyticSubspace J).uliftStalkRingEquiv.{u} z s) := by
+  unfold toOverStalkEquiv
+  rfl
 
 variable {J} in
 /-- The stalk isomorphism of the local model sends the germ of a section at `z` to its class at
@@ -239,6 +247,116 @@ theorem mapOver_left : (mapOver.{u} hf h).left = LocallyRingedSpace.uliftMap.{u}
 
 end closedAnalyticSubspace
 
+namespace closedAnalyticSubspace
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℂ E H}
+  {X : Type} [TopologicalSpace X] [ChartedSpace H X]
+
+local notation "𝒪" => TopCat.Sheaf.presheaf (C := CommRingCat) (holomorphicStructureSheaf I X)
+
+variable {J K : Ideal ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤))}
+
+/-- The inclusion of closed analytic local models induced by containment of defining ideals. -/
+def inclusion (h : J ≤ K) : toOver.{u} K ⟶ toOver.{u} J :=
+  mapOver contMDiff_id (map_precompTop_id_le h)
+
+/-- The underlying morphism of the inclusion of local models is induced by the ambient identity. -/
+theorem inclusion_left (h : J ≤ K) :
+    (inclusion.{u} h).left = LocallyRingedSpace.uliftMap.{u}
+      (map contMDiff_id (map_precompTop_id_le h)) :=
+  mapOver_left _ _
+
+/-- Containment of a defining ideal in itself induces the identity on the local model. -/
+@[simp]
+theorem inclusion_refl : inclusion.{u} (le_rfl : J ≤ J) = 𝟙 _ := by
+  have hm : map contMDiff_id (map_precompTop_id_le (le_rfl : J ≤ J)) = 𝟙 _ := by
+    apply (cancel_mono (ι J)).mp
+    simp [map_comp_ι]
+  apply Over.OverMorphism.ext
+  rw [inclusion_left, Over.id_left]
+  exact (congrArg (LocallyRingedSpace.uliftMap.{u}) hm).trans LocallyRingedSpace.uliftMap_id
+
+/-- The composite of two local-model inclusions is the inclusion for transitive containment. -/
+@[simp, reassoc (attr := simp)]
+theorem inclusion_comp {L : Ideal ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤))}
+    (hJK : J ≤ K) (hKL : K ≤ L) :
+    inclusion.{u} hKL ≫ inclusion.{u} hJK = inclusion.{u} (hJK.trans hKL) := by
+  have hm : map contMDiff_id (map_precompTop_id_le hKL) ≫
+      map contMDiff_id (map_precompTop_id_le hJK) =
+      map contMDiff_id (map_precompTop_id_le (hJK.trans hKL)) := by
+    apply (cancel_mono (ι J)).mp
+    simp [Category.assoc, map_comp_ι]
+  apply Over.OverMorphism.ext
+  simp only [Over.comp_left, inclusion_left]
+  exact (LocallyRingedSpace.uliftMap_comp.{u} _ _).symm.trans
+      (congrArg (LocallyRingedSpace.uliftMap.{u}) hm)
+
+/-- The inclusion of local models acts by subset inclusion on the zero loci. -/
+@[simp]
+theorem inclusion_base (h : J ≤ K) (z : zeroLocus K) :
+    (inclusion.{u} h).left.base (ULift.up z) =
+      ULift.up (Set.inclusion (zeroLocus_anti_mono h) z) := by
+  rw [inclusion_left]
+  exact (LocallyRingedSpace.uliftMap_base_apply
+    (map contMDiff_id (map_precompTop_id_le h)) z).trans
+      (ULift.ext (Subtype.ext (map_base_apply _ _ z)))
+
+/-- The inclusion of local models is a closed embedding on points. -/
+theorem isClosedEmbedding_inclusion_base (h : J ≤ K) :
+    Topology.IsClosedEmbedding ((inclusion.{u} h).left.base : _ → _) := by
+  have hpoint := Topology.IsClosedEmbedding.inclusion (zeroLocus_anti_mono h)
+    ((isClosed_zeroLocus K).preimage continuous_subtypeVal)
+  have he : ((inclusion.{u} h).left.base : _ → _) =
+      Homeomorph.ulift.symm ∘ Set.inclusion (zeroLocus_anti_mono h) ∘ Homeomorph.ulift := by
+    funext x
+    obtain ⟨z⟩ := x
+    exact inclusion_base h z
+  rw [he]
+  exact Homeomorph.ulift.symm.isClosedEmbedding.comp
+    (hpoint.comp Homeomorph.ulift.isClosedEmbedding)
+
+/-- In the canonical stalk coordinates, the underlying morphism of the inclusion of local models
+sends a class of germs to its class modulo the larger germ ideal. -/
+theorem toOverStalkEquiv_stalkMap_inclusion (h : J ≤ K) (z : zeroLocus K)
+    (s : (toOver.{u} J).left.presheaf.stalk ((inclusion.{u} h).left.base (ULift.up z))) :
+    toOverStalkEquiv K z ((inclusion.{u} h).left.stalkMap (ULift.up z) s) =
+    Ideal.Quotient.factor ((𝒪).stalkIdeal_mono h z.val)
+      (toOverStalkEquiv J (Set.inclusion (zeroLocus_anti_mono h) z)
+        ((toOver.{u} J).left.presheaf.stalkSpecializes (specializes_of_eq (inclusion_base h z).symm)
+          s)) := by
+  let m := map contMDiff_id (map_precompTop_id_le h)
+  let t := (toOver.{u} J).left.presheaf.stalkSpecializes
+    (specializes_of_eq (inclusion_base h z).symm) s
+  have hmap := LocallyRingedSpace.stalkMap_congr_hom _ _ (inclusion_left.{u} h) (ULift.up z)
+  refine (congrArg (toOverStalkEquiv K z) (ConcreteCategory.congr_hom hmap s)).trans ?_
+  refine (toOverStalkEquiv_apply K z _).trans ?_
+  refine (congrArg (stalkEquiv K z)
+    (LocallyRingedSpace.uliftStalkRingEquiv_stalkMap.{u} m z t)).trans ?_
+  refine (stalkEquiv_stalkMap_map_id h z _).trans ?_
+  exact congrArg (Ideal.Quotient.factor ((𝒪).stalkIdeal_mono h z.val))
+    (toOverStalkEquiv_apply J (Set.inclusion (zeroLocus_anti_mono h) z) t).symm
+
+/-- The inclusion of local models is surjective on each of its stalk maps. -/
+theorem inclusion_stalkMap_surjective (h : J ≤ K) (z : (toOver.{u} K).left) :
+    Function.Surjective (((inclusion.{u} h).left.stalkMap z).hom) := by
+  obtain ⟨z⟩ := z
+  intro t
+  let eK := toOverStalkEquiv.{u} K z
+  let eJ := ((toOver.{u} J).left.presheaf.stalkCongr
+    (inseparable_iff_specializes_and.mpr ⟨specializes_of_eq (inclusion_base h z),
+      specializes_of_eq (inclusion_base h z).symm⟩)).commRingCatIsoToRingEquiv.trans
+      (toOverStalkEquiv.{u} J (Set.inclusion (zeroLocus_anti_mono h) z))
+  obtain ⟨g, hg⟩ := Ideal.Quotient.factor_surjective ((𝒪).stalkIdeal_mono h z.val) (eK t)
+  obtain ⟨s, hs⟩ := eJ.surjective g
+  refine ⟨s, eK.injective ?_⟩
+  calc
+    eK _ = Ideal.Quotient.factor ((𝒪).stalkIdeal_mono h z.val) (eJ s) :=
+      toOverStalkEquiv_stalkMap_inclusion h z s
+    _ = eK t := by rw [hs, hg]
+
+end closedAnalyticSubspace
+
 /-- **The local-model condition.** A locally ringed space `X` over `Spec (ULift ℂ)` satisfies it
 when every point of `X` has an open neighbourhood `W` which, over `Spec (ULift ℂ)`, is isomorphic
 to the local model `(V(J), (𝒪_U ⧸ J 𝒪_U)|_{V(J)})` cut out by a finitely generated ideal `J` of
@@ -311,33 +429,19 @@ of locally ringed spaces over `Spec (ULift ℂ)`. -/
 abbrev ComplexAnalyticSpace : Type (u + 1) :=
   IsComplexAnalyticSpace.{u}.FullSubcategory
 
-/-- **The local models are complex analytic spaces.** The closed analytic subspace cut out by a
-finitely generated ideal of holomorphic functions on an open subset of `ℂⁿ`, at every universe,
-satisfies the local-model condition, with the whole space as the neighbourhood of every point. -/
-theorem isComplexAnalyticSpace_toOver {n : ℕ} {U : Opens (Fin n → ℂ)}
-    {J : Ideal ((holomorphicStructureSheaf 𝓘(ℂ, Fin n → ℂ) U).presheaf.obj (op ⊤))}
-    (hJ : J.FG) : IsComplexAnalyticSpace (closedAnalyticSubspace.toOver.{u} J) :=
-  -- The morphism underlying `restrictTopIso` is `ofRestrict`, so it commutes with the structure
-  -- morphisms by definition.
-  (isComplexAnalyticSpace_iff _).mpr fun _ ↦
-    ⟨⊤, trivial, n, U, J, hJ, ⟨Over.isoMk (LocallyRingedSpace.restrictTopIso _) rfl⟩⟩
-
-namespace ComplexAnalyticSpace
-
-/-- The local model cut out by a finitely generated ideal `J` of holomorphic functions on an open
-subset `U` of `ℂⁿ`, as a complex analytic space in universe `u`. -/
-def ofClosedAnalyticSubspace {n : ℕ} {U : Opens (Fin n → ℂ)}
-    (J : Ideal ((holomorphicStructureSheaf 𝓘(ℂ, Fin n → ℂ) U).presheaf.obj (op ⊤)))
-    (hJ : J.FG) : ComplexAnalyticSpace.{u} :=
-  ⟨closedAnalyticSubspace.toOver.{u} J, isComplexAnalyticSpace_toOver hJ⟩
-
-/-- The underlying object of the closed analytic model over the complex base. -/
-@[simp]
-theorem ofClosedAnalyticSubspace_obj {n : ℕ} {U : Opens (Fin n → ℂ)}
-    (J : Ideal ((holomorphicStructureSheaf 𝓘(ℂ, Fin n → ℂ) U).presheaf.obj (op ⊤)))
-    (hJ : J.FG) : (ofClosedAnalyticSubspace.{u} J hJ).obj = closedAnalyticSubspace.toOver.{u} J :=
-  (rfl)
-
-end ComplexAnalyticSpace
+/-- **The local-model condition is local.** A locally ringed space `X` over `Spec (ULift ℂ)` is a
+complex analytic space exactly when every point of `X` lies in the image of an open immersion over
+`Spec (ULift ℂ)` from some complex analytic space. -/
+theorem isComplexAnalyticSpace_iff_forall_exists_isOpenImmersion
+    (X : Over (Spec (CommRingCat.of (ULift.{u} ℂ))).toLocallyRingedSpace) :
+    IsComplexAnalyticSpace X ↔ ∀ x : X.left, ∃ (Y : ComplexAnalyticSpace.{u}) (f : Y.obj ⟶ X),
+      LocallyRingedSpace.IsOpenImmersion f.left ∧ x ∈ Set.range f.left.base := by
+  refine ⟨fun hX x ↦ ⟨⟨X, hX⟩, 𝟙 X, inferInstanceAs (LocallyRingedSpace.IsOpenImmersion (𝟙 _)),
+    x, rfl⟩, fun hX ↦ (isComplexAnalyticSpace_iff_exists_isOpenImmersion X).mpr fun x ↦ ?_⟩
+  obtain ⟨Y, f, hf, y, rfl⟩ := hX x
+  obtain ⟨n, U, J, hJ, g, hg, z, rfl⟩ :=
+    (isComplexAnalyticSpace_iff_exists_isOpenImmersion Y.obj).mp Y.property y
+  exact ⟨n, U, J, hJ, g ≫ f, inferInstanceAs (LocallyRingedSpace.IsOpenImmersion (g.left ≫ f.left)),
+    z, rfl⟩
 
 end TauCeti
