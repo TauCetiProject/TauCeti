@@ -62,6 +62,13 @@ namespace WallComplement
 
 variable {W : ι → Set V}
 
+/-- A vertex off every closed wall also avoids the singular support. -/
+theorem val_notMem_singularSupport (x : WallComplement W) (hclosed : ∀ i, IsClosed (W i)) :
+    x.val ∉ singularSupport W := by
+  intro hs
+  obtain ⟨i, hi⟩ := mem_iUnion.mp (singularSupport_subset_iUnion W hclosed hs)
+  exact x.notMem i hi
+
 /-- An admissible segment avoids singular support and is transverse to each
 wall it meets. Disjoint segments, including constant segments, need no rank condition. -/
 structure AdmissibleSegment (x y : WallComplement W) : Prop where
@@ -394,10 +401,8 @@ theorem toContinuousPath_notMem_singularSupport (p : AdmissiblePLPath x y)
 /-- For closed walls, the continuous realization avoids singular support. -/
 theorem toContinuousPath_notMem_singularSupport_of_isClosed (p : AdmissiblePLPath x y)
     (hclosed : ∀ i, IsClosed (W i)) (t : unitInterval) :
-    toContinuousPath p t ∉ singularSupport W := by
-  refine p.toContinuousPath_notMem_singularSupport (fun hs => ?_) t
-  obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (singularSupport_subset_iUnion W hclosed hs)
-  exact x.notMem i hi
+    toContinuousPath p t ∉ singularSupport W :=
+  p.toContinuousPath_notMem_singularSupport (x.val_notMem_singularSupport hclosed) t
 
 /-- Indexed crossing events retain the edge number, wall index and affine
 parameter. Distinct visits to the same geometric point remain distinct. -/
@@ -523,13 +528,17 @@ theorem exists_length_eq_two_vertices_mem_of_isOpen [Finite ι]
     (hdim : ∀ i, Module.finrank ℝ (affineSpan ℝ (W i)).direction + 1 = Module.finrank ℝ V)
     {U : Set V} (hU : IsOpen U) {x y : WallComplement W} (hx : x.val ∈ U) (hy : y.val ∈ U) :
     ∃ p : AdmissiblePLPath x y, p.length = 2 ∧ ∀ z ∈ p.vertices, z.val ∈ U := by
-  obtain ⟨v, hvU, hv, htrans, hreg⟩ := exists_mem_open_two_transverse_lineMaps
-    W hpoly hdim x.notMem y.notMem hU ⟨x.val, hx⟩
+  obtain ⟨v, hvU, hv, htrans, hreg⟩ := exists_mem_open_transverse_lineMaps
+    W hpoly hdim ![x.val, y.val] (by
+      intro a
+      fin_cases a
+      · exact x.notMem
+      · exact y.notMem) hU ⟨x.val, hx⟩
   let z : WallComplement W := ⟨v, hv⟩
   have hxz : WallComplement.AdmissibleSegment x z :=
-    ⟨fun i _ => (htrans i).1, fun t _ => (hreg t).1⟩
+    ⟨fun i _ => htrans 0 i, fun t _ => hreg 0 t⟩
   have hyz : WallComplement.AdmissibleSegment y z :=
-    ⟨fun i _ => (htrans i).2, fun t _ => (hreg t).2⟩
+    ⟨fun i _ => htrans 1 i, fun t _ => hreg 1 t⟩
   refine ⟨((Quiver.Path.nil : AdmissiblePLPath x x).cons (PLift.up hxz)).cons
     (PLift.up hyz.symm), rfl, ?_⟩
   simp only [Quiver.Path.mem_vertices_cons, Quiver.Path.vertices_nil, List.mem_singleton]

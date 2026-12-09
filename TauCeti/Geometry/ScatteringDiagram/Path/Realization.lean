@@ -23,7 +23,7 @@ Original copyright (c) 2026 Mei contributors.
 
 public section
 
-open TauCeti (WallComplement AdmissiblePLPath singularSupport singularSupport_subset_iUnion)
+open TauCeti (WallComplement AdmissiblePLPath)
 
 open Set
 open scoped unitInterval
@@ -114,10 +114,7 @@ theorem admissibleSegment_of_toContinuousPath (p : AdmissiblePLPath x y)
     simp only [toContinuousPath_nil, Path.refl_apply] at ha hb
     have hab : a = b := WallComplement.ext (ha.trans hb.symm)
     subst b
-    apply WallComplement.AdmissibleSegment.refl
-    intro hs
-    obtain ⟨i, hi⟩ := mem_iUnion.mp (singularSupport_subset_iUnion W hclosed hs)
-    exact a.notMem i hi
+    exact .refl a (a.val_notMem_singularSupport hclosed)
   | @cons u v p e ih =>
     have hst' : (s : ℝ) ≤ t := hst
     rcases hsep 0 (by simp) with hs | ht
