@@ -56,14 +56,14 @@ completeness theorems need no hypothesis `2 ≤ [K : ℚ]`.
 
 ## References
 
-* J. Martinet, *Méthodes géométriques dans la recherche des petits discriminants*, corrected
-  author version, Corollary 2.9, p. 8.
+* J. Martinet, *Méthodes géométriques dans la recherche des petits discriminants*, Séminaire de
+  Théorie des Nombres, Paris 1983–84, Progr. Math. 59, Birkhäuser 1985, 147–179; corrected author
+  version, Corollary 2.9, p. 8.
 -/
 
 public section
 
 open Polynomial Module Matrix NumberField
-open scoped IntermediateField
 
 namespace TauCeti.NumberField
 
@@ -135,29 +135,27 @@ theorem hunterCandidates_mono_discr (n : ℕ) {Γ : ℝ} (hΓ : 0 ≤ Γ) :
 
 variable {K : Type*} [Field K] [NumberField K]
 
-/-- The minimal polynomial of an integral primitive element `θ` of `K`, with `|discr K| ≤ D`, is a
+/-- For `|discr K| ≤ D`, the minimal polynomial of an integral primitive element `θ` of `K` is a
 Hunter candidate exactly when its `T₂` norm is at most Hunter's bound. -/
 theorem minpoly_mem_hunterCandidates_iff (θ : IntegralPrimitiveElement K) {D : ℕ}
-    (hD : |discr K| ≤ D) {Γ : ℝ} :
+    (hD : (discr K).natAbs ≤ D) {Γ : ℝ} :
     minpoly ℤ θ.val ∈ hunterCandidates (finrank ℚ K) D Γ ↔
       t2 (minpoly ℤ θ.val) ≤ hunterBound (finrank ℚ K) D Γ := by
   have hP := minpoly_mem_definingPolys θ
   refine ⟨fun h ↦ (mem_candidates.mp (mem_hunterCandidates.mp h).1).2.2, fun h ↦ ?_⟩
   refine mem_hunterCandidates.mpr ⟨mem_candidates.mpr ⟨monic_of_mem_definingPolys hP,
     natDegree_of_mem_definingPolys hP, h⟩, irreducible_of_mem_definingPolys hP, θ.index,
-    (discr K).natAbs, Int.ofNat_le.mp (by rwa [Int.natCast_natAbs]), ?_⟩
+    (discr K).natAbs, hD, ?_⟩
   rw [θ.discr_minpoly_eq_index_sq_mul_discr, abs_mul, abs_pow, Int.natCast_natAbs, Nat.abs_cast]
 
 /-- Hunter's bound on `∑_σ ‖σ θ‖ ^ 2` for an algebraic integer `θ` with `0 ≤ Tr θ ≤ [K : ℚ] / 2`
-gives `T₂ (minpoly ℤ θ) ≤ hunterBound [K : ℚ] D Γ` when `θ` generates `K`, `|discr K| ≤ D` and
-`0 ≤ Γ`. -/
-private theorem t2_minpoly_le_hunterBound (θ : IntegralPrimitiveElement K) {D : ℕ}
-    (hD : |discr K| ≤ D) {Γ : ℝ} (hΓ : 0 ≤ Γ)
+gives `T₂ (minpoly ℤ θ) ≤ hunterBound [K : ℚ] |discr K| Γ` when `θ` generates `K`. -/
+private theorem t2_minpoly_le_hunterBound (θ : IntegralPrimitiveElement K) {Γ : ℝ}
     (h0 : 0 ≤ Algebra.trace ℚ K (θ.val : K))
     (h2 : Algebra.trace ℚ K (θ.val : K) ≤ (finrank ℚ K : ℚ) / 2)
     (hsum : ∑ σ : K →+* ℂ, ‖σ θ.val‖ ^ 2 ≤ (Algebra.trace ℚ K (θ.val : K) : ℝ) ^ 2 /
       finrank ℚ K + Γ * (|(discr K : ℝ)| / finrank ℚ K) ^ (1 / ((finrank ℚ K : ℝ) - 1))) :
-    t2 (minpoly ℤ θ.val) ≤ hunterBound (finrank ℚ K) D Γ := by
+    t2 (minpoly ℤ θ.val) ≤ hunterBound (finrank ℚ K) (discr K).natAbs Γ := by
   have hn : (0 : ℝ) < finrank ℚ K := mod_cast finrank_pos
   -- The trace is an integer `t` with `0 ≤ t ≤ ⌊[K : ℚ] / 2⌋`.
   rw [← Algebra.coe_trace_int] at h0 h2 hsum
@@ -172,10 +170,8 @@ private theorem t2_minpoly_le_hunterBound (θ : IntegralPrimitiveElement K) {D :
   rw [NumberField.RingOfIntegers.sum_norm_sq_embeddings_eq_finrank_div_mul_t2,
     θ.natDegree_minpoly, div_self hn.ne', one_mul, Rat.cast_intCast] at hsum
   refine hsum.trans ?_
-  rw [hunterBound_def]
-  have hD' : |(discr K : ℝ)| ≤ D := by exact_mod_cast hD
+  rw [hunterBound_def, Nat.cast_natAbs, Int.cast_abs]
   gcongr
-  exact one_div_nonneg.mpr (sub_nonneg.mpr (mod_cast finrank_pos))
 
 variable (K) in
 /-- **Completeness of the Hunter candidates for primitive fields.** If the only intermediate fields
@@ -200,8 +196,9 @@ theorem exists_mem_hunterCandidates_of_forall_eq_bot_or_eq_top
       fun x _ ↦ IsAlgebraic.of_finite ℚ x).mp ((hprim _).resolve_left fun h ↦ hθ ?_)
     exact IntermediateField.mem_bot.mp (IntermediateField.adjoin_simple_eq_bot_iff.mp h)
   let θ' : IntegralPrimitiveElement K := ⟨θ, hgen⟩
-  exact ⟨_, (minpoly_mem_hunterCandidates_iff θ' hD).mpr
-    (t2_minpoly_le_hunterBound θ' hD hΓ₀ h0 h2 hsum), minpoly_mem_definingPolys θ'⟩
+  have hD' : (discr K).natAbs ≤ D := Int.ofNat_le.mp (by rwa [Int.natCast_natAbs])
+  exact ⟨_, (minpoly_mem_hunterCandidates_iff θ' hD').mpr ((t2_minpoly_le_hunterBound θ' h0 h2
+    hsum).trans (hunterBound_mono_discr _ hΓ₀ hD')), minpoly_mem_definingPolys θ'⟩
 
 variable (K) in
 /-- **Completeness of the Hunter candidates in prime degree.** If `[K : ℚ]` is prime,
