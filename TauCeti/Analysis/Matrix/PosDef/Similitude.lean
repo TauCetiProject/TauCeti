@@ -25,8 +25,6 @@ multiplier `c` is a matrix `Y` with `Yᴴ A Y = c A`.
 
 ## Main results
 
-* `Matrix.conjTranspose_mul_mul_mul_eq_of_commute`: if `Y` commutes with `J`, then
-  `Yᴴ B Y J = Yᴴ (B J) Y`, so a similitude of `B` commuting with `J` is one of `B J`.
 * `Matrix.PosDef.exists_conj_mem_unitaryGroup`: an isometry of a positive definite form is
   conjugate to a unitary matrix.
 * `Matrix.PosDef.mul_star_eq_of_mem_roots`: the eigenvalues `r` of a similitude of a positive
@@ -47,18 +45,9 @@ open scoped ComplexOrder
 
 namespace Matrix
 
-variable {n : Type*} [Fintype n]
-
-/-- If `Y` commutes with `J`, then `Yᴴ B Y J = Yᴴ (B J) Y`. In particular a similitude `Y` of `B`
-that commutes with `J` is a similitude of `B J` with the same multiplier. -/
-theorem conjTranspose_mul_mul_mul_eq_of_commute {α : Type*} [Semiring α] [StarRing α]
-    {Y J : Matrix n n α} (h : Commute Y J) (B : Matrix n n α) :
-    Yᴴ * B * Y * J = Yᴴ * (B * J) * Y := by
-  simp only [Matrix.mul_assoc, h.eq]
-
 namespace PosDef
 
-variable [DecidableEq n] {𝕜 : Type*} [RCLike 𝕜] {A Y : Matrix n n 𝕜}
+variable {n : Type*} [Fintype n] [DecidableEq n] {𝕜 : Type*} [RCLike 𝕜] {A Y : Matrix n n 𝕜}
 
 /-- **An isometry of a positive definite form is conjugate to a unitary matrix**: if `A` is
 positive definite and `Yᴴ A Y = A`, then `u⁻¹ Y u` is unitary for some `u ∈ GL_n(𝕜)`. -/

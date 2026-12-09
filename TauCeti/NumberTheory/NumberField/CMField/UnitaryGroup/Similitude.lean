@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameFor
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLevel
 
 import TauCeti.Data.Rat.EqOneOrNegOnePair
-import TauCeti.NumberTheory.NumberField.Global.Adeles.ZhatUnits
 
 /-!
 # Unitary similitudes with rational multipliers over the finite adeles of a CM field
