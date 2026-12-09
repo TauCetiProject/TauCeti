@@ -42,6 +42,8 @@ same counts at rescaled cutoffs.
 
 ## Main results
 
+* `WeierstrassCurve.isElliptic_baseChange_iff_of_isShortNF`: an integral short equation is
+  elliptic over a field of characteristic zero exactly when `4A³ + 27B² ≠ 0`.
 * `TauCeti.EllipticFamily.Carrier.toIsoClass_injective` and
   `TauCeti.EllipticFamily.Carrier.exists_toIsoClass_eq`: the carrier is in bijection with the
   `ℚ`-isomorphism classes of elliptic curves over `ℚ`.
@@ -64,6 +66,14 @@ same counts at rescaled cutoffs.
 -/
 
 public section
+
+/-- An integral short equation `y² = x³ + Ax + B` is elliptic over a field of characteristic zero
+exactly when `4A³ + 27B² ≠ 0`. -/
+theorem WeierstrassCurve.isElliptic_baseChange_iff_of_isShortNF {K : Type*} [Field K]
+    [CharZero K] (W : WeierstrassCurve ℤ) [W.IsShortNF] :
+    (W.baseChange K).IsElliptic ↔ 4 * W.a₄ ^ 3 + 27 * W.a₆ ^ 2 ≠ 0 := by
+  rw [isElliptic_iff, baseChange, map_Δ, Δ_of_isShortNF, eq_intCast, isUnit_iff_ne_zero,
+    Int.cast_ne_zero, mul_ne_zero_iff_left (by norm_num)]
 
 namespace TauCeti
 
@@ -98,11 +108,8 @@ theorem model_injective : Function.Injective model :=
   fun _ _ ↦ Carrier.ext
 
 /-- The equation of a member is nonsingular: `4A³ + 27B² ≠ 0`. -/
-theorem four_mul_a₄_pow_three_add_ne_zero : 4 * E.model.a₄ ^ 3 + 27 * E.model.a₆ ^ 2 ≠ 0 := by
-  have h := (E.model.baseChange ℚ).isUnit_Δ.ne_zero
-  rw [Δ_of_isShortNF] at h
-  simp only [baseChange, map_a₄, map_a₆, eq_intCast] at h
-  exact_mod_cast right_ne_zero_of_mul h
+theorem four_mul_a₄_pow_three_add_ne_zero : 4 * E.model.a₄ ^ 3 + 27 * E.model.a₆ ^ 2 ≠ 0 :=
+  (isElliptic_baseChange_iff_of_isShortNF E.model).mp E.isElliptic
 
 /-- **A member from its equation**: a minimal-pair integral short equation with
 `4A³ + 27B² ≠ 0`. -/
@@ -110,11 +117,9 @@ def ofNeZero (W : WeierstrassCurve ℤ) (hW : W.IsMinimalPairNF)
     (h : 4 * W.a₄ ^ 3 + 27 * W.a₆ ^ 2 ≠ 0) : Carrier where
   model := W
   isMinimalPairNF := hW
-  isElliptic := by
+  isElliptic :=
     have := hW.isShortNF
-    refine ⟨isUnit_iff_ne_zero.mpr ?_⟩
-    rw [baseChange, map_Δ, Δ_of_isShortNF, eq_intCast, Int.cast_ne_zero]
-    exact mul_ne_zero (by norm_num) h
+    (isElliptic_baseChange_iff_of_isShortNF W).mpr h
 
 @[simp]
 theorem model_ofNeZero (W : WeierstrassCurve ℤ) (hW : W.IsMinimalPairNF)

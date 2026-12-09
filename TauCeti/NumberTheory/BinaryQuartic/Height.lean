@@ -111,10 +111,7 @@ theorem abs_le_two_mul_sqrt_of_pairHeight_le {I J X : ℝ} (h : pairHeight I J �
 /-- On integer pairs `4 H(I, J)` is the natural number `max (4|I|³, J²)`. -/
 theorem four_mul_pairHeight_intCast (I J : ℤ) :
     4 * pairHeight I J = (max (4 * I.natAbs ^ 3) (J.natAbs ^ 2) : ℕ) := by
-  rw [pairHeight_def, mul_max_of_nonneg _ _ (by norm_num), Nat.cast_max]
-  push_cast
-  rw [Nat.cast_natAbs, Nat.cast_natAbs, Int.cast_abs, Int.cast_abs, sq_abs]
-  ring_nf
+  simp [pairHeight_def, mul_max_of_nonneg, mul_div_cancel₀, Nat.cast_natAbs, sq_abs]
 
 /-- **Northcott property**: only finitely many integer pairs `(I, J)` have `H(I, J) ≤ X`. -/
 instance instNorthcottPairHeight :
