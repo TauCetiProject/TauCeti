@@ -37,11 +37,9 @@ theorem integrable_of_forall_exists_norm_sub_le {X E : Type*} [MeasurableSpace X
     refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun k ↦ ?_) tendsto_one_div_add_atTop_nhds_zero_nat
     rw [norm_sub_rev]
     exact ht k
-  refine ((hg 0).norm.add (integrable_const (1 : ℝ))).mono'
-    (aestronglyMeasurable_of_tendsto_ae atTop (fun k ↦ (hg k).aestronglyMeasurable) hlim) ?_
-  filter_upwards [hfg 0] with t ht
-  have := norm_le_norm_add_norm_sub' (f t) (g 0 t)
-  simp only [Nat.cast_zero, zero_add, div_one] at ht
-  simpa only [Pi.add_apply] using this.trans (add_le_add_right ht _)
+  apply integrable_of_norm_sub_le
+    (aestronglyMeasurable_of_tendsto_ae atTop (fun k ↦ (hg k).aestronglyMeasurable) hlim)
+    (hg 0) (integrable_const (1 : ℝ))
+  simpa [norm_sub_rev] using hfg 0
 
 end MeasureTheory
