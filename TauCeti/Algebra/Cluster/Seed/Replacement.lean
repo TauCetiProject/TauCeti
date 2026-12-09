@@ -38,51 +38,6 @@ open scoped Int
 
 namespace TauCeti
 
-namespace ExchangeData
-
-variable {R I K : Type*} [CommSemiring R] [Fintype I] [DecidableEq I] [DecidableEq K]
-  {row : K ↪ I} {d : ExchangeData R row} {k j : K}
-
-private theorem replacement_shift (c : CoefficientSystem R R) (hj : j ≠ k)
-    (h : 0 < d.dividedColumn j (row k)) {l : ℕ} (hl : l ≤ (d.polynomial j).degree) :
-    latticeMutation row d.exchange.matrix k (-1) ((d.mutation c k).exchangeExponent j l) -
-        d.exchangeExponent j l =
-      latticeMutation row d.exchange.matrix k (-1) ((d.mutation c k).exchangeExponent j 0) -
-        d.exchangeExponent j 0 := by
-  have hl' : l ≤ ((d.mutation c k).polynomial j).degree := by simpa using hl
-  -- Substitution changes the exponent in the selected row to the negative of its new value.
-  -- In each other row its added term cancels the slope change from matrix mutation.
-  ext i
-  simp only [Finsupp.sub_apply]
-  by_cases hi : i = row k
-  · subst i
-    simp only [latticeMutation_apply, ite_true, exchangeExponent_apply_eq_zero_add _ _ hl,
-      exchangeExponent_apply_eq_zero_add _ _ hl', dividedColumn_mutation_row]
-    ring
-  · have hrow := (d.dividedColumn_pos_iff j (row k)).mp h
-    have hcol : (d.mutation c k).dividedColumn j i = d.dividedColumn j i +
-        (d.exchange.matrix i k)⁺ * d.dividedColumn j (row k) := by
-      rw [← mul_right_inj' (d.degree_ne_zero_int j)]
-      have hmut := (d.mutation c k).mul_dividedColumn j i
-      simp only [mutation_polynomial, degree_mutatedPolynomial, mutation_exchange,
-        ExchangeMatrix.mutation_matrix, matrixMutation_apply_of_ne hi hj, posPart_eq_self.mpr
-        hrow.le, negPart_eq_zero.mpr hrow.le, mul_zero, sub_zero] at hmut
-      rw [hmut, mul_add, d.mul_dividedColumn, mul_left_comm, d.mul_dividedColumn]
-    simp only [latticeMutation_apply, ite_eq_right hi, neg_neg, one_mul,
-      exchangeExponent_apply_eq_zero_add _ _ hl, exchangeExponent_apply_eq_zero_add _ _ hl',
-      dividedColumn_mutation_row, hcol]
-    ring
-
-private theorem replacement_shift_apply_second (c : CoefficientSystem R R) (hj : j ≠ k)
-    (h : 0 < d.dividedColumn j (row k)) :
-    (latticeMutation row d.exchange.matrix k (-1) ((d.mutation c k).exchangeExponent j 0) -
-      d.exchangeExponent j 0) (row j) = 0 := by
-  have hneg := (d.dividedColumn_row_pos_iff j k).mp h
-  have hz := posPart_eq_zero.mpr ((d.dividedColumn_neg_iff k (row j)).mp hneg).le
-  simp [latticeMutation_apply, row.injective.ne hj, hz]
-
-end ExchangeData
-
 namespace Seed
 
 section Semiring
@@ -196,10 +151,10 @@ private theorem leading_substitution (h : s.IsMutation k t) (hj : j ≠ k)
       δ + s.state.exchangeExponent j l := by
     apply eq_add_of_sub_eq
     simpa only [a, δ, h.state_eq] using
-      ExchangeData.replacement_shift (CoefficientSystem.trivial R) hj hp hl
+      ExchangeData.exchangeExponent_replacement_shift (CoefficientSystem.trivial R) hj hp hl
   have hδ : δ (row j) = 0 := by
     simpa only [δ, h.state_eq] using
-      ExchangeData.replacement_shift_apply_second (CoefficientSystem.trivial R) hj hp
+      ExchangeData.exchangeExponent_replacement_shift_apply_row (CoefficientSystem.trivial R) hj hp
   -- Since the shift avoids the second row, the twisting phase is the same at every degree.
   have hpair : s.form δ (s.state.exchangeExponent j l) =
       s.form δ (s.state.exchangeExponent j 0) := by
@@ -456,7 +411,7 @@ private theorem exists_replacementMultiplier (h : p.IsMutation k q) (hj : j ≠ 
       zero_mul, Nat.cast_zero, Nat.sub_zero, sub_zero, N, b]
   have hδj : δ (row j) = 0 := by
     simpa only [δ, h.state_eq] using
-      ExchangeData.replacement_shift_apply_second (CoefficientSystem.trivial R) hj hp
+      ExchangeData.exchangeExponent_replacement_shift_apply_row (CoefficientSystem.trivial R) hj hp
   refine ⟨φ, inv_leadingExchangeTerm_pow_mul_smul_monomial_mem p hp hδk hδj r, fun l hl ↦ ?_⟩
   have hφ : g ^ N * φ = r • (p.chart.monomial δ : D) :=
     mul_inv_cancel_left₀ (pow_ne_zero _ (leadingExchangeTerm_isUnit p k).ne_zero) _
