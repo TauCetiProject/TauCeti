@@ -6,7 +6,7 @@ Authors: Jin-Cheng Guu
 module
 
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral
-public import TauCeti.LinearAlgebra.LinearPMap.Intertwining
+public import TauCeti.Topology.Algebra.Module.LinearPMap.Intertwining
 import TauCeti.Analysis.VonNeumannAlgebra.Affiliated.Spectral
 
 /-!
