@@ -159,21 +159,24 @@ theorem tensorCommAlgEquivL_symm_apply (x : MonoidAlgebra S G) :
 
 @[simp]
 theorem tensorCommAlgEquivL_tmul (s : S) (x : MonoidAlgebra R G) :
-    tensorCommAlgEquivL R S G (s ⊗ₜ x) = s • mapAlgHom G (Algebra.ofId R S) x :=
-  tensorCommAlgEquiv_tmul R S G s x
+    tensorCommAlgEquivL R S G (s ⊗ₜ x) = s • mapAlgHom G (Algebra.ofId R S) x := by
+  rw [tensorCommAlgEquivL_apply]
+  exact tensorCommAlgEquiv_tmul R S G s x
 
 /-- The inverse of `tensorCommAlgEquivL` sends a monomial `single m s` to the pure tensor
 `s ⊗ₜ single m 1`. -/
 @[simp]
 theorem tensorCommAlgEquivL_symm_single (m : G) (s : S) :
-    (tensorCommAlgEquivL R S G).symm (single m s) = s ⊗ₜ single m 1 :=
-  tensorCommAlgEquiv_symm_single R S G m s
+    (tensorCommAlgEquivL R S G).symm (single m s) = s ⊗ₜ single m 1 := by
+  rw [tensorCommAlgEquivL_symm_apply]
+  exact tensorCommAlgEquiv_symm_single R S G m s
 
 /-- `tensorCommAlgEquivL` sends a pure tensor `1 ⊗ₜ x` to the coefficient extension of
 `x` along `R → S`. -/
 theorem tensorCommAlgEquivL_one_tmul (x : MonoidAlgebra R G) :
-    tensorCommAlgEquivL R S G (1 ⊗ₜ x) = MonoidAlgebra.map (algebraMap R S) x :=
-  tensorCommAlgEquiv_one_tmul R S G x
+    tensorCommAlgEquivL R S G (1 ⊗ₜ x) = MonoidAlgebra.map (algebraMap R S) x := by
+  rw [tensorCommAlgEquivL_apply]
+  exact tensorCommAlgEquiv_one_tmul R S G x
 
 end EquivL
 
