@@ -48,8 +48,9 @@ private theorem comap_tangentCharacters [Module.Flat ℤ R] (v : Λ) :
   ext x
   rw [Submodule.mem_comap, mem_tangentCharacters, LinearMap.mem_ker]
   have hx : baseChangeAddMonoidHomEquiv R x v =
-      TensorProduct.AlgebraTensorModule.rid ℤ R R (LinearMap.baseChange R eval x) :=
-    LinearMap.congr_fun he x
+      TensorProduct.AlgebraTensorModule.rid ℤ R R (LinearMap.baseChange R eval x) := by
+    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.applyₗ'_apply_apply,
+      addMonoidHomLequivNat_apply, AddMonoidHom.coe_toNatLinearMap] using LinearMap.congr_fun he x
   rw [LinearEquiv.coe_toLinearMap, hx]
   exact map_eq_zero_iff _ (TensorProduct.AlgebraTensorModule.rid ℤ R R).injective
 
@@ -80,6 +81,7 @@ def gradingLatticeEquiv [Module.Flat ℤ R] {n : Γ} (hn : n ∈ d.monoid) (hn�
       (gradingEquiv (R := R) d ρ n))
 
 /-- The lattice description gives the field whose character is the extended integral character. -/
+@[simp]
 theorem coe_gradingLatticeEquiv [Module.Flat ℤ R] {n : Γ} (hn : n ∈ d.monoid) (hn₀ : n ≠ 0)
     (x : R ⊗[ℤ] LinearMap.ker (Module.Dual.eval ℤ Λ (ρ n))) :
     (gradingLatticeEquiv R d ρ hn hn₀ x).val =

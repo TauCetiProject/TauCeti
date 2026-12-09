@@ -11,8 +11,9 @@ public import Mathlib.Algebra.MonoidAlgebra.Grading
 /-!
 # The tropical vertex action on monoid algebras
 
-On the monoid algebra of any exponent monoid containing the allowed degrees, a homogeneous
-logarithmic field acts by its character evaluated on the spatial projection of an exponent.
+The coefficient monoid is an additive submonoid `Q` of `Γ` containing `d.monoid`.
+A homogeneous logarithmic field acts on `R[Q]` by evaluating its character on the spatial
+direction of an exponent, given by restricting `ρ` to `Q`.
 In particular the action on the positive monoid algebra can have a kernel. The action is a Lie
 homomorphism and a field of degree `n` shifts each coefficient by `n`.
 
@@ -62,23 +63,25 @@ private theorem actionLinear_lie_single (hQ : d.monoid ≤ Q) (n n' : Γ)
       ⁅actionLinear d ρ Q (single d ρ n m), actionLinear d ρ Q (single d ρ n' m')⁆ := by
   by_cases hn : n ∈ Q
   swap
-  · have hm := characters_eq_zero_of d ρ (Or.inl (fun h ↦ hn (hQ h))) m
+  · have hm := character_eq_zero_of_notMem_or_degree_eq_zero d ρ (Or.inl (fun h ↦ hn (hQ h))) m
     simp only [hm, map_zero, zero_lie]
     exact (zero_lie _).symm
   by_cases hn' : n' ∈ Q
   swap
-  · have hm' := characters_eq_zero_of d ρ (Or.inl (fun h ↦ hn' (hQ h))) m'
+  · have hm' := character_eq_zero_of_notMem_or_degree_eq_zero d ρ (Or.inl (fun h ↦ hn' (hQ h))) m'
     simp only [hm', map_zero, lie_zero]
     exact (lie_zero (M := Derivation R R[Q] R[Q])
       (actionLinear d ρ Q (single d ρ n m))).symm
   rw [lie_single_single, actionLinear_single_of_mem d ρ Q (Q.add_mem hn hn'),
     actionLinear_single_of_mem d ρ Q hn, actionLinear_single_of_mem d ρ Q hn',
     lie_monomialDerivation]
-  congr 1
-  ext p
-  simp
+  apply congrArg (monomialDerivation (⟨n + n', Q.add_mem hn hn'⟩ : Q))
+  simpa only [bracketCharacter_def (AddMonoidHom.id Q), AddMonoidHom.id_apply] using
+    (bracketCharacter_comp (AddMonoidHom.id Q) ρ (ρ.comp Q.subtype)
+      (n := ⟨n, hn⟩) (n' := ⟨n', hn'⟩) (p := n) (p' := n') rfl rfl m.val m'.val).symm
 
-/-- The action of the tropical vertex Lie algebra on a coefficient monoid algebra. -/
+/-- The tropical vertex action on `R[Q]`, where `Q` is an additive submonoid of `Γ`
+containing `d.monoid` and its spatial map is the restriction of `ρ`. -/
 def action (hQ : d.monoid ≤ Q) :
     tropicalVertexLieAlgebra R d ρ →ₗ⁅R⁆ Derivation R R[Q] R[Q] where
   __ := actionLinear d ρ Q
@@ -100,8 +103,12 @@ def action (hQ : d.monoid ≤ Q) :
         rw [← hm']
         exact actionLinear_lie_single d ρ Q hQ n n' m m'
 
-private theorem action_apply (hQ : d.monoid ≤ Q) (x : tropicalVertexLieAlgebra R d ρ) :
-    action d ρ Q hQ x = actionLinear d ρ Q x := (rfl)
+/-- A homogeneous field acts as the monomial derivation of its character pulled back to `Q`. -/
+theorem action_single_of_mem (hQ : d.monoid ≤ Q) {n : Γ} (hn : n ∈ Q)
+    (m : characters d ρ R n) :
+    action d ρ Q hQ (single d ρ n m) =
+      monomialDerivation (⟨n, hn⟩ : Q) (m.val.comp (ρ.comp Q.subtype)) :=
+  actionLinear_single_of_mem d ρ Q hn m
 
 /-- On a monomial the homogeneous action evaluates the character on the spatial exponent and
 shifts the degree by that of the acting field. -/
@@ -110,7 +117,7 @@ theorem action_single_apply (hQ : d.monoid ≤ Q) {n : Γ} (hn : n ∈ Q)
     (m : characters d ρ R n) (p : Q) (r : R) :
     action d ρ Q hQ (single d ρ n m) (AddMonoidAlgebra.single p r) =
       AddMonoidAlgebra.single (⟨n, hn⟩ + p : Q) (m.val (ρ p.val) * r) := by
-  rw [action_apply, actionLinear_single_of_mem d ρ Q hn]
+  rw [action_single_of_mem d ρ Q hQ hn]
   exact monomialDerivation_single _ _ _ _
 
 /-- The action of a homogeneous field on a homogeneous coefficient adds their degrees. -/

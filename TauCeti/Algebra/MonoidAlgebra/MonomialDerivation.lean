@@ -24,7 +24,9 @@ Authors: Codex.
 
 public section
 
-namespace AddMonoidAlgebra
+namespace TauCeti
+
+open AddMonoidAlgebra
 
 variable {R M : Type*} [CommSemiring R] [AddCommMonoid M]
 
@@ -57,4 +59,4 @@ theorem lie_monomialDerivation {S : Type*} [CommRing S] (n n' : M) (m m' : M →
   congr 1
   ring
 
-end AddMonoidAlgebra
+end TauCeti

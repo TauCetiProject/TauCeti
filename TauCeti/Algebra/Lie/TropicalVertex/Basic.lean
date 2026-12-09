@@ -40,7 +40,7 @@ open scoped DirectSum
 
 namespace TauCeti
 
-variable {R Γ Λ : Type*} [CommRing R] [AddCommMonoid Γ] [AddCommMonoid Λ]
+variable {R Γ Λ : Type*} [AddCommMonoid Γ] [AddCommMonoid Λ]
 
 namespace TropicalVertex
 
@@ -55,10 +55,14 @@ theorem mem_tangentCharacters {S : Type*} [CommSemiring S] {v : Λ} {m : Λ →+
 
 variable (d : PositiveDegrees Γ) (ρ : Γ →+ Λ)
 
+section Characters
+
 /-- The coefficient module in degree `n`. Only nonzero allowed degrees carry fields. -/
-def characters (R : Type*) [CommRing R] (n : Γ) : Submodule R (Λ →+ R) := by
+def characters (R : Type*) [CommSemiring R] (n : Γ) : Submodule R (Λ →+ R) := by
   classical
   exact if n ∈ d.monoid ∧ n ≠ 0 then tangentCharacters R (ρ n) else ⊥
+
+variable [CommSemiring R]
 
 /-- Character membership in an allowed nonzero degree is the tangency condition. -/
 @[simp]
@@ -75,10 +79,14 @@ theorem characters_eq_bot {n : Γ} (hn : n ∉ d.monoid ∨ n = 0) :
   · simp [characters]
 
 /-- A character in a forbidden degree is zero. -/
-theorem characters_eq_zero_of {n : Γ} (hn : n ∉ d.monoid ∨ n = 0)
+theorem character_eq_zero_of_notMem_or_degree_eq_zero {n : Γ} (hn : n ∉ d.monoid ∨ n = 0)
     (m : characters d ρ R n) : m = 0 := by
   apply Subtype.ext
   simpa only [characters_eq_bot d ρ hn, Submodule.mem_bot, ZeroMemClass.coe_zero] using m.property
+
+end Characters
+
+variable [CommRing R]
 
 /-- The bracket of two allowed tangent characters is tangent in the sum degree. -/
 theorem bracketCharacter_mem {n n' : Γ} {m m' : Λ →+ R}
@@ -89,7 +97,7 @@ theorem bracketCharacter_mem {n n' : Γ} {m m' : Λ →+ R}
     · rw [mem_characters_of_mem d ρ hn.1 hn.2] at hm
       rw [mem_characters_of_mem d ρ hn'.1 hn'.2] at hm'
       rw [mem_characters_of_mem d ρ (d.monoid.add_mem hn.1 hn'.1) (d.add_ne_zero hn.1 hn'.1 hn.2)]
-      simp [hm, hm', mul_comm]
+      exact bracketCharacter_apply_add_eq_zero ρ hm hm'
     · rw [characters_eq_bot d ρ (by simpa only [not_not] using not_and_or.mp hn'),
         Submodule.mem_bot] at hm'
       simp [bracketCharacter_def, hm']
@@ -106,11 +114,15 @@ private def graphDerivation (n : Γ) : (Λ →+ R) →ₗ[R] Derivation R R[Γ �
 private theorem graphDerivation_lie (n n' : Γ) (m m' : Λ →+ R) :
     ⁅graphDerivation ρ n m, graphDerivation ρ n' m'⁆ =
       graphDerivation ρ (n + n') (bracketCharacter ρ n n' m m') := by
-  simp only [graphDerivation, LinearMap.coe_mk, AddHom.coe_mk, lie_monomialDerivation,
-    Prod.mk_add_mk, map_add, AddMonoidHom.comp_apply, AddMonoidHom.coe_snd]
-  apply congrArg (monomialDerivation (n + n', ρ n + ρ n'))
-  ext v
-  simp
+  let f := (AddMonoidHom.id Γ).prod ρ
+  let T := AddMonoidHom.snd Γ Λ
+  change ⁅monomialDerivation (f n) (m.comp T), monomialDerivation (f n') (m'.comp T)⁆ =
+    monomialDerivation (f (n + n')) ((bracketCharacter ρ n n' m m').comp T)
+  rw [lie_monomialDerivation, ← f.map_add]
+  apply congrArg (monomialDerivation (f (n + n')))
+  simpa only [bracketCharacter_def (AddMonoidHom.id (Γ × Λ)), AddMonoidHom.id_apply] using
+    bracketCharacter_comp (AddMonoidHom.id (Γ × Λ)) ρ T
+      (n := f n) (n' := f n') (p := n) (p' := n') rfl rfl m m'
 
 private def graphPiece (n : Γ) : Submodule R (Derivation R R[Γ × Λ] R[Γ × Λ]) :=
   (characters d ρ R n).map (graphDerivation ρ n)
@@ -124,6 +136,8 @@ private theorem lie_mem_graphPiece {n n' : Γ} {x y : Derivation R R[Γ × Λ] R
   exact Submodule.mem_map_of_mem (bracketCharacter_mem d ρ hm hm')
 
 end TropicalVertex
+
+variable [CommRing R]
 
 open TropicalVertex in
 /-- The Lie algebra of formal positive tangent logarithmic fields. Its realization on the
@@ -239,6 +253,15 @@ theorem directSumEquiv_symm_single [DecidableEq Γ] (n : Γ) (m : characters d �
     (directSumEquiv d ρ).symm (single d ρ n m) = DirectSum.of _ n m :=
   (LinearEquiv.symm_apply_eq _).mpr (directSumEquiv_of d ρ n m).symm
 
+/-- The coefficient of the shifted tangent monomial recovers the degree-`n` character of a field
+evaluated at `v`. -/
+theorem coeff_apply_single_eq_character (x : tropicalVertexLieAlgebra R d ρ) (n : Γ) (v : Λ) :
+    (x.val (AddMonoidAlgebra.single (0, v) 1)).coeff (n, ρ n + v) =
+      (((directSumEquiv d ρ).symm x) n).val v := by
+  have hx : sumFields d ρ ((directSumEquiv d ρ).symm x) = x :=
+    (directSumEquiv d ρ).apply_symm_apply x
+  simpa only [hx] using sumFields_apply_coeff d ρ ((directSumEquiv d ρ).symm x) n v
+
 /-- A homogeneous logarithmic field determines its character. -/
 theorem single_injective (n : Γ) : Function.Injective (single (R := R) d ρ n) := by
   classical
@@ -272,7 +295,7 @@ instance : IsPositiveGrading d (grading (R := R) d ρ) where
   eq_bot n hn := by
     apply le_antisymm ?_ bot_le
     rintro x ⟨m, rfl⟩
-    simp [characters_eq_zero_of d ρ hn m]
+    simp [character_eq_zero_of_notMem_or_degree_eq_zero d ρ hn m]
 
 end TropicalVertex
 

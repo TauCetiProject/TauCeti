@@ -238,9 +238,8 @@ def mapTangent (T : Λ →+ Λ') :
     simpa only [AddMonoidHom.smul_comp] using H.rescale n (m.comp T) c hc
   bracket_mem {n n' m m' x y} hx hy := by
     have hn : bracketCharacter ρ n n' (m.comp T) (m'.comp T) =
-        (bracketCharacter (T.comp ρ) n n' m m').comp T := by
-      ext v
-      simp
+        (bracketCharacter (T.comp ρ) n n' m m').comp T :=
+      bracketCharacter_comp ρ (T.comp ρ) T rfl rfl m m'
     exact hn ▸ H.bracket_mem hx hy
 
 @[simp]

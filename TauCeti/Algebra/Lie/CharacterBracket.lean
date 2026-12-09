@@ -42,6 +42,23 @@ theorem bracketCharacter_apply {R : Type*} [CommRing R] (ρ : Γ →+ Λ) (n n' 
     (m m' : Λ →+ R) (v : Λ) :
     bracketCharacter ρ n n' m m' v = m (ρ n') * m' v - m' (ρ n) * m v := (rfl)
 
+/-- The bracket of two tangent characters vanishes on the sum direction. -/
+theorem bracketCharacter_apply_add_eq_zero {R : Type*} [CommRing R] (ρ : Γ →+ Λ)
+    {n n' : Γ} {m m' : Λ →+ R} (hm : m (ρ n) = 0) (hm' : m' (ρ n') = 0) :
+    bracketCharacter ρ n n' m m' (ρ (n + n')) = 0 := by
+  simp [hm, hm', mul_comm]
+
+/-- Character pullback commutes with the bracket when the two pairs of directions agree
+under the tangent map. -/
+theorem bracketCharacter_comp {R Γ' Λ' : Type*} [CommRing R]
+    [AddCommMonoid Γ'] [AddCommMonoid Λ'] (ρ : Γ →+ Λ) (ρ' : Γ' →+ Λ')
+    (T : Λ →+ Λ') {n n' : Γ} {p p' : Γ'}
+    (h : T (ρ n) = ρ' p) (h' : T (ρ n') = ρ' p') (m m' : Λ' →+ R) :
+    bracketCharacter ρ n n' (m.comp T) (m'.comp T) =
+      (bracketCharacter ρ' p p' m m').comp T := by
+  ext v
+  simp only [bracketCharacter_apply, AddMonoidHom.comp_apply, h, h']
+
 /-- Casting integral characters to the coefficient ring commutes with the bracket character. -/
 theorem bracketCharacter_intCast (R : Type*) [CommRing R] (ρ : Γ →+ Λ) (n n' : Γ)
     (m m' : Λ →+ ℤ) :

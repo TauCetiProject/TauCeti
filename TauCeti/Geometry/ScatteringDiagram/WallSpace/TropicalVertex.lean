@@ -14,8 +14,9 @@ public import Mathlib.Algebra.Algebra.Rat
 
 An integral normal annihilating the geometric direction of an allowed positive degree defines
 its line of homogeneous logarithmic fields. Brackets of such lines contract the integral normals
-and vanish when the contracted normal is zero. The resulting directed wall spaces retain fields
-in degrees with zero spatial direction.
+and vanish when the contracted normal is zero. When `ρ n = 0`, every integral normal
+satisfies tangency, and its wall space in the allowed positive degree `n` is the span of
+the field given by that normal.
 
 Adapted from [Mei](https://github.com/yuma-mizuno-lean/Mei),
 `Mei/Geometry/ScatteringDiagram/WallSpace/Logarithmic/Basic.lean` at commit
@@ -53,14 +54,15 @@ private theorem wallLine_of_tangent {n : Γ} (hn : n ∈ d.monoid) (hn₀ : n �
     wallLine (R := R) d ρ n m = R ∙ single d ρ n (integralCharacter d ρ hn hn₀ m hm) := by
   simp [wallLine, hn, hn₀, hm]
 
-private theorem lie_integralCharacter {n n' : Γ} (hn : n ∈ d.monoid) (hn₀ : n ≠ 0)
+/-- The bracket of fields from tangent integral normals is the field of their contracted normal. -/
+theorem lie_integralCharacter {n n' : Γ} (hn : n ∈ d.monoid) (hn₀ : n ≠ 0)
     (hn' : n' ∈ d.monoid) (hn₀' : n' ≠ 0) (m m' : Λ →+ ℤ)
-    (hm : m (ρ n) = 0) (hm' : m' (ρ n') = 0)
-    (hμ : bracketCharacter ρ n n' m m' (ρ (n + n')) = 0) :
+    (hm : m (ρ n) = 0) (hm' : m' (ρ n') = 0) :
     ⁅single d ρ n (integralCharacter d ρ hn hn₀ m hm : characters d ρ R n),
       single d ρ n' (integralCharacter (R := R) d ρ hn' hn₀' m' hm')⁆ =
       single d ρ (n + n') (integralCharacter d ρ (d.monoid.add_mem hn hn')
-        (d.add_ne_zero hn hn' hn₀) (bracketCharacter ρ n n' m m') hμ) := by
+        (d.add_ne_zero hn hn' hn₀) (bracketCharacter ρ n n' m m')
+        (bracketCharacter_apply_add_eq_zero ρ hm hm')) := by
   rw [lie_single_single]
   congr 1
   apply Subtype.ext
@@ -84,10 +86,9 @@ private theorem lie_mem_wallLine {n n' : Γ} {m m' : Λ →+ ℤ} {x y : tropica
   rw [wallLine_of_tangent d ρ hn' hn₀' m' hm', Submodule.mem_span_singleton] at hy
   obtain ⟨r, rfl⟩ := hx
   obtain ⟨s, rfl⟩ := hy
-  have hμ : bracketCharacter ρ n n' m m' (ρ (n + n')) = 0 := by
-    simp [hm, hm', mul_comm]
+  have hμ := bracketCharacter_apply_add_eq_zero ρ hm hm'
   rw [wallLine_of_tangent d ρ (d.monoid.add_mem hn hn') (d.add_ne_zero hn hn' hn₀) _ hμ,
-    smul_lie, lie_smul, lie_integralCharacter d ρ hn hn₀ hn' hn₀' m m' hm hm' hμ]
+    smul_lie, lie_smul, lie_integralCharacter d ρ hn hn₀ hn' hn₀' m m' hm hm']
   exact Submodule.smul_mem _ _ (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _))
 
 variable [Algebra ℚ R]
