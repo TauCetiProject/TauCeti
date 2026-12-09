@@ -14,7 +14,7 @@ public import TauCeti.NumberTheory.ComplexMultiplication.IdealClass.Reduction
 Let `O` be an order in an imaginary quadratic field `K`. For every invertible ideal class `c`
 of `O`, the field `K(j(c))` contains the image of the ring class field of `O` under every
 `K`-algebra embedding into `ℂ`. With the opposite inclusion of
-`TauCeti.NumberTheory.ComplexMultiplication.RingClassFieldInclusion`, this proves Cox,
+`TauCeti.NumberTheory.ComplexMultiplication.RingClassField.Inclusion`, this proves Cox,
 Theorem 11.1(ii): `K(j(I))` is the ring class field for every invertible fractional ideal `I`
 of `O`, for nonmaximal orders as well.
 
@@ -61,9 +61,7 @@ theorem eventually_picClass_eq_one_of_mk_pow_eq (c : Pic O) (e : ringClassField 
   filter_upwards [hsep, eventually_cofinite_ne 0] with p hs hp0 Q hQ z hz hfix q hq
   have := hQ.1
   have := hQ.2
-  have : (Ideal.span {(p : ℤ)}).IsPrime := Ideal.isPrime_of_liesOver Q _
-  have hp : p.Prime := Nat.prime_iff_prime_int.mpr
-    ((Ideal.span_singleton_prime (Int.natCast_ne_zero.mpr hp0)).mp this)
+  have hp := Q.prime_of_isPrime_of_liesOver hp0
   have : Fact p.Prime := ⟨hp⟩
   have := Q.charP_quotient_of_liesOver_span_int p
   obtain rfl : z = j c := RingOfIntegers.ext (e.injective (hz.trans (hj c).symm))
@@ -98,9 +96,7 @@ theorem eventually_exists_norm_eq_of_inertiaDeg_eq_one (c : Pic O) :
   filter_upwards [eventually_picClass_eq_one_of_mk_pow_eq O hK c e,
     O.index.primeFactors.finite_toSet.compl_mem_cofinite, eventually_cofinite_ne 0]
     with p hpic hd hp0 P ⟨_, _⟩ hdeg
-  have : (Ideal.span {(p : ℤ)}).IsPrime := Ideal.isPrime_of_liesOver P _
-  have hp : p.Prime := Nat.prime_iff_prime_int.mpr
-    ((Ideal.span_singleton_prime (Int.natCast_ne_zero.mpr hp0)).mp this)
+  have hp := P.prime_of_isPrime_of_liesOver hp0
   have : Fact p.Prime := ⟨hp⟩
   -- The prime of `K` below `P` has degree one, hence norm `p`, and is prime to the conductor.
   let q := P.under (𝓞 K)
