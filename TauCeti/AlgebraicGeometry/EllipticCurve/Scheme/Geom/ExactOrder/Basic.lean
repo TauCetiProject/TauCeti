@@ -16,6 +16,7 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Section
 import TauCeti.CategoryTheory.Comma.Over.StrictInitial
 import TauCeti.CategoryTheory.Monoidal.Grp.Subobject
+import TauCeti.Data.ZMod.FinEquiv
 
 /-!
 # Points of exact order `N` on an elliptic curve
@@ -69,6 +70,10 @@ Following `EllipticCurveGeom.mulBy`, the group law on points of `E` is written m
   for `IsOfExactOrder`, in terms of the ideal sheaf of `[P] + ⋯ + [NP]`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.multiplesDivisor_eq_pointsDivisor`:
   `[P] + ⋯ + [NP]` is the divisor of the family of points `P, 2P, …, NP`.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.multiplesDivisor_ofAdd_one` and
+  `TauCeti.AlgebraicGeometry.EllipticCurveGeom.multiplesDivisor_indexAut`: for a homomorphism `φ`
+  from `ℤ/Nℤ` to the points of `E`, `[φ 1] + ⋯ + [N φ 1]` is the divisor of all the points `φ a`,
+  so it does not change when `φ 1` is replaced by `φ (σ 1)` for an automorphism `σ` of `ℤ/Nℤ`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isRelativeEffectiveCartier_multiplesDivisor`:
   `[P] + ⋯ + [NP]` is a relative effective Cartier divisor on `E` over `S`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.coe_support_multiplesDivisor`: the support of
@@ -138,6 +143,19 @@ theorem isOfExactOrder_def {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap} {N : 
             Over.mk E.structureMap) :=
   Iff.rfl
 
+/-- A point has exact order `N` as soon as an ideal sheaf equal to its divisor of multiples is a
+subgroup scheme. -/
+theorem isOfExactOrder_of_multiplesDivisor_eq {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap} {N : ℕ}
+    {I : E.carrier.IdealSheafData} (hI : E.multiplesDivisor P N = I)
+    (h : ∃ _ : GrpObj (Over.mk (I.subschemeι ≫ E.structureMap)),
+      IsMonHom (Over.homMk I.subschemeι :
+        Over.mk (I.subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap)) :
+    E.IsOfExactOrder P N := by
+  -- substitute the equality as a whole: rewriting the dependent fields of the subgroup structure
+  -- separately would keep the old inclusion in a proof argument
+  subst hI
+  exact isOfExactOrder_def.mpr h
+
 /-- Over an empty base every object of `Over S` is a group object and every morphism to a group
 object is a monoid homomorphism, so every point has exact order `N`. -/
 theorem isOfExactOrder_of_isEmpty [IsEmpty S]
@@ -191,6 +209,40 @@ theorem multiplesDivisor_eq_pointsDivisor (P : 𝟙_ (Over S) ⟶ Over.mk E.stru
     E.multiplesDivisor P N = E.pointsDivisor fun a : Fin N ↦ P ^ (a.val + 1) := by
   rw [multiplesDivisor, pointsDivisor_def,
     Fin.prod_univ_eq_prod_range (fun a ↦ (P ^ (a + 1)).left.ker)]
+
+section Generator
+
+variable (E)
+
+/-- For a homomorphism from the constant cyclic group, the divisor of the multiples
+of its generator is the divisor of the whole family of sections. -/
+theorem multiplesDivisor_ofAdd_one {N : ℕ} [NeZero N]
+    (φ : Multiplicative (ZMod N) →* (𝟙_ (Over S) ⟶ Over.mk E.structureMap)) :
+    E.multiplesDivisor (φ (.ofAdd 1)) N = E.pointsDivisor φ := by
+  rw [multiplesDivisor_eq_pointsDivisor]
+  let e : Fin N ≃ Multiplicative (ZMod N) :=
+    ((ZMod.finEquiv N).toEquiv.trans (Equiv.addRight 1)).trans Multiplicative.ofAdd
+  have he (a : Fin N) : φ (.ofAdd 1) ^ (a.val + 1) = φ (e a) := by
+    rw [← map_pow]
+    congr 1
+    apply Multiplicative.toAdd.injective
+    simp only [toAdd_pow, toAdd_ofAdd, nsmul_eq_mul, Nat.cast_add, Nat.cast_one,
+      _root_.mul_one, e, Equiv.trans_apply, RingEquiv.toEquiv_eq_coe, RingEquiv.coe_toEquiv,
+      Equiv.coe_addRight, ZMod.finEquiv_apply]
+  simp_rw [he]
+  exact E.pointsDivisor_comp_equiv φ e
+
+/-- An automorphism of the indexing cyclic group leaves the subgroup divisor unchanged. -/
+theorem multiplesDivisor_indexAut {N : ℕ}
+    (φ : Multiplicative (ZMod N) →* (𝟙_ (Over S) ⟶ Over.mk E.structureMap))
+    (σ : MulAut (Multiplicative (ZMod N))) :
+    E.multiplesDivisor (φ (σ (.ofAdd 1))) N = E.multiplesDivisor (φ (.ofAdd 1)) N := by
+  obtain rfl | _ := eq_zero_or_neZero N
+  · simp only [multiplesDivisor_zero]
+  exact (E.multiplesDivisor_ofAdd_one (φ.comp σ.toMonoidHom)).trans
+    ((E.pointsDivisor_comp_equiv φ σ.toEquiv).trans (E.multiplesDivisor_ofAdd_one φ).symm)
+
+end Generator
 
 /-- The divisor `[P] + [2P] + ⋯ + [NP]` is a relative effective Cartier divisor on `E` over `S`. -/
 theorem isRelativeEffectiveCartier_multiplesDivisor (P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap)

@@ -9,9 +9,11 @@ public import Mathlib.AlgebraicGeometry.Cover.MorphismProperty
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion
+import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Criterion
 import TauCeti.AlgebraicGeometry.GroupScheme.KilledByRank
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.ClosedSubgroup.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Subgroup
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.GroupLaw
 
 /-!
 # Cyclic subgroups of an elliptic curve
@@ -51,6 +53,8 @@ includes the infinitesimal part of the subgroup in residue characteristic dividi
   order `N` is canonically a closed subgroup of `E[N]`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsCyclicSubgroup.comap`: cyclic subgroups are
   stable under base change.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isCyclicSubgroup_one_iff`: the zero section is the
+  unique cyclic subgroup of order one.
 
 ## References
 
@@ -177,6 +181,22 @@ theorem IsCyclicSubgroup.ker_torsionι_le (h : E.IsCyclicSubgroup I N) :
   have hker := h.toTorsion.left.le_ker_comp (E.torsionι N).left
   simpa only [← Over.comp_left, h.toTorsion_torsionι, Over.homMk_left,
     Scheme.IdealSheafData.ker_subschemeι] using hker
+
+/-- The zero section is the unique cyclic subgroup scheme of order one. -/
+theorem isCyclicSubgroup_one_iff : E.IsCyclicSubgroup I 1 ↔ I = E.zero.ker := by
+  have eq_zero {J : E.carrier.IdealSheafData} (h : E.IsCyclicSubgroup J 1) : J = E.zero.ker := by
+    apply le_antisymm
+    · simpa only [one_left] using
+        ((GroupScheme.exists_grpObj_isMonHom_iff_le (G := Over.mk E.structureMap) J).mp
+          h.exists_grpObj_isMonHom).1
+    · have hf : J.subschemeι = (J.subschemeι ≫ E.structureMap) ≫ E.zero := by
+        simpa using h.subschemeι_comp_mulBy
+      simpa only [← hf, Scheme.IdealSheafData.ker_subschemeι] using
+        (J.subschemeι ≫ E.structureMap).le_ker_comp E.zero
+  refine ⟨eq_zero, ?_⟩
+  rintro rfl
+  have h := ((isOfExactOrder_one_iff (E := E) (P := 1)).mpr rfl).isCyclicSubgroup_multiplesDivisor
+  rwa [eq_zero h] at h
 
 section BaseChange
 

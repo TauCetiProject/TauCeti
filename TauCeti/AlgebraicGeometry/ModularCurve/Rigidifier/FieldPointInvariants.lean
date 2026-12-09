@@ -5,17 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.LevelThreeGeometry
+public import TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.LevelThree.Geometry
 public import TauCeti.AlgebraicGeometry.Scheme.ClosedFieldPoints
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
 
 /-!
 # Testing cyclic-subgroup invariants over a fixed algebraically closed field
 
-For elliptic curves with a cyclic subgroup of order prime to the characteristic,
-one algebraically closed extension of the ground field detects equality of natural
-invariants. The universal pointed level-three parameter has reduced geometric base
-and its closed points are dense.
+Over a base on which `3` and `N` are invertible, one algebraically closed field, faithfully flat
+over the base, detects equality of natural invariants of cyclic subgroups of order `N`
+(`ModuliProblem.gammaZero_invariant_ext_of_fieldPoints`). By the level-three rigidification it is
+enough to compare the invariants on the universal curve with a point of exact order `N` and a
+basis of its three-torsion. Its base is smooth, so its fibre over the field is reduced, and
+morphisms out of a reduced scheme of finite type over an algebraically closed field are
+determined by the rational points.
 -/
 
 public section
@@ -28,8 +31,8 @@ namespace TauCeti.AlgebraicGeometry.ModuliProblem
 
 variable {B T : Scheme.{u}} {N : ℕ}
 
-/-- Scheme-valued natural invariants for a cyclic subgroup of
-order invertible on the base are determined by families over a single faithfully flat
+/-- Over a base on which `3` and `N` are invertible, scheme-valued natural invariants of cyclic
+subgroups of order `N` are determined by their values on curves over a single faithfully flat
 algebraically closed field over the base. -/
 theorem gammaZero_invariant_ext_of_fieldPoints
     {K : Type u} [Field K] [IsAlgClosed K] (v : Spec (.of K) ⟶ B) [Flat v] [Surjective v]
@@ -54,7 +57,6 @@ theorem gammaZero_invariant_ext_of_fieldPoints
   have : Smooth b := inferInstanceAs (Smooth (pullback.snd U.structureMap v))
   have : IsReduced Z := b.isReduced_of_smooth
   have : Epi π := Flat.epi_of_flat_of_surjective (pullback.fst U.structureMap v)
-  change t U c = u U c
   apply (cancel_epi π).mp
   apply Scheme.Hom.ext_of_algClosedPoints b
   intro p hp
@@ -63,7 +65,7 @@ theorem gammaZero_invariant_ext_of_fieldPoints
   let m : Y ⟶ U := {
     base := g
     base_structureMap := by
-      change (p ≫ pullback.fst U.structureMap v) ≫ U.structureMap = v
+      dsimp only [g, π, Y]
       rw [Category.assoc, pullback.condition, ← Category.assoc]
       exact (congrArg (· ≫ v) hp).trans (Category.id_comp v)
     total := (U.curve.baseChangeIso g).hom ≫ pullback.fst _ _

@@ -10,9 +10,24 @@ public import TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.Quotient
 /-!
 # Universality of the rigidifier quotient for affine targets
 
-The affine coequalizer identifies morphisms to an affine scheme with compatible morphisms out of
-the source. Applied to a represented rigidification this gives the coarse universal property for
-affine targets even when level structures have automorphisms.
+A morphism to an affine scheme that agrees on two arrows descends uniquely to their affine
+coequalizer (`AlgebraicGeometry.Scheme.Hom.existsUnique_affineCoequalizer_desc`). Applied to a
+represented fppf rigidification, this shows that the quotient of the rigidified problem is universal
+for natural invariants with values in affine schemes, even when level structures have
+automorphisms. This is the construction of coarse moduli schemes of Katz–Mazur 8.1.1, as a
+quotient of a rigidified moduli problem, for affine targets.
+
+## Main results
+
+* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.existsUnique_toDoubleQuotient_desc`: a
+  natural invariant with values in an affine scheme factors uniquely through the quotient of a
+  represented fppf rigidification.
+
+## References
+
+* N. M. Katz and B. Mazur, *Arithmetic Moduli of Elliptic Curves*, Annals of Mathematics Studies
+  108, Princeton University Press, 1985, 8.1.1 (coarse moduli schemes as quotients of rigidified
+  moduli problems).
 -/
 
 public section
@@ -20,48 +35,6 @@ public section
 open CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory Opposite AlgebraicGeometry
 
 universe u
-
-namespace AlgebraicGeometry.Scheme.Hom
-
-variable {X R : Scheme.{u}} (p q : R ⟶ X)
-
-private theorem affineCoequalizerπ_appTop_eq :
-    (Scheme.ΓSpecIso _).inv ≫ (p.affineCoequalizerπ q).appTop =
-      CommRingCat.ofHom (p.appTop.hom.eqLocus q.appTop.hom).subtype := by
-  rw [affineCoequalizerπ_def, comp_appTop, Scheme.toSpecΓ_appTop,
-    ← Scheme.ΓSpecIso_inv_naturality_assoc]
-  simp
-
-/-- Every morphism into an affine scheme that agrees on the two arrows descends uniquely to their
-affine coequalizer. -/
-theorem existsUnique_affineCoequalizer_desc {T : Scheme.{u}} [IsAffine T]
-    (t : X ⟶ T) (ht : p ≫ t = q ≫ t) :
-    ∃! k : p.affineCoequalizer q ⟶ T, p.affineCoequalizerπ q ≫ k = t := by
-  let φ : Γ(T, ⊤) →+* p.appTop.hom.eqLocus q.appTop.hom :=
-    t.appTop.hom.codRestrict _ fun x ↦ by
-      simpa only [RingHom.mem_eqLocus, ← CommRingCat.comp_apply, ← comp_appTop] using
-        congrArg (fun f : R ⟶ T ↦ f.appTop x) ht
-  let k : p.affineCoequalizer q ⟶ T := Spec.map (CommRingCat.ofHom φ) ≫ T.isoSpec.inv
-  have hk : p.affineCoequalizerπ q ≫ k = t := by
-    apply (cancel_mono T.isoSpec.hom).mp
-    simp only [k, Category.assoc, Iso.inv_hom_id, Category.comp_id]
-    rw [affineCoequalizerπ_def, Category.assoc, ← Spec.map_comp]
-    exact (Scheme.toSpecΓ_naturality t).symm
-  refine ⟨k, hk, ?_⟩
-  intro g hg
-  apply ext_of_isAffine
-  ext x
-  have eq := congrArg (fun m : X ⟶ T ↦ m.appTop x) (hg.trans hk.symm)
-  simp only [comp_appTop, CommRingCat.comp_apply] at eq
-  have hinj : Function.Injective (p.affineCoequalizerπ q).appTop := by
-    have h := p.affineCoequalizerπ_appTop_eq q
-    have h' := congrArg ((Scheme.ΓSpecIso _).hom ≫ ·) h
-    rw [Iso.hom_inv_id_assoc] at h'
-    rw [h']
-    exact Subtype.val_injective.comp (ConcreteCategory.bijective_of_isIso _).injective
-  exact hinj eq
-
-end AlgebraicGeometry.Scheme.Hom
 
 namespace TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData
 
@@ -95,7 +68,6 @@ theorem existsUnique_toDoubleQuotient_desc {T : Scheme.{u}} [IsAffine T]
     have := D.hasProperty_iff.mp hl X
     have := D.hasProperty_iff.mp hs X
     let g := X.baseChangeFunctorHom (D.rep X)
-    change D.toDoubleQuotient R hf hl hs a ≫ k = _
     apply (cancel_epi (D.rep X).hom).mp
     let φ := R.homEquiv.symm (P.map g.op a, D.universal X)
     have hc := D.comp_toDoubleQuotient R hf hl hs a g (D.universal X)

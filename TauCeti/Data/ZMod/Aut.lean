@@ -9,6 +9,7 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.Data.Nat.Totient
 
 import Mathlib.Algebra.Group.TypeTags.Finite
+import Mathlib.Data.ZMod.Aut
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 
 /-!
@@ -18,6 +19,10 @@ import Mathlib.GroupTheory.SpecificGroups.Cyclic
 by `m.totient`. `Nat.Prime.natCard_addEquiv_zmod_prime_pow_succ` evaluates this count
 as `p ^ (n + 1) - p ^ n`, giving the cyclic case of automorphism counts for finite
 abelian `p`-groups used in Cohen–Lenstra mass calculations.
+
+`TauCeti.zmodUnitsIndexAut` identifies the units modulo `N` with the automorphisms of the cyclic
+group `Multiplicative (ZMod N)`, a unit `u` acting by `i ↦ u * i`. It is Mathlib's
+`ZMod.AddAutEquivUnits` read through `MulAutMultiplicative`.
 -/
 
 public section
@@ -45,3 +50,27 @@ theorem natCard_addEquiv_zmod_prime_pow_succ {p : ℕ} (hp : p.Prime) (n : ℕ) 
     Nat.mul_sub_left_distrib, mul_one, pow_succ]
 
 end Nat.Prime
+
+namespace TauCeti
+
+/-- The units modulo `N` are the automorphisms of the cyclic group `Multiplicative (ZMod N)`: a unit
+`u` acts by `i ↦ u * i`. This is Mathlib's `ZMod.AddAutEquivUnits` read through
+`MulAutMultiplicative`. -/
+noncomputable def zmodUnitsIndexAut (N : ℕ) :
+    (ZMod N)ˣ ≃* MulAut (Multiplicative (ZMod N)) :=
+  ((MulAutMultiplicative (ZMod N)).trans
+    (AddEquiv.toMultiplicativeLeft (ZMod.AddAutEquivUnits N))).symm
+
+/-- A unit operates on indices by multiplication modulo `N`. -/
+@[simp]
+theorem zmodUnitsIndexAut_apply {N : ℕ} (u : (ZMod N)ˣ) (i : ZMod N) :
+    zmodUnitsIndexAut N u (.ofAdd i) = .ofAdd ((u : ZMod N) * i) := by
+  rw [zmodUnitsIndexAut, MulEquiv.symm_trans_apply, AddEquiv.toMultiplicativeLeft_apply_symm_apply,
+    ZMod.AddAutEquivUnits_symm_apply, toMul_ofMul]
+  -- `MulAutMultiplicative_symm_apply_apply` takes an additive automorphism `a`, where the inverse
+  -- of `MulAutMultiplicative` is applied to `Multiplicative.ofAdd a`; `Multiplicative.ofAdd` is
+  -- the identity of the underlying type, so the lemma applies as stated
+  exact (MulAutMultiplicative_symm_apply_apply (ZMod N) (AddAut.mulLeft u) (.ofAdd i)).trans
+    (by simp [Units.smul_def])
+
+end TauCeti

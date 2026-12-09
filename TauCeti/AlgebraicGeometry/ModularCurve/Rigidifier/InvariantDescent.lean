@@ -5,15 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.LevelThreeCover
+public import Mathlib.AlgebraicGeometry.Sites.Fpqc
+public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem
 import Mathlib.CategoryTheory.Sites.Hypercover.Subcanonical
 
 /-!
 # Descent of invariants from a rigidified elliptic family
 
-A map from an fppf covering family for a moduli problem determines a natural invariant if
-it agrees on two lifts of the same structure. This applies to the family with a cyclic-level
-generator and a basis of the three-torsion.
+Let `(V, s)` be an object of `Ell/B` with a structure `s` of a moduli problem `P` which covers `P`
+fppf-locally: every structure on every object of `Ell/B` is, on an fppf covering of its base, the
+pull-back of `s`. A morphism `u` from the base of `V` to a scheme which agrees on any two lifts of
+the same structure descends uniquely to a natural invariant `t` of `P` with `t V s = u`
+(`ModuliProblem.existsUnique_invariant_of_fppfCover`). In particular two natural invariants of `P`
+are equal as soon as they agree on `(V, s)` (`ModuliProblem.invariant_ext_of_fppfCover`).
 -/
 
 public section
@@ -25,7 +29,10 @@ universe u
 namespace TauCeti.AlgebraicGeometry.ModuliProblem
 
 variable {B T : Scheme.{u}} {P : ModuliProblem B} {V : EllObj B} {s : P.obj (op V)}
-  (u : V.base ⟶ T)
+
+section Descent
+
+variable (u : V.base ⟶ T)
   (hu : ∀ {W : EllObj B} (k l : W ⟶ V), P.map k.op s = P.map l.op s → k.base ≫ u = l.base ≫ u)
 
 include hu
@@ -74,6 +81,8 @@ private theorem existsUnique_lift_compatible {X : EllObj B} (a : P.obj (op X))
   · intro Y f l hl
     apply Precoverage.ZeroHypercover.hom_ext (𝒰.pullback₁ f.base)
     intro i
+    -- by definition of `pullback₁`, the pulled-back cover has the indices of `𝒰` and the first
+    -- projections as components; the index type is dependent, so it is not rewritten by lemmas
     change 𝒰.I₀ at i
     change pullback.fst f.base (𝒰.f i) ≫ f.base ≫ t =
       pullback.fst f.base (𝒰.f i) ≫ l.base ≫ u
@@ -116,5 +125,26 @@ theorem existsUnique_invariant_of_fppfCover
     apply (H X a).unique _ (ht X a)
     intro Y p k hk
     rw [hv, ← hk, ← hv, he]
+
+end Descent
+
+/-- Two scheme-valued natural invariants of a moduli problem are equal if they agree on a structure
+`s` on `V` which covers the moduli problem fppf-locally. -/
+theorem invariant_ext_of_fppfCover
+    (cover : ∀ (X : EllObj B) (a : P.obj (op X)),
+      ∃ 𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage X.base, ∀ i,
+        ∃ k : X.baseChangeFunctor.obj (Over.mk (𝒰.f i)) ⟶ V,
+          P.map k.op s = P.map (X.baseChangeFunctorHom (Over.mk (𝒰.f i))).op a)
+    {t u : ∀ X : EllObj B, P.obj (op X) → (X.base ⟶ T)}
+    (ht : ∀ {W X : EllObj B} (p : W ⟶ X) (a : P.obj (op X)),
+      p.base ≫ t X a = t W (P.map p.op a))
+    (hu : ∀ {W X : EllObj B} (p : W ⟶ X) (a : P.obj (op X)),
+      p.base ≫ u X a = u W (P.map p.op a))
+    (e : t V s = u V s) : t = u := by
+  -- `t V s` agrees on two lifts of the same structure, by naturality of `t`
+  have hlift {W : EllObj B} (k l : W ⟶ V) (hkl : P.map k.op s = P.map l.op s) :
+      k.base ≫ t V s = l.base ≫ t V s := by
+    rw [ht, ht, hkl]
+  exact (existsUnique_invariant_of_fppfCover (t V s) hlift cover).unique ⟨ht, rfl⟩ ⟨hu, e.symm⟩
 
 end TauCeti.AlgebraicGeometry.ModuliProblem

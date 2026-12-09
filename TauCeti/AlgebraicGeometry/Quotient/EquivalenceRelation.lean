@@ -61,6 +61,9 @@ given by morphisms of affine schemes which are not presented as spectra of ring 
   `AlgebraicGeometry.Scheme.Hom.isColimitAffineCoequalizerCofork` and
   `AlgebraicGeometry.Scheme.Hom.isColimitFppfYonedaAffineCoequalizerCofork`: the quotient of an
   affine scheme by a finite locally free equivalence relation of schemes.
+* `AlgebraicGeometry.Scheme.Hom.existsUnique_affineCoequalizer_desc`: for arbitrary
+  `p₁ p₂ : R ⟶ X`, a morphism from `X` to an affine scheme that agrees on `p₁` and `p₂` factors
+  uniquely through the affine coequalizer.
 
 ## References
 
@@ -191,6 +194,44 @@ theorem affineCoequalizer_condition :
   congr 2
   ext a
   exact a.property
+
+/-- On global sections, the projection to the affine coequalizer of `p₁ p₂ : R ⟶ X` is the
+inclusion of the ring `{a ∈ Γ(X, ⊤) : p₁^* a = p₂^* a}` into `Γ(X, ⊤)`. -/
+theorem affineCoequalizerπ_appTop_eq :
+    (Scheme.ΓSpecIso _).inv ≫ (p₁.affineCoequalizerπ p₂).appTop =
+      CommRingCat.ofHom (p₁.appTop.hom.eqLocus p₂.appTop.hom).subtype := by
+  rw [affineCoequalizerπ_def, comp_appTop, Scheme.toSpecΓ_appTop,
+    ← Scheme.ΓSpecIso_inv_naturality_assoc]
+  simp
+
+/-- **Descent to the affine coequalizer.** Every morphism from `X` to an affine scheme that
+agrees on `p₁ p₂ : R ⟶ X` factors uniquely through the projection to their affine coequalizer.
+No hypothesis is placed on `p₁` and `p₂`. -/
+theorem existsUnique_affineCoequalizer_desc {T : Scheme.{u}} [IsAffine T]
+    (t : X ⟶ T) (ht : p₁ ≫ t = p₂ ≫ t) :
+    ∃! k : p₁.affineCoequalizer p₂ ⟶ T, p₁.affineCoequalizerπ p₂ ≫ k = t := by
+  let φ : Γ(T, ⊤) →+* p₁.appTop.hom.eqLocus p₂.appTop.hom :=
+    t.appTop.hom.codRestrict _ fun x ↦ by
+      simpa only [RingHom.mem_eqLocus, ← CommRingCat.comp_apply, ← comp_appTop] using
+        congrArg (fun f : R ⟶ T ↦ f.appTop x) ht
+  let k : p₁.affineCoequalizer p₂ ⟶ T := Spec.map (CommRingCat.ofHom φ) ≫ T.isoSpec.inv
+  have hk : p₁.affineCoequalizerπ p₂ ≫ k = t := by
+    apply (cancel_mono T.isoSpec.hom).mp
+    simp only [k, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+    rw [affineCoequalizerπ_def, Category.assoc, ← Spec.map_comp]
+    exact (Scheme.toSpecΓ_naturality t).symm
+  refine ⟨k, hk, fun g hg ↦ ?_⟩
+  apply ext_of_isAffine
+  ext x
+  have eq := congrArg (fun m : X ⟶ T ↦ m.appTop x) (hg.trans hk.symm)
+  simp only [comp_appTop, CommRingCat.comp_apply] at eq
+  -- on global sections the projection is the inclusion of a subring, hence injective
+  have hinj : Function.Injective (p₁.affineCoequalizerπ p₂).appTop := by
+    have h' := congrArg ((Scheme.ΓSpecIso _).hom ≫ ·) (p₁.affineCoequalizerπ_appTop_eq p₂)
+    rw [Iso.hom_inv_id_assoc] at h'
+    rw [h']
+    exact Subtype.val_injective.comp (ConcreteCategory.bijective_of_isIso _).injective
+  exact hinj eq
 
 section Points
 

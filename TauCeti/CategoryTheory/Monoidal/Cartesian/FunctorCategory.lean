@@ -11,8 +11,9 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.FunctorCategory
 # The cartesian monoidal structure on type-valued functors, elementwise
 
 For functors `F G : J ⥤ Type v`, the product functor `F ⊗ G` takes the value `F.obj j × G.obj j`
-at `j`. This file records how its action on morphisms, the whiskering `F ◁ g` and the projections
-`fst F G` and `snd F G` act on elements, together with the pointwise braiding and associator.
+at `j`. This file records how its action on morphisms, the tensor product `f ⊗ₘ g`, the whiskering
+`F ◁ g` and the projections `fst F G` and `snd F G` act on elements, together with the pointwise
+braiding and associator.
 Mathlib's `Functor.Monoidal.tensorObj_map` and `tensor_apply` do not compose to give the
 elementwise map equation, as the types of the two sides of the former differ syntactically.
 -/
@@ -45,6 +46,11 @@ theorem whiskerLeft_app_apply_fst {G' : J ⥤ Type v} (g : G ⟶ G') {j : J} (x 
 
 theorem whiskerLeft_app_apply_snd {G' : J ⥤ Type v} (g : G ⟶ G') {j : J} (x : (F ⊗ G).obj j) :
     ((F ◁ g).app j x).2 = g.app j x.2 :=
+  (rfl)
+
+/-- A tensor product of natural transformations applies each of them to its component. -/
+theorem tensorHom_app_apply {F' G' : J ⥤ Type v} (f : F ⟶ F') (g : G ⟶ G') {j : J}
+    (x : (F ⊗ G).obj j) : (f ⊗ₘ g).app j x = (f.app j x.1, g.app j x.2) :=
   (rfl)
 
 /-- Left whiskering keeps the first component and applies the natural transformation to the

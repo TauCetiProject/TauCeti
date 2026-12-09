@@ -26,7 +26,8 @@ namespace TauCeti.AlgebraicGeometry.ModuliProblem
 variable (B : Scheme.{u})
 
 /-- The universal level-one generator adds no parameter to any elliptic curve. -/
-instance isIso_gammaOneOneRep (X : EllObj B) : IsIso ((gammaOneRelRepData B 1).rep X).hom := by
+instance isIso_gammaOneRelRepData_one_rep_hom (X : EllObj B) :
+    IsIso ((gammaOneRelRepData B 1).rep X).hom := by
   let D := gammaOneRelRepData B 1
   let A := D.rep X
   let S := Over.mk (𝟙 X.base)
@@ -46,12 +47,12 @@ noncomputable abbrev forgetGammaOneLevelThree (N : ℕ) :
 
 instance (N : ℕ) [NeZero N] : IsFinite (forgetGammaOneLevelThree B N).base := by
   rw [forgetGammaOneLevelThree, EllObj.baseChangeFunctorHom_base]
-  exact (gammaOneRelRepData B N).hasProperty_iff.mp (hasProperty_isFinite_gammaOneRelRepData B N) _
+  exact isFinite_gammaOneRelRepData_rep_hom _
 
 instance : IsIso (forgetGammaOneLevelThree B 1) := by
   apply (EllObj.isIso_iff_isIso_base _ _).mpr
   rw [forgetGammaOneLevelThree, EllObj.baseChangeFunctorHom_base]
-  exact isIso_gammaOneOneRep B (EllObj.universalLevelThree B)
+  exact isIso_gammaOneRelRepData_one_rep_hom B _
 
 /-- The map of marked curves which replaces the generator by the unique level-one generator. -/
 noncomputable def gammaOneLevelThreeToLevelOne (N : ℕ) :
@@ -67,8 +68,7 @@ theorem etale_gammaOneLevelThreeToLevelOne (N : ℕ)
     (hN : ∀ b : B, (N : B.residueField b) ≠ 0) : Etale (gammaOneLevelThreeToLevelOne B N).base := by
   have : Etale (forgetGammaOneLevelThree B N).base := by
     rw [forgetGammaOneLevelThree, EllObj.baseChangeFunctorHom_base]
-    exact (gammaOneRelRepData B N).hasProperty_iff.mp
-      (hasProperty_etale_gammaOneRelRepData B N hN) _
+    exact etale_gammaOneRelRepData_rep_hom hN _
   rw [gammaOneLevelThreeToLevelOne, EllObj.comp_base]
   infer_instance
 

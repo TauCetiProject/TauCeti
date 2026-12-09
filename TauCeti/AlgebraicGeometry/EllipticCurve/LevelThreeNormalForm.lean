@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Localization.Away.Basic
+public import Mathlib.RingTheory.Smooth.StandardSmooth
 public import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.GammaOneThreeForm
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Formula.VariableChange
+import TauCeti.RingTheory.Smooth.Hypersurface
 
 /-!
 # Elliptic curves with a basis of their `3`-torsion
@@ -102,6 +104,8 @@ the bases (`WeierstrassCurve.UniversalLevelThree.existsUnique_lift`).
   level-three normal form with a root of `ζ² + ζ + 1`, its uniqueness and its naturality.
 * `WeierstrassCurve.UniversalLevelThree.comp_classifyingHom`: the classifying homomorphism of a
   basis of the `3`-torsion is natural in the base ring.
+* `WeierstrassCurve.UniversalLevelThree.isStandardSmoothOfRelativeDimension`: the ring
+  `ℤ[1/3, ζ₃][μ, 1/(μ³ - 1)]` is standard smooth of relative dimension one over `ℤ`.
 
 ## Implementation notes
 
@@ -813,6 +817,46 @@ theorem curve_eq : curve = levelThreeNormalForm parameter := by
 instance : curve.IsElliptic where
   isUnit := by
     simpa only [baseChange, map_Δ] using IsLocalization.Away.algebraMap_isUnit polyCurve.Δ
+
+/-- The level-three normal form has a standard smooth coefficient ring of relative
+dimension one over the integers. -/
+instance isStandardSmoothOfRelativeDimension :
+    Algebra.IsStandardSmoothOfRelativeDimension 1 ℤ Ring := by
+  let F : MvPolynomial (Fin 2) ℤ := X 1 ^ 2 + X 1 + 1
+  let d : PolyRing := Ideal.Quotient.mk (Ideal.span {F}) (MvPolynomial.pderiv 1 F)
+  let A := Localization.Away d
+  let T := Localization.Away (algebraMap PolyRing A polyCurve.Δ)
+  have h₁ : Algebra.IsStandardSmoothOfRelativeDimension 1 ℤ A :=
+    MvPolynomial.isStandardSmoothOfRelativeDimension_localizationAway_pderiv F 1
+  have h₀ : Algebra.IsStandardSmoothOfRelativeDimension 0 A T :=
+    Algebra.IsStandardSmoothOfRelativeDimension.localization_away
+      (algebraMap PolyRing A polyCurve.Δ)
+  have : Algebra.IsStandardSmoothOfRelativeDimension 1 ℤ T :=
+    Algebra.IsStandardSmoothOfRelativeDimension.trans 1 0 ℤ A T
+  have h₃ : IsUnit (3 : Ring) := (isElliptic_levelThreeNormalForm_iff parameter).mp
+    (curve_eq ▸ inferInstanceAs curve.IsElliptic) |>.1
+  let f : MvPolynomial (Fin 2) ℤ →+* Ring :=
+    (algebraMap PolyRing Ring).comp (Ideal.Quotient.mk (Ideal.span {F}))
+  have hF : f F = 0 := by
+    rw [RingHom.comp_apply,
+      Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton_self F), map_zero]
+  have hζ : f (X 1) ^ 2 + f (X 1) + 1 = 0 := by
+    simpa only [F, map_add, map_pow, map_one] using hF
+  -- `d` is the image of the derivative `2ζ + 1` of `ζ² + ζ + 1`, a unit since its square is `-3`
+  have hu : IsUnit (algebraMap PolyRing Ring d) := by
+    have h : IsUnit (f (MvPolynomial.pderiv 1 F)) := by
+      rw [show MvPolynomial.pderiv 1 F = 2 * X 1 + 1 by simp [F], map_add, map_mul, map_ofNat,
+        map_one]
+      apply (isUnit_pow_iff (n := 2) (by decide)).mp
+      rw [show (2 * f (X 1) + 1) ^ 2 = -3 by linear_combination 4 * hζ]
+      exact h₃.neg
+    rwa [RingHom.comp_apply] at h
+  have : IsLocalization.Away (d * polyCurve.Δ) Ring :=
+    IsLocalization.Away.mul_of_isUnit' _ _ hu
+  have : IsLocalization.Away (d * polyCurve.Δ) T :=
+    IsLocalization.Away.mul' A T d polyCurve.Δ
+  exact Algebra.IsStandardSmoothOfRelativeDimension.of_algEquiv (n := 1) (R := ℤ) (S := T)
+    ((IsLocalization.algEquiv (.powers (d * polyCurve.Δ)) T Ring).restrictScalars ℤ)
 
 /-- Two ring homomorphisms out of `ℤ[1/3, ζ₃][μ, 1/(μ³ - 1)]` are equal as soon as they agree on
 `μ` and `ζ`. -/

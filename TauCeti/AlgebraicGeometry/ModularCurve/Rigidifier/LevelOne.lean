@@ -5,16 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.ModularCurve.Gamma.ZeroOne
+public import TauCeti.AlgebraicGeometry.ModularCurve.Gamma.Zero.One
 public import TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.AffineUniversal
-public import TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.LevelThree
+public import TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.LevelThree.Basic
 
 /-!
 # Affine targets for the level-one moduli problem
 
 If three is invertible on the base, the relatively representable level-three rigidifier
-constructs an affine scheme that is universal among natural maps from level-one cyclic
-structures to affine schemes.
+constructs an affine scheme (`ModuliProblem.gammaZeroOneAffineQuotient`) that is universal among
+natural maps from level-one cyclic structures to affine schemes
+(`ModuliProblem.existsUnique_toGammaZeroOneAffineQuotient_desc`). This is the construction of
+coarse moduli schemes as quotients of a rigidified moduli problem by its rigidifying group, due to
+Katz and Mazur, in level one.
+
+## References
+
+* N. M. Katz and B. Mazur, *Arithmetic Moduli of Elliptic Curves*, Annals of Mathematics Studies
+  108, Princeton University Press, 1985, 8.1.1.
 -/
 
 public section
@@ -38,21 +46,14 @@ noncomputable abbrev gammaZeroOneAffineQuotient : Scheme.{u} :=
   (gammaNaiveRelRepData (B := B) (N := 3)).doubleQuotient
     (gammaZeroOneLevelThreeRepresentableBy B)
 
-private theorem flat_gammaNaiveThreeRelRepData :
-    (gammaNaiveRelRepData (B := B) (N := 3)).HasProperty @Flat :=
-  (RelRepData.hasProperty_iff _).mpr fun X ↦ by
-    have := (RelRepData.hasProperty_iff _).mp
-      (hasProperty_etale_gammaNaiveRelRepData (B := B) (N := 3)) X
-    infer_instance
-
 variable {B} (h₃ : ∀ b : B, (3 : B.residueField b) ≠ 0)
 
 /-- The orbit of any local level-three rigidification defines the classifying map of a family. -/
 noncomputable def toGammaZeroOneAffineQuotient {X : EllObj B} (a : (gammaZero B 1).obj (op X)) :
     X.base ⟶ gammaZeroOneAffineQuotient B :=
   (gammaNaiveRelRepData (B := B) (N := 3)).toDoubleQuotient
-    (gammaZeroOneLevelThreeRepresentableBy B)
-    (flat_gammaNaiveThreeRelRepData B) hasProperty_locallyOfFinitePresentation_gammaNaiveRelRepData
+    (gammaZeroOneLevelThreeRepresentableBy B) hasProperty_flat_gammaNaiveRelRepData
+    hasProperty_locallyOfFinitePresentation_gammaNaiveRelRepData
     (hasProperty_surjective_gammaNaiveRelRepData h₃) a
 
 /-- The classifying map of a cyclic level-one structure commutes with base change. -/
@@ -71,7 +72,8 @@ theorem existsUnique_toGammaZeroOneAffineQuotient_desc {T : Scheme.{u}} [IsAffin
     ∃! k : gammaZeroOneAffineQuotient B ⟶ T, ∀ (X : EllObj B) (a : (gammaZero B 1).obj (op X)),
       toGammaZeroOneAffineQuotient h₃ a ≫ k = t X a :=
   RelRepData.existsUnique_toDoubleQuotient_desc _ (gammaZeroOneLevelThreeRepresentableBy B)
-    (flat_gammaNaiveThreeRelRepData B) hasProperty_locallyOfFinitePresentation_gammaNaiveRelRepData
+    hasProperty_flat_gammaNaiveRelRepData
+    hasProperty_locallyOfFinitePresentation_gammaNaiveRelRepData
     (hasProperty_surjective_gammaNaiveRelRepData h₃) t ht
 
 end TauCeti.AlgebraicGeometry.ModuliProblem
