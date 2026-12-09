@@ -39,8 +39,8 @@ The real points of Miller's group `G(0, 1)` form the triangular group through
 `(a, b, c, τ) ↦ (e^τ c, a, b, τ)` (`TauCeti.MillerGroup.millerToTriangular_mul`), and on the
 real line Miller's representation `B(g) f (z) = e^{μ(bz + a) - ωτ} f(e^τ z + e^τ c)` is
 `T_{(μ, -ω)}` (`TauCeti.MillerGroup.millerAction_eq_triangularAction`; Miller, *Lie Theory and
-Special Functions*, §4-2 (4.17)–(4.19), pp. 85–86). So the Laguerre matrix elements of
-`TauCeti.MillerGroup.millerAction` are those of `T_χ` continued to entire functions.
+Special Functions*, §4-2 (4.17)–(4.19), pp. 85–86). So on real points and real `x`, Miller's
+operators are the operators `T_{(μ, -ω)}` acting on all functions `ℝ → ℂ`.
 
 ## Main definitions
 
@@ -83,6 +83,15 @@ theorem norm_triangularCocycle (σ ω : ℂ) (g : TriangularGroup) (x : ℝ) :
     ‖triangularCocycle σ ω g x‖ = Real.exp (ω.re * g.τ + σ.re * (g.d * x + g.b)) := by
   rw [triangularCocycle_def, norm_exp]
   simp
+
+/-- The squared extended norm of the multiplier:
+`|e^{ωτ + σ(dx + b)}|² = e^{2(Re ω τ + Re σ (dx + b))}`. -/
+theorem enorm_triangularCocycle_sq (σ ω : ℂ) (g : TriangularGroup) (x : ℝ) :
+    ‖triangularCocycle σ ω g x‖ₑ ^ 2 =
+      ENNReal.ofReal (Real.exp (2 * (ω.re * g.τ + σ.re * (g.d * x + g.b)))) := by
+  rw [← ofReal_norm, norm_triangularCocycle, ← ENNReal.ofReal_pow (Real.exp_pos _).le,
+    ← Real.exp_natCast_mul]
+  norm_num
 
 /-- The operators `(T_χ(g) f)(x) = e^{ωτ + σ(dx + b)} f(e^τ x + a)` of the triangular group on
 functions on the line. -/
@@ -172,10 +181,7 @@ theorem lintegral_enorm_triangularAction_sq {σ : ℂ} (hσ : σ.re = 0) (ω : �
       ENNReal.ofReal (Real.exp ((2 * ω.re - 1) * g.τ)) * ∫⁻ x, ‖f x‖ₑ ^ 2 := by
   have hc (x : ℝ) :
       ‖triangularCocycle σ ω g x‖ₑ ^ 2 = ENNReal.ofReal (Real.exp (2 * ω.re * g.τ)) := by
-    rw [← ofReal_norm, norm_triangularCocycle, hσ, zero_mul, add_zero,
-      ← ENNReal.ofReal_pow (Real.exp_pos _).le, ← Real.exp_natCast_mul]
-    push_cast
-    ring_nf
+    rw [enorm_triangularCocycle_sq, hσ, zero_mul, add_zero, mul_assoc]
   simp only [triangularAction_apply, eNorm_mul, mul_pow, hc]
   rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
     TriangularGroup.lintegral_comp_inv_smul g (fun y ↦ ‖f y‖ₑ ^ 2), ← mul_assoc,
@@ -202,12 +208,7 @@ theorem lintegral_triangularAction_iff (σ ω : ℂ) :
     have hz := h (TriangularGroup.centralElement 1) f hfm
     have hcz (x : ℝ) : ‖triangularCocycle σ ω (TriangularGroup.centralElement 1) x‖ₑ ^ 2 =
         ENNReal.ofReal (Real.exp (2 * σ.re)) := by
-      rw [← ofReal_norm, norm_triangularCocycle, ← ENNReal.ofReal_pow (Real.exp_pos _).le,
-        ← Real.exp_natCast_mul]
-      simp only [TriangularGroup.centralElement_τ, TriangularGroup.centralElement_d,
-        TriangularGroup.centralElement_b]
-      push_cast
-      ring_nf
+      simp [enorm_triangularCocycle_sq]
     simp only [triangularAction_apply, eNorm_mul, mul_pow, hcz, TriangularGroup.centralElement_τ,
       TriangularGroup.centralElement_a, Real.exp_zero, one_mul, add_zero] at hz
     rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, hf, mul_one,
@@ -233,9 +234,7 @@ private theorem triangularRep_ae_eq_and_isUnitary (γ ρ : ℝ) :
       triangularAction (γ * I) (1 / 2 + ρ * I) g f) ∧ (triangularRep γ ρ).IsUnitary := by
   have hu (g : TriangularGroup) (x : ℝ) :
       ‖triangularCocycle (γ * I) (1 / 2 + ρ * I) g x‖ₑ ^ 2 = ENNReal.ofReal (Real.exp g.τ) := by
-    rw [← ofReal_norm, norm_triangularCocycle, ← ENNReal.ofReal_pow (Real.exp_pos _).le,
-      ← Real.exp_natCast_mul]
-    simp
+    simp [enorm_triangularCocycle_sq]
   have h := multiplierRep_spec (isMultiplierCocycle_triangularCocycle (γ * I) (1 / 2 + ρ * I))
     (fun g ↦ by unfold triangularCocycle; fun_prop) TriangularGroup.isQuasiInvariantWith_volume
     fun g ↦ ae_of_all _ (hu g)
