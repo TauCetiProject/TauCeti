@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
+public import Mathlib.Analysis.Analytic.Order
 public import TauCeti.Analysis.Complex.RiemannSurface.Degree
+import TauCeti.Analysis.Analytic.Order
 import TauCeti.Analysis.Complex.RiemannSurface.LocalNormalForm
 import TauCeti.Analysis.Polynomial.RootSum
 import Mathlib.RingTheory.RootsOfUnity.Complex
@@ -30,7 +32,10 @@ which is constant near no point
 `TauCeti.RiemannSurface.analyticAt_sum_map_fiberMultiset` for a compact source). By Newton's
 identities the same then holds for the elementary symmetric functions of the values of `g` on the
 fibre multiset (`TauCeti.RiemannSurface.analyticAt_esymm_map_fiberMultiset_of_isProperMap`), that
-is, for the coefficients of `∏ (T - g(x))`.
+is, for the coefficients of `∏ (T - g(x))`. The product `y ↦ ∏ g(x)` over the fibre multiset of
+`y` vanishes at `y₀` to the order `∑ ord_x g`, the sum running over the zeros `x` of `g` in the
+fibre over `y₀`, each counted once whatever the local multiplicity of `f` there
+(`TauCeti.RiemannSurface.analyticOrderAt_prod_map_fiberMultiset_of_isProperMap`).
 
 At a point `x` of the fibre of local multiplicity `m`, the local normal form gives a chart at `x` in
 which `f` becomes `w ↦ w ^ m` in the coordinate `z` of a chart at `y₀` centred at `y₀`. So the
@@ -67,6 +72,9 @@ functions of the values of the meromorphic function along the fibres of `β`.
 * `TauCeti.RiemannSurface.analyticAt_esymm_map_fiberMultiset_of_isProperMap` and
   `TauCeti.RiemannSurface.analyticAt_esymm_map_fiberMultiset`: the same for the elementary
   symmetric functions of the values.
+* `TauCeti.RiemannSurface.analyticOrderAt_prod_map_fiberMultiset_of_isProperMap`: the order of
+  vanishing of the product of a holomorphic function over the fibre multisets is the sum of its
+  local multiplicities at its zeros in the fibre.
 
 ## References
 
@@ -371,6 +379,84 @@ theorem analyticAt_esymm_map_fiberMultiset_of_isProperMap [T2Space X] (hp : IsPr
     simpa only [Multiset.map_map, Function.comp_def] using
       analyticAt_sum_map_fiberMultiset_of_isProperMap hf hne he' hy₀ (g := fun x ↦ g x ^ j)
         (fun x hx ↦ (hg x hx).mono fun _ h ↦ h.pow j) hp
+
+/-- Read in normal-form charts `e x` at the points `x` of the fibre over `y₀`, the product of the
+values of `g` over the fibre multiset of `e'.symm z` is, for `z` near `e' y₀`, the product over
+those points of the products of `g ∘ (e x).symm` over the `m`-th roots of `z - e' y₀`, where `m`
+is the local multiplicity of `f` at `x`; and each `g ∘ (e x).symm` is analytic at `0`. -/
+private theorem exists_charts_eventually_prod_map_fiberMultiset_eq [T2Space X]
+    (hp : IsProperMap f) (hS : (f ⁻¹' {y₀}).Finite) :
+    ∃ e : X → OpenPartialHomeomorph X ℂ,
+      (∀ x ∈ f ⁻¹' {y₀}, e x ∈ maximalAtlas 𝓘(ℂ) 1 X ∧ x ∈ (e x).source ∧ e x x = 0 ∧
+        AnalyticAt ℂ (g ∘ (e x).symm) 0) ∧
+      ∀ᶠ z in 𝓝 (e' y₀), ((fiberMultiset f (e'.symm z)).map g).prod =
+        ∏ x ∈ hS.toFinset,
+          ((nthRoots (localMultiplicity f x) (z - e' y₀)).map (g ∘ (e x).symm)).prod := by
+  obtain ⟨e, he, hev⟩ := exists_charts_eventually_fiberMultiset_eq hf hp hne he' hy₀
+  refine ⟨e, fun x hx ↦ ⟨(he x hx).1, (he x hx).2.1, (he x hx).2.2, ?_⟩, ?_⟩
+  · obtain ⟨hex, hxe, hx0⟩ := he x hx
+    simpa [hx0, chartAt_self_eq, Function.comp_def] using
+      analyticAt_chart_comp_comp_symm hex (chart_mem_maximalAtlas (g x)) hxe
+        (mem_chart_source ℂ (g x)) (hg x hx)
+  · filter_upwards [hev] with z hz
+    rw [hz, finsum_mem_eq_finite_toFinset_sum _ hS, ← Multiset.coe_mapAddMonoidHom, map_sum,
+      Multiset.prod_sum]
+    simp only [Multiset.coe_mapAddMonoidHom, Multiset.map_map]
+
+/-- **The order of a product along the fibres is the sum of the orders over the fibre.** Let `f`
+be a proper holomorphic map which is constant near no point, and let `g` be holomorphic near the
+fibre of `f` over `y₀`, and constant near none of its zeros there. The product of the values of `g`
+over the fibre multiset of `y`, read in a chart at `y₀`, vanishes at the coordinate of `y₀` to the
+order `∑ ord_x g`, the sum running over the zeros `x` of `g` in the fibre over `y₀`, and `ord_x g`
+the local multiplicity of `g` at `x`. Each zero is counted once, whatever the local multiplicity of
+`f` at `x`, although `x` occurs that many times in the fibre multiset. -/
+theorem analyticOrderAt_prod_map_fiberMultiset_of_isProperMap [T2Space X] (hp : IsProperMap f)
+    (hg₀ : ∀ x ∈ f ⁻¹' {y₀}, g x = 0 → ¬ EventuallyConst g (𝓝 x)) :
+    analyticOrderAt (fun z ↦ ((fiberMultiset f (e'.symm z)).map g).prod) (e' y₀) =
+      ↑(∑ᶠ x ∈ f ⁻¹' {y₀} ∩ g ⁻¹' {0}, localMultiplicity g x) := by
+  classical
+  have hS : (f ⁻¹' {y₀}).Finite := finite_preimage_singleton_of_isProperMap hf hp hne y₀
+  obtain ⟨e, he, hev⟩ := exists_charts_eventually_prod_map_fiberMultiset_eq hf hne he' hy₀ hg hp hS
+  set F : X → ℂ → ℂ := fun x z ↦
+    ((nthRoots (localMultiplicity f x) (z - e' y₀)).map (g ∘ (e x).symm)).prod
+  have hF (x : X) (hx : x ∈ hS.toFinset) : AnalyticAt ℂ (F x) (e' y₀) :=
+    (analyticAt_prod_map_nthRoots (he x (hS.mem_toFinset.1 hx)).2.2.2 _).comp_of_eq
+      (analyticAt_id.sub analyticAt_const) (sub_self _)
+  -- Each factor vanishes to the order of `g` at its point of the fibre.
+  have hord (x : X) (hx : x ∈ hS.toFinset) : analyticOrderAt (F x) (e' y₀) =
+      if g x = 0 then (localMultiplicity g x : ℕ∞) else 0 := by
+    rw [hS.mem_toFinset] at hx
+    obtain ⟨hex, hxe, hx0, hG⟩ := he x hx
+    have hm : 0 < localMultiplicity f x :=
+      (localMultiplicity_pos_iff (.of_forall fun x' ↦ hf x')).2 (hne x)
+    have htrans : analyticOrderAt (F x) (e' y₀) = analyticOrderAt (g ∘ (e x).symm) 0 := by
+      rw [← analyticOrderAt_prod_map_nthRoots hG hm, ← sub_self (e' y₀),
+        ← analyticOrderAt_comp_of_deriv_ne_zero (g := fun z ↦ z - e' y₀)
+          (analyticAt_id.sub analyticAt_const) (by simp)]
+      rfl
+    rw [htrans]
+    split_ifs with hgx
+    · -- At a zero of `g`, the order in the chart `e x` is the local multiplicity of `g`.
+      have hmult : localMultiplicity g x = analyticOrderNatAt (g ∘ (e x).symm) 0 := by
+        rw [localMultiplicity_eq_analyticOrderNatAt_comp_symm_sub hex hxe (hg x hx), hx0, hgx]
+        simp only [sub_zero, Function.comp_def]
+      have hpos : 0 < localMultiplicity g x :=
+        (localMultiplicity_pos_iff (hg x hx)).2 (hg₀ x hx hgx)
+      rw [hmult]
+      refine (Nat.cast_analyticOrderNatAt fun htop ↦ ?_).symm
+      rw [hmult, analyticOrderNatAt, htop, ENat.toNat_top] at hpos
+      exact hpos.false
+    · refine analyticOrderAt_eq_zero.2 (Or.inr ?_)
+      have hsymm : (e x).symm 0 = x := by rw [← hx0, (e x).left_inv hxe]
+      rwa [Function.comp_apply, hsymm]
+  rw [analyticOrderAt_congr (g := ∏ x ∈ hS.toFinset, F x)
+      (hev.mono fun z hz ↦ by rw [hz, Finset.prod_apply]),
+    analyticOrderAt_prod hF, Finset.sum_congr rfl hord, ← Finset.sum_filter,
+    Nat.cast_finsum_mem (hS.inter_of_left _), finsum_mem_eq_finite_toFinset_sum _
+      (hS.inter_of_left _)]
+  refine Finset.sum_congr ?_ fun _ _ ↦ rfl
+  ext x
+  simp
 
 variable [CompactSpace X] [T2Space X] [T2Space Y]
 

@@ -219,6 +219,21 @@ theorem localMultiplicity_eq_analyticOrderNatAt_comp_symm_sub {g : X → ℂ}
     localMultiplicity_eq_analyticOrderNatAt he (chart_mem_maximalAtlas (g x)) hx
       (mem_chart_source ℂ (g x)) hg
 
+/-- Subtracting a complex-valued map from a constant leaves its local multiplicity unchanged. -/
+theorem localMultiplicity_const_sub {g : X → ℂ} (c : ℂ)
+    (hg : ∀ᶠ y in 𝓝 x, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) g y) :
+    localMultiplicity (fun y ↦ c - g y) x = localMultiplicity g x := by
+  have hneg : (fun z ↦ c - g ((chartAt ℂ x).symm z) - (c - g x)) =
+      -fun z ↦ g ((chartAt ℂ x).symm z) - g x := by
+    ext z
+    simp only [Pi.neg_apply]
+    ring
+  rw [localMultiplicity_eq_analyticOrderNatAt_comp_symm_sub (g := fun y ↦ c - g y)
+      (chart_mem_maximalAtlas x) (mem_chart_source ℂ x)
+      (hg.mono fun _ h ↦ mdifferentiableAt_const.sub h),
+    localMultiplicity_eq_analyticOrderNatAt_comp_symm_sub (chart_mem_maximalAtlas x)
+      (mem_chart_source ℂ x) hg, hneg, analyticOrderNatAt, analyticOrderNatAt, analyticOrderAt_neg]
+
 /-! ### Vanishing and positivity -/
 
 /-- For a map holomorphic near `x`, the local multiplicity at `x` vanishes exactly when the map
