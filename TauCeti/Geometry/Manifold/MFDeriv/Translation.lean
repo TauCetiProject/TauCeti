@@ -58,24 +58,25 @@ open scoped Manifold
 
 namespace ContinuousLinearEquiv
 
-variable {E E' F H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup E']
-  [NormedSpace ℝ E'] [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ F H} [TopologicalSpace M] [ChartedSpace H M]
+variable {𝕜 E E' F H M : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [NormedAddCommGroup F]
+  [NormedSpace 𝕜 F] [TopologicalSpace H] {I : ModelWithCorners 𝕜 F H} [TopologicalSpace M]
+  [ChartedSpace H M]
 
 /-- The derivative of `u ∘ L` for a continuous linear equivalence `L` is the derivative of `u` at
 `L z` precomposed with `L`, as in `ContinuousLinearEquiv.comp_right_fderiv`. -/
-theorem comp_right_mfderiv (L : E ≃L[ℝ] E') (u : E' → M) (z : E) :
-    mfderiv 𝓘(ℝ, E) I (u ∘ L) z = (mfderiv 𝓘(ℝ, E') I u (L z)).comp (L : E →L[ℝ] E') := by
-  by_cases hu : MDifferentiableAt 𝓘(ℝ, E') I u (L z)
+theorem comp_right_mfderiv (L : E ≃L[𝕜] E') (u : E' → M) (z : E) :
+    mfderiv 𝓘(𝕜, E) I (u ∘ L) z = (mfderiv 𝓘(𝕜, E') I u (L z)).comp (L : E →L[𝕜] E') := by
+  by_cases hu : MDifferentiableAt 𝓘(𝕜, E') I u (L z)
   · exact (hu.hasMFDerivAt.comp z L.hasFDerivAt.hasMFDerivAt).mfderiv
   -- Otherwise neither side is differentiable, since `u` is `(u ∘ L) ∘ L.symm`, and both
   -- derivatives vanish.
-  have hu' : ¬MDifferentiableAt 𝓘(ℝ, E) I (u ∘ L) z := fun h ↦ hu <| by
+  have hu' : ¬MDifferentiableAt 𝓘(𝕜, E) I (u ∘ L) z := fun h ↦ hu <| by
     rw [← L.symm_apply_apply z] at h
     have h' := h.comp (L z) L.symm.differentiableAt.mdifferentiableAt
     rwa [Function.comp_assoc, L.self_comp_symm, Function.comp_id] at h'
   rw [mfderiv_zero_of_not_mdifferentiableAt hu, mfderiv_zero_of_not_mdifferentiableAt hu']
-  exact (ContinuousLinearMap.zero_comp (L : E →L[ℝ] E')).symm
+  exact (ContinuousLinearMap.zero_comp (L : E →L[𝕜] E')).symm
 
 end ContinuousLinearEquiv
 
