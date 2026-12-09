@@ -68,6 +68,14 @@ theorem mem_uliftOpensEquiv_functor_obj {U : Opens (TopCat.uliftFunctor.{v}.obj 
     {x : X.carrier} : x ∈ (uliftOpensEquiv.{v} X).functor.obj U ↔ ULift.up x ∈ U :=
   Iff.rfl
 
+/-- A point `ULift.up x` lies in the open set of `ULift X` corresponding to an open set `V` of `X`
+exactly when `x` lies in `V`. -/
+@[simp]
+theorem up_mem_uliftOpensEquiv_inverse_obj {V : Opens X.carrier} {x : X.carrier} :
+    (ULift.up x : TopCat.uliftFunctor.{v}.obj X.carrier) ∈ (uliftOpensEquiv.{v} X).inverse.obj V ↔
+      x ∈ V :=
+  Iff.rfl
+
 /-- The whole space of `ULift X` corresponds to the whole space of `X`. -/
 @[simp]
 theorem uliftOpensEquiv_functor_obj_top :

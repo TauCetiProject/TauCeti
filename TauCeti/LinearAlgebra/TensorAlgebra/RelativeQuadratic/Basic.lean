@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.TwoSidedIdeal.Operations
-public import TauCeti.LinearAlgebra.TensorAlgebra.Relative
+public import TauCeti.LinearAlgebra.TensorAlgebra.Relative.Basic
 import Mathlib.RingTheory.TwoSidedIdeal.Kernel
 
 /-!

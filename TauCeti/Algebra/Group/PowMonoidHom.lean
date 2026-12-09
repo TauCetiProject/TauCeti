@@ -57,6 +57,7 @@ of `G`.
 * `TauCeti.range_powMonoidHom_gcd`, and its additive counterpart: the `d`-th powers of a
   commutative group with `y ^ n = 1` for all `y` are the `gcd(n, d)`-th powers.
 * `TauCeti.square_eq_range_powMonoidHom`: `G²` is the range of the squaring homomorphism.
+* `TauCeti.quotient_square_sq_eq_one`: every element of `G ⧸ G²` has square `1`.
 * `MonoidHom.square_le_comap`: `G² ≤ (H²).comap f` for a homomorphism `f : G →* H`.
 * `MonoidHom.bijective_comp_of_ker_le_range_powMonoidHom`: precomposition with a surjection whose
   kernel lies in `Gᵏ` is a bijection on homomorphisms into a group of exponent dividing `k`.
@@ -186,6 +187,13 @@ theorem square_eq_range_powMonoidHom {G : Type*} [CommGroup G] :
     Subgroup.square G = (powMonoidHom 2 : G →* G).range := by
   ext g
   simp [isSquare_iff_exists_sq, eq_comm]
+
+/-- **`2` kills the square classes**: every element of `G ⧸ G²` has square `1`. -/
+@[simp]
+theorem quotient_square_sq_eq_one {G : Type*} [CommGroup G] (x : G ⧸ Subgroup.square G) :
+    x ^ 2 = 1 := by
+  induction x using QuotientGroup.induction_on with
+  | H g => rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff]; exact ⟨g, sq g⟩
 
 /-- A monoid homomorphism of commutative groups carries squares to squares, so the subgroup of
 squares of the source lands inside the preimage of the subgroup of squares of the target. This is

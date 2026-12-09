@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Lie.UniversalEnveloping
 public import Mathlib.Algebra.Ring.Subring.MulOpposite
 public import Mathlib.RingTheory.Binomial
 public import TauCeti.Algebra.Module.Rat
-public import TauCeti.Algebra.Polynomial.Smeval
+public import TauCeti.Algebra.Polynomial.Smeval.Basic
 public import TauCeti.RingTheory.DividedPowers.Associative
 
 /-!
