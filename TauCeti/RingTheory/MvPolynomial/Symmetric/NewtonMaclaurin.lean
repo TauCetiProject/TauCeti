@@ -309,9 +309,7 @@ theorem esymm_div_choose_pow_le_pow {k l : ℕ} (hkl : k ≤ l)
       _ = (S k ^ (l + 1)) ^ l := by ring
 
 /-- **Maclaurin's bound** for nonnegative elements: if every element of `s` is nonnegative, then
-`σ_k(s) / binom(card s, k) ≤ (∑ s / card s) ^ k` for every `k`. On the cone
-`σ_1, …, σ_k > 0` this is the case `(1, k)` of `Multiset.esymm_div_choose_pow_le_pow`; off the
-cone `σ_k(s) = 0`. -/
+`σ_k(s) / binom(card s, k) ≤ (∑ s / card s) ^ k` for every `k`, that is `S_k ≤ S_1 ^ k`. -/
 theorem esymm_div_choose_le_sum_div_card_pow_of_nonneg (hs : ∀ a ∈ s, 0 ≤ a) (k : ℕ) :
     s.esymm k / (card s).choose k ≤ (s.sum / card s) ^ k := by
   rcases Nat.eq_zero_or_pos k with rfl | hk
