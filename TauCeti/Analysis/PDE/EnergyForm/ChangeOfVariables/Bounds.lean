@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.EnergyForm.ChangeOfVariables
 
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Bounds
 
 /-!
 # Derivative bounds for the transformed principal coefficient
@@ -39,7 +40,7 @@ equation with a constant that depends on `a` only through `λ`, `Λ` and `M`.
 Every factor in the formula for `a'ᵢⱼ` is a composite with `Φ`. The derivatives of
 `y ↦ (DΨ(y) eₖ)ᵢ` of order `j` are bounded by those of `Ψ` of order `j + 1`, and the derivatives of
 a composite with `Φ` are bounded by Faà di Bruno's formula
-(`TauCeti.norm_iteratedFDeriv_comp_le_of_contDiffAt`). The Leibniz rule
+(`TauCeti.Wkp.IsChangeOfVariables.norm_iteratedFDeriv_comp_le`). The Leibniz rule
 (`TauCeti.norm_iteratedFDeriv_smul_le_of_uniform_bounds`) bounds the products, and the triangle
 inequality the sums.
 
@@ -61,28 +62,6 @@ namespace PDE
 
 variable {ι : Type*} [Fintype ι] {U U' : Opens (EuclideanSpace ℝ ι)}
   {Φ Ψ : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {L L' : ℝ}
-
-/-- The derivatives of order at most `N` of a composite `g ∘ Φ` with a change of variables `Φ` of
-order `N` are bounded by `N! max(1, L)ᴺ B` at `x`, when those of `g` at `Φ x` are bounded by `B`
-and those of `Φ` by `L`. -/
-private theorem norm_iteratedFDeriv_comp_le_of_isChangeOfVariables {F : Type*}
-    [NormedAddCommGroup F] [NormedSpace ℝ F] {N : ℕ}
-    (hΦ : Wkp.IsChangeOfVariables N U' U Φ L 1) {g : EuclideanSpace ℝ ι → F}
-    {x : EuclideanSpace ℝ ι} (hx : x ∈ (U' : Set (EuclideanSpace ℝ ι)))
-    (hg : ContDiffAt ℝ N g (Φ x)) {B : ℝ}
-    (hB : ∀ i ≤ N, ‖iteratedFDeriv ℝ i g (Φ x)‖ ≤ B) {j : ℕ} (hj : j ≤ N) :
-    ‖iteratedFDeriv ℝ j (fun y => g (Φ y)) x‖ ≤ N.factorial * max 1 L ^ N * B := by
-  have hB₀ : 0 ≤ B := (norm_nonneg _).trans (hB 0 (Nat.zero_le N))
-  calc ‖iteratedFDeriv ℝ j (g ∘ Φ) x‖ ≤ j.factorial * B * max 1 L ^ j :=
-        norm_iteratedFDeriv_comp_le_of_contDiffAt (hg.of_le (by exact_mod_cast hj))
-          ((hΦ.contDiffOn.contDiffAt (U'.isOpen.mem_nhds hx)).of_le (by exact_mod_cast hj))
-          (fun i hi => hB i (hi.trans hj)) fun i hi₁ hi => (hΦ.norm_iteratedFDeriv_le i hi₁
-            (hi.trans hj) x hx).trans ((le_max_right 1 L).trans
-              (le_self_pow₀ (le_max_left 1 L) (by omega)))
-    _ ≤ N.factorial * max 1 L ^ N * B := by
-      rw [mul_right_comm]
-      gcongr
-      exact le_max_left 1 L
 
 variable [DecidableEq ι]
 
@@ -110,7 +89,7 @@ private theorem contDiffOn_and_norm_iteratedFDeriv_fderiv_comp_apply_le {N : ℕ
   have hg : ContDiffOn ℝ N (fun y => ℓ (fderiv ℝ Ψ y)) U := ℓ.contDiff.comp_contDiffOn hDΨ
   refine ⟨hg.comp hΦ.contDiffOn hΦ.mapsTo, fun x hx r hr => ?_⟩
   -- The derivatives of `ℓ ∘ DΨ` of order `r' ≤ N` are bounded by those of `Ψ` of order `r' + 1`.
-  refine norm_iteratedFDeriv_comp_le_of_isChangeOfVariables hΦ hx
+  refine hΦ.norm_iteratedFDeriv_comp_le hx
     (hg.contDiffAt (U.isOpen.mem_nhds (hΦ.mapsTo hx))) (fun r' hr' => ?_) hr
   refine (ℓ.norm_iteratedFDeriv_comp_left (hDΨ.contDiffAt (U.isOpen.mem_nhds (hΦ.mapsTo hx)))
     (by exact_mod_cast hr')).trans ?_
@@ -118,19 +97,20 @@ private theorem contDiffOn_and_norm_iteratedFDeriv_fderiv_comp_apply_le {N : ℕ
   exact (mul_le_of_le_one_left (norm_nonneg _) hℓ).trans
     (hΨ.norm_iteratedFDeriv_le _ (by omega) (by omega) _ (hΦ.mapsTo hx))
 
-/-- **Uniform derivative bounds for the transformed principal coefficient.** Let `Φ` and `Ψ` be
-mutually inverse changes of variables of orders `m + 1` and `m + 2`, with Jacobian determinants at
-least one in absolute value, and let `t` be open. There is a constant `C`, depending only on `m`,
-the dimension and the bounds `L`, `L'` on the derivatives of `Φ` and `Ψ`, with the following
-property. If the entries of `a` are `C^{m+1}` on `t` and their derivatives of order at most `m + 1`
-are bounded by `M` there, then at every point `x` of the domain of `Φ` with `Φ x ∈ t`, the
-derivatives of order at most `m + 1` of the entries of the pulled-back principal coefficient
+variable (ι L L') in
+/-- **Uniform derivative bounds for the transformed principal coefficient.** There is a constant
+`C`, depending only on `m`, the dimension and bounds `L`, `L'`, with the following property. Let `Φ`
+and `Ψ` be mutually inverse changes of variables of orders `m + 1` and `m + 2`, with derivatives
+bounded by `L` and `L'` and Jacobian determinants at least one in absolute value, and let `t` be
+open. If the entries of `a` are `C^{m+1}` on `t` and their derivatives of order at most `m + 1` are
+bounded by `M` there, then at every point `x` of the domain of `Φ` with `Φ x ∈ t`, the derivatives
+of order at most `m + 1` of the entries of the pulled-back principal coefficient
 `TauCeti.PDE.pullbackPrincipal Φ a` are bounded by `C M`. -/
-theorem exists_forall_norm_iteratedFDeriv_pullbackPrincipal_apply_le (m : ℕ)
-    (hΦ : Wkp.IsChangeOfVariables (m + 1) U' U Φ L 1)
-    (hΨ : Wkp.IsChangeOfVariables (m + 2) U U' Ψ L' 1) (hΨΦ : LeftInvOn Ψ Φ U')
-    (hΦΨ : RightInvOn Ψ Φ U) {t : Set (EuclideanSpace ℝ ι)} (ht : IsOpen t) :
-    ∃ C : ℝ, ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {M : ℝ},
+theorem exists_forall_norm_iteratedFDeriv_pullbackPrincipal_apply_le (m : ℕ) :
+    ∃ C : ℝ, ∀ {U U' : Opens (EuclideanSpace ℝ ι)} {Φ Ψ : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι},
+      Wkp.IsChangeOfVariables (m + 1) U' U Φ L 1 → Wkp.IsChangeOfVariables (m + 2) U U' Ψ L' 1 →
+      LeftInvOn Ψ Φ U' → RightInvOn Ψ Φ U → ∀ {t : Set (EuclideanSpace ℝ ι)}, IsOpen t →
+      ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {M : ℝ},
       (∀ k l, ContDiffOn ℝ (m + 1) (fun y => a y k l) t) →
       (∀ k l, ∀ n ≤ m + 1, ∀ y ∈ t, ‖iteratedFDeriv ℝ n (fun z => a z k l) y‖ ≤ M) →
       ∀ i j, ∀ n ≤ m + 1, ∀ x ∈ (U' : Set (EuclideanSpace ℝ ι)), Φ x ∈ t →
@@ -138,7 +118,7 @@ theorem exists_forall_norm_iteratedFDeriv_pullbackPrincipal_apply_le (m : ℕ)
   set N := m + 1
   set P : ℝ := N.factorial * max 1 L ^ N with hP
   refine ⟨Fintype.card ι * (Fintype.card ι * (2 ^ N * (2 ^ N * (P * L') * P) * (P * L'))),
-    fun {a M} ha haM i j n hn x hx hxt => ?_⟩
+    fun {U U' Φ Ψ} hΦ hΨ hΨΦ hΦΨ {t} ht {a M} ha haM i j n hn x hx hxt => ?_⟩
   -- On the open set `V` of points of `U'` mapped into `t`, the factors `(DΨ(Φ ·) eₖ)ₚ` and
   -- `aₖₗ ∘ Φ` are `Cᴺ`, and their derivatives at `x` of order at most `N` are bounded by `P L'`
   -- and `P M`.
@@ -149,7 +129,7 @@ theorem exists_forall_norm_iteratedFDeriv_pullbackPrincipal_apply_le (m : ℕ)
   have hA (k l : ι) : ContDiffOn ℝ N (fun y => a (Φ y) k l) V :=
     (ha k l).comp (hΦ.contDiffOn.mono inter_subset_left) fun _ hy => hy.2
   have hAb (k l : ι) : ∀ r ≤ N, ‖iteratedFDeriv ℝ r (fun y => a (Φ y) k l) x‖ ≤ P * M :=
-    fun r hr => norm_iteratedFDeriv_comp_le_of_isChangeOfVariables hΦ hx
+    fun r hr => hΦ.norm_iteratedFDeriv_comp_le hx
       ((ha k l).contDiffAt (ht.mem_nhds hxt)) (fun r' hr' => haM k l r' hr' _ hxt) hr
   -- Near `x`, `a'ᵢⱼ = ∑ₖₗ (DΨ(Φ ·) eₖ)ᵢ aₖₗ(Φ ·) (DΨ(Φ ·) eₗ)ⱼ`.
   have heq : (fun z => pullbackPrincipal Φ a z i j) =ᶠ[nhds x] fun z => ∑ k, ∑ l,
