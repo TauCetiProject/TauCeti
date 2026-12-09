@@ -71,7 +71,8 @@ The proof reads `F(w_R)` in the positive end chart `φ'_q`, which covers `S` up 
   (`TauCeti.Floer.cylindricalWeight_positiveEndChart_mul_sq_positiveEndChartScale_le`). Hence
   `ρ^(-1/2) F(w_R)` is at most `(1 + M) C e^{-κ R} / (2π)` on the part of `S` over the neck, which
   has area at most `40π²` for `ρ ds dt`, and vanishes elsewhere
-  (`TauCeti.ConformalBandChart.memLp_and_eLpNorm_inv_sqrt_smul_le_of_ae_eq_inv_smul_indicator`).
+  (`TauCeti.ConformalBandChart.memLp_and_eLpNorm_inv_sqrt_smul_le_of_ae_eq_inv_smul_indicator`,
+  `TauCeti.Floer.memLp_and_eLpNorm_inv_sqrt_smul_le_of_ae_eq_inv_smul_indicator`).
 
 ## References
 
@@ -86,6 +87,55 @@ public section
 open Filter Set Topology Function MeasureTheory TauCeti.ThricePuncturedSphere
   TauCeti.ThricePuncturedSphere.Puncture
 open scoped ENNReal
+
+namespace TauCeti.Floer
+
+open Real
+
+/-- **Reading a neck function back on `S`, in `Lᵖ` of the cylindrical metric.** Let `Φ` be
+continuous on the neck `N = [R - 1, R + 1] × [0, 1]` of the strip, with `R ≥ 1`, and bounded there
+by `c`. If a function `g` on `S` is almost everywhere `λ⁻¹ 1_N Φ` read in the band coordinates of
+the end `q`, then for every exponent `p` and the cylindrical weight `ρ`, `ρ^(-1/2) g` lies in
+`Lᵖ(S, ρ ds dt)` with norm at most `(40π²)^(1/p) c / (2π)`. -/
+theorem memLp_and_eLpNorm_inv_sqrt_smul_le_of_ae_eq_inv_smul_indicator {W : Type*}
+    [NormedAddCommGroup W] [NormedSpace ℝ W] (q : Puncture) {Φ : ℝ × ℝ → W} {R c : ℝ}
+    (hR : 1 ≤ R) (hΦ : ContinuousOn Φ (Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1))
+    (hc : ∀ ζ ∈ Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1, ‖Φ ζ‖ ≤ c) {g : ℝ × ℝ → W}
+    (hg : g =ᵐ[volume.restrict thricePuncturedSphereReal] fun z ↦
+      (positiveEndChartScale q (endBandCoord q z))⁻¹ •
+        (Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1).indicator Φ (endBandCoord q z)) (p : ℝ≥0∞) :
+    MemLp (fun z ↦ (√(cylindricalWeight z))⁻¹ • g z) p
+        (ConformalSobolev.areaMeasure thricePuncturedSphereReal cylindricalWeight) ∧
+      (eLpNorm (fun z ↦ (√(cylindricalWeight z))⁻¹ • g z) p
+        (ConformalSobolev.areaMeasure thricePuncturedSphereReal cylindricalWeight)).toReal ≤
+        (40 * π ^ 2) ^ p.toReal⁻¹ * (c / (2 * π)) := by
+  set N := Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1
+  have hN : MeasurableSet N := measurableSet_Icc.prod measurableSet_Icc
+  have hN2 : StripSobolev.stripMeasure N = ENNReal.ofReal 2 := by
+    rw [StripSobolev.stripMeasure_Icc_prod_Icc]
+    ring_nf
+  have hc0 : 0 ≤ c :=
+    (norm_nonneg _).trans (hc (R, 0) ⟨⟨by linarith, by linarith⟩, le_rfl, zero_le_one⟩)
+  -- On the neck, `s ≥ 0`, where `2π ≤ λ √ρ` and `ρ λ² ≤ 20π²` for the cylindrical weight `ρ`.
+  obtain ⟨h₁, h₂⟩ :=
+    ConformalBandChart.memLp_and_eLpNorm_inv_sqrt_smul_le_of_ae_eq_inv_smul_indicator
+    (positiveEndBandChart q) measurable_cylindricalWeight.aemeasurable hN
+    (by rw [hN2]; exact ENNReal.ofReal_ne_top)
+    (a := 2 * π) (b := 20 * π ^ 2) (by positivity)
+    (fun ζ _ ↦ two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ)
+    (fun ζ hζ ↦ by
+      simpa only [positiveEndBandChart_scale, positiveEndBandChart_chart] using
+        cylindricalWeight_positiveEndChart_mul_sq_positiveEndChartScale_le q
+          (by linarith [hζ.1.1] : (0 : ℝ) ≤ ζ.1))
+    (hΦ.aestronglyMeasurable hN) hc
+    (by simpa only [positiveEndBandChart_scale, positiveEndBandChart_bandCoord] using hg) p
+  have hK : 0 ≤ (40 * π ^ 2) ^ p.toReal⁻¹ := by positivity
+  refine ⟨h₁, ENNReal.toReal_le_of_le_ofReal (mul_nonneg hK (div_nonneg hc0 (by positivity)))
+    (h₂.trans_eq ?_)⟩
+  rw [hN2, ← ENNReal.ofReal_mul (by positivity), show 20 * π ^ 2 * 2 = 40 * π ^ 2 by ring,
+    ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity), ← ENNReal.ofReal_mul hK]
+
+end TauCeti.Floer
 
 namespace TauCeti.SymplecticForm
 
@@ -369,16 +419,9 @@ private theorem exists_eventually_floerOperator_preglueEnd_ae_eq_inv_smul_indica
   refine ⟨(1 + max M 0) * C', ?_⟩
   filter_upwards [hC', hM, eventually_ge_atTop (max R₁ 2 + 2)] with R hR hMR hRT
   have hR1 : 1 ≤ R := by linarith [le_max_right R₁ 2]
-  -- The pre-glued map read in the end chart is `C¹` on the half-plane `s > 0`.
-  have hWC : ContDiffOn ℝ 1 (preglueEnd q x u v R ∘ positiveEndChart q) {ζ | 0 < ζ.1} :=
-    fun ζ hζ ↦ by
-    rw [preglueEnd_comp_positiveEndChart hxp hvp hR1]
-    refine ((contDiffAt_preglue hx₁.contDiffAt ?_ hv.contDiffAt).comp ζ
-      (contDiffAt_id.sub contDiffAt_const)).contDiffWithinAt
-    rw [sub_add_cancel]
-    exact hU ζ hζ
   refine ⟨(continuousOn_scaledEndError ω q hJe (hH'.of_le (by norm_num))
-      (isOpen_lt continuous_const continuous_fst) hWC).mono fun ζ hζ ↦
+      (isOpen_lt continuous_const continuous_fst)
+      (contDiffOn_preglueEnd_comp_positiveEndChart hx₁ hxp hu hv hvp hR1)).mono fun ζ hζ ↦
         (by linarith [hζ.1.1, le_max_right R₁ 2] : (0 : ℝ) < ζ.1),
     fun ζ hζ ↦ (norm_scaledEndError_le ω q Je' _ _ ((hMR ζ hζ).trans (le_max_left M 0))).trans ?_,
     ae_restrict_of_forall_mem isOpen_thricePuncturedSphereReal.measurableSet fun z hz ↦
@@ -488,34 +531,8 @@ theorem exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueE
     hJe hJeq hK hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx
   refine ⟨(40 * Real.pi ^ 2) ^ p.toReal⁻¹ * (c / (2 * Real.pi)), ?_⟩
   filter_upwards [hc, eventually_ge_atTop 1] with R ⟨hcont, hbd, hae⟩ hR
-  set N := Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1
-  have hN : MeasurableSet N := measurableSet_Icc.prod measurableSet_Icc
-  have hN2 : StripSobolev.stripMeasure N = ENNReal.ofReal 2 := by
-    rw [StripSobolev.stripMeasure_Icc_prod_Icc]
-    ring_nf
-  have hc0 : 0 ≤ c * Real.exp (-(κ * R)) :=
-    (norm_nonneg _).trans (hbd (R, 0) ⟨⟨by linarith, by linarith⟩, le_rfl, zero_le_one⟩)
-  -- On the neck, `s ≥ 0`, where `2π ≤ λ √ρ` and `ρ λ² ≤ 20π²` for the cylindrical weight `ρ`.
   obtain ⟨h₁, h₂⟩ :=
-    ConformalBandChart.memLp_and_eLpNorm_inv_sqrt_smul_le_of_ae_eq_inv_smul_indicator
-    (positiveEndBandChart q) measurable_cylindricalWeight.aemeasurable hN
-    (by rw [hN2]; exact ENNReal.ofReal_ne_top)
-    (a := 2 * Real.pi) (b := 20 * Real.pi ^ 2) (by positivity)
-    (fun ζ _ ↦ two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ)
-    (fun ζ hζ ↦ by
-      simpa only [positiveEndBandChart_scale, positiveEndBandChart_chart] using
-        cylindricalWeight_positiveEndChart_mul_sq_positiveEndChartScale_le q
-          (by linarith [hζ.1.1] : (0 : ℝ) ≤ ζ.1))
-    (hcont.aestronglyMeasurable hN) hbd
-    (by simpa only [positiveEndBandChart_scale, positiveEndBandChart_bandCoord] using hae) p
-  have he : (40 * Real.pi ^ 2) ^ p.toReal⁻¹ * (c / (2 * Real.pi)) * Real.exp (-(κ * R)) =
-      (40 * Real.pi ^ 2) ^ p.toReal⁻¹ * (c * Real.exp (-(κ * R)) / (2 * Real.pi)) := by
-    ring
-  have hK : 0 ≤ (40 * Real.pi ^ 2) ^ p.toReal⁻¹ := by positivity
-  refine ⟨h₁, ENNReal.toReal_le_of_le_ofReal
-    (he ▸ mul_nonneg hK (div_nonneg hc0 (by positivity))) (h₂.trans_eq ?_)⟩
-  rw [hN2, ← ENNReal.ofReal_mul (by positivity),
-    show 20 * Real.pi ^ 2 * 2 = 40 * Real.pi ^ 2 by ring,
-    ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity), ← ENNReal.ofReal_mul hK, he]
+    memLp_and_eLpNorm_inv_sqrt_smul_le_of_ae_eq_inv_smul_indicator q hR hcont hbd hae p
+  exact ⟨h₁, h₂.trans_eq (by ring)⟩
 
 end TauCeti.SymplecticForm

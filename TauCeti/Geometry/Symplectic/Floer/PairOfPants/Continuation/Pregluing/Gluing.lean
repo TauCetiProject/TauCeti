@@ -103,18 +103,6 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 
 /-! ### The pre-gluing error -/
 
-omit [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] in
-/-- Beyond the collar of the end `q`, the datum with no continuation on `q` is the pair-of-pants
-perturbation of the inner Hamiltonians. -/
-private theorem pairOfPantsContinuationPerturbation_update_self_of_two_le (L : Puncture → ℝ)
-    {z : ℝ × ℝ} (hz : 2 ≤ (positiveEndCoord q z).1) (y : V) :
-    pairOfPantsContinuationPerturbation G (update H q (G q)) L (Complex.equivRealProdCLM.symm z)
-        y =
-      pairOfPantsPerturbation G (Complex.equivRealProdCLM.symm z) y := by
-  rw [fst_positiveEndCoord] at hz
-  rw [pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_two_le hz,
-    pairOfPantsPerturbation_eq_smul_endAngularForm hz, update_self, continuationHomotopy_self]
-
 /-- **The datum with a continuation neck, read in the end chart.** Beyond the height `max R₁ 2`
 of the end `q`, where the structures are `J_e(t)`, let `w` be differentiable at `φ'_q(ζ)`. Then the
 conformal scale `λ` of `φ'_q` times the Floer operator of the datum with its neck on `q` at `2R`
@@ -187,11 +175,13 @@ private theorem floerOperator_continuationEnd_preglueEnd_comp_eq_zero (ω : Symp
       (fun p ↦ continuationHomotopy (positiveEndHamiltonian G q) (positiveEndHamiltonian H q)
         (ζ.1 - 2 * R, p.2)) (preglueEnd q x u v R ∘ positiveEndChart q) ζ = 0 := by
   rw [ω.floerOperator_congr_of_eventuallyEq _ _ _
-    (preglueEnd_comp_positiveEndChart_eventuallyEq hxp hvp hR hζ)]
-  have he : ζ - (2 * R, 0) = (ζ.1 - 2 * R, ζ.2) := by ext <;> simp
-  have h0 := hvF (ζ.1 - 2 * R, ζ.2)
-  simp only [floerOperator_def, fderiv_comp_sub, he] at h0 ⊢
-  exact h0
+      (preglueEnd_comp_positiveEndChart_eventuallyEq hxp hvp hR hζ),
+    ω.floerOperator_comp_sub (fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap)
+      (fun t ↦ continuationHomotopy (positiveEndHamiltonian G q) (positiveEndHamiltonian H q)
+        (ζ.1 - 2 * R, t)) v (2 * R) ζ,
+    show ζ - (2 * R, 0) = (ζ.1 - 2 * R, ζ.2) by ext <;> simp, ← hvF (ζ.1 - 2 * R, ζ.2)]
+  -- At `(ζ.1 - 2R, ζ.2)` the frozen datum is the continuation datum.
+  exact ω.floerOperator_congr_data v rfl rfl rfl
 
 /-- **The pre-gluing error with a continuation neck, read in the end chart.** For
 `R ≥ max R₁ 2 + 2`, at every point `z` of `S` the Floer operator of the datum with its neck on `q`
@@ -322,12 +312,11 @@ private theorem exists_eventually_norm_scaledEndError_continuationNecks_preglueE
       (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian G q p.2) (u ∘ positiveEndChart q) ζ = 0 :=
     fun _ hζ ↦ floerOperator_comp_positiveEndChart_eq_zero_of_le ω hG hGs (R₁ := T)
       (fun ζ hζ ↦ hJeq ζ ((le_max_left _ _).trans hζ))
-      (fun z _ hz ↦ ⟨funext fun y ↦ by
-          rw [pairOfPantsContinuationPerturbation_update_self_of_two_le L
-            ((le_max_right _ _).trans hz)],
-        funext fun y ↦ by
-          rw [pairOfPantsContinuationPerturbation_update_self_of_two_le L
-            ((le_max_right _ _).trans hz)]⟩)
+      (fun z _ hz ↦ by
+        rw [fst_positiveEndCoord] at hz
+        have h2 := (le_max_right R₁ 2).trans hz
+        exact ⟨funext fun y ↦ by rw [pairOfPantsContinuationPerturbation_update_self_of_two_le h2],
+          funext fun y ↦ by rw [pairOfPantsContinuationPerturbation_update_self_of_two_le h2]⟩)
       hu huF ((max_le le_rfl (le_max_right R₁ 2)).trans hζ.1.out.le)
   -- For `s ≤ 0` the continuation cylinder solves the Floer equation of `G'_q(t) dt`.
   have hvF' : EqOn (ω.floerOperator (fun p ↦ Je' p.2) (fun _ _ ↦ 0)
@@ -411,17 +400,9 @@ private theorem exists_eventually_floerOperator_continuationNecks_preglueEnd_ae_
   refine ⟨c, ?_⟩
   filter_upwards [hc, eventually_ge_atTop (max R₁ 2 + 2)] with R hbd hRT
   have hR1 : 1 ≤ R := by linarith [le_max_right R₁ 2]
-  -- The pre-glued map read in the end chart is `C¹` on the half-plane `s > 0`.
-  have hWC : ContDiffOn ℝ 1 (preglueEnd q x u v R ∘ positiveEndChart q) {ζ | 0 < ζ.1} :=
-    fun ζ hζ ↦ by
-    rw [preglueEnd_comp_positiveEndChart hxp hvp hR1]
-    refine ((contDiffAt_preglue hx₁.contDiffAt ?_ hv.contDiffAt).comp ζ
-      (contDiffAt_id.sub contDiffAt_const)).contDiffWithinAt
-    rw [sub_add_cancel]
-    exact (contDiffAt_positiveEndChart_of_contDiffOn hu hζ).comp ζ
-      (contDiff_positiveEndChart q 1).contDiffAt
   refine ⟨(continuousOn_scaledEndError ω q hJe (hG'.of_le (by norm_num))
-      (isOpen_lt continuous_const continuous_fst) hWC).mono fun ζ hζ ↦
+      (isOpen_lt continuous_const continuous_fst)
+      (contDiffOn_preglueEnd_comp_positiveEndChart hx₁ hxp hu hv hvp hR1)).mono fun ζ hζ ↦
         (by linarith [hζ.1.1, le_max_right R₁ 2] : (0 : ℝ) < ζ.1), hbd,
     ae_restrict_of_forall_mem isOpen_thricePuncturedSphereReal.measurableSet fun z hz ↦
       floerOperator_continuationNecks_preglueEnd_eq_inv_smul_indicator ω (L := L) hG hH hGs hHs
@@ -490,51 +471,11 @@ exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_continuationNeck
       hGs hHs hJe hJeq hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx
   refine ⟨(40 * π ^ 2) ^ p.toReal⁻¹ * (c / (2 * π)), ?_⟩
   filter_upwards [hc, eventually_ge_atTop 1] with R ⟨hcont, hbd, hae⟩ hR
-  set N := Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1
-  have hN : MeasurableSet N := measurableSet_Icc.prod measurableSet_Icc
-  have hN2 : StripSobolev.stripMeasure N = ENNReal.ofReal 2 := by
-    rw [StripSobolev.stripMeasure_Icc_prod_Icc]
-    ring_nf
-  have hc0 : 0 ≤ c * exp (-(κ * R)) :=
-    (norm_nonneg _).trans (hbd (R, 0) ⟨⟨by linarith, by linarith⟩, le_rfl, zero_le_one⟩)
-  -- On the neck, `s ≥ 0`, where `2π ≤ λ √ρ` and `ρ λ² ≤ 20π²` for the cylindrical weight `ρ`.
   obtain ⟨h₁, h₂⟩ :=
-    ConformalBandChart.memLp_and_eLpNorm_inv_sqrt_smul_le_of_ae_eq_inv_smul_indicator
-    (positiveEndBandChart q) measurable_cylindricalWeight.aemeasurable hN
-    (by rw [hN2]; exact ENNReal.ofReal_ne_top)
-    (a := 2 * π) (b := 20 * π ^ 2) (by positivity)
-    (fun ζ _ ↦ two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ)
-    (fun ζ hζ ↦ by
-      simpa only [positiveEndBandChart_scale, positiveEndBandChart_chart] using
-        cylindricalWeight_positiveEndChart_mul_sq_positiveEndChartScale_le q
-          (by linarith [hζ.1.1] : (0 : ℝ) ≤ ζ.1))
-    (hcont.aestronglyMeasurable hN) hbd
-    (by simpa only [positiveEndBandChart_scale, positiveEndBandChart_bandCoord] using hae) p
-  have he : (40 * π ^ 2) ^ p.toReal⁻¹ * (c / (2 * π)) * exp (-(κ * R)) =
-      (40 * π ^ 2) ^ p.toReal⁻¹ * (c * exp (-(κ * R)) / (2 * π)) := by
-    ring
-  have hK : 0 ≤ (40 * π ^ 2) ^ p.toReal⁻¹ := by positivity
-  refine ⟨h₁, ENNReal.toReal_le_of_le_ofReal
-    (he ▸ mul_nonneg hK (div_nonneg hc0 (by positivity))) (h₂.trans_eq ?_)⟩
-  rw [hN2, ← ENNReal.ofReal_mul (by positivity),
-    show 20 * π ^ 2 * 2 = 40 * π ^ 2 by ring,
-    ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity), ← ENNReal.ofReal_mul hK, he]
+    memLp_and_eLpNorm_inv_sqrt_smul_le_of_ae_eq_inv_smul_indicator q hR hcont hbd hae p
+  exact ⟨h₁, h₂.trans_eq (by ring)⟩
 
 /-! ### Gluing -/
-
-omit [FiniteDimensional ℝ V] in
-/-- For `C^n` inner and outer Hamiltonians of period one, the components of the datum with
-continuation necks are `C^n` on `S × V`, jointly in the domain point, in real coordinates, and the
-target point. -/
-private theorem contDiffOn_uncurry_pairOfPantsContinuationPerturbation {n : ℕ∞}
-    (hG : ∀ r, Periodic (G r) 1) (hH : ∀ r, Periodic (H r) 1)
-    (hGs : ∀ r, ContDiff ℝ n (uncurry (G r))) (hHs : ∀ r, ContDiff ℝ n (uncurry (H r)))
-    (L : Puncture → ℝ) (c : ℂ) :
-    ContDiffOn ℝ n (uncurry fun z y ↦
-      pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) y c)
-      (thricePuncturedSphereReal ×ˢ univ) := fun w hw ↦
-  (contDiffAt_uncurry_pairOfPantsContinuationPerturbation hG hH hGs hHs L hw.1 w.2
-    c).contDiffWithinAt
 
 /-- **Gluing a continuation cylinder into an end of the pair of pants, given uniformly bounded right
 inverses.** Under the hypotheses of
