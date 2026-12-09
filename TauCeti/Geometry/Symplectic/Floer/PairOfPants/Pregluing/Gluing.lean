@@ -56,7 +56,7 @@ inverses, then so does `D_{w_R}` for every large `R`, with a bound independent o
 namespace `TauCeti.SymplecticForm`,
 `exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueEnd`). So gluing a Floer
 cylinder to the end of a regular pair of pants gives classical Floer pairs of pants near the
-pre-glued ones (`exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_rightInverse`, in the
+pre-glued ones (`exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_regular`, in the
 same namespace).
 
 **The derivative in an end chart.** The derivative in the cylindrical metric and the derivative in
@@ -95,7 +95,7 @@ if any, need not be bounded in `R`. On the pair of pants the iteration therefore
 * `TauCeti.SymplecticForm.exists_eventually_exists_floerOperator_eq_zero_preglueEnd`: under the
   same hypotheses and for `C^ℓ` data, for every large `R` a classical `C^ℓ` Floer pair of pants lies
   within `C' e^{-κ R}` of the pre-glued pair of pants at every point.
-* `exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_rightInverse`, in the namespace
+* `exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_regular`, in the namespace
   `TauCeti.SymplecticForm`: the same conclusion when `u` and `v` are regular, their linearized
   operators on `W^{1,p}` having bounded right inverses.
 
@@ -444,7 +444,7 @@ of `S` and lies within `C' e^{-κ R}` of the pre-glued pair of pants `w_R = preg
 every point of the plane. The right inverses along `w_R` are those of
 `TauCeti.SymplecticForm.exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueEnd`.
 -/
-theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_rightInverse
+theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_regular
     (ω : SymplecticForm V)
     {ℓ : ℕ∞} (hℓ : 1 ≤ ℓ) (hH : ∀ q, Periodic (H q) 1) (hHs : ContDiff ℝ (ℓ + 1) (uncurry (H q)))
     (hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)

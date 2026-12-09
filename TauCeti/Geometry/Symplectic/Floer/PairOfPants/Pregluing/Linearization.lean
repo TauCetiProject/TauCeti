@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing.Index
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Section
 import TauCeti.Analysis.Fredholm.Criteria
+import TauCeti.Analysis.Normed.MulAction
 import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.LpSeminorm.AbsolutelyContinuous
@@ -570,10 +571,9 @@ private theorem norm_smul_sub_smul_le_of_le {E : Type*} [SeminormedAddCommGroup 
       _ ≤ δ / 2 := by
         rw [div_mul_eq_mul_div, div_le_div_iff₀ (by positivity) (by positivity)]
         nlinarith
-  calc ‖a • X - b • Y‖ = ‖a • (X - Y) + (a - b) • Y‖ := by congr 1; module
-    _ ≤ |a| * ‖X - Y‖ + |a - b| * ‖Y‖ := (norm_add_le _ _).trans (by
-      rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs])
-    _ ≤ δ := by linarith
+  have := norm_smul_sub_smul_le a b X Y
+  rw [Real.norm_eq_abs, Real.norm_eq_abs] at this
+  linarith
 
 /-- For `2 ≤ p < ∞`, the factor `(r √ρ)^(2/p - 1)` by which the `W^{1,p}` jet coefficient of the
 transfer along an end chart differs from that of the transfer is at most `1` in absolute value,
@@ -610,22 +610,6 @@ private theorem exists_pos_forall_exists_forall_le_abs_rpow_sub_le (q : Puncture
   rw [eventually_comap, eventually_atTop] at h
   obtain ⟨S, hS⟩ := h
   exact ⟨S, fun ζ hζ ↦ by simpa [Real.dist_eq] using hS ζ.1 hζ ζ rfl⟩
-
-/-- Along a cylinder `v` along which the coefficient field `D_v` of the end datum is bounded by
-`Bv`, the rotated field `(a' + b' J_t(v)) D_v` is bounded by `(1 + Bv) Bv`. -/
-private theorem norm_endModelRotation_comp_floerJetCoeff_le (ω : SymplecticForm V) (q : Puncture)
-    {Jq : ℝ → V → AlmostComplexStructure V} {Hv : ℝ × ℝ → V → ℝ} {v : ℝ × ℝ → V} {Bv : ℝ}
-    (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) Hv v ζ‖ ≤ Bv) (s t : ℝ) :
-    ‖(endModelRotation q (fun t' ↦ Jq t' (v (s, t'))) (s, t)).comp
-      (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        Hv v (s, t))‖ ≤ (1 + Bv) * Bv := by
-  have hJb : ‖(Jq t (v (s, t))).toLinearMap.toContinuousLinearMap‖ ≤ Bv :=
-    (norm_le_norm_firstOrderJetCoeff_left _ _).trans (ω.floerJetCoeff_def _ _ _ v (s, t) ▸
-      hvB (s, t))
-  have hBv : 0 ≤ Bv := (norm_nonneg _).trans (hvB 0)
-  exact (opNorm_comp_le _ _).trans (mul_le_mul ((norm_endModelRotation_le _ _ _).trans
-    (by simpa using hJb)) (hvB _) (norm_nonneg _) (by positivity))
 
 /-- **The end of `D_u` read through the `W^{1,p}` transfer.** If the coefficient field of `D_u`,
 read through the transfer along the end chart of `q`, tends to `G` uniformly on `[0, 1]`, with `G`
@@ -767,10 +751,10 @@ theorem exists_eventually_exists_rightInverse_floerConformalW1pOperator_of_glued
   have hBv : 0 ≤ Bv := (norm_nonneg _).trans (hvB 0)
   have hBN : 0 ≤ (1 + Bv) * Bv := by positivity
   -- The rotated cylinder field is bounded by `(1 + Bv) Bv`, and so is its limit `G` on `[0, 1]`.
-  have hNb := norm_endModelRotation_comp_floerJetCoeff_le ω q hvB
+  have hNb := norm_endModelRotation_comp_floerJetCoeff_le ω (q := q) hvB
   have hGb (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : ‖G t‖ ≤ (1 + Bv) * Bv :=
     le_of_tendsto ((continuous_norm.tendsto _).comp (hNG.tendsto_at ht))
-      (.of_forall fun s ↦ hNb s t)
+      (.of_forall fun s ↦ hNb (s, t))
   -- `k` times the rotated cylinder field tends to `k G`, as does the end of `D_u` read through the
   -- `W^{1,p}` transfer, and it has a right inverse.
   have hNG' : TendstoUniformlyOn (Function.curry fun ζ ↦
@@ -797,7 +781,7 @@ theorem exists_eventually_exists_rightInverse_floerConformalW1pOperator_of_glued
       rw [ConformalBandChart.areaTransferCoeff_def, comp_smul, Pi.smul_apply, smul_comp]
       exact norm_smul_sub_smul_le_of_le hδ.le hBN
         (abs_rpow_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_le_one q hp hpt ζ)
-        (hζ hRζ) (hS' ζ (hRS.trans hRζ)) (hNb _ _))
+        (hζ hRζ) (hS' ζ (hRS.trans hRζ)) (hNb _))
   exact ⟨Q, by rwa [floerConformalW1pOperator_def], hQn⟩
 
 /-- **Uniformly bounded right inverses on `W^{1,p}` along the pre-glued pair of pants.** Let
