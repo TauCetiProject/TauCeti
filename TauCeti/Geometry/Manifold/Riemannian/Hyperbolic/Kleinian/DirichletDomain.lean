@@ -63,7 +63,7 @@ theorem isFundamentalDomain_dirichletDomain {p₀ : UpperHalfSpace ℂ}
     fun _ _ ↦ volume_setOfPred_dist_eq_dist
 
 /-- Every discrete subgroup of `PSL(2, ℂ)` has a Dirichlet domain in `ℍ³` that is a fundamental
-domain. -/
+domain: its centre is a point with trivial stabilizer. -/
 theorem exists_isFundamentalDomain_dirichletDomain :
     ∃ p₀ : UpperHalfSpace ℂ, IsFundamentalDomain Γ (dirichletDomain Γ p₀) volume :=
   let ⟨p₀, hp₀⟩ := freeLocus_nonempty Γ
