@@ -49,7 +49,7 @@ theorem chamberAdjacencyGraph_def (W : ι → Set V) (U : Set V) :
 
 /-- Two distinct chambers are adjacent exactly when their closures share a point of the region
 outside the singular support. -/
-@[simp]
+@[simp, grind =]
 theorem chamberAdjacencyGraph_adj {W : ι → Set V} {U : Set V}
     {C D : ConnectedComponents ↥(U \ ⋃ i, W i)} :
     (chamberAdjacencyGraph W U).Adj C D ↔ C ≠ D ∧
@@ -168,7 +168,8 @@ theorem connected_chamberAdjacencyGraph [Finite ι] (hU : Convex ℝ U) (hopen :
   obtain ⟨i, hi⟩ := mem_iUnion.mp hw
   exact hgeneric i (subset_affineSpan ℝ _ hi)
 
-/-- Connectivity only requires finiteness of the walls meeting the open convex region. -/
+/-- For a family of codimension-one polyhedra, a nonempty open convex region has a connected
+chamber adjacency graph if only finitely many walls meet the region. -/
 theorem connected_chamberAdjacencyGraph_of_finite (hU : Convex ℝ U) (hopen : IsOpen U)
     (hne : U.Nonempty) (hfin : {i | (W i ∩ U).Nonempty}.Finite)
     (hpoly : ∀ i, IsConvexPolyhedron (W i))
