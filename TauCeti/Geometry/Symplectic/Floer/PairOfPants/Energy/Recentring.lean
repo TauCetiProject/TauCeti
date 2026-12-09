@@ -47,10 +47,15 @@ with slope at most `1/4` (`TauCeti.Floer.exchangeMap`).
   output end by `c` (`TauCeti.Floer.exchangeMap_cylindricalEndLift`,
   `TauCeti.Floer.exchangeMap_cylindricalEndLift_inf`,
   `TauCeti.Floer.eventually_exchangeMap_endChart`,
-  `TauCeti.Floer.eventually_exchangeMap_endChart_inf`). So when the loops of a map `u` along the
-  circles of the input ends and of the output end recentred at `c` converge, the loops of
-  `u ∘ Φ_c` along the circles of the three ends converge to the same limits
-  (`TauCeti.Floer.tendsto_comp_exchangeMap_endChart`).
+  `TauCeti.Floer.eventually_exchangeMap_endChart_inf`), so it is the identity on the input ends
+  beyond the height `0` and the translation by `c` on the output end beyond the height `1`
+  (`TauCeti.Floer.exchangeMap_endChart`, `TauCeti.Floer.exchangeMap_endChart_inf`). So when the
+  loops of a map `u` along the circles of the input ends and of the output end recentred at `c`
+  converge, the loops of `u ∘ Φ_c` along the circles of the three ends converge to the same limits
+  (`TauCeti.Floer.tendsto_comp_exchangeMap_endChart`), also jointly in the height and the angle
+  (`TauCeti.Floer.tendsto_comp_exchangeMap_comp_endChart`,
+  `TauCeti.Floer.tendsto_comp_exchangeMap_comp_endChart_inf`), and `u ∘ Φ_c` is continuous on `S`
+  when `u` is (`TauCeti.Floer.continuousOn_comp_exchangeMap`).
 * Let `K₁` and `K₀` be data with `K₁ = K₀` on the disc `|w| ≤ 3`, with `K₁` vanishing on the
   annulus `2 ≤ |w - c| ≤ 10` and `K₀` on the annulus `2 ≤ |w| ≤ 10`, and with `K₁(w + c) = K₀(w)`
   for `|w| ≥ 3/2`. Then the pullback of `K₁` along `Φ_c` is `K₀`
@@ -598,6 +603,46 @@ theorem tendsto_comp_exchangeMap_endChart {M : Type*} [TopologicalSpace M]
       ((eventually_exchangeMap_endChart_inf c).mono fun R hR ↦ congrArg u (hR t).symm)
   · exact (hx q hq t).congr'
       ((eventually_exchangeMap_endChart c hq).mono fun R hR ↦ congrArg u (hR t).symm)
+
+/-- **`Φ_c` fixes the input ends beyond the height `0`.** -/
+theorem exchangeMap_endChart (c : ℝ) {q : Puncture} {z : ℝ × ℝ} (hq : q ≠ inf) (hz : 0 ≤ z.1) :
+    exchangeMap c (endChart q z) = endChart q z := by
+  obtain ⟨s, t⟩ := z
+  rw [endChart_mk]
+  exact exchangeMap_cylindricalEndLift c hq hz t
+
+/-- **`Φ_c` translates the output end beyond the height `1` by `c`.** -/
+theorem exchangeMap_endChart_inf (c : ℝ) {z : ℝ × ℝ} (hz : z.1 ≤ -1) :
+    exchangeMap c (endChart inf z) = endChart inf z + (c, 0) := by
+  obtain ⟨s, t⟩ := z
+  have h := exchangeMap_cylindricalEndLift_inf c (R := -s) (by linarith [show s ≤ -1 from hz]) t
+  simp only [neg_neg] at h
+  rw [endChart_mk, h]
+  ext <;> simp [add_comm]
+
+/-- If `u` is continuous on `S`, then so is `u ∘ Φ_c`. -/
+theorem continuousOn_comp_exchangeMap {M : Type*} [TopologicalSpace M] (hc : |c| ≤ 1)
+    {u : ℝ × ℝ → M} (hu : ContinuousOn u thricePuncturedSphereReal) :
+    ContinuousOn (u ∘ exchangeMap c) thricePuncturedSphereReal :=
+  hu.comp (contDiff_exchangeMap (n := 0) c).continuous.continuousOn
+    fun w hw ↦ (exchangeMap_mem_thricePuncturedSphereReal_iff hc w).2 hw
+
+/-- **The loops of `u ∘ Φ_c` along an input end are those of `u`.** If `u` converges along an
+input end, jointly in the height and the angle, so does `u ∘ Φ_c`, to the same limit. -/
+theorem tendsto_comp_exchangeMap_comp_endChart {M : Type*} {u : ℝ × ℝ → M} {q : Puncture}
+    (hq : q ≠ inf) {t : ℝ} {l : Filter M} (h : Tendsto (u ∘ endChart q) (atTop ×ˢ 𝓝 t) l) :
+    Tendsto ((u ∘ exchangeMap c) ∘ endChart q) (atTop ×ˢ 𝓝 t) l :=
+  h.congr' <| (tendsto_fst.eventually (eventually_ge_atTop 0)).mono fun z hz ↦ by
+    simp only [comp_apply, exchangeMap_endChart c hq hz]
+
+/-- **The loops of `u ∘ Φ_c` along the output end are those of `u` along the output end recentred
+at `c`.** If `u` converges along the output end recentred at `c`, jointly in the height and the
+angle, then `u ∘ Φ_c` converges along the output end to the same limit. -/
+theorem tendsto_comp_exchangeMap_comp_endChart_inf {M : Type*} {u : ℝ × ℝ → M} {t : ℝ}
+    {l : Filter M} (h : Tendsto (fun z ↦ u (endChart inf z + (c, 0))) (atBot ×ˢ 𝓝 t) l) :
+    Tendsto ((u ∘ exchangeMap c) ∘ endChart inf) (atBot ×ˢ 𝓝 t) l :=
+  h.congr' <| (tendsto_fst.eventually (eventually_le_atBot (-1))).mono fun z hz ↦ by
+    simp only [comp_apply, exchangeMap_endChart_inf c hz]
 
 /-! ### Transport of integrals along `Φ_c` -/
 
