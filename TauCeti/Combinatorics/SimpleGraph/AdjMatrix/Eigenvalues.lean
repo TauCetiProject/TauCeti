@@ -507,10 +507,9 @@ theorem adjEigenvalues_top_of_ne_zero [DecidableRel (⊤ : SimpleGraph V).Adj]
   have hsum : ∑ j, ((⊤ : SimpleGraph V).adjEigenvalues j + 1) ^ 2 = (Fintype.card V : ℝ) ^ 2 := by
     obtain rfl : ‹DecidableRel (⊤ : SimpleGraph V).Adj› = Top.adjDecidable V :=
       Subsingleton.elim _ _
-    simp only [add_sq, sum_add_distrib, ← mul_sum, sum_adjEigenvalues,
-      sum_adjEigenvalues_sq, card_edgeFinset_top_eq_card_choose_two, Nat.cast_choose_two,
-      mul_zero, add_zero, one_pow, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul,
-      mul_one]
+    have h2 := sum_adjEigenvalues_sq (⊤ : SimpleGraph V)
+    rw [card_edgeFinset_top_eq_card_choose_two, Nat.cast_choose_two] at h2
+    simp [add_sq, sum_add_distrib, ← mul_sum, sum_adjEigenvalues, h2]
     ring
   rw [← add_sum_erase _ _ (mem_univ ⟨0, Fintype.card_pos⟩), ← largestEigenvalue_def,
     largestEigenvalue_top, sub_add_cancel, add_eq_left] at hsum

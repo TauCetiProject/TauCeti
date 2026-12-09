@@ -149,17 +149,11 @@ theorem IsEig.mono [DecidableEq V] (h : G.IsEig p ε) (hε : ε ≤ ε') : G.IsE
 
 /-- On a nonempty vertex type, the tolerance of DISC is nonnegative. -/
 theorem IsDisc.nonneg [Nonempty V] (h : G.IsDisc p ε) : 0 ≤ ε := by
-  have h0 := h ∅ ∅
-  simp only [interedges_empty_left, card_empty, Nat.cast_zero, mul_zero, sub_zero,
-    abs_zero] at h0
-  exact nonneg_of_mul_nonneg_left h0 (by positivity)
+  simpa [Fintype.card_pos] using h ∅ ∅
 
 /-- On a nonempty vertex type, the tolerance of DISC′ is nonnegative. -/
 theorem IsDiscSelf.nonneg [Nonempty V] (h : G.IsDiscSelf p ε) : 0 ≤ ε := by
-  have h0 := h ∅
-  simp only [interedges_empty_left, card_empty, Nat.cast_zero, ne_eq, OfNat.ofNat_ne_zero,
-    not_false_eq_true, zero_pow, mul_zero, sub_zero, abs_zero] at h0
-  exact nonneg_of_mul_nonneg_left h0 (by positivity)
+  simpa [Fintype.card_pos] using h ∅
 
 /-- On a nonempty vertex type, the tolerance of CODEG is nonnegative. -/
 theorem IsCodeg.nonneg [DecidableEq V] [Nonempty V] (h : G.IsCodeg p ε) : 0 ≤ ε :=
@@ -183,9 +177,11 @@ theorem IsDisc.abs_homDensityFin_top_sub_le [Nonempty V] (h : G.IsDisc p ε) :
     |homDensityFin (⊤ : SimpleGraph (Fin 2)) G - p| ≤ ε := by
   have hn : (0 : ℝ) < (Fintype.card V : ℝ) ^ 2 := by positivity
   have huniv := h univ univ
-  rw [card_interedges_univ_univ, card_univ, Nat.cast_mul, Nat.cast_ofNat, mul_assoc, ← sq] at huniv
-  rwa [homDensityFin_top_fin_two, ← mul_div_cancel_right₀ (p : ℝ) hn.ne', ← sub_div, abs_div,
-    abs_of_pos hn, div_le_iff₀ hn]
+  rw [card_interedges_univ_univ, card_univ, abs_sub_le_iff] at huniv
+  push_cast at huniv
+  rw [homDensityFin_top_fin_two, abs_sub_le_iff, sub_le_iff_le_add, sub_le_comm, div_le_iff₀ hn,
+    le_div_iff₀ hn]
+  constructor <;> linarith
 
 /-! ### The complete graph at density one -/
 
@@ -247,9 +243,13 @@ private theorem sum_sum_abs_card_inter_neighborFinset_top :
   have h (u v : V) :
       |(#((⊤ : SimpleGraph V).neighborFinset u ∩ (⊤ : SimpleGraph V).neighborFinset v) : ℝ) -
         ((1 : I) : ℝ) ^ 2 * Fintype.card V| = 2 - if v = u then 1 else 0 := by
-    rw [neighborFinset_top, neighborFinset_top, ← compl_union, ← insert_eq, card_compl,
-      Nat.cast_sub (card_le_univ _), Set.Icc.coe_one, one_pow, one_mul, sub_sub_cancel_left,
-      abs_neg, Nat.abs_cast, hpair]
+    -- the common neighbours of `u` and `v` in `⊤` are the vertices outside `{u, v}`
+    have hcard : (#((⊤ : SimpleGraph V).neighborFinset u ∩ (⊤ : SimpleGraph V).neighborFinset v) :
+        ℝ) + #({u, v} : Finset V) = Fintype.card V := by
+      rw [neighborFinset_top, neighborFinset_top, ← compl_union, ← insert_eq]
+      exact_mod_cast card_compl_add_card _
+    rw [← hpair, ← hcard]
+    simp
   simp_rw [h, sum_sub_distrib, sum_ite_eq', mem_univ, ite_true, sum_const, card_univ, nsmul_eq_mul]
   ring
 
@@ -273,9 +273,9 @@ theorem isEig_top_one_iff [Nonempty V] :
         (if (i : ℕ) = 0 then ((1 : I) : ℝ) * Fintype.card V else 0)| = 1 := by
     by_cases h : (i : ℕ) = 0
     · obtain rfl : i = ⟨0, Fintype.card_pos⟩ := Fin.ext h
-      rw [← largestEigenvalue_def, largestEigenvalue_top, ite_eq_left rfl, Set.Icc.coe_one,
-        one_mul, sub_sub_cancel_left, abs_neg, abs_one]
-    · rw [adjEigenvalues_top_of_ne_zero h, ite_eq_right h, sub_zero, abs_neg, abs_one]
+      rw [← largestEigenvalue_def, largestEigenvalue_top]
+      simp
+    · simp [adjEigenvalues_top_of_ne_zero h, h]
   rw [inv_le_iff_one_le_mul₀ hn, isEig_iff]
   simp_rw [hi]
   exact ⟨fun h ↦ h ⟨0, Fintype.card_pos⟩, fun h _ ↦ h⟩

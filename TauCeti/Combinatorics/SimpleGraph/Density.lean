@@ -357,20 +357,8 @@ theorem card_interedges_top_add_card_inter (s t : Finset V) :
     #((⊤ : SimpleGraph V).interedges s t) + #(s ∩ t) = #s * #t := by
   -- the pairs of `s ×ˢ t` that are not adjacent in `⊤` are the diagonal pairs `(a, a)`
   have hdiag : #{x ∈ s ×ˢ t | ¬(⊤ : SimpleGraph V).Adj x.1 x.2} = #(s ∩ t) := by
-    refine card_nbij' Prod.fst (fun a ↦ (a, a)) ?_ ?_ ?_ ?_
-    · rintro ⟨a, b⟩ h
-      simp only [coe_filter, mem_product, top_adj, ne_eq, not_not, Set.mem_ofPred_eq] at h
-      obtain ⟨⟨ha, hb⟩, rfl⟩ := h
-      simp [ha, hb]
-    · intro a h
-      simp only [coe_inter, Set.mem_inter_iff, mem_coe] at h
-      simp [h.1, h.2]
-    · rintro ⟨a, b⟩ h
-      simp only [coe_filter, mem_product, top_adj, ne_eq, not_not, Set.mem_ofPred_eq] at h
-      obtain ⟨-, rfl⟩ := h
-      rfl
-    · intro a _
-      rfl
+    refine card_nbij' Prod.fst (fun a ↦ (a, a)) ?_ ?_ ?_ ?_ <;> intro x hx <;>
+      simp at hx ⊢ <;> grind
   rw [← hdiag, interedges_def, card_filter_add_card_filter_not, card_product]
 
 end SimpleGraph

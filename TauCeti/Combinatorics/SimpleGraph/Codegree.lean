@@ -22,9 +22,9 @@ ordered pairs of vertices, the diagonal included:
 
 * `SimpleGraph.sum_sum_card_inter_neighborFinset`: the codegrees sum to `∑ x, (deg x) ^ 2`, since
   both count the triples `u ~ x ~ v`;
-* `SimpleGraph.card_hom_cycleGraph_four`: the squared codegrees sum to the number of
-  homomorphisms from the `4`-cycle, since a closed walk `a ~ b ~ c ~ d ~ a` is a pair `(a, c)`
-  together with two common neighbours `b` and `d`.
+* `SimpleGraph.card_hom_cycleGraph_four_eq_sum_sum_sq_card_inter_neighborFinset`: the squared
+  codegrees sum to the number of homomorphisms from the `4`-cycle, since a closed walk
+  `a ~ b ~ c ~ d ~ a` is a pair `(a, c)` together with two common neighbours `b` and `d`.
 
 Together with the degree sum these identities relate the codegrees to the edge density and the
 `4`-cycle density, which is how the codegree condition enters the equivalence of quasirandom
@@ -67,7 +67,7 @@ theorem sum_sum_card_inter_neighborFinset :
 /-- **Homomorphisms of the `4`-cycle and codegrees.** The number of homomorphisms from the
 `4`-cycle to `G`, that is of closed walks `a ~ b ~ c ~ d ~ a`, is the sum of the squared
 codegrees over all ordered pairs `(a, c)`. -/
-theorem card_hom_cycleGraph_four :
+theorem card_hom_cycleGraph_four_eq_sum_sum_sq_card_inter_neighborFinset :
     Nat.card (cycleGraph 4 →g G) = ∑ u, ∑ v, #(G.neighborFinset u ∩ G.neighborFinset v) ^ 2 := by
   have hP (ψ : Fin 4 → V) : (∀ a b, (cycleGraph 4).Adj a b → G.Adj (ψ a) (ψ b)) ↔
       G.Adj (ψ 0) (ψ 1) ∧ G.Adj (ψ 1) (ψ 2) ∧ G.Adj (ψ 2) (ψ 3) ∧ G.Adj (ψ 3) (ψ 0) := by
