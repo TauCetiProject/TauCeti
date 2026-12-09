@@ -29,7 +29,7 @@ weaker assumption `G x ≤ G y` on the shadowing point.
 * `TauCeti.isOpen_setOf_mem_Ioo_and_exists_mem_Ioc_lt`: the set of shadowed points is open.
 * `TauCeti.isMaxOn_Icc_of_forall_exists_mem_Ioc_le`: if `G` is continuous on `[c, d]`, every
   point `x` of `(c, d)` has a point `y ∈ (x, b]` with `G x ≤ G y`, and `G y ≤ G d` for every
-  `y ∈ (d, b]`, then `G` attains its maximum over `[c, d]` at `d`.
+  `y ∈ (d, b]`, then `G x ≤ G d` for every `x ∈ [c, d]`.
 * `TauCeti.risingSun`: **the rising sun lemma**.
 
 ## References
@@ -94,13 +94,10 @@ theorem isMaxOn_Icc_of_forall_exists_mem_Ioc_le [Preorder β] [ClosedIicTopology
     · exact absurd (hmub ⟨⟨hmS.1.1.trans hy.1.le, hyd⟩, hxm.trans hGy⟩) hy.1.not_ge
     · exact (hxm.trans hGy).trans (hd y ⟨hdy, hy.2⟩)
   -- The bound extends from `(c, d)` to its closure `[c, d]`.
-  have hclosed : IsClosed (Icc c d ∩ G ⁻¹' Iic (G d)) :=
-    hG.preimage_isClosed_of_isClosed isClosed_Icc isClosed_Iic
-  have hsub : Ioo c d ⊆ Icc c d ∩ G ⁻¹' Iic (G d) := fun x hx =>
-    ⟨Ioo_subset_Icc_self hx, hopen x hx⟩
-  have hcl := closure_minimal hsub hclosed
-  rw [closure_Ioo hcd.ne] at hcl
-  exact fun x hx => (hcl hx).2
+  have hmap : MapsTo G (Ioo c d) (Iic (G d)) := hopen
+  have hcl := hmap.closure_of_continuousOn (by rwa [closure_Ioo hcd.ne])
+  rw [closure_Ioo hcd.ne, isClosed_Iic.closure_eq] at hcl
+  exact fun x hx => hcl hx
 
 /-- **The rising sun lemma** (F. Riesz). Let `G` be continuous on `[a, b]` and let `E` be the set
 of points `x ∈ (a, b)` with `G x < G y` for some `y ∈ (x, b]`. Then `E` is open, and for every
