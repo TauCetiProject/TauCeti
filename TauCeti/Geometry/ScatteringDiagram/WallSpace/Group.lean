@@ -216,10 +216,9 @@ theorem completedMap_mem_wallGroup (f : GradedLieHom T ℒ ℳ) {w : SupportedRa
     f.completedMap θ ∈ H'.wallGroup e v m' := by
   refine mem_wallGroup_iff.mpr fun k => ?_
   obtain ⟨x, hx, hxθ⟩ := exists_mem_raySubmodule_of_mem_wallGroup hθ (T.modulus k)
-  rw [GradedLieHom.projection_completedMap,
-    BCHGroup.log_map (f.truncatedMap k le_rfl) (CompletedGroup.projection (T.modulus k) θ),
-    ← hxθ, LieIdeal.mkQ_apply, GradedLieHom.truncatedMap_mk, ← LieIdeal.mkQ_apply]
-  exact H'.mkQ_mem_truncated_raySubmodule e k (hf x hx)
+  have hlog := f.log_projection_completedMap k θ
+  rw [← hxθ, LieIdeal.mkQ_apply, GradedLieHom.truncatedMap_mk, ← LieIdeal.mkQ_apply] at hlog
+  exact hlog.symm ▸ H'.mkQ_mem_truncated_raySubmodule e k (hf x hx)
 
 /-- The image of a wall group under the map induced by a graded Lie homomorphism carrying one ray
 wall sum into another lies in the target wall group. -/
