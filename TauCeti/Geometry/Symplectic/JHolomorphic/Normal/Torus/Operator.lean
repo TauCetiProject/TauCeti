@@ -168,6 +168,15 @@ theorem torusCauchyRiemannOperator_apply (σ : ℂ ⧸ Λ → ℂ) (x : ℂ ⧸ 
         (ν x * σ x + μ x * conj (σ x)) * conj v :=
   (rfl)
 
+/-- On a constant function `c`, the operator `∂bar + ν + μ conj` is its zeroth-order term
+`(ν c + μ conj c) dzbar`; on the tangent vector `1` it is `ν c + μ conj c`. -/
+theorem torusCauchyRiemannOperator_const_apply_one (c : ℂ) (x : ℂ ⧸ Λ) :
+    torusCauchyRiemannOperator Λ ν μ (fun _ ↦ c) x (1 : ℂ) = ν x * c + μ x * conj c := by
+  have h0 : (ofComplexManifold ℂ (ℂ ⧸ Λ)).dbarFunction (fun _ ↦ c) x (1 : ℂ) = 0 :=
+    (DFunLike.congr_fun ((ofComplexManifold ℂ (ℂ ⧸ Λ)).dbarFunction_const c x) (1 : ℂ)).trans
+      (zero_apply _)
+  rw [torusCauchyRiemannOperator_apply, h0, zero_add, map_one, mul_one]
+
 variable (Λ ν μ) in
 /-- The zeroth-order term `ξ ↦ (ν ξ + μ conj ξ) dzbar` of `torusCauchyRiemannOperator`. -/
 private def zeroOrder (x : ℂ ⧸ Λ) : ℂ →L[ℝ] ℂ →L[ℝ] ℂ :=
