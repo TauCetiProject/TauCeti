@@ -222,12 +222,18 @@ variable {V : Type*} {m : ℕ} {X Y : Fin m → Finset V}
 `m` complete bipartite graphs: `X k` and `Y k` are disjoint for every `k`, and any two distinct
 vertices are joined in exactly one of the bicliques, that is, there is exactly one `k` for which
 one of them lies in `X k` and the other in `Y k`. A side may be empty. This is a biclique
-partition of the complete graph; `isBicliqueDecomposition_def` states it without reference to a
-graph. -/
+partition of the complete graph (`isBicliqueDecomposition_def`); `isBicliqueDecomposition_iff`
+states it without reference to a graph. -/
 def IsBicliqueDecomposition (X Y : Fin m → Finset V) : Prop :=
   (⊤ : SimpleGraph V).IsBicliquePartition X Y
 
 theorem isBicliqueDecomposition_def :
+    IsBicliqueDecomposition X Y ↔ (⊤ : SimpleGraph V).IsBicliquePartition X Y :=
+  Iff.rfl
+
+alias ⟨IsBicliqueDecomposition.isBicliquePartition, _⟩ := isBicliqueDecomposition_def
+
+theorem isBicliqueDecomposition_iff :
     IsBicliqueDecomposition X Y ↔ (∀ k, Disjoint (X k) (Y k)) ∧
       ∀ u v : V, u ≠ v → ∃! k, (u ∈ X k ∧ v ∈ Y k) ∨ (v ∈ X k ∧ u ∈ Y k) :=
   ⟨fun h ↦ ⟨h.disjoint, fun _ _ huv ↦ h.existsUnique_of_adj ((SimpleGraph.top_adj _ _).mpr huv)⟩,
@@ -239,6 +245,6 @@ theorem isBicliqueDecomposition_def :
 `m` complete bipartite graphs has `n ≤ m + 1`, that is, at least `n - 1` bicliques. -/
 theorem card_le_of_isBicliqueDecomposition [Fintype V] (h : IsBicliqueDecomposition X Y) :
     Fintype.card V ≤ m + 1 := by
-  simpa using SimpleGraph.IsBicliquePartition.card_le_card_add_one_of_top h
+  simpa using h.isBicliquePartition.card_le_card_add_one_of_top
 
 end TauCeti
