@@ -59,19 +59,17 @@ theorem card_edgeFinset_chvatalGraph (hmn : 2 * m < n) :
       _ = _ := by
         simp [sum_add_distrib, sum_ite, Fin.card_filter_le_val_add, Nat.min_eq_right hm]
   rw [SimpleGraph.sum_degrees_eq_twice_card_edges] at hsum
-  have hchoose (k : ℕ) : 2 * k.choose 2 = k * (k - 1) := by
-    simpa using Nat.two_mul_choose_two_add_mul k 0
+  -- These cancellation equations let nlinarith expand the truncated subtractions in hsum.
   have h₁ : n - m + m = n := by omega
   have h₂ : n - m - 1 + 1 = n - m := by omega
   have h₃ : n - 2 * m - 1 + 2 * m + 1 = n := by omega
-  nlinarith [hchoose (n - m)]
+  nlinarith [Nat.two_mul_choose_two (n - m)]
 
 private theorem card_edgeFinset_chvatalGraph_defect (hm : 1 ≤ m) (hmn : 2 * m < n) :
     2 * (chvatalGraph m n).edgeFinset.card + (m - 1) * (m - 2) +
       2 * (m - 1) * (n - 2 * m - 1) = 2 * ((n - 1).choose 2 + 1) := by
   rw [card_edgeFinset_chvatalGraph hmn]
-  have hchoose (k : ℕ) : 2 * k.choose 2 = k * (k - 1) := by
-    simpa using Nat.two_mul_choose_two_add_mul k 0
+  -- Cancel the subtractions in the two binomial products and the two defect terms.
   have h₁ : n - m + m = n := by omega
   have h₂ : n - m - 1 + 1 = n - m := by omega
   have h₃ : n - 1 + 1 = n := by omega
@@ -82,7 +80,7 @@ private theorem card_edgeFinset_chvatalGraph_defect (hm : 1 ≤ m) (hmn : 2 * m 
   · subst m
     simp
   · have h₇ : m - 2 + 2 = m := by omega
-    nlinarith [hchoose (n - m), hchoose (n - 1)]
+    nlinarith [Nat.two_mul_choose_two (n - m), Nat.two_mul_choose_two (n - 1)]
 
 /-- No Chvátal extremal graph has more than `Nat.choose (n - 1) 2 + 1` edges. -/
 theorem card_edgeFinset_chvatalGraph_le (hm : 1 ≤ m) (hmn : 2 * m < n) :
