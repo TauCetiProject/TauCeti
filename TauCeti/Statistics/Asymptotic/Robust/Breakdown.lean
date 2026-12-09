@@ -115,7 +115,7 @@ theorem breakdownPoint_eq_div {k : ℕ}
 end DecidableEq
 
 /-- The breakdown point is `⊤` exactly when the estimator has bounded range. -/
-theorem breakdownPoint_eq_top_iff : breakdownPoint T x = ⊤ ↔ IsBounded (Set.range T) := by
+@[simp] theorem breakdownPoint_eq_top_iff : breakdownPoint T x = ⊤ ↔ IsBounded (Set.range T) := by
   classical
   refine ⟨fun h ↦ ?_, fun h ↦ top_le_iff.1 (le_breakdownPoint_iff.2 fun m _ hm ↦
     (hm (h.subset (Set.image_subset_range _ _))).elim)⟩
@@ -135,7 +135,7 @@ theorem breakdownPoint_eq_top_iff : breakdownPoint T x = ⊤ ↔ IsBounded (Set.
   breakdownPoint_eq_top_iff.2 (isBounded_singleton.subset Set.range_const_subset)
 
 /-- An estimator with values in a subsingleton has breakdown point `⊤`. -/
-theorem breakdownPoint_of_subsingleton [Subsingleton F] (T : (Fin n → E) → F)
+@[simp] theorem breakdownPoint_of_subsingleton [Subsingleton F] (T : (Fin n → E) → F)
     (x : Fin n → E) : breakdownPoint T x = ⊤ :=
   breakdownPoint_eq_top_iff.2 Set.subsingleton_of_subsingleton.finite.isBounded
 
@@ -189,21 +189,6 @@ theorem breakdownPoint_sampleMean (x : Fin n → ℝ) :
   · exact breakdownPoint_smul_sum (𝕜 := ℝ) (V := ℝ) (c := (n : ℝ)⁻¹)
       (inv_ne_zero (Nat.cast_ne_zero.2 hn.ne')) x
 
-/-- The median of `2 m + 1` observations is at most `t` exactly when more than `m` of them are at
-most `t`. -/
-private theorem sampleQuantile_half_le_iff {m : ℕ} (y : Fin (2 * m + 1) → ℝ) (t : ℝ) :
-    sampleQuantile y (1 / 2) ≤ t ↔ m < #{i | y i ≤ t} := by
-  rw [sampleQuantile_le_iff y (by norm_num) (by norm_num), empiricalCdf_eq_card_filter_div,
-    Fintype.card_fin, le_div_iff₀ (by positivity)]
-  -- In natural numbers the inequality reads `2 * m + 1 ≤ 2 * #{i | y i ≤ t}`.
-  have hcast : (1 / 2 : ℝ) * ((2 * m + 1 : ℕ) : ℝ) ≤ (#{i | y i ≤ t} : ℝ) ↔
-      2 * m + 1 ≤ 2 * #{i | y i ≤ t} := by
-    rw [← Nat.cast_le (α := ℝ)]
-    push_cast
-    constructor <;> intro h <;> linarith
-  rw [hcast]
-  omega
-
 /-- **The breakdown point of the sample median.** The median of `2 m + 1` real observations has
 breakdown point `(m + 1) / (2 m + 1)` at every sample. -/
 theorem breakdownPoint_sampleMedian (m : ℕ) (x : Fin (2 * m + 1) → ℝ) :
@@ -243,15 +228,5 @@ theorem breakdownPoint_sampleMedian (m : ℕ) (x : Fin (2 * m + 1) → ℝ) :
       linarith [hi.2]
     rw [card_compl, Fintype.card_fin, hs] at hcompl
     omega
-
-/-- **Breakdown points of the mean and the median.** The sample mean has breakdown point `1 / n`
-at every sample of size `n`, and the sample median of `2 m + 1` observations has breakdown
-point `(m + 1) / (2 m + 1)`. -/
-theorem breakdownPoint_sampleMean_and_median (n m : ℕ) (x : Fin n → ℝ)
-    (y : Fin (2 * m + 1) → ℝ) :
-    breakdownPoint (fun z : Fin n → ℝ ↦ (n : ℝ)⁻¹ * ∑ i, z i) x = 1 / (n : ℝ≥0∞) ∧
-      breakdownPoint (fun z : Fin (2 * m + 1) → ℝ ↦ sampleQuantile z (1 / 2)) y =
-        ((m + 1 : ℕ) : ℝ≥0∞) / ((2 * m + 1 : ℕ) : ℝ≥0∞) :=
-  ⟨breakdownPoint_sampleMean x, breakdownPoint_sampleMedian m y⟩
 
 end TauCeti
