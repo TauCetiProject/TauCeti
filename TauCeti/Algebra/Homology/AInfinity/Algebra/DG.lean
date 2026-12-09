@@ -47,6 +47,8 @@ vanish.
   differential, the product, and zero.
 * `TauCeti.IsNonUnitalDGAlgebra.mem_toAInfinityAlgebra_grading_piece`: its homogeneous elements
   are those of the DG algebra.
+* `TauCeti.IsNonUnitalDGAlgebra.isHomogeneous_koszulTwist_comp_iff`: `σ ∘ g` raises the degree
+  by one exactly when `g` has degree zero into the suspended grading.
 * `TauCeti.IsNonUnitalDGAlgebra.toAInfinityAlgebra_taylor`: its Taylor map is the differential on
   single letters and the signed product on two-letter words.
 * `TauCeti.IsDGAlgebra.strictUnit_one`: the unit of a DG algebra is a strict unit.
@@ -67,7 +69,7 @@ open _root_.MultilinearMap
 
 namespace TauCeti
 
-universe uR uA uB uC
+universe uR uA uB uC uM
 
 section NonUnital
 
@@ -183,6 +185,19 @@ algebra are the elements of `𝒜 p`. Not `@[simp]`: `simp` already proves it fr
 theorem mem_toAInfinityAlgebra_grading_piece (h : IsNonUnitalDGAlgebra 𝒜 d) {p : ℤ} {a : A} :
     a ∈ h.toAInfinityAlgebra.grading.piece p ↔ a ∈ 𝒜 p := by
   rw [toAInfinityAlgebra_grading, InternalGrading.ofDecomposition_piece]
+
+/-- `σ ∘ g` raises the degree of `A` by one exactly when `g` has degree zero into the suspended
+grading of `A`, for any grading `ℳ` of the source, where `σ : a ↦ (-1) ^ |a| a` is the Koszul
+twist of `A`. -/
+theorem isHomogeneous_koszulTwist_comp_iff (h : IsNonUnitalDGAlgebra 𝒜 d) {M : Type uM}
+    [AddCommMonoid M] [Module R M] {ℳ : ℤ → Submodule R M} (g : M →ₗ[R] A) :
+    LinearMap.IsHomogeneous ((InternalGrading.ofDecomposition 𝒜).koszulTwist 1 ∘ₗ g) ℳ 𝒜 1 ↔
+      LinearMap.IsHomogeneous g ℳ (h.toAInfinityAlgebra.grading.shift 1).piece 0 := by
+  have hσ {x : A} {k : ℤ} : (InternalGrading.ofDecomposition 𝒜).koszulTwist 1 x ∈ 𝒜 k ↔ x ∈ 𝒜 k :=
+    ⟨fun h ↦ by simpa using InternalGrading.koszulTwist_mem_ofDecomposition 𝒜 h 1,
+      fun h ↦ InternalGrading.koszulTwist_mem_ofDecomposition 𝒜 h 1⟩
+  simp only [LinearMap.isHomogeneous_def, InternalGrading.shift_piece, toAInfinityAlgebra_grading,
+    InternalGrading.ofDecomposition_piece, LinearMap.comp_apply, add_zero, hσ]
 
 /-- The unary operation of the `A∞` algebra of a nonunital DG algebra is the differential. -/
 @[simp]

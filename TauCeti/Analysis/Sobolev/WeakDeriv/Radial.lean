@@ -8,8 +8,15 @@ module
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 public import TauCeti.Geometry.Euclidean.Volume.Polar
 import Mathlib.MeasureTheory.Constructions.HaarToSphere
+import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import TauCeti.Analysis.Calculus.LineDeriv.Basic
+import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.Normed.Group.CompactSupport
+import TauCeti.Analysis.Normed.Module.Basic
+import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
+import TauCeti.Analysis.Sobolev.WeakDeriv.Limit
+import TauCeti.Analysis.Sobolev.WeakDeriv.Local
+import TauCeti.Analysis.Sobolev.WeakDeriv.Removable
 import TauCeti.Analysis.Distribution.TestFunction.Radial
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Topology.Algebra.Support
@@ -30,6 +37,15 @@ derivative the spherical mean of the radial derivative of `w`:
 normalized Hausdorff measure. The profile and this weak derivative are locally integrable on
 `(0, ∞)` but need not be integrable near `0`: radial functions such as `‖x‖ ^ (-α)` with
 `0 < α < n - 1` are weakly differentiable on the whole space with an unbounded profile.
+
+Conversely, if `V` has weak derivative `V'` on `(0, ∞)`, then `x ↦ V ‖x‖` has weak gradient
+`x ↦ V' ‖x‖ ‖x‖⁻¹ x` on `E \ {0}` (`TauCeti.HasWeakLineDerivOn.hasWeakFDerivOn_comp_norm`). So the
+weak gradient of a radial function is radial: its tangential components vanish, and its radial
+component at almost every point is the weak derivative of the profile, not only its mean over
+spheres. On an annulus `a < ‖x‖ < b` the profile is a constant plus the primitive of `V'`; replacing
+`V'` by continuous approximations in `L¹(a, b)` gives classically differentiable radial functions,
+whose classical gradients converge in `L¹` of the annulus by polar integration, and the weak
+gradient passes to the limit.
 
 By the fundamental theorem of calculus for weak derivatives on an interval
 (`TauCeti.HasWeakLineDerivOn.exists_ae_eq_add_intervalIntegral`), the profile then agrees almost
@@ -196,5 +212,139 @@ theorem HasWeakFDerivOn.hasWeakLineDerivOn_Ioi_of_comp_norm {V : ℝ → ℝ} {G
     field_simp
     ring
   rw [hrhs, ← mul_neg, ← key, ← mul_assoc, inv_mul_cancel₀ hc, one_mul]
+
+/-! ### Radial functions with a weakly differentiable profile -/
+
+omit [Nontrivial E] in
+/-- **Weak gradient of a radial primitive, continuous case.** For continuous `g`, the radial
+function `x ↦ c + ∫ s in a..‖x‖, g s` is classically differentiable off the origin, with gradient
+`x ↦ g ‖x‖ ‖x‖⁻¹ x`, which is therefore its weak gradient on `E \ {0}`. -/
+private theorem hasWeakFDerivOn_const_add_intervalIntegral_comp_norm_of_continuous (a c : ℝ)
+    {g : ℝ → ℝ} (hg : Continuous g) :
+    HasWeakFDerivOn volume ⟨{0}ᶜ, isOpen_compl_singleton⟩
+      (fun x : E ↦ c + ∫ s in a..‖x‖, g s) (fun x ↦ innerSL ℝ (g ‖x‖ • ‖x‖⁻¹ • x)) := by
+  have hd (r : ℝ) : HasDerivAt (fun r ↦ c + ∫ s in a..r, g s) (g r) r :=
+    (hg.integral_hasStrictDerivAt a r).hasDerivAt.const_add c
+  refine hasWeakFDerivOn_of_hasFDerivAt_off_countable countable_empty
+    ((continuous_iff_continuousAt.2 fun r ↦ (hd r).continuousAt).comp
+      continuous_norm).continuousOn ?_ fun x hx ↦ ?_
+  · refine ContinuousOn.locallyIntegrableOn ?_ isOpen_compl_singleton.measurableSet
+    exact (innerSL ℝ).continuous.comp_continuousOn ((hg.comp continuous_norm).continuousOn.smul
+      ((continuous_norm.continuousOn.inv₀ fun x hx ↦ norm_ne_zero_iff.2 hx).smul continuousOn_id))
+  · have := (hd ‖x‖).comp_hasFDerivAt x (hasFDerivAt_norm_of_ne hx.1)
+    rwa [map_smul, map_smul]
+
+/-- On the annulus `a < ‖x‖ < b`, the radial field `x ↦ g ‖x‖ ‖x‖⁻¹ x` is integrable in every
+direction when `g` is measurable and integrable on `(a, b)`: it is `g ‖x‖` times a factor bounded
+by `‖v‖`, and `g ∘ ‖·‖` is integrable on the annulus by polar integration. -/
+private theorem integrableOn_innerSL_smul_comp_norm {a b : ℝ} {g : ℝ → ℝ} (hgm : Measurable g)
+    (hg : IntegrableOn g (Ioo a b)) (v : E) :
+    IntegrableOn (fun x ↦ innerSL ℝ (g ‖x‖ • ‖x‖⁻¹ • x) v) ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a b) := by
+  have hgA : IntegrableOn (fun x : E ↦ g ‖x‖) ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a b) :=
+    ⟨(hgm.comp measurable_norm).aestronglyMeasurable,
+      (setLIntegral_preimage_norm_Ioo_le hgm.eNorm).trans_lt (ENNReal.mul_lt_top
+        (by simp [ENNReal.mul_lt_top, measure_ball_lt_top]) hg.2)⟩
+  refine (hgA.mul_bdd (c := ‖v‖) (g := fun x : E ↦ inner ℝ (‖x‖⁻¹ • x) v) (by fun_prop)
+    (ae_of_all _ fun x ↦ ?_)).congr (ae_of_all _ fun x ↦ ?_)
+  · exact (abs_real_inner_le_norm _ _).trans
+      (mul_le_of_le_one_left (norm_nonneg _) (norm_inv_norm_smul_le_one x))
+  · simp [innerSL_apply_apply, real_inner_smul_left]
+
+/-- **Weak gradient of a radial primitive on an annulus.** For `0 ≤ a ≤ b` and `g` measurable and
+integrable on `(a, b)`, the function `x ↦ c + ∫ s in a..‖x‖, g s` has weak gradient
+`x ↦ g ‖x‖ ‖x‖⁻¹ x` on the annulus `a < ‖x‖ < b`. It is the `L¹` limit of the same construction
+for continuous approximations of `g`. -/
+private theorem hasWeakFDerivOn_const_add_intervalIntegral_comp_norm {a b : ℝ} (c : ℝ)
+    {g : ℝ → ℝ} (ha : 0 ≤ a) (hab : a ≤ b) (hgm : Measurable g) (hg : IntegrableOn g (Ioo a b)) :
+    HasWeakFDerivOn volume ⟨(fun x : E ↦ ‖x‖) ⁻¹' Ioo a b, isOpen_Ioo.preimage continuous_norm⟩
+      (fun x ↦ c + ∫ s in a..‖x‖, g s) (fun x ↦ innerSL ℝ (g ‖x‖ • ‖x‖⁻¹ • x)) := by
+  set A : Opens E := ⟨(fun x : E ↦ ‖x‖) ⁻¹' Ioo a b, isOpen_Ioo.preimage continuous_norm⟩
+  have hmem (x : E) : x ∈ A ↔ ‖x‖ ∈ Ioo a b := Opens.mem_mk.trans mem_preimage
+  have hAfin : volume (A : Set E) ≠ (∞ : ℝ≥0∞) :=
+    ((measure_mono (fun x hx ↦ mem_ball_zero_iff.2 ((hmem x).1 hx).2 :
+      (A : Set E) ⊆ ball 0 b)).trans_lt measure_ball_lt_top).ne
+  have hC : (finrank ℝ E * volume (ball (0 : E) 1) * ENNReal.ofReal (b ^ (finrank ℝ E - 1)) :
+      ℝ≥0∞) ≠ (∞ : ℝ≥0∞) := by simp [ENNReal.mul_eq_top, measure_ball_lt_top.ne]
+  -- Approximate `f = 1_(a, b) g` in `L¹(ℝ)` by continuous functions `g' k`.
+  set f := (Ioo a b).indicator g
+  choose g' _ hg'le hg'c _ using fun k : ℕ ↦
+    ((integrable_indicator_iff measurableSet_Ioo).2 hg).exists_hasCompactSupport_lintegral_sub_le
+      (ENNReal.inv_ne_zero.2 (ENNReal.natCast_ne_top k))
+  refine hasWeakFDerivOn_of_tendsto_lintegral_enorm_sub (l := atTop)
+    (u := fun k x ↦ c + ∫ s in a..‖x‖, g' k s) (U := fun k x ↦ innerSL ℝ (g' k ‖x‖ • ‖x‖⁻¹ • x))
+    ?_ (fun v ↦ ?_) (fun k ↦ ?_) ?_ ?_
+  · -- The primitive of `g` is continuous on `[a, b]`, so the limit is continuous on the annulus.
+    have hcont : ContinuousOn (fun r ↦ ∫ s in a..r, g s) (uIcc a b) :=
+      intervalIntegral.continuousOn_primitive_interval (by
+        rwa [uIcc_of_le hab, integrableOn_Icc_iff_integrableOn_Ioo])
+    exact (continuousOn_const.add (hcont.comp continuous_norm.continuousOn
+      fun x hx ↦ Icc_subset_uIcc (Ioo_subset_Icc_self hx))).locallyIntegrableOn
+        A.isOpen.measurableSet
+  · exact (integrableOn_innerSL_smul_comp_norm hgm hg v).locallyIntegrableOn
+  · exact (hasWeakFDerivOn_const_add_intervalIntegral_comp_norm_of_continuous a c (hg'c k)).mono
+      fun x hx ↦ norm_ne_zero_iff.1 (ha.trans_lt ((hmem x).1 hx).1).ne'
+  · -- On the annulus the primitives differ by at most `‖f - g' k‖_{L¹} ≤ k⁻¹`.
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (by simpa using ENNReal.Tendsto.mul_const ENNReal.tendsto_inv_nat_nhds_zero (Or.inr hAfin))
+      (fun _ ↦ bot_le) fun k ↦ (setLIntegral_mono' A.isOpen.measurableSet fun x hx ↦ ?_).trans
+        (setLIntegral_const _ _).le
+    replace hx := (hmem x).1 hx
+    rw [add_sub_add_left_eq_sub, ← intervalIntegral.integral_sub ((hg'c k).intervalIntegrable _ _)
+      ((intervalIntegrable_iff_integrableOn_Ioc_of_le hx.1.le).2
+        (hg.mono_set fun s hs ↦ ⟨hs.1, hs.2.trans_lt hx.2⟩)),
+      intervalIntegral.integral_of_le hx.1.le]
+    refine (eNorm_integral_le_lintegral_eNorm _).trans ((le_of_eq ?_).trans
+      ((setLIntegral_le_lintegral (Ioc a ‖x‖) _).trans (hg'le k)))
+    exact setLIntegral_congr_fun measurableSet_Ioc fun s hs ↦ by
+      rw [indicator_of_mem (show s ∈ Ioo a b from ⟨hs.1, hs.2.trans_lt hx.2⟩), eNorm_sub_rev]
+  · -- On the annulus the gradients differ by `|f - g' k| ∘ ‖·‖`; integrate in polar coordinates.
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (by simpa using ENNReal.Tendsto.const_mul ENNReal.tendsto_inv_nat_nhds_zero (Or.inr hC))
+      (fun _ ↦ bot_le) fun k ↦ (setLIntegral_mono' A.isOpen.measurableSet fun x hx ↦ ?_).trans
+        ((setLIntegral_preimage_norm_Ioo_le (f := fun r ↦ ‖f r - g' k r‖ₑ)
+          ((hgm.indicator measurableSet_Ioo).sub (hg'c k).measurable).eNorm).trans
+          (mul_le_mul' le_rfl ((setLIntegral_le_lintegral _ _).trans (hg'le k))))
+    rw [← map_sub, ← sub_smul, show f ‖x‖ = g ‖x‖ from indicator_of_mem ((hmem x).1 hx) g,
+      ← ofReal_norm, ← ofReal_norm, innerSL_apply_norm, norm_smul, norm_sub_rev]
+    exact ENNReal.ofReal_le_ofReal
+      (mul_le_of_le_one_right (norm_nonneg _) (norm_inv_norm_smul_le_one x))
+
+/-- **The weak gradient of a radial function with a weakly differentiable profile.** In a
+nontrivial finite-dimensional real inner product space `E`, if `V` has weak derivative `V'` on
+`(0, ∞)`, then the radial function `x ↦ V ‖x‖` has weak gradient `x ↦ V' ‖x‖ ‖x‖⁻¹ x` on
+`E \ {0}`. This is the converse of `TauCeti.HasWeakFDerivOn.hasWeakLineDerivOn_Ioi_of_comp_norm`:
+the weak gradient of a radial function is radial, and its radial component is the weak
+derivative of the profile. -/
+theorem HasWeakLineDerivOn.hasWeakFDerivOn_comp_norm {V V' : ℝ → ℝ}
+    (h : HasWeakLineDerivOn volume ⟨Ioi 0, isOpen_Ioi⟩ V V' 1) :
+    HasWeakFDerivOn volume ⟨{0}ᶜ, isOpen_compl_singleton⟩ (fun x : E ↦ V ‖x‖)
+      (fun x ↦ innerSL ℝ (V' ‖x‖ • ‖x‖⁻¹ • x)) := by
+  -- Replace `V'` by a Borel measurable representative `W`.
+  have hm := h.locallyIntegrableOn_deriv.aestronglyMeasurable
+  have hW : HasWeakLineDerivOn volume ⟨Ioi 0, isOpen_Ioi⟩ V (hm.mk V') 1 :=
+    h.congr_ae_deriv hm.ae_eq_mk
+  have hcompl : (fun x : E ↦ ‖x‖) ⁻¹' Ioi 0 = {0}ᶜ := by
+    ext x
+    simp [norm_pos_iff]
+  refine (hasWeakFDerivOn_iff_locally.2 fun x₀ hx₀ ↦ ?_).congr_ae_deriv ?_
+    (U := fun x ↦ innerSL ℝ (hm.mk V' ‖x‖ • ‖x‖⁻¹ • x))
+  · -- Near `x₀`, on the annulus `‖x₀‖ / 2 < ‖x‖ < 2 ‖x₀‖`, `V` is a constant plus a primitive.
+    have hr₀ : 0 < ‖x₀‖ := norm_pos_iff.2 hx₀
+    have ha : 0 < ‖x₀‖ / 2 := half_pos hr₀
+    have hIcc : Icc (‖x₀‖ / 2) (2 * ‖x₀‖) ⊆ Ioi 0 := fun r hr ↦ ha.trans_le hr.1
+    have hint : IntegrableOn (hm.mk V') (Ioo (‖x₀‖ / 2) (2 * ‖x₀‖)) :=
+      (hW.locallyIntegrableOn_deriv.integrableOn_compact_subset hIcc isCompact_Icc).mono_set
+        Ioo_subset_Icc_self
+    obtain ⟨c, hc⟩ := (hW.mono (Ω' := ⟨Ioo (‖x₀‖ / 2) (2 * ‖x₀‖), isOpen_Ioo⟩)
+      (Ioo_subset_Icc_self.trans hIcc)).exists_ae_eq_add_intervalIntegral_left hint
+    refine ⟨⟨(fun x : E ↦ ‖x‖) ⁻¹' Ioo (‖x₀‖ / 2) (2 * ‖x₀‖),
+      isOpen_Ioo.preimage continuous_norm⟩,
+      Opens.mem_mk.2 (mem_preimage.2 ⟨half_lt_self hr₀, by linarith⟩), ?_⟩
+    exact (hasWeakFDerivOn_const_add_intervalIntegral_comp_norm c ha.le (by linarith)
+      hm.stronglyMeasurable_mk.measurable hint).congr_ae
+      ((ae_restrict_preimage_norm measurableSet_Ioo hc).mono fun x hx ↦ hx.symm)
+  · have := ae_restrict_preimage_norm (μ := (volume : Measure E)) measurableSet_Ioi hm.ae_eq_mk
+    rw [hcompl] at this
+    exact this.mono fun x hx ↦ by simp only [hx]
 
 end TauCeti

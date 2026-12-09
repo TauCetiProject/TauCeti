@@ -140,11 +140,11 @@ variable {K : Type*} [TopologicalSpace K]
 family of sections of the reversed `φ⁻¹`-seamed paths is the image under `Y_φ ≃ₜ Y_{φ⁻¹}` of the
 family of sections of `ℓ`, with the circle coordinate reversed: `(k, θ) ↦ s_k (-θ)`. -/
 theorem sectionFamily_symmHomeomorph_comp (ℓ : C(K, SeamedPath φ)) :
-    sectionFamily φ.symm ((SeamedPath.symmHomeomorph φ : C(SeamedPath φ, SeamedPath φ.symm)).comp
+    sectionFamily φ.symm ((SeamedPath.symmHomeomorph φ).toContinuousMap.comp
         ℓ) =
-      (MappingTorus.symmHomeomorph φ : C(MappingTorus φ, MappingTorus φ.symm)).comp
+      (MappingTorus.symmHomeomorph φ).toContinuousMap.comp
         ((sectionFamily φ ℓ).comp
-          ((ContinuousMap.id K).prodMap (Homeomorph.neg UnitAddCircle : C(_, _)))) := by
+          ((ContinuousMap.id K).prodMap (Homeomorph.neg UnitAddCircle).toContinuousMap)) := by
   ext ⟨k, θ⟩
   simp [sectionHomeomorph_symmHomeomorph_apply]
 

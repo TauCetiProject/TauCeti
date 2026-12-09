@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Orientation.Basic
 public import TauCeti.LinearAlgebra.Orientation.ShortExact
 import TauCeti.Analysis.Normed.Module.Alternating.TopDegree
 import TauCeti.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 import TauCeti.LinearAlgebra.Basis.Exact
 import TauCeti.LinearAlgebra.Orientation.Basis
 
@@ -57,6 +58,9 @@ In a line, two vectors of the same norm giving the same orientation are equal
   the limit.
 * `TauCeti.eq_of_orientation_basisSingleton_eq`: a unit vector of a line is determined by the
   orientation it gives.
+* `TauCeti.eventually_exists_basis_orientation_eq_and_pos`: when the orientations of the
+  one-dimensional kernels are read off the signs of functions `ℓ n : V → ℝ` along convergent kernel
+  vectors, eventually some positive kernel vector of `ker (C n)` has `ℓ n` positive.
 -/
 
 public section
@@ -235,3 +239,65 @@ theorem Orientation.eventually_orientation_eq_shortExactLeft_iff_of_tendsto {α 
     exact hx hg ha b hb (-ov)
 
 end Kernel
+
+/-! ### Kernel vectors of convergent maps -/
+
+section KernelVectors
+
+/-- **A positive kernel vector on which a function is positive.** Let continuous linear maps `C n`
+between finite-dimensional spaces tend to a surjection `L` with one-dimensional kernel, and let
+`O n` orient the kernels of those `C n` which are onto, lines. Suppose that along any vectors `v n`
+tending to a vector spanning `ker L`, eventually `v n`, when it spans `ker (C n)`, is positive for
+`O n` exactly when `ℓ n (v n) > 0`, for functions `ℓ n : V → ℝ`. Then eventually some positive
+vector of `ker (C n)` has `ℓ n` positive. -/
+theorem TauCeti.eventually_exists_basis_orientation_eq_and_pos {V W : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+    [NormedAddCommGroup W] [NormedSpace ℝ W] [FiniteDimensional ℝ W] {ι : Type*} {l : Filter ι}
+    {C : ι → V →L[ℝ] W} {L : V →L[ℝ] W} (hC : Tendsto C l (𝓝 L)) (hL : Function.Surjective L)
+    (hLk : finrank ℝ (LinearMap.ker L.toLinearMap) = 1)
+    (O : ∀ n, Function.Surjective (C n) → Orientation ℝ (LinearMap.ker (C n).toLinearMap) (Fin 1))
+    (ℓ : ι → V → ℝ)
+    (hD : ∀ (b₀ : Basis (Fin 1) ℝ (LinearMap.ker L.toLinearMap)) {v : ι → Fin 1 → V},
+      Tendsto v l (𝓝 fun i ↦ (b₀ i : V)) → ∀ᶠ n in l, ∀ (hCn : Function.Surjective (C n))
+        (b : Basis (Fin 1) ℝ (LinearMap.ker (C n).toLinearMap)), (∀ i, (b i : V) = v n i) →
+          (O n hCn = b.orientation ↔ 0 < ℓ n (v n 0))) :
+    ∀ᶠ n in l, ∀ hCn : Function.Surjective (C n),
+      ∃ b : Basis (Fin 1) ℝ (LinearMap.ker (C n).toLinearMap),
+      b.orientation = O n hCn ∧ 0 < ℓ n (b 0) := by
+  -- The kernels of the surjections `C n` are lines, like that of `L`.
+  have hk : ∀ n, Function.Surjective (C n) → finrank ℝ (LinearMap.ker (C n).toLinearMap) = 1 := by
+    intro n hCn
+    have h₁ := (C n).toLinearMap.finrank_range_add_finrank_ker
+    have h₂ := L.toLinearMap.finrank_range_add_finrank_ker
+    rw [LinearMap.range_eq_top.2 hCn, finrank_top] at h₁
+    rw [LinearMap.range_eq_top.2 hL, finrank_top] at h₂
+    omega
+  -- Vectors of the kernels converging to a basis of the limiting kernel, and their opposites.
+  set b₀ := Module.finBasisOfFinrankEq ℝ _ hLk
+  obtain ⟨v, hv, hvker⟩ := TauCeti.exists_tendsto_and_eventually_apply_eq_zero hC hL
+    (LinearMap.mem_ker.1 (b₀ 0).property)
+  set b₀' := b₀.map (LinearEquiv.neg ℝ)
+  have hv₁ : Tendsto (fun n (_ : Fin 1) ↦ v n) l (𝓝 fun i ↦ (b₀ i : V)) :=
+    tendsto_pi_nhds.2 fun i ↦ by rw [Subsingleton.elim i 0]; exact hv
+  have hv₂ : Tendsto (fun n (_ : Fin 1) ↦ -v n) l (𝓝 fun i ↦ (b₀' i : V)) :=
+    tendsto_pi_nhds.2 fun i ↦ by
+      rw [Subsingleton.elim i 0, Basis.map_apply, LinearEquiv.neg_apply, Submodule.coe_neg]
+      exact hv.neg
+  filter_upwards [hD b₀ hv₁, hD b₀' hv₂, hvker, hv.eventually_ne fun h0 ↦ b₀.ne_zero 0
+    (Subtype.ext h0)] with n hD₁ hD₂ hker hne hCn
+  -- The basis made of `v n`, and the opposite one: one of them is positive.
+  set bv : Basis (Fin 1) ℝ (LinearMap.ker (C n).toLinearMap) :=
+    basisOfLinearIndependentOfCardEqFinrank
+      ((linearIndependent_unique_iff (v := fun _ : Fin 1 ↦ (⟨v n, hker⟩ : LinearMap.ker _))).2
+        fun h0 ↦ hne (congrArg Subtype.val h0)) (by simp [hk n hCn])
+  set bn := bv.unitsSMul (Function.update 1 0 (-1))
+  have hbv : ∀ i, (bv i : V) = v n := fun i ↦ by simp [bv]
+  have hbn : ∀ i, (bn i : V) = -v n := fun i ↦ by
+    rw [Subsingleton.elim i 0]
+    simp [bn, Basis.unitsSMul_apply, hbv]
+  rcases Orientation.eq_or_eq_neg (O n hCn) bv.orientation (by simp [hk n hCn]) with hO | hO
+  · exact ⟨bv, hO.symm, by rw [hbv]; exact (hD₁ hCn bv hbv).1 hO⟩
+  · have hO' := hO.trans (bv.orientation_neg_single 0).symm
+    exact ⟨bn, hO'.symm, by rw [hbn]; exact (hD₂ hCn bn hbn).1 hO'⟩
+
+end KernelVectors

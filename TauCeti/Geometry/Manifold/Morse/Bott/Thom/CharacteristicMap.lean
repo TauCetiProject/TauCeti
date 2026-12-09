@@ -54,6 +54,10 @@ points on `i`, the characteristic map is an isomorphism on relative singular hom
 ambient spaces is `Θ` (`IsCriticalSubmanifold.eq_negativeDiscCharacteristicMap`), so composites of
 maps of pairs, such as those induced by a diffeomorphism of `M`, can be compared with it through
 their values on `D_ε`.
+A homotopy from `Θ` to another normal form `Θ'` on a neighbourhood of `D_ε`, along which `f` keeps
+its value at each point, is a homotopy of maps of pairs between their characteristic maps
+(`IsCriticalSubmanifold.nonempty_homotopy_negativeDiscCharacteristicMap_of_homotopy`), so the two
+induce the same maps on relative homology and cohomology.
 
 The model fibre labelling the total space of `ν⁻` is a free parameter: the subspace topology and
 the gauge do not see it. For two labels the identity on vectors is an isomorphism of the
@@ -605,6 +609,70 @@ theorem singularCohomologyMap_negativeDiscCharacteristicMap_eq_comp (F₁ F₂ :
           (h.negativeDiscSpherePairModelIso hn P g F₁ F₂ ε) k).hom := by
   rw [TopPair.singularCohomologyMapIso_hom, ← TopPair.singularCohomologyMap_comp,
     negativeDiscSpherePairModelIso_hom_comp_negativeDiscCharacteristicMap]
+
+/-- **Normal forms joined by a homotopy fixing `f` have homotopic characteristic maps.** Let `Θ`
+and `Θ'` be maps from the total space of the normal bundle to `M` which are continuous on the
+negative disc bundle `D_ε`, `ε > 0`, and put `f` in the Morse–Bott normal form
+`f (Θ v) = c + ½ Hessₛ (v, v)` there. Let `H` be a homotopy from `Θ` to `Θ'` on a set `W`
+containing `D_ε`, along which `f` keeps its value at each point: `f (H (t, v)) = f (Θ v)`. Then the
+characteristic maps `(D_ρ(ν⁻), S_ρ(ν⁻)) ⟶ ({f ≤ c + ε}, {f ≤ c - ε})` of `Θ` and `Θ'` are
+homotopic as maps of pairs: along `H`, the disc bundle stays below the level `c` and its boundary
+on the level `c - ε`. -/
+theorem nonempty_homotopy_negativeDiscCharacteristicMap_of_homotopy
+    {Θ' : TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) → M} (hε : 0 < ε)
+    (hΘc : ContinuousOn Θ (h.negativeDiscBundle hn P g ε))
+    (hΘf : ∀ x ∈ h.negativeDiscBundle hn P g ε,
+      f (Θ x) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd)
+    (hΘ'c : ContinuousOn Θ' (h.negativeDiscBundle hn P g ε))
+    (hΘ'f : ∀ x ∈ h.negativeDiscBundle hn P g ε,
+      f (Θ' x) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd)
+    {W : Set (TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn)}
+    (hW : h.negativeDiscBundle hn P g ε ⊆ W) (H : C(unitInterval × W, M))
+    (hH₀ : ∀ v, H (0, v) = Θ v) (hH₁ : ∀ v, H (1, v) = Θ' v)
+    (hHf : ∀ t v, f (H (t, v)) = f (Θ v)) :
+    letI := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g)
+    Nonempty (TopPair.Homotopy (h.negativeDiscCharacteristicMap hn g F' hε hΘc hΘf)
+      (h.negativeDiscCharacteristicMap hn g F' hε hΘ'c hΘ'f)) := by
+  let := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g)
+  -- The vectors of the disc bundle of the gauge, read in the normal bundle, lie in `D_ε ⊆ W`.
+  have hD (v : gaugeDiscBundle (h.negativeNormalGauge hn g F' ε)) :
+      (⟨v.val.proj, v.val.snd⟩ : TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn) ∈
+        h.negativeDiscBundle hn P g ε :=
+    (mem_gaugeDiscBundle_negativeNormalGauge hn hε).1 v.property
+  have hι : Continuous fun v : gaugeDiscBundle (h.negativeNormalGauge hn g F' ε) ↦
+      (⟨v.val.proj, v.val.snd⟩ : TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn) :=
+    (isEmbedding_totalSpace_subbundle P F' _).continuous.comp continuous_subtypeVal
+  -- Along `H` the disc bundle of the gauge stays below the level `c`.
+  have hGm (p : unitInterval × gaugeDiscBundle (h.negativeNormalGauge hn g F' ε)) :
+      H (p.1, ⟨_, hW (hD p.2)⟩) ∈ {y | f y ≤ c + ε} := by
+    rw [mem_ofPred_eq, hHf]
+    exact (apply_le_of_mem_negativeDiscBundle hΘf (hD p.2)).trans (by linarith)
+  let G : C(unitInterval × gaugeDiscBundle (h.negativeNormalGauge hn g F' ε), {y | f y ≤ c + ε}) :=
+    ⟨fun p ↦ ⟨H (p.1, ⟨_, hW (hD p.2)⟩), hGm p⟩, (H.continuous.comp (continuous_fst.prodMk
+      ((hι.comp continuous_snd).subtype_mk fun p ↦ hW (hD p.2)))).subtype_mk hGm⟩
+  -- It keeps the sphere bundle in the lower sublevel `{f ≤ c - ε}`.
+  have hGs (τ : unitInterval) (v : gaugeDiscBundle (h.negativeNormalGauge hn g F' ε))
+      (hv : (v : TotalSpace F' _) ∈ gaugeSphereBundle (h.negativeNormalGauge hn g F' ε)) :
+      (G (τ, v) : M) ∈ {y | f y ≤ c - ε} := by
+    rw [mem_ofPred_eq]
+    exact (hHf τ _).trans_le
+      ((mem_gaugeSphereBundle_negativeNormalGauge_iff_apply_le hn hε hΘf v.property).1 hv)
+  let F : ContinuousMap.Homotopy (G.curry 0) (G.curry 1) := ⟨G, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  -- The ends of the homotopy of pairs are the two characteristic maps, by their values on `D_ε`.
+  have e₀ := h.eq_negativeDiscCharacteristicMap hn g F' hε hΘc hΘf
+    (TopPair.ofInclusionMap (gaugeSphereBundle_subset_gaugeDiscBundle _)
+      (sublevel_mono f (by linarith : c - ε ≤ c + ε)) (G.curry 0) fun x hx ↦ hGs 0 x hx)
+    fun v ↦ (congrArg Subtype.val (TopPair.ofInclusionMap_fst_apply
+      (X := TopCat.of (TotalSpace F' fun s ↦ h.negativeNormalSpace hn g s))
+      (Y := TopCat.of M) _ _ v)).trans (hH₀ _)
+  have e₁ := h.eq_negativeDiscCharacteristicMap hn g F' hε hΘ'c hΘ'f
+    (TopPair.ofInclusionMap (gaugeSphereBundle_subset_gaugeDiscBundle _)
+      (sublevel_mono f (by linarith : c - ε ≤ c + ε)) (G.curry 1) fun x hx ↦ hGs 1 x hx)
+    fun v ↦ (congrArg Subtype.val (TopPair.ofInclusionMap_fst_apply
+      (X := TopCat.of (TotalSpace F' fun s ↦ h.negativeNormalSpace hn g s))
+      (Y := TopCat.of M) _ _ v)).trans (hH₁ _)
+  rw [← e₀, ← e₁]
+  exact ⟨TopPair.ofInclusionHomotopy (F := F) fun τ x hx ↦ hGs τ x hx⟩
 
 end IsCriticalSubmanifold
 

@@ -15,7 +15,8 @@ import Mathlib.LinearAlgebra.Dual.Lemmas
 # Exact sequences of linear maps
 
 An injective exact pair identifies the source with the kernel of the second map via
-`Function.Exact.linearEquivOfInjective`, with simp formulas for both directions.
+`Function.Exact.linearEquivOfInjective`, with simp formulas for both directions. A scalar killing
+the target of an exact pair kills the cokernel of its first map (`Function.Exact.smul_mem_range`).
 
 This file records elementary constructions and consequences for exact pairs of linear maps,
 including the exactness of `U' → V → B × A` built from two exact stages `U' → U → B` and
@@ -48,7 +49,8 @@ neighbours), the exact sequence
 resulting dimension counts `LinearMap.finrank_ker_comp_of_surjective` and
 `LinearMap.finrank_ker_eq_of_surjective_prod`, the dimension
 `dim X + dim Y - dim T` of the transverse fibre product `{(ξ, η) | α ξ = β η}` of `α : X → T` and
-`β : Y → T` (`LinearMap.finrank_ker_coprod_neg_add`), the dimension of the homology of a complex of
+`β : Y → T` (`LinearMap.finrank_ker_coprod_neg_add`, and `LinearMap.finrank_ker_coprod_neg` in
+terms of given dimensions), the dimension of the homology of a complex of
 finite-dimensional vector spaces in terms of the two cokernels
 (`LinearMap.finrank_map_mkQ_ker_add_finrank`), and the vanishing of the alternating sum of
 dimensions along a long exact sequence of finite-dimensional vector spaces of the shape produced by
@@ -156,6 +158,12 @@ theorem rangeRestrict (h : Exact f g) : Exact f g.rangeRestrict := fun x ↦ by
 inclusion of the range of `f`. -/
 theorem range_subtype (h : Exact f g) : Exact (LinearMap.range f).subtype g :=
   LinearMap.exact_iff.2 (by rw [Submodule.range_subtype, h.linearMap_ker_eq])
+
+/-- If `M --f--> N --g--> P` is exact at `N` and the scalar `r` kills `P`, then `r` multiplies
+`N` into the range of `f`: it kills the cokernel of `f`. -/
+theorem smul_mem_range (h : Exact f g) {r : R} (hr : ∀ p : P, r • p = 0) (y : N) :
+    r • y ∈ LinearMap.range f :=
+  (h _).1 (by rw [map_smul, hr])
 
 /-- An injective first map in an exact pair identifies its source with the kernel of the
 second map. -/
@@ -837,6 +845,18 @@ theorem finrank_ker_coprod_neg_add {k X Y T : Type*} [DivisionRing k]
   have h' := (exact_subtype_ker_map _).finrank_eq_add (Submodule.injective_subtype _) h
   rw [finrank_prod] at h'
   exact h'.symm
+
+/-- `LinearMap.finrank_ker_coprod_neg_add` in terms of given dimensions: for transverse
+`α : X → T` and `β : Y → T` with `dim X = x`, `dim Y = y`, `dim T = t` and `q + t = x + y`, the
+fibre product `{(ξ, η) | α ξ = β η}` has dimension `q`. -/
+theorem finrank_ker_coprod_neg {k X Y T : Type*} [DivisionRing k]
+    [AddCommGroup X] [Module k X] [AddCommGroup Y] [Module k Y] [AddCommGroup T] [Module k T]
+    [FiniteDimensional k X] [FiniteDimensional k Y] {α : X →ₗ[k] T} {β : Y →ₗ[k] T}
+    {x y t q : ℕ} (h : Function.Surjective (α.coprod (-β))) (hx : finrank k X = x)
+    (hy : finrank k Y = y) (ht : finrank k T = t) (hq : q + t = x + y) :
+    finrank k (ker (α.coprod (-β))) = q := by
+  have := finrank_ker_coprod_neg_add h
+  omega
 
 /-- If `f : M → N` is onto, the kernel of `g ∘ f` has dimension `dim ker f + dim ker g`, by the
 short exact sequence `0 → ker f → ker (g ∘ f) → ker g → 0`. -/

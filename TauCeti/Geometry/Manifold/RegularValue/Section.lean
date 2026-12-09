@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.RegularValue
 
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Slice
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 
 /-!
 # Local sections through regular points
@@ -60,8 +61,6 @@ private theorem IsRegularPoint.exists_contMDiffOn_section_normedSpace
     (hf : ContMDiffOn I 𝓘(ℝ, V) n f u) (hu : IsOpen u) (hx : x ∈ u) (hn : 1 ≤ n) :
     ∃ t : Set V, IsOpen t ∧ f x ∈ t ∧ ∃ s : V → M, s (f x) = x ∧
       ContMDiffOn 𝓘(ℝ, V) I n s t ∧ ∀ y ∈ t, f (s y) = y := by
-  have hn0 : n ≠ 0 := by rintro rfl; exact absurd hn (by simp)
-  have : IsManifold I 1 M := IsManifold.of_le hn
   set e := extChartAt I x with he
   -- A linear right inverse `A` of the surjective derivative `D = df_x`, read on the model spaces.
   set D : E →L[ℝ] V := mfderiv I 𝓘(ℝ, V) f x
@@ -79,41 +78,12 @@ private theorem IsRegularPoint.exists_contMDiffOn_section_normedSpace
   have hs₀0 : (0 : V) ∈ s₀ := by
     simp only [hs₀, mem_preimage, map_zero, add_zero, mem_inter_iff]
     exact ⟨mem_extChartAt_target x, by simpa [he] using hx⟩
-  have haff : ContMDiff 𝓘(ℝ, V) 𝓘(ℝ, E) n fun w ↦ e x + A w :=
-    (contDiff_const.add A.contDiff).contMDiff
   have hγs : ContMDiffOn 𝓘(ℝ, V) I n γ s₀ :=
-    (contMDiffOn_extChartAt_symm x).comp haff.contMDiffOn fun w hw ↦ hw.1
-  have hgs : ContMDiffOn 𝓘(ℝ, V) 𝓘(ℝ, V) n (f ∘ γ) s₀ := hf.comp hγs fun w hw ↦ hw.2
-  -- The derivative of `f ∘ γ` at `0` is the identity: the chart inverse has derivative the
-  -- identity at `e x`, and `df_x ∘ A = id`.
-  have hdγ : HasMFDerivAt 𝓘(ℝ, V) I γ 0 ((ContinuousLinearMap.id ℝ E).comp A) := by
-    have hsymm : mfderiv 𝓘(ℝ, E) I e.symm (e x) = ContinuousLinearMap.id ℝ E := by
-      rw [← mfderivWithin_univ, ← I.range_eq_univ]
-      exact mfderivWithin_range_extChartAt_symm
-    have hsymmd : MDifferentiableAt 𝓘(ℝ, E) I e.symm (e x) := by
-      have := mdifferentiableWithinAt_extChartAt_symm (I := I) (mem_extChartAt_target x)
-      rwa [I.range_eq_univ, mdifferentiableWithinAt_univ] at this
-    have haffd : HasMFDerivAt 𝓘(ℝ, V) 𝓘(ℝ, E) (fun w ↦ e x + A w) 0 A :=
-      ((A.hasFDerivAt).const_add (e x)).hasMFDerivAt
-    have hx0 : e x = e x + A 0 := by simp
-    have h1 : HasMFDerivAt 𝓘(ℝ, E) I e.symm (e x + A 0) (ContinuousLinearMap.id ℝ E) := by
-      rw [← hx0, ← hsymm]
-      exact hsymmd.hasMFDerivAt
-    exact h1.comp 0 haffd
-  have hdg : mfderiv 𝓘(ℝ, V) 𝓘(ℝ, V) (f ∘ γ) 0 = ContinuousLinearMap.id ℝ V := by
-    have hfd : MDifferentiableAt I 𝓘(ℝ, V) f x :=
-      (hf.contMDiffAt (hu.mem_nhds hx)).mdifferentiableAt hn0
-    ext w
-    rw [mfderiv_comp_apply_of_eq 0 hfd
-      ((hγs.contMDiffAt (hs₀open.mem_nhds hs₀0)).mdifferentiableAt hn0) hγ0, hdγ.mfderiv]
-    exact hfA w
-  -- So `f ∘ γ` is a local diffeomorphism at `0`, and `γ` composed with its local inverse is the
-  -- required section.
-  -- The tangent spaces of `V` are `V` itself only up to their `TangentSpace` instances, so the
-  -- identity equivalence is matched with the identity derivative by `rfl`, not by `coe_refl`.
+    (contMDiffOn_extChartAt_symm_add x A).mono fun _ hw ↦ hw.1
+  -- Since `df_x ∘ A = id`, the slice theorem makes `f ∘ γ` a local diffeomorphism at `0`.
   have hL : IsLocalDiffeomorphAt 𝓘(ℝ, V) 𝓘(ℝ, V) n (f ∘ γ) 0 :=
-    isLocalDiffeomorphAt_of_mfderiv_eq hgs hs₀open hs₀0 (BoundarylessManifold.isInteriorPoint) hn
-      (e := ContinuousLinearEquiv.refl ℝ V) (by rw [hdg]; rfl)
+    isLocalDiffeomorphAt_comp_extChartAt_symm_add hn hu hf hx (L := A)
+      (fun a b h ↦ (hfA a).symm.trans (h.trans (hfA b)))
   set h := hL.localInverse with hh
   have hfγ0 : (f ∘ γ) 0 = f x := by simp [hγ0]
   have hh0 : h (f x) = 0 := by

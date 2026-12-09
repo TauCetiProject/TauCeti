@@ -98,7 +98,7 @@ theorem isCosetSystem_minusculeDiag_of_parahoric
     rw [← hreps q, minusculeDecompQuotientEquivParahoric_symm_mk]
   have hz := conj_mem_of_mk_eq d (hy.trans (QuotientGroup.out_eq' (e.symm q)).symm)
   apply QuotientGroup.eq.mpr
-  change ((y : GL (Fin n) K) * d)⁻¹ * ((e.symm q).out * d) ∈ U
+  rw [Function.comp_apply, ← MonoidHom.coe_rangeRestrict]
   rwa [_root_.mul_inv_rev, ← mul_assoc, mul_assoc d⁻¹]
 
 end HeckeRing.GLn

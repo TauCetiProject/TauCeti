@@ -94,14 +94,14 @@ variable {X H : Type*} {mX : MeasurableSpace X} {μ : Measure X}
 /-- **The dispersive estimate interpolated with the energy estimate.** Let `U(t) : H → L²(X, μ)`
 be bounded operators with `‖U(t)‖ ≤ M` whose time pairings satisfy the dispersive estimate
 `‖U(s) U(t)* g‖_∞ ≤ A |s - t| ^ (-σ) ‖g‖₁` for `s ≠ t`. For `2 ≤ r ≤ ∞` with Hölder conjugate
-`r'` and `θ = 2 / r`, the Riesz–Thorin theorem gives, for `s ≠ t` and `g ∈ L² ∩ L^{r'}`,
+`r'` and `θ = 2 / r`, the Riesz–Thorin theorem gives, for `s ≠ t` and `g ∈ L²`,
 
 `‖U(s) U(t)* g‖_r ≤ A ^ (1 - θ) M ^ (2θ) |s - t| ^ (-σ (1 - θ)) ‖g‖_{r'}`. -/
 theorem eLpNorm_apply_adjoint_le_of_dispersive {U : ℝ → H →L[ℂ] Lp ℂ 2 μ}
     (hM : ∀ t, ‖U t‖ₑ ≤ M)
     (hD : ∀ s t, s ≠ t → ∀ g : Lp ℂ 2 μ,
       eLpNorm (U s (((U t)†) g)) ∞ μ ≤ A * ‖s - t‖ₑ ^ (-σ) * eLpNorm g 1 μ)
-    (hr : 2 ≤ r) {s t : ℝ} (hst : s ≠ t) (g : Lp ℂ 2 μ) (hg : MemLp g r' μ) :
+    (hr : 2 ≤ r) {s t : ℝ} (hst : s ≠ t) (g : Lp ℂ 2 μ) :
     eLpNorm (U s (((U t)†) g)) r μ ≤
       ↑(A ^ (1 - 2 * (r⁻¹).toReal) * M ^ (4 * (r⁻¹).toReal)) *
         ‖s - t‖ₑ ^ (-(σ * (1 - 2 * (r⁻¹).toReal))) * eLpNorm g r' μ := by
@@ -126,42 +126,30 @@ theorem eLpNorm_apply_adjoint_le_of_dispersive {U : ℝ → H →L[ℂ] Lp ℂ 2
     rw [NNReal.mul_rpow, ← NNReal.rpow_mul, ← NNReal.rpow_natCast, ← NNReal.rpow_mul]
     simp only [θ]
     ring_nf
-  refine (((U s).comp ((U t)†)).eLpNorm_apply_le_rpow_mul_rpow_mul_eLpNorm h₀ h₁ hr g
-    hg).trans_eq ?_
+  refine (((U s).comp ((U t)†)).eLpNorm_apply_le_rpow_mul_rpow_mul_eLpNorm (p := r') h₀ h₁ hr
+    g).trans_eq ?_
   rw [hsplit, ENNReal.coe_mul, ENNReal.coe_rpow_of_ne_zero hst', ← eNorm_eq_nnNorm]
 
-/-- Along an admissible pair `1 / q + σ / r = σ / 2` with `σ > 0` and `0 < q < ∞`, the time
+/-- Along an admissible pair `1 / q + σ / r = σ / 2` with `σ > 0` and `q < ∞`, the time
 pairings of a family with the energy and dispersive estimates decay like `|s - t| ^ (-2 / q)` from
-`L^{r'}` to `L^r`, for every `g ∈ L²`, in the form the `TT*` argument takes. The constants are
-raised to `A + 1` and `M + 1`, which makes the bound infinite for `g ∉ L^{r'}`. -/
-private theorem eLpNorm_apply_adjoint_le_of_admissible (hσ : 0 < σ) {q : ℝ≥0} (hq : 0 < q)
+`L^{r'}` to `L^r`, for every `g ∈ L²`, in the form the `TT*` argument takes. -/
+private theorem eLpNorm_apply_adjoint_le_of_admissible (hσ : 0 < σ) {q : ℝ≥0}
     (hqr : (q : ℝ)⁻¹ + σ * (r⁻¹).toReal = σ / 2) {U : ℝ → H →L[ℂ] Lp ℂ 2 μ}
     (hM : ∀ t, ‖U t‖ₑ ≤ M)
     (hD : ∀ s t, s ≠ t → ∀ g : Lp ℂ 2 μ,
       eLpNorm (U s (((U t)†) g)) ∞ μ ≤ A * ‖s - t‖ₑ ^ (-σ) * eLpNorm g 1 μ)
     {s t : ℝ} (hst : s ≠ t) (g : Lp ℂ 2 μ) :
     eLpNorm (U s (((U t)†) g)) r μ ≤
-      ↑((A + 1) ^ (1 - 2 * (r⁻¹).toReal) * (M + 1) ^ (4 * (r⁻¹).toReal)) *
+      ↑(A ^ (1 - 2 * (r⁻¹).toReal) * M ^ (4 * (r⁻¹).toReal)) *
         ‖s - t‖ₑ ^ (-(2 / q : ℝ)) * eLpNorm g r' μ := by
-  have hq' : (0 : ℝ) < (q : ℝ)⁻¹ := by positivity
+  have hq' : (0 : ℝ) ≤ (q : ℝ)⁻¹ := by positivity
   have hr : 2 ≤ r := ENNReal.two_le_of_toReal_inv_le (ENNReal.HolderConjugate.ne_zero r r')
     (le_of_mul_le_mul_left (by linarith) hσ)
   have hexp : σ * (1 - 2 * (r⁻¹).toReal) = 2 / q := by
     rw [div_eq_mul_inv]
     linear_combination (-2) * hqr
-  by_cases hg : MemLp g r' μ
-  · rw [← hexp]
-    refine eLpNorm_apply_adjoint_le_of_dispersive (fun t ↦ (hM t).trans ?_)
-      (fun s t hst g ↦ (hD s t hst g).trans ?_) hr hst g hg
-    · exact ENNReal.coe_le_coe.2 le_self_add
-    · gcongr
-      exact le_self_add
-  · rw [top_unique (not_lt.1 (memLp_iff.not.1 hg)), ENNReal.mul_top]
-    · exact le_top
-    · refine mul_ne_zero (ENNReal.coe_ne_zero.2 (mul_ne_zero ?_ ?_)) ?_
-      · exact (NNReal.rpow_pos (by positivity)).ne'
-      · exact (NNReal.rpow_pos (by positivity)).ne'
-      · exact (ENNReal.rpow_pos (by simpa using sub_ne_zero.2 hst) eNorm_ne_top).ne'
+  rw [← hexp]
+  exact eLpNorm_apply_adjoint_le_of_dispersive hM hD hr hst g
 
 variable [NormedSpace ℝ H]
 
@@ -178,11 +166,10 @@ private theorem exists_enorm_integral_adjoint_le_of_two_lt (hσ : 0 < σ) {p q :
         ‖∫ s, ((U s)†) (F s)‖ₑ ≤ C * eLpNorm (fun s ↦ eLpNorm (F s) r' μ) p := by
   obtain ⟨C, hC⟩ := exists_enorm_integral_adjoint_le (𝕜 := ℂ) (H := H) (E := ℂ) (μ := μ)
     (r := r) (r' := r') hq hpq
-  set B : ℝ≥0 := (A + 1) ^ (1 - 2 * (r⁻¹).toReal) * (M + 1) ^ (4 * (r⁻¹).toReal)
+  set B : ℝ≥0 := A ^ (1 - 2 * (r⁻¹).toReal) * M ^ (4 * (r⁻¹).toReal)
   refine ⟨C * B ^ (2⁻¹ : ℝ), fun U hM hD F hF ↦ ?_⟩
   rw [ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ (by norm_num)]
-  exact hC U B (fun s t hst g ↦ eLpNorm_apply_adjoint_le_of_admissible hσ
-    (zero_lt_two.trans hq) hqr hM hD hst g) F hF
+  exact hC U B (fun s t hst g ↦ eLpNorm_apply_adjoint_le_of_admissible hσ hqr hM hD hst g) F hF
 
 /-- The non-endpoint input of the endpoint theorem from the energy and dispersive estimates: for
 `σ > 1`, the `TT*` argument at the admissible pair `(4, r₄)`, `1 / r₄ = 1 / 2 - 1 / (4σ)`, gives

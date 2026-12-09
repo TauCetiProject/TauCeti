@@ -8,11 +8,11 @@ module
 public import TauCeti.NumberTheory.NumberField.HermitianBundle.Degree.Det.Prod
 
 /-!
-# Checks for the degree of the determinant of an orthogonal sum
+# Checks for the degree of an orthogonal sum
 
-* The degree of the determinant of `E ⊕ E` is twice the degree of the determinant of `E`.
-* The degree of the determinant of an orthogonal sum does not depend on the order of the
-  summands, and is additive over three summands.
+* The degree of `E ⊕ E` is twice the degree of `E`.
+* The degree of an orthogonal sum does not depend on the order of the summands, and is additive
+  over three summands.
 -/
 
 public section
@@ -23,20 +23,17 @@ open TauCeti HermitianBundle
 
 variable {K : Type*} [Field K] [NumberField K]
 
-/-- The determinant of `E ⊕ E` has twice the degree of the determinant of `E`. -/
-example (E : HermitianBundle K) :
-    (E.prod E).det.metric.lineDegree = 2 * E.det.metric.lineDegree := by
-  rw [lineDegree_det_prod, two_mul]
+/-- `E ⊕ E` has twice the degree of `E`. -/
+example (E : HermitianBundle K) : (E.prod E).degree = 2 * E.degree := by
+  rw [degree_prod, two_mul]
 
-/-- The degree of the determinant of a sum does not depend on the order of the summands. -/
-example (E F : HermitianBundle K) :
-    (E.prod F).det.metric.lineDegree = (F.prod E).det.metric.lineDegree := by
-  rw [lineDegree_det_prod, lineDegree_det_prod, add_comm]
+/-- The degree of a sum does not depend on the order of the summands. -/
+example (E F : HermitianBundle K) : (E.prod F).degree = (F.prod E).degree := by
+  rw [degree_prod, degree_prod, add_comm]
 
 /-- Additivity over three summands, by `simp`. -/
 example (E F G : HermitianBundle K) :
-    ((E.prod F).prod G).det.metric.lineDegree =
-      E.det.metric.lineDegree + F.det.metric.lineDegree + G.det.metric.lineDegree := by
+    ((E.prod F).prod G).degree = E.degree + F.degree + G.degree := by
   simp
 
 end TauCeti.Examples.HermitianDetProdDegree

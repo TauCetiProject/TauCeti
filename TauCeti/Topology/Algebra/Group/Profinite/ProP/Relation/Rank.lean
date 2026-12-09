@@ -213,7 +213,8 @@ theorem h2QuotientEquiv_apply (e : freeProP p X ⧸ R ≃ₜ* G)
     (htriv : ∀ (g : G) (m : ZMod p), g • m = m)
     (x : H2 (freeProP p X ⧸ R) (FixedPoints.addSubgroup R (ZMod p))) :
     h2QuotientEquiv e htrivF htriv x =
-      explicitMap2 (freeProP p X ⧸ R) (FixedPoints.addSubgroup R (ZMod p)) G (ZMod p) e.symm
+      explicitMap2 (freeProP p X ⧸ R) (FixedPoints.addSubgroup R (ZMod p)) G (ZMod p)
+        e.symm.toContinuousMonoidHom
         (FixedPoints.addSubgroup R (ZMod p)).subtype continuous_of_discreteTopology
         (fun g m ↦ (congrArg Subtype.val
           (quotient_smul_fixedPoints_addSubgroup_eq_of_smul_eq htrivF (e.symm g) m)).trans

@@ -240,10 +240,12 @@ theorem stdAddChar_compAddMonoidHom_chineseRemainder_symm {c₁ c₂ : ℕ} [NeZ
   simp [stdAddChar_eq_mul_of_coprime h, map_intCast]
 
 /-- The reciprocal chord bound in terms of the least nonnegative representatives of a
-nonzero residue and its negative. -/
-theorem two_div_norm_stdAddChar_sub_one_le (k : ZMod N) (hk : k ≠ 0) :
+residue and its negative. -/
+theorem two_div_norm_stdAddChar_sub_one_le (k : ZMod N) :
     2 / ‖ZMod.stdAddChar k - 1‖ ≤
       (N : ℝ) / 2 * ((k.val : ℝ)⁻¹ + ((-k).val : ℝ)⁻¹) := by
+  by_cases hk : k = 0
+  · simp [hk]
   have : NeZero k := ⟨hk⟩
   have hkpos : (0 : ℝ) < k.val := Nat.cast_pos.mpr (ZMod.val_pos.mpr hk)
   have hnegpos : (0 : ℝ) < (-k).val := Nat.cast_pos.mpr (ZMod.val_pos.mpr (neg_ne_zero.mpr hk))
@@ -308,7 +310,7 @@ theorem sum_norm_sum_range_stdAddChar_mul_add_le_harmonic (a : ZMod N) (H : ℕ)
       apply sum_le_sum
       intro k hk
       exact (norm_sum_range_stdAddChar_mul_add_le a k H (mem_erase.mp hk).1).trans
-        (two_div_norm_stdAddChar_sub_one_le k (mem_erase.mp hk).1)
+        (two_div_norm_stdAddChar_sub_one_le k)
     _ = (N : ℝ) * ∑ k ∈ univ.erase (0 : ZMod N), (k.val : ℝ)⁻¹ := by
       rw [← mul_sum, sum_add_distrib, hneg]
       ring

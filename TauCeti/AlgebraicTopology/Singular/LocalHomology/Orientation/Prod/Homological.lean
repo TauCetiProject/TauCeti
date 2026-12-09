@@ -37,10 +37,21 @@ family an orientation (`TauCeti.HomologicalOrientation.ofLocal`). The constructi
 charted space structure on `M × N` modelled on `E × F`, such as `prodChartedSpace E M F N`.
 
 The product orientation is reversed when either factor is
-(`TauCeti.HomologicalOrientation.neg_prod`, `TauCeti.HomologicalOrientation.prod_neg`), and its
-fundamental class along a product `A × B` of compact sets is the local cross product of the
-fundamental classes along `A` and along `B`
-(`TauCeti.HomologicalOrientation.fundamentalClassOn_prod`).
+(`TauCeti.HomologicalOrientation.neg_prod`, `TauCeti.HomologicalOrientation.prod_neg`), its
+pullback along a product of open embeddings is the product of the pullbacks, by naturality of the
+local cross product (`TauCeti.HomologicalOrientation.comap_prodMap_prod`), and its fundamental
+class along a product `A × B` of compact sets is the local cross product of the fundamental classes
+along `A` and along `B` (`TauCeti.HomologicalOrientation.fundamentalClassOn_prod`).
+
+For compact `M` and `N` the fundamental class of the product orientation is the singular cross
+product of the fundamental classes, `[M × N] = [M] × [N]`
+(`TauCeti.HomologicalOrientation.fundamentalClass_prod`,
+`TauCeti.HomologicalOrientation.intFundamentalClass_prod`). The local cross product is defined
+through the cubical Künneth map of pairs, and on images of absolute classes it is the singular
+cross product (`TauCeti.localHomologyCross_singularHomologyπ_tmul`), so both classes restrict to the
+product local orientation at every point. This fixes the sign of the cross product of fundamental
+classes, which is otherwise known only to generate
+(`TauCeti.IsFundamentalClass.singularHomologyCross`).
 
 The dimension of `M` is needed: in other degrees `o₁` is a family of zeros, whose cross products
 are not local orientations. The dimension of `N` is not, since in other degrees the local homology
@@ -56,8 +67,13 @@ classes along compact sets do.
 * `TauCeti.HomologicalOrientation.coe_prod_apply`: the local orientations of the product.
 * `TauCeti.HomologicalOrientation.neg_prod`, `TauCeti.HomologicalOrientation.prod_neg`: reversing a
   factor reverses the product.
+* `TauCeti.HomologicalOrientation.comap_prodMap_prod`: pulling back along a product of open
+  embeddings commutes with the product.
 * `TauCeti.HomologicalOrientation.fundamentalClassOn_prod`: the fundamental class along `A × B` is
   the local cross product of the fundamental classes along `A` and `B`.
+* `TauCeti.HomologicalOrientation.fundamentalClass_prod`,
+  `TauCeti.HomologicalOrientation.intFundamentalClass_prod`: the fundamental class of a product of
+  compact oriented manifolds is the cross product of the fundamental classes.
 
 ## References
 
@@ -235,6 +251,33 @@ theorem prod_neg (hm : finrank ℝ E = m) (o₁ : HomologicalOrientation M E m)
     rw [neg_apply, LocalOrientation.coe_neg, coe_prod_apply, coe_prod_apply, neg_apply,
       LocalOrientation.coe_neg, TensorProduct.tmul_neg, map_neg, map_neg]
 
+/-- **Pulling back a product orientation along a product of open embeddings.** For open
+embeddings `j : U → M` and `k : V → N`, the pullback of the product orientation of `M × N` along
+`j × k` is the product of the pullbacks of `o₁` along `j` and of `o₂` along `k`. -/
+theorem comap_prodMap_prod {U V : Type} [TopologicalSpace U] [T2Space U] [ChartedSpace E U]
+    [TopologicalSpace V] [T2Space V] [ChartedSpace F V] [ChartedSpace (E × F) (U × V)]
+    {j : U → M} {k : V → N} (hj : IsOpenEmbedding j) (hk : IsOpenEmbedding k)
+    (hm : finrank ℝ E = m) (o₁ : HomologicalOrientation M E m)
+    (o₂ : HomologicalOrientation N F n) :
+    (prod hm o₁ o₂).comap (hj.prodMap hk) = prod hm (o₁.comap hj) (o₂.comap hk) := by
+  refine ext fun p ↦ ?_
+  -- Both local orientations at `p` correspond under `j × k` to the product local orientation at
+  -- `(j p.1, k p.2)`, by naturality of the local cross product.
+  apply ((hj.prodMap hk).localOrientationEquiv p (m + n)).injective
+  refine Subtype.ext ?_
+  have hj₁ : j ⁻¹' {j p.1} ⊆ {p.1} := fun z hz ↦ hj.injective hz
+  have hk₂ : k ⁻¹' {k p.2} ⊆ {p.2} := fun z hz ↦ hk.injective hz
+  rw [localOrientationEquiv_comap_apply, coe_prod_apply, IsOpenEmbedding.coe_localOrientationEquiv,
+    coe_prod_apply, localHomologyIsoOfIsOpenEmbedding_hom, comap_apply, comap_apply]
+  refine Eq.trans ?_ (localHomologyRestriction_localHomologyCross_localHomologyMap_tmul
+    ⟨j, hj.continuous⟩ ⟨k, hk.continuous⟩ hj₁ hk₂ singleton_prod_singleton.ge
+    (fun z hz ↦ Prod.ext (hj.injective (congrArg Prod.fst hz))
+      (hk.injective (congrArg Prod.snd hz))) _ _)
+  rw [hj.localHomologyMap_localOrientationEquiv_symm,
+    hk.localHomologyMap_localOrientationEquiv_symm]
+  -- The two sides differ only in writing `(j × k) p` as `(j p.1, k p.2)`.
+  rfl
+
 /-- **The fundamental class of a product along a product of compact sets.** For compact `A ⊆ M` and
 `B ⊆ N`, the fundamental class of the product orientation along `A × B` is the local cross product
 of the fundamental classes of `o₁` along `A` and of `o₂` along `B`. -/
@@ -247,6 +290,45 @@ theorem fundamentalClassOn_prod (hm : finrank ℝ E = m) (hn : finrank ℝ F = n
   ((prod hm o₁ o₂).eq_fundamentalClassOn _ _ fun _ hp ↦ by
     rw [prod_apply_eq_prodFun]
     exact localHomologyRestriction_localHomologyCross_fundamentalClassOn hm hn o₁ o₂ hA hB hp).symm
+
+section CompactSpace
+
+variable [CompactSpace M] [CompactSpace N]
+
+/-- **The fundamental class of a product of compact oriented manifolds** is the cross product of
+the fundamental classes of the factors: `[M × N] = [M] × [N]` for the product orientation, `M`
+first. Here `[M] × [N]` is the singular cross product of the integral fundamental classes
+(`TopCat.singularHomologyCrossBilinear`), read with the coefficients `ULift ℤ` of
+`TauCeti.HomologicalOrientation.fundamentalClass` through `TauCeti.uliftIntHomologyIso`. -/
+theorem fundamentalClass_prod (hm : finrank ℝ E = m) (hn : finrank ℝ F = n)
+    (o₁ : HomologicalOrientation M E m) (o₂ : HomologicalOrientation N F n) :
+    (prod hm o₁ o₂).fundamentalClass (by rw [finrank_prod, hm, hn]) =
+      (uliftIntHomologyIso (TopCat.of (M × N)) (m + n)).inv
+        (TopCat.singularHomologyCrossBilinear ℤ (TopCat.of M) (TopCat.of N) m n (m + n) rfl
+          (o₁.intFundamentalClass hm) (o₂.intFundamentalClass hn)) := by
+  -- Both classes restrict to the product local orientation at every point.
+  refine ((prod hm o₁ o₂).eq_fundamentalClass _ fun z ↦ ?_).symm
+  rw [intFundamentalClass_def, intFundamentalClass_def, ← uliftIntHomologyIso_hom,
+    ← uliftIntHomologyIso_hom, singularHomologyToLocalHomology_eq_singularHomologyπ, coe_prod_apply,
+    ← o₁.singularHomologyToLocalHomology_fundamentalClass hm,
+    ← o₂.singularHomologyToLocalHomology_fundamentalClass hn,
+    singularHomologyToLocalHomology_eq_singularHomologyπ,
+    singularHomologyToLocalHomology_eq_singularHomologyπ, localHomologyCross_singularHomologyπ_tmul]
+  exact (singularHomologyπ_localHomologyRestriction_apply (M := M × N)
+    (ModuleCat.of ℤ (ULift.{0} ℤ)) singleton_prod_singleton.ge (m + n) _).symm
+
+/-- **The integral fundamental class of a product of compact oriented manifolds** is the cross
+product of the integral fundamental classes of the factors: `[M × N]_ℤ = [M]_ℤ × [N]_ℤ` in
+`Hₘ₊ₙ(M × N; ℤ)`, for the product orientation, `M` first. -/
+theorem intFundamentalClass_prod (hm : finrank ℝ E = m) (hn : finrank ℝ F = n)
+    (o₁ : HomologicalOrientation M E m) (o₂ : HomologicalOrientation N F n) :
+    (prod hm o₁ o₂).intFundamentalClass (by rw [finrank_prod, hm, hn]) =
+      TopCat.singularHomologyCrossBilinear ℤ (TopCat.of M) (TopCat.of N) m n (m + n) rfl
+        (o₁.intFundamentalClass hm) (o₂.intFundamentalClass hn) := by
+  rw [intFundamentalClass_def, fundamentalClass_prod hm hn, ← uliftIntHomologyIso_hom]
+  exact Iso.inv_hom_id_apply (uliftIntHomologyIso (TopCat.of (M × N)) (m + n)) _
+
+end CompactSpace
 
 end HomologicalOrientation
 

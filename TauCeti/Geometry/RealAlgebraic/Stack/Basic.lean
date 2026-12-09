@@ -11,6 +11,8 @@ public import Mathlib.Topology.Algebra.Ring.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import TauCeti.Topology.Connected.Prod
 import Mathlib.Topology.Algebra.Module.Equiv.Pi
+import Mathlib.Algebra.Order.Interval.Set.Monoid
+import TauCeti.Topology.Homeomorph.IsEmbedding
 
 /-!
 # Sections and sectors of a stack
@@ -61,6 +63,8 @@ cells `TauCeti.stackCells` of the stack in the ambient space.
   `TauCeti.pairwiseDisjoint_biUnion_stackCells`, `TauCeti.isConnected_of_mem_stackCells`: the
   ambient cells of a stack (and of a family of stacks over disjoint bases) partition the cylinder
   over their base, and over a connected base they are connected.
+* `TauCeti.isPreconnected_setOf_mem_of_mem_stackCells`: lifting a preconnected family of points of
+  the base over a stack cell gives a preconnected set.
 * `TauCeti.ordConnected_setOf_cons_mem_of_mem_stackCells`: every ambient cell meets each line
   parallel to the distinguished axis in an order-connected set.
 
@@ -514,9 +518,8 @@ theorem isOpenEmbedding_cons_image_cylinder_sectorSet {S : Set (Fin n → ℝ)} 
   funext y
   obtain ⟨z, rfl⟩ := e.surjective y
   simp only [comp_apply, Homeomorph.symm_apply_apply]
-  -- Here `rfl` unfolds the forward map of `homeomorphImage`, whose `toHomeomorph`
-  -- applies the cylinder map; its final `setCongr` changes only the membership proof.
-  have hz : (e z : Fin (n + 1) → ℝ) = cylinder S z := rfl
+  have hz : (e z : Fin (n + 1) → ℝ) = cylinder S z :=
+    isEmbedding_cylinder.homeomorphImage_apply_coe _ z
   funext l
   cases l using Fin.cases <;> simp [hz, g]
 
@@ -785,6 +788,40 @@ theorem isConnected_of_mem_stackCells {C : Set (Fin n → ℝ)} {θ : Fin k → 
   rcases hE with ⟨i, rfl⟩ | ⟨j, rfl⟩
   · exact (isConnected_sectionSet (hc i)).image _ continuous_cylinder.continuousOn
   · exact (isConnected_sectorSet hc hθ j).image _ continuous_cylinder.continuousOn
+
+/-- **Lifting a preconnected family over a stack.** Let `Y ⊆ X × ℝ ^ n` be a preconnected set whose
+points have second coordinate in `C`, and let `θ` be a continuous, pointwise strictly monotone real
+stack over `C`. For every cell `E` of the stack, the points `(x, y)` of `X × ℝ ^ (n + 1)` with
+`y ∈ E` and `(x, Fin.tail y) ∈ Y` form a preconnected set. -/
+theorem isPreconnected_setOf_mem_of_mem_stackCells {X : Type*} [TopologicalSpace X]
+    {C : Set (Fin n → ℝ)} {θ : Fin k → C → ℝ} (hc : ∀ i, Continuous (θ i))
+    (hθ : ∀ x, StrictMono fun i ↦ θ i x) {E : Set (Fin (n + 1) → ℝ)} (hE : E ∈ stackCells C θ)
+    {Y : Set (X × (Fin n → ℝ))} (hY : IsPreconnected Y) (hYC : ∀ q ∈ Y, q.2 ∈ C) :
+    IsPreconnected {q : X × (Fin (n + 1) → ℝ) | (q.1, Fin.tail q.2) ∈ Y ∧ q.2 ∈ E} := by
+  have : PreconnectedSpace Y := Subtype.preconnectedSpace hY
+  let φ : Y → C := fun y ↦ ⟨y.val.2, hYC _ y.property⟩
+  have hφ : Continuous φ := by fun_prop
+  let g : Y × ℝ → X × (Fin (n + 1) → ℝ) := fun z ↦ (z.1.val.1, Fin.cons z.2 z.1.val.2)
+  have hg : Continuous g := by fun_prop
+  -- The set is the image under `g` of the pullback of the cell along `φ`.
+  have key (A : Set (C × ℝ)) : {q : X × (Fin (n + 1) → ℝ) | (q.1, Fin.tail q.2) ∈ Y ∧
+      q.2 ∈ cylinder C '' A} = g '' (Prod.map φ id ⁻¹' A) := by
+    ext ⟨x, y⟩
+    constructor
+    · rintro ⟨hxy, hyA⟩
+      obtain ⟨_, hyA'⟩ := mem_image_cylinder.1 hyA
+      exact ⟨(⟨(x, Fin.tail y), hxy⟩, y 0), hyA', Prod.ext rfl (Fin.cons_self_tail y)⟩
+    · rintro ⟨⟨⟨⟨x', y'⟩, hxy'⟩, t⟩, hA, hxy⟩
+      simp only [g, Prod.mk.injEq] at hxy
+      obtain ⟨rfl, rfl⟩ := hxy
+      -- `Fin.tail (Fin.cons t y') = y'` and `Fin.cons t y' 0 = t` hold by definition.
+      exact ⟨hxy', mem_image_cylinder.2 ⟨hYC _ hxy', hA⟩⟩
+  rcases mem_stackCells.1 hE with ⟨i, rfl⟩ | ⟨j, rfl⟩
+  · rw [key, ← sectionSet_comp]
+    exact (isPreconnected_sectionSet ((hc i).comp hφ)).image _ hg.continuousOn
+  · rw [key, ← sectorSet_comp]
+    exact (isPreconnected_sectorSet (fun i ↦ (hc i).comp hφ) (fun y ↦ hθ (φ y)) j).image _
+      hg.continuousOn
 
 end Ambient
 

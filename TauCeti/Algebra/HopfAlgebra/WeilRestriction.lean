@@ -616,8 +616,7 @@ theorem compBialgEquiv_toAlgEquiv {hfin : Module.Finite A C} {hproj : Module.Pro
 `WeilRestriction.compAlgEquiv`. -/
 @[simp]
 theorem compBialgEquiv_toAlgHom {hfin : Module.Finite A C} {hproj : Module.Projective A C} :
-    ((compBialgEquiv A B C H hfin hproj :
-        WeilRestriction A B (WeilRestriction B C H) →ₐc[A] WeilRestriction A C H) :
+    ((compBialgEquiv A B C H hfin hproj).toBialgHom :
         WeilRestriction A B (WeilRestriction B C H) →ₐ[A] WeilRestriction A C H) =
       (compAlgEquiv A B C H hfin hproj).toAlgHom := (rfl)
 
@@ -625,8 +624,7 @@ theorem compBialgEquiv_toAlgHom {hfin : Module.Finite A C} {hproj : Module.Proje
 of the inverse of `WeilRestriction.compAlgEquiv`. -/
 @[simp]
 theorem compBialgEquiv_symm_toAlgHom {hfin : Module.Finite A C} {hproj : Module.Projective A C} :
-    (((compBialgEquiv A B C H hfin hproj).symm :
-        WeilRestriction A C H →ₐc[A] WeilRestriction A B (WeilRestriction B C H)) :
+    ((compBialgEquiv A B C H hfin hproj).symm.toBialgHom :
         WeilRestriction A C H →ₐ[A] WeilRestriction A B (WeilRestriction B C H)) =
       (compAlgEquiv A B C H hfin hproj).symm.toAlgHom := (rfl)
 
@@ -654,20 +652,17 @@ theorem pointsMulEquiv_mapDomain_compBialgEquiv {T : Type*} [CommRing T] [Algebr
     (Algebra.TensorProduct.cancelBaseChange A B C C T).mapValueMulEquiv
         (pointsMulEquiv B C H (B ⊗[A] T)
           (pointsMulEquiv A B (WeilRestriction B C H) T
-            (BialgHom.mapDomain (compBialgEquiv A B C H :
-              WeilRestriction A B (WeilRestriction B C H) →ₐc[A] WeilRestriction A C H) x))) =
+            (BialgHom.mapDomain (compBialgEquiv A B C H).toBialgHom x))) =
       pointsMulEquiv A C H T x := by
   rw [BialgHom.mapDomain_apply, compBialgEquiv_toAlgHom]
   exact compPointsMulEquiv_comp_compAlgEquiv (B := B) x
 
 /-- `WeilRestriction.compBialgEquiv` is natural in bialgebra morphisms `φ : H →ₐc[C] H'`. -/
 theorem compBialgEquiv_naturality {H' : Type*} [CommRing H'] [Bialgebra C H'] (φ : H →ₐc[C] H') :
-    (compBialgEquiv A B C H' :
-        WeilRestriction A B (WeilRestriction B C H') →ₐc[A] WeilRestriction A C H').comp
+    (compBialgEquiv A B C H').toBialgHom.comp
         (mapBialgHom A B (mapBialgHom B C φ)) =
       (mapBialgHom A C φ).comp
-        (compBialgEquiv A B C H :
-          WeilRestriction A B (WeilRestriction B C H) →ₐc[A] WeilRestriction A C H) :=
+        (compBialgEquiv A B C H).toBialgHom :=
   BialgHom.coe_toAlgHom_injective (compAlgEquiv_naturality (φ : H →ₐ[C] H'))
 
 end Composition
@@ -807,16 +802,14 @@ theorem pointsMulEquivOfBaseChange_mapDomain_compBialgEquiv {A B C H T S₁ S₂
     (x : WithConv (WeilRestriction A C H →ₐ[A] T)) :
     pointsMulEquivOfBaseChange B C H e₂₃ he₂₃
         (pointsMulEquivOfBaseChange A B (WeilRestriction B C H) e₁₂ he₁₂
-          (BialgHom.mapDomain (compBialgEquiv A B C H :
-            WeilRestriction A B (WeilRestriction B C H) →ₐc[A] WeilRestriction A C H) x)) =
+          (BialgHom.mapDomain (compBialgEquiv A B C H).toBialgHom x)) =
       pointsMulEquivOfBaseChange A C H e₁₃ he₁₃ x := by
   let ψ₁₂ : B ⊗[A] T →ₐ[B] S₁ := e₁₂.ofCommRight he₁₂
   let ψ₂₃ : C ⊗[B] S₁ →ₐ[C] S₂ := e₂₃.ofCommRight he₂₃
   let ψ₁₃ : C ⊗[A] T →ₐ[C] S₂ := e₁₃.ofCommRight he₁₃
   let w : WithConv (WeilRestriction B C H →ₐ[B] B ⊗[A] T) :=
     pointsMulEquiv A B (WeilRestriction B C H) T
-      (BialgHom.mapDomain (compBialgEquiv A B C H :
-        WeilRestriction A B (WeilRestriction B C H) →ₐc[A] WeilRestriction A C H) x)
+      (BialgHom.mapDomain (compBialgEquiv A B C H).toBialgHom x)
   have hw : (Algebra.TensorProduct.cancelBaseChange A B C C T).mapValueMulEquiv
       (pointsMulEquiv B C H (B ⊗[A] T) w) = pointsMulEquiv A C H T x :=
     pointsMulEquiv_mapDomain_compBialgEquiv (B := B) x
@@ -824,8 +817,7 @@ theorem pointsMulEquivOfBaseChange_mapDomain_compBialgEquiv {A B C H T S₁ S₂
   calc
     (pointsMulEquivOfBaseChange B C H e₂₃ he₂₃
         (pointsMulEquivOfBaseChange A B (WeilRestriction B C H) e₁₂ he₁₂
-          (BialgHom.mapDomain (compBialgEquiv A B C H :
-            WeilRestriction A B (WeilRestriction B C H) →ₐc[A] WeilRestriction A C H) x))).ofConv
+          (BialgHom.mapDomain (compBialgEquiv A B C H).toBialgHom x))).ofConv
       = ψ₂₃.comp (pointsMulEquiv B C H S₁ (toConv (ψ₁₂.comp w.ofConv))).ofConv := by
           simp [pointsMulEquivOfBaseChange, ψ₁₂, ψ₂₃, w]
     _ = ψ₂₃.comp ((Algebra.TensorProduct.lTensor (S := C) C ψ₁₂).comp

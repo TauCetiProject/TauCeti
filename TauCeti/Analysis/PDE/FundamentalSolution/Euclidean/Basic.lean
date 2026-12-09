@@ -477,22 +477,16 @@ theorem harmonicOnNhd_newtonianKernel_sub (n : ℕ)
 /-- In dimension one the Newtonian kernel is `-|x| / 2`, whose second derivative is `-δ₀`. -/
 theorem newtonianKernel_one (x : EuclideanSpace ℝ (Fin 1)) :
     newtonianKernel 1 x = -‖x‖ / 2 := by
-  have hvol : volume.real (ball (0 : EuclideanSpace ℝ (Fin 1)) 1) = 2 := by
-    rw [Measure.real_def, EuclideanSpace.volume_ball_fin_one]
-    norm_num
-  rw [newtonianKernel_def, hvol]
+  rw [newtonianKernel_def,
+    volume_real_ball_of_finrank_eq_one finrank_euclideanSpace_fin 0 zero_le_one]
   norm_num
   ring
 
 /-- In dimension three the Newtonian kernel is the classical function `1 / (4π‖x‖)`. -/
 theorem newtonianKernel_three (x : EuclideanSpace ℝ (Fin 3)) :
     newtonianKernel 3 x = (4 * Real.pi * ‖x‖)⁻¹ := by
-  have hvol : volume.real (ball (0 : EuclideanSpace ℝ (Fin 3)) 1) =
-      Real.pi * 4 / 3 := by
-    rw [Measure.real_def, EuclideanSpace.volume_ball_fin_three]
-    simp only [one_pow, ENNReal.ofReal_one, one_mul]
-    exact ENNReal.toReal_ofReal (by positivity)
-  rw [newtonianKernel_def, hvol]
+  rw [newtonianKernel_def, EuclideanSpace.volume_real_ball_fin_three 0 zero_le_one, one_pow,
+    one_mul]
   norm_num [Real.rpow_neg_one]
   field_simp [Real.pi_ne_zero]
 

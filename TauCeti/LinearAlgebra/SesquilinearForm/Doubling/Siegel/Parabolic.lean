@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Complement
 public import TauCeti.Algebra.Module.Equiv.Basic
 public import TauCeti.LinearAlgebra.SesquilinearForm.Doubling.Basic
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Basic
+import TauCeti.LinearAlgebra.Prod
 
 /-!
 # The Siegel parabolic of a doubled space and its Levi decomposition
@@ -262,7 +263,7 @@ theorem siegelRadical_le_siegelParabolic : B.siegelRadical S ≤ B.siegelParabol
     exact hg.2.2.1 y
   refine mem_siegelParabolic_iff.2 ⟨hg.1, le_antisymm ?_ fun v hv ↦ ⟨v, hv, hD v hv⟩⟩
   rintro _ ⟨v, hv, rfl⟩
-  rwa [LinearEquiv.coe_coe, hD v hv]
+  rwa [LinearEquiv.coe_toLinearMap, hD v hv]
 
 /-! ### The restriction to the diagonal -/
 
@@ -591,7 +592,7 @@ instance normal_siegelRadical_subgroupOf :
   · simp only [Subgroup.coe_mul, Subgroup.coe_inv, Prod.fst_mul, Prod.fst_inv, mul_apply_eq_comp,
       LinearEquiv.coe_inv]
     have hmem := Submodule.mem_map_of_mem (f := (q.1 : (M × M) →ₗ[R] M × M)) (hD (q.1.symm v))
-    rwa [hpD, map_sub, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply] at hmem
+    rwa [hpD, map_sub, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply] at hmem
 
 end LinearMap
 

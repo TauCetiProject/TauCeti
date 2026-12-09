@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Nat.Factorization.Basic
 public import Mathlib.NumberTheory.DirichletCharacter.Basic
 public import Mathlib.NumberTheory.LegendreSymbol.JacobiSymbol
+import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Data.Int.Sign
 import TauCeti.Data.Nat.Factorization.GcdSplit
 import TauCeti.NumberTheory.DirichletCharacter.Basic
@@ -177,7 +178,7 @@ theorem kroneckerSym_mul_right (a : ℤ) {b c : ℤ} (hb : b ≠ 0) (hc : c ≠ 
   have hb' : b.natAbs ≠ 0 := Int.natAbs_ne_zero.mpr hb
   have hc' : c.natAbs ≠ 0 := Int.natAbs_ne_zero.mpr hc
   rw [kroneckerSym_of_ne_zero a (mul_ne_zero hb hc), kroneckerSym_of_ne_zero a hb,
-    kroneckerSym_of_ne_zero a hc, Int.ite_and_mul_lt_zero hb hc]
+    kroneckerSym_of_ne_zero a hc, ite_and_mul_lt_zero hb hc]
   -- `|b c| = |b| |c|` splits both the power of `2` and the odd part, which `J(a | ·)` respects.
   simp only [Int.natAbs_mul, Nat.ordCompl_mul,
     jacobiSym.mul_right' a (Nat.ordCompl_pos 2 hb').ne' (Nat.ordCompl_pos 2 hc').ne']
@@ -266,7 +267,7 @@ theorem kroneckerSym_mul_left {a a' : ℤ} (ha : a ≠ 0) (ha' : a' ≠ 0) (b : 
     split_ifs <;> simp_all
   have hs : (if a * a' < 0 ∧ b < 0 then -1 else 1 : ℤ) =
       (if a < 0 ∧ b < 0 then -1 else 1) * (if a' < 0 ∧ b < 0 then -1 else 1) := by
-    simpa only [and_comm] using Int.ite_and_mul_lt_zero (p := b < 0) ha ha'
+    simpa only [and_comm] using ite_and_mul_lt_zero (p := b < 0) ha ha'
   rw [kroneckerSym_of_ne_zero _ hb, kroneckerSym_of_ne_zero a hb, kroneckerSym_of_ne_zero a' hb,
     Int.cast_mul, map_mul, mul_pow, jacobiSym.mul_left, hs]
   ring
@@ -333,6 +334,13 @@ theorem kroneckerSym_mul_sq {a u b : ℤ} (hu : u ≠ 0) (hub : u.gcd b = 1) :
   rcases eq_or_ne a 0 with rfl | ha
   · rw [zero_mul]
   · rw [kroneckerSym_mul_left ha (pow_ne_zero 2 hu), kroneckerSym_sq_one hub, mul_one]
+
+/-- Removing a nonzero square `u²` from a numerator `a * u²` coprime to `b` leaves `(a / b)`
+unchanged: `u` is then coprime to `b`. -/
+theorem kroneckerSym_mul_sq_of_isCoprime {a u b : ℤ} (hu : u ≠ 0) (h : IsCoprime (a * u ^ 2) b) :
+    kroneckerSym (a * u ^ 2) b = kroneckerSym a b :=
+  kroneckerSym_mul_sq hu (Int.isCoprime_iff_gcd_eq_one.mp
+    (h.of_isCoprime_of_dvd_left (dvd_mul_of_dvd_right (dvd_pow_self u two_ne_zero) a)))
 
 /-- Simultaneous negation for a negative numerator: for `a < 0` and every integer `b`,
 `(-a / -b) = (-1 / b) * (a / b)`. -/
@@ -471,7 +479,7 @@ private theorem kroneckerSym_eq_jacobiSym_emod {D : ℤ} (hD : D % 4 = 0) (hD₀
   rcases Int.eq_nat_or_neg m with ⟨k, rfl | rfl⟩
   · have hk : Odd k := (Int.odd_natCast k).mp hm
     have hmod : ((k : ℤ) % D).toNat = k % D.natAbs := by
-      rw [← Int.emod_abs, ← Int.natCast_natAbs, ← Int.natCast_mod, Int.toNat_natCast]
+      rw [← Int.emod_abs, ← Int.natCast_natAbs, ← Int.natCast_emod, Int.toNat_natCast]
     rw [kroneckerSym_eq_jacobiSym D hk, hmod, jacobiSym_mod_natAbs_of_emod_four_eq_zero hD hk]
   · have hk : Odd k := (Int.odd_natCast k).mp (by simpa using hm)
     have hdvd : D.natAbs ∣ k + (-(k : ℤ) % D).toNat := by
