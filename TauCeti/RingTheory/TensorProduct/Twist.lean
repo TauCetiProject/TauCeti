@@ -49,6 +49,7 @@ universal property for semilinear maps.
 
 * `TauCeti.AlgebraTwist φ A`: the twist `k ⊗_{k,φ} A` of the `k`-algebra `A` along `φ`.
 * `TauCeti.AlgebraTwist.mk`: the tautological `φ`-semilinear map `A →+* A^(φ)`.
+* `TauCeti.AlgebraTwist.tensorEquiv`: the twist as the tensor product `Coeff φ ⊗[k] A`, as rings.
 * `TauCeti.AlgebraTwist.lift`, `TauCeti.AlgebraTwist.liftEquiv`: the `k`-algebra homomorphism
   `A^(φ) →ₐ[k] B` induced by a `φ`-semilinear ring homomorphism `A →+* B`, and the resulting
   equivalence.
@@ -68,7 +69,7 @@ universal property for semilinear maps.
 * `TauCeti.AlgebraTwist.mk_bijective`: for bijective `φ`, the tautological map is bijective.
 * `TauCeti.AlgebraTwist.linearize_map`, `TauCeti.AlgebraTwist.eq_linearize_iff`: the
   linearization `L` is the unique `k`-algebra homomorphism with `L ∘ (ψ ⊗ id) = f`.
-* `TauCeti.AlgebraTwist.linearize_apply`: for invertible `ψ`, `L = f ∘ (ψ⁻¹ ⊗ id)`.
+* `TauCeti.AlgebraTwist.linearize_apply_of_algEquiv`: for invertible `ψ`, `L = f ∘ (ψ⁻¹ ⊗ id)`.
 
 ## References
 
@@ -135,35 +136,46 @@ multiplication, not through `φ`. -/
 instance : Algebra k (AlgebraTwist φ A) :=
   Algebra.compHom (Coeff φ ⊗[k] A) (Coeff.ringEquiv φ : k →+* Coeff φ)
 
-/-- The twist as the tensor product it is defined to be. -/
-private def ofTensor : Coeff φ ⊗[k] A ≃+* AlgebraTwist φ A :=
+/-- The twist as the tensor product `Coeff φ ⊗[k] A` it is defined to be, as rings. This is not a
+`k`-algebra isomorphism: the tensor product is a `k`-algebra through `φ`. -/
+def tensorEquiv : Coeff φ ⊗[k] A ≃+* AlgebraTwist φ A :=
   RingEquiv.refl _
 
 /-- The tautological map `a ↦ 1 ⊗ a` from `A` to its twist. It is `φ`-semilinear
 (`TauCeti.AlgebraTwist.mk_smul`). -/
 def mk : A →+* AlgebraTwist φ A :=
-  (ofTensor φ A : Coeff φ ⊗[k] A →+* AlgebraTwist φ A).comp
+  (tensorEquiv φ A : Coeff φ ⊗[k] A →+* AlgebraTwist φ A).comp
     (Algebra.TensorProduct.includeRight : A →ₐ[k] Coeff φ ⊗[k] A).toRingHom
 
-private theorem mk_apply (a : A) : mk φ A a = ofTensor φ A (1 ⊗ₜ a) :=
+private theorem mk_apply (a : A) : mk φ A a = tensorEquiv φ A (1 ⊗ₜ a) :=
+  (rfl)
+
+@[simp]
+theorem tensorEquiv_symm_mk (a : A) : (tensorEquiv φ A).symm (mk φ A a) = 1 ⊗ₜ a :=
   (rfl)
 
 private theorem algebraMap_apply (μ : k) :
-    algebraMap k (AlgebraTwist φ A) μ = ofTensor φ A (Coeff.ringEquiv φ μ ⊗ₜ 1) :=
+    algebraMap k (AlgebraTwist φ A) μ = tensorEquiv φ A (Coeff.ringEquiv φ μ ⊗ₜ 1) :=
   (rfl)
 
-private theorem smul_mk_eq_ofTensor (μ : k) (a : A) :
-    μ • mk φ A a = ofTensor φ A (Coeff.ringEquiv φ μ ⊗ₜ a) := by
+/-- The element `λ • mk a` of the twist is `λ ⊗ a`. -/
+theorem smul_mk_eq_tensorEquiv (μ : k) (a : A) :
+    μ • mk φ A a = tensorEquiv φ A (Coeff.ringEquiv φ μ ⊗ₜ a) := by
   rw [Algebra.smul_def, algebraMap_apply, mk_apply, ← map_mul,
     Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
+
+@[simp]
+theorem tensorEquiv_tmul (c : Coeff φ) (a : A) :
+    tensorEquiv φ A (c ⊗ₜ a) = (Coeff.ringEquiv φ).symm c • mk φ A a := by
+  rw [smul_mk_eq_tensorEquiv, RingEquiv.apply_symm_apply]
 
 /-- The tautological map is `φ`-semilinear on scalars: `mk λ = φ λ`. -/
 @[simp]
 theorem mk_algebraMap (μ : k) :
     mk φ A (algebraMap k A μ) = algebraMap k (AlgebraTwist φ A) (φ μ) := by
   rw [mk_apply, algebraMap_apply, Algebra.algebraMap_eq_smul_one, ← TensorProduct.smul_tmul,
-    Algebra.smul_def, mul_one, RingHom.algebraMap_toAlgebra, RingHom.comp_apply]
-  rfl
+    Algebra.smul_def, mul_one, RingHom.algebraMap_toAlgebra, RingHom.comp_apply,
+    RingEquiv.coe_toRingHom]
 
 /-- The balancing relation of the twist: the tautological map is `φ`-semilinear,
 `mk (λ • a) = φ λ • mk a`. -/
@@ -176,11 +188,11 @@ theorem mk_smul (μ : k) (a : A) : mk φ A (μ • a) = φ μ • mk φ A a := b
 theorem induction_on {motive : AlgebraTwist φ A → Prop} (x : AlgebraTwist φ A)
     (smul_mk : ∀ (μ : k) (a : A), motive (μ • mk φ A a))
     (add : ∀ x y, motive x → motive y → motive (x + y)) : motive x := by
-  obtain ⟨x, rfl⟩ := (ofTensor φ A).surjective x
+  obtain ⟨x, rfl⟩ := (tensorEquiv φ A).surjective x
   induction x using TensorProduct.inductionOn with
   | tmul c a =>
-    obtain ⟨μ, rfl⟩ := (Coeff.ringEquiv φ).surjective c
-    simpa [smul_mk_eq_ofTensor] using smul_mk μ a
+    rw [tensorEquiv_tmul]
+    exact smul_mk _ a
   | add x y hx hy => simpa using add _ _ hx hy
 
 /-- `k`-algebra homomorphisms out of the twist are determined by their composites with the
@@ -208,15 +220,15 @@ private def liftAux : AlgebraTwist φ A →+* B :=
         commutes' := fun μ ↦ congrArg g ((Coeff.ringEquiv φ).symm_apply_apply (φ μ)) } :
       Coeff φ →ₐ[k] B)
     ({ f with commutes' := h } : A →ₐ[k] B) fun _ _ ↦ hg _ _).toRingHom.comp
-    ((ofTensor φ A).symm : AlgebraTwist φ A →+* Coeff φ ⊗[k] A)
+    ((tensorEquiv φ A).symm : AlgebraTwist φ A →+* Coeff φ ⊗[k] A)
 
-private theorem liftAux_ofTensor_tmul (c : Coeff φ) (a : A) :
-    liftAux φ A g hg f h (ofTensor φ A (c ⊗ₜ a)) = g ((Coeff.ringEquiv φ).symm c) * f a :=
+private theorem liftAux_tensorEquiv_tmul (c : Coeff φ) (a : A) :
+    liftAux φ A g hg f h (tensorEquiv φ A (c ⊗ₜ a)) = g ((Coeff.ringEquiv φ).symm c) * f a :=
   (rfl)
 
 private theorem liftAux_smul_mk (μ : k) (a : A) :
     liftAux φ A g hg f h (μ • mk φ A a) = g μ * f a := by
-  rw [smul_mk_eq_ofTensor, liftAux_ofTensor_tmul, RingEquiv.symm_apply_apply]
+  rw [smul_mk_eq_tensorEquiv, liftAux_tensorEquiv_tmul, RingEquiv.symm_apply_apply]
 
 private theorem liftAux_mk (a : A) : liftAux φ A g hg f h (mk φ A a) = f a := by
   simpa using liftAux_smul_mk φ A g hg f h 1 a
@@ -289,39 +301,42 @@ section Bijective
 
 variable {φ}
 
-/-- For bijective `φ`, the tautological map `A → A^(φ)` is bijective. -/
-theorem mk_bijective (hφ : Function.Bijective φ) : Function.Bijective (mk φ A) := by
-  let e := RingEquiv.ofBijective φ hφ
-  -- A left inverse sends `λ • mk a` to `φ⁻¹ λ • a`.
-  have hinv : Function.LeftInverse (liftAux φ A ((algebraMap k A).comp e.symm.toRingHom)
-      (fun _ _ ↦ .all _ _) (RingHom.id A)
-      fun μ ↦ congrArg (algebraMap k A) (e.symm_apply_apply μ).symm) (mk φ A) :=
-    fun a ↦ liftAux_mk φ A _ _ _ _ a
-  refine ⟨hinv.injective, fun x ↦ ?_⟩
-  induction x using induction_on with
-  | smul_mk μ a =>
-    refine ⟨e.symm μ • a, ?_⟩
-    rw [mk_smul, ← RingEquiv.ofBijective_apply φ hφ, RingEquiv.apply_symm_apply]
-  | add x y hx hy =>
-    obtain ⟨a, rfl⟩ := hx
-    obtain ⟨b, rfl⟩ := hy
-    exact ⟨a + b, map_add _ a b⟩
+/-- For bijective `φ`, the coefficients `Coeff φ` are `k` as a `k`-algebra, by `c ↦ φ⁻¹ c`. -/
+private noncomputable def coeffAlgEquiv (hφ : Function.Bijective φ) : Coeff φ ≃ₐ[k] k :=
+  AlgEquiv.ofCommutes ((Coeff.ringEquiv φ).symm.trans (RingEquiv.ofBijective φ hφ).symm)
+    fun μ ↦ by
+      rw [RingHom.algebraMap_toAlgebra, RingHom.comp_apply, RingEquiv.coe_toRingHom,
+        RingEquiv.trans_apply, RingEquiv.symm_apply_apply, ← RingEquiv.ofBijective_apply φ hφ,
+        RingEquiv.symm_apply_apply, Algebra.algebraMap_self, RingHom.id_apply]
 
-/-- For bijective `φ`, the twist is isomorphic to `A` as a ring, inverting the tautological map.
-Under this isomorphism `λ` acts on `A` as `φ⁻¹ λ` (`TauCeti.AlgebraTwist.untwistEquiv_smul`). -/
+/-- For bijective `φ`, the twist is isomorphic to `A` as a ring, inverting the tautological map:
+`λ ⊗ a ↦ φ⁻¹ λ • a`. Under this isomorphism `λ` acts on `A` as `φ⁻¹ λ`
+(`TauCeti.AlgebraTwist.untwistEquiv_smul`). -/
 noncomputable def untwistEquiv (hφ : Function.Bijective φ) : AlgebraTwist φ A ≃+* A :=
-  (RingEquiv.ofBijective (mk φ A) (mk_bijective A hφ)).symm
+  (tensorEquiv φ A).symm.trans
+    ((Algebra.TensorProduct.congr (coeffAlgEquiv hφ) (AlgEquiv.refl : A ≃ₐ[k] A)).trans
+      (Algebra.TensorProduct.lid k A)).toRingEquiv
 
 @[simp]
-theorem untwistEquiv_mk (hφ : Function.Bijective φ) (a : A) : untwistEquiv A hφ (mk φ A a) = a :=
-  (RingEquiv.ofBijective (mk φ A) (mk_bijective A hφ)).symm_apply_apply a
+theorem untwistEquiv_mk (hφ : Function.Bijective φ) (a : A) : untwistEquiv A hφ (mk φ A a) = a := by
+  simp [untwistEquiv]
 
 @[simp]
 theorem untwistEquiv_symm_apply (hφ : Function.Bijective φ) (a : A) :
     (untwistEquiv A hφ).symm a = mk φ A a :=
-  (rfl)
+  (untwistEquiv A hφ).symm_apply_eq.2 (untwistEquiv_mk A hφ a).symm
+
+@[simp]
+theorem mk_untwistEquiv (hφ : Function.Bijective φ) (x : AlgebraTwist φ A) :
+    mk φ A (untwistEquiv A hφ x) = x := by
+  rw [← untwistEquiv_symm_apply A hφ, RingEquiv.symm_apply_apply]
+
+/-- For bijective `φ`, the tautological map `A → A^(φ)` is bijective. -/
+theorem mk_bijective (hφ : Function.Bijective φ) : Function.Bijective (mk φ A) :=
+  funext (untwistEquiv_symm_apply A hφ) ▸ (untwistEquiv A hφ).symm.bijective
 
 /-- In the same-vector model of the twist, the scalar `λ` acts on `A` as `φ⁻¹ λ`. -/
+@[simp]
 theorem untwistEquiv_smul (hφ : Function.Bijective φ) (μ : k) (x : AlgebraTwist φ A) :
     untwistEquiv A hφ (μ • x) = (RingEquiv.ofBijective φ hφ).symm μ • untwistEquiv A hφ x := by
   obtain ⟨a, rfl⟩ := (mk_bijective A hφ).surjective x
@@ -368,7 +383,11 @@ private def formEquivInv : k ⊗[R] A₀ →ₐ[k] AlgebraTwist (ψ : k →+* k)
       commutes' := fun r ↦ by
         have h := mk_algebraMap (ψ : k →+* k) (k ⊗[R] A₀) (algebraMap R k r)
         rw [RingHom.coe_coe, ψ.commutes, ← IsScalarTower.algebraMap_apply] at h
-        simpa [RingHom.algebraMap_toAlgebra] using h }
+        have hR : algebraMap R (AlgebraTwist (ψ : k →+* k) (k ⊗[R] A₀)) r =
+            algebraMap k _ (algebraMap R k r) := IsScalarTower.algebraMap_apply R k _ r
+        rw [hR, ← h]
+        exact congrArg (mk (ψ : k →+* k) (k ⊗[R] A₀))
+          (Algebra.TensorProduct.includeRight.commutes r) }
 
 private theorem formEquivInv_tmul (μ : k) (a : A₀) :
     formEquivInv ψ A₀ (μ ⊗ₜ a) = μ • mk (ψ : k →+* k) (k ⊗[R] A₀) (1 ⊗ₜ a) :=
@@ -408,7 +427,7 @@ variable {ψ A₀} (f : k ⊗[R] A₀ →+* B)
 /-- The **linearization** along the form `A₀` of a `ψ`-semilinear ring homomorphism
 `f : k ⊗[R] A₀ →+* B`: the unique `k`-algebra homomorphism `L` with `L ∘ (ψ ⊗ id) = f`
 (`TauCeti.AlgebraTwist.eq_linearize_iff`). When `ψ` is invertible, `L = f ∘ (ψ⁻¹ ⊗ id)`
-(`TauCeti.AlgebraTwist.linearize_apply`). -/
+(`TauCeti.AlgebraTwist.linearize_apply_of_algEquiv`). -/
 noncomputable def linearize : k ⊗[R] A₀ →ₐ[k] B :=
   (lift (ψ : k →+* k) (k ⊗[R] A₀) f hf).comp (formEquiv ψ A₀).symm.toAlgHom
 
@@ -437,7 +456,7 @@ theorem eq_linearize_iff (L : k ⊗[R] A₀ →ₐ[k] B) :
 
 /-- For an invertible `ψ`, the linearization of `f` is `f ∘ (ψ⁻¹ ⊗ id)`: the inverse of `ψ` is
 applied on the source. -/
-theorem linearize_apply {e : k ≃ₐ[R] k} {f : k ⊗[R] A₀ →+* B}
+theorem linearize_apply_of_algEquiv {e : k ≃ₐ[R] k} {f : k ⊗[R] A₀ →+* B}
     (hf : ∀ μ, f (algebraMap k (k ⊗[R] A₀) μ) = algebraMap k B (((e : k →ₐ[R] k) : k →+* k) μ))
     (x : k ⊗[R] A₀) :
     linearize f hf x = f (Algebra.TensorProduct.map (e.symm : k →ₐ[R] k) (AlgHom.id R A₀) x) := by
