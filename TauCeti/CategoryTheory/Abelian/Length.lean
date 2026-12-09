@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.CategoryTheory.Abelian.Basic
 public import Mathlib.Data.ENat.Monoid
 public import TauCeti.CategoryTheory.Subobject.Length
+import Mathlib.Algebra.Homology.ShortComplex.Exact
 import TauCeti.Algebra.Homology.ShortComplex.SubquotientPresentation
 import TauCeti.CategoryTheory.Abelian.Subobject.Modular
 import TauCeti.Order.ModularLattice.Basic
@@ -27,6 +28,7 @@ uses.
 ## Main results
 
 * `CategoryTheory.length_eq_add_of_shortExact`: **additivity of length** on short exact sequences.
+* `CategoryTheory.length_biprod`: length is additive on binary biproducts.
 * `CategoryTheory.length_eq_add_length_cokernel` and `CategoryTheory.length_eq_length_kernel_add`:
   the length of the target of a monomorphism (the source of an epimorphism) splits along its
   cokernel (kernel).
@@ -79,6 +81,10 @@ theorem length_eq_add_of_shortExact {S : ShortComplex C} (hS : S.ShortExact) :
     Order.krullDim_eq_krullDim_Iic_add_krullDim_Ici (kernelSubobject S.g),
     Order.krullDim_eq_of_orderIso hS.subobjectIicOrderIso,
     Order.krullDim_eq_of_orderIso hS.subobjectIciOrderIso]
+
+/-- **Length is additive on binary biproducts.** -/
+theorem length_biprod (X Y : C) : length (X ⊞ Y) = length X + length Y :=
+  length_eq_add_of_shortExact (ShortComplex.Splitting.ofHasBinaryBiproduct X Y).shortExact
 
 /-- The target of a monomorphism is as long as its source plus its cokernel. -/
 theorem length_eq_add_length_cokernel (f : X ⟶ Y) [Mono f] :
