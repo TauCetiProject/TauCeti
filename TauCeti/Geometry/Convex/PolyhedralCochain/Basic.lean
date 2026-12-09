@@ -94,6 +94,12 @@ theorem finrank_quotient_direction (σ : OrientedCell h k) :
   have := σ.finrank_direction_add
   omega
 
+/-- The dimension of a cell's vector span plus its codimension is the ambient dimension. -/
+theorem finrank_vectorSpan_add (σ : OrientedCell h k) :
+    finrank ℝ (vectorSpan ℝ σ.carrier) + k = finrank ℝ V := by
+  rw [← direction_affineSpan]
+  exact σ.finrank_direction_add
+
 /-- The same polyhedron with the opposite orientation. -/
 def reverse (σ : OrientedCell h k) : OrientedCell h k where
   carrier := σ.carrier

@@ -217,19 +217,32 @@ theorem apply_sub_pos_of_notMem_toExposed [AddRightStrictMono 𝕜] (l : V →L[
   rw [map_sub, sub_pos]
   exact l.apply_lt_of_notMem_toExposed hx hxF hy
 
+/-- A functional exposing a nonempty proper subset is nonzero on some direction
+of the parent set. -/
+theorem exists_apply_ne_zero_of_eq_toExposed (l : V →L[𝕜] 𝕜) {F : Set V}
+    (hl : F = l.toExposed P) (hne : F.Nonempty) (hP : ¬ P ⊆ F) :
+    ∃ v ∈ (affineSpan 𝕜 P).direction, l v ≠ 0 := by
+  rw [hl] at hne hP
+  obtain ⟨x, hx, hxF⟩ := Set.not_subset.mp hP
+  obtain ⟨y, hy⟩ := hne
+  refine ⟨y - x, AffineSubspace.vsub_mem_direction
+    (subset_affineSpan 𝕜 P hy.1) (subset_affineSpan 𝕜 P hx), ?_⟩
+  rw [map_sub]
+  exact sub_ne_zero.mpr (l.apply_lt_of_notMem_toExposed hx hxF hy).ne'
+
 /-- An exposing functional annihilates the direction of its exposed set. -/
-theorem direction_affineSpan_toExposed_le_ker (l : V →L[𝕜] 𝕜) (P : Set V) :
-    (affineSpan 𝕜 (l.toExposed P)).direction ≤ l.toLinearMap.ker := by
-  rw [direction_affineSpan, vectorSpan_def, Submodule.span_le]
+theorem direction_affineSpan_le_ker_of_eq_toExposed (l : V →L[𝕜] 𝕜) {F : Set V}
+    (hl : F = l.toExposed P) : (affineSpan 𝕜 F).direction ≤ l.toLinearMap.ker := by
+  rw [hl, direction_affineSpan, vectorSpan_def, Submodule.span_le]
   rintro _ ⟨x, hx, y, hy, rfl⟩
   exact LinearMap.mem_ker.mpr (by
     simp only [ContinuousLinearMap.coe_coe, vsub_eq_sub, map_sub]
     exact sub_eq_zero.mpr ((l.mem_toExposed_iff_of_mem hy).mp hx).2)
 
 /-- A vector with nonzero functional value lies outside the direction of the exposed set. -/
-theorem notMem_direction_affineSpan_toExposed_of_ne_zero (l : V →L[𝕜] 𝕜) (P : Set V) {v : V}
-    (hv : l v ≠ 0) : v ∉ (affineSpan 𝕜 (l.toExposed P)).direction :=
-  fun h => hv (LinearMap.mem_ker.mp (l.direction_affineSpan_toExposed_le_ker P h))
+theorem notMem_direction_affineSpan_of_eq_toExposed (l : V →L[𝕜] 𝕜) {F : Set V}
+    (hl : F = l.toExposed P) {v : V} (hv : l v ≠ 0) : v ∉ (affineSpan 𝕜 F).direction :=
+  fun h => hv (LinearMap.mem_ker.mp (l.direction_affineSpan_le_ker_of_eq_toExposed hl h))
 
 end Direction
 
