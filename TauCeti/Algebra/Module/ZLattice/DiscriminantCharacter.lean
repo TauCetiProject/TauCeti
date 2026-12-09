@@ -42,6 +42,10 @@ acts on the coset theta series `θ_γ`.
   `ZLattice.IsEven.discriminantQuadraticChar_orthSum`: the pairing and quadratic phases of an
   orthogonal sum factor under `ZLattice.discriminantGroupOrthSumEquiv`, using the product inner
   product and squared norm formulas for `WithLp 2`.
+* `ZLattice.IsEven.sum_discriminantQuadraticChar_orthSum`: the Gauss sum
+  `∑_γ e(q(γ))` of the discriminant form of an orthogonal sum is the product of the Gauss sums of
+  the two summands; `ZLattice.IsEven.finsum_discriminantQuadraticChar_orthSum` is its `finsum`
+  form, which needs no `Fintype` instances.
 * `ZLattice.IsEven.discriminantQuadraticChar_add`:
   `e(q_L(γ + δ)) = e(q_L(γ)) e(q_L(δ)) e(b_L(γ, δ))`.
 * `ZLattice.IsEven.discriminantQuadraticChar_nsmul`,
@@ -195,6 +199,33 @@ theorem discriminantQuadraticChar_orthSum (h : IsEven (orthSum L M))
   simp only [discriminantGroupOrthSumEquiv_mk, discriminantQuadraticChar_mk,
     coe_dualOrthSumEquiv_apply_fst, coe_dualOrthSumEquiv_apply_snd]
   rw [WithLp.prod_norm_sq_eq_of_L2, ofReal_add, mul_add, exp_add]
+
+/-- **The Gauss sum of the discriminant form of an orthogonal sum.** For even full lattices `L` and
+`M`, `∑_{γ ∈ A_{L ⊕ M}} e(q_{L ⊕ M}(γ)) = (∑_{γ ∈ A_L} e(q_L(γ))) · (∑_{δ ∈ A_M} e(q_M(δ)))`. -/
+theorem sum_discriminantQuadraticChar_orthSum (h : IsEven (orthSum L M))
+    [Fintype (DiscriminantGroup (orthSum L M))] [Fintype (DiscriminantGroup L)]
+    [Fintype (DiscriminantGroup M)] :
+    ∑ γ, h.discriminantQuadraticChar γ =
+      (∑ γ, (isEven_orthSum_iff.mp h).1.discriminantQuadraticChar γ) *
+        ∑ δ, (isEven_orthSum_iff.mp h).2.discriminantQuadraticChar δ := by
+  rw [Fintype.sum_mul_sum, ← Fintype.sum_prod_type']
+  exact Fintype.sum_equiv (discriminantGroupOrthSumEquiv L M).toEquiv _ _
+    (discriminantQuadraticChar_orthSum h)
+
+/-- The `finsum` form of `ZLattice.IsEven.sum_discriminantQuadraticChar_orthSum`, which needs no
+`Fintype` instances: the discriminant groups of even lattices are finite. -/
+theorem finsum_discriminantQuadraticChar_orthSum (h : IsEven (orthSum L M)) :
+    ∑ᶠ γ, h.discriminantQuadraticChar γ =
+      (∑ᶠ γ, (isEven_orthSum_iff.mp h).1.discriminantQuadraticChar γ) *
+        ∑ᶠ δ, (isEven_orthSum_iff.mp h).2.discriminantQuadraticChar δ := by
+  have := h.isIntegral.finite_discriminantGroup
+  have := (isEven_orthSum_iff.mp h).1.isIntegral.finite_discriminantGroup
+  have := (isEven_orthSum_iff.mp h).2.isIntegral.finite_discriminantGroup
+  let _ := Fintype.ofFinite (DiscriminantGroup (orthSum L M))
+  let _ := Fintype.ofFinite (DiscriminantGroup L)
+  let _ := Fintype.ofFinite (DiscriminantGroup M)
+  simp only [finsum_eq_sum_of_fintype]
+  exact sum_discriminantQuadraticChar_orthSum h
 
 /-- At the zero class of `L^∨ ⧸ L`, the quadratic phase is `1`. -/
 @[simp]

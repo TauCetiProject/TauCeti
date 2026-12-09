@@ -50,7 +50,8 @@ Kan–Quillen model structure and is not proved here.
 
 * `SSet.constMaps K Z`: the constant maps `Z ⟶ Fun(K, Z)`, and `SSet.evalAt x Z`, evaluation at a
   vertex `x`, which is a retraction of it (`SSet.constMaps_evalAt`); `SSet.curry_evalAt`
-  evaluates curried maps, `SSet.ihomEdgeEquiv_symm_map_evalAt_edge` evaluates the edge defined by
+  evaluates curried maps, `SSet.evalAt_app_ihomObj₀Equiv_symm` evaluates the vertex given by a
+  map, `SSet.ihomEdgeEquiv_symm_map_evalAt_edge` evaluates the edge defined by
   a homotopy, and `SSet.ihomObj₀Equiv_constMaps_app` identifies the vertices of the constant maps.
 * `SSet.IsWeaklyContractible`: weakly contractible simplicial sets.
 * `SSet.IsWeaklyContractible.of_homotopy`: contractible simplicial sets are weakly contractible;
@@ -104,6 +105,16 @@ variable {K} in
 lemma curry_evalAt {Y Z : SSet.{u}} (x : K _⦋0⦌) (f : K ⊗ Y ⟶ Z) :
     curry f ≫ evalAt x Z = lift (const x) (𝟙 Y) ≫ f := by
   simpa [evalAt, comp_lift_assoc] using lift_curry_ihom_ev_app (const x) (𝟙 Y) f
+
+variable {K} in
+/-- Evaluating the vertex of `Fun(K, Z)` given by a map `φ : K ⟶ Z` at a vertex `x` of `K` gives
+`φ x`. -/
+@[simp]
+lemma evalAt_app_ihomObj₀Equiv_symm {Z : SSet.{u}} (x : K _⦋0⦌) (φ : K ⟶ Z) :
+    (evalAt x Z).app _ ((ihomObj₀Equiv K Z).symm φ) = φ.app _ x := by
+  rw [← yonedaEquiv.apply_symm_apply ((ihomObj₀Equiv K Z).symm φ), ← yonedaEquiv_comp,
+    yonedaEquiv_symm_ihomObj₀Equiv_symm]
+  simp [yonedaEquiv_const]
 
 /-- Evaluating the edge of `Fun(K, Z)` defined by a homotopy at a vertex `x` of `K` gives the
 restriction of the homotopy to `{x} × Δ[1]`. -/

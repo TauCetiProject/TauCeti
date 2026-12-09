@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
+public import TauCeti.GroupTheory.SemidirectProduct
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 -- Non-public: the counting argument passes through the quotient by the kernel.
@@ -446,22 +447,16 @@ theorem glMapMulAut_mem_blockTriangularGroup (b : n → α) (g : G) {x : GL n R}
 
 /-- The parabolic subgroup `blockTriangularGroup R b ⋊ G` of `GL n R ⋊[glMapMulAut n R G] G`. -/
 def semidirectBlockTriangularGroup (b : n → α) :
-    Subgroup (GL n R ⋊[glMapMulAut n R G] G) where
-  carrier := {s | s.left ∈ blockTriangularGroup R b}
-  mul_mem' {x y} hx hy := by
-    rw [Set.mem_ofPred_eq, mul_left]
-    exact (blockTriangularGroup R b).mul_mem hx (glMapMulAut_mem_blockTriangularGroup b x.right hy)
-  one_mem' := (blockTriangularGroup R b).one_mem
-  inv_mem' {x} hx := by
-    rw [Set.mem_ofPred_eq, inv_left]
-    exact glMapMulAut_mem_blockTriangularGroup b x.right⁻¹ ((blockTriangularGroup R b).inv_mem hx)
+    Subgroup (GL n R ⋊[glMapMulAut n R G] G) :=
+  SemidirectProduct.leftSubgroup (glMapMulAut n R G) (blockTriangularGroup R b)
+    fun g _ hx ↦ glMapMulAut_mem_blockTriangularGroup b g hx
 
 /-- Membership criterion for `semidirectBlockTriangularGroup`. -/
 @[simp]
 theorem mem_semidirectBlockTriangularGroup_iff (b : n → α)
     (s : GL n R ⋊[glMapMulAut n R G] G) :
     s ∈ semidirectBlockTriangularGroup b ↔ s.left ∈ blockTriangularGroup R b :=
-  Iff.rfl
+  SemidirectProduct.mem_leftSubgroup _ _ _ s
 
 /-- Projection from `semidirectBlockTriangularGroup b` to the `a`-th diagonal block semidirect
 product `GL {i // b i = a} R ⋊ G`. -/
@@ -469,17 +464,20 @@ def semidirectDiagBlock (b : n → α) (a : α) :
     semidirectBlockTriangularGroup (R := R) (G := G) b →*
       GL {i // b i = a} R ⋊[glMapMulAut {i // b i = a} R G] G :=
   MonoidHom.mk'
-    (fun s ↦ ⟨BlockTriangularGroup.diagBlock b a ⟨s.val.left, s.property⟩, s.val.right⟩)
+    (fun s ↦ ⟨BlockTriangularGroup.diagBlock b a
+      ⟨s.val.left, (mem_semidirectBlockTriangularGroup_iff b _).mp s.property⟩, s.val.right⟩)
     fun x y ↦ SemidirectProduct.ext (by
-      have hy' := glMapMulAut_mem_blockTriangularGroup b x.val.right y.property
+      have hx := (mem_semidirectBlockTriangularGroup_iff b _).mp x.property
+      have hy := (mem_semidirectBlockTriangularGroup_iff b _).mp y.property
+      have hy' := glMapMulAut_mem_blockTriangularGroup b x.val.right hy
       have hblock :
           (glMapMulAut n R G x.val.right y.val.left : Matrix n n R).toSquareBlock b a =
           (glMapMulAut {i // b i = a} R G x.val.right
-            (BlockTriangularGroup.diagBlock b a ⟨y.val.left, y.property⟩) :
+            (BlockTriangularGroup.diagBlock b a ⟨y.val.left, hy⟩) :
             Matrix {i // b i = a} {i // b i = a} R) := by
         ext i j; simp [BlockTriangularGroup.coe_diagBlock]
       have hmul := Matrix.BlockTriangular.toSquareBlock_mul
-        (mem_blockTriangularGroup_iff.mp x.property) (mem_blockTriangularGroup_iff.mp hy') a
+        (mem_blockTriangularGroup_iff.mp hx) (mem_blockTriangularGroup_iff.mp hy') a
       ext i j
       simpa [BlockTriangularGroup.coe_diagBlock, hblock] using congrFun (congrFun hmul i) j) rfl
 
