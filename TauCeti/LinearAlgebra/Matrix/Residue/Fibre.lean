@@ -29,7 +29,8 @@ TauCetiProject/TauCeti#50938 by sqrt-of-2.
 ## Main declarations
 
 * `Matrix.residueMatrixAction ι`: the action `(b, a) • X = b X a⁻¹` through `ι`.
-* `Matrix.detRatio red`: the character `(b, a) ↦ det b' / det a'` with values in `Sˣ`.
+* `Matrix.detRatio red`: the character `(b, a) ↦ det b' / det a'` with values in `Sˣ`
+  (`Matrix.detRatio_apply`).
 * `Matrix.residueMatrixRep ι red ψ`: the twisted action, from `Representation.funLeft`.
 * `Matrix.residuePointDatum ι red P`: the indicator of the image of the fibre over `P`.
 * `Matrix.residueMatrixRep_residuePointDatum`: the transport law `P ↦ b' P a'⁻¹`.
@@ -108,14 +109,11 @@ def detRatio (red : R →+* S) : GL m R × GL n R →* Sˣ :=
   (Units.map (detMonoidHom.comp red.mapMatrix.toMonoidHom)).comp (MonoidHom.fst _ _) /
     (Units.map (detMonoidHom.comp red.mapMatrix.toMonoidHom)).comp (MonoidHom.snd _ _)
 
-/-- The determinant ratio times `det a'` is `det b'`. -/
-theorem val_detRatio_mul_det (red : R →+* S) (b : GL m R) (a : GL n R) :
-    (detRatio red (b, a) : S) * ((a : Matrix n n R).map red).det =
-      ((b : Matrix m m R).map red).det := by
-  have h : detRatio red (b, a) * Units.map (detMonoidHom.comp red.mapMatrix.toMonoidHom) a =
-      Units.map (detMonoidHom.comp red.mapMatrix.toMonoidHom) b := by
-    simp [detRatio]
-  simpa using congrArg Units.val h
+/-- The value of the determinant ratio: the unit `det b'` divided by the unit `det a'`. -/
+theorem detRatio_apply (red : R →+* S) (b : GL m R) (a : GL n R) :
+    detRatio red (b, a) = Units.map (detMonoidHom.comp red.mapMatrix.toMonoidHom) b /
+      Units.map (detMonoidHom.comp red.mapMatrix.toMonoidHom) a :=
+  (rfl)
 
 variable [CommSemiring k]
 
