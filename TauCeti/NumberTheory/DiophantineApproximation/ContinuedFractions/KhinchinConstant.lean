@@ -32,6 +32,7 @@ at most `log (k + 1) / (k + 1) ^ 2 / log 2`, and the series `∑ log n / n ^ 2` 
 
 ## Main statements
 
+* `TauCeti.khinchinTerm_le`: the term of index `k` is at most `log (k + 1) / (k + 1) ^ 2 / log 2`.
 * `TauCeti.summable_khinchinTerm`: the series that defines Khinchin's constant converges.
 * `TauCeti.log_khinchinConstant`: the logarithm of Khinchin's constant is the sum of the series.
 * `TauCeti.khinchinTerm_zero`, `TauCeti.khinchinTerm_one`: the term of the digit `1` is `0`, and
@@ -71,9 +72,8 @@ theorem khinchinTerm_zero : khinchinTerm 0 = 0 := by
 /-- The term of the digit `2` is `log (9 / 8)`. -/
 @[simp]
 theorem khinchinTerm_one : khinchinTerm 1 = log (9 / 8) := by
-  rw [khinchinTerm_apply, Nat.cast_one, one_add_one_eq_two, mul_div_right_comm,
-    div_self (log_pos one_lt_two).ne', one_mul]
-  norm_num
+  rw [khinchinTerm_apply, mul_div_right_comm]
+  norm_num [(log_pos one_lt_two).ne']
 
 /-- The terms of the series that defines Khinchin's constant are nonnegative. -/
 theorem khinchinTerm_nonneg (k : ℕ) : 0 ≤ khinchinTerm k := by
@@ -83,11 +83,10 @@ theorem khinchinTerm_nonneg (k : ℕ) : 0 ≤ khinchinTerm k := by
     log_nonneg (le_add_of_nonneg_right (by positivity))
   exact div_nonneg (mul_nonneg h1 h2) (log_nonneg one_le_two)
 
-/-- The series that defines Khinchin's constant converges. -/
-theorem summable_khinchinTerm : Summable khinchinTerm := by
-  have hs : Summable fun k : ℕ ↦ log ((k : ℝ) + 1) / ((k : ℝ) + 1) ^ 2 := by
-    simpa only [Nat.cast_add_one] using (summable_nat_add_iff 1).mpr summable_log_div_sq
-  refine .of_nonneg_of_le khinchinTerm_nonneg (fun k ↦ ?_) (hs.div_const (log 2))
+/-- The comparison bound for the terms of the series that defines Khinchin's constant: the term
+of index `k` is at most `log (k + 1) / (k + 1) ^ 2 / log 2`. -/
+theorem khinchinTerm_le (k : ℕ) :
+    khinchinTerm k ≤ log ((k : ℝ) + 1) / ((k : ℝ) + 1) ^ 2 / log 2 := by
   have hL : 0 ≤ log ((k : ℝ) + 1) := log_nonneg (le_add_of_nonneg_left k.cast_nonneg)
   -- `log (1 + u) ≤ u` and `u = 1 / ((k + 1) (k + 3)) ≤ 1 / (k + 1) ^ 2`.
   have hu : log (1 + 1 / (((k : ℝ) + 1) * ((k : ℝ) + 3))) ≤ 1 / ((k : ℝ) + 1) ^ 2 := by
@@ -97,6 +96,12 @@ theorem summable_khinchinTerm : Summable khinchinTerm := by
     linarith
   rw [khinchinTerm_apply, ← mul_one_div (log ((k : ℝ) + 1))]
   exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hu hL) (log_nonneg one_le_two)
+
+/-- The series that defines Khinchin's constant converges. -/
+theorem summable_khinchinTerm : Summable khinchinTerm := by
+  have hs : Summable fun k : ℕ ↦ log ((k : ℝ) + 1) / ((k : ℝ) + 1) ^ 2 := by
+    simpa only [Nat.cast_add_one] using (summable_nat_add_iff 1).mpr summable_log_div_sq
+  exact .of_nonneg_of_le khinchinTerm_nonneg khinchinTerm_le (hs.div_const (log 2))
 
 /-- Khinchin's constant: the exponential of the sum over the digits `a ≥ 1` of
 `log a * log (1 + 1 / (a (a + 2))) / log 2`. -/
