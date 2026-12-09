@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
+import TauCeti.Topology.Algebra.GroupAction.Effective
 
 /-!
 # Descent of continuous `1`-cocycles along a quotient map
@@ -49,21 +50,16 @@ variable {G : Type*} [Group G] [TopologicalSpace G]
   [DistribMulAction G M]
 
 /-- The elements of `G` that act trivially on `M` and at which the continuous `1`-cocycle `z`
-vanishes. -/
-def cocycleKer (z : Z1 G M) : Subgroup G where
-  carrier := {g | (∀ m : M, g • m = m) ∧ (z : G → M) g = 0}
-  mul_mem' {a b} ha hb := ⟨fun m ↦ by rw [mul_smul, hb.1, ha.1],
-    (apply_mul_eq_of_mem_Z1 z.property a hb.2).trans ha.2⟩
-  one_mem' := ⟨one_smul G, groupCohomology.map_one_of_isCocycle₁ (mem_Z1_iff.1 z.property).2⟩
-  inv_mem' {a} ha := ⟨fun m ↦ by rw [inv_smul_eq_iff, ha.1], by
-    rw [(mem_Z1_iff.1 z.property).2.apply_inv_eq_neg_of_smul_eq_self (by rw [ha.2, smul_zero]),
-      ha.2, neg_zero]⟩
+vanishes: the meet of the action kernel and the zero locus `groupCohomology.zeroLocus` of `z`. -/
+def cocycleKer (z : Z1 G M) : Subgroup G :=
+  (MulAction.toPermHom G M).ker ⊓ groupCohomology.zeroLocus (mem_Z1_iff.1 z.property).2
 
 /-- Membership in `cocycleKer z`: acting trivially on `M` and being a zero of `z`. -/
 @[simp]
 theorem mem_cocycleKer {z : Z1 G M} {g : G} :
-    g ∈ cocycleKer z ↔ (∀ m : M, g • m = m) ∧ (z : G → M) g = 0 :=
-  Iff.rfl
+    g ∈ cocycleKer z ↔ (∀ m : M, g • m = m) ∧ (z : G → M) g = 0 := by
+  simp only [cocycleKer, Subgroup.mem_inf, ker_toPermHom_eq_iInf_stabilizer, Subgroup.mem_iInf,
+    MulAction.mem_stabilizer_iff, groupCohomology.mem_zeroLocus]
 
 /-- `cocycleKer z` is a normal subgroup of `G`. -/
 instance cocycleKer_normal (z : Z1 G M) : (cocycleKer z).Normal where
@@ -81,13 +77,9 @@ instance cocycleKer_normal (z : Z1 G M) : (cocycleKer z).Normal where
 /-- `cocycleKer z` is closed when `M` is T1 and `G` acts continuously on `M`. -/
 theorem isClosed_cocycleKer [T1Space M] [ContinuousSMul G M] (z : Z1 G M) :
     IsClosed (cocycleKer z : Set G) := by
-  have h : (cocycleKer z : Set G) =
-      (⋂ m : M, (fun g : G ↦ g • m) ⁻¹' {m}) ∩ (z : G → M) ⁻¹' {0} := by
-    ext g
-    simp
-  rw [h]
-  exact (isClosed_iInter fun m ↦ isClosed_singleton.preimage (continuous_id.smul continuous_const))
-    |>.inter (isClosed_singleton.preimage (mem_Z1_iff.1 z.property).1)
+  rw [cocycleKer, Subgroup.coe_inf, groupCohomology.coe_zeroLocus]
+  exact (isClosed_ker_toPermHom G M fun m ↦ continuous_id.smul continuous_const).inter
+    (isClosed_singleton.preimage (mem_Z1_iff.1 z.property).1)
 
 end CocycleKer
 
@@ -99,33 +91,49 @@ variable {G : Type*} [Group G] [TopologicalSpace G] {H : Type*} [Group H] [Topol
   {r : G →ₜ* H} (hr : IsQuotientMap r) (hsmul : ∀ (g : G) (m : M), r g • m = g • m)
 
 omit [DistribMulAction H M] in
-/-- A continuous `1`-cocycle vanishing on the kernel of a surjection `r` takes the same value at
-`g` and at the chosen preimage of `r g`. -/
-private theorem apply_surjInv_eq (hrs : Function.Surjective r) (z : Z1 G M)
+/-- A continuous `1`-cocycle vanishing on the kernel of `r` is constant on the fibres of `r`. -/
+private theorem factorsThrough_of_apply_eq_zero (z : Z1 G M)
+    (hz : ∀ g : G, r g = 1 → (z : G → M) g = 0) :
+    Function.FactorsThrough (z : G → M) r.toContinuousMap := fun g g' h ↦ by
+  rw [ContinuousMonoidHom.coe_toContinuousMap] at h
+  have hg : r (g⁻¹ * g') = 1 := by rw [map_mul, map_inv, h, inv_mul_cancel]
+  rw [← apply_mul_eq_of_mem_Z1 z.property g (hz _ hg), mul_inv_cancel_left]
+
+include hr in
+omit [IsTopologicalAddGroup M] [DistribMulAction G M] [DistribMulAction H M] in
+/-- `r` is a quotient map also as a bundled continuous map, the form `IsQuotientMap.lift` takes. -/
+private theorem isQuotientMap_toContinuousMap : IsQuotientMap r.toContinuousMap := by
+  rwa [ContinuousMonoidHom.coe_toContinuousMap]
+
+omit [DistribMulAction H M] in
+/-- The lift of a continuous `1`-cocycle `z` along `r` takes the value `z g` at `r g`. -/
+private theorem lift_toContinuousMap_apply (z : Z1 G M)
     (hz : ∀ g : G, r g = 1 → (z : G → M) g = 0) (g : G) :
-    (z : G → M) (Function.surjInv hrs (r g)) = (z : G → M) g := by
-  set g' := Function.surjInv hrs (r g)
-  have hg : r (g'⁻¹ * g) = 1 := by rw [map_mul, map_inv, Function.surjInv_eq hrs, inv_mul_cancel]
-  rw [← apply_mul_eq_of_mem_Z1 z.property g' (hz _ hg), mul_inv_cancel_left]
+    (isQuotientMap_toContinuousMap hr).lift ⟨(z : G → M), (mem_Z1_iff.1 z.property).1⟩
+      (factorsThrough_of_apply_eq_zero z hz) (r g) = (z : G → M) g := by
+  have h := DFunLike.congr_fun ((isQuotientMap_toContinuousMap hr).lift_comp
+    ⟨(z : G → M), (mem_Z1_iff.1 z.property).1⟩ (factorsThrough_of_apply_eq_zero z hz)) g
+  rwa [ContinuousMap.comp_apply, ContinuousMonoidHom.coe_toContinuousMap, ContinuousMap.coe_mk]
+    at h
 
 /-- The descent along a quotient map `r : G →ₜ* H` of a continuous `1`-cocycle `z` vanishing on
 the kernel of `r`, a continuous `1`-cocycle on `H` whose value at `σ` is the value of `z` at any
-preimage of `σ`. -/
+preimage of `σ`. Its underlying map is the lift `Topology.IsQuotientMap.lift` of `z` along `r`. -/
 noncomputable def descendZ1Along (z : Z1 G M) (hz : ∀ g : G, r g = 1 → (z : G → M) g = 0) :
     Z1 H M :=
-  ⟨fun σ ↦ (z : G → M) (Function.surjInv hr.surjective σ), by
-    refine mem_Z1_iff.2 ⟨hr.continuous_iff.2 ?_, fun σ τ ↦ ?_⟩
-    · exact (mem_Z1_iff.1 z.property).1.congr fun g ↦ (apply_surjInv_eq hr.surjective z hz g).symm
-    · obtain ⟨g, rfl⟩ := hr.surjective σ
-      obtain ⟨h, rfl⟩ := hr.surjective τ
-      simp only [← map_mul, apply_surjInv_eq hr.surjective z hz, hsmul,
-        (mem_Z1_iff.1 z.property).2 g h]⟩
+  ⟨(isQuotientMap_toContinuousMap hr).lift ⟨(z : G → M), (mem_Z1_iff.1 z.property).1⟩
+      (factorsThrough_of_apply_eq_zero z hz), by
+    refine mem_Z1_iff.2 ⟨ContinuousMap.continuous _, fun σ τ ↦ ?_⟩
+    obtain ⟨g, rfl⟩ := hr.surjective σ
+    obtain ⟨h, rfl⟩ := hr.surjective τ
+    simp only [← map_mul, lift_toContinuousMap_apply hr z hz, hsmul,
+      (mem_Z1_iff.1 z.property).2 g h]⟩
 
 /-- The descent takes at `r g` the value the original cocycle takes at `g`. -/
 @[simp]
 theorem descendZ1Along_apply (z : Z1 G M) (hz : ∀ g : G, r g = 1 → (z : G → M) g = 0) (g : G) :
     (descendZ1Along hr hsmul z hz : H → M) (r g) = (z : G → M) g :=
-  apply_surjInv_eq hr.surjective z hz g
+  lift_toContinuousMap_apply hr z hz g
 
 /-- Pulling the descent of `z` back along `r` returns the class of `z`. -/
 theorem explicitMap1_descendZ1Along [ContinuousSMul G M] [ContinuousSMul H M] (z : Z1 G M)

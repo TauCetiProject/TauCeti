@@ -84,8 +84,9 @@ theorem finite_setOf_explicitRes1_inertiaGroup_eq_zero (S : Set (HeightOneSpectr
   obtain ⟨E, _, _, hE⟩ := (krullTopology_mem_nhds_one_iff_of_normal F (AlgebraicClosure F)
     ((MulAction.toPermHom G V).ker : Set G)).1 ((isOpen_ker_toPermHom G V).mem_nhds (one_mem _))
   have : NumberField E := NumberField.of_module_finite F E
-  have hNV {g : G} (hg : g ∈ (MulAction.toPermHom G V).ker) (m : V) : g • m = m :=
-    congrArg (· m) (MonoidHom.mem_ker.1 hg)
+  have hNV {g : G} (hg : g ∈ (MulAction.toPermHom G V).ker) (m : V) : g • m = m := by
+    rw [ker_toPermHom_eq_iInf_stabilizer, Subgroup.mem_iInf] at hg
+    exact MulAction.mem_stabilizer_iff.1 (hg m)
   have hEV {g : G} (hg : g ∈ E.fixingSubgroup) (m : V) : g • m = m := hNV (hE hg) m
   -- `T`: the places in `S` and those ramified in `E`; inertia outside `T` fixes `E`
   let T := S ∪ (Chebotarev.ramifiedPrimes F E : Set (HeightOneSpectrum (𝓞 F)))
