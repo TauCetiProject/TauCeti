@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Order.Bounds.Defs
 public import TauCeti.Analysis.NeuralNetwork.Robustness.Margin
 public import TauCeti.Geometry.Neuromanifold.MLP.Basic
+import TauCeti.Algebra.Module.Basic
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.LinearAlgebra.Matrix.Notation
@@ -114,11 +115,6 @@ theorem ibpAffine_snd (W : Matrix m n 𝕜) (b : m → 𝕜) (l u : n → 𝕜) 
 section Ordered
 
 variable [IsStrictOrderedRing 𝕜]
-
-/-- Halving `a + a` gives `a`; this computes the centre and radius of a symmetric box. -/
-private theorem inv_two_smul_add_self {V : Type*} [AddCommGroup V] [Module 𝕜 V] (a : V) :
-    (2 : 𝕜)⁻¹ • (a + a) = a := by
-  rw [← two_smul 𝕜, inv_smul_smul₀ two_ne_zero]
 
 /-- On a degenerate box `Set.Icc l l` both interval bounds of an affine layer are its value at
 `l`. -/
