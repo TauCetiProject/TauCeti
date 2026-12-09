@@ -62,7 +62,7 @@ of the entries alone is not enough: `!![p, 0; 0, 1]` has integral entries, but i
   entries.
 * `TauCeti.GLPadicInt.isOpen`, `TauCeti.GLPadicInt.isCompact`: `GLₙ(ℤ_p)` is open and compact.
 * `TauCeti.GLPadicInt.isCompact_openSubgroup`: the set underlying `openSubgroup p`
-  is compact, projected from the packaged compact open subgroup.
+  is compact.
 * `PadicInt.exists_eq_one_add_pow_smul_of_mem_ker`: an invertible matrix over `ℤ_p` that reduces
   to `1` modulo `p ^ m` is `1 + p ^ m C` for a matrix `C` over `ℤ_p`.
 * `PadicInt.exists_mapGL_inv_mul_mem_ker_toZModPow`: strong approximation for `SLₙ`, every
@@ -212,14 +212,7 @@ theorem toSubgroup_openSubgroup {n : Type u} [Fintype n] [DecidableEq n]
     (p : ℕ) [Fact p.Prime] :
     (openSubgroup (n := n) p).toSubgroup = TauCeti.GLPadicInt n p := (rfl)
 
-/-- The subgroup `GL n ℤ_[p]` of `GL n ℚ_[p]`, packaged as a compact open subgroup:
-`openSubgroup p` together with its compactness. Its underlying open subgroup is
-`openSubgroup p`, its compactness is `TauCeti.CompactOpenSubgroup.isCompact`, and the
-subtype of its underlying subgroup is a compact space by
-`TauCeti.CompactOpenSubgroup.compactSpace_toSubgroup`. The definitional equality between
-the packaged subgroup and `openSubgroup p` is recorded by
-`toOpenSubgroup_compactOpenSubgroup`, and `isCompact_openSubgroup` transports
-its compactness to the open subgroup. -/
+/-- `GL n ℤ_[p]` as a compact open subgroup of `GL n ℚ_[p]`. -/
 noncomputable def compactOpenSubgroup {n : Type u} [Fintype n] [DecidableEq n]
     (p : ℕ) [Fact p.Prime] : TauCeti.CompactOpenSubgroup (GL n ℚ_[p]) where
   toOpenSubgroup := openSubgroup (n := n) p
@@ -231,18 +224,13 @@ theorem toOpenSubgroup_compactOpenSubgroup {n : Type u} [Fintype n] [DecidableEq
     (p : ℕ) [Fact p.Prime] :
     (compactOpenSubgroup (n := n) p).toOpenSubgroup = openSubgroup p := (rfl)
 
-/-- The subgroup `GL n ℤ_[p]` of `GL n ℚ_[p]`, as the set underlying `openSubgroup p`,
-is compact: this is the compactness of the packaged compact open subgroup
-`compactOpenSubgroup p`, projected from the package. -/
+/-- The set underlying `openSubgroup p` is compact. -/
 theorem isCompact_openSubgroup {n : Type u} [Fintype n] [DecidableEq n]
     (p : ℕ) [Fact p.Prime] :
     IsCompact (openSubgroup (n := n) p : Set (GL n ℚ_[p])) :=
   (compactOpenSubgroup (n := n) p).isCompact
 
-/-- The subtype of `openSubgroup p` is a compact space: this is
-`TauCeti.CompactOpenSubgroup.compactSpace_toSubgroup` applied to the packaged compact
-open subgroup `compactOpenSubgroup p`, whose underlying subgroup is definitionally
-the subgroup underlying `openSubgroup p`. -/
+/-- `GL n ℤ_[p]`, as the subtype of `openSubgroup p`, is a compact space. -/
 instance instCompactSpaceOpenSubgroup {n : Type u} [Fintype n]
     [DecidableEq n] (p : ℕ) [Fact p.Prime] :
     CompactSpace ↥(openSubgroup (n := n) p) :=
