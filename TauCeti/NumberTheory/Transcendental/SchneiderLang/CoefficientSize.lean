@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.NumberField.House
+public import TauCeti.NumberTheory.NumberField.House
 public import TauCeti.NumberTheory.Transcendental.SchneiderLang.Auxiliary
+import TauCeti.Analysis.SpecialFunctions.Exponential.MulPow
 import TauCeti.Data.Nat.Choose.Multinomial
 import TauCeti.NumberTheory.Height.House
-import TauCeti.NumberTheory.NumberField.House
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
@@ -34,8 +34,8 @@ nonzero coefficient from below: `1 ≤ Λ (M) * ‖mvTaylorCoeff F (s · y) σ�
 
 ## Main results
 
-* `TauCeti.SchneiderLang.exists_map_eq_factorial_mul_mvTaylorCoeff_auxiliaryFunction`: the Taylor
-  coefficients at `s · y` are algebraic, of size `(a (M), H (M))`.
+* `TauCeti.SchneiderLang.exists_map_eq_prod_factorial_mul_mvTaylorCoeff_auxiliaryFunction`: `σ!`
+  times the Taylor coefficients at `s · y` are algebraic, of size `(a (M), H (M))`.
 * `TauCeti.SchneiderLang.one_le_auxiliaryLiouvilleBound_mul_norm_mvTaylorCoeff`: Liouville's
   inequality for these coefficients.
 
@@ -60,7 +60,7 @@ variable {n d₀ d₁ T S₁ : ℕ}
 /-! ### The exponent of the denominator and the bound for the house -/
 
 /-- The exponent `a (M) = d₀ T + M + d₁ n T S₁` of the common denominator that clears the
-denominators of the Taylor coefficients of total degree `M`, at the points `s · y` with
+denominators of `σ!` times the Taylor coefficients of total degree `M`, at the points `s · y` with
 `s j ≤ S₁`, of an auxiliary function with cutoff `T`. -/
 def auxiliaryDenomExponent (n d₀ d₁ T S₁ M : ℕ) : ℕ :=
   d₀ * T + M + d₁ * n * T * S₁
@@ -83,10 +83,10 @@ theorem auxiliaryDenomExponent_mono (n d₀ d₁ T S₁ : ℕ) :
   simp only [auxiliaryDenomExponent_def]
   gcongr
 
-/-- The bound `H (M)` for the house of `δ ^ a (M)` times the Taylor coefficients of total degree
-`M`, at the points `s · y` with `s j ≤ S₁`, of an auxiliary function with cutoff `T` and integer
-coefficients of absolute value at most `exp N`; the data have denominator `δ` and houses at most
-`G`. -/
+/-- The bound `H (M)` for the house of `δ ^ a (M)` times `σ!` times the Taylor coefficients of
+total degree `M`, at the points `s · y` with `s j ≤ S₁`, of an auxiliary function with cutoff `T`
+and integer coefficients of absolute value at most `exp N`; the data have denominator `δ` and
+houses at most `G`. -/
 noncomputable def auxiliaryHouseBound (n d₀ d₁ T S₁ δ : ℕ) (G N : ℝ) (M : ℕ) : ℝ :=
   ((T : ℝ) + 1) ^ (d₀ + d₁) * (δ : ℝ) ^ auxiliaryDenomExponent n d₀ d₁ T S₁ M * Real.exp N *
     ((δ : ℝ) ^ 2 * M + n * S₁ * G + 1) ^ (d₀ * T) * (d₁ * T * G + 1) ^ M *
@@ -179,21 +179,6 @@ private theorem cexp_sum_auxiliaryFrequency_mul (x : Fin d₁ → Fin n → ℂ)
   refine (sum_comm.trans (sum_congr rfl fun j _ ↦ sum_comm)).trans (sum_comm.trans ?_)
   exact sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ sum_congr rfl fun v _ ↦ by ring
 
-/-- Multiplying a Taylor coefficient of a one-variable exponential monomial by `σ!` removes its
-denominators. -/
-private theorem factorial_mul_sum_choose_mul_pow (τ σ : ℕ) (ξ w : ℂ) :
-    (σ ! : ℂ) * ∑ k ∈ range (σ + 1), (τ.choose k : ℂ) * ξ ^ (τ - k) * (w ^ (σ - k) / (σ - k)!) =
-      ∑ k ∈ range (σ + 1), ((τ.choose k * σ.descFactorial k : ℕ) : ℂ) * ξ ^ (τ - k) *
-        w ^ (σ - k) := by
-  rw [mul_sum]
-  refine sum_congr rfl fun k hk ↦ ?_
-  have hfac : (σ ! : ℂ) = ((σ - k)! : ℂ) * σ.descFactorial k := mod_cast
-    (Nat.factorial_mul_descFactorial (Nat.lt_succ_iff.1 (mem_range.1 hk))).symm
-  have hne : ((σ - k)! : ℂ) ≠ 0 := mod_cast (Nat.factorial_pos _).ne'
-  rw [hfac]
-  push_cast
-  field_simp
-
 variable {K : Type*} [Field K]
 
 /-- The number `σ! · mvTaylorCoeff F (s · y) σ` computed in a field `K`, for the auxiliary function
@@ -227,7 +212,7 @@ private theorem map_coeffValue (ι₀ : K →+* ℂ) (h : d₀ ≤ n) {x : Fin d
       ((σ v)! : ℂ) * ∑ k ∈ range (σ v + 1), ((auxiliaryExponent h a.1 v).choose k : ℂ) *
         (∑ j, s j • y j) v ^ (auxiliaryExponent h a.1 v - k) *
           (auxiliaryFrequency x a.2 v ^ (σ v - k) / (σ v - k)!) := by
-    rw [factorial_mul_sum_choose_mul_pow, auxiliaryFrequency_apply]
+    rw [factorial_mul_sum_range_choose_mul_pow_mul_div_factorial, auxiliaryFrequency_apply]
     refine sum_congr rfl fun k _ ↦ ?_
     obtain hv | hv := lt_or_ge (v : ℕ) d₀
     · rw [hP v hv]
@@ -241,119 +226,6 @@ private theorem map_coeffValue (ι₀ : K →+* ℂ) (h : d₀ ≤ n) {x : Fin d
 section Size
 
 variable [NumberField K] {δ : ℕ} {G : ℝ}
-
-/-- The sum that bounds the house of one coordinate factor of a Taylor coefficient. -/
-private theorem sum_choose_mul_descFactorial_mul_pow_le {τ σ M : ℕ} {B W : ℝ} (hB : 0 ≤ B)
-    (hW : 1 ≤ W) (hσ : σ ≤ M) :
-    ∑ k ∈ range (σ + 1), ((τ.choose k * σ.descFactorial k * δ ^ (2 * k) : ℕ) : ℝ) *
-        (B ^ (τ - k) * W ^ (σ - k)) ≤ ((δ : ℝ) ^ 2 * M + B) ^ τ * W ^ σ := by
-  have hW₀ : 0 ≤ W := zero_le_one.trans hW
-  have hterm : ∀ k ∈ range (σ + 1), ((τ.choose k * σ.descFactorial k * δ ^ (2 * k) : ℕ) : ℝ) *
-      (B ^ (τ - k) * W ^ (σ - k)) ≤ ((δ : ℝ) ^ 2 * M) ^ k * B ^ (τ - k) * τ.choose k * W ^ σ := by
-    intro k _
-    have hdesc : (σ.descFactorial k : ℝ) ≤ (M : ℝ) ^ k := mod_cast
-      (Nat.descFactorial_le_pow σ k).trans (Nat.pow_le_pow_left hσ k)
-    have hWk : W ^ (σ - k) ≤ W ^ σ := pow_le_pow_right₀ hW (Nat.sub_le σ k)
-    push_cast
-    calc (τ.choose k : ℝ) * σ.descFactorial k * (δ : ℝ) ^ (2 * k) * (B ^ (τ - k) * W ^ (σ - k))
-        ≤ (τ.choose k : ℝ) * (M : ℝ) ^ k * (δ : ℝ) ^ (2 * k) * (B ^ (τ - k) * W ^ σ) := by
-          gcongr
-      _ = _ := by ring
-  have hzero : ∀ k ∈ range (σ + 1),
-      ((δ : ℝ) ^ 2 * M) ^ k * B ^ (τ - k) * τ.choose k ≠ 0 → k ≤ τ := fun k _ hk ↦ by
-    by_contra hkτ
-    exact hk (by simp [Nat.choose_eq_zero_of_lt (not_le.1 hkτ)])
-  refine (sum_le_sum hterm).trans ?_
-  rw [← sum_mul, add_pow, ← sum_filter_of_ne hzero]
-  refine mul_le_mul_of_nonneg_right (sum_le_sum_of_subset_of_nonneg (fun k hk ↦ ?_)
-    fun _ _ _ ↦ by positivity) (pow_nonneg hW₀ σ)
-  simp only [mem_filter, mem_range] at hk ⊢
-  omega
-
-/-- One coordinate factor of a Taylor coefficient: if `δ ξ` and `δ w` are algebraic integers of
-houses at most `B` and `W`, then `δ ^ (τ + σ)` clears the denominator of the factor of order `σ`
-for the exponent `τ`, and the house of the product is at most `(δ² M + B) ^ τ W ^ σ` for
-`σ ≤ M`. -/
-private theorem isIntegral_house_coordFactor_le {ξ w : K} {B W : ℝ}
-    (hξ : IsIntegral ℤ ((δ : K) * ξ) ∧ NumberField.house ((δ : K) * ξ) ≤ B)
-    (hw : IsIntegral ℤ ((δ : K) * w) ∧ NumberField.house ((δ : K) * w) ≤ W) (hW : 1 ≤ W) (τ : ℕ)
-    {σ M : ℕ} (hσ : σ ≤ M) :
-    IsIntegral ℤ ((δ : K) ^ (τ + σ) * ∑ k ∈ range (σ + 1),
-        ((τ.choose k * σ.descFactorial k : ℕ) : K) * ξ ^ (τ - k) * w ^ (σ - k)) ∧
-      NumberField.house ((δ : K) ^ (τ + σ) * ∑ k ∈ range (σ + 1),
-        ((τ.choose k * σ.descFactorial k : ℕ) : K) * ξ ^ (τ - k) * w ^ (σ - k)) ≤
-        ((δ : ℝ) ^ 2 * M + B) ^ τ * W ^ σ := by
-  have hB : 0 ≤ B := (NumberField.house_nonneg _).trans hξ.2
-  have hterm : ∀ k ∈ range (σ + 1), (δ : K) ^ (τ + σ) *
-      (((τ.choose k * σ.descFactorial k : ℕ) : K) * ξ ^ (τ - k) * w ^ (σ - k)) =
-        ((τ.choose k * σ.descFactorial k * δ ^ (2 * k) : ℕ) : K) *
-          (((δ : K) * ξ) ^ (τ - k) * ((δ : K) * w) ^ (σ - k)) := by
-    intro k hk
-    obtain hkτ | hkτ := le_or_gt k τ
-    · have hτ : τ + σ = 2 * k + (τ - k) + (σ - k) := by
-        have := Nat.lt_succ_iff.1 (mem_range.1 hk)
-        omega
-      rw [hτ]
-      push_cast
-      ring
-    · simp [Nat.choose_eq_zero_of_lt hkτ]
-  refine ⟨IsIntegral.pow_mul_sum fun k hk ↦ ?_,
-    (NumberField.house_pow_mul_sum_le fun k hk ↦ ?_).trans
-      (sum_choose_mul_descFactorial_mul_pow_le hB hW hσ)⟩
-  · rw [hterm k hk]
-    exact (isIntegral_natCast _).mul ((hξ.1.pow _).mul (hw.1.pow _))
-  · rw [hterm k hk, NumberField.house_nat_mul]
-    exact mul_le_mul_of_nonneg_left (NumberField.house_mul_le_of_le
-      (NumberField.house_pow_le_of_le hξ.2 _) (NumberField.house_pow_le_of_le hw.2 _))
-      (Nat.cast_nonneg _)
-
-/-- A frequency coordinate `∑ i, t i * X i v` with `t i ≤ T` has denominator `δ` and house at most
-`d₁ T G + 1`. -/
-private theorem isIntegral_house_frequency_le {X : Fin d₁ → Fin n → K}
-    (hX : ∀ i v, IsIntegral ℤ ((δ : K) * X i v) ∧ NumberField.house ((δ : K) * X i v) ≤ G)
-    (t : Fin d₁ → Fin (T + 1)) (v : Fin n) :
-    IsIntegral ℤ ((δ : K) * ∑ i, ((t i : ℕ) : K) * X i v) ∧
-      NumberField.house ((δ : K) * ∑ i, ((t i : ℕ) : K) * X i v) ≤ d₁ * T * G + 1 := by
-  have hterm (i : Fin d₁) : (δ : K) * (((t i : ℕ) : K) * X i v) =
-      ((t i : ℕ) : K) * ((δ : K) * X i v) := mul_left_comm _ _ _
-  simp only [mul_sum, hterm]
-  refine ⟨IsIntegral.sum _ fun i _ ↦ (isIntegral_natCast _).mul (hX i v).1,
-    (NumberField.house_sum_le_sum_house _ _).trans ?_⟩
-  calc ∑ i, NumberField.house (((t i : ℕ) : K) * ((δ : K) * X i v)) ≤ ∑ _i : Fin d₁, (T : ℝ) * G :=
-        sum_le_sum fun i _ ↦ by
-          rw [NumberField.house_nat_mul]
-          exact mul_le_mul (mod_cast Nat.lt_succ_iff.1 (t i).isLt) (hX i v).2
-            (NumberField.house_nonneg _) T.cast_nonneg
-    _ ≤ d₁ * T * G + 1 := by simp [mul_assoc]
-
-/-- The product of the powers of the `E i j` in a Taylor coefficient at `s · y` with `s j ≤ S₁`:
-some power `δ ^ e` with `e ≤ d₁ n T S₁` clears its denominator, and the house of the product is
-at most `G ^ (d₁ n T S₁)`. -/
-private theorem exists_isIntegral_house_prod_pow_le (hG : 1 ≤ G) {E : Fin d₁ → Fin n → K}
-    (hE : ∀ i j, IsIntegral ℤ ((δ : K) * E i j) ∧ NumberField.house ((δ : K) * E i j) ≤ G)
-    (t : Fin d₁ → Fin (T + 1)) {s : Fin n → ℕ} (hs : ∀ j, s j ≤ S₁) :
-    ∃ e ≤ d₁ * n * T * S₁,
-      IsIntegral ℤ ((δ : K) ^ e * ∏ i, ∏ j, E i j ^ ((t i : ℕ) * s j)) ∧
-        NumberField.house ((δ : K) ^ e * ∏ i, ∏ j, E i j ^ ((t i : ℕ) * s j)) ≤
-          G ^ (d₁ * n * T * S₁) := by
-  have he : ∑ i, ∑ j, (t i : ℕ) * s j ≤ d₁ * n * T * S₁ :=
-    calc ∑ i, ∑ j, (t i : ℕ) * s j ≤ ∑ _i : Fin d₁, ∑ _j : Fin n, T * S₁ :=
-          sum_le_sum fun i _ ↦ sum_le_sum fun j _ ↦
-            Nat.mul_le_mul (Nat.lt_succ_iff.1 (t i).isLt) (hs j)
-      _ = d₁ * n * T * S₁ := by simp [mul_assoc]
-  have hpow (i : Fin d₁) (j : Fin n) : (δ : K) ^ ((t i : ℕ) * s j) * E i j ^ ((t i : ℕ) * s j) =
-      ((δ : K) * E i j) ^ ((t i : ℕ) * s j) := (mul_pow _ _ _).symm
-  refine ⟨∑ i, ∑ j, (t i : ℕ) * s j, he,
-    IsIntegral.pow_sum_mul_prod fun i _ ↦ IsIntegral.pow_sum_mul_prod fun j _ ↦ ?_,
-    (NumberField.house_pow_sum_mul_prod_le (H := fun i ↦ ∏ j, G ^ ((t i : ℕ) * s j)) fun i _ ↦
-      NumberField.house_pow_sum_mul_prod_le (H := fun j ↦ G ^ ((t i : ℕ) * s j))
-        fun j _ ↦ ?_).trans ?_⟩
-  · rw [hpow]
-    exact (hE i j).1.pow _
-  · rw [hpow]
-    exact NumberField.house_pow_le_of_le (hE i j).2 _
-  · simp only [prod_pow_eq_pow_sum]
-    exact pow_le_pow_right₀ hG he
 
 /-- The product over the coordinates of the factors of a Taylor coefficient of order `σ` at a point
 with coordinates `P v` of denominator `δ` and house at most `B`: some power `δ ^ e` with
@@ -375,21 +247,37 @@ private theorem exists_isIntegral_house_prod_coordFactor_le (h : d₀ ≤ n)
           ((δ : ℝ) ^ 2 * (∑ v, σ v : ℕ) + B + 1) ^ (d₀ * T) *
             (d₁ * T * G + 1) ^ ∑ v, σ v := by
   have hW : (1 : ℝ) ≤ d₁ * T * G + 1 := le_add_of_nonneg_left (by positivity)
-  have hfac (v : Fin n) := isIntegral_house_coordFactor_le (hP v)
-    (isIntegral_house_frequency_le hX a.2 v) hW (auxiliaryExponent h a.1 v)
-    (single_le_sum (fun w _ ↦ Nat.zero_le (σ w)) (mem_univ v))
+  -- the frequency coordinates `∑ i, t i * X i v`, with `t i ≤ T`
+  have hw (v : Fin n) : IsIntegral ℤ ((δ : K) * ∑ i, ((a.2 i : ℕ) : K) * X i v) ∧
+      NumberField.house ((δ : K) * ∑ i, ((a.2 i : ℕ) : K) * X i v) ≤ d₁ * T * G + 1 := by
+    obtain ⟨h₁, h₂⟩ := NumberField.mul_sum_natCast_mul_isIntegral_house_le (s := univ)
+      (x := fun i ↦ X i v) (H := fun _ ↦ G) (fun i _ ↦ hX i v) fun i ↦ (a.2 i : ℕ)
+    refine ⟨h₁, h₂.trans ?_⟩
+    calc ∑ i, ((a.2 i : ℕ) : ℝ) * G ≤ ∑ _i : Fin d₁, (T : ℝ) * G :=
+          sum_le_sum fun i _ ↦
+            mul_le_mul_of_nonneg_right (mod_cast Nat.lt_succ_iff.1 (a.2 i).isLt) hG
+      _ ≤ d₁ * T * G + 1 := by simp [mul_assoc]
+  have hC (v : Fin n) :
+      (δ : ℝ) ^ 2 * (σ v : ℕ) + B ≤ (δ : ℝ) ^ 2 * (∑ v, σ v : ℕ) + B + 1 := by
+    have hσ : ((σ v : ℕ) : ℝ) ≤ (∑ v, σ v : ℕ) :=
+      mod_cast single_le_sum (fun w _ ↦ Nat.zero_le (σ w)) (mem_univ v)
+    have := mul_le_mul_of_nonneg_left hσ (sq_nonneg (δ : ℝ))
+    linarith
+  have hfac (v : Fin n) :=
+    NumberField.natCast_pow_mul_sum_choose_mul_descFactorial_isIntegral_house_le (hP v) (hw v) hW
+      (auxiliaryExponent h a.1 v) (σ v)
   refine ⟨∑ v, (auxiliaryExponent h a.1 v + σ v), ?_,
     IsIntegral.pow_sum_mul_prod fun v _ ↦ (hfac v).1,
-    (NumberField.house_pow_sum_mul_prod_le fun v _ ↦ (hfac v).2).trans ?_⟩
+    (NumberField.house_pow_sum_mul_prod_le fun v _ ↦ (hfac v).2.trans
+      (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (by positivity) (hC v) _)
+        (by positivity))).trans ?_⟩
   · rw [sum_add_distrib]
     exact Nat.add_le_add_right (sum_auxiliaryExponent_le h a.1) _
   · rw [prod_mul_distrib, prod_pow_eq_pow_sum, prod_pow_eq_pow_sum]
     have h₁ : (1 : ℝ) ≤ (δ : ℝ) ^ 2 * (∑ v, σ v : ℕ) + B + 1 :=
       le_add_of_nonneg_left (by positivity)
-    have h₂ : (δ : ℝ) ^ 2 * (∑ v, σ v : ℕ) + B ≤ (δ : ℝ) ^ 2 * (∑ v, σ v : ℕ) + B + 1 :=
-      le_add_of_nonneg_right zero_le_one
-    exact mul_le_mul_of_nonneg_right ((pow_le_pow_left₀ (by positivity) h₂ _).trans
-      (pow_le_pow_right₀ h₁ (sum_auxiliaryExponent_le h a.1))) (by positivity)
+    exact mul_le_mul_of_nonneg_right (pow_le_pow_right₀ h₁ (sum_auxiliaryExponent_le h a.1))
+      (by positivity)
 
 /-- One term of `coeffValue`: `δ ^ a (M)` clears its denominator, and the house of the product is
 at most `H (M)` divided by the number of terms. -/
@@ -415,16 +303,29 @@ private theorem isIntegral_house_coeffValue_term_le (h : d₀ ≤ n) (hδ : 1 �
             (d₁ * T * G + 1) ^ (∑ v, σ v) * G ^ (d₁ * n * T * S₁) := by
   have hG₀ : 0 ≤ G := zero_le_one.trans hG
   have hδ' : (1 : ℝ) ≤ δ := mod_cast hδ
-  obtain ⟨e₁, he₁, hE₁, hE₂⟩ := exists_isIntegral_house_prod_pow_le hG hE a.2 hs
+  -- the product of the powers `E i j ^ (t i * s j)`, as a product over `Fin d₁ × Fin n`
+  have hEp := NumberField.pow_sum_mul_prod_pow_isIntegral_house_le
+    (s := (univ : Finset (Fin d₁ × Fin n))) (x := fun q ↦ E q.1 q.2) (H := fun _ ↦ G)
+    (fun q _ ↦ hE q.1 q.2) fun q ↦ (a.2 q.1 : ℕ) * s q.2
+  simp only [Fintype.prod_prod_type, Fintype.sum_prod_type, prod_pow_eq_pow_sum] at hEp
+  obtain ⟨hE₁, hE₂⟩ := hEp
+  have he₁ : ∑ i, ∑ j, (a.2 i : ℕ) * s j ≤ d₁ * n * T * S₁ :=
+    calc ∑ i, ∑ j, (a.2 i : ℕ) * s j ≤ ∑ _i : Fin d₁, ∑ _j : Fin n, T * S₁ :=
+          sum_le_sum fun i _ ↦ sum_le_sum fun j _ ↦
+            Nat.mul_le_mul (Nat.lt_succ_iff.1 (a.2 i).isLt) (hs j)
+      _ = d₁ * n * T * S₁ := by simp [mul_assoc]
+  replace hE₂ := hE₂.trans (pow_le_pow_right₀ hG he₁)
   obtain ⟨e₂, he₂, hV₁, hV₂⟩ := exists_isIntegral_house_prod_coordFactor_le h hX hP hG₀
     (by positivity) a σ
-  have he : e₁ + e₂ ≤ auxiliaryDenomExponent n d₀ d₁ T S₁ (∑ v, σ v) := by
+  have he : ∑ i, ∑ j, (a.2 i : ℕ) * s j + e₂ ≤
+      auxiliaryDenomExponent n d₀ d₁ T S₁ (∑ v, σ v) := by
     rw [auxiliaryDenomExponent_def]
     omega
   have hpa : NumberField.house (p a : K) ≤ Real.exp N := by
     rw [NumberField.house_intCast]
     exact mod_cast hp a
-  have hpow : (δ : ℝ) ^ (auxiliaryDenomExponent n d₀ d₁ T S₁ (∑ v, σ v) - (e₁ + e₂)) ≤
+  have hpow : (δ : ℝ) ^ (auxiliaryDenomExponent n d₀ d₁ T S₁ (∑ v, σ v) -
+      (∑ i, ∑ j, (a.2 i : ℕ) * s j + e₂)) ≤
       (δ : ℝ) ^ auxiliaryDenomExponent n d₀ d₁ T S₁ (∑ v, σ v) :=
     pow_le_pow_right₀ hδ' (Nat.sub_le _ _)
   rw [mul_left_comm]
@@ -432,7 +333,8 @@ private theorem isIntegral_house_coeffValue_term_le (h : d₀ ≤ n) (hδ : 1 �
       ((hE₁.pow_add_mul_mul hV₁).pow_mul_of_le (isIntegral_natCast _) he),
     (NumberField.house_mul_le_of_le hpa (NumberField.house_natCast_pow_mul_le_of_le he le_rfl
       (NumberField.house_pow_add_mul_mul_le hE₂ hV₂))).trans ?_⟩
-  calc Real.exp N * ((δ : ℝ) ^ (auxiliaryDenomExponent n d₀ d₁ T S₁ (∑ v, σ v) - (e₁ + e₂)) *
+  calc Real.exp N * ((δ : ℝ) ^ (auxiliaryDenomExponent n d₀ d₁ T S₁ (∑ v, σ v) -
+        (∑ i, ∑ j, (a.2 i : ℕ) * s j + e₂)) *
         (G ^ (d₁ * n * T * S₁) * (((δ : ℝ) ^ 2 * (∑ v, σ v : ℕ) + n * S₁ * G + 1) ^ (d₀ * T) *
           (d₁ * T * G + 1) ^ ∑ v, σ v)))
       ≤ Real.exp N * ((δ : ℝ) ^ auxiliaryDenomExponent n d₀ d₁ T S₁ (∑ v, σ v) *
@@ -470,7 +372,7 @@ algebraic integers of house at most `G ≥ 1`. For integers `p a` of absolute va
 `exp N`, for `s j ≤ S₁` and for `σ` of total degree `M`, the number
 `σ! · mvTaylorCoeff F (s · y) σ` is `ι₀ θ` for some `θ ∈ K` such that `δ ^ a (M) * θ` is an
 algebraic integer of house at most `H (M)`. -/
-theorem exists_map_eq_factorial_mul_mvTaylorCoeff_auxiliaryFunction (ι₀ : K →+* ℂ) (h : d₀ ≤ n)
+theorem exists_map_eq_prod_factorial_mul_mvTaylorCoeff_auxiliaryFunction (ι₀ : K →+* ℂ) (h : d₀ ≤ n)
     {x : Fin d₁ → Fin n → ℂ} {y : Fin n → Fin n → ℂ} (hδ : 1 ≤ δ) (hG : 1 ≤ G)
     (hx : ∀ i v, ∃ X : K, ι₀ X = x i v ∧
       IsIntegral ℤ ((δ : K) * X) ∧ NumberField.house ((δ : K) * X) ≤ G)
@@ -488,34 +390,30 @@ theorem exists_map_eq_factorial_mul_mvTaylorCoeff_auxiliaryFunction (ι₀ : K �
   choose X hX hXs using hx
   choose Y hY hYs using hy
   choose E hE hEs using he
-  have : 0 ≤ G := zero_le_one.trans hG
+  have hG₀ : 0 ≤ G := zero_le_one.trans hG
   let P : Fin n → K := fun v ↦ if hv : (v : ℕ) < d₀ then ∑ j, (s j : K) * Y j v hv else 0
   have hP (v : Fin n) (hv : (v : ℕ) < d₀) : ι₀ (P v) = (∑ j, s j • y j) v := by
     simp [P, hv, hY]
   have hPs (v : Fin n) :
       IsIntegral ℤ ((δ : K) * P v) ∧ NumberField.house ((δ : K) * P v) ≤ n * S₁ * G := by
     by_cases hv : (v : ℕ) < d₀
-    · have hterm (j : Fin n) : (δ : K) * ((s j : K) * Y j v hv) =
-          (s j : K) * ((δ : K) * Y j v hv) := mul_left_comm _ _ _
-      simp only [P, hv, ↓reduceDIte, mul_sum, hterm]
-      refine ⟨IsIntegral.sum _ fun j _ ↦ (isIntegral_natCast _).mul (hYs j v hv).1,
-        (NumberField.house_sum_le_sum_house _ _).trans ?_⟩
-      calc ∑ j, NumberField.house ((s j : K) * ((δ : K) * Y j v hv)) ≤ ∑ _j : Fin n, (S₁ : ℝ) * G :=
-            sum_le_sum fun j _ ↦ by
-              rw [NumberField.house_nat_mul]
-              exact mul_le_mul (mod_cast hs j) (hYs j v hv).2 (NumberField.house_nonneg _)
-                S₁.cast_nonneg
+    · obtain ⟨h₁, h₂⟩ := NumberField.mul_sum_natCast_mul_isIntegral_house_le (s := univ)
+        (x := fun j ↦ Y j v hv) (H := fun _ ↦ G) (fun j _ ↦ hYs j v hv) s
+      simp only [P, hv, ↓reduceDIte]
+      refine ⟨h₁, h₂.trans ?_⟩
+      calc ∑ j, (s j : ℝ) * G ≤ ∑ _j : Fin n, (S₁ : ℝ) * G :=
+            sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_right (mod_cast hs j) hG₀
         _ = n * S₁ * G := by simp [mul_assoc]
-    · simp only [P, hv, ↓reduceDIte, mul_zero]
-      refine ⟨isIntegral_zero, ?_⟩
-      rw [show NumberField.house (0 : K) = 0 by simp [NumberField.house]]
-      positivity
+    · have h0 : NumberField.house (0 : K) = 0 := by
+        simpa only [Nat.cast_zero] using NumberField.house_natCast (K := K) 0
+      simp only [P, hv, ↓reduceDIte, mul_zero, h0]
+      exact ⟨isIntegral_zero, by positivity⟩
   exact ⟨coeffValue h X E P p s σ, map_coeffValue ι₀ h hX hE hP p σ,
     isIntegral_house_coeffValue_le h hδ hG hXs hEs hPs hp hs σ⟩
 
 /-- **Liouville's inequality for the Taylor coefficients at `s · y`.** With the data of
-`exists_map_eq_factorial_mul_mvTaylorCoeff_auxiliaryFunction`, a nonzero Taylor coefficient `c` of
-total degree `M` at `s · y` satisfies `1 ≤ Λ (M) * ‖c‖`, where
+`exists_map_eq_prod_factorial_mul_mvTaylorCoeff_auxiliaryFunction`, a nonzero Taylor coefficient
+`c` of total degree `M` at `s · y` satisfies `1 ≤ Λ (M) * ‖c‖`, where
 `Λ (M) = M ^ M δ ^ a (M) H (M) ^ ([K : ℚ] - 1)`. -/
 theorem one_le_auxiliaryLiouvilleBound_mul_norm_mvTaylorCoeff (ι₀ : K →+* ℂ) (h : d₀ ≤ n)
     {x : Fin d₁ → Fin n → ℂ} {y : Fin n → Fin n → ℂ} (hδ : 1 ≤ δ) (hG : 1 ≤ G)
@@ -531,7 +429,7 @@ theorem one_le_auxiliaryLiouvilleBound_mul_norm_mvTaylorCoeff (ι₀ : K →+* �
     1 ≤ auxiliaryLiouvilleBound n d₀ d₁ T S₁ δ G N (Module.finrank ℚ K) (∑ v, σ v) *
       ‖mvTaylorCoeff (auxiliaryFunction h x fun a ↦ (p a : ℂ)) (∑ j, s j • y j) σ‖ := by
   obtain ⟨θ, hθ, hint, hhouse⟩ :=
-    exists_map_eq_factorial_mul_mvTaylorCoeff_auxiliaryFunction ι₀ h hδ hG hx hy he hp hs σ
+    exists_map_eq_prod_factorial_mul_mvTaylorCoeff_auxiliaryFunction ι₀ h hδ hG hx hy he hp hs σ
   have hfac : (∏ v, ((σ v)! : ℂ)) ≠ 0 :=
     prod_ne_zero_iff.2 fun v _ ↦ mod_cast (Nat.factorial_pos _).ne'
   have hθ₀ : θ ≠ 0 := fun h0 ↦ mul_ne_zero hfac hne (by rw [← hθ, h0, map_zero])

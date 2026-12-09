@@ -23,7 +23,9 @@ equally be cut off at `min τ k`.
   normed field that is a normed `ℚ`-algebra;
 * `TauCeti.summable_norm_add_pow_mul_exp`: it converges absolutely for every `t`;
 * `TauCeti.hasSum_add_pow_mul_exp_min`: the same series with the coefficient sums cut off at
-  `min τ k`.
+  `min τ k`;
+* `TauCeti.factorial_mul_sum_range_choose_mul_pow_mul_div_factorial`: `k !` times the coefficient
+  of `t ^ k` has no denominators.
 
 The cut-off form is adapted from lean-SFVK (<https://github.com/bjbraams/lean-SFVK>),
 `SFVK/AffineHeisenberg/Miller.lean` (`hasSum_exp_mul_add_pow`).
@@ -95,5 +97,32 @@ theorem hasSum_add_pow_mul_exp_min [NormedAlgebra ℚ 𝕂] [CompleteSpace 𝕂]
   intro j hj hj'
   simp only [mem_range] at hj hj'
   rw [choose_eq_zero_of_lt (by omega), cast_zero, zero_mul, zero_mul]
+
+section Coefficients
+
+/-! ### Clearing the denominators of the coefficients
+
+This is an identity in any field of characteristic zero; no norm is involved. -/
+
+variable {F : Type*} [Field F] [CharZero F]
+
+/-- Multiplying the coefficient of `t ^ k` in the expansion of `(a + t) ^ τ * exp (w * t)` by
+`k !` removes its denominators: the product is a combination of the monomials
+`a ^ (τ - j) * w ^ (k - j)` with the natural coefficients
+`τ.choose j * k (k - 1) ⋯ (k - j + 1)`. -/
+theorem factorial_mul_sum_range_choose_mul_pow_mul_div_factorial (τ k : ℕ) (a w : F) :
+    (k ! : F) * ∑ j ∈ range (k + 1), (τ.choose j : F) * a ^ (τ - j) * (w ^ (k - j) / (k - j)!) =
+      ∑ j ∈ range (k + 1), ((τ.choose j * k.descFactorial j : ℕ) : F) * a ^ (τ - j) *
+        w ^ (k - j) := by
+  rw [mul_sum]
+  refine sum_congr rfl fun j hj ↦ ?_
+  have hfac : (k ! : F) = ((k - j)! : F) * k.descFactorial j := mod_cast
+    (Nat.factorial_mul_descFactorial (Nat.lt_succ_iff.1 (mem_range.1 hj))).symm
+  have hne : ((k - j)! : F) ≠ 0 := mod_cast (Nat.factorial_pos _).ne'
+  rw [hfac]
+  push_cast
+  field_simp
+
+end Coefficients
 
 end TauCeti
