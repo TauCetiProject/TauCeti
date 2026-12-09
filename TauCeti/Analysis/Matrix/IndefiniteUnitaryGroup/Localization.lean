@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 public import TauCeti.Analysis.Matrix.Polar.Frobenius
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.NoncompactPart
 import TauCeti.Algebra.Ring.Int.Units
 
 /-!
@@ -27,20 +28,6 @@ public section
 
 open NormedSpace
 open scoped ComplexOrder MatrixOrder Matrix.Norms.Frobenius
-
-namespace Matrix
-
-/-- Retain the entries of a matrix between opposite sign spaces and zero the others. -/
-def signNoncompactPart {n R : Type*} [Zero R] (G : Matrix n n R) (ε : n → ℤˣ) : Matrix n n R :=
-  of fun i j ↦ if ε i = ε j then 0 else G i j
-
-/-- The entries of the sign noncompact part are the opposite-sign entries of the matrix. -/
-@[simp]
-theorem signNoncompactPart_apply {n R : Type*} [Zero R] (G : Matrix n n R) (ε : n → ℤˣ)
-    (i j : n) : G.signNoncompactPart ε i j = if ε i = ε j then 0 else G i j := by
-  simp [signNoncompactPart]
-
-end Matrix
 
 namespace TauCeti.Matrix.unitaryGroupOf
 
@@ -68,7 +55,7 @@ theorem frobenius_norm_sub_polarUnitary_le_of_sign
     (g : _root_.Matrix.unitaryGroupOf (diagonal fun i ↦ ((ε i : ℤ) : 𝕜))) :
     let G := ((g : GL n 𝕜) : Matrix n n 𝕜)
     ‖G - ((g : GL n 𝕜).polarUnitary : Matrix n n 𝕜)‖ ≤
-      2 * ‖G.signNoncompactPart ε‖ := by
+      2 * ‖noncompactPart ε G‖ := by
   intro G
   let J := diagonal fun i ↦ ((ε i : ℤ) : 𝕜)
   have hJ : J * J = 1 := by
@@ -76,14 +63,11 @@ theorem frobenius_norm_sub_polarUnitary_le_of_sign
     congr 1
     funext i
     exact Int.cast_units_mul_self (ε i)
-  have hmask : G - J * G * J = (2 : ℝ) • G.signNoncompactPart ε := by
-    ext i j
-    simp only [J, Matrix.sub_apply, mul_diagonal, diagonal_mul, Matrix.smul_apply,
-      signNoncompactPart_apply]
-    rw [mul_right_comm, ← Int.cast_mul, ← Units.val_mul, Int.units_mul_eq_ite]
-    by_cases h : ε i = ε j <;> simp [h, two_smul, sub_neg_eq_add]
   calc
     _ ≤ ‖G - J * G * J‖ := frobenius_norm_sub_polarUnitary_le g hJ
-    _ = _ := by rw [hmask, norm_smul, Real.norm_of_nonneg (by norm_num)]
+    _ = _ := by
+      dsimp only [J]
+      rw [G.sub_diagonal_mul_mul_diagonal_eq_two_nsmul_noncompactPart ε,
+        RCLike.norm_nsmul ℝ, nsmul_eq_mul, Nat.cast_ofNat]
 
 end TauCeti.Matrix.unitaryGroupOf

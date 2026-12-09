@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.QuadraticForm.Global.Invariants
-import TauCeti.Algebra.Ring.Int.Units
 
 /-!
 # Parity of finite Hasse discrepancies
@@ -42,6 +41,9 @@ theorem even_card_finiteHasse_ne (I J : GlobalFormInvariants K)
     (hSJ : Function.mulSupport J.finiteHasse ⊆ S) :
     Even (S.filter fun v ↦ I.finiteHasse v ≠ J.finiteHasse v).card := by
   classical
+  have hsign (a b : ℤˣ) : a * b = if a = b then 1 else -1 := by
+    rcases Int.units_eq_one_or a with (rfl | rfl) <;>
+      rcases Int.units_eq_one_or b with (rfl | rfl) <;> norm_num
   have hp : (∏ v ∈ S, I.finiteHasse v) = ∏ v ∈ S, J.finiteHasse v := by
     rw [I.hasseProduct_eq_prod_of_mulSupport_subset hSI] at hI
     rw [J.hasseProduct_eq_prod_of_mulSupport_subset hSJ] at hJ
@@ -53,7 +55,7 @@ theorem even_card_finiteHasse_ne (I J : GlobalFormInvariants K)
     simp
   have hfilter : (∏ v ∈ S, I.finiteHasse v * J.finiteHasse v) =
       (-1 : ℤˣ) ^ (S.filter fun v ↦ I.finiteHasse v ≠ J.finiteHasse v).card := by
-    simp_rw [Int.units_mul_eq_ite]
+    simp_rw [hsign]
     simp [Finset.prod_ite]
   rw [hfilter] at hprod
   exact (neg_one_pow_eq_one_iff_even (by decide : (-1 : ℤˣ) ≠ 1)).mp hprod

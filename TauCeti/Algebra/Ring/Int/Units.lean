@@ -65,11 +65,6 @@ namespace Int
 theorem units_eq_iff_mul_eq_one (u v : ℤˣ) : u = v ↔ u * v = 1 := by
   rw [mul_eq_one_iff_eq_inv, Int.units_inv_eq_self]
 
-/-- The product of two signs is `1` if they agree, and `-1` otherwise. -/
-theorem units_mul_eq_ite (u v : ℤˣ) : u * v = if u = v then 1 else -1 := by
-  rcases Int.units_eq_one_or u with (rfl | rfl) <;>
-    rcases Int.units_eq_one_or v with (rfl | rfl) <;> decide
-
 /-- Two pairs of signs with the same product agree in the same cases: if `u * v = u' * v'` then
 `u = v` exactly when `u' = v'`. -/
 theorem units_eq_iff_eq_of_mul_eq_mul {u v u' v' : ℤˣ} (h : u * v = u' * v') :
