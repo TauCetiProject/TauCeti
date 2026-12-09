@@ -35,8 +35,6 @@ as those of noncrossing partitions, into sums over `Finset.range`.
 * `TauCeti.prod_range_iterate_div_eq_one_of_iterate_eq`,
   `TauCeti.sum_range_iterate_sub_eq_zero_of_iterate_eq`: the orbit product of `x / f x` (or sum of
   `x - f x`) over `range n` is trivial when `f^[n] x = x`.
-* `Finset.prod_range_mul`, `Finset.sum_range_mul`: a product or sum over `range (m * n)` splits
-  into `m` consecutive blocks of `n` indices.
 * `Finset.prod_range_ite_even`, `Finset.sum_range_ite_even`: keeping only the even-indexed factors
   among the first `N` gives the first `(N + 1) / 2` values `g k` at the halved indices.
 * `sum_Ioo_eq_sum_range`: a sum over `Ioo 0 n` equals the sum over `range n` when the summand at
@@ -153,17 +151,6 @@ theorem prod_range_two_mul {M : Type*} [CommMonoid M] (g : ℕ → M) (k : ℕ) 
     rw [Nat.mul_succ, prod_range_succ, prod_range_succ, ih,
       prod_range_succ (fun j => g (2 * j)) k, prod_range_succ (fun j => g (2 * j + 1)) k]
     ac_rfl
-
-/-- A product over `range (m * n)` splits into `m` consecutive blocks of `n` factors: the index
-`q * n + j` with `q < m` and `j < n` runs through `range (m * n)` once each. -/
-@[to_additive sum_range_mul /-- A sum over `range (m * n)` splits into `m` consecutive blocks of
-`n` terms: the index `q * n + j` with `q < m` and `j < n` runs through `range (m * n)` once each.
--/]
-theorem prod_range_mul {M : Type*} [CommMonoid M] (f : ℕ → M) (m n : ℕ) :
-    ∏ i ∈ range (m * n), f i = ∏ q ∈ range m, ∏ j ∈ range n, f (q * n + j) := by
-  induction m with
-  | zero => simp
-  | succ m ih => rw [Nat.succ_mul, prod_range_add, ih, prod_range_succ]
 
 /-- A product over `range (2 * k + 1)` splits into its factors at even and at odd indices. -/
 @[to_additive sum_range_two_mul_add_one /-- A sum over `range (2 * k + 1)` splits into its terms at

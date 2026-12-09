@@ -117,14 +117,14 @@ private theorem sum_leadLength {M : ℕ} (hM : 0 < M) (d : ℕ) (φ : ℕ → �
   | succ d ih =>
     have hMR : (M : ℝ) ≠ 0 := by positivity
     -- Split the indices by their top digit `q`: the digit `M - 1` stops the count at `0`.
-    have hinner (q : ℕ) : ∑ s ∈ range (M ^ d), φ (leadLength M (d + 1) (q * M ^ d + s)) =
+    have hinner (q : ℕ) : ∑ s ∈ range (M ^ d), φ (leadLength M (d + 1) (M ^ d * q + s)) =
         if q = M - 1 then (M : ℝ) ^ d * φ 0 else ∑ s ∈ range (M ^ d), φ (leadLength M d s + 1) := by
       rw [sum_congr rfl fun s hs => by
-        rw [leadLength_succ_mul_add hM d q (mem_range.1 hs)]]
+        rw [Nat.mul_comm, leadLength_succ_mul_add hM d q (mem_range.1 hs)]]
       split_ifs <;> simp
     have hsum : ∑ n ∈ range (M ^ (d + 1)), φ (leadLength M (d + 1) n) =
         (M : ℝ) ^ d * φ 0 + ((M : ℝ) - 1) * ∑ s ∈ range (M ^ d), φ (leadLength M d s + 1) := by
-      rw [pow_succ', sum_range_mul, sum_congr rfl fun q _ => hinner q]
+      rw [pow_succ, sum_range_mul_eq_sum_sum, sum_congr rfl fun q _ => hinner q]
       obtain ⟨M', rfl⟩ : ∃ M', M = M' + 1 := ⟨M - 1, by omega⟩
       rw [sum_range_succ, sum_ite_of_false fun q hq => by simpa using (mem_range.1 hq).ne,
         sum_const, card_range, nsmul_eq_mul]

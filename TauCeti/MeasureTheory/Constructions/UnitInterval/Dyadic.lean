@@ -535,10 +535,13 @@ theorem condExp_comap_cellIdx_comp_cellIdx_mul_ae_eq {E : Type*} [NormedAddCommG
       fun x => (fun k => if k / n = i then F k else 0) (cellIdx (m * n) x) := by
     ext x
     by_cases h : cellIdx m x = i <;> simp [h, cellIdx_mul_div hn]
+  have hsplit (g : ℕ → E) : ∑ k ∈ Finset.range (m * n), g k =
+      ∑ q ∈ Finset.range m, ∑ j ∈ Finset.range n, g (q * n + j) := by
+    simpa only [Nat.mul_comm] using Finset.sum_range_mul_eq_sum_sum g n m
   rw [← integral_indicator (measurableSet_preimage_cellIdx m i),
     ← integral_indicator (measurableSet_preimage_cellIdx m i), hG, hF,
     integral_comp_cellIdx hm, integral_comp_cellIdx (Nat.mul_pos hm hn), Finset.sum_ite_eq',
-    Finset.sum_range_mul]
+    hsplit]
   -- Only the block `q = i` of the finer indices lies in the cell `i`.
   have hblock (q : ℕ) : (∑ j ∈ Finset.range n,
       if (q * n + j) / n = i then F (q * n + j) else 0) =
