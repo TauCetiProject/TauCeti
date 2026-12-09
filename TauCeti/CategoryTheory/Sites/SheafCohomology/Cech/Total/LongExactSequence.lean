@@ -44,11 +44,15 @@ cocycle lifts in the cover colimit.
 
 * `TauCeti.CategoryTheory.cechHypercohomologyδ`: the connecting map from degree `n₀`
   hypercohomology of `P₃` to degree `n₁` hypercohomology of `P₁`, for `n₀ + 1 = n₁`.
+* `TauCeti.CategoryTheory.cokernelCechTotalComplexIso`: the total Čech complex of the cokernel of
+  a monomorphism of presheaves of complexes is the cokernel of the total Čech complexes.
 
 ## Main results
 
 * `TauCeti.CategoryTheory.shortExact_map_cechTotalComplexFunctor`: total Čech complexes of a
   sequence of presheaves of complexes which is short exact at the finite products of members.
+* `TauCeti.CategoryTheory.shortExact_cokernelSequence_map_cechTotalComplexFunctor`: total Čech
+  complexes of the cokernel sequence of a monomorphism of presheaves of complexes.
 * `TauCeti.CategoryTheory.cechHypercohomology_exact₁`,
   `TauCeti.CategoryTheory.cechHypercohomology_exact₂` and
   `TauCeti.CategoryTheory.cechHypercohomology_exact₃`: exactness of the long exact sequence.
@@ -119,6 +123,34 @@ theorem shortExact_map_cechTotalComplexFunctor (S : ShortComplex (Cᵒᵖ ⥤ Co
       { exact := ShortComplex.exact_of_isZero_X₂ _ (hzero S.X₂)
         mono_f := ⟨fun _ _ _ ↦ (hzero S.X₁).eq_of_tgt _ _⟩
         epi_g := ⟨fun _ _ _ ↦ (hzero S.X₃).eq_of_src _ _⟩ }
+
+/-- The total Čech complexes of the cokernel sequence `P ⟶ Q ⟶ Q/P` of a monomorphism of
+presheaves of complexes are short exact. -/
+lemma shortExact_cokernelSequence_map_cechTotalComplexFunctor
+    {P Q : Cᵒᵖ ⥤ CochainComplex A ℤ} (α : P ⟶ Q) [Mono α] :
+    ((ShortComplex.cokernelSequence α).map (cechTotalComplexFunctor U)).ShortExact :=
+  shortExact_map_cechTotalComplexFunctor U _ fun _ _ ↦
+    (TauCeti.cokernelSequence_shortExact α).map_of_exact _
+
+/-- Total Čech complexes preserve monomorphisms of presheaves of complexes. -/
+instance mono_cechTotalComplexFunctor_map {P Q : Cᵒᵖ ⥤ CochainComplex A ℤ} (α : P ⟶ Q) [Mono α] :
+    Mono ((cechTotalComplexFunctor U).map α) :=
+  (shortExact_cokernelSequence_map_cechTotalComplexFunctor U α).mono_f
+
+/-- The total Čech complex of the cokernel of a monomorphism of presheaves of complexes is the
+cokernel of its total Čech complexes: the cokernel sequence stays short exact. -/
+def cokernelCechTotalComplexIso {P Q : Cᵒᵖ ⥤ CochainComplex A ℤ} (α : P ⟶ Q) [Mono α] :
+    cokernel ((cechTotalComplexFunctor U).map α) ≅ (cechTotalComplexFunctor U).obj (cokernel α) :=
+  (cokernelIsCokernel _).coconePointUniqueUpToIso
+    (shortExact_cokernelSequence_map_cechTotalComplexFunctor U α).gIsCokernel
+
+/-- The comparison `cokernelCechTotalComplexIso` is induced by the total Čech complex of the
+projection onto the cokernel. -/
+@[reassoc (attr := simp)]
+lemma π_cokernelCechTotalComplexIso_hom {P Q : Cᵒᵖ ⥤ CochainComplex A ℤ} (α : P ⟶ Q) [Mono α] :
+    cokernel.π _ ≫ (cokernelCechTotalComplexIso U α).hom =
+      (cechTotalComplexFunctor U).map (cokernel.π α) :=
+  (cokernelIsCokernel _).comp_coconePointUniqueUpToIso_hom _ WalkingParallelPair.one
 
 variable {T : C} (hT : IsTerminal T)
 
