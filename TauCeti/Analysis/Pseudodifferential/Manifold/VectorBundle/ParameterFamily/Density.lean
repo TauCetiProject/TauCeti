@@ -46,8 +46,9 @@ Multiplication by `g y` is a unitary `L²(E, ν y) ≃ L²(E, μ)` conjugating `
 self-adjoint with compact resolvent and strictly positive, and `Q y` is elliptic with the principal
 symbol of `P y` (`TauCeti.isSectionClassicalElliptic_smul_comp_smul_inv_iff`). The extension of
 `Q y` to `H^r(M; E) → H^{r - m}(M; E)` is the composite of the extensions of the multiplications
-and of `P y`, hence continuous in `y`, and the reference density `μ` is fixed, so the extensions
-`L' y` of the powers `B_y^{-s}` are continuous in `y`. Finally the extension of `A_y^{-s}` is
+and of `P y` (`TauCeti.sectionChartSobolevExtension_smul_comp_smul_id`), hence continuous in `y`,
+and the reference density `μ` is fixed, so the extensions `L' y` of the powers `B_y^{-s}` are
+continuous in `y`. Finally the extension of `A_y^{-s}` is
 `(g y)⁻¹ L' y (g y)`
 (`comp_comp_sectionChartSobolevExtension_smul_toSectionChartSobolevSpace_eq_of_toLp_eq_negPow` in
 `TauCeti`), a composite of three families continuous in `y`.
@@ -84,43 +85,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1}
   {hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1}
   {m : ℝ}
-
-/-! ### Conjugation by a multiplication on the Sobolev scale -/
-
-section Conjugate
-
-variable {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
-  (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ˣ)
-
-omit [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
-  [ContinuousFiberNorm V E] in
-include hψ hρψ in
-/-- On the Sobolev scale, the extension of the conjugate `s ↦ g P (g⁻¹ s)` is the extension of `P`
-conjugated by the extensions of the multiplications by `g` and `g⁻¹`. -/
-private theorem sectionChartSobolevExtension_smul_comp_smul_inv
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (r : ℝ) :
-    sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b
-        ((g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) •
-          (P ∘ₗ (((g⁻¹ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ˣ) :
-            C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) • LinearMap.id))) r (r - m) =
-      sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b
-          ((g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) • LinearMap.id) (r - m) (r - m) ∘L
-        sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b P r (r - m) ∘L
-          sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b
-            (((g⁻¹ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ˣ) :
-              C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) • LinearMap.id) r r := by
-  have hid := id_mem_sectionClassicalPseudodifferentialOperators (V := V) (E := E) (n := n)
-    (M := M)
-  rw [sectionChartSobolevExtension_comp_of_mem
-      (smul_mem_sectionClassicalPseudodifferentialOperators hid _) hP hψ hρψ hψ hρψ
-      (by rw [sub_zero]) le_rfl,
-    sectionChartSobolevExtension_comp_of_mem
-      (comp_smul_mem_sectionClassicalPseudodifferentialOperators hP _)
-      (smul_mem_sectionClassicalPseudodifferentialOperators hid _) hψ hρψ hψ hρψ le_rfl
-      (by rw [sub_zero]),
-    LinearMap.smul_comp, LinearMap.id_comp]
-
-end Conjugate
 
 /-! ### Continuity for a family of densities -/
 
@@ -206,8 +170,7 @@ theorem continuous_of_toSectionChartSobolevSpace_eq_of_toLp_eq_negPow_of_eq_with
   have hcQ (r : ℝ) : Continuous fun y ↦ sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b
       (Q y) r (r - m) := by
     refine ((hg (r - m)).clm_comp ((hc r).clm_comp (hg' r))).congr fun y ↦ ?_
-    exact (sectionChartSobolevExtension_smul_comp_smul_inv (hψ := hψ) (hρψ := hρψ) (g y) (hP y)
-      r).symm
+    exact (sectionChartSobolevExtension_smul_comp_smul_id (hP y) hψ hρψ hψ hρψ _ _ r).symm
   choose L' hL' using fun y ↦
     (hQe y).exists_continuousLinearEquiv_toSectionChartSobolevSpace_eq_of_toLp_eq_negPow hm (hB y)
       (h' y) (hpos' y) (hker' y) (hQ y) s r

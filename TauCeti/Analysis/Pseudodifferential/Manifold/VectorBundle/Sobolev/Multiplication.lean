@@ -50,6 +50,8 @@ continuous
   smooth functions jointly smooth in `p` and the point of `M`, the extensions
   `H^s(M; E) → H^q(M; E)`, `q ≤ s`, of the multiplications by `g p` depend continuously on `p` in
   the operator norm.
+* `TauCeti.sectionChartSobolevExtension_smul_comp_smul_id`: the extension of `s ↦ f P (g s)` is
+  the extension of `P` between the extensions of the multiplications by `g` and `f`.
 -/
 
 public section
@@ -147,5 +149,36 @@ theorem continuous_sectionChartSobolevExtension_smul_id {P : Type*} [NormedAddCo
     (fun p ↦ mulLeft_mem_classicalPseudodifferentialOperators _) hq'
     (continuous_chartSobolevExtension_mulLeft hgΨ hψ hq) (t i) (ρ i) (hρ i)
     (b.coord k).toContinuousLinearMap ((t i).cutoffFrameSection (ρ i) (hρ i) (b k))
+
+/-- **Multiplications on both sides of an operator on the Sobolev scale.** For a classical
+pseudodifferential operator `P` of order `m` on sections of `E` and complex-valued smooth functions
+`f` and `g`, the extension of `s ↦ f P (g s)` to `H^r(M; E) → H^{r - m}(M; E)` is the extension of
+`P` between the extensions of the multiplications by `g` on `H^r(M; E)` and by `f` on
+`H^{r - m}(M; E)`. Here both the source and the target chart and frame data have chart cutoffs
+`ψᵢ ∘ eᵢ` adding up to `1` and frame cutoffs `ρᵢ` equal to `1` on `eᵢ⁻¹(supp ψᵢ)`. -/
+theorem sectionChartSobolevExtension_smul_comp_smul_id
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {m : ℝ}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+    (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
+    (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1)
+    (f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (r : ℝ) :
+    sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b'
+        (f • (P ∘ₗ (g • LinearMap.id))) r (r - m) =
+      sectionChartSobolevExtension he' φ t' χ hχ b' he' φ t' χ hχ b' (f • LinearMap.id)
+          (r - m) (r - m) ∘L
+        sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P r (r - m) ∘L
+          sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (g • LinearMap.id) r r := by
+  have hid := id_mem_sectionClassicalPseudodifferentialOperators (V := V) (E := E) (n := n)
+    (M := M)
+  rw [sectionChartSobolevExtension_comp_of_mem
+      (smul_mem_sectionClassicalPseudodifferentialOperators hid _) hP hψ hρψ hψ hρψ
+      (by rw [sub_zero]) le_rfl,
+    sectionChartSobolevExtension_comp_of_mem
+      (comp_smul_mem_sectionClassicalPseudodifferentialOperators hP _)
+      (smul_mem_sectionClassicalPseudodifferentialOperators hid _) hψ hρψ hφ hχφ le_rfl
+      (by rw [sub_zero]),
+    LinearMap.smul_comp, LinearMap.id_comp]
 
 end TauCeti
