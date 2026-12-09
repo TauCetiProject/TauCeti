@@ -10,9 +10,9 @@ public import Mathlib.RingTheory.Polynomial.Chebyshev
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Extremal
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.RootsExtrema
 import Mathlib.Order.Interval.Set.Infinite
-import Mathlib.Tactic.ComputeDegree
 import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.Topology.Order.Compact
+import TauCeti.Algebra.Polynomial.Degree.LinearComp
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Growth
 
 /-!
@@ -54,7 +54,8 @@ open Polynomial Real
 namespace TauCeti
 
 /-- The Chebyshev residual polynomial of degree `k` for the interval `[α, β]`:
-`T_k((β + α - 2t)/(β - α)) / T_k((β + α)/(β - α))`. -/
+`T_k((β + α - 2t)/(β - α)) / T_k((β + α)/(β - α))`. For `α = β` the convention `x / 0 = 0`
+gives the constant polynomial `T_k(0)⁻¹ T_k(0)`: `1` for even `k` and `0` for odd `k`. -/
 def chebyshevResidual (α β : ℝ) (k : ℕ) : ℝ[X] :=
   C ((Chebyshev.T ℝ k).eval ((β + α) / (β - α)))⁻¹ *
     (Chebyshev.T ℝ k).comp (C ((β + α) / (β - α)) - C (2 / (β - α)) * X)
@@ -76,11 +77,8 @@ theorem eval_chebyshevResidual (α β : ℝ) (k : ℕ) (t : ℝ) :
 theorem natDegree_chebyshevResidual_le (α β : ℝ) (k : ℕ) :
     (chebyshevResidual α β k).natDegree ≤ k := by
   rw [chebyshevResidual_def]
-  refine (natDegree_C_mul_le _ _).trans (natDegree_comp_le.trans ?_)
+  refine (natDegree_C_mul_le _ _).trans ((natDegree_comp_C_sub_C_mul_X_le _ _ _).trans ?_)
   rw [Chebyshev.natDegree_T, Int.natAbs_natCast]
-  calc k * (C ((β + α) / (β - α)) - C (2 / (β - α)) * X).natDegree ≤ k * 1 :=
-        Nat.mul_le_mul_left k (by compute_degree!)
-    _ = k := mul_one k
 
 /-- For `0 ≤ α < β`, the Chebyshev polynomial `T_k` is at least `1` at `(β + α)/(β - α)`. -/
 theorem one_le_eval_T_add_div_sub {α β : ℝ} (hα : 0 ≤ α) (hαβ : α < β) (k : ℕ) :
@@ -132,11 +130,8 @@ theorem eval_zero_le_eval_T_of_abs_le_one {α β : ℝ} (hα : 0 ≤ α) (hαβ 
   set q : ℝ[X] := p.comp (C ((β + α) / 2) - C ((β - α) / 2) * X) with hq
   have hqeval (s : ℝ) : q.eval s = p.eval ((β + α) / 2 - (β - α) / 2 * s) := by
     simp [hq, eval_comp]
-  have hdeg : q.degree ≤ k := by
-    refine degree_le_of_natDegree_le (natDegree_comp_le.trans ?_)
-    calc p.natDegree * (C ((β + α) / 2) - C ((β - α) / 2) * X).natDegree ≤ k * 1 :=
-          Nat.mul_le_mul hp (by compute_degree!)
-      _ = k := mul_one k
+  have hdeg : q.degree ≤ k :=
+    degree_le_of_natDegree_le ((natDegree_comp_C_sub_C_mul_X_le _ _ _).trans hp)
   have hbound : ∀ s ∈ Set.Icc (-1 : ℝ) 1, |q.eval s| ≤ 1 := fun s hs => by
     rw [hqeval]
     refine hp1 _ ⟨?_, ?_⟩
@@ -190,7 +185,7 @@ theorem inv_eval_T_le_two_mul_pow {α β : ℝ} (hα : 0 < α) (hαβ : α < β)
   have hμ : (β + α) / (β - α) = ((r + 1) / (r - 1) + ((r + 1) / (r - 1))⁻¹) / 2 := by
     have h1 : r - 1 ≠ 0 := by linarith
     have h2 : r + 1 ≠ 0 := by linarith
-    have h4 : r ^ 2 - 1 ≠ 0 := by nlinarith
+    have h4 : r ^ 2 - 1 ≠ 0 := (by nlinarith [hr1] : (0 : ℝ) < r ^ 2 - 1).ne'
     rw [hβ]
     field_simp
     ring
