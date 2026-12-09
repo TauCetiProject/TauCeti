@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.MulChar.Basic
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.Level
+public import TauCeti.NumberTheory.NumberField.Ideal.ResidueCharacter.Completion
 import TauCeti.NumberTheory.NumberField.Ideal.ResidueCharacter.Basic
 
 /-!
@@ -112,5 +113,31 @@ theorem auxiliaryResidueChar_pow_q₂ (w : HeightOneSpectrum (𝓞 E)) :
   by_cases hw : w ∈ D.auxiliaryPrimePlaces
   · rw [← orderOf_auxiliaryResidueChar D hw, pow_orderOf_eq_one]
   · rw [D.auxiliaryResidueChar_of_notMem hw, one_pow]
+
+/-- The residue character `ω_w`, read on the residue field of the completion at `w` and
+restricted to its units, as a circle-valued character. -/
+def completedAuxiliaryResidueChar (w : HeightOneSpectrum (𝓞 E)) :
+    (IsLocalRing.ResidueField (w.adicCompletionIntegers E))ˣ →* Circle :=
+  w.mulCharEquivResidueFieldUnitsHom (D.auxiliaryResidueChar w)
+
+/-- `ω_w` read on the completion takes the value of `ω_w` at the corresponding residue class. -/
+@[simp]
+theorem coe_completedAuxiliaryResidueChar_apply (w : HeightOneSpectrum (𝓞 E))
+    (r : (IsLocalRing.ResidueField (w.adicCompletionIntegers E))ˣ) :
+    (D.completedAuxiliaryResidueChar w r : ℂ) = D.auxiliaryResidueChar w
+      ((Units.mapEquiv (w.residueFieldEquivAdicCompletionIntegers (K := E)).toMulEquiv).symm r) :=
+  w.coe_mulCharEquivResidueFieldUnitsHom_apply _ r
+
+/-- `ω_w`, read on the completion, is trivial on the `q₁`-torsion of the residue field. -/
+theorem completedAuxiliaryResidueChar_apply_eq_one_of_pow_q₁_eq_one
+    (w : HeightOneSpectrum (𝓞 E))
+    {r : (IsLocalRing.ResidueField (w.adicCompletionIntegers E))ˣ} (hr : r ^ P.q₁ (22 * D.e) = 1) :
+    D.completedAuxiliaryResidueChar w r = 1 := by
+  let e : (𝓞 E ⧸ w.asIdeal)ˣ ≃* (IsLocalRing.ResidueField (w.adicCompletionIntegers E))ˣ :=
+    Units.mapEquiv (w.residueFieldEquivAdicCompletionIntegers (K := E)).toMulEquiv
+  apply Circle.coe_eq_one.mp
+  rw [coe_completedAuxiliaryResidueChar_apply]
+  exact D.auxiliaryResidueChar_apply_eq_one_of_pow_q₁_eq_one w
+    (u := e.symm r) (by rw [← map_pow, hr, map_one])
 
 end TauCeti.OneSidedBound.AdmissibleData

@@ -14,7 +14,6 @@ import TauCeti.RingTheory.Norm.Embeddings
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.UnitQuotient
 import TauCeti.NumberTheory.NumberField.CMField.IntegralNormOne
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
-import TauCeti.NumberTheory.MulChar.Circle
 
 /-!
 # Unit compatibility of the first theta-lift weight
@@ -123,17 +122,6 @@ theorem prod_hostEmbedding_zpow_initialLiftWeight_eq_one (a : ℤ) {y : E} (hy :
   have h := D.prod_hostEmbedding_hostRoot_pow_zpow_initialLiftWeight_eq_one a k
   rwa [hk] at h
 
-/-- An integral unit `u` of the host with `u * conj u = 1` is a root of unity, so its
-`q₁`-th power is `1`. -/
-theorem pow_q₁_eq_one_of_mul_complexConj_eq_one (u : (𝓞 E)ˣ)
-    (hu : (u.val : E) * complexConj E (u.val : E) = 1) : u ^ P.q₁ s = 1 := by
-  have hfin : IsOfFinOrder ((u.val : 𝓞 E) : E) :=
-    IsCMField.isOfFinOrder_iff_isIntegral_and_mul_complexConj_eq_one.mpr
-      ⟨RingOfIntegers.isIntegral_coe u.val, hu⟩
-  apply Units.ext
-  apply RingOfIntegers.coe_injective
-  simpa using P.pow_q₁_eq_one_of_isOfFinOrder s hfin
-
 /-- The weight `-a` times the initial lift weight is compatible with every tame family `ψ`
 trivial on the `q₁`-torsion of the residue fields, on the integral principal norm-one points:
 the condition for extension to an automorphic character. The residue characters `ψ` can be
@@ -153,7 +141,7 @@ theorem prod_initialLiftWeight_mul_prod_residue_eq_one
   -- The reduction of `u` is `q₁`-torsion, since `u` is.
   have hx : (⟨_, FiniteAdeleRing.unitEmbedding_map_algebraMap_mem_integralUnits u⟩ :
       FiniteAdeleRing.integralUnits (𝓞 E) E) ^ P.q₁ s = 1 :=
-    Subtype.ext (by simp [← map_pow, D.pow_q₁_eq_one_of_mul_complexConj_eq_one u hu])
+    Subtype.ext (by simp [← map_pow, P.pow_q₁_eq_one_of_mul_complexConj_eq_one _ u hu])
   rw [hψ w _ (by rw [← map_pow, hx, map_one]), Circle.coe_one]
 
 open TauCeti.GlobalNumberFields in
@@ -202,25 +190,6 @@ theorem exists_hasWeightTamePart_initialLiftWeight_pow
   D.exists_hasWeightTamePart_initialLiftWeight a Q _ fun w r hr ↦ by
     obtain ⟨j, hj⟩ := (dvd_mul_right (P.q₁ s) P.d).trans (P.q₁_mul_d_dvd_q₂ s)
     simp [MonoidHom.pow_apply, ← map_pow, hj, pow_mul, hr]
-
-/-- The residue character `ω_w` of the auxiliary places, read on the residue field of the
-completion at `w` and restricted to its units, as a circle-valued character. -/
-def completedAuxiliaryResidueChar (w : HeightOneSpectrum (𝓞 E)) :
-    (IsLocalRing.ResidueField (w.adicCompletionIntegers E))ˣ →* Circle :=
-  have : Finite (𝓞 E ⧸ w.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient w.ne_bot
-  (MulChar.mulEquivToCircleValuedHom isMulTorsion_of_finite
-    (D.auxiliaryResidueChar w)).comp
-    (Units.map (w.residueFieldEquivAdicCompletionIntegers (K := E)).symm.toMonoidHom)
-
-/-- `ω_w`, read on the completion, is trivial on the `q₁`-torsion of the residue field. -/
-theorem completedAuxiliaryResidueChar_apply_eq_one_of_pow_q₁_eq_one
-    (w : HeightOneSpectrum (𝓞 E))
-    {r : (IsLocalRing.ResidueField (w.adicCompletionIntegers E))ˣ} (hr : r ^ P.q₁ s = 1) :
-    D.completedAuxiliaryResidueChar w r = 1 := by
-  apply Circle.ext
-  rw [completedAuxiliaryResidueChar, MonoidHom.comp_apply,
-    MulChar.coe_mulEquivToCircleValuedHom_apply, Circle.coe_one]
-  exact D.auxiliaryResidueChar_apply_eq_one_of_pow_q₁_eq_one w (by rw [← map_pow, hr, map_one])
 
 open TauCeti.GlobalNumberFields in
 /-- **Characters of weight `-a • w₀` and tame part `ω ^ n`.** For all integers `a` and `n`,
