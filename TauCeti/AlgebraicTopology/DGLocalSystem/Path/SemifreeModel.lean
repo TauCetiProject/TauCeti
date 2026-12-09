@@ -61,10 +61,11 @@ the paths from `b` ending in `C`, which lie over finite skeleta of `C`
 `b` these are all the chains. Applied to a subcomplex, this is the base model which Brown's model of
 the whole complex extends (`TauCeti.exists_brownModel_subcomplex`).
 
-The construction only needs the CW complex to contain the path component of `b`, where the paths
-from `b` stay. When `B` is not path connected, there are no paths from `b` to the cells of the
-other path components, and the model is built on the cells of the path component of `b`, a
-subcomplex (`Topology.CWComplex.pathComponentInSubcomplex`), as
+For the model to cover all of `C_*(P_b B; R)` (`TauCeti.exists_semifreeModel_pathFromChain`), the
+CW complex only needs to contain the path component of `b`, where the paths from `b` stay. When
+`B` is not path connected, there are no paths from `b` to the cells of the other path components,
+and the model is built on the cells of the path component of `b`, a subcomplex
+(`Topology.CWComplex.pathComponentInSubcomplex`), as
 `TauCeti.pathComponentBrownModel`. With a basepoint chosen in each path component, these models
 together have one generator for each cell of `B`
 (`Topology.CWComplex.sigmaPathComponentCellEquiv`).
@@ -471,10 +472,8 @@ theorem exists_semifreeModel_pathFromChain_supportedIn :
   -- Every stage consists of chains of paths ending in `C`.
   refine ⟨u', w', Submodule.iSup_induction F
     (motive := (· ∈ cubicalChainModuleSupportedIn H R (MoorePathFrom.endpoint B b ⁻¹' C))) hw'
-    (fun k x hx ↦ ?_) (zero_mem _) (fun _ _ ↦ add_mem), hu', huw'⟩
-  refine cubicalChainModuleSupportedIn_mono (fun γ hγ ↦ ?_) (mem_pathFromChainSkeleton.1 hx)
-  rw [mem_preimageSkeleton_iff] at hγ
-  exact (Subcomplex.coe_top (C := C)) ▸ SetLike.coe_subset_coe.2 le_top hγ
+    (fun _ _ ↦ mem_cubicalChainModuleSupportedIn_endpoint_preimage_of_mem_pathFromChainSkeleton)
+    (zero_mem _) (fun _ _ ↦ add_mem), hu', huw'⟩
 
 /-- **Brown's semi-free model of the chains on the based path space of a CW complex.** Let `C` be
 a CW complex in `B` containing the path component of a point `b`, for instance all of `B` when `B`
@@ -517,14 +516,10 @@ theorem exists_semifreeModel_pathFromChain (hC : pathComponent b ⊆ C) :
               cubicalChainModuleDifferential (MoorePathFrom B b) H R w' = w := by
   obtain ⟨m, g, hwf, hgdeg, hgm, hgF, hgc, hms, hK, hKC⟩ :=
     exists_semifreeModel_pathFromChain_supportedIn (H := H) (R := R) τ
-  -- Every path from `b` ends in `C`, so every chain is supported over `C`.
-  have hall (w : cubicalChainModule (MoorePathFrom B b) H R) :
-      w ∈ cubicalChainModuleSupportedIn H R (MoorePathFrom.endpoint B b ⁻¹' C) := by
-    rw [preimage_eq_univ_iff.2 (range_subset_iff.2 fun γ ↦
-      hC (MoorePathFrom.endpoint_mem_pathComponent γ)), cubicalChainModuleSupportedIn_univ]
-    exact Submodule.mem_top
   refine ⟨⟨m, hwf, g, hgdeg, hgm, fun u w hu huw ↦ ?_⟩, hgF, hgc, hms, hK⟩
-  obtain ⟨u', w', -, hu', huw'⟩ := hKC u w hu huw (hall w)
+  -- Every path from `b` ends in `C`, so every chain is supported over `C`.
+  obtain ⟨u', w', -, hu', huw'⟩ := hKC u w hu huw
+    (cubicalChainModuleSupportedIn_endpoint_preimage_eq_top H R hC ▸ Submodule.mem_top)
   exact ⟨u', w', hu', huw'⟩
 
 variable (H R) in
