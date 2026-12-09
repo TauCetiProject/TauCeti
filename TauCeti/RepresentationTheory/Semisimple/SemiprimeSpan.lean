@@ -55,6 +55,8 @@ span and the character theory of semisimple modules instead.
 * `MonoidHom.isSemisimpleRepresentation_comp_of_forall_eq_zero_of_forall_mul_mul_eq_zero`: **a
   homomorphism into a finite-dimensional algebra with semiprime span gives semisimple
   representations.**
+* `MonoidHom.eq_zero_of_mem_span_prod_of_forall_mul_mul_eq_zero`: the direct sum
+  `g ↦ (ρ₁ g, ρ₂ g)` of two homomorphisms with semiprime span has semiprime span.
 * `Representation.isSemisimpleRepresentation_iff_forall_eq_zero_of_forall_mul_mul_eq_zero`: in
   finite dimension, a representation is semisimple exactly when its span is semiprime.
 * `Representation.nonempty_equiv_of_trace_eq_of_forall_eq_zero_of_forall_mul_mul_eq_zero`: **a
@@ -137,6 +139,30 @@ theorem isSemisimpleRepresentation_comp_of_forall_eq_zero_of_forall_mul_mul_eq_z
     exact RingHom.isSemisimpleRing_of_surjective (φ.subalgebraMap A).toRingHom
       (AlgHom.subalgebraMap_surjective A φ)
   exact Representation.isSemisimpleRepresentation_of_isSemisimpleRing_range_asAlgebraHom σ
+
+end MonoidHom
+
+namespace MonoidHom
+
+variable {k G B₁ B₂ : Type*} [CommSemiring k] [Monoid G] [Semiring B₁] [Module k B₁]
+  [Semiring B₂] [Module k B₂]
+
+/-- **The direct sum of two homomorphisms with semiprime span has semiprime span.** Let
+`ρ₁ : G →* B₁` and `ρ₂ : G →* B₂` be such that, for `i = 1, 2`, no nonzero `x` in the `k`-span of
+the `ρᵢ g` has `x * ρᵢ g * x = 0` for every `g`. Then the same holds for `g ↦ (ρ₁ g, ρ₂ g)` in
+`B₁ × B₂`: the two components of an element of its span lie in the spans of `ρ₁` and `ρ₂`. -/
+theorem eq_zero_of_mem_span_prod_of_forall_mul_mul_eq_zero (ρ₁ : G →* B₁) (ρ₂ : G →* B₂)
+    (h₁ : ∀ x ∈ Submodule.span k (Set.range ρ₁), (∀ g, x * ρ₁ g * x = 0) → x = 0)
+    (h₂ : ∀ x ∈ Submodule.span k (Set.range ρ₂), (∀ g, x * ρ₂ g * x = 0) → x = 0)
+    {x : B₁ × B₂} (hx : x ∈ Submodule.span k (Set.range (ρ₁.prod ρ₂)))
+    (h : ∀ g, x * ρ₁.prod ρ₂ g * x = 0) : x = 0 := by
+  -- the projections carry the span of `ρ₁.prod ρ₂` into the spans of `ρ₁` and `ρ₂`
+  have hfst := Submodule.apply_mem_span_image_of_mem_span (LinearMap.fst k B₁ B₂) hx
+  have hsnd := Submodule.apply_mem_span_image_of_mem_span (LinearMap.snd k B₁ B₂) hx
+  rw [← Set.range_comp] at hfst hsnd
+  refine Prod.ext (h₁ x.1 hfst fun g ↦ ?_) (h₂ x.2 hsnd fun g ↦ ?_)
+  · simpa using congrArg Prod.fst (h g)
+  · simpa using congrArg Prod.snd (h g)
 
 end MonoidHom
 
