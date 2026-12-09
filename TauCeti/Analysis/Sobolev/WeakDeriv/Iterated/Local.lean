@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Function.MemLpLoc
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.MeasureTheory.Function.Gluing
+import TauCeti.Topology.Sets.Opens
 
 /-!
 # Locality and gluing of iterated weak derivatives
@@ -135,12 +136,7 @@ theorem exists_memLpLoc_hasWeakIteratedLineDerivOn_iff [FiniteDimensional ℝ E]
   · intro h
     have := (h ⊥ (by simp) (by simp)).choose_spec.2.completeSpace
     -- Choose a relatively compact neighborhood of each point, then glue their derivatives.
-    have hnbhd (x : Ω) : ∃ V : Opens E, x.val ∈ V ∧
-        IsCompact (closure (V : Set E)) ∧ closure (V : Set E) ⊆ Ω := by
-      obtain ⟨V, hVo, hxV, hVΩ, hVc⟩ := exists_open_between_and_isCompact_closure
-        isCompact_singleton Ω.isOpen (singleton_subset_iff.2 x.property)
-      exact ⟨⟨V, hVo⟩, hxV (mem_singleton x.val), hVc, hVΩ⟩
-    choose V hxV hVc hVΩ using hnbhd
+    choose V hxV hVΩ hVc using fun x : Ω ↦ Opens.exists_mem_and_isCompact_closure x.property
     choose g hg hD using fun x ↦ h (V x) (hVc x) (hVΩ x)
     have hcover : (⨆ x, V x) = Ω := by
       apply le_antisymm

@@ -11,13 +11,14 @@ public import TauCeti.Analysis.Sobolev.WeakDeriv.Iterated.Local
 /-!
 # Local Sobolev membership through global weak derivatives
 
-A Banach-valued function belongs to `W^{k,p}` on every relatively compact open subdomain of `Ω`
-if and only if it and all its weak directional derivatives through order `k` are locally `Lᵖ`
-on `Ω`. The derivatives on the right are single functions defined on all of `E` that are weak
-derivatives on `Ω`. Thus the
-criterion glues independently chosen derivatives from subdomains; it does not assume their
-compatibility in advance. It applies to every order, every exponent, and arbitrary Borel measures
-on finite-dimensional real normed spaces.
+A function into a real normed space belongs to `W^{k,p}` on every relatively compact open
+subdomain of `Ω` if and only if it and all its weak directional derivatives through order `k`
+are locally `Lᵖ` on `Ω`. No completeness assumption on the codomain is needed: either side
+forces it, even when `Ω` is empty. The derivatives on the right are single functions defined
+on all of `E` that are weak derivatives on `Ω`. Thus the criterion glues independently chosen
+derivatives from subdomains; it does not assume their compatibility in advance. It applies to
+every order, every exponent, and arbitrary Borel measures on finite-dimensional real normed
+spaces.
 
 The Sobolev criterion applies the single-derivative locality criterion from
 `TauCeti.Analysis.Sobolev.WeakDeriv.Iterated.Local` separately to every required order and tuple
