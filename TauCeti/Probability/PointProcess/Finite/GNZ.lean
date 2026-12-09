@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.PointProcess.Finite.Papangelou
-public import TauCeti.Probability.PointProcess.Finite.PoissonConfigLaw
+public import TauCeti.Probability.PointProcess.Finite.Poisson.ConfigLaw
 
 import Mathlib.MeasureTheory.Constructions.Pi
 import TauCeti.Data.ENNReal.Factorial

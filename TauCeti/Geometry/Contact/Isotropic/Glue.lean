@@ -318,11 +318,12 @@ theorem exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_local_leviOrthogonal
     (S := isotropicDataSet J ξ ξ' i g c B)
     (convex_isotropicDataSet hξ hξ' hF hdim hgh (hg.of_le (by simp)) hc) hloc
   have hAξ (q : Q) := eq_comap_of_mem_isotropicDataSet (hc q) (hAm q)
-  exact i.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq hξ.isContMDiffDistribution hξ'
+  exact (i.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq hξ.isContMDiffDistribution hξ'
     (fun q ↦ hξ.bijective_distributionLeviForm (i q)) hg hgi hA
     (fun q ↦ isInvertible_of_mem_isotropicDataSet hξ hdim (hc q) (hAm q))
     (fun q ↦ comp_mfderiv_of_mem_isotropicDataSet (hAm q)) hAξ
-    fun q u v ↦ distributionLeviForm_restrict_of_mem_isotropicDataSet (hAm q) (hAξ q) u v
+    fun q u v ↦ distributionLeviForm_restrict_of_mem_isotropicDataSet (hAm q) (hAξ q) u v).imp
+    fun _ h ↦ ⟨h.1, h.2.1, h.2.2.1⟩
 
 end SmoothEmbedding
 
