@@ -9,11 +9,10 @@ public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 public import TauCeti.RepresentationTheory.Smooth.Exact
 public import TauCeti.RepresentationTheory.Smooth.Induction
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction
-public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.RepresentationTheory.Coinduced.Invariants
-import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.Mackey.Basic
+import TauCeti.RepresentationTheory.Induction.Mackey.Topology
 import TauCeti.RepresentationTheory.Smooth.Averaging
 import TauCeti.RepresentationTheory.Smooth.Induction.Invariants
 
@@ -76,33 +75,6 @@ public section
 
 open CategoryTheory Limits Topology
 
-namespace Subgroup
-
-open TauCeti
-
-variable {G : Type*} [Group G] [TopologicalSpace G] (U V : Subgroup G)
-
-/-- For a compact subgroup `U` and a closed subgroup `V` of a topological group, every Mackey
-subgroup `V ⊓ sUs⁻¹` is compact. -/
-theorem isCompact_mackeySubgroup_subgroupOf [SeparatelyContinuousMul G]
-    (hV : IsClosed (V : Set G)) (hU : IsCompact (U : Set G)) (s : G) :
-    IsCompact (((mackeySubgroup s U V).subgroupOf V : Subgroup V) : Set V) := by
-  have e : (((mackeySubgroup s U V).subgroupOf V : Subgroup V) : Set V) =
-      Subtype.val ⁻¹' ((fun k ↦ s * k * s⁻¹) '' (U : Set G)) := by
-    ext x
-    simp only [SetLike.mem_coe, Subgroup.mem_subgroupOf, mem_mackeySubgroup_iff,
-      Set.mem_preimage, Set.mem_image]
-    refine ⟨fun hx ↦ ⟨_, hx.2, by group⟩, ?_⟩
-    rintro ⟨k, hk, e⟩
-    refine ⟨x.property, ?_⟩
-    rw [← e]
-    simpa [mul_assoc] using hk
-  rw [e]
-  exact hV.isClosedEmbedding_subtypeVal.isCompact_preimage
-    (hU.image ((continuous_mul_const _).comp (continuous_const_mul s)))
-
-end Subgroup
-
 namespace Representation
 
 open TauCeti
@@ -111,27 +83,16 @@ variable {A G V W : Type*} [CommRing A] [Group G] [TopologicalSpace G]
   [AddCommGroup V] [Module A V] [AddCommGroup W] [Module A W] {H : Subgroup G}
   {σ : Representation A H V} {τ : Representation A H W}
 
-omit [TopologicalSpace G] in
-/-- A `K`-invariant coinduced function takes the value `τ a (F (c q))` at every point of the coset
-`a * c q * K`. -/
-private theorem val_eq_of_mem_invariants {K : Subgroup G}
-    {c : DoubleCoset.Quotient (H : Set G) K → G} (hc : ∀ q, DoubleCoset.mk H K (c q) = q)
-    {F : τ.coindV H.subtype} (hF : F ∈ invariants ((τ.coind H.subtype).comp K.subtype))
-    {g : G} {a : H} {q : DoubleCoset.Quotient (H : Set G) K} (hg : ((a * c q : G) : G ⧸ K) = g) :
-    F.val g = τ a (F.val (c q)) := by
-  rw [← congrArg (fun f ↦ f.val.val g) ((τ.invariantsCoindEquiv K hc).symm_apply_apply ⟨F, hF⟩),
-    τ.invariantsCoindEquiv_symm_apply hc _ hg, coe_invariantsCoindEquiv_apply]
-
 section Induction
 
 variable [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G]
 
 /-- **Lifting through smooth induction.** Let `H` be a closed subgroup of a locally profinite
 group `G` whose compact open subgroups have invertible pro-order in `A`, and `φ : σ → τ` a map of
-smooth representations of `H`. A smooth coinduced function `F : G → τ` with values in the range
-of `φ` is `φ ∘ F'` for a smooth coinduced function `F' : G → σ`. -/
+representations of `H` with `σ` smooth. A smooth coinduced function `F : G → τ` with values in the
+range of `φ` is `φ ∘ F'` for a smooth coinduced function `F' : G → σ`. -/
 theorem exists_mem_smoothVectors_coind_forall_apply_eq_of_hasUnitProOrder [IsSmooth σ]
-    [IsSmooth τ] (hH : IsClosed (H : Set G))
+    (hH : IsClosed (H : Set G))
     (hA : ∀ U : OpenSubgroup H, IsCompact (U : Set H) → HasUnitProOrder A U)
     (φ : σ.IntertwiningMap τ) {F : τ.coindV H.subtype}
     (hF : F ∈ (τ.coind H.subtype).smoothVectors)
@@ -155,17 +116,19 @@ theorem exists_mem_smoothVectors_coind_forall_apply_eq_of_hasUnitProOrder [IsSmo
   let v q : invariants (σ.comp (M q).subtype) :=
     ⟨smoothAverage (σ.comp (M q).subtype) (hMA q) (x q),
       smoothAverage_apply_mem_invariants (σ.comp (M q).subtype) (hMA q) (x q)⟩
+  have hx' q : φ (x q) = F.val (c q) := by simpa using hx q
+  -- `φ` is constant on the orbit of `x q`, since `F (c q)` is fixed by `H ∩ c q K (c q)⁻¹`.
   have hv q : φ (v q) = F.val (c q) := by
-    have h := IntertwiningMap.map_smoothAverage (σ.comp (M q).subtype) (hMA q)
-      (φ.res (M q).subtype) (x q)
-    rw [IntertwiningMap.coe_res, show φ (x q) = F.val (c q) from hx q] at h
-    rw [← smoothAverage_apply_of_mem_invariants (τ.comp (M q).subtype) (hMA q)
-      (τ.coindV_val_mem_invariants_mackeySubgroup hFK (c q)), ← h]
+    refine (map_smoothAverage_of_forall_apply_eq (σ.comp (M q).subtype) (hMA q) φ.toLinearMap
+      fun m ↦ ?_).trans (by simpa using hx' q)
+    simp only [IntertwiningMap.toLinearMap_apply, MonoidHom.comp_apply, Subgroup.coe_subtype,
+      φ.isIntertwining, hx']
+    exact τ.coindV_val_mem_invariants_mackeySubgroup hFK (c q) m
   let F' := (σ.invariantsCoindEquiv K hc).symm v
   refine ⟨F'.val, invariants_le_toSubmodule_smoothVectors K.isOpen F'.property, fun g ↦ ?_⟩
   obtain ⟨h, hg⟩ := exists_mk_mul_eq_of_doubleCosetMk_eq (hc (DoubleCoset.mk H K g))
   rw [σ.invariantsCoindEquiv_symm_apply hc v hg, φ.isIntertwining, hv,
-    val_eq_of_mem_invariants hc hFK hg]
+    τ.coindV_val_eq_of_mem_invariants hFK _ _ hg]
 
 end Induction
 
@@ -186,68 +149,12 @@ private theorem exists_mem_nhds_one_forall_apply_eq [SeparatelyContinuousMul G] 
   rw [hUv] at this
   exact this
 
-omit [TopologicalSpace G] in
-/-- **Extension of values along a normal refinement.** Let `K' ≤ K` be subgroups of `G` with `K'`
-normal in `K`, and `c q` representatives of the double cosets `q ∈ H \ G / K`. A family of
-vectors `x q` fixed by the groups `H ∩ c q K' (c q)⁻¹` extends to a `K'`-invariant coinduced
-function whose value at each `g ∈ G` is a translate `σ a (x q)`, where `q` is the double coset of
-`g` and `g ∈ a * c q * K`. -/
-private theorem exists_mem_invariants_coind_forall_apply_eq {K K' : Subgroup G} (hK' : K' ≤ K)
-    (hK'n : (K'.subgroupOf K).Normal)
-    {c : DoubleCoset.Quotient (H : Set G) K → G} (hc : ∀ q, DoubleCoset.mk H K (c q) = q)
-    (x : DoubleCoset.Quotient (H : Set G) K → V)
-    (hx : ∀ q, ∀ h : H, (c q)⁻¹ * h * c q ∈ K' → σ h (x q) = x q) :
-    ∃ F' ∈ invariants ((σ.coind H.subtype).comp K'.subtype), ∀ g, ∃ a : H,
-      ((a * c (DoubleCoset.mk H K g) : G) : G ⧸ K) = g ∧
-        F'.val g = σ a (x (DoubleCoset.mk H K g)) := by
-  have hconj : ∀ k ∈ K, ∀ y ∈ K', k * y * k⁻¹ ∈ K' := fun k hk y hy ↦ by
-    simpa [Subgroup.mem_subgroupOf] using
-      hK'n.conj_mem ⟨y, hK' hy⟩ (Subgroup.mem_subgroupOf.2 hy) ⟨k, hk⟩
-  let c' : DoubleCoset.Quotient (H : Set G) K' → G := fun q ↦ q.out
-  have hc' : ∀ q, DoubleCoset.mk H K' (c' q) = q := DoubleCoset.out_eq'
-  -- Each representative `c' q'` lies in `h q' * c (π q') * K`.
-  let π q' := DoubleCoset.mk H K (c' q')
-  choose h hh using fun q' ↦ exists_mk_mul_eq_of_doubleCosetMk_eq (hc (π q'))
-  have hk q' : ((h q' : G) * c (π q'))⁻¹ * c' q' ∈ K := QuotientGroup.eq.1 (hh q')
-  -- The value at `c' q'` is the translate `σ (h q') (x (π q'))`.
-  let v q' : invariants (σ.comp ((mackeySubgroup (c' q') K' H).subgroupOf H).subtype) :=
-    ⟨σ (h q') (x (π q')), by
-      rw [mem_invariants]
-      rintro ⟨m, hm⟩
-      rw [Subgroup.mem_subgroupOf, mem_mackeySubgroup_iff] at hm
-      simp only [MonoidHom.comp_apply, Subgroup.coe_subtype]
-      let n : H := (h q')⁻¹ * m * h q'
-      have hn : (c (π q'))⁻¹ * n * c (π q') =
-          (((h q' : G) * c (π q'))⁻¹ * c' q') * ((c' q')⁻¹ * m * c' q') *
-            (((h q' : G) * c (π q'))⁻¹ * c' q')⁻¹ := by
-        simp only [n, Subgroup.coe_mul, Subgroup.coe_inv]
-        group
-      have e : m * h q' = h q' * n := by simp [n, mul_assoc]
-      rw [← mul_apply_eq_comp, ← map_mul, e, map_mul, mul_apply_eq_comp,
-        hx _ n (hn ▸ hconj _ (hk q') _ hm.2)]⟩
-  refine ⟨_, ((σ.invariantsCoindEquiv K' hc').symm v).property, fun g ↦ ?_⟩
-  obtain ⟨h', hg⟩ := exists_mk_mul_eq_of_doubleCosetMk_eq (hc' (DoubleCoset.mk H K' g))
-  set q' := DoubleCoset.mk H K' g
-  -- `g` lies in `h' * c' q' * K'`, hence in `h' * h q' * c (π q') * K`.
-  have hgK : ((((h' * h q' : H) : G) * c (π q') : G) : G ⧸ K) = g := by
-    refine QuotientGroup.eq.2 ?_
-    have e : (((h' * h q' : H) : G) * c (π q'))⁻¹ * g =
-        (((h q' : G) * c (π q'))⁻¹ * c' q') * (((h' : G) * c' q')⁻¹ * g) := by
-      simp only [Subgroup.coe_mul]
-      group
-    rw [e]
-    exact K.mul_mem (hk q') (hK' (QuotientGroup.eq.1 hg))
-  have hπ : π q' = DoubleCoset.mk H K g :=
-    DoubleCoset.eq.2 ⟨h', h'.property, (h' * c' q')⁻¹ * g, hK' (QuotientGroup.eq.1 hg), by group⟩
-  refine ⟨h' * h q', hπ ▸ hgK, ?_⟩
-  rw [← hπ, σ.invariantsCoindEquiv_symm_apply hc' v hg, map_mul, mul_apply_eq_comp]
-
 variable [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G]
 
 /-- **Lifting through compact induction.** Let `G` be a locally profinite group, `H` a subgroup
-and `φ : σ → τ` a map of representations of `H` with `σ` smooth. A compactly supported smooth
-coinduced function `F : G → τ` with values in the range of `φ` is `φ ∘ F'` for a compactly
-supported smooth coinduced function `F' : G → σ`. -/
+and `φ : σ → τ` a map of representations of `H` with `σ` smooth. A smooth coinduced function
+`F : G → τ` whose support is compact modulo `H` and whose values lie in the range of `φ` is
+`φ ∘ F'` for a smooth coinduced function `F' : G → σ` whose support is compact modulo `H`. -/
 theorem exists_mem_compactInduction_forall_apply_eq [IsSmooth σ] (φ : σ.IntertwiningMap τ)
     {F : τ.coindV H.subtype} (hF : F ∈ τ.compactInduction)
     (hφF : ∀ g, F.val g ∈ LinearMap.range φ.toLinearMap) :
@@ -276,7 +183,7 @@ theorem exists_mem_compactInduction_forall_apply_eq [IsSmooth σ] (φ : σ.Inter
   obtain ⟨K', -, hK'K, hK'n, hK'W⟩ :=
     OpenSubgroup.exists_isCompact_le_normal_of_mem_nhds_one_of_nonarchimedeanGroup hKc
       ((Filter.biInter_mem hS).2 fun q _ ↦ hW1 q)
-  obtain ⟨F', hF'K', hF'⟩ := exists_mem_invariants_coind_forall_apply_eq (σ := σ) hK'K hK'n hc x
+  obtain ⟨F', hF'K', hF'⟩ := σ.exists_mem_invariants_coind_forall_apply_eq hK'K hK'n hc x
     fun q h hh ↦ by
       by_cases hq : x q = 0
       · simp [hq]
@@ -290,10 +197,10 @@ theorem exists_mem_compactInduction_forall_apply_eq [IsSmooth σ] (φ : σ.Inter
     refine Set.image_mono fun g hg ↦ ?_
     obtain ⟨a, hg', e⟩ := hF' g
     rw [Function.mem_support, e] at hg
-    rw [Function.mem_support, val_eq_of_mem_invariants hc hFK hg']
+    rw [Function.mem_support, τ.coindV_val_eq_of_mem_invariants hFK _ _ hg']
     exact fun h0 ↦ hx0 _ (fun h ↦ hg (by rw [h, map_zero])) (by simpa using congrArg (τ a⁻¹) h0)
   · obtain ⟨a, hg', e⟩ := hF' g
-    rw [e, φ.isIntertwining, hx, val_eq_of_mem_invariants hc hFK hg']
+    rw [e, φ.isIntertwining, hx, τ.coindV_val_eq_of_mem_invariants hFK _ _ hg']
 
 /-- **Lifting through smooth induction from a cocompact subgroup.** Let `H` be a subgroup of a
 locally profinite group `G` with `G ⧸ H` compact, and `φ : σ → τ` a map of representations of `H`
@@ -401,15 +308,20 @@ theorem exact_map_cIndFunctor {S : ShortComplex (SmoothRep.{max v w} A H)} (hS :
     (S.map (cIndFunctor A H)).Exact := by
   rw [exact_iff_function_exact] at hS ⊢
   intro F
-  simp only [ShortComplex.map_f, ShortComplex.map_g]
   constructor
   · intro hF
     obtain ⟨F', hF', e⟩ := Representation.exists_mem_compactInduction_forall_apply_eq
-      S.f.hom.hom F.property fun g ↦
-        (hS _).1 (by simpa using congrArg (fun f ↦ f.val.val g) hF)
-    exact ⟨⟨F', hF'⟩, Subtype.ext (Subtype.ext (funext fun g ↦ by simpa using e g))⟩
+      S.f.hom.hom F.property fun g ↦ by
+        refine (hS (F.val.val g)).1 ?_
+        have := congrArg (fun f : ((cIndFunctor A H).obj S.X₃).obj ↦ f.val.val g) hF
+        simpa [cIndFunctor_map_hom_hom_apply_val_val] using this
+    exact ⟨⟨F', hF'⟩, cIndFunctor_obj_ext fun g ↦ by
+      simpa [cIndFunctor_map_hom_hom_apply_val_val] using e g⟩
   · rintro ⟨F', rfl⟩
-    exact Subtype.ext (Subtype.ext (funext fun g ↦ by simpa using (hS _).2 ⟨_, rfl⟩))
+    refine cIndFunctor_obj_ext fun g ↦ ?_
+    simp only [ShortComplex.map_f, ShortComplex.map_g]
+    rw [cIndFunctor_map_hom_hom_apply_val_val, cIndFunctor_map_hom_hom_apply_val_val]
+    exact (hS _).2 ⟨_, rfl⟩
 
 /-- **Compact induction preserves homology** from any subgroup of a locally profinite group. -/
 instance preservesHomology_cIndFunctor : (cIndFunctor.{u, v, w} A H).PreservesHomology := by
