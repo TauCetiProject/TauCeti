@@ -51,7 +51,7 @@ open scoped TensorProduct
 
 namespace TauCeti.SymmetricAlgebra
 
-open _root_.LieAlgebra TauCeti.Algebra
+open LieAlgebra TauCeti.Algebra
 
 variable {K : Type*} [Field K] [CharZero K]
   {L : Type*} [LieRing L] [LieAlgebra K L] [FiniteDimensional K L] [HasCentralRadical K L]

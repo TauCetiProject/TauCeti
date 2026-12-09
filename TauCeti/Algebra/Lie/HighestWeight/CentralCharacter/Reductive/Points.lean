@@ -50,7 +50,7 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-open _root_.LieAlgebra TauCeti.Algebra TauCeti.SymmetricAlgebra TauCeti.UniversalEnvelopingAlgebra
+open LieAlgebra TauCeti.Algebra TauCeti.SymmetricAlgebra TauCeti.UniversalEnvelopingAlgebra
 
 universe u v w
 

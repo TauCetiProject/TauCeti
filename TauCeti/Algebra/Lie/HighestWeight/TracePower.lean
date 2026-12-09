@@ -89,7 +89,7 @@ public section
 
 namespace TauCeti
 
-open _root_.LieAlgebra _root_.LieModule Module RootPairing
+open LieAlgebra _root_.LieModule Module RootPairing
 
 universe u v w
 

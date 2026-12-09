@@ -51,7 +51,7 @@ public section
 
 namespace TauCeti
 
-open _root_.LieAlgebra Module TensorProduct
+open LieAlgebra Module TensorProduct
 
 variable (K L : Type*) [Field K] [LieRing L] [LieAlgebra K L] [FiniteDimensional K L]
   [IsKilling K L]

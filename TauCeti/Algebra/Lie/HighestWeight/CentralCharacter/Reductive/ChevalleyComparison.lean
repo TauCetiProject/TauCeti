@@ -80,7 +80,7 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-open _root_.LieAlgebra TauCeti.Algebra TauCeti.SymmetricAlgebra
+open LieAlgebra TauCeti.Algebra TauCeti.SymmetricAlgebra
 
 universe u v
 

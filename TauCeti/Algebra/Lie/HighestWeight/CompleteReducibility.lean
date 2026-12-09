@@ -335,7 +335,7 @@ variable [IsTriangularizable K H L] {b : (IsKilling.rootSystem H).Base} {lam : D
 
 /-- The generator of the Lie submodule spanned by a highest weight vector is a highest weight
 vector of that submodule, of the same weight. -/
-private theorem isHighestWeightVector_generator (hv : IsHighestWeightVector b lam v) :
+theorem isHighestWeightVector_generator (hv : IsHighestWeightVector b lam v) :
     IsHighestWeightVector b lam
       (⟨v, LieSubmodule.subset_lieSpan rfl⟩ :
         (LieSubmodule.lieSpan K L ({v} : Set M) : LieSubmodule K L M)) :=

@@ -18,9 +18,10 @@ The dual `M* = Module.Dual R M` of a Lie module carries the contragredient actio
 facts about it that invariant forms and self-duality statements need: irreducibility of the dual,
 the dictionary
 between invariant bilinear forms and morphisms `M → M*`, and the equivalence `M ≃ M*` induced by a
-nondegenerate invariant form, proportionality and nondegeneracy of invariant forms. They are
-stated for an arbitrary Lie algebra acting on an
-arbitrary module. It also records that an integer eigenspace decomposition for one element passes
+nondegenerate invariant form, proportionality and nondegeneracy of invariant forms. The dictionary
+and nondegeneracy results hold over any commutative ring. Proportionality, flip detection and
+`M ≃ M*` require a field and a finite-dimensional module. An integer eigenspace decomposition
+for one element passes
 to the dual, which is how polynomial functions on a module inherit a grading from such an
 element.
 
@@ -64,7 +65,7 @@ coadjoint modules.
   imply proportionality to any nonzero invariant form on a finite-dimensional irreducible module.
 * `LinearMap.BilinForm.flip_eq_smul_iff_restrict_of_lieInvariant_of_isIrreducible`: a nonzero
   restriction detects the flip scalar of such a form.
-* `TauCeti.LieAlgebra.lieInvariant_flip`: the flip of an invariant bilinear form is invariant.
+* `LinearMap.BilinForm.lieInvariant_flip`: the flip of an invariant bilinear form is invariant.
 * `TauCeti.LieModule.isIrreducible_dual`: **the dual of a finite-dimensional irreducible Lie module
   is irreducible.**
 * `TauCeti.LieModule.exists_ne_zero_lieInvariant_iff_nonempty_lieModuleEquiv_dual`: **a
@@ -149,7 +150,9 @@ theorem lieInvariant_coe (f : M →ₗ⁅R,L⁆ Dual R M) :
 
 end LieModuleHom
 
-namespace TauCeti.LieAlgebra
+namespace LinearMap.BilinForm
+
+section Flip
 
 variable {R L M : Type*} [CommRing R] [LieRing L]
   [AddCommGroup M] [Module R M] [LieRingModule L M] {B : LinearMap.BilinForm R M}
@@ -162,9 +165,7 @@ theorem lieInvariant_flip (hB : B.lieInvariant L) :
   simp only [LinearMap.flip_apply]
   rw [hB x z y, neg_neg]
 
-end TauCeti.LieAlgebra
-
-namespace LinearMap.BilinForm
+end Flip
 
 section CommRing
 
@@ -201,7 +202,7 @@ theorem nondegenerate_of_lieInvariant_of_ne_zero [LieModule.IsIrreducible R L M]
     B.Nondegenerate := by
   refine ⟨separatingLeft_of_lieInvariant_of_ne_zero hBL hB, ?_⟩
   apply LinearMap.flip_separatingLeft.mp
-  apply separatingLeft_of_lieInvariant_of_ne_zero (TauCeti.LieAlgebra.lieInvariant_flip hBL)
+  apply separatingLeft_of_lieInvariant_of_ne_zero (LinearMap.BilinForm.lieInvariant_flip hBL)
   intro h
   apply hB
   ext x y
@@ -263,10 +264,7 @@ theorem exists_eq_smul_of_lieInvariant_of_forall_eq_smul_id
     simpa [LieModuleHom.comp_apply, LieModuleEquiv.coe_toLieModuleHom] using
       LieModuleHom.congr_fun hc x
   calc
-    Ψ x y = (f x) y := by
-      exact (congrArg (fun q : Dual K M ↦ q y)
-        (congrFun (_root_.LieModule.coe_maxTrivLinearMapEquivLieModuleHom
-          ⟨Ψ, (LinearMap.BilinForm.lieInvariant_iff Ψ).mp hΨ⟩) x)).symm
+    Ψ x y = (f x) y := by simp [f]
     _ = B (e.symm (f x)) y := by simp [e]
     _ = B (c • x) y := congrArg (fun z ↦ B z y) hx
     _ = (c • B) x y := by simp
@@ -295,7 +293,7 @@ theorem flip_eq_smul_iff_restrict_of_lieInvariant_of_isIrreducible
       h0, LinearMap.zero_apply])
   exact flip_eq_smul_iff_restrict_of_exists_eq_smul
     (exists_eq_smul_of_lieInvariant_of_isIrreducible hM hB hBL
-      (TauCeti.LieAlgebra.lieInvariant_flip hBL)) W hW s
+      (LinearMap.BilinForm.lieInvariant_flip hBL)) W hW s
 
 end Field
 

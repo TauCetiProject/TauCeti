@@ -95,7 +95,7 @@ composite is not built here.
 ## Implementation notes
 
 `adjointSO` assumes neither that `B` is symmetric nor that the scalars form a field: invariance of
-`B` already forces invariance of `B.flip` (`TauCeti.LieAlgebra.lieInvariant_flip`), hence of the
+`B` already forces invariance of `B.flip` (`LinearMap.BilinForm.lieInvariant_flip`), hence of the
 polar form `B + B.flip`, and the argument is a rearrangement of the invariance equation valid over
 any commutative ring. Symmetry is used only where it genuinely bites, in
 `polarBilin_killingQuadraticForm`, which is stated for the Killing form rather than hypothesised.

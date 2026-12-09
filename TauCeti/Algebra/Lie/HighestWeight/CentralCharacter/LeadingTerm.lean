@@ -60,7 +60,7 @@ public section
 
 namespace TauCeti
 
-open _root_.LieAlgebra
+open LieAlgebra
 
 universe u v
 

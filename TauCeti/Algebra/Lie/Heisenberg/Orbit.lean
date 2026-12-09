@@ -88,7 +88,7 @@ public section
 
 namespace TauCeti
 
-open Matrix _root_.LieAlgebra LieModule Module
+open Matrix LieAlgebra LieModule Module
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
