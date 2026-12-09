@@ -130,14 +130,14 @@ theorem sum_finrank_sq_le_finrank_of_isAbsolutelyIrreducible [Fintype ι]
     have ha (a : MonoidAlgebra k G) :
         (fun g ↦ LinearMap.trace k (V i) (ρ i g * (ρ i).asAlgebraHom a)) ∈ W := by
       induction a using MonoidAlgebra.induction_linear with
-      | zero => simpa using W.zero_mem
+      | zero => simpa only [map_zero, mul_zero] using W.zero_mem
       | add a b ha hb =>
           simpa [mul_add, Pi.add_def] using W.add_mem ha hb
       | single a r =>
           simpa [asAlgebraHom_single, mul_smul_comm, ← map_mul, character, Pi.smul_def]
             using W.smul_mem r (hW i a)
-    simpa only [LinearMap.BilinForm.toDual_def, B, LinearMap.compr₂_apply,
-      LinearMap.mul_apply, LinearMap.trace_mul_comm] using ha a
+    change (fun g ↦ LinearMap.trace k (V i) ((ρ i).asAlgebraHom a * ρ i g)) ∈ W
+    simpa only [LinearMap.trace_mul_comm] using ha a
   -- The matrix coefficient map `(φ i) ↦ (g ↦ ∑ i, φ i (ρ i g))` into `W` is injective.
   let c : (∀ i, Module.Dual k (Module.End k (V i))) →ₗ[k] W :=
     { toFun φ := ⟨fun g ↦ ∑ i, φ i (ρ i g), by
