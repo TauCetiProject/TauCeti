@@ -189,12 +189,12 @@ theorem firstDividedDifference_weightedHomogeneousComponent {a b n : ℕ}
       · rw [hm.weightedHomogeneousComponent_ne _ hW, map_zero]
     · have ha : a ≤ W := by
         simpa using Finsupp.le_weight_of_ne_zero' ![a, b] (s := 0) hm0
-      have hd := IsWeightedHomogeneous.firstDividedDifference
-        (n := W - a) (show (monomial m c).IsWeightedHomogeneous ![a, b] (W - a + a) by
-          rwa [Nat.sub_add_cancel ha])
+      have hm' := hm
+      rw [← Nat.sub_add_cancel ha] at hm'
+      have hd := IsWeightedHomogeneous.firstDividedDifference (n := W - a) hm'
       by_cases hW : n + a = W
-      · rw [hW, hm.weightedHomogeneousComponent_same, show n = W - a by omega,
-          hd.weightedHomogeneousComponent_same]
+      · have hn : n = W - a := by omega
+        rw [hW, hm.weightedHomogeneousComponent_same, hn, hd.weightedHomogeneousComponent_same]
       · rw [hm.weightedHomogeneousComponent_ne _ hW, map_zero,
           hd.weightedHomogeneousComponent_ne _ (by omega)]
 

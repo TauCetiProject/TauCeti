@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.BraidPolynomial
 public import TauCeti.RepresentationTheory.KLR.DegreeFiltration
 public import TauCeti.RepresentationTheory.KLR.Grading
 public import TauCeti.RingTheory.FilteredAlgebra.AssociatedGraded.Rees
+public import Mathlib.RingTheory.GradedAlgebra.AlgHom
 
 /-!
 # The associated graded algebra of the degree filtration
@@ -39,6 +39,8 @@ algebras, which is not proved here.
   the degree filtration.
 * `TauCeti.KLR.QuiverHeckeAlgebra.toDegreeAssociatedGraded n hP`: the comparison map from the
   quiver Hecke algebra of the homogeneous part of the parameters.
+* `TauCeti.KLR.QuiverHeckeAlgebra.toDegreeAssociatedGradedHom`: the same comparison bundled
+  as a graded algebra homomorphism for the symbol grading.
 
 ## Main results
 
@@ -118,22 +120,25 @@ private theorem sym_sub {d : ℤ} {a b : QuiverHeckeAlgebra P n}
   rw [sym_of_mem ha, sym_of_mem hb, sym_of_mem (sub_mem ha hb), ← map_sub]
   rfl
 
-private theorem sym_smul {d : ℤ} (c : k) {a : QuiverHeckeAlgebra P n}
-    (ha : a ∈ degreeFiltration P n d) : sym d (c • a) = c • sym d a := by
-  rw [sym_of_mem ha, sym_of_mem (Submodule.smul_mem _ c ha), ← map_smul]
-  rfl
-
 private theorem sym_sum {d : ℤ} {ι : Type*} (s : Finset ι) {a : ι → QuiverHeckeAlgebra P n}
     (ha : ∀ i ∈ s, a i ∈ degreeFiltration P n d) :
     sym d (∑ i ∈ s, a i) = ∑ i ∈ s, sym d (a i) := by
   classical
-  induction s using Finset.induction_on with
-  | empty => simp [sym_zero]
-  | insert j s hj ih =>
-    rw [Finset.sum_insert hj, Finset.sum_insert hj,
-      sym_add (ha j (Finset.mem_insert_self j s))
-        (sum_mem fun i hi => ha i (Finset.mem_insert_of_mem hi)),
-      ih fun i hi => ha i (Finset.mem_insert_of_mem hi)]
+  let b : s → degreeFiltration P n d := fun i ↦ ⟨a i, ha i i.property⟩
+  have hmem := sum_mem (fun i hi ↦ ha i hi)
+  calc
+    sym d (∑ i ∈ s, a i) =
+        symbol (degreeFiltration P n) (one_mem_degreeFiltration_one P n) d
+          (∑ i ∈ s.attach, b i) := by
+      rw [sym_of_mem hmem]
+      congr 1
+      apply Subtype.ext
+      simp only [Submodule.coe_sum, b]
+      exact (Finset.sum_attach s a).symm
+    _ = ∑ i ∈ s, sym d (a i) := by
+      rw [map_sum]
+      simp only [b, ← sym_of_mem]
+      exact Finset.sum_attach s (fun i ↦ sym d (a i))
 
 end Symbols
 
@@ -249,15 +254,13 @@ private theorem gE_mul_gPsi (j : Fin n → I) (r : Fin (n - 1)) :
   · rw [gE, sym_mul (e_mem_degreeFiltration j) (psi_mul_e_mem_degreeFiltration r _), zero_add]
     have h := e_mul_psi_mul
       (isIdempotentElem_e P n (j ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩)).eq r
-    rw [Function.comp_assoc, ← Equiv.coe_trans, Equiv.swap_swap, Equiv.coe_refl,
-      Function.comp_id] at h
-    rw [h]
+    simp only [Function.comp_def, Equiv.swap_apply_self] at h
+    exact congrArg (sym _) h
   · intro i _ hij
     rw [gE, sym_mul (e_mem_degreeFiltration j) (psi_mul_e_mem_degreeFiltration r i),
       psi_mul_e, ← mul_assoc, e_mul_e]
     have : j ≠ i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩ := fun h => hij (by
-      rw [h, Function.comp_assoc, ← Equiv.coe_trans, Equiv.swap_swap, Equiv.coe_refl,
-        Function.comp_id])
+      simp only [h, Function.comp_def, Equiv.swap_apply_self])
     simp only [this, ↓reduceIte, zero_mul, sym_zero]
   · simp
 
@@ -311,14 +314,19 @@ private theorem gPsi_distant {r s : Fin (n - 1)} (h : (r : ℕ) + 2 ≤ s) :
       (e_mul_psi_mul (isIdempotentElem_e P n j).eq s) (psi_mul_e_mem_degreeFiltration s j),
     mul_sym (gPsi_mul_gE s _) (psi_mul_e_mem_degreeFiltration s _)
       (e_mul_psi_mul (isIdempotentElem_e P n j).eq r) (psi_mul_e_mem_degreeFiltration r j)]
-  have hne {a b : ℕ} (ha : a < n) (hb : b < n) (hab : a ≠ b) :
-      (⟨a, ha⟩ : Fin n) ≠ ⟨b, hb⟩ := Fin.ne_of_val_ne hab
-  simp only [Function.comp_apply]
-  rw [Equiv.swap_apply_of_ne_of_ne (hne _ _ (by omega)) (hne _ _ (by omega)),
-    Equiv.swap_apply_of_ne_of_ne (hne _ _ (by omega)) (hne _ _ (by omega)),
-    Equiv.swap_apply_of_ne_of_ne (hne _ _ (by omega)) (hne _ _ (by omega)),
-    Equiv.swap_apply_of_ne_of_ne (hne _ _ (by omega)) (hne _ _ (by omega)),
-    add_comm, ← mul_assoc, ← mul_assoc, (commute_psi (.inl h)).eq]
+  have hfix (u v t : Fin n) (h₀ : (t : ℕ) ≠ u) (h₁ : (t : ℕ) ≠ v) :
+      Equiv.swap u v t = t :=
+    Equiv.swap_apply_of_ne_of_ne (Fin.ne_of_val_ne h₀) (Fin.ne_of_val_ne h₁)
+  simp only [Function.comp_apply,
+    hfix (⟨s, by omega⟩ : Fin n) ⟨s + 1, by omega⟩ ⟨r, by omega⟩
+      (by dsimp only; omega) (by dsimp only; omega),
+    hfix (⟨s, by omega⟩ : Fin n) ⟨s + 1, by omega⟩ ⟨r + 1, by omega⟩
+      (by dsimp only; omega) (by dsimp only; omega),
+    hfix (⟨r, by omega⟩ : Fin n) ⟨r + 1, by omega⟩ ⟨s, by omega⟩
+      (by dsimp only; omega) (by dsimp only; omega),
+    hfix (⟨r, by omega⟩ : Fin n) ⟨r + 1, by omega⟩ ⟨s + 1, by omega⟩
+      (by dsimp only; omega) (by dsimp only; omega)]
+  rw [add_comm, ← mul_assoc, ← mul_assoc, (commute_psi (.inl h)).eq]
 
 /-- The two dot–crossing relations differ from the corresponding identity of symbols by an
 equal-colour idempotent, which has degree zero exactly when the correction is present. -/
@@ -433,19 +441,31 @@ private theorem gPsi_mul_self (r : Fin (n - 1)) (i : Fin n → I) :
   rw [natCast_edgeDegree A hab]
   ring
 
+/-- The sum of the degrees of the three successive coloured crossings. -/
+private def tripleCrossingDegree (u v : Fin (n - 1)) (i : Fin n → I) : ℤ :=
+  A.crossingDegree
+      (((i ∘ Equiv.swap ⟨u, by omega⟩ ⟨u + 1, by omega⟩) ∘
+        Equiv.swap ⟨v, by omega⟩ ⟨v + 1, by omega⟩) ⟨u, by omega⟩)
+      (((i ∘ Equiv.swap ⟨u, by omega⟩ ⟨u + 1, by omega⟩) ∘
+        Equiv.swap ⟨v, by omega⟩ ⟨v + 1, by omega⟩) ⟨u + 1, by omega⟩) +
+    (A.crossingDegree ((i ∘ Equiv.swap ⟨u, by omega⟩ ⟨u + 1, by omega⟩) ⟨v, by omega⟩)
+      ((i ∘ Equiv.swap ⟨u, by omega⟩ ⟨u + 1, by omega⟩) ⟨v + 1, by omega⟩) +
+    A.crossingDegree (i ⟨u, by omega⟩) (i ⟨u + 1, by omega⟩))
+
+private theorem psi_mul_psi_mul_psi_mul_e_mem (u v : Fin (n - 1)) (i : Fin n → I) :
+    psi (P := P) u * (psi v * (psi u * e i)) ∈ degreeFiltration P n
+      (tripleCrossingDegree (A := A) u v i) :=
+  psi_mul_mem (e_mul_psi_mul (e_mul_psi_mul (isIdempotentElem_e P n i).eq u) v)
+    (psi_mul_mem (e_mul_psi_mul (isIdempotentElem_e P n i).eq u)
+      (psi_mul_e_mem_degreeFiltration u i) v) u
+
 /-- A word of three crossings, next to `e(i)`, is the symbol of the same word, in the sum of
 the degrees of its coloured crossings. -/
 private theorem gPsi_mul_gPsi_mul_gPsi_mul_gE (u v : Fin (n - 1)) (i : Fin n → I) :
     gPsi (P := P) u * gPsi v * gPsi u * gE i =
-      sym (A.crossingDegree
-            (((i ∘ Equiv.swap ⟨u, by omega⟩ ⟨u + 1, by omega⟩) ∘
-              Equiv.swap ⟨v, by omega⟩ ⟨v + 1, by omega⟩) ⟨u, by omega⟩)
-            (((i ∘ Equiv.swap ⟨u, by omega⟩ ⟨u + 1, by omega⟩) ∘
-              Equiv.swap ⟨v, by omega⟩ ⟨v + 1, by omega⟩) ⟨u + 1, by omega⟩) +
-          (A.crossingDegree ((i ∘ Equiv.swap ⟨u, by omega⟩ ⟨u + 1, by omega⟩) ⟨v, by omega⟩)
-            ((i ∘ Equiv.swap ⟨u, by omega⟩ ⟨u + 1, by omega⟩) ⟨v + 1, by omega⟩) +
-          A.crossingDegree (i ⟨u, by omega⟩) (i ⟨u + 1, by omega⟩)))
+      sym (tripleCrossingDegree (A := A) u v i)
         (psi u * (psi v * (psi u * e i))) := by
+  rw [sym_of_mem (psi_mul_psi_mul_psi_mul_e_mem u v i)]
   rw [mul_assoc, mul_assoc, gPsi_mul_gE,
     mul_sym (gPsi_mul_gE v _) (psi_mul_e_mem_degreeFiltration v _)
       (e_mul_psi_mul (isIdempotentElem_e P n i).eq u) (psi_mul_e_mem_degreeFiltration u i),
@@ -453,20 +473,7 @@ private theorem gPsi_mul_gPsi_mul_gPsi_mul_gE (u v : Fin (n - 1)) (i : Fin n →
       (e_mul_psi_mul (e_mul_psi_mul (isIdempotentElem_e P n i).eq u) v)
       (psi_mul_mem (e_mul_psi_mul (isIdempotentElem_e P n i).eq u)
         (psi_mul_e_mem_degreeFiltration u i) v)]
-
-private theorem psi_mul_psi_mul_psi_mul_e_mem (u v : Fin (n - 1)) (i : Fin n → I) :
-    psi (P := P) u * (psi v * (psi u * e i)) ∈ degreeFiltration P n
-      (A.crossingDegree
-            (((i ∘ Equiv.swap ⟨u, by omega⟩ ⟨u + 1, by omega⟩) ∘
-              Equiv.swap ⟨v, by omega⟩ ⟨v + 1, by omega⟩) ⟨u, by omega⟩)
-            (((i ∘ Equiv.swap ⟨u, by omega⟩ ⟨u + 1, by omega⟩) ∘
-              Equiv.swap ⟨v, by omega⟩ ⟨v + 1, by omega⟩) ⟨u + 1, by omega⟩) +
-          (A.crossingDegree ((i ∘ Equiv.swap ⟨u, by omega⟩ ⟨u + 1, by omega⟩) ⟨v, by omega⟩)
-            ((i ∘ Equiv.swap ⟨u, by omega⟩ ⟨u + 1, by omega⟩) ⟨v + 1, by omega⟩) +
-          A.crossingDegree (i ⟨u, by omega⟩) (i ⟨u + 1, by omega⟩))) :=
-  psi_mul_mem (e_mul_psi_mul (e_mul_psi_mul (isIdempotentElem_e P n i).eq u) v)
-    (psi_mul_mem (e_mul_psi_mul (isIdempotentElem_e P n i).eq u)
-      (psi_mul_e_mem_degreeFiltration u i) v) u
+  exact sym_of_mem (psi_mul_psi_mul_psi_mul_e_mem u v i)
 
 include hP in
 /-- On a sequence whose outer colours agree, the symbol of the braid defect of the filtered
@@ -519,7 +526,6 @@ private theorem sym_braidPolynomial_mul_e (r : Fin (n - 1)) (hs : (r : ℕ) + 1 
   rw [natCast_edgeDegree A hab]
   ring
 
-
 include hP in
 private theorem gPsi_braid {r s : Fin (n - 1)} (h : (r : ℕ) + 1 = s) (i : Fin n → I) :
     (gPsi (P := P) s * gPsi r * gPsi s - gPsi r * gPsi s * gPsi r) * gE i =
@@ -538,8 +544,8 @@ private theorem gPsi_braid {r s : Fin (n - 1)} (h : (r : ℕ) + 1 = s) (i : Fin 
   have h₂ : (r : ℕ) ≠ r + 1 := by omega
   have h₃ : (r : ℕ) + 1 ≠ r := by omega
   have h₄ : (r : ℕ) + 1 + 1 ≠ r + 1 := by omega
-  simp only [Function.comp_apply, Equiv.swap_apply_def, Fin.mk.injEq, h₀, h₁, h₂, h₃, h₄,
-    ↓reduceIte] at hX hY ⊢
+  simp only [tripleCrossingDegree, Function.comp_apply, Equiv.swap_apply_def, Fin.mk.injEq,
+    h₀, h₁, h₂, h₃, h₄, ↓reduceIte] at hX hY ⊢
   have hrel := psi_braid (P := P) (r := r) (s := ⟨r + 1, hs⟩) rfl i
   simp only at hrel
   set a := i ⟨r, by omega⟩
@@ -570,8 +576,8 @@ private theorem relations_symbols (hP : P.IsFiltered) :
   sum_idempotents := sum_gE
   dot_idempotent r i := by rw [gY_mul_gE, gE_mul_gY]
   crossing_idempotent r i := by
-    rw [gPsi_mul_gE, gE_mul_gPsi, Function.comp_assoc, ← Equiv.coe_trans, Equiv.swap_swap,
-      Equiv.coe_refl, Function.comp_id]
+    rw [gPsi_mul_gE, gE_mul_gPsi]
+    simp only [Function.comp_def, Equiv.swap_apply_self]
   dots := gY_dots
   distant_dot := gPsi_gY_distant
   distant_crossing := gPsi_distant
@@ -600,6 +606,7 @@ theorem toDegreeAssociatedGraded_e (i : Fin n → I) :
   rw [toDegreeAssociatedGraded, lift_e, gE, sym_of_mem]
 
 /-- A coloured dot maps to its symbol in degree twice the symmetrizer of its colour. -/
+@[simp]
 theorem toDegreeAssociatedGraded_y_mul_e (r : Fin n) (i : Fin n → I) :
     toDegreeAssociatedGraded n hP (y r * e i) =
       symbol (degreeFiltration P n) (one_mem_degreeFiltration_one P n)
@@ -607,6 +614,7 @@ theorem toDegreeAssociatedGraded_y_mul_e (r : Fin n) (i : Fin n → I) :
   rw [toDegreeAssociatedGraded, map_mul, lift_y, lift_e, gY_mul_gE, sym_of_mem]
 
 /-- A coloured crossing maps to its symbol in the crossing degree of its two colours. -/
+@[simp]
 theorem toDegreeAssociatedGraded_psi_mul_e (r : Fin (n - 1)) (i : Fin n → I) :
     toDegreeAssociatedGraded n hP (psi r * e i) =
       symbol (degreeFiltration P n) (one_mem_degreeFiltration_one P n)
@@ -616,22 +624,32 @@ theorem toDegreeAssociatedGraded_psi_mul_e (r : Fin (n - 1)) (i : Fin n → I) :
 
 /-- The elements of filtration degree at most `d` whose degree `d` symbol is hit by the
 comparison map. They form a multiplicative filtration containing the coloured generators. -/
-private def hitFiltration (d : ℤ) : Submodule k (QuiverHeckeAlgebra P n) where
-  carrier := {a | a ∈ degreeFiltration P n d ∧ sym d a ∈ (toDegreeAssociatedGraded n hP).range}
-  zero_mem' := ⟨zero_mem _, by rw [sym_zero]; exact zero_mem _⟩
-  add_mem' {a b} ha hb := ⟨add_mem ha.1 hb.1, by rw [sym_add ha.1 hb.1]; exact add_mem ha.2 hb.2⟩
-  smul_mem' c a ha := ⟨Submodule.smul_mem _ c ha.1, by
-    rw [sym_smul c ha.1]
-    exact Subalgebra.smul_mem _ ha.2 c⟩
+private def hitFiltration (d : ℤ) : Submodule k (QuiverHeckeAlgebra P n) :=
+  ((toDegreeAssociatedGraded n hP).range.toSubmodule.comap
+    (symbol (degreeFiltration P n) (one_mem_degreeFiltration_one P n) d)).map
+      (degreeFiltration P n d).subtype
+
+private theorem mem_hitFiltration {d : ℤ} {a : QuiverHeckeAlgebra P n} :
+    a ∈ hitFiltration hP d ↔
+      a ∈ degreeFiltration P n d ∧ sym d a ∈ (toDegreeAssociatedGraded n hP).range := by
+  constructor
+  · rintro ⟨b, hb, rfl⟩
+    refine ⟨b.property, ?_⟩
+    rwa [Submodule.subtype_apply, sym_of_mem b.property]
+  · rintro ⟨ha, hs⟩
+    exact ⟨⟨a, ha⟩, by rwa [sym_of_mem ha] at hs, rfl⟩
 
 private instance : SetLike.GradedMonoid (hitFiltration (n := n) hP) where
-  one_mem := ⟨SetLike.one_mem_graded _, by rw [sym_one]; exact one_mem _⟩
-  mul_mem _ _ _ _ ha hb := ⟨SetLike.mul_mem_graded ha.1 hb.1, by
-    rw [← sym_mul ha.1 hb.1]
-    exact mul_mem ha.2 hb.2⟩
+  one_mem := (mem_hitFiltration hP).mpr ⟨SetLike.one_mem_graded _, by rw [sym_one]; exact one_mem _⟩
+  mul_mem _ _ _ _ ha hb := by
+    rw [mem_hitFiltration] at ha hb ⊢
+    exact ⟨SetLike.mul_mem_graded ha.1 hb.1, by
+      rw [← sym_mul ha.1 hb.1]
+      exact mul_mem ha.2 hb.2⟩
 
 private theorem hitFiltration_mono : Monotone (hitFiltration (n := n) hP) := by
   intro d f hdf a ha
+  rw [mem_hitFiltration] at ha ⊢
   rcases hdf.lt_or_eq with hlt | rfl
   · refine ⟨degreeFiltration_mono P n hdf ha.1, ?_⟩
     rw [sym_eq_zero (degreeFiltration_mono P n (by omega) ha.1)]
@@ -642,15 +660,18 @@ private theorem degreeFiltration_le_hitFiltration (d : ℤ) :
     degreeFiltration P n d ≤ hitFiltration hP d := by
   refine ((degreeFiltration_le_iff _ (hitFiltration_mono hP)).mpr ⟨fun i => ?_, fun r i => ?_,
     fun r i => ?_⟩) d
-  · exact ⟨e_mem_degreeFiltration i, (AlgHom.mem_range _).mpr ⟨e i, by
+  · apply (mem_hitFiltration hP).mpr
+    exact ⟨e_mem_degreeFiltration i, (AlgHom.mem_range _).mpr ⟨e i, by
       rw [toDegreeAssociatedGraded_e, sym_of_mem (e_mem_degreeFiltration i)]⟩⟩
-  · exact ⟨y_mul_e_mem_degreeFiltration r i, (AlgHom.mem_range _).mpr ⟨y r * e i, by
+  · apply (mem_hitFiltration hP).mpr
+    exact ⟨y_mul_e_mem_degreeFiltration r i, (AlgHom.mem_range _).mpr ⟨y r * e i, by
       rw [toDegreeAssociatedGraded_y_mul_e, sym_of_mem (y_mul_e_mem_degreeFiltration r i)]⟩⟩
-  · exact ⟨psi_mul_e_mem_degreeFiltration r i, (AlgHom.mem_range _).mpr ⟨psi r * e i, by
+  · apply (mem_hitFiltration hP).mpr
+    exact ⟨psi_mul_e_mem_degreeFiltration r i, (AlgHom.mem_range _).mpr ⟨psi r * e i, by
       rw [toDegreeAssociatedGraded_psi_mul_e, sym_of_mem (psi_mul_e_mem_degreeFiltration r i)]⟩⟩
 
 /-- The comparison map onto the associated graded algebra of the degree filtration is
-surjective: every symbol is a sum of products of symbols of coloured generators. -/
+surjective: the symbols of coloured generators generate the target as a `k`-algebra. -/
 theorem toDegreeAssociatedGraded_surjective :
     Function.Surjective (toDegreeAssociatedGraded n hP) := by
   intro c
@@ -659,7 +680,7 @@ theorem toDegreeAssociatedGraded_surjective :
       Subalgebra.toSubmodule (toDegreeAssociatedGraded n hP).range := by
     refine iSup_le fun d => ?_
     rintro _ ⟨⟨a, ha⟩, rfl⟩
-    have h := (degreeFiltration_le_hitFiltration hP d ha).2
+    have h := ((mem_hitFiltration hP).mp (degreeFiltration_le_hitFiltration hP d ha)).2
     rwa [sym_of_mem ha] at h
   have hc : c ∈ Subalgebra.toSubmodule (toDegreeAssociatedGraded n hP).range :=
     hsup (by rw [iSup_range_symbol]; exact Submodule.mem_top)
@@ -701,27 +722,44 @@ theorem toDegreeAssociatedGraded_mem_range_symbol {d : ℤ}
     {a : QuiverHeckeAlgebra P.homogeneousPart n} (ha : a ∈ gradedPiece P.homogeneousPart n d) :
     toDegreeAssociatedGraded n hP a ∈
       LinearMap.range (symbol (degreeFiltration P n) (one_mem_degreeFiltration_one P n) d) := by
+  have hmem (l : List (Generator I n × (Fin n → I))) :
+      (l.map (coloredGenerator P)).prod ∈
+        degreeFiltration P n (l.map (generatorDegree A n)).sum :=
+    SetLike.list_prod_map_mem_graded l _ _ fun s _ ↦ coloredGenerator_mem_degreeFiltration s
   suffices h : ∀ l : List (Generator I n × (Fin n → I)),
       toDegreeAssociatedGraded n hP (l.map (coloredGenerator P.homogeneousPart)).prod =
-        sym (l.map (generatorDegree A n)).sum (l.map (coloredGenerator P)).prod ∧
-      (l.map (coloredGenerator P)).prod ∈
-        degreeFiltration P n (l.map (generatorDegree A n)).sum by
+        sym (l.map (generatorDegree A n)).sum (l.map (coloredGenerator P)).prod by
     refine ((gradedPiece_le_iff _ d (Submodule.comap (toDegreeAssociatedGraded n hP).toLinearMap
       (LinearMap.range _))).mpr fun l hl => ?_) ha
-    obtain ⟨h₁, h₂⟩ := h l
+    have h₁ := h l
+    have h₂ := hmem l
     rw [hl] at h₁ h₂
     rw [Submodule.mem_comap, AlgHom.toLinearMap_apply, h₁, sym_of_mem h₂]
     exact LinearMap.mem_range_self _ _
   intro l
   induction l with
-  | nil => exact ⟨by simp [sym_one], SetLike.one_mem_graded _⟩
+  | nil => simp [sym_one]
   | cons s l ih =>
     simp only [List.map_cons, List.prod_cons, List.sum_cons, map_mul,
-      toDegreeAssociatedGraded_coloredGenerator, ih.1]
-    exact ⟨sym_mul (coloredGenerator_mem_degreeFiltration s) ih.2,
-      SetLike.mul_mem_graded (coloredGenerator_mem_degreeFiltration s) ih.2⟩
+      toDegreeAssociatedGraded_coloredGenerator, ih]
+    exact sym_mul (coloredGenerator_mem_degreeFiltration s) (hmem l)
+
+/-- The comparison map bundled as a graded algebra homomorphism for the symbol grading
+of the associated graded algebra. -/
+def toDegreeAssociatedGradedHom :
+    gradedPiece P.homogeneousPart n →ₐᵍ[k]
+      laurentCoeffSubalgebra.gradedPiece (degreeFiltration P n)
+        (one_mem_degreeFiltration_one P n) :=
+  { toDegreeAssociatedGraded n hP with
+    map_mem ha := (laurentCoeffSubalgebra.mem_gradedPiece_iff _).mpr
+      (toDegreeAssociatedGraded_mem_range_symbol hP ha) }
+
+/-- The underlying algebra homomorphism of the bundled graded comparison. -/
+@[simp]
+theorem toDegreeAssociatedGradedHom_toAlgHom :
+    (toDegreeAssociatedGradedHom hP).toAlgHom = toDegreeAssociatedGraded n hP :=
+  (rfl)
 
 end Comparison
-
 
 end TauCeti.KLR.QuiverHeckeAlgebra
