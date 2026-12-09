@@ -63,7 +63,7 @@ def normalizedDescentBlockDatum (R : Type*) [Zero R] [One R]
   if (∀ w, X w = fromRows 1 0) ∧ (∀ w, (Y w).toRows₁ = 1) then 1 else 0
 
 /-- The value of the normalized block datum, for any decidability instance. -/
-theorem normalizedDescentBlockDatum_apply (R : Type*) [Zero R] [One R]
+theorem normalizedDescentBlockDatum_def (R : Type*) [Zero R] [One R]
     (X : ∀ w, Matrix (ι ⊕ κ) ι (K w)) (Y : ∀ w, Matrix (ι ⊕ κ) ι (L w))
     [Decidable ((∀ w, X w = fromRows 1 0) ∧ (∀ w, (Y w).toRows₁ = 1))] :
     normalizedDescentBlockDatum R X Y =
@@ -84,7 +84,7 @@ def descentBlockDatum {R : Type*} [CommMonoidWithZero R] (χ : ∀ w, MulChar (L
   if ∀ w, X w = fromRows 1 0 then ∏ w, χ w (Y w).toRows₁.det else 0
 
 /-- The value of the block datum, for any decidability instance. -/
-theorem descentBlockDatum_apply {R : Type*} [CommMonoidWithZero R] (χ : ∀ w, MulChar (L w) R)
+theorem descentBlockDatum_def {R : Type*} [CommMonoidWithZero R] (χ : ∀ w, MulChar (L w) R)
     (X : ∀ w, Matrix (ι ⊕ κ) ι (K w)) (Y : ∀ w, Matrix (ι ⊕ κ) ι (L w))
     [Decidable (∀ w, X w = fromRows 1 0)] :
     descentBlockDatum χ X Y =
@@ -101,12 +101,12 @@ theorem descentBlockDatum_ne_zero_iff {R : Type*} [CommMonoidWithZero R] [Nontri
       (∀ w, X w = fromRows 1 0) ∧ ∀ w, IsUnit (Y w).toRows₁ := by
   classical
   by_cases h : ∀ w, X w = fromRows 1 0
-  · rw [descentBlockDatum_apply, ite_eq_left h, and_iff_right h]
+  · rw [descentBlockDatum_def, ite_eq_left h, and_iff_right h]
     simp_rw [isUnit_iff_isUnit_det]
     refine ⟨fun hn w ↦ (MulChar.apply_ne_zero_iff (χ := χ w)).mp fun hz ↦ hn ?_, fun hu ↦ ?_⟩
     · exact Finset.prod_eq_zero (Finset.mem_univ w) hz
     · exact (IsUnit.prod_univ_iff.mpr fun w ↦ (hu w).map (χ w)).ne_zero
-  · simp [descentBlockDatum_apply, h]
+  · simp [descentBlockDatum_def, h]
 
 /-- **Expansion of the block datum.** It is the sum, over families `A` of invertible
 matrices at the twist places, of `∏ w, χ w (det (A w))` times the normalized datum with each
@@ -132,11 +132,11 @@ theorem descentBlockDatum_eq_sum {R : Type*} [CommSemiring R] [DecidableEq T]
       rw [(χ w).map_nonunit (mt (isUnit_iff_isUnit_det U).mpr hU)]
       exact (Finset.sum_eq_zero fun A _ ↦ ite_eq_right (hz A)).symm
   by_cases hX : ∀ w, X w = fromRows 1 0
-  · rw [descentBlockDatum_apply, ite_eq_left hX,
+  · rw [descentBlockDatum_def, ite_eq_left hX,
       Finset.prod_congr rfl fun w _ ↦ hchar w (Y w).toRows₁, Fintype.prod_sum]
     refine Finset.sum_congr rfl fun A _ ↦ ?_
-    simp only [normalizedDescentBlockDatum_apply, and_iff_right hX, Matrix.toRows₁_mul]
+    simp only [normalizedDescentBlockDatum_def, and_iff_right hX, Matrix.toRows₁_mul]
     rw [Fintype.prod_ite_zero, mul_ite, mul_one, mul_zero]
-  · simp [descentBlockDatum_apply, normalizedDescentBlockDatum_apply, hX]
+  · simp [descentBlockDatum_def, normalizedDescentBlockDatum_def, hX]
 
 end TauCeti.ThetaLift
