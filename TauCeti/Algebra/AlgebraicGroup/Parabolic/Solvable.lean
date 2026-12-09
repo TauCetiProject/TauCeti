@@ -7,14 +7,12 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.ProjectiveOrbit
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Construction
-public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Borel.Dimension
 import TauCeti.Algebra.AlgebraicGroup.Borel.Existence
 import TauCeti.Algebra.AlgebraicGroup.Borel.Radical
-import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.ProperDescent
+import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Functoriality
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Characteristic
-import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 
 /-!
 # Proper homogeneous quotients of solvable groups
@@ -33,7 +31,8 @@ closed orbit of minimal dimension in the whole projective space.
 When `G` is moreover smooth and geometrically connected, so that its solvable radical is the whole
 group, `G` is its own unique Borel subgroup. Then `G` is its only parabolic subgroup, and `G/H` is
 proper only for `H = G`: the only proper homogeneous quotient of `G` is the point. This applies
-to every torus.
+to every torus, whose solvable radical is the whole torus
+(`torusCommHopfAlgProperty.solvableRadicalDefiningIdeal_eq_bot`).
 
 ## Main declarations
 
@@ -48,8 +47,6 @@ to every torus.
   `HopfIdeal.isProper_projectiveOrbitToSpec_iff_eq_bot`: if the solvable radical is the
   whole group, the whole group is its only parabolic subgroup and its only closed subgroup with
   proper homogeneous quotient.
-* `torusCommHopfAlgProperty.solvableRadicalDefiningIdeal_eq_bot`: the solvable radical of
-  a torus is the whole torus, so both statements apply to tori.
 
 ## References
 
@@ -94,8 +91,6 @@ section Proper
 variable {k : Type u} [Field k] [IsAlgClosed k] {G : FiniteTypeCommHopfAlgCat.{u, u} k}
   {M : Type u} [AddCommGroup M] [Module k M] [Comodule k G M] [Module.Finite k M]
 
-attribute [local instance] Comodule.exteriorPower
-
 /-- **Containing a Borel subgroup implies proper, for solvable groups.** Let `G` be a reduced
 affine group of finite type over an algebraically closed field whose rational points form a
 solvable group, and let `I` cut out a closed subgroup `H` containing the Borel subgroup cut out by
@@ -106,15 +101,9 @@ theorem IsBorelOverAlgClosed.isProper_projectiveOrbitToSpec_of_le_of_isSolvable 
     (e : CommHopfAlgCat.fppfHomogeneousQuotient G.obj I ≅
       Comodule.projectiveOrbitPointsSheaf (H := G.obj) m hm) :
     IsProper (Comodule.projectiveOrbitToSpec (H := G) m hm) := by
-  have := Algebra.FiniteType.isNoetherianRing k G
   -- Chevalley's coset criterion supplies an orbit whose line has stabilizer `H`.
-  obtain ⟨V, n, hV, m', hm', hcoset⟩ :=
-    I.exists_finite_subcomodule_exteriorPower_coset_matrixCoefficient.{u, u, u}
-      (IsNoetherian.noetherian I.toIdeal)
-  let : Module.Finite k V := hV
-  let : AddCommGroup V := Module.addCommMonoidToAddCommGroup k
-  have hstab := Comodule.mem_quotientPointsSubgroup_iff_projectiveOrbitMap_kernelPoint_eq hm'
-    (hcoset (CommAlgCat.of k k))
+  obtain ⟨V, _, _, _, _, m', hm', ⟨e'⟩, hstab⟩ :=
+    I.exists_fppfHomogeneousQuotient_iso_projectiveOrbitPoints_and_mem_iff
   -- Every stabilizer of a line is a closed subgroup of `G`, so its rational points are solvable,
   -- and the orbit of `[m']` is closed in the whole projective space.
   have hG := geometricallySolvablePointsCommHopfAlgProperty_of_isAlgClosed G.obj
@@ -123,8 +112,7 @@ theorem IsBorelOverAlgClosed.isProper_projectiveOrbitToSpec_of_le_of_isSolvable 
       (Set.subset_univ _) fun _ _ _ ↦
         (geometricallySolvablePointsCommHopfAlgProperty_quotient k G.obj _ hG).isSolvable
   -- Properness does not depend on the orbit representing `G/H`.
-  exact Comodule.isProper_projectiveOrbitToSpec_of_le le_rfl
-    (Comodule.fppfHomogeneousQuotientIsoProjectiveOrbitPoints I m' hm' hcoset) e
+  exact (Comodule.isProper_projectiveOrbitToSpec_iff_of_fppfHomogeneousQuotient_iso I e' e).mp this
 
 /-- **Proper quotients of solvable groups.** Let `G` be a reduced affine group of finite type over
 an algebraically closed field whose rational points form a solvable group. A projective orbit
@@ -183,23 +171,5 @@ theorem isProper_projectiveOrbitToSpec_iff_eq_bot
 end Proper
 
 end HopfIdeal
-
-namespace torusCommHopfAlgProperty
-
-variable {k : Type u} [Field k] {G : FiniteTypeCommHopfAlgCat.{u, u} k}
-
-/-- **The solvable radical of a torus is the whole torus.** A torus is smooth, geometrically
-connected and commutative, hence geometrically solvable. Consequently, over an algebraically
-closed field a torus is its own unique Borel subgroup and its only parabolic subgroup
-(`HopfIdeal.isParabolicOverAlgClosed_iff_eq_bot`), and its only proper homogeneous quotient is
-the point (`HopfIdeal.isProper_projectiveOrbitToSpec_iff_eq_bot`). -/
-theorem solvableRadicalDefiningIdeal_eq_bot (hG : torusCommHopfAlgProperty k G) :
-    FiniteTypeCommHopfAlgCat.solvableRadicalDefiningIdeal G = ⊥ := by
-  have := hG.isCocomm
-  exact (FiniteTypeCommHopfAlgCat.solvableRadicalDefiningIdeal_eq_bot_iff G).mpr
-    ⟨hG.geometricallyConnected, (smoothCommHopfAlgProperty_iff _).mp hG.smooth,
-      geometricallySolvablePointsCommHopfAlgProperty_of_isCocomm k G.obj⟩
-
-end torusCommHopfAlgProperty
 
 end TauCeti

@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Quotient
 import TauCeti.Algebra.AlgebraicGroup.Borel.Existence
 import TauCeti.Algebra.AlgebraicGroup.Borel.ProjectiveOrbit
-import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.ProperDescent
+import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Functoriality
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.SolvableSubgroup
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 
@@ -62,8 +62,6 @@ universe u
 variable {k : Type u} [Field k] [IsAlgClosed k] {G : FiniteTypeCommHopfAlgCat.{u, u} k}
   {M : Type u} [AddCommGroup M] [Module k M] [Comodule k G M] [Module.Finite k M]
 
-attribute [local instance] Comodule.exteriorPower
-
 /-- **If `G/N` is proper, `N` contains a conjugate of every Borel subgroup.** Let `I`
 define a closed subgroup `N` of a reduced affine group `G` of finite type over an algebraically
 closed field. If some projective orbit scheme representing `G/N` is proper over the base field,
@@ -75,21 +73,14 @@ theorem exists_conjugate_le_of_isProper_projectiveOrbitToSpec [IsReduced G]
       Comodule.projectiveOrbitPointsSheaf (H := G.obj) m hm)
     [IsProper (Comodule.projectiveOrbitToSpec (H := G) m hm)] :
     ∃ g : WithConv (G →ₐ[k] k), I.conjugate g ≤ J := by
-  have := Algebra.FiniteType.isNoetherianRing k G
-  -- Chevalley's coset criterion supplies an orbit whose line has stabilizer `N`.
-  obtain ⟨V, n, hV, m', hm', hcoset⟩ :=
-    I.exists_finite_subcomodule_exteriorPower_coset_matrixCoefficient.{u, u, u}
-      (IsNoetherian.noetherian I.toIdeal)
-  let : Module.Finite k V := hV
-  let : AddCommGroup V := Module.addCommMonoidToAddCommGroup k
+  -- Chevalley's coset criterion supplies an orbit whose line has stabilizer `N` on rational
+  -- points.
+  obtain ⟨V, _, _, _, _, m', hm', ⟨e'⟩, hstab⟩ :=
+    I.exists_fppfHomogeneousQuotient_iso_projectiveOrbitPoints_and_mem_iff
   -- Properness does not depend on the orbit representing `G/N`, and makes that orbit closed.
   have : IsProper (Comodule.projectiveOrbitToSpec (H := G) m' hm') :=
-    Comodule.isProper_projectiveOrbitToSpec_of_le le_rfl e
-      (Comodule.fppfHomogeneousQuotientIsoProjectiveOrbitPoints I m' hm' hcoset)
+    (Comodule.isProper_projectiveOrbitToSpec_iff_of_fppfHomogeneousQuotient_iso I e e').mp ‹_›
   have hclosed := Comodule.isClosed_range_projectiveOrbitMap_of_isProper (H := G) m' hm'
-  -- The rational points of `N` are exactly the stabilizer of the base point `[m']`.
-  have hstab := Comodule.mem_quotientPointsSubgroup_iff_projectiveOrbitMap_kernelPoint_eq hm'
-    (hcoset (CommAlgCat.of k k))
   exact hJ.exists_conjugate_le fun K _ _ _ ↦
     exists_conjugate_le_of_isClosed_projectiveOrbit I K m' hm' hclosed hstab
 
