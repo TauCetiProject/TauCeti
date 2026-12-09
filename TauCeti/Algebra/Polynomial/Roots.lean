@@ -60,7 +60,9 @@ polynomials of locally bounded degree with a root `r x` of locally constant posi
 `m`, the derivatives of order `m - 1` have the root `r x`, simple at the centre (in the namespace
 `TauCeti.Polynomial`,
 `isRoot_iterate_derivative_pred_and_eval_derivative_ne_zero_of_eventually_rootMultiplicity_eq`);
-this reduces the regularity of roots of constant multiplicity to that of simple roots.
+this reduces the regularity of roots of constant multiplicity to that of simple roots. Also in
+characteristic zero, a nonzero polynomial vanishes at only finitely many natural numbers
+(`Polynomial.eventually_atTop_not_isRoot_natCast`).
 
 Over an infinite commutative ring `R`, polynomial root counting also implies that no positive
 power sends every nonzero element to `1` (`TauCeti.not_forall_pow_eq_one`), that no two ring
@@ -261,6 +263,13 @@ theorem eval_iterate_derivative_rootMultiplicity_ne_zero [CharZero R] {p : R[X]}
   rw [eval_iterate_derivative_rootMultiplicity, nsmul_eq_mul]
   exact mul_ne_zero (Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _))
     (eval_divByMonic_pow_rootMultiplicity_ne_zero t hp)
+
+/-- In characteristic zero a nonzero polynomial vanishes at only finitely many natural numbers. -/
+theorem eventually_atTop_not_isRoot_natCast [CharZero R] {p : R[X]} (hp : p ≠ 0) :
+    ∀ᶠ k : ℕ in atTop, ¬p.IsRoot (k : R) := by
+  rw [← Nat.cofinite_eq_atTop]
+  exact Nat.cast_injective.tendsto_cofinite.eventually
+    (finite_setOfPred_isRoot hp).eventually_cofinite_notMem
 
 end Polynomial
 
