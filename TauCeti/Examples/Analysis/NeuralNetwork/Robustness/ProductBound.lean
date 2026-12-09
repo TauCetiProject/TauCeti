@@ -9,7 +9,7 @@ public import Mathlib.NumberTheory.Real.GoldenRatio
 public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.Analysis.NeuralNetwork.Robustness.Margin
 import TauCeti.Geometry.Neuromanifold.Activation.Lipschitz
-import Mathlib.Tactic.NormNum
+import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Bipartite
 
 /-!
 # The product Lipschitz bound for a two-neuron ReLU network
@@ -63,34 +63,25 @@ ratio `φ`: `‖W₁ a‖² = a₀² + (a₀ + a₁)² ≤ φ² ‖a‖²`, with
 of `W₁ᵀ W₁`. -/
 theorem l2_opNorm_eq_goldenRatio : ‖!![(1 : ℝ), 0; 1, 1]‖ = φ := by
   have hφ := Real.goldenRatio_pos
-  have hsq := Real.goldenRatio_sq
-  refine (pow_left_inj₀ (norm_nonneg _) hφ.le two_ne_zero).1 (le_antisymm ?_ ?_)
-  · refine (l2_opNorm_sq_le_iff (sq_nonneg φ)).2 fun a ↦ ?_
-    suffices h : a 0 ^ 2 + (a 0 + a 1) ^ 2 ≤ (φ + 1) * (a 0 ^ 2 + a 1 ^ 2) by
-      simpa [Fin.sum_univ_two, mulVec, dotProduct] using h
-    -- `φ² ‖a‖² - ‖W₁ a‖² = φ ((φ - 1) a₀ - a₁)²`, because `φ² = φ + 1`.
-    have key : (φ + 1) * (a 0 ^ 2 + a 1 ^ 2) - (a 0 ^ 2 + (a 0 + a 1) ^ 2) =
-        φ * ((φ - 1) * a 0 - a 1) ^ 2 := by
-      linear_combination ((1 - φ) * a 0 ^ 2 + 2 * a 0 * a 1) * hsq
-    nlinarith [mul_nonneg hφ.le (sq_nonneg ((φ - 1) * a 0 - a 1))]
-  · -- At `a = (φ, 1)`, `‖W₁ a‖² = φ² + (φ + 1)² = φ² (φ² + 1)`.
-    have h := sum_norm_sq_mulVec_le !![(1 : ℝ), 0; 1, 1] ![φ, 1]
-    norm_num [Fin.sum_univ_two, mulVec, dotProduct] at h
-    nlinarith
+  -- `W₁ᵀ (W₁ (φ, 1)) = (2φ + 1, φ + 1) = φ² (φ, 1)`, because `φ² = φ + 1`.
+  have hβ : !![(1 : ℝ), 0; 1, 1]ᵀ *ᵥ (!![(1 : ℝ), 0; 1, 1] *ᵥ ![φ, 1]) = φ ^ 2 • ![φ, 1] := by
+    ext i
+    fin_cases i
+    · simp [mulVec, dotProduct, Fin.sum_univ_two]
+      linear_combination -Real.goldenRatio_sq
+    · simp [mulVec, dotProduct, Fin.sum_univ_two]
+  have h := eq_l2_opNorm_sq_of_transpose_mulVec_mulVec_eq_smul
+    (by simp [Fin.forall_fin_two]) (by simp [Fin.forall_fin_two, hφ]) hβ
+  exact (pow_left_inj₀ (norm_nonneg _) hφ.le two_ne_zero).1 h.symm
 
 /-- **`‖W₂‖₂ = √2`.** The weight matrix `W₂ = [[1, -1], [0, 0]]` has `ℓ²` operator norm `√2`:
 `‖W₂ a‖² = (a₀ - a₁)² ≤ 2 ‖a‖²`, with equality at `a = (1, -1)`. -/
 theorem l2_opNorm_eq_sqrt_two : ‖!![(1 : ℝ), -1; 0, 0]‖ = √2 := by
-  rw [← Real.sqrt_sq (norm_nonneg _)]
-  congr 1
-  refine le_antisymm ((l2_opNorm_sq_le_iff zero_le_two).2 fun a ↦ ?_) ?_
-  · suffices h : (a 0 - a 1) ^ 2 ≤ 2 * (a 0 ^ 2 + a 1 ^ 2) by
-      simpa [Fin.sum_univ_two, mulVec, dotProduct, ← sub_eq_add_neg] using h
-    nlinarith [sq_nonneg (a 0 + a 1)]
-  · -- At `a = (1, -1)`, `‖W₂ a‖² = 4 = 2 ‖a‖²`.
-    have h := sum_norm_sq_mulVec_le !![(1 : ℝ), -1; 0, 0] ![1, -1]
-    norm_num [Fin.sum_univ_two, mulVec, dotProduct] at h
-    linarith
+  have h : !![(1 : ℝ), -1; 0, 0] * !![(1 : ℝ), -1; 0, 0]ᴴ = single 0 0 2 := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> norm_num [Matrix.mul_apply, Fin.sum_univ_two]
+  rw [← Real.sqrt_mul_self (norm_nonneg _), ← l2_opNorm_mul_conjTranspose_self, h,
+    l2_opNorm_single, Real.norm_two]
 
 /-- **The product Lipschitz bound.** The network `f x = W₂ *ᵥ relu (W₁ *ᵥ x)` with
 `W₁ = [[1, 0], [1, 1]]` and `W₂ = [[1, -1], [0, 0]]` is `√2 * φ`-Lipschitz on the Euclidean plane:
@@ -102,17 +93,16 @@ theorem lipschitzWith_sqrt_two_mul_goldenRatio :
   have h := (lipschitzWith_l2_opNNNorm_mulVec_add !![(1 : ℝ), -1; 0, 0] 0).comp
     ((Neuromanifold.lipschitzWith_withLpMap_reluActivation (p := PUnit.unit.{1})).comp
       (lipschitzWith_l2_opNNNorm_mulVec_add !![(1 : ℝ), 0; 1, 1] 0))
+  have h0 : 0 ≤ √2 * φ := by positivity
   have hK : ‖!![(1 : ℝ), -1; 0, 0]‖₊ * (1 * ‖!![(1 : ℝ), 0; 1, 1]‖₊) = (√2 * φ).toNNReal := by
     ext
-    rw [one_mul, NNReal.coe_mul, coe_nnNorm, coe_nnNorm, l2_opNorm_eq_sqrt_two,
-      l2_opNorm_eq_goldenRatio, Real.coe_toNNReal _ (by positivity)]
+    simp [l2_opNorm_eq_sqrt_two, l2_opNorm_eq_goldenRatio, Real.coe_toNNReal _ h0]
   rw [hK] at h
-  convert h using 1
-  funext x
-  simp only [Function.comp_apply, add_zero, WithLp.map]
+  convert h using 2 with x
+  simp only [Function.comp_apply, add_zero, WithLp.map, WithLp.ofLp_toLp]
   congr 2
-  ext q
-  simp
+  funext q
+  rw [Neuromanifold.reluActivation_apply]
 
 /-- **The certificate from the product bound.** The network `f x = W₂ *ᵥ relu (W₁ *ᵥ x)` with
 `W₁ = [[1, 0], [1, 1]]` and `W₂ = [[1, -1], [0, 0]]` predicts the class `0` on the open Euclidean
@@ -122,11 +112,15 @@ theorem certifiedOn_ball :
     CertifiedOn (fun x : EuclideanSpace ℝ (Fin 2) ↦
         !![(1 : ℝ), -1; 0, 0] *ᵥ fun q ↦ max 0 ((!![(1 : ℝ), 0; 1, 1] *ᵥ x) q))
       (ball (toLp 2 ![1, -1]) (1 / (2 * φ))) 0 := by
-  refine certifiedOn_ball_of_lipschitzWith lipschitzWith_sqrt_two_mul_goldenRatio one_pos
-    (fun j hj ↦ ?_) ?_
-  · obtain rfl := Fin.eq_one_of_ne_zero j hj
-    norm_num [mulVec, dotProduct, Fin.sum_univ_two]
-  · -- `√2 * (√2 * φ) * (1 / (2 * φ)) = 1`.
+  have h := certifiedOn_ball_of_lipschitzWith (x := toLp 2 ![1, -1]) (i := 0) (ε := 1 / (2 * φ))
+    lipschitzWith_sqrt_two_mul_goldenRatio one_pos ?gap ?radius
+  · simpa only [WithLp.ofLp_toLp] using h
+  case gap =>
+    intro j hj
+    obtain rfl := Fin.eq_one_of_ne_zero j hj
+    norm_num [mulVec, dotProduct, Fin.sum_univ_two, PiLp.toLp_apply, WithLp.ofLp_toLp]
+  case radius =>
+    -- `√2 * (√2 * φ) * (1 / (2 * φ)) = 1`.
     rw [Real.coe_toNNReal _ (by positivity), ← mul_assoc, Real.mul_self_sqrt zero_le_two]
     exact (mul_one_div_cancel (by positivity)).le
 
