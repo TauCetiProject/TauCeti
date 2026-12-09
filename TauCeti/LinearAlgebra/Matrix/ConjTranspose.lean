@@ -63,6 +63,8 @@ weights `d` by `d ∘ e`.
   factors of a hermitian pairing `Xᴴ * A * Y`.
 * `Matrix.conjTranspose_mul_mul_mul_conjTranspose_eq_one`: if `J J' = 1` and `L k = 1`, then `kᴴ J`
   is a left inverse of `J' Lᴴ`.
+* `Matrix.IsHermitian.diagonal_diag`: over a star additive monoid, the diagonal part
+  `diagonal A.diag` of a hermitian matrix `A` is hermitian.
 -/
 
 public section
@@ -263,5 +265,13 @@ theorem conjTranspose_mul_mul_mul_conjTranspose_eq_one {n m R : Type*} [Fintype 
     kᴴ * J * (J' * Lᴴ) = 1 := by
   rw [Matrix.mul_assoc, ← Matrix.mul_assoc J, hJJ', Matrix.one_mul, ← conjTranspose_mul, hLk,
     conjTranspose_one]
+
+/-- The diagonal part `diagonal A.diag` of a hermitian matrix `A` is hermitian. -/
+@[simp]
+theorem IsHermitian.diagonal_diag {n α : Type*} [DecidableEq n] [AddMonoid α] [StarAddMonoid α]
+    {A : Matrix n n α} (hA : A.IsHermitian) : (diagonal A.diag).IsHermitian :=
+  isHermitian_diagonal_iff.2 fun i ↦ by
+    rw [isSelfAdjoint_iff, diag_apply]
+    exact hA.apply i i
 
 end Matrix
