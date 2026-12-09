@@ -52,6 +52,8 @@ reversible chain and Cheeger's inequality.
   `γ Var_π f ≤ E(f)`.
 * `ProbabilityTheory.Kernel.exists_dirichletForm_div_variance_eq_spectralGap`: the infimum
   defining `γ` is attained.
+* `ProbabilityTheory.Kernel.dirichletForm_le_of_offDiag_le`: a kernel that moves between distinct
+  states at least as often as another has the larger Dirichlet form.
 * `ProbabilityTheory.Kernel.dirichletForm_comp_le`: a `1`-Lipschitz map does not increase the
   Dirichlet form.
 * `ProbabilityTheory.Kernel.dirichletForm_posPart_add_dirichletForm_negPart_le`: splitting `f`
@@ -183,6 +185,19 @@ theorem dirichletForm_of_apply_eq_sum_smul {ι : Type*}
 @[simp]
 theorem dirichletForm_neg : κ.dirichletForm π (-f) = κ.dirichletForm π f := by
   simpa using dirichletForm_smul κ π f (-1)
+
+/-- The Dirichlet form only sees the moves between distinct states: if `κ₂` moves from `x` to `y`
+at most as often as `κ₁` whenever `x ≠ y`, then `E₂(f) ≤ E₁(f)` for every `f`, where `E₁` and `E₂`
+are the Dirichlet forms of `κ₁` and `κ₂` with respect to the same measure. -/
+theorem dirichletForm_le_of_offDiag_le {κ₁ κ₂ : Kernel S S}
+    (h : ∀ x y, x ≠ y → (κ₂ x).real {y} ≤ (κ₁ x).real {y}) :
+    κ₂.dirichletForm π f ≤ κ₁.dirichletForm π f := by
+  rw [dirichletForm_def, dirichletForm_def]
+  refine div_le_div_of_nonneg_right
+    (Finset.sum_le_sum fun x _ => Finset.sum_le_sum fun y _ => ?_) zero_le_two
+  rcases eq_or_ne x y with rfl | hxy
+  · simp
+  · exact mul_le_mul_of_nonneg_left (h x y hxy) (by positivity)
 
 /-- A `1`-Lipschitz map `φ` does not increase the Dirichlet form: `E(φ ∘ f) ≤ E(f)`. -/
 theorem dirichletForm_comp_le {φ : ℝ → ℝ} (hφ : LipschitzWith 1 φ) :
