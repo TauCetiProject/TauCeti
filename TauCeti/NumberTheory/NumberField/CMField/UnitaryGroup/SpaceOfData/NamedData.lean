@@ -144,12 +144,11 @@ theorem innerSL_projOn_dataHeisenbergRep_projOn
         ReproducingModel.innerSL (W.projOn s S f) (W.projOn s S f') := by
   classical
   set T := S ∪ conjPlace ⁻¹' S
-  have hP (v : W.spaceOfData s) : W.projOn s S (W.projOn s S v) = W.projOn s S v := by
-    rw [← mul_apply_eq_comp, W.isIdempotentElem_projOn.eq]
   -- Move `P^S` across, where it keeps the translate exactly when `e_T z` is integral.
   rw [W.localInner_indicator_schrodingerAct_indicator hc z,
-    dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp, map_smul, ← hP f,
-    innerSL_projOn, hP f, W.projOn_finHeisenbergOp_of_projOn_eq (hP f'),
+    dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp, map_smul, ← W.projOn_projOn_apply f,
+    innerSL_projOn, W.projOn_projOn_apply f,
+    W.projOn_finHeisenbergOp_of_projOn_eq (W.projOn_projOn_apply f'),
     projectPlaces_mem_integralBox]
   split_ifs with hz
   · have hmem := (mem_integralBox_iff_projectPlaces_mem_piIntegralAdeles T z).1 hz
@@ -192,10 +191,8 @@ theorem innerSL_dataHeisenbergRep_projOn
       inv_smul_smul]
   have hρ : W.schrodingerAct e (y + z) B =
       ((c⁻¹ : Circle) : ℂ) • W.schrodingerAct e y (W.schrodingerAct e z B) := by
-    have h := LinearMap.congr_fun (W.schrodingerAct_mul_schrodingerAct
-      (isIdempotentElem_indicatorOne S) hc y z) B
-    rw [mul_apply_eq_comp, LinearMap.smul_apply] at h
-    rw [h, ← Circle.smul_def, ← Circle.smul_def, inv_smul_smul]
+    rw [W.schrodingerAct_schrodingerAct_apply (isIdempotentElem_indicatorOne S) hc,
+      ← Circle.smul_def, ← Circle.smul_def, inv_smul_smul]
   have hBS : IsSchwartzBruhatAbove S B := isSchwartzBruhatAbove_integralBox S
   rw [hϱ, map_smul, dataHeisenbergRep_eq, ReproducingModel.innerSL_heisenbergRep,
     ← dataHeisenbergRep_eq, hρ, localInner_smul_right,
@@ -288,29 +285,34 @@ theorem eq_schrodingerOp_iff
 
 /-- Let `S` be disjoint from its conjugate. The Schrödinger translate `ρ(y) 1_{B_S}` of the box
 names `ϱ(finVec(e_{S ∪ conj S} y)) P^S`. -/
+@[simp]
 theorem schrodingerOp_schrodingerAct_indicator
     (hc : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0) (y : n → 𝔸ᶠ[E])
+    (h : W.schrodingerAct (indicatorOne S) y
+      ((integralBox (K := E) (ι := n) S : Set (n → 𝔸ᶠ[E])).indicator fun _ ↦ 1) ∈
+        LinearMap.range (W.schrodingerCombination S))
     (f : W.spaceOfData s) :
-    W.schrodingerOp s hc ⟨_, W.mem_range_schrodingerCombination hc
-        (W.isSchwartzBruhatAbove_schrodingerAct (isSchwartzBruhatAbove_integralBox S) y)⟩ f =
+    W.schrodingerOp s hc ⟨_, h⟩ f =
       W.dataHeisenbergRep s (W.finVec (projectPlaces (S ∪ conjPlace ⁻¹' S) y))
         (W.projOn s S f) := by
-  have h := W.schrodingerOp_schrodingerCombination (s := s) hc (Finsupp.single y 1)
-  simp only [schrodingerCombination_single, one_smul] at h
-  rw [h, heisenbergCombination_single_apply, one_smul]
+  have h' := W.schrodingerOp_schrodingerCombination (s := s) hc (Finsupp.single y 1)
+  simp only [schrodingerCombination_single, one_smul, OpenAddSubgroup.coe_toAddSubgroup] at h'
+  rw [h', heisenbergCombination_single_apply, one_smul]
 
 /-- Let `S` be disjoint from its conjugate. The box indicator `1_{B_S}` names the vacuum
 projection `P^S`. -/
+@[simp]
 theorem schrodingerOp_indicator
-    (hc : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0) :
-    W.schrodingerOp s hc ⟨_, W.mem_range_schrodingerCombination (n := n) hc
-        (isSchwartzBruhatAbove_integralBox S)⟩ =
-      W.projOn s S := by
+    (hc : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0)
+    (h : (integralBox (K := E) (ι := n) S : Set (n → 𝔸ᶠ[E])).indicator (fun _ ↦ 1) ∈
+      LinearMap.range (W.schrodingerCombination S)) :
+    W.schrodingerOp s hc ⟨_, h⟩ = W.projOn s S := by
   refine ContinuousLinearMap.ext fun f ↦ ?_
-  have h := W.schrodingerOp_schrodingerAct_indicator (s := s) hc 0 f
+  have h' := W.schrodingerOp_schrodingerAct_indicator (s := s) hc 0
+    (by rwa [schrodingerAct_zero, one_apply_eq_self]) f
   simp only [schrodingerAct_zero, one_apply_eq_self, projectPlaces_zero, finVec_zero,
-    HeisenbergDatum.Representation.zero_apply] at h
-  exact h
+    HeisenbergDatum.Representation.zero_apply] at h'
+  exact h'
 
 /-- **Heisenberg translates of named vectors.** Let `S` be disjoint from its conjugate and `Ψ`
 Schwartz–Bruhat above `S`. Then `ϱ(finVec(e_{S ∪ conj S} y)) (Ψ·f) = (ρ(y) Ψ)·f`. -/
@@ -324,8 +326,6 @@ theorem dataHeisenbergRep_schrodingerOp
         (W.isSchwartzBruhatAbove_schrodingerAct hΨ y)⟩ f := by
   obtain ⟨c, rfl⟩ := W.mem_range_schrodingerCombination hc hΨ
   set e := indicatorOne (K := E) S
-  set B := ((integralBox (K := E) (ι := n) S).toAddSubgroup : Set (n → 𝔸ᶠ[E])).indicator
-    fun _ ↦ (1 : ℂ)
   -- `ρ(y)` and `ϱ(finVec(e_{S ∪ conj S} y))` move the coefficients of a combination alike.
   have key (c : (n → 𝔸ᶠ[E]) →₀ ℂ) : ∃ c', W.schrodingerCombination S c' =
       W.schrodingerAct e y (W.schrodingerCombination S c) ∧ ∀ f, W.heisenbergCombination s S c' f =
@@ -339,12 +339,10 @@ theorem dataHeisenbergRep_schrodingerOp
       exact ⟨c + c', by simp only [map_add, h, g], fun f ↦ by simp only [map_add,
         _root_.add_apply, h', g']⟩
     | single y' a =>
-      have hρ := LinearMap.congr_fun (W.schrodingerAct_mul_schrodingerAct
-        (isIdempotentElem_indicatorOne S) hc y y') B
-      rw [mul_apply_eq_comp, LinearMap.smul_apply] at hρ
       refine ⟨Finsupp.single (y + y') (a * W.selfDualAddChar (algebraMap E _ 2⁻¹ *
         (star ((e + star e) • y') ⬝ᵥ ((e + star e) • y)))), ?_, fun f ↦ ?_⟩
-      · rw [schrodingerCombination_single, schrodingerCombination_single, map_smul, hρ, smul_smul]
+      · rw [schrodingerCombination_single, schrodingerCombination_single, map_smul,
+          W.schrodingerAct_schrodingerAct_apply (isIdempotentElem_indicatorOne S) hc, smul_smul]
       · rw [heisenbergCombination_single_apply, heisenbergCombination_single_apply, map_smul,
           W.dataHeisenbergRep_finVec_projectPlaces_apply hc, smul_smul]
   obtain ⟨c', hc', hf⟩ := key c
