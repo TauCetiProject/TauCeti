@@ -262,14 +262,7 @@ theorem phiResidualCoeff_eq_zero_of_lt {p : ℕ} (φ : ℤ[X]) {a : ℤ[X]} {N :
     rw [phiResidualCoeff_def]
     exact (congrArg (AdjoinRoot.mk _) (Subsingleton.elim (α := (ZMod 1)[X]) _ 0)).trans (map_zero _)
   have hdvd : ∀ n, (p : ℤ) ^ (N + 1) ∣ a.coeff n := by
-    refine (le_coefficientValuation_iff hp).1 ?_
-    generalize coefficientValuation p a = w at ha ⊢
-    induction w using WithTop.recTopCoe with
-    | top => exact le_top
-    | coe v =>
-      rw [← Nat.cast_withTop, Nat.cast_lt] at ha
-      rw [← Nat.cast_withTop, Nat.cast_le]
-      omega
+    exact (le_coefficientValuation_iff hp).1 (natCast_lt_coefficientValuation_iff.1 ha)
   have hg : (∑ i ∈ a.support, monomial i (a.coeff i / (p : ℤ) ^ N)).map
       (Int.castRingHom (ZMod p)) = 0 := by
     ext n
