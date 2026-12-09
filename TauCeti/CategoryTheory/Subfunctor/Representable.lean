@@ -5,9 +5,12 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import Mathlib.CategoryTheory.MorphismProperty.Representable
 public import Mathlib.CategoryTheory.Subfunctor.Image
 public import Mathlib.CategoryTheory.Subfunctor.Sieves
 public import Mathlib.CategoryTheory.Yoneda
+
+import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 
 /-!
 # Representations of subfunctors
@@ -24,6 +27,15 @@ For a full and faithful functor `φ : C' ⥤ C` and a sieve `R : Subfunctor H_A`
 by factoring through `q : φ.obj A ⟶ b`, `CategoryTheory.Subfunctor.quotientSieveIso` identifies
 `φ ⋙ H_b ≅ R.toFunctor`.
 
+It also gives a criterion for the inclusion of a subfunctor `U` of a functor `Y : C ⥤ Type` to be
+relatively representable with respect to `uliftCoyoneda`, that is, for its pull-back along every
+point `Hom(A, -) ⟶ Y` to be corepresentable over `Hom(A, -)`
+(`CategoryTheory.Subfunctor.relativelyRepresentable_ι_of_forall_exists_epi`): it suffices that for
+every point `y ∈ Y(A)` there is an epimorphism `φ : A ⟶ B` through which exactly the morphisms
+along which `y` lands in `U` factor. For functors on commutative rings, such inclusions are the
+affine ones; examples are the loci where given elements vanish (with `φ` a quotient map) or become
+units (with `φ` a localization).
+
 ## References
 
 * `quotientSieveIso` is adapted from `src/Lib/Cohomology/TorsionTheories.lean` of `grh-lean`
@@ -33,7 +45,7 @@ by factoring through `q : φ.obj A ⟶ b`, `CategoryTheory.Subfunctor.quotientSi
 
 public section
 
-open CategoryTheory
+open CategoryTheory Limits Opposite
 
 universe u v u' v' w
 
@@ -293,6 +305,32 @@ theorem quotientSieveIso_inv_app_spec [φ.Full] [φ.Faithful]
   rw [← hpre, φ.map_preimage]
 
 end QuotientSieve
+
+/-- The inclusion of a subfunctor `U` of `Y : C ⥤ Type` is relatively representable with respect to
+`uliftCoyoneda` as soon as, for every point `y ∈ Y(A)`, there is an epimorphism `φ : A ⟶ B` such
+that `y` lands in `U` along a morphism `g : A ⟶ D` exactly when `g` factors through `φ`: the
+pull-back of `U` along the point `Hom(A, -) ⟶ Y` given by `y` is then `Hom(B, -)`. -/
+theorem relativelyRepresentable_ι_of_forall_exists_epi {C : Type u} [Category.{v} C]
+    {Y : C ⥤ Type (max w v)} (U : Subfunctor Y)
+    (h : ∀ (A : C) (y : Y.obj A), ∃ (B : C) (φ : A ⟶ B), Epi φ ∧
+      ∀ ⦃D : C⦄ (g : A ⟶ D), Y.map g y ∈ U.obj D ↔ ∃ g' : B ⟶ D, φ ≫ g' = g) :
+    (uliftCoyoneda.{w} : Cᵒᵖ ⥤ C ⥤ Type (max w v)).relativelyRepresentable U.ι := by
+  intro a p
+  obtain ⟨y, rfl⟩ := uliftCoyonedaEquiv.{w}.symm.surjective p
+  obtain ⟨B, φ, hφ, hU⟩ := h a.unop y
+  -- The point `Hom(B, -) ⟶ Y` given by the image of `y` in `Y(B)` lands in `U`.
+  have hrange : Subfunctor.range (uliftCoyoneda.{w}.map φ.op ≫ uliftCoyonedaEquiv.symm y) ≤ U := by
+    rintro D _ ⟨⟨k⟩, rfl⟩
+    simpa using (hU (φ ≫ k)).2 ⟨k, rfl⟩
+  refine ⟨op B, φ.op, Subfunctor.lift _ hrange,
+    IsPullback.of_forall_isPullback_app fun D ↦ (Types.isPullback_iff _ _ _ _).2 ⟨?_, ?_, ?_⟩⟩
+  · exact congrArg (fun f ↦ f.app D) (Subfunctor.lift_ι _ hrange)
+  · rintro ⟨k₁⟩ ⟨k₂⟩ ⟨-, hk⟩
+    exact ULift.ext ((cancel_epi φ).1 (congrArg ULift.down hk))
+  · rintro ⟨x, hx⟩ ⟨k⟩ hxk
+    have hxk : Y.map k y = x := by simpa using hxk.symm
+    obtain ⟨k', rfl⟩ := (hU k).1 (hxk ▸ hx)
+    exact ⟨⟨k'⟩, Subtype.ext (by simpa using hxk), rfl⟩
 
 end CategoryTheory.Subfunctor
 
