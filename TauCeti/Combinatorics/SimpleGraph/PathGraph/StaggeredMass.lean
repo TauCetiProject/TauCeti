@@ -6,6 +6,7 @@ Authors: Eduardo Nava-Hernández, The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # The staggered mass on the path
@@ -81,32 +82,25 @@ theorem pathSublattice_mul_adjMatrix :
       ring
   · simp
 
-private theorem dotProduct_mulVec_of_transpose_eq {B : Matrix (Fin n) (Fin n) ℝ} (hB : Bᵀ = B)
-    (v w : Fin n → ℝ) : v ⬝ᵥ (B *ᵥ w) = (B *ᵥ v) ⬝ᵥ w := by
-  rw [dotProduct_mulVec, ← mulVec_transpose, hB]
-
 private theorem pathSublattice_mulVec_dotProduct_self (v : Fin n → ℝ) :
     (pathSublattice n *ᵥ v) ⬝ᵥ (pathSublattice n *ᵥ v) = v ⬝ᵥ v := by
-  rw [← dotProduct_mulVec_of_transpose_eq pathSublattice_transpose, mulVec_mulVec,
-    pathSublattice_mul_self, one_mulVec]
+  rw [Matrix.IsSymm.dotProduct_mulVec_comm pathSublattice_transpose,
+    mulVec_mulVec, pathSublattice_mul_self, one_mulVec]
 
 private theorem pathSublattice_mulVec_dotProduct_adjMatrix_mulVec (v : Fin n → ℝ) :
     (pathSublattice n *ᵥ v) ⬝ᵥ ((pathGraph n).adjMatrix ℝ *ᵥ v) = 0 := by
-  have hA : ((pathGraph n).adjMatrix ℝ)ᵀ = (pathGraph n).adjMatrix ℝ := transpose_adjMatrix _
+  have hS : (pathSublattice n).IsSymm := pathSublattice_transpose
+  have hA : ((pathGraph n).adjMatrix ℝ).IsSymm := transpose_adjMatrix _
   have h : (pathSublattice n *ᵥ v) ⬝ᵥ ((pathGraph n).adjMatrix ℝ *ᵥ v) =
       -((pathSublattice n *ᵥ v) ⬝ᵥ ((pathGraph n).adjMatrix ℝ *ᵥ v)) := by
     calc (pathSublattice n *ᵥ v) ⬝ᵥ ((pathGraph n).adjMatrix ℝ *ᵥ v)
         = v ⬝ᵥ ((pathSublattice n * (pathGraph n).adjMatrix ℝ) *ᵥ v) := by
-          rw [← mulVec_mulVec, dotProduct_mulVec_of_transpose_eq pathSublattice_transpose]
+          rw [← mulVec_mulVec, hS.dotProduct_mulVec_comm, dotProduct_comm]
       _ = -(v ⬝ᵥ ((pathGraph n).adjMatrix ℝ *ᵥ (pathSublattice n *ᵥ v))) := by
           rw [pathSublattice_mul_adjMatrix, neg_mulVec, mulVec_mulVec, dotProduct_neg]
       _ = -((pathSublattice n *ᵥ v) ⬝ᵥ ((pathGraph n).adjMatrix ℝ *ᵥ v)) := by
-          rw [dotProduct_mulVec_of_transpose_eq hA, dotProduct_comm]
+          rw [hA.dotProduct_mulVec_comm]
   linarith
-
-private theorem dotProduct_self_nonneg' (v : Fin n → ℝ) : 0 ≤ v ⬝ᵥ v := by
-  unfold dotProduct
-  exact Finset.sum_nonneg fun i _ => mul_self_nonneg (v i)
 
 /-- `‖(m S - t A) v‖² = m² ‖v‖² + t² ‖A v‖²`. -/
 theorem staggeredPathHamiltonian_mulVec_dotProduct_self (t m : ℝ) (v : Fin n → ℝ) :
@@ -128,10 +122,10 @@ theorem abs_le_abs_of_staggeredPathHamiltonian_mulVec {t m E : ℝ} {v : Fin n �
   have h := staggeredPathHamiltonian_mulVec_dotProduct_self t m v
   rw [hE, smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul] at h
   have hvv : 0 < v ⬝ᵥ v := by
-    rcases (dotProduct_self_nonneg' v).lt_or_eq with h' | h'
+    rcases (Matrix.dotProduct_self_nonneg v).lt_or_eq with h' | h'
     · exact h'
     · exact absurd (dotProduct_self_eq_zero.mp h'.symm) hv
-  have hAA := dotProduct_self_nonneg' ((pathGraph n).adjMatrix ℝ *ᵥ v)
+  have hAA := Matrix.dotProduct_self_nonneg ((pathGraph n).adjMatrix ℝ *ᵥ v)
   rw [← sq_le_sq]
   nlinarith [sq_nonneg t]
 
