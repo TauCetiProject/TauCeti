@@ -54,6 +54,15 @@ and transports the results proved for that chamber.
   Every set of simple roots is the set of walls through some dominant point
   (`TauCeti.exists_mem_dominantChamber_wallIndices_eq`), so the stabilizers of dominant points
   correspond to the open faces of `C_b`, a larger set of walls giving a larger stabilizer.
+* **The centre splits off.** The roots vanish exactly on the centre `𝔷` of `𝔤`, which lies in `𝔱`,
+  and `𝔱 = 𝔷 ⊕ 𝔱_ss` with `𝔱_ss = 𝔱 ∩ [𝔤, 𝔤]`. Writing a dominant point as `Z + S` with `Z ∈ 𝔷`
+  and `S ∈ 𝔱_ss` identifies `C_b` with `𝔷 × (C_b ∩ 𝔱_ss)`
+  (`TauCeti.IsRootPlaneDecomposition.dominantChamberHomeomorphProd`). So the adjoint and the
+  coadjoint orbit spaces are homeomorphic to the product of the centre with the semisimple
+  chamber `C_b ∩ 𝔱_ss` (`TauCeti.Lie.IsMaximalTorus.orbitHomeomorphProd`,
+  `TauCeti.Lie.IsMaximalTorus.coadjointOrbitHomeomorphProd`), the description
+  `𝔤* / G ≃ 𝔷* × 𝔱*_(ss,+)` of the coadjoint orbits once `𝔷` is identified with its dual by an
+  invariant form.
 
 ## Main results
 
@@ -72,6 +81,11 @@ and transports the results proved for that chamber.
 * `le_lieSubalgebraOfSubgroup_stabilizer_continuousAdjointRepresentation_iff_mem_span`, in the
   namespace `TauCeti.IsRootPlaneDecomposition`: the root planes in the Lie algebra of the
   stabilizer of a dominant point.
+* `TauCeti.IsRootPlaneDecomposition.dominantChamberHomeomorphProd`: the dominant chamber is the
+  product of the centre and the dominant part of `𝔱 ∩ [𝔤, 𝔤]`.
+* `TauCeti.Lie.IsMaximalTorus.orbitHomeomorphProd`,
+  `TauCeti.Lie.IsMaximalTorus.coadjointOrbitHomeomorphProd`: the adjoint and the coadjoint orbit
+  spaces are the product of the centre and that semisimple chamber.
 
 ## References
 
@@ -145,6 +159,105 @@ theorem sameSideChamber_eq_dominantChamber {X₀ : t}
       exact mul_nonneg_of_nonpos_of_nonpos h0.le h1
 
 end Chamber
+
+/-! ### The dominant chamber as a product of the centre and a semisimple chamber -/
+
+section CenterProd
+
+variable {L ι : Type*} [LieRing L] [LieAlgebra ℝ L] [FiniteDimensional ℝ L] [TopologicalSpace L]
+  [IsTopologicalAddGroup L] [ContinuousSMul ℝ L] [T2Space L]
+  {B : LinearMap.BilinForm ℝ L} {t : Submodule ℝ L} {α : ι → Dual ℝ t} {E : ι → Submodule ℝ L}
+  {J : ∀ i, Module.End ℝ (E i)} [Finite ι] (hD : IsRootPlaneDecomposition B t α E J)
+  (hBs : B.IsSymm) (hBp : B.toQuadraticMap.PosDef) (hB : B.lieInvariant L) (hE : ∀ i, E i ≠ ⊥)
+  (hα : ∀ i, α i ≠ 0) (b : (hD.rootPairing hBs hBp hB hE hα).Base)
+
+/-- Splitting a dominant point of `t` into its central and semisimple components is continuous:
+both components are linear projections of the finite-dimensional space `t`. -/
+private theorem continuous_dominantChamberEquivProd
+    (hK : (LieAlgebra.center ℝ L).toSubmodule.comap t.subtype ≤
+      (hD.rootPairing hBs hBp hB hE hα).flip.corootKer)
+    (h : IsCompl ((LieAlgebra.center ℝ L).toSubmodule.comap t.subtype)
+      ((LieAlgebra.derivedSeries ℝ L 1).toSubmodule.comap t.subtype)) :
+    Continuous ((hD.rootPairing hBs hBp hB hE hα).flip.dominantChamberEquivProd b.flip hK h) := by
+  have h1 : Continuous fun X ↦
+      ((hD.rootPairing hBs hBp hB hE hα).flip.dominantChamberEquivProd b.flip hK h X).1 := by
+    simp only [RootPairing.dominantChamberEquivProd_apply_fst]
+    exact (LinearMap.continuous_of_finiteDimensional _).comp continuous_subtypeVal
+  have h2 : Continuous fun X ↦ ((((hD.rootPairing hBs hBp hB hE hα).flip.dominantChamberEquivProd
+      b.flip hK h X).2 : (LieAlgebra.derivedSeries ℝ L 1).toSubmodule.comap t.subtype) : t) := by
+    simp only [RootPairing.coe_dominantChamberEquivProd_apply_snd]
+    exact continuous_subtypeVal.comp
+      ((LinearMap.continuous_of_finiteDimensional _).comp continuous_subtypeVal)
+  exact h1.prodMk ((h2.subtype_mk _).subtype_mk _)
+
+omit [ContinuousSMul ℝ L] [T2Space L] in
+/-- Adding the central and the semisimple component of a point of `C_b ∩ t_ss` is continuous. -/
+private theorem continuous_dominantChamberEquivProd_symm
+    (hK : (LieAlgebra.center ℝ L).toSubmodule.comap t.subtype ≤
+      (hD.rootPairing hBs hBp hB hE hα).flip.corootKer)
+    (h : IsCompl ((LieAlgebra.center ℝ L).toSubmodule.comap t.subtype)
+      ((LieAlgebra.derivedSeries ℝ L 1).toSubmodule.comap t.subtype)) :
+    Continuous
+      ((hD.rootPairing hBs hBp hB hE hα).flip.dominantChamberEquivProd b.flip hK h).symm := by
+  have h1 : Continuous fun ZS ↦ ((((hD.rootPairing hBs hBp hB hE hα).flip.dominantChamberEquivProd
+      b.flip hK h).symm ZS : dominantChamber _ b.flip) : t) := by
+    simp only [RootPairing.coe_dominantChamberEquivProd_symm_apply]
+    fun_prop
+  exact h1.subtype_mk _
+
+/-- **The dominant chamber is the product of the centre and its semisimple part.** For a symmetric
+positive definite invariant form on a finite-dimensional real Lie algebra `L` with a topology
+making it a Hausdorff topological vector space, a root-plane decomposition of `L` over `t` with
+nonzero planes and nonzero roots, and a base `b` of the real roots, `t` splits as `𝔷 ⊕ t_ss`
+into its central elements and its part `t_ss = t ∩ [L, L]` in the derived algebra. Writing a
+dominant `X ∈ t` as `Z + S` with `Z ∈ 𝔷` and `S ∈ t_ss` is a homeomorphism from the closed
+dominant chamber `C_b` onto `𝔷 × (C_b ∩ t_ss)`. -/
+noncomputable def dominantChamberHomeomorphProd :
+    dominantChamber (hD.rootPairing hBs hBp hB hE hα).flip b.flip ≃ₜ
+      (LieAlgebra.center ℝ L).toSubmodule.comap t.subtype ×
+        {S : (LieAlgebra.derivedSeries ℝ L 1).toSubmodule.comap t.subtype //
+          (S : t) ∈ dominantChamber (hD.rootPairing hBs hBp hB hE hα).flip b.flip} where
+  toEquiv := (hD.rootPairing hBs hBp hB hE hα).flip.dominantChamberEquivProd b.flip
+    (hD.corootKer_flip_rootPairing hBs hBp hB hE hα).ge
+    (hD.isCompl_comap_center_comap_derivedSeries hα hBs.isRefl hBp.anisotropic hB)
+  continuous_toFun := continuous_dominantChamberEquivProd hD hBs hBp hB hE hα b _ _
+  continuous_invFun := continuous_dominantChamberEquivProd_symm hD hBs hBp hB hE hα b _ _
+
+/-- The first component of `IsRootPlaneDecomposition.dominantChamberHomeomorphProd` is the
+projection onto the central elements of `t` along `t ∩ [L, L]`. -/
+@[simp]
+theorem dominantChamberHomeomorphProd_apply_fst
+    (X : dominantChamber (hD.rootPairing hBs hBp hB hE hα).flip b.flip) :
+    (hD.dominantChamberHomeomorphProd hBs hBp hB hE hα b X).1 =
+      ((LieAlgebra.center ℝ L).toSubmodule.comap t.subtype).projectionOnto
+        ((LieAlgebra.derivedSeries ℝ L 1).toSubmodule.comap t.subtype)
+        (hD.isCompl_comap_center_comap_derivedSeries hα hBs.isRefl hBp.anisotropic hB) X :=
+  RootPairing.dominantChamberEquivProd_apply_fst _ _ _ _ X
+
+/-- The second component of `IsRootPlaneDecomposition.dominantChamberHomeomorphProd` is the
+projection onto `t ∩ [L, L]` along the central elements of `t`. -/
+@[simp]
+theorem coe_dominantChamberHomeomorphProd_apply_snd
+    (X : dominantChamber (hD.rootPairing hBs hBp hB hE hα).flip b.flip) :
+    ((hD.dominantChamberHomeomorphProd hBs hBp hB hE hα b X).2 :
+        (LieAlgebra.derivedSeries ℝ L 1).toSubmodule.comap t.subtype) =
+      ((LieAlgebra.derivedSeries ℝ L 1).toSubmodule.comap t.subtype).projectionOnto
+        ((LieAlgebra.center ℝ L).toSubmodule.comap t.subtype)
+        (hD.isCompl_comap_center_comap_derivedSeries hα hBs.isRefl hBp.anisotropic hB).symm X :=
+  RootPairing.coe_dominantChamberEquivProd_apply_snd _ _ _ _ X
+
+/-- The inverse of `IsRootPlaneDecomposition.dominantChamberHomeomorphProd` adds the central and
+the semisimple component. -/
+@[simp]
+theorem coe_dominantChamberHomeomorphProd_symm_apply
+    (ZS : (LieAlgebra.center ℝ L).toSubmodule.comap t.subtype ×
+      {S : (LieAlgebra.derivedSeries ℝ L 1).toSubmodule.comap t.subtype //
+        (S : t) ∈ dominantChamber (hD.rootPairing hBs hBp hB hE hα).flip b.flip}) :
+    ((hD.dominantChamberHomeomorphProd hBs hBp hB hE hα b).symm ZS : t) =
+      ZS.1 + (ZS.2.val : t) :=
+  RootPairing.coe_dominantChamberEquivProd_symm_apply _ _ _ _ ZS
+
+end CenterProd
 
 end IsRootPlaneDecomposition
 
@@ -222,6 +335,39 @@ theorem IsMaximalTorus.dominantChamberOrbitHomeomorph_apply
   -- `(Homeomorph.setCongr h).symm X` is `X`, seen as a point of the other set.
   rfl
 
+/-- **The adjoint orbit space is the product of the centre and the semisimple chamber.** For a
+maximal torus `T` of a compact connected Lie group, a root-plane decomposition of `𝔤` over `𝔱`
+with nonzero planes for a symmetric positive definite invariant form, and a base `b` of the real
+roots, let `𝔷` be the centre of `𝔤`, which lies in `𝔱`, and `𝔱_ss = 𝔱 ∩ [𝔤, 𝔤]`. Sending
+`(Z, S)`, with `Z ∈ 𝔷` and `S` a dominant point of `𝔱_ss`, to the adjoint orbit of `Z + S` is a
+homeomorphism onto `𝔤 / Ad G`. -/
+noncomputable def IsMaximalTorus.orbitHomeomorphProd :
+    ((LieAlgebra.center ℝ (LeftInvariantDerivation I G)).toSubmodule.comap
+          (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.subtype ×
+        {S : (LieAlgebra.derivedSeries ℝ (LeftInvariantDerivation I G) 1).toSubmodule.comap
+            (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.subtype //
+          (S : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) ∈
+            dominantChamber (hD.rootPairing hBs hBp hB hV hα).flip b.flip}) ≃ₜ
+      Quotient (continuousAdjointRepresentation (I := I) (G := G)).toRepresentation.orbitRel :=
+  (hD.dominantChamberHomeomorphProd hBs hBp hB hV hα b).symm.trans
+    (hT.dominantChamberOrbitHomeomorph hBs hBp hB hD hV hα b)
+
+/-- The homeomorphism `IsMaximalTorus.orbitHomeomorphProd` sends `(Z, S)` to the adjoint orbit of
+`Z + S`. -/
+@[simp]
+theorem IsMaximalTorus.orbitHomeomorphProd_apply
+    (ZS : (LieAlgebra.center ℝ (LeftInvariantDerivation I G)).toSubmodule.comap
+          (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.subtype ×
+        {S : (LieAlgebra.derivedSeries ℝ (LeftInvariantDerivation I G) 1).toSubmodule.comap
+            (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.subtype //
+          (S : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) ∈
+            dominantChamber (hD.rootPairing hBs hBp hB hV hα).flip b.flip}) :
+    hT.orbitHomeomorphProd hBs hBp hB hD hV hα b ZS =
+      Quotient.mk (continuousAdjointRepresentation (I := I) (G := G)).toRepresentation.orbitRel
+        ((ZS.1 : LeftInvariantDerivation I G) + (ZS.2.val : LeftInvariantDerivation I G)) := by
+  rw [orbitHomeomorphProd, Homeomorph.trans_apply, dominantChamberOrbitHomeomorph_apply,
+    coe_dominantChamberHomeomorphProd_symm_apply, Submodule.coe_add]
+
 /-- Evaluation at the identity, the Lie algebra isomorphism from left-invariant derivations to the
 tangent Lie algebra `𝔤` on which the coadjoint representation is defined. -/
 local notation "evalOne" => leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
@@ -292,6 +438,43 @@ theorem IsMaximalTorus.dominantChamberCoadjointOrbitHomeomorph_apply
     IsMaximalTorus.sameSideChamberCoadjointOrbitHomeomorph_apply]
   -- `(Homeomorph.setCongr h).symm X` is `X`, seen as a point of the other set.
   rfl
+
+/-- **The coadjoint orbit space is the product of the centre and the semisimple chamber.** For a
+maximal torus `T` of a compact connected Lie group, a root-plane decomposition of `𝔤` over `𝔱`
+with nonzero planes for a symmetric positive definite invariant form, a base `b` of the real roots,
+and an invariant form `B'` with trivial left radical on the tangent Lie algebra, let `𝔷` be the
+centre of `𝔤`, which lies in `𝔱`, and `𝔱_ss = 𝔱 ∩ [𝔤, 𝔤]`. Sending `(Z, S)`, with `Z ∈ 𝔷` and `S` a
+dominant point of `𝔱_ss`, to the coadjoint orbit of the covector `B' (Z + S, ·)` is a homeomorphism
+onto `𝔤* / Ad* G`, for the module topology on `𝔤*`. Through `B'` the first factor is the dual of the
+centre, so this is the chamber description `𝔤* / G ≃ 𝔷* × 𝔱*_(ss,+)` of the coadjoint orbits. -/
+noncomputable def IsMaximalTorus.coadjointOrbitHomeomorphProd :
+    ((LieAlgebra.center ℝ (LeftInvariantDerivation I G)).toSubmodule.comap
+          (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.subtype ×
+        {S : (LieAlgebra.derivedSeries ℝ (LeftInvariantDerivation I G) 1).toSubmodule.comap
+            (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.subtype //
+          (S : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) ∈
+            dominantChamber (hD.rootPairing hBs hBp hB hV hα).flip b.flip}) ≃ₜ
+      Quotient (coadjointRepresentation ℝ I G).orbitRel :=
+  (hD.dominantChamberHomeomorphProd hBs hBp hB hV hα b).symm.trans
+    (hT.dominantChamberCoadjointOrbitHomeomorph hBs hBp hB hD hV hα b hB' hB's)
+
+/-- The homeomorphism `IsMaximalTorus.coadjointOrbitHomeomorphProd` sends `(Z, S)` to the
+coadjoint orbit of `B' (Z + S, ·)`. -/
+@[simp]
+theorem IsMaximalTorus.coadjointOrbitHomeomorphProd_apply
+    (ZS : (LieAlgebra.center ℝ (LeftInvariantDerivation I G)).toSubmodule.comap
+          (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.subtype ×
+        {S : (LieAlgebra.derivedSeries ℝ (LeftInvariantDerivation I G) 1).toSubmodule.comap
+            (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.subtype //
+          (S : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) ∈
+            dominantChamber (hD.rootPairing hBs hBp hB hV hα).flip b.flip}) :
+    hT.coadjointOrbitHomeomorphProd hBs hBp hB hD hV hα b hB' hB's ZS =
+      Quotient.mk (coadjointRepresentation ℝ I G).orbitRel
+        (B' (evalOne
+          ((ZS.1 : LeftInvariantDerivation I G) + (ZS.2.val : LeftInvariantDerivation I G)))) := by
+  rw [coadjointOrbitHomeomorphProd, Homeomorph.trans_apply,
+    dominantChamberCoadjointOrbitHomeomorph_apply, coe_dominantChamberHomeomorphProd_symm_apply,
+    Submodule.coe_add]
 
 end Lie
 

@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.BilinearForm.Coroot
 public import TauCeti.Algebra.Lie.InvariantForm.Reflection
 public import TauCeti.Algebra.Lie.InvariantForm.RootPlane.Center
 public import Mathlib.LinearAlgebra.RootSystem.Basic
+public import TauCeti.LinearAlgebra.RootSystem.Basic
 import TauCeti.LinearAlgebra.Dual.Basic
 
 /-!
@@ -66,6 +67,8 @@ a root, needs an `𝔰𝔩₂` argument in the complexification and is proved in
   crystallographic.
 * `TauCeti.IsRootPlaneDecomposition.rootSpan_rootPairing`: the roots span the forms on `t`
   vanishing on its central elements.
+* `TauCeti.IsRootPlaneDecomposition.corootKer_flip_rootPairing`: the elements of `t` killed by
+  every root are its central elements.
 * `TauCeti.IsRootPlaneDecomposition.coreflection_rootPairing_eq_reflection`: the coreflection of
   `±α_i` is the reflection along any `c` with `α_i(c) = 2` that is orthogonal to `ker α_i`.
 
@@ -284,6 +287,20 @@ theorem rootSpan_rootPairing :
     ext γ
     simp only [rootPairing_root, mem_range, Subtype.exists, exists_prop, exists_eq_right]
   rw [this, Submodule.span_union, Submodule.span_neg, sup_idem]
+
+/-- **The common kernel of the coroot functionals is the centre.** On `t`, the weight space of the
+coroot pairing, the elements killed by the coroot functional of every real root are the central
+elements of `t`. -/
+theorem corootKer_flip_rootPairing :
+    (hD.rootPairing hBs hBp hB hE hα).flip.corootKer =
+      (LieAlgebra.center ℝ L).toSubmodule.comap t.subtype := by
+  ext H
+  rw [RootPairing.mem_corootKer, Submodule.mem_comap, Submodule.coe_subtype,
+    LieSubmodule.mem_toSubmodule, hD.mem_center_iff hE]
+  refine ⟨fun h i ↦ ?_, fun h γ ↦ ?_⟩
+  · simpa [rootPairing_flip_coroot'_apply] using h (rootIndex i)
+  · obtain ⟨i, hi | hi⟩ := exists_coe_eq_or_eq_neg γ <;>
+      simp [hi, h i]
 
 /-- **The coreflections are the orthogonal reflections in the root hyperplanes.** If `c ∈ t` has
 `α_i(c) = 2` and is `B`-orthogonal to `ker α_i`, then the coreflection `X ↦ X - γ(X) γ^∨` of the
