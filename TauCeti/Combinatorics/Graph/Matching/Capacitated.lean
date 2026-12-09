@@ -30,6 +30,11 @@ largest and this cover of least weight. Weak duality holds in every multigraph, 
 attainment needs the bipartition. Zero capacities, isolated vertices, empty sides and the empty
 graph are all allowed.
 
+For a bipartition `L, R`, direct every edge from its end in `L`. Multiset capacitated matchings are
+then the packings of the vertex-capacitated set-to-set form of Menger's theorem between `L` and `R`
+with the capacities `b`, read through their multiplicities, and vertex covers are its separators.
+These correspondences carry Menger's theorem over to Kőnig's theorem.
+
 ## Main definitions
 
 * `Graph.IsCapacitatedMatching G b x`: the edge multiplicities `x` form a multiset capacitated
@@ -47,6 +52,12 @@ graph are all allowed.
 * `Graph.IsCapacitatedMatching.isMatching`: in a loopless multigraph, the edges used by a multiset
   capacitated matching for unit capacities form a matching, and a perfect one when every actual
   vertex is used exactly once (`Graph.isPerfectMatching_of_sum_incidentEdges_eq_one`).
+* `Graph.IsBipartition.isVertexCover_iff_forall_not_reachableAvoiding`: for a bipartition `L, R`,
+  vertex covers are exactly the separators between `L` and `R` in the bipartite arrow family.
+* `Graph.IsBipartition.exists_isCapacitatedMatching_sum_eq_card` and
+  `Graph.IsCapacitatedMatching.exists_paths_card_eq_sum`: packings of the vertex-capacitated
+  set-to-set Menger theorem between `L` and `R`, with the vertex capacities, give multiset
+  capacitated matchings of the same size, and conversely.
 * `Graph.IsBipartition.exists_isCapacitatedMatching_isVertexCover_sum_eq`: **Kőnig's theorem** for
   multiset capacitated matchings in bipartite multigraphs, in witness form.
 
@@ -55,10 +66,12 @@ graph are all allowed.
 Attainment is the vertex-capacitated set-to-set form of Menger's theorem
 (`TauCeti.exists_paths_setSeparator_sum_eq`) for the arrow family on the actual vertices with one
 arrow for every actual edge, from its end in `L` to its end in `R`, between the vertex sets `L` and
-`R` and with the capacities `b`. Every member of a packing joins a vertex of `L` to a vertex of `R`,
-so it traverses an arrow, and the edge of such an arrow has both ends among the vertices of the
-member. Counting the members through each edge therefore gives a multiset capacitated matching of
-size the number of members. A separator meets every one-arrow walk, so it is a vertex cover.
+`R` and with the capacities `b`. Every arrow ends in `R`, where no arrow starts, so a walk from a
+vertex of `L` to a vertex of `R` is a single arrow and visits exactly the two ends of its edge
+(`Graph.IsBipartition.exists_eq_cons_nil`). Counting the members of a packing along each edge
+therefore gives a multiset capacitated matching of size the number of members, and repeating each
+edge as often as a matching uses it gives a packing back. A set of vertices meets every one-arrow
+walk exactly when it is a vertex cover, so the separators are the vertex covers.
 
 ## References
 
@@ -77,6 +90,67 @@ universe u v u' v'
 namespace Graph
 
 variable {α : Type u} {β : Type v} {G : Graph α β}
+
+/-! ### Walks of the bipartite arrow family
+
+Under a bipartition `L, R`, every arrow of `Graph.BipartiteHom G L` ends in `R`, where no arrow
+starts, so a walk from `L` to `R` is a single arrow. A vertex cover is therefore exactly a set of
+vertices meeting every such walk. -/
+
+namespace IsBipartition
+
+variable {L R : Finset V(G)}
+
+/-- In the bipartite arrow family of a bipartition, a walk from the left side to the right side is
+a single arrow. -/
+theorem exists_eq_cons_nil (hLR : G.IsBipartition L R) {x y : V(G)} (hx : x ∈ L) (hy : y ∈ R)
+    (p : ArrowWalk (G.BipartiteHom L) x y) :
+    ∃ a : G.BipartiteHom L x y, p = (ArrowWalk.nil x).cons a := by
+  cases p with
+  | nil => exact (disjoint_left.1 hLR.disjoint hx hy).elim
+  | cons p a =>
+    cases p with
+    | nil => exact ⟨a, rfl⟩
+    | cons p e =>
+      exact (disjoint_left.1 hLR.disjoint (BipartiteHom.source_mem a)
+        (BipartiteHom.target_mem hLR e)).elim
+
+/-- In the bipartite arrow family of a bipartition, a walk from the left side to the right side
+visits exactly its two ends. -/
+theorem vertices_eq_pair (hLR : G.IsBipartition L R) {x y : V(G)} (hx : x ∈ L) (hy : y ∈ R)
+    (p : ArrowWalk (G.BipartiteHom L) x y) : p.vertices = [x, y] := by
+  obtain ⟨a, rfl⟩ := hLR.exists_eq_cons_nil hx hy p
+  simp
+
+/-- **Separators are vertex covers.** For a bipartition `L, R`, a set of actual vertices is a
+vertex cover exactly when it meets every walk of the bipartite arrow family from a vertex of `L`
+to a vertex of `R`, that is, when it is a separator for the set-to-set form of Menger's theorem
+between `L` and `R`. -/
+theorem isVertexCover_iff_forall_not_reachableAvoiding (hLR : G.IsBipartition L R)
+    {X : Set V(G)} :
+    G.IsVertexCover X ↔ ∀ x ∈ L, ∀ y ∈ R, ¬ReachableAvoiding (G.BipartiteHom L) X x y := by
+  constructor
+  · rintro hX x hx y hy h
+    obtain ⟨p, hp⟩ := reachableAvoiding_def.1 h
+    obtain ⟨a, rfl⟩ := hLR.exists_eq_cons_nil hx hy p
+    rw [hLR.vertices_eq_pair hx hy] at hp
+    rcases isVertexCover_def.1 hX (BipartiteHom.isLink a) with h | h
+    · exact hp x (by simp) h
+    · exact hp y (by simp) h
+  · refine fun hX ↦ isVertexCover_def.2 fun e x y he ↦ ?_
+    -- Direct the edge from its end in `L`; the resulting one-arrow walk meets `X`.
+    wlog hx : x ∈ L generalizing x y
+    · exact (this y x he.symm (hLR.mem_left_of_isLink he (hLR.notMem_left_iff.1 hx))).symm
+    by_contra! h
+    let a : G.BipartiteHom L x y := ⟨⟨e, he.edge_mem⟩, he, hx⟩
+    refine hX x hx y (hLR.mem_right_of_isLink he hx) <|
+      reachableAvoiding_def.2 ⟨(ArrowWalk.nil x).cons a, fun v hv ↦ ?_⟩
+    rw [hLR.vertices_eq_pair hx (hLR.mem_right_of_isLink he hx)] at hv
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hv
+    rcases hv with rfl | rfl
+    exacts [h.1, h.2]
+
+end IsBipartition
 
 /-! ### Multiset capacitated matchings -/
 
@@ -340,6 +414,91 @@ theorem exists_isMatching_card_eq_sum {x : E(G) → ℕ}
 
 end IsCapacitatedMatching
 
+/-! ### Packings of the bipartite arrow family
+
+For a bipartition `L, R`, multiset capacitated matchings for the capacities `b` correspond to the
+packings of the vertex-capacitated set-to-set form of Menger's theorem
+(`TauCeti.exists_paths_setSeparator_sum_eq`) between `L` and `R` in the bipartite arrow family, with
+the capacities `b`, and vertex covers are exactly its separators. Every walk from `L` to `R` in this
+arrow family is a single arrow, so repeated members of a packing encode the multiplicities of a
+matching. -/
+
+namespace IsBipartition
+
+variable {L R : Finset V(G)}
+
+/-- **Packings give matchings.** For a bipartition `L, R`, a finite family of walks of the
+bipartite arrow family, each from a vertex of `L` to a vertex of `R`, in which every vertex `v`
+lies on at most `b v` members, gives a multiset capacitated matching for the capacities `b` whose
+size is the number of members. Every member is a single arrow, and the multiplicity of an edge is
+the number of members along it. -/
+theorem exists_isCapacitatedMatching_sum_eq_card [DecidableEq V(G)] (hLR : G.IsBipartition L R)
+    {ι : Type*} [Fintype ι] {s t : ι → V(G)} {P : ∀ i, ArrowWalk (G.BipartiteHom L) (s i) (t i)}
+    (hs : ∀ i, s i ∈ L) (ht : ∀ i, t i ∈ R) (hP : ∀ v, #{i | v ∈ (P i).vertices} ≤ b v) :
+    ∃ x : E(G) → ℕ, G.IsCapacitatedMatching b x ∧ ∑ e, x e = Fintype.card ι := by
+  classical
+  choose a _ using fun i ↦ hLR.exists_eq_cons_nil (hs i) (ht i) (P i)
+  refine ⟨fun e ↦ #{i | (a i).edge = e}, isCapacitatedMatching_def.2 fun v ↦ ?_, ?_⟩
+  · -- A member counted at `v` passes through `v`, which is an end of its arrow.
+    rw [sum_card_fiberwise_eq_card_filter]
+    refine (card_le_card fun i hi ↦ ?_).trans (hP v)
+    simp only [mem_filter, mem_univ, true_and, mem_incidentEdges, mem_singleton,
+      exists_eq_left] at hi ⊢
+    rw [hLR.vertices_eq_pair (hs i) (ht i)]
+    rcases hi.eq_or_eq_of_isLink (BipartiteHom.isLink (a i)) with h | h <;> simp [Subtype.ext h]
+  · rw [← card_eq_sum_card_fiberwise (by simp), card_univ]
+
+end IsBipartition
+
+/-- **Matchings give packings.** For a bipartition `L, R`, a multiset capacitated matching `x` for
+the capacities `b` gives a packing for the vertex-capacitated set-to-set form of Menger's theorem
+between `L` and `R` with `∑ e, x e` members: each edge `e`, directed from its end in `L`, is
+repeated `x e` times as a one-arrow path, and every vertex `v` lies on at most `b v` members. -/
+theorem IsCapacitatedMatching.exists_paths_card_eq_sum [DecidableEq V(G)]
+    (hx : G.IsCapacitatedMatching b x) {L R : Finset V(G)} (hLR : G.IsBipartition L R) :
+    ∃ (k : ℕ) (s t : Fin k → V(G)) (P : ∀ i, ArrowWalk (G.BipartiteHom L) (s i) (t i)),
+      (∀ i, s i ∈ L) ∧ (∀ i, t i ∈ R) ∧ (∀ i, (P i).IsPath) ∧
+      (∀ i, ∀ v ∈ (P i).vertices, v ≠ s i → v ≠ t i → v ∉ L ∧ v ∉ R) ∧
+      (∀ v, #{i | v ∈ (P i).vertices} ≤ b v) ∧ k = ∑ e, x e := by
+  classical
+  -- Index the members by an edge together with one of its `x e` copies.
+  let σ := Fintype.equivFin (Σ e : E(G), Fin (x e))
+  let A (i : Fin (Fintype.card (Σ e : E(G), Fin (x e)))) :=
+    (BipartiteHom.arrowEquiv hLR).symm (σ.symm i).1
+  have hA (i) : (A i).2.2.edge = (σ.symm i).1 :=
+    (BipartiteHom.arrowEquiv_apply hLR _).symm.trans (Equiv.apply_symm_apply _ _)
+  have hne (i) : (A i).1 ≠ (A i).2.1 := fun h ↦
+    disjoint_left.1 hLR.disjoint (A i).2.2.source_mem (h ▸ (A i).2.2.target_mem hLR)
+  have hv (i) : ((ArrowWalk.nil _).cons (A i).2.2).vertices = [(A i).1, (A i).2.1] :=
+    hLR.vertices_eq_pair (A i).2.2.source_mem ((A i).2.2.target_mem hLR) _
+  refine ⟨_, fun i ↦ (A i).1, fun i ↦ (A i).2.1, fun i ↦ (ArrowWalk.nil _).cons (A i).2.2,
+    fun i ↦ (A i).2.2.source_mem, fun i ↦ (A i).2.2.target_mem hLR, fun i ↦ ?_,
+    fun i v hvi hvs hvt ↦ ?_, fun v ↦ ?_, by simp⟩
+  · rw [ArrowWalk.isPath_def, hv]
+    simpa using hne i
+  · rw [hv] at hvi
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hvi
+    tauto
+  · -- The members through `v` are the copies of the edges at `v`.
+    calc _ = #{p : Σ e : E(G), Fin (x e) | p.1 ∈ G.incidentEdges {v}} := by
+          refine card_equiv σ.symm fun i ↦ ?_
+          have hl := (A i).2.2.isLink
+          simp only [mem_filter, mem_univ, true_and, hv, List.mem_cons, List.not_mem_nil,
+            or_false, mem_incidentEdges, mem_singleton, exists_eq_left, ← hA]
+          refine ⟨?_, fun h ↦ ?_⟩
+          · rintro (rfl | rfl)
+            exacts [hl.inc_left, hl.inc_right]
+          · rcases h.eq_or_eq_of_isLink hl with h | h
+            exacts [Or.inl (Subtype.ext h), Or.inr (Subtype.ext h)]
+      _ = ∑ e ∈ G.incidentEdges {v}, x e := by
+          have : ({p | p.1 ∈ G.incidentEdges {v}} : Finset (Σ e : E(G), Fin (x e))) =
+              (G.incidentEdges {v}).sigma fun _ ↦ univ := by
+            ext
+            simp
+          rw [this, card_sigma]
+          simp
+      _ ≤ b v := isCapacitatedMatching_def.1 hx v
+
 /-! ### Kőnig's theorem -/
 
 /-- **Kőnig's theorem for multiset capacitated matchings.** Let `L` and `R` form a bipartition of a
@@ -355,40 +514,8 @@ theorem IsBipartition.exists_isCapacitatedMatching_isVertexCover_sum_eq {L R : F
   have := hLR.finite
   obtain ⟨k, s, t, P, X, hs, ht, -, -, hP, hX, hk⟩ :=
     exists_paths_setSeparator_sum_eq (Q := G.BipartiteHom L) b L R
-  -- Every member of the packing joins `L` to `R`, so it traverses an arrow. Choose one, from
-  -- `src i` to `tgt i`, along the edge `edge i`.
-  have hst (i : Fin k) : s i ≠ t i := fun h ↦ disjoint_left.1 hLR.disjoint (hs i) (h ▸ ht i)
-  have harrow (i : Fin k) : ∃ (y z : V(G)) (e : E(G)) (he : G.IsLink e y z ∧ y ∈ L),
-      (⟨y, z, e, he⟩ : Σ y z, G.BipartiteHom L y z) ∈ (P i).arrows := by
-    obtain ⟨⟨y, z, e, he⟩, h⟩ := List.exists_mem_of_ne_nil _ ((P i).arrows_ne_nil (hst i))
-    exact ⟨y, z, e, he, h⟩
-  choose src tgt edge hedge hf using harrow
-  refine ⟨fun e ↦ #{i | edge i = e}, X, fun v ↦ ?_, isVertexCover_def.2 fun e y z he ↦ ?_, ?_⟩
-  · -- The members counted at `v` are members through `v`: both ends of the edge of the arrow
-    -- are vertices of the member.
-    rw [sum_card_fiberwise_eq_card_filter]
-    refine (card_le_card fun i hi ↦ ?_).trans (hP v)
-    simp only [mem_filter, mem_univ, true_and, mem_incidentEdges, mem_singleton,
-      exists_eq_left] at hi ⊢
-    rcases hi.eq_or_eq_of_isLink (hedge i).1 with h | h
-    · exact Subtype.ext h ▸ (P i).source_mem_vertices_of_mem_arrows (hf i)
-    · rw [Subtype.ext h, ArrowWalk.vertices_eq_cons_map_target_arrows]
-      exact List.mem_cons_of_mem _ (List.mem_map_of_mem (f := fun a ↦ a.2.1) (hf i))
-  · -- The one-arrow walk along `e` meets the separator.
-    wlog hy : y ∈ L generalizing y z
-    · exact (this z y he.symm (hLR.notMem_left_iff.1 hy |> hLR.mem_left_of_isLink he)).symm
-    by_contra! h
-    let a : G.BipartiteHom L y z := ⟨⟨e, he.edge_mem⟩, he, hy⟩
-    let p : ArrowWalk (G.BipartiteHom L) y z :=
-      @ArrowWalk.cons _ _ y y z (ArrowWalk.nil y) a
-    refine hX y hy z (hLR.mem_right_of_isLink he hy) <| reachableAvoiding_def.2
-      ⟨p, fun w hw ↦ ?_⟩
-    have hp : p.vertices = [y, z] :=
-      (@ArrowWalk.vertices_cons _ (G.BipartiteHom L) y y z (ArrowWalk.nil y) a).trans rfl
-    rw [hp] at hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl
-    exacts [h.1, h.2]
-  · rw [hk, ← card_eq_sum_card_fiberwise (by simp), card_univ, Fintype.card_fin]
+  obtain ⟨x, hx, hxk⟩ := hLR.exists_isCapacitatedMatching_sum_eq_card hs ht hP
+  exact ⟨x, X, hx, hLR.isVertexCover_iff_forall_not_reachableAvoiding.2 hX,
+    by rw [hxk, hk, Fintype.card_fin]⟩
 
 end Graph
