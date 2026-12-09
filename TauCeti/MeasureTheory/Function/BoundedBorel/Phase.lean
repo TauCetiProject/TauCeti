@@ -31,7 +31,7 @@ def phase {f : X → ℂ} (hf : Measurable f) : BoundedBorelFunction X :=
       split <;> norm_num⟩
 
 /-- Coercing the phase constructor gives the original normalization function. -/
-@[simp] theorem coe_phase {f : X → ℂ} (hf : Measurable f) :
+theorem coe_phase {f : X → ℂ} (hf : Measurable f) :
     ⇑(phase hf) = fun x => NormedSpace.normalize (f x) := by
   funext x
   simp only [phase, ofFunction_apply]
@@ -43,7 +43,7 @@ def phase {f : X → ℂ} (hf : Measurable f) : BoundedBorelFunction X :=
     NormedSpace.normalize_eq_div_norm (𝕜 := ℂ) (f x)
 
 /-- The pointwise norm of the phase is the indicator of the nonzero set. -/
-@[simp↓] theorem norm_phase_apply {f : X → ℂ} (hf : Measurable f) (x : X) :
+@[simp] theorem norm_phase_apply {f : X → ℂ} (hf : Measurable f) (x : X) :
     ‖phase hf x‖ = if f x = 0 then 0 else 1 := by
   simpa only [coe_phase] using NormedSpace.norm_normalize_eq_ite (f x)
 
