@@ -25,7 +25,8 @@ measure takes `φ ⊗ ∏ᶠ v, f_v` read in the coordinates of `c` to
 
 The same statement holds with intrinsic local factors. The component `x_v ∈ K_v ⊗[K] V` of
 `x ∈ V_𝔸` at a finite place `v` is `adeleTensorProj K V v x`, and its coordinates in `b_v` are the
-`v`-components of the coordinates of `x` in `b_𝔸` (`repr_baseChange_adeleTensorProj`, in
+`v`-components of the coordinates of `x` in `b_𝔸`
+(`Module.Basis.repr_baseChange_adeleTensorProj`, in
 `TauCeti.NumberTheory.NumberField.Global.Adeles.AdeleTensor.Place`). For
 `f_v : K_v ⊗[K] V → ℂ` equal to the indicator of the `𝒪_v`-span of `c` for all but finitely many
 `v`, the transform of `x ↦ φ (c-coordinates of x_∞) · ∏ᶠ v, f_v (x_v)` is
@@ -57,11 +58,9 @@ open Filter IsDedekindDomain IsDedekindDomain.HeightOneSpectrum MeasureTheory Mo
   NumberField.mixedEmbedding SchwartzMap Set Function
 open scoped NumberField.AdeleRing TensorProduct nonZeroDivisors
 
-namespace TauCeti.GlobalNumberFields
+namespace Module.Basis
 
-variable {K : Type*} [Field K] [NumberField K] {ι : Type*} [Fintype ι]
-
-local notation "eMixed" => InfiniteAdeleRing.continuousAddEquivMixedSpace K
+variable {K : Type*} [Field K] [NumberField K]
 
 variable {V : Type*} [AddCommGroup V] [Module K V]
 
@@ -78,6 +77,16 @@ private theorem eventually_comp_equivFun_symm_eq_indicator {κ : Type*} [Finite 
   funext t
   rw [comp_apply, hv, indicator_image (c.baseChange (v.adicCompletion K)).equivFun.symm.injective,
     Pi.one_comp]
+
+end Module.Basis
+
+namespace TauCeti.GlobalNumberFields
+
+variable {K : Type*} [Field K] [NumberField K] {ι : Type*} [Fintype ι]
+
+local notation "eMixed" => InfiniteAdeleRing.continuousAddEquivMixedSpace K
+
+variable {V : Type*} [AddCommGroup V] [Module K V]
 
 variable [FiniteDimensional K V] {B : LinearMap.BilinForm K V}
 
@@ -106,7 +115,7 @@ private theorem adicCompletionPiSelfDualFourier_comp_equivFun_symm_adeleTensorPr
     exact NNReal.coe_ne_zero.2 h
   have h := congrFun (adicCompletionTensorSelfDualFourier_comp_equivFun_symm hB b v f)
     fun i ↦ ((b.baseChange 𝔸[K]).equivFun y i).2 v
-  rw [comp_apply, ← adeleTensorProj_eq_equivFun_symm, Pi.smul_apply] at h
+  rw [comp_apply, ← Basis.adeleTensorProj_eq_equivFun_symm, Pi.smul_apply] at h
   rw [← Complex.real_smul]
   exact ((eq_inv_smul_iff₀ hr).mp h).symm
 
@@ -133,11 +142,11 @@ theorem hasFiniteMulSupport_adicCompletionTensorSelfDualFourier_adeleTensorProj
   refine hasFiniteMulSupport_iff_eventually_eq_one.2 ?_
   filter_upwards [eventually_adicCompletionTensorSelfDualFourier_comp_equivFun_symm hB b,
     eventually_adicCompletionPiSelfDualFourier_eq_indicator
-      (eventually_comp_equivFun_symm_eq_indicator _ hf),
+      (Basis.eventually_comp_equivFun_symm_eq_indicator _ hf),
     eventually_all.2 fun i ↦
       ((b.baseChange 𝔸[K]).equivFun y i).2.cofinite_mem_adicCompletionIntegers] with v hv hFv hyv
   have h := congrFun (hv (f v)) fun i ↦ ((b.baseChange 𝔸[K]).equivFun y i).2 v
-  rw [comp_apply, ← adeleTensorProj_eq_equivFun_symm, hFv, indicator_of_mem fun i _ ↦ hyv i,
+  rw [comp_apply, ← Basis.adeleTensorProj_eq_equivFun_symm, hFv, indicator_of_mem fun i _ ↦ hyv i,
     Pi.one_apply] at h
   exact h
 
@@ -213,9 +222,9 @@ theorem fourierIntegral_baseChange_finprod_adeleTensorProj
         ((B.dualBasis hB b).baseChange (v.adicCompletion K)).equivFun.symm) fun i ↦ x i v) ∘
         ((B.dualBasis hB b).baseChange 𝔸[K]).equivFun := by
     funext x
-    simp only [comp_apply, adelePiTensor_apply, ← adeleTensorProj_eq_equivFun_symm]
+    simp only [comp_apply, adelePiTensor_apply, ← Basis.adeleTensorProj_eq_equivFun_symm]
   rw [hfun, fourierIntegral_baseChange_adelePiTensor_finprod hB b φ
-    (eventually_comp_equivFun_symm_eq_indicator _ hf)]
+    (Basis.eventually_comp_equivFun_symm_eq_indicator _ hf)]
   funext y
   simp only [comp_apply, adelePiTensor_apply,
     adicCompletionPiSelfDualFourier_comp_equivFun_symm_adeleTensorProj, Pi.smul_apply,

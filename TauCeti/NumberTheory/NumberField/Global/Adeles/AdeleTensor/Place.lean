@@ -24,10 +24,9 @@ of `V` it takes the coordinates of `x` in `b_𝔸` to their `v`-components.
 ## Main definitions and results
 
 * `TauCeti.GlobalNumberFields.adeleTensorProj`: the component map `V_𝔸 → K_v ⊗[K] V`.
-* `TauCeti.GlobalNumberFields.adeleTensorProj_smul`: compatibility with the `𝔸_K`-action.
-* `TauCeti.GlobalNumberFields.repr_baseChange_adeleTensorProj`,
-  `TauCeti.GlobalNumberFields.adeleTensorProj_eq_equivFun_symm`: the component at `v` in
-  coordinates.
+* `IsDedekindDomain.HeightOneSpectrum.adeleTensorProj_smul`: compatibility with the `𝔸_K`-action.
+* `Module.Basis.repr_baseChange_adeleTensorProj`, `Module.Basis.adeleTensorProj_eq_equivFun_symm`:
+  the component at `v` in coordinates.
 -/
 
 public section
@@ -50,6 +49,16 @@ variable (K V) in
 def adeleTensorProj (v : HeightOneSpectrum (𝓞 K)) : 𝔸[K] ⊗[K] V →ₗ[K] v.adicCompletion K ⊗[K] V :=
   (adeleRingProj K v).toAlgHom.toLinearMap.rTensor V
 
+end TauCeti.GlobalNumberFields
+
+namespace IsDedekindDomain.HeightOneSpectrum
+
+open TauCeti.GlobalNumberFields
+
+variable {K : Type*} [Field K] [NumberField K]
+
+variable {V : Type*} [AddCommGroup V] [Module K V]
+
 @[simp]
 theorem adeleTensorProj_tmul (v : HeightOneSpectrum (𝓞 K)) (a : 𝔸[K]) (x : V) :
     adeleTensorProj K V v (a ⊗ₜ x) = a.2 v ⊗ₜ x := by
@@ -61,6 +70,16 @@ theorem adeleTensorProj_tmul (v : HeightOneSpectrum (𝓞 K)) (a : 𝔸[K]) (x :
 theorem adeleTensorProj_smul (v : HeightOneSpectrum (𝓞 K)) (a : 𝔸[K]) (x : 𝔸[K] ⊗[K] V) :
     adeleTensorProj K V v (a • x) = a.2 v • adeleTensorProj K V v x := by
   simp [adeleTensorProj, AlgHom.rTensor_toLinearMap_apply_smul]
+
+end IsDedekindDomain.HeightOneSpectrum
+
+namespace Module.Basis
+
+open TauCeti.GlobalNumberFields
+
+variable {K : Type*} [Field K] [NumberField K]
+
+variable {V : Type*} [AddCommGroup V] [Module K V]
 
 /-- **Coordinates of the component at `v`**: for a basis `b` of `V`, the coordinates of `x_v` in
 the basis `b_v` of `K_v ⊗[K] V` are the `v`-components of the coordinates of `x` in the basis
@@ -84,4 +103,4 @@ theorem adeleTensorProj_eq_equivFun_symm {κ : Type*} [Finite κ] (b : Basis κ 
   funext i
   rw [Basis.equivFun_apply, Basis.equivFun_apply, repr_baseChange_adeleTensorProj]
 
-end TauCeti.GlobalNumberFields
+end Module.Basis

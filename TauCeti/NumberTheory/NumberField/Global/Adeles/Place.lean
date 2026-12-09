@@ -21,8 +21,8 @@ the finite part.
 
 * `TauCeti.GlobalNumberFields.adeleRingProj`: the projection `𝔸_K → K_v` as a continuous
   `K`-algebra homomorphism.
-* `TauCeti.GlobalNumberFields.adeleRingProj_apply`: it reads off the `v`-component of the finite
-  part.
+* `IsDedekindDomain.HeightOneSpectrum.adeleRingProj_apply`: it reads off the `v`-component of
+  the finite part.
 -/
 
 public section
@@ -43,7 +43,13 @@ def adeleRingProj (v : HeightOneSpectrum (𝓞 K)) : 𝔸[K] →A[K] v.adicCompl
   (FiniteAdeleRing.proj K v).comp
     (ContinuousAlgHom.snd K (InfiniteAdeleRing K) (FiniteAdeleRing (𝓞 K) K))
 
-variable {K}
+end TauCeti.GlobalNumberFields
+
+namespace IsDedekindDomain.HeightOneSpectrum
+
+open TauCeti.GlobalNumberFields
+
+variable {K : Type*} [Field K] [NumberField K]
 
 /-- The projection onto the completion at `v` reads off the `v`-component of the finite part. -/
 @[simp]
@@ -52,4 +58,4 @@ theorem adeleRingProj_apply (v : HeightOneSpectrum (𝓞 K)) (a : 𝔸[K]) :
   rw [adeleRingProj, ContinuousAlgHom.comp_apply, FiniteAdeleRing.proj_apply,
     ContinuousAlgHom.coe_snd']
 
-end TauCeti.GlobalNumberFields
+end IsDedekindDomain.HeightOneSpectrum
