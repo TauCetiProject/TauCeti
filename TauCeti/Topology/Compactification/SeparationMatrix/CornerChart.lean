@@ -95,7 +95,7 @@ variable {S : Type*} {k : ℕ}
 
 /-- The product of the gluing parameters `ρ m` of the breaks crossed from the block `a` up to the
 block `c`: the breaks `m` with `a < m.succ ≤ c`. It is `1` when `c ≤ a`
-(`TauCeti.gluingProduct_of_le`). -/
+(`TauCeti.gluingProduct_eq_one_of_le`). -/
 def gluingProduct (ρ : Fin k → ℝ≥0) (a c : Fin (k + 1)) : ℝ≥0 :=
   ∏ m ∈ Finset.univ.filter (fun m : Fin k ↦ a < m.succ ∧ m.succ ≤ c), ρ m
 
@@ -103,7 +103,7 @@ theorem gluingProduct_def (ρ : Fin k → ℝ≥0) (a c : Fin (k + 1)) :
     gluingProduct ρ a c = ∏ m ∈ Finset.univ.filter (fun m : Fin k ↦ a < m.succ ∧ m.succ ≤ c), ρ m :=
   (rfl)
 
-theorem gluingProduct_of_le (ρ : Fin k → ℝ≥0) {a c : Fin (k + 1)} (h : c ≤ a) :
+theorem gluingProduct_eq_one_of_le (ρ : Fin k → ℝ≥0) {a c : Fin (k + 1)} (h : c ≤ a) :
     gluingProduct ρ a c = 1 :=
   Finset.prod_eq_one fun m hm ↦ by
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.lt_def, Fin.le_def] at hm h
@@ -111,7 +111,7 @@ theorem gluingProduct_of_le (ρ : Fin k → ℝ≥0) {a c : Fin (k + 1)} (h : c 
 
 @[simp]
 theorem gluingProduct_self (ρ : Fin k → ℝ≥0) (a : Fin (k + 1)) : gluingProduct ρ a a = 1 :=
-  gluingProduct_of_le ρ le_rfl
+  gluingProduct_eq_one_of_le ρ le_rfl
 
 /-- Crossing the single break `m` multiplies by its gluing parameter. -/
 @[simp]
@@ -129,7 +129,7 @@ theorem gluingProduct_eq_zero_iff {ρ : Fin k → ℝ≥0} {a c : Fin (k + 1)} :
   simp [gluingProduct, Finset.prod_eq_zero_iff, and_assoc]
 
 /-- At vanishing gluing parameters, the product over a nonempty range of breaks vanishes. -/
-theorem gluingProduct_zero_of_lt {a c : Fin (k + 1)} (h : a < c) :
+theorem gluingProduct_zero_eq_zero_of_lt {a c : Fin (k + 1)} (h : a < c) :
     gluingProduct (0 : Fin k → ℝ≥0) a c = 0 := by
   obtain ⟨m, hm⟩ := Fin.exists_succ_eq.2 (h.trans_le' (Fin.zero_le _)).ne'
   exact gluingProduct_eq_zero_iff.2 ⟨m, hm ▸ h, hm.le, rfl⟩
@@ -145,6 +145,12 @@ theorem gluingProduct_mul_gluingProduct (ρ : Fin k → ℝ≥0) {a b c : Fin (k
   rw [Fin.le_def] at hab hbc
   congr 1 <;> refine Finset.prod_congr (Finset.ext fun m ↦ ?_) fun _ _ ↦ rfl <;>
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.lt_def, Fin.le_def] <;> omega
+
+/-- For positive gluing parameters, every product of gluing parameters is positive. -/
+theorem gluingProduct_ne_zero {ρ : Fin k → ℝ≥0} (hρ : ∀ m, ρ m ≠ 0) (a c : Fin (k + 1)) :
+    gluingProduct ρ a c ≠ 0 := fun h ↦ by
+  obtain ⟨m, -, -, hm⟩ := gluingProduct_eq_zero_iff.1 h
+  exact hρ m hm
 
 theorem continuous_gluingProduct (a c : Fin (k + 1)) :
     Continuous fun ρ : Fin k → ℝ≥0 ↦ gluingProduct ρ a c :=
@@ -189,9 +195,8 @@ block `c` is minus the logarithm of the product of the gluing parameters in betw
 theorem blockStartTime_sub_blockStartTime {ρ : Fin k → ℝ≥0} (hρ : ∀ m, ρ m ≠ 0)
     {a c : Fin (k + 1)} (h : a ≤ c) :
     blockStartTime ρ c - blockStartTime ρ a = -Real.log (gluingProduct ρ a c) := by
-  have hne (a c : Fin (k + 1)) : (gluingProduct ρ a c : ℝ) ≠ 0 := fun h ↦ by
-    obtain ⟨m, -, -, hm⟩ := gluingProduct_eq_zero_iff.1 (NNReal.coe_eq_zero.1 h)
-    exact hρ m hm
+  have hne (a c : Fin (k + 1)) : (gluingProduct ρ a c : ℝ) ≠ 0 :=
+    NNReal.coe_ne_zero.2 (gluingProduct_ne_zero hρ a c)
   rw [blockStartTime_eq_neg_log_gluingProduct hρ, blockStartTime_eq_neg_log_gluingProduct hρ,
     ← gluingProduct_mul_gluingProduct ρ (Fin.zero_le a) h, NNReal.coe_mul,
     Real.log_mul (hne _ _) (hne _ _)]
@@ -257,9 +262,7 @@ theorem separationCornerMatrix_eq_separationMatrix (hρ : ∀ m, ρ m ≠ 0) :
     separationCornerMatrix b x ρ = separationMatrix fun i ↦ x i + blockStartTime ρ (b i) := by
   have hlog (a c : Fin (k + 1)) :
       ENNReal.log (gluingProduct ρ a c : ℝ≥0∞) = (Real.log (gluingProduct ρ a c) : EReal) :=
-    ENNReal.log_of_nnreal fun h ↦ by
-      obtain ⟨m, -, -, hm⟩ := gluingProduct_eq_zero_iff.1 h
-      exact hρ m hm
+    ENNReal.log_of_nnreal (gluingProduct_ne_zero hρ a c)
   funext i j
   rw [separationMatrix_apply]
   rcases le_or_gt (b j) (b i) with h | h
@@ -276,7 +279,7 @@ theorem isSeparationMatrix_separationCornerMatrix (b : S → Fin (k + 1)) (x : S
     have hcont : Continuous fun ε : ℝ≥0 ↦ ρ + fun _ : Fin k ↦ ε :=
       continuous_const.add (continuous_pi fun _ ↦ continuous_id)
     have h := (hcont.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Ioi 0))
-    rwa [show ρ + (fun _ : Fin k ↦ (0 : ℝ≥0)) = ρ from add_zero ρ] at h
+    rwa [← Pi.zero_def, add_zero] at h
   have hlim := ((continuous_separationCornerMatrix b).tendsto (x, ρ)).comp
     (tendsto_const_nhds.prodMk_nhds hρ : Tendsto (fun ε : ℝ≥0 ↦ (x, ρ + fun _ : Fin k ↦ ε))
       (𝓝[>] 0) (𝓝 (x, ρ)))
@@ -328,8 +331,8 @@ theorem separationCornerMatrix_mem_separationStratum_iff (hb : Function.Surjecti
     rwa [← le_antisymm h₂ h₁]
   · subst hρ
     rw [separationCornerMatrix_apply_eq_top_iff, ← gluingProduct_eq_zero_iff]
-    exact ⟨fun h ↦ lt_of_not_ge fun h' ↦ by simp [gluingProduct_of_le _ h'] at h,
-      gluingProduct_zero_of_lt⟩
+    exact ⟨fun h ↦ lt_of_not_ge fun h' ↦ by simp [gluingProduct_eq_one_of_le _ h'] at h,
+      gluingProduct_zero_eq_zero_of_lt⟩
 
 /-- **The corner of the chart.** At vanishing gluing parameters, the corner matrix is assembled
 from the separation matrices of the times `x` on the blocks, every block infinitely far ahead of
@@ -341,11 +344,11 @@ theorem separationCornerMatrix_zero (b : S → Fin (k + 1)) (x : S → ℝ) :
   rcases lt_trichotomy (b j) (b i) with h | h | h
   · rw [blockSeparationMatrix_apply_of_lt h, separationCornerMatrix_apply_eq_top_iff,
       ← gluingProduct_eq_zero_iff]
-    exact gluingProduct_zero_of_lt h
+    exact gluingProduct_zero_eq_zero_of_lt h
   · rw [blockSeparationMatrix_apply_of_eq rfl h, separationCornerMatrix_apply_of_eq h.symm,
       separationMatrix_apply]
   · simp [blockSeparationMatrix_apply_of_gt h, separationCornerMatrix_apply_of_gt h,
-      gluingProduct_zero_of_lt h]
+      gluingProduct_zero_eq_zero_of_lt h]
 
 /-! ### The domain of the corner chart -/
 
@@ -441,8 +444,8 @@ private theorem separationCornerMatrix_separationCornerCoordinates_separationMat
       (separationGluingParameter c (separationMatrix τ)) = separationMatrix τ := by
   have hρ (m : Fin k) : (separationGluingParameter c (separationMatrix τ) m : ℝ) =
       Real.exp (-(τ (c m.succ) - τ (c m.castSucc))) := by
-    rw [separationGluingParameter_def, separationMatrix_apply, ← EReal.coe_neg, EReal.exp_coe,
-      ENNReal.coe_toNNReal_eq_toReal, ENNReal.toReal_ofReal (Real.exp_pos _).le, neg_sub]
+    simp [separationGluingParameter_def, separationMatrix_apply, -EReal.coe_sub,
+      ← EReal.coe_neg, ENNReal.coe_toNNReal_eq_toReal, Real.exp_nonneg]
   rw [separationCornerMatrix_eq_separationMatrix fun m ↦ by
     simp [← NNReal.coe_ne_zero, hρ, (Real.exp_pos _).ne']]
   refine separationMatrix_eq_separationMatrix_iff.2 (Submodule.mem_span_singleton.2
