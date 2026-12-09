@@ -57,10 +57,9 @@ omit [DecidableEq N] in
 private theorem evaluation_ne_zero_of_off_walls {x : V} (hx : ∀ P : Walls, x ∉ (P : Set V))
     {n : N} (hn : n ∈ d.cutoff k \ {0}) : s.evaluation x n ≠ 0 := by
   intro hz
-  have hz' : h.realCharacter (AddMonoidHom.eval n) x = 0 := by
-    simpa only [← s.normal_eq_realCharacter, s.normal_apply] using hz
+  rw [s.evaluation_apply_eq_realCharacter] at hz
   obtain ⟨P, hP, hxP⟩ := Set.mem_iUnion₂.mp
-    ((d.mem_iUnion_arrangementComplex_walls_iff h k x).mpr ⟨n, hn, hz'⟩)
+    ((d.mem_iUnion_arrangementComplex_walls_iff h k x).mpr ⟨n, hn, hz⟩)
   exact hx ⟨P, hP⟩ hxP
 
 private theorem eventually_signFactor_eq_of_off_walls (g : G) (t : SignType) {x : V}
@@ -146,8 +145,8 @@ private theorem exists_radius_crossingLetter_reconstructFinite (g : G)
   obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.mp hnear
   refine ⟨ε, hε, fun x y hx hy ⟨t, ht⟩ => ?_⟩
   apply d.crossingLetter_reconstructFinite_eq_of_signs s ℒ g P hθint x y ht
-  · simpa only [mem_ofPred_eq, ← s.normal_eq_realCharacter, s.normal_apply, D] using hball hx
-  · simpa only [mem_ofPred_eq, ← s.normal_eq_realCharacter, s.normal_apply, D] using hball hy
+  · simpa only [mem_ofPred_eq, s.evaluation_apply_eq_realCharacter, D] using hball hx
+  · simpa only [mem_ofPred_eq, s.evaluation_apply_eq_realCharacter, D] using hball hy
 
 /-- The order-`k` path product of the reconstruction is the ratio of the two endpoint
 negative factors, with the target factor on the left. -/

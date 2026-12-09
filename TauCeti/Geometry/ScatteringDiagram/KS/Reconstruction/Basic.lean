@@ -100,7 +100,7 @@ theorem signFactor_eq_of_mem_intrinsicInterior {P : Set V}
     s.signFactor d ℒ g x t = s.signFactor d ℒ g y t := by
   apply s.signFactor_eq_of_sign_eq d ℒ g _ t
   intro n hn
-  simpa only [← s.normal_apply, s.normal_eq_realCharacter] using
+  simpa only [s.evaluation_apply_eq_realCharacter] using
     d.sign_eq_of_mem_intrinsicInterior_arrangementComplex h hP hx hy hn
 
 /-- The middle factor at a relative interior point labels the whole closed cell. -/
@@ -118,8 +118,8 @@ theorem signFactor_zero_mem_labelSubgroup {P : Set V}
   have hxzero : s.evaluation x n ≠ 0 := by
     intro hz
     have hsub := (d.realCharacter_eq_zero_iff_subset_ker_of_mem_intrinsicInterior_arrangementComplex
-      h hP hx hn').mp (by simpa only [← s.normal_apply, s.normal_eq_realCharacter] using hz)
-    exact hny (by simpa only [← s.normal_apply, s.normal_eq_realCharacter] using
+      h hP hx hn').mp (by simpa only [s.evaluation_apply_eq_realCharacter] using hz)
+    exact hny (by simpa only [s.evaluation_apply_eq_realCharacter] using
       LinearMap.mem_ker.mp (hsub hy))
   have hm := s.signFactor_mem d ℒ g x .zero
   rw [d.mem_truncatedSignSubgroup, mem_signSubalgebra_iff] at hm
