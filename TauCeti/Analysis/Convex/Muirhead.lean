@@ -63,7 +63,8 @@ namespace TauCeti
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- The Muirhead symmetric sum `∑_σ ∏ᵢ x_{σ i} ^ αᵢ`. -/
+/-- The Muirhead symmetric sum `∑_σ ∏ᵢ x_{σ i} ^ αᵢ`. For a vector `x` with a coordinate `x i ≤ 0`
+the terms take the values of `Real.rpow`; the theorems below assume positive coordinates. -/
 noncomputable def muirheadSum (α x : ι → ℝ) : ℝ :=
   ∑ σ : Equiv.Perm ι, ∏ i, x (σ i) ^ α i
 
@@ -76,11 +77,6 @@ theorem muirheadSum_def (α x : ι → ℝ) :
 @[simp]
 theorem muirheadSum_zero_left (x : ι → ℝ) : muirheadSum 0 x = (Fintype.card ι).factorial := by
   simp [muirheadSum_def, Fintype.card_perm]
-
-/-- The Muirhead sum of a positive vector is positive. -/
-theorem muirheadSum_pos (α : ι → ℝ) {x : ι → ℝ} (hx : ∀ i, 0 < x i) : 0 < muirheadSum α x := by
-  rw [muirheadSum_def]
-  exact sum_pos (fun σ _ ↦ prod_pos fun i _ ↦ rpow_pos_of_pos (hx _) _) univ_nonempty
 
 /-- The Muirhead sum is invariant under permutations of the exponent. -/
 @[simp]
@@ -124,7 +120,7 @@ theorem Majorizes.muirheadSum_le {α β : ι → ℝ} (h : Majorizes α β) {x :
 
 /-- If the Muirhead sums of `α` and `β` compare at every positive vector, then the totals of
 `α` and `β` agree. -/
-theorem sum_eq_of_forall_muirheadSum_le {α β : ι → ℝ}
+private theorem sum_eq_of_forall_muirheadSum_le {α β : ι → ℝ}
     (h : ∀ x : ι → ℝ, (∀ i, 0 < x i) → muirheadSum α x ≤ muirheadSum β x) :
     ∑ i, α i = ∑ i, β i := by
   have hpow {t : ℝ} (ht : 0 < t) : t ^ ∑ i, α i ≤ 1 * t ^ ∑ i, β i := by
@@ -137,7 +133,7 @@ theorem sum_eq_of_forall_muirheadSum_le {α β : ι → ℝ}
 
 /-- If the Muirhead sums of `α` and `β` compare at every positive vector, then every largest
 sum of `k` coordinates of `α` is at most that of `β`. -/
-theorem maxSubsetSum_le_of_forall_muirheadSum_le {α β : ι → ℝ}
+private theorem maxSubsetSum_le_of_forall_muirheadSum_le {α β : ι → ℝ}
     (h : ∀ x : ι → ℝ, (∀ i, 0 < x i) → muirheadSum α x ≤ muirheadSum β x)
     (k : Fin (Fintype.card ι)) : maxSubsetSum k α ≤ maxSubsetSum k β := by
   obtain ⟨S, hS, hSα⟩ := exists_sum_eq_maxSubsetSum k α
