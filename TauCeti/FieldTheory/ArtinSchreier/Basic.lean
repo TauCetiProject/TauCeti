@@ -279,6 +279,25 @@ theorem root_pow_sub_root_of_dvd {R : Type*} [CommRing R] {u : R} {g : R[X]}
     AdjoinRoot.root g ^ p - AdjoinRoot.root g = algebraMap R (AdjoinRoot g) u := by
   simpa [sub_eq_zero] using AdjoinRoot.mk_eq_zero.mpr hg
 
+/-- An Artin–Schreier polynomial of degree `q > 1` is irreducible if adjoining a root of
+each irreducible factor gives an extension of degree `q`. -/
+theorem irreducible_X_pow_sub_X_sub_C_of_finrank {q : ℕ} (hq : 1 < q)
+    (h : ∀ (g : K[X]), Irreducible g → g ∣ X ^ q - X - C u →
+      Module.finrank K (AdjoinRoot g) = q) :
+    Irreducible (X ^ q - X - C u : K[X]) := by
+  classical
+  have hdeg : (X ^ q - X - C u : K[X]).natDegree = q := by
+    rw [natDegree_sub_C, natDegree_X_pow_sub_X hq]
+  have hne : (X ^ q - X - C u : K[X]) ≠ 0 :=
+    ne_zero_of_natDegree_gt (hdeg ▸ (by omega : 0 < q))
+  have hnu : ¬ IsUnit (X ^ q - X - C u : K[X]) := by
+    rw [isUnit_iff_degree_eq_zero, degree_eq_natDegree hne, hdeg, Nat.cast_eq_zero]
+    omega
+  obtain ⟨g, hg, hdvd⟩ := WfDvdMonoid.exists_irreducible_factor hnu hne
+  have hdegree := h g hg hdvd
+  rw [(AdjoinRoot.powerBasis hg.ne_zero).finrank, AdjoinRoot.powerBasis_dim] at hdegree
+  exact (associated_of_dvd_of_natDegree_le hdvd hne (hdeg.trans hdegree.symm).le).irreducible hg
+
 section Irreducible
 
 variable (p) [CharP K p]
@@ -290,17 +309,9 @@ theorem irreducible_X_pow_sub_X_sub_C (hu : ∀ w : K, w ^ p - w ≠ u) :
     Irreducible (X ^ p - X - C u : K[X]) := by
   rcases CharP.char_is_prime_or_zero K p with hp | hp
   · have := Fact.mk hp
-    have hne := (monic_polynomial (p := p) u).ne_zero
-    have hdeg : (X ^ p - X - C u : K[X]).natDegree = p := by
-      rw [natDegree_sub_C, natDegree_X_pow_sub_X (Fact.out : p.Prime).one_lt]
-    have hnu : ¬ IsUnit (X ^ p - X - C u : K[X]) := by
-      rw [isUnit_iff_degree_eq_zero, degree_eq_natDegree hne, hdeg, Nat.cast_eq_zero]
-      exact (Fact.out : p.Prime).ne_zero
-    obtain ⟨g, hg, hgf⟩ := WfDvdMonoid.exists_irreducible_factor hnu hne
-    suffices hg' : g.natDegree = p from
-      (associated_of_dvd_of_natDegree_le hgf hne (hdeg.trans hg'.symm).le).irreducible hg
-    have : Fact (Irreducible g) := ⟨hg⟩
-    rw [← AdjoinRoot.powerBasis_dim hg.ne_zero, ← (AdjoinRoot.powerBasis hg.ne_zero).finrank]
+    apply irreducible_X_pow_sub_X_sub_C_of_finrank hp.one_lt
+    intro g hg hgf
+    let : Fact (Irreducible g) := ⟨hg⟩
     exact finrank_eq (root_pow_sub_root_of_dvd hgf) (IntermediateField.adjoin_root_eq_top g) hu
   · exact absurd (by simp [hp]) (hu (1 - u))
 

@@ -95,12 +95,6 @@ theorem irreducible_X_pow_sub_X_sub_C_laurent (a : K) {b : K} (hb : b ≠ 0) {q 
 noncomputable def laurentCurvePolynomial (a b : K) (q d : ℕ) : K[X][Y] :=
   C (X ^ d) * (X ^ q - X) - C (C a * X ^ (2 * d) + C b)
 
-/-- The defining polynomial of the cleared Laurent equation. -/
-theorem laurentCurvePolynomial_def (a b : K) (q d : ℕ) :
-    laurentCurvePolynomial a b q d =
-      C (X ^ d) * (X ^ q - X) - C (C a * X ^ (2 * d) + C b) := by
-  rw [laurentCurvePolynomial]
-
 /-- Evaluating the cleared equation at an affine point. -/
 @[simp] theorem evalEval_laurentCurvePolynomial (a b : K) (q d : ℕ) (x y : K) :
     (laurentCurvePolynomial a b q d).evalEval x y =

@@ -291,23 +291,14 @@ theorem irreducible_X_pow_sub_X_sub_C_of_coprime_pole (hF : IsFunctionField k F)
     (P : Place k F) {q : ℕ} (hq : 1 < q) {u : F} (hu : P.ord u < 0)
     (hcop : Int.gcd q (P.ord u) = 1) : Irreducible (X ^ q - X - C u : F[X]) := by
   classical
-  have hdeg : (X ^ q - X - C u : F[X]).natDegree = q := by
-    rw [natDegree_sub_C, natDegree_X_pow_sub_X hq]
-  have hne : (X ^ q - X - C u : F[X]) ≠ 0 :=
-    ne_zero_of_natDegree_gt (hdeg ▸ (by omega : 0 < q))
-  have hnu : ¬ IsUnit (X ^ q - X - C u : F[X]) := by
-    rw [isUnit_iff_degree_eq_zero, degree_eq_natDegree hne, hdeg, Nat.cast_eq_zero]
-    omega
-  -- A place over the pole bounds the degree of any irreducible factor from below.
-  obtain ⟨g, hg, hdvd⟩ := WfDvdMonoid.exists_irreducible_factor hnu hne
+  apply irreducible_X_pow_sub_X_sub_C_of_finrank hq
+  intro g hg hdvd
   let : Fact (Irreducible g) := ⟨hg⟩
   let : FiniteDimensional F (AdjoinRoot g) := (AdjoinRoot.powerBasis hg.ne_zero).finite
   obtain ⟨Q, hQ : Q.restrict k F = P⟩ := Place.restrict_surjective_of_finiteDimensional
     (k' := k) (F' := AdjoinRoot g) hF hF.finite_extension P
-  have hdegree := Place.finrank_eq_of_pow_sub_self_eq_of_gcd_ord_eq_one k F (P' := Q)
+  exact Place.finrank_eq_of_pow_sub_self_eq_of_gcd_ord_eq_one k F (P' := Q)
     hq (IntermediateField.adjoin_root_eq_top g) (root_pow_sub_root_of_dvd hdvd)
     (hQ ▸ hu) (hQ ▸ hcop)
-  rw [(AdjoinRoot.powerBasis hg.ne_zero).finrank, AdjoinRoot.powerBasis_dim] at hdegree
-  exact (associated_of_dvd_of_natDegree_le hdvd hne (hdeg.trans hdegree.symm).le).irreducible hg
 
 end TauCeti.ArtinSchreier
