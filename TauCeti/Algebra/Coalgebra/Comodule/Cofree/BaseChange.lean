@@ -12,9 +12,10 @@ public import TauCeti.LinearAlgebra.TensorProduct.Tower
 /-!
 # Base change of cofree comodules
 
-Scalar extension of the cofree comodule on `M` is the cofree comodule on the
-scalar extension of `M`. The comparison distributes scalar extension across the
-two tensor factors. It preserves the counit projection and cofree lifts; these
+There is a canonical comodule morphism from scalar extension of the cofree
+comodule on `M` to the cofree comodule on the scalar extension of `M`. The
+comparison distributes scalar extension across the two tensor factors. It preserves
+the counit projection and cofree lifts; these
 are the comparisons needed to base change cotensor equalizers.
 
 ## References
@@ -118,9 +119,11 @@ theorem cofreeBaseChangeHom_comp_baseChange_cofreeLift (g : N →ₗ[R] M) :
   rw [Hom.cofreeCounit_comp_cofreeLift]
   apply TensorProduct.AlgebraTensorModule.ext
   intro a n
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, Hom.coe_toLinearMap,
-    cofreeCounit_cofreeBaseChangeHom, Hom.baseChange_toLinearMap,
-    ← LinearMap.comp_apply, ← LinearMap.baseChange_comp]
-  rw [Hom.cofreeCounit_comp_cofreeLift]
+  have h : (cofreeCounit R C M ∘ₗ (Hom.cofreeLift (C := C) g).toLinearMap).baseChange A =
+      g.baseChange A := congrArg (fun k : N →ₗ[R] M ↦ k.baseChange A)
+        (Hom.cofreeCounit_comp_cofreeLift g)
+  simpa only [LinearMap.baseChange_comp, LinearMap.comp_apply, Hom.coe_toLinearMap,
+    cofreeCounit_cofreeBaseChangeHom, Hom.baseChange_toLinearMap] using
+    LinearMap.congr_fun h (a ⊗ₜ[R] n)
 
 end TauCeti.Comodule
