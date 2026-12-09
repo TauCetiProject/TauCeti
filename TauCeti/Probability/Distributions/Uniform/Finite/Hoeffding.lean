@@ -111,9 +111,9 @@ theorem card_filter_le_sum_mul_units_le (a : ι → ℝ) {t : ℝ} (ht : 0 ≤ t
   simp only [hmean, sub_zero, hwidth] at h
   rw [← Set.ncard_coe_finset, Finset.coe_filter]
   simp only [Finset.mem_univ, true_and]
-  refine h.trans_eq ?_
-  simp [Fintype.card_units_int]
-  ring_nf
+  refine h.trans_eq (congr_arg₂ (· * ·) ?_ (congr_arg Real.exp ?_))
+  · simp [Fintype.card_units_int]
+  · ring
 
 /-- Hoeffding's inequality for both tails of a sign sum, with strict inequality: if
 `∑ j, a j ^ 2 ≤ s` with `s > 0` and `0 ≤ τ`, then fewer than

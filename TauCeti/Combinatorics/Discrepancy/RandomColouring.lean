@@ -96,7 +96,9 @@ theorem discrepancy_le_sqrt (A : Matrix ι V ℝ) (s : ℝ) (hs : ∀ i, ∑ j, 
       simp [Fintype.card_units_int]
     exact_mod_cast this ▸ hcard
   have hsum := Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty fun i _ ↦ hrow i
-  rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_div_cancel₀ _ hm.ne'] at hsum
+  have hmass : ∑ _i : ι, (2 : ℝ) ^ Fintype.card V / Fintype.card ι = 2 ^ Fintype.card V := by
+    simp [mul_div_cancel₀ _ hm.ne']
+  rw [hmass] at hsum
   exact (hcard'.trans_lt hsum).false
 
 end Matrix
