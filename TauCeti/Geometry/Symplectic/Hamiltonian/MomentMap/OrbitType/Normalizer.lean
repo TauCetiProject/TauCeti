@@ -44,8 +44,8 @@ singular reduction of Lerman, Sjamaar and Bates: the reduced form on the stratum
 directions.
 
 The proof applies the general computation of fixed orbit directions of a compact group
-(`TauCeti.mem_map_eval_inf_fixedTangentSubspace_iff`) to the subspace `𝔤_c`, which `K` preserves
-under the adjoint action because `μ` is equivariant.
+(`TauCeti.mem_map_lieAnnihilator_inf_fixedTangentSubspace_iff`) to the subspace `𝔤_c`, which `K`
+preserves under the adjoint action because `μ` is equivariant.
 
 ## References
 
@@ -74,24 +74,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [ContMDiffSMul I I' ∞ G M] {σ : SmoothTwoForm I' M} {μ : M → Dual ℝ (GroupLieAlgebra I G)}
 
 namespace SmoothTwoForm.IsEquivariantMomentMap
-
-/-- The orbit directions of `𝔤_c` fixed by a compact subgroup `K` of `G_x ∩ G_c` are the
-orbit directions of `N_G(K) ∩ G_c`. -/
-private theorem mem_map_inf_fixedTangentSubspace_iff [T2Space G] {K : Subgroup G}
-    (hK : IsCompact (K : Set G)) {x : M} (hx : x ∈ MulAction.fixedPoints K M)
-    {ν : Dual ℝ (GroupLieAlgebra I G)}
-    (hKν : K ≤ (Lie.coadjointRepresentation ℝ I G).stabilizer ν) {v : TangentSpace I' x} :
-    v ∈ (lieAnnihilator ℝ (GroupLieAlgebra I G) ν).toSubmodule.map
-        ((InfinitesimalAction.fundamental I G I' M).eval x) ⊓ fixedTangentSubspace I' K x ↔
-      ∃ ξ : GroupLieAlgebra I G, (∀ t : ℝ, mulInvariantExp (I := I) (t • ξ) ∈
-          Subgroup.normalizer (K : Set G) ⊓ (Lie.coadjointRepresentation ℝ I G).stabilizer ν) ∧
-        fundamentalVectorField I' ξ x = v := by
-  rw [← Lie.toSubmodule_lieAnnihilatorSubrepresentation ν hKν,
-    mem_map_eval_inf_fixedTangentSubspace_iff hK hx]
-  simp only [Lie.toSubmodule_lieAnnihilatorSubrepresentation, LieSubalgebra.mem_toSubmodule,
-    ← Lie.mulInvariantExp_smul_mem_stabilizer_coadjointRepresentation_iff, Subgroup.mem_inf,
-    forall_and]
-  exact ⟨fun ⟨ξ, hν, hN, hv⟩ ↦ ⟨ξ, ⟨hN, hν⟩, hv⟩, fun ⟨ξ, ⟨hN, hν⟩, hv⟩ ↦ ⟨ξ, hν, hN, hv⟩⟩
 
 variable (h : σ.IsEquivariantMomentMap μ) (hσ : σ.IsNondegenerate) {x : M}
   (hσG : ∀ g ∈ stabilizer G x, SmoothForm.mpullback (fun y : M ↦ g • y)
@@ -134,7 +116,7 @@ theorem mem_ker_differential_inf_invariants_inf_orthogonal_iff [T2Space G] {v : 
   rw [h.toIsMomentMap.ker_differential_inf_invariants_inf_orthogonal hσ hσG hx hd
       (h.momentCocycle_eq_zero x),
     invariants_tangentRepresentation_eq_fixedTangentSubspace_of_stabilizer_eq rfl hd]
-  exact mem_map_inf_fixedTangentSubspace_iff hx (fun g ↦ g.property)
+  exact mem_map_lieAnnihilator_inf_fixedTangentSubspace_iff hx (fun g ↦ g.property)
     (h.stabilizer_le_stabilizer_coadjointRepresentation x)
 
 omit hσG hx
@@ -166,7 +148,7 @@ theorem mem_ker_bilinFormAt_mpullback_iff_of_range_eq_inf_fixedTangentSubspace
   rw [h.toIsMomentMap.ker_bilinFormAt_mpullback_of_range_eq_inf_fixedTangentSubspace hσ hKc hσK hj
     hK (h.momentCocycle_eq_zero (j z)) hrange, Submodule.mem_comap]
   subst hK
-  exact mem_map_inf_fixedTangentSubspace_iff hKc (fun g ↦ g.property)
+  exact mem_map_lieAnnihilator_inf_fixedTangentSubspace_iff hKc (fun g ↦ g.property)
     (h.stabilizer_le_stabilizer_coadjointRepresentation (j z))
 
 end SmoothTwoForm.IsEquivariantMomentMap

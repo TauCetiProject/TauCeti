@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.GroupAction.FixedTangentSubspace
 public import TauCeti.Geometry.Manifold.GroupAction.TangentRepresentation
 public import TauCeti.RepresentationTheory.Subrepresentation
 
+import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Stabilizer
 import TauCeti.Geometry.Lie.Adjoint.Representation.Stabilizer
 import TauCeti.RepresentationTheory.Continuous.Basic
 import TauCeti.RepresentationTheory.Invariants.Semisimple
@@ -46,12 +47,17 @@ the group that preserves the piece.
   the differentials of `S`.
 * `TauCeti.fundamentalVectorField_mem_fixedTangentSubspace_of_mulInvariantExp_mem_normalizer`:
   the same when every `exp (t ξ)` normalizes `S`.
+* `TauCeti.fundamentalIntertwiningMap`: at a point `x` fixed by a subgroup `K`, the evaluation
+  `ξ ↦ ξ_M(x)` as an intertwining map from the adjoint action of `K` to its action on `T_x M`.
 * `TauCeti.map_eval_inf_fixedTangentSubspace_eq`: for a compact subgroup `K` fixing `x` and an
   `Ad(K)`-invariant subspace `𝔞`, `𝔞 · x ∩ (T_x M)^K = (𝔞 ∩ 𝔤^K) · x`.
 * `TauCeti.orbitTangent_inf_fixedTangentSubspace_eq`: the case `𝔞 = 𝔤`,
   `𝔤 · x ∩ (T_x M)^K = 𝔤^K · x`.
 * `TauCeti.mem_map_eval_inf_fixedTangentSubspace_iff`: the vectors of `𝔞 · x` fixed by `K` are the
   `ξ_M(x)` with `ξ ∈ 𝔞` whose one-parameter subgroup normalizes `K`.
+* `TauCeti.mem_map_lieAnnihilator_inf_fixedTangentSubspace_iff`: for `K` inside the coadjoint
+  stabilizer `G_ν`, the vectors of `𝔤_ν · x` fixed by `K` are the orbit directions of the
+  one-parameter subgroups of `N_G(K) ∩ G_ν`.
 
 ## References
 
@@ -117,28 +123,49 @@ theorem fundamentalVectorField_mem_fixedTangentSubspace_of_mulInvariantExp_mem_n
     have h := hx ⟨_, hconj⟩
     rw [Subgroup.mk_smul, mul_smul, mul_smul] at h
     rw [Subgroup.smul_def, ← smul_left_cancel_iff n⁻¹, h, inv_smul_smul]
-  have h0 : mulInvariantExp (I := I) ((0 : ℝ) • ξ) • x = x := by
-    rw [zero_smul, mulInvariantExp_zero, one_smul]
   have hk : MDifferentiableAt I' I' (fun y : M ↦ k • y) x :=
     (ContMDiffSMul.contMDiff_const_smul (I := I) (n := ∞) (k : G)).mdifferentiableAt (by simp)
-  -- Differentiating `k • γ t = γ t` at `t = 0`, where `γ` is an integral curve of `ξ_M`.
-  have hγ := isMIntegralCurve_mulInvariantExp_smul_smul (I := I) (I' := I') ξ x 0
-  have hcomp := (h0 ▸ hk).hasMFDerivAt.comp 0 hγ
-  have hkγ : ((fun y : M ↦ k • y) ∘ fun t : ℝ ↦ mulInvariantExp (I := I) (t • ξ) • x) =
-      fun t : ℝ ↦ mulInvariantExp (I := I) (t • ξ) • x :=
-    funext hfix
-  rw [hkγ] at hcomp
-  have hd := congrArg (fun T ↦ T (1 : ℝ)) (hcomp.mfderiv.symm.trans hγ.mfderiv)
-  beta_reduce at hd
-  rw [h0] at hd
-  have e₁ : ((mfderiv I' I' (fun y : M ↦ k • y) x).comp
-      ((1 : ℝ →L[ℝ] ℝ).smulRight (fundamentalVectorField I' ξ x))) (1 : ℝ) =
-      mfderiv I' I' (fun y : M ↦ k • y) x (fundamentalVectorField I' ξ x) := by
-    simp
-  have e₂ : (1 : ℝ →L[ℝ] ℝ).smulRight (fundamentalVectorField I' ξ x) (1 : ℝ) =
-      fundamentalVectorField I' ξ x := by
-    simp
-  exact e₁.symm.trans (hd.trans e₂)
+  -- Differentiate `k • γ t = γ t` at `t = 0`, where `γ` is an integral curve of `ξ_M`.
+  have h0 : mulInvariantExp (I := I) ((0 : ℝ) • ξ) • x = x := by
+    rw [zero_smul, mulInvariantExp_zero, one_smul]
+  -- The velocity lies in `T_{exp (0 • ξ) • x} M`, which like `T_x M` is the model space `E'`.
+  have hγ := (isMIntegralCurve_mulInvariantExp_smul_smul (I := I) (I' := I') ξ x 0).congr_mfderiv
+    (congrArg (fun y ↦ (1 : ℝ →L[ℝ] ℝ).smulRight (fundamentalVectorField I' ξ y : E')) h0)
+  rw [← funext hfix] at hγ
+  exact mfderiv_fundamentalVectorField_eq_of_hasMFDerivAt hk hγ
+
+omit [FiniteDimensional ℝ E] in
+variable (I) in
+/-- **Evaluation of fundamental vector fields as an intertwining map.** At a point `x` fixed by a
+subgroup `K` of `G`, the evaluation `ξ ↦ ξ_M(x)` intertwines the adjoint action of `K` on the Lie
+algebra with the action of `K` on `T_x M` by the differentials at `x`
+(`TauCeti.tangentRepresentation_fundamentalVectorField`). -/
+noncomputable def fundamentalIntertwiningMap [CompleteSpace E] {K : Subgroup G} {x : M}
+    (hKx : K ≤ MulAction.stabilizer G x)
+    (hd : ∀ g ∈ MulAction.stabilizer G x, MDifferentiableAt I' I' (fun y : M ↦ g • y) x) :
+    Representation.IntertwiningMap ((Lie.adjointRepresentation ℝ I G).comp K.subtype)
+      ((tangentRepresentation hd).toRepresentation.comp (Subgroup.inclusion hKx)) :=
+  { toLinearMap := (InfinitesimalAction.fundamental I G I' M).eval x
+    isIntertwining' k := LinearMap.ext fun ξ ↦ by
+      have hk : Subgroup.inclusion hKx k = ⟨k, hKx k.property⟩ :=
+        Subtype.ext (Subgroup.coe_inclusion hKx k)
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, MonoidHom.comp_apply, MonoidHom.comp_apply,
+        hk, ContRepresentation.toRepresentation_apply, Subgroup.coe_subtype,
+        Lie.adjointRepresentation_apply, InfinitesimalAction.eval_apply,
+        InfinitesimalAction.eval_apply, InfinitesimalAction.fundamental_apply,
+        InfinitesimalAction.fundamental_apply]
+      exact (tangentRepresentation_fundamentalVectorField hd ⟨k, hKx k.property⟩ ξ).symm }
+
+omit [FiniteDimensional ℝ E] in
+/-- The intertwining map `TauCeti.fundamentalIntertwiningMap` sends `ξ` to `ξ_M(x)`. -/
+@[simp]
+theorem fundamentalIntertwiningMap_apply [CompleteSpace E] {K : Subgroup G} {x : M}
+    (hKx : K ≤ MulAction.stabilizer G x)
+    (hd : ∀ g ∈ MulAction.stabilizer G x, MDifferentiableAt I' I' (fun y : M ↦ g • y) x)
+    (ξ : GroupLieAlgebra I G) :
+    fundamentalIntertwiningMap I hKx hd ξ = fundamentalVectorField I' ξ x := by
+  rw [← Representation.IntertwiningMap.toLinearMap_apply, fundamentalIntertwiningMap,
+    InfinitesimalAction.eval_apply, InfinitesimalAction.fundamental_apply]
 
 /-- **Fixed orbit directions of a compact subgroup.** Let `x` be a point fixed by a compact subgroup
 `K` of `G`, and let `𝔞` be a subspace of the Lie algebra invariant under the adjoint action of `K`.
@@ -166,34 +193,31 @@ theorem map_eval_inf_fixedTangentSubspace_eq {K : Subgroup G} (hK : IsCompact (K
   have := Lie.isSemisimpleRepresentation_adjointRepresentation_comp_subtype (I := I) hK
   have : 𝔞.toRepresentation.IsSemisimpleRepresentation :=
     𝔞.subtype.isSemisimpleRepresentation_of_injective 𝔞.subtype_injective
-  -- The action of `K` on `T_x M` by differentials, and `ξ ↦ ξ_M(x)` as an intertwining map into it.
-  let τ := (tangentRepresentation hd).toRepresentation.comp (Subgroup.inclusion hKx)
+  -- On `𝔞`, `ξ ↦ ξ_M(x)` intertwines `Ad(K)` with the action of `K` on `T_x M` by differentials.
+  let f := (fundamentalIntertwiningMap I hKx hd).comp 𝔞.subtype
   have hτ (k : K) (v : TangentSpace I' x) :
-      τ k v = tangentRepresentation hd ⟨k, hKx k.property⟩ v := by
-    have hk : Subgroup.inclusion hKx k = ⟨k, hKx k.property⟩ :=
-      Subtype.ext (Subgroup.coe_inclusion hKx k)
-    simp only [τ]
-    rw [MonoidHom.comp_apply, hk, ContRepresentation.toRepresentation_apply]
-  let f : Representation.IntertwiningMap 𝔞.toRepresentation τ :=
-    { toLinearMap := (InfinitesimalAction.fundamental I G I' M).eval x ∘ₗ 𝔞.toSubmodule.subtype
-      isIntertwining' := fun k ↦ LinearMap.ext fun ξ ↦ by
-        have hAd : ((𝔞.toRepresentation k ξ : 𝔞.toSubmodule) : GroupLieAlgebra I G) =
-            Lie.adjointContinuousLinearMap (I := I) (k : G) (ξ : GroupLieAlgebra I G) := by
-          rw [Subrepresentation.coe_toRepresentation_apply, MonoidHom.comp_apply,
-            Subgroup.coe_subtype, Lie.adjointRepresentation_apply]
-        simp only [LinearMap.comp_apply, Submodule.subtype_apply, hAd, heval, hτ]
-        exact (tangentRepresentation_fundamentalVectorField hd ⟨k, hKx k.property⟩
-          (ξ : GroupLieAlgebra I G)).symm }
+      (tangentRepresentation hd).toRepresentation.comp (Subgroup.inclusion hKx) k v =
+        mfderiv I' I' (fun y : M ↦ (k : G) • y) x v := by
+    rw [MonoidHom.comp_apply, ContRepresentation.toRepresentation_apply,
+      tangentRepresentation_apply, Subgroup.coe_inclusion]
+    rfl
+  have hf (η : 𝔞.toSubmodule) :
+      f.toLinearMap η = fundamentalVectorField I' (η : GroupLieAlgebra I G) x := by
+    rw [Representation.IntertwiningMap.toLinearMap_apply, Representation.IntertwiningMap.comp_apply,
+      Subrepresentation.coe_subtype, fundamentalIntertwiningMap_apply]
   refine le_antisymm ?_ ?_
   · rintro _ ⟨⟨ξ, hξ, rfl⟩, hv⟩
+    rw [SetLike.mem_coe, heval] at hv
     have hmem : f.toLinearMap ⟨ξ, hξ⟩ ∈
-        LinearMap.range f.toLinearMap ⊓ Representation.invariants τ :=
+        LinearMap.range f.toLinearMap ⊓ Representation.invariants
+          ((tangentRepresentation hd).toRepresentation.comp (Subgroup.inclusion hKx)) :=
       ⟨LinearMap.mem_range_self _ _, fun k ↦ by
-        rw [hτ, tangentRepresentation_apply]
+        rw [hτ, hf]
         exact (mem_fixedTangentSubspace_iff_of_mem_fixedPoints hx).1 hv k⟩
     rw [← f.map_invariants_eq_range_inf_invariants] at hmem
     obtain ⟨η, hη, hfη⟩ := hmem
-    exact ⟨η, ⟨η.property, fun k ↦ congrArg Subtype.val (hη k)⟩, hfη⟩
+    rw [hf, hf] at hfη
+    exact ⟨η, ⟨η.property, fun k ↦ congrArg Subtype.val (hη k)⟩, by rw [heval, heval, hfη]⟩
   · rintro _ ⟨ξ, ⟨hξ, hξK⟩, rfl⟩
     refine ⟨⟨ξ, hξ, rfl⟩, ?_⟩
     rw [SetLike.mem_coe, heval]
@@ -231,6 +255,26 @@ theorem mem_map_eval_inf_fixedTangentSubspace_iff [T2Space G] {K : Subgroup G}
   rw [← map_eval_inf_fixedTangentSubspace_eq hK hx]
   exact ⟨⟨ξ, hξ, by simp⟩,
     fundamentalVectorField_mem_fixedTangentSubspace_of_mulInvariantExp_mem_normalizer K hx hN⟩
+
+/-- **Fixed orbit directions of a coadjoint stabilizer algebra.** Let `x` be a point fixed by a
+compact subgroup `K` of the coadjoint stabilizer `G_ν` of `ν ∈ 𝔤*`. A vector of `𝔤_ν · x` is fixed
+by the differentials of `K` at `x` exactly when it is `ξ_M(x)` for some `ξ` whose one-parameter
+subgroup lies in `N_G(K) ∩ G_ν`. -/
+theorem mem_map_lieAnnihilator_inf_fixedTangentSubspace_iff [T2Space G] {K : Subgroup G}
+    (hK : IsCompact (K : Set G)) {x : M} (hx : x ∈ MulAction.fixedPoints K M)
+    {ν : Module.Dual ℝ (GroupLieAlgebra I G)}
+    (hKν : K ≤ (Lie.coadjointRepresentation ℝ I G).stabilizer ν) {v : TangentSpace I' x} :
+    v ∈ (lieAnnihilator ℝ (GroupLieAlgebra I G) ν).toSubmodule.map
+        ((InfinitesimalAction.fundamental I G I' M).eval x) ⊓ fixedTangentSubspace I' K x ↔
+      ∃ ξ : GroupLieAlgebra I G, (∀ t : ℝ, mulInvariantExp (I := I) (t • ξ) ∈
+          Subgroup.normalizer (K : Set G) ⊓ (Lie.coadjointRepresentation ℝ I G).stabilizer ν) ∧
+        fundamentalVectorField I' ξ x = v := by
+  rw [← Lie.toSubmodule_lieAnnihilatorSubrepresentation ν hKν,
+    mem_map_eval_inf_fixedTangentSubspace_iff hK hx]
+  simp only [Lie.toSubmodule_lieAnnihilatorSubrepresentation, LieSubalgebra.mem_toSubmodule,
+    ← Lie.mulInvariantExp_smul_mem_stabilizer_coadjointRepresentation_iff, Subgroup.mem_inf,
+    forall_and]
+  exact ⟨fun ⟨ξ, hν, hN, hv⟩ ↦ ⟨ξ, ⟨hN, hν⟩, hv⟩, fun ⟨ξ, ⟨hN, hν⟩, hv⟩ ↦ ⟨ξ, hν, hN, hv⟩⟩
 
 end OrbitTangent
 

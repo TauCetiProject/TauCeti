@@ -208,8 +208,8 @@ theorem stabilizer_adjointRepresentation_eq_centralizer (μ : GroupLieAlgebra I 
     mem_stabilizer_continuousAdjointRepresentation_iff, ← EquivLike.apply_eq_iff_eq e,
     leftInvariantDerivationLieEquivGroupLieAlgebra_Ad, e.apply_symm_apply, tangentAd_apply]
 
-/-- **The adjoint invariants of a subgroup generate its centralizer.** An element `μ` of the
-tangent Lie algebra is fixed by `Ad_k` for every `k` in a subgroup `K` exactly when its
+/-- **Adjoint invariants are the one-parameter subgroups of the centralizer.** An element `μ` of
+the tangent Lie algebra is fixed by `Ad_k` for every `k` in a subgroup `K` exactly when its
 one-parameter subgroup `t ↦ exp (t μ)` lies in the centralizer of `K`. -/
 theorem mem_invariants_adjointRepresentation_comp_subtype_iff {K : Subgroup G}
     {μ : GroupLieAlgebra I G} :
