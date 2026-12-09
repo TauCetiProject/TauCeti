@@ -55,10 +55,22 @@ inverse of evaluation (`TauCeti.BundleTest.doubleDualExternalTensorEquiv`).
 Instance search runs out of budget on the bundle structures of the external tensor products of
 double dual-density bundles that occur here, `Hom(Hom(W, |Λ|_N), |Λ|_N) ⊠ Hom(V, |Λ|_M)` and
 `Hom(W, |Λ|_N) ⊠ Hom(Hom(V, |Λ|_M), |Λ|_M)`. Their topologies and fibre, vector and smooth
-vector bundle structures are therefore registered as local instances, given by the tensor-product
-constructions `Bundle.TensorProduct.topologicalSpaceTotalSpace`, `Bundle.TensorProduct.fiberBundle`,
+vector bundle structures are therefore registered as instances scoped to the namespace
+`TauCeti.BundleDistribution`, given by the tensor-product constructions
+`Bundle.TensorProduct.topologicalSpaceTotalSpace`, `Bundle.TensorProduct.fiberBundle`,
 `Bundle.TensorProduct.vectorBundle` and `ContMDiffVectorBundle.tensorProduct` that instance search
-finds for external tensor products of bundles in general.
+finds for external tensor products of bundles in general. For the transposed coefficient bundle
+`TauCeti.DensityBundle.KernelCoeff I DW DV` these are
+`TauCeti.BundleDistribution.topologicalSpaceTransposeKernelCoeff`,
+`TauCeti.BundleDistribution.fiberBundleTransposeKernelCoeff`,
+`TauCeti.BundleDistribution.vectorBundleTransposeKernelCoeff` and
+`TauCeti.BundleDistribution.contMDiffVectorBundleTransposeKernelCoeff`; for
+`Hom(Hom(W, |Λ|_N), |Λ|_N) ⊠ Hom(V, |Λ|_M)` they are
+`TauCeti.BundleDistribution.topologicalSpaceDoubleDualExternalTensor`,
+`TauCeti.BundleDistribution.fiberBundleDoubleDualExternalTensor`,
+`TauCeti.BundleDistribution.vectorBundleDoubleDualExternalTensor` and
+`TauCeti.BundleDistribution.contMDiffVectorBundleDoubleDualExternalTensor`. Statements about the
+transposed kernel outside this namespace need `open scoped TauCeti.BundleDistribution`.
 
 ## References
 
@@ -105,49 +117,55 @@ namespace TauCeti.BundleDistribution
 /-! ### Bundle structures of the transposed coefficient bundles -/
 
 /-- The total-space topology of `Hom(W, |Λ|_N) ⊠ Hom(Hom(V, |Λ|_M), |Λ|_M)` over `N × M`. -/
-local instance : TopologicalSpace (TotalSpace PKᵗ (KernelCoeff I DW DV)) :=
+scoped instance topologicalSpaceTransposeKernelCoeff :
+    TopologicalSpace (TotalSpace PKᵗ (KernelCoeff I DW DV)) :=
   Bundle.TensorProduct.topologicalSpaceTotalSpace ℝ (G →L[ℝ] ℝ)
     ((ContinuousMap.fst : C(N × M, N)) *ᵖ DW) ((F →L[ℝ] ℝ) →L[ℝ] ℝ)
     ((ContinuousMap.snd : C(N × M, M)) *ᵖ DDV)
 
 /-- The fibre bundle structure of `Hom(W, |Λ|_N) ⊠ Hom(Hom(V, |Λ|_M), |Λ|_M)` over `N × M`. -/
-local instance : FiberBundle PKᵗ (KernelCoeff I DW DV) :=
+scoped instance fiberBundleTransposeKernelCoeff : FiberBundle PKᵗ (KernelCoeff I DW DV) :=
   Bundle.TensorProduct.fiberBundle ℝ (G →L[ℝ] ℝ)
     ((ContinuousMap.fst : C(N × M, N)) *ᵖ DW) ((F →L[ℝ] ℝ) →L[ℝ] ℝ)
     ((ContinuousMap.snd : C(N × M, M)) *ᵖ DDV)
 
 /-- The vector bundle structure of `Hom(W, |Λ|_N) ⊠ Hom(Hom(V, |Λ|_M), |Λ|_M)` over `N × M`. -/
-local instance : VectorBundle ℝ PKᵗ (KernelCoeff I DW DV) :=
+scoped instance vectorBundleTransposeKernelCoeff : VectorBundle ℝ PKᵗ (KernelCoeff I DW DV) :=
   Bundle.TensorProduct.vectorBundle ℝ (G →L[ℝ] ℝ)
     ((ContinuousMap.fst : C(N × M, N)) *ᵖ DW) ((F →L[ℝ] ℝ) →L[ℝ] ℝ)
     ((ContinuousMap.snd : C(N × M, M)) *ᵖ DDV)
 
 /-- `Hom(W, |Λ|_N) ⊠ Hom(Hom(V, |Λ|_M), |Λ|_M)` is a smooth vector bundle over `N × M`. -/
-local instance : ContMDiffVectorBundle ∞ PKᵗ (KernelCoeff I DW DV) (J.prod I) :=
+scoped instance contMDiffVectorBundleTransposeKernelCoeff :
+    ContMDiffVectorBundle ∞ PKᵗ (KernelCoeff I DW DV) (J.prod I) :=
   ContMDiffVectorBundle.tensorProduct (𝕜 := ℝ) (F₁ := G →L[ℝ] ℝ)
     (E₁ := (ContinuousMap.fst : C(N × M, N)) *ᵖ DW) (F₂ := (F →L[ℝ] ℝ) →L[ℝ] ℝ)
     (E₂ := (ContinuousMap.snd : C(N × M, M)) *ᵖ DDV)
 
 /-- The total-space topology of `Hom(Hom(W, |Λ|_N), |Λ|_N) ⊠ Hom(V, |Λ|_M)` over `N × M`. -/
-local instance : TopologicalSpace (TotalSpace PSᵗ (ExternalTensor ℝ DDW DV)) :=
+scoped instance topologicalSpaceDoubleDualExternalTensor :
+    TopologicalSpace (TotalSpace PSᵗ (ExternalTensor ℝ DDW DV)) :=
   Bundle.TensorProduct.topologicalSpaceTotalSpace ℝ ((G →L[ℝ] ℝ) →L[ℝ] ℝ)
     ((ContinuousMap.fst : C(N × M, N)) *ᵖ DDW) (F →L[ℝ] ℝ)
     ((ContinuousMap.snd : C(N × M, M)) *ᵖ DV)
 
 /-- The fibre bundle structure of `Hom(Hom(W, |Λ|_N), |Λ|_N) ⊠ Hom(V, |Λ|_M)` over `N × M`. -/
-local instance : FiberBundle PSᵗ (ExternalTensor ℝ DDW DV) :=
+scoped instance fiberBundleDoubleDualExternalTensor :
+    FiberBundle PSᵗ (ExternalTensor ℝ DDW DV) :=
   Bundle.TensorProduct.fiberBundle ℝ ((G →L[ℝ] ℝ) →L[ℝ] ℝ)
     ((ContinuousMap.fst : C(N × M, N)) *ᵖ DDW) (F →L[ℝ] ℝ)
     ((ContinuousMap.snd : C(N × M, M)) *ᵖ DV)
 
 /-- The vector bundle structure of `Hom(Hom(W, |Λ|_N), |Λ|_N) ⊠ Hom(V, |Λ|_M)` over `N × M`. -/
-local instance : VectorBundle ℝ PSᵗ (ExternalTensor ℝ DDW DV) :=
+scoped instance vectorBundleDoubleDualExternalTensor :
+    VectorBundle ℝ PSᵗ (ExternalTensor ℝ DDW DV) :=
   Bundle.TensorProduct.vectorBundle ℝ ((G →L[ℝ] ℝ) →L[ℝ] ℝ)
     ((ContinuousMap.fst : C(N × M, N)) *ᵖ DDW) (F →L[ℝ] ℝ)
     ((ContinuousMap.snd : C(N × M, M)) *ᵖ DV)
 
 /-- `Hom(Hom(W, |Λ|_N), |Λ|_N) ⊠ Hom(V, |Λ|_M)` is a smooth vector bundle over `N × M`. -/
-local instance : ContMDiffVectorBundle ∞ PSᵗ (ExternalTensor ℝ DDW DV) (J.prod I) :=
+scoped instance contMDiffVectorBundleDoubleDualExternalTensor :
+    ContMDiffVectorBundle ∞ PSᵗ (ExternalTensor ℝ DDW DV) (J.prod I) :=
   ContMDiffVectorBundle.tensorProduct (𝕜 := ℝ) (F₁ := (G →L[ℝ] ℝ) →L[ℝ] ℝ)
     (E₁ := (ContinuousMap.fst : C(N × M, N)) *ᵖ DDW) (F₂ := F →L[ℝ] ℝ)
     (E₂ := (ContinuousMap.snd : C(N × M, M)) *ᵖ DV)
@@ -181,6 +199,18 @@ private theorem transposeKernel_apply
           ((dualDensityExternalTensorEquiv J I (G →L[ℝ] ℝ) DW (F →L[ℝ] ℝ) DV).symm Φ)) :=
   (rfl)
 
+/-- The transposed kernel is the transposed kernel of `K` on the tests of `Hom(V, |Λ|_M) ⊠ W`,
+precomposed with the identification of kernel tests on the transposed side, and that kernel is `K`
+precomposed with the identification of kernel tests on the original side. -/
+private theorem coe_transposeKernel
+    (K : BundleDistribution (I.prod J) (M × N) PK (KernelCoeff J V W)) :
+    ⇑(transposeKernel K) =
+      ⇑(BundleTest.transposeKernel ((ContinuousLinearMap.toUniformConvergenceCLM _ ℝ _).symm K ∘L
+        (dualDensityExternalTensorEquiv I J F V G W).toContinuousLinearMap)) ∘
+        (⇑(doubleDualExternalTensorEquiv I J G W DV (G := F →L[ℝ] ℝ)) ∘
+          ⇑(dualDensityExternalTensorEquiv J I (G →L[ℝ] ℝ) DW (F →L[ℝ] ℝ) DV).symm) :=
+  (rfl)
+
 /-- **The transposed kernel swaps the two factors of a product**: `Kᵗ (ψ ⊗ φ) = K (φ ⊗ ψ♭)`,
 where `ψ♭` is the test of `W` corresponding to the dual-density test `ψ` of `Hom(W, |Λ|_N)`. -/
 @[simp]
@@ -189,11 +219,7 @@ theorem transposeKernel_dualDensityProd
     (ψ : DualDensityTest J N (G →L[ℝ] ℝ) DW) (φ : DualDensityTest I M F V) :
     transposeKernel K (ψ.dualDensityProd φ) =
       K (φ.dualDensityProd (DualDensityTest.doubleDualEquiv ψ)) := by
-  rw [transposeKernel_apply, dualDensityExternalTensorEquiv_symm_dualDensityProd,
-    doubleDualExternalTensorEquiv_externalTensor, transposeKernel_externalTensor,
-    ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-    dualDensityExternalTensorEquiv_externalTensor,
-    ContinuousLinearMap.toUniformConvergenceCLM_symm_apply]
+  simp [transposeKernel_apply]
 
 /-- A distributional section of `Hom(W, |Λ|_N) ⊠ Hom(Hom(V, |Λ|_M), |Λ|_M)` is the transposed
 kernel of `K` exactly when it takes the value `K (φ ⊗ ψ♭)` on every product `ψ ⊗ φ`. -/
@@ -256,10 +282,8 @@ theorem dsupport_transposeKernel
     dsupport (transposeKernel K) = Prod.swap ⁻¹' dsupport K := by
   -- `Kᵗ` is the transposed kernel on tests precomposed with two support-preserving isomorphisms
   -- of kernel tests, and the transposed kernel on tests has the swapped support.
-  rw [funext (transposeKernel_apply K)]
-  refine (dsupport_comp_of_surjective (T := ⇑(BundleTest.transposeKernel
-      ((ContinuousLinearMap.toUniformConvergenceCLM _ ℝ _).symm K ∘L
-        (dualDensityExternalTensorEquiv I J F V G W).toContinuousLinearMap))) ?_ ?_).trans ?_
+  rw [coe_transposeKernel]
+  refine (dsupport_comp_of_surjective ?_ ?_).trans ?_
   · exact (ContinuousLinearEquiv.surjective _).comp (ContinuousLinearEquiv.surjective _)
   · exact fun Φ ↦ (tsupport_doubleDualExternalTensorEquiv _).trans
       (tsupport_dualDensityExternalTensorEquiv_symm Φ)
@@ -273,6 +297,8 @@ end TauCeti.BundleDistribution
 /-! ### The kernel of a density transpose -/
 
 namespace ContinuousLinearMap.IsDensityTranspose
+
+open scoped TauCeti.BundleDistribution
 
 variable [MeasurableSpace E] [BorelSpace E] [MeasurableSpace E'] [BorelSpace E']
 
@@ -289,10 +315,6 @@ theorem sectionSchwartzKernelDistribution_eq_transposeKernel
     B.sectionSchwartzKernelDistribution =
       BundleDistribution.transposeKernel A.sectionSchwartzKernelDistribution := by
   refine BundleDistribution.eq_transposeKernel_iff.2 fun ψ φ ↦ ?_
-  rw [sectionSchwartzKernelDistribution_apply, sectionSchwartzKernelDistribution_apply,
-    hAB.sectionSchwartzKernel_apply_eq_transposeKernel,
-    dualDensityExternalTensorEquiv_symm_dualDensityProd,
-    dualDensityExternalTensorEquiv_symm_dualDensityProd,
-    doubleDualExternalTensorEquiv_externalTensor, transposeKernel_externalTensor]
+  simp [sectionSchwartzKernelDistribution_apply, hAB.sectionSchwartzKernel_apply_eq_transposeKernel]
 
 end ContinuousLinearMap.IsDensityTranspose
