@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.Boundary.Curved.VanishingMeanOscillation.Regularity
 public import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.LowerRange
-import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
+import TauCeti.Analysis.Matrix.EuclideanLin.BoundedMeanOscillation
 import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
@@ -95,22 +95,6 @@ namespace PDE
 variable {n : ℕ}
 
 local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
-
-/-- The constant `C (1 + (|Ω| / |B(0, ρ)|)^(1/2))` of the uniform estimates is finite on a set
-`Ω` of finite measure, so it is the constant of one coefficient field. -/
-private theorem exists_coe_eq_mul_one_add_rpow (C : ℝ≥0) {Ω : Set E} (hΩ : volume Ω ≠ ⊤) {ρ : ℝ}
-    (hρ : 0 < ρ) : ∃ C' : ℝ≥0,
-      (C' : ℝ≥0∞) = C * (1 + (volume Ω / volume (ball (0 : E) ρ)) ^ (2⁻¹ : ℝ)) := by
-  refine ⟨C * (1 + (volume Ω / volume (ball (0 : E) ρ)) ^ (2⁻¹ : ℝ)).toNNReal, ?_⟩
-  rw [ENNReal.coe_mul, ENNReal.coe_toNNReal (ENNReal.add_ne_top.2 ⟨ENNReal.one_ne_top,
-    ENNReal.rpow_ne_top_of_nonneg (by norm_num)
-      (ENNReal.div_ne_top hΩ (measure_ball_pos volume _ hρ).ne')⟩)]
-
-/-- A coefficient field of vanishing mean oscillation is a.e. strongly measurable. -/
-private theorem aestronglyMeasurable_of_memVMO {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    (hvmo : MemVMO (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume) :
-    AEStronglyMeasurable a volume :=
-  aestronglyMeasurable_toEuclideanCLM_iff.1 hvmo.memBMO.locallyIntegrable.aestronglyMeasurable
 
 /-- **The global `W^{1,p}` estimate on a bounded `C¹` domain, uniformly in the VMO modulus of the
 coefficients, `1 < p ≤ 2`.** Let `1 < p ≤ 2` with conjugate exponent `q`. There are constants `C`
@@ -279,7 +263,7 @@ theorem exists_eLpNorm_gradient_le_of_memVMO_of_contDiff_graph_of_le_two
   obtain ⟨C', hC'⟩ := exists_coe_eq_mul_one_add_rpow C hΩ.measure_lt_top.ne (lt_min hr₀ hR)
   refine ⟨C', fun u F hu => ?_⟩
   rw [hC']
-  exact hest hr₀ (aestronglyMeasurable_of_memVMO hvmo) hell hη u F hu
+  exact hest hr₀ (aestronglyMeasurable_of_memBMO_toEuclideanCLM hvmo.memBMO) hell hη u F hu
 
 /-- **The global `W^{1,p}` estimate on a bounded `C¹` domain for coefficients of vanishing mean
 oscillation, `1 < p ≤ 2`, against `W^{1,q}_0` test functions.** Let `1 < p ≤ 2` with conjugate
@@ -310,7 +294,7 @@ theorem exists_eLpNorm_gradient_le_of_forall_energyFormIntegral_eq_of_memVMO_of_
   obtain ⟨C', hC'⟩ := exists_coe_eq_mul_one_add_rpow C hΩ.measure_lt_top.ne (lt_min hr₀ hR)
   refine ⟨C', fun u F hu => ?_⟩
   rw [hC']
-  exact hest hr₀ (aestronglyMeasurable_of_memVMO hvmo) hell hη u F hu
+  exact hest hr₀ (aestronglyMeasurable_of_memBMO_toEuclideanCLM hvmo.memBMO) hell hη u F hu
 
 /-- **The Dirichlet problem on a bounded `C¹` domain with `Lᵖ` divergence data and coefficients of
 vanishing mean oscillation, `1 < p ≤ 2`.** Let `1 < p ≤ 2` with conjugate exponent `q`, and let
@@ -344,7 +328,7 @@ theorem exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_le_of_memVMO_
   obtain ⟨C', hC'⟩ := exists_coe_eq_mul_one_add_rpow C hΩ.measure_lt_top.ne (lt_min hr₀ hR)
   refine ⟨C', fun F hF => ?_⟩
   rw [hC']
-  exact hest hr₀ (aestronglyMeasurable_of_memVMO hvmo) hell hη F hF
+  exact hest hr₀ (aestronglyMeasurable_of_memBMO_toEuclideanCLM hvmo.memBMO) hell hη F hF
 
 /-- **Uniqueness for the Dirichlet problem on a bounded `C¹` domain with divergence data and
 coefficients of vanishing mean oscillation, `1 < p ≤ 2`.** Let `1 < p ≤ 2` with conjugate exponent
@@ -371,7 +355,7 @@ theorem eq_of_forall_energyFormIntegral_eq_divergence_of_memVMO_of_contDiff_grap
       hp hp2 hΩ hbdry hvmo hell
   exact eq_of_forall_energyFormIntegral_eq_divergence_of_eLpNorm_gradient_le
     (ne_top_of_le_ne_top ENNReal.ofNat_ne_top hp2) (hell.mono_set (subset_univ _))
-    (aestronglyMeasurable_of_memVMO hvmo).restrict hC hu₁ hu₂
+    (aestronglyMeasurable_of_memBMO_toEuclideanCLM hvmo.memBMO).restrict hC hu₁ hu₂
 
 /-- **Well-posedness of the Dirichlet problem on a bounded `C¹` domain with `Lᵖ` divergence data
 and coefficients of vanishing mean oscillation, `1 < p ≤ 2`.** Let `1 < p ≤ 2` with conjugate

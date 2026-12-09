@@ -9,7 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.Graph.Patch
 public import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.GlobalEstimate
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 import TauCeti.Analysis.InnerProductSpace.ReifenbergFlat
-import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
+import TauCeti.Analysis.Matrix.EuclideanLin.BoundedMeanOscillation
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.ZeroOrderShift.Basic
 import TauCeti.Topology.MetricSpace.Bounded
@@ -93,6 +93,18 @@ namespace PDE
 variable {n : ℕ}
 
 local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
+
+/-- On a set `Ω` of finite measure and for `ρ > 0`, the constant
+`C (1 + (|Ω| / |B(0, ρ)|)^(1/2))` of the estimates uniform in the VMO modulus is finite, so it is a
+constant `C' ∈ ℝ≥0`. This is how those estimates give one for a single coefficient field, at a
+scale `ρ` where its VMO modulus is small. -/
+theorem exists_coe_eq_mul_one_add_rpow (C : ℝ≥0) {Ω : Set E} (hΩ : volume Ω ≠ ⊤) {ρ : ℝ}
+    (hρ : 0 < ρ) : ∃ C' : ℝ≥0,
+      (C' : ℝ≥0∞) = C * (1 + (volume Ω / volume (ball (0 : E) ρ)) ^ (2⁻¹ : ℝ)) := by
+  refine ⟨C * (1 + (volume Ω / volume (ball (0 : E) ρ)) ^ (2⁻¹ : ℝ)).toNNReal, ?_⟩
+  rw [ENNReal.coe_mul, ENNReal.coe_toNNReal (ENNReal.add_ne_top.2 ⟨ENNReal.one_ne_top,
+    ENNReal.rpow_ne_top_of_nonneg (by norm_num)
+      (ENNReal.div_ne_top hΩ (measure_ball_pos volume _ hρ).ne')⟩)]
 
 /-- **A `C¹` domain with compact frontier and coefficients of small VMO modulus satisfy the
 hypotheses on Reifenberg-flat domains.** Let `Ω ⊆ ℝ^{n+1}` be a set with `C¹` graph boundary
@@ -212,15 +224,10 @@ theorem exists_memLp_gradient_and_eLpNorm_le_of_memVMO_of_contDiff_graph {p : �
   obtain ⟨R, hR, hest⟩ := hunif hΩ hbdry
   -- The VMO modulus of `a` falls below `δ` at some scale `r₀`.
   obtain ⟨r₀, hr₀, hη⟩ := (memVMO_iff.1 hvmo).2 (ENNReal.ofReal δ) (ENNReal.ofReal_pos.2 hδ)
-  have ham : AEStronglyMeasurable a volume := aestronglyMeasurable_toEuclideanCLM_iff.1
-    hvmo.memBMO.locallyIntegrable.aestronglyMeasurable
-  set K := (1 + (volume (Ω : Set E) / volume (ball (0 : E) (min r₀ R))) ^ (2⁻¹ : ℝ))
-  have hK : K ≠ ⊤ := ENNReal.add_ne_top.2 ⟨ENNReal.one_ne_top,
-    ENNReal.rpow_ne_top_of_nonneg (by norm_num) (ENNReal.div_ne_top hΩ.measure_lt_top.ne
-      (measure_ball_pos volume _ (lt_min hr₀ hR)).ne')⟩
-  refine ⟨C * K.toNNReal, fun u G hu0 hu hGp => ?_⟩
-  rw [ENNReal.coe_mul, ENNReal.coe_toNNReal hK]
-  exact hest hr₀ ham hell hη u G hu0 hu hGp
+  obtain ⟨C', hC'⟩ := exists_coe_eq_mul_one_add_rpow C hΩ.measure_lt_top.ne (lt_min hr₀ hR)
+  refine ⟨C', fun u G hu0 hu hGp => ?_⟩
+  rw [hC']
+  exact hest hr₀ (aestronglyMeasurable_of_memBMO_toEuclideanCLM hvmo.memBMO) hell hη u G hu0 hu hGp
 
 end PDE
 

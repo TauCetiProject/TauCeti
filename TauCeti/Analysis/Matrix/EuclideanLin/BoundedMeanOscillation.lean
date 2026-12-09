@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
 import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Adjoint
 
 /-!
@@ -34,6 +35,8 @@ inherit small and vanishing mean oscillation.
   `Matrix.memBMO_toEuclideanCLM_transpose_iff`, `Matrix.memVMO_toEuclideanCLM_transpose_iff`: the
   same statements for the transpose, over a field with trivial star such as `ℝ`, where `aᴴ`
   simplifies to `aᵀ`.
+* `Matrix.aestronglyMeasurable_of_memBMO_toEuclideanCLM`: a matrix field whose field of operators
+  has bounded mean oscillation is a.e. strongly measurable.
 -/
 
 public section
@@ -112,5 +115,11 @@ theorem memVMO_toEuclideanCLM_transpose_iff [TrivialStar 𝕜] :
     MemVMO (fun x => toEuclideanCLM (𝕜 := 𝕜) (a x)ᵀ) μ ↔
       MemVMO (fun x => toEuclideanCLM (𝕜 := 𝕜) (a x)) μ := by
   simp only [← conjTranspose_eq_transpose_of_trivial, memVMO_toEuclideanCLM_conjTranspose_iff]
+
+/-- A matrix field whose field of operators on Euclidean space has bounded mean oscillation, for
+instance vanishing mean oscillation (`TauCeti.MemVMO.memBMO`), is a.e. strongly measurable. -/
+theorem aestronglyMeasurable_of_memBMO_toEuclideanCLM [SecondCountableTopology X]
+    (ha : MemBMO (fun x => toEuclideanCLM (𝕜 := 𝕜) (a x)) μ) : AEStronglyMeasurable a μ :=
+  aestronglyMeasurable_toEuclideanCLM_iff.1 ha.locallyIntegrable.aestronglyMeasurable
 
 end Matrix
