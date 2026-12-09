@@ -476,6 +476,7 @@ theorem SobolevSection.Represents.smul (c : ℝ) {w : SobolevSection A μ p k} {
 variable {A μ p k} in
 /-- Forgetting the `d` highest derivatives of `w ∈ W^{k+d,p}(V)` keeps its representatives: a
 section represents the image of `w` in `W^{k,p}(V)` exactly when it represents `w`. -/
+@[simp]
 theorem SobolevSection.represents_lowerOrdersL_iff (d : ℕ) {w : SobolevSection A μ p (k + d)}
     {s : ∀ x, V x} :
     Represents (A.sectionChartData.lowerOrdersL μ p k d w) s ↔ w.Represents s :=
@@ -484,6 +485,7 @@ theorem SobolevSection.represents_lowerOrdersL_iff (d : ℕ) {w : SobolevSection
 variable {A μ p k} in
 /-- Forgetting the highest derivative of `w ∈ W^{k+1,p}(V)` keeps its representatives: a section
 represents the image of `w` in `W^{k,p}(V)` exactly when it represents `w`. -/
+@[simp]
 theorem SobolevSection.represents_lowerOrderL_iff {w : SobolevSection A μ p (k + 1)}
     {s : ∀ x, V x} :
     Represents (A.sectionChartData.lowerOrderL μ p k w) s ↔ w.Represents s := by
