@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
 module
 
 public import TauCeti.Topology.Path.Basic
@@ -28,7 +33,8 @@ theorem exists_injective_path_of_chain {X : Type*} [TopologicalSpace X] {n : ℕ
   classical
   induction n with
   | zero =>
-    exact ⟨γ 0, hγ 0, by simp⟩
+    exact ⟨γ 0, hγ 0, by simp only [Fin.iUnion_univ_succ, Fin.iUnion_univ_zero,
+      union_empty]⟩
   | succ n ih =>
     obtain ⟨δ, hδ, hr⟩ := ih (fun i => c i.castSucc) (fun i => γ i.castSucc)
       (fun i => hγ i.castSucc) (fun i j hij => hmeet i.castSucc j.castSucc hij)
@@ -43,12 +49,18 @@ theorem exists_injective_path_of_chain {X : Type*} [TopologicalSpace X] {n : ℕ
           ⟨hi, hzlast⟩
         rw [h] at hz'
         split_ifs at hz' with heq
-        · have hi' : i = Fin.last n := Fin.ext (by simp only [Fin.val_last] at *; omega)
+        · have hi' : i = Fin.last n := by
+            apply Fin.ext
+            change (i : ℕ) + 1 = n + 1 at heq
+            simp only [Fin.val_last]
+            omega
           subst i
           exact hz'
         · exact False.elim hz'
       · rintro z (rfl : z = _)
         exact ⟨⟨1, δ.target⟩, ⟨0, (γ (Fin.last (n + 1))).source⟩⟩
+    change ∃ δ : Path (c (Fin.castSucc 0)) (c (Fin.last (n + 1 + 1))),
+      Injective δ ∧ range δ = ⋃ i, range (γ i)
     refine ⟨δ.trans (γ (Fin.last (n + 1))), injective_trans hδ (hγ _) hm, ?_⟩
     rw [trans_range, hr]
     apply Subset.antisymm
@@ -60,8 +72,9 @@ theorem exists_injective_path_of_chain {X : Type*} [TopologicalSpace X] {n : ℕ
       obtain ⟨i, hi⟩ := mem_iUnion.mp hz
       by_cases heq : i = Fin.last (n + 1)
       · exact Or.inr (heq ▸ hi)
-      · have hlt : (i : ℕ) < n + 1 := by have := i.isLt; simp only [Fin.ext_iff,
-          Fin.val_last] at heq; omega
+      · have hlt : (i : ℕ) < n + 1 := by
+          have hne : (i : ℕ) ≠ n + 1 := fun h => heq (Fin.ext h)
+          omega
         exact Or.inl (mem_iUnion.mpr ⟨⟨i, hlt⟩, hi⟩)
 
 end Path
