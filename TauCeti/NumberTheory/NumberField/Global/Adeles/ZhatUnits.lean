@@ -12,17 +12,14 @@ public import TauCeti.Data.Rat.EqOneOrNegOnePair
 # Units of `Ô_ℚ` in the finite adeles of a number field
 
 Let `K` be a number field and `Ô_ℚ` the integral finite adeles of `ℚ`. The units of `Ô_ℚ` map to
-the units of `𝔸ᶠ[K]` along `ℚ ⊆ K` (`NumberField.zhatUnitsMap`).
-
-* Their images are integral, in `Ô_K`.
-* Such an image lies in the diagonal copy of `K` only if it is `±1`: the finite adelic trace
-  character `ψ_f` is unchanged by multiplication with a unit of `Ô_ℚ`
-  (`TauCeti.GlobalNumberFields.finiteAdeleAddChar_zhatUnitsMap_mul_eq_one_iff`), so if the unit is
-  `b ∈ K` then `Tr (b t) ∈ ℤ ↔ Tr t ∈ ℤ` for all `t ∈ K`, which forces `b = ±1`.
+the units of `𝔸ᶠ[K]` along `ℚ ⊆ K` (`NumberField.zhatUnitsMap`). Such an image lies in the
+diagonal copy of `K` only if it is `±1`: the finite adelic trace character `ψ_f` is unchanged by
+multiplication with a unit of `Ô_ℚ`
+(`TauCeti.GlobalNumberFields.finiteAdeleAddChar_zhatUnitsMap_mul_eq_one_iff`), so if the unit is
+`b ∈ K` then `Tr (b t) ∈ ℤ ↔ Tr t ∈ ℤ` for all `t ∈ K`, which forces `b = ±1`.
 
 ## Main results
 
-* `NumberField.zhatUnitsMap_mem_integralAdeles`: units of `Ô_ℚ` are integral in `𝔸ᶠ[K]`.
 * `NumberField.eq_one_or_eq_neg_one_of_zhatUnitsMap_eq_algebraMap`: a unit of `Ô_ℚ` that lies in
   `K` inside `𝔸ᶠ[K]` is `±1`.
 
@@ -40,15 +37,6 @@ open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing Module TauCeti TauCeti.Gl
 namespace NumberField
 
 variable {K : Type*} [Field K] [NumberField K]
-
-/-- Units of the integral finite adeles `Ô_ℚ` of `ℚ`, read in `𝔸ᶠ[K]`, are integral. -/
-theorem zhatUnitsMap_mem_integralAdeles (ε : (integralAdeles ℤ ℚ)ˣ) :
-    (zhatUnitsMap K ε : FiniteAdeleRing (𝓞 K) K) ∈ integralAdeles (𝓞 K) K := by
-  rw [coe_zhatUnitsMap, mem_integralAdeles]
-  intro w
-  rw [finiteAdeleExtension_apply]
-  exact HeightOneSpectrum.adicCompletionExtension_mem_adicCompletionIntegers ℚ K _ w
-    ⟨_, mem_integralAdeles.1 (ε : integralAdeles ℤ ℚ).property (w.under ℤ)⟩
 
 /-- **Units of `Ô_ℚ` in a number field.** If a unit `ε` of the integral finite adeles of `ℚ`,
 read in `𝔸ᶠ[K]` (`NumberField.zhatUnitsMap`), is the diagonal image of `b ∈ K`, then `b = 1` or
