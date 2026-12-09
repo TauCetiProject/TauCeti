@@ -52,6 +52,8 @@ plumbing trees of Seifert-fibred examples); edge multiplicities are not modelled
   as framing terms plus adjacency terms.
 * `TauCeti.PlumbingGraph.intersectionForm_self`: the self-pairing as a quadratic form, the
   framing-weighted sum of squares plus the adjacency cross terms.
+* `TauCeti.PlumbingGraph.dotProduct_map_intCast_mulVec_self`: the same expansion for vectors with
+  coefficients in any commutative ring.
 * `TauCeti.PlumbingGraph.IsNegativeDefinite.weight_neg`: a negative-definite plumbing has every
   framing negative.
 * `TauCeti.PlumbingGraph.intersectionForm_self_add`: a symmetric-pairing expansion for the
@@ -289,6 +291,23 @@ theorem intersectionForm_self (x : V → ℤ) :
   rw [intersectionForm_apply_weight_add_adj]
   congr 1
   refine Finset.sum_congr rfl fun i _ => by ring
+
+open scoped Matrix in
+/-- The quadratic form of the intersection matrix over any commutative ring: for a vector `x` with
+coefficients in `R`, `x ⬝ᵥ A x` is the framing-weighted sum of squares together with the adjacency
+cross terms. For integer vectors this is `intersectionForm_self`; over `ℚ` it evaluates the form on
+rational cycles. -/
+theorem dotProduct_map_intCast_mulVec_self {R : Type*} [CommRing R] (x : V → R) :
+    x ⬝ᵥ (P.intersectionMatrix.map (Int.cast : ℤ → R) *ᵥ x) =
+      (∑ i, (P.weight i : R) * x i ^ 2) +
+        ∑ i, ∑ j, if P.toSimpleGraph.Adj i j then x i * x j else 0 := by
+  simp only [dotProduct, Matrix.mulVec, Matrix.map_apply, intersectionMatrix_apply, Int.cast_add,
+    Finset.mul_sum, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  simp only [Int.cast_ite, Int.cast_zero, Int.cast_one, add_mul, ite_mul, zero_mul, one_mul,
+    mul_add, Finset.sum_add_distrib, mul_ite, mul_zero, Finset.sum_ite_eq, Finset.mem_univ,
+    ite_true]
+  ring
 
 end Form
 
