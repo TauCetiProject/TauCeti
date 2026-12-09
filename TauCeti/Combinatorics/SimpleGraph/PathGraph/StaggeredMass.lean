@@ -6,7 +6,8 @@ Authors: Eduardo Nava-Hernández, The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
-import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # The staggered mass on the path
@@ -57,39 +58,27 @@ noncomputable def pathSublattice (n : ℕ) : Matrix (Fin n) (Fin n) ℝ :=
 noncomputable def staggeredPathHamiltonian (t m : ℝ) (n : ℕ) : Matrix (Fin n) (Fin n) ℝ :=
   m • pathSublattice n - t • (pathGraph n).adjMatrix ℝ
 
-theorem pathSublattice_transpose : (pathSublattice n)ᵀ = pathSublattice n :=
-  diagonal_transpose _
-
 theorem pathSublattice_mul_self : pathSublattice n * pathSublattice n = 1 := by
   rw [pathSublattice, diagonal_mul_diagonal, ← diagonal_one]
   congr 1
   funext x
-  rw [← mul_pow]
-  norm_num
+  rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
 
 /-- The path is bipartite by parity, so `S` anticommutes with its adjacency matrix. -/
 theorem pathSublattice_mul_adjMatrix :
     pathSublattice n * (pathGraph n).adjMatrix ℝ =
-      -((pathGraph n).adjMatrix ℝ * pathSublattice n) := by
-  ext i j
-  simp only [pathSublattice, diagonal_mul, Matrix.neg_apply, Matrix.mul_diagonal,
-    adjMatrix_apply]
-  split_ifs with h
-  · rcases pathGraph_adj.mp h with h | h
-    · rw [← h, pow_succ]
-      ring
-    · rw [← h, pow_succ]
-      ring
-  · simp
+      -((pathGraph n).adjMatrix ℝ * pathSublattice n) :=
+  (pathGraph n).diagonal_mul_adjMatrix_eq_neg_adjMatrix_mul_diagonal fun i j h => by
+    rcases pathGraph_adj.mp h with h | h <;> rw [← h, pow_succ] <;> ring
 
 private theorem pathSublattice_mulVec_dotProduct_self (v : Fin n → ℝ) :
     (pathSublattice n *ᵥ v) ⬝ᵥ (pathSublattice n *ᵥ v) = v ⬝ᵥ v := by
-  rw [Matrix.IsSymm.dotProduct_mulVec_comm pathSublattice_transpose,
-    mulVec_mulVec, pathSublattice_mul_self, one_mulVec]
+  have hS : (pathSublattice n).IsSymm := isSymm_diagonal _
+  rw [hS.dotProduct_mulVec_comm, mulVec_mulVec, pathSublattice_mul_self, one_mulVec]
 
 private theorem pathSublattice_mulVec_dotProduct_adjMatrix_mulVec (v : Fin n → ℝ) :
     (pathSublattice n *ᵥ v) ⬝ᵥ ((pathGraph n).adjMatrix ℝ *ᵥ v) = 0 := by
-  have hS : (pathSublattice n).IsSymm := pathSublattice_transpose
+  have hS : (pathSublattice n).IsSymm := isSymm_diagonal _
   have hA : ((pathGraph n).adjMatrix ℝ).IsSymm := transpose_adjMatrix _
   have h : (pathSublattice n *ᵥ v) ⬝ᵥ ((pathGraph n).adjMatrix ℝ *ᵥ v) =
       -((pathSublattice n *ᵥ v) ⬝ᵥ ((pathGraph n).adjMatrix ℝ *ᵥ v)) := by
@@ -121,45 +110,35 @@ theorem abs_le_abs_of_staggeredPathHamiltonian_mulVec {t m E : ℝ} {v : Fin n �
     (hv : v ≠ 0) (hE : staggeredPathHamiltonian t m n *ᵥ v = E • v) : |m| ≤ |E| := by
   have h := staggeredPathHamiltonian_mulVec_dotProduct_self t m v
   rw [hE, smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul] at h
-  have hnn (w : Fin n → ℝ) : 0 ≤ w ⬝ᵥ w := Fintype.sum_nonneg fun i => mul_self_nonneg (w i)
-  have hvv : 0 < v ⬝ᵥ v := by
-    rcases (hnn v).lt_or_eq with h' | h'
-    · exact h'
-    · exact absurd (dotProduct_self_eq_zero.mp h'.symm) hv
-  have hAA := hnn ((pathGraph n).adjMatrix ℝ *ᵥ v)
+  have hvv : 0 < v ⬝ᵥ v := (dotProduct_self_nonneg v).lt_of_ne' (dotProduct_self_eq_zero.not.mpr hv)
+  have hAA := dotProduct_self_nonneg ((pathGraph n).adjMatrix ℝ *ᵥ v)
   rw [← sq_le_sq]
   nlinarith [sq_nonneg t]
 
-private theorem pi_mul_half_div (k : ℕ) :
-    π * ((2 * k + 1 + 1) / 2 : ℕ) / ((2 * k + 1 : ℕ) + 1 : ℝ) = π / 2 := by
-  have hk : (2 * k + 1 + 1) / 2 = k + 1 := by omega
-  rw [hk]
-  push_cast
+private theorem pi_mul_half_div (hn : Odd n) : π * ((n + 1) / 2 : ℕ) / ((n : ℝ) + 1) = π / 2 := by
+  have h : (2 * ((n + 1) / 2 : ℕ) : ℝ) = n + 1 := mod_cast Nat.two_mul_div_two_of_even hn.add_one
+  have hk : (((n + 1) / 2 : ℕ) : ℝ) ≠ 0 :=
+    Nat.cast_ne_zero.mpr (Nat.div_pos (by have := hn.pos; omega) two_pos).ne'
+  rw [← h]
   field_simp
-  ring
 
 /-- For odd `n` the middle sine vector lies in the kernel of `A(Pₙ)`. -/
 theorem adjMatrix_pathGraph_mulVec_pathSinVec_half (hn : Odd n) :
     (pathGraph n).adjMatrix ℝ *ᵥ pathSinVec n ((n + 1) / 2) = 0 := by
-  obtain ⟨k, rfl⟩ := hn
-  rw [adjMatrix_pathGraph_mulVec_pathSinVec, pi_mul_half_div, cos_pi_div_two, mul_zero,
+  rw [adjMatrix_pathGraph_mulVec_pathSinVec, pi_mul_half_div hn, cos_pi_div_two, mul_zero,
     zero_smul]
 
 /-- For odd `n` the middle sine vector is supported on the even vertices, so `S` fixes it. -/
 theorem pathSublattice_mulVec_pathSinVec_half (hn : Odd n) :
     pathSublattice n *ᵥ pathSinVec n ((n + 1) / 2) = pathSinVec n ((n + 1) / 2) := by
-  obtain ⟨k, rfl⟩ := hn
   ext x
-  rw [pathSublattice, mulVec_diagonal, pathSinVec_apply, pi_mul_half_div]
-  rcases Nat.even_or_odd (x : ℕ) with ⟨r, hr⟩ | ⟨r, hr⟩
-  · rw [hr, ← two_mul, pow_mul]
-    norm_num
-  · have hs : sin (π / 2 * ((x : ℕ) + 1 : ℝ)) = 0 := by
-      rw [hr]
-      push_cast
-      rw [show π / 2 * (2 * (r : ℝ) + 1 + 1) = ((r + 1 : ℕ) : ℝ) * π by push_cast; ring]
-      exact sin_nat_mul_pi _
-    rw [hs, mul_zero]
+  rw [pathSublattice, mulVec_diagonal, pathSinVec_apply, pi_mul_half_div hn]
+  rcases Nat.even_or_odd (x : ℕ) with he | ho
+  · rw [he.neg_one_pow, one_mul]
+  · have h : (2 * (((x : ℕ) + 1) / 2 : ℕ) : ℝ) = (x : ℕ) + 1 :=
+      mod_cast Nat.two_mul_div_two_of_even ho.add_one
+    rw [← h, show π / 2 * (2 * ((((x : ℕ) + 1) / 2 : ℕ) : ℝ)) =
+      ((((x : ℕ) + 1) / 2 : ℕ) : ℝ) * π by ring, sin_nat_mul_pi, mul_zero]
 
 /-- For odd `n`, `m` is an eigenvalue of `m S - t A(Pₙ)` with eigenvector
 `pathSinVec n ((n + 1) / 2)`. -/
