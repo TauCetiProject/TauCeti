@@ -68,6 +68,15 @@ private lemma two_mul_cos_pi_div_pos_and_three_lt_sq {h : ℝ} (hh : 6 < h) :
   refine ⟨by linarith, ?_⟩
   nlinarith [sq_cos_pi_div_six]
 
+/-- On a connected graph, an eigenvector with positive entries belongs to the index
+(Perron–Frobenius, `SimpleGraph.Connected.eigenvalue_eq_of_nonneg`). This is how the index of each
+non-path diagram is computed below. -/
+private lemma largestEigenvalue_eq_of_pos {n : ℕ} [Nonempty (Fin n)] {G : SimpleGraph (Fin n)}
+    [DecidableRel G.Adj] (hG : G.Connected) {v : Fin n → ℝ} (hv : ∀ i, 0 < v i) {L : ℝ}
+    (h : G.adjMatrix ℝ *ᵥ v = L • v) : G.largestEigenvalue = L :=
+  (hG.eigenvalue_eq_of_nonneg (fun i ↦ (hv i).le)
+    (fun h0 ↦ (hv (Classical.arbitrary _)).ne' (congrFun h0 _)) h).1.symm
+
 /-! ### The exceptional types -/
 
 /-- **The index of `E₆` is `2 cos (π / 12)`.** -/
@@ -82,10 +91,8 @@ theorem largestEigenvalue_diagramGraph_cartanMatrix_E6 :
     linear_combination 4 * sq_cos_pi_div_six - (2 * cos (π / 6) + L ^ 2 - 2) * h2
   have hpos : ∀ i, 0 < ![L, L ^ 2 - 1, L ^ 2, L * (L ^ 2 - 1), L ^ 2, L] i := by
     intro i; fin_cases i <;> simp [abs_of_pos hL0] <;> nlinarith
-  have hconn : (diagramGraph (CartanMatrix.E 6)).Connected := by
-    simpa using connected_diagramGraph_cartanMatrix valid_E6
-  refine (hconn.eigenvalue_eq_of_nonneg (fun i ↦ (hpos i).le)
-    (fun h ↦ (hpos 0).ne' (congrFun h 0)) ?_).1.symm
+  refine largestEigenvalue_eq_of_pos
+    (by simpa using connected_diagramGraph_cartanMatrix valid_E6) hpos ?_
   ext i
   -- at each node this is a polynomial identity in `L`, except at the branch node `3`, where it is
   -- the equation `L⁴ - 4L² + 1 = 0`
@@ -106,10 +113,8 @@ theorem largestEigenvalue_diagramGraph_cartanMatrix_E7 :
       L * (L ^ 2 - 1) * (L ^ 2 - 2), (L ^ 2 - 1) ^ 2, L * (L ^ 2 - 1), L ^ 2 - 1] i := by
     intro i; fin_cases i <;> simp [abs_of_pos hL0] <;>
       nlinarith [mul_pos hL0 (by nlinarith : (0 : ℝ) < L ^ 2 - 2)]
-  have hconn : (diagramGraph (CartanMatrix.E 7)).Connected := by
-    simpa using connected_diagramGraph_cartanMatrix valid_E7
-  refine (hconn.eigenvalue_eq_of_nonneg (fun i ↦ (hpos i).le)
-    (fun h ↦ (hpos 0).ne' (congrFun h 0)) ?_).1.symm
+  refine largestEigenvalue_eq_of_pos
+    (by simpa using connected_diagramGraph_cartanMatrix valid_E7) hpos ?_
   ext i
   -- at each node this is a polynomial identity in `L`, except at the branch node `3`, where it is
   -- the equation `L⁶ - 6L⁴ + 9L² - 3 = 0`
@@ -145,13 +150,9 @@ theorem largestEigenvalue_diagramGraph_cartanMatrix_E8 :
       L ^ 2 * (L ^ 4 - 3 * L ^ 2 + 1), L * (L ^ 2 - 1) * (L ^ 4 - 3 * L ^ 2 + 1),
       L * (L ^ 2 - 1) * (L ^ 3 - 2 * L), L * (L ^ 2 - 1) * (L ^ 2 - 1),
       L * (L ^ 2 - 1) * L, L * (L ^ 2 - 1)] i := by
-    intro i
-    fin_cases i <;> simp only [Fin.isValue, Fin.reduceFinMk, Fin.zero_eta, Fin.mk_one, cons_val,
-      cons_val_zero, cons_val_one] <;> positivity
-  have hconn : (diagramGraph (CartanMatrix.E 8)).Connected := by
-    simpa using connected_diagramGraph_cartanMatrix valid_E8
-  refine (hconn.eigenvalue_eq_of_nonneg (fun i ↦ (hpos i).le)
-    (fun h ↦ (hpos 0).ne' (congrFun h 0)) ?_).1.symm
+    intro i; fin_cases i <;> simp <;> nlinarith [mul_pos hL0 hU2, mul_pos hL0 hU3, mul_pos hL0 hU4]
+  refine largestEigenvalue_eq_of_pos
+    (by simpa using connected_diagramGraph_cartanMatrix valid_E8) hpos ?_
   ext i
   -- at each node this is a polynomial identity in `L`, except at the branch node `3`, where it is
   -- the equation `L⁸ - 7L⁶ + 14L⁴ - 8L² + 1 = 0`
@@ -267,11 +268,9 @@ theorem largestEigenvalue_diagramGraph_cartanMatrix_D {n : ℕ} (hn : 4 ≤ n) [
     · have hj1 : (j : ℝ) + 1 ≤ n := by exact_mod_cast j.isLt
       have hj2 : (2 : ℝ) ≤ j := by exact_mod_cast not_lt.1 hj
       exact sin_pos_of_pos_of_lt_pi (by nlinarith) (by nlinarith [pi_pos, hj2])
-  have hconn : (diagramGraph (CartanMatrix.D n)).Connected := by
-    simpa using connected_diagramGraph_cartanMatrix (valid_D.2 hn)
-  exact (hconn.eigenvalue_eq_of_nonneg (fun j ↦ (hpos j).le)
-    (fun h ↦ (hpos ⟨0, by omega⟩).ne' (congrFun h _))
-    (adjMatrix_D_mulVec_eigenvector hn hθn)).1.symm
+  exact largestEigenvalue_eq_of_pos
+    (by simpa using connected_diagramGraph_cartanMatrix (valid_D.2 hn)) hpos
+    (adjMatrix_D_mulVec_eigenvector hn hθn)
 
 /-! ### All simply-laced types -/
 
