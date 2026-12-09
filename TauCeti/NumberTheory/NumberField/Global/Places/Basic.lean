@@ -56,6 +56,8 @@ products over the places give absolute heights.
 * `TauCeti.GlobalNumberFields.finprod_normalizedAbsValue_eq_one`: the product formula, as a single
   product over all places of `K`; `TauCeti.GlobalNumberFields.finprod_normAbs_eq_one` is its
   degree-normalized form.
+* `NumberField.prod_inv_finitePlace_le_prod_infinitePlace`: the product formula bounds the
+  inverse product over a finite set of finite places when the element is integral elsewhere.
 * `TauCeti.GlobalNumberFields.finprod_eq_prod_sum_infinitePlace`: a product over the places
   that is supported on a finite set `S` of finite places and the infinite places is a finite
   product indexed by `S ⊕ InfinitePlace K`.
@@ -358,3 +360,32 @@ theorem one_lt_prod_infinitePlace_pow_mult {π : 𝓞 K} (hπ0 : π ≠ 0) (hπ 
   exact_mod_cast (Int.one_le_abs h0).lt_of_ne h1.symm
 
 end TauCeti.GlobalNumberFields
+
+namespace NumberField
+
+variable {K : Type*} [Field K] [NumberField K]
+
+/-- For an element integral outside `T`, the inverse product of its finite absolute values
+at `T` is bounded by the archimedean product, with the complex places counted twice. -/
+theorem prod_inv_finitePlace_le_prod_infinitePlace {T : Finset (FinitePlace K)} {y : K}
+    (hy : y ≠ 0) (hT : ∀ v ∉ T, v y ≤ 1) :
+    ∏ v ∈ T, (v y)⁻¹ ≤ ∏ v : InfinitePlace K, v y ^ v.mult := by
+  classical
+  have hfin : Function.HasFiniteMulSupport (fun v : FinitePlace K ↦ v y) :=
+    FinitePlace.hasFiniteMulSupport hy
+  rw [← inv_eq_of_mul_eq_one_left (prod_abs_eq_one hy), ← finprod_inv_distrib,
+    ← finprod_mem_coe_finset]
+  rw [finprod_mem_def]
+  have hinv : Function.HasFiniteMulSupport (fun v : FinitePlace K ↦ (v y)⁻¹) :=
+    hfin.fun_comp inv_one
+  refine finprod_le_finprod₀ ?_ ?_ hinv ?_
+  · rw [Function.HasFiniteMulSupport, Set.mulSupport_mulIndicator]
+    exact T.finite_toSet.inter_of_left _
+  · intro v
+    by_cases hv : v ∈ T <;> simp [hv, inv_nonneg, apply_nonneg]
+  · intro v
+    by_cases hv : v ∈ T
+    · simp [hv]
+    · simpa [hv] using (one_le_inv₀ (map_pos_of_ne_zero v hy)).mpr (hT v hv)
+
+end NumberField

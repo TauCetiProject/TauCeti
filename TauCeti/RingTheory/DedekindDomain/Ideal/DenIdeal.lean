@@ -25,13 +25,16 @@ open Ideal
 
 /-- The denominator ideal of `a / d` multiplied by the ideal `(a, d)` is `(d)`. -/
 theorem denIdeal_div_mul_sup_span_singleton {R K : Type*} [CommRing R] [IsDedekindDomain R]
-    [Field K] [Algebra R K] [FaithfulSMul R K] (a : R) {d : R} (hd : d ≠ 0) :
+    [Semifield K] [Algebra R K] [FaithfulSMul R K] (a : R) {d : R} (hd : d ≠ 0) :
     denIdeal K (algebraMap R K a / algebraMap R K d) * (span {a} ⊔ span {d}) = span {d} := by
   obtain rfl | ha := eq_or_ne a 0
   · simp
   apply mul_left_cancel₀ (a := span {a}) (by simp [ha])
-  rw [← mul_assoc, denIdeal_div_eq_colon a hd, ← inf_span_singleton_eq_span_singleton_mul_colon,
-    mul_comm _ (span {a} ⊔ span {d}), inf_comm]
-  exact sup_mul_inf _ _
+  rw [denIdeal_div_eq_colon a hd]
+  calc
+    _ = (span {a} ⊔ span {d}) * (span {a} * (span {d}).colon {a}) := by ac_rfl
+    _ = (span {a} ⊔ span {d}) * (span {a} ⊓ span {d}) := by
+      rw [← inf_span_singleton_eq_span_singleton_mul_colon, inf_comm]
+    _ = span {a} * span {d} := sup_mul_inf _ _
 
 end Algebra

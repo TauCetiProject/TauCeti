@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.Ideal.Colon
 public import Mathlib.RingTheory.Localization.Defs
-import Mathlib.Algebra.Algebra.Basic
 
 /-!
 # The denominator ideal of an element of an algebra
@@ -72,12 +71,8 @@ lemma Algebra.denIdeal_div_eq_colon {K : Type*} [Semifield K] [Algebra R K] [Fai
   ext r
   simp only [Algebra.mem_denIdeal_iff, Submodule.mem_colon_singleton, smul_eq_mul,
     Ideal.mem_span_singleton']
-  constructor
-  · rintro ⟨s, hs⟩
-    rw [← mul_div_assoc, div_eq_iff hdk, ← map_mul, ← map_mul] at hs
-    exact ⟨s, (hinj hs).symm⟩
-  · rintro ⟨s, hs⟩
-    exact ⟨s, by rw [← mul_div_assoc, div_eq_iff hdk, ← map_mul, ← map_mul, hs]⟩
+  refine exists_congr fun s ↦ ?_
+  rw [← mul_div_assoc, div_eq_iff hdk, ← map_mul, ← map_mul, hinj.eq_iff, eq_comm]
 
 section CommSemiring
 
