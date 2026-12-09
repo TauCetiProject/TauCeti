@@ -10,6 +10,7 @@ import Mathlib.Analysis.PSeries
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.Analysis.SpecialFunctions.Log.Summable
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex.ProductTaylor
 
 /-!
 # Balanced infinite products of Gamma quotients

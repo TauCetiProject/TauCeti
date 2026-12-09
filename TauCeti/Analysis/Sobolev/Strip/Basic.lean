@@ -42,7 +42,8 @@ of `Lᵖ` of the strip from `TauCeti.Analysis.Sobolev.Strip.Jet`.
   It is a closed subspace, hence complete, and its elements have a value, an `s`-derivative and a
   `t`-derivative in `L²` (`TauCeti.StripSobolev.valueL`, `TauCeti.StripSobolev.derivSL`,
   `TauCeti.StripSobolev.derivTL`), none of which depend on the boundary conditions it is
-  considered with (`TauCeti.StripSobolev.valueL_inclusion`). An element is determined by its value
+  considered with (`TauCeti.StripSobolev.valueL_inclusion`). The three maps are defined on the
+  closure of the `Lᵖ` jets of test sections for every `p`. An element is determined by its value
   (`TauCeti.StripSobolev.valueL_injective`): integrating by parts against test functions
   supported in the open strip `ℝ × (0, 1)` shows that the derivatives are the weak derivatives of
   the value. Integration by parts over the strip holds whenever the boundary terms in `t`
@@ -334,16 +335,22 @@ def valueL (p : ℝ≥0∞) [Fact (1 ≤ p)] :
     (jetClosure p (testSection F₀ F₁)).subtypeL
 
 variable (F₀ F₁) in
-/-- The `s`-derivative `(ξ, ξ_s, ξ_t) ↦ ξ_s` of an element of `H1`, in `L²(ℝ × [0, 1], V)`. -/
-def derivSL : H1 F₀ F₁ →L[ℝ] Lp V 2 stripMeasure :=
-  (((ContinuousLinearMap.fst ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V))).compLpL 2
-    stripMeasure).comp (H1 F₀ F₁).subtypeL
+/-- The `s`-derivative `(ξ, ξ_s, ξ_t) ↦ ξ_s` of an `Lᵖ` jet in the closure of the jets of test
+sections, in `Lᵖ(ℝ × [0, 1], V)`: for `p = 2` the `s`-derivative of an element of `H1 F₀ F₁`, and
+in general of an element of the Sobolev space `TauCeti.StripSobolev.W1p F₀ F₁ p`. -/
+def derivSL (p : ℝ≥0∞) [Fact (1 ≤ p)] :
+    jetClosure p (testSection F₀ F₁) →L[ℝ] Lp V p stripMeasure :=
+  (((ContinuousLinearMap.fst ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V))).compLpL p
+    stripMeasure).comp (jetClosure p (testSection F₀ F₁)).subtypeL
 
 variable (F₀ F₁) in
-/-- The `t`-derivative `(ξ, ξ_s, ξ_t) ↦ ξ_t` of an element of `H1`, in `L²(ℝ × [0, 1], V)`. -/
-def derivTL : H1 F₀ F₁ →L[ℝ] Lp V 2 stripMeasure :=
-  (((ContinuousLinearMap.snd ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V))).compLpL 2
-    stripMeasure).comp (H1 F₀ F₁).subtypeL
+/-- The `t`-derivative `(ξ, ξ_s, ξ_t) ↦ ξ_t` of an `Lᵖ` jet in the closure of the jets of test
+sections, in `Lᵖ(ℝ × [0, 1], V)`: for `p = 2` the `t`-derivative of an element of `H1 F₀ F₁`, and
+in general of an element of the Sobolev space `TauCeti.StripSobolev.W1p F₀ F₁ p`. -/
+def derivTL (p : ℝ≥0∞) [Fact (1 ≤ p)] :
+    jetClosure p (testSection F₀ F₁) →L[ℝ] Lp V p stripMeasure :=
+  (((ContinuousLinearMap.snd ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V))).compLpL p
+    stripMeasure).comp (jetClosure p (testSection F₀ F₁)).subtypeL
 
 /-- The value of an `Lᵖ` jet in the closure of the jets of test sections is represented by its
 first component. -/
@@ -351,17 +358,37 @@ theorem coeFn_valueL {p : ℝ≥0∞} [Fact (1 ≤ p)] (x : jetClosure p (testSe
     valueL F₀ F₁ p x =ᵐ[stripMeasure] fun z ↦ ((x : Lp (V × V × V) p stripMeasure) z).1 :=
   ContinuousLinearMap.coeFn_compLpL _ _
 
-/-- The `s`-derivative of an element of `H1` is represented by the second component of its
-jet. -/
-theorem coeFn_derivSL (x : H1 F₀ F₁) :
-    derivSL F₀ F₁ x =ᵐ[stripMeasure] fun z ↦ ((x : Lp (V × V × V) 2 stripMeasure) z).2.1 :=
+/-- The value of an `Lᵖ` jet in the closure of the jets of test sections is the first projection
+applied pointwise to it. -/
+theorem valueL_eq_compLpL {p : ℝ≥0∞} [Fact (1 ≤ p)] (x : jetClosure p (testSection F₀ F₁)) :
+    valueL F₀ F₁ p x = (ContinuousLinearMap.fst ℝ V (V × V)).compLpL p stripMeasure x :=
+  (rfl)
+
+/-- The `s`-derivative of an `Lᵖ` jet in the closure of the jets of test sections is represented
+by its second component. -/
+theorem coeFn_derivSL {p : ℝ≥0∞} [Fact (1 ≤ p)] (x : jetClosure p (testSection F₀ F₁)) :
+    derivSL F₀ F₁ p x =ᵐ[stripMeasure] fun z ↦ ((x : Lp (V × V × V) p stripMeasure) z).2.1 :=
   ContinuousLinearMap.coeFn_compLpL _ _
 
-/-- The `t`-derivative of an element of `H1` is represented by the third component of its
-jet. -/
-theorem coeFn_derivTL (x : H1 F₀ F₁) :
-    derivTL F₀ F₁ x =ᵐ[stripMeasure] fun z ↦ ((x : Lp (V × V × V) 2 stripMeasure) z).2.2 :=
+/-- The `s`-derivative of an `Lᵖ` jet in the closure of the jets of test sections is the
+projection to the second component applied pointwise to it. -/
+theorem derivSL_eq_compLpL {p : ℝ≥0∞} [Fact (1 ≤ p)] (x : jetClosure p (testSection F₀ F₁)) :
+    derivSL F₀ F₁ p x = ((ContinuousLinearMap.fst ℝ V V).comp
+      (ContinuousLinearMap.snd ℝ V (V × V))).compLpL p stripMeasure x :=
+  (rfl)
+
+/-- The `t`-derivative of an `Lᵖ` jet in the closure of the jets of test sections is represented
+by its third component. -/
+theorem coeFn_derivTL {p : ℝ≥0∞} [Fact (1 ≤ p)] (x : jetClosure p (testSection F₀ F₁)) :
+    derivTL F₀ F₁ p x =ᵐ[stripMeasure] fun z ↦ ((x : Lp (V × V × V) p stripMeasure) z).2.2 :=
   ContinuousLinearMap.coeFn_compLpL _ _
+
+/-- The `t`-derivative of an `Lᵖ` jet in the closure of the jets of test sections is the
+projection to the third component applied pointwise to it. -/
+theorem derivTL_eq_compLpL {p : ℝ≥0∞} [Fact (1 ≤ p)] (x : jetClosure p (testSection F₀ F₁)) :
+    derivTL F₀ F₁ p x = ((ContinuousLinearMap.snd ℝ V V).comp
+      (ContinuousLinearMap.snd ℝ V (V × V))).compLpL p stripMeasure x :=
+  (rfl)
 
 /-- The value of an element of `H1` does not depend on the boundary conditions it is considered
 with. -/
@@ -374,14 +401,14 @@ theorem valueL_inclusion (h₀ : F₀ ≤ F₀') (h₁ : F₁ ≤ F₁') (x : H1
 considered with. -/
 @[simp]
 theorem derivSL_inclusion (h₀ : F₀ ≤ F₀') (h₁ : F₁ ≤ F₁') (x : H1 F₀ F₁) :
-    derivSL F₀' F₁' (Submodule.inclusion (H1_mono h₀ h₁) x) = derivSL F₀ F₁ x :=
+    derivSL F₀' F₁' 2 (Submodule.inclusion (H1_mono h₀ h₁) x) = derivSL F₀ F₁ 2 x :=
   (rfl)
 
 /-- The `t`-derivative of an element of `H1` does not depend on the boundary conditions it is
 considered with. -/
 @[simp]
 theorem derivTL_inclusion (h₀ : F₀ ≤ F₀') (h₁ : F₁ ≤ F₁') (x : H1 F₀ F₁) :
-    derivTL F₀' F₁' (Submodule.inclusion (H1_mono h₀ h₁) x) = derivTL F₀ F₁ x :=
+    derivTL F₀' F₁' 2 (Submodule.inclusion (H1_mono h₀ h₁) x) = derivTL F₀ F₁ 2 x :=
   (rfl)
 
 /-- The value of the `Lᵖ` jet of a test section is the section. -/
@@ -391,18 +418,20 @@ theorem valueL_toJetClosure {p : ℝ≥0∞} [Fact (1 ≤ p)] (ξ : testSection 
     with z h₁ h₂
   rw [h₁, coe_toJetClosure, h₂, jet_apply]
 
-/-- The `s`-derivative of the jet of a test section is `∂s ξ`. -/
-theorem derivSL_jetH1 (ξ : testSection F₀ F₁) :
-    derivSL F₀ F₁ (jetH1 F₀ F₁ ξ) =ᵐ[stripMeasure]
+/-- The `s`-derivative of the `Lᵖ` jet of a test section is `∂s ξ`. -/
+theorem derivSL_toJetClosure {p : ℝ≥0∞} [Fact (1 ≤ p)] (ξ : testSection F₀ F₁) :
+    derivSL F₀ F₁ p (toJetClosure p (testSection F₀ F₁) ξ) =ᵐ[stripMeasure]
       fun z ↦ fderiv ℝ (ξ : ℝ × ℝ → V) z (1, 0) := by
-  filter_upwards [coeFn_derivSL (jetH1 F₀ F₁ ξ), coeFn_jetLp 2 ξ] with z h₁ h₂
+  filter_upwards [coeFn_derivSL (toJetClosure p (testSection F₀ F₁) ξ), coeFn_jetLp p ξ]
+    with z h₁ h₂
   rw [h₁, coe_toJetClosure, h₂, jet_apply]
 
-/-- The `t`-derivative of the jet of a test section is `∂t ξ`. -/
-theorem derivTL_jetH1 (ξ : testSection F₀ F₁) :
-    derivTL F₀ F₁ (jetH1 F₀ F₁ ξ) =ᵐ[stripMeasure]
+/-- The `t`-derivative of the `Lᵖ` jet of a test section is `∂t ξ`. -/
+theorem derivTL_toJetClosure {p : ℝ≥0∞} [Fact (1 ≤ p)] (ξ : testSection F₀ F₁) :
+    derivTL F₀ F₁ p (toJetClosure p (testSection F₀ F₁) ξ) =ᵐ[stripMeasure]
       fun z ↦ fderiv ℝ (ξ : ℝ × ℝ → V) z (0, 1) := by
-  filter_upwards [coeFn_derivTL (jetH1 F₀ F₁ ξ), coeFn_jetLp 2 ξ] with z h₁ h₂
+  filter_upwards [coeFn_derivTL (toJetClosure p (testSection F₀ F₁) ξ), coeFn_jetLp p ξ]
+    with z h₁ h₂
   rw [h₁, coe_toJetClosure, h₂, jet_apply]
 
 /-! ### Elements of `H1` are determined by their values -/
@@ -592,7 +621,7 @@ theorem hasWeakLineDerivOn_snd_snd_of_mem_jetClosure {p : ℝ≥0∞} [Fact (1 �
 derivative of its value in the direction `(1, 0)`. -/
 theorem hasWeakLineDerivOn_derivSL (x : H1 F₀ F₁) :
     HasWeakLineDerivOn stripMeasure ⟨univ ×ˢ Ioo 0 1, isOpen_univ.prod isOpen_Ioo⟩
-      (valueL F₀ F₁ 2 x) (derivSL F₀ F₁ x) (1, 0) :=
+      (valueL F₀ F₁ 2 x) (derivSL F₀ F₁ 2 x) (1, 0) :=
   ((hasWeakLineDerivOn_snd_fst_of_mem_jetClosure x.property).congr_ae
       (ae_restrict_of_ae (coeFn_valueL x).symm)).congr_ae_deriv
     (ae_restrict_of_ae (coeFn_derivSL x).symm)
@@ -601,7 +630,7 @@ theorem hasWeakLineDerivOn_derivSL (x : H1 F₀ F₁) :
 derivative of its value in the direction `(0, 1)`. -/
 theorem hasWeakLineDerivOn_derivTL (x : H1 F₀ F₁) :
     HasWeakLineDerivOn stripMeasure ⟨univ ×ˢ Ioo 0 1, isOpen_univ.prod isOpen_Ioo⟩
-      (valueL F₀ F₁ 2 x) (derivTL F₀ F₁ x) (0, 1) :=
+      (valueL F₀ F₁ 2 x) (derivTL F₀ F₁ 2 x) (0, 1) :=
   ((hasWeakLineDerivOn_snd_snd_of_mem_jetClosure x.property).congr_ae
       (ae_restrict_of_ae (coeFn_valueL x).symm)).congr_ae_deriv
     (ae_restrict_of_ae (coeFn_derivTL x).symm)
@@ -943,9 +972,9 @@ private theorem inner_add_inner_jetH1_eq_integral {D : H1 F₀ F₁ →L[ℝ] Lp
 
 /-- Green's formula in the `s` direction for test sections. -/
 private theorem inner_derivSL_add_inner_derivSL_jetH1 (ξ η : testSection F₀ F₁) :
-    ⟪derivSL F₀ F₁ (jetH1 F₀ F₁ ξ), valueL F₀ F₁ 2 (jetH1 F₀ F₁ η)⟫_ℝ +
-        ⟪valueL F₀ F₁ 2 (jetH1 F₀ F₁ ξ), derivSL F₀ F₁ (jetH1 F₀ F₁ η)⟫_ℝ = 0 := by
-  obtain ⟨hint, heq⟩ := inner_add_inner_jetH1_eq_integral derivSL_jetH1 ξ η
+    ⟪derivSL F₀ F₁ 2 (jetH1 F₀ F₁ ξ), valueL F₀ F₁ 2 (jetH1 F₀ F₁ η)⟫_ℝ +
+        ⟪valueL F₀ F₁ 2 (jetH1 F₀ F₁ ξ), derivSL F₀ F₁ 2 (jetH1 F₀ F₁ η)⟫_ℝ = 0 := by
+  obtain ⟨hint, heq⟩ := inner_add_inner_jetH1_eq_integral (derivSL_toJetClosure (p := 2)) ξ η
   rw [heq]
   -- Integrate over each line `ℝ × {t}` first.
   rw [stripMeasure_eq_prod] at hint ⊢
@@ -958,7 +987,7 @@ private theorem inner_derivSL_add_inner_derivSL_jetH1 (ξ η : testSection F₀ 
 /-- **Green's formula in the `s` direction.** For `x`, `y ∈ H1 F₀ F₁`,
 `⟪∂s x, y⟫ + ⟪x, ∂s y⟫ = 0` in `L²`: the strip has no boundary in the `s` direction. -/
 theorem inner_derivSL_add_inner_derivSL (x y : H1 F₀ F₁) :
-    ⟪derivSL F₀ F₁ x, valueL F₀ F₁ 2 y⟫_ℝ + ⟪valueL F₀ F₁ 2 x, derivSL F₀ F₁ y⟫_ℝ = 0 := by
+    ⟪derivSL F₀ F₁ 2 x, valueL F₀ F₁ 2 y⟫_ℝ + ⟪valueL F₀ F₁ 2 x, derivSL F₀ F₁ 2 y⟫_ℝ = 0 := by
   induction x, y using jetClosure_induction₂ with
   | hP => exact isClosed_eq (by fun_prop) (by fun_prop)
   | h ξ η => exact inner_derivSL_add_inner_derivSL_jetH1 ξ η
@@ -967,11 +996,11 @@ variable [CompleteSpace V]
 
 /-- Green's formula in the `t` direction for test sections. -/
 private theorem inner_derivTL_add_inner_derivTL_jetH1 (ξ η : testSection F₀ F₁) :
-    ⟪derivTL F₀ F₁ (jetH1 F₀ F₁ ξ), valueL F₀ F₁ 2 (jetH1 F₀ F₁ η)⟫_ℝ +
-        ⟪valueL F₀ F₁ 2 (jetH1 F₀ F₁ ξ), derivTL F₀ F₁ (jetH1 F₀ F₁ η)⟫_ℝ =
+    ⟪derivTL F₀ F₁ 2 (jetH1 F₀ F₁ ξ), valueL F₀ F₁ 2 (jetH1 F₀ F₁ η)⟫_ℝ +
+        ⟪valueL F₀ F₁ 2 (jetH1 F₀ F₁ ξ), derivTL F₀ F₁ 2 (jetH1 F₀ F₁ η)⟫_ℝ =
       ⟪(traceL F₀ F₁ (jetH1 F₀ F₁ ξ)).2, (traceL F₀ F₁ (jetH1 F₀ F₁ η)).2⟫_ℝ -
         ⟪(traceL F₀ F₁ (jetH1 F₀ F₁ ξ)).1, (traceL F₀ F₁ (jetH1 F₀ F₁ η)).1⟫_ℝ := by
-  obtain ⟨hint, heq⟩ := inner_add_inner_jetH1_eq_integral derivTL_jetH1 ξ η
+  obtain ⟨hint, heq⟩ := inner_add_inner_jetH1_eq_integral (derivTL_toJetClosure (p := 2)) ξ η
   rw [heq, L2.inner_def, L2.inner_def,
     ← integral_sub (L2.integrable_inner _ _) (L2.integrable_inner _ _), traceL_jetH1,
     traceL_jetH1]
@@ -989,7 +1018,7 @@ private theorem inner_derivTL_add_inner_derivTL_jetH1 (ξ η : testSection F₀ 
 `⟪∂t x, y⟫ + ⟪x, ∂t y⟫ = ⟪x(·, 1), y(·, 1)⟫ - ⟪x(·, 0), y(·, 0)⟫` in `L²`, the boundary values
 being the traces. This is the boundary term in the formal adjoint of `∂s + J ∂t`. -/
 theorem inner_derivTL_add_inner_derivTL (x y : H1 F₀ F₁) :
-    ⟪derivTL F₀ F₁ x, valueL F₀ F₁ 2 y⟫_ℝ + ⟪valueL F₀ F₁ 2 x, derivTL F₀ F₁ y⟫_ℝ =
+    ⟪derivTL F₀ F₁ 2 x, valueL F₀ F₁ 2 y⟫_ℝ + ⟪valueL F₀ F₁ 2 x, derivTL F₀ F₁ 2 y⟫_ℝ =
       ⟪(traceL F₀ F₁ x).2, (traceL F₀ F₁ y).2⟫_ℝ - ⟪(traceL F₀ F₁ x).1, (traceL F₀ F₁ y).1⟫_ℝ := by
   induction x, y using jetClosure_induction₂ with
   | hP => exact isClosed_eq (by fun_prop) (by fun_prop)

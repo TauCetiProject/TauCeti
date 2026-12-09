@@ -30,6 +30,8 @@ neighbour closer to `x` copies one of the `i` coordinates where they differ.
   distance-transitive and distance-regular.
 * `SimpleGraph.intersection_hammingGraph`: for `q ≥ 2`, the diameter is `d`, and
   `b_i = (d - i)(q - 1)`, `c_i = i` for `i ≤ d`.
+* `SimpleGraph.hammingGraph_isVertexTransitive`, `SimpleGraph.hammingGraph_isArcTransitive`:
+  `H(d, q)` is vertex- and arc-transitive for every alphabet.
 
 ## References
 
@@ -106,5 +108,25 @@ theorem intersection_hammingGraph [Fintype Q] [Nontrivial Q] :
   simp only [Finset.coe_filter, Finset.mem_univ, true_and] at hC
   rw [hc, hxy] at hC
   exact ⟨hB.symm, hC.symm⟩
+
+variable (d Q) in
+/-- **Hamming graphs are vertex-transitive**: `H(d, q)` is vertex-transitive for every alphabet
+`Q`, including the empty one. -/
+theorem hammingGraph_isVertexTransitive : (hammingGraph d Q).IsVertexTransitive := by
+  -- A nonempty alphabet follows from distance-transitivity; for the empty one, `H(d, 0)` has at
+  -- most one vertex.
+  cases isEmpty_or_nonempty Q
+  · exact isVertexTransitive_iff.2 fun x y => ⟨Iso.refl, Subsingleton.elim x y⟩
+  · exact hammingGraph_isDistanceTransitive_of_nonempty.isVertexTransitive
+
+variable (d Q) in
+/-- **Hamming graphs are arc-transitive**: `H(d, q)` is arc-transitive for every alphabet `Q`,
+including the empty one. -/
+theorem hammingGraph_isArcTransitive : (hammingGraph d Q).IsArcTransitive := by
+  -- A nonempty alphabet follows from distance-transitivity; for the empty one, `H(d, 0)` has no
+  -- edge.
+  cases isEmpty_or_nonempty Q
+  · exact isArcTransitive_iff.2 fun x y _ _ h => (h.ne (Subsingleton.elim x y)).elim
+  · exact hammingGraph_isDistanceTransitive_of_nonempty.isArcTransitive
 
 end SimpleGraph

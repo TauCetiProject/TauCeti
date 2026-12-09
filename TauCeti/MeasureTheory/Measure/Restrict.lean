@@ -15,9 +15,10 @@ import TauCeti.Order.Interval.Set.Pi
 /-!
 # Restricted measures
 
-A restricted pushforward equal to a scalar multiple of a measure gives a factorization
-of preimage-event probabilities. This converts restricted distribution identities into
-independence identities without requiring the restricting event to be measurable.
+A restricted pushforward is a scalar multiple of a measure exactly when the corresponding
+factorization of preimage-event probabilities holds (`TauCeti.map_restrict_eq_smul_iff`). This
+converts restricted distribution identities into independence identities and back without
+requiring the restricting event to be measurable.
 
 Restricting a measure to the whole space, written as the top open set, does not change it
 (`MeasureTheory.Measure.restrict_coe_opens_top`), and neither does its almost-everywhere filter
@@ -153,14 +154,23 @@ end MeasureTheory.Measure
 
 namespace TauCeti
 
+/-- For a measurable map `f`, the law of `f` under `P` restricted to `H` is `c • μ` exactly when
+`P (f⁻¹ C ∩ H) = c · μ C` for every measurable `C`. The event `H` need not be measurable. -/
+theorem map_restrict_eq_smul_iff
+    {Ω E : Type*} [MeasurableSpace Ω] [MeasurableSpace E]
+    {P : Measure Ω} {μ : Measure E} {f : Ω → E} {H : Set Ω} {c : ℝ≥0∞}
+    (hf : Measurable f) :
+    (P.restrict H).map f = c • μ ↔ ∀ C, MeasurableSet C → P (f ⁻¹' C ∩ H) = c * μ C := by
+  refine Measure.ext_iff.trans (forall₂_congr fun C hC ↦ ?_)
+  rw [Measure.map_apply hf hC, Measure.restrict_apply (hf hC), smul_apply, smul_eq_mul]
+
 /-- Evaluate a restricted distribution identity on a measurable event. -/
 theorem measure_preimage_inter_eq_of_map_restrict_eq_smul
     {Ω E : Type*} [MeasurableSpace Ω] [MeasurableSpace E]
     {P : Measure Ω} {μ : Measure E} {f : Ω → E} {H : Set Ω} {C : Set E} {c : ℝ≥0∞}
     (hf : Measurable f) (hC : MeasurableSet C) (h : (P.restrict H).map f = c • μ) :
-    P (f ⁻¹' C ∩ H) = c * μ C := by
-  simpa only [Measure.map_apply hf hC, Measure.restrict_apply (hf hC),
-    smul_apply, smul_eq_mul] using congrArg (fun ν : Measure E ↦ ν C) h
+    P (f ⁻¹' C ∩ H) = c * μ C :=
+  (map_restrict_eq_smul_iff hf).mp h C hC
 
 open Filter Topology in
 /-- Almost every point close to `a` on the right is almost every point of `(a, b)`: the filter

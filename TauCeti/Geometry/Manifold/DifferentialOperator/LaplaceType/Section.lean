@@ -44,6 +44,10 @@ covector.
   determined by the operator as soon as some fibre over an interior point is nonzero.
 * `TauCeti.IsSectionLaplaceType.sectionPrincipalSymbol_bijective`: operators of Laplace type are
   elliptic.
+* `TauCeti.IsSectionLaplaceType.sectionPrincipalSymbol_injective_of_comp`,
+  `TauCeti.IsSectionLaplaceType.sectionPrincipalSymbol_surjective_of_comp`: if `Q ∘ P` is of
+  Laplace type, for operators `P` and `Q` of order at most one, then the principal symbols of `P`
+  and `Q` are injective and surjective at every nonzero covector.
 * `TauCeti.IsSectionLaplaceType.lie_mem_differentialOperators`: on a boundaryless manifold, the
   commutator of an operator of Laplace type with an operator of order at most `k` has order at
   most `k + 1`.
@@ -160,6 +164,43 @@ theorem IsSectionLaplaceType.sectionPrincipalSymbol_bijective (hP : IsSectionLap
   rw [hP.sectionPrincipalSymbol_eq hx]
   exact ⟨fun v w h ↦ smul_right_injective (V x) hc h, fun v ↦ ⟨(-(c * ‖ξ‖ ^ 2))⁻¹ • v, by
     rw [LinearMap.smul_apply, LinearMap.id_apply, smul_smul, mul_inv_cancel₀ hc, one_smul]⟩⟩
+
+section Comp
+
+variable {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
+  {W : M → Type*} [TopologicalSpace (TotalSpace F' W)]
+  [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)]
+  [FiberBundle F' W] [VectorBundle ℝ F' W] [ContMDiffVectorBundle ∞ F' W I]
+
+/-- If `Q ∘ P` is of Laplace type, for operators `P : Γ(V) → Γ(W)` and `Q : Γ(W) → Γ(V)` of order
+at most one, then the principal symbol of `P` is injective at every nonzero covector: composed with
+that of `Q` it is the bijection `-(c ‖ξ‖²) Id`. -/
+theorem IsSectionLaplaceType.sectionPrincipalSymbol_injective_of_comp
+    {P : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯} {Q : Cₛ^∞⟮I; F', W⟯ →ₗ[ℝ] Cₛ^∞⟮I; F, V⟯}
+    (hP : P ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ _ _ 1)
+    (hQ : Q ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ _ _ 1)
+    (hQP : IsSectionLaplaceType ⟨Q ∘ₗ P, comp_mem_differentialOperators hQ hP⟩ c)
+    {x : M} (hx : I.IsInteriorPoint x) {ξ : TangentSpace I x →L[ℝ] ℝ} (hξ : ξ ≠ 0) :
+    Function.Injective (sectionPrincipalSymbol I hx ⟨P, hP⟩ ξ) := by
+  have h := hQP.sectionPrincipalSymbol_bijective hx hξ
+  rw [sectionPrincipalSymbol_comp hx ⟨Q, hQ⟩ ⟨P, hP⟩, LinearMap.coe_comp] at h
+  exact h.injective.of_comp
+
+/-- If `Q ∘ P` is of Laplace type, for operators `P : Γ(V) → Γ(W)` and `Q : Γ(W) → Γ(V)` of order
+at most one, then the principal symbol of `Q` is surjective at every nonzero covector: composed with
+that of `P` it is the bijection `-(c ‖ξ‖²) Id`. -/
+theorem IsSectionLaplaceType.sectionPrincipalSymbol_surjective_of_comp
+    {P : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯} {Q : Cₛ^∞⟮I; F', W⟯ →ₗ[ℝ] Cₛ^∞⟮I; F, V⟯}
+    (hP : P ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ _ _ 1)
+    (hQ : Q ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ _ _ 1)
+    (hQP : IsSectionLaplaceType ⟨Q ∘ₗ P, comp_mem_differentialOperators hQ hP⟩ c)
+    {x : M} (hx : I.IsInteriorPoint x) {ξ : TangentSpace I x →L[ℝ] ℝ} (hξ : ξ ≠ 0) :
+    Function.Surjective (sectionPrincipalSymbol I hx ⟨Q, hQ⟩ ξ) := by
+  have h := hQP.sectionPrincipalSymbol_bijective hx hξ
+  rw [sectionPrincipalSymbol_comp hx ⟨Q, hQ⟩ ⟨P, hP⟩, LinearMap.coe_comp] at h
+  exact h.surjective.of_comp
+
+end Comp
 
 /-- **Commutators with an operator of Laplace type lose one order.** On a boundaryless manifold,
 if `P` is of Laplace type, then for every operator `D` of order at most `k` on the smooth sections

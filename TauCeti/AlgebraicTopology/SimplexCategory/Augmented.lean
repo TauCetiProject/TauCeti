@@ -167,4 +167,8 @@ open TauCeti.AugmentedSimplexCategory
 lemma ofCard_card (X : AugmentedSimplexCategory) : ofCard (card X) = X := by
   cases X <;> rfl
 
+/-- An object of the augmented simplex category is determined by its cardinality. -/
+lemma card_injective : Function.Injective card :=
+  Function.LeftInverse.injective ofCard_card
+
 end AugmentedSimplexCategory

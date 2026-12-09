@@ -5,18 +5,32 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Analysis.Normed.Module.Multilinear.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
+import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
+import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.Analysis.Normed.Module.Multilinear.Basic
+import TauCeti.Analysis.Normed.Module.Multilinear.Basis
 
 /-!
-# Hölder's inequality for continuous multilinear maps
+# `Lᵖ` seminorms and continuous multilinear maps
 
 For a continuous multilinear map `B` and functions `w l : α → F l`,
 `ContinuousMultilinearMap.eLpNorm_apply_le_mul_prod_erase` bounds the `Lᵖ` seminorm of
 `x ↦ B (w₀ x, …, w_{r-1} x)` by `‖B‖ ‖w_{l₀}‖_{L^p} ∏_{l ≠ l₀} ‖w_l‖_{L^∞}`: one argument is taken
 in `Lᵖ` and the others in `L^∞`.
+
+For a field `H : α → ContinuousMultilinearMap 𝕜 E G` on finite-dimensional spaces `E j` with bases
+`b j`, `ContinuousMultilinearMap.eLpNorm_le_prod_mul_sum_eLpNorm_apply_basis` bounds the `Lᵖ`
+seminorm of `H` by the `Lᵖ` seminorms of its values `x ↦ H x (b j (r j))_j` on tuples of basis
+vectors. For the field of `n`-th derivatives of a function, this controls the full derivative by
+the partial derivatives along the basis directions. For an element `H` of `Lp` with values in
+`n`-linear maps on a single space `E` with basis `b`,
+`MeasureTheory.Lp.norm_le_pow_mul_sum_norm_compLpL_apply_basis` restates this bound for the norms
+of `H` and of its evaluations at the words `b ∘ w`, `w : Fin n → ι`.
 -/
 
 public section
@@ -52,3 +66,74 @@ theorem eLpNorm_apply_le_mul_prod_erase (B : ContinuousMultilinearMap 𝕜 F G)
     _ = _ := by ring
 
 end ContinuousMultilinearMap
+
+namespace ContinuousMultilinearMap
+
+variable {α 𝕜 κ G : Type*} [MeasurableSpace α] {μ : Measure α} [NontriviallyNormedField 𝕜]
+  [CompleteSpace 𝕜] [Fintype κ] [DecidableEq κ] {E ι : κ → Type*} [∀ j, Fintype (ι j)]
+  [∀ j, NormedAddCommGroup (E j)] [∀ j, NormedSpace 𝕜 (E j)] [SeminormedAddCommGroup G]
+  [NormedSpace 𝕜 G]
+
+/-- The `Lᵖ` seminorm, `1 ≤ p`, of a field `H` of continuous multilinear maps on finite-dimensional
+spaces `E j` with bases `b j` is at most the product of the norms of the coordinate isomorphisms
+`(b j).equivFunL` times the sum of the `Lᵖ` seminorms of the values of `H` on all tuples of basis
+vectors. This is the `Lᵖ` form of
+`ContinuousMultilinearMap.opNorm_le_prod_mul_sum_norm_apply_basis`. -/
+theorem eLpNorm_le_prod_mul_sum_eLpNorm_apply_basis {H : α → ContinuousMultilinearMap 𝕜 E G}
+    (hH : AEStronglyMeasurable H μ) (b : ∀ j, Module.Basis (ι j) 𝕜 (E j)) {p : ℝ≥0∞}
+    (hp : 1 ≤ p) :
+    eLpNorm H p μ ≤ (∏ j, ‖((b j).equivFunL : E j →L[𝕜] ι j → 𝕜)‖ₑ) *
+      ∑ r : ∀ j, ι j, eLpNorm (fun x ↦ H x fun j ↦ b j (r j)) p μ := by
+  -- Each value on a tuple of basis vectors is a continuous image of `H`.
+  have hmeas (r : ∀ j, ι j) : AEStronglyMeasurable (fun x ↦ H x fun j ↦ b j (r j)) μ :=
+    (continuous_eval_const _).comp_aestronglyMeasurable hH
+  set c : ℝ := ∏ j, ‖((b j).equivFunL : E j →L[𝕜] ι j → 𝕜)‖
+  calc eLpNorm H p μ ≤ eLpNorm (c • fun x ↦ ∑ r : ∀ j, ι j, ‖H x fun j ↦ b j (r j)‖) p μ :=
+        eLpNorm_mono_eNorm hH fun x ↦ by
+          rw [← ofReal_norm, ← ofReal_norm]
+          exact ENNReal.ofReal_le_ofReal (((H x).opNorm_le_prod_mul_sum_norm_apply_basis b).trans
+            (le_abs_self _))
+    _ ≤ ‖c‖ₑ * ∑ r : ∀ j, ι j, eLpNorm (fun x ↦ ‖H x fun j ↦ b j (r j)‖) p μ := by
+        rw [eLpNorm_const_smul]
+        gcongr
+        exact (eLpNorm_sum_le hp).trans_eq' (by congr 1; ext x; simp)
+    _ = _ := by
+        congr 1
+        · simp [c, eNorm_eq_nnNorm]
+        · exact Finset.sum_congr rfl fun r _ ↦ eLpNorm_congr_eNorm_ae (hmeas r).norm (hmeas r)
+            (.of_forall fun _ ↦ by rw [← ofReal_norm, ← ofReal_norm, norm_norm])
+
+end ContinuousMultilinearMap
+
+namespace MeasureTheory.Lp
+
+variable {α 𝕜 ι E G : Type*} [MeasurableSpace α] {μ : Measure α} [NontriviallyNormedField 𝕜]
+  [CompleteSpace 𝕜] [Fintype ι] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup G]
+  [NormedSpace 𝕜 G] {p : ℝ≥0∞} [Fact (1 ≤ p)] {n : ℕ}
+
+/-- The norm of an element `H` of `Lp` with values in `n`-linear maps on a finite-dimensional space
+`E` with basis `b` is at most `‖b.equivFunL‖ ^ n` times the sum of the `Lp` norms of the evaluations
+of `H` at all words `b ∘ w` in the basis. This restates
+`ContinuousMultilinearMap.eLpNorm_le_prod_mul_sum_eLpNorm_apply_basis` for elements of `Lp`. -/
+theorem norm_le_pow_mul_sum_norm_compLpL_apply_basis (H : Lp (E [×n]→L[𝕜] G) p μ)
+    (b : Module.Basis ι 𝕜 E) :
+    ‖H‖ ≤ ‖(b.equivFunL : E →L[𝕜] ι → 𝕜)‖ ^ n * ∑ w : Fin n → ι,
+      ‖(ContinuousMultilinearMap.apply 𝕜 (fun _ : Fin n => E) G (b ∘ w)).compLpL p μ H‖ := by
+  -- Each value of `H` on a basis word is the corresponding composite in `Lp`.
+  have hw (w : Fin n → ι) : eLpNorm (fun x => H x fun j => b (w j)) p μ =
+      ‖(ContinuousMultilinearMap.apply 𝕜 (fun _ : Fin n => E) G (b ∘ w)).compLpL p μ H‖ₑ := by
+    rw [Lp.eNorm_def]
+    refine eLpNorm_congr_ae ?_
+    filter_upwards [ContinuousLinearMap.coeFn_compLpL (p := p)
+      (ContinuousMultilinearMap.apply 𝕜 (fun _ : Fin n => E) G (b ∘ w)) H] with x hx
+    exact hx.symm
+  have key := ContinuousMultilinearMap.eLpNorm_le_prod_mul_sum_eLpNorm_apply_basis
+    (Lp.aestronglyMeasurable H) (fun _ : Fin n => b) (Fact.out : 1 ≤ p)
+  simp only [hw, Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← Lp.eNorm_def] at key
+  have hpow : 0 ≤ ‖(b.equivFunL : E →L[𝕜] ι → 𝕜)‖ ^ n := pow_nonneg (norm_nonneg _) _
+  rw [← ENNReal.ofReal_le_ofReal_iff (mul_nonneg hpow
+      (Finset.sum_nonneg fun _ _ => norm_nonneg _)), ENNReal.ofReal_mul hpow,
+    ENNReal.ofReal_pow (norm_nonneg _), ENNReal.ofReal_sum_of_nonneg fun _ _ => norm_nonneg _]
+  simpa only [ofReal_norm] using key
+
+end MeasureTheory.Lp

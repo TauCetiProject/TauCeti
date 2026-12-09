@@ -38,6 +38,7 @@ length whose cross product has zero square are equal or opposite.
   have a unit coordinate, then `v = u • w` for a unit `u`.
 * `TauCeti.cross_cross_cross_eq_smul`: `(u ⨯₃ w) ⨯₃ (v ⨯₃ w) = (u ⬝ᵥ v ⨯₃ w) • w`.
 * `TauCeti.cross_cross_cross_left_eq_neg_smul`: `u ⨯₃ (u ⨯₃ (u ⨯₃ x)) = -((u ⬝ᵥ u) • u ⨯₃ x)`.
+* `TauCeti.dotProduct_cross_eq_neg`: `x ⬝ᵥ (u ⨯₃ y) = -(u ⬝ᵥ (x ⨯₃ y))`.
 * `TauCeti.triple_product_eq_zero_iff_mem_span_pair`: for linearly independent `u` and `v`,
   `x ⬝ᵥ u ⨯₃ v = 0` exactly when `x` lies in the span of `u` and `v`.
 * `TauCeti.finrank_le_one_of_crossProduct_eq_zero`: over a field, a subspace of `K³` on which the
@@ -89,6 +90,11 @@ theorem cross_cross_cross_eq_smul (u v w : Fin 3 → R) :
 theorem cross_cross_cross_left_eq_neg_smul (u x : Fin 3 → R) :
     u ⨯₃ (u ⨯₃ (u ⨯₃ x)) = -((u ⬝ᵥ u) • (u ⨯₃ x)) := by
   rw [cross_cross_eq_smul_sub_smul', dot_self_cross, zero_smul, zero_sub]
+
+/-- Rotating the triple product `x ⬝ᵥ (u ⨯₃ y)` to put `u` first changes its sign. -/
+theorem dotProduct_cross_eq_neg (x u y : Fin 3 → R) :
+    x ⬝ᵥ (u ⨯₃ y) = -(u ⬝ᵥ (x ⨯₃ y)) := by
+  rw [triple_product_permutation, ← cross_anticomm, dotProduct_neg]
 
 /-- For linearly independent vectors `u` and `v` of `K³`, the triple product `x ⬝ᵥ u ⨯₃ v`
 vanishes exactly when `x` lies in the plane spanned by `u` and `v`. -/
