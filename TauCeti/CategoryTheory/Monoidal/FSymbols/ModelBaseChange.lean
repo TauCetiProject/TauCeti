@@ -116,6 +116,7 @@ theorem mapFunctor_full_iff (f : R →+* S) :
 
 /-- A ring isomorphism induces an equivalence of the underlying model categories. This uses the
 entrywise base change functor, so its forward map is the specified coefficient isomorphism. -/
+@[expose]
 def mapEquivalence (f : R ≃+* S) : Model P ≌ Model (P.map f.toRingHom) := by
   letI := mapFunctorFaithful P f.toRingHom f.injective
   letI := mapFunctorFull P f.toRingHom f.surjective
