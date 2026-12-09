@@ -66,8 +66,11 @@ Hilbert's Theorem 90 for unitary groups over the profinite ring `Ô`
   unimodular hermitian lattices over local rings of integers.
 * `grh-lean`, https://github.com/lsernau/grh-lean, file `src/Lib/Adelic/Witt/WittTheorem.lean`
   (declaration `New.exists_orthonormal_Ô`); Apache 2.0, Copyright 2026 Anthropic, PBC. The
-  statement, under the `5040` condition, follows that declaration; the proof here, place by place
-  through Gram–Schmidt over the local rings `O_w`, is independent of that code.
+  statement of `exists_conjTranspose_mul_mul_eq_one_of_isPrimitiveRoot`, under the `5040`
+  condition, follows that declaration; its proof here is derived from the ported frame lemma
+  `exists_eq_one_add_mul_sub_one_conjTranspose_mul_mul_eq_one` below. The proof of
+  `exists_conjTranspose_mul_mul_eq_one_of_forall_conjPlace_eq`, place by place through
+  Gram–Schmidt over the local rings `O_w`, is independent of that code.
 * `exists_eq_one_add_mul_sub_one_conjTranspose_mul_mul_eq_one` is ported from
   `leanprover-community/riemann-hypothesis` at commit `bc0e48a9c6` (Apache 2.0; it descends from
   `lsernau/grh-lean`), file `src/Lib/GaloisRep/Hilbert90/UnitaryGroups.lean`
