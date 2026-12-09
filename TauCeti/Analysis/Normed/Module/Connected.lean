@@ -14,7 +14,7 @@ import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Topology.ConnectedComponents
 
 /-!
-# Connectedness of punctured balls and thickenings
+# Connectedness of punctured balls, affine subspaces and thickenings
 
 In an affine space over a real seminormed space of dimension greater than one, removing a countable
 set from an open ball of positive radius leaves a path-connected set; in particular so does
@@ -33,8 +33,14 @@ In any real seminormed space, the `δ`-thickening of a preconnected set is again
 (`IsPreconnected.thickening`), because `thickening δ s = s + ball 0 δ` is the continuous sum image
 of the product of two preconnected sets.
 
+Removing the origin from a translate of a real submodule of dimension greater than one also
+leaves a preconnected set, expressed in submodule coordinates by
+`Submodule.isPreconnected_setOf_add_coe_ne_zero`.
+
 ## Main declarations
 
+* `Submodule.isPreconnected_setOf_add_coe_ne_zero`: removing the origin from a translate of a
+  real submodule of dimension greater than one leaves a preconnected set in submodule coordinates.
 * `Set.Countable.isPathConnected_ball_sdiff`: an open ball with a countable set removed is path
   connected.
 * `TauCeti.isPathConnected_ball_sdiff_singleton`, `TauCeti.isConnected_ball_sdiff_singleton`: a

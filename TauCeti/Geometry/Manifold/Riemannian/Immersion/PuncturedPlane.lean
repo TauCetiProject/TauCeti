@@ -42,7 +42,10 @@ local notation "∇₀" => leviCivitaConnection J ℝ³
 variable {H M : Type*} [TopologicalSpace H] [TopologicalSpace M] [ChartedSpace H M]
   {I : ModelWithCorners ℝ ℝ² H} [IsManifold I 2 M] {f ν : M → ℝ³}
 
-private theorem range_eq_punctured_affinePlane_of_sub_mem [I.Boundaryless]
+/-- A boundaryless immersed surface contained in an affine plane and avoiding the origin
+fills that plane away from the origin if its image is closed in punctured Euclidean
+three-space. -/
+theorem range_eq_punctured_affinePlane_of_sub_mem [I.Boundaryless]
     (hf : ContMDiff I J 2 f) (hinjF : ∀ x, Injective (mfderiv I J f x))
     {n : ℝ³} (hn : n ≠ 0) (p : M) (hK : ∀ x, f x - f p ∈ (ℝ ∙ n)ᗮ)
     (hpuncture : ∀ x, f x ∈ ({0}ᶜ : Set ℝ³))

@@ -121,8 +121,9 @@ theorem ContMDiffOn.exists_plaque_chart [FiniteDimensional 𝕜 W]
 
 namespace TauCeti
 
-/-- A smooth map into a finite-dimensional submodule has open range if its ambient translate
-has injective differential and the source model has the same dimension as the submodule. -/
+/-- A smooth map from a boundaryless manifold into a finite-dimensional submodule has open range
+if its ambient translate has injective differential and the source model has the same dimension
+as the submodule. -/
 theorem _root_.ContMDiff.isOpen_range_submodule_of_injective_mfderiv
     [FiniteDimensional 𝕜 F] [FiniteDimensional 𝕜 W] [J.Boundaryless]
     {g : N → W} {b : E} (hg : ContMDiff J 𝓘(𝕜, W) n g)
