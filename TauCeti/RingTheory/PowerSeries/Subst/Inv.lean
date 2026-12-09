@@ -42,6 +42,7 @@ satisfies `y + a y² = X` by the quadratic identity `C = 1 + X C²`
 * `PowerSeries.map_substInvOfIsUnit`: coefficient maps commute with the explicit construction
   `substInvOfIsUnit` for any series with a unit linear coefficient; it is a compositional inverse
   when the constant coefficient is zero.
+* `PowerSeries.substInvOfIsUnit_ne_zero`: over a nontrivial ring, `substInvOfIsUnit` is nonzero.
 * `PowerSeries.substInvOfIsUnit_congr`: `substInvOfIsUnit` respects equality of the input series,
   independently of the `IsUnit` proof witnesses.
 * `PowerSeries.substInvOfIsUnit_X_add_C_mul_X_sq`,
@@ -135,6 +136,14 @@ theorem map_substInvOfIsUnit {S : Type*} [CommRing S] (f : R →+* S) {P : R⟦X
   ext n
   simp only [substInvOfIsUnit, substInv, coeff_map, coeff_mk]
   exact map_substInvFun f P n
+
+/-- Over a nontrivial commutative ring, the compositional inverse of a series with a unit linear
+coefficient is nonzero: its own linear coefficient is a unit. -/
+theorem substInvOfIsUnit_ne_zero [Nontrivial R] (P : R⟦X⟧) (hP' : IsUnit (coeff 1 P)) :
+    P.substInvOfIsUnit hP' ≠ 0 := fun h ↦ by
+  have hu := (hP'.unit⁻¹).isUnit
+  rw [← coeff_one_substInvOfIsUnit P hP', h, map_zero] at hu
+  exact not_isUnit_zero hu
 
 /-- The explicit construction `substInvOfIsUnit` respects equality of the input series,
 independently of the `IsUnit` proof witnesses. -/
