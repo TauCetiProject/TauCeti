@@ -61,6 +61,8 @@ that of its polynomial version degree by degree.
 * `TauCeti.mem_completedMonomialGradedPiece_iff`: a completed chain has degree `a` exactly when
   each of its terms `U ^ k x` has degree `a`.
 * `TauCeti.ext_completedMonomialComponent`: a completed chain is determined by its components.
+* `TauCeti.coe_polynomial_finsupp_injective`: a polynomial chain is determined by its image in
+  the completion.
 * `TauCeti.coe_mem_completedMonomialGradedPiece_iff`: a polynomial chain has the same degree in
   the completion.
 * `TauCeti.exists_mem_monomialGradedPiece_coe_eq`: a completed chain of a degree with finitely
@@ -150,6 +152,17 @@ theorem exists_mem_monomialGradedPiece_coe_eq {S : Type*} [CommSemiring S] {a : 
     funext fun x => by rw [Finsupp.ofSupportFinite_coe, htrunc]
   exact ⟨_, by rw [← coe_mem_completedMonomialGradedPiece_iff, hcoe]; exact hc, hcoe⟩
 
+/-- Reading the coefficients of a polynomial chain as power series is injective: a polynomial chain
+is determined by its image in the completed chains. -/
+theorem coe_polynomial_finsupp_injective {S : Type*} [CommSemiring S] :
+    Function.Injective fun (p : σ →₀ Polynomial S) (x : σ) => (p x : S⟦X⟧) :=
+  fun _ _ h => Finsupp.ext fun x => Polynomial.coe_injective _ (congr_fun h x)
+
+/-- The zero polynomial chain is the zero completed chain. -/
+theorem coe_polynomial_finsupp_zero {S : Type*} [CommSemiring S] :
+    (fun x => ((0 : σ →₀ Polynomial S) x : S⟦X⟧)) = 0 :=
+  funext fun _ => by simp
+
 /-- **The coefficient change identifies the pieces of a degree with finitely many monomials.** If
 only finitely many chains `U ^ k x` have degree `a`, reading the coefficients of a polynomial chain
 as power series is an `S`-linear equivalence from the polynomial chains of degree `a` onto the
@@ -164,8 +177,7 @@ noncomputable def monomialGradedPieceEquivCompleted {S : Type*} [CommSemiring S]
        map_smul' r c := Subtype.ext <| funext fun x => by
          simp } :
       monomialGradedPiece S deg a →ₗ[S] completedMonomialGradedPiece S deg a)
-    ⟨fun _ _ hcd => Subtype.ext <| Finsupp.ext fun x =>
-        Polynomial.coe_injective _ (congr_fun (congrArg Subtype.val hcd) x),
+    ⟨fun _ _ hcd => Subtype.ext <| coe_polynomial_finsupp_injective (congrArg Subtype.val hcd),
       fun c => by
         obtain ⟨p, hp, hpc⟩ := exists_mem_monomialGradedPiece_coe_eq hfin c.property
         exact ⟨⟨p, hp⟩, Subtype.ext hpc⟩⟩
