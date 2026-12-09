@@ -85,24 +85,27 @@ theorem integralBoxResidue_eq_of_le {S : Set (HeightOneSpectrum R)} {N N' : Idea
   (integralBoxResidue_eq_iff_sub_mem S N' x y).mpr fun i ↦
     completedIdeal_mono (K := K) h ((integralBoxResidue_eq_iff_sub_mem S N x y).mp hxy i)
 
-/-- Modulo `r Ô`, two vectors of the box have the same residue exactly when their difference
-lies in the scaled box `r B_S`. -/
+/-- Modulo `r Ô`, for nonzero `r`, two vectors of the box have the same residue exactly when their
+difference lies in the scaled box `r B_S`. -/
 theorem integralBoxResidue_eq_iff (S : Set (HeightOneSpectrum R)) {r : R}
     (hr : algebraMap R K r ≠ 0) (x y : integralBox (K := K) (ι := ι) S) :
     integralBoxResidue S (Ideal.span {r}) x = integralBoxResidue S (Ideal.span {r}) y ↔
       x.val - y.val ∈ scaledIntegralBox S (unitEmbedding R K (Units.mk0 _ hr)) := by
   have hr₀ : r ≠ 0 := fun h ↦ hr (by rw [h, map_zero])
-  simp only [mem_scaledIntegralBox, mem_integralBox_iff, integralBoxResidue_apply, funext_iff,
-    Ideal.Quotient.eq]
-  refine forall_congr' fun i ↦ ?_
+  have hu : (((unitEmbedding R K (Units.mk0 _ hr))⁻¹ : (FiniteAdeleRing R K)ˣ) :
+      FiniteAdeleRing R K) = algebraMap K _ (algebraMap R K r)⁻¹ := by
+    rw [← map_inv, unitEmbedding_apply, Units.val_inv_eq_inv_val, Units.val_mk0]
+  rw [integralBoxResidue_eq_iff_sub_mem, mem_scaledIntegralBox]
+  refine (forall_congr' fun i ↦ ?_).trans (mem_integralBox_iff S _).symm
   have hp : projectPlaces S ((unitEmbedding R K (Units.mk0 _ hr))⁻¹ • (x.val - y.val)) i =
       algebraMap K _ (algebraMap R K r)⁻¹ *
         (projectPlaces S x.val i - projectPlaces S y.val i) := by
-    rw [projectPlaces_smul, projectPlaces_sub, Pi.smul_apply, Pi.sub_apply, Units.smul_def,
-      smul_eq_mul, ← map_inv, unitEmbedding_apply, Units.val_inv_eq_inv_val, Units.val_mk0]
-  rw [hp, ← modEq_iff_inv_mul_mem (K := K) hr₀]
-  exact (modEq_iff_sub_mem_completedIdeal ⟨_, (mem_integralBox_iff S x.val).mp x.property i⟩
-    ⟨_, (mem_integralBox_iff S y.val).mp y.property i⟩).symm
+    rw [projectPlaces_smul, projectPlaces_sub]
+    simp [Units.smul_def, hu]
+  rw [hp, ← modEq_iff_inv_mul_mem (K := K) hr₀,
+    modEq_iff_sub_mem_completedIdeal ⟨_, (mem_integralBox_iff S x.val).mp x.property i⟩
+      ⟨_, (mem_integralBox_iff S y.val).mp y.property i⟩]
+  exact Iff.of_eq (congrArg (· ∈ completedIdeal K _) (Subtype.ext (by simp [projectPlaces_sub])))
 
 /-- The indicator of the vectors of the box `B_S` whose residue modulo `N Ô` is `a`. -/
 def integralBoxResidueIndicator (S : Set (HeightOneSpectrum R)) (N : Ideal R)
@@ -149,46 +152,48 @@ theorem integralBoxResidueIndicator_ne_zero_iff (S : Set (HeightOneSpectrum R)) 
   rw [integralBoxResidueIndicator_def, Set.indicator_apply_ne_zero]
   simp
 
+/-- Two vectors that lie in the box together and have the same residue modulo `N Ô` whenever they
+do take the same value under every residue indicator modulo `N Ô`. -/
+theorem integralBoxResidueIndicator_congr (S : Set (HeightOneSpectrum R)) (N : Ideal R)
+    (a : ι → integralAdeles R K ⧸ completedIdeal K N) {x y : ι → FiniteAdeleRing R K}
+    (hB : x ∈ integralBox S ↔ y ∈ integralBox S)
+    (h : ∀ (hx : x ∈ integralBox S) (hy : y ∈ integralBox S),
+      integralBoxResidue S N ⟨x, hx⟩ = integralBoxResidue S N ⟨y, hy⟩) :
+    integralBoxResidueIndicator S N a x = integralBoxResidueIndicator S N a y := by
+  rw [integralBoxResidueIndicator_def]
+  refine Set.indicator_const_eq_indicator_const ⟨?_, ?_⟩
+  · rintro ⟨hx, hxa⟩
+    exact Set.mem_ofPred.mpr ⟨hB.mp hx, (h hx (hB.mp hx)).symm.trans hxa⟩
+  · rintro ⟨hy, hya⟩
+    exact Set.mem_ofPred.mpr ⟨hB.mpr hy, (h (hB.mpr hy) hy).trans hya⟩
+
 /-- The residue indicator only depends on the coordinates at `S`. -/
 @[simp]
 theorem integralBoxResidueIndicator_projectPlaces (S : Set (HeightOneSpectrum R)) (N : Ideal R)
     (a : ι → integralAdeles R K ⧸ completedIdeal K N) (x : ι → FiniteAdeleRing R K) :
     integralBoxResidueIndicator S N a (projectPlaces S x) =
       integralBoxResidueIndicator S N a x := by
-  by_cases hx : x ∈ integralBox S
-  · have hx' := (projectPlaces_mem_integralBox S x).mpr hx
-    have he : integralBoxResidue S N ⟨projectPlaces S x, hx'⟩ =
-        integralBoxResidue S N ⟨x, hx⟩ := by
-      funext i
-      simp [projectPlaces_projectPlaces]
-    by_cases ha : integralBoxResidue S N ⟨x, hx⟩ = a
-    · rw [integralBoxResidueIndicator_of_integralBoxResidue_eq S N a hx' (he.trans ha),
-        integralBoxResidueIndicator_of_integralBoxResidue_eq S N a hx ha]
-    · rw [integralBoxResidueIndicator_of_integralBoxResidue_ne S N a hx'
-          fun h ↦ ha (he.symm.trans h),
-        integralBoxResidueIndicator_of_integralBoxResidue_ne S N a hx ha]
-  · rw [integralBoxResidueIndicator_of_notMem S N a hx,
-      integralBoxResidueIndicator_of_notMem S N a (mt (projectPlaces_mem_integralBox S x).mp hx)]
+  refine integralBoxResidueIndicator_congr S N a (projectPlaces_mem_integralBox S x)
+    fun _ _ ↦ ?_
+  funext i
+  simp [projectPlaces_projectPlaces]
 
-/-- The indicator of the residue class of `y` modulo `r Ô` is the indicator of the translate
-`y + r B_S`. -/
+/-- For nonzero `r` and a vector `y` of the box `B_S`, the indicator of the residue class of `y`
+modulo `r Ô` is the indicator of the translate `y + r B_S`. -/
 theorem integralBoxResidueIndicator_integralBoxResidue (S : Set (HeightOneSpectrum R)) {r : R}
     (hr : algebraMap R K r ≠ 0) (y : integralBox (K := K) (ι := ι) S)
     (x : ι → FiniteAdeleRing R K) :
     integralBoxResidueIndicator S (Ideal.span {r}) (integralBoxResidue S (Ideal.span {r}) y) x =
       (scaledIntegralBox (K := K) (ι := ι) S (unitEmbedding R K (Units.mk0 _ hr)) :
         Set (ι → FiniteAdeleRing R K)).indicator (fun _ ↦ (1 : ℂ)) (x - y.val) := by
-  by_cases hx : x ∈ integralBox S
-  · by_cases h : integralBoxResidue S (Ideal.span {r}) ⟨x, hx⟩ =
-        integralBoxResidue S (Ideal.span {r}) y
-    · rw [integralBoxResidueIndicator_of_integralBoxResidue_eq _ _ _ hx h,
-        Set.indicator_of_mem ((integralBoxResidue_eq_iff S hr ⟨x, hx⟩ y).mp h)]
-    · rw [integralBoxResidueIndicator_of_integralBoxResidue_ne _ _ _ hx h,
-        Set.indicator_of_notMem (mt (integralBoxResidue_eq_iff S hr ⟨x, hx⟩ y).mpr h)]
-  · rw [integralBoxResidueIndicator_of_notMem _ _ _ hx, Set.indicator_of_notMem]
-    have hle := scaledIntegralBox_le_integralBox (K := K) (ι := ι) (S := S)
-      (unitEmbedding_mk0_algebraMap_mem_integralAdeles hr)
-    exact fun h ↦ hx <| by simpa using add_mem (hle h) y.property
+  have hle := scaledIntegralBox_le_integralBox (K := K) (ι := ι) (S := S)
+    (unitEmbedding_mk0_algebraMap_mem_integralAdeles hr)
+  rw [integralBoxResidueIndicator_def]
+  refine Set.indicator_const_eq_indicator_const ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨hx, hxy⟩
+    exact (integralBoxResidue_eq_iff S hr ⟨x, hx⟩ y).mp hxy
+  · have hx : x ∈ integralBox S := by simpa using add_mem (hle h) y.property
+    exact Set.mem_ofPred.mpr ⟨hx, (integralBoxResidue_eq_iff S hr ⟨x, hx⟩ y).mpr h⟩
 
 /-- For a nonzero ideal `N`, the residue indicators modulo `N Ô` are Schwartz–Bruhat above `S`,
 provided the local integer rings at the places in `S` are compact. They are constant on the
@@ -206,20 +211,11 @@ theorem isSchwartzBruhatAbove_integralBoxResidueIndicator (S : Set (HeightOneSpe
     isCompact_projectPlaces_piIntegralAdeles S, ?_⟩
   · filter_upwards [((scaledIntegralBox S (unitEmbedding R K (Units.mk0 _ hr))).isOpen.preimage
       (continuous_sub_right x)).mem_nhds (by simp)] with y hy
-    by_cases hx : x ∈ integralBox S
-    · have hy' : y ∈ integralBox S := by simpa using add_mem (hle hy) hx
-      have he : integralBoxResidue S N ⟨y, hy'⟩ = integralBoxResidue S N ⟨x, hx⟩ :=
-        integralBoxResidue_eq_of_le ((Ideal.span_singleton_le_iff_mem N).mpr hrN)
-          ((integralBoxResidue_eq_iff S hr _ _).mpr hy)
-      by_cases ha : integralBoxResidue S N ⟨x, hx⟩ = a
-      · rw [integralBoxResidueIndicator_of_integralBoxResidue_eq S N a hy' (he.trans ha),
-          integralBoxResidueIndicator_of_integralBoxResidue_eq S N a hx ha]
-      · rw [integralBoxResidueIndicator_of_integralBoxResidue_ne S N a hy'
-            fun h ↦ ha (he.symm.trans h),
-          integralBoxResidueIndicator_of_integralBoxResidue_ne S N a hx ha]
-    · have hy' : y ∉ integralBox S := fun h ↦ hx (by simpa using sub_mem h (hle hy))
-      rw [integralBoxResidueIndicator_of_notMem S N a hy',
-        integralBoxResidueIndicator_of_notMem S N a hx]
+    refine integralBoxResidueIndicator_congr S N a
+      ⟨fun hy' ↦ by simpa using sub_mem hy' (hle hy), fun hx ↦ by simpa using add_mem (hle hy) hx⟩
+      fun _ _ ↦ ?_
+    exact integralBoxResidue_eq_of_le ((Ideal.span_singleton_le_iff_mem N).mpr hrN)
+      ((integralBoxResidue_eq_iff S hr _ _).mpr hy)
   · rintro _ ⟨x, hx, rfl⟩
     have hxB : x ∈ integralBox S := by
       by_contra h
