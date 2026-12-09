@@ -52,6 +52,8 @@ product. The definition does not assume these hypotheses: the product over the p
   height is the absolute multiplicative height `Height.mulHeight x ^ (1 / [K : ℚ])`.
 * `TauCeti.twistedHeight_shift_of_hasFiniteMulSupport`, `TauCeti.twistedHeight_shift`: shifting
   the weights at each place by `θ v` multiplies the twisted height by `Q ^ (∑ᶠ v, θ v)`.
+* `TauCeti.exists_centered_weights_twistedHeight_eq`: subtracting the local means preserves the
+  twisted height when the weights sum to zero globally.
 * `TauCeti.twistedHeight_vecMul`: a common invertible change of variables of the forms is a change
   of variables of the point.
 * `TauCeti.twistedHeight_one`: for `Q = 1` the twisted height does not depend on the weights.
@@ -259,6 +261,42 @@ theorem twistedHeight_shift (hQ : 0 < Q) (hL : ∀ v, LinearIndependent K (L v))
   · simp
   exact twistedHeight_shift_of_hasFiniteMulSupport hQ hθ
     (hasFiniteMulSupport_twistedLocalHeight hL hLfin hc hx)
+
+/-- For a finite-range system of pointwise linearly independent forms, finitely supported weights
+with total sum zero can be centered by subtracting each place's mean. The resulting weights sum
+to zero at each place and vanish wherever the original weights vanish. The sum of their local
+maxima is at most the original total absolute weight, and the twisted height agrees for every
+`Q > 0`. -/
+theorem exists_centered_weights_twistedHeight_eq (hn : 0 < n)
+    (hL : ∀ v, LinearIndependent K (L v)) (hLfin : (Set.range L).Finite)
+    (hc : HasFiniteSupport c) (hsum : (∑ᶠ v, ∑ i, c v i) = 0) :
+    ∃ d : Place K → Fin n → ℝ, (∀ v, c v = 0 → d v = 0) ∧
+      (∀ v, ∑ i, d v i = 0) ∧ (∑ᶠ v, ⨆ i, d v i) ≤ (∑ᶠ v, ∑ i, |c v i|) ∧
+      ∀ {Q : ℝ}, 0 < Q → ∀ y : Fin n → K, twistedHeight L d Q y = twistedHeight L c Q y := by
+  let θ (v : Place K) := (∑ i, c v i) / (n : ℝ)
+  let d (v : Place K) (i : Fin n) := c v i - θ v
+  have hθ : HasFiniteSupport θ :=
+    hc.subset (support_subset_iff'.mpr fun v hv ↦ by simp [θ, notMem_support.mp hv])
+  have hθsum : (∑ᶠ v, θ v) = 0 := by
+    simp only [θ, div_eq_mul_inv, ← finsum_mul, hsum, zero_mul]
+  have hd (v) (hv : c v = 0) : d v = 0 := by
+    ext i
+    simp [d, θ, hv]
+  have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
+  refine ⟨d, hd, ?_, ?_, ?_⟩
+  · intro v
+    simp [d, θ, Finset.sum_sub_distrib, nsmul_eq_mul, ← mul_div_assoc, hn0]
+  · have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
+    have hmass : HasFiniteSupport (fun v ↦ ∑ i, |c v i|) :=
+      hc.subset (support_subset_iff'.mpr fun v hv ↦ by simp [notMem_support.mp hv])
+    have hmax : HasFiniteSupport (fun v ↦ ⨆ i, d v i) :=
+      hc.subset (support_subset_iff'.mpr fun v hv ↦ by simp [hd v (notMem_support.mp hv)])
+    refine (finsum_le_finsum hmax (hmass.sub hθ) fun v ↦ ciSup_le fun i ↦ ?_).trans ?_
+    · exact sub_le_sub_right ((le_abs_self _).trans
+        (Finset.single_le_sum (fun k _ ↦ abs_nonneg (c v k)) (Finset.mem_univ i))) _
+    · simp only [Pi.sub_apply, finsum_sub_distrib hmass hθ, hθsum, sub_zero, le_refl]
+  · intro Q hQ y
+    simpa only [hθsum, Real.rpow_zero, one_mul] using twistedHeight_shift hQ hL hLfin hc hθ y
 
 /-- Composing every form with an invertible linear change of variables `y ↦ A *ᵥ y` is
 evaluating the twisted height at `A *ᵥ x`. -/
