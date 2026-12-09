@@ -16,7 +16,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.Section.Trivial
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.SmoothCokernel
 
 /-!
-# The determinant sign of a positive hyperbolic orbit torus
+# The determinant signs of hyperbolic orbit tori
 
 In Taubes's count of pseudoholomorphic curves in `S¹ × Y_φ`, an orbit torus with return map `P`
 carries the label read from the determinant signs of its twisted normal operators. In the torus
@@ -25,11 +25,12 @@ model these signs vanish exactly where the signs `sgn det (1 ∓ P)` prescribed 
 signs for every loop joined to a complex-linear loop by a segment along which the prescribed signs
 never vanish (`TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_complexLinear`,
 `TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_forall_ne_zero`). That argument never produces
-the untwisted sign `sgn det (1 - P) = -1` of a positive hyperbolic orbit torus: along a segment from
-a complex-linear loop, where the sign is `+`, it would have to vanish.
+the untwisted sign `sgn det (1 - P) = -1` of a positive hyperbolic orbit torus, nor the sign
+`sgn det (1 + P) = -1` along the orbit of a negative hyperbolic one: along a segment from a
+complex-linear loop, where the sign is `+`, it would have to vanish.
 
-This file computes that sign for a model. On the orbit torus `ℂ ⧸ Λ` with periods `ℓ` and `d i`,
-let `0 < a < b` with `a d < π`, and consider the normal operator `∂bar + a + b conj`, the
+This file computes these signs for two models. On the orbit torus `ℂ ⧸ Λ` with periods `ℓ` and
+`d i`, let `0 < a < b` with `a d < π`, and consider the normal operator `∂bar + a + b conj`, the
 orbit-torus operator of the constant loop `S(t) w = 2 (a w + b conj w)`, whose return map is
 positive hyperbolic. Its untwisted determinant sign is `-1`
 (`TauCeti.torusTwistSign_zero_const_eq_neg_one`), the sign `sgn det (1 - P)` that its return map
@@ -64,6 +65,26 @@ So the sign changes once, by `(-1) ^ 1`, from the sign `+` of the invertible com
 operator `D₀` (`TauCeti.IsComplexLinearMap.`
 `detLineSign_canonicalDetLineOrientation_of_parameterToCoker_bijective`).
 
+**The other twists.** Below the half resonance `2 a d < π`, every twisted sign of the model is the
+sign that its return map prescribes (`TauCeti.torusTwistSign_const_eq_orbitTorusTwistSign`), so
+its label is `(-, 0)`. The two characters nontrivial on the circle have sign `+` for every orbit
+torus. For the character twisted along the orbit only, the segment `D_τ` stays nondegenerate: the
+constant loop `w ↦ 2 (a w + c conj w)` has `det (1 + P) = 2 + 2 cos (2 √(a² - c²) d) > 0` when
+`c² < a²`, since `2 √(a² - c²) d ≤ 2 a d < π`, and `det (1 + P) ≥ 4` otherwise.
+
+**A negative hyperbolic model.** Read in the frame rotating by `e^(π i t / d)`, the constant loop
+becomes `S'(t) w = 2 ((a + π / (2 d)) w + b e^(2π i t / d) conj w)`, with normal operator
+`∂bar + (a + π / (2 d)) + μ conj`, `μ(z) = b e^(2π i Im z / d)`. The propagator of `S'` is the
+propagator of the constant loop followed by the rotation, which is `-1` at `t = d`, so the return
+map of `S'` is `-P`, negative hyperbolic. The rotation is the phase frame of the sign character
+twisted along the orbit only, so it exchanges the untwisted operator of `S'` with the operator of
+the constant loop twisted along the orbit, and conversely (`TauCeti.torusTwistSign_eq_detLineSign`).
+Hence the sign of `S'` twisted along the orbit is the untwisted sign `-1` of the positive model
+(`TauCeti.torusTwistSign_const_mul_phase_eq_neg_one`, for `a d < π`), and for `2 a d < π` every
+twisted sign of `S'` is the sign prescribed by its return map `-P`
+(`TauCeti.torusTwistSign_const_mul_phase_eq_orbitTorusTwistSign`): its label is `(+, 1)`, the
+label of negative hyperbolic orbit tori.
+
 ## Main results
 
 * `TauCeti.torusTwistSign_zero_const_eq_neg_one`: the untwisted determinant sign of
@@ -71,6 +92,13 @@ operator `D₀` (`TauCeti.IsComplexLinearMap.`
   `a d < π`.
 * `TauCeti.torusTwistSign_zero_const_eq_orbitTorusTwistSign`: it is the sign `sgn det (1 - P)`
   prescribed by the return map.
+* `TauCeti.torusTwistSign_const_eq_orbitTorusTwistSign`: for `2 a d < π`, every twisted sign of
+  `∂bar + a + b conj` is the sign prescribed by the return map; the label is `(-, 0)`.
+* `TauCeti.torusTwistSign_const_mul_phase_eq_neg_one`: the sign of the negative hyperbolic model
+  `∂bar + (a + π / (2 d)) + b e^(2π i Im z / d) conj` twisted along the orbit is `-1`.
+* `TauCeti.torusTwistSign_const_mul_phase_eq_orbitTorusTwistSign`: for `2 a d < π`, every twisted
+  sign of the negative hyperbolic model is the sign prescribed by its return map; the label is
+  `(+, 1)`.
 
 ## References
 
@@ -251,7 +279,204 @@ private theorem dysonSeriesLeft_constLoop_self_apply (a t : ℝ) (z : ℂ) :
   apply Complex.ext <;> simp
   ring
 
+/-- **The return map of a constant loop, twisted along the orbit.** Under the hypotheses of
+`dysonSeriesLeft_constLoop_apply`, the matrix `P` of the propagator at time `d` in the basis
+`(1, i)` has `det (1 + P) = (1 + C d)² + δ (Sn d)²`. -/
+private theorem det_one_add_toMatrix_dysonSeriesLeft_constLoop {a c δ : ℝ}
+    (hδ : δ = 4 * (a ^ 2 - c ^ 2)) {C Sn : ℝ → ℝ} (hC : ∀ t, HasDerivAt C (-δ * Sn t) t)
+    (hSn : ∀ t, HasDerivAt Sn (C t) t) (hC0 : C 0 = 1) (hSn0 : Sn 0 = 0) (d : ℝ) :
+    (1 + LinearMap.toMatrix basisOneI basisOneI
+      ((dysonSeriesLeft (fun _ ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L constLoop a c) d :
+        ℂ →L[ℝ] ℂ) : ℂ →ₗ[ℝ] ℂ)).det = (1 + C d) ^ 2 + δ * Sn d ^ 2 := by
+  obtain ⟨h₁, h₂⟩ := dysonSeriesLeft_constLoop_apply hδ hC hSn hC0 hSn0 d
+  rw [Matrix.det_fin_two]
+  simp only [Matrix.add_apply, Matrix.one_apply_eq, ne_eq, zero_ne_one, not_false_eq_true,
+    Matrix.one_apply_ne, one_ne_zero, LinearMap.toMatrix_apply, coe_basisOneI, coe_basisOneI_repr,
+    Matrix.cons_val_zero, Matrix.cons_val_one, ContinuousLinearMap.coe_coe, h₁, h₂]
+  simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re, Complex.ofReal_im,
+    Complex.I_im, Complex.add_im, Complex.mul_im]
+  rw [hδ]
+  ring
+
+/-- **An elliptic constant loop below the half resonance is nondegenerate along the orbit
+twist.** If `c² < a²` and `2 √(a² - c²) d < π`, the return map `P` of the constant loop at time
+`d > 0` has `det (1 + P) = 2 + 2 cos (2 √(a² - c²) d) > 0`. -/
+private theorem det_one_add_toMatrix_dysonSeriesLeft_constLoop_pos_of_sq_lt {a c d : ℝ}
+    (hca : c ^ 2 < a ^ 2) (hd : 0 < d) (hω : 2 * √(a ^ 2 - c ^ 2) * d < Real.pi) :
+    0 < (1 + LinearMap.toMatrix basisOneI basisOneI
+      ((dysonSeriesLeft (fun _ ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L constLoop a c) d :
+        ℂ →L[ℝ] ℂ) : ℂ →ₗ[ℝ] ℂ)).det := by
+  set r := 2 * √(a ^ 2 - c ^ 2) with hrdef
+  have hr0 : 0 < r := by
+    have := Real.sqrt_pos.2 (sub_pos.2 hca)
+    positivity
+  have hrsq : r ^ 2 = 4 * (a ^ 2 - c ^ 2) := by
+    rw [hrdef, mul_pow, Real.sq_sqrt (sub_nonneg.2 hca.le)]
+    ring
+  rw [det_one_add_toMatrix_dysonSeriesLeft_constLoop rfl (C := fun t ↦ Real.cos (r * t))
+    (Sn := fun t ↦ Real.sin (r * t) / r) (fun t ↦ ?_) (fun t ↦ ?_) (by simp) (by simp) d]
+  · -- `(1 + cos x)² + sin² x = 2 + 2 cos x`, and `cos x > -1` for `0 < x < π`.
+    have hsin : 4 * (a ^ 2 - c ^ 2) * (Real.sin (r * d) / r) ^ 2 = Real.sin (r * d) ^ 2 := by
+      rw [← hrsq, div_pow]
+      field_simp
+    have hcos : 0 < Real.cos (r * d / 2) := Real.cos_pos_of_mem_Ioo
+      ⟨by nlinarith [Real.pi_pos, mul_pos hr0 hd], by linarith only [hω]⟩
+    have h2 := Real.cos_two_mul (r * d / 2)
+    rw [show 2 * (r * d / 2) = r * d by ring] at h2
+    nlinarith [Real.sin_sq_add_cos_sq (r * d), sq_pos_of_pos hcos]
+  · convert ((hasDerivAt_id' t).const_mul r).cos using 1
+    rw [← hrsq]
+    field_simp
+  · convert (((hasDerivAt_id' t).const_mul r).sin).div_const r using 1
+    field_simp
+
+/-- **A constant loop below the half resonance is nondegenerate along the orbit twist.** If
+`0 ≤ a` and `2 a d < π`, the return map `P` of the constant loop `w ↦ 2 (a w + c conj w)` at time
+`d > 0` has `det (1 + P) > 0`, whatever `c`: it is `2 + 2 cos (2 √(a² - c²) d)` when `c² < a²`,
+`4` when `c² = a²` and `2 + 2 cosh (2 √(c² - a²) d)` when `a² < c²`. -/
+private theorem det_one_add_toMatrix_dysonSeriesLeft_constLoop_pos {a c d : ℝ} (ha : 0 ≤ a)
+    (hd : 0 < d) (had : 2 * a * d < Real.pi) :
+    0 < (1 + LinearMap.toMatrix basisOneI basisOneI
+      ((dysonSeriesLeft (fun _ ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L constLoop a c) d :
+        ℂ →L[ℝ] ℂ) : ℂ →ₗ[ℝ] ℂ)).det := by
+  rcases lt_trichotomy (c ^ 2) (a ^ 2) with hca | hca | hca
+  · have hs : √(a ^ 2 - c ^ 2) ≤ a :=
+      (Real.sqrt_le_sqrt (sub_le_self _ (sq_nonneg c))).trans_eq (Real.sqrt_sq ha)
+    have := mul_le_mul_of_nonneg_right hs hd.le
+    exact det_one_add_toMatrix_dysonSeriesLeft_constLoop_pos_of_sq_lt hca hd
+      (by linarith only [this, had])
+  · rw [det_one_add_toMatrix_dysonSeriesLeft_constLoop (δ := 0) (by rw [hca]; ring)
+      (C := fun _ ↦ 1) (Sn := fun t ↦ t) (fun t ↦ by simpa using hasDerivAt_const t (1 : ℝ))
+      (fun t ↦ hasDerivAt_id' t) rfl rfl d]
+    norm_num
+  · set q := 2 * √(c ^ 2 - a ^ 2) with hqdef
+    have hq0 : 0 < q := by
+      have := Real.sqrt_pos.2 (sub_pos.2 hca)
+      positivity
+    have hqsq : q ^ 2 = -(4 * (a ^ 2 - c ^ 2)) := by
+      rw [hqdef, mul_pow, Real.sq_sqrt (sub_nonneg.2 hca.le)]
+      ring
+    rw [det_one_add_toMatrix_dysonSeriesLeft_constLoop rfl (C := fun t ↦ Real.cosh (q * t))
+      (Sn := fun t ↦ Real.sinh (q * t) / q) (fun t ↦ ?_) (fun t ↦ ?_) (by simp) (by simp) d]
+    · -- `(1 + cosh x)² - sinh² x = 2 + 2 cosh x > 0`.
+      have hsinh : 4 * (a ^ 2 - c ^ 2) * (Real.sinh (q * d) / q) ^ 2 =
+          -Real.sinh (q * d) ^ 2 := by
+        rw [show 4 * (a ^ 2 - c ^ 2) = -q ^ 2 by rw [hqsq]; ring, div_pow]
+        field_simp
+      rw [hsinh]
+      nlinarith [Real.cosh_sq (q * d), Real.cosh_pos (q * d)]
+    · convert ((hasDerivAt_id' t).const_mul q).cosh using 1
+      rw [show -(4 * (a ^ 2 - c ^ 2)) = q ^ 2 from hqsq.symm]
+      field_simp
+    · convert (((hasDerivAt_id' t).const_mul q).sinh).div_const q using 1
+      field_simp
+
 end ConstantLoop
+
+/-! ### The constant loop in a rotating frame -/
+
+section RotatingLoop
+
+/-- The loop `w ↦ 2 ((a + π / (2 d)) w + c e^(2π i t / d) conj w)`: the constant loop
+`w ↦ 2 (a w + c conj w)` read in the frame rotating by `e^(π i t / d)`. -/
+private def rotatingLoop (a c d t : ℝ) : ℂ →L[ℝ] ℂ :=
+  (2 * a + Real.pi / d) • ContinuousLinearMap.id ℝ ℂ +
+    (2 * c * cexp (2 * Real.pi * I * t / d)) • (Complex.conjCLE : ℂ →L[ℝ] ℂ)
+
+private theorem rotatingLoop_apply (a c d t : ℝ) (w : ℂ) :
+    rotatingLoop a c d t w = 2 * (((a + Real.pi / (2 * d) : ℝ) : ℂ) * w +
+      c * cexp (2 * Real.pi * I * t / d) * conj w) := by
+  simp only [rotatingLoop, FunLike.coe_add, FunLike.coe_smul, ContinuousLinearMap.coe_id',
+    ContinuousLinearEquiv.coe_coe, Pi.add_apply, Pi.smul_apply, id_eq, Complex.real_smul,
+    Complex.conjCLE_apply, smul_eq_mul]
+  push_cast
+  ring
+
+private theorem contDiff_rotatingLoop (a c d : ℝ) : ContDiff ℝ ∞ (rotatingLoop a c d) := by
+  have hf : ContDiff ℝ ∞ fun t : ℝ ↦ 2 * (c : ℂ) * cexp (2 * Real.pi * I * t / d) :=
+    contDiff_const.mul (Complex.contDiff_exp.comp
+      ((contDiff_const.mul Complex.ofRealCLM.contDiff).div_const _))
+  exact contDiff_const.add (hf.smul (contDiff_const (c := (Complex.conjCLE : ℂ →L[ℝ] ℂ))))
+
+private theorem periodic_rotatingLoop (a c : ℝ) {d : ℝ} (hd : d ≠ 0) :
+    Function.Periodic (rotatingLoop a c d) d := fun t ↦ by
+  refine ContinuousLinearMap.ext fun w ↦ ?_
+  rw [rotatingLoop_apply, rotatingLoop_apply]
+  have h : 2 * (Real.pi : ℂ) * I * ((t + d : ℝ) : ℂ) / d =
+      2 * Real.pi * I * t / d + 2 * Real.pi * I := by
+    have : (d : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hd
+    push_cast
+    field_simp
+  rw [h, Complex.exp_add, Complex.exp_two_pi_mul_I, mul_one]
+
+/-- A real-linear map `w ↦ 2 (α w + β conj w)` with `α` real is symmetric. -/
+private theorem inner_two_mul_ofReal_mul_add_mul_conj (α : ℝ) (β x y : ℂ) :
+    ⟪2 * ((α : ℂ) * x + β * conj x), y⟫ = ⟪x, 2 * ((α : ℂ) * y + β * conj y)⟫ := by
+  simp only [Complex.inner, Complex.mul_re, Complex.mul_im, Complex.add_re, Complex.add_im,
+    Complex.conj_re, Complex.conj_im, Complex.ofReal_re, Complex.ofReal_im, map_mul, map_add,
+    map_ofNat, Complex.conj_ofReal]
+  norm_num
+  ring
+
+private theorem inner_rotatingLoop (a c d t : ℝ) (x y : ℂ) :
+    ⟪rotatingLoop a c d t x, y⟫ = ⟪x, rotatingLoop a c d t y⟫ := by
+  rw [rotatingLoop_apply, rotatingLoop_apply]
+  exact inner_two_mul_ofReal_mul_add_mul_conj _ _ x y
+
+/-- **The propagator in the rotating frame.** The propagator of `w' = i R(t) w`, for the rotating
+loop `R`, is the propagator of the constant loop followed by the rotation `e^(π i t / d)`. -/
+private theorem dysonSeriesLeft_rotatingLoop_apply (a c d t : ℝ) (z : ℂ) :
+    dysonSeriesLeft (fun s ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L rotatingLoop a c d s) t z =
+      cexp (Real.pi * I * t / d) *
+        dysonSeriesLeft (fun _ ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L constLoop a c) t z := by
+  have h := eq_dysonSeriesLeft_apply
+    (M := fun s ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L rotatingLoop a c d s)
+    (continuous_const.clm_comp (contDiff_rotatingLoop a c d).continuous)
+    (w := fun t ↦ cexp (Real.pi * I * t / d) *
+      dysonSeriesLeft (fun _ ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L constLoop a c) t z)
+    (fun s ↦ ?_) t
+  · simpa [dysonSeriesLeft_zero] using h.symm
+  have hΨ := hasDerivAt_dysonSeriesLeft_apply
+    (M := fun _ ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L constLoop a c) continuous_const z s
+  have he : HasDerivAt (fun t : ℝ ↦ cexp (Real.pi * I * t / d))
+      (cexp (Real.pi * I * s / d) * (Real.pi * I / d)) s := by
+    have h₁ : HasDerivAt (fun t : ℝ ↦ (Real.pi * I * t / d : ℂ)) (Real.pi * I / d) s := by
+      simpa using (((hasDerivAt_id s).ofReal_comp).const_mul ((Real.pi : ℂ) * I)).div_const
+        (d : ℂ)
+    exact h₁.cexp
+  convert he.mul hΨ using 1
+  -- `e^(2π i s / d) conj e^(π i s / d) = e^(π i s / d)`.
+  set E := cexp (Real.pi * I * s / d)
+  set Ψ := dysonSeriesLeft (fun _ ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L constLoop a c) s z
+  have hconj : cexp (2 * Real.pi * I * s / d) * conj E = E := by
+    rw [← Complex.exp_conj, ← Complex.exp_add]
+    congr 1
+    simp only [map_div₀, map_mul, Complex.conj_ofReal, Complex.conj_I]
+    ring
+  simp only [ContinuousLinearMap.comp_apply, FunLike.coe_smul, Pi.smul_apply,
+    ContinuousLinearMap.id_apply, smul_eq_mul, rotatingLoop_apply, constLoop_apply, map_mul]
+  push_cast
+  linear_combination (2 * I * c * conj Ψ) * hconj
+
+/-- **The return map in the rotating frame** is minus the return map of the constant loop: the
+rotation `e^(π i t / d)` is `-1` at `t = d`. -/
+private theorem toMatrix_dysonSeriesLeft_rotatingLoop (a c : ℝ) {d : ℝ} (hd : d ≠ 0) :
+    LinearMap.toMatrix basisOneI basisOneI
+        ((dysonSeriesLeft (fun s ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L rotatingLoop a c d s) d :
+          ℂ →L[ℝ] ℂ) : ℂ →ₗ[ℝ] ℂ) =
+      -LinearMap.toMatrix basisOneI basisOneI
+        ((dysonSeriesLeft (fun _ ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L constLoop a c) d :
+          ℂ →L[ℝ] ℂ) : ℂ →ₗ[ℝ] ℂ) := by
+  rw [← map_neg]
+  congr 1
+  refine LinearMap.ext fun z ↦ ?_
+  have h : (Real.pi : ℂ) * I * d / d = Real.pi * I := by
+    have : (d : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hd
+    field_simp
+  simp only [ContinuousLinearMap.coe_coe, LinearMap.neg_apply, dysonSeriesLeft_rotatingLoop_apply,
+    h, Complex.exp_pi_mul_I, neg_one_mul]
+
+end RotatingLoop
 
 /-! ### Periodic solutions on the plane -/
 
@@ -594,6 +819,237 @@ theorem torusTwistSign_zero_const_eq_orbitTorusTwistSign {a b : ℝ} (ha : 0 < a
   simp only [AddMonoidHom.zero_comp, AddMonoidHom.zero_apply, ite_true]
   rw [sign_neg (det_one_sub_toMatrix_dysonSeriesLeft_constLoop_neg
     (sq_lt_sq' (by linarith only [ha, hab]) hab) hd)]
+
+/-! ### Every twisted sign of the hyperbolic models -/
+
+omit [DiscreteTopology Λ] [IsZLattice ℝ Λ.toIntSubmodule] in
+/-- A sign character of `Λ` vanishing on the basis `e` vanishes. -/
+private theorem eq_zero_of_apply_basis {χ : Λ →+ ZMod 2} (h₁ : χ (e (1, 0)) = 0)
+    (h₂ : χ (e (0, 1)) = 0) : χ = 0 := by
+  refine AddMonoidHom.ext fun g ↦ ?_
+  obtain ⟨⟨m, n⟩, rfl⟩ := e.surjective g
+  have hmn : ((m, n) : ℤ × ℤ) = m • (1, 0) + n • (0, 1) := by ext <;> simp
+  rw [hmn, map_add, map_zsmul, map_zsmul, map_add, map_zsmul, map_zsmul, h₁, h₂]
+  simp
+
+omit [DiscreteTopology Λ] [IsZLattice ℝ Λ.toIntSubmodule] in
+/-- **The lift of the twist along the orbit.** On the orbit torus with periods `e (1, 0) = ℓ` and
+`e (0, 1) = d i`, the real linear form `z ↦ Im z / (2 d)` lifts the sign character trivial on
+`e (1, 0)` and nontrivial on `e (0, 1)`. -/
+private theorem cexp_inv_smul_imCLM (hd : d ≠ 0) (he₁ : (e (1, 0) : ℂ) = ℓ)
+    (he₂ : (e (0, 1) : ℂ) = d * I) {χ : Λ →+ ZMod 2} (hχ₁ : χ (e (1, 0)) = 0)
+    (hχ₂ : χ (e (0, 1)) = 1) (g : Λ) :
+    cexp (2 * Real.pi * I * ((2 * d)⁻¹ • Complex.imCLM : ℂ →L[ℝ] ℝ) (Λ.subtype g)) =
+      (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ) := by
+  obtain ⟨⟨m, n⟩, rfl⟩ := e.surjective g
+  have hmn : ((m, n) : ℤ × ℤ) = m • (1, 0) + n • (0, 1) := by ext <;> simp
+  have hg : ((e (m, n) : Λ) : ℂ).im = n * d := by
+    rw [hmn, map_add, map_zsmul, map_zsmul, AddSubgroup.coe_add, AddSubgroup.coe_zsmul,
+      AddSubgroup.coe_zsmul, he₁, he₂]
+    simp
+  have hχ : χ (e (m, n)) = (n : ZMod 2) := by
+    rw [hmn, map_add, map_zsmul, map_zsmul, map_add, map_zsmul, map_zsmul, hχ₁, hχ₂]
+    simp
+  rw [hχ, uzpow_intCast_eq_negOnePow, Int.cast_negOnePow, ← Complex.exp_pi_mul_I,
+    ← Complex.exp_intCast_mul]
+  congr 1
+  rw [AddSubgroup.subtype_apply, FunLike.coe_smul, Pi.smul_apply, Complex.imCLM_apply, hg,
+    smul_eq_mul]
+  have : (d : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hd
+  push_cast
+  field_simp
+
+omit [DiscreteTopology Λ] [IsZLattice ℝ Λ.toIntSubmodule] in
+/-- The real linear form `z ↦ -Im z / (2 d)` lifts the same sign character as
+`z ↦ Im z / (2 d)`. -/
+private theorem cexp_neg_inv_smul_imCLM (hd : d ≠ 0) (he₁ : (e (1, 0) : ℂ) = ℓ)
+    (he₂ : (e (0, 1) : ℂ) = d * I) {χ : Λ →+ ZMod 2} (hχ₁ : χ (e (1, 0)) = 0)
+    (hχ₂ : χ (e (0, 1)) = 1) (g : Λ) :
+    cexp (2 * Real.pi * I * (-((2 * d)⁻¹ • Complex.imCLM) : ℂ →L[ℝ] ℝ) (Λ.subtype g)) =
+      (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ) := by
+  have h := cexp_inv_smul_imCLM hd he₁ he₂ hχ₁ hχ₂ g
+  rw [FunLike.coe_neg, Pi.neg_apply, Complex.ofReal_neg, mul_neg, Complex.exp_neg, h]
+  rcases Int.units_eq_one_or ((-1 : ℤˣ) ^ χ g) with hu | hu <;> simp [hu]
+
+/-- **Every twisted sign of the positive hyperbolic model is the sign of its return map.** Let
+`ℂ ⧸ Λ` be the orbit torus with periods `ℓ > 0` and `d i`, `d > 0`, given by a basis `e` of `Λ`,
+and let `0 < a < b` with `2 a d < π`. For every sign character `χ`, the determinant sign of
+`∂bar + a + b conj` twisted by `χ` is the sign `TauCeti.orbitTorusTwistSign P (χ ∘ e)` prescribed
+by the return map `P` of the constant loop `S(t) = 2 (a + b conj)`. So the label of this positive
+hyperbolic orbit torus is the label `(-, 0)` that its return map prescribes.
+
+The untwisted sign is `TauCeti.torusTwistSign_zero_const_eq_orbitTorusTwistSign`, and the two
+characters nontrivial along the circle are
+`TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_apply_ne_zero`. For the character twisted along
+the orbit only, the segment `∂bar + a + τ b conj`, `0 ≤ τ ≤ 1`, from the complex-linear operator
+stays nondegenerate: below the half resonance `2 a d < π` every return map along it has
+`det (1 + P) > 0`. -/
+theorem torusTwistSign_const_eq_orbitTorusTwistSign {a b : ℝ} (ha : 0 < a) (hab : a < b)
+    (hp : 1 < p) (hp_top : p ≠ ⊤) (hℓ : 0 < ℓ) (hd : 0 < d) (had : 2 * a * d < Real.pi)
+    (he₁ : (e (1, 0) : ℂ) = ℓ) (he₂ : (e (0, 1) : ℂ) = d * I) {S : ℝ → ℂ →L[ℝ] ℂ}
+    (hS : ∀ t w, S t w = 2 * ((a : ℂ) * w + (b : ℂ) * conj w)) (χ : Λ →+ ZMod 2) :
+    torusTwistSign A (ν := fun _ ↦ (a : ℂ)) (μ := fun _ ↦ (b : ℂ)) contMDiff_const
+        contMDiff_const hp hp_top χ =
+      orbitTorusTwistSign (LinearMap.toMatrix basisOneI basisOneI
+        ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) d : ℂ →L[ℝ] ℂ) :
+          ℂ →ₗ[ℝ] ℂ)) (χ.comp e.toAddMonoidHom) := by
+  have hSc : S = fun _ ↦ constLoop a b :=
+    funext fun t ↦ ContinuousLinearMap.ext fun w ↦ (hS t w).trans (constLoop_apply a b w).symm
+  -- The orbit torus is its own cover, with `k = n = 1` and no skew.
+  have he₁' : (e (1, 0) : ℂ) = ((1 : ℕ) : ℂ) * ℓ := by rw [he₁]; simp
+  have he₂' : (e (0, 1) : ℂ) = ((0 : ℤ) : ℂ) * ℓ + ((1 : ℕ) : ℂ) * d * I := by rw [he₂]; simp
+  by_cases h₁ : χ (e (1, 0)) = 0
+  · by_cases h₂ : χ (e (0, 1)) = 0
+    · obtain rfl := eq_zero_of_apply_basis h₁ h₂
+      exact torusTwistSign_zero_const_eq_orbitTorusTwistSign A ha hab hp hp_top hℓ hd
+        (by nlinarith) he₁ he₂ hS
+    · -- Along the segment from `∂bar + a`, the return maps have `det (1 + P) > 0`.
+      have hseg (τ : ℝ) : constLoop a 0 + τ • (constLoop a b - constLoop a 0) =
+          constLoop a (τ * b) := by
+        refine ContinuousLinearMap.ext fun w ↦ ?_
+        simp only [FunLike.coe_add, FunLike.coe_smul, FunLike.coe_sub, Pi.add_apply,
+          Pi.smul_apply, Pi.sub_apply, constLoop_apply, Complex.real_smul]
+        push_cast
+        ring
+      rw [hSc]
+      have hνμ₀ (w : ℂ) : constLoop a 0 w = 2 * ((a : ℂ) * w + 0 * conj w) := by
+        rw [constLoop_apply]
+        push_cast
+        ring
+      simpa using torusTwistSign_eq_orbitTorusTwistSign_of_forall_ne_zero A
+        (ν := fun _ ↦ (a : ℂ)) (μ := fun _ ↦ 0) (ν' := fun _ ↦ (a : ℂ)) (μ' := fun _ ↦ (b : ℂ))
+        (S := fun _ ↦ constLoop a 0) (S' := fun _ ↦ constLoop a b) contMDiff_const
+        contMDiff_const contMDiff_const contMDiff_const hp hp_top hℓ hd
+        (fun _ ↦ inner_constLoop a 0) contDiff_const (fun _ ↦ rfl) (fun _ ↦ hνμ₀)
+        (fun _ ↦ inner_constLoop a b) contDiff_const (fun _ ↦ rfl)
+        (fun _ w ↦ constLoop_apply a b w) one_pos one_pos 0 e he₁' he₂' χ
+        (fun τ _ ↦ by
+          simp only [hseg]
+          rw [pow_one, orbitTorusTwistSign_def]
+          simpa [h₁, h₂] using sign_ne_zero.2
+            (det_one_add_toMatrix_dysonSeriesLeft_constLoop_pos ha.le hd had).ne')
+        (torusTwistSign_eq_orbitTorusTwistSign_of_complexLinear A (ν := fun _ ↦ (a : ℂ))
+          (μ := fun _ ↦ 0) contMDiff_const contMDiff_const (fun _ ↦ rfl) hp hp_top hℓ hd
+          (fun _ ↦ inner_constLoop a 0) contDiff_const (fun _ ↦ rfl) (fun _ ↦ hνμ₀) one_pos
+          one_pos 0 e he₁' he₂' χ)
+  · simpa using torusTwistSign_eq_orbitTorusTwistSign_of_apply_ne_zero A
+      (ν := fun _ ↦ (a : ℂ)) (μ := fun _ ↦ (b : ℂ)) contMDiff_const contMDiff_const hp hp_top
+      hℓ hd (fun t ↦ by rw [hSc]; exact inner_constLoop a b) (by rw [hSc]; exact contDiff_const)
+      (by rw [hSc]; exact fun _ ↦ rfl) (fun _ w ↦ by rw [hS]) one_pos one_pos 0 e he₁' he₂' h₁
+
+/-- **The determinant sign of a negative hyperbolic orbit torus twisted along the orbit is `-1`.**
+Let `ℂ ⧸ Λ` be the orbit torus with periods `ℓ > 0` and `d i`, `d > 0`, given by a basis `e` of
+`Λ`, and let `0 < a < b` with `a d < π`. The normal operator `∂bar + (a + π / (2 d)) + μ conj`
+with `μ(z) = b e^(2π i Im z / d)` is the orbit-torus operator of the loop
+`S(t) w = 2 ((a + π / (2 d)) w + b e^(2π i t / d) conj w)`, whose return map is negative
+hyperbolic (`TauCeti.torusTwistSign_const_mul_phase_eq_orbitTorusTwistSign`). Twisted by a sign
+character `χ` trivial on the circle `e (1, 0)` and nontrivial on the orbit `e (0, 1)`, its
+determinant sign is `-1`.
+
+In the phase frame `e^(π i Im z / d)` of `χ` the twisted operator is the untwisted operator
+`∂bar + a + b conj` of the positive hyperbolic model (`TauCeti.torusTwistSign_eq_detLineSign`),
+whose determinant sign is `-1` (`TauCeti.torusTwistSign_zero_const_eq_neg_one`). -/
+theorem torusTwistSign_const_mul_phase_eq_neg_one {a b : ℝ} (ha : 0 < a) (hab : a < b)
+    (hp : 1 < p) (hp_top : p ≠ ⊤) (hℓ : 0 < ℓ) (hd : 0 < d) (had : a * d < Real.pi)
+    (he₁ : (e (1, 0) : ℂ) = ℓ) (he₂ : (e (0, 1) : ℂ) = d * I) {μ : ℂ ⧸ Λ → ℂ}
+    (hμ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ)
+    (hμb : ∀ z : ℂ, μ z = b * cexp (2 * Real.pi * I * z.im / d)) {χ : Λ →+ ZMod 2}
+    (hχ₁ : χ (e (1, 0)) = 0) (hχ₂ : χ (e (0, 1)) ≠ 0) :
+    torusTwistSign A (ν := fun _ ↦ ((a + Real.pi / (2 * d) : ℝ) : ℂ)) contMDiff_const hμ hp
+      hp_top χ = -1 := by
+  have hχ₂' : χ (e (0, 1)) = 1 := by
+    have key : ∀ x : ZMod 2, x ≠ 0 → x = 1 := by decide
+    exact key _ hχ₂
+  rw [torusTwistSign_eq_detLineSign A contMDiff_const hμ hp hp_top ((2 * d)⁻¹ • Complex.imCLM)
+    (cexp_inv_smul_imCLM hd.ne' he₁ he₂ hχ₁ hχ₂') (ν' := fun _ ↦ (a : ℂ))
+    (μ' := fun _ ↦ (b : ℂ)) contMDiff_const contMDiff_const (fun z ↦ ?_) (fun z ↦ ?_),
+    ← torusTwistSign_zero, torusTwistSign_zero_const_eq_neg_one A ha hab hp hp_top hℓ hd had he₁
+    he₂]
+  · simp only [FunLike.coe_smul, Pi.smul_apply, Complex.imCLM_apply, Complex.one_im,
+      Complex.I_im, smul_eq_mul]
+    push_cast
+    linear_combination -(Real.pi : ℂ) * (2 * d : ℂ)⁻¹ * Complex.I_sq
+  · rw [hμb, linearPhase_apply, mul_assoc, ← Complex.exp_add]
+    simp only [FunLike.coe_smul, Pi.smul_apply, Complex.imCLM_apply, smul_eq_mul]
+    rw [show 2 * (Real.pi : ℂ) * I * (z.im : ℂ) / d +
+        2 * Real.pi * I * (((-2 : ℤ) • ((2 * d)⁻¹ * z.im) : ℝ) : ℂ) = 0 by
+      push_cast
+      ring, Complex.exp_zero, mul_one]
+
+/-- **Every twisted sign of a negative hyperbolic model is the sign of its return map.** Let
+`ℂ ⧸ Λ` be the orbit torus with periods `ℓ > 0` and `d i`, `d > 0`, given by a basis `e` of `Λ`,
+and let `0 < a < b` with `2 a d < π`. Consider the loop
+
+`S(t) w = 2 ((a + π / (2 d)) w + b e^(2π i t / d) conj w)`,
+
+the constant loop `2 (a + b conj)` read in the frame rotating by `e^(π i t / d)`, and its normal
+operator `∂bar + (a + π / (2 d)) + μ conj` with `μ(z) = b e^(2π i Im z / d)`. Its return map is
+`-P`, for the positive hyperbolic return map `P` of the constant loop, so it is negative
+hyperbolic. For every sign character `χ`, the determinant sign of the operator twisted by `χ` is
+the sign `TauCeti.orbitTorusTwistSign (-P) (χ ∘ e)` prescribed by its return map. In particular
+its untwisted sign is `+` and its sign twisted along the orbit only is `-`: the label of this
+negative hyperbolic orbit torus is the label `(+, 1)` that its return map prescribes.
+
+The rotation `e^(π i t / d)` is the phase frame of the sign character twisted along the orbit
+only, so it exchanges the untwisted operator with the operator of the constant loop twisted along
+the orbit, and conversely (`TauCeti.torusTwistSign_eq_detLineSign`); the signs of the constant
+loop are `TauCeti.torusTwistSign_const_eq_orbitTorusTwistSign`. -/
+theorem torusTwistSign_const_mul_phase_eq_orbitTorusTwistSign {a b : ℝ} (ha : 0 < a) (hab : a < b)
+    (hp : 1 < p) (hp_top : p ≠ ⊤) (hℓ : 0 < ℓ) (hd : 0 < d) (had : 2 * a * d < Real.pi)
+    (he₁ : (e (1, 0) : ℂ) = ℓ) (he₂ : (e (0, 1) : ℂ) = d * I) {μ : ℂ ⧸ Λ → ℂ}
+    (hμ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ)
+    (hμb : ∀ z : ℂ, μ z = b * cexp (2 * Real.pi * I * z.im / d)) {S : ℝ → ℂ →L[ℝ] ℂ}
+    (hS : ∀ t w, S t w = 2 * (((a + Real.pi / (2 * d) : ℝ) : ℂ) * w +
+      b * cexp (2 * Real.pi * I * t / d) * conj w))
+    (χ : Λ →+ ZMod 2) :
+    torusTwistSign A (ν := fun _ ↦ ((a + Real.pi / (2 * d) : ℝ) : ℂ)) contMDiff_const hμ hp
+        hp_top χ =
+      orbitTorusTwistSign (LinearMap.toMatrix basisOneI basisOneI
+        ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) d : ℂ →L[ℝ] ℂ) :
+          ℂ →ₗ[ℝ] ℂ)) (χ.comp e.toAddMonoidHom) := by
+  have hSc : S = rotatingLoop a b d :=
+    funext fun t ↦ ContinuousLinearMap.ext fun w ↦
+      (hS t w).trans (rotatingLoop_apply a b d t w).symm
+  have he₁' : (e (1, 0) : ℂ) = ((1 : ℕ) : ℂ) * ℓ := by rw [he₁]; simp
+  have he₂' : (e (0, 1) : ℂ) = ((0 : ℤ) : ℂ) * ℓ + ((1 : ℕ) : ℂ) * d * I := by rw [he₂]; simp
+  by_cases h₁ : χ (e (1, 0)) = 0
+  · -- The return map is `-P`, and the twists trivial along the circle are exchanged.
+    have hconst := torusTwistSign_const_eq_orbitTorusTwistSign A ha hab hp hp_top hℓ hd had he₁
+      he₂ (S := fun _ ↦ constLoop a b) (fun _ w ↦ constLoop_apply a b w)
+    rw [hSc, toMatrix_dysonSeriesLeft_rotatingLoop a b hd.ne']
+    by_cases h₂ : χ (e (0, 1)) = 0
+    · obtain rfl := eq_zero_of_apply_basis h₁ h₂
+      -- The sign character twisted along the orbit only.
+      set ι : Λ →+ ZMod 2 :=
+        (prodIntAddMonoidHomEquiv (ZMod 2) (0, 1)).comp e.symm.toAddMonoidHom with hι
+      have hι₁ : ι (e (1, 0)) = 0 := by simp [hι, prodIntAddMonoidHomEquiv_apply]
+      have hι₂ : ι (e (0, 1)) = 1 := by simp [hι, prodIntAddMonoidHomEquiv_apply]
+      rw [torusTwistSign_zero, ← torusTwistSign_eq_detLineSign A contMDiff_const contMDiff_const
+        hp hp_top (-((2 * d)⁻¹ • Complex.imCLM)) (cexp_neg_inv_smul_imCLM hd.ne' he₁ he₂ hι₁ hι₂)
+        contMDiff_const hμ (fun z ↦ ?_) (fun z ↦ ?_), hconst ι]
+      · simp [orbitTorusTwistSign_def, hι₁, hι₂]
+      · simp only [FunLike.coe_neg, FunLike.coe_smul, Pi.neg_apply, Pi.smul_apply,
+          Complex.imCLM_apply, Complex.one_im, Complex.I_im, smul_eq_mul]
+        push_cast
+        linear_combination (Real.pi : ℂ) * (2 * d : ℂ)⁻¹ * Complex.I_sq
+      · rw [hμb, linearPhase_apply]
+        congr 2
+        simp only [FunLike.coe_neg, FunLike.coe_smul, Pi.neg_apply, Pi.smul_apply,
+          Complex.imCLM_apply, smul_eq_mul, zsmul_eq_mul]
+        push_cast
+        ring
+    · -- Its sign twisted along the orbit is `-1 = sgn det (1 + (-P)) = sgn det (1 - P)`.
+      rw [torusTwistSign_const_mul_phase_eq_neg_one A ha hab hp hp_top hℓ hd (by nlinarith) he₁
+        he₂ hμ hμb h₁ h₂]
+      simpa [orbitTorusTwistSign_def, h₁, h₂, ← sub_eq_add_neg] using
+        (sign_neg (det_one_sub_toMatrix_dysonSeriesLeft_constLoop_neg
+          (sq_lt_sq' (by linarith) hab) hd)).symm
+  · rw [hSc]
+    simpa using torusTwistSign_eq_orbitTorusTwistSign_of_apply_ne_zero A
+      (ν := fun _ ↦ ((a + Real.pi / (2 * d) : ℝ) : ℂ)) contMDiff_const hμ hp hp_top hℓ hd
+      (inner_rotatingLoop a b d) ((contDiff_rotatingLoop a b d).of_le (by simp))
+      (periodic_rotatingLoop a b hd.ne') (fun z w ↦ by rw [rotatingLoop_apply, hμb])
+      one_pos one_pos 0 e he₁' he₂' h₁
 
 end Model
 
