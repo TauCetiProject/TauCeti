@@ -813,6 +813,24 @@ theorem permutationGL_swap_mul_transvectionUnit_eq_transvectionUnit_mul_permutat
   rw [← permutationGL_swap_mul_transvectionUnit_mul_permutationGL_swap hab c,
     mul_assoc, permutationGL_swap_mul_self, mul_one]
 
+/-- Moving the transvection `xᵢⱼ(c)` past the permutation matrix of `σ` relabels its indices to
+`(σ⁻¹ i, σ⁻¹ j)`. -/
+theorem transvectionUnit_mul_permutationGL {A : Type*} [Ring A] [Fintype n]
+    (σ : Equiv.Perm n) {i j : n} (hij : i ≠ j) (c : A) :
+    transvectionUnit hij c * permutationGL (k := A) σ =
+      permutationGL (k := A) σ * transvectionUnit (σ.symm.injective.ne hij) c := by
+  rw [← permutationGL_inv_mul_transvectionUnit_mul_permutationGL σ hij c,
+    ← mul_assoc, mul_inv_cancel_left]
+
+/-- Moving the transvection `xᵢⱼ(c)` past the inverse permutation matrix `permutationGL σ⁻¹`
+relabels its indices to `(σ i, σ j)`. -/
+theorem transvectionUnit_mul_permutationGL_inv {A : Type*} [Ring A] [Fintype n]
+    (σ : Equiv.Perm n) {i j : n} (hij : i ≠ j) (c : A) :
+    transvectionUnit hij c * permutationGL (k := A) σ⁻¹ =
+      permutationGL (k := A) σ⁻¹ * transvectionUnit (σ.injective.ne hij) c := by
+  simpa only [Equiv.Perm.inv_def, Equiv.symm_symm] using
+    transvectionUnit_mul_permutationGL (A := A) σ⁻¹ hij c
+
 end Permutation
 
 end TauCeti

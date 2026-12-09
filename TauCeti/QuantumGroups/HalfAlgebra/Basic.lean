@@ -74,6 +74,9 @@ abbrev Half := FreeAlgebra R I ⧸ halfIdeal χ hχ
 def halfMk : FreeAlgebra R I →ₐ[R] Half χ hχ :=
   Ideal.Quotient.mkₐ R (halfIdeal χ hχ)
 
+/-- The map to Lusztig's half is the algebra quotient map for the radical ideal. -/
+theorem halfMk_def : halfMk χ hχ = Ideal.Quotient.mkₐ R (halfIdeal χ hχ) := (rfl)
+
 /-- A simple generator of the half quantum algebra. -/
 def halfGenerator (i : I) : Half χ hχ := halfMk χ hχ (ι R i)
 
@@ -90,6 +93,12 @@ theorem halfMk_surjective : Function.Surjective (halfMk χ hχ) :=
 theorem halfMk_eq_zero_iff (x : FreeAlgebra R I) :
     halfMk χ hχ x = 0 ↔ x ∈ halfRadical χ :=
   Ideal.Quotient.eq_zero_iff_mem
+
+/-- The kernel of the half-algebra quotient map is the radical of the free pairing. -/
+@[simp]
+theorem ker_halfMk : LinearMap.ker (halfMk χ hχ).toLinearMap = halfRadical χ := by
+  ext x
+  simp only [LinearMap.mem_ker, AlgHom.toLinearMap_apply, halfMk_eq_zero_iff]
 
 /-- Two representatives agree precisely when their difference is in the radical. -/
 theorem halfMk_eq_halfMk_iff (x y : FreeAlgebra R I) :
@@ -157,6 +166,14 @@ def halfPairing : LinearMap.BilinForm R (Half χ hχ) :=
 @[simp↓]
 theorem halfPairing_halfMk (x y : FreeAlgebra R I) :
     halfPairing χ hχ (halfMk χ hχ x) (halfMk χ hχ y) = freePairing χ x y := by rfl
+
+/-- Pulling the descended pairing back along the quotient map recovers the free pairing. -/
+@[simp]
+theorem halfPairing_compl₁₂_halfMk :
+    (halfPairing χ hχ).compl₁₂ (halfMk χ hχ).toLinearMap (halfMk χ hχ).toLinearMap =
+      freePairing χ := by
+  refine LinearMap.ext₂ fun x y => ?_
+  simpa only [LinearMap.compl₁₂_apply, AlgHom.toLinearMap_apply] using halfPairing_halfMk χ hχ x y
 
 /-- The descended pairing is symmetric. -/
 theorem isSymm_halfPairing : (halfPairing χ hχ).IsSymm := by

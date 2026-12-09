@@ -38,6 +38,8 @@ natural-number coefficients (`MvPolynomial.exists_map_nat_sub_map_nat_eq`).
   zero and multiplication by `2` kills only the zero coefficient.
 * `MvPolynomial.coeff_sum_linearCombination_X_pow_of_fintype`: the coefficients of a power sum of
   linear forms.
+* `MvPolynomial.coeff_sum_X_pow_eq_ite`: the coefficients of a power of the sum of the variables
+  are the multinomial coefficients.
 * `MvPolynomial.coeff_sum_X_pow_mul_prod_X_pow_mul_prod_factorial`: the factorial-scaled
   coefficient of a power of the sum of the variables times a monomial.
 * `MvPolynomial.smul_left_injective_of_sum_coeff_mul_eq_one`: if a combination of the
@@ -52,6 +54,9 @@ natural-number coefficients (`MvPolynomial.exists_map_nat_sub_map_nat_eq`).
   `(∑ i ∈ s, monomial (a i) (w i)).coeff (a j) = w j` when `a` is injective on `s` and `j ∈ s`.
 * `MvPolynomial.exists_map_nat_sub_map_nat_eq`: every integer multivariate polynomial is the
   difference of two multivariate polynomials with natural-number coefficients.
+* `AddSubgroup.mem_of_forall_coeff_sum_smul_map_intCast_mem`: if a finite family of integer
+  polynomials admits finite integer dual functionals on monomial coefficients, then any additive
+  subgroup containing all coefficients of an `R`-linear combination contains every scalar.
 -/
 
 public section
@@ -110,6 +115,14 @@ theorem coeff_sum_linearCombination_X_pow_of_fintype [Fintype σ] (s : Finset ι
   simp only [coeff_sum, coeff_linearCombination_X_pow_of_fintype]
   split_ifs <;> simp [Finset.mul_sum]
 
+/-- The coefficient of `X ^ α` in `(∑ i, X i) ^ n` is the multinomial coefficient of `α` if `α`
+has total degree `n`, and zero otherwise. -/
+theorem coeff_sum_X_pow_eq_ite [Fintype σ] (α : σ →₀ ℕ) (n : ℕ) :
+    ((∑ i, X i : MvPolynomial σ R) ^ n).coeff α =
+      if ∑ i, α i = n then (Nat.multinomial Finset.univ α : R) else 0 := by
+  rw [coeff_sum_X_pow_of_fintype, Finsupp.sum_fintype _ _ fun _ ↦ rfl,
+    Finsupp.multinomial_eq_of_support_subset (Finset.subset_univ _), Nat.cast_ite, Nat.cast_zero]
+
 /-- If `d` has the total degree of the product of `(∑ i, X i) ^ m` with `∏ i, X i ^ e i`,
 its coefficient scaled by the factorials of `d` is `m!` times the product of the
 corresponding descending factorials. -/
@@ -130,8 +143,7 @@ theorem coeff_sum_X_pow_mul_prod_X_pow_mul_prod_factorial [Fintype σ]
         rw [← Finset.sum_add_distrib]
         exact Finset.sum_congr rfl fun i _ ↦ Nat.sub_add_cancel (hed i)
       exact Nat.add_right_cancel (hcancel.trans h)
-    rw [coeff_sum_X_pow_of_fintype, Finsupp.sum_fintype _ _ (fun _ ↦ rfl),
-      ite_eq_left hsum, mul_one, Finsupp.multinomial_eq_of_support_subset (Finset.subset_univ _)]
+    rw [coeff_sum_X_pow_eq_ite, ite_eq_left hsum, mul_one]
     have hprod : (∏ i, (d i).factorial) =
         (∏ i, ((d - e) i).factorial) * ∏ i, (d i).descFactorial (e i) := by
       rw [← Finset.prod_mul_distrib]
@@ -182,5 +194,32 @@ theorem coeff_sum_monomial_of_injOn {s : Finset ι} {a : ι → σ →₀ ℕ} {
   rw [Finset.sum_eq_single_of_mem j hj
     fun i hi hne ↦ ite_eq_right fun h ↦ hne (ha (Finset.mem_coe.2 hi) (Finset.mem_coe.2 hj) h)]
   simp
+
+/-- If a finite family `f : ι → MvPolynomial σ ℤ` admits finite integer dual functionals `(S, c)`
+on monomial coefficients, then over any commutative ring `R`, any additive subgroup `A ≤ R`
+containing every coefficient of `∑ U, x U • MvPolynomial.map (Int.castRingHom R) (f U)` contains
+every scalar `x T`. -/
+theorem _root_.AddSubgroup.mem_of_forall_coeff_sum_smul_map_intCast_mem {R σ ι : Type*}
+    [CommRing R] [Fintype ι] [DecidableEq ι] (A : AddSubgroup R) (f : ι → MvPolynomial σ ℤ)
+    {S : Finset (σ →₀ ℕ)} {c : ι → (σ →₀ ℕ) → ℤ}
+    (hc : ∀ T U : ι, ∑ m ∈ S, c T m * (f U).coeff m = if T = U then 1 else 0)
+    {x : ι → R}
+    (hx : ∀ m, (∑ U : ι, x U • MvPolynomial.map (Int.castRingHom R) (f U)).coeff m ∈ A)
+    (T : ι) : x T ∈ A := by
+  have hcoeff (m : σ →₀ ℕ) :
+      (∑ U : ι, x U • MvPolynomial.map (Int.castRingHom R) (f U)).coeff m =
+        ∑ U : ι, (f U).coeff m • x U := by
+    rw [coeff_sum]
+    refine Finset.sum_congr rfl fun U _ ↦ ?_
+    rw [smul_eq_C_mul, coeff_C_mul, coeff_map]
+    simp [mul_comm]
+  have hsum : ∑ m ∈ S, c T m •
+      (∑ U : ι, x U • MvPolynomial.map (Int.castRingHom R) (f U)).coeff m = x T := by
+    simp_rw [hcoeff, Finset.smul_sum]
+    rw [Finset.sum_comm]
+    simp_rw [← smul_assoc, smul_eq_mul, ← Finset.sum_smul, hc]
+    simp
+  rw [← hsum]
+  exact A.sum_mem fun m _ ↦ A.zsmul_mem (hx m) (c T m)
 
 end MvPolynomial

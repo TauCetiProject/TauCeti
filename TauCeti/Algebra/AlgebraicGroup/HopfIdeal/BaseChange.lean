@@ -51,6 +51,8 @@ along `h ↦ 1 ⊗ h`.
   change reflects containment of Hopf ideals.
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_injective`: faithfully flat base change reflects
   equality of Hopf ideals.
+* `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_eq_augmentation_iff`: faithfully flat base change
+  preserves and reflects triviality of the closed subgroup cut out by a Hopf ideal.
 * `TauCeti.CommHopfAlgCat.one_tmul_mem_baseChangeHopfIdeal_iff`: under faithfully flat base
   change, an element lies in a Hopf ideal exactly when `1 ⊗ x` lies in its base change.
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_comapOfIso`: base change commutes with pulling a
@@ -86,6 +88,9 @@ along `h ↦ 1 ⊗ h`.
   `Module.Basis.coefficientHopfIdeal`, and base change of `commonKernelHopfIdeal`.
 * `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Equiv`: transport of base-changed Hopf
   ideals along `k`-algebra equivalences (`mapBaseChangeHopfIdeal`).
+* `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.FiniteType`: the comparisons in the full
+  subcategory of finite-type Hopf algebras, for a Hopf ideal after base change that is known only
+  up to equality (`FiniteTypeCommHopfAlgCat.quotientBaseChangeIsoOfEq`).
 * `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.BaseChange`: preservation of centrality under
   base change and scalar equivalences.
 * `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.LinearlyReductive`: preservation of linear
@@ -434,6 +439,15 @@ theorem baseChangeHopfIdeal_augmentation :
     have hsplit := sub_algebraMap_counit_mem_baseChangeHopfIdeal_augmentation (K := K) y
     rwa [hy0, map_zero, sub_zero] at hsplit
 
+/-- Faithfully flat base change preserves and reflects triviality of a closed subgroup scheme:
+the base change of a Hopf ideal is the augmentation ideal exactly when the Hopf ideal is. -/
+@[simp]
+theorem baseChangeHopfIdeal_eq_augmentation_iff [Module.FaithfullyFlat k K] {J : HopfIdeal k H} :
+    baseChangeHopfIdeal (K := K) J = HopfIdeal.augmentation K (baseChange (K := K) H) ↔
+      J = HopfIdeal.augmentation k H := by
+  rw [← baseChangeHopfIdeal_augmentation]
+  exact baseChangeHopfIdeal_injective.eq_iff
+
 /-- The quotient of a base change by a base-changed Hopf ideal is the base change of the
 quotient: `(K ⊗[k] H) ⧸ J_K ≅ K ⊗[k] (H ⧸ J)`.
 
@@ -470,6 +484,18 @@ theorem quotientBaseChangeIso_hom_apply (J : HopfIdeal k H) (y : baseChange (K :
             (quotientBaseChangeIso (K := K) J).hom).hom y := by
     rw [_root_.CommHopfAlgCat.comp_apply, mkQuotient_apply, Ideal.Quotient.mkₐ_eq_mk]
   rw [h, mkQuotient_comp_quotientBaseChangeIso_hom]
+
+/-- The identification `(K ⊗[k] H) ⧸ J_K ≅ K ⊗[k] (H ⧸ J)` sends the class of `a ⊗ h` to
+`a ⊗` the class of `h`. -/
+@[simp]
+theorem quotientBaseChangeIso_hom_hom_mk_tmul (J : HopfIdeal k H) (a : K) (h : H) :
+    (quotientBaseChangeIso (K := K) J).hom.hom
+        (Ideal.Quotient.mk (baseChangeHopfIdeal (K := K) J).toIdeal (a ⊗ₜ[k] h)) =
+      a ⊗ₜ[k] Ideal.Quotient.mk J.toIdeal h :=
+  -- The isomorphism is applied through its underlying bialgebra map, which agrees with the
+  -- categorical coercion of `quotientBaseChangeIso_hom_apply` only up to unfolding.
+  (quotientBaseChangeIso_hom_apply (K := K) J _).trans (by
+    rw [baseChangeMap_apply_tmul, mkQuotient_apply, Ideal.Quotient.mkₐ_eq_mk])
 
 /-- A morphism out of `K ⊗[k] H` that kills the base change of a Hopf ideal `I` factors through
 the base change of the quotient `H ⧸ I`: contravariantly, a homomorphism into `G_K` landing in

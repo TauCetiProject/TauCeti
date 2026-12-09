@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedRange
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Eigenbasis
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Cutoff
 public import TauCeti.LinearAlgebra.LinearPMap.CommonDomain
+public import TauCeti.Topology.Algebra.Module.LinearPMap.Intertwining
 import TauCeti.Analysis.Normed.Operator.Banach
 
 /-!
@@ -20,10 +21,12 @@ Let `A` be a self-adjoint partial linear map with compact resolvent on a complex
 elliptic complex. Its kernel `ker A` is finite-dimensional, and `A` is bounded below on
 `D(A) ∩ (ker A)ᗮ`: there is `c > 0`, the least absolute value of a nonzero eigenvalue when there
 is one, with `c ‖u‖ ≤ ‖A u‖` there. The range of `A` is closed
-(`LinearPMap.HasCompactResolvent.isClosed_range`) and equals `(ker A)ᗮ`, so that `A u = f` is
+(`LinearPMap.HasCompactResolvent.isClosed_range`), so it equals `(ker A)ᗮ`, `A u = f` is
 solvable exactly when `f` is orthogonal to `ker A`, and `H = ker A ⊕ range A` is an orthogonal
-splitting, the abstract Hodge decomposition. These three statements hold over real Hilbert spaces
-as well.
+splitting, the abstract Hodge decomposition. These three statements need only a closed range, and
+hold over real Hilbert spaces as well: they are `IsSelfAdjoint.range_eq_orthogonal_ker`,
+`IsSelfAdjoint.exists_apply_eq_iff_mem_orthogonal_ker` and `IsSelfAdjoint.isCompl_ker_range` in
+`TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint`.
 
 The **Green operator** `G = A.greenOperator hA h` is the bounded operator that vanishes on
 `ker A` and inverts `A` on `(ker A)ᗮ`. With `Π` the orthogonal projection onto `ker A`, it
@@ -39,9 +42,6 @@ multiplication by `μ⁻¹`. If `ker A = H` then `G = 0`.
 
 * `IsSelfAdjoint.exists_pos_mul_norm_le_norm_apply_of_mem_orthogonal_ker`: with compact
   resolvent, `A` is bounded below on `D(A) ∩ (ker A)ᗮ`.
-* `IsSelfAdjoint.range_eq_orthogonal_ker`, `IsSelfAdjoint.exists_apply_eq_iff_mem_orthogonal_ker`
-  and `IsSelfAdjoint.isCompl_ker_range`: over `ℝ` or `ℂ`, the range is equal to `(ker A)ᗮ`,
-  the solvability criterion, and the orthogonal splitting `H = ker A ⊕ range A`.
 * `LinearPMap.greenOperator`: the Green operator, with `LinearPMap.apply_greenOperator`,
   `LinearPMap.greenOperator_apply_apply`, `LinearPMap.isSelfAdjoint_greenOperator`,
   `LinearPMap.isCompactOperator_greenOperator` and `LinearPMap.norm_greenOperator_le`.
@@ -49,6 +49,9 @@ multiplication by `μ⁻¹`. If `ker A = H` then `G = 0`.
   `LinearPMap.commute_greenOperator`: for a strictly positive `A`, with `0 ≤ re ⟪A u, u⟫` and
   `ker A = 0`, the Green operator is a positive injective inverse of `A`, commuting with every
   bounded operator that commutes with `A`.
+* `LinearPMap.Intertwines.comp_greenOperator`: a bounded operator `X : H → K` intertwining two
+  injective operators, `X A ⊆ B X`, intertwines their Green operators, `X A⁻¹ = B⁻¹ X`; the
+  commutation lemma is its case `B = A`.
 * `LinearPMap.inv_smul_greenOperator_le_greenOperator`: if `D(A) ⊆ D(B)` and
   `re ⟪B u, u⟫ ≤ c re ⟪A u, u⟫` on `D(A)`, for a strictly positive `B`, then `c⁻¹ G_A ≤ G_B`. The
   proof applies the variational inequality of `B`
@@ -77,35 +80,6 @@ noncomputable section
 open scoped InnerProductSpace
 
 namespace LinearPMap
-
-section RCLike
-
-variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
-  {A : H →ₗ.[𝕜] H}
-
-/-- **Fredholm alternative.** The range of a self-adjoint operator with compact resolvent is the
-orthogonal complement of its kernel. -/
-theorem _root_.IsSelfAdjoint.range_eq_orthogonal_ker (hA : IsSelfAdjoint A)
-    (h : A.HasCompactResolvent) : LinearMap.range A.toFun = A.kerᗮ := by
-  rw [← hA.orthogonal_range_eq_ker, Submodule.orthogonal_orthogonal_eq_closure,
-    h.isClosed_range.submodule_topologicalClosure_eq]
-
-/-- **Solvability.** For a self-adjoint operator with compact resolvent, `A u = f` has a solution
-`u ∈ D(A)` exactly when `f` is orthogonal to the kernel of `A`. -/
-theorem _root_.IsSelfAdjoint.exists_apply_eq_iff_mem_orthogonal_ker (hA : IsSelfAdjoint A)
-    (h : A.HasCompactResolvent) {f : H} : (∃ u : A.domain, A u = f) ↔ f ∈ A.kerᗮ := by
-  rw [← hA.range_eq_orthogonal_ker h, LinearMap.mem_range]
-  rfl
-
-/-- **Hodge splitting.** For a self-adjoint operator with compact resolvent, `H` is the orthogonal
-direct sum of the kernel and the range. -/
-theorem _root_.IsSelfAdjoint.isCompl_ker_range (hA : IsSelfAdjoint A)
-    (h : A.HasCompactResolvent) : IsCompl A.ker (LinearMap.range A.toFun) := by
-  have := h.hasOrthogonalProjection_ker
-  rw [hA.range_eq_orthogonal_ker h]
-  exact A.ker.isCompl_orthogonal
-
-end RCLike
 
 section Complex
 
@@ -148,7 +122,7 @@ private theorem bijective_kerOrthogonalPart (hA : IsSelfAdjoint A) (h : A.HasCom
         rw [← coe_kerOrthogonalPart hA.isFormalAdjoint, hx, ZeroMemClass.coe_zero]), x.property⟩
     rw [Submodule.inf_orthogonal_eq_bot, Submodule.mem_bot] at hx'
     exact Subtype.ext (Subtype.ext hx')
-  · obtain ⟨u, hu⟩ := (hA.exists_apply_eq_iff_mem_orthogonal_ker h).2 f.property
+  · obtain ⟨u, hu⟩ := (hA.exists_apply_eq_iff_mem_orthogonal_ker h.isClosed_range).2 f.property
     obtain ⟨v, hv, hAv⟩ := exists_coe_eq_sub_starProjection u
     refine ⟨⟨v, ?_⟩, Subtype.ext ?_⟩
     · rw [Submodule.mem_comap, Submodule.subtype_apply, hv]
@@ -409,18 +383,28 @@ theorem pos_of_apply_eq_smul (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (
     zero_smul])
   rwa [hker, Submodule.mem_bot] at hmem
 
+variable {hA h} in
+/-- **Intertwiners of the Green operators.** If a bounded operator `X : H → K` intertwines two
+injective self-adjoint operators `A` and `B` with compact resolvent, `X A ⊆ B X`, then it
+intertwines their Green operators: `X A⁻¹ = B⁻¹ X`. -/
+theorem Intertwines.comp_greenOperator {K : Type*} [NormedAddCommGroup K]
+    [InnerProductSpace ℂ K] [CompleteSpace K] {B : K →ₗ.[ℂ] K} {hB : IsSelfAdjoint B}
+    {h' : B.HasCompactResolvent} {X : H →L[ℂ] K} (hX : A.Intertwines B X) (hkerA : A.ker = ⊥)
+    (hkerB : B.ker = ⊥) : X ∘L A.greenOperator hA h = B.greenOperator hB h' ∘L X := by
+  ext f
+  -- `X (A (G_A f)) = B (X (G_A f))` and `A (G_A f) = f`, so `G_B (X f) = X (G_A f)`.
+  have happ := hX.apply_eq ⟨_, A.greenOperator_mem_domain hA h f⟩
+  rw [A.apply_greenOperator_of_ker_eq_bot hA h hkerA] at happ
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, happ,
+    B.greenOperator_apply_apply_of_ker_eq_bot hB h' hkerB]
+
 /-- A bounded operator commuting with a strictly positive operator `A` commutes with its Green
 operator. -/
 theorem commute_greenOperator {U : H →L[ℂ] H} (hUdom : ∀ u ∈ A.domain, U u ∈ A.domain)
     (hUA : ∀ u : A.domain, A ⟨U u, hUdom u u.property⟩ = U (A u)) (hker : A.ker = ⊥) :
-    Commute (A.greenOperator hA h) U := by
-  refine ContinuousLinearMap.ext fun f ↦ ?_
-  simp only [ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply]
-  -- Both `G (U f)` and `U (G f)` solve `A v = U f`.
-  set u : A.domain := ⟨A.greenOperator hA h f, A.greenOperator_mem_domain hA h f⟩
-  have h1 := A.greenOperator_apply_apply_of_ker_eq_bot hA h hker ⟨U u, hUdom u u.property⟩
-  rw [hUA, A.apply_greenOperator_of_ker_eq_bot hA h hker] at h1
-  exact h1
+    Commute (A.greenOperator hA h) U :=
+  (Intertwines.comp_greenOperator ⟨fun u ↦ hUdom u u.property, fun u ↦ (hUA u).symm⟩
+    hker hker).symm
 
 /-- **Comparison of Green operators.** Let `A` and `B` be self-adjoint operators with compact
 resolvent, `B` with nonnegative quadratic form and trivial kernel, such that `D(A) ⊆ D(B)` and

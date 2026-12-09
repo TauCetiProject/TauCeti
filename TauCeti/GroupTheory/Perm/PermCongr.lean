@@ -52,6 +52,12 @@ namespace Equiv
 
 variable {α β : Type*}
 
+/-- The inverse of a transported permutation, evaluated at a point. -/
+@[simp]
+theorem symm_permCongr_apply (e : α ≃ β) (p : Perm α) (x : β) :
+    (e.permCongr p).symm x = e (p.symm (e.symm x)) :=
+  (rfl)
+
 /-- Conjugation by a permutation is the transport automorphism induced by that permutation. -/
 theorem conj_eq_permCongrHom (τ : Perm α) : MulAut.conj τ = τ.permCongrHom := by
   ext σ x
