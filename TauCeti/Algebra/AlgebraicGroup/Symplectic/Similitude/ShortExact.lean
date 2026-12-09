@@ -154,8 +154,8 @@ private theorem hopfIdealPointsSubgroupMulEquiv_comp_toSymplectic {A : Type u} [
   have hf := ConstantFormSimilitude.pointsMulEquiv_comp R (m + m) (JFin m R) f (AlgHom.id R _)
   rw [AlgHom.comp_id] at hf
   rw [GeneralLinear.hopfIdealPointsSubgroupMulEquiv_comp, toSymplectic, toConv_ofConv,
-    MulEquiv.apply_symm_apply, hf, map_mul, map_siegelCocharacterFin, Prod.map_fst, Prod.map_snd,
-    map_inv, AlgHom.toRingHom_toMonoidHom]
+    MulEquiv.apply_symm_apply, hf]
+  simp [map_siegelCocharacterFin]
 
 /-- On points, `fromTensor` is `(r, g) ↦ (g μ(r), r)`. -/
 private theorem pointsMulEquiv_comp_fromTensor {A : Type u} [CommRing A] [Algebra R A]
@@ -178,22 +178,26 @@ private theorem apply_multiplierCoordinateMap_T {A : Type u} [CommRing A] [Algeb
       ((pointsMulEquiv R m A (toConv f) : GL (Fin (m + m)) A × Aˣ).2 : A) := by
   rw [← multiplierPoints_apply, multiplierPoints_pointsMulEquiv, ofConv_toConv]
 
+/-- The multiplier coordinate morphism, read as a unit of `O(GSp₂ₘ)`, is the multiplier of the
+universal point. -/
+private theorem laurentEvalEquiv_symm_multiplierCoordinateMap :
+    laurentEvalEquiv.symm (multiplierCoordinateMap R (m + m) (JFin m R)).hom.toAlgHom =
+      (universalPoint R m : GL (Fin (m + m)) (coordinateHopfAlgebra R m) ×
+        (coordinateHopfAlgebra R m)ˣ).2 := by
+  have h := apply_multiplierCoordinateMap_T R m (AlgHom.id R _)
+  rw [AlgHom.id_apply] at h
+  ext
+  rw [laurentEvalEquiv_symm_apply, BialgHom.coe_toAlgHom, h]
+
 /-- `GSp₂ₘ → 𝔾_m × Sp₂ₘ → GSp₂ₘ` is the identity. -/
 private theorem toTensor_comp_fromTensor :
     (toTensor R m).comp (fromTensor R m) = AlgHom.id R _ := by
   apply ConstantFormSimilitude.coordinateHopfAlgebra_algHom_ext
   rw [pointsMulEquiv_comp_fromTensor, toTensor, Algebra.TensorProduct.productMap_right,
     Algebra.TensorProduct.productMap_left, ← AlgHom.id_comp (toSymplectic R m),
-    hopfIdealPointsSubgroupMulEquiv_comp_toSymplectic]
-  have ht : laurentEvalEquiv.symm
-      (multiplierCoordinateMap R (m + m) (JFin m R)).hom.toAlgHom =
-        (universalPoint R m : GL (Fin (m + m)) (coordinateHopfAlgebra R m) ×
-          (coordinateHopfAlgebra R m)ˣ).2 := by
-    ext
-    rw [laurentEvalEquiv_symm_apply, BialgHom.coe_toAlgHom, ← AlgHom.id_apply (R := R)
-      ((multiplierCoordinateMap R (m + m) (JFin m R)).hom _),
-      apply_multiplierCoordinateMap_T]
-  rw [ht, mul_assoc, ← map_mul, inv_mul_cancel, map_one, mul_one]
+    hopfIdealPointsSubgroupMulEquiv_comp_toSymplectic,
+    laurentEvalEquiv_symm_multiplierCoordinateMap, mul_assoc, ← map_mul, inv_mul_cancel, map_one,
+    mul_one]
 
 /-- `𝔾_m × Sp₂ₘ → GSp₂ₘ → 𝔾_m × Sp₂ₘ` is the identity. -/
 private theorem fromTensor_comp_toTensor :
@@ -272,10 +276,7 @@ theorem faithfullyFlat_multiplierCoordinateMap :
       (tensorCoordinateAlgEquiv R m).toAlgHom.toRingHom.comp
         (algebraMap R[T;T⁻¹] (R[T;T⁻¹] ⊗[R] Symplectic.coordinateHopfAlgebra R m)) := by
     rw [← tensorCoordinateAlgEquiv_comp_includeLeft]
-    exact RingHom.ext fun x ↦ by
-      simp only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, AlgHom.coe_comp, RingHom.coe_comp,
-        Function.comp_apply, Algebra.TensorProduct.includeLeft_apply,
-        Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply]
+    exact RingHom.ext fun x ↦ by simp [Algebra.TensorProduct.algebraMap_apply]
   rw [hν]
   exact hL.comp (RingHom.FaithfullyFlat.of_bijective (tensorCoordinateAlgEquiv R m).bijective)
 

@@ -359,6 +359,10 @@ theorem isShortExact_multiplierCoordinateMap_iff :
         (kernelInclusionCoordinateMap R n C) ↔
       (multiplierCoordinateMap R n C).hom.toAlgHom.toRingHom.FaithfullyFlat := by
   rw [CommHopfAlgCat.isShortExact_iff_exists_iso, and_iff_left_iff_imp]
-  exact fun _ ↦ ⟨(multiplierKernelCoordinateIso R n C).symm, rfl⟩
+  -- The type of `multiplierKernelCoordinateIso` names `multiplierKernelHopfIdeal`, which is
+  -- `kernelHopfIdeal ν` (`multiplierKernelHopfIdeal_def`); a rewrite would break that dependency,
+  -- so the required equation is read off `kernelInclusionCoordinateMap_def` up to it.
+  exact fun _ ↦ ⟨(multiplierKernelCoordinateIso R n C).symm,
+    (kernelInclusionCoordinateMap_def R n C).symm⟩
 
 end TauCeti.ConstantFormSimilitude
