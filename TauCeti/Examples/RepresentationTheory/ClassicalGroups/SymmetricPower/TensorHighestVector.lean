@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.TensorHighestVector
+public import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.Tensor.HighestVector
 
 /-!
 # Highest weight vectors of tensor products of binary forms in small degree
 
-Checks of `TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.TensorHighestVector` in two
+Checks of `TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.Tensor.HighestVector` in two
 integer variables `x = X 0` and `y = X 1`.
 
 * For `m = n = 0` the highest weight vector is `1 ⊗ 1`, not the zero vector.
