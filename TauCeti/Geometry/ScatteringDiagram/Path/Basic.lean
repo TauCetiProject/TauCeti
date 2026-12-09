@@ -29,7 +29,7 @@ segments between off-wall points of a convex set avoiding singular support are a
 For a finite family, the crossing events (segment index, wall index and affine
 parameter) form a finite set. Thus repeated visits and simultaneous coplanar
 crossings are retained. Every crossing lies in the relative
-interior of its wall. Finite families of codimension-one
+interior of its wall. Countable families of codimension-one
 polyhedra admit such paths between any two allowed endpoints, with two edges
 sufficing and all vertices in any prescribed open set containing the endpoints.
 A function that is locally constant off the walls takes equal values at the
@@ -39,6 +39,9 @@ Adapted from `Mei/Geometry/Convex/Polyhedron/AdmissiblePath.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
 `a79c57178cc83666fc244ca6e6eeaa722e9b8bc7` (Apache 2.0).
 Original copyright (c) 2026 Mei contributors; original author: Codex.
+The admissible-spoke construction also adapts
+`Mei/Geometry/Convex/Polyhedron/GraphPerturbation.lean` at commit
+`b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
 -/
 
 public section
@@ -105,6 +108,18 @@ structure AdmissibleSegment (x y : WallComplement W) : Prop where
   /-- All points of the segment avoid the actual singular support. -/
   regular : ∀ t ∈ Icc (0 : ℝ) 1,
     AffineMap.lineMap x.val y.val t ∉ singularSupport W
+
+/-- One vertex in a prescribed open set can be joined by admissible segments to every
+vertex of a countable family. A prescribed endpoint may lie in an affine subspace covering
+singular support, provided it avoids the walls themselves. -/
+theorem exists_mem_open_admissible_spokes {A : Type*} [Countable ι] [Countable A]
+    (hpoly : ∀ i, IsConvexPolyhedron (W i))
+    (hdim : ∀ i, Module.finrank ℝ (affineSpan ℝ (W i)).direction + 1 = Module.finrank ℝ V)
+    (p : A → WallComplement W) {U : Set V} (hU : IsOpen U) (hne : U.Nonempty) :
+    ∃ z : WallComplement W, z.val ∈ U ∧ ∀ a, AdmissibleSegment (p a) z := by
+  obtain ⟨z, hzU, hz, htrans, hreg⟩ := exists_mem_open_transverse_lineMaps W hpoly hdim
+    (fun a => (p a).val) (fun a => (p a).notMem) hU hne
+  exact ⟨⟨z, hz⟩, hzU, fun a => ⟨fun i _ => htrans a i, fun t _ => hreg a t⟩⟩
 
 /-- Admissible segments are the edges of the quiver of allowed vertices. -/
 instance : Quiver (WallComplement W) where
@@ -183,8 +198,7 @@ theorem of_crossings_eq_empty (hclosed : ∀ i, IsClosed (W i))
     obtain ⟨t, ht, hi⟩ := hi
     have hm : (i, t) ∈ crossings x y := ⟨ht, hi⟩
     simp [he] at hm
-  regular t ht hs := by
-    obtain ⟨i, hi⟩ := mem_iUnion.mp (singularSupport_subset_iUnion W hclosed hs)
+  regular t ht := notMem_singularSupport_of_forall_notMem hclosed fun i hi => by
     have hm : (i, t) ∈ crossings x y := ⟨ht, hi⟩
     simp [he] at hm
 
@@ -428,10 +442,9 @@ theorem toContinuousPath_notMem_singularSupport (p : AdmissiblePLPath x y)
 /-- For closed walls, the continuous realization avoids singular support. -/
 theorem toContinuousPath_notMem_singularSupport_of_isClosed (p : AdmissiblePLPath x y)
     (hclosed : ∀ i, IsClosed (W i)) (t : unitInterval) :
-    toContinuousPath p t ∉ singularSupport W := by
-  refine p.toContinuousPath_notMem_singularSupport (fun hs => ?_) t
-  obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (singularSupport_subset_iUnion W hclosed hs)
-  exact x.notMem i hi
+    toContinuousPath p t ∉ singularSupport W :=
+  p.toContinuousPath_notMem_singularSupport
+    (notMem_singularSupport_of_forall_notMem hclosed x.notMem) t
 
 /-- Indexed crossing events retain the edge number, wall index and affine
 parameter. Distinct visits to the same geometric point remain distinct. -/
@@ -549,32 +562,27 @@ namespace TauCeti.AdmissiblePLPath
 
 variable {V ι : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {W : ι → Set V}
 
-/-- Allowed endpoints in an open set, for a finite family of codimension-one
+/-- Allowed endpoints in an open set, for a countable family of codimension-one
 polyhedra, admit an admissible chain with exactly two edges whose vertices all lie
 in that set. The set need not be convex. -/
-theorem exists_length_eq_two_vertices_mem_of_isOpen [Finite ι]
+theorem exists_length_eq_two_vertices_mem_of_isOpen [Countable ι]
     (hpoly : ∀ i, TauCeti.IsConvexPolyhedron (W i))
     (hdim : ∀ i, Module.finrank ℝ (affineSpan ℝ (W i)).direction + 1 = Module.finrank ℝ V)
     {U : Set V} (hU : IsOpen U) {x y : WallComplement W} (hx : x.val ∈ U) (hy : y.val ∈ U) :
     ∃ p : AdmissiblePLPath x y, p.length = 2 ∧ ∀ z ∈ p.vertices, z.val ∈ U := by
-  obtain ⟨v, hvU, hv, htrans, hreg⟩ := exists_mem_open_two_transverse_lineMaps
-    W hpoly hdim x.notMem y.notMem hU ⟨x.val, hx⟩
-  let z : WallComplement W := ⟨v, hv⟩
-  have hxz : WallComplement.AdmissibleSegment x z :=
-    ⟨fun i _ => (htrans i).1, fun t _ => (hreg t).1⟩
-  have hyz : WallComplement.AdmissibleSegment y z :=
-    ⟨fun i _ => (htrans i).2, fun t _ => (hreg t).2⟩
-  refine ⟨((Quiver.Path.nil : AdmissiblePLPath x x).cons (PLift.up hxz)).cons
-    (PLift.up hyz.symm), rfl, ?_⟩
+  obtain ⟨z, hzU, hspoke⟩ :=
+    WallComplement.exists_mem_open_admissible_spokes hpoly hdim ![x, y] hU ⟨x.val, hx⟩
+  refine ⟨((Quiver.Path.nil : AdmissiblePLPath x x).cons (PLift.up (hspoke 0))).cons
+    (PLift.up (hspoke 1).symm), rfl, ?_⟩
   simp only [Quiver.Path.mem_vertices_cons, Quiver.Path.vertices_nil, List.mem_singleton]
   rintro w ((rfl | rfl) | rfl)
   · exact hx
-  · exact hvU
+  · exact hzU
   · exact hy
 
-/-- Allowed endpoints in a finite family of codimension-one polyhedra admit
+/-- Allowed endpoints in a countable family of codimension-one polyhedra admit
 an admissible chain with exactly two edges. -/
-theorem exists_length_eq_two [Finite ι]
+theorem exists_length_eq_two [Countable ι]
     (hpoly : ∀ i, TauCeti.IsConvexPolyhedron (W i))
     (hdim : ∀ i, Module.finrank ℝ (affineSpan ℝ (W i)).direction + 1 = Module.finrank ℝ V)
     (x y : WallComplement W) : ∃ p : AdmissiblePLPath x y, p.length = 2 :=
