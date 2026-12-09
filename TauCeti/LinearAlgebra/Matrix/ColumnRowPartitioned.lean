@@ -6,7 +6,9 @@ Authors: Claude
 module
 
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLin
+import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
@@ -28,6 +30,13 @@ Sums of partitioned matrices are computed blockwise (`Matrix.fromCols_add`,
 It also identifies the row-partitioned matrix `(0; 1)`, reindexed along an equivalence
 `e : ι ≃ n₁ ⊕ n₂`, with the frame of the standard basis columns `e⁻¹ (inr j)` of `ι`.
 
+Over a field, `A.mulVec` is surjective exactly when the rows of `A` are linearly independent
+(`Matrix.mulVec_surjective_iff_linearIndependent_row`). Stacking one more row `r` under a matrix
+`A` of full row rank therefore keeps the row rank full exactly when `r` is not a combination
+`c ᵥ* A` of the rows of `A`. For a Jacobian matrix this is the transversality test for a
+hyperplane section: the hyperplane `ℓ = 0` is transverse to the zero set exactly where `ℓ` is not
+a combination of the gradients of the equations.
+
 ## Main declarations
 
 * `Matrix.linearIndependent_row_fromCols_of_left`,
@@ -37,8 +46,16 @@ It also identifies the row-partitioned matrix `(0; 1)`, reindexed along an equiv
 * `Matrix.linearIndependent_row_fromCols_one`: the rows of `[B | I]` are linearly
   independent.
 * `Matrix.fromCols_add` and `Matrix.fromRows_add`: sums of partitioned matrices are blockwise.
+* `Matrix.range_mulVecLin_fromCols`: the column span of `fromCols x y` is the supremum of the
+  column spans of `x` and `y`.
 * `Matrix.fromRows_zero_one_submatrix_equiv`: reindexed along `e : ι ≃ n₁ ⊕ n₂`, the matrix
   `(0; 1)` is the frame of the standard basis columns `e⁻¹ (inr j)`.
+* `Matrix.eq_mulVec_mulVec_of_mulVec_eq_zero`: if `P` has a right inverse and `F` a left inverse
+  `L` with `P F = 0`, of complementary sizes, then every `u` with `P u = 0` is `F (L u)`.
+* `Matrix.exists_mul_eq_one_of_isUnit_det_mul_fromCols_add_fromBlocks`: `F` has a left inverse if
+  a Gram matrix of `(F | p)` with an added block has a unit determinant.
+* `Matrix.mulVec_surjective_fromRows_replicateRow_iff`: if `A` has full row rank, the matrix
+  `(A; r)` has full row rank exactly when `r` is not of the form `c ᵥ* A`.
 -/
 
 public section
@@ -68,6 +85,23 @@ theorem fromRows_add (A₁ B₁ : Matrix m₁ n R) (A₂ B₂ : Matrix m₂ n R)
   ext (i | i) j <;> rfl
 
 end Add
+
+/-- The column span of `fromCols x y` is the supremum of the column spans of `x` and `y`. -/
+@[simp]
+theorem range_mulVecLin_fromCols {R P σ τ : Type*} [CommSemiring R] [Fintype σ] [Fintype τ]
+    (x : Matrix P σ R) (y : Matrix P τ R) :
+    LinearMap.range (fromCols x y).mulVecLin =
+      LinearMap.range x.mulVecLin ⊔ LinearMap.range y.mulVecLin := by
+  refine le_antisymm ?_ (sup_le ?_ ?_)
+  · rintro _ ⟨c, rfl⟩
+    rw [mulVecLin_apply, fromCols_mulVec]
+    exact Submodule.add_mem_sup ⟨c ∘ Sum.inl, rfl⟩ ⟨c ∘ Sum.inr, rfl⟩
+  · rintro _ ⟨r, rfl⟩
+    refine ⟨Sum.elim r 0, ?_⟩
+    rw [mulVecLin_apply, fromCols_mulVec_sumElim, mulVec_zero, add_zero, mulVecLin_apply]
+  · rintro _ ⟨t, rfl⟩
+    refine ⟨Sum.elim 0 t, ?_⟩
+    rw [mulVecLin_apply, fromCols_mulVec_sumElim, mulVec_zero, zero_add, mulVecLin_apply]
 
 variable {R m n₁ n₂ : Type*} [Semiring R]
 
@@ -102,5 +136,67 @@ theorem fromRows_zero_one_submatrix_equiv {R ι n₁ n₂ : Type*} [Zero R] [One
   ext i j
   obtain ⟨i, rfl⟩ := e.symm.surjective i
   rcases i with i | i <;> simp [Matrix.one_apply, Function.comp_def, id_eq]
+
+/-- **The kernel of a split frame.** Let `P : β × ν` have a right inverse `B`, and let `F : ν × α`
+have a left inverse `L` with `P F = 0`, where `e : β ⊕ α ≃ ν`. Then every `u` with `P u = 0` is
+`F (L u)`: the square matrix stacking `P` over `L` has the inverse `(B - F L B | F)`. -/
+theorem eq_mulVec_mulVec_of_mulVec_eq_zero {A ν β α : Type*} [Ring A] [IsStablyFiniteRing A]
+    [Fintype ν] [DecidableEq β] [Fintype α] [DecidableEq α] {P : Matrix β ν A} {B : Matrix ν β A}
+    {F : Matrix ν α A} {L : Matrix α ν A} (e : β ⊕ α ≃ ν) (hPB : P * B = 1) (hLF : L * F = 1)
+    (hPF : P * F = 0) {u : ν → A} (hu : P *ᵥ u = 0) : u = F *ᵥ (L *ᵥ u) := by
+  classical
+  have : Finite β := Finite.of_injective _ (e.injective.comp Sum.inl_injective)
+  cases nonempty_fintype β
+  have h₁ : P * (B - F * L * B) = 1 := by simp [Matrix.mul_sub, ← Matrix.mul_assoc, hPF, hPB]
+  have h₂ : L * (B - F * L * B) = 0 := by simp [Matrix.mul_sub, ← Matrix.mul_assoc, hLF]
+  have h : fromRows P L * fromCols (B - F * L * B) F = 1 := by
+    rw [fromRows_mul_fromCols, h₁, hPF, h₂, hLF, fromBlocks_one]
+  -- the square matrices are inverse on both sides
+  have h' := (mul_eq_one_comm_of_equiv e).1 h
+  rw [fromCols_mul_fromRows] at h'
+  calc u
+    _ = ((B - F * L * B) * P + F * L) *ᵥ u := by rw [h', one_mulVec]
+    _ = F *ᵥ (L *ᵥ u) := by simp [add_mulVec, ← mulVec_mulVec, hu]
+
+/-- **A left inverse of a frame from a Gram determinant with an added block.** If the matrix
+`R (F | p) + (0 b; 0 d)`, which changes only the columns of `p`, has a unit determinant, then `F`
+has a left inverse. In particular this holds for the Gram matrix `(F | p)ᴴ J (F | p)` with `d`
+added on the diagonal of the block of `p`. -/
+theorem exists_mul_eq_one_of_isUnit_det_mul_fromCols_add_fromBlocks {A ν α ρ : Type*} [CommRing A]
+    [Fintype ν] [Fintype α] [DecidableEq α] [Fintype ρ] [DecidableEq ρ] {F : Matrix ν α A}
+    {p : Matrix ν ρ A} {R : Matrix (α ⊕ ρ) ν A} {b : Matrix α ρ A} {d : Matrix ρ ρ A}
+    (h : IsUnit (det (R * fromCols F p + fromBlocks 0 b 0 d))) :
+    ∃ L : Matrix α ν A, L * F = 1 := by
+  set N := R * fromCols F p + fromBlocks 0 b 0 d
+  -- the columns `α` of `N` are `R F`, so the block `α × α` of `N⁻¹ N = 1` is `N⁻¹_{α, ·} R F`
+  have hN : N.submatrix id Sum.inl = R * F := by
+    ext i j
+    rcases i with i | i <;> simp [N, Matrix.mul_apply]
+  refine ⟨N⁻¹.submatrix Sum.inl id * R, ?_⟩
+  rw [Matrix.mul_assoc, ← hN, ← submatrix_mul _ _ _ _ _ Function.bijective_id, nonsing_inv_mul N h,
+    submatrix_one _ Sum.inl_injective]
+
+section Field
+
+variable {K m n : Type*} [Field K] [Fintype n]
+
+/-- Stacking a row `r` under a matrix `A` whose `mulVec` is surjective keeps `mulVec` surjective
+exactly when `r` is not a linear combination `c ᵥ* A` of the rows of `A`. -/
+theorem mulVec_surjective_fromRows_replicateRow_iff [Fintype m] {A : Matrix m n K}
+    (hA : A.mulVec.Surjective) (r : n → K) :
+    (A.fromRows (replicateRow Unit r)).mulVec.Surjective ↔ r ∉ Set.range (· ᵥ* A) := by
+  rw [mulVec_surjective_iff_linearIndependent_row] at hA ⊢
+  have hrow : (A.fromRows (replicateRow Unit r)).row = Sum.elim A.row fun _ ↦ r := by
+    ext (i | i) j <;> simp
+  rw [hrow, linearIndependent_sum]
+  simp only [Sum.elim_comp_inl, Sum.elim_comp_inr, Set.range_const, hA, true_and,
+    linearIndependent_unique_iff (v := fun _ : Unit ↦ r)]
+  have hspan : (Set.range fun c : m → K ↦ c ᵥ* A) = Submodule.span K (Set.range A.row) := by
+    rw [← range_vecMulLinear, LinearMap.coe_range, coe_vecMulLinear]
+  rw [hspan, SetLike.mem_coe, Submodule.disjoint_span_singleton]
+  exact ⟨fun ⟨hr, h⟩ hmem ↦ hr (h hmem), fun h ↦ ⟨fun hr ↦ h (hr ▸ zero_mem _),
+    fun hmem ↦ (h hmem).elim⟩⟩
+
+end Field
 
 end Matrix

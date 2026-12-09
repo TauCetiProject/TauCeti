@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Constructions
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Reducing
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Map
+public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.OneAddSq
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Resolvent
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Inversion
 
@@ -46,8 +47,11 @@ spectral measure of `T` on its real spectrum, pushed forward to `ℝ` along the 
 
 The spectral projections commute with `U`, and so does every bounded Borel function of `P_A`.
 Hence these operators intertwine `A` with itself: they preserve the domain of `A`, commute with `A`
-on it, and commute with every resolvent of `A`. Moreover `P_A` lives on the spectrum of `A`: the
-spectral projection of a Borel set of resolvent points vanishes.
+on it, and commute with every resolvent of `A`. Conversely, the bounded operators intertwining `A`
+with itself are exactly those commuting with every spectral projection: such an operator commutes
+with `U`, hence with its spectral projections, and an operator commuting with the spectral
+projections commutes with the resolvent at `i`, a spectral integral. Moreover `P_A` lives on the
+spectrum of `A`: the spectral projection of a Borel set of resolvent points vanishes.
 
 Finally, spectral support controls the quadratic form of `A`. Every `x ∈ dom A` is `v - U v`,
 and then `re ⟪A x, x⟫ = ∫ κ(w) ‖1 - w‖² dμ_v(w)` and `‖x‖² = ∫ ‖1 - w‖² dμ_v(w)` for the
@@ -78,6 +82,8 @@ a resolvent point of the part of `A` in the spectral subspace, with resolvent of
 * `IsSelfAdjoint.integral_spectralPVM_eq_resolvent`,
   `IsSelfAdjoint.integral_spectralPVM_resolventSymbol`: for nonreal `z`,
   `∫ (z - s)⁻¹ dP_A(s) = R(z)`.
+* `LinearPMap.invOneAddSq_eq_spectralPVM_integral`: `(1 + A²)⁻¹` is the spectral integral of
+  `t ↦ (1 + t²)⁻¹`.
 * `IsSelfAdjoint.eq_spectralPVM_iff`: the resolvent formula on the upper half-plane characterizes
   the spectral measure.
 * `IsSelfAdjoint.spectralPVM_toPMap_top`: for a bounded self-adjoint operator, the spectral measure
@@ -87,6 +93,8 @@ a resolvent point of the part of `A` in the spectral subspace, with resolvent of
   `A` and commute with `A` on it.
 * `IsSelfAdjoint.commute_spectralPVM_integral_resolvent`,
   `IsSelfAdjoint.commute_spectralPVM_proj_resolvent`: they commute with the resolvents.
+* `IsSelfAdjoint.intertwines_iff_forall_commute_spectralPVM_proj`: a bounded operator intertwines
+  `A` with itself exactly when it commutes with every spectral projection of `A`.
 * `IsSelfAdjoint.spectralPVM_proj_eq_zero_of_forall_mem_resolventSet`: the spectral projection of
   a Borel set of resolvent points vanishes.
 * `IsSelfAdjoint.mul_norm_sq_le_re_inner_of_mem_range_spectralPVM_proj`,
@@ -226,9 +234,8 @@ theorem _root_.IsSelfAdjoint.integral_spectralPVM_eq_resolvent (hA : IsSelfAdjoi
     ContinuousLinearMap.integral_spectralPVM]
   set g := BoundedBorelFunction.compStarAlgHom'
     (fun w : _root_.spectrum ℂ U => inverseCayleyCoord w) (by fun_prop) f
-  set w : BoundedBorelFunction (_root_.spectrum ℂ U) :=
-    BoundedBorelFunction.ofContinuousMap ((ContinuousMap.id ℂ).restrict (_root_.spectrum ℂ U))
-  have hw : U.borelCalculus w = U := U.borelCalculus_restrict_id
+  set w : BoundedBorelFunction (_root_.spectrum ℂ U) := U.spectrumId
+  have hw : U.borelCalculus w = U := U.borelCalculus_spectrumId
   -- On the Cayley side `z - A` has the symbol `w ↦ (z - i) - (z + i) w`, and `g` times this symbol
   -- is `1 - w` away from the null point `1`.
   have hgp : U.borelCalculus (g * (algebraMap ℂ _ (z - I) - (z + I) • w)) =
@@ -267,6 +274,26 @@ theorem _root_.IsSelfAdjoint.integral_spectralPVM_resolventSymbol (hA : IsSelfAd
     (A.spectralPVM hA).integral (BoundedBorelFunction.resolventSymbol z hz) = A.resolvent z :=
   hA.integral_spectralPVM_eq_resolvent hz _ (BoundedBorelFunction.resolventSymbol_apply z hz)
 
+/-- **`(1 + A²)⁻¹` is a spectral integral.** For a self-adjoint operator `A`, `(1 + A²)⁻¹` is the
+spectral integral of any bounded Borel symbol equal to `t ↦ (1 + t²)⁻¹`. -/
+theorem invOneAddSq_eq_spectralPVM_integral (hA : IsSelfAdjoint A) (f : BoundedBorelFunction ℝ)
+    (hf : ∀ t : ℝ, f t = ((1 + t ^ 2 : ℝ)⁻¹ : ℂ)) :
+    A.invOneAddSq = (A.spectralPVM hA).integral f := by
+  have hnegI : (-Complex.I).im ≠ 0 := by simp
+  have hI : Complex.I.im ≠ 0 := by simp
+  have hres : A.invOneAddSq = (A.spectralPVM hA).integral
+      (BoundedBorelFunction.resolventSymbol (-Complex.I) hnegI *
+        BoundedBorelFunction.resolventSymbol Complex.I hI) := by
+    simp [invOneAddSq_def, ContinuousLinearMap.mul_def,
+      hA.integral_spectralPVM_resolventSymbol]
+  rw [hres]
+  congr 1
+  ext t
+  simp only [_root_.mul_apply, BoundedBorelFunction.resolventSymbol_apply, hf]
+  have h1 : (-Complex.I - (t : ℂ)) * (Complex.I - (t : ℂ)) = ((1 + t ^ 2 : ℝ) : ℂ) := by
+    push_cast; linear_combination -Complex.I_sq
+  rw [← mul_inv, h1]
+
 /-- The spectral projections of a self-adjoint partial linear map commute with its Cayley
 transform. -/
 theorem _root_.IsSelfAdjoint.commute_cayley_spectralPVM_proj (hA : IsSelfAdjoint A) (B : Set ℝ)
@@ -303,9 +330,8 @@ theorem _root_.IsSelfAdjoint.intertwines_spectralPVM_proj (hA : IsSelfAdjoint A)
 commutes with its resolvent at every resolvent point. -/
 theorem _root_.IsSelfAdjoint.commute_spectralPVM_integral_resolvent (hA : IsSelfAdjoint A)
     (f : BoundedBorelFunction ℝ) {z : ℂ} (hz : z ∈ A.resolventSet) :
-    Commute ((A.spectralPVM hA).integral f) (A.resolvent z) := by
-  have h := (intertwines_iff_comp_resolvent_eq hz hz).mp (hA.intertwines_spectralPVM_integral f)
-  rwa [← ContinuousLinearMap.mul_def, ← ContinuousLinearMap.mul_def] at h
+    Commute ((A.spectralPVM hA).integral f) (A.resolvent z) :=
+  (intertwines_self_iff_commute_resolvent hz).mp (hA.intertwines_spectralPVM_integral f)
 
 /-- The spectral projections of a self-adjoint partial linear map commute with its resolvent at
 every resolvent point. -/
@@ -314,6 +340,23 @@ theorem _root_.IsSelfAdjoint.commute_spectralPVM_proj_resolvent (hA : IsSelfAdjo
     Commute ((A.spectralPVM hA).proj B hB) (A.resolvent z) := by
   simpa using
     hA.commute_spectralPVM_integral_resolvent (BoundedBorelFunction.indicator B hB 1) hz
+
+/-- **Spectral commutant.** A bounded operator `X` intertwines a self-adjoint partial linear map
+`A` with itself, preserving its domain and commuting with it there, exactly when `X` commutes
+with every spectral projection of `A`. -/
+theorem _root_.IsSelfAdjoint.intertwines_iff_forall_commute_spectralPVM_proj
+    (hA : IsSelfAdjoint A) (X : H →L[ℂ] H) :
+    A.Intertwines A X ↔ ∀ B hB, Commute ((A.spectralPVM hA).proj B hB) X := by
+  have := hA.isStarNormal_cayley
+  have hI : I ∈ A.resolventSet := hA.mem_resolventSet_of_im_ne_zero (by simp)
+  refine ⟨fun h B hB ↦ ?_, fun h ↦ ?_⟩
+  · rw [hA.spectralPVM_eq_map, ProjValMeasure.map_proj]
+    refine ((A.cayley.forall_commute_spectralPVM_proj_iff X).2 ((commute_iff_eq _ _).2 ?_) _ _).symm
+    rw [ContinuousLinearMap.mul_def, ContinuousLinearMap.mul_def]
+    exact h.comp_cayley_eq hA.neg_I_mem_resolventSet hA.neg_I_mem_resolventSet
+  · rw [intertwines_self_iff_commute_resolvent hI,
+      ← hA.integral_spectralPVM_resolventSymbol (by simp : I.im ≠ 0)]
+    exact ((A.spectralPVM hA).forall_commute_integral_iff X).2 (fun B hB ↦ (h B hB).symm) _
 
 /-- **The spectral measure lives on the spectrum.** The spectral projection of a Borel set of real
 resolvent points of a self-adjoint partial linear map vanishes. -/
@@ -507,6 +550,34 @@ theorem _root_.IsSelfAdjoint.spectralPVM_proj_Iio_eq_zero_iff (hA : IsSelfAdjoin
   obtain ⟨n, hn⟩ := exists_nat_one_div_lt (sub_pos.mpr (Set.mem_Iio.mp hs))
   exact Set.mem_iUnion.mpr ⟨n, Set.mem_Iic.mpr (by linarith)⟩
 
+/-- Spectral support above a real lower bound is equivalent to that lower bound on
+all original-domain diagonal forms. -/
+theorem _root_.IsSelfAdjoint.spectralPVM_ae_ge_iff (hA : IsSelfAdjoint A) (c : ℝ) :
+    (∀ᶠ t in (A.spectralPVM hA).ae, c ≤ t) ↔
+      ∀ x : A.domain, c * ‖(x : H)‖ ^ 2 ≤ re ⟪A x, x⟫_ℂ := by
+  constructor
+  · intro h
+    apply (hA.spectralPVM_proj_Iio_eq_zero_iff c).1
+    apply ((A.spectralPVM hA).proj_eq_zero_iff_compl_mem_ae _ measurableSet_Iio).2
+    filter_upwards [h] with t ht
+    exact not_lt.2 ht
+  · intro h
+    have hz := (hA.spectralPVM_proj_Iio_eq_zero_iff c).2 h
+    filter_upwards [((A.spectralPVM hA).proj_eq_zero_iff_compl_mem_ae _
+      measurableSet_Iio).1 hz] with t ht
+    exact not_lt.1 ht
+
+/-- Nonnegative original-domain diagonal forms give nonnegative spectral support. -/
+theorem _root_.IsSelfAdjoint.spectralPVM_ae_nonneg (hA : IsSelfAdjoint A)
+    (hpos : ∀ x : A.domain, 0 ≤ (inner ℂ (A x) (x : H)).re) :
+    ∀ᶠ t in (A.spectralPVM hA).ae, 0 ≤ t := by
+  apply (hA.spectralPVM_ae_ge_iff 0).2
+  intro x
+  calc
+    0 * ‖(x : H)‖ ^ 2 = 0 := zero_mul _
+    _ ≤ (inner ℂ (A x) (x : H)).re := hpos x
+    _ = RCLike.re (inner ℂ (A x) (x : H)) := (RCLike.re_to_complex).symm
+
 /-- **Spectral support below `c` and the upper form bound.** The spectral measure of a
 self-adjoint partial linear map `A` vanishes on `(c, ∞)` exactly when `re ⟪A x, x⟫ ≤ c ‖x‖²` for
 every `x ∈ dom A`. -/
@@ -531,6 +602,23 @@ theorem _root_.IsSelfAdjoint.spectralPVM_proj_Ioi_eq_zero_iff (hA : IsSelfAdjoin
     ((A.spectralPVM hA).proj_iUnion_eq_zero _ _ hε)
   obtain ⟨n, hn⟩ := exists_nat_one_div_lt (sub_pos.mpr (Set.mem_Ioi.mp hs))
   exact Set.mem_iUnion.mpr ⟨n, Set.mem_Ici.mpr (by linarith)⟩
+
+/-- Spectral support below a real upper bound is equivalent to that upper bound on
+all original-domain diagonal forms. -/
+theorem _root_.IsSelfAdjoint.spectralPVM_ae_le_iff (hA : IsSelfAdjoint A) (c : ℝ) :
+    (∀ᶠ t in (A.spectralPVM hA).ae, t ≤ c) ↔
+      ∀ x : A.domain, re ⟪A x, x⟫_ℂ ≤ c * ‖(x : H)‖ ^ 2 := by
+  constructor
+  · intro h
+    apply (hA.spectralPVM_proj_Ioi_eq_zero_iff c).1
+    apply ((A.spectralPVM hA).proj_eq_zero_iff_compl_mem_ae _ measurableSet_Ioi).2
+    filter_upwards [h] with t ht
+    exact not_lt.2 ht
+  · intro h
+    have hz := (hA.spectralPVM_proj_Ioi_eq_zero_iff c).2 h
+    filter_upwards [((A.spectralPVM hA).proj_eq_zero_iff_compl_mem_ae _
+      measurableSet_Ioi).1 hz] with t ht
+    exact not_lt.1 ht
 
 /-- **Uniqueness of the spectral measure.** A projection-valued measure `P` on `ℝ` is the spectral
 measure of a self-adjoint partial linear map `A` iff its diagonal measures represent the

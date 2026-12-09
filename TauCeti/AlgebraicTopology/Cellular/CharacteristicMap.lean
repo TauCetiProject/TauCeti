@@ -397,7 +397,7 @@ private lemma excisive_sigmaOpenShellPairToNeighborhoodPair (n : ℕ) :
           ⟨⟨x.val, interior_subset (s := Subtype.val ⁻¹' skeletonNeighborhood C n) hx⟩, rfl⟩
     · -- A point of `Xⁿ` outside `Xⁿ⁻¹` lies in an open `n`-cell.
       refine Or.inr fun (x : (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X)) hx ↦ ?_
-      obtain hx' | ⟨j, y, hy, hxy⟩ := mem_skeletonLT_or_exists_map x.property
+      obtain hx' | ⟨j, y, hy, hxy⟩ := mem_skeletonLT_succ_iff.1 x.property
       · exact (hx hx').elim
       · exact ⟨⟨j, y, mem_ball_zero_iff.2 hy⟩, Subtype.ext hxy⟩
 
@@ -540,18 +540,7 @@ instance isIso_twistedHomologyMap_characteristicPairMap (n k : ℕ)
       (TopPair.Hom.fst (skeletonPairToNeighborhood C n)).hom).obj L' ≅ L :=
     eqToIso (congrArg (fun g ↦ (LocalCoefficientSystem.pullback g).obj L') hid) ≪≫
       (pullbackIdIso _).app L
-  have hnat := TopPair.twistedHomologyMap_naturality (characteristicPairMap C n) _ η.hom k
-  have : IsIso ((sigmaDiskPair (cell C n) n).twistedHomologyCoefficientMap
-      ((LocalCoefficientSystem.pullback (TopPair.Hom.fst (characteristicPairMap C n)).hom).map
-        η.hom) k) := by
-    rw [← Functor.mapIso_hom]
-    infer_instance
-  have : IsIso ((sigmaDiskPair (cell C n) n).twistedHomologyCoefficientMap
-      ((LocalCoefficientSystem.pullback (TopPair.Hom.fst (characteristicPairMap C n)).hom).map
-        η.hom) k ≫ TopPair.twistedHomologyMap (characteristicPairMap C n) L k) := by
-    rw [← hnat]
-    infer_instance
-  rwa [isIso_comp_left_iff] at this
+  exact (TopPair.isIso_twistedHomologyMap_iff_of_iso (characteristicPairMap C n) _ η k).1 hcomp
 
 end LocalCoefficients
 

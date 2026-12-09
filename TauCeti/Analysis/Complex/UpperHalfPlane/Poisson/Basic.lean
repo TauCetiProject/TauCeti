@@ -54,6 +54,11 @@ kernel, `S[ν]` is holomorphic on `ℂ₊`, and `P[ν] = Re S[ν]` is therefore 
   `P(x + iy, t)` is `cauchyPDFReal` with location `0` and scale `y` at `t - x`, the Cauchy density
   when `y > 0` (for `y = 0` both vanish); with
   `TauCeti.upperHalfPlanePoissonKernel_add_mul_I_comm`, `P(x + iy, t) = P(t + iy, x)`.
+* `TauCeti.ofReal_upperHalfPlanePoissonKernel`: the Poisson kernel splits into Cauchy kernels,
+  `P(z, x) = (1 / (2πi)) (1 / (x - z) - 1 / (x - conj z))`.
+* `TauCeti.integral_norm_inv_ofReal_sub_sq`, `TauCeti.eLpNorm_inv_ofReal_sub`: off the real axis,
+  `∫ dx / |x - w|² = π / |Im w|`, so the Cauchy kernel `1 / (· - w)` lies in `L²(ℝ)` with norm
+  `√(π / |Im w|)`.
 * `TauCeti.setOf_lt_upperHalfPlanePoissonKernel`: the superlevel sets of `P(z, ·)` are balls
   centred at `Re z`.
 * `TauCeti.upperHalfPlanePoissonKernel_le`: `P(z, x) ≤ C(z) / (1 + x ^ 2)`.
@@ -150,6 +155,26 @@ theorem upperHalfPlanePoissonKernel_eq (z : ℂ) (x : ℝ) :
   have hinner : ⟪(I : ℂ), z⟫_ℝ = z.im := by simp [Complex.inner]
   rw [upperHalfPlanePoissonKernel_def, upperHalfPlaneNormal,
     halfSpacePoissonKernel_orthonormalBasisOneI_repr ⟨I, norm_I⟩, hinner, normSq_eq_norm_sq]
+
+/-- **The Poisson kernel splits into Cauchy kernels**:
+`P(z, x) = (1 / (2πi)) (1 / (x - z) - 1 / (x - conj z))`. -/
+theorem ofReal_upperHalfPlanePoissonKernel (z : ℂ) (x : ℝ) :
+    (upperHalfPlanePoissonKernel z x : ℂ) =
+      (2 * π * I)⁻¹ * (((x : ℂ) - z)⁻¹ - ((x : ℂ) - conj z)⁻¹) := by
+  rcases eq_or_ne ((x : ℂ) - z) 0 with h | h
+  · have hz : z = x := (sub_eq_zero.1 h).symm
+    subst hz
+    simp [upperHalfPlanePoissonKernel_eq]
+  have h' : (x : ℂ) - conj z ≠ 0 := by
+    rw [← conj_ofReal, ← map_sub]
+    exact (map_ne_zero _).2 h
+  have hn : (normSq ((x : ℂ) - z) : ℂ) = ((x : ℂ) - z) * ((x : ℂ) - conj z) := by
+    rw [← mul_conj, map_sub, conj_ofReal]
+  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
+  rw [upperHalfPlanePoissonKernel_eq, ofReal_div, ofReal_mul, hn, inv_sub_inv h h',
+    show (x : ℂ) - conj z - ((x : ℂ) - z) = z - conj z by ring, sub_conj]
+  push_cast
+  field_simp
 
 /-- The Poisson kernel is measurable in its boundary point. -/
 @[fun_prop]
@@ -373,6 +398,14 @@ theorem upperHalfPlanePoissonMeasure_absolutelyContinuous :
   rw [upperHalfPlanePoissonMeasure_eq_withDensity]
   exact withDensity_absolutelyContinuous _ _
 
+/-- The Poisson measure `dx / (1 + x ^ 2)` is at most Lebesgue measure, since its density is at
+most one. -/
+theorem upperHalfPlanePoissonMeasure_le_volume : upperHalfPlanePoissonMeasure ≤ volume := by
+  rw [upperHalfPlanePoissonMeasure_eq_withDensity]
+  refine (withDensity_mono (μ := volume) (g := 1) ?_).trans (withDensity_one (μ := volume)).le
+  refine .of_forall fun x ↦ ENNReal.ofReal_le_one.mpr ?_
+  exact inv_le_one_of_one_le₀ (by linarith [sq_nonneg x])
+
 /-- A function is integrable for the Poisson measure `dx / (1 + x ^ 2)` exactly when
 `h(x) / (1 + x ^ 2)` is Lebesgue integrable. -/
 theorem integrable_upperHalfPlanePoissonMeasure_iff_integrable_smul {E : Type*}
@@ -381,6 +414,12 @@ theorem integrable_upperHalfPlanePoissonMeasure_iff_integrable_smul {E : Type*}
   rw [upperHalfPlanePoissonMeasure_eq_withDensity,
     TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff (by fun_prop)
       (.of_forall fun _ ↦ by positivity)]
+
+/-- Lebesgue integrability implies integrability against the Poisson measure. -/
+theorem integrable_upperHalfPlanePoissonMeasure_of_integrable {E : Type*}
+    [NormedAddCommGroup E] {h : ℝ → E} (hh : Integrable h) :
+    Integrable h upperHalfPlanePoissonMeasure :=
+  hh.mono_measure upperHalfPlanePoissonMeasure_le_volume
 
 /-- A function integrable for the Poisson measure is Lebesgue a.e. strongly measurable, since the
 Poisson measure has an everywhere positive density. -/
@@ -532,6 +571,33 @@ theorem IsPoissonFinite.integrable_upperHalfPlanePoissonKernel {ν : Measure ℝ
     rw [h]
     exact (key (conj z) (by simpa using hz)).neg
 
+/-- The complex-valued Poisson kernel of a point in the upper half-plane lies in `L^q` for
+Lebesgue measure for every exponent `q ≥ 1`, since it is bounded and integrable. -/
+theorem memLp_upperHalfPlanePoissonKernel_ofReal {z : ℂ} (hz : 0 < z.im) {q : ℝ≥0∞}
+    (hq : 1 ≤ q) : MemLp (fun x : ℝ ↦ (upperHalfPlanePoissonKernel z x : ℂ)) q volume := by
+  let k := upperHalfPlanePoissonKernel z
+  have hk := isPoissonFinite_volume.integrable_upperHalfPlanePoissonKernel z
+  let C := 2 * (1 + z.re ^ 2) * max z.im z.im⁻¹ / Real.pi
+  have hC : 0 ≤ C := by dsimp only [C]; positivity
+  have hmax (x : ℝ) : k x ≤ C :=
+    (upperHalfPlanePoissonKernel_le hz.le x).trans (div_le_self hC (by nlinarith [sq_nonneg x]))
+  have hn (x : ℝ) : 0 ≤ k x := upperHalfPlanePoissonKernel_nonneg hz.le x
+  have hm : AEStronglyMeasurable (fun x : ℝ ↦ (k x : ℂ)) :=
+    Complex.continuous_ofReal.comp_aestronglyMeasurable hk.aestronglyMeasurable
+  have hnorm (x : ℝ) : ‖(k x : ℂ)‖ = k x := by rw [Complex.norm_real, Real.norm_of_nonneg (hn x)]
+  rcases eq_or_ne q ∞ with rfl | hq_top
+  · exact memLp_top_of_bound hm C (.of_forall fun x ↦ (hnorm x).trans_le (hmax x))
+  -- Off the endpoint `q = ∞`, `k ^ q ≤ C ^ (q - 1) * k` is integrable.
+  have hr : 1 ≤ q.toReal := by simpa using ENNReal.toReal_mono hq_top hq
+  refine (integrable_norm_rpow_iff hm (zero_lt_one.trans_le hq).ne' hq_top).1 <|
+    (hk.const_mul (C ^ (q.toReal - 1))).mono'
+      (hm.norm.aemeasurable.pow_const _).aestronglyMeasurable (.of_forall fun x ↦ ?_)
+  rw [Real.norm_of_nonneg (by positivity), hnorm]
+  calc k x ^ q.toReal = k x ^ (q.toReal - 1) * k x := by
+        rw [← Real.rpow_add_one' (hn x) (by linarith), sub_add_cancel]
+    _ ≤ C ^ (q.toReal - 1) * k x :=
+        mul_le_mul_of_nonneg_right (Real.rpow_le_rpow (hn x) (hmax x) (by linarith)) (hn x)
+
 /-- At every height, `x ↦ P(x + iy, t)` is Lebesgue integrable. -/
 theorem integrable_upperHalfPlanePoissonKernel_add_mul_I (y t : ℝ) :
     Integrable fun x : ℝ ↦ upperHalfPlanePoissonKernel (x + y * I) t := by
@@ -550,6 +616,50 @@ theorem isPoissonFinite_iff_integrable_upperHalfPlanePoissonKernel {ν : Measure
     ← abs_of_pos Real.pi_pos, ← abs_mul,
     ← subtractedResolventKernel_im_eq_pi_mul_upperHalfPlanePoissonKernel]
   exact inv_one_add_sq_le_mul_abs_im_subtractedResolventKernel hz x
+
+/-! ### The Cauchy kernel on the real line -/
+
+/-- Off the real axis, `|1 / (x - w)|² = (π / |Im w|) P(Re w + i |Im w|, x)`. -/
+theorem norm_inv_ofReal_sub_sq {w : ℂ} (hw : w.im ≠ 0) (x : ℝ) :
+    ‖((x : ℂ) - w)⁻¹‖ ^ 2 =
+      π / |w.im| * upperHalfPlanePoissonKernel (w.re + |w.im| * I) x := by
+  have : 0 < |w.im| := abs_pos.2 hw
+  have : 0 < (x - w.re) ^ 2 + w.im ^ 2 := by positivity
+  rw [norm_inv, inv_pow, Complex.sq_norm, normSq_ofReal_sub, upperHalfPlanePoissonKernel_eq,
+    normSq_ofReal_sub]
+  simp only [add_re, ofReal_re, mul_re, I_re, mul_zero, ofReal_im, I_im, mul_one, sub_self,
+    add_zero, add_im, mul_im, zero_add, sq_abs]
+  field_simp
+
+/-- Off the real axis, `x ↦ |1 / (x - w)|²` is integrable. -/
+theorem integrable_norm_inv_ofReal_sub_sq {w : ℂ} (hw : w.im ≠ 0) :
+    Integrable fun x : ℝ ↦ ‖((x : ℂ) - w)⁻¹‖ ^ 2 := by
+  simp_rw [norm_inv_ofReal_sub_sq hw]
+  exact (isPoissonFinite_volume.integrable_upperHalfPlanePoissonKernel _).const_mul _
+
+/-- **`∫ dx / |x - w|² = π / |Im w|`** for `w` off the real axis. -/
+theorem integral_norm_inv_ofReal_sub_sq {w : ℂ} (hw : w.im ≠ 0) :
+    ∫ x : ℝ, ‖((x : ℂ) - w)⁻¹‖ ^ 2 = π / |w.im| := by
+  simp_rw [norm_inv_ofReal_sub_sq hw]
+  rw [integral_const_mul, integral_upperHalfPlanePoissonKernel (by simpa using hw), mul_one]
+
+/-- **The `L²` norm of the Cauchy kernel**: `‖1 / (· - w)‖_{L²(ℝ)} = √(π / |Im w|)` for `w` off
+the real axis. -/
+theorem eLpNorm_inv_ofReal_sub {w : ℂ} (hw : w.im ≠ 0) :
+    eLpNorm (fun x : ℝ ↦ ((x : ℂ) - w)⁻¹) 2 volume = ENNReal.ofReal √(π / |w.im|) := by
+  have h (x : ℝ) : ‖((x : ℂ) - w)⁻¹‖ₑ ^ (2 : ℝ) = ENNReal.ofReal (‖((x : ℂ) - w)⁻¹‖ ^ 2) := by
+    rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm, ENNReal.rpow_two]
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top (by fun_prop)]
+  simp_rw [ENNReal.toReal_ofNat, h]
+  rw [← ofReal_integral_eq_lintegral_ofReal (integrable_norm_inv_ofReal_sub_sq hw)
+    (Eventually.of_forall fun x ↦ by positivity), integral_norm_inv_ofReal_sub_sq hw,
+    ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num), Real.sqrt_eq_rpow, one_div]
+
+/-- Off the real axis, the Cauchy kernel `x ↦ 1 / (x - w)` lies in `L²(ℝ)`. -/
+theorem memLp_inv_ofReal_sub {w : ℂ} (hw : w.im ≠ 0) :
+    MemLp (fun x : ℝ ↦ ((x : ℂ) - w)⁻¹) 2 volume := by
+  rw [memLp_iff, eLpNorm_inv_ofReal_sub hw]
+  exact ENNReal.ofReal_lt_top
 
 /-! ### The Poisson integral -/
 

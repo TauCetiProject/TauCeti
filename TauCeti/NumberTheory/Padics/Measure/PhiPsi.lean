@@ -12,7 +12,8 @@ public import TauCeti.NumberTheory.Padics.Measure.Moments
 public import TauCeti.NumberTheory.Padics.Measure.Multiples
 public import TauCeti.NumberTheory.Padics.Measure.Pushforward
 import TauCeti.NumberTheory.Padics.MahlerBasis.Basic
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import TauCeti.RingTheory.PowerSeries.Order
 
 /-!
 # The operators `φ` and `ψ` on measures on `ℤ_p`
@@ -109,6 +110,16 @@ theorem phiMeasure_dirac (x : ℤ_[p]) : phiMeasure (dirac R x) = dirac R ((p : 
 theorem phiMeasure_apply_one (μ : D(ℤ_[p], R)) : phiMeasure μ 1 = μ 1 := by
   rw [phiMeasure_apply, one_comp]
 
+/-- `φ` multiplies the `k`-th moment of an integral measure by `p ^ k`:
+`(φ μ) (x ^ k) = p ^ k μ (x ^ k)`. -/
+theorem phiMeasure_apply_id_pow (μ : D(ℤ_[p], ℤ_[p])) (k : ℕ) :
+    phiMeasure μ (ContinuousMap.id ℤ_[p] ^ k) =
+      (p : ℤ_[p]) ^ k * μ (ContinuousMap.id ℤ_[p] ^ k) := by
+  rw [phiMeasure_apply, ← smul_eq_mul, ← map_smul]
+  congr 1
+  ext x
+  simp [mul_pow]
+
 variable [Algebra ℤ_[p] R] [ContinuousSMul ℤ_[p] R]
 
 /-- **The Amice transform of a dilation**: the pushforward along multiplication by `m` composes
@@ -142,8 +153,7 @@ theorem amiceTransform_map_mulLeft_natCast (m : ℕ) (μ : D(ℤ_[p], R)) :
     rw [Finset.coe_range, Set.mem_Iio]
     by_contra h
     refine hk ?_
-    rw [coeff_of_lt_order _ ((Nat.cast_lt.mpr (by lia : n < k)).trans_le
-      (le_order_pow_of_constantCoeff_eq_zero k hG)), smul_zero]
+    rw [coeff_pow_eq_zero_of_lt hG (by lia : n < k), smul_zero]
 
 /-- **The Amice transform of `φ μ`** is the Amice transform of `μ` composed with
 `T ↦ (1 + T) ^ p - 1`: `A_(φ μ) (T) = A_μ ((1 + T) ^ p - 1)`. -/
@@ -244,6 +254,11 @@ theorem unitRestriction_eq_self_iff_psiMeasure_eq_zero (μ : D(ℤ_[p], R)) :
     unitRestriction μ = μ ↔ psiMeasure μ = 0 := by
   rw [unitRestriction_eq_self_iff_restrictMultiples_eq_zero,
     psiMeasure_eq_zero_iff_restrictMultiples_eq_zero]
+
+/-- `ψ` kills the unit restriction of every measure. -/
+@[simp]
+theorem psiMeasure_unitRestriction (μ : D(ℤ_[p], R)) : psiMeasure (unitRestriction μ) = 0 :=
+  (psiMeasure_eq_zero_iff_restrictMultiples_eq_zero _).2 (restrictMultiples_unitRestriction μ)
 
 /-- Dilation by a unit preserves the kernel of measure psi. -/
 theorem psiMeasure_map_mulLeft_unit_eq_zero

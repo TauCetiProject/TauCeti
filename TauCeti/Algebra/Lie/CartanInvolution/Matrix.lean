@@ -37,14 +37,15 @@ lies in one of them.
 
 The applications to `𝔰𝔬(p, q)`, `𝔰𝔲(p, q)` and `𝔰𝔭(2n, ℝ)` are in
 `TauCeti.Algebra.Lie.Orthogonal.Cartan`, `TauCeti.Algebra.Lie.IndefiniteUnitary.Cartan` and
-`TauCeti.Algebra.Lie.Symplectic.Cartan`.
+`TauCeti.Algebra.Lie.Symplectic.Cartan.Basic`.
 
 ## Main results
 
 * `TauCeti.reTraceForm_lie_apply`: `⟪[X, Y], Z⟫ = ⟪Y, [Xᴴ, Z]⟫`.
 * `LieSubalgebra.reTraceForm`: the restriction of `⟪X, Y⟫` to a real Lie subalgebra, a
-  positive-definite symmetric form (`LieSubalgebra.posDef_reTraceForm`) for which `ad X` has
-  adjoint `ad Xᴴ` (`LieSubalgebra.isAdjointPair_reTraceForm_ad`).
+  positive-definite, hence nondegenerate, symmetric form (`LieSubalgebra.posDef_reTraceForm`,
+  `LieSubalgebra.nondegenerate_reTraceForm`) for which `ad X` has adjoint `ad Xᴴ`
+  (`LieSubalgebra.isAdjointPair_reTraceForm_ad`).
 * `LieSubalgebra.mem_fixedSubalgebra_restrictNegConjTranspose_iff`,
   `LieSubalgebra.mem_cartanP_restrictNegConjTranspose_iff`: for `θ X = -Xᴴ`, `𝔨` is the
   skew-Hermitian and `𝔭` the Hermitian elements of `𝔤₀`.
@@ -98,6 +99,13 @@ theorem reTraceForm_apply (x y : L) :
     L.reTraceForm x y = TauCeti.reTraceForm 𝕜 n n (x : Matrix n n 𝕜) y := by
   simp [reTraceForm]
 
+open ComplexConjugate in
+/-- `Re tr(x yᴴ)` on a real Lie subalgebra of `𝔤𝔩_n(𝕜)` in matrix entries. -/
+theorem reTraceForm_apply_eq_sum (x y : L) :
+    L.reTraceForm x y =
+      ∑ a, ∑ b, RCLike.re (conj ((x : Matrix n n 𝕜) a b) * (y : Matrix n n 𝕜) a b) := by
+  rw [reTraceForm_apply, reTraceForm_eq_sum]
+
 /-- `Re tr(X Yᴴ)` is symmetric on a real Lie subalgebra of `𝔤𝔩_n(𝕜)`. -/
 theorem isSymm_reTraceForm : L.reTraceForm.IsSymm :=
   (TauCeti.isSymm_reTraceForm 𝕜 n n).compl₁₂ L.incl.toLinearMap
@@ -106,6 +114,10 @@ theorem isSymm_reTraceForm : L.reTraceForm.IsSymm :=
 theorem posDef_reTraceForm : L.reTraceForm.toQuadraticMap.PosDef :=
   LinearMap.BilinForm.posDef_toQuadraticMap_compl₁₂ _ (TauCeti.posDef_reTraceForm 𝕜 n n)
     L.incl.toLinearMap Subtype.val_injective
+
+/-- `Re tr(X Yᴴ)` is nondegenerate on a real Lie subalgebra of `𝔤𝔩_n(𝕜)`. -/
+theorem nondegenerate_reTraceForm : L.reTraceForm.Nondegenerate :=
+  L.reTraceForm.nondegenerate_of_anisotropic L.posDef_reTraceForm.anisotropic
 
 /-- For `x` in `L` with `xᴴ` in `L`, the adjoint of `ad x` for `Re tr(X Yᴴ)` on `L` is `ad xᴴ`. -/
 theorem isAdjointPair_reTraceForm_ad (x : L) (hx : (x : Matrix n n 𝕜)ᴴ ∈ L) :

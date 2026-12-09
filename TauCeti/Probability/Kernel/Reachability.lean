@@ -98,6 +98,11 @@ theorem Reaches.trans {x y z : S}
 @[simp] theorem Communicates.refl (x : S) : κ.Communicates x x :=
     ⟨Reaches.refl x, Reaches.refl x⟩
 
+/-- Every state belongs to its own communicating class. -/
+theorem mem_communicatingClass_self (x : S) :
+    x ∈ κ.communicatingClass x :=
+  (mem_communicatingClass_iff x x).mpr (Communicates.refl x)
+
 /-- Communication is symmetric. -/
 theorem Communicates.symm {x y : S} (h : κ.Communicates x y) : κ.Communicates y x :=
   ⟨h.2, h.1⟩
@@ -219,5 +224,13 @@ theorem Invariant.apply_singleton_pos
     (hπ : κ.Invariant π) (x : S) :
     0 < π {x} :=
   hπ.apply_singleton_pos_of_ne_zero (IsProbabilityMeasure.ne_zero π) x
+
+/-- Under counting-measure irreducibility, every nonzero finite invariant measure gives every
+singleton positive real mass. -/
+theorem Invariant.measureReal_singleton_pos
+    [IsIrreducible Measure.count κ] {μ : Measure S} [IsFiniteMeasure μ] [NeZero μ]
+    (hμ : κ.Invariant μ) (x : S) :
+    0 < μ.real {x} :=
+  ENNReal.toReal_pos (hμ.apply_singleton_pos_of_ne_zero (NeZero.ne μ) x).ne' (measure_ne_top _ _)
 
 end ProbabilityTheory.Kernel

@@ -56,73 +56,61 @@ lemma cellularIncidence_sphereMappingCone_eq_degree_mul (m : ℤ)
         (reducedSingularHomologyFunctor (ModuleCat.of R R) (n + 1)).map
           (TopCat.ofHom (f.comp ⟨ULift.down, continuous_uliftDown⟩)) =
       m • (reducedSingularHomologySphereIso (ModuleCat.of R R) b).inv) :
-    letI := sphereMappingConeCWComplex h f
+    letI := sphereMappingConeCWComplex h le_rfl f
     cellularIncidence (sphereMappingCone f) R (n + 1)
-        (sphereMappingConeSphereCell h f i) (sphereMappingConeTopCell h f) =
+        (sphereMappingConeSphereCell h le_rfl f i) (sphereMappingConeTopCell h le_rfl f) =
       (m : R) * sphereMappingConeOrientationUnit h R b i :=
   (exists_cellularIncidence_sphereMappingCone_eq_mul h R b i).choose_spec f m hf
-
-private lemma subsingleton_sphereCell :
-    letI := sphereMappingConeCWComplex h f
-    Subsingleton (cell (sphereMappingCone f) (n + 1)) := by
-  let := sphereMappingConeCWComplex h f
-  have hc := nat_card_cell_sphereMappingConeCWComplex h f (n + 1)
-  have hc' : Nat.card (cell (sphereMappingCone f) (n + 1)) = 1 := by
-    simpa using hc
-  exact (Nat.card_eq_one_iff_unique.mp hc').1
-
-private lemma subsingleton_topCell :
-    letI := sphereMappingConeCWComplex h f
-    Subsingleton (cell (sphereMappingCone f) (n + 1 + 1)) := by
-  let := sphereMappingConeCWComplex h f
-  exact ⟨fun a c ↦ (eq_sphereMappingConeTopCell h f a).trans
-    (eq_sphereMappingConeTopCell h f c).symm⟩
 
 /-- The coordinate of the top cell of the sphere mapping cone, with its characteristic-map
 orientation unchanged. -/
 def sphereMappingConeTopCoord :
-    letI := sphereMappingConeCWComplex h f
+    letI := sphereMappingConeCWComplex h le_rfl f
     (cellularChainComplex (sphereMappingCone f) (ModuleCat.of R R)).X (n + 1 + 1) ≃ₗ[R] R := by
-  letI := sphereMappingConeCWComplex h f
-  letI := subsingleton_topCell h f
-  exact cellularChainCoord (sphereMappingCone f) R (sphereMappingConeTopCell h f)
+  letI := sphereMappingConeCWComplex h le_rfl f
+  letI := uniqueTopCellSphereMappingConeCWComplex h le_rfl f
+  exact cellularChainCoord (sphereMappingCone f) R (sphereMappingConeTopCell h le_rfl f)
 
 /-- The coordinate of the sphere cell of the mapping cone, normalized to the orientation
 specified by `b`. The normalization is independent of the attaching map. -/
 def sphereMappingConeSphereCoord :
-    letI := sphereMappingConeCWComplex h f
+    letI := sphereMappingConeCWComplex h le_rfl f
     (cellularChainComplex (sphereMappingCone f) (ModuleCat.of R R)).X (n + 1) ≃ₗ[R] R := by
-  letI := sphereMappingConeCWComplex h f
-  letI := subsingleton_sphereCell h f
-  exact (cellularChainCoord (sphereMappingCone f) R (sphereMappingConeSphereCell h f i)).trans
+  letI := sphereMappingConeCWComplex h le_rfl f
+  letI := uniqueCellSphereMappingConeCWComplex h le_rfl f n.succ_ne_zero
+  exact
+    (cellularChainCoord (sphereMappingCone f) R (sphereMappingConeSphereCell h le_rfl f i)).trans
     ((sphereMappingConeOrientationUnit h R b i)⁻¹.mulRightLinearEquiv R)
 
 /-- The top coordinate sends the characteristic-map generator to `1`. -/
 @[simp]
 lemma sphereMappingConeTopCoord_basis :
-    letI := sphereMappingConeCWComplex h f
+    letI := sphereMappingConeCWComplex h le_rfl f
     sphereMappingConeTopCoord h R f
       (eqToHom (cellularChainComplex_X (sphereMappingCone f) (ModuleCat.of R R) _).symm
         ((cellularChainGroupIso (sphereMappingCone f) (ModuleCat.of R R) (n + 1 + 1)).inv
-          (Limits.Sigma.ι (fun _ ↦ ModuleCat.of R R) (sphereMappingConeTopCell h f) 1))) = 1 := by
-  let := sphereMappingConeCWComplex h f
-  let := subsingleton_topCell h f
+          (Limits.Sigma.ι (fun _ ↦ ModuleCat.of R R) (sphereMappingConeTopCell h le_rfl f) 1))) =
+      1 := by
+  let := sphereMappingConeCWComplex h le_rfl f
+  let := uniqueTopCellSphereMappingConeCWComplex h le_rfl f
   rw [sphereMappingConeTopCoord]
   simpa only [cellularChainBasis_apply] using
-    cellularChainCoord_cellularChainBasis (sphereMappingCone f) R (sphereMappingConeTopCell h f)
+    cellularChainCoord_cellularChainBasis (sphereMappingCone f) R
+      (sphereMappingConeTopCell h le_rfl f)
 
 /-- The lower coordinate sends the characteristic-map generator to the inverse orientation
 unit. -/
 @[simp]
 lemma sphereMappingConeSphereCoord_basis :
-    letI := sphereMappingConeCWComplex h f
+    letI := sphereMappingConeCWComplex h le_rfl f
     sphereMappingConeSphereCoord h R b i f
       (eqToHom (cellularChainComplex_X (sphereMappingCone f) (ModuleCat.of R R) _).symm
         ((cellularChainGroupIso (sphereMappingCone f) (ModuleCat.of R R) (n + 1)).inv
-          (Limits.Sigma.ι (fun _ ↦ ModuleCat.of R R) (sphereMappingConeSphereCell h f i) 1))) =
+          (Limits.Sigma.ι (fun _ ↦ ModuleCat.of R R)
+            (sphereMappingConeSphereCell h le_rfl f i) 1))) =
       ↑(sphereMappingConeOrientationUnit h R b i)⁻¹ := by
-  let := sphereMappingConeCWComplex h f
-  let := subsingleton_sphereCell h f
+  let := sphereMappingConeCWComplex h le_rfl f
+  let := uniqueCellSphereMappingConeCWComplex h le_rfl f n.succ_ne_zero
   rw [sphereMappingConeSphereCoord, LinearEquiv.trans_apply,
     Units.mulRightLinearEquiv_apply, ← cellularChainBasis_apply,
     cellularChainCoord_cellularChainBasis, one_mul]
@@ -130,26 +118,26 @@ lemma sphereMappingConeSphereCoord_basis :
 /-- Inverse top coordinates are multiples of the characteristic-map generator. -/
 @[simp]
 lemma sphereMappingConeTopCoord_symm_apply (r : R) :
-    letI := sphereMappingConeCWComplex h f
+    letI := sphereMappingConeCWComplex h le_rfl f
     (sphereMappingConeTopCoord h R f).symm r =
       eqToHom (cellularChainComplex_X (sphereMappingCone f) (ModuleCat.of R R) _).symm
         (r • cellularChainBasis (sphereMappingCone f) R (n + 1 + 1)
-          (sphereMappingConeTopCell h f)) := by
-  let := sphereMappingConeCWComplex h f
-  let := subsingleton_topCell h f
+          (sphereMappingConeTopCell h le_rfl f)) := by
+  let := sphereMappingConeCWComplex h le_rfl f
+  let := uniqueTopCellSphereMappingConeCWComplex h le_rfl f
   exact cellularChainCoord_symm_apply _ _ _ _
 
 /-- Inverse lower coordinates are multiples of the orientation-normalized sphere generator. -/
 @[simp]
 lemma sphereMappingConeSphereCoord_symm_apply (r : R) :
-    letI := sphereMappingConeCWComplex h f
+    letI := sphereMappingConeCWComplex h le_rfl f
     (sphereMappingConeSphereCoord h R b i f).symm r =
       eqToHom (cellularChainComplex_X (sphereMappingCone f) (ModuleCat.of R R) _).symm
         ((r * sphereMappingConeOrientationUnit h R b i) •
           cellularChainBasis (sphereMappingCone f) R (n + 1)
-            (sphereMappingConeSphereCell h f i)) := by
-  let := sphereMappingConeCWComplex h f
-  let := subsingleton_sphereCell h f
+            (sphereMappingConeSphereCell h le_rfl f i)) := by
+  let := sphereMappingConeCWComplex h le_rfl f
+  let := uniqueCellSphereMappingConeCWComplex h le_rfl f n.succ_ne_zero
   simp only [sphereMappingConeSphereCoord, LinearEquiv.symm_trans_apply,
     Units.mulRightLinearEquiv_apply, Units.symm_mulRightLinearEquiv,
     inv_inv, cellularChainCoord_symm_apply]
@@ -162,15 +150,15 @@ theorem sphereMappingConeSphereCoord_d (m : ℤ)
         (reducedSingularHomologyFunctor (ModuleCat.of R R) (n + 1)).map
           (TopCat.ofHom (f.comp ⟨ULift.down, continuous_uliftDown⟩)) =
       m • (reducedSingularHomologySphereIso (ModuleCat.of R R) b).inv) :
-    letI := sphereMappingConeCWComplex h f
+    letI := sphereMappingConeCWComplex h le_rfl f
     ∀ x : (cellularChainComplex (sphereMappingCone f) (ModuleCat.of R R)).X (n + 1 + 1),
       sphereMappingConeSphereCoord h R b i f
           ((cellularChainComplex (sphereMappingCone f) (ModuleCat.of R R)).d
             (n + 1 + 1) (n + 1) x) =
         sphereMappingConeTopCoord h R f x * (m : R) := by
-  let := sphereMappingConeCWComplex h f
-  let := subsingleton_sphereCell h f
-  let := subsingleton_topCell h f
+  let := sphereMappingConeCWComplex h le_rfl f
+  let := uniqueCellSphereMappingConeCWComplex h le_rfl f n.succ_ne_zero
+  let := uniqueTopCellSphereMappingConeCWComplex h le_rfl f
   intro x
   rw [sphereMappingConeSphereCoord, LinearEquiv.trans_apply,
     Units.mulRightLinearEquiv_apply, cellularChainCoord_d,

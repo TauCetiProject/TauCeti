@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.DifferentialOperator.LaplaceType.Basic
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Transpose.Existence
 public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.Geometry.Manifold.MFDeriv.Exp
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 
@@ -50,6 +51,8 @@ Euclidean metric, where `dV = dx` and `div ∂ₓ = 0`, taking `φ = sin` gives 
 * `LinearMap.isFormalTranspose_vectorFieldDerivation_add_mulLeft`,
   `LinearMap.formalTranspose_vectorFieldDerivation_add_mulLeft`: the transpose of `X + c` is
   `-X + (c - div X)`.
+* `LinearMap.exists_isFormalTranspose_vectorFieldDerivation_riemannianVolume`: with respect to
+  `dV`, differentiation along a vector field has a formal transpose of order at most one.
 * `LinearMap.isFormalTranspose_formalTranspose_riemannianVolume_of_mem_differentialOperators`,
   `LinearMap.formalTranspose_riemannianVolume_mem_differentialOperators`: a differential operator
   of order at most `m` has a formal transpose with respect to `dV`, again of order at most `m`.
@@ -160,8 +163,9 @@ theorem formalTranspose_vectorFieldDerivation_add_mulLeft
 
 variable {D : C^∞⟮I, M; ℝ⟯ →ₗ[ℝ] C^∞⟮I, M; ℝ⟯}
 
-/-- The transpose of differentiation along a vector field has order at most one. -/
-private theorem exists_isFormalTranspose_vectorFieldDerivation
+/-- With respect to the Riemannian volume, differentiation along a smooth vector field has a formal
+transpose of order at most one. -/
+theorem exists_isFormalTranspose_vectorFieldDerivation_riemannianVolume
     (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯) :
     ∃ D' ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ 1,
       (vectorFieldDerivation X : C^∞⟮I, M; ℝ⟯ →ₗ[ℝ] C^∞⟮I, M; ℝ⟯).IsFormalTranspose D'
@@ -174,20 +178,18 @@ private theorem exists_isFormalTranspose_vectorFieldDerivation
 differential operator on `C^∞(M)` has a formal transpose. -/
 theorem isFormalTranspose_formalTranspose_riemannianVolume_of_mem_differentialOperators {m : ℕ}
     (hD : D ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ m) :
-    D.IsFormalTranspose (D.formalTranspose (riemannianVolume I M)) (riemannianVolume I M) := by
-  obtain ⟨D', -, h⟩ := exists_isFormalTranspose_of_forall_vectorFieldDerivation
-    exists_isFormalTranspose_vectorFieldDerivation hD
-  exact h.isFormalTranspose_formalTranspose
+    D.IsFormalTranspose (D.formalTranspose (riemannianVolume I M)) (riemannianVolume I M) :=
+  isFormalTranspose_formalTranspose_of_forall_vectorFieldDerivation
+    exists_isFormalTranspose_vectorFieldDerivation_riemannianVolume hD
 
 /-- With respect to the Riemannian volume, the formal transpose of a differential operator of
 order at most `m` has order at most `m`. -/
 theorem formalTranspose_riemannianVolume_mem_differentialOperators {m : ℕ}
     (hD : D ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ m) :
     D.formalTranspose (riemannianVolume I M) ∈
-      differentialOperators ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ m := by
-  obtain ⟨D', hD', h⟩ := exists_isFormalTranspose_of_forall_vectorFieldDerivation
-    exists_isFormalTranspose_vectorFieldDerivation hD
-  rwa [h.formalTranspose_eq]
+      differentialOperators ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ m :=
+  formalTranspose_mem_differentialOperators_of_forall_vectorFieldDerivation
+    exists_isFormalTranspose_vectorFieldDerivation_riemannianVolume hD
 
 /-! ### The algebra of transposes -/
 
@@ -196,8 +198,8 @@ back. -/
 theorem formalTranspose_formalTranspose_riemannianVolume {m : ℕ}
     (hD : D ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ m) :
     (D.formalTranspose (riemannianVolume I M)).formalTranspose (riemannianVolume I M) = D :=
-  (isFormalTranspose_formalTranspose_riemannianVolume_of_mem_differentialOperators
-    hD).formalTranspose_formalTranspose
+  formalTranspose_formalTranspose_of_forall_vectorFieldDerivation
+    exists_isFormalTranspose_vectorFieldDerivation_riemannianVolume hD
 
 variable {D₁ D₂ : C^∞⟮I, M; ℝ⟯ →ₗ[ℝ] C^∞⟮I, M; ℝ⟯} {m k : ℕ}
 
@@ -208,14 +210,8 @@ theorem formalTranspose_riemannianVolume_add
     (hD₂ : D₂ ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ k) :
     (D₁ + D₂).formalTranspose (riemannianVolume I M) =
       D₁.formalTranspose (riemannianVolume I M) + D₂.formalTranspose (riemannianVolume I M) :=
-  ((isFormalTranspose_formalTranspose_riemannianVolume_of_mem_differentialOperators hD₁).add
-    (isFormalTranspose_formalTranspose_riemannianVolume_of_mem_differentialOperators hD₂)
-    (tsupport_differentialOperators_apply_subset hD₁)
-    (tsupport_differentialOperators_apply_subset hD₂)
-    (tsupport_differentialOperators_apply_subset
-      (formalTranspose_riemannianVolume_mem_differentialOperators hD₁))
-    (tsupport_differentialOperators_apply_subset
-      (formalTranspose_riemannianVolume_mem_differentialOperators hD₂))).formalTranspose_eq
+  formalTranspose_add_of_forall_vectorFieldDerivation
+    exists_isFormalTranspose_vectorFieldDerivation_riemannianVolume hD₁ hD₂
 
 /-- With respect to the Riemannian volume, the formal transpose of a difference of differential
 operators is the difference of their formal transposes. -/
@@ -224,14 +220,8 @@ theorem formalTranspose_riemannianVolume_sub
     (hD₂ : D₂ ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ k) :
     (D₁ - D₂).formalTranspose (riemannianVolume I M) =
       D₁.formalTranspose (riemannianVolume I M) - D₂.formalTranspose (riemannianVolume I M) :=
-  ((isFormalTranspose_formalTranspose_riemannianVolume_of_mem_differentialOperators hD₁).sub
-    (isFormalTranspose_formalTranspose_riemannianVolume_of_mem_differentialOperators hD₂)
-    (tsupport_differentialOperators_apply_subset hD₁)
-    (tsupport_differentialOperators_apply_subset hD₂)
-    (tsupport_differentialOperators_apply_subset
-      (formalTranspose_riemannianVolume_mem_differentialOperators hD₁))
-    (tsupport_differentialOperators_apply_subset
-      (formalTranspose_riemannianVolume_mem_differentialOperators hD₂))).formalTranspose_eq
+  formalTranspose_sub_of_forall_vectorFieldDerivation
+    exists_isFormalTranspose_vectorFieldDerivation_riemannianVolume hD₁ hD₂
 
 /-- **Transposition reverses composition.** With respect to the Riemannian volume, the formal
 transpose of a composition of differential operators is the composition of their formal transposes
@@ -241,11 +231,8 @@ theorem formalTranspose_riemannianVolume_comp
     (hD₂ : D₂ ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ k) :
     (D₁ ∘ₗ D₂).formalTranspose (riemannianVolume I M) =
       D₂.formalTranspose (riemannianVolume I M) ∘ₗ D₁.formalTranspose (riemannianVolume I M) :=
-  ((isFormalTranspose_formalTranspose_riemannianVolume_of_mem_differentialOperators hD₁).comp
-    (isFormalTranspose_formalTranspose_riemannianVolume_of_mem_differentialOperators hD₂)
-    (tsupport_differentialOperators_apply_subset hD₂)
-    (tsupport_differentialOperators_apply_subset
-      (formalTranspose_riemannianVolume_mem_differentialOperators hD₁))).formalTranspose_eq
+  formalTranspose_comp_of_forall_vectorFieldDerivation
+    exists_isFormalTranspose_vectorFieldDerivation_riemannianVolume hD₁ hD₂
 
 /-! ### The Laplace–Beltrami operator -/
 
@@ -283,16 +270,17 @@ theorem isFormalTranspose_vectorFieldDerivation_withDensity_exp
       (-(vectorFieldDerivation X : C^∞⟮I, M; ℝ⟯ →ₗ[ℝ] C^∞⟮I, M; ℝ⟯) -
         mulLeft ℝ (smoothDivergence I M X + vectorFieldDerivation X φ))
       ((riemannianVolume I M).withDensity fun x ↦ ENNReal.ofReal (Real.exp (φ x))) := by
-  let ρ : C^∞⟮I, M; ℝ⟯ := ⟨Real.exp ∘ φ, ContDiff.comp_contMDiff Real.contDiff_exp φ.contMDiff⟩
+  -- The weight `e^φ`; `Real.exp ∘ φ` is by definition `fun y ↦ Real.exp (φ y)`.
+  let ρ : C^∞⟮I, M; ℝ⟯ :=
+    ⟨fun y ↦ Real.exp (φ y), Real.contDiff_exp.comp_contMDiff φ.contMDiff⟩
+  have hρ : ⇑ρ = fun y ↦ Real.exp (φ y) := ContMDiffMap.coeFn_mk _ _
   -- The chain rule `X (e^φ) = e^φ X φ`.
   have hXρ : vectorFieldDerivation X ρ = ρ * vectorFieldDerivation X φ := by
     ext x
     have hφ : MDifferentiableAt I 𝓘(ℝ) φ x := φ.contMDiff.mdifferentiableAt (by simp)
     simp only [ContMDiffSection.vectorFieldDerivation_apply_apply, ContMDiffMap.coe_mul,
       Pi.mul_apply]
-    rw [show (ρ : M → ℝ) = Real.exp ∘ φ from ContMDiffMap.coeFn_mk _ _,
-      mvfderiv_scalar_comp hφ Real.differentiable_exp.differentiableAt, Real.deriv_exp,
-      _root_.smul_apply, smul_eq_mul, Function.comp_apply]
+    rw [hρ, mvfderiv_exp hφ, _root_.smul_apply, smul_eq_mul]
   refine (isFormalTranspose_vectorFieldDerivation X).withDensity (ρ := ρ)
     (fun x ↦ (Real.exp_pos _).le) fun g ↦ ?_
   ext x

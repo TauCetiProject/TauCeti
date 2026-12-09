@@ -37,7 +37,9 @@ that is from its Jordan type, by `Module.End.finrank_centralizer_eq_sum_sq_ker`.
   centralizer of `X`.
 * `TauCeti.GeneralLinear.centralizerHopfIdeal_le_ker_iff_commute` and
   `TauCeti.GeneralLinear.mem_quotientPointsSubgroup_centralizerHopfIdeal_iff`: the points of
-  `C_GL(X)` are the invertible matrices commuting with `X`.
+  `C_GL(X)` are the invertible matrices commuting with `X`;
+  `TauCeti.GeneralLinear.centralizerHopfIdeal_le_ker_iff_commute_map_genericMatrix` states this
+  for an algebra map out of the coordinate ring, through the generic matrix.
 * `TauCeti.GeneralLinear.centralizerPointsMulEquivUnits`: the `A`-points of `C_GL(X)` are the
   units of the centralizer of `X` in `Matrix (Fin n) (Fin n) A`.
 * `TauCeti.GeneralLinear.ringKrullDim_quotient_centralizerHopfIdeal_eq_finrank_centralizer`:
@@ -100,6 +102,18 @@ theorem centralizerHopfIdeal_le_ker_iff_commute
     tangentMatrix_adjointComodule_endOfPoint, tangentMatrix_tangentScalarExtensionEquiv_one_tmul,
     Units.mul_inv_eq_iff_eq_mul, commute_iff_eq]
 
+/-- **The points of the centralizer of a matrix**, for a point given as an algebra map `ψ` out of
+the coordinate ring of `GLₙ`: `ψ` kills the centralizer of `M` exactly when `M` commutes with the
+image of the generic matrix under `ψ`. -/
+theorem centralizerHopfIdeal_le_ker_iff_commute_map_genericMatrix (M : Matrix (Fin n) (Fin n) k)
+    (ψ : coordinateHopfAlgebra k n →ₐ[k] A) :
+    (centralizerHopfIdeal (coordinateHopfAlgebra k n) (cotangentDualMatrixEquiv.symm M)).toIdeal ≤
+        RingHom.ker ψ ↔
+      Commute (M.map (algebraMap k A)) ((genericMatrix k n).map ψ) := by
+  rw [← WithConv.ofConv_toConv ψ, centralizerHopfIdeal_le_ker_iff_commute,
+    LinearEquiv.apply_symm_apply, pointsMulEquiv_apply,
+    ← map_genericMatrix_eq_coe_pointToGeneralLinear, Commute.symm_iff]
+
 /-- **The points of the centralizer of a matrix.** A point of `GLₙ` lies in the subgroup cut out
 by the centralizer of `x` exactly when its matrix lies in the centralizer of the matrix of `x`. -/
 @[simp]
@@ -112,7 +126,7 @@ theorem mem_quotientPointsSubgroup_centralizerHopfIdeal_iff
         Subalgebra.centralizer A {(cotangentDualMatrixEquiv x).map (algebraMap k A)} := by
   rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff, Subalgebra.mem_centralizer_iff,
     Set.forall_mem_singleton, ← commute_iff_eq, Commute.symm_iff,
-    ← centralizerHopfIdeal_le_ker_iff_commute, IsConcreteLE.le_iff]
+    ← centralizerHopfIdeal_le_ker_iff_commute, IsMemLE.le_iff_mem_imp_mem]
   simp only [HopfIdeal.mem_toIdeal, RingHom.mem_ker]
 
 /-- Under `pointsMulEquiv`, the points of the centralizer of `x` are the invertible matrices

@@ -231,7 +231,7 @@ theorem surjective_evalFundamentalClass_incl :
   have h₂ : (ModuleCat.ofHom (LinearMap.toSpanSingleton ℤ M m ∘ₗ
       (fibreClassEquiv o hn hφ h).symm.toLinearMap)).hom
         (o.mapFundamentalClass hn (incl φ)) = m := by
-    simp only [ModuleCat.hom_ofHom, LinearMap.comp_apply, LinearEquiv.coe_coe, h₁,
+    simp only [ModuleCat.hom_ofHom, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, h₁,
       LinearMap.toSpanSingleton_apply]
     -- The scalar action on `M` is its `ModuleCat` module structure.
     exact @one_smul _ _ _ M.isModule.toDistribMulAction.toMulAction m

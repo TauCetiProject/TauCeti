@@ -1,0 +1,162 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.SpecialFunctions.Complex.Log
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+
+/-!
+# Basic identities for the complex principal logarithm
+
+The real part of `log (x / y)` is always `log ‖x‖ - log ‖y‖`, so the quotient rule
+`log (x / y) = log x - log y` for the principal logarithm holds exactly when the corresponding
+rule `arg (x / y) = arg x - arg y` holds for the principal argument, that is, when
+`arg x - arg y ∈ (-π, π]`.
+
+When `p₀` lies in `Complex.slitPlane`, its argument lies strictly in `(-π, π)`. Multiplying `p₀`
+by a perturbation `1 + u x` with `u → 0` shifts the argument by an amount tending to `0`, so the
+sum of arguments eventually stays in `(-π, π]` and the principal logarithm splits locally as
+`Complex.log (p₀ * (1 + u x)) = Complex.log p₀ + Complex.log (1 + u x)`.
+
+Where `log` is continuous within a set, it maps punctured neighbourhoods to punctured
+neighbourhoods. This supports identity theorems after lifting an accumulating set to logarithmic
+coordinates, including one-sided approaches to the branch cut.
+
+## Main results
+
+* `Complex.log_div_eq_sub_log_iff`: `log (x / y) = log x - log y` exactly when
+  `arg x - arg y ∈ (-π, π]`.
+* `Complex.log_div_of_re_pos`: if `0 < x.re` and `0 < y.re`, then `log (x / y) = log x - log y`.
+* `Complex.log_neg_eq_log_sub_pi_mul_I_iff`: `log (-z) = log z - π I` exactly when `z` lies in
+  the open upper half-plane or on the negative real axis.
+* `Real.re_log_one_sub_exp_ofReal_mul_I` gives the real part of the logarithm of a chord from
+  `1` using `Complex.norm_exp_I_mul_ofReal_sub_one`.
+* `Complex.eq_mul_one_add_cexp_neg_log_mul_sub_one`: scalar reconstruction
+  `y = p₀ * (1 + (exp (-log p₀) * y - 1))` for `p₀ ≠ 0`.
+* `Complex.exp_neg_natCast_mul_log_mul_pow`: `exp (-(n * log z)) * z ^ n = 1` for `z ≠ 0`, the
+  cancellation of `z ^ (-n)` against `z ^ n` written through the logarithm.
+* `Complex.eventually_log_mul_one_add`: for `p₀ ∈ Complex.slitPlane` and `u → 0` along a filter,
+  eventually `Complex.log (p₀ * (1 + u x)) = Complex.log p₀ + Complex.log (1 + u x)`.
+* `Complex.tendsto_log_ofReal_add_sub_log_ofReal`: for every `z : ℂ`,
+  `Complex.log (t + z) - Complex.log t → 0` as the real variable `t → +∞`.
+* `Complex.tendsto_log_nhdsWithin_inter_compl`: continuity within a set gives convergence of
+  `log` from punctured neighbourhoods to punctured neighbourhoods.
+-/
+
+public section
+
+open Filter Topology
+open scoped Real
+
+namespace Complex
+
+/-- The principal logarithm of a quotient is the difference of the principal logarithms exactly
+when the difference of the arguments lies in `(-π, π]`. -/
+theorem log_div_eq_sub_log_iff {x y : ℂ} (hx₀ : x ≠ 0) (hy₀ : y ≠ 0) :
+    log (x / y) = log x - log y ↔ arg x - arg y ∈ Set.Ioc (-Real.pi) Real.pi := by
+  rw [← arg_div_eq_sub_arg_iff hx₀ hy₀, Complex.ext_iff]
+  simp only [log_re, log_im, norm_div, sub_re, sub_im,
+    Real.log_div (norm_ne_zero_iff.mpr hx₀) (norm_ne_zero_iff.mpr hy₀), true_and]
+
+/-- The principal logarithm of the quotient of two points of the open right half-plane is the
+difference of their principal logarithms. -/
+theorem log_div_of_re_pos {x y : ℂ} (hx : 0 < x.re) (hy : 0 < y.re) :
+    log (x / y) = log x - log y := by
+  have hx₀ : x ≠ 0 := fun h ↦ hx.ne' (by rw [h, zero_re])
+  have hy₀ : y ≠ 0 := fun h ↦ hy.ne' (by rw [h, zero_re])
+  exact (log_div_eq_sub_log_iff hx₀ hy₀).2 <|
+    (arg_div_eq_sub_arg_iff hx₀ hy₀).1 (arg_div_of_re_pos hx hy)
+
+/-- The principal logarithm of `-z` is that of `z` minus `π I` exactly when the argument drops by
+`π`, that is, when `z` lies in the open upper half-plane or on the negative real axis. -/
+theorem log_neg_eq_log_sub_pi_mul_I_iff {z : ℂ} :
+    log (-z) = log z - π * I ↔ 0 < z.im ∨ z.im = 0 ∧ z.re < 0 := by
+  rw [← arg_neg_eq_arg_sub_pi_iff, Complex.ext_iff]
+  simp [log_re, log_im]
+
+/-- Scalar reconstruction of `y : ℂ` relative to a nonzero base point `p₀ : ℂ`:
+`y = p₀ * (1 + (Complex.exp (-Complex.log p₀) * y - 1))`. -/
+theorem eq_mul_one_add_cexp_neg_log_mul_sub_one (p₀ : ℂ) (hp₀ : p₀ ≠ 0) (y : ℂ) :
+    y = p₀ * (1 + (exp (-log p₀) * y - 1)) := by
+  rw [exp_neg, exp_log hp₀]
+  field_simp [hp₀]
+  ring
+
+/-- `exp (-(n * log z)) * z ^ n = 1` for `z ≠ 0` and `n : ℕ`: `exp (-(n * log z))` is the
+inverse of `z ^ n`. -/
+theorem exp_neg_natCast_mul_log_mul_pow {z : ℂ} (hz : z ≠ 0) (n : ℕ) :
+    exp (-(n * log z)) * z ^ n = 1 := by
+  rw [exp_neg, exp_natCast_mul, exp_log hz, inv_mul_cancel₀ (pow_ne_zero _ hz)]
+
+/-- Local branch law for the principal complex logarithm: when `p₀ ∈ Complex.slitPlane` and
+`u → 0` along `l`, eventually
+`Complex.log (p₀ * (1 + u x)) = Complex.log p₀ + Complex.log (1 + u x)`. -/
+theorem eventually_log_mul_one_add {α : Type*} {l : Filter α} (p₀ : ℂ)
+    (hp₀ : p₀ ∈ slitPlane) {u : α → ℂ} (hu : Tendsto u l (𝓝 0)) :
+    ∀ᶠ x in l, log (p₀ * (1 + u x)) = log p₀ + log (1 + u x) := by
+  have harg_ne : p₀.arg ≠ π := (mem_slitPlane_iff_arg.mp hp₀).1
+  have hp₀_ne : p₀ ≠ 0 := (mem_slitPlane_iff_arg.mp hp₀).2
+  have harg_lt : p₀.arg < π := lt_of_le_of_ne (arg_le_pi p₀) harg_ne
+  have harg_gt : -π < p₀.arg := neg_pi_lt_arg p₀
+  set ε : ℝ := min (π - p₀.arg) (p₀.arg + π)
+  have hε : 0 < ε := lt_min (sub_pos.mpr harg_lt) (by linarith)
+  have h1u : Tendsto (fun x => 1 + u x) l (𝓝 (1 : ℂ)) := by
+    simpa only [add_zero] using tendsto_const_nhds.add hu
+  have harg1u : Tendsto (fun x => (1 + u x).arg) l (𝓝 0) := by
+    simpa only [arg_one, Function.comp_def] using
+      (continuousAt_arg one_mem_slitPlane).tendsto.comp h1u
+  filter_upwards [h1u.eventually_ne one_ne_zero, harg1u.eventually (Metric.ball_mem_nhds 0 hε)]
+    with x hxne hxarg
+  rw [log_mul_eq_add_log_iff hp₀_ne hxne]
+  rw [Real.dist_eq, sub_zero, abs_lt] at hxarg
+  have hε1 : ε ≤ π - p₀.arg := min_le_left _ _
+  have hε2 : ε ≤ p₀.arg + π := min_le_right _ _
+  exact ⟨by linarith, by linarith⟩
+
+/-- A fixed complex shift does not change the principal logarithm at `+∞`: for every `z : ℂ`,
+`log (t + z) - log t → 0` as the real variable `t → +∞`. -/
+theorem tendsto_log_ofReal_add_sub_log_ofReal (z : ℂ) :
+    Tendsto (fun t : ℝ ↦ log ((t : ℂ) + z) - log (t : ℂ)) atTop (𝓝 0) := by
+  have h₁ : Tendsto (fun t : ℝ ↦ 1 + z * (t : ℂ)⁻¹) atTop (𝓝 1) := by
+    simpa using (tendsto_inv_atTop_zero.ofReal.const_mul z).const_add 1
+  have h₂ : Tendsto (fun t : ℝ ↦ log (1 + z * (t : ℂ)⁻¹)) atTop (𝓝 0) := by
+    simpa [Function.comp_def] using (continuousAt_clog one_mem_slitPlane).tendsto.comp h₁
+  refine h₂.congr' ?_
+  filter_upwards [eventually_gt_atTop 0, h₁.eventually_ne one_ne_zero] with t ht hne
+  -- factor out the positive real `t`, so that `log_ofReal_mul` splits the logarithm
+  have hfac : (t : ℂ) + z = t * (1 + z * (t : ℂ)⁻¹) := by
+    have ht0 : (t : ℂ) ≠ 0 := ofReal_ne_zero.mpr ht.ne'
+    field_simp
+  rw [hfac, log_ofReal_mul ht hne, ofReal_log ht.le]
+  ring
+
+open Set in
+/-- Where `log` is continuous within `S` at `z₀`, it maps `S ∖ {z₀}` near `z₀` to points near
+`log z₀` other than `log z₀`, since `exp ∘ log` is the identity on nonzero numbers. -/
+theorem tendsto_log_nhdsWithin_inter_compl {z₀ : ℂ} {S : Set ℂ}
+    (hS : ContinuousWithinAt log S z₀) : Tendsto log (𝓝[S ∩ {z₀}ᶜ] z₀) (𝓝[≠] (log z₀)) := by
+  refine tendsto_nhdsWithin_iff.2 ⟨(hS.mono inter_subset_left).tendsto, ?_⟩
+  -- near `z₀` and off it, `z` avoids every given point, in particular `0` and `exp (log z₀)`
+  have hne (w : ℂ) : ∀ᶠ z in 𝓝[S ∩ {z₀}ᶜ] z₀, z ≠ w := by
+    rcases eq_or_ne w z₀ with rfl | hw
+    · exact eventually_nhdsWithin_of_forall fun z hz => mem_compl_singleton_iff.1 hz.2
+    · exact eventually_nhdsWithin_of_eventually_nhds (eventually_ne_nhds hw.symm)
+  filter_upwards [hne 0, hne (exp (log z₀))] with z hz0 hz
+  exact mem_compl_singleton_iff.2 fun hlog => hz (by rw [← hlog, exp_log hz0])
+
+end Complex
+
+namespace Real
+
+/-- For any real angle `θ`, the real part of `log (1 - exp (θ i))` is the logarithm of the
+chord length `|2 * sin (θ / 2)|`. The absolute value may be omitted by `Real.log_abs`.
+The identity includes the zero chord because `Real.log 0 = 0`. -/
+theorem re_log_one_sub_exp_ofReal_mul_I (θ : ℝ) :
+    (Complex.log (1 - Complex.exp (θ * Complex.I))).re = log (2 * sin (θ / 2)) := by
+  rw [Complex.log_re, norm_sub_rev, mul_comm _ Complex.I, Complex.norm_exp_I_mul_ofReal_sub_one,
+    Real.norm_eq_abs, log_abs]
+
+end Real

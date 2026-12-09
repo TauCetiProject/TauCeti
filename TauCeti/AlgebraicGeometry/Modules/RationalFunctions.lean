@@ -62,9 +62,10 @@ condition and the `𝒪_X`-module structure automatic.
 * `TauCeti.AlgebraicGeometry.Scheme.rationalFunctionsMul`, multiplication by a rational function
   as an endomorphism of `𝒦_X`, obtained by pushing forward multiplication by the corresponding
   global function on `Spec K(X)`; `rationalFunctionsEquiv_rationalFunctionsMul_app` identifies it
-  with multiplication on sections, and `rationalFunctionsMul_mul` and `rationalFunctionsMul_one`
-  make it multiplicative, so that multiplying by a unit is an automorphism of `𝒦_X`
-  (`rationalFunctionsMul_comp_inv` and `rationalFunctionsMul_inv_comp`);
+  with multiplication on sections, `rationalFunctionsMul_zero` says multiplication by `0` is zero,
+  and `rationalFunctionsMul_mul` and `rationalFunctionsMul_one` make it multiplicative, so that
+  multiplying by a unit is an automorphism of `𝒦_X` (`rationalFunctionsMul_comp_inv` and
+  `rationalFunctionsMul_inv_comp`);
 * the module morphism `TauCeti.AlgebraicGeometry.Scheme.toRationalFunctions` is
   `X.germToFunctionField` on sections
   (`TauCeti.AlgebraicGeometry.Scheme.rationalFunctionsEquiv_toRationalFunctions_app`), is
@@ -553,9 +554,8 @@ variable (X)
 It is the pushforward along `Spec K(X) ⟶ X` of multiplication by the corresponding global
 function on `Spec K(X)`, so no sheaf-theoretic gluing is needed to build it. -/
 def rationalFunctionsMul (f : X.functionField) :
-    rationalFunctions X ⟶ rationalFunctions X := by
-  let _ : Nonempty ((⊤ : X.Opens) : Type u) := instNonemptyTop
-  exact (Scheme.Modules.pushforward (fromSpecFunctionField X)).map
+    rationalFunctions X ⟶ rationalFunctions X :=
+  (Scheme.Modules.pushforward (fromSpecFunctionField X)).map
     (Scheme.Modules.globalSectionsSmul (SheafOfModules.unit _)
       ((rationalFunctionsRingEquiv (X := X) ⊤).symm f))
 
@@ -567,7 +567,6 @@ theorem rationalFunctionsEquiv_rationalFunctionsMul_app (f : X.functionField) (U
     [Nonempty U] (s : Γ(rationalFunctions X, U)) :
     rationalFunctionsEquiv U (Scheme.Modules.Hom.app (rationalFunctionsMul X f) U s) =
       f * rationalFunctionsEquiv U s := by
-  let _ : Nonempty ((⊤ : X.Opens) : Type u) := instNonemptyTop
   -- The pushforward of a scalar multiplication acts on sections over `U` as the scalar
   -- multiplication over the preimage of `U`, which is multiplication in the ring of sections.
   have hval : rationalFunctionsSectionsEquiv X U
@@ -588,7 +587,6 @@ theorem rationalFunctionsEquiv_rationalFunctionsMul_app (f : X.functionField) (U
 @[simp]
 theorem rationalFunctionsMul_mul (f g : X.functionField) :
     rationalFunctionsMul X (f * g) = rationalFunctionsMul X g ≫ rationalFunctionsMul X f := by
-  let _ : Nonempty ((⊤ : X.Opens) : Type u) := instNonemptyTop
   simp only [rationalFunctionsMul, map_mul]
   let M : (Spec X.functionField).Modules :=
     SheafOfModules.unit (Spec X.functionField).ringCatSheaf
@@ -605,7 +603,6 @@ theorem rationalFunctionsMul_mul (f g : X.functionField) :
 /-- Multiplication by `1` is the identity. -/
 @[simp]
 theorem rationalFunctionsMul_one : rationalFunctionsMul X 1 = 𝟙 _ := by
-  let _ : Nonempty ((⊤ : X.Opens) : Type u) := instNonemptyTop
   simp only [rationalFunctionsMul, map_one]
   let M : (Spec X.functionField).Modules :=
     SheafOfModules.unit (Spec X.functionField).ringCatSheaf
@@ -615,6 +612,18 @@ theorem rationalFunctionsMul_one : rationalFunctionsMul X 1 = 𝟙 _ := by
   change F.map (Scheme.Modules.globalSectionsSmul M 1) = 𝟙 _
   rw [Scheme.Modules.globalSectionsSmul_one]
   exact F.map_id M
+
+/-- Multiplication by `0` is the zero endomorphism. -/
+@[simp]
+theorem rationalFunctionsMul_zero : rationalFunctionsMul X 0 = 0 := by
+  simp only [rationalFunctionsMul, map_zero]
+  let M : (Spec X.functionField).Modules :=
+    SheafOfModules.unit (Spec X.functionField).ringCatSheaf
+  let F := Scheme.Modules.pushforward (fromSpecFunctionField X)
+  -- As above, this definitional change only exposes the pushforward and scalar-multiplication
+  -- wrappers so their zero laws apply directly.
+  change F.map (Scheme.Modules.globalSectionsSmul M 0) = 0
+  rw [Scheme.Modules.globalSectionsSmul_zero, Functor.map_zero]
 
 /-- Multiplying by a unit `g` and then by `g⁻¹` is the identity on `𝒦_X`. -/
 @[simp]

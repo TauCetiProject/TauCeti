@@ -16,6 +16,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Integral.IntegrableOn
 import Mathlib.MeasureTheory.Integral.MeanInequalities
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
@@ -45,7 +46,8 @@ On a finite measure space, a weight `0 ≤ θ ≤ K` and a function with `‖g�
 
 `∫ θ² ‖g‖² ≤ (K^(2q' - 1) ∫ θ)^(1/q') (∫ ‖g‖^(2q))^(1/q)`
 
-for Hölder conjugate exponents `q, q'`, so the weighted integral is small when the mean of `θ` is
+for Hölder conjugate exponents `q, q'`, and the same with every exponent `γ ≥ 1` in place of `2`,
+so the weighted integral is small when the mean of `θ` is
 small. This is how the mean oscillation of the coefficients enters regularity estimates for
 divergence-form equations. Combined with a volume ratio `|t| = δ^N |s|`, it turns a decay estimate
 for integrals over `t ⊆ s` with such a weighted error into the same estimate for averages.
@@ -59,22 +61,34 @@ expected products without any independence assumption.
 * `TauCeti.lintegral_mul_le_of_inv_add_inv_eq`: the three-exponent Hölder inequality.
 * `TauCeti.lintegral_mul_le_rpow_mul_eLpNorm`: uniform `1 < p ≤ ∞` Hölder bound
   `∫⁻ k g ≤ (∫⁻ k ^ (1 - 1/p)⁻¹) ^ (1 - 1/p) * ‖g‖_p`.
+* `TauCeti.integral_rpow_mul_rpow_le`: Hölder's inequality `∫ f ^ p g ^ q ≤ (∫ f) ^ p (∫ g) ^ q`
+  for nonnegative integrable real functions and exponents with `p + q = 1`.
 * `TauCeti.lintegral_ofReal_rpow_mul_eNorm_le`: Hölder's inequality for `w ^ (γ - 1) ‖g‖ₑ`.
+* `TauCeti.lintegral_mul_sq_le_weighted`: Cauchy–Schwarz with reciprocal weights.
 * `TauCeti.integral_mul_inner_le`: the weighted Young inequality for a pairing.
 * `TauCeti.integral_mul_norm_sq_le_of_mul_le_integral_mul_inner` and
   `TauCeti.integral_mul_norm_sq_le_of_mul_le_integral_mul_inner_of_le`: weighted coercivity
   `δ ∫ w ‖η‖² ≤ ∫ w ⟪G, η⟫` bounds `∫ w ‖η‖²` by `δ⁻² ∫ w ‖G‖²`, also after changing to a
   comparable weight (`TauCeti.integral_mul_norm_sq_le_mul_of_le`).
-* `TauCeti.integral_sq_mul_norm_sq_le_of_ae_le`: Hölder's inequality with a bounded weight.
+* `TauCeti.integral_rpow_mul_norm_rpow_le_of_ae_le`: Hölder's inequality with a bounded weight,
+  at every exponent `γ ≥ 1`; `TauCeti.integral_sq_mul_norm_sq_le_of_ae_le` is the case `γ = 2`,
+  and `TauCeti.setAverage_rpow_mul_norm_rpow_le_of_ae_le` the form for averages.
 * `TauCeti.setAverage_le_of_setIntegral_le_add_sq_mul_norm_sq`: the averaged form of a decay
   estimate whose error is controlled by Hölder's inequality with a bounded weight.
 * `MeasureTheory.norm_integral_prod_le_inv_card_mul_sum_integral_norm_pow`:
   the absolute-moment bound for an integral of a finite product.
+* `MeasureTheory.sq_lintegral_le`: lower-integral Cauchy–Schwarz inequality; if `f` and `g` are
+  a.e. measurable and `h x ^ 2 ≤ f x * g x` almost everywhere with respect to `μ`, then
+  `(∫⁻ x, h x ∂μ) ^ 2 ≤ (∫⁻ x, f x ∂μ) * (∫⁻ x, g x ∂μ)`.
 
 ## References
 
 * G. B. Folland, *Real Analysis: Modern Techniques and Their Applications*, 2nd ed.,
   proof of Proposition 6.36.
+* `MeasureTheory.sq_lintegral_le` is adapted from `New.sq_lintegral_le` in
+  `grh/src/Lib/General/Measure/IdempotentKernel.lean`
+  (https://github.com/lsernau/grh-lean/blob/main/grh/src/Lib/General/Measure/IdempotentKernel.lean)
+  of `grh-lean` (Apache 2.0, Copyright 2026 Anthropic, PBC), weakened to an a.e. bound.
 -/
 
 public section
@@ -83,6 +97,33 @@ namespace TauCeti
 
 open MeasureTheory
 open scoped ENNReal InnerProductSpace
+
+/-- Weighted Cauchy–Schwarz for extended nonnegative functions. The weight must be positive
+and finite only where the product is nonzero, almost everywhere. -/
+theorem lintegral_mul_sq_le_weighted {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {f g w : α → ℝ≥0∞} (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
+    (hw : AEMeasurable w μ) (hw' : ∀ᵐ x ∂μ, f x * g x ≠ 0 → w x ≠ 0 ∧ w x ≠ ∞) :
+    (∫⁻ x, f x * g x ∂μ) ^ 2 ≤
+      (∫⁻ x, f x ^ 2 * w x ∂μ) * (∫⁻ x, g x ^ 2 / w x ∂μ) := by
+  have h := ENNReal.lintegral_mul_norm_pow_le (p := ((2 : ℕ) : ℝ)⁻¹) (q := ((2 : ℕ) : ℝ)⁻¹)
+    ((hf.pow_const (2 : ℕ)).mul hw) ((hg.pow_const (2 : ℕ)).div hw)
+    (by norm_num) (by norm_num) (by norm_num)
+  have heq : (fun x ↦ (f x ^ 2 * w x) ^ ((2 : ℕ) : ℝ)⁻¹ * (g x ^ 2 / w x) ^ ((2 : ℕ) : ℝ)⁻¹)
+      =ᵐ[μ] fun x ↦ f x * g x := by
+    filter_upwards [hw'] with x hx
+    by_cases hfg : f x * g x = 0
+    · rcases mul_eq_zero.mp hfg with h | h <;> simp [h, div_eq_mul_inv]
+    · obtain ⟨h₀, htop⟩ := hx hfg
+      have hprod : f x ^ 2 * w x * (g x ^ 2 / w x) = (f x * g x) ^ 2 := by
+        calc f x ^ 2 * w x * (g x ^ 2 / w x) = (f x ^ 2 * g x ^ 2) * (w x * (w x)⁻¹) := by
+              simp only [div_eq_mul_inv]
+              ac_rfl
+          _ = (f x * g x) ^ 2 := by simp only [ENNReal.mul_inv_cancel h₀ htop, mul_one, mul_pow]
+      rw [← ENNReal.mul_rpow_of_nonneg _ _ (by positivity), hprod]
+      exact ENNReal.pow_rpow_inv_natCast two_ne_zero _
+  simp only [Pi.mul_apply, Pi.div_apply] at h
+  rw [lintegral_congr_ae heq] at h
+  simpa only [mul_pow, ENNReal.rpow_inv_natCast_pow two_ne_zero] using pow_le_pow_left' h 2
 
 variable {β : Type*} [MeasurableSpace β] {ν : Measure β}
 
@@ -154,6 +195,33 @@ theorem lintegral_mul_le_rpow_mul_eLpNorm {k g : β → ℝ≥0∞} (hk : AEMeas
         rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 hq_top hk.aestronglyMeasurable, htoReal,
           one_div, inv_inv]
         simp only [eNorm_eq_self]
+
+/-- **Hölder's inequality with weights summing to one.** For nonnegative integrable real functions
+`f` and `g` and exponents `p, q ≥ 0` with `p + q = 1`,
+`∫ f ^ p g ^ q ≤ (∫ f) ^ p (∫ g) ^ q`. This is the real form of
+`ENNReal.lintegral_mul_norm_pow_le`. -/
+theorem integral_rpow_mul_rpow_le {f g : β → ℝ} (hf0 : 0 ≤ᵐ[ν] f) (hg0 : 0 ≤ᵐ[ν] g)
+    (hf : Integrable f ν) (hg : Integrable g ν) {p q : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q)
+    (hpq : p + q = 1) :
+    ∫ x, f x ^ p * g x ^ q ∂ν ≤ (∫ x, f x ∂ν) ^ p * (∫ x, g x ∂ν) ^ q := by
+  have hfi := integral_nonneg_of_ae hf0
+  have hgi := integral_nonneg_of_ae hg0
+  have hrhs := mul_nonneg (Real.rpow_nonneg hfi p) (Real.rpow_nonneg hgi q)
+  by_cases hi : Integrable (fun x ↦ f x ^ p * g x ^ q) ν
+  swap
+  · rwa [integral_undef hi]
+  have hpos : 0 ≤ᵐ[ν] fun x ↦ f x ^ p * g x ^ q := by
+    filter_upwards [hf0, hg0] with x hfx hgx
+    exact mul_nonneg (Real.rpow_nonneg hfx p) (Real.rpow_nonneg hgx q)
+  rw [← ENNReal.ofReal_le_ofReal_iff hrhs, ofReal_integral_eq_lintegral_ofReal hi hpos,
+    ENNReal.ofReal_mul (Real.rpow_nonneg hfi p), ← ENNReal.ofReal_rpow_of_nonneg hfi hp,
+    ← ENNReal.ofReal_rpow_of_nonneg hgi hq, ofReal_integral_eq_lintegral_ofReal hf hf0,
+    ofReal_integral_eq_lintegral_ofReal hg hg0]
+  refine le_of_eq_of_le (lintegral_congr_ae ?_) (ENNReal.lintegral_mul_norm_pow_le
+    hf.aemeasurable.ennreal_ofReal hg.aemeasurable.ennreal_ofReal hp hq hpq)
+  filter_upwards [hf0, hg0] with x hfx hgx
+  rw [ENNReal.ofReal_mul (Real.rpow_nonneg hfx p), ENNReal.ofReal_rpow_of_nonneg hfx hp,
+    ENNReal.ofReal_rpow_of_nonneg hgx hq]
 
 /-- **Hölder's inequality for a power times a norm.** If `p'` and `p` are conjugate exponents and
 `(γ - 1) p' = q`, then `∫⁻ w ^ (γ - 1) ‖g‖ₑ ≤ (∫⁻ w ^ q) ^ (1/p') ‖g‖_{Lᵖ}`. -/
@@ -250,51 +318,87 @@ theorem integral_mul_norm_sq_le_of_mul_le_integral_mul_inner_of_le {F : Type*}
         (by gcongr; exact integral_mul_norm_sq_le_mul_of_le hW hWw hwG)
     _ = E * E / δ ^ 2 * ∫ z, w z * ‖G z‖ ^ 2 ∂ν := by ring
 
+/-- **Hölder's inequality with a bounded weight, at exponent `γ`.** On a finite measure space, let
+`θ` be a measurable weight with `0 ≤ θ ≤ K` almost everywhere, let `γ ≥ 1`, and let
+`‖g‖ ∈ L^{γq}` for a pair of Hölder conjugate exponents `q, q'`. Then
+`∫ θ^γ ‖g‖^γ ≤ (K^(γq' - 1) ∫ θ)^(1/q') (∫ ‖g‖^(γq))^(1/q)`. -/
+theorem integral_rpow_mul_norm_rpow_le_of_ae_le {E : Type*} [NormedAddCommGroup E]
+    [IsFiniteMeasure ν] {θ : β → ℝ} {g : β → E} {K γ q q' : ℝ} (hγ : 1 ≤ γ)
+    (hq : q.HolderConjugate q') (hθm : AEStronglyMeasurable θ ν)
+    (hθ : ∀ᵐ x ∂ν, 0 ≤ θ x ∧ θ x ≤ K) (hg : MemLp g (ENNReal.ofReal (γ * q)) ν) :
+    ∫ x, θ x ^ γ * ‖g x‖ ^ γ ∂ν ≤
+      (K ^ (γ * q' - 1) * ∫ x, θ x ∂ν) ^ q'⁻¹ * (∫ x, ‖g x‖ ^ (γ * q) ∂ν) ^ q⁻¹ := by
+  have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
+  have hθi : Integrable θ ν := Integrable.of_bound hθm K (hθ.mono fun x hx => by
+    rw [Real.norm_of_nonneg hx.1]
+    exact hx.2)
+  -- Hölder's inequality with exponents `q'` and `q`.
+  have hgγ : MemLp (fun x => ‖g x‖ ^ γ) (ENNReal.ofReal q) ν := by
+    have h := hg.norm_rpow_div (ENNReal.ofReal γ)
+    rwa [← ENNReal.ofReal_div_of_pos hγ0, ENNReal.toReal_ofReal hγ0.le,
+      show γ * q / γ = q by field_simp] at h
+  have hθγ : MemLp (fun x => θ x ^ γ) (ENNReal.ofReal q') ν :=
+    MemLp.of_bound (hθm.aemeasurable.pow_const γ).aestronglyMeasurable (K ^ γ)
+      (hθ.mono fun x hx => by
+        rw [Real.norm_of_nonneg (Real.rpow_nonneg hx.1 _)]
+        exact Real.rpow_le_rpow hx.1 hx.2 hγ0.le)
+  have hHolder := integral_mul_le_Lp_mul_Lq_of_nonneg hq.symm
+    (hθ.mono fun x hx => Real.rpow_nonneg hx.1 γ)
+    (ae_of_all _ fun x => Real.rpow_nonneg (norm_nonneg (g x)) γ) hθγ hgγ
+  -- Since `0 ≤ θ ≤ K`, `(θ^γ)^q' = θ^(γq' - 1) θ ≤ K^(γq' - 1) θ`.
+  have hθq : ∫ x, (θ x ^ γ) ^ q' ∂ν ≤ K ^ (γ * q' - 1) * ∫ x, θ x ∂ν := by
+    rw [← integral_const_mul]
+    refine integral_mono_of_nonneg (hθ.mono fun x hx => Real.rpow_nonneg
+      (Real.rpow_nonneg hx.1 γ) q') (hθi.const_mul _) (hθ.mono fun x hx => ?_)
+    have h1 : 0 < γ * q' - 1 := by nlinarith [hq.symm.lt]
+    calc (θ x ^ γ) ^ q' = θ x ^ (γ * q' - 1) * θ x := by
+          rw [← Real.rpow_mul hx.1, ← Real.rpow_add_one' hx.1 (by linarith), sub_add_cancel]
+      _ ≤ K ^ (γ * q' - 1) * θ x :=
+          mul_le_mul_of_nonneg_right (Real.rpow_le_rpow hx.1 hx.2 h1.le) hx.1
+  have hgq : ∫ x, (‖g x‖ ^ γ) ^ q ∂ν = ∫ x, ‖g x‖ ^ (γ * q) ∂ν :=
+    integral_congr_ae (ae_of_all _ fun x => (Real.rpow_mul (norm_nonneg _) γ q).symm)
+  refine hHolder.trans ?_
+  rw [hgq, one_div, one_div]
+  exact mul_le_mul_of_nonneg_right (Real.rpow_le_rpow (integral_nonneg_of_ae
+    (hθ.mono fun x hx => Real.rpow_nonneg (Real.rpow_nonneg hx.1 γ) q')) hθq hq.symm.inv_nonneg)
+    (Real.rpow_nonneg (integral_nonneg fun x => by positivity) _)
+
+/-- **Hölder's inequality with a bounded weight, for averages.** Let `θ` be a measurable weight
+with `0 ≤ θ ≤ K` almost everywhere on a set `s`, let `γ ≥ 1`, and let `‖g‖ ∈ L^{γq}(s)` for a
+pair of Hölder conjugate exponents `q, q'`. Then
+`⨍_s θ^γ ‖g‖^γ ≤ (K^(γq' - 1) ⨍_s θ)^(1/q') (⨍_s ‖g‖^(γq))^(1/q)`: the normalization
+`|s|⁻¹ = |s|^(-1/q') |s|^(-1/q)` splits between the two factors. -/
+theorem setAverage_rpow_mul_norm_rpow_le_of_ae_le {E : Type*} [NormedAddCommGroup E] {s : Set β}
+    {θ : β → ℝ} {g : β → E} {K γ q q' : ℝ} (hγ : 1 ≤ γ)
+    (hq : q.HolderConjugate q') (hθm : AEStronglyMeasurable θ (ν.restrict s))
+    (hθ : ∀ᵐ x ∂ν.restrict s, 0 ≤ θ x ∧ θ x ≤ K)
+    (hg : MemLp g (ENNReal.ofReal (γ * q)) (ν.restrict s)) :
+    ⨍ x in s, θ x ^ γ * ‖g x‖ ^ γ ∂ν ≤
+      (K ^ (γ * q' - 1) * ⨍ x in s, θ x ∂ν) ^ q'⁻¹ * (⨍ x in s, ‖g x‖ ^ (γ * q) ∂ν) ^ q⁻¹ := by
+  -- On a set of infinite measure every average vanishes.
+  rcases eq_or_ne (ν s) ∞ with hs | hs
+  · simp only [setAverage_eq, measureReal_def, hs, ENNReal.toReal_top, inv_zero, zero_smul]
+    rw [mul_zero, Real.zero_rpow (inv_ne_zero hq.symm.pos.ne'), zero_mul]
+  have : IsFiniteMeasure (ν.restrict s) := isFiniteMeasure_restrict.2 hs
+  rw [setAverage_eq, setAverage_eq, setAverage_eq, smul_eq_mul, smul_eq_mul, smul_eq_mul,
+    mul_left_comm (K ^ (γ * q' - 1)), Real.mul_rpow_mul_mul_rpow_of_add_eq_one
+      (inv_nonneg.2 measureReal_nonneg) hq.symm.inv_add_inv_eq_one]
+  exact mul_le_mul_of_nonneg_left (integral_rpow_mul_norm_rpow_le_of_ae_le hγ hq hθm hθ hg)
+    (inv_nonneg.2 measureReal_nonneg)
+
 /-- **Hölder's inequality with a bounded weight.** On a finite measure space, let `θ` be a
 measurable weight with `0 ≤ θ ≤ K` almost everywhere, and let `‖g‖ ∈ L^{2q}` for a pair of Hölder
 conjugate exponents `q, q'`. Then
-`∫ θ² ‖g‖² ≤ (K^(2q' - 1) ∫ θ)^(1/q') (∫ ‖g‖^(2q))^(1/q)`. -/
+`∫ θ² ‖g‖² ≤ (K^(2q' - 1) ∫ θ)^(1/q') (∫ ‖g‖^(2q))^(1/q)`. This is the case `γ = 2` of
+`TauCeti.integral_rpow_mul_norm_rpow_le_of_ae_le`. -/
 theorem integral_sq_mul_norm_sq_le_of_ae_le {E : Type*} [NormedAddCommGroup E]
     [IsFiniteMeasure ν] {θ : β → ℝ} {g : β → E} {K q q' : ℝ} (hq : q.HolderConjugate q')
     (hθm : AEStronglyMeasurable θ ν) (hθ : ∀ᵐ x ∂ν, 0 ≤ θ x ∧ θ x ≤ K)
     (hg : MemLp g (ENNReal.ofReal (2 * q)) ν) :
     ∫ x, θ x ^ 2 * ‖g x‖ ^ 2 ∂ν ≤
       (K ^ (2 * q' - 1) * ∫ x, θ x ∂ν) ^ q'⁻¹ * (∫ x, ‖g x‖ ^ (2 * q) ∂ν) ^ q⁻¹ := by
-  have hθi : Integrable θ ν := Integrable.of_bound hθm K (hθ.mono fun x hx => by
-    rw [Real.norm_of_nonneg hx.1]
-    exact hx.2)
-  -- Hölder's inequality with exponents `q'` and `q`.
-  have hg2 : MemLp (fun x => ‖g x‖ ^ 2) (ENNReal.ofReal q) ν := by
-    have h := hg.norm_rpow_div (ENNReal.ofReal 2)
-    rw [← ENNReal.ofReal_div_of_pos two_pos, ENNReal.toReal_ofReal zero_le_two,
-      show 2 * q / 2 = q by ring] at h
-    simpa only [Real.rpow_two] using h
-  have hθ2 : MemLp (fun x => θ x ^ 2) (ENNReal.ofReal q') ν :=
-    MemLp.of_bound (hθm.pow 2) (K ^ 2) (hθ.mono fun x hx => by
-      rw [Real.norm_of_nonneg (sq_nonneg _)]
-      exact pow_le_pow_left₀ hx.1 hx.2 2)
-  have hHolder := integral_mul_le_Lp_mul_Lq_of_nonneg hq.symm
-    (ae_of_all _ fun x => sq_nonneg (θ x)) (ae_of_all _ fun x => sq_nonneg ‖g x‖) hθ2 hg2
-  -- Since `0 ≤ θ ≤ K`, `(θ²)^q' = θ^(2q' - 1) θ ≤ K^(2q' - 1) θ`.
-  have hθq : ∫ x, (θ x ^ 2) ^ q' ∂ν ≤ K ^ (2 * q' - 1) * ∫ x, θ x ∂ν := by
-    rw [← integral_const_mul]
-    refine integral_mono_of_nonneg (ae_of_all _ fun x => by positivity) (hθi.const_mul _)
-      (hθ.mono fun x hx => ?_)
-    have h1 : 0 < 2 * q' - 1 := by linarith [hq.symm.lt]
-    calc (θ x ^ 2) ^ q' = θ x ^ (2 * q' - 1) * θ x := by
-          rw [← Real.rpow_natCast, ← Real.rpow_mul hx.1, ← Real.rpow_add_one' hx.1 (by linarith)]
-          norm_num
-      _ ≤ K ^ (2 * q' - 1) * θ x :=
-          mul_le_mul_of_nonneg_right (Real.rpow_le_rpow hx.1 hx.2 h1.le) hx.1
-  have hgq : ∫ x, (‖g x‖ ^ 2) ^ q ∂ν = ∫ x, ‖g x‖ ^ (2 * q) ∂ν := by
-    refine integral_congr_ae (ae_of_all _ fun x => ?_)
-    simp only
-    rw [← Real.rpow_natCast, ← Real.rpow_mul (norm_nonneg _)]
-    norm_num
-  refine hHolder.trans ?_
-  rw [hgq, one_div, one_div]
-  exact mul_le_mul_of_nonneg_right (Real.rpow_le_rpow (integral_nonneg fun x => by positivity)
-    hθq hq.symm.inv_nonneg) (Real.rpow_nonneg (integral_nonneg fun x => by positivity) _)
+  simpa only [Real.rpow_two] using
+    integral_rpow_mul_norm_rpow_le_of_ae_le one_le_two hq hθm hθ hg
 
 /-- **Averaged form of a decay estimate with a Hölder-controlled error.** Let `|t| = δ^N |s|` with
 `δ > 0` and `0 < |s| < ∞`, let `θ` be measurable on `s` with `0 ≤ θ ≤ K` there, and let
@@ -342,6 +446,8 @@ end TauCeti
 
 namespace MeasureTheory
 
+open scoped ENNReal
+
 /-- For a nonempty finite set `s` of cardinality `k`, the norm of the integral of the product
 over `s` is bounded by the average of the `k`th absolute moments. No independence or finiteness
 of the underlying measure is needed. -/
@@ -371,5 +477,18 @@ theorem norm_integral_prod_le_inv_card_mul_sum_integral_norm_pow {Ω ι 𝕜 : T
     (Filter.Eventually.of_forall hpoint)
   simpa only [integral_finsetSum _ fun i hi ↦ (hf i hi).const_mul _, integral_const_mul,
     Finset.mul_sum] using hbound
+
+/-- **Cauchy–Schwarz inequality for lower Lebesgue integrals.** If `f` and `g` are a.e. measurable
+and `h x ^ 2 ≤ f x * g x` almost everywhere with respect to `μ`, then
+`(∫⁻ x, h x ∂μ) ^ 2 ≤ (∫⁻ x, f x ∂μ) * (∫⁻ x, g x ∂μ)`. -/
+theorem sq_lintegral_le {Z : Type*} [MeasurableSpace Z] {μ : Measure Z} {f g h : Z → ℝ≥0∞}
+    (hf : AEMeasurable f μ) (hg : AEMeasurable g μ) (h_sq : ∀ᵐ x ∂μ, h x ^ 2 ≤ f x * g x) :
+    (∫⁻ x, h x ∂μ) ^ 2 ≤ (∫⁻ x, f x ∂μ) * (∫⁻ x, g x ∂μ) := by
+  rw [ENNReal.sq_le_mul_iff]
+  calc ∫⁻ x, h x ∂μ
+      ≤ ∫⁻ x, f x ^ (2 : ℝ)⁻¹ * g x ^ (2 : ℝ)⁻¹ ∂μ :=
+        lintegral_mono_ae (h_sq.mono fun _ hx ↦ ENNReal.sq_le_mul_iff.mp hx)
+    _ ≤ (∫⁻ x, f x ∂μ) ^ (2 : ℝ)⁻¹ * (∫⁻ x, g x ∂μ) ^ (2 : ℝ)⁻¹ :=
+        ENNReal.lintegral_mul_norm_pow_le hf hg (by positivity) (by positivity) (by norm_num)
 
 end MeasureTheory

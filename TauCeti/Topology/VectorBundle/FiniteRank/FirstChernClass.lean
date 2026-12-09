@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.VectorBundle.FiniteRank.Basic
-public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass
+public import TauCeti.Topology.VectorBundle.FiniteRank.Biproduct
+public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass.Additive
 
 /-!
 # The first Chern class of a complex finite-rank core
@@ -23,6 +23,12 @@ empty base every first Chern class vanishes (`TauCeti.firstChernClass_eq_zero_of
 first Chern class of a trivial core vanishes (`firstChernClass_trivial`), and that of the core
 presenting an actual complex vector bundle is the first Chern class of the bundle
 (`firstChernClass_ofBundle`).
+
+The first Chern class is additive under Whitney sums of cores (`firstChernClass_whitneySum`):
+the Whitney sum of cores reconstructs Mathlib's direct-sum bundle
+(`TauCeti.FiniteRankBundleCore.whitneySumTotalSpaceHomeomorph`), so this is the Whitney sum
+formula `TauCeti.firstChernClass_prod_eq_add`. In particular a trivial summand does not change the
+first Chern class.
 -/
 
 public section
@@ -88,5 +94,16 @@ theorem firstChernClass_trivial (n : ℕ) : (trivial ℂ B n).firstChernClass = 
     (s := fun i _ ↦ Module.finBasis ℂ (Fin n → ℂ) i)
     (fun _ ↦ continuous_trivial_iff.2 ⟨continuous_id, continuous_const⟩)
     fun _ ↦ (Module.finBasis ℂ (Fin n → ℂ)).linearIndependent
+
+/-- **The Whitney sum formula for the first Chern class of cores**: for complex cores `C` and `D`
+over any topological space, `c₁(C ⊕ D) = c₁(C) + c₁(D)`. -/
+@[simp]
+theorem firstChernClass_whitneySum (C D : FiniteRankBundleCore ℂ B) :
+    (whitneySum C D).firstChernClass = C.firstChernClass + D.firstChernClass := by
+  rw [firstChernClass_def, firstChernClass_def, firstChernClass_def,
+    ← _root_.TauCeti.firstChernClass_prod_eq_add]
+  exact firstChernClass_eq_of_fiberwise (φ := whitneySumFiberEquiv C D)
+    ((whitneySumTotalSpaceHomeomorph C D).continuous.congr
+      (whitneySumTotalSpaceHomeomorph_apply C D))
 
 end TauCeti.FiniteRankBundleCore

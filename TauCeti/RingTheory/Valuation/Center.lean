@@ -35,6 +35,10 @@ centre `P`. For a group acting compatibly on `B` and `L`, the centre of `g • A
 * `Valuation.asIdeal_heightOneSpectrum`: the underlying ideal is the centre ideal.
 * `ValuationSubring.IsCenteredAt A P`: `A` contains `B` and `P` is its centre on `B`; it is
   `Valuation.centerIdeal` of the valuation of `A` (`ValuationSubring.IsCenteredAt.eq_centerIdeal`).
+* `ValuationSubring.IsCenteredAt.ne_top_of_ne_bot`: a valuation subring with nonzero centre on a
+  subring is proper.
+* `ValuationSubring.IsCenteredAt.comap`: pulling back a valuation subring along a field map in a
+  scalar tower preserves its centre.
 * `ValuationSubring.IsCenteredAt.smul`: the centre of `g • A` is `g • P`.
 
 The comparison of a valuation subring with the localization at its centre is in
@@ -196,6 +200,48 @@ theorem isPrime (h : A.IsCenteredAt P) : P.IsPrime :=
 theorem unique (h : A.IsCenteredAt P) (h' : A.IsCenteredAt Q) : P = Q := by
   ext b
   rw [← h.algebraMap_mem_nonunits_iff, h'.algebraMap_mem_nonunits_iff]
+
+/-- A valuation subring centred at a nonzero ideal of a ring embedded in `L` is not `L`: a nonzero
+element of the centre is a nonzero nonunit. -/
+theorem ne_top_of_ne_bot (h : A.IsCenteredAt P) (hB : Function.Injective (algebraMap B L))
+    (hP : P ≠ ⊥) : A ≠ ⊤ := by
+  rintro rfl
+  obtain ⟨b, hbP, hb0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hP
+  have hb := (h.algebraMap_mem_nonunits_iff b).mpr hbP
+  rw [mem_nonunits_iff_or, or_iff_left (not_not.mpr (mem_top _)), map_eq_zero_iff _ hB] at hb
+  exact hb0 hb
+
+/-- Pulling back a valuation subring along a field map in a scalar tower preserves its centre. -/
+theorem comap {K : Type*} [Field K] [Algebra B K] [Algebra K L] [IsScalarTower B K L]
+    (h : A.IsCenteredAt P) : (A.comap (algebraMap K L)).IsCenteredAt P where
+  algebraMap_mem b := by
+    rw [mem_comap, ← IsScalarTower.algebraMap_apply B K L]
+    exact h.algebraMap_mem b
+  algebraMap_mem_nonunits_iff b := by
+    rw [mem_nonunits_comap, ← IsScalarTower.algebraMap_apply B K L]
+    exact h.algebraMap_mem_nonunits_iff b
+
+/-- A valuation subring centred at a prime of `C` is centred at the prime of `B` below it, for a
+scalar tower `B → C → L`. -/
+theorem under {C : Type*} [CommRing C] [Algebra B C] [Algebra C L] [IsScalarTower B C L]
+    {Q : Ideal C} (h : A.IsCenteredAt Q) : A.IsCenteredAt (Q.under B) where
+  algebraMap_mem b := by
+    rw [IsScalarTower.algebraMap_apply B C L]
+    exact h.algebraMap_mem _
+  algebraMap_mem_nonunits_iff b := by
+    rw [IsScalarTower.algebraMap_apply B C L, h.algebraMap_mem_nonunits_iff, Ideal.mem_under]
+
+/-- A translate of a valuation subring centred at `P` by a map fixing the image of `B` is still
+centred at `P`. -/
+theorem smul_of_forall_smul_algebraMap {G : Type*} [Group G] [MulSemiringAction G L]
+    (h : A.IsCenteredAt P) {g : G} (hg : ∀ b, g • algebraMap B L b = algebraMap B L b) :
+    (g • A).IsCenteredAt P where
+  algebraMap_mem b := by
+    rw [← hg b, mem_pointwise_smul_iff_inv_smul_mem, inv_smul_smul]
+    exact h.algebraMap_mem b
+  algebraMap_mem_nonunits_iff b := by
+    rw [← hg b, smul_mem_nonunits_pointwise_smul_iff]
+    exact h.algebraMap_mem_nonunits_iff b
 
 section Action
 

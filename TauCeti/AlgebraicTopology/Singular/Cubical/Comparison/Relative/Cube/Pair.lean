@@ -72,6 +72,8 @@ on `[Iⁿ⁺²]` forces `[Iⁿ⁺²]` to correspond to a unit of `k`.
 
 * `TauCeti.mapsTo_upCube_boundary`: the identity cube sends the boundary of the cube into the
   subspace of the cube pair.
+* `TauCeti.cubeBoundaryPairHom_fst_comp_upCube`: a cube is the image of the identity cube under the
+  map of pairs it defines.
 * `TauCeti.cubeBoundaryPairCycle`: the fundamental relative cycle of the cube pair.
 * `TauCeti.homologyMap_cubeBoundaryPairHom_cubeBoundaryPairCycle`: `c_*[Iᵐ⁺¹] = [c]` in relative
   cubical homology.
@@ -127,6 +129,14 @@ lemma mapsTo_upCube_boundary (m : ℕ) :
       (range (cubeBoundaryPair.{u} m).map) :=
   fun y hy ↦ ⟨⟨ULift.up y, hy⟩, rfl⟩
 
+/-- A cube `c` of the ambient space of a pair is the image of the identity cube `upCube m` under the
+map of pairs `TauCeti.cubeBoundaryPairHom c hc` that it defines. -/
+lemma cubeBoundaryPairHom_fst_comp_upCube {P : TopPair.{u}} {m : ℕ} (c : SingularCube P.fst m)
+    (hc : MapsTo c (Cube.boundary (Fin m)) (range P.map)) :
+    (TopPair.Hom.fst (cubeBoundaryPairHom c hc)).hom.comp
+      (upCube.{u} m : SingularCube (cubeBoundaryPair.{u} m).fst m) = c :=
+  ContinuousMap.ext fun _ ↦ cubeBoundaryPairHom_fst_apply c hc _
+
 /-- The fundamental relative cycle of the cube pair `(Iᵐ⁺¹, ∂Iᵐ⁺¹)`: the identity cube `upCube`,
 as a relative cycle of the normalized cubical chains with coefficients in `k`. -/
 def cubeBoundaryPairCycle (m : ℕ) :
@@ -142,6 +152,15 @@ theorem iCycles_cubeBoundaryPairCycle (m : ℕ) :
         (upCube.{u} (m + 1) : SingularCube (cubeBoundaryPair.{u} (m + 1)).fst (m + 1)) :=
   TopPair.iCycles_cubicalCycleOfCube ..
 
+/-- The identity cube represents the class of the fundamental cycle of the cube pair. -/
+theorem isCubicalRepresentative_ofCube_upCube (m : ℕ) :
+    (cubeBoundaryPair.{u} (m + 1)).IsCubicalRepresentative k
+      (NormalizedCubicalChain.ofCube _ k (upCube.{u} (m + 1)))
+      (((cubeBoundaryPair.{u} (m + 1)).cubicalChainComplex k).homologyπ (m + 1)
+        (cubeBoundaryPairCycle k m)) :=
+  (TopPair.isCubicalRepresentative_iff _ _).2 ⟨_, by
+    rw [iCycles_cubeBoundaryPairCycle]; exact TopPair.cokernel_π_f_ofCube k _, rfl⟩
+
 /-- The map of pairs `c : (Iᵐ⁺¹, ∂Iᵐ⁺¹) ⟶ P` given by a cube `c` sends the class of the fundamental
 cycle of the cube pair to the class of `c` in relative cubical homology. -/
 theorem homologyMap_cubeBoundaryPairHom_cubeBoundaryPairCycle {P : TopPair.{u}} {m : ℕ}
@@ -152,9 +171,7 @@ theorem homologyMap_cubeBoundaryPairHom_cubeBoundaryPairCycle {P : TopPair.{u}} 
           (cubeBoundaryPairCycle k m)) =
       (P.cubicalChainComplex k).homologyπ (m + 1) (TopPair.cubicalCycleOfCube k c hc) := by
   -- The cube `c ∘ upCube` is `c`.
-  have hcid : (TopPair.Hom.fst (cubeBoundaryPairHom c hc)).hom.comp
-      (upCube.{u} (m + 1) : SingularCube (cubeBoundaryPair.{u} (m + 1)).fst (m + 1)) = c :=
-    ContinuousMap.ext fun y ↦ cubeBoundaryPairHom_fst_apply c hc _
+  have hcid := cubeBoundaryPairHom_fst_comp_upCube c hc
   rw [← ModuleCat.comp_apply, HomologicalComplex.homologyπ_naturality, ModuleCat.comp_apply]
   exact congrArg _ ((TopPair.cyclesMap_cubicalCycleOfCube k _ _ _ (by rw [hcid]; exact hc)).trans
     (by simp only [hcid]))

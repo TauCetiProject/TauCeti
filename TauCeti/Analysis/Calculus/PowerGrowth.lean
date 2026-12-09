@@ -219,7 +219,8 @@ theorem rpow_mul_add_le_rpow_mul_add_of_mul_le_mul_deriv_add {f : ℝ → ℝ} {
     linear_combination hσ hσI + hgap - (B * (1 + C * σ)) * hpow - σ ^ n * hBA
   have ht : 0 < t := hs.trans_le hst
   have hexp : Real.exp (∫ σ in s..t, k σ) = (t / (1 + C * t)) ^ α / (s / (1 + C * s)) ^ α := by
-    rw [intervalIntegral.integral_const_mul, integral_inv_mul_one_add_mul hs ht hC,
+    rw [intervalIntegral.integral_const_mul, integral_inv_mul_one_add_mul fun σ hσ ↦ by
+      have := (lt_min hs ht).trans_le hσ.1; positivity,
       Real.rpow_def_of_pos (by positivity), Real.rpow_def_of_pos (by positivity), ← Real.exp_sub]
     ring_nf
   have key := mul_exp_integral_le_of_mul_le_deriv hst hg hgs hkg

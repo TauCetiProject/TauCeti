@@ -29,13 +29,15 @@ omitting types theorem, specialize to first-order logic.
 
 ## Main results
 
+* `FirstOrder.Language.BoundedFormula.toInf_injective`: the embedding of finitary formulas is
+  injective.
 * `FirstOrder.Language.Fragment.mem_firstOrder_iff`: the members of the first-order image are
   exactly the images of finitary formulas.
 * `FirstOrder.Language.Fragment.formationClosed_firstOrder`: the first-order image is
   formation-closed.
 * `FirstOrder.Language.Fragment.FormationClosed.firstOrder_le` and
-  `FirstOrder.Language.Fragment.formationClosure_empty`: the first-order image lies below every
-  formation-closed fragment, so it is the least one, the formation closure of the empty set.
+  `FirstOrder.Language.Fragment.formationClosure_bot`: the first-order image lies below every
+  formation-closed fragment, so it is the least one, the formation closure of the empty fragment.
 * `FirstOrder.Language.Fragment.firstOrder_countable`: over a language with countably many
   function and relation symbols, the first-order image is countable.
 * `FirstOrder.Language.Fragment.map_firstOrder_le`,
@@ -114,6 +116,29 @@ private theorem exists_toInf_eq_mapBound :
       (Fin.snoc (fun i => (f i).castSucc) (Fin.last k))
     exact ⟨ψ.all, by rw [toInf_all, toInf_all, mapBound_all, h]⟩
 
+/-- The embedding of finitary formulas into the infinitary syntax is injective. -/
+theorem toInf_injective :
+    Function.Injective (toInf : L.BoundedFormula α n → L.BoundedFormulaInf ι α n) := by
+  intro φ ψ h
+  induction φ with
+  | falsum => cases ψ <;> simp_all
+  | equal t₁ t₂ => cases ψ <;> simp_all
+  | rel R ts => cases ψ <;> simp_all
+  | imp φ₁ φ₂ ih₁ ih₂ =>
+    cases ψ <;> simp only [toInf_imp, toInf_falsum, toInf_equal, toInf_rel, toInf_all,
+      reduceCtorEq, BoundedFormulaInf.imp.injEq] at h
+    rw [ih₁ h.1, ih₂ h.2]
+  | all φ ih =>
+    cases ψ <;> simp only [toInf_imp, toInf_falsum, toInf_equal, toInf_rel, toInf_all,
+      reduceCtorEq, BoundedFormulaInf.all.injEq] at h
+    rw [ih h]
+
+/-- Two finitary formulas have the same infinitary embedding exactly when they are equal. -/
+@[simp]
+theorem toInf_inj {φ ψ : L.BoundedFormula α n} :
+    (φ.toInf : L.BoundedFormulaInf ι α n) = ψ.toInf ↔ φ = ψ :=
+  toInf_injective.eq_iff
+
 end BoundedFormula
 
 namespace Fragment
@@ -185,11 +210,12 @@ theorem FormationClosed.firstOrder_le {A : Fragment L} (hA : A.FormationClosed) 
   exact hA.toOmega_mem φ
 
 /-- **The first-order image is the least formation-closed fragment**: it is the formation closure
-of the empty set. -/
-theorem formationClosure_empty : formationClosure (∅ : Set (Σ n, L.BoundedFormulaω Empty n)) =
-    firstOrder L :=
-  le_antisymm ((formationClosure_le_iff formationClosed_firstOrder).2 (Set.empty_subset _))
-    (formationClosed_formationClosure ∅).firstOrder_le
+of the empty fragment. -/
+@[simp]
+theorem formationClosure_bot : formationClosure (⊥ : Fragment L) = firstOrder L :=
+  le_antisymm
+    (formationClosure.closure_min bot_le (isClosed_formationClosure.2 formationClosed_firstOrder))
+    (formationClosed_formationClosure ⊥).firstOrder_le
 
 /-- Over a language with countably many function and relation symbols, the first-order image is
 countable. -/

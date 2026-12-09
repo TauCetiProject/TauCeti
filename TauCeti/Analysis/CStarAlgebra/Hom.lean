@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Hom
-public import TauCeti.Topology.Algebra.Ring.TwoSidedIdeal
+public import TauCeti.Topology.Algebra.Ring.TwoSidedIdeal.Basic
 public import Mathlib.Topology.MetricSpace.Equicontinuity
 
 /-!
@@ -33,6 +33,12 @@ pointwise Cauchy on a dense set converges pointwise to a `⋆`-homomorphism
 (`NonUnitalStarAlgHom.exists_tendsto_of_cauchySeq`), and that pointwise convergence passes to
 convergent arguments (`NonUnitalStarAlgHom.tendsto_apply_of_tendsto`).
 These are the limit steps of approximate intertwining arguments.
+
+If a `⋆`-homomorphism `Φ` carries a `⋆`-algebra `X` bijectively onto a C⋆-algebra, then every
+`⋆`-homomorphism `Ψ` from `X` into a C⋆-algebra satisfies `‖Ψ x‖ ≤ ‖Φ x‖`
+(`NonUnitalStarAlgHom.norm_apply_le_of_bijective`), with equality when `Ψ` is injective
+(`NonUnitalStarAlgHom.norm_apply_eq_of_bijective`): `Ψ ∘ Φ⁻¹` is a `⋆`-homomorphism between
+C⋆-algebras, hence contractive, and isometric when injective.
 -/
 
 public section
@@ -91,6 +97,11 @@ def toContinuousLinearMap (φ : A →⋆ₙₐ[ℂ] B) : A →L[ℂ] B :=
 theorem coe_toContinuousLinearMap (φ : A →⋆ₙₐ[ℂ] B) : ⇑φ.toContinuousLinearMap = φ :=
   (rfl)
 
+/-- The zero nonunital star algebra homomorphism gives the zero continuous linear map. -/
+@[simp] theorem toContinuousLinearMap_zero : (0 : A →⋆ₙₐ[ℂ] B).toContinuousLinearMap = 0 := by
+  ext a
+  simp only [coe_toContinuousLinearMap, _root_.zero_apply, zero_apply]
+
 /-- A `⋆`-homomorphism between C⋆-algebras has norm at most `1` as a continuous linear map. -/
 theorem norm_toContinuousLinearMap_le (φ : A →⋆ₙₐ[ℂ] B) : ‖φ.toContinuousLinearMap‖ ≤ 1 :=
   LinearMap.mkContinuous_norm_le _ zero_le_one _
@@ -102,7 +113,7 @@ namespace StarAlgEquiv
 variable {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
 
 /-- A star-algebra equivalence between C⋆-algebras preserves the extended norm. -/
-theorem eNorm_map {F : Type*} [EquivLike F A B] [NonUnitalAlgEquivClass F ℂ A B]
+theorem eNorm_map {F : Type*} [EquivLike F A B] [AlgEquivClass F ℂ A B]
     [StarHomClass F A B] (φ : F) (a : A) : ‖φ a‖ₑ = ‖a‖ₑ := by
   simp only [eNorm_eq_nnNorm, StarAlgEquiv.nnNorm_map]
 
@@ -258,5 +269,30 @@ theorem tendsto_apply_of_tendsto {ι : Type*} {l : Filter ι} {f : ι → F} {g 
     _ ≤ dist (x i) a + dist (f i a) (g a) := by
         gcongr
         exact dist_apply_le (f i) (x i) a
+
+end NonUnitalStarAlgHom
+
+namespace NonUnitalStarAlgHom
+
+variable {X C D : Type*} [NonUnitalNonAssocSemiring X] [DistribMulAction ℂ X] [Star X]
+  [NonUnitalCStarAlgebra C] [NonUnitalCStarAlgebra D] {Φ : X →⋆ₙₐ[ℂ] D}
+
+/-- If a `⋆`-homomorphism `Φ` carries `X` bijectively onto a C⋆-algebra, every `⋆`-homomorphism
+`Ψ` from `X` into a C⋆-algebra satisfies `‖Ψ x‖ ≤ ‖Φ x‖`: `Ψ ∘ Φ⁻¹` is contractive. -/
+theorem norm_apply_le_of_bijective (Ψ : X →⋆ₙₐ[ℂ] C) (hΦ : Function.Bijective Φ) (x : X) :
+    ‖Ψ x‖ ≤ ‖Φ x‖ := by
+  let e := StarAlgEquiv.ofBijective Φ hΦ
+  have hg : (ofClass e.symm : D →⋆ₙₐ[ℂ] X) (Φ x) = x := e.symm_apply_apply x
+  simpa only [comp_apply, hg] using norm_apply_le (Ψ.comp (ofClass e.symm)) (Φ x)
+
+/-- If a `⋆`-homomorphism `Φ` carries `X` bijectively onto a C⋆-algebra, every injective
+`⋆`-homomorphism `Ψ` from `X` into a C⋆-algebra satisfies `‖Ψ x‖ = ‖Φ x‖`: `Ψ ∘ Φ⁻¹` is
+isometric. -/
+theorem norm_apply_eq_of_bijective {Ψ : X →⋆ₙₐ[ℂ] C} (hΨ : Function.Injective Ψ)
+    (hΦ : Function.Bijective Φ) (x : X) : ‖Ψ x‖ = ‖Φ x‖ := by
+  let e := StarAlgEquiv.ofBijective Φ hΦ
+  have hg : (ofClass e.symm : D →⋆ₙₐ[ℂ] X) (Φ x) = x := e.symm_apply_apply x
+  simpa only [comp_apply, hg] using
+    norm_map (Ψ.comp (ofClass e.symm)) (hΨ.comp e.symm.injective) (Φ x)
 
 end NonUnitalStarAlgHom

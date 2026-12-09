@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.EndLinearization.Chart
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds
+import TauCeti.Analysis.Calculus.ContDiff.Prod
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.Analysis.Complex.ThricePuncturedSphere.MovingEnds
 import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 import TauCeti.Topology.Instances.Real.TSupport
@@ -68,8 +70,10 @@ chart as a strictly monotone function of the longitudinal coordinate
 The patching of the end estimates of `D_u` with the interior estimate into the semi-Fredholm
 estimate on the whole sphere is
 `exists_forall_sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearization_add_of_movingEnds`
-in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.SemiFredholm`; the corresponding
-patching for the formal adjoint is not treated here.
+in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.SemiFredholm`, and the corresponding
+patching for the formal adjoint is
+`exists_forall_sum_setIntegral_add_le_mul_integral_floerLinearizationAdjoint_add_of_movingEnds`
+there.
 
 ## References
 
@@ -238,14 +242,13 @@ theorem
           (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x
             Complex.I) u ξ z‖ ^ 2 := by
-  set ψ := realChart fun z ↦ c i + a i * zero.cylindricalEndLift z with hψ
+  set ψ := realChart fun z ↦ c i + a i * zero.cylindricalEndLift z
   have hpb (ζ : ℝ × ℝ) (hζ : 2 < ζ.1) :=
     Floer.perturbationPullback_realChart_puncturedSpherePerturbation_of_two_le (Hout := Hout) hH ha
       hsep hout i hζ.le
   -- Beyond `s = 0` the chart avoids the centers.
-  have hψne (ζ : ℝ × ℝ) (hζ : 0 < ζ.1) (j : ι) : Complex.equivRealProdCLM.symm (ψ ζ) ≠ c j := by
-    rw [hψ, equivRealProdCLM_symm_realChart]
-    exact add_mul_cylindricalEndLift_ne hsep (ha i) (by simpa using hζ) j
+  have hψne (ζ : ℝ × ℝ) (hζ : 0 < ζ.1) (j : ι) : Complex.equivRealProdCLM.symm (ψ ζ) ≠ c j :=
+    equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_ne hsep (ha i) hζ j
   obtain ⟨C, R, hR, hest⟩ :=
     ω.exists_forall_setIntegral_comp_le_mul_integral_floerLinearization_of_chart (R₁ := 2) hX
       (hHs i) hx hnd hJe hJex (fun ζ _ ↦ (contDiff_realChart (by fun_prop)).contDiffAt)
@@ -313,7 +316,7 @@ theorem
             Complex.I) u ξ z‖ ^ 2 := by
   obtain ⟨C, R, hR, hest⟩ :=
     ω.exists_forall_setIntegral_comp_le_mul_integral_floerLinearization_of_chart (R₁ := 2) hX
-      ((hHouts.comp (contDiff_fst.neg.prodMk contDiff_snd)).neg) hx hnd hJe hJex
+      hHouts.uncurry_neg_comp_neg hx hnd hJe hJex
       (fun ζ _ ↦ (contDiff_positiveEndChart inf 2).contDiffAt)
       (fun ζ _ ↦ isComplexLinearMap_fderiv_positiveEndChart inf ζ)
       (fun ζ _ ↦ fderiv_positiveEndChart_ne_zero inf ζ) (positiveEndChart_add_one inf)
@@ -532,7 +535,7 @@ exists_forall_setIntegral_covectorPullback_le_mul_integral_floerLinearizationAdj
   obtain ⟨C, R, hR, hest⟩ :=
     ω.exists_forall_setIntegral_covectorPullback_le_mul_integral_floerLinearizationAdjoint_of_chart
       (R₁ := 2) (w := fun z ↦ 4 * π ^ 2 * ‖Complex.equivRealProdCLM.symm z‖ ^ 2) hX
-      ((hHouts.comp (contDiff_fst.neg.prodMk contDiff_snd)).neg) hx hnd hJe hJex
+      hHouts.uncurry_neg_comp_neg hx hnd hJe hJex
       (fun ζ _ ↦ (contDiff_positiveEndChart inf 3).contDiffAt)
       (fun ζ _ ↦ isComplexLinearMap_fderiv_positiveEndChart inf ζ)
       (fun ζ _ ↦ fderiv_positiveEndChart_ne_zero inf ζ) (positiveEndChart_add_one inf)

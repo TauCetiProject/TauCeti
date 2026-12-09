@@ -35,7 +35,9 @@ lying in the underlying space of another one after cutting along its simplices.
 
 Both restrictions `K.restrict B` and `K.restrictConvexHull B` of a locally finite complex to a
 compact set `B` have finitely many faces (`Geometry.SimplicialComplex.finite_faces_restrict`,
-`Geometry.SimplicialComplex.finite_faces_restrictConvexHull`).
+`Geometry.SimplicialComplex.finite_faces_restrictConvexHull`). In particular, a locally finite
+complex with compact underlying space has finitely many faces
+(`Geometry.SimplicialComplex.finite_faces_of_isCompact_space`).
 
 ## Main definitions
 
@@ -190,6 +192,13 @@ theorem finite_faces_restrict (hK : LocallyFinite fun s : K.faces => convexHull 
   obtain ⟨v, hv⟩ := K.nonempty_of_mem_faces hs.1
   exact ⟨⟨s, hs.1⟩, ⟨v, subset_convexHull 𝕜 _ hv, hs.2 hv⟩, rfl⟩
 
+/-- A locally finite geometric complex with compact underlying space has finitely many faces. -/
+theorem finite_faces_of_isCompact_space
+    (hK : LocallyFinite fun s : K.faces => convexHull 𝕜 (s : Set E))
+    (hc : IsCompact K.space) : K.faces.Finite := by
+  have hfin := finite_faces_restrict hK hc
+  rwa [restrict_eq_self_of_space_subset Subset.rfl] at hfin
+
 /-- Only finitely many simplices of a locally finite complex lie in a compact set. -/
 theorem finite_faces_restrictConvexHull
     (hK : LocallyFinite fun s : K.faces => convexHull 𝕜 (s : Set E)) (hB : IsCompact B) :
@@ -198,10 +207,10 @@ theorem finite_faces_restrictConvexHull
 
 end Compact
 
-section LinearOrderedField
+section Extreme
 
-variable {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup E]
-  [Module 𝕜 E] {K : SimplicialComplex 𝕜 E} {B : Set E} {s : Finset E} {x : E}
+variable {𝕜 E : Type*} [Ring 𝕜] [PartialOrder 𝕜] [AddCommGroup E] [Module 𝕜 E]
+  {K : SimplicialComplex 𝕜 E} {B : Set E} {s : Finset E} {x : E}
 
 /-- If `B` is an extreme subset of `|K|`, a point of `B` in the convex hull of a face `s` of `K`
 lies in the convex hull of a face of `K.restrict B` contained in `s`. -/
@@ -231,7 +240,7 @@ theorem space_restrict_of_isExtreme (hB : IsExtreme 𝕜 K.space B) (hBc : Conve
   obtain ⟨t, -, ht, hxt⟩ := exists_subset_mem_restrict_faces hB hs hxs hxB
   exact mem_space_iff.2 ⟨t, ht, hxt⟩
 
-end LinearOrderedField
+end Extreme
 
 section Intrinsic
 

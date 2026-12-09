@@ -6,6 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Star.SelfAdjoint
+public import Mathlib.Data.Fintype.Prod
+import Mathlib.Tactic.Abel
+import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Ring.Hom
+import TauCeti.Algebra.Ring.Involution
 
 /-!
 # Nilpotent self-adjoint elements, anticommutation and star transposition
@@ -25,8 +30,21 @@ element `2 p - 1` is again self-adjoint, and its commutator `ξ p - p ξ` with a
 is self-adjoint. For a self-adjoint `x` in an additive group with a star-additive involution,
 `Fact (IsSelfAdjoint (-x))` is packaged from `Fact (IsSelfAdjoint x)`.
 
+An infinite commutative ring without zero divisors has infinitely many self-adjoint elements: if
+the involution is the identity every element is self-adjoint, and otherwise, for `z` not fixed by
+`star`, an element `x` is determined by the self-adjoint elements `x + star x` and
+`z * x + star (z * x)`.
+
+For self-adjoint `A` and `ω`, elements `M` and `B` with `M * B = A` satisfy the energy identity
+`A - star (1 - ω • B) * A * (1 - ω • B) = star B * (ω • (M + star M) - (ω * ω) • A) * B` of a
+relaxed splitting. For square matrices, `star` is the conjugate transpose, and this identity gives
+the energy identities of the Householder–John theorem and of the successive over-relaxation
+iteration.
+
 Preservation of self-adjoint squares by an additive homomorphism also implies preservation
 of anticommutators on the self-adjoint part when the codomain has cancellative addition.
+Finally, in a star module over a star division ring `L` with nontrivial involution, any element `w`
+satisfying `w = x • star w` for some `x : L` becomes self-adjoint after scaling by a unit `y : Lˣ`.
 
 ## Main results
 
@@ -40,14 +58,23 @@ of anticommutators on the self-adjoint part when the codomain has cancellative a
   `star u * q = 0`.
 * `IsSelfAdjoint.two_mul_sub_one`: `2 p - 1` is self-adjoint for a self-adjoint `p`.
 * `IsSelfAdjoint.of_mul_eq_one`: a right inverse of a self-adjoint element is self-adjoint.
+* `IsSelfAdjoint.sub_star_one_sub_smul_mul_mul_one_sub_smul`: the identity
+  `A - star (1 - ω • B) * A * (1 - ω • B) = star B * (ω • (M + star M) - (ω * ω) • A) * B` for
+  self-adjoint `A` and `ω` and `M * B = A`.
 * `IsSelfAdjoint.mul_sub_mul_of_mem_skewAdjoint`: the commutator `ξ H - H ξ` of a skew-adjoint
   `ξ` with a self-adjoint `H` is self-adjoint.
 * `IsSelfAdjoint.eq_zero_of_mem_skewAdjoint`: if `2` is invertible in the scalars, an element
   that is both self-adjoint and skew-adjoint is zero.
 * `Units.inv_mem_skewAdjoint`: the inverse of a skew-adjoint unit is skew-adjoint.
+* `Units.star_coe_map_eq_neg`: a star-preserving ring map preserves skew-adjoint units.
+* `TauCeti.exists_isSelfAdjoint_unit_smul`: in a star module over a star division ring `L` with
+  nontrivial involution, any element `w` with `w = x • star w` becomes self-adjoint after scaling
+  by a unit `y : Lˣ`.
 * `IsSelfAdjoint.eq_zero_of_add_smul_eq_zero`: if `2` is invertible in the scalars, `p` and `q`
   are self-adjoint and `t` is a skew-adjoint unit, then `p + t • q = 0` forces `p = q = 0`.
 * `IsSelfAdjoint.eq_of_mul_eq_right`: uniqueness from mutual multiplication identities.
+* `TauCeti.infinite_selfAdjoint`: an infinite commutative ring without zero divisors has
+  infinitely many self-adjoint elements.
 * `TauCeti.isSelfAdjoint_neg_fact`: packages `Fact (IsSelfAdjoint (-x))` from
   `Fact (IsSelfAdjoint x)`.
 * `AddMonoidHom.map_mul_add_mul_of_isSelfAdjoint`: polarization of the self-adjoint square law.
@@ -112,6 +139,29 @@ theorem IsSelfAdjoint.of_mul_eq_one {A : Type*} [Monoid A] [StarMul A] {R Rinv :
     simpa only [star_mul, hR.star_eq, star_one] using congrArg star hRRinv
   exact left_inv_eq_right_inv hstar hRRinv
 
+/-- The energy identity of a relaxed splitting: if `A` and `ω` are self-adjoint and `M * B = A`,
+then `A - star (1 - ω • B) * A * (1 - ω • B) = star B * (ω • (M + star M) - (ω * ω) • A) * B`. -/
+theorem IsSelfAdjoint.sub_star_one_sub_smul_mul_mul_one_sub_smul {S T : Type*} [Monoid S]
+    [Star S] [Ring T] [StarRing T] [DistribMulAction S T] [StarModule S T] [IsScalarTower S T T]
+    [SMulCommClass S T T] {A M B : T} (hA : IsSelfAdjoint A) (hMB : M * B = A) {ω : S}
+    (hω : IsSelfAdjoint ω) :
+    A - star (1 - ω • B) * A * (1 - ω • B) = star B * (ω • (M + star M) - (ω * ω) • A) * B := by
+  -- `star B * A = star B * M * B` and `A * B = star B * star M * B`, from `M * B = A` and
+  -- `star A = A`.
+  have hBA : ω • (star B * A) = ω • (star B * M * B) := by rw [mul_assoc, hMB]
+  have hAB : ω • (A * B) = ω • (star B * star M * B) := by
+    conv_lhs => rw [← hA.star_eq, ← hMB, star_mul]
+  calc A - star (1 - ω • B) * A * (1 - ω • B)
+      = ω • (A * B) + ω • (star B * A) - (ω * ω) • (star B * A * B) := by
+        simp only [star_sub, star_one, star_smul, hω.star_eq, sub_mul, mul_sub, one_mul, mul_one,
+          smul_mul_assoc, mul_smul_comm, mul_assoc, smul_sub, smul_smul]
+        abel
+    _ = star B * (ω • (M + star M) - (ω * ω) • A) * B := by
+        rw [hAB, hBA]
+        simp only [smul_add, sub_mul, mul_sub, smul_mul_assoc, mul_smul_comm, add_mul, mul_add,
+          mul_assoc]
+        abel
+
 /-- The commutator `ξ H - H ξ` of a skew-adjoint `ξ` with a self-adjoint `H` is self-adjoint. -/
 theorem IsSelfAdjoint.mul_sub_mul_of_mem_skewAdjoint {R : Type*} [NonUnitalRing R] [StarRing R]
     {ξ H : R} (hH : IsSelfAdjoint H) (hξ : ξ ∈ skewAdjoint R) : IsSelfAdjoint (ξ * H - H * ξ) := by
@@ -126,6 +176,15 @@ theorem IsSelfAdjoint.eq_zero_of_mem_skewAdjoint (R : Type*) {A : Type*} [Semiri
     rw [skewAdjoint.mem_iff, hx.star_eq, eq_neg_iff_add_eq_zero] at h
     exact h
   rw [← one_smul R x, ← invOf_mul_self (2 : R), mul_smul, two_smul, hxx, smul_zero]
+
+/-- A ring homomorphism commuting with the involutions maps a unit `j` with `star j = -j` to a unit
+with the same property. This is the condition on the parameter `j` of the unipotent elements of a
+splitting (`TauCeti.IsotropicSplitting.unipotent`) after base change. -/
+theorem Units.star_coe_map_eq_neg {R S : Type*} [Ring R] [StarRing R] [Ring S]
+    [StarRing S] {f : R →+* S} (hf : ∀ r, f (star r) = star (f r)) {j : Rˣ}
+    (hj : star (j : R) = -j) :
+    star ((Units.map (f : R →* S) j : Sˣ) : S) = -(Units.map (f : R →* S) j : Sˣ) := by
+  rw [Units.coe_map, MonoidHom.coe_ofClass, ← hf, hj, map_neg]
 
 /-- The inverse of a skew-adjoint unit is skew-adjoint. -/
 theorem Units.inv_mem_skewAdjoint {R : Type*} [Ring R] [StarRing R] {u : Rˣ}
@@ -170,6 +229,50 @@ theorem isSelfAdjoint_neg_fact {R : Type*} [AddGroup R] [StarAddMonoid R] (x : R
     [h : Fact (IsSelfAdjoint x)] : Fact (IsSelfAdjoint (-x)) :=
   ⟨h.out.neg⟩
 
+/-- An infinite commutative ring without zero divisors has infinitely many self-adjoint
+elements. -/
+theorem infinite_selfAdjoint {R : Type*} [CommRing R] [NoZeroDivisors R] [StarRing R]
+    [Infinite R] : Infinite (selfAdjoint R) := by
+  by_cases h : ∃ z : R, star z ≠ z
+  · obtain ⟨z, hz⟩ := h
+    -- An element `x` is determined by the self-adjoint elements `x + star x` and
+    -- `z * x + star (z * x)`.
+    let T : R → selfAdjoint R := fun x ↦ ⟨x + star x, IsSelfAdjoint.add_star_self x⟩
+    have hinj : Function.Injective (fun x ↦ (T x, T (z * x))) := by
+      intro x y hxy
+      have h₁ : x + star x = y + star y := congrArg (fun p ↦ (p.1 : R)) hxy
+      have h₂ : z * x + star z * star x = z * y + star z * star y := by
+        simpa only [T, star_mul'] using congrArg (fun p ↦ (p.2 : R)) hxy
+      exact mul_left_cancel₀ (sub_ne_zero.mpr hz.symm) (by linear_combination h₂ - star z * h₁)
+    have : Infinite (selfAdjoint R × selfAdjoint R) := Infinite.of_injective _ hinj
+    exact (infinite_prod.mp inferInstance).elim And.left And.right
+  · -- If `star` is the identity, every element is self-adjoint.
+    push Not at h
+    exact Infinite.of_injective (fun x : R ↦ (⟨x, h x⟩ : selfAdjoint R))
+      fun _ _ hxy ↦ congrArg Subtype.val hxy
+
+/-- In a star module `A` over a star division ring `L` with nontrivial involution, any `w : A`
+satisfying `w = x • star w` for some `x : L` becomes self-adjoint after scaling by a unit `y : Lˣ`.
+
+Adapted from `New.exists_isSelfAdjoint_principalIdele_mul` in
+`src/Lib/GaloisRep/BaseChange/GlobalRoot.lean` of grh-lean
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), generalized from
+finite adeles of a CM field to an arbitrary star module over a star division ring. -/
+theorem exists_isSelfAdjoint_unit_smul {L A : Type*} [DivisionRing L] [StarRing L]
+    [AddCommMonoid A] [StarAddMonoid A] [Module L A] [StarModule L A]
+    (hstar : ∃ z : L, star z ≠ z) {x : L} {w : A} (hw : w = x • star w) :
+    ∃ y : Lˣ, IsSelfAdjoint ((y : L) • w) := by
+  have h_star : star x • w = star w := by
+    simpa only [star_smul, star_star] using (congrArg star hw).symm
+  obtain ⟨d, hd⟩ := hstar
+  obtain ⟨z, hz⟩ := exists_add_mul_apply_ne_zero (star_one L) hd x
+  refine ⟨Units.mk0 (star (z + x * star z)) (star_ne_zero.mpr hz), ?_⟩
+  have h_scalar : (Units.mk0 (star (z + x * star z)) (star_ne_zero.mpr hz) : L) =
+      star z + z * star x := by
+    simp only [Units.val_mk0, star_add, star_mul, star_star]
+  rw [h_scalar, add_smul, mul_smul, h_star]
+  simpa only [star_smul, star_star] using IsSelfAdjoint.add_star_self (star z • w)
+
 end TauCeti
 
 namespace AddMonoidHom
@@ -181,12 +284,7 @@ theorem map_mul_add_mul_of_isSelfAdjoint
     [NonUnitalNonAssocSemiring B] [IsCancelAdd B] (f : A →+ B)
     (hf : ∀ x, IsSelfAdjoint x → f (x * x) = f x * f x)
     {x y : A} (hx : IsSelfAdjoint x) (hy : IsSelfAdjoint y) :
-    f (x * y + y * x) = f x * f y + f y * f x := by
-  have h := hf (x + y) (hx.add hy)
-  simp only [add_mul, mul_add, map_add, hf x hx, hf y hy] at h
-  rw [map_add]
-  -- Collect the two common square terms on the left before cancelling them.
-  apply add_left_cancel (a := f x * f x + f y * f y)
-  convert h using 1 <;> ac_rfl
+    f (x * y + y * x) = f x * f y + f y * f x :=
+  AddHomClass.map_mul_add_mul_of_map_mul_self f (hf x hx) (hf y hy) (hf (x + y) (hx.add hy))
 
 end AddMonoidHom

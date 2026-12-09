@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Events
+public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Germ
 public import TauCeti.Data.Finset.NoncommProd
 public import Mathlib.Combinatorics.Quiver.Path.Weight
 import TauCeti.Data.Finset.Sort
@@ -25,22 +26,25 @@ This evaluates `WallComplement.signedCrossingEvent` using Mathlib's
 `Finset.noncommProd`, rather than choosing an enumeration of simultaneous walls.
 Pointwise multiplication of locally commuting label families uses
 `Finset.noncommProd_mul_distrib`. No commutation is required between events at
-different times. Polygonal transport uses Mathlib's `Quiver.Path.weight` in the
-opposite group to reverse multiplication order.
+different times. At a regular wall germ, the product of the incident labels
+computes transport along sufficiently short transverse segments. Polygonal transport
+uses Mathlib's `Quiver.Path.weight` in the opposite group to reverse multiplication order.
 
 ## Attribution
 
 Adapted in full from `Mei/Geometry/Convex/Polyhedron/Path/Product.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), at
 `9cf969cdee9748087aae45dbf4888a130890655c` (Apache 2.0).
-Original author credit is retained.
+Original author credit is retained. The regular-germ results follow
+[Polyhedron/Path/LocalCrossing](https://github.com/yuma-mizuno-lean/Mei/blob/b8e87a259d4a511370e5f8365cc9bc604614d979/Mei/Geometry/Convex/Polyhedron/Path/LocalCrossing.lean)
+(Apache-2.0, copyright 2026 Mei contributors).
 -/
 
 public section
 
 noncomputable section
 
-open Set
+open Set Filter Topology
 
 namespace TauCeti.WallComplement
 
@@ -52,17 +56,27 @@ variable {V ι G K : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [Finite �
   {x y : WallComplement W}
 
 include hcomm in
-/-- All signed labels at one crossing time commute, including coincident walls. -/
+/-- Powers of the labels of walls crossed at the same time by an admissible segment
+commute pairwise if labels commute whenever their walls have equal affine spans. -/
+theorem crossingWalls_zpow_pairwise (e : x ⟶ y) (t : ℝ) (k : ι → ℤ) :
+    (crossingWalls x y t : Set ι).Pairwise
+      (fun i j => Commute (label i ^ k i) (label j ^ k j)) := by
+  intro i hi j hj _
+  exact (hcomm i j (affineSpan_eq_of_mem_crossingWalls e hi hj)).zpow_zpow _ _
+
+include hcomm in
+/-- The signed factors at one crossing time on an admissible segment commute pairwise
+if labels of walls with equal affine spans commute. -/
 theorem signedCrossingEvent_pairwise (e : x ⟶ y) (t : ℝ) :
     (signedCrossingEvent ν x y t : Set (ι × ℤ)).Pairwise
       (fun a b => Commute (label a.1 ^ a.2) (label b.1 ^ b.2)) := by
-  intro a ha b hb _
-  have ha := ((mem_signedCrossingEvent ν x y t a.1 a.2).mp ha).1
-  have hb := ((mem_signedCrossingEvent ν x y t b.1 b.2).mp hb).1
-  exact (hcomm a.1 b.1
-    (affineSpan_eq_of_mem_crossingWalls e
-      ((mem_crossingWalls x y t a.1).mpr ha)
-      ((mem_crossingWalls x y t b.1).mpr hb))).zpow_zpow _ _
+  rintro ⟨i, k⟩ hi ⟨j, m⟩ hj _
+  obtain ⟨hiCross, hki⟩ := (mem_signedCrossingEvent ν x y t i k).mp hi
+  obtain ⟨hjCross, hmj⟩ := (mem_signedCrossingEvent ν x y t j m).mp hj
+  rw [hki, hmj]
+  exact (crossingWalls_zpow_pairwise label hcomm e t
+    (fun i => crossingExponent (ν i (y.val - x.val)))).forall₂
+      ((mem_crossingWalls x y t i).mpr hiCross) ((mem_crossingWalls x y t j).mpr hjCross)
 
 /-- Multiply all signed labels at a single time, without ordering simultaneous walls. -/
 def crossingEventProduct (e : x ⟶ y) (t : ℝ) : G :=
@@ -75,6 +89,41 @@ theorem crossingEventProduct_eq_noncommProd (e : x ⟶ y) (t : ℝ)
       (fun a b => Commute (label a.1 ^ a.2) (label b.1 ^ b.2))) :
     crossingEventProduct ν label hcomm e t =
       (signedCrossingEvent ν x y t).noncommProd (fun a => label a.1 ^ a.2) comm := (rfl)
+
+/-- The event product over signed crossings is the product of the signed factors
+over the wall indices crossed at that time. -/
+theorem crossingEventProduct_eq_crossingWalls (e : x ⟶ y) (t : ℝ) :
+    crossingEventProduct ν label hcomm e t =
+      (crossingWalls x y t).noncommProd
+        (fun i => label i ^ crossingExponent (ν i (y.val - x.val)))
+        (crossingWalls_zpow_pairwise label hcomm e t
+          (fun i => crossingExponent (ν i (y.val - x.val)))) := by
+  rw [crossingEventProduct_eq_noncommProd ν label hcomm e t
+    (signedCrossingEvent_pairwise ν label hcomm e t)]
+  symm
+  refine Finset.noncommProd_bij _ _ _ _
+    (fun i _ => (i, crossingExponent (ν i (y.val - x.val)))) ?_ ?_ ?_ ?_
+  · intro i hi
+    exact (mem_signedCrossingEvent ν x y t i _).mpr ⟨(mem_crossingWalls x y t i).mp hi, rfl⟩
+  · intro i _ j _ h
+    exact congrArg Prod.fst h
+  · rintro ⟨i, k⟩ hk
+    obtain ⟨hi, rfl⟩ := (mem_signedCrossingEvent ν x y t i k).mp hk
+    exact ⟨i, (mem_crossingWalls x y t i).mpr hi, rfl⟩
+  · intro _ _
+    rfl
+
+/-- Positive rescalings of the normals preserve the simultaneous event product. -/
+@[simp]
+theorem crossingEventProduct_smul (r : ι → ℝ) (hr : ∀ i, 0 < r i)
+    (e : x ⟶ y) (t : ℝ) :
+    crossingEventProduct (fun i => r i • ν i) label hcomm e t =
+      crossingEventProduct ν label hcomm e t := by
+  rw [crossingEventProduct_eq_noncommProd _ _ _ e t
+    (signedCrossingEvent_pairwise (fun i => r i • ν i) label hcomm e t),
+    crossingEventProduct_eq_noncommProd ν label hcomm e t
+      (signedCrossingEvent_pairwise ν label hcomm e t)]
+  exact Finset.noncommProd_congr (signedCrossingEvent_smul ν r hr x y t) (fun _ _ => rfl) _
 
 /-- A time with no signed crossing contributes the identity. -/
 @[simp]
@@ -146,7 +195,7 @@ theorem crossingEventProduct_mul (ν : ι → V →ₗ[ℝ] ℝ) (a c : ι → G
 
 /-- Reversing a segment inverts each combined event and reflects its time. -/
 theorem crossingEventProduct_reverse
-    (hν : ∀ i, LinearMap.ker (ν i) = (affineSpan ℝ (W i)).direction)
+    (hν : ∀ i, LinearMap.ker (ν i) ≤ (affineSpan ℝ (W i)).direction)
     (e : x ⟶ y) (t : ℝ) :
     crossingEventProduct ν label hcomm (Quiver.reverse e) t =
       (crossingEventProduct ν label hcomm e (1 - t))⁻¹ := by
@@ -180,6 +229,15 @@ def segmentPathProduct (e : x ⟶ y) : G :=
 theorem segmentPathProduct_def (e : x ⟶ y) :
     segmentPathProduct ν label hcomm e =
       ((orderedCrossingTimes e).reverse.map (crossingEventProduct ν label hcomm e)).prod := (rfl)
+
+/-- Positive rescalings of the normals preserve segment transport. -/
+@[simp]
+theorem segmentPathProduct_smul (r : ι → ℝ) (hr : ∀ i, 0 < r i) (e : x ⟶ y) :
+    segmentPathProduct (fun i => r i • ν i) label hcomm e =
+      segmentPathProduct ν label hcomm e := by
+  simp only [segmentPathProduct_def]
+  congr 1
+  exact List.map_congr_left fun t _ => crossingEventProduct_smul ν label hcomm r hr e t
 
 /-- Any strictly increasing list containing every crossing time computes the
 segment product. Additional times contribute identity factors. -/
@@ -241,7 +299,7 @@ theorem map_segmentPathProduct (f : G →* K) (e : x ⟶ y) :
 /-- Reversal inverts segment transport, including simultaneous crossings. -/
 @[simp]
 theorem segmentPathProduct_reverse
-    (hν : ∀ i, LinearMap.ker (ν i) = (affineSpan ℝ (W i)).direction)
+    (hν : ∀ i, LinearMap.ker (ν i) ≤ (affineSpan ℝ (W i)).direction)
     (e : x ⟶ y) :
     segmentPathProduct ν label hcomm (Quiver.reverse e) =
       (segmentPathProduct ν label hcomm e)⁻¹ := by
@@ -249,6 +307,152 @@ theorem segmentPathProduct_reverse
     List.reverse_reverse, List.map_map, Function.comp_def,
     crossingEventProduct_reverse ν label hcomm hν,
     sub_sub_cancel, List.prod_inv_reverse]
+
+section Germ
+
+omit [Finite ι] in
+include hcomm in
+private theorem germCrossingFactors_pairwise {p : V} (hp : p ∉ singularSupport W) (v : V)
+    {s : Finset ι} (hs : ∀ i ∈ s, p ∈ W i) :
+    (s : Set ι).Pairwise (fun i j =>
+      Commute (label i ^ crossingExponent (ν i v)) (label j ^ crossingExponent (ν j v))) := by
+  intro i hi j hj _
+  exact (hcomm i j (affineSpan_eq_of_notMem_singularSupport hp (hs i hi) (hs j hj))).zpow_zpow _ _
+
+include hcomm in
+/-- The signed product at a regular point in the direction `v`. Each incident wall
+contributes its label or its inverse, with inversion for positive normal velocity.
+All these walls have the same affine span, so the order of multiplication is immaterial. -/
+noncomputable def germCrossingProduct (p v : V) (hp : p ∉ singularSupport W) : G :=
+  (Set.toFinite {i | p ∈ W i}).toFinset.noncommProd
+    (fun i => label i ^ crossingExponent (ν i v))
+    (germCrossingFactors_pairwise ν label hcomm hp v (fun _ hi => by
+      simpa only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] using hi))
+
+/-- Any finite set enumerating the incident wall indices computes the germ product. -/
+theorem germCrossingProduct_eq_noncommProd {p v : V} (hp : p ∉ singularSupport W)
+    (s : Finset ι) (hs : ∀ i, i ∈ s ↔ p ∈ W i)
+    (comm : (s : Set ι).Pairwise (fun i j =>
+      Commute (label i ^ crossingExponent (ν i v)) (label j ^ crossingExponent (ν j v)))) :
+    germCrossingProduct ν label hcomm p v hp =
+      s.noncommProd (fun i => label i ^ crossingExponent (ν i v)) comm := by
+  have he : (Set.toFinite {i | p ∈ W i}).toFinset = s := by
+    ext i
+    exact (Set.Finite.mem_toFinset _).trans (hs i).symm
+  unfold germCrossingProduct
+  exact Finset.noncommProd_congr (f := fun i => label i ^ crossingExponent (ν i v)) he
+    (fun _ _ => rfl) _
+
+/-- An enumeration of the incident wall indices without repetitions computes the
+germ product by an ordinary list product. -/
+theorem germCrossingProduct_eq_prod {p v : V} (hp : p ∉ singularSupport W)
+    (l : List ι) (hl : l.Nodup) (hmem : ∀ i, i ∈ l ↔ p ∈ W i) :
+    germCrossingProduct ν label hcomm p v hp =
+      (l.map fun i => label i ^ crossingExponent (ν i v)).prod := by
+  classical
+  have hs (i : ι) : i ∈ l.toFinset ↔ p ∈ W i := List.mem_toFinset.trans (hmem i)
+  rw [germCrossingProduct_eq_noncommProd ν label hcomm hp l.toFinset hs
+    (germCrossingFactors_pairwise ν label hcomm hp v (fun i => (hs i).mp))]
+  exact Finset.noncommProd_toFinset l _ _ hl
+
+/-- A regular point incident to no wall contributes the identity. -/
+@[simp]
+theorem germCrossingProduct_eq_one {p v : V} (hp : p ∉ singularSupport W)
+    (hmiss : ∀ i, p ∉ W i) : germCrossingProduct ν label hcomm p v hp = 1 := by
+  simpa using germCrossingProduct_eq_prod ν label hcomm (v := v) hp [] (by simp)
+    (fun i => by simp [hmiss i])
+
+/-- A single incident wall contributes its signed label. -/
+theorem germCrossingProduct_singleton {p v : V} (hp : p ∉ singularSupport W) (i : ι)
+    (hmem : ∀ j, p ∈ W j ↔ j = i) :
+    germCrossingProduct ν label hcomm p v hp = label i ^ crossingExponent (ν i v) := by
+  simpa using germCrossingProduct_eq_prod ν label hcomm (v := v) hp [i] (by simp)
+    (fun j => by simp [hmem j])
+
+/-- Relabelling by a group homomorphism commutes with the germ product. -/
+@[simp]
+theorem map_germCrossingProduct (f : G →* K) {p v : V} (hp : p ∉ singularSupport W) :
+    f (germCrossingProduct ν label hcomm p v hp) =
+      germCrossingProduct ν (fun i => f (label i)) (fun i j h => (hcomm i j h).map f) p v hp := by
+  simp only [germCrossingProduct, Finset.map_noncommProd, map_zpow]
+
+/-- Directions with the same positive normal-velocity predicates on the incident walls
+give the same germ product. -/
+theorem germCrossingProduct_congr {p v w : V} (hp : p ∉ singularSupport W)
+    (hsign : ∀ i, p ∈ W i → (0 < ν i v ↔ 0 < ν i w)) :
+    germCrossingProduct ν label hcomm p v hp = germCrossingProduct ν label hcomm p w hp := by
+  unfold germCrossingProduct
+  refine Finset.noncommProd_congr rfl (fun i hi => ?_) _
+  have hpi : p ∈ W i := by simpa only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] using hi
+  simp only [crossingExponent, hsign i hpi]
+
+/-- A positive rescaling of the direction preserves the germ product. -/
+@[simp]
+theorem germCrossingProduct_smul_direction {p v : V} {a : ℝ} (hp : p ∉ singularSupport W)
+    (ha : 0 < a) :
+    germCrossingProduct ν label hcomm p (a • v) hp = germCrossingProduct ν label hcomm p v hp :=
+  germCrossingProduct_congr ν label hcomm hp (fun i _ => by
+    simp only [map_smul, smul_eq_mul, mul_pos_iff_of_pos_left ha])
+
+private theorem crossingEventProduct_eq_germCrossingProduct_of_crossings
+    {p : V} (hp : p ∉ singularSupport W) {x y : WallComplement W} (e : x ⟶ y)
+    {t : ℝ} (hcross : ∀ i, (i, t) ∈ crossings x y ↔ p ∈ W i) :
+    crossingEventProduct ν label hcomm e t =
+      germCrossingProduct ν label hcomm p (y.val - x.val) hp := by
+  rw [germCrossingProduct_eq_noncommProd ν label hcomm hp (crossingWalls x y t)
+    (fun i => (mem_crossingWalls x y t i).trans (hcross i))
+    (crossingWalls_zpow_pairwise label hcomm e t
+      (fun i => crossingExponent (ν i (y.val - x.val))))]
+  exact crossingEventProduct_eq_crossingWalls ν label hcomm e t
+
+/-- At each time on an admissible segment, the event product is the germ product
+at the corresponding point in the segment's direction. -/
+theorem crossingEventProduct_eq_germCrossingProduct {x y : WallComplement W} (e : x ⟶ y)
+    {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
+    crossingEventProduct ν label hcomm e t =
+      germCrossingProduct ν label hcomm (AffineMap.lineMap x.val y.val t)
+        (y.val - x.val) (e.down.regular t ht) := by
+  refine crossingEventProduct_eq_germCrossingProduct_of_crossings ν label hcomm _ e ?_
+  intro i
+  simp only [mem_crossings, ht, true_and]
+
+/-- When a segment meets precisely the walls through a regular point, all at the
+same time, its product is the germ product. Any positive multiple of the
+reference velocity gives the same signed factors. -/
+theorem segmentPathProduct_eq_germCrossingProduct {p v : V} (hp : p ∉ singularSupport W)
+    {x y : WallComplement W} (e : x ⟶ y) {a t : ℝ} (ha : 0 < a)
+    (hdir : y.val - x.val = a • v)
+    (hcross : ∀ i s, (i, s) ∈ crossings x y ↔ p ∈ W i ∧ s = t) :
+    segmentPathProduct ν label hcomm e = germCrossingProduct ν label hcomm p v hp := by
+  classical
+  have hprod := segmentPathProduct_eq_prod_of_crossingTimes ν label hcomm e [t] (by simp)
+    (fun s hs => by
+      obtain ⟨i, hi⟩ := (mem_orderedCrossingTimes e s).mp hs
+      exact List.mem_singleton.mpr ((hcross i s).mp hi).2)
+  simp only [List.reverse_singleton, List.map_singleton, List.prod_singleton] at hprod
+  have hevent := crossingEventProduct_eq_germCrossingProduct_of_crossings ν label hcomm hp e
+    (fun i => by simpa only [and_true] using hcross i t)
+  rw [hdir, germCrossingProduct_smul_direction ν label hcomm hp ha] at hevent
+  exact hprod.trans hevent
+
+/-- In a fixed transverse direction, sufficiently short segments centered at a regular
+point realize the same product of the incident labels. -/
+theorem eventually_exists_segmentPathProduct_eq_germCrossingProduct [FiniteDimensional ℝ V]
+    (hclosed : ∀ i, IsClosed (W i)) {p v : V} (hp : p ∉ singularSupport W)
+    (hv : ∀ i, p ∈ W i → v ∉ (affineSpan ℝ (W i)).direction) :
+    ∀ᶠ a : ℝ in 𝓝[>] 0,
+      ∃ (x y : WallComplement W) (e : x ⟶ y),
+        x.val = p - a • v ∧ y.val = p + a • v ∧
+          segmentPathProduct ν label hcomm e = germCrossingProduct ν label hcomm p v hp := by
+  filter_upwards [eventually_exists_crossings_midpoint hclosed hp hv, self_mem_nhdsWithin]
+    with a ha ha₀
+  obtain ⟨x, y, e, hx, hy, hcross⟩ := ha
+  have ha₀ : 0 < a := ha₀
+  have hdir : y.val - x.val = (2 * a) • v := by rw [hx, hy]; module
+  exact ⟨x, y, e, hx, hy, segmentPathProduct_eq_germCrossingProduct ν label hcomm hp e
+    (mul_pos two_pos ha₀) hdir hcross⟩
+
+end Germ
 
 end TauCeti.WallComplement
 
@@ -265,28 +469,19 @@ once. The time grouping still retains every coincident indexed wall. -/
 theorem segmentPathProduct_eq_prod (e : x ⟶ y) :
     segmentPathProduct ν label (fun _ _ _ => Commute.all _ _) e =
       ∏ j, if ∃ t, (j, t) ∈ crossings x y then
-        label j ^ (if 0 < ν j (y.val - x.val) then -1 else 1 : ℤ) else 1 := by
+        label j ^ crossingExponent (ν j (y.val - x.val)) else 1 := by
   classical
   have hevent (t : ℝ) :
       crossingEventProduct ν label (fun _ _ _ => Commute.all _ _) e t =
         ∏ j, if (j, t) ∈ crossings x y then
-          label j ^ (if 0 < ν j (y.val - x.val) then -1 else 1 : ℤ) else 1 := by
-    rw [crossingEventProduct_eq_noncommProd ν label _ e t
-      (fun _ _ _ _ _ => Commute.all _ _), Finset.noncommProd_eq_prod]
-    have hs : signedCrossingEvent ν x y t = (crossingWalls x y t).image
-        (fun j => (j, (if 0 < ν j (y.val - x.val) then -1 else 1 : ℤ))) := by
-      ext ⟨j, s⟩
-      simp [mem_signedCrossingEvent, eq_comm]
-    rw [hs]
-    rw [Finset.prod_image]
-    · have hs : crossingWalls x y t = Finset.univ.filter (fun j => (j, t) ∈ crossings x y) := by
-        ext j
-        simp
-      simpa only [hs, Prod.fst, Prod.snd] using Finset.prod_filter
-        (s := Finset.univ) (fun j => (j, t) ∈ crossings x y)
-        (fun j => label j ^ (if 0 < ν j (y.val - x.val) then -1 else 1 : ℤ))
-    · intro a _ b _ hab
-      exact (Prod.mk.inj hab).1
+          label j ^ crossingExponent (ν j (y.val - x.val)) else 1 := by
+    rw [crossingEventProduct_eq_crossingWalls ν label _ e t, Finset.noncommProd_eq_prod]
+    have hs : crossingWalls x y t = Finset.univ.filter (fun j => (j, t) ∈ crossings x y) := by
+      ext j
+      simp
+    simpa only [hs] using Finset.prod_filter (s := Finset.univ)
+      (fun j => (j, t) ∈ crossings x y)
+      (fun j => label j ^ crossingExponent (ν j (y.val - x.val)))
   rw [segmentPathProduct_def, List.map_reverse, List.prod_reverse]
   rw [funext hevent]
   rw [← List.prod_toFinset _ (pairwise_orderedCrossingTimes e).nodup,
@@ -358,10 +553,8 @@ theorem exists_vertices_eq_cons_wallPathProduct_eq
     ∃ q : AdmissiblePLPath x y,
       q.vertices.map WallComplement.val = x.val :: x.val :: p.vertices.map WallComplement.val ∧
       q.wallPathProduct ν label comm = p.wallPathProduct ν label comm := by
-  let e : x ⟶ x := ⟨AdmissibleSegment.refl x (by
-    intro hs
-    obtain ⟨i, hi⟩ := mem_iUnion.mp (singularSupport_subset_iUnion W hclosed hs)
-    exact x.notMem i hi)⟩
+  let e : x ⟶ x := ⟨AdmissibleSegment.refl x
+    (notMem_singularSupport_of_forall_notMem hclosed x.notMem)⟩
   refine ⟨(e.toPath.cons e).comp p, ?_, ?_⟩
   · simp only [vertices_comp, vertices_cons, vertices_toPath, List.concat_eq_append,
       List.cons_append, List.nil_append, List.dropLast_cons_cons,
@@ -371,7 +564,7 @@ theorem exists_vertices_eq_cons_wallPathProduct_eq
 /-- Reversing every segment reverses the total transport. -/
 @[simp]
 theorem wallPathProduct_reverse
-    (hν : ∀ i, LinearMap.ker (ν i) = (affineSpan ℝ (W i)).direction)
+    (hν : ∀ i, LinearMap.ker (ν i) ≤ (affineSpan ℝ (W i)).direction)
     (p : AdmissiblePLPath x y) :
     p.reverse.wallPathProduct ν label hcomm = (p.wallPathProduct ν label hcomm)⁻¹ := by
   induction p with
@@ -403,6 +596,14 @@ theorem wallPathProduct_eq_prod_signedCrossingEvents (p : AdmissiblePLPath x y) 
   | cons p e ih =>
     simp only [wallPathProduct_cons, signedCrossingEvents_cons, List.reverse_append,
       List.map_append, List.prod_append, ih, he]
+
+/-- Positive rescaling of the individual normal representatives leaves polygonal wall
+transport unchanged. -/
+@[simp]
+theorem wallPathProduct_smul (r : ι → ℝ) (hr : ∀ i, 0 < r i) (p : AdmissiblePLPath x y) :
+    p.wallPathProduct (fun i => r i • ν i) label hcomm = p.wallPathProduct ν label hcomm := by
+  rw [wallPathProduct_eq_prod_signedCrossingEvents, wallPathProduct_eq_prod_signedCrossingEvents,
+    signedCrossingEvents_smul _ _ hr]
 
 /-- Flatten the signed events, in reverse traversal order, into a single list of indexed
 crossings whose signed labels multiply to the polygonal transport. -/

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Hypergeometric.CyclotomicData
+public import TauCeti.NumberTheory.Hypergeometric.WildPrimes
 
 /-!
 # Examples of cyclotomic data
@@ -16,6 +16,9 @@ public import TauCeti.NumberTheory.Hypergeometric.CyclotomicData
   `2 ≠ 1`; neither is a cyclotomic datum.
 * `A = {4}`, `B = {2, 1}`: `Φ_A = X² + 1` and `Φ_B = X² - 1` are coprime over `ℚ` but not over
   `ℤ`, since `Φ_A - Φ_B = 2`.
+
+The two accepted data have wild set `{2}`. For the quarter parameters, `3 - 1` is not a
+multiple of the common denominator, whereas `3² - 1` is.
 -/
 
 public section
@@ -84,5 +87,37 @@ example : ¬ IsCoprime (cyclotomicQuarter.phiA ℤ) (cyclotomicQuarter.phiB ℤ)
   simp only [phiA_cyclotomicQuarter, phiB_cyclotomicQuarter, eval_add, eval_mul, eval_pow, eval_X,
     eval_one, eval_sub, one_pow, sub_self, mul_zero, add_zero] at h1
   omega
+
+theorem wildPrimes_legendre : legendre.wildPrimes = {2} := by
+  rw [CyclotomicData.wildPrimes_eq_primeFactors_denominator,
+    CyclotomicData.denominator_toParameters]
+  decide +kernel
+
+theorem wildPrimes_cyclotomicQuarter : cyclotomicQuarter.wildPrimes = {2} := by
+  rw [CyclotomicData.wildPrimes_eq_primeFactors_denominator,
+    CyclotomicData.denominator_toParameters]
+  decide +kernel
+
+example : legendre.IsWild 2 := by
+  simp [CyclotomicData.isWild_iff_mem, wildPrimes_legendre]
+
+example : ¬ legendre.IsWild 5 ∧ ¬ legendre.IsWild 7 := by
+  simp [CyclotomicData.isWild_iff_mem, wildPrimes_legendre]
+
+-- At the non-wild prime 3 the quarter parameters need a residue-field extension.
+example : ¬ cyclotomicQuarter.toParameters.denominator ∣ 3 - 1 ∧
+    cyclotomicQuarter.toParameters.denominator ∣ 3 ^ 2 - 1 := by
+  rw [CyclotomicData.denominator_toParameters]
+  decide +kernel
+
+example : ∀ x ∈ cyclotomicQuarter.toParameters.α + cyclotomicQuarter.toParameters.β,
+    (3 ^ 2 - 1 : ℕ) • x = 0 := by
+  apply cyclotomicQuarter.toParameters.denominator_dvd_iff.1
+  rw [CyclotomicData.denominator_toParameters]
+  decide +kernel
+
+example : ∃ f : ℕ, 0 < f ∧ legendre.toParameters.denominator ∣ 5 ^ f - 1 :=
+  legendre.exists_pos_denominator_dvd_pow_sub_one Nat.prime_five
+    (by simp [CyclotomicData.isWild_iff_mem, wildPrimes_legendre])
 
 end TauCeti.Hypergeometric.Examples

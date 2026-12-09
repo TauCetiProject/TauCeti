@@ -32,6 +32,9 @@ a right DG module into a right module over the cohomology algebra.
 
 ## Main results
 
+* `TauCeti.IsDGRightModule.exists_mem_and_map_eq_of_mem_range`: a homogeneous boundary is the
+  boundary of a homogeneous element.
+* `TauCeti.IsDGRightModule.range_le_ker`: the boundaries are cycles.
 * `TauCeti.IsDGRightModule.leibniz_of_map_eq_zero`: the Leibniz rule against an algebra cycle,
   without a homogeneity assumption on the module element.
 * `TauCeti.IsDGRightModule.op_smul_mem_range_of_map_eq_zero`: an algebra cycle preserves module
@@ -40,6 +43,9 @@ a right DG module into a right module over the cohomology algebra.
   element acts by a boundary on a module cycle.
 * `TauCeti.IsDGRightModule.koszulTwist_map`: the differential commutes with the Koszul twist of
   parameter `n` up to the sign `(-1) ^ n`.
+* `TauCeti.IsDGRightModule.map_koszulTwist_one`,
+  `TauCeti.IsDGRightModule.map_koszulTwist_eq_zero`: the differential anticommutes with the Koszul
+  twist of parameter `1`, and the Koszul twist of a cycle is a cycle.
 * `TauCeti.isDGRightModule_zero`: a graded right module with zero differential is a DG right
   module over a graded algebra with zero differential.
 * `TauCeti.IsDGAlgebra.isDGRightModule`: a differential graded algebra is a differential graded
@@ -103,6 +109,18 @@ theorem decompose_mem_range (hM : IsDGRightModule h ℳ dM) {x : M}
   have key := hM.map_decompose (q - 1) y
   rw [sub_add_cancel q (1 : ℤ)] at key
   exact key
+
+/-- A homogeneous boundary of degree `q` is the boundary of an element of degree `q - 1`: the
+component of degree `q - 1` of any preimage. -/
+theorem exists_mem_and_map_eq_of_mem_range (hM : IsDGRightModule h ℳ dM) {q : ℤ} {x : M}
+    (hx : x ∈ ℳ q) (hx' : x ∈ LinearMap.range dM) : ∃ y ∈ ℳ (q - 1), dM y = x := by
+  obtain ⟨y, rfl⟩ := hx'
+  refine ⟨_, SetLike.coe_mem (decompose ℳ y (q - 1)), ?_⟩
+  rw [hM.map_decompose, sub_add_cancel, DirectSum.decompose_of_mem_same _ hx]
+
+/-- The boundaries of a differential graded right module are cycles. -/
+theorem range_le_ker (hM : IsDGRightModule h ℳ dM) : LinearMap.range dM ≤ LinearMap.ker dM :=
+  LinearMap.range_le_ker_iff.2 (LinearMap.ext hM.sq_zero)
 
 /-- The homogeneous components of a cycle are cycles. -/
 theorem map_decompose_eq_zero (hM : IsDGRightModule h ℳ dM) {x : M} (hx : dM x = 0)
@@ -170,6 +188,18 @@ theorem koszulTwist_map (hM : IsDGRightModule h ℳ dM) (n : ℤ) (x : M) :
       n.negOnePow • dM ((InternalGrading.ofDecomposition ℳ).koszulTwist n x) := by
   rw [hM.isHomogeneous_ofDecomposition.koszulTwist_apply n x, mul_one, Units.smul_def,
     Int.cast_smul_eq_zsmul]
+
+/-- **The differential anticommutes with the Koszul twist** `x ↦ (-1) ^ |x| x` of parameter `1`. -/
+theorem map_koszulTwist_one (hM : IsDGRightModule h ℳ dM) (x : M) :
+    dM ((InternalGrading.ofDecomposition ℳ).koszulTwist 1 x) =
+      -(InternalGrading.ofDecomposition ℳ).koszulTwist 1 (dM x) := by
+  rw [hM.koszulTwist_map 1 x, Int.negOnePow_one, Units.neg_smul, one_smul, neg_neg]
+
+/-- The Koszul twist of a cycle is a cycle. -/
+theorem map_koszulTwist_eq_zero (hM : IsDGRightModule h ℳ dM) (n : ℤ) {x : M} (hx : dM x = 0) :
+    dM ((InternalGrading.ofDecomposition ℳ).koszulTwist n x) = 0 := by
+  have := hM.koszulTwist_map n x
+  rwa [hx, map_zero, eq_comm, smul_eq_zero_iff_eq] at this
 
 /-- The right action of a cycle of the algebra, twisted by the Koszul sign, anticommutes with the
 differential of the module. -/

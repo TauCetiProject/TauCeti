@@ -92,7 +92,7 @@ private theorem stdPrimitive_apply (w : V × V) (u : TangentSpace 𝓘(ℝ, V ×
       -⟪w.2, u.1⟫_ℝ := by
     obtain ⟨a, b⟩ := u
     exact (innerProductContactForm_apply V _ _).trans (by simp [zeroSectionCLM])
-  simp only [stdPrimitive, Submodule.coe_neg, Pi.neg_apply, ContinuousAlternatingMap.neg_apply,
+  simp only [stdPrimitive, Submodule.coe_neg, Pi.neg_apply, _root_.neg_apply,
     SmoothForm.mpullback_apply_one, ContinuousLinearMap.mfderiv_eq]
   rw [neg_eq_iff_eq_neg]
   exact key
@@ -131,7 +131,7 @@ private theorem mpullback_reassoc_contactization_stdPrimitive :
   have key : hL w - ⟪(ιL y).2, (ιL w).1⟫_ℝ = w.2.2 - ⟪y.2.1, w.1⟫_ℝ := by
     obtain ⟨a, -, c⟩ := w
     simp [ιL, hL]
-  rw [Pi.sub_apply, ContinuousAlternatingMap.sub_apply, mextDeriv_ofFunction_apply,
+  rw [Pi.sub_apply, _root_.sub_apply, mextDeriv_ofFunction_apply,
     SmoothForm.mpullback_apply_one, ContinuousLinearMap.mfderiv_eq, stdPrimitive_apply,
     innerProductContactForm_apply, ContinuousLinearMap.mfderiv_eq]
   exact key
@@ -327,7 +327,7 @@ private theorem SmoothForm.IsContactForm.exists_strictDarbouxChart_of_slice
   set D := {p : (V × V) × ℝ | (p.2, ι p.1) ∈ flowDomain α.reebVectorField}
   have hD : IsOpen D := isOpen_setOf_mem_flowDomain (hR.of_le (by simp)) continuous_snd
     (hι.continuous.comp continuous_fst)
-  have h0D : ((0 : V × V), (0 : ℝ)) ∈ D := mem_flowDomain_zero (hR.of_le (by simp)) _
+  have h0D : ((0 : V × V), (0 : ℝ)) ∈ D := mem_flowDomain_zero (hR.contMDiffAt.of_le (by simp))
   -- The local Reeb flow out of the slice is a local diffeomorphism at the origin.
   have hnd :
       ((mextDerivₗ 𝓘(ℝ, V × V) 1 (SmoothForm.mpullback ι hι α)).bilinFormAt 0).Nondegenerate := by

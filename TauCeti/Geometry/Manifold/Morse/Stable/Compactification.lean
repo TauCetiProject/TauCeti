@@ -72,8 +72,11 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `morseTrajectoryRecords`: the trajectories from `p` to `r`, recorded on the levels `c`.
 * `morseBrokenTrajectoryRecords`: the broken trajectories from `p` to `r`, recorded on the
   levels `c`.
+* `comp_mem_morseBrokenTrajectoryRecords_comp_iff`: the records of broken trajectories along a
+  surjective reindexing of the levels.
 * `antitone_apply_of_chain`: `f` decreases along a chain of critical points joined by
   trajectories.
+* `chain_snoc`: a broken trajectory followed by a trajectory is a broken trajectory.
 * `value_le_of_mem_morseBrokenTrajectoryRecords`: so a broken trajectory from `p` to `r` ends at
   a level not above that of `p`.
 * `value_apply_eq_of_mem_morseBrokenTrajectoryRecords`,
@@ -82,6 +85,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   trajectory from `p` to `r` lie on their levels, strictly between the values at `r` and `p`.
 * `morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords`: unbroken trajectories are broken
   trajectories with one component.
+* `mem_morseTrajectoryRecords_of_chain_one`: conversely, a broken trajectory with one component is
+  unbroken.
+* `morseBrokenTrajectoryRecords_eq_morseTrajectoryRecords_of_forall_notMem`: when no critical
+  value lies strictly between `f r` and `f p`, every broken trajectory from `p` to `r` is unbroken.
 * `exists_tendsto_mem_morseBrokenTrajectoryRecords`: broken convergence of trajectories gives
   convergence of their records.
 * `IsMorseSmale.closure_morseTrajectoryRecords_subset`: the limits of records of trajectories are
@@ -153,6 +160,16 @@ theorem mem_morseBrokenTrajectoryRecords {p r : M} {c : ι → ℝ} {w : ι → 
         ∀ i, f (w i) = c i ∧ ∃ j t, hX.flow t (z j) = w i :=
   Iff.rfl
 
+variable {hX} in
+/-- **Records along a reindexing of the levels.** For a surjective map `σ : κ → ι`, a family `w`
+records a broken trajectory on the levels `c` exactly when `w ∘ σ` records it on the levels
+`c ∘ σ`. -/
+theorem comp_mem_morseBrokenTrajectoryRecords_comp_iff {κ : Type*} {p r : M} {c : ι → ℝ}
+    {w : ι → M} {σ : κ → ι} (hσ : Function.Surjective σ) :
+    w ∘ σ ∈ hX.morseBrokenTrajectoryRecords p r (c ∘ σ) ↔
+      w ∈ hX.morseBrokenTrajectoryRecords p r c := by
+  simp only [mem_morseBrokenTrajectoryRecords, Function.comp_apply, hσ.forall]
+
 /-- The points of a record of a trajectory from `p` to `r` lie in the stable set of `r`. -/
 theorem apply_mem_stableSet_of_mem_morseTrajectoryRecords {p r : M} {c : ι → ℝ} {w : ι → M}
     (hw : w ∈ hX.morseTrajectoryRecords p r c) (i : ι) : w i ∈ hX.flow.stableSet r := by
@@ -170,12 +187,38 @@ theorem antitone_apply_of_chain {k : ℕ} {x : Fin (k + 1) → M} {z : Fin k →
     (hX.mem_Icc_of_mem_unstableSet_inter_stableSet (hz j)).1.trans
       (hX.mem_Icc_of_mem_unstableSet_inter_stableSet (hz j)).2
 
+/-- **Prolonging a broken trajectory by one trajectory.** A chain `x` joined by trajectories
+through the components `z j`, followed by a trajectory through `y` from its last point `x k` to a
+point `r ≠ x k`, is the chain `Fin.snoc x r` joined by the components `Fin.snoc z y`. -/
+theorem chain_snoc {k : ℕ} {x : Fin (k + 1) → M} {z : Fin k → M} {r y : M}
+    (hxne : ∀ j : Fin k, x j.castSucc ≠ x j.succ)
+    (hz : ∀ j : Fin k, z j ∈ hX.flow.unstableSet (x j.castSucc) ∩ hX.flow.stableSet (x j.succ))
+    (hxr : x (Fin.last k) ≠ r)
+    (hyr : y ∈ hX.flow.unstableSet (x (Fin.last k)) ∩ hX.flow.stableSet r) :
+    (∀ j : Fin (k + 1), (Fin.snoc x r : Fin (k + 2) → M) j.castSucc ≠
+      (Fin.snoc x r : Fin (k + 2) → M) j.succ) ∧
+      ∀ j : Fin (k + 1), (Fin.snoc z y : Fin (k + 1) → M) j ∈
+        hX.flow.unstableSet ((Fin.snoc x r : Fin (k + 2) → M) j.castSucc) ∩
+          hX.flow.stableSet ((Fin.snoc x r : Fin (k + 2) → M) j.succ) := by
+  refine ⟨fun j ↦ ?_, fun j ↦ ?_⟩ <;> induction j using Fin.lastCases with
+  | last => simpa only [Fin.succ_last, Fin.snoc_last, Fin.snoc_castSucc]
+  | cast j =>
+    simp only [Fin.succ_castSucc, Fin.snoc_castSucc]
+    first | exact hxne j | exact hz j
+
 /-- **The function decreases along a broken trajectory.** If there is a broken trajectory from `p`
 to `r`, recorded on any levels, then `f r ≤ f p`. -/
 theorem value_le_of_mem_morseBrokenTrajectoryRecords {p r : M} {c : ι → ℝ} {w : ι → M}
     (hw : w ∈ hX.morseBrokenTrajectoryRecords p r c) : f r ≤ f p := by
   obtain ⟨k, x, z, rfl, rfl, -, -, hz, -⟩ := hX.mem_morseBrokenTrajectoryRecords.1 hw
   exact hX.antitone_apply_of_chain hz (Fin.zero_le _)
+
+/-- **The end of a broken trajectory is a critical point**, whatever the levels of the record. -/
+theorem mem_criticalPoints_of_mem_morseBrokenTrajectoryRecords {p r : M} {c : ι → ℝ}
+    {w : ι → M} (hw : w ∈ hX.morseBrokenTrajectoryRecords p r c) :
+    r ∈ criticalPoints 𝓘(ℝ, E) f := by
+  obtain ⟨k, x, -, -, rfl, hxc, -⟩ := hX.mem_morseBrokenTrajectoryRecords.1 hw
+  exact mem_criticalPoints_iff_mfderiv_eq_zero.2 (hxc _)
 
 /-- The points of a record of broken trajectories lie on their levels. -/
 theorem value_apply_eq_of_mem_morseBrokenTrajectoryRecords {p r : M} {c : ι → ℝ} {w : ι → M}
@@ -209,6 +252,45 @@ theorem morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords {p r : M}
   refine ⟨1, ![p, r], ![y], rfl, rfl, fun j ↦ ?_, fun j ↦ ?_, fun j ↦ ?_, fun i ↦
     ⟨(hw i).1, 0, (hw i).2⟩⟩ <;> fin_cases j
   exacts [hp, hr, hpr, hy]
+
+/-- **A broken trajectory with one component is unbroken.** The record of a broken trajectory from
+`p` to `r` whose chain of critical points is `p, r` is the record of the trajectory from `p` to `r`
+through its single component. -/
+theorem mem_morseTrajectoryRecords_of_chain_one {p r : M} {c : ι → ℝ} {w : ι → M}
+    {x : Fin 2 → M} {z : Fin 1 → M} (hx0 : x 0 = p) (hx1 : x (Fin.last 1) = r)
+    (hz : ∀ j : Fin 1, z j ∈ hX.flow.unstableSet (x j.castSucc) ∩ hX.flow.stableSet (x j.succ))
+    (hw : ∀ i, f (w i) = c i ∧ ∃ j t, hX.flow t (z j) = w i) :
+    w ∈ hX.morseTrajectoryRecords p r c := by
+  refine ⟨z 0, ?_, fun i ↦ ⟨(hw i).1, ?_⟩⟩
+  · rw [← hx0, ← hx1]
+    exact hz 0
+  · obtain ⟨-, j, t, ht⟩ := hw i
+    exact ⟨t, by rwa [Fin.fin_one_eq_zero j] at ht⟩
+
+/-- **Without an intermediate critical value broken trajectories are unbroken.** If no critical
+point of `f` takes a value strictly between `f r` and `f p`, every broken trajectory from `p` to
+`r` has a single component: `f` decreases strictly along its chain of critical points, so the
+critical point after a first step would take such a value. Its records are those of the unbroken
+trajectories from `p` to `r`. -/
+theorem morseBrokenTrajectoryRecords_eq_morseTrajectoryRecords_of_forall_notMem {p r : M}
+    (hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0) (hr : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f r = 0) (hpr : p ≠ r)
+    (hcrit : ∀ y, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0 → f y ∉ Ioo (f r) (f p)) (c : ι → ℝ) :
+    hX.morseBrokenTrajectoryRecords p r c = hX.morseTrajectoryRecords p r c := by
+  refine Subset.antisymm ?_
+    (hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords hp hr hpr c)
+  rintro w ⟨k, x, z, hx0, hxk, hxc, hxne, hz, hw⟩
+  have hanti : StrictAnti fun j ↦ f (x j) := Fin.strictAnti_iff_succ_lt.2 fun j ↦
+    (hX.mem_Ioo_of_mem_unstableSet_inter_stableSet (hxne j) (hz j)).1.trans
+      (hX.mem_Ioo_of_mem_unstableSet_inter_stableSet (hxne j) (hz j)).2
+  obtain _ | _ | k := k
+  · exact absurd (hx0.symm.trans hxk) hpr
+  · exact hX.mem_morseTrajectoryRecords_of_chain_one hx0 hxk hz hw
+  · -- The critical point `x 1` would take a value strictly between `f r` and `f p`.
+    refine absurd ⟨?_, ?_⟩ (hcrit (x 1) (hxc 1))
+    · rw [← hxk]
+      exact hanti (Fin.lt_last_iff_ne_last.2 (by simp [Fin.ext_iff]))
+    · rw [← hx0]
+      exact hanti Fin.zero_lt_one
 
 omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
 /-- Along a chain of critical points from `p` to `r`, every regular level strictly between `f r`
@@ -270,12 +352,13 @@ theorem exists_homeomorph_morseTrajectoryRecords {p r : M} (hpr : p ≠ r) {c : 
   set τ := fun i ↦ Flow.levelCrossingTime hX.flow f (c i)
   have hanti (y) (hy : y ∈ C) := hX.strictAnti_flow_of_mem_unstableSet_inter_stableSet hpr hy
   have hex (i) (y) (hy : y ∈ C) : ∃ t, f (hX.flow t y) = c i :=
-    (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hpr hy (hc i).1 (hc i).2).exists
+    (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hy (hc i).1 (hc i).2).exists
   have hτ' (i) (y) (hy : y ∈ C) : f (hX.flow (τ i y) y) = c i :=
     Flow.apply_flow_levelCrossingTime (hex i y hy)
   -- The points on the other levels depend continuously on the point of the level `c i₀`.
   have hg : Continuous fun (y : S) i ↦ hX.flow (τ i y) (y : M) :=
     continuous_pi fun i ↦ hX.flow.continuous ((Flow.continuousOn_levelCrossingTime
+      (hX.flow.isInvariant_unstableSet_inter_stableSet p r)
       hX.mdifferentiable.continuous.continuousOn hanti (hex i)).comp_continuous
       continuous_subtypeVal fun y ↦ y.property.1) continuous_subtypeVal
   -- The point on the level `c i₀` is the point itself.
@@ -388,11 +471,7 @@ theorem morseBrokenTrajectoryRecords_eq_morseTrajectoryRecords (h : hX.IsMorseSm
   -- A chain without steps would make `p = r`, and one with two steps would drop the index by two.
   obtain _ | _ | k := k
   · exact absurd (hx0.symm.trans hxk) hpr
-  · refine ⟨z 0, ?_, fun i ↦ ⟨(hw i).1, ?_⟩⟩
-    · rw [← hx0, ← hxk]
-      exact hz 0
-    · obtain ⟨-, j, t, ht⟩ := hw i
-      exact ⟨t, by rwa [Fin.fin_one_eq_zero j] at ht⟩
+  · exact hX.mem_morseTrajectoryRecords_of_chain_one hx0 hxk hz hw
   · omega
 
 end IsMorseSmale

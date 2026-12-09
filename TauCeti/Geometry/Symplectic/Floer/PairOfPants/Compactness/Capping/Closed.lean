@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Manifold.Capping
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CappedCylinder
-import TauCeti.Geometry.Manifold.ContMDiff.Prod
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Defs
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CappedCylinder.Energy
 
 /-!
 # Compactness of the capping family in a closed manifold
@@ -41,7 +42,11 @@ applies once its hypotheses are checked for the family.
   `∫ (u ∘ φ_0)^*ω + ∫₀¹ H_0(t, x₀(t)) dt - ∫₀¹ H_∞(t, x_∞(t)) dt` plus `B_1 + (B_0 + B_1 + B_∞)`
   (`IsNondegenerate.setIntegral_floerEnergyDensity_plumbedPerturbation_single_inf_le` in the
   namespace `TauCeti.SmoothTwoForm`), and it is integrable there
-  (`TauCeti.SmoothTwoForm.integrableOn_floerEnergyDensity_plumbedPerturbation_single_inf`). The
+  (`TauCeti.SmoothTwoForm.integrableOn_floerEnergyDensity_plumbedPerturbation_single_inf`). Only
+  the area density of `u ∘ φ_0` is assumed integrable over the strip: the energy density of a
+  solution is then integrable too
+  (`IsNondegenerate.integrableOn_floerEnergyDensity_cappedCylinderComponent_comp_endChart` in the
+  namespace `TauCeti.SmoothTwoForm`), so the solutions need not be assumed of finite energy. The
   compact windows of the capped plane may contain the capped puncture `1`, so bubbling at the
   inserted plane is covered.
 * **The almost complex structures of the family.** For the structures
@@ -121,8 +126,8 @@ pushforwards through `e` of the Hamiltonian vector fields of the two components 
 the capped plane to `M` solving the Floer equation `(du - X_{K_{Lₖ}})^{0,1} = 0` there for the
 structures `J_{Lₖ}(z, u)`, with `Lₖ ∈ C`. Read `uₖ` in the coordinates `(s, t)` of the end at `0`,
 and suppose that its loops converge pointwise to `x₀ₖ` as `s → ∞` and to `x_infₖ` as `s → -∞`, that
-its energy, area and curvature densities in these coordinates are integrable over the strip
-`ℝ × [0, 1]`, and that the change of capped action
+its area density in these coordinates is integrable over the strip `ℝ × [0, 1]`, and that the change
+of capped action
 `∫ (uₖ ∘ φ_0)^*ω + ∫₀¹ Hb 0 (t, x₀ₖ(t)) dt - ∫₀¹ Hb ∞ (t, x_infₖ(t)) dt` is at most `A`, and let
 `Ω ⊆ D` be open. Then there are a subsequence `φ`, a limit `L₀ ∈ C` of the neck lengths `L_{φ n}`
 and a finite set `Z ⊆ Ω` with `#Z * δ ≤ A + Bb 1 + ∑ r, Bb r` such that, along `φ`, every disc
@@ -163,14 +168,9 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
             (u k) z).toLinearMap) →
       (∀ k t, Tendsto (fun s ↦ u k (endChart zero (s, t))) atTop (𝓝 (x₀ k t))) →
       (∀ k t, Tendsto (fun s ↦ u k (endChart zero (s, t))) atBot (𝓝 (x_inf k t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity (cappedCylinderComponent Hb (L k) 1)
-        (cappedCylinderComponent Hb (L k) Complex.I) (u k ∘ endChart zero)) (univ ×ˢ Icc 0 1)) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω ((u k ∘ endChart zero) z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineImag) : ℝ))
-        (univ ×ˢ Icc 0 1)) →
-      (∀ k, IntegrableOn (fun z ↦ ω.hamiltonianCurvature (cappedCylinderComponent Hb (L k) 1)
-        (cappedCylinderComponent Hb (L k) Complex.I) z ((u k ∘ endChart zero) z))
         (univ ×ˢ Icc 0 1)) →
       (∀ k, (∫ z in univ ×ˢ Icc 0 1, (SmoothBundleForm.eval₂ ω ((u k ∘ endChart zero) z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineReal)
@@ -199,10 +199,8 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
       ContMDiffAt (𝓘(ℝ, ℝ × (ℝ × ℝ)).prod I) 𝓘(ℝ) ((2 : ℕ∞) + 1)
         (uncurry fun (p : ℝ × (ℝ × ℝ)) x ↦ plumbedPerturbation (Pi.single inf (Hb one)) Hb one
           p.1 (equivRealProdCLM.symm p.2) x w) (p, x) :=
-    (((contMDiffAt_plumbedPerturbation_single_inf_family (n := 3) (q := one) (by simp) hHb hHbs
-      hp.1 (eq_endCenter_one_or_of_ne_zero hp.2) x).comp (p, x)
-        contMDiff_prodMk_equivRealProdCLM_symm.contMDiffAt).clm_apply contMDiffAt_const).of_le
-          (by norm_num)
+    (contMDiffAt_uncurry_plumbedPerturbation_single_inf_apply (n := 3) (q := one) (by simp) hHb
+      hHbs w hp.1 (eq_endCenter_one_or_of_ne_zero hp.2) x).of_le (by norm_num)
   have hS₀ : IsOpen S₀ := isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const
   have hWS : IsOpen (W ∩ Ioi 4 ×ˢ S₀) := hW.inter (isOpen_Ioi.prod hS₀)
   have hCDWS : C ×ˢ D ⊆ W ∩ Ioi 4 ×ˢ S₀ := subset_inter hCDW (prod_mono hC₄ hD₀)
@@ -219,19 +217,20 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
       (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt (hK Complex.I) α).mono
         (prod_mono inter_subset_right subset_rfl))
       (fun l hl z hz ↦ hJt l hl z (hD₀ z hz)) hκ hJc hLs hLt
-  refine ⟨δ, hδ, fun Ω L u x₀ x_inf A hΩ hΩD hLC hu hfl hx₀ hx_inf hE hAr hR hA ↦ ?_⟩
+  refine ⟨δ, hδ, fun Ω L u x₀ x_inf A hΩ hΩD hLC hu hfl hx₀ hx_inf hAr hA ↦ ?_⟩
   have hΩS₀ : Ω ⊆ S₀ := hΩD.trans hD₀
-  -- The Floer energy over `Ω` is at most the change of capped action plus the curvature
-  -- allowance `Bb 1 + ∑ r, Bb r`.
+  -- The Floer energy over `Ω` is finite, and at most the change of capped action plus the
+  -- curvature allowance `Bb 1 + ∑ r, Bb r`.
   refine hconv hΩ hΩD hLC (fun k ↦ (hu k).mono hΩS₀) (fun k z hz ↦ hfl k z (hΩS₀ hz))
     (fun k ↦ ω.integrableOn_floerEnergyDensity_plumbedPerturbation_single_inf hHb
       (fun r ↦ (hHbs r).of_le (by norm_num)) (hC₄ (hLC k)) hΩ.measurableSet hΩS₀
       (fun z hz ↦ ((hu k).contMDiffAt (hS₀.mem_nhds (hΩS₀ hz))).mdifferentiableAt (by norm_num))
-      (hE k)) fun k ↦ ?_
+      (hω.integrableOn_floerEnergyDensity_cappedCylinderComponent_comp_endChart hHb
+        (fun r ↦ (hHbs r).of_le (by norm_num)) (hC₄ (hLC k)) hBb ((hu k).of_le (by norm_num))
+        (fun z hz ↦ hJt _ (hLC k) z hz _) (hfl k) (hAr k))) fun k ↦ ?_
   have hEk := hω.setIntegral_floerEnergyDensity_plumbedPerturbation_single_inf_le hHb
     (fun r ↦ (hHbs r).of_le (by norm_num)) (hC₄ (hLC k)) hBb ((hu k).of_le (by norm_num))
-    (fun z hz ↦ hJt _ (hLC k) z hz _) (hfl k) (hx₀ k) (hx_inf k) (hE k) (hAr k) (hR k)
-    hΩ.measurableSet hΩS₀
+    (fun z hz ↦ hJt _ (hLC k) z hz _) (hfl k) (hx₀ k) (hx_inf k) (hAr k) hΩ.measurableSet hΩS₀
   linarith [hA k]
 
 end IsNondegenerate
@@ -290,14 +289,9 @@ theorem
           (u k) z).toLinearMap) →
       (∀ k t, Tendsto (fun s ↦ u k (endChart zero (s, t))) atTop (𝓝 (x₀ k t))) →
       (∀ k t, Tendsto (fun s ↦ u k (endChart zero (s, t))) atBot (𝓝 (x_inf k t))) →
-      (∀ k, IntegrableOn (σ.floerEnergyDensity (cappedCylinderComponent Hb (L k) 1)
-        (cappedCylinderComponent Hb (L k) Complex.I) (u k ∘ endChart zero)) (univ ×ˢ Icc 0 1)) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ σ ((u k ∘ endChart zero) z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineImag) : ℝ))
-        (univ ×ˢ Icc 0 1)) →
-      (∀ k, IntegrableOn (fun z ↦ σ.hamiltonianCurvature (cappedCylinderComponent Hb (L k) 1)
-        (cappedCylinderComponent Hb (L k) Complex.I) z ((u k ∘ endChart zero) z))
         (univ ×ˢ Icc 0 1)) →
       (∀ k, (∫ z in univ ×ˢ Icc 0 1, (SmoothBundleForm.eval₂ σ ((u k ∘ endChart zero) z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineReal)

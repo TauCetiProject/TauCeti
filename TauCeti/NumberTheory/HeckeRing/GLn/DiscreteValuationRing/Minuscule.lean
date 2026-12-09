@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SubspaceOrbit
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 
@@ -36,23 +37,26 @@ The number of left cosets in `K η K` is the relative index `[K : K ∩ η K η�
 entries `γ_{ab}` with `a < j ≤ b` lie in the maximal ideal: conjugation divides exactly those
 entries by `π` (`HeckeRing.GLn.map_mem_conjAct_minusculeDiag_iff`). These are the elements whose
 reduction modulo `ϖ` stabilizes the subspace `S_j ⊆ kⁿ` of vectors vanishing in the first `j`
-coordinates (`HeckeRing.GLn.zeroPrefixSubspace`). Reduction `GL_n(R) → GL_n(k)` is surjective, so
-the index is that of the stabilizer of `S_j` in `GL_n(k)`, which by the orbit-stabilizer theorem
-is the number of `(n - j)`-dimensional subspaces of `kⁿ`, namely `[n, n - j]_q = [n, j]_q`.
+coordinates (`TauCeti.zeroPrefixSubspace`). Reduction `GL_n(R) → GL_n(k)`
+is surjective, so the index is that of the stabilizer of `S_j` in `GL_n(k)`, which by the
+orbit-stabilizer theorem is the number of `(n - j)`-dimensional subspaces of `kⁿ`, namely
+`[n, n - j]_q = [n, j]_q`.
 
 ## Main definitions
 
 * `HeckeRing.GLn.minusculeDiag π n j`: the diagonal matrix `diag(π^{(j)}, 1^{(n - j)})`.
-* `HeckeRing.GLn.zeroPrefixSubspace k n j`: the subspace of `kⁿ` of vectors whose first `j`
-  coordinates vanish.
+* `HeckeRing.GLn.minusculeDiagLift ϖ n j` and `HeckeRing.GLn.minusculeDiagLiftCompl ϖ n j`:
+  integral representatives of `η_j` and `π η_j⁻¹`, whose product is `ϖ • 1`.
 
 ## Main results
 
-* `HeckeRing.GLn.mem_stabilizer_zeroPrefixSubspace_iff`: the stabilizer of `S_j` in `GL_n(k)` is
-  the block upper triangular group with vanishing block in rows `< j` and columns `≥ j`.
 * `HeckeRing.GLn.map_mem_conjAct_minusculeDiag_iff`: the integral points of `η_j GL_n(R) η_j⁻¹`.
 * `HeckeRing.GLn.relIndex_conjAct_minusculeDiag`: `[K : K ∩ η_j K η_j⁻¹]` is the index of the
   stabilizer of `S_j` in `GL_n(k)`.
+* `HeckeRing.GLn.exists_map_eq_smul_inv_of_mem_doubleCoset_minusculeDiag`: scaling the inverse
+  of an element of `K η_j K` by `ϖ` yields an integral matrix.
+* `HeckeRing.GLn.doubleCoset_minusculeDiag_eq`: `K η_j K` does not depend on the choice of the
+  uniformizer.
 * `HeckeRing.GLn.degree_minusculeCoset`: for `j ≤ n`, `K η_j K` is the union of `[n, j]_q` left
   cosets, and `HeckeRing.GLn.degree_minusculeCoset_eq_natCard` identifies the number of left
   cosets with the number of `(n - j)`-dimensional subspaces of `kⁿ` (for `j ≤ n`, the subspaces
@@ -77,82 +81,11 @@ stabilizer.
 public section
 
 open Matrix Module IsLocalRing TauCeti
+open Matrix.GeneralLinearGroup (smul_zeroPrefixSubspace_le_iff le_smul_zeroPrefixSubspace_iff
+  mem_stabilizer_zeroPrefixSubspace_iff)
 open scoped Pointwise
 
 namespace HeckeRing.GLn
-
-section Subspace
-
-variable (k : Type*) [Field k] (n j : ℕ)
-
-/-- The subspace `S_j` of `kⁿ` of vectors whose first `j` coordinates vanish: the kernel of the
-restriction to the coordinates `i < j`. Its stabilizer in `GL_n(k)` is the reduction of
-`GL_n(R) ∩ η_j GL_n(R) η_j⁻¹` (`HeckeRing.GLn.map_mem_conjAct_minusculeDiag_iff`). -/
-def zeroPrefixSubspace : Submodule k (Fin n → k) :=
-  LinearMap.ker (LinearMap.funLeft k k (Subtype.val : {i : Fin n // (i : ℕ) < j} → Fin n))
-
-/-- The defining equation of `zeroPrefixSubspace`, for modules that import it: the definition is
-not exposed. -/
-theorem zeroPrefixSubspace_def :
-    zeroPrefixSubspace k n j =
-      LinearMap.ker (LinearMap.funLeft k k (Subtype.val : {i : Fin n // (i : ℕ) < j} → Fin n)) :=
-  (rfl)
-
-variable {k n j}
-
-/-- A vector lies in `S_j` exactly when its first `j` coordinates vanish. -/
-@[simp]
-theorem mem_zeroPrefixSubspace {v : Fin n → k} :
-    v ∈ zeroPrefixSubspace k n j ↔ ∀ i : Fin n, (i : ℕ) < j → v i = 0 := by
-  simp [zeroPrefixSubspace, funext_iff, LinearMap.funLeft_apply]
-
-/-- The subspace `S_j` has dimension `n - j` (it is `0` for `j ≥ n`). -/
-theorem finrank_zeroPrefixSubspace :
-    finrank k (zeroPrefixSubspace k n j) = n - j := by
-  rw [zeroPrefixSubspace_def]
-  set f := LinearMap.funLeft k k (Subtype.val : {i : Fin n // (i : ℕ) < j} → Fin n)
-  have hf : LinearMap.range f = ⊤ :=
-    LinearMap.range_eq_top.mpr
-      (LinearMap.funLeft_surjective_of_injective _ _ _ Subtype.val_injective)
-  have hcard : Fintype.card {i : Fin n // (i : ℕ) < j} = min n j := by
-    rw [Fintype.card_subtype, Fin.card_filter_val_lt]
-  have h := f.finrank_range_add_finrank_ker
-  rw [hf, finrank_top, finrank_fintype_fun_eq_card, hcard, finrank_fintype_fun_eq_card,
-    Fintype.card_fin] at h
-  have := min_le_left n j
-  have := min_le_right n j
-  rcases le_total n j with h' | h' <;> simp only [min_eq_left, min_eq_right, h'] at h ⊢ <;> omega
-
-/-- `g • S_j ≤ S_j` exactly when the entries `g_{ab}` with `a < j ≤ b` vanish. -/
-theorem smul_zeroPrefixSubspace_le_iff (g : GL (Fin n) k) :
-    g • zeroPrefixSubspace k n j ≤ zeroPrefixSubspace k n j ↔
-      ∀ a b : Fin n, (a : ℕ) < j → j ≤ (b : ℕ) → (g : Matrix (Fin n) (Fin n) k) a b = 0 := by
-  constructor
-  · intro h a b ha hb
-    -- the basis vector `e_b` lies in `S_j`, and `(g e_b)_a = g_{ab}`
-    have heb : (Pi.single b 1 : Fin n → k) ∈ zeroPrefixSubspace k n j :=
-      mem_zeroPrefixSubspace.mpr fun i hi ↦ Pi.single_eq_of_ne (by omega) _
-    have := mem_zeroPrefixSubspace.mp (h (Submodule.smul_mem_pointwise_smul _ g _ heb)) a ha
-    rwa [GeneralLinearGroup.smul_eq_mulVec, mulVec_single_one] at this
-  · rintro h _ ⟨v, hv, rfl⟩
-    refine mem_zeroPrefixSubspace.mpr fun a ha ↦ ?_
-    rw [DistribSMul.toLinearMap_apply, Matrix.smul_eq_mulVec]
-    simp only [mulVec, dotProduct]
-    refine Finset.sum_eq_zero fun b _ ↦ ?_
-    by_cases hb : (b : ℕ) < j
-    · rw [mem_zeroPrefixSubspace.mp hv b hb, mul_zero]
-    · rw [h a b ha (by omega), zero_mul]
-
-/-- **The stabilizer of `S_j`** in `GL_n(k)` consists of the matrices whose entries `g_{ab}` with
-`a < j ≤ b` vanish. -/
-theorem mem_stabilizer_zeroPrefixSubspace_iff (g : GL (Fin n) k) :
-    g ∈ MulAction.stabilizer (GL (Fin n) k) (zeroPrefixSubspace k n j) ↔
-      ∀ a b : Fin n, (a : ℕ) < j → j ≤ (b : ℕ) → (g : Matrix (Fin n) (Fin n) k) a b = 0 := by
-  rw [MulAction.mem_stabilizer_iff, ← smul_zeroPrefixSubspace_le_iff]
-  exact ⟨le_of_eq, fun h ↦ Submodule.eq_of_le_of_finrank_eq h
-    (GeneralLinearGroup.finrank_smul_submodule g _)⟩
-
-end Subspace
 
 section Minuscule
 
@@ -170,16 +103,47 @@ theorem minusculeDiag_def (π : Kˣ) (n j : ℕ) :
     minusculeDiag π n j = diagGL fun i : Fin n ↦ if (i : ℕ) < j then π else 1 :=
   (rfl)
 
-/-- The entries of `η_j⁻¹ M η_j`: conjugation divides the entries `M_{ab}` with `a < j ≤ b` by
-`π` and multiplies those with `b < j ≤ a` by `π`. -/
-theorem coe_minusculeDiag_inv_mul_mul_apply (π : Kˣ) {n : ℕ} (j : ℕ) (M : GL (Fin n) K)
+/-- The entries of `diag(π^{(i)}, 1^{(n - i)})⁻¹ M diag(π'^{(j)}, 1^{(n - j)})`: the rows `a < i`
+are divided by `π` and the columns `b < j` multiplied by `π'`. For `π' = π` and `i = j` this is
+conjugation by `η_j`, which divides the entries `M_{ab}` with `a < j ≤ b` by `π` and multiplies
+those with `b < j ≤ a` by `π`. -/
+theorem coe_minusculeDiag_inv_mul_mul_apply (π π' : Kˣ) {n : ℕ} (i j : ℕ) (M : GL (Fin n) K)
     (a b : Fin n) :
-    (((minusculeDiag π n j)⁻¹ * M * minusculeDiag π n j : GL (Fin n) K) :
+    (((minusculeDiag π n i)⁻¹ * M * minusculeDiag π' n j : GL (Fin n) K) :
         Matrix (Fin n) (Fin n) K) a b =
-      ((if (a : ℕ) < j then π else 1 : Kˣ)⁻¹ : K) * (M : Matrix (Fin n) (Fin n) K) a b *
-        ((if (b : ℕ) < j then π else 1 : Kˣ) : K) := by
-  rw [minusculeDiag, ← map_inv, Units.val_mul, Units.val_mul, diagGL_coe, diagGL_coe,
-    mul_diagonal, diagonal_mul, Pi.inv_apply, Units.val_inv_eq_inv_val]
+      ((if (a : ℕ) < i then π else 1 : Kˣ)⁻¹ : K) * (M : Matrix (Fin n) (Fin n) K) a b *
+        ((if (b : ℕ) < j then π' else 1 : Kˣ) : K) := by
+  rw [minusculeDiag, minusculeDiag, ← map_inv, Units.val_mul, Units.val_mul, diagGL_coe,
+    diagGL_coe, mul_diagonal, diagonal_mul, Pi.inv_apply, Units.val_inv_eq_inv_val]
+
+/-- `diag(π^{(j)}, 1^{(n - j)})` is multiplicative in `π`. -/
+theorem minusculeDiag_mul (π π' : Kˣ) (n j : ℕ) :
+    minusculeDiag (π * π') n j = minusculeDiag π n j * minusculeDiag π' n j := by
+  rw [minusculeDiag, minusculeDiag, minusculeDiag, ← map_mul]
+  congr 1
+  funext i
+  by_cases h : (i : ℕ) < j <;> simp [h]
+
+/-- `diag(π^{(j)}, 1^{(n - j)})⁻¹ = diag(π⁻¹^{(j)}, 1^{(n - j)})`. -/
+theorem minusculeDiag_inv (π : Kˣ) (n j : ℕ) :
+    (minusculeDiag π n j)⁻¹ = minusculeDiag π⁻¹ n j := by
+  rw [minusculeDiag, minusculeDiag, ← map_inv]
+  congr 1
+  funext i
+  by_cases h : (i : ℕ) < j <;> simp [h]
+
+/-- Inverse transpose acts on the minuscule diagonal matrix `η_j` by inversion. -/
+@[simp]
+theorem inverseTranspose_minusculeDiag (π : Kˣ) (n j : ℕ) :
+    GeneralLinearGroup.inverseTranspose (minusculeDiag π n j) = (minusculeDiag π n j)⁻¹ := by
+  rw [minusculeDiag_def, inverseTranspose_diagGL, ← map_inv, Pi.inv_def]
+
+/-- For `j ≤ n` the determinant of `η_j = diag(π^{(j)}, 1^{(n - j)})` is `π ^ j`. -/
+@[simp]
+theorem det_minusculeDiag (π : Kˣ) {n j : ℕ} (hj : j ≤ n) :
+    ((minusculeDiag π n j : GL (Fin n) K) : Matrix (Fin n) (Fin n) K).det = (π : K) ^ j := by
+  simp only [minusculeDiag_def, diagGL_coe, det_diagonal, apply_ite Units.val, Units.val_one]
+  simp [Finset.prod_ite, Fin.card_filter_val_lt, hj]
 
 /-- The scalar matrix `π` is `η_j` for every `j ≥ n`. -/
 theorem minusculeDiag_of_le (π : Kˣ) {n j : ℕ} (hj : n ≤ j) :
@@ -189,6 +153,15 @@ theorem minusculeDiag_of_le (π : Kˣ) {n j : ℕ} (hj : n ≤ j) :
   funext i
   simp only [show (i : ℕ) < j by omega, ite_true]
 
+/-- `η_j` depends only on `min j n`. -/
+@[simp]
+theorem minusculeDiag_min (π : Kˣ) (n j : ℕ) :
+    minusculeDiag π n (min j n) = minusculeDiag π n j := by
+  simp only [minusculeDiag_def]
+  congr 1
+  funext i
+  simp [i.isLt]
+
 /-- `η_0` is the identity. -/
 @[simp]
 theorem minusculeDiag_zero (π : Kˣ) (n : ℕ) : minusculeDiag π n 0 = 1 := by
@@ -197,15 +170,83 @@ theorem minusculeDiag_zero (π : Kˣ) (n : ℕ) : minusculeDiag π n 0 = 1 := by
 
 end Minuscule
 
+section IntegralLift
+
+variable {R : Type*} [CommRing R] {K : Type*} [Field K] [Algebra R K] {ϖ : R} {π : Kˣ}
+
+/-- The integral matrix `diag(ϖ^{(j)}, 1^{(n - j)})` with image `η_j` in `GL_n(K)`. -/
+def minusculeDiagLift (ϖ : R) (n j : ℕ) : Matrix (Fin n) (Fin n) R :=
+  diagonal fun i ↦ if (i : ℕ) < j then ϖ else 1
+
+/-- The defining equation of `minusculeDiagLift`. -/
+theorem minusculeDiagLift_def (ϖ : R) (n j : ℕ) :
+    minusculeDiagLift ϖ n j = diagonal (fun i : Fin n ↦ if (i : ℕ) < j then ϖ else 1) :=
+  (rfl)
+
+/-- The integral matrix `diag(1^{(j)}, ϖ^{(n - j)})` with image `π η_j⁻¹`. -/
+def minusculeDiagLiftCompl (ϖ : R) (n j : ℕ) : Matrix (Fin n) (Fin n) R :=
+  diagonal fun i ↦ if (i : ℕ) < j then 1 else ϖ
+
+/-- The defining equation of `minusculeDiagLiftCompl`. -/
+theorem minusculeDiagLiftCompl_def (ϖ : R) (n j : ℕ) :
+    minusculeDiagLiftCompl ϖ n j = diagonal (fun i : Fin n ↦ if (i : ℕ) < j then 1 else ϖ) :=
+  (rfl)
+
+/-- The integral minuscule diagonal and its complementary diagonal multiply to `ϖ • 1`. -/
+@[simp]
+theorem minusculeDiagLift_mul_minusculeDiagLiftCompl (ϖ : R) (n j : ℕ) :
+    minusculeDiagLift ϖ n j * minusculeDiagLiftCompl ϖ n j = ϖ • 1 := by
+  ext a b
+  by_cases hab : a = b
+  · subst hab
+    by_cases ha : (a : ℕ) < j <;> simp [minusculeDiagLift_def, minusculeDiagLiftCompl_def, ha]
+  · simp [minusculeDiagLift_def, minusculeDiagLiftCompl_def, hab]
+
+/-- The determinant of the integral minuscule diagonal with `j ≤ n` is `ϖ ^ j`. -/
+@[simp]
+theorem det_minusculeDiagLift (ϖ : R) {n j : ℕ} (hj : j ≤ n) :
+    (minusculeDiagLift ϖ n j).det = ϖ ^ j := by
+  simp [minusculeDiagLift_def, Finset.prod_ite, Fin.card_filter_val_lt, hj]
+
+/-- Mapping the integral minuscule diagonal to `K` gives `minusculeDiag π n j`. -/
+theorem map_minusculeDiagLift (hπ : algebraMap R K ϖ = π) (n j : ℕ) :
+    (minusculeDiagLift ϖ n j).map (algebraMap R K) =
+      (minusculeDiag π n j : Matrix (Fin n) (Fin n) K) := by
+  rw [minusculeDiagLift_def, minusculeDiag_def, diagGL_coe, diagonal_map (map_zero _)]
+  congr 1
+  funext i
+  split_ifs <;> simp [hπ]
+
+/-- For any element `x` of the minuscule double coset `GL_n(R) η_j GL_n(R)`, scaling `x⁻¹` by `ϖ`
+produces a matrix with entries in `R`. -/
+theorem exists_map_eq_smul_inv_of_mem_doubleCoset_minusculeDiag (hπ : algebraMap R K ϖ = π)
+    {n j : ℕ} {x : GL (Fin n) K}
+    (hxD : x ∈ DoubleCoset.doubleCoset (minusculeDiag π n j) (integralGL R K (Fin n))
+      (integralGL R K (Fin n))) :
+    ∃ B : Matrix (Fin n) (Fin n) R, B.map (algebraMap R K) = ϖ • x⁻¹.val := by
+  obtain ⟨u, hu, v, hv, rfl⟩ := DoubleCoset.mem_doubleCoset.mp hxD
+  obtain ⟨U, rfl⟩ := hu
+  obtain ⟨V, rfl⟩ := hv
+  refine ⟨V⁻¹.val * minusculeDiagLiftCompl ϖ n j * U⁻¹.val, ?_⟩
+  have hD' : (minusculeDiag π n j).val *
+      (minusculeDiagLiftCompl ϖ n j).map (algebraMap R K) =
+      ϖ • (1 : Matrix (Fin n) (Fin n) K) := by
+    rw [← map_minusculeDiagLift hπ, ← Matrix.map_mul,
+      minusculeDiagLift_mul_minusculeDiagLiftCompl,
+      Matrix.map_smul _ _ (fun a ↦ by rw [smul_eq_mul, map_mul, Algebra.smul_def]),
+      Matrix.map_one _ (map_zero _) (map_one _)]
+  have hD : (minusculeDiagLiftCompl ϖ n j).map (algebraMap R K) =
+      ϖ • (minusculeDiag π n j)⁻¹.val := by
+    simpa [Matrix.mul_assoc] using congrArg ((minusculeDiag π n j)⁻¹.val * ·) hD'
+  simp only [Matrix.map_mul, hD, _root_.mul_inv_rev, Units.val_mul, Matrix.mul_smul,
+    Matrix.smul_mul, Matrix.mul_assoc, ← map_inv, GeneralLinearGroup.val_map_apply]
+
+end IntegralLift
+
 section Cosets
 
 variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   {K : Type*} [Field K] [Algebra R K] {ϖ : R} {π : Kˣ} {n : ℕ}
-
-/-- A uniformizer of `R` mapping to a unit of `K` makes `R → K` injective. -/
-private theorem injective_algebraMap (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) :
-    Function.Injective (algebraMap R K) :=
-  TauCeti.IsDiscreteValuationRing.injective_of_map_ne_zero _ hϖ (hπ ▸ π.ne_zero)
 
 /-- **The integral points of `η_j GL_n(R) η_j⁻¹`.** An element `γ` of `GL_n(R)` lies in
 `η_j GL_n(R) η_j⁻¹` exactly when its entries `γ_{ab}` with `a < j ≤ b` lie in the maximal
@@ -225,7 +266,8 @@ theorem map_mem_conjAct_minusculeDiag_iff (hϖ : Irreducible ϖ) (hπ : algebraM
     simp only [coe_minusculeDiag_inv_mul_mul_apply, ha, show ¬ (b : ℕ) < j by omega, ite_true,
       ite_false, GeneralLinearGroup.val_map_apply, map_apply, Units.val_one, mul_one] at h
     rw [eq_inv_mul_iff_mul_eq₀ hπ0, ← hπ, ← map_mul] at h
-    rw [← injective_algebraMap hϖ hπ h, hϖ.maximalIdeal_eq]
+    rw [← IsDiscreteValuationRing.injective_algebraMap_of_irreducible hϖ hπ h,
+      hϖ.maximalIdeal_eq]
     exact Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self ϖ)
   · intro h
     -- every entry of `η_j⁻¹ γ η_j` lies in `R`
@@ -244,7 +286,8 @@ theorem map_mem_conjAct_minusculeDiag_iff (hϖ : Irreducible ϖ) (hπ : algebraM
       · exact ⟨(γ : Matrix (Fin n) (Fin n) R) a b * ϖ, by simp [ha, hb, hπ]⟩
       · exact ⟨(γ : Matrix (Fin n) (Fin n) R) a b, by simp [ha, hb]⟩
     choose A hA using hent
-    exact inv_mul_map_mul_mem_integralGL_of_map_eq (injective_algebraMap hϖ hπ)
+    exact inv_mul_map_mul_mem_integralGL_of_map_eq
+      (IsDiscreteValuationRing.injective_algebraMap_of_irreducible hϖ hπ)
       (A := Matrix.of A) (by ext a b; exact hA a b)
 
 /-- `GL_n(R) ∩ η_j GL_n(R) η_j⁻¹` is the preimage of the stabilizer of `S_j` under reduction
@@ -271,7 +314,8 @@ theorem relIndex_conjAct_minusculeDiag (hϖ : Irreducible ϖ) (hπ : algebraMap 
   set ρ := GeneralLinearGroup.map (n := Fin n) (residue R)
   set H := ConjAct.toConjAct (minusculeDiag π n j) • integralGL R K (Fin n)
   have hφ : Function.Injective φ :=
-    GeneralLinearGroup.map_injective (injective_algebraMap hϖ hπ)
+    GeneralLinearGroup.map_injective
+      (IsDiscreteValuationRing.injective_algebraMap_of_irreducible hϖ hπ)
   have hρ : Function.Surjective ρ :=
     GeneralLinearGroup.map_surjective _ residue_surjective
   -- `H ∩ GL_n(R)` is the image of the preimage of the stabilizer
@@ -283,6 +327,30 @@ theorem relIndex_conjAct_minusculeDiag (hϖ : Irreducible ϖ) (hπ : algebraMap 
   rw [← Subgroup.inf_relIndex_right, integralGL, hmap, MonoidHom.range_eq_map,
     Subgroup.relIndex_map_map_of_injective _ _ hφ,
     Subgroup.relIndex_top_right, hcomap, Subgroup.index_comap_of_surjective _ hρ]
+
+/-- **`K η_j K` does not depend on the uniformizer.** For uniformizers `ϖ, ϖ'` of `R` with images
+`π, π'` in `K`, the double cosets of `η_j = diag(π^{(j)}, 1^{(n - j)})` and of
+`diag(π'^{(j)}, 1^{(n - j)})` under `GL_n(R)` agree. -/
+theorem doubleCoset_minusculeDiag_eq {ϖ' : R} {π' : Kˣ} (hϖ : Irreducible ϖ)
+    (hπ : algebraMap R K ϖ = π) (hϖ' : Irreducible ϖ') (hπ' : algebraMap R K ϖ' = π') (j : ℕ) :
+    DoubleCoset.doubleCoset (minusculeDiag π' n j) (integralGL R K (Fin n))
+        (integralGL R K (Fin n)) =
+      DoubleCoset.doubleCoset (minusculeDiag π n j) (integralGL R K (Fin n))
+        (integralGL R K (Fin n)) := by
+  obtain ⟨u, hu⟩ := IsDiscreteValuationRing.associated_of_irreducible R hϖ hϖ'
+  -- the integral diagonal `diag(u^{(j)}, 1^{(n - j)})` carries `η_j` to the diagonal of `π'`
+  set t : Fin n → Rˣ := fun i ↦ if (i : ℕ) < j then u else 1
+  have hmul : minusculeDiag π' n j =
+      minusculeDiag π n j * GeneralLinearGroup.map (algebraMap R K) (diagGL t) := by
+    rw [minusculeDiag_def, minusculeDiag_def, TauCeti.map_diagGL, ← map_mul]
+    congr 1
+    funext i
+    apply Units.ext
+    by_cases hi : (i : ℕ) < j <;>
+      simp [t, hi, ← hπ, ← hπ', ← hu]
+  refine DoubleCoset.doubleCoset_eq_of_mem (DoubleCoset.mem_doubleCoset.2
+    ⟨1, one_mem _, _, ⟨diagGL t, rfl⟩, ?_⟩)
+  rw [one_mul, hmul]
 
 variable (R) in
 /-- The double coset `GL_n(R) η_j GL_n(R)` of `η_j = diag(π^{(j)}, 1^{(n - j)})`, as a double
@@ -298,6 +366,13 @@ exposed. -/
 theorem minusculeCoset_def (π : Kˣ) (n j : ℕ) :
     minusculeCoset R π n j = HeckeCoset.mk _ _ ⟨minusculeDiag π n j, Submonoid.mem_top _⟩ :=
   (rfl)
+
+omit [IsDomain R] [IsDiscreteValuationRing R] in
+/-- `T^{(0)}` is the identity double coset `GL_n(R)`. -/
+@[simp]
+theorem minusculeCoset_zero (π : Kˣ) (n : ℕ) : minusculeCoset R π n 0 = 1 := by
+  rw [minusculeCoset_def, HeckeCoset.one_def]
+  exact HeckeCoset.mk_congr_val (minusculeDiag_zero π n)
 
 /-- **The coset decomposition of `K η_j K`.** For `j ≤ n` the double coset
 `GL_n(R) η_j GL_n(R)` is the union of `[n, j]_q` left cosets `g GL_n(R)`, where `q` is the size

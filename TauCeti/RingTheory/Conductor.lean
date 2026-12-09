@@ -66,6 +66,9 @@ affine form of Ferrand's pinching along the conductor.
   `A_t → B_t` is bijective.
 * `TauCeti.Algebra.comap_conductor_range`: the conductor of `B` over `A` is the contraction of
   the ambient conductor of the image of `A`.
+* `TauCeti.Algebra.map_conductor`: conversely, the extension of the conductor of `B` over `A` to
+  `B` is the ambient conductor of the image of `A`; even its image is already that ideal
+  (`TauCeti.Algebra.image_conductor`).
 * `Subring.comap_subtype_conductor`: for a subring `A`, the conductor of `B` over `A` is the
   contraction of `c(A, B)`.
 * `TauCeti.Algebra.conductor_eq_annihilator`: the conductor is the annihilator of `B / A`.
@@ -221,6 +224,26 @@ zero. -/
 theorem ker_algebraMap_le_conductor : RingHom.ker (algebraMap A B) ≤ conductor A B :=
   fun a ha ↦ mem_conductor_iff.mpr fun _ ↦ ⟨0, by simp [(RingHom.mem_ker).mp ha]⟩
 
+/-- Commuting ring equivalences on the base ring and the algebra transport the conductor
+by extension along the base ring equivalence. -/
+theorem conductor_eq_map_of_ringEquiv {A' B' : Type*} [CommRing A'] [Ring B'] [Algebra A' B']
+    (eA : A ≃+* A') (eB : B ≃+* B')
+    (h : ∀ a : A, algebraMap A' B' (eA a) = eB (algebraMap A B a)) :
+    conductor A' B' = (conductor A B).map eA.toRingHom := by
+  rw [RingEquiv.toRingHom_eq_coe, Ideal.map_comap_of_equiv eA]
+  ext a'
+  obtain ⟨a, rfl⟩ := eA.surjective a'
+  simp only [Ideal.mem_comap, RingEquiv.symm_apply_apply, mem_conductor_iff]
+  constructor
+  · intro ha b
+    obtain ⟨c', hc⟩ := ha (eB b)
+    obtain ⟨c, rfl⟩ := eA.surjective c'
+    exact ⟨c, eB.injective (by simpa only [h, map_mul] using hc)⟩
+  · intro ha b'
+    obtain ⟨b, rfl⟩ := eB.surjective b'
+    obtain ⟨c, hc⟩ := ha b
+    exact ⟨eA c, by simpa only [h, map_mul] using congrArg eB hc⟩
+
 section BaseChange
 
 variable (A) {B : Type*} [CommRing B] [Algebra A B]
@@ -238,7 +261,7 @@ theorem conductor_eq_map_of_flat :
   let e := Algebra.IsPushout.equiv A A' B B'
   have hmap : (LinearMap.range ((Algebra.linearMap A B).baseChange A')).map
       e.toLinearMap = (1 : Submodule A' B') := by
-    simp [← LinearMap.baseChange_range, ← Submodule.one_eq_range,
+    simp [LinearMap.range_baseChange, ← Submodule.one_eq_range,
       Submodule.one_eq_span, Submodule.baseChange_span, Submodule.map_span,
       Algebra.IsPushout.equiv_tmul, e]
   let q := Submodule.Quotient.equiv _ _ e.toLinearEquiv hmap
@@ -290,6 +313,22 @@ theorem comap_conductor_range :
     (algebraMap A B).range.conductor.comap (algebraMap A B) = conductor A B := by
   ext a
   simp
+
+/-- The image in `B` of the conductor of `B` over `A` is the ambient conductor of the image of
+`A`, as a set: it is already an ideal of `B`. -/
+theorem image_conductor :
+    algebraMap A B '' conductor A B = (algebraMap A B).range.conductor := by
+  rw [← comap_conductor_range, Ideal.coe_comap]
+  exact Set.image_preimage_eq_of_subset fun b hb ↦ Subring.conductor_subset hb
+
+/-- **The extended conductor.** Extending the conductor of `B` over `A` to `B` gives the ambient
+conductor of the image of `A`, the largest ideal of `B` contained in that image. -/
+theorem map_conductor :
+    (conductor A B).map (algebraMap A B) = (algebraMap A B).range.conductor := by
+  refine le_antisymm (comap_conductor_range (A := A) (B := B) ▸ Ideal.map_comap_le)
+    fun b hb ↦ ?_
+  obtain ⟨a, ha, rfl⟩ := image_conductor.symm.subset hb
+  exact Ideal.mem_map_of_mem _ ha
 
 end Subring
 

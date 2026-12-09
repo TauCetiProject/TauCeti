@@ -123,6 +123,8 @@ nondegenerate form every component of the moment map Poisson-commutes with the i
   Poisson-commutes with an invariant function.
 * `TauCeti.SmoothTwoForm.IsMomentMap.mvfderiv_momentDefect_one`: the derivative of the defect at
   the identity is the moment cocycle.
+* `TauCeti.SmoothTwoForm.IsMomentMap.momentCocycle_eq_zero_of_eventually_apply_smul`: a moment map
+  that is equivariant under all elements near the identity has vanishing cocycle.
 * `TauCeti.SmoothTwoForm.IsMomentMap.momentDefect_eq_of_mem_connectedComponent`,
   `TauCeti.SmoothTwoForm.IsMomentMap.momentDefect_eq_zero_of_mem_connectedComponent_one`: for an
   action by symplectomorphisms of a preconnected manifold, a moment map whose cocycle vanishes at
@@ -150,6 +152,11 @@ nondegenerate form every component of the moment map Poisson-commutes with the i
   case of a trivial stabilizer.
 * `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.momentCocycle_eq_zero`: conversely, the cocycle of
   a group-level moment map vanishes at every point.
+* `TauCeti.SmoothTwoForm.IsMomentMap.eval₂_mfderiv_smul_add_fundamentalVectorField`: for `g`
+  acting by a symplectomorphism and wherever the moment cocycle vanishes at `x`, the pointwise
+  identity
+  `σ(d(g •)(ξ_M + v), d(g •)(η_M + w)) = μ(x) ⁅ξ, η⁆ + ⟨dμ_x(w), ξ⟩ - ⟨dμ_x(v), η⟩ + σ(v, w)`,
+  the computation behind the shifting identity of orbit reduction.
 * `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.differential_surjective_smul_iff`: `dμ_{g • x}` is
   surjective exactly when `dμ_x` is, and
   `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.differential_surjective_of_apply_eq`: a group-level
@@ -323,7 +330,7 @@ private theorem isMomentMap_comp_smul
     rw [InfinitesimalAction.comp_apply, InfinitesimalAction.fundamental_apply,
       InfinitesimalAction.fundamental_apply, mfderiv_smul_fundamentalVectorField]
     congr 1
-    rw [← Lie.tangentAd_apply, LieEquiv.coe_toLieHom, Lie.tangentAd_inv,
+    rw [← Lie.tangentAd_apply, LieEquiv.coe_toLieHom, map_inv, LieEquiv.coe_inv,
       LieEquiv.apply_symm_apply]
   simpa only [hg, Function.comp_def] using
     h.mpullback (ContMDiffSMul.contMDiff_const_smul (I := I) g) hrel
@@ -419,6 +426,13 @@ theorem neg (h : σ.IsEquivariantMomentMap μ) : (-σ).IsEquivariantMomentMap fu
   toIsMomentMap := h.toIsMomentMap.neg
   apply_smul g x := by rw [h.apply_smul, map_neg]
 
+/-- A real multiple `c • μ` of a group-level moment map for `σ` is a group-level moment map for
+`c • σ`. -/
+theorem smul (h : σ.IsEquivariantMomentMap μ) (c : ℝ) :
+    (c • σ).IsEquivariantMomentMap fun x ↦ c • μ x where
+  toIsMomentMap := h.toIsMomentMap.smul c
+  apply_smul g x := by rw [h.apply_smul, map_smul]
+
 /-- Shifting a group-level moment map by a coadjoint-invariant constant `ν ∈ 𝔤*` gives a
 group-level moment map. -/
 theorem add_const (h : σ.IsEquivariantMomentMap μ) {ν : Module.Dual ℝ (GroupLieAlgebra I G)}
@@ -457,6 +471,42 @@ theorem isEquivariantMomentMap_iff_exists_eq_add [PreconnectedSpace M]
     exact (h.add_const_iff ν).2 hν
 
 end IsEquivariantMomentMap
+
+/-! ### The shifting identity at a point -/
+
+namespace IsMomentMap
+
+/-- **The shifting identity at a point.** Let `g` act by a symplectomorphism. Then for
+`ξ, η ∈ 𝔤` and `v, w ∈ T_x M`,
+`σ(d(g •)(ξ_M + v), d(g •)(η_M + w)) = μ(x) ⁅ξ, η⁆ + ⟨dμ_x(w), ξ⟩ - ⟨dμ_x(v), η⟩ + σ(v, w)`:
+the orbit directions pair through the Kirillov form of `μ(x)`, and pair with `v` and `w` through
+`dμ_x`, so they are `σ`-orthogonal to the level of `μ`. Only the vanishing of the moment cocycle at
+`x` is needed, not equivariance of `μ`. -/
+theorem eval₂_mfderiv_smul_add_fundamentalVectorField
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) {g : G}
+    (hg : SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    {x : M} (hc : σ.momentCocycle (InfinitesimalAction.fundamental I G I' M) μ x = 0)
+    (ξ η : GroupLieAlgebra I G) (v w : TangentSpace I' x) :
+    σ.eval₂ (g • x)
+        (mfderiv I' I' (fun y : M ↦ g • y) x (fundamentalVectorField I' ξ x + v))
+        (mfderiv I' I' (fun y : M ↦ g • y) x (fundamentalVectorField I' η x + w)) =
+      μ x ⁅ξ, η⁆ + h.differential x w ξ - h.differential x v η + σ.eval₂ x v w := by
+  -- The cross terms are `⟨dμ_x w, ξ⟩` and `-⟨dμ_x v, η⟩`.
+  have hcross (ζ : GroupLieAlgebra I G) (u : TangentSpace I' x) :
+      σ.eval₂ x (fundamentalVectorField I' ζ x) u = h.differential x u ζ := by
+    rw [← InfinitesimalAction.fundamental_apply, ← h.differential_apply_eq_eval₂]
+  have horbit : σ.eval₂ x (fundamentalVectorField I' ξ x) (fundamentalVectorField I' η x) =
+      μ x ⁅ξ, η⁆ := by
+    simpa only [InfinitesimalAction.fundamental_apply] using
+      momentCocycle_eq_zero_iff.1 hc ξ η
+  rw [← SmoothForm.eval₂_mpullback _ (ContMDiffSMul.contMDiff_const_smul (I := I) g), hg,
+    SmoothBundleForm.eval₂_add_left, SmoothBundleForm.eval₂_add_right,
+    SmoothBundleForm.eval₂_add_right, horbit, hcross ξ w,
+    SmoothBundleForm.eval₂_swap σ x v, hcross η v]
+  ring
+
+end IsMomentMap
 
 end Complete
 
@@ -506,6 +556,23 @@ theorem mvfderiv_momentDefect_one (h : σ.IsMomentMap (InfinitesimalAction.funda
   rw [mvfderiv_fun_sub hd₁ hd₂, sub_apply, h₁, Lie.mvfderiv_coadjointRepresentation_apply_one,
     momentCocycle_apply, LinearEquiv.apply_symm_apply, InfinitesimalAction.fundamental_apply,
     InfinitesimalAction.fundamental_apply]
+
+/-- **Equivariance near the identity kills the cocycle.** If a moment map `μ` of the action by
+fundamental vector fields satisfies `μ (g • x) = Ad*_g (μ x)` for all `g` in a neighbourhood of the
+identity, its cocycle vanishes at `x`: the cocycle is the derivative at the identity of the defect,
+which vanishes near the identity. -/
+theorem momentCocycle_eq_zero_of_eventually_apply_smul
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) {x : M}
+    (hx : ∀ᶠ g in nhds (1 : G), μ (g • x) = Lie.coadjointRepresentation ℝ I G g (μ x)) :
+    σ.momentCocycle (InfinitesimalAction.fundamental I G I' M) μ x = 0 := by
+  refine momentCocycle_eq_zero_iff.2 fun ξ η ↦ ?_
+  have hθ : (fun g : G ↦ momentDefect μ g x ξ) =ᶠ[nhds 1] fun _ ↦ 0 :=
+    hx.mono fun g hg ↦ by
+      dsimp only
+      rw [momentDefect_eq_zero_iff.2 hg, LinearMap.zero_apply]
+  have hd := h.mvfderiv_momentDefect_one x ξ η
+  rw [hθ.mvfderiv_eq, mvfderiv_const, momentCocycle_apply, LinearEquiv.apply_symm_apply] at hd
+  exact sub_eq_zero.1 (by simpa using hd.symm)
 
 /-- **The defect at a point is constant on the connected components of the group.** Let `G` act by
 symplectomorphisms of a manifold `M`, connected or not, and let `μ` be a moment map of the action
@@ -626,13 +693,9 @@ variable [FiniteDimensional ℝ E] [CompleteSpace E'] [LieGroup I ∞ G]
 point, `σ(ξ_M, η_M) = μ_{⁅ξ, η⁆}`. The defect of an equivariant moment map vanishes identically,
 and the cocycle is its derivative at the identity. -/
 theorem momentCocycle_eq_zero (h : σ.IsEquivariantMomentMap μ) (x : M) :
-    σ.momentCocycle (InfinitesimalAction.fundamental I G I' M) μ x = 0 := by
-  refine momentCocycle_eq_zero_iff.2 fun ξ η ↦ ?_
-  have hθ : (fun g : G ↦ momentDefect μ g x ξ) = fun _ ↦ 0 := funext fun g ↦ by
-    rw [momentDefect_eq_zero_iff.2 (h.apply_smul g x), LinearMap.zero_apply]
-  have hd := h.toIsMomentMap.mvfderiv_momentDefect_one x ξ η
-  rw [hθ, mvfderiv_const, momentCocycle_apply, LinearEquiv.apply_symm_apply] at hd
-  exact (sub_eq_zero.1 (by simpa using hd.symm))
+    σ.momentCocycle (InfinitesimalAction.fundamental I G I' M) μ x = 0 :=
+  h.toIsMomentMap.momentCocycle_eq_zero_of_eventually_apply_smul
+    (Filter.Eventually.of_forall fun g ↦ h.apply_smul g x)
 
 end IsEquivariantMomentMap
 

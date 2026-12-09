@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
-
-import Mathlib.NumberTheory.NumberField.FiniteAdeleRing
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.FundamentalDomain
+public import TauCeti.Topology.Instances.Matrix.Prod
 
 /-!
 # Compactness of the additive adele quotient
@@ -16,22 +14,25 @@ import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 For a number field `K`, the diagonal copy of `K` is cocompact in its adele ring.  Equivalently,
 the additive quotient `𝔸[K] / K` is compact.
 
-The proof uses a compact set of representatives.  Strong approximation first subtracts an element
-of `K` so that the finite component is integral everywhere.  The remaining freedom to subtract an
-algebraic integer does not disturb finite integrality, and moves the infinite component into the
-closed fundamental parallelepiped of the Minkowski lattice.  That parallelepiped is compact, as is
-the product of all local integer rings, so their product maps onto the quotient from a compact set.
+The proof uses a compact set of representatives: the closure of the fundamental domain `F × Ô`
+of `TauCeti.GlobalNumberFields.adeleFundamentalDomain`, the product of the half-open fundamental
+parallelotope of the Minkowski lattice with the integral finite adeles.  It is compact
+(`TauCeti.GlobalNumberFields.isCompact_closure_adeleFundamentalDomain`) and contains a translate
+by `K` of every adele, so it maps onto the quotient.
 
 Together with the discreteness of the principal subgroup, this identifies the diagonal number
 field as a lattice in the additive adele ring.  The compact quotient is also the additive global
 finiteness input used in the compactness theorem for the norm-one idele class group.
 
-## Main result
+## Main results
 
 * `TauCeti.GlobalNumberFields.exists_isCompact_forall_exists_sub_algebraMap_mem`: there is a
   compact set of representatives for the additive adele quotient.
 * `TauCeti.GlobalNumberFields.compactSpace_quotient_principalSubgroup`: the quotient of the adele
   ring by the diagonal copy of the number field is compact.
+* `TauCeti.GlobalNumberFields.exists_isCompact_forall_exists_add_map_mem`: entrywise, there is a
+  compact set of adelic matrices containing a translate of every adelic matrix by a matrix over
+  the number field.
 
 ## References
 
@@ -52,35 +53,10 @@ variable (K : Type*) [Field K] [NumberField K]
 translated by a diagonal element of `K` into this set. -/
 theorem exists_isCompact_forall_exists_sub_algebraMap_mem :
     ∃ D : Set 𝔸[K], IsCompact D ∧
-      ∀ a : 𝔸[K], ∃ x : K, a - algebraMap K 𝔸[K] x ∈ D := by
-  classical
-  -- The compact representative set is the product of the closed Minkowski parallelepiped with
-  -- the integral finite adeles.
-  let b := mixedEmbedding.latticeBasis K
-  let e := InfiniteAdeleRing.ringEquiv_mixedSpace K
-  let D : Set 𝔸[K] := (e.symm '' parallelepiped b) ×ˢ
-    (FiniteAdeleRing.integralAdeles (𝓞 K) K : Set 𝔸ᶠ[K])
-  have he : Continuous e.symm :=
-    InfiniteAdeleRing.continuous_ringEquiv_mixedSpace_symm K
-  refine ⟨D, (b.parallelepiped.isCompact.image he).prod FiniteAdeleRing.isCompact_integralAdeles,
-    fun a ↦ ?_⟩
-  -- Expose the product representation of the adele ring for the componentwise construction.
-  let a' : K∞ × 𝔸ᶠ[K] := a
-  -- Strong approximation makes the finite component integral after subtracting `x`.
-  obtain ⟨x, hx⟩ :=
-    FiniteAdeleRing.exists_forall_sub_algebraMap_mem_adicCompletionIntegers a'.2
-  obtain ⟨y, hy⟩ := InfiniteAdeleRing.exists_sub_algebraMap_integer_mem_parallelepiped K
-    (a'.1 - algebraMap K K∞ x)
-  refine ⟨x + algebraMap (𝓞 K) K y, Set.mem_prod.mpr ⟨⟨_, hy, ?_⟩, ?_⟩⟩
-  · -- `AdeleRing` is a type synonym for this product; exposing it lets the two components be
-    -- compared through their canonical APIs.
-    change e.symm _ = a'.1 - algebraMap K K∞ (x + algebraMap (𝓞 K) K y)
-    rw [e.symm_apply_apply, map_add]
-    abel
-  · exact FiniteAdeleRing.sub_algebraMap_add_algebraMap_mem_integralAdeles
-      (FiniteAdeleRing.mem_integralAdeles.mpr fun v ↦ by
-        rw [FiniteAdeleRing.sub_apply, FiniteAdeleRing.algebraMap_apply]
-        exact hx v) y
+      ∀ a : 𝔸[K], ∃ x : K, a - algebraMap K 𝔸[K] x ∈ D :=
+  ⟨closure (adeleFundamentalDomain K), isCompact_closure_adeleFundamentalDomain K, fun a ↦
+    (existsUnique_sub_algebraMap_mem_adeleFundamentalDomain K a).exists.imp
+      fun _ h ↦ subset_closure h⟩
 
 /-- **The additive adele class group is compact.** The quotient of the adele ring by the diagonal
 copy of the number field is compact. -/
@@ -110,5 +86,23 @@ noncomputable instance compactSpace_quotient_principalSubgroup :
     hsurj.image_eq_of_mapsTo fun _ _ ↦ Set.mem_univ _
   rw [← himage]
   exact hD.image hq
+
+/-- There is a compact set `C` of adelic matrices, given by their archimedean and finite
+components, such that every adelic matrix `M` has a translate `M + q` by a matrix `q` over `K`
+in `C`. -/
+theorem exists_isCompact_forall_exists_add_map_mem (ι κ : Type*) :
+    ∃ C : Set (Matrix ι κ (InfiniteAdeleRing K) × Matrix ι κ 𝔸ᶠ[K]), IsCompact C ∧
+      ∀ M : Matrix ι κ (InfiniteAdeleRing K) × Matrix ι κ 𝔸ᶠ[K], ∃ q : Matrix ι κ K,
+        (M.1 + q.map (algebraMap K _), M.2 + q.map (algebraMap K _)) ∈ C := by
+  -- Entrywise, `C` is a compact set of representatives of `𝔸[K] / K`.
+  obtain ⟨D, hD, hcover⟩ := exists_isCompact_forall_exists_sub_algebraMap_mem K
+  refine ⟨Matrix.prodHomeomorph ι κ (InfiniteAdeleRing K) 𝔸ᶠ[K] ''
+      Set.univ.pi fun _ ↦ Set.univ.pi fun _ ↦ D,
+    (isCompact_univ_pi fun _ ↦ isCompact_univ_pi fun _ ↦ hD).image
+      (Matrix.prodHomeomorph _ _ _ _).continuous, fun M ↦ ?_⟩
+  choose q hq using fun i j ↦ hcover ((Matrix.prodHomeomorph _ _ _ _).symm M i j)
+  refine ⟨-Matrix.of q, (Matrix.prodHomeomorph _ _ _ _).symm M - (Matrix.of q).map (algebraMap K _),
+    fun i _ j _ ↦ hq i j, ?_⟩
+  ext i j <;> simp [sub_eq_add_neg]
 
 end TauCeti.GlobalNumberFields

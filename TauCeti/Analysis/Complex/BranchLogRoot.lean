@@ -24,7 +24,9 @@ Mathlib's `Complex.exists_continuousOn_eqOn_exp_comp` produces a **continuous** 
 on a simply connected open set. The Riemann-mapping argument needs a **holomorphic** one. This file
 supplies that upgrade for the logarithm, consuming Mathlib's branch rather than rebuilding it, and
 then obtains the `n`-th root from it directly as `exp (L / n)`. The same local argument shows that
-the branch is real `Cⁿ` wherever `g` is, which gives smooth phases of nonvanishing smooth maps.
+the branch is real `Cⁿ` wherever `g` is, which gives smooth phases of nonvanishing smooth maps;
+near a point, a real `Cⁿ` map from any real normed space with nonzero value there has a `Cⁿ`
+local phase (`TauCeti.exists_eventually_contDiffAt_eq_norm_mul_exp_ofReal_mul_I`).
 
 Note that the root branch is *not* an upgrade of Mathlib's `Complex.exists_continuousOn_pow_eq`,
 which this file does not use: once the logarithm branch is holomorphic, `exp (L / n)` is holomorphic
@@ -88,6 +90,8 @@ vanishes identically near `z₀`, of order `⊤`, is its own `n`-th root.
   logarithmic derivative, and so does not depend on which branch was chosen.
 * `ContinuousOn.eqOn_of_eqOn_exp_comp` — on a preconnected set, a continuous lift along
   `Complex.exp` is determined by its value at one point.
+* `AnalyticOnNhd.exists_eqOn_exp_comp_ball` — a function analytic and zero-free on an open disc
+  `ball c R` admits an analytic logarithm on `ball c R` with prescribed value at the centre.
 * `AnalyticOnNhd.exists_eqOn_exp_comp_closedBall` — a function analytic and zero-free near a closed
   disc `closedBall c R` admits an analytic logarithm near `closedBall c R` with prescribed value at
   the centre.
@@ -163,7 +167,7 @@ private theorem div_exp_mem_slitPlane {U : Set ℂ} {L g : ℂ → ℂ}
 /-- **The local upgrade.** A continuous branch `L` of `log ∘ g` on an open set is complex
 differentiable wherever `g` is, because near any point it coincides with an honest local branch of
 `log` composed with `g`. -/
-private theorem differentiableAt_of_continuousOn_exp_comp {U : Set ℂ} (hU : IsOpen U)
+theorem differentiableAt_of_continuousOn_exp_comp {U : Set ℂ} (hU : IsOpen U)
     {L g : ℂ → ℂ} (hL : ContinuousOn L U) (hEq : EqOn (Complex.exp ∘ L) g U)
     (hg : DifferentiableOn ℂ g U) {z₀ : ℂ} (hz₀ : z₀ ∈ U) :
     DifferentiableAt ℂ L z₀ :=
@@ -217,6 +221,34 @@ theorem exists_contDiff_eq_exp_ofReal_mul_I {n : WithTop ℕ∞} {h : ℂ → �
   rw [← hLz]
   congr 1
   apply Complex.ext <;> simp [hre]
+
+open Filter Topology in
+/-- **A smooth local phase of a nonvanishing smooth map.** Let `H : E → ℂ` be real `Cⁿ` near `c₀`
+with `H c₀ ≠ 0`. Then near `c₀`, `H c = ‖H c‖ * exp (t c * I)` for a real function `t` which is
+`Cⁿ` near `c₀`. -/
+theorem exists_eventually_contDiffAt_eq_norm_mul_exp_ofReal_mul_I {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {n : WithTop ℕ∞} {H : E → ℂ} {c₀ : E}
+    (hH : ∀ᶠ c in 𝓝 c₀, ContDiffAt ℝ n H c) (h0 : H c₀ ≠ 0) :
+    ∃ t : E → ℝ, (∀ᶠ c in 𝓝 c₀, ContDiffAt ℝ n t c) ∧
+      ∀ᶠ c in 𝓝 c₀, H c = ‖H c‖ * Complex.exp (t c * Complex.I) := by
+  -- Near `c₀` the quotient `H c / H c₀` lies in the slit plane, where the logarithm is smooth.
+  have hslit : ∀ᶠ c in 𝓝 c₀, H c / H c₀ ∈ slitPlane :=
+    ((hH.self_of_nhds.continuousAt.div_const (H c₀)).eventually
+      (isOpen_slitPlane.mem_nhds (by simp [div_self h0, one_mem_slitPlane])))
+  refine ⟨fun c ↦ arg (H c₀) + (log (H c / H c₀)).im, ?_, ?_⟩
+  · filter_upwards [hH, hslit] with c hc hcs
+    have h := imCLM.contDiff.contDiffAt.comp c
+      (((contDiffAt_log hcs).restrict_scalars ℝ).comp c (hc.div_const (H c₀)))
+    exact contDiffAt_const.add h
+  · filter_upwards [hslit] with c hcs
+    set w := H c / H c₀
+    have hHc : H c = H c₀ * w := by rw [mul_div_cancel₀ _ h0]
+    calc H c = (‖H c₀‖ * exp (arg (H c₀) * I)) * (‖w‖ * exp (arg w * I)) := by
+          rw [norm_mul_exp_arg_mul_I, norm_mul_exp_arg_mul_I, ← hHc]
+      _ = ‖H c₀ * w‖ * exp ((arg (H c₀) + arg w : ℝ) * I) := by
+          rw [norm_mul, ofReal_add, add_mul, Complex.exp_add, ofReal_mul]
+          ring
+      _ = ‖H c‖ * exp ((arg (H c₀) + (log w).im : ℝ) * I) := by rw [← hHc, log_im]
 
 /-- **A holomorphic `n`-th root on a simply connected domain.** The Koebe square-root step of the
 Riemann mapping theorem is the case `n = 2`. -/
@@ -460,6 +492,32 @@ theorem exists_differentiableOn_eqOn_exp_comp_le_re {a : ℝ} {V : Set ℂ} {f g
 end TauCeti
 
 open Complex Metric Set
+
+/-- **Existence of an analytic logarithm on an open disc.** If `g` is analytic and zero-free on
+`ball c R` and `Complex.exp w₀ = g c`, there exists `L` analytic on `ball c R` with `L c = w₀` and
+`Complex.exp ∘ L = g` on `ball c R`. -/
+theorem AnalyticOnNhd.exists_eqOn_exp_comp_ball {g : ℂ → ℂ} {c w₀ : ℂ} {R : ℝ}
+    (hg : AnalyticOnNhd ℂ g (ball c R)) (hn : ∀ z ∈ ball c R, g z ≠ 0)
+    (hw₀ : Complex.exp w₀ = g c) :
+    ∃ L : ℂ → ℂ, AnalyticOnNhd ℂ L (ball c R) ∧ L c = w₀ ∧
+      EqOn (Complex.exp ∘ L) g (ball c R) := by
+  rcases le_or_gt R 0 with hR | hR
+  · exact ⟨fun _ ↦ w₀, analyticOnNhd_const, rfl, by simp [ball_eq_empty.mpr hR]⟩
+  have hsc : IsSimplyConnected (ball c R) := by
+    have : ContractibleSpace (ball c R) := Metric.contractibleSpace_ball hR
+    exact SimplyConnectedSpace.ofContractible _
+  have hg₀ : (0 : ℂ) ∉ g '' ball c R := by
+    rintro ⟨z, hz, hz0⟩
+    exact hn z hz hz0
+  obtain ⟨L₀, hL₀d, hL₀exp⟩ :=
+    TauCeti.exists_differentiableOn_eqOn_exp_comp hsc isOpen_ball hg.differentiableOn hg₀
+  have hL₀a : AnalyticOnNhd ℂ L₀ (ball c R) := hL₀d.analyticOnNhd isOpen_ball
+  refine ⟨fun z ↦ L₀ z - L₀ c + w₀, (hL₀a.sub analyticOnNhd_const).add analyticOnNhd_const,
+    by ring, fun z hz ↦ ?_⟩
+  have hexpc : Complex.exp (L₀ c) = g c := hL₀exp (mem_ball_self hR)
+  have hexpz : Complex.exp (L₀ z) = g z := hL₀exp hz
+  simp only [Function.comp_apply, Complex.exp_add, Complex.exp_sub, hexpz, hexpc, hw₀]
+  exact div_mul_cancel₀ (g z) (hn c (mem_ball_self hR))
 
 /-- **Existence of an analytic logarithm on a closed disc.** If `g` is analytic and zero-free on a
 neighbourhood of `closedBall c R` and `Complex.exp w₀ = g c`, there exists `L` analytic on a
