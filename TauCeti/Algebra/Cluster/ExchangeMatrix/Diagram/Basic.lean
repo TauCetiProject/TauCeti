@@ -309,28 +309,10 @@ section Mutation
 
 variable [DecidableEq K]
 
-private theorem skew_matrixMutation (Γ : ExchangeDiagram K) (k : K) (i j : K) :
-    matrixMutation (Function.Embedding.refl K) Γ.entry k j i =
-      -matrixMutation (Function.Embedding.refl K) Γ.entry k i j := by
-  by_cases hi : i = k
-  · subst hi
-    simp only [matrixMutation_apply, Function.Embedding.refl_apply, or_true, true_or, ite_true,
-      Γ.skew i j]
-  · by_cases hj : j = k
-    · subst hj
-      simp only [matrixMutation_apply, Function.Embedding.refl_apply, or_true, true_or, ite_true,
-        Γ.skew i j]
-    · rw [matrixMutation_apply_of_ne hj hi, matrixMutation_apply_of_ne hi hj]
-      simp only [Function.Embedding.refl_apply]
-      have h1 : Γ.entry j k = -Γ.entry k j := Γ.skew k j
-      have h2 : Γ.entry k i = -Γ.entry i k := Γ.skew i k
-      rw [Γ.skew i j, h1, h2, posPart_neg, negPart_neg, posPart_neg, negPart_neg]
-      ring
-
 /-- Mutate an exchange diagram in direction `k` by applying matrix mutation to `Γ.entry`. -/
 noncomputable def mutation (Γ : ExchangeDiagram K) (k : K) : ExchangeDiagram K where
   entry := matrixMutation (Function.Embedding.refl K) Γ.entry k
-  skew := Γ.skew_matrixMutation k
+  skew i j := matrixMutation_skew (row := Function.Embedding.refl K) (fun a b ↦ Γ.skew b a) k j i
 
 theorem mutation_entry (Γ : ExchangeDiagram K) (k i j : K) :
     (Γ.mutation k).entry i j = matrixMutation (Function.Embedding.refl K) Γ.entry k i j := by
@@ -410,16 +392,11 @@ theorem mutation_subdiagram [DecidableEq L] (Γ : ExchangeDiagram K) {f : L → 
 theorem mutation_entry_of_isSource_or_isSink (Γ : ExchangeDiagram K) {k : K}
     (hk : Γ.IsSource k ∨ Γ.IsSink k) (i j : K) :
     (Γ.mutation k).entry i j = if i = k ∨ j = k then -Γ.entry i j else Γ.entry i j := by
-  split_ifs with hik
-  · rcases hik with rfl | rfl <;> simp
-  · push Not at hik
-    rcases hk with hsrc | hsnk
-    · refine Γ.mutation_entry_of_not_directed_path hik.1 hik.2 (Or.inl ?_)
-        (Or.inr ((Γ.isSource_def k).mp hsrc j))
-      rw [Γ.skew k i]; exact neg_nonpos.mpr ((Γ.isSource_def k).mp hsrc i)
-    · refine Γ.mutation_entry_of_not_directed_path hik.1 hik.2
-        (Or.inr ((Γ.isSink_def k).mp hsnk j)) (Or.inl ?_)
-      rw [Γ.skew k i]; exact neg_nonneg.mpr ((Γ.isSink_def k).mp hsnk i)
+  have hs : Γ.entry.IsSkewSymmetrizer (fun _ ↦ (1 : ℝ)) :=
+    ⟨fun _ ↦ zero_lt_one, fun a b ↦ by simpa using Γ.skew b a⟩
+  rw [mutation_entry]
+  exact hs.matrixMutation_apply_of_row_nonneg_or_nonpos k i j
+    (hk.imp (Γ.isSource_def k).mp (Γ.isSink_def k).mp)
 
 theorem mutation_weight_of_isSource_or_isSink (Γ : ExchangeDiagram K) {k : K}
     (hk : Γ.IsSource k ∨ Γ.IsSink k) (i j : K) :
