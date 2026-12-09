@@ -369,7 +369,7 @@ equivalent to the category of coalgebras for the comonad `S ⊗_R -` of the adju
 extension and restriction of scalars. Both functors keep the underlying `S`-module and the
 underlying `S`-linear maps; the coaction of `θ` is `n ↦ θ (n ⊗ 1)`, and the overlap isomorphism
 of a coaction `n ↦ Σ aᵢ ⊗ nᵢ` is `n ⊗ b ↦ Σ aᵢ ⊗ b nᵢ`. -/
-def coalgebraEquivalence :
+@[expose] def coalgebraEquivalence :
     ModuleOverlapDatum R S ≌ (𝒢 : Comonad (ModuleCat.{u} S)).Coalgebra :=
   CategoryTheory.Equivalence.mk (toCoalgebra R S) (ofCoalgebra R S)
     (NatIso.ofComponents (fun D ↦ isoMk (Iso.refl D.N) (by
@@ -399,6 +399,38 @@ theorem coalgebraEquivalence_functor : (coalgebraEquivalence R S).functor = toCo
 
 @[simp]
 theorem coalgebraEquivalence_inverse : (coalgebraEquivalence R S).inverse = ofCoalgebra R S := by
+  unfold coalgebraEquivalence
+  rfl
+
+/-- The unit of `coalgebraEquivalence` is the identity on underlying `S`-modules. -/
+@[simp]
+theorem coalgebraEquivalence_unitIso_hom_app_hom (D : ModuleOverlapDatum R S) :
+    ((coalgebraEquivalence R S).unitIso.hom.app D).hom = 𝟙 D.N := by
+  unfold coalgebraEquivalence
+  rfl
+
+/-- The inverse of the unit of `coalgebraEquivalence` is the identity on underlying
+`S`-modules. -/
+@[simp]
+theorem coalgebraEquivalence_unitIso_inv_app_hom (D : ModuleOverlapDatum R S) :
+    ((coalgebraEquivalence R S).unitIso.inv.app D).hom = 𝟙 D.N := by
+  unfold coalgebraEquivalence
+  rfl
+
+/-- The counit of `coalgebraEquivalence` is the identity on underlying `S`-modules. -/
+@[simp]
+theorem coalgebraEquivalence_counitIso_hom_app_f
+    (C : (ModuleCat.extendRestrictScalarsAdj.{u} (algebraMap R S)).toComonad.Coalgebra) :
+    ((coalgebraEquivalence R S).counitIso.hom.app C).f = 𝟙 C.A := by
+  unfold coalgebraEquivalence
+  rfl
+
+/-- The inverse of the counit of `coalgebraEquivalence` is the identity on underlying
+`S`-modules. -/
+@[simp]
+theorem coalgebraEquivalence_counitIso_inv_app_f
+    (C : (ModuleCat.extendRestrictScalarsAdj.{u} (algebraMap R S)).toComonad.Coalgebra) :
+    ((coalgebraEquivalence R S).counitIso.inv.app C).f = 𝟙 C.A := by
   unfold coalgebraEquivalence
   rfl
 
