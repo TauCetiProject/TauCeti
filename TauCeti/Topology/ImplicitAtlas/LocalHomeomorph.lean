@@ -96,57 +96,6 @@ variable {A : Type*} [DecidableEq A] {Γ : A → Type*} [∀ α, Group (Γ α)] 
   {act : ∀ I : Finset A, ((α : I) → Γ α) →* (T I ≃ₜ T I)}
   {X : Type*} [TopologicalSpace X] (𝒜 : ImplicitAtlas.Core Γ E ρ T act X)
 
-/-! ### The regular part of the zero set -/
-
-/-- The set `ψ_IJ⁻¹(X_I^reg)` of points of the zero set lying over the regular locus is open. -/
-theorem isOpen_preimage_regLocus {I J : Finset A} (h : I ⊆ J) :
-    IsOpen (𝒜.footprintMap h ⁻¹' 𝒜.regLocus I) :=
-  (𝒜.isOpen_regLocus I).preimage (𝒜.continuous_footprintMap h)
-
-/-- The action of `Γ_J` preserves the set `ψ_IJ⁻¹(X_I^reg)`. -/
-theorem footprintMap_zeroSetAct_mem_regLocus {I J : Finset A} (h : I ⊆ J) (g : (α : J) → Γ α)
-    {x y : kuranishiZeroSet 𝒜.kuranishi I J} (hxy : 𝒜.zeroSetAct I g x = y)
-    (hx : 𝒜.footprintMap h x ∈ 𝒜.regLocus I) : 𝒜.footprintMap h y ∈ 𝒜.regLocus I := by
-  rw [← hxy, 𝒜.footprintMap_zeroSetAct]
-  exact 𝒜.act_mem_regLocus I _ _ hx
-
-/-- An element `g ∈ Γ_J` sends a point of `Z_IJ` into `ψ_IJ⁻¹(X_I^reg)` exactly when the point
-lies in `ψ_IJ⁻¹(X_I^reg)`. -/
-theorem zeroSetAct_mem_preimage_regLocus_iff {I J : Finset A} (h : I ⊆ J) (g : (α : J) → Γ α)
-    (x : kuranishiZeroSet 𝒜.kuranishi I J) :
-    𝒜.zeroSetAct I g x ∈ 𝒜.footprintMap h ⁻¹' 𝒜.regLocus I ↔
-      x ∈ 𝒜.footprintMap h ⁻¹' 𝒜.regLocus I := by
-  simp only [mem_preimage]
-  -- The inverse direction is the action of `g⁻¹`, which sends `g x` back to `x`.
-  refine ⟨fun hx ↦ 𝒜.footprintMap_zeroSetAct_mem_regLocus h g⁻¹ ?_ hx,
-    𝒜.footprintMap_zeroSetAct_mem_regLocus h g rfl⟩
-  rw [map_inv, Homeomorph.inv_apply, Homeomorph.symm_apply_apply]
-
-/-- If `g ∈ Γ_J` fixes a point `x` of `Z_IJ`, then its restriction `g|_I ∈ Γ_I` fixes
-`ψ_IJ x`. -/
-theorem act_footprintMap_eq_of_act_eq {I J : Finset A} (h : I ⊆ J) {g : (α : J) → Γ α}
-    {x : kuranishiZeroSet 𝒜.kuranishi I J} (hg : act J g x = x) :
-    act I (Finset.restrict₂ (π := Γ) h g) (𝒜.footprintMap h x) = 𝒜.footprintMap h x :=
-  (𝒜.footprintMap_act h g x (hg.symm ▸ x.property)).symm.trans
-    (congrArg (𝒜.footprintMap h) (Subtype.ext hg))
-
-/-- If `g x = y`, then `x` is the only point of `Z_IJ` that `g` sends to `y`. -/
-theorem zeroSetAct_preimage_singleton_subset (I : Finset A) {J : Finset A} (g : (α : J) → Γ α)
-    {x y : kuranishiZeroSet 𝒜.kuranishi I J} (hxy : 𝒜.zeroSetAct I g x = y) :
-    ⇑(𝒜.zeroSetAct I g).toContinuousMap ⁻¹' {y} ⊆ {x} :=
-  fun _ hz ↦ (𝒜.zeroSetAct I g).injective ((mem_singleton_iff.1 hz).trans hxy.symm)
-
-/-- If `g x = y` in `Z_IJ`, then `ψ_IJ x` is the only point of `X_I` that the restriction `g|_I`
-sends to `ψ_IJ y`. -/
-theorem act_preimage_singleton_footprintMap_subset {I J : Finset A} (h : I ⊆ J)
-    (g : (α : J) → Γ α) {x y : kuranishiZeroSet 𝒜.kuranishi I J}
-    (hxy : 𝒜.zeroSetAct I g x = y) :
-    ⇑(act I (Finset.restrict₂ (π := Γ) h g)).toContinuousMap ⁻¹' {𝒜.footprintMap h y} ⊆
-      {𝒜.footprintMap h x} := fun z hz ↦ by
-  rw [mem_preimage, Homeomorph.coe_toContinuousMap, mem_singleton_iff, ← hxy,
-    𝒜.footprintMap_zeroSetAct] at hz
-  exact (act I (Finset.restrict₂ (π := Γ) h g)).injective hz
-
 /-! ### Footprint maps are local homeomorphisms over the regular locus -/
 
 /-- **The footprint map is injective near a point over the regular locus.** A point
@@ -158,7 +107,7 @@ theorem exists_mem_nhds_injOn_footprintMap {I J : Finset A} (h : I ⊆ J)
   set G : Set ((α : J) → Γ α) := {g | Finset.restrict₂ (π := Γ) h g = 1 ∧ g ≠ 1}
   have hne (g : (α : J) → Γ α) (hg : g ∈ G) : x ≠ 𝒜.zeroSetAct I g x := fun heq ↦
     hg.right (𝒜.eq_one_of_act_eq h x hx g hg.left
-      ((coe_restrictAct_apply g x).symm.trans (congrArg Subtype.val heq).symm))
+      ((𝒜.coe_zeroSetAct_apply I g x).symm.trans (congrArg Subtype.val heq).symm))
   -- Separate `x` from each translate `g x`, `g ∈ G`.
   have key (g : (α : J) → Γ α) (hg : g ∈ G) :
       ∃ W ∈ 𝓝 x, ∀ y ∈ W, 𝒜.zeroSetAct I g y ∉ W := by
@@ -173,7 +122,7 @@ theorem exists_mem_nhds_injOn_footprintMap {I J : Finset A} (h : I ⊆ J)
   · subst hg1
     exact Subtype.ext (by simpa using hgy)
   · have hgG : g ∈ G := ⟨hgI, hg1⟩
-    have hy'g : 𝒜.zeroSetAct I g y = y' := Subtype.ext ((coe_restrictAct_apply g y).trans hgy)
+    have hy'g : 𝒜.zeroSetAct I g y = y' := Subtype.ext ((𝒜.coe_zeroSetAct_apply I g y).trans hgy)
     exact absurd (hy'g ▸ mem_iInter₂.1 hy' g hgG) (hWg g hgG y (mem_iInter₂.1 hy g hgG))
 
 /-- **The footprint map is a local homeomorphism over the regular locus.** On the open set

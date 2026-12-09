@@ -196,9 +196,9 @@ theorem localHomologyMap_act_eq_sign_det_smul_of_footprintMap
         𝟙 _ :=
   -- The footprint factor moves the hypothesis from `X_I` to `Z_IJ`, where `g` acts through
   -- `zeroSetAct`; the normal factor then moves it to `X_J`.
-  have hgx : 𝒜.zeroSetAct I g x = x := Subtype.ext ((coe_restrictAct_apply g x).trans hg)
+  have hgx : 𝒜.zeroSetAct I g x = x := Subtype.ext ((𝒜.coe_zeroSetAct_apply I g x).trans hg)
   𝒜.localHomologyMap_act_eq_sign_det_smul_of_kuranishiZeroSet hIJ x hx hg
-    (k := (𝒜.zeroSetAct I g).toContinuousMap) (coe_restrictAct_apply g)
+    (k := (𝒜.zeroSetAct I g).toContinuousMap) (𝒜.coe_zeroSetAct_apply I g)
     (𝒜.zeroSetAct_preimage_singleton_subset I g hgx) hm hn
     ((𝒜.localHomologyMap_zeroSetAct_eq_zsmul_id_iff _ hIJ g hgx hx m _).2 hε)
 
