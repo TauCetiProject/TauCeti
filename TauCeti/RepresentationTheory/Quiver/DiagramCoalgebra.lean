@@ -294,7 +294,7 @@ theorem diagramCoalgebra_coalgHom_ext {C : Type*} [AddCommMonoid C] [Module K C]
 
 /-- For a vertex `v ∈ s`, the right comodule over `End(T|s)^∨` on `T v` defined by the action of
 `End(T|s)` through its component at `v`. -/
-@[implicit_reducible]
+@[expose, implicit_reducible]
 noncomputable def diagramStageComodule {s : Finset D} {v : D} (hv : v ∈ s) :
     Comodule K (T.DiagramStage s) (T.obj v) :=
   Comodule.ofAlgebraAction (T.compatibleEndEval (S := (s : Set D)) ⟨v, hv⟩)
