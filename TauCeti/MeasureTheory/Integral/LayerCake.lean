@@ -1066,10 +1066,11 @@ If `η θ ^ p < 1` and `∫ M ^ p < ∞`, then
 
 `∫ M ^ p ≤ (1 - η θ ^ p)⁻¹ (θ / δ) ^ p ∫ B ^ p`.
 
-No condition is placed on `δ`: for `δ = 0` the right side is infinite unless `B = 0` almost
-everywhere, and for `δ = ∞` it vanishes. The finiteness of `∫ M ^ p` cannot be dropped: for
-`θ > 1`, `0 < η < θ⁻ᵖ` and `B = 0`, the constant function `M = 1` on a space of infinite measure
-satisfies the hypothesis but not the conclusion.
+No condition is placed on `δ`. For `0 < p`, if `δ = 0` the right side is infinite unless `B = 0`
+almost everywhere, and if `δ = ∞` it vanishes. For `0 < p` the finiteness of `∫ M ^ p` cannot be
+dropped: for `θ > 1`, `0 < η < θ⁻ᵖ` and `B = 0`, the constant function `M = 1` on a space of
+infinite measure satisfies the hypothesis but not the conclusion. (For `p = 0` both integrals
+equal `μ univ`, so the conclusion holds trivially.)
 
 This is the integration step of the good-`λ` method of Burkholder and Gundy (D. L. Burkholder and
 R. F. Gundy, *Extrapolation and interpolation of quasi-linear operators on martingales*, Acta Math.
