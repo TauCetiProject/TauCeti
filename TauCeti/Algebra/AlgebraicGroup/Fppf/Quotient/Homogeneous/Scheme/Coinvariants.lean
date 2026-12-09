@@ -72,9 +72,19 @@ theorem mapMulEquiv_comp_specMap_coinvariants {A : CommAlgCat.{u} R}
           (Spec (CommRingCat.of R)) =
       (algSpec (CommRingCat.of R)).map
         (CommAlgCat.ofHom (g.ofConv.comp I.coinvariants.val)).op := by
-  rw [CommHopfAlgCat.mapMulEquiv_eq_algSpec_map]
-  exact ((algSpec (CommRingCat.of R)).map_comp (CommAlgCat.ofHom g.ofConv).op
-    (CommAlgCat.ofHom I.coinvariants.val).op).symm
+  -- The morphism induced by the inclusion of the coinvariants is the image of that inclusion
+  -- under `algSpec`: the two have the same underlying morphism of schemes, by
+  -- `algSpec_map_left_ofAlgHom`.
+  have hval : (Spec.map (CommRingCat.ofHom I.coinvariants.val.toRingHom)).asOver
+        (Spec (CommRingCat.of R)) =
+      (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom I.coinvariants.val).op :=
+    Over.OverMorphism.ext (algSpec_map_left_ofAlgHom R I.coinvariants.val).symm
+  rw [CommHopfAlgCat.mapMulEquiv_eq_algSpec_map, hval, CommAlgCat.ofHom_comp, op_comp,
+    Functor.map_comp]
+  -- Both sides are now the same composite. They differ only in how its objects are written,
+  -- `(Spec A).asOver (Spec R)` on the left and `(algSpec R).obj (op A)` on the right, the
+  -- identification of objects that the statement already uses.
+  rfl
 
 /-- The morphism `Spec H ⟶ Spec H^{co H/I}` is invariant under right multiplication by the
 closed subgroup cut out by `I`, on points with values in every algebra. -/
