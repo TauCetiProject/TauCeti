@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ReducedSpace
 
 import TauCeti.Geometry.Manifold.GroupAction.InvariantExtension
 import TauCeti.Geometry.Manifold.Immersion.Basic
-import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.RegularLevel
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.OrbitFiberProduct.Projection
 
 /-!
