@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
-import Mathlib.Tactic.Module
-import Mathlib.Tactic.NoncommRing
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
 # Invertibility of a rank-one update of a continuous linear map
@@ -45,35 +43,41 @@ variable {𝕜 E F : Type*} [DivisionRing 𝕜] [TopologicalSpace 𝕜]
 `x ↦ x - φ x • (1 + φ w)⁻¹ • w`. -/
 theorem isInvertible_id_add_smulRight_iff (φ : E →L[𝕜] 𝕜) (w : E) :
     (ContinuousLinearMap.id 𝕜 E + φ.smulRight w).IsInvertible ↔ 1 + φ w ≠ 0 := by
-  refine ⟨fun h h0 ↦ ?_, fun h ↦ ?_⟩
-  · -- If `1 + φ w = 0`, the map kills `w`, so `w = 0` and `1 + φ w = 1`.
-    have hw : (ContinuousLinearMap.id 𝕜 E + φ.smulRight w) w = 0 :=
-      calc (ContinuousLinearMap.id 𝕜 E + φ.smulRight w) w
-        _ = (1 + φ w) • w := by
-          rw [_root_.add_apply, id_apply, smulRight_apply, add_smul, one_smul]
-        _ = 0 := by rw [h0, zero_smul]
-    have hw0 : w = 0 := h.injective (hw.trans (map_zero _).symm)
-    rw [hw0, map_zero, add_zero] at h0
-    exact one_ne_zero h0
-  · -- The inverse is `x ↦ x - φ x • c • w` with `c = (1 + φ w)⁻¹`.
-    refine IsInvertible.of_inverse
-      (g := ContinuousLinearMap.id 𝕜 E - φ.smulRight ((1 + φ w)⁻¹ • w)) ?_ ?_
-    · ext x
-      simp only [coe_comp, Function.comp_apply, _root_.add_apply, _root_.sub_apply, id_apply,
-        smulRight_apply, map_sub, map_smul, smul_smul]
-      match_scalars
-      · rfl
-      · calc
-          _ = φ x * (1 - (1 + φ w)⁻¹ * (1 + φ w)) := by noncomm_ring
-          _ = 0 := by simp [h]
-    · ext x
-      simp only [coe_comp, Function.comp_apply, _root_.add_apply, _root_.sub_apply, id_apply,
-        smulRight_apply, map_add, map_smul, smul_smul]
-      match_scalars
-      · rfl
-      · calc
-          _ = φ x * (1 - (1 + φ w) * (1 + φ w)⁻¹) := by noncomm_ring
-          _ = 0 := by simp [h]
+  by_cases hφ : φ = 0
+  · subst φ
+    simp [isInvertible_id]
+  -- A nonzero functional gives a continuous section, so scalar operations are continuous.
+  obtain ⟨x, hx⟩ := DFunLike.ne_iff.mp hφ
+  change φ x ≠ 0 at hx
+  let e := (φ x)⁻¹ • x
+  have he : φ e = 1 := by simp [e, hx]
+  let : IsTopologicalAddGroup 𝕜 :=
+    { continuous_add := by
+        simpa [Function.comp_def, map_add, map_smul, he, smul_eq_mul, hx] using
+          φ.continuous.comp (((continuous_fst.smul continuous_const).add
+            (continuous_snd.smul continuous_const)) :
+              Continuous (fun p : 𝕜 × 𝕜 ↦ p.1 • e + p.2 • e))
+      continuous_neg := by
+        simpa [Function.comp_def, map_neg, map_smul, he, smul_eq_mul] using
+          φ.continuous.comp ((continuous_id.smul continuous_const :
+            Continuous (fun a : 𝕜 ↦ a • e)).neg) }
+  let : ContinuousMul 𝕜 := ⟨by
+    simpa [Function.comp_def, map_smul, he, smul_eq_mul] using
+      φ.continuous.comp (continuous_fst.smul (continuous_snd.smul continuous_const) :
+        Continuous (fun p : 𝕜 × 𝕜 ↦ p.1 • p.2 • e))⟩
+  have hfac : ContinuousLinearMap.id 𝕜 E + φ.smulRight w =
+      1 - (toSpanSingleton 𝕜 (-w)).comp φ := by
+    ext x
+    simp
+  have hscalar : (1 : 𝕜 →L[𝕜] 𝕜) - φ.comp (toSpanSingleton 𝕜 (-w)) =
+      toSpanSingleton 𝕜 (1 + φ w) := ext_ring (by simp)
+  rw [hfac, isInvertible_iff_isUnit, isUnit_one_sub_comp_comm, hscalar,
+    ← isInvertible_iff_isUnit]
+  refine ⟨?_, fun hc ↦ .of_inverse (g := toSpanSingleton 𝕜 (1 + φ w)⁻¹) ?_ ?_⟩
+  · rintro h hc
+    rw [hc, toSpanSingleton_zero, isInvertible_zero_iff] at h
+    exact not_subsingleton 𝕜 h.1
+  all_goals ext; simp [hc]
 
 /-- **Sherman–Morrison criterion.** For an invertible continuous linear map `B`, the rank-one
 update `x ↦ B x + φ x • u` is invertible if and only if `1 + φ (B⁻¹ u) ≠ 0`. -/
