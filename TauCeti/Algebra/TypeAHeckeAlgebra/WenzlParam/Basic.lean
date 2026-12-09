@@ -320,6 +320,7 @@ def positiveMarkovSet [LinearOrder K] (Q : K) : Set K :=
     {η | ∃ d : ℤ, d ≠ 0 ∧ wenzlParam d Q = η}
 
 /-- Membership in `TauCeti.positiveMarkovSet`: the closed interval or a discrete value. -/
+@[simp]
 theorem mem_positiveMarkovSet [LinearOrder K] {Q η : K} :
     η ∈ positiveMarkovSet Q ↔
       η ∈ Set.Icc (min (1 / (1 + Q)) (Q / (1 + Q))) (max (1 / (1 + Q)) (Q / (1 + Q))) ∨

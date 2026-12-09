@@ -10,7 +10,7 @@ public import TauCeti.Algebra.TypeAHeckeAlgebra.OcneanuTrace.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Star
 public import TauCeti.Algebra.TypeAHeckeAlgebra.WenzlParam.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
-import TauCeti.Algebra.Order.BigOperators.Ring.PartialProd
+import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 
 /-!
 # Markov traces of the q-symmetrizers and the necessity of Wenzl's positivity condition
@@ -81,11 +81,14 @@ private theorem descSum_zero (a : R) : descSum q a 0 = 1 := by
 /-- The recursion `Eₙ₊₁ = 1 + a • (T n * Eₙ)`. -/
 private theorem descSum_succ (a : R) (n : ℕ) :
     descSum q a (n + 1) = 1 + a • (T q n * descSum q a n) := by
-  rw [descSum, sum_range_succ, Nat.sub_self, pow_zero, one_smul, cosetRep_self, add_comm, descSum,
-    mul_sum, smul_sum]
-  refine congrArg _ (sum_congr rfl fun m hm ↦ ?_)
-  have hm : m ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hm)
-  rw [cosetRep_succ hm, mul_smul_comm, smul_smul, Nat.sub_add_comm hm, pow_succ']
+  -- The top term `m = n + 1` is `1`; every other term gains a factor `a • T n` on the left.
+  have hterm (m : ℕ) (hm : m ∈ range (n + 1)) :
+      a ^ (n + 1 - m) • cosetRep q (n + 1) m = a • (T q n * (a ^ (n - m) • cosetRep q n m)) := by
+    have hm : m ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hm)
+    rw [cosetRep_succ hm, mul_smul_comm, smul_smul, Nat.sub_add_comm hm, pow_succ']
+  unfold descSum
+  rw [sum_range_succ _ (n + 1), sum_congr rfl hterm, Nat.sub_self, pow_zero, one_smul,
+    cosetRep_self, ← smul_sum, ← mul_sum, add_comm]
 
 variable (q) in
 /-- The `a`-symmetrizer of the first `n` strands, `Zₙ₊₁ = Zₙ * Eₙ`. -/
@@ -108,12 +111,12 @@ variable (χ : InfiniteTypeAHeckeAlgebra R q →ₐ[R] R) {a : R}
 private def rightEigen (x : InfiniteTypeAHeckeAlgebra R q) :
     Subalgebra R (InfiniteTypeAHeckeAlgebra R q) where
   carrier := {y | x * y = χ y • x}
-  mul_mem' {y y'} hy hy' := by
-    simp only [Set.mem_ofPred_eq, map_mul] at *
-    rw [← mul_assoc, hy, smul_mul_assoc, hy', smul_smul]
-  add_mem' {y y'} hy hy' := by
-    simp only [Set.mem_ofPred_eq, map_add] at *
-    rw [mul_add, hy, hy', add_smul]
+  mul_mem' {y y'} (hy : x * y = χ y • x) (hy' : x * y' = χ y' • x) := by
+    change x * (y * y') = χ (y * y') • x
+    rw [map_mul, ← mul_assoc, hy, smul_mul_assoc, hy', smul_smul]
+  add_mem' {y y'} (hy : x * y = χ y • x) (hy' : x * y' = χ y' • x) := by
+    change x * (y + y') = χ (y + y') • x
+    rw [map_add, mul_add, hy, hy', add_smul]
   algebraMap_mem' r := by
     simp only [Set.mem_ofPred_eq, AlgHom.commutes, Algebra.algebraMap_self, RingHom.id_apply]
     rw [Algebra.algebraMap_eq_smul_one, mul_smul_comm, mul_one]
@@ -137,26 +140,48 @@ terms. -/
 private theorem mul_descSum_mul_T (ha : a * a = ((q : R) - ↑q⁻¹) * a + 1) {n : ℕ}
     {x : InfiniteTypeAHeckeAlgebra R q} (hx : ∀ i, i + 1 < n → x * T q i = a • x) {i : ℕ}
     (hi : i < n) : x * descSum q a n * T q i = a • (x * descSum q a n) := by
+  have hi₀ : i ∈ range (n + 1) := mem_range.2 (by omega)
+  have hi₁ : i + 1 ∈ (range (n + 1)).erase i := mem_erase.2 ⟨by omega, mem_range.2 (by omega)⟩
+  -- Split a sum over `range (n + 1)` into the terms `m = i`, `m = i + 1` and the rest.
+  have hsplit (g : ℕ → InfiniteTypeAHeckeAlgebra R q) : ∑ m ∈ range (n + 1), g m =
+      g i + g (i + 1) + ∑ m ∈ ((range (n + 1)).erase i).erase (i + 1), g m := by
+    rw [add_assoc, add_sum_erase _ _ hi₁, add_sum_erase _ _ hi₀]
+  have hE : x * descSum q a n = ∑ m ∈ range (n + 1), a ^ (n - m) • (x * cosetRep q n m) := by
+    rw [descSum, mul_sum]
+    exact sum_congr rfl fun m _ ↦ mul_smul_comm _ _ _
+  -- Away from `m = i, i + 1`, the term absorbs `T i` by commutation or the braid relation.
   have hC : ∀ m ∈ ((range (n + 1)).erase i).erase (i + 1),
-      a ^ (n - m) • (x * cosetRep q n m * T q i) = a • a ^ (n - m) • (x * cosetRep q n m) :=
+      a ^ (n - m) • (x * cosetRep q n m) * T q i = a • a ^ (n - m) • (x * cosetRep q n m) :=
     fun m hm ↦ by
       simp only [mem_erase, mem_range] at hm
-      rw [smul_comm a, mul_assoc]
+      rw [smul_mul_assoc, smul_comm a, mul_assoc]
       rcases lt_or_gt_of_ne hm.2.1 with h | h
       · obtain ⟨j, rfl⟩ : ∃ j, i = j + 1 := ⟨i - 1, by omega⟩
         rw [cosetRep_mul_T_succ (by omega) (by omega), ← mul_assoc, hx j (by omega),
           smul_mul_assoc]
       · rw [cosetRep_mul_T_of_add_one_lt (by omega), ← mul_assoc, hx i (by omega),
           smul_mul_assoc]
-  have hi₀ : i ∈ range (n + 1) := mem_range.2 (by omega)
-  have hi₁ : i + 1 ∈ (range (n + 1)).erase i := mem_erase.2 ⟨by omega, mem_range.2 (by omega)⟩
+  -- The terms `m = i, i + 1` absorb `T i` together, by the quadratic relation for `a`.
   obtain ⟨k, hk⟩ : ∃ k, n - i = k + 1 := ⟨n - (i + 1), by omega⟩
   have hk' : n - (i + 1) = k := by omega
-  simp only [descSum, mul_sum, sum_mul, smul_sum, mul_smul_comm, smul_mul_assoc]
-  rw [← add_sum_erase _ _ hi₀, ← add_sum_erase _ _ hi₁, sum_congr rfl hC,
-    ← add_sum_erase _ _ hi₀, ← add_sum_erase _ _ hi₁, mul_assoc, cosetRep_mul_T_self hi, mul_add,
-    mul_smul_comm, mul_assoc, cosetRep_succ_mul_T hi, hk, hk', pow_succ]
-  linear_combination (norm := module) a ^ k • ha.symm • (x * cosetRep q n i)
+  have hpair : a ^ (n - i) • (x * cosetRep q n i) * T q i +
+      a ^ (n - (i + 1)) • (x * cosetRep q n (i + 1)) * T q i =
+      a • (a ^ (n - i) • (x * cosetRep q n i) +
+        a ^ (n - (i + 1)) • (x * cosetRep q n (i + 1))) := by
+    have h₀ : x * cosetRep q n i * T q i =
+        ((q : R) - ↑q⁻¹) • (x * cosetRep q n i) + x * cosetRep q n (i + 1) := by
+      rw [mul_assoc, cosetRep_mul_T_self hi, mul_add, mul_smul_comm]
+    have h₁ : x * cosetRep q n (i + 1) * T q i = x * cosetRep q n i := by
+      rw [mul_assoc, cosetRep_succ_mul_T hi]
+    rw [smul_mul_assoc, smul_mul_assoc, h₀, h₁, hk, hk', pow_succ]
+    linear_combination (norm := module) a ^ k • ha.symm • (x * cosetRep q n i)
+  calc x * descSum q a n * T q i
+      = ∑ m ∈ range (n + 1), a ^ (n - m) • (x * cosetRep q n m) * T q i := by rw [hE, sum_mul]
+    _ = a • (a ^ (n - i) • (x * cosetRep q n i) +
+          a ^ (n - (i + 1)) • (x * cosetRep q n (i + 1))) +
+        ∑ m ∈ ((range (n + 1)).erase i).erase (i + 1), a • a ^ (n - m) • (x * cosetRep q n m) := by
+      rw [hsplit, hpair, sum_congr rfl hC]
+    _ = a • (x * descSum q a n) := by rw [← smul_sum, ← smul_add, hE, hsplit]
 
 /-- The symmetrizer absorbs the generators of its stage on the right. -/
 private theorem symmetrizer_mul_T (ha : a * a = ((q : R) - ↑q⁻¹) * a + 1) :
@@ -188,7 +213,7 @@ private theorem IsMarkovTrace.map_symmetrizer {z : R}
   induction n with
   | zero => simp [symmetrizer, hτ.map_one]
   | succ n ih =>
-    rw [prod_range_succ, ← ih, mul_comm _ (1 + _), symmetrizer]
+    rw [prod_range_succ, ← ih, symmetrizer]
     rcases n with _ | k
     · simp [symmetrizer, descSum_zero]
     · have hZ := symmetrizer_mem_stage (q := q) a (k + 1)
@@ -198,8 +223,13 @@ private theorem IsMarkovTrace.map_symmetrizer {z : R}
         rw [hτ.map_mul_T_mul hZ hE, hτ.map_mul_comm,
           mul_eq_smul_of_mem_stage hχ (symmetrizer_mul_T ha (k + 1)) hE, map_smul, smul_eq_mul,
           mul_assoc]
-      rw [descSum_succ, mul_add, mul_one, mul_smul_comm, map_add, map_smul, ← mul_assoc, hT,
-        map_descSum hχ, smul_eq_mul]
+      -- `Eₖ₊₁ = 1 + a • (T k * Eₖ)` splits the trace into `τ (Zₖ₊₁)` and the Markov term.
+      have hsplit : τ (symmetrizer q a (k + 1) * descSum q a (k + 1)) =
+          τ (symmetrizer q a (k + 1)) +
+            a * τ (symmetrizer q a (k + 1) * T q k * descSum q a k) := by
+        rw [descSum_succ, mul_add, mul_one, mul_smul_comm, ← mul_assoc, map_add, map_smul,
+          smul_eq_mul]
+      rw [hsplit, hT, map_descSum hχ]
       ring
 
 /-- Over a star ring with `χ` compatible with the involution, the trace of `star Zₙ * Zₙ` is
@@ -252,13 +282,6 @@ end Complex
 
 section Real
 
-/-- A sequence `A + B * t ^ k` with `0 ≤ t < 1` that is positive for every `k` has `0 ≤ A`. -/
-private theorem nonneg_of_forall_pos_add_mul_pow {t A B : ℝ} (ht₀ : 0 ≤ t) (ht : t < 1)
-    (h : ∀ k : ℕ, 0 < A + B * t ^ k) : 0 ≤ A := by
-  have := ((tendsto_pow_atTop_nhds_zero_of_lt_one ht₀ ht).const_mul B).const_add A
-  rw [mul_zero, add_zero] at this
-  exact ge_of_tendsto' this fun k ↦ (h k).le
-
 /-- If `1 + s * [k]_Q` and `Q ^ k - s * [k]_Q` are positive for every `k`, then `s` lies between
 `0` and `Q - 1`. -/
 private theorem mem_uIcc_of_forall_pos {Q s : ℝ} (hQ : 0 < Q)
@@ -266,6 +289,12 @@ private theorem mem_uIcc_of_forall_pos {Q s : ℝ} (hQ : 0 < Q)
     (h₂ : ∀ k, 0 < Q ^ k - s * ∑ j ∈ range k, Q ^ j) :
     s ∈ Set.uIcc 0 (Q - 1) := by
   have hg := geom_sum_mul Q
+  -- A sequence `A + B * t ^ k` with `0 ≤ t < 1` that is positive for every `k` has `0 ≤ A`.
+  have nonneg_of_forall_pos_add_mul_pow {t A B : ℝ} (ht₀ : 0 ≤ t) (ht : t < 1)
+      (h : ∀ k : ℕ, 0 < A + B * t ^ k) : 0 ≤ A := by
+    have := ((tendsto_pow_atTop_nhds_zero_of_lt_one ht₀ ht).const_mul B).const_add A
+    rw [mul_zero, add_zero] at this
+    exact ge_of_tendsto' this fun k ↦ (h k).le
   rcases lt_trichotomy Q 1 with hQ1 | rfl | hQ1
   · -- For `Q < 1`, multiply by `1 - Q > 0` and let `Q ^ k → 0`.
     have hlo := nonneg_of_forall_pos_add_mul_pow hQ.le hQ1 (A := 1 - Q + s) (B := -s)
