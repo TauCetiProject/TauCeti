@@ -28,7 +28,9 @@ Two independent functions force a finite measure to be zero or a probability mea
 (`ProbabilityTheory.IndepFun.isZeroOrProbabilityMeasure`), and under a measure of infinite total
 mass all their measurable cells and preimages have real mass zero
 (`ProbabilityTheory.IndepFun.measureReal_inter_preimage_eq_zero_of_measure_univ_eq_top`,
-`ProbabilityTheory.IndepFun.measureReal_preimage_eq_zero_of_measure_univ_eq_top`).
+`ProbabilityTheory.IndepFun.measureReal_preimage_eq_zero_of_measure_univ_eq_top`). A random
+variable whose law is null on singletons almost surely differs from an independent one
+(`ProbabilityTheory.IndepFun.ae_ne_of_hasLaw`).
 
 An independent, identically distributed family admits a measurable version agreeing almost
 everywhere at each index, preserving independence and identical distribution
@@ -285,6 +287,25 @@ theorem IndepFun.measureReal_preimage_eq_zero_of_measure_univ_eq_top {Ω γ : Ty
     (h : IndepFun f g μ) (hμ : μ univ = ∞) {s : Set β} (hs : MeasurableSet s) :
     μ.real (f ⁻¹' s) = 0 := by
   simpa using h.measureReal_inter_preimage_eq_zero_of_measure_univ_eq_top hμ hs .univ
+
+/-- A random variable whose law is null on singletons almost surely differs from an independent
+random variable with values in the same space. -/
+theorem IndepFun.ae_ne_of_hasLaw {Ω α : Type*} {mΩ : MeasurableSpace Ω} [MeasurableSpace α]
+    [MeasurableEq α] {P : Measure Ω} [IsFiniteMeasure P] {X W : Ω → α} {ν : Measure α}
+    [NullSingletonClass ν] (h : IndepFun X W P) (hX : HasLaw X ν P) (hW : AEMeasurable W P) :
+    ∀ᵐ ω ∂P, X ω ≠ W ω := by
+  have hprod := (indepFun_iff_map_prod_eq_prod_map_map hW hX.aemeasurable).1 h.symm
+  have hD : MeasurableSet {p : α × α | p.2 = p.1} :=
+    measurableSet_eq_fun measurable_snd measurable_fst
+  -- Integrating out `X` first, each section `{X = w}` of the diagonal is a null singleton.
+  have hpre (w : α) : Prod.mk w ⁻¹' {p : α × α | p.2 = p.1} = {w} := by
+    ext
+    simp
+  simp only [ae_iff, ne_eq, not_not]
+  rw [show {ω | X ω = W ω} = (fun ω ↦ (W ω, X ω)) ⁻¹' {p | p.2 = p.1} from rfl,
+    ← Measure.map_apply_of_aemeasurable (hW.prodMk hX.aemeasurable) hD, hprod,
+    Measure.prod_apply hD, hX.map_eq]
+  simp [hpre]
 
 end ProbabilityTheory
 

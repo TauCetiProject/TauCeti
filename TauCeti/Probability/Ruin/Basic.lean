@@ -74,6 +74,25 @@ theorem ruinTime_le_iff : ruinTime Y u ω ≤ n ↔
   simpa only [WithTop.coe_lt_coe, Nat.lt_succ_iff, ← WithTop.le_coe_iff,
     ← ruinTime_def, Nat.cast_withTop] using h
 
+/-- Ruin happens at time `n + 1` exactly when the walk stays at most the capital up to time `n`
+and exceeds it at time `n + 1`. -/
+theorem ruinTime_eq_add_one_iff : ruinTime Y u ω = ((n + 1 : ℕ) : WithTop ℕ) ↔
+    (∀ k ≤ n, ∑ i ∈ Finset.range k, Y i ω ≤ u) ∧ u < ∑ i ∈ Finset.range (n + 1), Y i ω := by
+  have h (t : WithTop ℕ) : t = ((n + 1 : ℕ) : WithTop ℕ) ↔
+      t ≤ ((n + 1 : ℕ) : WithTop ℕ) ∧ ¬ t ≤ n := by
+    induction t using WithTop.recTopCoe with
+    | top =>
+      exact ⟨fun h ↦ (WithTop.top_ne_coe h).elim, fun h ↦ (WithTop.not_top_le_coe _ h.1).elim⟩
+    | coe k =>
+      simp only [Nat.cast_withTop, WithTop.coe_le_coe, WithTop.coe_inj]
+      omega
+  rw [h, ruinTime_le_iff, ruinTime_le_iff]
+  push Not
+  refine ⟨fun ⟨⟨k, hk, hlt⟩, hall⟩ ↦ ⟨hall, ?_⟩, fun ⟨hall, hlt⟩ ↦ ⟨⟨n + 1, le_rfl, hlt⟩, hall⟩⟩
+  obtain hk | rfl := Nat.of_le_succ hk
+  · exact absurd (hall k hk) hlt.not_ge
+  · exact hlt
+
 /-- Ruin occurs at time zero exactly when the initial capital is negative. -/
 @[simp]
 theorem ruinTime_eq_zero_iff : ruinTime Y u ω = 0 ↔ u < 0 := by

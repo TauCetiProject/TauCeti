@@ -70,6 +70,8 @@ the `a = 1` cases of the Gamma results in `TauCeti.Probability.Distributions.Gam
 * `memoryless_expMeasure` — the conditional tail is unchanged by elapsed time;
 * `map_sub_cond_expMeasure` — conditional on exceeding a nonnegative threshold, the excess
   has the original exponential law;
+* `setLIntegral_Ioi_comp_sub_expMeasure` — the same statement for integrals of functions of
+  the excess;
 * `map_min_expMeasure` — the minimum map sends a product of exponential laws to the exponential
   law whose rate is the sum of the rates;
 * `hasLaw_min_expMeasure_of_indepFun` — minimum of independent exponentials;
@@ -123,6 +125,15 @@ namespace TauCeti.Probability
 instance nullSingletonClass_expMeasure (r : ℝ) : NullSingletonClass (expMeasure r) := by
   rw [expMeasure_eq_withDensity]
   infer_instance
+
+/-- The exponential measure is finite for every rate: it is a probability measure for a positive
+rate and the zero measure otherwise. -/
+instance isFiniteMeasure_expMeasure (r : ℝ) : IsFiniteMeasure (expMeasure r) := by
+  rcases le_or_gt r 0 with hr | hr
+  · rw [expMeasure_of_nonpos hr]
+    infer_instance
+  · have := isProbabilityMeasure_expMeasure hr
+    infer_instance
 
 /-- `expMeasure r` is its exponential density against Lebesgue measure restricted to the
 positive half-line. -/
@@ -468,6 +479,21 @@ theorem map_sub_cond_expMeasure (hr : 0 < r) (hs : 0 ≤ s) :
       linarith
     rw [measureReal_def, cond_apply measurableSet_Ioi, hinter]
     simp [cdf_expMeasure_eq hr, hx]
+
+/-- **Memorylessness under integration.** Above a nonnegative threshold `s`, the excess `x - s`
+is distributed like the exponential law itself: integrating `g (x - s)` over `(s, ∞)` gives the
+tail mass of `(s, ∞)` times the integral of `g`. This holds for every rate. -/
+theorem setLIntegral_Ioi_comp_sub_expMeasure (hs : 0 ≤ s) {g : ℝ → ℝ≥0∞} (hg : Measurable g) :
+    ∫⁻ x in Ioi s, g (x - s) ∂expMeasure r = expMeasure r (Ioi s) * ∫⁻ x, g x ∂expMeasure r := by
+  rcases le_or_gt r 0 with hr | hr
+  · simp [expMeasure_of_nonpos hr]
+  have htail : expMeasure r (Ioi s) ≠ 0 := by
+    rw [measure_Ioi_expMeasure hr, ite_eq_left hs]
+    exact (ENNReal.ofReal_pos.mpr (exp_pos _)).ne'
+  -- The restriction to `(s, ∞)` is the tail mass times the conditioned law.
+  conv_rhs => arg 2; rw [← map_sub_cond_expMeasure hr hs, lintegral_map hg (by fun_prop),
+    ProbabilityTheory.cond, lintegral_smul_measure, smul_eq_mul]
+  rw [← mul_assoc, ENNReal.mul_inv_cancel htail (measure_ne_top _ _), one_mul]
 
 /-- **The minimum of independent exponential laws is exponential.** Mapping the product of
 positive-rate exponential laws under the pointwise minimum gives the exponential law whose rate
