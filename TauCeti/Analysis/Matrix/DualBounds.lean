@@ -10,6 +10,7 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 import Mathlib.Algebra.Algebra.Hom.Rat
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
@@ -20,6 +21,11 @@ quadratic form. No invertibility or definiteness is needed: if the quadratic val
 testing against the conjugate of the image bounds that value; otherwise the upper bound is
 automatic. For rational pairing matrices the tests can also be transported by any complex field
 automorphism.
+
+This generalizes [`New.Data.weylNormSq_le_of_dualPairing`][dual-pairing] from grh-lean's
+`New/Determinant/AuxiliaryForms/SpanningForms.lean`.
+
+[dual-pairing]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Determinant/AuxiliaryForms/SpanningForms.lean#L482
 -/
 
 public section
@@ -62,18 +68,13 @@ theorem re_dotProduct_comp_le_of_forall_norm_map_dotProduct_le {m n : Type*}
   rw [hG]
   refine H.re_dotProduct_conjTranspose_mul_mul_mulVec_le_of_forall_norm_dotProduct_le
     A (σ ∘ z) fun v ↦ ?_
-  let f : ℂ →+* ℂ := σ
-  have hmap : (P.map (algebraMap ℚ ℂ)).map f = P.map (algebraMap ℚ ℂ) :=
+  have hmap : (P.map (algebraMap ℚ ℂ)).map σ = P.map (algebraMap ℚ ℂ) :=
     Matrix.ext fun i j ↦ σ.toRatAlgEquiv.commutes (P i j)
-  have hvec : f ∘ (P.map (algebraMap ℚ ℂ) *ᵥ z) = (H * A) *ᵥ (f ∘ z) :=
-    funext fun i ↦ (f.map_mulVec _ _ i).trans (by rw [hmap, hP])
   have hσv : σ ∘ (σ.symm ∘ v) = v := funext fun i ↦ σ.apply_symm_apply (v i)
-  have heq : σ ((σ.symm ∘ v) ⬝ᵥ (P.map (algebraMap ℚ ℂ) *ᵥ z)) =
-      v ⬝ᵥ ((H * A) *ᵥ (σ ∘ z)) := (f.map_dotProduct _ _).trans (by
-    rw [hvec]
-    exact congrArg (fun w ↦ w ⬝ᵥ ((H * A) *ᵥ (f ∘ z))) hσv)
+  have heq := (σ : ℂ →+* ℂ).map_dotProduct_mulVec (P.map (algebraMap ℚ ℂ)) (σ.symm ∘ v) z
+  rw [RingEquiv.coe_toRingHom, hmap] at heq
   have ht := htest (σ.symm ∘ v)
-  rw [heq, hσv] at ht
+  rw [heq, hσv, hP] at ht
   exact ht
 
 end Matrix

@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
-import Mathlib.Algebra.Algebra.Hom.Rat
 import TauCeti.Analysis.Matrix.DualBounds
 
 /-!
@@ -22,7 +21,8 @@ preserves complex conjugation or norms. The numerator from denominator clearing,
 the hook factor, enters the length estimate through its squared absolute value.
 
 This is the archimedean estimate of `New.Data.exists_lowerChain_integral_and_weylNormSq_le`
-and `New.Data.exists_span_short_lifts_eq_top` in
+and `New.Data.exists_span_short_lifts_eq_top`, using the dual-pairing argument of
+`New.Data.weylNormSq_le_of_dualPairing`, in
 [`New/Determinant/AuxiliaryForms/SpanningForms.lean` of grh-lean][short-proof].
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Determinant/AuxiliaryForms/SpanningForms.lean
@@ -39,7 +39,7 @@ budget for a conjugated lift value. Here `G` measures the value, `H` measures th
 and the rational bilinear pairing `P` is represented by `A` in the test metric. The coefficient
 `c` can include the hook number and the common denominator used to scale the lift. Its cost and
 the period cost add before squaring; the input squared-length cost is paid only once. -/
-theorem conjugate_normSq_le_exp_of_period {m n : Type*} [Fintype m] [Fintype n]
+theorem re_dotProduct_mulVec_comp_le_exp_of_period {m n : Type*} [Fintype m] [Fintype n]
     {P : Matrix m n ℚ} {G : Matrix n n ℂ} {H : Matrix m m ℂ} {A : Matrix m n ℂ}
     (hP : P.map (algebraMap ℚ ℂ) = H * A) (hG : G = Aᴴ * H * A)
     (σ : ℂ ≃+* ℂ) (z : n → ℂ) (period : (m → ℂ) → ℂ) {c : ℂ} {N C B : ℝ}
@@ -60,7 +60,7 @@ theorem conjugate_normSq_le_exp_of_period {m n : Type*} [Fintype m] [Fintype n]
 lift of a short form. The rational factor `q` is the clearing numerator (the hook factor
 included), and `ε` permits a vanishing period identity. The budget for `q` is joint with
 the period cost, while the short input form contributes only `x^99 * b^2` to the exponent. -/
-theorem conjugate_normSq_le_of_lastPathPeriod {m n : Type*} [Fintype m] [Fintype n]
+theorem re_dotProduct_mulVec_comp_le_exp_of_lastPathPeriod {m n : Type*} [Fintype m] [Fintype n]
     {P : Matrix m n ℚ} {G : Matrix n n ℂ} {H : Matrix m m ℂ} {A : Matrix m n ℂ}
     (hP : P.map (algebraMap ℚ ℂ) = H * A) (hG : G = Aᴴ * H * A)
     (σ : ℂ ≃+* ℂ) (z : n → ℂ) (period : (m → ℂ) → ℂ) {q : ℚ} {ε : ℂ} {x b : ℝ}
@@ -75,7 +75,7 @@ theorem conjugate_normSq_le_of_lastPathPeriod {m n : Type*} [Fintype m] [Fintype
     calc
       _ ≤ (‖(q : ℂ)‖ * 1) * exp (x ^ 200 * b ^ 2) := by gcongr
       _ ≤ _ := by simpa only [mul_one] using hq
-  refine (conjugate_normSq_le_exp_of_period hP hG σ z period hc hvalue hperiod).trans ?_
+  refine (re_dotProduct_mulVec_comp_le_exp_of_period hP hG σ z period hc hvalue hperiod).trans ?_
   apply exp_le_exp.mpr
   have hpow : x ^ 99 ≤ x ^ 201 := pow_le_pow_right₀ (by linarith) (by norm_num)
   have h : 2 * x ^ 201 + x ^ 99 ≤ x ^ 202 := calc
