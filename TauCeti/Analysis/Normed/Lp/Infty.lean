@@ -277,8 +277,7 @@ theorem norm_iSupAbs_sub_iSupAbs_le {x y : κ → BoundedFn ι}
 /-- A family of bounded real functions with totally bounded range has bounded norms. -/
 theorem bddAbove_range_norm_of_totallyBounded {x : κ → BoundedFn ι}
     (hx : TotallyBounded (range x)) : BddAbove (range fun k ↦ ‖x k‖) := by
-  change BddAbove (range (norm ∘ x))
-  rw [range_comp]
+  rw [range_comp']
   exact hx.isBounded.bddAbove_norm
 
 /-- On finite families, the coordinatewise supremum of absolute values is `1`-Lipschitz for the
