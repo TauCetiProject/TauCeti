@@ -232,23 +232,12 @@ noncomputable def isUniversalStructuredArrowCounit (X : StructuredArrow S p) :
   isTerminalOfIsCartesian _
 
 /-- Given a cleavage `L`, morphisms `(a, 𝟙 S) ⟶ X` of `S ↓ p` correspond to morphisms in the
-fibre from `a` to the chosen pullback of `X.right` along `X.hom`. -/
+fibre from `a` to the chosen pullback of `X.right` along `X.hom`: such a morphism is a morphism
+`a ⟶ X.right` over `X.hom` (`Fiber.toStructuredArrowHomEquiv`), and these factor uniquely through
+the chosen cartesian morphism (`Cleavage.homEquiv`). -/
 noncomputable def structuredArrowHomEquiv (a : Fiber p S) (X : StructuredArrow S p) :
-    ((Fiber.toStructuredArrow p S).obj a ⟶ X) ≃ (a ⟶ L.obj X.hom (Fiber.mk rfl)) where
-  toFun u := (L.isUniversalStructuredArrowCounit X).lift (CostructuredArrow.mk u)
-  invFun ψ := (Fiber.toStructuredArrow p S).map ψ ≫ L.structuredArrowCounit X
-  left_inv u := (L.isUniversalStructuredArrowCounit X).fac (CostructuredArrow.mk u)
-  right_inv _ := (L.isUniversalStructuredArrowCounit X).hom_ext
-    ((L.isUniversalStructuredArrowCounit X).fac (CostructuredArrow.mk _))
-
-/-- A morphism `u : (a, 𝟙 S) ⟶ X` factors through `L.structuredArrowCounit X` via
-`L.structuredArrowHomEquiv a X u`. -/
-@[reassoc (attr := simp)]
-lemma structuredArrowHomEquiv_fac {a : Fiber p S} {X : StructuredArrow S p}
-    (u : (Fiber.toStructuredArrow p S).obj a ⟶ X) :
-    (Fiber.toStructuredArrow p S).map (L.structuredArrowHomEquiv a X u) ≫
-      L.structuredArrowCounit X = u :=
-  (L.isUniversalStructuredArrowCounit X).fac (CostructuredArrow.mk u)
+    ((Fiber.toStructuredArrow p S).obj a ⟶ X) ≃ (a ⟶ L.obj X.hom (Fiber.mk rfl)) :=
+  (Fiber.toStructuredArrowHomEquiv a X).trans (L.homEquiv X.hom (b := Fiber.mk rfl)).symm
 
 /-- The inverse of `L.structuredArrowHomEquiv a X` composes with `L.structuredArrowCounit X`. -/
 @[simp]
@@ -256,14 +245,30 @@ lemma structuredArrowHomEquiv_symm_apply {a : Fiber p S} {X : StructuredArrow S 
     (ψ : a ⟶ L.obj X.hom (Fiber.mk rfl)) :
     (L.structuredArrowHomEquiv a X).symm ψ =
       (Fiber.toStructuredArrow p S).map ψ ≫ L.structuredArrowCounit X := by
-  simp [structuredArrowHomEquiv]
+  ext
+  simp only [StructuredArrow.comp_right, Fiber.toStructuredArrow_map_right,
+    structuredArrowCounit_right]
+  -- The left side is `(Fiber.toStructuredArrowHomEquiv a X).symm (L.homEquiv X.hom ψ)`, by the
+  -- definition of `Equiv.trans`. Its two subtypes agree since `fiberInclusion.obj (Fiber.mk rfl)`
+  -- is `X.right` by `rfl`, which `rw` does not see through, so the two lemmas are chained here.
+  exact (Fiber.toStructuredArrowHomEquiv_symm_apply_right _).trans (L.homEquiv_apply_coe X.hom ψ)
+
+/-- A morphism `u : (a, 𝟙 S) ⟶ X` factors through `L.structuredArrowCounit X` via
+`L.structuredArrowHomEquiv a X u`. -/
+@[reassoc (attr := simp)]
+lemma structuredArrowHomEquiv_fac {a : Fiber p S} {X : StructuredArrow S p}
+    (u : (Fiber.toStructuredArrow p S).obj a ⟶ X) :
+    (Fiber.toStructuredArrow p S).map (L.structuredArrowHomEquiv a X u) ≫
+      L.structuredArrowCounit X = u := by
+  rw [← structuredArrowHomEquiv_symm_apply, Equiv.symm_apply_apply]
 
 /-- `L.structuredArrowHomEquiv` is natural in the fibre variable. -/
 lemma structuredArrowHomEquiv_naturality {a' a : Fiber p S} {X : StructuredArrow S p}
     (f : a' ⟶ a) (u : (Fiber.toStructuredArrow p S).obj a ⟶ X) :
     L.structuredArrowHomEquiv a' X ((Fiber.toStructuredArrow p S).map f ≫ u) =
-      f ≫ L.structuredArrowHomEquiv a X u :=
-  (L.isUniversalStructuredArrowCounit X).hom_ext (by simp)
+      f ≫ L.structuredArrowHomEquiv a X u := by
+  rw [← Equiv.eq_symm_apply, structuredArrowHomEquiv_symm_apply, Functor.map_comp, assoc,
+    structuredArrowHomEquiv_fac]
 
 variable (S) in
 /-- The right adjoint of `Fiber.toStructuredArrow p S` given by a cleavage `L`: it sends
