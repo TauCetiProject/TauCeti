@@ -98,6 +98,9 @@ This is the period domain and its symplectic action, in the column convention fo
 * `TauCeti.siegelAction_mul` and `TauCeti.siegelFactor_mul`: `(M N) · Ω = M · (N · Ω)` and
   `j(M N, Ω) = j(M, N · Ω) j(N, Ω)` for `N` with `Nᵀ J N = ν J`, `ν ≠ 0`, and `Ω ∈ H_g`.
 * `TauCeti.SiegelUpperHalfSpace.siegelFactor_mul_smul`: the cocycle relation on `GSp⁺_{2g}(ℝ)`.
+* `TauCeti.transpose_map_intCast_mul_J_mul` and `TauCeti.isUnit_det_siegelFactor_map_intCast`:
+  the real image of an integral symplectic matrix satisfies `Mᵀ J M = J`, so its automorphy
+  factor is invertible on `H_g`.
 
 ## References
 
@@ -241,6 +244,19 @@ theorem siegelAction_def (M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℝ)
     (Ω : Matrix (Fin g) (Fin g) ℂ) :
     siegelAction M Ω = siegelNumerator M Ω * (siegelFactor M Ω)⁻¹ :=
   blockFractionalLinear_def _ _
+
+/-- The automorphy factor of a real block matrix is the generic automorphy factor
+`Matrix.blockDenom` of its complex image. -/
+theorem siegelFactor_eq_blockDenom (M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℝ)
+    (Ω : Matrix (Fin g) (Fin g) ℂ) : siegelFactor M Ω = blockDenom (M.map ((↑) : ℝ → ℂ)) Ω :=
+  (rfl)
+
+/-- The action of a real block matrix is the generic fractional linear map
+`Matrix.blockFractionalLinear` of its complex image. -/
+theorem siegelAction_eq_blockFractionalLinear (M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℝ)
+    (Ω : Matrix (Fin g) (Fin g) ℂ) :
+    siegelAction M Ω = blockFractionalLinear (M.map ((↑) : ℝ → ℂ)) Ω :=
+  (rfl)
 
 @[simp]
 theorem siegelNumerator_one (Ω : Matrix (Fin g) (Fin g) ℂ) : siegelNumerator 1 Ω = Ω := by
@@ -660,6 +676,21 @@ end SiegelUpperHalfSpace
 
 /-! ### The action of the integral symplectic group on the Siegel space -/
 
+/-- An integral symplectic matrix, viewed over `ℝ`, scales `J` by `1`. -/
+theorem transpose_map_intCast_mul_J_mul {M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ}
+    (hM : M ∈ symplecticGroup (Fin g) ℤ) :
+    (M.map ((↑) : ℤ → ℝ))ᵀ * J (Fin g) ℝ * M.map ((↑) : ℤ → ℝ) = (1 : ℝ) • J (Fin g) ℝ := by
+  rw [one_smul]
+  exact SymplecticGroup.mem_iff'.1 (SymplecticGroup.map_mem hM (Int.castRingHom ℝ))
+
+/-- For an integral symplectic `M` and `Ω` in the Siegel space, the automorphy factor of the real
+image of `M` is invertible. -/
+theorem isUnit_det_siegelFactor_map_intCast
+    {M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ} {Ω : Matrix (Fin g) (Fin g) ℂ}
+    (hM : M ∈ symplecticGroup (Fin g) ℤ) (hΩ : Ω ∈ SiegelUpperHalfSpace g) :
+    IsUnit (siegelFactor (M.map ((↑) : ℤ → ℝ)) Ω).det :=
+  isUnit_det_siegelFactor (transpose_map_intCast_mul_J_mul hM) one_ne_zero hΩ
+
 /-- **The integral symplectic group acts on the Siegel space** by `M • Ω = (A Ω + B) (C Ω + D)⁻¹`
 (`TauCeti.siegelAction` of the real image of `M`), which stays in the Siegel space by
 `TauCeti.siegelAction_mem`. This is the genus-`g` analogue of Mathlib's `UpperHalfPlane.SLAction`,
@@ -668,10 +699,7 @@ the action of `SL(2, ℤ)` on the upper half plane (with
 @[no_expose]
 noncomputable instance : MulAction (symplecticGroup (Fin g) ℤ) (SiegelUpperHalfSpace g) where
   smul M Ω := ⟨siegelAction (M.val.map ((↑) : ℤ → ℝ)) Ω.val,
-    siegelAction_mem (μ := 1) (by
-      rw [one_smul]
-      exact SymplecticGroup.mem_iff'.1 (SymplecticGroup.map_mem M.property (Int.castRingHom ℝ)))
-      one_pos Ω.property⟩
+    siegelAction_mem (transpose_map_intCast_mul_J_mul M.property) one_pos Ω.property⟩
   one_smul Ω := Subtype.ext <| by
     change siegelAction ((1 : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ).map (Int.castRingHom ℝ))
       Ω.val = Ω.val
@@ -679,10 +707,7 @@ noncomputable instance : MulAction (symplecticGroup (Fin g) ℤ) (SiegelUpperHal
   mul_smul M N Ω := Subtype.ext <| by
     change siegelAction ((M.val * N.val).map (Int.castRingHom ℝ)) Ω.val = _
     rw [Matrix.map_mul]
-    exact siegelAction_mul_of_isUnit (isUnit_det_siegelFactor (μ := 1) (by
-      rw [one_smul]
-      exact SymplecticGroup.mem_iff'.1 (SymplecticGroup.map_mem N.property (Int.castRingHom ℝ)))
-      one_ne_zero Ω.property)
+    exact siegelAction_mul_of_isUnit (isUnit_det_siegelFactor_map_intCast N.property Ω.property)
 
 /-- Coercing `M • Ω` back to a complex matrix gives the fractional linear formula
 `TauCeti.siegelAction` of the real image of `M`. -/

@@ -20,6 +20,8 @@ projection `T ×_S X ⟶ T` (`graphSection`). Graphs commute with base change al
 `T' ×_S X ⟶ T ×_S X` (`isPullback_graphSection`). A section `x₀` of `f` induces a section
 `baseChangeSection` on each base change `T ×_S X`: the graph of the `T`-point `T ⟶ S ⟶ X`
 (`basePoint`), so its projection formulas and naturality in `T` follow from those of graphs.
+A morphism over `S` carrying one section to another carries their base-changed sections to each
+other (`baseChangeSection_comp_whiskerLeft_left`).
 For a base change `X' = S' ×_S X` along `g : S' ⟶ S`, points of `X'` over `S'` correspond to
 points of `X` over `S` on the same test scheme (`baseChangePointEquiv`). The forward map
 `baseChangePointToBase` commutes with precomposition, and corresponding graphs agree under
@@ -67,6 +69,15 @@ lemma graphSection_fst {T : Over S} (x : T ⟶ Over.mk f) :
 lemma graphSection_snd {T : Over S} (x : T ⟶ Over.mk f) :
     graphSection x ≫ pullback.snd T.hom f = x.left :=
   pullback.lift_snd _ _ _
+
+/-- Every section of the first projection of a base change is the graph of a point over
+the base. -/
+theorem exists_graphSection_eq_of_comp_fst_eq_id {T : Over S}
+    (s : T.left ⟶ pullback T.hom f) (hs : s ≫ pullback.fst T.hom f = 𝟙 T.left) :
+    ∃ x : T ⟶ Over.mk f, graphSection x = s := by
+  refine ⟨Over.homMk (s ≫ pullback.snd T.hom f)
+    (by simp [← pullback.condition, reassoc_of% hs]), ?_⟩
+  apply pullback.hom_ext <;> simp [hs]
 
 /-- A graph followed by a change of parameter records the parameter map and the original point
 as the two components of the resulting morphism to the fibre product. -/
@@ -215,6 +226,17 @@ lemma fiberToBaseChange_comp_pullback_map {T' T : Over S} (φ : T' ⟶ T) {P : S
       (pullback.congrHom (show t ≫ T'.hom = (t ≫ φ.left) ≫ T.hom by
         rw [Category.assoc, Over.w φ]) rfl).hom ≫ fiberToBaseChange f (t ≫ φ.left) := by
   apply pullback.hom_ext <;> simp [fiberToBaseChange]
+
+open MonoidalCategory in
+/-- A morphism `h : Y ⟶ Z` over `S` carrying a section `y₀` of `Y` to a section `z₀` of `Z`
+carries the base-changed section `y₀_T` to `z₀_T` under the induced morphism
+`T ×_S Y ⟶ T ×_S Z`. -/
+@[reassoc]
+lemma baseChangeSection_comp_whiskerLeft_left {Y Z : Over S} {y₀ : S ⟶ Y.left}
+    {z₀ : S ⟶ Z.left} (hy₀ : y₀ ≫ Y.hom = 𝟙 S) (hz₀ : z₀ ≫ Z.hom = 𝟙 S) (h : Y ⟶ Z)
+    (hyz : y₀ ≫ h.left = z₀) (T : Over S) :
+    baseChangeSection Y.hom y₀ hy₀ T ≫ (T ◁ h).left = baseChangeSection Z.hom z₀ hz₀ T := by
+  apply pullback.hom_ext <;> simp [hyz]
 
 variable {S' : Scheme.{u}} (g : S' ⟶ S)
 
