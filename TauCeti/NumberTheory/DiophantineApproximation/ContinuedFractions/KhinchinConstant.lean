@@ -116,9 +116,9 @@ theorem khinchinConstant_def : khinchinConstant = exp (∑' k : ℕ, khinchinTer
 theorem log_khinchinConstant : log khinchinConstant = ∑' k : ℕ, khinchinTerm k := by
   rw [khinchinConstant_def, log_exp]
 
-/-- Khinchin's constant is greater than `1`: the terms are nonnegative and the term of the
-digit `2` is positive. -/
+/-- Khinchin's constant is greater than `1`. -/
 theorem one_lt_khinchinConstant : 1 < khinchinConstant := by
+  -- The terms are nonnegative and the term of the digit `2` is positive.
   rw [khinchinConstant_def, one_lt_exp_iff]
   refine summable_khinchinTerm.tsum_pos khinchinTerm_nonneg 1 ?_
   rw [khinchinTerm_one]
