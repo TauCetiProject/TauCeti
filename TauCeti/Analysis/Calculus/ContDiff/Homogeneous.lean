@@ -54,17 +54,6 @@ theorem exists_norm_le_mul_rpow_of_homogeneous
   refine ⟨C, hC, fun x hx ↦ ?_⟩
   simpa [g, iteratedFDeriv_zero_apply] using hb 0 rfl x hx (fun i ↦ Fin.elim0 i)
 
-omit [ProperSpace E] in
-/-- A positively homogeneous map of positive degree vanishes at the origin: `f 0 = 2 ^ p • f 0`
-with `2 ^ p ≠ 1`. -/
-private theorem map_zero_of_homogeneous
-    (hhom : ∀ t : ℝ, 0 < t → ∀ x, f (t • x) = t ^ p • f x) (hp : 0 < p) : f 0 = 0 := by
-  have h := hhom 2 two_pos 0
-  rw [smul_zero] at h
-  have hp1 : (2 : ℝ) ^ p ≠ 1 := (Real.one_lt_rpow one_lt_two hp).ne'
-  have h' : ((2 : ℝ) ^ p - 1) • f 0 = 0 := by rw [sub_smul, one_smul, ← h, sub_self]
-  exact (smul_eq_zero.mp h').resolve_left (sub_ne_zero.mpr hp1)
-
 /-- A homogeneous map of degree greater than one has zero derivative at the origin.
 This uses only continuity away from the origin, not global differentiability; the value `f 0 = 0`
 follows from homogeneity. -/
@@ -72,7 +61,7 @@ theorem hasFDerivAt_zero_of_homogeneous (hf : ContinuousOn f {0}ᶜ)
     (hhom : ∀ t : ℝ, 0 < t → ∀ x, f (t • x) = t ^ p • f x) (hp : 1 < p) :
     HasFDerivAt f (0 : E →L[ℝ] F) 0 := by
   obtain ⟨C, _, hbound⟩ := exists_norm_le_mul_rpow_of_homogeneous hf hhom
-  exact hasFDerivAt_zero_of_norm_rpow_bound (map_zero_of_homogeneous hhom (one_pos.trans hp))
+  exact hasFDerivAt_zero_of_norm_rpow_bound (map_zero_of_homogeneous hhom (one_pos.trans hp).ne')
     (by simpa using hbound) hp
 
 omit [ProperSpace E] in
@@ -106,7 +95,7 @@ theorem contDiff_of_homogeneous [FiniteDimensional ℝ E] {k : ℕ}
   induction k generalizing F p with
   | zero =>
     simp only [Nat.cast_zero] at hf hp ⊢
-    have h0 : f 0 = 0 := map_zero_of_homogeneous hhom hp
+    have h0 : f 0 = 0 := map_zero_of_homogeneous hhom hp.ne'
     rw [contDiff_zero, continuous_iff_continuousAt]
     intro x
     by_cases hx : x = 0
