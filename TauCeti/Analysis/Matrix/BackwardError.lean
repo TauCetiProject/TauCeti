@@ -26,7 +26,7 @@ With `E = |A|` and `f = |b|` this is the componentwise relative backward error.
 
 * `Matrix.norm_sub_mulVec_apply_le`: row `i` of an admissible perturbation gives
   `|rᵢ| ≤ ε Dᵢ`.
-* `Matrix.exists_add_mulVec_eq_add_of_norm_le_div`: the perturbation
+* `Matrix.exists_norm_le_div_mul_and_add_mulVec_eq_add`: the perturbation
   `ΔA i j = dᵢ E i j conj(y j) / |y j|`, `Δb i = -dᵢ f i` with `dᵢ = rᵢ / Dᵢ` attains the bound.
 * `Matrix.isLeast_componentwise_backwardError`: the theorem of Oettli and Prager.
 
@@ -66,7 +66,7 @@ variable {𝕜 m n : Type*} [RCLike 𝕜] [Fintype n]
 /-- The perturbation of Oettli and Prager: if each row `i` with `∑ j, E i j ‖y j‖ + f i = 0` has
 zero residual, then some `ΔA`, `Δb` with `‖ΔA i j‖ ≤ δᵢ E i j` and `‖Δb i‖ ≤ δᵢ f i` give
 `(A + ΔA) y = b + Δb`, where `δᵢ = ‖(b - A y) i‖ / (∑ j, E i j ‖y j‖ + f i)`. -/
-theorem exists_add_mulVec_eq_add_of_norm_le_div
+theorem exists_norm_le_div_mul_and_add_mulVec_eq_add
     (A : Matrix m n 𝕜) (y : n → 𝕜) (b : m → 𝕜) (E : Matrix m n ℝ) (f : m → ℝ)
     (hE : ∀ i j, 0 ≤ E i j) (hf : ∀ i, 0 ≤ f i)
     (hzero : ∀ i, ∑ j, E i j * ‖y j‖ + f i = 0 → (b - A *ᵥ y) i = 0) :
@@ -124,7 +124,8 @@ theorem isLeast_componentwise_backwardError [Finite m]
   have hle : ∀ i, ‖(b - A *ᵥ y) i‖ / (∑ j, E i j * ‖y j‖ + f i) ≤
       ⨆ i, ‖(b - A *ᵥ y) i‖ / (∑ j, E i j * ‖y j‖ + f i) := fun i =>
     le_ciSup (Set.finite_range fun i => ‖(b - A *ᵥ y) i‖ / (∑ j, E i j * ‖y j‖ + f i)).bddAbove i
-  obtain ⟨ΔA, Δb, hΔA, hΔb, h⟩ := exists_add_mulVec_eq_add_of_norm_le_div A y b E f hE hf hzero
+  obtain ⟨ΔA, Δb, hΔA, hΔb, h⟩ :=
+    exists_norm_le_div_mul_and_add_mulVec_eq_add A y b E f hE hf hzero
   refine ⟨⟨Real.iSup_nonneg fun i => div_nonneg (norm_nonneg _) (hD0 i), ΔA, Δb,
     fun i j => (hΔA i j).trans (mul_le_mul_of_nonneg_right (hle i) (hE i j)),
     fun i => (hΔb i).trans (mul_le_mul_of_nonneg_right (hle i) (hf i)), h⟩, ?_⟩
