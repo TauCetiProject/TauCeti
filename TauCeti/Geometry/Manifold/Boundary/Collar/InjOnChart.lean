@@ -8,9 +8,9 @@ module
 public import Mathlib.Analysis.Normed.Module.Basic
 
 /-!
-# Charts from locally injective maps of compact spaces
+# Charts from locally injective maps of locally compact spaces
 
-Let `L` be a compact Hausdorff space, `w ∈ L` and `Ξ : L → W × F` a map that is continuous and
+Let `L` be a locally compact space, `w ∈ L` and `Ξ : L → W × F` a map that is continuous and
 injective on an open neighbourhood of `w`, with `Ξ w = 0`, whose first coordinate lies there in a
 set `C` of a real normed space `W`. Suppose that pushing a point of `C` along a fixed vector `e`
 for a positive time lands in a set `C'`, and that the points `s` near `0` with first coordinate in
@@ -18,7 +18,7 @@ for a positive time lands in a set `C'`, and that the points `s` near `0` with f
 restricts to a homeomorphism from an open neighbourhood of `w` onto `(C ∩ B(0, δ)) × B(0, δ)`
 (`TauCeti.exists_homeomorph_inter_ball_prod_ball_of_injOn`).
 
-Compactness turns the continuous injection into an embedding
+Compactness of a neighbourhood of `w` turns the continuous injection into an embedding
 (`TauCeti.exists_pos_forall_norm_lt_mem_interior` keeps the chart inside a compact neighbourhood),
 and the convergence of `Λ` shows that its image fills a neighbourhood of `0` in `C × F`: the points
 over `C'` are hit, and the others are limits of their pushes along `e`
@@ -69,10 +69,10 @@ theorem exists_pos_forall_norm_lt_mem_interior {V : Type*} [NormedAddCommGroup V
   obtain ⟨η, hη, h⟩ := Metric.isOpen_iff.1 hK.isOpen_compl 0 h0
   exact ⟨η, hη, fun ρ hρ hρη ↦ by_contra fun h' ↦ h (mem_ball_zero_iff.2 hρη) ⟨ρ, ⟨hρ, h'⟩, rfl⟩⟩
 
-variable [CompactSpace L] [T2Space L]
+variable [LocallyCompactSpace L]
 
-/-- **A chart onto `(C ∩ B(0, δ)) × B(0, δ)` from a locally injective map of a compact space.**
-Let `L` be compact Hausdorff, `C` and `C'` sets of a real normed space `W` such that
+/-- **A chart onto `(C ∩ B(0, δ)) × B(0, δ)` from a locally injective map of a locally compact
+space.** Let `L` be locally compact, `C` and `C'` sets of a real normed space `W` such that
 `s + t • e ∈ C'` for `s ∈ C` and `t > 0`, and `Ξ : L → W × F` continuous and injective on an open
 neighbourhood `O₁` of `w`, with first coordinate in `C` on `O₁` and `Ξ w = 0`. If the points `s`
 near `0` with first coordinate in `C'` are values `Ξ (Λ s) = s`, where `Λ s` tends to `w` as `s`
@@ -87,8 +87,8 @@ theorem exists_homeomorph_inter_ball_prod_ball_of_injOn {W : Type*} [NormedAddCo
     ∃ (O : Set L) (δ : ℝ) (χ : O ≃ₜ ((C ∩ ball 0 δ) ×ˢ ball (0 : F) δ : Set (W × F))),
       IsOpen O ∧ w ∈ O ∧ O ⊆ O₁ ∧ 0 < δ ∧ ∀ ρ, (χ ρ : W × F) = Ξ ρ := by
   -- A compact neighbourhood `N` of `w` inside `O₁`, on which `Ξ` is a closed embedding.
-  obtain ⟨N, hNw, hNc, hNO⟩ := exists_mem_nhds_isClosed_subset (hO₁.mem_nhds hw)
-  have : CompactSpace N := isCompact_iff_compactSpace.1 hNc.isCompact
+  obtain ⟨N, hNw, hNO, hNc⟩ := local_compact_nhds (hO₁.mem_nhds hw)
+  have : CompactSpace N := isCompact_iff_compactSpace.1 hNc
   have hemb : IsEmbedding (N.domRestrict Ξ) :=
     ((hcont.mono hNO).domRestrict).isClosedEmbedding (hinj.mono hNO).injective |>.isEmbedding
   -- The points over `C'` near `0` are hit from the interior of `N`.
@@ -100,11 +100,11 @@ theorem exists_homeomorph_inter_ball_prod_ball_of_injOn {W : Type*} [NormedAddCo
   -- So are those over `C` near `0`, since the image of `N` is compact.
   have hfill (s : W × F) (hs : s.1 ∈ C) (hsη : ‖s‖ < η) : s ∈ Ξ '' N :=
     mem_of_isClosed_of_add_smul_mem hC
-      (hNc.isCompact.image_of_continuousOn (hcont.mono hNO)).isClosed
+      (hNc.image_of_continuousOn (hcont.mono hNO)).isClosed
       (fun s' hs' hs'η ↦ ⟨_, interior_subset (hηN s' hs' hs'η).1, (hηN s' hs' hs'η).2⟩) hs hsη
   -- The points of `N` off its interior stay away from `0`.
   obtain ⟨η₂, hη₂, hη₂N⟩ :=
-    exists_pos_forall_norm_lt_mem_interior hNw hNc.isCompact (hcont.mono hNO) (hinj.mono hNO) hw0
+    exists_pos_forall_norm_lt_mem_interior hNw hNc (hcont.mono hNO) (hinj.mono hNO) hw0
   set δ := min η η₂
   have hδ : 0 < δ := lt_min hη hη₂
   have hball (s : W × F) : s ∈ (C ∩ ball 0 δ) ×ˢ ball (0 : F) δ ↔ s.1 ∈ C ∧ ‖s‖ < δ := by

@@ -21,7 +21,7 @@ broken `|ι|` times, where the coordinates in `ι` are the gluing parameters at 
 a singleton it is the half-ball of `TauCeti.Geometry.Manifold.Boundary.Collar.HalfBall`. This file
 proves the two facts of that file for the corner ball.
 
-* **Charts from compactness.** Let `L` be a compact Hausdorff space and `Ξ : L → (ι → ℝ) × F` a
+* **Charts from compactness.** Let `L` be a locally compact space and `Ξ : L → (ι → ℝ) × F` a
   map that is continuous and injective on an open neighbourhood of `w`, with nonnegative
   coordinates in `ι` there and `Ξ w = 0`. If the points near `0` with positive coordinates in `ι`
   are hit, `Ξ (Λ s) = s`, by points `Λ s` that converge to `w` as `s` tends to `0`, then `Ξ`
@@ -41,7 +41,7 @@ proves the two facts of that file for the corner ball.
   local collar of M. Brown's collaring theorem (`TauCeti.IsLocallyCollared`) at a corner.
 
 Together they produce local collars of a boundary at its corners from an injective reading of a
-compact space by depth coordinates and a transverse coordinate.
+locally compact space by depth coordinates and a transverse coordinate.
 
 ## References
 
@@ -229,14 +229,14 @@ theorem exists_isCollar_of_homeomorph_cornerBall [Finite ι] {B O : Set L} (hO :
   exact exists_isCollar_of_homeomorph hO χ hB ⟨(cornerBallFacesCollar ι F δ).isOpenEmbedding,
     fun a ↦ Subtype.ext ((coe_cornerBallFacesCollar_apply (a, _)).trans (by simp))⟩
 
-variable [CompactSpace L] [T2Space L]
+variable [LocallyCompactSpace L]
 
 omit [Fintype ι] [Nonempty ι] in
-/-- **A corner-ball chart from a locally injective map of a compact space.** Let `L` be compact
-Hausdorff and `Ξ : L → (ι → ℝ) × F` continuous and injective on an open neighbourhood `O₁` of `w`,
-with nonnegative coordinates in `ι` on `O₁` and `Ξ w = 0`. If the points `s` near `0` with positive
-coordinates in `ι` are values `Ξ (Λ s) = s`, where `Λ s` tends to `w` as `s` tends to `0`, then `Ξ`
-maps an open neighbourhood of `w` inside `O₁` homeomorphically onto a corner ball
+/-- **A corner-ball chart from a locally injective map of a locally compact space.** Let `L` be
+locally compact and `Ξ : L → (ι → ℝ) × F` continuous and injective on an open neighbourhood `O₁`
+of `w`, with nonnegative coordinates in `ι` on `O₁` and `Ξ w = 0`. If the points `s` near `0` with
+positive coordinates in `ι` are values `Ξ (Λ s) = s`, where `Λ s` tends to `w` as `s` tends to
+`0`, then `Ξ` maps an open neighbourhood of `w` inside `O₁` homeomorphically onto a corner ball
 `[0, δ)^ι × B(0, δ)`. -/
 theorem exists_homeomorph_cornerBall_of_injOn [Finite ι] {Ξ : L → (ι → ℝ) × F} {w : L} {O₁ : Set L}
     (hO₁ : IsOpen O₁) (hw : w ∈ O₁) (hcont : ContinuousOn Ξ O₁) (hinj : InjOn Ξ O₁)
