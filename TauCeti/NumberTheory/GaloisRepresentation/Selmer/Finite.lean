@@ -23,8 +23,6 @@ on `ℒ_v`, on the ramification of `M` or on complex conjugations is needed.
 
 ## Main results
 
-* `Subgroup.explicitRes1_explicitRes1_eq_zero_iff`: restricting a class to `S` and then to a
-  subgroup `T` of `S` gives zero exactly when restricting it to the image of `T` in `G` does.
 * `TauCeti.GaloisRep.finite_selmerGroup_selmerStructure`: `H¹_{𝓛^P}(K, M)` is finite.
 
 ## Provenance
@@ -39,29 +37,6 @@ of `K^alg`, and deduced from the finiteness statement at the primes of the algeb
 public section
 
 open IsDedekindDomain NumberField TauCeti.ContCohomology
-
-section Restriction
-
-variable {G : Type*} [Group G] [TopologicalSpace G]
-  {M : Type*} [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M]
-  [DistribMulAction G M] [ContinuousSMul G M]
-
-/-- **Restriction in two steps detects vanishing on the image.** For a subgroup `S` of `G` and a
-subgroup `T` of `S`, a class of `H¹(G, M)` restricts to zero on `T` through `S` exactly when it
-restricts to zero on the image of `T` in `G`. -/
-theorem Subgroup.explicitRes1_explicitRes1_eq_zero_iff (S : Subgroup G) (T : Subgroup S)
-    (x : H1 G M) :
-    explicitRes1 S M T (explicitRes1 G M S x) = 0 ↔ explicitRes1 G M (T.map S.subtype) x = 0 := by
-  induction x using QuotientAddGroup.induction_on with
-  | H z =>
-    simp only [explicitRes1_mk, H1pi_eq_zero_iff, mem_B1_iff, groupCohomology.IsCoboundary₁,
-      cocyclesMap1_apply, AddMonoidHom.id_apply, TauCeti.ContinuousMonoidHom.subgroupSubtype_apply,
-      Subgroup.mk_smul, Subtype.forall, Subgroup.mem_map, Subgroup.coe_subtype,
-      forall_exists_index, and_imp]
-    exact exists_congr fun m ↦ ⟨fun h a b hb hT hba ↦ by subst hba; exact h b hb hT,
-      fun h a ha hT ↦ h a a ha hT rfl⟩
-
-end Restriction
 
 namespace TauCeti.GaloisRep
 
