@@ -82,7 +82,6 @@ theorem exists_inv_mul_mul_mem_of_isClosed_of_eulerChar_ne_zero (hK : IsClosed (
     [FiniteCWType (G ⧸ K)] (hχ : eulerChar (G ⧸ K) ≠ 0) (g : G) : ∃ a : G, a⁻¹ * g * a ∈ K := by
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   have : PathConnectedSpace G := I.pathConnectedSpace G
-  have := hK
   -- `G ⧸ K` is a compact manifold, hence a Euclidean neighbourhood retract.
   let _ := quotientChartedSpaceOfIsClosed I hK
   have := isManifold_quotientOfIsClosed (I := I) hK
