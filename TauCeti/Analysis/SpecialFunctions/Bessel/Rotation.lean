@@ -104,9 +104,9 @@ theorem besselI_mul_exp_int_mul_pi_mul_I (ν : ℂ) {z : ℂ} {m : ℤ}
   rw [besselI_def, besselI_def, mul_exp_int_mul_pi_mul_I_div_two_sq,
     mul_exp_int_mul_pi_mul_I_div_two_cpow ν h, mul_assoc]
 
-/-- `J_ν(−z) = e^{νπi} J_ν(z)` for `arg z ≤ 0`, so that `−z` has the principal argument
-`arg z + π` (DLMF 10.11.1 with `m = 1`). This includes `z = 0` and the positive real axis, where
-`−z` is on the cut. -/
+/-- `J_ν(−z) = e^{νπi} J_ν(z)` for `arg z ≤ 0` (DLMF 10.11.1 with `m = 1`). For `z ≠ 0`,
+`−z` has the principal argument `arg z + π`. The formula also holds at `z = 0`, and on the
+positive real axis, where `−z` is on the cut. -/
 theorem besselJ_neg_of_arg_nonpos (ν : ℂ) {z : ℂ} (hz : arg z ≤ 0) :
     besselJ ν (-z) = exp (ν * π * I) * besselJ ν z := by
   simp only [besselJ_def, neg_div, neg_sq, mul_assoc,
@@ -119,9 +119,9 @@ theorem besselJ_neg_of_arg_pos (ν : ℂ) {z : ℂ} (hz : 0 < arg z) :
   simp only [besselJ_def, neg_div, neg_sq, mul_assoc,
     TauCeti.neg_cpow_of_arg_pos (z := z / 2) (by rwa [arg_div_ofNat])]
 
-/-- `I_ν(−z) = e^{νπi} I_ν(z)` for `arg z ≤ 0`, so that `−z` has the principal argument
-`arg z + π` (DLMF 10.34.1 with `m = 1`). This includes `z = 0` and the positive real axis, where
-`−z` is on the cut. -/
+/-- `I_ν(−z) = e^{νπi} I_ν(z)` for `arg z ≤ 0` (DLMF 10.34.1 with `m = 1`). For `z ≠ 0`,
+`−z` has the principal argument `arg z + π`. The formula also holds at `z = 0`, and on the
+positive real axis, where `−z` is on the cut. -/
 theorem besselI_neg_of_arg_nonpos (ν : ℂ) {z : ℂ} (hz : arg z ≤ 0) :
     besselI ν (-z) = exp (ν * π * I) * besselI ν z := by
   simp only [besselI_def, neg_div, neg_sq, mul_assoc,

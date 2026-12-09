@@ -190,8 +190,8 @@ theorem mul_exp_mul_I_cpow_of_arg_eq {z : ℂ} {φ : ℝ} (h : arg (z * exp (φ 
   congr 1
   ring
 
-/-- `(-z)^s = e^{iπs} z^s` for `arg z ≤ 0`, so that `-z` has the principal argument `arg z + π`.
-This includes `z = 0`. -/
+/-- `(-z)^s = e^{iπs} z^s` for `arg z ≤ 0`. For `z ≠ 0`, `-z` has the principal argument
+`arg z + π`. The formula also holds at `z = 0`. -/
 theorem neg_cpow_of_arg_nonpos {z : ℂ} (hz : arg z ≤ 0) (s : ℂ) :
     (-z) ^ s = exp (s * Real.pi * I) * z ^ s := by
   have harg : arg (-1) + arg z ∈ Ioc (-Real.pi) Real.pi := by
