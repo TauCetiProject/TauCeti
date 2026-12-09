@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.ScatteringDiagram.KS.Basic
 public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Word
+import TauCeti.Geometry.ScatteringDiagram.Path.PolyhedralComplex
 
 /-!
 # Path products of KS complexes
@@ -122,15 +123,6 @@ theorem IsConsistent.truncate {D : KSComplex s d ℒ C l}
   intro x y p q
   rw [pathProduct_truncate, pathProduct_truncate, hD.pathProduct_eq p q]
 
-omit [DecidableEq N] in
-private theorem nonempty_admissiblePLPath
-    (x y : WallComplement (fun P : C.walls => (P : Set V))) : Nonempty (AdmissiblePLPath x y) := by
-  obtain ⟨p, -⟩ := AdmissiblePLPath.exists_length_eq_two
-    (fun P : C.walls => C.isConvexPolyhedron (FinitePolyhedralComplex.mem_cellsOfCodimension.mp
-      P.property).1)
-    (fun P => (FinitePolyhedralComplex.mem_cellsOfCodimension.mp P.property).2) x y
-  exact ⟨p⟩
-
 variable {D} (hD : D.IsConsistent)
 
 include hD in
@@ -138,7 +130,7 @@ include hD in
 theorem IsConsistent.existsUnique_pathProduct
     (x y : WallComplement (fun P : C.walls => (P : Set V))) :
     ∃! a, ∀ p : AdmissiblePLPath x y, D.pathProduct p = a := by
-  obtain ⟨p⟩ := nonempty_admissiblePLPath x y
+  obtain ⟨p⟩ := C.nonempty_admissiblePLPath x y
   exact ⟨D.pathProduct p, fun q => hD.pathProduct_eq q p, fun _ ha => (ha p).symm⟩
 
 /-- Transport between off-wall points of a consistent complex is their common path product. -/
@@ -160,14 +152,14 @@ theorem IsConsistent.transport_self : hD.transport x x = 1 :=
 @[simp]
 theorem IsConsistent.transport_mul_transport :
     hD.transport y z * hD.transport x y = hD.transport x z := by
-  obtain ⟨p⟩ := nonempty_admissiblePLPath x y
-  obtain ⟨q⟩ := nonempty_admissiblePLPath y z
+  obtain ⟨p⟩ := C.nonempty_admissiblePLPath x y
+  obtain ⟨q⟩ := C.nonempty_admissiblePLPath y z
   rw [← hD.pathProduct_eq_transport q, ← hD.pathProduct_eq_transport p,
     ← D.pathProduct_comp, hD.pathProduct_eq_transport]
 
 /-- Reversing the endpoints inverts transport. -/
 theorem IsConsistent.transport_symm : hD.transport y x = (hD.transport x y)⁻¹ := by
-  obtain ⟨p⟩ := nonempty_admissiblePLPath x y
+  obtain ⟨p⟩ := C.nonempty_admissiblePLPath x y
   rw [← hD.pathProduct_eq_transport p.reverse, D.pathProduct_reverse, hD.pathProduct_eq_transport]
 
 /-- Truncating a consistent complex projects transport by the BCH transition homomorphism. -/
@@ -176,7 +168,7 @@ theorem IsConsistent.transport_truncate (hkl : l ≤ k)
     (x y : WallComplement (fun P : C.walls => (P : Set V))) :
     (hD.truncate hkl).transport x y =
       BCHGroup.truncationMap d (fun n => (ℒ n).restrictScalars ℚ) hkl (hD.transport x y) := by
-  obtain ⟨p⟩ := nonempty_admissiblePLPath x y
+  obtain ⟨p⟩ := C.nonempty_admissiblePLPath x y
   rw [← (hD.truncate hkl).pathProduct_eq_transport p, ← hD.pathProduct_eq_transport p,
     pathProduct_truncate]
 
