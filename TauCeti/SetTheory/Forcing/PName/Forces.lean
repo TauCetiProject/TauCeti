@@ -31,6 +31,10 @@ The relation satisfies the laws on which the forcing theorem rests:
 * density of the conditions deciding a formula;
 * substitution of names forced to be equal.
 
+Forcing also commutes with Mathlib's syntactic operations on bounded formulas: relabelling of
+variables (`BoundedFormula.relabel`), lifting of bound variables (`BoundedFormula.liftAt`) and
+capture-avoiding substitution of terms for free variables (`BoundedFormula.subst`).
+
 The comparison with the Boolean values of formulas over the relabelled names in a completion is
 `TauCeti.Forcing.CompletionMap.forces_iff_le_truth`.
 
@@ -40,6 +44,8 @@ The comparison with the Boolean values of formulas over the relabelled names in 
   variables assigned by `v` and its bound variables by `xs`, the quantifiers ranging over `N`.
 * `TauCeti.Forcing.PName.Forces.mono`, `TauCeti.Forcing.PName.forces_iff_dense`: persistence and
   density regularity.
+* `TauCeti.Forcing.PName.forces_relabel`, `TauCeti.Forcing.PName.forces_liftAt` and
+  `TauCeti.Forcing.PName.forces_subst`: forcing under relabelling, lifting and substitution.
 * `TauCeti.Forcing.PName.forces_not`, `TauCeti.Forcing.PName.forces_inf`,
   `TauCeti.Forcing.PName.forces_sup`, `TauCeti.Forcing.PName.forces_iff`,
   `TauCeti.Forcing.PName.forces_ex`: the rules for the derived connectives.
@@ -65,7 +71,7 @@ namespace TauCeti.Forcing.PName
 
 open FirstOrder Language BoundedFormula
 
-variable {P : Type u} [Preorder P] (N : Set (PName.{u, w} P)) {α : Type*} {n : ℕ}
+variable {P : Type u} [Preorder P] (N : Set (PName.{u, w} P)) {α β : Type*} {n : ℕ}
 
 /-- The condition `p` forces the bounded formula `φ` of set theory, with its free variables
 assigned names by `v` and its bound variables by `xs`, the quantifiers ranging over the family
@@ -141,6 +147,113 @@ theorem forces_not (φ : Language.set.BoundedFormula α n) :
 @[simp]
 theorem forces_top : Forces N (⊤ : Language.set.BoundedFormula α n) v xs p := by
   simp [top_def]
+
+/-! ### Syntactic operations on formulas -/
+
+theorem forces_castLE_of_eq {m : ℕ} (h : m = n) {h' : m ≤ n}
+    (φ : Language.set.BoundedFormula α m) (v : α → N) (xs : Fin n → N) :
+    Forces N (φ.castLE h') v xs p ↔ Forces N φ v (xs ∘ Fin.cast h) p := by
+  subst h
+  rw [castLE_rfl, Fin.cast_refl, Function.comp_id]
+
+/-- Forcing of a formula is unchanged by a map of terms and relation symbols that preserves the
+names assigned to the terms. -/
+theorem forces_mapTermRel_id
+    {ft : ∀ n, Language.set.Term (α ⊕ Fin n) → Language.set.Term (β ⊕ Fin n)}
+    {fr : ∀ n, Language.set.Relations n → Language.set.Relations n}
+    (φ : Language.set.BoundedFormula α n) {v : α → N} {v' : β → N} (xs : Fin n → N)
+    (h : ∀ (n) (t : Language.set.Term (α ⊕ Fin n)) (xs : Fin n → N),
+      Sum.elim v' xs (ft n t).toVar = Sum.elim v xs t.toVar) :
+    Forces N (φ.mapTermRel ft fr fun _ ↦ id) v' xs p ↔ Forces N φ v xs p := by
+  induction φ generalizing p with
+  | falsum => simp only [mapTermRel, not_forces_falsum]
+  | equal => simp only [mapTermRel, forces_equal, h]
+  | @rel _ l R _ =>
+    obtain rfl : l = 2 := by cases R; rfl
+    simp only [mapTermRel, forces_rel, h]
+  | imp _ _ ih₁ ih₂ => simp only [mapTermRel, forces_imp, ih₁, ih₂]
+  | all _ ih => simp only [mapTermRel, forces_all, id, ih]
+
+/-- Forcing of a formula under a map of terms and relation symbols that adds `k` new bound
+variables in front, for assignments of free variables that may depend on the names of those new
+bound variables. -/
+theorem forces_mapTermRel_add_castLE {k : ℕ}
+    {ft : ∀ n, Language.set.Term (α ⊕ Fin n) → Language.set.Term (β ⊕ Fin (k + n))}
+    {fr : ∀ n, Language.set.Relations n → Language.set.Relations n}
+    (φ : Language.set.BoundedFormula α n) (v : ∀ {n}, (Fin (k + n) → N) → α → N) {v' : β → N}
+    (xs : Fin (k + n) → N)
+    (h : ∀ (n) (t : Language.set.Term (α ⊕ Fin n)) (xs : Fin (k + n) → N),
+      Sum.elim v' xs (ft n t).toVar = Sum.elim (v xs) (xs ∘ Fin.natAdd k) t.toVar)
+    (hv : ∀ (n) (xs : Fin (k + n) → N) (τ : N), v (n := n + 1) (Fin.snoc xs τ) = v xs) :
+    Forces N (φ.mapTermRel ft fr fun _ ↦ castLE (add_assoc _ _ _).symm.le) v' xs p ↔
+      Forces N φ (v xs) (xs ∘ Fin.natAdd k) p := by
+  induction φ generalizing p with
+  | falsum => simp only [mapTermRel, not_forces_falsum]
+  | equal => simp only [mapTermRel, forces_equal, h]
+  | @rel _ l R _ =>
+    obtain rfl : l = 2 := by cases R; rfl
+    simp only [mapTermRel, forces_rel, h]
+  | imp _ _ ih₁ ih₂ => simp only [mapTermRel, forces_imp, ih₁, ih₂]
+  | all _ ih => simp [mapTermRel, ih, hv, Fin.snoc_comp_natAdd]
+
+/-- Forcing of a relabelled formula. -/
+@[simp]
+theorem forces_relabel {m : ℕ} (g : α → β ⊕ Fin m) (φ : Language.set.BoundedFormula α n)
+    (v : β → N) (xs : Fin (m + n) → N) :
+    Forces N (φ.relabel g) v xs p ↔
+      Forces N φ (Sum.elim v (xs ∘ Fin.castAdd n) ∘ g) (xs ∘ Fin.natAdd m) p :=
+  forces_mapTermRel_add_castLE φ (fun {n} xs ↦ Sum.elim v (xs ∘ Fin.castAdd n) ∘ g) xs
+    (fun n t xs ↦ by
+      rw [Term.toVar_relabel, ← Function.comp_apply (f := Sum.elim v xs), sumElim_comp_relabelAux])
+    (fun n xs τ ↦ by simp)
+
+/-- Forcing of a formula whose bound variables from `m` on are raised by `n'`. -/
+theorem forces_liftAt {n' m : ℕ} (φ : Language.set.BoundedFormula α n) (v : α → N)
+    (xs : Fin (n + n') → N) (hmn : m ≤ n) :
+    Forces N (φ.liftAt n' m) v xs p ↔
+      Forces N φ v (xs ∘ fun i ↦ if ↑i < m then Fin.castAdd n' i else Fin.addNat i n') p := by
+  rw [liftAt]
+  induction φ generalizing p with
+  | falsum => simp only [mapTermRel, not_forces_falsum]
+  | equal =>
+    simp only [mapTermRel, Term.liftAt, forces_equal, Term.toVar_relabel, Sum.elim_map,
+      Function.comp_id]
+  | @rel _ l R _ =>
+    obtain rfl : l = 2 := by cases R; rfl
+    simp only [mapTermRel, Term.liftAt, forces_rel, Term.toVar_relabel, Sum.elim_map,
+      Function.comp_id]
+  | imp _ _ ih₁ ih₂ => simp only [mapTermRel, forces_imp, ih₁ _ hmn, ih₂ _ hmn]
+  | @all k _ ih =>
+    have h : k + 1 + n' = k + n' + 1 := by omega
+    simp only [mapTermRel, forces_all, forces_castLE_of_eq h, ih _ (hmn.trans k.le_succ)]
+    refine forall_congr' fun τ ↦ iff_of_eq (congrArg (Forces N _ v · p)
+      (funext (Fin.lastCases ?_ fun i ↦ ?_)))
+    · simp only [Function.comp_apply, Fin.val_last, Fin.snoc_last]
+      refine (congrArg _ (Fin.ext ?_)).trans (Fin.snoc_last _ _)
+      split_ifs <;> simp; omega
+    · simp only [Function.comp_apply, Fin.snoc_castSucc]
+      refine (congrArg _ (Fin.ext ?_)).trans (Fin.snoc_castSucc _ _ _)
+      simp only [Fin.val_castSucc, Fin.val_cast]
+      split_ifs <;> simp
+
+/-- Lifting the last bound variable leaves it unused. -/
+@[simp]
+theorem forces_liftAt_one_self (φ : Language.set.BoundedFormula α n) (v : α → N)
+    (xs : Fin (n + 1) → N) :
+    Forces N (φ.liftAt 1 n) v xs p ↔ Forces N φ v (xs ∘ Fin.castSucc) p := by
+  rw [forces_liftAt φ v xs le_rfl]
+  congr! 1
+  funext i
+  simp [Fin.castSucc]
+
+/-- Forcing of a formula after capture-avoiding substitution of terms for its free variables. -/
+@[simp]
+theorem forces_subst (φ : Language.set.BoundedFormula α n) (tf : α → Language.set.Term β)
+    (v : β → N) (xs : Fin n → N) :
+    Forces N (φ.subst tf) v xs p ↔ Forces N φ (fun a ↦ v (tf a).toVar) xs p :=
+  forces_mapTermRel_id φ xs fun n t xs ↦ by
+    rw [Term.toVar_subst]
+    rcases t.toVar with a | i <;> simp
 
 /-! ### Persistence and density -/
 
