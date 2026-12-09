@@ -41,7 +41,7 @@ example : RootAdjacent ℤ 1 (-1) :=
       (Nat.prime_iff_prime_int.1 Nat.prime_two).not_isUnit)
 
 /-- The distinct complex roots `i` and `-i` are not adjacent: `ℂ` is separated at no prime. -/
-theorem not_rootAdjacent_I_neg_I : ¬RootAdjacent ℂ Complex.I (-Complex.I) := by
+example : ¬RootAdjacent ℂ Complex.I (-Complex.I) := by
   rw [rootAdjacent_iff_eq]
   intro h
   have h' := congrArg Complex.im h
@@ -49,8 +49,10 @@ theorem not_rootAdjacent_I_neg_I : ¬RootAdjacent ℂ Complex.I (-Complex.I) := 
 
 /-- The primitive fourth roots `i`, `-i` of unity in `ℂ` are not connected. -/
 example : ¬Relation.IsChainConnectedOn (RootAdjacent ℂ) {Complex.I, -Complex.I} := by
-  rw [Relation.isChainConnectedOn_pair_iff]
-  exact not_rootAdjacent_I_neg_I
+  rw [Relation.isChainConnectedOn_pair_iff, rootAdjacent_iff_eq]
+  intro h
+  have h' := congrArg Complex.im h
+  norm_num at h'
 
 /-- The conjugate primitive fourth roots `i` and `-i` are adjacent in the Gaussian integers, which
 are separated at `2`. -/
