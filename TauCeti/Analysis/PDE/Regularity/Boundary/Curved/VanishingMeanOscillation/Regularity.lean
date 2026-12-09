@@ -42,10 +42,9 @@ This is the counterpart for coefficients of vanishing mean oscillation of the th
 coefficients continuous up to the boundary,
 `TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_continuousWithinAt_of_contDiff_graph`, and the
 global counterpart of the interior regularity theorem
-`TauCeti.PDE.exists_memLp_gradient_ball_and_eLpNorm_le_of_vmoModulus_le`. It is the regularity
-statement that the duality argument for the exponents `1 < p < 2` needs: there the adjoint problem,
-whose coefficient `aᵀ` has the same VMO modulus, is solved in `H¹₀(Ω)` and its solution must be
-shown to have a gradient in the dual exponent.
+`TauCeti.PDE.exists_memLp_gradient_ball_and_eLpNorm_le_of_vmoModulus_le`. The exponents
+`1 < p ≤ 2` are treated in
+`TauCeti.Analysis.PDE.Regularity.Boundary.Curved.VanishingMeanOscillation.LowerRange`.
 
 ## The argument
 

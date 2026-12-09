@@ -11,9 +11,6 @@ import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.PDE.Regularity.Boundary.GraphGradientLp.Coefficients
 import TauCeti.Analysis.PDE.Regularity.Boundary.GraphGradientLp.Flattening
 import TauCeti.Analysis.PDE.Regularity.Boundary.VanishingMeanOscillation
-import TauCeti.Analysis.PDE.Regularity.HarmonicReplacement
-import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
-import TauCeti.Analysis.Sobolev.W1p.Multiplication
 import TauCeti.Analysis.Sobolev.W1p.Shear
 
 /-!
