@@ -16,8 +16,9 @@ An operator `f` preserving the image of an idempotent `e` has trace there equal 
 trace of `e * f` (`TauCeti.LinearMap.trace_mul_eq_mul_trace_restrict_range`). In characteristic
 zero the traces of all powers, the zeroth power giving the rank, determine the characteristic
 polynomial (`LinearMap.charpoly_eq_of_trace_pow_eq`). So characteristic polynomials on images of
-idempotents can be compared through ambient traces, which are linear in the idempotent: for a sum
-of idempotents it suffices to compare the traces summand by summand.
+idempotents can be compared through ambient traces, which are linear in the idempotent: when the
+idempotent is a sum `∑ i ∈ s, e i` (the summands need not be idempotent), it suffices to compare
+the traces summand by summand.
 
 ## Main results
 
@@ -50,7 +51,7 @@ variable {R V W : Type*} [CommRing R] [IsDomain R] [IsPrincipalIdealRing R] [Add
 
 /-- Two operators have the same characteristic polynomial on invariant images of idempotents `e`
 and `d` exactly when the ambient traces `trace (e * f ^ n)` and `trace (d * g ^ n)` agree for all
-`n`. The zeroth power compares the dimensions of the images. -/
+`n`. The zeroth power compares the ranks of the images. -/
 theorem charpoly_restrict_range_eq_iff_trace_mul_pow_eq [CharZero R] {e f : End R V}
     {d g : End R W} (he : IsIdempotentElem e) (hd : IsIdempotentElem d)
     (hf : ∀ x ∈ range e, f x ∈ range e) (hg : ∀ x ∈ range d, g x ∈ range d) :
