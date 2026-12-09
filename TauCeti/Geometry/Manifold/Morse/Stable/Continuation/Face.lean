@@ -534,27 +534,26 @@ theorem dense_morseContinuationSpaceFaceInterior
     exact ⟨⟨_, morseContinuationSpaceTargetComp_mem_morseContinuationSpaceBoundary hc₁
       (hdense₁ w) _⟩, Or.inr ⟨w, (e', b), ⟨he', hb⟩, rfl⟩, rfl⟩
 
-variable (hdense₀ : ∀ x y : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ y) (f₀ x) ⊆ closure (range c₀))
-  (hdense₁ : ∀ x y : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ y) (f₁ x) ⊆ closure (range c₁))
-
 /-- **The configurations broken exactly once are the union of the ranges of the composition maps
 on the unbroken parts**, corestricted to the boundary: at the source at every critical point of
 `f₀`, and at the target at every critical point of `f₁`. -/
 theorem morseContinuationSpaceFaceInterior_eq_iUnion_range (x : criticalPoints 𝓘(ℝ, E) f₀)
-    (r : criticalPoints 𝓘(ℝ, E') f₁) :
+    (r : criticalPoints 𝓘(ℝ, E') f₁)
+    (hdense₀ : ∀ z : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ z) (f₀ x) ⊆ closure (range c₀))
+    (hdense₁ : ∀ w : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ r) (f₁ w) ⊆ closure (range c₁)) :
     hX₀.morseContinuationSpaceFaceInterior φ hX₁ hf₁ c₀ c₁ hc₀ hc₁ x r =
       (⋃ z : criticalPoints 𝓘(ℝ, E) f₀, range fun q :
           ↥(hX₀.morseBrokenTrajectorySpaceBoundary c₀ x z)ᶜ ×
           ↥(hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ z r)ᶜ ↦
         (⟨hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r (q.1, q.2),
-          morseContinuationSpaceSourceComp_mem_morseContinuationSpaceBoundary hc₀ (hdense₀ x z) _⟩ :
+          morseContinuationSpaceSourceComp_mem_morseContinuationSpaceBoundary hc₀ (hdense₀ z) _⟩ :
             hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x r)) ∪
         ⋃ w : criticalPoints 𝓘(ℝ, E') f₁, range fun q :
             ↥(hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x w)ᶜ ×
             ↥(hX₁.morseBrokenTrajectorySpaceBoundary c₁ w r)ᶜ ↦
           (⟨hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x w r (q.1, q.2),
-            morseContinuationSpaceTargetComp_mem_morseContinuationSpaceBoundary hc₁ (hdense₁ w r)
-              _⟩ : hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x r) := by
+            morseContinuationSpaceTargetComp_mem_morseContinuationSpaceBoundary hc₁ (hdense₁ w) _⟩ :
+              hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x r) := by
   ext uv
   rw [mem_morseContinuationSpaceFaceInterior, mem_union]
   refine or_congr ⟨?_, fun h ↦ ?_⟩ ⟨?_, fun h ↦ ?_⟩
@@ -681,7 +680,8 @@ the finitely many ranges of the open embeddings
 theorem isOpen_morseContinuationSpaceFaceInterior [Countable ι] (x : criticalPoints 𝓘(ℝ, E) f₀)
     (r : criticalPoints 𝓘(ℝ, E') f₁) :
     IsOpen (hX₀.morseContinuationSpaceFaceInterior φ hX₁ hf₁ c₀ c₁ hc₀ hc₁ x r) := by
-  rw [morseContinuationSpaceFaceInterior_eq_iUnion_range hc₀ hc₁ hdense₀ hdense₁]
+  rw [morseContinuationSpaceFaceInterior_eq_iUnion_range hc₀ hc₁ x r (hdense₀ x)
+    fun w ↦ hdense₁ w r]
   exact (isOpen_iUnion fun z ↦ (isOpenEmbedding_morseContinuationSpaceSourceComp_compl_prod_compl
       hc₀ hc₁ h₀ h₁ hf₀ hdense₀ hdense₁ x z r).isOpen_range).union
     (isOpen_iUnion fun w ↦ (isOpenEmbedding_morseContinuationSpaceTargetComp_compl_prod_compl
