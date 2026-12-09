@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Forms
-import Mathlib.LinearAlgebra.Dimension.Constructions
+import TauCeti.LinearAlgebra.Dual.Codimension
 import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Parahoric
 import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Root.Lemma
-import TauCeti.RingTheory.MvPolynomial.FilteredLinearSubstitution
 
 /-!
 # Detecting low-defect coefficients in Levi translates
@@ -36,25 +35,6 @@ namespace TauCeti.FrobeniusCycle
 
 variable {W K : Type*} [CommRing W] [IsLocalRing W] {N k : ℕ}
 
-section Height
-
-variable [CommRing K] (T : FrobeniusCycle W K N)
-
-/-- Height on the variables of a Frobenius cycle: the row index at an even letter, and its
-negative at an odd letter. -/
-def heightWeight (x : Fin k × ZMod N) : ℝ :=
-  if T.isEven x.2 then (x.1.val : ℝ) else -(x.1.val : ℝ)
-
-/-- The height of a variable at an even letter. -/
-@[simp] theorem heightWeight_of_isEven {s : ZMod N} (hs : T.isEven s = true) (i : Fin k) :
-    T.heightWeight (i, s) = (i.val : ℝ) := by simp [heightWeight, hs]
-
-/-- The height of a variable at an odd letter. -/
-@[simp] theorem heightWeight_of_not_isEven {s : ZMod N} (hs : T.isEven s = false) (i : Fin k) :
-    T.heightWeight (i, s) = -(i.val : ℝ) := by simp [heightWeight, hs]
-
-end Height
-
 section Iwahori
 
 variable [CommRing K] (T : FrobeniusCycle W K N) [CharP K T.p]
@@ -69,7 +49,7 @@ theorem coeff_twistedAction_ne_zero_of_mem_lowerIwahori {g : GL (Fin k) W}
   have := T.neZero
   let M := (blockDiagonal fun s ↦ T.letterMatrix s g)ᵀ
   have hM (i j : Fin k × ZMod N) (hne : i ≠ j) (hij : M i j ≠ 0) :
-      T.heightWeight i + 1 ≤ T.heightWeight j := by
+      T.heightWeight i < T.heightWeight j := by
     obtain ⟨i, s⟩ := i
     obtain ⟨j, u⟩ := j
     have hsu : u = s := by
@@ -84,29 +64,25 @@ theorem coeff_twistedAction_ne_zero_of_mem_lowerIwahori {g : GL (Fin k) W}
         · exact (hij' (T.letterMatrix_apply_eq_zero_of_mem_parahoricSubgroup hg
             (.inr ⟨hs, hlt⟩))).elim
         · rfl
-      have h : i.val + 1 ≤ j.val := hlt
-      simpa [hs] using (Nat.cast_le (α := ℝ)).mpr h
+      simpa [hs] using (Nat.cast_lt (α := ℝ)).mpr hlt
     · have hs : T.isEven s = false := by
         cases hs : T.isEven s
         · rfl
         · exact (hij' (T.letterMatrix_apply_eq_zero_of_mem_parahoricSubgroup hg
             (.inl ⟨hs, hlt⟩))).elim
-      have h : j.val + 1 ≤ i.val := hlt
-      simp only [T.heightWeight_of_not_isEven hs]
-      have hreal : (j.val : ℝ) + 1 ≤ (i.val : ℝ) := by exact_mod_cast h
-      linarith
+      simpa [hs] using neg_lt_neg ((Nat.cast_lt (α := ℝ)).mpr hlt)
   rw [T.twistedAction_apply, polynomialAction_eq_linearSubst_transpose,
-    f.coeff_linearSubst_eq_coeff_rescale_of_least_weight M T.heightWeight one_pos hM α hmin,
+    f.coeff_linearSubst_eq_coeff_rescale_of_least_weight M T.heightWeight hM α hmin,
     coeff_rescale]
+  have hdiag (x : Fin k × ZMod N) : IsUnit (M x x) := by
+    simpa [M, blockDiagonal_apply] using T.isUnit_letterMatrix_diag_of_mem_lowerIwahori hg x.2 x.1
   have hu : IsUnit (α.prod fun x n ↦ M x x ^ n) :=
-    IsUnit.prod_iff.mpr fun x _ ↦ (show IsUnit (M x x) by
-      simpa [M, blockDiagonal_apply] using T.isUnit_letterMatrix_diag_of_mem_lowerIwahori hg
-        x.2 x.1).pow _
+    IsUnit.prod_iff.mpr fun x _ ↦ (hdiag x).pow _
   exact fun h ↦ hα (hu.mul_right_eq_zero.mp h)
 
 end Iwahori
 
-variable [Field K] (T : FrobeniusCycle W K N) [CharP K T.p]
+variable [CommRing K] (T : FrobeniusCycle W K N) [CharP K T.p] [IsReduced K]
 
 /-- A nonzero polynomial has a least-height coefficient among its Levi translates, visible
 already at some representative modulo the lower Iwahori. Along any adjacent pair of rows of the
@@ -159,10 +135,10 @@ theorem exists_coeff_ne_zero_and_defect_nonpos {A J : Type*} (τ : Fin k → A)
     apply hleast (h' * rep j) β
     simpa only [Subgroup.coe_mul, map_mul, AlgHom.mul_apply] using hβ
 
-/-- Bound the dimension of a space of polynomials by counting only the exponents of its Levi
-translates that have nonpositive defect along every adjacent pair inside a block. If all these
-exponents lie in `E`, testing the coefficients at `E` once per lower Iwahori coset suffices.
-The map `F` can be an injective packing of several forms into one polynomial. -/
+/-- Bound the `finrank` of a space of polynomials by testing coefficients at `E` once per lower
+Iwahori coset. The set `E` need only cover the occurring exponents of least height across the
+Levi translates that have nonpositive defect along every adjacent pair inside a block. The map
+`F` can be an injective packing of several forms into one polynomial. -/
 theorem finrank_le_card_mul_card_of_defect_support {A J V : Type*} [Fintype J]
     [AddCommGroup V] [Module K V] (τ : Fin k → A) (rep : J → leviSubgroup τ W)
     (hrep : ∀ g : leviSubgroup τ W, ∃ j b, b ∈ parahoricSubgroup id (maximalIdeal W) ∧
@@ -170,22 +146,25 @@ theorem finrank_le_card_mul_card_of_defect_support {A J V : Type*} [Fintype J]
     (F : V →ₗ[K] MvPolynomial (Fin k × ZMod N) K) (hF : Function.Injective F)
     (E : Finset (Fin k × ZMod N →₀ ℕ))
     (hE : ∀ v j α, (T.twistedAction (rep j) (F v)).coeff α ≠ 0 →
+      (∀ (g : leviSubgroup τ W) β, (T.twistedAction g (F v)).coeff β ≠ 0 →
+        weight T.heightWeight α ≤ weight T.heightWeight β) →
       (∀ (a b : Fin k), b.val = a.val + 1 → τ a = τ b → ∀ s, T.defect a b s α ≤ 0) → α ∈ E) :
     Module.finrank K V ≤ Fintype.card J * E.card := by
   classical
-  let tests : V →ₗ[K] (J × E → K) := LinearMap.pi fun x ↦
+  have : Nontrivial K := CharP.nontrivial_of_char_ne_one T.prime.ne_one
+  let tests : J × E → Module.Dual K V := fun x ↦
     (lcoeff (R := K) x.2.val).comp ((T.twistedAction (rep x.1)).toLinearMap.comp F)
-  have hinj : Function.Injective tests := by
-    apply (LinearMap.ker_eq_bot).mp
+  have hker : ⨅ x, LinearMap.ker (tests x) = ⊥ := by
     rw [Submodule.eq_bot_iff]
     intro v hv
     by_contra hne
     have hv' : F v ≠ 0 := fun h ↦ hne (hF (h.trans F.map_zero.symm))
-    obtain ⟨j, α, hα, _, hdefect⟩ := T.exists_coeff_ne_zero_and_defect_nonpos τ rep hrep hv'
-    have hx := congrFun (LinearMap.mem_ker.mp hv) (j, ⟨α, hE v j α hα hdefect⟩)
-    exact hα (by simpa only [tests, LinearMap.pi_apply, LinearMap.comp_apply,
-      AlgHom.toLinearMap_apply, lcoeff_apply, Pi.zero_apply] using hx)
-  simpa only [Module.finrank_pi, Fintype.card_prod, Fintype.card_coe] using
-    LinearMap.finrank_le_finrank_of_injective hinj
+    obtain ⟨j, α, hα, hmin, hdefect⟩ := T.exists_coeff_ne_zero_and_defect_nonpos τ rep hrep hv'
+    have hx := LinearMap.mem_ker.mp
+      ((Submodule.mem_iInf _).mp hv (j, ⟨α, hE v j α hα hmin hdefect⟩))
+    exact hα (by simpa only [tests, LinearMap.comp_apply, AlgHom.toLinearMap_apply, lcoeff_apply]
+      using hx)
+  simpa only [(Submodule.quotEquivOfEqBot _ hker).finrank_eq, Fintype.card_prod, Fintype.card_coe]
+    using Module.Dual.finrank_quotient_iInf_ker_le_card tests
 
 end TauCeti.FrobeniusCycle

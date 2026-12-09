@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Basic
+import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 
 /-!
 # Letter matrices on the Levi and parahoric subgroups
@@ -23,6 +24,10 @@ parahoric subgroup, `p` divides the entry `(i, j)` of `g_s` when `τ i < τ j` a
 * `TauCeti.FrobeniusCycle.p_dvd_letterMatrix_of_mem_parahoricSubgroup`: for `g` in the parahoric
   subgroup, `p` divides the entry `(i, j)` of `g_s` when `τ i < τ j` at an even letter `s` or
   `τ j < τ i` at an odd letter `s`.
+* `TauCeti.FrobeniusCycle.letterMatrix_apply_eq_zero_of_mem_parahoricSubgroup`: those entries
+  vanish in characteristic `p`.
+* `TauCeti.FrobeniusCycle.isUnit_letterMatrix_diag_of_mem_lowerIwahori`: the diagonal entries
+  are units for elements of the lower Iwahori, without a characteristic assumption.
 * `TauCeti.FrobeniusCycle.letterMatrix_apply_eq_zero_of_mem_leviSubgroup`: vanishing of the
   entries between distinct labels for an element of the Levi subgroup.
 
@@ -66,23 +71,25 @@ theorem letterMatrix_apply_eq_zero_of_mem_parahoricSubgroup [CharP R T.p] [Linea
   simpa only [CharP.cast_eq_zero, zero_dvd_iff] using
     T.p_dvd_letterMatrix_of_mem_parahoricSubgroup hg h
 
-/-- In characteristic `p`, each diagonal entry of a lower Iwahori letter matrix is a unit. -/
-theorem isUnit_letterMatrix_diag_of_mem_lowerIwahori [CharP R T.p] {g : GL (Fin k) W}
+/-- Each diagonal entry of a lower Iwahori letter matrix is a unit, in any coefficient ring. -/
+theorem isUnit_letterMatrix_diag_of_mem_lowerIwahori {g : GL (Fin k) W}
     (hg : g ∈ parahoricSubgroup id (maximalIdeal W)) (s : ZMod N) (i : Fin k) :
     IsUnit (T.letterMatrix s g i i) := by
-  have hu : IsUnit (T.letterMatrix (k := k) s g) := (Group.isUnit g).map (T.letterMatrix s)
-  have hd : IsUnit (T.letterMatrix s g).det := hu.map Matrix.detMonoidHom
-  have hprod : IsUnit (∏ j, T.letterMatrix s g j j) := by
-    cases hs : T.isEven s
-    · rw [← Matrix.det_of_isUpperTriangular]
-      · exact hd
-      · intro a b hab
-        exact T.letterMatrix_apply_eq_zero_of_mem_parahoricSubgroup hg (.inr ⟨hs, hab⟩)
-    · rw [← Matrix.det_of_isLowerTriangular]
-      · exact hd
-      · intro a b hab
-        exact T.letterMatrix_apply_eq_zero_of_mem_parahoricSubgroup hg (.inl ⟨hs, hab⟩)
-  exact IsUnit.prod_univ_iff.mp hprod i
+  have hdiag {h : GL (Fin k) W} (hh : h ∈ parahoricSubgroup id (maximalIdeal W)) :
+      IsUnit (h i i) := by
+    let hbar := Matrix.GeneralLinearGroup.map (residue W) h
+    have htri : (hbar : Matrix (Fin k) (Fin k) (ResidueField W)).IsLowerTriangular := by
+      intro a b hab
+      rw [Matrix.GeneralLinearGroup.map_apply, residue_eq_zero_iff]
+      exact (mem_parahoricSubgroup id _).mp hh a b hab
+    have hdet : (hbar : Matrix (Fin k) (Fin k) (ResidueField W)).det ≠ 0 :=
+      (Matrix.GeneralLinearGroup.det hbar).ne_zero
+    exact (residue_ne_zero_iff_isUnit _).mp (htri.det_ne_zero_iff.mp hdet i)
+  cases hs : T.isEven s
+  · rw [T.letterMatrix_of_not_isEven hs, Matrix.map_apply, Matrix.transpose_apply]
+    exact (hdiag (inv_mem hg)).map (T.ι s)
+  · rw [T.letterMatrix_of_isEven hs, Matrix.map_apply]
+    exact (hdiag hg).map (T.ι s)
 
 /-- For `g` in the Levi subgroup of `τ`, the entries of every letter matrix `g_s` between
 indices of distinct labels vanish. -/
