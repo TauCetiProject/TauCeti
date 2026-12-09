@@ -50,11 +50,10 @@ variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
 
 namespace Conjoint
 
--- Open PR #56319 (in bors-staging) introduces the public LooseOp companion/conjoint equivalence
--- in Equipment/Companion/Opposite.lean; we inline the 5-line struct conversion here to avoid
--- duplicating that PR.
+-- Private transport of `Companion`/`Conjoint` structures along `LooseOp`, used to derive
+-- `toCompanion` from `Companion.toConjoint`.
 
-private def lopAdjunction {a b : D} {l : Loose a b} {r : Loose b a}
+private abbrev lopAdjunction {a b : D} {l : Loose a b} {r : Loose b a}
     (adj : Bicategory.Adjunction (B := LooseBicat D) (a := ⟨a⟩) (b := ⟨b⟩) l r) :
     Bicategory.Adjunction (B := LooseBicat (LooseOp D))
       (a := ⟨LooseOp.lop a⟩) (b := ⟨LooseOp.lop b⟩)
@@ -64,18 +63,16 @@ private def lopAdjunction {a b : D} {l : Loose a b} {r : Loose b a}
 private theorem unlop_lopAdjunction_unit {a b : D} {l : Loose a b} {r : Loose b a}
     (adj : Bicategory.Adjunction (B := LooseBicat D) (a := ⟨a⟩) (b := ⟨b⟩) l r) :
     (lopAdjunction adj).unit.unlop = adj.unit := by
-  simp only [lopAdjunction, LooseOp.looseBicatOfOp_mapAdjunction_unit,
-    Bicategory.Adjunction.op_unit, Bicategory.Opposite.unop2_op2]
-  -- `Cell.unlop (Cell.lop x)` reduces definitionally to `x`.
-  rfl
+  dsimp only [lopAdjunction]
+  rw [LooseOp.looseBicatOfOp_mapAdjunction_unit, Bicategory.Adjunction.op_unit,
+    Bicategory.Opposite.unop2_op2]
 
 private theorem unlop_lopAdjunction_counit {a b : D} {l : Loose a b} {r : Loose b a}
     (adj : Bicategory.Adjunction (B := LooseBicat D) (a := ⟨a⟩) (b := ⟨b⟩) l r) :
     (lopAdjunction adj).counit.unlop = adj.counit := by
-  simp only [lopAdjunction, LooseOp.looseBicatOfOp_mapAdjunction_counit,
-    Bicategory.Adjunction.op_counit, Bicategory.Opposite.unop2_op2]
-  -- `Cell.unlop (Cell.lop x)` reduces definitionally to `x`.
-  rfl
+  dsimp only [lopAdjunction]
+  rw [LooseOp.looseBicatOfOp_mapAdjunction_counit, Bicategory.Adjunction.op_counit,
+    Bicategory.Opposite.unop2_op2]
 
 private theorem lopAdjunction_injective {a b : D} {l : Loose a b} {r : Loose b a}
     {adj₁ adj₂ : Bicategory.Adjunction (B := LooseBicat D) (a := ⟨a⟩) (b := ⟨b⟩) l r}
@@ -111,89 +108,71 @@ private abbrev unlopConjoint {a b : D} {f : a ⟶ b} (H : Conjoint (LooseOp.lopH
   leftUnitorInv_vcomp_hcomp_unit_counit_vcomp_rightUnitor :=
     congrArg LooseOp.Cell.unlop H.rightUnitorInv_vcomp_hcomp_counit_unit_vcomp_leftUnitor
 
-@[simp]
-private theorem unlopConjoint_unit {a b : D} {f : a ⟶ b} (H : Conjoint (LooseOp.lopHom f)) :
-    (unlopConjoint H).unit = H.unit.unlop := (rfl)
-
-@[simp]
-private theorem unlopConjoint_counit {a b : D} {f : a ⟶ b} (H : Conjoint (LooseOp.lopHom f)) :
-    (unlopConjoint H).counit = H.counit.unlop := (rfl)
-
 private theorem lopConjoint_unlopConjoint {a b : D} {f : a ⟶ b}
     (H : Conjoint (LooseOp.lopHom f)) : lopConjoint (unlopConjoint H) = H := by
   cases H
+  -- Fieldwise definitional eta for `Conjoint` and `LooseOp`.
   rfl
 
 private theorem unlopConjoint_lopConjoint {a b : D} {f : a ⟶ b} (F : Companion f) :
     unlopConjoint (lopConjoint F) = F := by
   cases F
-  rfl
-
-private def dualToCompanion {a b : D} {f : a ⟶ b} (G : Conjoint f) {l : Loose a b}
-    (adj : Bicategory.Adjunction (B := LooseBicat D) (a := ⟨a⟩) (b := ⟨b⟩) l G.loose) :
-    Companion f :=
-  unlopConjoint ((lopCompanion G).toConjoint (lopAdjunction adj))
-
-private theorem dualToCompanion_unit {a b : D} {f : a ⟶ b} (G : Conjoint f) {l : Loose a b}
-    (adj : Bicategory.Adjunction (B := LooseBicat D) (a := ⟨a⟩) (b := ⟨b⟩) l G.loose) :
-    (dualToCompanion G adj).unit = vcomp adj.unit
-      (vcomp (hcomp (cellId l) G.counit) (rightUnitor l) (Category.id_comp _) (Category.comp_id _))
-      (Category.id_comp _) (Category.id_comp _) := by
-  simp only [dualToCompanion, unlopConjoint_unit, Companion.toConjoint_unit,
-    LooseOp.unlop_vcomp, LooseOp.unlop_leftUnitor, LooseOp.unlop_hcomp, LooseOp.unlop_cellId,
-    unlop_lopAdjunction_unit]
-  -- `(LooseOp.lopLoose l).unlop` is definitionally `l`.
-  rfl
-
-private theorem dualToCompanion_counit {a b : D} {f : a ⟶ b} (G : Conjoint f) {l : Loose a b}
-    (adj : Bicategory.Adjunction (B := LooseBicat D) (a := ⟨a⟩) (b := ⟨b⟩) l G.loose) :
-    (dualToCompanion G adj).counit = vcomp
-      (vcomp (leftUnitorInv l) (hcomp G.unit (cellId l)) (Category.id_comp _) (Category.id_comp _))
-      adj.counit (Category.comp_id _) (Category.comp_id _) := by
-  simp only [dualToCompanion, unlopConjoint_counit, Companion.toConjoint_counit,
-    LooseOp.unlop_vcomp, LooseOp.unlop_rightUnitorInv, LooseOp.unlop_hcomp, LooseOp.unlop_cellId,
-    unlop_lopAdjunction_counit]
-  -- `(LooseOp.lopLoose l).unlop` is definitionally `l`.
+  -- Fieldwise definitional eta for `Companion` and `LooseOp`.
   rfl
 
 private theorem adjunction_looseOp {a b : D} {f : a ⟶ b} (F : Companion f) (G : Conjoint f) :
     (lopCompanion G).adjunction (lopConjoint F) = lopAdjunction (F.adjunction G) := by
+  have hunit_tr : ∀ {u : Loose a a}, u = looseId a →
+      ∀ (α : Cell u (looseId a ⊙ looseId a) (𝟙 a) (𝟙 a)), α ≍ rightUnitorInv (looseId a) →
+      vcomp α (hcomp F.unit G.unit) (Category.id_comp _) (Category.id_comp _) ≍
+        vcomp (rightUnitorInv (looseId a)) (hcomp F.unit G.unit)
+          (Category.id_comp _) (Category.id_comp _) := by
+    rintro u rfl α hα
+    rw [eq_of_heq hα]
+  have hcounit_tr : ∀ {u : Loose b b}, u = looseId b →
+      ∀ (α : Cell (looseId b ⊙ looseId b) u (𝟙 b) (𝟙 b)), α ≍ rightUnitor (looseId b) →
+      vcomp (hcomp G.counit F.counit) α (Category.comp_id _) (Category.comp_id _) ≍
+        vcomp (hcomp G.counit F.counit) (rightUnitor (looseId b))
+          (Category.comp_id _) (Category.comp_id _) := by
+    rintro u rfl α hα
+    rw [eq_of_heq hα]
   ext
   · apply LooseOp.cell_ext
     simp only [Companion.adjunction_unit, lopAdjunction, LooseOp.looseBicatOfOp_mapAdjunction_unit,
       Bicategory.Adjunction.op_unit, Bicategory.Opposite.unop2_op2,
       LooseOp.unlop_vcomp, LooseOp.unlop_hcomp, LooseOp.unlop_leftUnitorInv]
     rw [leftUnitorInv_looseId_eq_rightUnitorInv_looseId]
-    -- `(looseId (LooseOp.lop a)).unlop` is definitionally `looseId a`.
-    rfl
+    have hlo := LooseOp.unlop_looseId (LooseOp.lop a)
+    exact eq_of_heq (hunit_tr hlo _ (congr_arg_heq rightUnitorInv hlo))
   · apply LooseOp.cell_ext
     simp only [Companion.adjunction_counit, lopAdjunction,
       LooseOp.looseBicatOfOp_mapAdjunction_counit, Bicategory.Adjunction.op_counit,
       Bicategory.Opposite.unop2_op2, LooseOp.unlop_vcomp, LooseOp.unlop_hcomp,
       LooseOp.unlop_leftUnitor]
     rw [leftUnitor_looseId_eq_rightUnitor_looseId]
-    -- `(looseId (LooseOp.lop b)).unlop` is definitionally `looseId b`.
-    rfl
+    have hlo := LooseOp.unlop_looseId (LooseOp.lop b)
+    exact eq_of_heq (hcounit_tr hlo _ (congr_arg_heq rightUnitor hlo))
 
 /-- Construct a companion of `f` from a conjoint `G : Conjoint f` and a left adjoint `l` of
 `G.loose` in `LooseBicat D`. -/
 -- Body exposed so consumers can compute `toCompanion_loose = l` definitionally in dependent types.
 @[expose] def toCompanion {a b : D} {f : a ⟶ b} (G : Conjoint f) {l : Loose a b}
     (adj : Bicategory.Adjunction (B := LooseBicat D) (a := ⟨a⟩) (b := ⟨b⟩) l G.loose) :
-    Companion f where
-  loose := l
-  unit := vcomp adj.unit
-    (vcomp (hcomp (cellId l) G.counit) (rightUnitor l) (Category.id_comp _) (Category.comp_id _))
-    (Category.id_comp _) (Category.id_comp _)
-  counit := vcomp
-    (vcomp (leftUnitorInv l) (hcomp G.unit (cellId l)) (Category.id_comp _) (Category.id_comp _))
-    adj.counit (Category.comp_id _) (Category.comp_id _)
-  unit_vcomp_counit := by
-    rw [← dualToCompanion_unit, ← dualToCompanion_counit]
-    exact (dualToCompanion G adj).unit_vcomp_counit
-  leftUnitorInv_vcomp_hcomp_unit_counit_vcomp_rightUnitor := by
-    rw [← dualToCompanion_unit, ← dualToCompanion_counit]
-    exact (dualToCompanion G adj).leftUnitorInv_vcomp_hcomp_unit_counit_vcomp_rightUnitor
+    Companion f :=
+  let G' : Companion (LooseOp.lopHom f) :=
+    { loose := LooseOp.lopLoose G.loose
+      counit := LooseOp.Cell.lop G.counit
+      unit := LooseOp.Cell.lop G.unit
+      unit_vcomp_counit := LooseOp.cell_ext G.unit_vcomp_counit
+      leftUnitorInv_vcomp_hcomp_unit_counit_vcomp_rightUnitor :=
+        LooseOp.cell_ext G.rightUnitorInv_vcomp_hcomp_counit_unit_vcomp_leftUnitor }
+  let H := G'.toConjoint (LooseOp.looseBicatOfOp.mapAdjunction adj.op)
+  { loose := H.loose.unlop
+    counit := H.counit.unlop
+    unit := H.unit.unlop
+    unit_vcomp_counit := congrArg LooseOp.Cell.unlop H.unit_vcomp_counit
+    leftUnitorInv_vcomp_hcomp_unit_counit_vcomp_rightUnitor :=
+      congrArg LooseOp.Cell.unlop H.rightUnitorInv_vcomp_hcomp_counit_unit_vcomp_leftUnitor }
 
 @[simp]
 theorem toCompanion_loose {a b : D} {f : a ⟶ b} (G : Conjoint f) {l : Loose a b}
@@ -205,28 +184,55 @@ theorem toCompanion_unit {a b : D} {f : a ⟶ b} (G : Conjoint f) {l : Loose a b
     (adj : Bicategory.Adjunction (B := LooseBicat D) (a := ⟨a⟩) (b := ⟨b⟩) l G.loose) :
     (G.toCompanion adj).unit = vcomp adj.unit
       (vcomp (hcomp (cellId l) G.counit) (rightUnitor l) (Category.id_comp _) (Category.comp_id _))
-      (Category.id_comp _) (Category.id_comp _) := (rfl)
+      (Category.id_comp _) (Category.id_comp _) := by
+  have hu := congrArg LooseOp.Cell.unlop
+    (Companion.toConjoint_unit (lopCompanion G) (lopAdjunction adj))
+  simp only [LooseOp.unlop_vcomp, LooseOp.unlop_leftUnitor, LooseOp.unlop_hcomp,
+    LooseOp.unlop_cellId] at hu
+  have htr : ∀ {m : Loose a b}, m = l →
+      ∀ {u : Cell (looseId a) (m ⊙ G.loose) (𝟙 a) (𝟙 a)}, u ≍ adj.unit →
+      vcomp u (vcomp (hcomp (cellId m) G.counit) (rightUnitor m)
+          (Category.id_comp _) (Category.comp_id _))
+        (Category.id_comp _) (Category.id_comp _) ≍
+      vcomp adj.unit (vcomp (hcomp (cellId l) G.counit) (rightUnitor l)
+          (Category.id_comp _) (Category.comp_id _))
+        (Category.id_comp _) (Category.id_comp _) := by
+    rintro _ rfl _ hu'
+    rw [eq_of_heq hu']
+  exact hu.trans (eq_of_heq
+    (htr (LooseOp.unlop_lopLoose l) (heq_of_eq (unlop_lopAdjunction_unit adj))))
 
 @[simp]
 theorem toCompanion_counit {a b : D} {f : a ⟶ b} (G : Conjoint f) {l : Loose a b}
     (adj : Bicategory.Adjunction (B := LooseBicat D) (a := ⟨a⟩) (b := ⟨b⟩) l G.loose) :
     (G.toCompanion adj).counit = vcomp
-      (vcomp (leftUnitorInv l) (hcomp G.unit (cellId l)) (Category.id_comp _) (Category.id_comp _))
-      adj.counit (Category.comp_id _) (Category.comp_id _) := (rfl)
-
-private theorem toCompanion_eq_dualToCompanion {a b : D} {f : a ⟶ b} (G : Conjoint f)
-    {l : Loose a b}
-    (adj : Bicategory.Adjunction (B := LooseBicat D) (a := ⟨a⟩) (b := ⟨b⟩) l G.loose) :
-    G.toCompanion adj = dualToCompanion G adj :=
-  Companion.ext_of_unit (hl := rfl) (heq_of_eq (dualToCompanion_unit G adj).symm)
+      (vcomp (leftUnitorInv l) (hcomp G.unit (cellId l)) (Category.id_comp _) (Category.comp_id _))
+      adj.counit (Category.comp_id _) (Category.comp_id _) := by
+  have hc := congrArg LooseOp.Cell.unlop
+    (Companion.toConjoint_counit (lopCompanion G) (lopAdjunction adj))
+  simp only [LooseOp.unlop_vcomp, LooseOp.unlop_rightUnitorInv, LooseOp.unlop_hcomp,
+    LooseOp.unlop_cellId] at hc
+  have htr : ∀ {m : Loose a b}, m = l →
+      ∀ {c : Cell (G.loose ⊙ m) (looseId b) (𝟙 b) (𝟙 b)}, c ≍ adj.counit →
+      vcomp (vcomp (leftUnitorInv m) (hcomp G.unit (cellId m))
+          (Category.id_comp _) (Category.comp_id _))
+        c (Category.comp_id _) (Category.comp_id _) ≍
+      vcomp (vcomp (leftUnitorInv l) (hcomp G.unit (cellId l))
+          (Category.id_comp _) (Category.comp_id _))
+        adj.counit (Category.comp_id _) (Category.comp_id _) := by
+    rintro _ rfl _ hc'
+    rw [eq_of_heq hc']
+  exact hc.trans (eq_of_heq
+    (htr (LooseOp.unlop_lopLoose l) (heq_of_eq (unlop_lopAdjunction_counit adj))))
 
 /-- Constructing a companion from `F.adjunction G` recovers `F`. -/
 @[simp]
 theorem toCompanion_adjunction {a b : D} {f : a ⟶ b} (F : Companion f) (G : Conjoint f) :
-    G.toCompanion (F.adjunction G) = F := by
-  rw [toCompanion_eq_dualToCompanion, dualToCompanion, ← adjunction_looseOp F G,
-    Companion.toConjoint_adjunction]
-  exact unlopConjoint_lopConjoint F
+    G.toCompanion (F.adjunction G) = F :=
+  (congrArg unlopConjoint (by
+    rw [← adjunction_looseOp F G, Companion.toConjoint_adjunction] :
+    (lopCompanion G).toConjoint (lopAdjunction (F.adjunction G)) = lopConjoint F)).trans
+    (unlopConjoint_lopConjoint F)
 
 /-- Forming the companion–conjoint adjunction for `G.toCompanion adj` recovers `adj`. -/
 @[simp]
@@ -237,8 +243,8 @@ theorem adjunction_toCompanion {a b : D} {f : a ⟶ b} (G : Conjoint f) {l : Loo
   have hround := Companion.adjunction_toConjoint (lopCompanion G) (lopAdjunction adj)
   have hdual := adjunction_looseOp (G.toCompanion adj) G
   have heq : (lopCompanion G).toConjoint (lopAdjunction adj) =
-      lopConjoint (G.toCompanion adj) := by
-    rw [toCompanion_eq_dualToCompanion, dualToCompanion, lopConjoint_unlopConjoint]
+      lopConjoint (G.toCompanion adj) :=
+    (lopConjoint_unlopConjoint ((lopCompanion G).toConjoint (lopAdjunction adj))).symm
   exact eq_of_heq ((heq_of_eq hdual).symm.trans
     ((congr_arg_heq (lopCompanion G).adjunction heq.symm).trans (heq_of_eq hround)))
 

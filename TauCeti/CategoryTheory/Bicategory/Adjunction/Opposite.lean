@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Bicategory.Opposites
+public import TauCeti.CategoryTheory.Bicategory.Opposite
 public import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
 import Mathlib.Tactic.CategoryTheory.Bicategory.Basic
 
@@ -43,13 +43,6 @@ open CategoryTheory Bicategory Opposite
 namespace CategoryTheory.Bicategory.Opposite
 
 variable {B : Type u} [Bicategory.{w, v} B]
-
-/-- Two 2-morphisms in `Bᵒᵖ` are equal when their underlying 2-morphisms in `B` are equal. -/
-@[ext]
-theorem hom₂_ext {a b : Bᵒᵖ} {f g : a ⟶ b} {η θ : f ⟶ g} (h : η.unop2 = θ.unop2) : η = θ := by
-  cases η
-  cases θ
-  exact congrArg _ h
 
 /-- Reversing 1-cells turns the left triangle pasting into the right triangle pasting. -/
 @[simp]
