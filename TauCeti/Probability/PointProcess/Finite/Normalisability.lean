@@ -24,9 +24,9 @@ neither `0` nor `∞` is the unnormalised density of the probability measure
 `TauCeti.configLaw μ W h`, with density `h / Z`. A locally stable `h` with `h ∅ ≠ 0` and
 integrable bound on a window of finite measure is of this kind.
 
-## Main definitions
-
-* `TauCeti.configLaw μ W h`: the measure with density `h / ∫ h` against `poissonConfigLaw μ W`.
+The normalised law `TauCeti.configLaw` and its normalisation theorem
+`TauCeti.isProbabilityMeasure_configLaw` are defined in
+`TauCeti.Probability.PointProcess.Finite.ConfigLaw`.
 
 ## Main statements
 
@@ -34,8 +34,6 @@ integrable bound on a window of finite measure is of this kind.
   integrable bound has finite integral.
 * `TauCeti.lintegral_poissonConfigLaw_le_of_isLocallyStable_const`: for a constant bound `β` and
   an intensity without atoms in `W`, `∫ h ≤ h(∅) e^{(β - 1) μ(W)}`.
-* `TauCeti.isProbabilityMeasure_configLaw`: `configLaw μ W h` is a probability measure when
-  `0 < ∫ h < ∞`.
 * `TauCeti.normalisable_of_isLocallyStable`: a locally stable `h` with `h ∅ ≠ 0` and integrable
   bound on a window of finite measure has `0 < ∫ h < ∞`, and `configLaw μ W h` is a probability
   measure.
