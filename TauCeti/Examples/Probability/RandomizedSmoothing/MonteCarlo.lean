@@ -108,14 +108,14 @@ example {σ : ℝ} (hσ : 0 < σ) {u : E} (hu : ‖u‖ = 1) (x : E) {C : E → 
   have hC : Measurable C := hCdef ▸
     Measurable.ite (measurableSet_le (by fun_prop) measurable_const) measurable_const
       measurable_const
+  -- The class `0` region is the closed half-space `{y | ⟪y, u⟫ ≤ ⟪x, u⟫}`.
+  have hpre : C ⁻¹' {0} = {y | ⟪y, u⟫ ≤ ⟪x, u⟫} := by
+    ext y
+    by_cases h : ⟪y, u⟫ ≤ ⟪x, u⟫ <;> simp [hCdef, h]
   -- At `x` the class `0` has probability `Φ 0 = 1 / 2`, and so does the class `1`.
   have h0 : classProb σ C 0 x = 1 / 2 := by
-    rw [classProb_eq_smooth hC,
-      show C ⁻¹' {0} = {y | ⟪y, u⟫ ≤ ⟪x, u⟫} by
-        ext y
-        by_cases h : ⟪y, u⟫ ≤ ⟪x, u⟫ <;> simp [hCdef, h],
-      smooth_indicator_setOf_inner_le hu _ hσ.ne', sub_self, zero_div,
-      cdf_gaussianReal_self 0 one_ne_zero]
+    rw [classProb_eq_smooth hC, hpre, smooth_indicator_setOf_inner_le hu _ hσ.ne', sub_self,
+      zero_div, cdf_gaussianReal_self 0 one_ne_zero]
   have htie : ∀ c, classProb σ C c x = 1 / 2 := by
     have := sum_classProb hC σ x
     rw [Fin.sum_univ_two, h0] at this
