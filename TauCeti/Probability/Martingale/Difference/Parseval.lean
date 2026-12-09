@@ -91,7 +91,7 @@ theorem eLpNorm_sq_eq_eLpNorm_sq_add_tsum_eLpNorm_sub_sq [SigmaFiniteFiltration 
   have hmem {L : Filter ℤ} [L.NeBot] {v : Ω → H}
       (hlim : Tendsto (fun j ↦ eLpNorm (f j - v) 2 μ) L (𝓝 0)) : MemLp v 2 μ := by
     obtain ⟨j, hj⟩ := (hlim.eventually (eventually_lt_nhds ENNReal.zero_lt_top)).exists
-    simpa only [sub_sub_cancel] using (hL j).sub (show MemLp (f j - v) 2 μ from hj)
+    simpa only [sub_sub_cancel] using (hL j).sub (memLp_iff.2 hj)
   have hl2 := hmem hleft
   have hu2 := hmem hright
   -- In `L²`, each increment is orthogonal to the preceding level.
