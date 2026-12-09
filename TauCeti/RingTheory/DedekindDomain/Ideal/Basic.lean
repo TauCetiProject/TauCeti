@@ -36,6 +36,8 @@ The carrier `IsDedekindDomain.HeightOneSpectrum.primeIdealPow` represents prime 
 ideals over any integral domain, with injectivity in the exponent over a Dedekind domain.
 `Ideal.eventually_isPrimeTo_compl` records that a nonzero ideal is supported on every sufficiently
 large finite set of primes. These constructions use only ideal arithmetic, independently of norms.
+An element is a unit modulo a nonzero ideal `I` exactly when it lies in no height-one prime
+containing `I` (`Ideal.Quotient.isUnit_mk_iff_forall_notMem`, in any commutative ring).
 A nonzero ideal lies in only finitely many height-one primes (`Ideal.finite_heightOneSpectrum_le`),
 and so does a nonzero element (`TauCeti.finite_setOf_mem_asIdeal`);
 their intersection is its radical (`Ideal.iInf_heightOneSpectrum_eq_radical`, in any commutative
@@ -281,6 +283,33 @@ theorem ne_bot_of_comap_ne_bot {R S F : Type*} [Semiring R] [Semiring S] [FunLik
   fun h0 ↦ h (h0 ▸ comap_bot_of_injective f hf)
 
 end Injective
+
+section Units
+
+open _root_.IsDedekindDomain
+
+/-- An element is a unit modulo a nonzero ideal `I` exactly when it lies in no nonzero prime
+containing `I`. For `I = (2)` in a Dedekind domain, the units modulo `2` are the elements outside
+every dyadic prime. The hypothesis `I ≠ ⊥` is needed: in a field the zero ideal lies in no nonzero
+prime, but `0` is not a unit. -/
+theorem Quotient.isUnit_mk_iff_forall_notMem {R : Type*} [CommRing R] {I : Ideal R} (hI : I ≠ ⊥)
+    {x : R} :
+    IsUnit (Quotient.mk I x) ↔ ∀ v : HeightOneSpectrum R, I ≤ v.asIdeal → x ∉ v.asIdeal := by
+  refine ⟨fun hu v hv hx ↦ ?_, fun h ↦ ?_⟩
+  · -- the unit `x mod I` maps to `x mod v = 0`
+    have := hu.map (Quotient.factor hv)
+    rw [Quotient.factor_mk, Quotient.eq_zero_iff_mem.2 hx] at this
+    exact not_isUnit_zero this
+  · -- otherwise `x mod I` lies in a maximal ideal, whose preimage is a nonzero prime `v ⊇ I`
+    by_contra hu
+    obtain ⟨𝔪, h𝔪, hx⟩ := exists_max_ideal_of_mem_nonunits hu
+    have hle : I ≤ 𝔪.comap (Quotient.mk I) := fun y hy ↦ by
+      simp [Quotient.eq_zero_iff_mem.2 hy]
+    exact h ⟨𝔪.comap (Quotient.mk I),
+      (comap_isMaximal_of_surjective _ Quotient.mk_surjective (H := h𝔪)).isPrime,
+      fun h0 ↦ hI (le_bot_iff.1 (h0 ▸ hle))⟩ hle hx
+
+end Units
 
 end Ideal
 

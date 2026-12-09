@@ -71,6 +71,9 @@ of the localization by a proper ideal has characteristic zero (`IsLocalization.c
 Denominators clear from ideal membership over a fraction ring: a polynomial over `R` in the
 extension of an ideal `I` of `R[x₁, …, xₙ]` to `K[x₁, …, xₙ]`, for `K` the fraction ring of `R`,
 has a multiple by a nonzerodivisor of `R` in `I` (`MvPolynomial.exists_C_mul_mem_of_map_mem`).
+
+Localizing at a submonoid of elements which are units modulo an ideal `I` does not change the
+quotient by `I`: `R ⧸ I → M⁻¹R ⧸ I M⁻¹R` is bijective (`IsLocalization.quotientMap_bijective`).
 -/
 
 public section
@@ -288,6 +291,42 @@ theorem charZero_quotient (h : ∀ n : ℕ, n ≠ 0 → (n : A) ∈ M) {I : Idea
     simpa using map_units K ⟨(n : A), h n h0⟩
   have := Ideal.Quotient.nontrivial_iff.mpr hI
   exact (hu.map (Ideal.Quotient.mk I)).ne_zero (by simpa using hn)
+
+end IsLocalization
+
+namespace IsLocalization
+
+variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] {M : Submonoid R}
+  [IsLocalization M S]
+
+/-- **Localization at units modulo an ideal does not change the quotient.** If every element of
+`M` is a unit modulo the ideal `I` of `R`, then `R ⧸ I → S ⧸ I S` is bijective for every
+localization `S` of `R` at `M`. The hypothesis is needed: `ℤ ⧸ (2) → ℤ[1/2] ⧸ (2)` is not injective,
+since its target is zero. -/
+theorem quotientMap_bijective {I : Ideal R} (hM : ∀ m ∈ M, IsUnit (Ideal.Quotient.mk I m))
+    {J : Ideal S} (hJ : I.map (algebraMap R S) = J) :
+    Function.Bijective (Ideal.quotientMap J (algebraMap R S) (hJ ▸ Ideal.le_comap_map)) := by
+  subst hJ
+  refine ⟨Ideal.quotientMap_injective' fun r hr ↦ ?_, Ideal.Quotient.mk_surjective.forall.2
+    fun s ↦ ?_⟩
+  · -- some `m ∈ M` multiplies `r` into `I`, and `m` is a unit modulo `I`
+    obtain ⟨m, hm, hmr⟩ := (IsLocalization.algebraMap_mem_map_algebraMap_iff M S I r).1 hr
+    rw [← Ideal.Quotient.eq_zero_iff_mem, map_mul] at hmr
+    exact Ideal.Quotient.eq_zero_iff_mem.1 ((hM m hm).mul_right_eq_zero.1 hmr)
+  · -- write `s = r / m` and lift the inverse of `m` modulo `I` to `b ∈ R`; then `s ≡ r b`
+    obtain ⟨⟨r, m⟩, rfl⟩ := IsLocalization.mk'_surjective M s
+    obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective (↑(hM m m.property).unit⁻¹ : R ⧸ I)
+    have hmb : m * b - 1 ∈ I := by
+      rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_mul, hb, map_one]
+      simp
+    refine ⟨Ideal.Quotient.mk I (r * b), ?_⟩
+    rw [Ideal.quotientMap_mk, Ideal.Quotient.eq]
+    have : algebraMap R S (r * b) - IsLocalization.mk' S r m =
+        IsLocalization.mk' S r m * algebraMap R S (m * b - 1) := by
+      rw [map_sub, map_one, mul_sub, mul_one, map_mul, map_mul, ← mul_assoc,
+        IsLocalization.mk'_spec]
+    rw [this]
+    exact Ideal.mul_mem_left _ _ (Ideal.mem_map_of_mem _ hmb)
 
 end IsLocalization
 
