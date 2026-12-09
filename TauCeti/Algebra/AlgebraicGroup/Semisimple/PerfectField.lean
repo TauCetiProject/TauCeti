@@ -13,6 +13,8 @@ import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Descent
 
 Over a perfect field `k`, `AlgebraicClosure k / k` is separable algebraic, so formation of the
 solvable radical commutes with passage to the geometric fibre
+(`TauCeti.FiniteTypeCommHopfAlgCat.baseChangeHopfIdeal_solvableRadicalDefiningIdeal`). In
+particular the geometric solvable radical is trivial exactly when the solvable radical over `k` is
 (`TauCeti.FiniteTypeCommHopfAlgCat.solvableRadicalDefiningIdeal_baseChange_eq_augmentation_iff`).
 A smooth geometrically connected affine group over `k` is therefore semisimple exactly when its
 solvable radical over `k` is trivial. Algebraically closed fields are perfect, so the criterion

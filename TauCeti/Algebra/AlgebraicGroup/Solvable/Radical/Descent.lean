@@ -6,8 +6,8 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.HopfBaseChange
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Descent
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.Radical.Descent
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Borel.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Borel.Existence
@@ -89,7 +89,7 @@ Candidate descent reuses Borel-candidate descent together with normality descent
 * `TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Descent`: proves the analogous statements for
   the unipotent radical (Milne, Proposition 19.9), whose formal organization this file follows;
   both files apply the descent theorems for radical families of
-  `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Descent`.
+  `TauCeti.Algebra.AlgebraicGroup.Radical.Descent`.
 -/
 
 public section

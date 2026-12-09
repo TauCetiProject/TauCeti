@@ -18,6 +18,10 @@ coinvariants is a Hopf algebra. Its scalar extension is canonically isomorphic, 
 algebra, to the coinvariants of the scalar-extended subgroup. The comparison commutes with
 the coordinate inclusions defining the quotient projections.
 
+The comparison is stated for a flat extension `k → K` of commutative rings, under the flatness
+hypotheses that make the coinvariants over `k` and over `K` Hopf algebras
+(`TauCeti.CommHopfAlgCat.coinvariants`). Over fields these hypotheses hold automatically.
+
 Consequently, the assertion that the quotient projection has kernel exactly `N` is preserved
 and reflected by every field extension. This allows the exact-kernel theorem for a normal
 quotient to be proved over an algebraic closure and then descended, without assuming
@@ -44,8 +48,12 @@ universe u v w
 
 noncomputable section
 
-variable {k : Type u} {K : Type w} [Field k] [Field K] [Algebra k K]
+section Flat
+
+variable {k : Type u} {K : Type w} [CommRing k] [CommRing K] [Algebra k K]
 variable {H : _root_.CommHopfAlgCat.{v} k} {I : HopfIdeal k H}
+variable [Module.Flat k H] [Module.Flat k I.coinvariants]
+  [Module.Flat k (H ⧸ Subalgebra.toSubmodule I.coinvariants)]
 
 private theorem baseChangeMap_coinvariantsι_apply (hI : I.IsNormal)
     (z : K ⊗[k] I.coinvariants) :
@@ -56,6 +64,10 @@ private theorem baseChangeMap_coinvariantsι_apply (hI : I.IsNormal)
   | tmul s h =>
     rw [baseChangeMap_apply_tmul, coinvariantsι, hopfSubalgebraι_apply]
     rfl
+
+variable [Module.Flat k K] [Module.Flat K (baseChangeHopfIdeal (K := K) I).coinvariants]
+  [Module.Flat K (baseChange (K := K) H ⧸
+    Subalgebra.toSubmodule (baseChangeHopfIdeal (K := K) I).coinvariants)]
 
 /-- The scalar-extended quotient inclusion, corestricted to the extended coinvariant Hopf
 algebra. -/
@@ -140,6 +152,8 @@ to the coinvariants of `J`. Contravariantly, this identifies `(G/N)_K` with `G_K
 `N_K = N'`, as happens for subgroups such as the radicals that are defined by a universal
 property. -/
 def coinvariantsBaseChangeIsoOfEq (hI : I.IsNormal) {J : HopfIdeal K (baseChange (K := K) H)}
+    [Module.Flat K J.coinvariants]
+    [Module.Flat K (baseChange (K := K) H ⧸ Subalgebra.toSubmodule J.coinvariants)]
     (hJ : J.IsNormal) (h : baseChangeHopfIdeal (K := K) I = J) :
     baseChange (K := K) (coinvariants hI) ≅ coinvariants hJ :=
   coinvariantsBaseChangeIso (K := K) hI ≪≫
@@ -149,8 +163,9 @@ def coinvariantsBaseChangeIsoOfEq (hI : I.IsNormal) {J : HopfIdeal K (baseChange
 inclusions. -/
 @[reassoc (attr := simp)]
 theorem coinvariantsBaseChangeIsoOfEq_hom_comp_coinvariantsι (hI : I.IsNormal)
-    {J : HopfIdeal K (baseChange (K := K) H)} (hJ : J.IsNormal)
-    (h : baseChangeHopfIdeal (K := K) I = J) :
+    {J : HopfIdeal K (baseChange (K := K) H)} [Module.Flat K J.coinvariants]
+    [Module.Flat K (baseChange (K := K) H ⧸ Subalgebra.toSubmodule J.coinvariants)]
+    (hJ : J.IsNormal) (h : baseChangeHopfIdeal (K := K) I = J) :
     (coinvariantsBaseChangeIsoOfEq hI hJ h).hom ≫ coinvariantsι hJ =
       baseChangeMap (K := K) (coinvariantsι hI) := by
   rw [coinvariantsBaseChangeIsoOfEq, Iso.trans_hom, eqToIso.hom, Category.assoc,
@@ -160,11 +175,19 @@ theorem coinvariantsBaseChangeIsoOfEq_hom_comp_coinvariantsι (hI : I.IsNormal)
 coordinate inclusions. -/
 @[reassoc (attr := simp)]
 theorem coinvariantsBaseChangeIsoOfEq_inv_comp_baseChangeMap (hI : I.IsNormal)
-    {J : HopfIdeal K (baseChange (K := K) H)} (hJ : J.IsNormal)
-    (h : baseChangeHopfIdeal (K := K) I = J) :
+    {J : HopfIdeal K (baseChange (K := K) H)} [Module.Flat K J.coinvariants]
+    [Module.Flat K (baseChange (K := K) H ⧸ Subalgebra.toSubmodule J.coinvariants)]
+    (hJ : J.IsNormal) (h : baseChangeHopfIdeal (K := K) I = J) :
     (coinvariantsBaseChangeIsoOfEq hI hJ h).inv ≫ baseChangeMap (K := K) (coinvariantsι hI) =
       coinvariantsι hJ := by
   rw [← coinvariantsBaseChangeIsoOfEq_hom_comp_coinvariantsι hI hJ h, Iso.inv_hom_id_assoc]
+
+end Flat
+
+section Field
+
+variable {k : Type u} {K : Type w} [Field k] [Field K] [Algebra k K]
+variable {H : _root_.CommHopfAlgCat.{v} k} {I : HopfIdeal k H}
 
 /-- The scheme-theoretic kernel of the normal quotient projection commutes with every field
 extension. This equality retains the full Hopf ideal, including infinitesimal structure. -/
@@ -172,7 +195,7 @@ extension. This equality retains the full Hopf ideal, including infinitesimal st
 theorem kernelHopfIdeal_baseChangeMap_coinvariantsι (hI : I.IsNormal) :
     kernelHopfIdeal (baseChangeMap (K := K) (coinvariantsι hI)) =
       kernelHopfIdeal (coinvariantsι (isNormal_baseChangeHopfIdeal (K := K) hI)) := by
-  rw [← coinvariantsBaseChangeIso_hom_comp_coinvariantsι hI]
+  rw [← coinvariantsBaseChangeIso_hom_comp_coinvariantsι (K := K) hI]
   exact kernelHopfIdeal_comp_of_surjective _
     (ConcreteCategory.bijective_of_isIso _).2 _
 
@@ -186,6 +209,8 @@ theorem kernelHopfIdeal_coinvariantsι_baseChange_eq_iff (hI : I.IsNormal) :
   rw [← kernelHopfIdeal_baseChangeMap_coinvariantsι hI,
     ← baseChangeHopfIdeal_kernelHopfIdeal]
   exact (baseChangeHopfIdeal_injective (K := K)).eq_iff
+
+end Field
 
 end
 

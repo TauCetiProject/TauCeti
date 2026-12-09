@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.HopfBaseChange
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Descent
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.Radical.Descent
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Descent
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Isomorphism
