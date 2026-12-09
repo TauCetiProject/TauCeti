@@ -144,11 +144,8 @@ theorem disjoint_timeCone_neg (b : LinearMap.BilinForm ℝ V) (v : V) :
 
 /-- A nonempty time cone of `v` is not the time cone of `-v`, since the two are disjoint. -/
 theorem timeCone_ne_timeCone_neg (hv : (b.timeCone v).Nonempty) :
-    b.timeCone v ≠ b.timeCone (-v) := by
-  obtain ⟨w, hw⟩ := hv
-  intro h
-  have hw' : w ∈ b.timeCone (-v) := by rwa [← h]
-  exact Set.disjoint_left.mp (b.disjoint_timeCone_neg v) hw hw'
+    b.timeCone v ≠ b.timeCone (-v) :=
+  (b.disjoint_timeCone_neg v).ne hv.ne_empty
 
 namespace IsLorentzian
 
