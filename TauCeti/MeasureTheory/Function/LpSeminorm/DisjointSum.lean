@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
+import TauCeti.MeasureTheory.OuterMeasure.AE
 import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 
 /-!
@@ -22,7 +23,9 @@ the value `c i` on `A i` and vanishes off their union is the finite sum of indic
   (`TauCeti.eLpNorm_top_sum_indicator_const`).
 
 It is finite when the values are finite and the cells have finite measure
-(`TauCeti.eLpNorm_sum_indicator_const_ne_top`).
+(`TauCeti.eLpNorm_sum_indicator_const_ne_top`), monotone in the values
+(`TauCeti.eLpNorm_sum_indicator_const_mono`), and at least the seminorm of the value on any one
+cell (`TauCeti.eLpNorm_indicator_const_le_eLpNorm_sum_indicator`).
 
 Consequently, when the values `y i t` also depend on a second variable `t`, taking the `Lᵖ`
 seminorm first in `t` or first on the cells gives the same mixed seminorm, for every exponent
@@ -46,18 +49,31 @@ variable {α ι : Type*} [Fintype ι] {A : ι → Set α}
 
 variable [MeasurableSpace α] {μ : Measure α}
 
-/-- Almost every point lies in none of the null sets of a countable family. -/
-theorem ae_forall_notMem_of_measure_eq_zero {κ : Type*} [Countable κ] (B : κ → Set α) :
-    ∀ᵐ a ∂μ, ∀ i, μ (B i) = 0 → a ∉ B i := by
-  refine ae_all_iff.2 fun i ↦ ?_
-  by_cases h : μ (B i) = 0
-  · filter_upwards [measure_eq_zero_iff_ae_notMem.1 h] with a ha _ using ha
-  · exact .of_forall fun a h' ↦ absurd h' h
-
 /-- A function constant on finitely many measurable sets is measurable. -/
 theorem measurable_sum_indicator_const (hA : ∀ i, MeasurableSet (A i)) (c : ι → ℝ≥0∞) :
     Measurable fun a ↦ ∑ i, (A i).indicator (fun _ ↦ c i) a :=
   Finset.measurable_fun_sum _ fun i _ ↦ measurable_const.indicator (hA i)
+
+/-- The `Lᵖ` seminorm of a function constant on finitely many measurable sets is monotone in its
+values. -/
+theorem eLpNorm_sum_indicator_const_mono (hA : ∀ i, MeasurableSet (A i)) {a b : ι → ℝ≥0∞}
+    (hab : ∀ i, a i ≤ b i) (p : ℝ≥0∞) :
+    eLpNorm (fun x ↦ ∑ i, (A i).indicator (fun _ ↦ a i) x) p μ ≤
+      eLpNorm (fun x ↦ ∑ i, (A i).indicator (fun _ ↦ b i) x) p μ :=
+  eLpNorm_mono_eNorm (measurable_sum_indicator_const hA a).aestronglyMeasurable fun x ↦ by
+    simp only [eNorm_eq_self]
+    exact Finset.sum_le_sum fun i _ ↦ Set.indicator_le_indicator (hab i)
+
+/-- The `Lᵖ` seminorm of the value on a single set is at most that of the whole function constant
+on finitely many sets. -/
+theorem eLpNorm_indicator_const_le_eLpNorm_sum_indicator {i : ι} (hAi : MeasurableSet (A i))
+    (c : ι → ℝ≥0∞) (p : ℝ≥0∞) :
+    eLpNorm ((A i).indicator fun _ ↦ c i) p μ ≤
+      eLpNorm (fun x ↦ ∑ j, (A j).indicator (fun _ ↦ c j) x) p μ :=
+  eLpNorm_mono_eNorm (measurable_const.indicator hAi).aestronglyMeasurable fun x ↦ by
+    simpa only [eNorm_eq_self] using
+      Finset.single_le_sum (f := fun j ↦ (A j).indicator (fun _ ↦ c j) x)
+        (fun _ _ ↦ zero_le) (Finset.mem_univ i)
 
 /-- A function taking finitely many finite values on sets of finite measure, and vanishing off
 their union, has finite `Lᵖ` seminorm for every exponent. -/
@@ -99,23 +115,22 @@ theorem eLpNorm_top_sum_indicator_const (hA : ∀ i, MeasurableSet (A i))
     (hd : Pairwise (Function.onFun Disjoint A)) (c : ι → ℝ≥0∞) :
     eLpNorm (fun a ↦ ∑ i, (A i).indicator (fun _ ↦ c i) a) ∞ μ =
       ⨆ (i) (_ : μ (A i) ≠ 0), c i := by
-  rw [eLpNorm_exponent_top (measurable_sum_indicator_const hA c).aestronglyMeasurable,
-    eLpNormEssSup_eq_essSup_eNorm]
-  simp_rw [eNorm_eq_self]
-  refine le_antisymm (essSup_le_of_ae_le _ ?_) (iSup₂_le fun i hi ↦ ?_)
-  · filter_upwards [ae_forall_notMem_of_measure_eq_zero A] with a ha
+  refine le_antisymm ?_ (iSup₂_le fun i hi ↦ ?_)
+  · rw [eLpNorm_exponent_top (measurable_sum_indicator_const hA c).aestronglyMeasurable,
+      eLpNormEssSup_eq_essSup_eNorm]
+    simp_rw [eNorm_eq_self]
+    refine essSup_le_of_ae_le _ ?_
+    filter_upwards [ae_forall_notMem_of_measure_eq_zero A] with a ha
     by_cases hk : ∃ k, a ∈ A k
     · obtain ⟨k, hk⟩ := hk
       rw [Finset.sum_indicator_apply_of_mem (hd.set_pairwise _) (Finset.mem_univ k) hk]
       exact le_iSup₂ (f := fun i (_ : μ (A i) ≠ 0) ↦ c i) k fun h ↦ ha k h hk
     · simp only [not_exists] at hk
       simp [hk]
-  · calc c i = essSup ((A i).indicator fun _ ↦ c i) μ := by
-          simpa [eLpNormEssSup_eq_essSup_eNorm] using
-            (eLpNormEssSup_indicator_const_eq (μ := μ) (A i) (c i) hi).symm
-      _ ≤ _ := essSup_mono_ae (.of_forall fun a ↦
-          Finset.single_le_sum (f := fun j ↦ (A j).indicator (fun _ ↦ c j) a)
-            (fun _ _ ↦ zero_le) (Finset.mem_univ i))
+  · calc c i = eLpNorm ((A i).indicator fun _ ↦ c i) ∞ μ := by
+          rw [eLpNorm_exponent_top (measurable_const.indicator (hA i)).aestronglyMeasurable,
+            eLpNormEssSup_indicator_const_eq _ _ hi, eNorm_eq_self]
+      _ ≤ _ := eLpNorm_indicator_const_le_eLpNorm_sum_indicator (hA i) c ∞
 
 /-- **Mixed seminorms of cell functions.** For pairwise disjoint measurable sets `A i` and values
 `y i t` depending on a second variable, the `Lᵖ(ν)` seminorm in `t` of the `Lᵖ(μ)` seminorm of the

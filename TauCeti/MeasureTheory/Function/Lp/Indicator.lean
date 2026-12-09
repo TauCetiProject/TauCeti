@@ -353,14 +353,7 @@ theorem integral_comp_sum_indicatorConstLp {F : Type*} [NormedAddCommGroup F]
       ae_all_iff.2 fun i ↦ indicatorConstLp_coeFn (p := p) (hs := hs i) (hμs := hμs i)
         (c := c i)] with x h₁ h₂
     simp only [h₁, h₂]
-    by_cases hx : ∃ k, x ∈ s k
-    · obtain ⟨k, hk⟩ := hx
-      have hne (i : ι) (hi : i ≠ k) : x ∉ s i := fun hxi ↦ Set.disjoint_left.1 (hd hi) hxi hk
-      rw [Finset.sum_eq_single k (fun i _ hi ↦ by simp [hne i hi]) (by simp),
-        Finset.sum_eq_single k (fun i _ hi ↦ by simp [hne i hi]) (by simp)]
-      simp [hk]
-    · simp only [not_exists] at hx
-      simp [hx, hφ]
+    exact Finset.comp_sum_indicator hd c hφ x
   rw [integral_congr_ae hae, integral_finsetSum _ fun i _ ↦
     (integrableOn_const (hμs i)).integrable_indicator (hs i)]
   exact Finset.sum_congr rfl fun i _ ↦ integral_indicator_const _ (hs i)
@@ -420,9 +413,7 @@ theorem eLpNorm_mul_eNorm_sum_indicatorConstLp {β : Type*} [MeasurableSpace β]
     rw [eNorm_sum_indicatorConstLp hs hμs hd,
       ← eLpNorm_const_mul_ennreal (measurable_sum_indicator_const hs _).aestronglyMeasurable]
     congr 1 with a
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    by_cases ha : a ∈ s i <;> simp [ha]
+    exact Finset.comp_sum_indicator hd _ (φ := (w t * ·)) (mul_zero _) a
   simp_rw [h]
   exact eLpNorm_eLpNorm_sum_indicator hs hd (fun i ↦ hw.mul (hy i).eNorm) p
 

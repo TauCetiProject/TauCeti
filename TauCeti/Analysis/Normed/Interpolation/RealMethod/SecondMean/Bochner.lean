@@ -11,6 +11,7 @@ import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Map
 import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.DisjointSum
+import TauCeti.MeasureTheory.OuterMeasure.AE
 
 /-!
 # The second mean of simple functions in the Bochner couple
@@ -56,61 +57,36 @@ variable {𝕜 X₀ X₁ V ι α : Type*} [NontriviallyNormedField 𝕜]
   {mα : MeasurableSpace α} {μ : Measure α} {C : CompatibleCouple 𝕜 X₀ X₁ V}
   {p₀ p₁ p : ℝ≥0∞} [Fact (1 ≤ p₀)] [Fact (1 ≤ p₁)] {θ : ℝ}
 
-/-- The indicator maps `x ↦ 𝟙_B x` at the two endpoints agree on the intersection. -/
-private theorem fstToSum_indicatorConstLpL_interFst {B : Set α} (hB : MeasurableSet B)
-    (hμB : μ B ≠ ∞) (x : C.inter) :
-    (C.bochnerCouple p₀ p₁ μ).fstToSum (indicatorConstLpL 𝕜 p₀ hB hμB (C.interFst x)) =
-      (C.bochnerCouple p₀ p₁ μ).sndToSum (bochnerUpperIndicatorL 𝕜 p₁ hB hμB (C.interSnd x)) := by
-  rw [indicatorConstLpL_apply, ← bochnerIndicator_fstToSum, ← bochnerIndicator_sndToSum,
-    fstToSum_interFst]
-
-variable (C p₀ p₁) in
-/-- Multiplication by the indicator of `B` on the intersections, `x ↦ 𝟙_B x`. -/
-private def cellInter {B : Set α} (hB : MeasurableSet B) (hμB : μ B ≠ ∞) :
-    C.inter →L[𝕜] (C.bochnerCouple p₀ p₁ μ).inter :=
-  C.interMap (indicatorConstLpL 𝕜 p₀ hB hμB) (bochnerUpperIndicatorL 𝕜 p₁ hB hμB)
-    (fstToSum_indicatorConstLpL_interFst hB hμB)
-
-private theorem interFst_cellInter {B : Set α} (hB : MeasurableSet B) (hμB : μ B ≠ ∞)
-    (x : C.inter) :
-    (C.bochnerCouple p₀ p₁ μ).interFst (cellInter C p₀ p₁ hB hμB x) =
-      indicatorConstLp p₀ hB hμB (C.interFst x) := by
-  simp [cellInter, interFst_apply, indicatorConstLpL_apply]
-
-private theorem coe_interSnd_cellInter {B : Set α} (hB : MeasurableSet B) (hμB : μ B ≠ ∞)
-    (x : C.inter) :
-    ((C.bochnerCouple p₀ p₁ μ).interSnd (cellInter C p₀ p₁ hB hμB x) : Lp X₁ p₁ μ) =
-      indicatorConstLp p₁ hB hμB (C.interSnd x) := by
-  simp [cellInter, interSnd_apply]
-
 variable [Fintype ι] {A : ι → Set α}
 
 /-- The first weighted norm of the cell representation is the `L^{p₀}(μ)` seminorm of the cell
 function of the first weighted norms of its values. -/
-private theorem meanENormFst_sum_cellInter (hA : ∀ i, MeasurableSet (A i))
+private theorem meanENormFst_sum_bochnerInterIndicator (hA : ∀ i, MeasurableSet (A i))
     (hμA : ∀ i, μ (A i) ≠ ∞) (hd : Pairwise (Function.onFun Disjoint A))
     {u : ι → ℝ → C.inter} (hu : ∀ i, AEStronglyMeasurable (u i) multHaar) :
     (C.bochnerCouple p₀ p₁ μ).meanENormFst θ p₀
-        (fun t ↦ ∑ i, cellInter C p₀ p₁ (hA i) (hμA i) (u i t)) =
+        (fun t ↦ ∑ i, C.bochnerInterIndicator p₀ p₁ (hA i) (hμA i) (u i t)) =
       eLpNorm (fun a ↦ ∑ i, (A i).indicator (fun _ ↦ C.meanENormFst θ p₀ (u i)) a) p₀ μ := by
-  simp only [meanENormFst_eq_eLpNorm_eNorm, map_sum, interFst_cellInter]
+  simp only [meanENormFst_eq_eLpNorm_eNorm, map_sum, interFst_apply,
+    coe_bochnerInterIndicator_fst]
   exact eLpNorm_mul_eNorm_sum_indicatorConstLp hA hμA hd
     (measurable_id.pow_const _).ennreal_ofReal.aemeasurable
-    fun i ↦ C.interFst.continuous.comp_aestronglyMeasurable (hu i)
+    fun i ↦ by simpa only [interFst_apply] using
+      C.interFst.continuous.comp_aestronglyMeasurable (hu i)
 
 /-- The second weighted norm of the cell representation is the `L^{p₁}(μ)` seminorm of the cell
 function of the second weighted norms of its values. -/
-private theorem meanENormSnd_sum_cellInter (hA : ∀ i, MeasurableSet (A i))
+private theorem meanENormSnd_sum_bochnerInterIndicator (hA : ∀ i, MeasurableSet (A i))
     (hμA : ∀ i, μ (A i) ≠ ∞) (hd : Pairwise (Function.onFun Disjoint A))
     {u : ι → ℝ → C.inter} (hu : ∀ i, AEStronglyMeasurable (u i) multHaar) :
     (C.bochnerCouple p₀ p₁ μ).meanENormSnd θ p₁
-        (fun t ↦ ∑ i, cellInter C p₀ p₁ (hA i) (hμA i) (u i t)) =
+        (fun t ↦ ∑ i, C.bochnerInterIndicator p₀ p₁ (hA i) (hμA i) (u i t)) =
       eLpNorm (fun a ↦ ∑ i, (A i).indicator (fun _ ↦ C.meanENormSnd θ p₁ (u i)) a) p₁ μ := by
   have h (t : ℝ) : ‖(C.bochnerCouple p₀ p₁ μ).interSnd
-      (∑ i, cellInter C p₀ p₁ (hA i) (hμA i) (u i t))‖ₑ =
+      (∑ i, C.bochnerInterIndicator p₀ p₁ (hA i) (hμA i) (u i t))‖ₑ =
         ‖∑ i, indicatorConstLp p₁ (hA i) (hμA i) (C.interSnd (u i t))‖ₑ := by
     rw [← ofReal_norm, ← ofReal_norm, ← Submodule.norm_coe, map_sum, Submodule.coe_sum]
-    simp only [coe_interSnd_cellInter]
+    simp only [interSnd_apply, coe_bochnerInterIndicator_snd, coe_bochnerUpperIndicatorL_apply]
   simp only [meanENormSnd_eq_eLpNorm_eNorm, h]
   exact eLpNorm_mul_eNorm_sum_indicatorConstLp hA hμA hd
     (measurable_id.pow_const _).ennreal_ofReal.aemeasurable
@@ -120,27 +96,17 @@ variable [NormedAlgebra ℝ 𝕜] [NormedSpace ℝ X₀] [IsScalarTower ℝ 𝕜
   [NormedSpace ℝ X₁] [IsScalarTower ℝ 𝕜 X₁]
 
 /-- Mean representations of the values give a mean representation of the cell function. -/
-private theorem isMeanRepresentation_sum_cellInter [CompleteSpace X₀] [CompleteSpace X₁]
+private theorem isMeanRepresentation_sum_bochnerInterIndicator [CompleteSpace X₀] [CompleteSpace X₁]
     (hA : ∀ i, MeasurableSet (A i)) (hμA : ∀ i, μ (A i) ≠ ∞) {x : ι → C.SumSpace}
     {u : ι → ℝ → C.inter} (hu : ∀ i, C.IsMeanRepresentation (u i) (x i)) :
     (C.bochnerCouple p₀ p₁ μ).IsMeanRepresentation
-      (fun t ↦ ∑ i, cellInter C p₀ p₁ (hA i) (hμA i) (u i t))
+      (fun t ↦ ∑ i, C.bochnerInterIndicator p₀ p₁ (hA i) (hμA i) (u i t))
       (∑ i, C.bochnerIndicator p₀ p₁ (hA i) (hμA i) (x i)) := by
   have hcell (i : ι) : (C.bochnerCouple p₀ p₁ μ).IsMeanRepresentation
-      (fun t ↦ cellInter C p₀ p₁ (hA i) (hμA i) (u i t))
+      (fun t ↦ C.bochnerInterIndicator p₀ p₁ (hA i) (hμA i) (u i t))
       (C.bochnerIndicator p₀ p₁ (hA i) (hμA i) (x i)) := by
-    have h := IsMeanRepresentation.interMap C _ _
-      (fstToSum_indicatorConstLpL_interFst (p₀ := p₀) (p₁ := p₁) (hA i) (hμA i)) (hu i)
-    -- The body of `bochnerIndicator` is not exposed outside its module, so identify it with the
-    -- induced map of sums through the uniqueness of `sumLift`.
-    have he : C.sumLift
-        ((C.bochnerCouple p₀ p₁ μ).fstToSum.comp (indicatorConstLpL 𝕜 p₀ (hA i) (hμA i)))
-        ((C.bochnerCouple p₀ p₁ μ).sndToSum.comp (bochnerUpperIndicatorL 𝕜 p₁ (hA i) (hμA i)))
-        (fstToSum_indicatorConstLpL_interFst (hA i) (hμA i)) =
-          C.bochnerIndicator p₀ p₁ (hA i) (hμA i) :=
-      (C.sumLift_unique _ _ _ (ContinuousLinearMap.ext fun y ↦ by simp [indicatorConstLpL_apply])
-        (ContinuousLinearMap.ext fun y ↦ by simp)).symm
-    rwa [he] at h
+    rw [bochnerIndicator_eq_sumLift, bochnerInterIndicator_eq_interMap]
+    exact IsMeanRepresentation.interMap C _ _ _ (hu i)
   exact IsMeanRepresentation.sum Finset.univ fun i _ ↦ hcell i
 
 /-- The second mean of a cell function is at most the larger of the seminorms of the cell
@@ -155,8 +121,9 @@ private theorem secondMean_sum_bochnerIndicator_le_max [CompleteSpace X₀] [Com
         (eLpNorm (fun a ↦ ∑ i, (A i).indicator (fun _ ↦ C.meanENormSnd θ p₁ (u i)) a) p₁ μ) := by
   have hm i := (hu i).aestronglyMeasurable
   refine (secondMean_le
-    (isMeanRepresentation_sum_cellInter (p₀ := p₀) (p₁ := p₁) hA hμA hu)).trans_eq ?_
-  rw [meanENormFst_sum_cellInter hA hμA hd hm, meanENormSnd_sum_cellInter hA hμA hd hm]
+    (isMeanRepresentation_sum_bochnerInterIndicator (p₀ := p₀) (p₁ := p₁) hA hμA hu)).trans_eq ?_
+  rw [meanENormFst_sum_bochnerInterIndicator hA hμA hd hm,
+    meanENormSnd_sum_bochnerInterIndicator hA hμA hd hm]
 
 /-- An endpoint bound for balanced values: if the cell function of the `c i` has `Lᵖ` seminorm at
 most `N`, then so has the cell function of the `N (c i / N) ^ r` in `L^q`, whenever
@@ -212,18 +179,11 @@ private theorem secondMean_sum_bochnerIndicator_le_of_lt [CompleteSpace X₀] [C
     exists_mul_ofReal_eq_of_inv_eq (hn p₀) (hn p₁) hθ hp
   choose u hu hu₀ hu₁ using fun i ↦
     exists_isMeanRepresentation_meanENorm_le_mul_div_rpow (hc i) hN hr (hx i)
-  have hmono {q : ℝ≥0∞} {a b : ι → ℝ≥0∞} (hab : ∀ i, a i ≤ b i) :
-      eLpNorm (fun s ↦ ∑ i, (A i).indicator (fun _ ↦ a i) s) q μ ≤
-        eLpNorm (fun s ↦ ∑ i, (A i).indicator (fun _ ↦ b i) s) q μ :=
-    eLpNorm_mono_eNorm (measurable_sum_indicator_const hA a).aestronglyMeasurable
-      fun s ↦ by
-        simp only [eNorm_eq_self]
-        exact Finset.sum_le_sum fun i _ ↦ Set.indicator_le_indicator (hab i)
   refine (secondMean_sum_bochnerIndicator_le_max hA hμA hd hu).trans (max_le ?_ ?_)
-  · exact (hmono hu₀).trans (eLpNorm_sum_indicator_mul_div_rpow_le hA hd hN hr₀ hqr₀ hq₀
-      (fun i ↦ (hc i).le) hcN)
-  · exact (hmono hu₁).trans (eLpNorm_sum_indicator_mul_div_rpow_le hA hd hN hr₁ hqr₁ hq₁
-      (fun i ↦ (hc i).le) hcN)
+  · exact (eLpNorm_sum_indicator_const_mono hA hu₀ _).trans
+      (eLpNorm_sum_indicator_mul_div_rpow_le hA hd hN hr₀ hqr₀ hq₀ (fun i ↦ (hc i).le) hcN)
+  · exact (eLpNorm_sum_indicator_const_mono hA hu₁ _).trans
+      (eLpNorm_sum_indicator_mul_div_rpow_le hA hd hN hr₁ hqr₁ hq₁ (fun i ↦ (hc i).le) hcN)
 
 /-- The cellwise finite-sum estimate when every fibre second mean is finite. -/
 private theorem secondMean_sum_bochnerIndicator_le_of_ne_top [CompleteSpace X₀]
@@ -322,12 +282,8 @@ theorem secondMean_sum_bochnerIndicator_le [CompleteSpace X₀] [CompleteSpace X
   refine secondMean_sum_bochnerIndicator_le_of_ne_top hθ hp hA hμA hd fun i hi ↦ htop ?_
   by_cases h : μ (A i) = 0
   · simp [x', h] at hi
-  have hle : eLpNorm ((A i).indicator fun _ ↦ C.secondMean θ p₀ p₁ (x' i)) p μ ≤
-      eLpNorm g p μ :=
-    eLpNorm_mono_eNorm ((measurable_const.indicator (hA i)).aestronglyMeasurable) fun a ↦ by
-      simpa only [eNorm_eq_self, g] using Finset.single_le_sum
-        (f := fun j ↦ (A j).indicator (fun _ ↦ C.secondMean θ p₀ p₁ (x' j)) a)
-        (fun _ _ ↦ zero_le) (Finset.mem_univ i)
+  have hle := eLpNorm_indicator_const_le_eLpNorm_sum_indicator (μ := μ) (hA i)
+    (fun j ↦ C.secondMean θ p₀ p₁ (x' j)) p
   rw [eLpNorm_indicator_const' (hA i).nullMeasurableSet h hp₀, hi, eNorm_eq_self,
     ENNReal.top_mul (ENNReal.rpow_pos (pos_iff_ne_zero.2 h) (hμA i)).ne'] at hle
   exact top_le_iff.1 hle
