@@ -20,10 +20,12 @@ some set `s` of vertices (the other vertices are isolated; `s` can be empty).
 
 ## Main statements
 
+* `SimpleGraph.largestEigenvalue_sq_add_largestEigenvalue_le_two_mul_card_edgeFinset`:
+  `θ₁² + θ₁ ≤ 2m`.
 * `SimpleGraph.largestEigenvalue_le_stanley`: `θ₁ ≤ (√(8m + 1) - 1) / 2`, with equality if and
   only if `G` is a complete graph on some `s : Finset V` together with isolated vertices.
 
-## Proof
+## Implementation notes
 
 Take an eigenvector `x` for `θ₁`. Cauchy-Schwarz over the neighbourhood of each vertex `i` gives
 `θ₁² x_i² ≤ d(i) ∑_{j ∼ i} x_j² ≤ d(i) (∑_j x_j² - x_i²)`. The sum over `i` is
@@ -91,8 +93,9 @@ private theorem zero_le_stanley_error_terms (x : V → ℝ) :
   rw [lapMatrix_toLinearMap₂']
   positivity
 
-/-- On a nonempty vertex type, `θ₁² + θ₁ ≤ 2m`. -/
-private theorem sq_add_largestEigenvalue_le [Nonempty V] :
+/-- On a nonempty vertex type with `m` edges, the largest adjacency eigenvalue satisfies
+`θ₁² + θ₁ ≤ 2m`. -/
+theorem largestEigenvalue_sq_add_largestEigenvalue_le_two_mul_card_edgeFinset [Nonempty V] :
     G.largestEigenvalue ^ 2 + G.largestEigenvalue ≤ 2 * #G.edgeFinset := by
   obtain ⟨v, -, hv0, hv⟩ := G.exists_nonneg_mulVec_eq_largestEigenvalue_smul
   obtain ⟨j, hj⟩ := Function.ne_iff.1 hv0
@@ -180,12 +183,12 @@ private theorem two_mul_card_edgeFinset_le_of_adj_iff [Nonempty V] {s : Finset V
     nlinarith [hk1]
 
 /-- **Stanley's bound.** `θ₁ ≤ (√(8m+1) - 1)/2`, with equality exactly for a complete
-graph together with isolated vertices. (README 3.5) -/
+graph together with isolated vertices. -/
 theorem largestEigenvalue_le_stanley [Nonempty V] :
     largestEigenvalue G ≤ (√(8 * G.edgeFinset.card + 1) - 1) / 2 ∧
       (largestEigenvalue G = (√(8 * G.edgeFinset.card + 1) - 1) / 2 ↔
         ∃ s : Finset V, ∀ x y, G.Adj x y ↔ x ≠ y ∧ x ∈ s ∧ y ∈ s) := by
-  have hb := G.sq_add_largestEigenvalue_le
+  have hb := G.largestEigenvalue_sq_add_largestEigenvalue_le_two_mul_card_edgeFinset
   have h0 := G.largestEigenvalue_nonneg
   refine ⟨?_, ?_⟩
   · rw [le_div_iff₀ two_pos, le_sub_iff_add_le, Real.le_sqrt (by positivity) (by positivity)]
