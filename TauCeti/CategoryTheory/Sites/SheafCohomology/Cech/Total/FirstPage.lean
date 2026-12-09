@@ -241,9 +241,7 @@ lemma isZero_cokernel_presheafStupidFiltration_map_obj_X (X : Cᵒᵖ) {i : ℤ}
     have := hS.epi_g
     exact IsZero.of_epi (((cokernel.π ((presheafStupidFiltration P).map
       (TauCeti.eIntHomOfLE (lt_add_one q).le))).app X).f i)
-      ((CochainComplex.isZero_stupidFiltration_X (K := P.obj X) hi).of_iso
-        ((HomologicalComplex.eval A _ i).mapIso
-          (eqToIso (CochainComplex.filtrationFunctor_obj_coe _ _ (q + 1)))))
+      (isZero_presheafStupidFiltration_obj_obj_X P X (n := q + 1) hi)
   · -- above it, both pieces are `P(X)`, so the first map is an isomorphism
     refine hS.isIso_f_iff.1 ?_
     have h₁ := isIso_presheafStupidFiltrationι_app_f P X (n := q) (i := i) (by lia)
@@ -265,9 +263,7 @@ instance isIso_whiskerRight_cokernel_π_presheafStupidFiltration_map :
   have (X : Cᵒᵖ) : IsIso ((Functor.whiskerRight (cokernel.π ((presheafStupidFiltration P).map
       (TauCeti.eIntHomOfLE (lt_add_one q).le))) (HomologicalComplex.eval A _ (-(q + 1)))).app X) :=
     (shortExact_cokernelSequence_presheafStupidFiltration_map P q X (-(q + 1))).isIso_g_iff.2
-      ((CochainComplex.isZero_stupidFiltration_X (K := P.obj X) (p := q) (by lia)).of_iso
-        ((HomologicalComplex.eval A _ _).mapIso
-          (eqToIso (CochainComplex.filtrationFunctor_obj_coe _ _ q))))
+      (isZero_presheafStupidFiltration_obj_obj_X P X (n := q) (by lia))
   NatIso.isIso_of_isIso_app _
 
 /-- In the degree `-q-1`, the inclusion of `σ^{≥ -q-1} P` into `P` is an isomorphism. -/

@@ -45,7 +45,8 @@ is the pagewise filtered colimit of the fixed-family spectral sequences.
 ## Main definitions
 
 * `TauCeti.CategoryTheory.presheafStupidFiltration P`: the filtration of a presheaf of complexes
-  by internal degree.
+  by internal degree, whose piece at `n : ℤ` vanishes in the degrees `< -n`
+  (`TauCeti.CategoryTheory.isZero_presheafStupidFiltration_obj_obj_X`).
 * `TauCeti.CategoryTheory.presheafStupidFiltrationι P a`: the inclusion of a piece of that
   filtration into `P`, an isomorphism in the degrees `≥ -a`
   (`TauCeti.CategoryTheory.isIso_presheafStupidFiltrationι_app_f`).
@@ -154,6 +155,15 @@ lemma isIso_presheafStupidFiltrationι_app_f (P : Cᵒᵖ ⥤ CochainComplex A �
     HomologicalComplex.comp_f]
   exact IsIso.comp_isIso' ((HomologicalComplex.eval A _ i).map_isIso (eqToHom _))
     (CochainComplex.isIso_stupidFiltration_arrow_f (K := P.obj X) hi)
+
+omit [HasFiniteProducts C] [HasProducts.{w} A] [HasCoproducts.{0} A] in
+/-- In the degrees `i < -n`, the piece `σ^{≥ -n} P(X)` of the filtration by internal degree
+vanishes. -/
+lemma isZero_presheafStupidFiltration_obj_obj_X (P : Cᵒᵖ ⥤ CochainComplex A ℤ) (X : Cᵒᵖ)
+    {n i : ℤ} (hi : i < -n) : IsZero ((((presheafStupidFiltration P).obj n).obj X).X i) :=
+  (CochainComplex.isZero_stupidFiltration_X (K := P.obj X) hi).of_iso
+    ((HomologicalComplex.eval A _ i).mapIso
+      (eqToIso (CochainComplex.filtrationFunctor_obj_coe _ _ n)))
 
 /-! ### Spectral objects -/
 
