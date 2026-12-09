@@ -43,6 +43,8 @@ path, with `List.insertionSort`.
 * `Digraph.IsSpanningPath.mono`, `Digraph.IsSpanningCycle.mono`: a spanning path or a spanning
   cycle of `D` is one of each digraph `E` on the same vertices with `D ≤ E`, that is, each digraph
   that contains every arc of `D`.
+* `Digraph.IsSpanningCycle.forall_reflTransGen_adj`: a finite digraph with a spanning cycle is
+  strongly connected.
 * `Digraph.isSpanningCycle_finRotate`: for `2 ≤ n`, `finRotate n` is a spanning cycle of the
   digraph on `Fin n` whose arcs go from each `i` to `finRotate n i`.
 -/
@@ -141,6 +143,16 @@ theorem isCycle (hσ : D.IsSpanningCycle σ) : σ.IsCycle :=
 with `D ≤ E`, that is, each digraph that contains every arc of `D`. -/
 theorem mono {E : Digraph W} (hDE : D ≤ E) (hσ : D.IsSpanningCycle σ) : E.IsSpanningCycle σ :=
   ⟨hσ.isCycleOn, hσ.nontrivial, fun v => adj_of_le hDE (hσ.adj v)⟩
+
+/-- Every vertex of a finite digraph with a spanning cycle is reachable from every other vertex. -/
+theorem forall_reflTransGen_adj [Finite W]
+    (hσ : D.IsSpanningCycle σ) (u v : W) : Relation.ReflTransGen D.Adj u v := by
+  obtain ⟨n, rfl⟩ := hσ.isCycleOn.exists_pow_eq' (Set.toFinite _) (Set.mem_univ u)
+    (Set.mem_univ v)
+  induction n with
+  | zero => exact .refl
+  | succ n ih =>
+    simpa [pow_succ', Equiv.Perm.mul_apply] using ih.tail (hσ.adj ((σ ^ n) u))
 
 end IsSpanningCycle
 
