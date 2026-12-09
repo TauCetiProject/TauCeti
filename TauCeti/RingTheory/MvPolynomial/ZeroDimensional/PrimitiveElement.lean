@@ -38,7 +38,8 @@ Neither hypothesis of `Ideal.exists_surjective_aeval_linearForm`, that `k` is in
 `I` has at least `dim A` points, can be dropped in general. Over `𝔽₂` the ideal
 `(x² - x, y² - y)` has the four points of `𝔽₂²` and `dim A = 4`, while every linear form `ℓ`
 satisfies `ℓ² = ℓ` in `A`. Over `ℚ` every linear form in `ℚ[x, y] ⧸ (x², y²)` has `ℓ³ = 0`,
-while `dim A = 4`.
+while `dim A = 4`; over every field no element generates this quotient
+(`MvPolynomial.not_surjective_aeval_mk_span_range_X_sq`).
 -/
 
 public section

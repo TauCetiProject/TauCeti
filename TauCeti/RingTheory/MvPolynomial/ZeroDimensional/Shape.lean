@@ -51,9 +51,10 @@ field `k` and a separably closed `K`, an ideal with finite-dimensional quotient 
 (`TauCeti.card_zeroLocus_eq_finrank_iff_isRadical`).
 Neither the count of points nor the finite dimension can be dropped from the reverse implication.
 The ideal `(X_0 ^ 2, X_1)` of `k[X_0, X_1]` has a two-dimensional quotient and the single point
-`0`, but `x_1 = 0` does not generate the quotient. The ideal `(X_0 - X_1)` has the points
-`(t, t)` with pairwise distinct last coordinates, but its quotient `k[x_1]` is infinite-dimensional
-and `x_1` is not integral.
+`0`, but `x_1 = 0` does not generate the quotient
+(`TauCeti.not_exists_isReducedGroebnerBasis_lex_shape_span_X_sq_X`). The ideal `(X_0 - X_1)` has
+the points `(t, t)` with pairwise distinct last coordinates, but its quotient `k[x_1]` is
+infinite-dimensional and `x_1` is not integral.
 
 ## References
 
