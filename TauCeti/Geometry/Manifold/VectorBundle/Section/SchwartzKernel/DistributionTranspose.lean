@@ -274,11 +274,9 @@ theorem ContinuousLinearMap.IsDensityTranspose.sectionSchwartzKernelDistribution
   -- Both sides integrate the density `y ↦ (B φ) y (u y)`, `u` the test of `W` read from `ψ`.
   rw [sectionSchwartzKernelDistribution_dualDensityProd,
     sectionSchwartzKernelDistribution_dualDensityProd,
-    ← (DualDensityTest.doubleDualEquiv (V := W)).symm_apply_apply ψ,
-    ← BundleDistribution.ofSection_apply_eq_ofSection_doubleDualEquiv_symm,
-    ContinuousLinearEquiv.apply_symm_apply,
-    BundleDistribution.ofSection_apply
-      ((DualDensityTest.doubleDualEquiv ψ).contMDiff.continuous.locallyIntegrableSection J),
+    BundleDistribution.ofSection_apply ((B φ).contMDiff.continuous.locallyIntegrableSection J),
     BundleDistribution.ofSection_apply
       ((A (DualDensityTest.doubleDualEquiv ψ)).contMDiff.continuous.locallyIntegrableSection I)]
-  exact isDensityTranspose_iff.1 hAB φ _
+  -- Evaluating `B φ y` at the test of `W` read from `ψ` is evaluating `ψ y` at `B φ y`.
+  simpa only [DualDensityTest.apply_doubleDualEquiv_apply] using
+    isDensityTranspose_iff.1 hAB φ (DualDensityTest.doubleDualEquiv ψ)
