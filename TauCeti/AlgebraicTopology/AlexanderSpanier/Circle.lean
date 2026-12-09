@@ -72,7 +72,7 @@ of the cylinder (`TauCeti.AlexanderSpanier.cylinderSuspensionEquiv`) identifies
 (`TauCeti.AlexanderSpanier.subsingleton_cohomology_addCircle`) and `H¹(S¹; Λ) ≅ Λ`
 (`TauCeti.AlexanderSpanier.nonempty_linearEquiv_cohomology_one_addCircle`), while `H⁰(S¹; Λ) ≅ Λ`
 because the circle is connected. With real coefficients the angle class of the identity spans
-`H¹(S¹; ℝ)` (`TauCeti.AlexanderSpanier.span_angleClass_id`).
+`H¹(S¹; ℝ)` (`TauCeti.AlexanderSpanier.span_angleClass_id_eq_top`).
 
 Through the suspension isomorphism, the cylinder `S¹ × [0, 1]` relative to its ends
 `S¹ × {0, 1}` has one-dimensional relative cohomology in degrees one and two and none above. This is
@@ -108,7 +108,7 @@ and Zehnder, where cup product with the suspension class is an isomorphism
 * `TauCeti.AlexanderSpanier.finrank_cohomology_zero_addCircle`,
   `TauCeti.AlexanderSpanier.finrank_cohomology_one_addCircle`: with coefficients in `R`, the
   cohomology of the circle has rank one in degrees zero and one.
-* `TauCeti.AlexanderSpanier.span_angleClass_id`: the angle class of the circle spans
+* `TauCeti.AlexanderSpanier.span_angleClass_id_eq_top`: the angle class of the circle spans
   `H¹(ℝ / pℤ; ℝ)`.
 * `TauCeti.AlexanderSpanier.finrank_relativeCohomology_one_addCircle_prod`,
   `TauCeti.AlexanderSpanier.finrank_relativeCohomology_two_addCircle_prod`,
@@ -396,42 +396,6 @@ theorem one_le_cupLength_addCircle (R : Type w) [CommRing R] [Algebra R ℝ] :
     1 ≤ cupLength R (AddCircle p) ℝ :=
   one_le_cupLength_of_ne_zero one_ne_zero (angleClass_id_ne_zero R)
 
-/-- **The circle has cup length at most one**, with coefficients in any algebra `Λ`: it is the
-union of the two compact contractible arcs `[0, p/2]` and `[p/2, p]`, so every product of two
-classes of positive degree vanishes. -/
-theorem cupLength_addCircle_le_one (R : Type w) [CommRing R] (Λ : Type v) [Ring Λ] [Algebra R Λ] :
-    cupLength R (AddCircle p) Λ ≤ 1 := by
-  have hp0 := hp.out
-  have hc₀ := TauCeti.AddCircle.contractibleSpace_range_coe_Icc (p := p) (a := 0) (b := p / 2)
-    (by positivity) (by linarith)
-  have hc₁ := TauCeti.AddCircle.contractibleSpace_range_coe_Icc (p := p) (a := p / 2) (b := p)
-    (by linarith) (by linarith)
-  let K : Fin 2 → Set (AddCircle p) :=
-    ![range fun x : Icc 0 (p / 2) ↦ ((x : ℝ) : AddCircle p),
-      range fun x : Icc (p / 2) p ↦ ((x : ℝ) : AddCircle p)]
-  -- Every point of the circle has a representative in `[0, p)`, which lies in one of the arcs.
-  have hKX : ⋃ i, K i = univ := by
-    refine eq_univ_of_forall fun y ↦ mem_iUnion.2 ?_
-    obtain ⟨t, ht, rfl⟩ : ∃ t ∈ Ico 0 p, (t : AddCircle p) = y :=
-      ⟨_, by simpa using (AddCircle.equivIco p 0 y).property, AddCircle.coe_equivIco⟩
-    rcases le_total t (p / 2) with h | h
-    · exact ⟨0, ⟨t, ht.1, h⟩, rfl⟩
-    · exact ⟨1, ⟨t, h, ht.2.le⟩, rfl⟩
-  have h := cupLength_add_one_le_of_contractibleSpace (R := R) (Λ := Λ) two_ne_zero
-    (K := K) (Fin.forall_fin_two.2 ⟨isCompact_range (by fun_prop), isCompact_range (by fun_prop)⟩)
-    (Fin.forall_fin_two.2 ⟨hc₀, hc₁⟩) hKX
-  rw [Nat.cast_ofNat, ← one_add_one_eq_two] at h
-  exact (ENat.add_le_add_iff_right ENat.one_ne_top).1 h
-
-/-- **The circle has cup length one** in real Alexander–Spanier cohomology. -/
-theorem cupLength_addCircle (R : Type w) [CommRing R] [Algebra R ℝ] :
-    cupLength R (AddCircle p) ℝ = 1 :=
-  le_antisymm (cupLength_addCircle_le_one R ℝ) (one_le_cupLength_addCircle R)
-
-/-! ### The cohomology of the circle -/
-
-section Cohomology
-
 /-- The closed arc `[0, p/2]` of the circle. -/
 private abbrev lowerArc (p : ℝ) : Set (AddCircle p) :=
   range fun x : Icc 0 (p / 2) ↦ ((x : ℝ) : AddCircle p)
@@ -448,6 +412,36 @@ private theorem upperArc_union_lowerArc : upperArc p ∪ lowerArc p = univ := by
   rcases le_total t (p / 2) with h | h
   · exact Or.inr ⟨⟨t, ht.1, h⟩, rfl⟩
   · exact Or.inl ⟨⟨t, h, ht.2.le⟩, rfl⟩
+
+/-- **The circle has cup length at most one**, with coefficients in any algebra `Λ`: it is the
+union of the two compact contractible arcs `[0, p/2]` and `[p/2, p]`, so every product of two
+classes of positive degree vanishes. -/
+theorem cupLength_addCircle_le_one (R : Type w) [CommRing R] (Λ : Type v) [Ring Λ] [Algebra R Λ] :
+    cupLength R (AddCircle p) Λ ≤ 1 := by
+  have hp0 := hp.out
+  have hc₀ := TauCeti.AddCircle.contractibleSpace_range_coe_Icc (p := p) (a := 0) (b := p / 2)
+    (by positivity) (by linarith)
+  have hc₁ := TauCeti.AddCircle.contractibleSpace_range_coe_Icc (p := p) (a := p / 2) (b := p)
+    (by linarith) (by linarith)
+  let K : Fin 2 → Set (AddCircle p) := ![lowerArc p, upperArc p]
+  have hKX : ⋃ i, K i = univ := by
+    refine eq_univ_of_forall fun y ↦ mem_iUnion.2 ?_
+    rcases upperArc_union_lowerArc.ge (mem_univ y) with h | h
+    exacts [⟨1, h⟩, ⟨0, h⟩]
+  have h := cupLength_add_one_le_of_contractibleSpace (R := R) (Λ := Λ) two_ne_zero
+    (K := K) (Fin.forall_fin_two.2 ⟨isCompact_range (by fun_prop), isCompact_range (by fun_prop)⟩)
+    (Fin.forall_fin_two.2 ⟨hc₀, hc₁⟩) hKX
+  rw [Nat.cast_ofNat, ← one_add_one_eq_two] at h
+  exact (ENat.add_le_add_iff_right ENat.one_ne_top).1 h
+
+/-- **The circle has cup length one** in real Alexander–Spanier cohomology. -/
+theorem cupLength_addCircle (R : Type w) [CommRing R] [Algebra R ℝ] :
+    cupLength R (AddCircle p) ℝ = 1 :=
+  le_antisymm (cupLength_addCircle_le_one R ℝ) (one_le_cupLength_addCircle R)
+
+/-! ### The cohomology of the circle -/
+
+section Cohomology
 
 /-- A point of the lower arc lies on the upper arc exactly when it is one of the two common
 endpoints `0` and `p/2`. -/
@@ -487,19 +481,8 @@ private theorem coe_lowerArcHomeomorph_mem_upperArc_iff (t : I) :
   have h2 : p / 2 ≠ 0 := (half_pos hp.out).ne'
   rw [coe_lowerArcHomeomorph, coe_mem_upperArc_iff
     ⟨mul_nonneg (half_pos hp.out).le t.property.1,
-      mul_le_of_le_one_right (half_pos hp.out).le t.property.2⟩,
-    Subtype.ext_iff, Subtype.ext_iff, Icc.coe_zero, Icc.coe_one, mul_eq_zero,
-    or_iff_right h2]
-  refine or_congr_right ⟨fun h ↦ mul_left_cancel₀ h2 (h.trans (mul_one _).symm), fun h ↦ ?_⟩
-  rw [h, mul_one]
-
-/-- The cylinder `pt × I` over a point, as the lower arc of the circle. -/
-private def lowerArcPairMap : C(Unit × I, lowerArc p) :=
-  (lowerArcHomeomorph p).toContinuousMap.comp ContinuousMap.snd
-
-/-- The lower arc of the circle, as the cylinder `pt × I` over a point. -/
-private def lowerArcPairInv : C(lowerArc p, Unit × I) :=
-  ContinuousMap.prodMk (ContinuousMap.const _ ()) (lowerArcHomeomorph p).symm.toContinuousMap
+      mul_le_of_le_one_right (half_pos hp.out).le t.property.2⟩]
+  simp [h2]
 
 /-- The lower arc relative to its endpoints is the cylinder `pt × I` over a point relative to its
 ends: the relative cohomology of the two pairs agrees, through the homeomorphism
@@ -509,20 +492,17 @@ private def lowerArcPairIso (R : Type w) [Ring R] (M : Type v) [AddCommGroup M] 
     relativeCohomology R M (lowerArc p ↓∩ upperArc p) n ≅
       relativeCohomology R M (univ ×ˢ {0, 1} : Set (Unit × I)) n :=
   have : CompactSpace (lowerArc p) := isCompact_iff_compactSpace.1 (isCompact_range (by fun_prop))
-  have hgf : lowerArcPairInv.comp lowerArcPairMap = ContinuousMap.id (Unit × I) := by
-    ext ⟨⟨⟩, t⟩
-    simp [lowerArcPairMap, lowerArcPairInv]
-  have hfg : lowerArcPairMap.comp lowerArcPairInv = ContinuousMap.id (lowerArc p) := by
-    ext x
-    simp [lowerArcPairMap, lowerArcPairInv]
+  let e : Unit × I ≃ₜ lowerArc p := (Homeomorph.punitProd I).trans (lowerArcHomeomorph p)
   relativeCohomologyIsoOfHomotopicWith R M (isClosed_univ.prod (by simp))
     ((isCompact_range (by fun_prop)).isClosed.preimage continuous_subtypeVal)
-    (f := lowerArcPairMap) (g := lowerArcPairInv)
+    (f := e.toContinuousMap) (g := e.symm.toContinuousMap)
     (fun x hx ↦ (coe_lowerArcHomeomorph_mem_upperArc_iff x.2).2 (by simpa using hx.2))
-    (fun x hx ↦ ⟨trivial, by
-      simpa [lowerArcPairInv] using (coe_lowerArcHomeomorph_mem_upperArc_iff (p := p)
-        ((lowerArcHomeomorph p).symm x)).1 (by rw [Homeomorph.apply_symm_apply]; exact hx)⟩)
-    (by rw [hgf]; exact .refl _ (mapsTo_id _)) (by rw [hfg]; exact .refl _ (mapsTo_id _)) n
+    (fun x hx ↦ by
+      obtain ⟨y, rfl⟩ := e.surjective x
+      rw [Homeomorph.coe_toContinuousMap, e.symm_apply_apply]
+      simpa using (coe_lowerArcHomeomorph_mem_upperArc_iff y.2).1 hx)
+    (by rw [e.symm_comp_toContinuousMap]; exact .refl _ (mapsTo_id _))
+    (by rw [e.toContinuousMap_comp_symm]; exact .refl _ (mapsTo_id _)) n
 
 /-- The cohomology of the circle in degree `j + 1` is the cohomology of a point in degree `j`. The
 map `H^{j+1}(S¹, A) → H^{j+1}(S¹)` from the pair of the circle and its contractible upper arc `A` is
@@ -553,17 +533,18 @@ theorem subsingleton_cohomology_addCircle (R : Type w) [CommRing R] (Λ : Type v
   have := subsingleton_cohomology (R := R) (M := Λ) (X := Unit) (n := j) (by omega)
   exact (cohomologySuccAddCircleEquiv R Λ j).toEquiv.subsingleton
 
-/-- **The first cohomology of the circle** is free of rank one: `H¹(ℝ / pℤ; Λ) ≅ Λ`. -/
+/-- **The first cohomology of the circle** is isomorphic to the coefficients:
+`H¹(ℝ / pℤ; Λ) ≅ Λ` as `R`-modules. -/
 theorem nonempty_linearEquiv_cohomology_one_addCircle (R : Type w) [CommRing R] (Λ : Type v)
     [Ring Λ] [Algebra R Λ] : Nonempty (Λ ≃ₗ[R] cohomology R (AddCircle p) Λ 1) :=
-  ⟨(cohomologyZeroEquivOfPreconnectedSpace R Unit Λ).trans
+  ⟨(cohomologyZeroEquivOfConnectedSpace R Unit Λ).trans
     (cohomologySuccAddCircleEquiv R Λ 0).symm⟩
 
 omit hp in
 /-- **The circle is connected**, so its cohomology in degree zero is one-dimensional. -/
 theorem finrank_cohomology_zero_addCircle (R : Type w) [CommRing R] [StrongRankCondition R] :
     Module.finrank R (cohomology R (AddCircle p) R 0) = 1 := by
-  rw [← (cohomologyZeroEquivOfPreconnectedSpace R (AddCircle p) R).finrank_eq,
+  rw [← (cohomologyZeroEquivOfConnectedSpace R (AddCircle p) R).finrank_eq,
     Module.finrank_self]
 
 /-- **The first cohomology of the circle is one-dimensional.** -/
@@ -574,7 +555,7 @@ theorem finrank_cohomology_one_addCircle (R : Type w) [CommRing R] [StrongRankCo
 
 /-- **The angle class spans the first real cohomology of the circle**: every class of
 `H¹(ℝ / pℤ; ℝ)` is a real multiple of the angle class of the identity, which is nonzero. -/
-theorem span_angleClass_id :
+theorem span_angleClass_id_eq_top :
     Submodule.span ℝ {angleClass ℝ (ContinuousMap.id (AddCircle p))} = ⊤ :=
   (finrank_eq_one_iff_of_ne_zero _ (angleClass_id_ne_zero ℝ)).1
     (finrank_cohomology_one_addCircle ℝ)
