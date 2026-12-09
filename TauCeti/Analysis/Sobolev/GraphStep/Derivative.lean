@@ -69,8 +69,8 @@ theorem MemWkp.memWkp_of_hasWeakFDerivOn (hu : MemWkp (k + 1) p Ω u μ)
     (b.equivFunL.arrowCongr (.refl ℝ X)).trans (ContinuousLinearEquiv.piRing _)
   have hΦ (A : E →L[ℝ] X) : Φ A = fun i => A (b i) := by
     funext i
-    simp only [Φ, ContinuousLinearEquiv.trans_apply]
-    exact congrArg A (Basis.equivFun_symm_single b i)
+    simp [Φ, ContinuousLinearEquiv.piRing, LinearEquiv.piRing_apply,
+      Module.Basis.equivFunL_symm_apply, Pi.single_apply]
   have hΦ_symm (f : Fin (Module.finrank ℝ E) → X) :
       Φ.symm f = ∑ i, StrongDual.smulRightL ℝ E X (b.coord i).toContinuousLinearMap (f i) := by
     refine Φ.symm_apply_eq.2 ?_
