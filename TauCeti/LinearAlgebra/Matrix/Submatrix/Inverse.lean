@@ -18,7 +18,7 @@ principal block `Q_{AA}` is invertible. Splitting the rows `Q_{A,·}` of `Q` int
 vector through its precision matrix.
 
 It also records the covariance and cross-product identities for these normalized rows, and, for
-an embedding `e : r ↪ n` of the rows of an `n × r` matrix `x` whose square block
+a selection `e : r → n` of rows of an `n × r` matrix `x` whose square block
 `x' = x.submatrix e id` is invertible, that the rows `e` of `x * x'⁻¹` form the identity matrix.
 
 ## Main results
@@ -109,9 +109,9 @@ theorem inv_submatrix_mul_mul_inv_mul_transpose_submatrix_eq_zero {m n : Type*}
   rw [Matrix.mul_assoc (Q.submatrix e e)⁻¹, submatrix_id_mul_nonsing_inv hdet, Matrix.mul_assoc,
     hselect, Matrix.mul_zero]
 
-section Embedding
+section RowSelection
 
-variable {r n : Type*} [Fintype r] [DecidableEq r] {e : r ↪ n} {x : Matrix n r α}
+variable {r n : Type*} [Fintype r] [DecidableEq r] {e : r → n} {x : Matrix n r α}
 
 /-- If the block `x' = x.submatrix e id` of the rows `e` of `x` is invertible, the rows `e` of
 `x * x'⁻¹` form the identity matrix. -/
@@ -125,6 +125,6 @@ theorem mul_nonsing_inv_submatrix_apply_self (h : IsUnit (x.submatrix e id).det)
     (x * (x.submatrix e id)⁻¹) (e c) b = (1 : Matrix r r α) c b :=
   congrFun₂ (submatrix_mul_nonsing_inv_submatrix h) c b
 
-end Embedding
+end RowSelection
 
 end Matrix

@@ -185,10 +185,12 @@ theorem exists_isAnnihilatingRow_of_one_le {a : n}
   -- The row `a` of the matrix `(x'' x'⁻¹, -1)` annihilates `x`.
   let μ : n → K := Function.extend ι (y a) 0 - Pi.single a 1
   have μ_apply (c : r) : μ (ι c) = y a c := by
-    simp [μ, ι.injective.extend_apply, show ι c ≠ a from fun h ↦ ha ⟨c, h⟩]
+    have hca : ι c ≠ a := fun h ↦ ha ⟨c, h⟩
+    simp [μ, ι.injective.extend_apply, hca]
   have μ_le (c : n) (hc : c ∉ Set.range ι) : v (μ c) ≤ 1 := by
-    rw [show μ c = -(Pi.single a 1 : n → K) c by
-      simp [μ, Function.extend_apply' _ _ _ fun ⟨d, hd⟩ ↦ hc ⟨d, hd⟩], Valuation.map_neg]
+    have hμc : μ c = -(Pi.single a 1 : n → K) c := by
+      simp [μ, Function.extend_apply' _ _ _ fun ⟨d, hd⟩ ↦ hc ⟨d, hd⟩]
+    rw [hμc, Valuation.map_neg]
     by_cases hca : c = a <;> simp [hca]
   have hyx : y * x.submatrix ι id = x := nonsing_inv_mul_cancel_right _ _ h
   have hμ : μ ᵥ* x = 0 := by
