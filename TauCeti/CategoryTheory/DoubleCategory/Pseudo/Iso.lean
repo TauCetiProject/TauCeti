@@ -677,6 +677,28 @@ theorem hcomp_hcomp_eq_associator_vcomp {a b c d a' b' c' d' : D}
     ← vcomp_vcomp_globular,
     PseudoDoubleCategory.associator_naturality]
 
+/-- Reassociate a four-fold horizontal pasting whose outer factors are identity cells so the two
+inner cells are pasted directly together. -/
+theorem hcomp_hcomp_cellId_mid {a b c d e c₁ : D}
+    (x : Loose a b) {m₁ : Loose b c} {m₂ : Loose b c₁}
+    {n₁ : Loose c d} {n₂ : Loose c₁ d} (y : Loose d e) {g : c ⟶ c₁}
+    (α : Cell m₁ m₂ (𝟙 b) g) (β : Cell n₁ n₂ g (𝟙 d)) :
+    hcomp (hcomp (cellId x) α) (hcomp β (cellId y)) =
+      vcomp
+        (vcomp (associator x m₁ (n₁ ⊙ y))
+          (hcomp (cellId x) (associatorInv m₁ n₁ y))
+          (Category.id_comp _) (Category.id_comp _))
+        (vcomp (hcomp (cellId x) (hcomp (hcomp α β) (cellId y)))
+          (vcomp (hcomp (cellId x) (associator m₂ n₂ y))
+            (associatorInv x m₂ (n₂ ⊙ y))
+            (Category.id_comp _) (Category.id_comp _))
+          (Category.id_comp _) (Category.id_comp _))
+        (Category.id_comp _) (Category.id_comp _) := by
+  rw [hcomp_hcomp_eq_associator_vcomp (cellId x) α (hcomp β (cellId y)),
+    hcomp_hcomp_eq_associatorInv_vcomp α β (cellId y),
+    hcomp_cellId_vcomp, hcomp_cellId_vcomp]
+  simp only [← Globular.comp_def, Globular.comp_assoc]
+
 @[simp]
 theorem leftUnitorInv_vcomp_hcomp_unitCell_vcomp_leftUnitor {a b c d : D}
     {m : Loose a b} {n : Loose c d} {f : a ⟶ c} {g : b ⟶ d} (α : Cell m n f g) :

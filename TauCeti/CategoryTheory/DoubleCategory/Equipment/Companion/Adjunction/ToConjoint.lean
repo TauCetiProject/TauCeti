@@ -47,21 +47,6 @@ variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
 
 namespace Companion
 
--- Unfold LooseBicat 2-cell composites and unitors/associators to vcomp form.
-local macro "looseBicat_simpa" " using " h:term : tactic =>
-  `(tactic| (
-    have h_lb_ := $h
-    simp only [LooseBicat.id_def, LooseBicat.comp_def,
-      LooseBicat.hom_id_def, LooseBicat.hom_comp_def,
-      LooseBicat.leftUnitor_hom, LooseBicat.leftUnitor_inv,
-      LooseBicat.rightUnitor_hom, LooseBicat.rightUnitor_inv,
-      LooseBicat.associator_hom, LooseBicat.associator_inv,
-      LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def,
-      Globular.id_def, Globular.whiskerLeft_def, Globular.whiskerRight_def,
-      ← Globular.comp_def, Globular.comp_assoc] at h_lb_ ⊢
-    try simp only [Globular.comp_def] at h_lb_ ⊢
-    exact h_lb_))
-
 /-! ### Conjoint from a right adjoint of a companion -/
 
 private theorem toConjoint_unit_vcomp_counit_mid_aux {a b : D} {f : a ⟶ b} (F : Companion f)
@@ -87,35 +72,46 @@ private theorem toConjoint_unit_vcomp_counit_mid_aux {a b : D} {f : a ⟶ b} (F 
             (Category.id_comp _) (Category.id_comp _))
           (Category.comp_id _) (Category.id_comp _))
         (Category.id_comp _) (Category.id_comp _) := by
-  let f' : (⟨a⟩ : LooseBicat D) ⟶ ⟨b⟩ := F.loose
-  let r' : (⟨b⟩ : LooseBicat D) ⟶ ⟨a⟩ := r
-  have hcm1 : cellId (f' ≫ r') = hcomp (cellId F.loose) (cellId r) :=
-    (PseudoDoubleCategory.hcomp_cellId F.loose r).symm
-  have hswap :
-      vcomp (hcomp (cellId F.loose) (hcomp (cellId r) F.unit))
-          (hcomp F.counit (cellId (r' ≫ f'))) (Category.id_comp _) (Category.comp_id _) =
-        vcomp (hcomp F.counit (cellId (r ⊙ looseId a)))
-          (hcomp (cellId (looseId b)) (hcomp (cellId r) F.unit))
-          (Category.comp_id _) (Category.id_comp _) :=
-    vcomp_hcomp_cellId_swap F.counit (hcomp (cellId r) F.unit)
-  conv_lhs =>
-    rw [← vcomp_globular_vcomp]; arg 1
-    rw [vcomp_hcomp_cellId_swap (m₁ := looseId a) adj.unit F.unit]
-  rw [globular_vcomp_vcomp]
-  conv_lhs =>
-    arg 2; rw [hcm1, ← vcomp_globular_vcomp]; arg 1
-    rw [PseudoDoubleCategory.associator_naturality (cellId F.loose) (cellId r) F.unit]
-  conv_lhs =>
-    arg 2; rw [globular_vcomp_vcomp]; arg 2; arg 2; rw [← globular_vcomp_vcomp]; arg 1
-    rw [vcomp_hcomp_cellId_swap (n₂ := looseId b) F.counit adj.counit]
-  conv_lhs =>
-    arg 2; arg 2; rw [vcomp_globular_vcomp, ← vcomp_vcomp_globular]; arg 1; rw [hswap]
-  conv_lhs => arg 2; arg 2; rw [vcomp_vcomp_globular]
-  conv_lhs =>
-    arg 2; rw [← globular_vcomp_vcomp]; arg 1
-    rw [← PseudoDoubleCategory.hcomp_cellId r (looseId a),
-      ← PseudoDoubleCategory.associator_naturality F.counit (cellId r) (cellId (looseId a))]
-  rw [vcomp_globular_vcomp]
+  let tail := vcomp (hcomp (cellId (looseId b)) adj.counit) (rightUnitor (looseId b))
+    (Category.id_comp _) (Category.comp_id _)
+  have h₁ : vcomp (hcomp (cellId (looseId a)) F.unit) (hcomp adj.unit (cellId F.loose))
+        (Category.id_comp _) (Category.comp_id _) =
+      vcomp (hcomp adj.unit (cellId (looseId a))) (hcomp (cellId (F.loose ⊙ r)) F.unit)
+        (Category.comp_id _) (Category.id_comp _) :=
+    vcomp_hcomp_cellId_swap (m₁ := looseId a) adj.unit F.unit
+  have h₂ : vcomp (hcomp (cellId (F.loose ⊙ r)) F.unit) (associator F.loose r F.loose)
+        (Category.id_comp _) (Category.comp_id _) =
+      vcomp (associator F.loose r (looseId a)) (hcomp (cellId F.loose) (hcomp (cellId r) F.unit))
+        (Category.id_comp _) (Category.id_comp _) := by
+    rw [← PseudoDoubleCategory.hcomp_cellId F.loose r]
+    exact PseudoDoubleCategory.associator_naturality (cellId F.loose) (cellId r) F.unit
+  have h₄₅ : vcomp (hcomp (cellId F.loose) adj.counit)
+        (vcomp (hcomp F.counit (cellId (looseId b))) (rightUnitor (looseId b))
+          (Category.comp_id _) (Category.comp_id _)) (Category.id_comp _) (Category.comp_id _) =
+      vcomp (hcomp F.counit (cellId (r ⊙ F.loose))) tail
+        (Category.comp_id _) (Category.comp_id _) := by
+    rw [← globular_vcomp_vcomp, vcomp_hcomp_cellId_swap (n₂ := looseId b) F.counit adj.counit,
+      vcomp_globular_vcomp]
+    -- `r ≫ F.loose` is definitionally `r ⊙ F.loose` in `LooseBicat D`.
+    rfl
+  have hswap : vcomp (hcomp (cellId F.loose) (hcomp (cellId r) F.unit))
+        (vcomp (hcomp F.counit (cellId (r ⊙ F.loose))) tail
+          (Category.comp_id _) (Category.comp_id _)) (Category.id_comp _) (Category.comp_id _) =
+      vcomp (hcomp F.counit (cellId (r ⊙ looseId a)))
+        (vcomp (hcomp (cellId (looseId b)) (hcomp (cellId r) F.unit)) tail
+          (Category.id_comp _) (Category.comp_id _)) (Category.comp_id _) (Category.id_comp _) := by
+    rw [← vcomp_vcomp_globular, vcomp_hcomp_cellId_swap F.counit (hcomp (cellId r) F.unit),
+      vcomp_vcomp_globular]
+  have h₅ : vcomp (associator F.loose r (looseId a)) (hcomp F.counit (cellId (r ⊙ looseId a)))
+        (Category.id_comp _) (Category.id_comp _) =
+      vcomp (hcomp (hcomp F.counit (cellId r)) (cellId (looseId a)))
+        (associator (looseId b) r (looseId a)) (Category.comp_id _) (Category.id_comp _) := by
+    rw [← PseudoDoubleCategory.hcomp_cellId r (looseId a)]
+    exact (PseudoDoubleCategory.associator_naturality F.counit (cellId r) (cellId (looseId a))).symm
+  rw [← vcomp_globular_vcomp, h₁, globular_vcomp_vcomp]
+  congr 1
+  rw [h₄₅, ← vcomp_globular_vcomp, h₂, globular_vcomp_vcomp, hswap,
+    ← globular_vcomp_vcomp, h₅, vcomp_globular_vcomp]
 
 private theorem toConjoint_unit_vcomp_counit_mid {a b : D} {f : a ⟶ b} (F : Companion f)
     {r : Loose b a}
@@ -140,16 +136,24 @@ private theorem toConjoint_unit_vcomp_counit_mid {a b : D} {f : a ⟶ b} (F : Co
             (rightUnitor (looseId b)) (Category.id_comp _) (Category.comp_id _))
           (Category.id_comp _) (Category.id_comp _))
         (Category.comp_id _) (Category.id_comp _) := by
-  rw [toConjoint_unit_vcomp_counit_mid_aux]
-  conv_lhs =>
-    rw [← globular_vcomp_vcomp]; arg 1
-    rw [← PseudoDoubleCategory.interchange adj.unit (hcomp F.counit (cellId r))
-        (cellId (looseId a)) (cellId (looseId a))
-        (Category.id_comp _) (Category.id_comp _) (Category.id_comp _),
-      PseudoDoubleCategory.id_vcomp]
-  conv_lhs =>
-    arg 2; arg 2; rw [← vcomp_vcomp_globular]; arg 1
-    rw [← hcomp_cellId_vcomp (looseId b) (hcomp (cellId r) F.unit) adj.counit (Category.comp_id _)]
+  have hL :
+      vcomp (hcomp adj.unit (cellId (looseId a)))
+          (hcomp (hcomp F.counit (cellId r)) (cellId (looseId a)))
+          (Category.id_comp _) (Category.id_comp _) =
+        hcomp (vcomp adj.unit (hcomp F.counit (cellId r))
+            (Category.id_comp _) (Category.id_comp _)) (cellId (looseId a)) := by
+    rw [← hcomp_vcomp_cellId]
+  have hR :
+      vcomp (hcomp (cellId (looseId b)) (hcomp (cellId r) F.unit))
+          (vcomp (hcomp (cellId (looseId b)) adj.counit) (rightUnitor (looseId b))
+            (Category.id_comp _) (Category.comp_id _))
+          (Category.id_comp _) (Category.comp_id _) =
+        vcomp (hcomp (cellId (looseId b))
+            (vcomp (hcomp (cellId r) F.unit) adj.counit
+              (Category.id_comp _) (Category.comp_id _)))
+          (rightUnitor (looseId b)) (Category.id_comp _) (Category.comp_id _) := by
+    rw [← vcomp_vcomp_globular, ← hcomp_cellId_vcomp]
+  rw [toConjoint_unit_vcomp_counit_mid_aux, ← globular_vcomp_vcomp, hL, hR]
 
 private theorem toConjoint_unit_vcomp_counit_top_bot {a b : D} {f : a ⟶ b} {r : Loose b a}
     (U : Cell (looseId a) (looseId b ⊙ r) f (𝟙 a))
@@ -234,7 +238,11 @@ private theorem toConjoint_unit_vcomp_counit {a b : D} {f : a ⟶ b} (F : Compan
             (Category.id_comp _) (Category.id_comp _))
           (Category.id_comp _) (Category.id_comp _) =
         cellId F.loose := by
-    looseBicat_simpa using adj.left_triangle_eq_id
+    simpa only [LooseBicat.hom_id_def, LooseBicat.hom_comp_def, LooseBicat.leftUnitor_inv,
+      LooseBicat.rightUnitor_hom, LooseBicat.associator_hom, LooseBicat.whiskerLeft_def,
+      LooseBicat.whiskerRight_def, Globular.id_def, Globular.whiskerLeft_def,
+      Globular.whiskerRight_def, ← Globular.comp_def, Globular.comp_assoc] using
+      adj.left_triangle_eq_id
   conv_rhs =>
     rw [← F.unit_vcomp_counit]
     arg 1
@@ -276,23 +284,7 @@ private theorem toConjoint_hcomp_counit_unit {a b : D} {f : a ⟶ b} (F : Compan
     PseudoDoubleCategory.interchange (hcomp (cellId r) F.unit) adj.counit
       (hcomp F.counit (cellId r)) (leftUnitor r)
       (Category.comp_id _) (Category.comp_id f) (Category.comp_id _)]
-  have hmid :
-      hcomp (hcomp (cellId r) F.unit) (hcomp F.counit (cellId r)) =
-        vcomp
-          (vcomp (associator r (looseId a) (F.loose ⊙ r))
-            (hcomp (cellId r) (associatorInv (looseId a) F.loose r))
-            (Category.id_comp _) (Category.id_comp _))
-          (vcomp (hcomp (cellId r) (hcomp (hcomp F.unit F.counit) (cellId r)))
-            (vcomp (hcomp (cellId r) (associator F.loose (looseId b) r))
-              (associatorInv r F.loose (looseId b ⊙ r))
-              (Category.id_comp _) (Category.id_comp _))
-            (Category.id_comp _) (Category.id_comp _))
-          (Category.id_comp _) (Category.id_comp _) := by
-    rw [hcomp_hcomp_eq_associator_vcomp (cellId r) F.unit (hcomp F.counit (cellId r)),
-      hcomp_hcomp_eq_associatorInv_vcomp F.unit F.counit (cellId r),
-      hcomp_cellId_vcomp, hcomp_cellId_vcomp]
-    simp only [← Globular.comp_def, Globular.comp_assoc]
-  rw [hmid, F.hcomp_unit_counit,
+  rw [hcomp_hcomp_cellId_mid r r F.unit F.counit, F.hcomp_unit_counit,
     hcomp_eq_vcomp_right (m₂ := r ⊙ looseId a) (n₁ := looseId a) (rightUnitorInv r) adj.unit,
     hcomp_eq_vcomp_right (m₂ := looseId b) (n₁ := looseId b ⊙ r) adj.counit (leftUnitor r)]
   let a' : LooseBicat D := ⟨a⟩; let b' : LooseBicat D := ⟨b⟩
@@ -307,7 +299,14 @@ private theorem toConjoint_hcomp_counit_unit {a b : D} {f : a ⟶ b} (F : Compan
     rw [← adj'.right_triangle_eq_id]
     bicategory
   dsimp only [a', b', f', g', adj'] at hbicat
-  looseBicat_simpa using hbicat
+  simp only [LooseBicat.hom_id_def, LooseBicat.hom_comp_def,
+    LooseBicat.leftUnitor_hom, LooseBicat.rightUnitor_inv,
+    LooseBicat.associator_hom, LooseBicat.associator_inv,
+    LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def,
+    Globular.whiskerLeft_def, Globular.whiskerRight_def,
+    ← Globular.comp_def, Globular.comp_assoc] at hbicat ⊢
+  simp only [Globular.comp_def] at hbicat ⊢
+  exact hbicat
 
 /-- Construct a conjoint of `f` from a companion `F : Companion f` and a right adjoint `r` of
 `F.loose` in `LooseBicat D`. -/
@@ -415,7 +414,13 @@ private theorem adjunction_toConjoint_unit {a b : D} {f : a ⟶ b} (F : Companio
       adj'.unit := by
     bicategory
   dsimp only [a', b', f', g', adj'] at hbicat
-  looseBicat_simpa using hbicat
+  simp only [LooseBicat.hom_comp_def, LooseBicat.leftUnitor_hom, LooseBicat.leftUnitor_inv,
+    LooseBicat.rightUnitor_inv, LooseBicat.associator_hom, LooseBicat.associator_inv,
+    LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def,
+    Globular.whiskerLeft_def, Globular.whiskerRight_def,
+    ← Globular.comp_def, Globular.comp_assoc] at hbicat ⊢
+  simp only [Globular.comp_def] at hbicat ⊢
+  exact hbicat
 
 private theorem adjunction_toConjoint_counit_split {a b : D} {f : a ⟶ b} (F : Companion f)
     {r : Loose b a}
@@ -465,7 +470,13 @@ private theorem adjunction_toConjoint_counit {a b : D} {f : a ⟶ b} (F : Compan
         (ρ_ (g' ≫ f')).hom) ≫ (adj'.counit : g' ≫ f' ⟶ 𝟙 b') = adj'.counit := by
     bicategory
   dsimp only [a', b', f', g', adj'] at hbicat
-  looseBicat_simpa using hbicat
+  simp only [LooseBicat.hom_comp_def, LooseBicat.leftUnitor_hom, LooseBicat.rightUnitor_hom,
+    LooseBicat.rightUnitor_inv, LooseBicat.associator_hom, LooseBicat.associator_inv,
+    LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def,
+    Globular.whiskerLeft_def, Globular.whiskerRight_def,
+    ← Globular.comp_def, Globular.comp_assoc] at hbicat ⊢
+  simp only [Globular.comp_def] at hbicat ⊢
+  exact hbicat
 
 /-- Forming the companion–conjoint adjunction for `F.toConjoint adj` recovers `adj`. -/
 @[simp]

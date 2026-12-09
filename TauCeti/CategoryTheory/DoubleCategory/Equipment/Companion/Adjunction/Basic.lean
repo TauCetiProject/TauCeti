@@ -58,21 +58,6 @@ variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
 
 namespace Companion
 
--- Unfold LooseBicat 2-cell composites and unitors/associators to vcomp form.
-local macro "looseBicat_simpa" " using " h:term : tactic =>
-  `(tactic| (
-    have h_lb_ := $h
-    simp only [LooseBicat.id_def, LooseBicat.comp_def,
-      LooseBicat.hom_id_def, LooseBicat.hom_comp_def,
-      LooseBicat.leftUnitor_hom, LooseBicat.leftUnitor_inv,
-      LooseBicat.rightUnitor_hom, LooseBicat.rightUnitor_inv,
-      LooseBicat.associator_hom, LooseBicat.associator_inv,
-      LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def,
-      Globular.id_def, Globular.whiskerLeft_def, Globular.whiskerRight_def,
-      ← Globular.comp_def, Globular.comp_assoc] at h_lb_ ⊢
-    try simp only [Globular.comp_def] at h_lb_ ⊢
-    exact h_lb_))
-
 /-! ### The adjunction `f_! ⊣ f^*` -/
 
 private theorem adjunction_left_triangle_mid {a b : D} {f : a ⟶ b}
@@ -211,42 +196,32 @@ private theorem adjunction_right_triangle {a b : D} {f : a ⟶ b}
   rw [← Globular.comp_assoc, h3, Globular.comp_def,
     PseudoDoubleCategory.id_vcomp, G.hcomp_counit_unit, ← Globular.comp_def]
 
+private def adjunctionUnit {a b : D} {f : a ⟶ b} (F : Companion f) (G : Conjoint f) :
+    (𝟙 (⟨a⟩ : LooseBicat D) : (⟨a⟩ : LooseBicat D) ⟶ ⟨a⟩) ⟶
+      (F.loose : (⟨a⟩ : LooseBicat D) ⟶ ⟨b⟩) ≫ (G.loose : (⟨b⟩ : LooseBicat D) ⟶ ⟨a⟩) :=
+  vcomp (leftUnitorInv (looseId a)) (hcomp F.unit G.unit)
+    (Category.id_comp _) (Category.id_comp _)
+
+private def adjunctionCounit {a b : D} {f : a ⟶ b} (F : Companion f) (G : Conjoint f) :
+    (G.loose : (⟨b⟩ : LooseBicat D) ⟶ ⟨a⟩) ≫ (F.loose : (⟨a⟩ : LooseBicat D) ⟶ ⟨b⟩) ⟶
+      𝟙 (⟨b⟩ : LooseBicat D) :=
+  vcomp (hcomp G.counit F.counit) (leftUnitor (looseId b))
+    (Category.id_comp _) (Category.id_comp _)
+
 /-- A companion `F` and a conjoint `G` of the same tight arrow `f : a ⟶ b` form an adjunction
 `F.loose ⊣ G.loose` in `LooseBicat D`. -/
 def adjunction {a b : D} {f : a ⟶ b} (F : Companion f) (G : Conjoint f) :
     Bicategory.Adjunction (B := LooseBicat D) (a := ⟨a⟩) (b := ⟨b⟩) F.loose G.loose where
-  unit :=
-    vcomp (leftUnitorInv (looseId a)) (hcomp F.unit G.unit)
-      (Category.id_comp _) (Category.id_comp _)
-  counit :=
-    vcomp (hcomp G.counit F.counit) (leftUnitor (looseId b))
-      (Category.id_comp _) (Category.id_comp _)
+  unit := adjunctionUnit F G
+  counit := adjunctionCounit F G
   left_triangle := by
-    let a' : LooseBicat D := ⟨a⟩; let b' : LooseBicat D := ⟨b⟩
-    let f' : a' ⟶ b' := F.loose; let g' : b' ⟶ a' := G.loose
-    let u : 𝟙 a' ⟶ f' ≫ g' :=
-      vcomp (leftUnitorInv (looseId a)) (hcomp F.unit G.unit)
-        (Category.id_comp _) (Category.id_comp _)
-    let e : g' ≫ f' ⟶ 𝟙 b' :=
-      vcomp (hcomp G.counit F.counit) (leftUnitor (looseId b))
-        (Category.id_comp _) (Category.id_comp _)
-    change Bicategory.leftZigzag u e = (λ_ f').hom ≫ (ρ_ f').inv
     rw [Bicategory.leftZigzag_eq]
-    dsimp only [a', b', f', g', u, e]
-    looseBicat_simpa using adjunction_left_triangle F G
+    simpa [adjunctionUnit, adjunctionCounit, Globular.whiskerLeft_def,
+      Globular.whiskerRight_def, ← Globular.comp_def] using adjunction_left_triangle F G
   right_triangle := by
-    let a' : LooseBicat D := ⟨a⟩; let b' : LooseBicat D := ⟨b⟩
-    let f' : a' ⟶ b' := F.loose; let g' : b' ⟶ a' := G.loose
-    let u : 𝟙 a' ⟶ f' ≫ g' :=
-      vcomp (leftUnitorInv (looseId a)) (hcomp F.unit G.unit)
-        (Category.id_comp _) (Category.id_comp _)
-    let e : g' ≫ f' ⟶ 𝟙 b' :=
-      vcomp (hcomp G.counit F.counit) (leftUnitor (looseId b))
-        (Category.id_comp _) (Category.id_comp _)
-    change Bicategory.rightZigzag u e = (ρ_ g').hom ≫ (λ_ g').inv
     rw [Bicategory.rightZigzag_eq]
-    dsimp only [a', b', f', g', u, e]
-    looseBicat_simpa using adjunction_right_triangle F G
+    simpa [adjunctionUnit, adjunctionCounit, Globular.whiskerLeft_def,
+      Globular.whiskerRight_def, ← Globular.comp_def] using adjunction_right_triangle F G
 
 @[simp]
 theorem adjunction_unit {a b : D} {f : a ⟶ b} (F : Companion f) (G : Conjoint f) :
@@ -282,26 +257,6 @@ theorem adjunction_id (a : D) :
     -- `rightUnitor` depends on `m` in its type, so `LooseBicat.id_def` cannot rewrite inside it.
     rfl
 
-private theorem hcomp_hcomp_cellId_mid {a b c d e c₁ : D}
-    (x : Loose a b) {m₁ : Loose b c} {m₂ : Loose b c₁}
-    {n₁ : Loose c d} {n₂ : Loose c₁ d} (y : Loose d e) {g : c ⟶ c₁}
-    (α : Cell m₁ m₂ (𝟙 b) g) (β : Cell n₁ n₂ g (𝟙 d)) :
-    hcomp (hcomp (cellId x) α) (hcomp β (cellId y)) =
-      vcomp
-        (vcomp (associator x m₁ (n₁ ⊙ y))
-          (hcomp (cellId x) (associatorInv m₁ n₁ y))
-          (Category.id_comp _) (Category.id_comp _))
-        (vcomp (hcomp (cellId x) (hcomp (hcomp α β) (cellId y)))
-          (vcomp (hcomp (cellId x) (associator m₂ n₂ y))
-            (associatorInv x m₂ (n₂ ⊙ y))
-            (Category.id_comp _) (Category.id_comp _))
-          (Category.id_comp _) (Category.id_comp _))
-        (Category.id_comp _) (Category.id_comp _) := by
-  rw [hcomp_hcomp_eq_associator_vcomp (cellId x) α (hcomp β (cellId y)),
-    hcomp_hcomp_eq_associatorInv_vcomp α β (cellId y),
-    hcomp_cellId_vcomp, hcomp_cellId_vcomp]
-  simp only [← Globular.comp_def, Globular.comp_assoc]
-
 private theorem adjunction_comp_unit {a b c : D} {f : a ⟶ b} {g : b ⟶ c}
     (F₁ : Companion f) (G₁ : Conjoint f) (F₂ : Companion g) (G₂ : Conjoint g) :
     ((F₁.comp F₂).adjunction (G₁.comp G₂)).unit =
@@ -336,7 +291,13 @@ private theorem adjunction_comp_unit {a b c : D} {f : a ⟶ b} {g : b ⟶ c}
     bicategory
   dsimp only [a', b', c', f₁', g₁', f₂', g₂', adj₁, adj₂] at hbicat
   simp only [adjunction_unit] at hbicat ⊢
-  looseBicat_simpa using hbicat
+  simp only [LooseBicat.hom_comp_def, LooseBicat.leftUnitor_hom, LooseBicat.leftUnitor_inv,
+    LooseBicat.rightUnitor_inv, LooseBicat.associator_hom, LooseBicat.associator_inv,
+    LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def,
+    Globular.whiskerLeft_def, Globular.whiskerRight_def,
+    ← Globular.comp_def, Globular.comp_assoc] at hbicat ⊢
+  simp only [Globular.comp_def] at hbicat ⊢
+  exact hbicat
 
 private theorem adjunction_comp_counit {a b c : D} {f : a ⟶ b} {g : b ⟶ c}
     (F₁ : Companion f) (G₁ : Conjoint f) (F₂ : Companion g) (G₂ : Conjoint g) :
@@ -375,7 +336,13 @@ private theorem adjunction_comp_counit {a b c : D} {f : a ⟶ b} {g : b ⟶ c}
     bicategory
   dsimp only [a', b', c', f₁', g₁', f₂', g₂', adj₁, adj₂] at hbicat
   simp only [adjunction_counit] at hbicat ⊢
-  looseBicat_simpa using hbicat
+  simp only [LooseBicat.hom_comp_def, LooseBicat.leftUnitor_hom, LooseBicat.leftUnitor_inv,
+    LooseBicat.rightUnitor_hom, LooseBicat.associator_hom, LooseBicat.associator_inv,
+    LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def,
+    Globular.whiskerLeft_def, Globular.whiskerRight_def,
+    ← Globular.comp_def, Globular.comp_assoc] at hbicat ⊢
+  simp only [Globular.comp_def] at hbicat ⊢
+  exact hbicat
 
 /-- The companion–conjoint adjunction sends compositions of companions and conjoints to the
 composite adjunction in `LooseBicat D`. -/

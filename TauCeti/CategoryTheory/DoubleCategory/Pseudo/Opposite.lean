@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Bicategory.Co
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Iso
+public import Mathlib.CategoryTheory.Bicategory.Adjunction.Basic
 public import Mathlib.CategoryTheory.Bicategory.Opposites
 public import Mathlib.CategoryTheory.InducedCategory
 public import Mathlib.CategoryTheory.IsoCat
@@ -1257,6 +1258,23 @@ theorem looseBicatOfOp_map {a b : (LooseBicat D)ᵒᵖ} (m : a ⟶ b) :
 @[simp]
 theorem looseBicatOfOp_map₂ {a b : (LooseBicat D)ᵒᵖ} {m n : a ⟶ b} (α : m ⟶ n) :
     (looseBicatOfOp (D := D)).map₂ α = Cell.lop α.unop2 := (rfl)
+
+/-- The unit of an adjunction transported along `looseBicatOfOp` is `Cell.lop adj.unit.unop2`. -/
+theorem looseBicatOfOp_mapAdjunction_unit {a b : (LooseBicat D)ᵒᵖ} {l : a ⟶ b} {r : b ⟶ a}
+    (adj : Bicategory.Adjunction l r) :
+    (looseBicatOfOp.mapAdjunction adj).unit = Cell.lop adj.unit.unop2 := by
+  apply eq_of_heq
+  rw [StrictPseudofunctor.mapAdjunction_unit']
+  exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
+
+/-- The counit of an adjunction transported along `looseBicatOfOp` is
+`Cell.lop adj.counit.unop2`. -/
+theorem looseBicatOfOp_mapAdjunction_counit {a b : (LooseBicat D)ᵒᵖ} {l : a ⟶ b} {r : b ⟶ a}
+    (adj : Bicategory.Adjunction l r) :
+    (looseBicatOfOp.mapAdjunction adj).counit = Cell.lop adj.counit.unop2 := by
+  apply eq_of_heq
+  rw [StrictPseudofunctor.mapAdjunction_counit']
+  exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
 
 @[simp]
 theorem looseBicatToOp_comp_looseBicatOfOp :
