@@ -104,9 +104,9 @@ private theorem liftPoint_eq_liftPoint {y y' : Fin (m + 1) → ℝ}
 
 private theorem continuous_liftPoint {Z : Type*} [TopologicalSpace Z] {f : Z → Fin (m + 1) → ℝ}
     (hf : Continuous f) (h : ∀ z, f z ∈ cyclicDistanceCutLifts δ (cyclicDistanceCutWinding q)) :
-    Continuous fun z ↦ liftPoint hδ q (h z) :=
-  ((continuous_pi fun i ↦ continuous_circleMk.comp ((continuous_apply i).comp hf)).subtype_mk
-    _).subtype_mk _
+    Continuous fun z ↦ liftPoint hδ q (h z) := by
+  unfold liftPoint
+  fun_prop
 
 /-- The lifts of winding number that of `q` whose first vertex lies in `[0, 1]`: a compact set
 mapping onto the path component of `q`. -/
@@ -174,9 +174,8 @@ private theorem translateLift_apply (t : ℝ) :
 private def circleMkMap : C(ℝ, FlatTorus 1) :=
   ⟨circleMk, continuous_circleMk⟩
 
-/-- The projection `ℝ → S¹` is a quotient map, being a surjective covering map. -/
 private theorem isQuotientMap_circleMkMap : IsQuotientMap circleMkMap :=
-  isCoveringMap_circleMk.isQuotientMap circleMk_surjective
+  isQuotientMap_circleMk
 
 private theorem factorsThrough_translateLift :
     FactorsThrough (translateLift hδ q) circleMkMap := fun s t h ↦ by
@@ -201,6 +200,11 @@ private def cutEval : C(pathComponent q, FlatTorus 1) :=
   ⟨fun x ↦ (x : cyclicDistanceCut (X := FlatTorus 1) δ).val 0,
     (continuous_apply 0).comp (continuous_subtypeVal.comp continuous_subtypeVal)⟩
 
+private theorem cutEval_liftPoint {y : Fin (m + 1) → ℝ}
+    (hy : y ∈ cyclicDistanceCutLifts δ (cyclicDistanceCutWinding q)) :
+    cutEval q (liftPoint hδ q hy) = circleMk (y 0) :=
+  (rfl)
+
 private theorem cutEval_comp_cutSection : (cutEval q).comp (cutSection hδ q) = .id _ := by
   ext x
   obtain ⟨t, rfl⟩ := circleMk_surjective x
@@ -220,11 +224,11 @@ private def segmentLift : C(I × compactLifts q, pathComponent q) :=
     continuous_liftPoint hδ q (f := fun p : I × compactLifts q ↦
       (1 - (p.1 : ℝ)) • (p.2 : Fin (m + 1) → ℝ) +
         (p.1 : ℝ) • (fun i ↦ baseLift q i + (p.2 : Fin (m + 1) → ℝ) 0))
-      (((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).smul
-          (continuous_subtypeVal.comp continuous_snd)).add
-        ((continuous_subtypeVal.comp continuous_fst).smul (continuous_pi fun _ ↦
-          continuous_const.add ((continuous_apply 0).comp
-            (continuous_subtypeVal.comp continuous_snd)))))
+      (by
+        -- `fun_prop` does not see through a subtype of functions coerced and applied at `0`.
+        have h : Continuous fun p : I × compactLifts q ↦ (p.2 : Fin (m + 1) → ℝ) 0 :=
+          (continuous_apply 0).comp (by fun_prop)
+        fun_prop)
       fun p ↦ segment_mem q p.1 p.2⟩
 
 private theorem segmentLift_apply (p : I × compactLifts q) :
@@ -272,12 +276,10 @@ private def cutHomotopy :
     obtain ⟨y, rfl⟩ := surjective_compactLiftsProj hδ q x
     refine (ContinuousMap.congr_fun ((isQuotientMap_prodCompactLiftsProj hδ q).lift_comp
       (segmentLift hδ q) (factorsThrough_segmentLift hδ q)) (1, y)).trans ?_
-    rw [ContinuousMap.comp_apply]
-    refine Eq.trans ?_ (cutSection_circleMk hδ q ((y : Fin (m + 1) → ℝ) 0)).symm |>.trans ?_
-    · rw [segmentLift_apply]
-      refine liftPoint_eq_liftPoint hδ q (funext fun i ↦ ?_)
-      simp
-    · rfl
+    rw [ContinuousMap.comp_apply, compactLiftsProj_apply, cutEval_liftPoint,
+      cutSection_circleMk, segmentLift_apply]
+    refine liftPoint_eq_liftPoint hδ q (funext fun i ↦ ?_)
+    simp
 
 /-- **Every path component of the distance cut of the flat circle is homotopy equivalent to the
 circle**, through evaluation at the first vertex, when every cut-off is less than `1 / 2`. The

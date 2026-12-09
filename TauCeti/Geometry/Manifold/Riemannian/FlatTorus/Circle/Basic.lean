@@ -42,7 +42,8 @@ the unit circle `Circle` of `ℂ`, through the homeomorphism induced by `t ↦ e
   less than `1`.
 * `TauCeti.FlatTorus.exists_circleMk_eq_and_abs_sub_eq`: the distance of the flat circle is
   attained by lifts.
-* `TauCeti.FlatTorus.isCoveringMap_circleMk`: the projection is a covering map.
+* `TauCeti.FlatTorus.isCoveringMap_circleMk`: the projection is a covering map, hence a quotient
+  map (`TauCeti.FlatTorus.isQuotientMap_circleMk`).
 * `TauCeti.FlatTorus.sub_eq_sub_of_circleMk_comp_eq_circleMk_comp`: two lifts of the same map out
   of a preconnected space have the same displacements.
 * `TauCeti.FlatTorus.homeomorphCircle_circleMk`: the homeomorphism with `Circle` sends `π t` to
@@ -148,6 +149,10 @@ theorem isCoveringMap_circleMk : IsCoveringMap circleMk := by
     rfl
   rw [he]
   exact isCoveringMap_mk.comp_homeomorph e
+
+/-- The projection `ℝ → S¹` is a quotient map, being a surjective covering map. -/
+theorem isQuotientMap_circleMk : Topology.IsQuotientMap circleMk :=
+  isCoveringMap_circleMk.isQuotientMap circleMk_surjective
 
 /-- **Two lifts to `ℝ` of the same map into the flat circle have the same displacements**: on a
 preconnected space, two continuous `f, g : X → ℝ` with `π ∘ f = π ∘ g` differ by a constant
