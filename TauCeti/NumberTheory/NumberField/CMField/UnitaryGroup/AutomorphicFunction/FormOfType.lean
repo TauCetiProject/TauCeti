@@ -168,11 +168,6 @@ theorem formsOfType_eq_top (he : ¬Integrable e μ) : V.formsOfType μ e = ⊤ :
 
 variable (V μ e)
 
-/-- The representation of `G_f` on `𝒜(V, e)` by right translation. -/
-abbrev formsOfTypeRepresentation :
-    Representation ℂ (finiteAdelicUnitaryGroup E ι) (V.formsOfType μ e).toSubmodule :=
-  (V.formsOfType μ e).toRepresentation
-
 /-- The space `𝒜(V, e, K)` of forms of type `e` and level `K`: the forms of type `e` fixed by
 right translation by `K`. -/
 def formsOfTypeOfLevel (K : Subgroup (finiteAdelicUnitaryGroup E ι)) :
