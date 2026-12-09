@@ -26,14 +26,20 @@ with `X₁ ⟶ X₂` is a bijection `Hom(X₂, M⟦n⟧) → Hom(X₁, M⟦n⟧)
 (`CategoryTheory.Pretriangulated.forall_hom_shift_eq_zero_iff`), by the long exact sequence of
 `Hom(-, M)`.
 
-Injectivity at a single degree needs only one vanishing Hom group. Precomposition with
-`X₁ ⟶ X₂` is injective on morphisms `X₂ ⟶ B` when `X₃` has no nonzero morphism to `B`
-(`CategoryTheory.Pretriangulated.Triangle.mor₁_comp_injective`), and postcomposition with
-`X₂ ⟶ X₃` is injective on morphisms `A ⟶ X₂` when `A` has no nonzero morphism to `X₁`
-(`CategoryTheory.Pretriangulated.Triangle.comp_mor₂_injective`). Rotating the triangle gives the
-same statements for `X₂ ⟶ X₃` and for `X₁ ⟶ X₂`
-(`CategoryTheory.Pretriangulated.Triangle.mor₂_comp_injective`,
-`CategoryTheory.Pretriangulated.Triangle.comp_mor₁_injective`).
+At a single degree, precomposition with `X₁ ⟶ X₂` is injective on morphisms `X₂ ⟶ B` if and only
+if every morphism `X₃ ⟶ B` becomes zero when precomposed with `X₂ ⟶ X₃`
+(`CategoryTheory.Pretriangulated.Triangle.mor₁_comp_injective_iff`). Postcomposition with
+`X₂ ⟶ X₃` is injective on morphisms `A ⟶ X₂` if and only if every morphism `A ⟶ X₁` becomes zero
+when composed with `X₁ ⟶ X₂` (`CategoryTheory.Pretriangulated.Triangle.comp_mor₂_injective_iff`).
+In particular one vanishing Hom group is enough:
+* precomposition with `X₁ ⟶ X₂` is injective on morphisms `X₂ ⟶ B` when `X₃` has no nonzero
+  morphism to `B` (`CategoryTheory.Pretriangulated.Triangle.mor₁_comp_injective`);
+* postcomposition with `X₂ ⟶ X₃` is injective on morphisms `A ⟶ X₂` when `A` has no nonzero
+  morphism to `X₁` (`CategoryTheory.Pretriangulated.Triangle.comp_mor₂_injective`);
+* precomposition with `X₂ ⟶ X₃` is injective on morphisms `X₃ ⟶ B` when `X₁⟦1⟧` has no nonzero
+  morphism to `B` (`CategoryTheory.Pretriangulated.Triangle.mor₂_comp_injective`);
+* postcomposition with `X₁ ⟶ X₂` is injective on morphisms `A ⟶ X₁` when `A` has no nonzero
+  morphism to `X₃⟦-1⟧` (`CategoryTheory.Pretriangulated.Triangle.comp_mor₁_injective`).
 -/
 
 public section
@@ -81,13 +87,23 @@ variable {D : Type*} [Category* D] [HasZeroObject D] [HasShift D ℤ] [Preadditi
   [∀ n : ℤ, (CategoryTheory.shiftFunctor D n).Additive] [Pretriangulated D]
 
 /-- In a distinguished triangle `X₁ ⟶ X₂ ⟶ X₃ ⟶ X₁⟦1⟧`, precomposition with `X₁ ⟶ X₂` is
+injective on morphisms `X₂ ⟶ B` if and only if every morphism `X₃ ⟶ B` becomes zero when
+precomposed with `X₂ ⟶ X₃`. -/
+theorem Triangle.mor₁_comp_injective_iff (T : Triangle D) (hT : T ∈ distTriang D) {B : D} :
+    (Function.Injective fun g : T.obj₂ ⟶ B ↦ T.mor₁ ≫ g) ↔ ∀ φ : T.obj₃ ⟶ B, T.mor₂ ≫ φ = 0 := by
+  refine ⟨fun h φ ↦ h ?_, fun h ↦ ?_⟩
+  · simp only [comp_distTriang_mor_zero₁₂_assoc T hT, zero_comp, comp_zero]
+  · -- the function is the additive map `Preadditive.leftComp B T.mor₁`, by definition of
+    -- `leftComp`
+    refine (injective_iff_map_eq_zero (Preadditive.leftComp B T.mor₁)).2 fun g hg ↦ ?_
+    obtain ⟨φ, rfl⟩ := T.yoneda_exact₂ hT g hg
+    exact h φ
+
+/-- In a distinguished triangle `X₁ ⟶ X₂ ⟶ X₃ ⟶ X₁⟦1⟧`, precomposition with `X₁ ⟶ X₂` is
 injective on morphisms `X₂ ⟶ B` when `X₃` has no nonzero morphism to `B`. -/
 theorem Triangle.mor₁_comp_injective (T : Triangle D) (hT : T ∈ distTriang D) {B : D}
-    (h : ∀ φ : T.obj₃ ⟶ B, φ = 0) : Function.Injective fun g : T.obj₂ ⟶ B ↦ T.mor₁ ≫ g := by
-  -- the function is the additive map `Preadditive.leftComp B T.mor₁`, by definition of `leftComp`
-  refine (injective_iff_map_eq_zero (Preadditive.leftComp B T.mor₁)).2 fun g hg ↦ ?_
-  obtain ⟨φ, hφ⟩ := T.yoneda_exact₂ hT g hg
-  rw [hφ, h φ, comp_zero]
+    (h : ∀ φ : T.obj₃ ⟶ B, φ = 0) : Function.Injective fun g : T.obj₂ ⟶ B ↦ T.mor₁ ≫ g :=
+  (T.mor₁_comp_injective_iff hT).2 fun φ ↦ by rw [h φ, comp_zero]
 
 /-- In a distinguished triangle `X₁ ⟶ X₂ ⟶ X₃ ⟶ X₁⟦1⟧`, precomposition with `X₂ ⟶ X₃` is
 injective on morphisms `X₃ ⟶ B` when `X₁⟦1⟧` has no nonzero morphism to `B`. -/
@@ -99,14 +115,23 @@ theorem Triangle.mor₂_comp_injective (T : Triangle D) (hT : T ∈ distTriang D
   T.rotate.mor₁_comp_injective (rot_of_distTriang _ hT) h
 
 /-- In a distinguished triangle `X₁ ⟶ X₂ ⟶ X₃ ⟶ X₁⟦1⟧`, postcomposition with `X₂ ⟶ X₃` is
+injective on morphisms `A ⟶ X₂` if and only if every morphism `A ⟶ X₁` becomes zero when composed
+with `X₁ ⟶ X₂`. -/
+theorem Triangle.comp_mor₂_injective_iff (T : Triangle D) (hT : T ∈ distTriang D) {A : D} :
+    (Function.Injective fun f : A ⟶ T.obj₂ ↦ f ≫ T.mor₂) ↔ ∀ φ : A ⟶ T.obj₁, φ ≫ T.mor₁ = 0 := by
+  refine ⟨fun h φ ↦ h ?_, fun h ↦ ?_⟩
+  · simp only [Category.assoc, comp_distTriang_mor_zero₁₂ T hT, comp_zero, zero_comp]
+  · -- the function is the additive map `Preadditive.rightComp A T.mor₂`, by definition of
+    -- `rightComp`
+    refine (injective_iff_map_eq_zero (Preadditive.rightComp A T.mor₂)).2 fun f hf ↦ ?_
+    obtain ⟨φ, rfl⟩ := T.coyoneda_exact₂ hT f hf
+    exact h φ
+
+/-- In a distinguished triangle `X₁ ⟶ X₂ ⟶ X₃ ⟶ X₁⟦1⟧`, postcomposition with `X₂ ⟶ X₃` is
 injective on morphisms `A ⟶ X₂` when `A` has no nonzero morphism to `X₁`. -/
 theorem Triangle.comp_mor₂_injective (T : Triangle D) (hT : T ∈ distTriang D) {A : D}
-    (h : ∀ φ : A ⟶ T.obj₁, φ = 0) : Function.Injective fun f : A ⟶ T.obj₂ ↦ f ≫ T.mor₂ := by
-  -- the function is the additive map `Preadditive.rightComp A T.mor₂`, by definition of
-  -- `rightComp`
-  refine (injective_iff_map_eq_zero (Preadditive.rightComp A T.mor₂)).2 fun f hf ↦ ?_
-  obtain ⟨φ, hφ⟩ := T.coyoneda_exact₂ hT f hf
-  rw [hφ, h φ, zero_comp]
+    (h : ∀ φ : A ⟶ T.obj₁, φ = 0) : Function.Injective fun f : A ⟶ T.obj₂ ↦ f ≫ T.mor₂ :=
+  (T.comp_mor₂_injective_iff hT).2 fun φ ↦ by rw [h φ, zero_comp]
 
 /-- In a distinguished triangle `X₁ ⟶ X₂ ⟶ X₃ ⟶ X₁⟦1⟧`, postcomposition with `X₁ ⟶ X₂` is
 injective on morphisms `A ⟶ X₁` when `A` has no nonzero morphism to `X₃⟦-1⟧`. -/

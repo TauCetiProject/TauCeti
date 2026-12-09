@@ -86,15 +86,15 @@ theorem isLeast_phase_last (F : HNFiltration s.P E) [NeZero F.n] :
   obtain ⟨f, hf⟩ := s.exists_hom_to_factor_last_ne_zero F
   exact ⟨_, f, F.mem_factor _, hf⟩
 
-/-- The extreme phase `φ⁺(E)` of `E`: the supremum of the phases `φ` such that an object of `P φ`
-maps nonzero to `E`. When `E` is nonzero it is the largest such phase
+/-- The supremum `φ⁺(E)` of the phases `φ` such that an object of `P φ` maps nonzero to `E`.
+When `E` is nonzero it is the largest such phase
 (`TauCeti.Slicing.isGreatest_phiPlus`) and the first phase of any Harder–Narasimhan filtration of
 `E` (`TauCeti.Slicing.phiPlus_eq_phase`); when `E` is zero the set is empty and `φ⁺(E)` is `0`
 (`TauCeti.Slicing.phiPlus_eq_zero_of_isZero`). -/
 noncomputable def phiPlus (E : C) : ℝ := sSup {φ | ∃ (A : C) (f : A ⟶ E), s.P φ A ∧ f ≠ 0}
 
-/-- The extreme phase `φ⁻(E)` of `E`: the infimum of the phases `φ` such that `E` maps nonzero to
-an object of `P φ`. When `E` is nonzero it is the smallest such phase
+/-- The infimum `φ⁻(E)` of the phases `φ` such that `E` maps nonzero to an object of `P φ`.
+When `E` is nonzero it is the smallest such phase
 (`TauCeti.Slicing.isLeast_phiMinus`) and the last phase of any Harder–Narasimhan filtration of `E`
 (`TauCeti.Slicing.phiMinus_eq_phase`); when `E` is zero the set is empty and `φ⁻(E)` is `0`
 (`TauCeti.Slicing.phiMinus_eq_zero_of_isZero`). -/

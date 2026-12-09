@@ -34,9 +34,9 @@ slices, which identify the extreme phases `TauCeti.Slicing.phiPlus` and
   distinguished triangle `Eᵢ → Eᵢ₊₁ → Aᵢ → Eᵢ⟦1⟧` on a map of a filtration, precomposition with
   `Eᵢ₊₁ → Aᵢ` is injective on maps to objects of `P ψ` when `ψ < φⱼ + 1` for every `j < i`, and
   postcomposition with `Eᵢ → Eᵢ₊₁` is injective on maps from objects of `P φ` with `φᵢ - 1 < φ`.
-  These are `CategoryTheory.Pretriangulated.Triangle.mor₂_comp_injective` and
-  `CategoryTheory.Pretriangulated.Triangle.comp_mor₁_injective`, with the vanishing of maps that
-  they need supplied by the phases.
+  They are the cases of `CategoryTheory.Pretriangulated.Triangle.mor₂_comp_injective` and
+  `CategoryTheory.Pretriangulated.Triangle.comp_mor₁_injective` in which the phases give the
+  vanishing of maps.
 * `TauCeti.Slicing.mor₂_ne_zero_of_distTriang`: the map `Eᵢ₊₁ → Aᵢ` of such a triangle is
   nonzero.
 * `TauCeti.Slicing.exists_hom_from_factor_zero_to_obj_ne_zero`,
