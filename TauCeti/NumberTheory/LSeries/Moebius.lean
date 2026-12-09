@@ -181,7 +181,7 @@ noncomputable def coprimeMoebiusTerm (q d : ℕ) : ℝ :=
 
 /-- At an index coprime to the modulus, the term is the Möbius coefficient divided by its
 square. -/
-@[simp] theorem coprimeMoebiusTerm_of_coprime {q d : ℕ} (h : d.gcd q = 1) :
+@[simp] theorem coprimeMoebiusTerm_of_coprime {q d : ℕ} (h : d.Coprime q) :
     coprimeMoebiusTerm q d = (μ d : ℝ) * (1 / (d : ℝ) ^ 2) := by
   unfold coprimeMoebiusTerm
   exact ite_eq_left h

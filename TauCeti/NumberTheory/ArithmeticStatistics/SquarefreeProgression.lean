@@ -70,6 +70,18 @@ private theorem abs_weighted_card_sub_le_one {q a : ℕ} (ha : a.Coprime q)
       exact hcop (hn'.of_dvd_left ((dvd_pow_self d two_ne_zero).trans hdn))
     simp [hEmpty, hcop]
 
+private theorem sum_range_filter_sq_dvd_moebius_eq_ite {n L : ℕ} (hn : n ≠ 0)
+    (hL : ∀ d : ℕ, d ^ 2 ∣ n → d ≤ L) :
+    ∑ d ∈ Finset.range (L + 1) with d ^ 2 ∣ n, (ArithmeticFunction.moebius d : ℝ) =
+      if Squarefree n then 1 else 0 := by
+  have hfilter : {d ∈ Finset.range (L + 1) | d ^ 2 ∣ n} =
+      {d ∈ n.divisors | d ^ 2 ∣ n} := by
+    ext d
+    simp only [Finset.mem_filter, Finset.mem_range, Nat.mem_divisors]
+    exact ⟨fun hd ↦ ⟨⟨(dvd_pow_self d two_ne_zero).trans hd.2, hn⟩, hd.2⟩,
+      fun hd ↦ ⟨Nat.lt_succ_of_le (hL d hd.2), hd.2⟩⟩
+  rw [hfilter, ArithmeticFunction.sum_divisors_filter_sq_dvd_moebius_eq_ite]
+
 private theorem abs_squarefree_card_sub_div_mul_sum_le {q a : ℕ} (ha : a.Coprime q)
     {X : ℝ} (hX₀ : 0 ≤ X) :
     |(((residueInterval q a X).filter Squarefree).card : ℝ) -
@@ -93,7 +105,8 @@ private theorem abs_squarefree_card_sub_div_mul_sum_le {q a : ℕ} (ha : a.Copri
       _ = ∑ n ∈ S, ∑ d ∈ D, (if d ^ 2 ∣ n then (ArithmeticFunction.moebius d : ℝ) else 0) := by
         refine Finset.sum_congr rfl fun n hn => ?_
         rw [← Finset.sum_filter]
-        exact (ArithmeticFunction.sum_range_filter_sq_dvd_moebius_eq_ite (hDvd n hn)).symm
+        exact (sum_range_filter_sq_dvd_moebius_eq_ite
+          (mem_residueInterval hX₀ |>.mp hn).1.ne' (hDvd n hn)).symm
       _ = ∑ d ∈ D, ∑ n ∈ S, (if d ^ 2 ∣ n then (ArithmeticFunction.moebius d : ℝ) else 0) :=
         Finset.sum_comm
       _ = _ := by
