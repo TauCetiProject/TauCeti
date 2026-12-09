@@ -60,8 +60,8 @@ inner product spaces (`InnerProduct`), change of variables and scalar multiples 
   average over an arbitrary set, in `∫⁻` and `Lᵖ` form.
 * `TauCeti.measure_mul_enorm_setAverage_rpow_le`: the measure form of Hölder's bound,
   `μ s * ‖⨍_s f‖ₑ ^ q ≤ ∫⁻_s ‖f‖ₑ ^ q` for `q ≥ 1`.
-* `TauCeti.enorm_setAverage_le_eLpNorm_top`: the average over a set is at most the `L^∞` seminorm
-  of `f` on the set.
+* `TauCeti.enorm_setAverage_le_eLpNorm_top`: the extended norm of the average over a set is at
+  most the `L^∞` seminorm of `f` on the set, `‖⨍_s f‖ₑ ≤ eLpNorm f ∞ (μ.restrict s)`.
 * `TauCeti.enorm_setAverage_le_setLAverage`: the extended norm of an average over a set is at most
   the average of the extended norm over the set.
 * `TauCeti.measure_mul_enorm_setAverage_le`: the measure of a set times the extended norm of the
@@ -244,11 +244,12 @@ theorem enorm_setAverage_rpow_le {q : ℝ} (hq : 1 ≤ q) :
         rw [← mul_assoc, ENNReal.inv_rpow, ← ENNReal.rpow_neg, ← ENNReal.rpow_add _ _ hs0 hs,
           hexp, ENNReal.rpow_neg_one]
 
-/-- **Hölder's bound on an average**, in measure form: the measure of a set `s` times the `q`-th
-power of the average of `f` over `s` is at most the integral of `‖f‖ ^ q` over `s`, for `q ≥ 1`.
-This is the `q`-th power version of `measure_mul_enorm_setAverage_le`. No finiteness, measurability
-or integrability hypothesis is needed, since the average is zero on a set of infinite measure and
-for a function not integrable on `s`. -/
+/-- **Hölder's bound on an average**, in measure form: for `q ≥ 1`,
+`μ s * ‖⨍_s f‖ₑ ^ q ≤ ∫⁻_s ‖f‖ₑ ^ q`, that is, the measure of a set `s` times the `q`-th power of
+the extended norm of the average of `f` over `s` is at most the lower integral of `‖f‖ₑ ^ q` over
+`s`. This is the `q`-th power version of `measure_mul_enorm_setAverage_le`. No finiteness,
+measurability or integrability hypothesis is needed, since the average is zero on a set of infinite
+measure and for a function not integrable on `s`. -/
 theorem measure_mul_enorm_setAverage_rpow_le {q : ℝ} (hq : 1 ≤ q) :
     mu s * ‖⨍ y in s, f y ∂mu‖ₑ ^ q ≤ ∫⁻ y in s, ‖f y‖ₑ ^ q ∂mu := by
   by_cases hs : mu s = ∞
@@ -262,8 +263,9 @@ theorem measure_mul_enorm_setAverage_rpow_le {q : ℝ} (hq : 1 ≤ q) :
     _ = ∫⁻ y in s, ‖f y‖ₑ ^ q ∂mu := by
         rw [← mul_assoc, ENNReal.mul_inv_cancel hs0 hs, one_mul]
 
-/-- The average of `f` over a set `s` is at most the essential supremum of `‖f‖` on `s`, that is,
-the `L^∞` seminorm of `f` on `s`. This is the `p = ∞` case of `enorm_setAverage_le`. -/
+/-- The extended norm of the average of `f` over a set `s` is at most the essential supremum of
+`‖f‖ₑ` on `s`, that is, the `L^∞` seminorm of `f` on `s`:
+`‖⨍_s f‖ₑ ≤ eLpNorm f ∞ (μ.restrict s)`. This is the `p = ∞` case of `enorm_setAverage_le`. -/
 theorem enorm_setAverage_le_eLpNorm_top :
     ‖⨍ y in s, f y ∂mu‖ₑ ≤ eLpNorm f ∞ (mu.restrict s) :=
   ((enorm_setAverage_le_setLAverage mu f s).trans

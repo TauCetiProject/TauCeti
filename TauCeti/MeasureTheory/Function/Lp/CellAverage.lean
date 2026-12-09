@@ -25,22 +25,24 @@ pairwise disjoint, this operator `P` is a contractive projection: `‖P f‖_p �
 (`TauCeti.cellAverageLp_indicatorConstLp`) and hence is idempotent
 (`TauCeti.isIdempotentElem_cellAverageLp`), and it keeps the integral of `f` on every cell
 (`TauCeti.setIntegral_cellAverageLp`). On each cell the contraction is Hölder's inequality for the
-average, `μ(s) ‖⨍_s f‖ ^ p ≤ ∫_s ‖f‖ ^ p` (`TauCeti.measure_mul_enorm_setAverage_rpow_le`); the
+average, `μ s * ‖⨍_s f‖ₑ ^ p ≤ ∫⁻_s ‖f‖ₑ ^ p` (`TauCeti.measure_mul_enorm_setAverage_rpow_le`); the
 cells being disjoint, these bounds add up. For disjoint cells covering a space of finite measure,
 `P` is the conditional expectation onto the σ-algebra they generate, which
 `TauCeti.MeasureTheory.condExpLp` provides on finite measure spaces; the operator here is built
 directly from set averages and needs no finiteness of the ambient measure.
 
-The operator does not depend on the exponent or on the fibre: its representative is
-`∑ i, 𝟙_{s i} ⨍_{s i} f` almost everywhere (`TauCeti.coeFn_cellAverageLp`), so it gives the same
-class for almost everywhere equal inputs at two exponents
-(`TauCeti.coeFn_cellAverageLp_ae_eq_of_ae_eq`), and it commutes with every continuous linear map
-of the fibre (`ContinuousLinearMap.compLp_cellAverageLp`). The averages over a finite measurable
-partition therefore act as one contractive projection on both endpoints of a Bochner couple
-`(L^{p₀}(μ; X₀), L^{p₁}(μ; X₁))`, compatibly with the embeddings into the sum. This is the step of
-the identification of the complex interpolation space of a Bochner couple with the Bochner space
-of the interpolated fibre that reduces simple functions to finite sequences of their cell values
-(Bergh–Löfström, proof of Theorem 5.1.2; Lions–Peetre, Chapter I).
+The representative of `P f` is `∑ i, 𝟙_{s i} ⨍_{s i} f` almost everywhere
+(`TauCeti.coeFn_cellAverageLp`), which does not involve the exponent. Hence, for a fixed fibre `E`,
+almost everywhere equal inputs `f : Lp E p μ` and `g : Lp E q μ` have almost everywhere equal
+output representatives (`TauCeti.coeFn_cellAverageLp_ae_eq_of_ae_eq`). Separately, a change of
+fibre commutes with the operator: for a continuous real-linear map `L : E →L[ℝ] F` between complete
+fibres, `L ∘ P f = P (L ∘ f)` (`ContinuousLinearMap.compLp_cellAverageLp`). The averages over a
+finite measurable partition therefore act as one contractive projection on both endpoints of a
+Bochner couple `(L^{p₀}(μ; X₀), L^{p₁}(μ; X₁))`, compatibly with the embeddings into the sum.
+
+This is the step of the identification of the complex interpolation space of a Bochner couple with
+the Bochner space of the interpolated fibre that reduces simple functions to finite sequences of
+their cell values (Bergh–Löfström, proof of Theorem 5.1.2; Lions–Peetre, Chapter I).
 
 ## Main declarations
 
