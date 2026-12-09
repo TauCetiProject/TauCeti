@@ -325,11 +325,11 @@ theorem pathInclusion_comp_representedImplicitTwoFunctor (F : StrictPseudofuncto
           (Paths.pathEvaluation C)).map₂ ((Paths.pathInclusion B).map₂ α) =
       (Paths.pathEvaluation C).map₂ ((Paths.pathInclusion C).map₂ (F.mapPaths.map₂ α))
     refine (eq_of_heq h).trans ?_
-    -- Compute the RHS of `h` from `(pathEvaluation B).comp F.mapPaths`.
-    change F.mapPaths.map₂ ((Paths.pathEvaluation B).map₂ ((Paths.pathInclusion B).map₂ α)) = _
-    rw [Paths.pathEvaluation_pathInclusion_map₂, Paths.pathEvaluation_pathInclusion_map₂]
-    -- Both sides reduce to `F.mapPaths.map₂ α` with definitionally equal hom instances.
-    rfl
+    -- Compute the RHS of `h` and the target via `pathCellEquiv_pathInclusion_map₂`.
+    change F.mapPaths.map₂ (Paths.pathCellEquiv p q ((Paths.pathInclusion B).map₂ α).cell) =
+      Paths.pathCellEquiv (F.mapPaths.map p) (F.mapPaths.map q)
+        ((Paths.pathInclusion C).map₂ (F.mapPaths.map₂ α)).cell
+    rw [Paths.pathCellEquiv_pathInclusion_map₂, Paths.pathCellEquiv_pathInclusion_map₂]
 
 /-- Including `B` into globular generators before applying a lifted generator `2`-functor
 agrees with mapping first and including `C`. -/

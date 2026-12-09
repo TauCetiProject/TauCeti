@@ -396,13 +396,6 @@ private theorem invMap_heq {invObj : C → B}
     HEq (invMap u₁) (invMap u₂) := by
   subst hx hy; cases hu; rfl
 
-private theorem comp_heq_of_obj_eq {D : Type*} [Bicategory D] {x₁ x₂ y₁ y₂ z₁ z₂ : D}
-    (hx : x₁ = x₂) (hy : y₁ = y₂) (hz : z₁ = z₂)
-    {u₁ : x₁ ⟶ y₁} {u₂ : x₂ ⟶ y₂} (hu : HEq u₁ u₂)
-    {v₁ : y₁ ⟶ z₁} {v₂ : y₂ ⟶ z₂} (hv : HEq v₁ v₂) :
-    HEq (u₁ ≫ v₁) (u₂ ≫ v₂) := by
-  subst hx hy hz; cases hu; cases hv; rfl
-
 private theorem inv_map₂_id (F : StrictPseudofunctor B C)
     (ff : ∀ a b, (F.mapFunctor a b).FullyFaithful)
     (invObj : C → B) (invMap : ∀ {a b : C}, (a ⟶ b) → (invObj a ⟶ invObj b))
@@ -452,10 +445,15 @@ private theorem inv_map_comp (F : StrictPseudofunctor B C)
     (hmap_right : ∀ {a b : C} (f : a ⟶ b), HEq (F.map (invMap f)) f)
     {a b c : C} (f : a ⟶ b) (g : b ⟶ c) :
     invMap (f ≫ g) = invMap f ≫ invMap g := by
+  have h0 : HEq (f ≫ g) (F.map (invMap f) ≫ F.map (invMap g)) := by
+    congr!
+    · exact (hobj_right a).symm
+    · exact (hobj_right b).symm
+    · exact (hobj_right c).symm
+    · exact (hmap_right f).symm
+    · exact (hmap_right g).symm
   have h1 : HEq (f ≫ g) (F.map (invMap f ≫ invMap g)) :=
-    (comp_heq_of_obj_eq (hobj_right a).symm (hobj_right b).symm (hobj_right c).symm
-      (hmap_right f).symm (hmap_right g).symm).trans
-      (heq_of_eq (F.map_comp (invMap f) (invMap g)).symm)
+    h0.trans (heq_of_eq (F.map_comp (invMap f) (invMap g)).symm)
   exact eq_of_heq ((invMap_heq invMap (hobj_right a).symm (hobj_right c).symm h1).trans
     (hmap_left (invMap f ≫ invMap g)))
 

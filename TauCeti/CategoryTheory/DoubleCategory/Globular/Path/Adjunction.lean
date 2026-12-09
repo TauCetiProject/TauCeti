@@ -102,47 +102,27 @@ theorem generatorAdjunctionEquiv_counit {a b : B} {f : a ⟶ b} {g : b ⟶ a}
 theorem generatorAdjunctionEquiv_symm_unit {a b : B} {f : a ⟶ b} {g : b ⟶ a} (adj : f ⊣ g) :
     ((generatorAdjunctionEquiv f g).symm adj).unit = (generatorInclusion B).map₂ adj.unit := by
   apply (fullyFaithfulGeneratorEvaluation B ⟨a⟩ ⟨a⟩).map_injective
-  have hu := (generatorEvaluation B).toPseudofunctor.map₂_liftAdjunction_unit
-    (fullyFaithfulGeneratorEvaluation B) (a := ⟨a⟩) (b := ⟨b⟩) (f := f) (g := g) adj
-  simp only [generatorEvaluation_mapId, generatorEvaluation_mapComp, Iso.refl_hom,
-    Iso.refl_inv] at hu
-  have hs : ((generatorAdjunctionEquiv f g).symm adj).unit =
-      ((generatorEvaluation B).toPseudofunctor.liftAdjunction
-        (fullyFaithfulGeneratorEvaluation B) (a := ⟨a⟩) (b := ⟨b⟩) (f := f) (g := g) adj).unit :=
-    congrArg CategoryTheory.Bicategory.Adjunction.unit
-      ((generatorEvaluation B).toPseudofunctor.adjunctionEquiv_symm_apply
-        (fullyFaithfulGeneratorEvaluation B) (a := ⟨a⟩) (b := ⟨b⟩) (f := f) (g := g) adj)
+  have h := congrArg CategoryTheory.Bicategory.Adjunction.unit
+    ((generatorAdjunctionEquiv f g).apply_symm_apply adj)
+  rw [generatorAdjunctionEquiv_unit] at h
   -- Express `(mapFunctor _ _).map` as `(generatorEvaluation B).map₂` on both sides.
   change (generatorEvaluation B).map₂ ((generatorAdjunctionEquiv f g).symm adj).unit =
     (generatorEvaluation B).map₂ ((generatorInclusion B).map₂ adj.unit)
-  rw [hs, generatorEvaluation_generatorInclusion_map₂]
-  refine hu.trans ?_
-  -- Unfold `(generatorEvaluation B).obj`/`map` at the `Iso.refl` boundary identities.
-  change 𝟙 _ ≫ adj.unit ≫ 𝟙 _ = adj.unit
-  simp only [Category.id_comp, Category.comp_id]
+  rw [generatorEvaluation_generatorInclusion_map₂]
+  exact h
 
 @[simp]
 theorem generatorAdjunctionEquiv_symm_counit {a b : B} {f : a ⟶ b} {g : b ⟶ a} (adj : f ⊣ g) :
     ((generatorAdjunctionEquiv f g).symm adj).counit = (generatorInclusion B).map₂ adj.counit := by
   apply (fullyFaithfulGeneratorEvaluation B ⟨b⟩ ⟨b⟩).map_injective
-  have hc := (generatorEvaluation B).toPseudofunctor.map₂_liftAdjunction_counit
-    (fullyFaithfulGeneratorEvaluation B) (a := ⟨a⟩) (b := ⟨b⟩) (f := f) (g := g) adj
-  simp only [generatorEvaluation_mapId, generatorEvaluation_mapComp, Iso.refl_hom,
-    Iso.refl_inv] at hc
-  have hs : ((generatorAdjunctionEquiv f g).symm adj).counit =
-      ((generatorEvaluation B).toPseudofunctor.liftAdjunction
-        (fullyFaithfulGeneratorEvaluation B) (a := ⟨a⟩) (b := ⟨b⟩) (f := f) (g := g) adj).counit :=
-    congrArg CategoryTheory.Bicategory.Adjunction.counit
-      ((generatorEvaluation B).toPseudofunctor.adjunctionEquiv_symm_apply
-        (fullyFaithfulGeneratorEvaluation B) (a := ⟨a⟩) (b := ⟨b⟩) (f := f) (g := g) adj)
+  have h := congrArg CategoryTheory.Bicategory.Adjunction.counit
+    ((generatorAdjunctionEquiv f g).apply_symm_apply adj)
+  rw [generatorAdjunctionEquiv_counit] at h
   -- Express `(mapFunctor _ _).map` as `(generatorEvaluation B).map₂` on both sides.
   change (generatorEvaluation B).map₂ ((generatorAdjunctionEquiv f g).symm adj).counit =
     (generatorEvaluation B).map₂ ((generatorInclusion B).map₂ adj.counit)
-  rw [hs, generatorEvaluation_generatorInclusion_map₂]
-  refine hc.trans ?_
-  -- Unfold `(generatorEvaluation B).obj`/`map` at the `Iso.refl` boundary identities.
-  change 𝟙 _ ≫ adj.counit ≫ 𝟙 _ = adj.counit
-  simp only [Category.id_comp, Category.comp_id]
+  rw [generatorEvaluation_generatorInclusion_map₂]
+  exact h
 
 /-- Specified adjunctions in `(implicitDoubleCategory B).HorizontalBicategory` correspond
 bijectively to specified adjunctions in `Paths B`. -/
@@ -208,24 +188,10 @@ theorem pathCellEquiv_pathAdjunctionEquiv_symm_unit {a b : B}
     (adj : @Adjunction (Paths B) _ ⟨a⟩ ⟨b⟩ p q) :
     pathCellEquiv Quiver.Path.nil (p.comp q)
         ((pathAdjunctionEquiv p q).symm adj).unit.cell = adj.unit := by
-  have hs : ((pathAdjunctionEquiv p q).symm adj).unit =
-      ((pathEvaluation B).toPseudofunctor.liftAdjunction
-        (fullyFaithfulPathEvaluation B) (a := ⟨a⟩) (b := ⟨b⟩)
-        (f := HorizontalGlobular.mk p) (g := HorizontalGlobular.mk q) adj).unit :=
-    congrArg CategoryTheory.Bicategory.Adjunction.unit
-      ((pathEvaluation B).toPseudofunctor.adjunctionEquiv_symm_apply
-        (fullyFaithfulPathEvaluation B) adj)
-  have hu := (pathEvaluation B).toPseudofunctor.map₂_liftAdjunction_unit
-    (fullyFaithfulPathEvaluation B) (a := ⟨a⟩) (b := ⟨b⟩)
-    (f := HorizontalGlobular.mk p) (g := HorizontalGlobular.mk q) adj
-  rw [StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso, StrictPseudofunctor.mapComp_eq_eqToIso,
-    eqToIso.hom, eqToIso.inv] at hu
-  -- Cancel strict identity/composition `eqToHom` transports on `pathEvaluation`.
-  erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id] at hu
-  -- Normalize path boundary endpoints `id_edge` and `comp_edge` before matching `hu`.
-  change pathCellEquiv _ _ ((pathAdjunctionEquiv p q).symm adj).unit.cell = adj.unit
-  rw [← pathEvaluation_map₂, hs]
-  exact hu
+  have h := congrArg CategoryTheory.Bicategory.Adjunction.unit
+    ((pathAdjunctionEquiv p q).apply_symm_apply adj)
+  rw [pathAdjunctionEquiv_unit] at h
+  exact h
 
 -- Not `@[simp]`: `Path.eval_nil` simplifies inside `pathCellEquiv`'s `DFunLike` target type.
 theorem pathCellEquiv_pathAdjunctionEquiv_symm_counit {a b : B}
@@ -233,24 +199,10 @@ theorem pathCellEquiv_pathAdjunctionEquiv_symm_counit {a b : B}
     (adj : @Adjunction (Paths B) _ ⟨a⟩ ⟨b⟩ p q) :
     pathCellEquiv (q.comp p) Quiver.Path.nil
         ((pathAdjunctionEquiv p q).symm adj).counit.cell = adj.counit := by
-  have hs : ((pathAdjunctionEquiv p q).symm adj).counit =
-      ((pathEvaluation B).toPseudofunctor.liftAdjunction
-        (fullyFaithfulPathEvaluation B) (a := ⟨a⟩) (b := ⟨b⟩)
-        (f := HorizontalGlobular.mk p) (g := HorizontalGlobular.mk q) adj).counit :=
-    congrArg CategoryTheory.Bicategory.Adjunction.counit
-      ((pathEvaluation B).toPseudofunctor.adjunctionEquiv_symm_apply
-        (fullyFaithfulPathEvaluation B) adj)
-  have hc := (pathEvaluation B).toPseudofunctor.map₂_liftAdjunction_counit
-    (fullyFaithfulPathEvaluation B) (a := ⟨a⟩) (b := ⟨b⟩)
-    (f := HorizontalGlobular.mk p) (g := HorizontalGlobular.mk q) adj
-  rw [StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso, StrictPseudofunctor.mapComp_eq_eqToIso,
-    eqToIso.hom, eqToIso.inv] at hc
-  -- Cancel strict identity/composition `eqToHom` transports on `pathEvaluation`.
-  erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id] at hc
-  -- Normalize path boundary endpoints `comp_edge` and `id_edge` before matching `hc`.
-  change pathCellEquiv _ _ ((pathAdjunctionEquiv p q).symm adj).counit.cell = adj.counit
-  rw [← pathEvaluation_map₂, hs]
-  exact hc
+  have h := congrArg CategoryTheory.Bicategory.Adjunction.counit
+    ((pathAdjunctionEquiv p q).apply_symm_apply adj)
+  rw [pathAdjunctionEquiv_counit] at h
+  exact h
 
 /-- Transferring a generator adjunction to singleton horizontal paths and then evaluating in
 `Paths B` agrees with `(Paths.singleton B).mapAdjunction` on the evaluated adjunction. -/
@@ -394,14 +346,7 @@ theorem pathCellEquiv_leftZigzag_heq_id
   have h₁ : (𝟙 (⟨a⟩ : (implicitDoubleCategory B).HorizontalBicategory) ≫
       HorizontalGlobular.mk p).edge.eval = p.eval := by
     rw [Bicategory.Strict.id_comp]
-  have h₂ : (HorizontalGlobular.mk p ≫
-      𝟙 (⟨b⟩ : (implicitDoubleCategory B).HorizontalBicategory)).edge.eval = p.eval := by
-    rw [Bicategory.Strict.comp_id]
-  generalize_proofs hp
-  revert hp
-  rw [h₁, h₂]
-  intro hp
-  exact heq_of_eq (eqToHom_refl p.eval hp)
+  exact (eqToHom_heq_id_dom _ _ _).trans (congr_arg_heq (fun x ↦ 𝟙 x) h₁)
 
 /-- The horizontal right zigzag of any adjunction in
 `(implicitDoubleCategory B).HorizontalBicategory` is heterogeneously equal to `𝟙 q.eval`
@@ -417,13 +362,6 @@ theorem pathCellEquiv_rightZigzag_heq_id
   have h₁ : (HorizontalGlobular.mk q ≫
       𝟙 (⟨a⟩ : (implicitDoubleCategory B).HorizontalBicategory)).edge.eval = q.eval := by
     rw [Bicategory.Strict.comp_id]
-  have h₂ : (𝟙 (⟨b⟩ : (implicitDoubleCategory B).HorizontalBicategory) ≫
-      HorizontalGlobular.mk q).edge.eval = q.eval := by
-    rw [Bicategory.Strict.id_comp]
-  generalize_proofs hp
-  revert hp
-  rw [h₁, h₂]
-  intro hp
-  exact heq_of_eq (eqToHom_refl q.eval hp)
+  exact (eqToHom_heq_id_dom _ _ _).trans (congr_arg_heq (fun x ↦ 𝟙 x) h₁)
 
 end TauCeti.Bicategory.Paths

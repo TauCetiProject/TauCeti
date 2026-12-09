@@ -63,12 +63,6 @@ theorem pathCellEquiv_pathInclusion_map₂ {x y : Paths B} {p q : x ⟶ y} (α :
     (fullyFaithfulPathEvaluation B) (fun a ↦ ⟨a.as⟩) (fun p ↦ ⟨p⟩)
     (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl) α)
 
-/-- Removing the inserted globular wrapper recovers the original path 2-cell. -/
--- The evaluation formula is the simp normal form; use cancellation explicitly.
-theorem pathEvaluation_pathInclusion_map₂ {x y : Paths B} {p q : x ⟶ y} (α : p ⟶ q) :
-    (pathEvaluation B).map₂ ((pathInclusion B).map₂ α) = α :=
-  pathCellEquiv_pathInclusion_map₂ α
-
 /-- Reinserting the globular wrapper recovers a horizontal globular 2-cell. -/
 -- The evaluation formula is the simp normal form; use cancellation explicitly.
 theorem pathInclusion_pathEvaluation_map₂
