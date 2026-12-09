@@ -19,11 +19,6 @@ equation that is not invariant, a single residue class already avoids every solu
 when `c ≠ 0`, or congruent to `1` modulo `m` when `c = 0`, contain no solution at all, and there
 are at least `⌊N/m⌋` of them.
 
-The set used here consists of the `⌊N/m⌋` numbers `m j + t` with `j < ⌊N/m⌋`, where `t = m` when
-`c ≠ 0` and `t = 1` when `c = 0`. Every variable is then `t` modulo `m`, so a solution would give
-`s t ≡ c` modulo `m`; for `t = m` this makes `m` divide `c`, and for `t = 1` and `c = 0` it makes
-`m` divide `s`, both impossible since `|s|, |c| < m` and the one in question is nonzero.
-
 ## Main declarations
 
 * `TauCeti.exists_forall_sum_mul_ne`: a set of at least `⌊N/m⌋` elements of `{1, …, N}` without
@@ -84,6 +79,10 @@ theorem exists_forall_sum_mul_ne {k : ℕ} (a : Fin k → ℤ) (c : ℤ) (h : �
     (N : ℕ) :
     ∃ A ⊆ Icc (1 : ℤ) N, N / ((∑ i, a i).natAbs + c.natAbs + 1) ≤ A.card ∧
       ∀ x : Fin k → ℤ, (∀ i, x i ∈ A) → ∑ i, a i * x i ≠ c := by
+  -- The set is the `⌊N/m⌋` numbers `m j + t` with `j < ⌊N/m⌋`, where `t = m` when `c ≠ 0` and
+  -- `t = 1` when `c = 0`. Every variable is then `t` modulo `m`, so a solution gives `s t ≡ c`
+  -- modulo `m`; for `t = m` this makes `m` divide `c`, and for `t = 1`, `c = 0` it makes `m`
+  -- divide `s`, both impossible since `|s|, |c| < m` and the one in question is nonzero.
   set s := ∑ i, a i
   set m := s.natAbs + c.natAbs + 1
   have hm0 : 0 < m := Nat.succ_pos _
