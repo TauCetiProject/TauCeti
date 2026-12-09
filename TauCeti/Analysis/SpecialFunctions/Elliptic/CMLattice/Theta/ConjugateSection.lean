@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.GaloisConjugate
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.CubicSection
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.IsogenyPullback
 
 /-!
 # Sections of a Galois conjugate normalised pointed lattice
@@ -35,6 +36,17 @@ series of `θ` has constant term `1`, so `σ(θ)` is invertible).
   function `f` of degree `m` of `L` has a theta function `g` of degree `m` of `L'` with Taylor
   series `Q^m σ(f)` and `g(z) = μ^m σ(f(u))`.
 
+For CM lattices `(L, t, a₁)` and `(M, s, b₁)` for `d ≡ 7 mod 8`, an isogeny `z ↦ a z` of degree
+`N` from `L` to `M`, and normalised pointed lattices `(L', t', σ a₁)` and `(M', s', σ b₁)`:
+
+* `PeriodPair.IsCMLattice.exists_conjugate_isogeny_sections`: the transports `A`, `B` to `L'` of
+  the theta functions `z ↦ s_M(a z)²` and `z ↦ θ_M(a z)` of `L` satisfy
+  `A(z) θ_{M'}(σ(a) z)² = s_{M'}(σ(a) z)² B(z)²`.
+* `PeriodPair.IsCMLattice.conj_mul_mem_lattice`: multiplication by `σ a` maps `L'.lattice` into
+  `M'.lattice`.
+* `PeriodPair.IsCMLattice.mul_mem_of_conj_mul_mem`: if `σ a * t' ∈ M'.lattice`, then
+  `a * t ∈ M.lattice`.
+
 The point `u` comes from uniformisation: the point `(x'(z), y'(z))` of the curve
 `Y² + σ(a₁) X Y = X³ + X` pulled back by `σ` lies on `Y² + a₁ X Y = X³ + X`, so it is
 `(x(u), y(u))` for some `u`.
@@ -42,13 +54,15 @@ The point `u` comes from uniformisation: the point `(x'(z), y'(z))` of the curve
 ## References
 
 * Ported from `New.taylorAtZero_monomialSection`, `New.exists_conjugate_factor_of_mem`,
-  `New.exists_conjugate_point_of_notMem`, `New.exists_conjugate_point` and
-  `New.exists_conjugate_section` in `src/Lib/CM/ConjugateCurve.lean` of
-  https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0,
-  descended from https://github.com/lsernau/grh-lean), stated for
-  `PeriodPair.IsNormalizedPointed` with the uniformisation
+  `New.exists_conjugate_point_of_notMem`, `New.exists_conjugate_point`,
+  `New.exists_conjugate_section`, `New.exists_conj_isogeny_sections`,
+  `New.conj_isogeny_mul_mem_lattice` and `New.mul_t_mem_of_conj_isogeny_mul_t_mem` in
+  `src/Lib/CM/ConjugateCurve.lean` of https://github.com/leanprover-community/riemann-hypothesis
+  at `bc0e48a9c6` (Apache 2.0, descended from https://github.com/lsernau/grh-lean), stated for
+  `PeriodPair.IsNormalizedPointed` and `PeriodPair.IsCMLattice` with the uniformisation
   `PeriodPair.IsNormalizedPointed.weierstrassPointEquiv` in place of the source's
-  `exists_weierstrassP_eq_of_cubic`.
+  `exists_weierstrassP_eq_of_cubic`, and for every field automorphism `σ` of `ℂ` rather than
+  those fixing `ℚ(√-d)`.
 -/
 
 public section
@@ -237,3 +251,119 @@ theorem exists_conjugate_section (h : L.IsNormalizedPointed t a₁) (σ : ℂ �
       PowerSeries.map_C, hs, mul_left_comm, RingEquiv.coe_toRingHom]
 
 end PeriodPair.IsNormalizedPointed
+
+namespace PeriodPair.IsCMLattice
+
+variable {L L' M M' : PeriodPair} {d N : ℕ} {t t' s s' a₁ b₁ a : ℂ}
+
+/-- **Conjugate isogeny sections.** Let `(L, t, a₁)` and `(M, s, b₁)` be CM lattices for
+`d ≡ 7 mod 8`, let `z ↦ a z` be an isogeny of degree `N` from `L` to `M`, and let `(L', t', σ a₁)`
+and `(M', s', σ b₁)` be normalised pointed lattices. There are theta functions `A` of degree `2 N`
+and `B` of degree `N` of `L'` (for its translated theta function `θ_{L'}`) with `A(0) = 0` and
+`B(0) = 1`, with `A(t') = 0` only if `a t ∈ M.lattice`, with Taylor series of `B` at `0` equal to
+`Q^N` times `σ` applied to that of `z ↦ θ_M(a z)` (where `Q = θ_{L'} · σ(θ_L)⁻¹` is the quotient of
+the Taylor series of the translated theta functions), and with
+`A(z) θ_{M'}(σ(a) z)² = s_{M'}(σ(a) z)² B(z)²`, where `s_{M'}` is the reduced sigma function. -/
+theorem exists_conjugate_isogeny_sections (hC : L.IsCMLattice d t a₁) (hD : M.IsCMLattice d s b₁)
+    (hd : d % 8 = 7) (ha : ZLattice.IsIsogeny L.lattice M.lattice a N) (σ : ℂ ≃+* ℂ)
+    (hC' : L'.IsNormalizedPointed t' (σ a₁)) (hD' : M'.IsNormalizedPointed s' (σ b₁)) :
+    ∃ A ∈ ((2 * N) • (ZLattice.sigmaSignData L'.lattice +
+        AppellHumbertData.ofAddChar
+          ((ZLattice.sigmaSignData L'.lattice).riemannChar t'))).thetaSpace,
+    ∃ B ∈ (N • (ZLattice.sigmaSignData L'.lattice +
+        AppellHumbertData.ofAddChar
+          ((ZLattice.sigmaSignData L'.lattice).riemannChar t'))).thetaSpace,
+      A 0 = 0 ∧ B 0 = 1 ∧ (A t' = 0 → a * t ∈ M.lattice) ∧
+      taylorSeries B 0 = (taylorSeries (L'.translatedTheta t') 0 *
+          (PowerSeries.map (σ : ℂ →+* ℂ) (taylorSeries (L.translatedTheta t) 0))⁻¹) ^ N *
+        PowerSeries.map (σ : ℂ →+* ℂ) (taylorSeries (fun z ↦ M.translatedTheta s (a * z)) 0) ∧
+      ∀ z, A z * M'.translatedTheta s' (σ a * z) ^ 2 = M'.reducedSigma (σ a * z) ^ 2 * B z ^ 2 := by
+  -- Transport the pullbacks along `z ↦ a z` of the monomial sections `s_M²` and `θ_M` of `M`;
+  -- at `z = t'` the conjugate point is `t`, as `θ_{L'}(t') = 0`.
+  obtain ⟨u, μ, hμ, hu, transport⟩ := hC.isNormalizedPointed.exists_conjugate_section σ hC' t'
+  obtain rfl : t = u := Eq.symm <| hu ((L'.translatedTheta_eq_zero_iff hC'.notMem).2
+    (by rw [← two_mul]; exact hC'.two_mul_mem))
+  have h_transport (e₁ e₂ e₃ : ℕ) := transport (hC.isCMPoint.comp_mul_mem_thetaSpace_of_isIsogeny
+    hD.isCMPoint hd ha (hD.isNormalizedPointed.monomialSection_mem_thetaSpace e₁ e₂ e₃))
+  obtain ⟨A, hA, hA_ser, hA_t⟩ := h_transport 0 1 0
+  obtain ⟨B, hB, hB_ser, -⟩ := h_transport 1 0 0
+  simp only [zero_add, add_zero, mul_zero, mul_one, one_mul] at hA hA_ser hA_t hB hB_ser
+  have hA_d := AppellHumbertData.differentiable_of_mem_thetaSpace hA
+  have hB_d := AppellHumbertData.differentiable_of_mem_thetaSpace hB
+  have hM (e₁ e₂ e₃ : ℕ) :
+      Differentiable ℂ fun z ↦ M'.monomialSection s' (σ b₁) e₁ e₂ e₃ (σ a * z) :=
+    (M'.differentiable_monomialSection _ _ _ _ _).comp (differentiable_id.const_mul _)
+  -- Both sides of the quotient relation are entire, with equal Taylor series at `0`.
+  have h_fun : (fun z ↦ A z * M'.monomialSection s' (σ b₁) 1 0 0 (σ a * z) ^ 2) =
+      fun z ↦ M'.monomialSection s' (σ b₁) 0 1 0 (σ a * z) * B z ^ 2 := by
+    refine AnalyticOnNhd.eq_of_taylorSeries_eq (a := 0)
+      (fun z _ ↦ (hA_d.mul ((hM 1 0 0).pow 2)).analyticAt z)
+      (fun z _ ↦ ((hM 0 1 0).mul (hB_d.pow 2)).analyticAt z) ?_
+    have hcomp (P : PeriodPair) (x y c : ℂ) (e₁ e₂ e₃ : ℕ) :
+        taylorSeries (fun z ↦ P.monomialSection x y e₁ e₂ e₃ (c * z)) 0 =
+          PowerSeries.rescale c (taylorSeries (P.monomialSection x y e₁ e₂ e₃) 0) := by
+      simpa using taylorSeries_comp_mul_left (a := 0)
+        ((P.differentiable_monomialSection x y e₁ e₂ e₃).analyticAt (c * 0))
+    have hP (e₁ e₂ e₃ : ℕ) := by
+      simpa only [RingEquiv.coe_toRingHom] using
+        hD.isNormalizedPointed.taylorSeries_monomialSection_eq_pow_mul_map σ hD' e₁ e₂ e₃
+    -- Both sides are products of functions, written as products in `ℂ → ℂ`.
+    change taylorSeries (A * (fun z ↦ M'.monomialSection s' (σ b₁) 1 0 0 (σ a * z)) ^ 2) 0 =
+      taylorSeries ((fun z ↦ M'.monomialSection s' (σ b₁) 0 1 0 (σ a * z)) * B ^ 2) 0
+    rw [taylorSeries_mul (hA_d.analyticAt 0) (((hM 1 0 0).analyticAt 0).pow 2),
+      taylorSeries_mul ((hM 0 1 0).analyticAt 0) ((hB_d.analyticAt 0).pow 2),
+      taylorSeries_pow ((hM 1 0 0).analyticAt 0), taylorSeries_pow (hB_d.analyticAt 0), hA_ser,
+      hB_ser, hcomp, hcomp, hcomp, hcomp, hP, hP, map_mul, map_mul, map_pow, map_pow,
+      ← RingEquiv.coe_toRingHom σ, PowerSeries.rescale_map, PowerSeries.rescale_map]
+    ring
+  have hc (F : PowerSeries ℂ) : PowerSeries.constantCoeff (PowerSeries.map (σ : ℂ →+* ℂ) F) =
+      σ (PowerSeries.constantCoeff F) := MvPowerSeries.constantCoeff_map _ F
+  refine ⟨A, hA, B, hB, ?_, ?_, fun h_zero ↦ ?_, ?_, fun z ↦ ?_⟩
+  · -- The values at `0` are the constant coefficients of the Taylor series.
+    simpa [hc, constantCoeff_taylorSeries, hC'.notMem, hC.isNormalizedPointed.notMem,
+      M.reducedSigma_zero] using congrArg PowerSeries.constantCoeff hA_ser
+  · simpa [hc, constantCoeff_taylorSeries, hC'.notMem, hC.isNormalizedPointed.notMem,
+      hD.isNormalizedPointed.notMem] using congrArg PowerSeries.constantCoeff hB_ser
+  · -- Here `0 = μ^(2N) σ(s_M(a t)²)`, and `s_M` vanishes only on `M.lattice`.
+    simpa [h_zero, hμ] using hA_t
+  · simpa using hB_ser
+  · simpa using congrFun h_fun z
+
+/-- **Transport of isogenies.** Let `(L, t, a₁)` and `(M, s, b₁)` be CM lattices for `d ≡ 7 mod 8`,
+let `z ↦ a z` be an isogeny of degree `N` from `L` to `M`, and let `(L', t', σ a₁)` and
+`(M', s', σ b₁)` be normalised pointed lattices, for a field automorphism `σ` of `ℂ`. Then
+multiplication by `σ a` maps `L'.lattice` into `M'.lattice`. -/
+theorem conj_mul_mem_lattice (hC : L.IsCMLattice d t a₁) (hD : M.IsCMLattice d s b₁)
+    (hd : d % 8 = 7) (ha : ZLattice.IsIsogeny L.lattice M.lattice a N) (σ : ℂ ≃+* ℂ)
+    (hC' : L'.IsNormalizedPointed t' (σ a₁)) (hD' : M'.IsNormalizedPointed s' (σ b₁)) {l : ℂ}
+    (hl : l ∈ L'.lattice) : σ a * l ∈ M'.lattice := by
+  obtain ⟨A, hA, B, hB, hA0, hB0, -, -, h_quot⟩ :=
+    hC.exists_conjugate_isogeny_sections hD hd ha σ hC' hD'
+  -- On `L'.lattice` the theta function `A` vanishes and `B` does not.
+  have hAl : A l = 0 := AppellHumbertData.apply_coe_eq_zero_of_mem_thetaSpace hA hA0 ⟨l, hl⟩
+  have hBl : B l ≠ 0 := by
+    have h := AppellHumbertData.apply_add_of_mem_thetaSpace hB ⟨l, hl⟩ 0
+    simp only [zero_add, hB0, mul_one] at h
+    rw [h]
+    exact AppellHumbertData.factor_ne_zero _ _ _
+  exact M'.reducedSigma_eq_zero_iff.1 (by simpa [hAl, hBl] using h_quot l)
+
+/-- **Transport of isogenies at the point of order two.** Let `(L, t, a₁)` and `(M, s, b₁)` be CM
+lattices for `d ≡ 7 mod 8`, let `z ↦ a z` be an isogeny of degree `N` from `L` to `M`, and let
+`(L', t', σ a₁)` and `(M', s', σ b₁)` be normalised pointed lattices, for a field automorphism `σ`
+of `ℂ`. If `σ a * t' ∈ M'.lattice`, then `a * t ∈ M.lattice`. -/
+theorem mul_mem_of_conj_mul_mem (hC : L.IsCMLattice d t a₁) (hD : M.IsCMLattice d s b₁)
+    (hd : d % 8 = 7) (ha : ZLattice.IsIsogeny L.lattice M.lattice a N) (σ : ℂ ≃+* ℂ)
+    (hC' : L'.IsNormalizedPointed t' (σ a₁)) (hD' : M'.IsNormalizedPointed s' (σ b₁))
+    (ht : σ a * t' ∈ M'.lattice) : a * t ∈ M.lattice := by
+  obtain ⟨A, -, B, -, -, -, hA_t, -, h_quot⟩ :=
+    hC.exists_conjugate_isogeny_sections hD hd ha σ hC' hD'
+  -- At the lattice point `σ a * t'` the reduced sigma function of `M'` vanishes and its
+  -- translated theta function does not.
+  have hθ : M'.translatedTheta s' (σ a * t') ≠ 0 := by
+    rw [Ne, M'.translatedTheta_eq_zero_iff hD'.notMem, add_mem_cancel_left ht]
+    exact hD'.notMem
+  exact hA_t (by simpa [hθ, M'.reducedSigma_eq_zero_iff.2 ht] using h_quot t')
+
+end PeriodPair.IsCMLattice
+
