@@ -459,13 +459,13 @@ theorem reduceCellEquiv_hComp {a b c d e f : O}
       (R.hComp (R.reduceCellEquiv p r l m α) (R.reduceCellEquiv q t m n β)).cast
         (congrArg (@Quiver.Hom.toPath O H a c) (R.horizontal.rep_comp p q).symm)
         (congrArg (@Quiver.Hom.toPath O H d f) (R.horizontal.rep_comp r t).symm) rfl rfl := by
+  have hsymm : ∀ {x y : O} {u v : D.HorizontalGlobular x y} (h : u = v),
+      (eqToIso h).symm = eqToIso h.symm := fun h ↦ by cases h; rfl
   rw [R.reduceCellEquiv_hComp_repCompIso α β,
     R.horizontal.repCompIso_eq_eqToIso ⟨p⟩ ⟨q⟩,
     R.horizontal.repCompIso_eq_eqToIso ⟨r⟩ ⟨t⟩,
     D.singletonFunctor_mapIso_eqToIso, D.singletonFunctor_mapIso_eqToIso,
-    D.changeBottom_eq_appendBottom, D.changeTop_eq_prependTop,
-    Iso.symm_hom, Iso.symm_inv, eqToIso.hom, eqToIso.inv,
-    D.appendBottom_eqToHom, D.prependTop_cast, D.prependTop_eqToHom, Cell.cast_cast]
+    hsymm, hsymm, D.changeBottom_eqToIso, D.changeTop_cast, D.changeTop_eqToIso, Cell.cast_cast]
 
 omit [Bicategory.Strict R.horizontal.GeneratorBicategory] in
 /-- Vertical reduction is compatible with pasting, by the horizontal law in the
@@ -480,12 +480,12 @@ theorem reduceCellEquiv_vComp {a b c d e f : O}
       (R.vComp (R.reduceCellEquiv p q l m α) (R.reduceCellEquiv q r n t β)).cast
         rfl rfl (congrArg (@Quiver.Hom.toPath O V a e) (R.vertical.rep_comp l n).symm)
         (congrArg (@Quiver.Hom.toPath O V b f) (R.vertical.rep_comp m t).symm) := by
+  have hsymm : ∀ {x y : O} {u v : D.VerticalGlobular x y} (h : u = v),
+      (eqToIso h).symm = eqToIso h.symm := fun h ↦ by cases h; rfl
   rw [R.reduceCellEquiv_vComp_repCompIso α β,
     R.vertical.repCompIso_eq_eqToIso ⟨l⟩ ⟨n⟩,
     R.vertical.repCompIso_eq_eqToIso ⟨m⟩ ⟨t⟩,
     D.transpose.singletonFunctor_mapIso_eqToIso, D.transpose.singletonFunctor_mapIso_eqToIso,
-    D.changeRight_eq_appendRight, D.changeLeft_eq_prependLeft,
-    Iso.symm_hom, Iso.symm_inv, eqToIso.hom, eqToIso.inv,
-    D.appendRight_eqToHom, D.prependLeft_cast, D.prependLeft_eqToHom, Cell.cast_cast]
+    hsymm, hsymm, D.changeRight_eqToIso, D.changeLeft_cast, D.changeLeft_eqToIso, Cell.cast_cast]
 
 end TauCeti.ImplicitDoubleCategory.Representation
