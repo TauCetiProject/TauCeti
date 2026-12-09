@@ -56,8 +56,10 @@ theorem exists_measurePreserving_mixedSpace_maximalRealSubfield :
     (equivInfinitePlace E).trans (Equiv.subtypeUnivEquiv IsTotallyReal.isReal).symm
   refine ⟨.prodUnique ≪≫ₗ .funCongrLeft ℝ ℝ σ, ?_, fun a ↦ funext fun v ↦ ?_⟩
   · have h_fst : MeasurePreserving (Prod.fst : mixedEmbedding.mixedSpace E⁺ →
-        ({w : InfinitePlace E⁺ // w.IsReal} → ℝ)) :=
-      ⟨measurable_fst, by simp [volume]⟩
+        ({w : InfinitePlace E⁺ // w.IsReal} → ℝ)) := by
+      rw [Measure.volume_eq_prod,
+        Measure.volume_pi_eq_dirac (ι := {w : InfinitePlace E⁺ // w.IsComplex})]
+      exact measurePreserving_fst
     exact ((volume_measurePreserving_piCongrLeft _ σ).symm _).comp h_fst
   · -- the real embedding of the restriction of `v` is `Φ_v` on `E⁺`, which is real there
     have h_emb := comap_embedding_of_isReal (algebraMap E⁺ E) (w := v) (IsTotallyReal.isReal _)

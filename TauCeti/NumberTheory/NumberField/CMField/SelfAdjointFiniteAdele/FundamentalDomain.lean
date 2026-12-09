@@ -203,9 +203,7 @@ theorem exists_isAddFundamentalDomain_selfAdjointAdele {c : E} (hc_int : IsInteg
   have hD : (|discr E⁺| : ℝ) ≠ 0 := by exact_mod_cast abs_ne_zero.mpr (discr_ne_zero E⁺)
   rw [measureReal_def, h_vol, Units.val_mk0, absNorm_dual_one,
     IsTotallyReal.nrComplexPlaces_eq_zero]
-  simp only [Rat.cast_inv, Rat.cast_abs, Rat.cast_intCast, pow_zero, one_mul, ENNReal.toReal_mul,
-    inv_nonneg, abs_nonneg, ENNReal.toReal_ofReal, ENNReal.coe_toReal, Real.coe_sqrt, coe_nnNorm,
-    Int.norm_eq_abs]
+  simp [ENNReal.toReal_ofReal, Real.coe_sqrt, Int.norm_eq_abs]
   field_simp [hD]
   exact Real.sq_sqrt (abs_nonneg _)
 
@@ -263,12 +261,9 @@ theorem selfAdjointAdeleAddChar_selfAdjointAdeleEmbedding (β a : E⁺) :
   -- the real part is `Tr_{E/ℚ}(β a / 2)`: every place of `E` is complex, `Φ_v` is real on `E⁺`
   have h_sum : ∑ v : InfinitePlace E, (v.embedding (a : E)).re * (v.embedding (β : E)).re =
       (Algebra.trace ℚ E (2⁻¹ * β * a) : ℝ) := by
-    rw [← TauCeti.NumberField.InfinitePlace.sum_mult_mul_re_embedding_eq_trace]
-    refine Finset.sum_congr rfl fun v _ ↦ ?_
-    simp only [IsTotallyComplex.mult_eq, Nat.cast_ofNat, map_mul, map_inv₀, map_ofNat,
-      Complex.mul_re, Complex.inv_re, Complex.re_ofNat, Complex.normSq_ofNat, div_self_mul_self',
-      Complex.inv_im, Complex.im_ofNat, neg_zero, zero_div, im_embedding_maximalRealSubfield,
-      mul_zero, sub_zero, Complex.mul_im, zero_mul, add_zero]
+    rw [sum_re_embedding_mul_re_embedding_eq_trace_div_two, mul_assoc, mul_comm (β : E),
+      show (2⁻¹ : E) = algebraMap ℚ E 2⁻¹ by simp, ← Algebra.smul_def, map_smul, smul_eq_mul]
+    push_cast
     ring
   rw [selfAdjointAdeleAddChar_apply, coe_selfAdjointAdeleEmbedding_snd, ← map_mul,
     finiteAdeleAddChar_algebraMap, numberFieldTraceChar_apply]
@@ -301,14 +296,11 @@ theorem setIntegral_selfAdjointAdeleAddChar (β : E⁺)
     Complex.ext (by simpa using h) (by simp)
   let w : (InfinitePlace E → ℝ) × selfAdjoint 𝔸ᶠ[E] := (Pi.single v₀ (2 * b)⁻¹, 0)
   have hw : (χ w : ℂ) = -1 := by
-    have hb' : ((v₀.embedding (β : E)).re : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hb
     -- `χ w = 𝐞(-1/2) = exp(-πi)`
-    simp only [χ, w, selfAdjointAdeleAddChar_apply, Pi.single_apply, ite_mul, zero_mul,
-      Finset.sum_ite_eq', Finset.mem_univ, ite_true, ZeroMemClass.coe_zero, mul_zero,
-      AddChar.map_zero_eq_one, mul_one, Real.fourierChar_apply]
-    calc Complex.exp _ = Complex.exp (-(π * Complex.I)) := by
-          congr 1; push_cast [b]; field_simp
-      _ = -1 := by simp [Complex.exp_neg]
+    have h_arg : 2 * (π : ℂ) * ((b : ℂ)⁻¹ * 2⁻¹ * b) = π := by
+      field_simp [Complex.ofReal_ne_zero.mpr hb]
+    simp [χ, w, b, selfAdjointAdeleAddChar_apply, Pi.single_apply, Real.fourierChar_apply,
+      h_arg, Complex.exp_neg]
   have h_periodic (g : (selfAdjointAdeleEmbedding E).range) (z) : χ (g +ᵥ z) = χ z := by
     obtain ⟨_, a, rfl⟩ := g
     simp [χ, AddSubgroup.vadd_def, vadd_eq_add, AddChar.map_add_eq_mul]
