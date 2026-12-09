@@ -392,9 +392,7 @@ theorem dvd_differentIdeal_iff_forall_intTrace_mem
     ← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_apply A B L, ← hz']
 
 /-- **The integral trace is nonzero.** For an extension `B / A` of Dedekind domains with separable
-fraction fields, the integral trace `B → A` is not the zero map: it is the restriction of the trace
-of `Frac B / Frac A`, which is nonzero, and `Frac B` is the localization of `B` at the nonzero
-elements of `A`. -/
+fraction fields, the integral trace `B → A` is nonzero. -/
 theorem intTrace_ne_zero [Algebra.IsSeparable (FractionRing A) (FractionRing B)] :
     Algebra.intTrace A B ≠ 0 := by
   let K := FractionRing A
@@ -402,6 +400,8 @@ theorem intTrace_ne_zero [Algebra.IsSeparable (FractionRing A) (FractionRing B)]
   have : IsLocalization (Algebra.algebraMapSubmonoid B A⁰) L :=
     IsIntegralClosure.isLocalization _ K _ _
   have : FiniteDimensional K L := .of_isLocalization A B A⁰
+  -- the integral trace is the restriction of the nonzero trace of `L / K`, and `L` is the
+  -- localization of `B` at the nonzero elements of `A`:
   -- write `l` with `Tr_{L/K}(l) = 1` as `b / a`; then `Tr_{L/K}(b) = a ≠ 0`
   obtain ⟨l, hl⟩ := Algebra.trace_surjective K L 1
   obtain ⟨⟨b, ⟨_, a, ha, rfl⟩⟩, hbs⟩ := IsLocalization.surj (Algebra.algebraMapSubmonoid B A⁰) l
@@ -410,10 +410,9 @@ theorem intTrace_ne_zero [Algebra.IsSeparable (FractionRing A) (FractionRing B)]
   simp [← hbs, ← IsScalarTower.algebraMap_apply, mul_comm l, ← Algebra.smul_def, h0, hl,
     ← Algebra.algebraMap_eq_smul_one, eq_comm (a := (0 : K)), nonZeroDivisors.ne_zero ha] at h
 
-/-- **Trivial different, surjective trace.** If the different ideal of an extension `B / A` of
-Dedekind domains is the unit ideal, the integral trace `B → A` is surjective: otherwise its image
-lies in a maximal ideal `p` of `A`, and the trace criterion makes `p B` divide the different ideal,
-which is `B`, although `p B` lies in a maximal ideal of `B` above `p`. -/
+/-- **Trivial different, surjective trace.** For an extension `B / A` of Dedekind domains with
+separable fraction fields, if the different ideal `differentIdeal A B` is the unit ideal, then the
+integral trace `B → A` is surjective. -/
 theorem intTrace_surjective_of_differentIdeal_eq_top
     [Algebra.IsSeparable (FractionRing A) (FractionRing B)] (h : differentIdeal A B = ⊤) :
     Function.Surjective (Algebra.intTrace A B) := by

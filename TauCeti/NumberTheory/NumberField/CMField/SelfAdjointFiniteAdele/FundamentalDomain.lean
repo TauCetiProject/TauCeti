@@ -141,12 +141,14 @@ theorem selfAdjointAdeleEmbedding_mem_selfAdjointFiniteAdeleDual_iff {c : E}
     have hint : IsIntegral ℤ (algebraMap E⁺ E (y : E⁺) * c) :=
       (y.isIntegral_coe.algebraMap).mul hc_int
     have := h ⟨_, hint⟩
-    rw [RingOfIntegers.map_mk _ hint, trace_coe_mul_eq_trace_maximalRealSubfield_mul_trace] at this
+    rw [RingOfIntegers.map_mk _ hint, ← Algebra.trace_trace (S := E⁺), ← smul_eq_mul (a : E),
+      ← Subfield.smul_def, LinearMap.map_smul, smul_eq_mul] at this
     -- `Tr_{E/E⁺}(y c) = y Tr_{E/E⁺}(c) = y`, as `y c = y • c` for `y ∈ E⁺`
     simpa [← Algebra.smul_def, hc', mul_comm a] using this
   · -- for `y ∈ 𝓞 E`, `Tr_{E/ℚ}(a y) = Tr_{E⁺/ℚ}(a Tr_{E/E⁺}(y))`, and `Tr_{E/E⁺}(y) ∈ 𝓞 E⁺`
     intro h y
-    rw [trace_coe_mul_eq_trace_maximalRealSubfield_mul_trace]
+    rw [← Algebra.trace_trace (S := E⁺), ← smul_eq_mul (a : E), ← Subfield.smul_def,
+      LinearMap.map_smul, smul_eq_mul]
     exact h ⟨_, Algebra.isIntegral_trace (L := E⁺) y.isIntegral_coe⟩
 
 /-- **`E⁺ + 𝔡 = 𝔸_f⁺`.** Every self-adjoint finite adele `z` of a CM field lies in the dual
