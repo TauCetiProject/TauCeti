@@ -243,6 +243,7 @@ theorem fderiv_halfSqRadii_apply [Finite ι] (x v : EuclideanSpace ℝ ι × Euc
   simp [(hasFDerivAt_halfSqRadii x).fderiv]
 
 /-- The half squared radii depend smoothly on the point. -/
+@[fun_prop]
 theorem contDiff_halfSqRadii [Fintype ι] {n : WithTop ℕ∞} :
     ContDiff ℝ n (halfSqRadii (ι := ι)) := by
   refine contDiff_pi.2 fun i ↦ ?_
@@ -264,6 +265,13 @@ def weightRotation (θ : ι → ℝ) :
         WithLp.toLp 2 fun i ↦ sin (θ i) * x.1 i + cos (θ i) * x.2 i)
       map_add' := fun x y ↦ by ext i <;> simp <;> ring
       map_smul' := fun c x ↦ by ext i <;> simp <;> ring }
+
+/-- The rotation `weightRotation θ` sends `(q, p)` to
+`(cos θ_i q_i - sin θ_i p_i, sin θ_i q_i + cos θ_i p_i)_i`. -/
+theorem weightRotation_apply (θ : ι → ℝ) (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+    weightRotation θ x = (WithLp.toLp 2 fun i ↦ cos (θ i) * x.1 i - sin (θ i) * x.2 i,
+      WithLp.toLp 2 fun i ↦ sin (θ i) * x.1 i + cos (θ i) * x.2 i) :=
+  (rfl)
 
 @[simp]
 theorem weightRotation_apply_fst (θ : ι → ℝ) (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
@@ -403,24 +411,20 @@ theorem fderiv_weightRotation_apply (θ a : ι → ℝ)
     (PiLp.hasFDerivAt_toLp 2 (f p)).comp p (hasFDerivAt_pi'.2 hf)
   have hθ (i : ι) : HasFDerivAt
       (fun q : (ι → ℝ) × (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) ↦ q.1 i)
-      ((ContinuousLinearMap.proj i).comp (ContinuousLinearMap.fst ℝ _ _)) (θ, y) := by
-    have h := (hasFDerivAt_apply (𝕜 := ℝ) (F' := fun _ : ι ↦ ℝ) i θ).comp (θ, y)
-      (hasFDerivAt_fst (𝕜 := ℝ) (p := (θ, y)))
-    exact h
+      ((ContinuousLinearMap.proj i).comp (ContinuousLinearMap.fst ℝ _ _)) (θ, y) :=
+    HasFDerivAt.comp (g := fun φ : ι → ℝ ↦ φ i) (θ, y) (hasFDerivAt_apply i θ) hasFDerivAt_fst
   have h1 (i : ι) : HasFDerivAt
       (fun q : (ι → ℝ) × (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) ↦ q.2.1 i)
       ((PiLp.proj 2 (fun _ ↦ ℝ) i).comp ((ContinuousLinearMap.fst ℝ _ _).comp
-        (ContinuousLinearMap.snd ℝ _ _))) (θ, y) := by
-    have h := (PiLp.hasFDerivAt_apply (𝕜 := ℝ) 2 y.1 i).comp (θ, y)
-      (hasFDerivAt_snd (𝕜 := ℝ) (p := (θ, y))).fst
-    exact h
+        (ContinuousLinearMap.snd ℝ _ _))) (θ, y) :=
+    HasFDerivAt.comp (g := fun u : EuclideanSpace ℝ ι ↦ u i) (θ, y)
+      (PiLp.hasFDerivAt_apply 2 y.1 i) hasFDerivAt_snd.fst
   have h2 (i : ι) : HasFDerivAt
       (fun q : (ι → ℝ) × (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) ↦ q.2.2 i)
       ((PiLp.proj 2 (fun _ ↦ ℝ) i).comp ((ContinuousLinearMap.snd ℝ _ _).comp
-        (ContinuousLinearMap.snd ℝ _ _))) (θ, y) := by
-    have h := (PiLp.hasFDerivAt_apply (𝕜 := ℝ) 2 y.2 i).comp (θ, y)
-      (hasFDerivAt_snd (𝕜 := ℝ) (p := (θ, y))).snd
-    exact h
+        (ContinuousLinearMap.snd ℝ _ _))) (θ, y) :=
+    HasFDerivAt.comp (g := fun u : EuclideanSpace ℝ ι ↦ u i) (θ, y)
+      (PiLp.hasFDerivAt_apply 2 y.2 i) hasFDerivAt_snd.snd
   have hd := (hL _ (ContinuousLinearMap.pi fun i ↦
       (-(sin (θ i) * y.1 i) - cos (θ i) * y.2 i) • (ContinuousLinearMap.proj i).comp
         (ContinuousLinearMap.fst ℝ _ _) + cos (θ i) • (PiLp.proj 2 (fun _ ↦ ℝ) i).comp
@@ -435,9 +439,7 @@ theorem fderiv_weightRotation_apply (θ a : ι → ℝ)
         cos (θ i) • (PiLp.proj 2 (fun _ ↦ ℝ) i).comp
           ((ContinuousLinearMap.snd ℝ _ _).comp (ContinuousLinearMap.snd ℝ _ _))) (θ, y)
       fun i ↦ (((hθ i).sin.mul (h1 i)).add ((hθ i).cos.mul (h2 i))).congr_fderiv ?_)
-  · have hd' : HasFDerivAt (fun p : (ι → ℝ) × (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) ↦
-        weightRotation p.1 p.2) _ (θ, y) := hd
-    rw [hd'.fderiv]
+  · rw [(hd.congr_of_eventuallyEq (.of_forall fun p ↦ weightRotation_apply p.1 p.2)).fderiv]
     ext i <;> simp <;> ring
   all_goals
     refine ContinuousLinearMap.ext fun w ↦ ?_
