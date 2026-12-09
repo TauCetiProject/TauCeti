@@ -465,14 +465,9 @@ theorem twistedIntegral_apply (f : compactlySupported k G k) (g : G) :
 /-- The twisted integral vanishes on `TauCeti.twistedCoinvariantsKer θ`. -/
 theorem twistedCoinvariantsKer_le_ker_twistedIntegral :
     (twistedCoinvariantsKer θ).toSubmodule ≤
-      LinearMap.ker (twistedIntegral θ hH hθ μ).toLinearMap := by
-  refine Submodule.span_le.2 ?_
-  rintro _ ⟨⟨h, f⟩, rfl⟩
-  dsimp only
-  rw [SetLike.mem_coe, charTwist_compactlySupportedRep_sub_eq_smul]
-  refine Submodule.smul_mem _ _ (Subtype.ext <| Subtype.ext <| funext fun g ↦ ?_)
-  have := (θ h).ne_zero
-  simp [twistedIntegral_apply, twistedIntegrand_compactlySupportedRep]
+      LinearMap.ker (twistedIntegral θ hH hθ μ).toLinearMap :=
+  (twistedCoinvariantsKer_le_iff θ).2 fun h f ↦ Subtype.ext <| Subtype.ext <| funext fun g ↦ by
+    simp [twistedIntegral_apply, ← InvMemClass.coe_inv, twistedIntegrand_compactlySupportedRep]
 
 section Coset
 
