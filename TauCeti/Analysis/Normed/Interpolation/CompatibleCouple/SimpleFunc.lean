@@ -56,19 +56,19 @@ theorem exists_simpleFunc_inter_tendsto_eLpNorm_sub (hf₀ : MemLp f₀ p₀ μ)
         atTop (𝓝 0) ∧
       ∀ n, eLpNorm (fun s ↦ C.interSnd (w n s) - f₁ s) p₁ μ ≤
         eLpNorm f₁ p₁ μ + (n : ℝ≥0∞)⁻¹ := by
-  classical
   obtain ⟨u, v, huv, hsupp, hlim, hbound⟩ :=
     hf₀.exists_compatible_simpleFunc_tendsto_eLpNorm_sub hp₀ hp₀' hp₁ hf₁ hc
-  let lift : X₀ × X₁ → C.inter := fun z ↦ if hz : z ∈ C.inter then ⟨z, hz⟩ else 0
+  let lift : X₀ × X₁ → C.inter := extend Subtype.val id fun _ ↦ 0
   let w : ℕ → SimpleFunc S C.inter := fun n ↦ ((u n).pair (v n)).map lift
-  have hw (n : ℕ) (s : S) : (w n s : X₀ × X₁) = (u n s, v n s) := by
-    simp [w, lift, SimpleFunc.map_apply, SimpleFunc.pair_apply, C.mem_inter_iff, huv]
+  have hw (n : ℕ) (s : S) : (w n s : X₀ × X₁) = (u n s, v n s) :=
+    congrArg Subtype.val
+      (Subtype.val_injective.extend_apply id _ ⟨(u n s, v n s), C.mem_inter_iff.2 (huv n s)⟩)
   have hfst (n : ℕ) (s : S) : C.interFst (w n s) = u n s := by
     rw [C.interFst_apply, hw]
   have hsnd (n : ℕ) (s : S) : C.interSnd (w n s) = v n s := by
     rw [C.interSnd_apply, hw]
   refine ⟨w, fun n ↦ ?_, ?_, ?_⟩
-  · have hlift : lift 0 = 0 := by simp [lift]
+  · have hlift : lift 0 = 0 := Subtype.val_injective.extend_apply id _ (0 : C.inter)
     exact SimpleFunc.finMeasSupp_iff_support.mp
       (((SimpleFunc.finMeasSupp_iff_support.mpr (hsupp n).1).pair
         (SimpleFunc.finMeasSupp_iff_support.mpr (hsupp n).2)).map hlift)
@@ -88,32 +88,26 @@ variable {𝕜 S X₀ X₁ V W : Type*} [NormedField 𝕜] [MeasurableSpace S]
   (C : CompatibleCouple 𝕜 X₀ X₁ V) (P : Submodule 𝕜 (Lp X₁ p₁ μ))
   (D : CompatibleCouple 𝕜 (Lp X₀ p₀ μ) P W)
 
-/-- A simple function `w` in the fibre intersection whose first projection is in `MemLp` for `p₀`
-represents an element of the endpoint intersection of a Bochner couple whose upper endpoint is a
-subspace `P` of `Lp X₁ p₁ μ`. The subspace `P` must contain the class of the second projection
-of `w`, and the endpoint embeddings must identify a pair whenever its fibre embeddings agree
-almost everywhere. Finite-measure support of `w` implies the condition on the first projection,
-but is not required; for instance, nonzero constants are covered when `p₀ = ∞`. -/
-theorem exists_inter_of_simpleFunc (w : SimpleFunc S C.inter)
-    (h₀ : MemLp (w.map C.interFst) p₀ μ)
-    (hP : ∃ g : P, (g.val : S → X₁) =ᵐ[μ] w.map C.interSnd)
+/-- A pair of endpoint functions whose fibre embeddings agree almost everywhere represents an
+element of the endpoint intersection of a Bochner couple whose upper endpoint is a subspace `P` of
+`Lp X₁ p₁ μ`. The first function must be in `MemLp` for `p₀`, the subspace `P` must contain the
+class of the second function, and the endpoint embeddings must identify a pair whenever its fibre
+embeddings agree almost everywhere. The functions need not be simple; for instance, the
+projections of any fibre-intersection-valued function with these properties are covered. -/
+theorem exists_inter_ae_eq {f₀ : S → X₀} {f₁ : S → X₁} (h₀ : MemLp f₀ p₀ μ)
+    (hP : ∃ g : P, (g.val : S → X₁) =ᵐ[μ] f₁)
+    (hc : ∀ᵐ s ∂μ, C.embed₀ (f₀ s) = C.embed₁ (f₁ s))
     (hD : ∀ (f : Lp X₀ p₀ μ) (g : P),
       (∀ᵐ s ∂μ, C.embed₀ (f s) = C.embed₁ (g.val s)) → D.embed₀ f = D.embed₁ g) :
-    ∃ u : D.inter,
-      (D.interFst u : S → X₀) =ᵐ[μ] (fun s ↦ C.interFst (w s)) ∧
-      ((D.interSnd u).val : S → X₁) =ᵐ[μ] (fun s ↦ C.interSnd (w s)) := by
-  let f₀ : Lp X₀ p₀ μ := h₀.toLp (w.map C.interFst)
-  obtain ⟨f₁, hf₁⟩ := hP
-  have hf₀ : (f₀ : S → X₀) =ᵐ[μ] fun s ↦ C.interFst (w s) :=
-    h₀.coeFn_toLp.trans (.of_eq (SimpleFunc.coe_map _ _))
-  have hc : (f₀, f₁) ∈ D.inter := by
+    ∃ u : D.inter, (D.interFst u : S → X₀) =ᵐ[μ] f₀ ∧ ((D.interSnd u).val : S → X₁) =ᵐ[μ] f₁ := by
+  obtain ⟨g, hg⟩ := hP
+  have hu : (h₀.toLp f₀, g) ∈ D.inter := by
     refine D.mem_inter_iff.2 (hD _ _ ?_)
-    filter_upwards [hf₀, hf₁] with s hs₀ hs₁
-    rw [hs₀, hs₁, SimpleFunc.map_apply]
-    exact C.embed₀_interFst _
-  refine ⟨⟨(f₀, f₁), hc⟩, ?_, ?_⟩
-  · simpa only [D.interFst_apply] using hf₀
-  · simpa only [D.interSnd_apply, SimpleFunc.coe_map, Function.comp_def] using hf₁
+    filter_upwards [h₀.coeFn_toLp, hg, hc] with s hs₀ hs₁ hs
+    rw [hs₀, hs₁, hs]
+  refine ⟨⟨_, hu⟩, ?_, ?_⟩
+  · simpa only [D.interFst_apply] using h₀.coeFn_toLp
+  · simpa only [D.interSnd_apply] using hg
 
 /-- Consider a couple of Bochner spaces with finite first exponent `p₀`, whose endpoint
 embeddings identify a pair exactly when its fibre embeddings agree almost everywhere. Then
@@ -138,22 +132,23 @@ theorem exists_simpleFunc_inter_tendsto_norm_interFst_sub (hp₀ : p₀ ≠ ∞)
   obtain ⟨w, hw, hlim, hb⟩ := C.exists_simpleFunc_inter_tendsto_eLpNorm_sub
     (Lp.memLp (D.interFst u)) (Fact.out : 1 ≤ p₀) hp₀ (Fact.out : 1 ≤ p₁)
     (Lp.aestronglyMeasurable (D.interSnd u).val) ((hD _ _).1 (D.embed₀_interFst u))
-  choose v h₀ h₁ using fun n ↦ C.exists_inter_of_simpleFunc P D (w n)
+  choose v h₀ h₁ using fun n ↦ C.exists_inter_ae_eq P D
     (SimpleFunc.memLp_of_finite_measure_preimage p₀ (SimpleFunc.finMeasSupp_iff.mp
       ((SimpleFunc.finMeasSupp_iff_support.mpr (hw n)).map (map_zero C.interFst))))
-    (hP (w n) (hw n)) fun f g ↦ (hD f g).2
+    (by simpa only [SimpleFunc.coe_map, comp_def] using hP (w n) (hw n))
+    (.of_forall fun s ↦ C.embed₀_interFst (w n s)) fun f g ↦ (hD f g).2
   refine ⟨w, v, hw, h₀, h₁, ?_, ?_⟩
   · simp only [map_sub D.interFst]
     refine tendsto_iff_norm_sub_tendsto_zero.1 ((Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).2 ?_)
     exact hlim.congr fun n ↦ eLpNorm_congr_ae ((h₀ n).symm.sub (EventuallyEq.refl _ _))
   · filter_upwards [eventually_ge_atTop (1 : ℕ)] with n hn
+    have hn' : (1 : ℝ≥0∞) ≤ n := by exact_mod_cast hn
     have hbound : eLpNorm (fun s ↦ C.interSnd (w n s) - (D.interSnd u).val s) p₁ μ ≤
         eLpNorm (D.interSnd u).val p₁ μ + 1 :=
-      (hb n).trans (add_le_add_right
-        (ENNReal.inv_le_one.2 (show (1 : ℝ≥0∞) ≤ n by exact_mod_cast hn)) _)
+      (hb n).trans (add_le_add_right (ENNReal.inv_le_one.2 hn') _)
     calc ‖D.interSnd (v n - u)‖
         = dist (D.interSnd (v n)).val (D.interSnd u).val := by
-          rw [map_sub D.interSnd, ← Submodule.norm_coe, Submodule.coe_sub, dist_eq_norm_sub]
+          rw [map_sub D.interSnd, ← dist_eq_norm_sub, Subtype.dist_eq]
       _ = (eLpNorm (fun s ↦ C.interSnd (w n s) - (D.interSnd u).val s) p₁ μ).toReal := by
           rw [Lp.dist_def, eLpNorm_congr_ae ((h₁ n).sub (EventuallyEq.refl _ _)), Pi.sub_def]
       _ ≤ ‖D.interSnd u‖ + 1 := by

@@ -52,12 +52,13 @@ variable {S X₀ X₁ V W : Type*} [MeasurableSpace S]
   (C : CompatibleCouple ℂ X₀ X₁ V) (P : Submodule ℂ (Lp X₁ p₁ μ)) [CompleteSpace P]
   (D : CompatibleCouple ℂ (Lp X₀ p₀ μ) P W) {θ : ℝ}
 
-/-- Finite-measure simple functions in the fibre intersection form a dense core for complex
-interpolation of Bochner spaces with finite first exponent. The upper endpoint can be any
-complete subspace `P` of `Lp X₁ p₁ μ` containing the classes of the `X₁`-valued second
-projections of these simple functions, including the support-restricted `L∞` space. The
-hypothesis on the embeddings says that they identify a pair exactly when its fibre embeddings
-agree almost everywhere; it does not depend on the chosen common ambient space. -/
+/-- For `0 ≤ θ < 1`, finite-measure simple functions in the fibre intersection form a dense core
+in the complex interpolation space `[Lp X₀ p₀ μ, P]_θ` of Bochner spaces with finite first
+exponent. The upper endpoint can be any complete subspace `P` of `Lp X₁ p₁ μ` containing the
+classes of the `X₁`-valued second projections of these simple functions, including the
+support-restricted `L∞` space. The hypothesis on the embeddings says that they identify a pair
+exactly when its fibre embeddings agree almost everywhere; it does not depend on the chosen
+common ambient space. -/
 theorem dense_simpleFunc_inter (hθ : θ ∈ Ico 0 1) (hp₀ : p₀ ≠ ∞)
     (hP : ∀ w : SimpleFunc S C.inter, μ (support w) < ∞ →
       ∃ g : P, (g.val : S → X₁) =ᵐ[μ] w.map C.interSnd)
