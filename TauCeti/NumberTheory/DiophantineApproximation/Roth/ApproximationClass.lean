@@ -74,6 +74,9 @@ is the number of places.
 * `NumberField.approxClass`: the approximation class of `β` at side `1 / N`, the label of the
   logarithmic profile when `β` is no target (`NumberField.approxClass_of_forall_algebraMap_ne`)
   and a corner of the simplex when it is one (`NumberField.approxClass_of_exists_algebraMap_eq`).
+* `NumberField.approxFactor_le_rpow_approxClass_div` and
+  `NumberField.one_sub_card_div_lt_sum_approxClass_div`: (6.9) and (6.10) for approximation
+  classes.
 * `NumberField.ncard_image_approxClass_le`: at most `(N + |S|).choose |S|` classes occur.
 
 ## References
@@ -429,6 +432,23 @@ theorem approxClass_of_exists_algebraMap_eq [DecidableEq (Sinf ⊕ Sfin)] (N : �
       approxClass Sinf Sfin w α N β = Pi.single a N := by
   simp_rw [← approxFactor_eq_zero_iff w α β] at h ⊢
   exact TauCeti.profileClass_of_exists_eq_zero N h
+
+/-- **The upper half of Bombieri–Gubler (6.9) for an approximation class**: every local
+approximation factor of `β` is at most the product of all of them raised to `c a / N`, where `c`
+is the approximation class of `β` at side `1 / N`. -/
+theorem approxFactor_le_rpow_approxClass_div (N : ℕ) (β : K) (a : Sinf ⊕ Sfin) :
+    approxFactor Sinf Sfin w α β a ≤
+      (∏ b, approxFactor Sinf Sfin w α β b) ^ ((approxClass Sinf Sfin w α N β a : ℝ) / N) :=
+  TauCeti.le_rpow_profileClass_div N (approxFactor_nonneg w α β) (approxFactor_le_one w α β) a
+
+/-- **Bombieri–Gubler (6.10) for an approximation class**: for `0 < N`, if the product of the
+local approximation factors of `β` is less than `1`, then its approximation class sums to more
+than `N - |S|`, after division by `N`, where `|S|` is the number of places of `Sinf` and `Sfin`. -/
+theorem one_sub_card_div_lt_sum_approxClass_div {N : ℕ} (hN : 0 < N) {β : K}
+    (hβ : ∏ a, approxFactor Sinf Sfin w α β a < 1) :
+    1 - (#Sinf + #Sfin : ℝ) / N < ∑ a, (approxClass Sinf Sfin w α N β a : ℝ) / N := by
+  simpa only [Fintype.card_sum, Fintype.card_coe, Nat.cast_add, approxClass_def] using
+    TauCeti.one_sub_card_div_lt_sum_profileClass_div hN (approxFactor_nonneg w α β) hβ
 
 /-- At most `(N + |S|).choose |S|` approximation classes occur, where `|S|` is the number of
 places of `Sinf` and `Sfin`. -/
