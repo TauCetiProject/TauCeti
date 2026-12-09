@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.GradedAlgebra.FreeGradedCommutative
 public import TauCeti.Algebra.Homology.DG.Algebra.Augmentation
+public import TauCeti.Algebra.Homology.DG.Algebra.Hom.Adjoin
 
 /-!
 # DG augmentations of free graded-commutative algebras
@@ -24,40 +25,28 @@ variable {K A ι : Type*} [CommRing K] [Invertible (2 : K)] [Ring A] [Algebra K 
   [LinearOrder ι] {𝒜 : ℤ → Submodule K A} [GradedAlgebra 𝒜]
   {x : ι → A} {deg : ι → ℕ} {d : A →ₗ[K] A}
 
-/-- The algebra augmentation vanishes on a homogeneous element of nonzero degree. -/
-private theorem augmentation_eq_zero_of_mem_of_ne_zero
-    (hx : IsFreeGradedCommutative 𝒜 x deg) {p : ℤ} {a : A}
-    (hp : p ≠ 0) (ha : a ∈ 𝒜 p) : hx.augmentation a = 0 := by
-  rcases lt_or_gt_of_ne hp with hp | hp
-  · have ha0 := (Submodule.eq_bot_iff _).1 (hx.eq_bot_of_neg hp) a ha
-    simp only [ha0, map_zero]
-  · exact hx.augmentation_eq_zero_of_mem_positivePart (mem_positivePart_of_mem hp ha)
-
 /-- The algebra augmentation of a free nonnegatively graded DG algebra as a DG morphism. -/
 noncomputable def dgAugmentation (hx : IsFreeGradedCommutative 𝒜 x deg)
-    (hA : IsDGAlgebra 𝒜 d) : DGAlgAugmentation hA where
-  toAlgHom := hx.augmentation
-  map_mem := by
-    intro p a ha
-    apply (mem_trivialGrading_iff K K).2
-    by_cases hp : p = 0
-    · exact Or.inl hp
-    · apply Or.inr
-      exact hx.augmentation_eq_zero_of_mem_of_ne_zero hp ha
-  map_d' a := by
-    -- Unwrap the graded algebra morphism coercion and the zero target differential.
-    change 0 = hx.augmentation (d a)
-    exact (hx.augmentation_eq_zero_of_mem_positivePart
-      (range_le_positivePart (n := 1) zero_lt_one
-        (DirectSum.Decomposition.isInternal 𝒜).submodule_iSup_eq_top
-        (fun _ hp ↦ hx.eq_bot_of_neg hp) hA.map_mem ⟨a, rfl⟩)).symm
+    (hA : IsDGAlgebra 𝒜 d) : DGAlgAugmentation hA :=
+  DGAlgHom.ofAdjoinRangeEqTop hA (isDGAlgebra_trivialGrading K)
+    hx.augmentation hx.adjoin_range_eq_top hx.mem
+    (fun i ↦ by rw [hx.augmentation_x]; exact zero_mem _)
+    (fun i ↦ by
+      change 0 = hx.augmentation (d (x i))
+      exact (hx.augmentation_eq_zero_of_mem_positivePart
+        (range_le_positivePart (n := 1) zero_lt_one
+          (DirectSum.Decomposition.isInternal 𝒜).submodule_iSup_eq_top
+          (fun _ hp ↦ hx.eq_bot_of_neg hp) hA.map_mem ⟨x i, rfl⟩)).symm)
 
 /-- The underlying algebra map of the DG augmentation is the existing algebra augmentation. -/
 @[simp]
 theorem dgAugmentation_toAlgHom (hx : IsFreeGradedCommutative 𝒜 x deg)
     (hA : IsDGAlgebra 𝒜 d) :
     (hx.dgAugmentation hA).toGradedAlgHom.toAlgHom = hx.augmentation := by
-  simp only [dgAugmentation]
+  apply AlgHom.ext
+  intro a
+  change (hx.dgAugmentation hA) a = hx.augmentation a
+  simp only [dgAugmentation, DGAlgHom.coe_ofAdjoinRangeEqTop]
 
 /-- The DG augmentation evaluates by the existing algebra augmentation. -/
 @[simp]
