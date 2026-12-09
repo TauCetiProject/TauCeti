@@ -52,17 +52,21 @@ theorem index_comap_pi_stabilizer_generalLinearGroup
   let W := ∀ i, TauCeti.nonzeroVectors (n i) (R i)
   let : MulAction G W := MulAction.compHom W ρ
   let x : W := fun i ↦ ⟨v i, TauCeti.mem_nonzeroVectors.mpr (hv i)⟩
+  -- The action of `g` through `compHom`, the `Pi` action and the subtype action of
+  -- `nonzeroVectors` is, by definition, the action of `ρ g i` in each coordinate.
+  have hsmul (g : G) (y : W) (i : ι) : ((g • y) i : n i → R i) = ρ g i • (y i : n i → R i) :=
+    rfl
   have hstab : stabilizer G x =
       (Subgroup.pi Set.univ fun i ↦ stabilizer (GL (n i) (R i)) (v i)).comap ρ := by
     ext g
     simp only [mem_stabilizer_iff, Subgroup.mem_comap, Subgroup.mem_pi, Set.mem_univ, true_implies]
-    exact ⟨fun h i ↦ congrArg Subtype.val (congrFun h i),
-      fun h ↦ funext fun i ↦ Subtype.ext (h i)⟩
+    exact ⟨fun h i ↦ (hsmul g x i).symm.trans (congrArg Subtype.val (congrFun h i)),
+      fun h ↦ funext fun i ↦ Subtype.ext ((hsmul g x i).trans (h i))⟩
   have : IsPretransitive G W := (isPretransitive_iff_orbit_eq_univ (G := G) x).2 <|
     Set.eq_univ_of_forall fun w ↦ by
       obtain ⟨g, hg⟩ := horbit (fun i ↦ w i)
         (fun i ↦ TauCeti.mem_nonzeroVectors.mp (w i).property)
-      exact mem_orbit_iff.mpr ⟨g, funext fun i ↦ Subtype.ext (hg i)⟩
+      exact mem_orbit_iff.mpr ⟨g, funext fun i ↦ Subtype.ext ((hsmul g x i).trans (hg i))⟩
   rw [← hstab, index_stabilizer_of_transitive, Nat.card_pi]
   exact Finset.prod_congr rfl fun i _ ↦ TauCeti.natCard_nonzeroVectors
 
