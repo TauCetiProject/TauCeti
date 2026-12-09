@@ -82,34 +82,17 @@ variable {μ : Measure ℝ}
 /-! ## The monic recurrence coefficients -/
 
 /-- The recurrence coefficient `α_n = h'_n / h_n` of the monic orthogonal polynomials, where
-`h_n = ⟨p_n, p_n⟩` and `h'_n = ∫ x p_n(x)² dμ(x)` for `p_n = monic μ n` (DLMF 18.2.11_4). -/
-noncomputable def alpha (μ : Measure ℝ) (n : ℕ) : ℝ :=
-  normSqX μ (monic μ) n / normSq μ (monic μ) n
+`h_n = ⟨p_n, p_n⟩` and `h'_n = ∫ x p_n(x)² dμ(x)` for `p_n = monic μ n` (DLMF 18.2.11_4): the
+coefficient `b_n` of the monic system. -/
+noncomputable def alpha (μ : Measure ℝ) : ℕ → ℝ :=
+  recB μ (monic μ)
 
 /-- The recurrence coefficient `β_n = h_n / h_{n-1}` of the monic orthogonal polynomials for
-`n ≥ 1`, where `h_n = ⟨p_n, p_n⟩` for `p_n = monic μ n`, and `β_0 = 0` (DLMF 18.2.11_4). The
+`n ≥ 1`, where `h_n = ⟨p_n, p_n⟩` for `p_n = monic μ n`, and `β_0 = 0` (DLMF 18.2.11_4): the
+coefficient `c_n` of the monic system, whose `a_{n-1}` factor is `1` (`recA_monic`). The
 value `β_0` is never used by the recurrence. -/
-noncomputable def beta (μ : Measure ℝ) (n : ℕ) : ℝ :=
-  if n = 0 then 0 else normSq μ (monic μ) n / normSq μ (monic μ) (n - 1)
-
-/-- `α_n` is the ratio `h'_n / h_n` for the monic system. -/
-theorem alpha_def (μ : Measure ℝ) (n : ℕ) :
-    alpha μ n = normSqX μ (monic μ) n / normSq μ (monic μ) n := (rfl)
-
-/-- `β_n` is `0` for `n = 0` and `h_n / h_{n-1}` otherwise. -/
-theorem beta_def (μ : Measure ℝ) (n : ℕ) :
-    beta μ n = if n = 0 then 0 else normSq μ (monic μ) n / normSq μ (monic μ) (n - 1) := (rfl)
-
-/-- `β_0 = 0`. -/
-@[simp]
-theorem beta_zero (μ : Measure ℝ) : beta μ 0 = 0 := by
-  simp [beta_def]
-
-/-- `β_{n+1} = h_{n+1} / h_n`. -/
-@[simp]
-theorem beta_succ (μ : Measure ℝ) (n : ℕ) :
-    beta μ (n + 1) = normSq μ (monic μ) (n + 1) / normSq μ (monic μ) n := by
-  simp [beta_def]
+noncomputable def beta (μ : Measure ℝ) : ℕ → ℝ :=
+  recC μ (monic μ)
 
 /-- The coefficient `a_n` of the monic system is `1`. -/
 @[simp]
@@ -118,13 +101,32 @@ theorem recA_monic (μ : Measure ℝ) (n : ℕ) : recA (monic μ) n = 1 := by
 
 /-- The coefficient `b_n` of the monic system is `α_n`. -/
 @[simp]
-theorem recB_monic (μ : Measure ℝ) (n : ℕ) : recB μ (monic μ) n = alpha μ n := by
-  rw [recB_def, alpha_def]
+theorem recB_monic (μ : Measure ℝ) (n : ℕ) : recB μ (monic μ) n = alpha μ n := (rfl)
 
 /-- The coefficient `c_n` of the monic system is `β_n`. -/
 @[simp]
-theorem recC_monic (μ : Measure ℝ) (n : ℕ) : recC μ (monic μ) n = beta μ n := by
-  cases n <;> simp
+theorem recC_monic (μ : Measure ℝ) (n : ℕ) : recC μ (monic μ) n = beta μ n := (rfl)
+
+/-- `α_n` is the ratio `h'_n / h_n` for the monic system. -/
+theorem alpha_def (μ : Measure ℝ) (n : ℕ) :
+    alpha μ n = normSqX μ (monic μ) n / normSq μ (monic μ) n :=
+  recB_def μ (monic μ) n
+
+/-- `β_n` is `0` for `n = 0` and `h_n / h_{n-1}` otherwise. -/
+theorem beta_def (μ : Measure ℝ) (n : ℕ) :
+    beta μ n = if n = 0 then 0 else normSq μ (monic μ) n / normSq μ (monic μ) (n - 1) := by
+  rw [← recC_monic, recC_def, recA_monic, one_mul]
+
+/-- `β_0 = 0`. -/
+@[simp]
+theorem beta_zero (μ : Measure ℝ) : beta μ 0 = 0 :=
+  recC_zero μ (monic μ)
+
+/-- `β_{n+1} = h_{n+1} / h_n`. -/
+@[simp]
+theorem beta_succ (μ : Measure ℝ) (n : ℕ) :
+    beta μ (n + 1) = normSq μ (monic μ) (n + 1) / normSq μ (monic μ) n := by
+  rw [← recC_monic, recC_succ, recA_monic, one_mul]
 
 /-- **Positivity of `β_n`** (DLMF 18.2.11_6). For an orthogonality measure, `β_{n+1} > 0`. -/
 theorem beta_pos (hμ : IsOrthogonalityMeasure μ) (n : ℕ) : 0 < beta μ (n + 1) := by
@@ -238,7 +240,7 @@ theorem inner_polynomialEvalLp (p q : ℝ[X]) :
   rw [L2.inner_def, pairing_def]
   refine integral_congr_ae ?_
   filter_upwards [coeFn_polynomialEvalLp ℝ hmom p, coeFn_polynomialEvalLp ℝ hmom q] with x hp hq
-  rw [hp, hq, Real.inner_apply, Algebra.algebraMap_self, RingHom.id_apply, RingHom.id_apply]
+  simp [hp, hq, mul_comm]
 
 /-- When every monomial lies in `L²(μ)`, the class of `monic μ n` in `L²(μ)` is the `n`-th
 Gram–Schmidt vector of the classes of the monomials `1, x, x², …`. -/
@@ -249,14 +251,9 @@ theorem polynomialEvalLp_monic (n : ℕ) :
   | _ n ih =>
     have h := InnerProductSpace.gramSchmidt_def'' ℝ
       (fun k : ℕ => polynomialEvalLp ℝ hmom (X ^ k)) n
-    rw [eq_sub_of_add_eq h.symm, monic_def, map_sub, map_sum,
-      Fin.sum_univ_eq_sum_range (fun k => polynomialEvalLp ℝ hmom
-        ((pairing μ (X ^ n) (monic μ k) / pairing μ (monic μ k) (monic μ k)) • monic μ k)),
-      ← Nat.Iio_eq_range]
-    refine congrArg _ (Finset.sum_congr rfl fun k hk => ?_)
-    rw [map_smul, ← inner_polynomialEvalLp hmom (X ^ n), ← inner_polynomialEvalLp hmom (monic μ k),
-      ih k (Finset.mem_Iio.1 hk), real_inner_comm, real_inner_self_eq_norm_sq,
-      RCLike.ofReal_real_eq_id, id]
+    rw [eq_sub_of_add_eq h.symm, monic_def, map_sub, map_sum, Nat.Iio_eq_range, Finset.sum_range]
+    refine congrArg _ (Finset.sum_congr rfl fun k _ => ?_)
+    simp [← inner_polynomialEvalLp hmom, ih k k.isLt, real_inner_comm]
 
 /-- **The orthonormal polynomials as Gram–Schmidt vectors.** When every monomial lies in
 `L²(μ)`, the class of `orthonormal μ n` in `L²(μ)` is the `n`-th normalized Gram–Schmidt vector
@@ -264,9 +261,9 @@ of the classes of the monomials `1, x, x², …`. -/
 theorem polynomialEvalLp_orthonormal (n : ℕ) :
     polynomialEvalLp ℝ hmom (orthonormal μ n) =
       InnerProductSpace.gramSchmidtNormed ℝ (fun k : ℕ => polynomialEvalLp ℝ hmom (X ^ k)) n := by
-  rw [InnerProductSpace.gramSchmidtNormed, ← polynomialEvalLp_monic, orthonormal_def,
-    ← smul_eq_C_mul, map_smul, norm_eq_sqrt_real_inner, inner_polynomialEvalLp, normSq_def,
-    RCLike.ofReal_real_eq_id, id]
+  rw [InnerProductSpace.gramSchmidtNormed, ← polynomialEvalLp_monic, orthonormal_def]
+  simp [← smul_eq_C_mul, norm_eq_sqrt_real_inner, inner_polynomialEvalLp, normSq_def,
+    -inner_self_eq_norm_sq_to_K]
 
 end L2
 
