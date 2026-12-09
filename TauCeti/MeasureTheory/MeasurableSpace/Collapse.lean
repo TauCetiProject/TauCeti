@@ -17,7 +17,8 @@ of `m.collapse s`. Consequently every function that is strongly measurable for `
 is constant on `s`.
 
 Such σ-algebras give simple filtrations: for an antitone family of sets the collapsed σ-algebras
-increase, and the conditional expectation with respect to `m.collapse s` averages over `s`.
+increase. When `s` is measurable with positive measure and the measure trimmed to `m.collapse s`
+is σ-finite, the conditional expectation with respect to `m.collapse s` averages over `s`.
 
 ## Main declarations
 
@@ -25,6 +26,8 @@ increase, and the conditional expectation with respect to `m.collapse s` average
 * `MeasurableSpace.measurableSet_collapse_iff`: its measurable sets.
 * `MeasurableSpace.collapse_le`, `MeasurableSpace.collapse_anti`, `MeasurableSpace.collapse_empty`:
   it is a sub-σ-algebra of `m`, antitone in `s`, and equal to `m` for `s = ∅`.
+* `MeasurableSpace.le_collapse_iff`: a σ-algebra lies below `m.collapse s` if and only if it lies
+  below `m` and each of its measurable sets contains `s` or is disjoint from it.
 * `MeasureTheory.StronglyMeasurable.apply_eq_of_collapse`: a function strongly measurable for
   `m.collapse s` takes a single value on `s`.
 -/
@@ -82,6 +85,13 @@ theorem measurableSet_collapse_self (hs : MeasurableSet[m] s) : MeasurableSet[m.
 theorem collapse_le (m : MeasurableSpace Ω) (s : Set Ω) : m.collapse s ≤ m :=
   fun _ hA => (measurableSet_collapse_iff.1 hA).1
 
+/-- A σ-algebra lies below `m.collapse s` if and only if it lies below `m` and each of its
+measurable sets contains `s` or is disjoint from it. -/
+theorem le_collapse_iff {m' : MeasurableSpace Ω} :
+    m' ≤ m.collapse s ↔ m' ≤ m ∧ ∀ A, MeasurableSet[m'] A → s ⊆ A ∨ Disjoint A s :=
+  ⟨fun h => ⟨h.trans (collapse_le m s), fun A hA => (h A hA).2⟩,
+    fun h A hA => ⟨h.1 A hA, h.2 A hA⟩⟩
+
 /-- Collapsing a larger set gives a smaller σ-algebra. -/
 theorem collapse_anti (m : MeasurableSpace Ω) : Antitone m.collapse := by
   intro s t hst A hA
@@ -111,6 +121,7 @@ theorem apply_eq_of_collapse (hg : StronglyMeasurable[m.collapse s] g) {x y : Ω
     rcases hfib.2 with hsub | hdisj
     · exact (hsub hy).symm
     · exact absurd hx (hdisj.notMem_of_mem_left rfl)
-  exact tendsto_nhds_unique (hg.tendsto_approx x) (funext happrox ▸ hg.tendsto_approx y)
+  exact tendsto_nhds_unique (hg.tendsto_approx x)
+    ((hg.tendsto_approx y).congr fun n => (happrox n).symm)
 
 end MeasureTheory.StronglyMeasurable

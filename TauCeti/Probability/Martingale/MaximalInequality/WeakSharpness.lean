@@ -18,20 +18,22 @@ Doob's maximal inequality bounds the weak `Lᵖ` norm of the running maximum of 
 shows that the constant `p'` cannot be improved, by comparing martingales with Hardy averages on
 the half-line.
 
-For a step `δ > 0`, level `-k ≤ 0` of `TauCeti.halfLineAtomFiltration δ` treats the interval
-`(0, k δ]` as a single atom and keeps all Borel sets of its complement, and the levels `n ≥ 0`
-are Borel. Conditioning a nonnegative `h` at level `-⌈t / δ⌉` averages it over an interval
-`(0, a]` with `t ≤ a < t + δ`, which dominates the Hardy average `(t + δ)⁻¹ ∫₀ᵗ h`. For
-`h(t) = 1_{(0,1]}(t) t^(-1/p)`, of weak `Lᵖ` norm at most one, the Hardy average at `t ∈ (0, 1]`
-is `p' h(t)`, so the running maximum of the generated martingale has weak norm at least nearly
-`p'` once `δ` is small.
+For a step `δ > 0` and `k > 0`, level `-k` of `TauCeti.halfLineAtomFiltration δ` treats the
+interval `(0, k δ]` as a single atom and keeps all Borel sets of its complement, while the levels
+`n ≥ 0` are Borel. For `t > 0`, conditioning a nonnegative `h` at level `-⌈t / δ⌉` averages it
+over an interval `(0, a]` with `t ≤ a < t + δ`, which dominates the shifted average
+`(t + δ)⁻¹ ∫₀ᵗ h`. For `h(t) = 1_{(0,1]}(t) t^(-1/p)`, of weak `Lᵖ` norm at most one, the Hardy
+average `t⁻¹ ∫₀ᵗ h` at `t ∈ (0, 1]` is exactly `p' h(t)`, and the shifted average is `t / (t + δ)`
+times it, so the running maximum of the generated martingale has weak norm at least nearly `p'`
+once `δ` is small.
 
 ## Main declarations
 
 * `TauCeti.halfLineAtomFiltration`: the filtration of the real line collapsing `(0, -n δ]` at
   level `n`.
-* `TauCeti.inv_mul_setIntegral_le_condExp_halfLineAtomFiltration`: for `t > 0`, the conditional
-  expectation at level `-⌈t / δ⌉` dominates the averaged integral `(t + δ)⁻¹ ∫₀ᵗ h`.
+* `TauCeti.inv_mul_setIntegral_le_condExp_halfLineAtomFiltration`: for `δ > 0`, `t > 0` and an
+  integrable, almost everywhere nonnegative `h` on the half-line, the conditional expectation at
+  level `-⌈t / δ⌉` dominates at `t` the averaged integral `(t + δ)⁻¹ ∫₀ᵗ h`.
 * `TauCeti.exists_weak_doob_counterexample`: for every `C < p'` there is a martingale on the
   half-line whose terminal value has weak `Lᵖ` norm at most one and whose running maximum has
   weak `Lᵖ` norm larger than `C` times it.
@@ -50,9 +52,9 @@ open scoped ENNReal NNReal
 namespace TauCeti
 
 /-- The filtration of the real line, indexed by `ℤ`, whose level `n` collapses the interval
-`(0, -n δ]` to an atom and keeps every Borel set of its complement. Levels `n ≥ 0` are the Borel
-σ-algebra. For `δ > 0`, as `n → -∞` the atom grows to the whole half-line; for `δ = 0` every
-atom is empty and every level is the Borel σ-algebra. -/
+`(0, -n δ]` and keeps every Borel set of its complement. For `δ > 0` and `n < 0` this interval is
+nonempty, hence an atom of level `n`, and it grows to the whole half-line as `n → -∞`. Levels
+`n ≥ 0` are the Borel σ-algebra, and so is every level when `δ = 0`. -/
 noncomputable def halfLineAtomFiltration (δ : ℝ≥0) :
     Filtration ℤ (inferInstance : MeasurableSpace ℝ) where
   seq n := MeasurableSpace.collapse (inferInstance : MeasurableSpace ℝ) (Ioc (0 : ℝ) (-n * δ))
@@ -72,14 +74,21 @@ theorem halfLineAtomFiltration_of_nonneg (δ : ℝ≥0) {n : ℤ} (hn : 0 ≤ n)
   rw [halfLineAtomFiltration_apply, Ioc_eq_empty (not_lt.2 (mul_nonpos_of_nonpos_of_nonneg
     (neg_nonpos.2 (by exact_mod_cast hn)) δ.coe_nonneg)), MeasurableSpace.collapse_empty]
 
+/-- With step `0`, every level of the half-line atom filtration is the Borel σ-algebra. -/
+@[simp]
+theorem halfLineAtomFiltration_zero_apply (n : ℤ) :
+    halfLineAtomFiltration 0 n = (inferInstance : MeasurableSpace ℝ) := by
+  rw [halfLineAtomFiltration_apply, NNReal.coe_zero, mul_zero, Ioc_self,
+    MeasurableSpace.collapse_empty]
+
 /-- The half-line atom filtration is σ-finite for every measure that is finite on compact sets. -/
 instance (δ : ℝ≥0) (μ : Measure ℝ) [IsFiniteMeasureOnCompacts μ] :
     SigmaFiniteFiltration μ (halfLineAtomFiltration δ) :=
   ⟨fun _ => sigmaFinite_trim_collapse measure_Ioc_lt_top.ne⟩
 
-/-- **Martingale averages dominate Hardy averages.** For a nonnegative integrable `h` on the
-half-line and `t > 0`, the conditional expectation of `h` at level `-⌈t / δ⌉` of the half-line
-atom filtration is, at `t`, at least `(t + δ)⁻¹ ∫₀ᵗ h`. -/
+/-- **Martingale averages dominate Hardy averages.** For a step `δ > 0`, an integrable, almost
+everywhere nonnegative `h` on the half-line and `t > 0`, the conditional expectation of `h` at
+level `-⌈t / δ⌉` of the half-line atom filtration is, at `t`, at least `(t + δ)⁻¹ ∫₀ᵗ h`. -/
 theorem inv_mul_setIntegral_le_condExp_halfLineAtomFiltration {δ : ℝ≥0} (hδ : 0 < δ)
     {h : ℝ → ℝ} (hint : Integrable h (volume.restrict (Ioi 0)))
     (hnn : 0 ≤ᵐ[volume.restrict (Ioi 0)] h) {t : ℝ} (ht : 0 < t) :
@@ -87,7 +96,7 @@ theorem inv_mul_setIntegral_le_condExp_halfLineAtomFiltration {δ : ℝ≥0} (h�
       (volume.restrict (Ioi 0))[h | halfLineAtomFiltration δ (-⌈t / δ⌉₊)] t := by
   set ν := volume.restrict (Ioi (0 : ℝ))
   set a : ℝ := ⌈t / δ⌉₊ * δ
-  have hδ' : (0 : ℝ) < δ := hδ
+  have hδ' : (0 : ℝ) < δ := NNReal.coe_pos.mpr hδ
   have hta : t ≤ a := (div_le_iff₀ hδ').1 (Nat.le_ceil _)
   have hat : a < t + δ := by
     have := (mul_lt_mul_iff_left₀ hδ').2 (Nat.ceil_lt_add_one (div_pos ht hδ').le)
@@ -97,22 +106,24 @@ theorem inv_mul_setIntegral_le_condExp_halfLineAtomFiltration {δ : ℝ≥0} (h�
       MeasurableSpace.collapse (inferInstance : MeasurableSpace ℝ) (Ioc (0 : ℝ) a) := by
     rw [halfLineAtomFiltration_apply]; push_cast; rw [neg_neg]
   have hνa : ν (Ioc 0 a) = ENNReal.ofReal a := by
-    rw [Measure.restrict_apply measurableSet_Ioc, inter_eq_left.2 Ioc_subset_Ioi_self,
-      Real.volume_Ioc, sub_zero]
+    rw [Measure.restrict_eq_self _ Ioc_subset_Ioi_self, Real.volume_Ioc, sub_zero]
+  -- The atom `(0, a]` has real mass `a`.
+  have hνa' : ν.real (Ioc 0 a) = a := by
+    rw [measureReal_def, hνa, ENNReal.toReal_ofReal ha.le]
   -- On the atom `(0, a]` the conditional expectation is the average of `h` over the atom.
   have hcond : ν[h | halfLineAtomFiltration δ (-⌈t / δ⌉₊)] t = a⁻¹ * ∫ s in Ioc 0 a, h s := by
     have := sigmaFinite_trim_collapse (μ := ν) (s := Ioc 0 a) (hνa ▸ ENNReal.ofReal_ne_top)
     rw [hF]
     refine (condExp_collapse_of_mem measurableSet_Ioc (by simpa [hνa] using ha) hint
       ⟨ht, hta⟩).trans ?_
-    rw [setAverage_eq, smul_eq_mul, measureReal_def, hνa, ENNReal.toReal_ofReal ha.le,
-      Measure.restrict_restrict_of_subset Ioc_subset_Ioi_self]
-  have hnn' (b : ℝ) : 0 ≤ᵐ[volume.restrict (Ioc 0 b)] h := by
-    rw [← Measure.restrict_restrict_of_subset Ioc_subset_Ioi_self]; exact ae_restrict_of_ae hnn
-  have hmono : ∫ s in Ioc 0 t, h s ≤ ∫ s in Ioc 0 a, h s := by
-    refine setIntegral_mono_set ?_ (hnn' a) (ae_of_all _ (Ioc_subset_Ioc_right hta))
-    rw [IntegrableOn, ← Measure.restrict_restrict_of_subset Ioc_subset_Ioi_self]
-    exact hint.restrict
+    rw [setAverage_eq, smul_eq_mul, hνa']
+    -- Restricting `ν = volume.restrict (Ioi 0)` further to `(0, a] ⊆ (0, ∞)`.
+    rw [Measure.restrict_restrict_of_subset Ioc_subset_Ioi_self]
+  have hnn' (b : ℝ) : 0 ≤ᵐ[volume.restrict (Ioc 0 b)] h :=
+    ae_restrict_of_ae_restrict_of_subset Ioc_subset_Ioi_self hnn
+  have hmono : ∫ s in Ioc 0 t, h s ≤ ∫ s in Ioc 0 a, h s :=
+    setIntegral_mono_set (IntegrableOn.mono_set hint Ioc_subset_Ioi_self) (hnn' a)
+      (ae_of_all _ (Ioc_subset_Ioc_right hta))
   rw [hcond]
   exact mul_le_mul (inv_anti₀ ha hat.le) hmono (integral_nonneg_of_ae (hnn' t))
     (inv_nonneg.2 ha.le)
@@ -136,8 +147,7 @@ private theorem powIndicator_nonneg (r : ℝ) (s : ℝ) : 0 ≤ powIndicator r s
 private theorem setIntegral_powIndicator {r : ℝ} (hr : r < 1) {t : ℝ} (ht : 0 < t)
     (ht1 : t ≤ 1) : ∫ s in Ioc 0 t, powIndicator r s = t ^ (1 - r) / (1 - r) := by
   unfold powIndicator
-  rw [setIntegral_congr_fun measurableSet_Ioc fun s hs =>
-      indicator_of_mem (Ioc_subset_Ioc_right ht1 hs) fun s => s ^ (-r),
+  rw [setIntegral_indicator measurableSet_Ioc, inter_eq_left.2 (Ioc_subset_Ioc_right ht1),
     ← intervalIntegral.integral_of_le ht.le, integral_rpow (Or.inl (by linarith)),
     Real.zero_rpow (by linarith), sub_zero, neg_add_eq_sub]
 
@@ -192,14 +202,16 @@ private theorem ofReal_le_eLorentzNorm_iSup_condExp_powIndicator {p ε : ℝ} (h
     div_nonneg (by linarith) (sub_pos.2 (inv_lt_one_of_one_lt₀ hp)).le
   -- Compare the running maximum with the constant `(1 - ε) p'` on `[ε, 1]`.
   have hνI : volume.restrict (Ioi 0) (Icc ε 1) = ENNReal.ofReal (1 - ε) := by
-    rw [Measure.restrict_apply measurableSet_Icc,
-      inter_eq_left.2 fun x (hx : x ∈ Icc ε 1) => hε.trans_le hx.1, Real.volume_Icc]
-  have hind := eLorentzNorm_indicator_const_top (μ := volume.restrict (Ioi (0 : ℝ))) (A := Icc ε 1)
-    measurableSet_Icc.nullMeasurableSet ((1 - ε) / (1 - p⁻¹))
-    (ENNReal.ofReal_pos.2 hp0).ne' ENNReal.ofReal_ne_top
-  rw [hνI, ENNReal.toReal_inv, ENNReal.toReal_ofReal hp0.le, Real.eNorm_eq_ofReal hc,
-    ENNReal.ofReal_rpow_of_nonneg (by linarith) (inv_nonneg.2 hp0.le),
-    ← ENNReal.ofReal_mul hc] at hind
+    rw [Measure.restrict_eq_self _ fun x (hx : x ∈ Icc ε 1) => hε.trans_le hx.1, Real.volume_Icc]
+  -- The weak norm of the constant `(1 - ε) p'` on `[ε, 1]`.
+  have hind : eLorentzNorm ((Icc ε 1).indicator fun _ => (1 - ε) / (1 - p⁻¹))
+      (ENNReal.ofReal p) ∞ (volume.restrict (Ioi 0)) =
+      ENNReal.ofReal ((1 - ε) / (1 - p⁻¹) * (1 - ε) ^ p⁻¹) := by
+    rw [eLorentzNorm_indicator_const_top measurableSet_Icc.nullMeasurableSet _
+      (ENNReal.ofReal_pos.2 hp0).ne' ENNReal.ofReal_ne_top]
+    simp only [hνI, ENNReal.toReal_inv, ENNReal.toReal_ofReal hp0.le, Real.eNorm_eq_ofReal hc]
+    rw [ENNReal.ofReal_rpow_of_nonneg (by linarith) (inv_nonneg.2 hp0.le),
+      ENNReal.ofReal_mul hc]
   rw [← hind]
   refine eLorentzNorm_mono_eNorm_ae (aestronglyMeasurable_const.indicator measurableSet_Icc)
     (Eventually.of_forall fun t => ?_)
@@ -241,7 +253,8 @@ theorem exists_weak_doob_counterexample {p : ℝ} (hp : 1 < p) {C : ℝ≥0}
   -- The terminal value is the test function itself, since level `0` is the Borel σ-algebra.
   have hf0 : (volume.restrict (Ioi 0))[powIndicator p⁻¹ | halfLineAtomFiltration δ 0] =
       powIndicator p⁻¹ := by
-    have : SigmaFinite ((volume.restrict (Ioi (0 : ℝ))).trim le_rfl) := by
+    -- The σ-finiteness side condition of `condExp_of_stronglyMeasurable`.
+    have htrim : SigmaFinite ((volume.restrict (Ioi (0 : ℝ))).trim le_rfl) := by
       rw [trim_eq_self]; infer_instance
     rw [halfLineAtomFiltration_of_nonneg δ le_rfl]
     exact condExp_of_stronglyMeasurable le_rfl (measurable_powIndicator _).stronglyMeasurable

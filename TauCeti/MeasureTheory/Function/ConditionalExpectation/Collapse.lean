@@ -8,14 +8,16 @@ module
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import Mathlib.MeasureTheory.Integral.Average
 public import TauCeti.MeasureTheory.MeasurableSpace.Collapse
+import Mathlib.MeasureTheory.Function.ConditionalExpectation.Indicator
 
 /-!
 # Conditional expectation with respect to a collapsed set
 
 For a measurable set `s`, the σ-algebra `m.collapse s` keeps every measurable subset of `sᶜ`
 but sees `s` only as a whole. This file shows that the trimmed measure stays σ-finite when `s`
-has finite measure, and that conditioning on `m.collapse s` replaces an integrable function on
-`s` by its average over `s`.
+has finite measure. If moreover `s` has positive measure, conditioning on `m.collapse s` replaces
+an integrable function on `s` by its average over `s`, while off `s` it leaves the function
+unchanged almost everywhere.
 
 ## Main declarations
 
@@ -23,13 +25,17 @@ has finite measure, and that conditioning on `m.collapse s` replaces an integrab
   to `m.collapse s` is σ-finite.
 * `MeasureTheory.measure_ne_top_of_sigmaFinite_trim_collapse`: conversely, if the trimmed measure
   is σ-finite, then `μ s < ∞`.
-* `MeasureTheory.condExp_collapse_of_mem`: on `s`, the conditional expectation of an integrable
+* `MeasureTheory.condExp_collapse_of_mem`: if `s` is measurable with positive measure and `μ`
+  trimmed to `m.collapse s` is σ-finite, then on `s` the conditional expectation of an integrable
   function with respect to `m.collapse s` is its average over `s`.
+* `MeasureTheory.condExp_collapse_ae_eq_restrict_compl`: under the same σ-finiteness assumption,
+  for measurable `s` the conditional expectation of an integrable function agrees with it almost
+  everywhere on `sᶜ`.
 -/
 
 public section
 
-open Set
+open Filter Set
 
 namespace MeasureTheory
 
@@ -79,9 +85,24 @@ theorem condExp_collapse_of_mem [SigmaFinite (μ.trim (m.collapse_le s))] (hs : 
   -- The conditional expectation is constant on `s`, with the same integral over `s` as `f`.
   have hconst : ∀ y ∈ s, μ[f | m.collapse s] y = μ[f | m.collapse s] x := fun y hy =>
     stronglyMeasurable_condExp.apply_eq_of_collapse hy hx
-  have hint : ∫ y in s, f y ∂μ = μ.real s • μ[f | m.collapse s] x := by
-    rw [← setIntegral_condExp (m.collapse_le s) hf (MeasurableSpace.measurableSet_collapse_self hs),
-      setIntegral_congr_fun hs hconst, setIntegral_const]
-  rw [setAverage_eq, hint, inv_smul_smul₀ ((measureReal_ne_zero_iff hμs').2 hμs)]
+  rw [setAverage_eq, ← setIntegral_condExp (m.collapse_le s) hf
+      (MeasurableSpace.measurableSet_collapse_self hs), ← setAverage_eq,
+    setAverage_congr_fun hs (Eventually.of_forall hconst), setAverage_const hμs hμs']
+
+/-- Off a measurable set `s`, conditioning an integrable `f` on the σ-algebra collapsing `s`
+changes nothing: if `μ` trimmed to `m.collapse s` is σ-finite, then the conditional expectation of
+`f` with respect to `m.collapse s` agrees with `f` almost everywhere on `sᶜ`. -/
+theorem condExp_collapse_ae_eq_restrict_compl [SigmaFinite (μ.trim (m.collapse_le s))]
+    (hs : MeasurableSet s) (hf : Integrable f μ) : μ[f | m.collapse s] =ᵐ[μ.restrict sᶜ] f := by
+  -- `σ`-finiteness of `μ` itself, needed to condition on `m`.
+  have : SigmaFinite (μ.trim (le_refl m)) := sigmaFiniteTrim_mono le_rfl (m.collapse_le s)
+  -- On `sᶜ` the two σ-algebras `m.collapse s` and `m` have the same measurable sets.
+  have heq (t : Set Ω) : MeasurableSet[m.collapse s] (sᶜ ∩ t) ↔ MeasurableSet[m] (sᶜ ∩ t) :=
+    ⟨fun ht => (MeasurableSpace.measurableSet_collapse_iff.1 ht).1, fun ht =>
+      MeasurableSpace.measurableSet_collapse_of_disjoint ht
+        (disjoint_compl_left.mono_left inter_subset_left)⟩
+  refine (condExp_ae_eq_restrict_of_measurableSpace_eq_on (m.collapse_le s) le_rfl
+    (MeasurableSpace.measurableSet_collapse_of_disjoint hs.compl disjoint_compl_left) heq).trans ?_
+  exact ae_restrict_of_ae (condExp_of_aestronglyMeasurable' le_rfl hf.1 hf)
 
 end MeasureTheory
