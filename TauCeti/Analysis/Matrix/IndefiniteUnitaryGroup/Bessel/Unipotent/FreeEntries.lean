@@ -235,7 +235,7 @@ open Finset in
 /-- For block unitriangular `M` and `G`, the entry of `(M - 1) (G - 1)` in row `e_a` and a column
 `j` of level at most `2ϱ - a` only involves the free entries of `M` in row `a`: it is
 `Σ_y (G - 1)(y₂, j) M(e_a, y₂)`, the sum over the free positions `y = (a, y₂)`. -/
-theorem sub_one_mul_sub_one_apply_inl {M G : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ}
+private theorem sub_one_mul_sub_one_apply_inl {M G : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ}
     (hM : M.BlockUnitriangular splitLevel) (hG : G.BlockUnitriangular splitLevel) (a : Fin ϱ)
     {j : BesselIndex ϱ κ} (hj : splitLevel j ≤ 2 * ϱ - a) :
     ((M - 1) * (G - 1)) (.inl a) j =
