@@ -390,24 +390,16 @@ theorem existsUnique_isDiscreteMixedSolution_iff (A : V →L[𝕜] StrongDual �
     rw [hT]
     exact ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank
       ContinuousLinearMap.dual_finrank_eq.symm).2 hsurj, hsurj⟩
-  · -- `q ↦ b(·, q)` is injective on `Q_h`: if `b(·, q)` vanishes on `V_h`, then `(0, q)` solves
-    -- the problem with zero data. In finite dimension it is then bounded below.
-    let S : Qh →ₗ[𝕜] StrongDual 𝕜 Vh :=
-      (ContinuousLinearMap.precomp 𝕜 Vh.subtypeL ∘L B.flip ∘L Qh.subtypeL :
-        Qh →L[𝕜] StrongDual 𝕜 Vh)
-    have hS (q : Qh) : S q = (B.flip q).comp Vh.subtypeL := by ext; simp [S]
-    have hinj : Function.Injective S := by
-      rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-      intro q hq
-      have hsol : IsDiscreteMixedSolution A B Vh Qh 0 0 0 q :=
-        ⟨Vh.zero_mem, q.property, fun v hv ↦ by simpa [hS] using congr($hq ⟨v, hv⟩),
-          fun _ _ ↦ by simp⟩
-      have hzero : IsDiscreteMixedSolution A B Vh Qh 0 0 0 0 :=
-        ⟨Vh.zero_mem, Qh.zero_mem, by simp, by simp⟩
-      exact Subtype.ext (congrArg Prod.snd ((h 0 0).unique (y₁ := (0, q)) (y₂ := 0) hsol hzero))
-    obtain ⟨βh, hβh, hβ⟩ := antilipschitzWith_iff_exists_mul_le_norm.1
-      (let ⟨K, _, hK⟩ := S.injective_iff_antilipschitz.1 hinj; ⟨K, hK⟩)
-    exact ⟨βh, hβh, fun q ↦ by rw [← hS]; exact hβ q⟩
+  · -- `q ↦ b(·, q)|_{V_h}` is injective on `Q_h`: if `b(·, q₁)` and `b(·, q₂)` agree on `V_h`,
+    -- then `(0, q₁)` and `(0, q₂)` solve the same problem. In finite dimension it is then
+    -- bounded below.
+    refine (ContinuousLinearMap.injective_restrict_iff B.flip Qh Vh).1 fun q₁ q₂ hq ↦ ?_
+    have hsol (q : Qh) (hq : (B.flip q).comp Vh.subtypeL = (B.flip q₁).comp Vh.subtypeL) :
+        IsDiscreteMixedSolution A B Vh Qh (B.flip q₁) 0 0 q :=
+      ⟨Vh.zero_mem, q.property, fun v hv ↦ by simpa using congr($hq ⟨v, hv⟩),
+        fun _ _ ↦ by simp⟩
+    exact Subtype.ext (congrArg Prod.snd
+      ((h _ 0).unique (y₁ := (0, q₁)) (y₂ := (0, q₂)) (hsol q₁ rfl) (hsol q₂ hq.symm)))
 
 end WellPosednessIff
 
