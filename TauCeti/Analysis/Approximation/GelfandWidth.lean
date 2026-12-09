@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 
-import TauCeti.LinearAlgebra.Dimension.LinearMap
+import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
 # Gelfand widths and compressive widths
@@ -92,6 +92,13 @@ theorem le_gelfandWidth_iff {c : ℝ≥0∞} :
       c ≤ ⨆ x ∈ K ∩ (L : Set E), ‖x‖ₑ :=
   le_iInf₂_iff
 
+/-- A strict upper bound on the Gelfand width yields a subspace of codimension at most `m`
+whose largest norm on `K` is below that bound. -/
+theorem gelfandWidth_lt_iff {c : ℝ≥0∞} :
+    gelfandWidth K m < c ↔ ∃ L : Submodule ℝ E, Module.rank ℝ (E ⧸ L) ≤ m ∧
+      (⨆ x ∈ K ∩ (L : Set E), ‖x‖ₑ) < c := by
+  simp only [gelfandWidth_def, iInf_lt_iff, exists_prop]
+
 /-- The compressive width is at most the worst-case error of every scheme `(A, Δ)`. -/
 theorem compressiveWidth_le (A : E →ₗ[ℝ] (Fin m → ℝ)) (Δ : (Fin m → ℝ) → E) :
     compressiveWidth K m ≤ ⨆ x ∈ K, ‖x - Δ (A x)‖ₑ :=
@@ -103,6 +110,14 @@ theorem le_compressiveWidth_iff {c : ℝ≥0∞} :
     c ≤ compressiveWidth K m ↔ ∀ (A : E →ₗ[ℝ] (Fin m → ℝ)) (Δ : (Fin m → ℝ) → E),
       c ≤ ⨆ x ∈ K, ‖x - Δ (A x)‖ₑ :=
   le_iInf₂_iff
+
+/-- A strict upper bound on the compressive width yields a measurement and reconstruction
+scheme whose worst-case error on `K` is below that bound. -/
+theorem compressiveWidth_lt_iff {c : ℝ≥0∞} :
+    compressiveWidth K m < c ↔
+      ∃ (A : E →ₗ[ℝ] (Fin m → ℝ)) (Δ : (Fin m → ℝ) → E),
+        (⨆ x ∈ K, ‖x - Δ (A x)‖ₑ) < c := by
+  simp only [compressiveWidth_def, iInf_lt_iff]
 
 /-- The Gelfand width is monotone in the set. -/
 theorem gelfandWidth_mono (h : K ⊆ K') (m : ℕ) : gelfandWidth K m ≤ gelfandWidth K' m :=
@@ -146,6 +161,15 @@ theorem gelfandWidth_zero (K : Set E) : gelfandWidth K 0 = ⨆ x ∈ K, ‖x‖�
   obtain rfl : L = ⊤ := Submodule.Quotient.subsingleton_iff.mp (rank_zero_iff.mp hL')
   simp
 
+/-- With no measurements, the compressive width is the least worst-case error of constant
+reconstruction. -/
+theorem compressiveWidth_zero (K : Set E) :
+    compressiveWidth K 0 = ⨅ c : E, ⨆ x ∈ K, ‖x - c‖ₑ := by
+  refine le_antisymm (le_iInf fun c ↦ compressiveWidth_le 0 (fun _ ↦ c)) ?_
+  refine le_compressiveWidth_iff.mpr fun A Δ ↦ ?_
+  have hA (x : E) : A x = 0 := Subsingleton.elim _ _
+  simpa only [hA] using (iInf_le (fun c : E ↦ ⨆ x ∈ K, ‖x - c‖ₑ) (Δ 0))
+
 end Module
 
 section NormedSpace
@@ -178,7 +202,7 @@ theorem gelfandWidth_le_compressiveWidth (hK : ∀ x ∈ K, -x ∈ K) (m : ℕ) 
 /-- If `K - K ⊆ a • K`, the compressive width of `K` is at most `a` times the largest norm on
 `K ∩ L`, for every subspace `L` of codimension at most `m`: take a measurement map with kernel
 `L` and reconstruct any point of `K` with the given measurements. -/
-theorem compressiveWidth_le_mul_iSup_of_sub_mem (a : ℝ≥0)
+private theorem compressiveWidth_le_mul_iSup_of_sub_mem (a : ℝ≥0)
     (hKa : ∀ x ∈ K, ∀ y ∈ K, x - y ∈ (a : ℝ) • K) {m : ℕ} {L : Submodule ℝ E}
     (hL : Module.rank ℝ (E ⧸ L) ≤ m) :
     compressiveWidth K m ≤ a * ⨆ x ∈ K ∩ (L : Set E), ‖x‖ₑ := by
