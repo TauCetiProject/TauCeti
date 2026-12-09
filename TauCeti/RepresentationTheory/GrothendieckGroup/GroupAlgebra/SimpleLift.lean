@@ -13,7 +13,7 @@ import TauCeti.RepresentationTheory.Subrepresentation
 /-!
 # Simple modules over a group with a normal `p`-subgroup of index prime to `p` lift
 
-Let `O` be a complete discrete valuation ring of characteristic zero, with residue field `k` of
+Let `O` be a complete discrete valuation ring, with residue field `k` of
 characteristic `p` and fraction field `K`, let `E` be a finite group and let `Q` be a normal
 `p`-subgroup of `E` whose index is prime to `p`. Every simple `k[E]`-module `S` is the reduction
 of a representation of `E` on a free `O`-module of finite rank whose generic fibre is simple over
@@ -49,14 +49,14 @@ open scoped MonoidAlgebra
 universe u
 
 /-- **A simple module over a group with a normal `p`-subgroup of index prime to `p` lifts.** Let
-`O` be a complete discrete valuation ring of characteristic zero, with residue field `k` of
+`O` be a complete discrete valuation ring, with residue field `k` of
 characteristic `p` and fraction field `K`, and let `Q` be a normal `p`-subgroup of a finite group
 `E` with index prime to `p`. Then every simple `k[E]`-module `S` has the class in `G₀(k[E])` of
 the reduction of a representation `ρ` of `E` on a free `O`-module `W` of finite rank whose generic
 fibre `K ⊗_O W` is a simple `K[E]`-module. The representation is inflated from `E ⧸ Q`. -/
 theorem IsPGroup.exists_reductionK0_eq_exactK0_of_isSimpleModule
     {O : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
-    [IsAdicComplete (IsLocalRing.maximalIdeal O) O] [CharZero O]
+    [IsAdicComplete (IsLocalRing.maximalIdeal O) O]
     {p : ℕ} [Fact p.Prime] [CharP (IsLocalRing.ResidueField O) p]
     {E : Type u} [Group E] [Finite E] {Q : Subgroup E}
     (hQ : IsPGroup p Q) [Q.Normal] [Finite Q]

@@ -25,7 +25,7 @@ import TauCeti.RingTheory.Ideal.Operations
 /-!
 # Simple modules of order prime to `p` lift to simple lattices
 
-Let `O` be a complete discrete valuation ring of characteristic zero, with residue field `k` of
+Let `O` be a complete discrete valuation ring, with residue field `k` of
 characteristic `p` and fraction field `K`, and let `H` be a finite group of order prime to `p`.
 Every simple `k[H]`-module `T`, finite over `k`, is the reduction of a representation of `H` on a
 free `O`-module of finite rank whose generic fibre is simple over `K[H]`.
@@ -254,7 +254,7 @@ private noncomputable def baseChangeEquivOfReduction (hϖ : ϖ ∈ IsLocalRing.m
 end Reduction
 
 /-- **A simple module of order prime to `p` lifts to a simple lattice.** Let `O` be a complete
-discrete valuation ring of characteristic zero, with residue field `k` of characteristic `p` and
+discrete valuation ring, with residue field `k` of characteristic `p` and
 fraction field `K`, and let `H` be a finite group of order prime to `p`. Every simple
 `k[H]`-module `T`, finite over `k`, is the reduction of a representation `ρ` of `H` on a free
 `O`-module `W` of finite rank, whose generic fibre `K ⊗_O W` is a simple `K[H]`-module: the
@@ -264,8 +264,8 @@ The lattice is a projective lift of `T`, which is projective by Maschke's theore
 fibre is simple only uses that its reduction is simple. -/
 theorem exists_representation_and_baseChange_isSimpleModule_and_nonempty_linearEquiv_baseChange
     {O : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
-    [IsAdicComplete (IsLocalRing.maximalIdeal O) O] [CharZero O]
-    {p : ℕ} [Fact p.Prime] [CharP (IsLocalRing.ResidueField O) p]
+    [IsAdicComplete (IsLocalRing.maximalIdeal O) O]
+    {p : ℕ} [CharP (IsLocalRing.ResidueField O) p]
     {H : Type u} [Group H] [Finite H] (hpH : ¬ p ∣ Nat.card H)
     (T : Type u) [AddCommGroup T] [Module (IsLocalRing.ResidueField O) T]
     [Module (IsLocalRing.ResidueField O)[H] T]
