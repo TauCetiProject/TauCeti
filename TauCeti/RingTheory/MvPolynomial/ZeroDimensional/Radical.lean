@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.MvPolynomial.Ideal
 import Mathlib.Algebra.DualNumber
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.RingTheory.Ideal.Quotient.Nilpotent
+import TauCeti.FieldTheory.Perfect
 import TauCeti.RingTheory.MvPolynomial.Ideal
 
 /-!
@@ -188,13 +189,7 @@ theorem exists_not_isRadical_forall_squarefree_minpoly (hk : ¬PerfectField k) :
     ∃ I : Ideal (MvPolynomial σ k), Module.Finite k (MvPolynomial σ k ⧸ I) ∧ ¬I.IsRadical ∧
       ∀ i, Squarefree (minpoly k (Ideal.Quotient.mk I (X i))) := by
   obtain ⟨p, _⟩ := ExpChar.exists k
-  -- Since `k` is not perfect, its Frobenius map is not surjective.
-  obtain ⟨t, ht⟩ : ∃ t : k, ∀ b : k, b ^ p ≠ t := by
-    by_contra! h
-    have : PerfectRing k p := .ofSurjective k p fun t ↦ by simpa [frobenius_def] using h t
-    exact hk (PerfectRing.toPerfectField k p)
-  -- The exponential characteristic is then not `1`, so it is prime.
-  have hp : p.Prime := (expChar_is_prime_or_one k p).resolve_right fun h ↦ ht t (by simp [h])
+  obtain ⟨hp, t, ht⟩ := prime_and_exists_forall_pow_ne_of_not_perfectField p hk
   obtain ⟨i, j, hij⟩ := exists_pair_ne σ
   exact ⟨_, moduleFinite_quotient_span_range_X_pow_sub_C hp.ne_zero t,
     not_isRadical_span_range_X_pow_sub_C p hp t hij,
