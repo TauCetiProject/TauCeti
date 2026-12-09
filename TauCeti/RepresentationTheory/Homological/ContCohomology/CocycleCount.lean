@@ -143,7 +143,7 @@ theorem H1pi_mem_map_addSubgroupOf_iff {W : AddSubgroup (G → M)} (hB : B1 G M 
 
 /-- **Counting the cocycles in a group of functions containing the coboundaries.** If
 `B¹(G, M) ≤ W`, then `#(W ⊓ Z¹) · #H⁰ = #π(W ⊓ Z¹) · #M`, where `π(W ⊓ Z¹) ≤ H¹(G, M)` is the
-group of classes of the cocycles in `W`. -/
+group of classes of the cocycles in `W` and `#X` is `Nat.card X` (`0` for an infinite `X`). -/
 theorem natCard_inf_Z1_mul_natCard_H0 {W : AddSubgroup (G → M)} (hB : B1 G M ≤ W) :
     Nat.card (W ⊓ Z1 G M :) * Nat.card (H0 G M) =
       Nat.card ((W.addSubgroupOf (Z1 G M)).map (H1pi G M)) * Nat.card M := by

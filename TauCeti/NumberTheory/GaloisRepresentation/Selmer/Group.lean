@@ -44,7 +44,8 @@ vanish on `I_A` for every place `A` above a finite place outside `S ∪ P`, whos
 conjugation. When the inertia groups above the finite places outside `S ∪ P` and the complex
 conjugations fix `M`, and `L_v` contains the coboundaries and has the classes `ℒ_v`, the Selmer
 cocycles are the cocycles whose class lies in `H¹_{𝓛^P}(K, M)`, and
-`#Z(P) · #H⁰(G_K, M) = #H¹_{𝓛^P}(K, M) · #M`.
+`#Z(P) · #H⁰(G_K, M) = #H¹_{𝓛^P}(K, M) · #M`. Here and below `#X` is `Nat.card X`, which is `0`
+for an infinite `X`, so the counting identities need no finiteness hypothesis.
 
 ## Main definitions
 
@@ -57,14 +58,15 @@ cocycles are the cocycles whose class lies in `H¹_{𝓛^P}(K, M)`, and
 ## Main results
 
 * `TauCeti.GaloisRep.mem_selmerGroup_selmerStructure_iff`: membership in `H¹_{𝓛^P}(K, M)`.
+* `TauCeti.GaloisRep.selmerStructure_empty`: `𝓛^∅ = 𝓛`.
 * `TauCeti.GaloisRep.selmerGroup_unramifiedSelmerStructure_le`: `H¹_𝓛(K, M) ≤ H¹_{𝓛^P}(K, M)`.
 * `TauCeti.GaloisRep.mem_selmerCocycles_iff_mem_selmerGroup`: the Selmer cocycles are the cocycles
   of Selmer classes.
 * `TauCeti.GaloisRep.B1_le_selmerCocycles`: the Selmer cocycles contain the coboundaries.
 * `TauCeti.GaloisRep.natCard_selmerCocycles_mul_natCard_H0`:
   `#Z(P) · #H⁰(G_K, M) = #H¹_{𝓛^P}(K, M) · #M`.
-* `TauCeti.GaloisRep.natCard_inf_Z1_mul_natCard_H0_decompositionSubgroup`:
-  `#(L_v ⊓ Z¹) · #H⁰(D_{A_v}, M) = #ℒ_v · #M`.
+* `TauCeti.ContCohomology.natCard_inf_Z1_mul_natCard_H0`, applied to `D_{A_v}` and rewritten with
+  `π(L_v ⊓ Z¹) = ℒ_v`, gives the local count `#(L_v ⊓ Z¹) · #H⁰(D_{A_v}, M) = #ℒ_v · #M`.
 
 ## References
 
@@ -148,7 +150,7 @@ variable (M : Type*) [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGrou
 /-- **The Selmer structure `𝓛 = 𝓛^∅` of a number field.** Its local conditions are `ℒ v` at the
 place `A v` above `v ∈ S`, the unramified classes `ker(H¹(D_B, M) → H¹(I_B, M))` at the places `B`
 above the finite places outside `S`, and `0` at the complex conjugations. -/
-@[expose] def unramifiedSelmerStructure
+def unramifiedSelmerStructure
     (ℒ : ∀ v : S, AddSubgroup (H1 ((A v).val.decompositionSubgroup K) M)) :
     SelmerStructure (Ω ≃ₐ[K] Ω) M (fun i : SelmerPlace K Ω S ↦ i.localSubgroup A) fun _ ↦ M where
   groupHom _ := ContinuousMonoidHom.subgroupSubtype _
@@ -173,11 +175,24 @@ def selmerStructure (ℒ : ∀ v : S, AddSubgroup (H1 ((A v).val.decompositionSu
 variable {M A} {ℒ : ∀ v : S, AddSubgroup (H1 ((A v).val.decompositionSubgroup K) M)}
   {P : Set (HeightOneSpectrum (𝓞 K))}
 
+/-- The group homomorphisms of `𝓛` are the inclusions of the local groups. -/
+@[simp]
+theorem unramifiedSelmerStructure_groupHom (i : SelmerPlace K Ω S) :
+    (unramifiedSelmerStructure M A ℒ).groupHom i =
+      ContinuousMonoidHom.subgroupSubtype (i.localSubgroup A) :=
+  (rfl)
+
+/-- The coefficient homomorphisms of `𝓛` are the identity of `M`. -/
+@[simp]
+theorem unramifiedSelmerStructure_coeffHom (i : SelmerPlace K Ω S) :
+    (unramifiedSelmerStructure M A ℒ).coeffHom i = AddMonoidHom.id M :=
+  (rfl)
+
 /-- The local condition of `𝓛` at `v ∈ S` is `ℒ v`. -/
 @[simp]
 theorem unramifiedSelmerStructure_localCondition_ofMem (v : S) :
     (unramifiedSelmerStructure M A ℒ).localCondition (.ofMem v) = ℒ v :=
-  rfl
+  (rfl)
 
 /-- The local condition of `𝓛` at a place `B` above a finite place outside `S` is the group of
 unramified classes. -/
@@ -186,14 +201,14 @@ theorem unramifiedSelmerStructure_localCondition_ofLiesOver (v : HeightOneSpectr
     (hv : v ∉ S) (B : ValuationSubring Ω) (hB : B.LiesOver v) :
     (unramifiedSelmerStructure M A ℒ).localCondition (.ofLiesOver v hv B hB) =
       (explicitRes1 _ M (B.inertiaSubgroup K)).ker :=
-  rfl
+  (rfl)
 
 /-- The local condition of `𝓛` at a complex conjugation is `0`. -/
 @[simp]
 theorem unramifiedSelmerStructure_localCondition_ofConj (c : Ω ≃ₐ[K] Ω)
     (hc : ∃ ι : Ω →+* ℂ, ComplexEmbedding.IsConj ι c) :
     (unramifiedSelmerStructure M A ℒ).localCondition (.ofConj c hc) = ⊥ :=
-  rfl
+  (rfl)
 
 /-- The localisation maps of `𝓛` are the restrictions to the local groups. -/
 @[simp]
@@ -247,14 +262,11 @@ theorem selmerStructure_localCondition_ofConj (c : Ω ≃ₐ[K] Ω)
       (by rintro ⟨_, _, _, _, h, -⟩; cases h),
     unramifiedSelmerStructure_localCondition_ofConj]
 
-/-- **`H¹_{𝓛^∅}(K, M) = H¹_𝓛(K, M)`**: relaxing at no place leaves the Selmer group of `𝓛`
-unchanged. -/
-theorem selmerGroup_selmerStructure_empty :
-    (selmerStructure M A ℒ ∅).selmerGroup = (unramifiedSelmerStructure M A ℒ).selmerGroup := by
-  ext x
-  rw [selmerStructure, SelmerStructure.mem_selmerGroup_relaxedAt_iff,
-    SelmerStructure.mem_selmerGroup_iff]
-  simp
+variable (M A ℒ) in
+/-- **`𝓛^∅ = 𝓛`**: relaxing at no place leaves `𝓛` unchanged. -/
+@[simp]
+theorem selmerStructure_empty : selmerStructure M A ℒ ∅ = unramifiedSelmerStructure M A ℒ := by
+  simp [selmerStructure]
 
 /-- **`H¹_𝓛(K, M) ≤ H¹_{𝓛^P}(K, M)`**: the Selmer group of `𝓛` lies in that of `𝓛^P`. -/
 theorem selmerGroup_unramifiedSelmerStructure_le :
@@ -385,7 +397,8 @@ include hI hc hL hℒ in
 /-- **Counting Selmer cocycles.** Let the inertia groups above the finite places outside `S ∪ P`
 and the complex conjugations act trivially on `M`, and for `v ∈ S` let `L v` contain the
 coboundaries of `D_{A_v}` and have the classes `ℒ v`. Then
-`#Z(P) · #H⁰(Gal(Ω/K), M) = #H¹_{𝓛^P}(K, M) · #M`. -/
+`#Z(P) · #H⁰(Gal(Ω/K), M) = #H¹_{𝓛^P}(K, M) · #M`, where `#X` is `Nat.card X` (`0` for an infinite
+`X`), so no finiteness hypothesis is needed. -/
 theorem natCard_selmerCocycles_mul_natCard_H0 :
     Nat.card (selmerCocycles M A L P) * Nat.card (H0 (Ω ≃ₐ[K] Ω) M) =
       Nat.card (selmerStructure M A ℒ P).selmerGroup * Nat.card M := by
@@ -397,14 +410,5 @@ theorem natCard_selmerCocycles_mul_natCard_H0 :
   rw [natCard_mul_natCard_H0_of_B1_le_of_le_Z1 (B1_le_selmerCocycles hI hc hL)
     selmerCocycles_le_Z1, hcomap,
     AddSubgroup.map_comap_eq_self_of_surjective (QuotientAddGroup.mk'_surjective _)]
-
-/-- **Counting allowed local cocycles.** For `v ∈ S`, if `L v` contains the coboundaries of
-`D_{A_v}` and has the classes `ℒ v`, then the cocycles of `D_{A_v}` in `L v` satisfy
-`#(L v ⊓ Z¹) · #H⁰(D_{A_v}, M) = #ℒ v · #M`. -/
-theorem natCard_inf_Z1_mul_natCard_H0_decompositionSubgroup (v : S) (hLv : B1 _ M ≤ L v)
-    (hℒv : ((L v).addSubgroupOf (Z1 _ M)).map (H1pi _ M) = ℒ v) :
-    Nat.card (L v ⊓ Z1 _ M :) * Nat.card (H0 ((A v).val.decompositionSubgroup K) M) =
-      Nat.card (ℒ v) * Nat.card M := by
-  rw [ContCohomology.natCard_inf_Z1_mul_natCard_H0 hLv, hℒv]
 
 end TauCeti.GaloisRep
