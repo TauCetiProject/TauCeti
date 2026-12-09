@@ -51,7 +51,10 @@ inverse of the symbol of `P - z`, whose asymptotic sum has as Balakrishnan integ
 classical symbol of order `-2 σ`
 (`TauCeti.ParameterSymbol.exists_classicalSymbol_balakrishnanIntegral_cutoffExpansion`). The
 truncation differs from the asymptotic sum by a parameter-dependent symbol of order `-2 - N`, whose
-Balakrishnan integral has order `-N - 2 σ` and so quantizes to an operator `L²(M) → H^{N + 2 σ}(M)`.
+Balakrishnan integral has order `-N - 2 σ` and so quantizes to an operator `L²(M) → H^{N + 2 σ}(M)`
+(with the cutoff `ψᵢ`, the theorem
+`exists_classicalSymbol_forall_balakrishnanIntegral_ofSpatial_comp_expansionRightParametrix` in the
+namespace `TauCeti.ParameterSymbol`).
 
 ## Main results
 
@@ -124,46 +127,6 @@ theorem comp_chartSobolevQuantization_balakrishnanIntegral_comp
     (fun i ↦ (B i).quantizeSobolev_balakrishnanIntegral hΛ hσ hm hm' hm'0 (K i) (hBK i) r) P R
 
 end Balakrishnan
-
-/-! ### Seeley's symbols of the negative powers in a chart -/
-
-open ParameterSymbol in
-/-- In one chart: there is a classical symbol `c` of order `-2 σ` with principal symbol
-`ψ(x) q(x, ξ) ^ (-σ)` such that for every `N`, the Balakrishnan integral of `ψ` times the sum of the
-first `N` terms of Seeley's resolvent parametrix of an operator of Laplace type is `c` minus `ψ`
-times a symbol of order `-N - 2 σ`. -/
-private theorem exists_coefficient_balakrishnanIntegral_ofSpatial_comp_expansionRightParametrix
-    {Λ : Opens ℂ} {κ : Type*} {k : κ → ℕ} (s : Finset κ) (v : ∀ i, Fin (k i) → CoordinateSpace n)
-    (b : κ → CoordinateSpace n → ℂ →L[ℂ] ℂ) (hb : ∀ i ∈ s, ContDiff ℝ ∞ (b i))
-    (hk : ∀ i ∈ s, k i ≤ 2) (hΛ : ∀ t : ℝ, t ≤ 0 → (t : ℂ) ∈ Λ) {σ : ℝ} (hσ0 : 0 < σ)
-    (hσ : σ < 1) (he : (cutoffExpansion (Λ := Λ) s v b hb hk 0).IsElliptic)
-    {q : CoordinateSpace n × CoordinateSpace n → ℝ} (hq : ∀ x ξ, ξ ≠ 0 → 0 < q (x, ξ))
-    (hprin : ∀ x ξ, differentialSymbol {i ∈ s | k i = 2} v b (x, ξ) =
-      (q (x, ξ) : ℂ) • ContinuousLinearMap.id ℂ ℂ)
-    {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hm : (0 + -2) - 2 * σ + 2 < 0) :
-    ∃ c : ClassicalSymbol n ℂ ℂ (-2 - 2 * σ + 2),
-      (∀ x ξ, 2 < ‖ξ‖ → c.principal.coefficient (x, ξ) =
-        (ψ x * q (x, ξ) ^ (-σ)) • ContinuousLinearMap.id ℂ ℂ) ∧
-      (∀ x, ψ x = 0 → ∀ ξ, c.toSymbol.coefficient (x, ξ) = 0) ∧
-      ∀ N : ℕ, ∃ R : Symbol n ℂ ℂ ((-2 - N) - 2 * σ + 2),
-        (∀ x, ψ x = 0 → ∀ ξ, R.coefficient (x, ξ) = 0) ∧
-        ∀ p, (((ofSpatial (fun x ↦ ψ x • ContinuousLinearMap.id ℂ ℂ) (hψ.smul contDiff_const)).comp
-          (expansionRightParametrix (cutoffExpansion s v b hb hk) he N)).balakrishnanIntegral hΛ hσ
-            hm).coefficient p = c.toSymbol.coefficient p - R.coefficient p := by
-  obtain ⟨c, hprin', hd⟩ :=
-    exists_classicalSymbol_forall_balakrishnanIntegral_expansionRightParametrix_eq_sub s v b hb hk
-      hΛ hσ (by linarith) he hq hprin
-  have hψc : ContDiff ℝ ∞ (Complex.ofRealCLM ∘ ψ) := Complex.ofRealCLM.contDiff.comp hψ
-  refine ⟨c.smulLeft hψc, fun x ξ hξ ↦ ?_, fun x hx ξ ↦ by simp [hx], fun N ↦ ?_⟩
-  · rw [ClassicalSymbol.coefficient_principal_smulLeft,
-      hprin' x ξ (norm_pos_iff.1 (two_pos.trans hξ)), Function.comp_apply,
-      Complex.ofRealCLM_apply, Complex.coe_smul, smul_smul]
-  -- The first `N` terms give `c` minus a symbol `d` of order `-N - 2 σ`, multiplied by `ψ`.
-  obtain ⟨d, hd⟩ := hd N
-  refine ⟨Symbol.smulLeft hψc d, fun x hx ξ ↦ by simp [hx], fun p ↦ ?_⟩
-  rw [balakrishnanIntegral_ofSpatial_comp, Symbol.coefficient_inclusion, Symbol.coefficient_comp,
-    Symbol.coefficient_ofSpatial, hd, Symbol.coefficient_sub, Symbol.coefficient_inclusion]
-  simp
 
 /-! ### The negative powers -/
 
@@ -305,10 +268,10 @@ theorem exists_negPow_chartSobolevRealization_eq_chartSobolevQuantization_classi
   have hm : (0 + -2 : ℝ) - 2 * σ + 2 < 0 := by linarith
   -- In each chart, Seeley's classical symbol `cᵢ` of the power, which does not depend on `N`.
   choose c hprin hc0 hcR using fun i ↦
-    exists_coefficient_balakrishnanIntegral_ofSpatial_comp_expansionRightParametrix (s' i) (v' i)
-      (b' i) (hb' i) (hk' i) hΛ' hσ0 hσ1 (he' i)
+    exists_classicalSymbol_forall_balakrishnanIntegral_ofSpatial_comp_expansionRightParametrix
+      (s' i) (v' i) (b' i) (hb' i) (hk' i) hΛ' (σ := σ) hσ1 hm (he' i)
       (fun x ξ hξ ↦ (mul_pos hμ' (pow_pos (norm_pos_iff.2 hξ) 2)).trans_le (hq i x ξ)) (hpq i)
-      (ψ i).contDiff hm
+      (ψ i).contDiff
   set Kψ : ι → Compacts (CoordinateSpace n) := fun i ↦
     ⟨tsupport (ψ i), (ψ i).hasCompactSupport.isCompact⟩
   have hcs {k : ℝ} (i : ι) {a : Symbol n ℂ ℂ k}
@@ -317,7 +280,8 @@ theorem exists_negPow_chartSobolevRealization_eq_chartSobolevQuantization_classi
   have hc (i : ι) : (c i).toSymbol.HasCompactSpatialSupport :=
     hcs i fun x hx ξ ↦ hc0 i x (image_eq_zero_of_notMem_tsupport hx) ξ
   refine ⟨μ', hμ', k', s', v', b', hb', hk', q, hq, hpq, heq, c, hc,
-    fun i x hx ξ ↦ hc0 i x (image_eq_zero_of_notMem_tsupport hx) ξ, hprin, fun s ↦ ?_⟩
+    fun i x hx ξ ↦ hc0 i x (image_eq_zero_of_notMem_tsupport hx) ξ,
+    fun i x ξ hξ ↦ hprin i x ξ (norm_pos_iff.1 (two_pos.trans hξ)), fun s ↦ ?_⟩
   -- With `N > 2 s` terms, the remainders `Rᵢ` of the Balakrishnan integrals gain `2 s` orders.
   obtain ⟨N, hsN⟩ := exists_nat_gt ((s : ℝ) * 2)
   obtain ⟨Q, hQ, hQdef, S, hS⟩ := hneg s hsN
