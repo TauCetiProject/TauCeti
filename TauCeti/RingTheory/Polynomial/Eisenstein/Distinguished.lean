@@ -48,8 +48,7 @@ theorem not_C_dvd_coe_pow (hg : g.IsDistinguishedAt I) (hI : I ≠ ⊤) {a : R} 
   have : Nontrivial (R ⧸ I) := Ideal.Quotient.nontrivial_iff.mpr hI
   rintro ⟨q, hq⟩
   have h := congrArg (PowerSeries.map (Ideal.Quotient.mk I)) hq
-  rw [map_pow, hg.map_coe_eq_X_pow, map_mul, PowerSeries.map_C,
-    Ideal.Quotient.eq_zero_iff_mem.mpr ha, map_zero, zero_mul, ← pow_mul] at h
+  simp [hg.map_coe_eq_X_pow, Ideal.Quotient.eq_zero_iff_mem.mpr ha, ← pow_mul] at h
   simpa using congrArg (PowerSeries.coeff (g.natDegree * n)) h
 
 /-- For a proper ideal `I`, a polynomial of positive degree distinguished at `I` is not a unit of
