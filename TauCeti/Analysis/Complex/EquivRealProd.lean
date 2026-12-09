@@ -77,18 +77,6 @@ theorem isCompact_setOf_norm_equivRealProdCLM_symm_le (r : ℝ) :
   simpa [Metric.closedBall] using (Complex.equivRealProdCLM.symm.toHomeomorph.isCompact_preimage).2
     (isCompact_closedBall (0 : ℂ) r)
 
-/-- The plane punctured at a point `w`, read in the real coordinates `ℝ × ℝ`, is connected. -/
-theorem isConnected_setOf_equivRealProdCLM_symm_ne (w : ℂ) :
-    IsConnected {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ w} := by
-  have hS : {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ w} =
-      ({Complex.equivRealProdCLM w} : Set (ℝ × ℝ))ᶜ := by
-    ext z
-    simp [ContinuousLinearEquiv.symm_apply_eq]
-  rw [hS]
-  refine isConnected_compl_singleton_of_one_lt_rank ?_ _
-  rw [rank_prod', Module.rank_self, one_add_one_eq_two]
-  exact Cardinal.one_lt_two
-
 /-- The plane minus finitely many points `c i`, read in the real coordinates `ℝ × ℝ`, is
 connected. -/
 theorem isConnected_setOf_forall_equivRealProdCLM_symm_ne {ι : Type*} [Finite ι] (c : ι → ℂ) :
@@ -102,6 +90,11 @@ theorem isConnected_setOf_forall_equivRealProdCLM_symm_ne {ι : Type*} [Finite �
   refine (finite_range _).countable.isConnected_compl_of_one_lt_rank ?_
   rw [rank_prod', Module.rank_self, one_add_one_eq_two]
   exact Cardinal.one_lt_two
+
+/-- The plane punctured at a point `w`, read in the real coordinates `ℝ × ℝ`, is connected. -/
+theorem isConnected_setOf_equivRealProdCLM_symm_ne (w : ℂ) :
+    IsConnected {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ w} := by
+  simpa using isConnected_setOf_forall_equivRealProdCLM_symm_ne fun _ : Unit ↦ w
 
 /-- If the complex coordinates of points in `s` avoid every `c i`, then the real coordinates of
 each `c i` lie outside `s`. -/
