@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.Data.Int.Order.Units
+public import TauCeti.Algebra.Group.Bool
 import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Data.Finset.Card
 
@@ -41,6 +43,14 @@ matching, its symmetries, and its recentered and floor/ceiling character-weight 
   `TauCeti.DiscreteSeries.isBlockRule_iff_of_floor`, and
   `TauCeti.DiscreteSeries.isBlockRule_iff_of_ceil`: symmetries, monotonicity in the gap,
   nonvanishing, and recentered and floor/ceiling characterizations.
+* `TauCeti.DiscreteSeries.IsMatchedPair`: a row of signs `ε` and parameter `l` matched with a
+  column of signs `ε'` and parameter `m`, the pairs that the matching for the signs
+  `Bool.toUnitsInt ∘ ε'` and `Bool.toUnitsInt ∘ ε` provides; `.symm`, `.abs_lt`, and
+  `.col_eq_of_isMatchedPair`, `.row_eq_of_isMatchedPair`: matched partners are unique.
+* `TauCeti.DiscreteSeries.IsMatching.exists_isMatchedPair_or_abs_lt`, `..._abs_lt'`: for matching
+  parameters every row and every column is matched or in the inner block;
+  `TauCeti.DiscreteSeries.IsMatching.sum_le_sum`, `.sum_eq_sum`: comparison of sums along the
+  matching.
 
 ## References
 
@@ -52,6 +62,11 @@ matching, its symmetries, and its recentered and floor/ceiling character-weight 
   `New.IsBlockRule`, `New.isBlockRule_iff_isMatch`, `New.IsBlockRule.symm`, `.neg`, `.shift`,
   `New.isBlockRule_iff_of_offsets`, and `New.isBlockRule_iff_of_character`, at
   <https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207>.
+* The matched pairs are ported from leanprover-community/riemann-hypothesis at bc0e48a9c6
+  (Apache 2.0, descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic,
+  PBC): `New.FockDualPair.IsMatchedPair` and its swap in
+  `src/Lib/DiscreteSeries/Theta/FockDualPair.lean`, and `New.IsMatch.col_eq_of_isMatchedPair` and
+  `New.IsMatch.sum_cols_le_sum_rows` in `src/Lib/DiscreteSeries/Theta/FockJointHarmonics.lean`.
 -/
 
 public section
@@ -452,5 +467,164 @@ theorem isBlockRule_iff_of_ceil (e : ℤ) (hle : card ι₁ ≤ card ι₂) :
       (p' := -((card ι₂ % 2 : ℕ) : ℤ)) hle (by omega) (by omega)
 
 end
+
+/-! ### Matched rows and columns -/
+
+section Matched
+
+open Fintype Finset
+
+variable {I I' : Type*} [Fintype I] [Fintype I']
+
+section
+
+variable (ε : I → Bool) (ε' : I' → Bool) (γ γ' : ℤ) (l : I → ℤ) (m : I' → ℤ)
+
+/-- The row `r` is **matched** with the column `c` when the centred entries
+`L r = l r - 2γ + n'` and `M c = m c - 2γ' + n` agree and `|n - n'| < η L r`, where `n`, `n'` are
+the numbers of rows and columns and `η = ±1` is `1` exactly when `r` and `c` have the same
+sign. -/
+def IsMatchedPair (r : I) (c : I') : Prop :=
+  shiftedEntry γ (card I') l r = shiftedEntry γ' (card I) m c ∧
+    |(card I : ℤ) - card I'| <
+      ((ε r).toUnitsInt * (ε' c).toUnitsInt : ℤˣ) * shiftedEntry γ (card I') l r
+
+end
+
+variable {ε : I → Bool} {ε' : I' → Bool} {γ γ' : ℤ} {l : I → ℤ} {m : I' → ℤ}
+
+/-- `TauCeti.DiscreteSeries.IsMatchedPair` unfolded. -/
+theorem isMatchedPair_iff {r : I} {c : I'} :
+    IsMatchedPair ε ε' γ γ' l m r c ↔
+      shiftedEntry γ (card I') l r = shiftedEntry γ' (card I) m c ∧
+        |(card I : ℤ) - card I'| <
+          ((ε r).toUnitsInt * (ε' c).toUnitsInt : ℤˣ) * shiftedEntry γ (card I') l r :=
+  Iff.rfl
+
+/-- Exchanging the rows and the columns preserves matched pairs. -/
+theorem IsMatchedPair.symm {r : I} {c : I'} (h : IsMatchedPair ε ε' γ γ' l m r c) :
+    IsMatchedPair ε' ε γ' γ m l c r := by
+  obtain ⟨h_eq, h_lt⟩ := h
+  exact ⟨h_eq.symm, by rwa [abs_sub_comm, mul_comm ((ε' c).toUnitsInt), ← h_eq]⟩
+
+/-- A matched row is not in the inner block: its centred entry exceeds `|n - n'|` in absolute
+value. -/
+theorem IsMatchedPair.abs_lt {r : I} {c : I'} (h : IsMatchedPair ε ε' γ γ' l m r c) :
+    |(card I : ℤ) - card I'| < |shiftedEntry γ (card I') l r| := by
+  refine h.2.trans_le ?_
+  rcases Int.units_eq_one_or ((ε r).toUnitsInt * (ε' c).toUnitsInt) with h_s | h_s <;>
+    simp [h_s, le_abs_self, neg_le_abs]
+
+/-- If `m` is injective, a row is matched with at most one column. -/
+theorem IsMatchedPair.col_eq_of_isMatchedPair (hm : m.Injective) {r : I} {c d : I'}
+    (hc : IsMatchedPair ε ε' γ γ' l m r c) (hd : IsMatchedPair ε ε' γ γ' l m r d) : c = d :=
+  shiftedEntry_injective hm (hc.1.symm.trans hd.1)
+
+/-- If `l` is injective, a column is matched with at most one row. -/
+theorem IsMatchedPair.row_eq_of_isMatchedPair (hl : l.Injective) {r s : I} {c : I'}
+    (hr : IsMatchedPair ε ε' γ γ' l m r c) (hs : IsMatchedPair ε ε' γ γ' l m s c) : r = s :=
+  hr.symm.col_eq_of_isMatchedPair hl hs.symm
+
+section Sum
+
+variable {A : Type*} [AddCommMonoid A] [∀ r c, Decidable (IsMatchedPair ε ε' γ γ' l m r c)]
+
+/-- Summing over the rows matched with a matched column picks out its partner. -/
+private theorem sum_ite_col_of_isMatchedPair (hl : l.Injective) {r : I} {c : I'}
+    (hrc : IsMatchedPair ε ε' γ γ' l m r c) (F : I → A) :
+    ∑ s, (if IsMatchedPair ε ε' γ γ' l m s c then F s else 0) = F r := by
+  rw [sum_eq_single_of_mem r (mem_univ r) fun s _ hs ↦
+    ite_eq_right fun hsc ↦ hs (hsc.row_eq_of_isMatchedPair hl hrc), ite_eq_left hrc]
+
+/-- No row is matched with a column of the inner block. -/
+private theorem sum_ite_col_of_abs_lt {c : I'}
+    (hc : |shiftedEntry γ' (card I) m c| < (card I' : ℤ) - card I) (F : I → A) :
+    ∑ s, (if IsMatchedPair ε ε' γ γ' l m s c then F s else 0) = 0 :=
+  sum_eq_zero fun _ _ ↦ ite_eq_right fun hsc ↦
+    (hsc.symm.abs_lt.trans hc).not_ge (le_abs_self _)
+
+/-- Summing over the columns matched with a matched row counts its partner once. -/
+private theorem sum_ite_row_of_isMatchedPair (hm : m.Injective) {r : I} {c : I'}
+    (hrc : IsMatchedPair ε ε' γ γ' l m r c) (x : A) :
+    ∑ d, (if IsMatchedPair ε ε' γ γ' l m r d then x else 0) = x := by
+  rw [sum_eq_single_of_mem c (mem_univ c) fun d _ hd ↦
+    ite_eq_right fun hrd ↦ hd (hrd.col_eq_of_isMatchedPair hm hrc), ite_eq_left hrc]
+
+/-- No column is matched with a row of the inner block. -/
+private theorem sum_ite_row_of_abs_lt {r : I}
+    (hr : |shiftedEntry γ (card I') l r| < (card I : ℤ) - card I') (x : A) :
+    ∑ d, (if IsMatchedPair ε ε' γ γ' l m r d then x else 0) = 0 :=
+  sum_eq_zero fun _ _ ↦ ite_eq_right fun hrd ↦ (hrd.abs_lt.trans hr).not_ge (le_abs_self _)
+
+end Sum
+
+namespace IsMatching
+
+variable {gap : ℕ} (hm : IsMatching gap (Bool.toUnitsInt ∘ ε') (Bool.toUnitsInt ∘ ε) γ γ' m l)
+include hm
+
+/-- For matching parameters every row is matched with a column or lies in the inner block. -/
+theorem exists_isMatchedPair_or_abs_lt (r : I) :
+    (∃ c, IsMatchedPair ε ε' γ γ' l m r c) ∨
+      |shiftedEntry γ (card I') l r| < (card I : ℤ) - card I' := by
+  simpa only [isMatchedPair_iff, Function.comp_apply] using hm.right_matched_or_central r
+
+/-- For matching parameters every column is matched with a row or lies in the inner block. -/
+theorem exists_isMatchedPair_or_abs_lt' (c : I') :
+    (∃ r, IsMatchedPair ε ε' γ γ' l m r c) ∨
+      |shiftedEntry γ' (card I) m c| < (card I' : ℤ) - card I := by
+  simpa only [isMatchedPair_iff, Function.comp_apply] using hm.left_matched_or_central c
+
+/-- **Comparison of sums along the matching.** For matching parameters, `∑ c, G c ≤ ∑ r, F r`
+provided that `G c ≤ F r` for every matched pair `(r, c)`, `0 ≤ F r` for every row `r` in the
+inner block, and `G c ≤ 0` for every column `c` in the inner block. -/
+theorem sum_le_sum {A : Type*} [AddCommMonoid A] [PartialOrder A] [IsOrderedAddMonoid A]
+    (F : I → A) (G : I' → A)
+    (h_matched : ∀ r c, IsMatchedPair ε ε' γ γ' l m r c → G c ≤ F r)
+    (h_row : ∀ r, |shiftedEntry γ (card I') l r| < (card I : ℤ) - card I' → 0 ≤ F r)
+    (h_col : ∀ c, |shiftedEntry γ' (card I) m c| < (card I' : ℤ) - card I → G c ≤ 0) :
+    ∑ c, G c ≤ ∑ r, F r := by
+  classical
+  -- Compare both sides with the sum of `F r` over the matched pairs `(r, c)`.
+  calc ∑ c, G c ≤ ∑ c, ∑ r, if IsMatchedPair ε ε' γ γ' l m r c then F r else 0 := by
+        gcongr with c
+        obtain ⟨r, hr⟩ | h_free := hm.exists_isMatchedPair_or_abs_lt' c
+        · rw [sum_ite_col_of_isMatchedPair hm.right.injective hr]
+          exact h_matched r c hr
+        · rw [sum_ite_col_of_abs_lt h_free]
+          exact h_col c h_free
+    _ = ∑ r, ∑ c, if IsMatchedPair ε ε' γ γ' l m r c then F r else 0 := sum_comm
+    _ ≤ ∑ r, F r := by
+        gcongr with r
+        obtain ⟨c, hc⟩ | h_free := hm.exists_isMatchedPair_or_abs_lt r
+        · rw [sum_ite_row_of_isMatchedPair hm.left.injective hc]
+        · rw [sum_ite_row_of_abs_lt h_free]
+          exact h_row r h_free
+
+/-- **Equality of sums along the matching.** For matching parameters, `∑ c, G c = ∑ r, F r`
+provided that `G c = F r` for every matched pair `(r, c)` and that `F` and `G` vanish on the
+inner blocks. -/
+theorem sum_eq_sum {A : Type*} [AddCommMonoid A] (F : I → A) (G : I' → A)
+    (h_matched : ∀ r c, IsMatchedPair ε ε' γ γ' l m r c → G c = F r)
+    (h_row : ∀ r, |shiftedEntry γ (card I') l r| < (card I : ℤ) - card I' → F r = 0)
+    (h_col : ∀ c, |shiftedEntry γ' (card I) m c| < (card I' : ℤ) - card I → G c = 0) :
+    ∑ c, G c = ∑ r, F r := by
+  classical
+  -- Both sides are the sum of `F r` over the matched pairs `(r, c)`.
+  calc ∑ c, G c = ∑ c, ∑ r, if IsMatchedPair ε ε' γ γ' l m r c then F r else 0 := by
+        refine sum_congr rfl fun c _ ↦ ?_
+        obtain ⟨r, hr⟩ | h_free := hm.exists_isMatchedPair_or_abs_lt' c
+        · rw [sum_ite_col_of_isMatchedPair hm.right.injective hr, h_matched r c hr]
+        · rw [sum_ite_col_of_abs_lt h_free, h_col c h_free]
+    _ = ∑ r, ∑ c, if IsMatchedPair ε ε' γ γ' l m r c then F r else 0 := sum_comm
+    _ = ∑ r, F r := by
+        refine sum_congr rfl fun r _ ↦ ?_
+        obtain ⟨c, hc⟩ | h_free := hm.exists_isMatchedPair_or_abs_lt r
+        · rw [sum_ite_row_of_isMatchedPair hm.left.injective hc]
+        · rw [sum_ite_row_of_abs_lt h_free, h_row r h_free]
+
+end IsMatching
+
+end Matched
 
 end TauCeti.DiscreteSeries

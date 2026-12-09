@@ -5,37 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Group.Bool
 public import TauCeti.Algebra.Lie.GeneralLinear.Oscillator.Highest
-public import TauCeti.RepresentationTheory.DiscreteSeries.BlockRule
 public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Basic
-import Mathlib.Data.Int.Interval
 
 /-!
-# Matched parameters and joint harmonics on the Fock module
+# Joint harmonics on the Fock module
 
 On the Fock module `MvPolynomial (I × I') K` of the dual pair `(U(p, q), U(r, s))`
 (`TauCeti/Algebra/Lie/GeneralLinear/Oscillator/DualPair.lean`), with `n` rows `I` of signs `ε`
 and `n'` columns `I'` of signs `ε'`, the theta correspondence of discrete series pairs a doubled
-parameter `l = 2λ` of the rows with a doubled parameter `m` of the columns. With integer shifts
-`γ`, `γ'`, centre them as `L r = l r - 2γ + n'` and `M c = m c - 2γ' + n`
-(`TauCeti.DiscreteSeries.shiftedEntry`).
-
-* The row `r` is **matched** with the column `c` (`TauCeti.DiscreteSeries.IsMatchedPair`) if
-  `L r = M c` and `|n - n'| < η L r`, where `η = ±1` is `1` exactly when `r` and `c` have the same
-  sign, that is, when the variable `z r c` is even.
-* The parameters **match** if both have the gap of the block rule, every row is matched or has
-  `|L r| < n - n'`, and every column is matched or has `|M c| < n' - n`. This is
-  `TauCeti.DiscreteSeries.IsMatching` for the signs `Bool.toUnitsInt ∘ ε'`,
-  `Bool.toUnitsInt ∘ ε` of the columns and the rows, which is the block rule
-  (`TauCeti.DiscreteSeries.isBlockRule_iff_isMatching`).
-
-A matched row has one partner (`TauCeti.DiscreteSeries.IsMatching.col_eq_of_isMatchedPair`), and
-the weights of the lowest `K`-types relative to the vacuum
-(`TauCeti.fockRelWeight`) of matched rows and columns agree
-(`TauCeti.DiscreteSeries.IsMatching.fockRelWeight_eq`). If the gap of the matching is at least
-the number of rows, then outside the inner block the weight of a row has the sign of its centred
-parameter or vanishes (`TauCeti.DiscreteSeries.IsMatching.sign_mul_fockRelWeight_nonneg`).
+parameter `l = 2λ` of the rows, shifted by `γ`, with a doubled parameter `m` of the columns,
+shifted by `γ'`. The parameters that can be paired match
+(`TauCeti.DiscreteSeries.IsMatching`, with the matched rows and columns
+`TauCeti.DiscreteSeries.IsMatchedPair`), and the polynomials realising the pairing are the joint
+harmonics.
 
 A **joint harmonic** (`TauCeti.IsJointHarmonic`) is a nonzero polynomial, termwise harmonic for
 the rows and for the columns, that is `K`-highest for the rows in the order of `l` and for the
@@ -44,8 +27,7 @@ columns in the order of `m`, with the weights `Λ(l) - γ + n' / 2` and `Λ(m) -
 (`TauCeti.IsPreJointHarmonic`) is a nonzero polynomial killed by the Laplacians of both sides and
 by the compact raising operators of the columns, and `K`-highest of weight `Λ(l) - γ + n' / 2` for
 the rows; a joint harmonic is one (`TauCeti.IsJointHarmonic.isPreJointHarmonic`). Exchanging the
-rows and the columns preserves matching and joint harmonics
-(`TauCeti.DiscreteSeries.IsMatchedPair.symm`, `TauCeti.IsJointHarmonic.rename_swap`).
+rows and the columns preserves joint harmonics (`TauCeti.IsJointHarmonic.rename_swap`).
 
 ## Conventions
 
@@ -59,19 +41,10 @@ above are those of the datum.
 
 ## Main definitions
 
-* `TauCeti.DiscreteSeries.IsMatchedPair`: a matched row and column.
-* `TauCeti.fockRelWeight`: the weight of the lowest `K`-type of a row relative to the vacuum.
 * `TauCeti.IsJointHarmonic`, `TauCeti.IsPreJointHarmonic`: joint and pre-joint harmonics.
 
 ## Main results
 
-* `TauCeti.DiscreteSeries.IsMatching.col_eq_of_isMatchedPair`,
-  `TauCeti.DiscreteSeries.IsMatching.row_eq_of_isMatchedPair`: matched partners are unique.
-* `TauCeti.DiscreteSeries.IsMatching.sum_le_sum`: comparison of sums along the matching.
-* `TauCeti.DiscreteSeries.IsMatching.fockRelWeight_eq`: matched rows and columns have equal
-  relative weights.
-* `TauCeti.DiscreteSeries.IsMatching.sign_mul_fockRelWeight_nonneg`: the sign of a relative
-  weight.
 * `TauCeti.IsJointHarmonic.rename_swap`, `TauCeti.IsJointHarmonic.isPreJointHarmonic`.
 
 ## References
@@ -81,381 +54,12 @@ above are those of the datum.
   polynomials*, Invent. Math. 44 (1978), 1--47.
 * Ported from leanprover-community/riemann-hypothesis at bc0e48a9c6 (Apache 2.0, descended from
   https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC):
-  `New.FockDualPair.IsMatchedPair`, `New.IsMatch`, `New.FockDualPair.IsPreJointHarmonic`,
-  `New.IsJointHarmonic` and their swaps in `src/Lib/DiscreteSeries/Theta/FockDualPair.lean`, and
-  `New.IsMatch.col_eq_of_isMatchedPair`, `New.IsMatch.sum_cols_le_sum_rows`,
-  `New.IsMatch.relWeight_eq_neg` and `New.IsMatch.sign_mul_relWeight_nonneg` in
-  `src/Lib/DiscreteSeries/Theta/FockJointHarmonics.lean`. There the column action is the
-  contragredient of the one here, so matched weights are opposite rather than equal.
+  `New.FockDualPair.IsPreJointHarmonic`, `New.IsJointHarmonic` and their swaps in
+  `src/Lib/DiscreteSeries/Theta/FockDualPair.lean`. There the column action is the
+  contragredient of the one here.
 -/
 
 public section
-
-namespace TauCeti.DiscreteSeries
-
-open Finset Fintype
-
-variable {I I' : Type*} [Fintype I] [Fintype I']
-
-/-! ### Matched rows and columns -/
-
-section Matched
-
-variable (ε : I → Bool) (ε' : I' → Bool) (γ γ' : ℤ) (l : I → ℤ) (m : I' → ℤ)
-
-/-- The row `r` is **matched** with the column `c` when the centred entries
-`L r = l r - 2γ + n'` and `M c = m c - 2γ' + n` agree and `|n - n'| < η L r`, where `n`, `n'` are
-the numbers of rows and columns and `η = ±1` is `1` exactly when `r` and `c` have the same
-sign. -/
-def IsMatchedPair (r : I) (c : I') : Prop :=
-  shiftedEntry γ (card I') l r = shiftedEntry γ' (card I) m c ∧
-    |(card I : ℤ) - card I'| <
-      ((ε r).toUnitsInt * (ε' c).toUnitsInt : ℤˣ) * shiftedEntry γ (card I') l r
-
-variable {ε ε' γ γ' l m}
-
-/-- `TauCeti.DiscreteSeries.IsMatchedPair` unfolded. -/
-theorem isMatchedPair_iff {r : I} {c : I'} :
-    IsMatchedPair ε ε' γ γ' l m r c ↔
-      shiftedEntry γ (card I') l r = shiftedEntry γ' (card I) m c ∧
-        |(card I : ℤ) - card I'| <
-          ((ε r).toUnitsInt * (ε' c).toUnitsInt : ℤˣ) * shiftedEntry γ (card I') l r :=
-  Iff.rfl
-
-/-- Exchanging the rows and the columns preserves matched pairs. -/
-theorem IsMatchedPair.symm {r : I} {c : I'} (h : IsMatchedPair ε ε' γ γ' l m r c) :
-    IsMatchedPair ε' ε γ' γ m l c r := by
-  obtain ⟨h_eq, h_lt⟩ := h
-  exact ⟨h_eq.symm, by rwa [abs_sub_comm, mul_comm ((ε' c).toUnitsInt), ← h_eq]⟩
-
-/-- A matched row is not in the inner block: its centred entry exceeds `|n - n'|` in absolute
-value. -/
-theorem IsMatchedPair.abs_lt {r : I} {c : I'} (h : IsMatchedPair ε ε' γ γ' l m r c) :
-    |(card I : ℤ) - card I'| < |shiftedEntry γ (card I') l r| := by
-  refine h.2.trans_le ?_
-  rcases Int.units_eq_one_or ((ε r).toUnitsInt * (ε' c).toUnitsInt) with h_s | h_s <;>
-    simp [h_s, le_abs_self, neg_le_abs]
-
-end Matched
-
-namespace IsMatching
-
-variable {gap : ℕ} {ε : I → Bool} {ε' : I' → Bool} {γ γ' : ℤ} {l : I → ℤ} {m : I' → ℤ}
-  (hm : IsMatching gap (Bool.toUnitsInt ∘ ε') (Bool.toUnitsInt ∘ ε) γ γ' m l)
-include hm
-
-/-- For matching parameters every row is matched with a column or lies in the inner block. -/
-theorem exists_isMatchedPair_or_abs_lt (r : I) :
-    (∃ c, IsMatchedPair ε ε' γ γ' l m r c) ∨
-      |shiftedEntry γ (card I') l r| < (card I : ℤ) - card I' := by
-  simpa only [isMatchedPair_iff, Function.comp_apply] using hm.right_matched_or_central r
-
-/-- For matching parameters every column is matched with a row or lies in the inner block. -/
-theorem exists_isMatchedPair_or_abs_lt' (c : I') :
-    (∃ r, IsMatchedPair ε ε' γ γ' l m r c) ∨
-      |shiftedEntry γ' (card I) m c| < (card I' : ℤ) - card I := by
-  simpa only [isMatchedPair_iff, Function.comp_apply] using hm.left_matched_or_central c
-
-/-- For matching parameters a row is matched with at most one column. -/
-theorem col_eq_of_isMatchedPair {r : I} {c d : I'} (hc : IsMatchedPair ε ε' γ γ' l m r c)
-    (hd : IsMatchedPair ε ε' γ γ' l m r d) : c = d :=
-  shiftedEntry_injective hm.left.injective (hc.1.symm.trans hd.1)
-
-/-- For matching parameters a column is matched with at most one row. -/
-theorem row_eq_of_isMatchedPair {r s : I} {c : I'} (hr : IsMatchedPair ε ε' γ γ' l m r c)
-    (hs : IsMatchedPair ε ε' γ γ' l m s c) : r = s :=
-  shiftedEntry_injective hm.right.injective (hr.1.trans hs.1.symm)
-
-/-- **Comparison of sums along the matching.** For matching parameters, `∑ c, G c ≤ ∑ r, F r`
-provided that `G c ≤ F r` for every matched pair `(r, c)`, `0 ≤ F r` for every row `r` in the
-inner block, and `G c ≤ 0` for every column `c` in the inner block. -/
-theorem sum_le_sum (F : I → ℤ) (G : I' → ℤ)
-    (h_matched : ∀ r c, IsMatchedPair ε ε' γ γ' l m r c → G c ≤ F r)
-    (h_row : ∀ r, |shiftedEntry γ (card I') l r| < (card I : ℤ) - card I' → 0 ≤ F r)
-    (h_col : ∀ c, |shiftedEntry γ' (card I) m c| < (card I' : ℤ) - card I → G c ≤ 0) :
-    ∑ c, G c ≤ ∑ r, F r := by
-  classical
-  -- Compare both sides with the sum of `F r` over the matched pairs `(r, c)`.
-  calc ∑ c, G c ≤ ∑ c, ∑ r, if IsMatchedPair ε ε' γ γ' l m r c then F r else 0 := by
-        gcongr with c
-        obtain ⟨r, hr⟩ | h_free := hm.exists_isMatchedPair_or_abs_lt' c
-        · rw [Finset.sum_eq_single_of_mem r (mem_univ r) fun s _ hs ↦
-            ite_eq_right fun hsc ↦ hs (hm.row_eq_of_isMatchedPair hsc hr), ite_eq_left hr]
-          exact h_matched r c hr
-        · rw [Finset.sum_eq_zero fun r _ ↦ ite_eq_right fun (hr : IsMatchedPair ε ε' γ γ' l m r c) ↦
-            absurd (le_abs_self ((card I' : ℤ) - card I)) (by linarith [hr.symm.abs_lt])]
-          exact h_col c h_free
-    _ = ∑ r, ∑ c, if IsMatchedPair ε ε' γ γ' l m r c then F r else 0 := sum_comm
-    _ ≤ ∑ r, F r := by
-        gcongr with r
-        obtain ⟨c, hc⟩ | h_free := hm.exists_isMatchedPair_or_abs_lt r
-        · rw [Finset.sum_eq_single_of_mem c (mem_univ c) fun d _ hd ↦
-            ite_eq_right fun hrd ↦ hd (hm.col_eq_of_isMatchedPair hrd hc), ite_eq_left hc]
-        · rw [Finset.sum_eq_zero fun c _ ↦ ite_eq_right fun (hc : IsMatchedPair ε ε' γ γ' l m r c) ↦
-            absurd (le_abs_self ((card I : ℤ) - card I')) (by linarith [hc.abs_lt])]
-          exact h_row r h_free
-
-/-- **Equality of sums along the matching.** For matching parameters, `∑ c, G c = ∑ r, F r`
-provided that `G c = F r` for every matched pair `(r, c)` and that `F` and `G` vanish on the
-inner blocks. -/
-theorem sum_eq_sum (F : I → ℤ) (G : I' → ℤ)
-    (h_matched : ∀ r c, IsMatchedPair ε ε' γ γ' l m r c → G c = F r)
-    (h_row : ∀ r, |shiftedEntry γ (card I') l r| < (card I : ℤ) - card I' → F r = 0)
-    (h_col : ∀ c, |shiftedEntry γ' (card I) m c| < (card I' : ℤ) - card I → G c = 0) :
-    ∑ c, G c = ∑ r, F r := by
-  have h₁ := hm.sum_le_sum F G (fun r c h ↦ (h_matched r c h).le) (fun r h ↦ (h_row r h).ge)
-    (fun c h ↦ (h_col c h).le)
-  have h₂ := hm.sum_le_sum (-F) (-G) (fun r c h ↦ by simp [h_matched r c h])
-    (fun r h ↦ by simp [h_row r h]) (fun c h ↦ by simp [h_col c h])
-  simp only [Pi.neg_apply, sum_neg_distrib, neg_le_neg_iff] at h₂
-  exact h₁.antisymm h₂
-
-end IsMatching
-
-end TauCeti.DiscreteSeries
-
-namespace TauCeti
-
-open Finset Fintype DiscreteSeries
-
-variable {I I' : Type*} [Fintype I] [Fintype I']
-
-/-! ### Weights relative to the vacuum -/
-
-/-- The weight `Λ(l) r - γ + n' / 2` at the row `r` of the lowest `K`-type of `l` (shifted by
-`γ`), minus the weight `(#{c | ε r = ε' c} - #{c | ε r ≠ ε' c}) / 2` of the vacuum there, where
-`n'` is the number of columns. It is the integer `Λ(l) r - γ + #{c | ε r ≠ ε' c}`. -/
-def fockRelWeight (ε : I → Bool) (ε' : I' → Bool) (γ : ℤ) (l : I → ℤ) (r : I) : ℤ :=
-  lowestKType ε l r - γ + #{c | ε r ≠ ε' c}
-
-variable {ε : I → Bool} {ε' : I' → Bool} {γ γ' : ℤ} {l : I → ℤ} {m : I' → ℤ}
-
-/-- `TauCeti.fockRelWeight` unfolded. -/
-theorem fockRelWeight_def (r : I) :
-    fockRelWeight ε ε' γ l r = lowestKType ε l r - γ + #{c | ε r ≠ ε' c} :=
-  (rfl)
-
-/-- The relative weight is the weight `Λ(l) r - γ + n' / 2` of the lowest `K`-type minus the
-weight of the vacuum. -/
-theorem cast_fockRelWeight {K : Type*} [Field K] [NeZero (2 : K)] (r : I) :
-    (fockRelWeight ε ε' γ l r : K) = (lowestKType ε l r : K) - γ + card I' / 2 -
-      ((#{c | ε r = ε' c} : K) - #{c | ε r ≠ ε' c}) / 2 := by
-  have h_card : (#{c | ε r = ε' c} : K) + #{c | ε r ≠ ε' c} = card I' := by
-    rw [← Nat.cast_add, card_filter_add_card_filter_not, card_univ]
-  rw [fockRelWeight_def, ← h_card]
-  push_cast
-  field_simp
-  ring
-
-/-- **Twice the relative weight.** If `l` is injective and `l r` has the parity of `n - 1`,
-then `2 (Λ(l) r - γ + #{c | ε r ≠ ε' c})` is the centred entry `l r - 2γ + n'` plus
-`∑ j, η(r, j) sign (l j - l r) - ∑ c, η(r, c)`, where `η = ±1` is `1` exactly for indices of the
-same sign. -/
-theorem two_mul_fockRelWeight (hl : Function.Injective l) (r : I)
-    (hpar : Even (l r + card I - 1)) :
-    2 * fockRelWeight ε ε' γ l r = shiftedEntry γ (card I') l r +
-      ∑ j, (((ε r).toUnitsInt * (ε j).toUnitsInt : ℤˣ) : ℤ) * (l j - l r).sign -
-        ∑ c, (((ε r).toUnitsInt * (ε' c).toUnitsInt : ℤˣ) : ℤ) := by
-  have h_rows : twoRhoOn l (fun a b ↦ ε a ≠ ε b) r - twoRhoOn l (fun a b ↦ ε a = ε b) r =
-      ∑ j, (((ε r).toUnitsInt * (ε j).toUnitsInt : ℤˣ) : ℤ) * (l j - l r).sign := by
-    simp only [twoRhoOn_def, card_filter, Nat.cast_sum, Nat.cast_ite, Nat.cast_one,
-      Nat.cast_zero, ← sum_sub_distrib]
-    refine sum_congr rfl fun j _ ↦ ?_
-    rw [Bool.coe_toUnitsInt_mul_toUnitsInt]
-    rcases lt_trichotomy (l j) (l r) with h | h | h
-    · rw [Int.sign_eq_neg_one_of_neg (by omega)]
-      by_cases he : ε r = ε j <;> simp [he, h, h.not_gt]
-    · simp [h]
-    · rw [Int.sign_eq_one_of_pos (by omega)]
-      by_cases he : ε r = ε j <;> simp [he, h, h.not_gt]
-  have h_cols : (2 * #{c | ε r ≠ ε' c} : ℤ) =
-      card I' - ∑ c, (((ε r).toUnitsInt * (ε' c).toUnitsInt : ℤˣ) : ℤ) := by
-    simp only [Bool.coe_toUnitsInt_mul_toUnitsInt, card_filter, Nat.cast_sum, Nat.cast_ite,
-      Nat.cast_one, Nat.cast_zero, mul_sum, Fintype.card_eq_sum_ones, ← sum_sub_distrib]
-    refine sum_congr rfl fun c _ ↦ ?_
-    by_cases he : ε r = ε' c <;> simp [he]
-  have h_top := twoRhoOn_top_eq_add l ε r
-  rw [fockRelWeight_def, mul_add, mul_sub, two_mul_lowestKType ε hl r hpar, shiftedEntry_def,
-    h_cols, ← h_rows]
-  linarith
-
-end TauCeti
-
-namespace TauCeti
-
-/-! ### Termwise comparisons for the weights -/
-
-section Summand
-
-open Finset
-
-variable (e₁ e₂ e₃ e₄ : Bool) {k a b x y : ℤ}
-
-/-- The summands of `TauCeti.two_mul_fockRelWeight` at matched pairs `(r, c)` and `(j, d)` agree.
-Here `e₁`, `e₂` are the signs of the rows `r`, `j`, and `e₃`, `e₄` those of the columns `c`, `d`,
-`a`, `b` the common centred entries of the two pairs. -/
-private theorem matched_summand_eq
-    (ha : 0 < ((e₁.toUnitsInt * e₃.toUnitsInt : ℤˣ) : ℤ) * a)
-    (hb : 0 < ((e₂.toUnitsInt * e₄.toUnitsInt : ℤˣ) : ℤ) * b) :
-    ((e₃.toUnitsInt * e₄.toUnitsInt : ℤˣ) : ℤ) * (b - a).sign +
-        ((e₁.toUnitsInt * e₄.toUnitsInt : ℤˣ) : ℤ) =
-      ((e₁.toUnitsInt * e₂.toUnitsInt : ℤˣ) : ℤ) * (b - a).sign +
-        ((e₃.toUnitsInt * e₂.toUnitsInt : ℤˣ) : ℤ) := by
-  rcases lt_trichotomy (b - a) 0 with h | h | h <;>
-    simp only [Int.sign_eq_neg_one_of_neg, Int.sign_eq_one_of_pos, h, Int.sign_zero] <;>
-    cases e₁ <;> cases e₂ <;> cases e₃ <;> cases e₄ <;> simp at ha hb ⊢ <;> omega
-
-/-- The summand of `TauCeti.two_mul_fockRelWeight` at an index of the inner block vanishes. Here
-`e₁` is the sign of the matched index, `e₃` that of its partner and `a` its centred entry, and
-`e₂` is the sign of the inner index and `b` its centred entry. -/
-private theorem inner_summand_eq_zero
-    (h : |b| < ((e₁.toUnitsInt * e₃.toUnitsInt : ℤˣ) : ℤ) * a) :
-    ((e₁.toUnitsInt * e₂.toUnitsInt : ℤˣ) : ℤ) * (b - a).sign +
-      ((e₃.toUnitsInt * e₂.toUnitsInt : ℤˣ) : ℤ) = 0 := by
-  rw [abs_lt] at h
-  rcases lt_trichotomy (b - a) 0 with h' | h' | h' <;>
-    simp only [Int.sign_eq_neg_one_of_neg, Int.sign_eq_one_of_pos, h', Int.sign_zero] <;>
-    cases e₁ <;> cases e₂ <;> cases e₃ <;> simp at h ⊢ <;> omega
-
-/-- The comparison of summands for `TauCeti.DiscreteSeries.IsMatching.sign_mul_fockRelWeight_nonneg`
-at a matched pair `(j, d)`. Here `e₁`, `e₂` are the signs of the rows `r`, `j`, and `e₄` that of
-the column `d`, `a`, `b` the centred entries of `r`, `j`, `k = n - n'`, and `s a + k = 2 y + 1`,
-`s b + k = 2 x + 1`. -/
-private theorem matched_summand_le (s : ℤˣ) (ha : -k < s * a)
-    (hb : |k| < ((e₂.toUnitsInt * e₄.toUnitsInt : ℤˣ) : ℤ) * b)
-    (hx : s * b + k = 2 * x + 1) (hy : s * a + k = 2 * y + 1) :
-    s * ((e₁.toUnitsInt * e₄.toUnitsInt : ℤˣ) : ℤ) - 1 ≤
-      s * (((e₁.toUnitsInt * e₂.toUnitsInt : ℤˣ) : ℤ) * (b - a).sign) +
-        (if x ∈ Icc 0 y then 2 else 0) - 1 := by
-  rw [abs_lt] at hb
-  simp only [mem_Icc]
-  rcases Int.units_eq_one_or s with rfl | rfl <;>
-  rcases lt_trichotomy (b - a) 0 with h | h | h <;>
-    simp only [Int.sign_eq_neg_one_of_neg, Int.sign_eq_one_of_pos, h, Int.sign_zero] <;>
-    cases e₁ <;> cases e₂ <;> cases e₄ <;> simp at ha hb hx hy ⊢ <;> split_ifs <;> omega
-
-/-- The comparison of summands for `TauCeti.DiscreteSeries.IsMatching.sign_mul_fockRelWeight_nonneg`
-at a row `j` of the inner block. Here `e₁`, `e₂` are the signs of the rows `r`, `j`, `a`, `b` their
-centred entries, `k = n - n'`, rows of different signs have centred entries at least `2 k` apart,
-and `s a + k = 2 y + 1`, `s b + k = 2 x + 1`. -/
-private theorem inner_summand_nonneg (s : ℤˣ) (ha : -k < s * a) (hb : |b| < k)
-    (hgap : e₁ ≠ e₂ → 2 * k ≤ |b - a|)
-    (hx : s * b + k = 2 * x + 1) (hy : s * a + k = 2 * y + 1) :
-    0 ≤ s * (((e₁.toUnitsInt * e₂.toUnitsInt : ℤˣ) : ℤ) * (b - a).sign) +
-        (if x ∈ Icc 0 y then 2 else 0) - 1 := by
-  rw [abs_lt] at hb
-  rw [le_abs'] at hgap
-  simp only [mem_Icc]
-  rcases Int.units_eq_one_or s with rfl | rfl <;>
-  rcases lt_trichotomy (b - a) 0 with h | h | h <;>
-    simp only [Int.sign_eq_neg_one_of_neg, Int.sign_eq_one_of_pos, h, Int.sign_zero] <;>
-    cases e₁ <;> cases e₂ <;> simp at ha hx hy hgap ⊢ <;> split_ifs <;> omega
-
-end Summand
-
-namespace DiscreteSeries.IsMatching
-
-open Finset Fintype
-
-variable {I I' : Type*} [Fintype I] [Fintype I'] {gap : ℕ} {ε : I → Bool} {ε' : I' → Bool}
-  {γ γ' : ℤ} {l : I → ℤ} {m : I' → ℤ}
-  (hm : IsMatching gap (Bool.toUnitsInt ∘ ε') (Bool.toUnitsInt ∘ ε) γ γ' m l)
-include hm
-
-/-- **Matched weights agree.** For matching parameters, the weights relative to the vacuum of the
-lowest `K`-types at a matched row and column are equal. -/
-theorem fockRelWeight_eq {r : I} {c : I'} (hrc : IsMatchedPair ε ε' γ γ' l m r c) :
-    fockRelWeight ε ε' γ l r = fockRelWeight ε' ε γ' m c := by
-  -- By `two_mul_fockRelWeight` this is an equality of two sums over the rows and the columns,
-  -- which agree termwise along the matching and vanish on the inner blocks.
-  let F (j : I) : ℤ := (((ε r).toUnitsInt * (ε j).toUnitsInt : ℤˣ) : ℤ) * (l j - l r).sign +
-    (((ε' c).toUnitsInt * (ε j).toUnitsInt : ℤˣ) : ℤ)
-  let G (d : I') : ℤ := (((ε' c).toUnitsInt * (ε' d).toUnitsInt : ℤˣ) : ℤ) * (m d - m c).sign +
-    (((ε r).toUnitsInt * (ε' d).toUnitsInt : ℤˣ) : ℤ)
-  have h_sum : ∑ d, G d = ∑ j, F j := by
-    refine hm.sum_eq_sum F G (fun j d hjd ↦ ?_) (fun j hj ↦ ?_) (fun d hd ↦ ?_)
-    · simp only [F, G, ← shiftedEntry_sub_shiftedEntry γ (card I') l,
-        ← shiftedEntry_sub_shiftedEntry γ' (card I) m, ← hrc.1, ← hjd.1]
-      exact matched_summand_eq _ _ _ _ ((abs_nonneg _).trans_lt hrc.2)
-        ((abs_nonneg _).trans_lt hjd.2)
-    · simp only [F, ← shiftedEntry_sub_shiftedEntry γ (card I') l]
-      exact inner_summand_eq_zero _ _ _ (hj.trans ((le_abs_self _).trans_lt hrc.2))
-    · simp only [G, ← shiftedEntry_sub_shiftedEntry γ' (card I) m]
-      exact inner_summand_eq_zero _ _ _ (hd.trans ((le_abs_self _).trans_lt hrc.symm.2))
-  have h_row := two_mul_fockRelWeight (ε := ε) (ε' := ε') (γ := γ) hm.right.injective
-    r (hm.right.parity r)
-  have h_col := two_mul_fockRelWeight (ε := ε') (ε' := ε) (γ := γ') hm.left.injective
-    c (hm.left.parity c)
-  simp only [F, G, sum_add_distrib] at h_sum
-  have : ∑ d, (((ε r).toUnitsInt * (ε' d).toUnitsInt : ℤˣ) : ℤ) =
-      ∑ d, (((ε' d).toUnitsInt * (ε r).toUnitsInt : ℤˣ) : ℤ) := by simp only [mul_comm]
-  have : ∑ j, (((ε' c).toUnitsInt * (ε j).toUnitsInt : ℤˣ) : ℤ) =
-      ∑ j, (((ε j).toUnitsInt * (ε' c).toUnitsInt : ℤˣ) : ℤ) := by simp only [mul_comm]
-  have h_param := hrc.1
-  linarith
-
-/-- **The sign of a relative weight.** For matching parameters whose gap is at least the number
-`n` of rows, so that entries of different signs on either side are at least `2n` apart, let
-`s = ±1` and let the centred entry `L r = l r - 2γ + n'` of the row `r` satisfy `n' - n < s L r`.
-Then the weight of the lowest `K`-type at `r` relative to the vacuum has the sign `s` or
-vanishes. -/
-theorem sign_mul_fockRelWeight_nonneg (hgap : card I ≤ gap) (r : I) (s : ℤˣ)
-    (hr : (card I' : ℤ) - card I < s * shiftedEntry γ (card I') l r) :
-    0 ≤ s * fockRelWeight ε ε' γ l r := by
-  classical
-  -- The numbers `s L j + n - n'` are odd and distinct; write them as `2 v j + 1`. At most
-  -- `v r + 1` rows have `0 ≤ v j ≤ v r`.
-  let v (j : I) : ℤ := (s * shiftedEntry γ (card I') l j + ((card I : ℤ) - card I')) / 2
-  have h_odd (j : I) :
-      s * shiftedEntry γ (card I') l j + ((card I : ℤ) - card I') = 2 * v j + 1 := by
-    obtain ⟨k, hk⟩ := hm.right.parity j
-    rcases Int.units_eq_one_or s with h | h <;>
-      simp only [v, h, shiftedEntry_def, Units.val_one, Units.val_neg, one_mul, neg_mul] <;> omega
-  have hv_inj : Function.Injective v := fun i j hij ↦
-    shiftedEntry_injective (γ := γ) (m := card I') hm.right.injective <|
-      mul_left_cancel₀ s.ne_zero <| by
-        have := h_odd i
-        have := h_odd j
-        omega
-  have h_card : (#{j | v j ∈ Icc 0 (v r)} : ℤ) ≤ v r + 1 := by
-    have := card_le_card_of_injOn v (s := {j | v j ∈ Icc 0 (v r)}) (t := Icc 0 (v r))
-      (fun _ hj ↦ (mem_filter.1 hj).2) hv_inj.injOn
-    rw [Int.card_Icc] at this
-    have := h_odd r
-    omega
-  have hr' : -((card I : ℤ) - card I') < s * shiftedEntry γ (card I') l r := by rwa [neg_sub]
-  -- Compare `∑ c, η(r, c)` with `∑ j, η(r, j) sign (l j - l r)` along the matching.
-  let F (j : I) : ℤ := s * ((((ε r).toUnitsInt * (ε j).toUnitsInt : ℤˣ) : ℤ) * (l j - l r).sign) +
-    (if v j ∈ Icc 0 (v r) then 2 else 0) - 1
-  let G (c : I') : ℤ := s * (((ε r).toUnitsInt * (ε' c).toUnitsInt : ℤˣ) : ℤ) - 1
-  have h_le : ∑ c, G c ≤ ∑ j, F j := by
-    refine hm.sum_le_sum F G (fun j d hjd ↦ ?_) (fun j hj ↦ ?_) (fun d _ ↦ ?_)
-    · simp only [F, G, ← shiftedEntry_sub_shiftedEntry γ (card I') l]
-      exact matched_summand_le _ _ _ s hr' hjd.2 (h_odd j) (h_odd r)
-    · -- Rows of different signs are at least `2n` apart by the gap.
-      simp only [F, ← shiftedEntry_sub_shiftedEntry γ (card I') l]
-      refine inner_summand_nonneg _ _ s hr' hj (fun h_ne ↦ ?_) (h_odd j) (h_odd r)
-      rw [shiftedEntry_sub_shiftedEntry]
-      exact le_trans (by omega) (hm.right.gap_le j r (Bool.toUnitsInt_injective.ne h_ne.symm))
-    · rcases Int.units_eq_one_or (s * ((ε r).toUnitsInt * (ε' d).toUnitsInt)) with h | h <;>
-        simp [G, ← Units.val_mul, h]
-  have h_two := congrArg ((s : ℤ) * ·) <| two_mul_fockRelWeight (ε := ε) (ε' := ε') (γ := γ)
-    hm.right.injective r (hm.right.parity r)
-  have h_F : ∑ j, F j = s * ∑ j, (((ε r).toUnitsInt * (ε j).toUnitsInt : ℤˣ) : ℤ) *
-      (l j - l r).sign + 2 * #{j | v j ∈ Icc 0 (v r)} - card I := by
-    simp only [F, sum_sub_distrib, sum_add_distrib, ← mul_sum, sum_const, card_univ, mul_one,
-      sum_ite, nsmul_eq_mul]
-    push_cast
-    ring
-  have h_G : ∑ c, G c = s * ∑ c, (((ε r).toUnitsInt * (ε' c).toUnitsInt : ℤˣ) : ℤ) - card I' := by
-    simp [G, sum_sub_distrib, ← mul_sum]
-  have h_vr := h_odd r
-  simp only [mul_add, mul_sub, mul_left_comm (s : ℤ) 2] at h_two
-  omega
-
-end DiscreteSeries.IsMatching
-
-end TauCeti
 
 namespace TauCeti
 

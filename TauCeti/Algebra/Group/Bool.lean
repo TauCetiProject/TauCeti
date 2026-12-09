@@ -27,7 +27,7 @@ signed words are evaluated. As a unit of `ℤ`, the sign of `s` is `1` for `true
 * `Bool.inv_cond_inv`: inverting a signed element flips the sign.
 * `Bool.cond_inv_eq_of_mul_ne_one`: two signed copies of an element whose product is not the
   identity have the same sign value.
-* `Bool.toUnitsInt_mul_toUnitsInt`, `Bool.coe_toUnitsInt_mul_toUnitsInt`: the product of two
+* `Bool.toUnitsInt_mul_toUnitsInt`, `Bool.val_toUnitsInt_mul_toUnitsInt`: the product of two
   signs is `1` exactly when the Booleans agree.
 * `Bool.toUnitsInt_injective`: distinct Booleans have distinct signs.
 -/
@@ -70,7 +70,7 @@ theorem Bool.toUnitsInt_mul_toUnitsInt (e e' : Bool) :
   cases e <;> cases e' <;> simp
 
 /-- The product of the signs of two Booleans, as an integer. -/
-theorem Bool.coe_toUnitsInt_mul_toUnitsInt (e e' : Bool) :
+theorem Bool.val_toUnitsInt_mul_toUnitsInt (e e' : Bool) :
     ((e.toUnitsInt * e'.toUnitsInt : ℤˣ) : ℤ) = if e = e' then 1 else -1 := by
   cases e <;> cases e' <;> simp
 
