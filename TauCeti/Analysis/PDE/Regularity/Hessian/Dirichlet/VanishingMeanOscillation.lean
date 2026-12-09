@@ -100,11 +100,11 @@ and in every dimension; for continuous `A` it is Gilbarg–Trudinger's Lemma 9.1
   weak-* limit `c` with `-κ ≤ c ≤ 0`
   (`MeasureTheory.Lp.exists_strictMono_tendsto_integral_mul_of_eLpNorm_le`), and the `uₖ` have a
   weak limit `u` in the reflexive space `W^{2,p}(Ω)`, with values converging in `Lᵖ(Ω)` by
-  Rellich–Kondrachov. Then `cₖ uₖ → c u` weakly in `Lᵖ(Ω)`
-  (`MeasureTheory.Lp.tendsto_toWeakSpace_of_ae_eq_mul`), so `u` solves `tr (A₀ ∘ D²u) + c u = 0`
-  (`TauCeti.PDE.ae_traceCLM_comp_add_inner_add_mul_eq_of_tendsto_toWeakSpace`) and lies in
-  `W^{1,p}_0(Ω)`, hence `u = 0` by uniqueness, while the estimate with the compact error keeps
-  `‖u‖_{Lᵖ}` away from zero.
+  Rellich–Kondrachov. Pairing the weak-* convergence of `cₖ` against the norm convergence of the
+  values, `u` solves `tr (A₀ ∘ D²u) + c u = 0`
+  (`TauCeti.PDE.ae_traceCLM_comp_add_inner_add_mul_eq_of_tendsto_toWeakSpace_of_tendsto_value`)
+  and lies in `W^{1,p}_0(Ω)`, hence `u = 0` by uniqueness, while the estimate with the compact
+  error keeps `‖u‖_{Lᵖ}` away from zero.
 
 ## References
 
@@ -573,56 +573,6 @@ private theorem ae_traceCLM_comp_add_mul_smul_eq {Omega : Opens E} {A : E → E 
     simp only [Pi.zero_apply, inner_zero_left, add_zero]
   exact (key _ _).1 (by rw [map_smul, (key u f).2 heq])
 
-/-- **The limit equation.** Let `uₖ` solve `tr (Aₖ ∘ D²uₖ) + cₖ uₖ = fₖ` with `fₖ → 0` in
-`Lᵖ(Ω)`, where `‖Aₖ‖ ≤ Λ` and `Aₖ → A₀` almost everywhere, and the `cₖ` are bounded in `L^∞(Ω)` and
-converge weak-* to `c₀`. If `uₖ → u₀` weakly in `W^{2,p}(Ω)` and the values converge in `Lᵖ(Ω)`,
-then `tr (A₀ ∘ D²u₀) + c₀ u₀ = 0` almost everywhere on `Ω`. -/
-private theorem ae_traceCLM_comp_add_mul_eq_zero_of_tendsto (hp : 1 < p) (hp_top : p ≠ ⊤)
-    {Omega : Opens E} {A : ℕ → E → E →L[ℝ] E} {A₀ : E → E →L[ℝ] E}
-    (hAm : ∀ k, AEStronglyMeasurable (A k) volume) {Λ : ℝ} (hAΛ : ∀ k y, ‖A k y‖ ≤ Λ)
-    (hAlim : ∀ᵐ x ∂volume, Tendsto (fun k => A k x) atTop (𝓝 (A₀ x))) {c : ℕ → E → ℝ} {C : ℝ≥0}
-    (hcC : ∀ k, eLpNorm (c k) ∞ (volume.restrict (Omega : Set E)) ≤ C) {c₀ : E → ℝ}
-    (hc₀ : MemLp c₀ ∞ (volume.restrict (Omega : Set E)))
-    (hclim : ∀ ψ : Lp ℝ 1 (volume.restrict (Omega : Set E)),
-      Tendsto (fun k => ∫ x, c k x * ψ x ∂volume.restrict (Omega : Set E)) atTop
-        (𝓝 (∫ x, c₀ x * ψ x ∂volume.restrict (Omega : Set E))))
-    {u : ℕ → Wkp volume Omega p 2} {u₀ : Wkp volume Omega p 2}
-    (hu : Tendsto (fun k => toWeakSpace ℝ _ (u k)) atTop (𝓝 (toWeakSpace ℝ _ u₀)))
-    (hval : Tendsto (fun k => value 2 (u k)) atTop (𝓝 (value 2 u₀)))
-    {f : ℕ → Lp ℝ p (volume.restrict (Omega : Set E))} (hf : Tendsto f atTop (𝓝 0))
-    (heq : ∀ k, ∀ᵐ x ∂volume.restrict (Omega : Set E),
-      traceCLM ℝ E (A k x ∘L iteratedGradient 1 (u k) x) + c k x * value 2 (u k) x = f k x) :
-    ∀ᵐ x ∂volume.restrict (Omega : Set E),
-      traceCLM ℝ E (A₀ x ∘L iteratedGradient 1 u₀ x) + c₀ x * value 2 u₀ x = 0 := by
-  -- The zero-order terms `cₖ uₖ` lie in `Lᵖ(Ω)` and converge weakly to `c₀ u₀`.
-  have hM (k : ℕ) : MemLp (c k * ⇑(value 2 (u k))) p (volume.restrict (Omega : Set E)) :=
-    MemLp.mul (memLp_iff.2 ((hcC k).trans_lt ENNReal.coe_lt_top) : MemLp (c k) ∞ _) (Lp.memLp _)
-  have hM₀ : MemLp (c₀ * ⇑(value 2 u₀)) p (volume.restrict (Omega : Set E)) :=
-    hc₀.mul (Lp.memLp _)
-  have hMlim := Lp.tendsto_toWeakSpace_of_ae_eq_mul hp_top hcC hclim hval
-    (fun k => (hM k).coeFn_toLp) hM₀.coeFn_toLp
-  have hflim : Tendsto (fun k => toWeakSpace ℝ _ (f k)) atTop (𝓝 (toWeakSpace ℝ _ 0)) :=
-    ((toWeakSpaceCLM ℝ _).continuous.tendsto 0).comp hf
-  -- Moved to the right-hand side, they join the data, and the principal parts pass to the limit.
-  have hlim := ae_traceCLM_comp_add_inner_add_mul_eq_of_tendsto_toWeakSpace hp hu
-    (fun k => (hAm k).restrict) (fun k => ae_of_all _ (hAΛ k)) (ae_restrict_of_ae hAlim)
-    (b := fun _ _ => (0 : E)) (b₀ := fun _ => 0) (fun _ => aestronglyMeasurable_const) (β := 0)
-    (fun _ => ae_of_all _ fun _ => by simp) (ae_of_all _ fun _ => tendsto_const_nhds)
-    (c := fun _ _ => 0) (c₀ := fun _ => 0) (fun _ => aestronglyMeasurable_const) (κ := 0)
-    (fun _ => ae_of_all _ fun _ => by simp) (ae_of_all _ fun _ => tendsto_const_nhds)
-    (f := fun k => f k - (hM k).toLp _) (f₀ := 0 - hM₀.toLp _)
-    (by simpa only [map_sub] using hflim.sub hMlim) fun k => by
-      filter_upwards [heq k, Lp.coeFn_sub (f k) ((hM k).toLp _), (hM k).coeFn_toLp]
-        with x h₁ h₂ h₃
-      rw [h₂, Pi.sub_apply, h₃, Pi.mul_apply, ← h₁]
-      simp
-  filter_upwards [hlim, Lp.coeFn_sub 0 (hM₀.toLp _), hM₀.coeFn_toLp,
-    Lp.coeFn_zero ℝ p (volume.restrict (Omega : Set E))] with x h₁ h₂ h₃ h₄
-  rw [h₂, Pi.sub_apply, h₃, h₄, Pi.mul_apply] at h₁
-  simp only [inner_zero_left, zero_mul, add_zero, Pi.zero_apply, zero_sub] at h₁
-  rw [h₁]
-  ring
-
 /-- Uniqueness for the homogeneous Dirichlet problem with VMO coefficients and no drift: the only
 `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` with `tr (A ∘ D²u) + c u = 0` is `u = 0`. -/
 private theorem eq_zero_of_traceCLM_comp_add_mul_eq_zero_of_memVMO (hp : 1 < p) (hp_top : p ≠ ⊤)
@@ -702,14 +652,22 @@ private theorem exists_strictMono_tendsto_value_zero (hp : 1 < p) (hp_top : p �
     rw [abs_of_nonpos h₁]
     linarith
   -- The weak limit solves the homogeneous problem with the limit coefficients, so it vanishes.
-  have hlim := ae_traceCLM_comp_add_mul_eq_zero_of_tendsto hp hp_top
-    (fun j => hAm (φ₁ (φ₂ (φ₃ j)))) (fun j => hAΛ (φ₁ (φ₂ (φ₃ j))))
-    (hA₁.mono fun _ h => h.comp (hφ₂.comp hφ₃).tendsto_atTop) (fun j => hcC _) (Lp.memLp H) hH
-    hu₃ hval (hf.comp ((hφ₁.comp hφ₂).comp hφ₃).tendsto_atTop) fun j => heq _
+  have hlim := ae_traceCLM_comp_add_inner_add_mul_eq_of_tendsto_toWeakSpace_of_tendsto_value hp
+    hu₃ hval (fun j => (hAm (φ₁ (φ₂ (φ₃ j)))).restrict)
+    (fun j => ae_of_all _ (hAΛ (φ₁ (φ₂ (φ₃ j)))))
+    (ae_restrict_of_ae (hA₁.mono fun _ h => h.comp (hφ₂.comp hφ₃).tendsto_atTop))
+    (b := fun _ _ => (0 : E)) (b₀ := fun _ => 0) (fun _ => aestronglyMeasurable_const) (β := 0)
+    (fun _ => ae_of_all _ fun _ => by simp) (ae_of_all _ fun _ => tendsto_const_nhds)
+    (fun j => hc _) (fun j => hcκ _) (Lp.aestronglyMeasurable H) hHκ hH
+    (f₀ := 0) ((((toWeakSpaceCLM ℝ _).continuous.tendsto 0).comp hf).comp
+      ((hφ₁.comp hφ₂).comp hφ₃).tendsto_atTop) fun j => (heq _).mono fun x hx => by simpa using hx
   have hzero : u₀ = 0 := eq_zero_of_traceCLM_comp_add_mul_eq_zero_of_memVMO hp hp_top hΩ hbdry hA₀
     hA₀Λ hW hΩW hlam hA₀ell (Lp.aestronglyMeasurable H) hHκ hH0
-    (firstOrder_mem_w1p0Submodule_of_tendsto_toWeakSpace hu₃ fun _ => hu0 _) hlim
-  exact ⟨φ₁ ∘ φ₂ ∘ φ₃, hφ₁.comp (hφ₂.comp hφ₃), by simpa [hzero] using hval⟩
+    (firstOrder_mem_w1p0Submodule_of_tendsto_toWeakSpace hu₃ fun _ => hu0 _) ?_
+  · exact ⟨φ₁ ∘ φ₂ ∘ φ₃, hφ₁.comp (hφ₂.comp hφ₃), by simpa [hzero] using hval⟩
+  filter_upwards [hlim, Lp.coeFn_zero ℝ p (volume.restrict (Omega : Set E))] with x h₁ h₂
+  rw [h₂, Pi.zero_apply] at h₁
+  simpa using h₁
 
 /-- **The a priori estimate for the Dirichlet problem, uniformly in the VMO modulus**
 (Chiarenza–Frasca–Longo, Theorem 4.4). Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,1}`
