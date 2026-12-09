@@ -21,9 +21,11 @@ coefficient is `[L : L ∩ g⁻¹L]^{-M/2}`, independently of `b`. This file def
 modulus in the index form used throughout this library
 (`TauCeti.finiteAdelicUnitaryGroup.vacuumCoeffNorm`) and proves its basic laws:
 it is positive and at most `1`, it equals `1` on the integral subgroup `K₀`, and it
-is unchanged when `g` is multiplied on either side by elements of `K₀`. The last
-two facts rest on the invariance of the lattice index itself under such
-multiplication
+is unchanged when `g` is multiplied on either side by elements of `K₀`. The
+value `1` on `K₀` follows from the characterisation of index `1` by membership
+in `K₀` (`TauCeti.finiteAdelicUnitaryGroup.relIndexLattice_eq_one_iff`), and
+the invariance under multiplication by `K₀` on either side rests on the
+invariance of the lattice index itself under such multiplication
 (`TauCeti.finiteAdelicUnitaryGroup.relIndexLattice_mul_left_of_mem` and
 `TauCeti.finiteAdelicUnitaryGroup.relIndexLattice_mul_right_of_mem` in
 `UnitaryGroup/Neighbor/Index.lean`), the index form of the corresponding
