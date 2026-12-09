@@ -75,7 +75,7 @@ theorem natCard_ptsOfPeriod_eq_sum_natCard_setOfPred_minimalPeriod_eq (hn : n �
   classical
   have hmaps : Set.MapsTo (minimalPeriod f) (h.toFinset : Set α) (n.divisors : Set ℕ) :=
     fun x hx ↦ Nat.mem_divisors.2
-      ⟨isPeriodicPt_iff_minimalPeriod_dvd.1 (h.mem_toFinset.1 hx), hn⟩
+      ⟨isPeriodicPt_iff_minimalPeriod_dvd.1 (mem_ptsOfPeriod.1 (h.mem_toFinset.1 hx)), hn⟩
   rw [Nat.card_eq_card_finite_toFinset h, Finset.card_eq_sum_card_fiberwise hmaps]
   refine Finset.sum_congr rfl fun k hk ↦ ?_
   rw [← Set.ncard_coe_finset, Nat.card_coe_set_eq]
@@ -84,7 +84,7 @@ theorem natCard_ptsOfPeriod_eq_sum_natCard_setOfPred_minimalPeriod_eq (hn : n �
   ext x
   simp only [Finset.coe_filter, h.mem_toFinset, Set.mem_ofPred_eq, and_iff_right_iff_imp]
   rintro rfl
-  exact isPeriodicPt_iff_minimalPeriod_dvd.2 (Nat.dvd_of_mem_divisors hk)
+  exact mem_ptsOfPeriod.2 (isPeriodicPt_iff_minimalPeriod_dvd.2 (Nat.dvd_of_mem_divisors hk))
 
 /-- **Möbius inversion for the number of points of minimal period `m`.** If `m ≠ 0` and `f` has
 finitely many points of period `m`, the number of points of minimal period `m` is
@@ -104,9 +104,9 @@ theorem natCard_setOfPred_minimalPeriod_eq_sum_moebius (hm : m ≠ 0)
   rw [← hinv, Nat.sum_divisorsAntidiagonal' (fun a b ↦ μ a • (Nat.card (ptsOfPeriod f b) : ℤ))]
   simp only [smul_eq_mul]
 
-/-- **The number of points of minimal period `m` is divisible by `m`.** For `m ≠ 0`, the points
-of minimal period `m` are the disjoint union of their orbits, each with exactly `m` points. If
-there are infinitely many such points, both sides are `0`. -/
+/-- **The number of points of minimal period `m` is divisible by `m`.** For `m ≠ 0`, `m` divides
+the number of points of minimal period `m` of `f`. If there are infinitely many such points,
+`Nat.card` gives `0`. -/
 theorem dvd_natCard_setOfPred_minimalPeriod_eq (hm : m ≠ 0) :
     m ∣ Nat.card {x | minimalPeriod f x = m} := by
   set S := {x | minimalPeriod f x = m}
@@ -117,6 +117,7 @@ theorem dvd_natCard_setOfPred_minimalPeriod_eq (hm : m ≠ 0) :
     exact dvd_zero m
   have hper : S ⊆ periodicPts f := fun x (hx : minimalPeriod f x = m) ↦
     minimalPeriod_pos_iff_mem_periodicPts.1 (by rw [hx]; exact Nat.pos_of_ne_zero hm)
+  -- `S` is the disjoint union of the orbits of its points, each with exactly `m` points.
   obtain ⟨ι, _, p, hpS, hcover, hdisj⟩ := exists_orbit_representatives hS hper
   have hp (i : ι) : minimalPeriod f (p i) = m := hpS i
   -- The points of `S` are the points `f^[j] (p i)` with `j < m`, each one counted once.
