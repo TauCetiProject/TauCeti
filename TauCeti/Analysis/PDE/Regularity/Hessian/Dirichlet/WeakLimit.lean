@@ -11,8 +11,8 @@ public import TauCeti.Analysis.Sobolev.Wkp.Basic
 public import TauCeti.Topology.Algebra.Module.Trace
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import Mathlib.MeasureTheory.Function.Holder
-import TauCeti.Analysis.LocallyConvex.WeakSpace.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
+import TauCeti.Analysis.Sobolev.Wkp.FirstOrderZero
 import TauCeti.Analysis.Sobolev.Wkp.Reflexive
 import TauCeti.MeasureTheory.Function.Lp.WeakConvergence
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.BoundedLimit
@@ -37,7 +37,7 @@ For `p < ∞`, `W^{2,p}(Ω)` is reflexive (`TauCeti.Wkp.surjective_inclusionInDo
 every bounded sequence of such solutions has a weakly convergent subsequence, whose limit solves the
 limit equation; when the `uₙ` vanish on `∂Ω` in the sense `uₙ ∈ W^{1,p}_0(Ω)`, so does the limit,
 since `W^{1,p}_0(Ω)` is closed and convex, hence weakly closed
-(`TauCeti.PDE.firstOrder_mem_w1p0Submodule_of_tendsto_toWeakSpace`,
+(`TauCeti.Wkp.firstOrder_mem_w1p0Submodule_of_tendsto_toWeakSpace`,
 `TauCeti.PDE.exists_subseq_tendsto_toWeakSpace_and_firstOrder_mem_w1p0Submodule_and_ae_eq`).
 
 This is the closure step of the compactness argument that makes a priori `W^{2,p}` estimates for
@@ -229,22 +229,6 @@ theorem ae_traceCLM_comp_add_inner_add_mul_eq_of_tendsto_toWeakSpace (hp : 1 < p
   rw [← setIntegral_traceCLM_comp_add_inner_add_mul (u n) (hA n) (hAΛ n) (hb n) (hbβ n) (hc n)
     (hcκ' n) hS.ne]
   exact integral_congr_ae ((ae_restrict_of_ae (heq n)).mono fun x hx ↦ hx.symm)
-
-/-- **`W^{1,p}_0(Ω)` is weakly closed in `W^{k+1,p}(Ω)`.** If `uᵢ → u` weakly in `W^{k+1,p}(Ω)`
-and eventually the first-order parts of the `uᵢ` lie in `W^{1,p}_0(Ω)`, so does that of `u`:
-`W^{1,p}_0(Ω)` is closed and convex, hence weakly closed, and the first-order part is a continuous
-linear map. -/
-theorem firstOrder_mem_w1p0Submodule_of_tendsto_toWeakSpace {ι : Type*} {l : Filter ι} [l.NeBot]
-    {k : ℕ} {u : ι → Wkp mu Omega p (k + 1)} {u₀ : Wkp mu Omega p (k + 1)}
-    (hu : Tendsto (fun i ↦ toWeakSpace ℝ _ (u i)) l (𝓝 (toWeakSpace ℝ _ u₀)))
-    (hu0 : ∀ᶠ i in l, firstOrder k (u i) ∈ w1p0Submodule mu Omega p) :
-    firstOrder k u₀ ∈ w1p0Submodule mu Omega p := by
-  have hclosed := (w1p0Submodule mu Omega p).convex.isClosed_toWeakSpace_image ℝ
-    (w1p0Submodule mu Omega p).isClosed
-  obtain ⟨w, hw, hweq⟩ := hclosed.mem_of_tendsto
-    ((firstOrderL (mu := mu) (Omega := Omega) (p := p) k).tendsto_toWeakSpace_comp hu)
-    (hu0.mono fun i hi ↦ ⟨_, hi, (congrArg _ (firstOrderL_apply k _)).symm⟩)
-  rwa [(toWeakSpace ℝ _).injective hweq, firstOrderL_apply] at hw
 
 /-- **Bounded sequences of strong solutions of the Dirichlet problem have convergent
 subsequences.** Let `1 < p < ∞`. Let `uₙ ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`

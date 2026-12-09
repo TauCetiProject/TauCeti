@@ -7,12 +7,15 @@ module
 
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import TauCeti.Analysis.Sobolev.Wkp.Basic
+public import Mathlib.Analysis.LocallyConvex.WeakSpace
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
+import TauCeti.Analysis.LocallyConvex.WeakSpace.Basic
 import TauCeti.Analysis.Normed.Operator.Compact.Estimate
 import TauCeti.Analysis.Normed.Operator.MethodOfContinuity
 import TauCeti.Analysis.Sobolev.Wkp.Compactness
 import TauCeti.Analysis.Sobolev.Wkp.FixedPoint
 import TauCeti.LinearAlgebra.AffineSpace.AffineMap
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
 /-!
 # The space `W^{k+1,p}(Ω) ∩ W^{1,p}_0(Ω)`
@@ -26,6 +29,9 @@ that take place on it. No boundedness or boundary regularity of `Ω` is assumed.
 
 * `TauCeti.Wkp.firstOrderW1p0Submodule`: the closed subspace `W^{k+1,p}(Ω) ∩ W^{1,p}_0(Ω)` of
   `W^{k+1,p}(Ω)`, a Banach space.
+* `TauCeti.Wkp.firstOrder_mem_w1p0Submodule_of_tendsto_toWeakSpace`: `W^{1,p}_0(Ω)` is weakly
+  closed in `W^{k+1,p}(Ω)`: a weak limit of functions with zero boundary values has zero boundary
+  values.
 * `TauCeti.Wkp.exists_pos_mul_norm_le_of_mem_w1p0Submodule_of_isCompactOperator`:
   **Peetre's argument**: if the value map `W^{2,p}(Ω) → Lᵖ(Ω)` is compact, an operator
   `T : W^{2,p}(Ω) → Y` with `‖u‖ ≤ D (‖T u‖ + ‖u‖_{Lᵖ})` that is injective on
@@ -82,6 +88,23 @@ theorem isClosed_firstOrderW1p0Submodule (k : ℕ) :
 
 instance (k : ℕ) : CompleteSpace (firstOrderW1p0Submodule mu U p k) :=
   (isClosed_firstOrderW1p0Submodule mu U p k).completeSpace_coe
+
+open Filter Topology in
+/-- **`W^{1,p}_0(Ω)` is weakly closed in `W^{k+1,p}(Ω)`.** If `uᵢ → u` weakly in `W^{k+1,p}(Ω)`
+and eventually the first-order parts of the `uᵢ` lie in `W^{1,p}_0(Ω)`, so does that of `u`:
+`W^{1,p}_0(Ω)` is closed and convex, hence weakly closed, and the first-order part is a continuous
+linear map. -/
+theorem firstOrder_mem_w1p0Submodule_of_tendsto_toWeakSpace {ι : Type*} {l : Filter ι} [l.NeBot]
+    {k : ℕ} {u : ι → Wkp mu U p (k + 1)} {u₀ : Wkp mu U p (k + 1)}
+    (hu : Tendsto (fun i ↦ toWeakSpace ℝ _ (u i)) l (𝓝 (toWeakSpace ℝ _ u₀)))
+    (hu0 : ∀ᶠ i in l, firstOrder k (u i) ∈ w1p0Submodule mu U p) :
+    firstOrder k u₀ ∈ w1p0Submodule mu U p := by
+  have hclosed := (w1p0Submodule mu U p).convex.isClosed_toWeakSpace_image ℝ
+    (w1p0Submodule mu U p).isClosed
+  obtain ⟨w, hw, hweq⟩ := hclosed.mem_of_tendsto
+    ((firstOrderL (mu := mu) (Omega := U) (p := p) k).tendsto_toWeakSpace_comp hu)
+    (hu0.mono fun i hi ↦ ⟨_, hi, (congrArg _ (firstOrderL_apply k _)).symm⟩)
+  rwa [(toWeakSpace ℝ _).injective hweq, firstOrderL_apply] at hw
 
 /-- **Peetre's argument on `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`, from compactness.** If the value map
 `W^{2,p}(Ω) → Lᵖ(Ω)` is compact, an operator `T : W^{2,p}(Ω) → Y` into a normed space with
