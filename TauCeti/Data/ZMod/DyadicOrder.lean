@@ -215,7 +215,7 @@ theorem unitsMap_eq_one_or_neg_one_iff_exists_not_two_pow_dvd_and_pow_mem_zpower
 the order of `f a` is not divisible by `2 ^ (k + 1)`, then `a` reduces to a sign modulo
 `2 ^ (n + 2)`. -/
 theorem unitsMap_eq_one_or_neg_one_of_not_two_pow_dvd_orderOf {N n k : ℕ}
-    {G : Type*} [Group G] (h : 2 ^ (n + k + 2) ∣ N) {f : (ZMod N)ˣ →* G}
+    {G : Type*} [Monoid G] (h : 2 ^ (n + k + 2) ∣ N) {f : (ZMod N)ˣ →* G}
     (hf : f.ker ≤ (Subgroup.zpowers (-1 : (ZMod (2 ^ (n + k + 2)))ˣ)).comap (unitsMap h))
     {a : (ZMod N)ˣ} (hord : ¬ 2 ^ (k + 1) ∣ orderOf (f a)) :
     unitsMap ((pow_dvd_pow 2 (by omega : n + 2 ≤ n + k + 2)).trans h) a = 1 ∨
