@@ -12,14 +12,14 @@ public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 /-!
 # Entrywise maps of unitary matrices
 
-A ring endomorphism `σ` of a commutative star ring `R` that commutes with `star` maps unitary
-matrices to unitary matrices when applied to their entries, and this is a monoid endomorphism of
-the unitary group of `Matrix n n R`.
+A ring hom `σ : R →+* S` of commutative star rings that commutes with `star` maps unitary
+matrices over `R` to unitary matrices over `S` when applied to their entries, and this is a monoid
+hom from the unitary group of `Matrix n n R` to that of `Matrix n n S`.
 
 ## Main definitions and results
 
-* `Matrix.unitaryMap σ hσ`: `σ` applied to the entries of a unitary matrix, as a monoid
-  endomorphism of `unitary (Matrix n n R)`.
+* `Matrix.unitaryMap σ hσ`: `σ` applied to the entries of a unitary matrix, as a monoid hom
+  `unitary (Matrix n n R) →* unitary (Matrix n n S)`.
 * `Matrix.coe_unitaryMap`: the matrix of `unitaryMap σ hσ g` is `g` with `σ` applied to its
   entries.
 
@@ -35,13 +35,14 @@ public section
 
 namespace Matrix
 
-variable {R n : Type*} [CommRing R] [StarRing R] [Fintype n] [DecidableEq n]
+variable {R S n : Type*} [CommRing R] [StarRing R] [CommRing S] [StarRing S] [Fintype n]
+  [DecidableEq n]
 
-/-- A ring endomorphism `σ` of `R` commuting with `star`, applied to the entries of a unitary
+/-- A ring hom `σ : R →+* S` commuting with `star`, applied to the entries of a unitary
 matrix. -/
-def unitaryMap (σ : R →+* R) (hσ : ∀ x, σ (star x) = star (σ x)) :
-    unitary (Matrix n n R) →* unitary (Matrix n n R) :=
-  let f : Matrix n n R →⋆* Matrix n n R :=
+def unitaryMap (σ : R →+* S) (hσ : ∀ x, σ (star x) = star (σ x)) :
+    unitary (Matrix n n R) →* unitary (Matrix n n S) :=
+  let f : Matrix n n R →⋆* Matrix n n S :=
     { toMonoidHom := (RingHom.mapMatrix (m := n) σ).toMonoidHom
       map_star' := fun M ↦ by
         simp [star_eq_conjTranspose, conjTranspose_map σ hσ] }
@@ -49,9 +50,9 @@ def unitaryMap (σ : R →+* R) (hσ : ∀ x, σ (star x) = star (σ x)) :
 
 /-- The matrix of `unitaryMap σ hσ g` is `g` with `σ` applied to its entries. -/
 @[simp]
-theorem coe_unitaryMap (σ : R →+* R) (hσ : ∀ x, σ (star x) = star (σ x))
+theorem coe_unitaryMap (σ : R →+* S) (hσ : ∀ x, σ (star x) = star (σ x))
     (g : unitary (Matrix n n R)) :
-    (unitaryMap σ hσ g : Matrix n n R) = (g : Matrix n n R).map σ :=
+    (unitaryMap σ hσ g : Matrix n n S) = (g : Matrix n n R).map σ :=
   (rfl)
 
 end Matrix

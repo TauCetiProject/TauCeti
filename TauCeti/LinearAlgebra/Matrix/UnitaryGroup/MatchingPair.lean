@@ -31,7 +31,8 @@ this is required, with the conditions multiplied by `u` or by `1 - u`.
 * `Matrix.IsMatchingPair hσ q u D j K f φ`: the functions `f` on `A` and `φ` on the unitary group
   match: `φ` is invariant under the twisted conjugation `δ ↦ k⁻¹ * δ * σ(k)` by `K`, and every
   `σ`-fixed characteristic polynomial of some `j g` with `f g ≠ 0` or of some `N δ` with
-  `φ δ ≠ 0` has a norm root `z` whose root quotients `a` compare `f` and `φ`.
+  `φ δ ≠ 0` has a norm root `z` such that the unitary root quotients `a` of `u • z` at each
+  unitary `γ` with that characteristic polynomial compare `f` and `φ`.
 * `Matrix.unitaryCuts hu`: the cuts `IsIdempotentElem.cut` at `u` (index `true`) and at `1 - u`
   (index `false`) of a unitary matrix, where the cut of `g` at `e` is `e • g + (1 - e) • 1`, which
   is `g` where `e` is `1` and `1` where `e` is `0`. The cocycles of a subgroup `K` split on the
@@ -170,8 +171,9 @@ theorem invariant (h : IsMatchingPair hσ q u D j K f φ) {k : unitary (Matrix n
   h.1 k hk δ
 
 /-- In a matching pair, every `σ`-fixed characteristic polynomial `P` of some `j g` with
-`f g ≠ 0` or of some `N δ` with `φ δ ≠ 0` has a norm root `z` whose unitary root quotients `a`
-compare `f` and `φ`. -/
+`f g ≠ 0` or of some `N δ` with `φ δ ≠ 0` has a norm root `z` such that the unitary root
+quotients `a` of `u • z` at each unitary `γ` with characteristic polynomial `P` compare `f` and
+`φ`. -/
 theorem exists_isNormRoot (h : IsMatchingPair hσ q u D j K f φ) {P : R[X]}
     (hP : P ∈ (fun g : unitary (Matrix n n R) ↦ (g : Matrix n n R).charpoly) ''
       (j '' Function.support f ∪ (unitaryMap σ hσ).twistedNorm q '' Function.support φ))

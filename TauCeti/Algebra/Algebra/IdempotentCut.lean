@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.Algebra.Group.Idempotent
 public import TauCeti.Algebra.Ring.Hom
+import Mathlib.Tactic.Abel
 
 /-!
 # Cutting an algebra along an idempotent scalar
@@ -46,6 +47,9 @@ theorem cut_apply (he : IsIdempotentElem e) (g : A) : he.cut g = e • g + (1 - 
 
 /-- The cut of `g` along the idempotent `e` is `1` exactly when `e • g = e • 1`. -/
 theorem cut_eq_one_iff (he : IsIdempotentElem e) {g : A} : he.cut g = 1 ↔ e • g = e • 1 := by
-  rw [cut, MulHom.unitize_apply, MulHom.coe_mk, add_sub_left_comm, add_eq_left, sub_eq_zero]
+  have h : e • g + (1 - e) • (1 : A) - 1 = e • g - e • 1 := by
+    rw [sub_smul, one_smul]
+    abel
+  rw [he.cut_apply, ← sub_eq_zero, h, sub_eq_zero]
 
 end IsIdempotentElem

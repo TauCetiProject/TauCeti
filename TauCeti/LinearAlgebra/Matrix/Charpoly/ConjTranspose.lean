@@ -27,9 +27,12 @@ variable {R n : Type*} [CommRing R] [StarRing R] [Fintype n] [DecidableEq n]
 
 /-- The characteristic polynomial of the conjugate transpose of `M` is the characteristic
 polynomial of `M` with `star` applied to its coefficients. -/
+@[simp]
 theorem charpoly_conjTranspose (M : Matrix n n R) :
     Mᴴ.charpoly = M.charpoly.map (starRingEnd R) := by
-  rw [conjTranspose, ← charpoly_transpose, ← charpoly_map]
-  rfl
+  have hM : Mᴴ = Mᵀ.map (starRingEnd R) := by
+    ext i j
+    simp [starRingEnd_apply]
+  rw [hM, charpoly_map, charpoly_transpose]
 
 end Matrix
