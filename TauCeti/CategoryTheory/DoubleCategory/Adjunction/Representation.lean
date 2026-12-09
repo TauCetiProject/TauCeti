@@ -296,42 +296,42 @@ theorem verticalEvaluation_mulIso_inv {a b c : B} (f : Adj.Hom a b) (g : Adj.Hom
 is `(ρ_ (𝟙 a)).hom ≫ (λ_ (𝟙 a)).inv`. -/
 theorem verticalRepresentation_unitIso_hom_cell (a : B) :
     ((verticalRepresentation B).unitIso a).hom.cell =
-      (ρ_ (𝟙 a)).hom ≫ (λ_ (𝟙 a)).inv :=
-  (verticalGlobular_cell ((verticalRepresentation B).unitIso a).hom).trans
-    ((congrArg (fun σ ↦ (ρ_ (𝟙 a)).hom ≫ σ.unop.τr ≫ (λ_ (𝟙 a)).inv)
-      (verticalEvaluation_unitIso_hom B a)).trans
-      (congrArg ((ρ_ (𝟙 a)).hom ≫ ·) (Category.id_comp _)))
+      (ρ_ (𝟙 a)).hom ≫ (λ_ (𝟙 a)).inv := by
+  have h := verticalGlobular_cell ((verticalRepresentation B).unitIso a).hom
+  -- `(𝟙 (Opposite.op _)).unop.τr` is definitionally `𝟙 _`.
+  erw [verticalEvaluation_unitIso_hom, Category.id_comp] at h
+  exact h
 
 /-- The underlying cell of the inverse nullary vertical comparison in `rightAdjointDoubleCategory`
 is `(ρ_ (𝟙 a)).hom ≫ (λ_ (𝟙 a)).inv`. -/
 theorem verticalRepresentation_unitIso_inv_cell (a : B) :
     ((verticalRepresentation B).unitIso a).inv.cell =
-      (ρ_ (𝟙 a)).hom ≫ (λ_ (𝟙 a)).inv :=
-  (verticalGlobular_cell ((verticalRepresentation B).unitIso a).inv).trans
-    ((congrArg (fun σ ↦ (ρ_ (𝟙 a)).hom ≫ σ.unop.τr ≫ (λ_ (𝟙 a)).inv)
-      (verticalEvaluation_unitIso_inv B a)).trans
-      (congrArg ((ρ_ (𝟙 a)).hom ≫ ·) (Category.id_comp _)))
+      (ρ_ (𝟙 a)).hom ≫ (λ_ (𝟙 a)).inv := by
+  have h := verticalGlobular_cell ((verticalRepresentation B).unitIso a).inv
+  -- `(𝟙 (Opposite.op _)).unop.τr` is definitionally `𝟙 _`.
+  erw [verticalEvaluation_unitIso_inv, Category.id_comp] at h
+  exact h
 
 /-- The underlying cell of the chosen binary vertical comparison in `rightAdjointDoubleCategory`
 is `(ρ_ (g.r ≫ f.r)).hom ≫ (λ_ (g.r ≫ f.r)).inv`, exhibiting the reversed composite right
 adjoint. -/
 theorem verticalRepresentation_mulIso_hom_cell {a b c : B} (f : Adj.Hom a b) (g : Adj.Hom b c) :
     ((verticalRepresentation B).mulIso f g).hom.cell =
-      (ρ_ (g.r ≫ f.r)).hom ≫ (λ_ (g.r ≫ f.r)).inv :=
-  (verticalGlobular_cell ((verticalRepresentation B).mulIso f g).hom).trans
-    ((congrArg (fun σ ↦ (ρ_ (g.r ≫ f.r)).hom ≫ σ.unop.τr ≫ (λ_ (g.r ≫ f.r)).inv)
-      (verticalEvaluation_mulIso_hom B f g)).trans
-      (congrArg ((ρ_ (g.r ≫ f.r)).hom ≫ ·) (Category.id_comp _)))
+      (ρ_ (g.r ≫ f.r)).hom ≫ (λ_ (g.r ≫ f.r)).inv := by
+  have h := verticalGlobular_cell ((verticalRepresentation B).mulIso f g).hom
+  -- `(𝟙 (Opposite.op _)).unop.τr` is definitionally `𝟙 _`.
+  erw [verticalEvaluation_mulIso_hom, Category.id_comp] at h
+  exact h
 
 /-- The underlying cell of the inverse binary vertical comparison in `rightAdjointDoubleCategory`
 is `(ρ_ (g.r ≫ f.r)).hom ≫ (λ_ (g.r ≫ f.r)).inv`. -/
 theorem verticalRepresentation_mulIso_inv_cell {a b c : B} (f : Adj.Hom a b) (g : Adj.Hom b c) :
     ((verticalRepresentation B).mulIso f g).inv.cell =
-      (ρ_ (g.r ≫ f.r)).hom ≫ (λ_ (g.r ≫ f.r)).inv :=
-  (verticalGlobular_cell ((verticalRepresentation B).mulIso f g).inv).trans
-    ((congrArg (fun σ ↦ (ρ_ (g.r ≫ f.r)).hom ≫ σ.unop.τr ≫ (λ_ (g.r ≫ f.r)).inv)
-      (verticalEvaluation_mulIso_inv B f g)).trans
-      (congrArg ((ρ_ (g.r ≫ f.r)).hom ≫ ·) (Category.id_comp _)))
+      (ρ_ (g.r ≫ f.r)).hom ≫ (λ_ (g.r ≫ f.r)).inv := by
+  have h := verticalGlobular_cell ((verticalRepresentation B).mulIso f g).inv
+  -- `(𝟙 (Opposite.op _)).unop.τr` is definitionally `𝟙 _`.
+  erw [verticalEvaluation_mulIso_inv, Category.id_comp] at h
+  exact h
 
 /-- Mates preserves the chosen horizontal composites and their comparison cells. -/
 theorem mates_preservesHorizontalRepresentation :

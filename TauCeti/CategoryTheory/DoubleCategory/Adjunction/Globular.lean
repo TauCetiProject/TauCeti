@@ -379,10 +379,9 @@ theorem verticalGlobular_cell
     β.cell =
       (ρ_ l.edge.evalAdjunction.r).hom ≫
         ((verticalEvaluation B a b).map β).unop.τr ≫
-        (λ_ r.edge.evalAdjunction.r).inv := by
-  rw [← (verticalCellEquiv l.edge r.edge).symm_apply_apply β.cell,
-    verticalCellEquiv_symm_apply, verticalEvaluation_map_τr]
-  rfl
+        (λ_ r.edge.evalAdjunction.r).inv :=
+  ((verticalCellEquiv l.edge r.edge).symm_apply_apply β.cell).symm.trans
+    (congrArg (verticalCellEquiv l.edge r.edge).symm (verticalEvaluation_map_τr β).symm)
 
 variable (B)
 
@@ -440,7 +439,31 @@ theorem verticalEvaluation_mates_map {B : Type u} [CategoryTheory.Bicategory.{w,
   erw [verticalEvaluation_map_τl, leftAdjointDoubleCategory.verticalEvaluation_map_τl,
     VerticalGlobular.homEquiv_apply, StrictDoubleFunctor.verticalGlobularFunctor_map_cell,
     verticalCellEquiv_mates_map, Equiv.symm_apply_apply]
+  -- `verticalGlobularFunctor_obj_edge` reduces the mapped `VerticalGlobular` edges
+  -- to `l.edge` and `r.edge`.
   rfl
+
+variable {B} in
+/-- If `β` has cell heterogeneously equal to the mate of a left-adjoint vertical globular
+morphism `α` along equal boundary paths, then their vertical evaluations are heterogeneously
+equal. -/
+theorem verticalEvaluation_map_heq_of_mates_map_cell_heq
+    {l r : (leftAdjointDoubleCategory B).VerticalGlobular a b}
+    {l' r' : (rightAdjointDoubleCategory B).VerticalGlobular a b}
+    (hl : l.edge = l'.edge) (hr : r.edge = r'.edge)
+    {α : l ⟶ r} {β : l' ⟶ r'}
+    (h : (matesDoubleIso B).hom.map α.cell ≍ β.cell) :
+    (verticalEvaluation B a b).map β ≍
+      (leftAdjointDoubleCategory.verticalEvaluation B a b).map α := by
+  cases l; cases r; cases l'; cases r'
+  dsimp only at hl hr
+  subst hl hr
+  have hm : ((matesDoubleIso B).hom.verticalGlobularFunctor a b).map α = β :=
+    HorizontalGlobular.hom_ext (eq_of_heq h)
+  refine heq_of_eq ?_
+  rw [← hm]
+  -- `(matesDoubleIso B).hom` fixes objects definitionally (`transportIso` is not reducible).
+  erw [verticalEvaluation_mates_map]
 
 /-- Taking mates preserves the full conjugate pair, not just one of its components. -/
 @[simp]

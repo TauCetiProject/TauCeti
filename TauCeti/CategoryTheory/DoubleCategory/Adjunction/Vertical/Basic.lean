@@ -270,10 +270,13 @@ theorem cellEquiv_verticalGlobular
       (λ_ r.edge.evalAdjunction.l).hom ≫
         ((verticalEvaluation B a b).map α).unop.τl ≫
         (ρ_ l.edge.evalAdjunction.l).inv := by
-  rw [← (verticalCellEquiv l.edge r.edge).symm_apply_apply α.cell,
-    cellEquiv_verticalCellEquiv_symm, verticalEvaluation_map_τl,
-    VerticalGlobular.homEquiv_apply]
-  rfl
+  exact (congrArg (cellEquiv Path.nil Path.nil l.edge r.edge)
+      ((verticalCellEquiv l.edge r.edge).symm_apply_apply α.cell).symm).trans
+    ((cellEquiv_verticalCellEquiv_symm l.edge r.edge _).trans
+      (congrArg (fun τ ↦ (λ_ r.edge.evalAdjunction.l).hom ≫ τ ≫ (ρ_ l.edge.evalAdjunction.l).inv)
+        ((congrArg (verticalCellEquiv l.edge r.edge)
+          (VerticalGlobular.homEquiv_apply α).symm).trans
+          (verticalEvaluation_map_τl B α).symm)))
 
 /-- Represent vertical paths by identity and composite specified adjunctions. The two
 comparison isomorphisms evaluate to identities on the full adjunction data. The body is
@@ -352,11 +355,11 @@ theorem cellEquiv_verticalRepresentation_unitIso_hom (a : B) :
     cellEquiv Path.nil Path.nil (@Path.nil B (adjunctionQuiver B) a)
         (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ (Adj.Hom.mk (Adjunction.id a)))
         ((verticalRepresentation B).unitIso a).hom.cell =
-      (λ_ (𝟙 a)).hom ≫ (ρ_ (𝟙 a)).inv :=
-  (cellEquiv_verticalGlobular ((verticalRepresentation B).unitIso a).hom).trans
-    ((congrArg (fun σ ↦ (λ_ (𝟙 a)).hom ≫ σ.unop.τl ≫ (ρ_ (𝟙 a)).inv)
-      (verticalRepresentation_unitIso_hom B a)).trans
-      (congrArg ((λ_ (𝟙 a)).hom ≫ ·) (Category.id_comp _)))
+      (λ_ (𝟙 a)).hom ≫ (ρ_ (𝟙 a)).inv := by
+  have h := cellEquiv_verticalGlobular ((verticalRepresentation B).unitIso a).hom
+  -- `(𝟙 (Opposite.op _)).unop.τl` is definitionally `𝟙 _`.
+  erw [verticalRepresentation_unitIso_hom, Category.id_comp] at h
+  exact h
 
 /-- Under `cellEquiv`, the inverse nullary vertical comparison cell is
 `(λ_ (𝟙 a)).hom ≫ (ρ_ (𝟙 a)).inv`. -/
@@ -365,11 +368,11 @@ theorem cellEquiv_verticalRepresentation_unitIso_inv (a : B) :
         (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ (Adj.Hom.mk (Adjunction.id a)))
         (@Path.nil B (adjunctionQuiver B) a)
         ((verticalRepresentation B).unitIso a).inv.cell =
-      (λ_ (𝟙 a)).hom ≫ (ρ_ (𝟙 a)).inv :=
-  (cellEquiv_verticalGlobular ((verticalRepresentation B).unitIso a).inv).trans
-    ((congrArg (fun σ ↦ (λ_ (𝟙 a)).hom ≫ σ.unop.τl ≫ (ρ_ (𝟙 a)).inv)
-      (verticalRepresentation_unitIso_inv B a)).trans
-      (congrArg ((λ_ (𝟙 a)).hom ≫ ·) (Category.id_comp _)))
+      (λ_ (𝟙 a)).hom ≫ (ρ_ (𝟙 a)).inv := by
+  have h := cellEquiv_verticalGlobular ((verticalRepresentation B).unitIso a).inv
+  -- `(𝟙 (Opposite.op _)).unop.τl` is definitionally `𝟙 _`.
+  erw [verticalRepresentation_unitIso_inv, Category.id_comp] at h
+  exact h
 
 /-- Under `cellEquiv`, the chosen binary vertical comparison cell is
 `(λ_ (f.l ≫ g.l)).hom ≫ (ρ_ (f.l ≫ g.l)).inv`. -/
@@ -381,11 +384,11 @@ theorem cellEquiv_verticalRepresentation_mulIso_hom {a b c : B}
           (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ g))
         (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ (Adj.Hom.mk (f.adj.comp g.adj)))
         ((verticalRepresentation B).mulIso f g).hom.cell =
-      (λ_ (f.l ≫ g.l)).hom ≫ (ρ_ (f.l ≫ g.l)).inv :=
-  (cellEquiv_verticalGlobular ((verticalRepresentation B).mulIso f g).hom).trans
-    ((congrArg (fun σ ↦ (λ_ (f.l ≫ g.l)).hom ≫ σ.unop.τl ≫ (ρ_ (f.l ≫ g.l)).inv)
-      (verticalRepresentation_mulIso_hom B f g)).trans
-      (congrArg ((λ_ (f.l ≫ g.l)).hom ≫ ·) (Category.id_comp _)))
+      (λ_ (f.l ≫ g.l)).hom ≫ (ρ_ (f.l ≫ g.l)).inv := by
+  have h := cellEquiv_verticalGlobular ((verticalRepresentation B).mulIso f g).hom
+  -- `(𝟙 (Opposite.op _)).unop.τl` is definitionally `𝟙 _`.
+  erw [verticalRepresentation_mulIso_hom, Category.id_comp] at h
+  exact h
 
 /-- Under `cellEquiv`, the inverse binary vertical comparison cell is
 `(λ_ (f.l ≫ g.l)).hom ≫ (ρ_ (f.l ≫ g.l)).inv`. -/
@@ -397,10 +400,10 @@ theorem cellEquiv_verticalRepresentation_mulIso_inv {a b c : B}
           (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ f)
           (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ g))
         ((verticalRepresentation B).mulIso f g).inv.cell =
-      (λ_ (f.l ≫ g.l)).hom ≫ (ρ_ (f.l ≫ g.l)).inv :=
-  (cellEquiv_verticalGlobular ((verticalRepresentation B).mulIso f g).inv).trans
-    ((congrArg (fun σ ↦ (λ_ (f.l ≫ g.l)).hom ≫ σ.unop.τl ≫ (ρ_ (f.l ≫ g.l)).inv)
-      (verticalRepresentation_mulIso_inv B f g)).trans
-      (congrArg ((λ_ (f.l ≫ g.l)).hom ≫ ·) (Category.id_comp _)))
+      (λ_ (f.l ≫ g.l)).hom ≫ (ρ_ (f.l ≫ g.l)).inv := by
+  have h := cellEquiv_verticalGlobular ((verticalRepresentation B).mulIso f g).inv
+  -- `(𝟙 (Opposite.op _)).unop.τl` is definitionally `𝟙 _`.
+  erw [verticalRepresentation_mulIso_inv, Category.id_comp] at h
+  exact h
 
 end TauCeti.Bicategory.leftAdjointDoubleCategory
