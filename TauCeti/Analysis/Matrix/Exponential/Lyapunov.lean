@@ -123,18 +123,37 @@ theorem lyapunovIntegral_spec {A : Matrix n n ℂ} (hA : ∀ μ ∈ spectrum ℂ
     simpa only [Complex.neg_re, neg_neg_iff_pos] using hA _ hμ
   have hAH : ∀ μ ∈ spectrum ℂ Aᴴ, μ.re < 0 := by
     intro μ hμ
-    rw [← star_eq_conjTranspose, spectrum.map_star, Set.mem_star] at hμ
+    simp only [← star_eq_conjTranspose, spectrum.map_star, Set.mem_star] at hμ
     simpa only [Complex.star_def, Complex.conj_re] using hA _ hμ
   obtain ⟨hint, hsyl⟩ := sylvesterMap_integral (-A) Aᴴ C hnegA hAH
   simp only [neg_smul_neg] at hint hsyl
   rw [← lyapunovIntegral_def, sylvesterMap_apply, neg_mul] at hsyl
   have hX : A * lyapunovIntegral A C + lyapunovIntegral A C * Aᴴ + C = 0 := by
-    rw [← neg_eq_zero, ← sub_eq_zero.mpr hsyl]
-    abel
+    calc
+      _ = -(-(A * lyapunovIntegral A C) - lyapunovIntegral A C * Aᴴ - C) := by abel
+      _ = 0 := by rw [sub_eq_zero.mpr hsyl, neg_zero]
   refine ⟨hint, hX, fun Y hY ↦ ?_⟩
   apply (bijective_sylvesterMap_neg_conjTranspose_of_re_neg hA).injective
   rw [sylvesterMap_neg_conjTranspose_apply, sylvesterMap_neg_conjTranspose_apply]
   exact add_right_cancel (hY.trans hX.symm)
+
+/-- For stable `A`, the Lyapunov integral is additive in its right-hand matrix. -/
+theorem lyapunovIntegral_add_right {A : Matrix n n ℂ}
+    (hA : ∀ μ ∈ spectrum ℂ A, μ.re < 0) (C D : Matrix n n ℂ) :
+    lyapunovIntegral A (C + D) = lyapunovIntegral A C + lyapunovIntegral A D := by
+  ext i j
+  simp only [lyapunovIntegral_apply, mul_add, add_mul]
+  exact integral_add ((lyapunovIntegral_spec hA C).1 i j)
+    ((lyapunovIntegral_spec hA D).1 i j)
+
+/-- The Lyapunov integral commutes with complex scaling of its right-hand matrix, even
+without stability. -/
+@[simp]
+theorem lyapunovIntegral_smul_right (A C : Matrix n n ℂ) (c : ℂ) :
+    lyapunovIntegral A (c • C) = c • lyapunovIntegral A C := by
+  ext i j
+  simp only [Matrix.smul_apply, lyapunovIntegral_apply, Matrix.mul_smul, Matrix.smul_mul,
+    integral_smul]
 
 /-- For stable `A` and positive semidefinite `C`, the Lyapunov integral is positive
 semidefinite. -/

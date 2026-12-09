@@ -61,11 +61,10 @@ conjugate transpose solves the same equation. -/
 theorem isHermitian_of_lyapunov {A X C : Matrix n n R}
     (hA : Function.Injective (sylvesterMap A (-Aᴴ))) (hC : C.IsHermitian)
     (hX : A * X + X * Aᴴ = C) : X.IsHermitian := by
-  -- `X.IsHermitian` is the equation `Xᴴ = X`, and both sides have the same image.
-  refine (hA ?_ : Xᴴ = X)
-  rw [sylvesterMap_neg_conjTranspose_apply, sylvesterMap_neg_conjTranspose_apply, hX, ← hC.eq,
-    ← hX, conjTranspose_add, conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose,
-    add_comm]
+  have hXH : A * Xᴴ + Xᴴ * Aᴴ = C := by
+    simpa [conjTranspose_add, conjTranspose_mul, hC.eq, add_comm] using
+      congrArg conjTranspose hX
+  exact hA (by simp only [sylvesterMap_neg_conjTranspose_apply, hXH, hX])
 
 end CommRing
 
@@ -80,9 +79,9 @@ theorem bijective_sylvesterMap_neg_conjTranspose_iff (A : Matrix n n K) :
   rw [bijective_sylvesterMap_iff, ← spectrum.neg_eq, ← star_eq_conjTranspose, spectrum.map_star,
     Set.disjoint_left]
   refine ⟨fun h μ hμ ν hν hμν ↦ h hμ ?_, fun h μ hμ hμ' ↦ ?_⟩
-  · rw [Set.mem_neg, Set.mem_star, eq_neg_of_add_eq_zero_left hμν, neg_neg, star_star]
+  · simp only [Set.mem_neg, Set.mem_star, eq_neg_of_add_eq_zero_left hμν, neg_neg, star_star]
     exact hν
-  · rw [Set.mem_neg, Set.mem_star] at hμ'
+  · simp only [Set.mem_neg, Set.mem_star] at hμ'
     exact h μ hμ _ hμ' (by rw [star_star, add_neg_cancel])
 
 end Matrix

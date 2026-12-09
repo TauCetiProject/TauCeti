@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.BalancedTor.Basic
+public import TauCeti.Algebra.Homology.BalancedTor.Linear
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.CategoryAlgebra
 
 /-!
@@ -27,7 +27,10 @@ naturally in both modules (`TauCeti.CategoryAlgebra.balancedTorForgetIso`). As a
 there exist equivalences `ModCat C ≌ ModuleCat Λ` and `ModCat Cᵒᵖ ≌ ModuleCat Λᵐᵒᵖ`, fixed for all
 degrees, under which `ModCat.tor n` matches `BalancedTor R Λ n` valued in abelian groups
 (`TauCeti.exists_torCategoryAlgebraIso`); the proof takes the inverses of Mitchell's equivalences,
-`F ↦ ⊕_x F(x)`. Homological statements about modules over `C` therefore transfer to modules over
+`F ↦ ⊕_x F(x)`. Since the comparison of tensor products is `R`-linear, so is the comparison of
+`Tor`: as `R`-modules, `Tor_n^Λ(M, N)` is the `R`-linear `ModCat.linearTor R n` over `C`
+(`TauCeti.CategoryAlgebra.balancedTorLinearIso` and `TauCeti.exists_linearTorCategoryAlgebraIso`).
+Homological statements about modules over `C` therefore transfer to modules over
 the ring `Λ`, and conversely.
 
 ## Main definitions and results
@@ -38,6 +41,10 @@ the ring `Λ`, and conversely.
   `ModCat Cᵒᵖ ≌ ModuleCat Λᵐᵒᵖ`, fixed for all degrees, under which `Tor` over `C` matches `Tor`
   over `Λ` in every degree. The explicit statement about Mitchell's equivalences is
   `TauCeti.CategoryAlgebra.balancedTorForgetIso`.
+* `TauCeti.CategoryAlgebra.balancedTorLinearIso R C n`: the comparison of the `R`-modules
+  `BalancedTor R Λ n` with `ModCat.linearTor R n` over `C`.
+* `TauCeti.exists_linearTorCategoryAlgebraIso`: the same existence statement for the `R`-linear
+  `Tor` over `C` and `Tor` over `Λ` as `R`-modules.
 
 ## References
 
@@ -46,7 +53,8 @@ the ring `Λ`, and conversely.
   equivalently so when `C` has finitely many objects), and p. 37, formula (1)
   (`Tor^{[C]}_n(S(F), S*(G)) ≅ Tor^C_n(F, G)`, obtained from the comparison of tensor products and
   the exactness of `S*`, which therefore preserves projective resolutions; stated there for
-  covariant functors).
+  covariant functors); §11, pp. 50–52 (the same constructions for a category linear over a
+  commutative ring).
 -/
 
 public section
@@ -88,6 +96,16 @@ theorem balancedTorForgetIso_hom_app (n : ℕ) (M : ModuleCat.{w} (CategoryAlgeb
         (Functor.leftDerivedPrecompIso _ (Iso.refl _) n).inv :=
   balancedTorForgetIsoOfFunctorForgetIso_hom_app (functorForgetIso R C) n M
 
+/-- **`Tor` over the category algebra is `R`-linear `Tor` over the category.** The `R`-module
+`Tor_n^Λ(M, N)` over the category algebra `Λ` of `C` is `ModCat.linearTor R n` over `C` at the
+right `C`-module `x ↦ M e_x` and the left `C`-module `x ↦ e_x N`, as `R`-modules and naturally in
+both modules. -/
+def balancedTorLinearIso (n : ℕ) :
+    BalancedTor.{w} R (CategoryAlgebra C) n ≅
+      (moduleCatMulOppositeEquivModCatOp.{w} C).functor ⋙ ModCat.linearTor R n ⋙
+        (Functor.whiskeringLeft _ _ _).obj (moduleCatEquivModCat.{w} C).functor :=
+  balancedTorLinearIsoOfFunctorLinearIso R _ (functorLinearIso R C) n
+
 end CategoryAlgebra
 
 /-- **`Tor` over `C` is `Tor` over the category algebra.** For a preadditive category `C` with
@@ -116,6 +134,34 @@ theorem exists_torCategoryAlgebraIso :
           ((Functor.rightUnitor (ModCat.tor n)).symm ≪≫
             Functor.isoWhiskerLeft (ModCat.tor n) e₁.symm.congrLeft.unitIso) ≪≫
         Functor.isoWhiskerRight (CategoryAlgebra.balancedTorForgetIso R C n).symm
+          ((Functor.whiskeringLeft _ _ _).obj e₁.inverse))
+
+/-- **`R`-linear `Tor` over `C` is `Tor` over the category algebra.** For an `R`-linear
+preadditive category `C` with finitely many objects, there exist equivalences
+`E₁ : ModCat C ≌ ModuleCat Λ` and `E₂ : ModCat Cᵒᵖ ≌ ModuleCat Λᵐᵒᵖ`, where
+`Λ = CategoryAlgebra C`, fixed for all degrees, under which `ModCat.linearTor R n` over `C` matches
+`BalancedTor R Λ n` as `R`-modules, in every degree `n`. The witnesses are the inverses of
+Mitchell's equivalences; see `CategoryAlgebra.balancedTorLinearIso` for the explicit natural
+isomorphism. -/
+theorem exists_linearTorCategoryAlgebraIso :
+    ∃ (E₁ : ModCat.{w} C ≌ ModuleCat.{w} (CategoryAlgebra C))
+      (E₂ : ModCat.{w} Cᵒᵖ ≌ ModuleCat.{w} (CategoryAlgebra C)ᵐᵒᵖ), ∀ n : ℕ,
+        Nonempty ((ModCat.linearTor (C := C) R n :
+            ModCat.{w} Cᵒᵖ ⥤ ModCat.{w} C ⥤ ModuleCat.{w} R) ≅
+          E₂.functor ⋙ BalancedTor.{w} R (CategoryAlgebra C) n ⋙
+            (Functor.whiskeringLeft _ _ _).obj E₁.functor) := by
+  let e₁ := CategoryAlgebra.moduleCatEquivModCat.{w} C
+  let e₂ := CategoryAlgebra.moduleCatMulOppositeEquivModCatOp.{w} C
+  refine ⟨e₁.symm, e₂.symm, fun n ↦ ⟨?_⟩⟩
+  -- Conjugate `balancedTorLinearIso` by the counit of `e₂` and by the unit of the equivalence
+  -- `e₁.symm.congrLeft`, which precomposes functors on `ModCat C` with `e₁.functor`.
+  exact (Functor.leftUnitor _).symm ≪≫
+    Functor.isoWhiskerRight e₂.counitIso.symm (ModCat.linearTor R n) ≪≫
+    Functor.isoWhiskerLeft e₂.inverse
+      (Functor.isoWhiskerLeft e₂.functor
+          ((Functor.rightUnitor (ModCat.linearTor R n)).symm ≪≫
+            Functor.isoWhiskerLeft (ModCat.linearTor R n) e₁.symm.congrLeft.unitIso) ≪≫
+        Functor.isoWhiskerRight (CategoryAlgebra.balancedTorLinearIso R C n).symm
           ((Functor.whiskeringLeft _ _ _).obj e₁.inverse))
 
 end TauCeti

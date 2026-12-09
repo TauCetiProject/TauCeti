@@ -51,6 +51,8 @@ along `h ↦ 1 ⊗ h`.
   change reflects containment of Hopf ideals.
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_injective`: faithfully flat base change reflects
   equality of Hopf ideals.
+* `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_eq_augmentation_iff`: faithfully flat base change
+  preserves and reflects triviality of the closed subgroup cut out by a Hopf ideal.
 * `TauCeti.CommHopfAlgCat.one_tmul_mem_baseChangeHopfIdeal_iff`: under faithfully flat base
   change, an element lies in a Hopf ideal exactly when `1 ⊗ x` lies in its base change.
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_comapOfIso`: base change commutes with pulling a
@@ -86,6 +88,9 @@ along `h ↦ 1 ⊗ h`.
   `Module.Basis.coefficientHopfIdeal`, and base change of `commonKernelHopfIdeal`.
 * `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Equiv`: transport of base-changed Hopf
   ideals along `k`-algebra equivalences (`mapBaseChangeHopfIdeal`).
+* `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.FiniteType`: the comparisons in the full
+  subcategory of finite-type Hopf algebras, for a Hopf ideal after base change that is known only
+  up to equality (`FiniteTypeCommHopfAlgCat.quotientBaseChangeIsoOfEq`).
 * `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.BaseChange`: preservation of centrality under
   base change and scalar equivalences.
 * `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.LinearlyReductive`: preservation of linear
@@ -433,6 +438,15 @@ theorem baseChangeHopfIdeal_augmentation :
       (HopfIdeal.mem_augmentation K (baseChange (K := K) H)).mp hy
     have hsplit := sub_algebraMap_counit_mem_baseChangeHopfIdeal_augmentation (K := K) y
     rwa [hy0, map_zero, sub_zero] at hsplit
+
+/-- Faithfully flat base change preserves and reflects triviality of a closed subgroup scheme:
+the base change of a Hopf ideal is the augmentation ideal exactly when the Hopf ideal is. -/
+@[simp]
+theorem baseChangeHopfIdeal_eq_augmentation_iff [Module.FaithfullyFlat k K] {J : HopfIdeal k H} :
+    baseChangeHopfIdeal (K := K) J = HopfIdeal.augmentation K (baseChange (K := K) H) ↔
+      J = HopfIdeal.augmentation k H := by
+  rw [← baseChangeHopfIdeal_augmentation]
+  exact baseChangeHopfIdeal_injective.eq_iff
 
 /-- The quotient of a base change by a base-changed Hopf ideal is the base change of the
 quotient: `(K ⊗[k] H) ⧸ J_K ≅ K ⊗[k] (H ⧸ J)`.

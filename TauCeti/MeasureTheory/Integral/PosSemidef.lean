@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import Mathlib.Analysis.Matrix.PosDef
+import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
 # Integrals of positive-semidefinite matrices
@@ -19,6 +21,8 @@ positive definite on a set of positive measure, the entrywise integral is positi
 
 ## Main results
 
+* `TauCeti.sum_sum_mul_integral_nonneg` — nonnegativity of a finite matrix pairing passes to
+  the entrywise integral.
 * `TauCeti.dotProduct_mulVec_integral` — the bilinear form of an entrywise integral of matrices
   with integrable entries is the integral of the pointwise bilinear forms.
 * `TauCeti.posSemidef_integral` — the entrywise integral of an a.e. positive-semidefinite family of
@@ -27,6 +31,10 @@ positive definite on a set of positive measure, the entrywise integral is positi
   measure, the entrywise integral is positive definite.
 
 ## References
+
+The statement of `TauCeti.sum_sum_mul_integral_nonneg` is that of
+`New.Floors.sum_sum_mul_integral_nonneg` in the folder `grh` of
+https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207.
 
 The strict-positivity argument is adapted from B. Braams, `lean-NASC`
 (<https://github.com/bjbraams/lean-NASC>), file
@@ -39,6 +47,22 @@ namespace TauCeti
 
 open Matrix MeasureTheory
 open scoped ComplexOrder
+
+/-- **Nonnegativity of a matrix pairing passes to integrals.** For a finite matrix `R` over an
+`RCLike` field and integrable functions `f a b`, if `∑ a b, R a b * f a b x` is nonnegative (a
+nonnegative real) for almost every `x`, then so is `∑ a b, R a b * ∫ f a b`. -/
+theorem sum_sum_mul_integral_nonneg {α ι κ 𝕜 : Type*} [MeasurableSpace α] {μ : Measure α}
+    [Fintype ι] [Fintype κ] [RCLike 𝕜] (R : Matrix ι κ 𝕜) {f : ι → κ → α → 𝕜}
+    (hf : ∀ a b, Integrable (f a b) μ) (h : ∀ᵐ x ∂μ, 0 ≤ ∑ a, ∑ b, R a b * f a b x) :
+    0 ≤ ∑ a, ∑ b, R a b * ∫ x, f a b x ∂μ := by
+  -- the pairing commutes with the integral
+  have hint : ∫ x, ∑ a, ∑ b, R a b * f a b x ∂μ = ∑ a, ∑ b, R a b * ∫ x, f a b x ∂μ := by
+    rw [integral_finsetSum _ fun a _ =>
+      integrable_finsetSum _ fun b _ => (hf a b).const_mul (R a b)]
+    refine Finset.sum_congr rfl fun a _ => ?_
+    rw [integral_finsetSum _ fun b _ => (hf a b).const_mul (R a b)]
+    simp only [integral_const_mul]
+  exact hint ▸ integral_nonneg_of_ae h
 
 /-- The bilinear form `b ⬝ᵥ (M x *ᵥ c)` of a family of matrices with integrable entries is
 integrable. -/
@@ -56,17 +80,13 @@ theorem dotProduct_mulVec_integral {α ι κ 𝕜 : Type*} [MeasurableSpace α] 
     [Fintype ι] [Fintype κ] [NormedRing 𝕜] [NormedSpace ℝ 𝕜] {M : α → Matrix ι κ 𝕜}
     (hint : ∀ i j, Integrable (fun x => M x i j) μ) (b : ι → 𝕜) (c : κ → 𝕜) :
     b ⬝ᵥ ((Matrix.of fun i j => ∫ x, M x i j ∂μ) *ᵥ c) = ∫ x, b ⬝ᵥ (M x *ᵥ c) ∂μ := by
-  -- Multiplication by a constant is additive and continuous, hence real linear.
-  have : IsScalarTower ℝ 𝕜 𝕜 := ⟨fun r x y =>
-    map_real_smul (AddMonoidHom.mulRight y) (continuous_id.mul continuous_const) r x⟩
-  have : SMulCommClass ℝ 𝕜 𝕜 := ⟨fun r x y =>
-    (map_real_smul (AddMonoidHom.mulLeft x) (continuous_const.mul continuous_id) r y).symm⟩
+  let := NonUnitalNonAssocRing.isScalarTower_real 𝕜
+  let := NonUnitalNonAssocRing.smulCommClass_real 𝕜
+  have hrow (i) := integrable_finsetSum Finset.univ fun j _ => (hint i j).mul_const (c j)
   simp only [dotProduct, Matrix.mulVec, Matrix.of_apply]
-  rw [integral_finsetSum _ fun i _ =>
-    (integrable_finsetSum _ fun j _ => (hint i j).mul_const (c j)).const_mul _]
+  rw [integral_finsetSum _ fun i _ => (hrow i).const_mul _]
   refine Finset.sum_congr rfl fun i _ => ?_
-  rw [integral_const_mul_of_integrable
-      (integrable_finsetSum _ fun j _ => (hint i j).mul_const (c j)),
+  rw [integral_const_mul_of_integrable (hrow i),
     integral_finsetSum _ fun j _ => (hint i j).mul_const (c j)]
   simp only [integral_mul_const_of_integrable (hint i _)]
 
@@ -90,10 +110,10 @@ private theorem integral_positivity_of_finite {α ι 𝕜 : Type*} [MeasurableSp
   have hg := integrable_dotProduct_mulVec hint (star c) c
   -- The real quadratic form is nonnegative, and positive where the matrix is definite.
   have hre : 0 < ∫ x, RCLike.re (star c ⬝ᵥ (M x *ᵥ c)) ∂μ := by
-    rw [integral_pos_iff_support_of_nonneg_ae (hM.mono fun x hx =>
-      (RCLike.nonneg_iff.mp (hx.dotProduct_mulVec_nonneg c)).1) hg.re]
+    rw [integral_pos_iff_support_of_nonneg_ae
+      (hM.mono fun x hx => hx.re_dotProduct_nonneg c) hg.re]
     refine (pos_iff_ne_zero.mpr hpos).trans_le (measure_mono fun x hx => ?_)
-    exact (RCLike.pos_iff.mp (hx.dotProduct_mulVec_pos hc)).1.ne'
+    exact (hx.re_dotProduct_pos hc).ne'
   rw [integral_re hg, ← dotProduct_mulVec_integral hint, ← h, map_zero] at hre
   exact lt_irrefl 0 hre
 
@@ -111,13 +131,13 @@ private theorem integral_positivity {α ι 𝕜 : Type*} [MeasurableSpace α] {�
     exact ⟨Matrix.posSemidef_iff_submatrix_finset.mpr fun s => (this s).1,
       fun hpos => Matrix.posDef_iff_submatrix_finset.mpr fun s => (this s).2 hpos⟩
   intro s
-  -- State the entrywise form of `submatrix_map` for the finite-matrix argument.
+  -- Integration and submatrix restriction agree entrywise.
   have hsub :
       (Matrix.of fun i j => ∫ x, M x i j ∂μ).submatrix (fun i : s => (i : ι))
           (fun i : s => (i : ι)) =
-        (Matrix.of fun i j => ∫ x, (M x).submatrix (↑) (↑) i j ∂μ : Matrix s s 𝕜) :=
-    Matrix.submatrix_map (fun f : α → 𝕜 => ∫ x, f x ∂μ) _ _
-      (Matrix.of fun i j x => M x i j)
+        (Matrix.of fun i j => ∫ x, (M x).submatrix (↑) (↑) i j ∂μ : Matrix s s 𝕜) := by
+    ext i j
+    simp only [Matrix.of_apply, Matrix.submatrix_apply]
   rw [hsub]
   have hint' (i j : s) : Integrable (fun x => (M x).submatrix (↑) (↑) i j) μ := by
     simpa only [Matrix.submatrix_apply] using hint i j
