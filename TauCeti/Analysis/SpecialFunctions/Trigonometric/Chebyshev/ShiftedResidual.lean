@@ -7,14 +7,13 @@ module
 
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.RingTheory.Polynomial.Chebyshev
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Extremal
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.RootsExtrema
 import Mathlib.Order.Interval.Set.Infinite
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.Topology.Order.Compact
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Growth
 
 /-!
 # The Chebyshev residual polynomial of an interval and its min-max property
@@ -37,14 +36,13 @@ Chebyshev polynomial of the first kind. For `0 ≤ α < β` the affine map
 * `TauCeti.exists_inv_eval_T_le_abs_eval`: the min-max property. For `0 < α < β`, every real
   polynomial `p` of degree at most `k` with `p(0) = 1` has `1/T_k(μ) ≤ |p(t)|` at some
   `t ∈ [α, β]`.
-* `Polynomial.Chebyshev.pow_div_two_le_eval_T_real`: `x^n/2 ≤ T_n((x + x⁻¹)/2)` for `0 < x`.
 * `TauCeti.inv_eval_T_le_two_mul_pow`: the closed-form bound
   `1/T_k(μ) ≤ 2 ((√κ - 1)/(√κ + 1))^k` for `0 < α < β` and `κ = β/α`.
 
 ## References
 
-* Y. Saad, *Iterative Methods for Sparse Linear Systems*, 2nd ed., SIAM, 2003, Theorem 6.25,
-  the derivation of (6.128), and §12.3.2.
+* Yousef Saad, *Iterative Methods for Sparse Linear Systems*, second edition, SIAM, 2003:
+  Theorem 6.25, p. 209; the derivation of (6.128), pp. 214-215; §12.3.2, p. 397.
 -/
 
 public section
@@ -52,18 +50,6 @@ public section
 noncomputable section
 
 open Polynomial Real
-
-namespace Polynomial.Chebyshev
-
-/-- At the point `(x + x⁻¹)/2 = cosh (log x)` with `0 < x`, the Chebyshev polynomial `T_n` has
-value at least `x^n/2`. -/
-theorem pow_div_two_le_eval_T_real (n : ℕ) {x : ℝ} (hx : 0 < x) :
-    x ^ n / 2 ≤ (T ℝ n).eval ((x + x⁻¹) / 2) := by
-  rw [← cosh_log hx, T_real_cosh, Int.cast_natCast, ← log_pow, cosh_eq,
-    exp_log (pow_pos hx n)]
-  linarith [exp_pos (-log (x ^ n))]
-
-end Polynomial.Chebyshev
 
 namespace TauCeti
 
@@ -80,6 +66,7 @@ theorem chebyshevResidual_def (α β : ℝ) (k : ℕ) :
   (rfl)
 
 /-- The value of the Chebyshev residual polynomial at `t`. -/
+@[simp]
 theorem eval_chebyshevResidual (α β : ℝ) (k : ℕ) (t : ℝ) :
     (chebyshevResidual α β k).eval t = ((Chebyshev.T ℝ k).eval ((β + α) / (β - α)))⁻¹ *
       (Chebyshev.T ℝ k).eval ((β + α) / (β - α) - 2 / (β - α) * t) := by
@@ -126,7 +113,7 @@ theorem abs_eval_chebyshevResidual_le {α β t : ℝ} (hα : 0 ≤ α) (hαβ : 
   exact mul_le_of_le_one_right (inv_nonneg.2 hT.le)
     (Chebyshev.abs_eval_T_real_le_one _ (abs_add_div_sub_sub_div_mul_le_one ht))
 
-/-- 3.1 For `0 < α < β` the Chebyshev residual polynomial has degree at most `k`, value `1` at
+/-- For `0 < α < β` the Chebyshev residual polynomial has degree at most `k`, value `1` at
 `0`, and absolute value at most `1 / T_k((β + α)/(β - α))` on `[α, β]`. -/
 theorem chebyshevResidual_spec {α β : ℝ} (hα : 0 < α) (hαβ : α < β) (k : ℕ) :
     (chebyshevResidual α β k).natDegree ≤ k ∧ (chebyshevResidual α β k).eval 0 = 1 ∧
@@ -162,7 +149,7 @@ theorem eval_zero_le_eval_T_of_abs_le_one {α β : ℝ} (hα : 0 ≤ α) (hαβ 
     ((one_le_div hβα).2 (by linarith : β - α ≤ β + α)) hdeg hbound
   simpa only [Function.iterate_zero, id_eq, hqeval, h0] using h
 
-/-- 3.2 The min-max property: for `0 < α < β`, every real polynomial of degree at most `k` with
+/-- The min-max property: for `0 < α < β`, every real polynomial of degree at most `k` with
 value `1` at `0` has absolute value at least `1 / T_k((β + α)/(β - α))` somewhere on `[α, β]`. -/
 theorem exists_inv_eval_T_le_abs_eval {α β : ℝ} (hα : 0 < α) (hαβ : α < β) {k : ℕ} {p : ℝ[X]}
     (hp : p.natDegree ≤ k) (hp0 : p.eval 0 = 1) :
@@ -186,7 +173,7 @@ theorem exists_inv_eval_T_le_abs_eval {α β : ℝ} (hα : 0 < α) (hαβ : α <
   rw [eval_mul, eval_C, hp0, mul_one] at h
   exact inv_le_of_inv_le₀ hc h
 
-/-- 3.3 The closed-form bound: for `0 < α < β` and `κ = β/α`,
+/-- The closed-form bound: for `0 < α < β` and `κ = β/α`,
 `1 / T_k((β + α)/(β - α)) ≤ 2 ((√κ - 1)/(√κ + 1))^k`. -/
 theorem inv_eval_T_le_two_mul_pow {α β : ℝ} (hα : 0 < α) (hαβ : α < β) (k : ℕ) :
     ((Chebyshev.T ℝ k).eval ((β + α) / (β - α)))⁻¹ ≤
