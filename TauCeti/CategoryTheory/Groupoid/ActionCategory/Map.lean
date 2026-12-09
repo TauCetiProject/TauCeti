@@ -376,9 +376,12 @@ theorem inclusion_obj_injective : Function.Injective (inclusion S).obj := by
 
 /-- The objects in the image of the inclusion are exactly the points of the invariant subset. -/
 theorem range_inclusion_obj : Set.range (inclusion S).obj = {a | a.back ∈ S} := by
-  rw [inclusion_eq_map, range_map_obj]
-  -- The underlying function of the equivariant inclusion is `Subtype.val`, with range `S`.
-  exact congrArg (fun s ↦ {c : ActionCategory G X | c.back ∈ s}) Subtype.range_coe_subtype
+  -- Mathlib has no `coe_mk` lemma for `MulActionHom`; the coercion of the structure literal is
+  -- its `toFun` field.
+  have hval : ⇑({ toFun := Subtype.val, map_smul' := fun _ _ => rfl } : S →ₑ[H.subtype] X) =
+      Subtype.val := rfl
+  rw [inclusion_eq_map, range_map_obj, hval, Subtype.range_coe_subtype]
+  simp only [Set.mem_ofPred_eq]
 
 /-- The inclusion of the action category of a subgroup `H` on an invariant subset `S` is full
 exactly when `S` is a slice for `H`: every element of `G` carrying a point of `S` into `S`
