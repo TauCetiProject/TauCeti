@@ -22,7 +22,7 @@ the integral of the decreasing rearrangement of `‖f‖` over `(0, t]`:
 
 (`TauCeti.CompatibleCouple.ofReal_kFunctional_l1Linfty`,
 `TauCeti.CompatibleCouple.kFunctional_l1Linfty`). This is the formula
-`MeasureTheory.Measure.lintegral_decreasingRearrangement_enorm_eq_iInf_eLpNorm`, which is stated
+`MeasureTheory.Measure.integratedDecreasingRearrangement_enorm_eq_iInf_eLpNorm`, which is stated
 for arbitrary splittings `f = f₀ + f₁` measured by `Lᵖ` seminorms, transported to the
 decompositions of `u` in the sum space of the couple. The integral `∫₀ᵗ ‖f‖*` is finite for every
 `f` in `L¹ + L^∞`; conversely, for `t > 0`, an almost everywhere strongly measurable function with
@@ -45,7 +45,7 @@ As a check, the `K`-functional of `c 1_A` is `‖c‖ min (t, μ A)`
 costs `‖c‖ μ A`, and no decomposition does better.
 
 The radial retraction attaining the infimum in
-`MeasureTheory.Measure.lintegral_decreasingRearrangement_enorm_eq_iInf_eLpNorm` scales vectors by
+`MeasureTheory.Measure.integratedDecreasingRearrangement_enorm_eq_iInf_eLpNorm` scales vectors by
 real numbers, so for the exact formula `E` is assumed to be a real normed space in addition to a
 normed space over the scalar field `𝕜` of the couple. Without `NormedSpace ℝ E`, truncating `f` by
 the indicator of `{‖f‖ > ‖f‖* t}` still gives the two-sided comparison
@@ -105,8 +105,9 @@ theorem lintegral_decreasingRearrangement_le_ofReal_kFunctional_l1Linfty
     (lt_add_of_pos_right ((l1Linfty 𝕜 E μ).kFunctional t u) (NNReal.coe_pos.2 hε))
   have hgh' : ⇑g + ⇑h =ᵐ[μ] f := (L1AddLinfty.fstToSum_add_sndToSum_eq_iff.1 hgh).trans hu
   calc ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (‖f ·‖ₑ) s
-      ≤ ∫⁻ y, ‖g y‖ₑ ∂μ + ENNReal.ofReal t * essSup (‖h ·‖ₑ) μ :=
-        μ.lintegral_decreasingRearrangement_le_lintegral_add_mul_essSup hf.eNorm t
+      ≤ ∫⁻ y, ‖g y‖ₑ ∂μ + ENNReal.ofReal t * essSup (‖h ·‖ₑ) μ := by
+        rw [← μ.integratedDecreasingRearrangement_apply]
+        exact μ.integratedDecreasingRearrangement_le_lintegral_add_mul_essSup hf.eNorm t
           (hgh'.mono fun y hy => by
             simp only [Pi.add_apply] at hy ⊢
             rw [← hy]
@@ -141,7 +142,8 @@ private theorem ofReal_kFunctional_l1Linfty_le_two_mul_of_pos {u : L1AddLinfty �
       2 * ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (‖f ·‖ₑ) s := by
   -- Split `f = 1_S f + 1_{Sᶜ} f` at the rearrangement height `c = ‖f‖* t`.
   have hf : AEStronglyMeasurable f μ := (AEEqFun.aestronglyMeasurable _).congr hu
-  have hsub := μ.lintegral_decreasingRearrangement_eq_lintegral_sub hf.eNorm t
+  have hsub := μ.integratedDecreasingRearrangement_eq_lintegral_sub hf.eNorm t
+  rw [Measure.integratedDecreasingRearrangement_apply] at hsub
   set c := μ.decreasingRearrangement (‖f ·‖ₑ) t
   set S := {y | c < ‖f y‖ₑ}
   have hS : NullMeasurableSet S μ := nullMeasurableSet_lt aemeasurable_const hf.eNorm
@@ -225,7 +227,8 @@ private theorem ofReal_kFunctional_l1Linfty_of_pos {u : L1AddLinfty 𝕜 E μ} {
   refine le_antisymm ?_
     (lintegral_decreasingRearrangement_le_ofReal_kFunctional_l1Linfty hu ht.le)
   -- A splitting `f = f₀ + f₁` gives a decomposition of `u` of at most the same cost.
-  rw [μ.lintegral_decreasingRearrangement_enorm_eq_iInf_eLpNorm hf]
+  rw [← μ.integratedDecreasingRearrangement_apply,
+    μ.integratedDecreasingRearrangement_enorm_eq_iInf_eLpNorm hf]
   exact le_iInf fun f₀ => le_iInf fun f₁ => le_iInf fun hsum =>
     ofReal_kFunctional_l1Linfty_le_eLpNorm_add_mul hu (hsum ▸ EventuallyEq.rfl) ht
 
@@ -306,7 +309,8 @@ theorem exists_toAEEqFun_ae_eq_iff_lintegral_decreasingRearrangement_lt_top {f :
       ht.le).trans_lt ENNReal.ofReal_lt_top⟩, fun ⟨hf, hfin⟩ => exists_toAEEqFun_ae_eq_iff.2 ?_⟩
   -- Truncate `f` at the level `c = ‖f‖* t`: the part above `c` is integrable, since
   -- `{‖f‖ > c}` has measure at most `t`, and the part below is bounded by `c`.
-  rw [μ.lintegral_decreasingRearrangement_eq_lintegral_sub hf.eNorm t] at hfin
+  rw [← μ.integratedDecreasingRearrangement_apply,
+    μ.integratedDecreasingRearrangement_eq_lintegral_sub hf.eNorm t] at hfin
   set c := μ.decreasingRearrangement (‖f ·‖ₑ) t
   obtain ⟨hfin₀, hfin₁⟩ := ENNReal.add_lt_top.1 hfin
   have hc : c ≠ ∞ := fun hc => by

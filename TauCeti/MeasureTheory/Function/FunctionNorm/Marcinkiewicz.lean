@@ -67,56 +67,57 @@ namespace FunctionNorm
 is the decreasing rearrangement of `f` with respect to `μ`. -/
 def marcinkiewicz (μ : Measure α) (ψ : ℝ → ℝ) : FunctionNorm μ where
   toFun f := ⨆ (t : ℝ) (_ : 0 < t),
-    (∫⁻ s in Ioc 0 t, μ.decreasingRearrangement f s) / ENNReal.ofReal (ψ t)
+    μ.integratedDecreasingRearrangement f t / ENNReal.ofReal (ψ t)
   eq_zero_iff' f := by
     simp only [ENNReal.iSup_eq_zero, ENNReal.div_eq_zero_iff, ENNReal.ofReal_ne_top, or_false,
       AEEqFun.ext_iff]
     refine ⟨fun h ↦ ?_, fun h t ht ↦ ?_⟩
-    · exact ((μ.setLIntegral_Ioc_decreasingRearrangement_eq_zero_iff one_pos).1 (h 1 one_pos)).trans
+    · exact ((μ.integratedDecreasingRearrangement_eq_zero_iff one_pos).1 (h 1 one_pos)).trans
         AEEqFun.coeFn_zero.symm
-    · exact (μ.setLIntegral_Ioc_decreasingRearrangement_eq_zero_iff ht).2
+    · exact (μ.integratedDecreasingRearrangement_eq_zero_iff ht).2
         (h.trans AEEqFun.coeFn_zero)
   add_le' f g := by
     refine iSup₂_le fun t ht ↦ ?_
-    calc (∫⁻ s in Ioc 0 t, μ.decreasingRearrangement ⇑(f + g) s) / ENNReal.ofReal (ψ t)
-        ≤ (∫⁻ s in Ioc 0 t, μ.decreasingRearrangement f s) / ENNReal.ofReal (ψ t) +
-            (∫⁻ s in Ioc 0 t, μ.decreasingRearrangement g s) / ENNReal.ofReal (ψ t) := by
-          rw [μ.decreasingRearrangement_congr_ae (AEEqFun.coeFn_add f g), ← ENNReal.add_div]
-          exact ENNReal.div_le_div_right
-            (μ.lintegral_decreasingRearrangement_add_le f g t) _
+    calc μ.integratedDecreasingRearrangement ⇑(f + g) t / ENNReal.ofReal (ψ t)
+        ≤ μ.integratedDecreasingRearrangement f t / ENNReal.ofReal (ψ t) +
+            μ.integratedDecreasingRearrangement g t / ENNReal.ofReal (ψ t) := by
+          rw [μ.integratedDecreasingRearrangement_congr_ae (AEEqFun.coeFn_add f g),
+            ← ENNReal.add_div]
+          exact ENNReal.div_le_div_right (μ.integratedDecreasingRearrangement_add_le f g t) _
       _ ≤ _ := add_le_add (le_iSup₂_of_le t ht le_rfl) (le_iSup₂_of_le t ht le_rfl)
   smul' c f := by
-    have h (s : ℝ) : μ.decreasingRearrangement ⇑(c • f) s = c * μ.decreasingRearrangement f s := by
-      rw [μ.decreasingRearrangement_congr_ae (AEEqFun.coeFn_smul c f),
-        ← μ.decreasingRearrangement_const_mul]
-      simp [Pi.smul_def, ENNReal.smul_def]
-    simp_rw [h, lintegral_const_mul _ (μ.measurable_decreasingRearrangement _), mul_div_assoc,
-      ENNReal.mul_iSup]
+    have h (t : ℝ) : μ.integratedDecreasingRearrangement ⇑(c • f) t =
+        c * μ.integratedDecreasingRearrangement f t := by
+      rw [μ.integratedDecreasingRearrangement_congr_ae (AEEqFun.coeFn_smul c f),
+        ← μ.integratedDecreasingRearrangement_const_mul]
+      congr 1
+    simp_rw [h, mul_div_assoc, ENNReal.mul_iSup]
   mono' f g hfg := iSup₂_mono fun t _ ↦ ENNReal.div_le_div_right
-    (lintegral_mono fun s ↦ μ.decreasingRearrangement_mono_ae (AEEqFun.coeFn_le.2 hfg) s) _
+    (μ.integratedDecreasingRearrangement_mono_ae (AEEqFun.coeFn_le.2 hfg) t) _
 
 variable {ψ : ℝ → ℝ} {f g : α →ₘ[μ] ℝ≥0∞} {t : ℝ}
 
 theorem marcinkiewicz_apply (ψ : ℝ → ℝ) (f : α →ₘ[μ] ℝ≥0∞) :
     marcinkiewicz μ ψ f = ⨆ (t : ℝ) (_ : 0 < t),
-      (∫⁻ s in Ioc 0 t, μ.decreasingRearrangement f s) / ENNReal.ofReal (ψ t) :=
+      (μ.integratedDecreasingRearrangement f t) / ENNReal.ofReal (ψ t) :=
   (rfl)
 
 /-- For finite `C`, `‖f‖_{M_ψ} ≤ C` exactly when `∫₀ᵗ f* ≤ C ψ(t)` for every `t > 0`. -/
 theorem marcinkiewicz_le_iff {C : ℝ≥0∞} (hC : C ≠ ∞) :
     marcinkiewicz μ ψ f ≤ C ↔
       ∀ t : ℝ, 0 < t →
-        ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement f s ≤ C * ENNReal.ofReal (ψ t) := by
+        μ.integratedDecreasingRearrangement f t ≤ C * ENNReal.ofReal (ψ t) := by
   simp only [marcinkiewicz_apply, iSup₂_le_iff,
     ENNReal.div_le_iff_le_mul (Or.inr hC) (Or.inl ENNReal.ofReal_ne_top)]
 
 /-- `∫₀ᵗ f* ≤ ‖f‖_{M_ψ} ψ(t)` wherever `ψ(t) > 0`. -/
-theorem setLIntegral_Ioc_decreasingRearrangement_le_marcinkiewicz_mul (f : α →ₘ[μ] ℝ≥0∞)
+theorem integratedDecreasingRearrangement_le_marcinkiewicz_mul (f : α →ₘ[μ] ℝ≥0∞)
     (hψ : 0 < ψ t) :
-    ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement f s ≤
+    μ.integratedDecreasingRearrangement f t ≤
       marcinkiewicz μ ψ f * ENNReal.ofReal (ψ t) := by
   rcases le_or_gt t 0 with ht | ht
-  · simp [Ioc_eq_empty_of_le ht]
+  · rw [μ.integratedDecreasingRearrangement_of_nonpos f ht]
+    exact zero_le
   rw [← ENNReal.div_le_iff_le_mul (Or.inl (ENNReal.ofReal_pos.2 hψ).ne')
     (Or.inl ENNReal.ofReal_ne_top)]
   rw [marcinkiewicz_apply]
@@ -126,8 +127,8 @@ theorem setLIntegral_Ioc_decreasingRearrangement_le_marcinkiewicz_mul (f : α �
 theorem mul_decreasingRearrangement_le_marcinkiewicz_mul (f : α →ₘ[μ] ℝ≥0∞) (hψ : 0 < ψ t) :
     ENNReal.ofReal t * μ.decreasingRearrangement f t ≤
       marcinkiewicz μ ψ f * ENNReal.ofReal (ψ t) :=
-  (μ.mul_decreasingRearrangement_le_setLIntegral_Ioc f t).trans
-    (setLIntegral_Ioc_decreasingRearrangement_le_marcinkiewicz_mul f hψ)
+  (μ.mul_decreasingRearrangement_le_integratedDecreasingRearrangement f t).trans
+    (integratedDecreasingRearrangement_le_marcinkiewicz_mul f hψ)
 
 /-- The weak-type quantity `sup_{t > 0} t f*(t) / ψ(t)` is at most `‖f‖_{M_ψ}`. -/
 theorem iSup_mul_decreasingRearrangement_div_le_marcinkiewicz (ψ : ℝ → ℝ) (f : α →ₘ[μ] ℝ≥0∞) :
@@ -135,25 +136,21 @@ theorem iSup_mul_decreasingRearrangement_div_le_marcinkiewicz (ψ : ℝ → ℝ)
         ENNReal.ofReal t * μ.decreasingRearrangement f t / ENNReal.ofReal (ψ t) ≤
       marcinkiewicz μ ψ f :=
   iSup₂_mono fun t _ ↦
-    ENNReal.div_le_div_right (μ.mul_decreasingRearrangement_le_setLIntegral_Ioc f t) _
+    ENNReal.div_le_div_right
+      (μ.mul_decreasingRearrangement_le_integratedDecreasingRearrangement f t) _
 
 /-- The Marcinkiewicz norm has the Fatou property: if `f n ↑ g` almost everywhere, then
 `‖f n‖_{M_ψ} ↑ ‖g‖_{M_ψ}`. -/
 theorem hasFatouProperty_marcinkiewicz (μ : Measure α) (ψ : ℝ → ℝ) :
     (marcinkiewicz μ ψ).HasFatouProperty := by
   refine hasFatouProperty_iff.2 fun f g hf hg ↦ ?_
-  have hmono : ∀ᵐ x ∂μ, Monotone fun n ↦ f n x := by
-    filter_upwards [ae_all_iff.2 fun m ↦ ae_all_iff.2 fun n ↦ ae_all_iff.2 fun (_ : m ≤ n) ↦
-      AEEqFun.coeFn_le.2 (hf ‹_›)] with x hx
-    exact fun m n hmn ↦ hx m n hmn
-  have hlim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ f n x) atTop (𝓝 (g x)) :=
-    (hmono.and hg).mono fun x hx ↦ hx.2 ▸ tendsto_atTop_iSup hx.1
-  -- Monotone convergence of `∫₀ᵗ (f n)*` for each `t`, then exchange the two suprema.
-  have key (t : ℝ) : ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement g s =
-      ⨆ n, ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (f n) s :=
-    tendsto_nhds_unique (μ.tendsto_lintegral_decreasingRearrangement_of_monotone hmono hlim _)
-      (tendsto_atTop_iSup fun m n hmn ↦ lintegral_mono fun s ↦
-        μ.decreasingRearrangement_mono_ae (AEEqFun.coeFn_le.2 (hf hmn)) s)
+  have hdir : Directed (fun u v : α → ℝ≥0∞ ↦ u ≤ᵐ[μ] v) (fun n ↦ ⇑(f n)) :=
+    fun i j ↦ ⟨max i j, AEEqFun.coeFn_le.2 (hf (le_max_left _ _)),
+      AEEqFun.coeFn_le.2 (hf (le_max_right _ _))⟩
+  have key (t : ℝ) : μ.integratedDecreasingRearrangement g t =
+      ⨆ n, μ.integratedDecreasingRearrangement (f n) t :=
+    (μ.integratedDecreasingRearrangement_congr_ae hg t).trans
+      (μ.integratedDecreasingRearrangement_iSup hdir t)
   simp only [marcinkiewicz_apply, key, ENNReal.iSup_div]
   rw [iSup_comm]
   exact iSup_congr fun t ↦ iSup_comm
@@ -161,7 +158,8 @@ theorem hasFatouProperty_marcinkiewicz (μ : Measure α) (ψ : ℝ → ℝ) :
 /-- The Marcinkiewicz norm is fully symmetric. -/
 theorem isFullySymmetric_marcinkiewicz (μ : Measure α) (ψ : ℝ → ℝ) :
     (marcinkiewicz μ ψ).IsFullySymmetric := isFullySymmetric_iff.2 fun _ _ h ↦
-  iSup₂_mono fun t ht ↦ ENNReal.div_le_div_right (h t ht) _
+  iSup₂_mono fun t ht ↦ ENNReal.div_le_div_right
+    (by simpa only [Measure.integratedDecreasingRearrangement_apply] using h t ht) _
 
 /-- The Marcinkiewicz space `M_ψ(μ)` is complete, by the Fatou property. -/
 instance : CompleteSpace (marcinkiewicz μ ψ).space :=

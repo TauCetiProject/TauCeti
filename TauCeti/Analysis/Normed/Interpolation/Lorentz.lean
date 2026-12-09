@@ -202,8 +202,10 @@ theorem eLorentzNorm_le_kMethodENorm_l1Linfty (hθ : θ ∈ Ioo 0 1)
         rw [toReal_inv_eq_one_sub hθ hp, sub_eq_neg_add, Real.rpow_add_one ht.ne',
           ENNReal.ofReal_mul (Real.rpow_nonneg ht.le _), mul_assoc]
     _ ≤ ENNReal.ofReal (t ^ (-θ)) * ENNReal.ofReal ((l1Linfty 𝕜 E μ).kFunctional t u) :=
-        mul_le_mul_right ((μ.mul_decreasingRearrangement_le_setLIntegral_Ioc _ t).trans
-          (lintegral_decreasingRearrangement_le_ofReal_kFunctional_l1Linfty hu ht.le)) _
+        mul_le_mul_right
+          ((μ.mul_decreasingRearrangement_le_integratedDecreasingRearrangement _ t).trans (by
+            rw [μ.integratedDecreasingRearrangement_apply]
+            exact lintegral_decreasingRearrangement_le_ofReal_kFunctional_l1Linfty hu ht.le)) _
     _ = ‖t ^ (-θ) * (l1Linfty 𝕜 E μ).kFunctional t u‖ₑ := by
         rw [← ENNReal.ofReal_mul (Real.rpow_nonneg ht.le _),
           Real.eNorm_of_nonneg (mul_nonneg (Real.rpow_nonneg ht.le _) (kFunctional_nonneg ht.le))]
