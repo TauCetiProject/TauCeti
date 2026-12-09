@@ -137,8 +137,8 @@ theorem quotientSpanNatCastOmegaSubEquiv_mk (hr : (N : ℤ) ∣ r ^ 2 - b * r - 
     (x : QuadraticAlgebra ℤ a b) :
     quotientSpanNatCastOmegaSubEquiv hr (Ideal.Quotient.mk _ x) =
       ((x.re + x.im * r : ℤ) : ZMod N) := by
-  -- The class of `x` is sent to `lift ⟨r, _⟩ x` by definition of the quotient equivalences.
-  exact lift_intCast_apply _ x
+  rw [quotientSpanNatCastOmegaSubEquiv, RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk,
+    AlgEquiv.coe_toRingEquiv, Ideal.quotientKerAlgEquivOfSurjective_mk, lift_intCast_apply]
 
 /-- The inverse of `quotientSpanNatCastOmegaSubEquiv` sends `(k : ZMod N)` to the class of `k`.
 Not a simp lemma: `map_intCast` already rewrites both sides to the integer cast `k`. -/
