@@ -60,17 +60,21 @@ private theorem radial_integral_inv_enorm_sq {ω : E} (hω : ‖ω‖ = 1) {n : 
     exact (hfc.comp_left (g := fun t : ℝ ↦ t ^ 2) (by simp)).mul_left
   rw [ofReal_integral_eq_lintegral_ofReal hA.integrableOn
     (ae_restrict_of_forall_mem measurableSet_Ioi fun r hr ↦ by
-      have : (0 : ℝ) < r := hr
+      have : (0 : ℝ) < r := mem_Ioi.mp hr
       positivity)]
   refine setLIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_
   have hrω : ‖r • ω‖ₑ = ENNReal.ofReal r := by
     rw [← ofReal_norm, norm_smul, hω, mul_one, Real.norm_of_nonneg hr.le]
   have hpow : r ^ (n - 1) = r ^ (n - 3) * r ^ 2 := by
     rw [← pow_add]; congr 1; omega
-  rw [hrω, ← ENNReal.ofReal_inv_of_pos hr, ← ENNReal.ofReal_pow (by positivity),
-    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity), hpow]
-  congr 1
-  field_simp
+  rw [hrω]
+  have hcancel : r ^ (n - 1) * (r⁻¹ ^ 2 * f r ^ 2) = r ^ (n - 3) * f r ^ 2 := by
+    rw [hpow]
+    field_simp
+  simpa only [ENNReal.ofReal_mul (pow_nonneg hr.le _),
+    ENNReal.ofReal_mul (sq_nonneg _), ENNReal.ofReal_pow (inv_nonneg.mpr hr.le),
+    ENNReal.ofReal_inv_of_pos hr] using
+    congrArg ENNReal.ofReal hcancel
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Nontrivial E] in
 private theorem hardy_ray {ζ : E → ℝ} (hζ : ContDiff ℝ 1 ζ) (hc : HasCompactSupport ζ)
@@ -96,7 +100,7 @@ private theorem hardy_ray {ζ : E → ℝ} (hζ : ContDiff ℝ 1 ζ) (hc : HasCo
         ENNReal.ofReal (‖fderiv ℝ ζ (r • ω)‖ ^ 2) := by
     rw [ofReal_integral_eq_lintegral_ofReal hD.integrableOn
       (ae_restrict_of_forall_mem measurableSet_Ioi fun r hr ↦ by
-        have : (0 : ℝ) < r := hr
+        have : (0 : ℝ) < r := mem_Ioi.mp hr
         positivity)]
     refine setLIntegral_mono' measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_
     rw [← ENNReal.ofReal_mul (by positivity)]
@@ -169,8 +173,8 @@ theorem lintegral_inv_enorm_sq_mul_sq_eq_top (μ : Measure E) [μ.IsAddHaarMeasu
     have hpos : 0 < ENNReal.ofReal (ζ 0 ^ 2) := ENNReal.ofReal_pos.mpr (sq_pos_of_ne_zero h0)
     have heq : ∀ x : E, ‖x‖ₑ⁻¹ ^ 2 * ENNReal.ofReal (ζ x ^ 2) = ∞ := by
       intro x
-      rw [Subsingleton.elim x 0, eNorm_zero, ENNReal.inv_zero, ENNReal.top_pow (by decide),
-        ENNReal.top_mul hpos.ne']
+      rw [Subsingleton.elim x 0]
+      simp [hpos.ne']
     simpa only [heq, lintegral_const] using
       ENNReal.top_mul (Measure.measure_univ_ne_zero.mpr (NeZero.ne μ))
 
