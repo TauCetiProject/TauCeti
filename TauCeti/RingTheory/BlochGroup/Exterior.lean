@@ -11,6 +11,7 @@ import Mathlib.Algebra.Field.ZMod
 import Mathlib.FieldTheory.IsAlgClosed.Basic
 import Mathlib.NumberTheory.Padics.PadicVal.Basic
 import Mathlib.RingTheory.IntegralDomain
+import Mathlib.RingTheory.ZMod.UnitsCyclic
 import TauCeti.RingTheory.BlochGroup.InversionSymbol
 
 /-!
@@ -202,8 +203,8 @@ theorem diagClass_map (f : A →+* B) (ξ : exteriorBlochGroup A) :
   rw [diagClass_eq_iff, coe_map, preBloch.boundary_map, ← diagModTwo_diagClass]
   obtain ⟨a, ha⟩ := elementaryTwoQuotientMk_surjective (diagClass A ξ)
   rw [← ha, elementaryTwoQuotientMap_mk, diagModTwo_elementaryTwoQuotientMk,
-    diagModTwo_elementaryTwoQuotientMk, antisymSquare.map_mk]
-  rfl
+    diagModTwo_elementaryTwoQuotientMk, antisymSquare.map_mk, AddMonoidHom.coe_toIntLinearMap,
+    MonoidHom.toAdditive_apply_apply, toMul_ofMul]
 
 variable (A) in
 /-- **The Bloch group in the exterior Bloch group.** The sequence
@@ -305,9 +306,7 @@ group is all of `P(𝔽₅)`, since `𝔽₅ˣ` is cyclic, while the symbol `[3]
 its boundary is the diagonal class `3 ∧ 3`, which is nonzero because `3` is not a square in
 `𝔽₅`. -/
 example : blochGroup (ZMod 5) < exteriorBlochGroup (ZMod 5) := by
-  have : IsCyclic (ZMod 5)ˣ := by
-    have : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
-    infer_instance
+  have : IsCyclic (ZMod 5)ˣ := ZMod.isCyclic_units_prime Nat.prime_five
   refine lt_of_le_of_ne (blochGroup_le_exteriorBlochGroup _) fun h ↦ ?_
   have h3 : preBlochSymbol (3 : ZMod 5) ∈ blochGroup (ZMod 5) := by
     rw [h, exteriorBlochGroup_eq_top]
@@ -352,6 +351,12 @@ example : preBlochInvSymbol (2 : ℚ) ∉ exteriorBlochGroup ℚ := by
     map_zero] at h2
   have hv : padicValRat 2 2 = 1 := by simpa using padicValRat.self (p := 2) one_lt_two
   have hnonneg : ¬(2 : ℚ) < 0 := by norm_num
-  simp [ω, s, v, hv, hnonneg, padicValRat.neg] at h2
+  -- Unfold `ω`, `s` and `v` at `2` and `-2`, which leaves `s 2 v (-2) + v 2 s (-2) = 0` in
+  -- `ZMod 2`, then evaluate the signs and the valuations: the left side is `1`.
+  simp only [ω, s, v, LinearMap.add_apply, LinearMap.compl₁₂_apply, LinearMap.mul_apply_apply,
+    AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.mk'_apply, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.cons_val_fin_one, toMul_ofMul, Units.val_mk0, Units.val_neg,
+    padicValRat.neg, hv, Int.cast_one] at h2
+  norm_num [hnonneg] at h2
 
 end TauCeti

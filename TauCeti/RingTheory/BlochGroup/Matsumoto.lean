@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Group.ElementaryTwoQuotient.Basic
 public import TauCeti.RingTheory.BlochGroup.Basic
 public import TauCeti.RingTheory.MilnorK.SteinbergPairing
 import TauCeti.FieldTheory.MilnorK.FiniteField
@@ -124,13 +123,6 @@ theorem toSymbolGroup_map {K : Type*} [Field K] (f : F →+* K)
     toSymbolGroup K (map (Units.map (f : F →* K)).toAdditive.toIntLinearMap z) =
       SymbolGroup.map f (toSymbolGroup F z) :=
   congr($(toSymbolGroup_comp_map f) z)
-
-/-- The diagonal map `G/G² → antisymSquare ℤ (Additive G)` sends the class of `g` to `g ∧ g`. -/
-@[simp]
-theorem diagModTwo_elementaryTwoQuotientMk {G : Type*} [CommGroup G] (g : G) :
-    diagModTwo (Additive G) (elementaryTwoQuotientMk g) = mk ℤ _ (ofMul g) (ofMul g) := by
-  rw [elementaryTwoQuotientMk_eq_mkQ, ← diag_apply]
-  exact diagModTwo_mkQ (ofMul g)
 
 end antisymSquare
 
