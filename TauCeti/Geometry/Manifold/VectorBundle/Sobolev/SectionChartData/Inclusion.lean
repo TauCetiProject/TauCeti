@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.SectionChartData.Basic
 import Mathlib.Analysis.Normed.Operator.Banach
-import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Bilinear
 
 /-!
 # Inclusions between Sobolev sections are bounded
@@ -24,9 +24,9 @@ bound. Contrapositively, to show that `W^{k,p}` sections are not all in `W^{k',q
 show that no bounded operator `W^{k,p} → W^{k',q}` keeps the chart data, which is a statement about
 norms.
 
-The chart data of the two spaces are `Lᵖ` and `L^q` functions on the chart images. A sequence
-converging in both spaces converges in measure in both, so the two limits agree almost everywhere
-(`MeasureTheory.tendstoInMeasure_ae_unique`), which is the closed graph condition of
+The chart data of a limit of Sobolev sections are almost everywhere limits of chart data
+(`TauCeti.SectionChartData.chartValueL_ae_eq_of_tendsto`). So for a sequence converging in both
+spaces the two limits have the same chart data, which is the closed graph condition of
 `LinearMap.continuous_of_seq_closed_graph`.
 -/
 
@@ -76,20 +76,12 @@ theorem exists_continuousLinearMap_chartValueL_ae_eq_of_forall_exists
           Lp.coeFn_smul c (C.chartValueL μ p k i w)] with y h₁ h₂ h₃ h₄
         simp only [Submodule.coe_smul, map_smul, RingHom.id_apply] at h₁ ⊢
         rw [h₁, h₃, h₄, Pi.smul_apply, Pi.smul_apply, h₂] }
-  -- The graph of `f` is closed: limits in both spaces converge in measure on every chart image,
-  -- where the chart data of the two sequences agree.
+  -- The graph of `f` is closed: chart data of limits in both spaces are limits of chart data,
+  -- which agree along the sequence.
   refine ⟨⟨L, L.continuous_of_seq_closed_graph fun u w v hu hv ↦
     eq_of_chartValueL_ae_eq fun i ↦ ?_⟩, hf⟩
-  have h₁ : TendstoInMeasure (μ.restrict (C.image i))
-      (fun n ↦ C.chartValueL μ p k i (u n)) atTop (C.chartValueL μ p k i w) :=
-    tendstoInMeasure_of_tendsto_Lp
-      ((((C.chartValueL μ p k i).continuous.comp continuous_subtypeVal).tendsto w).comp hu)
-  have h₂ : TendstoInMeasure (μ.restrict (C.image i))
-      (fun n ↦ C.chartValueL μ p k i (u n)) atTop (C.chartValueL μ q k' i v) :=
-    (tendstoInMeasure_of_tendsto_Lp
-      ((((C.chartValueL μ q k' i).continuous.comp continuous_subtypeVal).tendsto v).comp
-        hv)).congr_left fun n ↦ hf (u n) i
-  exact (tendstoInMeasure_ae_unique h₂ h₁).trans (hf w i).symm
+  exact (chartValueL_ae_eq_of_tendsto (C' := C) (i' := i) subset_rfl
+    (fun _ ↦ ContinuousLinearMap.id ℝ F) hu hv fun n ↦ hf (u n) i).trans (hf w i).symm
 
 end SectionChartData
 
