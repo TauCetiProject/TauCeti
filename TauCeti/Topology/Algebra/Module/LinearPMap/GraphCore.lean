@@ -28,6 +28,9 @@ the graph of the restriction contains the whole graph,
 `LinearPMap.IsClosed.hasCore_iff_graph_subset_closure`. A closed partial map is also
 its own closure, `LinearPMap.IsClosed.closure_eq`.
 
+The theorem `LinearPMap.HasCore.mono` states that enlarging a core inside the original domain
+keeps it a core.
+
 ## Provenance
 
 Adapted from the graph-limit argument in the Apache-2.0 DKPS formalization

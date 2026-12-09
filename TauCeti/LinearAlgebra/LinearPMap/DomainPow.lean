@@ -24,9 +24,15 @@ The intended consumer is the theory of strongly continuous semigroups, where `D(
 infinitesimal generator `A` is the space of vectors whose orbit is `n` times continuously
 differentiable, and where the density of every `D(Aⁿ)` is the standard regularisation statement.
 
+The iterate action `Aⁿ : D(Aⁿ) →ₗ E` records the actual value on its natural domain.
+Its two recursion identities and domain-extension criterion relate successive iterates.
+
 ## Main declarations
 
 * `LinearPMap.domainPow`: the submodule `D(Aⁿ)`, written `A.domainPow n`.
+* `LinearPMap.domainPowAction`: the iterate action on its natural domain.
+* `LinearPMap.domainPowAction_succ_eq_apply`: `Aⁿ⁺¹ x = A (Aⁿ x)`.
+* `LinearPMap.domainPowAction_mem_domain_iff`: the next iterate's admission criterion.
 * `LinearPMap.mem_domainPow_succ`: the recursive membership criterion defining it.
 * `LinearPMap.domainPow_antitone`: `D(Aⁿ)` decreases with `n`.
 * `LinearPMap.apply_mem_domainPow`: `A` maps `D(Aⁿ⁺¹)` into `D(Aⁿ)`.
@@ -99,7 +105,7 @@ theorem apply_mem_domainPow {A : E →ₗ.[R] E} {n : ℕ} {x : E} (hx : x ∈ d
 theorem domainPowAction_zero (A : E →ₗ.[R] E) (x : A.domainPow 0) :
     A.domainPowAction 0 x = (x : E) := rfl
 
-/-- Admit the first original action before the recursive call on its image. -/
+/-- The iterate identity `Aⁿ⁺¹ x = Aⁿ (A x)` holds on `D(Aⁿ⁺¹)`. -/
 theorem domainPowAction_succ (A : E →ₗ.[R] E) (n : ℕ) (x : A.domainPow (n + 1)) :
     A.domainPowAction (n + 1) x = A.domainPowAction n
       ⟨A ⟨x, A.domainPow_succ_le_domain n x.property⟩,
@@ -118,7 +124,7 @@ theorem domainPowAction_mem_domain_iff (A : E →ₗ.[R] E) (n : ℕ) (x : A.dom
       ⟨A.domainPow_succ_le_domain n x.property, h⟩,
       fun h => apply_mem_domainPow h⟩
 
-/-- The original action on the last iterate agrees with the right-recursive definition. -/
+/-- The iterate identity `Aⁿ⁺¹ x = A (Aⁿ x)` holds on `D(Aⁿ⁺¹)`. -/
 theorem domainPowAction_succ_eq_apply (A : E →ₗ.[R] E) (n : ℕ)
     (x : A.domainPow (n + 1)) :
     A.domainPowAction (n + 1) x = A

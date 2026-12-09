@@ -14,9 +14,10 @@ import Mathlib.Analysis.Normed.Group.InfiniteSum
 # Natural iterated domains of a spectral integral
 
 Every spectral cutoff for an arbitrary measurable symbol lies in every natural iterated domain.
-The finite domains and their intersection are dense, and the intersection is
-a graph core of the original closed spectral integral. The original partial
-map, `LinearPMap.domainPow` and `LinearPMap.HasCore` are retained.
+The finite domains and their intersection are dense, and the intersection is a graph core.
+Cutoff iterates equal powers of the truncated bounded integral and satisfy
+`‖Aⁿ P_M x‖ ≤ Mⁿ ‖P_M x‖`. The factorial-weighted series
+`Σ rⁿ/n! · ‖Aⁿ P_M x‖` is summable, so cutoff vectors are entire.
 
 ## References
 
@@ -63,14 +64,14 @@ theorem dense_iInf_spectralIntegral_domainPow (P : ProjValMeasure X H)
     (Eventually.of_forall fun M : ℝ => (Submodule.mem_iInf _).mpr fun n =>
       P.proj_norm_le_mem_spectralIntegral_domainPow hf M n x)
 
-/-- Every finite natural iterated domain is dense, by inclusion of their dense intersection. -/
+/-- Every natural iterated domain `D(Aⁿ)` of the spectral integral is dense. -/
 theorem dense_spectralIntegral_domainPow (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f) (n : ℕ) :
     Dense ((P.spectralIntegral f hf).domainPow n : Set H) :=
   (P.dense_iInf_spectralIntegral_domainPow hf).mono fun _ hx =>
     ((Submodule.mem_iInf _).mp hx) n
 
-/-- The common power domain contains the existing spectral cutoff-range graph core. -/
+/-- The intersection of all natural iterated domains is a core of the spectral integral. -/
 theorem spectralIntegral_hasCore_iInf_domainPow (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f) :
     (P.spectralIntegral f hf).HasCore (⨅ n : ℕ, (P.spectralIntegral f hf).domainPow n) := by
