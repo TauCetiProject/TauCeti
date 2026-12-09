@@ -36,9 +36,11 @@ monic polynomial with root multiset `s`. This file records elementary estimates 
 * `TauCeti.exp_add_log_norm_prod_sub_mul`, `TauCeti.exp_two_mul_add_log_norm_prod_sub_mul_sq`:
   absorbing the nonvanishing factor over `F` of `∏_{a ∈ N + F} (w - a)` into an exponential
   `exp (u + log |∏_{a ∈ F} (w - a)|)`;
-* `TauCeti.abs_log_norm_prod_sub_sub_log_norm_prod_sub_le`: on the disc of radius `3 R` about
-  `z₀`, `log |∏ (w - a)|` stays within `card s · log 4` of its value at `z₀` when the points of `s`
-  are at distance at least `4 R` from `z₀`;
+* `TauCeti.norm_prod_sub_le_pow_mul_norm_prod_sub`: `|∏ (v - a)| ≤ k ^ card s |∏ (v' - a)|` when
+  `|v - a| ≤ k |v' - a|` for every point `a` of `s`;
+* `TauCeti.abs_log_norm_prod_sub_sub_log_norm_prod_sub_le`: on the closed disc of radius `r` about
+  `z₀`, `log |∏ (w - a)|` stays within `card s · log (ρ / (ρ - r))` of its value at `z₀` when the
+  points of `s` are at distance at least `ρ > r` from `z₀`;
 * `TauCeti.norm_deriv_prod_sub_le`: **Cauchy's estimate**, for complex points within `R` of `z₀`,
   bounds its derivative at `z₀` by `(2 R) ^ card s / R`;
 * `TauCeti.contDiffAt_log_norm_prod_sub`, `TauCeti.harmonicAt_log_norm_prod_sub`: over `ℂ`, off
@@ -138,38 +140,43 @@ theorem exp_two_mul_add_log_norm_prod_sub_mul_sq {N F : Multiset 𝕜} {u : ℝ}
   have hsq (v : ℝ) : Real.exp (2 * v) = Real.exp v ^ 2 := by rw [sq, ← Real.exp_add, two_mul]
   rw [hsq, hsq, ← mul_pow, ← mul_pow, exp_add_log_norm_prod_sub_mul hw]
 
+/-- **Comparing two products factor by factor.** If `|v - a| ≤ k |v' - a|` for every point `a`
+of `s`, then `|∏_{a ∈ s} (v - a)| ≤ k ^ card s · |∏_{a ∈ s} (v' - a)|`. -/
+theorem norm_prod_sub_le_pow_mul_norm_prod_sub {v v' : 𝕜} {k : ℝ}
+    (h : ∀ a ∈ s, ‖v - a‖ ≤ k * ‖v' - a‖) :
+    ‖(s.map fun a ↦ v - a).prod‖ ≤ k ^ Multiset.card s * ‖(s.map fun a ↦ v' - a).prod‖ := by
+  rw [Multiset.norm_prod, Multiset.map_map, Multiset.norm_prod, Multiset.map_map]
+  exact Multiset.prod_map_le_pow_mul_prod_map (fun a _ ↦ norm_nonneg _) h
+
 /-- **The far product varies by a bounded factor.** If the points of `s` are at distance at least
-`4 R` from `z₀`, then on the closed disc of radius `3 R` about `z₀` each factor `w - a` is within
-the factor `4` of `z₀ - a`, so
-`|log |∏_{a ∈ s} (w - a)| - log |∏_{a ∈ s} (z₀ - a)|| ≤ card s · log 4`. -/
-theorem abs_log_norm_prod_sub_sub_log_norm_prod_sub_le {R : ℝ} (hs : ∀ a ∈ s, 4 * R ≤ ‖z₀ - a‖)
-    (hw : w ∈ closedBall z₀ (3 * R)) :
+`ρ` from `z₀` and `r < ρ`, then on the closed disc of radius `r` about `z₀` each factor `w - a` is
+within the factor `ρ / (ρ - r)` of `z₀ - a`, in either direction, so
+`|log |∏_{a ∈ s} (w - a)| - log |∏_{a ∈ s} (z₀ - a)|| ≤ card s · log (ρ / (ρ - r))`. -/
+theorem abs_log_norm_prod_sub_sub_log_norm_prod_sub_le {r ρ : ℝ} (hs : ∀ a ∈ s, ρ ≤ ‖z₀ - a‖)
+    (hw : w ∈ closedBall z₀ r) (hrρ : r < ρ) :
     |Real.log ‖(s.map fun a ↦ w - a).prod‖ - Real.log ‖(s.map fun a ↦ z₀ - a).prod‖| ≤
-      Multiset.card s * Real.log 4 := by
-  have hwz : ‖w - z₀‖ ≤ 3 * R := by rw [← dist_eq_norm]; exact mem_closedBall.1 hw
-  have hR : 0 ≤ R := by linarith [norm_nonneg (w - z₀)]
-  have hlog4 : 0 ≤ Multiset.card s * Real.log 4 :=
-    mul_nonneg (Nat.cast_nonneg _) (Real.log_nonneg (by norm_num))
-  rcases hR.eq_or_lt with rfl | hR
-  · obtain rfl : w = z₀ := by rw [← sub_eq_zero, ← norm_eq_zero]; linarith [norm_nonneg (w - z₀)]
-    simpa using hlog4
-  have hw₀ := norm_pos_iff.2 (prod_sub_ne_zero_of_mem_ball hs
-    (closedBall_subset_ball (by linarith) hw))
-  have hz₀ := norm_pos_iff.2 (prod_sub_ne_zero_of_mem_ball hs (mem_ball_self (by linarith)))
-  -- Each factor changes by at most the factor `4` between `z₀` and `w`, in either direction.
-  have hle (v v' : 𝕜) (hv : ∀ a ∈ s, ‖v - a‖ ≤ 4 * ‖v' - a‖) :
-      ‖(s.map fun a ↦ v - a).prod‖ ≤ 4 ^ Multiset.card s * ‖(s.map fun a ↦ v' - a).prod‖ := by
-    rw [Multiset.norm_prod, Multiset.map_map, Multiset.norm_prod, Multiset.map_map]
-    exact Multiset.prod_map_le_pow_mul_prod_map (fun a _ ↦ norm_nonneg _) hv
-  have h₁ := hle z₀ w fun a ha ↦ by
-    have := norm_sub_le_norm_sub_add_norm_sub z₀ w a
-    rw [norm_sub_rev z₀ w] at this
-    linarith [hs a ha]
-  have h₂ := hle w z₀ fun a ha ↦ by
-    have := norm_sub_le_norm_sub_add_norm_sub w z₀ a
-    linarith [hs a ha]
-  have hlog (t t' : ℝ) (ht : 0 < t) (ht' : 0 < t') (h : t ≤ 4 ^ Multiset.card s * t') :
-      Real.log t ≤ Multiset.card s * Real.log 4 + Real.log t' := by
+      Multiset.card s * Real.log (ρ / (ρ - r)) := by
+  have hwz : ‖w - z₀‖ ≤ r := by rw [← dist_eq_norm]; exact mem_closedBall.1 hw
+  have hr : 0 ≤ r := (norm_nonneg _).trans hwz
+  have hρ : 0 < ρ := hr.trans_lt hrρ
+  have hρr : 0 < ρ - r := sub_pos.2 hrρ
+  have hw₀ := norm_pos_iff.2 (prod_sub_ne_zero_of_mem_ball hs (closedBall_subset_ball hrρ hw))
+  have hz₀ := norm_pos_iff.2 (prod_sub_ne_zero_of_mem_ball hs (mem_ball_self hρ))
+  -- Each factor changes by at most the factor `ρ / (ρ - r)` between `z₀` and `w`.
+  have h₁ := norm_prod_sub_le_pow_mul_norm_prod_sub (s := s) (v := z₀) (v' := w)
+    (k := ρ / (ρ - r)) fun a ha ↦ by
+      have := norm_sub_le_norm_sub_add_norm_sub z₀ w a
+      rw [norm_sub_rev z₀ w] at this
+      rw [div_mul_eq_mul_div, le_div_iff₀ hρr]
+      nlinarith [mul_nonneg hr (sub_nonneg.2 (hs a ha))]
+  have h₂ := norm_prod_sub_le_pow_mul_norm_prod_sub (s := s) (v := w) (v' := z₀)
+    (k := ρ / (ρ - r)) fun a ha ↦ by
+      have := norm_sub_le_norm_sub_add_norm_sub w z₀ a
+      rw [div_mul_eq_mul_div, le_div_iff₀ hρr]
+      nlinarith [mul_nonneg hr (sub_nonneg.2 (hs a ha))]
+  have hlog (t t' : ℝ) (ht : 0 < t) (ht' : 0 < t')
+      (h : t ≤ (ρ / (ρ - r)) ^ Multiset.card s * t') :
+      Real.log t ≤ Multiset.card s * Real.log (ρ / (ρ - r)) + Real.log t' := by
     rw [← Real.log_pow, ← Real.log_mul (by positivity) ht'.ne']
     exact Real.log_le_log ht h
   rw [abs_sub_le_iff]

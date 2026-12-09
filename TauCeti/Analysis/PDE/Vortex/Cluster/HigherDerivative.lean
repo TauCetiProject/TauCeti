@@ -800,9 +800,8 @@ private theorem sectionValue_eq_conj_mul_and_mul_eq_norm {x y₁ y₂ : ℂ → 
   · rw [sectionValue_gaugeTransform, sectionValue_gaugeTransform, hα z]
     linear_combination (-(h z * sectionValue y₁ z * sectionValue y₂ z)) *
       (conj (g₂ z : ℂ) * g₂ z * hconj g₁ + hconj g₂)
-  · rw [Pi.mul_apply, Pi.mul_apply, Circle.coe_mul, Circle.coe_mul, norm_mul, norm_mul,
-      Complex.norm_conj, Complex.norm_conj, Circle.norm_coe, Circle.norm_coe, mul_one, mul_one,
-      ← hu z]
+  · simp only [Pi.mul_apply, Circle.coe_mul, norm_mul, Complex.norm_conj, Circle.norm_coe, mul_one]
+    rw [← hu z]
     linear_combination (u z : ℂ) * h z * (conj (g₂ z : ℂ) * g₂ z * hconj g₁ + hconj g₂)
 
 /-- **A split vortex is exponentially close to its clusters, with no bound on the clusters.** Let

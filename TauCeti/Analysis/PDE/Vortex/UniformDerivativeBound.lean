@@ -537,26 +537,6 @@ theorem exists_energyDensity_le (m : ℕ) :
 
 open scoped Nat
 
-/-- **The derivatives of `exp V`.** If `|V (w)| ≤ ε` and the derivatives of order at most `n` of
-`V` at `w` are at most `C`, the derivatives of order at most `n` of `exp V` at `w` are at most
-`n! exp ε max 1 C ^ (n + 1)`. -/
-private theorem norm_iteratedFDeriv_exp_le {V : ℂ → ℝ} {w : ℂ} {n : ℕ}
-    (hV : ContDiffAt ℝ n V w) {ε C : ℝ} (hε : |V w| ≤ ε)
-    (hC : ∀ i ≤ n, ‖iteratedFDeriv ℝ i V w‖ ≤ C) :
-    ∀ i ≤ n, ‖iteratedFDeriv ℝ i (fun y ↦ Real.exp (V y)) w‖ ≤
-      n ! * Real.exp ε * max 1 C ^ (n + 1) := by
-  intro i hi
-  have hC₀ : 0 ≤ C := (norm_nonneg _).trans (hC 0 (Nat.zero_le _))
-  have hM : 1 ≤ max 1 C := le_max_left _ _
-  refine ((hV.of_le (by exact_mod_cast hi)).norm_iteratedFDeriv_exp_comp_le hC₀
-    fun j _ hj ↦ hC j (hj.trans hi)).trans ?_
-  have h₁ : (i ! : ℝ) ≤ n ! := by exact_mod_cast Nat.factorial_le hi
-  have h₂ : Real.exp (V w) ≤ Real.exp ε := Real.exp_le_exp.2 ((le_abs_self _).trans hε)
-  have h₃ : max C (C ^ i) ≤ max 1 C ^ (n + 1) :=
-    max_le ((le_max_right 1 C).trans (le_self_pow₀ hM (by omega)))
-      ((pow_le_pow_left₀ hC₀ (le_max_right 1 C) i).trans (pow_le_pow_right₀ hM (by omega)))
-  gcongr
-
 /-- **The derivatives of `exp (2 U)`.** If `|U (w)| ≤ ε` and the derivatives of order at most `n` of
 `U` at `w` are at most `C`, the derivatives of order at most `n` of `exp (2 U)` at `w` are at most
 `n! exp (2 ε) max 1 (2 C) ^ (n + 1)`. -/
@@ -565,14 +545,12 @@ private theorem norm_iteratedFDeriv_exp_two_mul_le {U : ℂ → ℝ} {w : ℂ} {
     (hC : ∀ i ≤ n, ‖iteratedFDeriv ℝ i U w‖ ≤ C) :
     ∀ i ≤ n, ‖iteratedFDeriv ℝ i (fun y ↦ Real.exp (2 * U y)) w‖ ≤
       n ! * Real.exp (2 * ε) * max 1 (2 * C) ^ (n + 1) := by
-  refine norm_iteratedFDeriv_exp_le (V := fun y ↦ 2 * U y) (contDiffAt_const.mul hU) ?_
-    fun j hj ↦ ?_
-  · rw [abs_mul, abs_two]
-    linarith
-  · rw [show (fun y ↦ 2 * U y) = fun y ↦ (2 : ℝ) • U y by funext y; rw [smul_eq_mul],
-      iteratedFDeriv_const_smul_apply' (hU.of_le (by exact_mod_cast hj)), norm_smul,
-      Real.norm_two]
-    exact mul_le_mul_of_nonneg_left (hC j hj) (by norm_num)
+  refine (contDiffAt_const.mul hU).norm_iteratedFDeriv_exp_comp_le_max_one_pow
+    (f := fun y ↦ 2 * U y) (by linarith [le_abs_self (U w)]) fun j _ hj ↦ ?_
+  rw [show (fun y ↦ 2 * U y) = fun y ↦ (2 : ℝ) • U y by funext y; rw [smul_eq_mul],
+    iteratedFDeriv_const_smul_apply' (hU.of_le (by exact_mod_cast hj)), norm_smul,
+    Real.norm_two]
+  exact mul_le_mul_of_nonneg_left (hC j hj) (by norm_num)
 
 /-- If `U` is smooth near every point of an open set `s`, then `exp (2 U)` is `Cⁿ` on `s`. -/
 private theorem contDiffOn_exp_two_mul {U : ℂ → ℝ} {s : Set ℂ} {n : ℕ}
@@ -783,7 +761,7 @@ private theorem norm_iteratedFDeriv_inv_mul_prod_sub_le {N F : Multiset ℂ} {z�
     ‖iteratedFDeriv ℝ i
         (fun v ↦ (F.map fun a ↦ z₀ - a).prod⁻¹ * ((N + F).map fun a ↦ v - a).prod) w‖ ≤
       n ! * (5 * R) ^ Multiset.card (N + F) := by
-  set c₀ := (F.map fun a ↦ z₀ - a).prod with hc₀_def
+  set c₀ := (F.map fun a ↦ z₀ - a).prod
   have hR₀ : 0 < R := by linarith
   have hc₀ : 0 < ‖c₀‖ :=
     norm_pos_iff.2 (prod_sub_ne_zero_of_mem_ball hF (mem_ball_self (by linarith)))
@@ -797,12 +775,10 @@ private theorem norm_iteratedFDeriv_inv_mul_prod_sub_le {N F : Multiset ℂ} {z�
       N.norm_prod_map_le_pow_card (fun a ↦ v - a) fun a ha ↦ by
         have := norm_sub_le_norm_sub_add_norm_sub v z₀ a
         linarith [hN a ha]
-    have hFb : ‖(F.map fun a ↦ v - a).prod‖ ≤ 2 ^ Multiset.card F * ‖c₀‖ := by
-      rw [hc₀_def, Multiset.norm_prod, Multiset.map_map, Multiset.norm_prod, Multiset.map_map]
-      refine Multiset.prod_map_le_pow_mul_prod_map (fun a _ ↦ norm_nonneg _) fun a ha ↦ ?_
-      have := norm_sub_le_norm_sub_add_norm_sub v z₀ a
-      simp only [Function.comp_apply]
-      linarith [hF a ha]
+    have hFb : ‖(F.map fun a ↦ v - a).prod‖ ≤ 2 ^ Multiset.card F * ‖c₀‖ :=
+      norm_prod_sub_le_pow_mul_norm_prod_sub fun a ha ↦ by
+        have := norm_sub_le_norm_sub_add_norm_sub v z₀ a
+        linarith [hF a ha]
     have h2 : (2 : ℝ) ^ Multiset.card F ≤ (5 * R) ^ Multiset.card F :=
       pow_le_pow_left₀ (by norm_num) (by linarith) _
     rw [norm_mul, norm_inv, Multiset.map_add, Multiset.prod_add, norm_mul, Multiset.card_add,
@@ -842,7 +818,8 @@ private theorem abs_add_log_norm_prod_center_sub_le {N F : Multiset ℂ} {u : �
     |u w + Real.log ‖(F.map fun a ↦ z₀ - a).prod‖| ≤
       amplitudeBound (Multiset.card (N + F)) R + Multiset.card (N + F) * Real.log 4 := by
   have h₁ := abs_add_log_norm_prod_sub_le hu hΔ hbc hle hR hN hF hw
-  have h₂ := abs_log_norm_prod_sub_sub_log_norm_prod_sub_le hF hw
+  have h₂ := abs_log_norm_prod_sub_sub_log_norm_prod_sub_le hF hw (by linarith)
+  rw [show 4 * R / (4 * R - 3 * R) = 4 by field_simp; ring] at h₂
   have h₃ : (Multiset.card F : ℝ) * Real.log 4 ≤ Multiset.card (N + F) * Real.log 4 :=
     mul_le_mul_of_nonneg_right (by exact_mod_cast Multiset.card_le_card (Multiset.le_add_left F N))
       (Real.log_nonneg (by norm_num))
@@ -933,8 +910,8 @@ private theorem exists_norm_iteratedFDeriv_exp_mul_prod_sub_le_of_annulus (m n :
     (hE.smul hGn).contDiffAt, norm_smul, norm_div, norm_real, norm_norm, div_self hc₀.ne', one_mul]
   exact norm_iteratedFDeriv_smul_le_of_uniform_bounds isOpen_univ (Set.mem_univ z₀)
     hE.contDiffOn hGn.contDiffOn
-    (norm_iteratedFDeriv_exp_le (hVs.contDiffAt.of_le (by simp)) (hVε z₀ hz₀) fun i hi ↦
-      hCz i hi z₀ (mem_closedBall_self (by positivity)))
+    ((hVs.contDiffAt.of_le (by simp)).norm_iteratedFDeriv_exp_comp_le_max_one_pow
+      (le_of_abs_le (hVε z₀ hz₀)) fun i _ hi ↦ hCz i hi z₀ (mem_closedBall_self (by positivity)))
     (fun i hi ↦ hGb i hi z₀ hz₀) n le_rfl
 
 /-- **Uniform bounds on the section in the amplitude gauge.** For every degree `m` there are
