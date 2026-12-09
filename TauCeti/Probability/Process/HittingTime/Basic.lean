@@ -29,8 +29,10 @@ set between two times depends only on the path at the times in between
 Mathlib's attainment and stopping-time lemmas for `MeasureTheory.hittingAfter` assume well-founded
 time, which excludes the integers. On `ℤ` the entrance times after `n` are bounded below by `n`, so
 a process that enters `s` after `n` lies in `s` at its first entrance time
-(`MeasureTheory.hittingAfter_mem_set_int`), and the first entrance time is a stopping time once the
-entrance events after `n` are measurable at their own times
+(`MeasureTheory.hittingAfter_mem_set_int`). The first entrance time is at most `i` exactly when
+the process enters `s` during `[n, i]` (`MeasureTheory.hittingAfter_le_iff_int`), and equals `j`
+exactly when `j` is an entrance time preceded by none (`MeasureTheory.hittingAfter_eq_iff_int`).
+It is a stopping time once the entrance events after `n` are measurable at their own times
 (`MeasureTheory.isStoppingTime_hittingAfter_int`).
 
 ## Main statements
@@ -42,8 +44,10 @@ entrance events after `n` are measurable at their own times
 * `MeasureTheory.hittingAfter_succ_of_notMem`, `MeasureTheory.hittingBtwn_succ_of_notMem`:
   starting the search one step later does not change the hitting time of a set the process is
   not in.
-* `MeasureTheory.hittingAfter_mem_set_int`, `MeasureTheory.isStoppingTime_hittingAfter_int`:
-  attainment and the stopping-time property on integer time.
+* `MeasureTheory.hittingAfter_mem_set_int`, `MeasureTheory.hittingAfter_le_iff_int`,
+  `MeasureTheory.hittingAfter_eq_iff_int`, `MeasureTheory.isStoppingTime_hittingAfter_int`:
+  attainment, sublevel and exact-hit characterizations, and the stopping-time property on integer
+  time.
 * `MeasureTheory.hittingBtwn_congr`: processes agreeing at the times in `[n, m]` have the same
   hitting time between `n` and `m`.
 -/
@@ -137,22 +141,45 @@ theorem hittingAfter_mem_set_int {ω : Ω} (h : ∃ j, n ≤ j ∧ u j ω ∈ s)
   rw [hittingAfter, ite_eq_left h]
   simpa using (Int.csInf_mem (s := {i | n ≤ i ∧ u i ω ∈ s}) h ⟨n, fun _ hi ↦ hi.1⟩).2
 
+/-- On the integers, the first entrance time into `s` after time `n` is at most `i` exactly when
+the process enters `s` at some time in `[n, i]`. -/
+theorem hittingAfter_le_iff_int {ω : Ω} {i : ℤ} :
+    hittingAfter u s n ω ≤ i ↔ ∃ j ∈ Set.Icc n i, u j ω ∈ s := by
+  have hle : hittingAfter u s n ω ≤ i ↔ hittingAfter u s n ω < ((i + 1 : ℤ) : WithTop ℤ) := by
+    induction hittingAfter u s n ω using WithTop.recTopCoe with
+    | top => simp
+    | coe x => norm_cast; omega
+  simp only [hle, hittingAfter_lt_iff, Set.mem_Ico, Set.mem_Icc, Int.lt_add_one_iff]
+
+/-- On the integers, the first entrance time into `s` after time `n` equals `j` exactly when the
+process lies in `s` at a time `j ≥ n` and outside `s` at every time in `[n, j)`. -/
+theorem hittingAfter_eq_iff_int {ω : Ω} {j : ℤ} :
+    hittingAfter u s n ω = j ↔ n ≤ j ∧ u j ω ∈ s ∧ ∀ i ∈ Set.Ico n j, u i ω ∉ s := by
+  constructor
+  · intro h
+    have hex : ∃ i, n ≤ i ∧ u i ω ∈ s := by
+      by_contra hne
+      push Not at hne
+      simp [hittingAfter_eq_top_iff.2 hne] at h
+    refine ⟨by simpa [h] using le_hittingAfter (u := u) (s := s) (n := n) ω,
+      by simpa [h] using hittingAfter_mem_set_int hex, fun i hi ↦ ?_⟩
+    exact notMem_of_lt_hittingAfter (by rw [h]; exact_mod_cast hi.2) hi.1
+  · rintro ⟨hn, hj, hbefore⟩
+    refine le_antisymm (hittingAfter_le_of_mem hn hj) (not_lt.1 fun hlt ↦ ?_)
+    obtain ⟨i, hi, his⟩ := hittingAfter_lt_iff.1 hlt
+    exact hbefore i hi his
+
 /-- On the integers, the first entrance time of a process into `s` after time `n` is a stopping
 time as soon as each entrance event `{u i ∈ s}` with `n ≤ i` is `ℱᵢ`-measurable. -/
 theorem isStoppingTime_hittingAfter_int {m : MeasurableSpace Ω} {F : Filtration ℤ m}
     (hu : ∀ i, n ≤ i → MeasurableSet[F i] {ω | u i ω ∈ s}) :
     IsStoppingTime F (hittingAfter u s n) := by
   intro i
-  have hset : {ω | hittingAfter u s n ω ≤ i} = ⋃ j ∈ Set.Ico n (i + 1), {ω | u j ω ∈ s} := by
+  have hset : {ω | hittingAfter u s n ω ≤ i} = ⋃ j ∈ Set.Icc n i, {ω | u j ω ∈ s} := by
     ext ω
-    have hle : hittingAfter u s n ω ≤ i ↔ hittingAfter u s n ω < ((i + 1 : ℤ) : WithTop ℤ) := by
-      induction hittingAfter u s n ω using WithTop.recTopCoe with
-      | top => simp
-      | coe x => norm_cast; omega
-    simp only [Set.mem_ofPred_eq, hle, hittingAfter_lt_iff, Set.mem_iUnion, exists_prop]
+    simp only [Set.mem_ofPred_eq, hittingAfter_le_iff_int, Set.mem_iUnion, exists_prop]
   rw [hset]
-  exact MeasurableSet.biUnion (Set.to_countable _) fun j hj ↦
-    F.mono (Int.lt_add_one_iff.1 hj.2) _ (hu j hj.1)
+  exact MeasurableSet.biUnion (Set.to_countable _) fun j hj ↦ F.mono hj.2 _ (hu j hj.1)
 
 end Integers
 
