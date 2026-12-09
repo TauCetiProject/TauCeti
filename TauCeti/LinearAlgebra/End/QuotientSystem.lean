@@ -167,6 +167,7 @@ theorem ofLeComap_submodule (V : Module.End R M)
   (rfl)
 
 /-- The endomorphism of `M ⧸ J i` that the system for `V` induces is the one induced by `V`. -/
+@[simp]
 theorem ofLeComap_mapQ (V : Module.End R M) (hV : ∀ i, h.submodule i ≤ (h.submodule i).comap V)
     (i : ι) : (h.ofLeComap V hV).mapQ i = (h.submodule i).mapQ (h.submodule i) V (hV i) :=
   (rfl)
