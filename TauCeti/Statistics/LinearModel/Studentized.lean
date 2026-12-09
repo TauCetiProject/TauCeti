@@ -139,12 +139,9 @@ theorem HasLaw.measureReal_inner_mem_Icc_studentized (hZ : HasLaw Z (stdGaussian
     have hV := hZ.norm_sq_starProjection_add_smul_stdGaussian_div_sq M μ hσ
     rw [M.starProjection_apply_eq_zero_iff.2 hμ, nnNorm_zero, zero_div, zero_pow two_ne_zero,
       noncentralChiSquaredMeasure_zero_noncentrality] at hV
-    have h₀ : P {ω | ‖M.starProjection (μ + σ • Z ω)‖ ^ 2 / σ ^ 2 = 0} = 0 := by
-      rw [hV.measure_eq (p := (· = 0)) (measurableSet_singleton 0)]
-      exact chiSquaredMeasure_singleton (by exact_mod_cast hM) 0
-    filter_upwards [measure_eq_zero_iff_ae_notMem.1 h₀] with ω hω
+    filter_upwards [hV.ae_pos_chiSquaredMeasure (by exact_mod_cast hM)] with ω hω
     have hω' : 0 < ‖M.starProjection (μ + σ • Z ω)‖ ^ 2 :=
-      lt_of_le_of_ne (sq_nonneg _) fun h ↦ hω (by rw [← h, zero_div])
+      (div_pos_iff_of_pos_right (by positivity)).1 hω
     exact mul_pos (norm_pos_iff.2 ha₀) (Real.sqrt_pos.2 (div_pos hω' (by exact_mod_cast hM)))
   have h := hT.measureReal_eq (p := (· ∈ Icc (-q) q)) measurableSet_Icc
   rw [ofPred_mem_eq] at h
