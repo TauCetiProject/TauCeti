@@ -243,6 +243,18 @@ theorem sum_coefficient_single_sharpTerm_single {ι : Type*} [Fintype ι] [Decid
   rw [sum_coefficient_const_sharpTerm_const, ← ContinuousLinearMap.mul_def, ← map_mul,
     single_mul_single_same, one_mul]
 
+/-- **`[e₁₂, e₂₁] = diag(1, -1)`**: the commutator of the matrix units `e₁₂` and `e₂₁`. -/
+private theorem toEuclideanCLM_single_comp_sub :
+    (toEuclideanCLM (𝕜 := ℂ) (single (0 : Fin 2) 1 (1 : ℂ))).comp
+        (toEuclideanCLM (𝕜 := ℂ) (single 1 0 1)) -
+      (toEuclideanCLM (𝕜 := ℂ) (single 1 0 1)).comp (toEuclideanCLM (𝕜 := ℂ) (single 0 1 1)) =
+      toEuclideanCLM (𝕜 := ℂ) (diagonal ![1, -1]) := by
+  rw [← ContinuousLinearMap.mul_def, ← ContinuousLinearMap.mul_def, ← map_mul, ← map_mul,
+    single_mul_single_same, single_mul_single_same, ← map_sub]
+  congr 1
+  ext i k
+  fin_cases i <;> fin_cases k <;> simp
+
 /-- **The commutator of `e₁₂` and `e₂₁` is `diag(1, -1)`**: the difference of the composition
 expansions `e₁₂ # e₂₁` and `e₂₁ # e₁₂`. -/
 theorem sum_coefficient_single_sharpTerm_single_sub (N : ℕ)
@@ -252,11 +264,8 @@ theorem sum_coefficient_single_sharpTerm_single_sub (N : ℕ)
       ∑ l ∈ range (N + 1), ((const (n := n) (toEuclideanCLM (𝕜 := ℂ) (single 1 0 1))).sharpTerm
         (const (toEuclideanCLM (𝕜 := ℂ) (single 0 1 1))) l).coefficient p =
       toEuclideanCLM (𝕜 := ℂ) (diagonal ![1, -1]) := by
-  rw [sum_coefficient_single_sharpTerm_single, sum_coefficient_single_sharpTerm_single,
-    ← map_sub]
-  congr 1
-  ext i k
-  fin_cases i <;> fin_cases k <;> simp
+  rw [sum_coefficient_const_sharpTerm_const, sum_coefficient_const_sharpTerm_const]
+  exact toEuclideanCLM_single_comp_sub
 
 /-- The commutator `diag(1, -1)` of `e₁₂` and `e₂₁` is not zero. -/
 private theorem toEuclideanCLM_diagonal_ne_zero :
@@ -385,11 +394,7 @@ theorem coefficient_principal_eq_diagonal_of_inclusion_eq_sharpCommutator
   simp only [coefficient_spatialDeriv_principal_cutoffFreqAddSingle hψx,
     coefficient_spatialDeriv_principal_cutoffSingle hψx, ContinuousLinearMap.comp_zero, sub_zero,
     Finset.sum_const_zero, smul_zero, ContinuousLinearMap.zero_comp, zero_add, one_smul]
-  rw [← ContinuousLinearMap.mul_def, ← ContinuousLinearMap.mul_def, ← map_mul, ← map_mul,
-    single_mul_single_same, single_mul_single_same, ← map_sub]
-  congr 1
-  ext i k
-  fin_cases i <;> fin_cases k <;> simp
+  exact toEuclideanCLM_single_comp_sub
 
 /-- **Commuting principal symbols do not give the Poisson bracket formula.** For a cutoff `ψ`
 equal to `1` near some point, the principal symbols of `a = ψ(x) (ξⱼ + e₁₂)` and `b = ψ(x) e₂₁`
