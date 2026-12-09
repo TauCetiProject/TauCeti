@@ -34,14 +34,14 @@ namespace TauCeti.ModularForm
 theorem orderOfVanishingAt_E₄_ρ : orderOfVanishingAt E₄ ρ = 1 := by
   rw [orderOfVanishingAt_def,
     (UpperHalfPlane.analyticAt_comp_ofComplex (ModularFormClass.holo E₄)
-      ρ.im_pos).meromorphicOrderAt_eq,
-    analyticOrderAt_E₄_comp_ofComplex_ρ, ENat.map_one, WithTop.untop₀_coe, Nat.cast_one]
+      ρ.im_pos).meromorphicOrderAt_eq, analyticOrderAt_E₄_comp_ofComplex_ρ]
+  simp
 
 /-- `E₆` has a simple zero at `i`. -/
 theorem orderOfVanishingAt_E₆_I : orderOfVanishingAt E₆ I = 1 := by
   rw [orderOfVanishingAt_def,
     (UpperHalfPlane.analyticAt_comp_ofComplex (ModularFormClass.holo E₆)
-      I.im_pos).meromorphicOrderAt_eq, coe_I,
-    analyticOrderAt_E₆_comp_ofComplex_I, ENat.map_one, WithTop.untop₀_coe, Nat.cast_one]
+      I.im_pos).meromorphicOrderAt_eq, coe_I, analyticOrderAt_E₆_comp_ofComplex_I]
+  simp
 
 end TauCeti.ModularForm

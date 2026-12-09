@@ -28,17 +28,17 @@ exponents at irregular cusps against additivity
   `1 / 2`.
 * **`Γ(3)`** (`TauCeti.CongruenceSubgroup.projectiveIndex_Gamma_three`,
   `TauCeti.CongruenceSubgroup.relIndex_adjoinNegOne_Gamma_three`,
-  `Matrix.SpecialLinearGroup.mk_ne_mk_neg_and_slash_neg_of_odd`). Its index is `24` and its
-  projective index `12`, so `δ = 2`. The matrices `γ` and `-γ` lie in different cosets of `Γ(3)`,
-  and in odd weight the slash factor changes from `f ∣[k] γ` to `-(f ∣[k] γ)` when `γ` is replaced
-  by `-γ`.
+  `Matrix.SpecialLinearGroup.mk_ne_mk_neg_Gamma_three_and_slash_neg_of_odd`). Its index is `24`
+  and its projective index `12`, so `δ = 2`. The matrices `γ` and `-γ` lie in different cosets of
+  `Γ(3)`, and in odd weight the slash factor changes from `f ∣[k] γ` to `-(f ∣[k] γ)` when `γ` is
+  replaced by `-γ`.
 * **An irregular cusp** (`ModularForm.geometricOrderAtCusp_of_exponents_one_three`). The exponents
   `1` and `3` in `q_{2h}` add to `1 + 3 = 4`, the exponent of the product, and the geometric orders
   `1 / 2` and `3 / 2` add to `1 / 2 + 3 / 2 = 2`, the geometric order of the product.
 * **`E₄` and `E₆`** (`mass_E₄_ρ`, `total_mass_E₄`, `mass_E₆_I`, `total_mass_E₆`). Their total
-  masses are `4 / 12 = 1 / 3` and `6 / 12 = 1 / 2`, and their simple zeros at `ρ`, where `e_ρ = 3`,
-  and at `i`, where `e_i = 2` (`TauCeti.ModularForm.orderOfVanishingAt_E₄_ρ`,
-  `TauCeti.ModularForm.orderOfVanishingAt_E₆_I`), carry all of it.
+  masses are `4 / 12 = 1 / 3` and `6 / 12 = 1 / 2`, which equal the masses of their simple zeros
+  at `ρ`, where `e_ρ = 3`, and at `i`, where `e_i = 2`
+  (`TauCeti.ModularForm.orderOfVanishingAt_E₄_ρ`, `TauCeti.ModularForm.orderOfVanishingAt_E₆_I`).
 
 ## References
 
@@ -78,17 +78,15 @@ theorem geometricOrderAtCusp_discriminant
       (((⊤ : Subgroup SL(2, ℤ)).adjoinNegOne : Subgroup SL(2, ℤ)) :
         Subgroup (GL (Fin 2) ℝ)).subgroupOf 𝒮ℒ) = 1 :=
     minimalPeriod_eq_one_iff_isFixedPt.mpr (Subsingleton.elim _ _)
-  rw [geometricOrderAtCusp_mk_of_periodic _ _ ?hper, h1, OneMemClass.coe_one, inv_one,
-    SlashAction.slash_one, CuspForm.coe_restrict, qExpansionOrderAtCusp_def, Nat.cast_one,
-    CuspForm.coe_discriminant, ModularForm.discriminant_qExpansion_order, ENat.toNat_one,
-    Nat.cast_one, Int.cast_one]
-  case hper =>
+  have hper : Periodic ((⇑(CuspForm.restrict (Subgroup.map_le_range _ ⊤)
+      CuspForm.discriminant) : ℍ → ℂ) ∘ ofComplex) 1 := by
     have h : (1 : ℝ) ∈ ((⊤ : Subgroup SL(2, ℤ)) : Subgroup (GL (Fin 2) ℝ)).strictPeriods := by
       rw [← MonoidHom.range_eq_map]
       exact one_mem_strictPeriods_SL
-    rw [h1, OneMemClass.coe_one, inv_one, SlashAction.slash_one, Nat.cast_one]
     simpa only [Complex.ofReal_one] using SlashInvariantFormClass.periodic_comp_ofComplex
       (CuspForm.restrict (Subgroup.map_le_range _ ⊤) CuspForm.discriminant) h
+  rw [geometricOrderAtCusp_mk_of_periodic _ _ (by simpa [h1] using hper)]
+  simp [h1, qExpansionOrderAtCusp_def, ModularForm.discriminant_qExpansion_order]
 
 /-- **`ord_∞ Δ = 1 = 12 / 12`**: the geometric order of `Δ` at the cusp is the mass
 `12 · [SL(2, ℤ) : ±SL(2, ℤ)] / 12` of the projective valence formula, while halving the native
@@ -108,8 +106,8 @@ theorem geometricOrderAtCusp_discriminant_eq_mass
 /-- **A representative of a coset of `±Γ(3)` matters in odd weight**: `γ` and `-γ` lie in different
 cosets of `Γ(3)`, and in odd weight the slash factor changes from `f ∣[k] γ` to `-(f ∣[k] γ)` when
 `γ` is replaced by `-γ`. -/
-theorem _root_.Matrix.SpecialLinearGroup.mk_ne_mk_neg_and_slash_neg_of_odd (γ : SL(2, ℤ))
-    (f : ℍ → ℂ) {k : ℤ} (hk : Odd k) :
+theorem _root_.Matrix.SpecialLinearGroup.mk_ne_mk_neg_Gamma_three_and_slash_neg_of_odd
+    (γ : SL(2, ℤ)) (f : ℍ → ℂ) {k : ℤ} (hk : Odd k) :
     (QuotientGroup.mk γ : SL(2, ℤ) ⧸ Gamma 3) ≠ QuotientGroup.mk (-γ) ∧
       f ∣[k] (-γ) = -(f ∣[k] γ) := by
   have h3 : (-1 : SL(2, ℤ)) ∉ Gamma 3 := neg_one_mem_Gamma_iff.not.mpr (by decide)
@@ -182,8 +180,8 @@ theorem mass_E₆_I :
     ModularGroup.ellipticOrder_I, ModularForm.coe_restrict, orderOfVanishingAt_E₆_I]
   norm_num
 
-/-- **`E₄` has total mass `4 / 12 = 1 / 3`** in the projective valence formula, the mass of its
-simple zero at `ρ` (`mass_E₄_ρ`). -/
+/-- **`E₄` has total mass `4 / 12 = 1 / 3`** in the projective valence formula, which equals the
+mass `mass_E₄_ρ` computes at `ρ`. -/
 theorem total_mass_E₄ :
     (∑ᶠ o : orbitRel.Quotient ((⊤ : Subgroup SL(2, ℤ)) : Subgroup (GL (Fin 2) ℝ)) ℍ,
           (orderOfVanishingOnSubgroupOrbit
@@ -201,8 +199,8 @@ theorem total_mass_E₄ :
   rw [valence_formula_projective _ hne, Subgroup.projectiveIndex_top]
   norm_num
 
-/-- **`E₆` has total mass `6 / 12 = 1 / 2`** in the projective valence formula, the mass of its
-simple zero at `i` (`mass_E₆_I`). -/
+/-- **`E₆` has total mass `6 / 12 = 1 / 2`** in the projective valence formula, which equals the
+mass `mass_E₆_I` computes at `i`. -/
 theorem total_mass_E₆ :
     (∑ᶠ o : orbitRel.Quotient ((⊤ : Subgroup SL(2, ℤ)) : Subgroup (GL (Fin 2) ℝ)) ℍ,
           (orderOfVanishingOnSubgroupOrbit
