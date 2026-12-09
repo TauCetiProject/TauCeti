@@ -65,14 +65,19 @@ theorem schur_orthogonality_branching (π : ContRepresentation 𝕜 H V) (hπ : 
       averageOperator π hπ' π hπ' (E.adjoint.comp T) := by
     simpa only [D, E, ContIntertwiningMap.toContinuousLinearMap_adjoint] using
       D.comp_averageOperator (hπ := hπ') (hρ := hρ') hπ' T
+  have htrace_id : (c • ContinuousLinearMap.id 𝕜 V).trace 𝕜 V =
+      c * (Module.finrank 𝕜 V : 𝕜) := by
+    simp only [ContinuousLinearMap.toLinearMap_smul, ContinuousLinearMap.coe_id, map_smul,
+      LinearMap.trace_id, smul_eq_mul]
+  have htrace_rankOne : (E.adjoint.comp T).trace 𝕜 V = ⟪e x, y⟫_𝕜 := calc
+    _ = ⟪x, E.adjoint y⟫_𝕜 := by
+      rw [InnerProductSpace.comp_rankOne y x E.adjoint, InnerProductSpace.trace_rankOne]
+    _ = _ := by
+      simpa only [E, ContIntertwiningMap.toContinuousLinearMap_apply] using
+        E.adjoint_inner_right x y
   have hscalar : c * (Module.finrank 𝕜 V : 𝕜) = ⟪e x, y⟫_𝕜 := by
     have h := trace_averageOperator π hπ' (E.adjoint.comp T)
-    rw [← hcomp, havg, ContinuousLinearMap.comp_smul, hE,
-      InnerProductSpace.comp_rankOne y x E.adjoint] at h
-    simpa only [ContinuousLinearMap.toLinearMap_smul, ContinuousLinearMap.coe_id, map_smul,
-      LinearMap.trace_id, smul_eq_mul, InnerProductSpace.trace_rankOne,
-      ContinuousLinearMap.adjoint_inner_right, E, ContIntertwiningMap.toContinuousLinearMap_apply]
-      using h
+    rwa [← hcomp, havg, ContinuousLinearMap.comp_smul, hE, htrace_id, htrace_rankOne] at h
   rw [inner_matrixCoeffLp_eq_inner_averageOperator π hπ ρ hρ hunitary, havg]
   simp only [smul_apply, inner_smul_right, E]
   linear_combination ⟪w, e v⟫_𝕜 * hscalar

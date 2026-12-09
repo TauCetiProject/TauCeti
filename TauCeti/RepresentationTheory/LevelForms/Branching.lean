@@ -55,6 +55,7 @@ theorem relIndex_mul_finrank_mul_classIntegral_matrixCoeff_branching
       ⟪w, e v⟫_𝕜 * doubleCosetClassSum Γ J (fun x ↦ ⟪e (f x), g x⟫_𝕜) := by
   by_cases hd : Module.finrank 𝕜 V = 0
   · simp [hd, finrank_zero_iff_forall_zero.mp hd v]
+  have hd' : (Module.finrank 𝕜 V : 𝕜) ≠ 0 := Nat.cast_ne_zero.mpr hd
   let c : 𝕜 := (Module.finrank 𝕜 V : 𝕜)⁻¹ * ⟪w, e v⟫_𝕜
   have hSchur : (fun x ↦ ∫ h,
         ⟪ρ h w, g x⟫_𝕜 * (starRingEnd 𝕜) ⟪π h v, f x⟫_𝕜 ∂haarProb H) =
@@ -63,10 +64,11 @@ theorem relIndex_mul_finrank_mul_classIntegral_matrixCoeff_branching
     rw [← π.inner_matrixCoeffLp hπ ρ hρ]
     simp only [Pi.smul_apply, smul_eq_mul, c, mul_assoc]
     rw [← π.schur_orthogonality_branching hπ ρ hρ hunitary e he hmul v (f x) w (g x),
-      inv_mul_cancel_left₀ (Nat.cast_ne_zero.mpr hd)]
-  rw [hSchur, mul_comm (J.relIndex K : 𝕜), mul_assoc, ← smul_eq_mul (J.relIndex K : 𝕜),
-    Nat.cast_smul_eq_nsmul, relIndex_nsmul_classIntegral_smul c hleft hJK hright, smul_eq_mul]
-  have hd' : (Module.finrank 𝕜 V : 𝕜) ≠ 0 := Nat.cast_ne_zero.mpr hd
+      inv_mul_cancel_left₀ hd']
+  have hsum : (J.relIndex K : 𝕜) * classIntegral Γ K (c • (fun x ↦ ⟪e (f x), g x⟫_𝕜)) =
+      c * doubleCosetClassSum Γ J (fun x ↦ ⟪e (f x), g x⟫_𝕜) := by
+    simpa only [smul_eq_mul] using relIndex_smul_classIntegral_smul c hleft hJK hright
+  rw [hSchur, mul_comm (J.relIndex K : 𝕜), mul_assoc, hsum]
   simp only [c, mul_assoc, mul_inv_cancel_left₀ hd']
 
 end ContRepresentation
