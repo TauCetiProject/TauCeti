@@ -235,6 +235,18 @@ theorem smooth_indicator_setOf_inner_le {σ : ℝ} {u : E} (hu : ‖u‖ = 1) (b
   rw [Pi.one_comp, integral_indicator_one (measurableSet_le (by fun_prop) measurable_const),
     measureReal_stdGaussian_setOf_inner_le hnorm]
 
+/-- At noise scale `σ ≠ 0`, the noisy input `x + σ • z` lies in the closed half-space
+`{y | ⟪y, u⟫ ≤ b}` with unit normal `u` with probability `Φ ((b - ⟪x, u⟫) / |σ|)`. This is the
+measure form of `smooth_indicator_setOf_inner_le`. -/
+theorem measureReal_stdGaussian_setOf_inner_add_smul_le {σ : ℝ} {u : E} (hu : ‖u‖ = 1) (b : ℝ)
+    (hσ : σ ≠ 0) (x : E) :
+    (stdGaussian E).real {z | ⟪x + σ • z, u⟫ ≤ b} =
+      cdf (gaussianReal 0 1) ((b - ⟪x, u⟫) / |σ|) := by
+  rw [← smooth_indicator_setOf_inner_le hu b hσ x, smooth_def,
+    ← integral_indicator_one (measurableSet_le (by fun_prop) measurable_const)]
+  refine integral_congr_ae (.of_forall fun z => ?_)
+  by_cases h : ⟪x + σ • z, u⟫ ≤ b <;> simp [h]
+
 /-- At noise scale `σ ≠ 0`, the smoothing of the indicator of the closed half-space
 `{y | ⟪y, u⟫ ≤ b}` with unit normal `u` takes values in `(0, 1)`. -/
 theorem smooth_indicator_setOf_inner_le_mem_Ioo {σ : ℝ} {u : E} (hu : ‖u‖ = 1) (b : ℝ)

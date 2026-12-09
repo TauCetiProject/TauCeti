@@ -14,7 +14,7 @@ On `EuclideanSpace ℝ (Fin 1)`, the classifier returning `A` exactly when `x 0 
 at a point with `x 0 < 0` exactly up to the radius `-x 0`, at every noise scale. On the decision
 boundary the first class has probability `1 / 2` and no positive radius is certified. Reflecting
 the normal and the threshold of a half-space classifier and swapping its two classes leaves its
-class probabilities unchanged, so the second class is certified exactly up to the distance to the
+certified radii unchanged, and the second class is certified exactly up to the distance to the
 boundary on its own side.
 -/
 
@@ -57,34 +57,19 @@ example {u : E} (hu : ‖u‖ = 1) {b σ : ℝ} (hσ : σ ≠ 0) {A B : ι} (hAB
   · rw [smoothCertified_halfSpaceClassifier_iff hu hAB, hx, sub_self, max_self]
     exact hR.not_ge
 
-/-- Reflecting the normal and the threshold and swapping the two classes leaves every class
-probability unchanged. -/
-theorem classProb_halfSpaceClassifier_neg_neg {u : E} (hu : ‖u‖ = 1)
-    {b σ : ℝ} (hσ : σ ≠ 0) {A B : ι} (hAB : A ≠ B) (c : ι) (x : E) :
-    classProb σ (halfSpaceClassifier (-u) (-b) B A) c x =
-      classProb σ (halfSpaceClassifier u b A B) c x := by
-  have hu' : ‖-u‖ = 1 := by rwa [norm_neg]
-  by_cases hcA : c = A
-  · subst hcA
-    rw [classProb_halfSpaceClassifier_right hu' hσ (Ne.symm hAB),
-      classProb_halfSpaceClassifier_left hu hσ hAB, inner_neg_right]
-    ring_nf
-  by_cases hcB : c = B
-  · subst hcB
-    rw [classProb_halfSpaceClassifier_left hu' hσ (Ne.symm hAB),
-      classProb_halfSpaceClassifier_right hu hσ hAB, inner_neg_right]
-    ring_nf
-  rw [classProb_halfSpaceClassifier_of_ne hcB hcA, classProb_halfSpaceClassifier_of_ne hcA hcB]
+/- Reflecting the normal and the threshold and swapping the two classes leaves the certified
+radii unchanged: the reflected classifier certifies the second class exactly as the original
+does. -/
+example {u : E} (hu : ‖u‖ = 1) {b σ : ℝ} (hσ : σ ≠ 0) {A B : ι} (hAB : A ≠ B) {x : E} (R : ℝ) :
+    SmoothCertified σ (halfSpaceClassifier (-u) (-b) B A) x B R ↔
+      SmoothCertified σ (halfSpaceClassifier u b A B) x B R := by
+  simp_rw [smoothCertified_iff, classProb_halfSpaceClassifier_neg_neg hu hσ hAB]
 
-/- Hence, after the reflection, the second class is certified at a point on its side exactly up
-to the distance `⟪x, u⟫ - b` to the boundary. -/
-example {u : E} (hu : ‖u‖ = 1) {b σ : ℝ} (hσ : σ ≠ 0) {A B : ι} (hAB : A ≠ B) {x : E}
+/- The second class is certified at a point on its side exactly up to the distance `⟪x, u⟫ - b`
+to the boundary. -/
+example {u : E} (hu : ‖u‖ = 1) {b σ : ℝ} {A B : ι} (hAB : A ≠ B) {x : E}
     (hx : b ≤ ⟪x, u⟫) (R : ℝ) :
     SmoothCertified σ (halfSpaceClassifier u b A B) x B R ↔ R ≤ ⟪x, u⟫ - b := by
-  have h := smoothCertified_halfSpaceClassifier_iff (σ := σ) (R := R) (x := x)
-    (by rwa [norm_neg] : ‖-u‖ = 1) (Ne.symm hAB) (b := -b)
-  simp_rw [smoothCertified_iff,
-    classProb_halfSpaceClassifier_neg_neg hu hσ hAB] at h
-  rw [smoothCertified_iff, h, inner_neg_right, neg_sub_neg, max_eq_left (sub_nonneg.2 hx)]
+  rw [smoothCertified_halfSpaceClassifier_right_iff hu hAB, max_eq_left (sub_nonneg.2 hx)]
 
 end TauCeti.Examples.RandomizedSmoothingHalfSpace
