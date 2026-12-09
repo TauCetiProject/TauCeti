@@ -19,7 +19,7 @@ rank-generating invariants of finite matroids such as the Tutte polynomial.
 * `Matroid.toNat_eRk_le_toNat_eRank`: in a matroid of finite rank, the rank of a set is at most
   the rank of the matroid.
 * `Matroid.toNat_eRk_dual_add_toNat_eRank`: the rank in the dual of a finite subset `X` of the
-  ground set, `r✶(X) = |X| - r(E) + r(E \ X)`, in natural numbers.
+  ground set satisfies `r✶(X) + r(E) = r(E \ X) + |X|`, in natural numbers.
 -/
 
 public section

@@ -9,7 +9,6 @@ public import Mathlib.Algebra.MvPolynomial.Rename
 public import Mathlib.Data.Fin.VecNotation
 public import TauCeti.Combinatorics.Matroid.Minor.Rank
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
-import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Ring
 import TauCeti.Combinatorics.Matroid.Minor.Finite
 import TauCeti.Combinatorics.Matroid.Rank.ENat
@@ -218,10 +217,7 @@ theorem tuttePolynomial_dual :
 `M` at `(b, a)`, in any commutative ring. -/
 theorem aeval_tuttePolynomial_dual {R : Type*} [CommRing R] (a b : R) :
     aeval ![a, b] M✶.tuttePolynomial = aeval ![b, a] M.tuttePolynomial := by
-  have h : ![a, b] ∘ Equiv.swap (0 : Fin 2) 1 = ![b, a] := by
-    ext i
-    fin_cases i <;> simp
-  rw [tuttePolynomial_dual, aeval_rename, h]
+  rw [tuttePolynomial_dual, aeval_rename, Matrix.cons_cons_comp_swap_zero_one]
 
 /-- `T_(M✶)(a, b) = T_M(b, a)` for integers `a` and `b`. -/
 theorem eval_tuttePolynomial_dual (a b : ℤ) :
