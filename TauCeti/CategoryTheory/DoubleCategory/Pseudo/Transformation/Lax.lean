@@ -446,7 +446,10 @@ variable {D : Type u₁} [Category.{v₁} D] [PseudoDoubleCategory.{u₁, v₁, 
 instance : (LaxDoubleFunctor.forgetToPrelax D E).ReflectsIsomorphisms where
   reflects τ _ :=
     PrelaxTightTrans.isIso_of_isIso_map (LaxDoubleFunctor.forgetToPrelax D E) τ
-      fun ha hm => @isIso_of_components D _ _ E _ _ _ _ τ ha hm
+      fun ha hm =>
+        have : ∀ a : D, IsIso (τ.app a) := ha
+        have : ∀ {a b : D} (m : Loose a b), IsIsoCell (τ.appLoose m) := hm
+        isIso_of_components τ
 
 end
 
