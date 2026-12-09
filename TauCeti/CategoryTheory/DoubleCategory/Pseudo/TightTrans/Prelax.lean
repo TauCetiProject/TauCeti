@@ -10,11 +10,15 @@ public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Functor.Prelax
 /-!
 # Tight transformations between prelax double functors
 
-A tight transformation `τ : PrelaxTightTrans F G` between prelax double functors `F, G : D ⥤ E`
-consists of a natural transformation `toNatTrans : F.toFunctor ⟶ G.toFunctor` on tight categories
-together with, for each loose arrow `m : Loose a b`, a component cell
+A prelax tight transformation `τ : PrelaxTightTrans F G` between prelax double functors
+`F, G : D ⥤ E` consists of a natural transformation `toNatTrans : F.toFunctor ⟶ G.toFunctor` on
+tight categories together with, for each loose arrow `m : Loose a b`, a component cell
 `appLoose m : Cell (F.mapLoose m) (G.mapLoose m) (app a) (app b)` natural with respect to
 all cells of `D`.
+
+This is the prelax layer: it requires only naturality in cells, with no compatibility conditions
+with comparison cells (`mapComp`/`mapUnit`). For lax, oplax, and pseudo double functors,
+Shulman's Definition 6.15 additionally imposes those compatibility conditions.
 
 ## Main declarations
 
@@ -50,8 +54,11 @@ open scoped PseudoDoubleCategoryStruct
 
 /-! ### Tight transformations between prelax double functors -/
 
-/-- A tight transformation between prelax double functors: a natural transformation on tight
-categories together with component cells `appLoose m` natural in all cells. -/
+/-- A prelax tight transformation between prelax double functors: a natural transformation on tight
+categories together with component cells `appLoose m` natural in all cells.
+
+This is the prelax layer and imposes no compatibility with comparison cells (`mapComp`/`mapUnit`),
+which Shulman's Definition 6.15 additionally requires for lax/oplax double functors. -/
 structure PrelaxTightTrans
     {D : Type u₁} [Category.{v₁} D] [PseudoDoubleCategory.{u₁, v₁, w₁, x₁} D]
     {E : Type u₂} [Category.{v₂} E] [PseudoDoubleCategory.{u₂, v₂, w₂, x₂} E]
