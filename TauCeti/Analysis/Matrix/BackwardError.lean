@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Data.Matrix.Mul
-import TauCeti.Analysis.RCLike.Basic
 
 /-!
 # The componentwise backward error of a linear system
@@ -26,8 +25,9 @@ With `E = |A|` and `f = |b|` this is the componentwise relative backward error.
 
 * `Matrix.norm_sub_mulVec_apply_le`: row `i` of an admissible perturbation gives
   `|rᵢ| ≤ ε Dᵢ`.
-* `Matrix.exists_norm_le_div_mul_and_add_mulVec_eq_add`: the perturbation
-  `ΔA i j = dᵢ E i j conj(y j) / |y j|`, `Δb i = -dᵢ f i` with `dᵢ = rᵢ / Dᵢ` attains the bound.
+* `Matrix.exists_norm_le_div_mul_and_add_mulVec_eq_add`: the perturbation `ΔA i j = dᵢ E i j c j`,
+  `Δb i = -dᵢ f i` with `dᵢ = rᵢ / Dᵢ` and a unit-modulus phase `c j` with `c j * y j = |y j|`
+  attains the bound.
 * `Matrix.isLeast_componentwise_backwardError`: the theorem of Oettli and Prager.
 
 ## References
@@ -57,10 +57,17 @@ theorem norm_sub_mulVec_apply_le {R m n : Type*} [NonUnitalSeminormedRing R] [Fi
   refine (norm_sub_le _ _).trans (add_le_add ?_ hΔb)
   simpa only [mul_assoc] using hrow
 
+/-- The denominator `∑ j, E i j ‖y j‖ + f i` is nonnegative when `E` and `f` are. -/
+private theorem sum_mul_norm_add_nonneg {α m n : Type*} [SeminormedAddGroup α] [Fintype n]
+    {E : Matrix m n ℝ} {f : m → ℝ} (hE : ∀ i j, 0 ≤ E i j) (hf : ∀ i, 0 ≤ f i) (y : n → α)
+    (i : m) : 0 ≤ ∑ j, E i j * ‖y j‖ + f i :=
+  add_nonneg (Finset.sum_nonneg fun j _ => mul_nonneg (hE i j) (norm_nonneg _)) (hf i)
+
 variable {𝕜 m n : Type*} [RCLike 𝕜] [Fintype n]
 
-/-- The perturbation of Oettli and Prager: if each row `i` with `∑ j, E i j ‖y j‖ + f i = 0` has
-zero residual, then some `ΔA`, `Δb` with `‖ΔA i j‖ ≤ δᵢ E i j` and `‖Δb i‖ ≤ δᵢ f i` give
+/-- The perturbation of Oettli and Prager: if `E` and `f` are entrywise nonnegative and each row
+`i` with `∑ j, E i j ‖y j‖ + f i = 0` has zero residual, then some `ΔA`, `Δb` with
+`‖ΔA i j‖ ≤ δᵢ E i j` and `‖Δb i‖ ≤ δᵢ f i` give
 `(A + ΔA) y = b + Δb`, where `δᵢ = ‖(b - A y) i‖ / (∑ j, E i j ‖y j‖ + f i)`. -/
 theorem exists_norm_le_div_mul_and_add_mulVec_eq_add
     (A : Matrix m n 𝕜) (y : n → 𝕜) (b : m → 𝕜) (E : Matrix m n ℝ) (f : m → ℝ)
@@ -71,16 +78,9 @@ theorem exists_norm_le_div_mul_and_add_mulVec_eq_add
       (∀ i, ‖Δb i‖ ≤ ‖(b - A *ᵥ y) i‖ / (∑ j, E i j * ‖y j‖ + f i) * f i) ∧
       (A + ΔA) *ᵥ y = b + Δb := by
   set D : m → ℝ := fun i => ∑ j, E i j * ‖y j‖ + f i with hD
-  have hD0 : ∀ i, 0 ≤ D i := fun i =>
-    add_nonneg (Finset.sum_nonneg fun j _ => mul_nonneg (hE i j) (norm_nonneg _)) (hf i)
-  -- the phase `star (‖z‖⁻¹ • z) = conj z / ‖z‖` (`0` at `z = 0`) turns `z` into `‖z‖`
-  have hu : ∀ z : 𝕜, star (‖z‖⁻¹ • z) * z = ‖z‖ := fun z => by
-    rcases eq_or_ne z 0 with rfl | hz
-    · rw [smul_zero, star_zero, zero_mul, norm_zero, RCLike.ofReal_zero]
-    · exact RCLike.star_inv_norm_smul_mul hz
-  have hu1 : ∀ z : 𝕜, ‖star (‖z‖⁻¹ • z)‖ ≤ 1 := fun z => by
-    rw [norm_star, norm_smul, norm_inv, norm_norm]
-    exact inv_mul_le_one_of_le₀ le_rfl (norm_nonneg _)
+  have hD0 : ∀ i, 0 ≤ D i := sum_mul_norm_add_nonneg hE hf y
+  -- a unit-modulus phase `c j` turns `y j` into `‖y j‖`
+  choose c hc1 hcx using fun j => RCLike.exists_norm_eq_mul_self (y j)
   set d : m → 𝕜 := fun i => (b - A *ᵥ y) i / (D i : 𝕜)
   have hd : ∀ i, ‖d i‖ = ‖(b - A *ᵥ y) i‖ / D i := fun i => by
     rw [norm_div, RCLike.norm_ofReal, abs_of_nonneg (hD0 i)]
@@ -88,17 +88,17 @@ theorem exists_norm_le_div_mul_and_add_mulVec_eq_add
     rcases eq_or_ne (D i) 0 with h0 | h0
     · rw [hzero i h0, h0, RCLike.ofReal_zero, mul_zero]
     · exact div_mul_cancel₀ _ (RCLike.ofReal_ne_zero.2 h0)
-  refine ⟨of fun i j => d i * (E i j : 𝕜) * star (‖y j‖⁻¹ • y j),
+  refine ⟨of fun i j => d i * (E i j : 𝕜) * c j,
     fun i => -(d i * (f i : 𝕜)), fun i j => ?_, fun i => ?_, ?_⟩
-  · rw [of_apply, norm_mul, norm_mul, RCLike.norm_ofReal, abs_of_nonneg (hE i j), ← hd]
-    exact mul_le_of_le_one_right (mul_nonneg (norm_nonneg _) (hE i j)) (hu1 (y j))
+  · rw [of_apply, norm_mul, norm_mul, RCLike.norm_ofReal, abs_of_nonneg (hE i j), hc1, mul_one,
+      hd]
   · rw [norm_neg, norm_mul, RCLike.norm_ofReal, abs_of_nonneg (hf i), hd]
   · ext i
     have hrow : (D i : 𝕜) = ∑ j, (E i j : 𝕜) * (‖y j‖ : 𝕜) + (f i : 𝕜) := by
       simp only [hD, RCLike.ofReal_add, RCLike.ofReal_sum, RCLike.ofReal_mul]
-    have hmul : (of (fun i j => d i * (E i j : 𝕜) * star (‖y j‖⁻¹ • y j)) *ᵥ y) i =
+    have hmul : (of (fun i j => d i * (E i j : 𝕜) * c j) *ᵥ y) i =
         d i * ∑ j, (E i j : 𝕜) * (‖y j‖ : 𝕜) := by
-      simp only [mulVec, dotProduct, of_apply, Finset.mul_sum, mul_assoc, hu]
+      simp only [mulVec, dotProduct, of_apply, Finset.mul_sum, mul_assoc, hcx]
     have := hdD i
     rw [hrow, Pi.sub_apply] at this
     rw [add_mulVec, Pi.add_apply, Pi.add_apply, hmul]
@@ -106,8 +106,8 @@ theorem exists_norm_le_div_mul_and_add_mulVec_eq_add
 
 /-- **Oettli and Prager.** The least `ε ≥ 0` for which a perturbation `ΔA`, `Δb` with
 `‖ΔA i j‖ ≤ ε E i j` and `‖Δb i‖ ≤ ε f i` makes `y` an exact solution of
-`(A + ΔA) y = b + Δb` is `⨆ i, ‖(b - A y) i‖ / (∑ j, E i j ‖y j‖ + f i)`, provided that each row
-with zero denominator has zero residual. -/
+`(A + ΔA) y = b + Δb` is `⨆ i, ‖(b - A y) i‖ / (∑ j, E i j ‖y j‖ + f i)`, provided that `E` and
+`f` are entrywise nonnegative and that each row with zero denominator has zero residual. -/
 theorem isLeast_componentwise_backwardError [Finite m]
     (A : Matrix m n 𝕜) (y : n → 𝕜) (b : m → 𝕜) (E : Matrix m n ℝ) (f : m → ℝ)
     (hE : ∀ i j, 0 ≤ E i j) (hf : ∀ i, 0 ≤ f i)
@@ -115,8 +115,7 @@ theorem isLeast_componentwise_backwardError [Finite m]
     IsLeast {ε : ℝ | 0 ≤ ε ∧ ∃ (ΔA : Matrix m n 𝕜) (Δb : m → 𝕜),
       (∀ i j, ‖ΔA i j‖ ≤ ε * E i j) ∧ (∀ i, ‖Δb i‖ ≤ ε * f i) ∧ (A + ΔA) *ᵥ y = b + Δb}
       (⨆ i, ‖(b - A *ᵥ y) i‖ / (∑ j, E i j * ‖y j‖ + f i)) := by
-  have hD0 : ∀ i, 0 ≤ ∑ j, E i j * ‖y j‖ + f i := fun i =>
-    add_nonneg (Finset.sum_nonneg fun j _ => mul_nonneg (hE i j) (norm_nonneg _)) (hf i)
+  have hD0 : ∀ i, 0 ≤ ∑ j, E i j * ‖y j‖ + f i := sum_mul_norm_add_nonneg hE hf y
   have hle : ∀ i, ‖(b - A *ᵥ y) i‖ / (∑ j, E i j * ‖y j‖ + f i) ≤
       ⨆ i, ‖(b - A *ᵥ y) i‖ / (∑ j, E i j * ‖y j‖ + f i) := fun i =>
     le_ciSup (Set.finite_range fun i => ‖(b - A *ᵥ y) i‖ / (∑ j, E i j * ‖y j‖ + f i)).bddAbove i
