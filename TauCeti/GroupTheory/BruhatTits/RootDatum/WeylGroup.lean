@@ -79,8 +79,8 @@ theorem exists_conj_smul_U_eq {n : G} (hn : n ∈ D.weylNormalizer) :
   | inv x _ hx =>
     obtain ⟨w, hw⟩ := hx
     refine ⟨w⁻¹, fun i ↦ ?_⟩
-    rw [ConjAct.toConjAct_inv, inv_smul_eq_iff, hw, ← Equiv.Perm.mul_apply, ← map_mul,
-      mul_inv_cancel, map_one, Equiv.Perm.one_apply]
+    rw [ConjAct.toConjAct_inv, inv_smul_eq_iff, hw, map_inv, Equiv.Perm.coe_inv,
+      Equiv.apply_symm_apply]
 
 variable [IsStrictOrderedRing R] [Finite ι] [P.IsCrystallographic]
 
@@ -90,11 +90,12 @@ theorem weylGroup_eq_of_forall_U_eq {w w' : P.weylGroup}
   -- The element `u = w w'⁻¹` fixes every root subgroup.
   have hu (i : ι) : D.U (P.weylGroupToPerm (w * w'⁻¹) i) = D.U i := by
     have hi : P.weylGroupToPerm w' (P.weylGroupToPerm w'⁻¹ i) = i := by
-      rw [← Equiv.Perm.mul_apply, ← map_mul, mul_inv_cancel, map_one, Equiv.Perm.one_apply]
+      rw [map_inv, Equiv.Perm.coe_inv, Equiv.apply_symm_apply]
     rw [map_mul, Equiv.Perm.mul_apply, h, hi]
   -- It keeps the positive roots positive, since `U⁺` and `U⁻` meet trivially.
   let f : Module.Dual R M := P.toLinearMap.flip D.positiveVector
-  have hf (i : ι) : f (P.root i) = P.root' i D.positiveVector := (rfl)
+  have hf (i : ι) : f (P.root i) = P.root' i D.positiveVector := by
+    rw [LinearMap.flip_apply]
   refine mul_inv_eq_one.mp (P.eq_one_of_forall_pos_apply_smul_root f
     (fun i ↦ by rw [hf]; exact D.positiveVector_regular i) fun i hi ↦ ?_)
   rw [RootPairing.weylGroup_apply_root, hf]
@@ -123,6 +124,7 @@ noncomputable def weylGroupHom : D.weylNormalizer →* P.weylGroup where
     rw [Subgroup.coe_mul, ConjAct.toConjAct_mul, mul_smul, h, h, map_mul, Equiv.Perm.mul_apply]
 
 /-- Conjugation by `n ∈ N` carries `U a` onto `U (ν(n) a)`. -/
+@[simp]
 theorem conj_smul_U_weylGroupHom (n : D.weylNormalizer) (i : ι) :
     ConjAct.toConjAct (n : G) • D.U i = D.U (P.weylGroupToPerm (D.weylGroupHom n) i) :=
   (D.exists_conj_smul_U_eq n.property).choose_spec i
@@ -136,9 +138,8 @@ theorem weylGroupHom_eq_iff {n : D.weylNormalizer} {w : P.weylGroup} :
 
 /-- Conjugation by `n ∈ N` maps `U a` into `U (ν(n) a)`. -/
 theorem mul_mul_inv_mem_U_weylGroupHom (n : D.weylNormalizer) {i : ι} {u : G}
-    (hu : u ∈ D.U i) : n * u * (n : G)⁻¹ ∈ D.U (P.weylGroupToPerm (D.weylGroupHom n) i) := by
-  rw [← D.conj_smul_U_weylGroupHom, ← ConjAct.toConjAct_smul]
-  exact Subgroup.smul_mem_pointwise_smul _ _ _ hu
+    (hu : u ∈ D.U i) : n * u * (n : G)⁻¹ ∈ D.U (P.weylGroupToPerm (D.weylGroupHom n) i) :=
+  D.mul_mul_inv_mem_U_of_conj_smul_eq (D.conj_smul_U_weylGroupHom n i) hu
 
 /-- Conjugation by `n ∈ N` maps `M a` into `M (ν(n) a)`. -/
 theorem mul_mul_inv_mem_reflectionCoset_weylGroupHom (n : D.weylNormalizer) {i : ι} {m : G}
@@ -149,6 +150,7 @@ theorem mul_mul_inv_mem_reflectionCoset_weylGroupHom (n : D.weylNormalizer) {i :
   rw [D.conj_smul_U_weylGroupHom, RootPairing.weylGroupToPerm_reflectionPerm_self]
 
 /-- Conjugation by `n ∈ N` carries `M a` onto `M (ν(n) a)`. -/
+@[simp]
 theorem conj_smul_reflectionCoset_weylGroupHom (n : D.weylNormalizer) (i : ι) :
     ConjAct.toConjAct (n : G) • D.reflectionCoset i =
       D.reflectionCoset (P.weylGroupToPerm (D.weylGroupHom n) i) := by
@@ -160,8 +162,7 @@ theorem conj_smul_reflectionCoset_weylGroupHom (n : D.weylNormalizer) (i : ι) :
     rw [ConjAct.toConjAct_smul]
     exact D.mul_mul_inv_mem_reflectionCoset_weylGroupHom n hm'
   · have := D.mul_mul_inv_mem_reflectionCoset_weylGroupHom n⁻¹ hm
-    rwa [map_inv, ← Equiv.Perm.mul_apply, ← map_mul, inv_mul_cancel, map_one,
-      Equiv.Perm.one_apply] at this
+    rwa [map_inv, map_inv, Equiv.Perm.coe_inv, Equiv.symm_apply_apply] at this
 
 /-- An element of `M a` acts on the root subgroups as the reflection `s_a`. -/
 theorem weylGroupHom_of_mem_reflectionCoset {i : ι} (m : D.weylNormalizer)

@@ -126,7 +126,8 @@ theorem eq_one_of_forall_pos_apply_smul_root (f : Dual K M) (hf : ∀ i, f (P.ro
   -- group acting in the same way on root indices.
   let Q := P.restrictScalars' K
   let g : Dual K (Submodule.span K (range P.root)) := f ∘ₗ (Submodule.span K (range P.root)).subtype
-  have hg (i : ι) : g (Q.root i) = f (P.root i) := (rfl)
+  have hg (i : ι) : g (Q.root i) = f (P.root i) := by
+    rw [LinearMap.comp_apply, Submodule.subtype_apply, restrictScalars_coe_root]
   set w' := P.weylGroupRestrictScalars'Equiv K w
   have hw' (i : ι) : w' • Q.root i = Q.root (P.weylGroupToPerm w i) := by
     rw [weylGroup_apply_root, weylGroupToPerm_weylGroupRestrictScalars'Equiv]
