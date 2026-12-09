@@ -42,6 +42,8 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
 * `ValuationSubring.mem_nonunits_comap`: nonunits of a pulled-back valuation subring.
 * `ValuationSubring.pow_mem_iff`, `ValuationSubring.pow_mem_nonunits_iff`: membership in a
   valuation subring and in its nonunits is detected by any nonzero power.
+* `ValuationSubring.valuation_eq_one_iff_mem_and_inv_mem`: a nonzero element has valuation `1`
+  exactly when it and its inverse lie in the valuation subring.
 * `Valuation.monotone_iff_valuationSubring`: monotonicity under `v` agrees with monotonicity under
   `v.valuationSubring.valuation`.
 * `Valuation.mulArchimedean_valueGroup_units_valuationSubring`: `MulArchimedean` on `Γ₀ˣ` transfers
@@ -138,6 +140,13 @@ theorem pow_mem_iff (A : ValuationSubring K) {x : K} {n : ℕ} (hn : n ≠ 0) :
 theorem pow_mem_nonunits_iff (A : ValuationSubring K) {x : K} {n : ℕ} (hn : n ≠ 0) :
     x ^ n ∈ A.nonunits ↔ x ∈ A.nonunits := by
   rw [mem_nonunits_iff, mem_nonunits_iff, map_pow, pow_lt_one_iff hn]
+
+/-- A nonzero element has valuation `1` exactly when it and its inverse both lie in the valuation
+subring. -/
+theorem valuation_eq_one_iff_mem_and_inv_mem (A : ValuationSubring K) {x : K} (hx : x ≠ 0) :
+    A.valuation x = 1 ↔ x ∈ A ∧ x⁻¹ ∈ A := by
+  rw [← A.valuation_le_one_iff, ← A.valuation_le_one_iff, map_inv₀,
+    inv_le_one₀ ((Valuation.pos_iff _).mpr hx), le_antisymm_iff]
 
 /-- Units of `O` are sent to units of every valuation subring `W` of `L` whose pullback along
 `f : K →+* L` contains `O`. -/
