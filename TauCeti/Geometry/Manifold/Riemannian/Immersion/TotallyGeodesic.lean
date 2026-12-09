@@ -95,7 +95,8 @@ theorem mfderiv_unitNormal_eq_zero_of_secondFundamentalFormAt_eq_zero
   rw [← hD, ← hc, hDorth]
   exact zero_smul ℝ (N x)
 
-/-- A preconnected surface whose normal has zero differential lies in an affine plane. -/
+/-- A preconnected surface whose normal has zero differential lies in the translate through
+`f p` of `(ℝ ∙ ν p)ᗮ`. This translate is an affine plane when `ν p ≠ 0`. -/
 theorem sub_mem_orthogonal_of_mfderiv_normal_eq_zero [PreconnectedSpace M]
     (hf : MDifferentiable I J f) (hν : MDifferentiable I J ν)
     (hn : ∀ x, (ν x : TangentSpace J (f x)) ∈ orthogonalNormalSpace I J f x)

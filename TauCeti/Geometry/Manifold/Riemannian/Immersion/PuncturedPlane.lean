@@ -6,7 +6,7 @@ Authors: Riccardo Brasca, The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.Connected
-public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Submodule
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.TotallyGeodesic
 
 /-!
@@ -42,47 +42,6 @@ local notation "∇₀" => leviCivitaConnection J ℝ³
 variable {H M : Type*} [TopologicalSpace H] [TopologicalSpace M] [ChartedSpace H M]
   {I : ModelWithCorners ℝ ℝ² H} [IsManifold I 2 M] {f ν : M → ℝ³}
 
-private theorem isOpen_range_plane_coordinates [I.Boundaryless]
-    {K : Submodule ℝ ℝ³} {g : M → K} {b : ℝ³}
-    (hg : ContMDiff I 𝓘(ℝ, K) 2 g) (hcoe : ∀ x, (g x : ℝ³) = f x - b)
-    (hinjF : ∀ x, Injective (mfderiv I J f x))
-    (hdim : finrank ℝ ℝ² = finrank ℝ K) : IsOpen (range g) := by
-  have hinj (x : M) : Injective (mfderiv I 𝓘(ℝ, K) g x) := by
-    have hcomp : K.subtypeL ∘ g = fun x ↦ f x - b := funext hcoe
-    intro v w hvw
-    apply hinjF x
-    apply (NormedSpace.fromTangentSpace (f x)).injective
-    have h (u : TangentSpace I x) :
-        K.subtypeL (mvfderiv I g x u) = mvfderiv I f x u := by
-      rw [← K.subtypeL.mvfderiv_comp_apply ((hg x).mdifferentiableAt (by simp)), hcomp,
-        mvfderiv_sub_const]
-    exact (h v).symm.trans
-      ((congrArg (fun z ↦ K.subtypeL (NormedSpace.fromTangentSpace (g x) z)) hvw).trans (h w))
-  have hlocal : IsLocalDiffeomorph I 𝓘(ℝ, K) 2 g := fun x ↦
-    isLocalDiffeomorphAt_of_injective_mfderiv hg.contMDiffOn isOpen_univ (mem_univ x)
-      BoundarylessManifold.isInteriorPoint (by norm_num) (hinj x) hdim
-  exact hlocal.isLocalHomeomorph.isOpenMap.isOpen_range
-
-omit [TopologicalSpace M] in
-private theorem preimage_range_in_plane_coordinates {K : Submodule ℝ ℝ³}
-    {g : M → K} (p : M) (hcoe : ∀ x, (g x : ℝ³) = f x - f p)
-    (hpuncture : ∀ x, f x ∈ ({0}ᶜ : Set ℝ³)) :
-    (fun v : {v : K | f p + (v : ℝ³) ≠ 0} ↦
-      (⟨f p + (v.val : ℝ³), v.property⟩ : ({0}ᶜ : Set ℝ³))) ⁻¹'
-        range (codRestrict f _ hpuncture) = Subtype.val ⁻¹' range g := by
-  ext v
-  simp only [mem_preimage, mem_range]
-  constructor
-  · rintro ⟨x, hx⟩
-    have hh := congrArg Subtype.val hx
-    simp only [val_codRestrict_apply] at hh
-    refine ⟨x, Subtype.ext ?_⟩
-    rw [hcoe, hh, add_sub_cancel_left]
-  · rintro ⟨x, hx⟩
-    refine ⟨x, Subtype.ext ?_⟩
-    simp only [val_codRestrict_apply]
-    rw [← hx, hcoe, add_sub_cancel]
-
 private theorem range_eq_punctured_affinePlane_of_sub_mem [I.Boundaryless]
     (hf : ContMDiff I J 2 f) (hinjF : ∀ x, Injective (mfderiv I J f x))
     {n : ℝ³} (hn : n ≠ 0) (p : M) (hK : ∀ x, f x - f p ∈ (ℝ ∙ n)ᗮ)
@@ -100,14 +59,15 @@ private theorem range_eq_punctured_affinePlane_of_sub_mem [I.Boundaryless]
   have hdim : finrank ℝ ℝ² = finrank ℝ K := by
     rw [finrank_euclideanSpace_fin]
     exact (Submodule.finrank_orthogonal_span_singleton hn : finrank ℝ K = 2).symm
-  have hopen := isOpen_range_plane_coordinates hg hcoe hinjF hdim
+  have hopen := hg.isOpen_range_submodule_of_injective_mfderiv hcoe hinjF hdim (by norm_num)
   let U : Set K := {v | f p + (v : ℝ³) ≠ 0}
   let toAmbient : U → ({0}ᶜ : Set ℝ³) := fun v ↦ ⟨f p + (v.val : ℝ³), v.property⟩
   have hcont : Continuous toAmbient :=
     (continuous_const.add (continuous_subtypeVal.comp continuous_subtypeVal)).subtype_mk _
-  let f₀ := Set.codRestrict f ({0}ᶜ : Set ℝ³) hpuncture
-  have heq : toAmbient ⁻¹' range f₀ = Subtype.val ⁻¹' range g :=
-    preimage_range_in_plane_coordinates p hcoe hpuncture
+  have heq : toAmbient ⁻¹' range (Set.codRestrict f _ hpuncture) = Subtype.val ⁻¹' range g := by
+    ext v
+    simp only [toAmbient, mem_preimage, mem_range, Subtype.ext_iff, val_codRestrict_apply, hcoe,
+      sub_eq_iff_eq_add, add_comm]
   have hrank : 1 < Module.rank ℝ K := by
     rw [← Module.finrank_eq_rank, ← hdim, finrank_euclideanSpace_fin]
     norm_num
