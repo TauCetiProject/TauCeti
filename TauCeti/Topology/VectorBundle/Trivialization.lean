@@ -89,7 +89,8 @@ when read in such a trivialization
 a continuous linear map reading a bijective linear map of fibres in such frames is invertible, and
 its inverse reads the inverse of the fibre map
 (`Bundle.Trivialization.isInvertible_of_bijective_conj`,
-`Bundle.Trivialization.inverse_apply_of_bijective_conj`).
+`Bundle.Trivialization.inverse_apply_of_bijective_conj`); conversely, a fibre map read by an
+invertible map is bijective (`Bundle.Trivialization.bijective_of_isInvertible_conj`).
 
 Transport through a preferred fibre equivalence also shows that a family spanning a fibre with
 nontrivial model has a nonzero member (`VectorBundle.exists_ne_zero_of_span_range_eq_top`).
@@ -463,6 +464,17 @@ variable {𝕜} [CompleteSpace F] {F' : Type*} [NormedAddCommGroup F'] [NormedSp
   [FiberBundle F' E'] {e' : Trivialization F' (π F' E')} [e'.IsLinear 𝕜] {b : B}
   {S : E b →ₗ[𝕜] E' b} {A : F →L[𝕜] F'}
 
+omit [CompleteSpace F] [CompleteSpace F'] in
+/-- In frames over `b`, a map `A` reading a fibre map `S` is `S` conjugated by the fibre
+equivalences at `b`. -/
+private theorem coe_eq_comp_comp_of_conj (hb : b ∈ e.baseSet) (hb' : b ∈ e'.baseSet)
+    (hA : ∀ v, A v = e'.continuousLinearMapAt 𝕜 b (S (e.symm b v))) :
+    ⇑A = ⇑(e'.continuousLinearEquivAt 𝕜 b hb') ∘ S ∘
+      ⇑(e.continuousLinearEquivAt 𝕜 b hb).symm := by
+  ext v
+  rw [hA, Function.comp_apply, Function.comp_apply, continuousLinearEquivAt_symm_apply,
+    e'.coe_continuousLinearEquivAt_eq (R := 𝕜) hb']
+
 /-- **A map reading a bijection in frames is invertible.** For linear trivializations `e` of `E`
 and `e'` of `E'` whose base sets contain `b`, with Banach model fibres, a continuous linear map
 `A : F → F'` reading a bijective linear map `S : E_b → E'_b` in these frames,
@@ -470,16 +482,23 @@ and `e'` of `E'` whose base sets contain `b`, with Banach model fibres, a contin
 theorem isInvertible_of_bijective_conj (hb : b ∈ e.baseSet) (hb' : b ∈ e'.baseSet)
     (hS : Function.Bijective S) (hA : ∀ v, A v = e'.continuousLinearMapAt 𝕜 b (S (e.symm b v))) :
     A.IsInvertible := by
-  -- In these frames `A` is `S` conjugated by the fibre equivalences at `b`.
-  have hAeq : ⇑A = ⇑(e'.continuousLinearEquivAt 𝕜 b hb') ∘ S ∘
-      ⇑(e.continuousLinearEquivAt 𝕜 b hb).symm := by
-    ext v
-    rw [hA, Function.comp_apply, Function.comp_apply, continuousLinearEquivAt_symm_apply,
-      e'.coe_continuousLinearEquivAt_eq (R := 𝕜) hb']
   refine ContinuousLinearMap.isInvertible_iff_bijective.2 ?_
-  rw [hAeq]
+  rw [e.coe_eq_comp_comp_of_conj hb hb' hA]
   exact (e'.continuousLinearEquivAt 𝕜 b hb').bijective.comp
     (hS.comp (e.continuousLinearEquivAt 𝕜 b hb).symm.bijective)
+
+/-- **A fibre map read by an invertible map in frames is bijective.** For linear trivializations
+`e` of `E` and `e'` of `E'` whose base sets contain `b`, with Banach model fibres, a linear map
+`S : E_b → E'_b` read in these frames by an invertible continuous linear map `A : F → F'`,
+`A v = e'_b (S (e_b⁻¹ v))`, is bijective: the converse of
+`Bundle.Trivialization.isInvertible_of_bijective_conj`. -/
+theorem bijective_of_isInvertible_conj (hb : b ∈ e.baseSet) (hb' : b ∈ e'.baseSet)
+    (hA' : A.IsInvertible) (hA : ∀ v, A v = e'.continuousLinearMapAt 𝕜 b (S (e.symm b v))) :
+    Function.Bijective S := by
+  have h := ContinuousLinearMap.isInvertible_iff_bijective.1 hA'
+  rwa [e.coe_eq_comp_comp_of_conj hb hb' hA,
+    (e'.continuousLinearEquivAt 𝕜 b hb').bijective.of_comp_iff',
+    Function.Bijective.of_comp_iff _ (e.continuousLinearEquivAt 𝕜 b hb).symm.bijective] at h
 
 /-- **The inverse of a map reading a bijection in frames.** For linear trivializations `e` of `E`
 and `e'` of `E'` whose base sets contain `b`, with Banach model fibres, let a continuous linear map
