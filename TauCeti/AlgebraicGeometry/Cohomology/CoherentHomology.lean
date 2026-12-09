@@ -40,7 +40,7 @@ cohomology it dualizes, so it vanishes exactly when that cohomology does.
 
 ## Main definitions
 
-* `TauCeti.AlgebraicGeometry.Scheme.Modules.CoherentHomology O K d F a i`: the homology
+* `AlgebraicGeometry.Scheme.Modules.CoherentHomology O K d F a i`: the homology
   `H_i(Y, F ⊗ O/(a)) = Hom_O(Hⁱ(Y, Hom(F, Ωᵈ_{Y/O}) ⊗ O/(a)), K/O)`.
 * `CoherentHomology.map`: the `O`-linear map induced by a morphism of coefficient sheaves.
 * `CoherentHomology.equivDual`: for `a ≠ 0`, the identification with the `O/(a)`-linear dual of
@@ -55,10 +55,11 @@ cohomology it dualizes, so it vanishes exactly when that cohomology does.
 
 ## References
 
-* [C. Calegari and D. Geraghty, *Modularity lifting beyond the Taylor–Wiles method*,
-  Invent. Math. 211 (2018)], Section 7.2.
-* [F. Calegari and D. Geraghty, *Minimal modularity lifting for nonregular symplectic
-  representations*, Duke Math. J. 169 (2020)], Section 7.2.
+* [F. Calegari and D. Geraghty, *Modularity lifting beyond the Taylor–Wiles method*,
+  Invent. Math. 211 (2018)], Section 7.2, pp. 395–396 (definition of the homology).
+* [F. Calegari and D. Geraghty, *Minimal modularity lifting for non-regular symplectic
+  representations*, Duke Math. J. 169 (2020)], Section 7.2, p. 51 of the author manuscript
+  (the same homology for Siegel threefolds).
 -/
 
 public section
@@ -66,9 +67,9 @@ public section
 noncomputable section
 
 open CategoryTheory MonoidalClosed AlgebraicGeometry LinearMap
-open AlgebraicGeometry.Scheme.Modules
+open TauCeti TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.Scheme.Modules
 
-namespace TauCeti.AlgebraicGeometry.Scheme.Modules
+namespace AlgebraicGeometry.Scheme.Modules
 
 universe u v
 
@@ -101,6 +102,14 @@ def dualCoefficientMap (φ : F ⟶ G) (a : O) (i : ℕ) :
   cohomologyMapBaseLinear O Y
     (scalarQuotientMap ((pre φ).app (differentialForms O (Y ↘ Spec (.of O)) d)) _) i
 
+/-- `dualCoefficientMap φ` is the map on cohomology induced by reducing modulo `a` the
+precomposition `Hom(G, Ωᵈ_{Y/O}) ⟶ Hom(F, Ωᵈ_{Y/O})` with `φ`. -/
+theorem dualCoefficientMap_apply (φ : F ⟶ G) (a : O) (i : ℕ) (x) :
+    dualCoefficientMap d φ a i x =
+      (cohomologyFunctor Y i).map
+        (scalarQuotientMap ((pre φ).app (differentialForms O (Y ↘ Spec (.of O)) d)) _) x :=
+  cohomologyMapBaseLinear_apply ..
+
 @[simp]
 theorem dualCoefficientMap_id (a : O) (i : ℕ) :
     dualCoefficientMap d (𝟙 F) a i = LinearMap.id := by
@@ -125,11 +134,13 @@ theorem map_apply (φ : F ⟶ G) (a : O) (i : ℕ) (l : CoherentHomology O K d F
       MatlisDual.equivLinearMap _ _ _ l (dualCoefficientMap d φ a i x) :=
   MatlisDual.map_apply _ l x
 
+/-- The identity of `F` induces the identity on `H_i(Y, F ⊗ O/(a))`. -/
 @[simp]
 theorem map_id (a : O) (i : ℕ) : map K d (𝟙 F) a i = LinearMap.id := by
   ext l x
   simp
 
+/-- The maps induced on coherent homology respect composition. -/
 @[simp]
 theorem map_comp (φ : F ⟶ G) (ψ : G ⟶ H) (a : O) (i : ℕ) :
     map K d (φ ≫ ψ) a i = map K d ψ a i ∘ₗ map K d φ a i := by
@@ -203,4 +214,4 @@ theorem subsingleton_iff [IsPrincipalIdealRing O] (hO : ¬IsField O) (a : O) (i 
 
 end CoherentHomology
 
-end TauCeti.AlgebraicGeometry.Scheme.Modules
+end AlgebraicGeometry.Scheme.Modules

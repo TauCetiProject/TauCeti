@@ -14,8 +14,8 @@ For a sheaf of modules `M` and a global function `f`, `scalarQuotient` is the co
 Divisibility `f ∣ g` gives reduction maps `M/gM → M/fM`, which commute with the quotient
 projections and satisfy the identity and composition laws. A factorization `g = f * c`
 gives a morphism of cokernel sequences multiplying the left coefficient by `c`.
-A morphism of sheaves of modules induces maps of quotients by the same function, functorially,
-and multiplication by `f` is zero on `M/fM`.
+A morphism of sheaves of modules induces maps of quotients by the same function, functorially
+and compatibly with reduction, and multiplication by `f` is zero on `M/fM`.
 The power quotients `M/fⁿM` and their reductions are specializations of these constructions.
 These constructions do not require regularity of the functions or sheaf cohomology.
 -/
@@ -137,6 +137,14 @@ lemma scalarQuotientMap_id (f : Γ(X, ⊤)) :
 lemma scalarQuotientMap_comp (φ : M ⟶ N) (ψ : N ⟶ P) (f : Γ(X, ⊤)) :
     scalarQuotientMap (φ ≫ ψ) f = scalarQuotientMap φ f ≫ scalarQuotientMap ψ f := by
   apply (cancel_epi (cokernel.π (M.globalSectionsSmul f))).mp
+  simp
+
+/-- Induced maps of quotients commute with reduction `M/gM → M/fM`. -/
+@[reassoc (attr := simp)]
+lemma scalarQuotientMap_comp_scalarQuotientTransition (φ : M ⟶ N) {f g : Γ(X, ⊤)} (h : f ∣ g) :
+    scalarQuotientMap φ g ≫ N.scalarQuotientTransition h =
+      M.scalarQuotientTransition h ≫ scalarQuotientMap φ f := by
+  apply (cancel_epi (cokernel.π (M.globalSectionsSmul g))).mp
   simp
 
 variable (M)
