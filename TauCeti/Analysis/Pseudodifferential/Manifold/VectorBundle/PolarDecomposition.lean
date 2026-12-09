@@ -24,18 +24,21 @@ degree `m` on the cotangent bundle (`TauCeti.sectionHomogeneousCotangentSymbols`
 develops the operations on such symbols needed to normalize an elliptic operator, in the bundle
 setting of `TauCeti.HomogeneousSymbol.polarFactor` on `ℝⁿ`.
 
-**Composition and adjoints.** Fibrewise composition of smooth homogeneous symbols of degrees `m`
-and `m'` is a smooth homogeneous symbol of degree `m + m'`
-(`TauCeti.comp_mem_sectionHomogeneousCotangentSymbols`): in frames it is the product of the frame
-matrices. When the fibres of `E` and `F` carry Hermitian inner products depending smoothly on the
-base point, the fibrewise adjoints `s(x, ξ)† : F_x → E_x` (`TauCeti.sectionSymbolAdjoint`) form a
-smooth homogeneous `Hom(F, E)`-valued symbol of degree `m`
+**Adjoints.** When the fibres of `E` and `F` carry Hermitian inner products depending smoothly on
+the base point, the fibrewise adjoints `s(x, ξ)† : F_x → E_x` (`TauCeti.sectionSymbolAdjoint`)
+reverse fibrewise composites and conjugate scalar factors
+(`TauCeti.sectionSymbolAdjoint_comp`, `TauCeti.sectionSymbolAdjoint_smul`), and form a smooth
+homogeneous `Hom(F, E)`-valued symbol of degree `m`
 (`TauCeti.sectionSymbolAdjoint_mem_sectionHomogeneousCotangentSymbols`). Here the frames are not
 orthonormal, so the matrix of `s(x, ξ)†` is not the adjoint of the matrix `B` of `s(x, ξ)`: it is
 `K_E⁻¹ B† K_F` for the Gram operators `K_E`, `K_F` of the frames, which depend smoothly on `x`.
 
 **The polar factor.** If `s` is injective at every nonzero covector, the Gram symbol `s† s` is
-positive and injective there, so it has smooth real powers (`TauCeti.sectionSymbolRpow`), and
+positive and injective there (`TauCeti.isPositive_and_injective_sectionSymbolAdjoint_comp`), so
+its real powers (`TauCeti.sectionSymbolRpow`) are smooth homogeneous symbols
+(`TauCeti.sectionSymbolRpow_adjoint_comp_self_mem_sectionHomogeneousCotangentSymbols`), the
+composite `s' s` of smooth homogeneous symbols being one
+(`TauCeti.comp_mem_sectionHomogeneousCotangentSymbols`). Then
 
 `U(x, ξ) = s(x, ξ) (s(x, ξ)† s(x, ξ)) ^ (-1/2)`
 
@@ -58,7 +61,7 @@ product. When `a` is positive at nonzero covectors and has the degree `m` of `s`
 `(1 - r) s + r a U = U ((1 - r) (s† s) ^ (1/2) + r a)`, `0 ≤ r ≤ 1`, consists of symbols which are
 bijective at every nonzero covector when `s` is
 (`TauCeti.bijective_lineMap_smul_sectionSymbolPolarFactor`), since the second factor is a
-positive combination of a positive and a strictly positive operator.
+positive scalar plus a positive operator (`LinearMap.bijective_lineMap_smul_polarFactor`).
 
 ## Main definitions
 
@@ -67,10 +70,10 @@ positive combination of a positive and a strictly positive operator.
 
 ## Main results
 
-* `TauCeti.comp_mem_sectionHomogeneousCotangentSymbols`: composition of smooth homogeneous
-  symbols.
 * `TauCeti.sectionSymbolAdjoint_mem_sectionHomogeneousCotangentSymbols`: adjoints of smooth
   homogeneous symbols.
+* `TauCeti.sectionSymbolRpow_adjoint_comp_self_mem_sectionHomogeneousCotangentSymbols`: the real
+  powers of the Gram symbol `s† s` are smooth homogeneous symbols.
 * `TauCeti.sectionSymbolPolarFactor_mem_sectionHomogeneousCotangentSymbols`: the polar factor is a
   smooth homogeneous symbol of degree `0`.
 * `TauCeti.sectionSymbolPolarFactor_eq_polarFactor`: it is the canonical polar factor.
@@ -96,123 +99,6 @@ namespace TauCeti
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] {m m' : ℝ}
-
-/-! ### Composition of smooth homogeneous symbols -/
-
-section Composition
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
-  {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
-  [∀ x, Module ℂ (E x)] [∀ x, TopologicalSpace (E x)] [FiberBundle V E] [VectorBundle ℂ V E]
-  {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
-  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, AddCommGroup (F x)]
-  [∀ x, Module ℂ (F x)] [∀ x, TopologicalSpace (F x)] [FiberBundle W F] [VectorBundle ℂ W F]
-  {U : Type*} [NormedAddCommGroup U] [NormedSpace ℂ U] [FiniteDimensional ℂ U]
-  {G : M → Type*} [TopologicalSpace (TotalSpace U G)] [∀ x, AddCommGroup (G x)]
-  [∀ x, Module ℂ (G x)] [∀ x, TopologicalSpace (G x)] [FiberBundle U G] [VectorBundle ℂ U G]
-
-omit [FiniteDimensional ℂ V] in
-/-- **Smooth homogeneous symbols vanish at the zero covector.** The readings of a smooth
-homogeneous symbol `s` through a cutoff equal to `1` at `x` vanish at the zero covector, so
-`s(x, 0) = 0`. -/
-theorem apply_zero_of_mem_sectionHomogeneousCotangentSymbols
-    {s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}
-    (hs : s ∈ sectionHomogeneousCotangentSymbols n V E W F m) (x : M) : s x 0 = 0 := by
-  obtain ⟨φ, hφU, hφ1⟩ := ContMDiffMap.exists_tsupport_subset_eventually_eq_one
-    (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞)
-    (((trivializationAt V E x).open_baseSet.inter (trivializationAt W F x).open_baseSet).mem_nhds
-      ⟨FiberBundle.mem_baseSet_trivializationAt' x, FiberBundle.mem_baseSet_trivializationAt' x⟩)
-  refine (trivializationAt V E x).linearMap_ext ℂ (trivializationAt W F x)
-    (FiberBundle.mem_baseSet_trivializationAt' x) (FiberBundle.mem_baseSet_trivializationAt' x)
-    fun v ↦ (finBasis ℂ W).ext_elem fun j ↦ ?_
-  have h := (mem_homogeneousCotangentSymbols_iff.1 (mem_sectionHomogeneousCotangentSymbols_iff.1 hs
-    _ φ (hφU.trans inter_subset_left) v _ φ (hφU.trans inter_subset_right)
-    ((finBasis ℂ W).coord j).toContinuousLinearMap)).1 x
-  simpa [hφ1.self_of_nhds] using h
-
-/-- **Smoothness of the reading of a composite at a point of the support.** In a chart `e` of the
-maximal atlas, let `g` be a smooth function supported in the common base set of trivializations
-`t` of `E` and `t''` of `G`. Near a point of `e.target × {η ≠ 0}` over the support of `g`, the
-reading of `s ∘ s'` is that of the product `A A'` of the frame matrices of `s` and `s'` through
-the preferred trivialization of `F` there, which is smooth. -/
-private theorem contDiffWithinAt_comp_reading
-    {s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → F x →ₗ[ℂ] G x}
-    {s' : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}
-    (hs : s ∈ sectionHomogeneousCotangentSymbols n W F U G m)
-    (hs' : s' ∈ sectionHomogeneousCotangentSymbols n V E W F m')
-    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
-    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    {t : Trivialization V (π V E)} [MemTrivializationAtlas t]
-    {t'' : Trivialization U (π U G)} [MemTrivializationAtlas t'']
-    {g : M → ℝ} (hg : ContMDiff 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ) ∞ g)
-    (hgt : tsupport g ⊆ t''.baseSet ∩ t.baseSet) (v : V) (ℓ : U →L[ℂ] ℂ)
-    {p : CoordinateSpace n × CoordinateSpace n} (hp : p ∈ e.target ×ˢ {η | η ≠ 0})
-    (hpg : e.symm p.1 ∈ tsupport g) :
-    ContDiffWithinAt ℝ ∞ (fun q : CoordinateSpace n × CoordinateSpace n ↦
-      (g (e.symm q.1) : ℂ) * ℓ (t''.continuousLinearMapAt ℂ (e.symm q.1)
-        (s (e.symm q.1) ((innerSL ℝ q.2).comp
-          (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm q.1)))
-          (s' (e.symm q.1) ((innerSL ℝ q.2).comp
-            (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm q.1))) (t.symm (e.symm q.1) v)))))
-      (e.target ×ˢ {η | η ≠ 0}) p := by
-  -- A cutoff `φ` equal to `1` near `e⁻¹ p.1`, supported in the base sets of `t`, of `t''` and of
-  -- the preferred trivialization `t₀` of `F` there, and the frame matrices read through it.
-  set t₀ := trivializationAt W F (e.symm p.1)
-  obtain ⟨φ, hφU, hφ1⟩ := ContMDiffMap.exists_tsupport_subset_eventually_eq_one
-    (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (((t.open_baseSet.inter t₀.open_baseSet).inter
-      t''.open_baseSet).mem_nhds ⟨⟨(hgt hpg).2, FiberBundle.mem_baseSet_trivializationAt' _⟩,
-        (hgt hpg).1⟩)
-  obtain ⟨A', hA', hA's⟩ := exists_contDiffOn_frameMatrix hs' he (t' := t) (t := t₀)
-    (hφU.trans inter_subset_left)
-  obtain ⟨A, hA, hAs⟩ := exists_contDiffOn_frameMatrix hs he (t' := t₀) (t := t'')
-    (hφU.trans fun x hx ↦ ⟨hx.1.2, hx.2⟩)
-  have hev : ∀ᶠ q in 𝓝 p, φ (e.symm q.1) = 1 :=
-    Filter.Tendsto.eventually ((e.continuousAt_symm hp.1).comp continuousAt_fst) hφ1
-  have hge : ContDiffOn ℝ ∞ (g ∘ e.symm) e.target :=
-    contMDiffOn_iff_contDiffOn.1 (hg.comp_contMDiffOn (contMDiffOn_symm_of_mem_maximalAtlas he))
-  -- Where `φ = 1`, the reading of `s ∘ s'` is `g(x) ℓ(A (A' v))`, which is smooth.
-  have hAA' : ContDiffWithinAt ℝ ∞ (fun q ↦ A q (A' q v)) (e.target ×ˢ {η | η ≠ 0}) p :=
-    ((ContinuousLinearMap.restrictScalarsL ℂ W U ℝ ℝ).contDiff.contDiffAt.comp_contDiffWithinAt p
-      (hA p hp)).clm_apply
-      (((ContinuousLinearMap.restrictScalarsL ℂ V W ℝ ℝ).contDiff.contDiffAt.comp_contDiffWithinAt
-        p (hA' p hp)).clm_apply contDiffWithinAt_const)
-  refine ((Complex.ofRealCLM.contDiff.contDiffAt.comp_contDiffWithinAt p
-      ((hge.comp contDiffOn_fst mapsTo_fst_prod) p hp)).mul
-    ((ℓ.restrictScalars ℝ).contDiff.contDiffAt.comp_contDiffWithinAt p hAA')).congr_of_eventuallyEq
-    ?_ ?_
-  · filter_upwards [eventually_nhdsWithin_of_eventually_nhds hev] with q hqφ
-    have hq₀ : e.symm q.1 ∈ t₀.baseSet := (hφU (subset_tsupport _ (by simp [hqφ]))).1.2
-    simp only [Function.comp_apply, Complex.ofRealCLM_apply,
-      ContinuousLinearMap.coe_restrictScalars']
-    rw [hAs q hqφ, hA's q hqφ, ← t₀.symmL_apply (R := ℂ) hq₀,
-      t₀.symmL_continuousLinearMapAt hq₀]
-  · have hp₀ : e.symm p.1 ∈ t₀.baseSet := FiberBundle.mem_baseSet_trivializationAt' _
-    simp only [Function.comp_apply, Complex.ofRealCLM_apply,
-      ContinuousLinearMap.coe_restrictScalars']
-    rw [hAs p hev.self_of_nhds, hA's p hev.self_of_nhds, ← t₀.symmL_apply (R := ℂ) hp₀,
-      t₀.symmL_continuousLinearMapAt hp₀]
-
-/-- **Composition of smooth homogeneous symbols.** If `s'` is a smooth positively homogeneous
-`Hom(E, F)`-valued symbol of degree `m'` and `s` a smooth positively homogeneous `Hom(F, G)`-valued
-symbol of degree `m`, their fibrewise composite `(x, ξ) ↦ s(x, ξ) ∘ s'(x, ξ)` is a smooth positively
-homogeneous `Hom(E, G)`-valued symbol of degree `m + m'`. -/
-theorem comp_mem_sectionHomogeneousCotangentSymbols
-    {s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → F x →ₗ[ℂ] G x}
-    {s' : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}
-    (hs : s ∈ sectionHomogeneousCotangentSymbols n W F U G m)
-    (hs' : s' ∈ sectionHomogeneousCotangentSymbols n V E W F m') :
-    (fun x ξ ↦ s x ξ ∘ₗ s' x ξ) ∈ sectionHomogeneousCotangentSymbols n V E U G (m + m') :=
-  mem_sectionHomogeneousCotangentSymbols_of_contDiffWithinAt
-    (fun x ↦ by simp [apply_zero_of_mem_sectionHomogeneousCotangentSymbols hs x])
-    (fun x ξ c hc ↦ by
-      rw [apply_smul_covector_of_mem_sectionHomogeneousCotangentSymbols hs x ξ hc,
-        apply_smul_covector_of_mem_sectionHomogeneousCotangentSymbols hs' x ξ hc,
-        LinearMap.smul_comp, LinearMap.comp_smul, smul_smul, Real.rpow_add hc,
-        Complex.ofReal_mul])
-    fun _ _ _ _ _ hg hgt v ℓ _ he _ hp hpg ↦
-      contDiffWithinAt_comp_reading hs hs' he hg hgt v ℓ hp hpg
-
-end Composition
 
 /-! ### Adjoints of smooth homogeneous symbols -/
 
@@ -253,6 +139,37 @@ theorem sectionSymbolAdjoint_sectionSymbolAdjoint :
   have := VectorBundle.finiteDimensional ℂ W F x
   rw [sectionSymbolAdjoint_eq, sectionSymbolAdjoint_eq, LinearMap.adjoint_adjoint]
 
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+/-- The fibrewise adjoint of a fibrewise composite is the reversed composite of the adjoints:
+`(s' s)† = s† s'†`. It is not a `simp` lemma, since the model fibre `W` of the intermediate bundle
+does not appear on the left. -/
+theorem sectionSymbolAdjoint_comp {U : Type*} [NormedAddCommGroup U] [NormedSpace ℂ U]
+    [FiniteDimensional ℂ U] {G : M → Type*} [TopologicalSpace (TotalSpace U G)]
+    [∀ x, NormedAddCommGroup (G x)] [∀ x, InnerProductSpace ℂ (G x)] [FiberBundle U G]
+    [VectorBundle ℂ U G]
+    (s' : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → F x →ₗ[ℂ] G x) (x : M)
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
+    sectionSymbolAdjoint V U (fun x ξ ↦ s' x ξ ∘ₗ s x ξ) x ξ =
+      sectionSymbolAdjoint V W s x ξ ∘ₗ sectionSymbolAdjoint W U s' x ξ := by
+  have := VectorBundle.finiteDimensional ℂ V E x
+  have := VectorBundle.finiteDimensional ℂ W F x
+  have := VectorBundle.finiteDimensional ℂ U G x
+  rw [sectionSymbolAdjoint_eq, sectionSymbolAdjoint_eq, sectionSymbolAdjoint_eq,
+    LinearMap.adjoint_comp]
+
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+/-- The fibrewise adjoint of a scalar multiple `a s` of a symbol by a scalar function `a` is
+`conj a s†`. -/
+@[simp]
+theorem sectionSymbolAdjoint_smul
+    (a : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℂ) (x : M)
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
+    sectionSymbolAdjoint V W (fun x ξ ↦ a x ξ • s x ξ) x ξ =
+      starRingEnd ℂ (a x ξ) • sectionSymbolAdjoint V W s x ξ := by
+  have := VectorBundle.finiteDimensional ℂ V E x
+  have := VectorBundle.finiteDimensional ℂ W F x
+  rw [sectionSymbolAdjoint_eq, sectionSymbolAdjoint_eq, map_smulₛₗ]
+
 section Smooth
 
 variable [VectorBundle ℝ V E] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
@@ -280,9 +197,9 @@ private theorem continuousLinearMapAt_sectionSymbolAdjoint_apply {x : M}
     t'.continuousLinearMapAt ℂ x (sectionSymbolAdjoint V W s x ξ (t.symm x w)) =
       LE.symm (KE.inverse (ContinuousLinearMap.adjoint ((LE.arrowCongr LF) A) (KF (LF w)))) := by
   have hstE : ∀ y : E x, t'.symm x (t'.continuousLinearMapAt ℂ x y) = y := fun y ↦ by
-    rw [← t'.symmL_apply (R := ℂ) hx', t'.symmL_continuousLinearMapAt hx']
+    simp [hx']
   have hstF : ∀ y : F x, t.symm x (t.continuousLinearMapAt ℂ x y) = y := fun y ↦ by
-    rw [← t.symmL_apply (R := ℂ) hx, t.symmL_continuousLinearMapAt hx]
+    simp [hx]
   -- `K_E (L_E (t'ₓ (s† (tₓ⁻¹ w)))) = B† (K_F (L_F w))`, tested against every `a`.
   rw [ContinuousLinearEquiv.eq_symm_apply, eq_comm, hKEinv.inverse_apply_eq]
   refine ext_inner_left ℂ fun a ↦ ?_
@@ -445,8 +362,8 @@ section PolarFactor
 variable (V W s) in
 /-- The **polar factor** of a `Hom(E, F)`-valued symbol `s` between bundles with Hermitian fibres:
 `U(x, ξ) = s(x, ξ) (s(x, ξ)† s(x, ξ)) ^ (-1/2)`, the real power being that of the positive Gram
-symbol `s† s` (`TauCeti.sectionSymbolRpow`). It vanishes at the zero covector. Where `s(x, ξ)` is
-injective it is the canonical polar factor of `s(x, ξ)`
+symbol `s† s` (`TauCeti.sectionSymbolRpow`). It vanishes at the zero covector. At nonzero
+covectors where `s(x, ξ)` is injective it is the canonical polar factor of `s(x, ξ)`
 (`TauCeti.sectionSymbolPolarFactor_eq_polarFactor`). -/
 def sectionSymbolPolarFactor (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
     E x →ₗ[ℂ] F x :=
@@ -469,7 +386,7 @@ theorem sectionSymbolPolarFactor_zero_covector (x : M) :
 
 omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- Where `s(x, ξ)` is injective, the Gram symbol `s(x, ξ)† s(x, ξ)` is positive and injective. -/
-private theorem isPositive_and_injective_sectionSymbolAdjoint_comp {x : M}
+theorem isPositive_and_injective_sectionSymbolAdjoint_comp {x : M}
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hinj : Function.Injective (s x ξ)) :
     (sectionSymbolAdjoint V W s x ξ ∘ₗ s x ξ).IsPositive ∧
       Function.Injective (sectionSymbolAdjoint V W s x ξ ∘ₗ s x ξ) := by
@@ -492,6 +409,22 @@ theorem sectionSymbolRpow_adjoint_comp_self_half {x : M}
     LinearMap.coe_toContinuousLinearMap]
 
 omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+/-- At a nonzero covector where `s(x, ξ)` is injective, the powers `-1/2` and `1/2` of the Gram
+symbol are inverse: `(s† s) ^ (-1/2) (s† s) ^ (1/2) = (s† s) ^ 0 = 1`. -/
+private theorem sectionSymbolRpow_neg_half_comp_half {x : M}
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
+    (hinj : Function.Injective (s x ξ)) [FiniteDimensional ℂ (E x)] :
+    sectionSymbolRpow V (fun x ξ ↦ sectionSymbolAdjoint V W s x ξ ∘ₗ s x ξ) (-(1 / 2)) x ξ ∘ₗ
+        sectionSymbolRpow V (fun x ξ ↦ sectionSymbolAdjoint V W s x ξ ∘ₗ s x ξ) (1 / 2) x ξ =
+      LinearMap.id := by
+  have hT := LinearMap.isStrictlyPositive_toContinuousLinearMap_iff.2
+    (isPositive_and_injective_sectionSymbolAdjoint_comp (V := V) (W := W) hinj)
+  rw [sectionSymbolRpow_of_ne_zero _ hξ, sectionSymbolRpow_of_ne_zero _ hξ,
+    ← ContinuousLinearMap.toLinearMap_comp, ← ContinuousLinearMap.mul_def,
+    ← CFC.rpow_add hT.isUnit, neg_add_cancel, CFC.rpow_zero _ hT.nonneg,
+    ContinuousLinearMap.one_def, ContinuousLinearMap.coe_id]
+
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- **The polar factor is the canonical polar factor.** At a nonzero covector where `s(x, ξ)` is
 injective, `s(x, ξ) (s(x, ξ)† s(x, ξ)) ^ (-1/2)` is the canonical polar factor
 `LinearMap.polarFactor` of `s(x, ξ)`: it factors `s(x, ξ)` through its modulus. -/
@@ -501,14 +434,9 @@ theorem sectionSymbolPolarFactor_eq_polarFactor {x : M}
     sectionSymbolPolarFactor V W s x ξ = (s x ξ).polarFactor := by
   refine (s x ξ).eq_polarFactor ?_ fun v hv ↦ by
     rw [hinj (by simpa using hv : s x ξ v = s x ξ 0), map_zero]
-  have hT := LinearMap.isStrictlyPositive_toContinuousLinearMap_iff.2
-    (isPositive_and_injective_sectionSymbolAdjoint_comp (V := V) (W := W) hinj)
-  -- `U |s| = s (s† s) ^ (-1/2) (s† s) ^ (1/2) = s (s† s) ^ 0 = s`.
+  -- `U |s| = s (s† s) ^ (-1/2) (s† s) ^ (1/2) = s`.
   rw [sectionSymbolPolarFactor_def, ← sectionSymbolRpow_adjoint_comp_self_half (V := V) (W := W) hξ,
-    sectionSymbolRpow_of_ne_zero _ hξ, sectionSymbolRpow_of_ne_zero _ hξ, LinearMap.comp_assoc,
-    ← ContinuousLinearMap.toLinearMap_comp, ← ContinuousLinearMap.mul_def, ← CFC.rpow_add hT.isUnit,
-    show -(1 / 2 : ℝ) + 1 / 2 = 0 by norm_num, CFC.rpow_zero _ hT.nonneg,
-    ContinuousLinearMap.one_def, ContinuousLinearMap.coe_id, LinearMap.comp_id]
+    LinearMap.comp_assoc, sectionSymbolRpow_neg_half_comp_half hξ hinj, LinearMap.comp_id]
 
 omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- **Polar decomposition** of a symbol: at a nonzero covector where `s(x, ξ)` is injective,
@@ -565,11 +493,9 @@ theorem sectionSymbolAdjoint_smul_sectionSymbolPolarFactor_comp
       ((‖a x ξ‖ ^ 2 : ℝ) : ℂ) • LinearMap.id := by
   have := VectorBundle.finiteDimensional ℂ V E x
   have := VectorBundle.finiteDimensional ℂ W F x
-  have h := sectionSymbolAdjoint_comp_sectionSymbolPolarFactor (V := V) (W := W) hξ hinj
-  rw [sectionSymbolAdjoint_eq] at h ⊢
-  rw [map_smulₛₗ, LinearMap.smul_comp, LinearMap.comp_smul, h, smul_smul, Complex.conj_mul']
-  push_cast
-  rfl
+  rw [sectionSymbolAdjoint_smul, LinearMap.smul_comp, LinearMap.comp_smul,
+    sectionSymbolAdjoint_comp_sectionSymbolPolarFactor hξ hinj, smul_smul, Complex.conj_mul',
+    Complex.ofReal_pow]
 
 omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- At a nonzero covector where `s(x, ξ)` is bijective, the normalized symbol `n = a U` satisfies
@@ -583,19 +509,16 @@ theorem smul_sectionSymbolPolarFactor_comp_sectionSymbolAdjoint
       ((‖a x ξ‖ ^ 2 : ℝ) : ℂ) • LinearMap.id := by
   have := VectorBundle.finiteDimensional ℂ V E x
   have := VectorBundle.finiteDimensional ℂ W F x
-  have h := sectionSymbolPolarFactor_comp_sectionSymbolAdjoint (V := V) (W := W) hξ hbij
-  rw [sectionSymbolAdjoint_eq] at h ⊢
-  rw [map_smulₛₗ, LinearMap.smul_comp, LinearMap.comp_smul, h, smul_smul, mul_comm,
-    Complex.conj_mul']
-  push_cast
-  rfl
+  rw [sectionSymbolAdjoint_smul, LinearMap.smul_comp, LinearMap.comp_smul,
+    sectionSymbolPolarFactor_comp_sectionSymbolAdjoint hξ hbij, smul_smul, Complex.mul_conj',
+    Complex.ofReal_pow]
 
 omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- **The straight line to the normalization is elliptic.** Let `a` be positive at a nonzero
 covector `ξ ∈ T*ₓM` where `s(x, ξ)` is bijective. For `0 ≤ r ≤ 1`, the point
 `(1 - r) s + r a U` of the straight line from `s` to its normalization `a U` is bijective at
 `(x, ξ)`: it is `U ((1 - r) |s| + r a)`, with `U` unitary and `(1 - r) |s| + r a` strictly
-positive. -/
+positive (`LinearMap.bijective_lineMap_smul_polarFactor`). -/
 theorem bijective_lineMap_smul_sectionSymbolPolarFactor
     (a : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℂ) {x : M}
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
@@ -604,44 +527,35 @@ theorem bijective_lineMap_smul_sectionSymbolPolarFactor
       (AffineMap.lineMap (s x ξ) (a x ξ • sectionSymbolPolarFactor V W s x ξ) (r : ℂ)) := by
   have := VectorBundle.finiteDimensional ℂ V E x
   have := VectorBundle.finiteDimensional ℂ W F x
-  rcases hr.1.eq_or_lt with rfl | hr0
-  · simpa using hbij
-  set A := s x ξ
-  set c := (a x ξ).re
-  have hc : 0 < c := (Complex.pos_iff.1 ha).1
-  have hac : a x ξ = (c : ℂ) := Complex.ext rfl (by simp [← (Complex.pos_iff.1 ha).2])
-  -- The point of the line is `U Q` with `Q = (1 - r) |A| + r c`.
-  set Q : E x →ₗ[ℂ] E x := ((1 - r : ℝ) : ℂ) • A.operatorAbs + ((r * c : ℝ) : ℂ) • LinearMap.id
-  have hline : AffineMap.lineMap A (a x ξ • sectionSymbolPolarFactor V W s x ξ) (r : ℂ) =
-      A.polarFactor ∘ₗ Q := by
-    rw [sectionSymbolPolarFactor_eq_polarFactor hξ hbij.1, AffineMap.lineMap_apply_module]
-    ext v
-    conv_lhs => rw [LinearMap.add_apply, LinearMap.smul_apply, ← A.polarFactor_operatorAbs_apply]
-    simp only [Q, hac, LinearMap.comp_apply, LinearMap.add_apply, LinearMap.smul_apply,
-      LinearMap.id_apply, map_add, map_smul, smul_smul, Complex.ofReal_mul, Complex.ofReal_sub,
-      Complex.ofReal_one]
-    rfl
-  -- `Q` is injective: `re ⟪Q v, v⟫ ≥ r c ‖v‖ ^ 2`.
-  have hQ : Function.Injective Q := by
-    refine (injective_iff_map_eq_zero Q).2 fun v hv ↦ ?_
-    have h := congrArg (fun w ↦ (inner ℂ w v).re) hv
-    have h1 := A.isPositive_operatorAbs.re_inner_nonneg_left v
-    simp only [Q, LinearMap.add_apply, LinearMap.smul_apply, LinearMap.id_apply, inner_add_left,
-      inner_smul_left, Complex.conj_ofReal, Complex.add_re, Complex.re_ofReal_mul,
-      inner_zero_left, Complex.zero_re] at h
-    have hvv : (inner ℂ v v).re = ‖v‖ ^ 2 := by simpa using inner_self_eq_norm_sq (𝕜 := ℂ) v
-    rw [hvv] at h
-    simp only [RCLike.re_to_complex] at h1
-    have h2 : ‖v‖ ^ 2 = 0 := by nlinarith [hr.2, sq_nonneg ‖v‖, mul_pos hr0 hc]
-    simpa using h2
-  obtain ⟨u, hu⟩ := LinearMap.exists_linearIsometryEquiv_eq_polarFactor_iff.2 hbij
-  rw [hline, LinearMap.coe_comp, ← hu]
-  exact u.bijective.comp ⟨hQ, LinearMap.injective_iff_surjective.1 hQ⟩
+  have hac : a x ξ = ((a x ξ).re : ℂ) := Complex.ext rfl (by simp [← (Complex.pos_iff.1 ha).2])
+  rw [sectionSymbolPolarFactor_eq_polarFactor hξ hbij.1, hac]
+  exact (s x ξ).bijective_lineMap_smul_polarFactor hbij (Complex.pos_iff.1 ha).1 hr
 
 section Smooth
 
 variable [VectorBundle ℝ V E] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
   [VectorBundle ℝ W F] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
+
+/-- **The powers of the Gram symbol are smooth homogeneous symbols.** Let `E` and `F` be smooth
+complex vector bundles with Hermitian fibres depending smoothly on the base point. If a smooth
+positively homogeneous `Hom(E, F)`-valued symbol `s` of degree `m` is injective at every nonzero
+covector, the real powers `(s† s) ^ z` of its Gram symbol form a smooth positively homogeneous
+`Hom(E, E)`-valued symbol of degree `2 m z`. For `z = 1/2` this is the modulus `|s|`
+(`TauCeti.sectionSymbolRpow_adjoint_comp_self_half`). -/
+theorem sectionSymbolRpow_adjoint_comp_self_mem_sectionHomogeneousCotangentSymbols
+    (hs : s ∈ sectionHomogeneousCotangentSymbols n V E W F m)
+    (hinj : ∀ x ξ, ξ ≠ 0 → Function.Injective (s x ξ))
+    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
+    (hF : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F) (z : ℝ) :
+    sectionSymbolRpow V (fun x ξ ↦ sectionSymbolAdjoint V W s x ξ ∘ₗ s x ξ) z ∈
+      sectionHomogeneousCotangentSymbols n V E V E (2 * m * z) := by
+  rw [show 2 * m * z = (m + m) * z by ring]
+  exact sectionSymbolRpow_mem_sectionHomogeneousCotangentSymbols
+    (comp_mem_sectionHomogeneousCotangentSymbols
+      (sectionSymbolAdjoint_mem_sectionHomogeneousCotangentSymbols hs hE hF) hs)
+    (fun x ξ hξ ↦ isPositive_and_injective_sectionSymbolAdjoint_comp (hinj x ξ hξ)) hE z
 
 /-- **The polar factor is a smooth homogeneous symbol of degree `0`.** Let `E` and `F` be smooth
 complex vector bundles with Hermitian fibres depending smoothly on the base point. If a smooth
@@ -657,12 +571,9 @@ theorem sectionSymbolPolarFactor_mem_sectionHomogeneousCotangentSymbols
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F) :
     sectionSymbolPolarFactor V W s ∈ sectionHomogeneousCotangentSymbols n V E W F 0 := by
   have h := comp_mem_sectionHomogeneousCotangentSymbols hs
-    (sectionSymbolRpow_mem_sectionHomogeneousCotangentSymbols
-      (comp_mem_sectionHomogeneousCotangentSymbols
-        (sectionSymbolAdjoint_mem_sectionHomogeneousCotangentSymbols hs hE hF) hs)
-      (fun x ξ hξ ↦ isPositive_and_injective_sectionSymbolAdjoint_comp (hinj x ξ hξ)) hE
+    (sectionSymbolRpow_adjoint_comp_self_mem_sectionHomogeneousCotangentSymbols hs hinj hE hF
       (-(1 / 2)))
-  rwa [show m + (m + m) * -(1 / 2) = 0 by ring] at h
+  rwa [show m + 2 * m * -(1 / 2) = 0 by ring] at h
 
 /-- **The normalized symbol is a smooth homogeneous symbol.** For a smooth positively homogeneous
 function `a` of degree `m'` on the cotangent bundle, such as `|ξ|_g ^ m'` for a Riemannian metric
