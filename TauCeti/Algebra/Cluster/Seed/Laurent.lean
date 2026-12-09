@@ -65,9 +65,10 @@ theorem monomial_mul_exchangeTerm_mul_monomial_mem_subalgebra
   simp only [smul_mul_assoc, mul_smul_comm, s.chart.val_monomial_mul, smul_smul]
   exact (s.chart.subalgebra N).smul_mem (s.chart.monomial_mem_subalgebra hmem) _
 
-/-- Clearing a summand's exchange denominator makes its exponent vanish in its exchange
-direction and nonnegative in every direction. -/
-theorem exchangeTerm_mul_coordinate_mem_pairHalfspace (s : Seed c row u B) (k j : K) (l : ℕ) :
+/-- Clearing a summand's exchange denominator gives an element of the chart subalgebra
+on exponents that vanish at `row k` and are nonnegative at `row j`. -/
+theorem exchangeTerm_mul_coordinate_mem_subalgebra_pairHalfspace
+    (s : Seed c row u B) (k j : K) (l : ℕ) :
     (c.toScalar ((s.state.polynomial k).coeff l) •
         (s.chart.monomial (s.state.exchangeExponent k l) : B)) *
         s.chart.monomial (Finsupp.single (row k) 1) ∈

@@ -133,7 +133,7 @@ theorem monomial_mem_subalgebra (M : BasedChart u Λ B) {N : S} {a : L}
 omit [AddSubmonoidClass S L] in
 /-- A scalar unit times a chart monomial belongs to the unit group of the subalgebra on an
 additive subgroup containing its exponent, provided the chart form is alternating. -/
-theorem smul_monomial_mem_subalgebra_units [AddSubgroupClass S L]
+theorem algebraMap_mul_monomial_mem_subalgebra_units [AddSubgroupClass S L]
     (M : BasedChart u Λ B) (hΛ : Λ.IsAlt) {N : S} (r : Rˣ) {a : L} (ha : a ∈ N) :
     Units.map (algebraMap R B).toMonoidHom r * M.monomial a ∈
       (M.subalgebra N).toSubmonoid.units := by
@@ -234,7 +234,7 @@ theorem subalgebra_pairHalfspace_eq_adjoin {I : Type*}
 
 /-- The underlying subring of the pair halfspace algebra is generated as a ring by the
 pair lattice algebra and the coordinate monomial at `j`. -/
-theorem subalgebra_pairHalfspace_toSubring_eq_closure {R B I : Type*}
+theorem toSubring_subalgebra_pairHalfspace_eq_closure {R B I : Type*}
     [CommRing R] [Ring B] [Algebra R B] {u : Rˣ}
     {Λ : LinearMap.BilinForm ℤ (I →₀ ℤ)} (M : BasedChart u Λ B) (hΛ : Λ.IsAlt)
     {i j : I} (hij : i ≠ j) :

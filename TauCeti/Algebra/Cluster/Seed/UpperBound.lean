@@ -24,9 +24,11 @@ coordinates inverted, the local inclusions hold whenever every reachable commuti
 satisfies simultaneous divisibility. Full column rank supplies this condition.
 
 The initial and adjacent chart intersection follows Berenstein–Fomin–Zelevinsky,
-*Cluster algebras III: Upper bounds and double Bruhat cells*, Definition 1.1, and
-Berenstein–Zelevinsky, *Quantum cluster algebras*, §5. The word argument uses the
-order-theoretic upper-bound lemmas of `TauCeti.Mutation`.
+*Cluster algebras III: Upper bounds and double Bruhat cells*, Definition 1.1.
+For invariance and the intersection of reachable charts, see Theorem 1.5 and
+Corollaries 1.7 and 1.9 of that work, and Berenstein–Zelevinsky,
+*Quantum cluster algebras*, Theorem 5.1 and the intersection formula following it.
+The word argument uses the order-theoretic upper-bound lemmas of `TauCeti.Mutation`.
 -/
 
 public section

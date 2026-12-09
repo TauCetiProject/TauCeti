@@ -22,7 +22,16 @@ of every reachable seed. The chart algebras here invert all frozen coordinates.
 ## References
 
 * S. Fomin and A. Zelevinsky, *Cluster algebras I: Foundations*, Journal of the
-  American Mathematical Society 15 (2002), Theorem 3.1.
+  American Mathematical Society 15 (2002), Theorem 3.1, for the classical statement.
+* A. Berenstein, S. Fomin and A. Zelevinsky, *Cluster algebras III: Upper bounds and double
+  Bruhat cells*, Theorem 1.5 and Corollaries 1.9 and 1.12, for the classical upper-bound
+  proof and the use of coefficient extension.
+* A. Berenstein and A. Zelevinsky, *Quantum cluster algebras*, Theorem 5.1 and Corollary 5.2,
+  for the passage from upper-bound invariance to Laurent membership in the quantum case.
+* S. Fomin and A. Zelevinsky, *Cluster algebras IV: Coefficients*, Remark 3.2, for the
+  identity block that the central principal extension replaces by the degree diagonal.
+* L. Bai, X. Chen, M. Ding and F. Xu, *Generalized quantum cluster algebras: The Laurent
+  phenomenon and upper bounds*, Theorems 3.1 and 4.9, for the polynomial exchange case.
 -/
 
 public section

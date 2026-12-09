@@ -227,10 +227,10 @@ private theorem first_exchange_defect (p : Seed (CoefficientSystem.trivial R) ro
       MonoidWithZeroHom.id_apply, Finset.sum_mul]
     exact Subalgebra.sum_mem _ fun l _ ↦ by
       simpa only [CoefficientSystem.trivial_toScalar, MonoidWithZeroHom.id_apply] using
-        p.exchangeTerm_mul_coordinate_mem_pairHalfspace k j l
+        p.exchangeTerm_mul_coordinate_mem_subalgebra_pairHalfspace k j l
   constructor
   · simpa only [CoefficientSystem.trivial_toScalar, MonoidWithZeroHom.id_apply] using
-      p.exchangeTerm_mul_coordinate_mem_pairHalfspace k j (p.state.polynomial k).degree
+      p.exchangeTerm_mul_coordinate_mem_subalgebra_pairHalfspace k j (p.state.polynomial k).degree
   · have hsum : p.exchangeElement k * x - p.leadingExchangeTerm k * x =
         ∑ l ∈ Finset.range (p.state.polynomial k).degree, exchangeTerm p k l * x := by
       rw [Seed.exchangeElement_def, Finset.sum_range_succ]
@@ -507,7 +507,7 @@ theorem IsMutation.exchangeElement_mem_of_matrix_row_pos (h : p.IsMutation k q)
     refine ⟨z⁻¹ * v, ?_, (mul_inv_cancel_left₀ hz v).symm⟩
     dsimp only [z, C]
     rw [Subalgebra.coe_toSubring,
-      ← p.chart.subalgebra_pairHalfspace_toSubring_eq_closure p.isAlt (row.injective.ne hjk.symm),
+      ← p.chart.toSubring_subalgebra_pairHalfspace_eq_closure p.isAlt (row.injective.ne hjk.symm),
       Subalgebra.mem_toSubring]
     exact inv_mul_power_defect_mem p hp h.isUnit_exchangeElement (n l)
 
