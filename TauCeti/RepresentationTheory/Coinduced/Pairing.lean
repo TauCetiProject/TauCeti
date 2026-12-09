@@ -45,7 +45,7 @@ algebraic modular forms.
 * `Representation.isInvariantSesqForm_coindPairing`: the pairing is invariant under right
   translation by `G`.
 * `Representation.isSymm_coindPairing`: the pairing is hermitian when `B` is.
-* `Representation.re_coindPairing_self_pos`: the pairing is positive definite when `B` is.
+* `Subrepresentation.re_coindPairing_self_pos`: the pairing is positive definite when `B` is.
 
 ## References
 
@@ -199,7 +199,8 @@ variable {𝕜 H G W : Type*} [RCLike 𝕜] [Group H] [Group G] [AddCommMonoid W
 
 /-- **The pairing is positive definite when `B` is**: if `re (B w w) > 0` for every `w ≠ 0`, then
 `re ⟨f, f⟩_B > 0` for every `f ≠ 0`. -/
-theorem re_coindPairing_self_pos (hK : HasFiniteType φ.range K) (hB : IsInvariantSesqForm σ B)
+theorem _root_.Subrepresentation.re_coindPairing_self_pos (hK : HasFiniteType φ.range K)
+    (hB : IsInvariantSesqForm σ B)
     (hBpos : ∀ w, w ≠ 0 → 0 < RCLike.re (B w w)) {f : S.toSubmodule} (hf : f ≠ 0) :
     0 < RCLike.re (coindPairing B S hS hK hB f f) := by
   have hopen := isOpen_rightTranslationStabilizer_apply_coindV (B := B) (hS f.property)
@@ -207,18 +208,16 @@ theorem re_coindPairing_self_pos (hK : HasFiniteType φ.range K) (hB : IsInvaria
   -- The real part commutes with the class integral.
   rw [coindPairing_apply, map_classIntegral hK (RCLike.re : 𝕜 →+ ℝ)
     (fun _ hγ g ↦ hB.apply_coindV_mul _ _ hγ g) hopen]
-  obtain ⟨g₀, hg₀⟩ : ∃ g, (f : coindV φ σ).val g ≠ 0 := by
-    by_contra! h0
-    exact hf (Subtype.ext (Subtype.ext (funext h0)))
+  have hf' : (f : coindV φ σ).val ≠ 0 := by simpa only [ne_eq, Submodule.coe_eq_zero] using hf
+  obtain ⟨g₀, hg₀⟩ := Function.ne_iff.1 hf'
   have h_nonneg (w : W) : 0 ≤ RCLike.re (B w w) := by
     obtain rfl | hw := eq_or_ne w 0
     · simp
     · exact (hBpos w hw).le
-  refine classIntegral_pos hK (fun _ hγ g ↦ ?_) (Subgroup.isOpen_mono (fun u hu ↦ ?_) hopen)
-    (fun g ↦ h_nonneg _) (hBpos _ hg₀)
-  · simp only [Function.comp_apply, hB.apply_coindV_mul _ _ hγ g]
-  · exact mem_rightTranslationStabilizer.2 fun g ↦ by
-      simp only [Function.comp_apply, mem_rightTranslationStabilizer.1 hu g]
+  refine classIntegral_pos hK (fun _ hγ g ↦ ?_)
+    (Subgroup.isOpen_mono (rightTranslationStabilizer_le_comp _ _) hopen) (fun g ↦ h_nonneg _)
+    (hBpos _ hg₀)
+  simp only [Function.comp_apply, hB.apply_coindV_mul _ _ hγ g]
 
 end Positive
 

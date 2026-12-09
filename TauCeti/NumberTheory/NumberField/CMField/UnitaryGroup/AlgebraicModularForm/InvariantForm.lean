@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm
 public import TauCeti.RepresentationTheory.Coinduced.Pairing
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.DefiniteQuotient
@@ -18,6 +17,10 @@ Let `V` be a definite space over a CM field (all signs `1`), and `ρ` a represen
 form `B`. Then the algebraic modular forms of coefficients `ρ` carry a positive definite hermitian
 form invariant under right translation by `G_f`: the class integral
 `⟨φ, φ'⟩ = I_{Γ_{V,f}, K₀}(g ↦ B(φ(g), φ'(g)))` at the level `K₀` of integral points.
+
+Invariance under all of `G_f`, not only under the level, is what makes the Hecke operators of a
+double coset `K g K` and of the inverse double coset `K g⁻¹ K` adjoint for this form, which is
+used to obtain a basis of joint Hecke eigenforms.
 
 ## Main definitions and results
 
@@ -45,13 +48,6 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Finty
   (ρ : Representation 𝕜 (infiniteAdelicUnitaryGroup E (1 : ι → ℤˣ)) W)
   {B : W →ₗ⋆[𝕜] W →ₗ[𝕜] 𝕜}
 
-/-- For a definite space, the pair `(Γ_{V,f}, K₀)` of the image of the rational points and the
-integral points has finite type. -/
-theorem hasFiniteType_range_finiteRationalEmbedding :
-    HasFiniteType V.finiteRationalEmbedding.range (integralAdelicUnitaryGroup E ι) := by
-  rw [← finiteRationalPoints_def]
-  exact (isUnitaryLevel_integralAdelicUnitaryGroup E ι).hasFiniteType_finiteRationalPoints V
-
 variable (B) in
 /-- **The invariant pairing of algebraic modular forms**
 `⟨φ, φ'⟩ = I_{Γ_{V,f}, K₀}(g ↦ B(φ(g), φ'(g)))` of a definite space, for a form `B` on `W`
@@ -60,11 +56,13 @@ noncomputable def algebraicModularFormsPairing (hB : IsInvariantSesqForm (V.coef
     (V.algebraicModularForms ρ).toSubmodule →ₗ⋆[𝕜]
       (V.algebraicModularForms ρ).toSubmodule →ₗ[𝕜] 𝕜 :=
   coindPairing B _ (V.algebraicModularForms_def ρ).le
-    V.hasFiniteType_range_finiteRationalEmbedding hB
+    (by simpa only [finiteRationalPoints_def] using
+      (isUnitaryLevel_integralAdelicUnitaryGroup E ι).hasFiniteType_finiteRationalPoints V) hB
 
 variable {V ρ} (hB : IsInvariantSesqForm (V.coefficientRep ρ) B)
 
 /-- The pairing of algebraic modular forms is the class integral of the pointwise pairing. -/
+@[simp]
 theorem algebraicModularFormsPairing_apply (f f' : (V.algebraicModularForms ρ).toSubmodule) :
     V.algebraicModularFormsPairing ρ B hB f f' =
       classIntegral V.finiteRationalEmbedding.range (integralAdelicUnitaryGroup E ι)
@@ -87,6 +85,6 @@ theorem isSymm_algebraicModularFormsPairing (hBs : B.IsSymm) :
 theorem re_algebraicModularFormsPairing_self_pos (hBpos : ∀ w, w ≠ 0 → 0 < RCLike.re (B w w))
     {f : (V.algebraicModularForms ρ).toSubmodule} (hf : f ≠ 0) :
     0 < RCLike.re (V.algebraicModularFormsPairing ρ B hB f f) :=
-  re_coindPairing_self_pos _ _ _ hB hBpos hf
+  Subrepresentation.re_coindPairing_self_pos _ _ _ hB hBpos hf
 
 end TauCeti.FramedHermitianSpace
