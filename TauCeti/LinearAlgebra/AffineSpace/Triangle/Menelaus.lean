@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
-public import Mathlib.LinearAlgebra.AffineSpace.Simplex.Basic
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.AffineSpace.Triangle.Chart
