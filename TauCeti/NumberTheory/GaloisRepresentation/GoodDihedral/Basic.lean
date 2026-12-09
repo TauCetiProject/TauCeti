@@ -47,8 +47,8 @@ inertia group at a chosen prime above `q`.
   distinct.
 * `MonoidHom.isGoodDihedralAt_conj_iff`, `MonoidHom.isLocallyGoodDihedral_conj_iff`: both
   predicates are invariant under conjugation by `GL₂(K)`.
-* `MonoidHom.IsGoodDihedralAt.map`: good-dihedrality transports along an injective ring
-  homomorphism of the coefficients.
+* `MonoidHom.IsGoodDihedralAt.map`, `MonoidHom.IsLocallyGoodDihedral.map`: both predicates
+  transport along an injective ring homomorphism of the coefficients.
 * `MonoidHom.not_isGoodDihedralAt_of_forall_eq_one`,
   `MonoidHom.not_isLocallyGoodDihedral_of_forall_eq_one`: a representation trivial on inertia
   is not good-dihedral.
@@ -169,6 +169,14 @@ theorem IsGoodDihedralAt.map {K L : Type*} [CommRing K] [CommRing L] {ρ : G →
     ext i j
     rw [GeneralLinearGroup.map_apply, hB x]
     fin_cases i <;> fin_cases j <;> simp
+
+/-- Local good-dihedrality transports along an injective ring homomorphism `f : K →+* L` of the
+coefficients. -/
+theorem IsLocallyGoodDihedral.map {K L : Type*} [CommRing K] [CommRing L] {ρ : G →* GL (Fin 2) K}
+    (h : ρ.IsLocallyGoodDihedral ι p N) {f : K →+* L} (hf : Function.Injective f) :
+    ((GeneralLinearGroup.map f).comp ρ).IsLocallyGoodDihedral ι p N :=
+  let ⟨_, hq⟩ := h.exists_isGoodDihedralAt
+  (hq.map hf).isLocallyGoodDihedral
 
 /-- **Good-dihedrality is invariant under conjugation** of the representation by
 `B ∈ GL₂(K)`. -/

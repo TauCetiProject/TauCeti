@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Solvable
 public import TauCeti.NumberTheory.GaloisRepresentation.GoodDihedral.Image
 import TauCeti.Algebra.Group.Subgroup.Ker
+import TauCeti.GroupTheory.SpecificGroups.Alternating.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RepresentationTheory.Irreducible.Absolute.OfGL
 
@@ -19,10 +20,13 @@ Let `q` be a good-dihedral prime for `ρ : G →* GL₂(K)`, and let `φ` act on
 `q` through the `q`-th power, as a Frobenius element at `q` does on tame inertia. Khare and
 Wintenberger prove that a locally good-dihedral residual Galois representation has non-solvable
 image. Their argument has a group-theoretic part and an arithmetic part, and this file proves the
-group-theoretic part: if the image of `ρ` is solvable, then `ρ` is induced from the kernel of a
-quadratic character `ε : G →* ℤˣ` with `ε φ ≠ 1`. For a residual representation of `G_ℚ` this is
-a quadratic field, cut out by `ρ`, in which `q` is inert. The arithmetic part, which this file
-does not prove, shows that the congruence conditions on `q` make it split in every such field.
+group-theoretic part: if the image of `ρ` is solvable, there is a quadratic character
+`ε : G →* ℤˣ` with `ker ρ ≤ ker ε` and `ε φ ≠ 1`, and over an algebraically closed field `ρ` is
+diagonal on the kernel of `ε` after a change of basis. Informally, `ρ` is then induced from that
+index-two subgroup; no statement here proves this. For a residual representation of `G_ℚ` the
+kernel of `ε` corresponds to a quadratic field cut out by `ρ`, in which `q` is inert. The
+arithmetic part, which this file does not prove, shows that the congruence conditions on `q` make
+it split in every such field.
 
 The argument runs as follows.
 
@@ -106,7 +110,7 @@ theorem not_hasInvariantLine (h : ρ.IsGoodDihedralAt ι p N q)
     (hφ : ∀ x, ρ (φ * ι q x * φ⁻¹) = ρ (ι q x) ^ q) : ¬ ρ.HasInvariantLine := fun hρ ↦
   (hρ.map (RingHom.id K)).not_isIrreducible_ofGL (by simp) (h.isIrreducible_ofGL_map hφ _)
 
-/-- **A solvable image at a good-dihedral prime is induced from a quadratic character.** Let `K`
+/-- **A solvable image at a good-dihedral prime is diagonal on a quadratic kernel.** Let `K`
 be algebraically closed, let `q` be good-dihedral for `ρ` and let `φ` act on the inertia group at
 `q` through the `q`-th power, `ρ(φ x φ⁻¹) = ρ(x)^q`. If the projective image of `ρ` is solvable,
 there is a quadratic character `ε : G →* ℤˣ` with `ker ρ ≤ ker ε` and `ε φ ≠ 1`, and a basis
@@ -136,13 +140,9 @@ theorem exists_ker_le_ker_of_isSolvable_projectiveImage [IsAlgClosed K]
   set ε : G →* ℤˣ := Equiv.Perm.sign.comp ((diagonalNormalizerPerm (k := K) (n := 2)).comp
     (ρ'.codRestrict _ fun g ↦ hρ'g g ▸ hB g))
   have hε (g : G) : ε g = 1 ↔ ρ' g ∈ diagonalTorus K 2 := by
-    -- The sign is injective on `Equiv.Perm (Fin 2)`: its kernel, `A₂`, is trivial.
-    rw [MonoidHom.comp_apply, ← Equiv.Perm.mem_alternatingGroup,
-      alternatingGroup.eq_bot_of_card_le_two (by simp), Subgroup.mem_bot, MonoidHom.comp_apply,
-      diagonalNormalizerPerm_eq_one_iff, MonoidHom.codRestrict_apply]
+    simp [ε, Equiv.Perm.sign_eq_one_iff_of_card_le_two, diagonalNormalizerPerm_eq_one_iff]
   have hker : ρ.ker ≤ ε.ker := fun g hg ↦ by
-    rw [mem_ker, hε, hρ'g, mem_ker.1 hg, mul_one, inv_mul_cancel]
-    exact one_mem _
+    simp [hε, hρ'g, mem_ker.1 hg, one_mem]
   refine ⟨ε, hker, fun hφε ↦ ?_, B, fun g hg ↦ hρ'g g ▸ (hε g).1 hg⟩
   -- On the kernel of `ε`, which contains inertia and `φ`, `ρ'` is diagonal yet irreducible.
   have hdiag : (ρ'.comp ε.ker.subtype).HasInvariantLine :=
