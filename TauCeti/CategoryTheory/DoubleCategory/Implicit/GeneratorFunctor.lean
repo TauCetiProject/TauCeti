@@ -88,7 +88,7 @@ theorem map_cell_of_horizontalGeneratorFunctor_map_eq {a b : O₁}
         (F.vMap_id a).symm (F.vMap_id b).symm := by
   have hc := congrArg (fun γ ↦ γ.hom.cell) h
   simp only [InducedCategory.comp_hom, horizontalGeneratorFunctor_map_hom_cell,
-    StrictDoubleCategory.horizontalGenerator_eqToHom_hom,
+    InducedCategory.eqToHom_hom,
     HorizontalGlobular.eqToHom_comp_eqToHom_cell] at hc
   exact eq_of_heq ((Cell.cast_heq ..).symm.trans
     ((heq_of_eq hc).trans ((Cell.cast_heq ..).trans (Cell.cast_heq ..).symm)))

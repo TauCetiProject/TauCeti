@@ -170,7 +170,7 @@ theorem repCompIso_nil_left {a b : O} (p : D.HorizontalGlobular a b) :
   dsimp only [Iso.trans_hom, Iso.symm_hom]
   -- `leftUnitor` uses the `Bicategory.homCategory` instance on `R.GeneratorBicategory`.
   erw [InducedCategory.comp_hom, repCompIso_hom_hom, eqToIso.hom,
-    horizontalGenerator_eqToHom_hom,
+    InducedCategory.eqToHom_hom,
     BicategoryInductionData.leftUnitor_inv_hom (I := R.inductionData)]
   dsimp only [inductionData_obj, inductionData_map, inductionData_mul, inductionData_mapMul,
     inductionData_mapUnit, Iso.symm_hom, Iso.symm_inv, HorizontalGlobular.edge,
@@ -337,7 +337,7 @@ private theorem singletonFunctor_map_repCompIso_whiskerLeft {a b c d : O}
             (R.rep p.edge) (R.rep (q.edge.comp r.edge)) (R.mul (R.rep q.edge) (R.rep r.edge))
             (R.repCompIso q r).hom).hom :=
     rfl
-  rw [h1, horizontalGenerator_eqToHom_hom]
+  rw [h1, InducedCategory.eqToHom_hom]
   erw [BicategoryInductionData.whiskerLeft_hom (I := R.inductionData),
     R.repCompIso_hom_hom, R.repCompIso_hom_hom,
     D.hCompIso_hom_eq_whiskerRight_comp_whiskerLeft (R.repIso p.edge)
