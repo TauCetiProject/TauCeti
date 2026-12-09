@@ -15,6 +15,7 @@ import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Data.Nat.Choose.Sum
 import TauCeti.Data.Nat.Factorial.Asymptotics
+import TauCeti.Data.Nat.Factorial.Field
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Distributions.Poisson.Tail
@@ -91,13 +92,18 @@ def erlangB (c : ℕ) (a : ℝ) : ℝ :=
 
 variable {c n : ℕ} {a : ℝ}
 
+/-- Erlang's loss formula is the mass of the full state `c` under the truncated Poisson law. -/
+theorem erlangB_eq_erlangLaw (c : ℕ) (a : ℝ) : erlangB c a = erlangLaw c a c :=
+  (rfl)
+
 /-- On the states `n ≤ c` the truncated Poisson law is `(a ^ n / n !)` over the normalizing sum. -/
 theorem erlangLaw_of_le (h : n ≤ c) :
     erlangLaw c a n = (a ^ n / n !) / ∑ k ∈ range (c + 1), a ^ k / k ! := by
   simp [erlangLaw, h]
 
 /-- The truncated Poisson law vanishes beyond the largest state `c`. -/
-theorem erlangLaw_of_lt (h : c < n) : erlangLaw c a n = 0 := by
+@[simp]
+theorem erlangLaw_eq_zero_of_lt (h : c < n) : erlangLaw c a n = 0 := by
   simp [erlangLaw, h.not_ge]
 
 /-- Erlang's loss formula in closed form, `B(c, a) = (a ^ c / c !) / ∑_(k ≤ c) a ^ k / k !`. -/
@@ -105,35 +111,29 @@ theorem erlangB_def (c : ℕ) (a : ℝ) :
     erlangB c a = (a ^ c / c !) / ∑ k ∈ range (c + 1), a ^ k / k ! :=
   erlangLaw_of_le le_rfl
 
-/-- For a nonnegative load the normalizing sum `∑_(k ≤ c) a ^ k / k !` is positive: its first
-term is `1`. -/
-private theorem sum_pow_div_factorial_pos (c : ℕ) (ha : 0 ≤ a) :
-    0 < ∑ k ∈ range (c + 1), a ^ k / k ! :=
-  sum_pos' (fun k _ => by positivity) ⟨0, by simp, by simp⟩
-
 /-- For `a ≥ 0` every mass of the truncated Poisson law is nonnegative. -/
 theorem erlangLaw_nonneg (ha : 0 ≤ a) (c n : ℕ) : 0 ≤ erlangLaw c a n := by
   unfold erlangLaw
   split_ifs
-  · exact div_nonneg (by positivity) (sum_pow_div_factorial_pos c ha).le
+  · exact div_nonneg (by positivity) (sum_range_succ_pow_div_factorial_pos ha c).le
   · exact le_rfl
 
 /-- For `a > 0` every state `n ≤ c` has positive mass. -/
 theorem erlangLaw_pos (ha : 0 < a) (h : n ≤ c) : 0 < erlangLaw c a n := by
   rw [erlangLaw_of_le h]
-  exact div_pos (by positivity) (sum_pow_div_factorial_pos c ha.le)
+  exact div_pos (by positivity) (sum_range_succ_pow_div_factorial_pos ha.le c)
 
 /-- For `a ≥ 0` the truncated Poisson law is a probability vector on `{0, …, c}`. -/
 theorem sum_erlangLaw (ha : 0 ≤ a) (c : ℕ) : ∑ n ∈ range (c + 1), erlangLaw c a n = 1 := by
   rw [sum_congr rfl fun n hn => erlangLaw_of_le (Nat.lt_succ_iff.1 (mem_range.1 hn)),
-    ← sum_div, div_self (sum_pow_div_factorial_pos c ha).ne']
+    ← sum_div, div_self (sum_range_succ_pow_div_factorial_pos ha c).ne']
 
 /-- For `a ≥ 0` every mass of the truncated Poisson law is at most `1`. -/
 theorem erlangLaw_le_one (ha : 0 ≤ a) (c n : ℕ) : erlangLaw c a n ≤ 1 := by
   rcases le_or_gt n c with h | h
   · rw [← sum_erlangLaw ha c]
     exact single_le_sum (fun k _ => erlangLaw_nonneg ha c k) (mem_range.2 (Nat.lt_succ_of_le h))
-  · rw [erlangLaw_of_lt h]
+  · rw [erlangLaw_eq_zero_of_lt h]
     exact zero_le_one
 
 /-- For `a ≥ 0`, `0 ≤ B(c, a)`. -/
@@ -154,6 +154,7 @@ theorem erlangB_zero_left (a : ℝ) : erlangB 0 a = 1 := by
   simp [erlangB_def]
 
 /-- With at least one server and no load nothing is lost: `B(c, 0) = 0`. -/
+@[simp]
 theorem erlangB_zero_right (hc : c ≠ 0) : erlangB c 0 = 0 := by
   simp [erlangB_def, hc]
 
@@ -168,13 +169,13 @@ theorem erlangLaw_eq_cond_poissonMeasure_real (a : ℝ≥0) (c n : ℕ) :
   · rw [Set.inter_eq_right.2 (Set.singleton_subset_iff.2 h), erlangLaw_of_le h]
     simp_rw [poissonMeasure_real_singleton, mul_div_assoc, ← mul_sum]
     field_simp
-  · rw [erlangLaw_of_lt h, Set.inter_singleton_eq_empty.2 (by simpa using h), measureReal_empty,
-      zero_div]
+  · rw [erlangLaw_eq_zero_of_lt h, Set.inter_singleton_eq_empty.2 (by simpa using h),
+      measureReal_empty, zero_div]
 
 /-- **The Erlang recursion**: for `a ≥ 0`, `B(c + 1, a) = a B(c, a) / (c + 1 + a B(c, a))`. -/
 theorem erlangB_succ (ha : 0 ≤ a) (c : ℕ) :
     erlangB (c + 1) a = a * erlangB c a / (c + 1 + a * erlangB c a) := by
-  have hS := (sum_pow_div_factorial_pos c ha).ne'
+  have hS := (sum_range_succ_pow_div_factorial_pos ha c).ne'
   rw [erlangB_def, erlangB_def, sum_range_succ _ (c + 1), Nat.factorial_succ, Nat.cast_mul,
     pow_succ]
   field_simp
@@ -223,7 +224,7 @@ theorem inv_erlangB_eq_integral (c : ℕ) (ha : 0 < a) :
 law is `a (1 - B(c, a))`, the offered load times the probability of acceptance. -/
 theorem sum_mul_erlangLaw (ha : 0 ≤ a) (c : ℕ) :
     ∑ n ∈ range (c + 1), n * erlangLaw c a n = a * (1 - erlangB c a) := by
-  have hS := (sum_pow_div_factorial_pos c ha).ne'
+  have hS := (sum_range_succ_pow_div_factorial_pos ha c).ne'
   have hnum : ∑ n ∈ range (c + 1), (n : ℝ) * (a ^ n / n !) =
       a * ∑ k ∈ range c, a ^ k / k ! := by
     rw [sum_range_succ', Nat.cast_zero, zero_mul, add_zero, mul_sum]
