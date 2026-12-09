@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.SymplecticGroup
 public import TauCeti.LinearAlgebra.BilinearForm.ElementaryDivisors
 public import TauCeti.LinearAlgebra.PerfectPairing.Basis
+import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
+import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.Matrix.Determinant.FromBlocks
 
 /-!
@@ -20,7 +22,8 @@ a **symplectic basis**: a basis indexed by
 `Fin m ⊕ Fin m` in which the matrix of `B` is the standard symplectic matrix `Matrix.J`. Writing
 `aᵢ` for the basis vector at `inr i` and `bᵢ` for the one at `inl i`, this says
 `B aᵢ bⱼ = δᵢⱼ` and `B aᵢ aⱼ = B bᵢ bⱼ = 0`, and in particular `M` has even rank `2m`.
-Conversely a form with a symplectic basis is a perfect pairing, so over a principal ideal domain
+Conversely a form with a symplectic basis is a perfect pairing
+(`LinearMap.BilinForm.isPerfPair_of_toMatrix_eq_J`), so over a principal ideal domain
 the unimodular alternating forms are exactly those with a symplectic basis.
 
 Over a field every nondegenerate form is unimodular, and this is the symplectic basis theorem
@@ -42,8 +45,6 @@ basis, as the square of a unit; conversely a Gram determinant `1` makes the form
 
 ## Main results
 
-* `LinearMap.BilinForm.isPerfPair_of_toMatrix_eq_J`: a form with matrix `Matrix.J` in some basis
-  is a perfect pairing, over any commutative ring.
 * `LinearMap.BilinForm.IsAlt.exists_basis_toMatrix_eq_J_of_isPerfPair`: **a unimodular alternating
   form on a finitely generated module over a principal ideal domain has a symplectic basis.**
 * `LinearMap.BilinForm.IsAlt.isPerfPair_iff_exists_basis_toMatrix_eq_J`: over a principal ideal
@@ -70,22 +71,6 @@ namespace LinearMap.BilinForm
 
 open LinearMap (BilinForm)
 
-section CommRing
-
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {B : BilinForm R M}
-
-/-- **A form with a symplectic basis is a perfect pairing**: if `B` has the standard symplectic
-matrix `Matrix.J` in a finite basis, its adjoint `M → Hom(M, R)` is an isomorphism. -/
-theorem isPerfPair_of_toMatrix_eq_J {l : Type*} [Fintype l] [DecidableEq l]
-    {b : Basis (l ⊕ l) R M} (hb : BilinForm.toMatrix b B = Matrix.J l R) : B.IsPerfPair := by
-  have h : IsUnit (BilinForm.toMatrix b B).det := by
-    rw [hb]
-    exact isUnit_det_J l R
-  -- `BilinForm.toMatrix b` is by definition `LinearMap.toMatrix₂ b b`.
-  exact b.isPerfPair_of_isUnit_det b B h
-
-end CommRing
-
 section PID
 
 variable {R M : Type*} [CommRing R] [IsDomain R] [IsPrincipalIdealRing R] [AddCommGroup M]
@@ -101,8 +86,8 @@ theorem IsAlt.exists_basis_toMatrix_eq_J_of_isPerfPair (hB : B.IsAlt) [hp : B.Is
   obtain ⟨g, b, d, -, -, hb⟩ :=
     hB.exists_basis_toMatrix_eq_fromBlocks_of_nondegenerate hp.nondegenerate
   -- The Gram determinant `(d₁ ⋯ d_g)²` of a perfect pairing is a unit, so every `dᵢ` is one.
-  have hdet : IsUnit (BilinForm.toMatrix b B).det := b.isUnit_det_of_isPerfPair b B hp
-  rw [hb, det_fromBlocks_zero₁₁_zero₂₂, det_neg, det_diagonal] at hdet
+  have hdet := b.isUnit_det_of_isPerfPair b B hp
+  rw [← toMatrix_eq_toMatrix₂, hb, det_fromBlocks_zero₁₁_zero₂₂, det_neg, det_diagonal] at hdet
   have hu : ∀ i, IsUnit (d i) := fun i =>
     isUnit_of_dvd_unit (dvd_mul_of_dvd_right (Finset.dvd_prod_of_mem d (Finset.mem_univ i)) _)
       (isUnit_of_mul_isUnit_left hdet)
@@ -150,11 +135,9 @@ occur. -/
 theorem IsAlt.isPerfPair_iff_det_toMatrix_eq_one (hB : B.IsAlt) (c : Basis ι ℤ M) :
     B.IsPerfPair ↔ (BilinForm.toMatrix c B).det = 1 := by
   refine ⟨fun _ => hB.det_toMatrix_eq_one_of_isPerfPair c, fun h => ?_⟩
-  have hu : IsUnit (BilinForm.toMatrix c B).det := by
-    rw [h]
-    exact isUnit_one
-  -- `BilinForm.toMatrix c` is by definition `LinearMap.toMatrix₂ c c`.
-  exact c.isPerfPair_of_isUnit_det c B hu
+  refine c.isPerfPair_of_isUnit_det c B ?_
+  rw [← toMatrix_eq_toMatrix₂, h]
+  exact isUnit_one
 
 end Int
 
