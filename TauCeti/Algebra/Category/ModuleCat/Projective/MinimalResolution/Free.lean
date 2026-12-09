@@ -32,7 +32,9 @@ finite free module `F` under a surjection `F ↠ X` whose kernel lies in `𝔪 �
 (`TauCeti.IsLocalRing.exists_surjective_ker_le_maximalIdeal_smul_shrink`). Covering `M` and
 then, again and again, the kernel of the last map, gives the resolution: since `R` is
 Noetherian, each kernel is a submodule of a finite free module and so finite, and the image of
-each differential is the kernel of the previous map, which lies in `𝔪` times its source.
+each differential is the kernel of the previous map, which lies in `𝔪` times its source. The
+assembly with `ChainComplex.mk'` follows Mathlib's `CategoryTheory.ProjectiveResolution.of`, with
+minimal covers in place of projective covers.
 
 Two minimal projective resolutions with finite terms are isomorphic as complexes over `M`
 (`CategoryTheory.ProjectiveResolution.isoOfMinimal`), so the resolution constructed here is
@@ -206,8 +208,7 @@ private theorem ker_complex_d_le : ∀ n,
     rw [he, LinearMap.mem_ker, hom_comp, LinearMap.comp_apply] at hx
     have hm := Submodule.smul_top_le_comap_smul_top (maximalIdeal R) e.inv.hom
       (ker_coverKer_le _ hx)
-    rwa [Submodule.mem_comap, ← LinearMap.comp_apply, ← hom_comp, e.hom_inv_id, hom_id,
-      LinearMap.id_apply] at hm
+    simpa using hm
 
 private theorem complex_exactAt_succ (n : ℕ) : (complex M).ExactAt (n + 1) := by
   rw [HomologicalComplex.exactAt_iff' _ (n + 2) (n + 1) n (by simp) (by simp),
