@@ -34,7 +34,8 @@ from `GL₂(ℤ/m)` to `GL₂(ℤ/n)` for `n ∣ m` and `m ≠ 0`.
 
 ## Main results
 
-* `Subgroup.projectiveIndex_eq_index`: if `-1 ∈ H`, the projective index is the index.
+* `Subgroup.projectiveIndex_eq_index`: if `-1 ∈ H`, the projective index is the index; in
+  particular the projective index of `⊤` is `1` (`Subgroup.projectiveIndex_top`).
 * `Subgroup.two_mul_projectiveIndex`: if `-1 ∉ H`, the index is twice the projective index.
 * `Subgroup.map_subgroupOf_le_map_adjoinNegOne_subgroupOf`: inside any subgroup, the image of `H`
   lies in the image of `±H`.
@@ -76,6 +77,11 @@ theorem projectiveIndex_dvd_index (H : Subgroup G) : H.projectiveIndex ∣ H.ind
 /-- If `-1 ∈ H`, then `±H = H` and the projective index is the index. -/
 theorem projectiveIndex_eq_index {H : Subgroup G} (h : -1 ∈ H) : H.projectiveIndex = H.index := by
   rw [projectiveIndex_def, adjoinNegOne_eq_self_iff.mpr h]
+
+/-- The projective index of `⊤` is `1`, as `±⊤ = ⊤`. -/
+@[simp]
+theorem projectiveIndex_top : (⊤ : Subgroup G).projectiveIndex = 1 := by
+  rw [projectiveIndex_eq_index (mem_top _), index_top]
 
 /-- If `-1 ∉ H`, then `H` has index `2` in `±H`, so the index of `H` is twice its projective
 index. -/

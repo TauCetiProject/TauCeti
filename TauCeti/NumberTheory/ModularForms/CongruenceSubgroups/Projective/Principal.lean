@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.SignedQuotient
+public import TauCeti.NumberTheory.ModularForms.ArithmeticSubgroups
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Projective.Basic
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.GroupTheory.QuotientGroup.Map
@@ -22,6 +23,9 @@ canonically isomorphic to the signed quotient
 `N ≠ 0` (of order `|SL₂(ℤ/Nℤ)| / 2` for `N ≥ 3`, and `1`, `6` at `N = 1, 2`; at `N = 3` the two
 indices are `24` and `12`), whereas at `N = 0` we have `GammaProjective 0 = ⊥` and `ZMod 0 = ℤ`,
 so both sides are infinite (`PSL₂(ℤ)`) and `Nat.card` / `Subgroup.index` return `0` by convention.
+At `N = 3` this gives the projective index `12` of `Γ(3)` and `[±Γ(3) : Γ(3)] = 2`
+(`TauCeti.CongruenceSubgroup.projectiveIndex_Gamma_three`,
+`TauCeti.CongruenceSubgroup.relIndex_adjoinNegOne_Gamma_three`).
 
 This module also records the order obstruction on the monodromy / normal-core quotient in `PSL₂(ℤ)`:
 if `Γ(N) ≤ Γ.liftSL` (equivalently `GammaProjective N ≤ Γ`), then `|PSL₂(ℤ) ⧸ Γ.normalCore|`
@@ -113,6 +117,22 @@ theorem GammaProjective_index_three : (GammaProjective 3).index = 12 := by
   have h := two_mul_GammaProjective_index le_rfl
   rw [← CongruenceSubgroup.index_Gamma, CongruenceSubgroup.index_Gamma_three] at h
   omega
+
+/-- **`[SL₂(ℤ) : ±Γ(3)] = 12`**, half the index `[SL₂(ℤ) : Γ(3)] = 24`: as `-I ∉ Γ(3)`, the
+projective index of `Γ(3)` is the index of its image `GammaProjective 3` in `PSL₂(ℤ)`. -/
+theorem projectiveIndex_Gamma_three : (CongruenceSubgroup.Gamma 3).projectiveIndex = 12 := by
+  have h : (-1 : SL(2, ℤ)) ∉ CongruenceSubgroup.Gamma 3 :=
+    CongruenceSubgroup.neg_one_mem_Gamma_iff.not.mpr (by decide)
+  have h2 := (Matrix.SpecialLinearGroup.two_mul_index_map_mk'_of_neg_one_notMem h).trans
+    (Subgroup.two_mul_projectiveIndex h).symm
+  rw [← GammaProjective_def, GammaProjective_index_three] at h2
+  omega
+
+/-- **`[±Γ(3) : Γ(3)] = 2`**, as `-I ∉ Γ(3)`. -/
+theorem relIndex_adjoinNegOne_Gamma_three :
+    (CongruenceSubgroup.Gamma 3).relIndex (CongruenceSubgroup.Gamma 3).adjoinNegOne = 2 :=
+  Subgroup.relIndex_adjoinNegOne_eq_two
+    (CongruenceSubgroup.neg_one_mem_Gamma_iff.not.mpr (by decide))
 
 /-- **The order of `SL₂(ℤ/Nℤ)/{±1}`** for `N ≥ 3`: `GammaProjective N` has index
 `(N³/2) ∏_{p ∣ N} (1 - 1/p²)`, here with the denominators cleared. -/
