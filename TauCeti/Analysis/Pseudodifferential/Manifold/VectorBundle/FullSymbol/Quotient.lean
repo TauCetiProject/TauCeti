@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.FullSymbol.Composition
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.FullSymbol.Existence
-import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 
 /-!
 # Operators between bundles modulo order `-∞` as compatible families of full symbols
@@ -40,9 +39,11 @@ composition `#` of symbols chart by chart:
   larger charts (`TauCeti.exists_hasSectionChartFullSymbol`), then `Q` induces a linear equivalence
   from the compatible families modulo the smoothing families onto the classes modulo order `-∞` of
   the operators of order `m`, whose inverse sends the class of an operator to the class of its full
-  symbols (`TauCeti.sectionPatchedQuantizationQuotientEquiv_symm_mk`);
-* `exists_locallyFinite_finsum_complexCutoffPullback_eq_one_forall_hasSectionChartFullSymbol`,
-  in the namespace `TauCeti`: on a σ-compact manifold, such charts, frames and cutoffs exist;
+  symbols (`TauCeti.sectionPatchedQuantizationQuotientEquiv_symm_mk`). On a σ-compact manifold,
+  such charts, frames and cutoffs exist
+  (`exists_locallyFinite_finsum_complexCutoffPullback_eq_one_forall_hasSectionChartFullSymbol`,
+  in the namespace `TauCeti`, in
+  `TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.FullSymbol.Existence`);
 * `sectionPatchedQuantization_comp_sub_mem_sectionSmoothingPseudodifferentialOperators`, in the
   namespace `TauCeti`: for a third bundle `G`, frames of `G` over the same charts and compatible
   families `a` (from `F` to `G`) and `b` (from `E` to `F`), every family
@@ -259,7 +260,9 @@ private theorem ker_sectionPatchedQuantizationMkQ :
   rw [LinearMap.mem_ker, Submodule.mem_comap, Submodule.subtype_apply,
     ← sectionPatchedQuantization_mem_sectionSmoothingPseudodifferentialOperators_iff he t t' hE hF
       hS hφ hψ a.property, ← Submodule.Quotient.mk_eq_zero, ← Subtype.coe_inj]
-  rfl
+  simp only [sectionPatchedQuantizationMkQ, LinearMap.codRestrict_apply, LinearMap.comp_apply,
+    Submodule.subtype_apply, sectionPatchedQuantizationLinearMap_apply, Submodule.mkQ_apply,
+    Submodule.coe_zero]
 
 private theorem surjective_sectionPatchedQuantizationMkQ
     (hfull : ∀ i, ∀ P ∈ sectionClassicalPseudodifferentialOperators m,
@@ -311,8 +314,11 @@ theorem coe_sectionPatchedQuantizationQuotientEquiv_mk
         (Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) ⧸
           sectionSmoothingPseudodifferentialOperators) =
       Submodule.Quotient.mk
-        (sectionPatchedQuantization he t t' hE hF φ ψ (a : ι → ClassicalSymbol n V W m) hS) :=
-  (rfl)
+        (sectionPatchedQuantization he t t' hE hF φ ψ (a : ι → ClassicalSymbol n V W m) hS) := by
+  rw [sectionPatchedQuantizationQuotientEquiv, LinearEquiv.trans_apply,
+    Submodule.quotEquivOfEq_mk, LinearMap.quotKerEquivOfSurjective_apply_mk]
+  simp only [sectionPatchedQuantizationMkQ, LinearMap.codRestrict_apply, LinearMap.comp_apply,
+    Submodule.subtype_apply, sectionPatchedQuantizationLinearMap_apply, Submodule.mkQ_apply]
 
 /-- The class of an operator goes to the class of the family of its full symbols. -/
 theorem sectionPatchedQuantizationQuotientEquiv_symm_mk
@@ -331,40 +337,6 @@ theorem sectionPatchedQuantizationQuotientEquiv_symm_mk
       ha)).1 ha
 
 end Families
-
-/-! ### Charts in which every operator has full symbols -/
-
-/-- On a σ-compact manifold there are charts `eᵢ`, each source lying in the base sets of the
-trivializations of `E` and `F` at a point `cᵢ`, with cutoffs as in
-`TauCeti.sectionPatchedQuantizationQuotientEquiv`, in which every classical pseudodifferential
-operator `Γ(E) → Γ(F)` of every order has a full symbol. -/
-theorem exists_locallyFinite_finsum_complexCutoffPullback_eq_one_forall_hasSectionChartFullSymbol
-    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [SigmaCompactSpace M] :
-    ∃ (κ : Type u) (c : κ → M) (e : κ → OpenPartialHomeomorph M (CoordinateSpace n))
-      (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-      (hE : ∀ i, (e i).source ⊆ (trivializationAt V E (c i)).baseSet)
-      (hF : ∀ i, (e i).source ⊆ (trivializationAt W F (c i)).baseSet)
-      (φ ψ : (i : κ) → 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)),
-      (LocallyFinite fun i ↦ (e i).symm '' (tsupport (φ i) ∪ tsupport (ψ i))) ∧
-        (∀ x, ∑ᶠ i, (e i).complexCutoffPullback (he i) (φ i) 1 x = 1) ∧
-        (∀ i, ∀ᶠ y in 𝓝ˢ (tsupport (φ i)), ψ i y = 1) ∧
-        ∀ (m : ℝ) (P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
-          Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯),
-          P ∈ sectionClassicalPseudodifferentialOperators m → ∀ i,
-            ∃ a : ClassicalSymbol n V W m, HasSectionChartFullSymbol P (he i)
-              (trivializationAt V E (c i)) (hE i) (trivializationAt W F (c i)) (hF i) a := by
-  obtain ⟨e₀, he₀, hE₀, hF₀, hx, hfull⟩ := exists_forall_hasSectionChartFullSymbol (n := n)
-    (M := M) (V := V) (E := E) (W := W) (F := F)
-  obtain ⟨κ, c, ρ, O, hO, hOf, hρ⟩ :=
-    exists_locallyFinite_finsum_cutoffPullback_eq_one_of_mem_source e₀ he₀ hx
-  -- Cutoffs `χᵢ` equal to `1` near the supports of the `ρᵢ`, supported in the `Oᵢ`.
-  choose χ _ hχ hχO using fun i ↦ TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
-    (Ω := ⟨(e₀ (c i)).target, (e₀ (c i)).open_target⟩) (ρ i).hasCompactSupport.isCompact
-    (hO i).1 (hO i).2.1 (hO i).2.2
-  refine ⟨κ, c, fun i ↦ e₀ (c i), fun i ↦ he₀ (c i), fun i ↦ hE₀ (c i), fun i ↦ hF₀ (c i), ρ, χ,
-    hOf.subset fun i ↦ image_mono (union_subset (hO i).2.1 (hχO i)), fun x ↦ ?_, hχ,
-    fun m P hP i ↦ hfull m P hP (c i)⟩
-  rw [finsum_complexCutoffPullback_one_apply (fun i ↦ he₀ (c i)), hρ x, Complex.ofReal_one]
 
 /-! ### Composition -/
 
