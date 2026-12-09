@@ -12,6 +12,7 @@ public import Mathlib.Data.List.Map2
 import Mathlib.Data.List.OfFn
 import TauCeti.Data.Fin.Basic
 import TauCeti.Data.List.TakeDrop
+import TauCeti.Data.List.Zip
 
 /-!
 # Products along lists in a noncommutative monoid
@@ -284,20 +285,33 @@ of its values at the last and first entries. -/
 theorem prod_consecutivePairs_div_eq_div {α : Type*} (f : α → G)
     {l : List α} {a b : α} (ha : l.head? = some a) (hb : l.getLast? = some b) :
     (l.consecutivePairs.map (fun e => f e.2 / f e.1)).prod = f b / f a := by
-  induction l generalizing a with
-  | nil => simp at ha
-  | cons c t ih =>
-    have hca : c = a := by simpa using ha
-    subst a
-    cases t with
-    | nil =>
-      have hcb : c = b := by simpa using hb
-      simp [consecutivePairs, hcb]
-    | cons d t =>
-      have htail : (d :: t).getLast? = some b := by simpa using hb
-      have hstep : (c :: d :: t).consecutivePairs = (c, d) :: (d :: t).consecutivePairs := rfl
-      rw [hstep, map_cons, prod_cons,
-        ih rfl htail, mul_comm, div_mul_div_cancel]
+  obtain ⟨t, rfl⟩ := head?_eq_some_iff.mp ha
+  cases t with
+  | nil =>
+    have hab : a = b := by simpa using hb
+    simp [consecutivePairs, hab]
+  | cons c t =>
+    have hlast : (c :: t).getLast? = some b := by simpa using hb
+    have ht : (c :: t).dropLast ++ [b] = c :: t :=
+      dropLast_append_getLast? b (by rw [hlast]; simp)
+    rw [← ht]
+    rw [consecutivePairs, tail_cons, zip_eq_zipWith, map_zipWith,
+      ← zipWith_map (f := fun x y : G => y / x) (g := f) (h := f),
+      map_cons, map_append, map_singleton]
+    have hzip : zipWith (fun x y : G => y / x)
+        (f a :: ((c :: t).dropLast.map f ++ [f b]))
+        ((c :: t).dropLast.map f ++ [f b]) =
+        zipWith (fun x y : G => y / x) (f a :: (c :: t).dropLast.map f)
+          ((c :: t).dropLast.map f ++ [f b]) := by
+      simpa only [cons_append, append_nil, zipWith_nil] using
+        (zipWith_append (f := fun x y : G => y / x)
+          (l₁ := f a :: (c :: t).dropLast.map f) (l₁' := [f b])
+          (l₂ := (c :: t).dropLast.map f ++ [f b]) (l₂' := []) (by simp))
+    rw [hzip]
+    change (zipWith (flip (· / ·)) (f a :: (c :: t).dropLast.map f)
+      ((c :: t).dropLast.map f ++ [f b])).prod = f b / f a
+    rw [zipWith_flip]
+    exact prod_zipWith_div_append_singleton_cons (f a) (f b) ((c :: t).dropLast.map f)
 
 end Telescope
 

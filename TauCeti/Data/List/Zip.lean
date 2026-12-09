@@ -18,6 +18,10 @@ public section
 
 namespace List
 
+/-- Splitting off the first pair leaves the consecutive pairs of the tail. -/
+theorem consecutivePairs_cons_cons {α : Type*} (a b : α) (l : List α) :
+    (a :: b :: l).consecutivePairs = (a, b) :: (b :: l).consecutivePairs := rfl
+
 /-- The entry at `i` of the differences of consecutive entries of `l`, closed up by `b`, is the
 difference from `l[i]` to the next entry of `l`, or to `b` at the last index. -/
 theorem getElem_zipWith_sub_tail_append_singleton {G : Type*} [Sub G] {b : G} {l : List G}

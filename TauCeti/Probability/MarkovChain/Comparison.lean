@@ -188,6 +188,18 @@ private theorem conductance_eq_zero_or_pos (κ : Kernel S S) (π : Measure S) (x
     0 = π.real {x} * (κ x).real {y} ∨ 0 < π.real {x} * (κ x).real {y} :=
   (mul_nonneg measureReal_nonneg measureReal_nonneg).eq_or_lt
 
+/-- Routing changes on uncharged target pairs leave every directed-edge load unchanged. -/
+theorem edgeLoad_congr [Fintype S] {κ' : Kernel S S} {π' : Measure S}
+    {ν μ : S → S → List S →₀ ℝ}
+    (h : ∀ x y, 0 < π'.real {x} * (κ' x).real {y} → ν x y = μ x y) (z w : S) :
+    edgeLoad κ' π' ν z w = edgeLoad κ' π' μ z w := by
+  classical
+  simp only [edgeLoad_def]
+  refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ?_
+  rcases conductance_eq_zero_or_pos κ' π' x y with hzero | hpos
+  · simp [← hzero]
+  · rw [h x y hpos]
+
 section Finite
 
 variable [Fintype S]
@@ -323,10 +335,8 @@ theorem dirichletForm_le_of_edgeLoad_le {κ κ' : Kernel S S} {π π' : Measure 
   have henergy (κ₀ : Kernel S S) (π₀ : Measure S) :
       (∑ x, ∑ y, π₀.real {x} * (κ₀ x).real {y} * (f y - f x) ^ 2) =
         2 * κ₀.dirichletForm π₀ f := by
-    calc
-      _ = ∑ x, ∑ y, π₀.real {x} * (κ₀ x).real {y} * (f x - f y) ^ 2 := by
-        exact Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => by ring
-      _ = _ := sum_sum_mul_sub_sq_eq_two_mul_dirichletForm κ₀ π₀ f
+    simpa only [sub_sq_comm (f _) (f _)] using
+      sum_sum_mul_sub_sq_eq_two_mul_dirichletForm κ₀ π₀ f
   have hload : (∑ z, ∑ w, (f w - f z) ^ 2 * edgeLoad κ' π' ν z w) ≤
       B * (∑ z, ∑ w, π.real {z} * (κ z).real {w} * (f w - f z) ^ 2) := by
     simp only [Finset.mul_sum]

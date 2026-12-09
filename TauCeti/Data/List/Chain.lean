@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.List.Cycle
+public import TauCeti.Data.List.Zip
 
 /-!
 # Chains on extended lists
@@ -31,14 +32,17 @@ variable {α : Type*} {R : α → α → Prop}
 /-- The chain relation holds on every pair occurring consecutively in the list. -/
 theorem IsChain.rel_of_mem_consecutivePairs {l : List α} {a b : α}
     (hl : l.IsChain R) (he : (a, b) ∈ l.consecutivePairs) : R a b := by
-  obtain ⟨i, hi, he⟩ := mem_iff_getElem.mp he
-  have hi' : i + 1 < l.length := by
-    simp only [consecutivePairs, length_zip, length_tail] at hi
-    omega
-  have he' : (l[i], l[i + 1]) = (a, b) := by
-    simpa only [consecutivePairs, getElem_zip, getElem_tail] using he
-  obtain ⟨rfl, rfl⟩ := Prod.mk.inj he'
-  exact (isChain_iff_getElem.mp hl) i hi'
+  induction l with
+  | nil => simp at he
+  | cons c t ih =>
+    cases t with
+    | nil => simp at he
+    | cons d t =>
+      rw [consecutivePairs_cons_cons, mem_cons] at he
+      rcases he with he | he
+      · obtain ⟨rfl, rfl⟩ := Prod.mk.inj he.symm
+        exact (isChain_cons_cons.mp hl).1
+      · exact ih (isChain_cons_cons.mp hl).2 he
 
 /-- A list extended by one entry is a chain exactly when the list is a chain whose last entry, if
 any, is related to the new entry. -/
