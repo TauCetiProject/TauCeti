@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Projective
 public import TauCeti.RingTheory.DisplayFrame.NormalPair
 public import TauCeti.RingTheory.DisplayFrame.Relative.Basic
+import TauCeti.RingTheory.Flat.LocallyFree
 
 /-!
 # Windows over `O`-frames
@@ -30,6 +31,14 @@ a linear map carrying `Q` into `Q'` and commuting with the divided Frobenius com
 Frobenius (`TauCeti.RelativeDisplayFrame.Window.Hom.map_frobenius`); these are the homomorphisms
 of windows (`TauCeti.RelativeDisplayFrame.Window.Hom`).
 
+Linear maps out of `P` are described by `F` and `F₁`: for `σ`-semilinear maps `α : Q → N` and
+`β : P → N` with `α (a x) = σ₁ a • β x` there is a unique linear map `k : P → N` with `k ∘ F₁ = α`,
+and then `k ∘ F = β` (`TauCeti.RelativeDisplayFrame.Window.lift`). Equivalently, for a normal
+decomposition `P = L ⊕ T` the linearization `σ^* L ⊕ σ^* T → P` of `(F₁, F)` is an isomorphism: it
+is onto because the image of `F₁` generates `P`, and `σ^* P` has the rank of `P` at every maximal
+ideal because `σ` fixes the maximal ideals. This is how the operators of the dual window are
+defined.
+
 The frame itself is a window `(S, I, σ, σ₁)` of rank `1` with `P / Q = S / I`
 (`TauCeti.RelativeDisplayFrame.toWindow`); for `O = ℤ_p` and the Witt frame it is the display of
 the formal multiplicative group.
@@ -38,6 +47,8 @@ the formal multiplicative group.
 
 * `TauCeti.RelativeDisplayFrame.Window F P`: the window structures on an `S`-module `P` over an
   `O`-frame `F`.
+* `TauCeti.RelativeDisplayFrame.Window.lift`: the linear map out of `P` with prescribed
+  compositions with `F₁` and `F`.
 * `TauCeti.RelativeDisplayFrame.Window.Hom`: homomorphisms of windows, with `id` and `comp`.
 * `TauCeti.RelativeDisplayFrame.toWindow`: the frame `(S, I, σ, σ₁)` as a window over itself.
 
@@ -45,6 +56,9 @@ the formal multiplicative group.
 
 * `TauCeti.RelativeDisplayFrame.Window.frobenius_eq_constant_smul`: `F x = θ • F₁ x` for `x ∈ Q`.
 * `TauCeti.RelativeDisplayFrame.Window.ext`: a window is determined by `Q` and `F₁`.
+* `TauCeti.RelativeDisplayFrame.Window.existsUnique_lift`,
+  `TauCeti.RelativeDisplayFrame.Window.lift_divFrobenius`,
+  `TauCeti.RelativeDisplayFrame.Window.lift_frobenius`: the universal property of `(F₁, F)`.
 * `TauCeti.RelativeDisplayFrame.Window.Hom.map_frobenius`: homomorphisms of windows commute with
   the Frobenius.
 
@@ -55,6 +69,8 @@ the formal multiplicative group.
 * A. Mihatsch, *Relative unitary RZ-spaces and the arithmetic fundamental lemma*,
   [arXiv:1611.06520v2](https://arxiv.org/pdf/1611.06520v2), Part III, §11.1,
   Definition 11.1, pp. 41–42.
+* E. Lau, *Frames and finite group schemes over complete regular local rings*, Doc. Math. 15
+  (2010), §2, for windows over frames and their normal decompositions.
 -/
 
 public section
@@ -130,6 +146,103 @@ theorem ext {W W' : F.Window P} (hQ : W.submodule = W'.submodule)
       hQd.some.smul_top_le (Submodule.smul_mem_smul a.property Submodule.mem_top)
     rw [← hFr a x hx, ← hFr' a x hx]
   rfl
+
+section Lift
+
+variable {N : Type*} [AddCommGroup N] [Module S N]
+
+/-- **Linear maps out of a window.** Let `α : Q → N` and `β : P → N` be `σ`-semilinear maps with
+`α (a x) = σ₁ a • β x` for `a ∈ I` and `x ∈ P`, the relation between `F₁` and `F`. Then there is a
+unique linear map `k : P → N` with `k ∘ F₁ = α`; it also satisfies `k ∘ F = β`
+(`TauCeti.RelativeDisplayFrame.Window.lift_frobenius`).
+
+Uniqueness holds because the image of `F₁` generates `P`. For existence, a normal decomposition
+`P = L ⊕ T` gives the `σ`-semilinear map `x ↦ F₁ (x_L) + F (x_T)`, whose image generates `P`; since
+`σ` fixes every maximal ideal (`TauCeti.RelativeDisplayFrame.comap_frobenius_eq_of_isMaximal`), its
+linearization `σ^* P → P` is a surjection between finite projective modules of the same rank,
+hence an isomorphism (`LinearMap.existsUnique_comp_eq_of_rankAtStalk_eq`). -/
+theorem existsUnique_lift (α : W.submodule →ₛₗ[(F.frobenius : S →+* S)] N)
+    (β : P →ₛₗ[(F.frobenius : S →+* S)] N)
+    (h : ∀ (a : I) (x : P) (hx : (a : S) • x ∈ W.submodule),
+      α ⟨(a : S) • x, hx⟩ = F.divFrobenius a • β x) :
+    ∃! k : P →ₗ[S] N, ∀ x, k (W.divFrobenius x) = α x := by
+  obtain ⟨D⟩ := W.nonempty_normalDecomposition
+  have := W.finite
+  have := W.projective
+  let pL : P →ₗ[S] W.submodule :=
+    Submodule.inclusion D.L_le ∘ₗ D.L.projectionOnto D.T D.isCompl
+  let pT : P →ₗ[S] P := D.T.projection D.L D.isCompl.symm
+  have hpL (x : P) (hx : x ∈ D.L) : pL x = ⟨x, D.L_le hx⟩ := by
+    ext
+    simp [pL, Submodule.projectionOnto_apply_of_mem_left _ hx]
+  have hpT (x : P) (hx : x ∈ D.T) : pT x = x :=
+    Submodule.projection_apply_of_mem_left _ hx
+  have hpL' (x : P) (hx : x ∈ D.T) : pL x = 0 := by
+    simp [pL, Submodule.projectionOnto_apply_of_mem_right _ hx]
+  have hpT' (x : P) (hx : x ∈ D.L) : pT x = 0 :=
+    Submodule.projection_apply_of_mem_right _ hx
+  let g : P →ₛₗ[(F.frobenius : S →+* S)] P := W.divFrobenius ∘ₛₗ pL + W.frobenius ∘ₛₗ pT
+  have hgL (x : P) (hx : x ∈ D.L) : g x = W.divFrobenius ⟨x, D.L_le hx⟩ := by
+    simp [g, hpL x hx, hpT' x hx]
+  have hgT (x : P) (hx : x ∈ D.T) : g x = W.frobenius x := by
+    simp [g, hpL' x hx, hpT x hx]
+  -- The image of `F₁` lies in the span of the image of `g`, which therefore generates `P`.
+  have hg : Submodule.span S (Set.range g) = ⊤ := by
+    set G := Submodule.span S (Set.range g)
+    have hmem : G.mkQ ∘ₛₗ W.divFrobenius = 0 :=
+      D.semilinearMap_ext (fun x hx ↦ ?_) fun a ha t ht ↦ ?_
+    · rw [eq_top_iff, ← W.span_range_divFrobenius, Submodule.span_le]
+      rintro _ ⟨x, rfl⟩
+      exact (Submodule.Quotient.mk_eq_zero G).mp (LinearMap.congr_fun hmem x)
+    · simpa [← hgL x hx] using Submodule.subset_span (Set.mem_range_self (f := g) x)
+    · have := G.smul_mem (F.divFrobenius ⟨a, ha⟩) (Submodule.subset_span (Set.mem_range_self t))
+      rw [hgT t ht, ← W.divFrobenius_smul ⟨a, ha⟩ t] at this
+      simpa using this
+  have hrank (𝔪 : Ideal S) [𝔪.IsMaximal] : Module.rankAtStalk P
+      (PrimeSpectrum.comap (F.frobenius : S →+* S) ⟨𝔪, inferInstance⟩) =
+        Module.rankAtStalk P ⟨𝔪, inferInstance⟩ :=
+    congrArg _ (PrimeSpectrum.ext (F.comap_frobenius_eq_of_isMaximal 𝔪))
+  obtain ⟨k, hk, -⟩ :=
+    LinearMap.existsUnique_comp_eq_of_rankAtStalk_eq hg hrank (α ∘ₛₗ pL + β ∘ₛₗ pT)
+  have hkα : k ∘ₛₗ W.divFrobenius = α := by
+    refine D.semilinearMap_ext (fun x hx ↦ ?_) fun a ha t ht ↦ ?_
+    · simpa [hgL x hx, hpL x hx, hpT' x hx] using LinearMap.congr_fun hk x
+    · have h₁ := LinearMap.congr_fun hk t
+      simp only [LinearMap.coe_comp, Function.comp_apply, hgT t ht, LinearMap.add_apply, hpL' t ht,
+        map_zero, hpT t ht, zero_add] at h₁
+      simp [W.divFrobenius_smul ⟨a, ha⟩ t, h₁, h ⟨a, ha⟩ t]
+  refine ⟨k, fun x ↦ LinearMap.congr_fun hkα x, fun k' hk' ↦ ?_⟩
+  exact LinearMap.ext_on_range W.span_range_divFrobenius fun x ↦
+    (hk' x).trans (LinearMap.congr_fun hkα x).symm
+
+/-- The linear map `k : P → N` with `k ∘ F₁ = α` and `k ∘ F = β` induced by `σ`-semilinear maps
+`α : Q → N` and `β : P → N` with `α (a x) = σ₁ a • β x`
+(`TauCeti.RelativeDisplayFrame.Window.existsUnique_lift`). -/
+noncomputable def lift (α : W.submodule →ₛₗ[(F.frobenius : S →+* S)] N)
+    (β : P →ₛₗ[(F.frobenius : S →+* S)] N)
+    (h : ∀ (a : I) (x : P) (hx : (a : S) • x ∈ W.submodule),
+      α ⟨(a : S) • x, hx⟩ = F.divFrobenius a • β x) : P →ₗ[S] N :=
+  (W.existsUnique_lift α β h).exists.choose
+
+variable (α : W.submodule →ₛₗ[(F.frobenius : S →+* S)] N) (β : P →ₛₗ[(F.frobenius : S →+* S)] N)
+  (h : ∀ (a : I) (x : P) (hx : (a : S) • x ∈ W.submodule),
+    α ⟨(a : S) • x, hx⟩ = F.divFrobenius a • β x)
+
+@[simp]
+theorem lift_divFrobenius (x : W.submodule) : W.lift α β h (W.divFrobenius x) = α x :=
+  (W.existsUnique_lift α β h).exists.choose_spec x
+
+@[simp]
+theorem lift_frobenius (x : P) : W.lift α β h (W.frobenius x) = β x := by
+  refine F.eq_of_forall_divFrobenius_smul_eq fun a ↦ ?_
+  have hx := W.smul_mem a.property x
+  rw [← map_smul, ← W.divFrobenius_smul a x hx, lift_divFrobenius, h a x hx]
+
+/-- `TauCeti.RelativeDisplayFrame.Window.lift` is the only linear map `k` with `k ∘ F₁ = α`. -/
+theorem eq_lift {k : P →ₗ[S] N} (hk : ∀ x, k (W.divFrobenius x) = α x) : k = W.lift α β h :=
+  (W.existsUnique_lift α β h).unique hk (W.lift_divFrobenius α β h)
+
+end Lift
 
 /-- A *homomorphism of windows* `(P, Q, F, F₁) → (P', Q', F', F₁')`: an `S`-linear map `g : P → P'`
 with `g Q ⊆ Q'` and `F₁' ∘ g = g ∘ F₁` on `Q`. It then commutes with the Frobenius

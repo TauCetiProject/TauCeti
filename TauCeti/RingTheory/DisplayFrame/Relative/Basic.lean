@@ -68,6 +68,7 @@ unital and associative; strict composition is unital and associative on the nose
 * `TauCeti.RelativeDisplayFrame.ext`: an `O`-frame structure is determined by `σ` and `σ₁`.
 * `TauCeti.RelativeDisplayFrame.eq_of_forall_divFrobenius_smul_eq`: an element of an `S`-module is
   determined by its multiples by the values of `σ₁`.
+* `TauCeti.RelativeDisplayFrame.comap_frobenius_eq_of_isMaximal`: `σ` fixes every maximal ideal.
 * `TauCeti.RelativeDisplayFrame.frobenius_eq_constant_mul`,
   `TauCeti.RelativeDisplayFrame.eq_constant_iff`: the frame constant is the unique `θ` with
   `σ a = θ * σ₁ a` on `I`.
@@ -140,6 +141,22 @@ theorem ideal_le_jacobson (F : RelativeDisplayFrame π q I) : I ≤ Ring.jacobso
 theorem algebraMap_mem_jacobson (F : RelativeDisplayFrame π q I) :
     algebraMap O S π ∈ Ring.jacobson S :=
   F.sup_span_le_jacobson (Ideal.mem_sup_right (Ideal.mem_span_singleton_self _))
+
+/-- The Frobenius lift of an `O`-frame fixes every maximal ideal: `σ⁻¹ 𝔪 = 𝔪`, because `π` lies in
+`𝔪` and `σ s ≡ s ^ q` modulo `π`. -/
+theorem comap_frobenius_eq_of_isMaximal (𝔪 : Ideal S) [h𝔪 : 𝔪.IsMaximal] :
+    𝔪.comap (F.frobenius : S →+* S) = 𝔪 := by
+  have hπ : Ideal.span {algebraMap O S π} ≤ 𝔪 :=
+    (Ideal.span_le.mpr (Set.singleton_subset_iff.mpr F.algebraMap_mem_jacobson)).trans
+      (Ring.jacobson_le_of_isMaximal 𝔪)
+  have hdvd (s : S) : F.frobenius s - s ^ q ∈ 𝔪 :=
+    hπ (Ideal.mem_span_singleton.mpr (F.dvd_frobenius_sub_pow s))
+  refine (h𝔪.eq_of_le (Ideal.comap_ne_top _ h𝔪.ne_top) fun s hs ↦ ?_).symm
+  rcases Nat.eq_zero_or_pos q with rfl | hq
+  · have h := hdvd 0
+    rw [map_zero, pow_zero, zero_sub, 𝔪.neg_mem_iff] at h
+    exact absurd ((Ideal.eq_top_iff_one _).mpr h) h𝔪.ne_top
+  · simpa using 𝔪.add_mem (hdvd s) (𝔪.pow_mem_of_mem hs q hq)
 
 /-- An element of an `S`-module is determined by its multiples by the values of `σ₁`, because
 these values generate the unit ideal. -/

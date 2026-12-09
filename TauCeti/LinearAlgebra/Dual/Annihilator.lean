@@ -22,7 +22,8 @@ vanishes on a basis of it (`Submodule.mem_dualAnnihilator_iff_forall_basis`).
 
 For complementary submodules `p` and `q`, over any commutative ring, restriction to `p`
 identifies the annihilator of `q` with the dual of `p`
-(`Submodule.dualAnnihilatorEquivOfIsCompl`); the inverse extends a functional by zero on `q`.
+(`Submodule.dualAnnihilatorEquivOfIsCompl`); the inverse extends a functional by zero on `q`. The
+annihilators of `p` and `q` are again complementary (`Submodule.isCompl_dualAnnihilator`).
 
 The dual map `f^* : N^* → M^*` of a linear map `f : M → N` exchanges kernel and cokernel up to
 duality. Over any commutative ring, `ker f^*` is the space of functionals vanishing on `range f`,
@@ -88,6 +89,20 @@ theorem coe_dualAnnihilatorEquivOfIsCompl_symm_apply (h : IsCompl p q) (ψ : Mod
     fun x ↦
       ((mem_dualAnnihilator _).1 ((dualAnnihilatorEquivOfIsCompl p q h).symm ψ).property x
           x.property).symm).symm
+
+/-- Over a commutative ring, the annihilators of complementary submodules are complementary: a
+functional is the sum of its compositions with the two projections. -/
+theorem isCompl_dualAnnihilator {p q : Submodule R V} (h : IsCompl p q) :
+    IsCompl p.dualAnnihilator q.dualAnnihilator := by
+  refine ⟨?_, codisjoint_iff_le_sup.mpr fun φ _ ↦ mem_sup.mpr
+    ⟨φ ∘ₗ q.projection p h.symm, ?_, φ ∘ₗ p.projection q h, ?_, ?_⟩⟩
+  · rw [disjoint_iff, ← dualAnnihilator_sup_eq, h.sup_eq_top, dualAnnihilator_top]
+  · exact (mem_dualAnnihilator _).mpr fun x hx ↦ by
+      simp [(projection_apply_eq_zero_iff h.symm).mpr hx]
+  · exact (mem_dualAnnihilator _).mpr fun x hx ↦ by
+      simp [(projection_apply_eq_zero_iff h).mpr hx]
+  · ext x
+    simp [← map_add, add_comm, projection_add_projection_eq_self]
 
 end IsCompl
 
