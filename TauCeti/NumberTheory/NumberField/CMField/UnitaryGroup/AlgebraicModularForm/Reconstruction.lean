@@ -83,6 +83,20 @@ theorem _root_.ContRepresentation.adelicFunction_innerSL_ofFinite_mul_ofInfinite
     adelicUnitaryGroup.infinitePart_ofInfinite, adelicUnitaryGroup.finitePart_ofFinite,
     adelicUnitaryGroup.finitePart_ofInfinite, one_mul, mul_one]
 
+omit [CompactSpace H] [MeasurableSpace H] [BorelSpace H] [FiniteDimensional ℂ W] in
+/-- For a nonzero vector `v`, taking scalar coefficients with `v` is injective: on each
+archimedean slice they are the coefficients against the orbit of `v`. -/
+theorem _root_.ContRepresentation.adelicFunction_innerSL_injective
+    (π : ContRepresentation ℂ H W) (hu : π.IsUnitary) [π.toRepresentation.IsIrreducible]
+    {v : W} (hv : v ≠ 0) :
+    Function.Injective (adelicFunction π.toRepresentation (innerSL ℂ v).toLinearMap :
+      (Gf → W) → G → ℂ) := by
+  intro φ ψ h
+  funext g
+  refine Representation.inner_orbit_right_injective π.toRepresentation hv (funext fun z ↦ ?_)
+  simpa only [π.adelicFunction_innerSL_ofFinite_mul_ofInfinite hu,
+    ContRepresentation.toRepresentation_apply] using congrFun h (ofFin g * ofInf z)
+
 /-- The function on the finite adelic points reconstructed from a scalar function `F` and a
 coefficient vector `v`: at `g`, the Haar integral of `F(g, z) • π(z)v` over the archimedean
 slice, times the coefficient dimension. -/
@@ -118,15 +132,6 @@ theorem _root_.ContRepresentation.adelicReconstruction_adelicFunction
   funext g
   simpa only [ContRepresentation.adelicReconstruction_apply, hvv, one_smul] using
     π.finrank_smul_integral_adelicFunction_smul hπ hu hi v φ g
-
-/-- For a unit vector `v`, taking scalar coefficients with `v` is injective. -/
-theorem _root_.ContRepresentation.adelicFunction_innerSL_injective
-    (π : ContRepresentation ℂ H W) (hπ : ∀ w, Continuous fun z ↦ π z w) (hu : π.IsUnitary)
-    (hi : Representation.IsIrreducible π.toRepresentation) {v : W} (hv : ‖v‖ = 1) :
-    Function.Injective (adelicFunction π.toRepresentation (innerSL ℂ v).toLinearMap :
-      (Gf → W) → G → ℂ) :=
-  Function.LeftInverse.injective (g := π.adelicReconstruction v)
-    (π.adelicReconstruction_adelicFunction hπ hu hi hv)
 
 private theorem integral_coefficient_mul_eq (π : ContRepresentation ℂ H W)
     (hπ : ∀ w, Continuous fun z ↦ π z w) (hu : π.IsUnitary) (v : W) {F : G → ℂ}
@@ -172,8 +177,8 @@ theorem exists_val_eq_adelicReconstruction (V : FramedHermitianSpace E s)
   have he (g : G) : F g = ⟪π (infPart g) v, φ (finPart g)⟫_ℂ := by
     rw [← π.adelicFunction_innerSL_apply hu, hφ]
   have := hi
-  have hinj := Representation.inner_orbit_right_injective π.toRepresentation (v := v)
-    (by rw [← norm_ne_zero_iff, hv]; exact one_ne_zero)
+  have hv₀ : v ≠ 0 := by rw [← norm_ne_zero_iff, hv]; exact one_ne_zero
+  have hinj := Representation.inner_orbit_right_injective π.toRepresentation hv₀
   -- Compare the scalar functions at archimedean arguments differing by the rational action.
   have hcov : φ ∈ coindV V.finiteRationalEmbedding (V.coefficientRep π.toRepresentation) := by
     refine (V.mem_coindV_finiteRationalEmbedding_iff _).2 fun γ hγ g ↦ hinj ?_
@@ -187,7 +192,7 @@ theorem exists_val_eq_adelicReconstruction (V : FramedHermitianSpace E s)
       ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply] using h
   -- Right translation by the level fixes `F`, hence fixes `φ` by injectivity of coefficients.
   have hφK (k : K) : (fun g ↦ φ (g * k)) = φ := by
-    refine π.adelicFunction_innerSL_injective hπ hu hi hv (funext fun g ↦ ?_)
+    refine π.adelicFunction_innerSL_injective hu hv₀ (funext fun g ↦ ?_)
     rw [← adelicFunction_mul_ofFinite, hφ, hK k k.property]
   refine ⟨⟨⟨φ, hcov⟩, (V.mem_algebraicModularFormsOfLevel_iff _).2
     ⟨(V.mem_algebraicModularForms_iff _).2 ⟨K, fun k hk g ↦ congrFun (hφK ⟨k, hk⟩) g⟩,

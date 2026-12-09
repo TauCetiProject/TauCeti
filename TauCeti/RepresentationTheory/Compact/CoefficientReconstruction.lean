@@ -32,7 +32,8 @@ vector.
 This is the compact-group calculation for the reconstruction of algebraic modular forms in
 `New.Space.toAlgForm`, `Lib/Adelic/AutomorphicForms/AutomorphicAsAlgebraic.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead1/grh) (Apache 2.0, Copyright
-2026 Anthropic, PBC); see also Gross, *Algebraic modular forms*.
+2026 Anthropic, PBC); see also Gross, *Algebraic modular forms*. The statements and proofs
+started from TauCetiProject/TauCeti#50868 by sqrt-of-2.
 -/
 
 public section
@@ -67,8 +68,7 @@ theorem finrank_smul_integral_inner_smul (π : ContRepresentation 𝕜 G V) [IsA
 
 omit [SMulCommClass ℝ 𝕜 V] [FiniteDimensional 𝕜 V] in
 /-- Right convolution by a diagonal coefficient is the coefficient of the vector obtained by
-integrating `f(g) • π(g)v`. Only measurability of the orbit of `v` is needed, with no
-irreducibility or unit vector. -/
+integrating `f(g) • π(g)v`. -/
 theorem integral_inner_mul_eq_inner_integral [CompleteSpace V] (π : ContRepresentation 𝕜 G V)
     (hu : π.IsUnitary) {v : V} (hv : AEStronglyMeasurable (fun g ↦ π g v) (haarProb G))
     {f : G → 𝕜} (hf : Integrable f (haarProb G)) (a : G) :
