@@ -73,8 +73,11 @@ open scoped NumberField.AdeleRing ComplexOrder
 namespace NumberField.IsCMField
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {v : HeightOneSpectrum (𝓞 E)}
-  {Q : Type*} [AddCommGroup Q] [Module (integralAdeles (𝓞 E) E) Q]
-  {ψ : AddChar 𝔸ᶠ[E] Circle} {γ : Q → 𝔸ᶠ[E]}
+  {Q : Type*} {ψ : AddChar 𝔸ᶠ[E] Circle} {γ : Q → 𝔸ᶠ[E]}
+
+section AddCommMonoid
+
+variable [AddCommMonoid Q] [Module (integralAdeles (𝓞 E) E) Q]
 
 /-- If `ψ(γ(t q)) = ψ(conj t · t · γ(q))` for `t ∈ Ô`, then `ψ(γ(0)) = 1`. -/
 theorem addChar_apply_zero_eq_one
@@ -82,20 +85,6 @@ theorem addChar_apply_zero_eq_one
       ψ (γ (t • q)) = ψ (star (t : 𝔸ᶠ[E]) * t * γ q)) :
     ψ (γ 0) = 1 := by
   simpa using h_smul 0 0
-
-/-- If `Q` is finite and `ψ(γ(t q)) = ψ(conj t · t · γ(q))` for `t ∈ Ô`, then every term
-`ψ(γ(q))` is a root of unity: `ψ(γ(q)) ^ (#Q ^ 2) = ψ(γ(#Q q)) = ψ(γ(0)) = 1`. -/
-theorem isOfFinOrder_addChar [Finite Q]
-    (h_smul : ∀ (t : integralAdeles (𝓞 E) E) (q : Q),
-      ψ (γ (t • q)) = ψ (star (t : 𝔸ᶠ[E]) * t * γ q)) (q : Q) :
-    IsOfFinOrder (ψ (γ q) : ℂ) := by
-  refine isOfFinOrder_iff_pow_eq_one.2 ⟨Nat.card Q ^ 2, pow_pos Nat.card_pos 2, ?_⟩
-  set N : integralAdeles (𝓞 E) E := (Nat.card Q : integralAdeles (𝓞 E) E) with hN
-  have h := h_smul N q
-  rw [hN, Nat.cast_smul_eq_nsmul, card_nsmul_eq_zero', addChar_apply_zero_eq_one h_smul, ← hN] at h
-  have h_sq : Nat.card Q ^ 2 • γ q = star (N : 𝔸ᶠ[E]) * N * γ q := by
-    simp [hN, sq, nsmul_eq_mul, mul_assoc]
-  rw [← Circle.coe_pow, ← AddChar.map_nsmul_eq_pow, h_sq, ← h, Circle.coe_one]
 
 /-- Let `Q` be a finite module over `Ô`. If `ψ(γ(t q)) = ψ(conj t · t · γ(q))` for `t ∈ Ô` and
 `Ô` has a unit `ν` with `conj ν · ν = -1`, then the Gauss sum `∑_{q ∈ Q} ψ(γ(q))` is real:
@@ -149,6 +138,26 @@ theorem eq_one_of_mul_eq_sum_addChar_mul_of_conjPlace_ne [Fintype Q] (hv : v.con
   have hc_nonneg : 0 ≤ c := (mul_nonneg (Nat.cast_nonneg _) h_nonneg).trans_eq h_quot.symm
   exact (Complex.eq_coe_norm_of_nonneg hc_nonneg).trans (mod_cast hc)
 
+end AddCommMonoid
+
+section AddCommGroup
+
+variable [AddCommGroup Q] [Module (integralAdeles (𝓞 E) E) Q]
+
+/-- If `Q` is finite and `ψ(γ(t q)) = ψ(conj t · t · γ(q))` for `t ∈ Ô`, then every term
+`ψ(γ(q))` is a root of unity: `ψ(γ(q)) ^ (#Q ^ 2) = ψ(γ(#Q q)) = ψ(γ(0)) = 1`. -/
+theorem isOfFinOrder_addChar [Finite Q]
+    (h_smul : ∀ (t : integralAdeles (𝓞 E) E) (q : Q),
+      ψ (γ (t • q)) = ψ (star (t : 𝔸ᶠ[E]) * t * γ q)) (q : Q) :
+    IsOfFinOrder (ψ (γ q) : ℂ) := by
+  refine isOfFinOrder_iff_pow_eq_one.2 ⟨Nat.card Q ^ 2, pow_pos Nat.card_pos 2, ?_⟩
+  set N : integralAdeles (𝓞 E) E := (Nat.card Q : integralAdeles (𝓞 E) E) with hN
+  have h := h_smul N q
+  rw [hN, Nat.cast_smul_eq_nsmul, card_nsmul_eq_zero', addChar_apply_zero_eq_one h_smul, ← hN] at h
+  have h_sq : Nat.card Q ^ 2 • γ q = star (N : 𝔸ᶠ[E]) * N * γ q := by
+    simp [hN, sq, nsmul_eq_mul, mul_assoc]
+  rw [← Circle.coe_pow, ← AddChar.map_nsmul_eq_pow, h_sq, ← h, Circle.coe_one]
+
 /-- **The sign of a Gauss sum at a place fixed by conjugation.** Let `E` be a CM field containing
 a primitive fourth and a primitive seventh root of unity, `v` a finite place with `conj v = v`,
 and `Q` a finite module over the integral finite adeles `Ô` on which the indicator of the places
@@ -168,10 +177,11 @@ theorem eq_one_of_mul_eq_sum_addChar_mul_of_conjPlace_eq [Fintype Q] {ζ₄ ζ�
     v.asIdeal (HeightOneSpectrum.map_asIdeal_of_conjPlace_eq hv)).1
   have h_tors (q : Q) (hq : -q = q) : q = 0 :=
     (algebraMap_smul_bijective h2 h_kill).1 <| by
+      have h_two : q + q = 0 := calc
+        q + q = -q + q := congrArg (· + q) hq.symm
+        _ = 0 := neg_add_cancel q
       dsimp only
-      rw [smul_zero, map_ofNat, two_smul]
-      nth_rw 1 [← hq]
-      exact neg_add_cancel q
+      rw [smul_zero, map_ofNat, two_smul, h_two]
   -- Multiplication by the square root `i = ζ₄` of `-1` in `𝓞 E` has square `-1` and preserves
   -- the terms.
   let i := h₄.toInteger
@@ -197,5 +207,7 @@ theorem eq_one_of_mul_eq_sum_addChar_mul_of_conjPlace_eq [Fintype Q] {ζ₄ ζ�
   exact TauCeti.eq_one_of_apply_apply_eq_neg h_tors h_rot_sq h_rot_term
     (fun q ↦ (isOfFinOrder_addChar h_smul q).isIntegral)
     (by simp [addChar_apply_zero_eq_one h_smul]) (isSelfAdjoint_sum_addChar h_smul hν) hr hc h_eq
+
+end AddCommGroup
 
 end NumberField.IsCMField

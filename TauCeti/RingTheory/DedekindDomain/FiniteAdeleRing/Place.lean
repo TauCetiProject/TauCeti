@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 
 /-!
 # The finite adele ring at a single place or a set of places
@@ -33,6 +34,9 @@ For a set `S` of places, possibly infinite or empty, `projectPlaces S` multiplie
 coordinate of a vector in a power of `𝔸ᶠ` by the indicator
 `IsDedekindDomain.FiniteAdeleRing.indicatorOne S`, keeping the components at `S` and setting the
 others to `0`. This projection is continuous, additive, idempotent and commutes with finite ideles.
+
+A module over the integral finite adeles on which `indicatorOne {v}ᶜ` acts by zero lives at the
+single place `v`: every element of `R` outside `v` acts on it bijectively.
 
 ## Main definitions
 
@@ -62,6 +66,8 @@ others to `0`. This projection is continuous, additive, idempotent and commutes 
   `v` is integral exactly when its `v`-component is.
   `IsDedekindDomain.FiniteAdeleRing.single_mem_integralAdeles` states the forward direction as
   membership in the integral finite adeles.
+* `IsDedekindDomain.FiniteAdeleRing.algebraMap_smul_bijective`: on a module over the integral
+  finite adeles living at `v`, every `r ∉ v` acts bijectively.
 
 ## References
 
@@ -339,6 +345,51 @@ theorem image_proj_integralAdeles (v : HeightOneSpectrum R) :
     mem_integralAdeles.mpr ((single_mem_integralAdeles_iff v).mpr hx), single_apply_self v x⟩⟩
   rintro ⟨a, ha, rfl⟩
   exact mem_integralAdeles.mp ha v
+
+/-! ### Modules living at a single place -/
+
+section Module
+
+variable {Q : Type*} [AddCommMonoid Q] [Module (integralAdeles R K) Q]
+
+/-- On a module `Q` over the integral finite adeles `Ô` on which the indicator of the places other
+than `v` acts by zero, every `r ∉ v` acts bijectively. -/
+theorem algebraMap_smul_bijective {v : HeightOneSpectrum R} {r : R} (hr : r ∉ v.asIdeal)
+    (h_kill : ∀ q : Q,
+      (⟨indicatorOne {v}ᶜ, indicatorOne_mem_integralAdeles _⟩ : integralAdeles R K) • q = 0) :
+    Function.Bijective fun q : Q ↦ algebraMap R (integralAdeles R K) r • q := by
+  have hrK : algebraMap R K r ≠ 0 :=
+    (map_ne_zero_iff _ (IsFractionRing.injective R K)).2 fun h ↦ hr (h ▸ v.asIdeal.zero_mem)
+  -- `x` has component `r⁻¹` at `v` and `0` elsewhere; it is integral as `r` is a unit at `v`.
+  set x := indicatorOne (K := K) {v} * algebraMap K (FiniteAdeleRing R K) (algebraMap R K r)⁻¹
+    with hx_def
+  have hx : x ∈ integralAdeles R K := by
+    refine mem_integralAdeles.2 fun w ↦ ?_
+    obtain rfl | hw := eq_or_ne w v
+    · rw [mul_apply, indicatorOne_apply_of_mem rfl, one_mul]
+      refine (HeightOneSpectrum.algebraMap_mem_adicCompletionIntegers_iff _ _).2
+        ((map_inv₀ (w.valuation K) _).trans ?_).le
+      rw [HeightOneSpectrum.valuation_of_algebraMap,
+        HeightOneSpectrum.intValuation_eq_one_iff.2 hr, inv_one]
+    · rw [mul_apply, indicatorOne_apply_of_notMem hw, zero_mul]
+      exact zero_mem _
+  have hx_mul : (⟨x, hx⟩ : integralAdeles R K) * algebraMap R _ r =
+      ⟨indicatorOne {v}, indicatorOne_mem_integralAdeles _⟩ :=
+    Subtype.ext <| by
+      simp [hx_def, IsScalarTower.algebraMap_apply R K (FiniteAdeleRing R K), mul_assoc,
+        ← map_mul, hrK]
+  -- Every `q` equals its part at `v`, which is `x (r q) = r (x q)`.
+  have h_self (q : Q) :
+      (⟨x, hx⟩ : integralAdeles R K) • algebraMap R (integralAdeles R K) r • q = q := by
+    rw [← mul_smul, hx_mul, indicatorOne_smul_eq_self (h_kill q)]
+  refine ⟨fun q₁ q₂ h ↦ ?_, fun q ↦ ⟨(⟨x, hx⟩ : integralAdeles R K) • q, ?_⟩⟩
+  · rw [← h_self q₁, ← h_self q₂]
+    exact congrArg ((⟨x, hx⟩ : integralAdeles R K) • ·) h
+  · dsimp only
+    rw [smul_comm]
+    exact h_self q
+
+end Module
 
 /-! ### Projection onto a set of places -/
 

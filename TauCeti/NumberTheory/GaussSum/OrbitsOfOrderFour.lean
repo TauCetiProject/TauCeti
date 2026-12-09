@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.RingTheory.Polynomial.RationalRoot
+import TauCeti.GroupTheory.GroupAction.Orbit.Card
 
 /-!
 # Sums of algebraic integers over orbits of order four
@@ -61,32 +62,42 @@ theorem isIntegral_sum_erase_div_four [DecidableEq X] (h_tors : ∀ x : X, -x = 
     {f : X → X} (h_sq : ∀ x : X, f (f x) = -x) {F : X → ℂ} (h_inv : ∀ x : X, F (f x) = F x)
     (h_int : ∀ x : X, IsIntegral ℤ (F x)) :
     IsIntegral ℤ ((∑ x ∈ univ.erase (0 : X), F x) / 4) := by
-  -- Group the sum along the orbits `{x, f x, -x, -f x}`; each contributes `4 F x`.
-  let orbit (x : X) : Finset X := {x, f x, -x, -f x}
-  rw [sum_div, ← sum_fiberwise_of_maps_to fun _ ↦ mem_image_of_mem orbit]
-  refine .sum _ (forall_mem_image.2 fun y hy ↦ ?_)
-  have hy_ne : y ≠ 0 := ne_of_mem_erase hy
-  -- `f` is odd, and `orbit x` is the orbit `x`, `f x`, `f² x`, `f³ x` of `x` under `f`.
+  classical
   have h_odd (x : X) : f (-x) = -f x := by rw [← h_sq x, h_sq (f x)]
-  have orbit_map (x : X) : orbit (f x) = orbit x := by grind
-  have orbit_neg (x : X) : orbit (-x) = orbit x := by rw [← h_sq, orbit_map, orbit_map]
   have f_zero : f 0 = 0 := h_tors _ (by rw [← h_odd, neg_zero])
-  have hfy_ne : f y ≠ 0 := fun h ↦ hy_ne (by simpa [h, f_zero] using h_sq y)
-  have fibre : {x ∈ univ.erase (0 : X) | orbit x = orbit y} = orbit y := by
-    refine Subset.antisymm (fun x hx ↦ ?_) fun x hx ↦ ?_
-    · simp [← (mem_filter.1 hx).2, orbit]
-    · simp only [orbit, mem_insert, mem_singleton] at hx
-      obtain rfl | rfl | rfl | rfl := hx <;> simp [hy_ne, hfy_ne, orbit_map, orbit_neg]
-  -- A coincidence among the four points would give `-y = y` or `-f y = f y`.
-  have h_card : (orbit y).card = 4 := by
-    have neg_ne : -y ≠ y := mt (h_tors y) hy_ne
-    have neg_map_ne : -f y ≠ f y := mt (h_tors (f y)) hfy_ne
-    exact card_eq_four.2 ⟨y, f y, -y, -f y, by grind⟩
-  have h_neg (x : X) : F (-x) = F x := by rw [← h_sq, h_inv, h_inv]
-  have h_const : ∀ x ∈ orbit y, F x = F y := by simp [orbit, h_inv, h_neg]
-  have fibre_sum : ∑ x ∈ orbit y, F x / 4 = F y := by
-    simp [← sum_div, sum_congr rfl h_const, h_card]
-  simpa only [fibre, fibre_sum] using h_int y
+  have f_ne {x : X} (hx : x ≠ 0) : f x ≠ 0 := fun h ↦ hx (by simpa [h, f_zero] using h_sq x)
+  -- `f` restricts to a permutation `σ` of `X ∖ {0}`, with inverse `x ↦ -f x`.
+  let σ : Equiv.Perm {x : X // x ≠ 0} :=
+    { toFun x := ⟨f x, f_ne x.property⟩
+      invFun x := ⟨-f x, neg_ne_zero.2 (f_ne x.property)⟩
+      left_inv x := Subtype.ext (by simp [h_sq])
+      right_inv x := Subtype.ext (by simp [h_odd, h_sq]) }
+  have hσ (x) : F ↑(σ x) = F x := h_inv x
+  have hσ_sq (x) : σ (σ x) = ⟨-x, neg_ne_zero.2 x.property⟩ := Subtype.ext (h_sq x)
+  -- `F` is constant on the orbits of `⟨σ⟩`.
+  have h_const (g : Subgroup.zpowers σ) (x : {x : X // x ≠ 0}) : F ↑(g • x) = F x := by
+    obtain ⟨_, k, rfl⟩ := g
+    rw [Subgroup.smul_def, Equiv.Perm.smul_def]
+    dsimp only
+    induction k using Int.induction_on generalizing x with
+    | zero => simp
+    | succ n ih => rw [zpow_add_one, Equiv.Perm.mul_apply, ih, hσ]
+    | pred n ih =>
+      rw [zpow_sub_one, Equiv.Perm.mul_apply, ih, ← hσ (σ⁻¹ x), Equiv.Perm.coe_inv,
+        Equiv.apply_symm_apply]
+  -- Each orbit has four points: `σ⁴ x = x`, while `σ² x = -x ≠ x` as `X` has no `2`-torsion.
+  have h_card (x : {x : X // x ≠ 0}) : Nat.card (MulAction.orbit (Subgroup.zpowers σ) x) = 4 := by
+    rw [MulAction.natCard_orbit_zpowers]
+    refine Function.minimalPeriod_eq_prime_pow (p := 2) (k := 1)
+      (fun h ↦ x.property <| h_tors _ ?_) ?_
+    · simpa [Function.IsPeriodicPt, Function.IsFixedPt, hσ_sq] using congrArg Subtype.val h
+    · simp [Function.IsPeriodicPt, Function.IsFixedPt, Function.iterate_succ, hσ_sq]
+  -- So the sum is `4` times the sum of `F` over representatives of the orbits.
+  rw [sum_subtype (univ.erase 0) (p := (· ≠ 0)) (by simp),
+    MulAction.sum_eq_sum_natCard_orbit_nsmul _ h_const, sum_div]
+  refine .sum _ fun ω _ ↦ ?_
+  rw [h_card]
+  simpa using h_int _
 
 /-- Let `X` be a finite abelian group without `2`-torsion and `f : X → X` with `f (f x) = -x`. Let
 `F : X → ℂ` be invariant under `f`, with algebraic integer values, `F 0 = 1` and real sum `∑ F`, and
