@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Ext.MapAdjunction
 public import Mathlib.CategoryTheory.SingleObj
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison
 import TauCeti.Algebra.Homology.ShortComplex.FunctorCategory
+import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 
 /-!
 # Functors on `C × Bℕ` and lines
@@ -36,7 +37,7 @@ along `c ↦ (c, ⋆)`, so Mathlib's `CategoryTheory.Adjunction.extEquiv` identi
   `C × Bℕ`, and `CategoryTheory.Functor.prodNatFst X : X × ℕ ⟶ X`.
 * `CategoryTheory.finsuppNat C`: the functor `N ↦ (ℕ →₀ N)`, left adjoint to restriction along
   `c ↦ (c, ⋆)` (`CategoryTheory.finsuppNatAdjunction`), with its augmentation
-  `CategoryTheory.Functor.finsuppNatAugmentation N : (ℕ →₀ N) ⟶ N`.
+  `CategoryTheory.Functor.finsuppNatAugmentation N : (ℕ →₀ N) ⟶ N`, the counit at `N`.
 * `CategoryTheory.IsLineFor F a`: `a` is a line for the coefficients `F`.
 
 ## Main results
@@ -46,7 +47,8 @@ along `c ↦ (c, ⋆)`, so Mathlib's `CategoryTheory.Adjunction.extEquiv` identi
 * `CategoryTheory.isLineFor_prodNatFst`: the projection `X × ℕ ⟶ X` is a line for every
   coefficient functor.
 * `CategoryTheory.SingleObj.toAdd_comp`, `CategoryTheory.SingleObj.toAdd_id`: composition in
-  `SingleObj (Multiplicative A)`, for instance in `Bℕ`, is addition in `A`, with identity `0`.
+  `SingleObj (Multiplicative A)`, for instance in `Bℕ`, is addition in `A`, with identity `0`;
+  `CategoryTheory.Prod.mkHom_ofAdd_comp`: the action of `k ∈ ℕ` in `C × Bℕ` is natural.
 
 ## References
 
@@ -222,6 +224,14 @@ instance : PreservesFiniteLimits (finsuppNat C : (C ⥤ AddCommGrpCat.{w}) ⥤ _
 instance : PreservesFiniteColimits (finsuppNat C : (C ⥤ AddCommGrpCat.{w}) ⥤ _) :=
   finsuppNat_exact.2
 
+/-- In `C × Bℕ`, the action `(𝟙, k) : (c.1, ⋆) ⟶ c` of `k ∈ ℕ` followed by `f : c ⟶ d` is `f.1`
+on the first factor followed by the action of `k + f.2`. This is the naturality of the action of
+`k`, as in the counit of `finsuppNatAdjunction` and in `CategoryTheory.Functor.prodNatAct`. -/
+lemma Prod.mkHom_ofAdd_comp {c d : C × Bℕ} (f : c ⟶ d) (k : ℕ) :
+    (𝟙 c.1 ×ₘ (Multiplicative.ofAdd k : ⋆ ⟶ c.2)) ≫ f =
+      (f.1 ×ₘ 𝟙 ⋆) ≫ (𝟙 d.1 ×ₘ (Multiplicative.ofAdd (k + Multiplicative.toAdd f.2) : ⋆ ⟶ d.2)) :=
+  Prod.hom_ext (by simp) (Multiplicative.toAdd.injective (by simp [SingleObj.toAdd_comp]))
+
 /-- Naturality of the counit of `finsuppNatAdjunction`, on the underlying group homomorphisms:
 sending the coefficient of `k` through the action of `k` commutes with the action of `f`. -/
 private lemma liftAddHom_comp_finsuppNat_map (M : C × Bℕ ⥤ AddCommGrpCat.{w}) {c d : C × Bℕ}
@@ -235,11 +245,8 @@ private lemma liftAddHom_comp_finsuppNat_map (M : C × Bℕ ⥤ AddCommGrpCat.{w
     simp only [AddMonoidHom.coe_comp, Function.comp_apply, Finsupp.mapDomain.addMonoidHom_apply,
       Finsupp.mapDomain_single, Finsupp.mapRange.addMonoidHom_apply, Finsupp.mapRange_single,
       Finsupp.liftAddHom_apply_single]
-    have h : (f.1 ×ₘ 𝟙 ⋆) ≫
-        (𝟙 d.1 ×ₘ (Multiplicative.ofAdd (k + Multiplicative.toAdd f.2) : ⋆ ⟶ d.2)) =
-        (𝟙 c.1 ×ₘ (Multiplicative.ofAdd k : ⋆ ⟶ c.2)) ≫ f :=
-      Prod.hom_ext (by simp) (Multiplicative.toAdd.injective (by simp [SingleObj.toAdd_comp]))
-    rw [← ConcreteCategory.comp_apply, ← M.map_comp, h, M.map_comp, ConcreteCategory.comp_apply]
+    rw [← ConcreteCategory.comp_apply, ← M.map_comp, ← Prod.mkHom_ofAdd_comp f k, M.map_comp,
+      ConcreteCategory.comp_apply]
 
 variable (C) in
 /-- The functor `N ↦ (ℕ →₀ N)` is left adjoint to restriction along `c ↦ (c, ⋆)`: the unit puts an
@@ -303,29 +310,27 @@ lemma finsuppNatAdjunction_counit_app_app_single (M : C × Bℕ ⥤ AddCommGrpCa
   Finsupp.liftAddHom_apply_single _ _ _
 
 /-- The *augmentation* `(ℕ →₀ N) ⟶ N`, which adds up the coefficients, to `N` read on `C × Bℕ`
-with `ℕ` acting trivially. -/
+with `ℕ` acting trivially: the counit of `finsuppNatAdjunction` at `N` read on `C × Bℕ`. Its
+source is `ℕ →₀ N` because the restriction `Prod.sectL C ⋆ ⋙ Prod.fst C Bℕ ⋙ N` of `N` read on
+`C × Bℕ` is `N` by definition: `Prod.sectL C ⋆ ⋙ Prod.fst C Bℕ` is the identity on objects and
+morphisms, and a functor is definitionally equal to the structure built from its fields. -/
 noncomputable def Functor.finsuppNatAugmentation (N : C ⥤ AddCommGrpCat.{w}) :
-    (finsuppNat C).obj N ⟶ Prod.fst C Bℕ ⋙ N where
-  app _ := AddCommGrpCat.ofHom (Finsupp.liftAddHom fun _ ↦ AddMonoidHom.id _)
-  naturality c d f := AddCommGrpCat.hom_ext (Finsupp.addHom_ext fun k a ↦
-    (congrArg (Finsupp.liftAddHom fun _ ↦ AddMonoidHom.id (N.obj d.1))
-      (finsuppNat_obj_map_single N f k a)).trans ((Finsupp.liftAddHom_apply_single _ _ _).trans
-        (congrArg (N.map f.1) (Finsupp.liftAddHom_apply_single
-          (fun _ ↦ AddMonoidHom.id (N.obj c.1)) k a)).symm))
+    (finsuppNat C).obj N ⟶ Prod.fst C Bℕ ⋙ N :=
+  (finsuppNatAdjunction C).counit.app (Prod.fst C Bℕ ⋙ N)
 
 /-- The augmentation sends the coefficient `single k a` to `a`. -/
 lemma Functor.finsuppNatAugmentation_app_single (N : C ⥤ AddCommGrpCat.{w}) (c : C × Bℕ)
     (k : ℕ) (a : N.obj c.1) :
     N.finsuppNatAugmentation.app c (Finsupp.single k a : ((finsuppNat C).obj N).obj c) = a :=
-  Finsupp.liftAddHom_apply_single (fun _ ↦ AddMonoidHom.id (N.obj c.1)) k a
+  (finsuppNatAdjunction_counit_app_app_single (Prod.fst C Bℕ ⋙ N) c k a).trans (by simp)
 
-/-- The unit of `finsuppNatAdjunction` followed by the augmentation is the identity. -/
+/-- The unit of `finsuppNatAdjunction` followed by the augmentation is the identity: a triangle
+identity of the adjunction. -/
 lemma finsuppNatAdjunction_unit_app_comp_finsuppNatAugmentation
     (N : C ⥤ AddCommGrpCat.{w}) :
     (finsuppNatAdjunction C).unit.app N ≫
       (Prod.sectL C ⋆).whiskerLeft N.finsuppNatAugmentation = 𝟙 N :=
-  NatTrans.ext (funext fun c ↦ AddCommGrpCat.ext fun a ↦
-    Finsupp.liftAddHom_apply_single (fun _ ↦ AddMonoidHom.id (N.obj c)) 0 a)
+  (finsuppNatAdjunction C).right_triangle_components (Prod.fst C Bℕ ⋙ N)
 
 /-- The projection `X × ℕ ⟶ X` from the functor `X × ℕ` on `C × Bℕ` to `X` read on `C × Bℕ` with
 `ℕ` acting trivially. -/
@@ -377,13 +382,11 @@ lemma Functor.prodNatCompFreeIso_hom_app_of (X : C ⥤ Type w) (c : C × Bℕ) (
 lemma Functor.prodNatCompFreeIso_hom_comp_finsuppNatAugmentation (X : C ⥤ Type w) :
     X.prodNatCompFreeIso.hom ≫ (X ⋙ AddCommGrpCat.free).finsuppNatAugmentation =
       Functor.whiskerRight X.prodNatFst AddCommGrpCat.free :=
-  NatTrans.ext (funext fun c ↦ AddCommGrpCat.hom_ext
-    -- The components are, by definition, homomorphisms of free abelian groups and finitely
-    -- supported functions; `show` states the identity on these types, where `simp` applies.
-    (show (Finsupp.liftAddHom fun _ ↦ AddMonoidHom.id (FreeAddCommGroup (X.obj c.1))).comp
-        (FreeAddCommGroup.lift fun p : X.obj c.1 × ℕ ↦
-          Finsupp.single p.2 (FreeAddCommGroup.of p.1)) =
-      FreeAddCommGroup.map fun p : X.obj c.1 × ℕ ↦ p.1 from by ext; simp))
+  free_hom_ext fun c ⟨x, k⟩ ↦
+    (congrArg ((X ⋙ AddCommGrpCat.free).finsuppNatAugmentation.app c)
+      (X.prodNatCompFreeIso_hom_app_of c x k)).trans
+      (((X ⋙ AddCommGrpCat.free).finsuppNatAugmentation_app_single c k _).trans
+        (whiskerRight_free_app_of X.prodNatFst c (x, k)).symm)
 
 section Ext
 

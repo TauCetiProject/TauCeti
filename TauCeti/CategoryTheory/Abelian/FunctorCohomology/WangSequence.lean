@@ -229,13 +229,9 @@ def Functor.prodNatAct (Y : C × Bℕ ⥤ Type w) :
   app c := ↾fun p ↦ Y.map (𝟙 c.1 ×ₘ (Multiplicative.ofAdd p.2 : ⋆ ⟶ c.2)) p.1
   naturality c d f := by
     ext ⟨x, k⟩
-    have h : (f.1 ×ₘ 𝟙 ⋆) ≫ (𝟙 d.1 ×ₘ
-        (Multiplicative.ofAdd (k + Multiplicative.toAdd f.2) : ⋆ ⟶ d.2)) =
-        (𝟙 c.1 ×ₘ (Multiplicative.ofAdd k : ⋆ ⟶ c.2)) ≫ f :=
-      Prod.hom_ext (by simp)
-        (Multiplicative.toAdd.injective (by simp [SingleObj.toAdd_comp]))
     exact (Functor.map_comp_apply Y _ _ x).symm.trans
-      ((congrArg (fun g ↦ Y.map g x) h).trans (Functor.map_comp_apply Y _ _ x))
+      ((congrArg (fun g ↦ Y.map g x) (Prod.mkHom_ofAdd_comp f k).symm).trans
+        (Functor.map_comp_apply Y _ _ x))
 
 /-- The action map sends `(x, k)` to `γᵏ x`. -/
 lemma Functor.prodNatAct_app_apply (Y : C × Bℕ ⥤ Type w) (c : C × Bℕ)
@@ -324,6 +320,8 @@ private lemma wangTheta_bijective (e : Prod.sectL C ⋆ ⋙ Y ≅ ψ ⋙ R)
     (hF' : Functor.IsExtComparisonBijective.{t'', t} (N := R ⋙ AddCommGrpCat.free) ψ
       (𝟙 (ψ ⋙ F')) (𝟙 (ψ ⋙ R ⋙ AddCommGrpCat.free))) (n : ℕ) :
     Function.Bijective (wangTheta (F' := F') e n) := by
+  -- `Function.Bijective` takes the unapplied map, which `wangTheta_apply` cannot rewrite: it is
+  -- first extensionalized to an equation of functions.
   rw [show ⇑(wangTheta (F' := F') e n) = _ from funext (wangTheta_apply e n)]
   -- Pull-back along `ℤ[e.hom]` is the comparison map along the isomorphism `ℤ[e.hom]`, and
   -- restriction along `ψ` the comparison map of `(ψ, 𝟙)` along `𝟙`.
@@ -417,35 +415,32 @@ private lemma mk₀_wangSequence_f_comp_wangTheta {E : C'} (hR : R.Corepresentab
     mk₀_prodNatShift_comp_wangLine, mk₀_map_actionOne_comp_wangLine,
     mk₀_actionOne_comp_mapExactFunctor hR e g hg]
 
-/-- The restriction `Y₀ ⟶ Q` to `C × {⋆}` of a map `q : Y ⟶ Q` to a functor `Q` on `C`, read on
-`C × Bℕ` with `ℕ` acting trivially. -/
-private def restrictStar {Q : C ⥤ Type w} (q : Y ⟶ Prod.fst C Bℕ ⋙ Q) :
-    Prod.sectL C ⋆ ⋙ Y ⟶ Q where
-  app c := q.app (c, ⋆)
-  naturality _ _ f := q.naturality (f ×ₘ 𝟙 ⋆)
-
 omit [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] [HasExt.{t'} (C × Bℕ ⥤ AddCommGrpCat.{w})]
   [HasExt.{t''} (C' ⥤ AddCommGrpCat.{w})] in
-/-- The map `(x, k) ↦ q (γᵏ x)` from `Y₀ × ℕ` is `(x, k) ↦ q x`: `ℕ` acts trivially on `Q`. -/
+/-- The map `(x, k) ↦ q (γᵏ x)` from `Y₀ × ℕ` is `(x, k) ↦ q x`: `ℕ` acts trivially on `Q`. Here
+`(Prod.sectL C ⋆).whiskerLeft q` is the restriction `Y₀ ⟶ Q` of `q` to `C × {⋆}`; its target
+`Prod.sectL C ⋆ ⋙ Prod.fst C Bℕ ⋙ Q` is `Q` by definition. -/
 private lemma prodNatAct_comp {Q : C ⥤ Type w} (q : Y ⟶ Prod.fst C Bℕ ⋙ Q) :
-    Y.prodNatAct ≫ q =
-      (Prod.sectL C ⋆ ⋙ Y).prodNatFst ≫ (Prod.fst C Bℕ).whiskerLeft (restrictStar q) := by
+    Y.prodNatAct ≫ q = (Prod.sectL C ⋆ ⋙ Y).prodNatFst ≫
+      (Prod.fst C Bℕ).whiskerLeft ((Prod.sectL C ⋆).whiskerLeft q) := by
   ext c ⟨y, k⟩
   refine ((NatTrans.naturality_apply q (𝟙 c.1 ×ₘ (Multiplicative.ofAdd k : ⋆ ⟶ c.2)) y).trans
     (Functor.map_id_apply Q c.1 (q.app (c.1, ⋆) y))).trans ?_
-  exact congrArg ((restrictStar q).app c.1) ((Prod.sectL C ⋆ ⋙ Y).prodNatFst_app_apply c y k).symm
+  exact congrArg (((Prod.sectL C ⋆).whiskerLeft q).app c.1)
+    ((Prod.sectL C ⋆ ⋙ Y).prodNatFst_app_apply c y k).symm
 
 omit [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] [HasExt.{t'} (C × Bℕ ⥤ AddCommGrpCat.{w})]
   [HasExt.{t''} (C' ⥤ AddCommGrpCat.{w})] in
-/-- In degree `0`: the element `a` of `F'(ψ A)`, pulled back along `q`, is the element `F'(i) a`
-of `F'(E)`, restricted along `ψ` and pulled back along `e`. -/
-private lemma whiskerRight_restrictStar_comp {A : C} {E : C'} (hR : R.CorepresentableBy E)
+/-- In degree `0`: the element `a` of `F'(ψ A)`, pulled back along the restriction
+`(Prod.sectL C ⋆).whiskerLeft q : Y₀ ⟶ Q` of `q`, is the element `F'(i) a` of `F'(E)`, restricted
+along `ψ` and pulled back along `e`. -/
+private lemma whiskerRight_whiskerLeft_sectL_comp {A : C} {E : C'} (hR : R.CorepresentableBy E)
     {Q : C ⥤ Type w} (hQ : Q.CorepresentableBy A) (e : Prod.sectL C ⋆ ⋙ Y ≅ ψ ⋙ R)
     (i : ψ.obj A ⟶ E) (q : Y ⟶ Prod.fst C Bℕ ⋙ Q)
     (hq : ∀ (c : C) (y : Y.obj (c, ⋆)),
       ψ.map (hQ.homEquiv.symm (q.app (c, ⋆) y)) = i ≫ hR.homEquiv.symm (e.hom.app c y))
     (a : F'.obj (ψ.obj A)) :
-    Functor.whiskerRight (restrictStar q) AddCommGrpCat.free ≫
+    Functor.whiskerRight ((Prod.sectL C ⋆).whiskerLeft q) AddCommGrpCat.free ≫
         (hQ.freeHomAddEquiv (ψ ⋙ F')).symm a =
       Functor.whiskerRight e.hom AddCommGrpCat.free ≫
         ψ.whiskerLeft ((hR.freeHomAddEquiv F').symm (F'.map i a)) := by
@@ -453,7 +448,7 @@ private lemma whiskerRight_restrictStar_comp {A : C} {E : C'} (hR : R.Corepresen
   calc _ = ((hQ.freeHomAddEquiv (ψ ⋙ F')).symm a).app c
         (FreeAddCommGroup.of (q.app (c, ⋆) y)) :=
         congrArg (((hQ.freeHomAddEquiv (ψ ⋙ F')).symm a).app c)
-          (whiskerRight_free_app_of (restrictStar q) c y)
+          (whiskerRight_free_app_of ((Prod.sectL C ⋆).whiskerLeft q) c y)
     _ = F'.map (ψ.map (hQ.homEquiv.symm (q.app (c, ⋆) y))) a :=
         hQ.freeHomAddEquiv_symm_apply_app_of (ψ ⋙ F') a (q.app (c, ⋆) y)
     _ = F'.map (i ≫ hR.homEquiv.symm (e.hom.app c y)) a :=
@@ -514,7 +509,12 @@ private lemma ext_wangSequence_X₃_eq_zero {E : C'} (hR : R.CorepresentableBy E
   | zero =>
     obtain ⟨w, rfl⟩ := exists_mk₀_wangSequence_f_comp_eq hR e g hg hF' hK x
     exact Y.wangSequence_shortExact.extClass_comp_assoc w
-  | succ n => rw [show x = 0 from ext_wangSequence_X₂_eq_zero hR e hF' x, Ext.comp_zero]
+  | succ n =>
+    -- `x` lies in `Ext` of `Y.wangSequence.X₁`, which is `Y.wangSequence.X₂` only after unfolding
+    -- `Functor.wangSequence`. Rewriting with `ext_wangSequence_X₂_eq_zero` directly puts the zero
+    -- of the `Ext` group of `X₂` in its place, which `Ext.comp_zero` does not match; `show`
+    -- restates the vanishing in the group of `x`.
+    rw [show x = 0 from ext_wangSequence_X₂_eq_zero hR e hF' x, Ext.comp_zero]
 
 /-- In degree `0`, the line map of `q` followed by pull-back along `ℤ[Y₀ × ℕ] ⟶ ℤ[Y]` is `F'(i)`,
 read through `wangTheta` and the additive Yoneda lemma for `R` and for `Q`. -/
@@ -530,13 +530,18 @@ private lemma mk₀_wangSequence_g_comp_extComparison {A : C} {E : C'}
       wangTheta e 0 (Ext.mk₀ ((hR.freeHomAddEquiv F').symm (F'.map i a))) := by
   have hcond : Y.wangSequence.g ≫ Functor.whiskerRight q AddCommGrpCat.free =
       Functor.whiskerRight (Prod.sectL C ⋆ ⋙ Y).prodNatFst AddCommGrpCat.free ≫
-        (Prod.fst C Bℕ).whiskerLeft (Functor.whiskerRight (restrictStar q) AddCommGrpCat.free) :=
+        (Prod.fst C Bℕ).whiskerLeft
+          (Functor.whiskerRight ((Prod.sectL C ⋆).whiskerLeft q) AddCommGrpCat.free) :=
     (Functor.whiskerRight_comp Y.prodNatAct q AddCommGrpCat.free).symm.trans
       ((congrArg (Functor.whiskerRight · AddCommGrpCat.free) (prodNatAct_comp q)).trans
         (Functor.whiskerRight_comp _ _ _))
   refine (Functor.mk₀_comp_extComparison _ _ hcond _).trans ?_
-  rw [wangTheta_apply, Ext.mapExactFunctor_mk₀, Ext.mk₀_comp_mk₀, Ext.mk₀_comp_mk₀]
-  exact congrArg _ (congrArg Ext.mk₀ (whiskerRight_restrictStar_comp hR hQ e i q hq a))
+  rw [wangTheta_apply, Ext.mapExactFunctor_mk₀, Ext.mk₀_comp_mk₀]
+  -- On the left, the target `Prod.sectL C ⋆ ⋙ Prod.fst C Bℕ ⋙ Q` of the restriction of `q` is `Q`
+  -- only by definition, so `rw [Ext.mk₀_comp_mk₀]` does not match the composite there; the lemma
+  -- is applied as a term instead.
+  exact congrArg _ ((Ext.mk₀_comp_mk₀ _ _).trans
+    (congrArg Ext.mk₀ (whiskerRight_whiskerLeft_sectL_comp hR hQ e i q hq a)))
 
 /-- The pull-back to `ℤ[Y₀ × ℕ]` of a class of `ℤ[Y]` in degree `0` is fixed by `F'(g)`, read
 through `wangTheta` and the additive Yoneda lemma: the Wang differential kills it. -/
