@@ -199,6 +199,20 @@ theorem sinc_pi_mul_intCast {m : ℤ} (hm : m ≠ 0) : sinc (π * m) = 0 := by
   rw [sinc_of_ne_zero (mul_ne_zero pi_ne_zero (Int.cast_ne_zero.mpr hm)), mul_comm π,
     sin_int_mul_pi, zero_div]
 
+/-- The chord step `(n : ℝ) * sin (a / n)` converges to `a` as `n → ∞`. -/
+theorem tendsto_natCast_mul_sin_div (a : ℝ) :
+    Filter.Tendsto (fun n : ℕ ↦ (n : ℝ) * sin (a / n)) Filter.atTop (nhds a) := by
+  have hdiv : Filter.Tendsto (fun n : ℕ ↦ a / (n : ℝ)) Filter.atTop (nhds 0) :=
+    tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop
+  have hsinc : Filter.Tendsto (fun n : ℕ ↦ a * sinc (a / n)) Filter.atTop (nhds a) := by
+    simpa [sinc_zero, mul_one] using
+      tendsto_const_nhds.mul ((analyticAt_sinc 0).continuousAt.tendsto.comp hdiv)
+  refine hsinc.congr' ?_
+  filter_upwards [Filter.eventually_gt_atTop 0] with n hn
+  have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
+  rw [← mul_sinc (a / n)]
+  field_simp [hn0]
+
 end Real
 
 namespace TauCeti
