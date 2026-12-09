@@ -217,15 +217,9 @@ private theorem pointMatrixHom_apply (b : Basis (Fin n) R M)
     (A : Type w') [CommRing A] [Algebra R A] (g : WithConv (H →ₐ[R] A)) (i j : Fin n) :
     ((pointMatrixHom b hb A g : Matrix.GeneralLinearGroup (Fin n) A) :
         Matrix (Fin n) (Fin n) A) i j = g.ofConv (coefficientMatrix (C := H) b i j) := by
-  have hdef : pointMatrixHom b hb A g = UpperUnitriangular.pointToUpperUnitriangular R (Fin n)
-      (BialgHom.mapDomain (A := A) (upperUnitriangularCoordinateBialgHom (H := H) b hb) g) :=
-    UpperUnitriangular.pointsMulEquiv_apply R (Fin n) _
-  have h := UpperUnitriangular.pointToUpperUnitriangular_apply R (Fin n)
-    (BialgHom.mapDomain (A := A) (upperUnitriangularCoordinateBialgHom (H := H) b hb) g) i j
-  rw [BialgHom.mapDomain_apply_apply,
-    upperUnitriangularCoordinateBialgHom_genericMatrix_apply] at h
-  rw [hdef]
-  exact h
+  rw [pointMatrixHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    UpperUnitriangular.pointsMulEquiv_apply, UpperUnitriangular.pointToUpperUnitriangular_apply,
+    BialgHom.mapDomain_apply_apply, upperUnitriangularCoordinateBialgHom_genericMatrix_apply]
 
 /-- If a point kills the first `m` entries, its commutator with any point kills the first
 `m + 1` entries: on matrices, commutators with arbitrary upper-unitriangular matrices raise the
