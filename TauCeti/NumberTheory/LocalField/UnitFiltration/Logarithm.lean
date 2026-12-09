@@ -9,27 +9,17 @@ public import Mathlib.NumberTheory.Padics.RingHoms
 public import TauCeti.NumberTheory.LocalField.Logarithm
 public import TauCeti.NumberTheory.LocalField.RootsOfUnity.Basic
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.PadicModule
-import Mathlib.Analysis.Normed.Algebra.Ultra
-import Mathlib.Topology.Algebra.Module.FiniteDimension
-import TauCeti.Analysis.Normed.Algebra.Logarithm.Ultrametric
-import TauCeti.NumberTheory.LocalField.FiniteExtension.PadicNorm
 
 /-!
 # The logarithm on the principal units of a finite extension of `ℚ_[p]`
 
 Let `K` be a finite extension of `ℚ_[p]`. The logarithm series converges on the principal units
-`U(K,1) = 1 + 𝓂[K]` (`TauCeti.hasSum_log_of_mem_unitFiltration_one`). This file shows that it is
-a continuous homomorphism `U(K,1) → K` from the multiplicative group to the additive group of
-`K`, that it is `ℤ_[p]`-linear for the `ℤ_[p]`-module structure of the pro-`p` group `U(K,1)`
+`U(K,1) = 1 + 𝓂[K]` (`TauCeti.hasSum_log_of_mem_unitFiltration_one`), and it is a homomorphism
+there (`TauCeti.log_mul_of_mem_unitFiltration_one`). This file bundles it as a continuous
+homomorphism `U(K,1) → K` from the multiplicative group to the additive group of `K`, and shows
+that it is `ℤ_[p]`-linear for the `ℤ_[p]`-module structure of the pro-`p` group `U(K,1)`
 given by `p`-adic powers (`TauCeti.instModulePadicIntUnitFiltration`), and that its kernel is
 the group `μ_{p^∞}(K)` of `p`-power roots of unity of `K`.
-
-The product law `log (u * w) = log u + log w` holds on the whole of `U(K,1)`, not only on the deep
-units where the logarithm is inverse to the exponential (`TauCeti.log_mul_of_mem_unitFiltration`).
-It is read off from the product law on the open unit disc of a complete ultrametric normed field
-(`NormedSpace.log_mul_of_norm_sub_one_lt_one`), applied to the `p`-adic norm of `K`
-(`TauCeti.padicNormedField`), whose topology is definitionally that of `K`, so that the logarithm
-is the same for the norm as for the valuation.
 
 `ℤ_[p]`-linearity, `log (u ^ c) = c • log u` for `c ∈ ℤ_[p]`, follows from the case `c ∈ ℕ` by
 continuity, the natural numbers being dense in `ℤ_[p]`.
@@ -49,8 +39,6 @@ injective.
 
 ## Main results
 
-* `TauCeti.log_mul_of_mem_unitFiltration_one`: `log (u * w) = log u + log w` on `U(K,1)`.
-* `TauCeti.log_pow_of_mem_unitFiltration_one`: `log (u ^ n) = n * log u` on `U(K,1)`.
 * `TauCeti.continuous_principalUnitLog`: the logarithm is continuous on `U(K,1)`.
 * `TauCeti.principalUnitLog_padicInt_smul`: the logarithm is `ℤ_[p]`-linear on `U(K,1)`.
 * `TauCeti.log_eq_zero_iff_mem_pPowerRootsOfUnity`: a principal unit has logarithm `0` exactly
@@ -75,34 +63,6 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
 
 variable (p : ℕ) [Fact p.Prime] [FinitePadicExtension K p]
 include p
-
-/-- **The logarithm is a homomorphism on principal units.** On a finite extension `K` of
-`ℚ_[p]`, `log (u * w) = log u + log w` for all `u, w ∈ U(K,1)`. -/
-theorem log_mul_of_mem_unitFiltration_one {u w : Kˣ} (hu : u ∈ unitFiltration K 1)
-    (hw : w ∈ unitFiltration K 1) :
-    log ((u : K) * w) = log (u : K) + log (w : K) := by
-  let _ := padicNormedField K p
-  let _ := padicNormedAlgebra K p
-  have : IsUltrametricDist K := .of_normedAlgebra ℚ_[p]
-  have : CompleteSpace K := FiniteDimensional.completeSpace ℚ_[p] K
-  -- A principal unit lies in the open unit disc about `1` for the `p`-adic norm.
-  have hdisc {x : Kˣ} (hx : x ∈ unitFiltration K 1) : ‖(x : K) - 1‖ < 1 := by
-    rw [← norm_one (α := K), lt_iff_not_ge, padicNormedField_norm_le_norm_iff, not_le, map_one]
-    rw [unitFiltration_one, ValuationSubring.mem_principalUnitGroup_iff,
-      ← (Valuation.isEquiv_valuation_valuationSubring (valuation K)).lt_one_iff_lt_one] at hx
-    simpa using hx
-  exact log_mul_of_norm_sub_one_lt_one (hdisc hu) (hdisc hw)
-
-/-- On a finite extension `K` of `ℚ_[p]`, `log (u ^ n) = n * log u` for every `u ∈ U(K,1)`. -/
-theorem log_pow_of_mem_unitFiltration_one {u : Kˣ} (hu : u ∈ unitFiltration K 1) (n : ℕ) :
-    log ((u : K) ^ n) = n * log (u : K) := by
-  induction n with
-  | zero => simp [log_one]
-  | succ n ih =>
-    rw [pow_succ, ← Units.val_pow_eq_pow_val,
-      log_mul_of_mem_unitFiltration_one p (pow_mem hu n) hu, Units.val_pow_eq_pow_val, ih]
-    push_cast
-    ring
 
 variable (K) in
 /-- **The logarithm on the principal units** `U(K,1)` of a finite extension `K` of `ℚ_[p]`, written
@@ -143,18 +103,13 @@ theorem log_eq_zero_iff_mem_pPowerRootsOfUnity {u : Kˣ} (hu : u ∈ unitFiltrat
   rw [mem_pPowerRootsOfUnity_iff]
   refine ⟨fun h ↦ ?_, fun ⟨k, hk⟩ ↦ ?_⟩
   · -- Some `u ^ p ^ k` is deep, and the logarithm is injective on deep units.
-    set i := absoluteRamificationIndex K p + 1
-    have hi : absoluteRamificationIndex K p < (p - 1) * i := by
-      have : 1 ≤ p - 1 := by have := (Fact.out : p.Prime).two_le; omega
-      calc absoluteRamificationIndex K p < 1 * i := by simp [i]
-        _ ≤ (p - 1) * i := Nat.mul_le_mul_right i this
     have := charP_residueField K p
-    obtain ⟨k, hk⟩ := isPGroup_unitFiltration_succ_quotient_add_succ p 0 (i - 1)
-      (QuotientGroup.mk ⟨u, hu⟩)
-    rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf,
-      Subgroup.coe_pow, zero_add, Nat.sub_add_cancel (Nat.succ_pos _)] at hk
-    refine ⟨k, congrArg Subtype.val (log_unitFiltration_injective hi
-      (a₁ := ⟨_, hk⟩) (a₂ := ⟨1, one_mem _⟩) ?_)⟩
+    obtain ⟨k, hk⟩ := isPGroup_unitFiltration_succ_quotient_add_succ p 0
+      (absoluteRamificationIndex K p) (QuotientGroup.mk ⟨u, hu⟩)
+    rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf, zero_add] at hk
+    refine ⟨k, congrArg Subtype.val (log_unitFiltration_injective
+      (absoluteRamificationIndex_lt_sub_one_mul_succ K p) (a₁ := ⟨_, hk⟩)
+      (a₂ := ⟨1, one_mem _⟩) ?_)⟩
     simp [Units.val_pow_eq_pow_val, log_pow_of_mem_unitFiltration_one p hu, h, log_one]
   · have h := log_pow_of_mem_unitFiltration_one p hu (p ^ k)
     rw [← Units.val_pow_eq_pow_val, hk, Units.val_one, log_one, eq_comm] at h

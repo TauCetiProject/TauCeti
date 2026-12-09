@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.NumberTheory.LocalField.AbsoluteRamificationIndex
 public import TauCeti.NumberTheory.LocalField.AlgebraicExtension.Basic
 public import TauCeti.NumberTheory.LocalField.RealAddValuation
+public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 
 /-!
 # The `p`-adic norm of a finite extension of `ℚ_[p]`
@@ -42,7 +43,10 @@ always local; they are meant to be used as `letI := padicNormedField K p`.
 
 ## Main results
 
-* `TauCeti.padicNormedField_norm_le_norm_iff`: the norm induces the order of the valuation.
+* `TauCeti.padicNormedField_norm_le_norm_iff`, `TauCeti.padicNormedField_norm_lt_norm_iff`: the
+  norm induces the order of the valuation.
+* `TauCeti.padicNormedField_norm_sub_one_lt_one_of_mem_unitFiltration_one`: a principal unit `u`
+  satisfies `‖u - 1‖ < 1`.
 * `TauCeti.padicNormedField_norm_algebraMap`: the norm extends the norm of `ℚ_[p]`.
 * `TauCeti.padicNormedField_norm_eq_rpow`: `‖x‖ = p ^ (-v_K(x) / e)` for `x ≠ 0`.
 * `TauCeti.padicNormedField_norm_le_rpow_iff`, `TauCeti.padicNormedField_norm_lt_rpow_iff`:
@@ -86,6 +90,27 @@ theorem padicNormedField_norm_le_norm_iff (x y : K) :
     ‖x‖ ≤ ‖y‖ ↔ valuation K x ≤ valuation K y := by
   rw [padicNormedField_norm_def, padicNormedField_norm_def,
     ← vle_iff_algebraicExtensionNormedField_norm_le ℚ_[p] x y, (valuation K).vle_iff_le]
+
+variable {K} in
+/-- The `p`-adic norm of a finite extension `K` of `ℚ_[p]` induces the strict order of the
+valuation. -/
+theorem padicNormedField_norm_lt_norm_iff (x y : K) :
+    letI := padicNormedField K p
+    ‖x‖ < ‖y‖ ↔ valuation K x < valuation K y := by
+  simp only [lt_iff_not_ge, padicNormedField_norm_le_norm_iff]
+
+variable {K} in
+/-- **Principal units lie in the open unit disc about `1`.** For the `p`-adic norm of a finite
+extension `K` of `ℚ_[p]`, `‖u - 1‖ < 1` for every principal unit `u ∈ U(K,1)`. -/
+theorem padicNormedField_norm_sub_one_lt_one_of_mem_unitFiltration_one {u : Kˣ}
+    (hu : u ∈ unitFiltration K 1) :
+    letI := padicNormedField K p
+    ‖(u : K) - 1‖ < 1 := by
+  let _ := padicNormedField K p
+  rw [← norm_one (α := K), padicNormedField_norm_lt_norm_iff, map_one]
+  rw [unitFiltration_one, ValuationSubring.mem_principalUnitGroup_iff,
+    ← (Valuation.isEquiv_valuation_valuationSubring (valuation K)).lt_one_iff_lt_one] at hu
+  simpa using hu
 
 variable {K} in
 /-- The `p`-adic norm of a finite extension `K` of `ℚ_[p]` extends the norm of `ℚ_[p]`. -/
