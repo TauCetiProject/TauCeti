@@ -79,6 +79,10 @@ The proof computes in the left trivialization.
 * `TauCeti.CotangentBundle.subsingleton_orbitRel_quotient_levelSubMulAction_iff`: the reduced
   space at `c` is a point exactly when `c` is coadjoint-fixed; in particular `T*G //₀ G` is a
   point.
+* `TauCeti.CotangentBundle.exists_smul_eq_of_levelSubMulAction_zero`,
+  `TauCeti.CotangentBundle.mpullback_coe_levelSubMulAction_zero_symplecticForm`: the zero level
+  `μ⁻¹(0)` is a single `G`-orbit on which the canonical form vanishes, so that `T*G //₀ G` is a
+  point carrying the zero form.
 
 ## References
 
@@ -484,6 +488,37 @@ of `T*G` is, so it is a single point: the level `μ⁻¹(0)` is a single `G`-orb
 instance : Subsingleton (MulAction.orbitRel.Quotient
     ((Lie.coadjointRepresentation ℝ I G).stabilizer 0) (h.levelSubMulAction 0)) :=
   subsingleton_orbitRel_quotient_levelSubMulAction_iff.2 (Representation.stabilizer_zero _)
+
+/-- **`G` acts transitively on the zero level of `T*G`.** Two covectors of `T*G` with moment map
+`0` are carried to each other by the cotangent lift of left multiplication: the zero level is a
+single `G`-orbit, so the reduced space `T*G //₀ G` is a point. -/
+theorem exists_smul_eq_of_levelSubMulAction_zero (z z' : h.levelSubMulAction 0) :
+    ∃ g : G, g • (z' : CotangentBundle I G) = z :=
+  ⟨(z : CotangentBundle I G).proj * (z' : CotangentBundle I G).proj⁻¹,
+    eq_of_proj_eq_of_momentMap_eq (by rw [proj_smul, smul_eq_mul, inv_mul_cancel_right])
+      (by rw [momentMap_smul, h.mem_levelSubMulAction.1 z'.property,
+        h.mem_levelSubMulAction.1 z.property, map_zero])⟩
+
+/-- **The zero level of `T*G` is isotropic.** For the cotangent lift of left multiplication, the
+canonical symplectic form `ω` restricts to zero on the level `μ⁻¹(0)`, with the atlas of a regular
+level: on `ker dμ` it is minus the pullback of the Kirillov form of `0`, which vanishes. -/
+theorem mpullback_coe_levelSubMulAction_zero_symplecticForm [I.Boundaryless] {n : ℕ}
+    (hreg : ∀ z, momentMap I G z = 0 → Surjective (h.differential z))
+    (hn : finrank ℝ (E × (E →L[ℝ] ℝ)) - finrank ℝ (GroupLieAlgebra I G) = n) :
+    letI := h.levelSubMulActionChartedSpace 0 hreg hn
+    haveI := h.isManifold_levelSubMulAction hreg hn
+    SmoothForm.mpullback Subtype.val (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff
+        (symplecticForm I G) = 0 := by
+  let := h.levelSubMulActionChartedSpace 0 hreg hn
+  have := h.isManifold_levelSubMulAction hreg hn
+  have : IsManifold 𝓘(ℝ, Fin n → ℝ) 1 (h.levelSubMulAction 0) := .of_le (n := ∞) (by simp)
+  have hker := h.toIsMomentMap.differential_mfderiv_eq_zero (J := 𝓘(ℝ, Fin n → ℝ))
+    fun y : h.levelSubMulAction 0 ↦ h.mem_levelSubMulAction.1 y.property
+  refine SmoothBundleForm.ext_eval₂ fun y u v ↦ ?_
+  rw [SmoothForm.eval₂_mpullback, eval₂_symplecticForm_eq_neg_of_differential_eq_zero h
+    (h.mem_levelSubMulAction.1 y.property) (hker y u) (hker y v),
+    Module.Dual.leftInvariantKirillovForm_zero]
+  simp [SmoothBundleForm.eval₂_apply]
 
 end Point
 
