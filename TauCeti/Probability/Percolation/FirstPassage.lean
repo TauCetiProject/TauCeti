@@ -207,6 +207,22 @@ theorem passageTime_le_pathWeight {x y : ι → ℤ} {p : List (ι × Bool)} (hp
     passageTime τ x y ≤ pathWeight τ x p :=
   ciInf_le (OrderBot.bddBelow _) (⟨p, hp⟩ : {p : List (ι × Bool) // pathEnd x p = y})
 
+/-- A lower bound on every connecting path's travel time bounds the passage time from below,
+provided a connecting path exists. -/
+theorem le_passageTime {x y : ι → ℤ} {a : ℝ≥0} (hxy : ∃ p, pathEnd x p = y)
+    (h : ∀ p, pathEnd x p = y → a ≤ pathWeight τ x p) : a ≤ passageTime τ x y := by
+  obtain ⟨p, hp⟩ := hxy
+  have : Nonempty {p : List (ι × Bool) // pathEnd x p = y} := ⟨⟨p, hp⟩⟩
+  exact le_ciInf fun q ↦ h q.val q.property
+
+/-- The passage time is `0` when no path connects the endpoints. -/
+@[simp]
+theorem passageTime_eq_zero_of_not_exists_pathEnd {x y : ι → ℤ}
+    (hxy : ¬∃ p, pathEnd x p = y) : passageTime τ x y = 0 := by
+  have : IsEmpty {p : List (ι × Bool) // pathEnd x p = y} :=
+    ⟨fun p ↦ hxy ⟨p.val, p.property⟩⟩
+  rw [passageTime_def, NNReal.iInf_empty]
+
 /-- The passage time from a site to itself is `0`. -/
 @[simp]
 theorem passageTime_self (x : ι → ℤ) : passageTime τ x x = 0 :=
