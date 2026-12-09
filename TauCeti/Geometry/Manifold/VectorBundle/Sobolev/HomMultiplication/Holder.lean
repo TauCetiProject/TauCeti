@@ -29,10 +29,10 @@ pointwise products of such sections in `Lʳ`, for Hölder exponents:
   in `L^{p l}`, with `1/p₀ + ∑ₗ 1/p l = 1/r`, the section `x ↦ φ x (fun l ↦ s l x)` lies in `Lʳ`
   (`TauCeti.SobolevSection.exists_represents_multilinear_apply_of_inv_add_sum_inv_eq_inv`).
 
-Combined with the Sobolev embedding `W^{1,p}(V₁) → L^{p⋆}(V₁)`, `1/p⋆ = 1/p - 1/n`, the last
-statement places polynomial nonlinearities of `W^{1,p}` sections in a Lebesgue space
+Combined with the Sobolev embedding `W^{k,p}(V₁) → L^{p⋆}(V₁)`, `1/p⋆ = 1/p - k/n`, the last
+statement places polynomial nonlinearities of `W^{k,p}` sections in a Lebesgue space
 (`TauCeti.SobolevSection.exists_represents_multilinear_apply_const_of_inv_add_card_mul_inv_eq_inv`):
-for `φ` in `L^{p₀}` and `s` in `W^{1,p}`, the section `x ↦ φ x (fun _ ↦ s x)` lies in `Lʳ` when
+for `φ` in `L^{p₀}` and `s` in `W^{k,p}`, the section `x ↦ φ x (fun _ ↦ s x)` lies in `Lʳ` when
 `1/p₀ + |ι|/p⋆ = 1/r`. For instance on a compact manifold of dimension `4`, an essentially bounded
 fibrewise bilinear map `Q` and `f ∈ W^{1,3}` give `f ∈ L^{12}` and `Q(f, f) ∈ L⁶`, since
 `1/12 = 1/3 - 1/4` and `1/6 = 1/12 + 1/12`. This is the first step in bootstrapping the
@@ -59,7 +59,7 @@ follows from the closed graph theorem (`TauCeti.SectionChartData.bilinOfAeEq`).
 * `TauCeti.SobolevSection.exists_represents_multilinear_apply_of_inv_add_sum_inv_eq_inv`:
   multilinear Hölder products lie in `Lʳ`.
 * `TauCeti.SobolevSection.exists_represents_multilinear_apply_const_of_inv_add_card_mul_inv_eq_inv`:
-  polynomial nonlinearities of `W^{1,p}` sections lie in a Lebesgue space.
+  polynomial nonlinearities of `W^{k,p}` sections lie in a Lebesgue space.
 
 ## References
 
@@ -201,28 +201,32 @@ theorem exists_represents_multilinear_apply_of_inv_add_sum_inv_eq_inv {p : ι �
     (fun al ↦ by rw [Wkp.value_zero]; exact (hprod al).coeFn_toLp) m
   exact (Lp.memLp _).ae_eq hw
 
-/-- **Polynomial nonlinearities of `W^{1,p}` sections.** On a compact manifold without boundary of
-dimension `n`, given by a finite bundle atlas of a Hausdorff manifold, let `1/p⋆ = 1/p - 1/n` with
+/-- **Polynomial nonlinearities of `W^{k,p}` sections.** On a compact manifold without boundary of
+dimension `n`, given by a finite bundle atlas of a Hausdorff manifold, let `1/p⋆ = 1/p - k/n` with
 `p⋆ < ∞`, and let `1/p₀ + |ι|/p⋆ = 1/r`. If `φ` represents an `L^{p₀}` section of the bundle
-`x ↦ ContinuousMultilinearMap ℝ (fun _ : ι ↦ V₁ x) (V₂ x)` and `s` represents a `W^{1,p}` section
-of `V₁`, then `x ↦ φ x (fun _ ↦ s x)` represents an `Lʳ` section of `V₂`. For `n = 4`, `p = 3`,
-`p₀ = ∞` and `|ι| = 2` this says that a bounded fibrewise bilinear map takes `W^{1,3}` sections to
-`L⁶` sections. -/
+`x ↦ ContinuousMultilinearMap ℝ (fun _ : ι ↦ V₁ x) (V₂ x)` and `s` represents a `W^{k,p}` section
+of `V₁`, then `x ↦ φ x (fun _ ↦ s x)` represents an `Lʳ` section of `V₂`. For `n = 4`, `k = 1`,
+`p = 3`, `p₀ = ∞` and `|ι| = 2` this says that a bounded fibrewise bilinear map takes `W^{1,3}`
+sections to `L⁶` sections. -/
 theorem exists_represents_multilinear_apply_const_of_inv_add_card_mul_inv_eq_inv [T2Space M]
     [IsManifold 𝓘(ℝ, E) ∞ M] [ContMDiffVectorBundle ∞ F₁ V₁ 𝓘(ℝ, E)] {p q : ℝ≥0∞}
-    [Fact (1 ≤ p)] (hq : q ≠ ⊤) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹)
+    {k : ℕ} [Fact (1 ≤ p)] (hq : q ≠ ⊤) (hexp : q⁻¹ + k * (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹)
     (hr : p₀⁻¹ + Fintype.card ι * q⁻¹ = r⁻¹)
     {α : SobolevSection (A.continuousMultilinearMap ℝ ι h) μ p₀ 0}
-    {ξ : SobolevSection A μ p 1}
+    {ξ : SobolevSection A μ p k}
     {φ : ∀ x, ContinuousMultilinearMap ℝ (fun _ : ι ↦ V₁ x) (V₂ x)} {s : ∀ x, V₁ x}
     (hφ : α.Represents φ) (hs : ξ.Represents s) :
     ∃ w : SobolevSection (A.ofBaseSet h) μ r 0, w.Represents fun x ↦ φ x fun _ ↦ s x := by
   let _ : Fact (1 ≤ q) := ⟨one_le_of_inv_add_eq_inv hexp⟩
   -- The Sobolev embedding places `s` in `L^{p⋆}`.
+  have hemb := exists_sobolevEmbeddingL_of_inv_add_eq A μ 0 k hq hexp
+  -- The embedding is stated on `W^{0 + k,p}`; `0 + k` is not syntactically `k`.
+  rw [zero_add] at hemb
+  obtain ⟨T, hT⟩ := hemb
   refine exists_represents_multilinear_apply_of_inv_add_sum_inv_eq_inv A h (p := fun _ ↦ q)
     (by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hr]) hφ
-    (ξ := fun _ ↦ sobolevEmbeddingL A μ 0 hq hexp ξ) fun _ i ↦ ?_
-  exact (chartValueL_sobolevEmbeddingL_ae hq hexp ξ i).trans (hs i)
+    (ξ := fun _ ↦ T ξ) fun _ i ↦ ?_
+  exact (hT ξ i).trans (hs i)
 
 end Multilinear
 

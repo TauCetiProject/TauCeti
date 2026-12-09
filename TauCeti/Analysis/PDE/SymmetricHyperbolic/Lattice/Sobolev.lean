@@ -12,7 +12,7 @@ import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
-import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # The discrete Sobolev inequality on the integer lattice

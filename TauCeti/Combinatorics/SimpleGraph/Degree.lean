@@ -39,6 +39,10 @@ A vertex outside a finite set `s` has, among the vertices of `s`, as many neighb
   (`SimpleGraph.IsRegularOfDegree.card_le_card_edgeFinset`).
 * `SimpleGraph.card_mul_minDegree_lt_two_mul_card_edgeFinset`: a graph on `n` vertices with `e`
   edges that is not regular has `n δ < 2 e`, so its minimum degree is below its average degree.
+* `SimpleGraph.card_edgeFinset_le_of_degree_le`: a graph whose degrees are bounded, under a
+  bijection of the vertices, by those of another graph has at most as many edges, and
+  `SimpleGraph.degree_eq_of_degree_le_of_card_edgeFinset_le`: if it has at least as many edges,
+  the degrees agree.
 -/
 
 public section
@@ -133,5 +137,28 @@ theorem card_mul_minDegree_lt_two_mul_card_edgeFinset {V : Type*} {G : SimpleGra
     exact h ⟨G.minDegree, fun v ↦ le_antisymm (hle v) (G.minDegree_le_degree v)⟩
   rw [← sum_degrees_eq_twice_card_edges, ← smul_eq_mul, ← card_univ, ← sum_const]
   exact sum_lt_sum (fun w _ ↦ G.minDegree_le_degree w) ⟨v, mem_univ v, hv⟩
+
+open Finset in
+/-- A graph whose degrees are bounded, vertex by vertex under a bijection `e`, by those of another
+graph has at most as many edges. -/
+theorem card_edgeFinset_le_of_degree_le {V W : Type*} [Fintype V] [Fintype W]
+    {G : SimpleGraph V} {H : SimpleGraph W} [DecidableRel G.Adj] [DecidableRel H.Adj] (e : V ≃ W)
+    (h : ∀ v, G.degree v ≤ H.degree (e v)) : #G.edgeFinset ≤ #H.edgeFinset := by
+  have : ∑ v, G.degree v ≤ ∑ v, H.degree (e v) := sum_le_sum fun v _ ↦ h v
+  rw [e.sum_comp fun w ↦ H.degree w, sum_degrees_eq_twice_card_edges,
+    sum_degrees_eq_twice_card_edges] at this
+  omega
+
+open Finset in
+/-- If the degrees of a graph are bounded, vertex by vertex under a bijection `e`, by those of
+another graph with at most as many edges, then the degrees agree. -/
+theorem degree_eq_of_degree_le_of_card_edgeFinset_le {V W : Type*} [Fintype V] [Fintype W]
+    {G : SimpleGraph V} {H : SimpleGraph W} [DecidableRel G.Adj] [DecidableRel H.Adj] (e : V ≃ W)
+    (h : ∀ v, G.degree v ≤ H.degree (e v)) (hE : #H.edgeFinset ≤ #G.edgeFinset) (v : V) :
+    G.degree v = H.degree (e v) := by
+  have hsum : ∑ v, G.degree v = ∑ v, H.degree (e v) := by
+    rw [e.sum_comp fun w ↦ H.degree w, sum_degrees_eq_twice_card_edges,
+      sum_degrees_eq_twice_card_edges, card_edgeFinset_le_of_degree_le e h |>.antisymm hE]
+  exact (sum_eq_sum_iff_of_le fun v _ ↦ h v).mp hsum v (mem_univ v)
 
 end SimpleGraph

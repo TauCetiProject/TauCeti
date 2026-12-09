@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Order.Floor.Semiring
 public import Mathlib.Data.Nat.Periodic
+public import Mathlib.Data.Nat.Totient
 public import Mathlib.Order.Interval.Finset.Nat
 
 import Mathlib.Tactic.Linarith
@@ -37,6 +38,8 @@ remainder of the sieve that counts the integers of an interval in those classes.
   differs from `x · a.count p / a` by at most `a.count p`;
   `Function.Periodic.abs_card_filter_Ioc_floor_sub_le_count` is the same bound on
   `(n, n + ⌊x⌋]`.
+* `Nat.abs_card_filter_coprime_Ioc_floor_sub_le`: the naturals in `(0, x]` coprime to `q > 0`
+  number `x · φ(q) / q` up to an error of at most `φ(q)`.
 -/
 
 public section
@@ -130,3 +133,12 @@ theorem abs_card_filter_Ioc_floor_sub_le_count (pp : Function.Periodic p a)
 end Floor
 
 end Function.Periodic
+
+/-- **Integers coprime to `q` in an interval.** For `q > 0` and `x ≥ 0` in an ordered field with a
+floor, the number of naturals in `(0, x]` coprime to `q` differs from `x · φ(q) / q` by at most
+`φ(q)`. -/
+theorem Nat.abs_card_filter_coprime_Ioc_floor_sub_le {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] [FloorSemiring K] {q : ℕ} (hq : 0 < q) {x : K} (hx : 0 ≤ x) :
+    |(#{k ∈ Ioc 0 ⌊x⌋₊ | q.Coprime k} : K) - x * q.totient / q| ≤ q.totient := by
+  simpa [Nat.count_eq_card_filter_range, ← Nat.totient_eq_card_coprime] using
+    (Nat.periodic_coprime q).abs_card_filter_Ioc_floor_sub_le_count hq 0 hx

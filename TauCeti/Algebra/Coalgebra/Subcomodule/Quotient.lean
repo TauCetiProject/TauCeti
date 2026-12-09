@@ -21,6 +21,10 @@ with the quotient map is `(N.mkQ ⊗ id) ∘ ρ`.
 * `TauCeti.Subcomodule.instComoduleQuotient`: the induced comodule structure.
 * `TauCeti.Subcomodule.mkQ`: the quotient map as a comodule morphism.
 * `TauCeti.Subcomodule.liftQ`: the comodule morphism induced from a morphism killing `N`.
+* `TauCeti.Subcomodule.comapMkQOrderIso`: the correspondence between the subcomodules of `M ⧸ N`
+  and the subcomodules of `M` containing `N`, for a flat coalgebra.
+* `TauCeti.Subcomodule.isSimpleOrder_quotient_iff_isCoatom`: `M ⧸ N` is simple exactly when `N` is
+  a maximal proper subcomodule.
 
 ## References
 
@@ -322,6 +326,49 @@ theorem ker_mkQ : Comodule.Hom.ker (R := R) (C := C) N.mkQ = N := by
   ext m
   rw [Comodule.Hom.mem_ker, mkQ_apply, Submodule.Quotient.mk_eq_zero]
   exact Subcomodule.mem_toSubmodule
+
+/-- A subcomodule containing `N` is the inverse image of its image in the quotient by `N`. -/
+theorem comap_map_mkQ_of_le {Q : Subcomodule R C M} (h : N ≤ Q) :
+    (Q.map N.mkQ).comap N.mkQ = Q := by
+  refine le_antisymm (fun m hm ↦ ?_) (le_comap_map Q N.mkQ)
+  obtain ⟨q, hq, hqm⟩ := mem_map.mp (mem_comap.mp hm)
+  have hsub : m - q ∈ Q := h ((N.mkQ_eq_zero_iff (m - q)).mp (by rw [map_sub, hqm, sub_self]))
+  simpa using add_mem hsub hq
+
+/-- **The correspondence theorem for subcomodules.** The subcomodules of the quotient `M ⧸ N` are
+in order-preserving bijection with the subcomodules of `M` containing `N`, by inverse image along
+the quotient map. This is the analogue for comodules of Mathlib's `Submodule.comapMkQRelIso`. -/
+def comapMkQOrderIso : Subcomodule R C (M ⧸ N.toSubmodule) ≃o Set.Ici N where
+  toFun P := ⟨P.comap N.mkQ, fun m hm ↦ mem_comap.mpr <| by
+    rw [(N.mkQ_eq_zero_iff m).mpr hm]
+    exact zero_mem P⟩
+  invFun Q := (Q : Subcomodule R C M).map N.mkQ
+  left_inv P := map_comap_eq_of_surjective N.mkQ_surjective P
+  right_inv Q := Subtype.ext (N.comap_map_mkQ_of_le Q.property)
+  map_rel_iff' {P Q} := by
+    refine ⟨fun h ↦ ?_, fun h ↦ comap_mono N.mkQ h⟩
+    rw [← map_comap_eq_of_surjective N.mkQ_surjective P,
+      ← map_comap_eq_of_surjective N.mkQ_surjective Q]
+    exact map_mono N.mkQ h
+
+/-- The subcomodule of `M` corresponding to a subcomodule of `M ⧸ N` is its inverse image. -/
+@[simp]
+theorem coe_comapMkQOrderIso_apply (P : Subcomodule R C (M ⧸ N.toSubmodule)) :
+    (N.comapMkQOrderIso P : Subcomodule R C M) = P.comap N.mkQ :=
+  (rfl)
+
+/-- The subcomodule of `M ⧸ N` corresponding to a subcomodule of `M` containing `N` is its
+image. -/
+@[simp]
+theorem comapMkQOrderIso_symm_apply (Q : Set.Ici N) :
+    N.comapMkQOrderIso.symm Q = (Q : Subcomodule R C M).map N.mkQ :=
+  (rfl)
+
+/-- The quotient of a comodule by a subcomodule `N` is simple exactly when `N` is a maximal proper
+subcomodule. This is the analogue for comodules of Mathlib's `isSimpleModule_iff_isCoatom`. -/
+theorem isSimpleOrder_quotient_iff_isCoatom :
+    IsSimpleOrder (Subcomodule R C (M ⧸ N.toSubmodule)) ↔ IsCoatom N :=
+  N.comapMkQOrderIso.isSimpleOrder_iff.trans Set.isSimpleOrder_Ici_iff_isCoatom
 
 end Subcomodule
 
