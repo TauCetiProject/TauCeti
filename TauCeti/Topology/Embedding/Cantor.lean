@@ -36,12 +36,7 @@ variable {X : Type*} [TopologicalSpace X]
 theorem exists_seq_clopen_basis [SecondCountableTopology X] [ZeroDimensionalSpace X] :
     ∃ b : ℕ → Set X, (∀ n, IsClopen (b n)) ∧ IsTopologicalBasis (range b) := by
   obtain ⟨s, hs, hsc, hsb⟩ := (isTopologicalBasis_isClopen (X := X)).exists_countable
-  have hb : IsTopologicalBasis (insert ∅ s) :=
-    hsb.of_isOpen_of_subset (by
-      intro U hU
-      rcases mem_insert_iff.mp hU with rfl | hU
-      · exact isOpen_empty
-      · exact (hs hU).isOpen) (subset_insert _ _)
+  have hb := hsb.insert_empty
   obtain ⟨b, hbr⟩ := (hsc.insert ∅).exists_eq_range (by simp)
   rw [hbr] at hb
   refine ⟨b, ?_, hb⟩
@@ -54,7 +49,8 @@ theorem exists_seq_clopen_basis [SecondCountableTopology X] [ZeroDimensionalSpac
   · exact hs h
 
 /-- Clopen basis coordinates induce the original topology. -/
-theorem isInducing_clopen_basis {ι : Type*} {b : ι → Set X} (hc : ∀ i, IsClopen (b i))
+theorem isInducing_boolIndicator_of_isTopologicalBasis {ι : Type*} {b : ι → Set X}
+    (hc : ∀ i, IsClopen (b i))
     (hb : IsTopologicalBasis (range b)) :
     IsInducing (fun x i ↦ (b i).boolIndicator x) := by
   let f : X → (ι → Bool) := fun x i ↦ (b i).boolIndicator x
@@ -63,22 +59,21 @@ theorem isInducing_clopen_basis {ι : Type*} {b : ι → Set X} (hc : ∀ i, IsC
   refine isInducing_iff_nhds.mpr fun x ↦ le_antisymm (hf.tendsto x).le_comap ?_
   refine hb.nhds_hasBasis.ge_iff.mpr ?_
   rintro U ⟨⟨i, rfl⟩, hx⟩
-  have ho : IsOpen {z : ι → Bool | z i = true} := by
-    convert (isOpen_discrete ({true} : Set Bool)).preimage
-      (continuous_apply i : Continuous (fun z : ι → Bool ↦ z i)) using 1
-    ext z
-    simp
-  have hn : {z : ι → Bool | z i = true} ∈ 𝓝 (f x) :=
-    ho.mem_nhds ((b i).mem_iff_boolIndicator x |>.mp hx)
-  have hp : f ⁻¹' {z : ι → Bool | z i = true} ∈ comap f (𝓝 (f x)) :=
+  have ho : IsOpen ((fun z : ι → Bool ↦ z i) ⁻¹' {true}) :=
+    (isOpen_discrete ({true} : Set Bool)).preimage (continuous_apply i)
+  have hn : (fun z : ι → Bool ↦ z i) ⁻¹' {true} ∈ 𝓝 (f x) :=
+    ho.mem_nhds (Set.mem_singleton_iff.mpr ((b i).mem_iff_boolIndicator x |>.mp hx))
+  have hp : f ⁻¹' ((fun z : ι → Bool ↦ z i) ⁻¹' {true}) ∈ comap f (𝓝 (f x)) :=
     preimage_mem_comap hn
-  simpa only [f, Set.preimage_ofPred_eq, ← Set.mem_iff_boolIndicator, Set.ofPred_mem_eq] using hp
+  change (b i).boolIndicator ⁻¹' {true} ∈ comap f (𝓝 (f x)) at hp
+  rw [Set.preimage_boolIndicator_true] at hp
+  exact hp
 
 /-- Every second countable zero dimensional space has a map inducing its topology from Cantor. -/
 theorem exists_isInducing_nat_bool [SecondCountableTopology X] [ZeroDimensionalSpace X] :
     ∃ f : X → (ℕ → Bool), IsInducing f := by
   obtain ⟨b, hc, hb⟩ := exists_seq_clopen_basis (X := X)
-  exact ⟨_, isInducing_clopen_basis hc hb⟩
+  exact ⟨_, isInducing_boolIndicator_of_isTopologicalBasis hc hb⟩
 
 /-- A space embeds into Cantor space iff it is T₀, second countable, and zero dimensional. -/
 theorem exists_isEmbedding_nat_bool_iff :
