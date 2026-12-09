@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Polynomial.DegreeLT
 import Mathlib.LinearAlgebra.Dimension.Constructions
+import TauCeti.RingTheory.Polynomial.DegreeLT
 
 /-!
 # Spline spaces with prescribed multiplicities
@@ -118,15 +119,6 @@ private theorem jumpSum_succ_sub_castSucc
   rw [jumpSum_apply, jumpSum_apply, hsucc, Finset.sum_insert (by simp)]
   simp [Fin.castSucc_lt_castSucc_iff]
 
-/-- Two tuples with the same first entry and the same consecutive differences are equal. -/
-private theorem eq_of_zero_of_succ_sub_castSucc {M : Type*} [AddCommGroup M]
-    {f g : Fin (K + 1) → M} (h0 : f 0 = g 0)
-    (hsucc : ∀ i : Fin K, f i.succ - f i.castSucc = g i.succ - g i.castSucc) : f = g := by
-  funext j
-  induction j using Fin.induction with
-  | zero => exact h0
-  | succ i ih => rw [← sub_add_cancel (f i.succ), hsucc, ih, sub_add_cancel]
-
 private theorem jumpSum_injective : Function.Injective (jumpSum n K x mult) := by
   rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
   intro pq hpq
@@ -138,59 +130,42 @@ private theorem jumpSum_injective : Function.Injective (jumpSum n K x mult) := b
     ((monic_X_sub_C _).pow _).mul_right_eq_zero_iff] at hi
   exact hi
 
-/-- A polynomial of degree less than `m ≤ n + 1` times `(X - c) ^ (n + 1 - m)` has degree at most
-`n`. -/
-private theorem degree_X_sub_C_pow_mul_le {m : ℕ} (hm : m ≤ n + 1) (c : R) {q : R[X]}
-    (hq : q.degree < m) : ((X - C c) ^ (n + 1 - m) * q).degree ≤ (n : WithBot ℕ) := by
-  nontriviality R
-  rcases eq_or_ne q 0 with rfl | hq0
-  · simp
-  have hmon := (monic_X_sub_C c).pow (n + 1 - m)
-  have hdeg := (natDegree_lt_iff_degree_lt hq0).mpr hq
-  refine degree_le_of_natDegree_le ?_
-  rw [hmon.natDegree_mul' hq0, (monic_X_sub_C _).natDegree_pow, natDegree_X_sub_C, mul_one]
-  omega
-
 private theorem jumpSum_mem (hmult : ∀ i, mult i ≤ n + 1)
     (pq : degreeLT R (n + 1) × Π i : Fin K, degreeLT R (mult i)) :
     jumpSum n K x mult pq ∈ splineSpace n K x mult := by
   refine mem_splineSpace.mpr ⟨fun j => ?_, fun i => ?_⟩
-  · rw [jumpSum_apply, ← mem_degreeLE]
-    refine Submodule.add_mem _ ?_ (Submodule.sum_mem _ fun i _ => ?_)
-    · rw [← degreeLT_succ_eq_degreeLE]
-      exact pq.1.property
-    · exact mem_degreeLE.mpr
-        (degree_X_sub_C_pow_mul_le (hmult i) _ (mem_degreeLT.mp (pq.2 i).property))
+  · rw [jumpSum_apply, ← mem_degreeLE, ← degreeLT_succ_eq_degreeLE]
+    refine Submodule.add_mem _ pq.1.property (Submodule.sum_mem _ fun i _ => ?_)
+    refine mul_mem_degreeLT_of_natDegree_le
+      ((natDegree_pow_le_of_le _ (natDegree_X_sub_C_le _)).trans (mul_one _).le) ?_
+    rw [Nat.sub_sub_self (hmult i)]
+    exact (pq.2 i).property
   · rw [jumpSum_succ_sub_castSucc]
     exact dvd_mul_right _ _
 
 /-- The jump of a spline at the interior breakpoint `x (i + 1)`, divided by
 `(X - x (i + 1)) ^ (n + 1 - mult i)`, has degree less than `mult i`. -/
-private theorem degree_jump_divByMonic_lt (hmult : ∀ i, mult i ≤ n + 1)
+private theorem jump_divByMonic_mem_degreeLT (hmult : ∀ i, mult i ≤ n + 1)
     {s : Fin (K + 1) → R[X]} (hs : s ∈ splineSpace n K x mult) (i : Fin K) :
-    ((s i.succ - s i.castSucc) /ₘ (X - C (x i.succ.castSucc)) ^ (n + 1 - mult i)).degree <
-      mult i := by
+    (s i.succ - s i.castSucc) /ₘ (X - C (x i.succ.castSucc)) ^ (n + 1 - mult i) ∈
+      degreeLT R (mult i) := by
   nontriviality R
-  obtain ⟨hdeg, hdvd⟩ := mem_splineSpace.mp hs
-  have hmon := (monic_X_sub_C (x i.succ.castSucc)).pow (n + 1 - mult i)
-  obtain ⟨r, hr⟩ := hdvd i
-  rw [hr, mul_divByMonic_cancel_left _ hmon]
-  rcases eq_or_ne r 0 with rfl | hr0
-  · simp
-  have hle : (s i.succ - s i.castSucc).natDegree ≤ n :=
-    natDegree_le_of_degree_le ((degree_sub_le _ _).trans (max_le (hdeg _) (hdeg _)))
-  rw [hr, hmon.natDegree_mul' hr0, (monic_X_sub_C _).natDegree_pow, natDegree_X_sub_C,
-    mul_one] at hle
-  exact (natDegree_lt_iff_degree_lt hr0).mp (by have := hmult i; omega)
+  have hdeg := (mem_splineSpace.mp hs).1
+  refine divByMonic_mem_degreeLT ?_
+  rw [(monic_X_sub_C _).natDegree_pow, natDegree_X_sub_C, mul_one, Nat.sub_add_cancel (hmult i),
+    degreeLT_succ_eq_degreeLE]
+  exact Submodule.sub_mem _ (mem_degreeLE.mpr (hdeg _)) (mem_degreeLE.mpr (hdeg _))
 
 private theorem jumpSum_surjective (hmult : ∀ i, mult i ≤ n + 1) {s : Fin (K + 1) → R[X]}
     (hs : s ∈ splineSpace n K x mult) : ∃ pq, jumpSum n K x mult pq = s := by
   obtain ⟨hdeg, hdvd⟩ := mem_splineSpace.mp hs
   refine ⟨(⟨s 0, by rw [degreeLT_succ_eq_degreeLE, mem_degreeLE]; exact hdeg 0⟩,
-    fun i => ⟨_, mem_degreeLT.mpr (degree_jump_divByMonic_lt hmult hs i)⟩), ?_⟩
-  refine eq_of_zero_of_succ_sub_castSucc (jumpSum_zero _) fun i => ?_
+    fun i => ⟨_, jump_divByMonic_mem_degreeLT hmult hs i⟩), ?_⟩
+  refine (Fin.partialSum_left_neg _).symm.trans (.trans ?_ (Fin.partialSum_left_neg s))
+  rw [jumpSum_zero]
+  congr 2 with i
   obtain ⟨r, hr⟩ := hdvd i
-  rw [jumpSum_succ_sub_castSucc]
+  rw [neg_add_eq_sub, neg_add_eq_sub, jumpSum_succ_sub_castSucc]
   dsimp only
   rw [hr, mul_divByMonic_cancel_left _ ((monic_X_sub_C _).pow _)]
 
@@ -249,8 +224,7 @@ distinct. -/
 theorem finrank_splineSpace [Nontrivial R] (n K : ℕ) (x : Fin (K + 2) → R)
     (mult : Fin K → ℕ) (hmult : ∀ i, mult i ≤ n + 1) :
     Module.finrank R (splineSpace n K x mult) = n + 1 + ∑ i, mult i := by
-  rw [(splineSpaceEquiv hmult).finrank_eq, Module.finrank_prod, Module.finrank_pi_fintype,
-    (degreeLTEquiv R (n + 1)).finrank_eq, Module.finrank_fin_fun]
-  simp_rw [(degreeLTEquiv R _).finrank_eq, Module.finrank_fin_fun]
+  simp_rw [(splineSpaceEquiv hmult).finrank_eq, Module.finrank_prod, Module.finrank_pi_fintype,
+    finrank_degreeLT]
 
 end TauCeti
