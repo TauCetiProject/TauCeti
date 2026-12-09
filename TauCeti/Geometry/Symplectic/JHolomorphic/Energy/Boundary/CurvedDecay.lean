@@ -11,7 +11,6 @@ public import TauCeti.MeasureTheory.Integral.DivergenceTheorem
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.DistLEIntegral
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
-import TauCeti.Analysis.Calculus.PowerGrowth
 import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.Radial
@@ -308,33 +307,16 @@ theorem mul_integral_norm_fderivWithin_one_sq_inter_ball_le_of_infDist {u : ℂ 
     c * (∫ z in {z : ℂ | 0 ≤ z.im} ∩ ball x₀ r, ‖fderivWithin ℝ u {z | 0 ≤ z.im} z 1‖ ^ 2) ≤
       π * C * (1 + M) ^ 2 * (r * (r * ∫ θ in 0..π,
         ‖fderivWithin ℝ u {z | 0 ≤ z.im} (circleMap x₀ r θ) 1‖ ^ 2)) := by
-  have hK : 0 ≤ π * C * (1 + M) ^ 2 := by positivity
-  have hb : 0 ≤ ∫ θ in 0..π, ‖fderivWithin ℝ u {z | 0 ≤ z.im} (circleMap x₀ r θ) 1‖ ^ 2 :=
-    intervalIntegral.integral_nonneg Real.pi_pos.le fun _ _ ↦ sq_nonneg _
-  rcases le_or_gt c 0 with hc | hc
-  · -- For `c ≤ 0` the left side is nonpositive and the right side nonnegative.
-    have hE : 0 ≤ ∫ z in {z : ℂ | 0 ≤ z.im} ∩ ball x₀ r,
-        ‖fderivWithin ℝ u {z | 0 ≤ z.im} z 1‖ ^ 2 := integral_nonneg fun _ ↦ sq_nonneg _
-    have hrhs := mul_nonneg hK (mul_nonneg hr.1.le (mul_nonneg hr.1.le hb))
-    nlinarith
-  have hden : 0 < c + π * C * (1 + M) ^ 2 := by positivity
-  refine le_of_forall_pos_le_add fun ε hε ↦ ?_
-  -- Choose a small radius `a` where both the energy and the boundary density are small.
-  obtain ⟨a, ha, hEa, hah⟩ := exists_mem_Ioo_integral_norm_fderivWithin_one_sq_lt_and_mul_lt hx₀
-    (hu.of_le one_le_two) henergy hr (div_pos hε hden)
+  refine mul_integral_norm_fderivWithin_one_sq_inter_ball_le_of_upperHalfAnnulus hx₀
+    (hu.of_le one_le_two) henergy (by positivity) hr fun a ha ↦ ?_
   -- Bound the energy of the half-annulus between `a` and `r` by its two boundary densities.
   have hSsub : {z : ℂ | 0 ≤ z.im ∧ a ≤ ‖z - x₀‖ ∧ ‖z - x₀‖ ≤ r} ⊆
       {z | 0 ≤ z.im} ∩ (ball x₀ R \ {x₀}) := fun _ hz ↦
     ⟨hz.1, setOf_le_norm_sub_le_subset_ball_sdiff_singleton ha.1 hr.2 hz.2⟩
-  have hannulus := mul_integral_norm_fderivWithin_one_sq_upperHalfAnnulus_le_of_infDist hU hβ hC hβL
+  exact mul_integral_norm_fderivWithin_one_sq_upperHalfAnnulus_le_of_infDist hU hβ hC hβL
     ha.1.le ha.2.le hx₀ (isOpen_ball.sdiff isClosed_singleton) (fun z hz ↦ (hSsub hz).2) hu
     (huU.mono_left hSsub) (fun z hz ↦ hCR z (hSsub hz)) (fun z hz ↦ htame z (hSsub hz))
     (fun z hz ↦ hJ z (hSsub hz)) huL
-  have hsplit :=
-    integral_norm_fderivWithin_one_sq_inter_ball_le_add_upperHalfAnnulus henergy ha.2.le hr.2
-  have hδε : (c + π * C * (1 + M) ^ 2) * (ε / (c + π * C * (1 + M) ^ 2)) = ε :=
-    mul_div_cancel₀ _ hden.ne'
-  nlinarith [mul_le_mul_of_nonneg_left hah.le hK]
 
 /-- **The Euler inequality for the energy at a boundary puncture with curved boundary.** Under the
 hypotheses of `TauCeti.mul_integral_norm_fderivWithin_one_sq_inter_ball_le_of_infDist`, the energy
@@ -364,13 +346,13 @@ theorem mul_integral_norm_fderivWithin_one_sq_inter_ball_le_mul_deriv_of_infDist
     htame hJ huL henergy hr).trans_eq (mul_assoc _ _ _).symm
 
 /-- **Power decay of the energy at a boundary puncture with curved boundary.** Under the hypotheses
-of `TauCeti.mul_integral_norm_fderivWithin_one_sq_inter_ball_le_of_infDist`, with `C > 0`, the
-energy `E(r)` of the half-disc of radius `r` about the puncture satisfies
+of `TauCeti.mul_integral_norm_fderivWithin_one_sq_inter_ball_le_of_infDist`, the energy `E(r)` of
+the half-disc of radius `r` about the puncture satisfies
 `E(r) ≤ E(b) (r / b)^(c / (π C (1 + M)²))` for `0 < r ≤ b < R`. -/
 theorem integral_norm_fderivWithin_one_sq_inter_ball_le_rpow_of_infDist {u : ℂ → V}
     {J : V → V →L[ℝ] V} {β : V → V [⋀^Fin 1]→L[ℝ] ℝ} {U L : Set V} {x₀ : ℂ} {R c C M : ℝ}
     (hU : IsOpen U)
-    (hβ : ContDiffOn ℝ 1 β U) (hC : 0 < C) (hβL : ∀ q ∈ U, ‖β q‖ ≤ C * infDist q L)
+    (hβ : ContDiffOn ℝ 1 β U) (hC : 0 ≤ C) (hβL : ∀ q ∈ U, ‖β q‖ ≤ C * infDist q L)
     (hx₀ : x₀.im = 0) (hu : ContDiffOn ℝ 2 u ({z | 0 ≤ z.im} ∩ (ball x₀ R \ {x₀})))
     (huU : MapsTo u ({z | 0 ≤ z.im} ∩ (ball x₀ R \ {x₀})) U)
     (hCR : ∀ z ∈ {z : ℂ | 0 ≤ z.im} ∩ (ball x₀ R \ {x₀}),
@@ -385,29 +367,10 @@ theorem integral_norm_fderivWithin_one_sq_inter_ball_le_rpow_of_infDist {u : ℂ
     (∫ z in {z : ℂ | 0 ≤ z.im} ∩ ball x₀ r, ‖fderivWithin ℝ u {z | 0 ≤ z.im} z 1‖ ^ 2) ≤
       (∫ z in {z : ℂ | 0 ≤ z.im} ∩ ball x₀ b, ‖fderivWithin ℝ u {z | 0 ≤ z.im} z 1‖ ^ 2) *
         (r / b) ^ (c / (π * C * (1 + M) ^ 2)) := by
-  set E : ℝ → ℝ := fun t ↦ ∫ z in {z : ℂ | 0 ≤ z.im} ∩ ball x₀ t,
-    ‖fderivWithin ℝ u {z | 0 ≤ z.im} z 1‖ ^ 2
-  have hbpos := hr.trans_le hrb
-  -- The point `x₀ + b` lies on the real edge of the punctured half-disc, so `M ≥ 0`.
-  have hbmem : x₀ + b ∈ {z : ℂ | 0 ≤ z.im} ∩ (ball x₀ R \ {x₀}) :=
-    ⟨by simp [hx₀], by simpa [dist_eq_norm, abs_of_pos hbpos] using hb,
-      by simpa using hbpos.ne'⟩
-  have hM : 0 ≤ M := (norm_nonneg _).trans (hJ _ hbmem)
-  have hK : 0 < π * C * (1 + M) ^ 2 := by positivity
-  have hd (t : ℝ) (ht : t ∈ Ioo 0 R) :=
-    hasDerivAt_integral_norm_fderivWithin_one_sq_inter_ball hx₀ (hu.of_le one_le_two) henergy ht
-  have hmono := monotoneOn_div_rpow_of_mul_le_mul_deriv (f := E) (α := c / (π * C * (1 + M) ^ 2))
-    (convex_Ioo 0 R) (fun t ht ↦ ht.1) (fun t ht ↦ (hd t ht).continuousAt.continuousWithinAt)
-    (fun t ht ↦ hd t (interior_subset ht)) fun t ht ↦ by
-      have h := mul_integral_norm_fderivWithin_one_sq_inter_ball_le_mul_deriv_of_infDist hU hβ hC.le
-        hβL hx₀ hu huU hCR htame hJ huL henergy (interior_subset ht)
-      rw [(hd t (interior_subset ht)).deriv] at h
-      rw [div_mul_eq_mul_div, div_le_iff₀ hK]
-      nlinarith
-  have h := hmono ⟨hr, hrb.trans_lt hb⟩ ⟨hbpos, hb⟩ hrb
-  rw [div_le_div_iff₀ (Real.rpow_pos_of_pos hr _) (Real.rpow_pos_of_pos hbpos _)] at h
-  simpa only [Real.div_rpow hr.le hbpos.le, ← mul_div_assoc] using
-    (le_div_iff₀ (Real.rpow_pos_of_pos hbpos _)).mpr h
+  exact integral_norm_fderivWithin_one_sq_inter_ball_le_rpow_of_mul_le_mul_deriv hx₀
+    (hu.of_le one_le_two) henergy (by positivity) (fun t ht ↦
+      mul_integral_norm_fderivWithin_one_sq_inter_ball_le_mul_deriv_of_infDist hU hβ hC hβL hx₀ hu
+        huU hCR htame hJ huL henergy ht) hr hrb hb
 
 section TotallyReal
 
@@ -454,7 +417,7 @@ theorem exists_forall_integral_norm_fderivWithin_one_sq_inter_ball_le_rpow [None
   refine ⟨δ, hδ, c / (π * max C 1), by positivity, fun u x₀ R M hx₀ hu huU hCR hJu huL henergy
     r b hr hrb hb ↦ ?_⟩
   rw [div_div]
-  exact integral_norm_fderivWithin_one_sq_inter_ball_le_rpow_of_infDist isOpen_thickening hβ hC'
+  exact integral_norm_fderivWithin_one_sq_inter_ball_le_rpow_of_infDist isOpen_thickening hβ hC'.le
     (fun q hq ↦ (hC q hq).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) infDist_nonneg))
     hx₀ hu huU hCR (fun z hz v ↦ htame _ (huU hz) v) hJu huL henergy hr hrb hb
 

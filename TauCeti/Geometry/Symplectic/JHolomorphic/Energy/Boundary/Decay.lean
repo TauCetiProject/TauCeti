@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.Isoperimetric
-import TauCeti.Analysis.Calculus.PowerGrowth
 import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.Radial
 import TauCeti.Topology.MetricSpace.Annulus
 
@@ -97,32 +96,16 @@ theorem two_mul_mul_integral_norm_fderivWithin_one_sq_inter_ball_le
     2 * c * (∫ z in {z : ℂ | 0 ≤ z.im} ∩ ball x₀ r, ‖fderivWithin ℝ u {z | 0 ≤ z.im} z 1‖ ^ 2) ≤
       (1 + M) ^ 2 * (r * (r * ∫ θ in 0..π,
         ‖fderivWithin ℝ u {z | 0 ≤ z.im} (circleMap x₀ r θ) 1‖ ^ 2)) := by
-  rcases le_or_gt c 0 with hc | hc
-  · -- For `c ≤ 0` the left side is nonpositive and the right side nonnegative.
-    have hE : 0 ≤ ∫ z in {z : ℂ | 0 ≤ z.im} ∩ ball x₀ r,
-        ‖fderivWithin ℝ u {z | 0 ≤ z.im} z 1‖ ^ 2 := integral_nonneg fun _ ↦ sq_nonneg _
-    have hb : 0 ≤ ∫ θ in 0..π, ‖fderivWithin ℝ u {z | 0 ≤ z.im} (circleMap x₀ r θ) 1‖ ^ 2 :=
-      intervalIntegral.integral_nonneg Real.pi_pos.le fun _ _ ↦ sq_nonneg _
-    have hrhs := mul_nonneg (sq_nonneg (1 + M)) (mul_nonneg hr.1.le (mul_nonneg hr.1.le hb))
-    nlinarith
-  have hden : 0 < 2 * c + (1 + M) ^ 2 := by positivity
-  refine le_of_forall_pos_le_add fun ε hε ↦ ?_
-  -- Choose a small radius `a` where both the energy and the boundary density are small.
-  obtain ⟨a, ha, hEa, hah⟩ := exists_mem_Ioo_integral_norm_fderivWithin_one_sq_lt_and_mul_lt hx₀
-    (hu.of_le one_le_two) henergy hr (div_pos hε hden)
+  refine mul_integral_norm_fderivWithin_one_sq_inter_ball_le_of_upperHalfAnnulus hx₀
+    (hu.of_le one_le_two) henergy (sq_nonneg _) hr fun a ha ↦ ?_
   -- Bound the energy of the half-annulus between `a` and `r` by its two boundary densities.
   have hSsub : {z : ℂ | 0 ≤ z.im ∧ a ≤ ‖z - x₀‖ ∧ ‖z - x₀‖ ≤ r} ⊆
       {z | 0 ≤ z.im} ∩ (ball x₀ R \ {x₀}) := fun _ hz ↦
     ⟨hz.1, setOf_le_norm_sub_le_subset_ball_sdiff_singleton ha.1 hr.2 hz.2⟩
-  have hannulus := ω.two_mul_mul_integral_norm_fderivWithin_one_sq_upperHalfAnnulus_le hg
+  exact ω.two_mul_mul_integral_norm_fderivWithin_one_sq_upperHalfAnnulus_le hg
     ha.1.le ha.2.le hx₀ (isOpen_ball.sdiff isClosed_singleton) (fun z hz ↦ (hSsub hz).2) hu
     (fun z hz ↦ hCR z (hSsub hz)) (fun z hz ↦ htame z (hSsub hz)) (fun z hz ↦ hJ z (hSsub hz))
     hLω huL
-  have hsplit :=
-    integral_norm_fderivWithin_one_sq_inter_ball_le_add_upperHalfAnnulus henergy ha.2.le hr.2
-  have hδε : (2 * c + (1 + M) ^ 2) * (ε / (2 * c + (1 + M) ^ 2)) = ε :=
-    mul_div_cancel₀ _ hden.ne'
-  nlinarith [mul_le_mul_of_nonneg_left hah.le (sq_nonneg (1 + M))]
 
 /-- **The Euler inequality for the energy at a boundary puncture.** Under the hypotheses of
 `TauCeti.SymplecticForm.two_mul_mul_integral_norm_fderivWithin_one_sq_inter_ball_le`, the energy
@@ -169,28 +152,9 @@ theorem integral_norm_fderivWithin_one_sq_inter_ball_le_rpow
     (∫ z in {z : ℂ | 0 ≤ z.im} ∩ ball x₀ r, ‖fderivWithin ℝ u {z | 0 ≤ z.im} z 1‖ ^ 2) ≤
       (∫ z in {z : ℂ | 0 ≤ z.im} ∩ ball x₀ b, ‖fderivWithin ℝ u {z | 0 ≤ z.im} z 1‖ ^ 2) *
         (r / b) ^ (2 * c / (1 + M) ^ 2) := by
-  set E : ℝ → ℝ := fun t ↦ ∫ z in {z : ℂ | 0 ≤ z.im} ∩ ball x₀ t,
-    ‖fderivWithin ℝ u {z | 0 ≤ z.im} z 1‖ ^ 2
-  have hbpos := hr.trans_le hrb
-  -- The point `x₀ + b` lies on the real edge of the punctured half-disc, so `M ≥ 0`.
-  have hbmem : x₀ + b ∈ {z : ℂ | 0 ≤ z.im} ∩ (ball x₀ R \ {x₀}) :=
-    ⟨by simp [hx₀], by simpa [dist_eq_norm, abs_of_pos hbpos] using hb,
-      by simpa using hbpos.ne'⟩
-  have hM : 0 ≤ M := (norm_nonneg _).trans (hJ _ hbmem)
-  have hden : 0 < (1 + M) ^ 2 := by positivity
-  have hd (t : ℝ) (ht : t ∈ Ioo 0 R) :=
-    hasDerivAt_integral_norm_fderivWithin_one_sq_inter_ball hx₀ (hu.of_le one_le_two) henergy ht
-  have hmono := monotoneOn_div_rpow_of_mul_le_mul_deriv (f := E) (α := 2 * c / (1 + M) ^ 2)
-    (convex_Ioo 0 R) (fun t ht ↦ ht.1) (fun t ht ↦ (hd t ht).continuousAt.continuousWithinAt)
-    (fun t ht ↦ hd t (interior_subset ht)) fun t ht ↦ by
-      have h := ω.mul_integral_norm_fderivWithin_one_sq_inter_ball_le_mul_deriv hg hx₀ hu hCR
-        htame hJ hLω huL henergy (interior_subset ht)
-      rw [(hd t (interior_subset ht)).deriv] at h
-      rw [div_mul_eq_mul_div, div_le_iff₀ hden]
-      nlinarith
-  have h := hmono ⟨hr, hrb.trans_lt hb⟩ ⟨hbpos, hb⟩ hrb
-  rw [div_le_div_iff₀ (Real.rpow_pos_of_pos hr _) (Real.rpow_pos_of_pos hbpos _)] at h
-  simpa only [Real.div_rpow hr.le hbpos.le, ← mul_div_assoc] using
-    (le_div_iff₀ (Real.rpow_pos_of_pos hbpos _)).mpr h
+  exact integral_norm_fderivWithin_one_sq_inter_ball_le_rpow_of_mul_le_mul_deriv hx₀
+    (hu.of_le one_le_two) henergy (sq_nonneg (1 + M)) (fun t ht ↦
+      ω.mul_integral_norm_fderivWithin_one_sq_inter_ball_le_mul_deriv hg hx₀ hu hCR htame hJ hLω
+        huL henergy ht) hr hrb hb
 
 end TauCeti.SymplecticForm
