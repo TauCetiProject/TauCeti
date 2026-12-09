@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.Volume
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.Log
 import TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.LiouvilleEnergy.Sobolev
-import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity
+import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.Semilinear
 import TauCeti.Geometry.Manifold.Riemannian.TotalCurvature
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.WithMetric
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Polarization

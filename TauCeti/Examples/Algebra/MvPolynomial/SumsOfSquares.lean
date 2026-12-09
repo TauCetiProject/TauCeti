@@ -12,7 +12,7 @@ import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.Tactic.FinCases
 import TauCeti.Algebra.MvPolynomial.Motzkin
 import TauCeti.Algebra.MvPolynomial.NewtonPolytope
-import TauCeti.Algebra.MvPolynomial.SumsOfSquares
+import TauCeti.Algebra.MvPolynomial.SumsOfSquares.Basic
 
 /-!
 # Checks for sums of squares of real polynomials
