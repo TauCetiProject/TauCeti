@@ -125,10 +125,10 @@ theorem extension_apply (y : L) :
 /-- `AbsoluteValue.extension hv P` extends `v`. -/
 @[simp]
 theorem extension_algebraMap (a : K) : extension hv P (algebraMap K L a) = v a := by
-  have h := ((Ideal.Quotient.mkₐ K P.asIdeal).comp
-    (Algebra.TensorProduct.includeRight (R := K) (A := v.Completion) (B := L))).commutes a
-  rw [AlgHom.comp_apply, Algebra.TensorProduct.includeRight_apply, Ideal.Quotient.mkₐ_eq_mk,
-    IsScalarTower.algebraMap_apply K v.Completion (v.Completion ⊗[K] L ⧸ P.asIdeal)] at h
+  have h : Ideal.Quotient.mk P.asIdeal ((1 : v.Completion) ⊗ₜ[K] algebraMap K L a) =
+      algebraMap v.Completion _ (algebraMap K v.Completion a) := by
+    rw [← Algebra.TensorProduct.algebraMap_apply', Ideal.Quotient.mk_algebraMap,
+      ← IsScalarTower.algebraMap_apply]
   rw [extension_apply, h, spectralNorm_extends, Completion.norm_algebraMap]
 
 instance liesOver_extension : (extension hv P).LiesOver v :=
@@ -155,19 +155,12 @@ maximal ideal `P` of `v.Completion ⊗[K] L`, namely the kernel of the map
 theorem exists_extension_eq (w : AbsoluteValue L ℝ) [w.LiesOver v] :
     ∃ P : MaximalSpectrum (v.Completion ⊗[K] L), extension hv P = w := by
   have := hv.isUltrametricDist_completion
-  let := Completion.algebraOfLiesOver v w
-  let : NormedAlgebra v.Completion w.Completion :=
-    { norm_smul_le c x := by
-        rw [Algebra.smul_def, norm_mul, Completion.algebraMap_apply_of_liesOver,
-          Completion.norm_map] }
-  let g : L →ₐ[K] w.Completion :=
-    { algebraMap L w.Completion with
-      commutes' a := by
-        simp [Completion.algebraMap_def, WithAbs.algebraMap_right_apply] }
+  let := Completion.normedAlgebraOfLiesOver v w
   -- The `v.Completion`-algebra map `v.Completion ⊗[K] L → w.Completion`; its kernel is prime, as
   -- `w.Completion` is a field, hence maximal, as `v.Completion ⊗[K] L` is Artinian.
   let φ : v.Completion ⊗[K] L →ₐ[v.Completion] w.Completion :=
-    Algebra.TensorProduct.lift (Algebra.ofId _ _) g fun _ _ ↦ .all _ _
+    Algebra.TensorProduct.lift (Algebra.ofId _ _) (IsScalarTower.toAlgHom K L w.Completion)
+      fun _ _ ↦ .all _ _
   have : IsArtinianRing (v.Completion ⊗[K] L) := .of_finite v.Completion _
   have : (RingHom.ker φ).IsPrime := RingHom.ker_isPrime φ
   let P : MaximalSpectrum (v.Completion ⊗[K] L) := ⟨RingHom.ker φ, inferInstance⟩
@@ -179,7 +172,7 @@ theorem exists_extension_eq (w : AbsoluteValue L ℝ) [w.LiesOver v] :
     have h := DFunLike.congr_fun (Ideal.Quotient.liftₐ_comp P.asIdeal φ fun _ ha ↦ ha)
       ((1 : v.Completion) ⊗ₜ[K] y)
     rw [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk] at h
-    exact h.trans (by simp [φ, g])
+    exact h.trans (by simp [φ])
   have halg := (Algebra.IsAlgebraic.isAlgebraic (R := v.Completion)
     (Ideal.Quotient.mk P.asIdeal ((1 : v.Completion) ⊗ₜ[K] y))).algHom ψ
   rw [hψ] at halg
