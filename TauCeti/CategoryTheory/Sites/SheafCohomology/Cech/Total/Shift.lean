@@ -208,9 +208,9 @@ theorem cechTotalComplexAugmentation_comp_cechTotalComplexShiftIso_hom {T : C}
     (((cechComplexFunctor U).obj (P ⋙ shiftFunctor _ y)).extendXIso
       ComplexShape.embeddingUpNat (i := 0) (i' := (0 : ℤ)) rfl).inv_hom_id
   simp only [HomologicalComplex.comp_f, HomologicalComplex.id_f] at h₁
-  -- `erw`: the Čech complex of `P[y]` appears both as `(cechComplexFunctor U).obj (P ⋙ _)` and
-  -- through the whiskering in `cechComplexFunctorMapIso`, which agree only after unfolding
-  erw [reassoc_of% h₁]
+  -- the Čech complex of `P[y]` also appears through the whiskering in `cechComplexFunctorMapIso`
+  dsimp only [Functor.comp_obj, Functor.whiskeringRight_obj_obj] at h₁ ⊢
+  rw [reassoc_of% h₁]
   have h₂ : (cechAugmentation U hT (P ⋙ shiftFunctor _ y)).f 0 ≫
       ((cechComplexFunctorMapIso U (shiftFunctor (CochainComplex A ℤ) y)).inv.app P).f 0 =
       (shiftFunctor (CochainComplex A ℤ) y).map ((cechAugmentation U hT P).f 0) := by
@@ -219,8 +219,7 @@ theorem cechTotalComplexAugmentation_comp_cechTotalComplexShiftIso_hom {T : C}
     exact Category.comp_id _
   have h₂' := congrArg (fun φ ↦ HomologicalComplex.Hom.f φ n) h₂
   simp only [HomologicalComplex.comp_f, CochainComplex.shiftFunctor_map_f'] at h₂'
-  -- `erw` for the same two spellings of the Čech complex of `P[y]`
-  erw [reassoc_of% h₂']
+  rw [reassoc_of% h₂']
   -- the comparison of the extended Čech complexes of `P[y]` and `P` in Čech degree `0`
   let e₀ := ((cechComplexFunctor U).obj P).extendXIso ComplexShape.embeddingUpNat
     (i := 0) (i' := (0 : ℤ)) rfl
@@ -239,13 +238,10 @@ theorem cechTotalComplexAugmentation_comp_cechTotalComplexShiftIso_hom {T : C}
   have h₄ := congrArg (fun φ ↦ HomologicalComplex.Hom.f φ n) e₁.inv_hom_id
   simp only [HomologicalComplex.comp_f, HomologicalComplex.id_f] at h₄
   rw [h₃, HomologicalComplex.comp_f, CochainComplex.shiftFunctor_map_f', Category.assoc]
-  -- `erw`: `e₁` is stated for the image of the Čech complex of `P` under the shift, which the goal
-  -- spells as the composite functor applied to `P`
-  erw [reassoc_of% h₄]
+  rw [reassoc_of% h₄]
   simp only [shiftFunctor₂XXIso_refl, Iso.refl_hom, Category.id_comp,
     CochainComplex.shiftFunctorObjXIso, HomologicalComplex.XIsoOfEq_rfl, Iso.refl_inv,
-    Category.comp_id]
-  rfl
+    Category.comp_id, e₀]
 
 variable {U} in
 /-- The inverse of `cechTotalComplexShiftIso` commutes with the maps induced by morphisms of

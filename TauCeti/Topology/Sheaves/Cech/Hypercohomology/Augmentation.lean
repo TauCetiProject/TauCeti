@@ -32,27 +32,6 @@ variable {X : TopCat.{u}} {A : Type u'} [Category.{v'} A] [Preadditive A]
   [HasColimitsOfShape (PointOpenCover X) A]
   (P : (Opens X)ᵒᵖ ⥤ CochainComplex A ℤ) (n : ℤ)
 
-private lemma augmentation_comp_structure_eq (U V : PointOpenCover X) :
-    HomologicalComplex.homologyMap
-        (cechTotalComplexAugmentation U.opens isTerminalTop P) n ≫
-      (cechHypercohomologyι PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) n U).app P =
-    HomologicalComplex.homologyMap
-        (cechTotalComplexAugmentation V.opens isTerminalTop P) n ≫
-      (cechHypercohomologyι PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) n V).app P := by
-  suffices ∀ U W : PointOpenCover X, U ≤ W →
-      HomologicalComplex.homologyMap
-          (cechTotalComplexAugmentation U.opens isTerminalTop P) n ≫
-        (cechHypercohomologyι PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) n U).app P =
-      HomologicalComplex.homologyMap
-          (cechTotalComplexAugmentation W.opens isTerminalTop P) n ≫
-        (cechHypercohomologyι PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) n W).app P by
-    exact (this U (U.inter V) (U.le_inter_left V)).trans
-      (this V (U.inter V) (U.le_inter_right V)).symm
-  intro U W h
-  rw [← cechTotalComplexAugmentation_refinement W.opens isTerminalTop P h.some,
-    HomologicalComplex.homologyMap_comp, Category.assoc,
-    homologyMap_cechTotalComplexMap_comp_cechHypercohomologyι_app _ _ _ h h.some P]
-
 /-- Global-section cohomology maps canonically to the existing cover-colimit
 Čech hypercohomology. No boundedness or sheaf condition is required. -/
 def cechHypercohomologyAugmentation :
@@ -69,7 +48,8 @@ lemma homologyMap_cechTotalComplexAugmentation_comp_ι (W : PointOpenCover X) :
         (cechTotalComplexAugmentation W.opens isTerminalTop P) n ≫
       (cechHypercohomologyι PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) n W).app P =
     cechHypercohomologyAugmentation P n :=
-  augmentation_comp_structure_eq P n W default
+  homologyMap_cechTotalComplexAugmentation_comp_cechHypercohomologyι_app_eq
+    (E := PointOpenCover.toFormalCoproduct) (hE := fun _ _ h ↦ h) isTerminalTop P W default
 
 /-- The global-section comparison is natural in the presheaf of complexes. -/
 @[reassoc]
@@ -79,9 +59,9 @@ lemma cechHypercohomologyAugmentation_naturality
       HomologicalComplex.homologyMap (α.app (op ⊤)) n ≫
         cechHypercohomologyAugmentation Q n := by
   unfold cechHypercohomologyAugmentation
-  rw [Category.assoc, cechHypercohomologyι_naturality, ← Category.assoc,
-    ← HomologicalComplex.homologyMap_comp, cechTotalComplexAugmentation_naturality,
-    HomologicalComplex.homologyMap_comp, Category.assoc]
+  rw [Category.assoc]
+  exact homologyMap_cechTotalComplexAugmentation_comp_cechHypercohomologyι_app_naturality
+    (E := PointOpenCover.toFormalCoproduct) (hE := fun _ _ h ↦ h) isTerminalTop P default α
 
 omit [HasColimitsOfShape (PointOpenCover X) A] in
 private lemma isIso_augmentation_finiteRange
