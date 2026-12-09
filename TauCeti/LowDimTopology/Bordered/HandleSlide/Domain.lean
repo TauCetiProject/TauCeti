@@ -201,11 +201,9 @@ theorem handleSlideDomain_handleSlideRightRegion (E : Region → ℤ) {p : Point
       E (H.alphaRight (.inl p)) - H.alphaBoundary E a := by
   by_cases hpc : p = c
   · subst hpc
-    rw [handleSlideRightRegion_self, handleSlideDomain_inl, alphaBoundary_apply,
-      h.alphaRight_eq_alphaLeft]
-    ring
+    simp [h.alphaRight_eq_alphaLeft]
   · have hpc' : (⟨p, hp⟩ : {q // H.alpha q = .inr C}) ≠ c := fun e => hpc (congrArg Subtype.val e)
-    rw [H.handleSlideRightRegion_of_ne hp hpc, handleSlideDomain_inr_of_ne _ _ hpc']
+    simp [H.handleSlideRightRegion_of_ne hp hpc, hpc']
 
 omit [DecidableEq Arc] in
 /-- The region to the left of the segment of the copy of `C` starting at the copy of `q`, the
@@ -218,9 +216,8 @@ theorem handleSlideDomain_handleSlideAlphaLeft_inr (E : Region → ℤ)
       E (H.alphaRight (.inl ((H.circleNext C).symm q))) := by
   by_cases hqσ : q = H.circleNext C c
   · subst hqσ
-    rw [handleSlideAlphaLeft_inr_circleNext, handleSlideDomain_inr_self, Equiv.symm_apply_apply,
-      h.alphaRight_eq_alphaLeft]
-  · rw [H.handleSlideAlphaLeft_inr_of_ne hqσ, handleSlideDomain_inl]
+    simp [h.alphaRight_eq_alphaLeft]
+  · simp [H.handleSlideAlphaLeft_inr_of_ne hqσ]
 
 open scoped Classical in
 /-- The `α`-part of the boundary of a transported domain: the old coefficients on the old segments
@@ -274,10 +271,7 @@ theorem betaBoundary_handleSlide_handleSlideDomain [Finite Point]
       rw [H.handleSlideBetaLeft_inl_of_not_isPositiveCrossing hA.1 hA.2,
         H.handleSlideBetaRight_inl_of_not_isPositiveCrossing hA.1 hA.2,
         handleSlideDomain_handleSlideRightRegion h E hA.1,
-        handleSlideDomain_handleSlideRightRegion h E hA', ← h₄, ← h₂]
-      have hσ := H.inl_circleNext_symm C ⟨p, hA.1⟩
-      simp only at hσ
-      rw [hσ]
+        handleSlideDomain_handleSlideRightRegion h E hA', ← h₄, ← h₂, inl_circleNext_symm]
       ring
     · by_cases hpa : (.inl p : Point ⊕ Arc) = H.alphaNext a
       · -- The `β`-arc starting at the end of the segment starting at `a` has the bigon cut off
@@ -610,36 +604,25 @@ coefficient of `∂E` on the segment starting at `a`. -/
 theorem pointMeasure_handleSlide_handleSlideDomain_inl (E : Region → ℤ) (p : Point) :
     (H.handleSlide h).pointMeasure (H.handleSlideDomain a c E) (.inl p) =
       H.pointMeasure E p - if H.alpha p = .inr C then (H.alphaBoundary E a : ℚ) / 2 else 0 := by
-  rw [pointMeasure_apply, pointMeasure_apply, ← Equiv.sumRightComm_apply_inl_inl Point Arc,
-    handleSlide_alphaNext_symm_sumRightComm h, handleSlide_alphaLeft_sumRightComm h,
-    handleSlide_alphaLeft_sumRightComm h, handleSlide_alphaRight_sumRightComm h,
+  rw [pointMeasure_apply, pointMeasure_apply, ← Equiv.sumRightComm_apply_inl_inl Point Arc]
+  simp only [handleSlide_alphaNext_symm_sumRightComm h, handleSlide_alphaLeft_sumRightComm h,
     handleSlide_alphaRight_sumRightComm h]
   by_cases hpC : H.alpha p = .inr C
-  · have hσ := H.inl_circleNext_symm C ⟨p, hpC⟩
-    simp only at hσ
-    rw [H.handleSlideAlphaNext_symm_inl_of_ne (h.inl_ne_alphaNext hpC), handleSlideAlphaLeft_inl,
-      handleSlideAlphaLeft_inl, H.handleSlideAlphaRight_inl_alphaNext_symm_inl hpC,
-      handleSlideAlphaRight_inl_inl, handleSlideDomain_inl, handleSlideDomain_inl,
+  · simp [H.handleSlideAlphaNext_symm_inl_of_ne (h.inl_ne_alphaNext hpC),
+      H.handleSlideAlphaRight_inl_alphaNext_symm_inl hpC,
       handleSlideDomain_handleSlideRightRegion h E hpC,
-      handleSlideDomain_handleSlideRightRegion h E ((H.circleNext C).symm ⟨p, hpC⟩).property, hσ]
-    simp only [hpC, ↓reduceIte]
-    push_cast
+      handleSlideDomain_handleSlideRightRegion h E ((H.circleNext C).symm ⟨p, hpC⟩).property, hpC]
     ring
   · have hcurve : H.alphaCurve (.inl p) ≠ .inr C := by simpa using hpC
     by_cases hpa : (.inl p : Point ⊕ Arc) = H.alphaNext a
     · -- The corner of `R` at the end of the segment starting at `a` passes to the bigon, which has
       -- the multiplicity of `R`.
-      rw [hpa, handleSlideAlphaNext_symm_inl_alphaNext, handleSlideAlphaLeft_inr_circleNext,
-        handleSlideAlphaRight_inr, Equiv.symm_apply_apply, handleSlideRightRegion_self,
-        handleSlideAlphaLeft_inl, H.handleSlideAlphaRight_inl_of_alphaCurve_ne (hpa ▸ hcurve),
-        Equiv.symm_apply_apply]
-      simp [hpC]
-    · rw [H.handleSlideAlphaNext_symm_inl_of_ne hpa, handleSlideAlphaLeft_inl,
-        handleSlideAlphaLeft_inl,
+      rw [hpa]
+      simp [H.handleSlideAlphaRight_inl_of_alphaCurve_ne (hpa ▸ hcurve), hpC]
+    · simp [H.handleSlideAlphaNext_symm_inl_of_ne hpa,
         H.handleSlideAlphaRight_inl_of_alphaCurve_ne (v := H.alphaNext.symm (.inl p))
           (by simpa using hcurve),
-        H.handleSlideAlphaRight_inl_of_alphaCurve_ne hcurve]
-      simp [hpC]
+        H.handleSlideAlphaRight_inl_of_alphaCurve_ne hcurve, hpC]
 
 /-- At the copy of a point `q` of `C` the point measure of a transported domain is half the sum of
 the old multiplicities to the right of the two segments of `C` at `q`, less half the coefficient of
@@ -650,15 +633,14 @@ theorem pointMeasure_handleSlide_handleSlideDomain_inr (E : Region → ℤ)
     (H.handleSlide h).pointMeasure (H.handleSlideDomain a c E) (.inr q) =
       ((E (H.alphaRight (.inl q)) : ℚ) + E (H.alphaRight (.inl ((H.circleNext C).symm q))) -
         H.alphaBoundary E a) / 2 := by
-  rw [pointMeasure_apply, ← Equiv.sumRightComm_apply_inr Point Arc,
-    handleSlide_alphaNext_symm_sumRightComm h, handleSlide_alphaLeft_sumRightComm h,
-    handleSlide_alphaLeft_sumRightComm h, handleSlide_alphaRight_sumRightComm h,
-    handleSlide_alphaRight_sumRightComm h, h.handleSlideAlphaLeft_handleSlideAlphaNext_symm_inr,
-    h.handleSlideAlphaRight_handleSlideAlphaNext_symm_inr, handleSlideAlphaRight_inr,
-    handleSlideDomain_inl, handleSlideDomain_handleSlideAlphaLeft_inr h,
+  rw [pointMeasure_apply, ← Equiv.sumRightComm_apply_inr Point Arc]
+  simp only [handleSlide_alphaNext_symm_sumRightComm h, handleSlide_alphaLeft_sumRightComm h,
+    handleSlide_alphaRight_sumRightComm h]
+  simp [h.handleSlideAlphaLeft_handleSlideAlphaNext_symm_inr,
+    h.handleSlideAlphaRight_handleSlideAlphaNext_symm_inr,
+    handleSlideDomain_handleSlideAlphaLeft_inr h,
     handleSlideDomain_handleSlideRightRegion h E q.property,
     handleSlideDomain_handleSlideRightRegion h E ((H.circleNext C).symm q).property]
-  push_cast
   ring
 
 /-- The point measure of a transported domain at an old generator is the old one less half the
