@@ -84,8 +84,9 @@ exchanges the two eigenspaces.
 
 ## Main definitions
 
-* `TauCeti.IsComplexLinearMap.restrictEigenspaceOneDetLineSign`: the determinant sign of the
-  canonical orientation of the restriction of an operator to the `1`-eigenspaces.
+* `TauCeti.IsComplexLinearMap.restrictEigenspaceOneCanonicalDetLineOrientation`: the canonical
+  orientation of the restriction of an operator to the `1`-eigenspaces.
+* `TauCeti.IsComplexLinearMap.restrictEigenspaceOneDetLineSign`: its determinant sign.
 
 ## Main results
 
@@ -413,17 +414,41 @@ theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_restrictEigen
     (restrictEigenspace_comp_restrictEigenspaceNeg hB'σ hBσ hg hg' hBg 1)
   rw [← key, Module.Ray.detLineSign_map_detLineCongr]
 
+/-- The **canonical orientation of the invariant part** of an operator commuting with involutions.
+Let `A` be a Fredholm operator intertwining the almost complex structures `J` and `J'`, and `B` an
+operator with `B - A` compact, both intertwining the involutions `σE` and `σF`, which commute with
+`J` and `J'`. This is the canonical orientation of the restriction `B₊` of `B` to the
+`1`-eigenspaces, built from the restriction `A₊` of `A` for the restrictions of `J` and `J'`
+(`TauCeti.IsComplexLinearMap.canonicalDetLineOrientation`). -/
+def IsComplexLinearMap.restrictEigenspaceOneCanonicalDetLineOrientation {A B : E →L[ℝ] F}
+    (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)) (hAF : A.IsFredholm)
+    (hK : IsCompactOperator ⇑(B - A)) (hAσ : A.comp σE = σF.comp A)
+    (hBσ : B.comp σE = σF.comp B) :
+    Module.Ray ℝ (B.restrictEigenspace hBσ 1 : eigenspace (σE : End ℝ E) 1 →ₗ[ℝ]
+      eigenspace (σF : End ℝ F) 1).detLine :=
+  (hA.restrictEigenspace hJE hJF hAσ 1).canonicalDetLineOrientation
+    (hAF.restrictEigenspace_one hσE hσF hAσ) (hK.restrictEigenspace_sub hAσ hBσ 1)
+
+theorem IsComplexLinearMap.restrictEigenspaceOneCanonicalDetLineOrientation_def {A B : E →L[ℝ] F}
+    (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)) (hAF : A.IsFredholm)
+    (hK : IsCompactOperator ⇑(B - A)) (hAσ : A.comp σE = σF.comp A)
+    (hBσ : B.comp σE = σF.comp B) :
+    hA.restrictEigenspaceOneCanonicalDetLineOrientation hσE hσF hJE hJF hAF hK hAσ hBσ =
+      (hA.restrictEigenspace hJE hJF hAσ 1).canonicalDetLineOrientation
+        (hAF.restrictEigenspace_one hσE hσF hAσ) (hK.restrictEigenspace_sub hAσ hBσ 1) :=
+  (rfl)
+
 /-- The **determinant sign of the invariant part** of an operator commuting with involutions. Let
 `A` be a Fredholm operator intertwining the almost complex structures `J` and `J'`, and `B` an
 operator with `B - A` compact, both intertwining the involutions `σE` and `σF`, which commute with
 `J` and `J'`. This is the determinant sign (`Module.Ray.detLineSign`) of the canonical orientation
-of the restriction `B₊` of `B` to the `1`-eigenspaces, built from the restriction `A₊` of `A`. -/
+of the restriction `B₊` of `B` to the `1`-eigenspaces, built from the restriction `A₊` of `A`
+(`TauCeti.IsComplexLinearMap.restrictEigenspaceOneCanonicalDetLineOrientation`). -/
 def IsComplexLinearMap.restrictEigenspaceOneDetLineSign {A B : E →L[ℝ] F}
     (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)) (hAF : A.IsFredholm)
     (hK : IsCompactOperator ⇑(B - A)) (hAσ : A.comp σE = σF.comp A)
     (hBσ : B.comp σE = σF.comp B) : SignType :=
-  ((hA.restrictEigenspace hJE hJF hAσ 1).canonicalDetLineOrientation
-    (hAF.restrictEigenspace_one hσE hσF hAσ) (hK.restrictEigenspace_sub hAσ hBσ 1)).detLineSign
+  (hA.restrictEigenspaceOneCanonicalDetLineOrientation hσE hσF hJE hJF hAF hK hAσ hBσ).detLineSign
 
 theorem IsComplexLinearMap.restrictEigenspaceOneDetLineSign_def {A B : E →L[ℝ] F}
     (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)) (hAF : A.IsFredholm)

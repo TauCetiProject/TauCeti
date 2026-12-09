@@ -161,6 +161,13 @@ theorem complexifyLinearMap_comp {r'' : ℕ∞ω} {K : Type*} [NormedAddCommGrou
   refine LinearMap.ext fun s ↦ (ContMDiffSection.complexificationEquivProd I K r'' U).injective ?_
   apply Prod.ext <;> simp
 
+/-- The complexification of the identity is the identity. -/
+@[simp]
+theorem complexifyLinearMap_id :
+    complexifyLinearMap (LinearMap.id : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ] Cₛ^r⟮I; F, V⟯) = LinearMap.id := by
+  refine LinearMap.ext fun s ↦ (ContMDiffSection.complexificationEquivProd I F r V).injective ?_
+  apply Prod.ext <;> simp
+
 /-- The commutator with multiplication by a real function commutes with complexification of a
 section operator. -/
 @[simp]
