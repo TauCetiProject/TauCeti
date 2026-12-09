@@ -25,9 +25,9 @@ pairwise disjoint, this operator `P` is a contractive projection: `‖P f‖_p �
 (`TauCeti.cellAverageLp_indicatorConstLp`) and hence is idempotent
 (`TauCeti.isIdempotentElem_cellAverageLp`), and it keeps the integral of `f` on every cell
 (`TauCeti.setIntegral_cellAverageLp`). On each cell the contraction is Hölder's inequality for the
-average, `μ(s) ‖⨍_s f‖ ^ p ≤ ∫_s ‖f‖ ^ p` (`TauCeti.enorm_setAverage_rpow_le`); the cells being
-disjoint, these bounds add up. For disjoint cells covering a space of finite measure, `P` is the
-conditional expectation onto the σ-algebra they generate, which
+average, `μ(s) ‖⨍_s f‖ ^ p ≤ ∫_s ‖f‖ ^ p` (`TauCeti.measure_mul_enorm_setAverage_rpow_le`); the
+cells being disjoint, these bounds add up. For disjoint cells covering a space of finite measure,
+`P` is the conditional expectation onto the σ-algebra they generate, which
 `TauCeti.MeasureTheory.condExpLp` provides on finite measure spaces; the operator here is built
 directly from set averages and needs no finiteness of the ambient measure.
 
@@ -129,9 +129,7 @@ theorem eNorm_cellAverageLp_le (hd : Pairwise (Function.onFun Disjoint s)) (f : 
       ((measure_iUnion_fintype_le μ s).trans_lt (ENNReal.sum_lt_top.2 fun i _ ↦ (hμs i).lt_top)).ne
     have hci (i : ι) : ‖c i‖ ≤ ‖f‖ := by
       rw [← eNorm_le_iff_norm_le, Lp.eNorm_def]
-      have h := enorm_setAverage_le (f := ⇑f) (mu := μ) (s := s i) (p := ∞) le_top
-      rw [ENNReal.toReal_top, inv_zero, neg_zero, ENNReal.rpow_zero, one_mul] at h
-      exact h.trans (eLpNorm_mono_measure _ Measure.restrict_le_self)
+      exact enorm_setAverage_le_eLpNorm_top.trans (eLpNorm_mono_measure _ Measure.restrict_le_self)
     rw [eNorm_le_iff_norm_le]
     simpa using norm_sum_indicatorConstLp_le (p := ∞) hs hμs hd (MeasurableSet.iUnion hs) hU
       (subset_iUnion s) (norm_nonneg f) hci
@@ -144,22 +142,15 @@ theorem eNorm_cellAverageLp_le (hd : Pairwise (Function.onFun Disjoint s)) (f : 
     ENNReal.ofReal_sum_of_nonneg fun i _ ↦ by positivity, Lp.eNorm_def,
     eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp (Lp.aestronglyMeasurable f)]
   refine ENNReal.rpow_le_rpow ?_ (by positivity)
+  have hq : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hp (Fact.out : 1 ≤ p)
   -- On each cell, Hölder's inequality for the average: `μ(s) ‖⨍_s f‖ ^ p ≤ ∫_s ‖f‖ ^ p`.
-  have hcell (i : ι) : ‖c i‖ₑ ^ p.toReal * μ (s i) ≤ ∫⁻ x in s i, ‖f x‖ₑ ^ p.toReal ∂μ := by
-    rcases eq_or_ne (μ (s i)) 0 with h0 | h0
-    · simp [h0]
-    calc ‖c i‖ₑ ^ p.toReal * μ (s i)
-        ≤ (μ (s i))⁻¹ * (∫⁻ x in s i, ‖f x‖ₑ ^ p.toReal ∂μ) * μ (s i) := by
-          gcongr
-          exact enorm_setAverage_rpow_le (by simpa using ENNReal.toReal_mono hp (Fact.out : 1 ≤ p))
-      _ = ∫⁻ x in s i, ‖f x‖ₑ ^ p.toReal ∂μ := by
-          rw [mul_comm, ← mul_assoc, ENNReal.mul_inv_cancel h0 (hμs i), one_mul]
   calc ∑ i, ENNReal.ofReal (μ.real (s i) * ‖c i‖ ^ p.toReal)
-      = ∑ i, ‖c i‖ₑ ^ p.toReal * μ (s i) := by
+      = ∑ i, μ (s i) * ‖c i‖ₑ ^ p.toReal := by
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         rw [ENNReal.ofReal_mul measureReal_nonneg, ofReal_measureReal (hμs i),
-          ← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hr.le, ofReal_norm, mul_comm]
-    _ ≤ ∑ i, ∫⁻ x in s i, ‖f x‖ₑ ^ p.toReal ∂μ := Finset.sum_le_sum fun i _ ↦ hcell i
+          ← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hr.le, ofReal_norm]
+    _ ≤ ∑ i, ∫⁻ x in s i, ‖f x‖ₑ ^ p.toReal ∂μ :=
+        Finset.sum_le_sum fun i _ ↦ measure_mul_enorm_setAverage_rpow_le hq
     _ = ∫⁻ x in ⋃ i, s i, ‖f x‖ₑ ^ p.toReal ∂μ := by
         rw [lintegral_iUnion hs hd, tsum_fintype]
     _ ≤ ∫⁻ x, ‖f x‖ₑ ^ p.toReal ∂μ := setLIntegral_le_lintegral _ _

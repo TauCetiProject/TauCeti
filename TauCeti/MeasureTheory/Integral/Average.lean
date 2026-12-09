@@ -240,6 +240,31 @@ theorem enorm_setAverage_rpow_le {q : ℝ} (hq : 1 ≤ q) :
         rw [← mul_assoc, ENNReal.inv_rpow, ← ENNReal.rpow_neg, ← ENNReal.rpow_add _ _ hs0 hs,
           hexp, ENNReal.rpow_neg_one]
 
+/-- **Hölder's bound on an average**, in measure form: the measure of a set `s` times the `q`-th
+power of the average of `f` over `s` is at most the integral of `‖f‖ ^ q` over `s`, for `q ≥ 1`.
+This is the `q`-th power version of `measure_mul_enorm_setAverage_le`. No finiteness, measurability
+or integrability hypothesis is needed, since the average is zero on a set of infinite measure and
+for a function not integrable on `s`. -/
+theorem measure_mul_enorm_setAverage_rpow_le {q : ℝ} (hq : 1 ≤ q) :
+    mu s * ‖⨍ y in s, f y ∂mu‖ₑ ^ q ≤ ∫⁻ y in s, ‖f y‖ₑ ^ q ∂mu := by
+  by_cases hs : mu s = ∞
+  · simp [setAverage_eq, measureReal_def, hs, ENNReal.zero_rpow_of_pos (one_pos.trans_le hq)]
+  rcases eq_or_ne (mu s) 0 with hs0 | hs0
+  · simp [hs0]
+  calc mu s * ‖⨍ y in s, f y ∂mu‖ₑ ^ q
+      ≤ mu s * ((mu s)⁻¹ * ∫⁻ y in s, ‖f y‖ₑ ^ q ∂mu) := by
+        gcongr
+        exact enorm_setAverage_rpow_le hq
+    _ = ∫⁻ y in s, ‖f y‖ₑ ^ q ∂mu := by
+        rw [← mul_assoc, ENNReal.mul_inv_cancel hs0 hs, one_mul]
+
+/-- The average of `f` over a set `s` is at most the essential supremum of `‖f‖` on `s`, that is,
+the `L^∞` seminorm of `f` on `s`. This is the `p = ∞` case of `enorm_setAverage_le`. -/
+theorem enorm_setAverage_le_eLpNorm_top :
+    ‖⨍ y in s, f y ∂mu‖ₑ ≤ eLpNorm f ∞ (mu.restrict s) :=
+  ((enorm_setAverage_le_setLAverage mu f s).trans
+    (laverage_le_essSup (μ := mu.restrict s) fun x ↦ ‖f x‖ₑ)).trans eLpNormEssSup_le_eLpNorm_top
+
 /-- **Hölder's bound on an average**: the average of `f` over a set `s` is at most
 `μ s ^ (-1/p)` times the `Lᵖ` seminorm of `f` on `s`, for `1 ≤ p ≤ ∞`. At `p = 1` this is the
 bound by the average of `‖f‖`, and the volume factor sharpens as `p` grows because a larger
@@ -249,10 +274,7 @@ is needed, since a function not integrable on `s` has average zero. -/
 theorem enorm_setAverage_le (hp : 1 ≤ p) :
     ‖⨍ y in s, f y ∂mu‖ₑ ≤ mu s ^ (-(p.toReal)⁻¹) * eLpNorm f p (mu.restrict s) := by
   rcases eq_or_ne p ∞ with rfl | hp'
-  · rw [ENNReal.toReal_top, inv_zero, neg_zero, ENNReal.rpow_zero, one_mul]
-    exact ((enorm_setAverage_le_setLAverage mu f s).trans
-      (laverage_le_essSup (μ := mu.restrict s) fun x ↦ ‖f x‖ₑ)).trans
-        eLpNormEssSup_le_eLpNorm_top
+  · simpa using enorm_setAverage_le_eLpNorm_top
   by_cases hf : IntegrableOn f s mu
   swap
   · simp [setAverage_eq, integral_undef hf]
