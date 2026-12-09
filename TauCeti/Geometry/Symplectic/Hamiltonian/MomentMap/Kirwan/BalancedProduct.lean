@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.TorusAction
 public import TauCeti.Geometry.Manifold.GroupAction.Slice.Theorem
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
-import TauCeti.Geometry.Manifold.GroupAction.TransverseSlice
+import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.CrossSection.Subgroup
 
 /-!
 # The principal cross-section: `G ×_T Y ≅ μ₊⁻¹(C°)`
@@ -296,23 +296,13 @@ theorem isLocalDiffeomorph_liftRightTranslation_crossSection
     have hE : finrank ℝ (GroupLieAlgebra I G) = finrank ℝ E := finrank_tangentSpace (I := I) (1 : G)
     rw [Module.finrank_fin_fun]
     omega
-  -- The differential at `(1, z)` is `(ξ, v) ↦ ξ_M(z) + v`, and `T_z M = 𝔪 · z ⊕ T_z Y`.
+  -- The differential at `(1, z)` is onto, since `T_z M = 𝔪 · z ⊕ T_z Y`.
   have hsurj : Surjective (mfderiv (I.prod 𝓘(ℝ, Fin n → ℝ)) I'
       (fun p : G × {x : M // x ∈ U ∧ μ x ∈ (⨆ i, F i).dualAnnihilator} ↦ p.1 • ι p.2) (1, z)) := by
-    intro (w : TangentSpace I' (z : M))
-    have hw : w ∈
-        (⨆ i, F i).map ((InfinitesimalAction.fundamental I G I' M).eval z) ⊔
-          (hσn.symplecticFormAt z).orthogonal
-            ((⨆ i, F i).map ((InfinitesimalAction.fundamental I G I' M).eval z)) :=
-      Submodule.eq_top_iff'.mp (hσn.isCompl_map_eval hc hS).sup_eq_top w
-    obtain ⟨_, ⟨ξ, -, rfl⟩, _, hv, hw⟩ := Submodule.mem_sup.mp hw
-    rw [← h.range_mfderiv_coe_crossSection_eq_orthogonal hreg hn hσn z] at hv
-    obtain ⟨v, rfl⟩ := hv
-    refine ⟨(ξ, v), (mfderiv_smul_slice_apply (hι.mdifferentiableAt (by simp)) ξ v).trans ?_⟩
-    -- `ι` is `Subtype.val`; the tangent spaces `T_{1 • z} M` and `T_z M` are both the model space.
-    rw [← hw, InfinitesimalAction.eval_apply, InfinitesimalAction.fundamental_apply,
-      coe_crossSectionSubtypeVal, ContinuousLinearMap.coe_coe]
-    rfl
+    -- `ι` is `Subtype.val`, on the subtype of the points of the set `↑U`, whose membership is
+    -- that of the open set `U`.
+    rw [coe_crossSectionSubtypeVal]
+    exact h.surjective_mfderiv_smul_crossSection hσn hreg hn z hS
   exact isLocalDiffeomorphAt_liftRightTranslation_of_surjective_one hι hsurj hdim g
 
 include hσn in
