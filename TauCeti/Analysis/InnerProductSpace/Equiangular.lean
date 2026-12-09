@@ -293,7 +293,9 @@ end Trace
 
 section RelativeBound
 
-variable [Fintype ι] [DecidableEq ι] [NormedAddCommGroup E] [InnerProductSpace ℝ E] {x : ι → E}
+section Seminormed
+
+variable [Fintype ι] [DecidableEq ι] [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] {x : ι → E}
   {α : ℝ} [DecidableRel (signGraph x).Adj]
 
 /-- For an equiangular family of a real inner product space with angle `α` and more members than
@@ -303,8 +305,17 @@ theorem IsEquiangular.hasEigenvalue_seidelMatrix_neg_inv (hx : IsEquiangular ℝ
     Module.End.HasEigenvalue (toLin' ((signGraph x).seidelMatrix ℝ)) (-α⁻¹) := by
   rw [toLin'_apply', Module.End.hasEigenvalue_iff]
   intro hbot
-  have hfin := hx.finrank_eigenspace_seidelMatrix (hx.ne_zero_of_finrank_span_lt_card h)
-  rw [hbot, finrank_bot] at hfin
+  rw [hx.eigenspace_seidelMatrix_eq_ker_gram (hx.ne_zero_of_finrank_span_lt_card h)] at hbot
+  have hker : LinearMap.ker (Fintype.linearCombination ℝ x) = ⊥ := by
+    apply le_antisymm _ bot_le
+    intro c hc
+    rw [← hbot, LinearMap.mem_ker, mulVecLin_apply]
+    have hc' : ∑ i, c i • x i = 0 := by
+      simpa [Fintype.linearCombination_apply] using hc
+    ext i
+    simp [mulVec, dotProduct, mul_comm _ (c _), ← inner_smul_right, ← inner_sum, hc']
+  have hfin := (Fintype.linearCombination ℝ x).finrank_range_add_finrank_ker
+  rw [Fintype.range_linearCombination, hker, finrank_bot, finrank_fintype_fun_eq_card] at hfin
   omega
 
 /-- If the Seidel matrix `S` of the sign graph of an equiangular family with more members than
@@ -353,6 +364,11 @@ private theorem IsEquiangular.exists_gram_mul_gram_eq_smul (hx : IsEquiangular �
     sub_eq_zero] at hquad
   exact hquad.resolve_left (mul_ne_zero (inv_ne_zero hα) (inv_ne_zero hα))
 
+end Seminormed
+
+variable [Fintype ι] [DecidableEq ι] [NormedAddCommGroup E] [InnerProductSpace ℝ E] {x : ι → E}
+  {α : ℝ} [DecidableRel (signGraph x).Adj]
+
 /-- **Two Seidel eigenvalues give equality in the relative bound.** Let `x` be an equiangular
 family of `n` unit vectors of a real inner product space with angle `α`, spanning a subspace of
 dimension `r < n`. If the Seidel matrix of its sign graph has exactly two distinct eigenvalues,
@@ -373,19 +389,11 @@ theorem IsEquiangular.card_mul_eq_finrank_span_mul_of_ncard_eigenvalues_seidelMa
     rwa [hc, trace_smul, hx.trace_gram, smul_eq_mul] at h
   have hc' : c = 1 + (Fintype.card ι - 1) * α ^ 2 :=
     mul_right_cancel₀ hn0.ne' (by rw [htr]; ring)
-  have hc0 : c ≠ 0 := by
-    have : (1 : ℝ) ≤ Fintype.card ι := Nat.one_le_cast.mpr (by omega)
-    rw [hc']
-    positivity
-  -- So `c⁻¹ • G` is idempotent, and its trace is its rank, the dimension of the span.
-  have hidem : IsIdempotentElem (c⁻¹ • gram ℝ x) := by
-    rw [IsIdempotentElem, smul_mul_smul_comm, hc, smul_smul, mul_assoc, inv_mul_cancel₀ hc0,
-      mul_one]
-  have htrace := hidem.trace_eq_rank
-  rw [rank_smul_of_mem_nonZeroDivisors _ (mem_nonZeroDivisors_of_ne_zero (inv_ne_zero hc0)),
-    rank_gram, trace_smul, hx.trace_gram, smul_eq_mul] at htrace
-  have hnd : (Fintype.card ι : ℝ) = c * finrank ℝ (Submodule.span ℝ (Set.range x)) := by
-    rw [← htrace, mul_inv_cancel_left₀ hc0]
+  -- The trace of an essentially idempotent map is its scalar times the rank of its range.
+  have hnd := LinearMap.trace_eq_mul_finrank_range (f := (gram ℝ x).mulVecLin) (a := c) (by
+    rw [Module.End.mul_eq_comp, ← mulVecLin_mul, hc]
+    exact (map_smul (mulVecBilin ℝ ℝ) c (gram ℝ x)))
+  rw [trace_mulVecLin_eq, finrank_range_mulVecLin, rank_gram, hx.trace_gram] at hnd
   rw [hc'] at hnd
   linear_combination hnd
 
