@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.ContMDiff.Defs
 public import TauCeti.Geometry.Manifold.DifferentialForm.Flow.Family
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Contraction
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
@@ -22,7 +23,8 @@ moving map**:
 
 (`TauCeti.hasDerivAt_mpullback_family`), where `C_(p, V)` is the contraction along a map
 (`TauCeti.contractionAlongMap`). In degree zero the first term is absent:
-`∂_u (p_u^* f) |_{u = t} = C_(p_t, V_t) (df)` (`TauCeti.hasDerivAt_mpullback_family_zero`).
+`∂_u (p_u^* f) |_{u = t} = C_(p_t, V_t) (df)` (`TauCeti.hasDerivAt_mpullback_family_zero`), and
+the formula is the chain rule.
 No invertibility of the maps `p_u` is needed, and the section `V_t` need not come from a vector
 field on `N`. When it does, as for the maps of a flow, `V_t = X ∘ p_t`, the contraction is
 `p_t^* (ι_X ω)` (`TauCeti.contractionAlongMap_eq_mpullback_interior`), and the formula is the
@@ -36,8 +38,9 @@ as `d (ι_{∂_t} P^* ω) + ι_{∂_t} (P^* dω)`, and the slices of the contrac
 the contractions along `p_t` and its velocity
 (`TauCeti.mpullback_prodMk_interior_mpullback_apply`).
 
-The source `M` is a boundaryless manifold; the target `N` may have boundary or corners, and the
-coefficient space `F` need not be complete.
+In positive degree the source `M` is a boundaryless manifold; the degree-zero case is the chain
+rule and needs only differentiability of the curve `u ↦ p u x` and of `f`. The target `N` may have
+boundary or corners, and the coefficient space `F` need not be complete.
 
 ## Main results
 
@@ -95,6 +98,38 @@ theorem mpullback_prodMk_interior_mpullback_apply {p : ℝ → M → N} {t : ℝ
     hp.curveVelocity_eq_mfderiv_uncurry_apply_mk_zero (f := p) (hasDerivAt_id t)
   ext v
   simp only [contractionAlongMap_apply, Function.comp_def, hvel]
+
+/-- **Cartan's formula for a moving map in degree zero.** Let `p : ℝ → M → N` be a family of maps
+whose curve `u ↦ p u x` is differentiable at `t`, with velocity `V_t y = ∂_u p u y |_{u = t}`, and
+let `f` be a `0`-form on `N` whose function is differentiable at `p t x`. Then the pullbacks
+`p_u^* f` at `x` have velocity `∂_u (p_u^* f) |_{u = t} = C_(p_t, V_t) (df)` at `x`. This is the
+chain rule, so neither `M` nor `N` needs further regularity. -/
+theorem hasDerivAt_mpullback_family_zero {p : ℝ → M → N} {t : ℝ} {x : M}
+    (hp : MDifferentiableAt 𝓘(ℝ, ℝ) I' (fun u ↦ p u x) t) {f : RoughForm I' N F 0}
+    (hf : MDifferentiableAt I' 𝓘(ℝ, F) (fun y ↦ f y 0) (p t x)) :
+    HasDerivAt (F := E [⋀^Fin 0]→L[ℝ] F) (fun u ↦ mpullback I I' (p u) f x)
+      (contractionAlongMap I I' (p t) (fun y ↦ Manifold.curveVelocity I' (fun u ↦ p u y) t)
+        (mextDeriv f) x) t := by
+  obtain ⟨g, rfl⟩ : ∃ g : N → F, f = RoughForm.ofFunction I' g := ⟨_, f.eq_ofFunction⟩
+  simp only [RoughForm.ofFunction_apply] at hf
+  -- In degree zero, `p_u^* f` at `x` is the constant alternating map with value `g (p u x)`.
+  refine (((ContinuousAlternatingMap.constOfIsEmptyLIE ℝ E F (Fin 0)).toContinuousLinearEquiv
+    |>.hasFDerivAt).comp_hasDerivAt t (Manifold.hasDerivAt_comp_curve hf
+      (Manifold.hasMFDerivAt_curveVelocity hp))).congr_of_eventuallyEq
+        (Eventually.of_forall fun u ↦ ?_) |>.congr_deriv ?_
+  · -- The two sides are `constOfIsEmpty (g (p u x))`, the second read through the equivalence.
+    rw [mpullback_ofFunction, RoughForm.ofFunction_apply_eq_constOfIsEmpty]
+    rfl
+  -- `dg` takes the velocity `V_t x` to the derivative of `g` along it.
+  · have hd : contractionAlongMap I I' (p t) (fun y ↦ Manifold.curveVelocity I' (fun u ↦ p u y) t)
+        (mextDeriv (RoughForm.ofFunction I' g)) x =
+          ContinuousAlternatingMap.constOfIsEmpty ℝ (TangentSpace I x) (Fin 0)
+            (mvfderiv I' g (p t x) (Manifold.curveVelocity I' (fun u ↦ p u x) t)) := by
+      ext v
+      -- Both sides are `dg (V_t x)`: the left inserts `V_t x` into slot `0` of `dg`.
+      rw [contractionAlongMap_apply, mextDeriv_ofFunction]
+      rfl
+    exact hd.symm
 
 variable [IsManifold I 2 M] [I.Boundaryless] [IsManifold I' 2 N]
 
@@ -168,8 +203,7 @@ theorem hasDerivAt_mpullback_family {p : ℝ → M → N} {t : ℝ} {x : M}
   set V : (y : M) → TangentSpace I' (p t y) := fun y ↦ Manifold.curveVelocity I' (fun u ↦ p u y) t
   -- `P` is differentiable near `(t, x)`, and `P^* ω` is `C¹` at `(t, x)`.
   have hpev : ∀ᶠ q in 𝓝 (t, x), MDifferentiableAt (𝓘(ℝ, ℝ).prod I) I' P q :=
-    ((contMDiffAt_iff_contMDiffAt_nhds (by simp)).mp (hp.of_le one_le_two)).mono
-      fun _ hq ↦ hq.mdifferentiableAt one_ne_zero
+    hp.eventually_mdifferentiableAt two_ne_zero
   have hα := ContMDiffAt.mpullback_form (f := P) (x := (t, x)) hω hp (by norm_num)
   have hT : ContMDiff (𝓘(ℝ, ℝ).prod I) (𝓘(ℝ, ℝ).prod I).tangent 1
       (fun q ↦ (⟨q, ((1 : ℝ), (0 : E))⟩ : TangentBundle (𝓘(ℝ, ℝ).prod I) (ℝ × M))) :=
@@ -195,28 +229,5 @@ theorem hasDerivAt_mpullback_family {p : ℝ → M → N} {t : ℝ} {x : M}
     (continuous_const.prodMk continuous_id).continuousAt.eventually hpev
   filter_upwards [hy] with y hy
   exact mpullback_prodMk_interior_mpullback_apply hy ω
-
-/-- **Cartan's formula for a moving map in degree zero.** Let `p : ℝ → M → N` be a family of maps
-such that `P (u, y) = p u y` is `C²` at `(t, x)`, with velocity `V_t y = ∂_u p u y |_{u = t}`,
-and let `f` be a `0`-form on `N`, `C¹` at `p t x`. Then the pullbacks `p_u^* f` at `x` have
-velocity `∂_u (p_u^* f) |_{u = t} = C_(p_t, V_t) (df)` at `x`. -/
-theorem hasDerivAt_mpullback_family_zero {p : ℝ → M → N} {t : ℝ} {x : M}
-    (hp : ContMDiffAt (𝓘(ℝ, ℝ).prod I) I' 2 (fun q : ℝ × M ↦ p q.1 q.2) (t, x))
-    {f : RoughForm I' N F 0}
-    (hf : ContMDiffAt I' (I'.prod 𝓘(ℝ, E' [⋀^Fin 0]→L[ℝ] F)) 1
-      (fun y ↦ TotalSpace.mk' (E' [⋀^Fin 0]→L[ℝ] F) y (f y)) (p t x)) :
-    HasDerivAt (F := E [⋀^Fin 0]→L[ℝ] F) (fun u ↦ mpullback I I' (p u) f x)
-      (contractionAlongMap I I' (p t) (fun y ↦ Manifold.curveVelocity I' (fun u ↦ p u y) t)
-        (mextDeriv f) x) t := by
-  have hpev : ∀ᶠ q in 𝓝 (t, x),
-      MDifferentiableAt (𝓘(ℝ, ℝ).prod I) I' (fun q : ℝ × M ↦ p q.1 q.2) q :=
-    ((contMDiffAt_iff_contMDiffAt_nhds (by simp)).mp (hp.of_le one_le_two)).mono
-      fun _ hq ↦ hq.mdifferentiableAt one_ne_zero
-  refine (hasDerivAt_mpullback_family_mlieDerivForm hpev
-    ((ContMDiffAt.mpullback_form (f := fun q : ℝ × M ↦ p q.1 q.2) (x := (t, x)) hf hp
-      (by norm_num)).mdifferentiableAt one_ne_zero)).congr_deriv ?_
-  -- In degree zero Cartan's formula is `L_T (P^* f) = ι_T d (P^* f)`, with no hypotheses.
-  rw [mlieDerivForm_eq_interior_mextDeriv (fun _ ↦ ((1 : ℝ), (0 : E)))]
-  exact mpullback_prodMk_interior_mextDeriv_mpullback_apply hp hf
 
 end TauCeti
