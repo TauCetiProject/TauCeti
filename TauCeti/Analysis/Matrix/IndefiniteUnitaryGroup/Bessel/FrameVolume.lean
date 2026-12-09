@@ -33,9 +33,10 @@ namespace Matrix
 open TauCeti
 open scoped ComplexOrder
 
-/-- A bound for the numerator of a Bessel frame volume ratio, for a split Hermitian form
-with middle block `diag(1, -N)` and real `N`. The products of `U` and `V` with the standard
-frame factor through the same rectangular matrix `C`, with right factors `L` and `B`.
+/-- Let `U` be negative orthonormal (`Uᴴ J U = -1`) and let `V` be nonpositive
+(`-(Vᴴ J V)` is positive semidefinite) for the split Hermitian form `J` with middle block
+`diag(1, -N)` and real `N`. The pairings of `U` and `V` with the standard Bessel frame
+factor through the same rectangular matrix `C`, with right factors `L` and `B`, respectively.
 If `det B ≠ 0`, normalizing `V` by `B⁻¹ L` makes these products agree. For `D` the positive
 middle part of `V B⁻¹ L - U`, the bound is
 `‖det B‖ ‖det (1 + D Dᴴ)‖ ≤ 2^m ‖det L‖ ‖det (Uᴴ J V)‖`.

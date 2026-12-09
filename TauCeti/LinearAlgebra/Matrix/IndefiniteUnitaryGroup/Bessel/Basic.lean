@@ -410,10 +410,12 @@ theorem conjTranspose_mul_splitGram_mul_of_besselFrame_orthogonal
   let Z := D.toRows₂.toRows₁.toRows₂
   let Y := D.toRows₂.toRows₂
   let M : Matrix Unit Unit R := of fun _ _ ↦ -N
+  have hX : X = D.toRows₂.toRows₁.toRows₁ := by
+    ext i j
+    simp only [X, submatrix_apply, id_eq, toRows₁_apply, toRows₂_apply]
   have hrows : D = fromRows A (fromRows (fromRows X Z) Y) := by
-    change D = fromRows D.toRows₁
-      (fromRows (fromRows D.toRows₂.toRows₁.toRows₁ D.toRows₂.toRows₁.toRows₂) D.toRows₂.toRows₂)
-    simp
+    rw [hX]
+    simp only [A, Z, Y, fromRows_toRows]
   have hJD : splitGram ϱ (middleGram N) * D = fromRows Y (fromRows (fromRows X (M * Z)) A) := by
     rw [hrows, splitGram_eq_fromBlocks, middleGram]
     simp [fromBlocks_mul_fromRows, fromCols_mul_fromRows, M]

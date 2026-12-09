@@ -16,7 +16,10 @@ import Mathlib.LinearAlgebra.Matrix.SchurComplement
 The determinant of the positive-semidefinite Hermitian part of a complex matrix is bounded
 by the modulus of its determinant. More generally, `Matrix.PosSemidef.norm_det_le_two_pow_mul`
 bounds the determinant of any positive-semidefinite lower bound for `A + Aᴴ`.
-Both results include singular matrices and the empty index type.
+Both results include singular matrices and the empty index type. The frame-difference
+corollary `Matrix.IsHermitian.norm_det_one_add_mul_conjTranspose_le_of_frame_difference`
+bounds `det(1 + D Dᴴ)` by `2^m` times the modulus of the pairing determinant, where `D`
+realizes the Gram matrix of the difference of the two frames.
 
 ## Provenance
 
@@ -26,6 +29,8 @@ Both results include singular matrices and the empty index type.
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 The normalized Hermitian-part formulation
 `Matrix.PosSemidef.norm_det_le_norm_det_of_two_smul_eq` is derived here from that comparison.
+The frame-difference corollary adapts the determinant comparison in
+`New.RealPlace.IsTriangularBasis.norm_det_mul_le_volumeRatio` (grh-lean, revision `72fead1`).
 
 ## References
 
