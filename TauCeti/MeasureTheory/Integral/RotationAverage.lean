@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.ContinuousMapDense
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
+import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.MeasureTheory.Measure.AddCircle
 import TauCeti.Topology.Instances.Real.Periodic
 
@@ -114,9 +115,7 @@ theorem rotationAverage_smul (m : ℕ) (c : ℝ) (u : ℝ → E) :
 /-- For a function of period one the reduction modulo one in a rotation average can be dropped. -/
 theorem _root_.Function.Periodic.rotationAverage_eq {g : ℝ → E} (hg : Periodic g 1) (m : ℕ)
     (t : ℝ) : rotationAverage m g t = (m : ℝ)⁻¹ • ∑ j ∈ Finset.range m, g (t + j / (m : ℝ)) := by
-  have hfract (x : ℝ) : g (Int.fract x) = g x := by
-    simpa [Int.self_sub_floor] using hg.sub_int_mul_eq (x := x) ⌊x⌋
-  simp only [rotationAverage_apply, hfract]
+  simp only [rotationAverage_apply, hg.apply_fract]
 
 /-- Rotation averages preserve `Lᵖ([0, 1))`. -/
 theorem _root_.MeasureTheory.MemLp.rotationAverage {u : ℝ → E} {p : ℝ≥0∞}
