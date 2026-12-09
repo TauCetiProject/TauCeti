@@ -9,6 +9,9 @@ public import TauCeti.AlgebraicTopology.Quasicategory.TerminalVertex
 public import TauCeti.AlgebraicTopology.SimplicialSet.Coslice
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Op
 public import TauCeti.AlgebraicTopology.SimplicialSet.TrivialFibration
+public import TauCeti.AlgebraicTopology.SimplicialSet.WeaklyContractible
+import TauCeti.AlgebraicTopology.SimplicialSet.Join.Cylinder
+import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence
 
 /-!
 # Initial vertices of simplicial sets
@@ -36,7 +39,11 @@ equivalence. Conversely, terminal vertices of `X` are the initial vertices of `X
 (`CategoryTheory.nerve.opIso`), a vertex of the nerve of a category is initial exactly when it is
 an initial object (`CategoryTheory.nerve.isInitialVertex_iff`), and the first vertex of `Δ[n]` is
 initial (`SSet.stdSimplex.isInitialVertex_zero`). Every vertex of a terminal simplicial set, such
-as `Δ[0]`, is initial (`SSet.isInitialVertex_of_isTerminal`).
+as `Δ[0]`, is initial (`SSet.isInitialVertex_of_isTerminal`). A simplicial set with an initial
+vertex or a terminal vertex is weakly contractible (`SSet.IsInitialVertex.isWeaklyContractible`,
+`SSet.IsTerminalVertex.isWeaklyContractible`). Trivial fibrations preserve and reflect initial
+vertices and terminal vertices (`SSet.isInitialVertex_app_iff_of_rlp_monomorphisms`,
+`SSet.isTerminalVertex_app_iff_of_rlp_monomorphisms`).
 
 ## References
 
@@ -157,6 +164,57 @@ theorem isInitialVertex_iff_rlp_monomorphisms_π (x : X _⦋0⦌) :
     ← cancel_right_of_respectsIso (monomorphisms SSet.{u}).rlp _
       (opFunctorCompOpFunctorIso.hom.app X),
     ← coslice.opSliceIso_inv_comp_π, cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp]
+
+open MorphismProperty in
+/-- Trivial fibrations preserve and reflect initial vertices. -/
+lemma isInitialVertex_app_iff_of_rlp_monomorphisms {q : X ⟶ Y}
+    (hq : (monomorphisms SSet.{u}).rlp q) (x : X _⦋0⦌) :
+    Y.IsInitialVertex (q.app _ x) ↔ X.IsInitialVertex x := by
+  rw [isInitialVertex_iff, isInitialVertex_iff]
+  refine ⟨fun h n σ₀ hσ₀ ↦ ?_, fun h n σ₀ hσ₀ ↦ ?_⟩
+  · obtain ⟨σ, hσ⟩ := h (σ₀ ≫ q) (by simp [hσ₀])
+    have := hq ∂Δ[n + 1].ι (monomorphisms.infer_property _)
+    have sq : CommSq σ₀ ∂Δ[n + 1].ι q σ := ⟨hσ⟩
+    exact ⟨sq.lift, sq.fac_left.symm⟩
+  · -- Lift the boundary to `X`, with first vertex `x`.
+    have hv : Mono (const (boundary.vertex n 0) : Δ[0] ⟶ (∂Δ[n + 1] : SSet.{u})) :=
+      stdSimplex.isTerminalObj₀.mono_from _
+    have := hq (const (boundary.vertex n 0) : Δ[0] ⟶ (∂Δ[n + 1] : SSet.{u}))
+      (monomorphisms.infer_property _)
+    have sq : CommSq (const x) (const (boundary.vertex n 0) : Δ[0] ⟶ _) q σ₀ :=
+      ⟨by rw [const_comp, const_comp, hσ₀]⟩
+    have hl := sq.fac_left
+    rw [const_comp] at hl
+    obtain ⟨σ, hσ⟩ := h sq.lift (by simpa only [yonedaEquiv_const] using congrArg yonedaEquiv hl)
+    exact ⟨σ ≫ q, by rw [← reassoc_of% hσ, sq.fac_right]⟩
+
+open MorphismProperty in
+/-- Trivial fibrations preserve and reflect terminal vertices. -/
+lemma isTerminalVertex_app_iff_of_rlp_monomorphisms {q : X ⟶ Y}
+    (hq : (monomorphisms SSet.{u}).rlp q) (x : X _⦋0⦌) :
+    Y.IsTerminalVertex (q.app _ x) ↔ X.IsTerminalVertex x := by
+  rw [← isInitialVertex_op_iff, ← isInitialVertex_op_iff,
+    ← isInitialVertex_app_iff_of_rlp_monomorphisms ((rlp_monomorphisms_opFunctor_map_iff q).2 hq)]
+  simp [opFunctor_map]
+
+/-- A simplicial set with an initial vertex is weakly contractible. -/
+lemma IsInitialVertex.isWeaklyContractible {x : X _⦋0⦌} (hx : X.IsInitialVertex x) :
+    IsWeaklyContractible X := by
+  -- A section of the trivial fibration `X_{x/} ⟶ X` is a cone `Δ[0] ⋆ X ⟶ X` with cone point `x`
+  -- which is the identity on `X`. Restricted to the cylinder, it is a contraction of `X`.
+  have := isSplitEpi_of_rlp_monomorphisms ((isInitialVertex_iff_rlp_monomorphisms_π x).1 hx)
+  let s := section_ (coslice.π (yonedaEquiv.symm x))
+  let τ := coslice.homEquiv s
+  have hs : join.inr _ _ ≫ τ.val = 𝟙 X :=
+    (coslice.comp_π s).symm.trans (IsSplitEpi.id (coslice.π (yonedaEquiv.symm x)))
+  refine .of_homotopy (x := x) (.mk' (join.cylinderToCone X ≫ τ.val) ?_ ?_)
+  · rw [join.ι₀_cylinderToCone_assoc, τ.property, yonedaEquiv_symm_zero, comp_const]
+  · rw [join.ι₁_cylinderToCone_assoc, hs]
+
+/-- A simplicial set with a terminal vertex is weakly contractible. -/
+lemma IsTerminalVertex.isWeaklyContractible {x : X _⦋0⦌} (hx : X.IsTerminalVertex x) :
+    IsWeaklyContractible X :=
+  (isWeaklyContractible_op_iff X).1 ((isInitialVertex_op_iff x).2 hx).isWeaklyContractible
 
 /-- Every vertex of a terminal simplicial set, such as `Δ[0]`, is initial. -/
 lemma isInitialVertex_of_isTerminal (hX : IsTerminal X) (x : X _⦋0⦌) : X.IsInitialVertex x :=

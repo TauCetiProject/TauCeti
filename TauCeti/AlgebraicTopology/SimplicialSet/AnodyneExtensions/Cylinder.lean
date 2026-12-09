@@ -29,6 +29,11 @@ against the pushout-product of `i` with `Λ[1, k] ⟶ Δ[1]`, the inclusion of
 in Tau Ceti), following the proof by Joël Riou and Jack McKoen in Mathlib that it is anodyne
 (`SSet.anodyneExtensions_pushoutObjObjι`).
 
+Consequently, a monomorphism `i : A ⟶ B` is right anodyne as soon as there is a homotopy from the
+identity of `B` to a map into `A` which preserves `A` throughout
+(`SSet.rightAnodyneExtensions.of_homotopy`): lifting such a homotopy backwards along a right
+fibration solves every lifting problem of `i` against it.
+
 ## References
 
 * P. Gabriel and M. Zisman, *Calculus of fractions and homotopy theory*, Ergebnisse der
@@ -166,5 +171,26 @@ theorem exists_lift_cylinder_ι₁_of_mono {A B X Y : SSet.{u}} (i : A ⟶ B) [M
     exists_lift_cylinderEnd 1 i p H g L
       (by simpa only [cylinderEnd, lift_const_one_eq_comp_ι₁, Category.id_comp] using hg)
       hL (by simpa only [cylinderEnd, lift_const_one_eq_comp_ι₁, Category.id_comp] using hgL)
+
+/-- A monomorphism `i : A ⟶ B` is right anodyne if there is a homotopy `H` from the identity of `B`
+to a map `i ∘ r` with values in `A`, whose restriction to `A` takes values in `A`. -/
+lemma rightAnodyneExtensions.of_homotopy {A B : SSet.{u}} {i : A ⟶ B} [Mono i] (H : B ⊗ Δ[1] ⟶ B)
+    (h₀ : ι₀ ≫ H = 𝟙 B) (r : B ⟶ A) (hr : ι₁ ≫ H = r ≫ i) (k : A ⊗ Δ[1] ⟶ A)
+    (hk : i ▷ Δ[1] ≫ H = k ≫ i) : rightAnodyneExtensions i := by
+  rw [rightAnodyneExtensions_eq_llp]
+  intro E S p hp
+  have : RightFibration p := ⟨hp⟩
+  refine ⟨fun {a b} sq ↦ ?_⟩
+  have hrk : i ≫ r = ι₁ ≫ k := by
+    rw [← cancel_mono i, Category.assoc, Category.assoc, ← hr, ← hk, ι₁_comp_assoc]
+  have hk₀ : ι₀ ≫ k = 𝟙 A := by
+    rw [← cancel_mono i, Category.assoc, ← hk, ι₀_comp_assoc, h₀, Category.comp_id,
+      Category.id_comp]
+  -- Lift the homotopy `H ≫ b` backwards from `r ≫ a`, extending `k ≫ a`, and restrict to its start.
+  obtain ⟨L, -, hL, hLp⟩ := exists_lift_cylinder_ι₁_of_mono i p (H ≫ b) (r ≫ a) (k ≫ a)
+    (by simp [sq.w, reassoc_of% hr]) (by simp [sq.w, reassoc_of% hk]) (by rw [reassoc_of% hrk])
+  refine ⟨⟨ι₀ ≫ L, ?_, ?_⟩⟩
+  · rw [← ι₀_comp_assoc, hL, reassoc_of% hk₀]
+  · rw [Category.assoc, hLp, reassoc_of% h₀]
 
 end SSet

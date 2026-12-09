@@ -16,9 +16,12 @@ A map `f : K ⟶ L` of simplicial sets is *final* (`SSet.IsFinal`) if, for every
 the fibre product `K ×_L L_{y/}` of `f` with the projection from the coslice under `y` is weakly
 contractible (`SSet.IsWeaklyContractible`). For `L` a quasicategory, Joyal's Theorem A (HTT
 Theorem 4.1.3.1) identifies these maps with Lurie's cofinal maps (HTT Definition 4.1.1.1), along
-which restriction of cocones is a categorical equivalence (HTT Proposition 4.1.1.8), so that
-restricting a diagram along a final map does not change its colimits. Neither comparison is proved
-here.
+which restriction of cocones is a categorical equivalence (HTT Proposition 4.1.1.8). Neither
+comparison is proved here. What is proved is that final maps into a quasicategory are the right
+anodyne maps followed by trivial fibrations (`SSet.isFinal_iff_exists_rightAnodyneExtensions_comp`,
+in `TauCeti.AlgebraicTopology.Quasicategory.Final.RightAnodyne`), and that restricting a diagram
+along such a map does not change its colimits (`SSet.coslice.isColimit_map_iff_of_isFinal`, in
+`TauCeti.AlgebraicTopology.Quasicategory.Final.Colimit`).
 
 Since weakly contractible simplicial sets are nonempty, a final map is in particular reachable from
 every vertex: for every vertex `y` of `L` there is an edge from `y` to a vertex in the image of `f`

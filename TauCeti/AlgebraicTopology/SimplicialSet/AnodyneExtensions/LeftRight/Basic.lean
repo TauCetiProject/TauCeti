@@ -30,8 +30,12 @@ the projections from the coslices and slices of a quasicategory to it are left a
 fibrations, and they underlie the Yoneda embedding, the theory of final maps and straightening.
 Reversing the vertices of simplices exchanges the horns `Λ[n, i]` and `Λ[n, i.rev]`, so the
 opposite functor `SSet.opFunctor` exchanges left and right fibrations
-(`SSet.leftFibration_opFunctor_map_iff`, `SSet.rightFibration_opFunctor_map_iff`).
+(`SSet.leftFibration_opFunctor_map_iff`, `SSet.rightFibration_opFunctor_map_iff`), and left and
+right anodyne extensions (`SSet.leftAnodyneExtensions_opFunctor_map_iff`,
+`SSet.rightAnodyneExtensions_opFunctor_map_iff`).
 
+By the small object argument, every map factors functorially as a left (resp. right) anodyne
+extension followed by a left (resp. right) fibration.
 As for Mathlib's inner anodyne extensions, the small object argument identifies left (resp.
 right) anodyne extensions with the retracts of transfinite compositions of pushouts of
 coproducts of left (resp. right) horn inclusions. A regular pairing of a subcomplex in the sense
@@ -293,6 +297,26 @@ lemma innerAnodyneExtensions_le_rightAnodyneExtensions :
     innerAnodyneExtensions.{u} ≤ rightAnodyneExtensions :=
   antitone_llp (antitone_rlp innerHornInclusions_le_rightHornInclusions)
 
+/-- The opposite functor exchanges left and right anodyne extensions: the opposite of `i` is a right
+anodyne extension exactly when `i` is a left anodyne extension. -/
+theorem rightAnodyneExtensions_opFunctor_map_iff {A B : SSet.{u}} (i : A ⟶ B) :
+    rightAnodyneExtensions (opFunctor.map i) ↔ leftAnodyneExtensions i := by
+  refine ⟨fun hi X Y p hp ↦ ?_, fun hi X Y p hp ↦ ?_⟩
+  · have : LeftFibration p := ⟨hp⟩
+    exact (opFunctor.hasLiftingProperty_iff_of_isEquivalence i p).1 (hi.hasLiftingProperty _)
+  · have : RightFibration p := ⟨hp⟩
+    have : LeftFibration (opEquivalence.inverse.map p) :=
+      (leftFibration_opFunctor_map_iff p).2 inferInstance
+    exact (opEquivalence.toAdjunction.hasLiftingProperty_iff i p).2 (hi.hasLiftingProperty _)
+
+/-- The opposite functor exchanges left and right anodyne extensions: the opposite of `i` is a left
+anodyne extension exactly when `i` is a right anodyne extension. -/
+theorem leftAnodyneExtensions_opFunctor_map_iff {A B : SSet.{u}} (i : A ⟶ B) :
+    leftAnodyneExtensions (opFunctor.map i) ↔ rightAnodyneExtensions i := by
+  rw [← rightAnodyneExtensions_opFunctor_map_iff]
+  exact rightAnodyneExtensions.arrow_mk_iso_iff
+    (Arrow.isoMk (opFunctorCompOpFunctorIso.app A) (opFunctorCompOpFunctorIso.app B))
+
 lemma leftAnodyneExtensions_le_anodyneExtensions :
     leftAnodyneExtensions.{u} ≤ anodyneExtensions :=
   antitone_llp (antitone_rlp leftHornInclusions_le_J)
@@ -340,6 +364,18 @@ instance : HasSmallObjectArgument.{u} leftHornInclusions.{u} where
 
 instance : HasSmallObjectArgument.{u} rightHornInclusions.{u} where
   exists_cardinal := ⟨.aleph0, inferInstance, inferInstance, inferInstance⟩
+
+/-- Every map of simplicial sets factors functorially as a left anodyne extension followed by a
+left fibration. -/
+instance : HasFunctorialFactorization leftAnodyneExtensions.{u} leftFibrations.{u} := by
+  rw [leftAnodyneExtensions_eq_llp_rlp, leftFibrations_eq_rlp]
+  infer_instance
+
+/-- Every map of simplicial sets factors functorially as a right anodyne extension followed by a
+right fibration. -/
+instance : HasFunctorialFactorization rightAnodyneExtensions.{u} rightFibrations.{u} := by
+  rw [rightAnodyneExtensions_eq_llp_rlp, rightFibrations_eq_rlp]
+  infer_instance
 
 /-- Left anodyne extensions are the retracts of transfinite compositions of pushouts of
 coproducts of left horn inclusions. -/

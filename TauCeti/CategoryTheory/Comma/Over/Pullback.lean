@@ -5,6 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Adjunction.FullyFaithful
+public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
+public import Mathlib.CategoryTheory.Monoidal.Closed.Basic
 public import Mathlib.CategoryTheory.Functor.ReflectsIso.Jointly
 public import Mathlib.CategoryTheory.MorphismProperty.Limits
 public import TauCeti.CategoryTheory.Comma.Over
@@ -65,6 +68,10 @@ base change is its composite with the first pullback projection
 morphisms out of `A` exactly when precomposition with the counit of `Over.map f ⊣ Over.pullback f`
 at `A` is (`CategoryTheory.Over.bijective_pullback_map_iff_bijective_counit_comp`).
 
+When the slice over `B` is cartesian closed, base change along `f : A ⟶ B` followed by the
+forgetful functor is a left adjoint
+(`CategoryTheory.Over.isLeftAdjoint_pullback_comp_forget_of_monoidalClosed`).
+
 Finally, `CategoryTheory.IsPullback.overPullbackCompMapIso` is the Beck–Chevalley isomorphism of a
 pullback square `fst ≫ f = snd ≫ g`: `Over.pullback fst ⋙ Over.map snd ≅ Over.map f ⋙
 Over.pullback g`. Consequently base change along `fst` is bijective on morphisms `B ⟶ f^* A`
@@ -86,6 +93,38 @@ namespace CategoryTheory
 namespace Over
 
 variable {C : Type u} [Category.{v} C]
+
+section MonoidalClosed
+
+open MonoidalCategory
+
+attribute [local instance] Over.cartesianMonoidalCategory Over.braidedCategory
+
+/-- For a morphism `f : A ⟶ B` in a category with pullbacks and binary products whose slice over
+`B` is cartesian closed, the functor sending an object `P` over `B` to the pullback `P ×_B A` is a
+left adjoint: it is the product with `f` in the slice over `B` followed by the forgetful functor,
+and both have right adjoints. -/
+theorem isLeftAdjoint_pullback_comp_forget_of_monoidalClosed [HasPullbacks C] [HasBinaryProducts C]
+    {A B : C} (f : A ⟶ B) [MonoidalClosed (Over B)] :
+    (Over.pullback f ⋙ Over.forget A).IsLeftAdjoint := by
+  -- The base change `P ×_B A` is the product of `P` and `A` in the category of objects over `B`:
+  -- both are the chosen pullback of `P ⟶ B` and `f`, so the components are identities.
+  let e₀ : Over.pullback f ⋙ Over.forget A ≅ tensorRight (Over.mk f) ⋙ Over.forget B :=
+    NatIso.ofComponents (fun _ ↦ Iso.refl _) (fun g ↦ by
+      apply pullback.hom_ext
+      · simp only [Functor.comp_map, forget_map, Iso.refl_hom, Category.comp_id, Category.id_comp,
+          mk_hom, pullback_map_left, pullback.lift_fst]
+        exact (whiskerRight_left_fst (R := Over.mk f) g).symm
+      · simp only [Functor.comp_map, forget_map, Iso.refl_hom, Category.comp_id, Category.id_comp,
+          mk_hom, pullback_map_left, pullback.lift_snd]
+        exact (whiskerRight_left_snd (R := Over.mk f) g).symm)
+  let e : Over.pullback f ⋙ Over.forget A ≅ tensorLeft (Over.mk f) ⋙ Over.forget B :=
+    e₀ ≪≫ Functor.isoWhiskerRight (BraidedCategory.tensorLeftIsoTensorRight (Over.mk f)).symm
+      (Over.forget B)
+  exact (((ihom.adjunction (Over.mk f)).comp (Over.forgetAdjStar B)).ofNatIsoLeft
+    e.symm).isLeftAdjoint
+
+end MonoidalClosed
 
 /-- Pullback symmetry identifies the pullback map with the base first and the underlying
 morphism obtained by applying `Over.pullback`. -/
