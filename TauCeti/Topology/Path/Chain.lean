@@ -36,7 +36,7 @@ theorem exists_injective_path_of_chain {X : Type*} [TopologicalSpace X] {n : ℕ
     refine ⟨γ 0, hγ 0, ?_⟩
     ext z
     exact ⟨fun hz => mem_iUnion.mpr ⟨0, hz⟩,
-      fun hz => let ⟨i, hi⟩ := mem_iUnion.mp hz; Subsingleton.elim i 0 ▸ hi⟩
+      fun hz => let ⟨i, hi⟩ := mem_iUnion.mp hz; (show i = 0 from Fin.ext (by omega)) ▸ hi⟩
   | succ n ih =>
     obtain ⟨δ, hδ, hr⟩ := ih (fun i => c i.castSucc) (fun i => γ i.castSucc)
       (fun i => hγ i.castSucc) (fun i j hij => hmeet i.castSucc j.castSucc hij)
