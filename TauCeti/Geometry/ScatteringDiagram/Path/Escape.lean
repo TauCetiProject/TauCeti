@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.ScatteringDiagram.Path.Consistency
 public import TauCeti.Analysis.Convex.Polyhedron.Escape
-import Mathlib.Analysis.Normed.Module.Convex
 import TauCeti.Analysis.Convex.Topology
 
 /-!
@@ -35,7 +34,7 @@ Original copyright (c) 2026 Mei contributors.
 
 public section
 
-open Set Filter Metric TauCeti.WallComplement
+open Set Filter Metric
 
 namespace TauCeti.AdmissiblePLPath
 
@@ -43,44 +42,10 @@ variable {V ι G : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [Finite ι]
   {W : ι → Set V} {ν : ι → V →ₗ[ℝ] ℝ} {label : ι → G}
   {hcomm : ∀ i j, affineSpan ℝ (W i) = affineSpan ℝ (W j) → Commute (label i) (label j)}
 
-private theorem segment_product_eq_one {x y : WallComplement W} (e : x ⟶ y)
-    (hseg : ∀ p ∈ segment ℝ x.val y.val, ∀ i, label i ≠ 1 → p ∉ W i) :
-    segmentPathProduct ν label hcomm e = 1 := by
-  rw [segmentPathProduct_def]
-  apply List.prod_eq_one
-  intro g hg
-  obtain ⟨t, -, rfl⟩ := List.mem_map.mp hg
-  rw [crossingEventProduct_eq_crossingWalls]
-  refine Finset.noncommProd_induction _ _ _ (· = 1) (by simp_all) rfl fun i hi => ?_
-  obtain ⟨ht, hti⟩ := mem_crossings x y i t |>.mp (mem_crossingWalls x y t i |>.mp hi)
-  have he : label i = 1 := by
-    by_contra hne
-    exact hseg _ (lineMap_mem_segment ℝ x.val y.val ht) i hne hti
-  simp [he]
-
-private theorem exists_product_eq_one_of_segment_subset
-    (hpoly : ∀ i, IsConvexPolyhedron (W i))
-    (hdim : ∀ i, Module.finrank ℝ (affineSpan ℝ (W i)).direction + 1 = Module.finrank ℝ V)
-    {U : Set V} (hU : IsOpen U) (havoid : ∀ p ∈ U, ∀ i, label i ≠ 1 → p ∉ W i)
-    {x y : WallComplement W} (hseg : segment ℝ x.val y.val ⊆ U) :
-    ∃ p : AdmissiblePLPath x y, p.wallPathProduct ν label hcomm = 1 := by
-  obtain ⟨ε, hε, hthick⟩ := (isCompact_segment ℝ x.val y.val).exists_thickening_subset_open hU hseg
-  have hsub := self_subset_thickening hε (segment ℝ x.val y.val)
-  have hx := hsub (left_mem_segment ℝ x.val y.val)
-  have hy := hsub (right_mem_segment ℝ x.val y.val)
-  obtain ⟨z, hz, hzoff, htrans, hreg⟩ :=
-    exists_mem_open_two_transverse_lineMaps W hpoly hdim x.notMem y.notMem
-      isOpen_thickening ⟨x.val, hx⟩
-  let w : WallComplement W := ⟨z, hzoff⟩
-  let e : x ⟶ w := ⟨⟨fun i _ => (htrans i).1, fun t _ => (hreg t).1⟩⟩
-  have hyw : AdmissibleSegment y w := ⟨fun i _ => (htrans i).2, fun t _ => (hreg t).2⟩
-  let f : w ⟶ y := ⟨hyw.symm⟩
-  have hconv := (convex_segment (𝕜 := ℝ) x.val y.val).thickening ε
-  have he : segmentPathProduct ν label hcomm e = 1 :=
-    segment_product_eq_one e fun p hp => havoid p (hthick (hconv.segment_subset hx hz hp))
-  have hf : segmentPathProduct ν label hcomm f = 1 :=
-    segment_product_eq_one f fun p hp => havoid p (hthick (hconv.segment_subset hz hy hp))
-  exact ⟨e.toPath.comp f.toPath, by simp [he, hf]⟩
+private theorem lineMap_self_add_smul {E : Type*} [AddCommGroup E] [Module ℝ E]
+    (p v : E) (s t : ℝ) : AffineMap.lineMap p (p + t • v) s = p + (s * t) • v := by
+  simp only [AffineMap.lineMap_apply_module', add_sub_cancel_left, smul_smul]
+  exact add_comm _ _
 
 private theorem exists_far_translate (hpoly : ∀ i, IsConvexPolyhedron (W i))
     {a b v : V} (ha : ∀ i, a ∉ affineSpan ℝ (W i)) (hb : ∀ i, b ∉ affineSpan ℝ (W i))
@@ -93,11 +58,11 @@ private theorem exists_far_translate (hpoly : ∀ i, IsConvexPolyhedron (W i))
     apply eventually_all.mpr
     intro i
     have hs := (affineSpan ℝ (W i)).subsingleton_preimage_of_notMem
-      (AffineMap.lineMap p (v +ᵥ p)) (t₀ := 0)
+      (AffineMap.lineMap p (p + v)) (t₀ := 0)
       (by simpa only [AffineMap.lineMap_apply_zero] using hp i)
     filter_upwards [atTop_le_cofinite hs.finite.eventually_cofinite_notMem] with t ht
-    have hline : AffineMap.lineMap p (v +ᵥ p) t = p + t • v := by
-      rw [AffineMap.lineMap_vadd_apply, vadd_eq_add, add_comm]
+    have hline : AffineMap.lineMap p (p + v) t = p + t • v := by
+      simpa only [one_smul, mul_one] using lineMap_self_add_smul p v t 1
     exact fun h => ht (by simpa only [Set.mem_preimage, AffineSubspace.mem_coe, hline] using h)
   have he := eventually_all.mpr fun i : {i // label i ≠ 1} =>
     (hpoly i).eventually_forall_notMem_add_smul (hrec i i.property) (isCompact_segment ℝ a b)
@@ -120,7 +85,7 @@ theorem exists_wallPathProduct_eq_one_of_notMem_recessionCone
     simp [U, Subtype.forall]
   have connect {a b : WallComplement W} (hab : segment ℝ a.val b.val ⊆ U) :
       ∃ q : AdmissiblePLPath a b, q.wallPathProduct ν label hcomm = 1 :=
-    exists_product_eq_one_of_segment_subset hpoly hdim hU (fun p => (hU_iff p).mp) hab
+    exists_wallPathProduct_eq_one_of_segment_subset hpoly hdim hU (fun p => (hU_iff p).mp) hab
   rcases isEmpty_or_nonempty ι with hι | hι
   · exact connect fun p _ => (hU_iff p).mpr fun i => isEmptyElim i
   let : FiniteDimensional ℝ V := .of_finrank_pos (by have := hdim (Classical.arbitrary ι); omega)
@@ -145,17 +110,16 @@ theorem exists_wallPathProduct_eq_one_of_notMem_recessionCone
     refine (hU_iff _).mpr fun i hi hz => hp i ?_
     have hdir := (affineSpan ℝ (W i)).direction.smul_mem (s * t) (hpar i hi)
     apply (AffineSubspace.vadd_mem_iff_mem_of_mem_direction hdir).mp
-    have hz' := subset_affineSpan ℝ _ hz
-    rw [add_comm p, ← vadd_eq_add, AffineMap.lineMap_vadd_apply, smul_smul] at hz'
-    exact hz'
+    simpa only [lineMap_self_add_smul, vadd_eq_add, add_comm ((s * t) • v) p,
+      AffineSubspace.mem_coe] using
+      subset_affineSpan ℝ _ hz
   -- Each of the five segments admits a detour inside the open set `U`.
   obtain ⟨p₁, hp₁⟩ := connect (a := x) (b := a₀) hxa
   obtain ⟨p₂, hp₂⟩ := connect (a := a₀) (b := a₁) (side ha)
   have hacross : segment ℝ (a + t • v) (b + t • v) ⊆ U := by
-    rw [add_comm a, add_comm b, ← segment_translate_image]
-    refine image_subset_iff.mpr fun p hp => ?_
-    have h := (hU_iff _).mpr (hab p hp)
-    simpa only [Set.mem_preimage, add_comm] using h
+    rw [add_comm a (t • v), add_comm b (t • v), ← segment_translate_image]
+    rintro _ ⟨p, hp, rfl⟩
+    simpa only [add_comm (t • v) p] using (hU_iff _).mpr (hab p hp)
   obtain ⟨p₃, hp₃⟩ := connect (a := a₁) (b := b₁) hacross
   obtain ⟨p₄, hp₄⟩ := connect (a := b₁) (b := b₀) (by rw [segment_symm]; exact side hb)
   obtain ⟨p₅, hp₅⟩ := connect (a := b₀) (b := y) (by rw [segment_symm]; exact hyb)
