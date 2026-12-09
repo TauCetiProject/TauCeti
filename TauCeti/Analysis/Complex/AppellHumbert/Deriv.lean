@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Complex.AppellHumbert.Basic
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Complex.CauchyIntegral
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 
 /-!
 # Derivatives of theta functions of one variable
@@ -16,9 +15,10 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 Let `D = (B, χ)` be an Appell–Humbert datum for a subgroup `L` of `ℂ`, with factor of automorphy
 `e_l (z) = χ (l) exp (B (l, z) + B (l, l) / 2)`. Differentiating the law `f (z + l) = e_l (z) f (z)`
 of a theta function `f` of `D` gives `f' (z + l) = e_l (z) (f' (z) + B (l, 1) f (z))`
-(`TauCeti.AppellHumbertData.deriv_apply_add_of_mem_thetaSpace`). The correction term depends only
-on the form `B`, so for theta functions `f`, `g` of two data with the same form, the Wronskian
-`f' g - f g'` is a theta function of the sum of the data
+(`TauCeti.AppellHumbertData.deriv_apply_add_of_mem_thetaSpace`). The correction term `B (l, 1)`
+depends only on the form, so for theta functions `f`, `g` of two data whose forms agree at `(l, 1)`
+for every period `l`, for instance two data with the same form, the Wronskian `f' g - f g'` is a
+theta function of the sum of the data
 (`TauCeti.AppellHumbertData.deriv_mul_sub_mul_deriv_mem_thetaSpace_add`). For the sigma function `σ`
 and the theta function `θ` of a lattice with a point of order two, this makes the function
 `σ (σ' θ - σ θ' - c σ θ)` a theta function of degree three.
@@ -54,9 +54,11 @@ theorem deriv_apply_add_of_mem_thetaSpace (hf : f ∈ D.thetaSpace) (l : L) (z :
   ring
 
 /-- **The Wronskian of theta functions**: if `f` and `g` are theta functions of one variable for
-two data with the same form, then `f' g - f g'` is a theta function of the sum of the data. -/
-theorem deriv_mul_sub_mul_deriv_mem_thetaSpace_add (h : D.form = D'.form) (hf : f ∈ D.thetaSpace)
-    (hg : g ∈ D'.thetaSpace) : deriv f * g - f * deriv g ∈ (D + D').thetaSpace := by
+two data whose forms agree at `(l, 1)` for every period `l`, then `f' g - f g'` is a theta function
+of the sum of the data. -/
+theorem deriv_mul_sub_mul_deriv_mem_thetaSpace_add (h : ∀ l : L, D.form l 1 = D'.form l 1)
+    (hf : f ∈ D.thetaSpace) (hg : g ∈ D'.thetaSpace) :
+    deriv f * g - f * deriv g ∈ (D + D').thetaSpace := by
   have hf' := differentiable_of_mem_thetaSpace hf
   have hg' := differentiable_of_mem_thetaSpace hg
   refine (mem_thetaSpace_iff _).mpr ⟨(hf'.deriv.mul hg').sub (hf'.mul hg'.deriv), fun l z ↦ ?_⟩

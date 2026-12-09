@@ -15,10 +15,12 @@ import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion
 
 Let `Λ` be the lattice of a period pair `L`, of covolume `A`, with reduced sigma function `σ`
 (`PeriodPair.reducedSigma`), Hermitian form `H (z, u) = z ū / A`, sign `ε` (`ZLattice.sigmaSign`,
-`1` exactly on `2Λ`) and Weierstrass function `℘`. For a point `t ∈ ℂ`, typically a point of order
-two (`t ∉ Λ`, `2 t ∈ Λ`), and `a₁ ∈ ℂ`, this file defines the objects attached to `(Λ, t, a₁)`
-in the theory of the theta functions of elliptic curves with complex multiplication, where
-`(Λ, t, a₁)` is moreover a normalised pointed lattice (`PeriodPair.IsNormalizedPointed`).
+`1` exactly on `2Λ`) and Weierstrass function `℘`. This file defines the objects attached to
+`(Λ, t, a₁)` in the theory of the theta functions of elliptic curves with complex multiplication.
+They are defined for an arbitrary point `t ∈ ℂ` and parameter `a₁ ∈ ℂ`, with the hypotheses
+`t ∉ Λ` and `2 t ∈ Λ` assumed result by result; they are intended for later specialisation to
+normalised pointed lattices (`PeriodPair.IsNormalizedPointed`), where `t` is a point of order two
+(`t ∉ Λ`, `2 t ∈ Λ`).
 
 * The **multiplier** `χ (l) = ε (l) exp (2πi Im (conj(l) t) / A)` on `Λ`
   (`PeriodPair.pointedMultiplier`), an Appell–Humbert multiplier for `H`
@@ -26,8 +28,9 @@ in the theory of the theta functions of elliptic curves with complex multiplicat
   `(H, χ)` (`PeriodPair.pointedData`). The **sections of degree `m`** are the theta functions of
   degree `m` for `χ`, that is, `(m • L.pointedData t).thetaSpace`.
 * The **theta function** `θ (z) = exp (-(π / A) conj(t) z) σ (z + t) / σ (t)`
-  (`PeriodPair.pointedTheta`), the twisted translate `T_t σ` of `σ` by `t`, normalised by its value
-  at `0` (`PeriodPair.pointedTheta_eq_smul_twistedTranslate`).
+  (`PeriodPair.pointedTheta`), the twisted translate `T_t σ` of `σ` by `t` scaled by the inverse of
+  its value at `0` (`PeriodPair.pointedTheta_eq_smul_twistedTranslate`). For `t ∉ Λ` this
+  normalises it to `θ (0) = 1`; for `t ∈ Λ`, where `σ (t) = 0`, it is the zero function.
 * The **coordinates** `x (z) = ℘ (z + t) - ℘ (t)` and `y (z) = (℘' (z + t) - a₁ x (z)) / 2`
   (`PeriodPair.pointedX`, `PeriodPair.pointedY`), the entire function
   `G = σ (σ' θ - σ (θ' + (a₁ / 2) θ))` (`PeriodPair.pointedG`), and the **monomials**
@@ -64,9 +67,7 @@ with origin at the image of `t`, and `G = y θ³`; these identities are not prov
   `New.CMLattice.theta_neg`, `New.CMLattice.theta_eq_zero_iff`,
   `New.CMLattice.twistedTranslate_theta_of_mem` and `New.CMLattice.monomialSection_mem`, of the
   files `src/Lib/CM/Sigma/Basic.lean` and `src/Lib/CM/Sigma/ThetaSections.lean` of grh-lean
-  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC); the statements
-  and proofs here are written independently, for a period pair and a point `t` with only the
-  hypotheses each statement needs.
+  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC).
 -/
 
 public section
@@ -176,9 +177,10 @@ theorem mem_thetaSpace_nsmul_pointedData_iff (m : ℕ) {f : ℂ → ℂ} :
 
 /-- The **theta function** `θ (z) = exp (-(π / A) conj(t) z) σ (z + t) / σ (t)` of the lattice of
 `L` at the point `t`, where `σ` is the reduced sigma function and `A` the covolume. It is the
-twisted translate `T_t σ` normalised by its value at `0`
+twisted translate `T_t σ` scaled by the inverse of its value at `0`
 (`PeriodPair.pointedTheta_eq_smul_twistedTranslate`), and a section of degree one
-(`PeriodPair.pointedTheta_mem_thetaSpace`). -/
+(`PeriodPair.pointedTheta_mem_thetaSpace`). For `t ∉ Λ` it is normalised by `θ (0) = 1`
+(`PeriodPair.pointedTheta_zero`); for `t ∈ Λ`, where `σ (t) = 0`, it is the zero function. -/
 def pointedTheta (z : ℂ) : ℂ :=
   exp (-(π / ZLattice.covolume L.lattice * (conj t * z))) * L.reducedSigma (z + t) /
     L.reducedSigma t
@@ -188,7 +190,8 @@ theorem pointedTheta_def (z : ℂ) : L.pointedTheta t z =
     exp (-(π / ZLattice.covolume L.lattice * (conj t * z))) * L.reducedSigma (z + t) /
       L.reducedSigma t := (rfl)
 
-/-- **`θ` is the normalised twisted translate of `σ` by `t`**: `θ = (T_t σ) / (T_t σ) (0)`. -/
+/-- **`θ` is the twisted translate of `σ` by `t` scaled by the inverse of its value at `0`**:
+`θ = ((T_t σ) (0))⁻¹ • T_t σ`. -/
 theorem pointedTheta_eq_smul_twistedTranslate :
     L.pointedTheta t =
       ((ZLattice.sigmaSignData L.lattice).twistedTranslate t L.reducedSigma 0)⁻¹ •
@@ -226,14 +229,20 @@ theorem pointedTheta_zero (ht : t ∉ L.lattice) : L.pointedTheta t 0 = 1 := by
   simp [pointedTheta_def, hσ]
 
 /-- **`θ` is even** when `2 t ∈ Λ`. -/
+@[simp]
 theorem pointedTheta_neg (h2t : 2 * t ∈ L.lattice) (z : ℂ) :
     L.pointedTheta t (-z) = L.pointedTheta t z := by
   by_cases ht : t ∈ L.lattice
   · simp [pointedTheta_def, L.reducedSigma_eq_zero_iff.mpr ht]
   -- `σ` is odd, and its transformation law under the period `2 t` has the sign `ε (2 t) = -1`.
+  -- Applied at `z - t`, the law relates `σ (z + t)` to `σ (z - t)`, and oddness relates
+  -- `σ (z - t)` to `σ (-z + t)`; `hz₁`, `hz₂` and `hz₃` put the arguments in these shapes.
+  have hz₁ : z - t + 2 * t = z + t := by ring
+  have hz₂ : z - t + 2 * t / 2 = z := by ring
+  have hz₃ : -z + t = -(z - t) := by ring
   have h := L.reducedSigma_add_coe_of_div_two_notMem (z - t) (l := ⟨2 * t, h2t⟩)
     (by rwa [mul_div_cancel_left₀ t two_ne_zero])
-  rw [show z - t + 2 * t = z + t by ring, show z - t + 2 * t / 2 = z by ring] at h
+  rw [hz₁, hz₂] at h
   have he : exp (-(π / ZLattice.covolume L.lattice * (conj t * -z))) =
       exp (-(π / ZLattice.covolume L.lattice * (conj t * z))) *
         exp ((π / ZLattice.covolume L.lattice : ℝ) * conj (2 * t) * z) := by
@@ -242,16 +251,18 @@ theorem pointedTheta_neg (h2t : 2 * t ∈ L.lattice) (z : ℂ) :
     simp only [map_mul, map_ofNat]
     push_cast
     ring
-  rw [pointedTheta_def, pointedTheta_def, show -z + t = -(z - t) by ring, reducedSigma_neg, h, he]
+  rw [pointedTheta_def, pointedTheta_def, hz₃, reducedSigma_neg, h, he]
   ring
 
 /-- **The zeros of `θ`**: for `t ∉ Λ`, `θ (z) = 0` exactly when `z + t ∈ Λ`; for a point `t` of
 order two these are the points of `t + Λ`. -/
+@[simp]
 theorem pointedTheta_eq_zero_iff (ht : t ∉ L.lattice) {z : ℂ} :
     L.pointedTheta t z = 0 ↔ z + t ∈ L.lattice := by
   simp [pointedTheta_def, reducedSigma_eq_zero_iff, ht]
 
 /-- **The zeros of `θ` are simple**: for `t ∉ Λ` and `z + t ∈ Λ`, `θ` has order one at `z`. -/
+@[simp]
 theorem analyticOrderAt_pointedTheta (ht : t ∉ L.lattice) {z : ℂ} (hz : z + t ∈ L.lattice) :
     analyticOrderAt (L.pointedTheta t) z = 1 := by
   have hσ : L.reducedSigma t ≠ 0 := by rwa [Ne, reducedSigma_eq_zero_iff]
@@ -326,16 +337,19 @@ variable {t} in
 /-- **`G` is a section of degree three** when `2 t ∈ Λ`. -/
 theorem pointedG_mem_thetaSpace (h2t : 2 * t ∈ L.lattice) :
     L.pointedG t a₁ ∈ (3 • L.pointedData t).thetaSpace := by
-  -- The Wronskian `σ' θ - σ θ'` and `σ θ` are theta functions for `(H, ε) + (H, χ)`, and
-  -- `2 (H, ε) = 2 (H, χ)`.
+  -- The Wronskian `σ' θ - σ θ'` and `σ θ` are theta functions for `(H, ε) + (H, χ)`, so `G` is
+  -- one for `(H, ε) + ((H, ε) + (H, χ))`; as `2 (H, ε) = 2 (H, χ)`, that datum is `3 (H, χ)`.
   have hσ := L.reducedSigma_mem_thetaSpace_sigmaSignData
   have hθ := L.pointedTheta_mem_thetaSpace t
   have hG := AppellHumbertData.mul_mem_thetaSpace_add hσ (Submodule.sub_mem _
-    (AppellHumbertData.deriv_mul_sub_mul_deriv_mem_thetaSpace_add (L.form_pointedData t).symm
-      hσ hθ)
+    (AppellHumbertData.deriv_mul_sub_mul_deriv_mem_thetaSpace_add
+      (fun _ ↦ by rw [form_pointedData]) hσ hθ)
     (Submodule.smul_mem _ (a₁ / 2) (AppellHumbertData.mul_mem_thetaSpace_add hσ hθ)))
-  rw [← add_assoc, ← two_nsmul, ← L.two_nsmul_pointedData h2t,
-    show 2 • L.pointedData t + L.pointedData t = 3 • L.pointedData t by abel] at hG
+  have hD : ZLattice.sigmaSignData L.lattice + (ZLattice.sigmaSignData L.lattice +
+      L.pointedData t) = 3 • L.pointedData t := by
+    rw [← add_assoc, ← two_nsmul, ← L.two_nsmul_pointedData h2t]
+    abel
+  rw [hD] at hG
   convert hG using 1
   ext z
   simp only [pointedG_def, Pi.mul_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
