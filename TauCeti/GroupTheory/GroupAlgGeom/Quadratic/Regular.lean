@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.GroupAlgGeom.Discrimination
-public import TauCeti.GroupTheory.GroupAlgGeom.Quadratic.Basic
+public import TauCeti.GroupTheory.GroupAlgGeom.Quadratic.Solutions
 
 /-!
 # Regular standard quadratic equations

@@ -56,6 +56,11 @@ surjectivity on a barrelled `T₁` locally convex space directly to
 * `TauCeti.strongBidualEquivOfContinuousOfSurjective`, `TauCeti.strongBidualEquivOfSurjective`:
   topological linear isomorphisms `E ≃L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)` from surjectivity of
   evaluation.
+* `ContinuousLinearMap.predualOfSurjectiveApplyₗ`: a continuous linear map between the strong
+  duals of barrelled spaces has a predual when the source predual is a locally convex
+  `T₁` space with surjective evaluation into the strong bidual.
+  `ContinuousLinearMap.precomp_predualOfSurjectiveApplyₗ` identifies its strong transpose with
+  the original map.
 
 ## References
 
@@ -321,3 +326,51 @@ theorem toLinearMap_strongBidualEquivOfSurjective [T1Space E]
 end BarrelledRCLike
 
 end TauCeti
+
+namespace ContinuousLinearMap
+
+variable {𝕜 F₁ F₂ : Type*} [RCLike 𝕜]
+
+variable [AddCommGroup F₁] [Module 𝕜 F₁] [TopologicalSpace F₁] [IsTopologicalAddGroup F₁]
+  [ContinuousSMul 𝕜 F₁] [T1Space F₁] [Module ℝ F₁] [IsScalarTower ℝ 𝕜 F₁] [LocallyConvexSpace ℝ F₁]
+  [BarrelledSpace 𝕜 F₁]
+  [AddCommGroup F₂] [Module 𝕜 F₂] [TopologicalSpace F₂] [IsTopologicalAddGroup F₂]
+  [ContinuousSMul 𝕜 F₂] [BarrelledSpace 𝕜 F₂]
+
+/-- The predual map `F₂ →L[𝕜] F₁` of a continuous linear map
+`T : StrongDual 𝕜 F₁ →L[𝕜] StrongDual 𝕜 F₂` from the strong dual of a reflexive barrelled
+`T₁` locally convex space into the strong dual of a barrelled space, obtained by precomposing
+`T.precomp 𝕜` with canonical evaluation `TauCeti.strongEval 𝕜 F₂` and postcomposing with the
+inverse bidual equivalence on `F₁`. -/
+noncomputable def predualOfSurjectiveApplyₗ
+    (h₁ : Function.Surjective (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) :
+      F₁ → StrongDual 𝕜 (StrongDual 𝕜 F₁)))
+    (T : StrongDual 𝕜 F₁ →L[𝕜] StrongDual 𝕜 F₂) : F₂ →L[𝕜] F₁ :=
+  (TauCeti.strongBidualEquivOfSurjective h₁).symm.toContinuousLinearMap.comp
+    ((T.precomp 𝕜).comp (TauCeti.strongEval 𝕜 F₂))
+
+/-- At each point, the predual map applies the inverse bidual equivalence on `F₁` to
+`T.precomp 𝕜 (TauCeti.strongEval 𝕜 F₂ y)`. -/
+theorem predualOfSurjectiveApplyₗ_apply
+    (h₁ : Function.Surjective (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) :
+      F₁ → StrongDual 𝕜 (StrongDual 𝕜 F₁)))
+    (T : StrongDual 𝕜 F₁ →L[𝕜] StrongDual 𝕜 F₂) (y : F₂) :
+    T.predualOfSurjectiveApplyₗ h₁ y =
+      (TauCeti.strongBidualEquivOfSurjective h₁).symm
+        (T.precomp 𝕜 (TauCeti.strongEval 𝕜 F₂ y)) :=
+  (rfl)
+
+/-- The strong transpose of `T.predualOfSurjectiveApplyₗ h₁` is `T`. -/
+@[simp]
+theorem precomp_predualOfSurjectiveApplyₗ
+    (h₁ : Function.Surjective (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) :
+      F₁ → StrongDual 𝕜 (StrongDual 𝕜 F₁)))
+    (T : StrongDual 𝕜 F₁ →L[𝕜] StrongDual 𝕜 F₂) :
+    (T.predualOfSurjectiveApplyₗ h₁).precomp 𝕜 = T := by
+  ext φ y
+  let e₁ := TauCeti.strongBidualEquivOfSurjective h₁
+  rw [precomp_apply, comp_apply, predualOfSurjectiveApplyₗ_apply,
+    ← TauCeti.strongBidualEquivOfSurjective_apply_apply h₁, e₁.apply_symm_apply,
+    precomp_apply, comp_apply, TauCeti.strongEval_apply_apply]
+
+end ContinuousLinearMap

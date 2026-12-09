@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Degree.Defs
 public import TauCeti.RingTheory.Polynomial.Gauss.Valuation.ResidueField
 import TauCeti.RingTheory.Valuation.GeomSum
 
@@ -13,9 +12,9 @@ import TauCeti.RingTheory.Valuation.GeomSum
 # Gauss valuations under congruences modulo powers of `1 + X` minus one
 
 A congruence modulo `(1 + X) ^ (p ^ n) - 1`, up to multiplication by a power of `1 + X`,
-transfers a sufficiently large Gauss value to an evaluation on the disc. For a product of an
-initial polynomial and cleared Euler factors, a lower bound uses only the constant term of the
-initial polynomial and the leading coefficient of the product of Euler factors.
+transfers a sufficiently large Gauss value to an evaluation on the circle `v x = v c`.
+For a product of an initial polynomial and cleared Euler factors, a lower bound uses only the
+constant term of the initial polynomial and the leading coefficient of the product of Euler factors.
 
 This is the polynomial estimate used in
 `New.Selmer.StickelbergerSystem.exists_point_ellVal_universalChar_le` in
@@ -35,7 +34,7 @@ open Polynomial
 quotient has Gauss valuation at most one and `r^(n+1)`, an upper bound for the value of the
 modulus at radius `v p ≤ r ≤ 1`, is strictly smaller than the value of `Q`. The factor
 `(1 + X)^k` does not affect the value on the unit disc. -/
-theorem gaussValuation_eq_of_one_add_X_pow_congruence {R Γ₀ : Type*} [CommRing R]
+theorem gaussValuation_eq_of_one_add_X_pow_congruence {R Γ₀ : Type*} [Ring R]
     [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation R Γ₀) {p : ℕ}
     {r : Γ₀} (hrp : v (p : R) ≤ r) (hr : r ≤ 1) {n k : ℕ} {P Q H : R[X]}
     (hcong : P - (1 + X) ^ k * Q = ((1 + X) ^ p ^ n - 1) * H)

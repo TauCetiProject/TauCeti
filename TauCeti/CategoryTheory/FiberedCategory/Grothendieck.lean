@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.FiberedCategory.Grothendieck
-public import TauCeti.CategoryTheory.FiberedCategory.FiberedInGroupoids
+public import TauCeti.CategoryTheory.FiberedCategory.Fibered.InGroupoids
 
 /-!
 # The Grothendieck construction of a pseudofunctor with groupoid fibers

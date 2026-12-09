@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import TauCeti.Analysis.ODE.Hill
 public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Analysis.Calculus.Deriv.Second
 
 /-!
-# Lamé's equation and its trigonometric and Dassios forms
+# Lamé's equation: Hill normalization, trigonometric and Dassios forms
 
 For a real modulus `k` with `k ^ 2 < 1` and real `ν`, **Lamé's equation** in Jacobi form
 (DLMF 29.2.1) is
@@ -20,13 +21,20 @@ For a real modulus `k` with `k ^ 2 < 1` and real `ν`, **Lamé's equation** in J
 
 that is, Hill's equation `w'' + (h + Q) w = 0` with the coefficient
 `Q(z) = −ν(ν + 1) k² sn²(z, k)`, here `lamePotential ν k z`. Changes of the independent variable
-turn it into other forms of the same equation; this file proves two of them.
+turn it into other forms of the same equation.
 
 ## Main results
 
 * `lamePotential_zero_modulus`, `lamePotential_zero_right`, `lamePotential_zero_left`,
   `lamePotential_neg_one`: the coefficient vanishes at `k = 0`, at `x = 0`, and for `ν = 0` and
   `ν = -1`.
+* `continuous_lamePotential` and `lamePotential_periodic_two_mul_legendreK`: the Lamé potential is
+  continuous and, for `k ^ 2 < 1`, has period `2 * legendreK k`.
+* `lamePotential_neg`, `lamePotential_even`, and `lamePotential_legendreK_sub`: the Lamé
+  potential is even for every real modulus and symmetric about `legendreK k` when `k ^ 2 < 1`.
+* `continuous_lameHillPotential` and `lameHillPotential_periodic`: the rescaled potential is
+  continuous and, for `k ^ 2 < 1`, has period `π`. `isHillSolution_lameHillPotential_iff` gives
+  the solution equivalence under rescaling, with eigenvalue multiplied by `lameScale k`.
 * `lame_jacobi_form_eq_trigonometric_form`: for `k ^ 2 < 1` and `w(z) = W(π/2 − am(z, k))`
   (DLMF 29.2.5, so that `cos φ = sn z`), with `W` differentiable near `φ = π/2 − am(z, k)` and
   `W′` differentiable at `φ`, the left side of Lamé's equation at `z` equals the left side
@@ -80,6 +88,37 @@ def lamePotential (ν k x : ℝ) : ℝ :=
 theorem lamePotential_def (ν k x : ℝ) :
     lamePotential ν k x = -(ν * (ν + 1) * k ^ 2 * jacobiSn k x ^ 2) := (rfl)
 
+/-- The Lamé potential is continuous for every real modulus `k`. -/
+theorem continuous_lamePotential (ν k : ℝ) : Continuous (lamePotential ν k) := by
+  rw [funext (lamePotential_def ν k)]
+  exact (continuous_const.mul ((Real.continuous_jacobiSn k).pow 2)).neg
+
+/-- For `k ^ 2 < 1`, the Lamé potential has period `2 * legendreK k`, since
+`jacobiSn k` changes sign under that shift. -/
+theorem lamePotential_periodic_two_mul_legendreK {k : ℝ} (hk : k ^ 2 < 1) (ν : ℝ) :
+    Function.Periodic (lamePotential ν k) (2 * legendreK k) := by
+  intro x
+  simp only [lamePotential_def, Real.jacobiSn_antiperiodic hk _, neg_sq]
+
+/-- Negating the argument leaves the Lamé potential unchanged for every real modulus `k`. -/
+@[simp]
+theorem lamePotential_neg (ν k x : ℝ) : lamePotential ν k (-x) = lamePotential ν k x := by
+  simp only [lamePotential_def, Real.jacobiSn_neg, neg_sq]
+
+/-- The Lamé potential is even for every real modulus `k`. -/
+theorem lamePotential_even (ν k : ℝ) : Function.Even (lamePotential ν k) :=
+  fun x ↦ lamePotential_neg ν k x
+
+/-- For `k ^ 2 < 1`, the Lamé potential is symmetric about `legendreK k`. -/
+theorem lamePotential_legendreK_sub {k : ℝ} (hk : k ^ 2 < 1) (ν x : ℝ) :
+    lamePotential ν k (legendreK k - x) = lamePotential ν k (legendreK k + x) := by
+  have hreflect : 2 * legendreK k - (legendreK k + x) = legendreK k - x := by ring
+  calc
+    lamePotential ν k (legendreK k - x) =
+        lamePotential ν k (-(legendreK k + x)) := by
+      rw [← hreflect, (lamePotential_periodic_two_mul_legendreK hk ν).sub_eq']
+    _ = lamePotential ν k (legendreK k + x) := lamePotential_even ν k _
+
 /-- At modulus `0` the coefficient of Lamé's equation vanishes. -/
 @[simp]
 theorem lamePotential_zero_modulus (ν x : ℝ) : lamePotential ν 0 x = 0 := by
@@ -99,6 +138,58 @@ theorem lamePotential_zero_left (k x : ℝ) : lamePotential 0 k x = 0 := by
 @[simp]
 theorem lamePotential_neg_one (k x : ℝ) : lamePotential (-1) k x = 0 := by
   simp [lamePotential_def]
+
+/-- The period- and eigenvalue-normalization factor for the Lamé equation in Hill form. -/
+def lameScale (k : ℝ) : ℝ :=
+  (2 * legendreK k / π) ^ 2
+
+/-- The factor `lameScale k` is the square of the argument rescaling `2K/π`. -/
+@[simp]
+theorem lameScale_def (k : ℝ) : lameScale k = (2 * legendreK k / π) ^ 2 := (rfl)
+
+/-- The Hill potential obtained from `lamePotential` by scaling the argument by `2K/π`
+and the coefficient by `lameScale k`, with `K = legendreK k`. -/
+def lameHillPotential (ν k x : ℝ) : ℝ :=
+  lameScale k * lamePotential ν k (2 * legendreK k / π * x)
+
+/-- Evaluate the normalized Hill potential at `x` using `lamePotential` at the rescaled point. -/
+@[simp]
+theorem lameHillPotential_apply (ν k x : ℝ) :
+    lameHillPotential ν k x = lameScale k * lamePotential ν k (2 * legendreK k / π * x) := (rfl)
+
+/-- Express the normalized Hill potential as a rescaling of the argument and coefficient
+of `lamePotential`. -/
+theorem lameHillPotential_eq (ν k : ℝ) :
+    lameHillPotential ν k = fun x ↦ lameScale k * lamePotential ν k (2 * legendreK k / π * x) :=
+  funext (lameHillPotential_apply ν k)
+
+/-- The Hill-normalized Lamé potential is continuous for every real `k`. -/
+theorem continuous_lameHillPotential (ν k : ℝ) : Continuous (lameHillPotential ν k) := by
+  rw [lameHillPotential_eq]
+  exact continuous_const.mul ((continuous_lamePotential ν k).comp
+    (continuous_const.mul continuous_id))
+
+/-- For `k ^ 2 < 1`, the Hill-normalized Lamé potential is `π`-periodic. -/
+theorem lameHillPotential_periodic {k : ℝ} (hk : k ^ 2 < 1) (ν : ℝ) :
+    Function.Periodic (lameHillPotential ν k) π := by
+  intro x
+  have hshift : 2 * legendreK k / π * (x + π) =
+      2 * legendreK k / π * x + 2 * legendreK k := by
+    rw [mul_add, div_mul_cancel₀ _ Real.pi_ne_zero]
+  rw [lameHillPotential_apply, lameHillPotential_apply, hshift,
+    lamePotential_periodic_two_mul_legendreK hk ν (2 * legendreK k / π * x)]
+
+/-- For `k ^ 2 < 1`, rescaling the argument by `2K/π` in Lamé’s equation (DLMF 29.2.1)
+is equivalent to solving Hill’s equation for `lameHillPotential` with eigenvalue scaled by
+`lameScale k`, where `K = legendreK k`. -/
+-- Match the normalized equation before simp expands the scale factor.
+@[simp↓]
+theorem isHillSolution_lameHillPotential_iff {k ν : ℝ} {h : ℂ} {w : ℝ → ℂ} (hk : k ^ 2 < 1) :
+    IsHillSolution (lameHillPotential ν k) ((lameScale k : ℂ) * h)
+        (fun x ↦ w (2 * legendreK k / π * x)) ↔ IsHillSolution (lamePotential ν k) h w := by
+  rw [lameHillPotential_eq, lameScale_def, Complex.ofReal_pow]
+  exact isHillSolution_comp_const_mul_iff
+    (div_pos (mul_pos two_pos (Real.legendreK_pos hk)) Real.pi_pos).ne'
 
 /-- **The trigonometric form of Lamé's equation** (DLMF 29.2.4–29.2.5), pointwise: for a modulus
 with `k ^ 2 < 1` and `W` differentiable near `φ = π/2 − am(z, k)` with `W′` differentiable at `φ`,

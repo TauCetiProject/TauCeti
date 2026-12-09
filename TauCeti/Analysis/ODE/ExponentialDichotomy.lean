@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.Linear
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Analysis.Normed.Operator.Exponential
 
 /-!
@@ -266,8 +267,8 @@ theorem range_eq_stableSubspace_of_exponential_bounds (halpha : 0 < alpha)
   set w := v - P v
   have hPw : P w = 0 := by simp [w, hPP]
   have hle (t : ℝ) (ht : 0 ≤ t) : ‖w‖ ≤ K * Real.exp (-alpha * t) * ‖exp (t • A) w‖ := by
-    have hz : P (exp (t • A) w) = 0 := by
-      rw [← mul_apply_eq_comp, ← ((hAP.smul_left t).exp_left).eq, mul_apply_eq_comp, hPw, map_zero]
+    have hz : P (exp (t • A) w) = 0 :=
+      SemiconjBy.apply_eq_zero ((hAP.smul_left t).exp_left) hPw
     have hback : exp ((-t) • A) (exp (t • A) w) = w := by
       simpa only [flow_apply, neg_add_cancel, zero_smul, exp_zero, one_apply_eq_self] using
         (A.flow.map_add (-t) t w).symm
@@ -305,7 +306,7 @@ theorem injective_of_exponential_bounds (halpha : 0 < alpha) (hAP : Commute A P)
     (hu : ∀ t : ℝ, t ≤ 0 → ∀ v : X, ‖exp (t • A) (v - P v)‖ ≤ K * Real.exp (alpha * t) * ‖v‖) :
     Function.Injective A := by
   refine (injective_iff_map_eq_zero A).2 fun v hv ↦ ?_
-  have hPv : A (P v) = 0 := by rw [← mul_apply_eq_comp, hAP.eq, mul_apply_eq_comp, hv, map_zero]
+  have hPv : A (P v) = 0 := SemiconjBy.apply_eq_zero hAP.symm hv
   have hvP : A (v - P v) = 0 := by rw [map_sub, hv, hPv, sub_zero]
   have hdecay : Tendsto (fun t : ℝ ↦ K * Real.exp (-alpha * t) * ‖v‖) atTop (𝓝 0) := by
     simpa using ((Real.tendsto_exp_atBot.comp

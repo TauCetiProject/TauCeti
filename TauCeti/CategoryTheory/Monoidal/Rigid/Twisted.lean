@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Braided
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Sewing
 import TauCeti.CategoryTheory.Monoidal.Braided.Basic
 
 /-!
@@ -39,6 +40,22 @@ and the corresponding sewing map starts from that line.
   product of exact pairings (`TauCeti.TwistedPairing.tensor_ofExactPairing`), and the zigzags are
   proved by sliding the inner evaluation past the outer coevaluation, as in Mathlib's proof for
   `ExactPairing.tensor`, with one use of the symmetry of the braiding.
+* **Sewing.** Morphisms `F` out of `A ⊗ X` and `G` out of `Y ⊗ Z` are sewn along a pairing of `X`
+  and `Y` twisted by `V` into a morphism out of `A ⊗ V ⊗ Z` (`TauCeti.TwistedPairing.sewing`): the
+  coevaluation expands `V` into `X ⊗ Y`, and then `F ⊗ G` is applied. This is how counts of
+  configurations broken at an intermediate end are composed when the two halves are glued
+  through the orientation line `V` of that end, rather than through the ground ring: the sewing
+  map is the coevaluation. For the twisted pairing of an exact pairing and for maps into the
+  unit, it agrees with the sewing `TauCeti.ExactPairing.sewing` along the exact pairing up to the
+  unitors (`TauCeti.TwistedPairing.sewing_ofExactPairing`). Sewing is natural in `A`, `Z`
+  and the values of `F` and `G`, and associative by the interchange law alone
+  (`TauCeti.TwistedPairing.sewing_assoc`). The zigzags of the pairing say that the evaluation
+  `Y ⊗ X ⟶ V` is a unit for sewing on either side up to the braiding with `V`
+  (`TauCeti.TwistedPairing.sewing_evaluation_left`,
+  `TauCeti.TwistedPairing.sewing_evaluation_right`), and so sewing with the functional
+  `T ▷ X ≫ ε` of a morphism `T : A ⟶ Y`, or `Y ◁ U ≫ ε` of `U : Z ⟶ X`, composes with that
+  morphism (`TauCeti.TwistedPairing.sewing_whiskerRight_comp_evaluation`,
+  `TauCeti.TwistedPairing.sewing_whiskerLeft_comp_evaluation`).
 
 ## Main definitions
 
@@ -46,6 +63,16 @@ and the corresponding sewing map starts from that line.
 * `TauCeti.TwistedPairing.ofExactPairing`: an exact pairing as a pairing twisted by the unit.
 * `TauCeti.TwistedPairing.swap`: the braided swap of a twisted pairing.
 * `TauCeti.TwistedPairing.tensor`: the tensor product of an exact pairing and a twisted pairing.
+* `TauCeti.TwistedPairing.sewing`: the sewing of morphisms along a twisted pairing.
+
+## Main results
+
+* `TauCeti.TwistedPairing.sewing_evaluation_left`, `TauCeti.TwistedPairing.sewing_evaluation_right`:
+  the twisted snake identities of sewing.
+* `TauCeti.TwistedPairing.sewing_assoc`: sewing is associative.
+* `TauCeti.TwistedPairing.sewing_ofExactPairing`: for the twisted pairing of an exact pairing
+  and for maps into the unit, sewing agrees with the sewing along the exact pairing up to the
+  unitors.
 
 ## References
 
@@ -154,6 +181,149 @@ swapped exact pairing `CategoryTheory.BraidedCategory.exactPairing_swap`. -/
 theorem ofExactPairing_swap (X Y : C) [ExactPairing X Y] :
     (ofExactPairing X Y).swap = @ofExactPairing C _ _ _ Y X (exactPairing_swap X Y) :=
   (rfl)
+
+/-! ### Sewing along a twisted pairing -/
+
+variable {A A' Z Z' W W' W₁ W₂ : C}
+
+/-- The **sewing** of a morphism `F` out of `A ⊗ X` and a morphism `G` out of `Y ⊗ Z` along a
+pairing `P` of `X` and `Y` twisted by `V`: the morphism out of `A ⊗ V ⊗ Z` that expands `V` into
+`X ⊗ Y` by the coevaluation of `P` and applies `F ⊗ G`:
+`A ⊗ V ⊗ Z ⟶ A ⊗ (X ⊗ Y) ⊗ Z ≅ (A ⊗ X) ⊗ (Y ⊗ Z) ⟶ W ⊗ W'`.
+For the twisted pairing of an exact pairing and for maps into the unit, this agrees with the
+sewing `TauCeti.ExactPairing.sewing` along the exact pairing up to the unitors
+(`TauCeti.TwistedPairing.sewing_ofExactPairing`). -/
+def sewing (P : TwistedPairing X Y V) (F : A ⊗ X ⟶ W) (G : Y ⊗ Z ⟶ W') :
+    A ⊗ V ⊗ Z ⟶ W ⊗ W' :=
+  A ◁ (P.coevaluation ▷ Z) ⊗≫ (F ⊗ₘ G)
+
+/-- The sewing expands `V` by the coevaluation and applies `F ⊗ G`. -/
+lemma sewing_def (P : TwistedPairing X Y V) (F : A ⊗ X ⟶ W) (G : Y ⊗ Z ⟶ W') :
+    P.sewing F G = A ◁ (P.coevaluation ▷ Z) ⊗≫ (F ⊗ₘ G) :=
+  (rfl)
+
+/-- Sewing is natural in the first factor `A` of the source of `F`. -/
+theorem sewing_whiskerRight_comp (P : TwistedPairing X Y V) (f : A' ⟶ A) (F : A ⊗ X ⟶ W)
+    (G : Y ⊗ Z ⟶ W') : P.sewing (f ▷ X ≫ F) G = f ▷ (V ⊗ Z) ≫ P.sewing F G := by
+  simp only [sewing_def, tensorHom_def, comp_whiskerRight]
+  -- Move `f` below the coevaluation, which acts on the other factor.
+  calc
+    _ = 𝟙 _ ⊗≫ (A' ◁ (P.coevaluation ▷ Z) ≫ f ▷ ((X ⊗ Y) ⊗ Z)) ⊗≫ F ▷ (Y ⊗ Z) ≫ W ◁ G := by
+      monoidal
+    _ = 𝟙 _ ⊗≫ (f ▷ (V ⊗ Z) ≫ A ◁ (P.coevaluation ▷ Z)) ⊗≫ F ▷ (Y ⊗ Z) ≫ W ◁ G := by
+      rw [whisker_exchange]
+    _ = _ := by
+      monoidal
+
+/-- Sewing is natural in the last factor `Z` of the source of `G`. -/
+theorem sewing_whiskerLeft_comp (P : TwistedPairing X Y V) (F : A ⊗ X ⟶ W) (g : Z' ⟶ Z)
+    (G : Y ⊗ Z ⟶ W') : P.sewing F (Y ◁ g ≫ G) = A ◁ V ◁ g ≫ P.sewing F G := by
+  simp only [sewing_def, tensorHom_def', MonoidalCategory.whiskerLeft_comp]
+  -- Move `g` above the coevaluation, which acts on the other factor.
+  calc
+    _ = 𝟙 _ ⊗≫ A ◁ (P.coevaluation ▷ Z' ≫ (X ⊗ Y) ◁ g) ⊗≫ A ◁ X ◁ G ⊗≫ F ▷ W' := by
+      monoidal
+    _ = 𝟙 _ ⊗≫ A ◁ (V ◁ g ≫ P.coevaluation ▷ Z) ⊗≫ A ◁ X ◁ G ⊗≫ F ▷ W' := by
+      rw [whisker_exchange]
+    _ = _ := by
+      monoidal
+
+/-- Sewing commutes with morphisms applied to the values of `F` and `G`. -/
+theorem sewing_comp_tensorHom (P : TwistedPairing X Y V) (F : A ⊗ X ⟶ W) (G : Y ⊗ Z ⟶ W')
+    (h : W ⟶ W₁) (k : W' ⟶ W₂) : P.sewing F G ≫ (h ⊗ₘ k) = P.sewing (F ≫ h) (G ≫ k) := by
+  simp only [sewing_def, monoidalComp, Category.assoc, tensorHom_comp_tensorHom]
+
+/-- **The twisted snake identity on the left.** Sewing the evaluation `Y ⊗ X ⟶ V` of `P` with a
+morphism `G` out of `Y ⊗ Z` braids `Y` past `V` and applies `G`. For `V = 𝟙` the braiding is a
+composite of unitors (`CategoryTheory.braiding_tensorUnit_right`), so the evaluation is a left
+unit for sewing up to unitors. -/
+@[simp]
+theorem sewing_evaluation_left (P : TwistedPairing X Y V) (G : Y ⊗ Z ⟶ W') :
+    P.sewing P.evaluation G =
+      (α_ Y V Z).inv ≫ (β_ Y V).hom ▷ Z ≫ (α_ V Y Z).hom ≫ V ◁ G := by
+  rw [sewing_def, tensorHom_def]
+  -- The coevaluation followed by the evaluation on `Y ⊗ X` is the zigzag of `P` through `Y`.
+  calc
+    _ = 𝟙 _ ⊗≫ (Y ◁ P.coevaluation ≫ (α_ Y X Y).inv ≫ P.evaluation ▷ Y) ▷ Z ⊗≫ V ◁ G := by
+      monoidal
+    _ = _ := by
+      rw [P.coevaluation_evaluation]
+      monoidal
+
+/-- **The twisted snake identity on the right.** Sewing a morphism `F` out of `A ⊗ X` with the
+evaluation `Y ⊗ X ⟶ V` of `P` braids `V` past `X` and applies `F`. For `V = 𝟙` the braiding is
+a composite of unitors (`CategoryTheory.braiding_tensorUnit_left`), so the evaluation is a right
+unit for sewing up to unitors. -/
+@[simp]
+theorem sewing_evaluation_right (P : TwistedPairing X Y V) (F : A ⊗ X ⟶ W) :
+    P.sewing F P.evaluation = A ◁ (β_ V X).hom ≫ (α_ A X V).inv ≫ F ▷ V := by
+  rw [sewing_def, tensorHom_def']
+  -- The coevaluation followed by the evaluation on `Y ⊗ X` is the zigzag of `P` through `X`.
+  calc
+    _ = 𝟙 _ ⊗≫ A ◁ (P.coevaluation ▷ X ≫ (α_ X Y X).hom ≫ X ◁ P.evaluation) ⊗≫ F ▷ V := by
+      monoidal
+    _ = _ := by
+      rw [P.evaluation_coevaluation]
+      monoidal
+
+/-- **Sewing with the functional of a morphism on the left.** For `T : A ⟶ Y`, sewing the morphism
+`T ▷ X ≫ ε` out of `A ⊗ X` with `G` is `T`, followed by the braiding of `Y` past `V` and by `G`. -/
+@[simp]
+theorem sewing_whiskerRight_comp_evaluation (P : TwistedPairing X Y V) (T : A ⟶ Y)
+    (G : Y ⊗ Z ⟶ W') :
+    P.sewing (T ▷ X ≫ P.evaluation) G =
+      T ▷ (V ⊗ Z) ≫ (α_ Y V Z).inv ≫ (β_ Y V).hom ▷ Z ≫ (α_ V Y Z).hom ≫ V ◁ G := by
+  rw [sewing_whiskerRight_comp, sewing_evaluation_left]
+
+/-- **Sewing with the functional of a morphism on the right.** For `U : Z ⟶ X`, sewing `F` with
+the morphism `Y ◁ U ≫ ε` out of `Y ⊗ Z` is `U`, followed by the braiding of `V` past `X` and by
+`F`. -/
+@[simp]
+theorem sewing_whiskerLeft_comp_evaluation (P : TwistedPairing X Y V) (F : A ⊗ X ⟶ W)
+    (U : Z ⟶ X) :
+    P.sewing F (Y ◁ U ≫ P.evaluation) =
+      A ◁ V ◁ U ≫ A ◁ (β_ V X).hom ≫ (α_ A X V).inv ≫ F ▷ V := by
+  rw [sewing_whiskerLeft_comp, sewing_evaluation_right]
+
+/-- **Sewing along an exact pairing.** For the twisted pairing of an exact pairing of `X` and `Y`,
+sewing functionals `F` on `A ⊗ X` and `G` on `Y ⊗ Z` is the sewing
+`TauCeti.ExactPairing.sewing` of `F` and `G` along the exact pairing, up to the unitors of the
+unit factors. -/
+theorem sewing_ofExactPairing [ExactPairing X Y] (F : A ⊗ X ⟶ 𝟙_ C) (G : Y ⊗ Z ⟶ 𝟙_ C) :
+    (ofExactPairing X Y).sewing F G ≫ (λ_ (𝟙_ C)).hom =
+      A ◁ (λ_ Z).hom ≫ ExactPairing.sewing F G := by
+  rw [sewing_def, ExactPairing.sewing_def, ofExactPairing_coevaluation]
+  monoidal
+
+/-- **Sewing is associative.** For pairings `P` of `X` and `Y` twisted by `V` and `P'` of `X'` and
+`Y'` twisted by `V'`, and morphisms `F` out of `A ⊗ X`, `G` out of `Y ⊗ X'` and `H` out of
+`Y' ⊗ Z`, sewing along `P` and then along `P'` gives the same morphism out of `A ⊗ V ⊗ V' ⊗ Z` as
+sewing along `P'` and then along `P`, up to the associators. -/
+theorem sewing_assoc {X' Y' V' W₃ : C} (P : TwistedPairing X Y V) (P' : TwistedPairing X' Y' V')
+    (F : A ⊗ X ⟶ W₁) (G : Y ⊗ X' ⟶ W₂) (H : Y' ⊗ Z ⟶ W₃) :
+    P'.sewing ((α_ A V X').hom ≫ P.sewing F G) H =
+      (α_ A V (V' ⊗ Z)).hom ≫ P.sewing F (P'.sewing G H) ≫ (α_ W₁ W₂ W₃).inv := by
+  -- Both sides expand `V` and `V'` and then apply `F`, `G` and `H`; they differ only in the order
+  -- of independent steps, which the interchange law exchanges.
+  calc
+    _ = 𝟙 _ ⊗≫ A ◁ (V ◁ P'.coevaluation ≫ P.coevaluation ▷ (X' ⊗ Y')) ▷ Z ⊗≫
+          F ▷ (Y ⊗ X' ⊗ Y' ⊗ Z) ⊗≫ W₁ ◁ G ▷ (Y' ⊗ Z) ⊗≫ (W₁ ⊗ W₂) ◁ H := by
+      simp only [sewing_def, tensorHom_def]
+      monoidal
+    _ = 𝟙 _ ⊗≫ A ◁ (P.coevaluation ▷ V' ≫ (X ⊗ Y) ◁ P'.coevaluation) ▷ Z ⊗≫
+          F ▷ (Y ⊗ X' ⊗ Y' ⊗ Z) ⊗≫ W₁ ◁ G ▷ (Y' ⊗ Z) ⊗≫ (W₁ ⊗ W₂) ◁ H := by
+      rw [whisker_exchange]
+    _ = 𝟙 _ ⊗≫ A ◁ P.coevaluation ▷ (V' ⊗ Z) ⊗≫
+          ((A ⊗ X) ◁ (Y ◁ P'.coevaluation ▷ Z) ≫ F ▷ (Y ⊗ (X' ⊗ Y') ⊗ Z)) ⊗≫
+            W₁ ◁ G ▷ (Y' ⊗ Z) ⊗≫ (W₁ ⊗ W₂) ◁ H := by
+      monoidal
+    _ = 𝟙 _ ⊗≫ A ◁ P.coevaluation ▷ (V' ⊗ Z) ⊗≫
+          (F ▷ (Y ⊗ V' ⊗ Z) ≫ W₁ ◁ (Y ◁ P'.coevaluation ▷ Z)) ⊗≫
+            W₁ ◁ G ▷ (Y' ⊗ Z) ⊗≫ (W₁ ⊗ W₂) ◁ H := by
+      rw [whisker_exchange]
+    _ = _ := by
+      simp only [sewing_def, tensorHom_def]
+      monoidal
 
 end TwistedPairing
 

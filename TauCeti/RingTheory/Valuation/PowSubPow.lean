@@ -23,10 +23,12 @@ commutativity, and the ultrametric inequality give
 This estimate controls the nonlinear terms of a power series on sufficiently deep inputs; for
 instance, it shows that the logarithm is an isometry on the deep units of a local field.
 
-The exact formulas here say that powers whose exponent has valuation one preserve the distance
-of a principal unit from one (natural powers over any ring, integer powers over any division
-ring), and compute differences of integer powers in a field after translation by an element of
-smaller valuation. These give the displacement orders of explicit
+The exact formulas here say that the `n`-th power of a principal unit `1 + x` with
+`v x < v n` has distance `v n * v x` from one, so that powers whose exponent has valuation one
+preserve the distance of a principal unit from one (natural powers over any ring, integer powers
+over any division ring). Conversely, the distance of `x ^ n` from one bounds that of `x` once `x`
+is close enough to one. The formulas also compute differences of integer powers in a field after
+translation by an element of smaller valuation. These give the displacement orders of explicit
 uniformizers in wildly ramified Artin--Schreier extensions.
 -/
 
@@ -75,19 +77,39 @@ theorem map_geom_sum_sub_natCast_le (v : Valuation R Γ₀) {x : R} (hx : v x �
   rw [hcast, ← Finset.sum_sub_distrib]
   exact v.map_sum_le fun i _ ↦ v.map_pow_sub_one_le hx i
 
+/-- **The distance from one of a power of a principal unit.** If `v x < v n`, raising `1 + x` to
+the `n`-th power multiplies its distance from one by `v n`. -/
+theorem map_one_add_pow_sub_one_of_lt (v : Valuation R Γ₀) {x : R} {n : ℕ}
+    (hx : v x < v (n : R)) : v ((1 + x) ^ n - 1) = v (n : R) * v x := by
+  have ha : v (1 + x) = 1 := v.map_one_add_of_lt (hx.trans_le (v.map_natCast_le_one n))
+  have hsum : v ((∑ i ∈ Finset.range n, (1 + x) ^ i) - (n : R)) < v (n : R) :=
+    (v.map_geom_sum_sub_natCast_le ha.le n).trans_lt (by simpa only [add_sub_cancel_left] using hx)
+  have hs : v (∑ i ∈ Finset.range n, (1 + x) ^ i) = v (n : R) := by
+    simpa only [sub_add_cancel] using v.map_add_eq_of_lt_right hsum
+  rw [← geom_sum_mul, add_sub_cancel_left, map_mul, hs]
+
 /-- Raising a principal unit to a natural power of valuation one preserves its distance
 from one. -/
 @[simp] theorem map_one_add_pow_sub_one (v : Valuation R Γ₀) {x : R} (hx : v x < 1)
     (n : ℕ) (hn : v (n : R) = 1) : v ((1 + x) ^ n - 1) = v x := by
-  let s : R := ∑ i ∈ Finset.range n, (1 + x) ^ i
-  have hval : v (1 + x) ≤ 1 := (v.map_add 1 x).trans (by simp [hx.le])
-  have hsum : v (s - n) < v (n : R) := by
-    simpa [s, hn] using (v.map_geom_sum_sub_natCast_le hval n).trans_lt (by simpa using hx)
-  have hs : v s = 1 := by
-    simpa only [sub_add_cancel, hn] using v.map_add_eq_of_lt_right hsum
-  rw [← geom_sum_mul, add_sub_cancel_left, map_mul, hs, one_mul]
+  rw [v.map_one_add_pow_sub_one_of_lt (hx.trans_eq hn.symm), hn, one_mul]
 
 end Ring
+
+section GroupWithZero
+
+variable {R Γ₀ : Type*} [Ring R] [LinearOrderedCommGroupWithZero Γ₀]
+
+/-- **Distance from one of an `n`-th root.** If `c ≤ v n` and `v (x - 1) < c`, then a bound
+`v (x ^ n - 1) ≤ c * γ` for the distance of `x ^ n` from one gives the bound `v (x - 1) ≤ γ`. -/
+theorem map_sub_one_le_of_map_pow_sub_one_le (v : Valuation R Γ₀) {x : R} {n : ℕ} {c γ : Γ₀}
+    (hc : c ≤ v (n : R)) (hx : v (x - 1) < c) (h : v (x ^ n - 1) ≤ c * γ) : v (x - 1) ≤ γ := by
+  have hpow := v.map_one_add_pow_sub_one_of_lt (hx.trans_le hc)
+  rw [add_sub_cancel] at hpow
+  rw [hpow] at h
+  exact le_of_mul_le_mul_left ((mul_le_mul_left hc _).trans h) (zero_le.trans_lt hx)
+
+end GroupWithZero
 
 section DivisionRing
 

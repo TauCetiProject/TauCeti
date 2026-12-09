@@ -22,7 +22,9 @@ dimension and indecomposability statements are over a field.
 
 These are the explicit indecomposable objects used to describe the triangular
 Auslander–Reiten mesh of a linearly oriented type-A quiver. This file constructs the objects
-and proves the brick and distinctness properties; it does not assert their exhaustiveness.
+and proves the brick and distinctness properties. Every finite-dimensional indecomposable is
+isomorphic to a nonempty interval representation by `TauCeti.LineQuiver.exists_iso_intervalRep`
+in `TauCeti.RepresentationTheory.Quiver.TypeA.Classification`.
 
 ## References
 
@@ -281,6 +283,12 @@ theorem finrank_intervalRep_obj (i : LineQuiver n) :
   · let := ModuleCat.subsingleton_of_isZero (isZero_intervalRep_obj k a b hi)
     exact Module.finrank_zero_of_subsingleton (R := k)
       (M := (intervalRep k a b).obj ((Paths.of (LineQuiver n)).obj i))
+
+/-- The integral dimension vector of an interval representation is its support indicator. -/
+theorem intCast_dimVector_intervalRep :
+    ((↑) ∘ dimVector (intervalRep k a b) : LineQuiver n → ℤ) = (Set.Icc a b).indicator 1 := by
+  funext i
+  simp [Set.indicator_apply]
 
 variable {k a b}
 

@@ -10,7 +10,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Congruence
 -- `TauCeti.BlockTriangularGroup.diagBlocks` reads off the diagonal blocks, and
 -- `TauCeti.sumIsRightLeviEquiv` splits them for two blocks.
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 
 /-!
 # Two-depth block congruence subgroups and their Levi quotients

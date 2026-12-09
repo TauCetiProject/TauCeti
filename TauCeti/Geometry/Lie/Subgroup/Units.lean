@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Lie.Subgroup.LieAlgebra
 import TauCeti.Geometry.Lie.Subgroup.CartanChart
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 
 /-!
 # The Lie algebra and tangent spaces of a subgroup of the units of a normed algebra
@@ -386,8 +387,8 @@ theorem EmbeddedLieSubgroupData.range_mvfderiv_unitsVal_subtypeVal
   have h1 : (mvfderiv 𝓘(ℝ, E') (fun k : K ↦ ((k : Rˣ) : R)) g).range =
       (mvfderiv 𝓘(ℝ, E') ((fun k : K ↦ ((k : Rˣ) : R)) ∘
         Diffeomorph.smul 𝓘(ℝ, E') 𝓘(ℝ, E') ∞ g) 1).range := by
-    have h := (Diffeomorph.smul 𝓘(ℝ, E') 𝓘(ℝ, E') ∞ g).range_mvfderiv_comp_diffeomorph
-      (by simp) (fun k : K ↦ ((k : Rˣ) : R)) 1
+    have h := ((Diffeomorph.smul 𝓘(ℝ, E') 𝓘(ℝ, E') ∞ g).isLocalDiffeomorph 1).range_mvfderiv_comp
+      (by simp) (g := fun k : K ↦ ((k : Rˣ) : R))
     simp only [Diffeomorph.smul_apply, smul_eq_mul] at h
     rw [mul_one] at h; exact h.symm
   have hcomp : mvfderiv 𝓘(ℝ, E') (L_R ∘ fun k : K ↦ ((k : Rˣ) : R)) 1 =

@@ -59,12 +59,6 @@ variable {K : Type u} {L : Type v} [Field K] [Field L]
 
 attribute [local instance] TopRep.distribMulAction locallyCompactSpace_absoluteGaloisGroup
 
-/-- The trivial `𝔽₂` coefficients are a discrete module. -/
-local instance continuousSMul_trivialF2_fieldCongr (G : Type*) [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] :
-    ContinuousSMul G (trivialF2 G).V :=
-  (isSmoothDiscrete_trivialF2 G).continuousSMul
-
 /-- A square root of `a` in `Kˢ` is carried by the chosen identification of separable closures to
 a square root of `e a` in `Lˢ`. -/
 private theorem units_map_separableClosureCongr_symm_pow (e : K ≃+* L) {a : Kˣ}

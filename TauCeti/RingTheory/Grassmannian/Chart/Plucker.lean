@@ -147,11 +147,11 @@ open ChartAlgebra
 
 /-- The base change to `C_x` of the Plücker form, read on `⋀ᵏ (C_x ⊗ M)`, is the determinant of the
 universal surjection `C_x ⊗ M → C_x^k`. -/
-private theorem liftBaseChange_pluckerChartHom_comp_equivBaseChange (x : Fin k → M) :
+private theorem liftBaseChange_pluckerChartHom_comp_baseChangeEquiv_symm (x : Fin k → M) :
     ((pluckerChartHom R x).toLinearMap.compLeft (Fin 1) ∘ₗ
         universalLinearMap R (fun _ : Fin 1 ↦ exteriorPower.ιMulti R k x)).liftBaseChange
           (ChartAlgebra R x) ∘ₗ
-      (TauCeti.exteriorPower.equivBaseChange (ChartAlgebra R x) k).toLinearMap =
+      (exteriorPower.baseChangeEquiv R M (ChartAlgebra R x) k).symm.toLinearMap =
     (LinearMap.pi fun _ ↦ exteriorPower.alternatingMapLinearEquiv Matrix.detRowAlternating) ∘ₗ
       exteriorPower.map k
         (((AlgHom.id R _).toLinearMap.compLeft (Fin k) ∘ₗ universalLinearMap R x).liftBaseChange
@@ -164,7 +164,7 @@ private theorem liftBaseChange_pluckerChartHom_comp_equivBaseChange (x : Fin k �
   rintro _ ⟨v, hv, rfl⟩
   choose m hm using fun i ↦ hv ⟨i, rfl⟩
   obtain rfl : v = fun i ↦ (1 : ChartAlgebra R x) ⊗ₜ[R] m i := funext fun i ↦ (hm i).symm
-  have hA := TauCeti.exteriorPower.equivBaseChange_ιMulti_tmul (R := R) (ChartAlgebra R x)
+  have hA := exteriorPower.baseChangeEquiv_symm_ιMulti_tmul (R := R) (S := ChartAlgebra R x)
     (fun _ ↦ 1) m
   simp only [Finset.prod_const_one] at hA
   ext j
@@ -196,9 +196,9 @@ theorem pluckerBaseChange_chartHomEquiv_id (x : Fin k → M) :
       universalLinearMap R (fun _ : Fin 1 ↦ exteriorPower.ιMulti R k x)).liftBaseChange A
   let D : ⋀[A]^k (Fin k → A) →ₗ[A] Fin 1 → A :=
     LinearMap.pi fun _ ↦ exteriorPower.alternatingMapLinearEquiv Matrix.detRowAlternating
-  have key : Ψ ∘ₗ (TauCeti.exteriorPower.equivBaseChange A k).toLinearMap =
+  have key : Ψ ∘ₗ (exteriorPower.baseChangeEquiv R M A k).symm.toLinearMap =
       D ∘ₗ exteriorPower.map k φ :=
-    liftBaseChange_pluckerChartHom_comp_equivBaseChange R x
+    liftBaseChange_pluckerChartHom_comp_baseChangeEquiv_symm R x
   refine eq_of_le ?_
   rw [toSubmodule_pluckerBaseChange, ← toSubmodule_plucker, hN,
     toSubmodule_plucker_ofSurjective φ hφ (rankAtStalk_fin_fun k)]
@@ -226,13 +226,13 @@ theorem pluckerBaseChange_mem_chart_iff (N : G(k, K ⊗[R] M; K)) (x : Fin k →
       N ∈ chart K (fun i ↦ (1 : K) ⊗ₜ[R] x i) := by
   set q := N.toSubmodule.mkQ
   set F := _root_.exteriorPower.map k q
-  set e := TauCeti.exteriorPower.equivBaseChange (R := R) (M := M) K k
+  set e := (_root_.exteriorPower.baseChangeEquiv R M K k).symm
   set y : Fin k → K ⊗[R] M := fun i ↦ (1 : K) ⊗ₜ[R] x i
   set w := _root_.exteriorPower.ιMulti K k y
   have hF : LinearMap.range F = ⊤ :=
     LinearMap.range_eq_top.2 (_root_.exteriorPower.map_surjective N.toSubmodule.mkQ_surjective)
   have he : e.symm ((1 : K) ⊗ₜ[R] _root_.exteriorPower.ιMulti R k x) = w := by
-    rw [TauCeti.exteriorPower.equivBaseChange_symm_tmul_ιMulti, one_smul]
+    rw [LinearEquiv.symm_symm, _root_.exteriorPower.baseChangeEquiv_tmul_ιMulti, one_smul]
   -- transport the chart condition on the Plücker point along `e`
   have hsup : (pluckerBaseChange N).toSubmodule ⊔
       Submodule.span K (Set.range fun _ : Fin 1 ↦ (1 : K) ⊗ₜ[R]

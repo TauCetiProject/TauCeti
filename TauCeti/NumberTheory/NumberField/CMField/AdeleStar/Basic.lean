@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Star.Subsemiring
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import TauCeti.NumberTheory.NumberField.CMType.InfinitePlace
 public import TauCeti.NumberTheory.NumberField.CMField.ConjCompletion
+public import TauCeti.NumberTheory.NumberField.CMField.FractionalIdeal
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisAction
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FractionalIdeal
@@ -64,10 +65,14 @@ infinite adeles only needs `E` to be an algebraic CM field.
   involutions.
 * `IsDedekindDomain.FiniteAdeleRing.star_apply_conjPlace`: the components of the conjugate of a
   finite adele.
+* `IsDedekindDomain.FiniteAdeleRing.valued_star_apply`: the component of `conj a` at `w` has the
+  valuation of the component of `a` at `conj w`.
 * `IsDedekindDomain.FiniteAdeleRing.star_unit_eq_map`: conjugation on finite ideles is
   `Units.map` of the finite adele equivalence induced by `complexConj`.
 * `IsDedekindDomain.FiniteAdeleRing.star_mem_toFractionalIdeal_iff`: conjugation transports
-  membership in the fractional ideal of a finite idele.
+  membership in the fractional ideal of a finite idele, and
+  `IsDedekindDomain.FiniteAdeleRing.toFractionalIdeal_star`: the fractional ideal of `conj a` is
+  the conjugate of that of `a`.
 * `IsDedekindDomain.FiniteAdeleRing.unitsProj_star_eq_one_iff`: the corresponding criterion
   for a conjugate finite idele to have component `1` at a place, via `coe_unitsProj_apply`.
 * `IsDedekindDomain.finiteAdeleExtension_star`: extension of finite adeles commutes with star.
@@ -246,6 +251,18 @@ theorem star_mem_toFractionalIdeal_iff {a : 𝔸ᶠ[E]ˣ} {x : E} :
   simpa only [star_mul', ← algebraMap_star_comm, Units.coe_star_inv] using
     (star_mem_integralAdeles_iff (a := (↑a⁻¹ : 𝔸ᶠ[E]) * algebraMap E 𝔸ᶠ[E] x))
 
+open scoped nonZeroDivisors in
+/-- The fractional ideal of the conjugate of a finite idele is the conjugate of its fractional
+ideal. -/
+@[simp]
+theorem toFractionalIdeal_star (a : 𝔸ᶠ[E]ˣ) :
+    (toFractionalIdeal (star a) : FractionalIdeal (𝓞 E)⁰ E) =
+      TauCeti.NumberField.IsCMField.conjugateFractionalIdeal E (toFractionalIdeal a) := by
+  ext x
+  have h := star_mem_toFractionalIdeal_iff (a := a) (x := complexConj E x)
+  rwa [star_eq_complexConj, complexConj_apply_apply,
+    ← TauCeti.NumberField.IsCMField.mem_conjugateFractionalIdeal_iff] at h
+
 /-- **Conjugation of finite adeles at a place.** The component at the conjugate place `conj w` of
 the conjugate of a finite adele `a` is the image of the component `a_w` under the isomorphism
 `E_w ≃ E_{conj w}` extending the conjugation of `E`. -/
@@ -268,6 +285,16 @@ theorem star_apply_eq_adicCompletionCongr {w w' : HeightOneSpectrum (𝓞 E)}
       HeightOneSpectrum.adicCompletionCongr w w' (complexConj E).toRingEquiv hw (a w) := by
   obtain rfl := HeightOneSpectrum.eq_conjPlace_iff.2 hw
   exact star_apply_conjPlace a w
+
+/-- The component at a finite place `w` of the conjugate of a finite adele `a` has the valuation
+of the component of `a` at the conjugate place `conj w`. -/
+@[simp]
+theorem valued_star_apply (a : 𝔸ᶠ[E]) (w : HeightOneSpectrum (𝓞 E)) :
+    Valued.v ((star a) w) = Valued.v (a w.conjPlace) := by
+  have hw (x : E) : w.valuation E ((complexConj E).toRingEquiv x) =
+      w.conjPlace.valuation E x :=
+    HeightOneSpectrum.valuation_complexConj w x
+  rw [star_apply_eq_adicCompletionCongr hw, HeightOneSpectrum.valued_adicCompletionCongr]
 
 /-- At a fixed place, the integral projection commutes with conjugation. -/
 @[simp]
@@ -499,6 +526,13 @@ theorem extensionEmbedding_comp_evalRingHom_comp_algebraMap {K : Type*} [Field K
   ext x
   rw [RingHom.comp_apply, RingHom.comp_apply, Pi.evalRingHom_apply, algebraMap_apply,
     InfinitePlace.Completion.extensionEmbedding_coe, WithAbs.equiv_apply, WithAbs.ofAbs_toAbs]
+
+/-- Pointwise form of `extensionEmbedding_comp_evalRingHom_comp_algebraMap`: evaluating the
+diagonal embedding of `x : K` at an infinite place `w` and reading in `ℂ` gives `w.embedding x`. -/
+theorem extensionEmbedding_algebraMap_apply {K : Type*} [Field K] (w : InfinitePlace K) (x : K) :
+    InfinitePlace.Completion.extensionEmbedding w ((algebraMap K (InfiniteAdeleRing K) x) w) =
+      w.embedding x :=
+  RingHom.congr_fun (extensionEmbedding_comp_evalRingHom_comp_algebraMap w) x
 
 variable {E : Type*} [Field E] [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E]
 

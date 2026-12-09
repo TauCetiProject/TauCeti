@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Composition.Expansion
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Map
 public import TauCeti.Analysis.Pseudodifferential.Symbol.FormalComposition
 import TauCeti.Algebra.BigOperators.Finset.Range
 
@@ -60,7 +61,8 @@ In particular the principal symbol of `a # b` is `a_{m'} ∘ b_m`, and its next 
   bracket formula**. If every value of `a` commutes with every operator on `V`, the commutator has
   order `m' + m - 1` and principal symbol
   `-i ∑ⱼ (∂_{ξⱼ} a_{m'} ∂_{xⱼ} b_m - ∂_{xⱼ} a_{m'} ∂_{ξⱼ} b_m)`; then all homogeneous terms of `a`
-  are central, so the subprincipal commutators vanish.
+  are central, so the subprincipal commutators vanish
+  (`TauCeti.ClassicalSymbol.smul_sum_add_add_eq_smul_sum_of_forall_commute`).
 * `TauCeti.ClassicalSymbol.exists_inclusion_eq_sharpCommutator_scalar`: the case of a scalar
   symbol `p` times the identity (`TauCeti.ClassicalSymbol.scalar`) and a symbol `b` with values in
   `V →L[ℂ] V`: the principal symbol of the commutator is
@@ -361,6 +363,45 @@ theorem exists_inclusion_eq_sharpCommutator
     neg_smul, neg_smul]
   abel
 
+omit [CompleteSpace V] in
+/-- For a central symbol `a`, the principal symbol in the commutator formula
+(`TauCeti.ClassicalSymbol.exists_inclusion_eq_sharpCommutator`) is the Poisson bracket term: if
+every value of `a` commutes with every operator on `V`, then
+
+`-i ∑ⱼ (∂_{ξⱼ} a_{m'} ∂_{xⱼ} b_m - ∂_{ξⱼ} b_m ∂_{xⱼ} a_{m'}) + [a_{m'}, b_{m-1}] + [a_{m'-1}, b_m]`
+
+equals `-i ∑ⱼ (∂_{ξⱼ} a_{m'} ∂_{xⱼ} b_m - ∂_{xⱼ} a_{m'} ∂_{ξⱼ} b_m)`, since all homogeneous terms of
+`a` and the spatial derivatives of its principal symbol are central as well. -/
+theorem smul_sum_add_add_eq_smul_sum_of_forall_commute
+    (hc : ∀ z (T : V →L[ℂ] V), Commute (a.toSymbol.coefficient z) T)
+    (z : CoordinateSpace n × CoordinateSpace n) :
+    -Complex.I • ∑ j,
+        ((((a.principal.frequencyDeriv (EuclideanSpace.single j 1)).coefficient z).comp
+          ((b.principal.spatialDeriv (EuclideanSpace.single j 1)).coefficient z)) -
+        (((b.principal.frequencyDeriv (EuclideanSpace.single j 1)).coefficient z).comp
+          ((a.principal.spatialDeriv (EuclideanSpace.single j 1)).coefficient z))) +
+      ((a.principal.coefficient z).comp ((b.term 1).coefficient z) -
+        ((b.term 1).coefficient z).comp (a.principal.coefficient z)) +
+      (((a.term 1).coefficient z).comp (b.principal.coefficient z) -
+        (b.principal.coefficient z).comp ((a.term 1).coefficient z)) =
+    -Complex.I • ∑ j,
+        ((((a.principal.frequencyDeriv (EuclideanSpace.single j 1)).coefficient z).comp
+          ((b.principal.spatialDeriv (EuclideanSpace.single j 1)).coefficient z)) -
+        (((a.principal.spatialDeriv (EuclideanSpace.single j 1)).coefficient z).comp
+          ((b.principal.frequencyDeriv (EuclideanSpace.single j 1)).coefficient z))) := by
+  -- The homogeneous terms of `a` and the spatial derivatives of its principal symbol are central.
+  have hterm (k : ℕ) (T : V →L[ℂ] V) :
+      ((a.term k).coefficient z).comp T = T.comp ((a.term k).coefficient z) :=
+    (commute_coefficient_term (fun q => hc q T) k z).eq
+  have hx (j : Fin n) (T : V →L[ℂ] V) :
+      ((a.principal.spatialDeriv (EuclideanSpace.single j 1)).coefficient z).comp T =
+        T.comp ((a.principal.spatialDeriv (EuclideanSpace.single j 1)).coefficient z) := by
+    rw [← principal_spatialDeriv, coefficient_principal]
+    exact (commute_coefficient_term (fun q => by
+      simpa using Symbol.commute_coefficient_spatialDeriv (fun q' => hc q' T) j q) 0 z).eq
+  rw [coefficient_principal, hterm 0, hterm 1, sub_self, sub_self, add_zero, add_zero]
+  simp only [← hx]
+
 /-- **The Poisson bracket formula for a central symbol.** If every value of the full symbol of
 `a` commutes with every operator on `V`, as for a scalar symbol times the identity, the commutator
 `a # b - b # a` with a classical symbol `b` is a classical symbol of order `m' + m - 1` with
@@ -381,21 +422,9 @@ theorem exists_inclusion_eq_sharpCommutator_of_forall_commute
             ((b.principal.spatialDeriv (EuclideanSpace.single j 1)).coefficient z)) -
           (((a.principal.spatialDeriv (EuclideanSpace.single j 1)).coefficient z).comp
             ((b.principal.frequencyDeriv (EuclideanSpace.single j 1)).coefficient z))) := by
-  -- The homogeneous terms of `a` and of its spatial derivatives are central.
-  have hterm (k : ℕ) z (T : V →L[ℂ] V) :
-      ((a.term k).coefficient z).comp T = T.comp ((a.term k).coefficient z) :=
-    (commute_coefficient_term (fun q => hc q T) k z).eq
-  have hx (j : Fin n) z (T : V →L[ℂ] V) :
-      ((a.principal.spatialDeriv (EuclideanSpace.single j 1)).coefficient z).comp T =
-        T.comp ((a.principal.spatialDeriv (EuclideanSpace.single j 1)).coefficient z) := by
-    rw [← principal_spatialDeriv, coefficient_principal]
-    exact (commute_coefficient_term (fun q => by
-      simpa using Symbol.commute_coefficient_spatialDeriv (fun q' => hc q' T) j q) 0 z).eq
   obtain ⟨c, hc', hσ⟩ := exists_inclusion_eq_sharpCommutator a b ha hb fun z => by
-    simpa using hterm 0 z _
-  refine ⟨c, hc', fun z => ?_⟩
-  rw [hσ z, coefficient_principal, hterm 0, hterm 1, sub_self, sub_self, add_zero, add_zero]
-  simp only [← hx _ z]
+    simpa [ContinuousLinearMap.mul_def] using (commute_coefficient_term (fun q => hc q _) 0 z).eq
+  exact ⟨c, hc', fun z => by rw [hσ z, smul_sum_add_add_eq_smul_sum_of_forall_commute a b hc z]⟩
 
 /-- **The Poisson bracket formula.** For scalar classical symbols `a` and `b` of compact spatial
 support, the commutator `a # b - b # a` is a classical symbol of order `m' + m - 1` whose principal

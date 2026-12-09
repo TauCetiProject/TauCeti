@@ -17,6 +17,7 @@ import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.Real.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.Real.Three
 import TauCeti.LinearAlgebra.QuadraticForm.SpecialOrthogonal.WeightedSumSquares
 import Mathlib.Algebra.Star.UnitaryStarAlgAut
+import Mathlib.Algebra.Order.Star.Real
 
 /-!
 # The double cover `SU(2) → SO(3)`
@@ -74,6 +75,8 @@ The Pauli map is a covering map (`TauCeti.SU2.isCoveringMap_toSO3`).
 * `TauCeti.SU2.toSO3_eq_one_iff`: the kernel of `SU(2) → SO(3)` is `{1, -1}`.
 * `TauCeti.SU2.ker_toSO3`: the kernel of `SU(2) → SO(3)` is the center of `SU(2)`.
 * `TauCeti.SU2.mem_center_iff`: the center of `SU(2)` is `{1, -1}`.
+* `TauCeti.SU2.coe_center`: the center of `SU(2)` as a set is `{1, torusHom (-1)}`.
+* `TauCeti.SU2.natCard_center`: the center of `SU(2)` has two elements.
 * `TauCeti.SU2.sq_eq_one_iff_mem_center`: the elements of `SU(2)` squaring to `1` are `1` and `-1`.
 * `TauCeti.SU2.center_ne_top`: `SU(2)` is not commutative.
 * `TauCeti.SU2.coe_toSO3_torusHom`: the maximal torus `diag (z, z⁻¹)` maps to the rotations about
@@ -81,6 +84,8 @@ The Pauli map is a covering map (`TauCeti.SU2.isCoveringMap_toSO3`).
 * `TauCeti.SU2.toSO3_mulVec_single_two_eq_self_iff`: the rotation `toSO3 g` fixes the north pole
   `(0, 0, 1)` exactly when `g` lies in the maximal torus.
 * `TauCeti.SU2.toSO3_surjective`: `SU(2) → SO(3)` is surjective.
+* `TauCeti.SU2.exists_toSO3_mulVec_eq_smul_single_two`: every nonzero vector is carried to a
+  positive multiple of `e₃` by the rotation of some element of `SU(2)`.
 * `TauCeti.SU2.isCoveringMap_toSO3`: the Pauli map is a covering map.
 
 ## References
@@ -353,6 +358,20 @@ theorem mem_center_iff {g : SU2} :
       (g : Matrix (Fin 2) (Fin 2) ℂ) = 1 ∨ (g : Matrix (Fin 2) (Fin 2) ℂ) = -1 := by
   rw [← ker_toSO3, MonoidHom.mem_ker, toSO3_eq_one_iff]
 
+/-- The center of `SU(2)` as a set is `{1, -1}`, where `-1 = torusHom (-1)` is the
+diagonal matrix `diag (-1, -1)` (`TauCeti.SU2.coe_torusHom_neg_one`). -/
+theorem coe_center : (Subgroup.center SU2 : Set SU2) = {1, torusHom (-1)} := by
+  ext z
+  rw [SetLike.mem_coe, mem_center_iff, ← coe_torusHom_neg_one, Subtype.val_inj]
+  simp
+
+/-- **The center `{1, -1}` of `SU(2)` has two elements**, so the double cover `SU(2) → SO(3)`
+is two-to-one (`TauCeti.SU2.ker_toSO3`). -/
+theorem natCard_center : Nat.card (Subgroup.center SU2) = 2 := by
+  have hne : (1 : SU2) ≠ torusHom (-1) := fun h ↦ by
+    simpa [← h] using orderOf_torusHom_neg_one
+  rw [← SetLike.coe_sort_coe, coe_center, Nat.card_coe_set_eq, Set.ncard_pair hne]
+
 /-- An element of `SU(2)` squares to `1` exactly when it is central, that is, `1` or `-1`
 (`TauCeti.SU2.mem_center_iff`). -/
 theorem sq_eq_one_iff_mem_center {g : SU2} : g ^ 2 = 1 ↔ g ∈ Subgroup.center SU2 := by
@@ -504,6 +523,20 @@ theorem toSO3_surjective : Function.Surjective toSO3 := by
     Subtype.ext ((pauliRotation_eq_iff _).mpr fun x => ?_)⟩
   rw [Submonoid.coe_inclusion, pauli_eq_smul_toComplexMatrix, pauli_eq_smul_toComplexMatrix,
     ← hsx, realSpinThreeEquivSpecialUnitary_action, mul_smul_comm, smul_mul_assoc]
+
+/-- **`SU(2)` moves every axis to the axis `e₃`**: for a nonzero vector `v` of `ℝ³` there is
+`u ∈ SU(2)` whose rotation sends `v` to a positive multiple of `e₃`. -/
+theorem exists_toSO3_mulVec_eq_smul_single_two {v : Fin 3 → ℝ} (hv : v ≠ 0) :
+    ∃ u : SU2, ∃ c : ℝ, 0 < c ∧
+      (toSO3 u : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ v = c • Pi.single 2 1 := by
+  have hpos : 0 < v ⬝ᵥ v := by simpa using dotProduct_star_self_pos_iff.mpr hv
+  set c := Real.sqrt (v ⬝ᵥ v)
+  -- A rotation of `ℝ³` carries `v` to the vector `c e₃` of the same length; lift it to `SU(2)`.
+  obtain ⟨B, hB, hBv⟩ := Matrix.exists_mem_specialOrthogonalGroup_mulVec_eq
+    (by simp : 2 ≤ Fintype.card (Fin 3)) (x := v) (y := c • Pi.single 2 1)
+    (by simp [c, Real.mul_self_sqrt hpos.le])
+  obtain ⟨u, hu⟩ := toSO3_surjective ⟨B, hB⟩
+  exact ⟨u, c, Real.sqrt_pos.mpr hpos, by rw [hu]; exact hBv⟩
 
 /-- The double cover `SU(2) → SO(3)` is continuous. -/
 theorem continuous_toSO3 : Continuous toSO3 := by
