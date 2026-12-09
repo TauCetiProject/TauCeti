@@ -87,13 +87,7 @@ theorem exists_finset_of_mem_adjoin_image {R A ι : Type*}
     ∃ F : Finset ι, (F : Set ι) ⊆ S ∧ a ∈ Algebra.adjoin R (x '' (F : Set ι)) := by
   classical
   obtain ⟨t, ht, ha⟩ := TauCeti.mem_adjoin_iff_exists_finset_subset.mp ha
-  choose y hy hxy using fun b : t ↦ ht b.property
-  refine ⟨t.attach.image y, ?_, Algebra.adjoin_mono ?_ ha⟩
-  · intro i hi
-    obtain ⟨b, _, rfl⟩ := Finset.mem_image.mp hi
-    exact hy b
-  · intro b hb
-    exact ⟨y ⟨b, hb⟩, Finset.mem_image.mpr ⟨⟨b, hb⟩, Finset.mem_attach _ _, rfl⟩,
-      hxy ⟨b, hb⟩⟩
+  obtain ⟨F, hF, rfl⟩ := Finset.subset_set_image_iff.mp ht
+  exact ⟨F, hF, by simpa using ha⟩
 
 end TauCeti.Algebra
