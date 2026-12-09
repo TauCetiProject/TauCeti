@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple
 import TauCeti.MeasureTheory.Function.SimpleFunc.Compatible
-import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 
 /-!
 # Simple approximation in a compatible intersection
@@ -89,30 +88,28 @@ variable {𝕜 S X₀ X₁ V W : Type*} [NormedField 𝕜] [MeasurableSpace S]
   (C : CompatibleCouple 𝕜 X₀ X₁ V) (P : Submodule 𝕜 (Lp X₁ p₁ μ))
   (D : CompatibleCouple 𝕜 (Lp X₀ p₀ μ) P W)
 
-/-- A simple function `w` in the fibre intersection, supported on a set of finite measure,
+/-- A simple function `w` in the fibre intersection whose first projection is in `MemLp` for `p₀`
 represents an element of the endpoint intersection of a Bochner couple whose upper endpoint is a
 subspace `P` of `Lp X₁ p₁ μ`. The subspace `P` must contain the class of the second projection
 of `w`, and the endpoint embeddings must identify a pair whenever its fibre embeddings agree
-almost everywhere. -/
-theorem exists_inter_of_simpleFunc (w : SimpleFunc S C.inter) (hw : μ (support w) < ∞)
+almost everywhere. Finite-measure support of `w` implies the condition on the first projection,
+but is not required; for instance, nonzero constants are covered when `p₀ = ∞`. -/
+theorem exists_inter_of_simpleFunc (w : SimpleFunc S C.inter)
+    (h₀ : MemLp (w.map C.interFst) p₀ μ)
     (hP : ∃ g : P, (g.val : S → X₁) =ᵐ[μ] w.map C.interSnd)
     (hD : ∀ (f : Lp X₀ p₀ μ) (g : P),
       (∀ᵐ s ∂μ, C.embed₀ (f s) = C.embed₁ (g.val s)) → D.embed₀ f = D.embed₁ g) :
     ∃ u : D.inter,
       (D.interFst u : S → X₀) =ᵐ[μ] (fun s ↦ C.interFst (w s)) ∧
       ((D.interSnd u).val : S → X₁) =ᵐ[μ] (fun s ↦ C.interSnd (w s)) := by
-  have h₀ : MemLp (w.map C.interFst) p₀ μ :=
-    SimpleFunc.memLp_of_support_subset subset_rfl
-      (SimpleFunc.finMeasSupp_iff_support.mp (SimpleFunc.FinMeasSupp.map
-        (SimpleFunc.finMeasSupp_iff_support.mpr hw) (map_zero C.interFst))).ne
   let f₀ : Lp X₀ p₀ μ := h₀.toLp (w.map C.interFst)
   obtain ⟨f₁, hf₁⟩ := hP
   have hf₀ : (f₀ : S → X₀) =ᵐ[μ] fun s ↦ C.interFst (w s) :=
     h₀.coeFn_toLp.trans (.of_eq (SimpleFunc.coe_map _ _))
   have hc : (f₀, f₁) ∈ D.inter := by
     refine D.mem_inter_iff.2 (hD _ _ ?_)
-    filter_upwards [hf₀, hf₁] with s h₀ h₁
-    rw [h₀, h₁, SimpleFunc.map_apply]
+    filter_upwards [hf₀, hf₁] with s hs₀ hs₁
+    rw [hs₀, hs₁, SimpleFunc.map_apply]
     exact C.embed₀_interFst _
   refine ⟨⟨(f₀, f₁), hc⟩, ?_, ?_⟩
   · simpa only [D.interFst_apply] using hf₀
@@ -141,19 +138,26 @@ theorem exists_simpleFunc_inter_tendsto_norm_interFst_sub (hp₀ : p₀ ≠ ∞)
   obtain ⟨w, hw, hlim, hb⟩ := C.exists_simpleFunc_inter_tendsto_eLpNorm_sub
     (Lp.memLp (D.interFst u)) (Fact.out : 1 ≤ p₀) hp₀ (Fact.out : 1 ≤ p₁)
     (Lp.aestronglyMeasurable (D.interSnd u).val) ((hD _ _).1 (D.embed₀_interFst u))
-  choose v h₀ h₁ using fun n ↦ C.exists_inter_of_simpleFunc P D (w n) (hw n)
+  choose v h₀ h₁ using fun n ↦ C.exists_inter_of_simpleFunc P D (w n)
+    (SimpleFunc.memLp_of_finite_measure_preimage p₀ (SimpleFunc.finMeasSupp_iff.mp
+      ((SimpleFunc.finMeasSupp_iff_support.mpr (hw n)).map (map_zero C.interFst))))
     (hP (w n) (hw n)) fun f g ↦ (hD f g).2
   refine ⟨w, v, hw, h₀, h₁, ?_, ?_⟩
   · simp only [map_sub D.interFst]
     refine tendsto_iff_norm_sub_tendsto_zero.1 ((Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).2 ?_)
     exact hlim.congr fun n ↦ eLpNorm_congr_ae ((h₀ n).symm.sub (EventuallyEq.refl _ _))
   · filter_upwards [eventually_ge_atTop (1 : ℕ)] with n hn
-    have hn' : (n : ℝ≥0∞)⁻¹ ≤ 1 := ENNReal.inv_le_one.2 (by exact_mod_cast hn)
-    rw [map_sub D.interSnd, ← Submodule.norm_coe, Submodule.coe_sub, ← dist_eq_norm_sub,
-      Lp.dist_def, eLpNorm_congr_ae ((h₁ n).sub (EventuallyEq.refl _ _))]
-    have hbound := (hb n).trans (add_le_add_right hn' _)
-    refine (ENNReal.toReal_mono (by finiteness) hbound).trans_eq ?_
-    rw [ENNReal.toReal_add (Lp.eLpNorm_ne_top _) ENNReal.one_ne_top, ENNReal.toReal_one,
-      ← Lp.norm_def, Submodule.norm_coe]
+    have hbound : eLpNorm (fun s ↦ C.interSnd (w n s) - (D.interSnd u).val s) p₁ μ ≤
+        eLpNorm (D.interSnd u).val p₁ μ + 1 :=
+      (hb n).trans (add_le_add_right
+        (ENNReal.inv_le_one.2 (show (1 : ℝ≥0∞) ≤ n by exact_mod_cast hn)) _)
+    calc ‖D.interSnd (v n - u)‖
+        = dist (D.interSnd (v n)).val (D.interSnd u).val := by
+          rw [map_sub D.interSnd, ← Submodule.norm_coe, Submodule.coe_sub, dist_eq_norm_sub]
+      _ = (eLpNorm (fun s ↦ C.interSnd (w n s) - (D.interSnd u).val s) p₁ μ).toReal := by
+          rw [Lp.dist_def, eLpNorm_congr_ae ((h₁ n).sub (EventuallyEq.refl _ _)), Pi.sub_def]
+      _ ≤ ‖D.interSnd u‖ + 1 := by
+          rw [← Submodule.norm_coe, Lp.norm_def, ← ENNReal.toReal_one]
+          exact ENNReal.toReal_le_add hbound (Lp.eLpNorm_ne_top _) ENNReal.one_ne_top
 
 end TauCeti.CompatibleCouple

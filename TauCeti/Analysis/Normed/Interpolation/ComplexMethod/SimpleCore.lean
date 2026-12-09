@@ -23,11 +23,13 @@ functions in the fibre intersection, so the support-restricted infinity endpoint
 The theorem is independent of the ambient realization of the Bochner couple: its embeddings
 need only identify functions exactly when their fibre embeddings agree almost everywhere.
 It uses `TauCeti.CompatibleCouple.exists_simpleFunc_inter_tendsto_norm_interFst_sub`, followed by
-the geometric-mean bound `TauCeti.CompatibleCouple.ComplexMethodSpace.norm_ofInter_le_rpow_mul_rpow`
-and density of the endpoint intersection,
-`TauCeti.CompatibleCouple.ComplexMethodSpace.denseRange_ofInter`. Thus convergence in the first
-endpoint and boundedness in the second suffice, without asserting density of simple functions in
-the second endpoint.
+the convergence criterion
+`TauCeti.CompatibleCouple.ComplexMethodSpace.tendsto_ofInter_of_tendsto_norm_interFst_sub`,
+which rests on the geometric-mean bound
+`TauCeti.CompatibleCouple.ComplexMethodSpace.norm_ofInter_le_rpow_mul_rpow`, and density of the
+endpoint intersection, `TauCeti.CompatibleCouple.ComplexMethodSpace.denseRange_ofInter`. Thus
+convergence in the first endpoint and boundedness in the second suffice, without asserting density
+of simple functions in the second endpoint.
 
 ## References
 
@@ -71,18 +73,7 @@ theorem dense_simpleFunc_inter (hθ : θ ∈ Ico 0 1) (hp₀ : p₀ ≠ ∞)
   rintro _ ⟨u, rfl⟩
   obtain ⟨w, v, hw, h₀, h₁, hlim, hb⟩ :=
     C.exists_simpleFunc_inter_tendsto_norm_interFst_sub P D hp₀ hP hD u
-  have hpow : Tendsto (fun n ↦ ‖D.interFst (v n - u)‖ ^ (1 - θ) *
-      (‖D.interSnd u‖ + 1) ^ θ) atTop (𝓝 0) := by
-    simpa only [zero_mul] using (hlim.rpow_const_nhds_zero (sub_pos.2 hθ.2)).mul_const _
-  have hconv : Tendsto (fun n ↦ ofInter θ (v n)) atTop (𝓝 (ofInter θ u)) := by
-    rw [tendsto_iff_norm_sub_tendsto_zero]
-    refine squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _) ?_ hpow
-    filter_upwards [hb] with n hn
-    rw [← map_sub]
-    exact (norm_ofInter_le_rpow_mul_rpow ⟨hθ.1, hθ.2.le⟩ _).trans
-      (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (norm_nonneg _) hn hθ.1)
-        (by positivity))
-  exact mem_closure_of_tendsto hconv (Eventually.of_forall fun n ↦
-    ⟨v n, w n, hw n, h₀ n, h₁ n, rfl⟩)
+  exact mem_closure_of_tendsto (tendsto_ofInter_of_tendsto_norm_interFst_sub hθ hlim hb)
+    (Eventually.of_forall fun n ↦ ⟨v n, w n, hw n, h₀ n, h₁ n, rfl⟩)
 
 end TauCeti.CompatibleCouple.ComplexMethodSpace
