@@ -115,7 +115,7 @@ theorem rieszVector_eq_of_isometry (hJ : IsUnit J.det) {L L' : (n → R) →ₗ[
     (hL : ∀ x, L' (T x) = L x) :
     rieszVector J L' = T (rieszVector J L) := by
   refine (rieszVector_eq_iff_forall_star_dotProduct_mulVec hJ).mpr fun ζ ↦ ?_
-  obtain ⟨u, rfl⟩ := surjective_of_isometry hJ hiso ζ
+  obtain ⟨u, rfl⟩ := (bijective_of_isometry hJ hiso).surjective ζ
   rw [hiso, star_dotProduct_mulVec_rieszVector hJ, hL]
 
 /-- **Equivariance of the Riesz vector under a unitary scalar twist**: if `J` is invertible,

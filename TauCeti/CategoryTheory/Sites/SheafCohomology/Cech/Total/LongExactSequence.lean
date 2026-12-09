@@ -120,6 +120,46 @@ theorem shortExact_map_cechTotalComplexFunctor (S : ShortComplex (Cᵒᵖ ⥤ Co
         mono_f := ⟨fun _ _ _ ↦ (hzero S.X₁).eq_of_tgt _ _⟩
         epi_g := ⟨fun _ _ _ ↦ (hzero S.X₃).eq_of_src _ _⟩ }
 
+variable {T : C} (hT : IsTerminal T)
+
+/-- **Two out of three for total Čech augmentations: the middle term.** If a sequence of presheaves
+of complexes is short exact at the terminal object and at every finite product of members of `U`,
+and the augmentations of the total Čech complexes of its outer terms are quasi-isomorphisms, then
+so is the augmentation for its middle term. -/
+theorem quasiIso_cechTotalComplexAugmentation_X₂_of_shortExact
+    (S : ShortComplex (Cᵒᵖ ⥤ CochainComplex A ℤ))
+    (hST : (S.map ((evaluation Cᵒᵖ _).obj (op T))).ShortExact)
+    (hSU : ∀ (n : ℕ) (a : Fin (n + 1) → ι),
+      (S.map ((evaluation Cᵒᵖ _).obj (op (∏ᶜ fun j ↦ U (a j))))).ShortExact)
+    (h₁ : QuasiIso (cechTotalComplexAugmentation U hT S.X₁))
+    (h₃ : QuasiIso (cechTotalComplexAugmentation U hT S.X₃)) :
+    QuasiIso (cechTotalComplexAugmentation U hT S.X₂) := by
+  have := HomologicalComplex.HomologySequence.quasiIso_τ₂
+    (S.mapNatTrans (cechTotalComplexAugmentationNatTrans U hT)) hST
+    (shortExact_map_cechTotalComplexFunctor U S hSU)
+  simp only [ShortComplex.mapNatTrans_τ₁, ShortComplex.mapNatTrans_τ₂,
+    ShortComplex.mapNatTrans_τ₃, cechTotalComplexAugmentationNatTrans_app] at this
+  exact this h₁ h₃
+
+/-- **Two out of three for total Čech augmentations: the right term.** If a sequence of presheaves
+of complexes is short exact at the terminal object and at every finite product of members of `U`,
+and the augmentations of the total Čech complexes of its left and middle terms are
+quasi-isomorphisms, then so is the augmentation for its right term. -/
+theorem quasiIso_cechTotalComplexAugmentation_X₃_of_shortExact
+    (S : ShortComplex (Cᵒᵖ ⥤ CochainComplex A ℤ))
+    (hST : (S.map ((evaluation Cᵒᵖ _).obj (op T))).ShortExact)
+    (hSU : ∀ (n : ℕ) (a : Fin (n + 1) → ι),
+      (S.map ((evaluation Cᵒᵖ _).obj (op (∏ᶜ fun j ↦ U (a j))))).ShortExact)
+    (h₁ : QuasiIso (cechTotalComplexAugmentation U hT S.X₁))
+    (h₂ : QuasiIso (cechTotalComplexAugmentation U hT S.X₂)) :
+    QuasiIso (cechTotalComplexAugmentation U hT S.X₃) := by
+  have := HomologicalComplex.HomologySequence.quasiIso_τ₃
+    (S.mapNatTrans (cechTotalComplexAugmentationNatTrans U hT)) hST
+    (shortExact_map_cechTotalComplexFunctor U S hSU)
+  simp only [ShortComplex.mapNatTrans_τ₁, ShortComplex.mapNatTrans_τ₂,
+    ShortComplex.mapNatTrans_τ₃, cechTotalComplexAugmentationNatTrans_app] at this
+  exact this h₁ h₂
+
 end ShortExact
 
 variable {C : Type u} [Category.{v} C] [HasFiniteProducts C]
