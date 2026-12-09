@@ -11,7 +11,7 @@ import TauCeti.AlgebraicGeometry.FiniteEtale.Completion
 import TauCeti.AlgebraicGeometry.FiniteEtale.Lefschetz
 import TauCeti.RingTheory.AdicCompletion.LocalRing
 import TauCeti.RingTheory.AdicCompletion.Principal
-import TauCeti.RingTheory.KrullDimension.Integral
+import TauCeti.RingTheory.IntegralClosure.GoingDown
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Square
 import TauCeti.RingTheory.RegularLocalRing.Basic
 import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
@@ -45,7 +45,7 @@ for `Â`.
 The algebraic form follows: a finite torsion-free `A`-algebra `B` whose localizations at maximal
 ideals are normal domains, and which is unramified at every prime not lying over the maximal ideal,
 is étale over `A`. At such a prime `𝔮`, the heights of `𝔮` and of the prime below it agree by going
-down, so `B` is étale over `A` at `𝔮` (`Algebra.IsEtaleAt.of_isUnramifiedAt_of_height_le`), and
+down, so `B` is étale over `A` at `𝔮` (`Algebra.IsEtaleAt.of_isUnramifiedAt_of_hasGoingDown`), and
 purity for `A` in its algebraic form (`TauCeti.Algebra.etale_of_finiteNormal_of_purityHolds`)
 applies.
 
@@ -163,10 +163,6 @@ theorem etale_of_finiteNormal_of_isRegularLocalRing (hdim : 2 ≤ ringKrullDim A
     hdim hnormal fun q _ hq ↦ ?_
   -- Off the closed point, unramified is étale, since heights agree by going down.
   have := hunram q hq
-  have : IsIntegrallyClosed (Localization.AtPrime (q.under A)) :=
-    isIntegrallyClosed_of_isLocalization _ _ (q.under A).primeCompl_le_nonZeroDivisors
-  have : q.LiesOver (q.under A) := ⟨rfl⟩
-  exact Algebra.IsEtaleAt.of_isUnramifiedAt_of_height_le (q.under A) q
-    (q.height_eq_height_under_of_isIntegral_of_hasGoingDown (R := A)).ge
+  exact Algebra.IsEtaleAt.of_isUnramifiedAt_of_hasGoingDown q
 
 end TauCeti.Algebra
