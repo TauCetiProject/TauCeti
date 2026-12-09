@@ -17,21 +17,21 @@ import TauCeti.RingTheory.DiscreteValuationRing.Basic
 Let `R` be a discrete valuation ring with fraction field `K`, uniformizer `ϖ` with image `π` in
 `K`, residue field `k` and `K₀ = GL_n(R)`. For `0 ≤ j ≤ n` let
 `η_j = diag(π^{(j)}, 1^{(n - j)})` (`HeckeRing.GLn.minusculeDiag π n j`). For each subspace
-`W ⊆ kⁿ` of dimension `j` let `γ_W ∈ GL_n(K)` be the image of an integral matrix `A`, whose
-reduction has kernel `W`, with `A B = ϖ 1` for an integral `B`; such a `γ_W` exists
+`U ⊆ kⁿ` of dimension `j` let `γ_U ∈ GL_n(K)` be the image of an integral matrix `A`, whose
+reduction has kernel `U`, with `A B = ϖ 1` for an integral `B`; such a `γ_U` exists
 (`HeckeRing.GLn.exists_mul_eq_smul_one_and_residueKer_eq`) and lies in `K₀ η_j K₀`. The cosets
-`K₀ γ_W` are the single cosets of `K₀ η_j K₀`
+`K₀ γ_U` are the single cosets of `K₀ η_j K₀`
 (`HeckeRing.GLn.mul_inv_mem_integralGL_iff_residueKer_eq`), so, since transposition preserves
 `K₀ η_j K₀` and swaps left and right cosets
 (`HeckeRing.GLn.transpose_mem_doubleCoset_minusculeDiag_iff`,
-`HeckeRing.GLn.transpose_inv_mul_transpose_mem_integralGL_iff`), the cosets `γ_Wᵀ K₀` are the left
+`HeckeRing.GLn.transpose_inv_mul_transpose_mem_integralGL_iff`), the cosets `γ_Uᵀ K₀` are the left
 cosets making up `K₀ η_j K₀`. Hence, on the `K₀`-invariant vectors `v` of a
 representation `ρ` of `GL_n(K)`, the double coset operator `[K₀ η_j K₀]`
-(`Representation.doubleCosetOperator`) is `v ↦ ∑_W ρ(γ_Wᵀ) v`.
+(`Representation.doubleCosetOperator`) is `v ↦ ∑_U ρ(γ_Uᵀ) v`.
 
 ## Main results
 
-* `HeckeRing.GLn.doubleCosetOperator_minusculeDiag_apply_eq_sum`: `[K₀ η_j K₀] v = ∑_W ρ(γ_Wᵀ) v`
+* `HeckeRing.GLn.doubleCosetOperator_minusculeDiag_apply_eq_sum`: `[K₀ η_j K₀] v = ∑_U ρ(γ_Uᵀ) v`
   on `K₀`-invariant vectors.
 
 ## References
@@ -56,25 +56,25 @@ variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] {K : 
   [Algebra R K] {ϖ : R} {π : Kˣ} {n : ℕ}
 
 /-- **`[K₀ η_j K₀]` as a sum over subspaces.** Let `s` be the finite set of `j`-dimensional
-subspaces `W` of `kⁿ`, and for `W ∈ s` let `γ_W ∈ GL_n(K)` be the image of an integral matrix `A`
-with `A B = ϖ 1` for an integral `B` and with `ker Ā = W`. On a `K₀`-invariant vector `v` of a
-representation `ρ` of `GL_n(K)`, the double coset operator of `K₀ η_j K₀` is
-`v ↦ ∑_{W ∈ s} ρ(γ_Wᵀ) v`. -/
-theorem doubleCosetOperator_minusculeDiag_apply_eq_sum {A W : Type*} [CommSemiring A]
-    [AddCommMonoid W] [Module A W] (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) {j : ℕ}
+subspaces `U` of `kⁿ`, and for `U ∈ s` let `γ_U ∈ GL_n(K)` be the image of an integral matrix `A`
+with `A B = ϖ 1` for an integral `B` and with `ker Ā = U`. On a `K₀`-invariant vector `v` of a
+representation `ρ` of `GL_n(K)` over a coefficient semiring `S`, the double coset operator of
+`K₀ η_j K₀` is `v ↦ ∑_{U ∈ s} ρ(γ_Uᵀ) v`. -/
+theorem doubleCosetOperator_minusculeDiag_apply_eq_sum {S V : Type*} [CommSemiring S]
+    [AddCommMonoid V] [Module S V] (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) {j : ℕ}
     (hj : j ≤ n) (s : Finset (Submodule (ResidueField R) (Fin n → ResidueField R)))
     (hs : ∀ U, U ∈ s ↔ finrank (ResidueField R) U = j)
     (γ : Submodule (ResidueField R) (Fin n → ResidueField R) → GL (Fin n) K)
     (hγ : ∀ U ∈ s, ∃ A B : Matrix (Fin n) (Fin n) R,
       A.map (algebraMap R K) = γ U ∧ A * B = ϖ • 1 ∧ A.residueKer = U)
-    (ρ : Representation A (GL (Fin n) K) W) {v : W}
+    (ρ : Representation S (GL (Fin n) K) V) {v : V}
     (hv : v ∈ Representation.weightSpace (ρ.comp (integralGL R K (Fin n)).subtype) 1) :
     ρ.doubleCosetOperator (integralGL R K (Fin n)) (minusculeDiag π n j) v =
       ∑ U ∈ s, ρ (GeneralLinearGroup.transposeMulEquiv (Fin n) (γ U)).unop v := by
   have hinj := IsDiscreteValuationRing.injective_algebraMap_of_irreducible hϖ hπ
   set K₀ := integralGL R K (Fin n)
   set tr : GL (Fin n) K → GL (Fin n) K := fun g ↦ (GeneralLinearGroup.transposeMulEquiv _ g).unop
-  -- each `γ_W` lies in `K₀ η_j K₀`, as `det A` is associated to `ϖ ^ dim W = ϖ ^ j`
+  -- each `γ_Uᵀ` lies in `K₀ η_j K₀`, as `det A` is associated to `ϖ ^ dim U = ϖ ^ j`
   have hmem (U : Submodule (ResidueField R) (Fin n → ResidueField R)) (hU : U ∈ s) :
       tr (γ U) ∈ doubleCoset (minusculeDiag π n j) K₀ K₀ := by
     obtain ⟨A, B, hA, hAB, hker⟩ := hγ U hU
@@ -87,7 +87,7 @@ theorem doubleCosetOperator_minusculeDiag_apply_eq_sum {A W : Type*} [CommSemiri
       (fun g k hk ↦ DoubleCoset.indicator_doubleCoset_mul_right _ g hk) hv]
   · refine Finset.sum_congr rfl fun U hU ↦ ?_
     rw [Set.indicator_of_mem (hmem U hU), Pi.one_apply, one_smul]
-  · -- distinct subspaces give distinct cosets `γ_Wᵀ K₀`
+  · -- distinct subspaces give distinct cosets `γ_Uᵀ K₀`
     intro U hU U' hU' h
     obtain ⟨A, B, hA, hAB, rfl⟩ := hγ U hU
     obtain ⟨A', B', hA', hAB', rfl⟩ := hγ U' hU'
@@ -95,7 +95,7 @@ theorem doubleCosetOperator_minusculeDiag_apply_eq_sum {A W : Type*} [CommSemiri
     rw [transpose_inv_mul_transpose_mem_integralGL_iff,
       mul_inv_mem_integralGL_iff_residueKer_eq hϖ hinj hA' hAB' hA hAB] at h'
     exact h'.symm
-  · -- every coset `g K₀ ⊆ K₀ η_j K₀` is some `γ_Wᵀ K₀`, for `W` the kernel of `gᵀ`
+  · -- every coset `g K₀ ⊆ K₀ η_j K₀` is some `γ_Uᵀ K₀`, for `U` the kernel of `gᵀ`
     intro g hg
     have hg' : tr g ∈ doubleCoset (minusculeDiag π n j) K₀ K₀ :=
       (transpose_mem_doubleCoset_minusculeDiag_iff π j g).2 (Set.mem_of_indicator_ne_zero hg)
