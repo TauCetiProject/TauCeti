@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Words.Lyndon.Factorization
-import Mathlib.Data.List.TakeDrop
 
 /-!
 # Extending Lyndon words by increasing a letter
