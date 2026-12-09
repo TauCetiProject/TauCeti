@@ -22,7 +22,10 @@ given by the Nijenhuis tensor `N_J = TauCeti.SmoothAlmostComplexStructure.nijenh
 On one-forms this is explicit. The `(0,2)` component of `dα` for a one-form `α` of type `(1,0)`
 is the tensor `(v, w) ↦ α (N_J (v, w)) / 4`, and symmetrically the `(2,0)` component of `dα` for
 a one-form `α` of type `(0,1)` is `(v, w) ↦ α (N_J (v, w)) / 4`. These components vanish exactly
-when `α ∘ N_J = 0`.
+when `α ∘ N_J = 0`. For a real one-form `a` and its rotation `J₁ a`, `(J₁ a)(v) = -a(J v)`, the
+same computation gives `d(J₁ a)(v, w) - d(J₁ a)(J v, J w) + da(J v, w) + da(v, J w) =
+(J₁ a)(N_J(v, w))`: the `J`-anti-invariant part of `d(J₁ a)` is that of `-da(J ·, ·)` up to the
+Nijenhuis tensor.
 
 In every degree, the components of types `(p+2,q-1)` and `(p-1,q+2)` of `dφ` at `x` are `1 / 8`
 times those of the alternation of `v ↦ (N_J(v, ·)).alternatingDerivation (φ x)`, which inserts
@@ -38,6 +41,8 @@ of every degree, as on a complex manifold.
 * `TauCeti.SmoothForm.IsOfType.typeProjection_zero_two_mextDerivₗ_eq_zero_iff`,
   `TauCeti.SmoothForm.IsOfType.typeProjection_two_zero_mextDerivₗ_eq_zero_iff`: these components
   vanish exactly when `α ∘ N_J = 0`.
+* `TauCeti.SmoothAlmostComplexStructure.mextDeriv_covectorComplexStructure_sub_add_eq_nijenhuis`:
+  the real form of the one-form statement, for a real one-form `a` and its rotation `J₁ a`.
 * `TauCeti.SmoothForm.IsOfType.typeProjection_mextDeriv_apply_eq_inv_eight_smul`: the components
   of bidegrees `(2,-1)` and `(-1,2)` of `d` on forms of every degree through `N_J`.
 * `TauCeti.SmoothForm.IsOfType.typeProjection_mextDerivₗ_eq_zero_of_nijenhuis_eq_zero`: these
@@ -182,6 +187,77 @@ theorem IsOfType.typeProjection_two_zero_mextDerivₗ_eq_zero_iff (hα : α.IsOf
     simp
 
 end SmoothForm
+
+/-! ### Real one-forms -/
+
+namespace SmoothAlmostComplexStructure
+
+variable [IsManifold I ∞ M] [FiniteDimensional ℝ E] (J : SmoothAlmostComplexStructure I M)
+
+/-- **The `J`-anti-invariant part of `d` on a real one-form is the Nijenhuis tensor.** For a smooth
+real one-form `a` and its rotation `J₁ a = J.covectorComplexStructure a`, `(J₁ a)(v) = -a(J v)`,
+
+`d(J₁ a)(v, w) - d(J₁ a)(J v, J w) + da(J v, w) + da(v, J w) = (J₁ a)(N_J(v, w))`.
+
+This is the real form of the statement that the `(0,2)` component of `d` of the `(1,0)`-form
+`a - i J₁ a` is `(a - i J₁ a) ∘ N_J / 4`. In particular the left side vanishes when `J` is
+integrable. -/
+theorem mextDeriv_covectorComplexStructure_sub_add_eq_nijenhuis (a : SmoothForm I M ℝ 1) (x : M)
+    (v w : TangentSpace I x) :
+    mextDeriv (J.covectorComplexStructure a).val x ![v, w] -
+        mextDeriv (J.covectorComplexStructure a).val x ![J x v, J x w] +
+        (mextDeriv a.val x ![J x v, w] + mextDeriv a.val x ![v, J x w]) =
+      (J.covectorComplexStructure a).val x ![J.nijenhuis x v w] := by
+  set b := J.covectorComplexStructure a with hb
+  -- Extend `v` and `w` to vector fields and expand the four exterior derivatives and the
+  -- Nijenhuis tensor through vector fields.
+  obtain ⟨X, hX, rfl⟩ : ∃ X : (y : M) → TangentSpace I y,
+      MDifferentiableAt I I.tangent (fun y ↦ (X y : TangentBundle I M)) x ∧ X x = v :=
+    ⟨extend E v, mdifferentiableAt_extend I E v, extend_apply_self E v⟩
+  obtain ⟨Y, hY, rfl⟩ : ∃ Y : (y : M) → TangentSpace I y,
+      MDifferentiableAt I I.tangent (fun y ↦ (Y y : TangentBundle I M)) x ∧ Y x = w :=
+    ⟨extend E w, mdifferentiableAt_extend I E w, extend_apply_self E w⟩
+  have hJX : MDifferentiableAt I I.tangent
+      (fun y ↦ ((J y (X y) : TangentSpace I y) : TangentBundle I M)) x :=
+    J.mdifferentiableAt_apply hX
+  have hJY : MDifferentiableAt I I.tangent
+      (fun y ↦ ((J y (Y y) : TangentSpace I y) : TangentBundle I M)) x :=
+    J.mdifferentiableAt_apply hY
+  -- `a = (J₁ a) ∘ J` and `a ∘ J = -J₁ a`, so the derivative terms of the four exterior
+  -- derivatives are derivatives of `J₁ a` and `a` on `X` and `Y`.
+  have hneg (y : M) (z : TangentSpace I y) : a.val y ![-z] = -a.val y ![z] := by
+    have h : ![-z] = Function.update ![z] 0 ((-1 : ℝ) • z) :=
+      funext fun i ↦ by fin_cases i; simp
+    rw [h, (a.val y).map_update_smul, neg_one_smul]
+    congr 2
+    exact funext fun i ↦ by fin_cases i; rfl
+  have hab (y : M) (z : TangentSpace I y) : a.val y ![z] = b.val y ![J y z] := by
+    rw [hb, covectorComplexStructure_apply_vec, J.apply_apply, hneg, _root_.neg_neg]
+  have hJb (Z : (y : M) → TangentSpace I y) :
+      (fun y ↦ b.val y ![J y (Z y)]) = fun y ↦ a.val y ![Z y] :=
+    funext fun y ↦ (hab y (Z y)).symm
+  have hJa (Z : (y : M) → TangentSpace I y) :
+      (fun y ↦ a.val y ![J y (Z y)]) = (-1 : ℝ) • fun y ↦ b.val y ![Z y] :=
+    funext fun y ↦ by
+      rw [Pi.smul_apply, hb, covectorComplexStructure_apply_vec, neg_one_smul, _root_.neg_neg]
+  rw [J.nijenhuis_apply hX hY, SmoothForm.mextDeriv_apply_one hX hY,
+    SmoothForm.mextDeriv_apply_one hJX hJY, SmoothForm.mextDeriv_apply_one hJX hY,
+    SmoothForm.mextDeriv_apply_one hX hJY, hJb, hJb, hJa, hJa,
+    mvfderiv_const_smul_field, mvfderiv_const_smul_field, hab x (mlieBracket I _ Y x),
+    hab x (mlieBracket I X _ x)]
+  -- What remains is linear algebra in the values of `(J₁ a) x` on tangent vectors.
+  set ℓ := (ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ (0 : Fin 1)).symm
+    (b.val x)
+  have hℓ (u : TangentSpace I x) : b.val x ![u] = ℓ u := by
+    rw [ContinuousAlternatingMap.ofSubsingleton_symm_apply_apply]
+    congr 1
+    funext i
+    fin_cases i
+    rfl
+  simp only [hℓ, map_sub, neg_one_smul, _root_.neg_apply]
+  abel
+
+end SmoothAlmostComplexStructure
 
 /-! ### Forms of every degree -/
 
