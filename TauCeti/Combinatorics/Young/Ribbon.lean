@@ -24,14 +24,14 @@ in the same row when their positions lie in the same block; otherwise the later 
 above the earlier one. So a semistandard filling of the ribbon is the same as a word that weakly
 increases within each block of `c` and strictly decreases from the last letter of each block to the
 first letter of the next, that is, a word whose descent composition is `c`
-(`Composition.ribbonTableauEquiv`). This is the word model of ribbon Schur polynomials.
+(`Composition.IsDescentComposition`, in `TauCeti.Combinatorics.Enumerative.Composition`), and
+`Composition.ribbonTableauEquiv` identifies the two. This is the word model of ribbon Schur
+polynomials.
 
 ## Main definitions
 
 * `Composition.ribbonOuter`, `Composition.ribbonInner`: the outer and inner diagrams of the ribbon.
 * `Composition.ribbonCell`: the cell of the ribbon at a position.
-* `Composition.IsDescentComposition c w`: the word `w` descends exactly between consecutive blocks
-  of `c`.
 * `Composition.ribbonTableauEquiv`: semistandard tableaux of the ribbon of `c` with entries below
   `N` are the words in `Fin N` with descent composition `c`.
 
@@ -62,6 +62,13 @@ variable {n : ℕ} (c : Composition n)
 
 /-! ### The ribbon shape -/
 
+/-- Every block is nonempty, so the total size of the first `b` blocks exceeds that of the first
+`a ≤ b` blocks by at least `b - a`. -/
+private theorem sizeUpTo_add_sub_le {a b : ℕ} (hab : a ≤ b) (hb : b ≤ c.length) :
+    c.sizeUpTo a + (b - a) ≤ c.sizeUpTo b := by
+  have h := c.sizeUpTo_add_le (i := a) (j := b - a) (by omega)
+  rwa [Nat.add_sub_cancel' hab] at h
+
 /-- The outer diagram of the ribbon of `c`. Its row `r < ℓ(c)` holds the block `ℓ(c) - 1 - r` of
 `c`, and has length `c.sizeUpTo (ℓ(c) - r) - (ℓ(c) - 1 - r)`; see `Composition.mem_ribbonOuter`. -/
 def ribbonOuter : YoungDiagram where
@@ -70,9 +77,7 @@ def ribbonOuter : YoungDiagram where
   isLowerSet := by
     rintro ⟨r, j⟩ ⟨r', j'⟩ ⟨hr, hj⟩ h
     simp only [coe_filter, mem_product, mem_range, Set.mem_ofPred_eq] at h ⊢
-    have h₁ := c.sizeUpTo_add_le (i := c.length - r) (j := r - r') (by omega)
-    have h₂ := c.sizeUpTo_le (c.length - r')
-    rw [show c.length - r + (r - r') = c.length - r' by omega] at h₁
+    have h₁ := c.sizeUpTo_add_sub_le (a := c.length - r) (b := c.length - r') (by omega) (by omega)
     omega
 
 /-- The inner diagram of the ribbon of `c`. Its row `r < ℓ(c)` has length
@@ -83,9 +88,8 @@ def ribbonInner : YoungDiagram where
   isLowerSet := by
     rintro ⟨r, j⟩ ⟨r', j'⟩ ⟨hr, hj⟩ h
     simp only [coe_filter, mem_product, mem_range, Set.mem_ofPred_eq] at h ⊢
-    have h₁ := c.sizeUpTo_add_le (i := c.length - 1 - r) (j := r - r') (by omega)
-    have h₂ := c.sizeUpTo_le (c.length - 1 - r')
-    rw [show c.length - 1 - r + (r - r') = c.length - 1 - r' by omega] at h₁
+    have h₁ := c.sizeUpTo_add_sub_le (a := c.length - 1 - r) (b := c.length - 1 - r')
+      (by omega) (by omega)
     omega
 
 /-- A cell lies in the outer diagram of the ribbon when its row `r` is a row of the ribbon and its
@@ -116,7 +120,8 @@ theorem ribbonInner_le_ribbonOuter : c.ribbonInner ≤ c.ribbonOuter := by
   intro x hx
   rw [mem_ribbonInner] at hx
   rw [mem_ribbonOuter]
-  have := c.monotone_sizeUpTo (show c.length - 1 - x.1 ≤ c.length - x.1 by omega)
+  have hle : c.length - 1 - x.1 ≤ c.length - x.1 := by omega
+  have := c.monotone_sizeUpTo hle
   omega
 
 /-- A cell of the ribbon is a cell of the outer diagram outside the inner one: its row `r` is a
@@ -127,12 +132,12 @@ theorem mem_ribbon_iff {x : ℕ × ℕ} :
         x.2 + (c.length - 1 - x.1) < c.sizeUpTo (c.length - 1 - x.1 + 1) := by
   rw [Finset.mem_sdiff, YoungDiagram.mem_cells, YoungDiagram.mem_cells, mem_ribbonOuter,
     mem_ribbonInner]
-  constructor
-  · rintro ⟨⟨h₁, h₂⟩, h₃⟩
-    exact ⟨h₁, by omega, by rwa [show c.length - 1 - x.1 + 1 = c.length - x.1 by omega]⟩
-  · rintro ⟨h₁, h₂, h₃⟩
-    rw [show c.length - 1 - x.1 + 1 = c.length - x.1 by omega] at h₃
-    exact ⟨⟨h₁, h₃⟩, by omega⟩
+  -- In a row `x.1 < ℓ(c)` of the ribbon, the block after `ℓ(c) - 1 - x.1` is `ℓ(c) - x.1`.
+  by_cases hx : x.1 < c.length
+  · have hrow : c.length - 1 - x.1 + 1 = c.length - x.1 := by omega
+    rw [hrow]
+    omega
+  · simp only [hx, false_and, not_false_eq_true, and_true]
 
 /-- The ribbon of the composition `(n)` with a single block is one row: its inner diagram is
 empty. -/
@@ -182,10 +187,11 @@ theorem ribbonCell_mem (t : Fin n) :
   have h₂ := c.val_index_le t
   have h₃ := c.sizeUpTo_index_le t
   have h₄ := c.lt_sizeUpTo_index_succ t
+  have hrow : c.length - 1 - (c.length - 1 - c.index t) = c.index t := by omega
+  have hpos : (t : ℕ) - c.index t + c.index t = t := Nat.sub_add_cancel h₂
   rw [mem_ribbon_iff, ribbonCell_def]
   dsimp only
-  rw [show c.length - 1 - (c.length - 1 - c.index t) = c.index t by omega,
-    show (t : ℕ) - c.index t + c.index t = t by omega]
+  rw [hrow, hpos]
   exact ⟨by omega, h₃, h₄⟩
 
 variable {c}
@@ -267,7 +273,7 @@ theorem ribbonCell_of_index_ne {t t' : Fin n} (h : (t' : ℕ) = t + 1)
     rw [Fin.val_succ] at h₁
     rcases lt_or_ge ((c.index t : ℕ) + 1) c.length with hk | hk
     · have := c.sizeUpTo_strict_mono hk
-      rw [show (c.index t : ℕ) + 2 = c.index t + 1 + 1 by omega]
+      rw [← one_add_one_eq_two, ← add_assoc]
       omega
     · rw [c.sizeUpTo_ofLength_le _ (by omega)]
       exact t'.isLt
@@ -279,58 +285,24 @@ theorem ribbonCell_of_index_ne {t t' : Fin n} (h : (t' : ℕ) = t + 1)
   dsimp only
   omega
 
-/-! ### Words with a given descent composition -/
-
-variable {α : Type*} [LinearOrder α]
-
-/-- A composition `c` of `n` is the **descent composition** of a word `w : Fin n → α` when `w`
-strictly descends exactly between consecutive blocks of `c`: for consecutive positions `t` and
-`t + 1`, `w (t + 1) < w t` holds exactly when `t` and `t + 1` lie in different blocks of `c`. Such
-a word weakly increases within each block (`Composition.IsDescentComposition.le_of_index_eq`). -/
-def IsDescentComposition (w : Fin n → α) : Prop :=
-  ∀ t t' : Fin n, (t' : ℕ) = t + 1 → (w t' < w t ↔ c.index t ≠ c.index t')
-
-instance : DecidablePred (c.IsDescentComposition (α := α)) := fun w =>
-  inferInstanceAs <| Decidable <|
-    ∀ t t' : Fin n, (t' : ℕ) = t + 1 → (w t' < w t ↔ c.index t ≠ c.index t')
-
-/-- Unfolds `Composition.IsDescentComposition`. -/
-theorem isDescentComposition_iff {w : Fin n → α} :
-    c.IsDescentComposition w ↔
-      ∀ t t' : Fin n, (t' : ℕ) = t + 1 → (w t' < w t ↔ c.index t ≠ c.index t') :=
-  Iff.rfl
-
-variable {c}
-
-/-- A word with descent composition `c` weakly increases within each block of `c`. -/
-theorem IsDescentComposition.le_of_index_eq {w : Fin n → α} (hw : c.IsDescentComposition w)
-    {t₁ t₂ : Fin n} (h : t₁ ≤ t₂) (hi : c.index t₁ = c.index t₂) : w t₁ ≤ w t₂ := by
-  rw [Fin.le_def] at h
-  obtain ⟨d, hd⟩ : ∃ d, (t₂ : ℕ) = t₁ + d := ⟨t₂ - t₁, by omega⟩
-  induction d generalizing t₂ with
-  | zero => rw [Fin.ext (show (t₂ : ℕ) = t₁ by omega)]
-  | succ d ih =>
-    let s : Fin n := ⟨t₁ + d, by omega⟩
-    have hs₁ : t₁ ≤ s := by rw [Fin.le_def]; exact Nat.le_add_right _ _
-    have hs₂ : s ≤ t₂ := by rw [Fin.le_def]; dsimp only [s]; omega
-    have his : c.index t₁ = c.index s :=
-      le_antisymm (c.index_mono hs₁) (hi ▸ c.index_mono hs₂)
-    exact (ih (by omega) his rfl).trans
-      (not_lt.mp fun hlt => (hw s t₂ (by dsimp only [s]; omega)).mp hlt (his ▸ hi))
-
 /-! ### Ribbon tableaux as words -/
 
-variable (c) {N : ℕ}
+variable {N : ℕ}
 
 /-- The word of a ribbon tableau: its entries at the positions `0, …, n - 1` of the ribbon. -/
 private def ribbonWord (T : TauCeti.BoundedSkewSSYT N c.ribbonInner c.ribbonOuter) :
     Fin n → Fin N :=
   fun t => ⟨T.val (c.ribbonCell t).1 (c.ribbonCell t).2, T.entry_lt (c.ribbonCell_mem t)⟩
 
+/-- The word of a ribbon tableau reads the entry in the cell of each position. -/
+private theorem val_ribbonWord_apply (T : TauCeti.BoundedSkewSSYT N c.ribbonInner c.ribbonOuter)
+    (t : Fin n) : (ribbonWord c T t : ℕ) = T.val (c.ribbonCell t).1 (c.ribbonCell t).2 :=
+  (rfl)
+
 private theorem isDescentComposition_ribbonWord
     (T : TauCeti.BoundedSkewSSYT N c.ribbonInner c.ribbonOuter) :
     c.IsDescentComposition (ribbonWord c T) := by
-  intro t t' h
+  refine c.isDescentComposition_iff.mpr fun t t' h => ?_
   have hmem := c.ribbonCell_mem t'
   rw [Finset.mem_sdiff, YoungDiagram.mem_cells, YoungDiagram.mem_cells] at hmem
   by_cases hi : c.index t = c.index t'
@@ -361,26 +333,17 @@ private theorem ribbonEntry_of_notMem (w : Fin n → Fin N) {r j : ℕ}
     (h : (r, j) ∉ c.ribbonOuter.cells \ c.ribbonInner.cells) : ribbonEntry c w r j = 0 := by
   simp only [ribbonEntry, h, ↓reduceDIte]
 
-/-- Both ends of a segment of the skew shape lie in it. -/
-private theorem mem_ribbon_of_le {r j r' j' : ℕ} (hr : r ≤ r') (hj : j ≤ j')
-    (h₁ : (r, j) ∉ c.ribbonInner) (h₂ : (r', j') ∈ c.ribbonOuter) :
-    (r, j) ∈ c.ribbonOuter.cells \ c.ribbonInner.cells ∧
-      (r', j') ∈ c.ribbonOuter.cells \ c.ribbonInner.cells := by
-  simp only [Finset.mem_sdiff, YoungDiagram.mem_cells]
-  exact ⟨⟨c.ribbonOuter.up_left_mem hr hj h₂, h₁⟩,
-    ⟨h₂, fun h => h₁ (c.ribbonInner.up_left_mem hr hj h)⟩⟩
-
 /-- Down a column of the ribbon, the entries of the tableau of a word strictly increase. -/
 private theorem ribbonEntry_lt_succ {w : Fin n → Fin N} (hw : c.IsDescentComposition w)
     {r j : ℕ} (h₁ : (r, j) ∉ c.ribbonInner) (h₂ : (r + 1, j) ∈ c.ribbonOuter) :
     ribbonEntry c w r j < ribbonEntry c w (r + 1) j := by
-  obtain ⟨hm₁, hm₂⟩ := c.mem_ribbon_of_le (Nat.le_succ r) le_rfl h₁ h₂
+  obtain ⟨hm₁, hm₂⟩ := YoungDiagram.mem_cells_sdiff_of_le (Nat.le_succ r) le_rfl h₁ h₂
   rw [ribbonEntry_of_mem c w hm₁, ribbonEntry_of_mem c w hm₂, ← Fin.lt_def]
   have hi₁ := val_index_of_mem_ribbon hm₁
   have hi₂ := val_index_of_mem_ribbon hm₂
   have hr := (c.mem_ribbon_iff.mp hm₂).1
   dsimp only at hi₁ hi₂ hr
-  refine (hw _ _ (by dsimp only; omega)).mpr fun h => ?_
+  refine (c.isDescentComposition_iff.mp hw _ _ (by dsimp only; omega)).mpr fun h => ?_
   have := congrArg Fin.val h
   omega
 
@@ -389,19 +352,18 @@ private theorem ribbonEntry_lt {w : Fin n → Fin N} (hw : c.IsDescentCompositio
     ∀ d, (r + d + 1, j) ∈ c.ribbonOuter → ribbonEntry c w r j < ribbonEntry c w (r + d + 1) j
   | 0, h₂ => ribbonEntry_lt_succ c hw h₁ h₂
   | d + 1, h₂ => by
-    have hm := (c.mem_ribbon_of_le (show r ≤ r + d + 1 by omega) le_rfl h₁
+    have hm := (YoungDiagram.mem_cells_sdiff_of_le (by omega) le_rfl h₁
       (c.ribbonOuter.up_left_mem (Nat.le_succ _) le_rfl h₂)).2
     rw [Finset.mem_sdiff, YoungDiagram.mem_cells, YoungDiagram.mem_cells] at hm
     exact (ribbonEntry_lt hw h₁ d hm.1).trans (ribbonEntry_lt_succ c hw hm.2 h₂)
 
-/-- The ribbon tableau of a word with descent composition `c`. -/
-private def ribbonTableau (w : Fin n → Fin N) (hw : c.IsDescentComposition w) :
-    TauCeti.BoundedSkewSSYT N c.ribbonInner c.ribbonOuter where
-  val :=
+/-- The skew tableau of the ribbon filled by a word with descent composition `c`. -/
+private def ribbonSkewTableau (w : Fin n → Fin N) (hw : c.IsDescentComposition w) :
+    TauCeti.SkewSemistandardYoungTableau c.ribbonInner c.ribbonOuter :=
     { entry := ribbonEntry c w
       le := c.ribbonInner_le_ribbonOuter
       row_weak' := fun {r j₁ j₂} hj h₁ h₂ => by
-        obtain ⟨hm₁, hm₂⟩ := c.mem_ribbon_of_le le_rfl hj.le h₁ h₂
+        obtain ⟨hm₁, hm₂⟩ := YoungDiagram.mem_cells_sdiff_of_le le_rfl hj.le h₁ h₂
         rw [ribbonEntry_of_mem c w hm₁, ribbonEntry_of_mem c w hm₂, ← Fin.le_def]
         refine hw.le_of_index_eq (by rw [Fin.le_def]; dsimp only; omega) (Fin.ext ?_)
         rw [val_index_of_mem_ribbon hm₁, val_index_of_mem_ribbon hm₂]
@@ -411,10 +373,23 @@ private def ribbonTableau (w : Fin n → Fin N) (hw : c.IsDescentComposition w) 
       zeros_inner' := fun h =>
         ribbonEntry_of_notMem c w fun hm => (Finset.mem_sdiff.mp hm).2 h
       zeros' := fun h => ribbonEntry_of_notMem c w fun hm => h (Finset.mem_sdiff.mp hm).1 }
-  property r j h := by
-    change ribbonEntry c w r j < N
-    rw [ribbonEntry_of_mem c w h]
-    exact Fin.isLt _
+
+/-- The entries of the skew tableau of a word are given by `ribbonEntry`. -/
+private theorem ribbonSkewTableau_apply (w : Fin n → Fin N) (hw : c.IsDescentComposition w)
+    (r j : ℕ) : ribbonSkewTableau c w hw r j = ribbonEntry c w r j :=
+  (rfl)
+
+/-- The ribbon tableau of a word with descent composition `c`. -/
+private def ribbonTableau (w : Fin n → Fin N) (hw : c.IsDescentComposition w) :
+    TauCeti.BoundedSkewSSYT N c.ribbonInner c.ribbonOuter :=
+  ⟨ribbonSkewTableau c w hw, fun r j h => by
+    rw [ribbonSkewTableau_apply, ribbonEntry_of_mem c w h]
+    exact Fin.isLt _⟩
+
+/-- The entries of the ribbon tableau of a word are given by `ribbonEntry`. -/
+private theorem ribbonTableau_val_apply (w : Fin n → Fin N) (hw : c.IsDescentComposition w)
+    (r j : ℕ) : (ribbonTableau c w hw).val r j = ribbonEntry c w r j :=
+  (rfl)
 
 /-- **Ribbon tableaux are words.** The semistandard tableaux of the ribbon of `c` with entries
 below `N` correspond to the words `Fin n → Fin N` whose descent composition is `c`: the word of a
@@ -427,14 +402,12 @@ def ribbonTableauEquiv (N : ℕ) :
   invFun w := ribbonTableau c w.val w.property
   left_inv T := by
     refine TauCeti.BoundedSkewSSYT.ext fun r j h => ?_
-    change ribbonEntry c _ r j = _
-    rw [ribbonEntry_of_mem c _ h]
-    simp only [ribbonWord, ribbonCell_mk h]
+    rw [ribbonTableau_val_apply, ribbonEntry_of_mem c _ h, val_ribbonWord_apply, ribbonCell_mk h]
   right_inv w := by
     refine Subtype.ext (funext fun t => Fin.ext ?_)
-    change ribbonEntry c w.val _ _ = _
-    rw [ribbonEntry_of_mem c w.val (r := (c.ribbonCell t).1) (j := (c.ribbonCell t).2)
-      (c.ribbonCell_mem t)]
+    rw [val_ribbonWord_apply, ribbonTableau_val_apply,
+      ribbonEntry_of_mem c w.val (r := (c.ribbonCell t).1) (j := (c.ribbonCell t).2)
+        (c.ribbonCell_mem t)]
     simp only [ribbonCell_snd_add]
 
 /-- The word of a ribbon tableau reads its entries along the ribbon. -/

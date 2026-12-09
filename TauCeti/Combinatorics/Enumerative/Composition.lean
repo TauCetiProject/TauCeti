@@ -11,7 +11,7 @@ public import Mathlib.Data.Finsupp.Weight
 import TauCeti.Data.Finsupp.Single
 
 /-!
-# Order of the blocks of a composition, exponent vectors and quasi-shuffles
+# Order of the blocks of a composition, descent compositions, exponent vectors and quasi-shuffles
 
 The block index of a position in a composition is monotone, and a position lies in one of
 the first `k` blocks exactly when it precedes their total size; it lies in the block `i` exactly
@@ -28,6 +28,24 @@ A composition also splits after any number `i` of its blocks, into the compositi
 `Composition.take c i` of the first `i` blocks and the composition `Composition.drop c i` of
 the remaining ones. These are the two halves in the deconcatenation coproduct of the
 quasisymmetric functions.
+
+## Inner boundaries and descent compositions
+
+Mathlib's `compositionAsSetEquiv` encodes a composition of `n` by the subset of `{0, …, n - 2}`
+of the `i` for which `i + 1` is an inner boundary
+(`CompositionAsSet.mem_compositionAsSetEquiv_iff`). These subsets are ordered by inclusion as the
+boundaries are (`CompositionAsSet.compositionAsSetEquiv_subset_iff`), the subset of a composition
+with `k` blocks has `k - 1` elements (`CompositionAsSet.card_compositionAsSetEquiv`), and `i` lies
+in it exactly when the positions `i` and `i + 1` lie in different blocks
+(`Composition.mem_compositionAsSetEquiv_iff_index_ne`).
+
+A composition `c` is the *descent composition* of a word `w : Fin n → α` in a linear order when
+`w` strictly descends from a position to the next exactly when they lie in different blocks of `c`
+(`Composition.IsDescentComposition`). Such a word weakly increases within each block
+(`Composition.IsDescentComposition.le_of_index_eq`), and its descents are read off the subset
+attached to `c` by `compositionAsSetEquiv`
+(`Composition.isDescentComposition_iff_compositionAsSetEquiv`,
+`Composition.forall_index_eq_imp_le_iff_compositionAsSetEquiv`).
 
 ## The composition of an exponent vector
 
@@ -107,7 +125,7 @@ theorem sizeUpTo_add_le (c : Composition n) {i j : ℕ} (h : i + j ≤ c.length)
   | succ j ih =>
     have h₁ := ih (by omega)
     have h₂ := c.sizeUpTo_strict_mono (i := i + j) (by omega)
-    rw [show i + (j + 1) = i + j + 1 by omega]
+    rw [← add_assoc i j 1]
     omega
 
 /-- The block index of a position is at most the position, since every earlier block is nonempty. -/
@@ -467,22 +485,45 @@ theorem mem_compositionAsSetEquiv_iff (c : CompositionAsSet n) (i : Fin (n - 1))
     i ∈ compositionAsSetEquiv n c ↔ (⟨1 + i, by omega⟩ : Fin (n + 1)) ∈ c.boundaries :=
   Set.mem_toFinset
 
+/-- The shift `i ↦ 1 + i`, under which `compositionAsSetEquiv` lists the inner boundaries. -/
+private def shiftEmbedding (n : ℕ) : Fin (n - 1) ↪ Fin (n + 1) :=
+  ⟨fun i => ⟨1 + i, by omega⟩, fun i j h => by simpa [Fin.ext_iff] using h⟩
+
+private theorem val_shiftEmbedding (i : Fin (n - 1)) : (shiftEmbedding n i : ℕ) = 1 + i :=
+  (rfl)
+
+/-- Shifted by one, the subset attached by `compositionAsSetEquiv` is the set of boundaries other
+than `0` and `n`. -/
+private theorem map_shiftEmbedding_compositionAsSetEquiv (c : CompositionAsSet n) :
+    (compositionAsSetEquiv n c).map (shiftEmbedding n) =
+      (c.boundaries.erase 0).erase (Fin.last n) := by
+  ext j
+  simp only [Finset.mem_map, Finset.mem_erase, ne_eq]
+  constructor
+  · rintro ⟨i, hi, rfl⟩
+    simp only [Fin.ext_iff, val_shiftEmbedding, Fin.val_last, Fin.val_zero]
+    exact ⟨by omega, by omega, (c.mem_compositionAsSetEquiv_iff i).mp hi⟩
+  · rintro ⟨hl, h₀, hj⟩
+    rw [Fin.ext_iff, Fin.val_last] at hl
+    rw [Fin.ext_iff, Fin.val_zero] at h₀
+    have hj' : (⟨1 + (j - 1 : ℕ), by omega⟩ : Fin (n + 1)) = j := Fin.ext (by dsimp only; omega)
+    exact ⟨⟨j - 1, by omega⟩, (c.mem_compositionAsSetEquiv_iff _).mpr (by rwa [hj']),
+      Fin.ext (by rw [val_shiftEmbedding]; dsimp only; omega)⟩
+
 /-- The subsets of `{0, …, n - 2}` attached by `compositionAsSetEquiv` are ordered by inclusion as
 the sets of boundaries are: one composition refines another exactly when its subset is larger. -/
 theorem compositionAsSetEquiv_subset_iff {c d : CompositionAsSet n} :
     compositionAsSetEquiv n c ⊆ compositionAsSetEquiv n d ↔ c.boundaries ⊆ d.boundaries := by
-  refine ⟨fun h j hj => ?_, fun h i hi => ?_⟩
-  · rcases eq_or_ne j 0 with rfl | h₀
-    · exact d.zero_mem
-    rcases eq_or_ne j (Fin.last n) with rfl | hl
-    · exact d.getLast_mem
-    have h₀' : (j : ℕ) ≠ 0 := fun h' => h₀ (Fin.ext h')
-    have hl' : (j : ℕ) ≠ n := fun h' => hl (Fin.ext h')
-    have hj' : (⟨1 + (j - 1 : ℕ), by omega⟩ : Fin (n + 1)) = j := Fin.ext (by simp only; omega)
-    have hi := (c.mem_compositionAsSetEquiv_iff ⟨j - 1, by omega⟩).mpr (by rwa [hj'])
-    rw [← hj']
-    exact (d.mem_compositionAsSetEquiv_iff _).mp (h hi)
-  · exact (d.mem_compositionAsSetEquiv_iff i).mpr (h ((c.mem_compositionAsSetEquiv_iff i).mp hi))
+  rw [← Finset.map_subset_map (f := shiftEmbedding n), map_shiftEmbedding_compositionAsSetEquiv,
+    map_shiftEmbedding_compositionAsSetEquiv]
+  refine ⟨fun h j hj => ?_, fun h => Finset.erase_subset_erase _ (Finset.erase_subset_erase _ h)⟩
+  -- The boundaries `0` and `n` lie in every composition; the others are seen after erasing them.
+  by_cases h₀ : j = 0
+  · exact h₀ ▸ d.zero_mem
+  by_cases hl : j = Fin.last n
+  · exact hl ▸ d.getLast_mem
+  exact Finset.mem_of_mem_erase (Finset.mem_of_mem_erase
+    (h (Finset.mem_erase.mpr ⟨hl, Finset.mem_erase.mpr ⟨h₀, hj⟩⟩)))
 
 /-- The subset of `{0, …, n - 2}` attached by `compositionAsSetEquiv` to a composition with `k`
 blocks has `k - 1` elements, one for each boundary other than `0` and `n`. -/
@@ -497,28 +538,10 @@ theorem card_compositionAsSetEquiv (c : CompositionAsSet n) :
         omega)
     rw [Fintype.card_fin] at h₁
     omega
-  let φ : Fin (n - 1) ↪ Fin (n + 1) := ⟨fun i => ⟨1 + i, by omega⟩, fun i j h => by
-    simpa [Fin.ext_iff] using h⟩
-  have hφ (i : Fin (n - 1)) : (φ i : ℕ) = 1 + i := rfl
-  have hmap : (compositionAsSetEquiv n c).map φ = (c.boundaries.erase 0).erase (Fin.last n) := by
-    ext j
-    simp only [Finset.mem_map, Finset.mem_erase, ne_eq]
-    constructor
-    · rintro ⟨i, hi, rfl⟩
-      refine ⟨fun h => ?_, fun h => ?_, (c.mem_compositionAsSetEquiv_iff i).mp hi⟩
-      · rw [Fin.ext_iff, hφ, Fin.val_last] at h
-        omega
-      · rw [Fin.ext_iff, hφ, Fin.val_zero] at h
-        omega
-    · rintro ⟨hl, h₀, hj⟩
-      have h₀' : (j : ℕ) ≠ 0 := fun h' => h₀ (Fin.ext h')
-      have hl' : (j : ℕ) ≠ n := fun h' => hl (Fin.ext h')
-      have hj' : (⟨1 + (j - 1 : ℕ), by omega⟩ : Fin (n + 1)) = j := Fin.ext (by simp only; omega)
-      exact ⟨⟨j - 1, by omega⟩, (c.mem_compositionAsSetEquiv_iff _).mpr (by rwa [hj']),
-        Fin.ext (by rw [hφ]; simp only; omega)⟩
   have h0 : (0 : Fin (n + 1)) ≠ Fin.last n := by simp [Fin.ext_iff]; omega
-  rw [← Finset.card_map φ, hmap, Finset.card_erase_of_mem (Finset.mem_erase.mpr
-    ⟨h0.symm, c.getLast_mem⟩), Finset.card_erase_of_mem c.zero_mem]
+  rw [← Finset.card_map (shiftEmbedding n), map_shiftEmbedding_compositionAsSetEquiv,
+    Finset.card_erase_of_mem (Finset.mem_erase.mpr ⟨h0.symm, c.getLast_mem⟩),
+    Finset.card_erase_of_mem c.zero_mem]
 
 end CompositionAsSet
 
@@ -542,12 +565,79 @@ theorem mem_compositionAsSetEquiv_iff_index_ne (c : Composition n) (i : Fin (n -
     rw [h] at h₁
     exact h₂ h₁
   · intro h
-    have hle := c.index_mono (show (⟨i, by omega⟩ : Fin n) ≤ ⟨i + 1, by omega⟩ by
-      rw [Fin.le_def]; exact Nat.le_succ _)
+    have hi : (⟨i, by omega⟩ : Fin n) ≤ ⟨i + 1, by omega⟩ := Fin.mk_le_mk.mpr (Nat.le_succ _)
     have hlt := (c.index_lt_iff ⟨i, by omega⟩ (c.index ⟨i + 1, by omega⟩)).mp
-      (Fin.lt_def.mp (lt_of_le_of_ne hle h))
+      (Fin.lt_def.mp (lt_of_le_of_ne (c.index_mono hi) h))
     have := c.sizeUpTo_index_le ⟨i + 1, by omega⟩
     dsimp only at hlt this
     exact ⟨(c.index ⟨i + 1, by omega⟩).castSucc, by rw [Fin.val_castSucc]; omega⟩
+
+/-- A statement about all pairs of adjacent positions `t` and `t + 1` of `Fin n` is a statement
+about all `i : Fin (n - 1)`, read as the pair `i`, `i + 1`. -/
+private theorem forall_adjacent_iff {p : Fin n → Fin n → Prop} :
+    (∀ t t' : Fin n, (t' : ℕ) = t + 1 → p t t') ↔
+      ∀ i : Fin (n - 1), p ⟨i, by omega⟩ ⟨i + 1, by omega⟩ := by
+  refine ⟨fun h i => h _ _ rfl, fun h t t' ht => ?_⟩
+  obtain ⟨m, hm⟩ := t'
+  obtain rfl : m = t + 1 := ht
+  exact h ⟨t, by omega⟩
+
+/-! ### Words with a given descent composition -/
+
+variable (c : Composition n) {α : Type*} [LinearOrder α]
+
+/-- A composition `c` of `n` is the **descent composition** of a word `w : Fin n → α` when `w`
+strictly descends exactly between consecutive blocks of `c`: for consecutive positions `t` and
+`t + 1`, `w (t + 1) < w t` holds exactly when `t` and `t + 1` lie in different blocks of `c`. Such
+a word weakly increases within each block (`Composition.IsDescentComposition.le_of_index_eq`). -/
+def IsDescentComposition (w : Fin n → α) : Prop :=
+  ∀ t t' : Fin n, (t' : ℕ) = t + 1 → (w t' < w t ↔ c.index t ≠ c.index t')
+
+instance : DecidablePred (c.IsDescentComposition (α := α)) := fun w =>
+  inferInstanceAs <| Decidable <|
+    ∀ t t' : Fin n, (t' : ℕ) = t + 1 → (w t' < w t ↔ c.index t ≠ c.index t')
+
+/-- Unfolds `Composition.IsDescentComposition`. -/
+theorem isDescentComposition_iff {w : Fin n → α} :
+    c.IsDescentComposition w ↔
+      ∀ t t' : Fin n, (t' : ℕ) = t + 1 → (w t' < w t ↔ c.index t ≠ c.index t') :=
+  Iff.rfl
+
+/-- A word has descent composition `c` exactly when it strictly descends from `i` to `i + 1` for
+the `i` in the subset of `{0, …, n - 2}` attached to `c` by `compositionAsSetEquiv`, and only
+there. -/
+theorem isDescentComposition_iff_compositionAsSetEquiv {w : Fin n → α} :
+    c.IsDescentComposition w ↔ ∀ i : Fin (n - 1),
+      (w ⟨i + 1, by omega⟩ < w ⟨i, by omega⟩ ↔ i ∈ compositionAsSetEquiv n c.toCompositionAsSet) :=
+  c.isDescentComposition_iff.trans <| forall_adjacent_iff.trans <| by
+    simp only [c.mem_compositionAsSetEquiv_iff_index_ne]
+
+/-- A word weakly increases between adjacent positions in the same block of `c` exactly when it
+weakly increases from `i` to `i + 1` for every `i` outside the subset of `{0, …, n - 2}` attached
+to `c` by `compositionAsSetEquiv`. -/
+theorem forall_index_eq_imp_le_iff_compositionAsSetEquiv {w : Fin n → α} :
+    (∀ t t' : Fin n, (t' : ℕ) = t + 1 → c.index t = c.index t' → w t ≤ w t') ↔
+      ∀ i : Fin (n - 1), i ∉ compositionAsSetEquiv n c.toCompositionAsSet →
+        w ⟨i, by omega⟩ ≤ w ⟨i + 1, by omega⟩ :=
+  forall_adjacent_iff.trans <| by
+    simp only [c.mem_compositionAsSetEquiv_iff_index_ne, not_not]
+
+variable {c}
+
+/-- A word with descent composition `c` weakly increases within each block of `c`. -/
+theorem IsDescentComposition.le_of_index_eq {w : Fin n → α} (hw : c.IsDescentComposition w)
+    {t₁ t₂ : Fin n} (h : t₁ ≤ t₂) (hi : c.index t₁ = c.index t₂) : w t₁ ≤ w t₂ := by
+  rw [Fin.le_def] at h
+  obtain ⟨d, hd⟩ : ∃ d, (t₂ : ℕ) = t₁ + d := ⟨t₂ - t₁, by omega⟩
+  induction d generalizing t₂ with
+  | zero => rw [Fin.ext (hd.trans (Nat.add_zero _))]
+  | succ d ih =>
+    let s : Fin n := ⟨t₁ + d, by omega⟩
+    have hs₁ : t₁ ≤ s := Fin.le_def.mpr (Nat.le_add_right _ _)
+    have hs₂ : s ≤ t₂ := Fin.le_def.mpr (by dsimp only [s]; omega)
+    have his : c.index t₁ = c.index s :=
+      le_antisymm (c.index_mono hs₁) (hi ▸ c.index_mono hs₂)
+    exact (ih (by omega) his rfl).trans
+      (not_lt.mp fun hlt => (hw s t₂ (by dsimp only [s]; omega)).mp hlt (his ▸ hi))
 
 end Composition

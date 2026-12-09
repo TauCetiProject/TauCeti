@@ -46,7 +46,9 @@ Reading the rows also describes containment: one diagram is contained in another
 each of its rows is shorter (`YoungDiagram.le_iff_forall_rowLen_le`), from which a diagram
 has only finitely many sub-diagrams (`YoungDiagram.finite_Iic`), so that Young diagrams form a
 locally finite order.  Columns are monotone in
-containment as well (`YoungDiagram.colLen_le_of_le`).  Every column of a diagram has
+containment as well (`YoungDiagram.colLen_le_of_le`).  In a skew shape `μ / ν`, a cell outside
+`ν` and a cell of `μ` weakly below and to the right of it are both skew cells
+(`YoungDiagram.mem_cells_sdiff_of_le`).  Every column of a diagram has
 positive height (`YoungDiagram.card_filter_colLen_eq_zero`), and its columns of height `m + 1`
 are the columns `j` with `μ.rowLen (m + 1) ≤ j < μ.rowLen m`
 (`YoungDiagram.card_filter_colLen_eq_rowLen_sub`).
@@ -328,6 +330,14 @@ theorem le_iff_forall_rowLen_le {μ ν : YoungDiagram} : ν ≤ μ ↔ ∀ i, ν
 theorem colLen_le_of_le {μ ν : YoungDiagram} (h : ν ≤ μ) (j : ℕ) : ν.colLen j ≤ μ.colLen j := by
   rw [← rowLen_transpose, ← rowLen_transpose]
   exact rowLen_le_of_le (YoungDiagram.transpose_mono h) j
+
+/-- In a skew shape `μ / ν`, a cell outside `ν` and a cell of `μ` weakly below and to the right
+of it are both cells of the skew shape, since `μ` and `ν` are closed under moving up and left. -/
+theorem mem_cells_sdiff_of_le {μ ν : YoungDiagram} {i j i' j' : ℕ} (hi : i ≤ i') (hj : j ≤ j')
+    (h₁ : (i, j) ∉ ν) (h₂ : (i', j') ∈ μ) :
+    (i, j) ∈ μ.cells \ ν.cells ∧ (i', j') ∈ μ.cells \ ν.cells := by
+  simp only [Finset.mem_sdiff, mem_cells]
+  exact ⟨⟨μ.up_left_mem hi hj h₂, h₁⟩, ⟨h₂, fun h => h₁ (ν.up_left_mem hi hj h)⟩⟩
 
 /-- A row of a Young diagram is at least `k` long exactly when it contains its first `k` cells. -/
 theorem le_rowLen_iff_forall_mem {ν : YoungDiagram} {i k : ℕ} :

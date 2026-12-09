@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.Ribbon
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Word
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Complete
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Elementary
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Skew
@@ -25,7 +26,8 @@ A semistandard tableau of a ribbon is the same as a word with descent compositio
 over the words `w` that weakly increase within each block of `α` and strictly decrease between
 consecutive blocks (`TauCeti.ribbonSchurPoly_eq_sum_prod_X`). Dropping the strict descents
 gives the words weakly increasing within each block of `β`, whose monomials add up to
-`h_β = h_(β₀) h_(β₁) ⋯` (`TauCeti.prod_hsymm_eq_sum_prod_X`); inclusion–exclusion over the
+`h_β = h_(β₀) h_(β₁) ⋯` (`TauCeti.prod_hsymm_eq_sum_prod_X`, in
+`TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Word`); inclusion–exclusion over the
 descents then expresses `r_α` in the `h_β`.
 
 ## Main definitions
@@ -37,7 +39,6 @@ descents then expresses `r_α` in the `h_β`.
 * `TauCeti.ribbonSchurPoly_eq_sum_prod_X`: the word model of `r_α`.
 * `TauCeti.ribbonSchurPoly_single`, `TauCeti.ribbonSchurPoly_ones`: `r_(n) = h_n` and
   `r_(1, …, 1) = e_n`.
-* `TauCeti.prod_hsymm_eq_sum_prod_X`: the word model of `h_β`.
 * `TauCeti.ribbonSchurPoly_eq_sum_neg_one_pow_mul_prod_hsymm`: **the expansion of ribbon Schur
   polynomials in the complete homogeneous products**,
   `r_α = ∑_β (-1)^(ℓ(α) - ℓ(β)) h_β`, the sum over the compositions `β` that `α` refines.
@@ -131,52 +132,6 @@ theorem ribbonSchurPoly_ones : ribbonSchurPoly N R (Composition.ones n) = esymm 
   simp only [YoungDiagram.card, YoungDiagram.cells_bot, Finset.card_empty, Nat.sub_zero] at hcard
   exact congrArg _ hcard
 
-/-- **The word model of complete homogeneous products**: `h_β = h_(β₀) h_(β₁) ⋯` is the sum of the
-monomials `x_(w 0) ⋯ x_(w (n-1))` over the words `w` that weakly increase within each block of
-`β`. -/
-theorem prod_hsymm_eq_sum_prod_X (β : Composition n) :
-    ∏ i, hsymm (Fin N) R (β.blocksFun i) =
-      ∑ w : Fin n → Fin N with
-        ∀ t t' : Fin n, (t' : ℕ) = t + 1 → β.index t = β.index t' → w t ≤ w t',
-        ∏ t, X (w t) := by
-  -- Each factor `h_(βᵢ) = r_(βᵢ)` is the sum over the weakly increasing words of length `βᵢ`.
-  have hfac (i : Fin β.length) : hsymm (Fin N) R (β.blocksFun i) =
-      ∑ u : Fin (β.blocksFun i) → Fin N with
-        ∀ j j' : Fin (β.blocksFun i), (j' : ℕ) = j + 1 → u j ≤ u j', ∏ j, X (u j) := by
-    rw [← ribbonSchurPoly_single (β.one_le_blocksFun i), ribbonSchurPoly_eq_sum_prod_X]
-    refine Finset.sum_congr (Finset.filter_congr fun u _ => ?_) fun _ _ => rfl
-    have : Subsingleton (Fin (Composition.single _ (β.one_le_blocksFun i)).length) := by
-      rw [Composition.single_length]
-      infer_instance
-    rw [Composition.isDescentComposition_iff]
-    refine forall_congr' fun j => forall_congr' fun j' => imp_congr_right fun _ => ?_
-    rw [Subsingleton.elim (Composition.index _ j) (Composition.index _ j')]
-    simp only [ne_eq, not_true_eq_false, iff_false, not_lt]
-  simp_rw [hfac]
-  rw [Finset.prod_univ_sum]
-  -- A word on `Fin n` is a family of words, one on each block of `β`.
-  let Φ : (Fin n → Fin N) ≃ ∀ i, Fin (β.blocksFun i) → Fin N :=
-    (Equiv.arrowCongr β.blocksFinEquiv.symm (Equiv.refl _)).trans
-      (Equiv.piCurry fun i _ => Fin N)
-  have hΦ (w : Fin n → Fin N) (i : Fin β.length) (j : Fin (β.blocksFun i)) :
-      Φ w i j = w (β.embedding i j) :=
-    rfl
-  refine (Finset.sum_equiv Φ (fun w => ?_) fun w _ => ?_).symm
-  · simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fintype.mem_piFinset, hΦ]
-    constructor
-    · intro hw i j j' hj
-      refine hw _ _ ?_ (by rw [β.index_embedding, β.index_embedding])
-      rw [β.coe_embedding, β.coe_embedding, hj, add_assoc]
-    · intro hw t t' ht hi
-      obtain ⟨⟨i, j⟩, rfl⟩ := β.blocksFinEquiv.surjective t
-      obtain ⟨⟨i', j'⟩, rfl⟩ := β.blocksFinEquiv.surjective t'
-      simp only [Composition.blocksFinEquiv_apply, β.index_embedding] at hi ht ⊢
-      subst hi
-      rw [β.coe_embedding, β.coe_embedding] at ht
-      exact hw i j j' (by omega)
-  · simp only [hΦ]
-    exact (β.prod_prod_apply_embedding fun t => (X (w t) : MvPolynomial (Fin N) R)).symm
-
 end CommSemiring
 
 /-! ### The expansion in complete homogeneous products -/
@@ -199,33 +154,12 @@ private theorem isDescentComposition_iff_ascendsOff (α : Composition n) (w : Fi
     α.IsDescentComposition w ↔
       AscendsOff (compositionAsSetEquiv n α.toCompositionAsSet) w ∧
         ∀ i ∈ compositionAsSetEquiv n α.toCompositionAsSet, ¬AscendsAt w i := by
-  have key : α.IsDescentComposition w ↔ ∀ i : Fin (n - 1),
-      (w ⟨i + 1, by omega⟩ < w ⟨i, by omega⟩ ↔
-        i ∈ compositionAsSetEquiv n α.toCompositionAsSet) := by
-    simp only [α.isDescentComposition_iff, α.mem_compositionAsSetEquiv_iff_index_ne]
-    refine ⟨fun h i => h _ _ rfl, fun h t t' ht => ?_⟩
-    obtain ⟨m, hm⟩ := t'
-    dsimp only at ht
-    subst ht
-    exact h ⟨t, by omega⟩
-  rw [key]
+  rw [α.isDescentComposition_iff_compositionAsSetEquiv]
   refine ⟨fun h => ⟨fun i hi => not_lt.mp fun h' => hi ((h i).mp h'),
     fun i hi => not_le.mpr ((h i).mpr hi)⟩, fun h i => ⟨fun h' => ?_, fun hi => ?_⟩⟩
   · by_contra hi
     exact (not_lt.mpr (h.1 i hi)) h'
   · exact not_le.mp (h.2 i hi)
-
-/-- The words weakly increasing within each block of `β` are those ascending at every position
-that is not a boundary of `β`. -/
-private theorem ascendsOff_iff (β : Composition n) (w : Fin n → Fin N) :
-    AscendsOff (compositionAsSetEquiv n β.toCompositionAsSet) w ↔
-      ∀ t t' : Fin n, (t' : ℕ) = t + 1 → β.index t = β.index t' → w t ≤ w t' := by
-  simp only [AscendsOff, AscendsAt, β.mem_compositionAsSetEquiv_iff_index_ne, not_not]
-  refine ⟨fun h t t' ht => ?_, fun h i hi => h _ _ rfl hi⟩
-  obtain ⟨m, hm⟩ := t'
-  dsimp only at ht
-  subst ht
-  exact h ⟨t, by omega⟩
 
 /-- **Inclusion–exclusion over the descents of a word.** The indicator of having descent
 composition `α` is the signed sum, over the sets `B` of boundaries of `α`, of the indicators of
@@ -244,11 +178,12 @@ private theorem ite_isDescentComposition_eq_sum (α : Composition n) (w : Fin n 
     have hneg (i : Fin (n - 1)) : (if ¬AscendsAt w i then (1 : R) else 0) =
         1 + -(if AscendsAt w i then 1 else 0) := by
       split_ifs <;> simp
-    rw [show (if ∀ i ∈ s, ¬AscendsAt w i then (1 : R) else 0) =
-        ∏ i ∈ s, if ¬AscendsAt w i then (1 : R) else 0 by
-          rw [Finset.prod_boole]
-          congr,
-      Finset.prod_congr rfl fun i _ => hneg i, Finset.prod_add]
+    -- The indicator of a conjunction over `s` is the product of the indicators.
+    have hprod : (if ∀ i ∈ s, ¬AscendsAt w i then (1 : R) else 0) =
+        ∏ i ∈ s, if ¬AscendsAt w i then (1 : R) else 0 := by
+      rw [Finset.prod_boole]
+      congr
+    rw [hprod, Finset.prod_congr rfl fun i _ => hneg i, Finset.prod_add]
     refine Finset.sum_congr rfl fun B hB => ?_
     rw [Finset.prod_const_one, one_mul, Finset.prod_neg,
       Finset.card_sdiff_of_subset (Finset.mem_powerset.mp hB), Finset.prod_boole]
@@ -271,6 +206,7 @@ theorem ribbonSchurPoly_eq_sum_neg_one_pow_mul_prod_hsymm (α : Composition n) :
       ∑ β : Composition n with β.boundaries ⊆ α.boundaries,
         (-1) ^ (α.length - β.length) * ∏ i, hsymm (Fin N) R (β.blocksFun i) := by
   set s := compositionAsSetEquiv n α.toCompositionAsSet
+  have hce (β : Composition n) : compositionEquiv n β = β.toCompositionAsSet := rfl
   -- Index the compositions `β` that `α` refines by the subsets `B` of the boundaries of `α`.
   have hR : ∑ β : Composition n with β.boundaries ⊆ α.boundaries,
       (-1) ^ (α.length - β.length) * ∏ i, hsymm (Fin N) R (β.blocksFun i) =
@@ -279,12 +215,11 @@ theorem ribbonSchurPoly_eq_sum_neg_one_pow_mul_prod_hsymm (α : Composition n) :
     refine Finset.sum_equiv ((compositionEquiv n).trans (compositionAsSetEquiv n))
       (fun β => ?_) fun β _ => ?_
     · simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_powerset,
-        Equiv.trans_apply, s, compositionEquiv, Equiv.coe_fn_mk,
-        CompositionAsSet.compositionAsSetEquiv_subset_iff,
+        Equiv.trans_apply, s, hce, CompositionAsSet.compositionAsSetEquiv_subset_iff,
         Composition.toCompositionAsSet_boundaries]
-    · simp only [Equiv.trans_apply, compositionEquiv, Equiv.coe_fn_mk, s,
-        CompositionAsSet.card_compositionAsSetEquiv, Composition.toCompositionAsSet_length,
-        prod_hsymm_eq_sum_prod_X, ← ascendsOff_iff]
+    · simp only [Equiv.trans_apply, hce, s, CompositionAsSet.card_compositionAsSetEquiv,
+        Composition.toCompositionAsSet_length, prod_hsymm_eq_sum_prod_X,
+        β.forall_index_eq_imp_le_iff_compositionAsSetEquiv]
       congr 2
       have hα := α.length_pos_iff
       have hβ := β.length_pos_iff
