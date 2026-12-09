@@ -10,8 +10,8 @@ public import Mathlib.Algebra.Polynomial.Div
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Analysis.ODE.LinearMultistep.Order
 import Mathlib.Algebra.LinearRecurrence
-import Mathlib.Algebra.Polynomial.FieldDivision
 import Mathlib.Analysis.Normed.Module.HahnBanach
+import TauCeti.Algebra.Polynomial.Roots
 
 /-!
 # The root condition and zero-stability of linear multistep methods
@@ -36,7 +36,7 @@ the first solution is unbounded, and for a multiple root with `|z| = 1` the seco
 
 Further API: the root condition fails when `ρ = 0`
 (`LinearMultistepMethod.RootCondition.rho_ne_zero`), and when `ρ ≠ 0` a root `z` of `ρ` is simple
-exactly when `ρ'(z) ≠ 0` (`LinearMultistepMethod.rootMultiplicity_map_eq_one_iff`), so under the
+exactly when `ρ'(z) ≠ 0` (`LinearMultistepMethod.rootMultiplicity_rho_map_eq_one_iff`), so under the
 root condition `ρ'(z) ≠ 0` for every root on the unit circle
 (`LinearMultistepMethod.RootCondition.aeval_derivative_rho_ne_zero`). Together with consistency
 the root condition makes `1` a simple root of `ρ`, so that `σ(1) = ρ'(1) ≠ 0`
@@ -138,25 +138,17 @@ theorem RootCondition.rho_ne_zero (h : m.RootCondition) : m.rho ≠ 0 := fun h0 
 
 /-- A complex root `z` of `ρ` is simple exactly when `ρ'(z) ≠ 0`, provided `ρ`, viewed as a
 complex polynomial, is nonzero. -/
-theorem rootMultiplicity_map_eq_one_iff (hρ : m.rho.map (algebraMap ℝ ℂ) ≠ 0) {z : ℂ}
+theorem rootMultiplicity_rho_map_eq_one_iff (hρ : m.rho.map (algebraMap ℝ ℂ) ≠ 0) {z : ℂ}
     (hz : aeval z m.rho = 0) :
     rootMultiplicity z (m.rho.map (algebraMap ℝ ℂ)) = 1 ↔ aeval z (derivative m.rho) ≠ 0 := by
-  have hroot : (m.rho.map (algebraMap ℝ ℂ)).IsRoot z := by
-    rwa [IsRoot.def, eval_map_algebraMap]
-  have hpos := (rootMultiplicity_pos hρ).2 hroot
-  have hlt := one_lt_rootMultiplicity_iff_isRoot (t := z) hρ
-  rw [derivative_map, IsRoot.def, IsRoot.def, eval_map_algebraMap, eval_map_algebraMap] at hlt
-  refine ⟨fun h1 hd ↦ ?_, fun hd ↦ ?_⟩
-  · have := hlt.2 ⟨hz, hd⟩
-    omega
-  · by_contra hne
-    exact hd (hlt.1 (by omega)).2
+  rw [rootMultiplicity_eq_one_iff hρ (by rwa [IsRoot.def, eval_map_algebraMap]), derivative_map,
+    IsRoot.def, eval_map_algebraMap]
 
 /-- Under the root condition, a complex root `z` of `ρ` on the unit circle is simple:
 `ρ'(z) ≠ 0`. -/
 theorem RootCondition.aeval_derivative_rho_ne_zero (h : m.RootCondition) {z : ℂ}
     (hz : aeval z m.rho = 0) (hz1 : ‖z‖ = 1) : aeval z (derivative m.rho) ≠ 0 :=
-  (rootMultiplicity_map_eq_one_iff
+  (rootMultiplicity_rho_map_eq_one_iff
     (rho_map_ne_zero_of_forall_norm_le_one fun _ hw ↦ h.norm_le_one hw) hz).1
     (h.rootMultiplicity_eq_one hz hz1)
 
@@ -286,7 +278,7 @@ theorem IsZeroStable.rootCondition (h : m.IsZeroStable) : m.RootCondition := by
     simp only [norm_pow] at hb
     linarith
   refine fun z hz ↦ ⟨hdisc z hz, fun hz1 ↦ ?_⟩
-  refine (rootMultiplicity_map_eq_one_iff (rho_map_ne_zero_of_forall_norm_le_one hdisc) hz).2
+  refine (rootMultiplicity_rho_map_eq_one_iff (rho_map_ne_zero_of_forall_norm_le_one hdisc) hz).2
     fun hd ↦ ?_
   obtain ⟨n, hn⟩ := exists_nat_gt (K * ∑ s ∈ range k, (s : ℝ))
   have hb := hK.norm_le (y := fun n ↦ (n : ℂ) * z ^ n)
