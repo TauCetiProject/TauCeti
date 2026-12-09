@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
+import TauCeti.RingTheory.Binomial
 
 /-!
 # Elementary closed forms of the regularized Gauss hypergeometric function
