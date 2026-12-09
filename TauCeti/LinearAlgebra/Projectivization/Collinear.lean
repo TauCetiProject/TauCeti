@@ -233,6 +233,8 @@ theorem exists_mk_rep_add_smul_eq {o a b : ℙ K V} (h : IsCollinear {o, a, b})
 /-- If `V` has rank at most two, every set of points of `ℙ K V` is collinear. -/
 theorem isCollinear_of_rank_le_two (h : Module.rank K V ≤ 2) (S : Set (ℙ K V)) :
     IsCollinear S :=
-  (IsCollinear_iff_rank S).2 ⟨⊤, by rwa [map_top, rank_top], fun _ _ => trivial⟩
+  (IsCollinear_iff_rank S).2 ⟨⊤, by rwa [map_top, rank_top], by
+    rw [← Subspace.span_univ]
+    exact (Set.subset_univ S).trans (Subspace.subset_span _)⟩
 
 end Projectivization

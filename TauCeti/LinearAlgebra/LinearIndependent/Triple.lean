@@ -17,6 +17,13 @@ Three vectors `x`, `y`, `z` are linearly independent exactly when `r â€¢ x + s â
 forces `r = s = t = 0` (`LinearIndependent.triple_iff`), the analogue for three vectors of
 Mathlib's `LinearIndependent.pair_iff`. Then a combination with a nonzero coefficient is nonzero
 (`LinearIndependent.smul_add_smul_add_smul_ne_zero`).
+
+## Main statements
+
+* `LinearIndependent.triple_iff`: three vectors are linearly independent exactly when their only
+  relation is the trivial one.
+* `LinearIndependent.smul_add_smul_add_smul_ne_zero`: a combination of three linearly independent
+  vectors with a nonzero coefficient is nonzero.
 -/
 
 public section

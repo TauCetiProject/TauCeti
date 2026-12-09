@@ -200,7 +200,7 @@ theorem not_isPappian_of_mul_ne_mul {a b : K} (hab : a * b ≠ b * a)
   refine not_isPappian_of_linearIndependent hab (e₁ := e 0) (e₂ := e 1) (e₃ := e 2) ?_
   convert he
   ext i
-  fin_cases i <;> rfl
+  fin_cases i <;> simp
 
 /-! ### The configuration and its symmetries -/
 
@@ -313,8 +313,15 @@ private theorem PappusConfig.isCollinear_of_cross (h : PappusConfig A B C A' B' 
 
 /-- Pappus' theorem when `A = B`: then `X = A`, and the three meets lie on the line `AC'`. -/
 private theorem PappusConfig.isCollinear_of_eq_left (h : PappusConfig A B C A' B' C' X Y Z)
-    (hAB : A = B) (hAB' : A ≠ B') (hA'B : A' ≠ B) (hAC' : A ≠ C') : IsCollinear {X, Y, Z} := by
+    (hAB : A = B) : IsCollinear {X, Y, Z} := by
   subst B
+  -- With `B = A`, each of `B' = A`, `A' = A` and `C' = A` makes `{A, B', A', A}` collinear.
+  have hAB' : A ≠ B' := fun e => h.ncolAB
+    (isCollinear_subset _ _ (by simp [Set.insert_subset_iff, ← e]) (isCollinear_pair A A'))
+  have hA'B : A' ≠ A := fun e => h.ncolAB
+    (isCollinear_subset _ _ (by simp [Set.insert_subset_iff, e]) (isCollinear_pair A B'))
+  have hAC' : A ≠ C' := fun e => h.ncolAB
+    (isCollinear_subset _ {A', B', A} (by simp [Set.insert_subset_iff]) (by rw [e]; exact h.col'))
   rw [← meet_unique hAB' hA'B h.ncolAB (isCollinear_triple_left_self _ _)
     (isCollinear_triple_right_self _ _) h.colX h.colX']
   refine isCollinear_of_forall_submodule_le A C' ?_
@@ -322,23 +329,21 @@ private theorem PappusConfig.isCollinear_of_eq_left (h : PappusConfig A B C A' B
   exact ⟨le_sup_left, (isCollinear_triple_iff_submodule_le_sup hAC').1 h.colY,
     (isCollinear_triple_iff_submodule_le_sup hAC').1 h.colZ⟩
 
-/-- Pappus' theorem when two points of one triple are equal, and no point of one triple equals a
-non-corresponding point of the other. -/
+/-- Pappus' theorem when two points of one triple are equal. -/
 private theorem PappusConfig.isCollinear_of_eq (h : PappusConfig A B C A' B' C' X Y Z)
-    (hAB' : A ≠ B') (hA'B : A' ≠ B) (hAC' : A ≠ C') (hA'C : A' ≠ C) (hBC' : B ≠ C')
-    (hB'C : B' ≠ C) (he : A = B ∨ A' = B' ∨ A = C ∨ A' = C' ∨ B = C ∨ B' = C') :
+    (he : A = B ∨ A' = B' ∨ A = C ∨ A' = C' ∨ B = C ∨ B' = C') :
     IsCollinear {X, Y, Z} := by
   rcases he with e | e | e | e | e | e
-  · exact h.isCollinear_of_eq_left e hAB' hA'B hAC'
-  · exact h.symm.isCollinear_of_eq_left e hA'B hAB' hA'C
+  · exact h.isCollinear_of_eq_left e
+  · exact h.symm.isCollinear_of_eq_left e
   · exact isCollinear_subset _ _ (by simp [Set.insert_subset_iff])
-      (h.swap₂₃.isCollinear_of_eq_left e hAC' hA'C hAB')
+      (h.swap₂₃.isCollinear_of_eq_left e)
   · exact isCollinear_subset _ _ (by simp [Set.insert_subset_iff])
-      (h.swap₂₃.symm.isCollinear_of_eq_left e hA'C hAC' hA'B)
+      (h.swap₂₃.symm.isCollinear_of_eq_left e)
   · exact isCollinear_subset _ _ (by simp [Set.insert_subset_iff])
-      (h.swap₁₂.swap₂₃.isCollinear_of_eq_left e hBC' hB'C hA'B.symm)
+      (h.swap₁₂.swap₂₃.isCollinear_of_eq_left e)
   · exact isCollinear_subset _ _ (by simp [Set.insert_subset_iff])
-      (h.swap₁₂.swap₂₃.symm.isCollinear_of_eq_left e hB'C hBC' hAB'.symm)
+      (h.swap₁₂.swap₂₃.symm.isCollinear_of_eq_left e)
 
 /-- Pappus' theorem when `A` lies on the line of `A', B', C'`: then `X = Y = A'`. -/
 private theorem PappusConfig.isCollinear_of_mem_line (h : PappusConfig A B C A' B' C' X Y Z)
@@ -382,14 +387,13 @@ private theorem PappusConfig.isCollinear_of_mem {P : ℙ K V}
 
 /-- The lines `AB` and `A'B'` meet: the vector `s • a - t' • b` of the line `AB` is
 `s' • a' - t • b'`, where `s • a + t • b'` and `s' • a' + t' • b` represent `X`. -/
-private theorem exists_isCollinear_of_isCollinear (hABC : IsCollinear {A, B, C})
-    (hABC' : IsCollinear {A', B', C'}) (hX : IsCollinear {A, B', X})
-    (hX' : IsCollinear {A', B, X}) (hAB : A ≠ B) (hA'B' : A' ≠ B') (hAB' : A ≠ B') (hA'B : A' ≠ B) :
+private theorem PappusConfig.exists_meet (h : PappusConfig A B C A' B' C' X Y Z)
+    (hAB : A ≠ B) (hA'B' : A' ≠ B') (hAB' : A ≠ B') (hA'B : A' ≠ B) :
     ∃ P, IsCollinear {A, B, C, P} ∧ IsCollinear {A', B', C', P} := by
   obtain ⟨s, t, hst⟩ := Submodule.mem_span_pair.1 ((rep_mem_span_pair_iff_submodule_le _ _ _).2
-    ((isCollinear_triple_iff_submodule_le_sup hAB').1 hX))
+    ((isCollinear_triple_iff_submodule_le_sup hAB').1 h.colX))
   obtain ⟨s', t', hst'⟩ := Submodule.mem_span_pair.1 ((rep_mem_span_pair_iff_submodule_le _ _ _).2
-    ((isCollinear_triple_iff_submodule_le_sup hA'B).1 hX'))
+    ((isCollinear_triple_iff_submodule_le_sup hA'B).1 h.colX'))
   have hp : s • A.rep - t' • B.rep ≠ 0 := by
     intro hp
     have h₁ := LinearIndependent.pair_iff.1 (linearIndependent_pair_iff_ne.2 hAB) s (-t')
@@ -404,7 +408,7 @@ private theorem exists_isCollinear_of_isCollinear (hABC : IsCollinear {A, B, C})
   -- A point on the line `xy` whose representative is a combination of those of `x` and `y`.
   have hline {x y z : ℙ K V} (r q : K) (hxy : x ≠ y) (hz : IsCollinear {x, y, z})
       (hrq : r • x.rep - q • y.rep = s • A.rep - t' • B.rep) :
-      IsCollinear {x, y, z, mk K _ hp} := by
+      IsCollinear {x, y, z, Projectivization.mk K _ hp} := by
     refine isCollinear_of_forall_submodule_le x y ?_
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff, forall_eq_or_imp, forall_eq]
     refine ⟨le_sup_left, le_sup_right, (isCollinear_triple_iff_submodule_le_sup hxy).1 hz, ?_⟩
@@ -412,7 +416,7 @@ private theorem exists_isCollinear_of_isCollinear (hABC : IsCollinear {A, B, C})
       ← Submodule.span_insert]
     exact Submodule.sub_mem _ (Submodule.smul_mem _ _ (Submodule.subset_span (by simp)))
       (Submodule.smul_mem _ _ (Submodule.subset_span (by simp)))
-  exact ⟨mk K _ hp, hline s t' hAB hABC rfl, hline s' t hA'B' hABC' hpeq⟩
+  exact ⟨Projectivization.mk K _ hp, hline s t' hAB h.col rfl, hline s' t hA'B' h.col' hpeq⟩
 
 end Config
 
@@ -499,11 +503,10 @@ private theorem PappusConfig.isCollinear (h : PappusConfig A B C A' B' C' X Y Z)
   simp only [not_or] at hc
   obtain ⟨hAB', hA'B, hAC', hA'C, hBC', hB'C⟩ := hc
   by_cases he : A = B ∨ A' = B' ∨ A = C ∨ A' = C' ∨ B = C ∨ B' = C'
-  · exact h.isCollinear_of_eq hAB' hA'B hAC' hA'C hBC' hB'C he
+  · exact h.isCollinear_of_eq he
   simp only [not_or] at he
   obtain ⟨hAB, hA'B', hAC, hA'C', -, hB'C'⟩ := he
-  obtain ⟨P, hP, hP'⟩ :=
-    exists_isCollinear_of_isCollinear h.col h.col' h.colX h.colX' hAB hA'B' hAB' hA'B
+  obtain ⟨P, hP, hP'⟩ := h.exists_meet hAB hA'B' hAB' hA'B
   by_cases hm : P = A ∨ P = A' ∨ P = B ∨ P = B' ∨ P = C ∨ P = C'
   · exact h.isCollinear_of_mem hP hP' hAB' hA'B hAC' hA'C hBC' hB'C hm
   simp only [not_or] at hm
