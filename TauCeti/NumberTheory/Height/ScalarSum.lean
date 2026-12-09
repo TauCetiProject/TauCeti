@@ -160,12 +160,10 @@ theorem scalarSumHeight_le_mul_absoluteLogHeightAff {n : ℕ} (x : Fin n → F)
 /-! The upper comparison constant is sharp already on rational two-tuples. -/
 
 example : scalarSumHeight (![(2 : ℚ), 2]) = 2 * Real.log 2 := by
-  have h2 : absLogHeight₁ (2 : ℚ) = Real.log 2 := absLogHeight₁_natCast 2
-  simp [scalarSumHeight_def, Fin.sum_univ_two, h2, two_mul]
+  simp [scalarSumHeight_def, Fin.sum_univ_two, two_mul]
 
 example : scalarSumHeight (![(2 : ℚ), (2 : ℚ)⁻¹]) = 2 * Real.log 2 := by
-  have h2 : absLogHeight₁ (2 : ℚ) = Real.log 2 := absLogHeight₁_natCast 2
-  simp [scalarSumHeight_def, Fin.sum_univ_two, absLogHeight₁_inv, h2, two_mul]
+  simp [scalarSumHeight_def, Fin.sum_univ_two, absLogHeight₁_inv, two_mul]
 
 example : absoluteLogHeightAff (![(2 : ℚ), 2]) = Real.log 2 := by
   have h : logHeightAff (![(2 : ℚ), 2]) = logHeight₁ (2 : ℚ) := by
