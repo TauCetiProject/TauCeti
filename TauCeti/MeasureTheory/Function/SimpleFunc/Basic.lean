@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.MeasureTheory.Function.SimpleFunc
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
+import Mathlib.MeasureTheory.Integral.IntegrableOn
 
 /-!
 # Decomposing a simple function along its fibres
@@ -24,7 +26,8 @@ If `u` lies in `Lᵖ` for some `0 < p < ∞`, then for each `c` the constant `c`
 with values in any topological space with a zero of extended norm `0`.
 
 The file also records that restricting a simple function to a measurable set agrees with
-`SimpleFunc.piecewise` (`MeasureTheory.SimpleFunc.restrict_eq_piecewise`), how products act on
+`SimpleFunc.piecewise` (`MeasureTheory.SimpleFunc.restrict_eq_piecewise`) and preserves
+integrability (`MeasureTheory.SimpleFunc.integrable_restrict`), how products act on
 simple functions supported on a measurable set (extended by zero outside it,
 `MeasureTheory.SimpleFunc.piecewise_zero_mul_piecewise_zero`), how stars act on
 simple functions defined piecewise on a measurable set (`MeasureTheory.SimpleFunc.star_piecewise`),
@@ -146,6 +149,13 @@ equal to `f` on `s` and `0` outside `s`. -/
 theorem restrict_eq_piecewise [Zero β] (f : SimpleFunc α β) {s : Set α}
     (hs : MeasurableSet s) : f.restrict s = piecewise s hs f 0 := by
   rw [restrict, dite_eq_left hs]
+
+/-- The restriction of an integrable simple function to a measurable set is integrable. -/
+theorem integrable_restrict {E : Type*} [NormedAddCommGroup E] {μ : Measure α}
+    {f : SimpleFunc α E} (hf : Integrable f μ) {s : Set α} (hs : MeasurableSet s) :
+    Integrable (f.restrict s) μ := by
+  rw [coe_restrict _ hs]
+  exact hf.indicator hs
 
 /-- The product of a simple function `f` on a measurable set `A`, extended by zero, and a simple
 function `g` on a measurable set `B`, extended by zero, is `f * g` on `A ∩ B`, extended by zero. -/
