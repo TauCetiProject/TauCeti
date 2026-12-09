@@ -585,21 +585,22 @@ theorem isGraded_cone_iff {F : Hom H H'} :
     · -- The arrows of `H` are read off the first component of the cone on `(x, 0)`.
       have h₁ := (h S T (p + e) x 0 ⟨by rwa [add_neg_cancel_right], zero_mem _⟩).1
       rw [neg_mem_iff] at h₁
-      exact (show p + e + ((#T : ℤ) - #S - 1) • e + -e = p + ((#T : ℤ) - #S - 1) • e by
-        abel) ▸ h₁
+      convert h₁ using 2
+      abel
     · -- The arrows of `H'` are read off the second component of the cone on `(0, y)`.
       have h₂ := (h S T p 0 y ⟨zero_mem _, hy⟩).2
       rwa [map_zero, zero_add] at h₂
     · -- The components of `F` are read off the second component of the cone on `(x, 0)`.
       have h₂ := (h S T (p + e) x 0 ⟨by rwa [add_neg_cancel_right], zero_mem _⟩).2
       rw [map_zero, add_zero] at h₂
-      exact (show p + e + ((#T : ℤ) - #S - 1) • e = p + ((#T : ℤ) - #S) • e by module) ▸ h₂
+      convert h₂ using 2
+      module
   · rintro ⟨hH, hH', hF⟩ S T p x y ⟨hx, hy⟩
     refine ⟨neg_mem ?_, add_mem ?_ (hH' S T p y hy)⟩
-    · exact (show p + -e + ((#T : ℤ) - #S - 1) • e = p + ((#T : ℤ) - #S - 1) • e + -e by
-        abel) ▸ hH S T _ x hx
-    · exact (show p + -e + ((#T : ℤ) - #S) • e = p + ((#T : ℤ) - #S - 1) • e by module) ▸
-        hF S T _ x hx
+    · convert hH S T _ x hx using 2
+      abel
+    · convert hF S T _ x hx using 2
+      module
 
 end Hom
 
@@ -643,19 +644,21 @@ theorem isGraded_ofVertex (hH : H.IsGraded Cg e) (hH' : H'.IsGraded Cg' e)
     have h := (LinearMap.isHomogeneous_fst (Graded.shift (Cg T) (-e)) (Cg' T)).comp
       ((hK S T).comp (LinearMap.isHomogeneous_inr (Graded.shift (Cg S) (-e)) (Cg' S)))
     rw [LinearMap.isHomogeneous_shift_target_iff] at h
-    exact (show 0 + ((#T : ℤ) - #S + 1) • e + 0 + -e = ((#T : ℤ) - #S) • e by module) ▸ h
+    convert h using 1
+    module
   · rw [arrow_ofVertex_homotopyHomInvId]
     have hl := LinearMap.isHomogeneous_inl (Graded.shift (Cg S) (-e)) (Cg' S)
     rw [LinearMap.isHomogeneous_shift_source_iff] at hl
     have h := (LinearMap.isHomogeneous_fst (Graded.shift (Cg T) (-e)) (Cg' T)).comp
       ((hK S T).comp hl)
     rw [LinearMap.isHomogeneous_shift_target_iff] at h
-    exact (show 0 - -e + ((#T : ℤ) - #S + 1) • e + 0 + -e = ((#T : ℤ) - #S + 1) • e by
-      module) ▸ h
+    convert h using 1
+    module
   · rw [arrow_ofVertex_homotopyInvHomId]
     have h := (LinearMap.isHomogeneous_snd (Graded.shift (Cg T) (-e)) (Cg' T)).comp
       ((hK S T).comp (LinearMap.isHomogeneous_inr (Graded.shift (Cg S) (-e)) (Cg' S)))
-    exact (show 0 + ((#T : ℤ) - #S + 1) • e + 0 = ((#T : ℤ) - #S + 1) • e by module) ▸ h.neg
+    convert h.neg using 1
+    module
 
 end OfVertex
 
