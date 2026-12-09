@@ -213,14 +213,14 @@ theorem latticeMutation_apply_row (a : I →₀ ℤ) :
 
 /-- Applying the same signed lattice mutation twice recovers the original exponent. -/
 @[simp]
-theorem latticeMutation_apply_apply (a : I →₀ ℤ) :
+theorem latticeMutation_latticeMutation (a : I →₀ ℤ) :
     latticeMutation row B k ε (latticeMutation row B k ε a) = a := by
   rw [latticeMutation, ← Matrix.toLin_mul_apply, matrixMutationLeft_mul_self, Matrix.toLin_one,
     LinearMap.id_apply]
 
 /-- The signed lattice map is an involution for every integer parameter. -/
 theorem latticeMutation_involutive : Function.Involutive (latticeMutation row B k ε) :=
-  latticeMutation_apply_apply row B k ε
+  latticeMutation_latticeMutation row B k ε
 
 end Lattice
 
