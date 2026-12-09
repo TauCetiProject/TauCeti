@@ -60,15 +60,14 @@ theorem integral_mul_adelicTheta {μ : Measure (IdeleGroup (𝓞 K) K)} [SFinite
     (hw.mul (measurable_adelicTheta hf)).aestronglyMeasurable
   -- Reindex the orbit sum by field units; the weight is constant on the entire orbit.
   filter_upwards with a
-  rw [Function.comp_apply, Pi.mul_apply, adelicTheta_mk, ← tsum_mul_left, ← e.toEquiv.tsum_eq]
+  rw [Function.comp_apply, Pi.mul_apply, adelicTheta_mk, ← tsum_mul_left, ← e.toEquiv.tsum_eq,
+    MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv]
   refine tsum_congr fun u ↦ ?_
-  have hq : (QuotientGroup.mk (((e.toEquiv u : Γ) : IdeleGroup (𝓞 K) K) * a) :
+  have hq : (QuotientGroup.mk ((e u : IdeleGroup (𝓞 K) K) * a) :
       IdeleClassGroup (𝓞 K) K) = a := by
-    rw [QuotientGroup.mk_mul, (QuotientGroup.eq_one_iff _).mpr (e.toEquiv u).property]
+    rw [QuotientGroup.mk_mul, (QuotientGroup.eq_one_iff _).mpr (e u).property]
     exact one_mul (a : IdeleClassGroup (𝓞 K) K)
-  have he : (((e.toEquiv u : Γ) : IdeleGroup (𝓞 K) K) : 𝔸[K]) =
-      algebraMap K 𝔸[K] (u : K) := by
-    change (((e u : Γ) : IdeleGroup (𝓞 K) K) : 𝔸[K]) = _
+  have he : ((e u : IdeleGroup (𝓞 K) K) : 𝔸[K]) = algebraMap K 𝔸[K] (u : K) := by
     rw [IdeleGroup.coe_principalSubgroupEquiv_apply, IdeleGroup.val_unitEmbedding_apply]
   simp only [Subgroup.smul_def, smul_eq_mul, hq, Units.val_mul, he,
     mul_comm _ (a : 𝔸[K])]
