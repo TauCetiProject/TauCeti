@@ -62,9 +62,10 @@ of every end
 chart. In the positive end chart this distance is `|φ'_q(s, t) - c_q| = |b_q| exp (∓2πs)`
 (`TauCeti.Floer.norm_equivRealProdCLM_symm_positiveEndChart_sub_endCenter`). Away from the
 punctures, at `|w| ≥ 2`, translating by `c ∈ [0, 1]` changes the weight by at most a factor `8`
-(`TauCeti.Floer.cylindricalWeight_add_le`), so energies measured in the end chart of the output
-end and in its translate by `c` are comparable; as `w → ∞`, translating by any `v` changes it by a
-factor tending to `1`
+(`TauCeti.Floer.cylindricalWeight_add_le`), and at `|w| > 1`, for `|c| ≤ 1`, `√ρ(w + c)` is at
+least `(2 |w|)⁻¹` (`TauCeti.Floer.inv_two_mul_norm_le_sqrt_cylindricalWeight_add`), so energies
+measured in the end chart of the output end and in its translate by `c` are comparable; as
+`w → ∞`, translating by any `v` changes it by a factor tending to `1`
 (`TauCeti.Floer.tendsto_sqrt_cylindricalWeight_div_sqrt_cylindricalWeight_add`).
 
 ## References
@@ -291,6 +292,23 @@ theorem cylindricalWeight_add_le {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {
     rw [← div_eq_mul_inv, inv_le_comm₀ (by positivity) (by positivity), inv_div]
     nlinarith
   linarith
+
+/-- **The cylindrical weight after a horizontal translation is bounded below.** Away from the
+punctures, at `|w| > 1`, translating by `c` with `|c| ≤ 1` keeps `√ρ` at least `(2 |w|)⁻¹`:
+`√ρ(w + c) ≥ |w + c|⁻¹` and `|w + c| ≤ |w| + 1 ≤ 2 |w|`. -/
+theorem inv_two_mul_norm_le_sqrt_cylindricalWeight_add {c : ℝ} (hc : |c| ≤ 1) {v : ℝ × ℝ}
+    (hv : 1 < ‖Complex.equivRealProdCLM.symm v‖) :
+    (2 * ‖Complex.equivRealProdCLM.symm v‖)⁻¹ ≤ √(cylindricalWeight (v + (c, 0))) := by
+  set w := Complex.equivRealProdCLM.symm v
+  have hcn : ‖(c : ℂ)‖ ≤ 1 := by rwa [Complex.norm_real, Real.norm_eq_abs]
+  have hρ := inv_norm_sub_endCenter_le_sqrt_cylindricalWeight inf (v + (c, 0))
+  rw [TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero, endCenter_inf, sub_zero] at hρ
+  have h₁ : ‖w + c‖ ≤ 2 * ‖w‖ := by linarith [norm_add_le w (c : ℂ)]
+  have h₂ : 0 < ‖w + c‖ := by
+    have := norm_sub_norm_le w (-(c : ℂ))
+    rw [norm_neg, sub_neg_eq_add] at this
+    linarith
+  exact (inv_anti₀ h₂ h₁).trans hρ
 
 open Filter Topology in
 /-- **Far out, a translation barely changes the cylindrical weight.** For every `v`, the ratio

@@ -30,12 +30,13 @@ cylindrical metric `ρ (ds² + dt²)` of `S` and `2 < p < ∞`. This file suppli
 recentred output end, uniformly in `R`, and the resulting gluing theorems.
 
 * **The recentred end as a band chart.** The band chart of the output end translated by `(c, 0)`
-  (`TauCeti.ConformalBandChart.translate`) has the conformal scale `r` of the output end chart. On
-  the part `s ≥ 0` of the recentred end, `π ≤ r √ρ`
-  (`TauCeti.Floer.pi_le_positiveEndChartScale_mul_sqrt_cylindricalWeight_add`) and `ρ r² ≤ 160π²`
-  (`TauCeti.Floer.cylindricalWeight_positiveEndChart_inf_add_mul_sq_positiveEndChartScale_le`): the
-  weight changes by at most a factor `8` under the translation
-  (`TauCeti.Floer.cylindricalWeight_add_le`).
+  (`TauCeti.ConformalBandChart.translate`) is the recentred end chart
+  (`TauCeti.Floer.positiveEndBandChart_translate_chart`), with the conformal scale `r` of the
+  output end chart. On the part `s ≥ 0` of the recentred end, `π ≤ r √ρ`
+  (`TauCeti.Floer.pi_le_positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight`) and
+  `ρ r² ≤ 160π²`
+  (`TauCeti.Floer.cylindricalWeight_positiveEndBandChart_translate_chart_mul_sq_scale_le`), in
+  `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction`.
 * **A bounded `t`-derivative in the metric**: `ρ^(-1/2) ∂t w_R` is bounded on `S` independently of
   `R` (in the namespace `TauCeti.Floer`,
   `exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_apply_le`).
@@ -112,53 +113,6 @@ namespace Floer
 
 open Real
 
-/-! ### The recentred output end as a band chart -/
-
-/-- **The weighted scale of the recentred output end is bounded below.** For `|c| ≤ 1`, at the
-point `φ'_∞(ζ) + c` of the output end recentred at `c`, with `ζ.1 ≥ 0`, the product of the
-conformal scale `r(ζ)` of the end chart and the square root of the cylindrical weight is at least
-`π`: `r = 2π |w|` for `w = φ'_∞(ζ)`, and `√ρ(w + c) ≥ |w + c|⁻¹ ≥ (2 |w|)⁻¹`. -/
-theorem pi_le_positiveEndChartScale_mul_sqrt_cylindricalWeight_add {c : ℝ} (hc : |c| ≤ 1)
-    {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) :
-    π ≤ positiveEndChartScale inf ζ * √(cylindricalWeight (positiveEndChart inf ζ + (c, 0))) := by
-  set w := Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)
-  have hw : 2 ≤ ‖w‖ := two_le_norm_equivRealProdCLM_symm_positiveEndChart_inf hζ
-  have hcn : ‖(c : ℂ)‖ ≤ 1 := by rwa [Complex.norm_real, Real.norm_eq_abs]
-  have h₁ := inv_norm_sub_endCenter_le_sqrt_cylindricalWeight inf (positiveEndChart inf ζ + (c, 0))
-  rw [TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero, endCenter_inf, sub_zero] at h₁
-  have h₂ : ‖w + c‖ ≤ 2 * ‖w‖ := by linarith [norm_add_le w (c : ℂ)]
-  have h₃ : 0 < ‖w + c‖ := by
-    have := norm_add_le (w + (c : ℂ)) (-(c : ℂ))
-    rw [add_neg_cancel_right, norm_neg] at this
-    linarith
-  rw [positiveEndChartScale_apply, endCenter_inf, sub_zero]
-  calc π = 2 * π * ‖w‖ * (2 * ‖w‖)⁻¹ := by field_simp
-    _ ≤ 2 * π * ‖w‖ * ‖w + c‖⁻¹ :=
-        mul_le_mul_of_nonneg_left (inv_anti₀ h₃ h₂) (by positivity)
-    _ ≤ _ := mul_le_mul_of_nonneg_left h₁ (by positivity)
-
-/-- **The weighted scale of the recentred output end is bounded above.** For `0 ≤ c ≤ 1`, at the
-point `φ'_∞(ζ) + c` of the output end recentred at `c`, with `ζ.1 ≥ 0`, the cylindrical weight
-times the square of the conformal scale of the end chart is at most `160π²`: translating by `c`
-costs at most a factor `8` in the weight (`TauCeti.Floer.cylindricalWeight_add_le`), and
-`ρ r² ≤ 20π²` on the end itself. -/
-theorem cylindricalWeight_positiveEndChart_inf_add_mul_sq_positiveEndChartScale_le {c : ℝ}
-    (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) :
-    cylindricalWeight (positiveEndChart inf ζ + (c, 0)) * positiveEndChartScale inf ζ ^ 2 ≤
-      160 * π ^ 2 := by
-  have h8 := cylindricalWeight_add_le hc₀ hc₁
-    (two_le_norm_equivRealProdCLM_symm_positiveEndChart_inf hζ)
-  have h20 := cylindricalWeight_positiveEndChart_mul_sq_positiveEndChartScale_le inf hζ
-  nlinarith [sq_nonneg (positiveEndChartScale inf ζ)]
-
-/-- The translate by `(c, 0)` of the band chart of the output end is the recentred output end
-chart `ζ ↦ φ'_∞(ζ) + (c, 0)`. -/
-private theorem positiveEndBandChart_translate_chart (c : ℝ) :
-    ((positiveEndBandChart inf).translate (c, 0)).chart =
-      fun ζ ↦ positiveEndChart inf ζ + (c, 0) := by
-  ext1 ζ
-  rw [ConformalBandChart.translate_chart, positiveEndBandChart_chart]
-
 /-! ### The derivative of the map pre-glued at the recentred output end -/
 
 /-- A map differentiable on `S` with derivative at most `B` in the cylindrical metric is, read in
@@ -172,27 +126,23 @@ private theorem differentiableAt_and_norm_fderiv_comp_positiveEndChart_inf_add_l
     DifferentiableAt ℝ (fun ζ ↦ u (positiveEndChart inf ζ + (c, 0))) ζ ∧
       ‖fderiv ℝ (fun ζ ↦ u (positiveEndChart inf ζ + (c, 0))) ζ‖ ≤ 26 * π * B := by
   set Φ := (positiveEndBandChart inf).translate (c, 0)
+  have hc : |c| ≤ 1 := (abs_of_nonneg hc₀).trans_le hc₁
   have hΦ : Φ.chart = fun ζ ↦ positiveEndChart inf ζ + (c, 0) :=
-    positiveEndBandChart_translate_chart c
+    positiveEndBandChart_translate_chart inf (c, 0)
   have hS : Φ.chart ζ ∈ thricePuncturedSphereReal := by
     rw [hΦ]
-    exact positiveEndChart_inf_add_mem_thricePuncturedSphereReal
-      (abs_le.2 ⟨by linarith, hc₁⟩) hζ
+    exact positiveEndChart_inf_add_mem_thricePuncturedSphereReal hc hζ
   have hdu : DifferentiableAt ℝ u (Φ.chart ζ) :=
     hu.differentiableAt (isOpen_thricePuncturedSphereReal.mem_nhds hS)
   -- On the end, `π ≤ r √ρ ≤ 13π` for the conformal scale `r` of the recentred chart.
-  have hπ : π ≤ Φ.scale ζ * √(cylindricalWeight (Φ.chart ζ)) := by
-    rw [hΦ, ConformalBandChart.translate_scale, positiveEndBandChart_scale]
-    exact pi_le_positiveEndChartScale_mul_sqrt_cylindricalWeight_add
-      (abs_le.2 ⟨by linarith, hc₁⟩) hζ.le
+  have hπ : π ≤ Φ.scale ζ * √(cylindricalWeight (Φ.chart ζ)) :=
+    pi_le_positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight hc hζ.le
   have hρ : 0 < √(cylindricalWeight (Φ.chart ζ)) :=
     pos_of_mul_pos_right (pi_pos.trans_le hπ) (Φ.scale_pos ζ).le
-  have hle : Φ.scale ζ * √(cylindricalWeight (Φ.chart ζ)) ≤ 13 * π := by
-    refine Φ.scale_mul_sqrt_le_of_mul_sq_le (by positivity) ?_
-    have h := cylindricalWeight_positiveEndChart_inf_add_mul_sq_positiveEndChartScale_le hc₀ hc₁
-      hζ.le
-    rw [hΦ, ConformalBandChart.translate_scale, positiveEndBandChart_scale]
-    nlinarith [pi_pos]
+  have hle : Φ.scale ζ * √(cylindricalWeight (Φ.chart ζ)) ≤ 13 * π :=
+    Φ.scale_mul_sqrt_le_of_mul_sq_le (by positivity)
+      ((cylindricalWeight_positiveEndBandChart_translate_chart_mul_sq_scale_le hc₀ hc₁ hζ.le).trans
+        (by nlinarith [pi_pos]))
   have h := Φ.norm_fderiv_comp_chart_le hdu hρ (huB _ hS)
   have hB : 0 ≤ B := (norm_nonneg _).trans (huB _ hS)
   rw [hΦ] at hdu h
@@ -230,7 +180,7 @@ theorem exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_appl
         B' := by
   set Φ := (positiveEndBandChart inf).translate (c, 0)
   have hΦ : Φ.chart = fun ζ ↦ positiveEndChart inf ζ + (c, 0) :=
-    positiveEndBandChart_translate_chart c
+    positiveEndBandChart_translate_chart inf (c, 0)
   -- Beyond the height `R - 1` of the recentred end, the pre-glued map read in the recentred chart
   -- is the pre-glued map of `u` read there, whose derivative is at most `26π B`.
   have hUφ {ζ : ℝ × ℝ} (hζ : 0 < ζ.1) :=
@@ -257,10 +207,9 @@ theorem exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_appl
       rw [hΦ]
       beta_reduce
       rw [positiveEndChart_endBandCoord inf hz', sub_add_cancel]
-    have hπ : π ≤ Φ.scale ζ * √(cylindricalWeight (Φ.chart ζ)) := by
-      rw [hΦ, ConformalBandChart.translate_scale, positiveEndBandChart_scale]
-      exact pi_le_positiveEndChartScale_mul_sqrt_cylindricalWeight_add
-        (abs_le.2 ⟨by linarith, hc₁⟩) (by rw [hζ, endBandCoord_apply]; linarith)
+    have hπ : π ≤ Φ.scale ζ * √(cylindricalWeight (Φ.chart ζ)) :=
+      pi_le_positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight
+        ((abs_of_nonneg hc₀).trans_le hc₁) (by rw [hζ, endBandCoord_apply]; linarith)
     rw [← hζz]
     refine (Φ.norm_inv_smul_fderiv_apply_le_norm_fderiv_comp_chart_div _ ζ
       (Real.sqrt_nonneg _)).trans ?_
@@ -274,18 +223,6 @@ theorem exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_appl
     have hDζ := hR ζ (by rw [hζ, endBandCoord_apply]; exact hge)
       (Ico_subset_Icc_self (endBandCoord_mem inf z').2)
     exact div_le_div₀ ((norm_nonneg _).trans hDζ) hDζ pi_pos hπ
-
-/-- The map pre-glued at the output end recentred at `c` is the pre-glued pair of pants of the
-translate `z ↦ u(z + (c, 0))`, read back through the translation. -/
-private theorem preglueAffineEnd_eq_preglueEnd_sub (c : ℝ) (x : ℝ → V) (u v : ℝ × ℝ → V) (R : ℝ)
-    (z : ℝ × ℝ) :
-    preglueAffineEnd c 1 inf x u v R z =
-      preglueEnd inf x (fun z ↦ u (z + (c, 0))) v R (z - (c, 0)) := by
-  rw [preglueAffineEnd_eq_preglueEnd_comp one_ne_zero, comp_apply,
-    TauCeti.Complex.realChart_sub_ofReal_div_one]
-  congr 1
-  ext1 y
-  rw [comp_apply, TauCeti.Complex.realChart_ofReal_add_one_mul]
 
 end Floer
 
@@ -358,11 +295,11 @@ private theorem floerOperator_comp_positiveEndChart_inf_add_eq_zero_of_le (ω : 
       (fun p ↦ positiveEndHamiltonian H inf p.2) ((fun z ↦ u (z + (c, 0))) ∘ positiveEndChart inf)
       ζ = 0 := by
   have hS := positiveEndChart_inf_add_mem_thricePuncturedSphereReal
-    (abs_le.2 ⟨by linarith, hc₁⟩) (by linarith [le_max_right R₁ 2] : 0 < ζ.1)
+    ((abs_of_nonneg hc₀).trans_le hc₁) (by linarith [le_max_right R₁ 2] : 0 < ζ.1)
   have hud := (hu.differentiableOn one_ne_zero _ hS).differentiableAt
     (isOpen_thricePuncturedSphereReal.mem_nhds hS)
-  rw [floerOperator_comp_positiveEndChart_inf_add_eq_of_le ω hH hHs hc₀ hc₁ hJeq hζ hud,
-    huF _ hS, map_zero, smul_zero, smul_zero, sub_zero]
+  rw [floerOperator_comp_positiveEndChart_inf_add_eq_of_le ω hH hHs hc₀ hc₁ hJeq hζ hud, huF _ hS]
+  simp
 
 /-- At the point `φ'_∞(ζ) + (c, 0)` beyond the height `max R₁ 2` of the output end recentred at
 `c ∈ [0, 1]`, the conformal scale `λ` of the end chart times the Floer operator of the
@@ -386,7 +323,7 @@ private theorem positiveEndChartScale_smul_floerOperator_preglueAffineEnd_eq_sca
         (positiveEndHamiltonian H inf)
         (preglueEnd inf x (fun z ↦ u (z + (c, 0))) v R ∘ positiveEndChart inf) ζ := by
   have hS := positiveEndChart_inf_add_mem_thricePuncturedSphereReal
-    (abs_le.2 ⟨by linarith, hc₁⟩) (by linarith [le_max_right R₁ 2] : 0 < ζ.1)
+    ((abs_of_nonneg hc₀).trans_le hc₁) (by linarith [le_max_right R₁ 2] : 0 < ζ.1)
   have hwd : DifferentiableAt ℝ (preglueAffineEnd c 1 inf x u v R)
       (positiveEndChart inf ζ + (c, 0)) :=
     ((contDiffOn_preglueAffineEnd_inf one_ne_zero hx hxp hv hvp hR1
@@ -457,19 +394,15 @@ private theorem floerOperator_exchangePerturbation_preglueAffineEnd_eq_inv_smul_
   have h' : R + 1 < ζ.1 := lt_of_not_ge fun h' ↦ hζN ⟨⟨hge, h'⟩, hζ2⟩
   have hFc : ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
       (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H inf p.2)
-      (preglueEnd inf x (fun z ↦ u (z + (c, 0))) v R ∘ positiveEndChart inf) ζ = 0 :=
-    preglueEnd_eq_preglueEndChart inf x _ v R ▸
-      ω.floerOperator_preglueEndChart_comp_eq_zero (isEndChart_positiveEndChart inf)
-        (fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) (positiveEndHamiltonian H inf) hR1
-        hxp hvp
-        (fun _ hζ' _ ↦
-          floerOperator_comp_positiveEndChart_inf_add_eq_zero_of_le ω hH hHs hc₀ hc₁ hJeq hu huF
-            hζ')
-        hvF (by linarith) hζ2 fun h ↦ by linarith [h.2]
-  have h0 := hΦ
-  rw [scaledEndError_def, hFc, map_zero, smul_zero, smul_zero, add_zero, smul_zero,
-    smul_eq_zero] at h0
-  exact h0.resolve_left hsc.ne'
+      (preglueEnd inf x (fun z ↦ u (z + (c, 0))) v R ∘ positiveEndChart inf) ζ = 0 := by
+    rw [preglueEnd_eq_preglueEndChart]
+    exact ω.floerOperator_preglueEndChart_comp_eq_zero (isEndChart_positiveEndChart inf)
+      (fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) (positiveEndHamiltonian H inf) hR1
+      hxp hvp
+      (fun _ hζ' _ ↦
+        floerOperator_comp_positiveEndChart_inf_add_eq_zero_of_le ω hH hHs hc₀ hc₁ hJeq hu huF hζ')
+      hvF (by linarith) hζ2 fun h ↦ by linarith [h.2]
+  simpa [scaledEndError_def, hFc, hsc.ne'] using hΦ
 
 /-- **The pre-gluing error on `S`, read back from the neck of the recentred end.** There is a
 constant `c'` such that for every large `R` the scaled end error `Φ_R` of the map `w_R` pre-glued at
@@ -530,7 +463,7 @@ private theorem exists_eventually_floerOperator_exchangePerturbation_preglueAffi
   have hU (ζ : ℝ × ℝ) (hζ : 0 < ζ.1) :
       ContDiffAt ℝ 1 ((fun z ↦ u (z + (c, 0))) ∘ positiveEndChart inf) ζ := by
     have hS := positiveEndChart_inf_add_mem_thricePuncturedSphereReal
-      (abs_le.2 ⟨by linarith, hc₁⟩) hζ
+      ((abs_of_nonneg hc₀).trans_le hc₁) hζ
     exact ((hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hS)).comp
       (positiveEndChart inf ζ) (contDiffAt_id.add (contDiffAt_const (c := ((c, 0) : ℝ × ℝ))))).comp
       ζ (contDiff_positiveEndChart inf 1).contDiffAt
@@ -639,16 +572,10 @@ exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd
     ((positiveEndBandChart inf).translate (c, 0)) measurable_cylindricalWeight.aemeasurable hN
     (by rw [hN2]; exact ENNReal.ofReal_ne_top)
     (a := π) (b := 160 * π ^ 2) pi_pos
-    (fun ζ hζ ↦ by
-      rw [positiveEndBandChart_translate_chart, ConformalBandChart.translate_scale,
-        positiveEndBandChart_scale]
-      exact pi_le_positiveEndChartScale_mul_sqrt_cylindricalWeight_add
-        (abs_le.2 ⟨by linarith, hc₁⟩) (by linarith [hζ.1.1]))
-    (fun ζ hζ ↦ by
-      rw [positiveEndBandChart_translate_chart, ConformalBandChart.translate_scale,
-        positiveEndBandChart_scale]
-      exact cylindricalWeight_positiveEndChart_inf_add_mul_sq_positiveEndChartScale_le hc₀ hc₁
-        (by linarith [hζ.1.1]))
+    (fun ζ hζ ↦ pi_le_positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight
+      ((abs_of_nonneg hc₀).trans_le hc₁) (by linarith [hζ.1.1]))
+    (fun ζ hζ ↦ cylindricalWeight_positiveEndBandChart_translate_chart_mul_sq_scale_le hc₀ hc₁
+      (by linarith [hζ.1.1]))
     (hcont.aestronglyMeasurable hN) hbd
     (by simpa only [ConformalBandChart.translate_scale, ConformalBandChart.translate_bandCoord,
       positiveEndBandChart_scale, positiveEndBandChart_bandCoord] using hae) p

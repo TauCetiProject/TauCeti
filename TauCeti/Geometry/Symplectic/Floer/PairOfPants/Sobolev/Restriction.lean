@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Sobolev.Conformal.BandChart.Translate
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Transfer
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 
 /-!
 # The end chart of the pair of pants as a band chart for restriction
@@ -31,6 +33,15 @@ Conversely `ρ r² ≤ 20π²` on the part `s ≥ 0` of the end, so `r √ρ ≤
 (`TauCeti.Floer.positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_le_five_mul_pi`), and a
 derivative bounded by `B` in the metric is bounded by `10π B` in the end chart
 (`TauCeti.Floer.norm_fderiv_comp_positiveEndChart_le`).
+
+The output end recentred at `c`, `ζ ↦ φ'_∞(ζ) + (c, 0)`, is the translate by `(c, 0)` of the band
+chart of the output end (`TauCeti.Floer.positiveEndBandChart_translate_chart`), with the same
+conformal scale `r`. For `|c| ≤ 1`, on the part `s ≥ 0`, the weighted conformal scale is at least
+`π` (`TauCeti.Floer.pi_le_positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight`), and
+for `0 ≤ c ≤ 1` it satisfies `ρ r² ≤ 160π²`
+(`TauCeti.Floer.cylindricalWeight_positiveEndBandChart_translate_chart_mul_sq_scale_le`): the
+weight changes by at most a factor `8` under the translation
+(`TauCeti.Floer.cylindricalWeight_add_le`).
 
 ## References
 
@@ -118,5 +129,51 @@ theorem norm_fderiv_comp_positiveEndChart_le (q : Puncture) {w : ℝ × ℝ → 
     _ = 10 * π * B := by ring
 
 end Chart
+
+/-! ### The recentred output end -/
+
+section Recentred
+
+/-- The translate by `v` of the band chart of the end `q` is the end chart translated by `v`,
+`ζ ↦ φ'_q(ζ) + v`. -/
+theorem positiveEndBandChart_translate_chart (q : Puncture) (v : ℝ × ℝ) :
+    ((positiveEndBandChart q).translate v).chart = fun ζ ↦ positiveEndChart q ζ + v := by
+  ext1 ζ
+  rw [ConformalBandChart.translate_chart, positiveEndBandChart_chart]
+
+/-- **The weighted scale of the recentred output end is bounded below.** For `|c| ≤ 1`, on the
+part `s ≥ 0` of the output end recentred at `c`, the product `r √ρ` of the conformal scale of the
+translated band chart and the square root of the cylindrical weight is at least `π`: `r = 2π |w|`
+for `w = φ'_∞(ζ)`, and `√ρ(w + c) ≥ (2 |w|)⁻¹`. -/
+theorem pi_le_positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight {c : ℝ}
+    (hc : |c| ≤ 1) {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) :
+    π ≤ ((positiveEndBandChart inf).translate (c, 0)).scale ζ *
+      √(cylindricalWeight (((positiveEndBandChart inf).translate (c, 0)).chart ζ)) := by
+  have hw := two_le_norm_equivRealProdCLM_symm_positiveEndChart_inf hζ
+  have hρ := inv_two_mul_norm_le_sqrt_cylindricalWeight_add hc (v := positiveEndChart inf ζ)
+    (by linarith)
+  rw [ConformalBandChart.translate_scale, positiveEndBandChart_scale,
+    positiveEndBandChart_translate_chart, positiveEndChartScale_apply, endCenter_inf, sub_zero]
+  set d := ‖Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)‖
+  calc π = 2 * π * d * (2 * d)⁻¹ := by field_simp
+    _ ≤ _ := mul_le_mul_of_nonneg_left hρ (by positivity)
+
+/-- **The weighted scale of the recentred output end is bounded above.** For `0 ≤ c ≤ 1`, on the
+part `s ≥ 0` of the output end recentred at `c`, the cylindrical weight times the square of the
+conformal scale of the translated band chart is at most `160π²`: translating by `c` costs at most
+a factor `8` in the weight (`TauCeti.Floer.cylindricalWeight_add_le`), and `ρ r² ≤ 20π²` on the end
+itself. -/
+theorem cylindricalWeight_positiveEndBandChart_translate_chart_mul_sq_scale_le {c : ℝ}
+    (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) :
+    cylindricalWeight (((positiveEndBandChart inf).translate (c, 0)).chart ζ) *
+      ((positiveEndBandChart inf).translate (c, 0)).scale ζ ^ 2 ≤ 160 * π ^ 2 := by
+  have h8 := cylindricalWeight_add_le hc₀ hc₁
+    (two_le_norm_equivRealProdCLM_symm_positiveEndChart_inf hζ)
+  have h20 := cylindricalWeight_positiveEndChart_mul_sq_positiveEndChartScale_le inf hζ
+  rw [ConformalBandChart.translate_scale, positiveEndBandChart_scale,
+    positiveEndBandChart_translate_chart]
+  nlinarith [sq_nonneg (positiveEndChartScale inf ζ)]
+
+end Recentred
 
 end TauCeti.Floer
