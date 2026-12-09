@@ -13,6 +13,9 @@ public import Mathlib.Topology.Compactness.Compact
 public import Mathlib.Topology.Constructions
 public import Mathlib.Topology.Separation.Hausdorff
 
+import TauCeti.LinearAlgebra.End.Basic
+import TauCeti.LinearAlgebra.Quotient.Basic
+
 /-!
 # Finite quotient systems adapted to an endomorphism
 
@@ -59,6 +62,10 @@ systems have to respect them.
   compact and Hausdorff for the inverse-limit topology.
 * `Module.End.FiniteQuotientSystem.continuous`: `U` is continuous for it; more generally a linear
   map respecting two systems is continuous (`continuous_of_forall_exists_le_comap`).
+* `Module.End.FiniteQuotientSystem.le_comap_sub_algebraMap`,
+  `Module.End.FiniteQuotientSystem.mapQ_ofLeComap_sub_algebraMap`: every `J i` is stable under
+  `U - c`, and the system regarded as one for `U - c` induces on `M ⧸ J i` the endomorphism
+  induced by `U`, minus `c`.
 * `Module.End.FiniteQuotientSystem.isEmpty_of_infinite`: a nonzero module over an infinite
   division ring has no finite quotient system.
 
@@ -169,9 +176,7 @@ commute. -/
 theorem commute_mapQ_of_commute {V : Module.End R M}
     (hV : ∀ i, h.submodule i ≤ (h.submodule i).comap V) (hUV : Commute U V) (i : ι) :
     Commute (h.mapQ i) ((h.submodule i).mapQ (h.submodule i) V (hV i)) :=
-  Submodule.linearMap_qext _ <| LinearMap.ext fun x ↦ by
-    simpa using congrArg (Submodule.Quotient.mk (p := h.submodule i))
-      (LinearMap.congr_fun hUV.eq x)
+  Submodule.commute_mapQ (h.le_comap i) (hV i) hUV
 
 /-- The inverse limit `lim_i M ⧸ J i`, realised as the submodule of `Π i, M ⧸ J i` of families
 compatible with the transition maps `M ⧸ J i → M ⧸ J j` for `J i ≤ J j`. -/
@@ -420,6 +425,21 @@ theorem ofModuleFinite_submodule (I : Ideal R) (hI : I.FG) [_root_.Finite (R ⧸
     [Module.Finite R M] [IsAdicComplete I M] (U : Module.End R M) (n : ℕ) :
     (ofModuleFinite I hI U).submodule n = I ^ n • ⊤ :=
   (rfl)
+
+variable {U : Module.End R M} {ι : Type*} (h : U.FiniteQuotientSystem ι) (c : R)
+
+/-- Every member of a finite quotient system for `U` is stable under `U - c`. -/
+theorem le_comap_sub_algebraMap (i : ι) :
+    h.submodule i ≤ (h.submodule i).comap (U - algebraMap R (Module.End R M) c) :=
+  Submodule.le_comap_sub_algebraMap (h.le_comap i) c
+
+/-- The endomorphism of `M ⧸ J i` that the system regarded as one for `U - c` induces is the one
+induced by `U`, minus `c`. -/
+theorem mapQ_ofLeComap_sub_algebraMap (i : ι) :
+    (h.ofLeComap _ (h.le_comap_sub_algebraMap c)).mapQ i =
+      h.mapQ i - algebraMap R (Module.End R (M ⧸ h.submodule i)) c := by
+  rw [ofLeComap_mapQ, mapQ]
+  exact Submodule.mapQ_sub_algebraMap (h.le_comap i) c
 
 end FiniteQuotientSystem
 

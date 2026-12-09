@@ -9,7 +9,7 @@ import TauCeti.LinearAlgebra.End.Profinite.GenEigenspaceProjection
 import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!
-# Examples of projections onto generalized eigenspaces of profinite modules
+# Examples of projections onto topological generalized eigenspaces of profinite modules
 
 On the `p`-adic integers with the filtration `J n = (p ^ n)`, let `T` be multiplication by
 `c + p` and `Q` multiplication by `d`:
@@ -42,8 +42,8 @@ example :
 /-- For multiplication by `c + p`, the projection at `c` is `1`. -/
 example (h : (algebraMap ℤ_[p] (Module.End ℤ_[p] ℤ_[p]) (c + p)).FiniteQuotientSystem ℕ)
     (hJ : ∀ n, h.submodule n = Ideal.span {(p : ℤ_[p]) ^ n}) :
-    h.maxGenEigenspaceProjection c = 1 := by
-  refine (FiniteQuotientSystem.maxGenEigenspaceProjection_eq_one_iff _ _).2 fun x n ↦ ⟨n, ?_⟩
+    h.nonOrdinaryProjection c = 1 := by
+  refine (FiniteQuotientSystem.nonOrdinaryProjection_eq_one_iff _ _).2 fun x n ↦ ⟨n, ?_⟩
   rw [hJ, ← map_sub, add_sub_cancel_left, ← map_pow, Module.algebraMap_end_apply, smul_eq_mul]
   exact Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _)
 
@@ -62,18 +62,18 @@ example (h : (algebraMap ℤ_[p] (Module.End ℤ_[p] ℤ_[p]) (c + p)).FiniteQuo
     (hJ : ∀ n, h.submodule n = Ideal.span {(p : ℤ_[p]) ^ n})
     (hQ : ∀ n, h.submodule n ≤
       (h.submodule n).comap (algebraMap ℤ_[p] (Module.End ℤ_[p] ℤ_[p]) d)) :
-    h.maxGenEigenspaceProjection c * (h.ofLeComap _ hQ).maxGenEigenspaceProjection d = 1 := by
-  have hT : h.maxGenEigenspaceProjection c = 1 := by
-    refine (FiniteQuotientSystem.maxGenEigenspaceProjection_eq_one_iff _ _).2 fun x n ↦ ⟨n, ?_⟩
+    h.nonOrdinaryProjection c * (h.ofLeComap _ hQ).nonOrdinaryProjection d = 1 := by
+  have hT : h.nonOrdinaryProjection c = 1 := by
+    refine (FiniteQuotientSystem.nonOrdinaryProjection_eq_one_iff _ _).2 fun x n ↦ ⟨n, ?_⟩
     rw [hJ, ← map_sub, add_sub_cancel_left, ← map_pow, Module.algebraMap_end_apply, smul_eq_mul]
     exact Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _)
-  rw [hT, one_mul, FiniteQuotientSystem.maxGenEigenspaceProjection_eq_one_iff]
+  rw [hT, one_mul, FiniteQuotientSystem.nonOrdinaryProjection_eq_one_iff]
   exact fun x n ↦ ⟨1, by simp⟩
 
 /-- For multiplication by `c + p`, the projection at `c + 1` is `0`, since `p - 1` is a unit. -/
 example (h : (algebraMap ℤ_[p] (Module.End ℤ_[p] ℤ_[p]) (c + p)).FiniteQuotientSystem ℕ) :
-    h.maxGenEigenspaceProjection (c + 1) = 0 := by
-  rw [FiniteQuotientSystem.maxGenEigenspaceProjection_eq_zero_iff, ← map_sub]
+    h.nonOrdinaryProjection (c + 1) = 0 := by
+  rw [FiniteQuotientSystem.nonOrdinaryProjection_eq_zero_iff, ← map_sub]
   refine IsUnit.map _ ?_
   rw [add_sub_add_left_eq_sub, ← neg_sub, IsUnit.neg_iff]
   exact isUnit_one_sub_self_of_mem_nonunits _ PadicInt.p_nonunit
