@@ -19,7 +19,8 @@ import TauCeti.RingTheory.MvPolynomial.Basic
 
 A polynomial acts as a constant-coefficient differential operator. Its pairing with a
 formal power series is the constant term after applying that operator. In monomial
-coordinates the pairing weights each coefficient by its multi-index factorial.
+coordinates the pairing weights each coefficient by its multi-index factorial. On two
+polynomials the pairing is symmetric.
 
 The adjoint of multiplication by a variable is the corresponding formal partial
 derivative. When the multi-index factorials are units, every linear functional on
@@ -105,6 +106,22 @@ theorem jetPairing_eq_sum (p : MvPolynomial σ R) (f : MvPowerSeries σ R) :
   rw [jetPairing, Module.Basis.constr_apply, hrepr]
   simp only [Finsupp.sum, finsupp_support_eq_support, LinearMap.sum_apply,
     LinearMap.smul_apply, smul_eq_mul, mul_assoc]
+
+/-- The jet pairing is symmetric on polynomials. -/
+theorem jetPairing_coe_comm (p q : MvPolynomial σ R) :
+    jetPairing p (q : MvPowerSeries σ R) = jetPairing q (p : MvPowerSeries σ R) := by
+  classical
+  simp only [jetPairing_eq_sum, coeff_coe]
+  calc
+    _ = ∑ d ∈ p.support ∪ q.support,
+        p.coeff d * (d.prod fun _ j ↦ (j.factorial : R)) * q.coeff d :=
+      Finset.sum_subset Finset.subset_union_left fun d _ hd ↦ by simp [notMem_support_iff.mp hd]
+    _ = ∑ d ∈ q.support ∪ p.support,
+        q.coeff d * (d.prod fun _ j ↦ (j.factorial : R)) * p.coeff d := by
+      rw [Finset.union_comm q.support]
+      exact Finset.sum_congr rfl fun _ _ ↦ by ac_rfl
+    _ = _ := (Finset.sum_subset Finset.subset_union_left fun d _ hd ↦ by
+      simp [notMem_support_iff.mp hd]).symm
 
 /-- Multiplying a polynomial by a variable is adjoint to differentiating the series. -/
 theorem jetPairing_mul_X (p : MvPolynomial σ R) (f : MvPowerSeries σ R) (i : σ) :
