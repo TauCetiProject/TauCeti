@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.Algebra.Homology.BalancedTor.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.Swap
+public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Opposite.Basic
 
 /-!
 # Swapping the arguments of Tor over a ring
@@ -58,74 +59,6 @@ section Comparison
 
 variable (A : Type u) [Ring A]
 
-section Reverse
-
-variable (k : Type*) [CommRing k] {M P : Type v} [AddCommGroup M] [Module k M] [Module Aᵐᵒᵖ M]
-  [AddCommGroup P] [Module k P] [Module A P] [Module Aᵐᵒᵖᵐᵒᵖ P]
-
--- `OppositeBimodule.tensorEquiv` reverses the factors into the opposite-bimodule type synonyms,
--- whose identifications with the original modules do not unfold outside their file. Here `P`
--- already carries a right `Aᵐᵒᵖ`-action, compatible with its left `A`-action by the hypothesis `h`,
--- so the factors are reversed directly.
-
-/-- Reversing the factors of `M ⊗_A P`, for a module `P` whose action of `op (op a)` is that of
-`a`. -/
-private def reverse (h : ∀ (a : A) (p : P), op (op a) • p = a • p) :
-    BalancedTensorProduct k A M P →ₗ[k] BalancedTensorProduct k Aᵐᵒᵖ P M :=
-  BalancedTensorProduct.lift
-    (LinearMap.mk₂ k (fun m p ↦ BalancedTensorProduct.tmul k Aᵐᵒᵖ p m)
-      (fun _ _ _ ↦ BalancedTensorProduct.tmul_add k Aᵐᵒᵖ _ _ _)
-      (fun _ _ _ ↦ BalancedTensorProduct.tmul_smul k Aᵐᵒᵖ _ _ _)
-      (fun _ _ _ ↦ BalancedTensorProduct.add_tmul k Aᵐᵒᵖ _ _ _)
-      (fun _ _ _ ↦ BalancedTensorProduct.smul_tmul k Aᵐᵒᵖ _ _ _))
-    fun a m p ↦ by
-      rw [LinearMap.mk₂_apply, LinearMap.mk₂_apply, ← h]
-      exact (BalancedTensorProduct.balance k Aᵐᵒᵖ (op a) p m).symm
-
-private theorem reverse_tmul (h : ∀ (a : A) (p : P), op (op a) • p = a • p) (m : M) (p : P) :
-    reverse A k h (BalancedTensorProduct.tmul k A m p) = BalancedTensorProduct.tmul k Aᵐᵒᵖ p m :=
-  BalancedTensorProduct.lift_tmul _ _ m p
-
-/-- Reversing the factors of `P ⊗_{Aᵐᵒᵖ} M`, for a module `P` whose action of `op (op a)` is that
-of `a`. -/
-private def unreverse (h : ∀ (a : A) (p : P), op (op a) • p = a • p) :
-    BalancedTensorProduct k Aᵐᵒᵖ P M →ₗ[k] BalancedTensorProduct k A M P :=
-  BalancedTensorProduct.lift
-    (LinearMap.mk₂ k (fun p m ↦ BalancedTensorProduct.tmul k A m p)
-      (fun _ _ _ ↦ BalancedTensorProduct.tmul_add k A _ _ _)
-      (fun _ _ _ ↦ BalancedTensorProduct.tmul_smul k A _ _ _)
-      (fun _ _ _ ↦ BalancedTensorProduct.add_tmul k A _ _ _)
-      (fun _ _ _ ↦ BalancedTensorProduct.smul_tmul k A _ _ _))
-    fun b p m ↦ by
-      rw [LinearMap.mk₂_apply, LinearMap.mk₂_apply, ← op_unop b, h]
-      exact (BalancedTensorProduct.balance k A b.unop m p).symm
-
-private theorem unreverse_tmul (h : ∀ (a : A) (p : P), op (op a) • p = a • p) (m : M) (p : P) :
-    unreverse A k h (BalancedTensorProduct.tmul k Aᵐᵒᵖ p m) = BalancedTensorProduct.tmul k A m p :=
-  BalancedTensorProduct.lift_tmul _ _ p m
-
-/-- Reversing the factors identifies `M ⊗_A P` with `P ⊗_{Aᵐᵒᵖ} M` as abelian groups, for a module
-`P` whose action of `op (op a)` is that of `a`. -/
-private def reverseAddEquiv (h : ∀ (a : A) (p : P), op (op a) • p = a • p) :
-    BalancedTensorProduct k A M P ≃+ BalancedTensorProduct k Aᵐᵒᵖ P M where
-  toFun := reverse A k h
-  invFun := unreverse A k h
-  left_inv := DFunLike.congr_fun (BalancedTensorProduct.hom_ext
-    (f := (unreverse A k h).comp (reverse A k h)) (g := LinearMap.id) fun m p ↦ by
-      simp only [LinearMap.comp_apply, reverse_tmul, unreverse_tmul, LinearMap.id_apply])
-  right_inv := DFunLike.congr_fun (BalancedTensorProduct.hom_ext
-    (f := (reverse A k h).comp (unreverse A k h)) (g := LinearMap.id) fun p m ↦ by
-      simp only [LinearMap.comp_apply, reverse_tmul, unreverse_tmul, LinearMap.id_apply])
-  map_add' := map_add _
-
-private theorem reverseAddEquiv_tmul (h : ∀ (a : A) (p : P), op (op a) • p = a • p) (m : M)
-    (p : P) :
-    reverseAddEquiv A k h (BalancedTensorProduct.tmul k A m p) =
-      BalancedTensorProduct.tmul k Aᵐᵒᵖ p m :=
-  reverse_tmul A k h m p
-
-end Reverse
-
 variable [Small.{v} A]
 
 /-- The coend tensor product over `(SingleObj Aᵐᵒᵖ)ᵒᵖ` of the modules given by a right
@@ -139,8 +72,20 @@ private def tensorOpIntIso (P : ModuleCat.{v} Aᵐᵒᵖᵐᵒᵖ) (M : ModuleCa
         ((moduleCatMulOppositeEquivModCatOp.{v} A).functor.obj M) ≅
       AddCommGrpCat.of (BalancedTensorProduct ℤ Aᵐᵒᵖ P M) :=
   (ModCat.tensorObjSwapIso _ _).symm ≪≫ ModuleCat.tensorObjSingleObjIso M _ ≪≫
-    (reverseAddEquiv A ℤ (P := (ModuleCat.restrictScalars.{v} (RingEquiv.opOp A).toRingHom).obj P)
-      fun _ _ ↦ rfl).toAddCommGrpIso
+    (BalancedTensorProduct.reverseEquiv ℤ A
+      (W := (ModuleCat.restrictScalars.{v} (RingEquiv.opOp A).toRingHom).obj P)
+      fun _ _ ↦ rfl).toAddEquiv.toAddCommGrpIso
+
+/-- `tensorOpIntIso` sends the class of a pure tensor to the balanced pure tensor. -/
+private theorem tensorOpIntIso_hom_tmul (P : ModuleCat.{v} Aᵐᵒᵖᵐᵒᵖ) (M : ModuleCat.{v} Aᵐᵒᵖ)
+    (X : (SingleObj Aᵐᵒᵖ)ᵒᵖ) (p : P) (m : M) :
+    (tensorOpIntIso A P M).hom (ModCat.tmul X p m) = BalancedTensorProduct.tmul ℤ Aᵐᵒᵖ p m := by
+  simp only [tensorOpIntIso, Iso.trans_hom, Iso.symm_hom, CategoryTheory.comp_apply]
+  -- The pure-tensor rules are stated for the module values of the one-object functors, which match
+  -- the elements here only after unfolding the functors, hence `erw`.
+  erw [ModCat.tensorObjSwapIso_inv_tmul, ModuleCat.tensorObjSingleObjIso_hom_tmul]
+  exact BalancedTensorProduct.reverseEquiv_tmul ℤ A
+    (W := (ModuleCat.restrictScalars.{v} (RingEquiv.opOp A).toRingHom).obj P) (fun _ _ ↦ rfl) m p
 
 private theorem tensorOpIntIso_naturality {P P' : ModuleCat.{v} Aᵐᵒᵖᵐᵒᵖ}
     {M M' : ModuleCat.{v} Aᵐᵒᵖ} (f : P ⟶ P') (g : M ⟶ M') :
@@ -160,15 +105,11 @@ private theorem tensorOpIntIso_naturality {P P' : ModuleCat.{v} Aᵐᵒᵖᵐᵒ
   intro X p m
   simp only [CategoryTheory.comp_apply]
   rw [ModCat.tensor_map_app_tmul, ModCat.tensor_obj_map_tmul]
-  simp only [tensorOpIntIso, Iso.trans_hom, Iso.symm_hom, CategoryTheory.comp_apply]
-  -- The pure-tensor rules are stated for the module values of the one-object functors, which match
-  -- the elements here only after unfolding the functors, hence `erw`.
-  erw [ModCat.tensorObjSwapIso_inv_tmul, ModCat.tensorObjSwapIso_inv_tmul,
-    ModuleCat.tensorObjSingleObjIso_hom_tmul, ModuleCat.tensorObjSingleObjIso_hom_tmul,
-    AddEquiv.toAddCommGrpIso_hom, AddCommGrpCat.ofHom_apply, AddCommGrpCat.ofHom_apply,
-    reverseAddEquiv_tmul, reverseAddEquiv_tmul, AddCommGrpCat.ofHom_apply,
-    LinearMap.toAddMonoidHom_coe, BalancedTensorProduct.map_tmul]
-  rfl
+  -- The mapped elements are `f p` and `g m` after unfolding the one-object functors.
+  refine (tensorOpIntIso_hom_tmul A P' M' X (f p) (g m)).trans
+    ((BalancedTensorProduct.map_tmul (f.hom.restrictScalars ℤ) (g.hom.restrictScalars ℤ)
+      (fun a p ↦ f.hom.map_smul (op a) p) (fun a m ↦ g.hom.map_smul a m) p m).symm.trans ?_)
+  exact congrArg _ (tensorOpIntIso_hom_tmul A P M X p m).symm
 
 variable (R : Type t) [CommRing R] [Algebra R A]
 
@@ -290,6 +231,9 @@ def balancedTorSwapIso (n : ℕ) :
       exact ConcreteCategory.congr_hom
         (NatTrans.congr_app ((balancedTorSwapForgetIso R A n).hom.naturality f) N) x
 
+/-- **Balance of `Tor` over a ring**, as an existence statement:
+`Tor_n^A(M, N) ≅ Tor_n^{Aᵐᵒᵖ}(N, M)` as `R`-modules, naturally in the right `A`-module `M` and the
+left `A`-module `N`. See `balancedTorSwapIso` for the isomorphism. -/
 theorem nonempty_balancedTorSwapIso (n : ℕ) :
     Nonempty (BalancedTor.{v} R A n ≅
       (ModuleCat.restrictScalars.{v} (RingEquiv.opOp A).symm.toRingHom ⋙

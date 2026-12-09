@@ -13,7 +13,10 @@ public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Actions
 
 Over the opposite base the old right action becomes a left action. The new right
 action is the old left action transported through the double-opposite ring equivalence.
-Reversing factors gives a ground-linear equivalence of the balanced tensor products.
+Reversing factors gives a ground-linear equivalence of the balanced tensor products
+(`TauCeti.OppositeBimodule.tensorEquiv`). When the second factor already carries the compatible
+right action over the opposite base, the reversal lands in the original modules
+(`TauCeti.BalancedTensorProduct.reverseEquiv`).
 
 ## Source
 
@@ -105,5 +108,37 @@ theorem tensorEquiv_symm_op_smul [Module S V] [SMulCommClass S Sᵐᵒᵖ V] [SM
   | ha x y hx hy => simp only [smul_add, map_add, hx, hy]
 
 end OppositeBimodule
+
+namespace BalancedTensorProduct
+
+variable (k : Type u) (S : Type v) {V : Type w} {W : Type x} [CommRing k] [Semiring S]
+  [AddCommGroup V] [AddCommGroup W] [Module k V] [Module k W] [Module Sᵐᵒᵖ V] [Module S W]
+  [Module Sᵐᵒᵖᵐᵒᵖ W]
+
+/-- Reversing the factors identifies `V ⊗_S W` with `W ⊗_{Sᵐᵒᵖ} V`, for a left `S`-module `W` that
+already carries the compatible right `Sᵐᵒᵖ`-action (the action of `op (op s)` is that of `s`). This
+is `OppositeBimodule.tensorEquiv` followed by the identification of the opposite bimodules with the
+original modules. -/
+def reverseEquiv (h : ∀ (s : S) (w : W), op (op s) • w = s • w) :
+    BalancedTensorProduct k S V W ≃ₗ[k] BalancedTensorProduct k Sᵐᵒᵖ W V :=
+  (OppositeBimodule.tensorEquiv k S V W).trans
+    (congr (OppositeBimodule.of k S W).symm (OppositeBimodule.of k S V).symm
+      (fun s w ↦ by
+        simp only [OppositeBimodule.of_symm_apply, OppositeBimodule.carrierAddEquiv_opOp_smul,
+          unop_op, ← h, op_unop])
+      fun s v ↦ by
+        simp only [OppositeBimodule.of_symm_apply, OppositeBimodule.carrierAddEquiv_op_smul])
+
+@[simp]
+theorem reverseEquiv_tmul (h : ∀ (s : S) (w : W), op (op s) • w = s • w) (v : V) (w : W) :
+    reverseEquiv k S h (tmul k S v w) = tmul k Sᵐᵒᵖ w v := by
+  simp [reverseEquiv]
+
+@[simp]
+theorem reverseEquiv_symm_tmul (h : ∀ (s : S) (w : W), op (op s) • w = s • w) (w : W) (v : V) :
+    (reverseEquiv k S h).symm (tmul k Sᵐᵒᵖ w v) = tmul k S v w := by
+  simp [reverseEquiv]
+
+end BalancedTensorProduct
 
 end TauCeti
