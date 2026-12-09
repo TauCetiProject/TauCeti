@@ -59,6 +59,7 @@ variable {m : MeasurableSpace Ω} {s t A : Set Ω}
 
 /-- The measurable sets of `m.collapse s` are the `m`-measurable sets that contain `s` or are
 disjoint from it. -/
+@[simp]
 theorem measurableSet_collapse_iff :
     MeasurableSet[m.collapse s] A ↔ MeasurableSet[m] A ∧ (s ⊆ A ∨ Disjoint A s) :=
   Iff.rfl
