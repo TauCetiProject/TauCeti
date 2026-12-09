@@ -19,7 +19,6 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.NumberTheory.NumberField.Countable
-import TauCeti.NumberTheory.NumberField.Global.Places.PowerClasses
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 import TauCeti.RingTheory.FractionalIdeal.Norm
 
@@ -312,12 +311,16 @@ finite idele `x` of a number field scales additive Haar measure on the finite ad
 theorem coe_distribHaarChar_eq_inv_absNorm (x : (FiniteAdeleRing (𝓞 K) K)ˣ) :
     (distribHaarChar (FiniteAdeleRing (𝓞 K) K) x : ℝ) =
       (FractionalIdeal.absNorm (toFractionalIdeal x : FractionalIdeal (𝓞 K)⁰ K) : ℝ)⁻¹ := by
-  -- the component of `x` at `v` has norm `N(v) ^ (-ord_v(x))`
+  -- the component of `x` at `v` has normalized absolute value `N(v) ^ (-ord_v(x))`
   have hnorm (v : HeightOneSpectrum (𝓞 K)) :
-      ‖(x : FiniteAdeleRing (𝓞 K) K) v‖ = (Ideal.absNorm v.asIdeal : ℝ) ^ (-adicOrd x v) := by
-    rw [FinitePlace.norm_def, WithZeroMulInt.toNNReal_neg_apply _
-      (valued_coe_units_apply_ne_zero x v), adicOrd_def, neg_neg, NNReal.coe_zpow,
-      NNReal.coe_natCast]
+      normalizedAbsoluteValue (v.adicCompletion K) ((x : FiniteAdeleRing (𝓞 K) K) v) =
+        (Ideal.absNorm v.asIdeal : ℚ≥0) ^ (-adicOrd x v) := by
+    have hx := coe_units_apply_ne_zero x v
+    have h := normalizedValuationWithZero_coe (Units.mk0 _ hx)
+    rw [Units.val_mk0, v.normalizedValuationWithZero_adicCompletion] at h
+    rw [normalizedAbsoluteValue_apply_ne_zero _ hx,
+      v.natCard_residueField_adicCompletion_eq_absNorm, adicOrd_def, ← WithZero.log_inv, h]
+    rfl
   have hQ (f : HeightOneSpectrum (𝓞 K) → ℚ) : ((∏ᶠ v, f v : ℚ) : ℝ) = ∏ᶠ v, (f v : ℝ) :=
     (Rat.castHom ℝ : ℚ →* ℝ).map_finprod_of_injective Rat.cast_injective f
   have hN (f : HeightOneSpectrum (𝓞 K) → NNReal) :
@@ -327,10 +330,8 @@ theorem coe_distribHaarChar_eq_inv_absNorm (x : (FiniteAdeleRing (𝓞 K) K)ˣ) 
     ← finprod_inv_distrib]
   refine finprod_congr fun v ↦ ?_
   rw [count_coe_toFractionalIdeal, Rat.cast_zpow, Rat.cast_natCast, ← zpow_neg,
-    ← Submodule.cardQuot_apply, ← Ideal.absNorm_apply, ← hnorm,
-    ← v.coe_normalizedAbsoluteValue_adicCompletion]
-  exact Nonneg.coe_nnratCast _
-
+    ← Submodule.cardQuot_apply, ← Ideal.absNorm_apply, hnorm]
+  simp
 
 end NumberField
 
