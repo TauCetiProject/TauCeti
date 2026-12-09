@@ -488,6 +488,9 @@ The identity combines them without division, which is the integral step needed i
   `(k + 1) (r multichoose (k + 1)) = (r multichoose k) (r + k)`.
 * `TauCeti.Ring.add_one_nsmul_choose_add_one_add_one`: the absorption identity
   `(k + 1) (r + 1 choose (k + 1)) = (r + 1) (r choose k)`.
+* `TauCeti.Ring.choose_add_two_eq`: the two-step recursion
+  `(x choose (n + 2)) = (x choose n) (x - n) (x - (n + 1)) / ((n + 1) (n + 2))` over a
+  characteristic-zero field.
 * `TauCeti.Ring.multichoose_eq_inv_factorial_mul_eval_ascPochhammer`: expression of
   `Ring.multichoose x n` as `(n!)⁻¹ * (ascPochhammer R n).eval x` over a characteristic-zero
   division semiring, and its analogue
@@ -626,6 +629,21 @@ theorem choose_two_right {R : Type*} [Field R] [CharZero R] (x : R) :
   rw [choose_eq_inv_factorial_mul_eval_descPochhammer, descPochhammer_eval_eq_prod_range]
   simp [Finset.prod_range_succ]
   ring
+
+/-- Over a field of characteristic zero, two steps of the product recursion give
+`(x choose (n + 2)) = (x choose n) (x - n) (x - (n + 1)) / ((n + 1) (n + 2))`. -/
+theorem choose_add_two_eq {R : Type*} [Field R] [CharZero R] (x : R) (n : ℕ) :
+    _root_.Ring.choose x (n + 2) =
+      _root_.Ring.choose x n * ((x - n) * (x - (n + 1)) / ((n + 1) * (n + 2))) := by
+  have h₁ := add_one_nsmul_choose_add_one x n
+  have h₂ : (n + 2) • _root_.Ring.choose x (n + 2) =
+      _root_.Ring.choose x (n + 1) * (x - (n + 1 : ℕ)) := add_one_nsmul_choose_add_one x (n + 1)
+  rw [nsmul_eq_mul, mul_comm] at h₁ h₂
+  push_cast at h₁ h₂
+  have hn₁ : (n + 1 : R) ≠ 0 := by exact_mod_cast n.succ_ne_zero
+  have hn₂ : (n + 2 : R) ≠ 0 := by exact_mod_cast (n + 1).succ_ne_zero
+  rw [eq_div_of_mul_eq hn₂ h₂, eq_div_of_mul_eq hn₁ h₁]
+  field_simp
 
 /-- In a binomial ring, `n! (x choose n) (-1)ⁿ` is the rising factorial
 `(-x)ₙ = (ascPochhammer R n).eval (-x)`. -/
