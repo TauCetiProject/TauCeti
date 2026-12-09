@@ -39,8 +39,8 @@ Further API: the root condition fails when `ρ = 0`
 simple root of `ρ`, so that `σ(1) = ρ'(1) ≠ 0`
 (`LinearMultistepMethod.RootCondition.sigma_eval_one_ne_zero`). When `α k ≠ 0` the homogeneous
 recurrence has a real solution with any starting values
-(`LinearMultistepMethod.exists_sum_mul_eq_zero_of_ne_zero`), and every zero-stability constant is
-then at least `1` (`LinearMultistepMethod.IsZeroStableWith.one_le`).
+(`LinearMultistepMethod.exists_sum_mul_eq_zero_of_ne_zero`); if moreover `0 < k`, every
+zero-stability constant is then at least `1` (`LinearMultistepMethod.IsZeroStableWith.one_le`).
 
 ## References
 
@@ -60,12 +60,6 @@ variable {k : ℕ} (m : LinearMultistepMethod k)
 
 /-! ### Solutions of the homogeneous recurrence from roots of `ρ` -/
 
-/-- Evaluating `m.rho` in an `ℝ`-algebra weights each state coefficient by the corresponding
-power of the argument. -/
-theorem aeval_rho {A : Type*} [Semiring A] [Algebra ℝ A] (x : A) :
-    aeval x m.rho = ∑ j : Fin (k + 1), m.α j • x ^ (j : ℕ) := by
-  simp only [rho_eq_sum_monomial, map_sum, aeval_monomial, Algebra.smul_def]
-
 /-- If `z` is a root of `ρ`, then `n ↦ z ^ n` solves the homogeneous recurrence
 `∑ j, α j y (n + j) = 0`. -/
 theorem sum_smul_pow_eq_zero {A : Type*} [CommSemiring A] [Algebra ℝ A] {z : A}
@@ -81,9 +75,8 @@ theorem sum_smul_natCast_mul_pow_eq_zero {A : Type*} [CommRing A] [Algebra ℝ A
     (hz : aeval z m.rho = 0) (hz' : aeval z (derivative m.rho) = 0) (n : ℕ) :
     ∑ j : Fin (k + 1), m.α j • (((n + j : ℕ) : A) * z ^ (n + j)) = 0 := by
   rw [aeval_rho] at hz
-  simp only [rho_eq_sum_monomial, derivative_monomial, map_sum,
-    aeval_monomial] at hz'
-  simp only [Algebra.smul_def] at hz ⊢
+  rw [aeval_derivative_rho] at hz'
+  simp only [Algebra.smul_def] at hz hz' ⊢
   -- `(n + j) z ^ (n + j) = n z ^ n · z ^ j + z ^ (n + 1) · j z ^ (j - 1)`, also for `j = 0`
   calc ∑ j : Fin (k + 1), algebraMap ℝ A (m.α j) * (((n + j : ℕ) : A) * z ^ (n + j))
       = (n : A) * z ^ n * ∑ j : Fin (k + 1), algebraMap ℝ A (m.α j) * z ^ (j : ℕ) +
@@ -127,18 +120,24 @@ theorem RootCondition.rootMultiplicity_eq_one (h : m.RootCondition) {z : ℂ}
     rootMultiplicity z (m.rho.map (algebraMap ℝ ℂ)) = 1 :=
   (h z hz).2 hz1
 
-/-- The root condition implies `ρ ≠ 0`: otherwise `2` would be a root. -/
-theorem RootCondition.rho_ne_zero (h : m.RootCondition) : m.rho ≠ 0 := by
+/-- If every complex root of `ρ` lies in the closed unit disc, then `ρ`, viewed as a complex
+polynomial, is nonzero: otherwise `2` would be a root. -/
+theorem rho_map_ne_zero_of_forall_norm_le_one (h : ∀ z : ℂ, aeval z m.rho = 0 → ‖z‖ ≤ 1) :
+    m.rho.map (algebraMap ℝ ℂ) ≠ 0 := by
   intro h0
-  have h2 := h.norm_le_one (z := 2) (by rw [h0, map_zero])
+  have h2 := h 2 (by rw [← eval_map_algebraMap, h0, eval_zero])
   norm_num at h2
+
+/-- The root condition implies `ρ ≠ 0`: otherwise `2` would be a root. -/
+theorem RootCondition.rho_ne_zero (h : m.RootCondition) : m.rho ≠ 0 := fun h0 ↦
+  rho_map_ne_zero_of_forall_norm_le_one (fun _ hz ↦ h.norm_le_one hz)
+    (by rw [h0, Polynomial.map_zero])
 
 /-- Under the root condition, a root `1` of `ρ` is simple: `ρ'(1) ≠ 0`. -/
 theorem RootCondition.derivative_rho_eval_one_ne_zero (h : m.RootCondition)
     (h1 : m.rho.eval 1 = 0) : (derivative m.rho).eval 1 ≠ 0 := by
   intro hd
-  have hρ : m.rho.map (algebraMap ℝ ℂ) ≠ 0 :=
-    (Polynomial.map_ne_zero_iff (algebraMap ℝ ℂ).injective).2 h.rho_ne_zero
+  have hρ := rho_map_ne_zero_of_forall_norm_le_one fun _ hz ↦ h.norm_le_one hz
   have hz : aeval (1 : ℂ) m.rho = 0 := by
     rw [← map_one (algebraMap ℝ ℂ), aeval_algebraMap_apply_eq_algebraMap_eval, h1, map_zero]
   have hmult := h.rootMultiplicity_eq_one hz norm_one
@@ -224,8 +223,7 @@ theorem IsZeroStableWith.norm_le {E : Type*} [NormedAddCommGroup E] [NormedSpace
     obtain ⟨g, hg1, hgy⟩ := exists_dual_vector'' ℝ (y n)
     refine ⟨∑ s ∈ range k, |g (y s)|, sum_nonneg fun _ _ ↦ abs_nonneg _,
       sum_le_sum fun s _ ↦ hle g hg1 (y s), ?_⟩
-    have := hg g n
-    rwa [hgy, RCLike.ofReal_real_eq_id, id, abs_norm] at this
+    simpa [hgy] using hg g n
   obtain ⟨S, -, hSle, hyn⟩ := hn n
   rcases le_or_gt 0 K with hK | hK
   · exact hyn.trans (mul_le_mul_of_nonneg_left hSle hK)
@@ -265,10 +263,7 @@ theorem IsZeroStable.rootCondition (h : m.IsZeroStable) : m.RootCondition := by
     simp only [norm_pow] at hb
     linarith
   refine fun z hz ↦ ⟨hdisc z hz, fun hz1 ↦ ?_⟩
-  have hρ : m.rho.map (algebraMap ℝ ℂ) ≠ 0 := by
-    intro h0
-    have h2 := hdisc 2 (by rw [← eval_map_algebraMap, h0, eval_zero])
-    norm_num at h2
+  have hρ := rho_map_ne_zero_of_forall_norm_le_one hdisc
   have hroot : (m.rho.map (algebraMap ℝ ℂ)).IsRoot z := by
     rwa [IsRoot.def, eval_map_algebraMap]
   refine le_antisymm (not_lt.1 fun hlt ↦ ?_) ((rootMultiplicity_pos hρ).2 hroot)
