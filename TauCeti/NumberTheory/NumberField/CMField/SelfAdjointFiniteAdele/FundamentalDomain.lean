@@ -126,12 +126,6 @@ theorem selfAdjointAdeleEmbedding_mem_selfAdjointFiniteAdeleDual_iff {c : E}
     (hc_int : IsIntegral ℤ c) (hc : c + star c = 1) (a : E⁺) :
     (selfAdjointAdeleEmbedding E a).2 ∈ selfAdjointFiniteAdeleDual E ↔
       a ∈ FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 E⁺)⁰ E⁺) := by
-  -- `Tr_{E/ℚ}(a y) = Tr_{E⁺/ℚ}(a Tr_{E/E⁺}(y))`
-  have h_trace (y : E) : Algebra.trace ℚ E (a * y) =
-      Algebra.trace ℚ E⁺ (a * Algebra.trace E⁺ E y) := by
-    -- `a y = a • y` for `a ∈ E⁺`, and `Tr_{E/E⁺}` is `E⁺`-linear
-    rw [← Algebra.trace_trace (S := E⁺), ← smul_eq_mul (a : E), ← Subfield.smul_def,
-      LinearMap.map_smul, smul_eq_mul]
   rw [mem_selfAdjointFiniteAdeleDual_iff_mem_finiteAdelicIdeal, coe_selfAdjointAdeleEmbedding_snd,
     algebraMap_mem_finiteAdelicIdeal_iff, Units.val_mk0,
     FractionalIdeal.mem_dual one_ne_zero, FractionalIdeal.mem_dual one_ne_zero]
@@ -146,12 +140,12 @@ theorem selfAdjointAdeleEmbedding_mem_selfAdjointFiniteAdeleDual_iff {c : E}
     have hint : IsIntegral ℤ (algebraMap E⁺ E (y : E⁺) * c) :=
       (y.isIntegral_coe.algebraMap).mul hc_int
     have := h ⟨_, hint⟩
-    -- the element `⟨y c, hint⟩` of `𝓞 E` is `y c` in `E`, and `y c = y • c` for `y ∈ E⁺`
-    rwa [RingOfIntegers.map_mk _ hint, h_trace, ← Algebra.smul_def, LinearMap.map_smul,
-      smul_eq_mul, hc', mul_one] at this
+    rw [RingOfIntegers.map_mk _ hint, trace_coe_mul_eq_trace_maximalRealSubfield_mul_trace] at this
+    -- `Tr_{E/E⁺}(y c) = y Tr_{E/E⁺}(c) = y`, as `y c = y • c` for `y ∈ E⁺`
+    simpa [← Algebra.smul_def, hc', mul_comm a] using this
   · -- for `y ∈ 𝓞 E`, `Tr_{E/ℚ}(a y) = Tr_{E⁺/ℚ}(a Tr_{E/E⁺}(y))`, and `Tr_{E/E⁺}(y) ∈ 𝓞 E⁺`
     intro h y
-    rw [h_trace]
+    rw [trace_coe_mul_eq_trace_maximalRealSubfield_mul_trace]
     exact h ⟨_, Algebra.isIntegral_trace (L := E⁺) y.isIntegral_coe⟩
 
 /-- **`E⁺ + 𝔡 = 𝔸_f⁺`.** Every self-adjoint finite adele `z` of a CM field lies in the dual
@@ -207,11 +201,10 @@ theorem exists_isAddFundamentalDomain_selfAdjointAdele {c : E} (hc_int : IsInteg
   -- `vol(Ω) = N(𝔇_{E⁺}⁻¹) √|D_{E⁺}| = |D_{E⁺}|^{-1/2}`, as `N(𝔇_{E⁺}) = |D_{E⁺}|`
   have hD : (|discr E⁺| : ℝ) ≠ 0 := by exact_mod_cast abs_ne_zero.mpr (discr_ne_zero E⁺)
   rw [measureReal_def, h_vol, Units.val_mk0, absNorm_dual_one,
-    IsTotallyReal.nrComplexPlaces_eq_zero, pow_zero, one_mul, ENNReal.toReal_mul,
-    ENNReal.toReal_ofReal (by positivity)]
-  simp only [Rat.cast_inv, Rat.cast_abs, Rat.cast_intCast, ENNReal.coe_toReal, Real.coe_sqrt,
-    coe_nnNorm, Int.norm_eq_abs]
-  rw [mul_left_comm, Real.mul_self_sqrt (abs_nonneg _), inv_mul_cancel₀ hD]
+    IsTotallyReal.nrComplexPlaces_eq_zero]
+  simp [ENNReal.toReal_mul, Int.norm_eq_abs]
+  field_simp
+  exact Real.sq_sqrt (abs_nonneg _)
 
 variable (E) in
 /-- **A fundamental domain for `E⁺` in its self-adjoint adeles, unramified case.** If moreover the
@@ -302,14 +295,14 @@ theorem setIntegral_selfAdjointAdeleAddChar (β : E⁺)
     Complex.ext (by simpa using h) (by simp)
   let w : (InfinitePlace E → ℝ) × selfAdjoint 𝔸ᶠ[E] := (Pi.single v₀ (2 * b)⁻¹, 0)
   have hw : (χ w : ℂ) = -1 := by
+    have hb' : ((v₀.embedding (β : E)).re : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hb
+    -- `χ w = 𝐞(-1/2) = exp(-πi)`
     simp only [χ, w, selfAdjointAdeleAddChar_apply, Pi.single_apply, ite_mul, zero_mul,
       Finset.sum_ite_eq', Finset.mem_univ, ite_true, ZeroMemClass.coe_zero, mul_zero,
-      AddChar.map_zero_eq_one, mul_one]
-    rw [Real.fourierChar_apply, show (2 * b)⁻¹ * b = 2⁻¹ by field_simp]
-    push_cast
-    rw [show 2 * (π : ℂ) * -2⁻¹ * Complex.I = -(π * Complex.I) by ring, Complex.exp_neg,
-      Complex.exp_pi_mul_I]
-    norm_num
+      AddChar.map_zero_eq_one, mul_one, Real.fourierChar_apply]
+    calc Complex.exp _ = Complex.exp (-(π * Complex.I)) := by
+          congr 1; push_cast [b]; field_simp
+      _ = -1 := by simp [Complex.exp_neg]
   have h_periodic (g : (selfAdjointAdeleEmbedding E).range) (z) : χ (g +ᵥ z) = χ z := by
     obtain ⟨_, a, rfl⟩ := g
     simp [χ, AddSubgroup.vadd_def, vadd_eq_add, AddChar.map_add_eq_mul]

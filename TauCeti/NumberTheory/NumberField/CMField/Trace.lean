@@ -32,6 +32,8 @@ a positive definite rational form. Since `x · conj x` lies in `K⁺` and `[K : 
   for `y ∈ K⁺`.
 * `NumberField.IsCMField.coe_trace_maximalRealSubfield_eq_add_complexConj`: the relative trace
   `Tr_{K/K⁺}` is `x ↦ x + conj x`.
+* `NumberField.IsCMField.trace_coe_mul_eq_trace_maximalRealSubfield_mul_trace`:
+  `Tr_{K/ℚ}(a y) = Tr_{K⁺/ℚ}(a · Tr_{K/K⁺}(y))` for `a ∈ K⁺`.
 * `NumberField.IsCMField.exists_intCast_trace_mul_star` and
   `NumberField.IsCMField.exists_intCast_trace_maximalRealSubfield_mul_star`: integrality of the
   traces for algebraic integers.
@@ -81,6 +83,14 @@ theorem coe_trace_maximalRealSubfield_eq_add_complexConj (x : K) :
     ((Algebra.trace K⁺ K x : K⁺) : K) = x + complexConj K x := by
   rw [← Algebra.algebraMap_ofSubsemiring_apply,
     Algebra.IsQuadraticExtension.algebraMap_trace_eq_add K⁺ K (complexConj_ne_one K) x]
+
+omit [IsCMField K] in
+/-- **Trace in the tower `ℚ ⊆ K⁺ ⊆ K`.** For `a ∈ K⁺` and `y ∈ K`,
+`Tr_{K/ℚ}(a y) = Tr_{K⁺/ℚ}(a · Tr_{K/K⁺}(y))`, as `Tr_{K/K⁺}` is `K⁺`-linear. -/
+theorem trace_coe_mul_eq_trace_maximalRealSubfield_mul_trace (a : K⁺) (y : K) :
+    Algebra.trace ℚ K (a * y) = Algebra.trace ℚ K⁺ (a * Algebra.trace K⁺ K y) := by
+  rw [← Algebra.trace_trace (S := K⁺), ← smul_eq_mul (a : K), ← Subfield.smul_def,
+    LinearMap.map_smul, smul_eq_mul]
 
 /-- `Tr_{K/ℚ}(x · conj x) = 2 Tr_{K⁺/ℚ}(x · conj x)`. -/
 theorem trace_mul_star_eq_two_mul_trace_maximalRealSubfield (x : K) :
