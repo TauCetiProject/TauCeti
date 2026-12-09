@@ -100,18 +100,13 @@ theorem finrank_H1_add (h6 : (6 : k) ≠ 0) [Module.Finite k W] :
       {g : SL(2, ℤ)} (hg : slAmalgamEquiv (φ (.ofAdd 1)) = g) :
       finrank k (Representation.invariants (A.ρ.comp φ)) =
         finrank k (LinearMap.ker (W.ρ g - LinearMap.id)) := by
-    have h : Representation.invariants (W.ρ.comp (slAmalgamEquiv.toMonoidHom.comp φ)) =
-        LinearMap.ker (W.ρ g - LinearMap.id) := by
-      ext v
-      simp [Representation.mem_invariants_iff_of_forall_mem_zpowers _ _
-        Multiplicative.mem_zpowers_ofAdd_one, sub_eq_zero, hg]
+    have h := Rep.FiniteCyclicGroup.invariants_eq_ker_apply_sub (Rep.of (A.ρ.comp φ)) (.ofAdd 1)
+      Multiplicative.mem_zpowers_ofAdd_one
+    rw [← hg]
     exact congrArg (fun p : Submodule k W ↦ finrank k p) h
-  have hinv : finrank k A.ρ.invariants = finrank k W.ρ.invariants := by
-    have h : Representation.invariants (W.ρ.comp slAmalgamEquiv.toMonoidHom) =
-        W.ρ.invariants := by
-      ext v
-      exact ⟨fun hv g ↦ by simpa using hv (slAmalgamEquiv.symm g), fun hv g ↦ hv _⟩
-    exact congrArg (fun p : Submodule k W ↦ finrank k p) h
+  have hinv : finrank k A.ρ.invariants = finrank k W.ρ.invariants :=
+    congrArg (fun p : Submodule k W ↦ finrank k p)
+      (Representation.invariants_comp_of_surjective W.ρ _ slAmalgamEquiv.surjective)
   rw [Fin.sum_univ_two, Fintype.card_fin, hH1, hinv, hcyc _ slAmalgamEquiv_base,
     hcyc _ slAmalgamEquiv_of_zero, hcyc _ slAmalgamEquiv_of_one] at key
   omega
