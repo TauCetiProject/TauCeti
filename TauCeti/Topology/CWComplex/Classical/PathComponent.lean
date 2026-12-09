@@ -36,7 +36,8 @@ need not be path connected, one path component at a time.
 * `Topology.CWComplex.pathComponent_subset_pathComponentInSubcomplex`: it contains the path
   component of `x` in the ambient space whenever `C` does.
 * `Topology.CWComplex.sigmaPathComponentCellEquiv`: for a basepoint chosen in each path component,
-  the cells of the subcomplexes of the path components are together the cells of the complex.
+  the cells of the subcomplexes of the path components are together the cells of the complex;
+  `Topology.CWComplex.pathComponentCellEquiv` is the same partition in a single dimension.
 
 ## References
 
@@ -147,6 +148,34 @@ theorem sigmaPathComponentCellEquiv_apply (β : TauCeti.PathComponentBasepoints 
 theorem sigmaPathComponentCellEquiv_symm_apply_fst (β : TauCeti.PathComponentBasepoints X)
     (hC : ∀ x, x ∈ C) (x : Σ n, cell C n) :
     ((sigmaPathComponentCellEquiv C β hC).symm x).1 = ZerothHomotopy.mk (map x.1 x.2 0) :=
+  (rfl)
+
+/-- **The path components of a CW complex partition its cells of each dimension.** For a CW
+complex `C` that is all of `X`, a choice `β` of a basepoint in each path component of `X` and a
+dimension `n`, the `n`-cells of the subcomplexes of the path components of the basepoints are
+together the `n`-cells of `C`, each once: a cell lies in the path component of its centre. The
+body is exposed so that a family indexed by the cells of `C`, read at
+`pathComponentCellEquiv C β hC n x`, is definitionally the family at the cell `x.2.val`. -/
+@[expose] def pathComponentCellEquiv (β : TauCeti.PathComponentBasepoints X) (hC : ∀ x, x ∈ C)
+    (n : ℕ) : (Σ c : ZerothHomotopy X, cell (pathComponentInSubcomplex C (β.point c) : Set X) n) ≃
+      cell C n where
+  toFun x := x.2.val
+  invFun j := ⟨ZerothHomotopy.mk (map n j 0), j, (mem_pathComponentInSubcomplex_I_iff C).2
+    ((joinedIn_univ.2 (β.joined_point_mk _)).mono fun y _ ↦ hC y)⟩
+  left_inv := by
+    rintro ⟨c, j, hj⟩
+    rw [mem_pathComponentInSubcomplex_I_iff C] at hj
+    obtain rfl : ZerothHomotopy.mk (map n j 0) = c := by
+      rw [← β.mk_point c, ZerothHomotopy.mk_eq_mk_iff]
+      exact hj.joined.symm
+    rfl
+  right_inv _ := rfl
+
+/-- The `n`-cell of `C` underlying an `n`-cell of the partition `pathComponentCellEquiv`. -/
+@[simp]
+theorem pathComponentCellEquiv_apply (β : TauCeti.PathComponentBasepoints X) (hC : ∀ x, x ∈ C)
+    (n : ℕ) (x : Σ c : ZerothHomotopy X, cell (pathComponentInSubcomplex C (β.point c) : Set X) n) :
+    pathComponentCellEquiv C β hC n x = x.2.val :=
   (rfl)
 
 end CWComplex
