@@ -145,25 +145,32 @@ theorem ext {f g : (contMDiffAdditivePresheaf IB IG n B G).obj (op W)}
 theorem eval_zero (x : W) : eval (0 : (contMDiffAdditivePresheaf IB IG n B G).obj (op W)) x = 1 :=
   (rfl)
 
+/-! The next lemmas take `W : Opens B` and write its section type with `op (α := Opens B) W`:
+`simp` indexes `Opens (TopCat.of B)` in a goal as `Opens B`, while the key of a lemma stated over
+`W : Opens (TopCat.of B)` keeps the projection `(TopCat.of B).carrier`, so it would never match. -/
+
 @[simp]
-theorem eval_add (f g : (contMDiffAdditivePresheaf IB IG n B G).obj (op W)) (x : W) :
+theorem eval_add {W : Opens B}
+    (f g : (contMDiffAdditivePresheaf IB IG n B G).obj (op (α := Opens B) W)) (x : W) :
     eval (f + g) x = eval f x * eval g x :=
   (rfl)
 
 @[simp]
-theorem eval_neg (f : (contMDiffAdditivePresheaf IB IG n B G).obj (op W)) (x : W) :
+theorem eval_neg {W : Opens B}
+    (f : (contMDiffAdditivePresheaf IB IG n B G).obj (op (α := Opens B) W)) (x : W) :
     eval (-f) x = (eval f x)⁻¹ :=
   (rfl)
 
 @[simp]
-theorem eval_sub (f g : (contMDiffAdditivePresheaf IB IG n B G).obj (op W)) (x : W) :
+theorem eval_sub {W : Opens B}
+    (f g : (contMDiffAdditivePresheaf IB IG n B G).obj (op (α := Opens B) W)) (x : W) :
     eval (f - g) x = eval f x / eval g x :=
   (rfl)
 
 /-- Restriction of sections is restriction of functions. -/
 @[simp]
-theorem eval_map {W' : Opens (TopCat.of B)} (h : W' ⟶ W)
-    (f : (contMDiffAdditivePresheaf IB IG n B G).obj (op W)) (x : W') :
+theorem eval_map {W W' : Opens B} (h : W' ⟶ W)
+    (f : (contMDiffAdditivePresheaf IB IG n B G).obj (op (α := Opens B) W)) (x : W') :
     eval ((contMDiffAdditivePresheaf IB IG n B G).map h.op f) x =
       eval f (inclusion (leOfHom h) x) :=
   (rfl)
@@ -202,7 +209,7 @@ theorem contMDiffAdditivePresheaf.eval_d₀₁
     (b : ∀ i, (contMDiffAdditivePresheaf IB IG n B G).obj (op (U i))) (i j : ι)
     (x : ↥(U i ⊓ U j)) :
     eval (d₀₁ _ U b i j) x = eval (b j) ⟨x, x.property.2⟩ / eval (b i) ⟨x, x.property.1⟩ := by
-  rw [d₀₁_apply, eval_sub, eval_map, eval_map]
+  simp only [d₀₁_apply, eval_sub, eval_map]
 
 /-- **The Čech cocycle condition, pointwise.** A one-cochain of the presheaf of `C^n` functions to
 `G` is a Čech cocycle exactly when its components satisfy the multiplicative cocycle identity
@@ -216,8 +223,7 @@ theorem contMDiffAdditivePresheaf.mem_cocycles₁_iff_eval
   refine forall₃_congr fun i j k ↦ ?_
   rw [contMDiffAdditivePresheaf.ext_iff, Subtype.forall]
   refine forall₂_congr fun b hb ↦ ?_
-  rw [eval_add, eval_sub, eval_zero, eval_map, eval_map, eval_map]
-  simp only [inclusion_mk, div_mul_eq_mul_div, div_eq_one]
+  simp only [eval_add, eval_sub, eval_zero, eval_map, inclusion_mk, div_mul_eq_mul_div, div_eq_one]
 
 /-- **A `C^n` cocycle of a commutative Lie group is a Čech cocycle.** The restrictions of the
 `c i j` to the overlaps `U i ∩ U j` form a one-cocycle of the presheaf of `C^n` functions to `G`:
@@ -269,15 +275,14 @@ theorem isContMDiffCohomologous_iff_exists_d₀₁_eq
   · rintro ⟨h, hh, hcc'⟩
     refine ⟨fun i ↦ ofContMDiffOn (U i) (h i) (hh i), funext fun i ↦ funext fun j ↦ ?_⟩
     ext x
-    rw [eval_d₀₁, Pi.sub_apply, Pi.sub_apply, eval_sub]
+    simp only [eval_d₀₁, Pi.sub_apply, eval_sub]
     simp [hcc' i j x x.property, div_eq_div_iff_mul_eq_mul, mul_assoc]
   · rintro ⟨b, hb⟩
     refine ⟨fun i ↦ Function.extend Subtype.val (eval (b i)) 1,
       fun i ↦ contMDiffOn_extend_eval (b i), fun i j x hx ↦ ?_⟩
     have h := congrArg (eval · ⟨x, hx⟩) (congrFun (congrFun hb i) j)
-    simp only [eval_d₀₁, Pi.sub_apply] at h
-    rw [eval_sub] at h
-    simp only [IsContMDiffGroupCocycle.eval_cechCocycle, div_eq_div_iff_mul_eq_mul] at h
+    simp only [eval_d₀₁, Pi.sub_apply, eval_sub, IsContMDiffGroupCocycle.eval_cechCocycle,
+      div_eq_div_iff_mul_eq_mul] at h
     simp [Subtype.val_injective.extend_apply (eval (b j)) 1 ⟨x, hx.2⟩,
       Subtype.val_injective.extend_apply (eval (b i)) 1 ⟨x, hx.1⟩, mul_assoc, ← h]
 
@@ -331,7 +336,8 @@ theorem toCechHomology_one :
   rw [one_def, toCechHomology_mk, ← (toHomology _ U).map_zero]
   refine congrArg _ <| Subtype.ext <| funext fun i ↦ funext fun j ↦ ?_
   ext x
-  simp
+  simp only [IsContMDiffGroupCocycle.eval_cechCocycle, ZeroMemClass.coe_zero, Pi.zero_apply,
+    eval_zero]
 
 /-- A class maps to zero exactly when it is the base point. -/
 @[simp]
@@ -378,8 +384,7 @@ theorem toCechHomology_refine {κ : Type u} {V : κ → Opens (TopCat.of B)}
   refine Subtype.ext <| funext fun k ↦ funext fun l ↦ ?_
   rw [cocyclesMap₁_apply_coe, cochainsMap₁_apply]
   ext x
-  rw [eval_map]
-  simp
+  simp only [eval_map, IsContMDiffGroupCocycle.eval_cechCocycle, Opens.coe_inf]
 
 end NonabelianCechH1
 
