@@ -265,7 +265,8 @@ private theorem exists_ae_setAverage_rpow_rpow_inv_le_mul_value_add_lowerOrder_o
   obtain ⟨hint, hae⟩ := hweak (h.mono_set hball) (ha.mono_measure hres) (hb.mono_measure hres)
     (hc.mono_measure hres) (fun x hx => hb_bound x (hball hx)) (fun x hx => hc_bound x (hball hx))
     (energyFormH1_add_const_nonneg hball h ha hb hc hb_bound hc_bound hc_nonneg hh₀ hT)
-    (hg.mono fun x hx => hx.1.trans hx.2.1) (x₀ := x₀) (r := R) subset_rfl
+    (hg.mono fun x hx => hx.1.trans hx.2.1) (x₀ := x₀) (r := R)
+    (ball_subset_ball (by nlinarith [one_le_mul_sqrt_card (ι := ι) (show (1 : ℝ) ≤ 4 by norm_num)]))
     (mul_le_max_one_mul hβ0 hc8 hR.le h.pos hβ)
     (hγ.trans (mul_le_mul_of_nonneg_right (le_max_left σ 1) h.pos.le))
   have hRc : ball x₀ R ⊆ B := ball_subset_ball (le_mul_of_one_le_left hR.le hc8)
