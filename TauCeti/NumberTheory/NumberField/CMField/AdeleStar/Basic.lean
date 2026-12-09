@@ -243,6 +243,18 @@ theorem star_mem_integralUnits_iff {a : (𝔸ᶠ[E])ˣ} :
   simp only [mem_integralUnits_iff_val_mem_and_inv_mem, Units.coe_star, Units.coe_star_inv,
     star_mem_integralAdeles_iff]
 
+/-- Complex conjugation restricts to the subgroup of integral finite ideles. -/
+instance instStarMulIntegralUnits : StarMul (integralUnits (𝓞 E) E) where
+  star a := ⟨star a.val, star_mem_integralUnits_iff.mpr a.property⟩
+  star_involutive a := Subtype.ext (star_star a.val)
+  star_mul a b := Subtype.ext (star_mul a.val b.val)
+
+/-- The inclusion of integral finite ideles commutes with conjugation. -/
+@[simp, norm_cast]
+theorem coe_star_integralUnits (a : integralUnits (𝓞 E) E) :
+    ((star a : integralUnits (𝓞 E) E) : (𝔸ᶠ[E])ˣ) = star (a : (𝔸ᶠ[E])ˣ) := by
+  rfl
+
 open scoped nonZeroDivisors in
 /-- Conjugating a field element and a finite idele preserves membership in the idele's fractional
 ideal. -/
