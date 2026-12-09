@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Skew
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Skew.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Straightening
 import Mathlib.RingTheory.PowerSeries.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.AdjacentColumns

@@ -57,17 +57,6 @@ namespace Probability
 
 variable {Ω : Type*} {β n : ℕ} {H₀ : Matrix (Fin n) (Fin n) ℂ} {B : Fin n × Fin n → ℝ≥0 → Ω → ℝ}
 
-/-- `Re tr (X H)` along matrix Brownian motion is its value at the start plus the real linear
-combination of the coordinates with the coefficients `Re tr (X E ab)`. -/
-private theorem re_trace_mul_matrixBrownian (X : Matrix (Fin n) (Fin n) ℂ) (t : ℝ≥0) (ω : Ω) :
-    (X * matrixBrownian β n H₀ B t ω).trace.re = (X * H₀).trace.re +
-      ∑ ab, (X * gaussianEnsemble β n (Pi.single ab 1)).trace.re * B ab t ω := by
-  -- `gaussianEnsemble_eq_sum_smul_single` mentions `gaussianEnsemble` on both sides, so it is
-  -- used once by `rw`; the rest is linearity.
-  rw [matrixBrownian_def, gaussianEnsemble_eq_sum_smul_single]
-  simp only [mul_add, trace_add, Complex.add_re, Finset.mul_sum, trace_sum, Complex.re_sum,
-    mul_smul_comm, trace_smul, Complex.smul_re, smul_eq_mul, mul_comm]
-
 variable [MeasurableSpace Ω] {P : Measure Ω} {ι : Type*} {l : Filter ι} {N : ι → ℕ}
     {grid : ∀ k, Fin (N k + 1) → ℝ≥0} {a b : ℝ≥0} {δ : ι → ℝ}
 
@@ -116,13 +105,8 @@ theorem tendstoInMeasure_covariationSum_re_trace_mul_matrixBrownian_of_ne_one (h
       (fun t ω ↦ (X * matrixBrownian β n H₀ B t ω).trace.re)
       (fun t ω ↦ (Y * matrixBrownian β n H₀ B t ω).trace.re) (grid k)) l
       (fun _ ↦ (n : ℝ)⁻¹ * (X * Y).trace.re * ((b : ℝ) - a)) := by
-  have h := tendstoInMeasure_covariationSum_re_trace_mul_matrixBrownian (β := β) (H₀ := H₀) hB
-    hindep X Y ht ha hb hmesh hδ
-  have hlim : (2 * n : ℝ)⁻¹ * ((X * Y).trace + (X * Yᴴ).trace).re =
-      (n : ℝ)⁻¹ * (X * Y).trace.re := by
-    rw [hY.eq, Complex.add_re]
-    ring
-  rwa [sum_re_trace_mul_gaussianEnsemble_single_mul_re_trace_mul_of_ne_one hβ, hlim] at h
+  rw [← sum_re_trace_mul_gaussianEnsemble_single_mul_re_trace_mul_of_ne_one_of_isHermitian hβ X hY]
+  exact tendstoInMeasure_covariationSum_re_trace_mul_matrixBrownian hB hindep X Y ht ha hb hmesh hδ
 
 /-- **The bracket formula for real symmetric matrix Brownian motion.** For `β = 1`, independent
 pre-Brownian coordinates, a complex matrix `X` and a real symmetric matrix `Y` (Hermitian and
@@ -140,15 +124,9 @@ theorem tendstoInMeasure_covariationSum_re_trace_mul_matrixBrownian_one
       (fun t ω ↦ (X * matrixBrownian 1 n H₀ B t ω).trace.re)
       (fun t ω ↦ (Y * matrixBrownian 1 n H₀ B t ω).trace.re) (grid k)) l
       (fun _ ↦ (2 / n : ℝ) * (X * Y).trace.re * ((b : ℝ) - a)) := by
-  have h := tendstoInMeasure_covariationSum_re_trace_mul_matrixBrownian (β := 1) (H₀ := H₀) hB
-    hindep X Y ht ha hb hmesh hδ
-  have hlim : (2 * n : ℝ)⁻¹ *
-      ((X * Y).trace + (X * Yᵀ).trace + (X * Yᴴ).trace + (X * Yᴴᵀ).trace).re =
-        (2 / n : ℝ) * (X * Y).trace.re := by
-    rw [hY.eq, hY'.eq]
-    simp only [Complex.add_re]
-    ring
-  rwa [sum_re_trace_mul_gaussianEnsemble_one_single_mul_re_trace_mul, hlim] at h
+  rw [← sum_re_trace_mul_gaussianEnsemble_one_single_mul_re_trace_mul_of_isHermitian_of_isSymm
+    X hY hY']
+  exact tendstoInMeasure_covariationSum_re_trace_mul_matrixBrownian hB hindep X Y ht ha hb hmesh hδ
 
 end Probability
 
