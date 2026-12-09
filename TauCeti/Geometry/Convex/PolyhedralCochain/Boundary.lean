@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Convex.PolyhedralCochain.Basic
 public import TauCeti.Analysis.Convex.Polyhedron.Rational.Face
 public import TauCeti.LinearAlgebra.Alternating.Conormal.Wedge
-import TauCeti.Analysis.Convex.Exposed.Direction
+import TauCeti.Analysis.Convex.Exposed
 import TauCeti.Analysis.Convex.Polyhedron.Facet
 
 /-!
@@ -57,11 +57,13 @@ private theorem exists_outward (σ : OrientedCell h k) {F G : Set V}
   exact ⟨x, hx, y, hy, hxF, AffineSubspace.vsub_mem_direction
     (subset_affineSpan ℝ _ (hG hy)) (subset_affineSpan ℝ _ hx)⟩
 
-private theorem facet_nonzero_exposing (σ : OrientedCell h k) {F : Set V}
-    (hF : IsExposed ℝ σ.carrier F) (hne : F.Nonempty)
+/-- A functional exposing a nonempty facet is nonzero on some tangent vector of the parent. -/
+theorem exists_apply_ne_zero_of_toExposed (σ : OrientedCell h k) {F : Set V}
+    (hne : F.Nonempty)
     (hd : finrank ℝ (vectorSpan ℝ F) + 1 = finrank ℝ (vectorSpan ℝ σ.carrier))
     {l : V →L[ℝ] ℝ} (hl : F = l.toExposed σ.carrier) :
     ∃ v ∈ (affineSpan ℝ σ.carrier).direction, l v ≠ 0 := by
+  have hF : IsExposed ℝ σ.carrier F := hl.symm ▸ ContinuousLinearMap.toExposed.isExposed
   obtain ⟨x, hx, y, hy, hxF, hv⟩ := σ.exists_outward (F := F) hF.subset hne (by omega)
   exact ⟨y - x, hv, (l.apply_sub_pos_of_notMem_toExposed hx (hl ▸ hxF) (hl ▸ hy)).ne'⟩
 
@@ -79,7 +81,7 @@ def boundaryFacet (σ : OrientedCell h k) {F : Set V}
       nonempty := hne
       finrank_direction_add := ?_
       orientation := -σ.orientation.wedgeCovector σ.isConormal l.toLinearMap
-        (σ.facet_nonzero_exposing hF hne hd hl)
+        (σ.exists_apply_ne_zero_of_toExposed hne hd hl)
       isConormal := Module.Ray.isConormal_neg_iff.mpr (σ.orientation.isConormal_wedgeCovector
         σ.isConormal _ _ (AffineSubspace.direction_le (affineSpan_mono ℝ hF.subset))
         (hl.symm ▸ l.direction_affineSpan_toExposed_le_ker σ.carrier)) }
@@ -98,10 +100,10 @@ theorem boundaryFacet_carrier (σ : OrientedCell h k) {F : Set V}
 theorem boundaryFacet_orientation (σ : OrientedCell h k) {F : Set V}
     (hF : IsExposed ℝ σ.carrier F) (hne : F.Nonempty)
     (hd : finrank ℝ (vectorSpan ℝ F) + 1 = finrank ℝ (vectorSpan ℝ σ.carrier))
-    (l : V →L[ℝ] ℝ) (hl : F = l.toExposed σ.carrier)
-    (hlne : ∃ v ∈ (affineSpan ℝ σ.carrier).direction, l v ≠ 0) :
+    (l : V →L[ℝ] ℝ) (hl : F = l.toExposed σ.carrier) :
     (σ.boundaryFacet hF hne hd).orientation =
-      -σ.orientation.wedgeCovector σ.isConormal l.toLinearMap hlne := by
+      -σ.orientation.wedgeCovector σ.isConormal l.toLinearMap
+        (σ.exists_apply_ne_zero_of_toExposed hne hd hl) := by
   let m := (hF hne).choose
   have hm : F = m.toExposed σ.carrier := (hF hne).choose_spec
   obtain ⟨x, hx, y, hy, hxF, hv⟩ := σ.exists_outward (F := F) hF.subset hne (by omega)
@@ -116,7 +118,8 @@ theorem boundaryFacet_orientation (σ : OrientedCell h k) {F : Set V}
     hl.symm ▸ l.notMem_direction_affineSpan_toExposed_of_ne_zero σ.carrier hlpos.ne'
   refine congrArg Neg.neg ((Module.Ray.contract_eq_contract_iff _ _
     (σ.orientation.isConormal_wedgeCovector σ.isConormal m.toLinearMap _ hle hmker)
-    (σ.orientation.isConormal_wedgeCovector σ.isConormal l.toLinearMap hlne hle hlker)
+    (σ.orientation.isConormal_wedgeCovector σ.isConormal l.toLinearMap
+      (σ.exists_apply_ne_zero_of_toExposed hne hd hl) hle hlker)
     hdim (y - x) hvF).mp ?_)
   rw [Module.Ray.contract_wedgeCovector _ _ _ _ hle hmker _ hv hmpos,
     Module.Ray.contract_wedgeCovector _ _ _ _ hle hlker _ hv hlpos]
@@ -127,10 +130,12 @@ theorem contract_boundaryFacet (σ : OrientedCell h k) {F : Set V}
     (hF : IsExposed ℝ σ.carrier F) (hne : F.Nonempty)
     (hd : finrank ℝ (vectorSpan ℝ F) + 1 = finrank ℝ (vectorSpan ℝ σ.carrier))
     {l : V →L[ℝ] ℝ} (hl : F = l.toExposed σ.carrier)
-    {v : V} (hv : v ∈ (affineSpan ℝ σ.carrier).direction) (hpos : 0 < l v)
-    (hvF : v ∉ (affineSpan ℝ (σ.boundaryFacet hF hne hd).carrier).direction) :
+    {v : V} (hv : v ∈ (affineSpan ℝ σ.carrier).direction) (hpos : 0 < l v) :
     (σ.boundaryFacet hF hne hd).orientation.contract (σ.boundaryFacet hF hne hd).isConormal
-      (σ.boundaryFacet hF hne hd).finrank_quotient_direction v hvF = -σ.orientation := by
+      (σ.boundaryFacet hF hne hd).finrank_quotient_direction v (by
+        rw [boundaryFacet_carrier, hl]
+        exact l.notMem_direction_affineSpan_toExposed_of_ne_zero σ.carrier hpos.ne') =
+      -σ.orientation := by
   let τ := σ.boundaryFacet hF hne hd
   have hlne : ∃ n ∈ (affineSpan ℝ σ.carrier).direction, l n ≠ 0 := ⟨v, hv, hpos.ne'⟩
   have hdim := τ.finrank_quotient_direction
@@ -144,8 +149,9 @@ theorem contract_boundaryFacet (σ : OrientedCell h k) {F : Set V}
   calc
     _ = (-σ.orientation.wedgeCovector σ.isConormal l.toLinearMap hlne).contract
         (Module.Ray.isConormal_neg_iff.mpr hw) hdim v hneg :=
-      Module.Ray.contract_congr _ _ τ.isConormal _ τ.finrank_quotient_direction _ v hvF _
-        (σ.boundaryFacet_orientation hF hne hd l hl hlne)
+      Module.Ray.contract_congr _ _ τ.isConormal _ τ.finrank_quotient_direction _
+        v (hτ.symm ▸ hneg) _
+        (σ.boundaryFacet_orientation hF hne hd l hl)
     _ = -σ.orientation := by
       rw [Module.Ray.contract_neg _ hw]
       exact congrArg Neg.neg
@@ -163,11 +169,11 @@ theorem boundaryFacet_reverse (σ : OrientedCell h k) {F : Set V}
   have hlr : F = l.toExposed σ.reverse.carrier := by rwa [reverse_carrier]
   apply OrientedCell.ext
   · simp
-  · have hlne := σ.facet_nonzero_exposing hF hne hd hl
+  · have hlne := σ.exists_apply_ne_zero_of_toExposed hne hd hl
     have hlnr : ∃ n ∈ (affineSpan ℝ σ.reverse.carrier).direction, l n ≠ 0 := by
       rwa [reverse_carrier]
-    rw [reverse_orientation, boundaryFacet_orientation _ _ _ _ l hlr hlnr,
-      boundaryFacet_orientation _ _ _ _ l hl hlne]
+    rw [reverse_orientation, boundaryFacet_orientation _ _ _ _ l hlr,
+      boundaryFacet_orientation _ _ _ _ l hl]
     apply congrArg Neg.neg
     exact (Module.Ray.wedgeCovector_congr σ.reverse.orientation (-σ.orientation)
       σ.reverse.isConormal (Module.Ray.isConormal_neg_iff.mpr σ.isConormal) l.toLinearMap
@@ -183,14 +189,13 @@ theorem boundaryFacet_eq_reverse_of_toExposed (σ τ : OrientedCell h k) {F : Se
     (ho : σ.orientation = τ.orientation)
     (l : V →L[ℝ] ℝ) (hl : F = l.toExposed σ.carrier) (hm : F = (-l).toExposed τ.carrier) :
     σ.boundaryFacet hF hne hd = (τ.boundaryFacet hG hne (hdir ▸ hd)).reverse := by
-  have hlne := σ.facet_nonzero_exposing hF hne hd hl
-  have hmne := τ.facet_nonzero_exposing hG hne (hdir ▸ hd) hm
+  have hlne := σ.exists_apply_ne_zero_of_toExposed hne hd hl
   have hdir' : (affineSpan ℝ σ.carrier).direction = (affineSpan ℝ τ.carrier).direction := by
     simpa only [direction_affineSpan] using hdir
   apply OrientedCell.ext
   · simp
-  · rw [reverse_orientation, σ.boundaryFacet_orientation hF hne hd l hl hlne,
-      τ.boundaryFacet_orientation hG hne (hdir ▸ hd) (-l) hm hmne]
+  · rw [reverse_orientation, σ.boundaryFacet_orientation hF hne hd l hl,
+      τ.boundaryFacet_orientation hG hne (hdir ▸ hd) (-l) hm]
     have hlne' : ∃ v ∈ (affineSpan ℝ τ.carrier).direction, l v ≠ 0 := hdir' ▸ hlne
     simp only [ContinuousLinearMap.toLinearMap_neg]
     rw [Module.Ray.wedgeCovector_neg_right τ.orientation τ.isConormal l.toLinearMap hlne']
@@ -230,8 +235,8 @@ theorem boundaryFacet_orientation_eq_of_subset (σ τ : OrientedCell h k)
     rw [hf, hl]
     exact l.notMem_direction_affineSpan_toExposed_of_ne_zero σ.carrier hlpos.ne'
   have hvg : y - x ∉ (affineSpan ℝ g.carrier).direction := hdir.symm ▸ hvf
-  have hfo := σ.contract_boundaryFacet hF hneF hdF hl hvσ hlpos hvf
-  have hgo := τ.contract_boundaryFacet hG hneG hdG hm hvτ hmpos hvg
+  have hfo := σ.contract_boundaryFacet hF hneF hdF hl hvσ hlpos
+  have hgo := τ.contract_boundaryFacet hG hneG hdG hm hvτ hmpos
   have hfc : f.orientation.IsConormal (affineSpan ℝ g.carrier).direction :=
     hdir.symm ▸ f.isConormal
   have he := Module.Ray.contract_congr f.orientation f.orientation f.isConormal hfc

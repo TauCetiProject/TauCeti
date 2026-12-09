@@ -31,7 +31,7 @@ Original author: Codex. Original copyright: Mei contributors.
 
 public section
 
-namespace Submodule
+namespace TauCeti
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {k : ℕ}
   {W : Submodule R M} {β : M [⋀^Fin k]→ₗ[R] R}
@@ -43,7 +43,7 @@ theorem alternatizeUncurryFin_smulRight_mem_conormalForms
     AlternatingMap.alternatizeUncurryFin (l.smulRight β) ∈
       (W ⊓ l.ker).conormalForms (Fin (k + 1)) R := by
   classical
-  rw [mem_conormalForms] at hβ ⊢
+  rw [Submodule.mem_conormalForms] at hβ ⊢
   intro v j hj
   rw [AlternatingMap.alternatizeUncurryFin_apply]
   apply Finset.sum_eq_zero
@@ -62,7 +62,7 @@ theorem curryLeft_alternatizeUncurryFin_smulRight_of_mem
     (hβ : β ∈ W.conormalForms (Fin k) R) (l : M →ₗ[R] R) {n : M} (hn : n ∈ W) :
     (AlternatingMap.alternatizeUncurryFin (l.smulRight β)).curryLeft n = l n • β := by
   classical
-  rw [mem_conormalForms] at hβ
+  rw [Submodule.mem_conormalForms] at hβ
   ext v
   rw [AlternatingMap.curryLeft_apply_apply, AlternatingMap.alternatizeUncurryFin_apply,
     Fin.sum_univ_succ]
@@ -71,25 +71,18 @@ theorem curryLeft_alternatizeUncurryFin_smulRight_of_mem
     exact hβ _ 0 (by simpa [Fin.removeNth_apply, Fin.succAbove_of_castSucc_lt] using hn)
   simp [hz]
 
-end Submodule
-
-namespace Submodule
-
-variable {R M : Type*} [CommRing R] [IsDomain R] [AddCommGroup M] [Module R M] {k : ℕ}
-  {W : Submodule R M}
-
 /-- The covector wedge is nonzero when its covector is nonzero on the tangent space. -/
-theorem alternatizeUncurryFin_smulRight_ne_zero {α : M [⋀^Fin k]→ₗ[R] R}
+theorem alternatizeUncurryFin_smulRight_ne_zero [IsDomain R] {α : M [⋀^Fin k]→ₗ[R] R}
     (hα : α ∈ W.conormalForms (Fin k) R) (hα0 : α ≠ 0) (l : M →ₗ[R] R)
     (hl : ∃ n ∈ W, l n ≠ 0) :
     AlternatingMap.alternatizeUncurryFin (l.smulRight α) ≠ 0 := by
   obtain ⟨n, hn, hln⟩ := hl
   intro hz
-  have he := Submodule.curryLeft_alternatizeUncurryFin_smulRight_of_mem hα l hn
+  have he := curryLeft_alternatizeUncurryFin_smulRight_of_mem hα l hn
   rw [hz, AlternatingMap.curryLeft_zero, LinearMap.zero_apply] at he
   exact (smul_ne_zero hln hα0) he.symm
 
-end Submodule
+end TauCeti
 
 namespace Module.Ray
 
@@ -102,7 +95,7 @@ noncomputable def wedgeCovector (o : Module.Ray R (M [⋀^Fin k]→ₗ[R] R))
     (ho : o.IsConormal W) (l : M →ₗ[R] R) (hl : ∃ n ∈ W, l n ≠ 0) :
     Module.Ray R (M [⋀^Fin (k + 1)]→ₗ[R] R) :=
   rayOfNeZero R (AlternatingMap.alternatizeUncurryFin (l.smulRight o.someVector))
-    (Submodule.alternatizeUncurryFin_smulRight_ne_zero
+    (TauCeti.alternatizeUncurryFin_smulRight_ne_zero
       (isConormal_iff.mp ho) o.someVector_ne_zero l hl)
 
 /-- Compute the covector wedge using any representing form. -/
@@ -112,7 +105,7 @@ theorem wedgeCovector_rayOfNeZero {α : M [⋀^Fin k]→ₗ[R] R} (hα : α ≠ 
     (hl : ∃ n ∈ W, l n ≠ 0) :
     (rayOfNeZero R α hα).wedgeCovector ho l hl =
       rayOfNeZero R (AlternatingMap.alternatizeUncurryFin (l.smulRight α))
-        (Submodule.alternatizeUncurryFin_smulRight_ne_zero
+        (TauCeti.alternatizeUncurryFin_smulRight_ne_zero
           ((isConormal_rayOfNeZero_iff hα).mp ho) hα l hl) := by
   apply (ray_eq_iff _ _).mpr
   exact ((ray_eq_iff (Module.Ray.someVector_ne_zero _) hα).mp
@@ -127,7 +120,7 @@ theorem isConormal_wedgeCovector (o : Module.Ray R (M [⋀^Fin k]→ₗ[R] R))
   rw [wedgeCovector, isConormal_rayOfNeZero_iff, Submodule.mem_conormalForms]
   intro v j hv
   exact Submodule.mem_conormalForms.mp
-    (Submodule.alternatizeUncurryFin_smulRight_mem_conormalForms (isConormal_iff.mp ho) l)
+    (TauCeti.alternatizeUncurryFin_smulRight_mem_conormalForms (isConormal_iff.mp ho) l)
     v j ⟨hUW hv, hUl hv⟩
 
 /-- Contracting a covector wedge along a positive tangent vector recovers the
@@ -142,7 +135,7 @@ theorem contract_wedgeCovector (o : Module.Ray R (M [⋀^Fin k]→ₗ[R] R))
   induction o using Module.Ray.ind with
   | h α hα =>
     simp only [wedgeCovector_rayOfNeZero, contract_rayOfNeZero]
-    have he := Submodule.curryLeft_alternatizeUncurryFin_smulRight_of_mem
+    have he := TauCeti.curryLeft_alternatizeUncurryFin_smulRight_of_mem
       ((isConormal_rayOfNeZero_iff hα).mp ho) l hn
     apply (ray_eq_iff _ _).mpr
     rw [he]

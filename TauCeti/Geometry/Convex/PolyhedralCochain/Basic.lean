@@ -6,7 +6,7 @@ Authors: Claude Code
 module
 
 public import TauCeti.Analysis.Convex.Polyhedron.Rational.Basic
-public import TauCeti.LinearAlgebra.Alternating.Conormal
+public import TauCeti.LinearAlgebra.Alternating.Conormal.Basic
 public import Mathlib.Analysis.Convex.Intrinsic
 public import Mathlib.LinearAlgebra.Finsupp.LSum
 public import Mathlib.LinearAlgebra.Quotient.Basic
