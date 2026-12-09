@@ -33,6 +33,9 @@ half turn of the rectangle carries it to a cell of hook length `i + j + 1`.
 * `YoungDiagram.hookLength_rect`: the hook lengths of a rectangle.
 * `YoungDiagram.prod_hookLength_rect`: the product of the values of any function at the hook
   lengths of `rect d m` is `∏_(i < d) ∏_(j < m) f (i + j + 1)`.
+* `YoungDiagram.prod_cells_rect_apply_add_sub`: the product of the values of any function at the
+  shifted contents `d + k + j - i` of the cells `(i, j)` of `rect d m` is
+  `∏_(i < d) ∏_(j < m) f (i + j + k + 1)`.
 -/
 
 public section
@@ -126,6 +129,20 @@ theorem prod_hookLength_rect {M : Type*} [CommMonoid M] (d m : ℕ) (f : ℕ →
   congr 1
   have := Finset.mem_range.1 hi
   have := Finset.mem_range.1 hj
+  omega
+
+/-- **The product over the shifted contents of a rectangle**: for any function `f` and any `k`,
+`∏_((i, j) ∈ rect d m) f (d + k + j - i) = ∏_(i < d) ∏_(j < m) f (i + j + k + 1)`, since the
+reflection `i ↦ d - 1 - i` of the rows carries the cell `(i, j)` to a cell `(i', j)` with
+`d + k + j - i' = i + j + k + 1`. The left side is the content side of the hook-content formula for
+the rectangle in `d + k` variables. -/
+theorem prod_cells_rect_apply_add_sub {M : Type*} [CommMonoid M] (d m k : ℕ) (f : ℕ → M) :
+    ∏ c ∈ (rect d m).cells, f (d + k + c.2 - c.1) =
+      ∏ i ∈ Finset.range d, ∏ j ∈ Finset.range m, f (i + j + k + 1) := by
+  rw [cells_rect, Finset.prod_product, ← Finset.prod_range_reflect]
+  refine Finset.prod_congr rfl fun i hi => Finset.prod_congr rfl fun j _ => ?_
+  have := Finset.mem_range.1 hi
+  congr 1
   omega
 
 /-- **A Young diagram fits in the `d × m` rectangle** exactly when it has at most `d` rows and its
