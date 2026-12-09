@@ -185,8 +185,10 @@ theorem norm_normalBaseCouplingDefect_le {u₀ : W} (hu₀ : ‖u₀‖ = 1) (N 
   have htail : ‖(!₂[N 1, N 2, N 3] : EuclideanSpace ℝ (Fin 3))‖ ≤ ‖N‖ := by
     rw [EuclideanSpace.norm_eq, EuclideanSpace.norm_eq]
     refine Real.sqrt_le_sqrt ?_
-    simp [Fin.sum_univ_three, Fin.sum_univ_four]
-    nlinarith [sq_nonneg (N 0)]
+    simp only [Fin.sum_univ_three, Fin.sum_univ_four, Real.norm_eq_abs, sq_abs,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons,
+      Matrix.head_cons]
+    linarith [sq_nonneg (N 0)]
   rw [normalBaseCouplingDefect_eq_sliceEquationDefect, Prod.norm_def]
   refine max_le ?_ ?_
   · exact (PiLp.norm_apply_le N 0).trans (by linarith [norm_nonneg N])
@@ -526,7 +528,8 @@ theorem sqrt_rescaledTargetNormSq_flatPhysicalSection_normalizedVortex_gaugeVelo
       ≤ √(h ^ 2 * (h ^ 2 * rescaledTargetNormSq s 1 (DK ∘ K + h • (DN ∘ N)))) :=
         Real.sqrt_le_sqrt hD
     _ = h ^ 2 * √(rescaledTargetNormSq s 1 (DK ∘ K + h • (DN ∘ N))) := by
-        rw [← mul_assoc, ← pow_add, show 2 + 2 = 2 * 2 from rfl, pow_mul,
+        rw [show h ^ 2 * (h ^ 2 * rescaledTargetNormSq s 1 (DK ∘ K + h • (DN ∘ N))) =
+            (h ^ 2) ^ 2 * rescaledTargetNormSq s 1 (DK ∘ K + h • (DN ∘ N)) by ring,
           Real.sqrt_mul (by positivity), Real.sqrt_sq (by positivity)]
     _ ≤ h ^ 2 * (√(rescaledTargetNormSq s 1 (DK ∘ K)) +
         h * √(rescaledTargetNormSq s 1 (DN ∘ N))) := by gcongr
