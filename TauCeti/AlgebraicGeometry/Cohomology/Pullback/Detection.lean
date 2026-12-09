@@ -269,16 +269,6 @@ private lemma exists_d_eq_of_cover {F : Sheaf (Opens.grothendieckTopology X) Add
 
 end Lift
 
-/-- On sections, the comparison `g⁻¹ F ⟶ G` after the unit of `g⁻¹ ⊣ g_*` is pullback of sections
-of `M`. -/
-private lemma toSheafPullbackComparison_app_sheafAdj_unit_apply (V : X.Opens)
-    (f : ((toSheaf X).obj M).obj.obj (op V)) :
-    ((toSheafPullbackComparison g).app M).hom.app (op (g ⁻¹ᵁ V))
-        (((sheafAdj g).unit.app ((toSheaf X).obj M)).hom.app (op V) f) =
-      g.pullbackSections M V f :=
-  (ConcreteCategory.congr_hom (congrArg (fun β ↦ β.hom.app (op V))
-    (g.toSheafPullbackComparison_unit M)) f).symm.trans (g.pullbackSections_apply M V f).symm
-
 /-- If the pullback of the class of a cocycle `t` vanishes, its image in an injective resolution
 `J` of `g^* M` has a primitive over `g⁻¹ U`. -/
 private lemma exists_d_eq_of_cohomologyOnPullback_eq_zero
@@ -326,7 +316,7 @@ theorem eq_zero_of_cohomologyOnRes_eq_zero_of_cohomologyOnPullback_eq_zero
     (hg : g.cohomologyOnPullback M 1 U x = 0) : x = 0 := by
   let R := injectiveResolution ((toSheaf X).obj M)
   let RG := injectiveResolution ((toSheaf Y).obj ((Scheme.Modules.pullback g).obj M))
-  have hφ := toSheafPullbackComparison_app_sheafAdj_unit_apply g M
+  have hφ := g.toSheafPullbackComparison_unit_apply M
   obtain ⟨ψ, hψ⟩ := exists_lift ((toSheafPullbackComparison g).app M) R RG
   have hA (V : X.Opens) (j k : ℕ) : Subsingleton ((R.cocomplex.X j).H' (k + 1) V) :=
     Abelian.Ext.subsingleton_of_injective _ (R.cocomplex.X j) k
