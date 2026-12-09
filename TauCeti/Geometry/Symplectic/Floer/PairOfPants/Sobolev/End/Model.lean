@@ -44,6 +44,9 @@ contribute to a parametrix of `D_u` spliced from inverses of its end models.
   the structure `J`. Where `u` does not solve the Floer equation, the two sides differ by at most
   `(1 + ‖J‖)² ‖dJ‖` times the Floer operator of the end datum along `u ∘ φ'_q`
   (`SymplecticForm.norm_floerConformalJetCoeff_positiveEndChart_comp_transferCoeff_sub_le`).
+  Where `J(φ'_q(ζ), ·) = J_q(t)`, such an estimate reads with the rotation of the end chart and the
+  structures `J_q(t)`, for any cylinder Hamiltonian
+  (`SymplecticForm.norm_sub_endModelRotation_comp_floerJetCoeff_le_of_chart`).
   The jet coefficient of the transfer with the cutoff `1` is invertible, with an inverse of norm at
   most `2` (`TauCeti.Floer.norm_le_two_mul_norm_comp_transferCoeff_one`).
 * **The end model.** For loops `J_t` and `S_t`, the end model `TauCeti.Floer.endModelCoeff` is the
@@ -743,6 +746,55 @@ theorem norm_floerConformalJetCoeff_positiveEndChart_comp_transferCoeff_sub_le
           _ = ‖dJ‖ * (r * ‖F‖) * ‖v‖ := by ring
     _ ≤ (1 + ℓ) * (‖dJ‖ * ((1 + ℓ) * ‖Fe‖) * ‖v‖) := by gcongr
     _ = (1 + ℓ) ^ 2 * ‖dJ‖ * ‖Fe‖ * ‖v‖ := by ring
+
+/-- **Reading a chart estimate with the structures of the end datum.** Let `X` be a jet
+coefficient at the point `φ'_q(ζ)` of the end `q`, where the structures `J` are `J_q(t)`, and let
+`H_{(s, t)}` be a cylinder Hamiltonian. If `X` differs from `r⁻¹ (a + b J)` composed with the
+coefficient field on jets at `ζ` of the datum `(J ∘ φ'_q, 0, H)` along `f ∘ φ'_q` by at most
+`(1 + ‖J‖)² ‖dJ‖` times the Floer operator of that datum, as the chart estimates of the
+pair-of-pants perturbations give, then the same holds with the rotation `a' + b' J_t(f ∘ φ'_q)` of
+the end chart and the datum `(J_t, 0, H)`. Both data only matter at `ζ`. -/
+theorem norm_sub_endModelRotation_comp_floerJetCoeff_le_of_chart (ω : SymplecticForm V)
+    {q : Puncture} {Jq : ℝ → V → AlmostComplexStructure V}
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Hv : ℝ × ℝ → V → ℝ} {ζ : ℝ × ℝ}
+    (hJ : J (positiveEndChart q ζ) = Jq ζ.2) {f : ℝ × ℝ → V} {X : V × V × V →L[ℝ] V}
+    (h : ‖X - ((positiveEndChartScale q ζ)⁻¹ •
+            ((fderiv ℝ (positiveEndChart q) ζ (1, 0)).1 • ContinuousLinearMap.id ℝ V +
+              (fderiv ℝ (positiveEndChart q) ζ (1, 0)).2 • (J (positiveEndChart q ζ)
+                (f (positiveEndChart q ζ))).toLinearMap.toContinuousLinearMap)).comp
+          (ω.floerJetCoeff
+            (fun ζ' y ↦ (J (positiveEndChart q ζ') y).toLinearMap.toContinuousLinearMap)
+            (fun _ _ ↦ 0) Hv (f ∘ positiveEndChart q) ζ)‖ ≤
+      (1 + ‖(J (positiveEndChart q ζ)
+          (f (positiveEndChart q ζ))).toLinearMap.toContinuousLinearMap‖) ^ 2 *
+        ‖fderiv ℝ (fun y ↦ (J (positiveEndChart q ζ) y).toLinearMap.toContinuousLinearMap)
+          (f (positiveEndChart q ζ))‖ *
+        ‖ω.floerOperator
+          (fun ζ' y ↦ (J (positiveEndChart q ζ') y).toLinearMap.toContinuousLinearMap)
+          (fun _ _ ↦ 0) Hv (f ∘ positiveEndChart q) ζ‖) :
+    ‖X - (endModelRotation q (fun t ↦ Jq t (f (positiveEndChart q (ζ.1, t)))) ζ).comp
+          (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+            (fun _ _ ↦ 0) Hv (f ∘ positiveEndChart q) ζ)‖ ≤
+      (1 + ‖(Jq ζ.2 (f (positiveEndChart q ζ))).toLinearMap.toContinuousLinearMap‖) ^ 2 *
+        ‖fderiv ℝ (fun y ↦ (Jq ζ.2 y).toLinearMap.toContinuousLinearMap)
+          (f (positiveEndChart q ζ))‖ *
+        ‖ω.floerOperator (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+          (fun _ _ ↦ 0) Hv (f ∘ positiveEndChart q) ζ‖ := by
+  rw [hJ] at h
+  have e₁ : ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) Hv (f ∘ positiveEndChart q) ζ =
+      ω.floerJetCoeff
+        (fun ζ' y ↦ (J (positiveEndChart q ζ') y).toLinearMap.toContinuousLinearMap)
+        (fun _ _ ↦ 0) Hv (f ∘ positiveEndChart q) ζ :=
+    ω.floerJetCoeff_congr_data _ (by simp only [hJ]) rfl rfl
+  have e₂ : ω.floerOperator (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) Hv (f ∘ positiveEndChart q) ζ =
+      ω.floerOperator
+        (fun ζ' y ↦ (J (positiveEndChart q ζ') y).toLinearMap.toContinuousLinearMap)
+        (fun _ _ ↦ 0) Hv (f ∘ positiveEndChart q) ζ :=
+    ω.floerOperator_congr_data _ (by simp only [hJ]) rfl rfl
+  rw [e₁, e₂, endModelRotation_def]
+  simpa only [Prod.mk.eta] using h
 
 /-- **Pointwise comparison with an end model.** Let the Floer data at the point `w = φ'_q(ζ)` of the
 end `q`, with `ζ = (s, t)` and `s ≥ 2`, be the structures `J_q(t)` and the pair-of-pants

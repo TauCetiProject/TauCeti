@@ -36,7 +36,7 @@ The transfer has two steps.
   homology of `p` (`TauCeti.TopCat.pullbackFstTwistedHomologyIso`).
 
 For the CW approximation, the identifications of the row `q = 0`
-(`TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoTwistedHomology`) and of the column `0`
+(`TauCeti.TopCat.serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology`) and of the column `0`
 (`TauCeti.TopCat.serreSpectralSequenceSecondPageXZeroIsoTwistedHomology`) over a CW base, which hold
 for every Serre fibration, then give
 
@@ -151,7 +151,7 @@ def arbitraryBaseSerreSpectralSequenceSecondPageXIsoTwistedHomology (n : ℕ) (p
     (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -n) :
     ((p.arbitraryBaseSerreSpectralSequence R).page 3).X pq ≅
       (serreFiberLocalSystem hp (ModuleCat.of R R) 0).twistedHomology n :=
-  serreSpectralSequenceSecondPageXIsoTwistedHomology univ
+  serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology univ
       (mem_serreFibrations_pullbackFst hp (sigmaCWApproximationMap B)) R n pq hb ha ≪≫
     pullbackFstTwistedHomologyIso hp R (isWeakHomotopyEquivalence_sigmaCWApproximationMap B) 0 n
 
@@ -161,7 +161,7 @@ identification of the row `q = 0` over the CW approximation, followed by the tra
 theorem arbitraryBaseSerreSpectralSequenceSecondPageXIsoTwistedHomology_eq (n : ℕ) (pq : ℤ × ℤ)
     (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -n) :
     arbitraryBaseSerreSpectralSequenceSecondPageXIsoTwistedHomology hp R n pq hb ha =
-      serreSpectralSequenceSecondPageXIsoTwistedHomology univ
+      serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology univ
           (mem_serreFibrations_pullbackFst hp (sigmaCWApproximationMap B)) R n pq hb ha ≪≫
         pullbackFstTwistedHomologyIso hp R (isWeakHomotopyEquivalence_sigmaCWApproximationMap B)
           0 n :=

@@ -75,6 +75,8 @@ positive point class: the class `-2π ∑ j, c j D j` is `2π a` times the point
   polyhedron does not change the ideals.
 * `TauCeti.Toric.mk_supportClass_add`: translating the polyhedron does not change the class of
   `∑ j, c j D j` in the facet ring.
+* `TauCeti.Toric.mk_neg_supportClass_eq_sum_smul`: the class `-∑ j, c j D j` is
+  `∑ j, (⟨y, u j⟩ - c j) D j` for every `y`.
 * `TauCeti.Toric.isNonface_simplex_iff`: the only nonface of the simplex is the set of all facets.
 * `TauCeti.Toric.facetRingSimplexEquiv_mk_neg_supportClass`: for the simplex of size `a`, the class
   `-∑ j, c j D j` is `a x`.
@@ -339,6 +341,18 @@ theorem mk_supportClass_add :
       Ideal.Quotient.mk (facetIdeal i u c ℝ) (supportClass c) := by
   rw [supportClass_add, map_add, add_eq_left, Ideal.Quotient.eq_zero_iff_mem]
   exact linearRelationIdeal_le_facetIdeal i u c ℝ (linearRelation_mem_linearRelationIdeal u ℝ _)
+
+/-- **The support class relative to a point.** For every `y`, the class `-∑ j, c j D j` in the
+facet ring is `∑ j, (⟨y, u j⟩ - c j) D j`, the class of the polyhedron translated by `-y`. Its
+coefficients are the values at `y` of the facet coordinates `⟨·, u j⟩ - c j`. -/
+theorem mk_neg_supportClass_eq_sum_smul :
+    Ideal.Quotient.mk (facetIdeal i u c ℝ) (-supportClass c) =
+      ∑ j, (y (i (u j)) - c j) • Ideal.Quotient.mk (facetIdeal i u c ℝ) (X j) := by
+  rw [map_neg, ← mk_supportClass_add (y := -y), ← map_neg, supportClass_def,
+    ← Finset.sum_neg_distrib, map_sum]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [← Ideal.Quotient.mkₐ_eq_mk ℝ, ← map_smul, C_mul', ← neg_smul]
+  simp [sub_eq_add_neg, add_comm]
 
 end Translation
 
