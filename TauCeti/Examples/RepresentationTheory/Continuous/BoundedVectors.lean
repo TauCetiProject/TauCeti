@@ -66,22 +66,21 @@ theorem scaling_apply (c : ℚ_[p]ˣ) (n : Multiplicative ℤ) (x : ℚ_[p]) :
 theorem boundedVectors_scaling_eq_top {c : ℚ_[p]ˣ} (hc : ‖(c : ℚ_[p])‖ = 1) :
     (scaling c).boundedVectors = ⊤ :=
   boundedVectors_eq_top_of_norm_apply_le fun n x ↦ by
-    rw [scaling_apply, norm_mul, Units.val_zpow_eq_zpow_val, norm_zpow, hc, one_zpow, one_mul]
+    simp [scaling_apply, hc]
 
-/-- Scaling by `p` has no nonzero `G`-bounded vector: the orbit of `x ≠ 0` contains
-`p⁻ᵐ x`, of norm `pᵐ ‖x‖`. -/
+/-- Scaling by `p` has no nonzero `G`-bounded vector. -/
 theorem boundedVectors_scaling_p_eq_bot :
     (scaling
       (Units.mk0 (p : ℚ_[p]) (Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero))).boundedVectors =
       ⊥ := by
   refine eq_bot_iff.2 fun (x : ℚ_[p]) hx ↦ (Submodule.mem_bot ℚ_[p]).2 <| by_contra fun hx0 ↦ ?_
+  -- The orbit of `x ≠ 0` contains `p⁻ᵐ x`, of norm `pᵐ ‖x‖`.
   rw [mem_boundedVectors, ← image_univ, NormedSpace.image_isVonNBounded_iff] at hx
   obtain ⟨r, hr⟩ := hx
   have hp : (1 : ℝ) < p := Nat.one_lt_cast.2 (Fact.out : p.Prime).one_lt
   obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt (r / ‖x‖) hp
   have := hr (Multiplicative.ofAdd (-(m : ℤ))) (mem_univ _)
-  rw [scaling_apply, norm_mul, Units.val_zpow_eq_zpow_val, Units.val_mk0, Padic.norm_p_zpow,
-    toAdd_ofAdd, neg_neg, zpow_natCast] at this
+  simp [scaling_apply] at this
   rw [div_lt_iff₀ (norm_pos_iff.2 hx0)] at hm
   linarith
 

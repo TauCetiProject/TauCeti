@@ -26,9 +26,9 @@ When `E` is normed, `v` is `G`-bounded exactly when `‖π g v‖` is bounded in
 (`NormedSpace.image_isVonNBounded_iff`), and when the topology of `E` is given by a family of
 seminorms, exactly when each seminorm is bounded on the orbit
 (`WithSeminorms.image_isVonNBounded_iff_seminorm_bounded`). If the operators `π g` form an
-equicontinuous family, every vector is `G`-bounded; on a barrelled space the converse is the
-Banach–Steinhaus theorem. In particular every vector of an isometric representation on a normed
-space is `G`-bounded.
+equicontinuous family, every vector is `G`-bounded; on a barrelled locally convex space the
+converse is the Banach–Steinhaus theorem. In particular every vector of an isometric
+representation on a normed space is `G`-bounded.
 
 ## Main definitions
 
@@ -96,8 +96,7 @@ theorem mem_boundedVectors {v : V} :
     v ∈ π.boundedVectors ↔ IsVonNBounded 𝕜 (range fun g ↦ π g v) :=
   Iff.rfl
 
-/-- The `G`-bounded vectors form a `G`-stable subspace: the orbit of `π h v` is contained in the
-orbit of `v`. -/
+/-- The `G`-bounded vectors form a `G`-stable subspace. -/
 theorem apply_mem_boundedVectors (h : G) {v : V} (hv : v ∈ π.boundedVectors) :
     π h v ∈ π.boundedVectors := by
   refine (mem_boundedVectors.1 hv).subset ?_
@@ -107,8 +106,21 @@ theorem apply_mem_boundedVectors (h : G) {v : V} (hv : v ∈ π.boundedVectors) 
 variable (π)
 
 /-- The restriction of a continuous representation to its `G`-bounded vectors. -/
-abbrev boundedVectorsRepresentation : ContRepresentation 𝕜 G π.boundedVectors :=
+def boundedVectorsRepresentation : ContRepresentation 𝕜 G π.boundedVectors :=
   π.subrepresentation π.boundedVectors fun g _ hv ↦ apply_mem_boundedVectors g hv
+
+/-- The restriction to the `G`-bounded vectors acts as `π` on the underlying vectors. -/
+@[simp]
+theorem coe_boundedVectorsRepresentation_apply (g : G) (v : π.boundedVectors) :
+    ((π.boundedVectorsRepresentation g v : π.boundedVectors) : V) = π g v :=
+  coe_subrepresentation_apply g v
+
+/-- The restriction to the `G`-bounded vectors is a subrepresentation, so the API of
+`ContRepresentation.subrepresentation` applies to it. -/
+theorem boundedVectorsRepresentation_eq_subrepresentation :
+    π.boundedVectorsRepresentation =
+      π.subrepresentation π.boundedVectors fun g _ hv ↦ apply_mem_boundedVectors g hv :=
+  (rfl)
 
 /-- The inclusion of the `G`-bounded vectors into the representation, as a continuous
 intertwining map. -/
@@ -142,8 +154,7 @@ variable {𝕜 G V W U : Type*} [NormedField 𝕜] [Monoid G]
   {π : ContRepresentation 𝕜 G V} {π' : ContRepresentation 𝕜 G W}
   {π'' : ContRepresentation 𝕜 G U}
 
-/-- A continuous intertwining map carries `G`-bounded vectors to `G`-bounded vectors: it maps the
-orbit of `v` onto the orbit of its image. -/
+/-- A continuous intertwining map carries `G`-bounded vectors to `G`-bounded vectors. -/
 theorem map_mem_boundedVectors (f : π →ⁱL π') {v : V} (hv : v ∈ π.boundedVectors) :
     f v ∈ π'.boundedVectors := by
   simpa only [mem_boundedVectors, ← range_comp, Function.comp_def,
@@ -192,12 +203,12 @@ section Equicontinuous
 
 variable {𝕜 G E : Type*} [Monoid G] [AddCommGroup E] [UniformSpace E] [IsUniformAddGroup E]
 
-/-- If the operators `π g` are equicontinuous at `0`, every vector is `G`-bounded: a neighbourhood
-`N` of `0` with `π g N ⊆ V` for all `g` absorbs `v`, so `V` absorbs the orbit of `v`. -/
+/-- If the operators `π g` are equicontinuous at `0`, every vector is `G`-bounded. -/
 theorem boundedVectors_eq_top_of_equicontinuousAt [NormedField 𝕜] [Module 𝕜 E]
     [ContinuousSMul 𝕜 E] {π : ContRepresentation 𝕜 G E}
     (hπ : EquicontinuousAt (fun g ↦ ⇑(π g)) 0) : π.boundedVectors = ⊤ := by
   refine eq_top_iff.2 fun v _ V hV ↦ ?_
+  -- A neighbourhood `N` of `0` with `π g N ⊆ V` for all `g` absorbs `v`, so `V` absorbs the orbit.
   have hN : {x | ∀ g, π g x ∈ V} ∈ 𝓝 (0 : E) := by
     have hV' : {p : E × E | p.2 - p.1 ∈ V} ∈ 𝓤 E := by
       rw [uniformity_eq_comap_nhds_zero E]
@@ -242,7 +253,7 @@ theorem boundedVectors_eq_top_of_norm_apply_le (hπ : ∀ g v, ‖π g v‖ ≤ 
 
 end Normed
 
-/-- Every vector of the trivial representation is `G`-bounded: its orbit is a point. -/
+/-- Every vector of the trivial representation is `G`-bounded. -/
 @[simp]
 theorem boundedVectors_trivial {𝕜 G V : Type*} [NormedField 𝕜] [Monoid G] [AddCommGroup V]
     [TopologicalSpace V] [IsTopologicalAddGroup V] [Module 𝕜 V] [ContinuousSMul 𝕜 V] :
