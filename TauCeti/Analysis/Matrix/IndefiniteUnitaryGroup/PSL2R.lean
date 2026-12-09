@@ -5,14 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
-public import Mathlib.Topology.Algebra.Group.OpenMapping
-public import Mathlib.Topology.Baire.LocallyCompactRegular
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Action
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Ball
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Projective
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.PSL2R
 public import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup
+import Mathlib.Analysis.SpecialFunctions.Pow.Complex
+import Mathlib.Topology.Algebra.Group.OpenMapping
+import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 
 /-!
@@ -52,7 +52,7 @@ The rotation `w ↦ -w` of the disc corresponds to the inversion `z ↦ -1 / z`:
   `g ∈ PSL(2, ℝ)`, then `h` sends `(z - i) / (z + i)` to `(g • z - i) / (g • z + i)`.
 * `TauCeti.Matrix.I_mul_one_add_ballMap_div_one_sub_ballMap`: the same statement through the
   Cayley transform `w ↦ i (1 + w) / (1 - w)`.
-* `TauCeti.Matrix.ballMap_cayleyHom_of_coe_eq`: the image of `[[0, -1], [1, 0]]` acts on the
+* `TauCeti.Matrix.ballMap_cayleyHom_eq_neg`: the image of `[[0, -1], [1, 0]]` acts on the
   disc by `w ↦ -w`.
 
 ## References
@@ -171,7 +171,13 @@ theorem cayleyHom_mulVec_sumElim (M : SL(2, ℝ)) (z : ℍ) {w : Fin 1 → ℂ}
   ext (i | i)
   all_goals
     rw [Unique.eq_default i]
-    simp [mulVec, dotProduct, Fintype.sum_sum_type, e0, e1, hw]
+    simp only [mulVec, dotProduct, scalar_apply, Fin.default_eq_zero, Fin.isValue,
+      Matrix.smul_apply, smul_eq_mul, Nat.reduceAdd, reindex_apply, Equiv.symm_symm, map_apply,
+      submatrix_apply, Fintype.sum_sum_type, Finset.univ_unique, Sum.elim_inl, Pi.one_apply,
+      mul_one, Finset.sum_singleton, Sum.elim_inr, hw, fromBlocks_apply₁₁, fromBlocks_apply₁₂, e0,
+      diagonal_apply_eq, fromBlocks_apply₂₁, fromBlocks_apply₂₂, Matrix.neg_apply, neg_mul, e1,
+      one_apply_eq, one_mul, mul_neg, Algebra.algebraMap_self, RingHom.id_apply, Pi.smul_apply,
+      Finset.sum_neg_distrib]
     field_simp
     ring_nf
     simp only [I_sq]
@@ -230,7 +236,7 @@ theorem I_mul_one_add_ballMap_div_one_sub_ballMap {g : PSL(2, ℝ)}
     I_mul_one_add_sub_I_div_add_I_div_one_sub (add_I_ne_zero_of_im_nonneg (g • z).im_pos.le)]
 
 /-- The image under `cayleyHom` of `[[0, -1], [1, 0]]` is `i • diag(1, -1)`. -/
-theorem coe_cayleyHom_of_coe_eq {M : SL(2, ℝ)}
+theorem coe_cayleyHom_eq_I_smul_indefiniteDiagonal {M : SL(2, ℝ)}
     (hM : (M : Matrix (Fin 2) (Fin 2) ℝ) = !![0, -1; 1, 0]) :
     ((cayleyHom M : GL (Fin 1 ⊕ Fin 1) ℂ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℂ) =
       I • indefiniteDiagonal (Fin 1) (Fin 1) ℂ := by
@@ -240,18 +246,30 @@ theorem coe_cayleyHom_of_coe_eq {M : SL(2, ℝ)}
   ext (i | i) (j | j)
   all_goals
     rw [Unique.eq_default i, Unique.eq_default j]
-    simp [Matrix.mul_apply, Fintype.sum_sum_type, e0, e1, indefiniteDiagonal]
+    simp only [scalar_apply, Nat.reduceAdd, reindex_apply, Equiv.symm_symm, Algebra.smul_mul_assoc,
+      Fin.default_eq_zero, Fin.isValue, Matrix.mul_apply, Matrix.smul_apply, map_apply,
+      submatrix_apply, of_apply, cons_val', cons_val_fin_one, Fintype.sum_sum_type,
+      Finset.univ_unique, fromBlocks_apply₁₁, Finset.sum_singleton, diagonal_apply_eq, e0,
+      cons_val_zero, neg_mul, fromBlocks_apply₁₂, one_apply_eq, e1, cons_val_one, one_mul,
+      smul_eq_mul, ofReal_zero, mul_zero, neg_zero, ofReal_one, zero_add, mul_one,
+      fromBlocks_apply₂₁, ofReal_neg, mul_neg, neg_neg, add_zero, indefiniteDiagonal, Sum.elim_inl,
+      fromBlocks_apply₂₂, Matrix.neg_apply, Finset.sum_neg_distrib, add_neg_cancel, ne_eq,
+      reduceCtorEq, not_false_eq_true, diagonal_apply_ne, neg_add_cancel, Sum.elim_inr]
   all_goals ring_nf
 
 /-- The image under `cayleyHom` of `[[0, -1], [1, 0]]`, which acts on the upper half-plane
 by `z ↦ -1 / z`, acts on the unit disc by `w ↦ -w`. -/
-theorem ballMap_cayleyHom_of_coe_eq {M : SL(2, ℝ)}
+theorem ballMap_cayleyHom_eq_neg {M : SL(2, ℝ)}
     (hM : (M : Matrix (Fin 2) (Fin 2) ℝ) = !![0, -1; 1, 0]) (w : EuclideanSpace ℂ (Fin 1)) :
     GeneralLinearGroup.ballMap (cayleyHom M : GL (Fin 1 ⊕ Fin 1) ℂ) w = -w := by
   ext i
   rw [GeneralLinearGroup.ballMap_apply, GeneralLinearGroup.ballMapDenom_def,
-    coe_cayleyHom_of_coe_eq hM]
-  simp [mulVec, dotProduct, Fintype.sum_sum_type, indefiniteDiagonal, Unique.eq_default i]
+    coe_cayleyHom_eq_I_smul_indefiniteDiagonal hM]
+  simp only [mulVec, dotProduct, indefiniteDiagonal, Unique.eq_default i, Fin.default_eq_zero,
+    Fin.isValue, Matrix.smul_apply, smul_eq_mul, Fintype.sum_sum_type, Finset.univ_unique, ne_eq,
+    reduceCtorEq, not_false_eq_true, diagonal_apply_ne, mul_zero, Sum.elim_inl, Pi.one_apply,
+    mul_one, Finset.sum_const_zero, Sum.elim_inr, Finset.sum_singleton, diagonal_apply_eq, mul_neg,
+    neg_mul, zero_add, zero_mul, add_zero, div_I, neg_neg, PiLp.neg_apply]
   linear_combination w 0 * I_sq
 
 end TauCeti.Matrix
