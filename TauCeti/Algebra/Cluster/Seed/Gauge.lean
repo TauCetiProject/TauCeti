@@ -237,24 +237,28 @@ theorem admissible_toScalarSeed (s : Seed c row u B) :
     s.toScalarSeed.Admissible ↔ s.Admissible :=
   (gaugeEquivalent_toScalarSeed s).admissible_iff
 
-private theorem subalgebra_le_of_rescaling {S : Type*} [SetLike S (I →₀ ℤ)] (N : S)
-    (χ : Multiplicative (I →₀ ℤ) →* Rˣ)
-    (hM : ∀ a, t.chart.monomial a =
-      Units.map (algebraMap R B) (χ (ofAdd a)) * s.chart.monomial a) :
+/-- Every normalized monomial of a gauge-equivalent seed is a unit scalar multiple of the
+corresponding monomial of the original seed. -/
+theorem GaugeEquivalent.exists_monomial_eq_smul (h : GaugeEquivalent s t) (a : I →₀ ℤ) :
+    ∃ r : Rˣ, (t.chart.monomial a : B) = (r : R) • (s.chart.monomial a : B) := by
+  obtain ⟨χ, _, hM, _⟩ := h.exists_rescaling
+  refine ⟨χ (ofAdd a), ?_⟩
+  rw [hM, Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, ← Algebra.smul_def]
+
+private theorem GaugeEquivalent.subalgebra_le (h : GaugeEquivalent s t)
+    {S : Type*} [SetLike S (I →₀ ℤ)] (N : S) :
     t.chart.subalgebra N ≤ s.chart.subalgebra N := by
   rw [t.chart.subalgebra_eq_adjoin]
   refine Algebra.adjoin_le ?_
   rintro _ ⟨a, ha, rfl⟩
-  dsimp only
-  rw [hM, Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, ← Algebra.smul_def]
-  exact Subalgebra.smul_mem _ (s.chart.monomial_mem_subalgebra ha) _
+  obtain ⟨r, hr⟩ := h.exists_monomial_eq_smul a
+  simp only [SetLike.mem_coe, hr]
+  exact Subalgebra.smul_mem _ (s.chart.monomial_mem_subalgebra ha) (r : R)
 
 /-- Gauge-equivalent seeds generate the same chart subalgebra on any set of exponents. -/
 theorem GaugeEquivalent.subalgebra_eq (h : GaugeEquivalent s t) {S : Type*}
-    [SetLike S (I →₀ ℤ)] (N : S) : t.chart.subalgebra N = s.chart.subalgebra N := by
-  obtain ⟨χ, _, hM, _⟩ := h.exists_rescaling
-  obtain ⟨ψ, _, hM', _⟩ := h.symm.exists_rescaling
-  exact le_antisymm (subalgebra_le_of_rescaling N χ hM) (subalgebra_le_of_rescaling N ψ hM')
+    [SetLike S (I →₀ ℤ)] (N : S) : t.chart.subalgebra N = s.chart.subalgebra N :=
+  le_antisymm (h.subalgebra_le N) (h.symm.subalgebra_le N)
 
 /-- Gauge-equivalent charts generate the same algebra for any choice of frozen inverses. -/
 theorem GaugeEquivalent.chartAlgebra_eq (h : GaugeEquivalent s t)

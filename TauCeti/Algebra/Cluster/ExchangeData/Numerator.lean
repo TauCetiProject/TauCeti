@@ -83,6 +83,17 @@ theorem exchangeExponent_nonneg_of_ne [Finite I] (d : ExchangeData 𝕂 row)
   exact add_nonneg (mul_nonneg (Int.natCast_nonneg _) (posPart_nonneg _))
     (mul_nonneg (Int.natCast_nonneg _) (negPart_nonneg _))
 
+/-- Below the leading degree, the exchange exponent is at least one at every row where
+the selected divided column is negative. -/
+theorem one_le_exchangeExponent_apply_of_dividedColumn_neg [Finite I]
+    (d : ExchangeData 𝕂 row) {k : K} {i : I} (hi : d.dividedColumn k i < 0)
+    {l : ℕ} (hl : l < (d.polynomial k).degree) :
+    1 ≤ d.exchangeExponent k l i := by
+  have hne : i ≠ row k := fun he ↦ hi.ne (he ▸ d.dividedColumn_row_self k)
+  rw [d.exchangeExponent_apply_of_ne k l hne, posPart_eq_zero.mpr hi.le, mul_zero, zero_add,
+    negPart_eq_neg.mpr hi.le]
+  exact Int.add_one_le_of_lt (mul_pos (Int.natCast_pos.mpr (Nat.sub_pos_of_lt hl)) (neg_pos.mpr hi))
+
 /-- Adding the selected coordinate's unit exponent makes every entry of an exchange exponent
 nonnegative. -/
 theorem exchangeExponent_add_single_nonneg [Finite I] (d : ExchangeData 𝕂 row)

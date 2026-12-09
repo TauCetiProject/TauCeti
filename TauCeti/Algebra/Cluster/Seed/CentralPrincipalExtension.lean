@@ -85,6 +85,14 @@ theorem isCentralFrozenExtension_centralPrincipalExtension (s : Seed c row u B) 
     s.centralPrincipalExtension.IsCentralFrozenExtension s :=
   ⟨s.state.restrictRows_degreePrincipalExtension, rfl⟩
 
+/-- The exchange columns of the central principal extension are linearly independent over
+the rationals. -/
+theorem linearIndependent_centralPrincipalExtension (s : Seed c row u B) :
+    LinearIndependent ℚ
+      (s.centralPrincipalExtension.state.exchange.matrix.map (Int.castRingHom ℚ)).col := by
+  rw [centralPrincipalExtension_state]
+  exact s.state.linearIndependent_degreePrincipalExtension
+
 /-- The frozen diagonal rules out zero columns in the canonical extension. -/
 theorem admissible_centralPrincipalExtension (s : Seed c row u B) :
     s.centralPrincipalExtension.Admissible := by

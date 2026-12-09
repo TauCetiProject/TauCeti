@@ -51,13 +51,25 @@ theorem specializeFrozen_monomial
   simp only [specializeFrozen, AlgHom.comp_apply, specializeFrozenTorus,
     QuantumTorus.lift_monomial, eval_monomial]
 
-/-- Setting the added frozen coordinates to one lands in the evaluation range of the original
-chart. -/
-theorem specializeFrozen_mem_range
+/-- Setting the added frozen coordinates to one has exactly the evaluation range of the
+original chart. -/
+@[simp]
+theorem specializeFrozen_range
     {Λ : LinearMap.BilinForm ℤ (I →₀ ℤ)} (M : BasedChart u Λ B)
-    {Λ' : LinearMap.BilinForm ℤ (I ⊕ J →₀ ℤ)} (h : Λ' = Λ.comp π π)
-    (a : QuantumTorus R (I ⊕ J →₀ ℤ) u Λ') :
-    M.specializeFrozen h a ∈ M.eval.range :=
-  M.eval.mem_range_self (specializeFrozenTorus h a)
+    {Λ' : LinearMap.BilinForm ℤ (I ⊕ J →₀ ℤ)} (h : Λ' = Λ.comp π π) :
+    (M.specializeFrozen h).range = M.eval.range := by
+  let e : I ↪ I ⊕ J := Function.Embedding.inl
+  have hπ (a : I →₀ ℤ) : π (a.embDomain e) = a :=
+    Finsupp.comapDomain_embDomain e a
+  let liftBack : QuantumTorus R (I →₀ ℤ) u Λ →ₐ[R] QuantumTorus R (I ⊕ J →₀ ℤ) u Λ' :=
+    QuantumTorus.lift u Λ (fun a ↦ QuantumTorus.monomial u Λ' (a.embDomain e))
+      (by simp) fun a b ↦ by
+        rw [QuantumTorus.monomial_mul_monomial, h, LinearMap.BilinForm.comp_apply, hπ, hπ,
+          Finsupp.embDomain_add]
+  have hcomp : (M.specializeFrozen h).comp liftBack = M.eval := by
+    apply QuantumTorus.algHom_ext
+    intro a
+    simp [liftBack, hπ]
+  exact le_antisymm (AlgHom.range_comp_le_range _ _) (hcomp ▸ AlgHom.range_comp_le_range _ _)
 
 end TauCeti.BasedChart

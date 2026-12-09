@@ -53,6 +53,18 @@ variable {𝕂 R I K B : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Fint
   [DecidableEq I] [Semiring B] [Algebra R B]
   {c : CoefficientSystem 𝕂 R} {row : K ↪ I} {u : Rˣ}
 
+/-- Multiplying an exchange term by chart monomials on both sides gives an element of the
+chart subalgebra whenever the resulting exponent belongs to its generating set. -/
+theorem monomial_mul_exchangeTerm_mul_monomial_mem_subalgebra
+    (s : Seed c row u B) {S : Type*} [SetLike S (I →₀ ℤ)] {N : S}
+    (j : K) (l : ℕ) {a b : I →₀ ℤ} (hmem : a + (s.state.exchangeExponent j l + b) ∈ N) :
+    (s.chart.monomial a : B) *
+        ((c.toScalar ((s.state.polynomial j).coeff l) •
+          (s.chart.monomial (s.state.exchangeExponent j l) : B)) * s.chart.monomial b) ∈
+      s.chart.subalgebra N := by
+  simp only [smul_mul_assoc, mul_smul_comm, s.chart.val_monomial_mul, smul_smul]
+  exact (s.chart.subalgebra N).smul_mem (s.chart.monomial_mem_subalgebra hmem) _
+
 variable [DecidableEq K] {s t v : Seed c row u B} {k j : K}
 
 /-- Every target coordinate of a mutation lies in the source chart with the chosen frozen
