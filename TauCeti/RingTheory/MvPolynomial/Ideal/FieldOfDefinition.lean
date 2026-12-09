@@ -66,14 +66,22 @@ attribute [local instance] MvPolynomial.gradedAlgebra
 
 namespace MvPolynomial
 
-variable {σ K : Type*} [Field K] {F : Subfield K}
+variable {σ : Type*}
 
-/-- A polynomial lies in `MvPolynomial.coeffsIn` for a subfield `F` viewed as a `ℤ`-submodule
-exactly when all of its coefficients lie in `F`. -/
+/-- A polynomial lies in `MvPolynomial.coeffsIn` for an additive subgroup `A` viewed as a
+`ℤ`-submodule exactly when all of its coefficients lie in `A`. -/
 @[simp]
-theorem mem_coeffsIn_subfield_iff {p : MvPolynomial σ K} :
+theorem mem_coeffsIn_toIntSubmodule_iff {R : Type*} [CommRing R] {A : AddSubgroup R}
+    {p : MvPolynomial σ R} : p ∈ coeffsIn σ A.toIntSubmodule ↔ ∀ m, p.coeff m ∈ A :=
+  mem_coeffsIn.trans <| forall_congr' fun _ ↦ AddSubgroup.mem_toIntSubmodule _ _
+
+/-- The case of `MvPolynomial.mem_coeffsIn_toIntSubmodule_iff` for a subfield `F`, stated with
+membership in `F` itself: a polynomial lies in `MvPolynomial.coeffsIn` for `F` viewed as a
+`ℤ`-submodule exactly when all of its coefficients lie in `F`. (`simp` proves this from
+`MvPolynomial.mem_coeffsIn_toIntSubmodule_iff`; the named form is for term-mode proofs.) -/
+theorem mem_coeffsIn_subfield_iff {K : Type*} [Field K] {F : Subfield K} {p : MvPolynomial σ K} :
     p ∈ coeffsIn σ F.toSubring.toAddSubgroup.toIntSubmodule ↔ ∀ m, p.coeff m ∈ F :=
-  mem_coeffsIn.trans <| forall_congr' fun _ ↦ (AddSubgroup.mem_toIntSubmodule _ _).trans <|
+  mem_coeffsIn_toIntSubmodule_iff.trans <| forall_congr' fun _ ↦
     Subring.mem_toAddSubgroup.trans (F.mem_toSubring _)
 
 end MvPolynomial
