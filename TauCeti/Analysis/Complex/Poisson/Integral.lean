@@ -32,6 +32,7 @@ noncomputable section
 namespace TauCeti
 
 open Complex Filter InnerProductSpace Metric MeasureTheory Real
+open scoped Topology
 
 /-- The Poisson average of real boundary data on the circle of radius `R` centered at `c`.
 For integrable data it is harmonic at points off the circle. -/
@@ -43,6 +44,26 @@ boundary data. -/
 theorem planarPoissonIntegral_def (g : ℂ → ℝ) (c : ℂ) (R : ℝ) (w : ℂ) :
     planarPoissonIntegral g c R w = circleAverage (poissonKernel c w • g) c R := by
   rw [planarPoissonIntegral]
+
+/-- On the circle of radius `R` about the origin, the Poisson integral is the real part of the
+Herglotz–Riesz integral of the boundary data, at every point off the circle. -/
+theorem planarPoissonIntegral_eq_re_circleAverage_herglotzRieszKernel_smul {g : ℂ → ℝ} {R : ℝ}
+    {w : ℂ} (hg : CircleIntegrable g 0 R) (hw : w ∉ sphere (0 : ℂ) |R|) :
+    planarPoissonIntegral g 0 R w =
+      (circleAverage (fun ζ ↦ herglotzRieszKernel 0 w ζ • (g ζ : ℂ)) 0 R).re := by
+  rw [planarPoissonIntegral_def, poissonKernel_eq_re_herglotzRieszKernel]
+  exact (re_circleAverage_herglotzRieszKernel_smul hg hw).symm
+
+/-- At the center of a circle of nonzero radius, the Poisson integral is the circle average of the
+boundary data. -/
+theorem planarPoissonIntegral_self (g : ℂ → ℝ) (c : ℂ) {R : ℝ} (hR : R ≠ 0) :
+    planarPoissonIntegral g c R c = circleAverage g c R := by
+  rw [planarPoissonIntegral_def]
+  refine circleAverage_congr_sphere fun z hz ↦ ?_
+  have hz : z - c ≠ 0 := by
+    rw [← norm_pos_iff, ← dist_eq_norm, mem_sphere.1 hz]
+    exact abs_pos.2 hR
+  simp [poissonKernel_def, div_self (pow_ne_zero 2 (norm_ne_zero_iff.2 hz))]
 
 /-- The Poisson integral of zero boundary data is zero. -/
 @[simp] theorem planarPoissonIntegral_zero (c : ℂ) (R : ℝ) (w : ℂ) :
@@ -116,8 +137,8 @@ theorem harmonicOnNhd_planarPoissonIntegral {g : ℂ → ℝ} {c : ℂ} {R : ℝ
     filter_upwards [IsOpen.mem_nhds isClosed_sphere.isOpen_compl hw] with z hz
     have hz₀ : z - c ∉ sphere (0 : ℂ) |R| := by
       simpa [Metric.mem_sphere, dist_eq_norm] using hz
-    rw [htrans, planarPoissonIntegral_def, poissonKernel_eq_re_herglotzRieszKernel]
-    exact (re_circleAverage_herglotzRieszKernel_smul hg₀ hz₀).symm
+    rw [htrans]
+    exact planarPoissonIntegral_eq_re_circleAverage_herglotzRieszKernel_smul hg₀ hz₀
   have hFa : AnalyticAt ℂ (fun z ↦ F (z - c)) w := by
     convert (hF (w - c) hw₀).comp_sub c using 1; simp
   exact (harmonicAt_congr_nhds heq).2 hFa.harmonicAt_re
@@ -269,6 +290,59 @@ theorem tendsto_planarPoissonIntegral {g : ℂ → ℝ} {c z : ℂ} {R : ℝ}
       simp only [smul_eq_mul, circleAverage_poissonKernel hw, mul_one] at hmass
       rw [circleAverage_fun_add (by fun_prop) (by fun_prop), circleAverage_const, hmass]
     _ < eps := by linarith
+
+/-- **Uniform boundary recovery along radial dilations.** For continuous boundary data on a circle
+of nonzero radius, the Poisson integral at `c + r • (ζ - c)` converges to `g ζ` uniformly for `ζ`
+on the circle as `r → 1` from below. -/
+theorem tendstoUniformlyOn_planarPoissonIntegral_smul {g : ℂ → ℝ} {c : ℂ} {R : ℝ} (hR : R ≠ 0)
+    (hg : ContinuousOn g (sphere c |R|)) :
+    TendstoUniformlyOn (fun (r : ℝ) (ζ : ℂ) ↦ planarPoissonIntegral g c R (c + r • (ζ - c))) g
+      (𝓝[<] 1) (sphere c |R|) := by
+  classical
+  have hR' : 0 < |R| := abs_pos.2 hR
+  -- The Poisson integral, extended by the data on the circle, is continuous on the closed disk.
+  set Φ : ℂ → ℝ := fun w ↦ if w ∈ ball c |R| then planarPoissonIntegral g c R w else g w
+  have hΦ : ContinuousOn Φ (closedBall c |R|) := by
+    intro w hw
+    rcases (ball_union_sphere (x := c) (ε := |R|)).symm ▸ hw with hw | hw
+    · have hP : ContinuousAt (planarPoissonIntegral g c R) w :=
+        (harmonicOnNhd_planarPoissonIntegral hg.circleIntegrable' w
+          (Set.disjoint_right.mp sphere_disjoint_ball hw)).1.continuousAt
+      refine (hP.congr ?_).continuousWithinAt
+      filter_upwards [isOpen_ball.mem_nhds hw] with v hv
+      simp only [Φ, hv, ↓reduceIte]
+    · have hΦw : Φ w = g w := by
+        simp only [Φ, Set.disjoint_left.mp sphere_disjoint_ball hw, ↓reduceIte]
+      rw [ContinuousWithinAt, hΦw, ← ball_union_sphere, nhdsWithin_union]
+      refine tendsto_sup.2 ⟨(tendsto_planarPoissonIntegral hg hw).congr' ?_, ?_⟩
+      · filter_upwards [self_mem_nhdsWithin] with v hv
+        simp only [Φ, hv, ↓reduceIte]
+      · refine (hg w hw).congr' ?_
+        filter_upwards [self_mem_nhdsWithin] with v hv
+        simp only [Φ, Set.disjoint_left.mp sphere_disjoint_ball hv, ↓reduceIte]
+  have hunif := Metric.uniformContinuousOn_iff.1
+    ((isCompact_closedBall c |R|).uniformContinuousOn_of_continuous hΦ)
+  rw [Metric.tendstoUniformlyOn_iff]
+  intro ε hε
+  obtain ⟨δ, hδ, hδΦ⟩ := hunif ε hε
+  have hlt : max 0 (1 - δ / |R|) < 1 := max_lt one_pos (by linarith [div_pos hδ hR'])
+  filter_upwards [Ioo_mem_nhdsLT hlt] with r ⟨hr0, hr1⟩ ζ hζ
+  rw [max_lt_iff] at hr0
+  have hζc : ‖ζ - c‖ = |R| := by simpa [dist_eq_norm] using hζ
+  have hmem : c + r • (ζ - c) ∈ ball c |R| := by
+    rw [mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hr0.1.le, hζc]
+    exact mul_lt_of_lt_one_left hR' hr1
+  have hdist : dist (c + r • (ζ - c)) ζ < δ := by
+    have hsub : c + r • (ζ - c) - ζ = (1 - r) • (c - ζ) := by
+      simp only [smul_sub, sub_smul, one_smul]
+      abel
+    rw [dist_eq_norm, hsub, norm_smul, Real.norm_of_nonneg (by linarith), norm_sub_rev, hζc]
+    have := (lt_div_iff₀ hR').1 (by linarith : 1 - r < δ / |R|)
+    linarith
+  have h := hδΦ _ (ball_subset_closedBall hmem) ζ (sphere_subset_closedBall hζ) hdist
+  have hΦζ : Φ ζ = g ζ := by simp only [Φ, Set.disjoint_left.mp sphere_disjoint_ball hζ, ↓reduceIte]
+  rw [hΦζ, dist_comm] at h
+  simpa only [Φ, hmem, ↓reduceIte] using h
 
 end TauCeti
 
