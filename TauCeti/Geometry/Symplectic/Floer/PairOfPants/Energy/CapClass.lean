@@ -525,28 +525,20 @@ theorem neg_le_action_add_action_sub_action_of_isComplexLinearMap (hω : ω.IsNo
 
 /-- Read in the reflected output end chart `(s, t) ↦ φ_∞(-s, t)`, in which the identity at cap
 classes states the convergence of the output end, the distance of the derivative of a map from
-that of a stationary cylinder is at most its distance read in `φ_∞` at `(-s, t)`. -/
-private theorem norm_fderiv_comp_endChart_inf_neg_sub_le {X : Type*} [NormedAddCommGroup X]
+that of a stationary cylinder equals its distance read in `φ_∞` at `(-s, t)`. -/
+private theorem norm_fderiv_comp_endChart_inf_neg_sub {X : Type*} [NormedAddCommGroup X]
     [NormedSpace ℝ X] (f : ℝ × ℝ → X) (v : X) (s t : ℝ) :
     ‖fderiv ℝ (fun z : ℝ × ℝ ↦ f (endChart .inf (-z.1, z.2))) (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight v‖ ≤
+        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight v‖ =
       ‖fderiv ℝ (f ∘ endChart .inf) (Puncture.inf.endSign * s, t) -
         (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight v‖ := by
-  set R : (ℝ × ℝ) ≃L[ℝ] ℝ × ℝ :=
-    (ContinuousLinearEquiv.neg ℝ).prodCongr (ContinuousLinearEquiv.refl ℝ ℝ)
-  have hf : (fun z : ℝ × ℝ ↦ f (endChart .inf (-z.1, z.2))) = (f ∘ endChart .inf) ∘ R := by
-    funext z
-    simp [R]
-  have hR : ‖(R : ℝ × ℝ →L[ℝ] ℝ × ℝ)‖ ≤ 1 :=
-    ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun z ↦ by simp [R, Prod.norm_def]
-  set A := fderiv ℝ (f ∘ endChart .inf) (Puncture.inf.endSign * s, t)
-  have hA : fderiv ℝ ((f ∘ endChart .inf) ∘ R) (s, t) -
-      (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight v =
-        (A - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight v).comp (R : ℝ × ℝ →L[ℝ] ℝ × ℝ) := by
-    rw [R.comp_right_fderiv]
-    ext <;> simp [R, A]
-  rw [hf, hA]
-  exact (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_of_le_one_right (norm_nonneg _) hR)
+  have h := fderiv_comp_neg_fst (𝕜 := ℝ) (u := f ∘ endChart .inf) (z := (s, t))
+  simp only [comp_apply] at h
+  -- The reflection fixes the stationary derivative `dt ⊗ v` and preserves operator norms.
+  rw [h, Puncture.endSign_inf, neg_one_mul,
+    ← ContinuousLinearMap.opNorm_comp_linearIsometryEquiv _ (LinearIsometryEquiv.negFst ℝ ℝ ℝ)]
+  congr 1
+  ext <;> simp
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
   {ω₀ : SymplecticForm F} {H' : Puncture → ℝ → F → ℝ}
@@ -666,7 +658,7 @@ theorem integral_floerEnergyDensity_eq_action_add_action_sub_action_of_cylindric
       ‖fderiv ℝ (fun z : ℝ × ℝ ↦ φ .inf (u (endChart .inf (-z.1, z.2)))) (s, t) -
         (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv (ξ .inf) t)‖ ≤ ε := fun ε hε ↦
     (hconv .inf ε hε).mono fun s hs t ↦ by
-      have h₁ := norm_fderiv_comp_endChart_inf_neg_sub_le (φ .inf ∘ u) (deriv (ξ .inf) t) s t
+      have h₁ := norm_fderiv_comp_endChart_inf_neg_sub (φ .inf ∘ u) (deriv (ξ .inf) t) s t
       have h₂ := hs t
       simp only [comp_apply] at h₁
       rw [Puncture.endSign_inf, neg_one_mul] at h₁ h₂
