@@ -116,15 +116,19 @@ instance instGradedAlgebra : GradedAlgebra (homogeneousSubmodule q) where
   mul_mem := by
     intro n m a b ha hb
     exact mul_mem_homogeneousSubmodule q ha hb
-  toDecomposition := (show DirectSum.IsInternal (homogeneousSubmodule q) from by
-    simp_rw [homogeneousSubmodule_eq_span]
-    exact (basis q).isInternal_span_image_fiber fun p => p.1 + p.2).chooseDecomposition
+  toDecomposition := by
+    apply DirectSum.IsInternal.chooseDecomposition
+    have h : homogeneousSubmodule q =
+        fun n => Submodule.span R (basis q '' {p : ℕ × ℕ | p.1 + p.2 = n}) :=
+      funext (homogeneousSubmodule_eq_span q)
+    rw [h]
+    exact (basis q).isInternal_span_image_fiber fun p => p.1 + p.2
 
 /-- The decomposition places an ordered monomial in its total-degree summand. -/
 @[simp]
 theorem decompose_basis (j k : ℕ) :
     DirectSum.decompose (homogeneousSubmodule q) (basis q (j, k)) =
-      DirectSum.of (homogeneousSubmodule q) (j + k)
+      DirectSum.of (fun n => homogeneousSubmodule q n) (j + k)
         ⟨basis q (j, k), basis_mem_homogeneousSubmodule q j k⟩ :=
   DirectSum.decompose_of_mem _ (basis_mem_homogeneousSubmodule q j k)
 
