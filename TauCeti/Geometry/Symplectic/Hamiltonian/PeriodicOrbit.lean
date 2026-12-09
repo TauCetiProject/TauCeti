@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.Flow.ShortPeriod
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Regularity
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
+import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 
 /-!
 # One-periodic orbits of time-dependent Hamiltonians on manifolds
@@ -398,6 +399,7 @@ theorem const_mem_contractiblePeriodicSolutions_hamiltonianVectorField_smul
     ⟨(h.isMIntegralCurve_const_hamiltonianVectorField_smul_iff hs).2 hx, fun _ ↦ rfl⟩,
     ContinuousMap.const _ x, ⟨x, ContinuousMap.Homotopic.refl _⟩, fun _ ↦ rfl⟩
 
+omit [T2Space M] in
 /-- **Nonconstant orbits of a nonnegative Hamiltonian lie where it is positive.** Let `σ` be a
 nondegenerate two-form on a boundaryless manifold modelled on a finite-dimensional space, and
 `F ≥ 0` a `C¹` function. A nonconstant integral curve of `X_F` lies in the set where `F` is
@@ -417,13 +419,7 @@ theorem pos_of_isMIntegralCurve_hamiltonianVectorField (h : σ.IsNondegenerate) 
     exact h.hamiltonianVectorField_eq_zero_iff.2 <| mem_criticalPoints.1 <|
       (isMinOn_univ_iff.2 fun y ↦ hlev ▸ hF0 y).mem_criticalPoints
         BoundarylessManifold.isInteriorPoint
-  -- So `γ` and the constant curve at `γ 0` are integral curves of the zero field.
-  have hγ0 : IsMIntegralCurve γ (fun x ↦ (0 : TangentSpace I x)) :=
-    (isMIntegralCurve_congr_vectorField hzero).1 hγ
-  have hc := isMIntegralCurve_Ioo_eq_of_contMDiff_boundaryless (t₀ := 0)
-    (Bundle.contMDiff_zeroSection ℝ (TangentSpace I : M → Type _)) hγ0
-    (isMIntegralCurve_const (x := γ 0) rfl) rfl
-  exact ht₁ (congrFun hc t₁)
+  exact ht₁ (hγ.apply_eq_of_forall_eq_zero hzero 0 t₁)
 
 end SmoothTwoForm.IsNondegenerate
 
