@@ -158,7 +158,7 @@ theorem norm_roughLaplacian_comp_add_comp_sub_le
       _ = _ := by ring
   -- Each term of the sum has norm at most `2 |∇J| |∇K|`, as the `eᵢ` are unit vectors.
   have hD (D : TangentSpace I x →L[ℝ] V x →L[ℝ] V x) (i) : ‖D (b i)‖ ≤ ‖D‖ :=
-    (D.le_opNorm _).trans_eq (by rw [b.orthonormal.1 i, mul_one])
+    D.unit_le_opNorm _ (b.orthonormal.1 i).le
   have hterm (i) : ‖(DJ (b i)).comp (DK (b i)) + (DK (b i)).comp (DJ (b i))‖ ≤
       2 * ‖DJ‖ * ‖DK‖ :=
     (hcomm _ _).trans (by gcongr <;> exact hD _ i)
@@ -171,7 +171,7 @@ theorem norm_roughLaplacian_comp_add_comp_sub_le
         norm_sub_le _ _
     _ ≤ _ := by
         rw [norm_smul, Real.norm_two]
-        nlinarith
+        linarith [hΔ, hsum]
 
 end Normed
 
@@ -250,10 +250,8 @@ theorem forall_le_neg_inner_comp_add_comp_apply_self_div_two (hcov : cov.IsMetri
     ((J x).comp ((cov.hom cov).roughLaplacian LC K x) +
       ((cov.hom cov).roughLaplacian LC K x).comp (J x))
   have hD : ‖D‖ ≤ _ := norm_roughLaplacian_comp_add_comp_sub_le LC cov hJ hK x
-  have hDv : ⟪D v, v⟫ ≤ ‖D‖ := by
-    calc _ ≤ ‖D v‖ * ‖v‖ := real_inner_le_norm _ _
-      _ ≤ ‖D‖ * ‖v‖ * ‖v‖ := by gcongr; exact D.le_opNorm v
-      _ = ‖D‖ := by rw [hv, mul_one, mul_one]
+  have hDv : ⟪D v, v⟫ ≤ ‖D‖ :=
+    (real_inner_le_norm _ _).trans (by rw [hv, mul_one]; exact D.unit_le_opNorm v hv.le)
   have hΔA : (cov.hom cov).roughLaplacian LC A x = (-(1 / 2) : ℝ) •
       ((J x).comp ((cov.hom cov).roughLaplacian LC K x) +
         ((cov.hom cov).roughLaplacian LC K x).comp (J x) + D) := by
