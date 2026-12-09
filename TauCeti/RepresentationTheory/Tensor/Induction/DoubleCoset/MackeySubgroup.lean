@@ -27,7 +27,7 @@ The double cosets form a type in the universe of `G`, while the classes of a ten
 contracted resolutions live in continuous cohomology formed at a universe parameter that records
 the universe of the index type. So the double cosets are enumerated by a type `I : Type`, and the
 tensor factors are reindexed along the enumeration
-(`TauCeti.smoothTensorInducedMackeySubgroupResolutionMap`); the classes of the reindexed tensor
+(`TauCeti.smoothTensorInducedMackeyResolutionResMapReindex`); the classes of the reindexed tensor
 product then live in the same cohomology objects as the norm classes of their factors.
 
 Consequently (`TauCeti.coeffMap_res_smoothTensorInducedDiagonalClass`), the restriction to `V`
@@ -42,7 +42,7 @@ the double-coset formula for Evens' norm before the tensor product is split into
 
 * `TauCeti.smoothTensorInducedMackeyResolutionResMap`: the comparison of the orbitwise complex
   with the tensor product of the Mackey subgroups' tensor-induced resolutions.
-* `TauCeti.smoothTensorInducedMackeySubgroupResolutionMap`: the same comparison, with the double
+* `TauCeti.smoothTensorInducedMackeyResolutionResMapReindex`: the same comparison, with the double
   cosets enumerated by a type in the lowest universe.
 
 ## Main results
@@ -147,44 +147,16 @@ theorem smoothTensorInducedMackeyResolutionResMap_hom_augmentation
       (smoothGradedResolutionResMap (mackeyToH (r D) U V) (U.continuous_mackeyToH V (r D))
         A).hom.hom.toLinearMap)
     (fun D ↦ PiTensorProduct.map fun _ : V ⧸ (mackeySubgroup (r D) U V).subgroupOf V ↦
-      (smoothGradedResolutionAugmentationApp A).hom.hom.toLinearMap)
-  have hD D : PiTensorProduct.map (fun _ : V ⧸ (mackeySubgroup (r D) U V).subgroupOf V ↦
-        (smoothGradedResolutionResMap (mackeyToH (r D) U V) (U.continuous_mackeyToH V (r D))
-          A).hom.hom.toLinearMap) ∘ₗ
-      PiTensorProduct.map (fun _ : V ⧸ (mackeySubgroup (r D) U V).subgroupOf V ↦
-        (smoothGradedResolutionAugmentationApp A).hom.hom.toLinearMap) =
-      ((ofSmoothDiscrete R V).map (smoothTensorInducedGradedResolutionAugmentationApp _
+      A.obj.gradedResolutionAugmentation)
+  -- Pulling back augmented coefficients augments the restricted coefficients, in every slot.
+  have hD D : _ = ((ofSmoothDiscrete R V).map (smoothTensorInducedGradedResolutionAugmentationApp _
+      (U.isOpen_mackeySubgroup_subgroupOf V hU (r D)) (t D) ((smoothResFunctor R (mackeyToH
+        (r D) U V) (U.continuous_mackeyToH V (r D))).obj A))).toLinearMap :=
+    (piTensorProductMap_smoothGradedResolutionResMap_comp_augmentation (mackeyToH (r D) U V)
+      (U.continuous_mackeyToH V (r D)) (V ⧸ (mackeySubgroup (r D) U V).subgroupOf V) A).trans
+      (LinearMap.ext fun x ↦ (smoothTensorInducedGradedResolutionAugmentationApp_hom_apply _
         (U.isOpen_mackeySubgroup_subgroupOf V hU (r D)) (t D) ((smoothResFunctor R (mackeyToH
-            (r D) U V) (U.continuous_mackeyToH V (r D))).obj A))).toLinearMap := by
-    -- Pulling back an augmented coefficient augments the restricted coefficient.
-    have hR : (smoothGradedResolutionResMap (mackeyToH (r D) U V)
-        (U.continuous_mackeyToH V (r D)) A).hom.hom.toLinearMap ∘ₗ
-          (smoothGradedResolutionAugmentationApp A).hom.hom.toLinearMap =
-        (smoothGradedResolutionAugmentationApp ((smoothResFunctor R (mackeyToH (r D) U V)
-            (U.continuous_mackeyToH V (r D))).obj A)).hom.hom.toLinearMap :=
-      LinearMap.ext fun x ↦ (congrArg (smoothGradedResolutionResMap (mackeyToH (r D) U V)
-        (U.continuous_mackeyToH V (r D)) A).hom.hom
-          (smoothGradedResolutionAugmentationApp_hom_apply A x)).trans
-        ((smoothGradedResolutionResMap_augmentation _ _ A x).trans
-          (smoothGradedResolutionAugmentationApp_hom_apply ((smoothResFunctor R (mackeyToH
-              (r D) U V) (U.continuous_mackeyToH V (r D))).obj A) x).symm)
-    have hT : ((ofSmoothDiscrete R V).map (smoothTensorInducedGradedResolutionAugmentationApp _
-        (U.isOpen_mackeySubgroup_subgroupOf V hU (r D)) (t D) ((smoothResFunctor R (mackeyToH
-            (r D) U V) (U.continuous_mackeyToH V (r D))).obj A))).toLinearMap =
-          PiTensorProduct.map fun _ ↦ (smoothGradedResolutionAugmentationApp ((smoothResFunctor R
-              (mackeyToH (r D) U V) (U.continuous_mackeyToH V (r D))).obj A)).hom.hom.toLinearMap :=
-      LinearMap.ext fun x ↦ (smoothTensorInducedGradedResolutionAugmentationApp_hom_apply _
-        (U.isOpen_mackeySubgroup_subgroupOf V hU (r D)) (t D) ((smoothResFunctor R (mackeyToH
-            (r D) U V) (U.continuous_mackeyToH V (r D))).obj A) x).trans
-          (congrArg (fun f ↦ PiTensorProduct.map (fun _ ↦ f) x)
-            (LinearMap.ext (smoothGradedResolutionAugmentationApp_hom_apply ((smoothResFunctor R
-                (mackeyToH (r D) U V) (U.continuous_mackeyToH V (r D))).obj A))).symm)
-    rw [hT, ← hR]
-    exact (PiTensorProduct.map_comp _ _).symm
-  have hA : A.obj.gradedResolutionAugmentation =
-      (smoothGradedResolutionAugmentationApp A).hom.hom.toLinearMap :=
-    (LinearMap.ext (smoothGradedResolutionAugmentationApp_hom_apply A)).symm
-  rw [hA]
+          (r D) U V) (U.continuous_mackeyToH V (r D))).obj A) x).symm)
   exact (smoothTensorInducedMackeyResolutionResMap_hom_apply U V hU r t A _).trans
     ((LinearMap.congr_fun hc y).symm.trans
       (congrArg (fun maps ↦ PiTensorProduct.map maps y) (funext hD)))
@@ -203,11 +175,10 @@ theorem isHomogeneous_smoothTensorInducedMackeyResolutionResMap :
         (U.isOpen_mackeySubgroup_subgroupOf V hU (r D)) (t D)
         ((smoothResFunctor R (mackeyToH (r D) U V) (U.continuous_mackeyToH V (r D))).obj A))
       0 := by
-  have h := PiTensorProduct.isHomogeneous_map fun D ↦ PiTensorProduct.isHomogeneous_map
-    fun _ : V ⧸ (mackeySubgroup (r D) U V).subgroupOf V ↦
-      isHomogeneous_smoothGradedResolutionResMap (mackeyToH (r D) U V)
-        (U.continuous_mackeyToH V (r D)) A
-  simp only [Finset.sum_const_zero] at h
+  have h := PiTensorProduct.isHomogeneous_map fun D ↦
+    isHomogeneous_piTensorProductMap_smoothGradedResolutionResMap (mackeyToH (r D) U V)
+      (U.continuous_mackeyToH V (r D)) (V ⧸ (mackeySubgroup (r D) U V).subgroupOf V) A
+  rw [Finset.sum_const_zero] at h
   exact LinearMap.isHomogeneous_def.2 fun p x hx ↦
     (congrArg (· ∈ _) (smoothTensorInducedMackeyResolutionResMap_hom_apply U V hU r t A x)).mpr
         (h.map_mem hx)
@@ -242,8 +213,7 @@ theorem smoothTensorInducedMackeyResolutionDifferential_comp_resMap [Fintype (G 
         PiTensorProduct.slotSum (V ⧸ (mackeySubgroup (r D) U V).subgroupOf V)
           fun _ ↦ A.obj.gradedResolutionDifferential := by
     rw [ofSmoothDiscrete_map_smoothTensorInducedGradedResolutionDifferential_toLinearMap]
-    exact PiTensorProduct.slotSum_comp_map _ fun _ ↦ LinearMap.ext fun x ↦
-      (smoothGradedResolutionResMap_differential _ _ A x).symm
+    exact slotSum_comp_piTensorProductMap_smoothGradedResolutionResMap _ _ _ A
   refine ConcreteCategory.hom_ext _ _ fun z ↦ ?_
   rw [comp_apply, comp_apply]
   refine (congrArg (smoothTensorInducedMackeyResolutionResMap U V hU r t A).hom.hom
@@ -265,7 +235,7 @@ variable {I : Type} (e : DoubleCoset.Quotient (V : Set G) (U : Set G) ≃ I)
 an enumeration `e` of the double cosets by a type `I : Type`. Indexing by a type of the lowest
 universe keeps the classes of the tensor product in the continuous cohomology objects in which
 the norm classes of its factors live. -/
-noncomputable def smoothTensorInducedMackeySubgroupResolutionMap [Finite I] :
+noncomputable def smoothTensorInducedMackeyResolutionResMapReindex [Finite I] :
     smoothTensorInducedMackeyResolutionModule U V hU r t A ⟶
       (toSmoothDiscrete R V).obj (DiscreteRep.piTensorProduct (fun i ↦ (ofSmoothDiscrete R V).obj
           ((smoothTensorInducedGradedResolutionFunctor _
@@ -289,9 +259,9 @@ noncomputable def smoothTensorInducedMackeySubgroupResolutionMap [Finite I] :
 
 /-- The enumerated comparison pulls cochains back to the Mackey subgroups in every slot and then
 reindexes the double-coset factors along `e`. -/
-theorem smoothTensorInducedMackeySubgroupResolutionMap_hom_apply [Finite I]
+theorem smoothTensorInducedMackeyResolutionResMapReindex_hom_apply [Finite I]
     (y : (smoothTensorInducedMackeyResolutionModule U V hU r t A).obj.V) :
-    (smoothTensorInducedMackeySubgroupResolutionMap U V hU r t A e).hom.hom y =
+    (smoothTensorInducedMackeyResolutionResMapReindex U V hU r t A e).hom.hom y =
       PiTensorProduct.reindex R _ e
         ((smoothTensorInducedMackeyResolutionResMap U V hU r t A).hom.hom y) :=
   (toSmoothDiscrete_map_hom_hom_apply R V _ _).trans
@@ -299,9 +269,9 @@ theorem smoothTensorInducedMackeySubgroupResolutionMap_hom_apply [Finite I]
 
 /-- The enumerated comparison carries the tensor of the orbitwise diagonals of `z` to the tensor,
 over the enumeration, of the diagonals of its pullbacks to the Mackey subgroups. -/
-theorem smoothTensorInducedMackeySubgroupResolutionMap_hom_tprod_diagonal [Finite I]
+theorem smoothTensorInducedMackeyResolutionResMapReindex_hom_tprod_diagonal [Finite I]
     (z : A.obj.gradedResolutionModule) :
-    (smoothTensorInducedMackeySubgroupResolutionMap U V hU r t A e).hom.hom
+    (smoothTensorInducedMackeyResolutionResMapReindex U V hU r t A e).hom.hom
         (PiTensorProduct.tprod R fun D ↦ PiTensorProduct.tprod R
           fun _ : V ⧸ (mackeySubgroup (r D) U V).subgroupOf V ↦ z) =
               (PiTensorProduct.tprod R fun i ↦ PiTensorProduct.tprod R
@@ -313,7 +283,7 @@ theorem smoothTensorInducedMackeySubgroupResolutionMap_hom_tprod_diagonal [Finit
           (U.isOpen_mackeySubgroup_subgroupOf V hU (r (e.symm i))) (t (e.symm i))).obj
           ((smoothResFunctor R (mackeyToH (r (e.symm i)) U V)
             (U.continuous_mackeyToH V (r (e.symm i)))).obj A))))).obj.V) := by
-  refine (smoothTensorInducedMackeySubgroupResolutionMap_hom_apply U V hU r t A e _).trans ?_
+  refine (smoothTensorInducedMackeyResolutionResMapReindex_hom_apply U V hU r t A e _).trans ?_
   refine (congrArg (PiTensorProduct.reindex R _ e)
     (smoothTensorInducedMackeyResolutionResMap_hom_tprod_diagonal U V hU r t A z)).trans ?_
   exact PiTensorProduct.reindex_tprod _ _
@@ -347,9 +317,9 @@ theorem tprod_smoothGradedResolutionResMap_mem_totalDegreePiece [Fintype I]
   rw [add_zero] at h
   have h' := (PiTensorProduct.isHomogeneous_reindex e).map_mem h
   rw [add_zero] at h'
-  rw [← smoothTensorInducedMackeySubgroupResolutionMap_hom_tprod_diagonal U V hU r t A e z]
+  rw [← smoothTensorInducedMackeyResolutionResMapReindex_hom_tprod_diagonal U V hU r t A e z]
   exact (congrArg (· ∈ _)
-    (smoothTensorInducedMackeySubgroupResolutionMap_hom_apply U V hU r t A e _)).mpr h'
+    (smoothTensorInducedMackeyResolutionResMapReindex_hom_apply U V hU r t A e _)).mpr h'
 
 /-- The tensor, over the enumeration of the double cosets, of the diagonals of the pullbacks of a
 `U`-invariant vector is `V`-invariant. -/
@@ -381,8 +351,8 @@ theorem piTensorProduct_ρ_tprod_smoothGradedResolutionResMap [Finite I]
   have h := U.smoothTensorInducedMackeyModule_ρ_tprod_diagonal V hU r t
     (smoothGradedResolutionFunctor.obj A)
     (fun u ↦ (smoothGradedResolutionFunctor_obj_obj_ρ_apply A u z).trans (hinv u)) g
-  rw [← smoothTensorInducedMackeySubgroupResolutionMap_hom_tprod_diagonal U V hU r t A e z]
-  exact (TopRep.hom_comm_apply (smoothTensorInducedMackeySubgroupResolutionMap U V hU r t A e).hom
+  rw [← smoothTensorInducedMackeyResolutionResMapReindex_hom_tprod_diagonal U V hU r t A e z]
+  exact (TopRep.hom_comm_apply (smoothTensorInducedMackeyResolutionResMapReindex U V hU r t A e).hom
     g _).symm.trans (congrArg _ h)
 
 /-- The tensor, over the enumeration of the double cosets, of the diagonals of the pullbacks of a
@@ -418,11 +388,11 @@ theorem smoothPiTensorProductDifferential_tprod_smoothGradedResolutionResMap_eq_
 
 /-- The enumerated comparison with the resolutions of the Mackey subgroups preserves the total
 degree. -/
-theorem isHomogeneous_smoothTensorInducedMackeySubgroupResolutionMap [Fintype I]
+theorem isHomogeneous_smoothTensorInducedMackeyResolutionResMapReindex [Fintype I]
     [Fintype (DoubleCoset.Quotient (V : Set G) (U : Set G))]
     [∀ D, Fintype (V ⧸ (mackeySubgroup (r D) U V).subgroupOf V)] :
     LinearMap.IsHomogeneous
-    (smoothTensorInducedMackeySubgroupResolutionMap U V hU r t A e).hom.hom.toLinearMap
+    (smoothTensorInducedMackeyResolutionResMapReindex U V hU r t A e).hom.hom.toLinearMap
     (smoothTensorInducedMackeyResolutionPiece U V hU r t A)
     (PiTensorProduct.totalDegreePiece I fun i ↦ smoothTensorInducedGradedResolutionPiece _
       (U.isOpen_mackeySubgroup_subgroupOf V hU (r (e.symm i))) (t (e.symm i))
@@ -432,16 +402,16 @@ theorem isHomogeneous_smoothTensorInducedMackeySubgroupResolutionMap [Fintype I]
     (isHomogeneous_smoothTensorInducedMackeyResolutionResMap U V hU r t A)
   rw [add_zero] at h
   exact LinearMap.isHomogeneous_def.2 fun p x hx ↦ (congrArg (· ∈ _)
-    (smoothTensorInducedMackeySubgroupResolutionMap_hom_apply U V hU r t A e x)).mpr
+    (smoothTensorInducedMackeyResolutionResMapReindex_hom_apply U V hU r t A e x)).mpr
       (h.map_mem hx)
 
 /-- The enumerated comparison with the resolutions of the Mackey subgroups commutes with the
 differentials. -/
-theorem smoothTensorInducedMackeyResolutionDifferential_comp_subgroupResolutionMap [Fintype I]
+theorem smoothTensorInducedMackeyResolutionDifferential_comp_resMapReindex [Fintype I]
     [∀ D, Fintype (V ⧸ (mackeySubgroup (r D) U V).subgroupOf V)] [Fintype (G ⧸ U)] :
     (smoothTensorInducedMackeyResolutionDifferential U V hU r hr t s A).hom ≫
-      (smoothTensorInducedMackeySubgroupResolutionMap U V hU r t A e).hom =
-    (smoothTensorInducedMackeySubgroupResolutionMap U V hU r t A e).hom ≫
+      (smoothTensorInducedMackeyResolutionResMapReindex U V hU r t A e).hom =
+    (smoothTensorInducedMackeyResolutionResMapReindex U V hU r t A e).hom ≫
       (smoothPiTensorProductDifferential.{u, v, max u w, 0} (fun i ↦ (ofSmoothDiscrete R V).obj
           ((smoothTensorInducedGradedResolutionFunctor _
         (U.isOpen_mackeySubgroup_subgroupOf V hU (r (e.symm i))) (t (e.symm i))).obj
@@ -458,12 +428,12 @@ theorem smoothTensorInducedMackeyResolutionDifferential_comp_subgroupResolutionM
   rw [comp_apply, comp_apply]
   have h := congrArg (fun f ↦ f.hom y)
     (smoothTensorInducedMackeyResolutionDifferential_comp_resMap U V hU r hr t s A)
-  refine (smoothTensorInducedMackeySubgroupResolutionMap_hom_apply U V hU r t A e _).trans ?_
+  refine (smoothTensorInducedMackeyResolutionResMapReindex_hom_apply U V hU r t A e _).trans ?_
   refine (congrArg (PiTensorProduct.reindex R _ e) h).trans ?_
   refine (congrArg (PiTensorProduct.reindex R _ e)
     (smoothPiTensorProductDifferential_apply _ _ _)).trans ?_
   refine Eq.trans ?_ (congrArg (smoothPiTensorProductDifferential _ _).hom.hom
-    (smoothTensorInducedMackeySubgroupResolutionMap_hom_apply U V hU r t A e y)).symm
+    (smoothTensorInducedMackeyResolutionResMapReindex_hom_apply U V hU r t A e y)).symm
   refine Eq.trans ?_ (smoothPiTensorProductDifferential_apply _ _ _).symm
   exact (LinearMap.congr_fun (PiTensorProduct.slotSum_comp_reindex _ e) _).symm
 
@@ -471,12 +441,12 @@ theorem smoothTensorInducedMackeyResolutionDifferential_comp_subgroupResolutionM
 coefficient map that inverts the Mackey comparison `TauCeti.smoothTensorInducedMackeyIso` and then
 reindexes the double-coset factors along `e`: it carries the augmentation of the orbitwise
 contraction to that of the contraction of the Mackey subgroups' resolutions. -/
-theorem smoothTensorInducedMackeySubgroupResolutionMap_hom_ι [Fintype I] [LinearOrder I]
+theorem smoothTensorInducedMackeyResolutionResMapReindex_hom_ι [Fintype I] [LinearOrder I]
     [Fintype (DoubleCoset.Quotient (V : Set G) (U : Set G))]
     [∀ D, Fintype (V ⧸ (mackeySubgroup (r D) U V).subgroupOf V)] [Fintype (G ⧸ U)]
     [∀ D, LinearOrder (V ⧸ (mackeySubgroup (r D) U V).subgroupOf V)] [LinearOrder (G ⧸ U)]
     (hA : ∀ a : A.obj.V, a + a = 0) (x) :
-        (smoothTensorInducedMackeySubgroupResolutionMap U V hU r t A e).hom.hom
+        (smoothTensorInducedMackeyResolutionResMapReindex U V hU r t A e).hom.hom
     ((smoothTensorInducedMackeyResolutionContraction U V hU r hr t s A hA).ι.hom x).val =
       ((smoothTensorInducedPiResolutionContraction
       (fun i ↦ (mackeySubgroup (r (e.symm i)) U V).subgroupOf V)
@@ -495,7 +465,7 @@ theorem smoothTensorInducedMackeySubgroupResolutionMap_hom_ι [Fintype I] [Linea
         (U.isOpen_mackeySubgroup_subgroupOf V hU (r (e.symm i))) (t (e.symm i))
           ((ofSmoothDiscrete R _).obj ((smoothResFunctor R (mackeyToH (r (e.symm i)) U V)
             (U.continuous_mackeyToH V (r (e.symm i)))).obj A))))).hom).hom x)).val := by
-  refine (smoothTensorInducedMackeySubgroupResolutionMap_hom_apply U V hU r t A e _).trans ?_
+  refine (smoothTensorInducedMackeyResolutionResMapReindex_hom_apply U V hU r t A e _).trans ?_
   refine (congrArg (PiTensorProduct.reindex R _ e) ((congrArg
     (smoothTensorInducedMackeyResolutionResMap U V hU r t A).hom.hom
       (smoothTensorInducedMackeyResolutionContraction_ι_apply U V hU r hr t s A hA x)).trans
@@ -582,10 +552,10 @@ theorem coeffMap_res_smoothTensorInducedDiagonalClass [Fintype I] [LinearOrder I
           (U.isOpen_mackeySubgroup_subgroupOf V hU (r (e.symm i))) (t (e.symm i))
             ((ofSmoothDiscrete R _).obj ((smoothResFunctor R (mackeyToH (r (e.symm i)) U V)
               (U.continuous_mackeyToH V (r (e.symm i)))).obj A))))).hom)
-    (smoothTensorInducedMackeySubgroupResolutionMap U V hU r t A e).hom
-    (isHomogeneous_smoothTensorInducedMackeySubgroupResolutionMap U V hU r t A e)
-    (smoothTensorInducedMackeyResolutionDifferential_comp_subgroupResolutionMap U V hU r hr t s A e)
-    (smoothTensorInducedMackeySubgroupResolutionMap_hom_ι U V hU r hr t s A e hA)
+    (smoothTensorInducedMackeyResolutionResMapReindex U V hU r t A e).hom
+    (isHomogeneous_smoothTensorInducedMackeyResolutionResMapReindex U V hU r t A e)
+    (smoothTensorInducedMackeyResolutionDifferential_comp_resMapReindex U V hU r hr t s A e)
+    (smoothTensorInducedMackeyResolutionResMapReindex_hom_ι U V hU r hr t s A e hA)
     (U.tprod_diagonal_mem_smoothTensorInducedMackeyResolutionPiece V hU r hr t A hz)
     (U.smoothTensorInducedMackeyModule_ρ_tprod_diagonal V hU r t
       (smoothGradedResolutionFunctor.obj A)
@@ -593,7 +563,7 @@ theorem coeffMap_res_smoothTensorInducedDiagonalClass [Fintype I] [LinearOrder I
     (U.smoothTensorInducedMackeyResolutionDifferential_tprod_diagonal_eq_zero V hU r hr t s A hdz)
   refine key.trans ?_
   congr 1
-  exact smoothTensorInducedMackeySubgroupResolutionMap_hom_tprod_diagonal U V hU r t A e z
+  exact smoothTensorInducedMackeyResolutionResMapReindex_hom_tprod_diagonal U V hU r t A e z
 
 end Enumeration
 

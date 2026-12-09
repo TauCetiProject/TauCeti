@@ -406,6 +406,49 @@ theorem smoothTensorInducedGradedResolutionPiece_eq_bot_of_neg {p : ℤ} (hp : p
 
 end PieceAndDifferential
 
+section SlotwiseResMap
+
+variable {R : Type u} [CommRing R] [TopologicalSpace R] [DiscreteTopology R]
+  {G : Type v} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+  {H : Type v} [Group H] [TopologicalSpace H] [IsTopologicalGroup H] [CompactSpace H]
+  (φ : H →* G) (hφ : Continuous φ) (ι : Type*) (A : SmoothDiscreteTopRep.{u, v, max v w} R G)
+
+/-- Pulling cochains back along `φ` in every slot of a tensor power of the total resolution
+preserves the total degree. -/
+theorem isHomogeneous_piTensorProductMap_smoothGradedResolutionResMap [Fintype ι] :
+    LinearMap.IsHomogeneous
+      (PiTensorProduct.map fun _ : ι ↦ (smoothGradedResolutionResMap φ hφ A).hom.hom.toLinearMap)
+      (PiTensorProduct.totalDegreePiece ι fun _ ↦ A.obj.gradedResolutionPiece)
+      (PiTensorProduct.totalDegreePiece ι fun _ ↦
+        ((smoothResFunctor R φ hφ).obj A).obj.gradedResolutionPiece) 0 := by
+  have h := PiTensorProduct.isHomogeneous_map fun _ : ι ↦
+    isHomogeneous_smoothGradedResolutionResMap φ hφ A
+  rwa [Finset.sum_const_zero] at h
+
+/-- Pulling cochains back along `φ` in every slot of a tensor power of the total resolution
+commutes with the slot sums of the total differentials. -/
+theorem slotSum_comp_piTensorProductMap_smoothGradedResolutionResMap [Fintype ι]
+    [DecidableEq ι] :
+    PiTensorProduct.slotSum ι
+        (fun _ ↦ ((smoothResFunctor R φ hφ).obj A).obj.gradedResolutionDifferential) ∘ₗ
+        PiTensorProduct.map (fun _ ↦ (smoothGradedResolutionResMap φ hφ A).hom.hom.toLinearMap) =
+      PiTensorProduct.map (fun _ ↦ (smoothGradedResolutionResMap φ hφ A).hom.hom.toLinearMap) ∘ₗ
+        PiTensorProduct.slotSum ι fun _ ↦ A.obj.gradedResolutionDifferential :=
+  PiTensorProduct.slotSum_comp_map _ fun _ ↦ LinearMap.ext fun x ↦
+    (smoothGradedResolutionResMap_differential φ hφ A x).symm
+
+/-- Pulling cochains back along `φ` in every slot of a tensor power of the total resolution
+carries the slotwise augmentation of `A` to the slotwise augmentation of its restriction. -/
+theorem piTensorProductMap_smoothGradedResolutionResMap_comp_augmentation :
+    PiTensorProduct.map (fun _ : ι ↦ (smoothGradedResolutionResMap φ hφ A).hom.hom.toLinearMap) ∘ₗ
+        PiTensorProduct.map (fun _ ↦ A.obj.gradedResolutionAugmentation) =
+      PiTensorProduct.map fun _ ↦
+        ((smoothResFunctor R φ hφ).obj A).obj.gradedResolutionAugmentation :=
+  (PiTensorProduct.map_comp _ _).symm.trans <| congrArg PiTensorProduct.map <| funext fun _ ↦
+    LinearMap.ext (smoothGradedResolutionResMap_augmentation φ hφ A)
+
+end SlotwiseResMap
+
 section Projection
 
 variable {R : Type u} [CommRing R] [TopologicalSpace R]
@@ -1083,10 +1126,8 @@ theorem smoothTensorInducedGradedResolutionComparison_slotSum
   have hneg : ∀ v ∈ smoothTensorInducedGradedResolutionPiece U hU s A (-1),
       (smoothTensorInducedGradedResolutionDifferential U hU s A).hom.hom v = 0 := by
     intro v hv
-    have hbot : smoothTensorInducedGradedResolutionPiece U hU s A (-1) = ⊥ :=
-      PiTensorProduct.totalDegreePiece_eq_bot_of_neg
-        (fun _ _ hp ↦ A.obj.gradedResolutionPiece_of_neg hp) (by norm_num : (-1 : ℤ) < 0)
-    rw [hbot, Submodule.mem_bot] at hv
+    rw [smoothTensorInducedGradedResolutionPiece_eq_bot_of_neg U hU s A
+      (by norm_num : (-1 : ℤ) < 0), Submodule.mem_bot] at hv
     rw [hv, map_zero]
   have h := congrArg (fun f ↦ f.hom y)
     ((smoothTensorInducedGradedResolutionContraction U hU s A hA).gradedComparison_differential
