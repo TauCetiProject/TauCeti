@@ -31,7 +31,9 @@ projection `L : 𝔤 → 𝔷` along `[𝔤, 𝔤]` is `Ad`-invariant: the form 
 `F^𝔷_A` of the curvature. In general `𝔤/[𝔤, 𝔤]` need not be `𝔷`: for the Heisenberg group
 `𝔷 = [𝔤, 𝔤]`, so every `Ad`-invariant `L` vanishes on the centre. For a disconnected group the
 component group may act nontrivially on `𝔷`, and only its `Ad`-invariant quotients are treated
-here.
+here; the projection onto `𝔷`, which is `Ad`-equivariant but not invariant, and the central part
+of the curvature with values in the flat bundle `P ×_Ad 𝔷` are treated in
+`TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Center.Projection`.
 
 The image under `L` of a tensorial form `η` descends to the base as the form `⟨L, η⟩_B`
 (`TauCeti.PrincipalBundle.descendedPairing`); no connectedness of `G` is needed.

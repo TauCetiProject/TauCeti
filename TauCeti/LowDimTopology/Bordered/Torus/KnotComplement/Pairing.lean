@@ -13,7 +13,6 @@ import TauCeti.Algebra.BigOperators.Pi
 import TauCeti.Data.Fin.Basic
 import TauCeti.LowDimTopology.Bordered.TypeA.Homology
 import TauCeti.LinearAlgebra.LinearMap.Range
-import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
@@ -76,10 +75,8 @@ those of the `ξ s'` in `η₀` when `2τ < n`. So, away from the framing `2τ` 
 positive lengths, the homology of `M₀ ⊠ N` has dimension
 `∑ ℓ(v) + ∑ ℓ(h) + |n - 2τ| - 2 rank (surgeryMatrix)`
 (`TauCeti.SimplifiedKnotComplex.finrank_homology_torusRho₂Rho₁TypeA_typeD_add_two_mul_rank`), over
-a field of characteristic two. For the data of the right-handed trefoil
-(`TauCeti.SimplifiedKnotComplex.rightHandedTrefoil`), the matrix vanishes when `2 < n`, giving rank
-`n`, and has rank one when `n < 2`, giving rank `2 - n`: these are the ranks of `HF̂` of the
-surgeries `S³_n(T_{2,3})`.
+a field of characteristic two. The staircase complexes of L-space knots, such as the right-handed
+trefoil, are treated in `TauCeti.LowDimTopology.Bordered.Torus.KnotComplement.Staircase`.
 
 **The filling with `M₀` at the framing `2τ`.** At the framing `2τ` the unstable chain is the arrow
 `ξ₀ → ρ₁₂ ⊗ η₀`, a loop when `ξ₀ = η₀`, and then neither `M₀` nor `N` is bounded. The filling is
@@ -95,8 +92,7 @@ chain, `ν₀` and `ν₁` give the unstable row and column of `surgeryMatrix (2
 `ν₀ → ι₁ ⊗ ν₁` adds `1` to their common entry. So when all arrows have positive lengths, the
 homology of `M₀ ⊠ N'` has dimension `∑ ℓ(v) + ∑ ℓ(h) + 2 - 2 rank (surgeryMatrix (2τ))`
 (`finrank_homology_torusRho₂Rho₁TypeA_boundedTypeD_add_two_mul_rank`, in the same namespace). For
-the unknot this is `2`, the rank of `HF̂(S¹ × S²)`, and for the right-handed trefoil with framing
-`2` it is `2`, the rank of `HF̂(S³_2(T_{2,3}))`.
+the unknot this is `2`, the rank of `HF̂(S¹ × S²)`.
 
 These are computations with the algebraic modules and structures. The data of a
 `TauCeti.SimplifiedKnotComplex` are abstract, and identifying the pairings with `HF̂` of the filled
@@ -122,18 +118,12 @@ which are not part of this file.
   surgeries on the unknot with framing `n ≠ 0` give rank `|n|`.
 * `TauCeti.SimplifiedKnotComplex.finrank_homology_torusRho₂Rho₁TypeA_typeD_add_two_mul_rank`: the
   homology of `M₀ ⊠ N` has dimension `∑ ℓ(v) + ∑ ℓ(h) + |n - 2τ| - 2 rank (surgeryMatrix)`.
-* In the namespace `TauCeti.SimplifiedKnotComplex`,
-  `finrank_homology_torusRho₂Rho₁TypeA_typeD_rightHandedTrefoil_of_two_lt` and
-  `finrank_homology_torusRho₂Rho₁TypeA_typeD_rightHandedTrefoil_of_lt_two`: the surgeries on the
-  right-handed trefoil give rank `n` for `n > 2` and `2 - n` for `n < 2`.
 * `TauCeti.SimplifiedKnotComplex.typeABoxDifferential_torusRho₂Rho₁TypeA_boundedTypeD_apply`: at
   the framing `2τ`, the differential of `M₀ ⊠ N'` with the bounded model.
 * `TauCeti.SimplifiedKnotComplex.finrank_homology_torusRho₂Rho₁TypeA_boundedTypeD_add_two_mul_rank`:
   the homology of `M₀ ⊠ N'` has dimension `∑ ℓ(v) + ∑ ℓ(h) + 2 - 2 rank (surgeryMatrix (2τ))`.
-* In the namespace `TauCeti.SimplifiedKnotComplex`,
-  `finrank_homology_torusRho₂Rho₁TypeA_boundedTypeD_unknot` and
-  `finrank_homology_torusRho₂Rho₁TypeA_boundedTypeD_rightHandedTrefoil`: the surgeries with framing
-  `2τ` on the unknot and the right-handed trefoil give rank `2`.
+* `TauCeti.SimplifiedKnotComplex.finrank_homology_torusRho₂Rho₁TypeA_boundedTypeD_unknot`: zero
+  surgery on the unknot gives rank `2`.
 
 ## References
 
@@ -144,8 +134,8 @@ which are not part of this file.
 * J. Hom, *Bordered Heegaard Floer homology and the tau-invariant of cable knots*, J. Topol. **7**
   (2014), [arXiv:1202.1463](https://arxiv.org/abs/1202.1463), §2.4.
 * P. S. Ozsváth and Z. Szabó, *Knot Floer homology and integer surgeries*, Algebr. Geom. Topol.
-  **8** (2008), [arXiv:math/0410300](https://arxiv.org/abs/math/0410300) (`HF̂` of the surgeries on
-  the trefoil).
+  **8** (2008), [arXiv:math/0410300](https://arxiv.org/abs/math/0410300) (`HF̂` of the integer
+  surgeries on a knot).
 -/
 
 public section
@@ -1064,45 +1054,6 @@ theorem finrank_homology_torusRho₂Rho₁TypeA_typeD_add_two_mul_rank (hn : n �
       (LinearMap.funLeft_surjective_of_injective R R _ (chainEnd_injective C n hh hn)) hconj]
   simp [add_assoc]
 
-variable (R) in
-/-- **Large surgeries on the right-handed trefoil.** In every framing `n > 2`, the filling of the
-complement of the right-handed trefoil with `M₀` has homology of rank `n`, the rank of `HF̂` of the
-surgery `S³_n(T_{2,3})`: the matrix of the filling vanishes. -/
-theorem finrank_homology_torusRho₂Rho₁TypeA_typeD_rightHandedTrefoil_of_two_lt (hn : 2 < n) :
-    Module.finrank R (LinearMap.homology _
-      (typeABoxTensorDifferential_torusRho₂Rho₁TypeA_typeD_comp_self_eq_zero
-        (rightHandedTrefoil R) n (by simp; omega))) = n.natAbs := by
-  have hD : (rightHandedTrefoil R).surgeryMatrix n = 0 := by
-    ext (r | r) (c | c) <;> simp [hn, hn.ne']
-  have h := finrank_homology_torusRho₂Rho₁TypeA_typeD_add_two_mul_rank (rightHandedTrefoil R) n
-    (by simp; omega) (fun _ ↦ by simp) fun _ ↦ by simp
-  simp only [hD, Matrix.rank_zero, rightHandedTrefoil_tau] at h
-  simp at h
-  omega
-
-variable (R) in
-/-- **Small surgeries on the right-handed trefoil.** In every framing `n < 2`, the filling of the
-complement of the right-handed trefoil with `M₀` has homology of rank `2 - n`, the rank of `HF̂` of
-the surgery `S³_n(T_{2,3})`: the matrix of the filling has the single nonzero entry `P a a = 1`,
-from the end of the horizontal chain `b → a` to the start of the unstable chain at `ξ₀ = a`. -/
-theorem finrank_homology_torusRho₂Rho₁TypeA_typeD_rightHandedTrefoil_of_lt_two (hn : n < 2) :
-    Module.finrank R (LinearMap.homology _
-      (typeABoxTensorDifferential_torusRho₂Rho₁TypeA_typeD_comp_self_eq_zero
-        (rightHandedTrefoil R) n (by simp; omega))) = (2 - n).natAbs := by
-  have hD : (rightHandedTrefoil R).surgeryMatrix n =
-      Matrix.vecMulVec (Pi.single (.inl ()) 1) (Pi.single (.inr ()) 1) := by
-    ext (r | r) (c | c) <;>
-      simp [Matrix.vecMulVec_apply, not_le.2 hn, hn.ne, hn.le]
-  have hrank : ((rightHandedTrefoil R).surgeryMatrix n).rank = 1 := by
-    rw [hD]
-    exact Matrix.rank_vecMulVec_eq_one_of_isUnit (i := .inl ()) (j := .inr ())
-      (by simp [Matrix.vecMulVec_apply])
-  have h := finrank_homology_torusRho₂Rho₁TypeA_typeD_add_two_mul_rank (rightHandedTrefoil R) n
-    (by simp; omega) (fun _ ↦ by simp) fun _ ↦ by simp
-  rw [hrank] at h
-  simp at h
-  omega
-
 /-! ### The homology of the filling with `M₀` at the framing `2τ` -/
 
 omit [CharP R 2] [Fintype V] [DecidableEq V] [Fintype H] [DecidableEq H] in
@@ -1199,29 +1150,6 @@ theorem finrank_homology_torusRho₂Rho₁TypeA_boundedTypeD_unknot :
     · simp [CharTwo.add_self_eq_zero]
   simpa [hD] using finrank_homology_torusRho₂Rho₁TypeA_boundedTypeD_add_two_mul_rank (unknot R)
     (fun v ↦ v.elim) fun h ↦ h.elim
-
-variable (R) in
-/-- **Surgery on the right-handed trefoil with framing `2 = 2τ`.** The filling of the complement of
-the right-handed trefoil with `M₀`, through the bounded model, has homology of rank `2`, the rank of
-`HF̂` of the surgery `S³_2(T_{2,3})`: the matrix of the filling has the two nonzero entries
-`P a a = 1`, from the end of the horizontal chain `b → a` to `ν₁`, and `P c a + 1 = 1`, from `ν₀`
-to `ν₁`, and rank one. -/
-theorem finrank_homology_torusRho₂Rho₁TypeA_boundedTypeD_rightHandedTrefoil :
-    Module.finrank R (LinearMap.homology _
-      (typeABoxTensorDifferential_torusRho₂Rho₁TypeA_boundedTypeD_comp_self_eq_zero
-        (rightHandedTrefoil R))) = 2 := by
-  set D := (rightHandedTrefoil R).surgeryMatrix (2 * (rightHandedTrefoil R).tau)
-  have hD : D = Matrix.vecMulVec (fun _ ↦ 1) (Pi.single (.inr ()) 1) := by
-    ext (r | r) (c | c) <;> simp [D, Matrix.vecMulVec_apply]
-  have hrank : D.rank = 1 := by
-    rw [hD]
-    exact Matrix.rank_vecMulVec_eq_one_of_isUnit (i := .inl ()) (j := .inr ())
-      (by simp [Matrix.vecMulVec_apply])
-  have h := finrank_homology_torusRho₂Rho₁TypeA_boundedTypeD_add_two_mul_rank
-    (rightHandedTrefoil R) (fun _ ↦ by simp) fun _ ↦ by simp
-  rw [hrank] at h
-  simp at h
-  omega
 
 end SimplifiedKnotComplex
 
