@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Measure.ResolventTransform.Expansion
 public import TauCeti.Probability.Distributions.Semicircle.Moments
 import Mathlib.Analysis.Analytic.Uniqueness
+import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.Complex.HalfPlane
 import Mathlib.Tactic.FieldSimp
@@ -56,7 +57,7 @@ and strictly increasing. These are the facts behind the outliers of spiked Wigne
 * `TauCeti.Probability.eq_resolventTransform_semicircleReal_iff`: in the upper half-plane, `m(z)`
   is the only root of the quadratic with positive imaginary part.
 * `TauCeti.Probability.deriv_resolventTransform_semicircleReal`: the derivative
-  `m'(z) = -m(z) / (2 v m(z) + (z - a))` off the real axis.
+  `m'(z) = -m(z) / (2 v m(z) + (z - a))` off the support.
 * `TauCeti.Probability.hasDerivWithinAt_resolventTransform_semicircleReal_variance`: Burgers'
   equation, the variance derivative of `m(z)` is `m(z) m'(z)`.
 * `TauCeti.Probability.resolventTransform_semicircleReal_zero_one_I`: for the standard law,
@@ -90,10 +91,12 @@ On the real half-line above the upper edge, `2 v m(x) + (x - a)` is continuous a
 `(x - a)² - 4 v > 0`, so it has constant sign there (`IsPreconnected.eq_or_eq_neg_of_sq_eq`); far
 from the edge the bound `m(x) ≥ -1 / (x - a - 2√v)` makes it positive. Differentiating the
 quadratic (`HasDerivAt.eq_neg_div_of_quadratic_eq_zero`) gives
-`m'(z) (2 v m(z) + (z - a)) = -m(z)`, both off the real axis and on the real axis off the support;
-the factor `2 v m(z) + (z - a)` cannot vanish, since `m(z) ≠ 0` there. The strict monotonicity on
-either side of the support is the case of `MeasureTheory.strictMonoOn_resolventTransform`, which
-holds for every nonzero finite measure.
+`m'(z) (2 v m(z) + (z - a)) = -m(z)` off the support, both for the complex transform and for the
+real transform on the real axis; the factor `2 v m(z) + (z - a)` cannot vanish, since `m(z) ≠ 0`
+there. The strict monotonicity on either side of the support is the case of
+`MeasureTheory.strictMonoOn_resolventTransform`, which holds for every nonzero finite measure.
+In the lower half-plane the variance statements follow from the upper half-plane ones by
+conjugation (`MeasureTheory.Measure.resolventTransform_conj`).
 
 ## References
 
@@ -106,7 +109,7 @@ public section
 noncomputable section
 
 open MeasureTheory Complex Set Filter
-open scoped NNReal Topology
+open scoped NNReal Topology ComplexConjugate
 
 namespace Real
 
@@ -308,17 +311,19 @@ private lemma im_two_mul_resolventTransform_semicircleReal_add_pos (hz : 0 < z.i
   simp only [add_im, sub_im, ofReal_im, sub_zero, im_ofReal_mul]
   linarith
 
-/-- Off the real axis the derivative of the transform `m` of `semicircleReal a v` is
+/-- Off the support the derivative of the transform `m` of `semicircleReal a v` is
 `m'(z) = -m(z) / (2 v m(z) + (z - a))`. -/
-theorem deriv_resolventTransform_semicircleReal (hz : z.im ≠ 0) :
+theorem deriv_resolventTransform_semicircleReal
+    (hz : z ∉ ((↑) : ℝ → ℂ) '' (semicircleReal a v).support) :
     deriv (resolventTransform (semicircleReal a v)) z =
       -resolventTransform (semicircleReal a v) z /
-        (2 * (v : ℂ) * resolventTransform (semicircleReal a v) z + (z - a)) :=
-  (hasDerivAt_resolventTransform_of_im_ne_zero hz).differentiableAt.hasDerivAt
-    |>.eq_neg_div_of_quadratic_eq_zero <| by
-      filter_upwards [(isOpen_ne_fun continuous_im continuous_const).mem_nhds hz] with w hw
-      exact resolventTransform_semicircleReal_quadratic_eq_zero fun ⟨y, _, hy⟩ ↦
-        hw (by rw [← hy, ofReal_im])
+        (2 * (v : ℂ) * resolventTransform (semicircleReal a v) z + (z - a)) := by
+  refine (hasDerivAt_resolventTransform z hz).differentiableAt.hasDerivAt
+    |>.eq_neg_div_of_quadratic_eq_zero ?_
+  rw [support_semicircleReal] at hz
+  filter_upwards [(isCompact_Icc.image continuous_ofReal).isClosed.isOpen_compl.mem_nhds hz]
+    with w hw
+  exact resolventTransform_semicircleReal_quadratic_eq_zero hw
 
 /-- At a point of the upper half-plane the transform of `semicircleReal a v` is continuous in the
 variance `v`. -/
@@ -328,24 +333,37 @@ theorem continuous_resolventTransform_semicircleReal_variance (hz : 0 < z.im) :
   rw [dist_eq_norm, NNReal.dist_eq, Real.coe_toNNReal _ (by positivity), ← div_eq_inv_mul]
   exact norm_resolventTransform_semicircleReal_sub_le hz v'
 
-/-- At a point of the upper half-plane the derivative of the transform of `semicircleReal a v` is
-continuous in the variance `v`. -/
-theorem continuous_deriv_resolventTransform_semicircleReal_variance (hz : 0 < z.im) :
+/-- At a nonreal point the derivative of the transform of `semicircleReal a v` is continuous in
+the variance `v`. -/
+theorem continuous_deriv_resolventTransform_semicircleReal_variance (hz : z.im ≠ 0) :
     Continuous fun v : ℝ≥0 ↦ deriv (resolventTransform (semicircleReal a v)) z := by
-  simp_rw [deriv_resolventTransform_semicircleReal hz.ne']
+  -- In the lower half-plane, conjugate the statement at `conj z`.
+  wlog hz' : 0 < z.im generalizing z
+  · refine (continuous_conj.comp (this (z := conj z) (by simpa using hz)
+      (by simpa using hz.lt_of_le (not_lt.1 hz')))).congr fun v ↦ ?_
+    simp [Measure.deriv_resolventTransform_conj]
+  replace hz := hz'
+  simp_rw [deriv_resolventTransform_semicircleReal (notMem_image_ofReal_of_im_ne_zero hz.ne')]
   have hm := continuous_resolventTransform_semicircleReal_variance (a := a) hz
   exact hm.neg.div ((continuous_const.mul (continuous_ofReal.comp NNReal.continuous_coe)).mul hm
     |>.add continuous_const) fun v ↦ fun h ↦
       (im_two_mul_resolventTransform_semicircleReal_add_pos hz).ne' (by rw [h, zero_im])
 
-/-- **Burgers' equation for the semicircle laws.** At a point `z` of the upper half-plane the
-transform `m_v(z)` of `semicircleReal a v` has right derivative `m_v(z) m_v'(z)` in the variance
-`v ≥ 0`. -/
-theorem hasDerivWithinAt_resolventTransform_semicircleReal_variance (hz : 0 < z.im) {u : ℝ}
+/-- **Burgers' equation for the semicircle laws.** At a nonreal point `z` the transform `m_v(z)`
+of `semicircleReal a v` has right derivative `m_v(z) m_v'(z)` in the variance `v ≥ 0`. -/
+theorem hasDerivWithinAt_resolventTransform_semicircleReal_variance (hz : z.im ≠ 0) {u : ℝ}
     (hu : 0 ≤ u) :
     HasDerivWithinAt (fun s : ℝ ↦ resolventTransform (semicircleReal a s.toNNReal) z)
       (resolventTransform (semicircleReal a u.toNNReal) z *
         deriv (resolventTransform (semicircleReal a u.toNNReal)) z) (Ici u) u := by
+  -- In the lower half-plane, conjugate the statement at `conj z`.
+  wlog hz' : 0 < z.im generalizing z
+  · convert (this (z := conj z) (by simpa using hz)
+      (by simpa using hz.lt_of_le (not_lt.1 hz'))).star using 1
+    · ext s
+      simp [Measure.resolventTransform_conj]
+    · simp [Measure.resolventTransform_conj, Measure.deriv_resolventTransform_conj]
+  replace hz := hz'
   set m : ℝ → ℂ := fun s ↦ resolventTransform (semicircleReal a s.toNNReal) z with hm_def
   have hmc : Continuous m :=
     (continuous_resolventTransform_semicircleReal_variance hz).comp continuous_real_toNNReal
@@ -365,7 +383,8 @@ theorem hasDerivWithinAt_resolventTransform_semicircleReal_variance (hz : 0 < z.
   have hval : resolventTransform (semicircleReal a u.toNNReal) z *
       deriv (resolventTransform (semicircleReal a u.toNNReal)) z =
         -m u ^ 2 / ((u : ℂ) * (m u + m u) + (z - a)) := by
-    rw [deriv_resolventTransform_semicircleReal hz.ne', Real.coe_toNNReal u hu]
+    rw [deriv_resolventTransform_semicircleReal (notMem_image_ofReal_of_im_ne_zero hz.ne'),
+      Real.coe_toNNReal u hu]
     ring
   rw [hval]
   refine HasDerivWithinAt.Ici_of_Ioi ((hasDerivWithinAt_iff_tendsto_slope' (lt_irrefl u)).2 ?_)

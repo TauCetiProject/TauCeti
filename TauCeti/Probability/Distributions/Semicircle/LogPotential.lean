@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Semicircle.ResolventTransform
+import TauCeti.Analysis.Calculus.Deriv.Quadratic
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
+import TauCeti.Basic.Complex.OfRealSub
 import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Basic
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 
@@ -120,26 +122,19 @@ private theorem m_ne_zero (hz : 0 < z.im) : m z ≠ 0 := by
   rw [hm] at h
   norm_num at h
 
-private theorem deriv_m_quad (hz : 0 < z.im) {d : ℂ} (hdm : HasDerivAt m d z) :
+private theorem deriv_m_quad (hz : z.im ≠ 0) {d : ℂ} (hdm : HasDerivAt m d z) :
     d * m z + m z * d + m z + z * d = 0 := by
-  have him : 0 < (2 * m z + z).im := by
-    have hm := im_resolventTransform_pos (μ := semicircleReal 0 1)
-      (IsProbabilityMeasure.ne_zero _) hz
-    have heq : (2 * m z + z).im = 2 * (m z).im + z.im := by simp
-    rw [heq]
-    linarith
-  have hne : 2 * m z + z ≠ 0 := fun h ↦ him.ne' (by rw [h, zero_im])
-  have hderiv : d = -m z / (2 * m z + z) := by
-    rw [← hdm.deriv]
-    simpa using deriv_resolventTransform_semicircleReal (a := 0) (v := 1) hz.ne'
-  have h := (eq_div_iff hne).mp hderiv
+  have h := hdm.mul_eq_neg_of_quadratic_eq_zero (b := 0) (c := 1) <| by
+    filter_upwards [(isOpen_ne_fun continuous_im continuous_const).mem_nhds hz] with w hw
+    simpa using resolventTransform_semicircleReal_quadratic_eq_zero (a := 0) (v := 1)
+      (notMem_image_ofReal_of_im_ne_zero hw)
   linear_combination h
 
 private theorem hasDerivAt_primitive (hz : 0 < z.im) :
     HasDerivAt primitive (-m z) z := by
   obtain ⟨d, hdm⟩ : ∃ d, HasDerivAt m d z :=
     ⟨_, hasDerivAt_resolventTransform_of_im_ne_zero (μ := semicircleReal 0 1) hz.ne'⟩
-  have hq0 := deriv_m_quad hz hdm
+  have hq0 := deriv_m_quad hz.ne' hdm
   have hm0 := m_ne_zero hz
   have hlog := HasDerivAt.clog (hdm.neg) (mem_slitPlane_neg_m hz)
   have hprod := (hasDerivAt_id z).mul hdm

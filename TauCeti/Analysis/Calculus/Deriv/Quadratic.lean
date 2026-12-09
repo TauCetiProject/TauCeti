@@ -22,6 +22,8 @@ both off the real axis and on the real axis off the support.
 
 ## Main results
 
+* `HasDerivAt.mul_eq_neg_of_quadratic_eq_zero`: the differentiated equation
+  `f'(w₀) (2 c f(w₀) + (w₀ - b)) = -f(w₀)`.
 * `HasDerivAt.eq_neg_div_of_quadratic_eq_zero`: `f'(w₀) = -f(w₀) / (2 c f(w₀) + (w₀ - b))`.
 -/
 
@@ -30,21 +32,29 @@ public section
 open Filter Topology
 
 /-- If `f` solves the quadratic `c f(w)² + (w - b) f(w) + 1 = 0` near `w₀` and has derivative
+`f'` at `w₀`, then differentiating the equation gives `f' (2 c f(w₀) + (w₀ - b)) = -f(w₀)`. -/
+theorem HasDerivAt.mul_eq_neg_of_quadratic_eq_zero {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {f : 𝕜 → 𝕜} {f' b c w₀ : 𝕜} (hf : HasDerivAt f f' w₀)
+    (hq : ∀ᶠ w in 𝓝 w₀, c * (f w * f w) + (w - b) * f w + 1 = 0) :
+    f' * (2 * c * f w₀ + (w₀ - b)) = -f w₀ := by
+  have hΦ := ((hf.mul hf).const_mul c).add (((hasDerivAt_id' w₀).sub_const b).mul hf)
+    |>.add_const 1
+  have h0 : HasDerivAt (fun w ↦ c * (f w * f w) + (w - b) * f w + 1) 0 w₀ :=
+    (hasDerivAt_const w₀ (0 : 𝕜)).congr_of_eventuallyEq hq
+  linear_combination hΦ.unique h0
+
+/-- If `f` solves the quadratic `c f(w)² + (w - b) f(w) + 1 = 0` near `w₀` and has derivative
 `f'` at `w₀`, then `f' = -f(w₀) / (2 c f(w₀) + (w₀ - b))`, and the denominator does not vanish. -/
 theorem HasDerivAt.eq_neg_div_of_quadratic_eq_zero {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     {f : 𝕜 → 𝕜} {f' b c w₀ : 𝕜} (hf : HasDerivAt f f' w₀)
     (hq : ∀ᶠ w in 𝓝 w₀, c * (f w * f w) + (w - b) * f w + 1 = 0) :
     f' = -f w₀ / (2 * c * f w₀ + (w₀ - b)) := by
-  have hΦ := ((hf.mul hf).const_mul c).add (((hasDerivAt_id' w₀).sub_const b).mul hf)
-    |>.add_const 1
-  have h0 : HasDerivAt (fun w ↦ c * (f w * f w) + (w - b) * f w + 1) 0 w₀ :=
-    (hasDerivAt_const w₀ (0 : 𝕜)).congr_of_eventuallyEq hq
-  -- Differentiating the quadratic gives `f' (2 c f + (w₀ - b)) + f = 0`; were the factor zero,
-  -- `f(w₀)` would vanish, against the quadratic at `w₀`.
+  have hmul := hf.mul_eq_neg_of_quadratic_eq_zero hq
+  -- Were the factor zero, `f(w₀)` would vanish, against the quadratic at `w₀`.
   have hne : 2 * c * f w₀ + (w₀ - b) ≠ 0 := fun h ↦ by
-    have hf0 : f w₀ = 0 := by linear_combination hΦ.unique h0 - f' * h
+    have hf0 : f w₀ = 0 := by linear_combination hmul - f' * h
     have hq0 := hq.self_of_nhds
     rw [hf0] at hq0
     simp at hq0
   rw [eq_div_iff hne]
-  linear_combination hΦ.unique h0
+  linear_combination hmul
