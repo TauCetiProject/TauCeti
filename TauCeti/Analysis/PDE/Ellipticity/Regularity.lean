@@ -186,11 +186,8 @@ form are `K`-Lipschitz on `s`. -/
 theorem lipschitzOnWith_apply_apply_of_matrixBilinearForm {X : Type*} [PseudoEMetricSpace X]
     {a : X → Matrix n n ℝ} {s : Set X} {K : ℝ≥0}
     (hK : LipschitzOnWith K (fun x => matrixBilinearForm (a x)) s) (i j : n) :
-    LipschitzOnWith K (fun x => a x i j) s := by
-  classical
-  simpa only [matrixBilinearForm_apply, PiLp.ofLp_single, mulVec_single_one, single_one_dotProduct,
-    col_apply, PiLp.nnNorm_single, nnNorm_one, mul_one] using
-    lipschitzOnWith_matrixBilinearForm_apply_apply hK (EuclideanSpace.single i 1) (.single j 1)
+    LipschitzOnWith K (fun x => a x i j) s :=
+  holderOnWith_one.1 (holderOnWith_apply_apply_of_matrixBilinearForm (holderOnWith_one.2 hK) i j)
 
 /-- If `a` is uniformly elliptic on `s` with lower constant `λ` and `x ↦ a(x)` is `K`-Lipschitz on
 `s` as a bilinear form, then for `w ≠ 0` the reciprocal `x ↦ a(x)(w, w)⁻¹` is
