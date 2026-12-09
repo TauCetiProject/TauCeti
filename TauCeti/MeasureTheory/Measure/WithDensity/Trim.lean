@@ -21,7 +21,10 @@ has arbitrarily small integral off some `m`-measurable set of finite measure
 Mathlib's `exists_setLIntegral_compl_lt`. Comparing two densities on the sets of `m` compares their
 integrals against every `m`-measurable multiplier
 (`MeasureTheory.lintegral_mul_le_lintegral_mul_of_forall_setLIntegral_le`), with no σ-finiteness
-of `μ` on `m`.
+of `μ` on `m`. If `X` is an `m`-measurable density of `μ` with respect to `ν` on `m`, lower
+integrals of `m`-measurable functions against `μ` over `m`-measurable sets are lower integrals
+against `ν` weighted by `X`
+(`MeasureTheory.setLIntegral_eq_setLIntegral_mul_of_forall_setLIntegral_eq`).
 -/
 
 public section
@@ -90,5 +93,20 @@ theorem lintegral_mul_le_lintegral_mul_of_forall_setLIntegral_le (hm : m ≤ m0)
     simp only [Pi.mul_apply, mul_comm]
   rw [key f hf, key g hg]
   exact lintegral_mono' hle le_rfl
+
+/-- If `X` is an `m`-measurable density of `μ` with respect to `ν` on a sub-σ-algebra `m`, then
+the lower integral against `μ` of an `m`-measurable function over an `m`-measurable set is its
+lower integral against `ν` weighted by `X`. -/
+theorem setLIntegral_eq_setLIntegral_mul_of_forall_setLIntegral_eq (hm : m ≤ m0)
+    {μ ν : Measure α} {X : α → ℝ≥0∞} (hXm : Measurable[m] X)
+    (hX : ∀ s, MeasurableSet[m] s → μ s = ∫⁻ x in s, X x ∂ν) {f : α → ℝ≥0∞}
+    (hf : Measurable[m] f) {s : Set α} (hs : MeasurableSet[m] s) :
+    ∫⁻ x in s, f x ∂μ = ∫⁻ x in s, f x * X x ∂ν := by
+  have htrim : μ.trim hm = (ν.trim hm).withDensity X := by
+    refine @Measure.ext α m _ _ fun t ht ↦ ?_
+    rw [trim_measurableSet_eq _ ht, withDensity_apply _ ht, hX t ht, setLIntegral_trim _ hXm ht]
+  rw [← setLIntegral_trim hm hf hs, htrim, setLIntegral_withDensity_eq_setLIntegral_mul _ hXm hf hs,
+    setLIntegral_trim hm (hXm.mul hf) hs]
+  simp_rw [Pi.mul_apply, mul_comm]
 
 end MeasureTheory

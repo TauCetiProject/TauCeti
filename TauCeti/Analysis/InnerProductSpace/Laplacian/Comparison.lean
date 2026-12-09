@@ -38,6 +38,8 @@ frontier, so a harmonic function is bounded by the supremum of `|·|` over `fron
   bound its absolute value respects on `frontier K`.
 * `TauCeti.laplacian_add_mul_sub_norm_sub_sq_div`: the barrier
   `ε + C (R² - ‖y - y₀‖²) / (2 dim E)` has Laplacian `-C`.
+* `TauCeti.le_add_mul_sq_sub_div_of_neg_le_laplacian`: a function with `Δ v ≥ -C` on a ball of
+  radius `R` about `c` and `v ≤ M` on its sphere is at most `M + C (R² - ‖x - c‖²) / (2 dim E)`.
 * `TauCeti.abs_le_add_mul_sq_div_of_abs_laplacian_le`: a function with `|Δ u| ≤ C` on a ball of
   radius `R` and `|u| ≤ ε` outside it is bounded by `ε + C R² / (2 dim E)`.
 -/
@@ -191,6 +193,29 @@ theorem laplacian_add_mul_sub_norm_sub_sq_div (ε C R : ℝ) (y₀ y : E) :
   simp [laplacian_norm_sub_sq]
   field_simp
 
+/-- **A lower bound on the Laplacian bounds a function above on a ball.** Let `v` be continuous on
+the closed ball of radius `R` about `c` and `C²` on the open ball, with `Δ v ≥ -C` there, and
+suppose `v ≤ M` on the sphere. Then `v x ≤ M + C (R² - ‖x - c‖²) / (2 dim E)` on the closed ball,
+in particular `v ≤ M + C R² / (2 dim E)` when `C ≥ 0`. -/
+theorem le_add_mul_sq_sub_div_of_neg_le_laplacian {v : E → ℝ} {c : E} {M : ℝ}
+    (hcont : ContinuousOn v (Metric.closedBall c R))
+    (hv : ∀ x ∈ Metric.ball c R, ContDiffAt ℝ 2 v x)
+    (hΔ : ∀ x ∈ Metric.ball c R, -C ≤ Δ v x) (hM : ∀ x ∈ Metric.sphere c R, v x ≤ M) {x : E}
+    (hx : x ∈ Metric.closedBall c R) :
+    v x ≤ M + C * (R ^ 2 - ‖x - c‖ ^ 2) / (2 * Module.finrank ℝ E) := by
+  -- Compare `v` with the barrier `g y = M + C (R² - ‖y - c‖²) / (2 dim E)`, which has `Δ g = -C`.
+  set g : E → ℝ := fun y ↦ M + C * (R ^ 2 - ‖y - c‖ ^ 2) / (2 * Module.finrank ℝ E) with hg
+  have hgd : ContDiff ℝ 2 g :=
+    contDiff_const.add ((contDiff_const.mul (contDiff_const.sub
+      ((contDiff_norm_sq ℝ).comp (contDiff_id.sub contDiff_const)))).div_const _)
+  have hint : interior (Metric.closedBall c R) = Metric.ball c R := interior_closedBall' c R
+  refine le_of_laplacian_le_of_le_frontier (g := g) (isCompact_closedBall c R) hcont
+    hgd.continuous.continuousOn (fun y hy ↦ hv y (hint ▸ hy)) (fun y _ ↦ hgd.contDiffAt)
+    (fun y hy ↦ by rw [hg, laplacian_add_mul_sub_norm_sub_sq_div]; exact hΔ y (hint ▸ hy))
+    (fun y hy ↦ ?_) hx
+  have hy : y ∈ Metric.sphere c R := Metric.frontier_closedBall_subset_sphere hy
+  simpa [hg, mem_sphere_iff_norm.1 hy] using hM y hy
+
 /-- **A bounded Laplacian and smallness outside a ball bound a function.** Let `u` be continuous
 on the closed ball of radius `R ≥ 0` about the origin and `C²` on the open ball, with `|Δ u| ≤ C`
 there, and suppose `|u| ≤ ε` wherever `‖x‖ ≥ R`. Then `|u| ≤ ε + C R² / (2 dim E)` everywhere.
@@ -207,43 +232,27 @@ theorem abs_le_add_mul_sq_div_of_abs_laplacian_le (hR : 0 ≤ R)
   swap
   · -- Outside the open ball the bound is the hypothesis, as `C ≥ 0`.
     exact (hout x hx).trans (le_add_of_nonneg_right (by positivity))
-  have hxb : x ∈ Metric.ball (0 : E) R := by simpa using hx
-  have hd : (0 : ℝ) < 2 * Module.finrank ℝ E := by
-    have := Module.finrank_pos (R := ℝ) (M := E)
-    positivity
-  -- The barrier `g y = ε + C (R² - ‖y‖²) / (2 dim E)` has `Δ g = -C`.
-  set g : E → ℝ := fun y ↦ ε + C * (R ^ 2 - ‖y‖ ^ 2) / (2 * Module.finrank ℝ E) with hg
-  have hgd : ContDiff ℝ 2 g :=
-    contDiff_const.add ((contDiff_const.mul (contDiff_const.sub (contDiff_norm_sq ℝ))).div_const _)
-  have hgΔ (y : E) : Δ g y = -C := by simpa using laplacian_add_mul_sub_norm_sub_sq_div ε C R 0 y
-  have hK : IsCompact (Metric.closedBall (0 : E) R) := isCompact_closedBall 0 R
-  have hfr {y : E} (hy : y ∈ frontier (Metric.closedBall (0 : E) R)) : ‖y‖ = R := by
-    simpa using Metric.frontier_closedBall_subset_sphere hy
-  have hgfr {y : E} (hy : y ∈ frontier (Metric.closedBall (0 : E) R)) : g y = ε := by
-    simp [hg, hfr hy]
-  have hint : interior (Metric.closedBall (0 : E) R) = Metric.ball 0 R := interior_closedBall' 0 R
-  have hxK : x ∈ Metric.closedBall (0 : E) R := Metric.ball_subset_closedBall hxb
+  have hxK : x ∈ Metric.closedBall (0 : E) R := by simpa using hx.le
   -- A function with `Δ v ≥ -C` on the ball and `v ≤ ε` outside it lies below the barrier.
   have hside (v : E → ℝ) (hvc : ContinuousOn v (Metric.closedBall 0 R))
       (hv : ∀ y ∈ Metric.ball (0 : E) R, ContDiffAt ℝ 2 v y)
       (hvΔ : ∀ y ∈ Metric.ball (0 : E) R, -C ≤ Δ v y) (hvout : ∀ y, R ≤ ‖y‖ → v y ≤ ε) :
-      v x ≤ g x :=
-    le_of_laplacian_le_of_le_frontier hK hvc hgd.continuous.continuousOn
-      (fun y hy ↦ hv y (hint ▸ hy)) (fun y _ ↦ hgd.contDiffAt)
-      (fun y hy ↦ by rw [hgΔ]; exact hvΔ y (hint ▸ hy))
-      (fun y hy ↦ (hvout y (hfr hy).ge).trans (hgfr hy).ge) hxK
-  have hup : u x ≤ g x := hside u hcont hu (fun y hy ↦ neg_le_of_abs_le (hΔ y hy))
+      v x ≤ ε + C * (R ^ 2 - ‖x‖ ^ 2) / (2 * Module.finrank ℝ E) := by
+    have h := le_add_mul_sq_sub_div_of_neg_le_laplacian hvc hv hvΔ
+      (fun y hy ↦ hvout y (mem_sphere_zero_iff_norm.1 hy).ge) hxK
+    rwa [sub_zero] at h
+  have hup := hside u hcont hu (fun y hy ↦ neg_le_of_abs_le (hΔ y hy))
     (fun y hy ↦ (le_abs_self _).trans (hout y hy))
-  have hlo : -u x ≤ g x := hside (-u) hcont.neg (fun y hy ↦ (hu y hy).neg)
+  have hlo := hside (-u) hcont.neg (fun y hy ↦ (hu y hy).neg)
     (fun y hy ↦ by
       rw [laplacian_neg, Pi.neg_apply, neg_le_neg_iff]
       exact le_of_abs_le (hΔ y hy))
     (fun y hy ↦ (neg_le_abs _).trans (hout y hy))
-  have hgx : g x ≤ ε + C * R ^ 2 / (2 * Module.finrank ℝ E) := by
-    simp only [hg]
+  have hgx : ε + C * (R ^ 2 - ‖x‖ ^ 2) / (2 * Module.finrank ℝ E) ≤
+      ε + C * R ^ 2 / (2 * Module.finrank ℝ E) := by
     gcongr
     nlinarith [norm_nonneg x]
-  exact abs_le.2 ⟨by linarith, hup.trans hgx⟩
+  exact abs_le.2 ⟨by simp only [Pi.neg_apply] at hlo; linarith, hup.trans hgx⟩
 
 end BallBound
 

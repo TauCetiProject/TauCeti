@@ -43,7 +43,8 @@ Weyl-invariant.
 
 ## Main results
 
-* `RootPairing.isRegularWeight_smul`: regularity is invariant under the Weyl group.
+* `RootPairing.isRegularWeight_smul` and `RootPairing.isRegularWeight_neg`: regularity is
+  invariant under the Weyl group and under negation.
 * `RootPairing.IsRegularWeight.ne_zero`: if there is a root, a regular weight is nonzero.
 * `RootPairing.smul_dominantChamber` and `RootPairing.smul_openDominantChamber`: an automorphism
   of the root pairing carries both chambers of a base to those of the transported base.
@@ -152,6 +153,11 @@ lemma isRegularWeight_smul (w : P.weylGroup) (x : M) :
   simpa only [isRegularWeight_iff, _root_.Equiv.symm_symm, coroot'_weylGroupToPerm_smul] using
     (P.weylGroupToPerm w).symm.forall_congr_left
       (p := fun i ↦ P.coroot' i (w • x) ≠ 0)
+
+/-- **Regularity is invariant under negation**: the coroot functionals are linear. -/
+@[simp]
+lemma isRegularWeight_neg (x : M) : IsRegularWeight P (-x) ↔ IsRegularWeight P x := by
+  simp only [isRegularWeight_iff, map_neg, neg_ne_zero]
 
 /-! ### The dominant chamber -/
 
