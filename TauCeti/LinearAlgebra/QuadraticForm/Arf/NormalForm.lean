@@ -13,26 +13,24 @@ import TauCeti.Data.ZMod.Two
 import TauCeti.LinearAlgebra.QuadraticForm.Arf.FiniteField
 import TauCeti.LinearAlgebra.QuadraticForm.Binary.FiniteField
 import TauCeti.LinearAlgebra.QuadraticForm.Prod
-import TauCeti.LinearAlgebra.QuadraticForm.Witt.Nonsingular
 
 /-!
-# Arf's isometry classification over a finite field of characteristic two
+# Normal forms of nonsingular quadratic forms over a finite field of characteristic two
 
 Let `k` be a finite field of characteristic two, viewed as an algebra over `ZMod 2`. A
 finite-dimensional quadratic form over `k` is nonsingular when its polar form is nondegenerate.
 Over `k` the Arf invariant is the absolute-trace invariant `QuadraticMap.traceArf` in `ZMod 2`.
-This file proves that nonsingular forms of equal dimension are isometric exactly when their
-invariants agree, and that every nonsingular form is an orthogonal sum of hyperbolic planes and
-at most one anisotropic plane `[1, c]`.
+This file proves that every nonsingular form is an orthogonal sum of hyperbolic planes and at most
+one anisotropic plane `[1, c]`.
 
-The isometry criterion follows from Witt cancellation: if `Q₁` and `Q₂` have equal dimension and
-equal invariants, then `Q₂ ⊥ Q₁` has invariant `0`, so it is hyperbolic, as is `Q₂ ⊥ Q₂`, and
-`Q₂` cancels.
+A form with invariant `0` is a sum of hyperbolic planes
+(`QuadraticMap.traceArf_eq_zero_iff_equivalent_pi_binaryQuadraticForm_zero`). A form with
+invariant `1` has the invariant of `[1, c]` plus hyperbolic planes for each `c` with `Tr c = 1`,
+so Arf's theorem `QuadraticMap.equivalent_iff_finrank_eq_and_traceArf_eq` makes the two forms
+isometric.
 
 ## Main statements
 
-* `QuadraticMap.equivalent_iff_finrank_eq_and_traceArf_eq`: **Arf's classification**, two
-  nonsingular forms are isometric exactly when they have the same dimension and invariant.
 * `QuadraticMap.traceArf_eq_one_iff_equivalent_binaryQuadraticForm_one_prod_pi`: a form of
   dimension `2 * (m + 1)` has invariant `1` exactly when it is isometric to `[1, c]` plus `m`
   hyperbolic planes, for any `c` with `Tr c = 1`.
