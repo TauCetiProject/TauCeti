@@ -44,8 +44,8 @@ The two inequalities of Gallai's identity come from two constructions, neither o
 
 ## Main results
 
-* `SimpleGraph.exists_isMatching_subset_encard_le`: a finite set of edges contains a matching that
-  is large compared to the number of vertices it meets.
+* `SimpleGraph.exists_isMatching_subset_encard_le`: a set of edges contains a matching that is
+  large compared to the number of vertices it meets.
 * `SimpleGraph.edgeCoverNum_eq_top_iff`: the edge cover number is `⊤` exactly when `G` has an
   isolated vertex or `V` is infinite.
 * `SimpleGraph.matchingNum_add_edgeCoverNum`: **Gallai's identity** `ν(G) + ρ(G) = n` for a graph
@@ -113,14 +113,17 @@ theorem exists_isEdgeCover_iff : (∃ F, G.IsEdgeCover F) ↔ ∀ v, ∃ w, G.Ad
   ⟨fun ⟨_, hF⟩ ↦ isEdgeCover_edgeSet_iff.1 ⟨subset_rfl,
     fun v ↦ (hF.2 v).imp fun _ he ↦ ⟨hF.1 he.1, he.2⟩⟩, fun h ↦ ⟨_, isEdgeCover_edgeSet_iff.2 h⟩⟩
 
-/-! ### Matchings inside a finite set of edges -/
+/-! ### Matchings inside a set of edges -/
 
-/-- Every finite set `F` of edges of `G` contains a matching `M` such that the set of vertices lying
-on an edge of `F` has at most `|M| + |F|` elements. -/
-theorem exists_isMatching_subset_encard_le {F : Set (Sym2 V)} (hFG : F ⊆ G.edgeSet)
-    (hF : F.Finite) :
+/-- Every set `F` of edges of `G` contains a matching `M` such that the set of vertices lying on an
+edge of `F` has at most `|M| + |F|` elements. -/
+theorem exists_isMatching_subset_encard_le {F : Set (Sym2 V)} (hFG : F ⊆ G.edgeSet) :
     ∃ M : G.Subgraph, M.IsMatching ∧ M.edgeSet ⊆ F ∧
       {v | ∃ e ∈ F, v ∈ e}.encard ≤ M.edgeSet.encard + F.encard := by
+  obtain hF | hF := F.finite_or_infinite
+  swap
+  · -- An infinite `F` has `F.encard = ⊤`, so the empty matching works.
+    exact ⟨⊥, Subgraph.isMatching_bot, by simp, by simp [hF.encard_eq]⟩
   induction F, hF using Set.Finite.induction_on_subset with
   | empty => exact ⟨⊥, Subgraph.isMatching_bot, by simp, by simp⟩
   | @insert e t _ _ het ih =>
@@ -171,11 +174,9 @@ theorem exists_isMatching_subset_encard_le {F : Set (Sym2 V)} (hFG : F ⊆ G.edg
 theorem IsEdgeCover.exists_isMatching_subset_card_le {F : Set (Sym2 V)} (hF : G.IsEdgeCover F) :
     ∃ M : G.Subgraph, M.IsMatching ∧ M.edgeSet ⊆ F ∧
       ENat.card V ≤ M.edgeSet.encard + F.encard := by
-  obtain hfin | hinf := F.finite_or_infinite
-  · obtain ⟨M, hM, hMF, hcard⟩ := exists_isMatching_subset_encard_le hF.1 hfin
-    rw [eq_univ_of_forall (s := {v | ∃ e ∈ F, v ∈ e}) hF.2, encard_univ] at hcard
-    exact ⟨M, hM, hMF, hcard⟩
-  · exact ⟨⊥, Subgraph.isMatching_bot, by simp, by simp [hinf.encard_eq]⟩
+  obtain ⟨M, hM, hMF, hcard⟩ := exists_isMatching_subset_encard_le hF.1
+  rw [eq_univ_of_forall (s := {v | ∃ e ∈ F, v ∈ e}) hF.2, encard_univ] at hcard
+  exact ⟨M, hM, hMF, hcard⟩
 
 /-- For every edge cover `F` of `G`, the number of vertices is at most `ν(G) + |F|`. -/
 theorem IsEdgeCover.card_le_matchingNum_add_encard {F : Set (Sym2 V)} (hF : G.IsEdgeCover F) :
