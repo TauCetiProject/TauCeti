@@ -93,15 +93,16 @@ and in every dimension; for continuous `A` it is Gilbarg–Trudinger's Lemma 9.1
   the estimate `‖u‖ ≤ C (‖L u‖ + ‖u‖_{Lᵖ})`, uniform in the VMO modulus
   (`TauCeti.PDE.exists_norm_le_of_vmoModulus_le_of_lipschitzWith_fderiv_graph`), this gives the
   estimate uniform in the VMO modulus.
-* **Uniformity for every exponent.** For `p < n + 1` the compact error is removed by compactness
-  in the coefficients. If the estimate failed for a modulus `η`, there would be fields `Aₖ`,
-  zero-order coefficients `cₖ` and solutions `vₖ` with `‖vₖ‖_{W^{2,p}(Ω)} = 1` and data
-  `fₖ → 0` in `Lᵖ(Ω)`. Along a subsequence, `Aₖ → A₀` almost everywhere for a field `A₀` of the
-  same class (`TauCeti.PDE.exists_memVMO_and_subseq_tendsto_ae_of_vmoModulus_le`), `cₖ → c`
-  weak-* in `L^∞(Ω)` with `-κ ≤ c ≤ 0`
+* **Uniformity for every exponent.** For every `1 < p < ∞` (in particular below `n + 1`, where the
+  ABP route is unavailable), the compact error is removed by compactness in the coefficients. If
+  the estimate failed for a modulus `η`, there would be fields `Aₖ`, zero-order coefficients `cₖ`
+  and solutions `vₖ` with `‖vₖ‖_{W^{2,p}(Ω)} = 1` and data `fₖ → 0` in `Lᵖ(Ω)`. Along a
+  subsequence, `Aₖ → A₀` almost everywhere for a field `A₀` of the same class
+  (`TauCeti.PDE.exists_memVMO_and_subseq_tendsto_ae_of_vmoModulus_le`), `cₖ → c` weak-* in
+  `L^∞(Ω)` with `-κ ≤ c ≤ 0`
   (`MeasureTheory.Lp.exists_strictMono_tendsto_integral_mul_of_eLpNorm_le`), and `vₖ → v`
-  weakly in `W^{2,p}(Ω)`, which is reflexive, and in `Lᵖ(Ω)` by Rellich–Kondrachov. Moving
-  `cₖ vₖ` to the right, the equation passes to the limit
+  weakly in `W^{2,p}(Ω)`, which is reflexive, and strongly in `Lᵖ(Ω)` by Rellich–Kondrachov.
+  Moving `cₖ vₖ` to the right, the equation passes to the limit
   (`TauCeti.ae_traceCLM_comp_add_mul_eq_of_tendsto`), so `v` solves the
   homogeneous problem with coefficients `A₀`, `c` and is `0` by uniqueness. Then `‖vₖ‖_{Lᵖ} → 0`,
   contradicting `1 = ‖vₖ‖ ≤ C (‖fₖ‖ + ‖vₖ‖_{Lᵖ})`.

@@ -119,9 +119,9 @@ theorem ae_traceCLM_comp_iteratedGradient_eq_of_tendsto_toWeakSpace (hp : 1 < p)
   exact integral_congr_ae (ae_restrict_of_ae ((heq n).mono fun x hx ↦ hx.symm))
 
 /-- **Weak limits of strong solutions with a weak-* convergent zero-order coefficient.** Let
-`1 < p`, let `Ω` have finite measure, let `wₖ → u₀` weakly in `W^{2,p}(Ω)` and in `Lᵖ(Ω)`, let the
-coefficient fields `Aₖ` be bounded by `Λ` and converge almost everywhere on `Ω` to `A₀`, and let
-`|cₖ| ≤ κ` converge weak-* in `L^∞(Ω)` to `H` with `|H| ≤ κ`. If
+`1 < p`, let `Ω` have finite measure, let `wₖ → u₀` weakly in `W^{2,p}(Ω)` with values `wₖ → u₀`
+strongly in `Lᵖ(Ω)`, let the coefficient fields `Aₖ` be bounded by `Λ` and converge almost
+everywhere on `Ω` to `A₀`, and let `|cₖ| ≤ κ` converge weak-* in `L^∞(Ω)` to `H` with `|H| ≤ κ`. If
 `tr (Aₖ ∘ D²wₖ) + cₖ wₖ = fₖ` almost everywhere on `Ω` with `fₖ → f₀` weakly in `Lᵖ(Ω)`, then
 `tr (A₀ ∘ D²u₀) + H u₀ = f₀` almost everywhere on `Ω`. -/
 theorem ae_traceCLM_comp_add_mul_eq_of_tendsto (hp : 1 < p)
