@@ -19,6 +19,7 @@ import TauCeti.Data.Nat.Factorial.Field
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Distributions.Poisson.Tail
+import TauCeti.Probability.UniformSampling
 
 /-!
 # The Erlang loss system
@@ -321,7 +322,7 @@ theorem tendsto_erlangB_mul_of_one_lt (ha : 1 < a) :
         (p := fun c => c) hy 0 j).mul_const (a⁻¹ ^ j)
     · rw [norm_of_nonneg (by positivity)]
       refine mul_le_of_le_one_left (by positivity) ?_
-      exact div_le_one_of_le₀ (by exact_mod_cast Nat.descFactorial_le_pow c j) (by positivity)
+      exact Probability.descFactorial_div_pow_le_one j c
   rw [tsum_geometric_of_lt_one hr0 hr1] at hlim
   have h := hlim.inv₀ (inv_ne_zero (sub_pos.2 hr1).ne')
   rw [inv_inv] at h
