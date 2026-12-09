@@ -46,11 +46,26 @@ def innerConjCoeff (A : Rep k G) : A ⟶ res φ A :=
     congr 1
     group⟩
 
+/-- The underlying linear map of the inner coefficient morphism is `A.ρ g⁻¹`. -/
+@[simp]
+theorem innerConjCoeff_hom_toLinearMap (A : Rep k G) :
+    (innerConjCoeff g φ hφ A).hom.toLinearMap = A.ρ g⁻¹ := by
+  rfl
+
 /-- The inner homological coefficient morphism acts by `A.ρ g⁻¹`. -/
 @[simp]
 theorem innerConjCoeff_hom_apply (A : Rep k G) (a : A) :
     (innerConjCoeff g φ hφ A).hom a = A.ρ g⁻¹ a := by
   rfl
+
+/-- Inner coefficient maps are natural in the coefficient representation. -/
+private theorem innerConjCoeff_naturality {X Y : Rep k G} (f : X ⟶ Y) :
+    f ≫ innerConjCoeff g φ hφ Y = innerConjCoeff g φ hφ X ≫ resMap φ f := by
+  ext a
+  simp only [Rep.hom_comp, Representation.IntertwiningMap.comp_toLinearMap,
+    LinearMap.coe_comp, Function.comp_apply, resMap_hom_toLinearMap]
+  rw [innerConjCoeff_hom_apply, innerConjCoeff_hom_apply]
+  exact hom_comm_apply f g⁻¹ a
 
 /-- The inner coefficient maps give a morphism to the restricted short complex. -/
 private def innerConjCoeffShortComplex (X : ShortComplex (Rep k G)) :
@@ -58,20 +73,8 @@ private def innerConjCoeffShortComplex (X : ShortComplex (Rep k G)) :
   τ₁ := innerConjCoeff g φ hφ X.X₁
   τ₂ := innerConjCoeff g φ hφ X.X₂
   τ₃ := innerConjCoeff g φ hφ X.X₃
-  comm₁₂ := by
-    ext a
-    simp only [ShortComplex.map_X₁, Rep.hom_comp, Representation.IntertwiningMap.comp_toLinearMap,
-      LinearMap.coe_comp, Representation.IntertwiningMap.coe_toLinearMap, Function.comp_apply,
-      ShortComplex.map_X₂, ShortComplex.map_f, resMap_hom_toLinearMap]
-    rw [innerConjCoeff_hom_apply, innerConjCoeff_hom_apply]
-    exact hom_comm_apply X.f g⁻¹ a
-  comm₂₃ := by
-    ext a
-    simp only [ShortComplex.map_X₂, Rep.hom_comp, Representation.IntertwiningMap.comp_toLinearMap,
-      LinearMap.coe_comp, Representation.IntertwiningMap.coe_toLinearMap, Function.comp_apply,
-      ShortComplex.map_X₃, ShortComplex.map_g, resMap_hom_toLinearMap]
-    rw [innerConjCoeff_hom_apply, innerConjCoeff_hom_apply]
-    exact hom_comm_apply X.g g⁻¹ a
+  comm₁₂ := innerConjCoeff_naturality g φ hφ X.f
+  comm₂₃ := innerConjCoeff_naturality g φ hφ X.g
 
 /-- The inner pair is the identity on degree-zero homology. -/
 private theorem map_innerConjCoeff_zero (A : Rep k G) :
