@@ -149,10 +149,8 @@ noncomputable def fundamentalIntertwiningMap [CompleteSpace E] {K : Subgroup G} 
     isIntertwining' k := LinearMap.ext fun ξ ↦ by
       have hk : Subgroup.inclusion hKx k = ⟨k, hKx k.property⟩ :=
         Subtype.ext (Subgroup.coe_inclusion hKx k)
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, MonoidHom.comp_apply, MonoidHom.comp_apply,
-        hk, ContRepresentation.toRepresentation_apply, Subgroup.coe_subtype,
+      simp only [LinearMap.comp_apply, MonoidHom.comp_apply, hk, Subgroup.coe_subtype,
         Lie.adjointRepresentation_apply, InfinitesimalAction.eval_apply,
-        InfinitesimalAction.eval_apply, InfinitesimalAction.fundamental_apply,
         InfinitesimalAction.fundamental_apply]
       exact (tangentRepresentation_fundamentalVectorField hd ⟨k, hKx k.property⟩ ξ).symm }
 
@@ -164,8 +162,7 @@ theorem fundamentalIntertwiningMap_apply [CompleteSpace E] {K : Subgroup G} {x :
     (hd : ∀ g ∈ MulAction.stabilizer G x, MDifferentiableAt I' I' (fun y : M ↦ g • y) x)
     (ξ : GroupLieAlgebra I G) :
     fundamentalIntertwiningMap I hKx hd ξ = fundamentalVectorField I' ξ x := by
-  rw [← Representation.IntertwiningMap.toLinearMap_apply, fundamentalIntertwiningMap,
-    InfinitesimalAction.eval_apply, InfinitesimalAction.fundamental_apply]
+  simp [fundamentalIntertwiningMap]
 
 /-- **Fixed orbit directions of a compact subgroup.** Let `x` be a point fixed by a compact subgroup
 `K` of `G`, and let `𝔞` be a subspace of the Lie algebra invariant under the adjoint action of `K`.
@@ -188,8 +185,8 @@ theorem map_eval_inf_fixedTangentSubspace_eq {K : Subgroup G} (hK : IsCompact (K
   have hd : ∀ g ∈ MulAction.stabilizer G x, MDifferentiableAt I' I' (fun y : M ↦ g • y) x :=
     fun g _ ↦ (ContMDiffSMul.contMDiff_const_smul (I := I) (n := ∞) g).mdifferentiableAt (by simp)
   have heval (ξ : GroupLieAlgebra I G) :
-      (InfinitesimalAction.fundamental I G I' M).eval x ξ = fundamentalVectorField I' ξ x := by
-    rw [InfinitesimalAction.eval_apply, InfinitesimalAction.fundamental_apply]
+      (InfinitesimalAction.fundamental I G I' M).eval x ξ = fundamentalVectorField I' ξ x :=
+    fundamentalIntertwiningMap_apply hKx hd ξ
   have := Lie.isSemisimpleRepresentation_adjointRepresentation_comp_subtype (I := I) hK
   have : 𝔞.toRepresentation.IsSemisimpleRepresentation :=
     𝔞.subtype.isSemisimpleRepresentation_of_injective 𝔞.subtype_injective
@@ -200,6 +197,8 @@ theorem map_eval_inf_fixedTangentSubspace_eq {K : Subgroup G} (hK : IsCompact (K
         mfderiv I' I' (fun y : M ↦ (k : G) • y) x v := by
     rw [MonoidHom.comp_apply, ContRepresentation.toRepresentation_apply,
       tangentRepresentation_apply, Subgroup.coe_inclusion]
+    -- Definitional: the representation types the differential as an endomorphism of `T_x M`,
+    -- while `mfderiv` lands in `T_{k • x} M`; both tangent spaces are the model space `E'`.
     rfl
   have hf (η : 𝔞.toSubmodule) :
       f.toLinearMap η = fundamentalVectorField I' (η : GroupLieAlgebra I G) x := by
