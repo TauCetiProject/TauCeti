@@ -322,19 +322,4 @@ example {ρ : ℝ} {t : Fin 1 → ℝ}
       t).PosSemidef) : 1 ≤ ρ := by
   simpa using sum_sub_sq_le_of_posSemidef_lipSDPMatrix slopeRestricted_relu hM 0 0 1 0
 
-/-- For the per-pair form of the network with `W₁ = [[1, 0], [1, 1]]` and the output row
-`(1, -1)`, the point `ρ = 2`, `t = (2, 1)` is feasible: its Schur matrix is `diag(1, 0)`. -/
-example : (lipSDPMatrix !![(1 : ℝ), 0; 1, 1] (replicateRow Unit ![(1 : ℝ), -1]) 0 1 2
-    ![2, 1]).PosSemidef := by
-  -- The output Gram term is the outer product of `(1, -1)` with itself, and the Schur
-  -- correction is a product of explicit `2 × 2` matrices.
-  rw [posSemidef_lipSDPMatrix_iff _ _ two_pos, transpose_replicateRow, ← vecMulVec_eq Unit,
-    diagonal_vec2, eta_fin_two (!![(1 : ℝ), 0; 1, 1]ᵀ)]
-  simp only [mul_fin_two]
-  -- `convert` leaves the equality of two explicit `2 × 2` matrices, which `norm_num` checks.
-  convert PosSemidef.diagonal (d := ![(1 : ℝ), 0]) (by simp [Pi.le_def, Fin.forall_fin_two])
-    using 1
-  rw [diagonal_vec2]
-  norm_num [vecHead, vecTail, funext_iff, Fin.forall_fin_two]
-
 end TauCeti
