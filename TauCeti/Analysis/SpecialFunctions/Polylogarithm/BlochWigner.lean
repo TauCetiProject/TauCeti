@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Lobachevsky
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.CatalanConstant
 import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
@@ -25,11 +26,14 @@ import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Reflection
 
 The Bloch–Wigner function is `D(z) = Im Li₂(z) + arg (1 - z) log |z|`, built from the principal
 dilogarithm `TauCeti.Polylog.polylog 2` and Mathlib's principal argument. Classically, unlike
-`Li₂` it is single-valued: it is continuous on the Riemann sphere and satisfies the five-term
-relation exactly, which makes it the regulator of weight two, and for `Im z > 0` it is the volume
-of the hyperbolic ideal tetrahedron with vertices `∞, 0, 1, z`. None of these facts is proved
-here; this file supplies the function, its elementary values and derivative rules along curves,
-and uses those derivatives to prove Kummer's reduction of `D(z)` to values on the unit circle.
+`Li₂` it is single-valued: it is continuous on `ℂ` (and on the Riemann sphere) and satisfies the
+five-term relation exactly, which makes it the regulator of weight two, and for `Im z > 0` it is
+the volume of the hyperbolic ideal tetrahedron with vertices `∞, 0, 1, z`. This file supplies the
+function, its elementary values, its real differential
+`dD = log |z| d arg (1 - z) - log |1 - z| d arg z` off `{0, 1}` (including the cut `(1, ∞)`)
+and its continuity on `ℂ`, and uses its derivatives along curves to prove Kummer's reduction of
+`D(z)` to values on the unit circle. The five-term relation, which rests on the differential,
+is in `TauCeti.Analysis.SpecialFunctions.Polylogarithm.FiveTerm`.
 Since `D(u / ū) = 2 Λ(arg u)` for Lobachevsky's function `Λ`, Kummer's reduction expresses `D(z)`
 through `Λ` at three arguments; for `Im z > 0` these are the angles of the triangle `0, 1, z`,
 which gives the formula `D(z) = Λ(α) + Λ(β) + Λ(γ)` underlying the volume computation.
@@ -76,6 +80,8 @@ each by the sign of the permutation it induces (the sixfold symmetry).
   and `D(1 / z) = -D(z)`.
 * `TauCeti.Polylog.blochWigner_one_sub_inv`, `TauCeti.Polylog.blochWigner_inv_one_sub`,
   `TauCeti.Polylog.blochWigner_div_sub_one`: the rest of the sixfold symmetry.
+* `TauCeti.Polylog.hasFDerivAt_blochWigner`: the real differential of `D` at `z ≠ 0, 1`.
+* `TauCeti.Polylog.continuous_blochWigner`: `D` is continuous on `ℂ`.
 
 ## References
 
@@ -199,6 +205,31 @@ theorem blochWigner_I_pos : 0 < blochWigner Complex.I :=
 theorem blochWigner_neg_I : blochWigner (-Complex.I) = -blochWigner Complex.I := by
   simpa using blochWigner_conj Complex.I
 
+/-- Off the cut `[1, ∞)` and away from `0`, the Bloch–Wigner function has real differential
+`v ↦ Im ((log |z| / (z - 1) - log |1 - z| / z) v)`; `TauCeti.Polylog.hasFDerivAt_blochWigner`
+extends this to the cut. -/
+private lemma hasFDerivAt_blochWigner_of_one_sub_mem_slitPlane {z : ℂ} (h₀ : z ≠ 0)
+    (ht : 1 - z ∈ Complex.slitPlane) :
+    HasFDerivAt blochWigner (Complex.imCLM.comp
+      ((Real.log ‖z‖ / (z - 1) - Real.log ‖1 - z‖ / z : ℂ) • ContinuousLinearMap.id ℝ ℂ)) z := by
+  have hl : HasDerivAt (fun w ↦ Complex.log (1 - w)) (1 / (z - 1)) z := by
+    refine (((hasDerivAt_id' z).const_sub 1).clog ht).congr_deriv ?_
+    rw [neg_div, ← div_neg, neg_sub]
+  have hd := (Complex.imCLM.hasFDerivAt.comp z
+    ((hasDerivAt_polylog 2 ht h₀).hasFDerivAt.restrictScalars ℝ)).add
+    ((Complex.imCLM.hasFDerivAt.comp z (hl.hasFDerivAt.restrictScalars ℝ)).mul
+      (TauCeti.hasFDerivAt_log_norm_of_ne h₀))
+  refine (hd.congr_of_eventuallyEq (Eventually.of_forall fun w ↦
+    by simp [blochWigner_def, Complex.log_im])).congr_fderiv ?_
+  ext v
+  have hn : Complex.normSq z ≠ 0 := (Complex.normSq_pos.mpr h₀).ne'
+  have hn' : Complex.normSq (z - 1) ≠ 0 :=
+    (Complex.normSq_pos.mpr (sub_ne_zero.mpr fun e ↦ by simp [e] at ht)).ne'
+  simp [Complex.div_re, Complex.div_im, Complex.log_re, Complex.log_im, Complex.sq_norm,
+    norm_sub_rev 1 z]
+  field_simp
+  ring
+
 /-- Differentiate `blochWigner` along a complex curve at a nonzero value with `1 - f a`
 off the logarithmic cut. -/
 theorem _root_.HasDerivAt.blochWigner {f : ℝ → ℂ} {a : ℝ} {d : ℂ}
@@ -206,22 +237,13 @@ theorem _root_.HasDerivAt.blochWigner {f : ℝ → ℂ} {a : ℝ} {d : ℂ}
     HasDerivAt (fun t ↦ blochWigner (f t))
       ((d / (f a - 1)).im * Real.log ‖f a‖ -
         (d / f a).im * Real.log ‖1 - f a‖) a := by
-  have ha : HasDerivAt (fun t ↦ Complex.log (1 - f t)) (d / (f a - 1)) a := by
-    simpa only [Pi.sub_apply, zero_sub, neg_div, ← div_neg, neg_sub] using
-      (((hasDerivAt_const a (1 : ℂ)).sub hf).clog_real ht)
-  have hp := (hasDerivAt_polylog 2 ht hs).comp a hf
-  have hn : HasDerivAt (fun t ↦ Real.log ‖f t‖) (d / f a).re a := by
-    refine ((TauCeti.hasFDerivAt_log_norm_of_ne hs).comp_hasDerivAt a hf).congr_deriv ?_
-    simp only [smul_apply, smul_eq_mul, innerSL_apply_apply, Complex.inner, Complex.sq_norm,
-      Complex.div_re, Complex.mul_re, Complex.conj_re, Complex.conj_im]
-    ring
-  have hd := (Complex.imCLM.hasFDerivAt.comp_hasDerivAt a hp).add
-    ((Complex.imCLM.hasFDerivAt.comp_hasDerivAt a ha).mul hn)
-  refine (hd.congr_of_eventuallyEq (Eventually.of_forall fun t ↦
-    by simp [blochWigner_def, Complex.log_im])).congr_deriv ?_
-  norm_num only [Function.comp_apply, Complex.imCLM_apply, Complex.reCLM_apply,
-    polylog_one, div_mul_eq_mul_div, mul_div_assoc,
-    Complex.mul_im, Complex.neg_im, Complex.neg_re, Complex.log_re, Complex.log_im]
+  refine ((hasFDerivAt_blochWigner_of_one_sub_mem_slitPlane hs ht).comp_hasDerivAt a
+    hf).congr_deriv ?_
+  have hn : Complex.normSq (f a) ≠ 0 := (Complex.normSq_pos.mpr hs).ne'
+  have hn' : Complex.normSq (f a - 1) ≠ 0 :=
+    (Complex.normSq_pos.mpr (sub_ne_zero.mpr fun e ↦ by simp [e] at ht)).ne'
+  simp [Complex.div_re, Complex.div_im]
+  field_simp
   ring
 
 /-- Differentiate `blochWigner` along the circle via the quotient of a nonreal curve
@@ -463,5 +485,85 @@ theorem blochWigner_div_sub_one (z : ℂ) : blochWigner (z / (z - 1)) = -blochWi
   · simp
   have h : z / (z - 1) = (1 - z⁻¹)⁻¹ := by field_simp
   rw [h, blochWigner_inv, blochWigner_one_sub_inv]
+
+/-! ### The differential and continuity -/
+
+/-- **The differential of the Bloch–Wigner function.** For `z ≠ 0, 1`, including the cut
+`(1, ∞)`, `D` is real differentiable at `z` with
+`dD(z)[v] = Im ((log |z| / (z - 1) - log |1 - z| / z) v)`, that is
+`dD = log |z| d arg (1 - z) - log |1 - z| d arg z`. -/
+theorem hasFDerivAt_blochWigner {z : ℂ} (h₀ : z ≠ 0) (h₁ : z ≠ 1) :
+    HasFDerivAt blochWigner (Complex.imCLM.comp
+      ((Real.log ‖z‖ / (z - 1) - Real.log ‖1 - z‖ / z : ℂ) • ContinuousLinearMap.id ℝ ℂ)) z := by
+  by_cases ht : 1 - z ∈ Complex.slitPlane
+  · exact hasFDerivAt_blochWigner_of_one_sub_mem_slitPlane h₀ ht
+  -- On the cut `z ∈ (1, ∞)` use `D(z) = -D(1 / z)`, where `1 / z ∈ (0, 1)` is off the cut.
+  obtain ⟨hre, him⟩ : (1 - z).re ≤ 0 ∧ (1 - z).im = 0 := by
+    simpa [Complex.mem_slitPlane_iff, not_or] using ht
+  have hz : z = (z.re : ℂ) := Complex.ext (by simp) (by simpa using him.symm)
+  have hr : 1 < z.re := lt_of_le_of_ne (by simpa using hre) fun e ↦ h₁ (by rw [hz, ← e]; simp)
+  have ht' : 1 - z⁻¹ ∈ Complex.slitPlane := by
+    rw [hz, ← Complex.ofReal_inv, ← Complex.ofReal_one, ← Complex.ofReal_sub]
+    exact Complex.ofReal_mem_slitPlane.mpr (sub_pos.mpr (inv_lt_one_of_one_lt₀ hr))
+  have h := ((hasFDerivAt_blochWigner_of_one_sub_mem_slitPlane (inv_ne_zero h₀) ht').comp z
+    ((hasDerivAt_inv h₀).hasFDerivAt.restrictScalars ℝ)).neg
+  rw [show blochWigner = fun w ↦ -blochWigner (w⁻¹) from
+    funext fun w ↦ by rw [blochWigner_inv, neg_neg]]
+  have h₁' : z - 1 ≠ 0 := sub_ne_zero.mpr h₁
+  have hc : (Real.log ‖z⁻¹‖ / (z⁻¹ - 1) - Real.log ‖1 - z⁻¹‖ / z⁻¹ : ℂ) * (z ^ 2)⁻¹ =
+      Real.log ‖z‖ / (z - 1) - Real.log ‖1 - z‖ / z := by
+    rw [show 1 - z⁻¹ = (z - 1) / z by field_simp, norm_div, norm_inv, Real.log_inv,
+      Real.log_div (norm_ne_zero_iff.mpr h₁') (norm_ne_zero_iff.mpr h₀), norm_sub_rev z 1]
+    push_cast
+    field_simp
+    ring
+  refine h.congr_fderiv (ContinuousLinearMap.ext fun v ↦ ?_)
+  simp only [ContinuousLinearMap.coe_comp, Function.comp_apply, neg_apply,
+    ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.toSpanSingleton_apply,
+    FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul,
+    Complex.imCLM_apply, ← hc, ← Complex.neg_im]
+  ring_nf
+
+/-- The Bloch–Wigner function is continuous at `0`, where it vanishes. -/
+private lemma continuousAt_blochWigner_zero : ContinuousAt blochWigner 0 := by
+  have hp : Tendsto (fun z ↦ (polylog 2 z).im) (𝓝 0) (𝓝 0) := by
+    have h := (Complex.continuous_im.continuousAt.comp
+      (continuousAt_polylog (n := 2) (z := 0) (Or.inr le_rfl) (by simp))).tendsto
+    rwa [Function.comp_apply, polylog_zero, Complex.zero_im] at h
+  have hm : Tendsto (fun z : ℂ ↦ ‖z‖ * Real.log ‖z‖) (𝓝 0) (𝓝 0) :=
+    continuous_norm.mul_log.tendsto' (0 : ℂ) 0 (by simp)
+  -- Near `0`, `|arg (1 - z)| ≤ ‖log (1 - z)‖ ≤ (3 / 2) ‖z‖`.
+  have hb : ∀ᶠ z in 𝓝 (0 : ℂ),
+      ‖Complex.arg (1 - z) * Real.log ‖z‖‖ ≤ 3 / 2 * ‖‖z‖ * Real.log ‖z‖‖ := by
+    filter_upwards [Metric.closedBall_mem_nhds (0 : ℂ) (by norm_num : (0 : ℝ) < 1 / 2)] with z hz
+    have hz : ‖-z‖ ≤ 1 / 2 := by simpa using hz
+    have ha : |Complex.arg (1 - z)| ≤ 3 / 2 * ‖z‖ := by
+      rw [← Complex.log_im, sub_eq_add_neg]
+      simpa using (Complex.abs_im_le_norm _).trans (Complex.norm_log_one_add_half_le_self hz)
+    rw [norm_mul, Real.norm_eq_abs, norm_mul, norm_norm, ← mul_assoc]
+    exact mul_le_mul_of_nonneg_right ha (norm_nonneg _)
+  have hc : Tendsto (fun z ↦ Complex.arg (1 - z) * Real.log ‖z‖) (𝓝 0) (𝓝 0) :=
+    squeeze_zero_norm' hb (by simpa using (hm.norm.const_mul (3 / 2 : ℝ)))
+  have h0 : blochWigner 0 = 0 := by simp
+  rw [ContinuousAt, h0, funext blochWigner_def]
+  simpa using hp.add hc
+
+/-- The Bloch–Wigner function is continuous at `1`, where it vanishes. -/
+private lemma continuousAt_blochWigner_one : ContinuousAt blochWigner 1 := by
+  rw [show blochWigner = fun z ↦ -blochWigner (1 - z) from
+    funext fun z ↦ by rw [blochWigner_one_sub, neg_neg]]
+  have h : ContinuousAt blochWigner ((fun z : ℂ ↦ 1 - z) 1) := by
+    simpa using continuousAt_blochWigner_zero
+  exact (h.comp (continuous_sub_left (1 : ℂ)).continuousAt).neg
+
+/-- **The Bloch–Wigner function is continuous** on all of `ℂ`. -/
+@[fun_prop]
+theorem continuous_blochWigner : Continuous blochWigner := by
+  refine continuous_iff_continuousAt.mpr fun z ↦ ?_
+  rcases eq_or_ne z 0 with rfl | h₀
+  · exact continuousAt_blochWigner_zero
+  rcases eq_or_ne z 1 with rfl | h₁
+  · exact continuousAt_blochWigner_one
+  exact (hasFDerivAt_blochWigner h₀ h₁).continuousAt
 
 end TauCeti.Polylog
