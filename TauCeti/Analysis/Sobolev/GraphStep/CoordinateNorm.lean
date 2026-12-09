@@ -111,19 +111,32 @@ private def ofGraphₗ :
     (sobolevGraph μ Ω p X k).Carrier ≃ₗ[ℝ] SobolevCoordinateSpace μ Ω p X b k :=
   LinearEquiv.refl ℝ _
 
+/-- The weak partial derivatives of an element of the graph, as a continuous linear map into
+`PiLp p`. -/
+private def graphToPiLp : (sobolevGraph μ Ω p X k).Carrier →L[ℝ]
+    PiLp p (fun _ : Σ n : Fin (k + 1), {w : Fin n → ι // Monotone w} =>
+      Lp X p (μ.restrict Ω)) :=
+  (PiLp.continuousLinearEquiv p ℝ (fun _ : Σ n : Fin (k + 1), {w : Fin n → ι // Monotone w} =>
+    Lp X p (μ.restrict Ω))).symm.toContinuousLinearMap.comp (sobolevGraphCoordinatesL b k)
+
+/-- Each coordinate of `graphToPiLp` is a weak partial derivative. -/
+private theorem graphToPiLp_apply (u : (sobolevGraph μ Ω p X k).Carrier) :
+    graphToPiLp b k u = WithLp.toLp p (sobolevGraphCoordinatesL b k u) := by
+  rw [graphToPiLp, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+    PiLp.coe_symm_continuousLinearEquiv]
+
 /-- The weak partial derivatives `∂ᵅu`, `|α| ≤ k`, in the coordinates of `b`, as a tuple in the
 finite `ℓᵖ` product of copies of `Lᵖ(Ω; X)`. It induces the norm of the space. -/
 def toPiLpₗ : SobolevCoordinateSpace μ Ω p X b k →ₗ[ℝ]
     PiLp p (fun _ : Σ n : Fin (k + 1), {w : Fin n → ι // Monotone w} =>
       Lp X p (μ.restrict Ω)) :=
-  (WithLp.linearEquiv p ℝ _).symm.toLinearMap ∘ₗ
-    (sobolevGraphCoordinatesL b k : (sobolevGraph μ Ω p X k).Carrier →L[ℝ] _).toLinearMap ∘ₗ
-      (ofGraphₗ b k).symm.toLinearMap
+  (graphToPiLp b k).toLinearMap ∘ₗ (ofGraphₗ b k).symm.toLinearMap
 
-/-- Each coordinate of `TauCeti.SobolevCoordinateSpace.toPiLpₗ` is a weak partial derivative. -/
+/-- On the graph, `TauCeti.SobolevCoordinateSpace.toPiLpₗ` is `graphToPiLp`. -/
 private theorem toPiLpₗ_ofGraphₗ (u : (sobolevGraph μ Ω p X k).Carrier) :
-    toPiLpₗ b k (ofGraphₗ b k u) = WithLp.toLp p (sobolevGraphCoordinatesL b k u) :=
-  (rfl)
+    toPiLpₗ b k (ofGraphₗ b k u) = graphToPiLp b k u := by
+  rw [toPiLpₗ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
+    ContinuousLinearMap.coe_coe]
 
 end Coordinates
 
@@ -138,7 +151,7 @@ theorem toPiLpₗ_injective [Finite ι] :
   have := Fintype.ofFinite ι
   refine (injective_iff_map_eq_zero _).2 fun u hu => ?_
   obtain ⟨u, rfl⟩ := (ofGraphₗ b k).surjective u
-  rw [toPiLpₗ_ofGraphₗ, WithLp.toLp_eq_zero] at hu
+  rw [toPiLpₗ_ofGraphₗ, graphToPiLp_apply, WithLp.toLp_eq_zero] at hu
   have h := norm_le_mul_sum_norm_sobolevGraphCoordinatesL_apply b u
   simp only [hu, Pi.zero_apply, norm_zero, Finset.sum_const_zero, mul_zero] at h
   rw [norm_le_zero_iff.1 h, map_zero]
@@ -159,13 +172,10 @@ def toPiLp : SobolevCoordinateSpace μ Ω p X b k →ₗᵢ[ℝ]
   toLinearMap := toPiLpₗ b k
   norm_map' _ := (rfl)
 
-/-- The sum of the `Lᵖ` norms of the coordinates is at most their number times the norm. -/
-theorem sum_norm_toPiLp_apply_le (u : SobolevCoordinateSpace μ Ω p X b k) :
-    ∑ a, ‖toPiLp b k u a‖ ≤
-      Fintype.card (Σ n : Fin (k + 1), {w : Fin n → ι // Monotone w}) * ‖u‖ := by
-  refine (Finset.sum_le_card_nsmul _ _ ‖u‖ fun a _ => ?_).trans_eq ?_
-  · exact (PiLp.norm_apply_le (toPiLp b k u) a).trans_eq ((toPiLp b k).norm_map u)
-  · rw [nsmul_eq_mul, Finset.card_univ]
+/-- On the graph, `TauCeti.SobolevCoordinateSpace.toPiLp` is `graphToPiLp`. -/
+private theorem toPiLp_ofGraphₗ (u : (sobolevGraph μ Ω p X k).Carrier) :
+    toPiLp b k (ofGraphₗ b k u) = graphToPiLp b k u :=
+  toPiLpₗ_ofGraphₗ b k u
 
 /-- **The coordinate map has closed range.** -/
 theorem isClosed_range_toPiLp : IsClosed (Set.range (toPiLp (μ := μ) (Ω := Ω) (p := p)
@@ -173,8 +183,10 @@ theorem isClosed_range_toPiLp : IsClosed (Set.range (toPiLp (μ := μ) (Ω := Ω
   have h : Set.range (toPiLp (μ := μ) (Ω := Ω) (p := p) (X := X) b k) =
       (PiLp.continuousLinearEquiv p ℝ (fun _ : Σ n : Fin (k + 1), {w : Fin n → ι // Monotone w} =>
         Lp X p (μ.restrict Ω))).symm '' Set.range (sobolevGraphCoordinatesL b k) := by
-    rw [← Set.range_comp]
-    exact ((ofGraphₗ b k).surjective.range_comp _).symm
+    rw [← Set.range_comp, ← (ofGraphₗ b k).surjective.range_comp]
+    refine congrArg Set.range (funext fun u => ?_)
+    rw [Function.comp_apply, toPiLp_ofGraphₗ, graphToPiLp_apply, Function.comp_apply,
+      PiLp.coe_symm_continuousLinearEquiv]
   rw [h, ContinuousLinearEquiv.image_symm_eq_preimage]
   exact (isClosed_range_sobolevGraphCoordinatesL b k).preimage (ContinuousLinearEquiv.continuous _)
 
@@ -184,14 +196,6 @@ instance : CompleteSpace (SobolevCoordinateSpace μ Ω p X b k) := by
     (toPiLp (μ := μ) (Ω := Ω) (p := p) (X := X) b k).isometry.isUniformInducing]
   exact (isClosed_range_toPiLp b k).isComplete
 
-/-- The weak partial derivatives of an element of the graph, as a continuous linear map into
-`PiLp p`. -/
-private def graphToPiLp : (sobolevGraph μ Ω p X k).Carrier →L[ℝ]
-    PiLp p (fun _ : Σ n : Fin (k + 1), {w : Fin n → ι // Monotone w} =>
-      Lp X p (μ.restrict Ω)) :=
-  (PiLp.continuousLinearEquiv p ℝ (fun _ : Σ n : Fin (k + 1), {w : Fin n → ι // Monotone w} =>
-    Lp X p (μ.restrict Ω))).symm.toContinuousLinearMap.comp (sobolevGraphCoordinatesL b k)
-
 /-- **Equivalence of the coordinate norm with the graph norm.** The identity of
 `W^{k,p}(Ω; X)`, from the graph norm to the coordinate norm in the basis `b`, is a continuous
 linear equivalence. -/
@@ -200,19 +204,27 @@ def ofGraph : (sobolevGraph μ Ω p X k).Carrier ≃L[ℝ] SobolevCoordinateSpac
       (X := X) b k‖
     ((∑ n : Fin (k + 1), (‖(b.equivFunL : E →L[ℝ] ι → ℝ)‖ * Fintype.card ι) ^ (n : ℕ)) *
       Fintype.card (Σ n : Fin (k + 1), {w : Fin n → ι // Monotone w}))
-    (fun u => (graphToPiLp b k).le_opNorm u)
+    (fun u => by
+      rw [← (toPiLp b k).norm_map (ofGraphₗ b k u), toPiLp_ofGraphₗ]
+      exact (graphToPiLp b k).le_opNorm u)
     (fun u => by
       obtain ⟨u, rfl⟩ := (ofGraphₗ b k).surjective u
       rw [LinearEquiv.symm_apply_apply, mul_assoc]
-      exact (norm_le_mul_sum_norm_sobolevGraphCoordinatesL_apply b u).trans
-        (mul_le_mul_of_nonneg_left (sum_norm_toPiLp_apply_le b k (ofGraphₗ b k u))
-          (by positivity)))
+      refine (norm_le_mul_sum_norm_sobolevGraphCoordinatesL_apply b u).trans
+        (mul_le_mul_of_nonneg_left ?_ (by positivity))
+      have h := PiLp.sum_norm_le_card_mul_norm (toPiLp b k (ofGraphₗ b k u))
+      rwa [(toPiLp b k).norm_map (ofGraphₗ b k u), toPiLp_ofGraphₗ, graphToPiLp_apply] at h)
+
+/-- `ofGraph` is `ofGraphₗ` as a map. -/
+private theorem ofGraph_apply (u : (sobolevGraph μ Ω p X k).Carrier) :
+    ofGraph b k u = ofGraphₗ b k u :=
+  rfl
 
 /-- The coordinates of `ofGraph b k u` are the weak partial derivatives of `u`. -/
 @[simp]
 theorem toPiLp_ofGraph (u : (sobolevGraph μ Ω p X k).Carrier) :
-    toPiLp b k (ofGraph b k u) = WithLp.toLp p (sobolevGraphCoordinatesL b k u) :=
-  (rfl)
+    toPiLp b k (ofGraph b k u) = WithLp.toLp p (sobolevGraphCoordinatesL b k u) := by
+  rw [ofGraph_apply, toPiLp_ofGraphₗ, graphToPiLp_apply]
 
 /-- The coordinates of an element are the weak partial derivatives of the corresponding element of
 the graph. -/
@@ -241,7 +253,8 @@ sum. -/
 theorem sum_norm_le_card_mul_norm_ofGraph (u : (sobolevGraph μ Ω p X k).Carrier) :
     ∑ a, ‖sobolevGraphCoordinatesL b k u a‖ ≤
       Fintype.card (Σ n : Fin (k + 1), {w : Fin n → ι // Monotone w}) * ‖ofGraph b k u‖ := by
-  simpa only [toPiLp_ofGraph, PiLp.toLp_apply] using sum_norm_toPiLp_apply_le b k (ofGraph b k u)
+  rw [← (toPiLp b k).norm_map (ofGraph b k u), toPiLp_ofGraph]
+  exact PiLp.sum_norm_le_card_mul_norm (WithLp.toLp p (sobolevGraphCoordinatesL b k u))
 
 end Banach
 
