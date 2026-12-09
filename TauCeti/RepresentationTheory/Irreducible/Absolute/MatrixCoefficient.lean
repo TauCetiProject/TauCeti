@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Index
 public import TauCeti.RepresentationTheory.Irreducible.Absolute.Independence
 public import Mathlib.RepresentationTheory.Character
+import Mathlib.LinearAlgebra.BilinearForm.Properties
 import TauCeti.LinearAlgebra.Trace.Nondegenerate
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
