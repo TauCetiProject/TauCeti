@@ -64,8 +64,9 @@ for a parallel scalar form `A` the operators `R(u, v)` act as derivations killin
   identities).
 * S. Kobayashi and K. Nomizu, *Foundations of Differential Geometry*, Vol. I, Chapter III
   (connections induced on exterior bundles).
-* K. Homma, *Bochner–Weitzenböck formulas and curvature actions on Riemannian manifolds*,
-  arXiv:math/0307022 (the curvature action on forms in the Weitzenböck formula).
+* Y. Homma, *Bochner–Weitzenböck formulas and curvature actions on Riemannian manifolds*,
+  Trans. Amer. Math. Soc. 358 (2006); arXiv:math/0307022 (the curvature action on forms in the
+  Weitzenböck formula).
 -/
 
 public noncomputable section

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ContinuousMultilinearMap
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Tensor
 public import TauCeti.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Data.Fintype.BigOperators
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Flat
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
@@ -61,39 +62,6 @@ open scoped ContDiff Manifold
 
 namespace CovariantDerivative
 
-section Update
-
-variable {P Q : Type*} [AddCommMonoid Q] {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- Splitting a double sum of twice updated families into its diagonal, where the second update
-overwrites the first, and the rest. -/
-private theorem sum_sum_update_update (B : (ι → P) → Q) (u a : ι → P) (c : ι → ι → P) :
-    ∑ i, ∑ k, B (update (update u i (a i)) k (c i k)) =
-      ∑ i, B (update u i (c i i)) +
-        ∑ i, ∑ k, if k = i then 0 else B (update (update u i (a i)) k (c i k)) := by
-  rw [← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have h (k : ι) : B (update (update u i (a i)) k (c i k)) =
-      (if k = i then B (update (update u i (a i)) k (c i k)) else 0) +
-        (if k = i then 0 else B (update (update u i (a i)) k (c i k))) := by
-    split_ifs <;> simp
-  rw [Finset.sum_congr rfl fun k _ ↦ h k, Finset.sum_add_distrib, Finset.sum_ite_eq']
-  simp
-
-/-- Updating two different slots by `a` and `b` does not depend on which slot carries which
-family. -/
-private theorem sum_sum_ite_update_update_comm (B : (ι → P) → Q) (u a b : ι → P) :
-    ∑ i, ∑ k, (if k = i then 0 else B (update (update u i (a i)) k (b k))) =
-      ∑ i, ∑ k, (if k = i then 0 else B (update (update u i (b i)) k (a k))) := by
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
-  rcases eq_or_ne k i with rfl | hki
-  · simp
-  · simp only [hki, hki.symm, ↓reduceIte]
-    rw [update_comm hki.symm]
-
-end Update
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
@@ -115,17 +83,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {A : Π x : M, ContinuousMultilinearMap ℝ (fun _ : ι ↦ V x) (W x)} {s : ι → Π x : M, V x}
   {X Y : Π x : M, TangentSpace I x}
 
-omit [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M] [FiniteDimensional ℝ F]
-  [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, IsTopologicalAddGroup (V x)]
-  [∀ x, ContinuousSMul ℝ (V x)] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
-  [Fintype ι] in
-/-- Replacing one member of a family of smooth sections by a smooth section keeps it smooth. -/
-private theorem contMDiff_update (hs : ∀ i, CMDiff ∞ (T% (s i))) {t : Π x : M, V x}
-    (ht : CMDiff ∞ (T% t)) (i j : ι) : CMDiff ∞ (T% (update s i t j)) := by
-  rcases eq_or_ne j i with rfl | hji
-  · simpa using ht
-  · simpa [hji] using hs j
-
 omit [FiniteDimensional ℝ G] in
 /-- Expand the covariant derivative along `X` of the covariant derivative along `Y` of a smooth
 section of the bundle of multilinear maps, evaluated on a family of smooth sections. -/
@@ -142,16 +99,13 @@ private theorem continuousMultilinearMap_covariantDerivative_apply
         ∑ i, ∑ k, A x (update (update (fun j ↦ s j x) i (covV (s i) x (X x))) k
           (covV (update s i (fun z ↦ covV (s i) z (X z)) k) x (Y x))) := by
   set covM := covV.continuousMultilinearMap ι covW
-  -- Evaluating a family of sections with one member replaced at a point.
-  have update_apply_eq (σ : ι → Π x : M, V x) (i : ι) (t : Π x : M, V x) (y : M) :
-      (fun j ↦ update σ i t j y) = update (fun j ↦ σ j y) i (t y) :=
-    funext fun j ↦ apply_update (fun _ τ ↦ τ y) σ i t j
   have hB := covM.contMDiff_apply hY hA
   have hsd (y : M) (i : ι) : MDiffAt (T% (s i)) y := ((hs i) y).mdifferentiableAt (by simp)
   have hAs := hA.continuousMultilinearMap_bundle_apply hs
   have hupd (Z : Π x : M, TangentSpace I x) (hZ : CMDiff ∞ (T% Z)) (i : ι) :
       ∀ j, CMDiff ∞ (T% (update s i (fun z ↦ covV (s i) z (Z z)) j)) :=
-    contMDiff_update hs (covV.contMDiff_apply hZ (hs i)) i
+    (forall_update_iff s fun _ σ ↦ CMDiff ∞ (T% σ)).2
+      ⟨covV.contMDiff_apply hZ (hs i), fun j _ ↦ hs j⟩
   -- At every point, `(∇_Y A)(s)` is `∇_Y (A s)` minus the terms differentiating one argument.
   have hBs : (fun y ↦ covM A y (Y y) (fun i ↦ s i y)) =
       (fun y ↦ covW (fun z ↦ A z (fun i ↦ s i z)) y (Y y)) -
@@ -159,16 +113,15 @@ private theorem continuousMultilinearMap_covariantDerivative_apply
     funext y
     rw [continuousMultilinearMap_apply covV covW ((hA y).mdifferentiableAt (by simp)) (hsd y)
       (Y y)]
-    simp only [Pi.sub_apply, Finset.sum_apply, update_apply_eq]
+    simp only [Pi.sub_apply, Finset.sum_apply, apply_update (fun _ (τ : Π x : M, V x) ↦ τ y)]
   -- The arguments `(s₁, …, ∇_X sᵢ, …, sₖ)` form a family of smooth sections.
   have hBupd (i : ι) : covM A x (Y x) (update (fun j ↦ s j x) i (covV (s i) x (X x))) =
       covW (fun y ↦ A y (fun j ↦ update s i (fun z ↦ covV (s i) z (X z)) j y)) x (Y x) -
         ∑ k, A x (update (update (fun j ↦ s j x) i (covV (s i) x (X x))) k
           (covV (update s i (fun z ↦ covV (s i) z (X z)) k) x (Y x))) := by
-    rw [← update_apply_eq s i (fun z ↦ covV (s i) z (X z)) x,
-      continuousMultilinearMap_apply covV covW ((hA x).mdifferentiableAt (by simp))
-        (fun j ↦ ((hupd X hX i j) x).mdifferentiableAt (by simp)) (Y x),
-      update_apply_eq s i (fun z ↦ covV (s i) z (X z)) x]
+    have h := continuousMultilinearMap_apply covV covW ((hA x).mdifferentiableAt (by simp))
+      (fun j ↦ ((hupd X hX i j) x).mdifferentiableAt (by simp)) (Y x)
+    simpa only [apply_update (fun _ (τ : Π x : M, V x) ↦ τ x)] using h
   have hterm (i : ι) : MDiffAt (T% (fun y ↦
       A y (fun j ↦ update s i (fun z ↦ covV (s i) z (Y z)) j y))) x :=
     ((hA.continuousMultilinearMap_bundle_apply (hupd Y hY i)) x).mdifferentiableAt (by simp)
@@ -202,7 +155,7 @@ theorem curvatureOperator_continuousMultilinearMap_apply
     continuousMultilinearMap_covariantDerivative_apply covV covW hA hs hY hX,
     continuousMultilinearMap_apply covV covW ((hA x).mdifferentiableAt (by simp))
       (fun i ↦ ((hs i) x).mdifferentiableAt (by simp)),
-    sum_sum_update_update, sum_sum_update_update]
+    Fintype.sum_sum_update_update, Fintype.sum_sum_update_update]
   -- Off the diagonal, the second update only differentiates an undisturbed argument.
   have hoff (Z₁ Z₂ : Π x : M, TangentSpace I x) :
       (∑ i, ∑ k, if k = i then 0 else
@@ -216,7 +169,7 @@ theorem curvatureOperator_continuousMultilinearMap_apply
     · simp only [hki, ↓reduceIte]
       rw [update_of_ne hki]
   rw [hoff X Y, hoff Y X,
-    sum_sum_ite_update_update_comm (A x) u (fun i ↦ covV (s i) x (Y x))
+    Fintype.sum_sum_ite_update_update_comm (A x) u (fun i ↦ covV (s i) x (Y x))
       (fun i ↦ covV (s i) x (X x))]
   simp only [update_self, curvatureOperator_apply, ContinuousMultilinearMap.map_update_sub,
     Finset.sum_sub_distrib]
