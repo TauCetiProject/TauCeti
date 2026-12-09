@@ -86,14 +86,10 @@ variable {A σ : Type*} [CommRing A]
 private noncomputable abbrev euler (i : σ) : Derivation A (MvPolynomial σ A) (MvPolynomial σ A) :=
   (X i : MvPolynomial σ A) • pderiv i
 
-private theorem euler_map_algebraMap (i : σ) (r : A) :
-    D A (MvPolynomial σ A) (euler i (algebraMap A (MvPolynomial σ A) r)) = 0 := by
-  rw [Derivation.map_algebraMap, map_zero]
-
 /-- The Lie derivative `Lᵢ` along the Euler derivation `X i ∂ᵢ` on the de Rham complex. -/
 private noncomputable abbrev eulerOp (i : σ) :
     Module.End A (ExteriorAlgebra (MvPolynomial σ A) Ω[MvPolynomial σ A⁄A]) :=
-  (euler i).deRhamLieDeriv (euler_map_algebraMap i)
+  (euler i).deRhamLieDeriv (euler i).D_apply_algebraMap_eq_zero
 
 private theorem commute_extDeriv_eulerOp (i : σ) :
     Commute (extDeriv A (MvPolynomial σ A)) (eulerOp i) :=
