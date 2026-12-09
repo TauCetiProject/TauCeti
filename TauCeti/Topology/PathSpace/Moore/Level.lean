@@ -10,6 +10,7 @@ public import Mathlib.Topology.Order.MonotoneConvergence
 public import TauCeti.Topology.PathSpace.Moore
 import Mathlib.Topology.Order.LeftRight
 import Mathlib.Topology.Order.MonotoneContinuity
+import TauCeti.Topology.Order.IntermediateValue
 
 /-!
 # Moore paths parametrized by the values of a level function
@@ -42,8 +43,9 @@ The Moore path is characterized by its length and its points on the levels of `�
 * `TauCeti.MoorePath.length_ofLevel`, `TauCeti.MoorePath.source_ofLevel`,
   `TauCeti.MoorePath.target_ofLevel`: its length is `L₀ - L₁`, and it runs from `x₀` to `x₁`.
 * `TauCeti.MoorePath.ofLevel_apply_sub`: its point at the time `L₀ - φ s` is `γ s`.
-* `TauCeti.MoorePath.eq_ofLevel`: a Moore path with this length and these points is the Moore path
-  of `γ` parametrized by the values of `φ`.
+* `TauCeti.MoorePath.ext_ofLevel`: a Moore path with this length, these end points and these points
+  on the levels is the Moore path of `γ` parametrized by the values of `φ`.
+* `TauCeti.MoorePath.eq_ofLevel`: in a Hausdorff space, the end points need not be given.
 * `TauCeti.MoorePath.ofLevel_comp`: the Moore path does not change when `γ` and `φ` are
   reparametrized by the same increasing homeomorphism of `ℝ`.
 * `TauCeti.MoorePath.map_ofLevel`: the image of the Moore path under a continuous map is the Moore
@@ -82,16 +84,15 @@ private theorem sub_pos_of_tendsto (hφ : StrictAnti φ) (h₀ : Tendsto φ atBo
     (h₁ : Tendsto φ atTop (𝓝 L₁)) : 0 < L₀ - L₁ :=
   (sub_mem_Ioo hφ h₀ h₁ 0).1.trans (sub_mem_Ioo hφ h₀ h₁ 0).2
 
-/-- Every time in `(0, L₀ - L₁)` is the time `L₀ - φ s` of some `s`, by the intermediate value
-theorem. -/
-private theorem exists_sub_eq (hφc : Continuous φ)
+/-- Every time in `(0, L₀ - L₁)` is the time `L₀ - φ s` of some `s`: the level function maps `ℝ`
+onto `(L₁, L₀)`. -/
+private theorem exists_sub_eq (hφ : StrictAnti φ) (hφc : Continuous φ)
     (h₀ : Tendsto φ atBot (𝓝 L₀)) (h₁ : Tendsto φ atTop (𝓝 L₁)) {τ : ℝ}
     (hτ : τ ∈ Ioo 0 (L₀ - L₁)) : ∃ s, L₀ - φ s = τ := by
-  have hτ₀ : L₀ - τ < L₀ := by linarith [hτ.1]
-  have hτ₁ : L₁ < L₀ - τ := by linarith [hτ.2]
-  obtain ⟨s, hs⟩ := mem_range_of_exists_le_of_exists_ge hφc
-    ((h₁.eventually (gt_mem_nhds hτ₁)).exists.imp fun _ ↦ le_of_lt)
-    ((h₀.eventually (lt_mem_nhds hτ₀)).exists.imp fun _ ↦ le_of_lt)
+  have hτ' : L₀ - τ ∈ range φ := by
+    rw [hφ.range_eq_Ioo_of_tendsto hφc h₀ h₁]
+    exact ⟨by linarith [hτ.2], by linarith [hτ.1]⟩
+  obtain ⟨s, hs⟩ := hτ'
   exact ⟨s, by rw [hs]; ring⟩
 
 /-- The time `L₀ - φ s`, as an order isomorphism from `ℝ` onto `(0, L₀ - L₁)`. -/
@@ -99,7 +100,7 @@ private def levelOrderIso (hφ : StrictAnti φ) (hφc : Continuous φ) (h₀ : T
     (h₁ : Tendsto φ atTop (𝓝 L₁)) : ℝ ≃o Ioo (0 : ℝ) (L₀ - L₁) :=
   StrictMono.orderIsoOfSurjective (fun s ↦ ⟨L₀ - φ s, sub_mem_Ioo hφ h₀ h₁ s⟩)
     (fun _ _ h ↦ Subtype.mk_lt_mk.2 (sub_lt_sub_left (hφ h) _))
-    fun τ ↦ (exists_sub_eq hφc h₀ h₁ τ.property).imp fun _ hs ↦ Subtype.ext hs
+    fun τ ↦ (exists_sub_eq hφ hφc h₀ h₁ τ.property).imp fun _ hs ↦ Subtype.ext hs
 
 /-- The parameter `s` at which `L₀ - φ s = τ`, for `τ ∈ (0, L₀ - L₁)`, and `0` elsewhere. -/
 private def levelInv (hφ : StrictAnti φ) (hφc : Continuous φ) (h₀ : Tendsto φ atBot (𝓝 L₀))
@@ -245,6 +246,7 @@ theorem target_ofLevel : (ofLevel hγ hφ hφc h₀ h₁ hγ₀ hγ₁).target =
 
 /-- The point of the Moore path of `γ` parametrized by the values of `φ` at the time `L₀ - φ s` is
 `γ s`. -/
+@[simp]
 theorem ofLevel_apply_sub (s : ℝ) :
     ofLevel hγ hφ hφc h₀ h₁ hγ₀ hγ₁ (L₀ - φ s).toNNReal = γ s := by
   have hs := sub_mem_Ioo hφ h₀ h₁ s
@@ -252,13 +254,29 @@ theorem ofLevel_apply_sub (s : ℝ) :
     levelInv_sub]
 
 /-- A time of `(0, L₀ - L₁)` is the time `L₀ - φ s` of some `s`. -/
-private theorem exists_eq_toNNReal_sub {φ : ℝ → ℝ} (hφc : Continuous φ)
+private theorem exists_eq_toNNReal_sub {φ : ℝ → ℝ} (hφ : StrictAnti φ) (hφc : Continuous φ)
     (h₀ : Tendsto φ atBot (𝓝 L₀)) (h₁ : Tendsto φ atTop (𝓝 L₁)) {τ : ℝ≥0} (hτ₀ : τ ≠ 0)
     (hτL : τ < (L₀ - L₁).toNNReal) :
     ∃ s, τ = (L₀ - φ s).toNNReal := by
-  obtain ⟨s, hs⟩ := exists_sub_eq hφc h₀ h₁ (τ := τ)
+  obtain ⟨s, hs⟩ := exists_sub_eq hφ hφc h₀ h₁ (τ := τ)
     ⟨NNReal.coe_pos.2 (pos_iff_ne_zero.2 hτ₀), Real.lt_toNNReal_iff_coe_lt.1 hτL⟩
   exact ⟨s, by rw [hs, Real.toNNReal_coe]⟩
+
+/-- **A Moore path with the length, end points and level points of the Moore path of `γ`
+parametrized by the values of `φ` is that Moore path.** A Moore path of length `L₀ - L₁` from `x₀`
+to `x₁` whose point at the time `L₀ - φ s` is `γ s` for every `s` is
+`TauCeti.MoorePath.ofLevel`. -/
+theorem ext_ofLevel {p : MoorePath X} (hlen : p.length = (L₀ - L₁).toNNReal) (hs : p.source = x₀)
+    (ht : p.target = x₁) (hp : ∀ s, p (L₀ - φ s).toNNReal = γ s) :
+    p = ofLevel hγ hφ hφc h₀ h₁ hγ₀ hγ₁ := by
+  refine ext (by rw [hlen, length_ofLevel]) fun τ ↦ ?_
+  rcases eq_or_ne τ 0 with rfl | hτ₀
+  · rw [← source_def, ← source_def, hs, source_ofLevel]
+  rcases le_or_gt (L₀ - L₁).toNNReal τ with hτL | hτL
+  · rw [p.apply_of_length_le (hlen ▸ hτL), ht, apply_of_length_le _ hτL, target_ofLevel]
+  -- An interior time is `L₀ - φ s` for some `s`, where both paths are at `γ s`.
+  obtain ⟨s, rfl⟩ := exists_eq_toNNReal_sub hφ hφc h₀ h₁ hτ₀ hτL
+  rw [hp, ofLevel_apply_sub]
 
 /-- **The Moore path of `γ` parametrized by the values of `φ` is characterized by its length and its
 points on the levels of `φ`.** In a Hausdorff space, a Moore path of length `L₀ - L₁` whose point at
@@ -273,18 +291,11 @@ theorem eq_ofLevel [T2Space X] {p : MoorePath X} (hlen : p.length = (L₀ - L₁
     rwa [sub_self, Real.toNNReal_zero] at h
   have ht₁ : Tendsto (fun s ↦ (L₀ - φ s).toNNReal) atTop (𝓝 (L₀ - L₁).toNNReal) :=
     (continuous_real_toNNReal.tendsto _).comp (h₁.const_sub L₀)
-  have hsource : p 0 = x₀ := tendsto_nhds_unique
-    (((p.continuous.tendsto 0).comp ht₀).congr fun s ↦ hp s) hγ₀
-  have htarget : p.target = x₁ := by
-    rw [target_def, hlen]
+  refine ext_ofLevel hγ hφ hφc h₀ h₁ hγ₀ hγ₁ hlen ?_ ?_ hp
+  · rw [source_def]
+    exact tendsto_nhds_unique (((p.continuous.tendsto 0).comp ht₀).congr fun s ↦ hp s) hγ₀
+  · rw [target_def, hlen]
     exact tendsto_nhds_unique (((p.continuous.tendsto _).comp ht₁).congr fun s ↦ hp s) hγ₁
-  refine ext (by rw [hlen, length_ofLevel]) fun τ ↦ ?_
-  rcases eq_or_ne τ 0 with rfl | hτ₀
-  · rw [hsource, ← source_def, source_ofLevel]
-  rcases le_or_gt (L₀ - L₁).toNNReal τ with hτL | hτL
-  · rw [p.apply_of_length_le (hlen ▸ hτL), htarget, apply_of_length_le _ hτL, target_ofLevel]
-  obtain ⟨s, rfl⟩ := exists_eq_toNNReal_sub hφc h₀ h₁ hτ₀ hτL
-  rw [hp, ofLevel_apply_sub]
 
 /-- **The Moore path of a trajectory does not depend on its parametrization.** Reparametrizing `γ`
 and the level function `φ` by the same strictly monotone continuous map `h` of `ℝ` onto itself,
@@ -292,16 +303,9 @@ such as a translation `s ↦ s + c`, gives the same Moore path. -/
 theorem ofLevel_comp {h : ℝ → ℝ} (hh : StrictMono h) (hhc : Continuous h)
     (hbot : Tendsto h atBot atBot) (htop : Tendsto h atTop atTop) :
     ofLevel (hγ.comp hhc) (hφ.comp_strictMono hh) (hφc.comp hhc) (h₀.comp hbot) (h₁.comp htop)
-      (hγ₀.comp hbot) (hγ₁.comp htop) = ofLevel hγ hφ hφc h₀ h₁ hγ₀ hγ₁ := by
-  refine ext (by simp only [length_ofLevel]) fun τ ↦ ?_
-  rcases eq_or_ne τ 0 with rfl | hτ₀
-  · rw [← source_def, ← source_def, source_ofLevel, source_ofLevel]
-  rcases le_or_gt (L₀ - L₁).toNNReal τ with hτL | hτL
-  · rw [apply_of_length_le _ hτL, apply_of_length_le _ hτL, target_ofLevel, target_ofLevel]
-  -- An interior time is `L₀ - φ (h s)` for some `s`, where both paths are at `γ (h s)`.
-  obtain ⟨s, rfl⟩ := exists_eq_toNNReal_sub (hφc.comp hhc) (h₀.comp hbot) (h₁.comp htop) hτ₀ hτL
-  rw [ofLevel_apply_sub]
-  exact (ofLevel_apply_sub hγ hφ hφc h₀ h₁ hγ₀ hγ₁ (h s)).symm
+      (hγ₀.comp hbot) (hγ₁.comp htop) = ofLevel hγ hφ hφc h₀ h₁ hγ₀ hγ₁ :=
+  (ext_ofLevel _ _ _ _ _ _ _ (length_ofLevel ..) (source_ofLevel ..) (target_ofLevel ..)
+    fun s ↦ ofLevel_apply_sub hγ hφ hφc h₀ h₁ hγ₀ hγ₁ (h s)).symm
 
 /-- The image under a continuous map `f` of the Moore path of `γ` parametrized by the values of `φ`
 is the Moore path of `f ∘ γ` parametrized by the values of `φ`. -/

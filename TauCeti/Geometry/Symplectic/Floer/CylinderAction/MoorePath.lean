@@ -38,8 +38,9 @@ Morse trajectory parametrized by the values of the Morse function.
 * It is characterized by its length and its points on the levels of the action
   (`TauCeti.SmoothTwoForm.IsNondegenerate.eq_floerMoorePath`). So it does not see how the cylinder
   is parametrized: a translate `(s, t) ↦ u(s + c, t)` has the same loops on the same levels of the
-  action, hence the same Moore path. The parametrization-free form of this is
-  `TauCeti.MoorePath.ofLevel_comp`.
+  action, hence the same Moore path
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.floerMoorePath_comp_add_right`). The general form of this
+  is `TauCeti.MoorePath.ofLevel_comp`.
 
 ## Main definitions
 
@@ -56,6 +57,7 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 * `coe_length_floerMoorePath`: its length is the energy of the cylinder.
 * `eq_floerMoorePath`: a Moore path with this length and these points is the Moore path of the
   cylinder.
+* `floerMoorePath_comp_add_right`: a translate of the cylinder in `s` has the same Moore path.
 
 ## References
 
@@ -137,6 +139,7 @@ theorem IsNondegenerate.target_floerMoorePath :
 
 /-- The point of the Moore path of a Floer cylinder at the time `L₀ - A_H(u(s, ·))` is the loop
 `u(s, ·)`. -/
+@[simp]
 theorem IsNondegenerate.floerMoorePath_apply_sub (s : ℝ) :
     hω.floerMoorePath hωe hH hJt hJ hX hu hper hfl hcap hns h₀ h₁ hx₀ hx₁
         (L₀ - contractibleLoopAction ω.val H fun t ↦ u (s, t)).toNNReal =
@@ -163,5 +166,36 @@ theorem IsNondegenerate.eq_floerMoorePath {p : MoorePath C(AddCircle (1 : ℝ), 
       AddCircle.liftCurry u hu.continuous hper s) :
     p = hω.floerMoorePath hωe hH hJt hJ hX hu hper hfl hcap hns h₀ h₁ hx₀ hx₁ :=
   MoorePath.eq_ofLevel _ _ _ _ _ _ _ hlen hp
+
+/-- **The Moore path of a Floer cylinder does not depend on its parametrization in `s`.** The
+translate `(s, t) ↦ u(s + c, t)` of a Floer cylinder has the same Moore path as `u`, for any proofs
+of the hypotheses of `TauCeti.SmoothTwoForm.IsNondegenerate.floerMoorePath` for the translate. -/
+theorem IsNondegenerate.floerMoorePath_comp_add_right (c : ℝ)
+    (hu' : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 fun z ↦ u (z + (c, 0)))
+    (hper' : ∀ s t, u ((s, t + 1) + (c, 0)) = u ((s, t) + (c, 0)))
+    (hfl' : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u (z + (c, 0))))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ u (w + (c, 0))) z).toLinearMap)
+    (hcap' : ∃ s w, IsCap I w fun t ↦ u ((s, t) + (c, 0)))
+    (hns' : ∃ s t, u ((s, t) + (c, 0)) ≠ u ((0, t) + (c, 0)))
+    (h₀' : Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ u ((s, t) + (c, 0))) atBot
+      (𝓝 L₀))
+    (h₁' : Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ u ((s, t) + (c, 0))) atTop
+      (𝓝 L₁))
+    (hx₀' : Tendsto (AddCircle.liftCurry _ hu'.continuous hper') atBot (𝓝 x₀))
+    (hx₁' : Tendsto (AddCircle.liftCurry _ hu'.continuous hper') atTop (𝓝 x₁)) :
+    hω.floerMoorePath hωe hH hJt hJ hX hu' hper' hfl' hcap' hns' h₀' h₁' hx₀' hx₁' =
+      hω.floerMoorePath hωe hH hJt hJ hX hu hper hfl hcap hns h₀ h₁ hx₀ hx₁ := by
+  refine hω.eq_floerMoorePath hωe hH hJt hJ hX hu hper hfl hcap hns h₀ h₁ hx₀ hx₁
+    (length_floerMoorePath ..) fun s ↦ ?_
+  -- The loop of `u` at `s` is the loop of the translate at `s - c`.
+  have hloop : (fun t ↦ u ((s - c, t) + (c, 0))) = fun t ↦ u (s, t) :=
+    funext fun t ↦ by rw [Prod.mk_add_mk, sub_add_cancel, add_zero]
+  have h := hω.floerMoorePath_apply_sub hωe hH hJt hJ hX hu' hper' hfl' hcap' hns' h₀' h₁' hx₀'
+    hx₁' (s - c)
+  rw [hloop] at h
+  rw [h]
+  ext x
+  induction x using QuotientAddGroup.induction_on
+  simp only [AddCircle.liftCurry_apply_coe, Prod.mk_add_mk, sub_add_cancel, add_zero]
 
 end TauCeti.SmoothTwoForm
