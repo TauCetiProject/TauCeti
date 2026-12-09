@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Global
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Pair.ChainMap
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Space
-import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Rigid
+import all TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Rigid
 import TauCeti.Topology.Homeomorph.Closure
 import TauCeti.Topology.Order.OrderClosed
 
@@ -124,19 +124,6 @@ private theorem snd_fst_eq_of_fst_fst_eq
     {uv uv' : hX₀.morseContinuationSpace (.id M) hX₁ hf₁ c₀ c₁ p r}
     (e : (uv.val.1.val.1 : M) = uv'.val.1.val.1) : (uv.val.2.val.1 : M) = uv'.val.2.val.1 :=
   (fst_fst_eq_snd_fst uv).symm.trans (e.trans (fst_fst_eq_snd_fst uv'))
-
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] h h₀ h₁ hf₀ in
-/-- The sums of the Morse indices of `-f₁` and `f₁` at a critical point `b` of `f₁` and at `r`
-agree, which turns index inequalities for `-f₁` into reversed ones for `f₁`. -/
-private theorem manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_of_mem
-    (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (r : criticalPoints 𝓘(ℝ, E) f₁) {b : M}
-    (hb : b ∈ criticalPoints 𝓘(ℝ, E) f₁) :
-    manifoldMorseIndex 𝓘(ℝ, E) (-f₁) b + manifoldMorseIndex 𝓘(ℝ, E) f₁ b =
-      manifoldMorseIndex 𝓘(ℝ, E) (-f₁) r + manifoldMorseIndex 𝓘(ℝ, E) f₁ r := by
-  rw [(hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-      hb).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank,
-    (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-      r.property).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank]
 
 omit h h₀ h₁ hf₀ in
 /-- The end of a configuration lies on the stable manifold of `b` for `X₁` exactly when the end of

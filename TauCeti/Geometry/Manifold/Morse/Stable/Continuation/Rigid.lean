@@ -98,6 +98,19 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {hf₁ : IsMorse 𝓘(ℝ, E') f₁} {φ : C(M, M')} {c₀ c₁ : ι → ℝ}
   {p : criticalPoints 𝓘(ℝ, E) f₀} {r : criticalPoints 𝓘(ℝ, E') f₁}
 
+omit [FiniteDimensional ℝ E'] [IsManifold 𝓘(ℝ, E') ∞ M'] [CompactSpace M'] [T2Space M'] in
+/-- The sums of the Morse indices of `-f₁` and `f₁` at a critical point `b` of `f₁` and at `r`
+agree, which turns index inequalities for `-f₁` into reversed ones for `f₁`. -/
+private theorem manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_of_mem
+    (hf₁ : IsMorse 𝓘(ℝ, E') f₁) (r : criticalPoints 𝓘(ℝ, E') f₁) {b : M'}
+    (hb : b ∈ criticalPoints 𝓘(ℝ, E') f₁) :
+    manifoldMorseIndex 𝓘(ℝ, E') (-f₁) b + manifoldMorseIndex 𝓘(ℝ, E') f₁ b =
+      manifoldMorseIndex 𝓘(ℝ, E') (-f₁) r + manifoldMorseIndex 𝓘(ℝ, E') f₁ r := by
+  rw [(hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
+      hb).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank,
+    (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
+      r.property).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank]
+
 namespace IsMorseSmaleMap
 
 variable (h : IsMorseSmaleMap hX₀ hX₁ φ) (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale)
@@ -133,11 +146,7 @@ theorem exists_mem_unstableSet_inter_preimage_stableSet
     rw [mem_preimage, hX₁.stableSet_eq_unstableSet_neg hf₁,
       mem_morseContinuationSpace.1 uv.property]
     exact hyb
-  -- The indices of `b` and `r` for `-f₁` and `f₁` both add up to the dimension of `M'`.
-  have hn := (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-    hb).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
-  have hn' := (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-    r.property).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
+  have hn := manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_of_mem hf₁ r hb
   have hba := h.manifoldMorseIndex_le hf₀ ⟨_, hya, hyb'⟩
   exact ⟨a, ha, b, hb, ⟨hya, hyb'⟩, by omega, hba, hap, hap', fun hv ↦ by have := hbr' hv; omega⟩
 
