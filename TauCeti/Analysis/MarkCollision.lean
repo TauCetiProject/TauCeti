@@ -58,8 +58,8 @@ level, `(ε n)⁻¹ • (z k n - c n)`.
   `w` is not a bubbling point lies on the level there: its images converge to the value of the
   limit map at `w` (`TendstoLocallyUniformlyOn.tendsto_comp_of_tendsto_inv_smul_sub`). A mark
   whose limit is the point at infinity escapes every bounded set of the level
-  (`TauCeti.tendsto_coe_infty_iff_tendsto_cobounded`) and leaves it towards the level below, and a
-  mark whose limit is a bubbling point moves up the tree to the level rescaled there.
+  (`TauCeti.tendsto_coe_infty_iff_tendsto_cobounded`) and leaves it towards the level below.
+  Marks whose limit is a bubbling point are not treated here.
 * Marks with the same limit on the level, away from its bubbling points, collide there, and are
   separated by a constant ghost component attached to the level at that point, found by rescaling
   the level once more at the marks
@@ -241,9 +241,9 @@ domain, the Riemann sphere of the level when the domain is the plane, and
   the level at `w`;
 * if `ζ k = ∞`, the rescaled marks escape every bounded set
   (`TauCeti.tendsto_coe_infty_iff_tendsto_cobounded`), so the mark leaves the level through its
-  point at infinity, towards the level below;
-* if `ζ k` is a point outside `U`, a bubbling point of the level, the mark moves up the tree to the
-  level rescaled there.
+  point at infinity, towards the level below.
+
+The theorem gives no information about a limit `ζ k` that is a point outside `U`.
 
 Marks with the same limit in `U` collide on the level, and are separated by a ghost component
 there (`TendstoLocallyUniformlyOn.exists_strictMono_tendstoLocallyUniformly_comp_add_mul_smul`). -/
@@ -280,9 +280,7 @@ are scales `δ n > 0` tending to `0` and a subsequence along which
   uniformly to the constant map at `v w₀`.
 
 So the marks are separated on a constant ghost component attached to the level at `w₀`, whose
-coordinate is that of the level rescaled again at the marks. This is
-`TendstoLocallyUniformlyOn.exists_strictMono_tendstoLocallyUniformly_comp_add_smul` applied to the
-rescaled maps and marks. -/
+coordinate is that of the level rescaled again at the marks. -/
 theorem exists_strictMono_tendstoLocallyUniformly_comp_add_mul_smul [ProperSpace E]
     {u : ℕ → E → X} {c : ℕ → E} {ε : ℕ → ℝ} {w₀ : E} {κ : Type*} [Finite κ] {z : κ → ℕ → E}
     {k₀ k₁ : κ} (hu : TendstoLocallyUniformlyOn (fun n w ↦ u n (c n + ε n • w)) v atTop U)
@@ -296,7 +294,8 @@ theorem exists_strictMono_tendstoLocallyUniformly_comp_add_mul_smul [ProperSpace
           (𝓝 (ζ k))) ∧
         TendstoLocallyUniformly (fun n w ↦ u (φ n) (z k₀ (φ n) + (ε (φ n) * δ (φ n)) • w))
           (fun _ ↦ v w₀) atTop := by
-  -- Apply the ghost component at colliding marks to the rescaled maps and marks.
+  -- Apply the ghost component at colliding marks,
+  -- `exists_strictMono_tendstoLocallyUniformly_comp_add_smul`, to the rescaled maps and marks.
   set y : κ → ℕ → E := fun k n ↦ (ε n)⁻¹ • (z k n - c n)
   have hy (k : κ) (n : ℕ) : c n + ε n • y k n = z k n := by
     simp only [y, smul_inv_smul₀ (hε n), add_sub_cancel]
