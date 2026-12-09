@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.Filtration.Basic
 public import TauCeti.NumberTheory.WeilNumber.Pure
+import TauCeti.LinearAlgebra.Prod
 
 /-!
 # Endomorphisms pure on the graded pieces of a filtration
@@ -194,12 +195,7 @@ theorem isGradedPure_prodMap_iff :
       IsGradedPure q w F₁ φ₁ ∧ IsGradedPure q w F₂ φ₂ := by
   have hle (a : ℤ) : (F₁ a).prod (F₂ a) ≤ ((F₁ a).prod (F₂ a)).comap (φ₁.prodMap φ₂) ↔
       F₁ a ≤ (F₁ a).comap φ₁ ∧ F₂ a ≤ (F₂ a).comap φ₂ := by
-    rw [LinearMap.prodMap_comap_prod]
-    exact ⟨fun h ↦ ⟨fun x hx ↦ (Submodule.mem_prod.1
-        (h (show (x, (0 : V₂)) ∈ _ from Submodule.mem_prod.2 ⟨hx, zero_mem _⟩))).1,
-      fun y hy ↦ (Submodule.mem_prod.1
-        (h (show ((0 : V₁), y) ∈ _ from Submodule.mem_prod.2 ⟨zero_mem _, hy⟩))).2⟩,
-      fun h ↦ Submodule.prod_mono h.1 h.2⟩
+    rw [LinearMap.prodMap_comap_prod, Submodule.prod_le_prod_iff]
   constructor
   · rintro ⟨hF, hp⟩
     have h₁ a := ((hle a).1 (hF a)).1

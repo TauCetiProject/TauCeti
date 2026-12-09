@@ -61,6 +61,7 @@ quadratic forms with the subgroup preserving both summands.
   `f.coprod (-g)` are surjective if and only if `range f ⊔ range g = ⊤`;
   `LinearMap.surjective_coprod_of_surjective_left`: `f.coprod g` is onto when `f` is.
 * `LinearMap.prodMap_inj`: products of linear maps are equal exactly when their factors are.
+* `Submodule.prod_le_prod_iff`: `p.prod q ≤ p'.prod q'` exactly when `p ≤ p'` and `q ≤ q'`.
 * `LinearMap.injective_prodMap`, `LinearMap.surjective_prodMap`: a product of injective, resp.
   surjective, linear maps is injective, resp. surjective, stated for the coercion of
   `f.prodMap g`.
@@ -608,6 +609,21 @@ theorem notMem_range_inclusion_ker_id_prodMap_comp {P N' : Type*} [AddCommMonoid
 end KerProdMap
 
 end LinearMap
+
+namespace Submodule
+
+variable {R M₁ M₂ : Type*} [Semiring R] [AddCommMonoid M₁] [Module R M₁] [AddCommMonoid M₂]
+  [Module R M₂]
+
+/-- A product of submodules lies in another product exactly when each factor lies in the
+corresponding factor. Unlike `Set.prod_subset_prod_iff`, no nonemptiness hypothesis is needed,
+because every submodule contains `0`. -/
+theorem prod_le_prod_iff {p p' : Submodule R M₁} {q q' : Submodule R M₂} :
+    p.prod q ≤ p'.prod q' ↔ p ≤ p' ∧ q ≤ q' :=
+  ⟨fun h ↦ ⟨fun x hx ↦ (h (x := (x, 0)) ⟨hx, zero_mem q⟩).1,
+    fun y hy ↦ (h (x := (0, y)) ⟨zero_mem p, hy⟩).2⟩, fun h ↦ prod_mono h.1 h.2⟩
+
+end Submodule
 
 namespace Module.Basis
 
