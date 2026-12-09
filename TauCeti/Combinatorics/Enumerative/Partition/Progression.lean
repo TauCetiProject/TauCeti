@@ -51,8 +51,8 @@ theorem progressionOffset_lt {M : ℕ} (hM : 0 < M) : progressionOffset M < M :=
 theorem mul_progressionOffset_modEq_one {M : ℕ} (h : Coprime 24 M) :
     24 * progressionOffset M ≡ 1 [MOD M] := by
   have : NeZero M := ⟨by rintro rfl; simp at h⟩
-  rw [← ZMod.natCast_eq_natCast_iff, progressionOffset_def, Nat.cast_mul, ZMod.natCast_val,
-    ZMod.cast_id', id, Nat.cast_one]
+  rw [← ZMod.natCast_eq_natCast_iff]
+  push_cast [progressionOffset_def, ZMod.natCast_val, ZMod.cast_id', id]
   exact_mod_cast ZMod.coe_mul_inv_eq_one 24 h
 
 /-- **Uniqueness of the offset.** A natural number below `M` that inverts `24` modulo `M` is the
@@ -112,6 +112,12 @@ variable {R}
 theorem coeff_progressionGenFun (M n : ℕ) :
     coeff n (progressionGenFun R M) = (Fintype.card (M * n + progressionOffset M).Partition : R) :=
   coeff_mk _ _
+
+/-- The constant coefficient is the number of partitions of the offset `δ`. -/
+@[simp]
+theorem constantCoeff_progressionGenFun (M : ℕ) :
+    constantCoeff (progressionGenFun R M) = (Fintype.card (progressionOffset M).Partition : R) := by
+  rw [← coeff_zero_eq_constantCoeff_apply, coeff_progressionGenFun, mul_zero, zero_add]
 
 /-- At modulus `1` the progression series is the partition series. -/
 @[simp]

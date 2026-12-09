@@ -57,16 +57,11 @@ namespace Nat.Partition
 
 variable {ℓ : ℕ}
 
-/-- The square of a number prime to `6` is `1` modulo `24`. -/
-private theorem sq_modEq_one_of_coprime_six (hℓ : ℓ.Coprime 6) : ℓ ^ 2 ≡ 1 [MOD 24] := by
-  have := Int.twentyFour_dvd_sq_sub_one_of_isCoprime (Nat.isCoprime_iff_coprime.mpr hℓ)
-  exact (Nat.modEq_iff_dvd.mpr (by exact_mod_cast this)).symm
-
 /-- The offset at an even power `ℓ ^ (2 a + 2)` satisfies `24 δ = 1 + 23 ℓ ^ (2 a + 2)`. -/
 theorem twentyFour_mul_progressionOffset_pow_two_mul_add_two (hℓ : ℓ.Coprime 6) (h1 : 1 < ℓ)
     (a : ℕ) : 24 * progressionOffset (ℓ ^ (2 * a + 2)) = 1 + 23 * ℓ ^ (2 * a + 2) := by
   refine twentyFour_mul_progressionOffset_eq (Nat.one_lt_pow (by omega) h1) (by norm_num) ?_
-  have h := (sq_modEq_one_of_coprime_six hℓ).pow (a + 1)
+  have h := (Nat.sq_modEq_one_of_coprime_six hℓ).pow (a + 1)
   rw [one_pow, ← pow_mul, show 2 * (a + 1) = 2 * a + 2 by ring] at h
   exact Nat.dvd_of_mod_eq_zero (by rw [Nat.ModEq] at h; omega)
 
@@ -74,7 +69,7 @@ theorem twentyFour_mul_progressionOffset_pow_two_mul_add_two (hℓ : ℓ.Coprime
 `24 m + 1 = ℓ ^ 2` and `0 < m < ℓ`. -/
 private theorem decimationExponent_spec (hℓ : ℓ.Coprime 6) (h1 : 1 < ℓ) (h23 : ℓ ≤ 23) :
     24 * ((ℓ ^ 2 - 1) / 24) + 1 = ℓ ^ 2 ∧ 0 < (ℓ ^ 2 - 1) / 24 ∧ (ℓ ^ 2 - 1) / 24 < ℓ := by
-  have h := sq_modEq_one_of_coprime_six hℓ
+  have h := Nat.sq_modEq_one_of_coprime_six hℓ
   have h2 : 1 < ℓ ^ 2 := Nat.one_lt_pow (by norm_num) h1
   have h3 : ℓ ^ 2 ≤ 23 * ℓ := by nlinarith
   rw [Nat.ModEq] at h
@@ -95,7 +90,7 @@ theorem twentyFour_mul_progressionOffset_pow_two_mul_add_one (hℓ : ℓ.Coprime
     24 * progressionOffset (ℓ ^ (2 * a + 1)) = 1 + (24 - ℓ) * ℓ ^ (2 * a + 1) := by
   refine twentyFour_mul_progressionOffset_eq (Nat.one_lt_pow (by omega) h1) (by omega) ?_
   have h : ℓ ^ (2 * a + 1) ≡ ℓ [MOD 24] := by
-    simpa [pow_succ, pow_mul] using ((sq_modEq_one_of_coprime_six hℓ).pow a).mul_right ℓ
+    simpa [pow_succ, pow_mul] using ((Nat.sq_modEq_one_of_coprime_six hℓ).pow a).mul_right ℓ
   have h' := (h.mul_left (24 - ℓ)).add_left 1
   rw [one_add_twentyFour_sub_mul_self hℓ h1 h23] at h'
   exact (Nat.modEq_zero_iff_dvd.mp (h'.trans (Nat.modEq_zero_iff_dvd.mpr (dvd_mul_right _ _))))
@@ -188,9 +183,7 @@ theorem coeff_etaRatioSeries_self : coeff ((ℓ ^ 2 - 1) / 24) (etaRatioSeries R
 @[simp]
 theorem map_etaRatioSeries {S : Type*} [CommRing S] (f : R →+* S) :
     map f (etaRatioSeries R ℓ) = etaRatioSeries S ℓ := by
-  rw [etaRatioSeries, etaRatioSeries, map_mul, ← progressionGenFun_one, map_progressionGenFun,
-    progressionGenFun_one]
-  simp
+  simp [etaRatioSeries]
 
 /-- The decimation sequence starts at `1`. -/
 @[simp]
@@ -309,11 +302,10 @@ example : coeff 5 (etaRatioSeries ℤ 11) = 1 ∧ ∀ n < 5, coeff n (etaRatioSe
 
 /-- For `ℓ = 11` the first extraction starts at `p(6) X`, since `δ(11) = 6`. -/
 example : coeff 1 (etaDecimation ℤ 11 1) = Fintype.card (Nat.Partition 6) := by
-  rw [show (1 : ℕ) = 2 * 0 + 1 from rfl,
-    etaDecimation_two_mul_add_one_eq (by decide) (by norm_num) (by norm_num), mul_assoc,
-    coeff_succ_X_mul, coeff_zero_eq_constantCoeff_apply, map_mul, constantCoeff_expand,
-    constantCoeff_formalQPochhammerTail, one_mul, ← coeff_zero_eq_constantCoeff_apply,
-    coeff_progressionGenFun, mul_zero, zero_add, pow_one,
-    show progressionOffset 11 = 6 from (eq_progressionOffset (by decide) (by decide)).symm]
+  have h := etaDecimation_two_mul_add_one_eq (R := ℤ) (ℓ := 11) (by decide) (by norm_num)
+    (by norm_num) 0
+  simp only [mul_zero, zero_add, pow_one] at h
+  simp [h, mul_assoc, constantCoeff_expand,
+    ← eq_progressionOffset (M := 11) (d := 6) (by decide) (by decide)]
 
 end TauCeti
