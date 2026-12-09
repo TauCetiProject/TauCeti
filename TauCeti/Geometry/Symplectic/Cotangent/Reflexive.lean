@@ -20,8 +20,10 @@ For a real normed space `V`, the canonical symplectic form
 
 on `V × V*`, with `V* = StrongDual ℝ V` (`TauCeti.strongDualCotangentSymplecticForm`), is a
 continuous bilinear form (`TauCeti.strongDualCotangentSymplecticFormL`), hence a constant smooth
-two-form on the model manifold `V × V*` (`TauCeti.strongDualCotangentSmoothForm`). It is closed
-and, by the Hahn–Banach theorem, weakly nondegenerate in every normed space: the flat map
+two-form on the model manifold `V × V*` (`TauCeti.strongDualCotangentSmoothForm`).
+The smooth form, its closedness and its weak nondegeneracy in every normed space are imported
+from `TauCeti.Geometry.Symplectic.Cotangent.SmoothLiouville`. By the Hahn–Banach theorem, the
+flat map
 `ω♭ : (q, α) ↦ ω((q, α), ·)` is injective (`TauCeti.isNondegenerate_strongDualCotangentSmoothForm`,
 `TauCeti.SmoothTwoForm.isNondegenerate_iff_injective_flat`).
 
@@ -64,14 +66,8 @@ basic example: the canonical form on `c₀ × c₀*` is not strongly nondegenera
 `(ω♭)⁻¹ df` all vanish
 (`TauCeti.hamiltonianVectorField_strongDualCotangentSmoothForm_zeroAtInfty_eq_zero`).
 
-## Main definitions
-
-* `TauCeti.strongDualCotangentSmoothForm`: the canonical form on `V × V*` as a constant smooth
-  two-form.
-
 ## Main results
 
-* `TauCeti.isSymplectic_strongDualCotangentSmoothForm`: it is closed and weakly nondegenerate.
 * `TauCeti.surjective_flat_strongDualCotangentSmoothForm_iff`: it is strongly nondegenerate
   exactly when `V` is reflexive.
 * `TauCeti.hamiltonianVectorField_strongDualCotangentSmoothForm_eq_zero`,

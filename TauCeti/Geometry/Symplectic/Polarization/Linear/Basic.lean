@@ -34,7 +34,9 @@ functions `f` whose Hamiltonian vector fields preserve it
   For a `C²` function this says that `f` is affine along `L`, that is
   `f (x + v) = f x + f'(x) v` for `v ∈ L`
   (`TauCeti.SymplecticForm.IsLagrangian.preservesDistribution_constSmooth_iff_add`).
-* **Vertical polarization of a cotangent space.** On `V × V*` with its canonical form
+* **Vertical polarization of a cotangent space.** In finite dimension, `{0} × V*` is a real
+  polarization of `TauCeti.strongDualCotangentSmoothForm`
+  (`TauCeti.isRealPolarization_strongDualCotangentFiber`). On `V × V*` with its canonical form
   `ω((q, α), (q', β)) = β(q) - α(q')` and the vertical polarization `{0} × V*`, a `C^n` function,
   `n ≥ 2`, is an observable exactly when it is affine in the momenta,
   `f(q, α) = α(v(q)) + u(q)` for a `C^n` vector field `v` and a `C^n` function `u` on `V`

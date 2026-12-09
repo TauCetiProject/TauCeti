@@ -30,10 +30,13 @@ constant fields `(0, -a)` and `(b, 0)`
 
 ## Main declarations
 
-* `TauCeti.prequantumOperator_linear_apply`: the operator of `a(q) + α(b)`.
-* `TauCeti.prequantumOperator_position_apply`, `TauCeti.prequantumOperator_momentum_apply`: the
-  position and momentum operators.
-* `TauCeti.prequantumOperator_position_momentum_commutator`: the canonical commutation relation.
+* `TauCeti.prequantumOperator_strongDualCotangentSmoothForm_linear_apply`: the operator of
+  `a(q) + α(b)`.
+* `TauCeti.prequantumOperator_strongDualCotangentSmoothForm_position_apply`,
+  `TauCeti.prequantumOperator_strongDualCotangentSmoothForm_momentum_apply`: the position and
+  momentum operators.
+* `TauCeti.prequantumOperator_strongDualCotangentSmoothForm_position_momentum_commutator`: the
+  canonical commutation relation.
 
 ## References
 
@@ -53,7 +56,8 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-- Along a vertical vector, the connection `d + iλ/ℏ` of the Liouville form is the ordinary
 derivative. -/
-theorem exactPrequantumConnection_cotangentLiouvilleSmoothForm_apply_of_mem (ℏ : ℝ)
+theorem exactPrequantumConnection_cotangentLiouvilleSmoothForm_apply_of_mem_strongDualCotangentFiber
+    (ℏ : ℝ)
     (s : V × StrongDual ℝ V → ℂ) {x : V × StrongDual ℝ V}
     {v : TangentSpace 𝓘(ℝ, V × StrongDual ℝ V) x}
     (hv : v ∈ strongDualCotangentFiber) :
@@ -67,7 +71,8 @@ include hV
 
 /-- **Linear observables.** On a reflexive space and for `ℏ ≠ 0`, the prequantum operator of
 `a(q) + α(b)` is `iℏ ∂_{(b, -a)} + a(q)`: the Liouville term cancels the momentum term. -/
-theorem prequantumOperator_linear_apply {ℏ : ℝ} (hℏ : ℏ ≠ 0) (a : StrongDual ℝ V) (b : V)
+theorem prequantumOperator_strongDualCotangentSmoothForm_linear_apply
+    {ℏ : ℝ} (hℏ : ℏ ≠ 0) (a : StrongDual ℝ V) (b : V)
     (s : V × StrongDual ℝ V → ℂ) (x : V × StrongDual ℝ V) :
     (strongDualCotangentSmoothForm V).prequantumOperator
         (exactPrequantumConnection (cotangentLiouvilleSmoothForm V) ℏ) ℏ
@@ -87,34 +92,36 @@ theorem prequantumOperator_linear_apply {ℏ : ℝ} (hℏ : ℏ ≠ 0) (a : Stro
 /-- **The position operator.** On a reflexive space, the prequantum operator of the position
 coordinate `a(q)` is `iℏ ∂_{(0, -a)} + a(q)`. -/
 @[simp]
-theorem prequantumOperator_position_apply (ℏ : ℝ) (a : StrongDual ℝ V)
+theorem prequantumOperator_strongDualCotangentSmoothForm_position_apply (ℏ : ℝ) (a : StrongDual ℝ V)
     (s : V × StrongDual ℝ V → ℂ) (x : V × StrongDual ℝ V) :
     (strongDualCotangentSmoothForm V).prequantumOperator
         (exactPrequantumConnection (cotangentLiouvilleSmoothForm V) ℏ) ℏ (fun y ↦ a y.1) s x =
       Complex.I * ℏ * fderiv ℝ s x (0, -a) + a x.1 * s x := by
   rcases eq_or_ne ℏ 0 with rfl | hℏ
   · rw [SmoothTwoForm.prequantumOperator_def,
-      exactPrequantumConnection_cotangentLiouvilleSmoothForm_apply_of_mem _ s
+      exactPrequantumConnection_cotangentLiouvilleSmoothForm_apply_of_mem_strongDualCotangentFiber
+        _ s
         (hamiltonianVectorField_strongDualCotangentSmoothForm_position_mem a x)]
     simp
-  · simpa using prequantumOperator_linear_apply hV hℏ a 0 s x
+  · simpa using prequantumOperator_strongDualCotangentSmoothForm_linear_apply hV hℏ a 0 s x
 
 /-- **Momentum acts by differentiation.** On a reflexive space and for `ℏ ≠ 0`, the prequantum
 operator of the momentum coordinate `α(b)` is `iℏ ∂_{(b, 0)}`: the Liouville term of the
 connection cancels the function term. -/
 @[simp]
-theorem prequantumOperator_momentum_apply {ℏ : ℝ} (hℏ : ℏ ≠ 0) (b : V)
+theorem prequantumOperator_strongDualCotangentSmoothForm_momentum_apply {ℏ : ℝ} (hℏ : ℏ ≠ 0) (b : V)
     (s : V × StrongDual ℝ V → ℂ) (x : V × StrongDual ℝ V) :
     (strongDualCotangentSmoothForm V).prequantumOperator
         (exactPrequantumConnection (cotangentLiouvilleSmoothForm V) ℏ) ℏ (fun y ↦ y.2 b) s x =
       Complex.I * ℏ * fderiv ℝ s x (b, 0) := by
-  simpa using prequantumOperator_linear_apply hV hℏ 0 b s x
+  simpa using prequantumOperator_strongDualCotangentSmoothForm_linear_apply hV hℏ 0 b s x
 
 /-- **The canonical commutation relation.** On a reflexive space, at a point near which a section
 `s` of the exact prequantum line of the Liouville form is `C²`, the prequantum operators of the
 position coordinate `a(q)` and the momentum coordinate `α(b)` satisfy
 `[Q_{a(q)}, Q_{α(b)}] s = -iℏ a(b) s`. -/
-theorem prequantumOperator_position_momentum_commutator (ℏ : ℝ) (a : StrongDual ℝ V) (b : V)
+theorem prequantumOperator_strongDualCotangentSmoothForm_position_momentum_commutator
+    (ℏ : ℝ) (a : StrongDual ℝ V) (b : V)
     {s : V × StrongDual ℝ V → ℂ} {x : V × StrongDual ℝ V} (hs : ContDiffAt ℝ 2 s x) :
     (strongDualCotangentSmoothForm V).prequantumOperator
           (exactPrequantumConnection (cotangentLiouvilleSmoothForm V) ℏ) ℏ (fun y ↦ a y.1)
@@ -142,9 +149,11 @@ theorem prequantumOperator_position_momentum_commutator (ℏ : ℝ) (a : StrongD
     (Complex.ofRealCLM.comp (a.comp (ContinuousLinearMap.fst ℝ V (StrongDual ℝ V)))).hasFDerivAt
   have hQ : HasFDerivAt (fun y ↦ Complex.I * ℏ * fderiv ℝ s y (0, -a) + a y.1 * s y) _ x :=
     ((hD (0, -a)).const_mul (Complex.I * ℏ)).add (hq.mul hs1.hasFDerivAt)
-  rw [funext (prequantumOperator_momentum_apply hV hℏ b s),
-    funext (prequantumOperator_position_apply hV ℏ a s), prequantumOperator_position_apply hV,
-    prequantumOperator_momentum_apply hV hℏ, ((hD (b, 0)).const_mul (Complex.I * ℏ)).fderiv,
+  rw [funext (prequantumOperator_strongDualCotangentSmoothForm_momentum_apply hV hℏ b s),
+    funext (prequantumOperator_strongDualCotangentSmoothForm_position_apply hV ℏ a s),
+    prequantumOperator_strongDualCotangentSmoothForm_position_apply hV,
+    prequantumOperator_strongDualCotangentSmoothForm_momentum_apply hV hℏ,
+    ((hD (b, 0)).const_mul (Complex.I * ℏ)).fderiv,
     hQ.fderiv]
   simp only [ContinuousLinearMap.comp_zero, zero_add, smul_apply, ContinuousLinearMap.flip_apply,
     smul_eq_mul, add_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_fst',

@@ -47,10 +47,10 @@ commutation relation, are in `TauCeti.Geometry.Symplectic.Prequantization.Strong
   `TauCeti.mem_complexPolarizedSections_strongDualCotangentFiber_iff` and
   `TauCeti.contDiff_and_isPolarizedSection_strongDualCotangentFiber_iff`: polarized sections are
   the functions of the position.
-* `TauCeti.prequantumOperator_position_of_isPolarizedSection`,
-  `TauCeti.prequantumOperator_position_comp_fst` and
-  `TauCeti.prequantumOperator_momentum_comp_fst`: the Schrödinger representation of the position
-  and momentum observables.
+* `TauCeti.prequantumOperator_strongDualCotangentSmoothForm_position_of_isPolarizedSection`,
+  `TauCeti.prequantumOperator_strongDualCotangentSmoothForm_position_comp_fst` and
+  `TauCeti.prequantumOperator_strongDualCotangentSmoothForm_momentum_comp_fst`: the Schrödinger
+  representation of the position and momentum observables.
 
 ## References
 
@@ -84,7 +84,9 @@ theorem isPolarizedSection_strongDualCotangentFiber_iff (ℏ : ℝ) {s : V × St
     have hd (α β : StrongDual ℝ V) : fderiv ℝ s (q, α) (0, β) = 0 := by
       have hv : ((0, β) : TangentSpace 𝓘(ℝ, V × StrongDual ℝ V) (q, α)) ∈
           strongDualCotangentFiber := (mem_strongDualCotangentFiber_iff (0, β)).2 rfl
-      rw [← exactPrequantumConnection_cotangentLiouvilleSmoothForm_apply_of_mem ℏ s hv]
+      rw [←
+        exactPrequantumConnection_cotangentLiouvilleSmoothForm_apply_of_mem_strongDualCotangentFiber
+          ℏ s hv]
       exact hP.apply_eq_zero_of_mem_const hv
     -- Restricted to the fibre over `q`, `s` has zero derivative, so it is constant there.
     refine is_const_of_fderiv_eq_zero
@@ -98,7 +100,8 @@ theorem isPolarizedSection_strongDualCotangentFiber_iff (ℏ : ℝ) {s : V × St
     simpa using hd α β
   · intro hconst
     refine CovariantDerivative.isPolarizedSection_of_forall_mem fun x v hv ↦ ?_
-    rw [exactPrequantumConnection_cotangentLiouvilleSmoothForm_apply_of_mem ℏ s hv]
+    rw [exactPrequantumConnection_cotangentLiouvilleSmoothForm_apply_of_mem_strongDualCotangentFiber
+      ℏ s hv]
     -- `s` factors through the linear projection `L(q, α) = (q, 0)`, which kills vertical vectors.
     let L := (ContinuousLinearMap.inl ℝ V (StrongDual ℝ V)).comp
       (ContinuousLinearMap.fst ℝ V (StrongDual ℝ V))
@@ -160,7 +163,8 @@ theorem contDiff_and_isPolarizedSection_strongDualCotangentFiber_iff (ℏ : ℝ)
 
 /-- **Position acts by multiplication.** On a section polarized along the vertical polarization,
 the prequantum operator of the position coordinate `a(q)` is multiplication by `a(q)`. -/
-theorem prequantumOperator_position_of_isPolarizedSection (ℏ : ℝ) (a : StrongDual ℝ V)
+theorem prequantumOperator_strongDualCotangentSmoothForm_position_of_isPolarizedSection
+    (ℏ : ℝ) (a : StrongDual ℝ V)
     {s : V × StrongDual ℝ V → ℂ}
     (hs : (exactPrequantumConnection (cotangentLiouvilleSmoothForm V) ℏ).IsPolarizedSection
       (fun _ ↦ strongDualCotangentFiber) s) (x : V × StrongDual ℝ V) :
@@ -174,13 +178,14 @@ theorem prequantumOperator_position_of_isPolarizedSection (ℏ : ℝ) (a : Stron
 /-- **Position on wave functions.** The position coordinate `a(q)` acts by multiplication by
 `a(q)` on any wave function. -/
 @[simp high]
-theorem prequantumOperator_position_comp_fst (ℏ : ℝ) (a : StrongDual ℝ V)
+theorem prequantumOperator_strongDualCotangentSmoothForm_position_comp_fst
+    (ℏ : ℝ) (a : StrongDual ℝ V)
     {φ : V → ℂ} {x : V × StrongDual ℝ V} :
     (strongDualCotangentSmoothForm V).prequantumOperator
         (exactPrequantumConnection (cotangentLiouvilleSmoothForm V) ℏ) ℏ (fun y ↦ a y.1)
         (φ ∘ Prod.fst) x = a x.1 * φ x.1 := by
   by_cases hV : Surjective (inclusionInDoubleDual ℝ V)
-  · rw [prequantumOperator_position_apply hV]
+  · rw [prequantumOperator_strongDualCotangentSmoothForm_position_apply hV]
     simp [Function.comp_def, fderiv_comp_fst, ContinuousLinearMap.comp_apply]
   · rw [SmoothTwoForm.prequantumOperator_def,
       hamiltonianVectorField_strongDualCotangentSmoothForm_eq_zero hV, Pi.zero_apply]
@@ -190,13 +195,14 @@ theorem prequantumOperator_position_comp_fst (ℏ : ℝ) (a : StrongDual ℝ V)
 configuration space, the momentum coordinate `α(b)` acts on `φ ∘ Prod.fst`
 at `(q, α)` by `iℏ ∂_b φ(q)`. -/
 @[simp high]
-theorem prequantumOperator_momentum_comp_fst (hV : Surjective (inclusionInDoubleDual ℝ V))
+theorem prequantumOperator_strongDualCotangentSmoothForm_momentum_comp_fst
+    (hV : Surjective (inclusionInDoubleDual ℝ V))
     {ℏ : ℝ} (hℏ : ℏ ≠ 0) (b : V) {φ : V → ℂ} {x : V × StrongDual ℝ V} :
     (strongDualCotangentSmoothForm V).prequantumOperator
         (exactPrequantumConnection (cotangentLiouvilleSmoothForm V) ℏ) ℏ (fun y ↦ y.2 b)
         (φ ∘ Prod.fst) x =
       Complex.I * ℏ * fderiv ℝ φ x.1 b := by
-  rw [prequantumOperator_momentum_apply hV hℏ]
+  rw [prequantumOperator_strongDualCotangentSmoothForm_momentum_apply hV hℏ]
   simp [Function.comp_def, fderiv_comp_fst, ContinuousLinearMap.comp_apply]
 
 end TauCeti
