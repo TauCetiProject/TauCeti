@@ -549,39 +549,7 @@ theorem idHomeomorph_symm_apply (z : TotalSpace G P) :
     (idHomeomorph (G := G) (P := P)).symm (op g • z) =
       op g • (idHomeomorph (G := G) (P := P)).symm z :=
   congrArg (TotalSpace.mk z.proj) (idEquiv_symm_smul z.proj g z.snd)
-/-- **Extension along the identity homomorphism**, as an equivalence of principal `G`-bundles
-`P ×_{id} G ≃ P`, sending `[p, g]` to `p • g`. -/
-noncomputable def idPrincipalEquiv :
-    PrincipalBundle.Equiv G (Extend P (MonoidHom.id G) continuous_id) P where
-  toEquiv := idEquiv
-  continuous_toFun := idHomeomorph.continuous.congr idHomeomorph_apply
-  continuous_invFun := idHomeomorph.symm.continuous.congr fun _ ↦ (rfl)
-  map_smul b z g := idEquiv_smul b g z
-@[simp] theorem idPrincipalEquiv_toEquiv :
-    (idPrincipalEquiv (G := G) (P := P)).toEquiv = idEquiv := (rfl)
 end Id
-
-section OfEquivariant
-variable [IsTopologicalGroup G] {Q : B → Type*} [TopologicalSpace (TotalSpace G Q)]
-  [∀ b, TopologicalSpace (Q b)] [FiberBundle G Q] [∀ b, MulAction Gᵐᵒᵖ (Q b)]
-  [PrincipalBundle G Q] (φ : ∀ b, P b → Q b)
-  (hφ : ∀ b (p : P b) (g : G), φ b (op g • p) = op g • φ b p)
-  (hφc : Continuous fun p : TotalSpace G P ↦ TotalSpace.mk' G p.proj (φ p.proj p.snd))
-
-/-- **A continuous equivariant map of principal bundles is an equivalence**: a fibrewise map
-`φ : ∀ b, P b → Q b` between principal `G`-bundles over the same base, equivariant for the right
-action of `G` and continuous on total spaces, is an equivalence of principal bundles whose
-forward map on each fibre is `φ b`. -/
-noncomputable def _root_.TauCeti.PrincipalBundle.Equiv.ofEquivariant :
-    PrincipalBundle.Equiv G P Q :=
-  idPrincipalEquiv.symm.trans
-    (principalEquivOfEquivariant (MonoidHom.id G) continuous_id φ hφ hφc)
-
-@[simp] theorem _root_.TauCeti.PrincipalBundle.Equiv.ofEquivariant_toEquiv_apply {b : B}
-    (p : P b) : (PrincipalBundle.Equiv.ofEquivariant φ hφ hφc).toEquiv b p = φ b p := by
-  simp [PrincipalBundle.Equiv.ofEquivariant, PrincipalBundle.Equiv.trans,
-    PrincipalBundle.Equiv.symm]
-end OfEquivariant
 
 section Comp
 variable [ContinuousMul H] [ContinuousMul K]
