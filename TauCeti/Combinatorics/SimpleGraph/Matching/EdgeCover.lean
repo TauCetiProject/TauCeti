@@ -57,9 +57,9 @@ The two inequalities of Gallai's identity come from two constructions, neither o
 
 * T. Gallai, *Über extreme Punkt- und Kantenmengen*, Ann. Univ. Sci. Budapest. Eötvös Sect. Math.
   2 (1959), 133–138.
-* A. Schrijver, *Combinatorial Optimization: Polyhedra and Efficiency*, Springer, 2003: §3.1, (2)
-  and Theorem 3.1, pp. 39–40 (Gallai's identities), and Corollary 3.3a, p. 42 (Kőnig's edge cover
-  theorem).
+* A. Schrijver, *A Course in Combinatorial Optimization*, lecture notes, CWI/UvA, version of
+  March 23, 2017: §3.1, (2) and Theorem 3.1, pp. 39–40 (Gallai's identities), and Corollary 3.3a,
+  p. 42 (Kőnig's edge cover theorem).
 -/
 
 public section
