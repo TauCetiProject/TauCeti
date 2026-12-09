@@ -70,6 +70,7 @@ be written (Atkin–Li, *Twists of newforms and pseudo-eigenvalues of `W`-operat
   the product `χψ` of characters of different levels at their common modulus.
 * `DirichletCharacter.mul_conductor_dvd_iff_mul_conductor_mul_dvd`: for `m² ∣ L`,
   `m · cond(χ) ∣ L` if and only if `m · cond(χψ) ∣ L`.
+* `DirichletCharacter.mul_conductor_mul_dvd`: `m · cond(χψ) ∣ n m²`.
 
 For the latter fact in quadratic twisting, see Davenport, *Multiplicative Number Theory*,
 3rd ed., Chapter 9, and `New.isPrimitive_quadTwist` in `grh-lean`, `Lib/Analytic/QuadraticTwist`
@@ -322,5 +323,13 @@ theorem mul_conductor_dvd_iff_mul_conductor_mul_dvd {R : Type*} [CommMonoidWithZ
   have h := conductor_mul_dvd_lcm_conductor (changeLevel (n.dvd_lcm_left m) χ)
     (changeLevel (n.dvd_lcm_right m) ψ)
   rwa [conductor_changeLevel, conductor_changeLevel] at h
+
+/-- `m · cond(χψ) ∣ n m²` for the product `χψ` at the common modulus, since the conductor of `χψ`
+divides `lcm(n, m) ∣ n m`: the level `n m²` satisfies the condition of Atkin–Li for all `χ`, `ψ`. -/
+theorem mul_conductor_mul_dvd {R : Type*} [CommMonoidWithZero R] {n m : ℕ}
+    (χ : DirichletCharacter R n) (ψ : DirichletCharacter R m) :
+    m * (χ.mul ψ).conductor ∣ n * m * m := by
+  have h := mul_dvd_mul_left m ((χ.mul ψ).conductor_dvd_level.trans (Nat.lcm_dvd_mul n m))
+  rwa [mul_comm m (n * m)] at h
 
 end DirichletCharacter

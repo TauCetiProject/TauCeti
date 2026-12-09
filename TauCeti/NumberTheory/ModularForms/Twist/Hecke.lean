@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Nebentypus.Prime.Basic
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Operators
 import TauCeti.Data.ZMod.Units
 import TauCeti.NumberTheory.ModularForms.HeckeSlash.Recurrence
@@ -25,14 +26,17 @@ the terms with `a_{m/p}` present only when `p ∣ m`; it uses only the multiplic
 In particular, if `T_p f = c • f`, then `T_p (f ⊗ ψ) = (ψ(p) c) • (f ⊗ ψ)`: the twist satisfies the
 eigenrelation with eigenvalue `ψ(p) c`, and is a `T_p`-eigenvector whenever it is nonzero (the
 twist can annihilate a nonzero form). The coefficient computation only uses the nebentypus and
-the coefficients of the twist, so the eigenrelation also holds for the twist at the level of
-Atkin–Li, any `L` divisible by `N`, `M · cond(χψ)` and `M²` (`CuspForm.twistCharSpace`).
+the coefficients of the twist, so the same holds for the twist at the level of Atkin–Li, any `L`
+divisible by `N`, `M · cond(χψ)` and `M²` (`ModularForm.twistCharSpace`,
+`CuspForm.twistCharSpace`).
 
 ## Main results
 
 * `ModularForm.heckeTNat_twist`: `T_p (f ⊗ ψ) = ψ(p) • (T_p f) ⊗ ψ` for `p ∤ L`.
 * `CuspForm.heckeTCuspNat_twist`: the same identity for cusp forms.
 * `CuspForm.heckeTCuspNat_twist_eq_smul`: the twist of a `T_p`-eigenrelation.
+* `ModularForm.heckeTNat_twistCharSpace`, `CuspForm.heckeTCuspNat_twistCharSpace`: the same
+  identity at the level of Atkin–Li.
 * `CuspForm.heckeTCuspNat_twistCharSpace_eq_smul`: the twist of a `T_p`-eigenrelation, at the
   level of Atkin–Li.
 
@@ -105,6 +109,23 @@ theorem heckeTNat_twist [NeZero M] [NeZero N] [NeZero L]
     (ModularForm.qExpansion_twist_coeff ψ hNL hML f)
     (ModularForm.qExpansion_twist_coeff ψ hNL hML _)
 
+/-- **Twisting at the level of Atkin–Li intertwines the Hecke operators.** Let `L` be divisible
+by `N`, `M · cond(χψ)` and `M²`. For `f ∈ M_k(Γ₁(N), χ)` and a prime `p ∤ L`,
+`T_p (f ⊗ ψ) = ψ(p) • (T_p f) ⊗ ψ`, with `T_p` taken at level `L` on the left and at level `N`
+on the right. -/
+theorem heckeTNat_twistCharSpace [NeZero M] [NeZero N] [NeZero L]
+    (ψ : DirichletCharacter ℂ M) {χ : (ZMod N)ˣ →* ℂˣ} (hNL : N ∣ L) (hML : M * M ∣ L)
+    (hcL : M * (DirichletCharacter.mul (MulChar.ofUnitHom χ) ψ).conductor ∣ L)
+    (f : modFormCharSpace k χ) (hp : p.Prime) (hpL : p.Coprime L) :
+    heckeTNat k p (_hn := ⟨hp.ne_zero⟩)
+        (twistCharSpace ψ hNL hML hcL f : ModularForm ((Gamma1 L).map (mapGL ℝ)) k) =
+      ψ p • (twistCharSpace ψ hNL hML hcL ⟨heckeTNat k p (_hn := ⟨hp.ne_zero⟩) f,
+        heckeTNat_mem_modFormCharSpace k χ hp f.property⟩ :
+          ModularForm ((Gamma1 L).map (mapGL ℝ)) k) :=
+  heckeTNat_eq_smul_of_qExpansion_coeff ψ hNL (dvd_of_mul_left_dvd hML) f.property hp hpL
+    (twistCharSpace ψ hNL hML hcL f).property (qExpansion_twistCharSpace_coeff ψ hNL hML hcL f)
+    (qExpansion_twistCharSpace_coeff ψ hNL hML hcL _)
+
 end ModularForm
 
 namespace CuspForm
@@ -139,6 +160,31 @@ theorem heckeTCuspNat_twist_eq_smul [NeZero M] [NeZero N] [NeZero L]
   rw [CuspForm.heckeTCuspNat_twist ψ hNL hML hf hp hpL, hc, ← CuspForm.twistₗ_apply,
     _root_.map_smul, CuspForm.twistₗ_apply, smul_smul]
 
+/-- **Twisting cusp forms at the level of Atkin–Li intertwines the Hecke operators.** Let `L` be
+divisible by `N`, `M · cond(χψ)` and `M²`. For `f ∈ S_k(Γ₁(N), χ)` and a prime `p ∤ L`,
+`T_p (f ⊗ ψ) = ψ(p) • (T_p f) ⊗ ψ`. -/
+theorem heckeTCuspNat_twistCharSpace [NeZero M] [NeZero N] [NeZero L]
+    (ψ : DirichletCharacter ℂ M) {χ : (ZMod N)ˣ →* ℂˣ} (hNL : N ∣ L) (hML : M * M ∣ L)
+    (hcL : M * (DirichletCharacter.mul (MulChar.ofUnitHom χ) ψ).conductor ∣ L)
+    (f : cuspFormCharSpace k χ) (hp : p.Prime) (hpL : p.Coprime L) :
+    heckeTCuspNat k p (_hn := ⟨hp.ne_zero⟩)
+        (twistCharSpace ψ hNL hML hcL f : CuspForm ((Gamma1 L).map (mapGL ℝ)) k) =
+      ψ p • (twistCharSpace ψ hNL hML hcL ⟨heckeTCuspNat k p (_hn := ⟨hp.ne_zero⟩) f,
+        heckeTCuspNat_mem_cuspFormCharSpace k χ hp f.property⟩ :
+          CuspForm ((Gamma1 L).map (mapGL ℝ)) k) := by
+  have : NeZero p := ⟨hp.ne_zero⟩
+  have h := ModularForm.heckeTNat_twistCharSpace ψ hNL hML hcL (cuspToModFormCharSpace k χ f) hp
+    hpL
+  have hT : (⟨heckeTNat k p (cuspToModFormCharSpace k χ f : ModularForm _ k),
+      heckeTNat_mem_modFormCharSpace k χ hp (cuspToModFormCharSpace k χ f).property⟩ :
+        modFormCharSpace k χ) = cuspToModFormCharSpace k χ
+          ⟨heckeTCuspNat k p f, heckeTCuspNat_mem_cuspFormCharSpace k χ hp f.property⟩ :=
+    Subtype.ext (by simp [heckeTNat_coe_cuspForm])
+  rw [hT, ← cuspToModFormCharSpace_twistCharSpace, ← cuspToModFormCharSpace_twistCharSpace,
+    coe_cuspToModFormCharSpace, coe_cuspToModFormCharSpace, heckeTNat_coe_cuspForm] at h
+  ext τ
+  simpa using DFunLike.congr_fun h τ
+
 /-- **Twisting at the level of Atkin–Li preserves a `T_p`-eigenrelation.** Let `L` be divisible
 by `N`, `M · cond(χψ)` and `M²`. If `f ∈ S_k(Γ₁(N), χ)` satisfies `T_p f = c • f` at a prime
 `p ∤ L`, then its twist `f ⊗ ψ ∈ S_k(Γ₁(L), χψ²)` satisfies `T_p (f ⊗ ψ) = (ψ(p) c) • (f ⊗ ψ)`. -/
@@ -151,23 +197,10 @@ theorem heckeTCuspNat_twistCharSpace_eq_smul [NeZero M] [NeZero N] [NeZero L]
     heckeTCuspNat k p (_hn := ⟨hp.ne_zero⟩)
         (twistCharSpace ψ hNL hML hcL f : CuspForm ((Gamma1 L).map (mapGL ℝ)) k) =
       (ψ p * c) • (twistCharSpace ψ hNL hML hcL f : CuspForm ((Gamma1 L).map (mapGL ℝ)) k) := by
-  have : NeZero p := ⟨hp.ne_zero⟩
-  set F := (twistCharSpace ψ hNL hML hcL f : CuspForm ((Gamma1 L).map (mapGL ℝ)) k)
-  have h := ModularForm.heckeTNat_eq_smul_of_qExpansion_coeff ψ hNL (dvd_of_mul_left_dvd hML)
-    ((coe_mem_modFormCharSpace_iff k χ _).mpr f.property) hp hpL
-    ((coe_mem_modFormCharSpace_iff k _ F).mpr (twistCharSpace ψ hNL hML hcL f).property)
-    (G := c • (F : ModularForm ((Gamma1 L).map (mapGL ℝ)) k))
-    (fun n ↦ by
-      simpa only [ModularFormClass.coe_modularForm] using
-        qExpansion_twistCharSpace_coeff ψ hNL hML hcL f n)
-    (fun n ↦ by
-      rw [heckeTNat_coe_cuspForm, hc]
-      simp only [ModularFormClass.coe_modularForm, FunLike.coe_smul, F,
-        ModularForm.qExpansion_smul one_pos (one_mem_strictPeriods_Gamma1_map _),
-        PowerSeries.coeff_smul, smul_eq_mul, qExpansion_twistCharSpace_coeff]
-      ring)
-  rw [heckeTNat_coe_cuspForm, smul_smul] at h
-  ext τ
-  simpa using DFunLike.congr_fun h τ
+  have hf : (⟨heckeTCuspNat k p (_hn := ⟨hp.ne_zero⟩) f,
+      heckeTCuspNat_mem_cuspFormCharSpace k χ hp f.property⟩ : cuspFormCharSpace k χ) = c • f :=
+    Subtype.ext hc
+  rw [heckeTCuspNat_twistCharSpace ψ hNL hML hcL f hp hpL, hf, _root_.map_smul,
+    Submodule.coe_smul, smul_smul]
 
 end CuspForm

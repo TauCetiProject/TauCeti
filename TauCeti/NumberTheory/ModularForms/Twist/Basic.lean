@@ -352,9 +352,8 @@ private lemma slash_upperRightHom_slash_mapGL [NeZero M] {χ : (ZMod N)ˣ →* �
     (g : SL(2, ℤ)) (a := a.val) (a' := (a * ((g : SL(2, ℤ)) 1 1 : ZMod M) ^ 2).val) hc
     (by simp)
   simp only [Int.cast_natCast] at heq
-  have hγ' : γ' ∈ Gamma0 N := by
-    rw [Gamma0_mem, hC']
-    simpa using congrArg (ZMod.castHom hNL (ZMod N)) (Gamma0_mem.mp g.property)
+  have hγ' : γ' ∈ Gamma0 N :=
+    Gamma0_le_Gamma0_of_dvd hNL (by rw [Gamma0_mem, hC']; exact Gamma0_mem.mp g.property)
   rw [← SlashAction.slash_mul, heq, SlashAction.slash_mul, hf ⟨γ', hγ'⟩]
   have hc0 : ((((a * ((g : SL(2, ℤ)) 1 1 : ZMod M) ^ 2).val : ℤ) * M * c : ℤ) :
       ZMod (conductor (MulChar.ofUnitHom χ))) = 0 :=
@@ -438,12 +437,6 @@ theorem _root_.ModularForm.coe_twist_mem_functionCharSpace [NeZero M]
   rw [ModularForm.coe_twist_eq_sum_slash]
   exact sum_slash_upperRightHom_slash_mapGL ψ hNL' hML' hcL' hf g
 
-/-- `M · cond(χ) ∣ L` for `N M ∣ L`, since the conductor of `χ` divides `N`. -/
-private lemma mul_conductor_dvd {χ : (ZMod N)ˣ →* ℂˣ} (hNL : N * M ∣ L) :
-    M * DirichletCharacter.conductor (MulChar.ofUnitHom χ) ∣ L :=
-  (mul_dvd_mul_left M (DirichletCharacter.conductor_dvd_level _)).trans
-    (by rwa [mul_comm] at hNL)
-
 /-- **The nebentypus of a twist.** For a Dirichlet character `ψ` modulo `M` and
 `f ∈ M_k(Γ₁(N), χ)`, the twist `f ⊗ ψ` lies in `M_k(Γ₁(L), χψ²)`, both characters read at level
 `L` along the reduction maps. -/
@@ -455,7 +448,9 @@ theorem _root_.ModularForm.twist_mem_modFormCharSpace [NeZero M]
       (χ.comp (unitsMap (dvd_of_mul_right_dvd hNL)) *
         (ψ.toUnitHom.comp (unitsMap (dvd_of_mul_left_dvd hML))) ^ 2) :=
   (coe_mem_functionCharSpace_iff _ _ _).mp <| ModularForm.coe_twist_mem_functionCharSpace ψ hNL
-    hML (dvd_of_mul_right_dvd hNL) hML (mul_conductor_dvd hNL) hf
+    hML (dvd_of_mul_right_dvd hNL) hML
+    ((mul_dvd_mul_left M (DirichletCharacter.conductor_dvd_level _)).trans
+      (by rwa [mul_comm] at hNL)) hf
 
 /-- **The nebentypus of a twisted cusp form.** For a Dirichlet character `ψ` modulo `M` and
 `f ∈ S_k(Γ₁(N), χ)`, the twist `f ⊗ ψ` lies in `S_k(Γ₁(L), χψ²)`. -/
@@ -467,7 +462,8 @@ theorem _root_.CuspForm.twist_mem_cuspFormCharSpace [NeZero M] (ψ : DirichletCh
         (ψ.toUnitHom.comp (unitsMap (dvd_of_mul_left_dvd hML))) ^ 2) := by
   rw [← coe_mem_functionCharSpace_iff_mem_cuspFormCharSpace, CuspForm.coe_twist]
   exact ModularForm.coe_twist_mem_functionCharSpace ψ hNL hML (dvd_of_mul_right_dvd hNL) hML
-    (mul_conductor_dvd hNL) ((coe_mem_modFormCharSpace_iff k χ f).mpr hf)
+    ((mul_dvd_mul_left M (DirichletCharacter.conductor_dvd_level _)).trans
+      (by rwa [mul_comm] at hNL)) ((coe_mem_modFormCharSpace_iff k χ f).mpr hf)
 
 end Nebentypus
 

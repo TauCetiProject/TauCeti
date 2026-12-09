@@ -44,6 +44,8 @@ twist built at the auxiliary level `L M` is a form for `Γ₁(L)` (`ModularForm.
 * `ModularForm.twistCharSpace_apply`, `ModularForm.coe_twistCharSpace`,
   `ModularForm.qExpansion_twistCharSpace_coeff`, and their `CuspForm` versions: the image of `f`
   is the twist `f ⊗ ψ`, with `aₙ(f ⊗ ψ) = ψ(n) aₙ(f)`.
+* `CuspForm.cuspToModFormCharSpace_twistCharSpace`: the two twists commute with the inclusion of
+  cusp forms into modular forms.
 
 ## References
 
@@ -75,6 +77,8 @@ private lemma coe_twist_mem_functionCharSpace_of_dvd [NeZero M] (ψ : DirichletC
   coe_twist_mem_functionCharSpace ψ _ _ hNL hML
     ((DirichletCharacter.mul_conductor_dvd_iff_mul_conductor_mul_dvd _ ψ hML).mpr hcL) hf
 
+-- The character is written with `MulChar.equivToUnitHom ψ`, the simp-normal form of
+-- `ψ.toUnitHom` (`MulChar.toUnitHom_eq`), so that the lemmas below can be `@[simp]`.
 /-- **Twisting at the level of Atkin–Li.** For a Dirichlet character `ψ` modulo `M` and a level
 `L` divisible by `N`, `M · cond(χψ)` and `M²`, twisting by `ψ` is a `ℂ`-linear map
 `M_k(Γ₁(N), χ) → M_k(Γ₁(L), χψ²)`, both characters read at level `L`, where `cond(χψ)` is the
@@ -84,8 +88,8 @@ conductor of the product of `χ` and `ψ` at the common modulus. The image of `f
 def twistCharSpace [NeZero M] [NeZero L] (ψ : DirichletCharacter ℂ M) {χ : (ZMod N)ˣ →* ℂˣ}
     (hNL : N ∣ L) (hML : M * M ∣ L)
     (hcL : M * (DirichletCharacter.mul (MulChar.ofUnitHom χ) ψ).conductor ∣ L) :
-    modFormCharSpace k χ →ₗ[ℂ] modFormCharSpace k
-      (χ.comp (unitsMap hNL) * (ψ.toUnitHom.comp (unitsMap (dvd_of_mul_left_dvd hML))) ^ 2) where
+    modFormCharSpace k χ →ₗ[ℂ] modFormCharSpace k (χ.comp (unitsMap hNL) *
+      ((MulChar.equivToUnitHom ψ).comp (unitsMap (dvd_of_mul_left_dvd hML))) ^ 2) where
   toFun f := ⟨ofSlashInvariant Subgroup.IsArithmetic.isCusp_of_isCusp
       (twist ψ (mul_dvd_mul_right hNL M) (mul_dvd_mul_right (dvd_of_mul_left_dvd hML) M) f)
       (slash_eq_self_of_mem_functionCharSpace
@@ -93,17 +97,15 @@ def twistCharSpace [NeZero M] [NeZero L] (ψ : DirichletCharacter ℂ M) {χ : (
       rw [← coe_mem_functionCharSpace_iff, coe_ofSlashInvariant]
       exact coe_twist_mem_functionCharSpace_of_dvd ψ hNL hML hcL f.property⟩
   map_add' _ _ := Subtype.ext <| ModularForm.ext fun _ ↦ by
-    conv_rhs => rw [Submodule.coe_add]
-    simp [Finset.sum_add_distrib, mul_add]
+    simp only [Submodule.coe_add, _root_.add_apply, coe_ofSlashInvariant, ← twistₗ_apply,
+      map_add]
   map_smul' _ _ := Subtype.ext <| ModularForm.ext fun _ ↦ by
-    conv_rhs => rw [Submodule.coe_smul]
-    simp [Finset.mul_sum, mul_left_comm]
+    simp only [Submodule.coe_smul, _root_.smul_apply, coe_ofSlashInvariant, ← twistₗ_apply,
+      _root_.map_smul, RingHom.id_apply]
 
--- Not `@[simp]`: the left-hand side mentions `ψ.toUnitHom` in the type of the twist, which `simp`
--- first rewrites to `MulChar.equivToUnitHom ψ` (`MulChar.toUnitHom_eq`), so the lemma would never
--- fire. The same holds for the other lemmas below about values of `twistCharSpace`.
 /-- The defining formula of the twist at the level of Atkin–Li:
 `(f ⊗ ψ)(τ) = M⁻¹ ∑ₐ 𝓕ψ(a) f(τ + a / M)`, as for `ModularForm.twist`. -/
+@[simp]
 lemma twistCharSpace_apply [NeZero M] [NeZero L] (ψ : DirichletCharacter ℂ M)
     {χ : (ZMod N)ˣ →* ℂˣ} (hNL : N ∣ L) (hML : M * M ∣ L)
     (hcL : M * (DirichletCharacter.mul (MulChar.ofUnitHom χ) ψ).conductor ∣ L)
@@ -125,6 +127,7 @@ lemma coe_twistCharSpace [NeZero M] [NeZero L] (ψ : DirichletCharacter ℂ M)
   rw [twistCharSpace_apply, twist_apply]
 
 /-- **The coefficients of the twist at the level of Atkin–Li**: `aₙ(f ⊗ ψ) = ψ(n) aₙ(f)`. -/
+@[simp]
 lemma qExpansion_twistCharSpace_coeff [NeZero M] [NeZero L] (ψ : DirichletCharacter ℂ M)
     {χ : (ZMod N)ˣ →* ℂˣ} (hNL : N ∣ L) (hML : M * M ∣ L)
     (hcL : M * (DirichletCharacter.mul (MulChar.ofUnitHom χ) ψ).conductor ∣ L)
@@ -157,8 +160,8 @@ and a level `L` divisible by `N`, `M · cond(χψ)` and `M²`, twisting by `ψ` 
 def twistCharSpace [NeZero M] [NeZero L] (ψ : DirichletCharacter ℂ M) {χ : (ZMod N)ˣ →* ℂˣ}
     (hNL : N ∣ L) (hML : M * M ∣ L)
     (hcL : M * (DirichletCharacter.mul (MulChar.ofUnitHom χ) ψ).conductor ∣ L) :
-    cuspFormCharSpace k χ →ₗ[ℂ] cuspFormCharSpace k
-      (χ.comp (unitsMap hNL) * (ψ.toUnitHom.comp (unitsMap (dvd_of_mul_left_dvd hML))) ^ 2) where
+    cuspFormCharSpace k χ →ₗ[ℂ] cuspFormCharSpace k (χ.comp (unitsMap hNL) *
+      ((MulChar.equivToUnitHom ψ).comp (unitsMap (dvd_of_mul_left_dvd hML))) ^ 2) where
   toFun f := ⟨ofSlashInvariant Subgroup.IsArithmetic.isCusp_of_isCusp
       (twist ψ (mul_dvd_mul_right hNL M) (mul_dvd_mul_right (dvd_of_mul_left_dvd hML) M) f)
       (slash_eq_self_of_mem_functionCharSpace
@@ -166,15 +169,15 @@ def twistCharSpace [NeZero M] [NeZero L] (ψ : DirichletCharacter ℂ M) {χ : (
       rw [← coe_mem_functionCharSpace_iff_mem_cuspFormCharSpace, coe_ofSlashInvariant]
       exact coe_twist_mem_functionCharSpace_of_dvd ψ hNL hML hcL f.property⟩
   map_add' _ _ := Subtype.ext <| CuspForm.ext fun _ ↦ by
-    conv_rhs => rw [Submodule.coe_add]
-    simp [Finset.sum_add_distrib, mul_add]
+    simp only [Submodule.coe_add, _root_.add_apply, coe_ofSlashInvariant, ← twistₗ_apply,
+      map_add]
   map_smul' _ _ := Subtype.ext <| CuspForm.ext fun _ ↦ by
-    conv_rhs => rw [Submodule.coe_smul]
-    simp [Finset.mul_sum, mul_left_comm]
+    simp only [Submodule.coe_smul, _root_.smul_apply, coe_ofSlashInvariant, ← twistₗ_apply,
+      _root_.map_smul, RingHom.id_apply]
 
--- Not `@[simp]`, for the reason given at `ModularForm.twistCharSpace_apply`.
 /-- The defining formula of the cusp-form twist at the level of Atkin–Li:
 `(f ⊗ ψ)(τ) = M⁻¹ ∑ₐ 𝓕ψ(a) f(τ + a / M)`. -/
+@[simp]
 lemma twistCharSpace_apply [NeZero M] [NeZero L] (ψ : DirichletCharacter ℂ M)
     {χ : (ZMod N)ˣ →* ℂˣ} (hNL : N ∣ L) (hML : M * M ∣ L)
     (hcL : M * (DirichletCharacter.mul (MulChar.ofUnitHom χ) ψ).conductor ∣ L)
@@ -197,6 +200,7 @@ lemma coe_twistCharSpace [NeZero M] [NeZero L] (ψ : DirichletCharacter ℂ M)
 
 /-- **The coefficients of the cusp-form twist at the level of Atkin–Li**:
 `aₙ(f ⊗ ψ) = ψ(n) aₙ(f)`. -/
+@[simp]
 lemma qExpansion_twistCharSpace_coeff [NeZero M] [NeZero L] (ψ : DirichletCharacter ℂ M)
     {χ : (ZMod N)ˣ →* ℂˣ} (hNL : N ∣ L) (hML : M * M ∣ L)
     (hcL : M * (DirichletCharacter.mul (MulChar.ofUnitHom χ) ψ).conductor ∣ L)
@@ -205,5 +209,16 @@ lemma qExpansion_twistCharSpace_coeff [NeZero M] [NeZero L] (ψ : DirichletChara
       n = ψ n * (qExpansion 1 (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k)).coeff n := by
   rw [coe_twistCharSpace ψ hNL hML hcL f (mul_dvd_mul_right hNL M)
     (mul_dvd_mul_right (dvd_of_mul_left_dvd hML) M), qExpansion_twist_coeff]
+
+/-- Twisting at the level of Atkin–Li commutes with the inclusion `cuspToModFormCharSpace` of
+cusp forms into modular forms. -/
+@[simp]
+lemma cuspToModFormCharSpace_twistCharSpace [NeZero M] [NeZero L] (ψ : DirichletCharacter ℂ M)
+    {χ : (ZMod N)ˣ →* ℂˣ} (hNL : N ∣ L) (hML : M * M ∣ L)
+    (hcL : M * (DirichletCharacter.mul (MulChar.ofUnitHom χ) ψ).conductor ∣ L)
+    (f : cuspFormCharSpace k χ) :
+    cuspToModFormCharSpace k _ (twistCharSpace ψ hNL hML hcL f) =
+      ModularForm.twistCharSpace ψ hNL hML hcL (cuspToModFormCharSpace k χ f) :=
+  Subtype.ext <| ModularForm.ext fun τ ↦ by simp
 
 end CuspForm

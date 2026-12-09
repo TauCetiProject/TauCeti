@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Newforms.Conjugate
 public import TauCeti.NumberTheory.ModularForms.Twist.Basic
+import TauCeti.NumberTheory.DirichletCharacter.Conductor
 import TauCeti.NumberTheory.ModularForms.Newforms.Coefficient
 import TauCeti.NumberTheory.ModularForms.Newforms.Decomposition
 import TauCeti.NumberTheory.ModularForms.Newforms.PeterssonAdjoint
@@ -119,11 +120,12 @@ theorem exists_newform_qExpansion_coeff_prime_eq_twist [NeZero M] (f : Newform N
       ∀ p : ℕ, p.Prime → p.Coprime L →
         (qExpansion 1 g.toCuspForm).coeff p = ψ p * (qExpansion 1 f.toCuspForm).coeff p := by
   obtain rfl | _ := eq_zero_or_neZero L
-  · -- `ψ² = 1` on `(ZMod 0)ˣ = ℤˣ`, and no prime is coprime to `0`
+  · -- `ψ² = 1` on `(ZMod 0)ˣ`, which is `ℤˣ` by definition, and no prime is coprime to `0`
+    have hsq (u : (ZMod 0)ˣ) : u ^ 2 = 1 := Int.units_sq u
     refine ⟨N, inferInstance, hNL, f, ?_, fun p hp hpL ↦ absurd
       ((Nat.coprime_zero_right p).mp hpL) hp.ne_one⟩
     ext u
-    simp [← map_pow, show u ^ 2 = 1 from Int.units_sq u]
+    simp [← map_pow, hsq]
   -- the twist is nonzero, since its first coefficient is `ψ(1) a₁(f) = 1`
   have hF0 : (CuspForm.twistCharSpace ψ hNL hML hcL ⟨f.toCuspForm, f.mem_charSpace⟩ :
       CuspForm ((Gamma1 L).map (mapGL ℝ)) k) ≠ 0 := fun h ↦ by
@@ -154,13 +156,6 @@ omit [NeZero N] in
 private theorem dvd_mul_mul_self' (N M : ℕ) : M ∣ N * M * M :=
   Dvd.intro_left (N * M) rfl
 
-omit [NeZero N] in
-/-- `M · cond(χψ) ∣ N M²`, since the conductor of `χψ` divides `lcm(N, M) ∣ N M`. -/
-private theorem mul_conductor_mul_dvd (χ : DirichletCharacter ℂ N) (ψ : DirichletCharacter ℂ M) :
-    M * (χ.mul ψ).conductor ∣ N * M * M := by
-  have h := mul_dvd_mul_left M ((χ.mul ψ).conductor_dvd_level.trans (Nat.lcm_dvd_mul N M))
-  rwa [mul_comm M (N * M)] at h
-
 /-- The level `N * M * M` is a level of Atkin–Li for every newform of level `N` and every `ψ`
 modulo `M`; the primitive associate of `f ⊗ ψ` is chosen there. -/
 private theorem exists_primitiveTwist [NeZero M] (f : Newform N k) (ψ : DirichletCharacter ℂ M) :
@@ -170,7 +165,7 @@ private theorem exists_primitiveTwist [NeZero M] (f : Newform N k) (ψ : Dirichl
       ∀ p : ℕ, p.Prime → p.Coprime (N * M * M) →
         (qExpansion 1 g.toCuspForm).coeff p = ψ p * (qExpansion 1 f.toCuspForm).coeff p :=
   f.exists_newform_qExpansion_coeff_prime_eq_twist ψ (dvd_mul_mul_self N M)
-    (Dvd.intro_left N (mul_assoc N M M).symm) (mul_conductor_mul_dvd _ ψ)
+    (Dvd.intro_left N (mul_assoc N M M).symm) (DirichletCharacter.mul_conductor_mul_dvd _ ψ)
 
 /-- **The level of the primitive twist** `f ⊗ ψ` of a newform `f` by a Dirichlet character `ψ`:
 the level of the newform `primitiveTwist f ψ`. It divides the level of Atkin–Li
