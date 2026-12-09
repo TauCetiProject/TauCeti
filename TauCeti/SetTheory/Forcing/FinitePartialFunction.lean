@@ -161,6 +161,10 @@ theorem mem_keys : i ∈ p.keys ↔ (p.lookup i).isSome := by
   rw [keys, lookup, Finmap.mem_keys]
   exact Finmap.lookup_isSome.symm
 
+/-- A coordinate at which a condition takes a value is in its domain. -/
+theorem mem_keys_of_lookup_eq_some (h : p.lookup i = some b) : i ∈ p.keys :=
+  mem_keys.2 (Option.isSome_iff_exists.2 ⟨b, h⟩)
+
 /-- A condition leaves a coordinate undecided exactly when the coordinate is not in its domain. -/
 @[grind =]
 theorem lookup_eq_none_iff : p.lookup i = none ↔ i ∉ p.keys := by
@@ -349,6 +353,21 @@ theorem exists_le_le_iff_agree : (∃ r, r ≤ p ∧ r ≤ q) ↔ p.Agree q := b
   refine ⟨fun ⟨r, hrp, hrq⟩ => agree_iff.2 fun _ _ _ hp hq =>
     Option.some.inj ((le_def.1 hrp hp).symm.trans (le_def.1 hrq hq)),
     fun h => ⟨p.union q, union_le_left p q, union_le_right_of_agree h⟩⟩
+
+section Union
+
+variable [DecidableEq ι]
+
+/-- The union of a condition with a weaker condition is the stronger condition itself. -/
+theorem union_eq_left_of_le (h : p ≤ q) : p.union q = p :=
+  le_antisymm (union_le_left p q) (le_union le_rfl h)
+
+/-- The union of a condition with a stronger condition is the stronger condition itself. -/
+theorem union_eq_right_of_le (h : q ≤ p) : p.union q = q :=
+  le_antisymm (union_le_right_of_agree (exists_le_le_iff_agree.1 ⟨q, h, le_rfl⟩))
+    (le_union h le_rfl)
+
+end Union
 
 end FinitePartialFunction
 
