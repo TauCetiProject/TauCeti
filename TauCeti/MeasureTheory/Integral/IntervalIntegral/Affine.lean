@@ -5,18 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.MeasureTheory.Measure.Real
 import Mathlib.Algebra.Order.Group.Pointwise.Interval
 import Mathlib.Topology.Algebra.Field
 import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
 
 /-!
-# Affine changes of variables in nonnegative interval integrals
+# Affine changes of variables in interval integrals
 
 The lower integral over an unoriented interval transforms by the reciprocal absolute slope
 under an invertible affine change of variables. No measurability hypothesis on the integrand
 is needed: the change of variables is a measurable equivalence. This form also handles reversal
 of time and infinite integrals, as needed when integrating the speed of a metric curve.
+
+For real-valued interval integrals, `intervalIntegral.integral_comp_two_mul_sub_one` records
+the substitution from `[0, 1]` to `[-1, 1]`, used to relate beta integrals and Jacobi weights.
 -/
 
 public section
@@ -51,3 +55,15 @@ theorem setLIntegral_comp_mul_add_uIoc (f : ℝ → ℝ≥0∞) {c : ℝ} (hc : 
   simpa only [heq, Function.comp_def, hrestrict] using h
 
 end TauCeti
+
+namespace intervalIntegral
+
+/-- The substitution `x = 2t - 1` carries `[0, 1]` onto `[-1, 1]`: an integral over `[-1, 1]` is
+twice the integral of the composite over `[0, 1]`. -/
+theorem integral_comp_two_mul_sub_one (f : ℝ → ℝ) :
+    ∫ x in (-1)..1, f x = 2 * ∫ t in 0..1, f (2 * t - 1) := by
+  have h := intervalIntegral.smul_integral_comp_mul_add f (a := 0) (b := 1) 2 (-1)
+  norm_num only [mul_zero, zero_add, mul_one] at h
+  simpa only [smul_eq_mul, ← sub_eq_add_neg] using h.symm
+
+end intervalIntegral

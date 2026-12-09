@@ -10,6 +10,7 @@ import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.MeasureTheory.Function.BoundedSupportExponential
 import TauCeti.MeasureTheory.Function.PolynomialMemLp
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Affine
 
 /-!
 # The Jacobi measure
@@ -91,14 +92,6 @@ private theorem intervalIntegrable_comp_two_mul_sub_one_iff {f : ℝ → ℝ} :
     (IntervalIntegrable.comp_sub_right_iff (f := f) (a := -1) (b := 1) (c := 1))
   rwa [show (-1 + 1 : ℝ) / 2 = 0 by norm_num, show (1 + 1 : ℝ) / 2 = 1 by norm_num] at h
 
-/-- The substitution `x = 2t - 1` carries `[0, 1]` onto `[-1, 1]`: an integral over `[-1, 1]` is
-twice the integral of the composite over `[0, 1]`. -/
-theorem integral_comp_two_mul_sub_one (f : ℝ → ℝ) :
-    ∫ x in (-1)..1, f x = 2 * ∫ t in 0..1, f (2 * t - 1) := by
-  have h := intervalIntegral.smul_integral_comp_mul_add f (a := 0) (b := 1) 2 (-1)
-  norm_num only [mul_zero, zero_add, mul_one] at h
-  simpa only [smul_eq_mul, ← sub_eq_add_neg] using h.symm
-
 /-- The substitution `x = 2t - 1` identifies interval integrability of the Jacobi weight on
 `[-1, 1]` with that of the Beta integrand on `[0, 1]`. -/
 private theorem intervalIntegrable_jacobiWeight_iff (a b : ℝ) :
@@ -129,7 +122,7 @@ theorem integrableOn_jacobiWeight_iff {a b : ℝ} :
 theorem integral_jacobiWeight {a b : ℝ} (ha : -1 < a) (hb : -1 < b) :
     ∫ x in Ioo (-1) 1, (1 - x) ^ a * (1 + x) ^ b = 2 ^ (a + b + 1) * beta (a + 1) (b + 1) := by
   rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le (by norm_num),
-    integral_comp_two_mul_sub_one]
+    intervalIntegral.integral_comp_two_mul_sub_one]
   rw [intervalIntegral.integral_congr (g := fun t => 2 ^ (a + b) *
     (t ^ (b + 1 - 1) * (1 - t) ^ (a + 1 - 1))) fun t ht => jacobiWeight_two_mul_sub_one a b
       ((uIcc_of_le (zero_le_one : (0 : ℝ) ≤ 1)) ▸ ht)]
