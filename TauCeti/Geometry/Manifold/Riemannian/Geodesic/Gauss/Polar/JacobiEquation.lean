@@ -157,7 +157,7 @@ theorem IsNormalDomain.deriv_polarJacobian_eq_norm_sub_integral_scalarCurvature_
       rw [Pi.zero_apply, polarJacobian_eq_norm, smul_zero]
       exact (congrArg norm (map_zero _)).trans norm_zero
     simp [hj]
-  have hseg := h.smul_mem_of_mem_Icc hr hmem
+  have hseg := h.smul_mem_Icc_of_smul_mem hr hmem
   let j := polarJacobian (I := I) p v w
   let K (t : ℝ) := (leviCivitaConnection I M).scalarCurvature
     (riemannianExp I M p (t • v)) / 2

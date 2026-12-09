@@ -63,7 +63,7 @@ theorem IsNormalDomain.inner_alongCurveWithin_self_le_curvatureCotangent_mul_nor
       curvatureCotangent κ T * ‖V T‖ ^ 2 := by
   obtain rfl | hTpos := hT.eq_or_lt
   · simp [hV0]
-  have hseg := h.smul_mem_of_mem_Icc hTpos hTv
+  have hseg := h.smul_mem_Icc_of_smul_mem hTpos hTv
   let b := stdOrthonormalBasis ℝ (TangentSpace I p)
   let e := h.radialParallelIsometry b v hTpos hseg (left_mem_Icc.mpr hT)
     (right_mem_Icc.mpr hT)

@@ -182,7 +182,7 @@ theorem smul_mem_Icc (h : IsNormalDomain I M p U) (hv : v ∈ U) :
 
 /-- If `r • v` belongs to a normal domain and `r > 0`, then `t • v` belongs to it for every
 `t ∈ Icc 0 r`. -/
-theorem smul_mem_of_mem_Icc (h : IsNormalDomain I M p U) (hr : 0 < r) (hv : r • v ∈ U) :
+theorem smul_mem_Icc_of_smul_mem (h : IsNormalDomain I M p U) (hr : 0 < r) (hv : r • v ∈ U) :
     ∀ t ∈ Icc (0 : ℝ) r, t • v ∈ U := by
   intro t ht
   simpa only [smul_smul, div_mul_cancel₀ _ hr.ne'] using
