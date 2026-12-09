@@ -230,12 +230,10 @@ theorem frobenius_cycle_degree_bounds {x x₁ b : ℝ} {m k f n p e : ℕ}
   · rw [div_div_eq_mul_div, div_one]
     have h₁ := cycle_log_factor_le_sqrt hx hcut hb hlog₁ hp' (by omega) hm' hk' hf hn
       ((by exact_mod_cast he : (e : ℝ) ≤ Nat.clog p m).trans hr')
-    have h₂ := (step_size_pow_le_cutoff_pow hx₁ hp' he le_rfl).trans
-      (cutoff_pow_le_sqrt_of_le_log (by linarith) (by linarith) (hr.trans (by linarith)) hb₀
-        hsmall)
+    have h₂ := (step_size_pow_le_cutoff_pow hx₁ hp' he le_rfl).trans <|
+      cutoff_pow_le_sqrt_of_le_log (by linarith) (by linarith) (by linarith) hb₀ hsmall
     calc
       _ ≤ √b * √b := by gcongr
-      _ = b := mul_self_sqrt (by linarith)
-      _ ≤ x * b := le_mul_of_one_le_left (by linarith) hx1
+      _ ≤ x * b := (mul_self_sqrt (by linarith)).trans_le (le_mul_of_one_le_left (by linarith) hx1)
 
 end TauCeti.OneSidedBound
