@@ -23,11 +23,13 @@ the spin-one-half value of Edmonds's operator `exp(iαJ_z) exp(iβJ_y) exp(iγJ_
 
 * `TauCeti.SU2.eulerMiddle β`: the middle factor `b_β`.
 * `TauCeti.SU2.euler α β γ`: the Euler element.
+* `TauCeti.SU2.eulerMiddleX θ`: the middle factor `exp(iθJ_x)` of Vilenkin and Klimyk.
 * `TauCeti.SU2.eulerBox`: the box `0 ≤ α < 2π`, `0 < β < π`, `-2π ≤ γ < 2π`.
 
 ## Main results
 
 * `TauCeti.SU2.coe_euler`: the four entries of `euler α β γ`.
+* `TauCeti.SU2.eulerMiddleX_eq_euler`: the `J_x` factor in Edmonds's Euler angles.
 * `TauCeti.SU2.trace_euler`: the trace `2 cos(β/2) cos((α + γ)/2)` of `euler α β γ`.
 * `TauCeti.SU2.eulerMiddle_add`, `TauCeti.SU2.eulerMiddle_neg`, `TauCeti.SU2.euler_inv`: the
   middle factors form a one-parameter subgroup, and `(euler α β γ)⁻¹ = euler (-γ) (-β) (-α)`.
@@ -153,6 +155,40 @@ theorem coe_euler (α β γ : ℝ) :
     euler_def, Submonoid.coe_mul, Submonoid.coe_mul, coe_torusExp, coe_torusExp, coe_eulerMiddle]
   ext i j
   fin_cases i <;> fin_cases j <;> simp [Matrix.mul_diagonal, Matrix.diagonal_mul] <;> ring
+
+/-! ### The one-parameter subgroup `exp(itJ_x)` -/
+
+/-- The middle factor `[[cos(θ/2), i sin(θ/2)], [i sin(θ/2), cos(θ/2)]]` of Vilenkin and
+Klimyk, which is `exp(iθJ_x)` at spin one half. -/
+noncomputable def eulerMiddleX (θ : ℝ) : SU2 :=
+  ofPair (Real.cos (θ / 2)) (I * Real.sin (θ / 2)) (by
+    rw [normSq_ofReal, normSq_mul, normSq_I, normSq_ofReal, one_mul]
+    nlinarith [Real.cos_sq_add_sin_sq (θ / 2)])
+
+/-- The entries of `eulerMiddleX θ`. -/
+@[simp]
+theorem coe_eulerMiddleX (θ : ℝ) :
+    (eulerMiddleX θ : Matrix (Fin 2) (Fin 2) ℂ) =
+      !![(Real.cos (θ / 2) : ℂ), I * Real.sin (θ / 2);
+        I * Real.sin (θ / 2), (Real.cos (θ / 2) : ℂ)] := by
+  simp only [eulerMiddleX, coe_ofPair, map_mul, conj_I, Complex.conj_ofReal, neg_mul, neg_neg]
+
+/-- `exp(iθJ_x)` is `exp(iθJ_y)` conjugated by the torus element of angle `π / 4`: in Euler
+angles, `eulerMiddleX θ = euler (π / 2) θ (-(π / 2))`. -/
+theorem eulerMiddleX_eq_euler (θ : ℝ) : eulerMiddleX θ = euler (π / 2) θ (-(π / 2)) := by
+  have h₀ : I * ((((π / 2 : ℝ) : ℂ) + ((-(π / 2) : ℝ) : ℂ)) / 2) = 0 := by
+    push_cast
+    ring
+  have h₁ : I * ((((π / 2 : ℝ) : ℂ) - ((-(π / 2) : ℝ) : ℂ)) / 2) = (π / 2 : ℂ) * I := by
+    push_cast
+    ring
+  refine eq_of_topRow_eq ?_ ?_
+  · rw [coe_eulerMiddleX, coe_euler]
+    simp only [Matrix.of_apply, Matrix.cons_val_zero]
+    rw [h₀, exp_zero, mul_one]
+  · rw [coe_eulerMiddleX, coe_euler]
+    simp only [Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
+    rw [h₁, exp_pi_div_two_mul_I, mul_comm]
 
 /-- **The trace of the Euler matrix** is `2 cos(β/2) cos((α + γ)/2)`. -/
 theorem trace_euler (α β γ : ℝ) :

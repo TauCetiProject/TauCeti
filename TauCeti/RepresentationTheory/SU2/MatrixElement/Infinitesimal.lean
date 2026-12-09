@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.SU2.WignerSmallD.Basic
-public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import TauCeti.RepresentationTheory.SU2.WignerSmallD.Derivative
 
 /-!
 # Infinitesimal operators of the irreducible representations of `SU(2)`
@@ -31,7 +30,6 @@ with the diagonal torus, since `exp(itJ_x) = exp(i(π/2)J_z) exp(itJ_y) exp(-i(�
 * `TauCeti.SU2.lieMatrixX`, `TauCeti.SU2.lieMatrixY`, `TauCeti.SU2.lieMatrixZ`: the matrices of
   `i J_x`, `i J_y`, `i J_z`.
 * `TauCeti.SU2.raisingMatrix`, `TauCeti.SU2.loweringMatrix`: the matrices of `J₊` and `J₋`.
-* `TauCeti.SU2.eulerMiddleX`: the one-parameter subgroup `exp(iθJ_x)` of `SU(2)`.
 
 ## Main results
 
@@ -41,8 +39,6 @@ with the diagonal torus, since `exp(itJ_x) = exp(i(π/2)J_z) exp(itJ_y) exp(-i(�
 * `TauCeti.SU2.commutator_lieMatrixX_lieMatrixY`, `TauCeti.SU2.commutator_lieMatrixY_lieMatrixZ`,
   `TauCeti.SU2.commutator_lieMatrixZ_lieMatrixX`: the commutation relations.
 * `TauCeti.SU2.casimir_lieMatrix`: the Casimir operator is the scalar `-j (j + 1)`.
-* `TauCeti.SU2.hasDerivAt_wignerSmallD_zero`: the derivative of `d^j_{m'm}` at `0`.
-* `TauCeti.SU2.eulerMiddleX_eq_euler`: `exp(iθJ_x)` in Euler angles.
 * `TauCeti.SU2.hasDerivAt_matrixElement_mul_eulerMiddleX`,
   `TauCeti.SU2.hasDerivAt_matrixElement_mul_eulerMiddle`,
   `TauCeti.SU2.hasDerivAt_matrixElement_mul_torusExp`: the right derivatives of the matrix
@@ -321,156 +317,6 @@ theorem casimir_lieMatrix :
   simp only [Pi.smul_apply, smul_eq_mul, magneticWeight_def]
   push_cast [Nat.cast_sub hk]
   linear_combination ((k : ℂ) - d / 2) ^ 2 * hI2
-
-/-! ### The derivative of `d^j` at the identity -/
-
-/-- The derivative at `0` of `cos (t / 2) ^ a * sin (t / 2) ^ b` is `1 / 2` if `b = 1` and `0`
-otherwise. -/
-private theorem hasDerivAt_cos_half_pow_mul_sin_half_pow (a b : ℕ) :
-    HasDerivAt (fun t : ℝ ↦ Real.cos (t / 2) ^ a * Real.sin (t / 2) ^ b)
-      (if b = 1 then 1 / 2 else 0) 0 := by
-  have hc := ((hasDerivAt_id' (0 : ℝ)).div_const 2).cos
-  have hs := ((hasDerivAt_id' (0 : ℝ)).div_const 2).sin
-  refine ((hc.pow a).mul (hs.pow b)).congr_deriv ?_
-  rcases b with _ | _ | b <;> simp
-
-/-- For admissible indices, the derivative of `d^j_{m'm}` at `0` is the `s`-sum of its
-coefficients at the terms with a single factor `sin (β / 2)`. -/
-private theorem hasDerivAt_wignerSmallD_zero_sum {d i k : ℕ} (hi : i ≤ d) (hk : k ≤ d) :
-    HasDerivAt (wignerSmallD d i k)
-      (Real.sqrt ((i.factorial * (d - i).factorial : ℕ) / (k.factorial * (d - k).factorial : ℕ)) *
-        ∑ s ∈ range (d - i + 1), ((k.choose (d - i - s) * (d - k).choose s : ℕ) : ℝ) *
-          (-1) ^ (d - i - s) * (if 2 * d - i - k - 2 * s = 1 then 1 / 2 else 0)) 0 := by
-  have hf : wignerSmallD d i k = fun β ↦
-      Real.sqrt ((i.factorial * (d - i).factorial : ℕ) / (k.factorial * (d - k).factorial : ℕ)) *
-        ∑ s ∈ range (d - i + 1), ((k.choose (d - i - s) * (d - k).choose s : ℕ) : ℝ) *
-          (-1) ^ (d - i - s) * Real.cos (β / 2) ^ (2 * s + i + k - d) *
-            Real.sin (β / 2) ^ (2 * d - i - k - 2 * s) := by
-    funext β
-    rw [wignerSmallD_def, ite_eq_left ⟨hi, hk⟩]
-  rw [hf]
-  refine (HasDerivAt.fun_sum fun s _ ↦ ?_).const_mul _
-  simpa only [mul_assoc] using (hasDerivAt_cos_half_pow_mul_sin_half_pow (2 * s + i + k - d)
-    (2 * d - i - k - 2 * s)).const_mul (((k.choose (d - i - s) * (d - k).choose s : ℕ) : ℝ) *
-      (-1) ^ (d - i - s))
-
-/-- `√(x / n) n = √(n x)` for `x ≥ 0`. -/
-private theorem sqrt_div_mul_self {x : ℝ} (hx : 0 ≤ x) (n : ℝ) :
-    Real.sqrt (x / n) * n = Real.sqrt (n * x) := by
-  rw [Real.sqrt_div hx, div_mul_eq_mul_div, mul_div_assoc, Real.div_sqrt, ← Real.sqrt_mul hx,
-    mul_comm]
-
-/-- The coefficient sum of `hasDerivAt_wignerSmallD_zero_sum` on the subdiagonal `i = k + 1`. -/
-private theorem wignerSmallD_deriv_sum_succ_left {d k : ℕ} (hk : k + 1 ≤ d) :
-    Real.sqrt (((k + 1).factorial * (d - (k + 1)).factorial : ℕ) /
-          (k.factorial * (d - k).factorial : ℕ)) *
-        ∑ s ∈ range (d - (k + 1) + 1), ((k.choose (d - (k + 1) - s) * (d - k).choose s : ℕ) : ℝ) *
-          (-1) ^ (d - (k + 1) - s) * (if 2 * d - (k + 1) - k - 2 * s = 1 then 1 / 2 else 0) =
-      1 / 2 * Real.sqrt ((d - k : ℕ) * ((k : ℝ) + 1)) := by
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le hk
-  have h₁ : k + 1 + n - (k + 1) = n := by omega
-  have h₂ : k + 1 + n - k = n + 1 := by omega
-  rw [h₁, h₂, Finset.sum_eq_single n]
-  · rw [ite_eq_left (by omega), Nat.sub_self, Nat.choose_zero_right, Nat.choose_succ_self_right,
-      Nat.factorial_succ, Nat.factorial_succ]
-    have hr : (((k + 1) * k.factorial * n.factorial : ℕ) : ℝ) /
-        ((k.factorial * ((n + 1) * n.factorial) : ℕ) : ℝ) = ((k : ℝ) + 1) / ((n + 1 : ℕ) : ℝ) := by
-      push_cast
-      field_simp
-    rw [hr, ← sqrt_div_mul_self (by positivity)]
-    push_cast
-    ring
-  · intro s hs hsn
-    rw [ite_eq_right (by have := mem_range.mp hs; omega), mul_zero]
-  · exact fun h ↦ absurd (self_mem_range_succ n) h
-
-/-- The coefficient sum of `hasDerivAt_wignerSmallD_zero_sum` on the superdiagonal
-`k = i + 1`. -/
-private theorem wignerSmallD_deriv_sum_succ_right {d i : ℕ} (hi : i + 1 ≤ d) :
-    Real.sqrt ((i.factorial * (d - i).factorial : ℕ) /
-          ((i + 1).factorial * (d - (i + 1)).factorial : ℕ)) *
-        ∑ s ∈ range (d - i + 1), (((i + 1).choose (d - i - s) * (d - (i + 1)).choose s : ℕ) : ℝ) *
-          (-1) ^ (d - i - s) * (if 2 * d - i - (i + 1) - 2 * s = 1 then 1 / 2 else 0) =
-      -(1 / 2 * Real.sqrt (((i + 1 : ℕ) : ℝ) * (d - (i + 1) + 1 : ℕ))) := by
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le hi
-  have h₁ : i + 1 + n - (i + 1) = n := by omega
-  have h₂ : i + 1 + n - i = n + 1 := by omega
-  rw [h₁, h₂, Finset.sum_eq_single n]
-  · rw [ite_eq_left (by omega), Nat.add_sub_cancel_left, Nat.choose_one_right, Nat.choose_self,
-      Nat.factorial_succ, Nat.factorial_succ]
-    have hr : ((i.factorial * ((n + 1) * n.factorial) : ℕ) : ℝ) /
-        (((i + 1) * i.factorial * n.factorial : ℕ) : ℝ) =
-          ((n + 1 : ℕ) : ℝ) / ((i + 1 : ℕ) : ℝ) := by
-      push_cast
-      field_simp
-    rw [hr, ← sqrt_div_mul_self (by positivity)]
-    push_cast
-    ring
-  · intro s hs hsn
-    rw [ite_eq_right (by have := mem_range.mp hs; omega), mul_zero]
-  · exact fun h ↦ absurd (mem_range.mpr (by omega)) h
-
-/-- For admissible indices, the coefficient sum of `hasDerivAt_wignerSmallD_zero_sum` vanishes
-off the two neighbouring diagonals. -/
-private theorem wignerSmallD_deriv_sum_eq_zero {d i k : ℕ} (hi : i ≤ d) (hk : k ≤ d)
-    (h₁ : i + 1 ≠ k) (h₂ : i ≠ k + 1) :
-    ∑ s ∈ range (d - i + 1), ((k.choose (d - i - s) * (d - k).choose s : ℕ) : ℝ) *
-      (-1) ^ (d - i - s) * (if 2 * d - i - k - 2 * s = 1 then 1 / 2 else 0) = 0 := by
-  refine Finset.sum_eq_zero fun s hs ↦ ?_
-  have hs' := mem_range.mp hs
-  by_cases hc : 2 * d - i - k - 2 * s = 1
-  · rw [Nat.choose_eq_zero_of_lt (show d - k < s by omega), mul_zero, Nat.cast_zero, zero_mul,
-      zero_mul]
-  · rw [ite_eq_right hc, mul_zero]
-
-/-- **The derivative of `d^j` at the identity.** For admissible indices `i, k ≤ d`, the
-derivative of `β ↦ d^j_{m'm}(β)` at `β = 0` is `-(1 / 2) √(k (d - k + 1))` if `i + 1 = k`,
-`(1 / 2) √((d - k) (k + 1))` if `i = k + 1`, and `0` otherwise: the entries of `i J_y`. -/
-theorem hasDerivAt_wignerSmallD_zero {d i k : ℕ} (hi : i ≤ d) (hk : k ≤ d) :
-    HasDerivAt (wignerSmallD d i k)
-      (if i + 1 = k then -(1 / 2 * Real.sqrt ((k : ℝ) * (d - k + 1 : ℕ)))
-        else if i = k + 1 then 1 / 2 * Real.sqrt ((d - k : ℕ) * ((k : ℝ) + 1)) else 0) 0 := by
-  refine (hasDerivAt_wignerSmallD_zero_sum hi hk).congr_deriv ?_
-  split_ifs with h₁ h₂
-  · subst h₁
-    exact wignerSmallD_deriv_sum_succ_right hk
-  · subst h₂
-    exact wignerSmallD_deriv_sum_succ_left hi
-  · rw [wignerSmallD_deriv_sum_eq_zero hi hk h₁ h₂, mul_zero]
-
-/-! ### The one-parameter subgroup `exp(itJ_x)` -/
-
-/-- The middle factor `[[cos(θ/2), i sin(θ/2)], [i sin(θ/2), cos(θ/2)]]` of Vilenkin and
-Klimyk, which is `exp(iθJ_x)` at spin one half. -/
-noncomputable def eulerMiddleX (θ : ℝ) : SU2 :=
-  ofPair (Real.cos (θ / 2)) (I * Real.sin (θ / 2)) (by
-    rw [normSq_ofReal, normSq_mul, normSq_I, normSq_ofReal, one_mul]
-    nlinarith [Real.cos_sq_add_sin_sq (θ / 2)])
-
-/-- The entries of `eulerMiddleX θ`. -/
-@[simp]
-theorem coe_eulerMiddleX (θ : ℝ) :
-    (eulerMiddleX θ : Matrix (Fin 2) (Fin 2) ℂ) =
-      !![(Real.cos (θ / 2) : ℂ), I * Real.sin (θ / 2);
-        I * Real.sin (θ / 2), (Real.cos (θ / 2) : ℂ)] := by
-  simp only [eulerMiddleX, coe_ofPair, map_mul, conj_I, Complex.conj_ofReal, neg_mul, neg_neg]
-
-/-- `exp(iθJ_x)` is `exp(iθJ_y)` conjugated by the torus element of angle `π / 4`: in Euler
-angles, `eulerMiddleX θ = euler (π / 2) θ (-(π / 2))`. -/
-theorem eulerMiddleX_eq_euler (θ : ℝ) : eulerMiddleX θ = euler (π / 2) θ (-(π / 2)) := by
-  have h₀ : I * ((((π / 2 : ℝ) : ℂ) + ((-(π / 2) : ℝ) : ℂ)) / 2) = 0 := by
-    push_cast
-    ring
-  have h₁ : I * ((((π / 2 : ℝ) : ℂ) - ((-(π / 2) : ℝ) : ℂ)) / 2) = (π / 2 : ℂ) * I := by
-    push_cast
-    ring
-  refine eq_of_topRow_eq ?_ ?_
-  · rw [coe_eulerMiddleX, coe_euler]
-    simp only [Matrix.of_apply, Matrix.cons_val_zero]
-    rw [h₀, exp_zero, mul_one]
-  · rw [coe_eulerMiddleX, coe_euler]
-    simp only [Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
-    rw [h₁, exp_pi_div_two_mul_I, mul_comm]
 
 /-! ### The infinitesimal operators -/
 
