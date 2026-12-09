@@ -83,7 +83,7 @@ theorem posSemidef_iff_forall_principalMinor_nonneg {𝕜 ι : Type*} [RCLike �
     have ht' : (0 : 𝕜) < t := RCLike.ofReal_pos.mpr ht
     refine (posDef_iff_forall_principalMinor_pos (hA.add
       (isHermitian_one.smul (IsSelfAdjoint.of_nonneg ht'.le)))).mpr fun s ↦ ?_
-    exact (pow_pos ht' _).trans_le 
+    exact (pow_pos ht' _).trans_le
       (pow_card_le_principalMinor_add_smul_one (fun u _ ↦ h u) ht'.le)
   have hlim : Tendsto (fun t : ℝ ↦ A + (t : 𝕜) • 1) (𝓝[>] 0) (𝓝 A) := by
     have hc : Continuous fun t : ℝ ↦ A + (t : 𝕜) • (1 : Matrix ι ι 𝕜) := by
