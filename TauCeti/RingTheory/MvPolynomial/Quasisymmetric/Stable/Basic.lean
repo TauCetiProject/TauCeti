@@ -68,18 +68,17 @@ variable (R : Type*) [CommSemiring R] (n : ℕ)
 /-- **The quasisymmetric functions of degree `n`**: the families `(f_d)_d` of polynomials, one in
 each finite alphabet `Fin d`, that are quasisymmetric and homogeneous of degree `n`, and that are
 compatible under setting the last variable to zero,
-`f_{d+1}(x₀, …, x_{d-1}, 0) = f_d(x₀, …, x_{d-1})`. -/
+`f_{d+1}(x₀, …, x_{d-1}, 0) = f_d(x₀, …, x_{d-1})`. It is the product over `d` of the
+quasisymmetric homogeneous polynomials of degree `n`, cut down by the equalizers of the
+compatibility maps; `TauCeti.mem_stableQuasisymmetricSubmodule` unfolds the membership. -/
 noncomputable def stableQuasisymmetricSubmodule :
-    Submodule R (∀ d : ℕ, MvPolynomial (Fin d) R) where
-  carrier := {f | ∀ d, (f d).IsQuasisymmetric ∧ (f d).IsHomogeneous n ∧
-    aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) R) 0) (f (d + 1)) = f d}
-  add_mem' {f g} hf hg d :=
-    ⟨(hf d).1.add (hg d).1, (hf d).2.1.add (hg d).2.1, by
-      simp only [Pi.add_apply, map_add, (hf d).2.2, (hg d).2.2]⟩
-  zero_mem' d := ⟨IsQuasisymmetric.zero, isHomogeneous_zero _ _ _, map_zero _⟩
-  smul_mem' c f hf d :=
-    ⟨(hf d).1.smul c, by simpa only [Pi.smul_apply, smul_eq_C_mul] using (hf d).2.1.C_mul c, by
-      simp only [Pi.smul_apply, map_smul, (hf d).2.2]⟩
+    Submodule R (∀ d : ℕ, MvPolynomial (Fin d) R) :=
+  Submodule.pi Set.univ (fun d =>
+      (quasisymmetricSubalgebra (Fin d) R).toSubmodule ⊓ homogeneousSubmodule (Fin d) R n) ⊓
+    ⨅ d, LinearMap.eqLocus
+      ((aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) R) 0)).toLinearMap ∘ₗ
+        LinearMap.proj (d + 1))
+      (LinearMap.proj d)
 
 variable {R n}
 
@@ -89,8 +88,12 @@ member into the previous one. -/
 @[simp]
 theorem mem_stableQuasisymmetricSubmodule {f : ∀ d : ℕ, MvPolynomial (Fin d) R} :
     f ∈ stableQuasisymmetricSubmodule R n ↔ ∀ d, (f d).IsQuasisymmetric ∧ (f d).IsHomogeneous n ∧
-      aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) R) 0) (f (d + 1)) = f d :=
-  Iff.rfl
+      aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) R) 0) (f (d + 1)) = f d := by
+  simp only [stableQuasisymmetricSubmodule, Submodule.mem_inf, Submodule.mem_pi, Set.mem_univ,
+    true_implies, Subalgebra.mem_toSubmodule, mem_quasisymmetricSubalgebra,
+    mem_homogeneousSubmodule, Submodule.mem_iInf, LinearMap.mem_eqLocus, LinearMap.coe_comp,
+    Function.comp_apply, LinearMap.coe_proj, Function.eval, AlgHom.toLinearMap_apply,
+    ← forall_and, and_assoc]
 
 variable (R n) in
 /-- The projection of the quasisymmetric functions of degree `n` to the polynomials in the
@@ -113,13 +116,13 @@ theorem stableQuasisymmetricProj_mk (d : ℕ) (f : ∀ d : ℕ, MvPolynomial (Fi
 /-- The projection of a quasisymmetric function to `d` variables is quasisymmetric. -/
 theorem isQuasisymmetric_stableQuasisymmetricProj (d : ℕ)
     (f : stableQuasisymmetricSubmodule R n) : (stableQuasisymmetricProj R n d f).IsQuasisymmetric :=
-  (f.property d).1
+  (mem_stableQuasisymmetricSubmodule.mp f.property d).1
 
 /-- The projection of a quasisymmetric function of degree `n` to `d` variables is homogeneous of
 degree `n`. -/
 theorem isHomogeneous_stableQuasisymmetricProj (d : ℕ) (f : stableQuasisymmetricSubmodule R n) :
     (stableQuasisymmetricProj R n d f).IsHomogeneous n :=
-  (f.property d).2.1
+  (mem_stableQuasisymmetricSubmodule.mp f.property d).2.1
 
 /-- Setting the last variable to zero in the projection to `d + 1` variables gives the projection
 to `d` variables.
@@ -129,7 +132,7 @@ left-hand side is not in `simp`-normal form. -/
 theorem aeval_snoc_zero_stableQuasisymmetricProj (d : ℕ) (f : stableQuasisymmetricSubmodule R n) :
     aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) R) 0)
         (stableQuasisymmetricProj R n (d + 1) f) = stableQuasisymmetricProj R n d f :=
-  (f.property d).2.2
+  (mem_stableQuasisymmetricSubmodule.mp f.property d).2.2
 
 /-- **The projections are compatible along every inclusion of alphabets**: discarding all but the
 first `d` of `e ≥ d` variables (setting the others to zero) turns the projection to `e` variables
@@ -152,17 +155,14 @@ letters, and its coefficient is the coefficient of a monomial in the first `n` l
 theorem stableQuasisymmetricProj_injective {d : ℕ} (hn : n ≤ d) :
     Function.Injective (stableQuasisymmetricProj R n d) := by
   intro f g hfg
-  refine stableQuasisymmetricSubmodule_ext fun e => ?_
-  rcases le_total e d with hed | hde
-  · rw [← killCompl_stableQuasisymmetricProj hed, ← killCompl_stableQuasisymmetricProj hed, hfg]
-  · induction e, hde using Nat.le_induction with
-    | base => exact hfg
-    | succ e hde ih =>
-      refine (isQuasisymmetric_stableQuasisymmetricProj _ f).eq_of_aeval_snoc_zero_eq
-        (isQuasisymmetric_stableQuasisymmetricProj _ g)
-        ((isHomogeneous_stableQuasisymmetricProj _ f).totalDegree_le.trans (hn.trans hde))
-        ((isHomogeneous_stableQuasisymmetricProj _ g).totalDegree_le.trans (hn.trans hde)) ?_
-      rw [aeval_snoc_zero_stableQuasisymmetricProj, aeval_snoc_zero_stableQuasisymmetricProj, ih]
+  refine stableQuasisymmetricSubmodule_ext <| congrFun <|
+    eq_of_aeval_snoc_zero_of_eq (fun e => aeval_snoc_zero_stableQuasisymmetricProj e f)
+      (fun e => aeval_snoc_zero_stableQuasisymmetricProj e g) (fun e hde ih => ?_) hfg
+  refine (isQuasisymmetric_stableQuasisymmetricProj _ f).eq_of_aeval_snoc_zero_eq
+    (isQuasisymmetric_stableQuasisymmetricProj _ g)
+    ((isHomogeneous_stableQuasisymmetricProj _ f).totalDegree_le.trans (hn.trans hde))
+    ((isHomogeneous_stableQuasisymmetricProj _ g).totalDegree_le.trans (hn.trans hde)) ?_
+  rw [aeval_snoc_zero_stableQuasisymmetricProj, aeval_snoc_zero_stableQuasisymmetricProj, ih]
 
 section Monomial
 
@@ -171,7 +171,7 @@ variable (R) in
 family of the monomial quasisymmetric polynomials of `α` in all finite alphabets. -/
 noncomputable def stableMonomialQuasisymmetric (α : Composition n) :
     stableQuasisymmetricSubmodule R n :=
-  ⟨fun d => monomialQuasisymmetric (Fin d) R α, fun d =>
+  ⟨fun d => monomialQuasisymmetric (Fin d) R α, mem_stableQuasisymmetricSubmodule.mpr fun d =>
     ⟨isQuasisymmetric_monomialQuasisymmetric α, isHomogeneous_monomialQuasisymmetric α,
       aeval_snoc_zero_monomialQuasisymmetric d α⟩⟩
 
@@ -191,7 +191,7 @@ section Symmetric
 private theorem coe_stableSymmetricProj_mem_stableQuasisymmetricSubmodule
     (f : stableSymmetricSubmodule R n) :
     (fun d => (stableSymmetricProj R n d f : MvPolynomial (Fin d) R)) ∈
-      stableQuasisymmetricSubmodule R n := fun d =>
+      stableQuasisymmetricSubmodule R n := mem_stableQuasisymmetricSubmodule.mpr fun d =>
   ⟨(mem_symmetricHomogeneousSubmodule.mp (stableSymmetricProj R n d f).prop).1.isQuasisymmetric,
     (mem_symmetricHomogeneousSubmodule.mp (stableSymmetricProj R n d f).prop).2,
     aeval_snoc_zero_stableSymmetricProj d f⟩

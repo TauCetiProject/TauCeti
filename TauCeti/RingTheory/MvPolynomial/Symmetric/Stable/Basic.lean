@@ -158,17 +158,16 @@ variable {R : Type*} [CommRing R] {n : ℕ}
 least `n` letters.** -/
 theorem stableSymmetricProj_injective {d : ℕ} (hn : n ≤ d) :
     Function.Injective (stableSymmetricProj R n d) := by
-  refine (injective_iff_map_eq_zero _).mpr fun f hf => stableSymmetricSubmodule_ext fun e => ?_
-  rw [map_zero]
-  rcases le_total e d with hed | hde
-  · exact stableSymmetricProj_eq_zero_of_le hed hf
-  · induction e, hde using Nat.le_induction with
-    | base => exact hf
-    | succ e hde ih =>
-      refine Subtype.ext (injOn_aeval_snoc_zero_symmetricHomogeneousSubmodule (hn.trans hde)
-        (Subtype.prop _) (Submodule.zero_mem _) ?_)
-      rw [aeval_snoc_zero_stableSymmetricProj, ih, Submodule.coe_zero, Submodule.coe_zero,
-        map_zero]
+  intro f g hfg
+  refine stableSymmetricSubmodule_ext fun e => Subtype.ext <| congrFun (eq_of_aeval_snoc_zero_of_eq
+    (p := fun e => (stableSymmetricProj R n e f : MvPolynomial (Fin e) R))
+    (q := fun e => (stableSymmetricProj R n e g : MvPolynomial (Fin e) R))
+    (fun e => aeval_snoc_zero_stableSymmetricProj e f)
+    (fun e => aeval_snoc_zero_stableSymmetricProj e g) (fun e hde ih => ?_)
+    (congrArg Subtype.val hfg)) e
+  refine injOn_aeval_snoc_zero_symmetricHomogeneousSubmodule (hn.trans hde) (Subtype.prop _)
+    (Subtype.prop _) ?_
+  simp only [aeval_snoc_zero_stableSymmetricProj, ih]
 
 /-- **Every symmetric polynomial of degree `n` in finitely many variables is the projection of a
 symmetric function of degree `n`**, in any alphabet, even one with fewer than `n` letters. Its

@@ -221,17 +221,13 @@ theorem eq_of_aeval_snoc_zero_eq {d : ℕ} {p q : MvPolynomial (Fin (d + 1)) R}
           ((t.comapDomain (t.support.orderEmbOfFin rfl)
             (t.support.orderEmbOfFin rfl).injective.injOn).mapDomain (Fin.castLE ht)) := by
       rw [coeff_killCompl, ← mapDomain_comp, hr.coeff_eq_coeff_mapDomain_comapDomain t
-        (.ofStrictMono _ (Fin.strictMono_castSucc.comp (Fin.strictMono_castLE ht))),
-        OrderEmbedding.coe_ofStrictMono]
+        ((Fin.castLEOrderEmb ht).trans Fin.castSuccOrderEmb)]
+      rfl
     rw [key p hp, key q hq, h]
   · -- Otherwise `t` has degree more than `d`, so it is a monomial of neither polynomial.
     have hdeg : d < t.degree := (not_le.mp ht).trans_le t.card_support_le_degree
-    have hzero (r : MvPolynomial (Fin (d + 1)) R) (hr : r.totalDegree ≤ d) : r.coeff t = 0 := by
-      refine notMem_support_iff.mp fun hmem => ?_
-      have hle := le_totalDegree hmem
-      rw [Finsupp.sum, ← degree_apply] at hle
-      omega
-    rw [hzero p hpd, hzero q hqd]
+    rw [coeff_eq_zero_of_totalDegree_lt (by simpa [degree_apply] using hpd.trans_lt hdeg),
+      coeff_eq_zero_of_totalDegree_lt (by simpa [degree_apply] using hqd.trans_lt hdeg)]
 
 end IsQuasisymmetric
 
