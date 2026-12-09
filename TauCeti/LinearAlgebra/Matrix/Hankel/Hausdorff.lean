@@ -18,23 +18,24 @@ import Mathlib.MeasureTheory.Measure.Prokhorov
 A real sequence `m` is completely monotone (`TauCeti.IsCompletelyMonotoneSeq`) if and only if
 some measure carried by `[0, 1]` represents `m`.
 
-If a measure `μ` carried by `[0, 1]` represents `m`, the sum
-`∑_{j ≤ n} (-1) ^ j C(n, j) m (k + j)` is `∫ x ^ k (1 - x) ^ n dμ ≥ 0`. Conversely, let `m` be
-completely monotone, and let `w n j = L_m (bernsteinPolynomial ℝ n j) ≥ 0`. For `k ≤ n` the
-`k`-th moment of the atomic measure `∑_{j ≤ n} w n j δ_{j / n}` lies in
-`[m k, m k + m 0 * C(k, 2) / n]`. For `m 0 > 0` the normalized measures lie in the compact space
-of probability measures on `[0, 1]`, and the limit of a convergent subsequence, scaled by `m 0`,
-represents `m`. For `m 0 = 0` the sequence is `0`, because it is antitone and nonnegative.
-
 ## Main statements
 
-* `TauCeti.represents_map_subtypeVal`: the image in `ℝ` of a finite measure on a bounded set
-  represents its moment sequence.
+* `TauCeti.Represents.isCompletelyMonotoneSeq`: a sequence represented by a measure carried by
+  `[0, 1]` is completely monotone.
+* `TauCeti.IsCompletelyMonotoneSeq.exists_represents`: a completely monotone sequence is
+  represented by a measure carried by `[0, 1]`.
 * `TauCeti.isCompletelyMonotoneSeq_iff_exists_represents`: Hausdorff's theorem.
+
+## Implementation notes
+
+For `m 0 > 0` the existence uses the probability measures `∑_{j ≤ n} (w n j / m 0) δ_{j / n}`
+on `[0, 1]`, with the weights `w n j = L_m (bernsteinPolynomial ℝ n j)`. The space of
+probability measures on `[0, 1]` is compact, and `m 0` times the limit of a convergent
+subsequence represents `m`.
 
 ## References
 
-* K. Schmüdgen, *Ten Lectures on the Moment Problem*, Theorem 1.18, p. 16.
+* K. Schmüdgen, *Ten Lectures on the Moment Problem*, arXiv:2008.12698, Theorem 1.18, p. 16.
 -/
 
 public section
@@ -55,21 +56,6 @@ theorem Represents.isCompletelyMonotoneSeq {μ : Measure ℝ} (h : Represents μ
   refine integral_nonneg_of_ae (hμ.mono fun x hx => ?_)
   simp only [eval_mul, eval_pow, eval_X, eval_sub, eval_one, Pi.zero_apply]
   exact mul_nonneg (pow_nonneg hx.1 _) (pow_nonneg (sub_nonneg.mpr hx.2) _)
-
-/-- The image in `ℝ` of a finite measure on a bounded set `s` represents its moment
-sequence `k ↦ ∫ y ^ k dν`. -/
-theorem represents_map_subtypeVal {s : Set ℝ} (hs : Bornology.IsBounded s) (ν : Measure s)
-    [IsFiniteMeasure ν] : Represents (ν.map Subtype.val) fun k => ∫ y, (y : ℝ) ^ k ∂ν :=
-  represents_iff.mpr fun k => by
-    have hf : Continuous fun x : ℝ => x ^ k := continuous_pow k
-    obtain ⟨C, hC⟩ := hs.exists_norm_le
-    refine ⟨(integrable_map_measure hf.aestronglyMeasurable
-      measurable_subtypeVal.aemeasurable).mpr ?_,
-      integral_map measurable_subtypeVal.aemeasurable hf.aestronglyMeasurable⟩
-    refine Integrable.of_bound (hf.comp continuous_subtypeVal).aestronglyMeasurable (C ^ k)
-      (ae_of_all _ fun y => ?_)
-    rw [Function.comp_apply, norm_pow]
-    exact pow_le_pow_left₀ (norm_nonneg _) (hC y y.property) k
 
 /-- The atomic measure `∑_{j ≤ n} (L_m (bernsteinPolynomial ℝ n j) / m 0) δ_{j / n}` on
 `[0, 1]`. -/
@@ -133,8 +119,10 @@ private theorem IsCompletelyMonotoneSeq.exists_probabilityMeasure (h : IsComplet
   refine ⟨ν, fun k => ?_⟩
   have h₁ := ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.mp hlim
     (BoundedContinuousFunction.mkOfCompact ⟨fun y => (y : ℝ) ^ k, by fun_prop⟩)
+  have h₂ := (tendsto_integral_pow_bernsteinAtoms h k).comp hφ.tendsto_atTop
   simp only [BoundedContinuousFunction.mkOfCompact_apply, ContinuousMap.coe_mk, ρ] at h₁
-  exact tendsto_nhds_unique h₁ ((tendsto_integral_pow_bernsteinAtoms h k).comp hφ.tendsto_atTop)
+  rw [Function.comp_def] at h₂
+  exact tendsto_nhds_unique h₁ h₂
 
 /-- The hard half of Hausdorff's theorem: a completely monotone sequence is represented by a
 measure carried by `[0, 1]`. -/
