@@ -58,6 +58,7 @@ theorem natDegree_qPochhammer_le {A : Type*} [CommRing A] (x q : A) (s : ℕ) :
 
 /-- The derivative of the polynomial `(X; q)_{n + 1} = (1 - X) (X q; q)_n` at the root `X = 1` of
 its first factor is `-(q; q)_n`. -/
+@[simp]
 theorem derivative_qPochhammer_X_succ_eval_one {A : Type*} [CommRing A] (q : A) (n : ℕ) :
     (derivative (qPochhammer X (C q) (n + 1))).eval 1 = -qPochhammer q q n := by
   rw [qPochhammer_succ', derivative_mul]

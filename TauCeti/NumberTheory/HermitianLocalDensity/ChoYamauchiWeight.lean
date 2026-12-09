@@ -113,6 +113,7 @@ theorem choYamauchiWeight_eval_one (q : R) {a : ℕ} (ha : a ≠ 0) :
 /-- The derivative weight of a nonempty type: `-m_q(a + 1; X)'` at `X = 1` is
 `(-q; -q)_a = ∏_{i = 1}^{a} (1 - (-q) ^ i)` (see `TauCeti.qPochhammer_self`). The empty type has
 derivative weight `0`, since `m_q(0; X) = 1`. -/
+@[simp]
 theorem derivative_choYamauchiWeight_succ_eval_one (q : R) (a : ℕ) :
     (derivative (choYamauchiWeight q (a + 1))).eval 1 = -qPochhammer (-q) (-q) a := by
   rw [choYamauchiWeight_eq_qPochhammer, derivative_qPochhammer_X_succ_eval_one]
