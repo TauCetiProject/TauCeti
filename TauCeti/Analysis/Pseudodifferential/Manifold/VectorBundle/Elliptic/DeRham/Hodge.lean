@@ -59,11 +59,15 @@ smooth forms, are harmonic forms, in the kernel of the Hodge Laplacian (`TauCeti
 of these sections is the real dimension of the harmonic forms
 (`TauCeti.finrank_ker_complexifyLinearMap_codifferentialSection_inf_ker_eq_finrank_harmonicForms`).
 In every degree the cohomology of the complexified complex of smooth sections is the de Rham
-cohomology with complex coefficients, so it has complex dimension the Betti number
-`dim H^{k+1}_{dR}(M)`
-(`finrank_ker_quotient_range_complexifyLinearMap_mextDerivSection_eq_finrank_deRhamCohomology`,
-in `TauCeti.Geometry.Manifold.DifferentialOperator.ExteriorDerivative.Complexification`). The
-Hodge theory of elliptic complexes and the Hodge theory of the Hodge Laplacian on forms thus
+cohomology with complex coefficients
+(`TauCeti.Geometry.Manifold.DifferentialOperator.ExteriorDerivative.Complexification`), so it has
+complex dimension the Betti number: in every positive degree `k + 1`, `dim H^{k+1}_{dR}(M)`
+(`finrank_ker_quotient_range_complexifyLinearMap_mextDerivSection_eq_finrank_deRhamCohomology`),
+in degree `0`, `dim H^0_{dR}(M)`
+(`TauCeti.finrank_ker_complexifyLinearMap_mextDerivSection_zero_eq_finrank_deRhamCohomology`), and
+in the top degree, where it is the quotient of all sections by the range of `d_ℂ`, the same
+(`TauCeti.finrank_quotient_range_complexifyLinearMap_mextDerivSection_eq_finrank_deRhamCohomology`).
+The Hodge theory of elliptic complexes and the Hodge theory of the Hodge Laplacian on forms thus
 describe the same objects.
 
 At the two ends of the complex only one of `d_ℂ` and `d*_ℂ` acts nontrivially: the Hodge Laplacian
@@ -424,7 +428,7 @@ theorem finrank_complexifiedDeRhamCohomologySucc (hkl : k + 1 + (l + 1) = m) :
 
 end Hodge
 
-/-! ### Comparison with the harmonic forms and the de Rham cohomology -/
+/-! ### Comparison with the harmonic forms -/
 
 section HarmonicForms
 

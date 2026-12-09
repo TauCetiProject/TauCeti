@@ -32,8 +32,9 @@ both carriers with the scalar extension `ℂ ⊗[ℝ] Ω^k(M)` of the real-value
 intertwines the two exterior derivatives
 (`TauCeti.complexifiedFormSectionEquiv_complexifyLinearMap_mextDerivSection`), so it carries the
 kernel of `d_ℂ` onto the closed complex-valued forms
-(`TauCeti.map_ker_complexifyLinearMap_mextDerivSection`) and the range of `d_ℂ` onto the exact
-ones (`TauCeti.map_range_complexifyLinearMap_mextDerivSection`).
+(`TauCeti.map_ker_complexifyLinearMap_mextDerivSection_complexifiedFormSectionEquiv`) and the
+range of `d_ℂ` onto the exact ones
+(`TauCeti.map_range_complexifyLinearMap_mextDerivSection_complexifiedFormSectionEquiv`).
 
 Hence the cohomology of the complexified de Rham complex of sections is the de Rham cohomology
 with complex coefficients `H^j_dR(M; ℂ)` (`TauCeti.complexDeRhamCohomology`), in every degree:
@@ -136,7 +137,7 @@ theorem complexifiedFormSectionEquiv_complexifyLinearMap_mextDerivSection
   simp [SmoothForm.mextDerivₗ_mapCoeff]
 
 /-- The identification carries the kernel of `d_ℂ` onto the closed complex-valued forms. -/
-theorem map_ker_complexifyLinearMap_mextDerivSection :
+theorem map_ker_complexifyLinearMap_mextDerivSection_complexifiedFormSectionEquiv :
     (LinearMap.ker (complexifyLinearMap (mextDerivSection I M k))).map
         (complexifiedFormSectionEquiv I M k : _ →ₗ[ℂ] SmoothForm I M ℂ k) =
       complexClosedForms I M k := by
@@ -148,7 +149,7 @@ theorem map_ker_complexifyLinearMap_mextDerivSection :
     LinearEquiv.map_eq_zero_iff]
 
 /-- The identification carries the range of `d_ℂ` onto the exact complex-valued forms. -/
-theorem map_range_complexifyLinearMap_mextDerivSection :
+theorem map_range_complexifyLinearMap_mextDerivSection_complexifiedFormSectionEquiv :
     (LinearMap.range (complexifyLinearMap (mextDerivSection I M k))).map
         (complexifiedFormSectionEquiv I M (k + 1) : _ →ₗ[ℂ] SmoothForm I M ℂ (k + 1)) =
       complexExactForms I M (k + 1) := by
@@ -168,16 +169,17 @@ def complexifiedFormSectionClass :
       complexDeRhamCohomology I M k :=
   complexDeRhamCohomology.mk I k ∘ₗ
     ((complexifiedFormSectionEquiv I M k).ofSubmodules _ _
-      map_ker_complexifyLinearMap_mextDerivSection).toLinearMap
+      map_ker_complexifyLinearMap_mextDerivSection_complexifiedFormSectionEquiv).toLinearMap
 
 /-- `TauCeti.complexifiedFormSectionClass` sends a section to the class of its form. -/
 theorem complexifiedFormSectionClass_apply
     (h : LinearMap.ker (complexifyLinearMap (mextDerivSection I M k))) :
     complexifiedFormSectionClass I M k h =
       complexDeRhamCohomology.mk I k ⟨complexifiedFormSectionEquiv I M k h,
-        map_ker_complexifyLinearMap_mextDerivSection (I := I) (M := M) ▸
-          Submodule.mem_map_of_mem h.property⟩ :=
-  (rfl)
+        map_ker_complexifyLinearMap_mextDerivSection_complexifiedFormSectionEquiv (I := I)
+          (M := M) ▸ Submodule.mem_map_of_mem h.property⟩ := by
+  rw [complexifiedFormSectionClass, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+  exact congrArg _ (Subtype.ext (LinearEquiv.ofSubmodules_apply _ _ _))
 
 /-- Every complex de Rham class is the class of the form of a section killed by `d_ℂ`. -/
 theorem complexifiedFormSectionClass_surjective :
@@ -215,7 +217,7 @@ form. -/
 theorem complexifiedFormSectionCohomologyZeroEquiv_apply
     (h : LinearMap.ker (complexifyLinearMap (mextDerivSection I M 0))) :
     complexifiedFormSectionCohomologyZeroEquiv I M h = complexifiedFormSectionClass I M 0 h :=
-  (rfl)
+  LinearEquiv.ofBijective_apply _ _
 
 /-- The sections killed by `d_ℂ` with zero class are those in the range of `d_ℂ`. -/
 theorem ker_complexifiedFormSectionClass :
@@ -224,7 +226,8 @@ theorem ker_complexifiedFormSectionClass :
         (LinearMap.ker (complexifyLinearMap (mextDerivSection I M (k + 1)))).subtype := by
   ext h
   rw [LinearMap.mem_ker, complexifiedFormSectionClass_eq_zero_iff, Submodule.mem_comap,
-    Submodule.subtype_apply, ← map_range_complexifyLinearMap_mextDerivSection,
+    Submodule.subtype_apply,
+    ← map_range_complexifyLinearMap_mextDerivSection_complexifiedFormSectionEquiv,
     Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply]
 
 variable (I M k) in
@@ -246,8 +249,9 @@ its form. -/
 theorem complexifiedFormSectionCohomologyEquiv_mk
     (h : LinearMap.ker (complexifyLinearMap (mextDerivSection I M (k + 1)))) :
     complexifiedFormSectionCohomologyEquiv I M k (Submodule.Quotient.mk h) =
-      complexifiedFormSectionClass I M (k + 1) h :=
-  (rfl)
+      complexifiedFormSectionClass I M (k + 1) h := by
+  rw [complexifiedFormSectionCohomologyEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    LinearMap.quotKerEquivOfSurjective_apply_mk]
 
 /-! ### Betti numbers -/
 

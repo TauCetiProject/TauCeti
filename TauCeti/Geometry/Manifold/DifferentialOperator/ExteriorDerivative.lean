@@ -151,8 +151,8 @@ finite dimension at most `k`, the exterior derivative of smooth `k`-forms, read 
 theorem mextDerivSection_eq_zero_of_finrank_le [FiniteDimensional ℝ E] (h : finrank ℝ E ≤ k) :
     mextDerivSection I M k = 0 := by
   ext s x : 2
-  rw [mextDerivSection_apply, mextDeriv_eq_zero_of_finrank_le h]
-  rfl
+  rw [mextDerivSection_apply, mextDeriv_eq_zero_of_finrank_le h, LinearMap.zero_apply,
+    ContMDiffSection.coe_zero, Pi.zero_apply]
 
 /-- **The Leibniz rule** `d (f ω) = df ∧ ω + f dω` for a smooth function `f` and a smooth section
 `ω` of `Λᵏ T*M`, evaluated on tangent vectors: `df ∧ ω` is the wedge of the `1`-form
