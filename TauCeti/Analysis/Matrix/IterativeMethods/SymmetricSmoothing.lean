@@ -59,16 +59,14 @@ theorem Matrix.PosDef.mul_smoother_pow_eq {n 𝕜 : Type*} [Fintype n] [Decidabl
   rw [Matrix.mul_assoc (L * X), SemiconjBy.eq hpow]
   simp only [Matrix.mul_assoc]
 
-namespace TauCeti
-
 /-- **Smoothing for symmetric iterations** (Hackbusch, Lemma 11.48): if `W` is positive
 definite, `A` is positive semidefinite and `Γ • W - A` is positive semidefinite, then the
 spectral norm of the residual-propagation polynomial `A (I - W⁻¹ A)^ν` is bounded by
 `‖W‖ max (η₀(ν), Γ |1 - Γ| ^ ν)`. -/
-theorem norm_mul_smoother_pow_le_of_loewner {n 𝕜 : Type*} [Fintype n] [DecidableEq n]
-    [RCLike 𝕜] {A W : Matrix n n 𝕜} (hW : W.PosDef) (hA : A.PosSemidef)
+theorem Matrix.PosDef.norm_mul_smoother_pow_le_of_loewner {n 𝕜 : Type*} [Fintype n]
+    [DecidableEq n] [RCLike 𝕜] {A W : Matrix n n 𝕜} (hW : W.PosDef) (hA : A.PosSemidef)
     {Γ : ℝ} (hhi : (Γ • W - A).PosSemidef) (ν : ℕ) :
-    ‖A * (1 - W⁻¹ * A) ^ ν‖ ≤ ‖W‖ * max (richardsonEta ν) (Γ * |1 - Γ| ^ ν) := by
+    ‖A * (1 - W⁻¹ * A) ^ ν‖ ≤ ‖W‖ * max (TauCeti.richardsonEta ν) (Γ * |1 - Γ| ^ ν) := by
   let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
   set L := CFC.sqrt W
   set X := L⁻¹ * A * L⁻¹
@@ -81,7 +79,7 @@ theorem norm_mul_smoother_pow_le_of_loewner {n 𝕜 : Type*} [Fintype n] [Decida
   have hUpper : (Γ • (1 : Matrix n n 𝕜) - X).PosSemidef := by
     simpa only [hLherm, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul,
       hWhit] using hhi.mul_mul_conjTranspose_same L⁻¹
-  have hbound := norm_mul_one_sub_pow_le_of_le hX.nonneg
+  have hbound := TauCeti.norm_mul_one_sub_pow_le_of_le hX.nonneg
     (by simpa only [Algebra.algebraMap_eq_smul_one] using Matrix.le_iff.2 hUpper) ν
   have hfactor : A * (1 - W⁻¹ * A) ^ ν = L * (X * (1 - X) ^ ν) * L :=
     hW.mul_smoother_pow_eq A ν
@@ -93,7 +91,5 @@ theorem norm_mul_smoother_pow_le_of_loewner {n 𝕜 : Type*} [Fintype n] [Decida
     _ ≤ (‖L‖ * ‖X * (1 - X) ^ ν‖) * ‖L‖ :=
       norm_mul₃_le
     _ = ‖W‖ * ‖X * (1 - X) ^ ν‖ := by rw [mul_right_comm, hnorm]
-    _ ≤ ‖W‖ * max (richardsonEta ν) (Γ * |1 - Γ| ^ ν) :=
+    _ ≤ ‖W‖ * max (TauCeti.richardsonEta ν) (Γ * |1 - Γ| ^ ν) :=
       mul_le_mul_of_nonneg_left hbound (norm_nonneg W)
-
-end TauCeti
