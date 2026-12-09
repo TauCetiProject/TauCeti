@@ -217,7 +217,7 @@ private theorem gaussianPDFReal_div_lt :
       < 0.39894229 * (0.60653067 ^ 14 * 0.7193) := by gcongr
     _ < 0.00006906 * 3.83 := by norm_num
 
-/-- Mills' lower bound at `r = 3.8`: `3.8 φ(3.8) / (1 + 3.8²) ≈ 6.98 · 10⁻⁵`. -/
+/-- Mills' lower bound at `r = 3.8`: `3.8 φ(3.8) / (1 + 3.8²) ≈ 7.19 · 10⁻⁵`. -/
 private theorem lt_mul_gaussianPDFReal :
     0.00006909 * (1 + 3.8 ^ 2) < 3.8 * gaussianPDFReal 0 1 3.8 := by
   rw [gaussianPDFReal_zero_one, exp_neg_sq_div_two_eq]
