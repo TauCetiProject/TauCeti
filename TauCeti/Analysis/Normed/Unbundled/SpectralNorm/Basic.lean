@@ -372,9 +372,9 @@ theorem spectralNorm_pow_finrank_eq_norm_norm {K L : Type*} [NormedField K]
     (x : L) : spectralNorm K L x ^ Module.finrank K L = ‖Algebra.norm K x‖ := by
   have hx : IsIntegral K x := .of_finite K x
   obtain ⟨m, hm⟩ := minpoly.degree_dvd hx
-  rw [Algebra.norm_eq_coeff_zero_minpoly_pow, norm_pow, norm_mul, norm_pow, norm_neg, norm_one,
-    one_pow, one_mul, ← spectralNorm_pow_natDegree_minpoly_eq_norm_coeff_zero hx.isAlgebraic,
-    ← pow_mul, hm, Nat.mul_div_cancel_left _ (minpoly.natDegree_pos hx)]
+  rw [Algebra.norm_eq_coeff_zero_minpoly_pow]
+  simp [← spectralNorm_pow_natDegree_minpoly_eq_norm_coeff_zero hx.isAlgebraic, ← pow_mul, hm,
+    minpoly.natDegree_pos hx]
 
 variable {K L : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
   [Field L] [Algebra K L] [Algebra.IsAlgebraic K L]

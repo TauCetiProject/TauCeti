@@ -134,6 +134,7 @@ theorem extension_algebraMap (a : K) : extension hv P (algebraMap K L a) = v a :
 instance liesOver_extension : (extension hv P).LiesOver v :=
   ⟨AbsoluteValue.ext fun a ↦ by rw [under_apply, extension_algebraMap]⟩
 
+/-- The absolute value `AbsoluteValue.extension hv P` on `L` is nonarchimedean. -/
 theorem isNonarchimedean_extension : IsNonarchimedean (extension hv P) := fun x y ↦ by
   have := hv.isUltrametricDist_completion
   simpa only [extension_apply, TensorProduct.tmul_add, map_add] using
@@ -175,9 +176,10 @@ theorem exists_extension_eq (w : AbsoluteValue L ℝ) [w.LiesOver v] :
   refine ⟨P, AbsoluteValue.ext fun y ↦ ?_⟩
   have hψ : ψ (Ideal.Quotient.mk P.asIdeal ((1 : v.Completion) ⊗ₜ[K] y)) =
       algebraMap L w.Completion y := by
-    -- `ψ` applied to a class is `φ` applied to a representative, by definition of the lift.
-    refine (Algebra.TensorProduct.lift_tmul (Algebra.ofId _ _) g (fun _ _ ↦ .all _ _) 1 y).trans ?_
-    simp [g]
+    have h := DFunLike.congr_fun (Ideal.Quotient.liftₐ_comp P.asIdeal φ fun _ ha ↦ ha)
+      ((1 : v.Completion) ⊗ₜ[K] y)
+    rw [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk] at h
+    exact h.trans (by simp [φ, g])
   have halg := (Algebra.IsAlgebraic.isAlgebraic (R := v.Completion)
     (Ideal.Quotient.mk P.asIdeal ((1 : v.Completion) ⊗ₜ[K] y))).algHom ψ
   rw [hψ] at halg
@@ -207,12 +209,11 @@ theorem exists_forall_spectralNorm_sub_lt (z : v.Completion ⊗[K] L) {ε : ℝ}
         WithAbs.algebraMap_right_apply]
     have heq : c ⊗ₜ[K] x - (1 : v.Completion) ⊗ₜ[K] (a.ofAbs • x) =
         algebraMap v.Completion _ (c - a) * (1 : v.Completion) ⊗ₜ[K] x := by
-      rw [Algebra.TensorProduct.algebraMap_apply, Algebra.TensorProduct.tmul_mul_tmul, mul_one,
-        one_mul, Algebra.algebraMap_self, RingHom.id_apply, TensorProduct.sub_tmul, ha',
-        TensorProduct.smul_tmul]
+      simp [Algebra.TensorProduct.algebraMap_apply, TensorProduct.sub_tmul, ha',
+        TensorProduct.smul_tmul, sub_mul]
     rw [heq, map_mul, Ideal.Quotient.mk_algebraMap, ← Algebra.smul_def,
-      spectralNorm_smul _ (Algebra.IsAlgebraic.isAlgebraic _), coe_nnNorm, ← extension_apply hv P x,
-      ← dist_eq_norm]
+      spectralNorm_smul _ (Algebra.IsAlgebraic.isAlgebraic _)]
+    simp only [coe_nnNorm, ← extension_apply hv P, ← dist_eq_norm]
     calc dist c a * extension hv P x ≤ dist c a * (max C 0 + 1) := by
           gcongr
           exact (hC ⟨P, rfl⟩).trans ((le_max_left _ _).trans (le_add_of_nonneg_right zero_le_one))
@@ -246,6 +247,13 @@ theorem extension_injective : Function.Injective (extension (L := L) hv) := by
   have h1 := isNonarchimedean_extension hv Q y (1 - y)
   rw [add_sub_cancel, map_one] at h1
   exact (h1.trans_lt (max_lt hP hQ)).false
+
+/-- Two maximal ideals of `v.Completion ⊗[K] L` give the same absolute value on `L` if and only if
+they are equal. -/
+@[simp]
+theorem extension_inj {P Q : MaximalSpectrum (v.Completion ⊗[K] L)} :
+    extension hv P = extension hv Q ↔ P = Q :=
+  (extension_injective hv).eq_iff
 
 /-- The absolute values on `L` lying over a nonarchimedean absolute value `v` of `K` correspond
 bijectively to the maximal ideals `P` of `v.Completion ⊗[K] L`, by `P ↦ extension hv P`. -/
