@@ -97,7 +97,8 @@ for `i ≥ 0` and `Filⁱ A = A` for `i ≤ 0`, and with divided Frobenius maps 
     have : CharP (v.PeriodTruncation p r) p := charP_periodTruncation hp0 hp1 hr
     rw [Algebra.smul_def, map_natCast, CharP.cast_eq_zero, zero_mul]
     split_ifs with hi
-    · exact periodFrobenius_eq_zero_of_mem_succ hp0 hp1 hr _
+    · rw [periodFrobeniusSemilinearMap_apply]
+      exact periodFrobenius_eq_zero_of_mem_succ hp0 hp1 hr _
         (by rwa [show (i + 1).toNat = i.toNat + 1 by omega] at hx)
     · exact LinearMap.zero_apply _
 
@@ -194,11 +195,17 @@ noncomputable def filteredFrobeniusModuleMap (g : E →+* E') (hg : (v'.comap g)
     filteredFrobeniusModule v p r hσ hp0 hp1 hr ⟶
       filteredFrobeniusModule v' p r hσ hp0' hp1' hr where
   hom := (mapAlgHom p r g hg hgΛ).toLinearMap
-  map_fil i := periodFiltration_le_comap_map hg i.toNat
+  map_fil i x hx := by
+    change mapAlgHom p r g hg hgΛ x ∈ v'.periodFiltration p r i.toNat
+    rw [coe_mapAlgHom]
+    exact periodFiltration_le_comap_map hg i.toNat hx
   hom_phi i x hx := by
     by_cases hi : 0 ≤ i
-    · simp only [filteredFrobeniusModule_phi, hi, ↓reduceIte]
-      exact map_periodFrobenius hp0 hp1 hr hg ⟨x, hx⟩
+    · have key (y : v.PeriodTruncation p r) : mapAlgHom p r g hg hgΛ y = map p r g hg y := by
+        rw [coe_mapAlgHom]
+      simp only [filteredFrobeniusModule_phi, hi, ↓reduceIte]
+      exact (key _).trans ((map_periodFrobenius hp0 hp1 hr hg ⟨x, hx⟩).trans
+        (congrArg _ (Subtype.ext (key x).symm)))
     · rw [filteredFrobeniusModule_phi_of_neg _ _ _ _ (not_le.1 hi),
         filteredFrobeniusModule_phi_of_neg _ _ _ _ (not_le.1 hi)]
       exact map_zero (mapAlgHom p r g hg hgΛ)
@@ -208,16 +215,16 @@ theorem filteredFrobeniusModuleMap_hom_apply (g : E →+* E') (hg : (v'.comap g)
     (hgΛ : ∀ c : Λ, g (algebraMap Λ v.integer c) = algebraMap Λ v'.integer c)
     (x : filteredFrobeniusModule v p r hσ hp0 hp1 hr) :
     (filteredFrobeniusModuleMap hσ hp0 hp1 hr hp0' hp1' g hg hgΛ).hom x = map p r g hg x :=
-  (rfl)
+  congrFun (coe_mapAlgHom hg hgΛ) x
 
 /-- The identity of `E` induces the identity morphism of the truncation. -/
 @[simp]
 theorem filteredFrobeniusModuleMap_id (hg : (v.comap (RingHom.id E)).IsEquiv v)
     (hgΛ : ∀ c : Λ, RingHom.id E (algebraMap Λ v.integer c) = algebraMap Λ v.integer c) :
-    filteredFrobeniusModuleMap hσ hp0 hp1 hr hp0 hp1 (RingHom.id E) hg hgΛ = 𝟙 _ :=
-  -- The underlying map is `map p r (RingHom.id E) hg` (`filteredFrobeniusModuleMap_hom_apply`),
-  -- and the identity morphism has underlying map `LinearMap.id` (`hom_id`).
-  FilteredFrobeniusModule.hom_ext (LinearMap.ext (RingHom.congr_fun (map_id hg)))
+    filteredFrobeniusModuleMap hσ hp0 hp1 hr hp0 hp1 (RingHom.id E) hg hgΛ = 𝟙 _ := by
+  refine FilteredFrobeniusModule.hom_ext (LinearMap.ext fun x => ?_)
+  rw [filteredFrobeniusModuleMap_hom_apply, FilteredFrobeniusModule.hom_id, LinearMap.id_apply]
+  exact RingHom.congr_fun (map_id hg) x
 
 /-- The morphism induced by a composite of field maps is the composite of the induced
 morphisms. -/
@@ -229,10 +236,11 @@ theorem filteredFrobeniusModuleMap_comp (hp0'' : (p : E'') ≠ 0) (hp1'' : v'' (
     (hgg'Λ : ∀ c : Λ, g'.comp g (algebraMap Λ v.integer c) = algebraMap Λ v''.integer c) :
     filteredFrobeniusModuleMap hσ hp0 hp1 hr hp0'' hp1'' (g'.comp g) hgg' hgg'Λ =
       filteredFrobeniusModuleMap hσ hp0 hp1 hr hp0' hp1' g hg hgΛ ≫
-        filteredFrobeniusModuleMap hσ hp0' hp1' hr hp0'' hp1'' g' hg' hgΛ' :=
-  -- The underlying maps are the truncation maps `map` (`filteredFrobeniusModuleMap_hom_apply`),
-  -- and the underlying map of a composite is the composite (`hom_comp`).
-  FilteredFrobeniusModule.hom_ext (LinearMap.ext (RingHom.congr_fun (map_comp hg hg' hgg')))
+        filteredFrobeniusModuleMap hσ hp0' hp1' hr hp0'' hp1'' g' hg' hgΛ' := by
+  refine FilteredFrobeniusModule.hom_ext (LinearMap.ext fun x => ?_)
+  rw [FilteredFrobeniusModule.hom_comp, LinearMap.comp_apply, filteredFrobeniusModuleMap_hom_apply,
+    filteredFrobeniusModuleMap_hom_apply, filteredFrobeniusModuleMap_hom_apply]
+  exact RingHom.congr_fun (map_comp hg hg' hgg') x
 
 end PeriodTruncation
 

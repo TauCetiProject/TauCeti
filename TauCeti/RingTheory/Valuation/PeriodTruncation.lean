@@ -448,7 +448,7 @@ variable (v p r) in
 /-- The divided Frobenius `φᵢ : Filⁱ A → A` of the truncation `A = Valuation.PeriodTruncation v p r`
 as a `σ`-semilinear map over a ring `Λ` with a Frobenius lift `σ` acting on the integers of
 `v`. -/
-@[expose] noncomputable def periodFrobeniusSemilinearMap [Fact p.Prime]
+noncomputable def periodFrobeniusSemilinearMap [Fact p.Prime]
     (hσ : TauCeti.DeltaRing.IsFrobeniusLift p σ) (hp0 : (p : E) ≠ 0) (hp1 : v (p : E) < 1)
     (hr : r + 1 < p) (i : ℕ) :
     (v.periodFiltration p r i).restrictScalars Λ →ₛₗ[σ] v.PeriodTruncation p r where
@@ -534,7 +534,7 @@ variable (p r) in
 /-- The `Λ`-algebra map of truncations `A(E) → A(E')` induced by a field map `g : E → E'` along
 which the valuations are equivalent and which is compatible with the actions of `Λ` on the
 integers. -/
-@[expose] noncomputable def mapAlgHom (g : E →+* E') (hg : (v'.comap g).IsEquiv v)
+noncomputable def mapAlgHom (g : E →+* E') (hg : (v'.comap g).IsEquiv v)
     (hgΛ : ∀ c : Λ, g (algebraMap Λ v.integer c) = algebraMap Λ v'.integer c) :
     v.PeriodTruncation p r →ₐ[Λ] v'.PeriodTruncation p r where
   __ := map p r g hg
