@@ -53,6 +53,10 @@ For timelike `v`, `w` in one cone this defines their hyperbolic angle `φ ≥ 0`
 * `LinearMap.BilinForm.IsLorentzian.neg_of_neg_of_neg`: lying in the same time cone is
   transitive, and `LinearMap.BilinForm.IsLorentzian.timeCone_eq_timeCone_iff`: two timelike
   vectors have the same time cone exactly when they pair negatively.
+* `LinearMap.BilinForm.IsLorentzian.timeCone_eq_timeCone_of_mem` and
+  `LinearMap.BilinForm.IsLorentzian.timeCone_eq_or_eq_neg`: each vector of the time cone of a
+  causal `v` has that time cone, and the time cone of a causal vector is the time cone of `v` or
+  of `-v`.
 * `LinearMap.BilinForm.IsLorentzian.setOf_isTimelike_eq_union`: the timelike vectors are the
   union of the two disjoint time cones of a causal vector and its negative.
 * `LinearMap.BilinForm.IsLorentzian.convex_timeCone`, `LinearMap.BilinForm.isOpen_timeCone` and
@@ -137,6 +141,14 @@ theorem disjoint_timeCone_neg (b : LinearMap.BilinForm ℝ V) (v : V) :
   rw [mem_timeCone] at hw hw'
   simp only [map_neg, LinearMap.neg_apply, neg_lt_zero] at hw'
   exact hw.2.not_gt hw'.2
+
+/-- A nonempty time cone of `v` is not the time cone of `-v`, since the two are disjoint. -/
+theorem timeCone_ne_timeCone_neg (hv : (b.timeCone v).Nonempty) :
+    b.timeCone v ≠ b.timeCone (-v) := by
+  obtain ⟨w, hw⟩ := hv
+  intro h
+  have hw' : w ∈ b.timeCone (-v) := by rwa [← h]
+  exact Set.disjoint_left.mp (b.disjoint_timeCone_neg v) hw hw'
 
 namespace IsLorentzian
 
@@ -232,6 +244,32 @@ theorem timeCone_eq_timeCone_iff (hb : b.IsLorentzian) (hv : b.IsTimelike v)
     intro hx
     rw [hb.isSymm.eq v x, hb.isSymm.eq w x]
     exact hb.apply_neg_iff_apply_neg hx.isCausal hv hw h
+
+/-- **The time cone of a causal vector depends only on the cone.** For a Lorentzian form and a
+causal `v`, each vector `w` of the time cone of `v` has the same time cone as `v`. -/
+theorem timeCone_eq_timeCone_of_mem (hb : b.IsLorentzian) (hv : b.IsCausal v)
+    (hw : w ∈ b.timeCone v) : b.timeCone w = b.timeCone v := by
+  ext x
+  simp only [mem_timeCone, and_congr_right_iff]
+  intro hx
+  rw [mem_timeCone] at hw
+  exact ⟨hb.neg_of_neg_of_neg hv hw.1 hx hw.2,
+    fun hvx ↦ hb.apply_neg_of_mem_timeCone hv (mem_timeCone.mpr hw) (mem_timeCone.mpr ⟨hx, hvx⟩)⟩
+
+/-- For a Lorentzian form and a causal `v`, the time cone of a causal `u` is the time cone of `v`
+or the time cone of `-v`. -/
+theorem timeCone_eq_or_eq_neg (hb : b.IsLorentzian) {u : V} (hu : b.IsCausal u)
+    (hv : b.IsCausal v) : b.timeCone u = b.timeCone v ∨ b.timeCone u = b.timeCone (-v) := by
+  obtain ⟨t, ht⟩ := hb.timeCone_nonempty hu
+  have hv' : b.IsCausal (-v) := by
+    rw [isCausal_iff] at hv ⊢
+    simpa using hv
+  have htu := hb.timeCone_eq_timeCone_of_mem hu ht
+  have ht' : t ∈ {w | b.IsTimelike w} := (mem_timeCone.mp ht).1
+  rw [hb.setOf_isTimelike_eq_union hv] at ht'
+  rcases ht' with ht' | ht'
+  · exact Or.inl (htu.symm.trans (hb.timeCone_eq_timeCone_of_mem hv ht'))
+  · exact Or.inr (htu.symm.trans (hb.timeCone_eq_timeCone_of_mem hv' ht'))
 
 /-- **Reverse Cauchy–Schwarz inequality.** For a Lorentzian form and a vector `v` with
 `b v v ≤ 0`, every `w` satisfies `b v v * b w w ≤ (b v w) ^ 2`. -/
