@@ -84,23 +84,13 @@ namespace QuadraticAlgebra
 
 variable {a b : ℤ} {N : ℕ} {r : ℤ}
 
-/-- An integer root `r` of `X² - b X - a` modulo `N`, as a root in `ℤ/N` of the defining relation
-of `QuadraticAlgebra ℤ a b`. -/
-theorem intCast_mul_self_of_dvd (hr : (N : ℤ) ∣ r ^ 2 - b * r - a) :
-    (r : ZMod N) * r = a • (1 : ZMod N) + b • (r : ZMod N) := by
-  have h := (ZMod.intCast_zmod_eq_zero_iff_dvd _ N).mpr hr
-  push_cast at h
-  rw [zsmul_eq_mul, zsmul_eq_mul, mul_one]
-  linear_combination h
-
-/-- An integer whose image in `ℤ/N` is a root of the defining relation of `QuadraticAlgebra ℤ a b`
-is a root of `X² - b X - a` modulo `N`; the converse of `intCast_mul_self_of_dvd`. -/
-theorem dvd_of_intCast_mul_self (hr : (r : ZMod N) * r = a • (1 : ZMod N) + b • (r : ZMod N)) :
-    (N : ℤ) ∣ r ^ 2 - b * r - a := by
-  rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
-  rw [zsmul_eq_mul, zsmul_eq_mul, mul_one] at hr
+/-- **Roots modulo `N`.** The image of an integer `r` in `ℤ/N` is a root of the defining relation
+of `QuadraticAlgebra ℤ a b` exactly when `r` is a root of `X² - b X - a` modulo `N`. -/
+theorem intCast_mul_self_eq_iff_dvd :
+    (r : ZMod N) * r = a • (1 : ZMod N) + b • (r : ZMod N) ↔ (N : ℤ) ∣ r ^ 2 - b * r - a := by
+  rw [← ZMod.intCast_zmod_eq_zero_iff_dvd, zsmul_eq_mul, zsmul_eq_mul, mul_one]
   push_cast
-  linear_combination hr
+  constructor <;> intro h <;> linear_combination h
 
 /-- **The kernel of the evaluation at a root modulo `N`.** If `u ∈ ZMod N` is a root of
 `X² - b X - a` and the integer `r` reduces to `u`, the kernel of `ω ↦ u` is `(N, ω - r)`. -/
@@ -131,9 +121,9 @@ noncomputable def quotientSpanNatCastOmegaSubEquiv (hr : (N : ℤ) ∣ r ^ 2 - b
     QuadraticAlgebra ℤ a b ⧸
         Ideal.span {(N : QuadraticAlgebra ℤ a b), ω - (r : QuadraticAlgebra ℤ a b)} ≃+*
       ZMod N :=
-  (Ideal.quotEquivOfEq (ker_lift_eq_span (intCast_mul_self_of_dvd hr) rfl).symm).trans
-    (Ideal.quotientKerAlgEquivOfSurjective
-      (ZMod.ringHom_surjective (lift ⟨_, intCast_mul_self_of_dvd hr⟩).toRingHom)).toRingEquiv
+  (Ideal.quotEquivOfEq (ker_lift_eq_span (intCast_mul_self_eq_iff_dvd.mpr hr) rfl).symm).trans
+    (Ideal.quotientKerAlgEquivOfSurjective (ZMod.ringHom_surjective
+      (lift ⟨_, intCast_mul_self_eq_iff_dvd.mpr hr⟩).toRingHom)).toRingEquiv
 
 /-- `quotientSpanNatCastOmegaSubEquiv` sends the class of `x` to `x.re + x.im r`. -/
 @[simp]
@@ -151,8 +141,8 @@ theorem mem_span_natCast_omega_sub_iff (hr : (N : ℤ) ∣ r ^ 2 - b * r - a)
     {x : QuadraticAlgebra ℤ a b} :
     x ∈ Ideal.span {(N : QuadraticAlgebra ℤ a b), ω - (r : QuadraticAlgebra ℤ a b)} ↔
       (N : ℤ) ∣ x.re + x.im * r := by
-  rw [← ker_lift_eq_span (intCast_mul_self_of_dvd hr) rfl, RingHom.mem_ker,
-    ← ZMod.intCast_zmod_eq_zero_iff_dvd]
+  rw [← ker_lift_eq_span (intCast_mul_self_eq_iff_dvd.mpr hr) rfl, RingHom.mem_ker,
+    ← ZMod.intCast_zmod_eq_zero_iff_dvd (x.re + x.im * r) N]
   simp [zsmul_eq_mul]
 
 /-- **The norm of `(N, ω - r)` is `N`.** For a root `r` of `X² - b X - a` modulo `N`, the
@@ -201,7 +191,7 @@ theorem nonempty_quotient_ringEquiv_zmod_iff {I : Ideal (QuadraticAlgebra ℤ a 
   obtain ⟨f, rfl⟩ := Ideal.nonempty_quotient_ringEquiv_zmod_iff.mp h
   obtain ⟨⟨u, hu⟩, hf⟩ := lift.surjective f.toIntAlgHom
   have hr : ((ZMod.cast u : ℤ) : ZMod N) = u := ZMod.intCast_zmod_cast u
-  refine ⟨ZMod.cast u, dvd_of_intCast_mul_self (by rwa [hr]), ?_⟩
+  refine ⟨ZMod.cast u, intCast_mul_self_eq_iff_dvd.mp (by rwa [hr]), ?_⟩
   rw [← ker_lift_eq_span hu hr, hf]
   exact Ideal.ext fun x ↦ by rw [RingHom.mem_ker, RingHom.mem_ker, RingHom.toIntAlgHom_apply]
 
@@ -219,8 +209,7 @@ noncomputable def zmodRootEquivIdeal :
 @[simp]
 theorem coe_zmodRootEquivIdeal_apply (u : {u : ZMod N // u * u = a • 1 + b • u}) :
     (zmodRootEquivIdeal u : Ideal (QuadraticAlgebra ℤ a b)) = RingHom.ker (lift u) := by
-  rw [zmodRootEquivIdeal, Equiv.trans_apply, Equiv.trans_apply, RingHom.coe_zmodKerEquiv_apply,
-    RingHom.equivIntAlgHom_symm_apply, AlgHom.toRingHom_eq_coe, RingHom.ker_coe_toRingHom]
+  simp [zmodRootEquivIdeal, RingHom.ker_coe_toRingHom]
 
 /-- **Existence of an ideal with residue ring `ℤ/N`.** The quadratic order `ℤ[ω]` has an ideal
 with residue ring `ℤ/N` if and only if its discriminant `b² + 4 a` is a square modulo `4 N`. When

@@ -159,9 +159,9 @@ theorem smul_one_add_smul_generator_mem_orderIdeal_iff (f : BinaryQuadraticForm 
   constructor
   · rintro ⟨m', n', h⟩
     obtain rfl : n' = n := by simpa using congrArg QuadraticAlgebra.im h
-    have hre : (m' * f.a : ℚ) + n' * (-f.b / 2) =
-        m + (n' * (-f.b / 2) + n' * ((D + f.b) / 2 : ℤ)) := by
-      simpa using congrArg QuadraticAlgebra.re h
+    have hre := congrArg QuadraticAlgebra.re h
+    simp only [zsmul_eq_mul, re_add, re_mul, re_intCast, im_intCast, mul_zero, add_zero,
+      idealGenerator_re, mul_one] at hre
     have hk : (m : ℚ) + n' * (((D + f.b) / 2 : ℤ) : ℚ) = f.a * m' := by linarith
     exact ⟨m', by exact_mod_cast hk⟩
   · rintro ⟨t, ht⟩
@@ -169,7 +169,8 @@ theorem smul_one_add_smul_generator_mem_orderIdeal_iff (f : BinaryQuadraticForm 
     have htQ : ((m + n * ((D + f.b) / 2) : ℤ) : ℚ) = f.a * t := by exact_mod_cast ht
     push_cast at htQ
     ext
-    · simp
+    · simp only [zsmul_eq_mul, re_add, re_mul, re_intCast, im_intCast, mul_zero, add_zero,
+        idealGenerator_re, mul_one]
       linarith
     · simp
 

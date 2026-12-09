@@ -89,7 +89,7 @@ variable [Fact p.Prime]
 `(p, ω - r)` of `ℤ[ω]` is maximal. -/
 theorem isMaximal_span_natCast_omega_sub (hr : (p : ℤ) ∣ r ^ 2 - b * r - a) :
     (Ideal.span {(p : QuadraticAlgebra ℤ a b), ω - (r : QuadraticAlgebra ℤ a b)}).IsMaximal := by
-  rw [← ker_lift_eq_span (intCast_mul_self_of_dvd hr) rfl]
+  rw [← ker_lift_eq_span (intCast_mul_self_eq_iff_dvd.mpr hr) rfl]
   exact RingHom.ker_isMaximal_of_surjective _ (ZMod.ringHom_surjective _)
 
 omit [Fact p.Prime] in
