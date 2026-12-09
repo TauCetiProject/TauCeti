@@ -118,7 +118,7 @@ theorem sharp_mem_untiltPlus_iff (hξ : ξ.IsPrimitive) {x : R} :
   have hξ₀ : ϖ ∣ ξ.coeff 0 := (dvd_pow_self ϖ hp.out.ne_zero).trans hξ₀p
   set J := Ideal.span {ξ}
   obtain ⟨m, hm⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent
-    hϖ.isTopologicallyNilpotent P.isRingOfIntegralElements.isOpen x
+    hϖ.isTopologicallyNilpotent (P.isRingOfIntegralElements.isOpen.mem_nhds P.plus.zero_mem) x
   suffices ∀ (k : ℕ) (y : R), sharp p P J y ∈ untiltPlus p P J → y * (ϖ : R) ^ k ∈ P.plus →
       y ∈ P.plus from this m x hx hm
   intro k
@@ -299,9 +299,11 @@ private noncomputable def toTiltHom [Fact ξ.IsPrimitive] :
       -- Clear denominators with a power of a pseudouniformiser `ϖ` and reduce to `P.plus`.
       obtain ⟨ϖ, hϖ⟩ := P.isRingOfIntegralElements.exists_isPseudoUniformizer
       obtain ⟨kx, hkx⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent
-        hϖ.isTopologicallyNilpotent P.isRingOfIntegralElements.isOpen x
+        hϖ.isTopologicallyNilpotent
+          (P.isRingOfIntegralElements.isOpen.mem_nhds P.plus.zero_mem) x
       obtain ⟨ky, hky⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent
-        hϖ.isTopologicallyNilpotent P.isRingOfIntegralElements.isOpen y
+        hϖ.isTopologicallyNilpotent
+          (P.isRingOfIntegralElements.isOpen.mem_nhds P.plus.zero_mem) y
       set k := max kx ky
       have hpow_mem (z : R) (k₀ : ℕ) (hk₀ : z * (ϖ : R) ^ k₀ ∈ P.plus) (hle : k₀ ≤ k) :
           z * (ϖ : R) ^ k ∈ P.plus := by
@@ -369,23 +371,11 @@ private theorem mem_range_toTiltHom_of_forall_mem_untiltPlus [hξ : Fact ξ.IsPr
   have hu_pow (n : ℕ) : u (n + 1) ^ p = u n := by
     apply algebraMap_injective hξ.out
     rw [map_pow, hu_map, hu_map, uniformTilt.coeff_pow_p]
-  let zPerf : Perfection (ModP A₀ p) p :=
-    ⟨fun n ↦ Ideal.Quotient.mk (span {(p : A₀)}) (u n), fun n ↦ by
-      rw [← map_pow, hu_pow]⟩
-  let z : PreTilt A₀ p := PreTilt.equivPerfection.symm zPerf
+  let z : PreTilt A₀ p := PreTilt.ofRoots u hu_pow
   obtain ⟨a, ha⟩ := J.equivPreTiltQuotient.surjective z
   refine ⟨a, uniformTilt.ext fun n ↦ ?_⟩
-  have hzn_untilt : (((frobeniusEquiv (PreTilt A₀ p) p).symm^[n]) z).untilt = u n := by
-    rw [← PreTilt.teichmuller₀_equivPerfection]
-    refine Perfection.teichmuller₀_spec fun m ↦ ⟨u (n + m), ?_, ?_⟩
-    · rw [PreTilt.coeff_equivPerfection, PreTilt.coeff_iterate_frobeniusEquiv_symm, add_comm]
-      exact (PreTilt.coeff_equivPerfection_symm zPerf (m + n)).symm
-    · have hpow : ∀ m, u (n + m) ^ p ^ m = u n := fun m ↦ by
-        induction m with
-        | zero => simp
-        | succ m ihm => rw [pow_succ', pow_mul, ← add_assoc, hu_pow, ihm]
-      rw [hpow m]
-      exact SModEq.rfl
+  have hzn_untilt : (((frobeniusEquiv (PreTilt A₀ p) p).symm^[n]) z).untilt = u n :=
+    PreTilt.untilt_iterate_ofRoots u hu_pow n
   have hu_eq : Ideal.Quotient.mk J (teichmuller p ((iterateFrobeniusEquiv P.plus p n).symm a)) =
       u n := by
     rw [iterateFrobeniusEquiv_symm_apply_eq_iterate,
@@ -447,7 +437,7 @@ private theorem toTiltHom_surjective [hξ : Fact ξ.IsPrimitive] :
   intro y
   obtain ⟨k, hk⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent
     (isPseudoUniformizer_sharp (J := J) w.isPseudoUniformizer).isTopologicallyNilpotent
-    isOpen_untiltPlus (uniformTilt.coeff p A 0 y)
+    (isOpen_untiltPlus.mem_nhds (zero_mem _)) (uniformTilt.coeff p A 0 y)
   have hz_pb (n : ℕ) :
       IsPowerBounded (uniformTilt.coeff p A n (toTiltHom ((ϖ : R) ^ k) * y)) := by
     refine IsPowerBounded.of_pow (pow_ne_zero n hp.out.ne_zero) ?_

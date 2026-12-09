@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Meromorphic.Divisor
+import TauCeti.Analysis.Analytic.IsolatedZeros
 
 /-!
 # Counting zeros and poles in a region
@@ -130,6 +131,28 @@ theorem zeroCount_mono (hRS : R ⊆ S)
     zeroCount f U R ≤ zeroCount f U S := by
   rw [← zeroCount_add_sdiff hRS hS]
   exact Nat.le_add_right _ _
+
+/-- If `f` is analytic and nonzero somewhere on a preconnected set `U`, its distinct zeros
+in a compact subset `S` of `U` are finite and number at most `TauCeti.zeroCount f U S`. -/
+theorem _root_.AnalyticOnNhd.ncard_zeros_le_zeroCount (hf : AnalyticOnNhd 𝕜 f U)
+    (hU : IsPreconnected U) (hne : ∃ z ∈ U, f z ≠ 0) (hS : IsCompact S) (hSU : S ⊆ U) :
+    {z ∈ S | f z = 0}.Finite ∧ {z ∈ S | f z = 0}.ncard ≤ zeroCount f U S := by
+  obtain ⟨w, hw, hw0⟩ := hne
+  have hfin := hf.finite_setOf_mem_and_eq_zero_of_isCompact hU hw hw0 hS hSU
+  have hsupp := zeroCount_support_finite <|
+    MeromorphicOn.divisor_finite_inter_support_of_isCompact (f := f) hS hSU subset_rfl
+  have hsub : {z ∈ S | f z = 0} ⊆ S := fun _ hz ↦ hz.1
+  refine ⟨hfin, le_trans ?_ (zeroCount_mono hsub hsupp)⟩
+  classical
+  rw [Set.ncard_eq_toFinset_card _ hfin, zeroCount_def,
+    finsum_mem_eq_sum_of_subset _ (t := hfin.toFinset)
+      (fun z hz ↦ hfin.mem_toFinset.mpr hz.1) (fun z hz ↦ hfin.mem_toFinset.mp hz)]
+  calc
+    hfin.toFinset.card = ∑ _ ∈ hfin.toFinset, (1 : ℕ) := by simp
+    _ ≤ _ := Finset.sum_le_sum fun z hz ↦ by
+      obtain ⟨hzS, hz0'⟩ := hfin.mem_toFinset.mp hz
+      have h := hf.one_le_divisor_of_eq_zero hU ⟨w, hw, hw0⟩ (hSU hzS) hz0'
+      omega
 
 /-- The zero count over `S`, with respect to any domain `U`, is at most the count over a larger
 region `T` with respect to a domain `V ⊇ T` of meromorphy. The divisors on `U` and `V` agree on

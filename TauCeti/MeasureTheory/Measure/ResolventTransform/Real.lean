@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.ResolventTransform
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 
 /-!
 # The resolvent transform at real points
@@ -19,12 +20,15 @@ the outlier eigenvalues of perturbed random matrices are located, through secula
 the real transform.
 
 For a finite measure carried by `(-∞, b]` and a point `x > b`, the integrand `(t - x)⁻¹` lies in
-`[-(x - b)⁻¹, 0]` almost everywhere, so the transform lies in `[-μ(ℝ) / (x - b), 0]`.
+`[-(x - b)⁻¹, 0]` almost everywhere, so the transform lies in `[-μ(ℝ) / (x - b), 0]`. Reflecting
+the measure through the origin reflects its transform, which transfers statements above the support
+to statements below it.
 
 ## Main results
 
 * `MeasureTheory.Measure.resolventTransform_ofReal`: at a real point, the complex transform is the
   real one.
+* `MeasureTheory.Measure.resolventTransform_map_neg`: the transform of the reflected measure.
 * `MeasureTheory.resolventTransform_nonpos_of_ae_le`,
   `MeasureTheory.neg_div_sub_le_resolventTransform_of_ae_le`: above the support, the real
   transform of a finite measure lies in `[-μ(ℝ) / (x - b), 0]`.
@@ -46,6 +50,16 @@ theorem Measure.resolventTransform_ofReal (μ : Measure ℝ) (x : ℝ) :
   rw [resolventTransform_apply, resolventTransform_apply, ← integral_complex_ofReal]
   refine integral_congr_ae (ae_of_all _ fun t ↦ ?_)
   simp [resolvent, Ring.inverse_eq_inv']
+
+/-- The real resolvent transform of the reflection of `μ` through the origin, at `-x`, is the
+negative of the real resolvent transform of `μ` at `x`. -/
+theorem Measure.resolventTransform_map_neg (μ : Measure ℝ) (x : ℝ) :
+    resolventTransform (μ.map Neg.neg) (-x) = -resolventTransform μ x := by
+  have h := resolventTransform_map_affine (μ := μ) 0 (-1) (by norm_num) ((-x : ℝ) : ℂ)
+  rw [show (fun t : ℝ ↦ 0 + -1 * t) = Neg.neg by ext; simp] at h
+  apply Complex.ofReal_injective
+  rw [← Measure.resolventTransform_ofReal, h]
+  simp
 
 variable {μ : Measure ℝ} {b x : ℝ}
 

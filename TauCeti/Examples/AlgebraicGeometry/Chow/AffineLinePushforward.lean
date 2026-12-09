@@ -17,6 +17,10 @@ rationally equivalent to zero, as `CH_0(𝔸¹_k) = 0`
 along the structure morphism `𝔸¹_k ⟶ Spec k`, which is not proper, is the class of the point,
 which is `1` under `CH_0(Spec k) ≃ ℤ`. So the cycle-level pushforward along `𝔸¹_k ⟶ Spec k`
 induces no map `CH_0(𝔸¹_k) ⟶ CH_0(Spec k)`: proper pushforward on Chow groups needs properness.
+
+For the same reason the degree of zero-cycles `Chow.cyclesDegree`, which descends to
+`CH_0` for proper schemes over `k` (`TauCeti.AlgebraicGeometry.Chow.ChowGroup.degree`), does not
+descend to `CH_0(𝔸¹_k)`: `[0]` has zero class but degree one (`not_exists_degree_affineLine`).
 -/
 
 public section
@@ -72,5 +76,19 @@ theorem not_exists_chowGroup_pushforward :
   have h := equivIntOfUnique_cycleClass_cyclesMap_originCycle k
   rw [← hφ, Subsingleton.elim (cycleClass (originCycle k)) 0, map_zero, map_zero] at h
   exact zero_ne_one h
+
+/-- **The degree of zero-cycles on `𝔸¹_k` does not descend to `CH_0`.** No function on
+`CH_0(𝔸¹_k)` recovers the degree of cycles: the origin has zero class and degree one. -/
+theorem not_exists_degree_affineLine :
+    ¬ ∃ d : ChowGroup (Spec (.of k[X])) 0 → ℤ,
+      ∀ α : cyclesOfDimension (Spec (.of k[X])) 0,
+        d (cycleClass α) = cyclesDegree k (Spec (.of k[X])) α := by
+  classical
+  rintro ⟨d, hd⟩
+  have := subsingleton_chowGroup_zero_affineLine (κ := k)
+  have hzero : d 0 = 0 := by simpa using hd 0
+  have h := hd (originCycle k)
+  rw [Subsingleton.elim (cycleClass (originCycle k)) 0, hzero] at h
+  exact zero_ne_one (h.trans (cyclesDegree_single_affineLine_origin k))
 
 end TauCeti.AlgebraicGeometry.Chow.AffineLinePushforwardExample

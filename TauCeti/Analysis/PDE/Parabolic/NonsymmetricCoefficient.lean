@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.PDE.Parabolic.InteriorRegularity
 import TauCeti.Analysis.Calculus.FDeriv.RowDivergence
+import TauCeti.Analysis.Calculus.Rademacher
+import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.EnergyForm.Antisymmetric
 import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.Topology.Instances.Matrix

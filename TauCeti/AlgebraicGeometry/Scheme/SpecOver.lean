@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Group.Affine
 public import TauCeti.RingTheory.Spectrum.Prime.Point
+public import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 
@@ -45,6 +46,10 @@ The same correspondence is stated for Mathlib's bundled spectrum functor
   algebra structure over `R`.
 * `AlgebraicGeometry.Scheme.Hom.resₐ`: restriction of sections as an algebra homomorphism.
 * `AlgebraicGeometry.Scheme.Hom.resₐ_toRingHom`: the underlying restriction ring homomorphism.
+* `AlgebraicGeometry.Scheme.Hom.isScalarTower_restrictionAlgebra`: the induced algebras form a
+  scalar tower with restriction of functions.
+* `AlgebraicGeometry.Scheme.Hom.appLEₐ`: the pullback of sections `Γ(X, U) → Γ(Y, V)` along a
+  morphism over `Spec R`, as an algebra homomorphism.
 * `AlgebraicGeometry.Scheme.Hom.commSq_specMap_algebraMap_self`: a morphism over `Spec R` forms a
   commutative square with the structure morphisms and
   `Spec.map (CommRingCat.ofHom (algebraMap R R))`.
@@ -54,6 +59,8 @@ The same correspondence is stated for Mathlib's bundled spectrum functor
   `Spec R` (where `Spec R` lies over itself via `AlgebraicGeometry.specOverSpec`).
 * `TauCeti.AlgebraicGeometry.specOverHomEquivAlgHom`: morphisms `Spec B ⟶ Spec A` over `Spec R`
   are the `R`-algebra homomorphisms `A →ₐ[R] B`.
+* `TauCeti.AlgebraicGeometry.specOverMap`: the morphism `Spec B ⟶ Spec A` of schemes over
+  `Spec R` of an `R`-algebra homomorphism `A →ₐ[R] B`.
 * `TauCeti.AlgebraicGeometry.existsUnique_spec_map_comp_eq_of_range_subset`: a morphism over
   `Spec R` with image in an affine open over `Spec R` factors through it by a unique algebra
   homomorphism.
@@ -117,6 +124,56 @@ theorem resₐ_toRingHom {U V : X.Opens} (h : V ≤ U) :
     (π.resₐ h).toRingHom = (X.presheaf.map (homOfLE h).op).hom := by
   rfl
 
+/-- For opens `V ≤ U`, the `R`-algebra structures induced by `π` on `Γ(X, U)` and `Γ(X, V)` form
+a scalar tower with restriction of functions `Γ(X, U) → Γ(X, V)`. -/
+theorem isScalarTower_restrictionAlgebra {U V : X.Opens} (h : V ≤ U) :
+    letI := π.sectionsAlgebra U
+    letI := π.sectionsAlgebra V
+    letI := Scheme.restrictionAlgebra h
+    IsScalarTower R Γ(X, U) Γ(X, V) :=
+  letI := π.sectionsAlgebra U
+  letI := π.sectionsAlgebra V
+  letI := Scheme.restrictionAlgebra h
+  .of_algebraMap_eq fun r ↦ by
+    rw [Scheme.algebraMap_restrictionAlgebra, ← (π.resₐ h).commutes r]
+    exact RingHom.congr_fun (π.resₐ_toRingHom h) _
+
+section appLE
+
+variable {π} {Y : Scheme.{u}} {π' : Y ⟶ Spec (.of R)} (g : Y ⟶ X)
+
+/-- For `g : Y ⟶ X` over `Spec R`, the pullback of functions `g.appLE U V h : Γ(X, U) → Γ(Y, V)`
+as a map of the `R`-algebras induced by the structure morphisms. -/
+noncomputable def appLEₐ (hπ : g ≫ π = π') {U : X.Opens} {V : Y.Opens} (h : V ≤ g ⁻¹ᵁ U) :
+    letI := sectionsAlgebra π U
+    letI := sectionsAlgebra π' V
+    Γ(X, U) →ₐ[R] Γ(Y, V) :=
+  letI := sectionsAlgebra π U
+  letI := sectionsAlgebra π' V
+  { toRingHom := (g.appLE U V h).hom
+    commutes' r := by
+      subst hπ
+      exact congr(($(Scheme.Hom.appLE_comp_appLE g π ⊤ U V (fun _ _ ↦ trivial) h)).hom
+        ((Scheme.ΓSpecIso (.of R)).inv.hom r)) }
+
+/-- The ring homomorphism underlying `appLEₐ` is `appLE`. -/
+theorem appLEₐ_toRingHom (hπ : g ≫ π = π') {U : X.Opens} {V : Y.Opens} (h : V ≤ g ⁻¹ᵁ U) :
+    letI := sectionsAlgebra π U
+    letI := sectionsAlgebra π' V
+    (appLEₐ g hπ h).toRingHom = (g.appLE U V h).hom :=
+  (rfl)
+
+/-- `appLEₐ` acts on sections by `appLE`. -/
+@[simp]
+theorem appLEₐ_apply (hπ : g ≫ π = π') {U : X.Opens} {V : Y.Opens} (h : V ≤ g ⁻¹ᵁ U)
+    (x : Γ(X, U)) :
+    letI := sectionsAlgebra π U
+    letI := sectionsAlgebra π' V
+    appLEₐ g hπ h x = g.appLE U V h x :=
+  (rfl)
+
+end appLE
+
 end AlgebraicGeometry.Scheme.Hom
 
 namespace AlgebraicGeometry.Spec
@@ -128,6 +185,18 @@ theorem homEquivAlgHom_symm_apply_val {R A B : Type u}
     (homEquivAlgHom.symm φ).val = Spec.map (CommRingCat.ofHom φ.toRingHom) :=
   -- The inverse equivalence forgets the algebra structure and applies `Spec.map` definitionally.
   (rfl)
+
+/-- The algebra homomorphism associated to the spectrum of a ring map over the base
+has that ring map as its underlying homomorphism. -/
+@[simp]
+theorem homEquivAlgHom_apply_specMap_toRingHom {R A B : Type u}
+    [CommRing R] [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
+    (g : CommRingCat.of A ⟶ CommRingCat.of B)
+    (hg : Spec.map g ≫ Spec.algebraMap R A = Spec.algebraMap R B) :
+    (homEquivAlgHom ⟨Spec.map g, hg⟩ : A →+* B) = g.hom := by
+  have h := congrArg Subtype.val (homEquivAlgHom.symm_apply_apply ⟨Spec.map g, hg⟩)
+  rw [homEquivAlgHom_symm_apply_val] at h
+  exact congrArg CommRingCat.Hom.hom (Spec.map_injective h)
 
 end AlgebraicGeometry.Spec
 
@@ -180,6 +249,19 @@ noncomputable def specOverHomEquivAlgHom :
 @[simp]
 theorem coe_specOverHomEquivAlgHom_symm_apply (φ : A →ₐ[R] B) :
     (specOverHomEquivAlgHom.symm φ).val = Spec.map (CommRingCat.ofHom (φ : A →+* B)) :=
+  (rfl)
+
+/-- The morphism `Spec B ⟶ Spec A` over `Spec R`, in the category of schemes over `Spec R`, of a
+homomorphism of `R`-algebras `A → B`; its underlying morphism is that of
+`AlgebraicGeometry.Spec.homEquivAlgHom.symm ψ`. -/
+noncomputable def specOverMap (ψ : A →ₐ[R] B) :
+    Over.mk (Spec.algebraMap R B) ⟶ Over.mk (Spec.algebraMap R A) :=
+  Over.homMk (Spec.homEquivAlgHom.symm ψ).val (Spec.homEquivAlgHom.symm ψ).property
+
+/-- The underlying morphism of `specOverMap ψ` is the morphism of spectra of `ψ`. -/
+@[simp]
+theorem specOverMap_left (ψ : A →ₐ[R] B) :
+    (specOverMap ψ).left = Spec.map (CommRingCat.ofHom ψ.toRingHom) :=
   (rfl)
 
 /-- The points of an affine scheme whose coordinate algebra is integral over an algebraically

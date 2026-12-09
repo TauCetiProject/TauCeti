@@ -167,9 +167,10 @@ theorem map_algebraMap_ratFuncAlgebraOfTranscendental {F' G : Type*} [Field F'] 
     [FunLike G F F'] [AlgHomClass G k F F'] (f : G)
     (hx : Transcendental k x) (r : RatFunc k) :
     f (letI := ratFuncAlgebraOfTranscendental hx; algebraMap (RatFunc k) F r) =
-      letI := ratFuncAlgebraOfTranscendental (hx.algHom f (AlgHom.ofClass f).injective)
+      letI := ratFuncAlgebraOfTranscendental
+        ((transcendental_algHom_iff f (AlgHom.ofClass f).injective).2 hx)
       algebraMap (RatFunc k) F' r := by
-  have hy := hx.algHom f (AlgHom.ofClass f).injective
+  have hy := (transcendental_algHom_iff f (AlgHom.ofClass f).injective).2 hx
   -- Both sides are `k`-algebra maps out of `k(X)` sending `X` to `f x`.
   have h : (AlgHom.ofClass f).comp
         (k⟮x⟯.val.comp (RatFunc.algEquivOfTranscendental x hx).toAlgHom) =
@@ -477,9 +478,9 @@ theorem isSeparable_of_aeval_eq (hx : k⟮x⟯ = ⊤)
     rw [Polynomial.derivative_sub, Polynomial.derivative_C, sub_zero, Polynomial.derivative_map,
       Polynomial.aeval_map_algebraMap]
     exact fun h ↦ transcendental_of_aeval_eq hq ⟨_, hd, h⟩
-  exact (finiteDimensional_and_isSeparable_of_aeval_derivative_ne_zero
+  exact algebra_isSeparable_of_aeval_derivative_ne_zero
     (IntermediateField.adjoin_eq_top_of_adjoin_eq_top k hx)
-    (map_sub_C_ne_zero_and_aeval_eq_zero hq).2 hd').2
+    (map_sub_C_ne_zero_and_aeval_eq_zero hq).2 hd'
 
 end Polynomial
 
@@ -503,7 +504,7 @@ theorem _root_.Transcendental.isIntegrallyClosedIn_adjoin (hx : Transcendental k
     IsIntegrallyClosedIn k k⟮x⟯ :=
   (RatFunc.algEquivOfTranscendental x hx).isIntegrallyClosedIn.mp isIntegrallyClosedIn_ratFunc
 
-open scoped RatFunc in
+open scoped _root_.RatFunc in
 /-- When `F` is already a `k[X]`-algebra in which `X` acts as `x`, the structure induced by `x` is
 Mathlib's scoped `RatFunc.liftAlgebra`, the extension of the `k[X]`-action to fractions: the two
 `k(X)`-algebra structures agree on `k[X]`, hence everywhere. This lets results stated for

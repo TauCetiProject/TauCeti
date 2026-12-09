@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Prime.ShortInterval
-public import TauCeti.NumberTheory.LFunctions.DedekindZeta.PartialZeta
+public import TauCeti.NumberTheory.LFunctions.DedekindZeta.PartialZeta.Basic
 
 /-!
 # Degree-one primes in a ray class

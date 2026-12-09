@@ -16,7 +16,7 @@ Let `A` be a commutative `R`-algebra. An `R`-alternating map `f : M [⋀^Fin n]�
 uniquely to an `A`-alternating map `f.baseChange A : (A ⊗[R] M) [⋀^Fin n]→ₗ[A] (A ⊗[R] N)` with
 `f.baseChange A (fun i ↦ a i ⊗ₜ m i) = (∏ i, a i) ⊗ₜ f m` (`AlternatingMap.baseChange_tmul`).
 It is constructed through the universal property of exterior powers and the comparison
-`⋀[A]^n (A ⊗[R] M) ≃ A ⊗[R] ⋀[R]^n M` (`TauCeti.exteriorPower.equivBaseChange`); this is the
+`A ⊗[R] ⋀[R]^n M ≃ ⋀[A]^n (A ⊗[R] M)` (`exteriorPower.baseChangeEquiv`); this is the
 alternating analogue of `LinearMap.baseChange` and `LinearMap.BilinMap.baseChange`.
 
 An `A`-alternating map on `A ⊗[R] M` is determined by its values on the families `1 ⊗ₜ m i`
@@ -62,7 +62,7 @@ noncomputable def baseChange {n : ℕ} (f : M [⋀^Fin n]→ₗ[R] N) :
     (A ⊗[R] M) [⋀^Fin n]→ₗ[A] (A ⊗[R] N) :=
   exteriorPower.alternatingMapLinearEquiv.symm
     ((exteriorPower.alternatingMapLinearEquiv f).baseChange A ∘ₗ
-      (TauCeti.exteriorPower.equivBaseChange A n).toLinearMap)
+      (exteriorPower.baseChangeEquiv R M A n).symm.toLinearMap)
 
 /-- The extension of scalars of `f` on a family of pure tensors. -/
 @[simp]
@@ -74,18 +74,18 @@ theorem baseChange_tmul {n : ℕ} (f : M [⋀^Fin n]→ₗ[R] N) (a : Fin n → 
 `1 ⊗ₜ m i`. -/
 theorem baseChange_ext {n : ℕ} {f g : (A ⊗[R] M) [⋀^Fin n]→ₗ[A] P}
     (h : ∀ m : Fin n → M, f (fun i ↦ 1 ⊗ₜ m i) = g (fun i ↦ 1 ⊗ₜ m i)) : f = g := by
-  set e := TauCeti.exteriorPower.equivBaseChange (R := R) (M := M) A n
+  set e := exteriorPower.baseChangeEquiv R M A n
   set F := exteriorPower.alternatingMapLinearEquiv f
   set G := exteriorPower.alternatingMapLinearEquiv g
-  have h1 : (F ∘ₗ e.symm.toLinearMap).restrictScalars R ∘ₗ TensorProduct.mk R A _ 1 =
-      (G ∘ₗ e.symm.toLinearMap).restrictScalars R ∘ₗ TensorProduct.mk R A _ 1 := by
+  have h1 : (F ∘ₗ e.toLinearMap).restrictScalars R ∘ₗ TensorProduct.mk R A _ 1 =
+      (G ∘ₗ e.toLinearMap).restrictScalars R ∘ₗ TensorProduct.mk R A _ 1 := by
     ext m
     simp [e, F, G, h]
-  have hFG : F ∘ₗ e.symm.toLinearMap = G ∘ₗ e.symm.toLinearMap :=
+  have hFG : F ∘ₗ e.toLinearMap = G ∘ₗ e.toLinearMap :=
     (LinearMap.liftBaseChangeEquiv A).symm.injective (LinearMap.ext fun x ↦ by
       simpa using congr($h1 x))
   apply exteriorPower.alternatingMapLinearEquiv.injective
-  exact LinearMap.ext fun y ↦ by simpa using congr($hFG (e y))
+  exact LinearMap.ext fun y ↦ by simpa using congr($hFG (e.symm y))
 
 /-- Two `A`-alternating maps on `A ⊗[R] M` in `n + 1` arguments agree as soon as their interior
 products with all tensors `1 ⊗ₜ x` agree. -/
@@ -149,7 +149,7 @@ noncomputable def baseChangeEquiv :
   LinearEquiv.baseChange R A _ _ exteriorPower.alternatingMapLinearEquiv ≪≫ₗ
     ((TensorProduct.isBaseChange R (⋀[R]^n M) A).linearMapLeftRight
       (TensorProduct.isBaseChange R N A)).equiv ≪≫ₗ
-    LinearEquiv.congrLeft (A ⊗[R] N) A (TauCeti.exteriorPower.equivBaseChange A n).symm ≪≫ₗ
+    LinearEquiv.congrLeft (A ⊗[R] N) A (exteriorPower.baseChangeEquiv R M A n) ≪≫ₗ
     exteriorPower.alternatingMapLinearEquiv.symm
 
 variable {R M N n}

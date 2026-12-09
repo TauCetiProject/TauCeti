@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Maps.Proper.Basic
 public import TauCeti.Topology.Homotopy.Extension.Basic
+import TauCeti.Topology.Homeomorph.IsEmbedding
 import TauCeti.Topology.Maps.Proper.Basic
 
 /-!
@@ -204,7 +205,8 @@ theorem _root_.IsClopen.hasProperHomotopyExtensionProperty (hA : IsClopen A) :
         have hp : p.val.2 ∉ A := p.property
         simp [r, hp]
       rw [h₁]
-      exact ((isProperMap_prodMk_left (0 : I)).comp isProperMap_snd_of_compactSpace).restrict ht
+      exact ((isClosed_singleton (x := (0 : I))).isProperMap_prodMk_left.comp
+        isProperMap_snd_of_compactSpace).restrict ht
   apply hasProperHomotopyExtensionProperty_of_retraction (r := ⟨r, hrp.continuous⟩) hrp
   · intro p
     by_cases h : p.2 ∈ A <;> simp [r, h, mem_cylinderExtensionDomain_iff]
@@ -239,7 +241,8 @@ theorem HasProperHomotopyExtensionProperty.exists_proper_retraction
     simp [f₀]
   have hf₀ : IsProperMap f₀ :=
     isProperMap_of_comp_of_inj f₀.continuous continuous_subtypeVal
-      (hf₀_comp ▸ isProperMap_prodMk_left (0 : I)) Subtype.val_injective
+      (hf₀_comp ▸ (isClosed_singleton (x := (0 : I))).isProperMap_prodMk_left)
+      Subtype.val_injective
   have hH₀_comp : Subtype.val ∘ (H₀ : I × A → cylinderExtensionDomain A) =
       Prod.map id Subtype.val := by
     funext ⟨t, a⟩
@@ -322,8 +325,7 @@ theorem HasProperHomotopyExtensionProperty.image_of_isClosedEmbedding
     HasProperHomotopyExtensionProperty (j '' A) := by
   intro Y _ f hf H hH h0
   let eA : A ≃ₜ ↥(j '' A) := hj.isEmbedding.homeomorphImage A
-  have heA : ∀ a : A, (eA a : X') = j a := fun a ↦ by
-    simp [eA, IsEmbedding.homeomorphImage, Homeomorph.setCongr]
+  have heA : ∀ a : A, (eA a : X') = j a := hj.isEmbedding.homeomorphImage_apply_coe A
   obtain ⟨K, hKp, hK₀, hK₁⟩ :=
     h (f.comp ⟨j, hj.continuous⟩) (hf.comp hj.isProperMap)
       (H.comp ((Homeomorph.refl I).prodCongr eA).toContinuousMap)

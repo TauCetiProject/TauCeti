@@ -53,6 +53,8 @@ indexed by the separable closure.
 * `TauCeti.AbsoluteGaloisGroup K`: the automorphisms of a separable closure of `K`.
 * `TauCeti.separableClosureRestrictEquiv`: restriction to the separable closure is an isomorphism
   of topological groups, for any normal extension.
+* `IntermediateField.fixingSubgroupSeparableClosureRestrictEquiv`: restriction identifies the
+  fixing subgroups of a separable intermediate field in the extension and its separable closure.
 * `TauCeti.absoluteGaloisGroupRestrictEquiv`: its specialisation comparing
   `Field.absoluteGaloisGroup K` with `TauCeti.AbsoluteGaloisGroup K`.
 * `IntermediateField.fixedField_fixingSubgroup_inf_separableClosure`: an intermediate field
@@ -164,6 +166,43 @@ theorem separableClosureRestrictEquiv_apply (σ : Gal(E/F)) :
     separableClosureRestrictEquiv F E σ = AlgEquiv.restrictNormalHom (separableClosure F E) σ :=
   (rfl)
 
+/-- In a normal extension `E/F`, if `M` is contained in `separableClosure F E`, restriction to
+`separableClosure F E` identifies the subgroup fixing `M` with the subgroup fixing the intermediate
+field `restrict hM` inside that closure. -/
+def _root_.IntermediateField.fixingSubgroupSeparableClosureRestrictEquiv
+    (M : IntermediateField F E) (hM : M ≤ separableClosure F E) :
+    ↥M.fixingSubgroup ≃ₜ* ↥(IntermediateField.restrict hM).fixingSubgroup :=
+  let e := separableClosureRestrictEquiv F E
+  let S := (IntermediateField.restrict hM).fixingSubgroup
+  have he : e.toMulEquiv.toMonoidHom = AlgEquiv.restrictNormalHom (separableClosure F E) :=
+    MonoidHom.ext separableClosureRestrictEquiv_apply
+  have hcomap : M.fixingSubgroup = S.comap e.toMulEquiv.toMonoidHom := calc
+    M.fixingSubgroup = (IntermediateField.lift (IntermediateField.restrict hM)).fixingSubgroup :=
+      congrArg IntermediateField.fixingSubgroup (IntermediateField.lift_restrict hM).symm
+    _ = S.comap (AlgEquiv.restrictNormalHom (separableClosure F E)) :=
+      IntermediateField.map_fixingSubgroup (E' := E) (IntermediateField.restrict hM)
+    _ = _ := congrArg (fun f ↦ S.comap f) he.symm
+  have hmap : M.fixingSubgroup.map e.toMulEquiv.toMonoidHom = S :=
+    (congrArg (Subgroup.map e.toMulEquiv.toMonoidHom) hcomap).trans
+      (Subgroup.map_comap_eq_self_of_surjective (f := e.toMulEquiv.toMonoidHom) e.surjective S)
+  e.ofSubgroups M.fixingSubgroup S hmap
+
+/-- The fixing-subgroup comparison acts by restriction to the separable closure. -/
+@[simp]
+theorem _root_.IntermediateField.fixingSubgroupSeparableClosureRestrictEquiv_apply_coe
+    (M : IntermediateField F E) (hM : M ≤ separableClosure F E) (g : ↥M.fixingSubgroup) :
+    (M.fixingSubgroupSeparableClosureRestrictEquiv hM g :
+      Gal(separableClosure F E/F)) = separableClosureRestrictEquiv F E g := by
+  exact ContinuousMulEquiv.coe_ofSubgroups_apply _ _ _
+
+/-- The inverse fixing-subgroup comparison extends the automorphism to the normal extension. -/
+@[simp]
+theorem _root_.IntermediateField.fixingSubgroupSeparableClosureRestrictEquiv_symm_apply_coe
+    (M : IntermediateField F E) (hM : M ≤ separableClosure F E)
+    (g : ↥(IntermediateField.restrict hM).fixingSubgroup) :
+    ((M.fixingSubgroupSeparableClosureRestrictEquiv hM).symm g : Gal(E/F)) =
+      (separableClosureRestrictEquiv F E).symm g := by
+  exact ContinuousMulEquiv.coe_ofSubgroups_symm_apply _ _ _
 /-- Restricting `σ : Gal(E/F)` to the separable closure does not move elements: the image of
 `x ∈ separableClosure F E` under `separableClosureRestrictEquiv F E σ` is `σ x`, computed in `E`. -/
 @[simp]

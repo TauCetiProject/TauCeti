@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Contact.Contactomorphism
 public import TauCeti.Geometry.Contact.Hamiltonian.Linearization
 public import TauCeti.Geometry.Manifold.DifferentialForm.Flow.TimeDependent
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent.RestPoint
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.LocalDiffeomorph
 
 /-!
 # Time-dependent contact Hamiltonian flows

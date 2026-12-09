@@ -37,12 +37,18 @@ forcing. These are the leading-order equations of a large-parameter solution in 
 When the spinor lies on the canonical line, `χ = α u₀`, this file identifies these equations with
 the plane vortex equations, and the parameter `r` with a dilation of the plane:
 
-* **Curvature.** Since `q(√r α u₀) = (r |α|² / 4) ω`, the curvature equation says
-  `F + ⋆F = (r (1 - |α|²) / 4) ω` (`add_hodgeStar_eq_sub_quadraticTwoForm_iff`). In particular
+* **Curvature.** Since `q(√r α u₀) = (r |α|² / 4) ω`
+  (`coe_quadraticTwoForm_sqrt_smul_of_cliffordProjection_apply_eq_self`), the curvature equation
+  says `F + ⋆F = (r (1 - |α|²) / 4) ω` (`add_hodgeStar_eq_sub_quadraticTwoForm_iff`). In particular
   the self-dual part of `F` is a multiple of `ω`: its `(0,2)` component vanishes.
 * **Dirac.** Since `u₀` is constant, `∑ₖ c(eₖ) ∇_{eₖ}(α u₀) = ∑ₖ (∇_a α)(eₖ) c(eₖ) u₀`, and by the
   Clifford algebra of the canonical line this vanishes exactly when `∂bar_a α = 0`
   (`sum_covariantDeriv_smul_ι_apply_eq_zero_iff`).
+* **Frames.** A solution of the flat limiting equations whose spinor is written in a constant frame
+  `(w 0, w 1)`, with vanishing `w 1`-component, is a solution `(b, α (w 0))` whose spinor is the
+  first component alone
+  (`sum_covariantDeriv_smul_eq_zero_and_add_hodgeStar_eq_of_forall_apply_one_eq_zero`). When
+  `w 0` lies on the canonical line, `P_α (w 0) = w 0`, this is a solution on the canonical line.
 * **Base-independent fields.** Let `x` be a plane vortex field, with connection
   `i (b₁ ds + b₂ dt)` and section `α`, and pull it back to `V` along the normal coordinate
   `z = ⟪e₂, ·⟫ + i ⟪e₃, ·⟫` of a positively oriented unitary frame (`normalCoord`,
@@ -150,6 +156,17 @@ variable {ω : ⋀[ℝ]^2 V} (hQ : ∀ v, Q v = -‖v‖ ^ 2) (hkl : 2 + 2 = fin
   (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
 
 include hQ hω h₂ hρ in
+/-- **The quadratic two-form on the canonical line**: if `P_α ψ = ψ` and `0 ≤ r`, then
+`q(√r ψ) = (r ‖ψ‖² / 4) ω`. -/
+theorem coe_quadraticTwoForm_sqrt_smul_of_cliffordProjection_apply_eq_self {r : ℝ} (hr : 0 ≤ r)
+    {ψ : positiveHalfSpinors o ρ} (hψ : cliffordProjection o ρ ω ψ = ψ) :
+    (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • ψ) : ⋀[ℝ]^2 V) = (r / 4 * ‖ψ‖ ^ 2) • ω := by
+  rw [quadraticTwoForm_sqrt_smul o ρ hkl hr, Submodule.coe_smul,
+    coe_quadraticTwoForm_of_cliffordProjection_apply_eq_self o hQ hkl hω h₂ hρ hψ, smul_smul]
+  congr 1
+  ring
+
+include hQ hω h₂ hρ in
 /-- **The flat curvature equation on the canonical line**: if `P_α ψ = ψ` and `0 ≤ r`, then
 `F + ⋆F = (r / 4) ω - q(√r ψ)` if and only if `F + ⋆F = (r (1 - ‖ψ‖²) / 4) ω`. -/
 theorem add_hodgeStar_eq_sub_quadraticTwoForm_iff {r : ℝ} (hr : 0 ≤ r)
@@ -157,9 +174,8 @@ theorem add_hodgeStar_eq_sub_quadraticTwoForm_iff {r : ℝ} (hr : 0 ≤ r)
     F + o.hodgeStar hkl F =
         (r / 4) • ω - (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • ψ) : ⋀[ℝ]^2 V) ↔
       F + o.hodgeStar hkl F = (r * (1 - ‖ψ‖ ^ 2) / 4) • ω := by
-  rw [quadraticTwoForm_sqrt_smul o ρ hkl hr, Submodule.coe_smul,
-    coe_quadraticTwoForm_of_cliffordProjection_apply_eq_self o hQ hkl hω h₂ hρ hψ, smul_smul,
-    ← sub_smul, show r / 4 - r * (‖ψ‖ ^ 2 / 4) = r * (1 - ‖ψ‖ ^ 2) / 4 by ring]
+  rw [coe_quadraticTwoForm_sqrt_smul_of_cliffordProjection_apply_eq_self hQ hkl hω h₂ hρ hr hψ,
+    ← sub_smul, show r / 4 - r / 4 * ‖ψ‖ ^ 2 = r * (1 - ‖ψ‖ ^ 2) / 4 by ring]
 
 end Curvature
 
@@ -181,6 +197,31 @@ theorem sum_covariantDeriv_smul_ι_apply_eq_zero_iff {κ : Type*} [Fintype κ]
     hu₀ (covariantDeriv b α x : V →ₗ[ℝ] ℂ)).trans (or_iff_right hu₀')
 
 end Dirac
+
+/-! ### Solutions in a frame whose second component vanishes -/
+
+/-- A solution of the flat limiting equations in a frame `w` whose second component
+vanishes is a solution `(b, α (w 0))` of the flat limiting equations whose spinor is the first
+component alone. When `cliffordProjection o ρ J.kahlerForm (w 0) = w 0`, this is a solution on the
+canonical line. -/
+theorem sum_covariantDeriv_smul_eq_zero_and_add_hodgeStar_eq_of_forall_apply_one_eq_zero
+    (hkl : 2 + 2 = finrank ℝ V) {w : Fin 2 → positiveHalfSpinors o ρ}
+    {b : V → V [⋀^Fin 1]→L[ℝ] ℝ} {α : V → Fin 2 → ℂ} (hα₁ : ∀ z, α z 1 = 0)
+    (hflat : ∀ y, ∑ i, ∑ j, covariantDeriv b (fun z ↦ α z j) y (e i) •
+        ρ (ι Q (e i)) ((w j : positiveHalfSpinors o ρ) : W) = 0 ∧
+      (alternatingFormEquiv V 2).symm (-extDeriv b y) +
+          o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b y)) =
+        (8⁻¹ : ℝ) • J.kahlerForm -
+          (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (∑ j, α y j • w j) : ⋀[ℝ]^2 V)) :
+    (∀ y, ∑ k, covariantDeriv b (fun z ↦ α z 0) y (e k) • ρ (ι Q (e k)) (w 0) = 0) ∧
+      ∀ y, (alternatingFormEquiv V 2).symm (-extDeriv b y) +
+          o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b y)) =
+        (1 / 8 : ℝ) • J.kahlerForm -
+          (1 / 2 : ℝ) • (quadraticTwoForm o ρ hkl ((α y 0) • w 0) : ⋀[ℝ]^2 V) := by
+  have h0 : (fun z ↦ α z 1) = fun _ ↦ 0 := funext hα₁
+  refine ⟨fun y ↦ ?_, fun y ↦ ?_⟩
+  · simpa [Fin.sum_univ_two, h0, hα₁] using (hflat y).1
+  · simpa [Fin.sum_univ_two, hα₁, one_div] using (hflat y).2
 
 end FourDimensional
 
@@ -347,6 +388,16 @@ theorem baseNormalCoordEquiv_apply (y : V) :
     baseNormalCoordEquiv e y = WithLp.toLp 2 (baseCoord e y, normalCoord e y) := by
   rw [baseNormalCoordEquiv, LinearIsometryEquiv.trans_apply, complexProdToEuclideanFour_symm_apply]
   congr 2 <;> apply Complex.ext <;> simp [OrthonormalBasis.repr_apply_apply]
+
+/-- The base coordinate of a vector has norm at most that of the vector. -/
+theorem norm_baseCoord_le (y : V) : ‖baseCoord e y‖ ≤ ‖y‖ := by
+  have h := WithLp.norm_fst_le (x := baseNormalCoordEquiv e y)
+  rwa [LinearIsometryEquiv.norm_map, baseNormalCoordEquiv_apply, WithLp.toLp_fst] at h
+
+/-- The normal coordinate of a vector has norm at most that of the vector. -/
+theorem norm_normalCoord_le (y : V) : ‖normalCoord e y‖ ≤ ‖y‖ := by
+  have h := WithLp.norm_snd_le (x := baseNormalCoordEquiv e y)
+  rwa [LinearIsometryEquiv.norm_map, baseNormalCoordEquiv_apply, WithLp.toLp_snd] at h
 
 /-- The point with base coordinate `w` and normal coordinate `n` is
 `Re w e₀ + Im w e₁ + Re n e₂ + Im n e₃`. -/

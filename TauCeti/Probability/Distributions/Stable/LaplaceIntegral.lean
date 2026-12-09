@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.Distributions.Stable.CompensatedIntegral
-import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.RationalMellin
 import TauCeti.MeasureTheory.Integral.RpowLaplace
 
 /-!
@@ -122,13 +122,11 @@ theorem integral_exp_mul_sub_one_sub_mul_sin_stableLevyMeasure_one {β t : ℝ}
   have hplus (u : ℝ) (hu : u ≤ 0) :
       (∫ x, exp (u * x) - 1 - u * sin x ∂stableLevyMeasure 1 1) =
         -(2 / π) * u * log |u| := by
-    rcases eq_or_lt_of_le hu with rfl | hu
-    · simp
-    have ha : 0 < -u := by linarith
-    have h := integral_compensatedLevy_eq_mellin (by norm_num : (1 : ℝ) ∈ Ioo 0 2) ha.le
+    have ha : 0 ≤ -u := neg_nonneg.mpr hu
+    have h := integral_compensatedLevy_eq_mellin (by norm_num : (1 : ℝ) ∈ Ioo 0 2) ha
     simp only [rpow_one] at h
     rw [integral_mul_inv_add_sub_inv_add_div_one_add_sq ha] at h
-    simpa [abs_of_neg hu, sub_eq_add_neg, mul_assoc] using h
+    simpa [abs_of_nonpos hu, sub_eq_add_neg, mul_assoc] using h
   rcases (abs_eq zero_le_one).mp hβ with rfl | rfl
   · simpa using hplus t (by simpa using ht)
   · have h := hplus (-t) (by linarith)

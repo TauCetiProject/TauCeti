@@ -195,9 +195,11 @@ def unknotZeroDehnFilling :
   range_union_range := by
     refine eq_univ_of_forall fun y ↦ ?_
     rcases le_total 0 ((y.2 : EuclideanSpace ℝ (Fin 3)) 2) with hy | hy
-    · obtain ⟨u, hu⟩ := exists_hemisphereGraph_eq (c := 1) (one_pow 2) y.2 (by simpa using hy)
+    · obtain ⟨u, hu⟩ :=
+        (exists_hemisphereGraph_eq_iff (c := 1) (one_pow 2) y.2).2 (by simpa using hy)
       exact Or.inl ⟨unknotExteriorHomeomorph.symm (u, y.1), by simp [capProd, hu]⟩
-    · obtain ⟨u, hu⟩ := exists_hemisphereGraph_eq (c := -1) (by norm_num) y.2 (by simpa using hy)
+    · obtain ⟨u, hu⟩ :=
+        (exists_hemisphereGraph_eq_iff (c := -1) (by norm_num) y.2).2 (by simpa using hy)
       exact Or.inr ⟨(u, y.1), by simp [capProd, hu]⟩
   range_inter_range_subset := by
     rintro _ ⟨⟨x, rfl⟩, ⟨p, hp⟩⟩

@@ -233,6 +233,13 @@ theorem comap_smul (c : CrossedCocycle α) (f : Δ →* Γ) (h : H) :
     (h • c).comap f = h • c.comap f :=
   ext fun δ ↦ by simp
 
+/-- Restriction along a surjective homomorphism is injective. -/
+theorem comap_injective {f : Δ →* Γ} (hf : Function.Surjective f) :
+    Function.Injective fun c : CrossedCocycle α ↦ c.comap f :=
+  fun c c' h ↦ ext fun γ ↦ by
+    obtain ⟨δ, rfl⟩ := hf γ
+    simpa using congr($h δ)
+
 /-- Restriction commutes with equivariant change of coefficients. -/
 @[simp]
 theorem comap_map {K : Type*} [Group K] {β : Γ →* MulAut K} (c : CrossedCocycle α)

@@ -68,6 +68,10 @@ and `3`.
   `WeierstrassCurve.abs_u_eq_one_iff_isGlobalMinimal`: the same statements for the scaling factor
   `u` of a change of variables carrying an integral equation to a globally minimal one:
   `1 ≤ |u|`, with equality exactly when the equation is globally minimal.
+* `WeierstrassCurve.exists_intCast_eq_u_of_isGlobalMinimal_smul`: that scaling factor `u` is an
+  integer.
+* `WeierstrassCurve.abs_u_eq_of_isGlobalMinimal_smul`: two changes of variables from `E` to
+  globally minimal equations have scaling factors of the same absolute value.
 
 ## References
 
@@ -333,6 +337,12 @@ theorem reducedMinimalModel_smul (C : VariableChange ℚ) (E : WeierstrassCurve 
 
 end VariableChange
 
+/-- The discriminant of the reduced minimal model of `E` is a positive multiple of that of `E`. -/
+theorem exists_pos_Δ_reducedMinimalModel_eq_mul (E : WeierstrassCurve ℚ) [E.IsElliptic] :
+    ∃ c : ℚ, 0 < c ∧ (reducedMinimalModel E).Δ = c * E.Δ := by
+  obtain ⟨D, hD⟩ := exists_smul_eq_reducedMinimalModel E
+  exact ⟨_, Even.pow_pos ⟨6, rfl⟩ (Units.ne_zero _), by rw [← hD, variableChange_Δ]⟩
+
 /-- The discriminant of a globally minimal equation `D • E` agrees up to sign with that of the
 reduced minimal model of `E`. -/
 private theorem abs_Δ_reducedMinimalModel_eq_of_isGlobalMinimal_smul (E : WeierstrassCurve ℚ)
@@ -354,6 +364,34 @@ theorem one_le_abs_u_of_isGlobalMinimal_smul (E : WeierstrassCurve ℚ) [E.IsEll
   simpa [abs_pow, pow_le_one_iff_of_nonneg, one_le_pow_iff_of_nonneg, inv_le_one₀, D.u.ne_zero]
     using hΔ
 
+/-- **An integral equation is scaled up from a global minimal one by an integer**: if `E` has
+integer coefficients and `D • E` is globally minimal, then the scaling factor `u` of `D` is an
+integer, since `u¹² = ±Δ(E) / Δ_min` and the minimal discriminant divides `Δ(E)`. -/
+theorem exists_intCast_eq_u_of_isGlobalMinimal_smul (E : WeierstrassCurve ℚ) [E.IsElliptic]
+    [IsIntegral ℤ E] {D : VariableChange ℚ} (hD : IsGlobalMinimal ℤ (D • E)) :
+    ∃ n : ℤ, (n : ℚ) = D.u := by
+  obtain ⟨m, d, hm, hd, hI⟩ := exists_int_Δ_reducedMinimalModel E
+  have hdvd := minimalDiscriminantIdeal_dvd_span (O := ℤ) hd
+  rw [hI, Ideal.span_singleton_dvd_span_singleton_iff_dvd] at hdvd
+  obtain ⟨k, rfl⟩ := hdvd
+  have hm0 : (m : ℚ) ≠ 0 := fun h0 ↦
+    (reducedMinimalModel E).isUnit_Δ.ne_zero (by simpa [h0] using hm.symm)
+  -- `|m| = |Δ(D • E)| = |u|⁻¹² |m| |k|`, so `u¹² = |k|` is an integer.
+  have hpow : (D.u : ℚ) ^ 12 = |(k : ℚ)| := by
+    have habs := abs_Δ_reducedMinimalModel_eq_of_isGlobalMinimal_smul E hD
+    rw [← hm, variableChange_Δ, ← hd] at habs
+    simp only [algebraMap_int_eq, eq_intCast, Int.cast_mul, abs_mul, abs_pow,
+      Units.val_inv_eq_inv_val, abs_inv] at habs
+    rw [inv_pow, eq_inv_mul_iff_mul_eq₀ (by simp), mul_comm,
+      mul_right_inj' (abs_ne_zero.mpr hm0)] at habs
+    rw [← Even.pow_abs ⟨6, rfl⟩, habs]
+  -- A rational number whose twelfth power is an integer is an integer, as `ℤ` is integrally closed.
+  have hint : _root_.IsIntegral ℤ ((D.u : ℚ) ^ 12) := by
+    rw [hpow, ← Int.cast_abs]
+    exact isIntegral_algebraMap (x := |k|)
+  obtain ⟨n, hn⟩ := IsIntegrallyClosed.exists_algebraMap_eq_of_isIntegral_pow (by norm_num) hint
+  exact ⟨n, by simpa using hn⟩
+
 /-- **An integral equation is globally minimal exactly when it differs from a global minimal one
 by `u = ±1`**: if `E` has integer coefficients and `D • E` is globally minimal, then `E` is
 globally minimal exactly when `|u| = 1` for the scaling factor `u` of `D`. -/
@@ -364,6 +402,17 @@ theorem abs_u_eq_one_iff_isGlobalMinimal (E : WeierstrassCurve ℚ) [E.IsEllipti
     abs_Δ_reducedMinimalModel_eq_of_isGlobalMinimal_smul E hD, variableChange_Δ, abs_mul,
     mul_eq_right₀ (abs_ne_zero.mpr E.isUnit_Δ.ne_zero)]
   simp [abs_pow, pow_eq_one_iff_of_nonneg]
+
+/-- **Changes of variables to globally minimal equations have the same scaling factor up to sign**:
+if `C • E` and `D • E` are both globally minimal, then `|u(D)| = |u(C)|`, since `D * C⁻¹` carries
+one globally minimal equation to another. -/
+theorem abs_u_eq_of_isGlobalMinimal_smul (E : WeierstrassCurve ℚ) [E.IsElliptic]
+    {C D : VariableChange ℚ} (hC : IsGlobalMinimal ℤ (C • E)) (hD : IsGlobalMinimal ℤ (D • E)) :
+    |(D.u : ℚ)| = |(C.u : ℚ)| := by
+  have := hC.isIntegral
+  have h := (abs_u_eq_one_iff_isGlobalMinimal (C • E) (D := D * C⁻¹)
+    (by simpa [mul_smul] using hD)).mpr hC
+  simpa [abs_mul, abs_inv, mul_inv_eq_one₀, C.u.ne_zero] using h
 
 end WeierstrassCurve
 

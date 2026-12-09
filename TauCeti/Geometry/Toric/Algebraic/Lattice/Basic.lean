@@ -51,6 +51,10 @@ forcing the integral and real ranks to agree.
   real span, and the integral rank of `N` equals the real dimension of `V`.
 * `TauCeti.Toric.IsIntegralLattice.finiteIndex_range`: a map of integral lattices in the same
   real vector space compatible with them has image of finite index.
+* `TauCeti.Toric.IsIntegralLattice.exists_nsmul_mem_range`: an integral lattice inside another
+  one contains a nonzero multiple of each vector of the larger one.
+* `TauCeti.Toric.IsIntegralLattice.mem_span_image_of_mem`: so a subspace spanned by the vectors
+  of the larger lattice that it contains is spanned by those of the smaller one.
 * `TauCeti.Toric.linearIndependent_comp_iff_of_liftBaseChange_injective`: when the real-linear
   map `ℝ ⊗[ℤ] N →ₗ[ℝ] V` induced by `i` is injective (as it is when `i` extends scalars from `ℤ`
   to `ℝ`, by `IsBaseChange.liftBaseChange_injective`), a family of integral vectors is linearly
@@ -75,8 +79,9 @@ forcing the integral and real ranks to agree.
   lattice is discrete, hence a `ZLattice` in Mathlib's sense.
 * `TauCeti.Toric.IsIntegralLattice.isClosed_range_smul`: in a normed space every rescaling
   `p i(N)` of the image of an integral lattice is closed.
-* `TauCeti.Toric.IsIntegralLattice.isDiscrete_range_smul`: every rescaling `p i(N)` of the image of
-  an integral lattice is discrete.
+* `TauCeti.Toric.IsIntegralLattice.isDiscrete_range_smul`,
+  `TauCeti.Toric.IsIntegralLattice.discreteTopology_range_smul`: every rescaling `p i(N)` of the
+  image of an integral lattice is discrete.
 * `TauCeti.Toric.isIntegralLattice_subtype_of_isZLattice`: conversely, a full `ZLattice` in a
   finite-dimensional space is an integral lattice for its inclusion.
 * `TauCeti.Toric.isIntegralLattice_castAddHom`, `TauCeti.Toric.isIntegralLattice_intCast`: the
@@ -202,6 +207,35 @@ theorem IsIntegralLattice.finiteIndex_range {N' : Type*} [AddCommGroup N'] {i' :
   -- and the subgroup underlying `AddSubgroup.toIntSubmodule f.range` is `f.range` itself.
   have : Finite (N ⧸ f.range) := this
   exact AddSubgroup.finiteIndex_of_finite_quotient
+
+/-- **A sublattice contains a nonzero multiple of each vector of the larger lattice.** If the
+integral lattice `i(N)` lies in the integral lattice `i'(N')` of the same real vector space, then
+every vector of `i'(N')` has a nonzero multiple in `i(N)`. -/
+theorem IsIntegralLattice.exists_nsmul_mem_range {N' : Type*} [AddCommGroup N'] {i' : N' →+ V}
+    (hi : IsIntegralLattice i) (hi' : IsIntegralLattice i') (hle : i.range ≤ i'.range)
+    (n' : N') : ∃ m : ℕ, m ≠ 0 ∧ m • i' n' ∈ i.range := by
+  -- `i` factors through the injective `i'` by a map `f`, whose image has finite index.
+  let e : N' ≃+ i'.range := AddMonoidHom.ofInjective hi'.injective
+  let f : N →+ N' := e.symm.toAddMonoidHom.comp (i.codRestrict i'.range fun n ↦ hle ⟨n, rfl⟩)
+  have hf (n : N) : i n = i' (f n) :=
+    (congrArg Subtype.val (e.apply_symm_apply ⟨i n, hle ⟨n, rfl⟩⟩)).symm.trans
+      (AddMonoidHom.ofInjective_apply hi'.injective)
+  have := hi'.finiteIndex_range hi hf
+  obtain ⟨n, hn⟩ := f.range.nsmul_index_mem n'
+  exact ⟨f.range.index, AddSubgroup.FiniteIndex.index_ne_zero, n, by rw [hf, hn, map_nsmul]⟩
+
+/-- **Rational subspaces do not depend on the lattice.** If the integral lattice `i(N)` lies in
+the integral lattice `i'(N')`, then every vector of `i'(N')` in a subspace `W` lies in the span of
+the vectors of `i(N)` in `W`. -/
+theorem IsIntegralLattice.mem_span_image_of_mem {N' : Type*} [AddCommGroup N'] {i' : N' →+ V}
+    (hi : IsIntegralLattice i) (hi' : IsIntegralLattice i') (hle : i.range ≤ i'.range)
+    {W : Submodule ℝ V} {n' : N'} (hn' : i' n' ∈ W) :
+    i' n' ∈ Submodule.span ℝ (i '' {n | i n ∈ W}) := by
+  obtain ⟨m, hm, n, hn⟩ := hi.exists_nsmul_mem_range hi' hle n'
+  rw [← Nat.cast_smul_eq_nsmul ℝ] at hn
+  have hnW : i n ∈ W := hn ▸ W.smul_mem _ hn'
+  rw [← inv_smul_smul₀ (Nat.cast_ne_zero.2 hm : (m : ℝ) ≠ 0) (i' n'), ← hn]
+  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨n, hnW, rfl⟩)
 
 /-- An integral lattice sits in a finite-dimensional real vector space. -/
 theorem IsIntegralLattice.finiteDimensional (h : IsIntegralLattice i) :
@@ -479,6 +513,12 @@ theorem IsIntegralLattice.isDiscrete_range_smul (hi : IsIntegralLattice i) (p : 
   rw [hrange]
   exact (isDiscrete_iff_discreteTopology.2 ‹_›).image (Homeomorph.smulOfNeZero p hp).isInducing
 
+/-- For an integral lattice `i`, the rescaled lattice `p i(N)` is a discrete subgroup of `V`. This
+makes `V / p i(N)` a Lie group modelled on `V`. -/
+theorem IsIntegralLattice.discreteTopology_range_smul (hi : IsIntegralLattice i) (p : ℝ) :
+    DiscreteTopology (p • i).range :=
+  isDiscrete_iff_discreteTopology.1 (hi.isDiscrete_range_smul p)
+
 /-- Conversely, a full `ℤ`-lattice in Mathlib's sense, in a finite-dimensional normed real vector
 space, is an integral lattice for its inclusion: the space is the real scalar extension of the
 lattice. -/
@@ -694,11 +734,18 @@ theorem isIntegralLattice_castAddHom : IsIntegralLattice (Int.castAddHom ℝ) :=
   isIntegralLattice_of_basis (Module.Basis.singleton (Fin 1) ℤ) (Module.Basis.singleton (Fin 1) ℝ)
     fun _ ↦ by simp
 
+/-- The standard lattice `ℤ^κ ⊆ ℝ^κ` given by the coordinatewise integer cast, for a finite
+index type `κ`. -/
+theorem isIntegralLattice_intCast_compLeft (κ : Type*) [Finite κ] :
+    IsIntegralLattice ((Int.castAddHom ℝ).compLeft κ) :=
+  isIntegralLattice_of_basis (Pi.basisFun ℤ κ) (Pi.basisFun ℝ κ) fun j ↦ by
+    classical
+    ext k
+    simp [Pi.basisFun_apply, Pi.single_apply, apply_ite]
+
 /-- The standard lattice `ℤ^n ⊆ ℝ^n` given by the coordinatewise integer cast. -/
 theorem isIntegralLattice_intCast (n : ℕ) :
     IsIntegralLattice ((Int.castAddHom ℝ).compLeft (Fin n)) :=
-  isIntegralLattice_of_basis (Pi.basisFun ℤ (Fin n)) (Pi.basisFun ℝ (Fin n)) fun j ↦ by
-    ext k
-    simp [Pi.basisFun_apply, Pi.single_apply, apply_ite]
+  isIntegralLattice_intCast_compLeft (Fin n)
 
 end TauCeti.Toric

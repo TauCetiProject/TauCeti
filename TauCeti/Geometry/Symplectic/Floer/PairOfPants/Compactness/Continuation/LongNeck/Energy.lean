@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.LongNeck.Regularity
+import TauCeti.Geometry.Symplectic.Floer.Compactness.EnergyDensity
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Shift
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.MeasureTheory.Integral.EnergyConcentration
@@ -118,10 +119,6 @@ theorem setIntegral_floerEnergyDensity_add_sum_setIntegral_comp_endShift_le_pant
     {x : Puncture → ℝ → M}
     (hx : ∀ q t, Tendsto (fun R : ℝ ↦ u (equivRealProdCLM
       (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x q t)))
-    (hint : IntegrableOn (σ.floerEnergyDensity
-      (fun z x ↦ pairOfPantsContinuationPerturbation G H L (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ pairOfPantsContinuationPerturbation G H L (equivRealProdCLM.symm z) x Complex.I) u)
-      thricePuncturedSphereReal)
     (harea : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ σ (u z)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal)
@@ -147,6 +144,10 @@ theorem setIntegral_floerEnergyDensity_add_sum_setIntegral_comp_endShift_le_pant
         (fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
           (equivRealProdCLM.symm z) x Complex.I)
         (u ∘ realChart (q.endShift (L q - c))) y ≤ A + ∑ q, (B q + Δ q) := by
+  -- The energy density is integrable, since `u` has converging end loops and integrable area
+  -- density.
+  have hint := h₀.integrableOn_floerEnergyDensity_pairOfPantsContinuationPerturbation J₁ J₂ hJ₁ hJ₂
+    hG hH hGs hHs hHB hu hx harea hfl
   -- `Ω` and the translated windows are disjoint parts of `S`.
   set U : Option Puncture → Set (ℝ × ℝ) := fun i ↦ i.elim Ω fun q ↦
     realChart (q.endShift (L q - c)) '' Ω' q
@@ -186,7 +187,7 @@ theorem setIntegral_floerEnergyDensity_add_sum_setIntegral_comp_endShift_le_pant
   rw [hpants_eq, Finset.sum_congr rfl fun q _ ↦ hcap_eq q]
   exact hsplit.symm.trans_le
     (h₀.setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le J₁ J₂ hJ₁ hJ₂ hG hH
-      hGs hHs hGB hHB hΔ hu hx hint harea hfl htop (iUnion_subset hUS))
+      hGs hHs hGB hHB hΔ hu hx harea hfl htop (iUnion_subset hUS))
 
 omit [CompactSpace M] in
 /-- On one solution of the continuation family for neck positions `L` with `T ≤ L q` and
@@ -348,10 +349,6 @@ theorem exists_pos_forall_tendsto_setIntegral_ball_and_sum_le_pantsContinuation_
             (u k) z).toLinearMap) →
       (∀ k q t, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x k q t))) →
-      (∀ k, IntegrableOn (σ.floerEnergyDensity
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H (L k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H (L k) (equivRealProdCLM.symm z) x
-          Complex.I) (u k)) thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ σ (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -452,7 +449,7 @@ theorem exists_pos_forall_tendsto_setIntegral_ball_and_sum_le_pantsContinuation_
     exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_pantsContinuation_longNeck h₀ J₁
       J₂ hJ₁ hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s hG hH hGs hHs hGB hHB hΔ T c hD₀ hD₀T hD hDq he he_inj hκ hJcT
       hLsT hLtT hJc hLs hLt
-  refine ⟨δ, hδ, fun Ω Ω' L u x A hΩ hΩD hΩ' hΩ'D hLT hLc hTc hu hfl hx hint harea htop ↦ ?_⟩
+  refine ⟨δ, hδ, fun Ω Ω' L u x A hΩ hΩD hΩ' hΩ'D hLT hLc hTc hu hfl hx harea htop ↦ ?_⟩
   have hω := h₀.isNondegenerate
   have hΩS : Ω ⊆ thricePuncturedSphereReal :=
     hΩD.trans (hD₀T.trans (preimage_truncation_subset_thricePuncturedSphereReal T))
@@ -462,7 +459,7 @@ theorem exists_pos_forall_tendsto_setIntegral_ball_and_sum_le_pantsContinuation_
   -- `C¹` convergence on the pair of pants and on the three necks, along one subsequence `Φ`, with
   -- energy `δ` concentrating at the bubbling points.
   obtain ⟨Φ, Z, Z', v, v', hΦ, hZ, -, hconc, hvC, hv, hvp, hvd, hvfl, hneck⟩ :=
-    h0 hΩ hΩD hΩ' hΩ'D hLT hLc hu hfl hx hint harea htop
+    h0 hΩ hΩD hΩ' hΩ'D hLT hLc hu hfl hx harea htop
   choose hZ' _hcard' hconc' hvC' hv' hvp' hvd' hvfl' using hneck
   -- The energy densities of the solutions and of the limits on the four pieces, indexed by
   -- `Option Puncture`: `none` for the pair of pants and `some q` for the neck of the end `q`, read
@@ -478,6 +475,10 @@ theorem exists_pos_forall_tendsto_setIntegral_ball_and_sum_le_pantsContinuation_
     (hGs r).of_le (by norm_num)
   have hHs1 (r : Puncture) : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H r)) :=
     (hHs r).of_le (by norm_num)
+  -- The energy densities are integrable, since the solutions have converging end loops and
+  -- integrable area densities.
+  have hint (k : ℕ) := h₀.integrableOn_floerEnergyDensity_pairOfPantsContinuationPerturbation J₁ J₂
+    hJ₁ hJ₂ hG hH hGs1 hHs1 hHB ((hu k).of_le (by norm_cast)) (hx k) (harea k) (hfl k)
   have hec : Continuous e := MDifferentiable.continuous he
   have hχS (k : ℕ) (q : Puncture) {w : ℝ × ℝ} (hw : w ∈ Ω' q) :=
     q.realChart_endShift_mem_thricePuncturedSphereReal (sub_nonneg.2 (hLc k q))
@@ -504,7 +505,7 @@ theorem exists_pos_forall_tendsto_setIntegral_ball_and_sum_le_pantsContinuation_
         exact setIntegral_floerEnergyDensity_add_sum_setIntegral_comp_endShift_le_pantsContinuation
           h₀ J₁ J₂ hJ₁ hJ₂ hG hH hGs1 hHs1 hGB hHB hΔ (hLT _) (hLc _) (hTc _) hΩ.measurableSet
           (hΩD.trans hD₀T) (fun q ↦ (hΩ' q).measurableSet) hΩ'q ((hu _).of_le (by norm_cast))
-          (hx _) (hint _) (harea _) (hfl _) (htop _))
+          (hx _) (harea _) (hfl _) (htop _))
       (by
         rintro (_ | q)
         · exact hω.tendstoLocallyUniformlyOn_floerEnergyDensity_of_contMDiffAt

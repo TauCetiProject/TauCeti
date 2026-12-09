@@ -193,12 +193,8 @@ theorem TwistingChainSystem.IsRepresenting.map {M' : P → P → TopCat.{u}}
       (TopPair.cubicalChainComplexMap k (TopPair.ofSubsetMap (TopCat.ofHom (g x y)) (hgA x y)))
         (ind x - ind y - 1).toNat).hom (μ x y) := by
   intro x y hxy
-  obtain ⟨c, hc, hrep⟩ := (isRepresentingChain_iff _ _).1 (hS x y hxy)
-  refine (isRepresentingChain_iff _ _).2 ⟨_, ?_,
-    hrep.map (TopPair.ofSubsetMap (TopCat.ofHom (g x y)) (hgA x y))⟩
-  rw [map_chain, ← hc, cubicalChainSumMap_lof, TopPair.ofSubsetMap_fst]
-  -- The map of ambient spaces is `g x y`, read as a morphism of `TopCat` between `TopCat.of`s.
-  rfl
+  rw [map_chain]
+  exact (hS x y hxy).map (TopCat.ofHom (g x y)) (hgA x y)
 
 end Twisting
 

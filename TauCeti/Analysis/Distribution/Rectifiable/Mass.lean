@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.Rectifiable.Basic
+public import TauCeti.Analysis.Distribution.Mass.Support
 import TauCeti.Analysis.Distribution.TestFunction.NormDuality
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
 -- Supplies the extended norm on the operator space `(V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ`.
@@ -38,6 +39,8 @@ holds for every measure, in particular for `μHE[k]`, which is not locally finit
 * `Distribution.localMass_frameCurrent`: the local mass on an open set `U` is
   `∫_{U ∩ Ω} |θ| dμHE[k]`.
 * `Distribution.mass_frameCurrent`: the mass is `∫_Ω |θ| dμHE[k]`.
+* `Distribution.ae_eq_zero_off_dsupport_frameCurrent`: the multiplicity vanishes almost
+  everywhere in the open domain outside the distributional support.
 
 ## References
 
@@ -183,5 +186,25 @@ theorem mass_frameCurrent {θ : V → ℝ} {τ : V → Fin k → V}
     mass (frameCurrent θ τ : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) =
       ∫⁻ x in Ω, ‖θ x‖ₑ ∂μHE[k] := by
   rw [← localMass_univ, localMass_frameCurrent hθ hτ hτo isOpen_univ, univ_inter]
+
+/-- The multiplicity of a frame current vanishes almost everywhere on the part of its open
+domain outside the distributional support. -/
+theorem ae_eq_zero_off_dsupport_frameCurrent
+    {Ω : Opens V} {n : ℕ∞} {θ : V → ℝ} {τ : V → Fin k → V}
+    (hθi : LocallyIntegrableOn θ Ω μHE[k]) (hτ : Measurable τ)
+    (hτo : ∀ y, θ y ≠ 0 → Orthonormal ℝ (τ y)) :
+    ∀ᵐ y ∂μHE[k], y ∈ Ω →
+      y ∉ dsupport (frameCurrent θ τ : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) → θ y = 0 := by
+  let T : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ := frameCurrent θ τ
+  have hz := (localMass_eq_zero_iff_isVanishingOn T (dsupport T)ᶜ).2
+    (isVanishingOn_compl_dsupport T)
+  rw [localMass_frameCurrent hθi hτ hτo isClosed_dsupport.isOpen_compl] at hz
+  have hsubset : (dsupport T)ᶜ ∩ (Ω : Set V) ⊆ Ω := inter_subset_right
+  have hm := (hθi.mono_set hsubset).aestronglyMeasurable.aemeasurable.eNorm
+  have hzero := (lintegral_eq_zero_iff' hm).1 hz
+  filter_upwards [(ae_restrict_iff'
+    (isClosed_dsupport.measurableSet.compl.inter Ω.isOpen.measurableSet)).1 hzero]
+    with y hy hyΩ hys
+  exact eNorm_eq_zero.mp (hy ⟨hys, hyΩ⟩)
 
 end Distribution

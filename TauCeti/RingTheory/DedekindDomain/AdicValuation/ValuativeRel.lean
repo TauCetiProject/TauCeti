@@ -203,7 +203,7 @@ theorem isUnit_natCast_integer_adicCompletion_iff (n : ℕ) :
   rw [← MulEquiv.isUnit_map
     (f := (v.integerEquivAdicCompletionIntegers (K := K)).toMulEquiv)]
   simpa only [RingEquiv.toMulEquiv_eq_coe, RingEquiv.coe_toMulEquiv, map_natCast] using
-    v.isUnit_algebraMap_adicCompletionIntegers_iff (K := K) (n : R)
+    v.isUnit_natCast_adicCompletionIntegers_iff (K := K) n
 
 /-- The residue field of the valuative relation on `K_v` is the residue field `R ⧸ v` of `v`. -/
 noncomputable def residueFieldEquivAdicCompletion :

@@ -64,6 +64,7 @@ The noise form writes the score of the law of `Y` as a conditional expectation o
 * `TauCeti.Probability.condExp_ae_eq_denoiser`: `E[X | Y] = m(Y)` for integrable `X`, with `m` the
   denoiser.
 * `TauCeti.Probability.tweedie_noise`: `E[Z | Y] = -s ∇ log p(Y)`.
+* `TauCeti.Probability.memLp_noisyScore`: `∇ log p(Y)` is square integrable.
 * `TauCeti.Probability.tweedie`: `E[X | Y] = c⁻¹ (Y + s² ∇ log p(Y))`.
 * `TauCeti.Probability.tweedie_covariance`: `E[W ⊗ W | Y] = (s² / c²) (1 + s² D(∇ log p)(Y))`.
 
@@ -111,50 +112,26 @@ private theorem measurable_posteriorWeight [SFinite μ₀] :
         smoothedDensity μ₀ c s y)) := by
   fun_prop
 
-/-- The Gaussian posterior at `y` is `μ₀` reweighted by `x ↦ φ_{s²}(y - c • x) / p(y)`. -/
-theorem gaussianPosterior_apply [SFinite μ₀] (y : EuclideanSpace ℝ ι) :
-    gaussianPosterior μ₀ c s y = μ₀.withDensity fun x ↦
-      ENNReal.ofReal (multivariateGaussianPDFReal 0 (s ^ 2 • 1) (y - c • x) /
-        smoothedDensity μ₀ c s y) := by
-  rw [gaussianPosterior, Kernel.withDensity_apply _ measurable_posteriorWeight, Kernel.const_apply]
-
-/-- **Integrals against the Gaussian posterior:**
-`∫ g dπ_y = p(y)⁻¹ ∫ φ_{s²}(y - c • x) g(x) dμ₀(x)`, with no integrability assumption on `g`. -/
-theorem integral_gaussianPosterior [SFinite μ₀] {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] (y : EuclideanSpace ℝ ι) (g : EuclideanSpace ℝ ι → F) :
-    ∫ x, g x ∂gaussianPosterior μ₀ c s y = (smoothedDensity μ₀ c s y)⁻¹ •
-      ∫ x, multivariateGaussianPDFReal 0 (s ^ 2 • 1) (y - c • x) • g x ∂μ₀ := by
-  rw [gaussianPosterior_apply, integral_withDensity_eq_integral_toReal_smul
-    (measurable_posteriorWeight.of_uncurry_left (x := y))
-    (.of_forall fun _ ↦ ENNReal.ofReal_lt_top), ← integral_smul]
-  refine integral_congr_ae (.of_forall fun x ↦ ?_)
-  dsimp only
-  rw [ENNReal.toReal_ofReal (div_nonneg (multivariateGaussianPDFReal_nonneg _ _ _)
-    (smoothedDensity_nonneg _ _ _ _)), div_eq_inv_mul, mul_smul]
-
-/-- **The mean of the Gaussian posterior is the denoiser.** -/
+/-- Evaluating the posterior kernel at `y` gives the Gaussian posterior measure. -/
 @[simp]
-theorem integral_id_gaussianPosterior [SFinite μ₀] (y : EuclideanSpace ℝ ι) :
-    ∫ x, x ∂gaussianPosterior μ₀ c s y = denoiser μ₀ c s y := by
-  rw [integral_gaussianPosterior, denoiser_def]
+theorem gaussianPosterior_apply [SFinite μ₀] (y : EuclideanSpace ℝ ι) :
+    gaussianPosterior μ₀ c s y = gaussianPosteriorMeasure μ₀ c s y := by
+  rw [gaussianPosterior, Kernel.withDensity_apply _ measurable_posteriorWeight, Kernel.const_apply,
+    gaussianPosteriorMeasure_eq_withDensity]
 
 /-- The Gaussian posterior of a finite nonzero measure is a Markov kernel. -/
 theorem isMarkovKernel_gaussianPosterior [IsFiniteMeasure μ₀] [NeZero μ₀] (hs : s ≠ 0) :
     IsMarkovKernel (gaussianPosterior μ₀ c s) := by
-  refine ⟨fun y ↦ ⟨?_⟩⟩
-  have hp := smoothedDensity_pos (μ₀ := μ₀) (c := c) hs y
-  rw [gaussianPosterior_apply, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
-    ← ofReal_integral_eq_lintegral_ofReal
-      ((integrable_multivariateGaussianPDFReal_sub_smul hs y).div_const _)
-      (.of_forall fun _ ↦ div_nonneg (multivariateGaussianPDFReal_nonneg _ _ _) hp.le),
-    integral_div, ← smoothedDensity_apply, div_self hp.ne', ENNReal.ofReal_one]
+  refine ⟨fun y ↦ ?_⟩
+  rw [gaussianPosterior_apply]
+  exact isProbabilityMeasure_gaussianPosteriorMeasure (smoothedDensity_pos hs y)
 
 /-- The Gaussian posterior of a finite measure is a finite kernel. -/
 private theorem isFiniteKernel_gaussianPosterior [IsFiniteMeasure μ₀] (hs : s ≠ 0) :
     IsFiniteKernel (gaussianPosterior μ₀ c s) := by
   rcases eq_zero_or_neZero μ₀ with rfl | _
   · refine ⟨⟨0, ENNReal.zero_lt_top, fun y ↦ ?_⟩⟩
-    simp [gaussianPosterior_apply]
+    simp
   · have := isMarkovKernel_gaussianPosterior (μ₀ := μ₀) (c := c) hs
     infer_instance
 
@@ -175,7 +152,8 @@ private theorem compProd_gaussianPosterior_apply_prod [IsFiniteMeasure μ₀] [N
       ((gaussianPosterior μ₀ c s).measurable_coe hB)]
   refine setLIntegral_congr_fun hA fun y _ ↦ ?_
   have hp := smoothedDensity_pos (μ₀ := μ₀) (c := c) hs y
-  rw [Pi.mul_apply, gaussianPosterior_apply, withDensity_apply _ hB,
+  rw [Pi.mul_apply, gaussianPosterior_apply, gaussianPosteriorMeasure_eq_withDensity,
+    withDensity_apply _ hB,
     ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   refine setLIntegral_congr_fun hB fun x _ ↦ ?_
   rw [← ENNReal.ofReal_mul hp.le, mul_div_cancel₀ _ hp.ne']
@@ -248,7 +226,8 @@ theorem condDistrib_ae_eq_gaussianPosterior [IsFiniteMeasure P] [SFinite μ₀] 
 law `μ₀`, `Z` is a standard Gaussian vector independent of `X`, both are measurable and `s ≠ 0`,
 then for every strongly measurable `f` with `f (Y, X)` integrable, where `Y = c • X + s • Z`,
 `E[f (Y, X) | Y] = ∫ f (Y, x) dπ_Y(x)` almost surely, with `π` the Gaussian posterior; by
-`TauCeti.Probability.integral_gaussianPosterior` the right side is
+`TauCeti.Probability.gaussianPosterior_apply` and
+`TauCeti.Probability.integral_gaussianPosteriorMeasure` the right side is
 `p(Y)⁻¹ ∫ φ_{s²}(Y - c • x) f (Y, x) dμ₀(x)`. -/
 theorem condExp_ae_eq_integral_gaussianPosterior [SFinite μ₀] (hX : HasLaw X μ₀ P)
     (hZ : HasLaw Z (stdGaussian (EuclideanSpace ℝ ι)) P) (hXZ : X ⟂ᵢ[P] Z)
@@ -278,7 +257,9 @@ theorem condExp_ae_eq_denoiser (hX : HasLaw X μ₀ P)
   have := hX.isProbabilityMeasure_iff.1 inferInstance
   exact (condExp_ae_eq_integral_gaussianPosterior hX hZ hXZ hXm hZm hs (f := Prod.snd)
     measurable_snd.stronglyMeasurable hXi).trans
-      (.of_forall fun _ ↦ integral_id_gaussianPosterior _)
+      (.of_forall fun ω ↦ by
+         dsimp only
+         rw [gaussianPosterior_apply, integral_id_gaussianPosteriorMeasure])
 
 /-- **Tweedie's formula, noise form.** If `X` has law `μ₀`, `Z` is a standard Gaussian vector
 independent of `X`, both are measurable and `s ≠ 0`, then the conditional expectation of the
@@ -301,9 +282,24 @@ theorem tweedie_noise (hX : HasLaw X μ₀ P) (hZ : HasLaw Z (stdGaussian (Eucli
   refine h.trans (.of_forall fun ω ↦ ?_)
   have hcoef : -s * -(s ^ 2)⁻¹ = s⁻¹ := by field_simp
   dsimp only
-  rw [integral_gaussianPosterior]
+  rw [gaussianPosterior_apply, integral_gaussianPosteriorMeasure]
   simp_rw [smul_comm _ s⁻¹]
   rw [integral_smul, noisyScore_eq_integral hs, smul_smul (-s), hcoef, smul_comm]
+
+/-- **The score of the observation is square integrable.** If `X` has law `μ₀`, `Z` is a standard
+Gaussian vector independent of `X`, both are measurable and `s ≠ 0`, then `∇ log p(Y)` is square
+integrable, where `Y = c • X + s • Z` and `p` is the density of `Y`: by the noise form of Tweedie's
+formula it is `-s⁻¹ E[Z | Y]`. No moment assumption on `μ₀` is needed. -/
+theorem memLp_noisyScore (hX : HasLaw X μ₀ P)
+    (hZ : HasLaw Z (stdGaussian (EuclideanSpace ℝ ι)) P) (hXZ : X ⟂ᵢ[P] Z) (hXm : Measurable X)
+    (hZm : Measurable Z) (hs : s ≠ 0) :
+    MemLp (fun ω ↦ noisyScore μ₀ c s (c • X ω + s • Z ω)) 2 P := by
+  have := hZ.isProbabilityMeasure
+  refine (((hZ.memLp IsGaussian.memLp_two_id).condExp
+    (m := MeasurableSpace.comap (fun ω ↦ c • X ω + s • Z ω) inferInstance)
+    one_le_two).const_smul (-s⁻¹)).ae_eq ?_
+  filter_upwards [tweedie_noise (c := c) hX hZ hXZ hXm hZm hs] with ω hω
+  simp [hω, smul_smul, hs]
 
 /-- **Tweedie's formula.** If `X` is integrable with law `μ₀`, `Z` is a standard Gaussian vector
 independent of `X`, both are measurable, `c ≠ 0` and `s ≠ 0`, then the conditional expectation of
@@ -349,11 +345,8 @@ theorem tweedie_covariance (hX : HasLaw X μ₀ P)
     rw [noisyScore_eq_denoiser hs, smul_smul s, show s * (s ^ 2)⁻¹ = s⁻¹ by field_simp]
     match_scalars <;> field_simp
     ring
-  have hscore : MemLp (fun ω ↦ s • noisyScore μ₀ c s (Y ω)) 2 P := by
-    refine ((hZ.memLp IsGaussian.memLp_two_id).condExp (m := MeasurableSpace.comap Y inferInstance)
-      one_le_two).neg.ae_eq ?_
-    filter_upwards [tweedie_noise hX hZ hXZ hXm hZm hs] with ω hω
-    rw [Pi.neg_apply, hω, neg_smul, neg_neg]
+  have hscore : MemLp (fun ω ↦ s • noisyScore μ₀ c s (Y ω)) 2 P :=
+    (memLp_noisyScore hX hZ hXZ hXm hZm hs).const_smul s
   have hW2 : MemLp W 2 P := by
     rw [hWZ]
     exact ((hZ.memLp IsGaussian.memLp_two_id).add hscore).const_smul (-(s / c))
@@ -368,7 +361,8 @@ theorem tweedie_covariance (hX : HasLaw X μ₀ P)
   · filter_upwards [condExp_ae_eq_denoiser hX hZ hXZ hXm hZm hs hXi] with ω hω
     rw [hω]
   · dsimp only
-    rw [integral_gaussianPosterior, ← posteriorCov_def, (hasFDerivAt_noisyScore hs _).fderiv]
+    rw [gaussianPosterior_apply, integral_rankOne_sub_denoiser_gaussianPosteriorMeasure,
+      (hasFDerivAt_noisyScore hs _).fderiv]
     match_scalars <;> field_simp
     ring
 

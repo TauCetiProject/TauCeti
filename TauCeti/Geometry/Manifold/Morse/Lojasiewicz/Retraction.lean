@@ -33,6 +33,9 @@ Suppose that near `C` the function `f` satisfies a **Łojasiewicz gradient inequ
 The exponent `θ` may exceed `1 / 2`, so the critical points need not be nondegenerate in any
 sense, nor isolated, and `C` need not be a submanifold. Under this hypothesis:
 
+* every forward trajectory that starts close enough to `C`, with `f ≥ b` along it, stays in any
+  given neighbourhood of `C`
+  (`TauCeti.eventually_nhdsSet_forall_maximalIntegralCurve_mem_of_lojasiewicz`);
 * the trajectories converge to their limits **locally uniformly on the stable set**, measured by the
   Riemannian distance
   (`TauCeti.exists_mem_nhdsWithin_eventually_forall_riemannianEDist_lt_of_lojasiewicz`), hence
@@ -202,6 +205,42 @@ variable (hf : ContMDiff I 𝓘(ℝ) 2 f) (hcomp : IsCompleteVectorField (-mgrad
   (hC : IsCompact C) {b c θ : ℝ} (hCb : ∀ p ∈ C, f p = b) (hc : 0 < c) (hθ : θ < 1)
   (hloj : ∀ᶠ y in 𝓝ˢ C, b ≤ f y → c * (f y - b) ^ θ ≤ ‖mgradient I f y‖)
 include hf hcomp hC hCb hc hθ hloj
+
+/-- **Trapping near a Łojasiewicz critical set.** Let `M` be a boundaryless manifold with a `C¹`
+metric, `f` a `C²` function with complete negative gradient, and `C` a compact set on which `f = b`,
+near which `c (f y - b) ^ θ ≤ ‖grad f y‖` whenever `b ≤ f y`, with `c > 0` and `θ < 1`. Then for
+every neighbourhood `W` of `C`, every forward trajectory of `-grad f` starting close enough to `C`
+along which `f` stays at least `b` remains in `W`. -/
+theorem eventually_nhdsSet_forall_maximalIntegralCurve_mem_of_lojasiewicz {W : Set M}
+    (hW : W ∈ 𝓝ˢ C) :
+    ∀ᶠ y in 𝓝ˢ C, (∀ t, 0 ≤ t → b ≤ f (maximalIntegralCurve (-mgradient I f) y t)) →
+      ∀ t, 0 ≤ t → maximalIntegralCurve (-mgradient I f) y t ∈ W := by
+  rcases C.eq_empty_or_nonempty with rfl | hCne
+  · simp
+  have := Manifold.locallyCompact_of_finiteDimensional (M := M) I
+  let _ : MetricSpace M := MetricSpace.ofTruncatedRiemannianMetric I M
+  -- A thickening of `C` lies in `W` and in the set where the Łojasiewicz inequality holds.
+  obtain ⟨δ, hδ, hδW⟩ := (hasBasis_nhdsSet_thickening hC).mem_iff.1
+    (inter_mem hW (eventually_iff.1 hloj))
+  -- Below a small excess `η` of `f` over `b`, the length bound is less than `δ / 2`.
+  obtain ⟨η, hη, hηΨ⟩ := Metric.eventually_nhds_iff.1 ((tendsto_order.1
+    (tendsto_rpow_div_const_nhds_zero (sub_pos.2 hθ) (c * (1 - θ)))).2 (δ / 2) (half_pos hδ))
+  have hfη : {y | f y < b + η} ∈ 𝓝ˢ C :=
+    (isOpen_lt hf.continuous continuous_const).mem_nhdsSet.2 fun p hp ↦ by
+      simpa [hCb p hp] using hη
+  filter_upwards [thickening_mem_nhdsSet C (half_pos hδ), hfη] with y hy hyη hb t ht
+  simp only [← negGradientFlow_apply hf hcomp] at hb ⊢
+  have hyC : infDist y C < δ / 2 := (mem_thickening_iff_infDist_lt hCne).1 hy
+  have hb0 : 0 ≤ f y - b := sub_nonneg.2 (by simpa using hb 0 le_rfl)
+  have hΨ : (f y - b) ^ (1 - θ) / (c * (1 - θ)) < δ / 2 :=
+    hηΨ (by rw [Real.dist_0_eq_abs, abs_of_nonneg hb0]; linarith [show f y < b + η from hyη])
+  have hdist := Flow.dist_apply_le_of_infDist_lt (Ψ := fun e ↦ e ^ (1 - θ) / (c * (1 - θ))) hCne
+    (hδW.trans inter_subset_right)
+    (forall_dist_negGradientFlow_le hf hcomp hc hθ (MetricSpace.ofTruncatedRiemannianMetric_dist I))
+    (hyC.trans (half_lt_self hδ)) (by linarith) hb ht
+  -- The trajectory stays within `δ` of `C`, so in `W`.
+  refine (hδW ((mem_thickening_iff_infDist_lt hCne).2 ?_)).1
+  linarith [infDist_le_infDist_add_dist (x := negGradientFlow hf hcomp t y) (y := y) (s := C)]
 
 /-- **Trajectories converge locally uniformly on the stable set of a Łojasiewicz critical set.**
 Let `M` be a boundaryless manifold with a `C¹` metric, `f` a `C²` function with complete negative

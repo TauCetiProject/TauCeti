@@ -25,6 +25,10 @@ for large `ε` it decays exponentially at rate `3 / (2 b)`.
 
 ## Main results
 
+* `TauCeti.le_exp_neg_sq_div_of_forall_le_exp_mul_exp`: optimising the Chernoff bound with
+  Bernstein's moment-generating-function bound over the parameter `t`;
+* `MeasureTheory.MemLp.mgf_le_exp_of_ae_exp_le_quadratic`: if `exp (t X) ≤ 1 + t X + k X²`
+  almost surely, then `E exp (t X) ≤ exp (t E X + k E X²)`;
 * `MeasureTheory.MemLp.mgf_le_exp_of_ae_le`: if `E X = 0`, `E X² < ∞` and `X ≤ b` almost
   surely, then `E exp (t X) ≤ exp (E X² * t ^ 2 / (2 * (1 - t * b / 3)))` for `0 ≤ t` with
   `t * b < 3`;
@@ -52,7 +56,75 @@ open scoped NNReal
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
 
+/-- **The optimised exponent of Bernstein's inequality.** Let `0 ≤ v` and `0 ≤ ε`. If `p` is at
+most the Chernoff bound `exp (-t * ε) * exp (v * t ^ 2 / (2 * (1 - t * b / 3)))` for every `0 ≤ t`
+with `t * b < 3`, then `p ≤ exp (-ε ^ 2 / (2 * (v + b * ε / 3)))`, the value of that bound at
+`t = ε / (v + b * ε / 3)` when `0 < v`, and at `t = 3 / (2 * b)` when `v = 0 < b * ε`. When
+`v + b * ε / 3 ≤ 0` the right side is at least `1`. -/
+theorem TauCeti.le_exp_neg_sq_div_of_forall_le_exp_mul_exp {p v b ε : ℝ} (hv : 0 ≤ v)
+    (hε : 0 ≤ ε)
+    (h : ∀ t, 0 ≤ t → t * b < 3 → p ≤ exp (-t * ε) * exp (v * t ^ 2 / (2 * (1 - t * b / 3)))) :
+    p ≤ exp (-ε ^ 2 / (2 * (v + b * ε / 3))) := by
+  rcases le_or_gt (v + b * ε / 3) 0 with hD | hD
+  · -- The right side is at least `1`, while `t = 0` gives `p ≤ 1`.
+    have h0 : p ≤ 1 := by simpa using h 0 le_rfl (by norm_num)
+    refine h0.trans (one_le_exp ?_)
+    exact div_nonneg_of_nonpos (neg_nonpos.2 (sq_nonneg ε)) (by linarith)
+  rcases hv.eq_or_lt with rfl | hv
+  · -- Zero variance: `0 < b * ε`, and `t = 3 / (2 * b)` gives `exp (-3 * ε / (2 * b))`.
+    have hbε : 0 < b * ε := by linarith
+    have hb : 0 < b := pos_of_mul_pos_left hbε hε
+    have hε0 : ε ≠ 0 := right_ne_zero_of_mul hbε.ne'
+    have htb : 3 / (2 * b) * b = 3 / 2 := by field_simp
+    refine (h (3 / (2 * b)) (by positivity) (by rw [htb]; norm_num)).trans_eq ?_
+    rw [zero_mul, zero_div, exp_zero, mul_one]
+    congr 1
+    field_simp
+    ring
+  set D := v + b * ε / 3 with hDdef
+  set t := ε / D
+  have htb : t * b < 3 := by
+    rw [div_mul_eq_mul_div, div_lt_iff₀ hD]
+    nlinarith
+  refine (h t (by positivity) htb).trans_eq ?_
+  rw [← exp_add]
+  congr 1
+  -- At this `t`, `1 - t * b / 3 = v / D`.
+  have h3 : 1 - t * b / 3 = v / D := by
+    have htD : t * D = ε := div_mul_cancel₀ ε hD.ne'
+    rw [eq_div_iff hD.ne']
+    linear_combination hDdef - b / 3 * htD
+  have hD0 := hD.ne'
+  have hv0 := hv.ne'
+  rw [h3]
+  simp only [t]
+  field_simp
+  ring
+
 namespace MeasureTheory.MemLp
+
+/-- **Integrating a quadratic majorant of the exponential.** If `X` is square integrable and
+`exp (t X) ≤ 1 + t X + k X²` almost surely, then
+`E exp (t X) ≤ exp (t E X + k E X²)`. This is the integration step of Bernstein-type
+moment-generating-function bounds, which differ only in the pointwise majorant. -/
+theorem mgf_le_exp_of_ae_exp_le_quadratic [IsProbabilityMeasure μ] {X : Ω → ℝ} {t k : ℝ}
+    (hX : MemLp X 2 μ) (h : ∀ᵐ ω ∂μ, exp (t * X ω) ≤ 1 + t * X ω + k * X ω ^ 2) :
+    mgf X μ t ≤ exp (t * μ[X] + k * ∫ ω, X ω ^ 2 ∂μ) := by
+  have hXi : Integrable X μ := hX.integrable one_le_two
+  have hX2 : Integrable (fun ω ↦ X ω ^ 2) μ := hX.integrable_sq
+  have hint₁ : Integrable (fun ω ↦ 1 + t * X ω) μ := (integrable_const 1).add (hXi.const_mul t)
+  have hint : Integrable (fun ω ↦ 1 + t * X ω + k * X ω ^ 2) μ := hint₁.add (hX2.const_mul k)
+  -- The majorant also makes `exp (t X)` integrable.
+  have hexp : Integrable (fun ω ↦ exp (t * X ω)) μ :=
+    hint.mono' (by fun_prop) (h.mono fun ω hω ↦ by rwa [norm_of_nonneg (exp_pos _).le])
+  calc mgf X μ t ≤ ∫ ω, (1 + t * X ω + k * X ω ^ 2) ∂μ := integral_mono_ae hexp hint h
+    _ = 1 + (t * μ[X] + k * ∫ ω, X ω ^ 2 ∂μ) := by
+        rw [integral_add hint₁ (hX2.const_mul k),
+          integral_add (integrable_const 1) (hXi.const_mul t), integral_const_mul,
+          integral_const_mul]
+        simp [add_assoc]
+    _ ≤ exp (t * μ[X] + k * ∫ ω, X ω ^ 2 ∂μ) := by
+        linarith [add_one_le_exp (t * μ[X] + k * ∫ ω, X ω ^ 2 ∂μ)]
 
 /-- **Bernstein's moment-generating-function bound.** If `X` has mean zero, a finite second
 moment and `X ≤ b` almost surely, then for `0 ≤ t` with `t * b < 3`,
@@ -62,27 +134,14 @@ theorem mgf_le_exp_of_ae_le [IsProbabilityMeasure μ] {X : Ω → ℝ} {b t : �
     (htb : t * b < 3) :
     mgf X μ t ≤ exp ((∫ ω, X ω ^ 2 ∂μ) * t ^ 2 / (2 * (1 - t * b / 3))) := by
   have hXi : Integrable X μ := hX.integrable one_le_two
-  have hX2 : Integrable (fun ω ↦ X ω ^ 2) μ := hX.integrable_sq
   have hb0 : 0 ≤ b := by simpa [hmean] using integral_mono_ae hXi (integrable_const b) hb
   set k : ℝ := t ^ 2 / (2 * (1 - t * b / 3))
-  -- Pointwise, `exp (t X) ≤ 1 + t X + k X²` by `Real.exp_le_one_add_add_sq_div_of_le`.
-  have hpt : ∀ᵐ ω ∂μ, exp (t * X ω) ≤ 1 + t * X ω + k * X ω ^ 2 := by
-    filter_upwards [hb] with ω hω
-    have := exp_le_one_add_add_sq_div_of_le (mul_le_mul_of_nonneg_left hω ht)
-      (mul_nonneg ht hb0) htb
-    convert this using 2
-    ring
-  have hint₁ : Integrable (fun ω ↦ 1 + t * X ω) μ := (integrable_const 1).add (hXi.const_mul t)
-  have hint : Integrable (fun ω ↦ 1 + t * X ω + k * X ω ^ 2) μ := hint₁.add (hX2.const_mul k)
-  calc mgf X μ t ≤ ∫ ω, (1 + t * X ω + k * X ω ^ 2) ∂μ :=
-        integral_mono_ae (integrable_exp_mul_of_le t b ht hXi.aemeasurable hb) hint hpt
-    _ = 1 + k * ∫ ω, X ω ^ 2 ∂μ := by
-        rw [integral_add hint₁ (hX2.const_mul k),
-          integral_add (integrable_const 1) (hXi.const_mul t), integral_const_mul,
-          integral_const_mul, hmean]
-        simp
-    _ ≤ exp (k * ∫ ω, X ω ^ 2 ∂μ) := by linarith [add_one_le_exp (k * ∫ ω, X ω ^ 2 ∂μ)]
+  have hpt : ∀ᵐ ω ∂μ, exp (t * X ω) ≤ 1 + t * X ω + k * X ω ^ 2 :=
+    hb.mono fun ω hω ↦ exp_mul_le_one_add_mul_add_mul_sq_of_le hω hb0 ht htb
+  calc mgf X μ t ≤ exp (t * μ[X] + k * ∫ ω, X ω ^ 2 ∂μ) :=
+        hX.mgf_le_exp_of_ae_exp_le_quadratic hpt
     _ = exp ((∫ ω, X ω ^ 2 ∂μ) * t ^ 2 / (2 * (1 - t * b / 3))) := by
+        rw [hmean]
         congr 1
         simp only [k]
         ring
@@ -118,29 +177,8 @@ theorem measureReal_sum_ge_le_of_ae_le {ι : Type*} {X : ι → Ω → ℝ} (h_i
   have : IsProbabilityMeasure μ := h_indep.isProbabilityMeasure
   set v := ∑ i ∈ s, ∫ ω, X i ω ^ 2 ∂μ
   have hv0 : 0 ≤ v := Finset.sum_nonneg fun i _ ↦ integral_nonneg fun ω ↦ sq_nonneg _
-  rcases hε.eq_or_lt with rfl | hε
-  · simp
-  rcases hv0.eq_or_lt with hv | hv
-  · -- Zero variance: the sum vanishes almost surely, so the event is null.
-    have hzero := TauCeti.ae_sum_eq_zero_of_sum_integral_sq_eq_zero hX hv.symm
-    have hnull : μ.real {ω | ε ≤ ∑ i ∈ s, X i ω} = 0 := by
-      rw [measureReal_eq_zero_iff]
-      refine measure_mono_null (fun ω hω ↦ ?_) (ae_iff.1 hzero)
-      simp only [Set.mem_ofPred_eq] at hω ⊢
-      linarith
-    rw [hnull]
-    positivity
-  -- Positive variance: some `Xᵢ` is present, so `0 ≤ b`; optimise the Chernoff bound.
-  obtain ⟨j, hj⟩ : s.Nonempty := Finset.nonempty_of_sum_ne_zero hv.ne'
-  have hb0 : 0 ≤ b := by
-    simpa [hmean j hj] using
-      integral_mono_ae ((hX j hj).integrable one_le_two) (integrable_const b) (hb j hj)
-  have hD : 0 < v + b * ε / 3 := by positivity
-  set t := ε / (v + b * ε / 3)
-  have ht : 0 ≤ t := by positivity
-  have htb : t * b < 3 := by
-    rw [div_mul_eq_mul_div, div_lt_iff₀ hD]
-    nlinarith
+  -- Optimise the Chernoff bound over `t`.
+  refine TauCeti.le_exp_neg_sq_div_of_forall_le_exp_mul_exp hv0 hε fun t ht htb ↦ ?_
   have hS_le : ∀ᵐ ω ∂μ, ∑ i ∈ s, X i ω ≤ s.card * b := by
     filter_upwards [(Filter.eventually_all_finset s).2 hb] with ω hω
     simpa using Finset.sum_le_card_nsmul s (fun i ↦ X i ω) b hω
@@ -152,17 +190,6 @@ theorem measureReal_sum_ge_le_of_ae_le {ι : Type*} {X : ι → Ω → ℝ} (h_i
     _ ≤ exp (-t * ε) * exp (v * t ^ 2 / (2 * (1 - t * b / 3))) := by
         gcongr
         exact h_indep.mgf_sum_le_exp_of_ae_le hX hmean hb ht htb
-    _ = exp (-ε ^ 2 / (2 * (v + b * ε / 3))) := by
-        rw [← exp_add]
-        congr 1
-        have h3 : (1 - t * b / 3) = v / (v + b * ε / 3) := by
-          simp only [t]
-          field_simp
-          ring
-        rw [h3]
-        simp only [t]
-        field_simp
-        ring
 
 /-- **Bernstein's inequality, two-sided form.** Let the `Xᵢ`, `i ∈ s`, be independent and
 almost-everywhere measurable with mean zero and `|Xᵢ| ≤ b` almost surely, and let

@@ -27,6 +27,8 @@ permutes the root functionals, and permutes the coroots compatibly, preserving t
 
 ## Main results
 
+* `RootPairing.Equiv.weightHom_apply_eq_smul` says that an automorphism of a root pairing acts on
+  the weight space by its weight map.
 * `RootPairing.Equiv.indexHom_injective` says that an automorphism of a root system is
   determined by its permutation of the roots.
 * `RootPairing.Equiv.indexHom_injective_of_corootSpan_eq_top` gives the same faithfulness
@@ -45,7 +47,8 @@ permutes the root functionals, and permutes the coroots compatibly, preserving t
 * `RootPairing.weylGroupToPerm_ofIdx_apply` evaluates the action of a simple reflection.
 * `RootPairing.weylGroupToPerm_neg`, `RootPairing.weylGroupToPerm_reflectionPerm_self`, and
   `RootPairing.reflectionPerm_reflectionPerm_self_right` say the action commutes with root
-  negation.
+  negation, and `RootPairing.root_weylGroupToPerm_mul_ofIdx_self` says `w sⱼ` sends `αⱼ` to
+  `-(w αⱼ)`.
 * `RootPairing.range_weylGroupToPerm_induction` is induction on the permutations of the roots
   induced by the Weyl group, and `RootPairing.two_nsmul_sum_range_weylGroupToPerm_eq_zero` says the
   sum over them of a family changing sign with the roots is annihilated by two.
@@ -54,11 +57,14 @@ permutes the root functionals, and permutes the coroots compatibly, preserving t
   sums of two roots.
 * `RootPairing.weylGroup.mk_reflection_eq_ofIdx` identifies the Weyl-group subtype element
   constructed from `Equiv.reflection P i` with `weylGroup.ofIdx P i`.
-* `RootPairing.weylGroup.ofIdx_mul_self` says a simple reflection is an involution.
+* `RootPairing.weylGroup.ofIdx_mul_self` says a simple reflection is an involution, and
+  `RootPairing.weylGroup.mul_ofIdx_mul_ofIdx_cancel_right` says `w sᵢ sᵢ = w`.
 * `RootPairing.weylGroup.ofIdx_ne_one` says a simple reflection is not the identity over a
   ring with no zero divisors in which `2 ≠ 0`.
 * `RootPairing.weylGroup.smul_sub_mem_rootSpan` says every Weyl-group element moves each weight by
   an element of the root span.
+* `RootPairing.weylGroup.smul_mem_iff_of_forall_mapsTo` says a set of weights mapped into itself
+  by every reflection is stable under the Weyl group.
 * `RootPairing.weylGroup.eq_one_of_smul_eq_self` says a Weyl-group element acting trivially
   on the weight space is the identity.
 * `RootPairing.weylGroup.ext` says two Weyl-group elements agreeing on the weight space are
@@ -108,6 +114,11 @@ section RootSystem
 
 variable [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   (P : RootPairing ι R M N)
+
+/-- The action of an automorphism `g` of a root pairing on the weight space is application of its
+weight map `RootPairing.Equiv.weightHom P g`; this is how Mathlib defines the action. -/
+theorem Equiv.weightHom_apply_eq_smul (g : P.Aut) (x : M) : Equiv.weightHom P g x = g • x :=
+  rfl
 
 section
 
@@ -284,6 +295,12 @@ lemma weylGroupToPerm_reflectionPerm_self (w : P.weylGroup) (j : ι) :
   let := P.indexNeg
   simpa only [← P.indexNeg_neg] using P.weylGroupToPerm_neg w j
 
+/-- The element `w sⱼ` sends the root `αⱼ` to `-(w αⱼ)`. -/
+lemma root_weylGroupToPerm_mul_ofIdx_self (w : P.weylGroup) (j : ι) :
+    P.root (P.weylGroupToPerm (w * weylGroup.ofIdx P j) j) = -P.root (P.weylGroupToPerm w j) := by
+  rw [weylGroupToPerm_mul_ofIdx_apply, weylGroupToPerm_reflectionPerm_self, root_reflectionPerm,
+    reflection_apply_self]
+
 /-- The permutation of the roots by a reflection is induced by the Weyl group. -/
 lemma reflectionPerm_mem_range_weylGroupToPerm (i : ι) :
     P.reflectionPerm i ∈ P.weylGroupToPerm.range :=
@@ -381,6 +398,12 @@ lemma weylGroup.ofIdx_mul_self (i : ι) :
     weylGroup.ofIdx P i * weylGroup.ofIdx P i = 1 := by
   rw [mul_eq_one_iff_eq_inv, weylGroup.ofIdx_inv_eq]
 
+/-- Multiplying `w` on the right by a simple reflection twice gives back `w`. -/
+@[simp]
+lemma weylGroup.mul_ofIdx_mul_ofIdx_cancel_right (w : P.weylGroup) (i : ι) :
+    w * weylGroup.ofIdx P i * weylGroup.ofIdx P i = w := by
+  rw [mul_assoc, weylGroup.ofIdx_mul_self, mul_one]
+
 /-- **A simple reflection is not the identity** over a ring with no zero divisors in which
 `2 ≠ 0`. -/
 theorem weylGroup.ofIdx_ne_one [NoZeroDivisors R] [NeZero (2 : R)] (i : ι) :
@@ -409,6 +432,25 @@ theorem weylGroup.smul_sub_mem_rootSpan (w : P.weylGroup) (x : M) :
       ← sub_add_sub_cancel ((⟨a, ha⟩ : P.weylGroup) • ((⟨b, hb⟩ : P.weylGroup) • x))
         ((⟨b, hb⟩ : P.weylGroup) • x) x]
     exact add_mem (iha _) (ihb x)
+
+variable {P} in
+/-- **A set of weights stable under the reflections is stable under the Weyl group**: if every
+reflection maps `S` into itself, then a Weyl-group element sends a weight into `S` exactly when
+the weight lies in `S`. -/
+theorem weylGroup.smul_mem_iff_of_forall_mapsTo {S : Set M}
+    (hS : ∀ i, MapsTo (P.reflection i) S S) (w : P.weylGroup) {x : M} :
+    w • x ∈ S ↔ x ∈ S := by
+  have hmaps (w : P.weylGroup) {x : M} (hx : x ∈ S) : w • x ∈ S := by
+    obtain ⟨g, hg⟩ := w
+    induction hg using weylGroup.induction generalizing x with
+    | mem i =>
+      rw [Subgroup.smul_def, Equiv.reflection_smul]
+      exact hS i hx
+    | one => simpa using hx
+    | mul a b ha hb iha ihb =>
+      rw [← Submonoid.mk_mul_mk _ _ _ ha hb, mul_smul]
+      exact iha (ihb hx)
+  exact ⟨fun h ↦ by simpa using hmaps w⁻¹ h, hmaps w⟩
 
 variable {P} in
 /-- A Weyl-group element acting trivially on the weight space is the identity: the weight-space

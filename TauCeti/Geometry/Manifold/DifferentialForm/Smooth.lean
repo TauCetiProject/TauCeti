@@ -377,6 +377,18 @@ theorem eval₂_add (φ ψ : SmoothBundleForm I F V 2) (x : M)
     (φ + ψ).eval₂ x v w = φ.eval₂ x v w + ψ.eval₂ x v w :=
   (rfl)
 
+/-- Evaluation of the zero degree-two form vanishes. -/
+theorem eval₂_zero (x : M) (v w : TangentSpace I x) :
+    (0 : SmoothBundleForm I F V 2).eval₂ x v w = 0 :=
+  (rfl)
+
+/-- Evaluation of a finite sum of degree-two forms is the sum of the evaluations. -/
+theorem eval₂_sum {ι : Type*} (s : Finset ι) (φ : ι → SmoothBundleForm I F V 2) (x : M)
+    (v w : TangentSpace I x) :
+    (∑ i ∈ s, φ i).eval₂ x v w = ∑ i ∈ s, (φ i).eval₂ x v w :=
+  map_sum (AddMonoidHom.mk' (fun ψ : SmoothBundleForm I F V 2 ↦ ψ.eval₂ x v w)
+    fun ψ ψ' ↦ eval₂_add ψ ψ' x v w) φ s
+
 /-- Evaluation of the negative of a degree-two form is the negative of the evaluation. -/
 theorem eval₂_neg (φ : SmoothBundleForm I F V 2) (x : M) (v w : TangentSpace I x) :
     (-φ).eval₂ x v w = -φ.eval₂ x v w :=
@@ -605,6 +617,14 @@ theorem IsSmoothForm.fun_smul [IsManifold I 1 M] {n : WithTop ℕ∞}
 theorem IsSmoothForm.of_le [IsManifold I 1 M] {m n : WithTop ℕ∞} {φ : RoughForm I M F k}
     (hφ : IsSmoothForm I n φ) (hmn : m ≤ n) : IsSmoothForm I m φ :=
   (isSmoothForm_def m φ).mpr (hφ.contMDiff.of_le hmn)
+
+/-- Transporting a rough form along an equality of degrees preserves its regularity. -/
+theorem RoughForm.isSmoothForm_cast_iff [IsManifold I 1 M] {m n : ℕ} (h : m = n)
+    {r : WithTop ℕ∞} {φ : RoughForm I M F m} :
+    IsSmoothForm I r (LinearEquiv.cast (R := ℝ) (M := fun q ↦ RoughForm I M F q) h φ) ↔
+      IsSmoothForm I r φ := by
+  subst h
+  rfl
 
 /-- Multiplying a `C^n` form by a continuous scalar function gives a continuous (`C^0`) form. -/
 theorem IsSmoothForm.fun_smul_of_continuous [IsManifold I 1 M] {n : WithTop ℕ∞}

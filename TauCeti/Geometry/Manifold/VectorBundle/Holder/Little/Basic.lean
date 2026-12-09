@@ -36,6 +36,8 @@ smooth section are `C^{k,1}`, hence little `α`-Hölder, and the little Hölder 
   `TauCeti.HolderSection.instCompleteSpaceLittleHolder`: it is a Banach space.
 * `TauCeti.HolderSection.range_ofContMDiffSection`: for `α ≤ 1`, the smooth sections of
   `C^{k,α}(V)` are the images of the smooth sections of `V`.
+* `TauCeti.HolderSection.denseRange_ofContMDiffSection_codRestrict_littleHolder`: for `α ≤ 1`,
+  the smooth sections of `V` are dense in `h^{k,α}(V)`.
 * `TauCeti.HolderSection.mem_littleHolder_component_of_mem_littleHolder`: for `α < 1`, the chart
   readings of an element of `h^{k,α}(V)` have vanishing small-scale Hölder modulus.
 
@@ -136,6 +138,15 @@ space. -/
 theorem ofContMDiffSection_mem_littleHolder (hα : α ≤ 1) (s : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯) :
     ofContMDiffSection A (by simp) hα s ∈ littleHolder A k α :=
   smoothSections_le_littleHolder <| (range_ofContMDiffSection hα).le ⟨s, rfl⟩
+
+/-- For `α ≤ 1`, the smooth sections of `V` are dense in the little Hölder space `h^{k,α}(V)`. -/
+theorem denseRange_ofContMDiffSection_codRestrict_littleHolder (hα : α ≤ 1) :
+    DenseRange ((ofContMDiffSection A (k := k) (by simp) hα).codRestrict (littleHolder A k α)
+      (ofContMDiffSection_mem_littleHolder hα)) := by
+  refine Subtype.dense_iff.2 ?_
+  rw [← Set.range_comp]
+  exact (coe_littleHolder (A := A)).le.trans
+    (closure_mono ((range_ofContMDiffSection (k := k) hα).ge))
 
 /-- For `α < 1`, the chart readings of a smooth element of `C^{k,α}(V)` lie in the little Hölder
 spaces of the chart images: they are `C^{k,1}` there. -/

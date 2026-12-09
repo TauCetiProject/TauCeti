@@ -43,23 +43,25 @@ theorem norm_div_inner_self_le_of_test_pairings (ι : PrimePadicIso)
   · simp [hv, (exp_pos _).le]
   have hnorm : 0 < ‖ι.iso ⟪v, v⟫_ℂ‖ :=
     norm_pos_iff.mpr ((map_ne_zero ι.iso).mpr (inner_self_ne_zero.mpr hv))
-  have hprod := mul_le_mul hx hy (by positivity) (norm_nonneg _)
+  have scale {u t : ℝ} (h : u * exp (-e) ≤ t) : u ≤ t * exp e :=
+    (div_le_iff₀ (exp_pos e)).mp (by simpa only [div_eq_mul_inv, exp_neg] using h)
   have hconj : star ⟪y, v⟫_ℂ = ⟪v, y⟫_ℂ := inner_conj_symm v y
-  rw [norm_conj_iso, norm_conj_iso, hconj] at hprod
-  rw [map_div₀, norm_div, div_le_iff₀ hnorm]
-  have hscaled : ‖ι.iso (z * star z)‖ * exp (-(2 * e)) ≤ ‖ι.iso ⟪v, v⟫_ℂ‖ * exp b := by
-    calc
-      _ = (‖ι.iso z‖ * exp (-e)) * (‖ι.iso (star z)‖ * exp (-e)) := by
-        have he : -(2 * e) = -e + -e := by ring
-        rw [map_mul, norm_mul, he, exp_add]
-        ring
-      _ ≤ ‖ι.iso ⟪x, v⟫_ℂ‖ * ‖ι.iso ⟪v, y⟫_ℂ‖ := hprod
-      _ = ‖ι.iso ⟪v, v⟫_ℂ‖ * ‖ι.iso ⟪(ℂ ∙ v).starProjection x, (ℂ ∙ v).starProjection y⟫_ℂ‖ := by
-        rw [← norm_mul, ← map_mul, inner_mul_inner_eq_inner_self_mul_inner_starProjection,
-          map_mul, norm_mul]
-      _ ≤ _ := mul_le_mul_of_nonneg_left hproj hnorm.le
-  rw [← le_div_iff₀ (exp_pos _), exp_neg, div_inv_eq_mul, mul_assoc, ← exp_add] at hscaled
-  simpa only [mul_comm (exp (b + 2 * e))] using hscaled
+  rw [norm_conj_iso, norm_conj_iso, hconj] at hy
+  have hpair : ‖ι.iso ⟪x, v⟫_ℂ‖ * ‖ι.iso ⟪v, y⟫_ℂ‖ =
+      ‖ι.iso ⟪v, v⟫_ℂ‖ * ‖ι.iso ⟪(ℂ ∙ v).starProjection x, (ℂ ∙ v).starProjection y⟫_ℂ‖ := by
+    simpa only [map_mul, norm_mul] using congrArg (fun w : ℂ ↦ ‖ι.iso w‖)
+      (inner_mul_inner_eq_inner_self_mul_inner_starProjection v x y)
+  rw [map_div₀, norm_div, div_le_iff₀ hnorm, map_mul, norm_mul]
+  calc
+    _ ≤ (‖ι.iso ⟪x, v⟫_ℂ‖ * exp e) * (‖ι.iso ⟪v, y⟫_ℂ‖ * exp e) :=
+      mul_le_mul (scale hx) (scale hy) (norm_nonneg _) (by positivity)
+    _ = (‖ι.iso ⟪x, v⟫_ℂ‖ * ‖ι.iso ⟪v, y⟫_ℂ‖) * exp (2 * e) := by
+      rw [two_mul, exp_add]
+      ring
+    _ ≤ (‖ι.iso ⟪v, v⟫_ℂ‖ * exp b) * exp (2 * e) := by
+      rw [hpair]
+      exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hproj hnorm.le) (exp_pos _).le
+    _ = _ := by rw [exp_add]; ring
 
 /-- The family `a_ι ^ 2 / ⟪v_ι, v_ι⟫` has height at most `2 * α + B` under the two tests
 with clearing scalar `c`. The scalar costs twice its archimedean bound `α`; the total local
@@ -83,8 +85,11 @@ theorem heightLe_sq_div_inner_self_of_test_pairings
   · obtain ⟨x, y, hx, hy, hp⟩ := htest ι
     have h := ι.norm_div_inner_self_le_of_test_pairings hx hy hp
     have ha : star (a ι : ℂ) = (a ι : ℂ) := Complex.conj_ofReal (a ι)
-    rw [star_mul', ha] at h
-    simpa only [mul_div_assoc, pow_two, mul_mul_mul_comm] using h
+    have heq : c * a ι * star (c * a ι) / ⟪v ι, v ι⟫_ℂ =
+        c * star c * ((a ι : ℂ) ^ 2 / ⟪v ι, v ι⟫_ℂ) := by
+      rw [star_mul', ha]
+      ring
+    rwa [heq] at h
   · exact add_le_add_right (hbudget S hS) _
 
 /-- The inverse ratio of normalized squared norms has height bounded by the cost of the

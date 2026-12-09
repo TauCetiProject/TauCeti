@@ -176,6 +176,26 @@ theorem norm_gaussian (x : ι → ℂ) : ‖gaussian ι x‖ = Real.exp (-(∑ i
   simp [← ofReal_pow, -ofReal_sum]
 
 omit [DecidableEq ι] in
+/-- The Gaussian `e(x) = exp (-|x|² / 2)` is inverted by `exp (|x|² / 2)`. -/
+theorem cexp_mul_gaussian (x : ι → ℂ) :
+    cexp ((∑ i, (‖x i‖ : ℂ) ^ 2) / 2) * gaussian ι x = 1 := by
+  rw [gaussian_apply, ← Complex.exp_add, neg_div, add_neg_cancel, Complex.exp_zero]
+
+omit [DecidableEq ι] in
+/-- The Gaussian `e(x) = exp (-|x|² / 2)` does not vanish. -/
+@[simp]
+theorem gaussian_ne_zero (x : ι → ℂ) : gaussian ι x ≠ 0 :=
+  right_ne_zero_of_mul_eq_one (cexp_mul_gaussian x)
+
+omit [DecidableEq ι] in
+/-- `conj (e(x)) e(x) = exp (-|x|²)` for the Gaussian `e`. -/
+theorem conj_gaussian_mul_gaussian (x : ι → ℂ) :
+    conj (gaussian ι x) * gaussian ι x = (Real.exp (-∑ i, ‖x i‖ ^ 2) : ℂ) := by
+  rw [Complex.conj_mul', norm_gaussian, ← ofReal_pow, ← Real.exp_natCast_mul]
+  congr 2
+  ring
+
+omit [DecidableEq ι] in
 /-- For every real `C`, the function `exp (C ‖x‖) |e(x)|` is integrable. -/
 theorem integrable_exp_mul_norm_gaussian (C : ℝ) :
     Integrable (fun x : ι → ℂ ↦ Real.exp (C * ‖x‖) * ‖gaussian ι x‖) (measure ι) := by
@@ -260,7 +280,9 @@ private theorem ExpBounded.eval (P : MvPolynomial ι ℂ) (v : ι → ℂ) :
         rw [← Real.exp_natCast_mul, mul_assoc, ← Real.exp_add, mul_add, add_comm]
 
 omit [DecidableEq ι] in
-private theorem norm_phase_le (v y : ι → ℂ) :
+/-- The phase `S(v, y) = ∑ i, conj (ζ(v) i) * ζ(y) i` is bounded by `|ι| ‖v‖ ‖y‖`, for the sup
+norms. -/
+theorem norm_phase_le (v y : ι → ℂ) :
     ‖∑ i, conj (holomorphicCoord ε v i) * holomorphicCoord ε y i‖ ≤
       Fintype.card ι * ‖v‖ * ‖y‖ :=
   calc ‖∑ i, conj (holomorphicCoord ε v i) * holomorphicCoord ε y i‖
@@ -486,10 +508,8 @@ theorem polyVector_one : polyVector ε 1 = ReproducingModel.vacuum :=
 /-- `P ↦ v_P` is injective. -/
 theorem polyVector_injective : Function.Injective (polyVector ε) := by
   refine fun P Q h ↦ MvPolynomial.funext fun x ↦ ?_
-  have h_ne : gaussian ι (holomorphicCoord ε x) ≠ 0 := by
-    rw [gaussian_apply]; exact Complex.exp_ne_zero _
   have := congr($h (holomorphicCoord ε x))
-  simpa [polyVector_apply, h_ne] using this
+  simpa [polyVector_apply] using this
 
 /-- **Heisenberg derivatives of polynomial vectors**: `t ↦ ϱ(t x) v_P` (`t ∈ ℝ`) is
 differentiable at `0` in the Fock space, with derivative `v_{D_x P}`. -/

@@ -32,6 +32,7 @@ Neither nondegeneracy nor finite dimensionality is needed.
 ## Main declarations
 
 * `TauCeti.SmoothTwoForm.prod`: the product form `pr₁*σ + pr₂*τ` on `M × N`.
+* `TauCeti.SmoothTwoForm.smul_prod_smul`: scaling both factors scales the product form.
 * `TauCeti.SmoothTwoForm.prod_apply`, `TauCeti.SmoothTwoForm.eval₂_prod`,
   `TauCeti.SmoothTwoForm.eval₂_prod_mk`: its evaluation on the components of tangent vectors.
 * `TauCeti.SmoothTwoForm.prod_inj`: on nonempty factors, the product form determines its two
@@ -43,8 +44,12 @@ Neither nondegeneracy nor finite dimensionality is needed.
   nondegenerate product, whose tangent-space forms are the linear direct sums.
 * `TauCeti.SmoothTwoForm.isClosed_prod`, `TauCeti.SmoothTwoForm.IsSymplectic.prod`: closed,
   respectively symplectic, factors give a closed, respectively symplectic, product.
+* `TauCeti.SmoothTwoForm.isClosed_prod_of_finrank_le`: on a product of two surfaces every
+  product form is closed.
 * `TauCeti.SmoothTwoForm.mpullback_prodMap_prod`: the pullback of the product form along a product
   map is the product of the pullbacks.
+* `TauCeti.SmoothTwoForm.mpullback_prodComm_prod`: the pullback of the product form along the swap
+  of the factors is the product form in the other order.
 * `TauCeti.SmoothTwoForm.volumeForm_prod_apply_append`: the volume form of the product form is the
   product of the volume forms of the factors.
 
@@ -79,6 +84,11 @@ theorem prod_def (σ : SmoothTwoForm I M) (τ : SmoothTwoForm J N) :
     prod σ τ =
       SmoothForm.mpullback Prod.fst contMDiff_fst σ +
         SmoothForm.mpullback Prod.snd contMDiff_snd τ := (rfl)
+
+/-- Scaling both factors of a product form by `c` scales the product form by `c`. -/
+theorem smul_prod_smul (c : ℝ) (σ : SmoothTwoForm I M) (τ : SmoothTwoForm J N) :
+    prod (c • σ) (c • τ) = c • prod σ τ := by
+  rw [prod_def, prod_def, map_smul, map_smul, smul_add]
 
 /-- Evaluation of the product form on a family of two tangent vectors. -/
 @[simp]
@@ -203,6 +213,13 @@ theorem IsNondegenerate.symplecticFormAt_prod (hσ : σ.IsNondegenerate) (hτ : 
 theorem isClosed_prod (hσ : σ.IsClosed) (hτ : τ.IsClosed) : (prod σ τ).IsClosed :=
   (hσ.mpullback Prod.fst contMDiff_fst).add (hτ.mpullback Prod.snd contMDiff_snd)
 
+/-- On a product of two surfaces, every product form `pr₁*σ + pr₂*τ` is closed, since every
+two-form on a manifold of dimension at most two is closed, being of top degree. -/
+theorem isClosed_prod_of_finrank_le [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
+    (hE : Module.finrank ℝ E ≤ 2) (hF : Module.finrank ℝ F ≤ 2) (σ : SmoothTwoForm I M)
+    (τ : SmoothTwoForm J N) : (prod σ τ).IsClosed :=
+  isClosed_prod (SmoothForm.isClosed_of_finrank_le hE σ) (SmoothForm.isClosed_of_finrank_le hF τ)
+
 /-- **The product of symplectic manifolds is symplectic.** -/
 theorem IsSymplectic.prod (hσ : σ.IsSymplectic) (hτ : τ.IsSymplectic) :
     (prod σ τ).IsSymplectic :=
@@ -221,6 +238,16 @@ theorem mpullback_prodMap_prod {E₀ H₀ M₀ F₀ H₀' N₀ : Type*}
       prod (SmoothForm.mpullback f hf σ) (SmoothForm.mpullback g hg τ) := by
   rw [prod_def, prod_def, map_add, SmoothForm.mpullback_prodMap_mpullback_fst hf hg,
     SmoothForm.mpullback_prodMap_mpullback_snd hf hg]
+
+/-- **Exchanging the factors of a product form.** The swap `M × N → N × M` pulls the product form
+`pr₁*τ + pr₂*σ` on `N × M` back to the product form `pr₁*σ + pr₂*τ` on `M × N`. -/
+theorem mpullback_prodComm_prod (σ : SmoothTwoForm I M) (τ : SmoothTwoForm J N) :
+    SmoothForm.mpullback (Diffeomorph.prodComm I J M N ∞)
+        (Diffeomorph.prodComm I J M N ∞).contMDiff (prod τ σ) =
+      prod σ τ := by
+  simp only [prod_def, map_add, ← LinearMap.comp_apply, ← SmoothForm.mpullback_comp,
+    Diffeomorph.coe_prodComm, Function.comp_def, Prod.fst_swap, Prod.snd_swap]
+  exact add_comm _ _
 
 /-- **The volume form of a product.** For two-forms `σ` on `M` and `τ` on `N`, the volume form
 `(σ ⊕ τ)^(n + m) / (n + m)!` of the product form takes the value `(σⁿ / n!)(u) · (τᵐ / m!)(w)` on
