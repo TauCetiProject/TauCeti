@@ -133,10 +133,16 @@ private theorem adjunction_left_triangle {a b : D} {f : a ⟶ b}
     Bicategory.leftZigzag
         (B := LooseBicat D) (a := ⟨a⟩) (b := ⟨b⟩)
         (f := F.loose) (g := G.loose)
-        (vcomp (rightUnitorInv (looseId a)) (hcomp F.unit G.unit)
-          (Category.id_comp _) (Category.id_comp _))
-        (vcomp (hcomp G.counit F.counit) (rightUnitor (looseId b))
-          (Category.id_comp _) (Category.id_comp _)) =
+        ((ρ_ (𝟙 (⟨a⟩ : LooseBicat D))).inv ≫
+          (hcomp F.unit G.unit :
+            (𝟙 (⟨a⟩ : LooseBicat D) ≫ 𝟙 (⟨a⟩ : LooseBicat D)) ⟶
+              ((F.loose : (⟨a⟩ : LooseBicat D) ⟶ (⟨b⟩ : LooseBicat D)) ≫
+                (G.loose : (⟨b⟩ : LooseBicat D) ⟶ (⟨a⟩ : LooseBicat D)))))
+        ((hcomp G.counit F.counit :
+            ((G.loose : (⟨b⟩ : LooseBicat D) ⟶ (⟨a⟩ : LooseBicat D)) ≫
+              (F.loose : (⟨a⟩ : LooseBicat D) ⟶ (⟨b⟩ : LooseBicat D))) ⟶
+              (𝟙 (⟨b⟩ : LooseBicat D) ≫ 𝟙 (⟨b⟩ : LooseBicat D))) ≫
+          (ρ_ (𝟙 (⟨b⟩ : LooseBicat D))).hom) =
       (Bicategory.leftUnitor (B := LooseBicat D) (a := ⟨a⟩) (b := ⟨b⟩) F.loose).hom ≫
         (Bicategory.rightUnitor (B := LooseBicat D) (a := ⟨a⟩) (b := ⟨b⟩) F.loose).inv := by
   let a' : LooseBicat D := ⟨a⟩; let b' : LooseBicat D := ⟨b⟩
@@ -153,24 +159,15 @@ private theorem adjunction_left_triangle {a b : D} {f : a ⟶ b}
       LooseBicat.rightUnitor_hom, LooseBicat.rightUnitor_inv, Globular.whiskerRight_def,
       Globular.whiskerLeft_def]
     exact adjunction_left_triangle_past F G
-  have hu : vcomp (rightUnitorInv (looseId a)) (hcomp F.unit G.unit)
-      (Category.id_comp _) (Category.id_comp _) = (ρ_ (𝟙 a')).inv ≫ u₀ := by
-    rw [LooseBicat.hom_comp_def, LooseBicat.rightUnitor_inv]; rfl
-  have hc : vcomp (hcomp G.counit F.counit) (rightUnitor (looseId b))
-      (Category.id_comp _) (Category.id_comp _) = c₀ ≫ (ρ_ (𝟙 b')).hom := by
-    rw [LooseBicat.hom_comp_def, LooseBicat.rightUnitor_hom]; rfl
-  have hbicat :
-      ((ρ_ (𝟙 a')).inv ≫ u₀) ▷ f' ≫ (α_ f' g' f').hom ≫ f' ◁ (c₀ ≫ (ρ_ (𝟙 b')).hom) =
-        (λ_ f').hom ≫ (ρ_ f').inv := by
-    calc
-      _ = (ρ_ (𝟙 a')).inv ▷ f' ≫
-            (u₀ ▷ f' ≫ (α_ f' g' f').hom ≫ f' ◁ (c₀ ≫ (ρ_ (𝟙 b')).hom)) := by bicategory
-      _ = (ρ_ (𝟙 a')).inv ▷ f' ≫
-            ((α_ (𝟙 a') (𝟙 a') f').hom ≫ 𝟙 a' ◁ (λ_ f').hom ≫ (λ_ f').hom ≫ (ρ_ f').inv) := by
-        rw [hpast]
-      _ = (λ_ f').hom ≫ (ρ_ f').inv := by bicategory
-  rw [Bicategory.leftZigzag_eq, hu, hc]
-  exact hbicat
+  rw [Bicategory.leftZigzag_eq]
+  calc
+    ((ρ_ (𝟙 a')).inv ≫ u₀) ▷ f' ≫ (α_ f' g' f').hom ≫ f' ◁ (c₀ ≫ (ρ_ (𝟙 b')).hom)
+      = (ρ_ (𝟙 a')).inv ▷ f' ≫
+          (u₀ ▷ f' ≫ (α_ f' g' f').hom ≫ f' ◁ (c₀ ≫ (ρ_ (𝟙 b')).hom)) := by bicategory
+    _ = (ρ_ (𝟙 a')).inv ▷ f' ≫
+          ((α_ (𝟙 a') (𝟙 a') f').hom ≫ 𝟙 a' ◁ (λ_ f').hom ≫ (λ_ f').hom ≫ (ρ_ f').inv) := by
+      rw [hpast]
+    _ = (λ_ f').hom ≫ (ρ_ f').inv := by bicategory
 
 private theorem adjunction_right_triangle_mid_bot {a b : D} {f : a ⟶ b}
     (F : Companion f) (G : Conjoint f) :
@@ -248,10 +245,16 @@ private theorem adjunction_right_triangle {a b : D} {f : a ⟶ b}
     Bicategory.rightZigzag
         (B := LooseBicat D) (a := ⟨a⟩) (b := ⟨b⟩)
         (f := F.loose) (g := G.loose)
-        (vcomp (rightUnitorInv (looseId a)) (hcomp F.unit G.unit)
-          (Category.id_comp _) (Category.id_comp _))
-        (vcomp (hcomp G.counit F.counit) (rightUnitor (looseId b))
-          (Category.id_comp _) (Category.id_comp _)) =
+        ((ρ_ (𝟙 (⟨a⟩ : LooseBicat D))).inv ≫
+          (hcomp F.unit G.unit :
+            (𝟙 (⟨a⟩ : LooseBicat D) ≫ 𝟙 (⟨a⟩ : LooseBicat D)) ⟶
+              ((F.loose : (⟨a⟩ : LooseBicat D) ⟶ (⟨b⟩ : LooseBicat D)) ≫
+                (G.loose : (⟨b⟩ : LooseBicat D) ⟶ (⟨a⟩ : LooseBicat D)))))
+        ((hcomp G.counit F.counit :
+            ((G.loose : (⟨b⟩ : LooseBicat D) ⟶ (⟨a⟩ : LooseBicat D)) ≫
+              (F.loose : (⟨a⟩ : LooseBicat D) ⟶ (⟨b⟩ : LooseBicat D))) ⟶
+              (𝟙 (⟨b⟩ : LooseBicat D) ≫ 𝟙 (⟨b⟩ : LooseBicat D))) ≫
+          (ρ_ (𝟙 (⟨b⟩ : LooseBicat D))).hom) =
       (Bicategory.rightUnitor (B := LooseBicat D) (a := ⟨b⟩) (b := ⟨a⟩) G.loose).hom ≫
         (Bicategory.leftUnitor (B := LooseBicat D) (a := ⟨b⟩) (b := ⟨a⟩) G.loose).inv := by
   let a' : LooseBicat D := ⟨a⟩; let b' : LooseBicat D := ⟨b⟩
@@ -267,49 +270,69 @@ private theorem adjunction_right_triangle {a b : D} {f : a ⟶ b}
       LooseBicat.whiskerLeft_def, LooseBicat.associator_inv, LooseBicat.rightUnitor_hom,
       LooseBicat.leftUnitor_inv, Globular.whiskerRight_def, Globular.whiskerLeft_def]
     exact adjunction_right_triangle_past F G
-  have hu : vcomp (rightUnitorInv (looseId a)) (hcomp F.unit G.unit)
-      (Category.id_comp _) (Category.id_comp _) = (ρ_ (𝟙 a')).inv ≫ u₀ := by
-    rw [LooseBicat.hom_comp_def, LooseBicat.rightUnitor_inv]; rfl
-  have hc : vcomp (hcomp G.counit F.counit) (rightUnitor (looseId b))
-      (Category.id_comp _) (Category.id_comp _) = c₀ ≫ (ρ_ (𝟙 b')).hom := by
-    rw [LooseBicat.hom_comp_def, LooseBicat.rightUnitor_hom]; rfl
-  have hbicat :
-      g' ◁ ((ρ_ (𝟙 a')).inv ≫ u₀) ≫ (α_ g' f' g').inv ≫ (c₀ ≫ (ρ_ (𝟙 b')).hom) ▷ g' =
-        (ρ_ g').hom ≫ (λ_ g').inv := by
-    calc
-      _ = g' ◁ (ρ_ (𝟙 a')).inv ≫
-            (g' ◁ u₀ ≫ (α_ g' f' g').inv ≫ (c₀ ≫ (ρ_ (𝟙 b')).hom) ▷ g') := by bicategory
-      _ = g' ◁ (ρ_ (𝟙 a')).inv ≫
-            ((α_ g' (𝟙 a') (𝟙 a')).inv ≫ (ρ_ g').hom ▷ 𝟙 a' ≫ (ρ_ g').hom ≫ (λ_ g').inv) := by
-        rw [hpast]
-      _ = (ρ_ g').hom ≫ (λ_ g').inv := by bicategory
-  rw [Bicategory.rightZigzag_eq, hu, hc]
-  exact hbicat
+  rw [Bicategory.rightZigzag_eq]
+  calc
+    g' ◁ ((ρ_ (𝟙 a')).inv ≫ u₀) ≫ (α_ g' f' g').inv ≫ (c₀ ≫ (ρ_ (𝟙 b')).hom) ▷ g'
+      = g' ◁ (ρ_ (𝟙 a')).inv ≫
+          (g' ◁ u₀ ≫ (α_ g' f' g').inv ≫ (c₀ ≫ (ρ_ (𝟙 b')).hom) ▷ g') := by bicategory
+    _ = g' ◁ (ρ_ (𝟙 a')).inv ≫
+          ((α_ g' (𝟙 a') (𝟙 a')).inv ≫ (ρ_ g').hom ▷ 𝟙 a' ≫ (ρ_ g').hom ≫ (λ_ g').inv) := by
+      rw [hpast]
+    _ = (ρ_ g').hom ≫ (λ_ g').inv := by bicategory
 
 /-- A companion and a conjoint of the same tight arrow `f : a ⟶ b` form an adjunction
 `F.loose ⊣ G.loose` in `LooseBicat D`. -/
 def adjunction {a b : D} {f : a ⟶ b} (F : Companion f) (G : Conjoint f) :
     Bicategory.Adjunction (B := LooseBicat D) (a := ⟨a⟩) (b := ⟨b⟩) F.loose G.loose where
-  unit := vcomp (rightUnitorInv (looseId a)) (hcomp F.unit G.unit)
-    (Category.id_comp _) (Category.id_comp _)
-  counit := vcomp (hcomp G.counit F.counit) (rightUnitor (looseId b))
-    (Category.id_comp _) (Category.id_comp _)
+  unit :=
+    (ρ_ (𝟙 (⟨a⟩ : LooseBicat D))).inv ≫
+      (hcomp F.unit G.unit :
+        (𝟙 (⟨a⟩ : LooseBicat D) ≫ 𝟙 (⟨a⟩ : LooseBicat D)) ⟶
+          ((F.loose : (⟨a⟩ : LooseBicat D) ⟶ (⟨b⟩ : LooseBicat D)) ≫
+            (G.loose : (⟨b⟩ : LooseBicat D) ⟶ (⟨a⟩ : LooseBicat D))))
+  counit :=
+    (hcomp G.counit F.counit :
+        ((G.loose : (⟨b⟩ : LooseBicat D) ⟶ (⟨a⟩ : LooseBicat D)) ≫
+          (F.loose : (⟨a⟩ : LooseBicat D) ⟶ (⟨b⟩ : LooseBicat D))) ⟶
+          (𝟙 (⟨b⟩ : LooseBicat D) ≫ 𝟙 (⟨b⟩ : LooseBicat D))) ≫
+      (ρ_ (𝟙 (⟨b⟩ : LooseBicat D))).hom
   left_triangle := adjunction_left_triangle F G
   right_triangle := adjunction_right_triangle F G
+
+/-- In `LooseBicat D`, the unit of `F.adjunction G` is `(ρ_ (𝟙 ⟨a⟩)).inv ≫ hcomp F.unit G.unit`. -/
+theorem adjunction_unit_eq_comp {a b : D} {f : a ⟶ b} (F : Companion f) (G : Conjoint f) :
+    (F.adjunction G).unit =
+      (ρ_ (𝟙 (⟨a⟩ : LooseBicat D))).inv ≫
+        (hcomp F.unit G.unit :
+          (𝟙 (⟨a⟩ : LooseBicat D) ≫ 𝟙 (⟨a⟩ : LooseBicat D)) ⟶
+            ((F.loose : (⟨a⟩ : LooseBicat D) ⟶ (⟨b⟩ : LooseBicat D)) ≫
+              (G.loose : (⟨b⟩ : LooseBicat D) ⟶ (⟨a⟩ : LooseBicat D)))) :=
+  (rfl)
+
+/-- In `LooseBicat D`, the counit of `F.adjunction G` is
+`hcomp G.counit F.counit ≫ (ρ_ (𝟙 ⟨b⟩)).hom`. -/
+theorem adjunction_counit_eq_comp {a b : D} {f : a ⟶ b} (F : Companion f) (G : Conjoint f) :
+    (F.adjunction G).counit =
+      (hcomp G.counit F.counit :
+          ((G.loose : (⟨b⟩ : LooseBicat D) ⟶ (⟨a⟩ : LooseBicat D)) ≫
+            (F.loose : (⟨a⟩ : LooseBicat D) ⟶ (⟨b⟩ : LooseBicat D))) ⟶
+            (𝟙 (⟨b⟩ : LooseBicat D) ≫ 𝟙 (⟨b⟩ : LooseBicat D))) ≫
+        (ρ_ (𝟙 (⟨b⟩ : LooseBicat D))).hom :=
+  (rfl)
 
 @[simp]
 theorem adjunction_unit {a b : D} {f : a ⟶ b} (F : Companion f) (G : Conjoint f) :
     (F.adjunction G).unit =
       vcomp (rightUnitorInv (looseId a)) (hcomp F.unit G.unit)
-        (Category.id_comp _) (Category.id_comp _) :=
-  (rfl)
+        (Category.id_comp _) (Category.id_comp _) := by
+  rw [adjunction_unit_eq_comp, LooseBicat.hom_comp_def, LooseBicat.rightUnitor_inv]; rfl
 
 @[simp]
 theorem adjunction_counit {a b : D} {f : a ⟶ b} (F : Companion f) (G : Conjoint f) :
     (F.adjunction G).counit =
       vcomp (hcomp G.counit F.counit) (rightUnitor (looseId b))
-        (Category.id_comp _) (Category.id_comp _) :=
-  (rfl)
+        (Category.id_comp _) (Category.id_comp _) := by
+  rw [adjunction_counit_eq_comp, LooseBicat.hom_comp_def, LooseBicat.rightUnitor_hom]; rfl
 
 /-! ### Converse: right adjoint of a companion is a conjoint -/
 
@@ -722,18 +745,12 @@ private theorem adjunction_conjointOfRightAdj_unit {a b : D} {f : a ⟶ b}
       F.hcomp_unit_counit]
     simp only [vcomp_globular_vcomp]
     rfl
-  have hlhs : vcomp (rightUnitorInv (looseId a))
-      (hcomp F.unit (F.conjointOfRightAdj adj).unit)
-      (Category.id_comp _) (Category.id_comp _) =
-    (ρ_ (𝟙 a')).inv ≫
-      (hcomp F.unit (F.conjointOfRightAdj adj).unit : 𝟙 a' ≫ 𝟙 a' ⟶ f' ≫ r') := by
-    rw [LooseBicat.hom_comp_def, LooseBicat.rightUnitor_inv]; rfl
   have hbicat : (ρ_ (𝟙 a')).inv ≫ (𝟙 a' ◁ adj'.unit ≫
       ((α_ (𝟙 a') f' r').inv ≫ ((λ_ f').hom ≫ (ρ_ f').inv) ▷ r' ≫ (α_ f' (𝟙 b') r').hom) ≫
       f' ◁ (λ_ r').hom) = adj'.unit := by
     bicategory
-  rw [adjunction_unit, hlhs, hmid]
-  exact hbicat
+  refine (adjunction_unit_eq_comp _ _).trans ?_
+  exact (congrArg ((ρ_ (𝟙 a')).inv ≫ ·) hmid).trans hbicat
 
 private theorem adjunction_conjointOfRightAdj_counit {a b : D} {f : a ⟶ b}
     (F : Companion f) {r : Loose b a}
@@ -761,17 +778,12 @@ private theorem adjunction_conjointOfRightAdj_counit {a b : D} {f : a ⟶ b}
       F.hcomp_unit_counit]
     simp only [vcomp_globular_vcomp]
     rfl
-  have hlhs : vcomp (hcomp (F.conjointOfRightAdj adj).counit F.counit)
-      (rightUnitor (looseId b)) (Category.id_comp _) (Category.id_comp _) =
-    (hcomp (F.conjointOfRightAdj adj).counit F.counit : r' ≫ f' ⟶ 𝟙 b' ≫ 𝟙 b') ≫
-      (ρ_ (𝟙 b')).hom := by
-    rw [LooseBicat.hom_comp_def, LooseBicat.rightUnitor_hom]; rfl
   have hbicat : ((ρ_ r').inv ▷ f' ≫
       ((α_ r' (𝟙 a') f').hom ≫ r' ◁ ((λ_ f').hom ≫ (ρ_ f').inv) ≫ (α_ r' f' (𝟙 b')).inv) ≫
       adj'.counit ▷ 𝟙 b') ≫ (ρ_ (𝟙 b')).hom = adj'.counit := by
     bicategory
-  rw [adjunction_counit, hlhs, hmid]
-  exact hbicat
+  refine (adjunction_counit_eq_comp _ _).trans ?_
+  exact (congrArg (· ≫ (ρ_ (𝟙 b')).hom) hmid).trans hbicat
 
 /-- Constructing the adjunction from a companion and `F.conjointOfRightAdj adj` recovers `adj`. -/
 @[simp]
@@ -840,18 +852,12 @@ private theorem adjunction_companionOfLeftAdj_unit {a b : D} {f : a ⟶ b}
       G.hcomp_counit_unit]
     simp only [vcomp_globular_vcomp]
     rfl
-  have hlhs : vcomp (rightUnitorInv (looseId a))
-      (hcomp (G.companionOfLeftAdj adj).unit G.unit)
-      (Category.id_comp _) (Category.id_comp _) =
-    (ρ_ (𝟙 a')).inv ≫
-      (hcomp (G.companionOfLeftAdj adj).unit G.unit : 𝟙 a' ≫ 𝟙 a' ⟶ l' ≫ g') := by
-    rw [LooseBicat.hom_comp_def, LooseBicat.rightUnitor_inv]; rfl
   have hbicat : (ρ_ (𝟙 a')).inv ≫ (adj'.unit ▷ 𝟙 a' ≫
       ((α_ l' g' (𝟙 a')).hom ≫ l' ◁ ((ρ_ g').hom ≫ (λ_ g').inv) ≫ (α_ l' (𝟙 b') g').inv) ≫
       (ρ_ l').hom ▷ g') = adj'.unit := by
     bicategory
-  rw [Companion.adjunction_unit, hlhs, hmid]
-  exact hbicat
+  refine (Companion.adjunction_unit_eq_comp _ _).trans ?_
+  exact (congrArg ((ρ_ (𝟙 a')).inv ≫ ·) hmid).trans hbicat
 
 private theorem adjunction_companionOfLeftAdj_counit {a b : D} {f : a ⟶ b}
     (G : Conjoint f) {l : Loose a b}
@@ -879,17 +885,12 @@ private theorem adjunction_companionOfLeftAdj_counit {a b : D} {f : a ⟶ b}
       G.hcomp_counit_unit]
     simp only [vcomp_globular_vcomp]
     rfl
-  have hlhs : vcomp (hcomp G.counit (G.companionOfLeftAdj adj).counit)
-      (rightUnitor (looseId b)) (Category.id_comp _) (Category.id_comp _) =
-    (hcomp G.counit (G.companionOfLeftAdj adj).counit : g' ≫ l' ⟶ 𝟙 b' ≫ 𝟙 b') ≫
-      (ρ_ (𝟙 b')).hom := by
-    rw [LooseBicat.hom_comp_def, LooseBicat.rightUnitor_hom]; rfl
   have hbicat : (g' ◁ (λ_ l').inv ≫
       ((α_ g' (𝟙 a') l').inv ≫ ((ρ_ g').hom ≫ (λ_ g').inv) ▷ l' ≫ (α_ (𝟙 b') g' l').hom) ≫
       𝟙 b' ◁ adj'.counit) ≫ (ρ_ (𝟙 b')).hom = adj'.counit := by
     bicategory
-  rw [Companion.adjunction_counit, hlhs, hmid]
-  exact hbicat
+  refine (Companion.adjunction_counit_eq_comp _ _).trans ?_
+  exact (congrArg (· ≫ (ρ_ (𝟙 b')).hom) hmid).trans hbicat
 
 /-- Constructing the adjunction from `G.companionOfLeftAdj adj` and `G` recovers `adj`. -/
 @[simp]
