@@ -18,6 +18,9 @@ Elementwise and pointwise properties of morphisms and functors in a concrete cat
 * `CategoryTheory.Functor.map_comp_eq_of_apply_eq`: functorial composition out of a concrete
   category can be checked pointwise on the underlying functions, even when the morphisms have
   different presentations.
+* `CategoryTheory.Functor.map_apply_heq`: a functor into a concrete category applies
+  heterogeneously equal morphisms to heterogeneously equal elements with heterogeneously equal
+  results, the elementwise form of `CategoryTheory.Functor.map_heq`.
 * `TauCeti.eqToHom_apply_heq`: applying the transport morphism `eqToHom h` along an equality
   `h : X = Y` of objects in a concrete category preserves elements up to heterogeneous equality.
 -/
@@ -40,6 +43,18 @@ lemma map_comp_eq_of_apply_eq {D : Type u} [Category.{v} D]
     F.map f ≫ F.map g = F.map h := by
   rw [← F.map_comp]
   exact congrArg F.map (ConcreteCategory.ext_apply fun x ↦ (comp_apply f g x).trans (hfg x))
+
+/-- A functor into a concrete category applies morphisms which agree up to equalities of their
+end points to elements which agree up to the equality of the sources, and the results agree up to
+the equality of the targets. This is the elementwise form of `CategoryTheory.Functor.map_heq`. -/
+theorem map_apply_heq {B : Type*} [Category* B] (F : B ⥤ C) {X Y X' Y' : B}
+    {f : X ⟶ Y} {f' : X' ⟶ Y'} (hX : X = X') (hY : Y = Y') (hf : f ≍ f')
+    {x : ToType (F.obj X)} {x' : ToType (F.obj X')} (hx : x ≍ x') :
+    F.map f x ≍ F.map f' x' := by
+  subst hX hY
+  cases hf
+  cases hx
+  rfl
 
 end CategoryTheory.Functor
 

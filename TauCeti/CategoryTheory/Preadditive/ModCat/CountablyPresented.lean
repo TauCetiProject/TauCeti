@@ -50,10 +50,10 @@ attribute [local instance] Cardinal.fact_isRegular_aleph0 TauCeti.fact_isRegular
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
 
-private lemma isCardinalPresentable_aleph_one_yoneda_obj (X : C) :
-    IsCardinalPresentable ((yoneda C).obj X) (Cardinal.aleph.{v} 1) := by
-  have : IsFinitelyPresentable.{v} ((yoneda C).obj X) := isFinitelyPresentable_yoneda_obj X
-  exact isCardinalPresentable_of_le ((yoneda C).obj X) (Cardinal.aleph0_le_aleph 1)
+/-- Representable modules are `ℵ₁`-presentable, being finitely presentable. -/
+instance isCardinalPresentable_aleph_one_yoneda_obj (X : C) :
+    IsCardinalPresentable ((yoneda C).obj X) (Cardinal.aleph.{v} 1) :=
+  isCardinalPresentable_of_le ((yoneda C).obj X) (Cardinal.aleph0_le_aleph 1)
 
 private lemma isCardinalPresentable_aleph_one_coproduct_yoneda {α : Type} [Countable α]
     (X : α → C) :

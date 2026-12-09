@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.ExteriorPower.Basis
 
 import TauCeti.Order.Hom.PowersetCard
 import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Matrix.Determinant.Block.Laplace
 import TauCeti.LinearAlgebra.Matrix.Determinant.SumElim
 import TauCeti.LinearAlgebra.Matrix.Gram.Basic
 import TauCeti.LinearAlgebra.Quotient.Basic
@@ -362,27 +363,23 @@ private theorem exists_det_sumElim_single_eq (hm : p + q = Fintype.card ι)
     have h₁ := (mem_range_ofFinEmbEquiv_symm_iff_mem (compl hm t) (f i)).1 ⟨i, rfl⟩
     have h₂ := (mem_range_ofFinEmbEquiv_symm_iff_mem t (g j)).1 ⟨j, rfl⟩
     exact mem_compl.1 h₁ (h ▸ h₂)
-  have hσ : Function.Bijective (Sum.elim f g) :=
+  have hσ : Function.Bijective (Sum.elim g f) :=
     (Fintype.bijective_iff_injective_and_card _).2
-      ⟨f.injective.sumElim g.injective hfg, by simp [hm]⟩
-  set σ := Equiv.ofBijective _ hσ
-  -- Listing the columns as the complement of `t` followed by `t` gives a block triangular matrix.
-  have hN : (Matrix.of fun a b ↦ Sum.elim x (fun j ↦ Pi.single (g j) (1 : K)) a (σ b)) =
-      Matrix.fromBlocks (Matrix.of fun i j ↦ x i (f j)) (Matrix.of fun i j ↦ x i (g j)) 0 1 := by
-    ext a b
-    rcases a with i | j <;> rcases b with i' | j'
-    · simp [σ]
-    · simp [σ]
-    · simp [σ, (hfg i' j).symm]
-    · simp [σ, Pi.single_apply, Matrix.one_apply, g.injective.eq_iff, eq_comm]
-  refine ⟨Equiv.Perm.sign (e.trans σ.symm), ?_⟩
+      ⟨g.injective.sumElim f.injective fun j i h ↦ hfg i j h.symm, by simp [hm, add_comm]⟩
+  -- Transposing and listing the unit columns first puts this in the shape of the
+  -- complementary-minor formula for block-column determinants.
+  refine ⟨Equiv.Perm.sign ((Equiv.ofBijective _ hσ).symm.trans
+    (e.symm.trans (Equiv.sumComm _ _)).symm), ?_⟩
   have h : (Matrix.of fun a b ↦ Sum.elim x (fun j ↦ Pi.single (g j) (1 : K)) a (e b)) =
-      (Matrix.of fun a b ↦ Sum.elim x (fun j ↦ Pi.single (g j) (1 : K)) a (σ b)).submatrix id
-        (e.trans σ.symm) := by
+      (((Matrix.fromCols ((1 : Matrix ι ι K).submatrix id g) (Matrix.of x).transpose).submatrix
+        id (e.symm.trans (Equiv.sumComm _ _))).submatrix e e).transpose := by
     ext a b
-    simp
-  rw [h, Matrix.det_permute', hN, Matrix.det_fromBlocks_zero₂₁, Matrix.det_one, mul_one,
-    plucker_apply]
+    rcases a with i | j <;> simp [Pi.single_apply, Matrix.one_apply]
+  rw [h, Matrix.det_transpose, Matrix.det_submatrix_equiv_self,
+    Matrix.det_fromCols_one_submatrix_eq_sign_smul_det_submatrix _ hσ, Units.smul_def,
+    zsmul_eq_mul, plucker_apply, ← Matrix.det_transpose]
+  refine congrArg (_ * ·) (congrArg Matrix.det (Matrix.ext fun i j ↦ ?_))
+  simp [f]
 
 /-- **Complementary minors.** Let `x` and `y` be linearly independent families of `p` and `q`
 vectors in `K^ι`, with `p + q = #ι`, such that every `x i` has dot product zero with every `y j`;

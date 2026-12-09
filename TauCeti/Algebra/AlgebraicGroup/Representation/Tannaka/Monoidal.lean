@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.PointFaithful
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarExtension.Monoidal
+import TauCeti.CategoryTheory.EqToHom
 
 /-!
 # Tensor automorphisms from algebraic-group points
@@ -129,13 +130,7 @@ theorem scalarExtensionComponent_ext
   have hcomponent := congrArg SemimoduleCat.ofHom (h M)
   rw [ofHom_scalarExtensionComponent R H A η M hM,
     ofHom_scalarExtensionComponent R H A θ M hM] at hcomponent
-  have hpre :
-      eqToHom hM.symm ≫ η.asIso.hom.hom.app M =
-        eqToHom hM.symm ≫ θ.asIso.hom.hom.app M := by
-    apply (cancel_mono (eqToHom hM)).mp
-    rw [Category.assoc, Category.assoc]
-    exact hcomponent
-  exact (cancel_epi (eqToHom hM.symm)).mp hpre
+  exact (eqToHom_conjugate_inj hM.symm hM).mp hcomponent
 
 /-- Naturality of the explicitly transported components of a tensor automorphism. -/
 theorem scalarExtensionComponent_natural
@@ -250,21 +245,6 @@ theorem scalarExtensionComponent_tensor
   -- `ofHom_apply`, both of which hold by `rfl`.
   exact t
 
--- Conjugating by an object transport turns the identity into the identity. Stated for a
--- variable object so that the transport can be substituted away.
-private theorem eqToHom_conj_id {C : Type*} [Category C] {X Y : C} (h : X = Y) :
-    eqToHom h.symm ≫ 𝟙 X ≫ eqToHom h = 𝟙 Y := by
-  subst h
-  simp
-
--- Conjugating by an object transport turns composition into composition: the inner transports
--- cancel. Stated for a variable object so that the transport can be substituted away.
-private theorem eqToHom_conj_comp {C : Type*} [Category C] {X Y : C} (h : X = Y) (a b : X ⟶ X) :
-    (eqToHom h.symm ≫ a ≫ eqToHom h) ≫ (eqToHom h.symm ≫ b ≫ eqToHom h) =
-      eqToHom h.symm ≫ (a ≫ b) ≫ eqToHom h := by
-  subst h
-  simp
-
 /-- The identity tensor automorphism has identity transported components. -/
 @[simp]
 theorem scalarExtensionComponent_one (M : FGComoduleCat.{u, v, u} R H) :
@@ -277,7 +257,8 @@ theorem scalarExtensionComponent_one (M : FGComoduleCat.{u, v, u} R H) :
       SemimoduleCat.ofHom (LinearMap.id : A ⊗[R] M →ₗ[A] A ⊗[R] M) := by
     rw [ofHom_scalarExtensionComponent R H A _ M
       (FGComoduleCat.scalarExtensionFunctor_obj R H A M)]
-    exact eqToHom_conj_id (FGComoduleCat.scalarExtensionFunctor_obj R H A M)
+    exact (eqToHom_conjugate_eq_id_iff
+      (FGComoduleCat.scalarExtensionFunctor_obj R H A M).symm _).mpr rfl
   simpa only [SemimoduleCat.hom_ofHom] using congrArg SemimoduleCat.Hom.hom h
 
 /-- Multiplying tensor automorphisms composes their transported components: multiplication in
@@ -295,7 +276,7 @@ theorem scalarExtensionComponent_mul
     rw [ofHom_scalarExtensionComponent R H A (η * θ) M hM,
       ofHom_scalarExtensionComponent R H A η M hM,
       ofHom_scalarExtensionComponent R H A θ M hM]
-    exact (eqToHom_conj_comp hM (θ.asIso.hom.hom.app M) (η.asIso.hom.hom.app M)).symm
+    exact (eqToHom_conjugate_eq_comp_iff hM.symm hM.symm hM.symm _ _ _).mpr rfl
   simpa only [SemimoduleCat.hom_comp, SemimoduleCat.hom_ofHom] using
     congrArg SemimoduleCat.Hom.hom h
 
@@ -358,8 +339,8 @@ theorem scalarExtensionComponent_tensorUnit
         A ⊗[R] (𝟙_ (FGComoduleCat R H)) →ₗ[A] A ⊗[R] (𝟙_ (FGComoduleCat R H))) := by
     rw [ofHom_scalarExtensionComponent R H A η _
       (FGComoduleCat.scalarExtensionFunctor_obj R H A (𝟙_ (FGComoduleCat R H))), happ]
-    exact eqToHom_conj_id
-      (FGComoduleCat.scalarExtensionFunctor_obj R H A (𝟙_ (FGComoduleCat R H)))
+    exact (eqToHom_conjugate_eq_id_iff
+      (FGComoduleCat.scalarExtensionFunctor_obj R H A (𝟙_ (FGComoduleCat R H))).symm _).mpr rfl
   simpa only [SemimoduleCat.hom_ofHom] using congrArg SemimoduleCat.Hom.hom h
 
 /-- Composite form of the tensor law for transported components: the scalar-extension

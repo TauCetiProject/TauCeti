@@ -297,7 +297,7 @@ the three PSS planes, there are a threshold `δ > 0`, quanta `κ z > 0` for the 
 quanta `κ'_q z > 0` for the cap of the PSS plane at each end `q` with the following property. Let
 `uₖ` be smooth maps of the plane chart `ℝ × ℝ ≅ ℂ` of the three-pole sphere into `M` solving the
 Floer equation of the comparison family at parameters `Rₖ ≥ 2` with `T < Rₖ + 1`, with integrable
-energy density and curvature term, and symplectic area `∫ uₖ^* ω ≤ A`, and let `Ω ⊆ D₀` and
+symplectic area density and area `∫ uₖ^* ω ≤ A`, and let `Ω ⊆ D₀` and
 `Ω'_q ⊆ D_q` be open windows as in that theorem. Then there are a subsequence `φ`, finite sets
 `Z ⊆ Ω` and `Z'_q ⊆ Ω'_q` of bubbling points, limits `v` and `v'_q` and masses `m` and `m'_q` for
 which all the conclusions of that theorem hold, and moreover:
@@ -352,14 +352,9 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_cappedComparison_l
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
           (u k) z).toLinearMap) →
-      (∀ k, Integrable (ω.floerEnergyDensity
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        (u k))) →
-      (∀ k, Integrable fun z ↦ ω.hamiltonianCurvature
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        z (u k z)) →
+      (∀ k, Integrable fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) →
       (∀ k, ∫ z, (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ) ≤ A) →
@@ -471,9 +466,9 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_cappedComparison_l
   choose κ' hκ' hbub' using fun q ↦ exists_pos_forall_exists_rescale_lintegral_eval₂_le_cap hω h₀
     hJ hJp hJs hH hHs q he he_inj hc (hJc q) (hLs q) (hLt q)
   refine ⟨δ, hδ, κ, κ', hκ, hκ',
-    fun Ω Ω' R u A hΩ hΩD hΩ' hΩ'D hΩ'q hR2 hRT hu hfl hint hcurv harea ↦ ?_⟩
+    fun Ω Ω' R u A hΩ hΩD hΩ' hΩ'D hΩ'q hR2 hRT hu hfl hA harea ↦ ?_⟩
   obtain ⟨φ, Z, Z', v, v', m, m', hφ, hZ, hconc, hvC, hv, hvp, hvd, hvfl, hvint, hδm, hm, hcap,
-    hsum⟩ := h0 hΩ hΩD hΩ' hΩ'D hΩ'q hR2 hRT hu hfl hint hcurv harea
+    hsum⟩ := h0 hΩ hΩD hΩ' hΩ'D hΩ'q hR2 hRT hu hfl hA harea
   refine ⟨φ, Z, Z', v, v', m, m', hφ, hZ, hconc, hvC, hv, hvp, hvd, hvfl, hvint, hδm, hm, hcap,
     hsum, fun z hz ↦ ?_, fun q z hz ↦ ?_⟩
   -- Small punctured discs about a bubbling point avoid the other bubbling points of its piece, so

@@ -56,9 +56,7 @@ theorem successiveMin_traceCoords_sq_le_discr_relIndex
   let d : ℝ := finrank ℚ E
   let q : ℝ := (discr E).natAbs ^ 2 * L.toAddSubgroup.relIndex (V.gramDual L).toAddSubgroup
   have hd : 0 < d := Nat.cast_pos.mpr (finrank_pos (R := ℚ) (M := E))
-  have hq₀ : 0 < q := mul_pos
-    (pow_pos (Nat.cast_pos.mpr (Int.natAbs_pos.mpr (discr_ne_zero E))) _)
-    (Nat.cast_pos.mpr (V.relIndex_gramDual_ne_zero L).bot_lt)
+  have hq₀ : 0 < q := V.discr_sq_mul_relIndex_gramDual_pos L
   let n := finrank ℝ (EuclideanSpace ℂ (ι × InfinitePlace E))
   have hn : 3 ≤ n := by simpa only [n, hdimEq] using hdim
   let K := ConvexBody.closedUnitBall (EuclideanSpace ℂ (ι × InfinitePlace E))

@@ -6,7 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.RicciFlow.Scalar.Comparison
-public import TauCeti.Geometry.Manifold.Riemannian.MaximumPrinciple.Strong
+public import TauCeti.Geometry.Manifold.Riemannian.MaximumPrinciple.Strong.Parabolic
 import Mathlib.Analysis.Calculus.MeanValue
 
 /-!

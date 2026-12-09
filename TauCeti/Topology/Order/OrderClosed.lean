@@ -9,6 +9,8 @@ public import Mathlib.Topology.Algebra.Monoid.Defs
 public import Mathlib.Data.Finset.Max
 public import Mathlib.Order.Filter.Cofinite
 public import Mathlib.Topology.Order.OrderClosed
+public import Mathlib.Order.UpperLower.Closure
+import Mathlib.Topology.Maps.Proper.Basic
 import Mathlib.Order.Cofinal
 import Mathlib.Topology.Order.LiminfLimsup
 
@@ -25,8 +27,12 @@ In a linearly ordered space with closed lower (or upper) rays, clamping a conver
 against a family escaping to `atBot` via `max` (or to `atTop` via `min`) leaves the limit
 unchanged, since the escaping branch is eventually dominated by the convergent one.
 
+The upper closure of a compact set is closed when the order relation is closed.
+
 ## Main results
 
+* `IsCompact.isClosed_upperClosure`: the upper closure of a compact set is closed when the
+  order relation is closed.
 * `Filter.Tendsto.le_of_eventually_le_add`: if `v ≤ K + e i` eventually along `l` and `e` tends to
   `0` along `l`, then `v ≤ K`.
 * `ContinuousWithinAt.le_of_forall_gt_le`: a lower bound `X ≤ g ζ` holding for every `ζ > a`
@@ -49,6 +55,7 @@ unchanged, since the escaping branch is eventually dominated by the convergent o
   no limit in `α`.
 * `TauCeti.not_tendsto_nhds_of_continuousAt_comp_eq`: a sequence `ℕ → β` whose image under a
   continuous map `β → α` is unbounded above converges to no limit in `β`.
+* `TauCeti.isOpen_setOf_mem_Ioo_add`: the window `{(a, b) | a < b < a + c}` is open.
 * `TauCeti.inter_closure_subset_setOf_le`: if, inside an open set `U`, a set `Ω` is the strict
   sublevel set `{z | f z < g z}` of two functions continuous on `U`, then inside `U` the closure of
   `Ω` lies in `{z | f z ≤ g z}`. This is the local form of Mathlib's `closure_lt_subset_le`.
@@ -217,6 +224,14 @@ theorem not_tendsto_nhds_of_continuousAt_comp_eq {α β : Type*}
     ¬ Tendsto v atTop (𝓝 b) :=
   fun h ↦ not_tendsto_nhds_of_forall_exists_le hu (g b) ((hg.tendsto.comp h).congr huv)
 
+/-- The window `{(a, b) | a < b < a + c}` of pairs whose second entry lies in the open interval
+of length `c` above the first is open. -/
+theorem isOpen_setOf_mem_Ioo_add {α : Type*} [TopologicalSpace α] [LinearOrder α]
+    [OrderClosedTopology α] [Add α] [ContinuousAdd α] (c : α) :
+    IsOpen {p : α × α | p.2 ∈ Set.Ioo p.1 (p.1 + c)} :=
+  (isOpen_lt continuous_fst continuous_snd).inter
+    (isOpen_lt continuous_snd (continuous_fst.add continuous_const))
+
 /-- If `Ω` agrees with `{z | f z < g z}` on an open set `U` where `f` and `g` are continuous, then
 the points of `U` in the closure of `Ω` satisfy `f z ≤ g z`. This is the local form of Mathlib's
 `closure_lt_subset_le`, as used for a domain described near a boundary point by a defining
@@ -276,3 +291,21 @@ theorem isClosed_le_add_const (d : α) : IsClosed {p : α × α | p.1 ≤ p.2 + 
 end OrderedAddGroup
 
 end TauCeti
+
+/-- The upper closure of a compact set is closed in a space with closed order relation. -/
+theorem IsCompact.isClosed_upperClosure {α : Type*} [TopologicalSpace α] [Preorder α]
+    [OrderClosedTopology α] {K : Set α} (hK : IsCompact K) :
+    IsClosed (upperClosure K : Set α) := by
+  let : CompactSpace K := isCompact_iff_compactSpace.mp hK
+  have hc : IsClosed {p : K × α | (p.1 : α) ≤ p.2} :=
+    isClosed_le (continuous_subtypeVal.comp continuous_fst) continuous_snd
+  have heq : Prod.snd '' {p : K × α | (p.1 : α) ≤ p.2} =
+      (upperClosure K : Set α) := by
+    ext y
+    constructor
+    · rintro ⟨⟨x, z⟩, hxz, rfl⟩
+      exact mem_upperClosure.mpr ⟨x, x.property, hxz⟩
+    · intro hy
+      obtain ⟨x, hx, hxy⟩ := mem_upperClosure.mp hy
+      exact ⟨(⟨x, hx⟩, y), hxy, rfl⟩
+  exact heq ▸ isClosedMap_snd_of_compactSpace _ hc

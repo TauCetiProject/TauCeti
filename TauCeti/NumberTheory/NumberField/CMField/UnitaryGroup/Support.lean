@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Subgroup.Ker
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
 import TauCeti.Data.Set.Image
@@ -55,6 +56,8 @@ By compactness of `K₀`, every open subgroup of `G_f`, such as a level, contain
 * `TauCeti.finiteAdelicUnitaryGroup.range_cut`, `TauCeti.finiteAdelicUnitaryGroup.ker_cut`: the
   cut along `S` has image the elements supported on `S` and kernel the elements trivial on `S`;
   `TauCeti.finiteAdelicUnitaryGroup.continuous_cut`: it is continuous.
+* `TauCeti.finiteAdelicUnitaryGroup.ker_proj_eq_supportedOn_compl_pair`: the kernel of
+  `proj E ι w` is `supportedOn E ι ({w, conj w}ᶜ)`.
 * `TauCeti.finiteAdelicUnitaryGroup.cut_mul_cut_compl`: `g` is the product of its cuts along `S`
   and along the complement of `S`.
 * `TauCeti.finiteAdelicUnitaryGroup.exists_supportedOn_mul_eq`: for every set `S` of finite
@@ -99,6 +102,11 @@ The quasi-reflection `TauCeti.finiteAdelicUnitaryGroup.exists_mem_supportedOn_mu
 `New.SiegelWeil.exists_quasiReflection` in `src/Lib/SiegelWeil/NeighbourLattices.lean` of
 grh-lean (commit `72fead102f663d5c7a407964a13dc0cf9d977207`); here it is obtained as a unitary
 transvection.
+
+`TauCeti.finiteAdelicUnitaryGroup.ker_proj_eq_supportedOn_compl_pair` is adapted from
+`New.isLocalRetraction_ofSplitPlace` in `src/Lib/GaloisRep/BaseChange/CommutingHeckeFamilies.lean`
+of grh-lean (https://github.com/lsernau/grh-lean, commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -119,23 +127,23 @@ variable (E ι) in
 component `g_w` is `1` at every finite place `w ∉ S`. The elements supported on the complement of
 `S` are those trivial on `S`. -/
 def supportedOn (S : Set (HeightOneSpectrum (𝓞 E))) : Subgroup (finiteAdelicUnitaryGroup E ι) :=
-  ⨅ w ∈ Sᶜ, (proj E ι w).ker
+  MonoidHom.kerOn (proj E ι) Sᶜ
 
 /-- `g` is supported on `S` exactly when `g_w = 1` at every finite place `w ∉ S`. -/
 @[simp low]
 theorem mem_supportedOn_iff {S : Set (HeightOneSpectrum (𝓞 E))}
     {g : finiteAdelicUnitaryGroup E ι} :
-    g ∈ supportedOn E ι S ↔ ∀ w ∉ S, proj E ι w g = 1 := by
-  simp only [supportedOn, Subgroup.mem_iInf, MonoidHom.mem_ker, Set.mem_compl_iff]
+    g ∈ supportedOn E ι S ↔ ∀ w ∉ S, proj E ι w g = 1 :=
+  MonoidHom.mem_kerOn
 
 /-- Being supported on a set of places is inherited by larger sets. -/
 theorem supportedOn_mono : Monotone (supportedOn E ι) := fun _ _ hST ↦
-  iInf_le_iInf_of_subset (Set.compl_subset_compl.2 hST)
+  MonoidHom.kerOn_anti (proj E ι) (Set.compl_subset_compl.2 hST)
 
 /-- Every element is supported on the set of all finite places. -/
 @[simp]
 theorem supportedOn_univ : supportedOn E ι Set.univ = ⊤ := by
-  rw [supportedOn, Set.compl_univ, iInf_emptyset]
+  rw [supportedOn, Set.compl_univ, MonoidHom.kerOn_empty]
 
 /-- Only `1` is supported on the empty set of places. -/
 @[simp]
@@ -146,7 +154,7 @@ theorem supportedOn_empty : supportedOn E ι ∅ = ⊥ :=
 /-- An element supported on `S` and on `T` is supported on `S ∩ T`. -/
 theorem supportedOn_inter (S T : Set (HeightOneSpectrum (𝓞 E))) :
     supportedOn E ι (S ∩ T) = supportedOn E ι S ⊓ supportedOn E ι T := by
-  rw [supportedOn, supportedOn, supportedOn, Set.compl_inter, iInf_union]
+  rw [supportedOn, supportedOn, supportedOn, Set.compl_inter, MonoidHom.kerOn_union]
 
 /-- **Quasi-reflections.** Let `u` be a vector of finite adeles vanishing at the places outside
 a set `S`, and let `c` satisfy `c + conj c = conj c * c * (u* u)`. Then the map
@@ -296,6 +304,18 @@ theorem ker_cut {S : Set (HeightOneSpectrum (𝓞 E))} (hS : conjPlace ⁻¹' S 
   · by_cases hw : w ∈ S
     · rw [proj_cut_of_mem hS g hw, h w (Set.notMem_compl_iff.2 hw), map_one]
     · rw [proj_cut_of_notMem hS g hw, map_one]
+
+/-- The kernel of `proj E ι w` consists of the elements of `G_f` supported off
+`{w, w.conjPlace}`. -/
+theorem ker_proj_eq_supportedOn_compl_pair (w : HeightOneSpectrum (𝓞 E)) :
+    (proj E ι w).ker = supportedOn E ι ({w, w.conjPlace}ᶜ) := by
+  ext g
+  simp only [MonoidHom.mem_ker, mem_supportedOn_iff, Set.mem_compl_iff, Set.mem_insert_iff,
+    Set.mem_singleton_iff, not_not]
+  refine ⟨fun h v hv ↦ ?_, fun h ↦ h w (Or.inl rfl)⟩
+  rcases hv with rfl | rfl
+  · exact h
+  · exact (proj_conjPlace_eq_one_iff g w).mpr h
 
 /-- Cutting along the set of all finite places is the identity. -/
 @[simp]
@@ -472,10 +492,7 @@ theorem exists_finset_inf_supportedOn_compl_le_and_forall_iff
   refine ⟨S, hS, fun w ↦ ⟨fun hw ↦ ?_, fun hw ↦ ?_⟩⟩
   · -- If `H` contains the elements of `K₀` supported on `P = {w, conj w}`, then removing `P`
     -- from `S` keeps the defining property: cut an element of `K₀` trivial on `S \ P` along `P`.
-    have hP : conjPlace ⁻¹' {w, w.conjPlace} = {w, w.conjPlace} := by
-      simpa only [← Function.Involutive.image_eq_preimage_symm conjPlace_conjPlace,
-        Set.image_singleton, Set.singleton_union] using
-        Function.Involutive.preimage_union_preimage conjPlace_conjPlace {w}
+    have hP := preimage_conjPlace_pair w
     have hT : integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (↑(S \ {w, w.conjPlace}))ᶜ ≤ H := by
       rintro g ⟨hg₀, hgT⟩
       rw [← cut_mul_cut_compl hP g]

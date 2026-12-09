@@ -199,32 +199,20 @@ theorem IsStableMap.of_pullback {F : PrestableMap q n} (g : T ⟶ S) [Surjective
   -- `Ω'`, the fibre of the base change at the lift, is.
   rw [isStableMap_iff] at hF ⊢
   intro Ω _ _ x
-  -- A point of `Spec Ω ×_S T` and an algebraically closed field `Ω'` over its residue field.
-  obtain ⟨z, -⟩ := (Limits.pullback.fst x g).surjective default
-  let Ω' := AlgebraicClosure ((Limits.pullback x g).residueField z)
-  let e : Spec (.of Ω') ⟶ Limits.pullback x g := (Limits.pullback x g).fromSpecAlgebraicClosure z
-  let : Algebra Ω Ω' := (Spec.preimage (e ≫ Limits.pullback.fst x g)).hom.toAlgebra
-  have ha : Spec.map (CommRingCat.ofHom (algebraMap Ω Ω')) = e ≫ Limits.pullback.fst x g :=
-    Spec.map_preimage _
-  have hcomm : Spec.map (CommRingCat.ofHom (algebraMap Ω Ω')) ≫ x =
-      (e ≫ Limits.pullback.snd x g) ≫ g := by
-    rw [ha]
-    exact (Category.assoc _ _ _).trans <|
-      (congrArg (e ≫ ·) Limits.pullback.condition).trans (Category.assoc _ _ _).symm
+  obtain ⟨Ω', _, _, _, y, hy⟩ := g.exists_comp_eq_specMap_comp_of_surjective x
   rw [← isStableFiber_pullback_iff Ω' (F.pullback x),
     ← isStableFiber_postcomp_iff _ (pullbackLeftPullbackSndIso q x _).hom
       (pullbackLeftPullbackSndIso_hom_snd q x _)]
   refine IsStableFiber.of_iso (pullbackCompIso F x _).symm ?_
   -- The base change depends on the morphism through `HasPullback` instances, so the two
   -- composites to `S` are identified by generalizing rather than by `rw`.
-  have key : ∀ m : Spec (.of Ω') ⟶ S, m = (e ≫ Limits.pullback.snd x g) ≫ g →
-      (F.pullback m).IsStableFiber := by
+  have key : ∀ m : Spec (.of Ω') ⟶ S, m = y ≫ g → (F.pullback m).IsStableFiber := by
     rintro _ rfl
-    have h := hF Ω' (e ≫ Limits.pullback.snd x g)
+    have h := hF Ω' y
     rw [← isStableFiber_postcomp_iff _ (pullbackLeftPullbackSndIso q g _).hom
       (pullbackLeftPullbackSndIso_hom_snd q g _)] at h
     exact h.of_iso (pullbackCompIso F g _)
-  exact key _ hcomm
+  exact key _ hy.symm
 
 /-- For a target locally of finite type, a prestable map is stable exactly when its base change
 along a surjective morphism is. -/

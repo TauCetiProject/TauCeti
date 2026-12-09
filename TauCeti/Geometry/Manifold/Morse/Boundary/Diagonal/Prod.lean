@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.SignedBroken
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.Broken
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Unit
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Pair.ExtremeIndex
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Prod.Integral
@@ -87,9 +87,9 @@ a leaf of the other produces the signs `(-1) ^ ind r₁` and `(-1) ^ ind q₂`, 
 `ind p₁ = ind q₁ + ind r₁` on the support of `Δ₁`. So if the diagonals of the factors are chain maps
 over a commutative ring, so is the diagonal of the product
 (`TauCeti.IsAdaptedPseudoGradient.signedMorseDiagonalMap_comp_signedMorseBoundary_prod`), and the
-integral Morse cup product of the product data satisfies the Leibniz rule; once the three integral
-Morse boundaries of the product also square to zero, it descends to Morse cohomology. On the
-two-torus this reduces the Leibniz rule to that of the circle.
+integral Morse cup product of the product data satisfies the Leibniz rule; for Morse–Smale product
+pseudo-gradients, it descends to Morse cohomology. On the two-torus this reduces the Leibniz rule to
+that of the circle.
 
 **Classes pulled back from the factors.** A linear form `a` on the Morse chains of a function on
 `M` pulls back to `M × N` as `a × ε`, with the augmentation `ε` of the other factor, and a linear
@@ -113,7 +113,8 @@ the chain `[M] × [N]`; on the two-torus they are evaluated in
 ## Main definitions
 
 * `TauCeti.morseCrossProduct`: the cross product of linear forms on Morse chains, with its value
-  `TauCeti.morseCrossProduct_apply_symm_tmul` on cross products of chains.
+  `TauCeti.morseCrossProduct_apply_symm_tmul` on cross products of chains, and its degree
+  `TauCeti.morseCrossProduct_apply_single_eq_zero`.
 
 ## Main results
 
@@ -183,6 +184,12 @@ noncomputable def morseCrossProduct :
 
 variable {f g R hf hg}
 
+/-- The cross product of Morse cochains is the cup product along the identification of the chains
+of the separated sum with the tensor product of the chains of the summands. -/
+theorem morseCrossProduct_def :
+    morseCrossProduct f g R hf hg = (morseChainProdEquiv f g R hf hg).toLinearMap.cupProduct :=
+  (rfl)
+
 /-- **The cross product on a critical point.** The value of `a × b` at the critical point `(p, q)`
 of the separated sum is `a p * b q`. -/
 @[simp]
@@ -205,6 +212,29 @@ theorem morseCrossProduct_apply_symm_tmul (a : (criticalPoints 𝓘(ℝ, E) f �
     morseCrossProduct f g R hf hg a b ((morseChainProdEquiv f g R hf hg).symm (c ⊗ₜ d)) =
       a c * b d := by
   simp [morseCrossProduct, LinearMap.cupProduct_apply]
+
+/-- **The cross product has degree zero.** If `a` is a linear form of degree `k` on the Morse
+chains of `f`, vanishing at the critical points of index other than `k`, and `b` one of degree `l`
+on those of `g`, then `a × b` vanishes at the critical points of the separated sum of index other
+than `k + l`. -/
+theorem morseCrossProduct_apply_single_eq_zero [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
+    (hf' : IsMorse 𝓘(ℝ, E) f) (hg' : IsMorse 𝓘(ℝ, E') g) {k l : ℕ}
+    {a : (criticalPoints 𝓘(ℝ, E) f →₀ R) →ₗ[R] R}
+    (ha : ∀ p : criticalPoints 𝓘(ℝ, E) f, manifoldMorseIndex 𝓘(ℝ, E) f p ≠ k →
+      a (Finsupp.single p 1) = 0)
+    {b : (criticalPoints 𝓘(ℝ, E') g →₀ R) →ₗ[R] R}
+    (hb : ∀ q : criticalPoints 𝓘(ℝ, E') g, manifoldMorseIndex 𝓘(ℝ, E') g q ≠ l →
+      b (Finsupp.single q 1) = 0)
+    {P : criticalPoints 𝓘(ℝ, E × E') (f ∘ Prod.fst + g ∘ Prod.snd)}
+    (hP : manifoldMorseIndex 𝓘(ℝ, E × E') (f ∘ Prod.fst + g ∘ Prod.snd) (P : M × N) ≠ k + l) :
+    morseCrossProduct f g R hf hg a b (Finsupp.single P 1) = 0 := by
+  obtain ⟨⟨p, q⟩, rfl⟩ := (criticalPointsCompFstAddCompSndEquiv f g hf hg).symm.surjective P
+  rw [manifoldMorseIndex_criticalPointsCompFstAddCompSndEquiv_symm
+    (hf'.contMDiff.of_le (by norm_num)) (hg'.contMDiff.of_le (by norm_num))] at hP
+  rw [morseCrossProduct_apply_single]
+  by_cases hp : manifoldMorseIndex 𝓘(ℝ, E) f p = k
+  · rw [hb q (by omega), mul_zero]
+  · rw [ha p hp, zero_mul]
 
 end CrossProduct
 
@@ -1180,8 +1210,8 @@ differentials, `Δ ∘ ∂₀ = (∂₁ ⊗ 1 + ε₁ ⊗ ∂₂) ∘ Δ`, then 
 product fields `((X₀, Y₀); (X₁, Y₁), (X₂, Y₂))` on `M × N`. By
 `signedMorseCupProduct_comp_signedMorseBoundary_eq_iff_signedMorseDiagonalMap_comp_eq`, the
 integral Morse cup product of the product data then satisfies the graded Leibniz rule. When the
-three integral Morse boundaries of the product also square to zero (the hypotheses `hsq₀`, `hsq₁`
-and `hsq₂` of `signedMorseCohomologyCupProduct`), it descends to Morse cohomology. -/
+three product pseudo-gradients are Morse–Smale (the arguments `h₀`, `h₁` and `h₂` of
+`signedMorseCohomologyCupProduct`), it descends to Morse cohomology. -/
 theorem signedMorseDiagonalMap_comp_signedMorseBoundary_prod (R : Type*) [CommRing R]
     (hΔX : hX₀.signedMorseDiagonalMap hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₁ hf₂ R ∘ₗ
         hX₀.signedMorseBoundary 𝔬₀ hf₀ R =

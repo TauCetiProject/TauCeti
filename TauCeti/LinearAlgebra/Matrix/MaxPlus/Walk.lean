@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Algebra.BigOperators.WithTop
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+public import Mathlib.Combinatorics.Quiver.Path.Weight
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Data.Matrix.Mul
+public import Mathlib.LinearAlgebra.Matrix.Irreducible.Defs
 public import Mathlib.Basic.Real.Basic
 public import TauCeti.LinearAlgebra.Matrix.MaxPlus.Basic
 public import TauCeti.LinearAlgebra.Matrix.PathWeight
@@ -22,6 +24,9 @@ weight `A.walkWeight w = ∑ t, A (w t) (w (t + 1))`; it is `⊥` exactly when t
 entry `⊥`. The entry `(i, j)` of the `k`-th max-plus power `mpPow A k` is the largest weight of a
 walk of length `k` from `i` to `j`, and `⊥` when there is no walk of finite weight
 (`Matrix.mpPow_apply`).
+
+The path comparison lemmas connect max-plus powers to additive weights on an arbitrary quiver
+whose arrows include all finite matrix entries.
 
 Consequently `mpPow A k` is finite exactly at the positive entries of the ordinary `k`-th power of
 the real `0/1` pattern matrix `Matrix.mpPattern A` (`1` at the finite entries of `A` and `0` at the
@@ -40,6 +45,8 @@ apply to max-plus matrices.
   length `k` from `i` to `j` uses only finite entries of `A`.
 * `Matrix.mpPow_ne_bot_iff_pow_mpPattern_pos`: `mpPow A k i j` is finite if and only if
   `0 < (mpPattern A ^ k) i j`.
+* `Matrix.isIrreducible_mpPattern_iff`: `mpPattern A` is irreducible if and only if every index
+  reaches every index by a walk of positive length along finite entries.
 
 ## References
 
@@ -106,6 +113,68 @@ theorem mpPow_ne_bot_iff_exists_walk (A : Matrix n n (WithBot R)) (k : ℕ) (i j
       ∀ t : Fin k, A (w t.castSucc) (w t.succ) ≠ ⊥ := by
   simp [mpPow_apply, Finset.sup_eq_bot_iff, ← walkWeight_ne_bot_iff]
 
+/-- A closed walk weighs at most the diagonal entry, at its first vertex, of the max-plus power
+of its length. -/
+theorem cycleWeight_le_mpPow_apply_self (A : Matrix n n (WithBot R)) {k : ℕ}
+    (c : Fin (k + 1) → n) : A.cycleWeight c ≤ A.mpPow (k + 1) (c 0) (c 0) := by
+  rw [cycleWeight_eq_walkWeight, mpPow_apply]
+  exact Finset.le_sup (by
+    simp only [Finset.mem_filter, Finset.mem_univ, Fin.snoc_apply_zero (α := fun _ ↦ n),
+      Fin.snoc_last, and_self])
+
+/-- Each diagonal entry of a positive max-plus power is the weight of a closed walk of that
+length through the index. -/
+theorem exists_cycleWeight_eq_mpPow_apply_self (A : Matrix n n (WithBot R)) (k : ℕ) (i : n) :
+    ∃ c : Fin (k + 1) → n, c 0 = i ∧ A.cycleWeight c = A.mpPow (k + 1) i i := by
+  obtain ⟨w, hw, hweight⟩ := (univ.filter fun w : Fin (k + 2) → n ↦
+    w 0 = i ∧ w (Fin.last (k + 1)) = i).exists_mem_eq_sup ⟨fun _ ↦ i, by simp⟩ A.walkWeight
+  obtain ⟨-, hfirst, hlast⟩ := Finset.mem_filter.mp hw
+  refine ⟨Fin.init w, by simpa [Fin.init] using hfirst, ?_⟩
+  rw [A.cycleWeight_init w (hlast.trans hfirst.symm), mpPow_apply, hweight]
+
+section Quiver
+
+variable [Quiver n]
+
+/-- The additive weight of a quiver path is bounded by the corresponding max-plus power,
+when each arrow is weighted by its matrix entry. -/
+theorem addWeight_le_mpPow (A : Matrix n n (WithBot R))
+    {i j : n} (p : Quiver.Path i j) :
+    p.addWeight (fun {i j} _ ↦ A i j) ≤ mpPow A p.length i j := by
+  induction p with
+  | nil => simp [Quiver.Path.addWeight_nil]
+  | @cons j l p e ih =>
+    rw [Quiver.Path.addWeight_cons, Quiver.Path.length_cons, mpPow_succ, mpMul_apply]
+    exact (add_le_add ih le_rfl).trans
+      (le_sup (f := fun k ↦ mpPow A p.length i k + A k l) (mem_univ j))
+
+omit [IsOrderedAddMonoid R] in
+/-- A finite entry of a max-plus power is attained by a path of that length in any quiver
+containing the finite entries of the matrix as arrows. -/
+theorem exists_path_length_eq_addWeight_eq_mpPow (A : Matrix n n (WithBot R))
+    (hA : ∀ i j, A i j ≠ ⊥ → Nonempty (i ⟶ j))
+    {k : ℕ} {i j : n} (h : mpPow A k i j ≠ ⊥) :
+    ∃ p : Quiver.Path i j, p.length = k ∧ p.addWeight (fun {i j} _ ↦ A i j) = mpPow A k i j := by
+  classical
+  induction k generalizing j with
+  | zero =>
+    have hij : i = j := by simpa [mpOne_apply] using h
+    subst j
+    exact ⟨.nil, rfl, by simp [Quiver.Path.addWeight_nil]⟩
+  | succ k ih =>
+    have : Nonempty n := ⟨i⟩
+    obtain ⟨l, _, hl⟩ := univ.exists_mem_eq_sup univ_nonempty
+      (fun l ↦ mpPow A k i l + A l j)
+    have heq : mpPow A (k + 1) i j = mpPow A k i l + A l j := by
+      simpa [mpPow_succ, mpMul_apply] using hl
+    have hfin : mpPow A k i l ≠ ⊥ ∧ A l j ≠ ⊥ := by
+      simpa [heq, WithBot.add_eq_bot] using h
+    obtain ⟨p, hp, hw⟩ := ih hfin.1
+    obtain ⟨e⟩ := hA l j hfin.2
+    exact ⟨p.cons e, by simp [hp], by simp [Quiver.Path.addWeight_cons, hw, heq]⟩
+
+end Quiver
+
 end Walk
 
 section Pattern
@@ -162,6 +231,13 @@ theorem mpPow_ne_bot_iff_pow_mpPattern_pos (A : Matrix n n (WithBot R)) (k : ℕ
     rw [← Ne, ← Ne, ih, ← mpPattern_apply_pos_iff A l j]
     exact ⟨fun h ↦ mul_pos h.1 h.2, fun h ↦ (pos_and_pos_or_neg_and_neg_of_mul_pos h).resolve_right
       fun h' ↦ (hnonneg i l).not_gt h'.1⟩
+
+/-- The pattern of a max-plus matrix is irreducible if and only if every index, itself included,
+reaches every index by a walk of positive length along finite entries. -/
+theorem isIrreducible_mpPattern_iff (A : Matrix n n (WithBot R)) :
+    (mpPattern A).IsIrreducible ↔ ∀ i j, ∃ k, 0 < k ∧ mpPow A k i j ≠ ⊥ := by
+  simp only [isIrreducible_iff_exists_pow_pos (mpPattern_apply_nonneg A),
+    mpPow_ne_bot_iff_pow_mpPattern_pos, gt_iff_lt]
 
 end Pattern
 

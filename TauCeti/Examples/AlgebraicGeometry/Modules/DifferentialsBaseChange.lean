@@ -27,7 +27,7 @@ forms of two of these maps:
 
 * for a field `k` and the rational function field `k(s)`, with `X = Spec k`: the comparison map
   `k(s) ⊗_k Ω_{k/k} → Ω_{k(s)/k}` is not surjective, since `Ω_{k/k} = 0` while `ds ≠ 0`
-  (`RatFunc.D_X_ne_zero`); `e` kills `ds`; and `b = e ∘ c` is bijective. So a
+  (`TauCeti.RatFunc.D_X_ne_zero`); `e` kills `ds`; and `b = e ∘ c` is bijective. So a
   base-change map with target the differentials over `R` would not be an isomorphism;
 * for `ℤ → 𝔽₂` and `X = 𝔸¹_ℤ`: `b` sends `1 ⊗ dT` to `dT`, and `e` is already bijective, as
   `Ω_{𝔽₂/ℤ} = 0`.

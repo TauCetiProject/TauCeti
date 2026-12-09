@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Augmentation
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Integral
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count
 
 /-!
 # The augmentation of the integral Morse complex

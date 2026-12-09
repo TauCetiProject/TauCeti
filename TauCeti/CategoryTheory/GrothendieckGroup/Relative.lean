@@ -9,7 +9,7 @@ public import TauCeti.CategoryTheory.GrothendieckGroup.Split
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.EssentiallySmall
 public import TauCeti.CategoryTheory.Preadditive.UnipotentCommutator
 
-import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
+import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Biproducts
 
 /-!
 # The relative Grothendieck group of a functor
@@ -60,7 +60,8 @@ split, as all short exact sequences of finitely generated projective modules do.
   two identity triples).
 * `TauCeti.RelativeK0 T`: the relative group, with class map `TauCeti.RelativeK0.of`.
 * `TauCeti.RelativeK0.AdditiveInvariant T G`: the functions on triples that factor through
-  `K₀(T)`, and `TauCeti.RelativeK0.lift` the homomorphism they induce.
+  `K₀(T)`, and `TauCeti.RelativeK0.lift` the bijection between them and homomorphisms out of
+  `K₀(T)`.
 * `TauCeti.RelativeK0.toSplitK0`: the difference map `K₀(T) → K₀(C)`.
 * `TauCeti.RelativeK0.tripleMap` and `TauCeti.RelativeK0.map`: the functor of triples and the
   homomorphism `K₀(T) → K₀(T')` induced by functors `F : C ⥤ C'`, `G : D ⥤ D'` and a natural
@@ -72,15 +73,18 @@ split, as all short exact sequences of finitely generated projective modules do.
 
 * `TauCeti.RelativeK0.of_tripleBiprod` and `TauCeti.RelativeK0.of_trans`: the defining
   relations, with their consequences `TauCeti.RelativeK0.of_refl` (`(P, id, P) = 0`),
-  `TauCeti.RelativeK0.of_symm` (`(Q, α⁻¹, P) = -(P, α, Q)`) and `TauCeti.RelativeK0.of_mapIso`
-  (`(P, T γ, Q) = 0` for every isomorphism `γ : P ≅ Q`).
+  `TauCeti.RelativeK0.of_symm` (`(Q, α⁻¹, P) = -(P, α, Q)`), `TauCeti.RelativeK0.of_mapIso`
+  (`(P, T γ, Q) = 0` for every isomorphism `γ : P ≅ Q`), `TauCeti.RelativeK0.of_conjugate`
+  (`(Q, σ β σ⁻¹, Q) = (P, β, P)` for every isomorphism `σ : T P ≅ T Q`) and
+  `TauCeti.RelativeK0.of_biprod_refl` (`(P ⊞ S, α ⊞ id, Q ⊞ S) = (P, α, Q)`). The first
+  relation is also stated with the direct sum written out, as `TauCeti.RelativeK0.of_biprod_mk`.
 * `TauCeti.RelativeK0.exists_eq_of`: every element of `K₀(T)` is the class of a single triple.
 * `TauCeti.RelativeK0.of_trans_commutatorElement_trans`: commutators of automorphisms have
   trivial class.
 * `TauCeti.RelativeK0.of_eq_add_of_inl_comp_eq_of_comp_snd_eq`: the relation for triangular
   isomorphisms, with the unipotent case
   `TauCeti.RelativeK0.of_eq_zero_of_inl_comp_eq_of_comp_snd_eq`.
-* `TauCeti.RelativeK0.liftEquiv`: the universal property.
+* `TauCeti.RelativeK0.lift`: the universal property.
 * `TauCeti.RelativeK0.splitK0Map_comp_toSplitK0_eq_zero`: the composite `K₀(T) → K₀(C) → K₀(D)`
   vanishes.
 * `TauCeti.RelativeK0.subsingleton_of_fullyFaithful`: `K₀(T) = 0` for a fully faithful `T`; in
@@ -394,6 +398,32 @@ theorem of_mapIso {P Q : C} (γ : P ≅ Q) : (of ⟨P, Q, T.mapIso γ⟩ : Relat
   rw [of_congr (mkIso (x := ⟨P, Q, T.mapIso γ⟩) (y := ⟨Q, Q, Iso.refl _⟩) γ (Iso.refl Q)),
     of_refl]
 
+/-- Conjugating the automorphism `β` of a triple `(P, β, P)` by an isomorphism `σ : T P ≅ T Q`
+does not change its class, even when `σ` is not the image of an isomorphism of `C`. -/
+@[simp]
+theorem of_conjugate {P Q : C} (σ : T.obj P ≅ T.obj Q) (β : T.obj P ≅ T.obj P) :
+    (of ⟨Q, Q, σ.symm ≪≫ β ≪≫ σ⟩ : RelativeK0 T) = of ⟨P, P, β⟩ := by
+  rw [of_trans, of_trans, of_symm]
+  abel
+
+/-- The direct-sum relation for triples written out: the class of `(P ⊞ P', α ⊞ α', Q ⊞ Q')`,
+with `α ⊞ α'` read through the identifications `T (X ⊞ Y) ≅ T X ⊞ T Y`, is the sum of the classes
+of `(P, α, Q)` and `(P', α', Q')`. -/
+theorem of_biprod_mk {P Q P' Q' : C} (α : T.obj P ≅ T.obj Q) (α' : T.obj P' ≅ T.obj Q') :
+    (of ⟨P ⊞ P', Q ⊞ Q', T.mapBiprod P P' ≪≫ biprod.mapIso α α' ≪≫
+      (T.mapBiprod Q Q').symm⟩ : RelativeK0 T) = of ⟨P, Q, α⟩ + of ⟨P', Q', α'⟩ :=
+  -- The triple on the left is `tripleBiprod T (P, α, Q) (P', α', Q')`, by the definition of
+  -- `tripleBiprod`.
+  of_tripleBiprod ⟨P, Q, α⟩ ⟨P', Q', α'⟩
+
+/-- Adding the identity triple `(S, id, S)` does not change the class of a triple `(P, α, Q)`:
+`(P ⊞ S, α ⊞ id, Q ⊞ S) = (P, α, Q)`, with `α ⊞ id` read through the identifications
+`T (X ⊞ Y) ≅ T X ⊞ T Y`. -/
+theorem of_biprod_refl {P Q : C} (α : T.obj P ≅ T.obj Q) (S : C) :
+    (of ⟨P ⊞ S, Q ⊞ S, T.mapBiprod P S ≪≫ biprod.mapIso α (Iso.refl _) ≪≫
+      (T.mapBiprod Q S).symm⟩ : RelativeK0 T) = of ⟨P, Q, α⟩ := by
+  rw [of_biprod_mk, of_refl, add_zero]
+
 /-- The classes of triples generate the relative group. -/
 theorem closure_range_of : AddSubgroup.closure (Set.range (of : T ⊡ T → RelativeK0 T)) = ⊤ :=
   PresentedK0.closure_range_of
@@ -431,7 +461,7 @@ section Lift
 variable (T) in
 /-- An additive invariant for the relative group: a function on triples, constant on isomorphism
 classes, additive on direct sums and additive under composition. These are exactly the data that
-factor through `TauCeti.RelativeK0 T`; see `TauCeti.RelativeK0.liftEquiv`. -/
+factor through `TauCeti.RelativeK0 T`; see `TauCeti.RelativeK0.lift`. -/
 @[ext]
 structure AdditiveInvariant (G : Type*) [AddCommGroup G] where
   /-- The value of the invariant on a triple. -/
@@ -458,9 +488,17 @@ private noncomputable def AdditiveInvariant.toPresented (a : AdditiveInvariant T
     · rw [transRelation_def, map_sub, map_sub, freeLift_freeOf a.map_iso,
         freeLift_freeOf a.map_iso, freeLift_freeOf a.map_iso, a.map_trans, sub_sub, sub_self]
 
-/-- The homomorphism out of the relative group induced by an additive invariant. -/
-noncomputable def lift (a : AdditiveInvariant T G) : RelativeK0 T →+ G :=
-  PresentedK0.lift a.toPresented
+/-- The universal property of the relative group: additive invariants with values in `G`
+correspond bijectively to additive homomorphisms `RelativeK0 T →+ G`. -/
+noncomputable def lift : AdditiveInvariant T G ≃ (RelativeK0 T →+ G) where
+  toFun a := PresentedK0.lift a.toPresented
+  invFun f :=
+    { obj := fun x ↦ f (of x)
+      map_iso := fun _ _ e ↦ by rw [of_congr e]
+      map_tripleBiprod := fun x y ↦ by rw [of_tripleBiprod, map_add]
+      map_trans := fun α β ↦ by rw [of_trans, map_add] }
+  left_inv a := by ext x; exact PresentedK0.lift_of a.toPresented x
+  right_inv f := hom_ext fun x ↦ PresentedK0.lift_of _ x
 
 @[simp]
 lemma lift_of (a : AdditiveInvariant T G) (x : T ⊡ T) : lift a (of x) = a.obj x :=
@@ -472,24 +510,9 @@ theorem lift_unique (a : AdditiveInvariant T G) (f : RelativeK0 T →+ G)
     (hf : ∀ x : T ⊡ T, f (of x) = a.obj x) : f = lift a :=
   hom_ext fun x ↦ by rw [hf, lift_of]
 
-/-- The universal property of the relative group: additive invariants with values in `G`
-correspond bijectively to additive homomorphisms `RelativeK0 T →+ G`. -/
-noncomputable def liftEquiv : AdditiveInvariant T G ≃ (RelativeK0 T →+ G) where
-  toFun := lift
-  invFun f :=
-    { obj := fun x ↦ f (of x)
-      map_iso := fun _ _ e ↦ by rw [of_congr e]
-      map_tripleBiprod := fun x y ↦ by rw [of_tripleBiprod, map_add]
-      map_trans := fun α β ↦ by rw [of_trans, map_add] }
-  left_inv a := by ext x; exact lift_of a x
-  right_inv f := (lift_unique _ f fun _ ↦ rfl).symm
-
 @[simp]
-lemma liftEquiv_apply (a : AdditiveInvariant T G) : liftEquiv a = lift a := (rfl)
-
-@[simp]
-lemma liftEquiv_symm_apply_obj (f : RelativeK0 T →+ G) (x : T ⊡ T) :
-    ((liftEquiv (T := T) (G := G)).symm f).obj x = f (of x) := (rfl)
+lemma lift_symm_apply_obj (f : RelativeK0 T →+ G) (x : T ⊡ T) :
+    ((lift (T := T) (G := G)).symm f).obj x = f (of x) := (rfl)
 
 end Lift
 
@@ -787,6 +810,14 @@ noncomputable def map : RelativeK0 T →+ RelativeK0 T' :=
 @[simp]
 lemma map_of (x : T ⊡ T) : map F G e (of x) = of ((tripleMap F G e).obj x) :=
   PresentedK0.map_of _ _ x
+
+/-- The map induced by a commuting square sends the class of `(P, α, Q)` to the class of
+`(F P, e_Q ∘ G α ∘ e_P⁻¹, F Q)`. -/
+lemma map_of_mk {P Q : C} (α : T.obj P ≅ T.obj Q) :
+    map F G e (of ⟨P, Q, α⟩) = of ⟨F.obj P, F.obj Q, (e.app P).symm ≪≫ G.mapIso α ≪≫ e.app Q⟩ :=
+  -- The image triple `(tripleMap F G e).obj (P, α, Q)` is this triple by the definition of
+  -- `tripleMap`.
+  map_of F G e _
 
 /-- The difference maps are natural: the map induced by a commuting square, followed by the
 difference map of `T'`, is the difference map of `T` followed by the map induced by `F`. -/

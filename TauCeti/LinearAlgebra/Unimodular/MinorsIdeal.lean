@@ -36,6 +36,8 @@ Over a finite commutative ring this counts the solutions of two linear congruenc
 
 * `Module.IsUnimodular.minorsIdeal_span_pair_le_iff`: for a unimodular `u`, `J(u, w) ≤ I` if and
   only if `w ≡ c • u` modulo `I` for some `c`.
+* `Module.IsUnimodular.natCard_minorsIdeal_span_pair_le_eq_mul`: for a unimodular `u`, there are
+  `#(R ⧸ I) · #I ^ #ι` vectors `w` with `J(u, w) ≤ I`.
 * `Module.IsUnimodular.exists_mem_dotProduct_eq_and_eq_iff`: the image of `a ↦ (a ⬝ᵥ u, a ⬝ᵥ w)`
   on the vectors with coordinates in an ideal `K`.
 * `Module.IsUnimodular.card_mem_dotProduct_eq_zero_and_eq_zero_mul` and
@@ -87,6 +89,40 @@ theorem minorsIdeal_span_pair_le_iff {u : ι → R} (hu : IsUnimodular R u) (w :
     rw [SetLike.mem_coe]
     convert h using 1
     ring
+
+/-- **Counting the vectors near a multiple of a unimodular vector.** For a unimodular `u` and an
+ideal `I`, the vectors `w` with `J(u, w) ≤ I` are the `c • u + t` with `t ∈ Iᶥ`, where `c` is
+determined modulo `I`; so there are `#(R ⧸ I) · #I ^ #ι` of them. -/
+theorem natCard_minorsIdeal_span_pair_le_eq_mul {u : ι → R} (hu : IsUnimodular R u)
+    (I : Ideal R) :
+    Nat.card {w : ι → R // (Submodule.span R {u, w}).minorsIdeal 2 ≤ I} =
+      Nat.card (R ⧸ I) * Nat.card I ^ Nat.card ι := by
+  let π := Ideal.Quotient.mk I
+  -- The map `(c, t) ↦ c • u + t`, through a chosen representative of the class `c`.
+  let f : (R ⧸ I) × (ι → I) → {w : ι → R // (Submodule.span R {u, w}).minorsIdeal 2 ≤ I} :=
+    fun ct ↦ ⟨fun j ↦ ct.1.out * u j + ct.2 j,
+      (hu.minorsIdeal_span_pair_le_iff _).mpr ⟨ct.1.out, fun j ↦ by simp⟩⟩
+  have hf : Function.Bijective f := by
+    constructor
+    · rintro ⟨c, t⟩ ⟨c', t'⟩ h
+      have hw (j : ι) : c.out * u j + t j = c'.out * u j + t' j :=
+        congrFun (congrArg Subtype.val h) j
+      -- Modulo `I` this reads `c • π(u) = c' • π(u)`, and `π(u)` is unimodular, so `c = c'`.
+      obtain ⟨g, hg⟩ := Module.isUnimodular_iff.mp (hu.ringHom_comp π)
+      have hcu : c • (π ∘ u) = c' • (π ∘ u) := funext fun j ↦ by
+        simpa [π, Ideal.Quotient.eq_zero_iff_mem.mpr (t j).property,
+          Ideal.Quotient.eq_zero_iff_mem.mpr (t' j).property] using congrArg π (hw j)
+      have hc : c = c' := by simpa [hg] using congrArg g hcu
+      subst hc
+      exact Prod.ext rfl (funext fun j ↦ Subtype.ext (add_left_cancel (hw j)))
+    · rintro ⟨w, hw⟩
+      obtain ⟨c, hc⟩ := (hu.minorsIdeal_span_pair_le_iff w).mp hw
+      have hcI : c - (π c).out ∈ I := Ideal.Quotient.eq.mp (Ideal.Quotient.mk_out (π c)).symm
+      refine ⟨(π c, fun j ↦ ⟨w j - (π c).out * u j, ?_⟩), Subtype.ext (funext fun j ↦ ?_)⟩
+      · convert I.add_mem (hc j) (I.mul_mem_right (u j) hcI) using 1
+        ring
+      · simp [f]
+  rw [← Nat.card_congr (Equiv.ofBijective f hf), Nat.card_prod, Nat.card_fun]
 
 end Finite
 

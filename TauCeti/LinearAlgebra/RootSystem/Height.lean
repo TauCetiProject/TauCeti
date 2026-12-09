@@ -128,15 +128,26 @@ theorem height_eq_one_iff [CharZero R] (b : P.Base) {i : ι} :
 
 /-- **A map constant on the simple roots is the height acting on that constant.** Over a
 coefficient ring of characteristic zero, where the height of a root is defined, an additive
-homomorphism `g` from the weight space to an additive commutative group that takes the value `c` on
-every simple root sends each root `α` to `ht(α) • c`. -/
-theorem apply_root_eq_height_zsmul [CharZero R] (b : P.Base) {F A : Type*} [AddCommGroup A]
-    [FunLike F M A] [AddMonoidHomClass F M A] (g : F) {c : A}
+homomorphism `g` from the weight space that takes the value `c` on every simple root sends each
+root `α` to `ht(α) • c`. As for `map_zsmul`, the target `A` need only be a subtraction monoid: it
+need not be commutative, nor a group. -/
+theorem apply_root_eq_height_zsmul [CharZero R] (b : P.Base) {F A : Type*}
+    [SubtractionMonoid A] [FunLike F M A] [AddMonoidHomClass F M A] (g : F) {c : A}
     (hg : ∀ j ∈ b.support, g (P.root j) = c) (i : ι) :
     g (P.root i) = b.height i • c := by
   obtain ⟨f, -, -, hf⟩ := b.exists_root_eq_sum_int i
-  rw [hf, map_sum, b.height_eq_sum hf, Finset.sum_smul]
-  exact Finset.sum_congr rfl fun j hj ↦ by rw [map_zsmul, hg j hj]
+  rw [hf, b.height_eq_sum hf]
+  -- `A` need not be commutative, so add the simple roots in one at a time; `ℤ`-multiples of
+  -- `c = g αⱼ` add up because those of `αⱼ` do.
+  suffices ∀ s ⊆ b.support, g (∑ j ∈ s, f j • P.root j) = (∑ j ∈ s, f j) • c from this _ le_rfl
+  classical
+  intro s hs
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert j s hj ih =>
+    rw [Finset.sum_insert hj, Finset.sum_insert hj, map_add,
+      ih ((Finset.subset_insert j s).trans hs), ← hg j (hs (Finset.mem_insert_self j s)),
+      ← map_zsmul g, ← map_zsmul g, add_zsmul, map_add]
 
 section Reflection
 

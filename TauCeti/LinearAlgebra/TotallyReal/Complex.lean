@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Prod
 public import TauCeti.LinearAlgebra.TotallyReal.Basic
 public import TauCeti.LinearAlgebra.Complex.RealForm
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
+import TauCeti.LinearAlgebra.TotallyReal.Finrank
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
@@ -47,6 +48,8 @@ conjugate-linear involution.
   transitively on maximal totally real subspaces.
 * `TauCeti.IsMaximalTotallyReal.isMaximalTotallyReal_prod`: a direct sum of maximal totally real
   subspaces is maximal totally real in the product of the ambient complex modules.
+* `TauCeti.IsMaximalTotallyReal.isMaximalTotallyReal_pi`: the same for the product of a family of
+  maximal totally real subspaces.
 * `LinearMap.isBaseChange_complex_of_isMaximalTotallyReal`: an injective real-linear map onto a
   maximal totally real subspace is a complexification.
 * `LinearMap.conjugationOfMaximalTotallyReal`: the conjugate-linear involution whose fixed locus
@@ -138,27 +141,9 @@ theorem isCompl_range_pi_smulRight_iff {v w : ι → ℂ} :
 complex number is uniquely `a + i b` with `a, b` real. -/
 theorem isMaximalTotallyReal_span_one :
     IsMaximalTotallyReal ((LinearMap.lsmul ℂ ℂ Complex.I).restrictScalars ℝ)
-      (Submodule.span ℝ {(1 : ℂ)}) := by
-  have hmap : (Submodule.span ℝ {(1 : ℂ)}).map
-      ((LinearMap.lsmul ℂ ℂ Complex.I).restrictScalars ℝ) = Submodule.span ℝ {Complex.I} := by
-    rw [Submodule.map_span, Set.image_singleton]
-    simp
-  rw [isMaximalTotallyReal_iff, hmap]
-  constructor
-  · rw [Submodule.disjoint_def]
-    intro z hz hz'
-    obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 hz
-    obtain ⟨b, hb⟩ := Submodule.mem_span_singleton.1 hz'
-    have := congrArg Complex.re hb
-    simp only [Complex.real_smul, Complex.mul_re, Complex.ofReal_re, Complex.I_re, mul_zero,
-      Complex.ofReal_im, Complex.I_im, mul_one, sub_self] at this
-    simp [← this]
-  · rw [codisjoint_iff, eq_top_iff]
-    intro z _
-    refine Submodule.mem_sup.2 ⟨z.re • 1,
-      Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _),
-      z.im • Complex.I, Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _), ?_⟩
-    apply Complex.ext <;> simp
+      (Submodule.span ℝ {(1 : ℂ)}) :=
+  isMaximalTotallyReal_span_singleton (by ext; simp [← mul_assoc]) Complex.finrank_real_complex
+    one_ne_zero
 
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] [Module ℂ E] [IsScalarTower ℝ ℂ E]
   {L : Submodule ℝ E}
@@ -529,6 +514,18 @@ theorem isMaximalTotallyReal_prod
     IsMaximalTotallyReal ((LinearMap.lsmul ℂ (E × E') Complex.I).restrictScalars ℝ) (L.prod M) := by
   rw [LinearMap.lsmul_restrictScalars_prodMap Complex.I]
   exact hL.prod hM
+
+/-- **A product of maximal totally real subspaces is maximal totally real.** The product
+`Submodule.pi Set.univ L` of a family of maximal totally real subspaces `L i` of complex modules
+`E i` is maximal totally real for multiplication by `i` on `∀ i, E i`. -/
+theorem isMaximalTotallyReal_pi {ι : Type*} {E : ι → Type*} [∀ i, AddCommGroup (E i)]
+    [∀ i, Module ℝ (E i)] [∀ i, Module ℂ (E i)] [∀ i, IsScalarTower ℝ ℂ (E i)]
+    {L : (i : ι) → Submodule ℝ (E i)}
+    (hL : ∀ i, IsMaximalTotallyReal ((LinearMap.lsmul ℂ (E i) Complex.I).restrictScalars ℝ) (L i)) :
+    IsMaximalTotallyReal ((LinearMap.lsmul ℂ (∀ i, E i) Complex.I).restrictScalars ℝ)
+      (Submodule.pi Set.univ L) := by
+  rw [LinearMap.lsmul_restrictScalars_piMap Complex.I]
+  exact IsMaximalTotallyReal.pi hL
 
 end IsMaximalTotallyReal
 

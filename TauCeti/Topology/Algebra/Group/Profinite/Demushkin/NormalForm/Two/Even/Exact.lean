@@ -131,7 +131,6 @@ private theorem exists_continuousMulEquiv_apply_head_mul_map_succ_succ (α : ℤ
       (isProP_freeProP 2 (Fin (k + 2))).padicPow (freeProPGen 2 (k + 2) 0) (2 + α) *
         labuteComm (freeProPGen 2 (k + 2) 0) (freeProPGen 2 (k + 2) 1) *
         demushkinWordNeTwo q k fun i ↦ freeProPGen 2 (k + 2) (i + 2) := by
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   set E : freeProP 2 (Fin (k + 2)) ≃ₜ* freeProP 2 (Fin (k + 2)) :=
     finSuccExtend (finSuccExtend e') with hE_def
   have hE0 : E (freeProPGen 2 (k + 2) 0) = freeProPGen 2 (k + 2) 0 :=
@@ -174,7 +173,6 @@ theorem exists_continuousMulEquiv_apply_eq_padicPow_mul_labuteComm_mul_demushkin
         e r = (isProP_freeProP 2 (Fin n)).padicPow (freeProPGen 2 n 0) (2 + α) *
           labuteComm (freeProPGen 2 n 0) (freeProPGen 2 n 1) *
           demushkinWordNeTwo q (n - 2) fun i ↦ freeProPGen 2 n (i + 2) := by
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   rcases Nat.eq_zero_or_pos n with rfl | hn0
   · -- Rank zero: the free pro-`2` group on no generators is trivial.
     exact ⟨ContinuousMulEquiv.refl _, 0, 0, dvd_zero _, Or.inl rfl, Subsingleton.elim _ _⟩
@@ -229,7 +227,6 @@ theorem exists_continuousMulEquiv_apply_eq_padicPow_mul_labuteComm_mul_demushkin
         e r = (isProP_freeProP 2 (Fin n)).padicPow (freeProPGen 2 n 0) (2 + α) *
           labuteComm (freeProPGen 2 n 0) (freeProPGen 2 n 1) *
           demushkinWordNeTwo q (n - 2) fun i ↦ freeProPGen 2 n (i + 2) := by
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   have hr := hG.mem_proPFrattini_of_presentedProP_singleton
   -- A Demushkin group has positive rank, so `n ≥ 2`.
   have hn0 : 0 < n := by

@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.RoughPath.Sewing
+public import TauCeti.Analysis.RoughPath.Sewing.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.MetricSpace.Holder
 
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Topology.MetricSpace.Holder
 
 /-!
 # The Young integral
@@ -33,6 +34,10 @@ differentiable and `Y` is continuous, the Young integral is the Riemann integral
 
 * `TauCeti.youngIntegral`: the Young integral `∫_s^t Y dX`; `TauCeti.youngIntegral_self`: it
   vanishes on degenerate intervals.
+* `TauCeti.youngIntegral_add` and `TauCeti.youngIntegral_smul`: linearity in the integrand
+  when the dyadic sums converge.
+* `TauCeti.tendsto_dyadicSum_youngIntegral`: the convergence needed for these linearity laws
+  holds under Young’s Hölder hypotheses.
 * `TauCeti.norm_youngIncrement_defect_le`: the defect bound for Hölder paths.
 * `TauCeti.youngIntegral_holder`: Young's theorem in Hölder form, additivity and the error bound.
 * `TauCeti.norm_apply_sub_sub_intervalIntegral_le` and
@@ -44,6 +49,8 @@ differentiable and `Y` is continuous, the Young integral is the Riemann integral
 * `TauCeti.youngIntegral_eq_intervalIntegral_of_hasDerivAt` and
   `TauCeti.youngIntegral_eq_intervalIntegral`: the Young integral of a `C¹` integrator is the
   Riemann integral.
+* `TauCeti.youngIntegral_add_youngIntegral_eq_mul_sub`: integration by parts for real paths with
+  Hölder exponents summing to more than one, `∫_s^t Y dX + ∫_s^t X dY = X t * Y t - X s * Y s`.
 
 ## References
 
@@ -83,6 +90,26 @@ theorem youngIntegral_self (X : ℝ → E) (Y : ℝ → E →L[𝕜] F) (s : ℝ
   rw [youngIntegral_def, sewing_def]
   exact (tendsto_const_nhds.congr fun n ↦ by simp [dyadicSum_def]).limUnder_eq
 
+/-- The Young integral of `Y + Z` is the sum of the Young integrals of `Y` and `Z`
+when both dyadic Riemann–Stieltjes sums converge on the given endpoints. -/
+theorem youngIntegral_add {X : ℝ → E} {Y Z : ℝ → E →L[𝕜] F} {s t : ℝ}
+    (hY : Tendsto (dyadicSum (fun u v ↦ Y u (X v - X u)) s t) atTop
+      (𝓝 (youngIntegral X Y s t)))
+    (hZ : Tendsto (dyadicSum (fun u v ↦ Z u (X v - X u)) s t) atTop
+      (𝓝 (youngIntegral X Z s t))) :
+    youngIntegral X (Y + Z) s t = youngIntegral X Y s t + youngIntegral X Z s t := by
+  simp only [youngIntegral_def] at hY hZ ⊢
+  simpa only [Pi.add_def, add_apply] using sewing_add hY hZ
+
+/-- The Young integral of `c • Y` is `c` times the Young integral of `Y` when the dyadic
+Riemann–Stieltjes sums of `Y` converge on the given endpoints. -/
+theorem youngIntegral_smul {X : ℝ → E} {Y : ℝ → E →L[𝕜] F} {s t : ℝ} (c : 𝕜)
+    (hY : Tendsto (dyadicSum (fun u v ↦ Y u (X v - X u)) s t) atTop
+      (𝓝 (youngIntegral X Y s t))) :
+    youngIntegral X (c • Y) s t = c • youngIntegral X Y s t := by
+  simp only [youngIntegral_def] at hY ⊢
+  simpa only [Pi.smul_def, smul_apply] using sewing_smul c hY
+
 /-- The defect of the Young increments of an `α`-Hölder `X` and a `β`-Hölder `Y` on `[a, b]` is
 at most `Cx Cy (t - s) ^ (α + β)`. -/
 theorem norm_youngIncrement_defect_le {a b : ℝ} {Cx Cy α β : ℝ≥0} {X : ℝ → E}
@@ -108,6 +135,17 @@ theorem norm_youngIncrement_defect_le {a b : ℝ} {Cx Cy α β : ℝ≥0} {X : �
       have hY' : ‖Y s - Y u‖ ≤ Cy * (t - s) ^ (β : ℝ) := hYn.trans (by gcongr)
       exact mul_le_mul hY' (hXn.trans (by gcongr)) (norm_nonneg _) ((norm_nonneg _).trans hY')
     _ = Cx * Cy * ((t - s) ^ (α : ℝ) * (t - s) ^ (β : ℝ)) := by ring
+
+/-- The dyadic Riemann–Stieltjes sums converge to `youngIntegral X Y s t` for Hölder paths
+`X`, `Y` on `[a, b]` with exponents summing to more than one and `a ≤ s ≤ t ≤ b`. -/
+theorem tendsto_dyadicSum_youngIntegral [CompleteSpace F] {a b : ℝ} {Cx Cy α β : ℝ≥0}
+    {X : ℝ → E} {Y : ℝ → E →L[𝕜] F} (hαβ : 1 < (α : ℝ) + β)
+    (hX : HolderOnWith Cx α X (Icc a b)) (hY : HolderOnWith Cy β Y (Icc a b))
+    {s t : ℝ} (hs : a ≤ s) (hst : s ≤ t) (ht : t ≤ b) :
+    Tendsto (dyadicSum (fun u v ↦ Y u (X v - X u)) s t) atTop (𝓝 (youngIntegral X Y s t)) := by
+  rw [youngIntegral_def]
+  exact tendsto_dyadicSum_sewing hαβ
+    (fun _ _ _ hu huv hvw hw ↦ norm_youngIncrement_defect_le hX hY hu huv hvw hw) hs hst ht
 
 /-- **Young's theorem**, Hölder form: if `X` is `α`-Hölder with constant `Cx` and `Y` is `β`-Hölder
 with constant `Cy` on `[a, b]`, with `α + β > 1`, then the Young integral is additive on `[a, b]`
@@ -256,5 +294,37 @@ theorem youngIntegral_eq_intervalIntegral {a b : ℝ} {X : ℝ → E} {Y : ℝ �
     (hX.continuous_deriv le_rfl).continuousOn (hY.mono (Icc_subset_Icc hs ht))
 
 end Consistency
+
+/-- Integration by parts for real Young integrals on an ordered interval `[s, t]`: if `X` and
+`Y` are Hölder with exponents summing to more than one, the sum of the two Young integrals
+is the increment of their product. Scalar integrands act by `ContinuousLinearMap.mul ℝ ℝ`. -/
+theorem youngIntegral_add_youngIntegral_eq_mul_sub {X Y : ℝ → ℝ} {s t : ℝ} {Cx Cy α β : ℝ≥0}
+    (hst : s ≤ t) (hαβ : 1 < (α : ℝ) + β) (hX : HolderOnWith Cx α X (Icc s t))
+    (hY : HolderOnWith Cy β Y (Icc s t)) :
+    youngIntegral X (fun r ↦ ContinuousLinearMap.mul ℝ ℝ (Y r)) s t +
+      youngIntegral Y (fun r ↦ ContinuousLinearMap.mul ℝ ℝ (X r)) s t = X t * Y t - X s * Y s := by
+  have hmul {Z : ℝ → ℝ} {C γ : ℝ≥0} (hZ : HolderOnWith C γ Z (Icc s t)) :
+      HolderOnWith C γ (fun r ↦ ContinuousLinearMap.mul ℝ ℝ (Z r)) (Icc s t) := by
+    simpa only [Function.comp_def, ContinuousLinearMap.coe_mulₗᵢ] using
+      (ContinuousLinearMap.mulₗᵢ ℝ ℝ).isometry.comp_holderOnWith hZ
+  obtain ⟨hXYadd, hXYerr⟩ := youngIntegral_holder hαβ hX (hmul hY)
+  obtain ⟨hYXadd, hYXerr⟩ := youngIntegral_holder (by rwa [add_comm]) hY (hmul hX)
+  let Ξ (u v : ℝ) := Y u * (X v - X u) + X u * (Y v - Y u)
+  trans sewing Ξ s t
+  · refine eq_sewing (Ξ := Ξ) (I := fun u v ↦
+      youngIntegral X (fun r ↦ ContinuousLinearMap.mul ℝ ℝ (Y r)) u v +
+        youngIntegral Y (fun r ↦ ContinuousLinearMap.mul ℝ ℝ (X r)) u v)
+      (K := (Cx * Cy + Cy * Cx) / (1 - 2 ^ (1 - ((α : ℝ) + β)))) hαβ ?_ ?_ le_rfl hst le_rfl
+    · intro u v w hu huv hvw hw
+      rw [hXYadd u v w hu huv hvw hw, hYXadd u v w hu huv hvw hw, add_add_add_comm]
+    · intro u v hu huv hv
+      simp only [ContinuousLinearMap.mul_apply', add_comm (β : ℝ) α] at hYXerr
+      simpa only [Ξ, ContinuousLinearMap.mul_apply', add_div, add_mul, add_sub_add_comm] using
+        norm_add_le_of_le (hXYerr u v hu huv hv) (hYXerr u v hu huv hv)
+  · refine (eq_sewing (Ξ := Ξ) (I := fun u v ↦ X v * Y v - X u * Y u)
+      (K := (Cx : ℝ) * Cy) hαβ (fun _ _ _ _ _ _ _ ↦ by abel) ?_ le_rfl hst le_rfl).symm
+    intro u v hu huv hv
+    simpa only [Ξ, Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr huv)] using
+      HolderOnWith.norm_mul_increment_sub_le hX hY ⟨hu, huv.trans hv⟩ ⟨hu.trans huv, hv⟩
 
 end TauCeti

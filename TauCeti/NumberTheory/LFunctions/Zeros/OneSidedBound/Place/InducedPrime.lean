@@ -7,9 +7,9 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.OfInt
-public import TauCeti.NumberTheory.NumberField.FinitePlace.PadicEmbedding
+public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Embedding
 public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
-import TauCeti.Data.ZMod.Pow
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Galois
 import TauCeti.NumberTheory.NumberField.AutomorphismAction
 import TauCeti.NumberTheory.NumberField.Cyclotomic.InertCongruence
 import TauCeti.RingTheory.Frobenius
@@ -71,18 +71,14 @@ theorem hostPadicPrime_mul_placeOfInt_neg_pow_of_odd (P : Parameters) (s : ℕ) 
     have hsplit := P.legendreSym_eq_one_of_dvd_q₁ h
     rw [hp] at hsplit
     omega
-  have hunit : IsUnit (a : ZMod (P.q₁ s)) := by
+  have hunit : IsUnit (a : ZMod P.q₀) := by
     simpa only [a, Int.cast_neg, Int.cast_natCast] using
-      ((ZMod.isUnit_iff_coprime (p ^ j) (P.q₁ s)).mpr (hcop.pow_left j)).neg
+      ((ZMod.isUnit_iff_coprime (p ^ j) P.q₀).mpr
+        ((hcop.coprime_dvd_right (P.q₀_dvd_q₁ s)).pow_left j)).neg
   have hroot : σ (P.hostRoot s) = (P.hostRoot s ^ (p ^ j))⁻¹ := by
-    have hlabel := P.val_placeOfInt_of_isUnit s ((P.isUnit_intCast_q₁_iff s a).mp hunit)
-    dsimp only [σ, E]
-    rw [autEquivPow_apply_of_pow_eq_one _ (P.irreducible_cyclotomic_baseField s) _
-      (P.isPrimitiveRoot_hostRoot s).pow_eq_one, MulEquiv.apply_symm_apply, hlabel]
-    dsimp only [a]
-    rw [Int.cast_neg, Int.cast_natCast,
-      TauCeti.pow_val_neg (P.isPrimitiveRoot_hostRoot s).pow_eq_one,
-      TauCeti.pow_val_natCast (P.isPrimitiveRoot_hostRoot s).pow_eq_one]
+    simpa only [σ, E, ite_eq_left hunit, a, zpow_neg, zpow_natCast] using
+      P.autEquivPow_symm_placeOfInt_apply s (P.irreducible_cyclotomic_baseField s) (a := a)
+        (P.isPrimitiveRoot_hostRoot s).pow_eq_one
   -- The Frobenius congruence makes the signed step followed by conjugation preserve `Q`.
   have hpQ : (p : 𝓞 E) ∈ Q := by
     dsimp only [Q, hostPadicPrime_def]
@@ -106,7 +102,7 @@ theorem hostPadicPrime_mul_placeOfInt_neg_pow_of_odd (P : Parameters) (s : ℕ) 
   rw [← hpartner]
   ext z
   rw [Ideal.mem_inv_pointwise_smul_iff, mem_hostPadicPrime_iff]
-  simp only [Q, mem_hostPadicPrime_iff, P.hostEmbedding_mul_apply,
+  simp only [Q, mem_hostPadicPrime_iff, P.hostEmbedding_apply, map_mul, AlgEquiv.mul_apply,
     RingOfIntegers.coe_eq_algebraMap, NumberField.algebraMap_smul_eq_apply,
     AlgEquiv.restrictScalars_apply, σ, E]
 
