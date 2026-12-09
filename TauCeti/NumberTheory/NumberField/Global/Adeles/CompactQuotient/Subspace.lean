@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient
-import TauCeti.GroupTheory.QuotientGroup.Basic
+import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # Compactness of the adelic quotient of a rational subspace
@@ -152,6 +152,6 @@ instance compactSpace_adelicPoints_quotient (Z : Submodule K (ι → K)) [Finite
     Set.eq_univ_of_forall fun x ↦
       let ⟨y, hy, hxy⟩ := hcover x
       ⟨x - y, hxy, y, hy, sub_add_cancel x y⟩
-  exact ⟨QuotientAddGroup.image_mk_eq_univ_iff.mpr hCZ ▸ hC.image QuotientAddGroup.continuous_mk⟩
+  exact QuotientAddGroup.compactSpace_of_isCompact_add_eq_univ hC hCZ
 
 end Submodule
