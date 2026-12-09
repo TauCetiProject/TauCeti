@@ -57,14 +57,16 @@ namespace Nat.Partition
 
 variable {ℓ : ℕ}
 
+/-- The square of a number prime to `6` is `1` modulo `24`. -/
+private theorem sq_modEq_one_of_coprime_six (hℓ : ℓ.Coprime 6) : ℓ ^ 2 ≡ 1 [MOD 24] := by
+  have := Int.twentyFour_dvd_sq_sub_one_of_isCoprime (Nat.isCoprime_iff_coprime.mpr hℓ)
+  exact (Nat.modEq_iff_dvd.mpr (by exact_mod_cast this)).symm
+
 /-- The offset at an even power `ℓ ^ (2 a + 2)` satisfies `24 δ = 1 + 23 ℓ ^ (2 a + 2)`. -/
 theorem twentyFour_mul_progressionOffset_pow_two_mul_add_two (hℓ : ℓ.Coprime 6) (h1 : 1 < ℓ)
     (a : ℕ) : 24 * progressionOffset (ℓ ^ (2 * a + 2)) = 1 + 23 * ℓ ^ (2 * a + 2) := by
   refine twentyFour_mul_progressionOffset_eq (Nat.one_lt_pow (by omega) h1) (by norm_num) ?_
-  have h : ℓ ^ 2 ≡ 1 [MOD 24] := by
-    have := Int.twentyFour_dvd_sq_sub_one_of_isCoprime (Nat.isCoprime_iff_coprime.mpr hℓ)
-    exact (Nat.modEq_iff_dvd.mpr (by exact_mod_cast this)).symm
-  replace h := h.pow (a + 1)
+  have h := (sq_modEq_one_of_coprime_six hℓ).pow (a + 1)
   rw [one_pow, ← pow_mul, show 2 * (a + 1) = 2 * a + 2 by ring] at h
   exact Nat.dvd_of_mod_eq_zero (by rw [Nat.ModEq] at h; omega)
 
@@ -72,9 +74,7 @@ theorem twentyFour_mul_progressionOffset_pow_two_mul_add_two (hℓ : ℓ.Coprime
 `24 m + 1 = ℓ ^ 2` and `0 < m < ℓ`. -/
 private theorem decimationExponent_spec (hℓ : ℓ.Coprime 6) (h1 : 1 < ℓ) (h23 : ℓ ≤ 23) :
     24 * ((ℓ ^ 2 - 1) / 24) + 1 = ℓ ^ 2 ∧ 0 < (ℓ ^ 2 - 1) / 24 ∧ (ℓ ^ 2 - 1) / 24 < ℓ := by
-  have h : ℓ ^ 2 ≡ 1 [MOD 24] := by
-    have := Int.twentyFour_dvd_sq_sub_one_of_isCoprime (Nat.isCoprime_iff_coprime.mpr hℓ)
-    exact (Nat.modEq_iff_dvd.mpr (by exact_mod_cast this)).symm
+  have h := sq_modEq_one_of_coprime_six hℓ
   have h2 : 1 < ℓ ^ 2 := Nat.one_lt_pow (by norm_num) h1
   have h3 : ℓ ^ 2 ≤ 23 * ℓ := by nlinarith
   rw [Nat.ModEq] at h
@@ -94,12 +94,8 @@ theorem twentyFour_mul_progressionOffset_pow_two_mul_add_one (hℓ : ℓ.Coprime
     (h23 : ℓ ≤ 23) (a : ℕ) :
     24 * progressionOffset (ℓ ^ (2 * a + 1)) = 1 + (24 - ℓ) * ℓ ^ (2 * a + 1) := by
   refine twentyFour_mul_progressionOffset_eq (Nat.one_lt_pow (by omega) h1) (by omega) ?_
-  have hsq : ℓ ^ 2 ≡ 1 [MOD 24] := by
-    have := (decimationExponent_spec hℓ h1 h23).1
-    rw [Nat.ModEq]
-    omega
   have h : ℓ ^ (2 * a + 1) ≡ ℓ [MOD 24] := by
-    simpa [pow_succ, pow_mul] using (hsq.pow a).mul_right ℓ
+    simpa [pow_succ, pow_mul] using ((sq_modEq_one_of_coprime_six hℓ).pow a).mul_right ℓ
   have h' := (h.mul_left (24 - ℓ)).add_left 1
   rw [one_add_twentyFour_sub_mul_self hℓ h1 h23] at h'
   exact (Nat.modEq_zero_iff_dvd.mp (h'.trans (Nat.modEq_zero_iff_dvd.mpr (dvd_mul_right _ _))))
@@ -179,6 +175,23 @@ theorem etaRatioSeries_mul_formalQPochhammerTail :
   rw [etaRatioSeries, mul_assoc _ (partCountGenFun 1), partCountGenFun_mul_formalQPochhammerTail,
     mul_one]
 
+/-- The eta quotient has no coefficients below its leading exponent `m = (ℓ ^ 2 - 1) / 24`. -/
+theorem coeff_etaRatioSeries_of_lt {n : ℕ} (hn : n < (ℓ ^ 2 - 1) / 24) :
+    coeff n (etaRatioSeries R ℓ) = 0 := by
+  simp [etaRatioSeries, mul_assoc, coeff_X_pow_mul', hn.not_ge]
+
+/-- The eta quotient has leading term `X ^ m` with `m = (ℓ ^ 2 - 1) / 24`. -/
+theorem coeff_etaRatioSeries_self : coeff ((ℓ ^ 2 - 1) / 24) (etaRatioSeries R ℓ) = 1 := by
+  simp [etaRatioSeries, mul_assoc, coeff_X_pow_mul', constantCoeff_expand]
+
+/-- The eta quotient commutes with changing the coefficient ring. -/
+@[simp]
+theorem map_etaRatioSeries {S : Type*} [CommRing S] (f : R →+* S) :
+    map f (etaRatioSeries R ℓ) = etaRatioSeries S ℓ := by
+  rw [etaRatioSeries, etaRatioSeries, map_mul, ← progressionGenFun_one, map_progressionGenFun,
+    progressionGenFun_one]
+  simp
+
 /-- The decimation sequence starts at `1`. -/
 @[simp]
 theorem etaDecimation_zero : etaDecimation R ℓ 0 = 1 := by
@@ -196,6 +209,16 @@ theorem etaDecimation_two_mul_add_two (a : ℕ) :
     etaDecimation R ℓ (2 * a + 2) = cartier R ℓ 0 (etaDecimation R ℓ (2 * a + 1)) := by
   rw [etaDecimation]
   simp
+
+/-- The decimation sequence commutes with changing the coefficient ring. -/
+@[simp]
+theorem map_etaDecimation {S : Type*} [CommRing S] (f : R →+* S) (r : ℕ) :
+    map f (etaDecimation R ℓ r) = etaDecimation S ℓ r := by
+  induction r with
+  | zero => simp
+  | succ r ih =>
+    rw [etaDecimation, etaDecimation, map_cartier]
+    split_ifs <;> simp [ih]
 
 /-! ### The decimation identities -/
 
@@ -279,6 +302,10 @@ theorem etaDecimation_two_mul_add_two_eq (hℓ : ℓ.Coprime 6) (h1 : 1 < ℓ) (
     etaDecimation R ℓ (2 * a + 2) =
       X * formalQPochhammerTail 1 * progressionGenFun R (ℓ ^ (2 * a + 2)) :=
   etaDecimation_two_mul_add_two_eq_of hℓ h1 h23 a (etaDecimation_two_mul_add_one_eq hℓ h1 h23 a)
+
+/-- For `ℓ = 11` the eta quotient starts at `X ^ 5`. -/
+example : coeff 5 (etaRatioSeries ℤ 11) = 1 ∧ ∀ n < 5, coeff n (etaRatioSeries ℤ 11) = 0 :=
+  ⟨coeff_etaRatioSeries_self, fun _ hn ↦ coeff_etaRatioSeries_of_lt hn⟩
 
 /-- For `ℓ = 11` the first extraction starts at `p(6) X`, since `δ(11) = 6`. -/
 example : coeff 1 (etaDecimation ℤ 11 1) = Fintype.card (Nat.Partition 6) := by

@@ -70,6 +70,13 @@ theorem constantCoeff_cartier (q r : ℕ) (F : PowerSeries R) :
     constantCoeff (cartier R q r F) = F.coeff r := by
   simp [← coeff_zero_eq_constantCoeff_apply]
 
+/-- Cartier operators commute with changing the coefficient semiring. -/
+@[simp]
+theorem map_cartier {S : Type*} [Semiring S] (f : R →+* S) (q r : ℕ) (F : PowerSeries R) :
+    map f (cartier R q r F) = cartier S q r (map f F) := by
+  ext n
+  simp
+
 /-- The residue-zero Cartier operator of modulus one is the identity. -/
 @[simp]
 theorem cartier_one_zero : cartier R 1 0 = LinearMap.id := by
