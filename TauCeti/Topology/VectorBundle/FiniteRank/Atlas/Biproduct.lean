@@ -294,34 +294,6 @@ noncomputable def whitneyInr (A D : FiniteRankAtlas 𝕜 X) : D ⟶ whitneySum A
       (splitCoords (𝕜 := 𝕜) (A.rank x) (D.rank x)).symm.toLinearMap.comp
         (LinearMap.inr 𝕜 (A.Fiber x) (D.Fiber x)) := (rfl)
 
-/-- Composing the first inclusion with the first projection is the identity on `A`. -/
-@[reassoc (attr := simp)] theorem whitneyInl_fst (A D : FiniteRankAtlas 𝕜 X) :
-    whitneyInl A D ≫ whitneyFst A D = 𝟙 A := by
-  apply hom_ext; intro x; apply LinearMap.ext; intro v
-  exact congrArg Prod.fst
-    ((splitCoords (𝕜 := 𝕜) (M := 𝕜) (A.rank x) (D.rank x)).apply_symm_apply (v, 0))
-
-/-- Composing the first inclusion with the second projection is zero. -/
-@[reassoc (attr := simp)] theorem whitneyInl_snd (A D : FiniteRankAtlas 𝕜 X) :
-    whitneyInl A D ≫ whitneySnd A D = 0 := by
-  apply hom_ext; intro x; apply LinearMap.ext; intro v
-  exact congrArg Prod.snd
-    ((splitCoords (𝕜 := 𝕜) (M := 𝕜) (A.rank x) (D.rank x)).apply_symm_apply (v, 0))
-
-/-- Composing the second inclusion with the first projection is zero. -/
-@[reassoc (attr := simp)] theorem whitneyInr_fst (A D : FiniteRankAtlas 𝕜 X) :
-    whitneyInr A D ≫ whitneyFst A D = 0 := by
-  apply hom_ext; intro x; apply LinearMap.ext; intro w
-  exact congrArg Prod.fst
-    ((splitCoords (𝕜 := 𝕜) (M := 𝕜) (A.rank x) (D.rank x)).apply_symm_apply (0, w))
-
-/-- Composing the second inclusion with the second projection is the identity on `D`. -/
-@[reassoc (attr := simp)] theorem whitneyInr_snd (A D : FiniteRankAtlas 𝕜 X) :
-    whitneyInr A D ≫ whitneySnd A D = 𝟙 D := by
-  apply hom_ext; intro x; apply LinearMap.ext; intro w
-  exact congrArg Prod.snd
-    ((splitCoords (𝕜 := 𝕜) (M := 𝕜) (A.rank x) (D.rank x)).apply_symm_apply (0, w))
-
 /-- Fibrewise form of `whitneyInl_fst`: the first block of an included first-summand vector is the
 vector itself. -/
 theorem fiberMap_whitneyFst_fiberMap_whitneyInl (A D : FiniteRankAtlas 𝕜 X) (x : X)
@@ -343,6 +315,26 @@ the vector itself. -/
 theorem fiberMap_whitneySnd_fiberMap_whitneyInr (A D : FiniteRankAtlas 𝕜 X) (x : X)
     (w : D.Fiber x) : (whitneySnd A D).fiberMap x ((whitneyInr A D).fiberMap x w) = w :=
   congrArg Prod.snd ((splitCoords (𝕜 := 𝕜) (M := 𝕜) (A.rank x) (D.rank x)).apply_symm_apply (0, w))
+
+/-- Composing the first inclusion with the first projection is the identity on `A`. -/
+@[reassoc (attr := simp)] theorem whitneyInl_fst (A D : FiniteRankAtlas 𝕜 X) :
+    whitneyInl A D ≫ whitneyFst A D = 𝟙 A :=
+  hom_ext fun x ↦ LinearMap.ext (fiberMap_whitneyFst_fiberMap_whitneyInl A D x)
+
+/-- Composing the first inclusion with the second projection is zero. -/
+@[reassoc (attr := simp)] theorem whitneyInl_snd (A D : FiniteRankAtlas 𝕜 X) :
+    whitneyInl A D ≫ whitneySnd A D = 0 :=
+  hom_ext fun x ↦ LinearMap.ext (fiberMap_whitneySnd_fiberMap_whitneyInl A D x)
+
+/-- Composing the second inclusion with the first projection is zero. -/
+@[reassoc (attr := simp)] theorem whitneyInr_fst (A D : FiniteRankAtlas 𝕜 X) :
+    whitneyInr A D ≫ whitneyFst A D = 0 :=
+  hom_ext fun x ↦ LinearMap.ext (fiberMap_whitneyFst_fiberMap_whitneyInr A D x)
+
+/-- Composing the second inclusion with the second projection is the identity on `D`. -/
+@[reassoc (attr := simp)] theorem whitneyInr_snd (A D : FiniteRankAtlas 𝕜 X) :
+    whitneyInr A D ≫ whitneySnd A D = 𝟙 D :=
+  hom_ext fun x ↦ LinearMap.ext (fiberMap_whitneySnd_fiberMap_whitneyInr A D x)
 
 /-- The variable-rank Whitney sum equipped with its four canonical projections and inclusions. -/
 -- Expose the point projection so the types of the four legs reduce to `whitneySum A D`.
