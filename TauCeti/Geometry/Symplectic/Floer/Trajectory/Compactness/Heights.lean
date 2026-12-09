@@ -68,8 +68,8 @@ the total energy of a neck is needed. The results are in the namespace
   subsequence, if the solutions converge to a limit `g₀` far out which tends to an orbit `x₀`,
   then `x₀ = x₁` without heights, and otherwise the lowest level starts at `x₀`, consecutive
   levels meet and the highest ends at `x₁`
-  (`exists_pos_forall_exists_strictMono_heights_of_floer_Ioi`). The energy concentrating at
-  bounded heights stays with the limit `g₀`.
+  (`exists_pos_forall_exists_strictMono_heights_of_floer_Ioi`). Since the heights tend to
+  infinity, energy concentrating at bounded heights is not attributed to any level.
 
 Convergence is only used at `t = 0`, which determines an orbit. Compare
 `TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking`, where the same matching is
@@ -756,8 +756,9 @@ finitely many heights `σ i n`, `i < m`, such that:
 
 The heights are chosen where the energy along `(a, ∞)` concentrates
 (`TauCeti.exists_strictMono_forall_tendsto_atTop_and_le_measure_Ioo_imp_exists_abs_sub_le`), so
-that energy concentrating at bounded heights stays with the limit `g₀`, and the necks between `g₀`
-and the levels, and between consecutive levels, stay near single orbits. -/
+that the necks between `g₀` and the levels, and between consecutive levels, stay near single
+orbits. Since the heights tend to infinity, energy concentrating at bounded heights is not
+attributed to any level, and the statement says nothing about the energy of `g₀`. -/
 theorem exists_pos_forall_exists_strictMono_heights_of_floer_Ioi
     (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry H))
     (hHper : Periodic H 1)
