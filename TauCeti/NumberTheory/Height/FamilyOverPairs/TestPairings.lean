@@ -93,14 +93,13 @@ theorem heightLe_sq_div_inner_self_of_test_pairings
     ring
   · exact add_le_add_right (hbudget S hS) _
 
-/-- The inverse ratio of normalized squared norms has height bounded by the cost of the
-reference norm, twice the cost of the inverse auxiliary ratios, twice the archimedean cost of the
-clearing scalar and the total local cost. Multiplying by a natural-number modulus to a
-nonnegative power incurs no extra cost, even at primes dividing the modulus. -/
-theorem heightLe_normalized_inner_self_ratio_of_test_pairings
+/-- The family `n₀ / ⟪v_ι, v_ι⟫` has height at most `C + 2 * A + 2 * α + B`: the cost `C` of
+`n₀`, twice the cost `A` of the inverse auxiliary ratios `a_ι⁻¹`, twice the archimedean cost `α`
+of the clearing scalar, and the total local cost `B` of the two tests. A further natural-number
+factor, such as a power of a norm, costs nothing (`HeightLe.natCast_mul`). -/
+theorem heightLe_div_inner_self_of_test_pairings
     {E : PrimePadicIso → Type*} [∀ ι, NormedAddCommGroup (E ι)] [∀ ι, InnerProductSpace ℂ (E ι)]
     {v : ∀ ι, E ι} {a : PrimePadicIso → ℝ} {c n₀ : ℂ} {α B C A : ℝ} {e b : ℕ → ℝ}
-    (N : PrimePadicIso → ℕ) (d : ℕ)
     (hc : c ≠ 0) (hσ : ∀ σ : ℂ ≃+* ℂ, ‖σ c‖ ≤ exp α)
     (htest : ∀ ι, ∃ x y : E ι,
       ‖ι.iso (c * a ι)‖ * exp (-e ι.prime) ≤ ‖ι.iso ⟪x, v ι⟫_ℂ‖ ∧
@@ -109,17 +108,15 @@ theorem heightLe_normalized_inner_self_ratio_of_test_pairings
     (hbudget : ∀ S : Finset ℕ, (∀ p ∈ S, p.Prime) → ∑ p ∈ S, (b p + 2 * e p) ≤ B)
     (href : HeightLe (fun _ ↦ n₀) C) (haux : HeightLe (fun ι ↦ (a ι : ℂ)⁻¹) A)
     (ha : ∀ ι, v ι ≠ 0 → a ι ≠ 0) :
-    HeightLe (fun ι ↦ (N ι : ℂ) ^ d * (n₀ / ⟪v ι, v ι⟫_ℂ)) (C + 2 * A + 2 * α + B) := by
+    HeightLe (fun ι ↦ n₀ / ⟪v ι, v ι⟫_ℂ) (C + 2 * A + 2 * α + B) := by
   have hq := heightLe_sq_div_inner_self_of_test_pairings hc hσ htest hbudget
-  have hr : HeightLe (fun ι ↦ n₀ / ⟪v ι, v ι⟫_ℂ) (C + 2 * A + 2 * α + B) := by
-    refine (href.mul ((haux.pow 2).mul hq)).mono (by push_cast; linarith) fun ι ↦ ?_
-    by_cases hv : v ι = 0
-    · simp [hv]
-    have hann : (a ι : ℂ) ≠ 0 := by exact_mod_cast ha ι hv
-    have heq : n₀ * ((a ι : ℂ)⁻¹ ^ 2 * ((a ι : ℂ) ^ 2 / ⟪v ι, v ι⟫_ℂ)) =
-        n₀ / ⟪v ι, v ι⟫_ℂ := by
-      field_simp [hann]
-    simp only [Pi.mul_apply, Pi.pow_apply, heq, le_refl]
-  simpa only [Nat.cast_pow] using hr.natCast_mul (fun ι ↦ N ι ^ d)
+  refine (href.mul ((haux.pow 2).mul hq)).mono (by push_cast; linarith) fun ι ↦ ?_
+  by_cases hv : v ι = 0
+  · simp [hv]
+  have hann : (a ι : ℂ) ≠ 0 := by exact_mod_cast ha ι hv
+  have heq : n₀ * ((a ι : ℂ)⁻¹ ^ 2 * ((a ι : ℂ) ^ 2 / ⟪v ι, v ι⟫_ℂ)) =
+      n₀ / ⟪v ι, v ι⟫_ℂ := by
+    field_simp [hann]
+  simp only [Pi.mul_apply, Pi.pow_apply, heq, le_refl]
 
 end TauCeti.PrimePadicIso
