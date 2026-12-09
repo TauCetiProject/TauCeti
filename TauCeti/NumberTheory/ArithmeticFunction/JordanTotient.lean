@@ -157,12 +157,14 @@ theorem jordanTotient_pos {k : ℕ} (hk : k ≠ 0) {n : ℕ} (hn : n ≠ 0) : 0 
     exact inv_lt_one_of_one_lt₀ hp1
   exact_mod_cast h ▸ hpos
 
-/-- For `k ≥ 2` the Euler product `∏_{p ∣ n} (1 - p⁻ᵏ)` is at least `1 / 2` for `n ≠ 0`: it
-dominates the telescoping product `∏_{2 ≤ m ≤ n} (1 - m⁻²) = (n + 1) / (2 n)`. -/
+/-- For `k ≥ 2` the Euler product `∏_{p ∣ n} (1 - p⁻ᵏ)` is at least `1 / 2`: for `n ≠ 0` it
+dominates the telescoping product `∏_{2 ≤ m ≤ n} (1 - m⁻²) = (n + 1) / (2 n)`, and for `n = 0`
+it is the empty product. -/
 theorem one_half_le_prod_primeFactors_one_sub_inv_pow {K : Type*} [Field K] [LinearOrder K]
-    [IsStrictOrderedRing K] {k : ℕ} (hk : 2 ≤ k) {n : ℕ} (hn : n ≠ 0) :
+    [IsStrictOrderedRing K] {k : ℕ} (hk : 2 ≤ k) (n : ℕ) :
     (1 / 2 : K) ≤ ∏ p ∈ n.primeFactors, (1 - ((p : K) ^ k)⁻¹) := by
-  obtain ⟨M, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  rcases n with _ | M
+  · norm_num
   -- the factors `1 - m⁻²` for `2 ≤ m ≤ M + 1` lie in `[0, 1]`
   have hfac {m : ℕ} (hm : m ∈ Finset.Icc 2 (M + 1)) :
       0 ≤ 1 - ((m : K) ^ 2)⁻¹ ∧ 1 - ((m : K) ^ 2)⁻¹ ≤ 1 := by
@@ -188,7 +190,7 @@ theorem one_half_le_prod_primeFactors_one_sub_inv_pow {K : Type*} [Field K] [Lin
           (pow_le_pow_right₀ hp1 hk)) 1
 
 /-- For `k ≥ 2`, Jordan's totient function `J_k n` is at least half of `n ^ k`; equivalently, the
-Euler product `∏_{p ∣ n} (1 - p⁻ᵏ)` is at least `1 / 2` for `n ≠ 0`
+Euler product `∏_{p ∣ n} (1 - p⁻ᵏ)` is at least `1 / 2`
 (`ArithmeticFunction.one_half_le_prod_primeFactors_one_sub_inv_pow`). -/
 theorem pow_le_two_mul_jordanTotient {k : ℕ} (hk : 2 ≤ k) (n : ℕ) :
     (n : ℤ) ^ k ≤ 2 * jordanTotient k n := by
@@ -196,7 +198,7 @@ theorem pow_le_two_mul_jordanTotient {k : ℕ} (hk : 2 ≤ k) (n : ℕ) :
   · simp [zero_pow (by omega : k ≠ 0)]
   have hq : (n : ℚ) ^ k ≤ 2 * (jordanTotient k n : ℚ) := by
     rw [jordanTotient_eq_prod k hn]
-    nlinarith [one_half_le_prod_primeFactors_one_sub_inv_pow (K := ℚ) hk hn,
+    nlinarith [one_half_le_prod_primeFactors_one_sub_inv_pow (K := ℚ) hk n,
       pow_nonneg (Nat.cast_nonneg (α := ℚ) n) k]
   exact_mod_cast hq
 

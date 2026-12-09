@@ -72,7 +72,9 @@ theorem closure_range_eq_top_iff [NeZero N] {ι : Type*} (y : ι → ZMod N) :
       have hx : Nat.card H • (⟨y i, AddSubgroup.subset_closure ⟨i, rfl⟩⟩ : H) = 0 :=
         card_nsmul_eq_zero'
       rw [Nat.cast_mul, natCast_zmod_val, ← nsmul_eq_mul]
-      exact congrArg Subtype.val hx
+      -- push the equation `|H| • y i = 0` in `H` down to `ZMod N` along the coercion
+      have hv := congrArg Subtype.val hx
+      rwa [AddSubgroup.coe_nsmul, ZeroMemClass.coe_zero] at hv
     rw [natCast_eq_zero_iff] at hc
     exact Nat.dvd_of_mul_dvd_mul_left Nat.card_pos ((dvd_of_eq hN).trans hc)
 
