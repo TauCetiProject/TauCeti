@@ -45,6 +45,9 @@ supported in that fibre (`TauCeti.cubicalChainModuleLinearMap_injective`,
 `TauCeti.range_cubicalChainModuleLinearMap_moorePathBetweenToMoorePathFrom`). Since the inclusion
 commutes with the concatenation of loops in front (`TauCeti.MoorePathBetween.toMoorePathFrom_smul`),
 the push-forward is linear over `C_*(Ω_b B; R)` (`TauCeti.cubicalChainModuleLinearMap_smul`).
+Every path from `b` ends in its path component, so every chain of `P_b B` is supported on the paths
+ending in any set containing that component
+(`TauCeti.cubicalChainModuleSupportedIn_endpoint_preimage_eq_top`).
 
 A map `φ : B → B'` with `φ b = b'` sends the Moore paths from `b` to those from `b'`
 (`TauCeti.MoorePathFrom.map`), compatibly with the action of the loops. So pushing chains forward
@@ -120,6 +123,15 @@ theorem range_cubicalChainModuleLinearMap_moorePathBetweenToMoorePathFrom {G : T
       cubicalChainModuleSupportedIn H R (MoorePathFrom.endpoint B b ⁻¹' {c}) := by
   rw [← MoorePathBetween.range_toMoorePathFrom]
   exact range_cubicalChainModuleLinearMap MoorePathBetween.isEmbedding_toMoorePathFrom.isInducing
+
+variable (H R) in
+/-- If `C` contains the path component of `b`, every path from `b` ends in `C`, so every chain on
+the based path space is supported on the paths ending in `C`. -/
+theorem cubicalChainModuleSupportedIn_endpoint_preimage_eq_top {C : Set B}
+    (hC : pathComponent b ⊆ C) :
+    cubicalChainModuleSupportedIn H R (MoorePathFrom.endpoint B b ⁻¹' C) = ⊤ := by
+  rw [Set.eq_univ_of_forall (s := MoorePathFrom.endpoint B b ⁻¹' C) fun γ ↦
+    hC (MoorePathFrom.endpoint_mem_pathComponent γ), cubicalChainModuleSupportedIn_univ]
 
 /-! ### The chains on the based path space along a map -/
 
