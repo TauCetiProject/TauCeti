@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Boundary
+public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Boundary.Basic
 import TauCeti.Geometry.Manifold.Morse.Stable.Stratum
 import TauCeti.Topology.Order.OrderClosed
 
@@ -23,7 +23,7 @@ the composition maps `L(x, z) × L(z, y) → L(x, y)`
 boundary is assembled from faces, the images of these maps, in the way that representing chain
 systems of fundamental classes require
 (`TauCeti.TwistingChainSystem.exists_isRepresenting_of_subsingleton_units`), refining the
-point-set facts of `TauCeti.Geometry.Manifold.Morse.Stable.Broken.Boundary`.
+point-set facts of `TauCeti.Geometry.Manifold.Morse.Stable.Broken.Boundary.Basic`.
 
 * Every point of `∂L(x, y)` is the concatenation, at its first break `z`, of an unbroken
   trajectory and a broken one
@@ -62,7 +62,7 @@ hypotheses `hj`, `hιj`, `hU` and `hUι` of
 spaces, and `hUA` follows from the injectivity of concatenation. Of its other hypotheses, the
 charts on the unbroken trajectories hold in every index difference
 (`IsMorseSmale.nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary`, in
-`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Boundary`), the charts on the boundary hold in
+`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Boundary.Basic`), the charts on the boundary hold in
 index difference at most three, and its collar in index difference at most two. In index difference
 at most two:
 
