@@ -11,8 +11,6 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Generator
 public import TauCeti.QuantumGroups.QuantumInteger.Basic
 public import TauCeti.RingTheory.GradedAlgebra.Generators
 
-import Mathlib.LinearAlgebra.Eigenspace.Basic
-
 /-!
 # The full torus action on Lusztig's half
 
@@ -111,21 +109,13 @@ theorem halfTorusAction_of_mem_wordSpan (y : Y) {ν : I →₀ ℕ} {x : H}
     (hx : x ∈ GradedAlgebra.wordSpan K (halfGenerator χ hχ) (fun i => Finsupp.single i 1) ν) :
     halfTorusAction D hq (Multiplicative.ofAdd y) x =
       q ^ D.pairing (Finsupp.linearCombination ℕ D.root ν) y • x := by
-  let t := halfTorusAction D hq (Multiplicative.ofAdd y)
-  let e (ν : I →₀ ℕ) := q ^ D.pairing (Finsupp.linearCombination ℕ D.root ν) y
-  have hw (l : List I) : t (l.map (halfGenerator χ hχ)).prod =
-      e (l.map (fun i => Finsupp.single i 1)).sum • (l.map (halfGenerator χ hχ)).prod := by
-    induction l with
-    | nil => simp [e]
-    | cons i l ih =>
-      simp only [List.map_cons, List.prod_cons, List.sum_cons, map_mul, ih, t,
-        halfTorusAction_generator, e, map_add, Finsupp.linearCombination_single, one_smul,
-        LinearMap.add_apply, zpow_add₀ hq, smul_mul_smul_comm]
-  have hle : GradedAlgebra.wordSpan K (halfGenerator χ hχ)
-      (fun i => Finsupp.single i 1) ν ≤ Module.End.eigenspace t.toLinearMap (e ν) :=
-    (GradedAlgebra.wordSpan_le_iff _ _).mpr fun l hl =>
-      Module.End.mem_eigenspace_iff.mpr (hl ▸ hw l)
-  exact Module.End.mem_eigenspace_iff.mp (hle hx)
+  let ψ : AddChar (I →₀ ℕ) K :=
+    { toFun := fun μ => q ^ D.pairing (Finsupp.linearCombination ℕ D.root μ) y
+      map_zero_eq_one' := by simp
+      map_add_eq_mul' := fun μ μ' => by simp [zpow_add₀ hq] }
+  rw [← AlgEquiv.coe_toAlgHom, halfTorusAction_toAlgHom]
+  exact (halfScale χ hχ (torusScale D q (-y))).apply_eq_smul_of_mem_wordSpan ψ
+    (fun i => by simp [ψ, halfScale_generator, torusScale_apply]) hx
 
 /-- At a generic parameter the torus acts trivially exactly on directions that annihilate all
 simple roots. -/
