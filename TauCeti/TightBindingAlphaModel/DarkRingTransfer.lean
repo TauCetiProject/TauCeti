@@ -12,9 +12,18 @@ import Mathlib.Algebra.Order.Star.Real
 # Soft-coupling attenuation and the dark-ring transfer matrix
 
 For a dimensionless coupling `κ ≥ 0` the soft-coupling attenuation factor is
-`softCoupling κ = 1 / (1 + κ) ∈ (0, 1]`, and the dark-ring transfer matrix on an index type `ι`
-is the matrix `softCoupling κ • vecMulVec v v`, of rank at most one (exactly one when `v ≠ 0`).
-It is positive semidefinite.
+`softCoupling κ = 1 / (1 + κ) ∈ (0, 1]`. The dark-ring transfer matrix on an index type `ι` is
+the attenuated rank-one coupling `softCoupling κ • vecMulVec v v` through a single mode
+`v : ι → ℝ`: it transfers the component of a state along `v` back onto `v`, scaled by
+`softCoupling κ * (v ⬝ᵥ v)`, and annihilates everything orthogonal to `v`. It has rank at most one
+(exactly one when `v ≠ 0`) and is positive semidefinite. It is not a transfer matrix in the sense
+of the map `(ψ (n + 1), ψ n) ↦ (ψ (n + 2), ψ (n + 1))` of a one-dimensional recursion, which is
+invertible; for `v ≠ 0` and at least two indices this matrix is singular.
+
+Both definitions are the ones fixed in the Conventions of the `TightBindingAlphaModel` roadmap
+(Layer 3, Soft-coupling attenuation and dark-ring transfer matrix), where they are framework
+definitions with no external source; the statements here are the sanity checks 3.1 and 3.2 of
+that layer.
 
 ## Main results
 
@@ -40,7 +49,8 @@ theorem softCoupling_bounds {κ : ℝ} (hκ : 0 ≤ κ) :
   rw [softCoupling_def]
   exact ⟨by positivity, div_le_one_of_le₀ (by linarith) (by linarith)⟩
 
-/-- The dark-ring transfer matrix `softCoupling κ • vecMulVec v v` on an index type `ι`. -/
+/-- The dark-ring transfer matrix `softCoupling κ • vecMulVec v v` on an index type `ι`: the
+attenuated rank-one coupling through the mode `v`, not the transfer matrix of a recursion. -/
 noncomputable def darkRingTransfer {ι : Type*} (κ : ℝ) (v : ι → ℝ) : Matrix ι ι ℝ :=
   softCoupling κ • Matrix.vecMulVec v v
 
