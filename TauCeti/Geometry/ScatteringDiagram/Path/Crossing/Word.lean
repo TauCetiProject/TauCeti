@@ -612,6 +612,31 @@ theorem lift_crossingWord {G : Type*} [Group G] (p : AdmissiblePLPath x y)
   | nil => simp
   | cons p e ih => simp [ih, C.lift_segmentCrossingWord ν label hcomm e]
 
+/-- The ordered signed events determine a crossing word. In a complex every event has
+a single signed crossing, including when different walls have the same affine span. -/
+theorem crossingWord_eq_prod_signedCrossingEvents (p : AdmissiblePLPath x y)
+    (ν : C.walls → V →ₗ[ℝ] ℝ) :
+    p.crossingWord ν =
+      ((p.signedCrossingEvents ν).reverse.map
+        (fun S => (S.toList.map (fun a => FreeGroup.of a.1 ^ a.2)).prod)).prod := by
+  classical
+  have he {u v : WallComplement (fun P : C.walls => (P : Set V))} (e : u ⟶ v) :
+      C.segmentCrossingWord ν e =
+        ((segmentCrossingEvents ν e).reverse.map
+          (fun S => (S.toList.map (fun a => FreeGroup.of a.1 ^ a.2)).prod)).prod := by
+    rw [C.segmentCrossingWord_def, segmentCrossingEvents_def, C.orderedCrossingTimes_eq_map_snd]
+    simp only [List.map_reverse, List.map_map, Function.comp_def]
+    congr 2
+    refine List.map_congr_left fun a ha => ?_
+    rw [C.signedCrossingEvent_eq_singleton ν e ((C.mem_orderedCrossings e a).mp ha),
+      C.crossingLetter_eq_zpow]
+    simp
+  induction p with
+  | nil => simp
+  | cons p e ih =>
+    simp only [crossingWord_cons, signedCrossingEvents_cons, List.reverse_append,
+      List.map_append, List.prod_append, ih, he]
+
 /-- Forgetting the walls absent from a complex with fewer walls maps the crossing word of a
 path by `TauCeti.FinitePolyhedralComplex.wallDeletion`. -/
 @[simp]
