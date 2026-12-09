@@ -19,8 +19,9 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 /-!
 # The squared uncertainty ratio `C_N(d)²` of the open tight-binding chain exceeds one from `d = 4`
 
-`C_N(d)²` is the squared energy–position uncertainty ratio of the maximal-current state on the
-`d`-site open chain, in closed form in `θ = π / (d + 1)`. It equals `1` at `d = 2, 3` and is
+`C_N(d)²` is a closed form in `θ = π / (d + 1)` that depends on the size `d` only. For at least
+two sites and nonzero hopping it is the squared energy–position uncertainty ratio of the
+maximal-current state on the `d`-site open chain. It equals `1` at `d = 2, 3` and is
 strictly greater than `1` for every `d ≥ 4`: `d = 4, 5` in closed form, `d ≥ 6` by certified
 Taylor bounds on `sin` and `cos` and `Real.pi_gt_d2`. The same statement is
 `TightBindingChain.one_lt_uncertaintyRatio` in physlib
@@ -45,7 +46,8 @@ noncomputable def Nreal (d : ℕ) : ℝ := (d : ℝ) + 1
 /-- The fundamental angle `θ_d = π/(d+1)`. -/
 noncomputable def theta (d : ℕ) : ℝ := π / Nreal d
 
-/-- `C_N(d)²` in closed form. -/
+/-- `C_N(d)²` in closed form, a function of the size `d` only. For `2 ≤ d` and nonzero hopping
+it is the squared energy–position uncertainty ratio of the maximal-current state. -/
 noncomputable def CoherenceConstantSq (d : ℕ) : ℝ :=
   2 * ((d : ℝ) - 1) / (Nreal d * Real.cos (theta d) ^ 2) *
     (((Nreal d ^ 2 + 2) / 6) * Real.sin (theta d) ^ 2 - 1)
@@ -77,9 +79,7 @@ theorem CoherenceConstantSq_four_eq : CoherenceConstantSq 4 = (99 - 42 * √5) /
   have hcos2 : cos (π / 5)^2 = (3 + √5) / 8 := by
     rw [hc0]; ring_nf; simp [hs5]; ring
   have hsin2 : sin (π / 5)^2 = (5 - √5) / 8 := by
-    have : sin (π / 5)^2 = 1 - cos (π / 5)^2 := by
-      rw [← sin_sq_add_cos_sq (π / 5)]; ring
-    rw [this, hcos2]; ring
+    rw [sin_sq, hcos2]; ring
   rw [hcos2, hsin2]
   ring_nf; field_simp; ring_nf; simp [hs5]; ring
 
@@ -95,10 +95,8 @@ theorem one_lt_CoherenceConstantSq_four : 1 < CoherenceConstantSq 4 := by
 theorem CoherenceConstantSq_five : CoherenceConstantSq 5 = (28 : ℝ)/27 := by
   simp only [CoherenceConstantSq, Nreal, theta, Nat.cast_ofNat]
   rw [show (5 : ℝ)+1 = 6 by norm_num, show (5 : ℝ)-1 = 4 by norm_num]
-  rw [cos_pi_div_six, sin_pi_div_six]
-  have h3 : (√3)^2 = (3 : ℝ) := sq_sqrt (by norm_num)
-  have hc : (√3 / 2)^2 = (3 : ℝ)/4 := by rw [div_pow, h3]; norm_num
-  simp [hc]; norm_num
+  rw [sq_cos_pi_div_six, sin_pi_div_six]
+  norm_num
 
 theorem one_lt_CoherenceConstantSq_five : 1 < CoherenceConstantSq 5 := by
   rw [CoherenceConstantSq_five]; norm_num
@@ -118,9 +116,7 @@ theorem CoherenceConstantSq_eq_cos_form (d : ℕ) (hd : 2 ≤ d)
           (((d : ℝ) + 1) ^ 2 + 2) * cos (π / ((d : ℝ) + 1)) ^ 2) := by
   set N := (d : ℝ) + 1
   set c := cos (π / N) ^ 2
-  have hs : sin (π / N) ^ 2 = 1 - c := by
-    have := sin_sq_add_cos_sq (π / N)
-    simp only [c] at *; linarith
+  have hs : sin (π / N) ^ 2 = 1 - c := sin_sq _
   have hcos_ne' : cos (π / N) ≠ 0 := by simpa [N] using hcos_ne
   simp only [CoherenceConstantSq, Nreal, theta]
   change
@@ -271,9 +267,7 @@ theorem cos_sq_bound_of_seven_le (N : ℝ) (hN : (7 : ℝ) ≤ N) :
   have hcos2 : cos θ ^ 2 < 1 - s0 ^ 2 := by
     have hsq : s0^2 < sin θ ^ 2 :=
       pow_lt_pow_left₀ hsin hs0pos.le (by norm_num)
-    have : cos θ ^ 2 = 1 - sin θ ^ 2 := by
-      rw [← sin_sq_add_cos_sq θ]; ring
-    linarith
+    linarith [cos_sq' θ]
   have hfac_s0lo_pos : 0 ≤ 1 - ((315 : ℝ)/100 / N)^2 / 6 := by
     have hle : ((315 : ℝ)/100 / N)^2 / 6 ≤ ((315 : ℝ)/100 / 7)^2 / 6 := by
       have : (315 : ℝ)/100 / N ≤ (315 : ℝ)/100 / 7 :=
