@@ -208,6 +208,11 @@ theorem lineFstNeZero_union_lineSndNeZero :
 /-- The lines with a nonzero first component form an open subset of `P(E₁ ⊕ E₂)`: the first
 component is continuous on total spaces. -/
 theorem isOpen_lineFstNeZero : IsOpen (lineFstNeZero 𝕜 F₁ E₁ F₂ E₂ V) :=
+  -- `lineFstNeZero` is by definition the set `{y | fstMap E₂ y.proj rep ≠ 0}` of
+  -- `isOpen_setOf_apply_rep_ne_zero`; the ascription unfolds it. The total space of
+  -- `HermitianSum 𝕜 E₁ E₂` has the topology of `E₁ ×ᵇ E₂` and `toProd` is the identity, so `fstMap`
+  -- on total spaces is the first projection of `E₁ ×ᵇ E₂`. The `by exact` checks that projection
+  -- against the `HermitianSum` statement only once its instances are fixed.
   (isOpen_setOf_apply_rep_ne_zero (V := V) (F := F₁ × F₂) (F' := F₁)
     (φ := fstMap (𝕜 := 𝕜) (E₁ := E₁) E₂)
     (by exact FiberBundle.Prod.continuous_totalSpaceFst) :)
@@ -215,6 +220,8 @@ theorem isOpen_lineFstNeZero : IsOpen (lineFstNeZero 𝕜 F₁ E₁ F₂ E₂ V)
 /-- The lines with a nonzero second component form an open subset of `P(E₁ ⊕ E₂)`: the second
 component is continuous on total spaces. -/
 theorem isOpen_lineSndNeZero : IsOpen (lineSndNeZero 𝕜 F₁ E₁ F₂ E₂ V) :=
+  -- As in `isOpen_lineFstNeZero`, with the second components: the ascription unfolds
+  -- `lineSndNeZero`, and `by exact` reads the second projection of `E₁ ×ᵇ E₂` as `sndMap`.
   (isOpen_setOf_apply_rep_ne_zero (V := V) (F := F₁ × F₂) (F' := F₂)
     (φ := sndMap (𝕜 := 𝕜) (E₂ := E₂) E₁)
     (by exact FiberBundle.Prod.continuous_totalSpaceSnd) :)
@@ -301,6 +308,9 @@ theorem lineSnd_inr (y : TotalSpace (ℙ 𝕜 V₂) (ProjectiveBundle 𝕜 F₂ 
 spaces. -/
 theorem continuous_lineFst : Continuous (lineFst (𝕜 := 𝕜) (F₁ := F₁) (E₁ := E₁) (F₂ := F₂)
     (E₂ := E₂) (V := V) V₁) :=
+  -- `lineFst y` is by definition `lineOf` of `fstMap E₂ y.proj rep`, the generic form of
+  -- `continuous_lineOf_apply_rep` (with a trivial parameter); the ascription unfolds it. The first
+  -- projection of `E₁ ×ᵇ E₂` is `fstMap` on total spaces, as in `isOpen_lineFstNeZero`.
   (continuous_lineOf_apply_rep (V' := V₁) (T := Unit) (t := fun _ ↦ ())
     (φ := fun _ ↦ fstMap (𝕜 := 𝕜) (E₁ := E₁) E₂)
     (by exact FiberBundle.Prod.continuous_totalSpaceFst.comp continuous_snd) continuous_const
@@ -310,6 +320,7 @@ theorem continuous_lineFst : Continuous (lineFst (𝕜 := 𝕜) (F₁ := F₁) (
 spaces. -/
 theorem continuous_lineSnd : Continuous (lineSnd (𝕜 := 𝕜) (F₁ := F₁) (E₁ := E₁) (F₂ := F₂)
     (E₂ := E₂) (V := V) V₂) :=
+  -- As in `continuous_lineFst`, with the second components.
   (continuous_lineOf_apply_rep (V' := V₂) (T := Unit) (t := fun _ ↦ ())
     (φ := fun _ ↦ sndMap (𝕜 := 𝕜) (E₂ := E₂) E₁)
     (by exact FiberBundle.Prod.continuous_totalSpaceSnd.comp continuous_snd) continuous_const
@@ -334,6 +345,9 @@ space of `E₁ ⊕ E₂` carries the topology induced by the two projections. -/
 private theorem continuous_scale :
     Continuous fun q : (𝕜 × 𝕜) × TotalSpace (F₁ × F₂) (HermitianSum 𝕜 E₁ E₂) ↦
       TotalSpace.mk' (F₁ × F₂) q.2.proj (scale q.1.1 q.1.2 q.2.snd) :=
+  -- The total space of `HermitianSum 𝕜 E₁ E₂` has by definition the topology of `E₁ ×ᵇ E₂`, and its
+  -- fibres are `E₁ b × E₂ b` with `toProd` the identity, so the lemmas about `E₁ ×ᵇ E₂` apply to it
+  -- as stated.
   (FiberBundle.Prod.isInducing_diag F₁ E₁ F₂ E₂).continuous_iff.2
     (((TauCeti.VectorBundle.continuous_smul 𝕜 F₁ E₁).comp
       ((continuous_fst.comp continuous_fst).prodMk
@@ -362,6 +376,8 @@ def lineFstHomotopy : ContinuousMap.Homotopy
     ⟨((↑) : lineFstNeZero 𝕜 F₁ E₁ F₂ E₂ V → _), continuous_subtypeVal⟩ where
   toFun p := lineOf V (TotalSpace.mk' (F₁ × F₂) p.2.val.proj (scale 1 ((p.1 : ℝ) : 𝕜)
     (fiberHomeomorph p.2.val.proj p.2.val.snd).rep)) (scale_one_left_ne_zero _ p.2.property)
+  -- With `φ (a, c) = scale a c` and the parameter `(1, t)`, `continuous_lineOf_apply_rep` states
+  -- the continuity of `toFun` up to beta and pair-projection reduction, which the ascription does.
   continuous_toFun := (continuous_lineOf_apply_rep (V' := V)
     (φ := fun (q : 𝕜 × 𝕜) (_ : B) ↦ scale (E₁ := E₁) (E₂ := E₂) q.1 q.2) continuous_scale
     (t := fun p : unitInterval × lineFstNeZero 𝕜 F₁ E₁ F₂ E₂ V ↦ ((1 : 𝕜), ((p.1 : ℝ) : 𝕜)))
@@ -393,6 +409,7 @@ def lineSndHomotopy : ContinuousMap.Homotopy
     ⟨((↑) : lineSndNeZero 𝕜 F₁ E₁ F₂ E₂ V → _), continuous_subtypeVal⟩ where
   toFun p := lineOf V (TotalSpace.mk' (F₁ × F₂) p.2.val.proj (scale ((p.1 : ℝ) : 𝕜) 1
     (fiberHomeomorph p.2.val.proj p.2.val.snd).rep)) (scale_one_right_ne_zero _ p.2.property)
+  -- As in `lineFstHomotopy`, with the parameter `(t, 1)`.
   continuous_toFun := (continuous_lineOf_apply_rep (V' := V)
     (φ := fun (q : 𝕜 × 𝕜) (_ : B) ↦ scale (E₁ := E₁) (E₂ := E₂) q.1 q.2) continuous_scale
     (t := fun p : unitInterval × lineSndNeZero 𝕜 F₁ E₁ F₂ E₂ V ↦ (((p.1 : ℝ) : 𝕜), (1 : 𝕜)))
