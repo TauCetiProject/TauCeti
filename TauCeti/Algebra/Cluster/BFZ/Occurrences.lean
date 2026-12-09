@@ -6,178 +6,165 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.BFZ.Word
-public import TauCeti.Data.Finset.Sort
-import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Data.Fintype.Fin
+public import Mathlib.Order.WithBot
 
 /-!
-# Occurrence coordinates for signed BFZ words
+# Successors and exchangeable vertices of BFZ double words
 
-For each simple index, enumerate its positions in increasing order, including its single
-negative-prefix position. The sign of a letter does not affect its occurrence number.
-Consecutive occurrence numbers give precisely the BFZ successor; the last occurrence has
-terminal successor. Thus an occurrence is exchangeable exactly when it lies in the actual
-word and is not last. This supplies the per-colour vertex coordinates for assembling the
-one-letter factors of a BFZ word.
+The successor increases the level by one at the same colour. A vertex is exchangeable
+when it has positive level and a successor. Thus the initial and final vertices of
+each colour are frozen. Positive-level vertices have distinct prefix lengths, so there
+are only finitely many exchangeable vertices even for an infinite simple index type.
 
 ## References
 
 * A. Berenstein, S. Fomin and A. Zelevinsky, *Cluster algebras III: Upper bounds and double
-  Bruhat cells*, Duke Mathematical Journal 126 (2005), §2.2, preceding Definition 2.2.
+  Bruhat cells*, Duke Mathematical Journal 126 (2005), §2.2.
 -/
 
 public section
 
 namespace List
 
-variable {r : ℕ}
+variable {I : Type*} [DecidableEq I]
 
-/-- Positions of one absolute simple index, counting both signs and the negative prefix. -/
-def bfzOccurrencePositions (w : List (Fin r × Bool)) (i : Fin r) :
-    Finset (Fin (r + w.length)) :=
-  Finset.univ.filter fun k ↦ (bfzLetter w k).1 = i
+namespace BfzVertex
 
-/-- Occurrence membership depends only on the absolute simple index. -/
+variable {w : List (I ⊕ I)}
+
+/-- The next vertex of the same colour, when there is another letter of that colour. -/
+def successor (v : w.BfzVertex) : Option w.BfzVertex :=
+  if h : v.level < w.bfzColorCount v.color then some ⟨v.color, v.level + 1, h⟩ else none
+
+/-- A genuine successor has the same colour and the next level. -/
 @[simp]
-theorem mem_bfzOccurrencePositions (w : List (Fin r × Bool)) (i : Fin r)
-    (k : Fin (r + w.length)) :
-    k ∈ bfzOccurrencePositions w i ↔ (bfzLetter w k).1 = i := by
-  simp only [bfzOccurrencePositions, Finset.mem_filter, Finset.mem_univ, true_and]
+theorem successor_eq_some_iff {u v : w.BfzVertex} :
+    u.successor = some v ↔ u.color = v.color ∧ u.level + 1 = v.level := by
+  by_cases h : u.level < w.bfzColorCount u.color
+  · simp [successor, h, BfzVertex.ext_iff]
+  · suffices ¬(u.color = v.color ∧ u.level + 1 = v.level) by simp [successor, h, this]
+    rintro ⟨hc, hn⟩
+    have hv := v.level_le
+    rw [← hn, ← hc] at hv
+    exact h hv
 
-/-- The occurrences consist of the word's letters of that colour and its one prefix position. -/
 @[simp]
-theorem card_bfzOccurrencePositions (w : List (Fin r × Bool)) (i : Fin r) :
-    (bfzOccurrencePositions w i).card = (w.map Prod.fst).count i + 1 := by
-  have hw : (w.map Prod.fst).count i =
-      (Finset.univ.filter fun k : Fin w.length ↦ (w.get k).1 = i).card := by
-    simpa only [List.get_eq_getElem, List.ofFn_getElem_eq_map] using
-      List.count_ofFn (fun k : Fin w.length ↦ (w.get k).1) i
-  have hp : (Finset.univ.filter fun k : Fin r ↦ k.rev = i) = {i.rev} := by
-    ext k
-    simp [Fin.rev_eq_iff]
-  rw [bfzOccurrencePositions, Finset.card_filter, Fin.sum_univ_add]
-  simp only [bfzLetter_castAdd, bfzLetter_natAdd, ← Finset.card_filter]
-  rw [hp, Finset.card_singleton, ← hw, Nat.add_comm]
+theorem successor_eq_none_iff (v : w.BfzVertex) :
+    v.successor = none ↔ v.level = w.bfzColorCount v.color := by
+  unfold successor
+  split_ifs with h
+  · simp [h.ne]
+  · simp [le_antisymm v.level_le (Nat.le_of_not_gt h)]
 
-/-- Every simple index has its negative-prefix occurrence, even in an empty word. -/
-theorem bfzOccurrencePositions_nonempty (w : List (Fin r × Bool)) (i : Fin r) :
-    (bfzOccurrencePositions w i).Nonempty := by
-  refine ⟨i.rev.castAdd w.length, ?_⟩
-  simp
+/-- A genuine successor has a strictly longer word prefix. -/
+theorem wordPrefix_length_lt_of_successor_eq_some {u v : w.BfzVertex}
+    (h : u.successor = some v) : u.wordPrefix.length < v.wordPrefix.length := by
+  obtain ⟨hc, hn⟩ := successor_eq_some_iff.mp h
+  exact (wordPrefix_length_lt_iff_of_color_eq hc).mpr (by omega)
 
-/-- The canonical increasing enumeration of positions of a fixed absolute simple index. -/
-def bfzOccurrence (w : List (Fin r × Bool)) (i : Fin r) :
-    Fin (bfzOccurrencePositions w i).card ↪o Fin (r + w.length) :=
-  (bfzOccurrencePositions w i).orderEmbOfFin rfl
-
-/-- Enumerated occurrences have the specified simple index. -/
-@[simp]
-theorem bfzLetter_bfzOccurrence_fst (w : List (Fin r × Bool)) (i : Fin r)
-    (n : Fin (bfzOccurrencePositions w i).card) :
-    (bfzLetter w (bfzOccurrence w i n)).1 = i := by
-  exact (mem_bfzOccurrencePositions w i _).mp
-    (Finset.orderEmbOfFin_mem _ rfl n)
-
-/-- The occurrence enumeration covers exactly the positions of its simple index. -/
-@[simp]
-theorem range_bfzOccurrence (w : List (Fin r × Bool)) (i : Fin r) :
-    Set.range (bfzOccurrence w i) = {k | (bfzLetter w k).1 = i} := by
-  rw [bfzOccurrence, Finset.range_orderEmbOfFin]
-  ext k
-  exact mem_bfzOccurrencePositions w i k
-
-/-- Every position of a given colour is some enumerated occurrence of that colour. -/
-theorem exists_bfzOccurrence_eq_of_bfzLetter_fst_eq (w : List (Fin r × Bool)) (i : Fin r)
-    {k : Fin (r + w.length)} (hk : (bfzLetter w k).1 = i) :
-    ∃ n, bfzOccurrence w i n = k := by
-  have h : k ∈ Set.range (bfzOccurrence w i) := by
-    simpa only [range_bfzOccurrence, Set.mem_ofPred_eq] using hk
-  exact Set.mem_range.mp h
-
-/-- An occurrence is specified by its colour and the number of equal-colour positions before it. -/
-theorem bfzOccurrence_eq_iff (w : List (Fin r × Bool)) (i : Fin r)
-    (n : Fin (bfzOccurrencePositions w i).card) (k : Fin (r + w.length)) :
-    bfzOccurrence w i n = k ↔ (bfzLetter w k).1 = i ∧
-      ((bfzOccurrencePositions w i).filter (fun j ↦ j < k)).card = n := by
-  simpa only [bfzOccurrence, mem_bfzOccurrencePositions] using
-    Finset.orderEmbOfFin_eq_iff (bfzOccurrencePositions w i) rfl n k
-
-/-- Occurrence zero is the distinguished negative-prefix position, independently of the
-proof of the cardinality bound. -/
-@[simp]
-theorem bfzOccurrence_zero (w : List (Fin r × Bool)) (i : Fin r)
-    (h : 0 < (bfzOccurrencePositions w i).card) :
-    bfzOccurrence w i ⟨0, h⟩ = i.rev.castAdd w.length := by
-  apply (bfzOccurrence_eq_iff w i ⟨0, h⟩ _).mpr
-  refine ⟨by simp, ?_⟩
-  rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-  intro k hk hlt
-  have hklt : (k : ℕ) < r :=
-    (Fin.lt_def.mp hlt).trans (by simpa only [Fin.val_castAdd] using i.rev.isLt)
-  exact (ne_of_lt hlt) ((bfzLetter_fst_eq_iff_of_lt w i hklt).mp
-    ((mem_bfzOccurrencePositions w i k).mp hk))
-
-/-- Successive occurrence numbers are successive BFZ positions of that simple index. -/
-theorem bfzSuccessor_bfzOccurrence_succ (w : List (Fin r × Bool)) (i : Fin r)
-    (n : Fin (bfzOccurrencePositions w i).card)
-    (hn : (n : ℕ) + 1 < (bfzOccurrencePositions w i).card) :
-    bfzSuccessor w (bfzOccurrence w i n) =
-      bfzOccurrence w i ⟨(n : ℕ) + 1, hn⟩ := by
-  rw [bfzSuccessor_eq_iff]
-  refine ⟨(bfzOccurrence w i).strictMono
-    (Fin.lt_def.mpr (Nat.lt_succ_self _)), by simp, ?_⟩
-  intro k hnk hk
-  have hki : (bfzLetter w k).1 = i := hk.trans (bfzLetter_bfzOccurrence_fst w i n)
-  obtain ⟨m, rfl⟩ :=
-    exists_bfzOccurrence_eq_of_bfzLetter_fst_eq w i hki
-  apply (bfzOccurrence w i).monotone
-  have hnm : n < m := (bfzOccurrence w i).lt_iff_lt.mp hnk
-  simpa only [Fin.le_def, Fin.val_mk] using Nat.succ_le_of_lt (Fin.lt_def.mp hnm)
-
-/-- Every original word position is the successor of a preceding occurrence of its colour. -/
-theorem exists_bfzSuccessor_eq_of_le (w : List (Fin r × Bool))
-    {l : Fin (r + w.length)} (hl : r ≤ (l : ℕ)) :
-    ∃ k, bfzSuccessor w k = l := by
-  let i := (bfzLetter w l).1
-  obtain ⟨⟨_ | m, hm⟩, hn⟩ := exists_bfzOccurrence_eq_of_bfzLetter_fst_eq w i rfl
-  · have hlEq := hn.symm.trans (bfzOccurrence_zero w i hm)
-    exact False.elim ((not_le_of_gt i.rev.isLt) (by simpa only [hlEq, Fin.val_castAdd] using hl))
-  · refine ⟨bfzOccurrence w i ⟨m, Nat.lt_of_succ_lt hm⟩, ?_⟩
-    rw [bfzSuccessor_bfzOccurrence_succ w i _ hm, hn]
-
-/-- An enumerated occurrence is terminal exactly when its occurrence number is last. -/
-theorem bfzSuccessor_bfzOccurrence_eq_top_iff (w : List (Fin r × Bool)) (i : Fin r)
-    (n : Fin (bfzOccurrencePositions w i).card) :
-    bfzSuccessor w (bfzOccurrence w i n) = ⊤ ↔
-      (n : ℕ) + 1 = (bfzOccurrencePositions w i).card := by
-  constructor
-  · intro h
-    by_contra hn
-    have hlt : (n : ℕ) + 1 < (bfzOccurrencePositions w i).card := by omega
-    have hs := bfzSuccessor_bfzOccurrence_succ w i n hlt
-    rw [h] at hs
-    exact WithTop.top_ne_coe hs
-  · intro hn
-    rw [bfzSuccessor_eq_top_iff]
-    intro k hnk hk
-    have hki : (bfzLetter w k).1 = i := hk.trans (bfzLetter_bfzOccurrence_fst w i n)
-    obtain ⟨m, rfl⟩ :=
-      exists_bfzOccurrence_eq_of_bfzLetter_fst_eq w i hki
-    have hnm : n < m := (bfzOccurrence w i).lt_iff_lt.mp hnk
-    have _hm := m.isLt
-    omega
-
-/-- An occurrence is exchangeable exactly when it is in the actual word and is not last. -/
-theorem isBfzExchangeable_bfzOccurrence_iff (w : List (Fin r × Bool)) (i : Fin r)
-    (n : Fin (bfzOccurrencePositions w i).card) :
-    IsBfzExchangeable w (bfzOccurrence w i n) ↔
-      r ≤ (bfzOccurrence w i n : ℕ) ∧
-        (n : ℕ) + 1 < (bfzOccurrencePositions w i).card := by
-  rw [isBfzExchangeable_iff]
-  have ht := not_congr (bfzSuccessor_bfzOccurrence_eq_top_iff w i n)
-  simp only [bfzSuccessor_eq_top_iff, not_forall, not_not, exists_prop] at ht
-  rw [ht]
-  have hn := n.isLt
+/-- Among vertices of its colour, the successor is the first with a longer word prefix. -/
+theorem wordPrefix_length_le_of_successor_eq_some {u v t : w.BfzVertex}
+    (h : u.successor = some v) (hc : u.color = t.color)
+    (hlt : u.wordPrefix.length < t.wordPrefix.length) :
+    v.wordPrefix.length ≤ t.wordPrefix.length := by
+  obtain ⟨hvc, hn⟩ := successor_eq_some_iff.mp h
+  have ht := (wordPrefix_length_lt_iff_of_color_eq hc).mp hlt
+  by_contra! htv
+  have hv := (wordPrefix_length_lt_iff_of_color_eq (hc.symm.trans hvc)).mp htv
   omega
+
+/-- The length of the successor's word prefix, with `⊤` after the end of the word. -/
+def successorPrefixLength (v : w.BfzVertex) : WithTop ℕ :=
+  v.successor.elim ⊤ fun u ↦ ↑u.wordPrefix.length
+
+/-- A genuine successor contributes its prefix length to the comparison. -/
+theorem successorPrefixLength_of_successor_eq_some {u v : w.BfzVertex}
+    (h : u.successor = some v) : u.successorPrefixLength = ↑v.wordPrefix.length := by
+  simp [successorPrefixLength, h]
+
+@[simp]
+theorem successorPrefixLength_eq_top_iff (v : w.BfzVertex) :
+    v.successorPrefixLength = ⊤ ↔ v.level = w.bfzColorCount v.color := by
+  rw [← successor_eq_none_iff]
+  cases h : v.successor <;> simp [successorPrefixLength, h]
+
+/-- Every vertex precedes its successor or the terminal sentinel. -/
+theorem wordPrefix_length_lt_successorPrefixLength (v : w.BfzVertex) :
+    (v.wordPrefix.length : WithTop ℕ) < v.successorPrefixLength := by
+  cases h : v.successor with
+  | none => simp [successorPrefixLength, h]
+  | some u =>
+    rw [successorPrefixLength_of_successor_eq_some h, WithTop.coe_lt_coe]
+    exact wordPrefix_length_lt_of_successor_eq_some h
+
+/-- Decrease the level by one at the same colour, fixing the initial boundary. -/
+def predecessor (v : w.BfzVertex) : w.BfzVertex :=
+  ⟨v.color, v.level - 1, (Nat.sub_le ..).trans v.level_le⟩
+
+@[simp]
+theorem color_predecessor (v : w.BfzVertex) : v.predecessor.color = v.color := by
+  rfl
+
+@[simp]
+theorem level_predecessor (v : w.BfzVertex) : v.predecessor.level = v.level - 1 := by
+  rfl
+
+@[simp]
+theorem successor_predecessor (v : w.BfzVertex) (h : 0 < v.level) :
+    v.predecessor.successor = some v := by
+  exact successor_eq_some_iff.mpr ⟨rfl, Nat.sub_add_cancel h⟩
+
+/-- The previous vertex is the unique vertex with the given successor. -/
+@[simp]
+theorem predecessor_eq_iff {u v : w.BfzVertex} (h : 0 < v.level) :
+    v.predecessor = u ↔ u.successor = some v := by
+  rw [BfzVertex.ext_iff, successor_eq_some_iff]
+  simp only [predecessor]
+  rw [eq_comm (a := v.color)]
+  exact and_congr_right (fun _ ↦ by omega)
+
+/-- Internal vertices on a colour are exchangeable. -/
+def IsExchangeable (v : w.BfzVertex) : Prop :=
+  0 < v.level ∧ v.level < w.bfzColorCount v.color
+
+/-- An exchangeable vertex has level strictly between the two boundaries. -/
+@[simp]
+theorem isExchangeable_iff (v : w.BfzVertex) :
+    v.IsExchangeable ↔ 0 < v.level ∧ v.level < w.bfzColorCount v.color :=
+  Iff.rfl
+
+/-- An exchangeable vertex belongs to the actual word. -/
+theorem IsExchangeable.level_pos {v : w.BfzVertex} (h : v.IsExchangeable) : 0 < v.level :=
+  h.1
+
+/-- Exchangeability requires a genuine word letter and a genuine successor. -/
+theorem isExchangeable_iff_successor_ne_none (v : w.BfzVertex) :
+    v.IsExchangeable ↔ 0 < v.level ∧ v.successor ≠ none := by
+  rw [ne_eq, successor_eq_none_iff, isExchangeable_iff]
+  have := v.level_le
+  omega
+
+instance (v : w.BfzVertex) : Decidable v.IsExchangeable :=
+  inferInstanceAs (Decidable (0 < v.level ∧ v.level < w.bfzColorCount v.color))
+
+end BfzVertex
+
+/-- The column index type of the extended BFZ exchange matrix. -/
+abbrev BfzMutable (w : List (I ⊕ I)) := {v : w.BfzVertex // v.IsExchangeable}
+
+/-- The prefix length distinguishes exchangeable vertices. -/
+theorem bfzMutable_wordPrefix_length_injective (w : List (I ⊕ I)) :
+    Function.Injective (fun v : w.BfzMutable ↦ v.val.wordPrefix.length) :=
+  fun u _ h ↦ Subtype.ext (BfzVertex.eq_of_wordPrefix_length_eq u.property.level_pos h)
+
+noncomputable instance (w : List (I ⊕ I)) : Fintype w.BfzMutable :=
+  Fintype.ofInjective
+    (fun v ↦ (⟨v.val.wordPrefix.length, Nat.lt_succ_of_le v.val.wordPrefix_isPrefix.length_le⟩ :
+      Fin (w.length + 1)))
+    (fun _ _ h ↦ bfzMutable_wordPrefix_length_injective w (congrArg Fin.val h))
+
+/-- The empty double word has no exchangeable vertices. -/
+instance : IsEmpty (([] : List (I ⊕ I)).BfzMutable) :=
+  ⟨fun v ↦ by simpa using v.property⟩
 
 end List
