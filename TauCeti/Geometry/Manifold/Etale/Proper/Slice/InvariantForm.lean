@@ -33,7 +33,9 @@ namespace `TauCeti.ActionGroupoid`).
 
 The labels of the arrows near a given arrow are not constant: near an arrow from `x` to `y`
 labelled `g`, the arrow out of `x'` has a label `γ(x')` depending smoothly on `x'`, read off from
-a local inverse of the slice map, and its target `y'` satisfies `σ y' = γ(x') • σ x'`. The form
+a local inverse of the slice map
+(`CategoryTheory.InducedCategory.exists_contMDiffAt_and_eventually_eq_inv_hom_right`), and its
+target `y'` satisfies `σ y' = γ(x') • σ x'`. The form
 `α` does not see the varying label: the derivative of `x' ↦ γ(x') • σ x'` is a translate of the
 derivative of `σ` plus orbit directions, which `α` kills, and the translate is undone by the
 invariance of `α` (`TauCeti.RoughForm.mpullback_eq_of_eventually_smul_eq`).
@@ -73,56 +75,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace
   [ContMDiffSMul I I' ∞ G M]
   [TopologicalSpace X] [ChartedSpace K X] [IsManifold J ∞ X] {σ : X → M}
 
-omit [CompleteSpace E] [CompleteSpace E'] [IsManifold I' ∞ M] [ContMDiffSMul I I' ∞ G M]
-  [IsManifold J ∞ X] in
-/-- Near every arrow of the pullback along a slice, the arrows are labelled by a map `γ` to `G`
-that is differentiable at the given arrow, and the label `γ b` carries the image under `σ` of
-the source of `b` to that of its target. The map `γ` is read off from a local inverse of the
-slice map. -/
-private theorem exists_mdifferentiableAt_and_eventually_smul_eq
-    (hΦ : IsLocalDiffeomorph (I.prod J) I' ∞ fun p : G × X ↦ p.1 • σ p.2)
-    (a : Quiver.Total (InducedCategory (ActionCategory G M)
-      fun x : X ↦ ActionCategory.objEquiv G M (σ x))) :
-    letI := (isLocalHomeomorph_source_of_isLocalHomeomorph_smul
-      hΦ.isLocalHomeomorph).chartedSpaceComap (H := K)
-    ∃ γ : Quiver.Total (InducedCategory (ActionCategory G M)
-        fun x : X ↦ ActionCategory.objEquiv G M (σ x)) → G,
-      MDifferentiableAt J I γ a ∧ ∀ᶠ b in 𝓝 a, γ b • σ b.left = σ b.right := by
-  set hs := isLocalHomeomorph_source_of_isLocalHomeomorph_smul hΦ.isLocalHomeomorph
-  let := hs.chartedSpaceComap (H := K)
-  have hσ := TauCeti.contMDiff_of_contMDiff_smul_slice hΦ.contMDiff
-  -- An arrow `b` from `x` to `y` labelled `g` is the point `κ b = (g⁻¹, y)` of `G × X`, which the
-  -- slice map sends to `g⁻¹ • σ y = σ x`.
-  set e := totalHomeomorphPullbackSMul (G := G) σ hσ.continuous
-  set κ : Quiver.Total (InducedCategory (ActionCategory G M)
-      fun x : X ↦ ActionCategory.objEquiv G M (σ x)) → G × X :=
-    fun b ↦ (e b).val.1
-  have hκ : Continuous κ := continuous_fst.comp (continuous_subtypeVal.comp e.continuous)
-  have hκσ (b) : (fun p : G × X ↦ p.1 • σ p.2) (κ b) = σ b.left :=
-    (e b).property.trans (by rw [coe_totalHomeomorphPullbackSMul_apply])
-  have hκr (b) : (κ b).2 = b.right :=
-    congrArg (fun p ↦ p.1.2) (coe_totalHomeomorphPullbackSMul_apply _ b)
-  -- Near `a`, `κ` is the local inverse `L` of the slice map at `κ a`, applied to `σ` of the source.
-  set L := (hΦ (κ a)).localInverse
-  have hev : ∀ᶠ b in 𝓝 a, κ b ∈ L.target :=
-    hκ.continuousAt.preimage_mem_nhds (L.open_target.mem_nhds (hΦ (κ a)).localInverse_mem_target)
-  have hL : ContMDiffAt I' (I.prod J) ∞ L (σ a.left) := by
-    simpa only [hκσ a] using (hΦ (κ a)).contMDiffAt_localInverse
-  have hsrc : ContMDiffAt J J ∞ (fun b : Quiver.Total (InducedCategory (ActionCategory G M)
-      fun x : X ↦ ActionCategory.objEquiv G M (σ x)) ↦ (b.left : X)) a :=
-    hs.contMDiff_chartedSpaceComap (I := J) (n := ∞) a
-  refine ⟨fun b ↦ (L (σ b.left)).1⁻¹, ?_, hev.mono fun b hb ↦ ?_⟩
-  · exact ((contMDiff_inv I ∞).contMDiffAt.comp a
-      (contMDiffAt_fst.comp a (hL.comp a ((hσ _).comp a hsrc)))).mdifferentiableAt (by simp)
-  · -- Since `L` inverts the slice map at `κ b`, `L (σ b.left) = κ b = (g⁻¹, b.right)`.
-    have hLκ : L (σ b.left) = κ b := by
-      rw [← hκσ b]
-      exact (hΦ (κ a)).localInverse_left_inv hb
-    have h₁ := hκσ b
-    simp only at h₁
-    simp only
-    rw [hLκ, ← h₁, smul_smul, inv_mul_cancel, one_smul, hκr]
-
 /-- **Invariant forms on the slice presentation.** Let the slice map `(h, y) ↦ h • σ y` be a
 smooth local diffeomorphism `G × X → M`, and give the total arrows of the pullback of `G ⋉ M`
 along `σ` the charts of `X` pulled back along the source. If a form `α` on `M` is invariant under
@@ -156,12 +108,18 @@ theorem mpullback_mem_invariantForms_of_isLocalDiffeomorph_smul
     SmoothForm.mpullback_mpullback]
   refine Subtype.ext <| funext fun a ↦ ?_
   rw [SmoothForm.coe_mpullback, SmoothForm.coe_mpullback]
-  obtain ⟨γ, hγ, hev⟩ := exists_mdifferentiableAt_and_eventually_smul_eq hΦ a
-  -- The target composed with `σ` is the source composed with `σ`, moved by the labels `γ`.
+  have hsrc := (hσ.comp (hs.contMDiff_chartedSpaceComap (I := J) (n := ∞))) a
+  -- Near `a`, the labels of the arrows are read off a local inverse `L` of the slice map, and the
+  -- target composed with `σ` is the source composed with `σ`, moved by these labels.
+  obtain ⟨L, hL, hev⟩ := exists_contMDiffAt_and_eventually_eq_inv_hom_right hΦ a
   exact (RoughForm.mpullback_eq_of_eventually_smul_eq (I := I)
     (by rw [← SmoothForm.coe_mpullback _ (ContMDiffSMul.contMDiff_const_smul (I := I) _), hinv])
-    (fun v j ↦ hvert _ v j) hγ
-    (((hσ.comp (hs.contMDiff_chartedSpaceComap (I := J) (n := ∞))) a).mdifferentiableAt
-      (by simp)) hev).symm
+    (fun v j ↦ hvert _ v j) (γ := fun b ↦ (L (σ b.left)).1⁻¹)
+    (((contMDiff_inv I ∞).contMDiffAt.comp a (contMDiffAt_fst.comp a (hL.comp a hsrc))
+      ).mdifferentiableAt (by simp))
+    (hsrc.mdifferentiableAt (by simp))
+    (hev.mono fun b hb ↦ by
+      rw [hb, inv_inv]
+      exact ActionCategory.hom_smul b.hom.hom)).symm
 
 end CategoryTheory.InducedCategory

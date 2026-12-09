@@ -57,6 +57,9 @@ freeness of the action, no effectiveness on slices and no compactness of `G` is 
 
 ## Main results
 
+* `CategoryTheory.InducedCategory.exists_contMDiffAt_and_eventually_eq_inv_hom_right`: near each
+  arrow, the inverse label and the target of the arrows are a local inverse of the slice map
+  applied to `σ` of the source.
 * `CategoryTheory.InducedCategory.contMDiff_target_of_isLocalDiffeomorph_smul`: the target of the
   pullback along a slice is smooth for the charts pulled back along the source.
 * `CategoryTheory.InducedCategory.isLocalDiffeomorph_target_of_isLocalDiffeomorph_smul`: it is a
@@ -88,6 +91,36 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   [TopologicalSpace M] [ChartedSpace H' M] [MulAction G M]
   [TopologicalSpace X] [ChartedSpace K X] {σ : X → M}
 
+/-- **Arrows near a given arrow are read off a local inverse of the slice map.** If the slice
+map `(h, y) ↦ h • σ y` is a `C^n` local diffeomorphism `G × X → M`, then near every arrow `a` of
+the pullback of `G ⋉ M` along `σ` there is a map `L : M → G × X`, `C^n` at `σ` of the source of
+`a`, sending `σ` of the source of each nearby arrow, labelled `g` with target `y`, to `(g⁻¹, y)`.
+The map `L` is the local inverse of the slice map at the point `(g⁻¹, y)` recording `a`. -/
+theorem exists_contMDiffAt_and_eventually_eq_inv_hom_right [ContinuousInv G]
+    (hΦ : IsLocalDiffeomorph (I.prod J) I' n fun p : G × X ↦ p.1 • σ p.2)
+    (a : Quiver.Total (InducedCategory (ActionCategory G M)
+      fun x : X ↦ ActionCategory.objEquiv G M (σ x))) :
+    ∃ L : M → G × X, ContMDiffAt I' (I.prod J) n L (σ a.left) ∧
+      ∀ᶠ b in 𝓝 a, L (σ b.left) = (b.hom.hom.hom⁻¹, b.right) := by
+  have hσ := contMDiff_of_contMDiff_smul_slice hΦ.contMDiff
+  -- An arrow `b` from `x` to `y` labelled `g` is the point `κ b = (g⁻¹, y)` of `G × X`, which the
+  -- slice map sends to `g⁻¹ • σ y = σ x`.
+  set e := totalHomeomorphPullbackSMul (G := G) σ hσ.continuous
+  set κ : Quiver.Total (InducedCategory (ActionCategory G M)
+      fun x : X ↦ ActionCategory.objEquiv G M (σ x)) → G × X :=
+    fun b ↦ (e b).val.1
+  have hκ : Continuous κ := continuous_fst.comp (continuous_subtypeVal.comp e.continuous)
+  have hκσ (b) : (κ b).1 • σ (κ b).2 = σ b.left :=
+    (e b).property.trans (by rw [coe_totalHomeomorphPullbackSMul_apply])
+  have hκe (b) : κ b = (b.hom.hom.hom⁻¹, b.right) :=
+    congrArg (fun p ↦ p.1) (coe_totalHomeomorphPullbackSMul_apply _ b)
+  set L := (hΦ (κ a)).localInverse
+  have hev : ∀ᶠ b in 𝓝 a, κ b ∈ L.target :=
+    hκ.continuousAt.preimage_mem_nhds (L.open_target.mem_nhds (hΦ (κ a)).localInverse_mem_target)
+  refine ⟨L, by simpa only [hκσ a] using (hΦ (κ a)).contMDiffAt_localInverse,
+    hev.mono fun b hb ↦ ?_⟩
+  rw [← hκe b, ← (hΦ (κ a)).localInverse_left_inv hb, hκσ b]
+
 /-- **The target of the pullback along a slice is smooth.** If the slice map
 `(h, y) ↦ h • σ y` is a `C^n` local diffeomorphism `G × X → M`, the target of the pullback of
 `G ⋉ M` along `σ` is `C^n` for the charts of its total arrows pulled back along the source. -/
@@ -101,30 +134,12 @@ theorem contMDiff_target_of_isLocalDiffeomorph_smul [ContinuousInv G]
   let := hs.chartedSpaceComap (H := K)
   have hσ := contMDiff_of_contMDiff_smul_slice hΦ.contMDiff
   intro a
-  -- Near an arrow from `x` to `y` labelled `g`, the target of the arrow out of `x'` is the second
-  -- component of the local inverse of the slice map at `(g⁻¹, y)`, applied to `σ x'`.
-  -- The inverse label and target of an arrow, as a point of `G × X` sent by the slice map to `σ`
-  -- of its source.
-  set e := totalHomeomorphPullbackSMul (G := G) σ hσ.continuous
-  set κ : Quiver.Total (InducedCategory (ActionCategory G M)
-      fun x : X ↦ ActionCategory.objEquiv G M (σ x)) → G × X :=
-    fun b ↦ (e b).val.1
-  have hκ : Continuous κ := continuous_fst.comp (continuous_subtypeVal.comp e.continuous)
-  have hκσ (b) : (fun p : G × X ↦ p.1 • σ p.2) (κ b) = σ b.left :=
-    (e b).property.trans (by rw [coe_totalHomeomorphPullbackSMul_apply])
-  set L := (hΦ (κ a)).localInverse
-  have hev : ∀ᶠ b in 𝓝 a, κ b ∈ L.target :=
-    hκ.continuousAt.preimage_mem_nhds (L.open_target.mem_nhds (hΦ (κ a)).localInverse_mem_target)
-  -- Near `a`, the target is read off the local inverse of the slice map.
-  have heq : ∀ᶠ b in 𝓝 a, (b.right : X) = (L (σ b.left)).2 := hev.mono fun b hb ↦ by
-    rw [← hκσ b, (hΦ (κ a)).localInverse_left_inv hb]
-    exact congrArg (fun p ↦ p.1.2) (coe_totalHomeomorphPullbackSMul_apply _ b).symm
-  have hL : ContMDiffAt I' (I.prod J) n L (σ a.left) := by
-    simpa only [hκσ a] using (hΦ (κ a)).contMDiffAt_localInverse
-  have hsrc : ContMDiffAt J J n (fun b : Quiver.Total (InducedCategory (ActionCategory G M)
-      fun x : X ↦ ActionCategory.objEquiv G M (σ x)) ↦ (b.left : X)) a :=
-    hs.contMDiff_chartedSpaceComap (I := J) (n := n) a
-  exact (contMDiffAt_snd.comp a (hL.comp a ((hσ _).comp a hsrc))).congr_of_eventuallyEq heq
+  -- Near `a`, the target is the second component of the local inverse of the slice map, applied
+  -- to `σ` of the source.
+  obtain ⟨L, hL, heq⟩ := exists_contMDiffAt_and_eventually_eq_inv_hom_right hΦ a
+  exact (contMDiffAt_snd.comp a (hL.comp a ((hσ _).comp a
+    (hs.contMDiff_chartedSpaceComap (I := J) (n := n) a)))).congr_of_eventuallyEq
+    (heq.mono fun b hb ↦ by simp only [Function.comp_apply, hb])
 
 /-- **The target of the pullback along a slice is a local diffeomorphism.** If the slice map
 `(h, y) ↦ h • σ y` is a `C^n` local diffeomorphism `G × X → M` for a continuous action, the target
