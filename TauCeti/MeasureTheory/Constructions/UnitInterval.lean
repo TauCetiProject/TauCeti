@@ -63,6 +63,8 @@ top cell `[(m-1)/m, 1] = Set.Ici ((m-1)/m)`.
 * `TauCeti.unitInterval.integral_pi_comp_cellFin_eq_inv_smul_sum` — a function of the cells of
   finitely many independent uniform points, with values in a complete real normed space, integrates
   to the average of its values over `V → Fin m`.
+* `TauCeti.unitInterval.integral_comp_cellIdx` — a function of the cell index of one uniform point
+  integrates to the average of its values at the `m` indices.
 
 The file also records `TauCeti.intervalIntegral_eq_integral_unitInterval`: an interval integral
 over `[0, 1]` is the integral over the unit interval `I` with its volume measure.
@@ -300,6 +302,29 @@ theorem integral_pi_comp_cellFin_eq_inv_smul_sum [NeZero m] (f : (V → Fin m) �
         -- the product of uniform measures is the uniform measure on the cube of cells
         rw [← ProbabilityTheory.uniformOn_pi, Set.pi_univ, Probability.integral_uniformOn_univ]
         simp
+
+omit [NormedSpace ℝ E] [CompleteSpace E] in
+/-- A function of the cell index of the `n`-fold equipartition, with values in a normed group, is
+integrable on `I`: it takes at most `n` values (one value when `n = 0`). -/
+theorem integrable_comp_cellIdx (n : ℕ) (F : ℕ → E) : Integrable fun x => F (cellIdx n x) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp [cellIdx]
+  · have : NeZero n := ⟨hn.ne'⟩
+    exact measurePreserving_cellFin.integrable_comp_of_integrable
+      (g := fun i : Fin n => F i) Integrable.of_finite
+
+/-- **Integrals of functions of one cell index.** For `0 < n`, a function of the cell index of the
+`n`-fold equipartition of `[0, 1]`, with values in a complete real normed space, integrates to the
+average of its values at the `n` indices. -/
+theorem integral_comp_cellIdx (hn : 0 < n) (F : ℕ → E) :
+    ∫ x, F (cellIdx n x) = (n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, F i := by
+  have : NeZero n := ⟨hn.ne'⟩
+  calc ∫ x, F (cellIdx n x) = ∫ x, (fun i : Fin n => F i) (cellFin n x) := rfl
+    _ = ∫ i : Fin n, F i ∂ProbabilityTheory.uniformOn univ :=
+        measurePreserving_cellFin.hasLaw.integral_comp (f := fun i : Fin n => F i) .of_discrete
+    _ = (n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, F i := by
+        rw [Probability.integral_uniformOn_univ, Fintype.card_fin,
+          Fin.sum_univ_eq_sum_range (fun i => F i)]
 
 end unitInterval
 
