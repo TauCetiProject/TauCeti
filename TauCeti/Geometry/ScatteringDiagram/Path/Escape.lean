@@ -56,8 +56,9 @@ private theorem exists_far_translate (hpoly : ∀ i, IsConvexPolyhedron (W i))
       (AffineMap.lineMap p (v +ᵥ p)) (t₀ := 0)
       (by simpa only [AffineMap.lineMap_apply_zero] using hp i)
     filter_upwards [atTop_le_cofinite hs.finite.eventually_cofinite_notMem] with t ht
-    exact fun h => ht (by rwa [Set.mem_preimage, AffineMap.lineMap_vadd_apply, vadd_eq_add,
-      add_comm (t • v) p, AffineSubspace.mem_coe])
+    refine fun h => ht (Set.mem_preimage.mpr ?_)
+    rw [AffineMap.lineMap_vadd_apply]
+    simpa only [vadd_eq_add, add_comm, AffineSubspace.mem_coe] using h
   have he := eventually_all.mpr fun i : {i // label i ≠ 1} =>
     (hpoly i).eventually_forall_notMem_add_smul (hrec i i.property) (isCompact_segment ℝ a b)
   have hfar : ∀ᶠ t : ℝ in atTop, ∀ p ∈ segment ℝ a b, ∀ i, label i ≠ 1 → p + t • v ∉ W i :=
@@ -99,13 +100,13 @@ theorem exists_wallPathProduct_eq_one_of_notMem_recessionCone
   let a₁ : WallComplement W := ⟨a + t • v, fun i h => hat i (subset_affineSpan ℝ _ h)⟩
   let b₁ : WallComplement W := ⟨b + t • v, fun i h => hbt i (subset_affineSpan ℝ _ h)⟩
   have side {p : V} (hp : ∀ i, p ∉ affineSpan ℝ (W i)) : segment ℝ p (p + t • v) ⊆ U := by
-    rw [add_comm p (t • v), ← vadd_eq_add (t • v) p, segment_eq_image_lineMap]
-    rintro z ⟨s, -, rfl⟩
+    simp only [segment_eq_image', add_sub_cancel_left]
+    rintro _ ⟨s, -, rfl⟩
     refine (hU_iff _).mpr fun i hi hz => hp i ?_
-    have hdir := (affineSpan ℝ (W i)).direction.smul_mem (s * t) (hpar i hi)
+    have hdir := (affineSpan ℝ (W i)).direction.smul_mem s
+      ((affineSpan ℝ (W i)).direction.smul_mem t (hpar i hi))
     apply (AffineSubspace.vadd_mem_iff_mem_of_mem_direction hdir).mp
-    simpa only [AffineMap.lineMap_vadd_apply, smul_smul, AffineSubspace.mem_coe] using
-      subset_affineSpan ℝ _ hz
+    simpa [vadd_eq_add, add_comm] using subset_affineSpan ℝ _ hz
   -- Each of the five segments admits a detour inside the open set `U`.
   obtain ⟨p₁, hp₁⟩ := connect (a := x) (b := a₀) hxa
   obtain ⟨p₂, hp₂⟩ := connect (a := a₀) (b := a₁) (side ha)
