@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
-public import TauCeti.Algebra.Module.Submodule.Lattice
+public import TauCeti.Algebra.MvPolynomial.Coeff
 public import TauCeti.LinearAlgebra.Submodule.FieldOfDefinition
 
 /-!
@@ -70,13 +70,6 @@ attribute [local instance] MvPolynomial.gradedAlgebra
 namespace MvPolynomial
 
 variable {σ : Type*}
-
-/-- A polynomial lies in `MvPolynomial.coeffsIn` for an additive subgroup `A` viewed as a
-`ℤ`-submodule exactly when all of its coefficients lie in `A`. -/
-@[simp]
-theorem mem_coeffsIn_toIntSubmodule_iff {R : Type*} [CommRing R] {A : AddSubgroup R}
-    {p : MvPolynomial σ R} : p ∈ coeffsIn σ A.toIntSubmodule ↔ ∀ m, p.coeff m ∈ A :=
-  mem_coeffsIn.trans <| forall_congr' fun _ ↦ AddSubgroup.mem_toIntSubmodule _ _
 
 /-- The case of `MvPolynomial.mem_coeffsIn_toIntSubmodule_iff` for a subfield `F`, stated with
 membership in `F` itself: a polynomial lies in `MvPolynomial.coeffsIn` for `F` viewed as a
