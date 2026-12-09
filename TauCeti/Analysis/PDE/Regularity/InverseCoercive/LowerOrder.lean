@@ -747,7 +747,7 @@ the inverse-coercive sense with constants `λ, Λ`, `Λ ≤ ratio · λ`, not ne
 `b` and `c` be measurable with `‖b‖ ≤ β` and `0 ≤ c ≤ γ` on `Ω`, and let `u ∈ H¹(Ω)` be a weak
 supersolution of `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u ≥ f + ∂ᵢFⁱ`, that is
 `∫_Ω f v - ∫_Ω ⟪F, ∇v⟫ ≤ a(u, v)` for every nonnegative `v ∈ H¹₀(Ω)`. If
-`B' = B(x₀, 8√n R) ⊆ Ω`, `f ∈ Lʳ(B')`, `F ∈ L^q(B'; ℝⁿ)`, `u ≥ 0` almost everywhere on `B'`,
+`B' = B(x₀, 2R) ⊆ Ω`, `f ∈ Lʳ(B')`, `F ∈ L^q(B'; ℝⁿ)`, `u ≥ 0` almost everywhere on `B'`,
 `βR ≤ σλ` and `γR² ≤ σλ`, then `u^s` is integrable on `B(x₀, R)` and for almost every
 `x ∈ B(x₀, R)`
 
@@ -768,22 +768,22 @@ theorem exists_ae_setAverage_rpow_rpow_inv_le_mul_value_add_lowerOrder_of_memLp_
       (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta) →
       (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma) →
       (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), 0 ≤ c x) →
-      MemLp f r (mu.restrict (ball x₀ (8 * √(Fintype.card ι) * R))) →
-      MemLp F q (mu.restrict (ball x₀ (8 * √(Fintype.card ι) * R))) →
+      MemLp f r (mu.restrict (ball x₀ (2 * R))) →
+      MemLp F q (mu.restrict (ball x₀ (2 * R))) →
       (∀ v : W1p0 mu Omega 2,
         (∀ᵐ x ∂mu.restrict Omega, 0 ≤ W1p.value (v : W1p mu Omega 2) x) →
           ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu -
             ∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu ≤
               energyFormH1 a b c u (v : W1p mu Omega 2)) →
-      (∀ᵐ x ∂mu.restrict (ball x₀ (8 * √(Fintype.card ι) * R)), 0 ≤ W1p.value u x) →
-      ball x₀ (8 * √(Fintype.card ι) * R) ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
+      (∀ᵐ x ∂mu.restrict (ball x₀ (2 * R)), 0 ≤ W1p.value u x) →
+      ball x₀ (2 * R) ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
       beta * R ≤ σ * lam → gamma * R ^ 2 ≤ σ * lam →
       IntegrableOn (fun y => W1p.value u y ^ s) (ball x₀ R) mu ∧ ∀ᵐ x ∂mu.restrict (ball x₀ R),
         (⨍ y in ball x₀ R, W1p.value u y ^ s ∂mu) ^ s⁻¹ ≤
           C * (W1p.value u x + (R ^ (2 - (Fintype.card ι : ℝ) / r) *
-              (eLpNorm f r (mu.restrict (ball x₀ (8 * √(Fintype.card ι) * R)))).toReal +
+              (eLpNorm f r (mu.restrict (ball x₀ (2 * R)))).toReal +
             R ^ (1 - (Fintype.card ι : ℝ) / q) *
-              (eLpNorm F q (mu.restrict (ball x₀ (8 * √(Fintype.card ι) * R)))).toReal) /
+              (eLpNorm F q (mu.restrict (ball x₀ (2 * R)))).toReal) /
             lam) := by
   obtain ⟨C, hC, hweak⟩ :=
     PDE.exists_ae_setAverage_rpow_rpow_inv_le_mul_value_add_lowerOrder_of_memLp_add_divergence
