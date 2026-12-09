@@ -65,7 +65,9 @@ theorem card_filter_lt_card_inter_lt_card [Fintype ι] [DecidableEq V] (S : ι �
     (fun i hi ↦ by
       rw [bipartiteAbove, filter_mem_eq_inter, inter_comm]
       exact (mem_filter.1 hi).2)
-    (fun v hv ↦ (card_le_card (filter_subset_filter _ (subset_univ _))).trans (hdeg v hv))
+    (fun v hv ↦ by
+      rw [bipartiteBelow]
+      exact (card_le_card (filter_subset_filter _ (subset_univ _))).trans (hdeg v hv))
   simp only [smul_eq_mul] at h
   have := hP.card_pos
   nlinarith
